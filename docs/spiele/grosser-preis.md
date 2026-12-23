@@ -9,7 +9,8 @@ Quizshow für die Klasse: eine Tafel aus Kategorien und Punktwerten, 2 bis 4 Tea
 3. **Battle Royale (umgesetzt, „Etappe 2b“).** Leben, Ausscheiden, Fragen laufen von selbst.
 4. **Eigene Tafeln (umgesetzt, „Etappe 3“)** mit Editor, Teilen und JSON-Import.
 5. **Reihenfolge-Fragen (umgesetzt, „Etappe 4“).**
-6. **Medien** (Ton und Video).
+6. **Bild, Ton und Video in eigenen Tafeln (umgesetzt, „Etappe 5“)**, nur am Gerät der Leitung.
+7. **Aktionsfelder (umgesetzt, „Etappe 5“).**
 
 ## Etappe 1
 
@@ -58,7 +59,7 @@ Lehrkräfte bauen Tafeln unter `#/tafeln` („Eigene Tafeln“; erreichbar aus d
 - **Größe:** Der Optionswert fasst 14 000 Zeichen (wie `lern`; eine Raum-Nachricht fasst 16 000). Das Limit ist nicht angehoben; der Editor zeigt den Verbrauch und sagt, wenn gekürzt werden muss.
 - **Speicher:** `brett-und-blatt:preis-tafeln`, je Pass, nur auf diesem Gerät (`DEVICE_ONLY_KEYS`: auch „Pass schicken“ nimmt sie nicht mit), höchstens 50.
 - **Teilen:** JSON-Datei oder Code `1t~…` (gzip, Base64url) zum Kopieren; beides enthält die Lösungen. Kein Server.
-- **Import** (Datei bis 512 KB, Code oder eingefügtes JSON), Format der früheren App `{ title, tags, categories: [{ name, isMinigameOnly?, questions: [{ points, type, question, answer, options?, correctOptionIndex?, … }] }] }`; die eigene Ausgabe nutzt dasselbe. Es zählt nur Text. Minispiel- und Reihenfolge-Fragen werden übersprungen, Bild- und Ton-Adressen weggelassen (nichts wird geladen), andere Punktskalen auf 20–100 gebracht; der Prüfbericht nennt alles vor dem Übernehmen. `settings`, `whoCanAnswer` und `requireHostRelease` werden ignoriert; `customText` wird Frage (ohne `question`) oder Zusatz.
+- **Import** (Datei bis 512 KB, Code oder eingefügtes JSON), Format der früheren App `{ title, tags, categories: [{ name, isMinigameOnly?, questions: [{ points, type, question, answer, options?, correctOptionIndex?, … }] }] }`; die eigene Ausgabe nutzt dasselbe. Es zählt nur Text. Minispiele werden zu Aktionsfeldern (unbekannte werden übersprungen), Reihenfolge-Fragen in fremdem Aufbau übersprungen, Bild- und Ton-Adressen weggelassen (nichts wird geladen), andere Punktskalen auf 20–100 gebracht; der Prüfbericht nennt alles vor dem Übernehmen. `settings`, `whoCanAnswer` und `requireHostRelease` werden ignoriert; `customText` wird Frage (ohne `question`) oder Zusatz.
 
 ## Reihenfolge-Fragen
 
@@ -71,6 +72,36 @@ Frageform „Reihenfolge legen“ als gemeinsamer Baustein: 3 bis 6 Teile (je h�
 - **Lernschicht:** Eine Quizfrage, deren Feld „Richtig“ `reihenfolge(Ei; Raupe; Puppe)` enthält, wird zur Auswahlfrage mit diesem Werkzeug (`learnItemsOf`); damit geht sie in Quizspielen und in der Quiz-Hülle „Mit Fragen“, beim Wählen als vier Reihenfolgen.
 - **Import der früheren App:** Deren Aufbau für Reihenfolge-Fragen ist nicht bekannt; übernommen wird nur das eigene Feld `order`, alles andere meldet der Prüfbericht.
 
+## Bild, Ton und Video
+
+Entscheidung von Cornelius (23.12.2026): nur am Beamer-Gerät. Die Dateien verlassen das Gerät nicht: kein Upload, nichts über den Spieleserver, keine externen Adressen oder Einbettungen.
+
+- **Editor:** je Feld (nicht beim Joker) eine Datei wählen, ansehen, entfernen: Bild (jpg, png, webp, gif), Ton (mp3, ogg, wav, m4a) oder Video (mp4, webm). Bilder werden auf höchstens 1600 px verkleinert und neu kodiert (ohne Metadaten; bewegte GIFs werden zum Standbild), Quelle höchstens 25 MB; Ton höchstens 10 MB, Video höchstens 50 MB. Ton und Video muss der Browser abspielen können.
+- **Ablage:** IndexedDB `brett-und-blatt-preis-medien`, je Pass ein Dateibuch (`brett-und-blatt:preis-medien`, `SCOPED_KEYS` und `DEVICE_ONLY_KEYS`; „Pass schicken“ nimmt nichts mit). Entfernte Pässe und Gäste: Buch vorgemerkt, beim nächsten Start gelöscht. Dateien ohne Feld werden beim Schließen des Feld-Fensters, beim Löschen von Feld, Kategorie oder Tafel und beim Öffnen der Seite (älter als ein Tag) entfernt. Voller Speicher wird gemeldet.
+- **Im Stand** steht je Feld nur eine zufällige Kennung (`media`), bei „Stelle im Bild zeigen“ dazu `spot` (nur mündlich). Die Markierung liegt beim Bild in der Ablage.
+- **Spiel:** Wer die Datei hat, zeigt sie beim offenen Feld (auch ein zweites Fenster desselben Browsers als Tisch-Bildschirm); Ton und Video nur auf Knopfdruck mit Anhalten, Von vorn und ±5 s, beim Verlassen stumm, Hintergrundmusik solange leise. Alle anderen zeigen „Bild/Ton läuft am Gerät der Leitung“. Die Markierung erscheint mit der Lösung.
+- **Handys:** Auswahl, Tippen, Schätzen und Buzzer bleiben bei Feldern mit Datei möglich (die Kinder schauen an die Wand); „Stelle im Bild zeigen“ nur mündlich oder Buzzer. Battle Royale lässt Felder mit Datei weg.
+- **Teilen:** Datei und Code enthalten weder Medien noch Kennungen; das Teilen-Fenster sagt es.
+
+Code: `src/media.ts` (Grenzen), `src/mediaStore.ts` (Ablage), `src/ui/BoardMedia.tsx`, `apps/web/src/console/boards/MediaField.tsx`.
+
+## Aktionsfelder
+
+Ein Feld ohne Frage: ein kleines Spiel für alle Teams, ganz ohne Handys (nach den „Minispielen“ der früheren App). Keine neuen Handy-Formen, keine Serverdaten außerhalb des Spielstands, kein Schalter.
+
+- **Eingebaut (16):** Flaschen-Flip, Pantomime-Sprint, Kartenhaus-Statik, Schere-Stein-Papier-Staffel, Montagsmaler, Wörterkette, Kopfrechen-Duell, ABC-Liste, Papierflieger-Weitwurf, Rückwärts buchstabieren, Blindes Zeichnen (Augen zu statt Augenbinde), Wer bin ich? (Zettel über dem Kopf statt an der Stirn), Stille Post extrem, Lippenlesen, Stadt-Land-Fluss, Galgenmännchen. Weggelassen: „Der längste Atem“ (Luft anhalten bis zum Abbruch), „Bibel-Quiz“ (eigene Rätsel nötig; eigenes Spiel) und die Handy-Minispiele ab Nummer 101. Nummern wie in der früheren App.
+- **Eigene Aktion:** Titel (60), Beschreibung (300), Zeit (bis 10 min) oder Stoppuhr.
+- **Ablauf:** Titel, Material und Regeln groß; „Start“, „Pause“, „Uhr neu“; am Ende `zeit-um` aus dem Klang-Katalog. Strichliste je Team (+/−), Stoppuhr mit „Zeit stoppen“ je Team. Punkte an ein, mehrere (zu gleichen Teilen) oder kein Team, danach ist das nächste Team dran. „Abbrechen“ lässt das Feld offen und verwirft Uhr und Striche.
+- **Uhr im Stand:** nur Restzeit (bzw. gelaufene Zeit) beim letzten Start oder Anhalten; jedes Gerät zählt selbst ab dem Empfang. Das Gerät der Leitung meldet das Ablaufen (`timeUp`). Nach Neuladen läuft die Uhr vom letzten Stand an.
+- **Kopfrechnen:** je Stufe (leicht, mittel, schwer) 20 Aufgaben aus der Mathe-Engine, beim Aufbau aus dem Seed-Rng; die Wand sieht nur die gezeigte Aufgabe, die Lösung nur die Leitung (zugeklappt).
+- **Begriffe** (`src/actionWords.ts`, Auswahl ohne Marken und fremde Figuren): nicht im Spielstand, nur in der Oberfläche der Leitung, zugeklappt, eines nach dem anderen.
+- **Zeichnen:** an der echten Tafel; keine Zeichenfläche.
+- **Zufällige Tafeln:** Option „Aktionsfelder“ 0–3 (Standard 0), höchstens eines je Kategorie, nie auf einem Joker.
+- **Battle Royale:** Aktionsfelder fallen weg.
+- **Datei und Import:** `type: "action"` mit `minigameId` oder `action: { title, description, time }`. Kataloge der früheren App: Felder mit bekannter `minigameId` werden Aktionsfelder, unbekannte meldet der Prüfbericht.
+
+Code: `src/actions.ts`, `src/actionWords.ts`, `src/ui/ActionStage.tsx`, Züge in `src/rules.ts`.
+
 ## Fragen
 
 - Quelle: eigener Lernstoff (Lernart `choice`, mindestens 15) oder das Kompendium des Wissensrads.
@@ -81,7 +112,13 @@ Frageform „Reihenfolge legen“ als gemeinsamer Baustein: 3 bis 6 Teile (je h�
 
 ## Offen
 
-- Medien (Ton und Video).
+- Aktionen: Am Beamer als einzigem Gerät sieht man die Begriffe an der Wand, wenn die Leitung sie öffnet; sie muss das Bild vorher dunkel schalten oder einfrieren.
+- Aktionen: Im 3D-Tischmodus gibt es nur Striche und Punkte, keine Uhr, Stoppuhr, Begriffe oder neue Rechenaufgaben.
+- Aktionen: nicht mit echten Klassen erprobt.
+- Medien: Mit dem Löschen der Website-Daten oder wenn der Browser bei Platzmangel aufräumt, gehen die Dateien verloren; es gibt keine Sicherung und keine Übertragung auf ein anderes Gerät.
+- Medien: Ob ein Bild die Lösung verrät (Beschriftung im Bild), prüft niemand; das sieht die Lehrkraft in der Vorschau.
+- Medien: In der 3D-Ansicht steht nur ein Hinweis auf dem Schild.
+- Medien: nicht in Safari/iOS erprobt.
 - Reihenfolge: Die mitgelieferten Pakete enthalten noch keine solchen Fragen; Zeitleisten-Ereignisse (`eventSeries`) werden noch nicht dazu abgeleitet.
 - Reihenfolge: In Anki selbst und in der Kartenvorschau steht `reihenfolge(…)` als Text auf der Rückseite; der Frage-Editor hat keine eigene Eingabe dafür.
 - Reihenfolge: Gleichrangige Teile (zwei richtige Reihenfolgen) gibt es nicht.

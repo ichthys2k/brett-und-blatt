@@ -1,4 +1,6 @@
 import { ORDER_MAX, ORDER_PART_MAX, orderProblem, orderToolCode } from '@brett-und-blatt/engine';
+import { ACTION_SECONDS_MAX, ACTION_TEXT_MAX, ACTION_TITLE_MAX, actionInfo, builtinAction, type BoardAction } from './actions';
+import { isMediaId } from './media';
 
 /*
  * Eigene Tafeln (Etappe 3): Aufbau, Grenzen, Prüfung, der Wert der verborgenen Option `tafel`, Ausgabe und Import. Reine Logik ohne
@@ -39,6 +41,12 @@ export interface BoardEntry {
   info: string;
   /** „Reihenfolge legen“: die Teile in der richtigen Reihenfolge; dann sind `answer` und `wrong` leer. */
   order?: string[];
+  /** Bild, Ton oder Video auf diesem Gerät: nur die zufällige Kennung (`media.ts`, `mediaStore.ts`). */
+  media?: string;
+  /** „Stelle im Bild zeigen“: Die Markierung liegt beim Bild; geantwortet wird mündlich. */
+  spot?: true;
+  /** Aktionsfeld statt Frage (`actions.ts`); dann sind die Texte leer. */
+  action?: BoardAction;
 }
 
 export interface BoardCategory {
@@ -70,18 +78,28 @@ export const toPoints = (value: number): Points => (Math.min(100, Math.max(20, M
 export const emptyEntry = (points: Points = 20): BoardEntry => ({ points, question: '', answer: '', wrong: [], info: '' });
 export const emptyBoard = (): PrizeBoard => ({ title: 'Neue Tafel', tags: [], categories: [{ name: 'Kategorie 1', entries: [] }] });
 
+function sanitizeAction(value: unknown): BoardAction | null {
+  if (typeof value === 'number') return builtinAction(value) ? value : null;
+  if (!isObject(value)) return null;
+  const seconds = Math.round(Number(value.seconds));
+  return { title: clip(value.title, ACTION_TITLE_MAX), text: clip(value.text, ACTION_TEXT_MAX), seconds: Number.isFinite(seconds) ? Math.min(ACTION_SECONDS_MAX, Math.max(0, seconds)) : 0 };
+}
+
 function sanitizeEntry(value: unknown): BoardEntry | null {
   if (!isObject(value)) return null;
   const points = toPoints(Number(value.points));
   if (value.joker === true) return { ...emptyEntry(points), joker: true };
+  const action = sanitizeAction(value.action);
+  if (action !== null) return { ...emptyEntry(points), action };
+  const media = isMediaId(value.media) ? value.media : null;
   if (Array.isArray(value.order)) {
     // Leere Teile bleiben beim Bearbeiten stehen; `boardProblem` meldet sie.
     const order = value.order.slice(0, ORDER_MAX).map((part) => clip(part, ORDER_PART_MAX));
-    return { ...emptyEntry(points), question: clip(value.question, QUESTION_MAX), info: clip(value.info, INFO_MAX), order };
+    return { ...emptyEntry(points), question: clip(value.question, QUESTION_MAX), info: clip(value.info, INFO_MAX), order, ...(media ? { media } : {}) };
   }
   const answer = clip(value.answer, ANSWER_MAX);
   const wrong = [...new Set(list(value.wrong).map((w) => clip(w, ANSWER_MAX)))].filter((w) => w && w !== answer).slice(0, WRONG_MAX);
-  return { points, question: clip(value.question, QUESTION_MAX), answer, wrong, info: clip(value.info, INFO_MAX) };
+  return { points, question: clip(value.question, QUESTION_MAX), answer, wrong, info: clip(value.info, INFO_MAX), ...(media ? { media, ...(value.spot ? { spot: true as const } : {}) } : {}) };
 }
 
 /** Eine gespeicherte Tafel wieder in Form bringen; unfertige Fragen bleiben erhalten. */
@@ -99,7 +117,8 @@ export function sanitizeBoard(value: unknown): PrizeBoard | null {
 
 export const sortEntries = (entries: readonly BoardEntry[]): BoardEntry[] => [...entries].sort((a, b) => a.points - b.points);
 
-export const questionCount = (board: PrizeBoard): number => board.categories.reduce((sum, c) => sum + c.entries.filter((e) => !e.joker).length, 0);
+export const questionCount = (board: PrizeBoard): number => board.categories.reduce((sum, c) => sum + c.entries.filter((e) => !e.joker && e.action === undefined).length, 0);
+export const actionCount = (board: PrizeBoard): number => board.categories.reduce((sum, c) => sum + c.entries.filter((e) => !e.joker && e.action !== undefined).length, 0);
 
 /** Kompakte Form für die Option: ohne Schlagwörter, leere Felder am Ende weggelassen. */
 function compact(board: PrizeBoard): string {
@@ -109,10 +128,12 @@ function compact(board: PrizeBoard): string {
       c.name,
       c.entries.map((e) => {
         if (e.joker) return [e.points];
-        if (e.order) return [e.points, e.question, e.order, ...(e.info ? [[], e.info] : [])];
+        if (e.action !== undefined) return [e.points, typeof e.action === 'number' ? { a: e.action } : { t: e.action.title, d: e.action.text, s: e.action.seconds }];
+        if (e.order) return [e.points, e.question, e.order, ...(e.info || e.media ? [[], e.info] : []), ...(e.media ? [e.media] : [])];
         const row: unknown[] = [e.points, e.question, e.answer];
-        if (e.wrong.length || e.info) row.push(e.wrong);
-        if (e.info) row.push(e.info);
+        if (e.wrong.length || e.info || e.media) row.push(e.wrong);
+        if (e.info || e.media) row.push(e.info);
+        if (e.media) row.push(e.media, ...(e.spot ? [1] : []));
         return row;
       }),
     ]),
@@ -135,14 +156,15 @@ export function boardProblem(board: PrizeBoard): string | null {
     if (category.entries.length === 0) return `„${name}“ hat noch kein Feld.`;
     if (category.entries.length > ENTRIES_MAX) return `„${name}“ hat mehr als ${ENTRIES_MAX} Felder.`;
     for (const e of category.entries) {
+      if (e.action !== undefined && !actionInfo(e.action).title) return `„${name}“, ${e.points} Punkte: Die Aktion braucht einen Titel.`;
       if (!e.order || e.joker) continue;
       const problem = !e.question ? 'Frage fehlt.' : (orderProblem(e.order) ?? (orderToolCode(e.order).length > 600 ? 'Die Teile sind zu lang.' : null));
       if (problem) return `„${name}“, ${e.points} Punkte: ${problem}`;
     }
-    const open = category.entries.find((e) => !e.joker && !e.order && (!e.question || !e.answer));
+    const open = category.entries.find((e) => !e.joker && !e.order && e.action === undefined && (!e.question || !e.answer));
     if (open) return `„${name}“, ${open.points} Punkte: Frage oder Lösung fehlt.`;
   }
-  if (questionCount(board) === 0) return 'Die Tafel braucht mindestens eine Frage.';
+  if (questionCount(board) + actionCount(board) === 0) return 'Die Tafel braucht mindestens eine Frage oder Aktion.';
   const size = boardSize(board);
   if (size > BOARD_OPTION_MAX) return `Die Tafel ist zu groß zum Spielen (${size} von ${BOARD_OPTION_MAX} Zeichen). Bitte Fragen oder Zusätze kürzen.`;
   return null;
@@ -166,9 +188,10 @@ export function decodeBoard(value: unknown): PrizeBoard | null {
       categories: data.c.map((c) => ({
         name: list(c)[0],
         entries: list(list(c)[1]).map((row) => {
-          const [points, question, answer, wrong, info] = list(row);
+          const [points, question, answer, wrong, info, media, spot] = list(row);
           if (list(row).length === 1) return { points, joker: true };
-          return Array.isArray(answer) ? { points, question, order: answer, info } : { points, question, answer, wrong, info };
+          if (isObject(question)) return { points, action: 'a' in question ? question.a : { title: question.t, text: question.d, seconds: question.s } };
+          return Array.isArray(answer) ? { points, question, order: answer, info, media } : { points, question, answer, wrong, info, media, spot };
         }),
       })),
     });
@@ -181,17 +204,17 @@ export function decodeBoard(value: unknown): PrizeBoard | null {
 /** Kurzform für die Clients (online): Titel, Kategorien und Fragenzahl, ohne Inhalt. */
 export function redactBoard(value: string): string {
   const board = decodeBoard(value);
-  return board ? JSON.stringify({ n: board.title, k: board.categories.length, q: questionCount(board) }) : '';
+  return board ? JSON.stringify({ n: board.title, k: board.categories.length, q: questionCount(board), ...(actionCount(board) ? { a: actionCount(board) } : {}) }) : '';
 }
 
 /** Titel und Größe aus dem vollen Wert oder der Kurzform; null ohne eigene Tafel. */
-export function boardSummary(value: unknown): { title: string; categories: number; questions: number } | null {
+export function boardSummary(value: unknown): { title: string; categories: number; questions: number; actions?: number } | null {
   if (typeof value !== 'string' || !value) return null;
   const board = decodeBoard(value);
-  if (board) return { title: board.title, categories: board.categories.length, questions: questionCount(board) };
+  if (board) return { title: board.title, categories: board.categories.length, questions: questionCount(board), ...(actionCount(board) ? { actions: actionCount(board) } : {}) };
   try {
     const v: unknown = JSON.parse(value);
-    if (isObject(v) && typeof v.n === 'string' && typeof v.k === 'number' && typeof v.q === 'number') return { title: v.n, categories: v.k, questions: v.q };
+    if (isObject(v) && typeof v.n === 'string' && typeof v.k === 'number' && typeof v.q === 'number') return { title: v.n, categories: v.k, questions: v.q, ...(typeof v.a === 'number' ? { actions: v.a } : {}) };
   } catch {
     // keine Kurzform
   }
@@ -210,6 +233,8 @@ export function exportBoard(board: PrizeBoard): string {
         questions: c.entries.map((e) =>
           e.joker
             ? { points: e.points, type: 'joker', question: '', answer: '', isJoker: true }
+            : e.action !== undefined
+              ? { points: e.points, type: 'action', ...(typeof e.action === 'number' ? { minigameId: e.action } : { action: { title: e.action.title, description: e.action.text, time: e.action.seconds } }) }
             : e.order
               ? { points: e.points, type: 'order', question: e.question, order: e.order, ...(e.info ? { info: e.info } : {}) }
               : {
@@ -230,8 +255,10 @@ export function exportBoard(board: PrizeBoard): string {
 
 /** Was beim Einlesen nicht oder nicht unverändert übernommen wurde. */
 export interface ImportReport {
-  /** Minispiel-Fragen (kommen später). */
+  /** Minispiel-Felder ohne passende Aktion (unbekannte Nummer, weggelassenes oder Handy-Spiel). */
   minigames: number;
+  /** Deren Nummern, soweit angegeben. */
+  minigameIds: string[];
   /** Reihenfolge-Fragen in einem Aufbau, der sich nicht sicher deuten lässt. */
   ordering: number;
   /** Fragen, deren Bild- oder Ton-Adresse weggelassen wurde (mit Fundort). */
@@ -249,7 +276,9 @@ export interface ImportReport {
 export const importNotes = (report: ImportReport): string[] => {
   const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
   return [
-    ...(report.minigames ? [`${n(report.minigames, 'Minispiel-Frage übersprungen', 'Minispiel-Fragen übersprungen')} (Minispiele kommen später).`] : []),
+    ...(report.minigames
+      ? [`${n(report.minigames, 'Minispiel-Feld übersprungen', 'Minispiel-Felder übersprungen')}: Dafür gibt es keine Aktion${report.minigameIds.length ? ` (Minispiel ${report.minigameIds.join(', ')})` : ''}.`]
+      : []),
     ...(report.ordering ? [`${n(report.ordering, 'Reihenfolge-Frage übersprungen', 'Reihenfolge-Fragen übersprungen')} (Aufbau nicht erkannt, bitte im Editor neu anlegen).`] : []),
     ...(report.media.length
       ? [`${n(report.media.length, 'Frage ohne ihr Bild oder ihren Ton übernommen', 'Fragen ohne ihr Bild oder ihren Ton übernommen')} – es wird nichts aus dem Netz geladen. Bitte prüfen: ${report.media.slice(0, 8).join(', ')}${report.media.length > 8 ? ' …' : ''}`]
@@ -277,7 +306,7 @@ export function parseBoard(source: string): { board: PrizeBoard; report: ImportR
     throw new BoardImportError('Das ist keine lesbare JSON-Datei.');
   }
   if (!isObject(data) || !Array.isArray(data.categories)) throw new BoardImportError('Darin steht keine Tafel: Es fehlen die Kategorien („categories“).');
-  const report: ImportReport = { minigames: 0, ordering: 0, media: [], incomplete: 0, overflow: 0, points: 0, shortened: 0 };
+  const report: ImportReport = { minigames: 0, minigameIds: [], ordering: 0, media: [], incomplete: 0, overflow: 0, points: 0, shortened: 0 };
   const categories = data.categories.filter(isObject);
   // Andere Punktskalen (z. B. 100 bis 500) werden gemeinsam auf 20 bis 100 gebracht.
   const highest = categories.flatMap((c) => list(c.questions)).reduce<number>((max, q) => (isObject(q) && Number.isFinite(Number(q.points)) ? Math.max(max, Number(q.points)) : max), 0);
@@ -286,31 +315,34 @@ export function parseBoard(source: string): { board: PrizeBoard; report: ImportR
   categories.forEach((category, c) => {
     const name = clip(category.name, CATEGORY_MAX) || `Kategorie ${c + 1}`;
     const questions = list(category.questions).filter(isObject);
-    if (category.isMinigameOnly === true) {
-      report.minigames += questions.length;
-      return;
-    }
     const entries: BoardEntry[] = [];
     let tooMany = 0;
     for (const [i, q] of questions.entries()) {
-      if (isMinigame(q)) {
+      const type = kind(q.type);
+      // Aktionsfelder: eigene Aktion oder ein Minispiel der früheren App, für das es eine eingebaute gibt.
+      const own = type === 'action' && isObject(q.action) ? sanitizeAction({ title: q.action.title, text: q.action.description, seconds: q.action.time }) : null;
+      const action = own && typeof own === 'object' && own.title ? own : sanitizeAction(Number(q.minigameId));
+      if (action === null && (type === 'action' || isMinigame(q) || category.isMinigameOnly === true)) {
         report.minigames++;
+        const id = clip(q.minigameId, 10);
+        if (id && !report.minigameIds.includes(id)) report.minigameIds.push(id);
         continue;
       }
-      const type = kind(q.type);
       // Sicher deutbar ist nur das eigene Feld `order` (Teile in richtiger Reihenfolge); alles andere wird gemeldet.
       const order = Array.isArray(q.order) ? q.order.map(cleanText) : null;
-      const isOrder = /order|sort|sequence|reihenfolge/.test(type);
+      const isOrder = action === null && /order|sort|sequence|reihenfolge/.test(type);
       if (isOrder && (!order || orderProblem(order) !== null || !cleanText(q.question))) {
         report.ordering++;
         continue;
       }
       const raw = Number(q.points);
       const points = toPoints(Number.isFinite(raw) && raw > 0 ? raw * scale : (i + 1) * 20);
-      const joker = q.isJoker === true || type === 'joker';
+      const joker = action === null && (q.isJoker === true || type === 'joker');
       let entry: BoardEntry = { ...emptyEntry(points), joker: true };
       let cut = false;
-      if (isOrder && !joker) {
+      if (action !== null) {
+        entry = { ...emptyEntry(points), action };
+      } else if (isOrder && !joker) {
         const question = cleanText(q.question);
         const info = cleanText(q.info);
         cut = question.length > QUESTION_MAX || info.length > INFO_MAX;
@@ -338,7 +370,7 @@ export function parseBoard(source: string): { board: PrizeBoard; report: ImportR
       }
       if (points !== raw) report.points++;
       if (cut) report.shortened++;
-      if (!joker && hasMedia(q)) report.media.push(`${name} ${points}`);
+      if (!joker && action === null && hasMedia(q)) report.media.push(`${name} ${points}`);
       entries.push(entry);
     }
     report.overflow += tooMany;

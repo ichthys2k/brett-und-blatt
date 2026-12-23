@@ -2,10 +2,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   DT, GRAUKARTE_1KM, LOBBY_SECONDS, MODES, MODE_IDS, STORM_STEPS, THAW_SECONDS, TICK_HZ, URACHER_KESSEL,
-  allied, botFor, botInputs, createRound, moveStep, playBotRound, roundResult, stepRound, viewFor,
+  allied, botFor, botInputs, createRound, mapById, moveStep, playBotRound, roundResult, stepRound, viewFor,
   type Figure, type Inputs, type MapSpec, type ModeId, type RoundState,
 } from '../src';
-import { COOP_PEOPLE, DEFAULT_SETUP, FrameReader, FrameWriter, RoundHost, acceptWire, modeOf, packView, planOf, unpackView, validLobby, validSetup, type LobbyState } from '../src/net';
+import { DEFAULT_SETUP, FrameReader, FrameWriter, RoundHost, acceptWire, coopPeople, modeOf, packView, planOf, unpackView, validLobby, validSetup, type LobbyState } from '../src/net';
 import { ClientStore } from '../src/ui/store';
 import { loadUrach } from './hoehen';
 
@@ -49,7 +49,7 @@ describe('Spielarten: Aufstellung und Netz', () => {
     expect(plan(4, 8).slots).toBe(8);
     expect(plan(5, 8).slots).toBe(16);
     expect(plan(13).slots).toBe(32);
-    expect(plan(32)).toMatchObject({ slots: 32, people: COOP_PEOPLE });
+    expect(plan(32)).toMatchObject({ slots: 32, people: coopPeople(mapById(DEFAULT_SETUP.map)) });
     for (const n of [1, 4, 5, 8, 12, 16, 24, 32]) {
       const s = RoundHost.create({ ...DEFAULT_SETUP, mode: 'koop', map: 'graukarte-1km', slots: 8 }, people(n), 'plan').state;
       expect(s.squads.length).toBeGreaterThan(s.allies);

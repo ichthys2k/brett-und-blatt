@@ -39,6 +39,12 @@ export const ZIERTIERE = {
   wildschwein: { name: 'Wildschweine', kit: 'cube-pets', model: 'animal-hog', skala: 0.52, tempo: 0.8, scheu: 4 },
   raupe: { name: 'Raupen', kit: 'cube-pets', model: 'animal-caterpillar', skala: 0.22, tempo: 0.25, scheu: 0 },
   bergvogel: { name: 'Bergvögel', kit: 'cube-pets', model: 'animal-parrot', skala: 0.32, tempo: 2.2, scheu: 0, flug: 6 },
+  // Savanne (#2257): so groß, dass man neben ihnen klein ist.
+  elefant: { name: 'Elefanten', kit: 'cube-pets', model: 'animal-elephant', skala: 2.2, tempo: 0.8, scheu: 0 },
+  giraffe: { name: 'Giraffen', kit: 'cube-pets', model: 'animal-giraffe', skala: 2.3, tempo: 1, scheu: 4 },
+  loewe: { name: 'Löwen', kit: 'cube-pets', model: 'animal-lion', skala: 0.95, tempo: 1, scheu: 0 },
+  affe: { name: 'Affen', kit: 'cube-pets', model: 'animal-monkey', skala: 0.5, tempo: 1.7, scheu: 3 },
+  warzenschwein: { name: 'Warzenschweine', kit: 'cube-pets', model: 'animal-hog', skala: 0.55, tempo: 1.4, scheu: 5 },
 } as const satisfies Record<string, TierInfo>;
 export type ZierArt = keyof typeof ZIERTIERE;
 

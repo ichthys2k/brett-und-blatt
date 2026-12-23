@@ -19,8 +19,10 @@ describe('Physik von Mutschelbach', () => {
   it('hält am Rand der Welt auf: niemand schwimmt hinaus und fällt', async () => {
     const colliders = weltColliders(welt);
     const sensors = wasserSensoren();
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      const sim = await WorldPhysicsSimulation.create({ spawn: [dx * (WELT_R - 30), welt.relief.y(dx * (WELT_R - 30), dz * (WELT_R - 30)) + 0.5, dz * (WELT_R - 30)], colliders, sensors });
+    // Nach Süden neben dem Durchgang zum fernen Land (#2257, `ferne.test.ts`).
+    for (const [dx, dz, seite] of [[1, 0, 0], [-1, 0, 0], [0, 1, 900], [0, 1, -1000], [0, -1, 0]] as const) {
+      const [x, z] = [dx * (WELT_R - 30) + seite, dz * (WELT_R - 30)];
+      const sim = await WorldPhysicsSimulation.create({ spawn: [x, welt.relief.y(x, z) + 0.5, z], colliders, sensors });
       let s = sim.getState();
       for (let i = 0; i < 60 * 15; i += 1) s = sim.step({ ...ruhe, moveX: dx, moveZ: dz, sprintHeld: true, jumpPressed: i % 40 === 0, jumpHeld: i % 40 < 10 }, 1 / 60).state;
       const weit = s.pos[0] * dx + s.pos[2] * dz;

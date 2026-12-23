@@ -3,7 +3,7 @@ import type { KitId } from './bau/saetze';
 import { ZONE, erect, settle, type Building, type SitePlan } from './bau/orte';
 import { covers, cutPart, topAt, type Part } from './bau/teile';
 import { nearPath, reliefOf, sampleField } from './relief';
-import { DOWNHILL_MAX, BODY_HEIGHT, FIGURE_RADIUS, MAX_SLOPE, PATH_FACTOR, PATH_HALF, SLOPE_SPAN, STEP_HEIGHT, UPHILL, UPHILL_STEEP } from './tuning';
+import { DOWNHILL_MAX, BODY_HEIGHT, FIGURE_RADIUS, MAX_SLOPE, PATH_FACTOR, PATH_HALF, SLOPE_SPAN, STEP_HEIGHT, UPHILL, UPHILL_STEEP, modeTune, type ModeId, type Section } from './tuning';
 
 /* Karte als reine Daten: Rechteck mit Mitte im Ursprung, x nach rechts, z nach vorn. */
 
@@ -43,6 +43,29 @@ export interface Tree {
   z: number;
   r: number;
   h: number;
+  /** Obstbaum einer Streuobstwiese (rund und niedrig statt Tanne); für die Regeln ein Baum wie jeder andere. */
+  fruit?: true;
+}
+
+/** Kreisfläche in der Landschaft (Waldstück, Weide, Obstwiese). */
+export interface Patch {
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** Worin eine Karte von den Vorgaben der Spielart abweicht; was fehlt, gilt wie in `MODES`. Reine Daten, denn die Karte steht im Spielstand. */
+export interface MapRules {
+  /** Angebotene Platzzahlen, aufsteigend. */
+  slots?: readonly number[];
+  /** Ausschnitt je Spielart: der erste Eintrag, der für die Platzzahl reicht. */
+  section?: Partial<Record<ModeId, readonly (Section & { upTo: number })[]>>;
+  /** Ort (Kennung), der in jedem Ausschnitt liegt. */
+  landmark?: string;
+  /** Orte (Kennungen), an denen zuerst Schlitten stehen; die übrigen folgen in zufälliger Reihenfolge. */
+  sleds?: readonly string[];
+  /** Faktor auf die Sturmzeiten je Spielart. */
+  stormTime?: Partial<Record<ModeId, number>>;
 }
 
 export interface MapSpec {
@@ -65,7 +88,19 @@ export interface MapSpec {
   campfires: readonly { x: number; z: number }[];
   /** Bauten je Ort (Kennung → Bausätze); gesetzt werden sie erst mit dem Höhenfeld (`buildingsOf`). */
   sites?: Readonly<Record<string, SitePlan>>;
+  /** Waldstücke zusätzlich zum Wald an Hängen und Rändern. */
+  woods?: readonly Patch[];
+  /** Weiden und Wiesen, auf denen kein Wald wächst. */
+  clearings?: readonly Patch[];
+  /** Streuobstwiesen: lockere Obstbäume statt Wald. */
+  orchards?: readonly Patch[];
+  rules?: MapRules;
 }
+
+/** Ausschnitt, in dem eine Runde dieser Spielart und Größe auf der Karte spielt. */
+export const sectionOf = (map: MapSpec, mode: ModeId, slots: number): Section => map.rules?.section?.[mode]?.find((s) => slots <= s.upTo) ?? modeTune(mode).section(slots);
+/** Faktor auf die Sturmzeiten bei dieser Kantenlänge des Ausschnitts. */
+export const stormTimeOf = (map: MapSpec, mode: ModeId, size: number): number => map.rules?.stormTime?.[mode] ?? modeTune(mode).stormTime(size);
 
 /** Rechteckiger Teil der Karte, in dem die Runde spielt: Mitte und Kantenlängen. */
 export interface Area {
@@ -441,6 +476,9 @@ export function withBuilding(map: MapSpec, kit: KitId, x: number, z: number, tur
 const TREE_CELL = 16;
 const TREE_JITTER = 0.6;
 export const TREE_MAX_RADIUS = 1.4;
+/** Abstand der Obstbäume und Anteil der besetzten Plätze. */
+const ORCHARD_CELL = 17;
+const ORCHARD_SHARE = 0.72;
 
 const step01 = (a: number, b: number, v: number): number => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -457,14 +495,39 @@ function dropAround(map: MapSpec, x: number, z: number): number {
   return y - low;
 }
 
+const within = (list: readonly Patch[] | undefined, x: number, z: number): boolean => list !== undefined && list.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < p.r * p.r);
+
+/** Wie weit liegt der Punkt in einer der Flächen (0 draußen, 1 innen)? Der Rand ist weich und etwas ausgefranst. */
+function patchAt(list: readonly Patch[] | undefined, x: number, z: number): number {
+  let most = 0;
+  for (const p of list ?? NO_PATCHES) {
+    const d = Math.hypot(p.x - x, p.z - z) + 14 * Math.sin(x * 0.05 + z * 0.02) * Math.sin(z * 0.043 - x * 0.017);
+    if (d < p.r) most = Math.max(most, 1 - step01(p.r - 45, p.r, d));
+  }
+  return most;
+}
+const NO_PATCHES: readonly Patch[] = [];
+
 /** Wie dicht steht hier Wald (0..1)? An Hängen und Rändern der Hochfläche, nicht am Fels, nicht im Talboden und in Orten. */
 export function woodAt(map: MapSpec, x: number, z: number, steep: number): number {
   if (!map.relief || steep > 0.75) return 0;
   const hang = step01(0.16, 0.3, steep);
   const rim = hang < 1 ? step01(10, 24, dropAround(map, x, z)) : 0;
-  const w = Math.max(hang, rim) * (1 - step01(0.62, 0.75, steep)) * (0.3 + 0.7 * step01(0.2, 0.5, patches(x, z)));
+  let w = Math.max(hang, rim) * (1 - step01(0.62, 0.75, steep)) * (0.3 + 0.7 * step01(0.2, 0.5, patches(x, z)));
+  if (map.woods) w = Math.max(w, patchAt(map.woods, x, z) * 0.85);
+  if (map.clearings) w *= 1 - patchAt(map.clearings, x, z);
+  if (map.orchards) w *= 1 - patchAt(map.orchards, x, z);
   if (w <= 0 || map.places.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + 12) ** 2)) return 0;
   return w;
+}
+
+const tenth = (v: number): number => Math.round(v * 10) / 10;
+
+/** Darf hier ein Stamm stehen? Wege, Kästen, Bauten und Lagerfeuer bleiben frei. */
+function plantable(map: MapSpec, x: number, z: number): boolean {
+  if ((nearPath(map, x, z)?.d ?? 99) < 7) return false;
+  if (map.obstacles.length && [...obstaclesNear(map, x, z, 4)].some((o) => insideBox(o, x, z, 3))) return false;
+  return !zoneAt(map, x, z) && !map.campfires.some((f) => (f.x - x) ** 2 + (f.z - z) ** 2 < 100);
 }
 
 function growTrees(map: MapSpec): Tree[] {
@@ -472,21 +535,36 @@ function growTrees(map: MapSpec): Tree[] {
   const out: Tree[] = [];
   const hw = map.size / 2;
   const hd = (map.depth ?? map.size) / 2;
-  const tenth = (v: number): number => Math.round(v * 10) / 10;
   for (let j = 0; j * TREE_CELL < hd * 2 - TREE_CELL; j += 1) {
     for (let i = 0; i * TREE_CELL < hw * 2 - TREE_CELL; i += 1) {
       // Immer gleich viele Würfe je Feld.
       const [a, b, c, d, e] = [rng.next(), rng.next(), rng.next(), rng.next(), rng.next()];
       const x = tenth(-hw + (i + 0.5 + (a - 0.5) * TREE_JITTER) * TREE_CELL);
       const z = tenth(-hd + (j + 0.5 + (b - 0.5) * TREE_JITTER) * TREE_CELL);
-      if (c >= woodAt(map, x, z, slopeAt(map, x, z).steep)) continue;
-      if ((nearPath(map, x, z)?.d ?? 99) < 7) continue;
-      if (map.obstacles.length && [...obstaclesNear(map, x, z, 4)].some((o) => insideBox(o, x, z, 3))) continue;
-      if (zoneAt(map, x, z)) continue;
-      if (map.campfires.some((f) => (f.x - x) ** 2 + (f.z - z) ** 2 < 100)) continue;
+      if (c >= woodAt(map, x, z, slopeAt(map, x, z).steep) || !plantable(map, x, z)) continue;
       out.push({ x, z, r: tenth(1 + d * (TREE_MAX_RADIUS - 1)), h: tenth(6 + e * 4) });
     }
   }
+  if (map.orchards) out.push(...growOrchards(map));
+  return out;
+}
+
+/** Obstbäume in lockeren Reihen quer zur Karte; überlappen sich zwei Wiesen, gilt die erste. */
+function growOrchards(map: MapSpec): Tree[] {
+  const rng = Rng.fromSeed(map.id, 'obst');
+  const out: Tree[] = [];
+  map.orchards!.forEach((o, n) => {
+    const rows = Math.floor(o.r / ORCHARD_CELL);
+    for (let j = -rows; j <= rows; j += 1) {
+      for (let i = -rows; i <= rows; i += 1) {
+        const [a, b, c, d, e] = [rng.next(), rng.next(), rng.next(), rng.next(), rng.next()];
+        const x = tenth(o.x + (i + (a - 0.5) * 0.35) * ORCHARD_CELL);
+        const z = tenth(o.z + (j + (b - 0.5) * 0.35) * ORCHARD_CELL);
+        if (c > ORCHARD_SHARE || (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r - 4) ** 2 || within(map.orchards!.slice(0, n), x, z) || offMap(map, x, z) || !plantable(map, x, z)) continue;
+        out.push({ x, z, r: tenth(1 + d * 0.3), h: tenth(3.8 + e * 1.2), fruit: true });
+      }
+    }
+  });
   return out;
 }
 

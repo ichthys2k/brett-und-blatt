@@ -3,10 +3,11 @@ import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import { KnsButton, KnsChoiceRow, KnsPage, KnsSection, type SoundName } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { MAPS, URACHER_KESSEL, URACH_SOURCE, mapById, type MapId } from '../karten';
+import { MAPS, MAP_NOTES, mapById, type MapId } from '../karten';
 import { stage, type Lage } from '../lagen';
 import { meta } from '../meta';
-import { COOP_PEOPLE, SLOT_CHOICES, SQUAD_CHOICES, modeOf, planOf, type Ack, type RoundSetup } from '../net';
+import { sectionOf } from '../map';
+import { SQUAD_CHOICES, coopPeople, fitSlots, modeOf, planOf, slotsOf, type Ack, type RoundSetup } from '../net';
 import { Predictor } from '../predict';
 import { MODES, MODE_IDS, modeTune, type ModeId } from '../tuning';
 import type { BotLevelId, SquadSize } from '../types';
@@ -141,6 +142,7 @@ export function SnowView(props: SnowViewProps) {
   const plan = planOf(lobby.setup, lobby.roster.length);
   const squads = Math.ceil(plan.slots / plan.squadSize);
   const teamSquads = Math.ceil(plan.people / plan.squadSize);
+  const note = MAP_NOTES[map.id as MapId];
   const mates = teamSquads * plan.squadSize - plan.people;
 
   return (
@@ -182,19 +184,19 @@ export function SnowView(props: SnowViewProps) {
             </KnsSection>
             <KnsSection title="Runde">
               <KnsChoiceRow label="Spielart" hint={modeTune(mode).hint} mode="inline" disabled={!round.isHost} value={mode} choices={MODE_IDS.map((id) => ({ value: id, label: MODES[id].name }))} onChange={(v) => set({ mode: v as ModeId })} />
-              <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={map.id} choices={MAPS.map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId })} />
+              <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={map.id} choices={MAPS.map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId, slots: fitSlots(mapById(v), lobby.setup.slots) })} />
               {!coop && <KnsChoiceRow label="Squad-Größe" mode="inline" disabled={!round.isHost} value={String(lobby.setup.squadSize)} choices={SQUAD_CHOICES.map((n) => ({ value: String(n), label: SQUAD_NAMES[n] }))} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
               <KnsChoiceRow label={coop ? 'Bot-Squads' : 'Bots'} mode="inline" disabled={!round.isHost} value={lobby.setup.botLevel} choices={(Object.keys(BOT_NAMES) as BotLevelId[]).map((id) => ({ value: id, label: BOT_NAMES[id] }))} onChange={(botLevel) => set({ botLevel })} />
-              <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} value={String(lobby.setup.slots)} choices={SLOT_CHOICES.map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as RoundSetup['slots'] })} />
+              <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} value={String(lobby.setup.slots)} choices={slotsOf(map).map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as RoundSetup['slots'] })} />
               {coop && (
                 <p className="sng-hint">
                   Dein Team: {plan.people === 1 ? '1 Mensch' : `${plan.people} Menschen`}{mates > 0 ? ` und ${mates} ${mates === 1 ? 'Bot-Mitglied' : 'Bot-Mitglieder'}` : ''} gegen {squads - teamSquads} Bot-Squads zu viert.
                   {plan.slots > lobby.setup.slots ? ` Für so viele braucht es ${plan.slots} Plätze.` : ''}
-                  {lobby.roster.length > COOP_PEOPLE ? ` Höchstens ${COOP_PEOPLE} spielen mit, die übrigen schauen zu.` : ''}
+                  {lobby.roster.length > coopPeople(map) ? ` Höchstens ${coopPeople(map)} spielen mit, die übrigen schauen zu.` : ''}
                 </p>
               )}
-              {!coop && <p className="sng-hint">{squads} {lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}. Freie Plätze spielen Bots.{lobby.roster.length > lobby.setup.slots ? ` Im Raum sind ${lobby.roster.length}: Wer keinen Platz mehr hat, schaut zu.` : ''}</p>}
-              {map === URACHER_KESSEL && <p className="sng-hint">Echte Landschaft rund um Bad Urach im Winter; jede Runde spielt in einem anderen Ausschnitt von {(modeTune(mode).section(plan.slots).size / 1000).toLocaleString('de-DE')} km Kantenlänge. {URACH_SOURCE}.</p>}
+              {!coop && <p className="sng-hint">{squads} {lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}. Freie Plätze spielen Bots.{lobby.roster.length > plan.slots ? ` Im Raum sind ${lobby.roster.length}: Wer keinen Platz mehr hat, schaut zu.` : ''}</p>}
+              {note && <p className="sng-hint">{note.text((sectionOf(map, mode, plan.slots).size / 1000).toLocaleString('de-DE'))} {note.source}.</p>}
             </KnsSection>
             <KnsSection title={round.online ? `Im Raum (${lobby.roster.length})` : 'Allein am Gerät'}>
               <ul className="sng-roster sng-text">

@@ -174,6 +174,7 @@ export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; sto
     <>
       <group ref={group} />
       {map.relief && <Wood map={map} store={store} />}
+      {map.orchards && <Wood map={map} store={store} fruit />}
     </>
   );
 });
@@ -187,19 +188,36 @@ const hueOf = (t: Tree): number => (Math.abs(t.x * 7.31 + t.z * 3.17) % 1);
  */
 const CROWN = 1.25;
 
-function Wood({ map, store }: { map: MapSpec; store: ClientStore }) {
+/** Tanne: zwei Kegel übereinander, unten offen: 12 Dreiecke. Höhe 1, Radius 1. */
+function firParts(): THREE.BufferGeometry[] {
+  return [new THREE.ConeGeometry(1, 0.68, 6, 1, true).translate(0, 0.42, 0), new THREE.ConeGeometry(0.68, 0.55, 6, 1, true).translate(0, 0.73, 0)];
+}
+
+/** Obstbaum im Winter: kurzer Stamm, runde kahle Krone mit Schnee obenauf: 26 Dreiecke. */
+function fruitParts(): THREE.BufferGeometry[] {
+  return [new THREE.CylinderGeometry(0.16, 0.2, 0.5, 3, 1, true).translate(0, 0.25, 0), new THREE.IcosahedronGeometry(1, 0).scale(1, 0.36, 1).translate(0, 0.62, 0)];
+}
+
+function Wood({ map, store, fruit = false }: { map: MapSpec; store: ClientStore; fruit?: boolean }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const at = useRef<{ x: number; z: number; reach: number } | null>(null);
   const geometry = useMemo(() => {
-    // Zwei Kegel übereinander, unten offen: 12 Dreiecke je Baum.
-    const parts = [new THREE.ConeGeometry(1, 0.68, 6, 1, true).translate(0, 0.42, 0), new THREE.ConeGeometry(0.68, 0.55, 6, 1, true).translate(0, 0.73, 0)].map((g) => g.toNonIndexed());
+    const parts = (fruit ? fruitParts() : firParts()).map((g) => (g.index ? g.toNonIndexed() : g));
     const g = new THREE.BufferGeometry();
     for (const name of ['position', 'normal'] as const) {
       const data = parts.flatMap((p) => [...p.attributes[name]!.array]);
       g.setAttribute(name, new THREE.Float32BufferAttribute(data, 3));
     }
+    if (fruit) {
+      // Was nach oben zeigt, ist verschneit, der Rest Holz.
+      const normal = g.attributes.normal!;
+      const c = new THREE.Color();
+      const colors: number[] = [];
+      for (let i = 0; i < normal.count; i += 1) c.set(normal.getY(i) > 0.75 ? '#f4f8fd' : normal.getY(i) > 0 ? '#a08a78' : '#6b5444').toArray(colors, i * 3);
+      g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    }
     return g;
-  }, []);
+  }, [fruit]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(({ camera }) => {
     const m = mesh.current;
@@ -208,7 +226,7 @@ function Wood({ map, store }: { map: MapSpec; store: ClientStore }) {
     const { x, z } = camera.position;
     if (at.current && at.current.reach === reach && Math.hypot(at.current.x - x, at.current.z - z) < 30) return;
     at.current = { x, z, reach };
-    const found = woodAround(map, x, z, reach, TREES);
+    const found = woodAround(map, x, z, reach, TREES, fruit);
     const o = new THREE.Object3D();
     const c = new THREE.Color();
     for (let k = 0; k < found.length; k += 1) {
@@ -219,7 +237,7 @@ function Wood({ map, store }: { map: MapSpec; store: ClientStore }) {
       o.rotation.y = hue * 6;
       o.updateMatrix();
       m.setMatrixAt(k, o.matrix);
-      m.setColorAt(k, c.setHSL(0.42 + hue * 0.05, 0.22, 0.24 + hue * 0.16));
+      m.setColorAt(k, fruit ? c.setScalar(0.85 + hue * 0.15) : c.setHSL(0.42 + hue * 0.05, 0.22, 0.24 + hue * 0.16));
     }
     m.count = found.length;
     m.instanceMatrix.needsUpdate = true;
@@ -227,7 +245,7 @@ function Wood({ map, store }: { map: MapSpec; store: ClientStore }) {
   });
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, TREES]} frustumCulled={false}>
-      <meshLambertMaterial />
+      <meshLambertMaterial vertexColors={fruit} />
     </instancedMesh>
   );
 }

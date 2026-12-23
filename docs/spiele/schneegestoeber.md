@@ -1,6 +1,6 @@
 # Schneegestöber (Arbeitstitel)
 
-Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die erste Geländekarte „Uracher Kessel“ (S4/S5 in klein) mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und drei Spielarten** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
+Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein) und „Achalm“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und drei Spielarten** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 
 ## Ziel
 
@@ -17,9 +17,10 @@ Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen, dem
 
 ## Karten
 
-Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem anderen Spiel. Die Aufstellung bietet zwei Karten, `src/karten/index.ts`:
+Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem anderen Spiel. Die Aufstellung bietet drei Karten, `src/karten/index.ts`:
 
 - **Uracher Kessel** (Standard, `src/karten/urach.ts`): 6 × 5 km echte Landschaft rund um Bad Urach, siehe unten.
+- **Achalm** (`src/karten/achalm.ts`): 2,4 × 2,4 km rund um den Reutlinger Hausberg, für kurze Runden mit 8 oder 16 Plätzen, siehe unten.
 - **Graukarte** (`GRAUKARTE_1KM`): 1 × 1 km, flach, frei erfunden, acht Orte, fünf Lagerfeuer. Sie bleibt für Tests und kurze Runden.
 
 ### Uracher Kessel
@@ -35,6 +36,29 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Lagerfeuer | 78: 13 nahe an den Wegen, 18 auf den Dorfplätzen, 47 dazwischen auf ebenen Stellen; im Mittel 250 m bis zum nächsten |
 | Wald | Rund 36 700 Bäume an Hängen und Rändern der Hochfläche, Talboden und Orte frei, mindestens 7 m neben Wegen und 10 m neben Lagerfeuern (`woodAt`, `treesOf` in `src/map.ts`). Sie gehören zur Karte, nicht zum Spielstand: Jedes Gerät berechnet aus Kartenkennung und Höhenfeld dieselbe Liste (einmal je Karte, etwa 0,3 s). Stamm samt dichten Ästen ist ein Zylinder von 1 bis 1,4 m Radius und 6 bis 10 m Höhe |
 | Ausschnitt | Ein zufälliges Quadrat (`chooseArea`, `sectionFor`): bis 16 Plätze 2 × 2 km mit mindestens vier Orten, darüber 2,8 × 2,8 km mit mindestens sechs. So bleibt je Figur gleich viel Platz und die Runde unter 16 Minuten. Route, Funde und Sturmkreise liegen im Ausschnitt, außerhalb stürmt es von Anfang an |
+
+### Achalm
+
+| Thema | Stand |
+|---|---|
+| Lage | UTM32 Ost 516800–519200, Nord 5370000–5372400; Ursprung der Karte 518000 / 5371200, x nach Osten, z nach Süden. Der Gipfel (706 m) liegt gut 30 m neben der Mitte |
+| Datenquelle | **Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0** (DGM1, Stand 2017). Verändert: zugeschnitten, auf 10 m gemittelt, Höhen gestaucht. Der Hinweis steht auch in der Aufstellung und in `THIRD_PARTY.md` |
+| Datei | `data/achalm-10m.bin`, 240 × 240 Werte, gleiches Format wie beim Uracher Kessel, 46 KB; erzeugt mit `node scripts/schneegestoeber-gelaende.mjs achalm <Ordner mit den entpackten DGM1-Kacheln>` |
+| Höhen | 395 bis 706 m über Meer, im Spiel auf 60 % gestaucht: 0 bis 186 m |
+| Orte | 12, frei gesetzt: Gipfel und Gasthof (`hot`), Schafstall, Hof am Scheibengipfel, Hof auf den Wiesen, Stadtrand Reutlingen und Ortsrand Eningen (`town`), Weinberghäuschen, Obsthof, Obstwiesen, Scheune im Süden und Hütte am Bach (`village`). Echt sind nur die Namen Achalm, Scheibengipfel, Reutlingen und Eningen; Bauten, Wege und Wiesen bilden nichts nach |
+| Bauten | 32: 9 Fachwerkhäuser, 8 Scheunen, 6 Hütten, 5 Weinberghäuschen, Gasthof, Aussichtsturm (begehbar), Burgreste und der Pferch neben dem Schafstall. Neue Bausätze `gasthof`, `haeusle`, `burgrest`, `pferch` in `src/bau/saetze.ts`. Die Stadtränder sind angedeutet (je vier Häuser) |
+| Bewuchs | 2 649 Bäume, davon 557 Obstbäume auf sechs Streuobstwiesen; Waldstücke, offene Weiden und Obstwiesen sind Kreise in der Karte (`rules.woods`, `clearings`, `orchards`) |
+| Wege | 16 Linienzüge aus dem Höhenfeld (`node scripts/schneegestoeber-wege.mjs achalm`, Ergebnis `src/karten/achalm-wege.ts`), keine fremden Wegedaten |
+| Lagerfeuer, Kästen | 22 Lagerfeuer, 229 Kästen und Heuballen |
+| Ausschnitt | Bis 8 Plätze 1,05 km, sonst 1,3 km; „Kurze Runde“ 0,9 und 1 km. Der Gipfel liegt immer darin |
+| Sturmzeiten | 0,7-fach, „Kurze Runde“ 0,66-fach |
+| Schlitten | Zuerst am Gipfel, dann Gasthof und Höfe, soweit im Ausschnitt (3 Schlitten bei 8, 6 bei 16 Plätzen) |
+
+Alles, worin eine Karte von den Vorgaben der Spielart abweicht, steht als Daten in `MapSpec.rules` (`MapRules` in `src/map.ts`): Platzzahlen, Ausschnitt, Sturmzeit, fester Ort und Schlitten-Orte. Ohne `rules` gilt alles wie bisher; Uracher Kessel und Graukarte haben keine. Bietet eine Karte die gewählte Platzzahl nicht an, gilt ihre größte (`fitSlots`, `planOf` in `src/net.ts`).
+
+**32 Plätze** bietet die Achalm nicht an. Zehn Bot-Runden (allein und zu viert) liefen zwar durch (9,3 und 9,7 min, je ein Sieger, niemand hing fest), aber auf 1,3 km stehen doppelt so viele Figuren je Fläche wie bei 16, Netz und Bildlast sind mit 32 nicht gemessen, und die Karte ist für kleine Gruppen gedacht.
+
+Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussicht`, `burg`, `gasthof`, `hof`, `ortsrand`, `pferch`.
 
 ### Orte und Bauten
 
@@ -60,7 +84,7 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Absprung | Luftschiff auf zufälliger Geraden; Gleitweite höchstens 600 m und höchstens ein Viertel der Kantenlänge (1 km: 250 m), 25 m/s; am Ende springt jede Figur von selbst. |
 | Sturm | Warten/Zuziehen in s: 120/90, 80/70, 70/60, 60/50, 45/45, 30/40; Durchmesser 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 der Kantenlänge; neuer Kreis zufällig im alten. Außerhalb geht eine Wärmestufe je 24 / 18 / 13 / 9 / 7 / 5 s verloren (Kleidung hilft nicht). Sturm ab Ende des Flugs, ganz zu nach 12 min 40 s. |
 | Gelände | Bergauf langsamer (`1 / (1 + 1,6 s + 6 s²)`), bergab bis 15 % schneller, auf Wegen 25 % schneller. Steiler als 42° (`MAX_SLOPE` 0,9) geht es nicht hinauf; wer dort steht, rutscht ab. Bälle zerplatzen am Hang, Geländerücken verdecken die Sicht. |
-| Gleitflug | Endet auf dem Gelände, einem Dach oder einer Plattform, auch früher, wenn ein Hang im Weg ist. Das Luftschiff fliegt 40 m über dem höchsten Punkt des Ausschnitts; je Meter über 80 m Bodenabstand reicht der Flug 1 m weiter (höchstens 1,6-fach). |
+| Gleitflug | Endet auf dem Gelände, einem Dach oder einer Plattform, auch früher, wenn ein Hang im Weg ist. Das Luftschiff fliegt 40 m über dem höchsten Punkt des Ausschnitts; je Meter über 80 m Bodenabstand reicht der Flug 1 m weiter (höchstens 1,6-fach). Lauftasten oder Stick geben nur die Richtung vor (Ziel weit voraus); derselbe Landepunkt beginnt den Flug nicht neu, in den letzten 0,6 s wird nicht mehr gelenkt, und tief über dem Boden reicht das Lenken nur noch 12 m je Meter Höhe (mindestens 10 m). Vorher schwebte, wer die Lauftaste hielt, einen Meter über dem Boden, bis er sie losließ (23.12.2026). |
 | Gleitschirm | Fund, nutzt sich nicht ab: Absprung nur, wenn 20 m voraus der Boden mindestens 7 m tiefer liegt; bis 300 m weit, 14 m/s, danach 25 s Pause. |
 | Größere Karten | Sturmzeiten 1,15-fach bis 2 km, 1,2-fach bis 3 km, 1,3-fach darüber (`stormTimeFactor`). |
 | Wärme | 3 Stufen; ein Treffer kostet eine. Kleidung (Schal, Mütze, Jacke) fängt 1–3 Treffer ab, je nach Seltenheit; getragen wird die beste. |
@@ -217,6 +241,19 @@ Der Schnitt zeichnet Vorder- und Rückseiten der Bauten; was das auf einem Handy
 
 Die Spalte „vorher“ stammt für die 16 Figuren vom Stand mit Bäumen, aber vor dem Bündeln; die Werte an Bord und im Gleitflug aus der ersten Messung der Karte (höchster Wert damals 116 an der Talmühle). Bilder je Sekunde sind nicht gemessen; echte Handys und eine Brille stehen aus.
 
+Karte „Achalm“ (23.12.2026, 1280 × 720, `__schneegestoeber.leistung()`; „mit 16“: 15 weitere Figuren vor die eigene gestellt, Höchstwert über gut 3 s, Rechner ohne Grafikkarte):
+
+| Lage | Aufrufe / Dreiecke | mit 16 |
+|---|---|---|
+| Gipfel mit Turm | 31 / 52 800 | 42 / 58 500 |
+| Burgreste | 28 / 53 300 | 40 / 57 900 |
+| Plattform des Turms | 24 / 52 400 | 42 / 59 100 |
+| Gasthof | 29 / 54 800 | 41 / 59 000 |
+| Hof am Scheibengipfel | 23 / 51 400 | 40 / 54 500 |
+| Ortsrand Eningen | 21 / 43 000 | 37 / 49 000 |
+| Schafstall mit Pferch | 34 / 59 200 | 46 / 63 400 |
+| Zwei Schlitten am Schafstall | 37 / 55 200 | 49 / 60 000 |
+
 ## Schnittstelle
 
 `createRound(Optionen)`, `stepRound(Stand, Eingaben)`, `viewFor(Stand, Squad)`, `roundResult(Stand)`, `createBots(Stand)`, `botInputs(Stand, Bots)`, `playBotRound(Stand)`, `RoundHost` (`src/net.ts`). Oberfläche in `src/ui/` (Einstieg `worldUi`), HUD als Daten in `src/hud.ts`.
@@ -263,6 +300,8 @@ Mit Spielarten (23.12.2026, `… <Karte> <Plätze> <Squad-Größe> <Spielart> <M
 
 In „Klassisch“ hat der Rahmen keine neuen Felder. Verbündete stehen gepackt darin, ferne seltener aufgefrischt. Die Übergabe trägt Spielart und Team. Mit zwei Browsern und vier Statisten am lokalen Server geprüft: Der Gast sieht die gewählte Spielart, beide sind im selben Team, und nach dem Weggang der Leitung läuft die gemeinsame Runde weiter.
 
+Achalm mit 16 Plätzen (23.12.2026, je eine Runde, alle als Gäste gerechnet, allein / zu zweit / zu viert): Rahmen im Mittel 313 / 445 / 643 Byte, höchstens 2138 / 2606 / 3874; ein Gast empfängt 3,1 / 4,4 / 6,4 kB/s, die Leitung sendet 58 / 78 / 107 kB/s, Übergabe drei bis vier Teile.
+
 Ein Nachfolger empfängt zusätzlich knapp 5 kB/s (sechs Teile je Stand). Der höchste Wert je Schritt ist ein einzelner Aussetzer, vermutlich beim ersten Aufbau des Wegrasters.
 
 Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echtes WebRTC, alles auf einem Rechner):
@@ -302,7 +341,7 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 
 ## Prüfen
 
-`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Die Controller-Probe geht in jeder Spielart alle Zeilen der Aufstellung hinunter und hinauf (`PROBE_BREITE`, `PROBE_HOEHE` für andere Bildgrößen). Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende; an Schauplätzen `strasse`, `haus`, `oben`, `scheune`, `turm`, `ruine`, `bergfried`, `hoehle`, `eingang`, `wasserfall`, `wald`, `feld`; mit Schlitten `schlitten`, `fahrt`, `zuzweit`, `rempler`). Fahrregeln, Netz, Vorhersage und Bots auf Schlitten prüft `test/schlitten.test.ts`. Bauten in den Regeln prüft `test/orte.test.ts`, einzelne Häuser stellt `withBuilding` auf eine Prüfwiese.
+`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Die Controller-Probe geht in jeder Spielart alle Zeilen der Aufstellung hinunter und hinauf (`PROBE_BREITE`, `PROBE_HOEHE` für andere Bildgrößen). Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende; an Schauplätzen `strasse`, `haus`, `oben`, `scheune`, `turm`, `ruine`, `bergfried`, `hoehle`, `eingang`, `wasserfall`, `wald`, `feld`; auf der Achalm `gipfel`, `aussicht`, `burg`, `gasthof`, `hof`, `ortsrand`, `pferch`; mit Schlitten `schlitten`, `fahrt`, `zuzweit`, `rempler`). Fahrregeln, Netz, Vorhersage und Bots auf Schlitten prüft `test/schlitten.test.ts`. Bauten in den Regeln prüft `test/orte.test.ts`, einzelne Häuser stellt `withBuilding` auf eine Prüfwiese.
 
 ## Kennzahlen der Bot-Runden
 
@@ -343,6 +382,25 @@ Gemeinsam gegen Bots, 16 Plätze (1 / 2 / 4 Menschen, gespielt von Bots der Stuf
 | schwer | 30 / 30 / 30 % | 11,4 / 11,6 / 11,6 min (5,5–15,4) | 0 |
 
 Die drei Zahlen liegen so dicht beisammen, weil bis vier Menschen immer dasselbe eine Squad spielt; hier unterscheidet sich nur, ob die Runde mit dem letzten Menschen früher endet. Über den Einfluss echter Mitspieler sagen sie nichts. Mit mehr Menschen (Stufe mittel, vor der letzten kleinen Korrektur gemessen): 16 Plätze mit 8 Menschen 60 %; 32 Plätze mit 4 / 8 / 12 / 16 / 24 Menschen 47 / 40 / 63 / 67 / 80 %. Mit 8 Plätzen und 4 Menschen 43 %, dabei kam eine von 240 Figuren einmal 32 s nicht vom Fleck.
+
+### Achalm
+
+`node scripts/schneegestoeber-runden.mjs 20 mittel achalm <Plätze> 1,2,4 <Spielart>`, je 20 Runden allein / zu zweit / zu viert, 23.12.2026:
+
+| Kennzahl | Klassisch, 16 | Klassisch, 8 | Kurze Runde, 16 | Kurze Runde, 8 |
+|---|---|---|---|---|
+| Dauer Mittel (min) | 8,8 / 9,5 / 9,5 | 8,4 / 9,2 / 7,8 | 6,0 / 5,8 / 5,3 | 5,4 / 5,5 / 4,8 |
+| Kürzeste–längste (min) | 7,2–9,7 | 3,7–9,7 | 4,3–6,4 | 1,7–6,4 |
+| Genau ein Sieger-Squad | 60 von 60 | 60 von 60 | 60 von 60 | 60 von 60 |
+| Ausscheiden durch den Sturm | 29,6 % | 32,3 % | 13,8 % | 10,7 % |
+| Über 20 s nicht vom Fleck | 0 von 960 | 0 von 480 | 0 von 960 | 0 von 480 |
+| Gefahren: Figuren / Squads | 14,1 / 14,6 % | 15,8 / 20,7 % | 6,5 / 7,7 % | 7,5 / 10,7 % |
+
+„Gemeinsam gegen Bots“ mit 4 Menschen und 16 Plätzen: 20 Runden, 8,0 min (6,9–9,5), Team geschafft 7 von 20, niemand hing fest.
+
+Der Sturm-Anteil ist in „Klassisch“ deutlich höher als im Uracher Kessel (5,3 % in 10 Runden je Squad-Größe am selben Tag). Eine Aufschlüsselung über je 12 Runden (allein und zu viert) zeigt: Er fällt fast ganz in den letzten Schritt, in dem sich der Kreis schließt; vorher kostet der Sturm kaum jemanden. Viele Bot-Runden enden also erst mit dem Sturm. Mehr Sturmzeit hätte den Anteil gesenkt, aber die Runden über 10 Minuten getrieben.
+
+Der Uracher Kessel ist unverändert: 30 Runden klassisch mit 16 Plätzen und 10 kurze mit 32 ergaben vor und nach der Änderung dieselben Kennzahlen, `test/klassisch.test.ts` vergleicht Schritt für Schritt.
 
 ### Mit Schlitten
 
@@ -470,6 +528,14 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Auf Türmen und an Fenstern sind Menschen im Vorteil, weil Bots solche Stellen nicht gezielt nutzen.
 - Figuren jenseits der fünf nächsten sind schlichte Klötzchen ohne Gehbewegung.
 - Die Bäume kosten beim Öffnen einmal Rechenzeit (auf dem Messrechner 0,3 s); auf Handys nicht gemessen.
+
+## Offene Punkte der Karte „Achalm“
+
+- Nur mit Bots gemessen, kein Spieltest mit Menschen; auf echten Handys und in der Brille nicht gemessen.
+- Viele klassische Bot-Runden entscheidet erst der letzte Sturmschritt (siehe „Kennzahlen“).
+- Mit 8 Plätzen und Squads zu viert treffen nur zwei Squads aufeinander: einzelne Runden sind nach 2 bis 4 Minuten vorbei.
+- Die Stadtränder von Reutlingen und Eningen sind mit je vier Häusern nur angedeutet; weil der Gipfel immer im Ausschnitt liegt, sind sie selten dabei: klassisch mit 16 Plätzen je in 7 bis 8 % der Runden, sonst nie (300 Startwerte).
+- Der Zaun des Pferchs ist ein geschlossener Bretterzaun, der am Hang in Stufen steht.
 
 ## Offene Punkte zu den Spielarten
 

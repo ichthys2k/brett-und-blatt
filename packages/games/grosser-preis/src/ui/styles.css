@@ -529,3 +529,124 @@ button.gp-option {
   margin-left: 0.3em;
   text-align: left;
 }
+
+/* Eigene Bilder, Ton und Video. */
+.gp-picture {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.gp-picture img {
+  display: block;
+  max-width: 90cqw;
+  max-height: calc(42cqh * var(--gp-fit, 1));
+  border-radius: 0.5rem;
+}
+
+.gp-mark {
+  position: absolute;
+  width: 12%;
+  min-width: 2rem;
+  aspect-ratio: 1;
+  border: 0.3rem solid #e03131;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 0.15rem #fff,
+    inset 0 0 0 0.15rem #fff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.gp-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gp-player video {
+  max-width: 90cqw;
+  max-height: calc(42cqh * var(--gp-fit, 1));
+  background: #000;
+  border-radius: 0.5rem;
+}
+
+.gp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.gp-controls .bub-game-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.gp-time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Aktionsfelder */
+.gp-action-title {
+  margin: 0;
+  font-size: calc(clamp(1.4rem, min(9cqh, 6cqw), 5rem) * var(--gp-fit, 1));
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.gp-material,
+.gp-rules {
+  max-width: 60ch;
+  margin: 0;
+  font-size: calc(clamp(0.95rem, min(4cqh, 2.6cqw), 2.2rem) * var(--gp-fit, 1));
+  overflow-wrap: anywhere;
+}
+
+.gp-timer {
+  margin: 0;
+  font-size: calc(clamp(2.5rem, min(18cqh, 14cqw), 10rem) * var(--gp-fit, 1));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.gp-timer[data-over] {
+  color: #e03131;
+}
+
+.gp-task {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.gp-word {
+  margin: 0.2em 0;
+  font-size: clamp(1.2rem, 5cqmin, 2.4rem);
+  font-weight: 700;
+}
+
+.gp-score-chip {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.gp-strokes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+/* Jeder fünfte Strich liegt quer. */
+.gp-strokes > span[data-full] {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.12em;
+}

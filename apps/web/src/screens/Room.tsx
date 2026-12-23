@@ -1,7 +1,7 @@
 import { reportRankedRoom } from '../lib/tafelRankServer';
 import { askConfirm, KnsBanner, KnsButton, KnsEmpty, KnsPage, KnsSeatRow } from '@brett-und-blatt/ui';
 import { TOURNAMENT_CODE_PATTERN, parseRoomCode, roomCapabilities, type Capability, type OnlineSession, type RoomMessage } from '@brett-und-blatt/online';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '../components/controls';
 import { ModeratorPanel, type ModeratorMember } from '../components/ModeratorPanel';
 import { EncounterRequestBox, ReactionMenu, SignalToasts } from '../components/OnlineParts';
@@ -89,6 +89,8 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, state?.status, state?.you, remembered?.phase, remembered?.lobby.gameId, remembered?.match?.label, remembered?.correspondence]);
 
+  const [invite, setInvite] = useState(false);
+  const inviteShown = useCallback(() => setInvite(false), []);
   // Online-Partie von der Spielseite (Konsole): das vorgemerkte Spiel als Gastgeber einmal einstellen.
   const hostReady = Boolean(code && connection && remembered && state?.you && remembered.hostId === state.you && remembered.phase === 'lobby');
   useEffect(() => {
@@ -97,6 +99,8 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
     if (!setup) return;
     if (remembered?.lobby.gameId !== setup.gameId) connection.send({ type: 'setGame', gameId: setup.gameId });
     for (const [id, value] of Object.entries(setup.options)) connection.send({ type: 'setOption', id, value });
+    if (setup.time) connection.send({ type: 'setTime', time: setup.time });
+    if (setup.invite) setInvite(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hostReady, code]);
 
@@ -337,7 +341,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
   // Konsole (#642): eigene Lobby im Rahmen, Meldungen darunter.
   return (
     <ConsoleFrame tab="together">
-      <ConsoleLobby room={room} state={state} connection={connection} isHost={isHost} onLeave={leave} voiceMenu={voiceMenu(false)} />
+      <ConsoleLobby room={room} state={state} connection={connection} isHost={isHost} onLeave={leave} voiceMenu={voiceMenu(false)} inviteOpen={invite} onInviteShown={inviteShown} />
       {toasts}
       {errorBox}
       {banner}

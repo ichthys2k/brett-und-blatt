@@ -22,6 +22,8 @@ export const prizeBot: BotDefinition<PrizeState, PrizeMove> = {
         return { type: 'reveal' };
       case 'buzz':
         return view.ask!.queue.length > 0 ? { type: 'judge', ok: rng.chance(0.6) } : { type: 'reveal' };
+      case 'action':
+        return { type: 'award', teams: rng.chance(0.6) ? [view.turn] : [] };
       case 'joker':
         return { type: 'award', teams: [view.turn] };
       case 'solution':

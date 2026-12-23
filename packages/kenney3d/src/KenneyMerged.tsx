@@ -138,7 +138,10 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
         v.fromArray(part.normals, i * 3).applyMatrix3(nrm).normalize();
         v.toArray(normals, (vo + i) * 3);
       }
-      colors.set(part.colors, vo * 3);
+      if (p.farbe) {
+        tmpColor.setRGB(p.farbe[0] / 255, p.farbe[1] / 255, p.farbe[2] / 255, SRGBColorSpace);
+        for (let i = 0; i < n; i += 1) tmpColor.toArray(colors, (vo + i) * 3);
+      } else colors.set(part.colors, vo * 3);
       for (let k = 0; k < part.indices.length; k += 3) {
         const a = part.indices[k]! + vo;
         const b = part.indices[k + 1]! + vo;

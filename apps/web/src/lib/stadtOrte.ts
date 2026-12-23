@@ -25,7 +25,13 @@ export function stadtOrtAuskunft(placeId: string, zeilen: readonly HeuteZeile[])
     case 'turniertafel':
       return { text: 'Turniertafel: Hier siehst du, welche Turniere laufen und wie sie stehen.', actions: [{ id: 'turniere', label: 'Turniere ansehen' }] };
     case 'brett':
-      return { text: `Schwarzes Brett: ${heuteKurz(zeilen)}`, actions: [{ id: 'heute', label: 'Heute lesen' }] };
+      return {
+        text: `Schwarzes Brett: Gesuche nach Mitspielern. Der Ausrufer: ${heuteKurz(zeilen)}`,
+        actions: [
+          { id: 'gesuche', label: 'Gesuche ansehen' },
+          { id: 'heute', label: 'Ausrufer' },
+        ],
+      };
     case 'spiegel':
       return ortAuskunft('spiegel', zeilen);
     case 'laden':

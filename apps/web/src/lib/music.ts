@@ -134,3 +134,6 @@ subscribeSoundSettings(applyVolume);
 
 for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => music.unlock(), { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => music.setHidden(document.hidden));
+
+// Spielt ein Spiel eigenen Ton oder ein Video ab (eigene Tafeln in „Der große Preis“), läuft die Musik leise mit.
+window.addEventListener('bub:medien', (event) => music.setDucked((event as CustomEvent<boolean>).detail === true));

@@ -1,0 +1,18 @@
+/* Karten ohne Angriff und Leben für andere Spiele (`karte.tsx`): Der Text braucht mehr Platz als die Kurzzeile. */
+.ds-plain {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+}
+
+.bub-card.ds-hand-card.ds-hand-plain .bub-combat-media {
+  flex-basis: 48%;
+}
+
+.bub-card.ds-hand-card.ds-hand-plain .bub-combat-body {
+  padding: 1cqw 1cqw 0;
+}
+
+.bub-card.ds-hand-card.ds-hand-plain .bub-combat-rules {
+  -webkit-line-clamp: 4;
+}

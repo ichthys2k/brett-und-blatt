@@ -18,8 +18,6 @@ export function useLobby(room: RoomMessage, state: RoomState, connection: RoomCo
   useGameScene(lobby.gameId ?? undefined);
   const game = useLoadedGame(lobby.gameId);
   const teams = game ? teamsFor(game.info, lobby.options, lobby.seats.length) : undefined;
-  const [showQr, setShowQr] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [showCustomCards, setShowCustomCards] = useState(false);
   const checksum =
     (typeof lobby.options?.cardCatalogChecksum === 'string' && lobby.options.cardCatalogChecksum) ||
@@ -57,23 +55,10 @@ export function useLobby(room: RoomMessage, state: RoomState, connection: RoomCo
   const canGrowSeats = game !== null && lobby.seats.length < Math.min(game.info.players.max, MAX_SEATS);
   const canFillSeats = isHost && unseatedConnected > 0 && (openSeats > 0 || canGrowSeats);
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setShowQr(true);
-    }
-  };
-
   return {
     lobby,
     game,
     teams,
-    showQr,
-    setShowQr,
-    copied,
     showCustomCards,
     setShowCustomCards,
     checksum,
@@ -91,6 +76,5 @@ export function useLobby(room: RoomMessage, state: RoomState, connection: RoomCo
     unseatedConnected,
     canGrowSeats,
     canFillSeats,
-    copy,
   };
 }

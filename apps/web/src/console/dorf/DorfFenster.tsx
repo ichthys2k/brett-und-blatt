@@ -63,12 +63,12 @@ export function useDorfMenu(daten: DorfFensterDaten, open: (art: DorfFensterArt)
   }, [board.length, bubble, fill, hasBoard, heute.length, open, room]);
 }
 
-export function DorfFenster({ art, onClose, daten }: { art: DorfFensterArt; onClose: () => void; daten: DorfFensterDaten }) {
+export function DorfFenster({ art, onClose, daten, heuteTitel = 'Heute im Dorf' }: { art: DorfFensterArt; onClose: () => void; daten: DorfFensterDaten; /** In der Stadt heißt es „Ausrufer“. */ heuteTitel?: string }) {
   const { board, tables, heute, onJoinBoard, onSit } = daten;
   if (art === 'heute') {
     return (
-      <KnsDialog title="Heute im Dorf" onClose={onClose} size="m" className="kns-dorf-fenster">
-        <ul className="kns-dorf-list kns-dorf-heute" data-testid="dorf-heute-liste" aria-label="Heute im Dorf">
+      <KnsDialog title={heuteTitel} onClose={onClose} size="m" className="kns-dorf-fenster">
+        <ul className="kns-dorf-list kns-dorf-heute" data-testid="dorf-heute-liste" aria-label={heuteTitel}>
           {heute.map((z) => (
             <li key={z.id}>
               <strong>{z.label}:</strong> {z.text}

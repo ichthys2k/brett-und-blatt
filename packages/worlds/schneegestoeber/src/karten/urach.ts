@@ -1,7 +1,6 @@
-import { Rng } from '@brett-und-blatt/engine';
-
 import type { SitePlan } from '../bau/orte';
-import type { Box, MapSpec, Place } from '../map';
+import type { MapSpec, Place } from '../map';
+import { strewnBoxes } from './streu';
 import { URACH_WEGE } from './urach-wege';
 
 /*
@@ -10,8 +9,6 @@ import { URACH_WEGE } from './urach-wege';
  * nach; echte Namen tragen nur die Stadt und bekannte Landschaftsmerkmale.
  * Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (verändert: verkleinert, gestaucht).
  */
-
-export const URACH_SOURCE = 'Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (Geländemodell verkleinert und in der Höhe gestaucht)';
 
 export const URACH_PLACES: readonly Place[] = [
   // Täler
@@ -55,27 +52,6 @@ const CAMPFIRES = [
   { x: -2200, z: -980 }, { x: -2760, z: -980 }, { x: -920, z: -2260 }, { x: 960, z: 2380 }, { x: 2760, z: 2300 },
 ];
 
-/** Einzelne Deckungen in der Landschaft (verschneite Holzstapel), aus einem festen Startwert. */
-function boxes(): Box[] {
-  const rng = Rng.fromSeed('uracher-kessel');
-  const out: Box[] = [];
-  const offPath = (x: number, z: number): boolean =>
-    !URACH_WEGE.some((p) => {
-      for (let i = 0; i + 3 < p.length; i += 2) {
-        const [ax, az, bx, bz] = [p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!];
-        const l2 = (bx - ax) ** 2 + (bz - az) ** 2;
-        const k = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)) : 0;
-        if (Math.hypot(x - ax - (bx - ax) * k, z - az - (bz - az) * k) < 9) return true;
-      }
-      return false;
-    });
-  for (let i = 0; i < 900; i += 1) {
-    const b = { x: rng.int(5900) - 2950, z: rng.int(4900) - 2450, w: 2 + rng.int(3), d: 2 + rng.int(3), h: 2 };
-    if (offPath(b.x, b.z)) out.push(b);
-  }
-  return out;
-}
-
 /** Bauten je Ort. Fest gesetzt sind nur die Wahrzeichen: Ruine, Höhlen und Wasserfall; alles andere verteilt `settle` auf ebene Stellen. */
 export const URACH_SITES: Readonly<Record<string, SitePlan>> = {
   'bad-urach': { kits: { fachwerk: 7, huette: 3, scheune: 1, turm: 1 } },
@@ -105,7 +81,7 @@ export const URACHER_KESSEL: MapSpec = {
   depth: 5000,
   relief: 'urach-10m',
   places: URACH_PLACES,
-  obstacles: boxes(),
+  obstacles: strewnBoxes('uracher-kessel', 900, 5900, 4900, URACH_WEGE),
   campfires: CAMPFIRES,
   sites: URACH_SITES,
   paths: URACH_WEGE,

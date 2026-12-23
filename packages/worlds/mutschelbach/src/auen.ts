@@ -8,6 +8,7 @@
 import { placementBox, type KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Wesen, Wirkung } from '@brett-und-blatt/weltbau';
 import { BRUECKE_LANG, BRUECKE_Z } from './bruecke';
+import { albwegDistance } from './ferne';
 import { burgwegDistance, echazDistance, aufLandstrasse } from './geografie';
 import { Kollision } from './kollision';
 import { WASSER_Y } from './relief';
@@ -73,9 +74,9 @@ export function echazAuen(welt: AuenWelt, seedText = 'echaz-auen'): Auen {
       const z = (j + z6(2) - 0.5) * RASTER;
       const d = echazDistance(x, z);
       if (d > 34) continue;
-      // Brücke, Burgweg und Landstraße bleiben frei.
+      // Brücke, Burgweg, Albweg und Landstraße bleiben frei.
       if (Math.abs(x) < 9 && Math.abs(z - BRUECKE_Z) < BRUECKE_LANG + 6) continue;
-      if (burgwegDistance(x, z) < 4 || aufLandstrasse(x, z)) continue;
+      if (burgwegDistance(x, z) < 4 || albwegDistance(x, z) < 3 || aufLandstrasse(x, z)) continue;
       const y = relief.y(x, z);
       const wahl = z6(3);
       let model: string;

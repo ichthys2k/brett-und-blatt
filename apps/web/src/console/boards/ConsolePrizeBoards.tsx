@@ -1,7 +1,9 @@
 import { ORDER_MAX, ORDER_MIN, ORDER_PART_MAX } from '@brett-und-blatt/engine';
 import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ACTIONS, ACTION_TEXT_MAX, ACTION_TITLE_MAX, actionInfo, secondsText, type CustomAction } from '../../../../../packages/games/grosser-preis/src/actions';
 import {
+  actionCount,
   ANSWER_MAX,
   BOARD_FILE_MAX,
   BOARD_OPTION_MAX,
@@ -28,19 +30,24 @@ import {
   type ImportReport,
   type PrizeBoard,
 } from '../../../../../packages/games/grosser-preis/src/boards';
+import { mediaIdsOf, type MediaMark } from '../../../../../packages/games/grosser-preis/src/media';
+import { forgetMedia, pruneMedia, setMediaMark } from '../../../../../packages/games/grosser-preis/src/mediaStore';
 import { BOARDS_MAX, deleteBoard, loadBoards, newBoardId, saveBoard, setPendingBoard, type StoredBoard } from '../../../../../packages/games/grosser-preis/src/boardStore';
 import { downloadFile, safeFileName } from '../../lib/download';
 import { boardToCode, codeToJson } from '../../lib/prizeBoardCode';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { MediaField } from './MediaField';
 
 /*
  * Eigene Tafeln für „Der große Preis“ (#2297, Etappe 3): Liste, Editor, Teilen als Datei oder Code und Import. Alles bleibt auf
- * diesem Gerät. Regeln und Format in `packages/games/grosser-preis/src/boards.ts`.
+ * diesem Gerät, auch Bilder, Ton und Video der Felder (`MediaField.tsx`); beim Teilen gehen die Dateien nicht mit. Regeln und Format in `packages/games/grosser-preis/src/boards.ts`.
  */
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const describe = (board: PrizeBoard) => `${plural(board.categories.length, 'Kategorie', 'Kategorien')} · ${plural(questionCount(board), 'Frage', 'Fragen')}`;
+const contents = (board: PrizeBoard) => [plural(questionCount(board), 'Frage', 'Fragen'), ...(actionCount(board) ? [plural(actionCount(board), 'Aktion', 'Aktionen')] : [])].join(' · ');
+const describe = (board: PrizeBoard) => `${plural(board.categories.length, 'Kategorie', 'Kategorien')} · ${contents(board)}`;
+const ACTION_TIMES = [0, 30, 60, 120, 180, 240, 300, 600];
 const FULL = `Speichern nicht möglich: Der Gerätespeicher ist voll oder es gibt schon ${BOARDS_MAX} Tafeln.`;
 
 export function ConsolePrizeBoards() {
@@ -50,16 +57,23 @@ export function ConsolePrizeBoards() {
   const [sharing, setSharing] = useState<PrizeBoard | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
+  // Verwaiste Dateien aus früheren Besuchen wegräumen.
+  useEffect(() => void pruneMedia(), []);
+
   /** Jede Änderung wird sofort gespeichert. */
   const keep = (board: PrizeBoard, id: string) => {
+    const before = mediaIdsOf(loadBoards().filter((b) => b.id === id));
     const ok = saveBoard(board, id);
+    // Dateien gelöschter Felder und Kategorien wegräumen.
+    if (ok) void forgetMedia(before);
     setNote(ok ? null : FULL);
     setOpen({ ...board, id, at: Date.now() });
     setBoards(loadBoards());
   };
   const remove = async (board: StoredBoard) => {
-    if (!(await askConfirm({ title: `Die Tafel „${board.title || 'Ohne Titel'}“ löschen?`, text: 'Sie ist danach von diesem Gerät verschwunden.', action: 'Löschen' }))) return;
+    if (!(await askConfirm({ title: `Die Tafel „${board.title || 'Ohne Titel'}“ löschen?`, text: mediaIdsOf([board]).length ? 'Sie ist danach samt ihren Bildern, Tönen und Videos von diesem Gerät verschwunden.' : 'Sie ist danach von diesem Gerät verschwunden.', action: 'Löschen' }))) return;
     deleteBoard(board.id);
+    void forgetMedia(mediaIdsOf([board]));
     setBoards(loadBoards());
   };
 
@@ -182,8 +196,8 @@ function BoardEditor({ board, onChange, onBack, onShare }: { board: PrizeBoard; 
                   <KnsListItem
                     key={row}
                     leading={<strong>{entry.points}</strong>}
-                    title={entry.joker ? '🃏 Joker-Feld' : entry.question || 'Noch ohne Frage'}
-                    meta={entry.joker ? 'Die Punkte gehen an das Team an der Reihe.' : entry.order ? `Reihenfolge: ${entry.order.join(' → ')}` : `${entry.answer ? `Lösung: ${entry.answer}` : 'Lösung fehlt'}${entry.wrong.length ? ` · ${plural(entry.wrong.length, 'falsche Antwort', 'falsche Antworten')}` : ''}`}
+                    title={entry.joker ? '🃏 Joker-Feld' : entry.action !== undefined ? `🎯 ${actionInfo(entry.action).title || 'Aktion ohne Titel'}` : entry.question || 'Noch ohne Frage'}
+                    meta={`${entry.joker ? 'Die Punkte gehen an das Team an der Reihe.' : entry.action !== undefined ? `Aktion für alle Teams · ${secondsText(actionInfo(entry.action).seconds)}` : entry.order ? `Reihenfolge: ${entry.order.join(' → ')}` : `${entry.answer ? `Lösung: ${entry.answer}` : 'Lösung fehlt'}${entry.wrong.length ? ` · ${plural(entry.wrong.length, 'falsche Antwort', 'falsche Antworten')}` : ''}`}${entry.media ? (entry.spot ? ' · 📍 Stelle im Bild' : ' · 📎 mit Datei') : ''}`}
                     label={`${category.name || `Kategorie ${column + 1}`}, ${entry.points} Punkte bearbeiten`}
                     onActivate={() => setEditing({ column, row })}
                   />
@@ -226,12 +240,25 @@ function EntryDialog({ category, row, onClose, onSave }: { category: BoardCatego
     return emptyEntry(POINTS.find((p) => !category.entries.some((e) => e.points === p)) ?? 100);
   });
   const set = (patch: Partial<BoardEntry>) => setEntry((old) => ({ ...old, ...patch }));
+  const [mark, setMark] = useState<MediaMark | null | undefined>(undefined);
+  // Beim Schließen wegräumen, was auf keiner Tafel mehr steht: verworfene, ersetzte und entfernte Dateien.
+  const files = useRef<string[]>(entry.media ? [entry.media] : []);
+  useEffect(() => {
+    const used = files.current;
+    return () => void forgetMedia(used);
+  }, []);
   const save = () => {
+    const spot = !!entry.media && !entry.order && !!mark;
+    // Ohne geladene Datei (`undefined`) bleibt alles, wie es war.
+    if (entry.media && mark !== undefined) void setMediaMark(entry.media, entry.order ? null : mark).catch(() => undefined);
+    const media = entry.media ? { media: entry.media, ...(spot || (mark === undefined && entry.spot) ? { spot: true as const } : {}) } : {};
     const clean: BoardEntry = entry.joker
       ? { ...emptyEntry(entry.points), joker: true }
+      : entry.action !== undefined
+        ? { ...emptyEntry(entry.points), action: typeof entry.action === 'number' ? entry.action : { ...entry.action, title: entry.action.title.trim(), text: entry.action.text.trim() } }
       : entry.order
-        ? { ...emptyEntry(entry.points), question: entry.question.trim(), info: entry.info.trim(), order: entry.order.map((p) => p.trim()).filter(Boolean) }
-        : { points: entry.points, question: entry.question.trim(), answer: entry.answer.trim(), wrong: [...new Set(entry.wrong.map((w) => w.trim()).filter((w) => w && w !== entry.answer.trim()))], info: entry.info.trim() };
+        ? { ...emptyEntry(entry.points), question: entry.question.trim(), info: entry.info.trim(), order: entry.order.map((p) => p.trim()).filter(Boolean), ...(entry.media ? { media: entry.media } : {}) }
+        : { points: entry.points, question: entry.question.trim(), answer: entry.answer.trim(), wrong: [...new Set(entry.wrong.map((w) => w.trim()).filter((w) => w && w !== entry.answer.trim()))], info: entry.info.trim(), ...media };
     onSave(row === null ? [...category.entries, clean] : category.entries.map((e, i) => (i === row ? clean : e)));
   };
   return (
@@ -257,19 +284,21 @@ function EntryDialog({ category, row, onClose, onSave }: { category: BoardCatego
         <KnsChoiceRow<string> label="Punkte" mode="inline" value={String(entry.points)} choices={POINTS.map((p) => ({ value: String(p), label: String(p) }))} onChange={(value) => set({ points: toPoints(Number(value)) })} />
         <KnsChoiceRow<string>
           label="Art"
-          hint="Reihenfolge: 3 bis 6 Teile werden gemischt gezeigt und müssen sortiert werden."
+          hint="Reihenfolge: 3 bis 6 Teile werden gemischt gezeigt und müssen sortiert werden. Aktion: ein kleines Spiel für alle Teams."
           mode="inline"
-          value={entry.joker ? 'joker' : entry.order ? 'order' : 'frage'}
+          value={entry.joker ? 'joker' : entry.action !== undefined ? 'action' : entry.order ? 'order' : 'frage'}
           choices={[
             { value: 'frage', label: 'Frage' },
             { value: 'order', label: 'Reihenfolge' },
+            { value: 'action', label: 'Aktion' },
             { value: 'joker', label: 'Joker-Feld' },
           ]}
-          onChange={(art) => set({ joker: art === 'joker', order: art === 'order' ? (entry.order ?? ['', '', '']) : art === 'joker' ? entry.order : undefined })}
+          onChange={(art) => set({ joker: art === 'joker', order: art === 'order' ? (entry.order ?? ['', '', '']) : art === 'joker' ? entry.order : undefined, action: art === 'action' ? (entry.action ?? ACTIONS[0]!.id) : undefined })}
         />
         {entry.joker && <KnsInfoRow label="Ohne Frage: Das Team an der Reihe bekommt die Punkte." value="🃏" />}
       </KnsSection>
-      {!entry.joker && (
+      {!entry.joker && entry.action !== undefined && <ActionFields action={entry.action} onChange={(action) => set({ action })} />}
+      {!entry.joker && entry.action === undefined && (
         <KnsSection>
           <div className="kns-row kns-row-wide">
             <KnsField label="Frage">
@@ -309,7 +338,50 @@ function EntryDialog({ category, row, onClose, onSave }: { category: BoardCatego
           <KnsTextRow label="Zusatz zur Lösung" hint="Freiwillig, erscheint mit der Lösung." value={entry.info} maxLength={INFO_MAX} onChange={(info) => set({ info })} />
         </KnsSection>
       )}
+      {!entry.joker && entry.action === undefined && (
+        <MediaField id={entry.media} mark={entry.media ? mark : null} allowMark={!entry.order} onFile={(media) => set({ media, spot: undefined })} onMark={setMark} onAdded={(id) => files.current.push(id)} />
+      )}
     </KnsDialog>
+  );
+}
+
+/** Eingebaute Aktion wählen oder eine eigene beschreiben. */
+function ActionFields({ action, onChange }: { action: number | CustomAction; onChange: (action: number | CustomAction) => void }) {
+  const info = actionInfo(action);
+  const own = typeof action === 'number' ? null : action;
+  return (
+    <KnsSection>
+      <KnsChoiceRow<string>
+        label="Aktion"
+        value={own ? 'own' : String(action)}
+        choices={[{ value: 'own', label: '✏️ Eigene Aktion' }, ...ACTIONS.map((a) => ({ value: String(a.id), label: a.title }))]}
+        onChange={(value) => onChange(value === 'own' ? (own ?? { title: '', text: '', seconds: 120 }) : Number(value))}
+      />
+      {own ? (
+        <>
+          <KnsTextRow label="Titel" value={own.title} maxLength={ACTION_TITLE_MAX} onChange={(title) => onChange({ ...own, title })} />
+          <div className="kns-row kns-row-wide">
+            <KnsField label="Beschreibung">
+              <textarea rows={3} value={own.text} maxLength={ACTION_TEXT_MAX} onChange={(event) => onChange({ ...own, text: event.target.value })} />
+            </KnsField>
+          </div>
+          <KnsChoiceRow<string>
+            label="Zeit"
+            mode="inline"
+            value={String(own.seconds)}
+            choices={[...new Set([...ACTION_TIMES, own.seconds])].sort((a, b) => a - b).map((s) => ({ value: String(s), label: secondsText(s) }))}
+            onChange={(value) => onChange({ ...own, seconds: Number(value) })}
+          />
+        </>
+      ) : (
+        <>
+          <div className="kns-row kns-row-wide">
+            <p>{info.text}</p>
+          </div>
+          <KnsInfoRow label={`Material: ${info.material}`} value={secondsText(info.seconds)} />
+        </>
+      )}
+    </KnsSection>
   );
 }
 
@@ -326,8 +398,10 @@ function ShareDialog({ board, onClose }: { board: PrizeBoard; onClose: () => voi
       setMessage('Bitte den Code unten markieren und kopieren.');
     }
   };
+  const files = mediaIdsOf([board]).length;
   return (
     <KnsDialog title={`„${board.title || 'Ohne Titel'}“ teilen`} onClose={onClose}>
+      {files > 0 && <KnsBanner tone="warning">{plural(files, 'Feld hat', 'Felder haben')} ein Bild, einen Ton oder ein Video. Diese Dateien gehen nicht mit: Sie bleiben auf diesem Gerät.</KnsBanner>}
       <KnsSection hint="Datei und Code enthalten alle Lösungen; gib sie nur an Lehrkräfte weiter. Nichts wird hochgeladen.">
         <KnsActionRow label="Als Datei speichern" hint="JSON" action="💾" variant="primary" onAction={() => downloadFile(`${safeFileName(board.title, 'tafel')}.json`, exportBoard(board), 'application/json')} />
         <KnsActionRow label="Als Code kopieren" hint="Zum Einfügen bei „Tafel einlesen“" action="📋" onAction={() => void copy()} />
@@ -375,12 +449,12 @@ function ImportDialog({ onClose, onTake }: { onClose: () => void; onTake: (board
       actions={
         result ? (
           <KnsButton variant="primary" onClick={() => onTake(result.board)}>
-            {plural(questionCount(result.board), 'Frage', 'Fragen')} übernehmen
+            {contents(result.board)} übernehmen
           </KnsButton>
         ) : undefined
       }
     >
-      <KnsSection hint="Eine JSON-Datei oder ein Tafel-Code. Gelesen wird nur Text; Bilder, Ton und Minispiele werden nicht übernommen.">
+      <KnsSection hint="Eine JSON-Datei oder ein Tafel-Code. Gelesen wird nur Text; Bilder, Ton und Video werden nicht übernommen. Bekannte Minispiele werden zu Aktionsfeldern.">
         <KnsActionRow label="Datei wählen" hint=".json" action="📂 Auswählen" variant="primary" onAction={() => input.current?.click()} />
         <input ref={input} type="file" accept=".json,application/json,text/plain" hidden onChange={(event) => void pick(event.target.files?.[0])} />
         <div className="kns-row kns-row-wide">

@@ -325,6 +325,8 @@ describe('Teams in der Lobby', () => {
     anna.send({ type: 'setSeatCount', count: 5 });
     expect(anna.room().lobby.seats.map((s) => s.team)).toEqual([0, 1, 0, 1, 0]);
     anna.send({ type: 'takeSeat', index: 0 });
+    // Alle sitzen schon seit der Spielwahl: Cara macht zuerst Platz 3 frei.
+    cara.send({ type: 'leaveSeat' });
     ben.send({ type: 'takeSeat', index: 2 });
     cara.send({ type: 'takeSeat', index: 4 });
     // Mitglieder wechseln nur das eigene Team, die Raumleitung jedes.
@@ -1192,7 +1194,10 @@ describe('Offene Spiele (publicListing)', () => {
     expect(listing?.gameName).toBe(ticTacToe.info.name);
     expect(listing?.hostName).toBe('anna');
     expect(listing?.totalSeats).toBe(2);
-    expect(listing?.filledSeats).toBe(0);
+    // Die Raumleitung sitzt mit der Spielwahl; steht sie auf, ist niemand mehr gesetzt.
+    expect(listing?.filledSeats).toBe(1);
+    anna.send({ type: 'leaveSeat' });
+    expect(env.room.publicListing()?.filledSeats).toBe(0);
   });
 
   it('liefert null, wenn der Raum privat geschaltet wird', () => {

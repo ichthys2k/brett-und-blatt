@@ -126,7 +126,7 @@ describe('grosser-preis: Import', () => {
     expect(read.categories[0]!.entries[2]!.joker).toBe(true);
     expect(JSON.stringify(read)).not.toContain('example.invalid');
     expect(report).toMatchObject({ minigames: 3, incomplete: 1, media: ['Wetter 80'], points: 4 });
-    expect(importNotes(report).join(' ')).toContain('3 Minispiel-Fragen übersprungen');
+    expect(importNotes(report).join(' ')).toContain('3 Minispiel-Felder übersprungen: Dafür gibt es keine Aktion (Minispiel memory)');
     expect(boardProblem(read)).toBeNull();
   });
 
@@ -139,7 +139,7 @@ describe('grosser-preis: Import', () => {
   it('weist Fremdes verständlich zurück und begrenzt die Größe', () => {
     expect(() => parseBoard('kein json')).toThrow(/JSON/);
     expect(() => parseBoard('[1,2]')).toThrow(/Kategorien/);
-    expect(() => parseBoard('{"categories":[{"name":"x","questions":[{"type":"minigame"}]}]}')).toThrow(/1 Minispiel-Frage/);
+    expect(() => parseBoard('{"categories":[{"name":"x","questions":[{"type":"minigame"}]}]}')).toThrow(/1 Minispiel-Feld/);
     expect(() => parseBoard(' '.repeat(600_000))).toThrow(/zu groß/);
     const many = { categories: Array.from({ length: 9 }, (_, i) => ({ name: `K${i}`, questions: [{ points: 20, question: 'F?', answer: { a: 1 } }, { points: 40, question: 'F?', answer: 'x'.repeat(500) }] })) };
     const { board: read, report } = parseBoard(JSON.stringify(many));
