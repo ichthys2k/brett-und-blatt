@@ -5,6 +5,7 @@
 import { nodeById } from '@brett-und-blatt/abenteuer';
 import type { Options } from '@brett-und-blatt/engine';
 import { weekKey } from '@brett-und-blatt/quests';
+import { askConfirm } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { BookButton } from './BookView';
 import { savedRun } from './runStore';
@@ -40,7 +41,7 @@ function SavedRun({ options, seats, setOption }: RunSetupProps) {
         <button type="button" className="bub-game-button" aria-pressed={!fresh} onClick={() => { setOption('resume', ''); setOption('week', ''); }}>
           Fortsetzen
         </button>
-        <button type="button" className="bub-game-button" aria-pressed={fresh} onClick={() => setOption('resume', 'new')}>
+        <button type="button" className="bub-game-button" aria-pressed={fresh} onClick={() => { setOption('resume', 'new'); setOption('week', ''); }}>
           Neu beginnen
         </button>
       </div>
@@ -52,19 +53,24 @@ function SavedRun({ options, seats, setOption }: RunSetupProps) {
 /** `2026-w52` → 52 */
 export const weekNumber = (key: string): number => Number(key.slice(key.indexOf('w') + 1));
 
-function WeekChoice({ options, setOption }: RunSetupProps) {
+function WeekChoice({ options, seats, setOption }: RunSetupProps) {
   const chosen = options.week === 'now';
-  const choose = (week: boolean) => {
+  const choose = async (week: boolean) => {
+    // Ein gespeicherter Lauf allein geht nur nach ausdrücklicher Rückfrage verloren.
+    if (week && !chosen && seats === 1 && savedRun().run) {
+      const ok = await askConfirm({ title: 'Gespeicherten Lauf ersetzen?', text: 'Der Wochenweg ist ein neuer Lauf. Nach dem ersten Schritt ist dein gespeicherter Lauf weg.', action: 'Ersetzen' });
+      if (!ok) return;
+    }
     setOption('week', week ? 'now' : '');
     setOption('resume', week ? 'new' : '');
   };
   return (
     <section className="degg-saved" aria-label="Weg">
       <div className="degg-saved-choice" role="group" aria-label="Weg wählen">
-        <button type="button" className="bub-game-button" aria-pressed={!chosen} onClick={() => choose(false)}>
+        <button type="button" className="bub-game-button" aria-pressed={!chosen} onClick={() => void choose(false)}>
           Eigener Weg
         </button>
-        <button type="button" className="bub-game-button" aria-pressed={chosen} onClick={() => choose(true)}>
+        <button type="button" className="bub-game-button" aria-pressed={chosen} onClick={() => void choose(true)}>
           Wochenweg {weekNumber(weekKey(Date.now()))}
         </button>
       </div>
