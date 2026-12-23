@@ -1,7 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
 import {
-  answerMatches, applyOp, createTower, towerApplyMove, towerBotMove, towerCurrentSeats, towerLegalMoves, towerPlayerView, TOWER_GRADES, type Grade, type TowerState,
+  answerMatches, createTower, stepFor, standText, hasEquations, towerApplyMove, towerBotMove, towerCurrentSeats, towerLegalMoves, towerPlayerView, TOWER_GRADES, type Grade, type TowerState,
 } from '../src';
 
 function start(grades: Grade[], seed: string): TowerState {
@@ -22,11 +22,11 @@ function finish(state: TowerState, skill: number, seed: string): TowerState {
 
 describe('Turm der Eule', () => {
   it('rechnet Karten exakt und lässt nur aufgehende Rechnungen zu', () => {
-    expect(applyOp('24', 'div', '4', 5)).toBe('6');
-    expect(applyOp('25', 'div', '4', 5)).toBeNull();
-    expect(applyOp('5', 'sub', '7', 5)).toBeNull();
-    expect(applyOp('7/2', 'div', '2', 6)).toBe('7/4');
-    expect(applyOp('7/4', 'div', '2', 6)).toBeNull();
+    expect(stepFor('24', 'div', '4', 5)?.next).toBe('6');
+    expect(stepFor('25', 'div', '4', 5)).toBeNull();
+    expect(stepFor('5', 'sub', '7', 5)).toBeNull();
+    expect(stepFor('7/2', 'div', '2', 6)?.next).toBe('7/4');
+    expect(stepFor('7/4', 'div', '2', 6)).toBeNull();
     expect(answerMatches('1,75', '7/4')).toBe(true);
     expect(answerMatches('?', '7/4')).toBe(false);
   });
@@ -69,5 +69,26 @@ describe('Turm: alle Klassen', () => {
       for (let step = 0; !state.outcome && step < 2000; step++) state = towerApplyMove(state, 0, towerBotMove(towerPlayerView(state, 0), 1, rng)).state;
       expect(state.outcome, `Klasse ${grade}`).toBe('won');
     }
+  });
+});
+
+describe('Turm: Gleichungen', () => {
+  it('formt beide Seiten um und fragt nach der neuen Zahl', () => {
+    // 3x + 4 = −11
+    const first = stepFor('3|4|0|-11', 'add', '-4', 7)!;
+    expect([first.expected, first.next]).toEqual(['-15', '3|0|0|-15']);
+    expect(first.question).toBe('3x + 4 = −11 | − 4 → 3x = ?');
+    expect(stepFor(first.next, 'div', '3', 7)).toMatchObject({ expected: '-5', next: '0', solution: '3x = −15 | ÷ 3 → x = −5' });
+    // Umformungen, die nicht näher ans Ziel führen, gibt es nicht.
+    expect(stepFor('3|4|0|-11', 'add', '4', 7)).toBeNull();
+    expect(stepFor('3|4|0|-11', 'div', '3', 7)).toBeNull();
+  });
+
+  it('holt in Klasse 8 das x auf eine Seite', () => {
+    const step = stepFor('5|4|2|19', 'addx', '-2', 8)!;
+    expect([step.expected, step.next]).toEqual(['3', '3|4|0|19']);
+    expect(step.question).toBe('5x + 4 = 2x + 19 | − 2x → ?x + 4 = 19');
+    expect(standText('5|4|2|19', 8)).toBe('5x + 4 = 2x + 19');
+    expect(hasEquations(8) && !hasEquations(6)).toBe(true);
   });
 });
