@@ -99,7 +99,7 @@ Der Unterreiter **Blätter** hat zwei Ansichten: **Meine Blätter** und **Stoff 
 
 ### Grenzen Etappe 6
 
-- Die Lehrkraft bekommt keine Ergebnisse; dafür bräuchte es eine Datenschutz-Entscheidung.
+- Ergebnisse bekommt die Lehrkraft nur über eine Klasse und nur mit dem Schalter `blatt-abgabe` (nächster Abschnitt, in Produktion aus).
 - Die Lösungen liegen im Gerät des Kindes (für das Prüfen ohne Server): Das ist kein Prüfungswerkzeug.
 - Kein Zeichnen oder Handschrift auf Schreibflächen, nur Text.
 - Mit dem Controller allein gehen Ankreuzen, Zuordnen und Zahlen (Tastenfeld); für Wörter und Texte braucht es eine Tastatur.
@@ -107,6 +107,14 @@ Der Unterreiter **Blätter** hat zwei Ansichten: **Meine Blätter** und **Stoff 
 - Ändert die Lehrkraft eine Aufgabe, ist die alte Antwort dazu nicht mehr sichtbar.
 - Den Link ersetzen oder abschalten kann nur das Gerät (bzw. der übertragene Pass), auf dem er erstellt wurde; die Schreibgeheimnisse werden nicht abgeglichen.
 - Gespeichert werden die Antworten zu den 20 zuletzt benutzten Blättern, Kopien der 8 zuletzt empfangenen.
+
+## Abgabe an die Klassenleitung (Weg C, Schalter `blatt-abgabe`, in Produktion aus)
+
+- **Weg:** Klasse, Reiter „Lernen“, „Arbeitsblätter der Klasse“. Die Leitung gibt eines ihrer Blätter (bei zwei Fassungen eine davon) an die Klasse; Mitglieder öffnen es dort (`#/blatt?k=…&klasse=…&a=…`), lösen und tippen „Abgeben“. Beim ersten Mal je Klasse fragt die App um Einwilligung. Oberfläche `apps/web/src/console/classes/ClassSheets.tsx` und `SheetSubmit.tsx`, Logik `apps/web/src/lib/classSheets.ts`, Regeln `packages/online/src/classroom.ts`, Speicher `apps/server/src/classSheets.ts`.
+- **Inhalt:** je Aufgabe Antwort und richtig, noch nicht richtig, leer oder Selbstvergleich; keine Zeiten, Versuche, Noten, keine Notizen der Schreibflächen. Verschlüsselt für die Schlüssel der Leitungen wie der Lernstand, mit eigenem Verwendungszweck.
+- **Leitung:** wer abgegeben hat und wer noch nicht, je Aufgabe wie viele richtig, je Kind die Antworten (alphabetisch, keine Rangliste). Entschlüsseltes bleibt nur, solange das Fenster offen ist.
+- **Löschen:** Zurückziehen, Verlassen oder Entfernen, Blatt zurücknehmen, Klasse auflösen, spätestens 90 Tage nach der Abgabe (Wecker der Klasse).
+- **Grenzen:** 10 Blätter je Klasse, eine Abgabe höchstens 30 000 Zeichen verschlüsselt. Wird eine zweite Leitung später ernannt, kann sie frühere Abgaben nicht öffnen (noch einmal abgeben). Ändert die Lehrkraft eine Aufgabe und aktualisiert das Blatt, steht bei alten Antworten „Diese Aufgabe wurde seither geändert“. Beendet sie das Weitergeben des Blatts, können Kinder es nicht mehr neu öffnen. Die Kinder sehen keine Rückmeldung der Lehrkraft. Datenschutztext: Entwurf in `docs/datenschutz-blatt-abgabe.md`.
 
 ## KI später
 

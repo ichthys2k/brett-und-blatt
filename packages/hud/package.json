@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./light": "./src/light/index.ts",
     "./xr": "./src/xr/index.ts",
-    "./store": "./src/store.ts"
+    "./store": "./src/store.ts",
+    "./map-data": "./src/mapData.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

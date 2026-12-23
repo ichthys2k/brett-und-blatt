@@ -99,6 +99,11 @@ export const FEATURES = {
     detail: 'Die Leitung kann einzelne getippte Antworten (oder Schätzungen) ohne Namen für alle im Raum und den Tisch-Bildschirm freigeben. Ohne Schalter sieht getippten Text nur die Leitung und das Kind selbst; Schätzzahlen der Teams (mittlerer Wert) werden weiterhin gezeigt. Datenschutztext und Jugendschutz: Freigabe ausstehend.',
     issues: [2297],
   },
+  'blatt-abgabe': {
+    label: 'Antworten zum digitalen Arbeitsblatt an die Klassenleitung abgeben',
+    detail: 'Die Leitung gibt ein Blatt an eine Klasse; Kinder geben nach Einwilligung auf Knopfdruck ihre Antworten samt richtig oder noch nicht ab, ohne Zeiten, Versuche oder Noten. Der Inhalt wird im Browser für die Leitung verschlüsselt; der Server sieht, wer wann abgegeben hat. Löschen beim Zurückziehen, Verlassen, Auflösen, Zurücknehmen des Blatts und nach 90 Tagen. Datenschutztext: Freigabe ausstehend (`docs/datenschutz-blatt-abgabe.md`).',
+    issues: [2247],
+  },
   stadtbau: {
     label: 'Gemeinsame Baustelle in Mutschelbach',
     detail: 'Wer einen Einladungslink des Betreibers hat, baut live an der öffentlichen Stadt; alle anderen sehen zu. Nur feste Bauteile und Gelände, kein Text. Gespeichert werden der Bau, je Einladung ein vergebenes Kürzel und der Prüfwert des Links sowie 30 Tage lang, welche Einladung wann was geändert hat. Passnamen stehen nur live am Zeiger der anderen Bauenden. Datenschutztext freigegeben am 22.12.2026.',
@@ -169,6 +174,11 @@ export function classFeatureBlocked(body: Record<string, unknown>, state: { scho
     // Passtiere der Klasse (#1771): Melden nur mit Schalter; ohne ihn wird nichts gespeichert.
     case 'seen':
       return need('stillarbeit-klassentiere');
+    // Arbeitsblatt-Abgabe (#2247, Weg C): Zurückziehen und Zurücknehmen (`sheetWithdraw`, `sheetRemove`) löschen nur und gehen immer.
+    case 'sheetAdd':
+    case 'sheetSubmit':
+    case 'sheetAnswers':
+      return need('blatt-abgabe');
     case 'passes':
     case 'setPasses':
       return need('mitleitung');

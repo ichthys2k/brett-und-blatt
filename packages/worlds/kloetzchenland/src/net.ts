@@ -13,6 +13,7 @@ import {
   type WorldNetChannelMode,
 } from '@brett-und-blatt/welt3d/light';
 import { GRAB_EVENT_TYPE, grabEventValid, isPhraseId, isSocialType, socialEventValid } from '@brett-und-blatt/online';
+import { isValidHandEvent, type HandNetEvent } from './haendeNetz';
 import type { SocialEvent } from './zusammen';
 import { isEmoteId } from './emotes';
 import { isValidKisteEvent, type KisteDiagnostics, type KisteNetEvent } from './kiste';
@@ -112,7 +113,9 @@ export type KloetzchenNetEvent =
   /** Gezähmte Tiere (3.G, #1846): Wunsch an die Raumleitung (`tier`), neuer Stand von ihr (`tiere`), Lage folgender Tiere (`tierlage`). */
   | TierNetEvent
   /** Klötzchen-Wesen (#2230): Lagen vom Gerät, das die Welt führt, etwa viermal je Sekunde. */
-  | MobNetEvent;
+  | MobNetEvent
+  /** Werkzeug in der Hand: nur die feste Kennung, beim Wechsel und an Neue; ältere Stände übergehen es. */
+  | HandNetEvent;
 
 export interface KloetzchenNetSnapshot {
   rev: number;
@@ -220,6 +223,7 @@ export function isValidKloetzchenEvent(
 
   if (ev.type === 'emote') return isEmoteId(ev.id);
   if (ev.type === 'phrase') return isPhraseId(ev.id);
+  if (ev.type === 'hand') return isValidHandEvent(ev);
   if (isSocialType(ev.type)) return socialEventValid(ev, senderId, true);
   if (ev.type === GRAB_EVENT_TYPE) return grabEventValid(ev, senderId, true);
   if (ev.type === 'kiste-zug' || ev.type === 'kiste') return isValidKisteEvent(ev, senderId, hostMemberId);
@@ -361,6 +365,7 @@ export function applyKloetzchenEvent(
     case 'mobs':
     case 'mobtreffer':
     case 'mobstand':
+    case 'hand':
       return doc;
     case 'tiere': {
       // Neuer Stand der Raumleitung übernimmt die Tiere ganz (sie hat entschieden).

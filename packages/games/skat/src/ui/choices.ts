@@ -11,7 +11,7 @@ export interface DeclareChoice {
 const GAME_ORDER: SkatGameType[] = ['grand', 'C', 'S', 'H', 'D', 'null'];
 
 /** Höchste angesagte Stufe: Ouvert schließt beim Farbspiel und Grand Schwarz ein, Schwarz schließt Schneider ein. */
-function announcementOf(d: SkatDeclaration): SkatAnnouncement {
+export function announcementOf(d: SkatDeclaration): SkatAnnouncement {
   if (d.ouvert) return 'ouvert';
   if (d.schwarz) return 'schwarz';
   if (d.schneider) return 'schneider';

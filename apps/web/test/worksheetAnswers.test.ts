@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 /*
  * Antworten beim Lösen eines Arbeitsblatts bleiben auf dem Gerät (#2247, Etappe 6): nicht in Pass-Blöcke, nicht in die Übertragung eines
  * Passes, nicht an den Server, nicht in Lernstand, Statistik oder Quests.
+ * Einzige Ausnahme (Weg C, Schalter `blatt-abgabe`): Bei einem Blatt der Klasse gibt `console/classes/SheetSubmit.tsx` sie auf Knopfdruck
+ * verschlüsselt ab (`test/classSheets.test.ts`); die Dateien unter `learn/solve/` selbst sprechen weiter mit keinem Server.
  */
 
 const sources = import.meta.glob<string>('../src/**/*.{ts,tsx}', { eager: true, query: '?raw', import: 'default' });
@@ -44,7 +46,7 @@ describe('Antworten zum Arbeitsblatt', () => {
     stubStorage({});
     const { createPassBook, DEVICE_ONLY_KEYS } = await import('../src/lib/passes');
     const { WORKSHEET_ANSWERS_KEY, RECEIVED_SHEETS_KEY } = await import('../src/lib/worksheetAnswers');
-    expect(DEVICE_ONLY_KEYS).toEqual([WORKSHEET_ANSWERS_KEY, RECEIVED_SHEETS_KEY]);
+    expect(DEVICE_ONLY_KEYS).toEqual([WORKSHEET_ANSWERS_KEY, RECEIVED_SHEETS_KEY, 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons']);
     const data = new Map<string, string>();
     const book = createPassBook({ get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v), remove: (k) => void data.delete(k), keys: () => [...data.keys()] });
     const me = { name: 'Kim', avatar: 'x', hasCode: false };

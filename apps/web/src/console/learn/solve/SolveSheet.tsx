@@ -9,6 +9,7 @@ import {
   renderWorksheet,
   solveTasks,
   type RenderedExercise,
+  type RenderedVersion,
   type SolveMatchRow,
   type SolveQuestion,
   type SolveVerdict,
@@ -23,9 +24,10 @@ import './solve.css';
  * Das Arbeitsblatt am Gerät (#2247, Etappe 6), allein aus Blatt und Fassung gerendert (dieselbe Rechnung wie der Druck). „Prüfen“ zeigt je
  * Aufgabe richtig oder noch nicht richtig, Lösungen erst danach; korrigieren und erneut prüfen geht immer. Keine Noten, keine Uhr.
  * Die Antworten bleiben auf diesem Gerät (`lib/worksheetAnswers.ts`): hier nichts an Server, Lernstand, Statistik oder Quests melden.
+ * Einzige Ausnahme ist `submit` bei einem Blatt der Klasse (Weg C): ein eigener Abschnitt, der nur auf Knopfdruck abgibt.
  */
 
-export function SolveSheet({ sheet, version, children }: { sheet: Worksheet; version: 'A' | 'B'; children?: ReactNode }) {
+export function SolveSheet({ sheet, version, submit, children }: { sheet: Worksheet; version: 'A' | 'B'; submit?: (rendered: RenderedVersion, value: SheetAnswers) => ReactNode; children?: ReactNode }) {
   const rendered = useMemo(() => {
     const all = renderWorksheet(sheet).versions;
     return all.find((v) => v.label === version) ?? all[0]!;
@@ -69,7 +71,7 @@ export function SolveSheet({ sheet, version, children }: { sheet: Worksheet; ver
   return (
     <KnsPage title={sheet.title || 'Arbeitsblatt'} subtitle={[about, (sheet.versions === 2 && `Fassung ${rendered.label}`) || ''].filter(Boolean).join(' · ') || undefined}>
       {children}
-      <p className="kns-loesen-privat">Deine Antworten bleiben auf diesem Gerät.</p>
+      <p className="kns-loesen-privat">{submit ? 'Deine Antworten bleiben auf diesem Gerät, bis du sie abgibst.' : 'Deine Antworten bleiben auf diesem Gerät.'}</p>
       {problem && <KnsBanner tone="warning" title="Der Speicher dieses Geräts ist voll: Deine letzte Eingabe geht beim Neuladen verloren." />}
       <div className="kns-loesen">
         {sheet.intro && <p className="kns-loesen-text">{math(sheet.intro)}</p>}
@@ -127,6 +129,7 @@ export function SolveSheet({ sheet, version, children }: { sheet: Worksheet; ver
             {graded.length > 0 && (right === graded.length ? 'Alles Geprüfte stimmt.' : `${right} von ${graded.length} stimmen schon. Du kannst verbessern und noch einmal prüfen.`)}
           </p>
         </div>
+        {submit?.(rendered, value)}
       </div>
     </KnsPage>
   );

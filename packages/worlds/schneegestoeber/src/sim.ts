@@ -23,6 +23,8 @@ export interface RoundOptions {
   slots?: number;
   botLevel?: BotLevelId;
   map?: MapSpec;
+  /** Spielart (Standard: klassisch). */
+  mode?: T.ModeId;
 }
 
 function withRng<R>(s: RoundState, run: (rng: Rng) => R): R {
@@ -48,6 +50,10 @@ function landHeight(s: RoundState, x: number, z: number): number | null {
   return y > heightAt(s.map, x, z) + 0.05 || slopeAt(s.map, x, z).steep <= T.MAX_SLOPE ? y : null;
 }
 export const isWarm = (f: Figure): boolean => f.state === 'ship' || f.state === 'gliding' || f.state === 'up';
+/** Gehören zwei Squads zusammen? Außer beim gemeinsamen Spiel gegen Bots ist jedes für sich. */
+export const allied = (s: { allies: number }, a: number, b: number): boolean => a === b || (a < s.allies && b < s.allies);
+/** Kennung, unter der verbündete Squads als eines zählen. */
+export const teamOf = (s: { allies: number }, squad: number): number => (squad < s.allies ? 0 : squad);
 export const squadAlive = (s: RoundState, squad: number): boolean => s.squads[squad]!.place === 0;
 
 /* ---------- Aufbau ---------- */
@@ -103,10 +109,11 @@ function placeLoot(s: RoundState): void {
   const add = (p: Vec2 & { y?: number }, weights: readonly number[]): void => {
     s.items.push({ ...randomItem(rng, (weighted(rng, weights) + 1) as Rarity, s.nextId++, p.x, p.z), ...(p.y === undefined ? {} : levelOf(s.map, p.x, p.y, p.z)) });
   };
+  const { loot } = T.modeTune(s.mode);
   const area = s.area;
   for (const place of s.map.places) {
     if (!inArea(area, place)) continue;
-    const count = T.LOOT_PER_PLACE[place.class];
+    const count = Math.round(T.LOOT_PER_PLACE[place.class] * loot.place);
     // Jeder Platz in einem Haus höchstens einmal; was übrig bleibt, liegt im Freien.
     const spots = buildingsOf(s.map).filter((b) => b.place === place.id).flatMap((b) => b.loot.filter((l) => inArea(area, l, 1)).map((l) => ({ ...l, fine: b.fine })));
     let inside = Math.min(spots.length, Math.round(count * T.LOOT_INDOORS));
@@ -118,7 +125,7 @@ function placeLoot(s: RoundState): void {
       } else add(freePoint(rng, s.map, area, place.x, place.z, place.r), T.RARITY_WEIGHTS[place.class]);
     }
   }
-  const wild = Math.round((T.LOOT_WILD_PER_KM2 * area.w * area.d) / 1e6);
+  const wild = Math.round((T.LOOT_WILD_PER_KM2 * loot.wild * area.w * area.d) / 1e6);
   for (let i = 0; i < wild; i += 1) {
     const p = { x: area.x + (rng.next() - 0.5) * (area.w - 4), z: area.z + (rng.next() - 0.5) * (area.d - 4) };
     if (lootable(s.map, p.x, p.z)) add(p, T.RARITY_WEIGHTS.wild);
@@ -126,8 +133,8 @@ function placeLoot(s: RoundState): void {
 }
 
 /** Neuer Kreis zufällig innerhalb des alten, möglichst im Ausschnitt und mit begehbarer Mitte. */
-function nextCircle(rng: Rng, map: MapSpec, area: Area, old: { x: number; z: number; r: number }, step: number): { x: number; z: number; r: number } {
-  const r = (T.STORM_STEPS[step]!.diameter * areaSize(area)) / 2;
+function nextCircle(rng: Rng, map: MapSpec, area: Area, old: { x: number; z: number; r: number }, step: T.StormStep): { x: number; z: number; r: number } {
+  const r = (step.diameter * areaSize(area)) / 2;
   const room = Math.max(0, old.r - r);
   const limitX = Math.max(0, area.w / 2 - r);
   const limitZ = Math.max(0, area.d / 2 - r);
@@ -142,9 +149,9 @@ function nextCircle(rng: Rng, map: MapSpec, area: Area, old: { x: number; z: num
 }
 
 /** Teil der Karte für diese Runde: auf großen Karten ein zufälliges Quadrat mit genug Orten (Größe nach Plätzen), sonst alles. */
-export function chooseArea(seed: string, map: MapSpec, slots: number): Area {
+export function chooseArea(seed: string, map: MapSpec, slots: number, mode: T.ModeId = 'klassisch'): Area {
   const whole = areaOf(map);
-  const section = T.sectionFor(slots);
+  const section = T.modeTune(mode).section(slots);
   if (whole.w <= section.size && whole.d <= section.size) return whole;
   const rng = Rng.fromSeed(seed, 'ausschnitt');
   const grid = 50;
@@ -174,13 +181,15 @@ export function createRound(options: RoundOptions): RoundState {
   const slots = clamp(Math.floor(options.slots ?? T.MAX_SLOTS), 1, T.MAX_SLOTS);
   const count = options.fillWithBots === false ? Math.min(players.length, slots) : slots;
   const squadSize = options.squadSize;
-  const area = chooseArea(options.seed, map, slots);
+  const mode = options.mode ?? 'klassisch';
+  const tune = T.modeTune(mode);
+  const area = chooseArea(options.seed, map, slots, mode);
   const size = areaSize(area);
-  const k = T.stormTimeFactor(size);
+  const k = tune.stormTime(size);
   const s: RoundState = {
-    seed: options.seed, rng: Rng.fromSeed(options.seed, 'runde').state, map, area, squadSize, botLevel: options.botLevel ?? 'mittel',
+    seed: options.seed, rng: Rng.fromSeed(options.seed, 'runde').state, map, area, squadSize, mode, allies: mode === 'koop' ? Math.max(1, Math.ceil(Math.min(players.length, count) / squadSize)) : 0, botLevel: options.botLevel ?? 'mittel',
     tick: 0, phase: 'lobby', phaseT: 0, ship: { fx: 0, fz: 0, tx: 0, tz: 0, x: 0, y: shipHeight(map, area), z: 0 },
-    storm: { step: 0, stage: 'wait', t: T.STORM_STEPS[0]!.wait * k, x: area.x, z: area.z, r: size * T.STORM_START_SHARE, k, from: { x: 0, z: 0, r: 0 }, next: { x: 0, z: 0, r: 0 } },
+    storm: { step: 0, stage: 'wait', t: tune.storm[0]!.wait * k, x: area.x, z: area.z, r: size * T.STORM_START_SHARE, k, from: { x: 0, z: 0, r: 0 }, next: { x: 0, z: 0, r: 0 } },
     figures: Array.from({ length: count }, (_, i) => newFigure(i, players[i] ?? '', Math.floor(i / squadSize))),
     squads: Array.from({ length: Math.ceil(count / squadSize) }, (_, i) => ({ id: i, place: 0 })),
     items: [], balls: [], sleds: placeSleds(options.seed, map, area, slots, squadSize), walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
@@ -192,16 +201,20 @@ export function createRound(options: RoundOptions): RoundState {
     const len = T.FLIGHT_HALF_SHARE * size;
     const [cx, cz] = [area.x - dz * off, area.z + dx * off];
     s.ship = { ...s.ship, fx: cx - dx * len, fz: cz - dz * len, tx: cx + dx * len, tz: cz + dz * len, x: cx - dx * len, z: cz - dz * len };
-    s.storm.next = nextCircle(rng, map, area, s.storm, 0);
+    s.storm.next = nextCircle(rng, map, area, s.storm, tune.storm[0]!);
     s.storm.from = { x: s.storm.x, z: s.storm.z, r: s.storm.r };
     const drops = 1 + rng.int(T.DROP_MAX);
     for (let i = 0; i < drops; i += 1) {
-      const at = T.DROP_WINDOW[0] + rng.next() * (T.DROP_WINDOW[1] - T.DROP_WINDOW[0]);
+      const at = tune.drops[0] + rng.next() * (tune.drops[1] - tune.drops[0]);
       s.drops.push({ id: i, x: 0, z: 0, at, state: 'planned', t: 0 });
     }
   });
   placeLoot(s);
-  for (const f of s.figures) [f.x, f.y, f.z] = [s.ship.x, s.ship.y, s.ship.z];
+  const start = s.allies > 0 ? T.coopStart(s.allies, s.squads.length) : { team: 0, foes: 0 };
+  for (const f of s.figures) {
+    [f.x, f.y, f.z] = [s.ship.x, s.ship.y, s.ship.z];
+    f.clothing = f.squad < s.allies ? start.team : start.foes;
+  }
   return s;
 }
 
@@ -310,7 +323,7 @@ function eliminate(s: RoundState, f: Figure, cause: 'storm' | 'snow'): void {
   f.clothing = 0;
   for (const owner of f.caps) capItem(s, owner, f);
   f.caps = [];
-  if (s.squadSize > 1 && s.storm.step < T.RETURN_STEPS) capItem(s, f.id, f);
+  if (s.squadSize > 1 && s.storm.step < T.modeTune(s.mode).returnSteps) capItem(s, f.id, f);
   if (cause === 'storm') s.stats.outByStorm += 1;
   else s.stats.outBySnow += 1;
 }
@@ -351,8 +364,34 @@ export function hitFigure(s: RoundState, f: Figure): void {
   else chill(s, f);
 }
 
+/**
+ * Gemeinsam gegen Bots: Das Team steht und fällt zusammen. Geschafft, sobald kein Bot-Squad mehr Wärme hat und noch ein Mensch dabei
+ * ist (eingeschneit zählt); vorbei, sobald kein Mensch mehr dabei ist oder im ganzen Team niemand mehr warm ist.
+ */
+function settleTeam(s: RoundState, stormCause: boolean): void {
+  const warm = new Set(s.figures.filter(isWarm).map((f) => f.squad));
+  const foes = s.squads.filter((q) => q.id >= s.allies && q.place === 0);
+  const gone = foes.filter((q) => !warm.has(q.id));
+  for (const q of gone) {
+    for (const f of s.figures) if (f.squad === q.id && f.state === 'snowed') eliminate(s, f, stormCause && outsideZone(s, f) ? 'storm' : 'snow');
+    // Der erste Platz bleibt dem Team; wer zuletzt geht, ist Zweiter.
+    q.place = foes.length - gone.length + 2;
+  }
+  const team = s.figures.filter((f) => f.squad < s.allies);
+  // Ohne Menschen (Messungen, Tests) zählen alle Figuren des Teams.
+  const people = team.some((f) => f.by) ? team.filter((f) => f.by) : team;
+  const here = people.some((f) => f.state !== 'out');
+  const won = here && gone.length === foes.length;
+  if (!won && here && team.some(isWarm)) return;
+  for (const q of s.squads) if (q.id < s.allies) q.place = won ? 1 : Math.max(2, foes.length - gone.length + 1);
+  if (won) s.winner = 0;
+  s.phase = 'over';
+  s.phaseT = 0;
+}
+
 /** Wertet ausgeschiedene Squads und das Rundenende aus. */
 function settleSquads(s: RoundState, stormCause: boolean): void {
+  if (s.allies > 0) return settleTeam(s, stormCause);
   const gone: number[] = [];
   let alive = 0;
   for (const squad of s.squads) {
@@ -452,7 +491,7 @@ function touch(s: RoundState, ball: Ball, f: Figure): void {
   hitFigure(s, f);
 }
 
-const targetable = (f: Figure, ball: Ball): boolean => f.state === 'up' && f.squad !== ball.squad;
+const targetable = (s: RoundState, f: Figure, ball: Ball): boolean => f.state === 'up' && !allied(s, f.squad, ball.squad);
 
 /** Trifft der Punkt die Kapsel der Figur (mit Zuschlag `extra`)? */
 export function inCapsule(f: { x: number; y: number; z: number }, x: number, y: number, z: number, extra: number): boolean {
@@ -468,7 +507,7 @@ function flyBall(s: RoundState, ball: Ball): boolean {
   const sub = Math.round(T.DT / THROW_DT);
   const speed = Math.hypot(ball.vx, ball.vz);
   const near = speed * T.DT + 2;
-  const figures = s.figures.filter((f) => targetable(f, ball) && Math.abs(f.x - ball.x) < near && Math.abs(f.z - ball.z) < near);
+  const figures = s.figures.filter((f) => targetable(s, f, ball) && Math.abs(f.x - ball.x) < near && Math.abs(f.z - ball.z) < near);
   const boxes: Box[] = [];
   for (const list of [obstaclesNear(s.map, ball.x, ball.z, near), s.walls]) for (const b of list) if (insideBox(b, ball.x, ball.z, near)) boxes.push(b);
   const trees = [...treesNear(s.map, ball.x, ball.z, near)];
@@ -490,7 +529,7 @@ function flyBall(s: RoundState, ball: Ball): boolean {
   if (!done) return true;
   if (direct) touch(s, ball, direct);
   if (ball.splash > 0) {
-    for (const f of s.figures) if (f !== direct && targetable(f, ball) && inCapsule(f, ball.x, ball.y, ball.z, ball.splash)) touch(s, ball, f);
+    for (const f of s.figures) if (f !== direct && targetable(s, f, ball) && inCapsule(f, ball.x, ball.y, ball.z, ball.splash)) touch(s, ball, f);
   }
   if (ball.kind === 'powder') s.clouds.push({ x: ball.x, z: ball.z, t: T.CLOUD_SECONDS, ...levelOf(s.map, ball.x, floorAt(s.map, ball.x, ball.z, ball.y), ball.z) });
   return false;
@@ -500,7 +539,7 @@ function flyBall(s: RoundState, ball: Ball): boolean {
 function take(s: RoundState, f: Figure, item: GroundItem): boolean {
   if (item.type === 'cap') {
     const owner = s.figures[item.owner!];
-    if (!owner || owner.squad !== f.squad || owner.state !== 'out') return false;
+    if (!owner || !allied(s, owner.squad, f.squad) || owner.state !== 'out') return false;
     f.caps.push(owner.id);
     return true;
   }
@@ -599,7 +638,7 @@ function useSlot(s: RoundState, f: Figure, i: number): void {
 export const hopHeight = (springT: number): number => (springT > 1e-9 ? T.SPRING_HEIGHT * Math.sin(Math.PI * clamp(1 - springT / T.SPRING_SECONDS, 0, 1)) : 0);
 
 /** Was die Bewegung von der Runde wissen muss; so rechnet auch ein Gast seine eigene Figur weiter (`predict.ts`). */
-export type MoveWorld = Pick<RoundState, 'map' | 'walls'>;
+export type MoveWorld = Pick<RoundState, 'map' | 'walls'> & { mode?: T.ModeId };
 
 /** Ist der Figur dort etwas im Weg? Im Sprung zählt ihre Höhe über dem Boden mit. */
 const solidFor = (s: MoveWorld, f: Figure, x: number, z: number): boolean => blockedAt(s.map, s.walls, x, z, T.FIGURE_RADIUS, true, f.y);
@@ -706,14 +745,19 @@ function settle(s: MoveWorld, f: Figure, hopping: boolean, base: number): void {
   if (hopping && f.springT <= 1e-9) unstick(s, f);
   else if (hop <= 0) {
     const free = easeOut(s.map, f.x, f.z, f.y, 0.15);
-    if (free) [f.x, f.z] = [free.x, free.z];
+    if (free) {
+      // Klemmt sie zwischen zwei Bauteilen (Wand und Tisch), schöbe das eine sie jeden Schritt ins andere zurück.
+      const back = T.modeTune(s.mode).unjam && solidFor(s, f, free.x, free.z) ? easeOut(s.map, free.x, free.z, f.y, 0.15) : null;
+      if (back && dist2(back, f) < 1e-4) unstick(s, f);
+      else [f.x, f.z] = [free.x, free.z];
+    }
     // Am Hang gerät man von oben auf einen Holzstapel und dahinter in ihn hinein; dann säße man fest.
     else if (solidFor(s, f, f.x, f.z)) unstick(s, f);
   }
 }
 
 function redeem(s: RoundState, f: Figure): void {
-  if (f.caps.length === 0 || s.storm.step >= T.RETURN_STEPS) return;
+  if (f.caps.length === 0 || s.storm.step >= T.modeTune(s.mode).returnSteps) return;
   const fire = s.map.campfires.find((c) => dist2(c, f) <= T.REDEEM_REACH ** 2);
   if (!fire) return;
   f.redeemT += T.DT;
@@ -787,7 +831,7 @@ function act(s: RoundState, f: Figure, input: FigureInput): void {
   if (input.ride) {
     if (riding) dismount(s, riding, f);
     else {
-      const sled = sledInReach(s.map, s.sleds, f, (id) => s.figures[id]?.squad);
+      const sled = sledInReach(s.map, s.sleds, f, (id) => (s.figures[id] && allied(s, s.figures[id].squad, f.squad) ? f.squad : undefined));
       if (sled) mount(sled, f);
     }
     riding = sledOf(s.sleds, f);
@@ -836,7 +880,7 @@ function act(s: RoundState, f: Figure, input: FigureInput): void {
 
   if (input.thaw && !moved && !f.using) {
     const mate = s.figures
-      .filter((o) => o.squad === f.squad && o.state === 'snowed' && dist2(o, f) <= T.THAW_REACH ** 2 && Math.abs(o.y - f.y) < 1.5)
+      .filter((o) => allied(s, o.squad, f.squad) && o.state === 'snowed' && dist2(o, f) <= T.THAW_REACH ** 2 && Math.abs(o.y - f.y) < 1.5)
       .sort((a, b) => dist2(a, f) - dist2(b, f) || a.id - b.id)[0];
     if (mate) {
       if (!mate.thaw) mate.thaw = { by: f.id, t: 0 };
@@ -870,9 +914,10 @@ function thawStep(s: RoundState, f: Figure, inputs: Inputs): void {
 function stormStep(s: RoundState): void {
   const st = s.storm;
   if (st.stage === 'done') return;
+  const steps = T.modeTune(s.mode).storm;
   st.t -= T.DT;
   if (st.stage === 'shrink') {
-    const k = 1 - Math.max(0, st.t) / (T.STORM_STEPS[st.step]!.shrink * st.k);
+    const k = 1 - Math.max(0, st.t) / (steps[st.step]!.shrink * st.k);
     st.x = st.from.x + (st.next.x - st.from.x) * k;
     st.z = st.from.z + (st.next.z - st.from.z) * k;
     st.r = st.from.r + (st.next.r - st.from.r) * k;
@@ -880,20 +925,20 @@ function stormStep(s: RoundState): void {
   if (st.t > 1e-9) return;
   if (st.stage === 'wait') {
     st.stage = 'shrink';
-    st.t = T.STORM_STEPS[st.step]!.shrink * st.k;
+    st.t = steps[st.step]!.shrink * st.k;
     st.from = { x: st.x, z: st.z, r: st.r };
     return;
   }
   [st.x, st.z, st.r] = [st.next.x, st.next.z, st.next.r];
   st.step += 1;
-  if (st.step >= T.STORM_STEPS.length) {
+  if (st.step >= steps.length) {
     st.stage = 'done';
     st.t = 0;
     return;
   }
   st.stage = 'wait';
-  st.t = T.STORM_STEPS[st.step]!.wait * st.k;
-  st.next = withRng(s, (rng) => nextCircle(rng, s.map, s.area, st, st.step));
+  st.t = steps[st.step]!.wait * st.k;
+  st.next = withRng(s, (rng) => nextCircle(rng, s.map, s.area, st, steps[st.step]!));
 }
 
 function dropStep(s: RoundState): void {
@@ -941,7 +986,7 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   }
 
   if (s.phase === 'flight') {
-    const k = Math.min(1, s.phaseT / T.FLIGHT_SECONDS);
+    const k = Math.min(1, s.phaseT / T.modeTune(s.mode).flight);
     s.ship.x = s.ship.fx + (s.ship.tx - s.ship.fx) * k;
     s.ship.z = s.ship.fz + (s.ship.tz - s.ship.fz) * k;
     const end = k >= 1;
@@ -1008,7 +1053,8 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   }
   s.balls.length = alive;
 
-  const step = T.STORM_STEPS[Math.min(s.storm.step, T.STORM_STEPS.length - 1)]!;
+  const { storm } = T.modeTune(s.mode);
+  const step = storm[Math.min(s.storm.step, storm.length - 1)]!;
   for (const f of s.figures) {
     const cold = s.phase === 'play' && (f.state === 'up' || f.state === 'snowed') && outsideZone(s, f);
     if (f.state === 'up') {
@@ -1040,15 +1086,25 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
 
 /** Ergebnis: Platz je Squad und je Figur nur die eigenen Werte. */
 export interface RoundResult {
-  winner: number;
+  /** Sieger-Squad; `null`, wenn das Team gegen die Bots verloren hat. */
+  winner: number | null;
+  /** Gemeinsam gegen Bots: Hat das Team es geschafft? */
+  team?: { won: boolean; hits: number; thawed: number };
   squads: { id: number; place: number }[];
   figures: { id: number; squad: number; hits: number; thawed: number }[];
 }
 
+/** Summe der Treffer und Hilfen des Teams (gemeinsam gegen Bots); niemand wird einzeln verglichen. */
+export function teamSum(s: RoundState): { hits: number; thawed: number } {
+  const team = s.figures.filter((f) => f.squad < s.allies);
+  return { hits: team.reduce((n, f) => n + f.hits, 0), thawed: team.reduce((n, f) => n + f.thawed, 0) };
+}
+
 export function roundResult(s: RoundState): RoundResult | null {
-  if (s.phase !== 'over' || s.winner === null) return null;
+  if (s.phase !== 'over' || (s.winner === null && s.allies === 0)) return null;
   return {
     winner: s.winner,
+    ...(s.allies > 0 ? { team: { won: s.winner !== null, ...teamSum(s) } } : {}),
     squads: s.squads.map((q) => ({ id: q.id, place: q.place })),
     figures: s.figures.map((f) => ({ id: f.id, squad: f.squad, hits: f.hits, thawed: f.thawed })),
   };

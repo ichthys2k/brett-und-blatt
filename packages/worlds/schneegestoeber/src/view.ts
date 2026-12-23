@@ -1,11 +1,11 @@
-import { isWarm } from './sim';
+import { allied, isWarm, teamSum } from './sim';
 import { heightAt, sightLine, type Area, type Box, type MapSpec } from './map';
 import * as T from './tuning';
 import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Say, Sled, Storm, Vec2 } from './types';
 
 /*
  * Sicht eines Squads: eigene Mitglieder ganz, Fremde nur in Sichtweite und ohne Deckung dazwischen, Gegenstände in der
- * Nähe, Sturm, Abwürfe und Luftschiff immer. Kein Zufallszustand, kein Startwert, keine fremden Vorräte.
+ * Nähe, Sturm, Abwürfe und Luftschiff immer. Gemeinsam gegen Bots dazu die Verbündeten überall. Kein Zufallszustand, kein Startwert, keine fremden Vorräte.
  */
 
 /** 0 = nichts, 1 = hilft, 2 = formt Schneebälle. */
@@ -13,7 +13,7 @@ export type Busy = 0 | 1 | 2;
 
 /** Was tut die Figur gerade mit den Händen? `helping` = Nummern der Figuren, die jemanden auftauen. */
 export const busyOf = (f: Figure, helping: ReadonlySet<number>): Busy => (helping.has(f.id) || f.redeemT > 0 ? 1 : f.packT > 0 ? 2 : 0);
-export const helpersOf = (figures: readonly Figure[]): Set<number> => new Set(figures.flatMap((f) => (f.thaw ? [f.thaw.by] : [])));
+export const helpersOf = (figures: readonly Pick<Figure, 'thaw'>[]): Set<number> => new Set(figures.flatMap((f) => (f.thaw ? [f.thaw.by] : [])));
 
 export interface Stranger {
   id: number;
@@ -28,11 +28,23 @@ export interface Stranger {
   busy: Busy;
 }
 
+/** Verbündete Figur aus einem anderen Squad des Teams (gemeinsam gegen Bots); immer zu sehen, aber ohne Vorräte. */
+export interface Friend extends Stranger {
+  /** Kennung des Menschen oder leer (Bot). */
+  by: string;
+  warmth: number;
+  snowT: number;
+  thaw: Figure['thaw'];
+}
+
 export type SeenBall = Pick<Ball, 'id' | 'kind' | 'x' | 'y' | 'z' | 'vx' | 'vy' | 'vz'> & { own: boolean };
 
 export interface SquadView {
   squad: number;
   squadSize: number;
+  mode: T.ModeId;
+  /** Gemeinsam gegen Bots: Die ersten so vielen Squads sind ein Team. Sonst 0. */
+  allies: number;
   map: MapSpec;
   area: Area;
   tick: number;
@@ -42,6 +54,10 @@ export interface SquadView {
   storm: Storm;
   drops: Drop[];
   own: Figure[];
+  /** Verbündete aus anderen Squads, auch ausgeschiedene. */
+  friends: Friend[];
+  /** Teamsumme, nur gemeinsam gegen Bots. */
+  team: { hits: number; thawed: number } | null;
   others: Stranger[];
   items: GroundItem[];
   balls: SeenBall[];
@@ -56,7 +72,7 @@ export interface SquadView {
   /** Eigene Platzierung, 0 = noch dabei. */
   place: number;
   squadCount: number;
-  /** Squads, die noch dabei sind. */
+  /** Squads, die noch dabei sind; gemeinsam gegen Bots nur die Bot-Squads. */
   squadsLeft: number;
   winner: number | null;
 }
@@ -95,26 +111,35 @@ export function viewFor(s: RoundState, squad: number): SquadView {
   const own = s.figures.filter((f) => f.squad === squad);
   const eyes = own.filter((f) => f.state !== 'ship' && (isWarm(f) || f.state === 'snowed'));
   const others: Stranger[] = [];
+  const friends: Friend[] = [];
   const helping = helpersOf(s.figures);
   for (const f of s.figures) {
-    if (f.squad === squad || f.state === 'out' || f.state === 'ship') continue;
+    if (f.squad === squad) continue;
+    if (allied(s, f.squad, squad)) {
+      friends.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0, busy: busyOf(f, helping), by: f.by, warmth: f.warmth, snowT: f.snowT, thaw: f.thaw ? { ...f.thaw } : null });
+      continue;
+    }
+    if (f.state === 'out' || f.state === 'ship') continue;
     if (!visible(s, eyes, f.x, f.z, T.SIGHT_RANGE, true, f.y + T.EYE_HEIGHT)) continue;
     others.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0, busy: busyOf(f, helping) });
   }
   const items = s.items.filter((i) => {
-    if (i.type === 'cap') return s.figures[i.owner!]!.squad === squad;
+    if (i.type === 'cap') return allied(s, s.figures[i.owner!]!.squad, squad);
     return visible(s, eyes, i.x, i.z, T.ITEM_SIGHT, false);
   });
   const balls: SeenBall[] = [];
   for (const b of s.balls) {
-    if (b.squad !== squad && !visible(s, eyes, b.x, b.z, T.SIGHT_RANGE, true, b.y)) continue;
-    balls.push({ id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, own: b.squad === squad });
+    const own = allied(s, b.squad, squad);
+    if (!own && !visible(s, eyes, b.x, b.z, T.SIGHT_RANGE, true, b.y)) continue;
+    balls.push({ id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, own });
   }
-  const seen = new Set([...own.filter((f) => f.state !== 'out').map((f) => f.id), ...others.map((o) => o.id)]);
+  const seen = new Set([...own.filter((f) => f.state !== 'out').map((f) => f.id), ...friends.filter((f) => f.state !== 'out').map((f) => f.id), ...others.map((o) => o.id)]);
   const sleds = s.sleds.filter((d) => d.riders.some((id) => seen.has(id)) || visible(s, eyes, d.x, d.z, T.SLED_SIGHT, false)).map((d) => ({ ...d, riders: d.riders.map((id) => (seen.has(id) ? id : -1)) }));
   return {
     squad,
     squadSize: s.squadSize,
+    mode: s.mode,
+    allies: s.allies,
     // Die Karte ist unveränderlich und öffentlich, sie wird nicht mitkopiert.
     map: s.map,
     area: { ...s.area },
@@ -125,18 +150,20 @@ export function viewFor(s: RoundState, squad: number): SquadView {
     storm: { ...s.storm, from: { ...s.storm.from }, next: { ...s.storm.next } },
     drops: s.drops.filter((d) => d.state !== 'planned').map((d) => ({ ...d })),
     own: own.map(copyFigure),
+    friends,
+    team: squad < s.allies ? teamSum(s) : null,
     others,
     items: items.map((i) => ({ ...i })),
     balls,
     sleds,
     walls: s.walls.filter((w) => visible(s, eyes, w.x, w.z, T.SIGHT_RANGE, false)).map((w) => ({ ...w })),
     clouds: s.clouds.filter((c) => visible(s, eyes, c.x, c.z, T.SIGHT_RANGE, false)).map((c) => ({ ...c })),
-    pings: s.pings.filter((p) => p.squad === squad).map((p) => ({ ...p })),
+    pings: s.pings.filter((p) => allied(s, p.squad, squad)).map((p) => ({ ...p })),
     says: s.says.filter((p) => p.squad === squad).map((p) => ({ ...p })),
-    bells: s.bells.filter((b) => b.squad === squad || visible(s, eyes, b.x, b.z, T.BELL_HEAR, false)).map((b) => ({ x: b.x, z: b.z, own: b.squad === squad })),
+    bells: s.bells.filter((b) => allied(s, b.squad, squad) || visible(s, eyes, b.x, b.z, T.BELL_HEAR, false)).map((b) => ({ x: b.x, z: b.z, own: allied(s, b.squad, squad) })),
     place: s.squads[squad]?.place ?? 0,
     squadCount: s.squads.length,
-    squadsLeft: s.squads.filter((q) => q.place === 0).length,
+    squadsLeft: s.squads.filter((q) => q.place === 0 && q.id >= s.allies).length,
     winner: s.winner,
   };
 }

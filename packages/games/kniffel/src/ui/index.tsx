@@ -12,7 +12,7 @@ import './styles.css';
 
 const nameOf = (names: string[], seat: number) => names[seat] ?? `Platz ${seat + 1}`;
 
-function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly }: BoardProps<KniffelState, KniffelMove>) {
+function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly, hint }: BoardProps<KniffelState, KniffelMove>) {
   const rollKey = useRollCounter(events);
   const scoredPop = useLatestEvent(events, (e) => e.type === 'scored');
   // Fünf Gleiche leuchten golden auf.
@@ -21,6 +21,9 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly }
   const canRoll = myTurn && legalMoves.some((m) => m.type === 'roll');
   const canHold = myTurn && view.phase === 'roll' && view.rollsLeft > 0 && view.dice !== null;
   const scorable = new Set(myTurn ? legalMoves.flatMap((m) => (m.type === 'score' ? [m.category] : [])) : []);
+  // Tipp: Würfel zum Halten oder Lösen, Würfel-Knopf oder Feld der Tafel.
+  const hintDie = hint?.type === 'toggleHold' || hint?.type === 'hold' || hint?.type === 'unhold' ? hint.index : null;
+  const hintCategory = hint?.type === 'score' ? hint.category : null;
   // Hand-Ansicht (#100): nur die eigene Spalte der Tafel, die anderen zeigt der Tisch-Bildschirm.
   const seats = handOnly && viewer !== 'spectator' ? [viewer] : view.sheets.map((_, seat) => seat);
 
@@ -42,7 +45,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly }
     if (seat === view.turn && scorable.has(category) && view.dice) {
       const potential = calculateScore(category, view.dice.values);
       return (
-        <button type="button" className="kniffel-fill" data-zero={potential === 0 ? 'true' : undefined} onClick={() => onMove({ type: 'score', category })} aria-label={`${CATEGORY_LABELS[category]} mit ${potential} Punkten eintragen`}>
+        <button type="button" className={`kniffel-fill${hintCategory === category ? ' kniffel-hint' : ''}`} data-zero={potential === 0 ? 'true' : undefined} onClick={() => onMove({ type: 'score', category })} aria-label={`${CATEGORY_LABELS[category]} mit ${potential} Punkten eintragen`}>
           {potential}
         </button>
       );
@@ -89,7 +92,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly }
             <button
               key={i}
               type="button"
-              className="kniffel-die"
+              className={`kniffel-die${hintDie === i ? ' kniffel-hint' : ''}`}
               data-held={view.dice?.held[i] ? 'true' : undefined}
               data-empty={view.dice ? undefined : 'true'}
               onClick={() => canHold && onMove({ type: 'toggleHold', index: i })}
@@ -111,7 +114,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly }
           ))}
         </div>
         {canRoll ? (
-          <button type="button" className="kniffel-roll bub-game-button bub-game-primary" onClick={() => onMove({ type: 'roll' })}>
+          <button type="button" className={`kniffel-roll bub-game-button bub-game-primary${hint?.type === 'roll' ? ' kniffel-hint' : ''}`} onClick={() => onMove({ type: 'roll' })}>
             {view.rollsLeft === 3 ? 'Würfeln' : `Nochmal würfeln (${view.rollsLeft})`}
           </button>
         ) : null}

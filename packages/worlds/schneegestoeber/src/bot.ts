@@ -5,7 +5,7 @@ import type { Building } from './bau/orte';
 import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, zoneAt } from './map';
 import { findWay } from './nav';
 import { SLEDS, headingOf, isDriver, ridePlan, sledOf } from './schlitten';
-import { canReach, gliderFrom, glideRange, itemHeight, stepRound } from './sim';
+import { canReach, gliderFrom, glideRange, itemHeight, stepRound, teamOf } from './sim';
 import * as T from './tuning';
 import type { BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Sled, Vec2 } from './types';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
@@ -109,7 +109,7 @@ function landingSpot(view: SquadView, mind: BotMind): Vec2 & { jumpAt: number } 
     const k = 0.15 + roll * 0.7;
     return { x: ship.fx + dx * k, z: ship.fz + dz * k, jumpAt: k };
   }
-  const pick = view.squadCount <= FEW_SQUADS ? Math.floor(mind.roundRoll * options.length) + view.squad : Math.floor(roll * options.length);
+  const pick = view.squadCount <= FEW_SQUADS ? Math.floor(mind.roundRoll * options.length) + teamOf(view, view.squad) : Math.floor(roll * options.length);
   return options[pick % options.length]!;
 }
 
@@ -291,9 +291,9 @@ function mustMove(view: SquadView, me: Vec2): boolean {
   if (dist(me, st) > st.r - 2) return true;
   const outside = dist(me, st.next) - st.next.r * 0.85;
   if (outside <= 0) return false;
-  const left = st.stage === 'wait' ? st.t + T.STORM_STEPS[st.step]!.shrink * st.k * 0.5 : st.t * 0.5;
+  const left = st.stage === 'wait' ? st.t + T.modeTune(view.mode).storm[st.step]!.shrink * st.k * 0.5 : st.t * 0.5;
   // Im Gelände ist der Weg länger und bergauf langsamer.
-  return outside / (T.WALK_SPEED * (isFlat(view.map) ? 0.8 : 0.5)) >= left - 10;
+  return outside / (T.WALK_SPEED * (isFlat(view.map) ? 0.8 : 0.5)) >= left - T.modeTune(view.mode).early;
 }
 
 /** So weit läuft ein Bot für die Mütze eines Mitglieds. */
@@ -428,7 +428,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const inside = dist(me, view.storm) < view.storm.r;
 
   if (me.state === 'snowed') {
-    const helper = mates.filter((m) => m.state === 'up').sort((a, b) => dist(me, a) - dist(me, b))[0];
+    const helper = [...mates, ...view.friends].filter((m) => m.state === 'up').sort((a, b) => dist(me, a) - dist(me, b))[0];
     return helper && dist(me, helper) > 1.5 ? { move: walk(view, mind, me, helper) } : {};
   }
 
@@ -457,14 +457,14 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   if (me.using && near > 20 && inside) return {};
 
   // Eingeschneite Mitglieder auftauen.
-  const fallen = mates.filter((m) => m.state === 'snowed' && dist(me, m) < 80).sort((a, b) => dist(me, a) - dist(me, b))[0];
+  const fallen = [...mates, ...view.friends].filter((m) => m.state === 'snowed' && dist(me, m) < 80).sort((a, b) => dist(me, a) - dist(me, b))[0];
   if (fallen) mind.ride = null;
   if (fallen && near > 8 && !sled) {
     if (dist(me, fallen) <= T.THAW_REACH - 0.3 && Math.abs(me.y - fallen.y) < 1.4) return { ...out, thaw: true };
     return { ...out, move: walk(view, mind, me, fallen), look: foe ? yawTo(me, foe) : yawTo(me, fallen) };
   }
 
-  const returning = view.storm.step < T.RETURN_STEPS;
+  const returning = view.storm.step < T.modeTune(view.mode).returnSteps;
   const fire = returning && me.caps.length > 0 ? nearestFire(view, me) : undefined;
   const cap = returning ? view.items.find((i) => i.type === 'cap' && dist(me, i) < CAP_REACH && !mustMove(view, i)) : undefined;
 
@@ -528,7 +528,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     }
   }
 
-  if (!goal && me.balls < (near < 45 ? 3 : 8) && near > 12) return { ...out, pack: true };
+  if (!goal && me.balls < (near < 45 ? 3 : 8) && near > (view.storm.step >= T.modeTune(view.mode).tightFrom ? T.PACK_NEAR_TIGHT : T.PACK_NEAR)) return { ...out, pack: true };
 
   if (!goal) {
     const leader = view.own.find((f) => f.state === 'up');
@@ -579,7 +579,7 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
   if (!me || me.state === 'out' || me.state === 'gliding' || view.phase === 'lobby') return {};
   if (me.state === 'ship') {
     const spot = landingSpot(view, mind);
-    const k = view.phaseT / T.FLIGHT_SECONDS;
+    const k = view.phaseT / T.modeTune(view.mode).flight;
     // Ein Mensch oder Mitglied ist schon gesprungen: hinterher.
     const lead = view.own.find((f) => f.state === 'gliding' && f.glide);
     if (lead) return { jump: { x: lead.glide!.tx, z: lead.glide!.tz } };
@@ -616,9 +616,12 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
   return input;
 }
 
+/** Der Bot für eine Figur. Gemeinsam gegen Bots landen Verbündete am selben Ort, und im Team spielt er auf fester Stufe. */
+export const botFor = (s: RoundState, f: Figure): BotMind => createBot(s.seed, f.id, teamOf(s, f.squad), f.squad < s.allies ? T.COOP_MATE_LEVEL : s.botLevel);
+
 /** Bots für alle Plätze ohne Mensch. */
 export function createBots(s: RoundState): BotMind[] {
-  return s.figures.filter((f) => !f.by).map((f) => createBot(s.seed, f.id, f.squad, s.botLevel));
+  return s.figures.filter((f) => !f.by).map((f) => botFor(s, f));
 }
 
 /** Eingaben aller Bots für den nächsten Schritt; die Sicht wird je Squad höchstens einmal berechnet. */

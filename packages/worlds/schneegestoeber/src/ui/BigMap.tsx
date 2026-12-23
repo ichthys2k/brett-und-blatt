@@ -59,7 +59,7 @@ export function BigMap({ map, store, controller, me, pad, onClose }: { map: MapS
         <MapCanvas map={map} store={store} controller={controller} size={640} names label="Große Karte" cursor={spot} onPick={(at) => { setSpot(null); choose(at); }} />
       </div>
       <p className="sng-hint">
-        {pad ? `Der rechte Stick führt das Fadenkreuz, A: ${word}.` : flying ? 'Tippe dein Ziel an; weiter als die Gleitweite kommst du nicht.' : 'Antippen setzt eine Marke für dein Squad.'} Gestrichelt: der nächste Sturmkreis.
+        {pad ? `Der rechte Stick führt das Fadenkreuz, A: ${word}.` : flying ? 'Tippe dein Ziel an; weiter als die Gleitweite kommst du nicht.' : `Antippen setzt eine Marke für ${store.view?.allies ? 'euer Team' : 'dein Squad'}.`} Gestrichelt: der nächste Sturmkreis.{store.view?.friends.length ? ' Türkis: verbündete Squads.' : ''}
       </p>
     </KnsDialog>
   );

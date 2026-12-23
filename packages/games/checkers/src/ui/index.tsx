@@ -280,6 +280,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
           ply={view.history.length}
           seatNames={seatNames}
           ended={view.end !== null}
+          hint={anyHint}
         />
 
         <div className="dk-bottom">

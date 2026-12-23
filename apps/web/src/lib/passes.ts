@@ -1,4 +1,6 @@
 import { cleanCrest } from '@brett-und-blatt/engine';
+import { TERRAIN_BOOK_KEY } from '@brett-und-blatt/hud/light';
+import { queueMapPurge } from '@brett-und-blatt/hud/map-data';
 import { parseStored } from './damagedBackup';
 import { cleanPinLock, type PinLock } from './passLock';
 
@@ -142,14 +144,21 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:welten-plaetze',
   // Arbeitsblätter aus Lernstoff (#2247, reist zusätzlich als Pass-Block `arbeitsblaetter`).
   'brett-und-blatt:arbeitsblaetter',
+  // Kennung des Kartenbuchs der Welten (Geländekarte; die erkundeten Kacheln liegen darunter in IndexedDB, nur auf diesem Gerät).
+  'brett-und-blatt:karte',
+  // Wegpunkte der Geländekarte und dort entdeckte Dungeons (je Welt, nur auf diesem Gerät).
+  'brett-und-blatt:karte-punkte',
+  'brett-und-blatt:karte-dungeons',
   // Arbeitsblätter am Gerät lösen (#2247, Etappe 6): Antworten und empfangene Blätter (nur auf diesem Gerät, siehe `DEVICE_ONLY_KEYS`)
   // sowie die Links, mit denen eine Lehrkraft Blätter weitergegeben hat.
   'brett-und-blatt:blatt-antworten',
   'brett-und-blatt:blatt-empfangen',
   'brett-und-blatt:blatt-links',
+  // Einwilligung je Klasse, Antworten abzugeben (#2247, Weg C); die Abgaben selbst liegen nicht auf dem Gerät.
+  'brett-und-blatt:blatt-abgabe',
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen'];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons'];
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {
@@ -206,9 +215,13 @@ export function createPassBook(store: Store) {
   }
   function purgeStashed(id: string): void {
     const prefix = `${STASH_PREFIX}${id}:`;
+    // Die erkundeten Kacheln liegen in IndexedDB: Kennung vormerken, bevor der Schlüssel verschwindet.
+    queueMapPurge(store, `${prefix}${TERRAIN_BOOK_KEY}`);
     for (const key of store.keys().filter((k) => k.startsWith(prefix))) store.remove(key);
   }
+  /** Daten des aktiven Passes endgültig löschen. */
   function purgeActiveData(): void {
+    queueMapPurge(store);
     for (const key of store.keys().filter(isScoped)) store.remove(key);
   }
 

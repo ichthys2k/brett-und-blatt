@@ -27,7 +27,7 @@ function Disc({ seat, ghost = false, win = false, dropRows = 0 }: { seat: SeatId
   );
 }
 
-function Board({ view, legalMoves, onMove, events, activeSeat }: BoardProps<FourInARowState, FourInARowMove>) {
+function Board({ view, legalMoves, onMove, events, activeSeat, hint }: BoardProps<FourInARowState, FourInARowMove>) {
   const [hover, setHover] = useState<number | null>(null);
   const drops = new Set(legalMoves.filter((m) => m.type === 'drop').map((m) => m.column));
   const pops = new Set(legalMoves.filter((m) => m.type === 'pop').map((m) => m.column));
@@ -38,6 +38,8 @@ function Board({ view, legalMoves, onMove, events, activeSeat }: BoardProps<Four
   const lastRow = lastColumn === null ? -1 : view.cells.slice(lastColumn * view.rows, (lastColumn + 1) * view.rows).filter((cell) => cell !== null).length - 1;
   const columns = Array.from({ length: view.cols }, (_, col) => col);
   const popRow = view.popOut ? 0.8 : 0;
+  // Tipp: das Loch, in dem der eingeworfene Stein landen würde, bzw. der Herauszieh-Knopf.
+  const hintRow = hint?.type === 'drop' ? view.cells.slice(hint.column * view.rows, (hint.column + 1) * view.rows).filter((cell) => cell !== null).length : -1;
 
   return (
     <FitBox ratio={view.cols / (view.rows + 1 + popRow)}>
@@ -61,7 +63,7 @@ function Board({ view, legalMoves, onMove, events, activeSeat }: BoardProps<Four
             const seat = view.cells[index];
             const isNew = dropped !== undefined && dropped.column === col && dropped.row === row;
             return (
-              <span className={`c4-hole${col === lastColumn && row === lastRow ? ' c4-last' : ''}`}>
+              <span className={`c4-hole${col === lastColumn && row === lastRow ? ' c4-last' : ''}${hint?.type === 'drop' && col === hint.column && row === hintRow ? ' c4-hint' : ''}`}>
                 {seat !== null && seat !== undefined && <Disc key={isNew ? `neu-${view.moveCount}` : 'liegt'} seat={seat} win={winning.has(index)} dropRows={isNew ? displayRow + 1 : 0} />}
               </span>
             );
@@ -83,7 +85,7 @@ function Board({ view, legalMoves, onMove, events, activeSeat }: BoardProps<Four
           <div className="c4-strip" style={{ gridTemplateColumns: `repeat(${view.cols}, 1fr)` }}>
             {columns.map((col) =>
               pops.has(col) ? (
-                <button key={col} type="button" className="c4-pop" onClick={() => onMove({ type: 'pop', column: col })} aria-label={describeMove(view, { type: 'pop', column: col })}>
+                <button key={col} type="button" className={`c4-pop${hint?.type === 'pop' && hint.column === col ? ' c4-hint' : ''}`} onClick={() => onMove({ type: 'pop', column: col })} aria-label={describeMove(view, { type: 'pop', column: col })}>
                   ⤓
                 </button>
               ) : (

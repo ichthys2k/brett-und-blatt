@@ -10,6 +10,8 @@ export interface DrawOfferBarProps<M> {
   ply: number;
   seatNames: string[];
   ended: boolean;
+  /** Vorschlag des Tipp-Knopfs: markiert „Annehmen“ bzw. „Ablehnen“. */
+  hint?: unknown;
 }
 
 /**
@@ -18,7 +20,8 @@ export interface DrawOfferBarProps<M> {
  * Angebot offen ist. Gibt es nichts zu tun, bleibt eine leere Zeile gleicher Höhe stehen –
  * so springt das Brett nicht bei jedem Zugwechsel.
  */
-export function DrawOfferBar<M>({ offer, legalMoves, onMove, turn, ply, seatNames, ended }: DrawOfferBarProps<M>) {
+export function DrawOfferBar<M>({ offer, legalMoves, onMove, turn, ply, seatNames, ended, hint }: DrawOfferBarProps<M>) {
+  const tipped = (type: DrawMove['type']) => ((hint as { type?: string } | null | undefined)?.type === type ? ' bub-draw-hint' : '');
   const empty = <div className="bub-draw bub-draw-quiet" aria-hidden="true" />;
   if (ended) return empty;
   const move = (m: DrawMove) => onMove(m as M);
@@ -31,10 +34,10 @@ export function DrawOfferBar<M>({ offer, legalMoves, onMove, turn, ply, seatName
         <span>½ {offerer} bietet Remis an{canAnswer ? '.' : ' – warte auf Antwort …'}</span>
         {canAnswer && (
           <span className="bub-draw-actions">
-            <button type="button" className="bub-draw-yes" onClick={() => move({ type: 'acceptDraw' })}>
+            <button type="button" className={`bub-draw-yes${tipped('acceptDraw')}`} onClick={() => move({ type: 'acceptDraw' })}>
               Annehmen
             </button>
-            <button type="button" onClick={() => move({ type: 'declineDraw' })}>
+            <button type="button" className={tipped('declineDraw').trim() || undefined} onClick={() => move({ type: 'declineDraw' })}>
               Ablehnen
             </button>
           </span>

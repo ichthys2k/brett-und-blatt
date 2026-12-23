@@ -1,5 +1,5 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { FitBox, GridBoard, TintFilters, tintFilter, useElementSize, useGridMoveAnimation, usePieceSet, type BoardProps, type GameUi, type PieceSetId } from '@brett-und-blatt/ui';
+import { paperChess, paperSvg, paperUri, type PaperChessType, FitBox, GridBoard, TintFilters, tintFilter, useElementSize, useGridMoveAnimation, usePieceSet, type BoardProps, type GameUi, type PieceSetId } from '@brett-und-blatt/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { describeMove } from '../describe';
 import { legalMoves as engineLegalMoves, type LogEntry } from '../legacy/engine';
@@ -14,6 +14,8 @@ const NAMES: Record<Color, string> = { r: 'Rot', b: 'Blau', y: 'Gelb', g: 'Grün
 /** Schachfiguren als Textzeichen; ︎ verhindert, dass Handys sie als bunte Emojis zeigen. */
 /** Figur als Zeichen oder – bei einem gemalten Satz – als getöntes Bild (1em = Figurengröße). */
 function PieceFace({ t, c, dead, set }: { t: Piece['t']; c: Color; dead?: boolean; set: PieceSetId }) {
+  // Papierfiguren werden gleich in der Platzfarbe gezeichnet (Tönen würde auch den weißen Rand einfärben).
+  if (set === 'paper') return <img className="fc-piece-img" src={paperUri(paperSvg(paperChess(t.toLowerCase() as PaperChessType, TINTS[(dead ? 'dead' : c) as keyof typeof TINTS])))} alt="" draggable={false} />;
   const url = pieceImage(set, t);
   if (!url) return <>{GLYPHS[t]}</>;
   return <img className="fc-piece-img" src={url} alt="" draggable={false} style={{ filter: tintFilter(dead ? TINTS.dead : TINTS[c as keyof typeof TINTS]) }} />;
@@ -520,7 +522,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
             </div>
           </div>
           {claim && (
-            <button type="button" className="fc-claim bub-game-button bub-game-primary" onClick={() => onMove(claim)}>
+            <button type="button" className={`fc-claim bub-game-button bub-game-primary${hint?.t === 'claim' ? ' fc-hint-button' : ''}`} onClick={() => onMove(claim)}>
               🏆 Sieg beanspruchen
             </button>
           )}
@@ -532,7 +534,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
                     <button
                       key={m.pr}
                       type="button"
-                      className={`fc-piece fc-${m.p}`}
+                      className={`fc-piece fc-${m.p}${hintMove && hintMove.f === m.f && hintMove.to === m.to && hintMove.pr === m.pr ? ' fc-hint-button' : ''}`}
                       onClick={() => {
                         setPromotion(null);
                         onMove(m);
