@@ -108,6 +108,16 @@ export const options: OptionSpec[] = [
 ];
 
 export const gameModule: GameModule<UnoState, UnoMove> = {
+  // Regelpakete (#2358): nur vorhandene Optionen, Standardwerte bleiben.
+  rulePacks: {
+    rules: ['stacking', 'sevenZero', 'jumpIn', 'doublePlay', 'drawRule', 'callUno'],
+    badgesAlso: ['variant'],
+    packs: [
+      { id: 'turnier', label: 'Turnier', options: { stacking: 'off', sevenZero: 'off', drawRule: 'one' } },
+      { id: 'kuechentisch', label: 'Küchentisch', options: { stacking: 'progressive', sevenZero: 'on', jumpIn: 'on', doublePlay: 'on', drawRule: 'untilMatch' } },
+      { id: 'einsteiger', label: 'Einsteiger', options: { stacking: 'off', sevenZero: 'off', drawRule: 'one', callUno: 'off' } },
+    ],
+  },
   info: meta,
   options,
   timePresets: {

@@ -12,6 +12,7 @@ export const meta: GameInfo = {
   patterns: ['open'],
   hiddenInformation: false,
   takeBack: true,
+  series: true,
   ruleVersion: 1,
   howToPlay: [
     'Ihr setzt abwechselnd einen schwarzen oder weißen Stein auf ein freies Feld.',

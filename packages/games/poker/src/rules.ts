@@ -74,6 +74,11 @@ export interface HandSummary {
   pots: PotAward[];
   shownHands: ShownHand[];
   showdown: boolean;
+  /**
+   * Haben vor dem letzten Kartengeben alle gepasst: die Gemeinschaftskarten, die noch gekommen wären (#2358). Erst mit dem
+   * Handende gesetzt; gepasste Handkarten und der Rest des Stapels bleiben verdeckt.
+   */
+  undealt?: CardId[];
 }
 
 export interface PokerState {
@@ -327,6 +332,7 @@ function cloneState(state: PokerState): PokerState {
       ? {
           ...state.lastHand,
           board: [...state.lastHand.board],
+          ...(state.lastHand.undealt ? { undealt: [...state.lastHand.undealt] } : {}),
           pots: state.lastHand.pots.map((p) => ({ ...p, winners: [...p.winners] })),
           shownHands: state.lastHand.shownHands.map((h) => ({ ...h, cards: [...h.cards], bestCards: [...h.bestCards] })),
         }
@@ -512,6 +518,7 @@ function advanceIfRoundComplete(state: PokerState, lastActor: SeatId, events: Ga
       pots: totalPot > 0 ? [{ potIndex: 0, amount: totalPot, winners: [winner] }] : [],
       shownHands: [],
       showdown: false,
+      undealt: state.deck.slice(0, 5 - state.board.length),
     };
     const eliminated = markEliminations(state);
     events.push({ type: 'handEnd', handNumber: state.handNumber, winners: [winner], showdown: false, eliminated });

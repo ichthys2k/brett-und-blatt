@@ -239,6 +239,7 @@ export { SoftCursor } from './input/SoftCursor';
 export { MoveCarouselBar, type MoveCarouselBarProps } from './input/MoveCarouselBar';
 
 export * from './konsole';
+export * from './RoundSeries';
 export { withQuizUi, QuizDock, QuizPanel, feedbackTexts } from './packs/withQuizUi';
 export * from './icons';
 export { figureReduced, setFigureCalm } from './figure/calm';

@@ -10,6 +10,7 @@ export const meta: GameInfo = {
   hints: true,
   patterns: ['hidden'],
   hiddenInformation: true,
+  series: true,
   ruleVersion: 1,
   howToPlay: [
     'Alle Karten werden verteilt. Paare legt jeder sofort offen ab.',

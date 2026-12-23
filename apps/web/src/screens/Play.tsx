@@ -1,5 +1,5 @@
 import { setOwnPresence } from '../lib/friends';
-import { type GameEvent, type GameSession, LocalSession, mathToPlain, randomSeed, type ReplayData, type Result, sanitizeCustomCardCatalog, type SeatId } from '@brett-und-blatt/engine';
+import { type GameEvent, type GameSession, LocalSession, mathToPlain, newRoundSeries, nextRound, ruleBadges, randomSeed, type ReplayData, type Result, sanitizeCustomCardCatalog, type SeatId } from '@brett-und-blatt/engine';
 import {
   askConfirm,
   CardInspectProvider,
@@ -7,6 +7,8 @@ import {
   FocusZone,
   MoveCarouselBar,
   PlayerChip,
+  RoundSeriesBoard,
+  RuleBadges,
   formatClock,
   sideShieldSize,
   tableLayout,
@@ -26,6 +28,8 @@ import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
 import { saveConfirmMoves, useConfirmMoves } from '../lib/moveConfirm';
 import { AfterGameBar } from '../components/AfterGameBar';
+import { AutoMovesBar, useAutoMoves } from '../components/AutoMoves';
+import { autoMoveSetting, premoveSetting } from '../lib/autoMoves';
 import { Ceremony } from '../components/Ceremony';
 import { LeadDialog, ReviewDialog } from '../components/LeadControls';
 import { SeatReactionFigure } from '../components/SeatReactionFigure';
@@ -108,11 +112,14 @@ function LocalTable({ active, onRestart }: { active: ActiveGame; onRestart: (gam
   }, [presenceGame]);
   const restart = async (rotate: boolean) => {
     const config = active.session.config;
+    // Rundenserie (#2358): nach der Partie weiterzählen bzw. eine neue Serie beginnen; „Neustart“ behält die Runde.
+    const result = active.session.result;
+    const series = config.series && rotate && result ? (config.series.round < config.series.rounds ? nextRound(config.series, result) : newRoundSeries(config.series.rounds, config.seats.length)) : config.series;
     const nextSeats = rotate ? [...config.seats.slice(1), config.seats[0]!] : config.seats;
     // Einmal-Optionen (`OptionSpec.once`, etwa ein fortgesetzter Lauf) gelten nicht noch einmal.
     const once = new Set(active.game.module.options.filter((o) => o.once).map((o) => o.id));
     const options = Object.fromEntries(Object.entries(config.options).filter(([id]) => !once.has(id)));
-    onRestart(await startGame({ ...config, options, seats: nextSeats, seed: randomSeed() }));
+    onRestart(await startGame({ ...config, options, seats: nextSeats, seed: randomSeed(), ...(series ? { series } : {}) }));
   };
   return <GameTable session={active.session} game={active.game} local={{ onChange: () => { if (!active.demo) saveProgress(active.session); }, onRestart: restart, ...(active.demo ? { demo: true } : {}) }} />;
 }
@@ -510,6 +517,24 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
 
   const endAction = result && !online ? (ui.endAction?.(publicView) ?? null) : null;
 
+  // Rundenserie (#2358): Tischstand aus der Spielleitung; „Revanche“ heißt bis zur letzten Runde „Nächste Runde“.
+  const tally = session.tally?.() ?? null;
+  const rematchLabel = tally && !tally.done ? t('series.next', { round: tally.round + 1, rounds: tally.rounds }) : t('play.rematch');
+  const seatName = (seat: number) => seats[seat]?.name ?? '';
+  const seriesBoard = tally ? (
+    <RoundSeriesBoard
+      title={t('series.standing', { round: tally.round, rounds: tally.rounds })}
+      champion={
+        !tally.done
+          ? null
+          : tally.champions.length === 0
+            ? t('series.nobody')
+            : t(tally.champions.length === 1 ? 'series.champion' : 'series.champions', { names: tally.champions.map(seatName).join(' & ') })
+      }
+      entries={tally.wins.map((wins, seat) => ({ name: seatName(seat), wins, champion: tally.champions.includes(seat) }))}
+    />
+  ) : null;
+
   // Knöpfe nach Partieende – unter dem Spielfeld und in der Siegerehrung.
   // Nur neu berechnen, wenn sich die Partie ändert (sonst rechnet das Nachspielen bei jedem Zeichnen neu).
   const replayData = useMemo(() => (result ? (session.replayData?.() ?? null) : null), [session, session.version, Boolean(result)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -525,14 +550,14 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   ) : null;
   const afterBar =
     online?.after?.info.canVote && result ? (
-      <AfterGameBar after={online.after.info} gameId={info.id} seatCount={online.after.seatCount} onVote={online.after.onVote} onPropose={online.after.onPropose} onPick={online.after.onPick} onLeave={online.onLeave} />
+      <AfterGameBar againLabel={tally && !tally.done ? rematchLabel : undefined} after={online.after.info} gameId={info.id} seatCount={online.after.seatCount} onVote={online.after.onVote} onPropose={online.after.onPropose} onPick={online.after.onPick} onLeave={online.onLeave} />
     ) : null;
   const resultActionsOnline = online ? (
     online.isHost ? (
       <>
         {online.onRestart && (
           <Button variant="primary" data-bub-autofocus="result" onClick={() => online.onRestart?.(true)}>
-            {t('play.rematch')}
+            {rematchLabel}
           </Button>
         )}
         <Button variant={online.onRestart ? 'secondary' : 'primary'} data-bub-autofocus={online.onRestart ? undefined : 'result'} onClick={online.onLobby}>
@@ -556,7 +581,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         </Button>
       ) : (
         <Button variant="primary" data-bub-autofocus="result" onClick={() => local?.onRestart(true)}>
-          {t('play.rematch')}
+          {rematchLabel}
         </Button>
       )}
       <Button onClick={() => navigate(paths.setup(info.id))}>{t('play.settings')}</Button>
@@ -571,7 +596,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       online ? (
         online.isHost && online.onRestart ? (
           <Button variant="primary" className="min-h-9 flex-none px-2.5 text-sm" onClick={() => online.onRestart?.(true)}>
-            {t('play.rematch')}
+            {rematchLabel}
           </Button>
         ) : null
       ) : endAction ? (
@@ -580,7 +605,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         </Button>
       ) : (
         <Button variant="primary" className="min-h-9 flex-none px-2.5 text-sm" onClick={() => local?.onRestart(true)}>
-          {t('play.rematch')}
+          {rematchLabel}
         </Button>
       )
     ) : null;
@@ -607,8 +632,24 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     position: () => JSON.stringify(session.view(viewer)),
     blocked: Boolean(result) || session.paused || handoverSeat !== null,
   });
+  // Vorwahl und Automatik (#2358): nur mit genau einem Platz an diesem Gerät, nie beim Weitergeben.
+  const comfortSeat = online ? (online.display ? null : online.yourSeat) : humans.length === 1 && !local?.demo ? humans[0]! : null;
+  const comfort = useAutoMoves({
+    session,
+    game,
+    seat: comfortSeat,
+    blocked: Boolean(result) || handoverSeat !== null,
+    covered: systemOpen || soundOpen || showHowTo || sideOpen || notesOpen || leadOpen || historyOpen || peek !== null || confirm.pending !== null,
+    submit: (seat, move) => {
+      confirm.clear();
+      const ok = session.submit(seat, move);
+      countHumanMove(ok);
+      return ok;
+    },
+  });
   const sendMove = (seat: SeatId, move: unknown): boolean => {
     const ok = session.submit(seat, move);
+    if (ok) comfort.manual();
     countHumanMove(ok);
     triggerGamepadHaptic(ok ? 'confirm' : 'error', loadHapticsPref());
     return ok;
@@ -943,8 +984,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
 
   // Meldungen, die man ohne ☰ sehen muss (#485): eingeklappt über dem Spielfeld, sonst wie bisher in der Spalte.
   const noticeOrder = around || collapsedSide ? '' : 'order-2';
+  const badges = ruleBadges(game.module, session.config.options);
   const noticeItems = (
     <>
+        {seriesBoard && <div className={`bub-play-notice flex-none px-3 py-1 ${noticeOrder}`}>{seriesBoard}</div>}
+        {badges.length > 0 && !result && <div className={`bub-play-notice flex-none px-3 py-1 ${noticeOrder}`}><RuleBadges badges={badges} /></div>}
         {hintMissing && <p className={`bub-play-notice flex-none pt-2 text-center text-sm text-muted ${noticeOrder}`}>{t('play.noHint')}</p>}
 
         {online?.bar && !result && <div className={`flex-none ${noticeOrder}`}>{online.bar}</div>}
@@ -1000,6 +1044,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               <KnsActionRow label={t('play.soundRow')} hint={t('play.soundHint')} action={t('play.soundOpen')} onAction={() => setSoundOpen(true)} />
               {can3D && !online?.display && <KnsToggleRow label={t('play.table3d')} checked={board3d} onChange={(on) => setBoard3D(info.id, on)} />}
               {canHistory && <KnsActionRow label={t('history.title')} hint={t('history.hint')} action={t('history.open')} onAction={() => setHistoryOpen(true)} />}
+              {comfort.canPremove && <KnsToggleRow label={t('premove.toggle')} hint={t('premove.toggleHint')} checked={comfort.premoveOn} onChange={premoveSetting.save} />}
+              {comfort.canAuto && <KnsToggleRow label={t('auto.toggle')} hint={t('auto.toggleHint')} checked={comfort.autoOn} onChange={autoMoveSetting.save} />}
               {canConfirm && <KnsToggleRow label={t('play.confirm.toggle')} hint={t('play.confirm.hint')} checked={confirmSetting} onChange={saveConfirmMoves} />}
               {around && !result && (
                 <>
@@ -1328,6 +1374,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             trophyNote={trophyLaid}
             rewardNote={rewardNote}
             bakeNote={bakeNote}
+            extra={seriesBoard}
             onClose={() => setCeremonyClosed(true)}
           />
         )}
@@ -1365,6 +1412,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         {leadOpen && leadState && <LeadDialog session={session} seatNames={seats.map((seat) => seat.name)} onClose={() => setLeadOpen(false)} />}
         {reviewOpen && review.length > 0 && <ReviewDialog items={review} onClose={() => setReviewOpen(false)} />}
       </main>
+      {comfort.visible && <AutoMovesBar state={comfort} />}
       {confirmOn && !result && (
         <ConfirmBar
           text={pendingText}

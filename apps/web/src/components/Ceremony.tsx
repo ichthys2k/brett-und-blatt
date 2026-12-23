@@ -55,6 +55,8 @@ interface CeremonyProps {
   rewardNote?: string | null;
   /** Band „+15 Min. Backzeit = …“ für Brezelbach (#825), verweist auf `#/brezelbach`. */
   bakeNote?: string | null;
+  /** Z. B. der Tischstand einer Rundenserie (#2358). */
+  extra?: ReactNode;
   onClose(): void;
 }
 
@@ -106,7 +108,7 @@ const CONFETTI = Array.from({ length: 36 }, (_, i) => {
  * Treppchen mit den besten drei und Konfetti. Erscheint kurz nach dem letzten Zug, damit dessen
  * Animation noch zu sehen ist, und lässt sich schließen, um das Spielfeld anzusehen.
  */
-export function Ceremony({ result, title, reason, seats, actions, trophyNote, rewardNote, bakeNote, onClose }: CeremonyProps) {
+export function Ceremony({ result, title, reason, seats, actions, trophyNote, rewardNote, bakeNote, extra, onClose }: CeremonyProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -153,6 +155,7 @@ export function Ceremony({ result, title, reason, seats, actions, trophyNote, re
           {title}
         </h2>
         {reason && <p className="bub-ceremony-reason">{reason}</p>}
+        {extra}
         {(trophyNote || rewardNote || bakeNote) && (
           <ul className="bub-ceremony-rewards" aria-label={t('ceremony.rewards')}>
             {trophyNote && (

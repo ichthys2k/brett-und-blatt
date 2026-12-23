@@ -1,3 +1,4 @@
+import { isSeriesRounds, type SeriesTally } from '@brett-und-blatt/engine';
 import { parseRoomCode } from './codes';
 import { MUTSCHELBACH_COUNT } from './mutschelbach';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
@@ -67,6 +68,8 @@ export interface LobbySettings {
    * Raumleitung trägt die Verantwortung für ihre Gruppe (keine Altersabfrage).
    */
   voice?: boolean;
+  /** Rundenserie (#2358): 3 oder 5 Runden; fehlt = eine Partie. Gilt nur bei Spielen mit `GameInfo.series`. */
+  rounds?: number;
 }
 
 /** Wie lange eine abgelehnte Anfrage gesperrt bleibt, bevor dieselbe Person wieder fragen darf. */
@@ -233,6 +236,8 @@ export type ClientMessage =
   | { type: 'setOption'; id: string; value: string }
   | { type: 'setCustomCardCatalog'; catalog: CustomCardCatalog | null }
   | { type: 'setTime'; time: TimePresetId }
+  /** Raumleitung wählt die Rundenzahl der Serie (#2358): 1, 3 oder 5. */
+  | { type: 'setRounds'; rounds: number }
   | { type: 'setSeatCount'; count: number }
   | { type: 'setSeat'; index: number; seat: 'open' | { bot: BotLevel; botId?: string } }
   | { type: 'setPublic'; isPublic: boolean }
@@ -551,6 +556,8 @@ export interface GameMessage {
    * Bildschirmleser). Verrät nichts, was das Bild nicht auch zeigt.
    */
   figureTexts?: Record<string, string>;
+  /** Tischstand der Rundenserie (#2358), Plätze wie in `seats`; fehlt bei einer einzelnen Partie. */
+  tally?: SeriesTally;
   /** Darf der eigene Platz aufgeben? (Nicht mehr, wenn er schon ausgeschieden ist.) */
   canResign: boolean;
   /** Darf der eigene Platz gerade bitten, seinen letzten Zug zurückzunehmen? Fehlt bei älteren Servern. */
@@ -723,6 +730,8 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       }
     case 'setTime':
       return isTime(m.time) ? { type: 'setTime', time: m.time } : null;
+    case 'setRounds':
+      return m.rounds === 1 || isSeriesRounds(m.rounds) ? { type: 'setRounds', rounds: m.rounds as number } : null;
     case 'setSeatCount':
       return isInt(m.count, 1, MAX_SEATS) ? { type: 'setSeatCount', count: m.count } : null;
     case 'setSeat': {

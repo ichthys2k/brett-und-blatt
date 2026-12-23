@@ -808,6 +808,44 @@ describe('Partie', () => {
     expect(ben.game().yourSeat).toBe(0);
   });
 
+  it('zählt eine Rundenserie über drei Runden je Person und beendet sie mit der Lobby (#2358)', () => {
+    const [anna, ben] = twoPlayers(env);
+    // Während der Partie und von anderen als der Raumleitung nicht umstellbar.
+    anna.send({ type: 'setRounds', rounds: 3 });
+    expect(anna.room().lobby.rounds).toBeUndefined();
+    anna.send({ type: 'toLobby' });
+    ben.send({ type: 'setRounds', rounds: 3 });
+    anna.send({ type: 'setRounds', rounds: 3 });
+    expect(ben.room().lobby.rounds).toBe(3);
+    anna.send({ type: 'start' });
+    expect(anna.game().tally).toEqual({ rounds: 3, round: 1, wins: [0, 0], done: false, champions: [] });
+
+    // Ben gibt auf: Anna (Platz 0) hat einen Punkt.
+    ben.send({ type: 'resign' });
+    expect(anna.game().tally?.wins).toEqual([1, 0]);
+    // Ein Neustart des Servers behält den Stand.
+    env.replaceRoom(Room.restore(JSON.parse(JSON.stringify(env.room.snapshot())), env.deps));
+    env.room.reattach('anna', 'm1');
+    env.room.reattach('ben', 'm2');
+    anna.send({ type: 'start', rotate: true });
+    expect(anna.game().yourSeat).toBe(1);
+    expect(anna.game().tally).toMatchObject({ round: 2, wins: [0, 1], done: false });
+    // Neustart mitten in der Runde zählt nicht weiter.
+    anna.send({ type: 'start', rotate: false });
+    expect(anna.game().tally).toMatchObject({ round: 2, wins: [0, 1] });
+
+    anna.send({ type: 'resign' });
+    anna.send({ type: 'start', rotate: true });
+    ben.send({ type: 'resign' });
+    expect(anna.game().tally).toEqual({ rounds: 3, round: 3, wins: [2, 1], done: true, champions: [0] });
+    // Danach beginnt eine neue Serie.
+    anna.send({ type: 'start', rotate: true });
+    expect(anna.game().tally).toMatchObject({ round: 1, wins: [0, 0] });
+    anna.send({ type: 'toLobby' });
+    anna.send({ type: 'start' });
+    expect(anna.game().tally).toMatchObject({ round: 1, wins: [0, 0] });
+  });
+
   it('Raumleitung kann während laufender Partie direkt neu starten (ohne Platzwechsel)', () => {
     const [anna, ben] = twoPlayers(env);
     expect(anna.room().phase).toBe('playing');

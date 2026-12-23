@@ -15,6 +15,7 @@ export const meta: GameInfo = {
   patterns: ['hidden'],
   hiddenInformation: true,
   hints: true,
+  series: true,
   ruleVersion: 1,
   howToPlay: [
     'Es gibt 80 Karten: die Zahlen 1 bis 20 in Rot, Gelb, Grün und Blau.',

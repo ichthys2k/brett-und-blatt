@@ -3,6 +3,7 @@ import { binokelBot } from './bot/index';
 import { meta } from './meta';
 import { applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, type BinokelMove, type BinokelState } from './rules';
 import { describeMove } from './describe';
+import { premoves } from './premoves';
 
 export { activeSeats, teamOf } from './rules';
 export type { BinokelMove, BinokelPhase, BinokelState, RoundResult } from './rules';
@@ -11,6 +12,15 @@ export { binokelContract, createDeck, SUIT_NAMES, SUITS } from './cards';
 export { binokelBot } from './bot/index';
 
 export const gameModule: GameModule<BinokelState, BinokelMove> = {
+  // Regelpakete (#2358): nur vorhandene Optionen, Standardwerte bleiben.
+  rulePacks: {
+    rules: ['deckSize', 'minBid', 'targetScore', 'allowDurch', 'foldCompensation'],
+    packs: [
+      { id: 'turnier', label: 'Turnier', options: { targetScore: '1500' } },
+      { id: 'kuechentisch', label: 'Küchentisch', options: { deckSize: '48', foldCompensation: 'half' } },
+      { id: 'einsteiger', label: 'Einsteiger', options: { allowDurch: 'false', foldCompensation: 'none' } },
+    ],
+  },
   info: meta,
   options: [
     {
@@ -86,6 +96,7 @@ export const gameModule: GameModule<BinokelState, BinokelMove> = {
   applyMove,
   playerView,
   describeMove,
+  premoves,
   publicMove: (move) => move.type !== 'discard',
   result,
   sampleHidden,

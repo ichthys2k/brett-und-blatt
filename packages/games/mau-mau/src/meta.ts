@@ -10,6 +10,7 @@ export const meta: GameInfo = {
   modes: ['solo', 'hotseat', 'online'],
   patterns: ['hidden'],
   hiddenInformation: true,
+  series: true,
   ruleVersion: 1,
   howToPlay: [
     'Lege eine Karte ab, die in Farbe oder Wert zur obersten Karte passt.',

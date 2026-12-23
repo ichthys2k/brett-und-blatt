@@ -14,6 +14,7 @@ export const meta: GameInfo = {
   patterns: ['open'],
   hiddenInformation: false,
   hints: true,
+  autoMoves: ['roll', 'move', 'pass'],
   ruleVersion: 3,
   howToPlay: [
     'Bringe alle vier Figuren deiner Farbe aus dem Wartehäuschen ins Ziel.',

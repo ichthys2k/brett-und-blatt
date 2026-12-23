@@ -211,6 +211,8 @@ export interface QuizHullInfo {
 export function quizHullInfo(info: GameInfo, hull: QuizHullInfo): GameInfo {
   return {
     ...info,
+    // Nichts von selbst: Verpackt heißt jeder Brettzug „play“, und die Frage kommt davor.
+    autoMoves: undefined,
     id: hull.id,
     name: hull.name,
     description: hull.description,

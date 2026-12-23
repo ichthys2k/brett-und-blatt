@@ -9,6 +9,7 @@ export const meta: GameInfo = {
   modes: ['solo', 'hotseat', 'online'],
   patterns: ['hidden'],
   hiddenInformation: true,
+  series: true,
   ruleVersion: 2,
   howToPlay: [
     'Lege reihum eine Karte ab, die in Farbe oder Zahl/Symbol zur obersten Karte passt.',

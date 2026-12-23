@@ -90,6 +90,8 @@ function ClassicBoard({
   const [peeking, setPeeking] = useState(false);
   const [showRankings, setShowRankings] = useState(false);
   const [showLastHand, setShowLastHand] = useState(false);
+  /** Für welche Hand die nicht ausgeteilten Karten aufgedeckt wurden (#2358). */
+  const [undealtFor, setUndealtFor] = useState<number | null>(null);
 
   const bounds = typeof viewer === 'number' ? raiseBounds(view, viewer) : { canRaise: false, minTo: 0, maxTo: 0, maxByStack: 0 };
   const [sliderValue, setSliderValue] = useState<number>(bounds.minTo);
@@ -385,6 +387,19 @@ function ClassicBoard({
           <div className="mt-1">
             <ScoreSheet sections={pokerBreakdown(view.lastHand, (w) => seatNames[w] ?? `Platz ${w + 1}`, unit.name)} />
           </div>
+          {(view.lastHand.undealt?.length ?? 0) > 0 &&
+            (undealtFor === view.lastHand.handNumber ? (
+              <div className="poker-undealt">
+                <span className="text-muted">Das wäre noch gekommen:</span>
+                {view.lastHand.undealt!.map((card) => (
+                  <PlayingCard key={card} card={card} deckStyle={deckStyle} />
+                ))}
+              </div>
+            ) : (
+              <button type="button" className="bub-game-button mt-1.5" onClick={() => setUndealtFor(view.lastHand!.handNumber)}>
+                Nicht ausgeteilte Karten zeigen
+              </button>
+            ))}
           {view.lastHand.shownHands.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-3 text-muted">
               {view.lastHand.shownHands.map((sh) => (

@@ -100,6 +100,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
     if (remembered?.lobby.gameId !== setup.gameId) connection.send({ type: 'setGame', gameId: setup.gameId });
     for (const [id, value] of Object.entries(setup.options)) connection.send({ type: 'setOption', id, value });
     if (setup.time) connection.send({ type: 'setTime', time: setup.time });
+    if (setup.rounds) connection.send({ type: 'setRounds', rounds: setup.rounds });
     if (setup.invite) setInvite(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hostReady, code]);

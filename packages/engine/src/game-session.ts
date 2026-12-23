@@ -1,3 +1,4 @@
+import type { SeriesTally } from './round-series';
 import type { ClockReading } from './clock';
 import type { BotLevel, SeatId, Result } from './types';
 import type { LeadCommand, LeadState, ReviewItem } from './lead';
@@ -50,6 +51,8 @@ export interface GameSession<M = unknown, V = unknown> {
   /** Leitung der Partie (#2346): was zur Wahl steht (null: nichts zu leiten bzw. nicht die Leitung) und die Befehle. */
   leadState?(): LeadState | null;
   lead?(command: LeadCommand): boolean;
+  /** Tischstand der Rundenserie (#2358); null bei einer einzelnen Partie. */
+  tally?(): SeriesTally | null;
   /** Nachlese „Das üben wir noch“ (#2346): leer, solange die Partie läuft. */
   review?(): ReviewItem[];
   returnSeat(seat: SeatId): void;

@@ -1,3 +1,4 @@
+import { isSeriesRounds, newRoundSeries } from '@brett-und-blatt/engine';
 import { randomSeed, resolveOptions, timePresetsOf, BOT_LEVELS, type SeatConfig } from '@brett-und-blatt/engine';
 import { figureName } from '@brett-und-blatt/ui';
 import { t } from '../i18n';
@@ -43,6 +44,7 @@ export function restoreDraft(game: LoadedGame, params?: Record<string, string>):
         : fallback.seats,
     options: mergedOptions,
     time: TIME_PRESETS.includes(saved.time) ? saved.time : fallback.time,
+    ...(isSeriesRounds(saved.rounds) ? { rounds: saved.rounds } : {}),
   };
 }
 
@@ -88,5 +90,6 @@ export async function launchGame(game: LoadedGame, draft: SetupDraft): Promise<v
     options: ui.prepareOptions ? ui.prepareOptions(draft.options) : draft.options,
     seed: randomSeed(),
     time: timePresetsOf(module, draft.options)[draft.time],
+    ...(info.series && isSeriesRounds(draft.rounds) ? { series: newRoundSeries(draft.rounds, draft.seats.length) } : {}),
   });
 }

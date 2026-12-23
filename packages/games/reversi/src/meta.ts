@@ -12,6 +12,7 @@ export const meta: GameInfo = {
   patterns: ['open'],
   hiddenInformation: false,
   takeBack: true,
+  series: true,
   ruleVersion: 1,
   howToPlay: [
     'Schwarz beginnt. Setze einen Stein so, dass gegnerische Steine zwischen ihm und einem deiner Steine eingeschlossen sind – in einer oder mehreren Richtungen.',
