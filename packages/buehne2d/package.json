@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./three": "./src/three.ts",
     "./react": "./src/react/index.ts",
+    "./preferences": "./src/react/preferences.ts",
     "./style.css": "./src/buehne2d.css"
   },
   "dependencies": {

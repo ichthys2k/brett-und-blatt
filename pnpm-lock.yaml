@@ -507,6 +507,9 @@ importers:
       '@brett-und-blatt/brezelbach':
         specifier: workspace:*
         version: link:../../packages/brezelbach
+      '@brett-und-blatt/buehne2d':
+        specifier: workspace:*
+        version: link:../../packages/buehne2d
       '@brett-und-blatt/dice3d':
         specifier: workspace:*
         version: link:../../packages/dice3d

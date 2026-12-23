@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { figureSvg } from '../svg';
 import type { Action, FigureId, Mood } from '../types';
-import type { StageDimension } from './preferences';
+import { useFigureStyle, type StageDimension } from './preferences';
 
 export interface FigureProps {
   figure: FigureId;
@@ -19,16 +19,17 @@ export interface FigureProps {
 export function Figure({ figure, mood, action, actionKey, dimension, still = false, onUnavailable }: FigureProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
-  const slot = useRef({ figure, mood, action, since: 0, still });
+  const style = useFigureStyle();
+  const slot = useRef({ figure, mood, action, style, since: 0, still });
   const lastKey = useRef(actionKey);
   if (lastKey.current !== actionKey || slot.current.action !== action) {
     lastKey.current = actionKey;
     slot.current.since = performance.now();
   }
-  Object.assign(slot.current, { figure, mood, action, still });
+  Object.assign(slot.current, { figure, mood, action, style, still });
 
   // Dasselbe Objekt, solange sich nichts ändert: Sonst setzt React das SVG neu ein und die Bewegungen beginnen von vorn.
-  const paper = useMemo(() => ({ __html: figureSvg(figure, mood, action) }), [figure, mood, action]);
+  const paper = useMemo(() => ({ __html: figureSvg(figure, mood, action, style) }), [figure, mood, action, style]);
 
   useEffect(() => {
     const target = canvas.current;

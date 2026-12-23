@@ -25,6 +25,8 @@ import {
   type MusicTrack,
   inPlaylist,
 } from '@brett-und-blatt/ui';
+import { FIGURE_STYLES, STYLE_NAMES } from '@brett-und-blatt/buehne2d';
+import { setFigureStyle, useFigureStyle } from '@brett-und-blatt/buehne2d/preferences';
 import { ITEM_ICON_SETS, itemIconUrl, useItemIconSet, type ItemIconSet } from '@brett-und-blatt/ui/farbig';
 import { useEffect, useState } from 'react';
 import { ConsolePieceSets } from './ConsolePieceSets';
@@ -277,6 +279,7 @@ function LookCategory() {
 
 function PiecesCategory() {
   const portraits = useCardPortraits();
+  const foeStyle = useFigureStyle();
   const physics3d = usePhysics3D();
   const reducedMotion = usePrefersReducedMotion();
   return (
@@ -291,6 +294,15 @@ function PiecesCategory() {
           checked={physics3d && !reducedMotion}
           disabled={reducedMotion}
           onChange={setPhysics3D}
+        />
+      </KnsSection>
+      <KnsSection title={t('pieces.foes.section')}>
+        <KnsChoiceRow
+          label={t('pieces.foes')}
+          hint={t('pieces.foes.hint')}
+          value={foeStyle}
+          onChange={setFigureStyle}
+          choices={FIGURE_STYLES.map((value) => ({ value, label: STYLE_NAMES[value] }))}
         />
       </KnsSection>
       <ConsolePieceSets title={t('pieces.title')} hint={t('pieces.hint')} />

@@ -3,7 +3,8 @@
  * (`bn2-arm-v`, `bn2-arm-h`, `bn2-head`, `bn2-body`), bewegt per CSS (`buehne2d.css`).
  * Alle Werte stehen fest im Code; von außen kommen nur die geprüften Kennungen.
  */
-import { ACTIONS, FIGURE_IDS, FIGURE_NAMES, MOODS, MOOD_NAMES, type Action, type FigureId, type Mood } from './types';
+import { STYLE_FIGURES } from './stile';
+import { ACTIONS, FIGURE_IDS, FIGURE_NAMES, FIGURE_STYLES, MOODS, MOOD_NAMES, type Action, type FigureId, type FigureStyle, type Mood } from './types';
 
 const INK = '#2b2233';
 
@@ -1004,13 +1005,14 @@ const FIGURES: Record<FigureId, (mood: Mood) => string> = { bear, mushroom, crow
  * Eine Figur als SVG-Text (ViewBox 218 × 246, Boden bei y = 228). Die Stile liegen in
  * `@brett-und-blatt/buehne2d/style.css`; `action` setzt die Klasse der Bewegung.
  */
-export function figureSvg(id: FigureId, mood: Mood = 'normal', action: Action = 'idle'): string {
-  if (!FIGURE_IDS.includes(id) || !MOODS.includes(mood) || !ACTIONS.includes(action)) throw new Error('Unbekannte Figur, Stimmung oder Bewegung');
+export function figureSvg(id: FigureId, mood: Mood = 'normal', action: Action = 'idle', style: FigureStyle = 'sanft'): string {
+  if (!FIGURE_IDS.includes(id) || !MOODS.includes(mood) || !ACTIONS.includes(action) || !FIGURE_STYLES.includes(style)) throw new Error('Unbekannte Figur, Stimmung, Bewegung oder Stil');
+  const own = style === 'sanft' ? undefined : STYLE_FIGURES[style][id];
   const label = `${FIGURE_NAMES[id]}, ${MOOD_NAMES[mood]}`;
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" class="bn2-fig bn2-fig-${id} bn2-mood-${mood} bn2-${action}" viewBox="-6 -6 218 246" role="img" aria-label="${label}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" class="bn2-fig bn2-fig-${id} bn2-style-${own ? style : 'sanft'} bn2-mood-${mood} bn2-${action}" viewBox="-6 -6 218 246" role="img" aria-label="${label}">` +
     ellipse(101, 228, id === 'yawn-dragon' || id === 'hatchling' ? 100 : 66, 9, '#000', { class: 'bn2-shadow', opacity: 0.18 }) +
-    group('rig', FIGURES[id](mood)) +
+    group('rig', (own ?? FIGURES[id])(mood)) +
     '</svg>'
   );
 }

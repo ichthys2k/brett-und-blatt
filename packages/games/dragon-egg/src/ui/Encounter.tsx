@@ -7,7 +7,7 @@ import {
   type EncounterEvent, type EncounterView, type Move, type Statuses,
 } from '@brett-und-blatt/abenteuer';
 import {
-  DimensionToggle, Hand, Stage, useEventPlayback, useStageDimension,
+  DimensionToggle, Hand, Stage, StyleSelect, useEventPlayback, useStageDimension,
   type Burst, type HandCard, type Played, type StageUnit,
 } from '@brett-und-blatt/buehne2d/react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
@@ -248,6 +248,7 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
         onUnavailable={unavailable}
       >
         <DimensionToggle value={no3d ? '2d' : dimension} onChange={(next) => (setNo3d(false), setDimension(next))} />
+        <StyleSelect />
       </Stage>
       <p className="degg-message" role="status">
         {no3d && dimension === '3d' ? '3D geht auf diesem Gerät nicht. ' : ''}
