@@ -97,12 +97,20 @@ describe('Figurensätze (#325)', () => {
     expect(store['brett-und-blatt:brett-3d:ludo']).toBeUndefined();
   });
 
-  it('den Satz „Papier“ gibt es vollständig für Schach, Dame und Ludo', () => {
+  it('den Satz „Papier“ gibt es vollständig für jedes Spiel mit Figurensätzen', () => {
     const fehlt: string[] = [];
     const braucht = {
       chess: [...'kqrbnp'].flatMap((t) => [`${t}-w`, `${t}-b`]),
       checkers: ['man-w', 'man-b', 'king-w', 'king-b'],
+      mill: ['stone-w', 'stone-b'],
+      reversi: ['disc-w', 'disc-b'],
+      go: ['stone-w', 'stone-b'],
+      'four-in-a-row': ['disc-w', 'disc-b'],
+      'tic-tac-toe': ['x', 'o'],
+      battleship: ['hit', 'miss', 'ship-2', 'ship-3', 'ship-4', 'ship-5'],
+      'four-player-chess': ['q-n'],
       ludo: ['pawn-n'],
+      'chinese-checkers': ['marble-n'],
     };
     for (const [game, namen] of Object.entries(braucht))
       for (const name of namen) if (!existsSync(new URL(`../packages/games/${game}/src/ui/figuren/paper-${name}.svg`, import.meta.url))) fehlt.push(`${game}/${name}`);

@@ -5,7 +5,7 @@
  */
 import { isTextImage, type GameEvent, type SeatId } from '@brett-und-blatt/engine';
 import { pawnImage } from '@brett-und-blatt/game-ludo/figuren';
-import { Die3D, FitBox, LearnPicker, QuestionMedia, TintFilter, tintFilter, usePieceSet, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { Die3D, FitBox, LearnPicker, QuestionMedia, TintFilter, paperPawn, paperSvg, paperUri, tintFilter, usePieceSet, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type SVGProps } from 'react';
 import { BOARD_HEIGHT, BOARD_WIDTH, CASTLE, NODES, PATHS_DRAWN, TREE_SPOTS, VILLAGE } from '../board';
 import { fieldName } from '../describe';
@@ -173,8 +173,19 @@ function Tree({ number, lifted, wiggle }: { number: number; lifted: boolean; wig
  * Eine Figur: die gemalte Spielfigur aus „Nicht ärgern!“ (Holz, Metall oder Märchen, wie dort gewählt),
  * in die Platzfarbe getönt; bei „Klassisch“, erhöhtem Kontrast und im Aussehen „Schlicht“ die gezeichnete.
  */
-function Pawn({ seat, image }: { seat: SeatId; image: string | undefined }) {
+function Pawn({ seat, image, paper }: { seat: SeatId; image: string | undefined; paper?: boolean }) {
   const style = PLAYERS[seat % PLAYERS.length]!;
+  if (paper) {
+    return (
+      <g className="fw-pawn-shape">
+        <ellipse cx="0" cy="18" rx="20" ry="7" className="fw-pawn-shadow" />
+        <image href={paperUri(paperSvg(paperPawn(style.fill)))} x={-43} y={-57} width={86} height={83} />
+        <text y="4" className="fw-pawn-mark fw-pawn-mark-painted">
+          {style.mark}
+        </text>
+      </g>
+    );
+  }
   if (image) {
     return (
       <g className="fw-pawn-shape">
@@ -229,7 +240,8 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
   const castleArt = partImage('schloss');
   const villageArt = partImage('dorf');
   // Gleiche Figurenwahl wie bei „Nicht ärgern!“ (Profil → Figuren).
-  const pawn = pawnImage(usePieceSet('ludo'));
+  const pieceSet = usePieceSet('ludo');
+  const pawn = pawnImage(pieceSet);
   const name = (seat: SeatId) => seatNames[seat] ?? PLAYERS[seat % PLAYERS.length]!.name;
   const canRoll = legalMoves.some((m) => m.type === 'roll');
   const guessing = legalMoves.some((m) => m.type === 'guess');
@@ -461,7 +473,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
                     aria-label={`${name(seat)}: ${fieldName(field)}`}
                     role="img"
                   >
-                    <Pawn seat={seat} image={pawn} />
+                    <Pawn seat={seat} image={pawn} paper={pieceSet === 'paper'} />
                   </g>
                 );
               }),

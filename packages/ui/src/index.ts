@@ -25,6 +25,7 @@ export {
   setFrameImageResolver,
   type AvatarFrameId,
 } from './avatarRenderer';
+export { paperChess, paperMarble, paperPawn, paperSvg, paperUri, type PaperChessType } from './pieces/paper';
 export { TintFilter, TintFilters, tintFilter, tintId } from './pieces/tint';
 export {
   BOARD_3D_DEFAULT_FIGURES,

@@ -1,6 +1,6 @@
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import type { FigureSpec } from '@brett-und-blatt/engine';
-import { DIE_ROLL_MS, Die3D, FitBox, PlayerFigure, TintFilter, tintFilter, useRollCounter, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { DIE_ROLL_MS, Die3D, FitBox, PlayerFigure, TintFilter, paperPawn, paperSvg, paperUri, tintFilter, useRollCounter, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import {
   colorIndex,
@@ -333,7 +333,6 @@ function PiecePin({
 
   // Papierfigur: Aufkleber in der Spielerfarbe. Der Rand ist in Bildschirm-Pixeln, klein bleibt er also gut sichtbar.
   if (set === 'paper') {
-    const body = 'M22 92Q22 66 38 52Q26 42 28 28Q32 8 50 8T72 28Q74 42 62 52Q78 66 78 92Q50 100 22 92Z';
     return (
       <g
         className={`ludo-piece ${isMovable ? 'ludo-piece-movable' : 'ludo-piece-static'}`}
@@ -353,13 +352,7 @@ function PiecePin({
         }
       >
         {shadow && <ellipse cx="0" cy="19" rx="23" ry="8" fill="rgba(0, 0, 0, 0.25)" />}
-        <g transform="translate(-38 -53) scale(0.76)" strokeLinejoin="round">
-          <path d={body} fill="#fffdf6" stroke="#fffdf6" strokeWidth="7" vectorEffect="non-scaling-stroke" />
-          <path d={body} fill={style.fill} stroke="#2b2233" strokeWidth="5" />
-          <circle cx="41" cy="28" r="4.5" fill="#2b2233" />
-          <circle cx="59" cy="28" r="4.5" fill="#2b2233" />
-          <path d="M43 39q7 6 14 0" fill="none" stroke="#2b2233" strokeWidth="3.5" strokeLinecap="round" />
-        </g>
+        <image href={paperUri(paperSvg(paperPawn(style.fill)))} x={-43} y={-57} width={86} height={83} />
         <text x="0" y="3" textAnchor="middle" dominantBaseline="central" fill="#FFFFFF" fontSize="17" fontWeight="bold" stroke="rgba(0,0,0,0.55)" strokeWidth="0.8" paintOrder="stroke">
           {style.symbol}
         </text>
