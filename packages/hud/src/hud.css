@@ -289,6 +289,21 @@
   touch-action: manipulation;
 }
 
+/* Die Knopfbreite ist für 16 bis 18 px Schrift berechnet (`light/place.ts`); die größere Konsolenschrift schnitt „Reaktionen“ ab. */
+:root .hud-zone .hud-action.bub-game-button {
+  font-size: 1rem;
+  gap: 0.35em;
+  padding-inline: 0.5em;
+}
+
+:root .hud-zone .hud-action.hud-action-compact.bub-game-button {
+  padding-inline: 0;
+}
+
+:root .hud-root[data-hud-form='tv'] .hud-zone .hud-action.bub-game-button {
+  font-size: 1.35rem;
+}
+
 .hud-action-compact {
   padding: 0;
 }

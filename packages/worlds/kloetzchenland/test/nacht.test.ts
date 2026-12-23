@@ -86,16 +86,17 @@ describe('Ausrüstung: Daten', () => {
 });
 
 describe('ohne Schalter bleibt alles wie vorher', () => {
-  it('Leiste, Sammelbuch und Funde zeigen nichts Neues', () => {
-    expect(isLeisteItem('schwert-holz')).toBe(false);
+  it('Leiste, Sammelbuch und Funde zeigen außer dem Schwert (Schmuck) nichts Neues', () => {
+    expect(isLeisteItem('speer-holz')).toBe(false);
+    expect(isLeisteItem('schwert-holz')).toBe(true);
     expect(isLeisteItem('schwert-holz', true)).toBe(true);
     expect(isLeisteItem('pfeil', true)).toBe(false);
-    const own = JSON.stringify(['schwert-holz', ...DEFAULT_LEISTE.slice(1)]);
+    const own = JSON.stringify(['speer-holz', ...DEFAULT_LEISTE.slice(1)]);
     expect(parseLeiste(own)).toEqual(DEFAULT_LEISTE);
-    expect(parseLeiste(own, true)[0]).toBe('schwert-holz');
+    expect(parseLeiste(own, true)[0]).toBe('speer-holz');
     const ids = (on: boolean) => kloetzchenSammelbuch({ gesammelt: {}, gebastelt: {}, tiere: null, ueberleben: on }).sections.flatMap((s) => s.entries.map((e) => e.id));
     expect(ids(false).some(isSurvivalItem)).toBe(false);
-    expect(ids(true).filter(isSurvivalItem)).toHaveLength(22);
+    expect(ids(true).filter(isSurvivalItem)).toHaveLength(19);
     let berries = 0;
     for (let x = 0; x < 200; x += 1) {
       expect(dropsOf(BLOCK_LEAF, [x, 9, 3]).some((d) => d.item === 'beere')).toBe(false);

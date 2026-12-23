@@ -254,6 +254,8 @@ async function record(browser, id) {
   const dir = mkdtempSync(`${tmpdir()}/bub-welt-`);
   const { context, page } = await open(browser, id);
   try {
+    // Viele Welten schalten ins Vollbild; ein Fenster im Vollbild lässt sich (in der Headless-Shell der CI) nicht verkleinern.
+    await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : null));
     await page.setViewportSize(CLIP_VIEWPORT);
     await page.waitForTimeout(1_500);
     await page.evaluate(HIDE_UI);

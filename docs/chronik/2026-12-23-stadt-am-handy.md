@@ -1,0 +1,1 @@
+**23.12.2026 – Mutschelbach am Handy leichter (#2116).** Gras, Blumen und ein Teil der Bäume sind nur noch in der Nähe zu sehen; mit der bepflanzten Stadt sind das am Startplatz 364.000 statt 455.000 Dreiecke (`packages/worlds/mutschelbach/src/sicht.ts`, `ui/WorldStage.tsx`). Rechner und VR unverändert.

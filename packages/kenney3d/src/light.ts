@@ -8,7 +8,8 @@ import manifest from './kits.json';
 export type KenneyVec3 = readonly [number, number, number];
 
 /** Drehung um die Hochachse in Grad (nur rechte Winkel, damit Boxen achsparallel bleiben). */
-export type KenneyRotY = 0 | 90 | 180 | 270;
+/** Drehung um die Hochachse in Grad (0 bis unter 360); erzeugte Welten nutzen Vierteldrehungen, der Welt-Editor jeden Winkel. */
+export type KenneyRotY = number;
 
 /** Verweis auf ein Modell eines übernommenen Pakets, z. B. `{ kit: 'platformer-kit', model: 'block-grass' }`. */
 export interface KenneyPartRef {
@@ -88,8 +89,16 @@ export function rotateBoxY(box: KenneyBox, rotY: KenneyRotY = 0): KenneyBox {
       return { min: [-x1, y0, -z1], max: [-x0, y1, -z0] };
     case 270:
       return { min: [-z1, y0, x0], max: [-z0, y1, x1] };
-    default:
+    case 0:
       return { min: [x0, y0, z0], max: [x1, y1, z1] };
+    default: {
+      // Beliebiger Winkel: die achsparallele Box um die vier gedrehten Ecken.
+      const c = Math.cos((rotY * Math.PI) / 180);
+      const s = Math.sin((rotY * Math.PI) / 180);
+      const xs = [x0 * c + z0 * s, x0 * c + z1 * s, x1 * c + z0 * s, x1 * c + z1 * s];
+      const zs = [z0 * c - x0 * s, z1 * c - x0 * s, z0 * c - x1 * s, z1 * c - x1 * s];
+      return { min: [Math.min(...xs), y0, Math.min(...zs)], max: [Math.max(...xs), y1, Math.max(...zs)] };
+    }
   }
 }
 
