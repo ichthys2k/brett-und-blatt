@@ -40,6 +40,7 @@ import { seatMood } from '../lib/moodClips';
 import { Notes } from '../components/Notes';
 import { hasNote, notesKey } from '../lib/notes';
 import { MoveHistory } from '../components/MoveHistory';
+import { useHindsight } from '../lib/hindsight';
 import { hasHistory, isOpenGame, moveHistory } from '../lib/moveHistory';
 import { Replay, canReplay } from '../components/Replay';
 import { usePassRecorder } from '../lib/passRecorder';
@@ -556,6 +557,13 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   // Knöpfe nach Partieende – unter dem Spielfeld und in der Siegerehrung.
   // Nur neu berechnen, wenn sich die Partie ändert (sonst rechnet das Nachspielen bei jedem Zeichnen neu).
   const replayData = useMemo(() => (result ? (session.replayData?.() ?? null) : null), [session, session.version, Boolean(result)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Rückblick und Erklärzeilen in der Siegerehrung (#2381).
+  const ownSeats = online ? (online.display || online.yourSeat === null ? [] : [online.yourSeat]) : local?.demo ? [] : humans;
+  const hindsight = useHindsight(game.module, info.id, replayData, ownSeats);
+  const resultNotes = [
+    ...((result && ui.resultNote?.(publicView, seats.map((seat) => seat.name))) || []),
+    ...hindsight.map((note) => (ownSeats.length > 1 ? `${seats[note.seat]?.name ?? ''}: ${note.text}` : note.text!)),
+  ];
   const replayButton = canReplay(replayData) ? (
     <Button
       onClick={() => {
@@ -1405,8 +1413,13 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             trophyNote={trophyLaid}
             rewardNote={rewardNote}
             bakeNote={bakeNote}
-            extra={sheet.note || seriesBoard ? (
+            extra={sheet.note || seriesBoard || resultNotes.length > 0 ? (
               <>
+                {resultNotes.map((line) => (
+                  <p key={line} className="text-sm" role="status">
+                    {line}
+                  </p>
+                ))}
                 {sheet.note && <p className="text-sm font-medium" role="status">{sheet.note}</p>}
                 {seriesBoard}
               </>
