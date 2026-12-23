@@ -1,5 +1,7 @@
 import { hasKenneyModel, type KenneyRotY, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import { istTageszeit, istWetter, istWirkArt, wirkRadius, WIRKUNGEN_MAX, type Wirkung } from './atmosphaere';
+import { AUFTRAEGE_MAX, pruefeAuftrag, type WeltAuftrag } from './auftraege';
+import { pruefeWesen, WESEN_MAX, type Wesen } from './wesen';
 import { flaechenSchluessel, istArt, type Flaeche } from './flaechen';
 import { gelaendeLesen } from './gelaende';
 import { LIMITS, leeresBau, type BasisBlocker, type BauGruppe, type BauTeil, type BewegtTeil, type Skala, type WeltBau } from './types';
@@ -185,6 +187,29 @@ export function lesen(daten: unknown, welt: string, basis: string, hatModell: (k
     wirkungen.set(id, { id, a: r.a, p: [p[0], p[1], p[2]], r: wirkRadius(r.a, r.r) });
   }
   if (wirkungen.size > 0) doc.wirkungen = [...wirkungen.values()];
+  const wesen = new Map<string, Wesen>();
+  for (const raw of (Array.isArray(o.wesen) ? o.wesen : []).slice(0, WESEN_MAX + 1)) {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const id = kennung(r.id);
+    const p = vec(r.p);
+    const w = id && p ? pruefeWesen(id, r.a, p, r.r, r.n, r.s) : null;
+    if (!w || wesen.size >= WESEN_MAX) {
+      verworfen += 1;
+      continue;
+    }
+    wesen.set(w.id, w);
+  }
+  if (wesen.size > 0) doc.wesen = [...wesen.values()];
+  const auftraege = new Map<string, WeltAuftrag>();
+  for (const raw of (Array.isArray(o.auftraege) ? o.auftraege : []).slice(0, AUFTRAEGE_MAX + 1)) {
+    const q = pruefeAuftrag(raw, istWirkArt);
+    if (!q || auftraege.size >= AUFTRAEGE_MAX) {
+      verworfen += 1;
+      continue;
+    }
+    auftraege.set(q.id, q);
+  }
+  if (auftraege.size > 0) doc.auftraege = [...auftraege.values()];
   const g = gelaendeLesen(o.gelaende, LIMITS.radius);
   if (g.doc) doc.gelaende = g.doc;
   verworfen += g.verworfen;
