@@ -68,9 +68,11 @@ Der Server schickt nach jeder Änderung die ganze `room`-Nachricht: Phase, Mitgl
 | `{ "type": "setGame", "gameId": "tic-tac-toe" }` | Raumleitung | Spiel wählen; die ids stehen in `packages/games/*/src/meta.ts` |
 | `{ "type": "setCustomCardCatalog", "catalog": { "checksum": "…", "combatCards": {}, "courtCards": {}, "quartettCards": {} } }` | Raumleitung | Eigenes Kartenset für Drachenspiel, Narrenhof oder Quartett (#270), `null` nimmt es zurück. Der Server übernimmt nur Werte und Darstellung in festen Grenzen (`sanitizeCustomCardCatalog`), nie Effekte |
 | `{ "type": "setSeat", "index": 1, "seat": { "bot": "easy" } }` | Raumleitung | Platz mit einem Bot (`easy`, `medium`, `hard`) oder `"open"` besetzen; optional `"botId"` für einen wählbaren Bot des Spiels (z. B. `"mst-wolf"` im Poker, `"stockfish"` im Schach). Unbekannte Kennungen werden zum Standard-Bot; der Platz erscheint dann in `lobby.seats` und `game.seats` mit `botId` und dem Namen des Bots |
-| `{ "type": "takeSeat", "index": 0 }` / `{ "type": "leaveSeat" }` | alle | sich setzen oder aufstehen |
+| `{ "type": "takeSeat", "index": 0 }` / `{ "type": "leaveSeat" }` | alle | sich setzen oder aufstehen; `takeSeat` auf den Platz, auf dem man schon sitzt, ist kein Fehler |
 | `{ "type": "setOption", "id": "…", "value": "…" }`, `setTime`, `setSeatCount` | Raumleitung | Einstellungen |
 | `{ "type": "start" }` | Raumleitung | Partie beginnen |
+
+**Wer beitritt, sitzt sofort.** In der Lobby gewöhnlicher Spielräume (auch Tischrunden der Stadt und der Klassenstadt sowie Räume, die eine Party startet) setzt der Server ein neues Mitglied auf den ersten freien Menschenplatz; wählt die Raumleitung das Spiel erst später (`setGame`), setzt er alle verbundenen Mitglieder ohne Platz in Beitrittsreihenfolge, auch die Raumleitung. Die Platzzahl wächst dabei nicht. Ein Client braucht also kein `takeSeat` mehr, darf es aber weiter senden; er prüft am besten in `room.lobby.seats`, ob er schon sitzt. Nicht von selbst gesetzt wird: beim Wiederkommen; wer aufgestanden ist (`leaveSeat`) oder von der Raumleitung vom Platz genommen oder ersetzt wurde, bis er wieder sitzt; in Turnier- und Serienpartien (feste Plätze), Welten (auch Klassendorf und Klassenstadt), 3D-Runden, Taverne, Dorf, laufenden Partien und als Tisch-Bildschirm. Leitungsplatz-Spiele setzen Neue wie bisher selbst.
 
 Die übrigen Nachrichten (Teams, Rechte, Rauswurf, Anfragen ums Mitspielen) stehen im Schema unter `ClientMessage`.
 
@@ -284,6 +286,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 22.12.2026 | 1 | Neues Feld `GameMessage.systemDue` mit der Frist der Spielleitung (Tafelrunde) |
 | 22.12.2026 | 1 | Neues Feld `GameMessage.figureTexts` mit Beschreibungen der Zeichnungen (#2216) |
 | 22.12.2026 | 2 | Zeiger am Spieltisch: optionale Nachricht `tableFocus` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
+| 23.12.2026 | 2 | „Wer beitritt, sitzt sofort“: Der Server besetzt in der Lobby freie Plätze selbst; `takeSeat` auf den eigenen Platz ist kein Fehler (keine neuen Felder) |
 
 ## Lizenz
 

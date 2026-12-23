@@ -57,6 +57,13 @@ export function roomTextFromQr(raw: string): string | null {
   return /#\/raum\/[^/?#\s]+/.test(text) ? text : null;
 }
 
+/** Für „Mit Code beitreten“: auch Party- und Turnier-Links. */
+export function joinTextFromQr(raw: string): string | null {
+  const text = raw.trim();
+  if (text.length === 0 || text.length > 300) return null;
+  return /#\/(raum|party|turnier)\/[^/?#\s]+/.test(text) ? text : null;
+}
+
 export interface Scan {
   stop(): void;
 }

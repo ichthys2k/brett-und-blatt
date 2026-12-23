@@ -7,6 +7,7 @@ import { ConsoleOrgNotice } from './ConsoleOrgNotice';
 import { ConsoleEmojiKeypad, ConsoleQrScanner } from './ConsoleCodeEntry';
 import { t } from '../i18n';
 import { GAME_SERVER } from '../lib/online';
+import { joinTextFromQr } from '../lib/qrScan';
 import { VR_APP } from '../lib/server';
 import { paths } from '../lib/router';
 import { useOnlineHome } from '../lib/useOnlineHome';
@@ -136,7 +137,7 @@ export function ConsoleOnline() {
         <KnsDialog title={t('online.join')} size="m" onClose={close}>
           <p className="kns-online-text">{t('online.codeHint')}</p>
           <ConsoleEmojiKeypad onComplete={(code) => void join(code)} />
-          <ConsoleQrScanner onFound={(text) => void join(text)} />
+          <ConsoleQrScanner onFound={(text) => void join(text)} accept={joinTextFromQr} />
           <form
             className="kns-online-paste"
             onSubmit={(event) => {

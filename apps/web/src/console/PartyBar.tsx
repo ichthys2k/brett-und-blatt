@@ -9,6 +9,7 @@ import { partyOffer, usePartyOffer } from '../lib/partyOffer';
 import { navigate, paths, useRoute } from '../lib/router';
 import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
 import { ConsolePinRoomRow } from './lobby/LobbyRows';
+import { PartyInvite } from './PartyInvite';
 import { PartyMitkommen } from './stadt/PartyMitkommen';
 
 /*
@@ -112,6 +113,7 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const view = state.view;
   const inParty = state.code !== null && state.status !== 'gone' && state.status !== 'full' && state.status !== 'kicked';
   const amLeader = view !== null && view.you === view.leader;
@@ -185,7 +187,9 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
         <p className="bub-party-code bub-roomcode" aria-label={t('party.code')}>
           {state.code}
         </p>
+        <KnsActionRow label={t('party.shareLink')} action="🔗" onAction={() => setSharing(true)} />
       </KnsSection>
+      {sharing && state.code && <PartyInvite code={state.code} onClose={() => setSharing(false)} />}
       {amLeader && state.code && (view?.members.length ?? 0) < PARTY_MAX_MEMBERS && (
         <KnsSection>
           <ConsolePinRoomRow code={state.code} kind="party" />

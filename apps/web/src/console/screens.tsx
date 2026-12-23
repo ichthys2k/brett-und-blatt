@@ -136,7 +136,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'board':
       return <ConsoleBoard />;
     case 'party':
-      return <ConsoleParty />;
+      return <ConsoleParty key={route.code ?? ''} code={route.code} />;
     case 'rank':
       return later(<ConsoleRank />);
     case 'friends':

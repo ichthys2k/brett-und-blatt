@@ -76,6 +76,12 @@ describe('Fenster der Orte (Paket D1)', () => {
     expect(stadtFensterFuer('rathaus', 'questbuch')).toEqual({ art: 'rathaus', abschnitt: 'questbuch' });
     expect(stadtFensterFuer('turniertafel', 'turniere')).toEqual({ art: 'turniertafel' });
     expect(stadtFensterFuer('brett', 'heute')).toBeNull();
+    // Das Brett bietet zuerst die Gesuche, dann den Ausrufer; beides öffnet kein Stadtfenster.
+    expect(stadtOrtAuskunft('brett', [])!.actions).toEqual([
+      { id: 'gesuche', label: 'Gesuche ansehen' },
+      { id: 'heute', label: 'Ausrufer' },
+    ]);
+    expect(stadtFensterFuer('brett', 'gesuche')).toBeNull();
     expect(stadtFensterFuer('laden', 'laden:hut')).toBeNull();
     expect(stadtFensterFuer('spiegel', 'spiegel')).toBeNull();
   });
