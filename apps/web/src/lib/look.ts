@@ -11,6 +11,8 @@ import { useSyncExternalStore } from 'react';
 export type Look = 'plain' | 'tavern' | 'sticker';
 export type TableSurface = 'auto' | 'oak' | 'walnut' | 'green-felt' | 'red-felt' | 'slate' | 'marble';
 export type RoomScene = 'tavern' | 'castle' | 'library' | 'garden';
+/** Helligkeit: wie das Gerät oder fest gewählt. Gilt je Gerät und wandert nicht mit dem Pass. */
+export type Theme = 'auto' | 'light' | 'dark';
 
 /** Lichtstimmung der Taverne im Hauptmenü (#317): nach Tageszeit und Jahreszeit oder fest gewählt. */
 
@@ -21,6 +23,7 @@ const LOOK_KEY = 'brett-und-blatt:aussehen';
 const TABLE_KEY = 'brett-und-blatt:tisch';
 const ROOM_KEY = 'brett-und-blatt:raum';
 const SCENES_KEY = 'brett-und-blatt:kulissen';
+const THEME_KEY = 'brett-und-blatt:helligkeit';
 
 /**
  * Einmalig je Pass (Entscheidung Cornelius, 22.11.2026): „Taverne“ ist der Standard. Eine früher gespeicherte Wahl
@@ -73,6 +76,14 @@ function loadScenes(): boolean {
   }
 }
 
+function loadTheme(): Theme {
+  try {
+    const stored = window.localStorage.getItem(THEME_KEY);
+    return stored === 'light' || stored === 'dark' ? stored : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
 
 // Ohne Browser (Tests in Node) gibt es kein `matchMedia`; der Konsolen-Rahmen lädt dieses Modul auch dort.
 const contrastQuery = typeof window === 'undefined' || !window.matchMedia ? { matches: false, addEventListener: () => {} } : window.matchMedia('(prefers-contrast: more)');
@@ -81,6 +92,13 @@ let chosen = loadLook();
 let chosenTable = loadTable();
 let chosenRoom = loadRoom();
 let chosenScenes = loadScenes();
+let chosenTheme = loadTheme();
+
+/** Ob gerade dunkle Farben gelten: die eigene Wahl, sonst die des Geräts. */
+export function prefersDark(): boolean {
+  if (chosenTheme !== 'auto') return chosenTheme === 'dark';
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+}
 
 /** Das Aussehen, das gerade wirklich gilt. */
 export function activeLook(): Look {
@@ -137,7 +155,7 @@ function preloadTable(table: TableSurface): void {
   const target = table === 'auto' ? 'oak' : table;
   const urls = TABLE_TEXTURES[target];
   if (!urls) return;
-  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark = prefersDark();
   const url = isDark ? (urls.dark ?? urls.light) : urls.light;
   if (url) {
     const img = new Image();
@@ -156,8 +174,11 @@ function apply(): void {
   document.documentElement.dataset.room = chosenRoom;
   if (chosenScenes) delete document.documentElement.dataset.scenes;
   else document.documentElement.dataset.scenes = 'off';
+  if (chosenTheme === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = chosenTheme;
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-    meta.content = BAR_COLORS[look][meta.media.includes('dark') ? 'dark' : 'light'];
+    const shade = chosenTheme === 'auto' ? (meta.media.includes('dark') ? 'dark' : 'light') : chosenTheme;
+    meta.content = BAR_COLORS[look][shade];
   }
   preloadTable(chosenTable);
   for (const listener of listeners) listener();
@@ -203,17 +224,27 @@ export function setScenes(next: boolean): void {
   apply();
 }
 
+export function setTheme(next: Theme): void {
+  chosenTheme = next;
+  try {
+    window.localStorage.setItem(THEME_KEY, next);
+  } catch {
+    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+  }
+  apply();
+}
 
-function subscribe(listener: () => void): () => void {
+export function subscribeLook(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-export const useChosenLook = (): Look => useSyncExternalStore(subscribe, () => chosen);
-export const useActiveLook = (): Look => useSyncExternalStore(subscribe, activeLook);
-export const useChosenTable = (): TableSurface => useSyncExternalStore(subscribe, () => chosenTable);
-export const useChosenRoom = (): RoomScene => useSyncExternalStore(subscribe, () => chosenRoom);
-export const useScenesOn = (): boolean => useSyncExternalStore(subscribe, () => chosenScenes);
+export const useChosenLook = (): Look => useSyncExternalStore(subscribeLook, () => chosen);
+export const useActiveLook = (): Look => useSyncExternalStore(subscribeLook, activeLook);
+export const useChosenTable = (): TableSurface => useSyncExternalStore(subscribeLook, () => chosenTable);
+export const useChosenRoom = (): RoomScene => useSyncExternalStore(subscribeLook, () => chosenRoom);
+export const useChosenTheme = (): Theme => useSyncExternalStore(subscribeLook, () => chosenTheme);
+export const useScenesOn = (): boolean => useSyncExternalStore(subscribeLook, () => chosenScenes);
 export const scenesEnabled = (): boolean => chosenScenes;
 export const contrastForcesPlain = (): boolean => contrastQuery.matches;
 
