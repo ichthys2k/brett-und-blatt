@@ -1,10 +1,10 @@
 import type { GameInfo } from '@brett-und-blatt/engine';
 
-/** Steckbrief (#2184): zwei Akte, allein, an einem Gerät oder online. */
+/** Steckbrief (#2184): drei Akte, allein, an einem Gerät oder online. */
 export const meta: GameInfo = {
   id: 'dragon-egg',
   name: 'Der Weg zum Drachenei',
-  description: 'Karten-Abenteuer für 1 bis 4: Gemeinsam bringt ihr Grummelige zum Lachen. Zwei Akte bis zum Drachenei.',
+  description: 'Karten-Abenteuer für 1 bis 4: Gemeinsam bringt ihr Grummelige zum Lachen. Drei Akte bis zum Drachenei.',
   emoji: '🥚',
   players: { min: 1, max: 4 },
   modes: ['solo', 'hotseat', 'online'],
@@ -18,7 +18,7 @@ export const meta: GameInfo = {
   howToPlay: [
     'Zuerst sucht sich jede und jeder einen Helden aus: Bär, Fuchs, Hase oder Biber. Jeder hat eigene Karten und einen eigenen Vorrat.',
     'Ihr wandert gemeinsam zum Drachenei: Wählt auf der Wegkarte das nächste Feld. Begegnungen, Märchen, Lagerfeuer, Händlerin, Schatz und Prüfung liegen am Weg, ganz oben wartet der Wächter.',
-    'Der Lauf hat zwei Akte. Hinter dem ersten Wächter ruht ihr euch aus, bekommt ein Andenken und eine seltene Karte zur Wahl und geht einen neuen Weg mit neuen Gegenübern.',
+    'Der Lauf hat drei Akte: Eichenhain, Hahnfeld und die Gezeitenbucht. Hinter den ersten beiden Wächtern ruht ihr euch aus, bekommt ein Andenken und eine seltene Karte zur Wahl und geht einen neuen Weg mit neuen Gegenübern.',
     'Gegenüber haben Grummel. Ist er weg, lachen sie und ziehen mit. Schafft ihr das bei allen, habt ihr gewonnen.',
     'Die Zettel über den Gegenübern zeigen, was sie als Nächstes tun und wen es trifft.',
     'Jede Karte kostet Tatendrang. Gelassenheit fängt ab, was euch den Mut nimmt, und hält bis zur nächsten Runde.',

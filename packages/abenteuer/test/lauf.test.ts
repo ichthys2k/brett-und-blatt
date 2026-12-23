@@ -191,10 +191,10 @@ describe('Inhalte', () => {
     expect(state.players[0]!.honey).toBe(gain === 'leftover' ? 2 : gain === 'card' ? 0 : 1);
   });
 
-  it('hat rund zehn Andenken, sechs Vorräte und fünfzehn Gegenüber mit Aussehen', () => {
+  it('hat rund zehn Andenken, sechs Vorräte und zweiundzwanzig Gegenüber mit Aussehen', () => {
     expect(Object.keys(KEEPSAKES).length).toBeGreaterThanOrEqual(10);
     expect(Object.keys(SNACKS)).toHaveLength(6);
-    expect(Object.keys(OPPONENTS)).toHaveLength(15);
+    expect(Object.keys(OPPONENTS)).toHaveLength(22);
     for (const foe of Object.values(OPPONENTS)) {
       expect(foe.look.length).toBeGreaterThan(20);
       for (const id of foe.cycle ?? []) expect(foe.moves.map((m) => m.id)).toContain(id);
@@ -225,7 +225,7 @@ describe('Inhalte', () => {
 describe('Balance des Laufs', () => {
   const RUNS = 200;
   for (const count of [1, 2, 3, 4]) {
-    it(`gewinnt der Bot zu ${count} etwa jeden zweiten Akt`, { timeout: 120_000 }, () => {
+    it(`gewinnt der Bot zu ${count} etwa jeden zweiten Lauf`, { timeout: 120_000 }, () => {
       let won = 0;
       for (let i = 0; i < RUNS; i++) if (play(count, `balance-${count}-${i}`).outcome === 'won') won++;
       console.log(`Lauf zu ${count}: ${((won / RUNS) * 100).toFixed(1)} % gewonnen`);

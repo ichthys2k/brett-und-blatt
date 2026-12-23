@@ -17,7 +17,9 @@ export type OpponentId =
   /** Wächter des Dracheneis. */
   | 'yawn-dragon'
   /** Zweiter Akt, mit dem Pfau als Prüfung und dem Küken als Wächter. */
-  | 'snail' | 'goose' | 'mole' | 'sheep' | 'peacock' | 'hatchling';
+  | 'snail' | 'goose' | 'mole' | 'sheep' | 'peacock' | 'hatchling'
+  /** Dritter Akt am Meer, mit dem Hai als Prüfung und dem Gezeitendrachen als Wächter. */
+  | 'crab' | 'jellyfish' | 'pufferfish' | 'seagull' | 'octopus' | 'shark' | 'tide-dragon';
 
 /** Tat, Haltung, Gewohnheit. */
 export type CardType = 'deed' | 'stance' | 'habit';
