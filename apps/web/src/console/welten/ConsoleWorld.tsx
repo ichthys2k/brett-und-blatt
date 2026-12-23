@@ -757,6 +757,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         roomBusy={roomBusy}
         copied={copied}
         onSound={(name, opts) => sound.play(name, opts)}
+        onSoundLoop={(name, volume) => sound.setLoop(name, volume)}
+        onSoundPreload={(names) => sound.preload(names)}
         onGameEvent={(name) => countWorldEvent(worldId, name)}
         {...(questChip !== undefined ? { quest: questChip } : {})}
         onOpenGame={(gameId, mode) => void handleOpenGame(gameId, mode)}

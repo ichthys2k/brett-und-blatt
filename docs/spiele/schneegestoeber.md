@@ -254,6 +254,25 @@ Karte „Achalm“ (23.12.2026, 1280 × 720, `__schneegestoeber.leistung()`; „
 | Schafstall mit Pferch | 34 / 59 200 | 46 / 63 400 |
 | Zwei Schlitten am Schafstall | 37 / 55 200 | 49 / 60 000 |
 
+## Klänge
+
+Zehn eigene Klänge (Auswahl Cornelius, 23.12.2026), Katalognamen `sg-…` in `packages/ui/src/audio/catalog.json`, Dateien nur im privaten Klang-Repo. Alles kommt aus dem Vergleich zweier Rahmen der eigenen Sicht (`src/ui/store.ts`), die Regeln wissen nichts davon.
+
+| Klang | Wann |
+|---|---|
+| `sg-wurf` | Ein neuer Ball des eigenen Squads (oder Teams) fliegt; wer geworfen hat, steht nicht im Rahmen |
+| `sg-treffer` | Ein Ball zerplatzt an einer Figur: selbst getroffen laut, eigener Treffer leiser, fremde am leisesten; auch bei Wärmeverlust durch Kälte. Beim Fangen nicht |
+| `sg-einschneien` | Eigene Figur; leiser Mitglieder des Squads, am leisesten Verbündete und sichtbare Fremde bis 40 m |
+| `sg-auftauen` | Eigene Figur oder von ihr aufgetautes Mitglied; leiser, wenn andere im Squad auftauen |
+| `sg-warmreiben` | Einmal zu Beginn von Auftauen (helfend oder selbst) und Einlösen einer Mütze |
+| `sg-landen` | Eigene Figur setzt nach dem Gleitflug auf |
+| `sg-schlitten-stopp` | Einmal, wenn die eigene Fahrt endet: angehalten, abgesprungen oder heruntergepurzelt. Vom stehenden Schlitten klingt das Absteigen wie ein Schritt |
+| `sg-schlitten-fahrt` (Schleife) | Eigene Figur auf fahrendem Schlitten, lauter mit dem Tempo; still, wenn die Runde angehalten ist |
+| `sg-sturm` (Schleife) | Ab 60 m vor dem Rand der sicheren Zone, im Sturm am lautesten; nicht während der Suchzeit |
+| `sg-lagerfeuer` (Schleife) | Bis 25 m vom nächsten Lagerfeuer |
+
+Die Lautstärken der Schleifen rechnet `loopLevels` (`src/ui/ambience.ts`), nachgeführt zehnmal je Sekunde über `SoundPlayer.setLoop` (`packages/ui/src/audio/sound.ts`; Rückrufe `onSoundLoop` und `onSoundPreload` in `apps/web/src/lib/worlds.ts`). Sie verstummen an Bord, als Eule, am Rundenende, beim Verlassen und bei verborgenem Reiter und folgen den Ton-Einstellungen. Vorab geladen werden nur die sieben kurzen Klänge, die Schleifen (rund 820 KB) erst beim ersten Ton. Test: `test/klang.test.ts`.
+
 ## Schnittstelle
 
 `createRound(Optionen)`, `stepRound(Stand, Eingaben)`, `viewFor(Stand, Squad)`, `roundResult(Stand)`, `createBots(Stand)`, `botInputs(Stand, Bots)`, `playBotRound(Stand)`, `RoundHost` (`src/net.ts`). Oberfläche in `src/ui/` (Einstieg `worldUi`), HUD als Daten in `src/hud.ts`.
@@ -548,7 +567,7 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 ## Offene Punkte zu den Schlitten
 
 - Noch nicht von Menschen gefahren: Tempo, Lenkung und Kamera sind nur in Bildern und mit gestellten Eingaben auf einem langsamen Rechner ohne Grafikkarte geprüft, nicht auf Gefühl und Flüssigkeit.
-- Kein Klang für Kufen, Aufsteigen und Rempler.
+- Aufsteigen und Rempler haben keinen eigenen Klang (Schritt im Schnee bzw. Bremsklang).
 - Allein fahren Bots selten (rund 5 % der Figuren): Oft lohnt der Umweg nicht oder ein Fremder ist nahe.
 - Der Mitfahrer sieht den Schlitten um etwa einen Rahmen verzögert.
 - Ein Bot kann an einem Baum am Hang selten bis zu einer Minute hängen (zu Fuß, siehe Kennzahlen).

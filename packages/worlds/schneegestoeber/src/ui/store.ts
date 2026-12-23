@@ -7,6 +7,7 @@ import { PHRASES, type FigureState, type PingKind, type Sled, type SledKind } fr
 import type { Ack, Held } from '../net';
 import { Predictor, SNAP, createTrack, retarget, stepTrack, type Track } from '../predict';
 import { busyOf, helpersOf, type Busy, type SquadView } from '../view';
+import { LOOPS, loopLevels, type LoopName } from './ambience';
 
 /*
  * Zwischenspeicher zwischen Rahmen (höchstens 20 je Sekunde) und Bildschleife: weiche Bewegung, Schnee-Puffs, weißer
@@ -83,6 +84,8 @@ export interface Note {
 export interface StoreHooks {
   note: (n: Note) => void;
   sound: (name: SoundName, volume?: number) => void;
+  /** Lautstärke eines Dauerklangs; 0 beendet ihn. */
+  loop: (name: LoopName, volume: number) => void;
 }
 
 export const PING_TEXT: Readonly<Record<PingKind, string>> = { hier: 'Hier', dahin: 'Dahin', gesehen: 'Gesehen', hilfe: 'Hilfe' };
@@ -92,6 +95,17 @@ const FLASH_SECONDS = 1;
 const THROW_SECONDS = 0.5;
 /** So nah am neuen Ball steht, wer ihn geworfen hat. */
 const THROW_NEAR = 3.5;
+/** So nah (m) ist das Einschneien anderer Figuren zu hören, die man sieht. */
+const SNOWED_HEAR = 40;
+/** Abstand (s), in dem die Dauerklänge nachgeführt werden, und ab wann ohne neuen Rahmen die Runde als angehalten gilt (ms). */
+const LOOP_EVERY = 0.1;
+const STALE_MS = 700;
+/** Ab diesem Tempo (m/s) gilt die eigene Fahrt als begonnen, darunter als zu Ende; dazwischen ändert sich nichts. */
+const SLED_GO = 2.5;
+const SLED_HALT = 0.4;
+
+/** Wird hier jemand warmgerieben: Die Figur hilft, löst eine Mütze ein oder wird selbst aufgetaut. */
+const rubbing = (v: SquadView, id: number): boolean => helpersOf([...v.own, ...v.friends]).has(id) || v.own.some((f) => f.id === id && (f.redeemT > 0 || f.thaw !== null));
 
 export class ClientStore {
   view: SquadView | null = null;
@@ -119,7 +133,10 @@ export class ClientStore {
   version = 0;
   private lastEmit = 0;
   private readonly listeners = new Set<() => void>();
-  hooks: StoreHooks = { note: () => undefined, sound: () => undefined };
+  hooks: StoreHooks = { note: () => undefined, sound: () => undefined, loop: () => undefined };
+  private loopT = 0;
+  /** Ist der eigene Schlitten in Fahrt gekommen? Dann klingt das Anhalten einmal. */
+  private sliding = false;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -135,6 +152,7 @@ export class ClientStore {
     this.tracks = [];
     this.puffs = [];
     this.spectate = 0;
+    this.sliding = false;
     this.predictor?.reset();
     this.emit();
   }
@@ -250,6 +268,11 @@ export class ClientStore {
     const { note, sound } = this.hooks;
     const now = new Set(b.balls.map((x) => x.id));
     const age = (performance.now() - this.at) / 1000;
+    const [was, self] = [a, b].map((v) => v.own.find((f) => f.id === me));
+    // Ein Ball mehr mitten in der Abklingzeit, ohne zu formen: gefangen.
+    const caught = Boolean(was && self && self.balls > was.balls && was.packT === 0 && self.packT === 0 && self.catchCooldown > 0);
+    /** Der Aufschlag bei der eigenen Figur klingt je Rahmen nur einmal. */
+    let thud = false;
     for (const ball of a.balls) {
       if (now.has(ball.id)) continue;
       const p = { x: ball.x + ball.vx * Math.max(0.05, age), y: Math.max(0.1, ball.y + ball.vy * 0.05), z: ball.z + ball.vz * Math.max(0.05, age), age: 0 };
@@ -257,7 +280,11 @@ export class ClientStore {
       for (const actor of this.actors.values()) {
         if (Math.hypot(actor.x - p.x, actor.z - p.z) < 1.4 && Math.abs(actor.y + 1 - p.y) < 1.6 && actor.state === 'up') {
           actor.flash = FLASH_SECONDS;
-          sound('wasser-platschen', actor.id === me ? 0.6 : 0.25);
+          if (actor.id !== me) sound('sg-treffer', ball.own ? 0.4 : 0.2);
+          else if (!caught) {
+            thud = true;
+            sound('sg-treffer', 0.6);
+          }
           break;
         }
       }
@@ -265,7 +292,7 @@ export class ClientStore {
     const known = new Set(a.balls.map((x) => x.id));
     for (const ball of b.balls) {
       if (known.has(ball.id)) continue;
-      if (ball.own) sound('zielen', 0.3);
+      if (ball.own) sound('sg-wurf', 0.4);
       // Wer hat geworfen? Der Rahmen sagt es nicht; die nächste Figur auf der passenden Seite macht die Wurfbewegung.
       let best: Actor | null = null;
       let near = THROW_NEAR;
@@ -284,23 +311,25 @@ export class ClientStore {
         const actor = this.actors.get(f.id);
         if (actor) actor.flash = FLASH_SECONDS;
         note({ text: f.clothing < o.clothing ? 'Kleidung fängt Treffer ab.' : 'Brr! Eine Stufe kälter.', tone: 'warning' });
-        sound('treffer', 0.5);
+        if (!thud) sound('sg-treffer', 0.6);
       }
       if (f.state !== o.state) {
-        if (f.state === 'snowed') note({ text: mine ? 'Du bist eingeschneit.' : 'Mitglied eingeschneit!', tone: 'warning' });
+        if (f.state === 'snowed') {
+          note({ text: mine ? 'Du bist eingeschneit.' : 'Mitglied eingeschneit!', tone: 'warning' });
+          sound('sg-einschneien', mine ? 0.7 : 0.35);
+        }
         else if (o.state === 'snowed' && f.state === 'up') {
           note({ text: mine ? 'Aufgetaut! Weiter geht’s.' : 'Aufgetaut!', tone: 'success' });
-          sound('sieg', 0.3);
+          sound('sg-auftauen', mine || o.thaw?.by === me ? 0.6 : 0.35);
         } else if (f.state === 'out') note({ text: mine ? 'Du bist ausgeschieden.' : 'Mitglied ausgeschieden.', tone: 'warning' });
         else if (o.state === 'out' && f.state === 'gliding') {
           note({ text: mine ? 'Du bist zurück!' : 'Dein Mitglied ist zurück!', tone: 'success' });
           sound('sieg', 0.3);
         }
-        else if (f.state === 'up' && o.state === 'gliding' && mine) sound('schritt-schnee', 0.6);
+        else if (f.state === 'up' && o.state === 'gliding' && mine) sound('sg-landen', 0.6);
       }
       if (mine && f.dazeT > o.dazeT) {
         note({ text: 'Hoppla! Du bist vom Schlitten gepurzelt.', tone: 'info' });
-        sound('schritt-schnee', 0.6);
       } else if (mine && f.sled >= 0 && o.sled < 0) sound('schritt-schnee', 0.5);
       if (mine) {
         const count = (x: typeof f) => x.bar.reduce((n, s) => n + (s ? s.count : 0), 0) + x.clothing;
@@ -310,8 +339,7 @@ export class ClientStore {
           sound('stein-setzen', 0.5);
         }
         if (f.balls > o.balls) {
-          // Ein Ball mehr mitten in der Abklingzeit, ohne zu formen: gefangen.
-          if (o.packT === 0 && f.packT === 0 && f.catchCooldown > 0) {
+          if (caught) {
             note({ text: 'Gefangen! Ein Ball mehr.', tone: 'success' });
             sound('stein-setzen', 0.5);
           } else sound('schritt-schnee', 0.35);
@@ -319,6 +347,9 @@ export class ClientStore {
         if (f.caps.length > o.caps.length) note({ text: 'Mütze dabei! Ab zum Lagerfeuer.', tone: 'success' });
       }
     }
+    this.hearOthers(a, b, me);
+    if (rubbing(b, me) && !rubbing(a, me)) sound('sg-warmreiben', 0.5);
+    this.hearSled(b, was?.sled ?? -1, self);
     if (a.phase !== b.phase && b.phase === 'flight') sound('los-pfiff', 0.5);
     if (b.phase === 'play' && a.storm.stage !== b.storm.stage && b.storm.stage === 'shrink') {
       note({ text: 'Der Sturm zieht sich zu.', tone: 'warning' });
@@ -340,9 +371,51 @@ export class ClientStore {
     if (a.place === 0 && b.place > 0) sound(b.place === 1 ? 'sieg' : 'niederlage', 0.6);
   }
 
+  /** Einschneien und Auftauen bei Verbündeten und sichtbaren Fremden in der Nähe. */
+  private hearOthers(a: SquadView, b: SquadView, me: number): void {
+    const self = b.own.find((f) => f.id === me);
+    if (!self) return;
+    const old = new Map([...a.friends, ...a.others].map((o) => [o.id, o]));
+    const thawed = new Set(a.friends.filter((f) => f.thaw?.by === me).map((f) => f.id));
+    for (const o of [...b.friends, ...b.others]) {
+      const state = old.get(o.id)?.state;
+      if (state === 'up' && o.state === 'snowed' && Math.hypot(o.x - self.x, o.z - self.z) < SNOWED_HEAR) this.hooks.sound('sg-einschneien', 0.25);
+      else if (state === 'snowed' && o.state === 'up' && thawed.has(o.id)) this.hooks.sound('sg-auftauen', 0.6);
+    }
+  }
+
+  /** Einmal der Bremsklang, wenn die eigene Fahrt endet: angehalten, in voller Fahrt abgestiegen oder heruntergepurzelt. */
+  private hearSled(view: SquadView, before: number, me: SquadView['own'][number] | undefined): void {
+    const sled = me && me.sled >= 0 ? view.sleds.find((s) => s.id === me.sled) : undefined;
+    if (sled && sled.v > SLED_GO) this.sliding = true;
+    else if (sled ? sled.v < SLED_HALT : true) {
+      // Eingeschneit vom Schlitten: Dafür gibt es schon einen Klang.
+      if (this.sliding && me?.state === 'up') this.hooks.sound('sg-schlitten-stopp', 0.5);
+      else if (!sled && before >= 0 && me?.state === 'up') this.hooks.sound('schritt-schnee', 0.4);
+      this.sliding = false;
+    }
+  }
+
+  /** Alle Dauerklänge aus (Runde verlassen, Reiter verborgen). */
+  silence(): void {
+    for (const name of LOOPS) this.hooks.loop(name, 0);
+  }
+
+  private stepLoops(dt: number): void {
+    this.loopT -= dt;
+    if (this.loopT > 0) return;
+    this.loopT = LOOP_EVERY;
+    if (!this.view) return this.silence();
+    const levels = loopLevels(this.view, this.me);
+    // Allein hält ein offenes Fenster die Runde an, dann gleiten auch die Kufen nicht.
+    if (performance.now() - this.at > STALE_MS) levels['sg-schlitten-fahrt'] = 0;
+    for (const name of LOOPS) this.hooks.loop(name, levels[name]);
+  }
+
   /** Je Bild: Bewegung nachführen, Belag und Puffs altern. */
   step(dt: number): void {
     const view = this.view;
+    this.stepLoops(dt);
     if (view) this.predictor?.advance({ map: view.map, walls: view.walls, mode: view.mode }, this.held(), dt);
     const mine = this.predictor?.spot() ?? null;
     for (const a of this.actors.values()) {

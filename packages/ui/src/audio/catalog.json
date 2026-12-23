@@ -249,5 +249,15 @@
   "kenney-wuerfel-werfen": { "file": "kenney_wuerfel_werfen.mp3", "gain": 0.85 },
   "kenney-chips-setzen": { "file": "kenney_chips_setzen.mp3", "gain": 0.85 },
   "kenney-landen": { "file": "kenney_landen.mp3", "gain": 0.85 },
-  "kenney-abbauen-holz": { "file": "kenney_abbauen_holz.mp3", "gain": 0.85 }
+  "kenney-abbauen-holz": { "file": "kenney_abbauen_holz.mp3", "gain": 0.85 },
+  "sg-wurf": { "file": "sg_wurf.mp3", "end": 0.3, "gain": 0.9 },
+  "sg-treffer": { "file": "sg_treffer.mp3", "end": 0.3, "gain": 0.9 },
+  "sg-einschneien": { "file": "sg_einschneien.mp3", "end": 2.25, "gain": 0.9 },
+  "sg-auftauen": { "file": "sg_auftauen.mp3", "end": 2.35, "gain": 0.9 },
+  "sg-warmreiben": { "file": "sg_warmreiben.mp3", "end": 1.36, "gain": 0.9 },
+  "sg-landen": { "file": "sg_landen.mp3", "end": 2.44, "gain": 0.9 },
+  "sg-schlitten-stopp": { "file": "sg_schlitten_stopp.mp3", "end": 2.14, "gain": 0.9 },
+  "sg-schlitten-fahrt": { "file": "sg_schlitten_fahrt.mp3" },
+  "sg-sturm": { "file": "sg_sturm.mp3" },
+  "sg-lagerfeuer": { "file": "sg_lagerfeuer.mp3" }
 }
