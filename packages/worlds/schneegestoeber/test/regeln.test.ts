@@ -370,7 +370,7 @@ describe('Sieg', () => {
     run(s, DT);
     const result = roundResult(s)!;
     expect(result.squads.map((q) => q.place).sort()).toEqual([1, 2, 3]);
-    expect(result.squads[result.winner]!.place).toBe(1);
+    expect(result.squads[result.winner!]!.place).toBe(1);
     expect(Object.keys(result.figures[0]!).sort()).toEqual(['hits', 'id', 'squad', 'thawed']);
   });
 

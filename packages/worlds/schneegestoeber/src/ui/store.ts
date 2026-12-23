@@ -25,6 +25,7 @@ export interface Actor {
   track: Track;
   vx: number;
   vz: number;
+  /** Eigenes Squad oder verbündet. */
   own: boolean;
   umbrella: boolean;
   /** Restzeit des weißen Belags (s). */
@@ -149,7 +150,7 @@ export class ClientStore {
 
   apply(seenView: SquadView, me: number, ack?: Ack): void {
     const shown = (by: number): boolean => {
-      const member = seenView.own.find((f) => f.id === by)?.by;
+      const member = (seenView.own.find((f) => f.id === by) ?? seenView.friends.find((f) => f.id === by))?.by;
       return !member || by === me || !this.hidden(member);
     };
     const view: SquadView = { ...seenView, pings: seenView.pings.filter((p) => shown(p.by)), says: seenView.says.filter((p) => shown(p.by)) };
@@ -160,9 +161,9 @@ export class ClientStore {
     if (before) this.gap += (Math.min(0.4, (now - this.at) / 1000) - this.gap) * 0.1;
     this.at = now;
     const mine = view.own.find((f) => f.id === me);
-    if (mine) this.predictor?.correct({ map: view.map, walls: view.walls }, mine, ack, view.sleds);
+    if (mine) this.predictor?.correct({ map: view.map, walls: view.walls, mode: view.mode }, mine, ack, view.sleds);
     if (before) this.compare(before, view, me);
-    const helping = helpersOf(view.own);
+    const helping = helpersOf([...view.own, ...view.friends]);
     const seen = new Set<number>();
     const put = (id: number, squad: number, state: FigureState, x: number, y: number, z: number, yaw: number, own: boolean, umbrella: boolean, busy: Busy): void => {
       seen.add(id);
@@ -175,6 +176,7 @@ export class ClientStore {
       Object.assign(a, { squad, state, own, umbrella, busy });
     };
     for (const f of view.own) if (f.state !== 'out') put(f.id, f.squad, f.state, f.x, f.y, f.z, f.yaw, true, f.shield >= 0, busyOf(f, helping));
+    for (const o of view.friends) if (o.state !== 'out') put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, true, o.umbrella, o.busy);
     for (const o of view.others) put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, false, o.umbrella, o.busy);
     for (const id of this.actors.keys()) if (!seen.has(id)) this.actors.delete(id);
     this.applySleds(view.sleds);
@@ -325,7 +327,7 @@ export class ClientStore {
     if (b.drops.length > a.drops.length) note({ text: 'Ein Paketballon sinkt. Schau auf die Karte.', tone: 'info' });
     for (const p of b.pings) {
       if (p.by !== me && !a.pings.some((q) => q.by === p.by && q.x === p.x && q.z === p.z)) {
-        note({ text: `Squad zeigt: ${PING_TEXT[p.kind]}`, tone: 'info' });
+        note({ text: `${b.friends.some((f) => f.id === p.by) ? 'Team' : 'Squad'} zeigt: ${PING_TEXT[p.kind]}`, tone: 'info' });
         sound('schnellnachricht', 0.4);
       }
     }
@@ -341,7 +343,7 @@ export class ClientStore {
   /** Je Bild: Bewegung nachführen, Belag und Puffs altern. */
   step(dt: number): void {
     const view = this.view;
-    if (view) this.predictor?.advance({ map: view.map, walls: view.walls }, this.held(), dt);
+    if (view) this.predictor?.advance({ map: view.map, walls: view.walls, mode: view.mode }, this.held(), dt);
     const mine = this.predictor?.spot() ?? null;
     for (const a of this.actors.values()) {
       const [ox, oz] = [a.x, a.z];

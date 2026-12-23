@@ -1,6 +1,7 @@
 import type { RngState } from '@brett-und-blatt/engine';
 import type { Area, Box, MapSpec } from './map';
 import type { ItemType, Rarity } from './items';
+import type { ModeId } from './tuning';
 
 /* Spielstand als reines JSON; `stepRound` ändert ihn an Ort und Stelle. */
 
@@ -156,7 +157,7 @@ export interface Ball {
 }
 
 export interface Storm {
-  /** Index in `STORM_STEPS`; gleich der Länge, wenn alles zugezogen ist. */
+  /** Index in den Sturmschritten der Spielart (`modeTune(mode).storm`); gleich der Länge, wenn alles zugezogen ist. */
   step: number;
   stage: 'wait' | 'shrink' | 'done';
   /** Restzeit der Stufe. */
@@ -226,6 +227,9 @@ export interface RoundState {
   /** Teil der Karte, in dem gespielt wird; außerhalb herrscht von Anfang an Sturm. */
   area: Area;
   squadSize: SquadSize;
+  mode: ModeId;
+  /** Gemeinsam gegen Bots: Die ersten so vielen Squads sind ein Team. Sonst 0. */
+  allies: number;
   botLevel: BotLevelId;
   tick: number;
   phase: Phase;
@@ -245,6 +249,7 @@ export interface RoundState {
   says: Say[];
   bells: Bell[];
   nextId: number;
+  /** Sieger-Squad; `null` während der Runde und wenn das Team gegen die Bots verloren hat. */
   winner: number | null;
   stats: RoundStats;
 }

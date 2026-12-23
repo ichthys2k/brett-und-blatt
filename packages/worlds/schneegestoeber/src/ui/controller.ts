@@ -156,7 +156,7 @@ export class Controller {
     if (help) return { kind: help };
     const far = (p: Vec2): number => Math.hypot(p.x - me.x, p.z - me.z);
     const item = view.items.filter((i) => far(i) <= T.PICKUP_REACH && canReach(view.map, me, i)).sort((a, b) => far(a) - far(b))[0];
-    const sled = sledInReach(view.map, view.sleds, me, (id) => view.own.find((f) => f.id === id)?.squad);
+    const sled = sledInReach(view.map, view.sleds, me, (id) => ([...view.own, ...view.friends].some((f) => f.id === id) ? me.squad : undefined));
     if (sled && (!item || far(sled) < far(item))) return { kind: 'sled', sled };
     return item ? { kind: 'item', item } : null;
   }
@@ -166,13 +166,14 @@ export class Controller {
     const view = this.store.view;
     if (!view || me.state !== 'up' || me.sled >= 0) return null;
     const near = (p: Vec2, r: number): boolean => (p.x - me.x) ** 2 + (p.z - me.z) ** 2 <= r * r;
-    if (view.own.some((m) => m.id !== me.id && m.state === 'snowed' && near(m, T.THAW_REACH))) return 'thaw';
-    if (me.caps.length > 0 && view.storm.step < T.RETURN_STEPS && view.map.campfires.some((c) => near(c, T.REDEEM_REACH))) return 'redeem';
+    if ([...view.own, ...view.friends].some((m) => m.id !== me.id && m.state === 'snowed' && near(m, T.THAW_REACH))) return 'thaw';
+    if (me.caps.length > 0 && view.storm.step < T.modeTune(view.mode).returnSteps && view.map.campfires.some((c) => near(c, T.REDEEM_REACH))) return 'redeem';
     return null;
   }
 
   nextMate(): void {
-    const mates = this.store.view?.own.filter((m) => m.state !== 'out') ?? [];
+    const view = this.store.view;
+    const mates = view ? [...view.own, ...view.friends].filter((m) => m.state !== 'out') : [];
     if (mates.length === 0) return;
     const i = mates.findIndex((m) => m.id === this.store.spectate);
     this.store.spectate = mates[(i + 1) % mates.length]!.id;
@@ -219,7 +220,7 @@ export class Controller {
       this.queue.ping = { x: me.x, z: me.z, kind: 'hilfe' };
       return;
     }
-    const from = me.state === 'out' ? (view.own.find((m) => m.id === this.store.spectate) ?? me) : me;
+    const from = me.state === 'out' ? ([...view.own, ...view.friends].find((m) => m.id === this.store.spectate) ?? me) : me;
     const inSight = <P extends Vec2>(list: readonly P[], range: number, cone: number): P | undefined =>
       list
         .filter((p) => {

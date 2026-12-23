@@ -2,7 +2,7 @@
  * Netz und Rechenzeit von „Schneegestöber“ messen, ohne Browser (docs/spiele/schneegestoeber.md, Abschnitt „Netz“):
  * eine ganze Bot-Runde, in der jede Figur als Mitglied zählt. Die Leitung rechnet, packt für alle Gäste Rahmen (10 je Sekunde)
  * und alle 5 s den Übergabe-Stand für ihre Nachfolge.
- * Aufruf: node scripts/schneegestoeber-netz.mjs [Karte] [Plätze, Standard 32] [Squad-Größe, Standard 1]
+ * Aufruf: node scripts/schneegestoeber-netz.mjs [Karte] [Plätze, Standard 32] [Squad-Größe, Standard 1] [Spielart] [Menschen, Standard alle]
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -20,9 +20,12 @@ if (map.relief) await G.installRelief(map.relief, readFileSync(`${root}packages/
 const slots = Number(process.argv[3] ?? 32);
 const squadSize = Number(process.argv[4] ?? 1);
 
-const roster = Array.from({ length: slots }, (_, i) => ({ id: `m${i}`, name: `Mitglied ${i}` }));
-const host = G.RoundHost.create({ squadSize, botLevel: 'mittel', slots, map: map.id }, roster, 'messung');
-const bots = host.state.figures.map((f) => G.createBot('messung', f.id, f.squad, 'mittel'));
+const mode = process.argv[5] ?? 'klassisch';
+const people = Number(process.argv[6] ?? slots);
+
+const roster = Array.from({ length: people }, (_, i) => ({ id: `m${i}`, name: `Mitglied ${i}` }));
+const host = G.RoundHost.create({ squadSize, botLevel: 'mittel', slots, map: map.id, mode }, roster, 'messung');
+const bots = host.state.figures.map((f) => G.botFor(host.state, f));
 const writers = roster.map((_, i) => new G.FrameWriter(i));
 const step = [];
 const frames = [];
@@ -71,8 +74,8 @@ const show = (list, digits = 2) => {
   return `Mittel ${mean.toFixed(digits)}, 99 % unter ${list[Math.floor(list.length * 0.99)].toFixed(digits)}, höchstens ${list.at(-1).toFixed(digits)}`;
 };
 const kb = (n) => `${(n / 1000).toFixed(1)} kB/s`;
-const guests = slots - 1;
-console.log(`${map.name}, ${slots} Plätze, Squads zu ${squadSize}, ${(warm / 60).toFixed(1)} min`);
+const guests = people - 1;
+console.log(`${G.MODES[mode].name}, ${map.name}, ${host.state.figures.length} Plätze, ${people} Menschen, Squads zu ${host.state.squadSize}, ${(warm / 60).toFixed(1)} min`);
 console.log(`Schritt mit allen Bots (ms):            ${show(step)}`);
 console.log(`Sichten und Rahmen für ${guests} Gäste (ms): ${show(frames)}`);
 console.log(`Rahmen als Nachricht (Byte):            ${show(sizes, 0)}`);

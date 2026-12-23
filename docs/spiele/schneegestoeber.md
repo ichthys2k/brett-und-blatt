@@ -1,6 +1,6 @@
 # Schneegestöber (Arbeitstitel)
 
-Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die erste Geländekarte „Uracher Kessel“ (S4/S5 in klein) mit begehbaren Orten, dazu Schlitten (S9, erster Teil)** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
+Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die erste Geländekarte „Uracher Kessel“ (S4/S5 in klein) mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und drei Spielarten** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 
 ## Ziel
 
@@ -9,7 +9,7 @@ Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen, dem
 ## Jugendschutz-Linie
 
 - Schneebälle statt Waffen; wer keine Wärme mehr hat, ist **eingeschneit** und kann aufgetaut werden. Kein Schaden, kein Blut, keine Verletzung.
-- Fremde sehen nur Zeichen und feste Sätze, nie Freitext oder Sprache (`docs/jugendschutz.md`). Zeig-Zeichen im Regelkern sind vier feste Arten, gehen nur ans eigene Squad und sind ratenbegrenzt.
+- Fremde sehen nur Zeichen und feste Sätze, nie Freitext oder Sprache (`docs/jugendschutz.md`). Zeig-Zeichen im Regelkern sind vier feste Arten, gehen nur ans eigene Squad (in „Gemeinsam gegen Bots“ ans ganze Team) und sind ratenbegrenzt.
 - Keine Abschussliste: Es wird nirgends festgehalten, wer wen getroffen hat. Das Ergebnis nennt den Platz je Squad und je Figur nur eigene Werte (Treffer, aufgetaut).
 - In Oberflächentexten keine Wörter wie Waffe, Munition, Kampf, Angriff.
 - „Würfe treffen Figuren“ und „Ausscheiden“ gelten nach Cornelius' Entscheidung vom 22.12.2026 für diesen Modus. Der Wurf-Baustein `welt3d/light/throwable.ts` (Ziele sind sonst Dinge) liefert hier nur die Flugbahn.
@@ -78,6 +78,34 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Ballon | 1–2 Abwürfe je Runde zwischen Spielminute 2,5 und 7 im nächsten Kreis, 20 s Sinkzeit, vier Funde der Stufen 3–4. |
 | Sieg | Letztes Squad mit einer warmen Figur. Gleichzeitiges Ausscheiden: Treffer und Hilfen, sonst Los. |
 | Sicht | Eigenes Squad ganz; Fremde bis 250 m ohne Deckung oder Wolke dazwischen (nur Ort, Blick, Zustand, Schirm); Funde in 60 m; Sturm, Ballons und Route immer. Kein Zufallszustand, kein Startwert. |
+
+### Spielarten
+
+Gewählt in der Aufstellung (`RoundSetup.mode`), Zahlen als Daten je Spielart in `MODES` am Ende von `src/tuning.ts`. Fehlt das Feld (ältere Geräte), gilt „Klassisch“; Unbekanntes lehnt `acceptWire` ab. Die Tabelle oben beschreibt „Klassisch“; `test/klassisch.test.ts` vergleicht drei ganze Runden Schritt für Schritt mit dem Stand vor den Spielarten.
+
+| | Klassisch | Kurze Runde | Gemeinsam gegen Bots |
+|---|---|---|---|
+| Ziel | letztes Squad | letztes Squad | kein Bot-Squad mehr übrig, mindestens ein Mensch noch dabei |
+| Ausschnitt (Uracher Kessel) | 2 / 2,8 km | 1,1 km mit mindestens 2 Orten, mit 32 Plätzen 1,5 km mit 3 | wie Klassisch |
+| Flug | 30 s | 20 s | 30 s |
+| Sturm, Warten/Zuziehen (s) | 120/90 … 30/40 | 80/60, 45/45, 40/35, 40/30, 40/30, 35/40 | wie Klassisch |
+| Durchmesser der Kreise | 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 | 0,65 / 0,35 / 0,16 / 0,07 / 0,03 / 0 | wie Klassisch |
+| Wärmestufe im Sturm je | 24 / 18 / 13 / 9 / 7 / 5 s | 36 / 24 / 13 / 9 / 7 / 5 s | wie Klassisch |
+| Funde | – | 1,4-fach je Ort, 2-fach lose | wie Klassisch |
+| Rückkehr am Feuer | Sturmschritt 1–3 | Sturmschritt 1–3 | Sturmschritt 1–3 |
+| Squads | 1, 2 oder 4 | 1, 2 oder 4 | immer 4 |
+
+**Gemeinsam gegen Bots:**
+
+- Alle Menschen im Raum sind ein Team aus so vielen Squads zu viert wie nötig (`RoundState.allies` = Zahl der ersten Squads im Team), Lücken füllen Bot-Mitglieder der Stufe „mittel“. Die gewählte Stufe gilt den Bot-Squads. Allein spielst du mit drei Bot-Mitgliedern.
+- Das Team belegt höchstens drei Viertel der Plätze; sind mehr Menschen da, wachsen die Plätze (`planOf`), bei mehr als 24 schauen die übrigen zu.
+- Verbündete Squads treffen sich nicht, landen am selben Ort, sehen einander immer (Karte und Minikarte: türkis) und tauen sich gegenseitig auf. Mützen löst jedes Team-Mitglied ein. Marken gehen ans ganze Team, feste Sätze nur ans eigene Squad.
+- Vorbei ist die Runde, sobald kein Bot-Squad mehr da ist (gewonnen) oder der letzte Mensch ausscheidet (verloren, auch wenn noch Bot-Mitglieder stehen). Passiert beides im selben Schritt, ist sie verloren.
+- Ausgleich (`coopStart`): Kleidung beim Start soll „mittel“ in Reichweite von 35 bis 60 % halten. Ein einzelnes Team-Squad startet mit 4 (16 Plätze) oder 5 (32 Plätze) abgefangenen Treffern, bei mehreren Team-Squads starten stattdessen die Bot-Squads damit. Mit 8 Plätzen gibt es keinen Ausgleich.
+- Bots kennen keinen Unterschied zwischen Menschen und Bots.
+- Die Ergebniskarte nennt nur Summen des Teams (Bot-Squads, Treffer, Aufgetaut), keine Namen und keine Reihenfolge.
+
+Nur in den beiden neuen Arten: Ab Sturmschritt 4 formen Bots auch nah an Fremden Bälle (`tightFrom`; sonst stehen im engen Kreis alle ohne Ball da und nur der Sturm entscheidet), und wer zwischen Wand und Möbel klemmt, kommt frei (`unjam`, siehe offene Punkte).
 
 ### Schlitten
 
@@ -196,6 +224,18 @@ Mit den Bauten (23.12.2026, gleicher Aufruf; vorher → nachher am selben Tag au
 
 Mit Schlitten (23.12.2026, je eine Runde, allein / zu viert): Rahmen im Mittel 303 / 508 Byte, höchstens 2302 / 4179 (vorher 325 / 502 und 2217 / 4023); ein Gast empfängt 3,0 / 5,1 kB/s, die Leitung sendet 116 / 180 kB/s mit Übergabe, weiter sechs Teile je Stand. Schritt mit allen Bots im Mittel 0,25 / 0,38 ms.
 
+Mit Spielarten (23.12.2026, `… <Karte> <Plätze> <Squad-Größe> <Spielart> <Menschen>`, je eine Runde, Uracher Kessel; Grenze je Rahmen 8000 Byte):
+
+| Aufbau | Rahmen Mittel / höchstens | Gast empfängt | Leitung sendet | Übergabe |
+|---|---|---|---|---|
+| Klassisch, 32, allein / zu viert | 303 / 2302 · 508 / 4179 Byte | 3,0 · 5,1 kB/s | 116 · 180 kB/s | 6 Teile |
+| Kurze Runde, 32, allein / zu viert | 352 / 2716 · 680 / 4219 | 3,5 · 6,8 | 130 · 232 | 7 |
+| Gemeinsam, 16, 4 Menschen | 568 / 3864 | 5,7 | 26 | 4 |
+| Gemeinsam, 32, 8 Menschen | 820 / 4250 | 8,2 | 79 | 6 |
+| Gemeinsam, 32, 24 Menschen | 1036 / 4903 | 10,4 | 259 | 7 |
+
+In „Klassisch“ hat der Rahmen keine neuen Felder. Verbündete stehen gepackt darin, ferne seltener aufgefrischt. Die Übergabe trägt Spielart und Team. Mit zwei Browsern und vier Statisten am lokalen Server geprüft: Der Gast sieht die gewählte Spielart, beide sind im selben Team, und nach dem Weggang der Leitung läuft die gemeinsame Runde weiter.
+
 Ein Nachfolger empfängt zusätzlich knapp 5 kB/s (sechs Teile je Stand). Der höchste Wert je Schritt ist ein einzelner Aussetzer, vermutlich beim ersten Aufbau des Wegrasters.
 
 Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echtes WebRTC, alles auf einem Rechner):
@@ -235,7 +275,7 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 
 ## Prüfen
 
-`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende; an Schauplätzen `strasse`, `haus`, `oben`, `scheune`, `turm`, `ruine`, `bergfried`, `hoehle`, `eingang`, `wasserfall`, `wald`, `feld`; mit Schlitten `schlitten`, `fahrt`, `zuzweit`, `rempler`). Fahrregeln, Netz, Vorhersage und Bots auf Schlitten prüft `test/schlitten.test.ts`. Bauten in den Regeln prüft `test/orte.test.ts`, einzelne Häuser stellt `withBuilding` auf eine Prüfwiese.
+`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Die Controller-Probe geht in jeder Spielart alle Zeilen der Aufstellung hinunter und hinauf (`PROBE_BREITE`, `PROBE_HOEHE` für andere Bildgrößen). Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende; an Schauplätzen `strasse`, `haus`, `oben`, `scheune`, `turm`, `ruine`, `bergfried`, `hoehle`, `eingang`, `wasserfall`, `wald`, `feld`; mit Schlitten `schlitten`, `fahrt`, `zuzweit`, `rempler`). Fahrregeln, Netz, Vorhersage und Bots auf Schlitten prüft `test/schlitten.test.ts`. Bauten in den Regeln prüft `test/orte.test.ts`, einzelne Häuser stellt `withBuilding` auf eine Prüfwiese.
 
 ## Kennzahlen der Bot-Runden
 
@@ -251,6 +291,31 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 | Siegquote je Squad nach Landeort (`hot` / `town` / `village`) | 5,8 / 5,9 / 4,9 % |
 
 Damit keine Runde unter 8 Minuten endet, werfen die Bots absichtlich ungenau (Streuung 0,34 im Bogenmaß, erst ab 13 m bei „mittel“); mit genauen Bots waren Runden nach 6–8 Minuten vorbei. Die vorgegebenen Sturmzeiten bleiben. Viele Runden gehen jetzt bis zum Ende des Sturms; das ist mit Menschen neu zu messen. Im Test laufen nur 9 Runden (200 wären für die CI zu langsam).
+
+### Spielarten
+
+`node scripts/schneegestoeber-runden.mjs 30 <Stufe> uracher-kessel <Plätze> <Squad-Größe> <Spielart> <Menschen>`, je 30 Runden, 23.12.2026. Klassisch ist unverändert (16 Plätze: allein 12,9 min, zu viert 14,0 min, alle Werte wie unter „Mit Schlitten“).
+
+Kurze Runde, Stufe mittel (Ziel: 7 bis 9 min im Mittel):
+
+| Kennzahl | 8, allein | 8, zu viert | 16, allein | 16, zu viert | 32, allein | 32, zu viert |
+|---|---|---|---|---|---|---|
+| Dauer Mittel (min) | 7,4 | **6,4** | 8,0 | 7,1 | 8,1 | 8,0 |
+| Kürzeste–längste (min) | 3,8–9,7 | 4,4–7,8 | 5,7–9,7 | 5,4–9,6 | 6,4–9,8 | 6,7–9,8 |
+| Genau ein Sieger-Squad | 30 von 30 | 30 von 30 | 30 von 30 | 30 von 30 | 30 von 30 | 30 von 30 |
+| Ausscheiden durch den Sturm | 3,8 % | 0 % | 2,4 % | 1,3 % | 1,4 % | 5,8 % |
+| Rückkehr der früh Ausgeschiedenen | – | 3,1 % | – | 6,0 % | – | 13,3 % |
+| Über 20 s nicht vom Fleck | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Gemeinsam gegen Bots, 16 Plätze (1 / 2 / 4 Menschen, gespielt von Bots der Stufe „mittel“):
+
+| Stufe der Bot-Squads | Geschafft | Dauer Mittel (kürzeste–längste) | Über 20 s nicht vom Fleck |
+|---|---|---|---|
+| leicht | 77 / 77 / 77 % | 12,6 min (9,8–15,3) | 0 |
+| mittel | 50 / 53 / 53 % | 11,9 / 12,0 / 12,1 min (10,3–14,0) | 0 |
+| schwer | 30 / 30 / 30 % | 11,4 / 11,6 / 11,6 min (5,5–15,4) | 0 |
+
+Die drei Zahlen liegen so dicht beisammen, weil bis vier Menschen immer dasselbe eine Squad spielt; hier unterscheidet sich nur, ob die Runde mit dem letzten Menschen früher endet. Über den Einfluss echter Mitspieler sagen sie nichts. Mit mehr Menschen (Stufe mittel, vor der letzten kleinen Korrektur gemessen): 16 Plätze mit 8 Menschen 60 %; 32 Plätze mit 4 / 8 / 12 / 16 / 24 Menschen 47 / 40 / 63 / 67 / 80 %. Mit 8 Plätzen und 4 Menschen 43 %, dabei kam eine von 240 Figuren einmal 32 s nicht vom Fleck.
 
 ### Mit Schlitten
 
@@ -365,6 +430,7 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 | S7 | Touch, Controller und Leistung auf Handys | Bedienung umgesetzt (23.12.2026): ganze Runde mit Controller und mit Touch, Kamera und Licht in Innenräumen, Möbel, Landen auf Dächern; offen: Leistung und Spieltest auf echten Handys |
 | S8 | Jugendschutz-Prüfung für Fremde, Namen und Zeichen | Vorschlag |
 | S9 | Fahrzeuge (Schlitten) und größere Karte | Schlitten umgesetzt (23.12.2026): Rodel und Hörnerschlitten, online, Bots fahren mit; offen: größere Karte |
+| – | Spielarten „Kurze Runde“ und „Gemeinsam gegen Bots“ | umgesetzt (23.12.2026); offen: Spieltest mit Menschen |
 | S10 | Feinschliff, Balance mit Spieltests, Freischaltung in der Bibliothek | Vorschlag |
 
 ## Offene Punkte der Karte „Uracher Kessel“
@@ -377,6 +443,14 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Auf Türmen und an Fenstern sind Menschen im Vorteil, weil Bots solche Stellen nicht gezielt nutzen.
 - Figuren jenseits der fünf nächsten sind schlichte Klötzchen ohne Gehbewegung.
 - Die Bäume kosten beim Öffnen einmal Rechenzeit (auf dem Messrechner 0,3 s); auf Handys nicht gemessen.
+
+## Offene Punkte zu den Spielarten
+
+- Die Siegquoten stammen nur von Bots. Mit Menschen ist der Ausgleich neu zu messen, vor allem ab 12 Menschen im Team: Dort gewinnt das Team auf „mittel“ zu oft (63 bis 80 %).
+- „Kurze Runde“ mit 8 Plätzen zu viert ist mit 6,4 min kürzer als gewollt: Es sind nur zwei Squads.
+- **Klemmen zwischen Wand und Tisch:** Im Turm kann eine Figur zwischen Wand und Tischplatte geraten; beide Bauteile schieben sie dann jeden Schritt ins jeweils andere zurück, und sie kommt nicht mehr heraus. Gemessen an einem Bot, für Menschen gilt dieselbe Rechnung. In den neuen Spielarten ist das behoben (`unjam`), in „Klassisch“ noch nicht, damit sich dort nichts ungefragt ändert; dort genügt `unjam: true` in `CLASSIC` und ein neuer Vergleichsstand.
+- In einem öffentlichen Raum wären bei „Gemeinsam gegen Bots“ auch Unbekannte ein Team. Das gehört zur offenen Entscheidung über private Räume (S8, `docs/jugendschutz.md`).
+- Hochkant am Handy springt das Steuerkreuz eines Controllers unterhalb der Auswahlzeilen in die Reiterleiste statt zu „Los geht’s“; im Querformat stimmt die Reihenfolge.
 
 ## Offene Punkte zu den Schlitten
 

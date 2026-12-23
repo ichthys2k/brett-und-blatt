@@ -156,7 +156,9 @@ Runde mit bis zu 32 Plätzen (bis 22.12.2026: 16); neue Verständigung nur im ei
 - [x] Ratenbegrenzung und Umkreis? Eine Marke oder ein Satz je Sperrzeit und Figur (`PING_COOLDOWN`), gerechnet von der Raumleitung; Empfänger ist nur das eigene Squad. Darüber liegt die Nachrichtenbremse des Raum-Servers.
 - [x] Personenbezogenes gespeichert? **Nein.** Keine Liste, wer wen getroffen hat, keine Rangliste, kein Spielstand auf dem Server.
 
-In offenen Räumen können Unbekannte im selben Squad landen (Reihenfolge des Beitritts). Vor einer Freischaltung in der Bibliothek entscheidet Cornelius, ob der Modus auf private Räume beschränkt werden soll (Etappe S8).
+Spielart „Gemeinsam gegen Bots“ (23.12.2026): Alle Menschen im Raum sind ein Team. Marken (vier feste Arten) gehen dort ans ganze Team statt nur ans eigene Squad, höchstens 24 Personen; feste Sätze bleiben im Squad. Neue Inhalte, Freitext oder Vermittlung gibt es nicht, „Ausblenden“ und die Sperrzeit gelten unverändert. Die Ergebniskarte zeigt nur Summen des Teams.
+
+In offenen Räumen können Unbekannte im selben Squad landen (Reihenfolge des Beitritts), bei „Gemeinsam gegen Bots“ im selben Team. Vor einer Freischaltung in der Bibliothek entscheidet Cornelius, ob der Modus auf private Räume beschränkt werden soll (Etappe S8).
 
 ## Geprüft: Zeiger am Spieltisch (22.12.2026)
 Vorerst **nur in privaten Räumen**: In öffentlichen Räumen reicht der Server keine Zeiger weiter. Ob sie auch dort erscheinen sollen, entscheidet Cornelius.

@@ -233,3 +233,104 @@ export const BOT_TUNE: Readonly<Record<'leicht' | 'mittel' | 'schwer', BotTune>>
   mittel: { think: 0.45, spread: 0.34, catch: 0.12, dodge: 0.25, range: 13 },
   schwer: { think: 0.3, spread: 0.26, catch: 0.2, dodge: 0.4, range: 14 },
 };
+
+/* ---- Spielarten ---- */
+/*
+ * Was eine Spielart anders macht, steht hier als Daten; alles Übrige gilt für alle. „Klassisch“ zeigt nur auf die Werte oben, damit
+ * sich die bisherige Runde nicht ändert (`test/klassisch.test.ts`).
+ */
+export const MODE_IDS = ['klassisch', 'kurz', 'koop'] as const;
+export type ModeId = (typeof MODE_IDS)[number];
+
+/** Näher als so weit formen Bots vor Fremden keinen Ball, im engen Kreis (`tightFrom`) erst ganz dicht nicht mehr. */
+export const PACK_NEAR = 12;
+export const PACK_NEAR_TIGHT = 4;
+
+export interface ModeTune {
+  name: string;
+  /** Ein Satz für die Aufstellung. */
+  hint: string;
+  flight: number;
+  storm: readonly StormStep[];
+  /** Faktor auf die Sturmzeiten nach Kantenlänge. */
+  stormTime: (size: number) => number;
+  section: (slots: number) => Section;
+  /** Faktor auf die Funde je Ort und auf die losen Funde. */
+  loot: { place: number; wild: number };
+  drops: readonly [number, number];
+  /** In so vielen Sturmschritten geht die Rückkehr am Lagerfeuer. */
+  returnSteps: number;
+  /** Ab diesem Sturmschritt formen Bots auch dicht vor Fremden Bälle; im engen letzten Kreis stünden sonst alle mit leerem Beutel da. */
+  tightFrom: number;
+  /** So viele Sekunden Reserve lassen Bots, wenn sie zum nächsten Kreis aufbrechen. */
+  early: number;
+  /** Wer zwischen Wand und Möbel klemmt, kommt frei (`settle`). In „Klassisch“ aus, damit sich dort nichts ändert; gehört nach Freigabe überall an. */
+  unjam: boolean;
+}
+
+const CLASSIC: ModeTune = {
+  name: 'Klassisch',
+  hint: 'Das letzte Squad mit Wärme gewinnt. Eine Runde dauert bis zu einer Viertelstunde.',
+  flight: FLIGHT_SECONDS,
+  storm: STORM_STEPS,
+  stormTime: stormTimeFactor,
+  section: sectionFor,
+  loot: { place: 1, wild: 1 },
+  drops: DROP_WINDOW,
+  returnSteps: RETURN_STEPS,
+  tightFrom: STORM_STEPS.length + 1,
+  early: 10,
+  unjam: false,
+};
+
+/** Kurze Runde: Zeiten für eine Schulpause, dafür kleinere Ausschnitte. Die ersten zwei Schritte sind draußen milder, weil im Gelände ein Umweg am Hang mehr Zeit kosten kann, als der Sturm lässt. */
+export const SHORT_STORM: readonly StormStep[] = [
+  { wait: 80, shrink: 60, diameter: 0.65, cold: 36 },
+  { wait: 45, shrink: 45, diameter: 0.35, cold: 24 },
+  { wait: 40, shrink: 35, diameter: 0.16, cold: 13 },
+  { wait: 40, shrink: 30, diameter: 0.07, cold: 9 },
+  { wait: 40, shrink: 30, diameter: 0.03, cold: 7 },
+  { wait: 35, shrink: 40, diameter: 0, cold: 5 },
+];
+export const shortSection = (slots: number): Section => (slots <= 16 ? { size: 1100, places: 2 } : { size: 1500, places: 3 });
+
+export const MODES: Readonly<Record<ModeId, ModeTune>> = {
+  klassisch: CLASSIC,
+  kurz: {
+    ...CLASSIC,
+    name: 'Kurze Runde',
+    hint: 'Kleinere Karte, schnellerer Sturm, mehr Funde: meist in sieben bis neun Minuten vorbei.',
+    flight: 20,
+    storm: SHORT_STORM,
+    stormTime: () => 1.05,
+    section: shortSection,
+    loot: { place: 1.4, wild: 2 },
+    drops: [75, 200],
+    early: 35,
+    tightFrom: 3,
+    unjam: true,
+  },
+  koop: {
+    ...CLASSIC,
+    name: 'Gemeinsam gegen Bots',
+    tightFrom: 3,
+    unjam: true,
+    hint: 'Alle im Raum sind ein Team gegen Bot-Squads. Geschafft ist es, wenn zuletzt noch jemand von euch dabei ist.',
+  },
+};
+export const isMode = (v: unknown): v is ModeId => MODE_IDS.includes(v as ModeId);
+/** Werte der Spielart; ein fehlendes oder unbekanntes Feld (älterer Client) gilt als „Klassisch“. */
+export const modeTune = (mode: unknown): ModeTune => MODES[isMode(mode) ? mode : 'klassisch'];
+
+/* ---- Gemeinsam gegen Bots ---- */
+export const COOP_SQUAD = 4;
+/** Bots im Team der Menschen spielen immer auf dieser Stufe; die gewählte Stufe gilt den Bot-Squads. */
+export const COOP_MATE_LEVEL = 'mittel';
+/**
+ * Ausgleich beim Start, gemessen mit `scripts/schneegestoeber-runden.mjs`: Kleidung, die so viele Treffer abfängt, fürs Team und für die
+ * Bot-Squads. Ein einzelnes Squad bekommt Vorsprung; mehrere verbündete sind den zerstrittenen Bot-Squads sonst weit überlegen.
+ */
+export const coopStart = (teamSquads: number, squads: number): { team: number; foes: number } =>
+  teamSquads > 1 ? { team: 0, foes: Math.round(2.5 * teamSquads) - 3 } : { team: squads > 4 ? 5 : squads > 2 ? 4 : 0, foes: 0 };
+/** Höchstens dieser Anteil der Plätze gehört dem Team, damit genug Bot-Squads bleiben. */
+export const COOP_TEAM_SHARE = 0.75;
