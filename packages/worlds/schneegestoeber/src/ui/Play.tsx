@@ -17,6 +17,7 @@ import { SLEDS } from '../schlitten';
 import * as T from '../tuning';
 import { PHRASES, type Figure } from '../types';
 import type { SquadView } from '../view';
+import { ROUND_SOUNDS } from './ambience';
 import type { Controller } from './controller';
 import { BigMap } from './BigMap';
 import { MapCanvas } from './MapCanvas';
@@ -56,6 +57,8 @@ export interface PlayProps {
   people: PeopleBandProps | undefined;
   overlayOpen: boolean;
   onSound: ((name: SoundName, opts?: { volume?: number }) => void) | undefined;
+  onSoundLoop: ((name: SoundName, volume: number) => void) | undefined;
+  onSoundPreload: ((names: readonly SoundName[]) => void) | undefined;
 }
 
 export function Play(p: PlayProps) {
@@ -93,12 +96,26 @@ export function Play(p: PlayProps) {
 
   store.hooks.note = (n) => push(n.text, n.tone);
   store.hooks.sound = (name, volume = 0.5) => p.onSound?.(name, { volume });
+  store.hooks.loop = (name, volume) => p.onSoundLoop?.(name, document.hidden ? 0 : volume);
+  const preload = useRef(p.onSoundPreload);
+  useEffect(() => {
+    preload.current?.(ROUND_SOUNDS);
+    // Runde verlassen: Dauerklänge aus, auch falls noch ein Bild nachkommt.
+    return () => {
+      store.silence();
+      store.hooks.loop = () => undefined;
+    };
+  }, [store]);
 
   useEffect(() => {
-    const on = () => setHidden(document.hidden);
+    const on = () => {
+      setHidden(document.hidden);
+      // Verborgen läuft die Bildschleife nicht mehr, die sonst nachführt.
+      if (document.hidden) store.silence();
+    };
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
-  }, []);
+  }, [store]);
   const { onPause } = p;
   useEffect(() => onPause(hidden || menuOpen || bagOpen || p.overlayOpen), [hidden, menuOpen, bagOpen, p.overlayOpen, onPause]);
   useEffect(() => (stage.current ? controller.manager.attach(stage.current) : undefined), [controller]);

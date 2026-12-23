@@ -138,6 +138,30 @@ export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unkn
 const FADE_S = 0.03;
 /** Lädt ein Klang länger als das, gehört er nicht mehr zum Ereignis und bleibt aus. */
 const MAX_LATE_S = 1.5;
+/** Zeitkonstante, mit der eine Schleife lauter, leiser und still wird. */
+const LOOP_FADE_S = 0.15;
+/** MP3 hat an den Enden etwas Stille; so viel fällt bei Schleifen weg, und so lang blenden Ende und Anfang ineinander. */
+const LOOP_TRIM_S = 0.05;
+const LOOP_SEAM_S = 0.5;
+
+/** Schneidet `trim` Werte an beiden Enden ab und blendet die letzten `seam` in die ersten, damit die Schleife ohne Knacken läuft. */
+export function seamlessLoop(data: Float32Array, trim: number, seam: number): Float32Array<ArrayBuffer> {
+  const length = data.length - 2 * trim - seam;
+  // Zu kurz zum Blenden: unverändert.
+  if (length < seam) return new Float32Array(data);
+  const out = new Float32Array(data.subarray(trim, trim + length));
+  for (let i = 0; i < seam; i += 1) {
+    const k = i / seam;
+    out[i] = data[trim + i]! * Math.sqrt(k) + data[trim + length + i]! * Math.sqrt(1 - k);
+  }
+  return out;
+}
+
+/** Laufende (oder noch ladende) Schleife. */
+interface Loop {
+  level: number;
+  playing: { source: AudioBufferSourceNode; gain: GainNode } | null;
+}
 
 /** Spielt Klänge über Web Audio ab. Eine Instanz für die ganze App. */
 export class SoundPlayer {
@@ -147,6 +171,8 @@ export class SoundPlayer {
 
   private output: GainNode | null = null;
   private buffers = new Map<string, Promise<AudioBuffer | null>>();
+  private loopBuffers = new Map<string, Promise<AudioBuffer | null>>();
+  private loops = new Map<SoundName, Loop>();
 
   /** @param baseUrl Ordner mit den Dateien, z. B. „/klaenge/“. */
   constructor(private readonly baseUrl: string) {
@@ -205,6 +231,45 @@ export class SoundPlayer {
       gain.gain.linearRampToValueAtTime(0, end);
       source.start(at, offset, length);
       source.stop(end + 0.05);
+    });
+  }
+
+  /**
+   * Dauerklang (Sturm, Lagerfeuer, Kufen): läuft als Schleife, solange die Lautstärke über 0 liegt, je Name höchstens einmal. Zum
+   * Nachführen immer wieder aufrufen; 0 blendet aus und beendet. Geladen wird erst beim ersten Ton. Wer eine Schleife startet, muss
+   * sie beim Verlassen und bei verborgenem Reiter selbst auf 0 setzen.
+   */
+  setLoop(name: SoundName, volume: number): void {
+    // Sind die Effekte aus, endet die Schleife ganz; der nächste Aufruf nach dem Einschalten startet sie wieder.
+    const level = this.volume() === 0 ? 0 : Math.max(0, Math.min(1, volume)) * (soundCatalog[name].gain ?? 1);
+    const loop = this.loops.get(name);
+    if (loop) {
+      if (level > 0 && Math.abs(level - loop.level) < 0.005) return;
+      loop.level = level;
+      if (level === 0) this.loops.delete(name);
+      if (!loop.playing) return;
+      const { source, gain } = loop.playing;
+      gain.gain.setTargetAtTime(level, gain.context.currentTime, LOOP_FADE_S);
+      if (level === 0) source.stop(gain.context.currentTime + LOOP_FADE_S * 6);
+      return;
+    }
+    if (level === 0) return;
+    const context = this.ensureContext();
+    if (!context || context.state !== 'running') return;
+    const next: Loop = { level, playing: null };
+    this.loops.set(name, next);
+    void this.loopBuffer(soundCatalog[name].file, context).then((buffer) => {
+      // Inzwischen beendet (oder neu begonnen): nichts mehr starten.
+      if (!buffer || !this.output || this.loops.get(name) !== next) return;
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const gain = context.createGain();
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(next.level, context.currentTime, LOOP_FADE_S);
+      source.connect(gain).connect(this.output);
+      source.start();
+      next.playing = { source, gain };
     });
   }
 
@@ -278,16 +343,34 @@ export class SoundPlayer {
     let promise = this.buffers.get(file);
     if (!promise) {
       const context = this.ensureContext();
-      const url = encodeURI(`${this.baseUrl}${file}`);
-      promise = context
-        ? fetch(url)
-            .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status)))))
-            .then((data) => context.decodeAudioData(data))
-            // Fehlt die Datei (z. B. beim Bauen ohne Klang-Repo), bleibt es still.
-            .catch(() => null)
-        : Promise.resolve(null);
+      promise = context ? this.load(file, context) : Promise.resolve(null);
       this.buffers.set(file, promise);
     }
     return promise;
+  }
+
+  private loopBuffer(file: string, context: AudioContext): Promise<AudioBuffer | null> {
+    let promise = this.loopBuffers.get(file);
+    if (!promise) {
+      promise = this.load(file, context).then((raw) => {
+        if (!raw) return null;
+        const parts = Array.from({ length: raw.numberOfChannels }, (_, c) => seamlessLoop(raw.getChannelData(c), Math.round(LOOP_TRIM_S * raw.sampleRate), Math.round(LOOP_SEAM_S * raw.sampleRate)));
+        const buffer = context.createBuffer(parts.length, parts[0]!.length, raw.sampleRate);
+        parts.forEach((part, c) => buffer.copyToChannel(part, c));
+        return buffer;
+      });
+      this.loopBuffers.set(file, promise);
+    }
+    return promise;
+  }
+
+  private load(file: string, context: AudioContext): Promise<AudioBuffer | null> {
+    return (
+      fetch(encodeURI(`${this.baseUrl}${file}`))
+        .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status)))))
+        .then((data) => context.decodeAudioData(data))
+        // Fehlt die Datei (z. B. beim Bauen ohne Klang-Repo), bleibt es still.
+        .catch(() => null)
+    );
   }
 }

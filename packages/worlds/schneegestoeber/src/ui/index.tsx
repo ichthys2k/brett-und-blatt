@@ -39,6 +39,8 @@ export interface SnowViewProps {
   roomBusy?: boolean;
   copied?: boolean;
   onSound?: (name: SoundName, opts?: { volume?: number }) => void;
+  onSoundLoop?: (name: SoundName, volume: number) => void;
+  onSoundPreload?: (names: readonly SoundName[]) => void;
   onGameEvent?: (name: string) => void;
   overlayOpen?: boolean;
 }
@@ -167,6 +169,8 @@ export function SnowView(props: SnowViewProps) {
           people={props.people}
           overlayOpen={props.overlayOpen ?? false}
           onSound={props.onSound}
+          onSoundLoop={props.onSoundLoop}
+          onSoundPreload={props.onSoundPreload}
         />
       ) : (
         <div className="sng-lobby">

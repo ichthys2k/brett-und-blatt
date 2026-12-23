@@ -259,3 +259,7 @@ Weniger Klänge, mehr Wirkung: die Abschnitte 1 und 2 enthalten rund 35 Dateien 
 ## Nachtrag #92 (8.11.2026)
 
 Von Cornelius gewählt und eingebaut: Elf zuerst! ruft „Elf!“ bei der Eröffnung mit der roten Elf (Ereignis `opened`), Verboten! ruft „Verboten!“ statt „Falsch!“, Rübenacker bekommt Maulwurf-Plumps (`fell`) und Hasenhüpfer (`hopped`), das Drachenspiel einen Zauberklang nur für Zauberkarten (`spellCast`; Hauskraft und Aufgabe behalten `stapel-fertig`). Marktstände und Kategorien-Sprint bleiben ohne neue Klänge.
+
+## Nachtrag Schneegestöber (23.12.2026)
+
+Zehn von Cornelius gewählte Klänge für die 3D-Welt „Schneegestöber“ (`sg-…`), darunter drei Dauerschleifen. `SoundPlayer.setLoop(name, lautstaerke)` spielt Schleifen: über 0 läuft sie, 0 blendet sie aus; Anfang und Ende blenden ineinander. Wann was klingt, steht in [`schneegestoeber.md`](schneegestoeber.md), Abschnitt „Klänge“.
