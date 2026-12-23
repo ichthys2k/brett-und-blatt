@@ -12,6 +12,9 @@
  * nicht ins Repo.
  *   node scripts/schneegestoeber-gelaende.mjs achalm <Ordner mit den .xyz-Dateien> [Zieldatei]
  *
+ * Karte „Lichtenstein“: ebenso, Ost 517600–520800, Nord 5360400–5363400; gebraucht werden die Pakete 517 und 519 zu 5360 und 5362.
+ *   node scripts/schneegestoeber-gelaende.mjs lichtenstein <Ordner mit den .xyz-Dateien> [Zieldatei]
+ *
  * Aufbau der Datei (gzip): uint16 LE Breite, Höhe, kleinster Wert; danach je Wert (dm) der Unterschied zum linken Nachbarn
  * (am Zeilenanfang zum Wert darüber), erst alle niederwertigen, dann alle höherwertigen Bytes. Leser: `src/relief.ts`.
  *
@@ -61,8 +64,14 @@ function urach(source, target = data('urach-10m.bin')) {
   write(target, values, CUT.w, CUT.h, 400);
 }
 
-function achalm(folder, target = data('achalm-10m.bin')) {
-  const CUT = { east: 516800, north: 5372400, w: 240, h: 240, step: 10 };
+/** Ausschnitte, die direkt aus den DGM1-Kacheln entstehen: Nordwestecke, Zahl der Werte und Rasterweite. */
+const CUTS = {
+  achalm: { east: 516800, north: 5372400, w: 240, h: 240, step: 10 },
+  lichtenstein: { east: 517600, north: 5363400, w: 320, h: 300, step: 10 },
+};
+
+function fromTiles(id, folder, target = data(`${id}-10m.bin`)) {
+  const CUT = CUTS[id];
   const sum = new Float64Array(CUT.w * CUT.h);
   const count = new Uint16Array(CUT.w * CUT.h);
   const south = CUT.north - CUT.h * CUT.step;
@@ -83,9 +92,9 @@ function achalm(folder, target = data('achalm-10m.bin')) {
 }
 
 const [first, ...rest] = process.argv.slice(2);
-if (!first || (first === 'achalm' && !rest[0])) {
-  console.error('Aufruf: node scripts/schneegestoeber-gelaende.mjs <urach-dgm5-u16dm.bin> [Zieldatei]\n   oder: node scripts/schneegestoeber-gelaende.mjs achalm <Ordner mit .xyz-Dateien> [Zieldatei]');
+if (!first || (CUTS[first] && !rest[0])) {
+  console.error('Aufruf: node scripts/schneegestoeber-gelaende.mjs <urach-dgm5-u16dm.bin> [Zieldatei]\n   oder: node scripts/schneegestoeber-gelaende.mjs <achalm | lichtenstein> <Ordner mit .xyz-Dateien> [Zieldatei]');
   process.exit(1);
 }
-if (first === 'achalm') achalm(...rest);
+if (CUTS[first]) fromTiles(first, ...rest);
 else urach(first, ...rest);

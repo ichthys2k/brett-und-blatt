@@ -1,7 +1,7 @@
 /*
  * Berechnet die Wege einer Geländekarte aus dem Höhenfeld (keine fremden Wegedaten): Zwischen je zwei Orten sucht
  * es auf einem 20-m-Raster die Linie mit sanftem Anstieg, glättet sie und schreibt `src/karten/<Karte>-wege.ts`.
- * Aufruf nach Änderungen an den Orten: node scripts/schneegestoeber-wege.mjs [uracher-kessel | achalm]
+ * Aufruf nach Änderungen an den Orten: node scripts/schneegestoeber-wege.mjs [uracher-kessel | achalm | lichtenstein]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -29,6 +29,12 @@ const PLANS = {
     ['wiesenhof', 'nordhuette'], ['obsthof', 'gipfel'], ['gasthof', 'gipfel'], ['gasthof', 'scheibengipfel'], ['gasthof', 'schafstall'], ['schafstall', 'weinberg'], ['weinberg', 'obsthof'], ['obsthof', 'eningen'],
     ['obsthof', 'obstwiesen'], ['obstwiesen', 'wiesenhof'], ['scheibengipfel', 'reutlingen'], ['schafstall', 'reutlingen'], ['weinberg', 'suedhof'], ['suedhof', 'eningen'],
     ['suedhof', 'reutlingen'], ['scheibengipfel', 'nordhuette'],
+  ] },
+  lichtenstein: { file: 'lichtenstein-wege.ts', name: 'LICHTENSTEIN_WEGE', avoid: ['schloss', 'burgrest', 'gasthof', 'pferch', 'hoehle', 'quelle'], links: [
+    ['talmuehle', 'honau'], ['honau', 'olgahoehle'], ['olgahoehle', 'echazquelle'], ['echazquelle', 'steighuette'], ['steighuette', 'traifelberg'], ['echazquelle', 'forsthaus'], ['forsthaus', 'schloss'],
+    ['schloss', 'alter-lichtenstein'], ['honau', 'waldhof'], ['honau', 'holzelfingen'], ['traifelberg', 'felsen'], ['felsen', 'holzelfingen'], ['felsen', 'schafstall'], ['holzelfingen', 'schafstall'],
+    ['traifelberg', 'heidehof'], ['traifelberg', 'albhof'], ['heidehof', 'schafstall'], ['steighuette', 'suedweiler'], ['suedweiler', 'albhof'], ['suedweiler', 'heide'], ['heide', 'forsthaus'], ['alter-lichtenstein', 'suedweiler'],
+    ['forsthaus', 'kuppe'], ['kuppe', 'heide'], ['kuppe', 'wiesenhof'], ['wiesenhof', 'forsthaus'], ['wiesenhof', 'waldhof'],
   ] },
 };
 const PLAN = PLANS[map?.id];

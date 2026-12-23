@@ -6,6 +6,7 @@ import { hasRelief, installRelief } from '../relief';
 const FILES: Readonly<Record<string, string>> = {
   'urach-10m': new URL('../../data/urach-10m.bin', import.meta.url).href,
   'achalm-10m': new URL('../../data/achalm-10m.bin', import.meta.url).href,
+  'lichtenstein-10m': new URL('../../data/lichtenstein-10m.bin', import.meta.url).href,
 };
 const running = new Map<string, Promise<void>>();
 

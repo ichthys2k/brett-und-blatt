@@ -155,6 +155,6 @@ export function settle(world: SiteWorld, plans: Readonly<Record<string, SitePlan
 }
 
 /** Bauten ohne geschlossenen Grundriss. */
-const OPEN: readonly KitId[] = ['ruine', 'wasserfall', 'burgrest', 'pferch'];
+const OPEN: readonly KitId[] = ['ruine', 'wasserfall', 'burgrest', 'pferch', 'schloss', 'quelle'];
 /** Umrisse für die Karte: ein Haus als ein Rechteck, offene Bauten als ihre Mauern, Felsen und Zäune. */
-export const outlines = (b: Building): readonly Rect[] => (OPEN.includes(b.kit) ? b.parts.filter((p) => p.up === undefined && (p.skin === 'stein' || p.skin === 'fels' || (b.kit === 'pferch' && p.skin === 'dunkel'))) : [b]);
+export const outlines = (b: Building): readonly Rect[] => (OPEN.includes(b.kit) ? b.parts.filter((p) => p.up === undefined && (p.skin === 'stein' || p.skin === 'fels' || (b.kit === 'pferch' && p.skin === 'dunkel') || (b.kit === 'schloss' && p.skin === 'putz'))) : [b]);

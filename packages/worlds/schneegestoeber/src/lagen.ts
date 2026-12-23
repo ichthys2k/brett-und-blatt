@@ -10,7 +10,7 @@ import type { Figure, RoundState, SledKind, Vec2 } from './types';
  * Proben und Bildschirmfotos nicht auf den Zufall warten müssen. Nur über `window.__schneegestoeber.lage(…)` und in Tests.
  */
 
-export const LAGEN = ['fangen', 'treffer', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld', 'schlitten', 'fahrt', 'zuzweit', 'rempler', 'gipfel', 'aussicht', 'burg', 'gasthof', 'hof', 'ortsrand', 'pferch'] as const;
+export const LAGEN = ['fangen', 'treffer', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld', 'schlitten', 'fahrt', 'zuzweit', 'rempler', 'gipfel', 'aussicht', 'burg', 'gasthof', 'hof', 'ortsrand', 'pferch', 'schloss', 'schlosshof', 'schlossturm', 'altan', 'honau', 'altburg', 'olgahoehle', 'quelle', 'traifelberg'] as const;
 export type Lage = (typeof LAGEN)[number];
 
 /**
@@ -36,6 +36,16 @@ const SCENES: Partial<Record<Lage, { place: string; kit: KitId; x: number; z: nu
   hof: { place: 'scheibengipfel', kit: 'fachwerk', x: 2, z: 14 },
   ortsrand: { place: 'eningen', kit: 'fachwerk', x: -3, z: 13 },
   pferch: { place: 'schafstall', kit: 'pferch', x: 1, z: 4 },
+  // Karte „Lichtenstein“
+  schloss: { place: 'schloss', kit: 'schloss', x: 0, z: 27 },
+  schlosshof: { place: 'schloss', kit: 'schloss', x: 0.5, z: 8 },
+  schlossturm: { place: 'schloss', kit: 'schloss', x: -8.3, z: -9.6, y: 12 },
+  altan: { place: 'schloss', kit: 'schloss', x: 4, z: -15.4, y: 8 },
+  honau: { place: 'honau', kit: 'fachwerk', x: -3, z: 13 },
+  altburg: { place: 'alter-lichtenstein', kit: 'burgrest', x: 0, z: 8.6 },
+  olgahoehle: { place: 'olgahoehle', kit: 'hoehle', x: -0.6, z: -1.4 },
+  quelle: { place: 'echazquelle', kit: 'quelle', x: 1, z: 9 },
+  traifelberg: { place: 'traifelberg', kit: 'gasthof', x: 3, z: 14 },
 };
 
 /** Stelle auf einem Weg, von der es möglichst lange bergab geht, samt Richtung. */
