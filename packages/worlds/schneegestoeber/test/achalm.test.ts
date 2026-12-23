@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   ACHALM as map, DT, MAPS, MAX_SLOPE, MODE_IDS, TICK_HZ, URACHER_KESSEL,
-  areaOf, blockedAt, botFor, botInputs, buildingsOf, coopPeople, createRound, findWay, fitSlots, heightAt, inArea, mapById, planOf, reliefOf, sectionOf,
-  slopeAt, slotsOf, stage, stepRound, stormTimeOf, treesOf, validSetup, wayThrough, zoneAt,
+  areaOf, blockedAt, botFor, botInputs, buildingsOf, coopPeople, createRound, findWay, fitSlots, heightAt, inArea, mapById, planOf, reliefOf, sectionOf, chooseArea, slotsFor, MODES,
+  slopeAt, slotsOf, stage, stepRound, stormTimeOf, tightFromOf, treesOf, validSetup, wayThrough, zoneAt,
   DEFAULT_SETUP, LAGEN, RoundHost,
 } from '../src';
 import { loadAchalm } from './hoehen';
@@ -78,6 +78,46 @@ describe('Karte „Achalm“: Aufstellung', () => {
     expect(planOf({ ...DEFAULT_SETUP, map: 'achalm', slots: 32 }, 40)).toMatchObject({ slots: 16, people: 16 });
     expect(planOf({ ...DEFAULT_SETUP, map: 'achalm', mode: 'koop', slots: 8 }, 16)).toMatchObject({ slots: 16, people: coopPeople(map) });
     expect(coopPeople(map)).toBe(12);
+  });
+
+  it('zu viert spielen immer mindestens vier Squads, andere Karten bleiben frei', () => {
+    const plan = (squadSize: 1 | 2 | 4, slots: 8 | 16, m: 'achalm' | 'uracher-kessel' = 'achalm') => planOf({ ...DEFAULT_SETUP, map: m, squadSize, slots }, 1).slots;
+    expect([plan(1, 8), plan(2, 8), plan(4, 8), plan(4, 16)]).toEqual([8, 8, 16, 16]);
+    expect(planOf({ ...DEFAULT_SETUP, map: 'achalm', mode: 'koop', slots: 8 }, 1).slots).toBe(16);
+    expect(slotsFor(map, 4)).toEqual([16]);
+    expect(plan(4, 8, 'uracher-kessel')).toBe(8);
+    expect(slotsFor(URACHER_KESSEL, 4)).toEqual([8, 16, 32]);
+    expect(RoundHost.create({ ...DEFAULT_SETUP, map: 'achalm', squadSize: 4, slots: 8 }, [{ id: 'a', name: 'Ada' }], 'plan').state.squads).toHaveLength(4);
+  });
+
+  it('ein Stadtrand liegt mit allen Bauten in etwa vier von zehn Ausschnitten, dann auch im ersten Sturmkreis, und die Ausschnitte wechseln', () => {
+    const edges = map.places.filter((p) => map.rules!.outskirts!.places.includes(p.id));
+    const homes = new Map(edges.map((p) => [p.id, buildingsOf(map).filter((b) => b.place === p.id)]));
+    for (const [mode, slots] of [['klassisch', 8], ['klassisch', 16], ['kurz', 16]] as const) {
+      const seen = new Map<string, number>(edges.map((p) => [p.id, 0]));
+      const areas = new Set<string>();
+      for (let i = 0; i < 200; i += 1) {
+        const a = chooseArea(`rand-${i}`, map, slots, mode);
+        areas.add(`${a.x}/${a.z}`);
+        for (const p of edges) if (homes.get(p.id)!.every((b) => inArea(a, { x: b.x0, z: b.z0 }) && inArea(a, { x: b.x1, z: b.z1 }))) seen.set(p.id, seen.get(p.id)! + 1);
+      }
+      const total = [...seen.values()].reduce((x, y) => x + y, 0);
+      expect(total, `${mode} ${slots}`).toBeGreaterThan(60);
+      expect(total, `${mode} ${slots}`).toBeLessThan(130);
+      expect(Math.min(...seen.values()), `${mode} ${slots}`).toBeGreaterThan(20);
+      expect(areas.size, `${mode} ${slots}`).toBeGreaterThan(80);
+    }
+    const always = { ...map, rules: { ...map.rules!, outskirts: { ...map.rules!.outskirts!, share: 1 } } };
+    for (let i = 0; i < 20; i += 1) {
+      const s = createRound({ seed: `kreis-${i}`, squadSize: 1, slots: 16, map: always });
+      expect(edges.some((p) => Math.hypot(p.x - s.storm.next.x, p.z - s.storm.next.z) <= s.storm.next.r), `kreis-${i}`).toBe(true);
+    }
+  });
+
+  it('Bots formen im engen Kreis ab Sturmschritt 5 Bälle, andere Karten bleiben bei der Spielart', () => {
+    expect(tightFromOf(map, 'klassisch')).toBe(5);
+    expect(tightFromOf(map, 'kurz')).toBe(MODES.kurz.tightFrom);
+    expect(tightFromOf(URACHER_KESSEL, 'klassisch')).toBe(MODES.klassisch.tightFrom);
   });
 
   it('die Standardkarte bleibt, alte Aufstellungen gelten weiter', () => {
