@@ -51,6 +51,8 @@ export const RUMPEL_MAX_PLAYERS = 64;
 /** Halbe Breite (Z) von Boden und Hindernissen. */
 export const RUMPEL_HALF_WIDTH = 8;
 const W = RUMPEL_HALF_WIDTH * 2;
+/** Oberkante der Sperren an Geländern und Gatter: höher als Sprung (rund 1,8 m) samt Hecht. */
+export const RUMPEL_BARRIER_TOP = 4.5;
 
 export interface RumpelBlock {
   id: string;
@@ -61,6 +63,11 @@ export interface RumpelBlock {
   /** Beschriftung als Schild über dem Block (leer = ohne Schild). */
   label?: string;
   labelAt?: Vec3;
+  /**
+   * Sperre: Der Kollider reicht vom Fuß des Blocks bis in diese Höhe (unsichtbar über dem gezeichneten Block) und erlaubt
+   * weder Wandsprung noch Kantengriff, damit niemand über Geländer oder Gatter am Hindernis vorbeikommt.
+   */
+  barrierTop?: number;
   /** Nicht in den festen Aufbau einmischen (eigene Zeichnung, z. B. Bröckelplatten, Gatter). */
   dynamic?: boolean;
 }
@@ -169,6 +176,7 @@ function rails(id: string, x0: number, x1: number, y = 0): void {
       center: [(x0 + x1) / 2, y + 0.7, side * (RUMPEL_HALF_WIDTH + 0.25)],
       size: [x1 - x0, 1.4, 0.5],
       color: RAIL,
+      barrierTop: y + RUMPEL_BARRIER_TOP,
     });
   }
 }
@@ -177,8 +185,9 @@ function checkpoint(id: string, x: number, y = 0): void {
   b.sensors.push({ id: `cp-${id}`, kind: 'checkpoint', position: [x, y + 0.9, 0], half: [0.8, 0.9, RUMPEL_HALF_WIDTH], tag: id });
 }
 
-function sweeper(id: string, x: number, bottom: number, periodMs: number, offsetMs: number, dir: 1 | -1, length = 13): void {
-  b.sweepers.push({ id, x, z: 0, bottom, height: 0.7, length, thickness: 0.5, periodMs, offsetMs, dir, color: '#e0a23a' });
+/** Drehbalken reichen immer bis an beide Ränder (ganze Wegbreite): Sonst läuft man außen ungestört vorbei. */
+function sweeper(id: string, x: number, bottom: number, periodMs: number, offsetMs: number, dir: 1 | -1): void {
+  b.sweepers.push({ id, x, z: 0, bottom, height: 0.7, length: W, thickness: 0.5, periodMs, offsetMs, dir, color: '#e0a23a' });
   // Säule als fester Block: nur sie, nicht der Balken, ist ein Hindernis der Physik.
   b.blocks.push({ id: `pillar-${id}`, center: [x, bottom + 0.65, 0], size: [0.9, 1.3, 0.9], color: '#8f6239' });
 }
@@ -187,7 +196,7 @@ function sweeper(id: string, x: number, bottom: number, periodMs: number, offset
 floor('start-floor', -16, 6, { color: PAD, label: 'Start' });
 b.blocks.push({ id: 'start-back', center: [-16.3, 1, 0], size: [0.6, 2, W + 1], color: RAIL });
 rails('start-rail', -16, 6);
-b.blocks.push({ id: 'gate-start', center: [RUMPEL_GATE_X, 1.6, 0], size: [0.6, 3.2, W], color: GATE, dynamic: true });
+b.blocks.push({ id: 'gate-start', center: [RUMPEL_GATE_X, 1.6, 0], size: [0.6, 3.2, W], color: GATE, dynamic: true, barrierTop: RUMPEL_BARRIER_TOP });
 b.sensors.push({ id: 'cp-start', kind: 'checkpoint', position: [-4, 0.9, 0], half: [0.8, 0.9, RUMPEL_HALF_WIDTH], tag: 'start' });
 
 /* S1 Wippelbalken: Drehbalken über niedrigem Boden, überspringen */
@@ -229,14 +238,16 @@ const GASSE_X0 = TILE_END_X + 5;
 const GASSE_X1 = GASSE_X0 + 26;
 floor('klo-floor', GASSE_X0, GASSE_X1, { label: 'Klopfergasse' });
 rails('klo-rail', GASSE_X0, GASSE_X1);
+/** Halbe Größe eines Klopfers; sein Ausschlag reicht bis ans Geländer, damit keine sichere Spur bleibt. */
+const PISTON_HALF = 1.2;
 [7, 14, 21].forEach((dx, i) => {
   b.pistons.push({
     id: `klopfer-${i + 1}`,
     x: GASSE_X0 + dx,
     y: 0.8,
     z0: 0,
-    half: [1.2, 0.8, 1.2],
-    amplitude: 5.4,
+    half: [PISTON_HALF, 0.8, PISTON_HALF],
+    amplitude: RUMPEL_HALF_WIDTH - PISTON_HALF,
     periodMs: [3000, 3400, 3800][i]!,
     offsetMs: [0, 1000, 2000][i]!,
     color: '#d9694a',
@@ -319,9 +330,9 @@ x += DECK_LENGTH;
 /* S7 Dreh-Finale und Zielbogen */
 export const FINALE_X0 = x;
 floor('finale', x, x + 30, { label: 'Finale' });
-sweeper('fin-1', x + 7, 0, 2200, 0, 1, 14);
-sweeper('fin-2', x + 12, 0, 2600, 700, -1, 14);
-sweeper('fin-3', x + 17, 0, 3000, 1500, 1, 14);
+sweeper('fin-1', x + 7, 0, 2200, 0, 1);
+sweeper('fin-2', x + 12, 0, 2600, 700, -1);
+sweeper('fin-3', x + 17, 0, 3000, 1500, 1);
 checkpoint('fin', x + 3);
 export const RUMPEL_GOAL_X = x + 25;
 b.sensors.push({ id: 'goal-rumpel', kind: 'goal', position: [RUMPEL_GOAL_X, 1.4, 0], half: [0.8, 1.4, RUMPEL_HALF_WIDTH], tag: 'ziel' });
@@ -376,15 +387,18 @@ export function buildRumpelRampTrimesh(ramp: RumpelRamp): { vertices: Float32Arr
 /** Feste Collider: alle Blöcke, die Platten (an-/ausschaltbar über `disabledColliderIds`) und die Rampe. */
 export function buildRumpelStaticColliders(): WorldStaticColliderSpec[] {
   return [
-    ...RUMPEL_BLOCKS.map(
-      (blk): WorldStaticColliderSpec => ({
+    ...RUMPEL_BLOCKS.map((blk): WorldStaticColliderSpec => {
+      const bottom = blk.center[1] - blk.size[1] / 2;
+      const top = blk.barrierTop ?? blk.center[1] + blk.size[1] / 2;
+      return {
         kind: 'cuboid',
         id: blk.id,
-        position: [blk.center[0], blk.center[1], blk.center[2]],
-        half: [blk.size[0] / 2, blk.size[1] / 2, blk.size[2] / 2],
+        position: [blk.center[0], (bottom + top) / 2, blk.center[2]],
+        half: [blk.size[0] / 2, (top - bottom) / 2, blk.size[2] / 2],
         ...(blk.surface ? { surface: blk.surface } : {}),
-      }),
-    ),
+        ...(blk.barrierTop !== undefined ? { wall: { noJump: true, noLedge: true } } : {}),
+      };
+    }),
     ...RUMPEL_TILES.map(
       (t): WorldStaticColliderSpec => ({
         kind: 'cuboid',

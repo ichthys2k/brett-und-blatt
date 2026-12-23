@@ -12,6 +12,14 @@ function bounds(root: import('three').Object3D): Box3 {
   return box;
 }
 
+/** Gezeichnete Ecken (mit Index gezählt), damit beide Bauarten vergleichbar sind. */
+function vertices(root: import('three').Object3D): number {
+  let n = 0;
+  root.traverse((o) => {
+    if (o instanceof Mesh && o.visible) n += o.geometry.index?.count ?? o.geometry.attributes.position!.count;
+  });
+  return n;
+}
 describe('Figur als Haut-Netz', () => {
   for (const seed of ['a', 'c', 'f']) {
     const spec = figureFromSeed(seed) ?? DEFAULT_FIGURE;
@@ -41,4 +49,19 @@ describe('Figur als Haut-Netz', () => {
       }
     });
   }
+
+  // Rumpelpfad-Meldung 23.12.2026: In der Stufe „schön“ (Desktop) fehlten Körper und Kleidung, weil sich abgerundete und
+  // harte Klötzchen nicht zusammenfassen ließen. Kein Teil darf beim Zusammenfassen verloren gehen.
+  it('Stufe „schön“: kein Klötzchen geht beim Zusammenfassen verloren', () => {
+    for (let i = 0; i < 60; i++) {
+      const spec = figureFromSeed(`schoen-${i}`);
+      const plain = buildFigure3d(spec, { quality: 'schoen', outline: false, style: 'kloetzchen' });
+      const skin = buildFigure3d(spec, { quality: 'schoen', outline: false, merge: true, style: 'kloetzchen' });
+      plain.root.updateMatrixWorld(true);
+      skin.root.updateMatrixWorld(true);
+      expect(vertices(skin.root), `Figur schoen-${i}`).toBeGreaterThanOrEqual(vertices(plain.root));
+      plain.dispose();
+      skin.dispose();
+    }
+  });
 });
