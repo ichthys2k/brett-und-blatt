@@ -1,6 +1,7 @@
 import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import type { CharacterMoveInput } from '@brett-und-blatt/physik3d/light';
 import { describe, expect, it } from 'vitest';
+import { planSections } from '../../../physik3d/src/sectionsLight';
 import { wasserSensoren } from '../src/bruecke';
 import { ABSCHNITT, blockColliders, dauerColliders, weltAbschnitte } from '../src/physik';
 import { WELT_SEED } from '../src/spec';
@@ -103,5 +104,28 @@ describe('Physik in Abschnitten (#2250)', () => {
     }
     expect(sim.getStreamStats()).toEqual(vorher);
     sim.dispose();
+  });
+
+  it('hält auf langen Runden nur eine feste Zahl von Abschnitten (#2255)', () => {
+    const a = weltAbschnitte(welt);
+    const geladen = new Map<string, true>();
+    const runde = () => {
+      let hoechstens = 0;
+      for (const [x, z] of [[0, 0], [400, 0], [400, 400], [-400, 400], [-400, -400], [400, -400], [0, 0]].flatMap((p, i, r) =>
+        i === 0 ? [] : Array.from({ length: 100 }, (_, k) => [0, 1].map((n) => r[i - 1]![n]! + ((p[n]! - r[i - 1]![n]!) * (k + 1)) / 100) as [number, number]),
+      )) {
+        const plan = planSections(a, x, z, geladen);
+        for (const s of plan.load) geladen.set(s.key, true);
+        for (const key of plan.unload) geladen.delete(key);
+        hoechstens = Math.max(hoechstens, geladen.size);
+      }
+      return { hoechstens, danach: [...geladen.keys()].sort() };
+    };
+    const erste = runde();
+    // Höchstens 4 × 4: je Achse reicht `keep` (160 m) nach beiden Seiten über höchstens vier Abschnitte von 128 m.
+    expect(erste.hoechstens).toBeLessThanOrEqual(16);
+    const zweite = runde();
+    expect(runde()).toEqual(zweite);
+    expect(zweite.hoechstens).toBe(erste.hoechstens);
   });
 });
