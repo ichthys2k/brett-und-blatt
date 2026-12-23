@@ -1,5 +1,6 @@
 import type { MinimapArea } from '@brett-und-blatt/hud';
 import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/hud/light';
+import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
 import { ORTE } from './orte';
 import { STADT_R } from './spec';
 import { STADTTEILE, type Stadtteil, type StadtteilId } from './stadtteile';
@@ -54,12 +55,59 @@ export const KARTE_ORTE: readonly MinimapPoint[] = ORTE.map((o) => ({
   z: o.z,
 }));
 
+export interface KartenBlatt {
+  titel: string;
+  hinweis: string;
+  grenzen: MinimapBounds;
+  gebiete: readonly MinimapArea[];
+  orte: readonly MinimapPoint[];
+}
+
+export const STADTPLAN: KartenBlatt = {
+  titel: 'Stadtplan',
+  hinweis: 'Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz, Stern: deine Party.',
+  grenzen: KARTE_GRENZEN,
+  gebiete: KARTE_GEBIETE,
+  orte: KARTE_ORTE,
+};
+
+/** Kante des Blatts vom fernen Land: quadratisch wie der Stadtplan. */
+const BLATT = FERN_GEBIET.z1 - FERN_GEBIET.z0;
+const BLATT_X = (FERN_GEBIET.x0 + FERN_GEBIET.x1 - BLATT) / 2;
+
+/** Karte des fernen Landes (#2257): Pass, Weg, Savanne und ihre Orte. */
+export const FERNPLAN: KartenBlatt = {
+  titel: 'Albpass und Savanne',
+  hinweis: 'Grau: Albpass, gelb: Savanne, blau: Wasserloch, braun: Albweg. Kreuz: Pass, Wasserloch und Affenfelsen, Stern: deine Party.',
+  grenzen: { minX: BLATT_X, maxX: BLATT_X + BLATT, minZ: FERN_GEBIET.z0, maxZ: FERN_GEBIET.z1 },
+  gebiete: [
+    { x0: FERN_GEBIET.x0, z0: FERN_GEBIET.z0, x1: FERN_GEBIET.x1, z1: 1800, color: '#8f968c', name: 'Albpass' },
+    { x0: FERN_GEBIET.x0, z0: 1800, x1: FERN_GEBIET.x1, z1: FERN_GEBIET.z1, color: '#d9b462', name: 'Savanne' },
+    { x0: WASSERLOCH.x - 32, z0: WASSERLOCH.z - 32, x1: WASSERLOCH.x + 32, z1: WASSERLOCH.z + 32, color: '#4fa8d6', name: 'Wasserloch' },
+    ...ALBWEG.slice(1).flatMap(([x, z], i) => {
+      const [vx, vz] = ALBWEG[i]!;
+      return z > FERN_GEBIET.z0 ? [{ x0: Math.min(x, vx) - 6, z0: Math.max(vz, FERN_GEBIET.z0), x1: Math.max(x, vx) + 6, z1: z, color: '#a0743c', name: 'Albweg' }] : [];
+    }),
+  ],
+  orte: [
+    { id: 'fern-pass', kind: 'target', x: -200, z: 1590 },
+    { id: 'fern-wasserloch', kind: 'target', x: WASSERLOCH.x, z: WASSERLOCH.z },
+    { id: 'fern-affenfelsen', kind: 'target', x: AFFENFELSEN.x, z: AFFENFELSEN.z },
+  ],
+};
+
+/** Welche Karte gilt an diesem Ort? */
+export const blattFuer = (x: number, z: number): KartenBlatt => (inFerne(x, z) ? FERNPLAN : STADTPLAN);
+
 /** Alle Punkte: feste Orte, Mitspieler und die eigene Figur (zuletzt, wird obenauf gezeichnet). */
 export function karteBauen(eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[] = []): MinimapPoint[] {
+  const blatt = blattFuer(eigen[0], eigen[1]);
+  // Auf der Karte des fernen Landes stehen nur, wer auch dort ist.
+  const drauf = (p: readonly [number, number]) => blatt === STADTPLAN || inFerne(p[0], p[1]);
   return [
-    ...KARTE_ORTE,
-    ...andere.map((p, i) => ({ id: `p${i}`, kind: 'player' as const, x: p[0], z: p[1] })),
-    ...party.map((p, i) => ({ id: `party${i}`, kind: 'friend' as const, x: p[0], z: p[1] })),
+    ...blatt.orte,
+    ...andere.filter(drauf).map((p, i) => ({ id: `p${i}`, kind: 'player' as const, x: p[0], z: p[1] })),
+    ...party.filter(drauf).map((p, i) => ({ id: `party${i}`, kind: 'friend' as const, x: p[0], z: p[1] })),
     { id: 'self', kind: 'self' as const, x: eigen[0], z: eigen[1] },
   ];
 }
