@@ -827,7 +827,45 @@ export const FIGURE_IDLE: Readonly<Record<'person' | 'pet', readonly string[]>> 
   pet: ['umschauen', 'gaehnen', 'strecken', 'schnueffeln', 'wedeln', 'huepfen'],
 };
 
-export const figureClip = (id: string): FigureClip | undefined => FIGURE_CLIPS.find((clip) => clip.id === id);
+/**
+ * Bewegungen einzelner Welten (bisher Schneegestöber). Sie stehen bewusst nicht im Katalog: Dessen Reihenfolge steckt im
+ * Pose-Paket aller Welten, und Galerie und Reaktionsrad sollen sie nicht anbieten. `figureClip` findet sie trotzdem.
+ */
+export const FIGURE_WORLD_CLIPS: readonly FigureClip[] = [
+  {
+    id: 'schneewurf',
+    label: 'Schneeball werfen',
+    ms: 520,
+    loops: 1,
+    layer: 'oben',
+    pet: 'huepfen',
+    tracks: {
+      armR: [k(0, { rx: -165, rot: -14 }), k(0.35, { rx: -70, rot: -4 }), k(0.6, { rx: -20 }), k(1)],
+      foreArmR: [k(0, { rx: -55 }), k(0.35), k(1)],
+      armL: [k(0, { rx: -55, rot: 6 }), k(0.5, { rx: 25 }), k(1)],
+      head: [k(0, { rot: 3 }), k(0.4, { rot: -3 }), k(1)],
+    },
+    events: [{ at: 0, name: 'los' }],
+  },
+  // Beide Hände reiben vor dem Körper (auftauen, Hände am Feuer wärmen).
+  {
+    id: 'warmreiben',
+    label: 'warm reiben',
+    ms: 520,
+    loops: Infinity,
+    layer: 'oben',
+    pet: 'stehen',
+    tracks: {
+      armR: [k(0, { rx: -95, rot: 10 }), k(0.5, { rx: -62, rot: 10 }), k(1, { rx: -95, rot: 10 })],
+      armL: [k(0, { rx: -62, rot: -10 }), k(0.5, { rx: -95, rot: -10 }), k(1, { rx: -62, rot: -10 })],
+      foreArmR: still({ rx: -15 }),
+      foreArmL: still({ rx: -15 }),
+      head: [k(0, { rot: 3 }), k(0.5, { rot: -3 }), k(1, { rot: 3 })],
+    },
+  },
+];
+
+export const figureClip = (id: string): FigureClip | undefined => FIGURE_CLIPS.find((clip) => clip.id === id) ?? FIGURE_WORLD_CLIPS.find((clip) => clip.id === id);
 
 // ---------------------------------------------------------------- Katalog
 

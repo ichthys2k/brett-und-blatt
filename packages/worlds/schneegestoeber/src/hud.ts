@@ -1,4 +1,4 @@
-import { DEFAULT_LAYOUTS, symbolIcon, type ActionDef, type HudLayout, type HudSpec, type ItemDef } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, symbolIcon, type ActionDef, type HudLayout, type HudPlacement, type HudSpec, type ItemDef } from '@brett-und-blatt/hud/light';
 
 import { ITEMS, ITEM_TYPES, type ItemType } from './items';
 import * as T from './tuning';
@@ -6,7 +6,8 @@ import * as T from './tuning';
 /*
  * HUD von Schneegestöber als Daten (geprüft von `hudContractChecks`). Belegung wie in allen Welten: RT werfen, LT benutzen
  * (aufheben, auftauen, Mütze einlösen), A Absprung, Y Beutel, Steuerkreuz runter Sätze, Select Karte. X fängt, Steuerkreuz
- * hoch formt, links zeigt. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“.
+ * hoch formt, links zeigt. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“; auf dem Handy hochkant hat „Formen“ einen eigenen
+ * Knopf, damit alle sechs Plätze in die Breite passen.
  */
 
 /** Farbfeld je Gegenstand (das Zeichen allein reicht nicht: Name steht in Leiste und Vorleser-Text). */
@@ -50,6 +51,19 @@ const ITEM_DEFS: ItemDef[] = ITEM_TYPES.map((t) => ({
   maxStack: T.STACK_MAX,
 }));
 
+/** Höhe der Leiste hochkant über dem unteren Rand (Anteil der Breite): knapp über der Daumengruppe. */
+const HOTBAR_LIFT = 0.36;
+/** Knöpfe hochkant als Säule unter der Minikarte: Formen, Sätze, Beutel. */
+const COLUMN: readonly HudPlacement[] = [
+  { widget: 'modeButton', anchor: 'top-right', dx: 0, dy: 0.38 },
+  { widget: 'radialButton', anchor: 'top-right', dx: 0, dy: 0.5 },
+  { widget: 'bagButton', anchor: 'top-right', dx: 0, dy: 0.5 },
+];
+/** Reihenfolge der Platzsuche: Knöpfe zuerst, dann Zustand, Laufleiste und zuletzt die Meldungen. */
+const ORDER = (w: HudPlacement['widget']): number => (w === 'status' ? 1 : w === 'run' ? 2 : w === 'feed' ? 3 : 0);
+/** Zeilen im Zustandsfeld: die eigene Wärme und das Squad. */
+const STATUS_ROWS = 2;
+
 export const SNOW_HUD: HudSpec = {
   world: 'schneegestoeber',
   items: ITEM_DEFS,
@@ -86,12 +100,35 @@ export const SNOW_HUD: HudSpec = {
     // Breit: „Sätze“ rechts über dem Beutel, damit hohe Hinweise mit Knopf (Absprung) links nach oben wachsen können.
     ...(['desktop', 'tv'] as const).map((form): HudLayout => ({
       form,
-      places: DEFAULT_LAYOUTS[form]!.places.map((p) => (p.widget === 'radialButton' ? { ...p, anchor: 'bottom-right', dy: 0.2 } : p)),
+      places: DEFAULT_LAYOUTS[form]!.places.filter((p) => p.widget !== 'modeButton').map((p) => (p.widget === 'radialButton' ? { ...p, anchor: 'bottom-right', dy: 0.2 } : p)),
     })),
-    { form: 'phone-landscape', places: DEFAULT_LAYOUTS['phone-landscape']!.places.filter((p) => p.widget !== 'run') } satisfies HudLayout,
+    // Handy hochkant: Die Leiste liegt in ganzer Breite über Stick und Daumenknöpfen, so sind alle sechs Plätze zu sehen; „Formen“ hat
+    // einen eigenen Knopf (`modeButton`), „Zeigen“ geht zusätzlich über Karte und Beutel.
+    {
+      form: 'phone-portrait',
+      places: [
+        ...DEFAULT_LAYOUTS['phone-portrait']!.places
+          .filter((p) => p.widget !== 'bagButton' && p.widget !== 'modeButton' && p.widget !== 'radialButton')
+          .map((p) => (p.widget === 'hotbar' ? { ...p, anchor: 'bottom' as const, dx: 0, dy: HOTBAR_LIFT } : p)),
+        ...COLUMN,
+      ].sort((a, b) => ORDER(a.widget) - ORDER(b.widget)),
+    } satisfies HudLayout,
+    // Handy quer: Das zweizeilige Zustandsfeld liegt rechts neben der Figur über der Leiste; für die
+    // Minikarte gibt es einen zweiten Platz, falls es bei großer Schrift eng wird.
+    {
+      form: 'phone-landscape',
+      places: [
+        ...DEFAULT_LAYOUTS['phone-landscape']!.places
+          .filter((p) => p.widget !== 'run' && p.widget !== 'modeButton' && p.widget !== 'status')
+          .flatMap((p): HudPlacement[] => (p.widget === 'hotbar' ? [p, { widget: 'status', anchor: 'bottom', dx: 0.4, dy: 0.27 }] : [p])),
+        { widget: 'minimap', anchor: 'top-right', dx: 0.5, dy: 0 },
+      ],
+    } satisfies HudLayout,
   ],
-  statusBars: 1,
-  widgets: ['menuButton', 'people', 'run', 'status', 'feed', 'minimap', 'hotbar', 'crosshair', 'touchMove', 'touchActions', 'bagButton', 'radialButton', 'keyLegend', 'result'],
+  statusBars: STATUS_ROWS,
+  // Nur auf dem kleinsten Handy mit doppelter Schrift bleibt kein eigener Platz; dann liegen die Meldungen über den Zonen.
+  softWidgets: ['feed'],
+  widgets: ['menuButton', 'people', 'run', 'status', 'feed', 'minimap', 'hotbar', 'crosshair', 'touchMove', 'touchActions', 'bagButton', 'modeButton', 'radialButton', 'keyLegend', 'result'],
   menu: { sections: ['back', 'view', 'keys', 'layout', 'room', 'restart', 'world'] },
   transfer: [],
   allowDrop: false,

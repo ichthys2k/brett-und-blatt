@@ -2,7 +2,9 @@ import type { SoundName } from '@brett-und-blatt/ui';
 
 import { ITEMS } from '../items';
 import { PHRASES, type FigureState, type PingKind } from '../types';
-import type { SquadView } from '../view';
+import type { Ack, Held } from '../net';
+import { Predictor, SNAP, createTrack, retarget, stepTrack, type Track } from '../predict';
+import { busyOf, helpersOf, type Busy, type SquadView } from '../view';
 
 /*
  * Zwischenspeicher zwischen Rahmen (höchstens 20 je Sekunde) und Bildschleife: weiche Bewegung, Schnee-Puffs, weißer
@@ -17,16 +19,17 @@ export interface Actor {
   y: number;
   z: number;
   yaw: number;
-  tx: number;
-  ty: number;
-  tz: number;
-  tyaw: number;
+  /** Zwischenwerte von Rahmen zu Rahmen. */
+  track: Track;
   vx: number;
   vz: number;
   own: boolean;
   umbrella: boolean;
   /** Restzeit des weißen Belags (s). */
   flash: number;
+  /** Restzeit der Wurfbewegung (s). */
+  throwT: number;
+  busy: Busy;
 }
 
 export interface Puff {
@@ -49,6 +52,10 @@ export interface StoreHooks {
 export const PING_TEXT: Readonly<Record<PingKind, string>> = { hier: 'Hier', dahin: 'Dahin', gesehen: 'Gesehen', hilfe: 'Hilfe' };
 export const PUFF_SECONDS = 0.45;
 const FLASH_SECONDS = 1;
+/** So lange läuft die Wurfbewegung (Clip `schneewurf`). */
+const THROW_SECONDS = 0.5;
+/** So nah am neuen Ball steht, wer ihn geworfen hat. */
+const THROW_NEAR = 3.5;
 
 export class ClientStore {
   view: SquadView | null = null;
@@ -63,6 +70,12 @@ export class ClientStore {
   readonly ship = { x: 0, z: 0 };
   /** Zeichenaufrufe und Dreiecke des letzten Bilds (Messung). */
   render: { calls: number; triangles: number } | null = null;
+  /** Vorhersage der eigenen Figur; nur bei Gästen, die Leitung rechnet selbst. */
+  predictor: Predictor | null = null;
+  /** Gehaltene Eingaben für die Vorhersage. */
+  held: () => Held = () => ({});
+  /** Üblicher Abstand der Rahmen (s). */
+  private gap = 0.1;
   version = 0;
   private lastEmit = 0;
   private readonly listeners = new Set<() => void>();
@@ -80,6 +93,7 @@ export class ClientStore {
     this.actors.clear();
     this.puffs = [];
     this.spectate = 0;
+    this.predictor?.reset();
     this.emit();
   }
 
@@ -92,7 +106,7 @@ export class ClientStore {
   /** Ausgeblendete Mitglieder (Leuteband): ihre Zeichen und Sätze erscheinen nicht. */
   hidden: (memberId: string) => boolean = () => false;
 
-  apply(seenView: SquadView, me: number): void {
+  apply(seenView: SquadView, me: number, ack?: Ack): void {
     const shown = (by: number): boolean => {
       const member = seenView.own.find((f) => f.id === by)?.by;
       return !member || by === me || !this.hidden(member);
@@ -101,20 +115,26 @@ export class ClientStore {
     const before = this.view;
     this.view = view;
     this.me = me;
-    this.at = performance.now();
+    const now = performance.now();
+    if (before) this.gap += (Math.min(0.4, (now - this.at) / 1000) - this.gap) * 0.1;
+    this.at = now;
+    const mine = view.own.find((f) => f.id === me);
+    if (mine) this.predictor?.correct({ map: view.map, walls: view.walls }, mine, ack);
     if (before) this.compare(before, view, me);
+    const helping = helpersOf(view.own);
     const seen = new Set<number>();
-    const put = (id: number, squad: number, state: FigureState, x: number, y: number, z: number, yaw: number, own: boolean, umbrella: boolean): void => {
+    const put = (id: number, squad: number, state: FigureState, x: number, y: number, z: number, yaw: number, own: boolean, umbrella: boolean, busy: Busy): void => {
       seen.add(id);
       const a = this.actors.get(id);
       if (!a || Math.hypot(a.x - x, a.z - z) > 40) {
-        this.actors.set(id, { id, squad, state, x, y, z, yaw, tx: x, ty: y, tz: z, tyaw: yaw, vx: 0, vz: 0, own, umbrella, flash: a?.flash ?? 0 });
+        this.actors.set(id, { id, squad, state, x, y, z, yaw, track: createTrack({ x, y, z, yaw }), vx: 0, vz: 0, own, umbrella, busy, flash: a?.flash ?? 0, throwT: 0 });
         return;
       }
-      Object.assign(a, { squad, state, tx: x, ty: y, tz: z, tyaw: yaw, own, umbrella });
+      retarget(a.track, { x, y, z, yaw }, this.gap);
+      Object.assign(a, { squad, state, own, umbrella, busy });
     };
-    for (const f of view.own) if (f.state !== 'out') put(f.id, f.squad, f.state, f.x, f.y, f.z, f.yaw, true, f.shield >= 0);
-    for (const o of view.others) put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, false, o.umbrella);
+    for (const f of view.own) if (f.state !== 'out') put(f.id, f.squad, f.state, f.x, f.y, f.z, f.yaw, true, f.shield >= 0, busyOf(f, helping));
+    for (const o of view.others) put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, false, o.umbrella, o.busy);
     for (const id of this.actors.keys()) if (!seen.has(id)) this.actors.delete(id);
     if (!before || before.phase !== view.phase || before.place !== view.place || this.at - this.lastEmit > 120) this.emit();
   }
@@ -135,7 +155,19 @@ export class ClientStore {
         }
       }
     }
-    if (b.balls.some((x) => x.own && !a.balls.some((y) => y.id === x.id))) sound('zielen', 0.3);
+    const known = new Set(a.balls.map((x) => x.id));
+    for (const ball of b.balls) {
+      if (known.has(ball.id)) continue;
+      if (ball.own) sound('zielen', 0.3);
+      // Wer hat geworfen? Der Rahmen sagt es nicht; die nächste Figur auf der passenden Seite macht die Wurfbewegung.
+      let best: Actor | null = null;
+      let near = THROW_NEAR;
+      for (const actor of this.actors.values()) {
+        const far = Math.hypot(actor.x - ball.x, actor.z - ball.z);
+        if (actor.own === ball.own && actor.state === 'up' && far < near) [best, near] = [actor, far];
+      }
+      if (best) best.throwT = THROW_SECONDS;
+    }
     const old = new Map(a.own.map((f) => [f.id, f]));
     for (const f of b.own) {
       const o = old.get(f.id);
@@ -144,15 +176,19 @@ export class ClientStore {
       if (mine && f.state === 'up' && (f.warmth < o.warmth || f.clothing < o.clothing)) {
         const actor = this.actors.get(f.id);
         if (actor) actor.flash = FLASH_SECONDS;
-        note({ text: f.clothing < o.clothing ? 'Deine Kleidung hat den Treffer abgefangen.' : 'Brr! Eine Wärmestufe weniger.', tone: 'warning' });
+        note({ text: f.clothing < o.clothing ? 'Kleidung fängt Treffer ab.' : 'Brr! Eine Stufe kälter.', tone: 'warning' });
         sound('treffer', 0.5);
       }
       if (f.state !== o.state) {
-        if (f.state === 'snowed') note({ text: mine ? 'Du bist eingeschneit. Warte, bis dich jemand auftaut.' : 'Ein Mitglied deines Squads ist eingeschneit.', tone: 'warning' });
+        if (f.state === 'snowed') note({ text: mine ? 'Du bist eingeschneit.' : 'Mitglied eingeschneit!', tone: 'warning' });
         else if (o.state === 'snowed' && f.state === 'up') {
           note({ text: mine ? 'Aufgetaut! Weiter geht’s.' : 'Aufgetaut!', tone: 'success' });
           sound('sieg', 0.3);
-        } else if (f.state === 'out') note({ text: mine ? (b.own.length > 1 ? 'Für dich ist die Runde vorbei. Du fliegst als Eule mit.' : 'Für dich ist die Runde vorbei.') : 'Ein Mitglied deines Squads ist ausgeschieden.', tone: 'warning' });
+        } else if (f.state === 'out') note({ text: mine ? 'Du bist ausgeschieden.' : 'Mitglied ausgeschieden.', tone: 'warning' });
+        else if (o.state === 'out' && f.state === 'gliding') {
+          note({ text: mine ? 'Du bist zurück!' : 'Dein Mitglied ist zurück!', tone: 'success' });
+          sound('sieg', 0.3);
+        }
         else if (f.state === 'up' && o.state === 'gliding' && mine) sound('schritt-schnee', 0.6);
       }
       if (mine) {
@@ -162,8 +198,14 @@ export class ClientStore {
           note({ text: got ? `Gefunden: ${ITEMS[got.type].name}` : 'Warme Kleidung angezogen.', tone: 'success' });
           sound('stein-setzen', 0.5);
         }
-        if (f.balls > o.balls) sound('schritt-schnee', 0.35);
-        if (f.caps.length > o.caps.length) note({ text: 'Mütze eingesammelt: am Lagerfeuer einlösen (Benutzen halten).', tone: 'success' });
+        if (f.balls > o.balls) {
+          // Ein Ball mehr mitten in der Abklingzeit, ohne zu formen: gefangen.
+          if (o.packT === 0 && f.packT === 0 && f.catchCooldown > 0) {
+            note({ text: 'Gefangen! Ein Ball mehr.', tone: 'success' });
+            sound('stein-setzen', 0.5);
+          } else sound('schritt-schnee', 0.35);
+        }
+        if (f.caps.length > o.caps.length) note({ text: 'Mütze dabei! Ab zum Lagerfeuer.', tone: 'success' });
       }
     }
     if (a.phase !== b.phase && b.phase === 'flight') sound('los-pfiff', 0.5);
@@ -189,21 +231,28 @@ export class ClientStore {
 
   /** Je Bild: Bewegung nachführen, Belag und Puffs altern. */
   step(dt: number): void {
-    const k = Math.min(1, dt * 14);
+    const view = this.view;
+    if (view) this.predictor?.advance({ map: view.map, walls: view.walls }, this.held(), dt);
+    const mine = this.predictor?.spot() ?? null;
     for (const a of this.actors.values()) {
       const [ox, oz] = [a.x, a.z];
-      a.x += (a.tx - a.x) * k;
-      a.y += (a.ty - a.y) * k;
-      a.z += (a.tz - a.z) * k;
-      const turn = Math.atan2(Math.sin(a.tyaw - a.yaw), Math.cos(a.tyaw - a.yaw));
-      a.yaw += turn * k;
+      stepTrack(a.track, dt);
+      const to = a.id === this.me && mine ? { ...mine, yaw: this.held().look ?? a.track.yaw } : a.track;
+      // Höchstens einen Schritt neben der Strecke; nach Aussetzern gleitet die Figur schnell heran.
+      const k = Math.hypot(to.x - a.x, to.z - a.z) > SNAP ? 1 : Math.min(1, dt * 40);
+      a.x += (to.x - a.x) * k;
+      a.y += (to.y - a.y) * k;
+      a.z += (to.z - a.z) * k;
+      a.yaw += Math.atan2(Math.sin(to.yaw - a.yaw), Math.cos(to.yaw - a.yaw)) * k;
       if (dt > 0) {
-        a.vx = (a.x - ox) / dt;
-        a.vz = (a.z - oz) / dt;
+        const s = Math.min(1, dt * 15);
+        a.vx += ((a.x - ox) / dt - a.vx) * s;
+        a.vz += ((a.z - oz) / dt - a.vz) * s;
       }
+      if (a.throwT > 0) a.throwT = Math.max(0, a.throwT - dt);
       if (a.flash > 0) a.flash = Math.max(0, a.flash - dt);
     }
-    const ship = this.view?.ship;
+    const ship = view?.ship;
     if (ship) {
       const near = Math.hypot(ship.x - this.ship.x, ship.z - this.ship.z) < 40 ? Math.min(1, dt * 8) : 1;
       this.ship.x += (ship.x - this.ship.x) * near;

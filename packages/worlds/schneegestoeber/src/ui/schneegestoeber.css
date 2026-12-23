@@ -13,15 +13,29 @@
 .sng-status { padding: 0.3rem 0.6rem; font-size: 0.85rem; max-width: 100%; max-height: 100%; overflow: hidden; }
 .sng-status p { display: flex; flex-wrap: nowrap; gap: 0 0.6rem; margin: 0; white-space: nowrap; }
 .sng-status ul { list-style: none; margin: 0.2rem 0 0; padding: 0; }
-.sng-status li { display: flex; justify-content: space-between; gap: 0.6rem; }
+.sng-status li { display: flex; justify-content: space-between; gap: 0.6rem; min-width: 0; white-space: nowrap; }
+.sng-status li > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.sng-status li[data-sng-mate='snowed'] { color: #b3261e; font-weight: 700; }
+/* Zu viert teilen sich die drei Mitglieder eine Zeile: nur Punkte oder ein kurzes Wort. */
+.sng-status ul[data-sng-mates='3'] { display: flex; gap: 0.6rem; }
+.sng-status ul[data-sng-mates='3'] li > :first-child { display: none; }
 .sng-pips { color: #d9661f; letter-spacing: 0.08em; }
 .sng-cloth { color: #2f66c4; font-weight: 700; }
 .sng-hud .sng-minimap { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 3px; }
 .sng-minimap .sng-map-canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
 .sng-bigmap { display: flex; justify-content: center; }
 .sng-bigmap .sng-map-canvas { width: min(100%, 62vh); height: auto; aspect-ratio: 1; cursor: crosshair; touch-action: none; }
-.sng-cross { display: block; width: 8px; height: 8px; border-radius: 50%; border: 2px solid #12233a; background: #ffffff; margin: auto; }
+.sng-cross { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
+.sng-dot { position: absolute; inset: 0; width: 8px; height: 8px; margin: auto; border: 2px solid #12233a; border-radius: 50%; background: #ffffff; }
+.sng-ring { position: absolute; inset: -14px; display: none; border-radius: 50%; background: conic-gradient(var(--sng-tone, #2f8f4f) var(--sng-share, 0deg), rgba(18, 35, 58, 0.45) 0); mask: radial-gradient(closest-side, transparent 74%, #000 77%); -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 77%); }
+.sng-ring-word { position: absolute; top: calc(100% + 18px); left: 50%; translate: -50% 0; padding: 0 0.5em; border-radius: 0.6em; background: rgba(18, 35, 58, 0.82); color: #ffffff; font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
+.sng-ring-word:empty { display: none; }
+.sng-cross:not([data-tone='']) .sng-ring { display: block; }
+.sng-cross[data-tone='cold'] { --sng-tone: #e8731c; }
+.sng-cross[data-tone='plain'] { --sng-tone: #ffffff; }
+.sng-cross[data-tone='catch'] { --sng-tone: #f2c14e; }
 .sng-bag { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 .sng-bag button { width: 100%; text-align: left; min-height: 44px; }
-@media (max-width: 600px) { .sng-word { display: none; } }
+@media (max-width: 600px), (max-height: 500px) { .sng-word { display: none; } }
+@media (max-width: 600px) { .sng-run { flex-wrap: nowrap; padding-inline: 0.5rem; font-size: 0.8rem; gap: 0.5rem; } }
 .sng-hud .sng-minimap.bub-game-button { padding: 3px !important; overflow: hidden; }
