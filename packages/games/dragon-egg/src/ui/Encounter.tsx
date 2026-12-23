@@ -10,12 +10,14 @@ import {
   DimensionToggle, Hand, Stage, StyleSelect, useEventPlayback, useStageDimension,
   type Burst, type HandCard, type Played, type StageUnit,
 } from '@brett-und-blatt/buehne2d/react';
-import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
+import { isChargeMove, type GameEvent, type RechargeView, type SeatId } from '@brett-und-blatt/engine';
 import { useInputIntent, useInputSource, useInspect, type InspectExtraProps } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PlainHandCard } from '@brett-und-blatt/game-drachenspiel/karte';
 import { cardContent, cardFace } from './cards';
+import { ChargePanel } from './Charge';
 import { applyEvent, eventDuration, eventText } from './playback';
+import { useEndRound } from './turnEnd';
 
 const statusTags = (statuses: Statuses) => Object.entries(statuses).map(([id, n]) => `${STATUS_NAMES[id as keyof typeof STATUS_NAMES]} ${n}`);
 
@@ -53,9 +55,15 @@ export interface EncounterProps {
   reduced: boolean;
   /** Die Begegnung ist vorbei und wird nur noch zu Ende gezeigt. */
   onDone?: () => void;
+  /** Aufladen durch Aufgaben, falls der Lauf so gespielt wird. */
+  charge?: RechargeView;
 }
 
-export function Encounter({ view, seat, moves, act, events, hint, name, switchable, onSwitch, onDeck, reduced, onDone, backdrop }: EncounterProps) {
+export function Encounter({ view, seat, moves, act, events, hint, name, switchable, onSwitch, onDeck, reduced, onDone, backdrop, charge }: EncounterProps) {
+  // Offenes Aufgabenfenster, je Platz.
+  const [charging, setCharging] = useState<number | null>(null);
+  const load = seat === null ? undefined : charge?.seats[seat];
+  const mayCharge = moves.some((m) => isChargeMove(m));
   const count = view.players.length;
   const [dimension, setDimension] = useStageDimension();
   const [no3d, setNo3d] = useState(false);
@@ -117,6 +125,8 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
     playback.skip();
     act(move);
   };
+
+  const endRound = useEndRound(`${seat}-${view.round}`, moves, () => ready && submit(ready), count > 1 ? 'Fertig' : 'Runde beenden');
 
   const pick = (key: string) => {
     const card = definition(key);
@@ -250,10 +260,17 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
         <DimensionToggle value={no3d ? '2d' : dimension} onChange={(next) => (setNo3d(false), setDimension(next))} />
         <StyleSelect />
       </Stage>
-      <p className="degg-message" role="status">
-        {no3d && dimension === '3d' ? '3D geht auf diesem Gerät nicht. ' : ''}
-        {message}
-      </p>
+      <div className="degg-line">
+        <p className="degg-message" role="status">
+          {no3d && dimension === '3d' ? '3D geht auf diesem Gerät nicht. ' : ''}
+          {message}
+        </p>
+          {load && (
+            <button type="button" className="degg-charge bub-game-button" aria-disabled={!mayCharge || undefined} onClick={() => mayCharge && setCharging(seat)}>
+              Aufladen{load.left > 0 || load.current ? ` (${load.left + (load.current ? 1 : 0)})` : ''}
+            </button>
+          )}
+      </div>
 
       {count > 1 && (
         <ul className="degg-allies" aria-label="Mitspielende">
@@ -306,8 +323,8 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
       )}
       {me && (
         <div className="degg-bar">
-          <span className="degg-energy" role="img" aria-label={`Tatendrang ${me.energy} von ${HEROES[me.hero].energy}`}>
-            {me.energy}/{HEROES[me.hero].energy}
+          <span className="degg-energy" role="img" aria-label={`Tatendrang ${me.energy} von ${HEROES[me.hero].energy - (view.recharge ? 1 : 0)}`}>
+            {me.energy}/{HEROES[me.hero].energy - (view.recharge ? 1 : 0)}
           </span>
           <span className="degg-stock">
             <b>{count > 1 ? name(seat!) : `${HEROES[me.hero].reserve.name} ${me.honey}/${reserveCap(me)}`}</b>
@@ -323,11 +340,14 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
             className="degg-end bub-game-button bub-game-primary"
             aria-disabled={!ready || undefined}
             data-hint={hint?.type === 'ready' || undefined}
-            onClick={() => ready && submit(ready)}
+            onClick={() => ready && endRound()}
           >
             {count > 1 ? 'Fertig' : 'Runde beenden'}
           </button>
         </div>
+      )}
+      {charge && load && charging === seat && seat !== null && (
+        <ChargePanel charge={charge} seat={seat} onMove={(move) => act(move as unknown as Move)} onClose={() => setCharging(null)} />
       )}
       {me && (
         <Hand

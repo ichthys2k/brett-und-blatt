@@ -153,6 +153,8 @@ export interface GameUi<V = unknown, M = unknown> {
   /** Zusätzliche Knöpfe im Anleitungsfenster, z. B. „Führung erneut zeigen“; das Fenster schließt danach. */
   helpActions?: readonly { label: string; run: () => void }[];
   Board: ComponentType<BoardProps<V, M>>;
+  /** Kurze Zeilen in der Siegerehrung, etwa wie gezählt wurde (#2381). Nur aus der Sicht; `null` = nichts. */
+  resultNote?: (view: V, seatNames: string[]) => string[] | null;
   /** Kleines Zeichen für einen Platz, z. B. Kreuz oder roter Stein. */
   /** `seats` = Zahl der Plätze am Tisch, falls die Farbe davon abhängt (z. B. Gegenüber bei zwei Spielern). */
   SeatSymbol: ComponentType<{ seat: SeatId; seats?: number; className?: string }>;

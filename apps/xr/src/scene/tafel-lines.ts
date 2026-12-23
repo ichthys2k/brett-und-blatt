@@ -112,8 +112,13 @@ function rawTafelLines(game: GameMessage): string[] {
       const q = v.question ?? v.questions?.[v.round ?? 0] ?? v.pool?.find((entry) => entry !== null);
       return [q?.text ?? '', ...signImageLines(q?.image), ...(q?.options.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`) ?? []), ...scoreLine(game, view)].filter(Boolean);
     }
-    case 'dragon-egg':
-      return isTower(view) ? towerLines(game, view as unknown as TowerView) : dragonEggLines(game, view as unknown as RunView);
+    case 'dragon-egg': {
+      if (isTower(view)) return towerLines(game, view as unknown as TowerView);
+      // Aufladen: die offene Aufgabe zuerst, die Antworten wie bei den Knöpfen nummeriert.
+      const open = (view as { charge?: { seats: { current: { question: string; options: string[] } | null }[] } }).charge?.seats[game.yourSeat ?? -1]?.current;
+      const asked = open ? [`Aufgabe: ${mathToPlain(open.question)}`, ...open.options.map((o, i) => `${i + 1}: ${mathToPlain(o)}`)] : [];
+      return [...asked, ...dragonEggLines(game, view as unknown as RunView)];
+    }
     case 'tafelrunde': {
       const v = view as { phase: string; round: number; ranking: number[]; players: { courage: number; level: number; place: number | null }[]; own: { gold: number; level: number; fieldCount: number; fieldMax: number; question: { question: string; options: string[] } | null } | null; carousel: { order: number[]; turn: number } | null };
       const phase = v.phase === 'pick' ? 'Spielleiter wählen' : v.phase === 'plan' ? `Runde ${v.round}: Planen` : v.phase === 'fight' ? `Runde ${v.round}: Wettstreit` : v.phase === 'augment' ? `Verstärkung vor Runde ${v.round + 1}` : v.phase === 'carousel' ? `Karussell vor Runde ${v.round + 1}` : 'Entschieden';

@@ -238,7 +238,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>, { optionId = 'lern' }: { o
   /** Funktionen über der Sicht des Spiels bekommen die innere Sicht. */
   const onView = <A extends unknown[], R>(fn: ((view: V, ...args: A) => R) | undefined) => (fn ? (view: QuizView<V>, ...args: A) => fn(view.inner, ...args) : undefined);
   const InnerExtra = inner.SetupExtra;
-  const { Board: _Board, album: _album, SetupExtra: _SetupExtra, learning, sounds, seatDetail, seatScore, concealTurns, companionReaction, seriesRoundsDone, seatPlace, musicVariant, figureStrength, endAction, ceremony, startCountdown, ...same } = inner;
+  const { Board: _Board, album: _album, SetupExtra: _SetupExtra, learning, sounds, seatDetail, seatScore, concealTurns, companionReaction, seriesRoundsDone, seatPlace, musicVariant, figureStrength, endAction, ceremony, startCountdown, resultNote, ...same } = inner;
   return {
     ...(same as Omit<typeof same, never>),
     Board,
@@ -253,6 +253,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>, { optionId = 'lern' }: { o
     ...(figureStrength ? { figureStrength: onView(figureStrength) } : {}),
     ...(endAction ? { endAction: onView(endAction) } : {}),
     ...(ceremony ? { ceremony: onView(ceremony) } : {}),
+    ...(resultNote ? { resultNote: onView(resultNote) } : {}),
     sounds: { ...sounds, quizRight: 'quiz-richtig', quizWrong: 'quiz-falsch' } as GameUi<QuizView<V>, QuizMove<M>>['sounds'],
     SetupExtra: (props) => (
       <>

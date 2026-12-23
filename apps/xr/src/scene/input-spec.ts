@@ -130,6 +130,11 @@ export function inputPlan(game: GameMessage): InputPlan | null {
     const question = (view as { quiz?: { current?: ((AskedQuestion & { question: string }) | null)[] } }).quiz?.current?.[me];
     return question ? typedAnswer(question.question, 'quizTyped', question) : null;
   }
+  // Aufladen im Drachenei: getippte Aufgabe aus der Sicht.
+  if (types.has('chargeTyped')) {
+    const open = (view as { charge?: { seats: { current: (AskedQuestion & { question: string }) | null }[] } }).charge?.seats[me]?.current;
+    return open ? typedAnswer(open.question, 'chargeTyped', open) : null;
+  }
   // Auf dem eigenen Zug stehen die Antworten als Knöpfe am Tisch bzw. im Fenster.
   if (!types.has('quizAnswer')) {
     const ahead = aheadAnswer(game, me);
