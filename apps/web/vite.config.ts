@@ -10,6 +10,7 @@ import { csp } from './csp.ts';
 import { kenney } from './kenney.ts';
 import { klaenge } from './klaenge.ts';
 import { snes } from './snes.ts';
+import { themeCss } from './theme-css.ts';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 
@@ -23,6 +24,8 @@ export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify(buildId), __BUILD_TIME__: buildTime },
   // Unter einer Unteradresse (z. B. GitHub Pages) mit BASE_PATH=/brett-und-blatt/ bauen.
   base,
+  // Helligkeit „Hell“/„Dunkel“ von Hand: dunkle Regeln auch ohne die Einstellung des Geräts (theme-css.ts).
+  css: { postcss: { plugins: [themeCss()] } },
   plugins: [
     {
       // `version.json` liegt neben der App und wird nicht vorab gespeichert: Die App fragt damit nach, ob die

@@ -207,7 +207,9 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
   // Kartentische bekommen Filz (#1550), alle anderen Eiche (#1549).
   const felt = spec !== undefined && tableKindOf(spec) === 'karten';
   const surface = useSurfaceMaps(felt ? 'filz' : 'eiche');
-  const dark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  // Eine in den Optionen gewählte Helligkeit (`data-theme`) geht der Einstellung des Geräts vor.
+  const theme = typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined;
+  const dark = theme ? theme === 'dark' : typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   if (vr) return null;
   const s = Math.max(0.1, worldScale);
   const k = tavernSpread(footprint);
