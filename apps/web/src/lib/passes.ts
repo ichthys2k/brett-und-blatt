@@ -105,6 +105,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:klassen',
   // Eigene Kiste der Welten (Item-System A2, #2039): gehört zum Pass, verfällt nie.
   'brett-und-blatt:welt:kloetzchenland:eigene-kiste',
+  // Merkzettel der Beute, die beim Alleinspielen noch am Boden liegt: gehört in den Beutel desselben Passes.
+  'brett-und-blatt:welt:kloetzchenland:beute',
   // Vorgabe der Klasse für das Subtraktionsverfahren (#1839): je Pass die zuletzt bekannte, damit sie offline gilt.
   'brett-und-blatt:antwortwerkzeug-klasse',
   'brett-und-blatt:organisationen',
