@@ -223,7 +223,12 @@ export function PrivacyText() {
       <p>
         <strong>Arbeitsblätter am Gerät:</strong> Gibt eine Lehrkraft ein Arbeitsblatt an Kinder weiter, verschlüsselt ihr Browser den Blattinhalt samt Lösungen mit einem Zufallsschlüssel, der nur im Link steht; der Spieleserver in der EU speichert nur
         die verschlüsselten Daten, den Prüfwert eines Schreibgeheimnisses, die Größe und den Zeitpunkt des letzten Abrufs. „Nicht mehr teilen“ löscht sie, ohne Abruf löscht der Server sie nach einem Jahr. Die Antworten, die beim Lösen eingegeben werden, bleiben
-        ausschließlich im Speicher dieses Geräts: Sie gehen weder an den Server noch an die Lehrkraft und reisen nicht mit dem Spielerpass. „Antworten löschen“ entfernt sie.
+        ausschließlich im Speicher dieses Geräts: Sie gehen weder an den Server noch an die Lehrkraft und reisen nicht mit dem Spielerpass. „Antworten löschen“ entfernt sie. Eine Ausnahme ist das Abgeben eines Blatts der Klasse (nächster Absatz).
+      </p>
+      <p>
+        <strong>Antworten an die Klassenleitung abgeben:</strong> Gibt die Leitung ein Arbeitsblatt an ihre Klasse, kannst du deine Antworten abgeben. Das ist freiwillig: Erst nach deiner Zustimmung und nur mit dem Knopf „Abgeben“ geht etwas vom Gerät. Die Leitung sieht dann unter deinem Namen in der Klasse je Aufgabe deine Antwort und ob
+        sie richtig ist, dazu je Aufgabe, wie viele Abgaben richtig sind; Zeiten, Versuche, Noten und Notizen auf den Schreibflächen gehen nicht mit. Dein Gerät verschlüsselt die Antworten so, dass nur die Leitung sie öffnen kann. Der Spieleserver in der EU speichert diese unlesbaren Daten, deine zufällige Kennung in der Klasse, das Blatt, den Zeitpunkt und die Größe; Titel und Linkschlüssel
+        des Blatts liegen in der Klasse, er könnte das Blatt selbst also lesen. Du kannst die Abgabe zurückziehen. Sie wird auch gelöscht, wenn du die Klasse verlässt oder entfernt wirst, wenn die Leitung das Blatt zurücknimmt oder die Klasse auflöst, und spätestens nach 90 Tagen. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), bei Kindern unter 16 Jahren die der Eltern (Art. 8 DSGVO).
       </p>
       <p>
         <strong>Klassen:</strong> Legst du eine Klasse an oder trittst bei, speichert der Spieleserver in der EU den Namen der Klasse, die Geräte-Kennung jedes Mitglieds (zum Ausweisen, sie wird nie anderen

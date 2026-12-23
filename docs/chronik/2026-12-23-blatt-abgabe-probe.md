@@ -1,0 +1,1 @@
+**23.12.2026 – Datenschutzabsatz zur Abgabe des digitalen Arbeitsblatts (Refs #2247).** Absatz in `apps/web/src/components/LegalTexts.tsx` auf Cornelius' Freigabe; der Schalter `blatt-abgabe` bleibt für alle aus, Probe nur über `FREIGABEN_TEST`.

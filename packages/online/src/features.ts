@@ -101,7 +101,7 @@ export const FEATURES = {
   },
   'blatt-abgabe': {
     label: 'Antworten zum digitalen Arbeitsblatt an die Klassenleitung abgeben',
-    detail: 'Die Leitung gibt ein Blatt an eine Klasse; Kinder geben nach Einwilligung auf Knopfdruck ihre Antworten samt richtig oder noch nicht ab, ohne Zeiten, Versuche oder Noten. Der Inhalt wird im Browser für die Leitung verschlüsselt; der Server sieht, wer wann abgegeben hat. Löschen beim Zurückziehen, Verlassen, Auflösen, Zurücknehmen des Blatts und nach 90 Tagen. Datenschutztext: Freigabe ausstehend (`docs/datenschutz-blatt-abgabe.md`).',
+    detail: 'Die Leitung gibt ein Blatt an eine Klasse; Kinder geben nach Einwilligung auf Knopfdruck ihre Antworten samt richtig oder noch nicht ab, ohne Zeiten, Versuche oder Noten. Der Inhalt wird im Browser für die Leitung verschlüsselt; der Server sieht, wer wann abgegeben hat. Löschen beim Zurückziehen, Verlassen, Auflösen, Zurücknehmen des Blatts und nach 90 Tagen. Datenschutztext freigegeben am 23.12.2026; in Produktion für alle aus, Probe nur über die Testliste `FREIGABEN_TEST`.',
     issues: [2247],
   },
   stadtbau: {
