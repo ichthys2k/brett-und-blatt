@@ -153,12 +153,14 @@ export const SCOPED_KEYS = [
   // sowie die Links, mit denen eine Lehrkraft Blätter weitergegeben hat.
   'brett-und-blatt:blatt-antworten',
   'brett-und-blatt:blatt-empfangen',
+  // Eigene Tafeln von „Der große Preis“ (#2297): enthalten Lösungen, je Pass, nur auf diesem Gerät.
+  'brett-und-blatt:preis-tafeln',
   'brett-und-blatt:blatt-links',
   // Einwilligung je Klasse, Antworten abzugeben (#2247, Weg C); die Abgaben selbst liegen nicht auf dem Gerät.
   'brett-und-blatt:blatt-abgabe',
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons'];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:preis-tafeln'];
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {

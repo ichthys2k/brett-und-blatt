@@ -104,6 +104,11 @@
   hyphens: auto;
 }
 
+.gp-blank {
+  flex: 1 1 0;
+  min-height: 2.75rem;
+}
+
 .gp-cell {
   flex: 1 1 0;
   min-height: 2.75rem;

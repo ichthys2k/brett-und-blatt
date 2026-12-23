@@ -1,0 +1,324 @@
+/*
+ * Eigene Tafeln (Etappe 3): Aufbau, Grenzen, Prüfung, der Wert der verborgenen Option `tafel`, Ausgabe und Import. Reine Logik ohne
+ * DOM. Die Datei zum Teilen hat dasselbe Format wie die JSON-Kataloge der früheren App; Import und eigene Ausgabe laufen über
+ * denselben Leser. Fremde Dateien sind nicht vertrauenswürdig: Es zählt nur Text, jedes Feld wird geprüft und gekürzt.
+ */
+
+export const POINTS = [20, 40, 60, 80, 100] as const;
+export type Points = (typeof POINTS)[number];
+
+export const CATEGORIES_MAX = 6;
+export const ENTRIES_MAX = 8;
+export const WRONG_MAX = 3;
+export const TITLE_MAX = 60;
+export const CATEGORY_MAX = 40;
+export const QUESTION_MAX = 200;
+export const ANSWER_MAX = 120;
+export const INFO_MAX = 200;
+const TAG_MAX = 30;
+const TAGS_MAX = 10;
+
+/** Höchstlänge des Optionswerts `tafel`. */
+export const BOARD_OPTION_MAX = 14_000;
+/** So lang darf der Wert als Zeichenkette in der Raum-Nachricht höchstens sein (Nachrichten fassen 16 000 Zeichen). */
+const BOARD_MESSAGE_MAX = 15_500;
+/** Höchstgröße einer Datei oder eines entpackten Codes. */
+export const BOARD_FILE_MAX = 512 * 1024;
+
+export interface BoardEntry {
+  points: Points;
+  /** Joker-Feld: keine Frage, die Punkte gehen an das Team an der Reihe. */
+  joker?: boolean;
+  question: string;
+  answer: string;
+  /** Falsche Antworten für die Auswahl am Handy. */
+  wrong: string[];
+  /** Zusatz, der mit der Lösung erscheint. */
+  info: string;
+}
+
+export interface BoardCategory {
+  name: string;
+  entries: BoardEntry[];
+}
+
+export interface PrizeBoard {
+  title: string;
+  tags: string[];
+  categories: BoardCategory[];
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const rawText = (value: unknown): string => (typeof value === 'string' ? value : typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
+/** Eine Zeile ohne Steuer- und Richtungszeichen. */
+export const cleanText = (value: unknown): string =>
+  rawText(value)
+    .slice(0, 4000)
+    .replace(/[\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .replace(/[\p{Cc}\s]+/gu, ' ')
+    .trim();
+const clip = (value: unknown, max: number): string => cleanText(value).slice(0, max).trim();
+
+/** Nächster erlaubter Punktwert. */
+export const toPoints = (value: number): Points => (Math.min(100, Math.max(20, Math.round((Number.isFinite(value) ? value : 20) / 20) * 20)) as Points);
+
+export const emptyEntry = (points: Points = 20): BoardEntry => ({ points, question: '', answer: '', wrong: [], info: '' });
+export const emptyBoard = (): PrizeBoard => ({ title: 'Neue Tafel', tags: [], categories: [{ name: 'Kategorie 1', entries: [] }] });
+
+function sanitizeEntry(value: unknown): BoardEntry | null {
+  if (!isObject(value)) return null;
+  const points = toPoints(Number(value.points));
+  if (value.joker === true) return { ...emptyEntry(points), joker: true };
+  const answer = clip(value.answer, ANSWER_MAX);
+  const wrong = [...new Set(list(value.wrong).map((w) => clip(w, ANSWER_MAX)))].filter((w) => w && w !== answer).slice(0, WRONG_MAX);
+  return { points, question: clip(value.question, QUESTION_MAX), answer, wrong, info: clip(value.info, INFO_MAX) };
+}
+
+/** Eine gespeicherte Tafel wieder in Form bringen; unfertige Fragen bleiben erhalten. */
+export function sanitizeBoard(value: unknown): PrizeBoard | null {
+  if (!isObject(value) || !Array.isArray(value.categories)) return null;
+  return {
+    title: clip(value.title, TITLE_MAX),
+    tags: list(value.tags).map((t) => clip(t, TAG_MAX)).filter(Boolean).slice(0, TAGS_MAX),
+    categories: value.categories.slice(0, CATEGORIES_MAX).filter(isObject).map((c) => ({
+      name: clip(c.name, CATEGORY_MAX),
+      entries: sortEntries(list(c.entries).slice(0, ENTRIES_MAX).flatMap((e) => sanitizeEntry(e) ?? [])),
+    })),
+  };
+}
+
+export const sortEntries = (entries: readonly BoardEntry[]): BoardEntry[] => [...entries].sort((a, b) => a.points - b.points);
+
+export const questionCount = (board: PrizeBoard): number => board.categories.reduce((sum, c) => sum + c.entries.filter((e) => !e.joker).length, 0);
+
+/** Kompakte Form für die Option: ohne Schlagwörter, leere Felder am Ende weggelassen. */
+function compact(board: PrizeBoard): string {
+  return JSON.stringify({
+    t: board.title,
+    c: board.categories.map((c) => [
+      c.name,
+      c.entries.map((e) => {
+        if (e.joker) return [e.points];
+        const row: unknown[] = [e.points, e.question, e.answer];
+        if (e.wrong.length || e.info) row.push(e.wrong);
+        if (e.info) row.push(e.info);
+        return row;
+      }),
+    ]),
+  });
+}
+
+/** Wie viel vom Platz die Tafel braucht (Zeichen), gemessen am strengeren der beiden Limits. */
+export function boardSize(board: PrizeBoard): number {
+  const value = compact(board);
+  return Math.max(value.length, JSON.stringify(value).length - (BOARD_MESSAGE_MAX - BOARD_OPTION_MAX));
+}
+
+/** Warum sich die Tafel nicht spielen lässt; null, wenn sie spielbar ist. */
+export function boardProblem(board: PrizeBoard): string | null {
+  if (board.categories.length === 0) return 'Es fehlt eine Kategorie.';
+  if (board.categories.length > CATEGORIES_MAX) return `Höchstens ${CATEGORIES_MAX} Kategorien.`;
+  for (const [i, category] of board.categories.entries()) {
+    const name = category.name || `Kategorie ${i + 1}`;
+    if (!category.name) return `${name} braucht einen Namen.`;
+    if (category.entries.length === 0) return `„${name}“ hat noch kein Feld.`;
+    if (category.entries.length > ENTRIES_MAX) return `„${name}“ hat mehr als ${ENTRIES_MAX} Felder.`;
+    const open = category.entries.find((e) => !e.joker && (!e.question || !e.answer));
+    if (open) return `„${name}“, ${open.points} Punkte: Frage oder Lösung fehlt.`;
+  }
+  if (questionCount(board) === 0) return 'Die Tafel braucht mindestens eine Frage.';
+  const size = boardSize(board);
+  if (size > BOARD_OPTION_MAX) return `Die Tafel ist zu groß zum Spielen (${size} von ${BOARD_OPTION_MAX} Zeichen). Bitte Fragen oder Zusätze kürzen.`;
+  return null;
+}
+
+/** Der Wert der Option `tafel`; nur für spielbare Tafeln. */
+export function encodeBoard(board: PrizeBoard): string {
+  const clean = sanitizeBoard(board);
+  const problem = clean ? boardProblem(clean) : 'Die Tafel ist unvollständig.';
+  if (!clean || problem) throw new Error(problem ?? '');
+  return compact(clean);
+}
+
+export function decodeBoard(value: unknown): PrizeBoard | null {
+  if (typeof value !== 'string' || !value || value.length > BOARD_OPTION_MAX) return null;
+  try {
+    const data: unknown = JSON.parse(value);
+    if (!isObject(data) || !Array.isArray(data.c) || data.c.length > CATEGORIES_MAX) return null;
+    const board = sanitizeBoard({
+      title: data.t,
+      categories: data.c.map((c) => ({
+        name: list(c)[0],
+        entries: list(list(c)[1]).map((row) => {
+          const [points, question, answer, wrong, info] = list(row);
+          return list(row).length === 1 ? { points, joker: true } : { points, question, answer, wrong, info };
+        }),
+      })),
+    });
+    return board && !boardProblem(board) ? board : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Kurzform für die Clients (online): Titel, Kategorien und Fragenzahl, ohne Inhalt. */
+export function redactBoard(value: string): string {
+  const board = decodeBoard(value);
+  return board ? JSON.stringify({ n: board.title, k: board.categories.length, q: questionCount(board) }) : '';
+}
+
+/** Titel und Größe aus dem vollen Wert oder der Kurzform; null ohne eigene Tafel. */
+export function boardSummary(value: unknown): { title: string; categories: number; questions: number } | null {
+  if (typeof value !== 'string' || !value) return null;
+  const board = decodeBoard(value);
+  if (board) return { title: board.title, categories: board.categories.length, questions: questionCount(board) };
+  try {
+    const v: unknown = JSON.parse(value);
+    if (isObject(v) && typeof v.n === 'string' && typeof v.k === 'number' && typeof v.q === 'number') return { title: v.n, categories: v.k, questions: v.q };
+  } catch {
+    // keine Kurzform
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- Datei: Ausgabe und Import
+
+export function exportBoard(board: PrizeBoard): string {
+  return JSON.stringify(
+    {
+      title: board.title,
+      tags: board.tags,
+      categories: board.categories.map((c) => ({
+        name: c.name,
+        questions: c.entries.map((e) =>
+          e.joker
+            ? { points: e.points, type: 'joker', question: '', answer: '', isJoker: true }
+            : {
+                points: e.points,
+                type: e.wrong.length ? 'choice' : 'classic',
+                question: e.question,
+                answer: e.answer,
+                ...(e.wrong.length ? { options: [e.answer, ...e.wrong], correctOptionIndex: 0 } : {}),
+                ...(e.info ? { info: e.info } : {}),
+              },
+        ),
+      })),
+    },
+    null,
+    2,
+  );
+}
+
+/** Was beim Einlesen nicht oder nicht unverändert übernommen wurde. */
+export interface ImportReport {
+  /** Minispiel-Fragen (kommen später). */
+  minigames: number;
+  /** Reihenfolge-Fragen (kommen später). */
+  ordering: number;
+  /** Fragen, deren Bild- oder Ton-Adresse weggelassen wurde (mit Fundort). */
+  media: string[];
+  /** Fragen ohne Text oder ohne Lösung. */
+  incomplete: number;
+  /** Über die Höchstzahl an Kategorien oder Feldern hinaus. */
+  overflow: number;
+  /** Angepasste Punktwerte. */
+  points: number;
+  /** Felder mit gekürzten Texten oder Antworten. */
+  shortened: number;
+}
+
+export const importNotes = (report: ImportReport): string[] => {
+  const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+  return [
+    ...(report.minigames ? [`${n(report.minigames, 'Minispiel-Frage übersprungen', 'Minispiel-Fragen übersprungen')} (Minispiele kommen später).`] : []),
+    ...(report.ordering ? [`${n(report.ordering, 'Reihenfolge-Frage übersprungen', 'Reihenfolge-Fragen übersprungen')} (kommt später).`] : []),
+    ...(report.media.length
+      ? [`${n(report.media.length, 'Frage ohne ihr Bild oder ihren Ton übernommen', 'Fragen ohne ihr Bild oder ihren Ton übernommen')} – es wird nichts aus dem Netz geladen. Bitte prüfen: ${report.media.slice(0, 8).join(', ')}${report.media.length > 8 ? ' …' : ''}`]
+      : []),
+    ...(report.incomplete ? [`${n(report.incomplete, 'Feld ohne Frage oder Lösung übersprungen', 'Felder ohne Frage oder Lösung übersprungen')}.`] : []),
+    ...(report.overflow ? [`${n(report.overflow, 'Feld übersprungen', 'Felder übersprungen')}: höchstens ${CATEGORIES_MAX} Kategorien mit je ${ENTRIES_MAX} Feldern.`] : []),
+    ...(report.points ? [`${n(report.points, 'Punktwert', 'Punktwerte')} auf 20 bis 100 angepasst.`] : []),
+    ...(report.shortened ? [`${n(report.shortened, 'Feld', 'Felder')} gekürzt (zu lange Texte oder mehr als ${WRONG_MAX} falsche Antworten).`] : []),
+  ];
+};
+
+export class BoardImportError extends Error {}
+
+const kind = (value: unknown): string => cleanText(value).toLocaleLowerCase('de');
+const isMinigame = (q: Record<string, unknown>): boolean => /mini[\s_-]?game|minispiel/.test(kind(q.type)) || q.isMinigame === true || !!cleanText(q.minigameId);
+const hasMedia = (q: Record<string, unknown>): boolean => ['imageUrl', 'mediaUrl', 'audioUrl', 'videoUrl'].some((key) => !!cleanText(q[key])) || ['mediaStart', 'mediaEnd', 'mediaResolutionStart', 'mediaResolutionEnd'].some((key) => q[key] !== undefined && q[key] !== null && q[key] !== '');
+
+/** Liest eine Tafel aus JSON-Text (frühere App oder eigene Ausgabe). Wirft `BoardImportError` mit verständlicher Meldung. */
+export function parseBoard(source: string): { board: PrizeBoard; report: ImportReport } {
+  if (source.length > BOARD_FILE_MAX) throw new BoardImportError(`Die Datei ist zu groß (höchstens ${BOARD_FILE_MAX / 1024} KB).`);
+  let data: unknown;
+  try {
+    data = JSON.parse(source.replace(/^\uFEFF/, ''));
+  } catch {
+    throw new BoardImportError('Das ist keine lesbare JSON-Datei.');
+  }
+  if (!isObject(data) || !Array.isArray(data.categories)) throw new BoardImportError('Darin steht keine Tafel: Es fehlen die Kategorien („categories“).');
+  const report: ImportReport = { minigames: 0, ordering: 0, media: [], incomplete: 0, overflow: 0, points: 0, shortened: 0 };
+  const categories = data.categories.filter(isObject);
+  // Andere Punktskalen (z. B. 100 bis 500) werden gemeinsam auf 20 bis 100 gebracht.
+  const highest = categories.flatMap((c) => list(c.questions)).reduce<number>((max, q) => (isObject(q) && Number.isFinite(Number(q.points)) ? Math.max(max, Number(q.points)) : max), 0);
+  const scale = highest > 100 ? 100 / highest : 1;
+  const out: BoardCategory[] = [];
+  categories.forEach((category, c) => {
+    const name = clip(category.name, CATEGORY_MAX) || `Kategorie ${c + 1}`;
+    const questions = list(category.questions).filter(isObject);
+    if (category.isMinigameOnly === true) {
+      report.minigames += questions.length;
+      return;
+    }
+    const entries: BoardEntry[] = [];
+    let tooMany = 0;
+    for (const [i, q] of questions.entries()) {
+      if (isMinigame(q)) {
+        report.minigames++;
+        continue;
+      }
+      const type = kind(q.type);
+      if (/order|sort|sequence|reihenfolge/.test(type)) {
+        report.ordering++;
+        continue;
+      }
+      const raw = Number(q.points);
+      const points = toPoints(Number.isFinite(raw) && raw > 0 ? raw * scale : (i + 1) * 20);
+      const joker = q.isJoker === true || type === 'joker';
+      let entry: BoardEntry = { ...emptyEntry(points), joker: true };
+      let cut = false;
+      if (!joker) {
+        const custom = cleanText(q.customText);
+        const question = cleanText(q.question) || custom;
+        const options = list(q.options).map(cleanText);
+        const index = Number(q.correctOptionIndex);
+        const indexed = typeof q.correctOptionIndex === 'number' && Number.isInteger(index) ? (options[index] ?? '') : '';
+        const answer = indexed || cleanText(q.answer);
+        // Falsche Antworten nur, wenn die Lösung zu den Antworten gehört.
+        const wrong = indexed || options.includes(answer) || /choice|auswahl/.test(type) ? [...new Set(options)].filter((o) => o && o !== answer) : [];
+        const info = cleanText(q.info) || (custom !== question ? custom : '');
+        if (!question || !answer) {
+          report.incomplete++;
+          continue;
+        }
+        cut = question.length > QUESTION_MAX || answer.length > ANSWER_MAX || info.length > INFO_MAX || wrong.length > WRONG_MAX || wrong.some((w) => w.length > ANSWER_MAX);
+        entry = sanitizeEntry({ points, question, answer, wrong, info })!;
+      }
+      if (out.length >= CATEGORIES_MAX || entries.length >= ENTRIES_MAX) {
+        tooMany++;
+        continue;
+      }
+      if (points !== raw) report.points++;
+      if (cut) report.shortened++;
+      if (!joker && hasMedia(q)) report.media.push(`${name} ${points}`);
+      entries.push(entry);
+    }
+    report.overflow += tooMany;
+    if (entries.length > 0) out.push({ name, entries: sortEntries(entries) });
+  });
+  if (out.length === 0) throw new BoardImportError(`Aus dieser Datei lässt sich keine Frage übernehmen. ${importNotes(report).join(' ')}`.trim());
+  const board = sanitizeBoard({ title: clip(data.title, TITLE_MAX) || 'Eingelesene Tafel', tags: data.tags, categories: out })!;
+  return { board, report };
+}
