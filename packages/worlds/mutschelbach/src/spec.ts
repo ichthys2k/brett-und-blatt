@@ -21,6 +21,8 @@ export const HEX_W = 40;
 /** Radius der gezeichneten und begehbaren Welt um die Stadtmitte. */
 export const WELT_R = 1400;
 
+/** Ab hier (nach Osten) liegen die Nebenwelten (#2258); Stadt und fernes Land enden weit davor. */
+export const NEBEN_AB_X = 3400;
 /** Bodenhöhe der Stadt und des begehbaren Tals. */
 export const GROUND_Y = 0;
 /** Start am Brunnen auf dem Markt, frei stehend (südlich vom Brunnen). */

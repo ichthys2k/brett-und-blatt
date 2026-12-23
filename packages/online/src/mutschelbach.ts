@@ -30,7 +30,22 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [33, 0, -5.5],
   // Start des Glockenlaufs (Parcours im Kirchviertel).
   [17, 0, -21],
+  // Nebenwelten (#2258): Ankunft in den Albhöhlen und der Miniaturwelt und zurück vor die Tore (samt Ausweichplätzen).
+  [3600, 0, 18],
+  [3600, 0, 623],
+  [-72.4, 0, 506],
+  [-90.4, 0.6, 530],
+  [-214.6, 1.6, 718],
+  [152, 0.6, 124.6],
+  [170, 0.8, 137.6],
+  [130, 0.4, 143.6],
 ];
+
+/**
+ * So weit nach Osten nimmt die Stadt Posen an: Die Nebenwelten liegen jenseits von `WORLD_NET_RADIUS`, damit Geräte mit
+ * altem Stand Reisende am Tor warten sehen, statt sie an falscher Stelle zu zeichnen.
+ */
+export const MUTSCHELBACH_SCENE_MAX_X = 3700;
 
 /** Höchstzahl je Instanz (gleich dem früheren Dorf). */
 export const MUTSCHELBACH_CAPACITY = DORF_CAPACITY;

@@ -45,6 +45,10 @@ export const ZIERTIERE = {
   loewe: { name: 'Löwen', kit: 'cube-pets', model: 'animal-lion', skala: 0.95, tempo: 1, scheu: 0 },
   affe: { name: 'Affen', kit: 'cube-pets', model: 'animal-monkey', skala: 0.5, tempo: 1.7, scheu: 3 },
   warzenschwein: { name: 'Warzenschweine', kit: 'cube-pets', model: 'animal-hog', skala: 0.55, tempo: 1.4, scheu: 5 },
+  // Nebenwelten (#2258): Höhlenkrebse und für Geschrumpfte riesige Insekten.
+  hoehlenkrebs: { name: 'Höhlenkrebse', kit: 'cube-pets', model: 'animal-crab', skala: 0.45, tempo: 0.5, scheu: 2 },
+  riesenbiene: { name: 'Riesenbienen', kit: 'cube-pets', model: 'animal-bee', skala: 1.5, tempo: 2, scheu: 0, flug: 2.6 },
+  riesenraupe: { name: 'Riesenraupen', kit: 'cube-pets', model: 'animal-caterpillar', skala: 1.6, tempo: 0.45, scheu: 0 },
 } as const satisfies Record<string, TierInfo>;
 export type ZierArt = keyof typeof ZIERTIERE;
 
