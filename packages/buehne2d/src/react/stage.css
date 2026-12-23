@@ -99,6 +99,7 @@ button.bn2-unit:is(:hover, :focus-visible) { background: rgba(255, 250, 240, 0.7
   border: 3px solid #2b2233; border-radius: 12px; background: #fffaf0; color: #2b2233; font: 12px/1.2 system-ui, sans-serif; text-align: center; cursor: pointer;
   transform: rotate(calc(var(--bn2-i) * 1.6deg)); transform-origin: 50% 160%; transition: transform 0.12s;
 }
+.bn2-card.bn2-card-face { display: block; flex: 0 0 118px; width: 118px; height: auto; min-width: 0; padding: 0; border: 0; border-radius: 9% / 6.5%; background: none; }
 .bn2-card:is(:hover, :focus-visible), .bn2-card[aria-pressed='true'] { z-index: 3; transform: translateY(-12px) scale(1.04); }
 .bn2-card[aria-pressed='true'] { box-shadow: 0 0 0 4px #ffc93c; }
 .bn2-card[data-hint] { box-shadow: 0 0 0 4px #3b8fe0; }
@@ -135,3 +136,4 @@ button.bn2-unit:is(:hover, :focus-visible) { background: rgba(255, 250, 240, 0.7
   .bn2-card[data-art] .bn2-kind { display: block; }
 }
 .bn2-style-select { position: absolute; z-index: 2; top: 4px; right: 4px; max-width: 45%; min-height: 32px; padding: 0 8px; border: 0; border-radius: 99px; background: rgba(255, 250, 240, 0.85); color: #2b2233; font: 700 12px system-ui, sans-serif; cursor: pointer; }
+@media (max-width: 560px) { .bn2-card.bn2-card-face { flex-basis: 96px; width: 96px; } }

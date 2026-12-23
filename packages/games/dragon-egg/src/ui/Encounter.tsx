@@ -13,8 +13,8 @@ import {
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { useInputIntent, useInputSource, useInspect, type InspectExtraProps } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cardPicture } from './art';
-import { cardContent } from './cards';
+import { PlainHandCard } from '@brett-und-blatt/game-drachenspiel/karte';
+import { cardContent, cardFace } from './cards';
 import { applyEvent, eventDuration, eventText } from './playback';
 
 const statusTags = (statuses: Statuses) => Object.entries(statuses).map(([id, n]) => `${STATUS_NAMES[id as keyof typeof STATUS_NAMES]} ${n}`);
@@ -205,7 +205,7 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
       title: def.name,
       text: cardText(def),
       kind: TYPE_NAMES[def.type],
-      art: cardPicture(card),
+      face: <PlainHandCard card={cardFace(card)} />,
       tone: def.type,
       blocked: movesFor(`c${uid}`).length === 0,
       selected: selected === `c${uid}`,

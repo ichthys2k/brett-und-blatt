@@ -75,21 +75,12 @@ button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
 .degg-choice[aria-disabled='true'] { opacity: 0.5; }
 .degg-choice[data-hint], .degg-snack[data-hint] { outline: 4px solid #3b8fe0; }
 .degg-offers { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 12px 8px; width: 100%; padding-top: 8px; }
-.degg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 8px; padding: 10px 6px; }
-.degg-tile { position: relative; display: flex; flex: 0 1 132px; flex-direction: column; align-items: center; gap: 3px; min-width: 100px; min-height: 140px; margin: 0; padding: 14px 4px 6px; border: 3px solid #2b2233; border-radius: 12px; background: #fffaf0; color: #2b2233; font: 12px/1.25 system-ui, sans-serif; text-align: center; cursor: pointer; }
+.degg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 14px 8px; padding: 10px 6px; }
+.degg-tile { position: relative; display: flex; flex: 0 1 140px; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-width: 112px; max-width: 160px; margin: 0; padding: 0; border: 0; border-radius: 9% / 6.5%; background: none; color: inherit; font: 12px/1.25 system-ui, sans-serif; cursor: pointer; justify-self: center; }
 .degg-tile:is(:hover, :focus-visible) { box-shadow: 0 0 0 4px #ffc93c; }
 .degg-tile[data-hint] { box-shadow: 0 0 0 4px #3b8fe0; }
 .degg-tile[aria-disabled='true'] { filter: grayscale(0.7) brightness(0.85); }
-.degg-tile-cost, .degg-tile-badge { position: absolute; top: -8px; left: -5px; display: grid; min-width: 26px; height: 26px; place-items: center; border: 2px solid #2b2233; border-radius: 99px; background: #f2a62d; font: 900 14px Georgia, serif; }
-.degg-tile-badge { right: -5px; left: auto; background: #fffaf0; font-size: 12px; }
-.degg-tile-kind { font-size: 9px; font-weight: 700; text-transform: uppercase; }
-.degg-tile-title { width: 100%; padding: 2px; border-radius: 6px; background: #e9a27a; font-weight: 800; overflow-wrap: anywhere; hyphens: auto; }
-.degg-tile[data-tone='stance'] .degg-tile-title { background: #9fd0e8; }
-.degg-tile[data-tone='habit'] .degg-tile-title { background: #b7dc9a; }
-.degg-tile[data-tone='keepsake'] .degg-tile-title { background: #e8c96a; }
-.degg-tile[data-tone='snack'] .degg-tile-title { background: #d8b9e6; }
-.degg-tile-text { flex: 1; }
-.degg-tile-art { width: 100%; aspect-ratio: 4 / 3; border-radius: 8px; object-fit: cover; object-position: 50% 30%; pointer-events: none; }
+.degg-tile-badge { position: absolute; z-index: 4; top: -8px; right: -5px; display: grid; min-width: 26px; height: 26px; place-items: center; border: 2px solid #2b2233; border-radius: 99px; background: #fffaf0; color: #2b2233; font: 900 12px Georgia, serif; }
 
 /* Das Land des Akts: sein Herr am Wegrand, am Ende sein Jungdrache. */
 .degg-land { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: 13px; }
