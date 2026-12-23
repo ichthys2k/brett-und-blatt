@@ -40,6 +40,8 @@ export interface HudPlacement {
   factor: number;
   prefs: HudPrefs;
   rects: Partial<Record<HudWidgetKind, PlacedWidget>>;
+  /** Größe der Bühne, in deren Maßen `rects` liegen (für eigene Knöpfe der Welt, die freien Platz suchen). */
+  size?: { width: number; height: number };
 }
 
 export function useHud(): HudContextValue {
@@ -207,8 +209,8 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
   const placedRef = useRef(onPlaced);
   placedRef.current = onPlaced;
   useEffect(() => {
-    if (placed) placedRef.current?.({ form: placed.form, mirrored: placed.mirrored, factor: placed.factor, prefs, rects });
-  }, [placed, prefs, rects]);
+    if (placed) placedRef.current?.({ form: placed.form, mirrored: placed.mirrored, factor: placed.factor, prefs, rects, size: { width: size.width, height: size.height } });
+  }, [placed, prefs, rects, size.width, size.height]);
 
   return (
     <HudContext.Provider value={value}>
