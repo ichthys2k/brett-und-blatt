@@ -19,6 +19,15 @@ export function nebenweltAn(x: number, z: number): Nebenwelt | null {
   return Object.values(nebenwelten()).find((n) => Math.abs(x - n.mitte[0]) <= n.halb + 10 && Math.abs(z - n.mitte[1]) <= n.halb + 10) ?? null;
 }
 
+/** Ankunfts-Kennung nach einem Spiel aus einer Nebenwelt (Vertrag mit `NEBEN_SPIELE` der Web-App). */
+export const spielAnkunft = (spielId: string): string => `nebenspiel-${spielId}`;
+
+/** Platz neben dem Ding, das in das Spiel führt, und dessen Mitte; `null` für andere Kennungen. */
+export function nebenAnkunft(id: string): { x: number; z: number; ziel: readonly [number, number] } | null {
+  const s = Object.values(nebenwelten()).find((n) => n.spiel && spielAnkunft(n.spiel.id) === id)?.spiel;
+  return s ? { x: s.ankunft[0], z: s.ankunft[1], ziel: [s.x, s.z] } : null;
+}
+
 /** Name des Platzes in der Szene, sonst der Name der Szene. */
 export function nebenOrtName(n: Nebenwelt, x: number, z: number): string {
   return n.orte.find((o) => Math.hypot(o.x - x, o.z - z) <= o.r)?.name ?? n.name;

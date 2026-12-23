@@ -22,7 +22,7 @@ Stand 21.12.2026. Auftrag von Cornelius (21.12., abends): beide Spiele komplett 
 | Paket | Inhalt |
 |---|---|
 | `packages/strategie/light` | Karte, Flussfelder, Gruppenbewegung, Sicht, Rahmen fürs Netz, Zwischenbilder (`ActorBook`), Aufstellung, Zeichen; Vertrag `StratGame` |
-| `packages/strategie/ui` | Runde und Netz (`useMatch`), Aufstellung vor der Runde |
+| `packages/strategie/ui` | Runde und Netz (`useMatch`), Aufstellung vor der Runde, Eingabe mit Maus, Finger und Controller (`InputLayer`, `PadControls`) |
 | `packages/strategie/stage` | gemeinsame Bühne: Kamera, Boden mit Farbe und Nebel, instanzierte Figuren, Balken, Zielhilfen |
 | `packages/hud` | neue Bausteine: Fähigkeitenleiste, Produktion, Vorratsleiste, Alarme, Karte mit Kamerarahmen, Boden, Nebel und Zeichen |
 | `packages/worlds/farbenland` | RTS: Regeln, Karten, Bot, HUD, Ansicht |

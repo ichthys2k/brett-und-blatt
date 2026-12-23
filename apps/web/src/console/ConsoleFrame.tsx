@@ -8,6 +8,7 @@ import { t } from '../i18n';
 import { useActiveLook } from '../lib/look';
 import { navigate, paths, useRoute } from '../lib/router';
 import { storage } from '../lib/storage';
+import { navStickerUrl } from '../lib/tileSticker';
 import { CONSOLE_TABS, neighborTab, placeForRoute, type ConsoleTab } from './consoleTabs';
 import { BrezelbachBar } from './BrezelbachBar';
 import { SystemMenu } from './SystemMenu';
@@ -186,7 +187,7 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
         <a key={entry.id} href={entry.path} className={bar ? 'kns-nav-tab' : 'kns-tab'} aria-current={entry.id === tab ? 'page' : undefined}>
           {bar && (
             <span className="kns-nav-icon" aria-hidden="true">
-              {iconNode(entry.icon)}
+              {sticker ? <img src={navStickerUrl(entry.id)} alt="" /> : iconNode(entry.icon)}
             </span>
           )}
           <span className={bar ? 'kns-nav-label' : undefined}>{t(((sticker && STICKER_LABELS[entry.id]) || entry.labelKey) as MessageKey)}</span>

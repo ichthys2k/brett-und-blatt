@@ -1,0 +1,27 @@
+{
+  "name": "@brett-und-blatt/world-ameisenbau",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Ameisenbau (Prototyp): kleines Strategiespiel in der Miniaturwelt, gewaltfrei, allein gegen einen Bot (docs/spiele/ameisenbau.md).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./hud": "./src/hud.ts",
+    "./ui": "./src/ui/index.tsx"
+  },
+  "dependencies": {
+    "@brett-und-blatt/hud": "workspace:*",
+    "@brett-und-blatt/kenney3d": "workspace:*",
+    "@brett-und-blatt/strategie": "workspace:*",
+    "@brett-und-blatt/ui": "workspace:*",
+    "@brett-und-blatt/welt3d": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "react": "^19.3.1"
+  }
+}

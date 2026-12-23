@@ -1,6 +1,7 @@
 import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import type { ReactNode, RefObject } from 'react';
 import type { ActorBook, TeamId } from '../light';
+import type { AntFigureId, AntStructureId } from './ants';
 
 /*
  * Vertrag der gemeinsamen Bühne (`StratStage`). Die Bühne liest jedes Bild aus veränderlichen Trägern (`ActorBook`,
@@ -12,14 +13,18 @@ export type FigureId =
   // Farbenland
   | 'bauer' | 'laeufer' | 'bube' | 'springer' | 'turmwagen' | 'dame'
   // Schneeball-Arena
-  | 'baeuerchen' | 'roessel' | 'bruno' | 'herzeline' | 'joker' | 'wuerfel' | 'ente';
+  | 'baeuerchen' | 'roessel' | 'bruno' | 'herzeline' | 'joker' | 'wuerfel' | 'ente'
+  // Ameisenbau
+  | AntFigureId;
 
 /** Gebäude und feste Dinge (`structures.ts`), je Team eingefärbt; Anzeige von Bau und Umfärben über `dry` und `extra`. */
 export type StructureId =
   // Farbenland
   | 'haus' | 'huette' | 'muehle' | 'werkstatt' | 'brunnen' | 'burg' | 'farbblume' | 'baum'
   // Schneeball-Arena
-  | 'schneemann' | 'teamfahne' | 'bude' | 'lager';
+  | 'schneemann' | 'teamfahne' | 'bude' | 'lager'
+  // Ameisenbau
+  | AntStructureId;
 
 export interface ActorKind {
   /** Kurzname für Proben, z. B. `bauer`. */
@@ -130,7 +135,7 @@ export interface StratStageProps {
   ground: GroundLayer;
   live: StageLive;
   myTeam: 1 | 2;
-  theme: 'wiese' | 'herbst' | 'strand' | 'schnee';
+  theme: 'wiese' | 'herbst' | 'strand' | 'schnee' | 'bau';
   /** Feste Landschaft (Kenney-Teile); wird je Kachel verschmolzen. Teile im Nebel „unbekannt“ bleiben sichtbar abgedunkelt. */
   scenery: readonly KenneyPlacement[];
   /** Belegte Felder für Wasser oder Eis (Wert 1 = Wasser), sonst weglassen. */
