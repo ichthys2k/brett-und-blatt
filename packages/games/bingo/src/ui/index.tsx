@@ -1,9 +1,9 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, math, PackPicker } from '@brett-und-blatt/ui';
+import { SharedGoalBar, type BoardProps, type GameUi, math, PackPicker } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { renderSVG } from 'uqr';
 import { LETTERS, NUMBERS, callOf, columnOf, entryIds, faceOf } from '../content';
-import { learningReport, CALLER, canCall, drawnIds, hasCard, isPlaying, missing, type BingoMove, type BingoState } from '../rules';
+import { classProgress, drawLimit, learningReport, result, CALLER, canCall, drawnIds, hasCard, isPlaying, missing, type BingoMove, type BingoState } from '../rules';
 import './styles.css';
 import { mathToPlain } from '@brett-und-blatt/engine';
 
@@ -104,7 +104,7 @@ function Stage({ view, reveal, canDraw, onDraw, callerName }: { view: BingoState
       </div>
       <div className="bg-stage-side">
         <p className="bg-count">
-          {spinning ? 'Und die nächste ist …' : shown === 0 ? 'Noch nichts gezogen' : learning ? 'Gesucht: die Lösung' : `${shown} von ${view.total}`}
+          {spinning ? 'Und die nächste ist …' : shown === 0 ? 'Noch nichts gezogen' : learning ? 'Gesucht: die Lösung' : `${shown} von ${drawLimit(view)}`}
         </p>
         {recent.length > 0 && (
           <ol className="bg-recent" aria-label="Zuletzt gezogen">
@@ -120,7 +120,7 @@ function Stage({ view, reveal, canDraw, onDraw, callerName }: { view: BingoState
             🎱 {shown === 0 ? 'Erste Zahl ziehen' : 'Nächste Zahl'}
           </button>
         ) : (
-          view.drawn < view.total && view.winners.length === 0 && <p className="bg-help">{callerName} zieht.</p>
+          view.drawn < drawLimit(view) && view.winners.length === 0 && <p className="bg-help">{callerName} zieht.</p>
         )}
       </div>
     </div>
@@ -367,6 +367,9 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
 
   return (
     <div className={`bg-table ${cards.length > 1 ? 'bg-many' : ''}`}>
+      {view.shared !== undefined && (
+        <SharedGoalBar done={classProgress(view).done} max={classProgress(view).cards} target={view.shared} label="Karten mit Bingo" over={result(view) !== null} />
+      )}
       <div className="bg-layout">
         <Stage view={view} reveal={reveal} canDraw={canDraw} onDraw={draw} callerName={nameOf(seatNames, CALLER)} />
         {cards.length > 0 ? (
@@ -419,6 +422,7 @@ export const gameUi: GameUi<BingoState, BingoMove> = {
   seatDetail: (view, seat) => {
     if (!hasCard(view, seat)) return 'zieht';
     if (view.out[seat]) return 'ausgeschieden';
+    if (view.achieved?.includes(seat)) return '🎉 Bingo geschafft';
     if (!canCall(view, seat)) return 'setzt aus';
     const left = missing(view, seat);
     const prefix = seat === CALLER ? 'zieht · ' : '';

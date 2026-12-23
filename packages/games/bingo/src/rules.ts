@@ -1,6 +1,9 @@
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { OWN_WORDS_OPTION_ID, parseOwnWords, sharedResult, sharedTargetOf, Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
 import { decodePairsOption } from '@brett-und-blatt/engine';
 import { NUMBERS, PACKS, entryIds } from './content';
+
+/** So viele eigene Wörter braucht eine Karte mindestens (3 × 3 mit freier Mitte). */
+export const BINGO_OWN_MIN = 8;
 
 /** Platz 1 ist die Spielleitung: Sie zieht die Zahlen – und spielt je nach Option mit. */
 export const CALLER: SeatId = 0;
@@ -40,6 +43,10 @@ export interface BingoState {
   /** Ausgeschieden nach einem falschen Bingo (Option „scheidet aus“). */
   out: boolean[];
   winners: SeatId[];
+  /** Gemeinsames Klassenziel (#2346): So viel Prozent der Karten brauchen ein Bingo, bevor drei Viertel gezogen sind. */
+  shared?: number;
+  /** Plätze, die beim Klassenziel schon ein Bingo haben. */
+  achieved?: SeatId[];
   lastCall: BingoCall | null;
 }
 
@@ -84,7 +91,9 @@ export function setup(seats: number, options: Options, seed: string): BingoState
   const decoded = decodePairsOption(options.pack);
   // Auf der Karte steht `b`: Doppelte Lösungen würden Felder mehrdeutig machen, darum bleibt je Lösung nur der erste Eintrag.
   const unique = decoded ? decoded.pairs.filter((pair, i, all) => all.findIndex((q) => q.b === pair.b) === i) : [];
-  const custom = decoded && unique.length >= 6 ? unique : undefined;
+  const typed = parseOwnWords(options[OWN_WORDS_OPTION_ID]);
+  // Eigene Wörter (#2346): angesagt und auf der Karte steht dasselbe Wort.
+  const custom = typed.length >= BINGO_OWN_MIN ? typed.map((word) => ({ a: word, b: word })) : decoded && unique.length >= 6 ? unique : undefined;
   const content = custom ? 'eigen' : options.content && PACKS[options.content] ? options.content : NUMBERS;
   let size = content === NUMBERS ? 5 : [3, 4, 5].includes(Number(options.size)) ? Number(options.size) : 4;
   // Ein eigenes Paket muss die Felder der Karte füllen können (ohne freies Mittelfeld bei gerader Kantenlänge).
@@ -121,6 +130,7 @@ export function setup(seats: number, options: Options, seed: string): BingoState
     out: cards.map(() => false),
     winners: [],
     lastCall: null,
+    ...(sharedTargetOf(options) !== undefined ? { shared: sharedTargetOf(options), achieved: [] } : {}),
   };
 }
 
@@ -165,12 +175,23 @@ export function hasCard(state: BingoState, seat: SeatId): boolean {
 
 /** Spielt der Platz (noch) mit einer Karte? */
 export function isPlaying(state: BingoState, seat: SeatId): boolean {
-  return hasCard(state, seat) && !state.out[seat];
+  return hasCard(state, seat) && !state.out[seat] && !state.achieved?.includes(seat);
+}
+
+/** Beim Klassenziel: höchstens so viele Ziehungen. */
+export function drawLimit(state: Pick<BingoState, 'total' | 'shared'>): number {
+  return state.shared === undefined ? state.total : Math.ceil(state.total * 0.75);
+}
+
+/** Stand des Klassenziels: Karten mit Bingo, Karten insgesamt und wie viele es braucht. */
+export function classProgress(state: Pick<BingoState, 'cards' | 'achieved' | 'shared'>): { done: number; cards: number; needed: number } {
+  const cards = state.cards.filter((card) => card.length > 0).length;
+  return { done: state.achieved?.length ?? 0, cards, needed: Math.ceil((cards * (state.shared ?? 0)) / 100) };
 }
 
 /** Darf der Platz „Bingo!“ rufen? Nach einem falschen Ruf erst wieder ab der nächsten Ziehung. */
 export function canCall(state: BingoState, seat: SeatId): boolean {
-  return isPlaying(state, seat) && (state.drawn >= (state.blockedUntil[seat] ?? 0) || state.drawn === state.total);
+  return isPlaying(state, seat) && (state.drawn >= (state.blockedUntil[seat] ?? 0) || state.drawn === drawLimit(state));
 }
 
 /** Felder mit gezogenen Einträgen, die noch nicht markiert sind. */
@@ -194,14 +215,14 @@ function hasSomethingToDo(state: BingoState, seat: SeatId, drawnSet: Set<number>
 export function currentPlayers(state: BingoState): Actor[] {
   if (result(state)) return [];
   const drawnSet = new Set(drawnIds(state));
-  const seats = state.cards.map((_, seat) => seat).filter((seat) => hasSomethingToDo(state, seat, drawnSet) || (seat === CALLER && state.drawn < state.total));
+  const seats = state.cards.map((_, seat) => seat).filter((seat) => hasSomethingToDo(state, seat, drawnSet) || (seat === CALLER && state.drawn < drawLimit(state)));
   return seats;
 }
 
 export function legalMoves(state: BingoState, actor: Actor): BingoMove[] {
   if (actor === 'system' || result(state) || actor < 0 || actor >= state.cards.length) return [];
   const moves: BingoMove[] = [];
-  if (actor === CALLER && state.drawn < state.total) moves.push({ type: 'draw' });
+  if (actor === CALLER && state.drawn < drawLimit(state)) moves.push({ type: 'draw' });
   const drawnSet = new Set(drawnIds(state));
   if (hasSomethingToDo(state, actor, drawnSet)) {
     if (!state.autoMark) for (const cell of unmarkedCells(state, actor, drawnSet)) moves.push({ type: 'mark', cell });
@@ -216,7 +237,7 @@ export function applyMove(state: BingoState, actor: Actor, move: BingoMove): Mov
   const events: GameEvent[] = [];
   switch (move.type) {
     case 'draw': {
-      if (seat !== CALLER || state.drawn >= state.total) throw new Error('Nur die Spielleitung zieht.');
+      if (seat !== CALLER || state.drawn >= drawLimit(state)) throw new Error('Nur die Spielleitung zieht.');
       const id = state.order[state.drawn]!;
       const marks = state.autoMark ? state.cards.map((card, s) => card.map((cell, i) => cell === id || state.marks[s]![i]!)) : state.marks;
       events.push({ type: 'drawn', id, count: state.drawn + 1 });
@@ -237,6 +258,7 @@ export function applyMove(state: BingoState, actor: Actor, move: BingoMove): Mov
         const drawnSet = new Set(drawnIds(state));
         const winners = state.cards.map((_, s) => s).filter((s) => s === seat || (isPlaying(state, s) && missing(state, s, 'drawn', drawnSet) === 0));
         events.push({ type: 'bingo', seat, valid, winners });
+        if (state.shared !== undefined) return { state: { ...state, achieved: [...(state.achieved ?? []), ...winners], lastCall: { seat, valid, n } }, events };
         return { state: { ...state, winners, lastCall: { seat, valid, n } }, events };
       }
       const blockedUntil = state.falseCall === 'pause' ? state.blockedUntil.map((b, s) => (s === seat ? state.drawn + 1 : b)) : state.blockedUntil;
@@ -250,6 +272,13 @@ export function applyMove(state: BingoState, actor: Actor, move: BingoMove): Mov
 export function result(state: BingoState): Result | null {
   if (state.winners.length > 0) return { kind: 'win', winners: state.winners, reason: 'bingo' };
   const players = state.cards.map((_, seat) => seat).filter((seat) => hasCard(state, seat));
+  if (state.shared !== undefined) {
+    const { done, cards, needed } = classProgress(state);
+    if (done >= needed) return sharedResult(done, cards, state.shared, players);
+    const drawnSet = new Set(drawnIds(state));
+    const over = players.every((seat) => !isPlaying(state, seat)) || (state.drawn >= drawLimit(state) && !players.some((seat) => hasSomethingToDo(state, seat, drawnSet)));
+    return over ? sharedResult(done, cards, state.shared, players) : null;
+  }
   if (players.every((seat) => state.out[seat])) return { kind: 'loss', reason: 'out' };
   if (state.drawn < state.total) return null;
   // Alles gezogen und niemand kann mehr etwas tun (z. B. alle anderen ausgeschieden).

@@ -1,4 +1,4 @@
-import { answerModeOptions, type GameModule } from '@brett-und-blatt/engine';
+import { answerModeOptions, sharedGoalOptions, type GameModule } from '@brett-und-blatt/engine';
 import { duckRallyBot } from './bots';
 import { meta } from './meta';
 import {
@@ -114,6 +114,7 @@ export const gameModule: GameModule<DuckRallyState, DuckRallyMove> = {
     },
     learnOption,
     ...answerModeOptions('Nur bei eigenem Lernstoff.'),
+    ...sharedGoalOptions('Alle Enten schwimmen bis ins Ziel; gezählt wird, was die Klasse selbst löst (nicht die Strömung).'),
   ],
   // Da alle Enten im Wettrennen gleichzeitig um die Wette schwimmen, braucht es keine Zug-Uhr.
   timePresets: {

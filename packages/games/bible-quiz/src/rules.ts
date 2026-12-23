@@ -30,6 +30,9 @@ import {
   type SeatId,
   type TimePresets,
   itemsForAnswerMode,
+  sharedGoalOptions,
+  sharedResult,
+  sharedTargetOf,
 } from '@brett-und-blatt/engine';
 import {
   hasQuestionCatalog,
@@ -97,6 +100,9 @@ export interface BibleQuizState {
   /** Eigener Stoff wird getippt (#2216). */
   typed?: boolean;
   textLevel?: TextTolerance;
+  /** Gemeinsames Klassenziel in Prozent richtiger Antworten (#2346), dazu die Zahl der gewerteten Fragen. */
+  shared?: number;
+  counted?: number;
   /** Leitung (#2346): getippte Texte und Stand vor der Auflösung. Nie in der Sicht. */
   said?: (string | null)[];
   judgeBase?: { scores: number[]; streaks: number[]; correctCounts: number[] };
@@ -157,6 +163,7 @@ export const options: OptionSpec[] = [
   // Eigener Lernstoff (#793): Auswahlfragen statt der Bibelfragen; Themenbereich und Schwierigkeitsfilter gelten dann nicht.
   learnOptionSpec(['choice'], QUIZ_LEARN_MIN),
   ...answerModeOptions('Nur bei eigenem Lernstoff.'),
+  ...sharedGoalOptions('Gezählt werden die richtigen Antworten aller.'),
 ];
 
 function ownQuestions(gameOptions: Options): { name: string; questions: BibleQuestion[]; rows: string[] } | null {
@@ -348,6 +355,7 @@ export function setup(seats: number, gameOptions: Options, seed: string): BibleQ
     streaks: Array.from({ length: seats }, () => 0),
     correctCounts: Array.from({ length: seats }, () => 0),
     rng: rng.state,
+    ...(sharedTargetOf(gameOptions) !== undefined ? { shared: sharedTargetOf(gameOptions), counted: 0 } : {}),
   };
 }
 
@@ -516,6 +524,7 @@ function evaluate(state: BibleQuizState, events: GameEvent[]): BibleQuizState {
     streaks: state.streaks.map((st, idx) => (answers[idx]?.correct ? st + 1 : 0)),
     correctCounts: state.correctCounts.map((cc, idx) => cc + (answers[idx]?.correct ? 1 : 0)),
     history: [...(state.history ?? []), { id, correct }],
+    ...(state.shared !== undefined ? { counted: [...(state.history ?? []), { id, correct }].filter((h) => !('skipped' in h)).length } : {}),
     ...(state.results ? { results: [...state.results, { id, correct }] } : {}),
   };
 }
@@ -683,6 +692,10 @@ export function timeoutMove(state: BibleQuizState, seat: SeatId): BibleQuizMove 
 
 export function result(state: BibleQuizState): Result | null {
   if (state.phase !== 'done') return null;
+  if (state.shared !== undefined) {
+    const right = state.correctCounts.reduce((sum, n) => sum + n, 0);
+    return sharedResult(right, state.seats * (state.counted ?? 0), state.shared, state.correctCounts.map((_, seat) => seat));
+  }
 
   const maxScore = Math.max(...state.scores);
   const winners: SeatId[] = [];

@@ -275,7 +275,7 @@ describe('Bot', () => {
   });
 });
 
-for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 30], randomGames: 30, maxMoves: 5_000 })) test(check.name, check.run, 60_000);
+for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 30], randomGames: 30, maxMoves: 5_000, extraOptionSets: [{ scoring: 'shared', classGoal: '40' }, { ownWords: Array.from({ length: 12 }, (_, i) => `Wort${'abcdefghijkl'[i]}`).join('\n') }] })) test(check.name, check.run, 60_000);
 
 describe('Eigenes Paket (#101)', () => {
   const pairs = Array.from({ length: 12 }, (_, i) => [`Aufgabe ${i}`, `L${i}`]);

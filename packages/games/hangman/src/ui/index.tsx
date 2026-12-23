@@ -326,7 +326,7 @@ function Board({
         {/* Kopfzeile mit Themenpaket, Wort-Nummer & verbleibenden Versuchen */}
         <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <span className="rounded-full border border-line bg-bg px-3 py-1 font-bold">
-            {CATEGORY_LABELS[view.category]}
+            {view.ownList ? '✏️ Eigene Wörter' : CATEGORY_LABELS[view.category]}
           </span>
           <span className="font-bold text-muted">
             {board.done

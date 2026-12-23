@@ -1,8 +1,8 @@
 import type { SeatId } from '@brett-und-blatt/engine';
 import { toolDrawsImage } from '@brett-und-blatt/engine';
-import { paperDuck, paperSvg, paperUri, useBoardStyle, AnswerPad, type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
+import { SharedGoalBar, paperDuck, paperSvg, paperUri, useBoardStyle, AnswerPad, type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import {
+import { rallyProgress,
   DISTANCE_PER_TASK,
   DUCK_LEARN_MIN,
   learningReport,
@@ -652,8 +652,14 @@ function VictoryPodium({
         </h2>
         {ranked[0] && (
           <p className="text-xs font-semibold text-muted sm:text-sm">
-            {nameOf(ranked[0].seat)} gewinnt mit {ranked[0].solvedCount} gelösten Aufgaben (
-            {ranked[0].mistakes === 0 ? 'fehlerfrei!' : `${ranked[0].mistakes} Fehler`})
+            {view.shared === undefined ? (
+              <>
+                {nameOf(ranked[0].seat)} gewinnt mit {ranked[0].solvedCount} gelösten Aufgaben (
+                {ranked[0].mistakes === 0 ? 'fehlerfrei!' : `${ranked[0].mistakes} Fehler`})
+              </>
+            ) : (
+              'Alle Enten sind im Ziel.'
+            )}
           </p>
         )}
       </div>
@@ -851,6 +857,7 @@ function Board({
 
   return (
     <div className="dr-root">
+      {view.shared !== undefined && <SharedGoalBar done={rallyProgress(view).solved} max={rallyProgress(view).max} target={view.shared} label="Gelöste Aufgaben" over={Boolean(gameResult)} />}
       {gameResult ? (
         <VictoryPodium view={view} seatNames={seatNames} />
       ) : humanSeats && humanSeats.length > 1 ? (

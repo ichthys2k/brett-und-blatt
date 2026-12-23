@@ -1,4 +1,4 @@
-import { QUIZ_BOT_KNOWS, Rng, answerModeOptions, checkTyped, decodeLearnOption, isTypedText, poolTimeFactor, stemFromChoice, typedFieldsOf, typedQuestionFlags, typedSettingOf, type TextTolerance, type TypedFields, type BotLevel, learnOptionSpec, type Actor, type ChoiceItem, type GameEvent, type MoveResult, type Options, type Result, type SeatId, itemsForAnswerMode } from '@brett-und-blatt/engine';
+import { QUIZ_BOT_KNOWS, Rng, answerModeOptions, checkTyped, decodeLearnOption, isTypedText, poolTimeFactor, stemFromChoice, typedFieldsOf, typedQuestionFlags, typedSettingOf, type TextTolerance, type TypedFields, type BotLevel, learnOptionSpec, type Actor, type ChoiceItem, type GameEvent, type MoveResult, type Options, type Result, type SeatId, itemsForAnswerMode, sharedResult, sharedTargetOf } from '@brett-und-blatt/engine';
 
 export type RallyTopic = 'basic' | 'addSub' | 'mulDiv' | 'algebra' | 'percentPrime' | 'fractions' | 'mix';
 export type RallyDifficulty = 'easy' | 'medium' | 'hard';
@@ -117,6 +117,8 @@ export interface DuckRallyState {
   typed?: boolean;
   textLevel?: TextTolerance;
   pace?: number;
+  /** Gemeinsames Klassenziel (#2346): So viel Prozent der Strecke soll die Klasse selbst schwimmen; das Rennen läuft, bis alle da sind. */
+  shared?: number;
   /** Beantwortete Fragen für den Karteikasten: Eintrag, Platz, richtig (Antworten sind nach dem Zug öffentlich). */
   learned?: { row: string; seat: SeatId; ok: boolean }[];
 }
@@ -565,6 +567,7 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
     // Getippt wird nur eigener Stoff; die eingebauten Aufgaben haben ihr Zahlenfeld.
     ...(own && setting.typed ? { ...setting, pace: poolTimeFactor(baseProblems.map((p) => p.tool), true) } : {}),
     learned: [],
+    ...(sharedTargetOf(options) !== undefined ? { shared: sharedTargetOf(options) } : {}),
   };
 }
 
@@ -826,7 +829,18 @@ export function rankRacers(state: DuckRallyState): RacerState[] {
   });
 }
 
+/** Gelöste Aufgaben aller Enten und wie viele die Strecke ohne Strömung bräuchte. */
+export function rallyProgress(state: Pick<DuckRallyState, 'racers' | 'target' | 'seats'>): { solved: number; max: number } {
+  return { solved: state.racers.reduce((sum, r) => sum + r.solvedCount, 0), max: state.seats * state.target };
+}
+
 export function result(state: DuckRallyState): Result | null {
+  if (state.shared !== undefined) {
+    // Erst wenn alle im Ziel sind: Wie viel davon hat die Klasse selbst geschwommen (ohne Strömung)?
+    if (state.finishOrder.length < state.seats) return null;
+    const { solved, max } = rallyProgress(state);
+    return sharedResult(solved, max, state.shared, state.racers.map((r) => r.seat));
+  }
   if (state.finishOrder.length === 0) return null;
   return {
     kind: 'win',

@@ -149,6 +149,6 @@ describe('Regeln', () => {
 });
 
 describe('Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 3], randomGames: 16 })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 3], randomGames: 16, extraOptionSets: [{ ownWords: Array.from({ length: 12 }, (_, i) => `Wort${'abcdefghijkl'[i]}`).join('\n') }] })) test(check.name, check.run);
 });
 

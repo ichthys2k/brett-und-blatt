@@ -42,6 +42,9 @@ import {
   type TextTolerance,
   type TypedFields,
   itemsForAnswerMode,
+  sharedGoalOptions,
+  sharedResult,
+  sharedTargetOf,
 } from '@brett-und-blatt/engine';
 import { hasQuestionCatalog, prepare as prepareCatalog, questionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 import { meta } from './meta';
@@ -100,6 +103,10 @@ export interface ButtonState {
   answerMs: number;
   revealMs: number;
   penalty: 'full' | 'half';
+  /** Gemeinsames Klassenziel in Prozent gelöster Fragen (#2346); fehlt bei der Rangliste. */
+  shared?: number;
+  solvedCount?: number;
+  askedCount?: number;
   /** Antworten tippen statt wählen (#2216); die Sicht zeigt die Antworten der offenen Frage nicht. */
   typed?: boolean;
   textLevel?: TextTolerance;
@@ -190,6 +197,7 @@ export const options: OptionSpec[] = [
   },
   learnOptionSpec(['choice'], BUTTON_LEARN_MIN),
   ...answerModeOptions(),
+  ...sharedGoalOptions('Gezählt werden die Fragen, die irgendjemand richtig löst.'),
 ];
 
 const loss = (state: Pick<ButtonState, 'penalty'>) => (state.penalty === 'half' ? POINTS / 2 : POINTS);
@@ -212,6 +220,7 @@ function setup(seats: number, opts: Options, seed: string): ButtonState {
     answerMs: opts.seconds === 'none' ? 0 : ANSWER_MS,
     revealMs: REVEAL_MS,
     penalty: opts.penalty === 'half' ? 'half' : 'full',
+    ...(sharedTargetOf(opts) !== undefined ? { shared: sharedTargetOf(opts) } : {}),
     ...(typedSettingOf(opts).typed ? { ...typedSettingOf(opts), botSeed: seed } : {}),
   };
 }
@@ -271,7 +280,10 @@ export const buttonLead: LeadHook<ButtonState> = {
 
 /** Hält fest, wie die laufende Frage ausging (eine Änderung der Leitung ersetzt den Eintrag). */
 function remember(state: ButtonState, entry: { wrong: SeatId[]; solver: SeatId | null; skipped?: true }): ButtonState {
-  return { ...state, history: [...(state.history ?? []).filter((h) => h.round !== state.round), { round: state.round, ...entry }] };
+  const history = [...(state.history ?? []).filter((h) => h.round !== state.round), { round: state.round, ...entry }];
+  if (state.shared === undefined) return { ...state, history };
+  const asked = history.filter((h) => !h.skipped);
+  return { ...state, history, solvedCount: asked.filter((h) => h.solver !== null).length, askedCount: asked.length };
 }
 
 function isLegal(state: ButtonState, actor: Actor, move: ButtonMove): boolean {
@@ -398,8 +410,17 @@ function playerView(state: ButtonState): ButtonState {
   };
 }
 
+/** Gelöste und gestellte Fragen (übersprungene zählen nicht) – der Stand fürs Klassenziel. */
+export function buttonProgress(state: Pick<ButtonState, 'solvedCount' | 'askedCount'>): { solved: number; asked: number } {
+  return { solved: state.solvedCount ?? 0, asked: state.askedCount ?? 0 };
+}
+
 function result(state: ButtonState): Result | null {
   if (state.phase !== 'finished') return null;
+  if (state.shared !== undefined) {
+    const { solved, asked } = buttonProgress(state);
+    return sharedResult(solved, asked, state.shared, state.scores.map((_, seat) => seat));
+  }
   const best = Math.max(...state.scores);
   return { kind: 'win', winners: state.scores.flatMap((score, seat) => (score === best ? [seat] : [])) };
 }
