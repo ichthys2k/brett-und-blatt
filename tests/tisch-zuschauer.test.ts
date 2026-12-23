@@ -16,6 +16,12 @@ const games = Object.entries(tables).map(([path, table]) => ({ id: path.split('/
 /** Offen liegende Karten in fremden Händen, die zum Spiel gehören: Bei „Wer bin ich?“ sehen alle die Begriffe der anderen. */
 const OPEN_HANDS = new Set(['who-am-i']);
 
+/** Skat Ouvert: Das Blatt des Alleinspielers liegt beim Ausspielen nach den Regeln offen. */
+function isOuvertHand(id: string, view: unknown, seat: number | undefined): boolean {
+  const v = view as { phase?: string; declarerSeat?: number | null; declaration?: { ouvert?: boolean } | null };
+  return id === 'skat' && v.phase === 'play' && v.declaration?.ouvert === true && seat === v.declarerSeat;
+}
+
 describe('Zuschauertisch', () => {
   it('kennt jedes Spiel der Dorftische', () => {
     for (const s of tischSpiele) expect(games.some((g) => g.id === s.id), s.id).toBe(true);
@@ -28,13 +34,14 @@ describe('Zuschauertisch', () => {
       let state = module.setup(seats, resolveOptions(module, {}), `zuschauen-${seats}`);
       const rng = Rng.fromSeed(`zuschauen-${seats}`, 'züge');
       for (let step = 0; step < 60; step++) {
-        const spec = table(module.playerView(state, 'spectator'), [], null);
+        const view = module.playerView(state, 'spectator');
+        const spec = table(view, [], null);
         expect(spec.actions).toEqual([]);
         const zones = new Map(spec.zones.map((z) => [z.id, z]));
         for (const z of spec.zones) expect(['hand', 'bench', 'entry']).not.toContain(z.kind);
         for (const o of spec.objects) {
           const kind = zones.get(o.spot.zone)!.kind;
-          if (isCard(o) && o.face && (kind === 'seat-hand' || kind === 'stock') && !OPEN_HANDS.has(id) && !module.result(state)) throw new Error(`${id}: offene Karte in ${o.spot.zone}`);
+          if (isCard(o) && o.face && (kind === 'seat-hand' || kind === 'stock') && !OPEN_HANDS.has(id) && !isOuvertHand(id, view, (zones.get(o.spot.zone) as { seat?: number }).seat) && !module.result(state)) throw new Error(`${id}: offene Karte in ${o.spot.zone}`);
         }
         expect(spec.hint ?? '').not.toMatch(/\b(Du|Dein\w*|[Dd]ich|[Dd]ir)\b/);
         const fit = fitExtent(spectatorExtent(spec), 2);
