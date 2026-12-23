@@ -1,0 +1,1 @@
+**23.12.2026 – Tiere und Marken als Papierfiguren.** Hasen (Rübenfeld, Maulwurfgänge), Maulwurf, Rübe und die Enten der Enten-Rallye sind jetzt ebenfalls Aufkleber aus `packages/ui/src/pieces/paper.ts`; Kletterfiguren (Turmbesteigung) und Spielsteine im Wissensrad bekommen den weißen Rand. Alles folgt dem Brettstil: Mit „Wie früher“ bleiben die alten Figuren.
