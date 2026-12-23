@@ -11,6 +11,7 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: true,
   ruleVersion: 1,
+  daily: { seats: 1, better: 'higher', unit: 'Punkte', movesReveal: true },
   howToPlay: [
     'In jeder Runde liegen Zahlenkarten offen auf dem Tisch, dazu eine Zielzahl (im Klassik-Modus immer 24).',
     'Tippe nacheinander eine Zahlenkarte, ein Rechenzeichen (+, −, ·, :) und eine zweite Zahlenkarte an, um sie zu verrechnen.',

@@ -4,6 +4,7 @@ import { startGame } from './activeGame';
 import { loadGame, type LoadedGame } from './registry';
 import { navigate, paths } from './router';
 import { ensureStartProfile } from './startProfile';
+import { startSheet } from './sheets';
 import { launchGame, restoreDraft, toSeatConfigs } from './setupDraft';
 import { withoutHidden, type SeatDraft, type SetupDraft } from './setupDraftCore';
 import { storage } from './storage';
@@ -43,6 +44,11 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
         const restored = restoreDraft(loaded, params);
         setGame(loaded);
         setDraft(restored);
+        // Geteiltes Blatt bzw. Tagesaufgabe aus einem Link (#2369): Startwert und Optionen kommen aus der Adresse.
+        if (params?.autostart === '1' && params.startwert && (await startSheet(loaded, params, params.startwert))) {
+          if (!cancelled) navigate(paths.play);
+          return;
+        }
         if (params?.autostart === '1') {
           // Ein vorgegebener Solo-Kampf ändert nicht, was hier fürs nächste Mal gespeichert ist.
           const demo = params.zuschauen === '1';

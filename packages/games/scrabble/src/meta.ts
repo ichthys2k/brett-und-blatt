@@ -12,6 +12,8 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: true,
   ruleVersion: 3,
+  // Allein gegen den Wortmeister (mittel): gleiche Bänkchen und derselbe Beutel (#2369).
+  daily: { seats: 2, better: 'higher', unit: 'Punkte', movesReveal: true },
   hints: true,
   // Eigener Lernstoff über die Option `lern` (#1138).
   learn: { kinds: ['term', 'cloze', 'pair'], min: 5 },

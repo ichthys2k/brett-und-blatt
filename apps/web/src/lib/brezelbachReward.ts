@@ -31,7 +31,7 @@ export function opponentFor(row: RecordRow, seats: readonly Pick<SeatConfig, 'ki
 
 /** Eingabe für `applyReward` aus einer Zeile des Rekorders. Rein. */
 export function rewardInputFor(row: RecordRow, seats: readonly Pick<SeatConfig, 'kind' | 'level'>[]): RewardInput {
-  return { sessionId: row.game.id, gameId: row.game.gameId, outcome: row.game.outcome, durationMs: row.game.durationMs, opponent: opponentFor(row, seats) };
+  return { sessionId: row.rewardId ?? row.game.id, gameId: row.game.gameId, outcome: row.game.outcome, durationMs: row.game.durationMs, opponent: opponentFor(row, seats) };
 }
 
 /**
@@ -98,6 +98,8 @@ export function creditBrezelbach(rows: readonly RecordRow[], seats: readonly Sea
   let mine: BakeResult | null = null;
   for (const row of rows) {
     if (guestId !== undefined && (row.passId === null || row.passId === guestId)) continue;
+    // Aufgegeben (#2378): keine Backzeit.
+    if (row.noReward) continue;
     const result = creditInput(row.passId, rewardInputFor(row, seats), device, activeId, now, isEveningGame(row, seats));
     if (result) mine = result;
   }

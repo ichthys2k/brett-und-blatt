@@ -120,5 +120,6 @@ export const gameModule: GameModule<WordSaladState, WordSaladMove> = {
   playerView,
   describeMove,
   result,
+  dailyScore: (state, seat) => (state.done ? (state.players[seat]?.score ?? null) : null),
   bots: [wordSaladBot],
 };
