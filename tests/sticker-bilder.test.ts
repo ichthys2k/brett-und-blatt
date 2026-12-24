@@ -19,6 +19,9 @@ const PAARE = [
   ['packages/games/uno/src/ui/bilder', '.webp', 'packages/games/uno/src/ui/bilder-sticker'],
   ['packages/games/president/src/ui/bilder', '.webp', 'packages/games/president/src/ui/bilder-sticker'],
   ['packages/games/poker/src/ui/bilder', '.webp', 'packages/games/poker/src/ui/bilder-sticker'],
+  ['packages/games/drachenspiel/src/ui/tische', '.webp', 'packages/games/drachenspiel/src/ui/tische-sticker'],
+  ['packages/ui/src/stammtisch/rooms', '.webp', 'packages/ui/src/stammtisch/rooms-sticker'],
+  ['packages/games/color-sorter/src/ui/kulissen', '.webp', 'packages/games/color-sorter/src/ui/kulissen-sticker'],
   ['apps/web/src/assets/mutschel', '.webp', 'apps/web/src/assets/sticker/mutschel'],
   ['apps/web/src/assets/avatare', '.webp', 'apps/web/src/assets/sticker/avatare'],
 ] as const;
