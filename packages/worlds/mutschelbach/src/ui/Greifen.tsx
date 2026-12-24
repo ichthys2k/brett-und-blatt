@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, SphereGeometry, TorusGeometry } from 'three';
 import type { Horst } from '../greifen';
+import { netz, type Teil } from './netz';
 
 /*
  * Die Greife der Greifenreisen (#2409): eigenes Modell aus einfachen Formen, keine Fremddateien. Alle Horste, wartenden und
@@ -22,36 +23,6 @@ export interface GreifLage {
 /** So hoch über den Füßen des Greifs sitzt die Figur. */
 export const REITHOEHE = 0.95;
 const PLATZ = 48;
-
-type Teil = [BufferGeometry, string, readonly [number, number, number], (readonly [number, number, number])?, (readonly [number, number, number])?];
-
-/** Fügt die Formen zu einem Netz mit Punktfarben zusammen. */
-function netz(teile: readonly Teil[]): BufferGeometry {
-  const pos: number[] = [];
-  const nor: number[] = [];
-  const col: number[] = [];
-  const o = new Object3D();
-  for (const [roh, farbe, p, r, s] of teile) {
-    const g = roh.toNonIndexed();
-    o.position.set(...p);
-    o.rotation.set(...(r ?? [0, 0, 0]));
-    o.scale.set(...(s ?? [1, 1, 1]));
-    o.updateMatrix();
-    g.applyMatrix4(o.matrix);
-    const c = new Color(farbe);
-    const punkte = g.getAttribute('position').array;
-    pos.push(...punkte);
-    nor.push(...g.getAttribute('normal').array);
-    for (let i = 0; i < punkte.length; i += 3) col.push(c.r, c.g, c.b);
-    g.dispose();
-    roh.dispose();
-  }
-  const out = new BufferGeometry();
-  out.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-  out.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
-  out.setAttribute('color', new BufferAttribute(new Float32Array(col), 3));
-  return out;
-}
 
 const FELL = '#b98442';
 const FEDER = '#f4ead4';
