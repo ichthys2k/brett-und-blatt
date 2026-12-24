@@ -77,7 +77,7 @@ describe('Karte des Umlands (#2366)', () => {
     expect(blattFuer(-222, -170, tore).id).toBe('umland');
     expect(blattFuer(-178, 2118, tore).id).toBe('fern');
     const plan = umlandPlan(tore);
-    expect(plan.gebiete.map((g) => g.name)).toEqual(['Echaz-Auen', 'Buchenwald', 'Sonnensteine', 'Streuobstwiese', 'Achalm', 'Stadt']);
+    expect(plan.gebiete.map((g) => g.name)).toEqual(['Echaz-Auen', 'Buchenwald', 'Sonnensteine', 'Streuobstwiese', 'Achalm', 'Stadt', 'Minigolf-Park']);
     expect(plan.orte.map((o) => o.id)).toEqual(['tor-hoehlen', 'tor-miniatur']);
     const g = plan.grenzen;
     for (const a of plan.gebiete) expect(a.x0 >= g.minX && a.x1 <= g.maxX && a.z0 >= g.minZ && a.z1 <= g.maxZ, a.name).toBe(true);

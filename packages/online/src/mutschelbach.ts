@@ -30,6 +30,16 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [33, 0, -5.5],
   // Start des Glockenlaufs (Parcours im Kirchviertel).
   [17, 0, -21],
+  // Minigolf-Park vor dem Nordtor (#2112): Eingang und die Abschläge der Bahnen 2 bis 9.
+  [-11.3, 0, -69],
+  [-25.3, 0, -69],
+  [-37.3, 0, -69],
+  [-57, 0, -67.3],
+  [-58.7, 0, -81],
+  [-26.7, 0.1, -81],
+  [-9.3, 0.3, -93],
+  [-27.3, 0.4, -99],
+  [-58, 0.4, -103.7],
   // Nebenwelten (#2258): Ankunft in den Albhöhlen und der Miniaturwelt und zurück vor die Tore (samt Ausweichplätzen).
   [3600, 0, 18],
   [3600, 0, 623],

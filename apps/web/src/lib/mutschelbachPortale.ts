@@ -36,7 +36,7 @@ export interface StadtPortal {
 export const STADT_PORTALE: readonly StadtPortal[] = [
   { id: 'kloetzchenland', name: 'Klötzchenland', symbol: '🧱', href: paths.world('kloetzchenland'), gruppe: 'abenteuer', hub: 'kloetzchenland', art: 'Bauen und Entdecken im Nether-Tor' },
   { id: 'schneeball', name: 'Schneegestöber: Arena', symbol: '❄', href: paths.snowArena, gruppe: 'abenteuer', hub: 'schneegestoeber', art: 'Schneeballschlacht in der kleinen Arena' },
-  { id: 'minigolf', name: 'Minigolf', symbol: '⛳', href: paths.minigolf, gruppe: 'abenteuer', art: '3D-Minigolf' },
+  { id: 'minigolf', name: 'Minigolf', symbol: '⛳', href: paths.minigolf, gruppe: 'abenteuer', art: 'Neun Bahnen im Park vor dem Nordtor' },
   { id: RUMPELPFAD_ID, name: 'Rumpelpfad', symbol: '🏁', href: paths.obstacleRace, gruppe: 'abenteuer', hub: RUMPELPFAD_ID, art: '3D-Hindernisrennen' },
   { id: 'sammelfieber', name: 'Sammelfieber', symbol: '🎯', href: paths.world('sammelfieber'), gruppe: 'abenteuer', hub: 'sammelfieber', art: 'Sammelspiel in Echtzeit' },
   { id: 'gipfelhuepfer', name: 'Gipfelhüpfer', symbol: '🧗', href: paths.world('gipfelhuepfer'), gruppe: 'abenteuer', hub: 'gipfelhuepfer', art: 'Hüpfspiel' },

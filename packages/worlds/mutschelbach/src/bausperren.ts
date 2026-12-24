@@ -3,12 +3,16 @@
  * setzen und das Gelände nicht ändern, damit niemand eingesperrt wird und alles erreichbar bleibt. Als feste Liste, weil
  * der Server die Welt (und damit den Browser-Code) nicht laden soll; `test/bausperren.test.ts` hält sie gleich.
  */
+import { GOLFPARK } from './golf/sperre';
+
 export interface Bausperre {
   x0: number;
   z0: number;
   x1: number;
   z1: number;
   name: string;
+  /** Auch gemalte Flächen (Wiese, Beet …), Wirkungen und Lebewesen bleiben draußen: Sie wüchsen durch die Spielbahnen. */
+  ganz?: boolean;
 }
 
 /** Name, Mitte x/z, halbe Breite x/z in Metern. */
@@ -59,5 +63,8 @@ export const PARCOURS_SPERREN: typeof BAUSPERREN_LISTE = [
 ];
 
 export function bauSperren(): Bausperre[] {
-  return [...BAUSPERREN_LISTE, ...PARCOURS_SPERREN].map(([name, x, z, bx, bz]) => ({ x0: x - bx, z0: z - bz, x1: x + bx, z1: z + bz, name }));
+  return [
+    ...[...BAUSPERREN_LISTE, ...PARCOURS_SPERREN].map(([name, x, z, bx, bz]) => ({ x0: x - bx, z0: z - bz, x1: x + bx, z1: z + bz, name })),
+    { ...GOLFPARK, name: 'Minigolf-Park', ganz: true },
+  ];
 }
