@@ -1,4 +1,5 @@
-import { WorldInputManager } from '@brett-und-blatt/welt3d';
+import { WorldInputManager, type XRSessionLike } from '@brett-und-blatt/welt3d';
+import type { WorldInputSample } from '@brett-und-blatt/welt3d/light';
 
 import { sledInReach, sledOf } from '../schlitten';
 import { canReach, gliderFrom, launcherOf } from '../sim';
@@ -17,10 +18,16 @@ export const forwardOf = (yaw: number): Vec2 => ({ x: Math.sin(yaw), z: -Math.co
 /** Was die Kontexttaste hier tut. */
 export type Context = { kind: 'off'; sled: Sled } | { kind: 'thaw' | 'redeem' } | { kind: 'item'; item: GroundItem } | { kind: 'sled'; sled: Sled } | null;
 
-/** So lange (s) nach dem letzten Umsehen dreht die Kamera beim Lenken wieder mit dem Schlitten. */
 /** Lenkziel des Sticks im Gleitflug: weiter als jede Gleitweite. */
 const GLIDE_AHEAD = 1000;
+/** So lange (s) nach dem letzten Umsehen dreht die Kamera beim Lenken wieder mit dem Schlitten. */
 const LOOK_REST = 0.7;
+
+/** Sitzung mit der Brille: Sie bekommt die Eingaben des Bildes und sagt, wohin man schaut (nach rechts gezählt wie die Regeln). */
+export interface Headset {
+  session: XRSessionLike;
+  look: (sample: WorldInputSample, turn: number) => number;
+}
 
 export class Controller {
   readonly manager: WorldInputManager;
@@ -34,6 +41,9 @@ export class Controller {
   cursor = 0;
   /** Fenster offen: nichts steuern. */
   frozen = false;
+  /** Läuft eine Sitzung mit der Brille? Dann zielt die Hand (`handAim`, nur solange sie einen Ball hält). */
+  headset = false;
+  handAim: { yaw: number; pitch: number } | null = null;
   private move: Vec2 | null = null;
   private queue: OneShot = {};
   private thawT = 0;
@@ -56,25 +66,35 @@ export class Controller {
     return Math.max(-0.2, Math.min(0.9, 0.18 + this.pitch));
   }
 
-  frame(dt: number): void {
-    const { input, lookPitch } = this.manager.sample(dt);
+  /** Wohin die Bahnvorschau zeigt; `null` = keine. */
+  aim(): { yaw: number; pitch: number } | null {
+    return this.headset ? this.handAim : { yaw: this.yaw, pitch: this.aimPitch() };
+  }
+
+  frame(dt: number, headset?: Headset): void {
+    const sample = this.manager.sample(dt, headset?.session);
+    const { input, lookPitch } = sample;
+    this.headset = Boolean(headset);
+    // Mit der Brille dreht sich nichts von selbst, auch nicht beim Lenken; vorwärts ist, wohin man schaut.
+    const look = headset?.look(sample, this.turn);
     const view = this.store.view;
     if (this.frozen || !view) {
       this.move = null;
       return;
     }
     // `lookYaw` zählt nach links, die Regeln nach rechts.
-    this.followSled(-input.lookYaw, dt);
-    this.yaw = -input.lookYaw + this.turn;
-    this.pitch = Math.max(-0.6, Math.min(0.8, lookPitch));
+    if (look === undefined) this.followSled(-input.lookYaw, dt);
+    this.yaw = look ?? -input.lookYaw + this.turn;
+    this.pitch = headset ? 0 : Math.max(-0.6, Math.min(0.8, lookPitch));
     const [mx, mz] = input.move;
     const f = forwardOf(this.yaw);
     this.move = Math.hypot(mx, mz) >= 0.05 ? { x: Math.cos(this.yaw) * mx + f.x * mz, z: Math.sin(this.yaw) * mx + f.z * mz } : null;
     const me = this.mine;
     if (!me) return;
     if (input.jumpPressed) this.jump();
-    if (input.primaryPressed) this.throwBall();
-    if (input.secondaryPressed || input.actionPressed) this.queue.catch = true;
+    // Mit der Brille wirft die Hand (`Brille.tsx`), und der Griff rechts nimmt einen Ball.
+    if (input.primaryPressed && !headset) this.throwBall();
+    if (input.secondaryPressed || (input.actionPressed && !headset)) this.queue.catch = true;
     if (this.move && me.sled < 0) {
       this.packing = false;
       this.thawing = false;
@@ -106,12 +126,19 @@ export class Controller {
     this.turn += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 1.8);
   }
 
-  throwBall(): void {
+  throwBall(aim: { yaw: number; pitch: number; power: number } = { yaw: this.yaw, pitch: this.aimPitch(), power: 1 }): void {
     const me = this.mine;
     if (!me || me.state !== 'up') return;
     if (this.store.driving()) return this.store.hooks.note({ text: 'Beim Lenken sind beide Hände am Schlitten.', tone: 'info' });
     this.packing = false;
-    this.queue.throw = { yaw: this.yaw, pitch: this.aimPitch(), power: 1 };
+    this.queue.throw = aim;
+  }
+
+  /** Liegt ein Ball wurfbereit in der Hand? */
+  ballReady(): boolean {
+    const me = this.mine;
+    if (!me || me.state !== 'up' || me.dazeT > 0 || me.shield >= 0 || me.cooldown > 0.05 || this.store.driving()) return false;
+    return me.ammo >= 0 || me.balls >= launcherOf(me).def.cost;
   }
 
   catchBall(): void {
@@ -124,6 +151,14 @@ export class Controller {
     const f = forwardOf(this.yaw);
     this.queue.jump = this.target ? { ...this.target } : { x: me.x + f.x * 400, z: me.z + f.z * 400 };
     this.target = null;
+  }
+
+  /** Stelle auf der Karte gewählt: an Bord das Absprungziel, im Gleitflug die Richtung, am Boden eine Marke. */
+  pickOnMap(at: Vec2): void {
+    const state = this.mine?.state;
+    if (state !== 'ship' && state !== 'gliding') return this.ping(at);
+    this.target = at;
+    if (state === 'gliding') this.jump();
   }
 
   /** Aufheben, auftauen, Mütze einlösen; eingeschneit: Hilfe zeigen; als Eule: zum nächsten Mitglied wechseln. */

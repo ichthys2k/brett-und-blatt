@@ -1,15 +1,16 @@
-import type { FigureSpec } from '@brett-und-blatt/engine';
+import { FIGURE_COLORS, FIGURE_SKIN, type FigureSpec } from '@brett-und-blatt/engine';
 import {
   EventFeed, Hotbar, HudActionButton, HudRoot, KeyLegend, PeopleBand, RadialMenu, ResultCard, TouchCluster, WorldMenu, useEventFeed, useHudKeys, useHudPad, useInputDevice,
   type HudPlacement, type PeopleBandProps, type WorldMenuItem, type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { KEY_LEGEND_MAX, createContainer, legendEntries, resolveHotbar, type ActionDef, type ActionId } from '@brett-und-blatt/hud/light';
 import { KnsButton, KnsDialog, type SoundName } from '@brett-und-blatt/ui';
-import { WorldTouchControls } from '@brett-und-blatt/welt3d';
+import { WorldTouchControls, WorldVrButton, exitWorldVr, useVrLocomotionSettings, useWorldVrPresenting, useWorldVrSupported, type WorldVrStore } from '@brett-und-blatt/welt3d';
+import { vrArmLook, vrLocomotionToggles } from '@brett-und-blatt/welt3d/light';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 
-import { HUD_ACTIONS, SNOW_HUD } from '../hud';
+import { HUD_ACTIONS, ITEM_COLORS, SNOW_HUD } from '../hud';
 import { ITEMS, RARITY_NAMES } from '../items';
 import type { MapSpec } from '../map';
 import type { RosterEntry } from '../net';
@@ -22,7 +23,8 @@ import type { Controller } from './controller';
 import { BigMap } from './BigMap';
 import { MapCanvas } from './MapCanvas';
 import { ringOf } from './progress';
-import { Scene } from './Scene';
+import type { SnowXrHud } from './Brille';
+import { Scene, loadBrille } from './Scene';
 import type { ClientStore } from './store';
 
 /* Laufende Runde: Szene, HUD als Daten (`SNOW_HUD`), Fenster (Karte, Beutel, Sätze) und Ergebniskarte. */
@@ -34,12 +36,20 @@ const clock = (s: number): string => `${Math.floor(Math.max(0, s) / 60)}:${Strin
 const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
 /** Controller-Taste je Hinweisknopf; alles Übrige liegt auf der Kontexttaste LT. */
 const PROMPT_PAD: Readonly<Record<string, string>> = { Absprung: 'A', Karte: 'Select', Fertig: 'Kreuz hoch' };
+/** Dasselbe mit der Brille. */
+const PROMPT_VR: Readonly<Record<string, string>> = { Absprung: 'A', Fertig: 'X' };
+/** Kurzanleitung auf der Tafel: an Bord und so lange (ms) nach dem Aufsetzen der Brille. */
+const VR_HELP_MS = 14_000;
+const VR_HELP = ['Rechts halten: Ball nehmen', 'Schwingen, loslassen: Wurf', 'Links Abzug benutzt, X formt', 'B fängt, Y öffnet den Beutel'];
 /** Beim Lenken: absteigen und zeigen. */
 const LEGEND_DRIVE: readonly ActionId[] = [HUD_ACTIONS.use, HUD_ACTIONS.ping, HUD_ACTIONS.map];
 /** Eingeschneit oder als Eule geht nur noch das: wechseln und zeigen. */
 const LEGEND_IDLE: readonly ActionId[] = [HUD_ACTIONS.ping, HUD_ACTIONS.radial];
 
 export interface PlayProps {
+  /** Nummer der Runde: Mit der Brille bleibt die Szene über Runden hinweg stehen. */
+  round: number;
+  vr: WorldVrStore;
   map: MapSpec;
   store: ClientStore;
   controller: Controller;
@@ -80,11 +90,16 @@ export function Play(p: PlayProps) {
   const [forceTouch, setForceTouch] = useState(false);
   const touch = forceTouch || device === 'touch';
   const [hidden, setHidden] = useState(false);
+  const worn = useWorldVrPresenting(p.vr);
+  const vrReady = useWorldVrSupported();
+  const [help, setHelp] = useState(false);
+  const [vrLoco, setVrLoco] = useVrLocomotionSettings();
   const stage = useRef<HTMLDivElement>(null);
   const flying = me?.state === 'ship' || me?.state === 'gliding';
   const mode = flying ? 'flug' : 'boden';
   const showResult = Boolean(view && !closed && (view.phase === 'over' || (view.place > 0 && !dismissed)));
-  const windowOpen = mapOpen || bagOpen || wheelOpen || menuOpen || p.overlayOpen;
+  // Mit der Brille zählen nur ihre eigenen Tafeln; Menü und Fenster der Seite sieht man dort nicht.
+  const windowOpen = worn ? bagOpen : mapOpen || bagOpen || wheelOpen || menuOpen || p.overlayOpen;
   controller.frozen = windowOpen || showResult;
   // Mit der Ergebniskarte gehen Karte, Beutel und Sätze zu, sonst läge ein Fenster darüber.
   useEffect(() => {
@@ -93,10 +108,16 @@ export function Play(p: PlayProps) {
     setBagOpen(false);
     setWheelOpen(false);
   }, [showResult, mapOpen, bagOpen, wheelOpen]);
+  useEffect(() => {
+    setDismissed(false);
+    setClosed(false);
+    setBagOpen(false);
+    setWheelOpen(false);
+  }, [p.round]);
 
   store.hooks.note = (n) => push(n.text, n.tone);
   store.hooks.sound = (name, volume = 0.5) => p.onSound?.(name, { volume });
-  store.hooks.loop = (name, volume) => p.onSoundLoop?.(name, document.hidden ? 0 : volume);
+  store.hooks.loop = (name, volume) => p.onSoundLoop?.(name, document.hidden && !p.vr.presenting ? 0 : volume);
   const preload = useRef(p.onSoundPreload);
   useEffect(() => {
     preload.current?.(ROUND_SOUNDS);
@@ -108,16 +129,35 @@ export function Play(p: PlayProps) {
   }, [store]);
 
   useEffect(() => {
+    const session = worn ? p.vr.gl?.xr.getSession() : null;
     const on = () => {
-      setHidden(document.hidden);
+      // Mit der Brille sagt die Sitzung, ob man etwas sieht (Brille abgesetzt, Menü der Brille offen).
+      const away = session ? session.visibilityState !== 'visible' : document.hidden;
+      setHidden(away);
       // Verborgen läuft die Bildschleife nicht mehr, die sonst nachführt.
-      if (document.hidden) store.silence();
+      if (away) store.silence();
     };
+    on();
     document.addEventListener('visibilitychange', on);
-    return () => document.removeEventListener('visibilitychange', on);
-  }, [store]);
+    session?.addEventListener('visibilitychange', on);
+    return () => {
+      document.removeEventListener('visibilitychange', on);
+      session?.removeEventListener('visibilitychange', on);
+    };
+  }, [store, worn, p.vr]);
+  useEffect(() => {
+    if (vrReady) void loadBrille().catch(() => undefined);
+  }, [vrReady]);
+  useEffect(() => {
+    if (!worn) return;
+    setHelp(true);
+    const id = window.setTimeout(() => setHelp(false), VR_HELP_MS);
+    return () => window.clearTimeout(id);
+  }, [worn]);
+  // Zur Aufstellung oder aus der Welt: Die Szene verschwindet, also endet auch die Sitzung.
+  useEffect(() => () => exitWorldVr(p.vr), [p.vr]);
   const { onPause } = p;
-  useEffect(() => onPause(hidden || menuOpen || bagOpen || p.overlayOpen), [hidden, menuOpen, bagOpen, p.overlayOpen, onPause]);
+  useEffect(() => onPause(hidden || bagOpen || (!worn && (menuOpen || p.overlayOpen))), [hidden, worn, menuOpen, bagOpen, p.overlayOpen, onPause]);
   useEffect(() => (stage.current ? controller.manager.attach(stage.current) : undefined), [controller]);
   useEffect(() => controller.manager.setSuspended(controller.frozen), [controller, controller.frozen]);
 
@@ -135,7 +175,7 @@ export function Play(p: PlayProps) {
   );
   const slot = useCallback((i: number) => (i < T.BAR_SLOTS ? controller.useSlot(i) : i === T.BAR_SLOTS ? controller.togglePack() : controller.ping()), [controller]);
   useHudKeys({ spec: SNOW_HUD, mode, onAction: act, onSlot: slot, enabled: !p.overlayOpen && !showResult });
-  useHudPad({ spec: SNOW_HUD, mode, onAction: act, enabled: !windowOpen && !showResult });
+  useHudPad({ spec: SNOW_HUD, mode, onAction: act, enabled: !windowOpen && !showResult && !worn });
 
   const vm = useVollbildMaus(p.shell, { fangErlaubt: true });
   const fullscreen = immersionMenuItems(vm, 'Blick mit der Maus');
@@ -148,7 +188,7 @@ export function Play(p: PlayProps) {
   // Kurz halten: Text und Knopf teilen sich auf dem Handy eine Zeile.
   const prompt = !view || !me || showResult ? null
     : me.state === 'ship' ? { text: controller.target ? 'Ziel gewählt.' : 'Ziel auf der Karte wählen.', label: 'Absprung', run: () => controller.jump() }
-    : me.state === 'gliding' ? { text: pad ? 'Linker Stick lenkt.' : touch ? 'Der Stick lenkt.' : 'Lauftasten lenken.', label: 'Karte', run: () => setMapOpen(true) }
+    : me.state === 'gliding' ? { text: pad || worn ? 'Linker Stick lenkt.' : touch ? 'Der Stick lenkt.' : 'Lauftasten lenken.', label: worn ? '' : 'Karte', run: () => setMapOpen(true) }
     : me.state === 'snowed' ? { text: me.thaw ? 'Hilfe ist da!' : 'Eingeschneit', label: 'Hilfe zeigen', run: () => controller.ping() }
     : me.state === 'out' && view.place === 0 ? { text: `Eule bei ${watched ? mateName(watched, p.roster) : 'deinem Squad'}`, label: 'Nächstes', run: () => controller.nextMate() }
     : controller.thawing ? { text: 'Bleib stehen …', label: 'Abbrechen', run: () => controller.use() }
@@ -162,8 +202,8 @@ export function Play(p: PlayProps) {
   const promptRun = useRef(prompt?.run);
   promptRun.current = prompt?.run;
   useEffect(() => {
-    pin('lage', prompt ? { text: prompt.text, actions: [{ label: pad ? `${prompt.label} (${PROMPT_PAD[prompt.label] ?? 'LT'})` : prompt.label, onPress: () => promptRun.current?.(), data: { 'sng-prompt': prompt.label } }] } : null);
-  }, [prompt?.text, prompt?.label, pad, pin]);
+    pin('lage', prompt ? { text: prompt.text, actions: !prompt.label ? [] : [{ label: worn ? `${prompt.label} (${PROMPT_VR[prompt.label] ?? 'Abzug links'})` : pad ? `${prompt.label} (${PROMPT_PAD[prompt.label] ?? 'LT'})` : prompt.label, onPress: () => promptRun.current?.(), data: { 'sng-prompt': prompt.label } }] } : null);
+  }, [prompt?.text, prompt?.label, pad, worn, pin]);
 
   const bar = useMemo(() => {
     const c = createContainer(SNOW_HUD.containers[0]!, { kind: 'player', id: 'p0' });
@@ -188,7 +228,7 @@ export function Play(p: PlayProps) {
     .map((e) => (e.action === HUD_ACTIONS.slot ? { ...e, key: `LB/RB, ${e.key}` } : e));
 
   const sections: WorldMenuSection[] = [
-    { id: 'view', title: 'Ansicht', items: [...fullscreen, { id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }, { id: 'map', label: 'Große Karte', onSelect: () => setMapOpen(true) }] },
+    { id: 'view', title: 'Ansicht', items: [...fullscreen, { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={p.vr} className="bub-game-button" onError={(m) => push(m, 'warning')} /> }, ...(vrReady ? vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, noView: true }) : []), { id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }, { id: 'map', label: 'Große Karte', onSelect: () => setMapOpen(true) }] },
     { id: 'restart', items: p.isHost ? [{ id: 'restart', label: 'Neue Runde', onSelect: () => { setDismissed(false); p.onAgain(); }, attrs: { 'data-action': 'restart' } }, { id: 'lobby', label: 'Zur Aufstellung', onSelect: p.onLobby, attrs: { 'data-action': 'lobby' } }] : [] },
     { id: 'room', items: [...p.roomItems] },
     { id: 'world', items: [...p.menuExtra] },
@@ -203,10 +243,67 @@ export function Play(p: PlayProps) {
   const before = view?.mode !== 'klassisch' && (view?.phase === 'lobby' || me?.state === 'ship');
   const leftText = before ? modeName : `Noch ${left} ${coop ? (left === 1 ? 'Bot-Squad' : 'Bot-Squads') : view?.squadSize === 1 ? 'Spieler' : 'Squads'}`;
 
+  const watch = () => {
+    setDismissed(true);
+    if (view?.phase === 'over') setClosed(true);
+  };
+  const result = view && (showResult || view.phase === 'over') ? resultOf(view, me) : null;
+  const ring = view && me ? ringOf(view, me) : null;
+  const xrHud: SnowXrHud = {
+    spec: SNOW_HUD,
+    mode,
+    view: 'ego',
+    hotbar: { slots: bar, selected: controller.cursor, onSelect: slot, colorOf: (s) => (s.item ? (ITEM_COLORS[s.item as keyof typeof ITEM_COLORS] ?? null) : null) },
+    info: {
+      goal: { title: stormText, note: view?.phase === 'over' ? '' : leftText },
+      bars: me ? [
+        { id: 'waerme', label: 'Wärme', value: me.warmth, max: T.MAX_WARMTH, tone: 'good' },
+        { id: 'baelle', label: 'Bälle', value: me.balls, max: T.BAG_MAX },
+        ...(ring ? [{ id: 'ring', label: ring.word, value: Math.round(Math.min(1, Math.max(0, ring.share)) * 10), max: 10 }] : []),
+      ] : [],
+      notes: me?.state === 'ship' || (help && me?.state === 'up') ? VR_HELP : [...(me?.clothing ? [`Kleidung fängt noch ${me.clothing} ab`] : []), ...mates.map((m) => `${mateName(m, p.roster)}: ${mateText(m, false)}`)],
+      feed: lines,
+    },
+    bag: result
+      ? {
+          title: result.title,
+          hint: [...result.rows.map((r) => `${r.label}: ${r.value}`), ...(result.note ? [result.note] : [])].join(' · '),
+          tiles: [...(p.isHost ? [{ id: 'again', label: 'Neue Runde' }] : []), ...(view?.phase !== 'over' ? [{ id: 'watch', label: 'Zuschauen' }] : []), { id: 'leave', label: 'VR verlassen' }],
+          onPick: (id) => {
+            if (id === 'leave') return exitWorldVr(p.vr);
+            setBagOpen(false);
+            if (id === 'again') p.onAgain();
+            else watch();
+          },
+        }
+      : me && {
+          title: 'Beutel',
+          hint: `Schneebälle: ${me.balls} von ${T.BAG_MAX}. Mützen: ${me.caps.length}.`,
+          tiles: me.bar.map((s, i) => ({ id: String(i), label: s ? ITEMS[s.type].name : 'leer', count: s?.count ?? null, color: s ? ITEM_COLORS[s.type] : null, disabled: !s, active: i === selected })),
+          onPick: (id) => {
+            controller.useSlot(Number(id));
+            setBagOpen(false);
+          },
+        },
+    reactions: { label: 'Sätze', tiles: PHRASES.map((label, i) => ({ id: String(i), label })), onPick: (id) => { controller.say(Number(id)); setWheelOpen(false); } },
+    open: showResult || bagOpen ? 'bag' : wheelOpen ? 'radial' : null,
+    onOpen: (next) => {
+      if (showResult) return watch();
+      setBagOpen(next === 'bag');
+      setWheelOpen(next === 'radial');
+    },
+    onAction: act,
+    onToolStep: (d) => controller.stepSlot(d),
+  };
+  const arms = useMemo(
+    () => (vrLoco.arms ? { look: vrArmLook(FIGURE_SKIN[p.figure.skin] ?? FIGURE_SKIN[1], p.figure.top.form, FIGURE_COLORS[p.figure.top.color] ?? FIGURE_COLORS[5]), build: p.figure.build } : null),
+    [vrLoco.arms, p.figure],
+  );
+
   return (
     <>
       <div className="sng-stage" ref={stage} data-sng-stage="">
-        <Scene map={p.map} store={store} controller={controller} roster={p.roster} seed={p.seed} own={p.figure} version={store.version} />
+        <Scene map={p.map} store={store} controller={controller} roster={p.roster} seed={p.seed} own={p.figure} version={store.version} vr={{ store: p.vr, loco: vrLoco, hud: xrHud, arms }} />
       </div>
       {touch && (
         <WorldTouchControls
@@ -262,14 +359,14 @@ export function Play(p: PlayProps) {
           radialButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.radial)} onPress={() => setWheelOpen(true)}>Sätze</HudActionButton>,
           keyLegend: <KeyLegend entries={legend} />,
           result: showResult && view && (
-            <Result view={view} me={me} isHost={p.isHost} onAgain={() => { setDismissed(false); p.onAgain(); }} onWatch={() => { setDismissed(true); if (view.phase === 'over') setClosed(true); }} onLobby={p.onLobby} onBack={p.onBack} />
+            <Result view={view} me={me} isHost={p.isHost} onAgain={() => { setDismissed(false); p.onAgain(); }} onWatch={watch} onLobby={p.onLobby} onBack={p.onBack} />
           ),
         }}
       >
-        {mapOpen && view && !showResult && (
+        {mapOpen && view && !showResult && !worn && (
           <BigMap map={p.map} store={store} controller={controller} me={me} pad={pad} onClose={() => setMapOpen(false)} />
         )}
-        {bagOpen && me && !showResult && (
+        {bagOpen && me && !showResult && !worn && (
           <KnsDialog title="Beutel" onClose={() => setBagOpen(false)} actions={<KnsButton onClick={() => setBagOpen(false)}>Schließen</KnsButton>}>
             <p className="sng-hint">Schneebälle: {me.balls} von {T.BAG_MAX}. Kleidung: {me.clothing ? `fängt ${me.clothing} Treffer ab` : 'keine'}. Mützen: {me.caps.length}.</p>
             <ul className="sng-bag">
@@ -283,7 +380,7 @@ export function Play(p: PlayProps) {
             </ul>
           </KnsDialog>
         )}
-        {wheelOpen && !showResult && (
+        {wheelOpen && !showResult && !worn && (
           <RadialMenu title="Sätze ans Squad" items={PHRASES.map((label, i) => ({ id: String(i), label }))} onPick={(id) => { controller.say(Number(id)); setWheelOpen(false); }} onClose={() => setWheelOpen(false)} />
         )}
       </HudRoot>
@@ -353,47 +450,48 @@ function Status({ me, mates, roster }: { me: Figure; mates: readonly Figure[]; r
   );
 }
 
-function Result({ view, me, isHost, onAgain, onWatch, onLobby, onBack }: { view: SquadView; me: Figure | null; isHost: boolean; onAgain: () => void; onWatch: () => void; onLobby: () => void; onBack: () => void }) {
-  const over = view.phase === 'over';
-  const place = view.place || 1;
-  const team = view.own.length > 1;
+/** Überschrift, Zeilen und Hinweis am Ende; dieselben Worte am Bildschirm und auf der Tafel in der Brille. */
+function resultOf(view: SquadView, me: Figure | null): { title: string; rows: { label: string; value: string }[]; note: string | null } {
   if (view.team) {
     const won = view.winner !== null;
     const foes = view.squadCount - view.allies;
-    return (
-      <ResultCard
-        title={won ? 'Geschafft! Euer Team ist noch warm.' : 'Diesmal waren die Bots schneller.'}
-        timeMs={null}
-        rows={[
-          { label: 'Bot-Squads geschafft', value: `${foes - view.squadsLeft} von ${foes}` },
-          { label: 'Treffer im Team', value: String(view.team.hits) },
-          { label: 'Aufgetaut im Team', value: String(view.team.thawed) },
-        ]}
-        note={won ? null : 'Vielleicht klappt es beim nächsten Mal!'}
-        team={null}
-        againLabel={isHost ? 'Noch einmal' : 'Schließen'}
-        onAgain={isHost ? onAgain : onWatch}
-        backLabel={isHost ? 'Zur Aufstellung' : 'Zurück'}
-        onBack={isHost ? onLobby : onBack}
-      />
-    );
+    return {
+      title: won ? 'Geschafft! Euer Team ist noch warm.' : 'Diesmal waren die Bots schneller.',
+      rows: [
+        { label: 'Bot-Squads geschafft', value: `${foes - view.squadsLeft} von ${foes}` },
+        { label: 'Treffer im Team', value: String(view.team.hits) },
+        { label: 'Aufgetaut im Team', value: String(view.team.thawed) },
+      ],
+      note: won ? null : 'Vielleicht klappt es beim nächsten Mal!',
+    };
   }
+  const place = view.place || 1;
+  const team = view.own.length > 1;
+  return {
+    title: place === 1 ? (team ? 'Euer Squad ist am Ende noch warm!' : 'Du bist am Ende noch warm!') : `Platz ${place} von ${view.squadCount}`,
+    rows: [
+      ...(team || place === 1 ? [{ label: 'Platz', value: `${place} von ${view.squadCount}` }] : []),
+      { label: 'Treffer', value: String(me?.hits ?? 0) },
+      ...(team ? [{ label: 'Aufgetaut', value: String(me?.thawed ?? 0) }] : []),
+    ],
+    note: view.phase === 'over' ? null : 'Die Runde läuft noch ohne dein Squad weiter.',
+  };
+}
+
+function Result({ view, me, isHost, onAgain, onWatch, onLobby, onBack }: { view: SquadView; me: Figure | null; isHost: boolean; onAgain: () => void; onWatch: () => void; onLobby: () => void; onBack: () => void }) {
+  const team = view.own.length > 1;
+  const again = view.team ? 'Noch einmal' : 'Neue Runde';
+  const close = !view.team && team ? 'Zuschauen' : 'Schließen';
   return (
     <ResultCard
-      title={place === 1 ? (team ? 'Euer Squad ist am Ende noch warm!' : 'Du bist am Ende noch warm!') : `Platz ${place} von ${view.squadCount}`}
+      {...resultOf(view, me)}
       timeMs={null}
-      rows={[
-        ...(team || place === 1 ? [{ label: 'Platz', value: `${place} von ${view.squadCount}` }] : []),
-        { label: 'Treffer', value: String(me?.hits ?? 0) },
-        ...(team ? [{ label: 'Aufgetaut', value: String(me?.thawed ?? 0) }] : []),
-      ]}
-      note={over ? null : 'Die Runde läuft noch ohne dein Squad weiter.'}
       team={null}
-      againLabel={isHost ? 'Neue Runde' : team ? 'Zuschauen' : 'Schließen'}
+      againLabel={isHost ? again : close}
       onAgain={isHost ? onAgain : onWatch}
       backLabel={isHost ? 'Zur Aufstellung' : 'Zurück'}
       onBack={isHost ? onLobby : onBack}
-      extra={!over && isHost && team ? [{ id: 'watch', label: 'Zuschauen', onPress: onWatch }] : []}
+      extra={!view.team && view.phase !== 'over' && isHost && team ? [{ id: 'watch', label: 'Zuschauen', onPress: onWatch }] : []}
     />
   );
 }
