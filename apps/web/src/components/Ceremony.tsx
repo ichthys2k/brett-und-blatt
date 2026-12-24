@@ -1,3 +1,4 @@
+import { useStickerLook } from '@brett-und-blatt/ui';
 import type { Result, SeatId } from '@brett-und-blatt/engine';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n';
@@ -14,6 +15,7 @@ const ART_URLS = {
   trostkerze: new URL('../assets/ehrung/trostkerze.webp', import.meta.url).href,
 } as const;
 type ArtName = keyof typeof ART_URLS;
+const STICKERS = import.meta.glob<string>('../assets/sticker/ehrung/*.svg', { eager: true, query: '?no-inline', import: 'default' });
 
 /**
  * Gemaltes Bild mit Emoji dahinter: In jedem Aussehen (seit #1513, CSS in look.css) ersetzt das Bild das Emoji;
@@ -21,9 +23,10 @@ type ArtName = keyof typeof ART_URLS;
  */
 function CeremonyArt({ name, emoji }: { name: ArtName; emoji: string }) {
   const [broken, setBroken] = useState(false);
+  const sticker = useStickerLook() ? STICKERS[`../assets/sticker/ehrung/${name}.svg`] : undefined;
   return (
     <>
-      {!broken && <img className="bub-art-img" src={ART_URLS[name]} alt="" decoding="async" onError={() => setBroken(true)} />}
+      {!broken && <img className="bub-art-img" src={sticker ?? ART_URLS[name]} alt="" decoding="async" onError={() => setBroken(true)} />}
       <span className="bub-art-emoji">{emoji}</span>
     </>
   );

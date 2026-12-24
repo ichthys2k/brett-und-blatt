@@ -17,10 +17,11 @@
     boardYes: 'Jemand hat auf dein Gesuch „Bin dabei“ gesagt.',
     boardProposal: 'Ein Vorschlag zum Mitspielen wartet auf deine Zusage.',
     boardRoom: 'Dein Tisch steht – komm herein!',
+    friendInvite: 'Jemand aus deinen Freunden lädt dich an einen Tisch ein.',
   };
   var FALLBACK = 'Es gibt etwas Neues.';
-  // Ziel nur innerhalb der App: #/raum/<Code>, #/turnier/<Code> oder #/brett.
-  var TARGET = /^#\/((raum|turnier)\/[^\s/?#]{1,40}|brett)$/;
+  // Ziel nur innerhalb der App: #/raum/<Code>, #/turnier/<Code>, #/brett oder #/freunde.
+  var TARGET = /^#\/((raum|turnier)\/[^\s/?#]{1,40}|brett|freunde)$/;
 
   /** Sichtbarer Text zu einer Art; unbekannte Arten bekommen einen neutralen Text. */
   function pushText(kind) {
