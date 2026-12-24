@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { memo, useRef, useState, type RefObject } from 'react';
 import { kachelnUm, type FernKacheln } from '../fernKacheln';
 import { ABSCHNITT } from '../physik';
+import { duennerBambus } from '../sicht';
 
 /*
  * Zeichnet Pflanzen und Felsen des fernen Landes (#2257) kachelweise rund um die Figur: höchstens eine neue Kachel je
@@ -16,14 +17,19 @@ export interface FernLandProps {
   gross: number;
   klein: number;
   zelleKlein: number;
+  /** Dünnerer Bambus (Handy). */
+  duenn?: boolean;
 }
 
 /** Erst so viel weiter weg fällt eine Kachel wieder weg. */
 const NACHLAUF = 48;
 const PAUSE_S = 0.08;
 
-const Kachel = memo(function Kachel({ ix, iz, art, kacheln, focusRef, zelle, weite }: { ix: number; iz: number; art: 'gross' | 'klein'; kacheln: FernKacheln; focusRef: FernLandProps['focusRef']; zelle: number; weite: number }) {
-  const [teile] = useState(() => kacheln.at(ix, iz)?.[art] ?? []);
+const Kachel = memo(function Kachel({ ix, iz, art, kacheln, focusRef, zelle, weite, duenn }: { duenn?: boolean; ix: number; iz: number; art: 'gross' | 'klein'; kacheln: FernKacheln; focusRef: FernLandProps['focusRef']; zelle: number; weite: number }) {
+  const [teile] = useState(() => {
+    const alle = kacheln.at(ix, iz)?.[art] ?? [];
+    return duenn ? duennerBambus(alle) : alle;
+  });
   return teile.length > 0 ? <KenneyMerged placements={teile} cellSize={zelle} focusRef={focusRef} maxDistance={weite} /> : null;
 });
 
@@ -34,7 +40,7 @@ interface Eintrag {
 }
 const kennung = (e: Eintrag) => `${e.art}:${e.ix},${e.iz}`;
 
-export function FernLand({ kacheln, focusRef, gross, klein, zelleKlein }: FernLandProps) {
+export function FernLand({ kacheln, focusRef, gross, klein, zelleKlein, duenn }: FernLandProps) {
   const [sicht, setSicht] = useState<readonly Eintrag[]>([]);
   const pause = useRef(0);
   useFrame((_, dt) => {
@@ -53,7 +59,7 @@ export function FernLand({ kacheln, focusRef, gross, klein, zelleKlein }: FernLa
   return (
     <>
       {sicht.map((e) => (
-        <Kachel key={`${kennung(e)}:${zelleKlein}`} ix={e.ix} iz={e.iz} art={e.art} kacheln={kacheln} focusRef={focusRef} zelle={e.art === 'gross' ? ABSCHNITT : zelleKlein} weite={e.art === 'gross' ? gross : klein} />
+        <Kachel key={`${kennung(e)}:${zelleKlein}`} ix={e.ix} iz={e.iz} art={e.art} kacheln={kacheln} focusRef={focusRef} zelle={e.art === 'gross' ? ABSCHNITT : zelleKlein} weite={e.art === 'gross' ? gross : klein} {...(duenn ? { duenn } : {})} />
       ))}
     </>
   );

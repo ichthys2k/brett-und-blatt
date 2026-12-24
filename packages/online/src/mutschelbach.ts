@@ -40,7 +40,7 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [170, 0.8, 137.6],
   [130, 0.4, 143.6],
   // Land rund um die Stadt (#2366, `reiseziele.ts` der Welt): Echaz-Auen, Buchenwald, Sonnensteine, Streuobstwiese und
-  // Achalm mit Ausweichplätzen, dann Albpass und Savanne. Die Tore der Nebenwelten stehen oben.
+  // Achalm mit Ausweichplätzen, dann Albpass und Savanne (und unten die Bambusberge). Die Tore der Nebenwelten stehen oben.
   [-10, 6.6, 236],
   [10, 6.7, 240],
   [-30, 5.1, 224],
@@ -58,6 +58,8 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [414, 11, 516],
   [-192, 94.4, 1612],
   [-178, 3.4, 2118],
+  // Bambusberge (#2385): beim Rastplatz oberhalb der Westschlucht.
+  [-852, 39.9, 2420],
 ];
 
 /**
