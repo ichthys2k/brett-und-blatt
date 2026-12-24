@@ -9,14 +9,21 @@ export { requestShakePermission, shakeSupported, useShake } from './shake';
 /** Würfelarten mit eigenem Körper; alle anderen Seitenzahlen werden eine beschriftete Kugel. */
 export const SHAPED_SIDES = [2, 3, 4, 6, 8, 10, 12, 20] as const;
 
-/** WebGL verfügbar? (Sonst zeigt die Oberfläche die Zahlen ohne 3D.) */
+let webglSupport: boolean | undefined;
+
+/** WebGL verfügbar? (Sonst zeigt die Oberfläche die Zahlen ohne 3D.) Geprüft wird nur einmal: Jede Probe kostet einen der wenigen WebGL-Kontexte des Browsers. */
 export function canUseWebGL(): boolean {
+  if (webglSupport !== undefined) return webglSupport;
   try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    webglSupport = !!gl;
+    // Den Probe-Kontext gleich wieder freigeben.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
-    return false;
+    webglSupport = false;
   }
+  return webglSupport;
 }
 
 /** Ein W100-Wurf als Zehner- und Einerwürfel (Werte 1–10 der beiden W10; 100 = „00“ + „0“). */

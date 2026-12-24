@@ -45,6 +45,17 @@ export interface TransferPass {
   data: Record<string, string>;
 }
 
+/**
+ * Der Gerätespeicher hat einen Wechsel nicht mitgemacht (voll oder gesperrt). Der Wechsel ist abgebrochen, der vorige
+ * Pass ist weiter aktiv und vollständig; die Oberfläche sagt es der Person.
+ */
+export class PassStorageError extends Error {
+  constructor() {
+    super('Der Gerätespeicher ist voll: Der Pass wurde nicht gewechselt.');
+    this.name = 'PassStorageError';
+  }
+}
+
 /** Raum-Kennung des Passes (`storage.deviceToken`); daran erkennt ein Gerät dieselbe Person wieder. */
 const DEVICE_TOKEN_KEY = 'brett-und-blatt:geraet';
 
@@ -209,22 +220,54 @@ export function createPassBook(store: Store) {
 
   const isScoped = (key: string) => !key.startsWith(STASH_PREFIX) && ((SCOPED_KEYS as readonly string[]).includes(key) || SCOPED_PREFIXES.some((prefix) => key.startsWith(prefix)));
 
-  /** Räumt die Daten des aktiven Passes beiseite. */
-  function stash(id: string): void {
-    for (const key of store.keys().filter(isScoped)) {
-      const value = store.get(key);
-      if (value !== null) store.set(`${STASH_PREFIX}${id}:${key}`, value);
-      store.remove(key);
+  /** Schreibt und liest zurück: true nur, wenn der Wert danach wirklich im Speicher steht (ein voller Speicher schluckt das Schreiben sonst still). */
+  function setChecked(key: string, value: string): boolean {
+    try {
+      store.set(key, value);
+    } catch {
+      return false;
     }
+    return store.get(key) === value;
   }
-  /** Holt die Daten eines Passes hervor. */
-  function unstash(id: string): void {
-    const prefix = `${STASH_PREFIX}${id}:`;
-    for (const key of store.keys().filter((k) => k.startsWith(prefix))) {
-      const value = store.get(key);
-      if (value !== null) store.set(key.slice(prefix.length), value);
-      store.remove(key);
+
+  type Move = readonly [from: string, to: string];
+
+  /** Verschiebt einen Wert. Das Original verschwindet erst, wenn die Kopie nachweislich geschrieben ist. */
+  function moveKey([from, to]: Move): boolean {
+    const value = store.get(from);
+    if (value !== null && !setChecked(to, value)) return false;
+    store.remove(from);
+    return true;
+  }
+
+  /**
+   * Verschiebt alle Werte oder keinen: Scheitert einer, wandern die schon verschobenen in umgekehrter Reihenfolge zurück
+   * (dafür reicht der Platz, der vorher gereicht hat). Ergebnis: die Verschiebungen zum späteren Zurücknehmen, sonst null.
+   */
+  function moveAll(moves: Move[]): Move[] | null {
+    const done: Move[] = [];
+    for (const move of moves) {
+      if (!moveKey(move)) {
+        undoMoves(done);
+        return null;
+      }
+      done.push(move);
     }
+    return done;
+  }
+  function undoMoves(done: Move[]): void {
+    // Gelingt ein Rückweg nicht, bleibt der Wert an seinem neuen Platz liegen – gelöscht wird nie ohne geschriebene Kopie.
+    for (const [from, to] of [...done].reverse()) moveKey([to, from]);
+  }
+
+  /** Räumt die Daten des aktiven Passes beiseite; null, wenn der Speicher es nicht hergibt (dann ist nichts verändert). */
+  function stash(id: string): Move[] | null {
+    return moveAll(store.keys().filter(isScoped).map((key) => [key, `${STASH_PREFIX}${id}:${key}`] as const));
+  }
+  /** Holt die Daten eines Passes hervor; null, wenn der Speicher es nicht hergibt (dann ist nichts verändert). */
+  function unstash(id: string): Move[] | null {
+    const prefix = `${STASH_PREFIX}${id}:`;
+    return moveAll(store.keys().filter((k) => k.startsWith(prefix)).map((key) => [key, key.slice(prefix.length)] as const));
   }
   function purgeStashed(id: string): void {
     const prefix = `${STASH_PREFIX}${id}:`;
@@ -257,39 +300,75 @@ export function createPassBook(store: Store) {
     return id;
   }
 
-  /** Auf einen anderen Pass wechseln. Danach muss die Seite neu geladen werden. */
+  /**
+   * Der aktive Pass, bevor er das Feld räumt: mit frischem Eintrag. Steht der Eintrag danach nicht in der Liste (Speicher voll),
+   * darf nichts beiseite geräumt werden – die Ablage wäre sonst keinem Pass mehr zugeordnet.
+   */
+  function leavingPass(current: { name: string; avatar: string; hasCode: boolean; crest?: string }): PassEntry | null {
+    const id = touch(current);
+    if (!id) return null;
+    const entry = list().find((e) => e.id === id);
+    if (!entry || store.get(ACTIVE_PASS_KEY) !== id) throw new PassStorageError();
+    return entry;
+  }
+
+  /**
+   * Auf einen anderen Pass wechseln. Danach muss die Seite neu geladen werden. false: Den Pass gibt es nicht.
+   * Wirft `PassStorageError`, wenn der Speicher den Wechsel nicht hergibt; dann ist der vorige Pass unverändert aktiv.
+   */
   function switchTo(targetId: string, current: { name: string; avatar: string; hasCode: boolean; crest?: string }): boolean {
-    const entries = list();
-    if (!entries.some((entry) => entry.id === targetId)) return false;
-    const leaving = touch(current);
-    if (leaving === targetId) return true;
-    if (leaving) {
-      const was = entries.find((entry) => entry.id === leaving);
-      if (was?.guest) {
-        purgeActiveData();
-        saveList(list().filter((entry) => entry.id !== leaving));
-      } else stash(leaving);
-    } else purgeActiveData();
-    unstash(targetId);
-    store.set(ACTIVE_PASS_KEY, targetId);
-    saveList(list().map((entry) => (entry.id === targetId ? { ...entry, usedAt: Date.now() } : entry)));
+    if (!list().some((entry) => entry.id === targetId)) return false;
+    const leaving = leavingPass(current);
+    if (leaving?.id === targetId) return true;
+    let stashed: Move[] = [];
+    if (leaving && !leaving.guest) {
+      const moved = stash(leaving.id);
+      if (!moved) throw new PassStorageError();
+      stashed = moved;
+    } else purgeActiveData(); // Gast oder noch kein Pass: Was hier lag, wird nicht aufgehoben.
+    const fetched = unstash(targetId);
+    if (!fetched || !setChecked(ACTIVE_PASS_KEY, targetId)) {
+      if (fetched) undoMoves(fetched);
+      undoMoves(stashed);
+      if (leaving) store.set(ACTIVE_PASS_KEY, leaving.id);
+      throw new PassStorageError();
+    }
+    saveList(list().filter((entry) => !(leaving?.guest && entry.id === leaving.id)).map((entry) => (entry.id === targetId ? { ...entry, usedAt: Date.now() } : entry)));
     return true;
   }
 
-  /** Neuer, leerer Pass (oder Gast) und sofort aktiv. Danach muss die Seite neu geladen werden. */
+  /**
+   * Neuer, leerer Pass (oder Gast) und sofort aktiv. Danach muss die Seite neu geladen werden. null: Die Höchstzahl ist erreicht.
+   * Wirft `PassStorageError`, wenn der Speicher es nicht hergibt; dann ist der vorige Pass unverändert aktiv.
+   */
   function createNew(current: { name: string; avatar: string; hasCode: boolean; crest?: string }, options: { guest?: boolean } = {}): string | null {
     if (list().length >= MAX_PASSES) return null;
-    const leaving = touch(current);
-    if (leaving) {
-      const was = list().find((entry) => entry.id === leaving);
-      if (was?.guest) {
-        purgeActiveData();
-        saveList(list().filter((entry) => entry.id !== leaving));
-      } else stash(leaving);
-    }
+    const leaving = leavingPass(current);
     const id = randomId();
-    saveList([...list(), { id, name: '', avatar: '', hasCode: false, usedAt: Date.now(), ...(options.guest ? { guest: true, name: 'Gast', avatar: '👤' } : {}) }]);
-    store.set(ACTIVE_PASS_KEY, id);
+    const before = list();
+    // Erst der Eintrag: Ohne ihn gälte der neue Pass nach dem Wechsel als unbekannt.
+    saveList([...before, { id, name: '', avatar: '', hasCode: false, usedAt: Date.now(), ...(options.guest ? { guest: true, name: 'Gast', avatar: '👤' } : {}) }]);
+    if (!list().some((entry) => entry.id === id)) throw new PassStorageError();
+    let stashed: Move[] = [];
+    if (leaving && !leaving.guest) {
+      const moved = stash(leaving.id);
+      if (!moved) {
+        saveList(before);
+        throw new PassStorageError();
+      }
+      stashed = moved;
+    }
+    if (!setChecked(ACTIVE_PASS_KEY, id)) {
+      undoMoves(stashed);
+      saveList(before);
+      if (leaving) store.set(ACTIVE_PASS_KEY, leaving.id);
+      throw new PassStorageError();
+    }
+    if (leaving?.guest) {
+      // Ein Gast hinterlässt nichts: Daten und Eintrag verschwinden, sobald der neue Pass gilt.
+      purgeActiveData();
+      saveList(list().filter((entry) => entry.id !== leaving.id));
+    }
     return id;
   }
 
@@ -300,10 +379,11 @@ export function createPassBook(store: Store) {
       purgeActiveData();
       const next = entries.find((entry) => entry.id !== id);
       saveList(entries.filter((entry) => entry.id !== id));
-      if (next) {
-        unstash(next.id);
-        store.set(ACTIVE_PASS_KEY, next.id);
-      } else store.remove(ACTIVE_PASS_KEY);
+      // Lässt sich der nächste Pass nicht hervorholen (Speicher voll), bleibt er unversehrt beiseite liegen und das Gerät ohne aktiven Pass.
+      const fetched = next ? unstash(next.id) : null;
+      if (next && fetched && setChecked(ACTIVE_PASS_KEY, next.id)) return;
+      if (fetched) undoMoves(fetched);
+      store.remove(ACTIVE_PASS_KEY);
       return;
     }
     purgeStashed(id);

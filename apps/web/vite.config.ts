@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { ankiText } from './ankitext.ts';
-import { isShellFile, shellReferences } from './precache.ts';
+import { CHUNK_GROUPS, shellEntries } from './precache.ts';
 import { inhaltsbilder } from './inhaltsbilder.ts';
 import { kataloge } from './kataloge.ts';
 import { csp } from './csp.ts';
@@ -13,15 +13,17 @@ import { snes } from './snes.ts';
 import { themeCss } from './theme-css.ts';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 /** Kennung dieses Builds (Commit-Kurzform aus der CI, sonst „dev“) und Zeitpunkt – für die Versionsanzeige (#175). */
 const buildId = (process.env.GITHUB_SHA ?? 'dev').slice(0, 7);
 const buildTime = Date.now();
 
 const base = process.env.BASE_PATH ?? '/';
+/** Tatsächlicher Ausgabeordner (auch bei `--outDir`), für die Auswahl der Startschale. */
+let outDir = fileURLToPath(new URL('./dist', import.meta.url));
 
 export default defineConfig({
-  define: { __BUILD_ID__: JSON.stringify(buildId), __BUILD_TIME__: buildTime },
   // Unter einer Unteradresse (z. B. GitHub Pages) mit BASE_PATH=/brett-und-blatt/ bauen.
   base,
   // Helligkeit „Hell“/„Dunkel“ von Hand: dunkle Regeln auch ohne die Einstellung des Geräts (theme-css.ts).
@@ -30,7 +32,15 @@ export default defineConfig({
     {
       // `version.json` liegt neben der App und wird nicht vorab gespeichert: Die App fragt damit nach, ob die
       // bereitstehende Version wirklich jünger ist als die laufende (#175).
+      // Die eigene Kennung liest die App aus `index.html`: Im JavaScript einkompiliert benennte jede
+      // Veröffentlichung auch unveränderte Dateien um.
       name: 'brett-und-blatt:version',
+      configResolved(config) {
+        outDir = resolve(config.root, config.build.outDir);
+      },
+      transformIndexHtml() {
+        return [{ tag: 'meta', attrs: { name: 'bub-build', content: `${buildId},${buildTime}` }, injectTo: 'head' }];
+      },
       generateBundle() {
         this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ id: buildId, time: buildTime }) });
       },
@@ -74,8 +84,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,mp3,json,woff2}'],
         manifestTransforms: [
           (entries) => {
-            const refs = shellReferences(readFileSync(new URL('./dist/index.html', import.meta.url), 'utf8'), base);
-            return { manifest: entries.filter((entry) => isShellFile(entry.url, refs)), warnings: [] };
+            const html = readFileSync(resolve(outDir, 'index.html'), 'utf8');
+            return { manifest: shellEntries(entries, html, base), warnings: [] };
           },
         ],
         // Musik, Tierstimmen (Drachenspiel, rund 14 MB), Avatar-Ansagen (gut 5 MB), Enten-Rallye-Ton und die Stimmen
@@ -191,12 +201,12 @@ export default defineConfig({
             },
           },
           {
-            // Gegner-Porträts im Narrenhof (rund 200 kleine WebP-Bilder): erst beim ersten Anblick speichern.
+            // Alle WebP-Bilder (Porträts, Karten, Figuren …): erst beim ersten Anblick speichern.
             urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.endsWith('.webp'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'portraets',
-              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
+              expiration: { maxEntries: 2500, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -244,13 +254,15 @@ export default defineConfig({
   // Rapier (#1455) bringt sein WASM eingebettet mit (~2,3 MB), wird erst im 3D-Modus mit Physik nachgeladen.
   build: {
     chunkSizeWarningLimit: 2400,
+    // Keine Rasterbilder als Base64 ins JavaScript (kaum komprimierbar): Sie laden erst, wenn sie gebraucht werden.
+    // Kleine SVGs bleiben eingebettet (gut komprimierbar und auch ohne Netz da).
+    assetsInlineLimit: (file: string) => (/\.(?:webp|png|jpe?g|gif|avif)$/.test(file) ? false : undefined),
     rollupOptions: {
       output: {
         // Videos in einen eigenen Ordner: Der Service Worker lässt sie durch, und bei Cloudflare beantwortet nur
         // dort eine Funktion die Teilanfragen von Safari (`apps/web/cloudflare/`).
         assetFileNames: (asset) => (/\.(?:mp4|webm)$/.test(asset.names[0] ?? '') ? 'assets/media/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]'),
-        // Fragen-Import (#1767): die Leser und jszip liegen zusammen in einem eigenen, nachgeladenen Stück.
-        manualChunks: (id) => (/packages\/games\/[^/]+\/src\/meta\.ts$/.test(id) ? 'katalog' : /node_modules\/(?:\.pnpm\/)?(?:@teacherdotdev|jszip|lie@|pako|readable-stream|setimmediate|immediate)/.test(id) ? 'fragenimport' : undefined),
+        codeSplitting: { groups: CHUNK_GROUPS },
       },
     },
   },

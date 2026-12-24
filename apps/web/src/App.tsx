@@ -28,6 +28,7 @@ import { useEffect } from 'react';
 import { ConsoleErrorBoundary } from './console/ConsoleState';
 import { consoleScreen } from './console/screens';
 import { classicScreen } from './screens/classicScreen';
+import { TableErrorBoundary } from './screens/TableErrorBoundary';
 import { WorldMenuApp } from '@brett-und-blatt/hud/menu-app';
 import { worldMenuApp } from './console/worldMenuApp';
 
@@ -93,5 +94,5 @@ function Screen() {
   // Konsolen-Oberfläche (#607): eigener Bildschirm, wo es einen gibt; sonst die rahmenlose Seite (Partie, Raum, Tisch …).
   const screen = consoleScreen(route);
   if (screen) return <ConsoleErrorBoundary key={route.name}>{screen}</ConsoleErrorBoundary>;
-  return classicScreen(route);
+  return <TableErrorBoundary route={route}>{classicScreen(route)}</TableErrorBoundary>;
 }

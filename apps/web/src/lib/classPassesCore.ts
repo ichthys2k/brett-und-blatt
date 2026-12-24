@@ -98,7 +98,24 @@ export function isLoginEmoji(value: unknown, emojis: readonly string[]): value i
 export const classLockName = (classCode: string, login: string) => `klasse:${classCode}:${login}`;
 export type ChildPasses = ChildPass[];
 
+/** So viele Klassenausweise lassen sich je Pass anlegen: Mehr passen nicht verlässlich in den Block der Sicherung. */
 export const CHILD_PASSES_MAX = 120;
+/**
+ * Obergrenze beim Lesen einer Liste. Bewusst weit über `CHILD_PASSES_MAX`: Führen zwei Geräte oder Leitungen ihre Listen
+ * zusammen, darf dabei kein Ausweis wegfallen – jeder trägt die einzige Kopie von Rettungscode und Passschlüssel eines Kindes.
+ */
+const CHILD_PASSES_READ_MAX = 1000;
+
+/**
+ * Prüft vor dem Anlegen, ob `wanted` weitere Ausweise Platz haben. Null: ja. Sonst die Meldung für die Leitung –
+ * dann wird kein Kind angelegt, dessen Ausweis sich hier nicht aufbewahren ließe.
+ */
+export function childPassRoomProblem(existing: number, wanted: number): string | null {
+  if (existing + wanted <= CHILD_PASSES_MAX) return null;
+  const free = Math.max(0, CHILD_PASSES_MAX - existing);
+  const room = free === 0 ? 'Es ist kein Platz mehr frei.' : free === 1 ? 'Es ist noch Platz für einen weiteren.' : `Es ist noch Platz für ${free} weitere.`;
+  return `Dieser Pass kann höchstens ${CHILD_PASSES_MAX} Klassenausweise aufbewahren, ${existing} sind es schon. ${room} Es wurde kein Ausweis angelegt.`;
+}
 
 /** Sechs Ziffern, gleichmäßig verteilt. */
 export function randomPin(randomInt: (n: number) => number = (n) => crypto.getRandomValues(new Uint32Array(1))[0]! % n): string {
@@ -109,7 +126,7 @@ const text = (value: unknown, max: number): string | null => (typeof value === '
 
 export function sanitizeChildPasses(value: unknown): ChildPasses {
   if (!Array.isArray(value)) return [];
-  return value.slice(0, CHILD_PASSES_MAX).flatMap((item) => {
+  return value.slice(0, CHILD_PASSES_READ_MAX).flatMap((item) => {
     const v = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
     const classCode = text(v.classCode, 40);
     const name = text(v.name, 30);
@@ -127,7 +144,7 @@ export function sanitizeChildPasses(value: unknown): ChildPasses {
   });
 }
 
-/** Je Spielercode gilt der jüngere Eintrag; nichts geht verloren, was nur eine Seite kennt. */
+/** Je Spielercode gilt der jüngere Eintrag; nichts geht verloren, was nur eine Seite kennt – die Liste wird hier nie gekürzt. */
 export function mergeChildPasses(remote: ChildPasses, local: ChildPasses): ChildPasses {
   const byCode = new Map<string, ChildPass>();
   for (const item of [...remote, ...local]) {
@@ -137,7 +154,7 @@ export function mergeChildPasses(remote: ChildPasses, local: ChildPasses): Child
     const aliases = [known?.alias, item.alias].filter((a): a is string => Boolean(a)).sort();
     byCode.set(item.playerCode, aliases[0] ? { ...newer, alias: aliases[0] } : newer);
   }
-  return [...byCode.values()].slice(0, CHILD_PASSES_MAX);
+  return [...byCode.values()];
 }
 
 export const sameChildPasses = (a: ChildPasses, b: ChildPasses): boolean => {

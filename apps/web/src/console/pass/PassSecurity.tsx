@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { linkedAccounts } from '../../lib/accountLogin';
 import { printEmergencyCard } from '../../lib/emergencyCard';
-import { emergencyCard, isPartialPass, isPassError, passBlock, passServer } from '../../lib/playerPass';
+import { emergencyCard, isPartialPass, isPassError, passBlock, passServer, passSyncProblemText, usePassSyncProblems } from '../../lib/playerPass';
 import { rescueLink } from '../../lib/classLogin';
 import { paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
@@ -35,6 +35,7 @@ export function securityGaps(): number {
 /** Zustand der Sicherung und die Kästchen. Legt den Rettungscode selbst an, sobald der Pass online ist. */
 export function ConsoleSecurity() {
   const sync = useSyncState();
+  const unsaved = passSyncProblemText(usePassSyncProblems());
   const [marked, setMarked] = useState(() => storage.loadRescue());
   const [passkey, setPasskey] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,6 +81,7 @@ export function ConsoleSecurity() {
       <KnsSection title={t('security.statusTitle')}>
         <KnsInfoRow label={sync.code ? t('security.saved') : t('security.saving')} value={sync.code ? ago(sync.lastSync) : '…'} />
         {sync.error && <KnsBanner tone="warning">{sync.error}</KnsBanner>}
+        {unsaved && <KnsBanner tone="warning">{unsaved}</KnsBanner>}
       </KnsSection>
 
       <KnsSection title={t('security.checkTitle')} hint={t('security.checkHint')}>
