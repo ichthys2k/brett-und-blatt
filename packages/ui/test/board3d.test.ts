@@ -22,11 +22,10 @@ async function load(initial?: Record<string, string>) {
 describe('3D-Brett: Voreinstellungen', () => {
   beforeEach(() => vi.unstubAllGlobals());
 
-  it('Schach und Dame starten ohne gespeicherte Wahl in 3D (Schach mit den Fabeltieren)', async () => {
+  it('Schach und Dame starten ohne gespeicherte Wahl in 3D', async () => {
     const { mod } = await load();
     expect(mod.BOARD_3D_DEFAULT_ON).toContain('chess');
     expect(mod.BOARD_3D_DEFAULT_ON).toContain('checkers');
-    expect(mod.BOARD_3D_DEFAULT_FIGURES).toBe('fabel');
   });
 
   it('„aus“ bleibt bei Spielen gespeichert, die in 3D starten', async () => {
@@ -46,14 +45,6 @@ describe('3D-Brett: Voreinstellungen', () => {
     expect(storage.data.get('brett-und-blatt:brett-3d:mill')).toBe('1');
     mod.setBoard3D('mill', false);
     expect(storage.data.get('brett-und-blatt:brett-3d:mill')).toBe('0');
-  });
-
-  it('die Monster bleiben gespeichert, wenn man sie wählt', async () => {
-    const { mod, storage } = await load();
-    mod.setBoard3DFigures('chess', 'monster');
-    expect(storage.data.get('brett-und-blatt:brett-3d-figuren:chess')).toBe('monster');
-    mod.setBoard3DFigures('chess', 'fabel');
-    expect(storage.data.has('brett-und-blatt:brett-3d-figuren:chess')).toBe(false);
   });
 
   it('ein Ausfall von 3D gilt nur für die Sitzung und lässt sich zurücknehmen', async () => {

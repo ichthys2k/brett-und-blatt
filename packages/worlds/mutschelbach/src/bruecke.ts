@@ -2,6 +2,7 @@ import { haengeHoehe } from './bambus';
 import { WASSERLOCH } from './ferne';
 import { FLUSS, urwaldDeck } from './regenwald';
 import { WASSER_Y, type Relief } from './relief';
+import { OASEN } from './wueste';
 import { WELT_R, type WeltTeil } from './spec';
 import type { WorldSensorSpec, WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 
@@ -109,7 +110,7 @@ const WASSER_UNTEN = -12;
 
 /**
  * Eine Wasserzone über die ganze Welt: Unter dem Spiegel liegen nur die Echaz und der abfallende Rand, der ohnehin als
- * Wasser gezeichnet ist. Dazu das Wasserloch der Savanne (`ferne.ts`) und der Fluss im Regenwald (`regenwald.ts`).
+ * Wasser gezeichnet ist. Dazu das Wasserloch der Savanne (`ferne.ts`) der Fluss im Regenwald (`regenwald.ts`) und die Oasen (`wueste.ts`).
  */
 export function wasserSensoren(): WorldSensorSpec[] {
   const halb = (WASSER_Y - WASSER_UNTEN) / 2;
@@ -117,6 +118,7 @@ export function wasserSensoren(): WorldSensorSpec[] {
     { id: 'wasser', kind: 'water', position: [0, WASSER_Y - halb, 0], half: [WELT_R + 10, halb, WELT_R + 10] },
     { id: 'wasserloch', kind: 'water', position: [WASSERLOCH.x, WASSER_Y - halb, WASSERLOCH.z], half: [WASSERLOCH.r + 20, halb, WASSERLOCH.r + 20] },
     { id: 'regenfluss', kind: 'water', position: [FLUSS.x, WASSER_Y - halb, (FLUSS.z0 + FLUSS.z1) / 2], half: [FLUSS.kante, halb, (FLUSS.z1 - FLUSS.z0) / 2] },
+    ...OASEN.map((o, i): WorldSensorSpec => ({ id: `oase-${i}`, kind: 'water', position: [o.x, WASSER_Y - halb, o.z], half: [o.r + 6, halb, o.r + 6] })),
   ];
 }
 

@@ -5,6 +5,7 @@
 import { namensSchild, type Biom, type OrtTeil, type Pflanze } from '../biome';
 import { FARNSCHLUCHT, FLUSS, urwaldWegDistance } from '../regenwald';
 import { WASSER_Y } from '../relief';
+import { WUESTE_GEBIET } from '../wueste';
 import { valueNoise } from '../rng';
 
 export const LAGER_REGEN = { x: 520, z: 2396 } as const;
@@ -29,6 +30,9 @@ const licht = (x: number, z: number): boolean =>
   (x > 970 && x < 1026 && z > 2250 && z < 2290) ||
   Math.hypot(x - LAGER_REGEN.x, z - LAGER_REGEN.z) < 16 ||
   Math.hypot(x - TIGERLICHTUNG.x, z - TIGERLICHTUNG.z) < 16;
+
+/** Jenseits des Felsrands liegt die Wüste (#2402): Dort wächst kein Wald. */
+const wueste = (x: number): boolean => x >= WUESTE_GEBIET.x0;
 
 /** Auf dem Grund der Schluchten stehen keine Stämme: Dort kommt man überall durch. */
 const inSchlucht = (x: number): boolean => Math.abs(x - FLUSS.x) < FLUSS.kante + 2 || Math.abs(x - FARNSCHLUCHT.x) < FARNSCHLUCHT.kante + 2;
@@ -65,7 +69,7 @@ export const REGENWALD: Biom = {
       raster: 25,
       abstand: 3,
       gross: true,
-      waehle: (w, x, z) => (w(4) > 0.62 || licht(x, z) || inSchlucht(x) || urwaldWegDistance(x, z) < 9 ? null : riese(w)),
+      waehle: (w, x, z) => (w(4) > 0.62 || wueste(x) || licht(x, z) || inSchlucht(x) || urwaldWegDistance(x, z) < 9 ? null : riese(w)),
     },
     {
       // Das mittlere Stockwerk: Palmen und schlanke Bäume.
@@ -73,7 +77,7 @@ export const REGENWALD: Biom = {
       abstand: 2.4,
       gross: true,
       waehle: (w, x, z) => {
-        if (w(4) > 0.5 || licht(x, z) || inSchlucht(x) || urwaldWegDistance(x, z) < 6) return null;
+        if (w(4) > 0.5 || wueste(x) || licht(x, z) || inSchlucht(x) || urwaldWegDistance(x, z) < 6) return null;
         const art = w(5);
         const s = 5 + w(6) * 2.5;
         if (art < 0.45) return { model: art < 0.25 ? 'tree_palmDetailedTall' : 'tree_palmBend', scale: s, kern: [0.35, 4] };
@@ -88,7 +92,7 @@ export const REGENWALD: Biom = {
       waehle: (w, x, z) => {
         const art = w(4);
         const dicht = valueNoise(2392, x, z, 40) > 0.48 ? 0.82 : 0.45;
-        if (w(6) > dicht || urwaldWegDistance(x, z) < 3 || licht(x, z)) return null;
+        if (wueste(x) || w(6) > dicht || urwaldWegDistance(x, z) < 3 || licht(x, z)) return null;
         const g = 0.75 + w(5) * 0.6;
         const farbe = GRUEN[Math.floor(w(7) * GRUEN.length)]!;
         if (art < 0.28) return { model: 'plant_flatTall', scale: 8 * g, farbe };

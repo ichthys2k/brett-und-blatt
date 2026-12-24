@@ -3,6 +3,7 @@
  * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze] [Squad-Größen, z. B. 2,4] [Spielart] [Menschen]
  * Spielarten: klassisch (Standard), kurz, koop. „Menschen“ zählt nur bei koop (Standard 1): So viele Figuren gelten als Menschen, gespielt von Bots der Stufe „mittel“ (MENSCHEN=schwer ändert das); die Stufe gilt den Bot-Squads.
  * AB=20 beginnt beim Startwert 20 statt 0, damit sich lange Messungen in kurze Läufe teilen lassen.
+ * Bei koop: AUSGLEICH='{"hits":8,"spread":0.6}' probiert andere Startwerte der Bot-Squads aus (Felder von `FoeStart`, nur gegen mehrere Team-Squads).
  * ZEITEN=1 nennt die Dauer jeder Runde, PLAN=0 überspringt die Regeln der Aufstellung (Plätze), ORTE=1 die Stellen, an denen jemand festhängt, ORTSZEIT=1 zählt je Ort Ausschnitte, Landungen und Laufzeit.
  * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen Ausschnitt von 2 km, mit 32 von 2,8 km Kantenlänge), achalm (8 oder 16 Plätze), lichtenstein (16 oder 32 Plätze).
  */
@@ -31,6 +32,9 @@ const people = coop ? Number(process.argv[8] ?? 1) : 0;
 const planFor = (squadSize) => G.planOf({ mode, squadSize, botLevel: level, slots: wanted, map: map.id }, people);
 console.log(`${G.MODES[mode].name}${coop ? `, ${people} Menschen` : ''}, Karte ${map.name}, Stufe ${level}`);
 let teamWins = 0;
+/** Bot-Squads bei koop: Figuren, die mindestens einmal eingeschneit waren, und Balltreffer bis dahin (Kleidung und Wärme). */
+const foes = { snowed: 0, hits: 0, most: 0 };
+if (process.env.AUSGLEICH) for (const list of Object.values(G.COOP_FOES)) list.forEach((v, i) => void (list[i] = { ...v, ...JSON.parse(process.env.AUSGLEICH) }));
 /** Festhängen: Ein Bot will 20 s am Stück laufen und kommt dabei keine 3 m weit. */
 const stuck = { figures: 0, seconds: 0, total: 0, longest: 0 };
 const started = performance.now();
@@ -82,8 +86,20 @@ for (const squadSize of (coop ? '4' : (process.argv[6] ?? '1,2,4')).split(',').m
     const found = new Set();
     const was = s.figures.map(() => ({ out: false, caps: 0, sled: -1, daze: 0, rode: false }));
     sleds.placed += s.sleds.length;
+    const taken = coop ? s.figures.filter((f) => f.squad >= s.allies).map((f) => ({ f, hits: 0, warmth: f.warmth, clothing: f.clothing, done: false })) : [];
     while (s.phase !== 'over' && s.tick < 20 * 60 * G.TICK_HZ) {
       G.stepRound(s, G.botInputs(s, bots));
+      for (const t of taken) {
+        if (t.done) continue;
+        // Wärme, die außerhalb des Kreises verloren geht, zählt als Sturm.
+        if (t.f.clothing < t.clothing || (t.f.warmth < t.warmth && Math.hypot(t.f.x - s.storm.x, t.f.z - s.storm.z) <= s.storm.r)) t.hits += 1;
+        [t.warmth, t.clothing] = [t.f.warmth, t.f.clothing];
+        if (t.f.state !== 'snowed' && t.f.state !== 'out') continue;
+        t.done = true;
+        foes.snowed += 1;
+        foes.hits += t.hits;
+        foes.most = Math.max(foes.most, t.hits);
+      }
       for (const f of s.figures) {
         const b = was[f.id];
         const out = f.state === 'out';
@@ -123,7 +139,7 @@ for (const squadSize of (coop ? '4' : (process.argv[6] ?? '1,2,4')).split(',').m
     stuck.total += bots.length;
     spent += seconds;
     times.push(seconds);
-    if (process.env.ZEITEN) console.log(`  ${s.seed}: ${(seconds / 60).toFixed(1)} min, Sturmschritt ${s.storm.step + 1}, Ausschnitt ${s.area.x}/${s.area.z}`);
+    if (process.env.ZEITEN) console.log(`  ${s.seed}: ${(seconds / 60).toFixed(1)} min, Sturmschritt ${s.storm.step + 1}, Ausschnitt ${s.area.x}/${s.area.z}${coop ? (s.winner === 0 ? ", geschafft" : ", nicht geschafft") : ""}`);
     total.rounds += 1;
     if (s.winner !== null && s.squads.filter((q) => q.place === 1).length === 1) total.winners += 1;
     if (coop && s.winner === 0) teamWins += 1;
@@ -143,7 +159,10 @@ for (const squadSize of (coop ? '4' : (process.argv[6] ?? '1,2,4')).split(',').m
   if (squadSize > 1) console.log(`  Ausgeschieden in Sturmschritt 1–3: ${back.early}, davon mit Squad ${back.left}; Mützen eingesammelt ${back.caps}, zurückgekehrt ${back.returns} (${((100 * back.returns) / Math.max(1, back.early)).toFixed(1)} %)`);
 }
 const pct = (a, b) => `${((100 * a) / Math.max(1, b)).toFixed(1)} %`;
-if (coop) console.log(`Team geschafft: ${teamWins}/${total.rounds} (${pct(teamWins, total.rounds)})`);
+if (coop) {
+  console.log(`Team geschafft: ${teamWins}/${total.rounds} (${pct(teamWins, total.rounds)})`);
+  console.log(`Balltreffer je Bot-Figur bis zum ersten Einschneien: ${(foes.hits / Math.max(1, foes.snowed)).toFixed(1)} im Mittel, höchstens ${foes.most} (${foes.snowed} Figuren)`);
+}
 else console.log(`Genau ein Sieger-Squad: ${total.winners}/${total.rounds}`);
 console.log(`Ausscheiden durch Sturm: ${pct(total.storm, total.out)} (${total.storm} von ${total.out})`);
 console.log(`Rückkehrquote (Rückkehren je Ausscheiden, alle Größen): ${pct(total.returns, total.out)} (${total.returns})`);

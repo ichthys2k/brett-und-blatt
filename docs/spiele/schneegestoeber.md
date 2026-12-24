@@ -54,7 +54,7 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Ausschnitt | Bis 8 Plätze 1,2 km, sonst 1,3 km; „Kurze Runde“ 0,9 und 1,2 km. Der Gipfel liegt immer darin. In 40 % der Runden (`rules.outskirts`) liegt dazu ein Stadtrand, Reutlingen oder Eningen, mit allen Bauten im Ausschnitt, sein Platz im ersten Sturmkreis, und die Flugroute führt so nah vorbei, dass man dort landen kann. In der „Kurzen Runde“ mit 8 Plätzen passen Gipfel und Stadtrand nicht zusammen hinein |
 | Plätze zu viert | Immer 16 (`rules.minSquads` = 4): Mit 8 Plätzen wären es nur zwei Squads. Die Aufstellung bietet 8 dann nicht an (`slotsFor`), `planOf` hebt an; das gilt auch für „Gemeinsam gegen Bots“ |
 | Enger Kreis | In „Klassisch“ formen Bots ab Sturmschritt 5 auch dicht vor Fremden Bälle (`rules.tightFrom`) |
-| Sturmzeiten | 0,7-fach, „Kurze Runde“ 0,66-fach |
+| Sturmzeiten | 0,7-fach, „Kurze Runde“ 0,86-fach (bis 24.12.2026 0,66) |
 | Schlitten | Zuerst am Gipfel, dann Gasthof und Höfe, soweit im Ausschnitt (3 Schlitten bei 8, 6 bei 16 Plätzen) |
 
 Alles, worin eine Karte von den Vorgaben der Spielart abweicht, steht als Daten in `MapSpec.rules` (`MapRules` in `src/map.ts`): Platzzahlen, Mindestzahl der Squads, Ausschnitt, Sturmzeit, fester Ort, Orte am Rand, Bälle im engen Kreis und Schlitten-Orte. Ohne `rules` gilt alles wie bisher; Uracher Kessel und Graukarte haben keine. Bietet eine Karte die gewählte Platzzahl nicht an, gilt ihre größte (`fitSlots`, `planOf` in `src/net.ts`).
@@ -88,7 +88,7 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 
 - **Eine Datenquelle:** Ein Bau ist eine Liste von Quadern und Keilen (Rampen, Dächer) mit absoluter Höhe. Regeln, Sicht, Wegsuche der Bots, Minikarte und 3D-Bild (`src/ui/Bauten.tsx`) lesen dieselbe Liste (`buildingsOf` in `src/map.ts`). Wie der Wald entsteht sie auf jedem Gerät aus Kartenkennung und Höhenfeld (`src/bau/orte.ts`, etwa 20–30 ms) und steht weder im Spielstand noch im Rahmen. Nur Zierrat (Balken, Rahmen, Laternen, Fahnen) kennen die Regeln nicht.
 - **Regeln:** Wände halten Figuren, Bälle und Blicke auf; durch Türen geht, wirft und sieht man, durch Fenster (Brüstung ab 1 m) wirft und sieht man nur. Bälle **zerplatzen** an der Wand wie an Kästen und Hängen, sie springen nicht zurück. Stufen bis 0,5 m steigt man, darüber braucht es eine Rampe; Leitern gibt es nicht. Von Kanten fällt man ohne Schaden. Der Sturm wirkt drinnen wie draußen, auch in Höhlen. Vom Luftschiff und mit dem Gleitschirm landet man seit 23.12.2026 auch auf Dächern, Türmen, Wehrgang und Bergfried (`perchAt` in `src/map.ts`), nicht auf Zinnen, Kanten und Felsbauten. Herunter kommt man von jedem Dach (`test/landen.test.ts`).
-- **Funde:** An jedem Ort liegen bis zu 65 % in den Bauten (`LOOT_INDOORS`), auf jedem Fundplatz höchstens einer. Türme, Ruine, Höhlen und Wasserfall haben bessere Seltenheit (`RARITY_WEIGHTS.fine`). Aufheben geht nur auf demselben Geschoss.
+- **Funde:** An jedem Ort liegen bis zu 65 % in den Bauten (`LOOT_INDOORS`), auf jedem Fundplatz höchstens einer. Türme, Ruine, Höhlen und Wasserfall haben bessere Seltenheit (`RARITY_WEIGHTS.fine`). Aufheben geht nur auf demselben Geschoss. Ein Fund liegt nie, wo ihn niemand erreicht: Ein Fundplatz in einer Mauer bekommt nichts (`openSpot`), lose Funde und der Ballon weichen auf freien Boden aus; `test/funde.test.ts` läuft dafür alle vier Karten ab.
 - **Ruine Hohenurach:** 28 × 56 m, Mauerring mit fünf Breschen und Tor im Süden, Hof mit abgedecktem Brunnen und Mauerstümpfen, Bergfried mit drei Geschossen und Plattform, dachlose Halle, Wehrgang mit Rampe. Der Grundriss ist erfunden, nicht der echte.
 - **Höhlen** (Grotte und Höhle am Talschluss): Felsbauten **auf** dem Hang mit zwei Eingängen, Knick und Kammer. Das Höhenfeld kennt keine Hohlräume; in den Berg hinein führt nichts.
 - **Wasserfall:** 11 bis 14 m hohe Felswand mit Eisvorhang und fallendem Wasser, Gang dahinter, sechs Felsen um das Becken. Auch sie ist aufgesetzt, das Becken ist flach und nur Bild.
@@ -147,7 +147,7 @@ Gewählt in der Aufstellung (`RoundSetup.mode`), Zahlen als Daten je Spielart in
 - Das Team belegt höchstens drei Viertel der Plätze; sind mehr Menschen da, wachsen die Plätze (`planOf`), bei mehr als 24 schauen die übrigen zu.
 - Verbündete Squads treffen sich nicht, landen am selben Ort, sehen einander immer (Karte und Minikarte: türkis) und tauen sich gegenseitig auf. Mützen löst jedes Team-Mitglied ein. Marken gehen ans ganze Team, feste Sätze nur ans eigene Squad.
 - Vorbei ist die Runde, sobald kein Bot-Squad mehr da ist (gewonnen) oder der letzte Mensch ausscheidet (verloren, auch wenn noch Bot-Mitglieder stehen). Passiert beides im selben Schritt, ist sie verloren.
-- Ausgleich (`coopStart`): Kleidung beim Start soll „mittel“ in Reichweite von 35 bis 60 % halten. Ein einzelnes Team-Squad startet mit 4 (16 Plätze, ab drei Menschen 3) oder 5 (32 Plätze) abgefangenen Treffern, bei mehreren Team-Squads starten stattdessen die Bot-Squads damit: je voller das Team, desto mehr (`COOP_FOES`; 16 Plätze: 2 bei zwei, 15 bei drei Team-Squads; 32 Plätze: 0 / 4 / 7 / 13 / 19 bei zwei bis sechs). Mit 8 Plätzen gibt es keinen Ausgleich.
+- Ausgleich (`coopStart`): Kleidung beim Start soll „mittel“ in Reichweite von 35 bis 60 % halten. Ein einzelnes Team-Squad startet mit 4 (16 Plätze, ab drei Menschen 3) oder 5 (32 Plätze) abgefangenen Treffern, bei mehreren Team-Squads bekommen stattdessen die Bot-Squads etwas (`COOP_FOES`): Kleidung für höchstens 8 Treffer (16 Plätze: 2 bei zwei, 7 bei drei Team-Squads; 32 Plätze: 0 / 4 / 7 / 7 / 8 bei zwei bis sechs) und, bei großen Teams (ab 9 von 16 bzw. 17 von 32), einen vollen Beutel (12 Bälle) und ab Sturmschritt 2 (`COOP_SHARP_FROM`) genauere Würfe: Streuung 0,6-, 0,65- bzw. 0,35-fach, ganz voll mit 32 Plätzen auch halbe Reaktionszeit. Mit 8 Plätzen gibt es keinen Ausgleich.
 - Bots kennen keinen Unterschied zwischen Menschen und Bots.
 - Die Ergebniskarte nennt nur Summen des Teams (Bot-Squads, Treffer, Aufgetaut), keine Namen und keine Reihenfolge.
 
@@ -505,6 +505,39 @@ Volle Teams (die „Menschen“ sind Bots der Stufe „mittel“, also nur eine 
 
 Bei 40 Runden schwankt eine Quote um rund ± 8 Punkte (eine Standardabweichung); bei 16 von 32 Plätzen hat sich am Ausgleich nichts geändert, der Unterschied dort kommt nur von den Bots und vom Zufall. Mit 1 bis 4 Menschen ist der Ausgleich unverändert, vorher → nachher (40 Runden): Uracher Kessel mit 1 / 2 / 4 Menschen 52 / 55 / 42 → 42 / 42 / 52 %, Achalm mit 4 Menschen 45 → 48 %, Lichtenstein mit 1 / 4 Menschen 55 / 52 → 58 / 42 %.
 
+### Volle Teams weniger zäh und „Kurze Runde“ nachgemessen
+
+24.12.2026, Stufe mittel. Bisher fing in vollen Teams jede Bot-Figur 13 bis 19 Treffer ab; jetzt höchstens 8, dafür werfen die Bots genauer und starten mit vollem Beutel. „Treffer“ sind Balltreffer (Kleidung und Wärme, von allen Seiten) bis zum ersten Einschneien einer Bot-Figur. Vorher 40 Runden, nachher 120 (Startwerte 0 bis 119), die kürzeste Runde ist deshalb nur grob vergleichbar:
+
+| Menschen / Plätze, Karte | Geschafft | Treffer je Bot-Figur | Dauer Mittel (min) | Kürzeste (min) |
+|---|---|---|---|---|
+| 12 / 16, Uracher Kessel | 45 → 51 % | 17,1 → 10,0 | 13,0 → 11,3 | 10,1 → 6,2 |
+| 12 / 16, Achalm | 52 → 57 % | 17,2 → 9,9 | 8,3 → 7,1 | 5,3 → 3,1 |
+| 12 / 16, Lichtenstein | 50 → 58 % | 16,2 → 9,6 | 9,8 → 8,7 | 4,2 → 4,2 |
+| 20 / 32, Uracher Kessel | 57 → 53 % | 15,7 → 10,0 | 13,7 → 12,4 | 7,1 → 6,5 |
+| 20 / 32, Lichtenstein | 28 → 47 % | 14,3 → 9,6 | 10,7 → 9,5 | 8,1 → 2,2 |
+| 24 / 32, Uracher Kessel | 68 → 57 % | 21,7 → 10,9 | 13,4 → 11,3 | 7,1 → 3,7 |
+| 24 / 32, Lichtenstein | 48 → 49 % | 19,9 → 10,6 | 10,5 → 8,8 | 8,5 → 3,8 |
+
+- Mit 120 Runden schwankt eine Quote um rund ± 5 Punkte, mit 40 um ± 8 (eine Standardabweichung).
+- Andere Stufen (12 von 16, Achalm / Uracher Kessel, 40 Runden; 24 von 32, Uracher Kessel, 30 Runden): „leicht“ 92 / 85 / 87 %, „schwer“ 20 / 28 / 40 %. Nicht mit dem alten Ausgleich verglichen.
+- Genauere Würfe schon ab dem Absprung beendeten einzelne Runden nach 1,5 bis 3 Minuten mit einer Niederlage. Deshalb gelten sie erst ab Sturmschritt 2. Eine Schleuder zum Start half kaum und ist nicht dabei.
+- Unverändert sind alle Aufstellungen mit bis zu 16 von 32 und 8 von 16 Menschen; 4 von 16 im Uracher Kessel ergab vor und nach der Änderung dieselben Kennzahlen (17 von 40 geschafft). Dort lagen 16 von 32 bei 70 % (Uracher Kessel) und 42 % (Lichtenstein), 12 von 32 im Uracher Kessel bei 68 %.
+
+Kurze Runde, allein / zu zweit / zu viert, je 40 Runden (mit 32 Plätzen je 30):
+
+| Karte, Plätze | Dauer Mittel (min) | Kürzeste–längste (min) | Ausscheiden durch den Sturm | Über 20 s nicht vom Fleck |
+|---|---|---|---|---|
+| Uracher Kessel, 8 | 7,3 / 7,0 / 6,5 | 3,8–9,7 | 1,6 % | 0 |
+| Uracher Kessel, 16 | 7,9 / 7,3 / 7,2 | 5,5–9,7 | 2,1 % | 0 |
+| Uracher Kessel, 32 | 8,0 / 8,1 / 8,1 | 6,4–9,8 | 3,5 % | 0 |
+| Lichtenstein, 16 | 6,9 / 6,9 / 6,7 | 5,4–8,0 | 10,1 % | 0 |
+| Lichtenstein, 32 | 7,5 / 7,4 / 6,9 | 5,7–8,0 | 13,2 % | 0 |
+| Achalm, 8 (zu viert 16) | 5,4 / 5,4 / 5,4 → 6,6 / 6,4 / 6,4 | 3,9–6,4 → 3,8–8,1 | 12,6 → 5,1 % | 0 → 0 |
+| Achalm, 16 | 5,8 / 5,9 / 5,4 → 7,1 / 6,7 / 6,4 | 4,4–6,4 → 5,2–8,1 | 13,2 → 4,0 % | 0 → 0 |
+
+Jede Runde hatte genau ein Sieger-Squad. Die Achalm lag unter 6 Minuten; ihre Sturmzeiten sind darum in der „Kurzen Runde“ 0,86- statt 0,66-fach.
+
 ### Achalm
 
 Stand vor dem Feinschliff (Zahlen danach oben). `node scripts/schneegestoeber-runden.mjs 20 mittel achalm <Plätze> 1,2,4 <Spielart>`, je 20 Runden allein / zu zweit / zu viert, 23.12.2026:
@@ -663,7 +696,6 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Höhlen und Wasserfall sind auf das Gelände gesetzt; echte Hohlräume im Berg bräuchten ein anderes Geländemodell.
 - Keine Leitern, keine Türflügel; Innenräume sind nur über die Eckpunktfarben dunkler (keine eigenen Lichter).
 - Beim Aufschneiden sieht man drinnen seitlich ins Freie, auch an Stellen, an denen eine Wand steht. Neben hohen Mauern bleibt eine dunkle Schnittkante im Bild.
-- In der Ruine Hohenurach liegt ein Fund (bei −1041/−224) so in einem Mauerstück, dass ihn niemand aufheben kann. Bots stehen bis zu etwa 25 s davor, dann lassen sie ihn liegen.
 - Auf Dächern landen Bots nur zufällig; sie nutzen sie nicht gezielt.
 - Auf Türmen und an Fenstern sind Menschen im Vorteil, weil Bots solche Stellen nicht gezielt nutzen.
 - Figuren jenseits der fünf nächsten sind schlichte Klötzchen ohne Gehbewegung.
@@ -686,7 +718,7 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 
 ## Offene Punkte zu den Spielarten
 
-- Die Siegquoten stammen nur von Bots. Mit Menschen ist der Ausgleich neu zu messen, vor allem bei ganz vollen Teams (12 von 16 oder 24 von 32 Plätzen): Dort fängt die Kleidung jeder Bot-Figur jetzt 15 bzw. 19 Treffer ab. Ob sich das für Menschen zäh anfühlt, ist offen; auf den Stufen „leicht“ und „schwer“ sind volle Teams nicht gemessen.
+- Die Siegquoten stammen nur von Bots; mit Menschen ist der Ausgleich neu zu messen, vor allem bei ganz vollen Teams (12 von 16 oder 24 von 32 Plätzen). Dort werfen die Bots ab Sturmschritt 2 genauer als sonst auf ihrer Stufe: Ob sich das fair anfühlt, ist offen.
 - „Kurze Runde“ mit 8 Plätzen zu viert ist mit 6,4 min kürzer als gewollt: Es sind nur zwei Squads. Auf der Achalm ist das behoben (`rules.minSquads`), auf den beiden anderen Karten nicht.
 - **Klemmen zwischen Wand und Tisch:** Im Turm kann eine Figur zwischen Wand und Tischplatte geraten; beide Bauteile schieben sie dann jeden Schritt ins jeweils andere zurück, und sie kommt nicht mehr heraus. Gemessen an einem Bot, für Menschen gilt dieselbe Rechnung. Das ist in allen Spielarten behoben (`unjam`); in „Klassisch“ verschob sich das Mittel der Rundendauer dadurch nur von 12,9 auf 13,0 min.
 - In einem öffentlichen Raum wären bei „Gemeinsam gegen Bots“ auch Unbekannte ein Team. Das gehört zur offenen Entscheidung über private Räume (S8, `docs/jugendschutz.md`).

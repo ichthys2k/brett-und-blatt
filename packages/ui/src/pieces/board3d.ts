@@ -93,30 +93,6 @@ export function useBoard3D(gameId: string): boolean {
   return on && !unavailable;
 }
 
-/** Figurensätze des 3D-Bretts (Kennung wie in `@brett-und-blatt/schach3d`); die Bezeichnungen liefert die App. */
-export const BOARD_3D_FIGURES = ['monster', 'fabel'] as const;
-export type Board3DFigures = (typeof BOARD_3D_FIGURES)[number];
-
-const figuresKey = (gameId: string) => `brett-und-blatt:brett-3d-figuren:${gameId}`;
-
-/** Figurensatz ohne gespeicherte Wahl: die Fabeltiere (seit 6.12.2026, Wunsch Cornelius). */
-export const BOARD_3D_DEFAULT_FIGURES: Board3DFigures = 'fabel';
-const figuresCache = new Map<string, Board3DFigures>();
-
-function readFigures(gameId: string): Board3DFigures {
-  if (!figuresCache.has(gameId)) {
-    let value: Board3DFigures = BOARD_3D_DEFAULT_FIGURES;
-    try {
-      const stored = typeof window !== 'undefined' ? window.localStorage.getItem(figuresKey(gameId)) : null;
-      if (stored && (BOARD_3D_FIGURES as readonly string[]).includes(stored)) value = stored as Board3DFigures;
-    } catch {
-      // Ohne Speicher gilt die Voreinstellung.
-    }
-    figuresCache.set(gameId, value);
-  }
-  return figuresCache.get(gameId)!;
-}
-
 /**
  * Figurensatz für Spiele im 3D-Tisch-Baukasten (P4, #1458): `'models'` zeigt echte 3D-Figuren aus dem
  * Katalog (z. B. Holz-Kegel bei Nicht ärgern!), `'classic'` zeigt die schlichten Grundkörper.
@@ -156,29 +132,6 @@ export function useTable3DFigureSet(gameId: string): Table3DFigureSet {
     subscribe,
     () => readTable3DFigureSet(gameId),
     () => 'models',
-  );
-}
-
-/** Figurensatz des 3D-Bretts je Spiel und Gerät (#1425). */
-export function setBoard3DFigures(gameId: string, figures: Board3DFigures): void {
-  figuresCache.set(gameId, figures);
-  try {
-    if (figures === BOARD_3D_DEFAULT_FIGURES) window.localStorage.removeItem(figuresKey(gameId));
-    else window.localStorage.setItem(figuresKey(gameId), figures);
-  } catch {
-    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
-  }
-  for (const listener of listeners) listener();
-}
-
-export function useBoard3DFigures(gameId: string): Board3DFigures {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => readFigures(gameId),
-    () => BOARD_3D_DEFAULT_FIGURES,
   );
 }
 

@@ -1,6 +1,7 @@
 import { BAMBUS_GEBIET, bambusHoehe } from './bambus';
 import { REGEN_GEBIET, urwaldHoehe } from './regenwald';
 import { valueNoise } from './rng';
+import { WUESTE_GEBIET, wuestenHoehe } from './wueste';
 import { NEBEN_AB_X, WELT_R } from './spec';
 
 /*
@@ -24,8 +25,8 @@ export interface Rechteck {
 export const ALT_GRENZE = WELT_R - 20;
 /** Begehbares Gebiet südlich der alten Welt: Alb, Pass und Savanne. */
 export const FERN_GEBIET: Rechteck = { x0: -740, z0: ALT_GRENZE, x1: 340, z1: 2940 };
-/** Alle begehbaren Rechtecke südlich der alten Welt: dazu die Bambusberge (#2385) und der Regenwald (#2392). */
-export const FERN_GEBIETE: readonly Rechteck[] = [FERN_GEBIET, BAMBUS_GEBIET, REGEN_GEBIET];
+/** Alle begehbaren Rechtecke südlich der alten Welt: dazu Bambusberge (#2385), Regenwald (#2392) und Wüste (#2402). */
+export const FERN_GEBIETE: readonly Rechteck[] = [FERN_GEBIET, BAMBUS_GEBIET, REGEN_GEBIET, WUESTE_GEBIET];
 /** So weit über das Gebiet hinaus wird Gelände gezeichnet. */
 export const FERN_SAUM = 400;
 
@@ -119,7 +120,7 @@ function smooth(a: number, b: number, v: number): number {
 /** Höhe im fernen Land aus der Höhe `h` der alten Formel; bis `FERN_AB` genau `h`. */
 export function fernHoehe(seed: number, x: number, z: number, h: number): number {
   if (z <= FERN_AB) return h;
-  return urwaldHoehe(seed, x, z, bambusHoehe(seed, x, z, savannenHoehe(seed, x, z, h)));
+  return wuestenHoehe(seed, x, z, urwaldHoehe(seed, x, z, bambusHoehe(seed, x, z, savannenHoehe(seed, x, z, h))));
 }
 
 /** Albpass und Savannenkessel. */

@@ -11,7 +11,7 @@ import type { Welt } from './welt';
  */
 
 /** Auf welchem Kartenblatt das Ziel liegt. */
-export type ZielBlatt = 'umland' | 'fern' | 'bambus' | 'regenwald';
+export type ZielBlatt = 'umland' | 'fern' | 'bambus' | 'regenwald' | 'wueste';
 
 export interface Landziel {
   id: string;
@@ -36,6 +36,7 @@ const FARBEN: Record<string, string> = {
   savanne: '#d9b462',
   bambusberge: '#8fbc72',
   regenwald: '#4f8f52',
+  wueste: '#e09a55',
 };
 
 const landschaft = (id: string, blatt: ZielBlatt, blick: readonly [number, number], plaetze: Landziel['plaetze']): Landziel => ({
@@ -66,6 +67,8 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   landschaft('bambusberge', 'bambus', [-920, 2370], [[-852, 2420]]),
   // Am Forscherlager, Blick zur ersten Hängebrücke.
   landschaft('regenwald', 'regenwald', [616, 2420], [[524, 2416]]),
+  // Vor dem Westtor der Karawanserei, Blick in den Hof.
+  landschaft('wueste', 'wueste', [1482, 2500], [[1448, 2498]]),
 ];
 
 const TORE: Record<NebenweltId, { name: string; farbe: string }> = {
