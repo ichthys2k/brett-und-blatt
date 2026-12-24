@@ -5,6 +5,7 @@
 import { namensSchild, type Biom, type OrtTeil } from '../biome';
 import { AFFENFELSEN, WASSERLOCH } from '../ferne';
 import { valueNoise } from '../rng';
+import { SAVANNEN_SCHICHTEN, UFER_GRUEN, affenbrotbaum, ausguck, granitkuppe } from './savannenBauten';
 
 const LAGER = { x: -168, z: 2110 } as const;
 const SCHIRM = { x: -240, z: 2600 } as const;
@@ -75,9 +76,10 @@ export const SAVANNE: Biom = {
         return { model: art < 0.93 ? 'plant_bushSmall' : art < 0.96 ? 'stone_smallFlatA' : 'stump_old', scale: s };
       },
     },
+    ...SAVANNEN_SCHICHTEN,
   ],
   orte: [
-    { id: 'wasserloch', flaeche: [WASSERLOCH.x - 36, WASSERLOCH.z - 36, WASSERLOCH.x + 36, WASSERLOCH.z + 36], teile: ufer },
+    { id: 'wasserloch', flaeche: [WASSERLOCH.x - 36, WASSERLOCH.z - 36, WASSERLOCH.x + 36, WASSERLOCH.z + 36], teile: [...ufer, ...UFER_GRUEN] },
     {
       id: 'affenfelsen',
       flaeche: [AFFENFELSEN.x - 7, AFFENFELSEN.z - 7, AFFENFELSEN.x + 11, AFFENFELSEN.z + 12],
@@ -98,6 +100,17 @@ export const SAVANNE: Biom = {
         { kit: 'fantasy-town-kit', model: 'stall-bench', x: LAGER.x + 3.4, z: LAGER.z + 1.6, scale: 1.6 },
       ],
     },
+    ausguck(-142, 2256),
+    affenbrotbaum('affenbrot-eingang', -222, 1960, 1.15),
+    affenbrotbaum('affenbrot-weg', -142, 2046),
+    affenbrotbaum('affenbrot-west', -292, 2208, 1.3),
+    affenbrotbaum('affenbrot-ost', 24, 2306),
+    affenbrotbaum('affenbrot-sued', -236, 2520, 1.2),
+    granitkuppe('kuppe-eingang', -150, 1948),
+    granitkuppe('kuppe-west', -258, 2070, 1.2),
+    granitkuppe('kuppe-ost', -52, 2150),
+    granitkuppe('kuppe-affen', -286, 2338),
+    granitkuppe('kuppe-sued', -20, 2560, 1.3),
   ],
   schilder: [
     namensSchild('savanne', 'Savanne', 'Elefanten, Giraffen und Löwen', -181, 1890, 180),
