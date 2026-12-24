@@ -12,6 +12,7 @@ import {
   type RoomMessage,
   type RtcSignal,
   type WorldMovementLimits,
+  type WorldFlightPaths,
 } from '@brett-und-blatt/online';
 import { RtcMesh, type PeerWish } from '@brett-und-blatt/rtc';
 import {
@@ -103,6 +104,8 @@ export interface MeshHostTransportOptions<Event = unknown, Snapshot = unknown> {
   movementLimits?: Partial<WorldMovementLimits>;
   /** Feste Reiseziele der Welt (#2251): Sprünge fremder Figuren dorthin werden auch ohne früheren Besuch angenommen. */
   travelTargets?: readonly (readonly [number, number, number])[];
+  /** Flugbahnen der Welt (#2409): Fremde mit Flug-Merkmal dürfen nahe dabei schneller sein. */
+  flightPaths?: WorldFlightPaths;
   now?: () => number;
   /**
    * `mesh` (Standard): jedes Gerät ist mit jedem direkt verbunden. `star`: Gäste verbinden sich nur mit der Raumleitung,
@@ -135,6 +138,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private localSeat: number;
   private readonly movementLimits: WorldMovementLimits;
   private readonly travelTargets: readonly (readonly [number, number, number])[];
+  private readonly flightPaths: WorldFlightPaths;
 
   private budget: WorldMessageBudget;
   private readonly star: boolean;
@@ -195,6 +199,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.pushGuard = options.pushGuard;
     this.movementLimits = { ...DEFAULT_WORLD_MOVEMENT_LIMITS, ...options.movementLimits };
     this.travelTargets = options.travelTargets ?? [];
+    this.flightPaths = options.flightPaths ?? [];
     this.localPositionProvider = options.localPositionProvider;
     this.budget = new WorldMessageBudget(options.eventRateLimit ?? 30, 40);
     this.registry = new RemotePoseRegistry(options.interpolation);
@@ -678,7 +683,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
       motion = new WorldMotionTracker(this.movementLimits);
       this.motionByPeer.set(from, motion);
     }
-    if (!motion.check(packet.pos, packet.flags, nowMs, [], this.travelTargets).ok) return;
+    if (!motion.check(packet.pos, packet.flags, nowMs, [], this.travelTargets, this.flightPaths).ok) return;
 
     this.lastAcceptedPoseByPeer.set(from, { packet, receivedAtMs: nowMs });
     this.lastPoseAtByPeer.set(from, nowMs);

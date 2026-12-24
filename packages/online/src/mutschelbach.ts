@@ -67,6 +67,26 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
 ];
 
 /**
+ * Flugbahnen der Greifenreisen (#2409) als Stützpunkte `[x, z]` je Verbindung. Nur nahe diesen Linien lässt der Raum (und
+ * jeder Empfänger) das Flugtempo einer Pose mit Flug-Merkmal zu. Muss zu `greifLinien()` der Welt passen (Test
+ * `greifen.test.ts`).
+ */
+export const MUTSCHELBACH_FLIGHT_PATHS: readonly (readonly (readonly [number, number])[])[] = [
+  [[-28, 33], [-10, 110], [14, 230.5]],
+  [[-28, 33], [-110, -70], [-222, -165]],
+  [[-28, 33], [-120, 75], [-217, 139]],
+  [[-28, 33], [55, 60], [124.5, 92]],
+  [[124.5, 92], [260, 240], [380, 390], [440, 500]],
+  [[14, 230.5], [150, 330], [320, 450], [440, 500]],
+  [[-222, -165], [-270, -20], [-217, 139]],
+  [[-217, 139], [-110, 205], [14, 230.5]],
+  [[14, 230.5], [-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-203, 1300], [-200, 1590], [-200, 1880], [-166, 2124]],
+  [[-166, 2124], [-350, 2300], [-540, 2420], [-690, 2414], [-850, 2430]],
+  [[-166, 2124], [0, 2320], [150, 2420], [340, 2420], [532, 2405]],
+  [[532, 2405], [750, 2330], [966, 2270], [1000, 2390], [1200, 2500], [1439, 2511]],
+];
+
+/**
  * So weit nach Osten nimmt die Stadt Posen an: Die Nebenwelten liegen jenseits von `WORLD_NET_RADIUS`, damit Geräte mit
  * altem Stand Reisende am Tor warten sehen, statt sie an falscher Stelle zu zeichnen.
  */
