@@ -7,11 +7,12 @@ import {
   KnsLinkRow,
   KnsList,
   KnsListItem,
+  KnsNavRow,
   KnsPage,
   KnsSection,
   KnsSliderRow,
-  KnsSplit,
   KnsToggleRow,
+  defaultPlaylist,
   musicTracks,
   playlists,
   playlistTracks,
@@ -32,6 +33,8 @@ import { useEffect, useState } from 'react';
 import { ConsolePieceSets } from './ConsolePieceSets';
 import { ConsolePush } from './ConsolePush';
 import { t } from '../i18n';
+import { autoMoveSetting, premoveSetting } from '../lib/autoMoves';
+import { saveConfirmMoves, useConfirmMoves } from '../lib/moveConfirm';
 import { APP_STAMP, APP_VERSION, applyUpdateNow, checkForUpdate, resetApp } from '../lib/appUpdate';
 import { setBoardHidden, useBoardHidden } from '../lib/boardPrefs';
 import { hapticsSupported, setHaptics, useHaptics } from '../lib/haptics';
@@ -55,84 +58,135 @@ import {
   type TableSurface,
   type Theme,
 } from '../lib/look';
-import { music, setMusicPrefs, toggleExcluded, toggleStar, useCurrentTrack, useMusicPrefs } from '../lib/music';
+import { choosePlaylist, music, playlistFor, setMusicPrefs, toggleExcluded, toggleStar, useCurrentTrack, useMusicPrefs } from '../lib/music';
 import { loadPushWish, pushAvailability } from '../lib/push';
-import { paths } from '../lib/router';
+import { navigate, paths } from '../lib/router';
 import { GAME_SERVER } from '../lib/server';
 import { setSoundSettings, sound, useSoundSettings } from '../lib/sound';
 import { ConsoleFrame } from './ConsoleFrame';
-import { OPTION_CATEGORIES, parseOptionCategory, type OptionCategory } from './optionCategories';
+import { OPTION_SECTIONS, parentSection, parseOptionSection, type OptionSection } from './optionCategories';
 
 /*
- * Optionen der Konsole (#640, U5): Muster „Einstellungen“ – Kategorien links (Hochformat: Chips oben), rechts
- * Zeilen. Alle Werte wirken sofort und nutzen dieselben Setzer wie die klassische Seite (`screens/SoundSettings.tsx`).
+ * Einstellungen (#640, neu geordnet im Dezember 2026): eine Liste mit Symbol und Wort, dahinter Unterseiten. Alle
+ * Werte wirken sofort. Am Spieltisch erscheint dasselbe als Fenster (`SettingsDialog`), damit die Partie offen bleibt.
  */
 
 type MessageKey = Parameters<typeof t>[0];
 
 const SOURCE_URL = 'https://github.com/ichthys2k/brett-und-blatt';
 
-const ICONS: Record<OptionCategory, string> = { sound: 'lautsprecher', music: 'musiknote', look: 'palette', pieces: 'schachfigur', input: 'gamepad', push: 'glocke', app: 'info' };
+const ICONS: Record<OptionSection, string> = { sound: 'lautsprecher', music: 'musiknote', look: 'palette', pieces: 'schachfigur', play: 'wuerfel', input: 'gamepad', push: 'glocke', app: 'info' };
 
 const percent = (value: number) => `${value} %`;
 
-function SoundCategory() {
+/** Ein Regler je Ton: ganz links heißt aus. */
+function VolumeRow({ label, off, volume, onChange }: { label: string; off: boolean | undefined; volume: number; onChange: (off: boolean, volume?: number) => void }) {
+  return (
+    <KnsSliderRow
+      label={label}
+      value={off ? 0 : Math.round(volume * 100)}
+      min={0}
+      max={100}
+      step={5}
+      format={(value) => (value === 0 ? t('sound.off') : percent(value))}
+      onChange={(value) => (value === 0 ? onChange(true) : onChange(false, value / 100))}
+    />
+  );
+}
+
+interface TableSound {
+  gameId: string;
+  isClient?: boolean;
+  ownMusic?: boolean;
+}
+
+/** Playlist und laufendes Stück der Partie (früher die Ton-Schublade, #670). */
+function TableMusic({ gameId, isClient, ownMusic }: TableSound) {
+  const settings = useSoundSettings();
+  const prefs = useMusicPrefs();
+  const current = useCurrentTrack();
+  const active = !isClient || Boolean(settings.clientMusic);
+  if (ownMusic || settings.musicOff || settings.music <= 0 || musicTracks.length === 0 || !active) return null;
+  return (
+    <>
+      <KnsChoiceRow
+        label={t('music.playlist')}
+        mode="dialog"
+        value={playlistFor(gameId, prefs)}
+        choices={playlists.map((entry) => ({ value: entry.id, label: entry.id === defaultPlaylist(gameId) ? t('music.playlistDefault', { name: entry.title }) : entry.title }))}
+        onChange={(id) => choosePlaylist(gameId, id)}
+      />
+      {current && <KnsActionRow label={`♪ ${current.title}`} hint={prefs.starred.includes(current.id) ? '★' : undefined} action="⏭" onAction={() => music.next()} />}
+    </>
+  );
+}
+
+function SoundCategory({ table, open }: { table?: TableSound; open: (section: OptionSection) => void }) {
   const settings = useSoundSettings();
   const haptics = useHaptics();
+  const input = useInputSettings();
+  const { connectedGamepads } = useInputSource();
+  const speech = settings.speechMode ?? 'button';
+  const vibrates = hapticsSupported() || connectedGamepads > 0;
   return (
-    <KnsSection title={t('sound.title')}>
-      <KnsToggleRow label={t('sound.effectsOn')} checked={!settings.effectsOff} onChange={(on) => setSoundSettings({ effectsOff: !on })} />
-      <KnsSliderRow
-        label={t('sound.effects')}
-        value={Math.round(settings.effects * 100)}
-        min={0}
-        max={100}
-        step={5}
-        disabled={settings.effectsOff}
-        format={percent}
-        onChange={(value) => {
-          setSoundSettings({ effects: value / 100 });
-          sound.play('stein-setzen');
-        }}
-      />
-      <KnsToggleRow label={t('sound.musicOn')} checked={!settings.musicOff} onChange={(on) => setSoundSettings({ musicOff: !on })} />
-      <KnsSliderRow label={t('sound.music')} value={Math.round(settings.music * 100)} min={0} max={100} step={5} disabled={settings.musicOff} format={percent} onChange={(value) => setSoundSettings({ music: value / 100 })} />
-      {hapticsSupported() && <KnsToggleRow label={t('sound.vibration')} hint={t('sound.vibrationHint')} checked={haptics} onChange={setHaptics} />}
-      <KnsToggleRow label={t('sound.clientMusic')} hint={t('sound.clientMusicHint')} checked={settings.clientMusic ?? false} onChange={(on) => setSoundSettings({ clientMusic: on })} />
-      <KnsChoiceRow
-        label={t('sound.speech')}
-        hint={t('sound.speechHint')}
-        value={settings.speechMode ?? 'button'}
-        onChange={(speechMode) => setSoundSettings({ speechMode })}
-        choices={[
-          { value: 'off', label: t('sound.speechOff') },
-          { value: 'button', label: t('sound.speechButton') },
-          { value: 'auto', label: t('sound.speechAuto') },
-        ]}
-      />
-      <KnsSliderRow
-        label={t('sound.speechVolume')}
-        value={Math.round((settings.speechVolume ?? 0.9) * 100)}
-        min={0}
-        max={100}
-        step={5}
-        disabled={(settings.speechMode ?? 'button') === 'off'}
-        format={percent}
-        onChange={(value) => setSoundSettings({ speechVolume: value / 100 })}
-      />
-      <KnsChoiceRow
-        label={t('sound.chatter')}
-        hint={t('sound.chatterHint')}
-        value={settings.chatter ?? 'sometimes'}
-        onChange={(chatter) => setSoundSettings({ chatter })}
-        choices={[
-          { value: 'chatty', label: t('sound.chatterChatty') },
-          { value: 'sometimes', label: t('sound.chatterSometimes') },
-          { value: 'quiet', label: t('sound.chatterQuiet') },
-        ]}
-      />
-      <KnsToggleRow label={t('sound.chatterVoices')} hint={t('sound.chatterVoicesHint')} checked={settings.chatterVoices ?? true} disabled={settings.effectsOff || settings.chatter === 'quiet'} onChange={(on) => setSoundSettings({ chatterVoices: on })} />
-    </KnsSection>
+    <>
+      <KnsSection>
+        <VolumeRow
+          label={t('sound.effects')}
+          off={settings.effectsOff}
+          volume={settings.effects}
+          onChange={(effectsOff, effects) => {
+            setSoundSettings(effects === undefined ? { effectsOff } : { effectsOff, effects });
+            if (!effectsOff) sound.play('stein-setzen');
+          }}
+        />
+        <VolumeRow label={t('sound.music')} off={settings.musicOff} volume={settings.music} onChange={(musicOff, volume) => setSoundSettings(volume === undefined ? { musicOff } : { musicOff, music: volume })} />
+        {table && <TableMusic {...table} />}
+        <KnsNavRow label={t('music.all')} onClick={() => open('music')} />
+      </KnsSection>
+      <KnsSection title={t('sound.more')}>
+        <KnsChoiceRow
+          label={t('sound.speech')}
+          hint={t('sound.speechHint')}
+          value={speech}
+          onChange={(speechMode) => setSoundSettings({ speechMode })}
+          choices={[
+            { value: 'off', label: t('sound.speechOff') },
+            { value: 'button', label: t('sound.speechButton') },
+            { value: 'auto', label: t('sound.speechAuto') },
+          ]}
+        />
+        {speech !== 'off' && (
+          <KnsSliderRow label={t('sound.speechVolume')} value={Math.round((settings.speechVolume ?? 0.9) * 100)} min={0} max={100} step={5} format={percent} onChange={(value) => setSoundSettings({ speechVolume: value / 100 })} />
+        )}
+        {vibrates && (
+          <KnsToggleRow
+            label={t('sound.vibration')}
+            hint={t('sound.vibrationHint')}
+            checked={hapticsSupported() ? haptics : input.haptics}
+            onChange={(on) => {
+              setHaptics(on);
+              saveInputSettings({ haptics: on });
+            }}
+          />
+        )}
+        {(!table || table.isClient) && <KnsToggleRow label={t('sound.clientMusic')} hint={t('sound.clientMusicHint')} checked={settings.clientMusic ?? false} onChange={(on) => setSoundSettings({ clientMusic: on })} />}
+      </KnsSection>
+      <KnsSection title={t('sound.chatterTitle')}>
+        <KnsChoiceRow
+          label={t('sound.chatter')}
+          hint={t('sound.chatterHint')}
+          value={settings.chatter ?? 'sometimes'}
+          onChange={(chatter) => setSoundSettings({ chatter })}
+          choices={[
+            { value: 'chatty', label: t('sound.chatterChatty') },
+            { value: 'sometimes', label: t('sound.chatterSometimes') },
+            { value: 'quiet', label: t('sound.chatterQuiet') },
+          ]}
+        />
+        <KnsToggleRow label={t('sound.chatterVoices')} hint={t('sound.chatterVoicesHint')} checked={settings.chatterVoices ?? true} disabled={settings.effectsOff || settings.chatter === 'quiet'} onChange={(on) => setSoundSettings({ chatterVoices: on })} />
+      </KnsSection>
+    </>
   );
 }
 
@@ -210,14 +264,14 @@ function IconSetPreview({ set }: { set: ItemIconSet }) {
   );
 }
 
-function LookCategory() {
+function LookCategory({ open }: { open: (section: OptionSection) => void }) {
+  const portraits = useCardPortraits();
   const [iconSet, setIconSet] = useItemIconSet();
   const look = useChosenLook();
   const theme = useChosenTheme();
   const table = useChosenTable();
   const room = useChosenRoom();
   const scenes = useScenesOn();
-  const boardHidden = useBoardHidden();
   const tavern = look === 'tavern' && !contrastForcesPlain();
   return (
     <>
@@ -283,6 +337,26 @@ function LookCategory() {
           choices={(Object.keys(ITEM_ICON_SETS) as ItemIconSet[]).map((id) => ({ value: id, label: <IconSetPreview set={id} /> }))}
         />
       </KnsSection>
+      <KnsSection title={t('console.options.cat.pieces')}>
+        <KnsToggleRow label={t('cards.portraits')} hint={t('cards.portraits.text')} checked={portraits} onChange={setCardPortraits} />
+        <KnsNavRow label={t('console.options.pieces')} onClick={() => open('pieces')} />
+      </KnsSection>
+    </>
+  );
+}
+
+function PlayCategory() {
+  const confirmMoves = useConfirmMoves();
+  const premove = premoveSetting.use();
+  const auto = autoMoveSetting.use();
+  const boardHidden = useBoardHidden();
+  return (
+    <>
+      <KnsSection>
+        <KnsToggleRow label={t('play.confirm.toggle')} hint={t('play.confirm.hint')} checked={confirmMoves} onChange={saveConfirmMoves} />
+        <KnsToggleRow label={t('premove.toggle')} hint={t('premove.toggleHint')} checked={premove} onChange={premoveSetting.save} />
+        <KnsToggleRow label={t('auto.toggle')} hint={t('auto.toggleHint')} checked={auto} onChange={autoMoveSetting.save} />
+      </KnsSection>
       {GAME_SERVER && (
         <KnsSection title={t('console.options.onlineSection')}>
           <KnsToggleRow label={t('console.options.boardHidden')} hint={t('console.options.boardHidden.hint')} checked={boardHidden} onChange={setBoardHidden} />
@@ -293,15 +367,11 @@ function LookCategory() {
 }
 
 function PiecesCategory() {
-  const portraits = useCardPortraits();
   const foeStyle = useFigureStyle();
   const physics3d = usePhysics3D();
   const reducedMotion = usePrefersReducedMotion();
   return (
     <>
-      <KnsSection title={t('cards.portraits')}>
-        <KnsToggleRow label={t('cards.portraits')} hint={t('cards.portraits.text')} checked={portraits} onChange={setCardPortraits} />
-      </KnsSection>
       <KnsSection title={t('pieces.physics3d.section')}>
         <KnsToggleRow
           label={t('pieces.physics3d')}
@@ -336,8 +406,8 @@ function InputCategory() {
   ];
   const scan = settings.mode === 'scanAuto' || settings.mode === 'scanStep';
   return (
-    <KnsSection title={t('input.title')}>
-      <KnsInfoRow label={t('console.options.gamepads')} value={connectedGamepads > 0 ? t('input.connected', { count: connectedGamepads }) : t('input.noneConnected')} />
+    <KnsSection>
+      {connectedGamepads > 0 && <KnsInfoRow label={t('console.options.gamepads')} value={t('input.connected', { count: connectedGamepads })} />}
       <KnsChoiceRow<ControlMode>
         label={t('input.mode')}
         hint={modes.find((mode) => mode.id === settings.mode)?.hint}
@@ -357,26 +427,29 @@ function InputCategory() {
           onChange={(scanIntervalMs) => saveInputSettings({ scanIntervalMs })}
         />
       )}
-      <KnsSliderRow
-        label={t('console.options.deadzone')}
-        value={Math.round(settings.deadzone * 100)}
-        min={15}
-        max={45}
-        step={5}
-        format={percent}
-        onChange={(value) => saveInputSettings({ deadzone: value / 100 })}
-      />
-      <KnsToggleRow label={t('input.haptics')} checked={settings.haptics} onChange={(haptics) => saveInputSettings({ haptics })} />
       <KnsToggleRow label={t('input.prompts')} checked={settings.prompts} onChange={(prompts) => saveInputSettings({ prompts })} />
-      <KnsChoiceRow<'pass' | 'multi'>
-        label={t('input.hotSeat')}
-        value={settings.hotSeatMode}
-        onChange={(hotSeatMode) => saveInputSettings({ hotSeatMode })}
-        choices={[
-          { value: 'pass', label: t('input.hotSeat.pass') },
-          { value: 'multi', label: t('input.hotSeat.multi') },
-        ]}
-      />
+      {connectedGamepads > 0 && (
+        <KnsChoiceRow<'pass' | 'multi'>
+          label={t('input.hotSeat')}
+          value={settings.hotSeatMode}
+          onChange={(hotSeatMode) => saveInputSettings({ hotSeatMode })}
+          choices={[
+            { value: 'pass', label: t('input.hotSeat.pass') },
+            { value: 'multi', label: t('input.hotSeat.multi') },
+          ]}
+        />
+      )}
+      {connectedGamepads > 0 && (
+        <KnsSliderRow
+          label={t('console.options.deadzone')}
+          value={Math.round(settings.deadzone * 100)}
+          min={15}
+          max={45}
+          step={5}
+          format={percent}
+          onChange={(value) => saveInputSettings({ deadzone: value / 100 })}
+        />
+      )}
     </KnsSection>
   );
 }
@@ -440,37 +513,86 @@ function AppCategory() {
   );
 }
 
-/** Optionen der Konsole; die Kategorie steht in der Adresse (`#/ton?bereich=controller`). */
-export function ConsoleOptions({ section }: { section?: string }) {
-  const available = OPTION_CATEGORIES.filter((id) => id !== 'push' || pushAvailability() !== 'hidden');
-  const [category, setCategory] = useState<OptionCategory>(() => parseOptionCategory(section, available));
-  const availableKey = available.join(',');
-  useEffect(() => setCategory(parseOptionCategory(section, availableKey.split(',') as OptionCategory[])), [section, availableKey]);
-  const select = (id: string) => {
-    const next = parseOptionCategory(id, available);
-    setCategory(next);
-    // Ohne neuen Verlaufseintrag: B verlässt die Optionen, Neuladen bleibt in der Kategorie.
-    window.history.replaceState(window.history.state, '', `${paths.sound}?bereich=${next}`);
+/** Einstellungen, die es auf diesem Gerät nicht gibt. */
+const unavailableSections = (): OptionSection[] => (pushAvailability() === 'hidden' ? ['push'] : []);
+
+export function sectionTitle(section: OptionSection | null): string {
+  return section === null ? t('console.options.title') : t(`console.options.cat.${section}` as MessageKey);
+}
+
+function OptionList({ open, atTable }: { open: (section: OptionSection) => void; atTable: boolean }) {
+  const settings = useSoundSettings();
+  const look = useChosenLook();
+  const theme = useChosenTheme();
+  const hidden = unavailableSections();
+  const soundValue = settings.effectsOff && settings.musicOff ? t('sound.off') : undefined;
+  const values: Partial<Record<OptionSection, string | undefined>> = {
+    sound: soundValue,
+    look: theme === 'auto' ? t(`look.${look}` as MessageKey) : `${t(`look.${look}` as MessageKey)}, ${t(`look.theme.${theme}` as MessageKey)}`,
+    push: loadPushWish() ? t('console.options.on') : t('console.options.off'),
   };
+  const row = (id: OptionSection) => <KnsNavRow key={id} data-kns-id={`settings:${id}`} icon={ICONS[id]} label={sectionTitle(id)} value={values[id]} onClick={() => open(id)} />;
+  return (
+    <>
+      <KnsSection>{OPTION_SECTIONS.filter((id) => id !== 'app' && !hidden.includes(id)).map(row)}</KnsSection>
+      {/* Am Spieltisch fehlt „Über die App“: Aktualisieren und Verweise würden die Partie verlassen. */}
+      {!atTable && <KnsSection>{row('app')}</KnsSection>}
+    </>
+  );
+}
+
+/** Liste oder eine Seite der Einstellungen – dieselbe auf der Seite `#/ton` und im Fenster am Spieltisch. */
+function SettingsView({ section, open, table }: { section: OptionSection | null; open: (section: OptionSection) => void; table?: TableSound }) {
+  return (
+    <div className="kns-options">
+      {section === null && <OptionList open={open} atTable={table !== undefined} />}
+      {section === 'sound' && <SoundCategory table={table} open={open} />}
+      {section === 'music' && <MusicCategory />}
+      {section === 'look' && <LookCategory open={open} />}
+      {section === 'pieces' && <PiecesCategory />}
+      {section === 'play' && <PlayCategory />}
+      {section === 'input' && <InputCategory />}
+      {section === 'push' && <PushCategory />}
+      {section === 'app' && <AppCategory />}
+    </div>
+  );
+}
+
+/** Einstellungen als Fenster am Spieltisch: die Partie (auch online) bleibt offen; B bzw. Zurück geht eine Stufe hoch. */
+export function SettingsDialog({ gameId, isClient, ownMusic, onClose }: TableSound & { onClose: () => void }) {
+  const [section, setSection] = useState<OptionSection | null>(null);
+  const back = () => setSection(section === null ? null : parentSection(section));
+  return (
+    <KnsDialog
+      title={sectionTitle(section)}
+      size="m"
+      onClose={section === null ? onClose : back}
+      actions={
+        <>
+          {section !== null && <KnsButton onClick={back}>{t('console.options.back')}</KnsButton>}
+          <KnsButton variant="primary" onClick={onClose}>
+            {t('howto.close')}
+          </KnsButton>
+        </>
+      }
+    >
+      <SettingsView section={section} open={setSection} table={{ gameId, isClient, ownMusic }} />
+    </KnsDialog>
+  );
+}
+
+/** Einstellungen als Seite; die Unterseite steht in der Adresse (`#/ton?bereich=input`), „Zurück“ führt eine Stufe hoch. */
+export function ConsoleOptions({ section: raw }: { section?: string }) {
+  const section = parseOptionSection(raw, unavailableSections());
+  const parent = section === null ? null : parentSection(section);
+  const href = (id: OptionSection | null) => (id === null ? paths.sound : `${paths.sound}?bereich=${id}`);
   return (
     <ConsoleFrame tab="me">
-      <KnsPage title={t('console.options.title')} subtitle={t('console.options.subtitle')}>
-        <KnsSplit
-          label={t('console.options.categories')}
-          nav={available.map((id) => ({ id, icon: ICONS[id], label: t(`console.options.cat.${id}` as MessageKey) }))}
-          current={category}
-          onSelect={select}
-        >
-          <div className="kns-options">
-            {category === 'sound' && <SoundCategory />}
-            {category === 'music' && <MusicCategory />}
-            {category === 'look' && <LookCategory />}
-            {category === 'pieces' && <PiecesCategory />}
-            {category === 'input' && <InputCategory />}
-            {category === 'push' && <PushCategory />}
-            {category === 'app' && <AppCategory />}
-          </div>
-        </KnsSplit>
+      <KnsPage
+        title={sectionTitle(section)}
+        actions={section !== null ? <KnsButton onClick={() => navigate(href(parent))}>‹ {sectionTitle(parent)}</KnsButton> : undefined}
+      >
+        <SettingsView section={section} open={(id) => navigate(href(id))} />
       </KnsPage>
     </ConsoleFrame>
   );
