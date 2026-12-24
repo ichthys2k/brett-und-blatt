@@ -86,11 +86,14 @@ const LOOT_SLOPE = 0.55;
 /** Liegt hier etwas frei auf dem Gelände? */
 const lootable = (map: MapSpec, x: number, z: number): boolean => !blockedAt(map, [], x, z) && roofAt(map, x, z, T.FIGURE_RADIUS) === null && slopeAt(map, x, z).steep <= LOOT_SLOPE;
 
-/** Freier Punkt in einer Kreisfläche (nicht in einem Kasten oder Bau, nicht am Steilhang). */
+/** Steht jemand auf diesem Fundplatz eines Bauwerks frei? Ein Platz in einer Mauer zählt nicht mit. */
+const openSpot = (map: MapSpec, l: { x: number; y: number; z: number }): boolean => !blockedAt(map, [], l.x, l.z, T.FIGURE_RADIUS, true, floorAt(map, l.x, l.z, l.y));
+
+/** Freier Punkt in einer Kreisfläche (nicht in einem Kasten oder Bau, nicht am Steilhang); findet sich lange keiner, wächst der Kreis. */
 function freePoint(rng: Rng, map: MapSpec, area: Area, x: number, z: number, r: number): Vec2 {
-  for (let i = 0; i < 40; i += 1) {
+  for (let i = 0; i < 400; i += 1) {
     const a = rng.next() * Math.PI * 2;
-    const d = Math.sqrt(rng.next()) * r;
+    const d = Math.sqrt(rng.next()) * (r + Math.max(0, i - 39));
     const p = clampTo(area, { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d });
     if (lootable(map, p.x, p.z)) return p;
   }
@@ -115,7 +118,7 @@ function placeLoot(s: RoundState): void {
     if (!inArea(area, place)) continue;
     const count = Math.round(T.LOOT_PER_PLACE[place.class] * loot.place);
     // Jeder Platz in einem Haus höchstens einmal; was übrig bleibt, liegt im Freien.
-    const spots = buildingsOf(s.map).filter((b) => b.place === place.id).flatMap((b) => b.loot.filter((l) => inArea(area, l, 1)).map((l) => ({ ...l, fine: b.fine })));
+    const spots = buildingsOf(s.map).filter((b) => b.place === place.id).flatMap((b) => b.loot.filter((l) => inArea(area, l, 1) && openSpot(s.map, l)).map((l) => ({ ...l, fine: b.fine })));
     let inside = Math.min(spots.length, Math.round(count * T.LOOT_INDOORS));
     for (let i = 0; i < count; i += 1) {
       if (inside > 0) {
@@ -258,10 +261,11 @@ export function createRound(options: RoundOptions): RoundState {
     }
   });
   placeLoot(s);
-  const start = s.allies > 0 ? T.coopStart(s.allies, s.squads.length, s.figures.filter((f) => f.by).length) : { team: 0, foes: 0 };
+  const start = s.allies > 0 ? T.coopStart(s.allies, s.squads.length, s.figures.filter((f) => f.by).length) : { team: 0, foes: T.EVEN_FOES };
   for (const f of s.figures) {
     [f.x, f.y, f.z] = [s.ship.x, s.ship.y, s.ship.z];
-    f.clothing = f.squad < s.allies ? start.team : start.foes;
+    if (f.squad < s.allies) f.clothing = start.team;
+    else [f.clothing, f.balls] = [start.foes.hits, start.foes.balls];
   }
   return s;
 }
@@ -1007,7 +1011,10 @@ function dropStep(s: RoundState): void {
       withRng(s, (rng) => {
         for (let i = 0; i < T.DROP_ITEMS; i += 1) {
           const a = (i / T.DROP_ITEMS) * Math.PI * 2;
-          s.items.push(randomItem(rng, rng.chance(0.4) ? 4 : 3, s.nextId++, d.x + Math.cos(a), d.z + Math.sin(a)));
+          // Neben dem Korb; steht dort etwas, liegt der Fund genau am Landepunkt.
+          const beside = { x: d.x + Math.cos(a), z: d.z + Math.sin(a) };
+          const p = lootable(s.map, beside.x, beside.z) ? beside : d;
+          s.items.push(randomItem(rng, rng.chance(0.4) ? 4 : 3, s.nextId++, p.x, p.z));
         }
       });
     }

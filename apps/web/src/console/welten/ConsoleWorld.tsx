@@ -26,6 +26,7 @@ import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../../
 import { askRoomPublic, threeDGames } from '../../lib/dreiD';
 import { heuteZeilen, neuesteSpiele, ortAuskunft } from '../../lib/dorfMarkt';
 import { heraldToday } from '../../lib/heraldToday';
+import { spielabendAt, spielabendDateText } from '../../lib/spielabend';
 import { currentSeasonEvent } from '../../lib/seasonEvent';
 import releaseDates from '../../lib/releaseDates.json';
 import { gameInfos } from '../../lib/modules';
@@ -469,17 +470,19 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     [connection, portalGames, stadt, useStadtPortal],
   );
   /** Marktrufer „Heute“ (D4 #1905): Tagesauftrag, jüngste Spiele, Tische und Portale; nur lesend, einmal beim Betreten berechnet. */
+  const spielabend = worldId === LOBBY_WORLD_ID ? spielabendDateText(spielabendAt(Date.now())) : undefined;
   const heute = useMemo(
     () =>
       lobby
         ? heuteZeilen({
+            spielabend,
             herald: heraldToday(loadBrezelbach(), Date.now(), currentSeasonEvent()),
             neu: neuesteSpiele(gameInfos, releaseDates),
             tische: dorfTische().map((tisch) => `${tisch.name}${tisch.rubrik ? ` (${tisch.rubrik})` : ''}`),
             portale: worldId === LOBBY_WORLD_ID ? STADT_PORTALE.filter((p) => p.gruppe === 'abenteuer').map((p) => p.name) : portalGames.map((g) => g.name),
           })
         : [],
-    [lobby, worldId, portalGames],
+    [lobby, worldId, portalGames, spielabend],
   );
   const weltOrte = useWeltOrte(worldId === 'kloetzchenland');
   const placeInfo = useCallback((placeId: string) => ortAuskunft(placeId, heute, klassendorf ? { leitung: tools.tools } : null), [heute, klassendorf, tools.tools]);

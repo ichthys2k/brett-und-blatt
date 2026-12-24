@@ -78,7 +78,7 @@ export const ACHALM: MapSpec = {
   rules: {
     slots: [8, 16],
     section: { klassisch: LONG, koop: LONG, kurz: SHORT },
-    stormTime: { klassisch: 0.7, koop: 0.7, kurz: 0.66 },
+    stormTime: { klassisch: 0.7, koop: 0.7, kurz: 0.86 },
     // Zu viert wären 8 Plätze nur zwei Squads: Manche Runde wäre nach drei Minuten vorbei.
     minSquads: 4,
     // Sonst stehen im engen Kreis viele ohne Ball da und erst der Sturm entscheidet.

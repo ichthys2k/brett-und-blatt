@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  COOP_FOES, DT, GRAUKARTE_1KM, LOBBY_SECONDS, MODES, MODE_IDS, STORM_STEPS, THAW_SECONDS, TICK_HZ, URACHER_KESSEL,
+  BAG_MAX, COOP_FOES, DT, EVEN_FOES, GRAUKARTE_1KM, LOBBY_SECONDS, MODES, MODE_IDS, START_BALLS, STORM_STEPS, THAW_SECONDS, TICK_HZ, URACHER_KESSEL,
   allied, botFor, botInputs, createRound, mapById, moveStep, playBotRound, roundResult, stepRound, viewFor,
   type Figure, type Inputs, type MapSpec, type ModeId, type RoundState,
 } from '../src';
@@ -266,17 +266,30 @@ describe('Gemeinsam gegen Bots', () => {
     expect(start(4, 16).slice(4).every((f) => f.clothing === 0)).toBe(true);
   });
 
-  it('Ausgleich für mehrere Team-Squads: je voller das Team, desto mehr Treffer fängt die Kleidung der Bot-Squads ab', () => {
+  it('Ausgleich für mehrere Team-Squads: die Bot-Squads starten stärker, fangen aber höchstens acht Treffer ab', () => {
     const start = (n: number, slots: 16 | 32) => RoundHost.create({ ...DEFAULT_SETUP, mode: 'koop', map: 'graukarte-1km', slots }, people(n), 'start').state;
     const foes = (n: number, slots: 16 | 32) => start(n, slots).figures.at(-1)!.clothing;
-    expect([8, 12].map((n) => foes(n, 16))).toEqual([2, 15]);
-    expect([8, 12, 16, 20, 24].map((n) => foes(n, 32))).toEqual([0, 4, 7, 13, 19]);
+    expect([8, 12].map((n) => foes(n, 16))).toEqual([2, 7]);
+    expect([8, 12, 16, 20, 24].map((n) => foes(n, 32))).toEqual([0, 4, 7, 7, 8]);
     for (const n of [8, 12, 24]) expect(start(n, 32).figures.filter((f) => f.squad < Math.ceil(n / 4)).every((f) => f.clothing === 0)).toBe(true);
     // Jede Aufstellung mit mehreren Team-Squads, die `planOf` zulässt, hat einen Eintrag.
     for (const map of ['uracher-kessel', 'achalm', 'lichtenstein'] as const) for (const slots of [8, 16, 32] as const) for (let n = 5; n <= 24; n += 1) {
       const plan = planOf({ ...DEFAULT_SETUP, mode: 'koop', map, slots }, n);
-      expect(COOP_FOES[plan.slots / 4]?.[Math.ceil(plan.people / 4) - 2], `${map} ${slots} ${n}`).toBeTypeOf('number');
+      expect(COOP_FOES[plan.slots / 4]?.[Math.ceil(plan.people / 4) - 2], `${map} ${slots} ${n}`).toBeDefined();
     }
+    for (const v of Object.values(COOP_FOES).flat()) {
+      expect(v.hits).toBeLessThanOrEqual(8);
+      expect(v.balls).toBeLessThanOrEqual(BAG_MAX);
+    }
+  });
+
+  it('nur die Bot-Squads bekommen Beutel und Treffsicherheit des Ausgleichs, Team und kleine Runden nicht', () => {
+    const state = (n: number) => RoundHost.create({ ...DEFAULT_SETUP, mode: 'koop', map: 'graukarte-1km', slots: 16 }, people(n), 'start').state;
+    const full = state(12);
+    const [mate, foe] = [full.figures[0]!, full.figures.at(-1)!];
+    expect([mate.balls, foe.balls]).toEqual([START_BALLS, 12]);
+    expect([botFor(full, mate).edge.spread, botFor(full, foe).edge.spread]).toEqual([1, 0.6]);
+    for (const n of [1, 4]) for (const f of state(n).figures) expect([f.balls, botFor(state(n), f).edge]).toEqual([START_BALLS, EVEN_FOES]);
   });
 
   it('Stufen: Bot-Squads auf der gewählten, Mitglieder im Team immer auf „mittel“', () => {
