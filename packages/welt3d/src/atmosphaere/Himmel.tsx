@@ -134,3 +134,12 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
     </mesh>
   );
 }
+
+/** Heiterer Tag für Welten ohne Uhr: Horizont wie ihr Nebel, dazu Sonne und ziehende Wolken. */
+export function tagesHimmel(horizont: string): (stand: HimmelStand) => void {
+  return (stand) => {
+    stand.horizont.set(horizont);
+    stand.schein.set('#ffe9b8');
+    stand.sonne.set(0.55, 0.62, 0.56).normalize();
+  };
+}
