@@ -1,12 +1,16 @@
 /**
- * „Der Turm der Eule“: eigener Weg des Karten-Abenteuers, in dem das Rechnen selbst der Kampf ist (Probe für Klasse 1 bis 6).
+ * „Der Turm der Eule“: eigener Weg des Karten-Abenteuers, in dem das Rechnen selbst der Kampf ist (Probe für Klasse 1 bis 8).
+ * Ab Klasse 7 ist die Grummelzahl eine Gleichung, die Karten formen sie um, und man rechnet die neue Zahl aus.
  * Jedes Gegenüber hat für jede Person eine eigene Grummelzahl; eine Karte ist eine Rechnung, die man selbst ausrechnet.
  * Reine Logik, der Stand ist JSON mit eigenem Zufallszustand.
  */
 import { parseRational, rat, ratAdd, ratDiv, ratEq, ratSub, Rng, type Rational, type RngState } from '@brett-und-blatt/engine';
+import { equationSteps, equationText, isSolved, operationText, randomEquation, readEquation, transform, writeEquation, type EquationOp } from './equation';
 
-export type Grade = 1 | 2 | 3 | 4 | 5 | 6;
-export const TOWER_GRADES: readonly Grade[] = [1, 2, 3, 4, 5, 6];
+export type Grade = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export const TOWER_GRADES: readonly Grade[] = [1, 2, 3, 4, 5, 6, 7, 8];
+/** Ab dieser Klasse stehen Gleichungen statt Grummelzahlen. */
+export const hasEquations = (grade: Grade): boolean => grade >= 7;
 export type TowerFoeId = 'tapir' | 'chameleon' | 'pelican' | 'owl';
 
 export const TOWER_ENERGY = 3;
@@ -34,17 +38,17 @@ export interface TowerFloor {
 }
 
 export const TOWER_FLOORS: readonly TowerFloor[] = [
-  { foes: ['tapir'], range: { 1: [8, 12], 2: [30, 48], 3: [100, 160], 4: [500, 900], 5: [36, 72], 6: [6, 11] } },
-  { foes: ['chameleon', 'tapir'], range: { 1: [8, 14], 2: [36, 60], 3: [100, 200], 4: [500, 1100], 5: [36, 84], 6: [6, 12] } },
-  { foes: ['pelican', 'chameleon'], range: { 1: [10, 16], 2: [40, 72], 3: [120, 240], 4: [700, 1300], 5: [48, 96], 6: [8, 14] } },
-  { foes: ['owl'], range: { 1: [16, 20], 2: [80, 100], 3: [300, 450], 4: [1500, 2400], 5: [132, 216], 6: [20, 30] } },
+  { foes: ['tapir'], range: { 1: [8, 12], 2: [30, 48], 3: [100, 160], 4: [500, 900], 5: [36, 72], 6: [6, 11], 7: [5, 9], 8: [5, 9] } },
+  { foes: ['chameleon', 'tapir'], range: { 1: [8, 14], 2: [36, 60], 3: [100, 200], 4: [500, 1100], 5: [36, 84], 6: [6, 12], 7: [6, 12], 8: [6, 10] } },
+  { foes: ['pelican', 'chameleon'], range: { 1: [10, 16], 2: [40, 72], 3: [120, 240], 4: [700, 1300], 5: [48, 96], 6: [8, 14], 7: [8, 15], 8: [8, 12] } },
+  { foes: ['owl'], range: { 1: [16, 20], 2: [80, 100], 3: [300, 450], 4: [1500, 2400], 5: [132, 216], 6: [20, 30], 7: [12, 25], 8: [10, 16] } },
 ];
 
 export interface TowerCard {
   id: string;
   grade: Grade;
-  /** `sub` zieht den Wert ab, `div` teilt durch ihn, `calm` gibt so viel Gelassenheit. */
-  op: 'sub' | 'div' | 'calm';
+  /** `sub` zieht den Wert ab, `div` teilt durch ihn, `calm` gibt so viel Gelassenheit; `add` und `addx` formen Gleichungen um. */
+  op: 'sub' | 'div' | 'calm' | 'add' | 'addx';
   /** Die Rechnung, wie sie auf der Karte steht. */
   text: string;
   /** Ihr Wert als Bruch in Textform. */
@@ -127,6 +131,17 @@ export const TOWER_CARDS: Readonly<Record<string, TowerCard>> = Object.fromEntri
     card('t1', 6, 'calm', '3 1/2 + 2,5', '6'),
     card('t2', 6, 'calm', '10 · 0,7', '7'),
     card('t3', 6, 'calm', '3/4 · 8', '6'),
+    ...([7, 8] as const).flatMap((g) => [
+      ...[-10, -5, -3, -2, 2, 3, 5, 10].map((k) => card(`g${g}a${k}`, g, 'add', operationText('add', k), String(k))),
+      ...[2, 3, 4, 5].map((k) => card(`g${g}d${k}`, g, 'div', operationText('div', k), String(k))),
+    ]),
+    ...[-3, -2, -1].map((k) => card(`g8x${k}`, 8, 'addx', operationText('addx', k), String(k))),
+    card('g7s1', 7, 'calm', '(−3) · (−2)', '6'),
+    card('g7s2', 7, 'calm', '−4 + 9', '5'),
+    card('g7s3', 7, 'calm', '20 % von 40', '8'),
+    card('g8s1', 8, 'calm', '√49', '7'),
+    card('g8s2', 8, 'calm', '(3 + 1)² − 10', '6'),
+    card('g8s3', 8, 'calm', '√81 − 1', '8'),
   ].map((c) => [c.id, c]),
 );
 
@@ -143,6 +158,8 @@ export const STARTER_DECKS: Record<Grade, readonly string[]> = {
   4: ['v125', 'v125', 'v250', 'v400', 'vn', 'v4', 'v5', 'vs1', 'vs2', 'v250'],
   5: ['a7', 'a7', 'a9', 'a12', 'a2', 'a3', 'k1', 's1', 's2', 'a12'],
   6: ['b14', 'b14', 'b34', 'b25', 'b2', 'b3', 'f1', 't1', 't2', 'b25'],
+  7: ['g7a-5', 'g7a5', 'g7a-3', 'g7a3', 'g7d2', 'g7d3', 'g7d4', 'g7d5', 'g7s1', 'g7s2'],
+  8: ['g8a-5', 'g8a5', 'g8a-3', 'g8d2', 'g8d3', 'g8x-1', 'g8x-2', 'g8x-3', 'g8s1', 'g8s2'],
 };
 const REWARDS: Record<Grade, readonly string[]> = {
   1: ['e8', 'e10', 'e6', 'es3', 'e5'],
@@ -151,6 +168,8 @@ const REWARDS: Record<Grade, readonly string[]> = {
   4: ['v750', 'vm', 'v10', 'v400', 'v5', 'vn'],
   5: ['a25', 'a4', 'k2', 'k3', 's3', 'a3', 'a12'],
   6: ['b42', 'bh', 'f2', 'f3', 't3', 'b3', 'b25'],
+  7: ['g7a10', 'g7a-10', 'g7a2', 'g7a-2', 'g7d4', 'g7d5', 'g7s3'],
+  8: ['g8a10', 'g8a-10', 'g8a3', 'g8d4', 'g8d5', 'g8x-2', 'g8s3'],
 };
 /** Was die Grundkarte abziehen kann; sie liegt immer bereit, damit es stets einen Weg gibt. */
 export const FEATHER: Record<Grade, readonly string[]> = {
@@ -160,6 +179,19 @@ export const FEATHER: Record<Grade, readonly string[]> = {
   4: ['1', '5', '10', '50', '100'],
   5: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
   6: ['1/4', '1/2', '3/4', '1', '2', '3'],
+  // Ab Klasse 7 steht die Art der Umformung davor.
+  7: ['add:-5', 'add:-1', 'add:1', 'add:5', 'div:2', 'div:3', 'div:4', 'div:5'],
+  8: ['add:-5', 'add:-1', 'add:1', 'add:5', 'addx:-1', 'div:2', 'div:3', 'div:4', 'div:5'],
+};
+
+/** Art und Zahl einer Eulenfeder. */
+export function featherOp(amount: string): { op: TowerCard['op']; value: string } {
+  const [op, value] = amount.includes(':') ? amount.split(':') : ['sub', amount];
+  return { op: op as TowerCard['op'], value: value! };
+}
+export const featherText = (amount: string): string => {
+  const { op, value } = featherOp(amount);
+  return op === 'sub' ? `− ${towerNumber(value)}` : operationText(op as EquationOp, Number(value));
 };
 
 /** Zahl in deutscher Schreibweise: ganz, sonst Dezimalzahl, sonst Bruch. */
@@ -290,13 +322,49 @@ export const foeDone = (fight: TowerFight, foe: number, seat: number): boolean =
 /** Alle, die noch Mut haben, haben ihre Zahl auf 0 gebracht. */
 export const foeCheered = (fight: TowerFight, foe: number): boolean => fight.foes[foe]!.numbers.every((n, seat) => zero(n) || fight.fighters[seat]!.out);
 
-/** Ergebnis, wenn die Karte auf diese Zahl angewendet wird; `null`, wenn die Rechnung in dieser Klasse nicht aufgeht. */
-export function applyOp(number: string, op: 'sub' | 'div', value: string, grade: Grade): string | null {
+export interface Step {
+  /** Stand nach dem Zug; „0“ heißt geschafft. */
+  next: string;
+  /** Was man selbst ausrechnet. */
+  expected: string;
+  /** Die Aufgabe, wie sie über dem Eingabefeld steht. */
+  question: string;
+  /** Dieselbe mit Ergebnis. */
+  solution: string;
+}
+
+/** Die Rechnung, wenn die Karte auf diesen Stand angewendet wird; `null`, wenn sie in dieser Klasse nicht aufgeht. */
+export function stepFor(number: string, op: TowerCard['op'], value: string, grade: Grade): Step | null {
+  if (op === 'calm' || number === '0') return null;
+  if (hasEquations(grade)) {
+    if (op === 'sub') return null;
+    const eq = readEquation(number);
+    const done = transform(eq, op, Number(value));
+    if (!done) return null;
+    const expected = String(done.expected);
+    const question = `${equationText(eq)} | ${operationText(op, Number(value))} → ${done.question}`;
+    return { next: isSolved(done.next) ? '0' : writeEquation(done.next), expected, question, solution: question.replace('?', towerNumber(expected).replace('-', '−')) };
+  }
+  if (op !== 'sub' && op !== 'div') return null;
   const current = fromText(number);
-  const next = op === 'sub' ? ratSub(current, fromText(value)) : ratDiv(current, fromText(value));
-  if (next.n < 0) return null;
+  const result = op === 'sub' ? ratSub(current, fromText(value)) : ratDiv(current, fromText(value));
   const allowed = grade === 6 ? [1, 2, 4] : [1];
-  return allowed.includes(next.d) ? toText(next) : null;
+  if (result.n < 0 || !allowed.includes(result.d)) return null;
+  const next = toText(result);
+  const question = `${towerNumber(number)} ${op === 'sub' ? '−' : '÷'} ${towerNumber(value)}`;
+  return { next, expected: next, question, solution: `${question} = ${towerNumber(next)}` };
+}
+
+/** Die Grummelzahl oder Gleichung zum Anzeigen. */
+export const standText = (number: string, grade: Grade): string =>
+  number !== '0' && hasEquations(grade) ? equationText(readEquation(number)) : towerNumber(number);
+
+/** Wie viel noch fehlt, für den Balken. */
+export function standValue(number: string, grade: Grade): number {
+  if (number === '0') return 0;
+  if (hasEquations(grade)) return equationSteps(readEquation(number));
+  const r = fromText(number);
+  return r.n / r.d;
 }
 
 const costAgainst = (def: TowerCard, foe: TowerFoeState | undefined): number => (def.op === 'div' && foe?.id === 'tapir' ? 0 : def.cost);
@@ -305,11 +373,7 @@ const costAgainst = (def: TowerCard, foe: TowerFoeState | undefined): number => 
 export function targetsFor(fight: TowerFight, seat: number, grade: Grade, def: TowerCard): number[] {
   const fighter = fight.fighters[seat]!;
   if (def.op === 'calm') return [];
-  const op = def.op;
-  return fight.foes.flatMap((foe, i) => {
-    const number = foe.numbers[seat]!;
-    return !zero(number) && fighter.energy >= costAgainst(def, foe) && applyOp(number, op, def.value, grade) !== null ? [i] : [];
-  });
+  return fight.foes.flatMap((foe, i) => (fighter.energy >= costAgainst(def, foe) && stepFor(foe.numbers[seat]!, def.op, def.value, grade) ? [i] : []));
 }
 
 /** Je Karte und Ziel ein Zug mit dem Platzhalter „?“: Ausrechnen muss man selbst. */
@@ -334,8 +398,10 @@ export function towerLegalMoves(source: Pick<TowerState, 'phase' | 'players' | '
   }
   if (fighter.energy >= 1) {
     fight.foes.forEach((foe, i) => {
-      if (zero(foe.numbers[seat]!)) return;
-      for (const amount of FEATHER[player.grade]) if (applyOp(foe.numbers[seat]!, 'sub', amount, player.grade) !== null) moves.push({ type: 'feather', foe: i, amount, answer: '?' });
+      for (const amount of FEATHER[player.grade]) {
+        const { op, value } = featherOp(amount);
+        if (stepFor(foe.numbers[seat]!, op, value, player.grade)) moves.push({ type: 'feather', foe: i, amount, answer: '?' });
+      }
     });
   }
   moves.push({ type: 'ready' });
@@ -405,8 +471,10 @@ function startRound(ctx: Ctx, fight: TowerFight): void {
 /** Schrittweite der Grummelzahlen in der Grundschule. */
 const STEP: Partial<Record<Grade, number>> = { 1: 1, 2: 1, 3: 5, 4: 10 };
 
-/** Grummelzahl für eine Klasse: in der Grundschule glatte Schritte, in Klasse 5 oft gut teilbar, in Klasse 6 in Viertelschritten. */
-function grummel(rng: Rng, grade: Grade, [low, high]: [number, number]): string {
+/** Grummelzahl für eine Klasse (ab Klasse 7 eine Gleichung): in der Grundschule glatte Schritte, in Klasse 5 oft gut teilbar, in Klasse 6 in Viertelschritten. */
+function grummel(rng: Rng, grade: Grade, [low, high]: [number, number], floor: number): string {
+  // In Klasse 8 steht x ab dem zweiten Stockwerk auf beiden Seiten.
+  if (hasEquations(grade)) return writeEquation(randomEquation(rng, [low, high], grade === 8 && floor > 0));
   const step = STEP[grade];
   if (step) return String(step * (Math.ceil(low / step) + rng.int(Math.floor(high / step) - Math.ceil(low / step) + 1)));
   if (grade === 5) {
@@ -424,7 +492,7 @@ function startFight(ctx: Ctx): void {
     uid: 1,
     fighters: [],
     foes: floor.foes.map((id) => {
-      const numbers = state.players.map((p) => grummel(ctx.rng, p.grade, floor.range[p.grade]));
+      const numbers = state.players.map((p) => grummel(ctx.rng, p.grade, floor.range[p.grade], state.floor));
       return { id, numbers, starts: [...numbers], noise: 0, seat: 0, anger: 0 };
     }),
   };
@@ -487,7 +555,10 @@ function calculate(ctx: Ctx, fight: TowerFight, seat: number, move: Extract<Towe
   const foeIndex = move.foe;
   const foe = foeIndex === undefined ? undefined : fight.foes[foeIndex]!;
   let def: TowerCard;
-  if (move.type === 'feather') def = card('feather', grade, 'sub', `− ${towerNumber(move.amount)}`, move.amount);
+  if (move.type === 'feather') {
+    const { op, value } = featherOp(move.amount);
+    def = card('feather', grade, op, featherText(move.amount), value);
+  }
   else {
     const index = fighter.hand.findIndex((c) => c.uid === move.uid);
     const instance = fighter.hand[index]!;
@@ -496,10 +567,10 @@ function calculate(ctx: Ctx, fight: TowerFight, seat: number, move: Extract<Towe
     fighter.discard.push(instance);
   }
   fighter.energy -= costAgainst(def, foe);
-  const before = foe?.numbers[seat];
-  const expected = def.op === 'calm' ? def.value : applyOp(before!, def.op, def.value, grade)!;
+  const step = def.op === 'calm' ? null : stepFor(foe!.numbers[seat]!, def.op, def.value, grade)!;
+  const expected = step ? step.expected : def.value;
   const ok = answerMatches(move.answer, expected);
-  const solution = def.op === 'calm' ? `${def.text} = ${towerNumber(expected)}` : `${towerNumber(before!)} ${def.text} = ${towerNumber(expected)}`;
+  const solution = step ? step.solution : `${def.text} = ${towerNumber(expected)}`;
   fighter.last = { solution, ok };
   if (!ok) {
     if (foe?.id === 'pelican') foe.anger++;
@@ -509,7 +580,7 @@ function calculate(ctx: Ctx, fight: TowerFight, seat: number, move: Extract<Towe
   ctx.events.push({ type: 'calc-right', seat });
   if (def.op === 'calm') fighter.calm += fromText(expected).n / fromText(expected).d;
   else {
-    foe!.numbers[seat] = expected;
+    foe!.numbers[seat] = step!.next;
     if (def.term && foe!.id === 'chameleon') fighter.calm += 3;
     if (foeCheered(fight, foeIndex!)) ctx.events.push({ type: 'cheered', foe: foeIndex! });
   }
@@ -583,13 +654,20 @@ export function describeTowerMove(view: Pick<TowerView, 'phase'>, seat: number, 
     case 'take-card':
       return phase.kind === 'reward' ? `Karte ${towerCard(phase.cards[seat]![move.index]!).text} nehmen` : 'Karte nehmen';
     case 'feather':
-      return `Eulenfeder − ${towerNumber(move.amount)} auf ${foeName(move.foe)}`;
+      return `Eulenfeder ${featherText(move.amount)} auf ${foeName(move.foe)}`;
     case 'calc': {
       const id = phase.kind === 'fight' ? phase.fight.fighters[seat]!.hand.find((c) => c.uid === move.uid)?.card : undefined;
       const text = id ? towerCard(id).text : 'Karte';
       return move.foe === undefined ? `Schutz: ${text}` : `${text} auf ${foeName(move.foe)}`;
     }
   }
+}
+
+/** Wie weit ein Stand noch vom Ziel ist, für den Bot. */
+function weight(number: string, grade: Grade): number {
+  if (number === '0' || !hasEquations(grade)) return standValue(number, grade);
+  const { a, b, c } = readEquation(number);
+  return Math.abs(b) + 10 * Math.abs(c) + 5 * (a - 1) + 1;
 }
 
 /** Mitspielender Bot: rechnet mit der Wahrscheinlichkeit `skill` richtig. */
@@ -609,17 +687,16 @@ export function towerBotMove(view: TowerView, skill: number, rng: Rng): TowerMov
   let best: { move: TowerMove; expected: string; gain: number } | null = null;
   for (const move of moves) {
     if (move.type !== 'calc' && move.type !== 'feather') continue;
-    let def: { op: TowerCard['op']; value: string; cost: number };
-    if (move.type === 'feather') def = { op: 'sub', value: move.amount, cost: 1 };
-    else def = towerCard(fighter.hand.find((c) => c.uid === move.uid)!.card);
+    const def = move.type === 'feather' ? featherOp(move.amount) : towerCard(fighter.hand.find((c) => c.uid === move.uid)!.card);
     let expected = def.value;
     let gain: number;
     if (def.op === 'calm') gain = Math.min(fromText(def.value).n / fromText(def.value).d, Math.max(0, incoming - fighter.calm)) * 1.5;
     else {
       const foe = fight.foes[move.foe!]!;
-      expected = applyOp(foe.numbers[seat]!, def.op, def.value, grade)!;
-      const share = (text: string) => fromText(text).n / fromText(text).d / Math.max(1, fromText(foe.starts[seat]!).n / fromText(foe.starts[seat]!).d);
-      gain = (share(foe.numbers[seat]!) - share(expected)) * 100 + (expected === '0' ? 30 : 0);
+      const step = stepFor(foe.numbers[seat]!, def.op, def.value, grade)!;
+      expected = step.expected;
+      const left = (number: string) => weight(number, grade);
+      gain = ((left(foe.numbers[seat]!) - left(step.next)) / Math.max(1, left(foe.starts[seat]!))) * 100 + (step.next === '0' ? 30 : 0);
     }
     if (gain > 0 && (!best || gain > best.gain)) best = { move, expected, gain };
   }

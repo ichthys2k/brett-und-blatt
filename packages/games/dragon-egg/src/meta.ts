@@ -30,7 +30,7 @@ export const meta: GameInfo = {
     'Beim Wochenweg bekommen alle in derselben Kalenderwoche dieselben Wegkarten. Ihr wählt ihn auf diesem Gerät in der Einrichtung; eine Rangliste gibt es nicht.',
     'Ein Lauf allein wird gespeichert: In der Einrichtung kannst du ihn fortsetzen.',
     'Tatendrang „Durch Aufgaben laden“: Jede Runde beginnt mit einem Tatendrang weniger. Bis zu zwei Aufgaben je Runde laden nach, leicht +1, knifflig +2. Falsch kostet nichts, die Aufgabe kommt später wieder. Die Gegenüber sind dabei etwas zäher.',
-    'Turm der Eule (Klasse 1 bis 6): Jedes Gegenüber hat für dich eine Grummelzahl. Eine Karte ist eine Rechnung. Nur wenn du das Ergebnis richtig tippst, wirkt sie. Bei 0 zieht das Gegenüber mit.',
+    'Turm der Eule (Klasse 1 bis 8): Jedes Gegenüber hat für dich eine Grummelzahl. Eine Karte ist eine Rechnung. Nur wenn du das Ergebnis richtig tippst, wirkt sie. Bei 0 zieht das Gegenüber mit.',
     'Im Turm wählt jede Person ihre Klasse. Die Eulenfeder liegt immer bereit und zieht eine kleine Zahl ab. Der Turm wird nicht gespeichert.',
   ],
 };
