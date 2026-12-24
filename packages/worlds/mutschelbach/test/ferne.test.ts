@@ -97,7 +97,7 @@ describe('Weg, Pass und Savanne', () => {
   it('hat Namen, Schilder, eine Karte und am Handy dichteren Nebel', () => {
     expect(landschaftAn(-200, 1600)?.name).toBe('Albpass');
     expect(landschaftAn(-200, 2400)?.name).toBe('Savanne');
-    expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albpass', 'Aussichtsbaum', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Baumdorf', 'Farnschlucht', 'Flussschlucht', 'Flussschlucht', 'Nebelschlucht', 'Nebelschlucht', 'Regenwald', 'Regenwald', 'Regenwald', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sprungfelsen', 'Teehaus', 'Tigerlichtung', 'Wasserloch']);
+    expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albpass', 'Aussichtsbaum', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Baumdorf', 'Farnschlucht', 'Felsentor', 'Flussschlucht', 'Flussschlucht', 'Karawanserei', 'Nebelschlucht', 'Nebelschlucht', 'Palmenoase', 'Regenwald', 'Regenwald', 'Regenwald', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sichelbogen', 'Sprungfelsen', 'Stille Quelle', 'Tafelfels', 'Teehaus', 'Tigerlichtung', 'Wasserloch', 'Wüste', 'Wüste', 'Wüste']);
     expect(blattFuer(0, 0)).toBe(STADTPLAN);
     expect(blattFuer(-200, 2400)).toBe(FERNPLAN);
     const punkte = karteBauen([-200, 2400], [[0, 0], [-100, 2300]]);
@@ -125,7 +125,7 @@ describe('Kacheln des fernen Landes', () => {
   it('ergeben zusammen genau die ganze Streuung, jede Pflanze einmal', () => {
     const k = new FernKacheln(welt);
     const ids: string[] = [];
-    for (let ix = -12; ix <= 9; ix += 1) for (let iz = 10; iz <= 23; iz += 1) {
+    for (let ix = -12; ix <= 16; ix += 1) for (let iz = 10; iz <= 23; iz += 1) {
       const kachel = k.at(ix, iz);
       for (const t of [...(kachel?.gross ?? []), ...(kachel?.klein ?? [])]) {
         ids.push(t.id);
@@ -150,9 +150,9 @@ describe('Kacheln des fernen Landes', () => {
     expect(kachelnUm(0, 5, 420)).toEqual([]);
     // So viele werden am Rechner höchstens zugleich gebraucht: weniger, als behalten werden.
     let meiste = 0;
-    for (let z = 1500; z < 2900; z += 60) for (let x = -1500; x < 1200; x += 60) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => a.at(ix, iz)).length);
+    for (let z = 1500; z < 2900; z += 60) for (let x = -1500; x < 2100; x += 60) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => a.at(ix, iz)).length);
     expect(meiste).toBeLessThanOrEqual(KACHELN_MAX);
-  });
+  }, 30_000);
 });
 
 describe('Zu Fuß in die Savanne', () => {

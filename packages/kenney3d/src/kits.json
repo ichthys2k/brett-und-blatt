@@ -11114,7 +11114,7 @@
       "source": "https://kenney.nl/assets/survival-kit",
       "license": "CC0-1.0",
       "author": "Kenney (www.kenney.nl)",
-      "retrieved": "2026-12-22",
+      "retrieved": "2026-12-24",
       "textures": [
         "Textures/colormap.png"
       ],
@@ -11131,6 +11131,19 @@
             0.1182
           ],
           "bytes": 34256
+        },
+        "bedroll": {
+          "min": [
+            -0.1552,
+            -0.05,
+            -0.3038
+          ],
+          "max": [
+            0.1552,
+            0.0748,
+            0.3038
+          ],
+          "bytes": 14036
         },
         "box": {
           "min": [
@@ -11158,6 +11171,19 @@
           ],
           "bytes": 7816
         },
+        "chest": {
+          "min": [
+            -0.1302,
+            0,
+            -0.1418
+          ],
+          "max": [
+            0.1302,
+            0.2572,
+            0.1302
+          ],
+          "bytes": 35172
+        },
         "signpost": {
           "min": [
             -0.1123,
@@ -11170,6 +11196,19 @@
             0.025
           ],
           "bytes": 5924
+        },
+        "tent-canvas": {
+          "min": [
+            -0.2804,
+            0,
+            -0.275
+          ],
+          "max": [
+            0.2804,
+            0.4914,
+            0.286
+          ],
+          "bytes": 16864
         }
       }
     },

@@ -89,6 +89,8 @@ import { FernKacheln, fernOrte } from '../fernKacheln';
 import { bambusWegDistance, haengeHoehe, haengeTeile } from '../bambus';
 import { REGEN_GEBIET, SCHAUER_WIRKUNG, schauerAktiv, urwaldDeck, urwaldTeile, urwaldWegDistance } from '../regenwald';
 import { begrenze } from '../ferne';
+import { wuestenWegDistance } from '../wueste';
+import { Flugsand } from './Flugsand';
 import { FernLand } from './FernLand';
 import { Nebelschwaden } from './Nebelschwaden';
 import { meldeAuftrag } from '../welt';
@@ -423,7 +425,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Gelegentlicher Schauer über dem Regenwald (#2392): nur dort, nur zum Sehen und Hören, nach der gemeinsamen Uhr.
   const [schauer, setSchauer] = useState(false);
   useEffect(() => {
-    const pruefe = () => setSchauer(schauerAktiv(Date.now()) && state.current.pos[0] > SCHAUER_WIRKUNG.p[0] - SCHAUER_WIRKUNG.r && state.current.pos[2] > 1900);
+    const pruefe = () => setSchauer(schauerAktiv(Date.now()) && state.current.pos[0] > SCHAUER_WIRKUNG.p[0] - SCHAUER_WIRKUNG.r && state.current.pos[0] < REGEN_GEBIET.x1 && state.current.pos[2] > 1900);
     pruefe();
     const takt = window.setInterval(pruefe, 1000);
     return () => window.clearInterval(takt);
@@ -449,7 +451,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     (x: number, z: number) => {
       if (amHandy && z > HANDY_FERN.abZ) return HANDY_FERN.gelaende;
       // Im Becken des Regenwalds hinter den Hängen.
-      return x > REGEN_GEBIET.x0 + 100 && z > REGEN_GEBIET.z0 ? Math.min(sicht.gelaende, REGEN_GELAENDE) : sicht.gelaende;
+      return x > REGEN_GEBIET.x0 + 100 && x < REGEN_GEBIET.x1 && z > REGEN_GEBIET.z0 ? Math.min(sicht.gelaende, REGEN_GELAENDE) : sicht.gelaende;
     },
     [amHandy, sicht.gelaende],
   );
@@ -714,7 +716,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       stadtFokus.current.pos[1] = s.pos[1];
       stadtFokus.current.pos[2] = s.pos[2];
     }
-    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Ostschlucht' : 'Vor den Toren'));
+    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Ostschlucht' : wuestenWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
     let tor: TorNah | null = null;
     if (dort) {
       if (Math.hypot(dort.ausgang[0] - s.pos[0], dort.ausgang[1] - s.pos[2]) <= TOR_REICHWEITE) {
@@ -967,6 +969,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         <KenneyMerged placements={HAENGE_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <KenneyMerged placements={URWALD_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <Nebelschwaden />
+        <Flugsand fokus={atmoFokus} anzahl={amHandy ? 60 : 160} />
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
