@@ -101,6 +101,13 @@ const TOURNAMENT_REMOVED_MAX = 200;
 
 const TOURNAMENT_OVER = 'Das Turnier ist beendet; offene Partien werden nicht mehr entschieden.';
 
+/** Die Einstellungen ohne den Code der Organisation. */
+function withoutOrg(settings: TournamentSettings): TournamentSettings {
+  if (settings.org === undefined) return settings;
+  const { org: _org, ...rest } = settings;
+  return rest;
+}
+
 export class Tournament {
   private constructor(
     private s: TournamentSnapshot,
@@ -960,12 +967,14 @@ export class Tournament {
     const planned = s.schedule && s.phase !== 'signup' ? plannedStarts(s, s.schedule) : null;
     const you = token ? ((this.playerByToken(token) ?? this.lateRequest(token))?.id ?? null) : null;
     const leads = token !== null && this.isLeader(token);
+    const sees = leads || (token !== null && (this.helperOf(token) !== undefined || (this.orgRoles.get(token)?.length ?? 0) > 0));
     // Wer nur wegen des offenen Späteinstiegs mitliest, bekommt keine Raumcodes.
     const stranger = s.phase === 'running' && !isLocal(s) && (token === null || (!this.isMember(token) && !leads && this.helperOf(token) === undefined && (this.orgRoles.get(token)?.length ?? 0) === 0));
     const waiting = (s.lateRequests ?? []).filter((p) => leads || p.id === you).map((p) => ({ ...p, pending: true }));
     return {
       code: s.code,
-      settings: s.settings,
+      // Der Code der Schule oder Klasse ist zugleich deren Zugang: Ihn sehen nur Leitung, Helfer und wer dort eine Rolle hat.
+      settings: sees ? s.settings : withoutOrg(s.settings),
       leaderName: s.leaderName,
       phase: s.phase,
       // Wer auf Freigabe wartet, sehen nur die Leitung und er selbst.

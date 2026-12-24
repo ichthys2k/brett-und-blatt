@@ -13,12 +13,41 @@ export interface Surd {
 
 const MAX_RADICAND = 1e12;
 
+let primes: number[] | null = null;
+/** Die Primzahlen bis zur dritten Wurzel des größten Wurzelinhalts (10 000), einmal berechnet. */
+function smallPrimes(): number[] {
+  if (primes) return primes;
+  const limit = Math.ceil(Math.cbrt(MAX_RADICAND)) + 1;
+  const composite = new Uint8Array(limit + 1);
+  primes = [];
+  for (let p = 2; p <= limit; p++) {
+    if (composite[p]) continue;
+    primes.push(p);
+    for (let q = p * p; q <= limit; q += p) composite[q] = 1;
+  }
+  return primes;
+}
+
 /** Zerlegt `n = s²·rest` mit quadratfreiem `rest`. */
 function squareFactor(n: number): { s: number; rest: number } {
+  const known = factored.get(n);
+  if (known) return known;
+  const out = factorSquare(n);
+  // Kleiner Merker: Vorlagen ziehen bei jedem Versuch dieselbe Wurzel.
+  if (factored.size >= 256) factored.clear();
+  factored.set(n, out);
+  return out;
+}
+const factored = new Map<number, { s: number; rest: number }>();
+
+function factorSquare(n: number): { s: number; rest: number } {
   let s = 1;
   let free = 1;
   let left = n;
-  for (let p = 2; p * p <= left; p += p === 2 ? 1 : 2) {
+  // Probedivision nur durch Primzahlen bis zur dritten Wurzel (beim größten Wurzelinhalt gut 1200 Schritte): Was dann bleibt, hat
+  // höchstens zwei Primfaktoren – es ist 1, eine Primzahl, ein Produkt zweier verschiedener Primzahlen oder ein Primzahlquadrat.
+  for (const p of smallPrimes()) {
+    if (p * p * p > left) break;
     let count = 0;
     while (left % p === 0) {
       left /= p;
@@ -27,6 +56,8 @@ function squareFactor(n: number): { s: number; rest: number } {
     s *= p ** Math.floor(count / 2);
     if (count % 2) free *= p;
   }
+  const root = Math.round(Math.sqrt(left));
+  if (root > 1 && root * root === left) return { s: s * root, rest: free };
   return { s, rest: free * left };
 }
 

@@ -17,32 +17,30 @@ export function replaceMath(html: string, render: (tex: string, display: boolean
   if (!hasMath(html)) return html;
   return html
     .split(/(<[^>]*>)/)
-    .map((part) =>
-      part.startsWith('<')
-        ? part
-        : part.replace(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g, (whole, inline: string | undefined, display: string | undefined) => {
-            const tex = decode(inline ?? display ?? '').trim();
-            if (!tex) return whole;
-            return render(tex, display !== undefined) ?? whole;
-          }),
-    )
+    .map((part) => {
+      if (part.startsWith('<') || !hasMath(part)) return part;
+      let out = '';
+      let last = 0;
+      for (const span of mathSpans(part)) {
+        const tex = decode(part.slice(span.start + 2, span.end - 2)).trim();
+        const rendered = tex ? render(tex, span.display) : null;
+        if (rendered === null) continue;
+        out += part.slice(last, span.start) + rendered;
+        last = span.end;
+      }
+      return out + part.slice(last);
+    })
     .join('');
 }
 
-/** Ein Stück Text: entweder gewöhnlicher Text oder eine Formel (ohne `\(`/`\)` bzw. `\[`/`\]`). */
-export type MathPart = { text: string } | { tex: string; display: boolean };
-
 /**
- * Zerlegt Klartext (kein HTML) in Text und Formeln (#1181). Lernstoff aus Anki-Paketen ist nach `fieldText` Klartext; `\(…\)` steht im Text,
- * `\[…\]` abgesetzt. Ein unvollständiges `\(` ohne Ende bleibt Text.
+ * Die Formeln eines Textes als Abschnitte (`start` am `\(` bzw. `\[`, `end` hinter dem Ende), von links nach rechts und ohne Überlappung.
+ * Von Hand abgesucht statt mit einer Regex je Startposition: Ein Anfang ohne Ende macht die Suche sonst quadratisch. Fehlt für eine
+ * Art von Anfang das Ende, fehlt es auch für jeden späteren Anfang derselben Art.
  */
-export function splitMath(text: string): MathPart[] {
-  if (!hasMath(text)) return text ? [{ text }] : [];
-  const parts: MathPart[] = [];
-  let last = 0;
+function mathSpans(text: string): { start: number; end: number; display: boolean }[] {
+  const spans: { start: number; end: number; display: boolean }[] = [];
   let at = 0;
-  // Von Hand abgesucht statt mit einer Regex je Startposition: ein `\(` ohne Ende macht den Scan sonst quadratisch (PKG-6).
-  // Fehlt für eine Art von Anfang das Ende, fehlt es auch für jeden späteren Anfang derselben Art.
   const open = { paren: true, bracket: true };
   for (;;) {
     const p = open.paren ? text.indexOf('\\(', at) : -1;
@@ -59,11 +57,28 @@ export function splitMath(text: string): MathPart[] {
       continue;
     }
     at = end + 2;
-    const tex = text.slice(start + 2, end).trim();
+    spans.push({ start, end: at, display });
+  }
+  return spans;
+}
+
+/** Ein Stück Text: entweder gewöhnlicher Text oder eine Formel (ohne `\(`/`\)` bzw. `\[`/`\]`). */
+export type MathPart = { text: string } | { tex: string; display: boolean };
+
+/**
+ * Zerlegt Klartext (kein HTML) in Text und Formeln (#1181). Lernstoff aus Anki-Paketen ist nach `fieldText` Klartext; `\(…\)` steht im Text,
+ * `\[…\]` abgesetzt. Ein unvollständiges `\(` ohne Ende bleibt Text.
+ */
+export function splitMath(text: string): MathPart[] {
+  if (!hasMath(text)) return text ? [{ text }] : [];
+  const parts: MathPart[] = [];
+  let last = 0;
+  for (const { start, end, display } of mathSpans(text)) {
+    const tex = text.slice(start + 2, end - 2).trim();
     if (!tex) continue;
     if (start > last) parts.push({ text: text.slice(last, start) });
     parts.push({ tex, display });
-    last = at;
+    last = end;
   }
   if (last < text.length) parts.push({ text: text.slice(last) });
   return parts;
@@ -113,6 +128,16 @@ const MATRIX_ENVS = new Set(['pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatri
 
 /** Eine Formel als lesbarer Text: `\frac{3}{4}` → `3/4`, `2\frac{1}{3}` → `2 1/3`, `\cdot` → `·`, `x^2` → `x²`. */
 export function texToPlain(tex: string, hooks: TexHooks = {}): string {
+  return tex.length > MAX_TEX_LENGTH ? tex : plainOf(tex, hooks, 0);
+}
+
+/** Grenzen der Umsetzung: Längere Formeln und tiefer verschachtelte Gruppen bleiben, wie sie getippt sind (kein Stapelüberlauf). */
+const MAX_TEX_LENGTH = 20_000;
+const MAX_TEX_DEPTH = 40;
+
+function plainOf(tex: string, hooks: TexHooks, depth: number): string {
+  if (depth > MAX_TEX_DEPTH) return tex;
+  const sub = (inner: string): string => plainOf(inner, hooks, depth + 1);
   let out = '';
   let i = 0;
   while (i < tex.length) {
@@ -125,8 +150,8 @@ export function texToPlain(tex: string, hooks: TexHooks = {}): string {
         const a = group(tex, skipSpace(tex, i));
         const b = group(tex, skipSpace(tex, a.end));
         i = b.end;
-        const num = texToPlain(a.inner, hooks);
-        const den = texToPlain(b.inner, hooks);
+        const num = sub(a.inner);
+        const den = sub(b.inner);
         const mixed = /\d$/.test(out);
         if (hooks.frac) out += hooks.frac(num, den, mixed);
         else {
@@ -137,11 +162,11 @@ export function texToPlain(tex: string, hooks: TexHooks = {}): string {
       } else if (name === 'sqrt') {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
-        out += `√${operand(texToPlain(a.inner, hooks))}`;
+        out += `√${operand(sub(a.inner))}`;
       } else if (name === 'text' || name === 'mathrm' || name === 'textrm' || name === 'mathbf' || name === 'textbf' || name === 'operatorname' || name === 'mbox' || name === 'mathit' || name === 'boldsymbol') {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
-        out += name.startsWith('text') || name === 'mbox' ? a.inner : texToPlain(a.inner, hooks);
+        out += name.startsWith('text') || name === 'mbox' ? a.inner : sub(a.inner);
       } else if (name === 'begin' || name === 'end') {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
@@ -152,7 +177,7 @@ export function texToPlain(tex: string, hooks: TexHooks = {}): string {
           i = close < 0 ? tex.length : close;
           const rows = body
             .split('\\\\')
-            .map((r) => r.split('&').map((c) => texToPlain(c, hooks)))
+            .map((r) => r.split('&').map((c) => sub(c)))
             .filter((r) => r.some((c) => c));
           if (rows.length && rows.every((r) => r.length === 1)) {
             const cells = rows.map((r) => r[0]!);
@@ -164,12 +189,12 @@ export function texToPlain(tex: string, hooks: TexHooks = {}): string {
       } else if (name === 'mathbb') {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
-        const inner = texToPlain(a.inner, hooks);
-        out += BLACKBOARD[inner] ?? inner;
+        const inner = sub(a.inner);
+        out += own(BLACKBOARD, inner) ?? inner;
       } else if (name === 'overline' || name === 'underline' || name === 'vec' || name === 'overrightarrow' || name === 'hat' || name === 'bar') {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
-        const inner = texToPlain(a.inner, hooks);
+        const inner = sub(a.inner);
         if (name === 'overline' && hooks.overline) out += hooks.overline(inner, out);
         else if ((name === 'vec' || name === 'overrightarrow') && hooks.vec) out += hooks.vec(inner);
         else out += inner;
@@ -180,12 +205,12 @@ export function texToPlain(tex: string, hooks: TexHooks = {}): string {
       } else if (name === '\\') {
         out += ' ';
       } else {
-        out += SYMBOLS[name] ?? name;
+        out += own(SYMBOLS, name) ?? name;
       }
     } else if (ch === '^' || ch === '_') {
       const a = group(tex, i + 1);
       i = a.end;
-      const plain = texToPlain(a.inner, hooks);
+      const plain = sub(a.inner);
       const map = ch === '^' ? SUPERSCRIPT : SUBSCRIPT;
       const mapped = [...plain].every((c) => map[c]) ? [...plain].map((c) => map[c]).join('') : null;
       out += mapped ?? (ch === '^' ? `^${operand(plain)}` : `_${operand(plain)}`);
@@ -201,6 +226,9 @@ export function texToPlain(tex: string, hooks: TexHooks = {}): string {
   }
   return out.replace(/\s+/g, ' ').trim();
 }
+
+/** Nur eigene Einträge einer Tabelle (keine Namen aus dem Objekt-Prototyp). */
+const own = (table: Record<string, string>, key: string): string | undefined => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
 
 const skipSpace = (tex: string, i: number): number => {
   while (tex[i] === ' ') i++;

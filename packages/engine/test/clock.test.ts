@@ -59,3 +59,25 @@ describe('Clocks', () => {
     expect(clocks.enabled).toBe(false);
   });
 });
+
+describe('Geschenkte Zeit bei Zugzeit ohne Zeitbank', () => {
+  it('zeigt die geschenkte Zeit als Reserve und läuft erst danach ab', () => {
+    const clocks = new Clocks({ kind: 'perMove', moveMs: 10_000 }, 2);
+    clocks.start(0, 0);
+    expect(clocks.addTime(0, 30_000)).toBe(true);
+    expect(clocks.read(0, 4_000)).toMatchObject({ leftMs: 6_000, bankLeftMs: 30_000, usingBank: false, expired: false });
+    expect(clocks.read(0, 12_000)).toMatchObject({ leftMs: 0, bankLeftMs: 28_000, usingBank: true, expired: false });
+    expect(clocks.read(0, 12_000).fraction).toBeGreaterThan(0.9);
+    expect(clocks.isExpired(0, 39_999)).toBe(false);
+    expect(clocks.isExpired(0, 40_000)).toBe(true);
+    // Ohne geschenkte Zeit bleibt alles wie bisher: keine Reserve.
+    clocks.start(1, 0);
+    expect(clocks.read(1, 12_000)).toMatchObject({ leftMs: 0, bankLeftMs: null, usingBank: false, expired: true, fraction: 0 });
+  });
+
+  it('Zugzeit 0 ergibt einen Anteil von 0 statt keiner Zahl', () => {
+    const clocks = new Clocks({ kind: 'perMove', moveMs: 0 }, 1);
+    clocks.start(0, 0);
+    expect(clocks.read(0, 0).fraction).toBe(0);
+  });
+});

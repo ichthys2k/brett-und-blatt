@@ -1819,11 +1819,19 @@ export const isMathFigure = (image: string | undefined | null): image is string 
 
 /** Prüft Name, Anzahl und Werte; wirft `MathError` mit deutscher Meldung. */
 export function checkFigure(fig: Figure): void {
-  const def = FIGURES[fig.name];
+  const def = Object.prototype.hasOwnProperty.call(FIGURES, fig.name) ? FIGURES[fig.name] : undefined;
   if (!def) throw new MathError(`Unbekanntes Bild „${fig.name}“ (bekannt: ${Object.keys(FIGURES).join(', ')})`);
   need(fig.args.length >= def.min && fig.args.length <= def.max, `${def.label} braucht ${def.min === def.max ? def.min : `${def.min} bis ${def.max}`} Werte: ${def.usage}`);
   need(fig.args.every((x) => Number.isFinite(x)), `${def.label}: Werte müssen Zahlen sein`);
-  def.check(fig.args);
+  try {
+    def.check(fig.args);
+    // Probe bei Musikfiguren: Sie leiten aus ihren Werten weitere Töne ab (Terz, Quinte, nächste Stufe), die erst beim
+    // Beschreiben außerhalb des Tonraums landen können.
+    if (isMusicFigureName(fig.name)) def.alt(fig.args);
+  } catch (e) {
+    if (e instanceof MathError) throw e;
+    throw new MathError(`${def.label}: Mit diesen Werten geht das nicht`);
+  }
 }
 
 /** Name und Anzahl der Werte prüfen, bevor die Werte feststehen (beim Übersetzen einer Vorlage). */
@@ -1852,28 +1860,37 @@ export function parseFigure(code: string): Figure | null {
       const fig = { name: m[1]!, args: words.read(raw) };
       checkFigure(fig);
       return fig;
-    } catch (e) {
-      if (e instanceof MathError) return null;
-      throw e;
+    } catch {
+      return null;
     }
   }
   // Musikfiguren (#2006) nehmen auch Wörter: `noten(violin; c1)`.
   const parts = isMusicFigureName(m[1]!) ? musicArgs(m[1]!, raw) : raw;
   if (parts.some((p) => !/^-?\d+(?:\.\d+)?$/.test(p))) return null;
   const fig = { name: m[1]!, args: parts.map(Number) };
+  // Jede Ausnahme heißt „kein gültiges Bild“: Der Code kommt auch aus getipptem Text und fremdem Lernstoff.
   try {
     checkFigure(fig);
     return fig;
-  } catch (e) {
-    if (e instanceof MathError) return null;
-    throw e;
+  } catch {
+    return null;
+  }
+}
+
+/** Führt einen Schritt mit einem gelesenen Bild aus; scheitert er an Werten am Rand des Erlaubten, gilt das Bild als ungültig. */
+function withFigure<T>(code: string, run: (fig: Figure, def: FigureDef) => T, invalid: T): T {
+  const fig = parseFigure(code);
+  if (!fig) return invalid;
+  try {
+    return run(fig, FIGURES[fig.name]!);
+  } catch {
+    return invalid;
   }
 }
 
 /** Lädt, was das Bild zum Zeichnen braucht (Karten); null, wenn `figureSvg` sofort zeichnen kann oder der Code ungültig ist. */
 export function prepareFigure(code: string): Promise<void> | null {
-  const fig = parseFigure(code);
-  return (fig && FIGURES[fig.name]!.prepare?.(fig.args)) || null;
+  return withFigure<Promise<void> | null>(code, (fig, def) => def.prepare?.(fig.args) || null, null);
 }
 
 /**
@@ -1882,15 +1899,18 @@ export function prepareFigure(code: string): Promise<void> | null {
  * Karten brauchen nachgeladene Daten: Bis `prepareFigure(code)` fertig ist, kommt auch für sie null.
  */
 export function figureSvg(code: string, options: { standalone?: boolean } = {}): string | null {
-  const fig = parseFigure(code);
-  if (!fig) return null;
-  const def = FIGURES[fig.name]!;
-  if (def.prepare?.(fig.args)) return null;
-  const { w, h, body } = def.draw(fig.args);
-  const alt = def.alt(fig.args).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const ground = options.standalone ? `<rect x="0" y="0" width="${fmt(w)}" height="${fmt(h)}" fill="#ffffff"/>` : '';
-  const color = options.standalone ? ' color="#1f2328"' : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(w)} ${fmt(h)}" width="${fmt(w * 2)}" height="${fmt(h * 2)}"${color} role="img" aria-label="${alt.replace(/"/g, '&quot;')}"><title>${alt}</title>${ground}${body}</svg>`;
+  return withFigure<string | null>(
+    code,
+    (fig, def) => {
+      if (def.prepare?.(fig.args)) return null;
+      const { w, h, body } = def.draw(fig.args);
+      const alt = def.alt(fig.args).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const ground = options.standalone ? `<rect x="0" y="0" width="${fmt(w)}" height="${fmt(h)}" fill="#ffffff"/>` : '';
+      const color = options.standalone ? ' color="#1f2328"' : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(w)} ${fmt(h)}" width="${fmt(w * 2)}" height="${fmt(h * 2)}"${color} role="img" aria-label="${alt.replace(/"/g, '&quot;')}"><title>${alt}</title>${ground}${body}</svg>`;
+    },
+    null,
+  );
 }
 
 /** Ein erzeugtes Bild als Mediendatei (`figur-….svg`); null, wenn der Name keines beschreibt. */
@@ -1901,8 +1921,7 @@ export function figureMediaSvg(fileName: string): string | null {
 
 /** Der Inhalt einer Musikfigur als Klang (#2006); null bei allen anderen Bildern, ungültigem Code und Figuren ohne Ton. */
 export function soundOf(code: string): SoundNote[] | null {
-  const fig = parseFigure(code);
-  return fig && musicSound(fig.name, fig.args);
+  return withFigure<SoundNote[] | null>(code, (fig) => musicSound(fig.name, fig.args), null);
 }
 
 /** Ist das eine Musikfigur (Notenbild oder Hörbeispiel, #2006)? Ohne sie ist die Frage nicht lösbar. */
@@ -1910,21 +1929,33 @@ export const isMusicFigure = (image: string | undefined | null): image is string
 
 /** Beschreibung für Bildschirmleser; leer bei ungültigem Code. */
 export function figureAlt(code: string): string {
-  const fig = parseFigure(code);
-  return fig ? FIGURES[fig.name]!.alt(fig.args) : '';
+  return withFigure(code, (fig, def) => def.alt(fig.args), '');
 }
 
 /** Dateiname als Anki-Medium: `figur:uhr(3; 45)` → `figur-uhr-3-45.svg` (Minus als „m“, Komma als „p“). */
 export function figureFileName(code: string): string | null {
-  const fig = parseFigure(code);
-  if (!fig) return null;
-  const words = FIGURES[fig.name]!.words;
-  if (words) return `figur-${[fig.name, ...words.write(fig.args).map((p) => p.replace(/^-/, 'm').replace('.', 'p'))].join('-').toLowerCase()}.svg`;
-  return `figur-${fig.name}${fig.args.map((x) => `-${String(Math.round(x * 1e6) / 1e6).replace('-', 'm').replace('.', 'p')}`).join('')}.svg`;
+  return withFigure<string | null>(
+    code,
+    (fig, def) => {
+      const words = def.words;
+      if (words) return `figur-${[fig.name, ...words.write(fig.args).map((p) => p.replace(/^-/, 'm').replace('.', 'p'))].join('-').toLowerCase()}.svg`;
+      return `figur-${fig.name}${fig.args.map((x) => `-${String(Math.round(x * 1e6) / 1e6).replace('-', 'm').replace('.', 'p')}`).join('')}.svg`;
+    },
+    null,
+  );
 }
 
 /** Umkehrung von `figureFileName`: der Code zu einem Mediennamen, sonst null. */
 export function figureFromFileName(name: string): string | null {
+  try {
+    return codeFromFileName(name);
+  } catch {
+    // Ein Name, dessen Werte sich nicht zeichnen lassen, ist ein gewöhnlicher Dateiname.
+    return null;
+  }
+}
+
+function codeFromFileName(name: string): string | null {
   // Karten (#2006) tragen Kennungen im Dateinamen: `figur-karte-europa-fr-de.svg`.
   const words = /^figur-([a-z]+)((?:-[a-z0-9]+)*)\.svg$/i.exec(name);
   if (words && Object.prototype.hasOwnProperty.call(FIGURES, words[1]!) && FIGURES[words[1]!]!.words) {

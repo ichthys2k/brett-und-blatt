@@ -1,7 +1,7 @@
 import { findClozes, replaceClozes } from './clozeParse';
 import { mathToPlain } from './math';
 import { fractionToTex } from '../math/rational';
-import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
+import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateBudget, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance, type TemplateBudget } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
 import { figureFromFileName, isMusicFigure } from '../math/figures';
 import { musicAnswerForm } from '../music/formats';
@@ -1418,7 +1418,7 @@ const cleanSpeech = (value: unknown): string | null => {
 };
 const ENTRY_ID = /^[^\s]{1,80}$/;
 
-function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
+function decodeEntry(kind: LearnKind, entry: unknown, budget: TemplateBudget): LearnItem | null {
   if (!Array.isArray(entry) || typeof entry[0] !== 'string' || !ENTRY_ID.test(entry[0])) return null;
   const out: Record<string, unknown> = { kind, id: entry[0] };
   const fields = OPTION_FIELDS[kind];
@@ -1505,7 +1505,7 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
   // Sätze (#2006): nur mit gültiger Auszeichnung.
   if (kind === 'sentence' && sentenceProblem(out as unknown as SentenceItem) !== null) return null;
   // Vorlagen prüft der Server mit demselben Leser wie der Browser: fehlerhafte fallen weg.
-  if (kind === 'task' && templateProblem(out as unknown as TaskItem, Rng.fromSeed(String(out.id), 'vorlage-pruefen')) !== null) return null;
+  if (kind === 'task' && templateProblem(out as unknown as TaskItem, Rng.fromSeed(String(out.id), 'vorlage-pruefen'), budget) !== null) return null;
   return out as unknown as LearnItem;
 }
 
@@ -1546,8 +1546,10 @@ function decodeLearnOptionUncached(text: string, minItems: number): LearnOptionV
   const kind = k as LearnKind;
   const seen = new Set<string>();
   const items: LearnItem[] = [];
+  // Ein Rechenbudget für alle Vorlagen des Werts zusammen: Die Prüfung bleibt auch bei 200 Vorlagen ohne Lösung kurz.
+  const budget = templateBudget();
   for (const entry of e.slice(0, LEARN_ENTRIES_MAX)) {
-    const item = decodeEntry(kind, entry);
+    const item = decodeEntry(kind, entry, budget);
     if (!item || seen.has(item.id)) continue;
     seen.add(item.id);
     items.push(item);

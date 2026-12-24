@@ -12,6 +12,7 @@ import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll
 import { AI_PLATFORM_MODEL, AI_RESERVE_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import { WORLD_CHUNK_STORAGE_PREFIX } from '@brett-und-blatt/online';
 import { ownEntry } from '@brett-und-blatt/online';
+import { decodePath, tournamentHelloAttachment, type TournamentAttachment } from './attachments';
 import {
   FLOW_TTL_MS,
   TICKET_TTL_MS,
@@ -196,6 +197,8 @@ import {
   BRAKE_HOUR_MS,
   BRAKE_RULES,
   brakeCount,
+  brakeGlobalApplies,
+  brakeHourCount,
   brakeWait,
   senderKey,
   type BrakeKind,
@@ -747,23 +750,33 @@ async function brakeTake(env: Env, request: Request, kind: CreateBrakeKind, head
   return seconds ? rateLimited(seconds, headers) : null;
 }
 
-type CreateBrakeKind = 'createRoom' | 'create' | 'upload' | 'uploadPackage' | 'ice';
+type CreateBrakeKind = 'createRoom' | 'create' | 'upload' | 'uploadPackage' | 'ice' | 'worldBox' | 'lock';
 
-/** Wie `brakeTake`, aber nur die Wartezeit in Sekunden (0: es darf weitergehen), etwa für den Briefkasten. */
+/**
+ * Wie `brakeTake`, aber nur die Wartezeit in Sekunden (0: es darf weitergehen), etwa für den Briefkasten. Ist die Grenze für
+ * alle zusammen erreicht, wartet nur, wer in dieser Stunde schon über dem Sockel liegt (`BRAKE_GLOBAL_FLOOR`).
+ */
 async function brakeTakeSeconds(env: Env, request: Request, kind: CreateBrakeKind): Promise<number> {
   const sender = senderOf(request);
-  const memo = memoWait(kind, sender) || memoWait(kind, BRAKE_GLOBAL_SENDER);
+  const memo = memoWait(kind, sender);
   if (memo) return memo;
-  const own = await attemptStub(env, sender).take(kind, false);
-  if (own) {
-    memoBlock(kind, sender, own);
-    return own;
+  const own = await attemptStub(env, sender).takeCounted(kind);
+  if (own.wait) {
+    memoBlock(kind, sender, own.wait);
+    return own.wait;
   }
   if (BRAKE_GLOBAL_RULES[kind]) {
-    const all = await attemptStub(env, BRAKE_GLOBAL_SENDER).take(kind, true);
-    if (all) {
-      memoBlock(kind, BRAKE_GLOBAL_SENDER, all);
-      console.log(JSON.stringify({ bremse: 'global', art: kind, sekunden: all, am: new Date().toISOString() }));
+    let all = memoWait(kind, BRAKE_GLOBAL_SENDER);
+    if (!all) {
+      all = await attemptStub(env, BRAKE_GLOBAL_SENDER).take(kind, true);
+      if (all) {
+        memoBlock(kind, BRAKE_GLOBAL_SENDER, all);
+        console.log(JSON.stringify({ bremse: 'global', art: kind, sekunden: all, am: new Date().toISOString() }));
+      }
+    }
+    if (all && brakeGlobalApplies(own.hour)) {
+      // Ab jetzt ohne weiteren Aufruf abweisen, bis die Gesamtgrenze wieder frei ist.
+      memoBlock(kind, sender, all);
       return all;
     }
   }
@@ -1110,6 +1123,8 @@ export default {
       const klasse = classStub(env, classCode);
       let known = await klasse.stadtCode(token);
       if (known === 'denied') return json({ error: 'notMember', message: 'Du gehörst nicht zu dieser Klasse.' }, 403, noStore);
+      // Was die Klasse zuletzt gemerkt hatte: Nur dagegen wird ein neuer Code eingetragen (der erste gewinnt).
+      let seen = known;
       // Den gemerkten Raum wieder anlegen (er verfällt nach langer Pause) oder, beim ersten Mal und bei einer Kollision, einen neuen Code wählen.
       for (let attempt = 0; attempt < 6; attempt++) {
         let code = known;
@@ -1120,8 +1135,12 @@ export default {
           if (isReservedRoomCode(code)) continue;
         }
         if ((await roomStub(env, code).openKlassenstadt(code, classCode)) === 'ok') {
-          if (code !== known) await klasse.setStadtCode(token, code);
-          return json({ code }, 200, noStore);
+          if (code === known) return json({ code }, 200, noStore);
+          const current = await klasse.setStadtCode(token, code, seen);
+          if (current === null || current === code) return json({ code }, 200, noStore);
+          // Jemand war schneller: Alle gehen in dessen Stadt; der eigene, leere Raum verfällt von selbst.
+          if ((await roomStub(env, current).openKlassenstadt(current, classCode)) === 'ok') return json({ code: current }, 200, noStore);
+          seen = current;
         }
         known = null;
       }
@@ -1304,7 +1323,7 @@ export default {
         return json({ error: 'body' }, 400, noStore);
       }
       if (operatorDesk[3]) {
-        const code = parseOrgCode(decodeURIComponent(operatorDesk[3]));
+        const code = parseOrgCode(decodePath(operatorDesk[3]));
         if (!code || typeof body.blocked !== 'boolean') return json({ error: 'code' }, 400, noStore);
         const done = await orgStub(env, code).setBlocked(body.blocked);
         console.log(JSON.stringify({ betreiber: 'org-sperre', ziel: logCode(code), gesperrt: body.blocked, am: new Date().toISOString(), ok: done }));
@@ -1346,7 +1365,7 @@ export default {
         return json({ turniere: rooms.filter((room) => room.tournament) }, 200, { ...cors, 'Cache-Control': 'no-store' });
       }
       if (!operator[2]) return json({ error: 'code' }, 400, cors);
-      const target = decodeURIComponent(operator[2]);
+      const target = decodePath(operator[2]);
       let done = false;
       if (operator[1] === 'turnier') {
         if (!TOURNAMENT_CODE_PATTERN.test(target)) return json({ error: 'code' }, 400, cors);
@@ -1671,8 +1690,8 @@ export default {
       if (!deleting && !isWorldSlotAction(body.action)) return json({ error: 'action' }, 400, noStore);
       const vault = worldVaultStub(env, id);
       if (body.action === 'worldSave' && !(await vault.exists())) {
-        // Eine neue Welt-Kiste zählt die Bremse fürs Anlegen (wie neue Sicherungen), das Überschreiben nicht.
-        const braked = await brakeTake(env, request, 'upload', noStore);
+        // Eine neue Welt-Kiste zählt eine eigene, knappere Bremse fürs Anlegen, das Überschreiben nicht.
+        const braked = await brakeTake(env, request, 'worldBox', noStore);
         if (braked) return braked;
       }
       const done = await vault.act(JSON.stringify(body));
@@ -1708,7 +1727,7 @@ export default {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const code = parseClassCode(decodeURIComponent(klasse[1]!));
+      const code = parseClassCode(decodePath(klasse[1]!));
       if (!code) return json({ error: 'code' }, 404, noStore);
       let body: Record<string, unknown>;
       try {
@@ -1798,7 +1817,7 @@ export default {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const code = parseOrgCode(decodeURIComponent(org[1]!));
+      const code = parseOrgCode(decodePath(org[1]!));
       if (!code) return json({ error: 'code' }, 404, noStore);
       let body: Record<string, unknown>;
       try {
@@ -1913,7 +1932,7 @@ export default {
     const tool = /^\/werkzeug\/klassen\/([^/]+)(?:\/paket\/([^/]+))?$/.exec(url.pathname);
     if (tool) {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const code = parseClassCode(decodeURIComponent(tool[1]!));
+      const code = parseClassCode(decodePath(tool[1]!));
       if (!code) return json({ error: 'code' }, 404, noStore);
       const secret = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
       const limiter = attemptStub(env, request);
@@ -2105,6 +2124,11 @@ export default {
       } catch {
         return json({ error: 'body' }, 400, noStore);
       }
+      if (action === 'anlegen') {
+        // Neue Schlösser zählen je Absender und für alle zusammen; vorhandene bleiben davon unberührt.
+        const braked = await brakeTake(env, request, 'lock', noStore);
+        if (braked) return braked;
+      }
       const result = (await stub.act(action, body, env.PASS_PEPPER)) as { status: number };
       // Falsche Beweise und Anfragen an nicht vorhandene Schlösser zählen auch je Absender.
       if (result.status === 401 || result.status === 404) await limiter.miss();
@@ -2125,7 +2149,7 @@ export default {
 
     const partyMatch = /^\/parties\/([^/]+)$/.exec(url.pathname);
     if (partyMatch && request.method === 'GET') {
-      const code = parseRoomCode(decodeURIComponent(partyMatch[1]!));
+      const code = parseRoomCode(decodePath(partyMatch[1]!));
       if (!code) return json({ error: 'code' }, 404, cors);
       const access = roomAccess(request, url, env);
       if (request.headers.get('Upgrade') !== 'websocket') {
@@ -2146,7 +2170,7 @@ export default {
 
     const match = /^\/rooms\/([^/]+)$/.exec(url.pathname);
     if (match && request.method === 'GET') {
-      const code = parseRoomCode(decodeURIComponent(match[1]!));
+      const code = parseRoomCode(decodePath(match[1]!));
       if (!code) return json({ error: 'code' }, 404, cors);
       const access = roomAccess(request, url, env);
       // Raumcodes sind kurz (16⁴): Abfrage und Beitritt nur von erlaubten Seiten bzw. benannten Clients, und Codes,
@@ -2304,6 +2328,10 @@ export class GameRoom extends DurableObject<Env> {
     return this.room !== null;
   }
 
+  async isClassTable(): Promise<boolean> {
+    return this.room?.isClassTable() ?? false;
+  }
+
   async classTableGame(): Promise<string | null> {
     return this.room?.classTableGame() ?? null;
   }
@@ -2338,6 +2366,9 @@ export class GameRoom extends DurableObject<Env> {
     if (typeof message !== 'string') return;
     if (!this.withinBudget(ws)) return;
     if (this.klassenCode && !(await this.klasseDarf(ws, message))) return;
+    if (this.klassenCode && message.includes('"tableRound"') && !(await this.tischrundeDarf(message))) {
+      return this.send(this.idOf(ws), { type: 'error', code: 'notAllowed', message: 'Das ist gerade nicht möglich.' });
+    }
     // Hinweise aufs Gerät (#242) gehören nicht in die Spielleitung: Abos bleiben im Adapter.
     if (message.includes('"push') && (await this.handlePush(this.idOf(ws), message))) return;
     this.room?.receive(this.idOf(ws), message);
@@ -2368,6 +2399,20 @@ export class GameRoom extends DurableObject<Env> {
       ws.close(1008, 'Kein Mitglied');
     }
     return false;
+  }
+
+  /** Klassenstadt: An einem Tisch wird nur ein Raum gemeldet, der als Tischrunde einer Klasse angelegt wurde. */
+  private async tischrundeDarf(message: string): Promise<boolean> {
+    let parsed: { type?: unknown; code?: unknown };
+    try {
+      parsed = JSON.parse(message) as { type?: unknown; code?: unknown };
+    } catch {
+      return true; // unlesbar: Der Raum weist es selbst ab.
+    }
+    if (!parsed || parsed.type !== 'tableRound' || parsed.code === null) return true;
+    const code = typeof parsed.code === 'string' ? parseRoomCode(parsed.code) : null;
+    if (!code) return true;
+    return roomStub(this.env, code).isClassTable().catch(() => false);
   }
 
   /** Klassenstadt: Gerät als Klassenleitung vermerken (im Raum und im Speicher, damit es das Schlafen übersteht). */
@@ -3410,7 +3455,24 @@ export class WorldVault extends DurableObject<Env> {
 }
 
 export class ClassRoom extends DurableObject<Env> {
-  async create(code: string, json: string): Promise<string> {
+  private queue: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Eins nach dem anderen: Jede Änderung lädt den Stand, wartet unter Umständen auf andere Objekte (Schule, Spielraum) und
+   * speichert ihn ganz zurück. Liefen zwei davon verschränkt, überschriebe die zweite, was die erste gespeichert hat.
+   * Reine Abfragen (`roleOf`, `isMember`, `rolesOf` …) stehen nicht in der Reihe.
+   */
+  private inTurn<T>(run: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(run);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  create(code: string, json: string): Promise<string> {
+    return this.inTurn(() => this.createNow(code, json));
+  }
+
+  private async createNow(code: string, json: string): Promise<string> {
     if (await this.ctx.storage.get('class')) return 'taken';
     const body = JSON.parse(json) as Record<string, unknown>;
     const state = createClass(code, body.className, { token: body.token, name: body.name, avatar: body.avatar, crest: body.crest, frame: body.frame }, Date.now());
@@ -3435,24 +3497,32 @@ export class ClassRoom extends DurableObject<Env> {
   }
 
   /** Antrag bei einer Schule vermerken (#741). */
-  async noteSchool(code: string, name: string): Promise<void> {
-    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
-    if (!state) return;
-    noteSchoolRequest(state, { code, name }, Date.now());
-    await this.save(state);
+  noteSchool(code: string, name: string): Promise<void> {
+    return this.inTurn(async () => {
+      const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+      if (!state) return;
+      noteSchoolRequest(state, { code, name }, Date.now());
+      await this.save(state);
+    });
   }
 
   /** Entscheidung der Schule übernehmen (#741): zugeordnet, abgelehnt oder gelöst. `false`: Die Klasse gibt es nicht mehr. */
-  async setSchool(orgCode: string, school: { code: string; name: string } | null): Promise<boolean> {
-    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
-    if (!state || isClassExpired(state, Date.now())) return false;
-    const applied = applySchool(state, orgCode, school);
-    if (applied) await this.save(state);
-    return applied;
+  setSchool(orgCode: string, school: { code: string; name: string } | null): Promise<boolean> {
+    return this.inTurn(async () => {
+      const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+      if (!state || isClassExpired(state, Date.now())) return false;
+      const applied = applySchool(state, orgCode, school);
+      if (applied) await this.save(state);
+      return applied;
+    });
   }
 
   /** Nimmt eine Aktion als JSON-Text; Antwort ebenfalls als Text (RPC kennt `unknown` nicht). */
-  async act(json: string): Promise<{ status: number; body: string }> {
+  act(json: string): Promise<{ status: number; body: string }> {
+    return this.inTurn(() => this.actNow(json));
+  }
+
+  private async actNow(json: string): Promise<{ status: number; body: string }> {
     const reply = (status: number, value: Record<string, unknown>) => ({ status, body: JSON.stringify(value) });
     const body = JSON.parse(json) as Record<string, unknown>;
     const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
@@ -3773,7 +3843,11 @@ export class ClassRoom extends DurableObject<Env> {
    * Ein Werkzeug-Zugang (#1145), ausgewiesen durch den Prüfwert seines Geheimnisses: `view`, `addPack`, `packWindow`.
    * 403: Zugang unbekannt oder widerrufen.
    */
-  async tool(hash: string, json: string): Promise<{ status: number; body: string }> {
+  tool(hash: string, json: string): Promise<{ status: number; body: string }> {
+    return this.inTurn(() => this.toolNow(hash, json));
+  }
+
+  private async toolNow(hash: string, json: string): Promise<{ status: number; body: string }> {
     const reply = (status: number, value: Record<string, unknown>) => ({ status, body: JSON.stringify(value) });
     const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
     const now = Date.now();
@@ -3817,11 +3891,20 @@ export class ClassRoom extends DurableObject<Env> {
     return (await this.ctx.storage.get<string>('stadt')) ?? null;
   }
 
-  /** Klassenstadt: Raumcode merken, nur auf Wunsch eines Mitglieds. Der erste gewinnt, damit zwei Kinder nie zwei Städte anlegen. */
-  async setStadtCode(token: string, code: string): Promise<void> {
-    if (!(await this.isMember(token))) return;
-    if (parseRoomCode(code) === null) return;
-    await this.ctx.storage.put('stadt', code);
+  /**
+   * Klassenstadt: Raumcode merken, nur auf Wunsch eines Mitglieds. Der erste gewinnt, damit zwei Kinder nie zwei Städte anlegen:
+   * Eingetragen wird nur, wenn noch gilt, was der Aufrufer gesehen hat (`seen`, `null` = noch keiner). Antwort: der Code, der
+   * danach gilt, oder `null`, wenn nichts eingetragen werden durfte.
+   */
+  async setStadtCode(token: string, code: string, seen: string | null = null): Promise<string | null> {
+    if (!(await this.isMember(token))) return null;
+    if (parseRoomCode(code) === null) return null;
+    return this.inTurn(async () => {
+      const current = (await this.ctx.storage.get<string>('stadt')) ?? null;
+      if (current !== seen) return current;
+      await this.ctx.storage.put('stadt', code);
+      return code;
+    });
   }
 
   /** Rollen eines Geräts in dieser Klasse im Rollenmodell der Organisationen (#232); 'null', wenn es die Klasse nicht gibt. */
@@ -3850,14 +3933,16 @@ export class ClassRoom extends DurableObject<Env> {
     return true;
   }
 
-  override async alarm(): Promise<void> {
-    const state = await this.ctx.storage.get<ClassState>('class');
-    if (!state || isClassExpired(state, Date.now())) {
-      await this.ctx.storage.deleteAll();
-      return;
-    }
-    await sweepClassSheets(state, this.ctx.storage, Date.now());
-    await this.save(state);
+  override alarm(): Promise<void> {
+    return this.inTurn(async () => {
+      const state = await this.ctx.storage.get<ClassState>('class');
+      if (!state || isClassExpired(state, Date.now())) {
+        await this.ctx.storage.deleteAll();
+        return;
+      }
+      await sweepClassSheets(state, this.ctx.storage, Date.now());
+      await this.save(state);
+    });
   }
 
   private async save(state: ClassState): Promise<void> {
@@ -4576,18 +4661,19 @@ export class AttemptLimiter extends DurableObject<Env> {
     return 0;
   }
 
+  /** Wie `take` für den einzelnen Absender, dazu sein Stand in der laufenden Stunde (nach dem Zählen). */
+  async takeCounted(kind: BrakeKind): Promise<{ wait: number; hour: number }> {
+    const now = Date.now();
+    const state = await this.state(kind);
+    const wait = brakeWait(state, BRAKE_RULES[kind], now);
+    if (wait) return { wait, hour: brakeHourCount(state, now) };
+    await this.count(kind, state);
+    return { wait: 0, hour: brakeHourCount(state, now) + 1 };
+  }
+
   override async alarm(): Promise<void> {
     await this.ctx.storage.deleteAll();
   }
-}
-
-/** Was an einer Verbindung der Turnierseite hängt und das Schlafen übersteht. */
-interface TournamentAttachment {
-  token: string | null;
-  name?: string;
-  avatar?: string;
-  /** Absender für die Bremse bei Einmalcodes (SRV-C-6); fehlt bei älteren Verbindungen. */
-  sender?: string;
 }
 
 /** Nachrichten mit Einmalcodes: Fehlversuche zählen je Absender (SRV-C-6). */
@@ -4826,7 +4912,7 @@ export class TournamentRoom extends DurableObject<Env> {
     if (!message) return this.sendTo(ws, { type: 'error', message: 'Unbekannte Nachricht.' });
     if (message.type === 'hello') {
       await this.loadOrgRoles([message.token]);
-      ws.serializeAttachment({ token: message.token, name: message.name, avatar: message.avatar } satisfies TournamentAttachment);
+      ws.serializeAttachment(tournamentHelloAttachment(ws.deserializeAttachment(), message));
       await this.sendPushState(ws, message.token);
       if (t.greet(message.token, message.name, message.avatar)) return this.changed();
       return this.sendView(ws);
@@ -4849,11 +4935,9 @@ export class TournamentRoom extends DurableObject<Env> {
     const result = applyTournamentMessage(t, { token, name: name ?? '', avatar: avatar ?? '' }, message);
     if (result.kind === 'delete') return this.deleteTournament(t);
     if (result.kind === 'error') {
-      if (withCode) {
-        await attemptStub(this.env, sender).miss('code');
-        // Der Zähler der Übergabe steht im Turnierstand; ohne Speichern begänne er nach dem Schlafen von vorn.
-        if (message.type === 'takeLeader') await this.ctx.storage.put('tournament', t.snapshot());
-      }
+      if (withCode) await attemptStub(this.env, sender).miss('code');
+      // Der Zähler der Übergabe steht im Turnierstand; ohne Speichern begänne er nach dem Schlafen von vorn.
+      if (message.type === 'takeLeader') await this.ctx.storage.put('tournament', t.snapshot());
       return this.sendTo(ws, { type: 'error', message: result.message });
     }
     if (result.claim) this.sendTo(ws, { type: 'claimCode', player: result.claim.player, code: result.claim.code });

@@ -187,11 +187,12 @@ export class Clocks {
     const control = this.control;
 
     if (control.kind === 'perMove') {
-      const total = control.bankMs ?? 0;
+      // Größe der Zeitbank für den Balken: die eingestellte Bank, ohne sie die geschenkte Zeit („Mehr Zeit“ der Leitung).
+      const total = (control.bankMs ?? 0) > 0 ? control.bankMs! : clock.bankMs;
       const limit = this.moveLimit(clock);
       const moveLeft = limit - elapsed;
       if (moveLeft >= 0) {
-        return { kind: control.kind, running, leftMs: moveLeft, bankLeftMs: total > 0 ? clock.bankMs : null, fraction: moveLeft / limit, usingBank: false, expired: false, ...(clock.extra === 'running' ? { extra: true } : {}) };
+        return { kind: control.kind, running, leftMs: moveLeft, bankLeftMs: total > 0 ? clock.bankMs : null, fraction: limit > 0 ? moveLeft / limit : 0, usingBank: false, expired: false, ...(clock.extra === 'running' ? { extra: true } : {}) };
       }
       const bankLeft = Math.max(0, clock.bankMs + moveLeft);
       return {
@@ -199,7 +200,7 @@ export class Clocks {
         running,
         leftMs: 0,
         bankLeftMs: total > 0 ? bankLeft : null,
-        fraction: total > 0 ? bankLeft / total : 0,
+        fraction: total > 0 ? Math.min(1, bankLeft / total) : 0,
         usingBank: total > 0,
         expired: bankLeft <= 0,
       };

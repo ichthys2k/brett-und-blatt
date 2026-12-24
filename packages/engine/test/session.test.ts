@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AWAY_AFTER_TIMEOUTS, EXTRA_TIME_MS, LocalSession, inlineBotRunner, replayFrames, type BotRunner, type GameModule, type SessionChange, type SessionConfig } from '../src';
+import { AWAY_AFTER_TIMEOUTS, BOT_ONLY_MOVE_TYPES, EXTRA_TIME_MS, isBotOnlyMove, LEAD_MORE_MS, LocalSession, inlineBotRunner, replayFrames, type BotRunner, type GameModule, type SessionChange, type SessionConfig } from '../src';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { nim, type NimMove, type NimState } from './nim';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -459,5 +461,102 @@ describe('Züge vom Netz (SPL-1-6, SPL-2-2)', () => {
     const session = new LocalSession(withBotMove, { gameId: 'nim', seats: [{ kind: 'human', name: 'A' }, { kind: 'human', name: 'B' }], options: {}, seed: 's', time: { kind: 'none' } }, { botRunner: inlineBotRunner([withBotMove]) });
     expect(session.submit(0, { type: 'quizBot', level: 'hard' })).toBe(false);
     expect(session.log).toHaveLength(0);
+  });
+});
+
+describe('Züge nur für Bots', () => {
+  type M = NimMove | { type: string; level?: string; skill?: string } | { type: 'play'; move: unknown };
+  const withBotMoves = {
+    ...nim,
+    isLegal: (s: NimState, actor: number | 'system', move: M) => actor === s.turn && ('type' in move || (move.take >= 1 && move.take <= 3)),
+    applyMove: (s: NimState, actor: number | 'system', move: M) => nim.applyMove(s, actor, 'type' in move ? { take: 1 } : move),
+  } as unknown as GameModule<NimState, M>;
+  const config: SessionConfig = { gameId: 'nim', seats: [{ kind: 'human', name: 'A' }, { kind: 'human', name: 'B' }], options: {}, seed: 's', time: { kind: 'none' } };
+
+  it('kein Mensch schickt learnBot, chargeBot oder botClaim', () => {
+    const session = new LocalSession(withBotMoves, config, { botRunner: inlineBotRunner([withBotMoves]) });
+    for (const move of [{ type: 'learnBot', level: 'hard' }, { type: 'chargeBot', skill: 'hard' }, { type: 'botClaim' }, { type: 'botWait' }]) expect(session.submit(0, move)).toBe(false);
+    expect(session.log).toHaveLength(0);
+  });
+
+  it('auch nicht verpackt als Zug der Quiz-Hülle', () => {
+    const session = new LocalSession(withBotMoves, config, { botRunner: inlineBotRunner([withBotMoves]) });
+    for (const type of BOT_ONLY_MOVE_TYPES) {
+      expect(isBotOnlyMove({ type: 'play', move: { type } })).toBe(true);
+      expect(session.submit(0, { type: 'play', move: { type } })).toBe(false);
+    }
+    expect(session.log).toHaveLength(0);
+    // Gewöhnliche verpackte Züge bleiben erlaubt.
+    expect(isBotOnlyMove({ type: 'play', move: { type: 'place', cell: 4 } })).toBe(false);
+    expect(isBotOnlyMove({ type: 'play', move: null })).toBe(false);
+    expect(isBotOnlyMove(null)).toBe(false);
+    expect(session.submit(0, { type: 'play', move: { type: 'place' } })).toBe(true);
+  });
+
+  it('jeder Zugtyp der Spiele mit „Bot“ im Namen steht in der Liste', () => {
+    const roots = [join(__dirname, '..', 'src'), join(__dirname, '..', '..', 'games')];
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        if (name === 'node_modules' || name === 'dist' || name === 'test') continue;
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(name)) files.push(path);
+      }
+    };
+    roots.forEach(walk);
+    const found = new Set<string>();
+    for (const file of files) for (const m of readFileSync(file, 'utf8').matchAll(/type: '([a-z][A-Za-z]*Bot|bot[A-Z][A-Za-z]*)'/g)) found.add(m[1]!);
+    expect([...found].sort()).toEqual(expect.arrayContaining(['botClaim', 'chargeBot', 'learnBot', 'quizBot']));
+    expect([...found].filter((type) => !BOT_ONLY_MOVE_TYPES.includes(type))).toEqual([]);
+  });
+});
+
+describe('Mehr Zeit der Leitung bei Zugzeit ohne Zeitbank', () => {
+  it('die Uhr zeigt die geschenkte Zeit, und der Wecker steht auf ihrem Ende', () => {
+    let time = 0;
+    const led = { ...nim, lead: { moves: () => [] } } as GameModule<NimState, NimMove>;
+    const session = new LocalSession(led, { gameId: 'nim', seats: [{ kind: 'human', name: 'A' }, { kind: 'human', name: 'B' }], options: {}, seed: 's', time: { kind: 'perMove', moveMs: 10_000 } }, { botRunner: inlineBotRunner([led]), now: () => time });
+    expect(session.lead({ kind: 'more' })).toBe(true);
+    expect(session.nextDeadline()).toBe(10_000 + LEAD_MORE_MS + 1);
+    time = 12_000;
+    session.tick();
+    expect(session.log).toHaveLength(0);
+    expect(session.clock(0)).toMatchObject({ leftMs: 0, bankLeftMs: LEAD_MORE_MS - 2_000, usingBank: true, expired: false });
+    // Der Wecker bleibt beim echten Ende stehen, statt bei jedem Nachsehen „gleich“ zu melden.
+    expect(session.nextDeadline()).toBe(10_000 + LEAD_MORE_MS + 1);
+    time = 30_000;
+    expect(session.nextDeadline()).toBe(10_000 + LEAD_MORE_MS + 1);
+    session.dispose();
+  });
+});
+
+describe('Pause und wartender Systemzug', () => {
+  type S = NimState & { ticks: number };
+  const ticking = {
+    ...nim,
+    setup: () => ({ left: 10, turn: 0, lastTaker: null, ticks: 0 }),
+    currentPlayers: (s: S) => (s.left === 0 ? [] : [s.turn, 'system']),
+    legalMoves: (s: S, actor: number | 'system') => (actor === 'system' ? [{ take: 0 }] : nim.legalMoves(s, actor)),
+    applyMove: (s: S, actor: number | 'system', move: NimMove) => (actor === 'system' ? { state: { ...s, ticks: s.ticks + 1 }, events: [] } : { ...nim.applyMove(s, actor, move), state: { ...nim.applyMove(s, actor, move).state, ticks: s.ticks } }),
+    systemDelayMs: () => 20_000,
+  } as unknown as GameModule<S, NimMove>;
+
+  it('nach einer gewöhnlichen Pause läuft die Restzeit weiter, nicht die ganze Zeit von vorn', () => {
+    let time = 0;
+    const session = new LocalSession(ticking, { gameId: 'nim', seats: [{ kind: 'human', name: 'A' }, { kind: 'human', name: 'B' }], options: {}, seed: 's', time: { kind: 'none' } }, { botRunner: inlineBotRunner([ticking]), now: () => time });
+    expect(session.nextDeadline()).toBe(20_000);
+    time = 19_000;
+    session.pause();
+    expect(session.nextDeadline()).toBeNull();
+    time = 24_000;
+    session.resume();
+    expect(session.nextDeadline()).toBe(25_000);
+    time = 25_000;
+    session.tick();
+    expect(session.state.ticks).toBe(1);
+    // Der nächste Systemzug wartet wieder die volle Zeit.
+    expect(session.nextDeadline()).toBe(45_000);
+    session.dispose();
   });
 });
