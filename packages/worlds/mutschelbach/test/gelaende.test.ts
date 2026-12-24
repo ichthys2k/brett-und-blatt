@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { KACHEL, STUFEN, baueKachel, stufeFuer } from '../src/gelaende';
 import { buildRelief } from '../src/relief';
 import { seedNumber } from '../src/rng';
+import { bodenFelder } from '../src/umland';
 import { SPAWN, WELT_SEED } from '../src/spec';
 
 const relief = buildRelief(WELT_SEED);
@@ -15,6 +16,31 @@ describe('Gelände-Netz', () => {
       expect(netz.dreiecke).toBe(2 * n * n + 8 * n);
       expect(netz.positions.every(Number.isFinite)).toBe(true);
       expect(netz.colors.every((c) => c >= 0 && c <= 1)).toBe(true);
+      expect(netz.indices.length).toBe(netz.dreiecke * 3);
+      expect(netz.indices.every((i) => i < netz.positions.length / 3)).toBe(true);
+    }
+  });
+
+  it('gibt Kachelnachbarn an der Naht dieselbe Normale und Farbe', () => {
+    const links = baueKachel(relief, seed, 3, 9, 4);
+    const rechts = baueKachel(relief, seed, 4, 9, 4);
+    const w = KACHEL / 4 + 1;
+    for (let j = 0; j < w; j += 1) {
+      const a = (j * w + w - 1) * 3;
+      const b = j * w * 3;
+      expect(links.normals.subarray(a, a + 3)).toEqual(rechts.normals.subarray(b, b + 3));
+      expect(links.colors.subarray(a, a + 3)).toEqual(rechts.colors.subarray(b, b + 3));
+    }
+  });
+
+  it('lässt einen Weg auch auf grobem Gitter nicht abreißen', () => {
+    // Quer zur Landstraße nach Süden liegt auf jeder Gitterweite mindestens ein Punkt im Weg.
+    for (const zelle of STUFEN) {
+      for (let versatz = 0; versatz < zelle; versatz += 0.5) {
+        let weg = false;
+        for (let x = versatz - 32; x <= 32; x += zelle) if (bodenFelder(seed, x, 200, 0, 0, zelle)[3] > 0) weg = true;
+        expect(weg).toBe(true);
+      }
     }
   });
 

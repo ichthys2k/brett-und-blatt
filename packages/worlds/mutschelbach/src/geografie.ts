@@ -76,3 +76,10 @@ export function aufLandstrasse(x: number, z: number): boolean {
   if (Math.abs(x) <= LANDSTRASSE_HALB && Math.abs(z) > TOR_R && Math.abs(z) <= LANDSTRASSE) return true;
   return Math.abs(z) <= LANDSTRASSE_HALB && x > TOR_R && x <= LANDSTRASSE;
 }
+
+/** Abstand zur Mittellinie der Landstraße in Metern, `Infinity` abseits ihrer Länge. */
+export function landstrasseAbstand(x: number, z: number): number {
+  const nordSued = Math.abs(z) > TOR_R && Math.abs(z) <= LANDSTRASSE ? Math.abs(x) : Infinity;
+  const ost = x > TOR_R && x <= LANDSTRASSE ? Math.abs(z) : Infinity;
+  return Math.min(nordSued, ost);
+}

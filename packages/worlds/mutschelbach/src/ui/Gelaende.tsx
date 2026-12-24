@@ -1,10 +1,10 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, DoubleSide } from 'three';
-import { mitBodenDetail } from '@brett-und-blatt/kenney3d';
+import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
 import { KACHEL, baueKachel, kachelStufe, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
+import { gelaendeStoff } from './gelaendeStoff';
 import { FERN_GEBIETE, FERN_SAUM } from '../ferne';
 import { WELT_R, WELT_SEED } from '../spec';
 
@@ -24,7 +24,7 @@ export interface GelaendeProps {
   focusRef: { current: { pos: readonly number[] } };
   /** Sichtweite in Metern, fest oder je Ort der Figur. */
   weite: number | ((x: number, z: number) => number);
-  /** Gras, Pflaster und Korn auf dem Boden (`mitBodenDetail`); in VR weglassen. */
+  /** Unregelmäßige Grenzen, Farbflecken, Gras und Pflaster auf dem Boden (`gelaendeStoff`); in VR weglassen. */
   detail?: boolean;
 }
 
@@ -39,10 +39,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
   const gruppe = useRef<Group>(null);
   const kacheln = useRef(new Map<string, Eintrag>());
   const seed = useMemo(() => seedNumber(WELT_SEED), []);
-  const material = useMemo(() => {
-    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: DoubleSide });
-    return detail ? mitBodenDetail(m) : m;
-  }, [detail]);
+  const material = useMemo(() => gelaendeStoff(detail), [detail]);
   const pruefAb = useRef(0);
   const warteschlange = useRef<{ cx: number; cz: number; stufe: Stufe; dist: number }[]>([]);
 
@@ -103,8 +100,15 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
       const netz = baueKachel(relief, seed, cx, cz, stufe);
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(netz.positions, 3));
+      geo.setAttribute('normal', new BufferAttribute(netz.normals, 3));
       geo.setAttribute('color', new BufferAttribute(netz.colors, 3));
-      geo.computeVertexNormals();
+      if (detail) {
+        geo.setAttribute('aWiese', new BufferAttribute(netz.wiese, 3));
+        geo.setAttribute('aAcker', new BufferAttribute(netz.acker, 3));
+        geo.setAttribute('aFels', new BufferAttribute(netz.fels, 3));
+        geo.setAttribute('aFelder', new BufferAttribute(netz.felder, 4));
+      }
+      geo.setIndex(new BufferAttribute(netz.indices, 1));
       geo.computeBoundingSphere();
       const key = `${cx},${cz}`;
       const alt = kacheln.current.get(key);
