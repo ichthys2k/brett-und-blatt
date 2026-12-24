@@ -40,6 +40,12 @@ const cardKind: Record<TowerCard['op'], { kind: string; text: string; tone: Hand
   square: { kind: 'Ergänzen', text: 'Mach links ein Quadrat.', tone: 'habit' },
   root: { kind: 'Wurzel', text: 'Zieh auf beiden Seiten die Wurzel.', tone: 'deed' },
   log: { kind: 'Logarithmus', text: 'Hol den Exponenten herunter.', tone: 'deed' },
+  derive: { kind: 'Ableiten', text: 'Bilde die erste Ableitung.', tone: 'deed' },
+  integrate: { kind: 'Aufleiten', text: 'Finde die Stammfunktion.', tone: 'deed' },
+  upper: { kind: 'Grenzen', text: 'Setz die obere Grenze ein.', tone: 'habit' },
+  lower: { kind: 'Grenzen', text: 'Zieh den unteren Wert ab.', tone: 'habit' },
+  squares: { kind: 'Betrag', text: 'Addiere die Quadrate.', tone: 'deed' },
+  times: { kind: 'Vielfaches', text: 'Vervielfache die Länge.', tone: 'habit' },
 };
 
 export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, humanSeats }: BoardProps<TowerView, TowerMove>) {
@@ -78,17 +84,19 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
         {switcher}
         <div className="degg-station">
           <h2>Der Turm der Eule</h2>
-          <p>Jedes Gegenüber trägt für dich eine Grummelzahl. Rechne sie mit deinen Karten auf 0, dann lacht es mit. Ab Klasse 7 ist es eine Gleichung: Forme sie um, bis x gefunden ist.</p>
+          <p>Jedes Gegenüber trägt für dich eine Grummelzahl. Rechne sie mit deinen Karten auf 0, dann lacht es mit. Ab Klasse 7 ist es eine Gleichung: Forme sie um, bis x gefunden ist. Ab Klasse 11 ist es eine Aufgabe aus Analysis oder Vektorrechnung, die du Schritt für Schritt löst.</p>
           {seat !== null && !phase.done[seat] ? (
             <>
               <p>
                 <b>{count > 1 ? `${name(seat)}, in` : 'In'} welcher Klasse bist du?</b>
               </p>
-              {moves.map((m) => m.type === 'grade' && (
-                <button key={m.grade} type="button" className="bub-game-button degg-choice" onClick={() => act(m)}>
-                  Klasse {m.grade}
-                </button>
-              ))}
+              <div className="degg-grades">
+                {moves.map((m) => m.type === 'grade' && (
+                  <button key={m.grade} type="button" className="bub-game-button degg-choice" onClick={() => act(m)}>
+                    Klasse {m.grade}
+                  </button>
+                ))}
+              </div>
             </>
           ) : (
             <p role="status">Gewählt. Die anderen wählen noch.</p>
@@ -279,7 +287,7 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
                 ? last.ok
                   ? `Richtig: ${last.solution}`
                   : `Verrechnet. Richtig ist ${last.solution}.`
-                : `Stockwerk ${view.floor + 1} von ${TOWER_FLOORS.length}, Runde ${fight.round}. ${me && hasEquations(me.grade) ? 'Forme um, bis x allein steht.' : 'Rechne die Grummelzahl auf 0.'}`;
+                : `Stockwerk ${view.floor + 1} von ${TOWER_FLOORS.length}, Runde ${fight.round}. ${me && me.grade >= 11 ? 'Löse die Aufgabe Schritt für Schritt.' : me && hasEquations(me.grade) ? 'Forme um, bis x allein steht.' : 'Rechne die Grummelzahl auf 0.'}`;
 
   const amounts = [...new Set(featherMoves.map((m) => m.amount))];
 
