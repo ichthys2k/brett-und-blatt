@@ -20,6 +20,22 @@ const BERGRAND = 80;
 /** Nebelschlucht: Mitte in x, halbe Breite von Grund und Oberkante, Tiefe; an den Enden läuft sie als Rampe aus. */
 export const SCHLUCHT = { x: -1080, grund: 7, kante: 19, tiefe: 18, z0: 2000, z1: 2760, rampe: 100 } as const;
 
+/** So weit schlängeln sich die Schluchten höchstens aus ihrer Mittellinie. */
+export const BOGEN = 22;
+
+/**
+ * Versatz einer Schlucht nach Osten bei `z`: Sie schlängelt sich, nur an ihren Brücken (`bruecken`, deren z) läuft sie
+ * gerade, damit sie weiter passen.
+ */
+export function bogen(nr: number, z: number, bruecken: readonly number[], weit: number = BOGEN): number {
+  const nah = Math.min(...bruecken.map((b) => Math.abs(z - b)));
+  if (nah <= 40) return 0;
+  return (0.65 * Math.sin(z / 58 + nr * 2.1) + 0.7 * (valueNoise(2385 + nr, z, 0, 75) - 0.5)) * weit * smooth(40, 100, nah);
+}
+
+/** Mitte der Nebelschlucht bei `z`. */
+export const schluchtX = (z: number): number => SCHLUCHT.x + bogen(0, z, HAENGEBRUECKEN);
+
 /** Höhe der Terrasse, durch die die Schlucht schneidet (und damit beider Brückenköpfe). */
 export const BRUECKEN_EBENE = 46;
 
@@ -76,11 +92,16 @@ function smooth(a: number, b: number, v: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** Teehaus, Rastplatz und Sprungfelsen (`biome/bambusberge.ts`): Dort bleiben die Stufenkanten, wo sie waren. */
+const ORTE_EBEN = [[-990, 2324], [-862, 2434], [-1262, 2580]] as const;
+
 /** Terrassen von Osten (40 m) nach Westen (58 m), dazu der Aussichtshügel und in der Mitte die Schlucht. */
 function terrassen(seed: number, x: number, z: number): number {
-  const vonSchlucht = Math.abs(x - SCHLUCHT.x);
-  // Die Stufenkanten schlängeln sich; um die Schlucht bleibt der Boden eben.
-  const w = x + (valueNoise(seed + 71, x, z, 90) - 0.5) * 28;
+  const vonSchlucht = Math.abs(x - schluchtX(z));
+  // Die Stufenkanten schwingen weit aus, nur an Wegen und Orten bleiben sie nah an ihrer Linie.
+  let ruhe = smooth(6, 30, bambusWegDistance(x, z));
+  for (const o of ORTE_EBEN) ruhe *= smooth(25, 60, Math.hypot(x - o[0], z - o[1]));
+  const w = x + (valueNoise(seed + 71, x, z, 90) - 0.5) * 28 + (valueNoise(seed + 73, x, z, 170) - 0.5) * 110 * ruhe;
   let y = 40 + 6 * smooth(908, 924, -w) + 6 * smooth(1200, 1216, -w) + 6 * smooth(1292, 1308, -w);
   y += (valueNoise(seed + 72, x, z, 30) - 0.5) * 0.7 * smooth(40, 70, vonSchlucht);
   const a = Math.hypot(x - AUSSICHT.x, z - AUSSICHT.z);

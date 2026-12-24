@@ -3,7 +3,7 @@
  * dazu Affen, Papageien und Tiger. Orte: Forscherlager, Baumdorf, Aussichtsbaum.
  */
 import { namensSchild, type Biom, type OrtTeil, type Pflanze } from '../biome';
-import { FARNSCHLUCHT, FLUSS, urwaldWegDistance } from '../regenwald';
+import { FARNSCHLUCHT, FLUSS, farnX, flussX, urwaldWegDistance } from '../regenwald';
 import { WASSER_Y } from '../relief';
 import { WUESTE_GEBIET } from '../wueste';
 import { valueNoise } from '../rng';
@@ -35,7 +35,7 @@ const licht = (x: number, z: number): boolean =>
 const wueste = (x: number): boolean => x >= WUESTE_GEBIET.x0;
 
 /** Auf dem Grund der Schluchten stehen keine Stämme: Dort kommt man überall durch. */
-const inSchlucht = (x: number): boolean => Math.abs(x - FLUSS.x) < FLUSS.kante + 2 || Math.abs(x - FARNSCHLUCHT.x) < FARNSCHLUCHT.kante + 2;
+const inSchlucht = (x: number, z: number): boolean => Math.abs(x - flussX(z)) < FLUSS.kante + 2 || Math.abs(x - farnX(z)) < FARNSCHLUCHT.kante + 2;
 
 const riese = (w: (k: number) => number): Pflanze => {
   const art = w(5);
@@ -72,7 +72,7 @@ export const REGENWALD: Biom = {
       raster: 25,
       abstand: 3,
       gross: true,
-      waehle: (w, x, z) => (w(4) > 0.62 || wueste(x) || licht(x, z) || inSchlucht(x) || urwaldWegDistance(x, z) < 9 ? null : riese(w)),
+      waehle: (w, x, z) => (w(4) > 0.62 || wueste(x) || licht(x, z) || inSchlucht(x, z) || urwaldWegDistance(x, z) < 9 ? null : riese(w)),
     },
     {
       // Das mittlere Stockwerk: Palmen und schlanke Bäume.
@@ -80,7 +80,7 @@ export const REGENWALD: Biom = {
       abstand: 2.4,
       gross: true,
       waehle: (w, x, z) => {
-        if (w(4) > 0.5 || wueste(x) || licht(x, z) || inSchlucht(x) || urwaldWegDistance(x, z) < 6) return null;
+        if (w(4) > 0.5 || wueste(x) || licht(x, z) || inSchlucht(x, z) || urwaldWegDistance(x, z) < 6) return null;
         const art = w(5);
         const s = 5 + w(6) * 2.5;
         if (art < 0.45) return { model: art < 0.25 ? 'tree_palmDetailedTall' : 'tree_palmBend', scale: s, kern: [0.35, 4] };
@@ -137,7 +137,7 @@ export const REGENWALD: Biom = {
       // Seerosen auf dem Fluss unter der ersten Brücke; der Grund liegt bei −2 m.
       id: 'seerosen',
       flaeche: [FLUSS.x - 6, 2432, FLUSS.x + 6, 2470],
-      teile: Array.from({ length: 9 }, (_, i): OrtTeil => ({ model: i % 3 === 0 ? 'lily_large' : 'lily_small', x: FLUSS.x - 5 + ((i * 7) % 11), z: 2436 + i * 3.6, dy: WASSER_Y + 2.12, scale: 6 })),
+      teile: Array.from({ length: 9 }, (_, i): OrtTeil => ({ model: i % 3 === 0 ? 'lily_large' : 'lily_small', x: flussX(2436 + i * 3.6) - 5 + ((i * 7) % 11), z: 2436 + i * 3.6, dy: WASSER_Y + 2.12, scale: 6 })),
     },
   ],
   schilder: [

@@ -1,6 +1,7 @@
 import { WASSERLOCH } from './ferne';
 import { LAGEN, rectWelt, toWelt } from './lage';
 import { haengeWelt, urwaldDeckWelt } from './lande';
+import { BOGEN } from './bambus';
 import { FLUSS } from './regenwald';
 import { WASSER_Y, type Relief } from './relief';
 import { OASEN } from './wueste';
@@ -116,7 +117,7 @@ const WASSER_UNTEN = -12;
 export function wasserSensoren(): WorldSensorSpec[] {
   const halb = (WASSER_Y - WASSER_UNTEN) / 2;
   const zone = (id: string, x: number, z: number, hx: number, hz = hx): WorldSensorSpec => ({ id, kind: 'water', position: [x, WASSER_Y - halb, z], half: [hx, halb, hz] });
-  const fluss = rectWelt(LAGEN.regen, { x0: FLUSS.x - FLUSS.kante, z0: FLUSS.z0, x1: FLUSS.x + FLUSS.kante, z1: FLUSS.z1 });
+  const fluss = rectWelt(LAGEN.regen, { x0: FLUSS.x - FLUSS.kante - BOGEN - 2, z0: FLUSS.z0, x1: FLUSS.x + FLUSS.kante + BOGEN + 2, z1: FLUSS.z1 });
   return [
     zone('wasser', 0, 0, WELT_R + 10),
     zone('wasserloch', ...toWelt(LAGEN.savanne, WASSERLOCH.x, WASSERLOCH.z), WASSERLOCH.r + 20),

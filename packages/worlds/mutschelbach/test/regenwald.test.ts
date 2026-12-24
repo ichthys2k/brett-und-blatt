@@ -10,7 +10,7 @@ import { LAGEN, rectWelt } from '../src/lage';
 import { FernKacheln, fernOrte } from '../src/fernKacheln';
 import { landschaftAn, landschaftenFuer } from '../src/landschaften';
 import { dauerColliders, weltAbschnitte } from '../src/physik';
-import { FARNSCHLUCHT, FLUSS, PLATTFORMEN_REGEN, REGENBRUECKEN, REGEN_GEBIET, STUFE, TREPPEN_REGEN, URWALDWEGE, schauerAktiv, stufen, urwaldDeck, urwaldTeile } from '../src/regenwald';
+import { FARNSCHLUCHT, FLUSS, PLATTFORMEN_REGEN, REGENBRUECKEN, REGEN_GEBIET, STUFE, TREPPEN_REGEN, URWALDWEGE, schauerAktiv, stufen, urwaldDeck, urwaldTeile, farnX, flussX } from '../src/regenwald';
 import { WASSER_Y, buildRelief } from '../src/relief';
 import { REGENWALDPLAN, blattFuer } from '../src/schnellreise';
 import { duennerBambus } from '../src/sicht';
@@ -131,20 +131,26 @@ describe('Zu Fuß im Regenwald', () => {
   }, 60_000);
 
   it('hat Wasser im Fluss und trockenen Grund in der Farnschlucht', () => {
-    expect(land.y(FLUSS.x, 2500)).toBeLessThan(WASSER_Y - 1);
-    expect(land.y(FARNSCHLUCHT.x, 2500)).toBeCloseTo(STUFE.mitte - FARNSCHLUCHT.tiefe, 1);
+    expect(land.y(flussX(2500), 2500)).toBeLessThan(WASSER_Y - 1);
+    expect(land.y(farnX(2500), 2500)).toBeCloseTo(STUFE.mitte - FARNSCHLUCHT.tiefe, 1);
   });
 
-  for (const [name, s, ufer] of [
-    ['Fluss', FLUSS, STUFE.tal],
-    ['Farnschlucht', FARNSCHLUCHT, STUFE.mitte],
+  for (const [name, s, mitte, ufer] of [
+    ['Fluss', FLUSS, flussX, STUFE.tal],
+    ['Farnschlucht', FARNSCHLUCHT, farnX, STUFE.mitte],
   ] as const) {
     it(`wer unten in der Schlucht (${name}) landet, kommt an beiden Enden wieder hinauf`, async () => {
       for (const ende of [s.z0 - 15, s.z1 + 15]) {
-        const sim = await figur(s.x, 2500);
+        const sim = await figur(mitte(2500), 2500);
         expect(sim.getState().pos[1]).toBeLessThan(ufer - 9);
-        const { ziel, s: st } = laufe(sim, [[s.x, ende]], 300);
-        expect(ziel, st.pos.map(Math.round).join(' ')).toBe(1);
+        // Der geschlängelten Mitte nach, alle 10 m ein Punkt.
+        const n = Math.ceil(Math.abs(ende - 2500) / 10);
+        const punkte = Array.from({ length: n }, (_, i): [number, number] => {
+          const z = 2500 + ((ende - 2500) * (i + 1)) / n;
+          return [mitte(z), z];
+        });
+        const { ziel, s: st } = laufe(sim, punkte, 300);
+        expect(ziel, st.pos.map(Math.round).join(' ')).toBe(punkte.length);
         expect(st.pos[1]).toBeGreaterThan(ufer - 2);
         sim.dispose();
       }

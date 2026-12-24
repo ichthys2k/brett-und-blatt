@@ -33,19 +33,20 @@ const ausgenommen: Partial<Record<LandId, (x: number, z: number) => boolean>> = 
 };
 
 /**
- * Prüfsummen von vor dem Umbau „Klimakranz“, am unveränderten Stand gerechnet. Nie anpassen: In der Heimat (bis 950 m um
- * die Stadt) würde Gebautes verrutschen, und die Kerne der Länder sollen nur umgezogen, nicht verändert sein.
+ * Prüfsummen der Kerne: Savanne und Wüste noch wie vor dem Umbau „Klimakranz“, nur umgezogen. Bambusberge und Regenwald
+ * sind neu gerechnet, seit sich ihre Schluchten schlängeln und die Stufenkanten weit ausschwingen. Die Prüfsumme der
+ * Heimat unten nie anpassen: Dort würde Gebautes verrutschen.
  */
 const KERNE: readonly { land: LandId; biom: Biom; kern: readonly [number, number, number, number]; hoehen: number; pflanzen: readonly [number, number] }[] = [
   { land: 'savanne', biom: SAVANNE, kern: [-590, 2010, 190, 2790], hoehen: 1820251699, pflanzen: [5773, 1935934804] },
-  { land: 'bambus', biom: BAMBUSBERGE, kern: [-1400, 2000, -860, 2760], hoehen: 4035722929, pflanzen: [5791, 2581534459] },
-  { land: 'regen', biom: REGENWALD, kern: [520, 2000, 1080, 2760], hoehen: 2746583530, pflanzen: [8026, 1137723191] },
+  { land: 'bambus', biom: BAMBUSBERGE, kern: [-1400, 2000, -860, 2760], hoehen: 2610929069, pflanzen: [5700, 1667020560] },
+  { land: 'regen', biom: REGENWALD, kern: [520, 2000, 1080, 2760], hoehen: 572069916, pflanzen: [7961, 2182254455] },
   { land: 'wueste', biom: WUESTE, kern: [1420, 2000, 2000, 2760], hoehen: 1641913280, pflanzen: [4822, 1591880314] },
 ];
 
-describe('Bestandsschutz: Die Länder sind nur umgezogen', () => {
+describe('Bestandsschutz: Die Kerne der Länder', () => {
   for (const { land, biom, kern: [x0, z0, x1, z1], hoehen, pflanzen } of KERNE) {
-    it(`${land}: dieselben Höhen und Pflanzen im Kern, an der neuen Lage`, () => {
+    it(`${land}: unveränderte Höhen und Pflanzen im Kern`, () => {
       const lage = LAGEN[land];
       const h: string[] = [];
       for (let x = x0; x <= x1; x += 10) for (let z = z0; z <= z1; z += 10) h.push(relief.y(...toWelt(lage, x, z)).toFixed(3));

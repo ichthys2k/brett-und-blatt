@@ -83,7 +83,9 @@ function grundFarbe(boden: Boden, x: number, z: number): readonly [number, numbe
     // Steile Wände bleiben Fels, wo die Landschaft das will (Nebelschlucht).
     if (boden === 'fels' && t.felsBleibt) continue;
     // Die Tönung der fernen Länder franst verrauscht aus, statt am Rechteck zu enden.
-    const [wx, wz] = biom.land ? [x + (valueNoise(4711, x, z, 110) - 0.5) * 130, z + (valueNoise(4712, x, z, 110) - 0.5) * 130] : [x, z];
+    const [wx, wz] = biom.land
+      ? [x + (valueNoise(4711, x, z, 110) - 0.5) * 130 + (valueNoise(4713, x, z, 290) - 0.5) * 260, z + (valueNoise(4712, x, z, 110) - 0.5) * 130 + (valueNoise(4714, x, z, 290) - 0.5) * 260]
+      : [x, z];
     const a = landschaftsAnteil(landschaftWelt(biom), wx, wz) * t.staerke;
     const zu = boden === 'fels' && t.fels ? t.fels : t.farbe;
     if (a > 0) f = [f[0] + (zu[0] - f[0]) * a, f[1] + (zu[1] - f[1]) * a, f[2] + (zu[2] - f[2]) * a];

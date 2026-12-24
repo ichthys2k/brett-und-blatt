@@ -1,10 +1,10 @@
 import type { MinimapArea } from '@brett-und-blatt/hud';
 import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/hud/light';
-import { AUSSICHT, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT } from './bambus';
+import { AUSSICHT, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT, schluchtX } from './bambus';
 import { TEEHAUS } from './biome/bambusberge';
 import { LAGER_REGEN, TIGERLICHTUNG } from './biome/regenwald';
 import { GOLFPARK } from './golf/sperre';
-import { FARNSCHLUCHT, FLUSS, REGENBRUECKEN, URWALDWEGE } from './regenwald';
+import { FARNSCHLUCHT, FLUSS, REGENBRUECKEN, URWALDWEGE, farnX, flussX } from './regenwald';
 import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
 import { LAGEN, rectWelt, toWelt, type Lage } from './lage';
 import { BAMBUS_WELT, REGEN_WELT, WUESTE_WELT } from './lande';
@@ -94,6 +94,17 @@ const punktSavanne = (id: string, p: { x: number; z: number }) => {
   return { id, kind: 'target' as const, x, z };
 };
 
+/** Eine geschlängelte Schlucht auf der Karte: kurze Stücke entlang ihrer Mitte. */
+function schluchtStuecke(l: Lage, s: { kante: number; z0: number; z1: number }, mitte: (z: number) => number, color: string, name: string): MinimapArea[] {
+  const n = Math.ceil((s.z1 - s.z0) / 40);
+  const lang = (s.z1 - s.z0) / n;
+  return Array.from({ length: n }, (_, i) => {
+    const z0 = s.z0 + i * lang;
+    const x = mitte(z0 + lang / 2);
+    return flaecheIn(l, { x0: x - s.kante, z0, x1: x + s.kante, z1: z0 + lang, color, name });
+  });
+}
+
 /** Kante des Blatts vom fernen Land: quadratisch wie der Stadtplan. */
 const BLATT = FERN_GEBIET.z1 - FERN_GEBIET.z0;
 const BLATT_X = (FERN_GEBIET.x0 + FERN_GEBIET.x1 - BLATT) / 2;
@@ -157,7 +168,7 @@ export const BAMBUSPLAN: KartenBlatt = {
   grenzen: { minX: B_X, maxX: B_X + B_KANTE, minZ: B_Z, maxZ: B_Z + B_KANTE },
   gebiete: [
     { ...B, color: '#8fbc72', name: 'Bambusberge' },
-    flaecheIn(LAGEN.bambus, { x0: SCHLUCHT.x - SCHLUCHT.kante, z0: SCHLUCHT.z0, x1: SCHLUCHT.x + SCHLUCHT.kante, z1: SCHLUCHT.z1, color: '#7f8a86', name: 'Nebelschlucht' }),
+    ...schluchtStuecke(LAGEN.bambus, SCHLUCHT, schluchtX, '#7f8a86', 'Nebelschlucht'),
     ...wegStuecke(LAGEN.bambus, BAMBUSWEGE, B),
     ...HAENGEBRUECKEN.map((z) => flaecheIn(LAGEN.bambus, { x0: SCHLUCHT.x - HB.lang, z0: z - 6, x1: SCHLUCHT.x + HB.lang, z1: z + 6, color: '#6b4a26', name: 'Hängebrücke' })),
   ],
@@ -181,8 +192,8 @@ export const REGENWALDPLAN: KartenBlatt = {
   grenzen: { minX: R_X, maxX: R_X + R_KANTE, minZ: R_Z, maxZ: R_Z + R_KANTE },
   gebiete: [
     { ...R, color: '#4f8f52', name: 'Regenwald' },
-    flaecheIn(LAGEN.regen, { x0: FLUSS.x - FLUSS.kante, z0: FLUSS.z0, x1: FLUSS.x + FLUSS.kante, z1: FLUSS.z1, color: '#4fa8d6', name: 'Flussschlucht' }),
-    flaecheIn(LAGEN.regen, { x0: FARNSCHLUCHT.x - FARNSCHLUCHT.kante, z0: FARNSCHLUCHT.z0, x1: FARNSCHLUCHT.x + FARNSCHLUCHT.kante, z1: FARNSCHLUCHT.z1, color: '#6d7466', name: 'Farnschlucht' }),
+    ...schluchtStuecke(LAGEN.regen, FLUSS, flussX, '#4fa8d6', 'Flussschlucht'),
+    ...schluchtStuecke(LAGEN.regen, FARNSCHLUCHT, farnX, '#6d7466', 'Farnschlucht'),
     ...wegStuecke(LAGEN.regen, URWALDWEGE, R),
     ...REGENBRUECKEN.map((b) => flaecheIn(LAGEN.regen, { x0: b.x - b.lang, z0: b.z - 6, x1: b.x + b.lang, z1: b.z + 6, color: '#6b4a26', name: 'Hängebrücke' })),
   ],
