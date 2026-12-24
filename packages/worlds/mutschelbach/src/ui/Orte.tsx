@@ -126,6 +126,9 @@ function Flaechen({ relief }: { relief: Relief }) {
   );
 }
 
+const FUNKEN_SICHTWEITE = 60;
+const kameraOrt = new THREE.Vector3();
+
 /** Dunkler Blockrahmen (Obsidian-Optik ohne fremde Texturen), Funken und Lichtsäule des Klötzchenland-Portals. */
 function KloetzchenPortal({ ort, y }: { ort: Ort & { art: 'portal' }; y: number }) {
   const { s, spalten, zeilen } = KLOETZ_RAHMEN;
@@ -176,8 +179,13 @@ function KloetzchenPortal({ ort, y }: { ort: Ort & { art: 'portal' }; y: number 
     return g;
   }, [ort.x, ort.z, y, laengsX]);
   const uni = useMemo(() => ({ uTime: { value: 0 }, uY: { value: y + s } }), [y, s]);
+  const funkenNetz = useRef<THREE.Points>(null);
   useFrame((st) => {
     uni.uTime.value = st.clock.elapsedTime;
+    // Die Funken sind wenige Bildpunkte groß und aus der Ferne nicht zu sehen.
+    if (!funkenNetz.current) return;
+    st.camera.getWorldPosition(kameraOrt);
+    funkenNetz.current.visible = Math.hypot(kameraOrt.x - ort.x, kameraOrt.z - ort.z) < FUNKEN_SICHTWEITE;
   });
   useEffect(() => () => funken.dispose(), [funken]);
   return (
@@ -186,7 +194,7 @@ function KloetzchenPortal({ ort, y }: { ort: Ort & { art: 'portal' }; y: number 
         <boxGeometry args={[laengsX ? s : s * 1.1, s, laengsX ? s * 1.1 : s]} />
         <meshStandardMaterial roughness={0.35} metalness={0.2} />
       </instancedMesh>
-      <points geometry={funken} frustumCulled={false}>
+      <points ref={funkenNetz} geometry={funken} frustumCulled={false}>
         <shaderMaterial
           uniforms={uni}
           transparent
