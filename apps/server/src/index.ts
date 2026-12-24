@@ -427,6 +427,9 @@ const featureOn = (env: TestEnv, feature: Feature, ...codes: (string | null | un
 /** Über die Testliste nur, wenn alle Codes darauf stehen (Klasse und Schule zusammen, Audit SRV-A-6). */
 const featureOnAll = (env: TestEnv, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
   featureOnForAll(featuresFromEnv(env.FREIGABEN), testCodes(env), feature, codes);
+/** Hinweise aufs Gerät zu Turnier, Fernpartie und Brett (#242): Push-Schlüssel **und** Schalter `push-hinweise`. */
+const hintsConfigured = (env: Env): boolean => pushConfigured(env) && featureOn(env, 'push-hinweise');
+const makeHintSender = (env: Env): PushSender | null => (hintsConfigured(env) ? makePushSender(env) : null);
 /** Antwort für eine ausgeschaltete Funktion: 403 mit deutschem Text und dem Namen des Schalters. */
 const featureOff = (feature: Feature, headers: Record<string, string>): Response => json({ error: FEATURE_OFF_MESSAGE, feature }, 403, headers);
 
@@ -2376,7 +2379,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   private pushSender(): PushSender | null {
-    this.pushSenderCache ??= makePushSender(this.env);
+    this.pushSenderCache ??= makeHintSender(this.env);
     return this.pushSenderCache;
   }
 
@@ -2395,7 +2398,7 @@ export class GameRoom extends DurableObject<Env> {
     const message = parseClientMessage(raw, { allowLocal: allowLocalPush(this.env) });
     if (!room || !message || (message.type !== 'pushSubscribe' && message.type !== 'pushUnsubscribe')) return false;
     const error = (text: string) => this.send(connectionId, { type: 'error', code: 'notAllowed', message: text });
-    if (!pushConfigured(this.env)) {
+    if (!hintsConfigured(this.env)) {
       error('Hinweise aufs Gerät sind hier nicht eingerichtet.');
       return true;
     }
@@ -2547,7 +2550,7 @@ export class GameRoom extends DurableObject<Env> {
         } satisfies Attachment);
       },
       notifyTurn: (tokens) => {
-        if (pushConfigured(this.env)) this.ctx.waitUntil(this.deliverTurn(tokens));
+        if (hintsConfigured(this.env)) this.ctx.waitUntil(this.deliverTurn(tokens));
       },
     };
   }
@@ -2567,7 +2570,7 @@ export class GameRoom extends DurableObject<Env> {
         ...(voice ? { voice } : {}),
         ...(world ? { world } : {}),
       } satisfies Attachment);
-      if (pushConfigured(this.env)) void this.sendPushState(id, message.you);
+      if (hintsConfigured(this.env)) void this.sendPushState(id, message.you);
     }
     try {
       ws.send(JSON.stringify(message));
@@ -2931,7 +2934,7 @@ export class LobbyRegistry extends DurableObject<Env> {
       // Nur wenn sich am Brett etwas ändert, wird gespeichert und rundgesendet; sonst bekommt nur diese Verbindung ihre Sicht.
       if (this.board.markAway(owner, false)) await this.boardChanged();
       else this.sendTo(ws, this.boardMessage(owner));
-      if (pushConfigured(this.env)) this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: this.boardPush.book.has(owner) } satisfies BoardServerMessage));
+      if (hintsConfigured(this.env)) this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: this.boardPush.book.has(owner) } satisfies BoardServerMessage));
       return;
     }
     const owner = attachment.owner;
@@ -2978,7 +2981,7 @@ export class LobbyRegistry extends DurableObject<Env> {
   // Web Push fürs Brett
 
   private pushSender(): PushSender | null {
-    this.boardPushSender ??= makePushSender(this.env);
+    this.boardPushSender ??= makeHintSender(this.env);
     return this.boardPushSender;
   }
 
@@ -2987,7 +2990,7 @@ export class LobbyRegistry extends DurableObject<Env> {
   }
 
   private async handleBoardPush(ws: WebSocket, owner: string, msg: { type: 'pushSubscribe'; subscription: PushSubscriptionData } | { type: 'pushUnsubscribe' }): Promise<void> {
-    if (!pushConfigured(this.env)) return this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: false } satisfies BoardServerMessage));
+    if (!hintsConfigured(this.env)) return this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: false } satisfies BoardServerMessage));
     if (msg.type === 'pushUnsubscribe') this.boardPush.book.remove(owner);
     else if (!this.board.hasPresence(owner)) {
       // Hinweise gibt es nur für den eigenen Zettel oder die eigene Stimme (SRV-C-9); Wegwerf-Kennungen bekommen kein Abo.
@@ -3001,7 +3004,7 @@ export class LobbyRegistry extends DurableObject<Env> {
   /** Zustand je Person mit Abo, vor einer Änderung des Bretts – damit danach klar ist, was neu ist. */
   private boardSignatures(): Map<string, BoardSignature> {
     const out = new Map<string, BoardSignature>();
-    if (!pushConfigured(this.env)) return out;
+    if (!hintsConfigured(this.env)) return out;
     for (const { token: owner } of this.boardPush.book.toJSON()) out.set(owner, this.board.pushSignature(owner));
     return out;
   }
@@ -3013,7 +3016,7 @@ export class LobbyRegistry extends DurableObject<Env> {
 
   private async pushBoard(before: Map<string, BoardSignature>, matches: { owners: string[]; code: string }[]): Promise<void> {
     const sender = this.pushSender();
-    if (!sender || !pushConfigured(this.env)) return;
+    if (!sender || !hintsConfigured(this.env)) return;
     try {
       const now = Date.now();
       const opts = { persist: () => this.saveBoardPush() };
@@ -4869,11 +4872,11 @@ export class TournamentRoom extends DurableObject<Env> {
   // Web Push (#242)
 
   private pushConfigured(): boolean {
-    return pushConfigured(this.env);
+    return hintsConfigured(this.env);
   }
 
   private pushSender(): PushSender | null {
-    this.pushSenderCache ??= makePushSender(this.env);
+    this.pushSenderCache ??= makeHintSender(this.env);
     return this.pushSenderCache;
   }
 

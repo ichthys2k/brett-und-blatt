@@ -53,6 +53,7 @@ import {
   type Theme,
 } from '../lib/look';
 import { choosePlaylist, music, playlistFor, setMusicPrefs, toggleExcluded, toggleStar, useCurrentTrack, useMusicPrefs } from '../lib/music';
+import { useFeature } from '../lib/features';
 import { loadPushWish, pushAvailability } from '../lib/push';
 import { navigate, paths } from '../lib/router';
 import { setSoundSettings, sound, useSoundSettings } from '../lib/sound';
@@ -445,7 +446,7 @@ function AppCategory() {
 }
 
 /** Einstellungen, die es auf diesem Gerät nicht gibt. */
-const unavailableSections = (): OptionSection[] => (pushAvailability() === 'hidden' ? ['push'] : []);
+const unavailableSections = (hints: boolean): OptionSection[] => (!hints || pushAvailability() === 'hidden' ? ['push'] : []);
 
 export function sectionTitle(section: OptionSection | null): string {
   return section === null ? t('console.options.title') : t(`console.options.cat.${section}` as MessageKey);
@@ -455,7 +456,7 @@ function OptionList({ open, atTable }: { open: (section: OptionSection) => void;
   const settings = useSoundSettings();
   const look = useChosenLook();
   const theme = useChosenTheme();
-  const hidden = unavailableSections();
+  const hidden = unavailableSections(useFeature('push-hinweise'));
   const soundValue = settings.effectsOff && settings.musicOff ? t('sound.off') : undefined;
   const values: Partial<Record<OptionSection, string | undefined>> = {
     sound: soundValue,
@@ -513,7 +514,7 @@ export function SettingsDialog({ gameId, isClient, ownMusic, onClose }: TableSou
 
 /** Einstellungen als Seite; die Unterseite steht in der Adresse (`#/ton?bereich=input`), „Zurück“ führt eine Stufe hoch. */
 export function ConsoleOptions({ section: raw }: { section?: string }) {
-  const section = parseOptionSection(raw, unavailableSections());
+  const section = parseOptionSection(raw, unavailableSections(useFeature('push-hinweise')));
   const parent = section === null ? null : parentSection(section);
   const href = (id: OptionSection | null) => (id === null ? paths.sound : `${paths.sound}?bereich=${id}`);
   return (

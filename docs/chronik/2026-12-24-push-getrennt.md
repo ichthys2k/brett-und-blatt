@@ -1,0 +1,1 @@
+**24.12.2026 – Push-Hinweise getrennt** (#2383): Turnier-, Fernpartie- und Brett-Hinweise brauchen neben den VAPID-Schlüsseln den neuen Schalter `push-hinweise` (in Produktion aus), damit sich die Freundes-Mitteilung allein erproben lässt (`apps/server/src/index.ts`, `apps/web/src/console/ConsolePush.tsx`).

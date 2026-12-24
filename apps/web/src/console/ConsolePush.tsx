@@ -1,6 +1,7 @@
 import { KnsBanner, KnsLinkRow, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../i18n';
+import { useFeature } from '../lib/features';
 import { disablePush, enablePush, pushAvailability, type PushSubscribeMessage } from '../lib/push';
 import { paths } from '../lib/router';
 
@@ -12,7 +13,8 @@ import { paths } from '../lib/router';
 export function ConsolePush({ enabled, onEnable, onDisable, note, explain }: { enabled: boolean; onEnable: (message: PushSubscribeMessage) => void; onDisable: () => void; note?: string; explain?: string }) {
   const [problem, setProblem] = useState<'denied' | 'error' | null>(null);
   const [busy, setBusy] = useState(false);
-  const availability = pushAvailability();
+  const hints = useFeature('push-hinweise');
+  const availability = hints ? pushAvailability() : 'hidden';
   if (availability === 'hidden') return null;
   const toggle = async (on: boolean) => {
     setBusy(true);
