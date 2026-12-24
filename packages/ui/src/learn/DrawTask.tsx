@@ -1,6 +1,6 @@
 /** Zeichenaufgabe: frei zeichnen, die Musterlösung ansehen und sich selbst bewerten. Nichts verlässt das Gerät. */
-import { LearnFigure } from '@brett-und-blatt/ui';
 import { useRef, useState, type PointerEvent } from 'react';
+import { LearnFigure } from '../math/LearnFigure';
 
 const SIZE = 600;
 
@@ -25,13 +25,13 @@ export function DrawTask({ question, solution, onRate }: { question: string; sol
   };
 
   return (
-    <div className="degg-draw">
+    <div className="bub-draw">
       <p>
         <b>{question}</b>
       </p>
       <canvas
         ref={canvas}
-        className="degg-draw-pad"
+        className="bub-draw-pad"
         width={SIZE}
         height={SIZE}
         role="img"
@@ -54,9 +54,9 @@ export function DrawTask({ question, solution, onRate }: { question: string; sol
       {shown ? (
         <>
           <p>So könnte es aussehen:</p>
-          <LearnFigure code={solution} className="degg-draw-solution" />
+          <LearnFigure code={solution} className="bub-draw-solution" />
           <p>Passt deine Zeichnung dazu? Schau ehrlich hin.</p>
-          <div className="degg-draw-actions">
+          <div className="bub-draw-actions">
             <button type="button" className="bub-game-button bub-game-primary" onClick={() => onRate(true)}>
               Passt
             </button>
@@ -66,7 +66,7 @@ export function DrawTask({ question, solution, onRate }: { question: string; sol
           </div>
         </>
       ) : (
-        <div className="degg-draw-actions">
+        <div className="bub-draw-actions">
           <button type="button" className="bub-game-button" onClick={() => canvas.current!.getContext('2d')!.clearRect(0, 0, SIZE, SIZE)}>
             Löschen
           </button>

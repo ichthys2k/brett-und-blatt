@@ -2020,6 +2020,10 @@
   background: var(--color-surface);
 }
 
+:root[data-shell='console'] .kns-setup-extra:empty {
+  display: none;
+}
+
 :root[data-shell='console'] .kns-howto {
   margin: 0;
   padding-left: calc(3 * var(--kns-u));

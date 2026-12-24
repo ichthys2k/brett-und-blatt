@@ -1,4 +1,7 @@
-import { Rng, sameValue, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import {
+  applyCharge, buildRecharge, chargeMoves, chargeView, isChargeLegal, isChargeMove, newChargeRound, Rng, sameValue, sampleCharge,
+  type Actor, type ChargeMove, type GameEvent, type MoveResult, type Options, type RechargePart, type RechargeView, type Result, type RngState, type SeatId,
+} from '@brett-und-blatt/engine';
 import {
   BAIL,
   CARDS,
@@ -76,9 +79,11 @@ export interface MarketState {
   partnerOffer: { from: SeatId; to: SeatId; guild: number } | null;
   fairQueue: SeatId[];
   lastCard: CardId | null;
+  /** Aufgaben für Mutscheln (`recharge.ts`); fehlt ohne die Einstellung. */
+  learn?: RechargePart;
 }
 
-export type MarketView = MarketState;
+export type MarketView = Omit<MarketState, 'learn'> & { charge?: RechargeView };
 
 export type MarketMove =
   | { type: 'roll' }
@@ -102,7 +107,8 @@ export type MarketMove =
   | { type: 'reject' }
   | { type: 'askPartner'; guild: number }
   | { type: 'endTurn' }
-  | { type: 'resign'; seat: SeatId };
+  | { type: 'resign'; seat: SeatId }
+  | ChargeMove;
 
 /** Mehr Verwaltung je Zug gibt es nicht; so kann niemand eine Partie endlos aufhalten. */
 const MAX_ACTIONS = 40;
@@ -149,6 +155,10 @@ export function setup(seats: number, options: Options, seed: string): MarketStat
   };
   beginSeason(state, []);
   settle(state);
+  if (options.aufgaben === 'an') {
+    const learn = buildRecharge(options, 'stoff', seats, seed);
+    if (learn) state.learn = learn;
+  }
   return state;
 }
 
@@ -317,6 +327,9 @@ export function currentPlayers(state: MarketState): Actor[] {
   }
 }
 
+/** Aufgaben löst, wer am Zug ist, solange es ums eigene Würfeln, Kaufen und Bauen geht. */
+const charging = (state: MarketState, seat: SeatId): boolean => !!state.learn && state.turn === seat && (state.phase === 'roll' || state.phase === 'buy' || state.phase === 'end');
+
 function manageMoves(state: MarketState, seat: SeatId): MarketMove[] {
   if (state.actions >= MAX_ACTIONS) return [];
   const moves: MarketMove[] = [];
@@ -345,6 +358,11 @@ function sampleOffers(state: MarketState, seat: SeatId): MarketMove[] {
 
 export function legalMoves(state: MarketState, actor: Actor): MarketMove[] {
   if (actor === 'system' || !currentPlayers(state).includes(actor)) return [];
+  const moves = marketMoves(state, actor);
+  return charging(state, actor) ? [...moves, ...chargeMoves(state.learn!, actor)] : moves;
+}
+
+function marketMoves(state: MarketState, actor: SeatId): MarketMove[] {
   const seat = actor;
   const player = state.players[seat]!;
   switch (state.phase) {
@@ -403,6 +421,7 @@ export function legalMoves(state: MarketState, actor: Actor): MarketMove[] {
 export function isLegal(state: MarketState, actor: Actor, move: MarketMove): boolean {
   if (actor === 'system' || !currentPlayers(state).includes(actor)) return move?.type === 'resign';
   if (!move || typeof move !== 'object') return false;
+  if (isChargeMove(move)) return charging(state, actor) && isChargeLegal(state.learn!, actor, move);
   if (move.type === 'offer') {
     if (state.phase === 'fair') return validOffer(state, actor, move);
     return (state.phase === 'roll' || state.phase === 'end') && !state.offerUsed && validOffer(state, actor, move);
@@ -676,6 +695,7 @@ function nextTurn(state: MarketState, events: GameEvent[]): void {
   state.partnerAsked = [];
   state.actions = 0;
   state.dice = null;
+  if (state.learn) newChargeRound(state.learn);
   settle(state);
 }
 
@@ -783,6 +803,15 @@ export function applyMove(prev: MarketState, actor: Actor, move: MarketMove): Mo
   }
   const seat = actor as SeatId;
   const player = state.players[seat]!;
+
+  if (isChargeMove(move)) {
+    // Laden ändert nur Kasse und Lernteil, nicht den Ablauf des Zugs.
+    state.lastCard = prev.lastCard;
+    const { gain } = applyCharge(state.learn!, seat, move);
+    player.cash += gain;
+    if (gain) events.push({ type: 'studied', seat, amount: gain });
+    return { state, events };
+  }
 
   switch (move.type) {
     case 'roll':
@@ -931,8 +960,10 @@ export function result(state: MarketState): Result | null {
 }
 
 export function playerView(state: MarketState, seat: SeatId | 'spectator'): MarketView {
+  const { learn, ...open } = state;
   return {
-    ...state,
+    ...open,
+    ...(learn ? { charge: chargeView(learn) } : {}),
     rng: null,
     cardDeck: state.cardDeck.map(() => null),
     newsDeck: state.newsDeck.map(() => null),
@@ -946,8 +977,10 @@ export function sampleHidden(view: MarketView, seat: SeatId, rng: Rng): MarketSt
   const held = view.players[seat]?.pardon ? ['pardon'] : [];
   const cards = CARDS.filter((c) => !view.cardDiscard.includes(c) && !held.includes(c));
   const news = NEWS.filter((n) => !view.newsUsed.includes(n));
+  const { charge, ...open } = structuredClone(view);
   return {
-    ...structuredClone(view),
+    ...open,
+    ...(charge ? { learn: sampleCharge(charge, rng) } : {}),
     rng: rng.state,
     cardDeck: rng.shuffle([...cards]).slice(0, view.cardDeck.length),
     newsDeck: rng.shuffle([...news]).slice(0, view.newsDeck.length),

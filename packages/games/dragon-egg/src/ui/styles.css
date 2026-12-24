@@ -180,14 +180,6 @@ button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
 .degg-message[data-wrong] { color: #b3261e; }
 
 
-.degg-charge-choice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.degg-charge-result {
-  margin: 0 0 12px;
-}
 .degg-line {
   display: flex;
   align-items: center;
@@ -203,38 +195,3 @@ button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
   white-space: nowrap;
 }
 
-.degg-draw {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.degg-draw p {
-  margin: 0;
-}
-
-/* Die Fläche nimmt die Bewegung des Fingers selbst, die Seite scrollt dabei nicht. */
-.degg-draw-pad {
-  width: min(100%, 18rem, 44vh);
-  aspect-ratio: 1;
-  touch-action: none;
-  cursor: crosshair;
-  border: 2px solid currentColor;
-  border-radius: 0.75rem;
-  background: rgb(127 127 127 / 0.08);
-}
-
-.degg-draw-solution {
-  width: min(100%, 10rem);
-}
-
-.degg-draw-solution svg {
-  width: 100%;
-  height: auto;
-}
-
-.degg-draw-actions {
-  display: flex;
-  gap: 0.6rem;
-}

@@ -4,7 +4,7 @@
  * heißen das Feld antippen (bei mehreren Möglichkeiten folgt die Wahl als Knopf); Würfeln, Kaufen, Bieten, Angebote und
  * alles Übrige sind Knöpfe mit Zugtext (mehr als acht blättern).
  */
-import { moveButtons, routeActions, type PieceLook, type Route, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { isChargeMove, moveButtons, routeActions, type PieceLook, type Route, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { FIELD_COUNT } from './board';
 import { describeMove } from './describe';
 import type { MarketMove, MarketView } from './rules';
@@ -26,7 +26,8 @@ export function table(view: MarketView, moves: readonly MarketMove[], seat: numb
   const routed = new Set(routes.map((r) => r.move));
   const { actions, choices } = seat === null ? { actions: [], choices: null } : routeActions(routes, 'tap');
   if (choices) zones.push(choices);
-  const { zone, actions: buttonActions } = seat === null ? { zone: null, actions: [] } : moveButtons(moves, (m) => describeMove(view, m), { skip: (_m, i) => routed.has(i) });
+  const { zone, actions: buttonActions } = seat === null ? { zone: null, actions: [] } : moveButtons(moves, (m) => describeMove(view, m), { skip: (m, i) => routed.has(i) || isChargeMove(m) });
+  // Aufgaben brauchen ihr eigenes Fenster; das gibt es nur in der 2D-Ansicht.
   if (zone) zones.push(zone);
   return { zones, objects, actions: [...actions, ...buttonActions], hint: `Runde ${view.round}` };
 }

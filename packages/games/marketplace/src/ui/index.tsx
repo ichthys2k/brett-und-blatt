@@ -1,6 +1,6 @@
-import { Die3D, useInspect, useRollCounter, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
+import { ChargeBody, Die3D, LearnPicker, useInspect, useRollCounter, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
+import { RECHARGE_MIN_ITEMS, type GameEvent, type SeatId } from '@brett-und-blatt/engine';
 import { CARD_TEXT, FAMILIES, FAMILY_COLORS, FAMILY_ICONS, FIELD_COUNT, FIELD_ICONS, FIELD_NAMES, GUILDS, NEWS_TEXT, SEASONS, guildOf, priceOf, type CardId, type NewsId } from '../board';
 import { buildCost, isLegal, isTradable, redeemCost, rentOf, worth, type MarketMove, type MarketView } from '../rules';
 import { fieldGraphicFor } from './fields';
@@ -296,6 +296,21 @@ function TradeSheet({ view, seat, name, onMove, onClose }: { view: MarketView; s
   );
 }
 
+/** Aufgaben für Mutscheln: das gemeinsame Aufladefenster im Fenster des Markts. */
+function ChargeSheet({ charge, seat, onMove, onClose }: { charge: NonNullable<MarketView['charge']>; seat: SeatId; onMove(m: MarketMove): void; onClose(): void }) {
+  return (
+    <div className="mkt-sheet" onClick={onClose}>
+      <div className="mkt-sheet-card" role="dialog" aria-label="Aufgabe lösen" onClick={(e) => e.stopPropagation()}>
+        <h3>✏️ Aufgabe lösen</h3>
+        <ChargeBody charge={charge} seat={seat} onMove={onMove} gain={(n) => `+${n} ${n === 1 ? 'Mutschel' : 'Mutscheln'}`} full="In diesem Zug ist genug gelernt." />
+        <button type="button" className="mkt-btn bub-game-button" onClick={onClose}>
+          Schließen
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function offerText(view: MarketView, name: (seat: SeatId) => string): string {
   const offer = view.offer!;
   const names = (fields: number[]) => fields.map((f) => FIELD_NAMES[f]).join(', ');
@@ -466,7 +481,9 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
   const inspect = useInspect();
   const name = (seat: SeatId) => seatNames[seat] ?? `Familie ${FAMILIES[seat]}`;
   const seat = typeof viewer === 'number' ? viewer : null;
-  const [sheet, setSheet] = useState<'manage' | 'trade' | null>(null);
+  const [sheet, setSheet] = useState<'manage' | 'trade' | 'charge' | null>(null);
+  // Aufgaben: wer am Zug ist, beim Würfeln, Kaufen und Bauen.
+  const canCharge = !!view.charge && seat !== null && view.turn === seat && (view.phase === 'roll' || view.phase === 'buy' || view.phase === 'end') && legalMoves.length > 0;
   const [detail, setDetail] = useState<number | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const seen = useRef<GameEvent[] | null>(null);
@@ -570,6 +587,13 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
             </div>
           )}
           <Actions view={view} seat={seat} legalMoves={legalMoves} hint={hint} onMove={onMove} name={name} openManage={() => setSheet('manage')} openTrade={() => setSheet('trade')} />
+          {canCharge && (
+            <div className="mkt-actions">
+              <button type="button" className="mkt-btn bub-game-button" onClick={() => setSheet('charge')}>
+                ✏️ Aufgabe für Mutscheln
+              </button>
+            </div>
+          )}
           <div className="mkt-ranks" aria-label="Vermögen">
             {ranks.map((r) => (
               <span key={r.seat}>
@@ -608,6 +632,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
 
       {detail !== null && <FieldSheet view={view} field={detail} name={name} onClose={() => setDetail(null)} />}
       {sheet === 'manage' && seat !== null && <ManageSheet view={view} seat={seat} legalMoves={legalMoves} onMove={onMove} onClose={() => setSheet(null)} />}
+      {sheet === 'charge' && canCharge && <ChargeSheet charge={view.charge!} seat={seat!} onMove={onMove} onClose={() => setSheet(null)} />}
       {sheet === 'trade' && seat !== null && <TradeSheet view={view} seat={seat} name={name} onMove={onMove} onClose={() => setSheet(null)} />}
     </div>
   );
@@ -621,6 +646,11 @@ export const gameUi: GameUi<MarketView, MarketMove> = {
     const p = view.players[seat];
     if (!p) return null;
     return p.gone ? 'hat aufgegeben' : `${p.cash} ✴${p.jailTurns >= 0 ? ' · Kerker' : ''}`;
+  },
+  SetupExtra: ({ options, setOption }) =>
+    options.aufgaben === 'an' ? <LearnPicker options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
+  learning: {
+    report: (view, seat) => (view.charge?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })),
   },
   seatScore: (view, seat) => (view.players[seat]?.gone ? null : worth(view, seat)),
   sounds: {

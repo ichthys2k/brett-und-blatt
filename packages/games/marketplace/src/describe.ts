@@ -4,8 +4,15 @@ import type { MarketMove, MarketView } from './rules';
 
 const field = (f: number) => FIELD_NAMES[f] ?? `Feld ${f + 1}`;
 
-export function describeMove(_view: MarketView, move: MarketMove): string {
+export function describeMove(view: MarketView, move: MarketMove): string {
   switch (move.type) {
+    case 'charge':
+      return { leicht: 'Leichte Aufgabe (+1 Mutschel)', knifflig: 'Knifflige Aufgabe (+2 Mutscheln)', zeichnen: 'Zeichenaufgabe (+2 Mutscheln)' }[move.level];
+    case 'chargeAnswer':
+      return `Antwort ${move.option + 1}: ${view.charge?.seats[view.turn]?.current?.options[move.option] ?? ''}`;
+    case 'chargeTyped':
+    case 'chargeBot':
+      return 'Antwort abgeben';
     case 'roll':
       return 'Würfeln';
     case 'payBail':
