@@ -2,6 +2,7 @@
  * Die Karte als Bild samt allem Beweglichen: Kacheln, Namen und Zeichen, Mitspieler, Party, die eigene Marke und der
  * eigene Pfeil. Für Minikarte und große Karte gleich. Dazu die Grenzen fürs Verschieben und Zoomen.
  */
+import { imFeld } from '../feldflur';
 import { drawMapMarker, drawSelfArrow } from '@brett-und-blatt/hud';
 import { ALT_GRENZE, FERN_GEBIETE } from '../ferne';
 import { landschaftAn } from '../landschaften';
@@ -31,7 +32,7 @@ export const mppGanz = (breite: number, hoehe: number): number =>
 
 /** Wo ist das? Stadtviertel, Landschaft oder „Unterwegs“. */
 export function ortsName(x: number, z: number): string {
-  return stadtteilAt(x, z)?.name ?? landschaftAn(x, z)?.name ?? 'Mutschelland';
+  return stadtteilAt(x, z)?.name ?? (imFeld(x, z) ? 'Feldflur' : undefined) ?? landschaftAn(x, z)?.name ?? 'Mutschelland';
 }
 
 export const entfernung = (m: number): string => (m < 1000 ? `${Math.round(m / 5) * 5} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
