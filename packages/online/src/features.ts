@@ -199,7 +199,21 @@ export function classFeatureBlocked(body: Record<string, unknown>, state: { scho
  * Testliste (#1359, Familien-Klasse): `FREIGABEN_TEST` nennt Klassen- und Schulcodes (Emojis, durch Komma getrennt), für die alle
  * Schalter an sind, auch wenn `FREIGABEN` leer ist. Als Wrangler-Secret, weil ein Klassencode zugleich der Zugang zur Klasse ist
  * und nicht ins öffentliche Repo gehört. Für eine Klasse zählt nur ihr eigener Code, für eine Schule der Code der Schule.
+ *
+ * Schalter in `OWN_TEST_LIST` gehören nicht dazu: Sie brauchen ein eigenes Secret (je Funktion ein Eintrag), damit eine für etwas
+ * anderes eingetragene Klasse sie nicht mitbekommt. In der Menge der Testcodes stehen sie als `<Schalter>|<Code>`.
  */
+
+/** Schalter mit eigener Testliste und der Name ihres Secrets. */
+export const OWN_TEST_LIST = { 'freunde-mitteilung': 'FREIGABEN_TEST_MITTEILUNG' } as const satisfies Partial<Record<Feature, string>>;
+export type OwnTestFeature = keyof typeof OWN_TEST_LIST;
+const hasOwnList = (feature: string): feature is OwnTestFeature => Object.hasOwn(OWN_TEST_LIST, feature);
+const testKey = (feature: Feature, code: string): string => (hasOwnList(feature) ? `${feature}|${normalizeFeatureCode(code)}` : normalizeFeatureCode(code));
+
+/** Codes aus dem eigenen Secret eines Schalters, als Einträge für dieselbe Menge wie `testCodesFromEnv`. */
+export function ownTestCodesFromEnv(feature: OwnTestFeature, value: string | undefined): string[] {
+  return [...testCodesFromEnv(value)].map((code) => `${feature}|${code}`);
+}
 
 /** Leerzeichen, Bindestriche und unsichtbare Emoji-Zeichen zählen nicht (wie bei `AI_ALLOWED_ORGS`). */
 export const normalizeFeatureCode = (code: string): string => code.normalize('NFC').toUpperCase().replace(/[\s\-︎️‍]/g, '');
@@ -211,7 +225,7 @@ export function testCodesFromEnv(value: string | undefined): ReadonlySet<string>
 /** Ist der Schalter an, global oder für einen der Codes (Klasse, Schule) über die Testliste? */
 export function featureOnFor(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[] = []): boolean {
   if (features.has(feature)) return true;
-  return codes.some((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
+  return codes.some((code) => typeof code === 'string' && code.length > 0 && testCodes.has(testKey(feature, code)));
 }
 
 /**
@@ -221,17 +235,24 @@ export function featureOnFor(features: Features, testCodes: ReadonlySet<string>,
  */
 export function featureOnForAll(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[]): boolean {
   if (features.has(feature)) return true;
-  return codes.length > 0 && codes.every((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
+  return codes.length > 0 && codes.every((code) => typeof code === 'string' && code.length > 0 && testCodes.has(testKey(feature, code)));
 }
 
 /** Antwort von `POST /freigaben`: globale Schalter und die der gefragten Codes, die auf der Testliste stehen. */
 export const FEATURE_QUERY_MAX_CODES = 30;
-export function featuresAnswer(features: Features, testCodes: ReadonlySet<string>, asked: unknown): { on: Feature[]; test: string[] } {
+export function featuresAnswer(features: Features, testCodes: ReadonlySet<string>, asked: unknown): { on: Feature[]; test: string[]; own?: Partial<Record<OwnTestFeature, string[]>> } {
   const codes = Array.isArray(asked) ? asked.filter((c): c is string => typeof c === 'string' && c.length > 0 && c.length <= 64).slice(0, FEATURE_QUERY_MAX_CODES) : [];
-  return { ...featuresMessage(features), test: codes.filter((c) => testCodes.has(normalizeFeatureCode(c))) };
+  const own: Partial<Record<OwnTestFeature, string[]>> = {};
+  for (const feature of Object.keys(OWN_TEST_LIST) as OwnTestFeature[]) {
+    const listed = codes.filter((c) => testCodes.has(testKey(feature, c)));
+    if (listed.length > 0) own[feature] = listed;
+  }
+  return { ...featuresMessage(features), test: codes.filter((c) => testCodes.has(normalizeFeatureCode(c))), ...(Object.keys(own).length > 0 ? { own } : {}) };
 }
 
 export function parseFeatureTestCodes(data: unknown): ReadonlySet<string> {
-  const test = data && typeof data === 'object' && Array.isArray((data as { test?: unknown }).test) ? (data as { test: unknown[] }).test : [];
-  return new Set(test.filter((c): c is string => typeof c === 'string').map(normalizeFeatureCode));
+  const answer = (data && typeof data === 'object' ? data : {}) as { test?: unknown; own?: unknown };
+  const strings = (list: unknown): string[] => (Array.isArray(list) ? list.filter((c): c is string => typeof c === 'string') : []);
+  const own = Object.entries(answer.own && typeof answer.own === 'object' ? answer.own : {});
+  return new Set([...strings(answer.test).map(normalizeFeatureCode), ...own.flatMap(([feature, list]) => (hasOwnList(feature) ? strings(list).map((c) => testKey(feature, c)) : []))]);
 }

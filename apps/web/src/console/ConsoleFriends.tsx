@@ -2,7 +2,7 @@ import { parsePairingCode } from '@brett-und-blatt/online';
 import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
-import { useFeature } from '../lib/features';
+import { knownCodes, useFeature } from '../lib/features';
 import { disableFriendPush, enableFriendPush, useFriendPush } from '../lib/friendsPush';
 import { pushAvailability } from '../lib/push';
 import { followMode, inviteOf, presenceText } from '../lib/friendsCore';
@@ -20,7 +20,7 @@ import { CheckEmojis, useCountdown, usePairingPoll } from './pass/ConsolePairing
 export function FriendsSection({ code }: { code?: string }) {
   const friends = useFriends();
   const visible = usePresenceOn();
-  const pushFeature = useFeature('freunde-mitteilung');
+  const pushFeature = useFeature('freunde-mitteilung', ...knownCodes());
   const push = useFriendPush();
   const availability = pushAvailability();
   const setPush = (on: boolean) => {

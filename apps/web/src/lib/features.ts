@@ -27,7 +27,8 @@ function set(next: Features, test: ReadonlySet<string>): void {
   for (const listener of listeners) listener();
 }
 
-const knownCodes = (): string[] => [...loadClasses().map((c) => c.code), ...loadOrgs().map((o) => o.code)];
+/** Codes der eigenen Klassen und Schulen (für Schalter, die über die Testliste laufen). */
+export const knownCodes = (): string[] => [...loadClasses().map((c) => c.code), ...loadOrgs().map((o) => o.code)];
 
 /** Fragt die Freigaben einmal je Seitenaufruf ab, neu, wenn eine Klasse oder Schule dazukam (nach einem Fehler frühestens nach einer Minute). */
 export function loadFeatures(): Promise<void> {

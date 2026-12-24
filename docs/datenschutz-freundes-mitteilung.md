@@ -1,6 +1,6 @@
 # Entwurf: Datenschutztext „Mitteilung bei Einladung von Freunden“ (#2383)
 
-Stand 24.12.2026. **Entwurf, nicht freigegeben.** Der Schalter `freunde-mitteilung` ist in Produktion aus; `LegalTexts.tsx` ist noch unverändert.
+Stand 24.12.2026. **Wortlaut von Cornelius am 24.12.2026 freigegeben**, Zustimmung der Eltern ebenfalls entschieden: Einschalten am Gerät reicht, keine Elternfreigabe (rechtlich nicht geprüft). Der Schalter `freunde-mitteilung` ist in Produktion weiter aus; der Text kommt erst in `LegalTexts.tsx`, wenn Cornelius das Einschalten erlaubt.
 
 ## Vorschlag für die Datenschutzseite
 
@@ -22,6 +22,6 @@ Stand 24.12.2026. **Entwurf, nicht freigegeben.** Der Schalter `freunde-mitteilu
 
 ## Offene Fragen an Cornelius
 
-1. **Rechtsgrundlage:** Einwilligung durch Einschalten am Gerät (DSG-EKD § 6 Nr. 2 bzw. DSGVO Art. 6 Abs. 1 a, für das Gerät § 25 TDDDG)? Reicht das für Kinder, oder braucht es unter 16 die Eltern (DSG-EKD § 12) bzw. einen Elternschalter?
+1. ~~Rechtsgrundlage und Eltern~~ Entschieden am 24.12.2026: Einwilligung durch Einschalten am Gerät, keine Elternfreigabe. Rechtlich nicht geprüft.
 2. Ist der Satz zu Push-Diensten außerhalb der EU so ausreichend, oder soll er auf den bestehenden Abschnitt zu Hinweisen aufs Gerät verweisen?
 3. Passen 30 Tage, oder kürzer (z. B. 14)?
