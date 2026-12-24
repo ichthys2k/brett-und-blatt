@@ -104,6 +104,14 @@ export interface MapSpec {
   /** Streuobstwiesen: lockere Obstbäume statt Wald. */
   orchards?: readonly Patch[];
   rules?: MapRules;
+  /** Nur bei den kleinen Karten der Spielart „Arena“. */
+  arena?: ArenaSpots;
+}
+
+/** Feste Plätze einer Arena-Karte: Startpunkte im Freien und Fundplätze mit absoluter Höhe. */
+export interface ArenaSpots {
+  spawns: readonly { x: number; z: number }[];
+  loot: readonly { x: number; y: number; z: number; fine?: boolean }[];
 }
 
 /** Ausschnitt, in dem eine Runde dieser Spielart und Größe auf der Karte spielt. */
@@ -307,6 +315,15 @@ export function buildingsOf(map: MapSpec): readonly Building[] {
   return list;
 }
 
+/** Ganze Arena-Karten sind für die Bots ein einziges „Bauwerk“: So laufen sie überall auf dem feinen Raster (`bau/wege.ts`). */
+const wholes = new Map<string, Building>();
+
+/** Meldet fest gebaute Häuser und Hindernisse einer Karte an, statt sie aus `sites` würfeln zu lassen; `half` = begehbare halbe Kantenlänge. */
+export function setBuildings(map: MapSpec, list: readonly Building[], half: number): void {
+  erected.set(map.id, list);
+  wholes.set(map.id, { kit: 'kenney', place: map.id, x: 0, z: 0, turn: 0, parts: [], trims: [], x0: ZONE - half, x1: half - ZONE, z0: ZONE - half, z1: half - ZONE, y1: Infinity, loot: [], fine: false });
+}
+
 const buildingGrids = new WeakMap<readonly Building[], Map<number, Building[]>>();
 const inZone = (b: Building, x: number, z: number, margin = ZONE): boolean => x >= b.x0 - margin && x <= b.x1 + margin && z >= b.z0 - margin && z <= b.z1 + margin;
 
@@ -334,6 +351,7 @@ function buildingsNear(map: MapSpec, x: number, z: number): readonly Building[] 
 
 /** Bauwerk, in dem oder an dem (Randzone) der Punkt liegt. */
 export function zoneAt(map: MapSpec, x: number, z: number): Building | null {
+  if (map.arena) return wholes.get(map.id) ?? null;
   for (const b of buildingsNear(map, x, z)) if (inZone(b, x, z)) return b;
   return null;
 }

@@ -1,6 +1,6 @@
 # Schneegestöber (Arbeitstitel)
 
-Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein), „Achalm“ und „Lichtenstein“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und drei Spielarten** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
+Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein), „Achalm“ und „Lichtenstein“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und vier Spielarten** (seit 24.12.2026 mit „Arena“) in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 
 ## Ziel
 
@@ -152,6 +152,23 @@ Gewählt in der Aufstellung (`RoundSetup.mode`), Zahlen als Daten je Spielart in
 - Die Ergebniskarte nennt nur Summen des Teams (Bot-Squads, Treffer, Aufgetaut), keine Namen und keine Reihenfolge.
 
 Nur in den beiden neuen Arten: Ab Sturmschritt 4 formen Bots auch nah an Fremden Bälle (`tightFrom`; sonst stehen im engen Kreis alle ohne Ball da und nur der Sturm entscheidet). In allen Arten gilt: Wer zwischen Wand und Möbel klemmt, kommt frei (`unjam`).
+
+### Arena
+
+Seit 24.12.2026 die vierte Spielart (`arena`), Nachfolgerin der [Schneeballwiese](schneeball.md): eine kurze Schneeballschlacht auf einer eigenen kleinen Karte, dem „Schneekessel“. Link mit Vorwahl: `#/welt/schneegestoeber?spielart=arena` (`#/schneeball` führt ebenfalls dorthin), dazu eine eigene Kachel unter `#/3d` und das bisherige Tor der Schneeballwiese in Mutschelbach.
+
+| Thema | Stand |
+|---|---|
+| Regeln | `src/arena.ts`, Zahlen `ARENA_…` in `src/tuning.ts`: 4 min, kein Luftschiff, kein Sturm, keine Schlitten, kein Auftauen. Wer jemanden einschneit, bekommt einen Punkt; Eingeschneite kommen nach 4 s an einem Startplatz abseits der anderen mit voller Wärme und ihrer Ausrüstung zurück und sind 2,5 s geschützt (endet beim eigenen Wurf) |
+| Bälle, Funde | Start mit 6 Bällen, Formen in 0,55 s je Ball; 14 Fundplätze, die nach 9 s wieder gefüllt werden; ohne Gleitschirm und Glocke |
+| Teams | Jeder für sich oder zwei Teams, 8 oder 16 Plätze; Menschen abwechselnd auf beide Teams, Spätere ins kleinere, Bots füllen auf |
+| Ende | Meiste Punkte, bei Gleichstand mehr Treffer. Die Ergebniskarte nennt die drei Besten bzw. beide Teamsummen; wer wen getroffen hat, steht nirgends |
+| Karte | `src/karten/arena.ts`, 100 × 100 m, im Kern rund 80 m, Höhenfeld aus Formeln (Raster 2,5 m) mit Marktmulde, Hügeln und unbesteigbarem Felsrand. Burg mit Wehrgang im Norden, zweistöckiges Holzhaus mit Treppe und Balkon im Osten, Blockhaus im Westen, Hütte, Scheune, Schanze aus Schneemauern im Süden, dazwischen Marktstände, Kisten, Zäune, Schneemänner, Bäume |
+| Bausteine | Kenney `holiday-kit` und weitere (CC0) über `packages/kenney3d`; `src/bau/kenney.ts` gibt jedem Modell feste Körper (`SHAPES`) oder erklärt es zur Zierde (`SOFT`), sodass Bild, Würfe, Laufen und Bots dieselben Wände kennen. Figuren sind die eigenen Avatare |
+| Bild | `src/ui/Arena.tsx`: feste Teile je 26-m-Zelle in einem Netz, Randbäume instanziert; im Software-Browser 19 bis 49 Zeichenaufrufe und 65 000 bis 145 000 Dreiecke je Bild |
+| Bots | Dasselbe Wegenetz wie in den Orten, hier über die ganze Arena. In den Testrunden (8 und 16 Plätze) kam keiner länger als 3,9 s nicht vom Fleck |
+
+Geprüft in `test/arena.test.ts`. **Offen:** Abnahme mit echten Geräten und der VR-Brille, Balance mit Menschen, gezackter Übergang von Schnee zu Fels am Rand, beim ersten Bot-Weg rechnet die Leitung einmalig rund 0,15 s.
 
 ### Schlitten
 

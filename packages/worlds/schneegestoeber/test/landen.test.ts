@@ -131,7 +131,7 @@ describe('Landen auf Dächern und Plattformen', () => {
         return until(s, 6, () => me.y < y - 0.9, { move: { x: Math.cos(a), z: Math.sin(a) } });
       });
     const kits: readonly KitId[] = ['huette', 'fachwerk', 'scheune', 'turm', 'ruine'];
-    for (const b of buildingsOf(URACH).filter((q) => kits.includes(q.kit))) {
+    for (const b of buildingsOf(URACH).filter((q) => (kits as readonly string[]).includes(q.kit))) {
       let high = 0;
       const door = [[b.x0 - 2, b.z], [b.x1 + 2, b.z], [b.x, b.z0 - 2], [b.x, b.z1 + 2]].map(([x, z]) => ({ x: x!, z: z!, y: heightAt(URACH, x!, z!) })).filter((p) => !blockedAt(URACH, [], p.x, p.z));
       for (let x = b.x0; x <= b.x1; x += 1.3) {

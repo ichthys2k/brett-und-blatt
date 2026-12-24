@@ -26,7 +26,7 @@ describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {
       }
       expect(p.href.startsWith('#/')).toBe(true);
       expect(parseRoute(p.href).name, p.id).not.toBe('home');
-      if (p.href.startsWith('#/welt/')) expect(worldInfoById(decodeURIComponent(p.href.slice('#/welt/'.length))), p.id).toBeDefined();
+      if (p.href.startsWith('#/welt/')) expect(worldInfoById(decodeURIComponent(p.href.slice('#/welt/'.length).split('?')[0]!)), p.id).toBeDefined();
     }
   });
 

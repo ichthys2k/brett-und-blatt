@@ -1,3 +1,4 @@
+import { guarded } from '../arena';
 import { incoming, nearestFire } from '../bot';
 import { WARM_ITEMS } from '../items';
 import { isDriver, sledOf } from '../schlitten';
@@ -19,7 +20,7 @@ export interface Ring {
 export const CATCH_CUE = 0.6;
 
 export function ringOf(view: SquadView, me: Figure): Ring | null {
-  if (me.state === 'snowed') return me.thaw ? { share: me.thaw.t / T.THAW_SECONDS, tone: 'good', word: 'Du taust auf' } : { share: me.snowT / T.SNOWED_SECONDS, tone: 'cold', word: `${Math.ceil(me.snowT)} s` };
+  if (me.state === 'snowed') return me.thaw ? { share: me.thaw.t / T.THAW_SECONDS, tone: 'good', word: 'Du taust auf' } : { share: me.snowT / (view.arena ? T.ARENA_BACK_SECONDS : T.SNOWED_SECONDS), tone: 'cold', word: `${Math.ceil(me.snowT)} s` };
   if (me.state !== 'up') return null;
   if (me.dazeT > 0) return { share: me.dazeT / T.DAZE_SECONDS, tone: 'plain', word: 'Hoppla!' };
   if (me.catchCooldown <= 0 && !isDriver(sledOf(view.sleds, me), me.id) && view.balls.some((b) => incoming(me, b, CATCH_CUE) !== null)) return { share: 1, tone: 'catch', word: 'Fang!' };
@@ -29,12 +30,13 @@ export function ringOf(view: SquadView, me: Figure): Ring | null {
   const slot = me.using ? me.bar[me.using.slot] : null;
   const warm = slot && slot.type in WARM_ITEMS ? WARM_ITEMS[slot.type as keyof typeof WARM_ITEMS] : null;
   if (me.using && warm) return { share: me.using.t / warm.rest, tone: 'good', word: 'Aufwärmen' };
-  if (me.packT > 0) return { share: me.packT / T.PACK_SECONDS, tone: 'plain', word: 'Formen' };
+  if (me.packT > 0) return { share: me.packT / T.packSeconds(view.mode), tone: 'plain', word: 'Formen' };
+  if (guarded(me)) return { share: me.guardT! / T.ARENA_GUARD_SECONDS, tone: 'good', word: 'Geschützt' };
   return null;
 }
 
 /** Balken über einem eingeschneiten Mitglied: grün wächst beim Auftauen, orange schwindet die Restzeit. */
-export const barOf = (f: Pick<Figure, 'thaw' | 'snowT'>): { share: number; good: boolean } => (f.thaw ? { share: f.thaw.t / T.THAW_SECONDS, good: true } : { share: f.snowT / T.SNOWED_SECONDS, good: false });
+export const barOf = (f: Pick<Figure, 'thaw' | 'snowT'>, wait: number = T.SNOWED_SECONDS): { share: number; good: boolean } => (f.thaw ? { share: f.thaw.t / T.THAW_SECONDS, good: true } : { share: f.snowT / wait, good: false });
 
 /** Wohin es für die Rückkehr geht: mit Mütze zum nächsten Lagerfeuer in der Zone, sonst zu den liegenden Mützen des Squads. */
 export function returnMarks(view: SquadView, id: number): Vec2[] {

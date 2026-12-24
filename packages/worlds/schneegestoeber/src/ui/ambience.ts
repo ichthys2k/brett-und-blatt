@@ -43,8 +43,8 @@ export function loopLevels(view: SquadView, id: number): LoopLevels {
   if (!me || view.phase === 'over' || me.state === 'ship' || me.state === 'out') return out;
   const sled = me.sled >= 0 ? view.sleds.find((s) => s.id === me.sled) : undefined;
   if (sled && sled.v > SLED_QUIET) out['sg-schlitten-fahrt'] = SLED_LEVEL * (0.25 + 0.75 * Math.min(1, sled.v / T.SLED_TOP));
-  // Während der Suchzeit zieht noch kein Sturm auf.
-  if (view.phase === 'play') {
+  // Während der Suchzeit zieht noch kein Sturm auf, in der Arena nie.
+  if (!view.arena && view.phase === 'play') {
     const margin = stormMargin(view, me);
     out['sg-sturm'] = margin > 0 ? STORM_EDGE * Math.max(0, 1 - margin / STORM_HEAR) ** 2 : STORM_EDGE + (STORM_LEVEL - STORM_EDGE) * Math.min(1, -margin / STORM_DEEP);
   }

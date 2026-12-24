@@ -25,6 +25,11 @@ describe('Welten-Routing & Lazy-Katalog (#1618, #1621)', () => {
     expect(paths.worldAlone('mutschelbach')).toBe('#/welt/mutschelbach?allein=1');
     expect(parseRoute('#/welt/mutschelbach?allein=1')).toEqual({ name: 'world', worldId: 'mutschelbach', allein: true });
     expect(parseRoute('#/welt/mutschelbach/ABCD')).toEqual({ name: 'world', worldId: 'mutschelbach', code: 'ABCD' });
+    // Spielart im Link; die frühere Schneeballwiese führt in die Arena des Schneegestöbers.
+    const arena = { name: 'world', worldId: 'schneegestoeber', mode: 'arena' };
+    expect(parseRoute(paths.snowArena)).toEqual(arena);
+    expect(parseRoute('#/schneeball')).toEqual(arena);
+    expect(parseRoute(paths.worldRoom('schneegestoeber', 'WXYZ', { mode: 'arena', fallback: true }))).toEqual({ ...arena, code: 'WXYZ', fallback: true });
     expect(paths.worldRoom('gipfelhuepfer', 'WXYZ', { fallback: true })).toBe('#/welt/gipfelhuepfer/WXYZ?fallback=1');
   });
 

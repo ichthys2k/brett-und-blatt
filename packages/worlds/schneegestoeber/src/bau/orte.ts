@@ -16,7 +16,8 @@ export interface SitePlan {
 
 /** Fertig gesetztes Bauwerk in Kartenkoordinaten. */
 export interface Building {
-  kit: KitId;
+  /** Bausatz; `kenney` = fest gesetzte Teile aus dem Kenney-Baukasten (`kenney.ts`). */
+  kit: KitId | 'kenney';
   /** Kennung des Orts, zu dem es gehört. */
   place: string;
   x: number;
@@ -157,4 +158,4 @@ export function settle(world: SiteWorld, plans: Readonly<Record<string, SitePlan
 /** Bauten ohne geschlossenen Grundriss. */
 const OPEN: readonly KitId[] = ['ruine', 'wasserfall', 'burgrest', 'pferch', 'schloss', 'quelle'];
 /** Umrisse für die Karte: ein Haus als ein Rechteck, offene Bauten als ihre Mauern, Felsen und Zäune. */
-export const outlines = (b: Building): readonly Rect[] => (OPEN.includes(b.kit) ? b.parts.filter((p) => p.up === undefined && (p.skin === 'stein' || p.skin === 'fels' || (b.kit === 'pferch' && p.skin === 'dunkel') || (b.kit === 'schloss' && p.skin === 'putz'))) : [b]);
+export const outlines = (b: Building): readonly Rect[] => (b.kit === 'kenney' ? b.parts.filter((p) => p.up === undefined && p.skin !== 'boden' && p.y1 - p.y0 > 0.8) : OPEN.includes(b.kit) ? b.parts.filter((p) => p.up === undefined && (p.skin === 'stein' || p.skin === 'fels' || (b.kit === 'pferch' && p.skin === 'dunkel') || (b.kit === 'schloss' && p.skin === 'putz'))) : [b]);

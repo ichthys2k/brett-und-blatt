@@ -90,6 +90,8 @@ export interface ConsoleWorldProps {
   worldId: string;
   code?: string;
   forceFallback?: boolean;
+  /** Vorgewählte Spielart der Welt aus dem Link (`?spielart=…`). */
+  mode?: string | undefined;
 }
 
 async function fetchWorldLearnItems(): Promise<LearnItem[]> {
@@ -112,8 +114,9 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
+  const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}) }), [forceFallback, mode]);
   useHudSounds();
   const canSaveToServer = useFeature('welten-speichern');
   const tradeOn = useFeature('welten-tausch');
@@ -425,7 +428,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       }
       // Party (Paket D1, #2161): Leitet man eine Party und führt das Portal in eine Welt oder ein 3D-Spiel mit Raum, geht ein privater Raum
       // voran; die anderen folgen bzw. bekommen das Angebot „Mitkommen“ (`party.announce`, `lib/partyFollow.ts`). Ohne Raum
-      // (Schneeballwiese, Spielwiese, Labor) geht nur man selbst.
+      // (Spielwiese, Labor) geht nur man selbst.
       const ownRoute = hasOwnRoute(ziel.id);
       if (GAME_SERVER && party.leads() && (ownRoute || (ziel.hub && ziel.href.startsWith('#/welt/')))) {
         try {
@@ -622,7 +625,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       const nextCode = await createRoom(isDorf ? { isPublic: false, world: true } : { isPublic, world: true, hub: worldId, voice: !isPublic });
       // Die Party (#1879) geht mit, aber nur in einen privaten Raum.
       if (!isPublic && party.leads()) party.announce(nextCode, worldId);
-      navigate(paths.worldRoom(worldId, nextCode, forceFallback ? { fallback: true } : undefined));
+      navigate(paths.worldRoom(worldId, nextCode, roomOptions));
     } catch {
       await askAlert({
         title: 'Online-Tisch nicht erreichbar',
@@ -631,7 +634,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     } finally {
       setRoomBusy(false);
     }
-  }, [forceFallback, roomBusy, worldId]);
+  }, [roomOptions, roomBusy, worldId]);
 
   /** Gruppen-Raum (L4 #1871): privater Welt-Raum ohne Sprachchat; der Code geht nur an die Gruppe (gerichtetes Ereignis). */
   const handleCreateGroupRoom = useCallback(async (): Promise<string | null> => {
@@ -650,9 +653,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const handleEnterRoom = useCallback(
     (roomCode: string) => {
       const parsed = parseRoomCode(roomCode);
-      if (parsed) navigate(paths.worldRoom(worldId, parsed, forceFallback ? { fallback: true } : undefined));
+      if (parsed) navigate(paths.worldRoom(worldId, parsed, roomOptions));
     },
-    [forceFallback, worldId],
+    [roomOptions, worldId],
   );
 
   const handleJoinRoom = useCallback(async () => {
@@ -674,8 +677,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       return;
     }
     wantBringParty(parsed);
-    navigate(paths.worldRoom(worldId, parsed, forceFallback ? { fallback: true } : undefined));
-  }, [forceFallback, info?.name, worldId]);
+    navigate(paths.worldRoom(worldId, parsed, roomOptions));
+  }, [roomOptions, info?.name, worldId]);
 
   const handleCopyRoom = useCallback(() => {
     if (!code) return;
@@ -770,6 +773,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         iceServerUrl={GAME_SERVER}
         iceProof={GAME_SERVER && code ? { room: code, token: storage.deviceToken() } : undefined}
         forceFallback={forceFallback}
+        {...(mode ? { mode } : {})}
         onBack={handleBack}
         people={people}
         {...(weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0

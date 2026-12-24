@@ -4,6 +4,8 @@ import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingH
 import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, sectionOf, slopeAt, slopeFactor, stormTimeOf, treeAt, treesNear, type Area, type Box, type MapSpec, type Place } from './map';
 import { inPart } from './bau/teile';
 import { dismount, driveStep, driverOf, isDriver, mount, placeSleds, seatRider, sledInReach, sledOf, tumble } from './schlitten';
+import { arena } from './karten/arena';
+import { arenaStep, guarded, startArena } from './arena';
 import * as T from './tuning';
 import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2 } from './types';
 
@@ -220,7 +222,8 @@ function shipHeight(map: MapSpec, area: Area): number {
 }
 
 export function createRound(options: RoundOptions): RoundState {
-  const map = options.map ?? GRAUKARTE_1KM;
+  // Die Arena gehört fest zu ihrer Spielart und umgekehrt: Nur ihre Karte hat Start- und Fundplätze.
+  const map = options.mode === 'arena' && !options.map?.arena ? arena().map : (options.map ?? GRAUKARTE_1KM);
   const players = options.players ?? [];
   const slots = clamp(Math.floor(options.slots ?? T.MAX_SLOTS), 1, T.MAX_SLOTS);
   const count = options.fillWithBots === false ? Math.min(players.length, slots) : slots;
@@ -237,8 +240,12 @@ export function createRound(options: RoundOptions): RoundState {
     storm: { step: 0, stage: 'wait', t: tune.storm[0]!.wait * k, x: area.x, z: area.z, r: size * T.STORM_START_SHARE, k, from: { x: 0, z: 0, r: 0 }, next: { x: 0, z: 0, r: 0 } },
     figures: Array.from({ length: count }, (_, i) => newFigure(i, players[i] ?? '', Math.floor(i / squadSize))),
     squads: Array.from({ length: Math.ceil(count / squadSize) }, (_, i) => ({ id: i, place: 0 })),
-    items: [], balls: [], sleds: placeSleds(options.seed, map, area, slots, squadSize), walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
+    items: [], balls: [], sleds: mode === 'arena' ? [] : placeSleds(options.seed, map, area, slots, squadSize), walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
   };
+  if (mode === 'arena') {
+    startArena(s, (x, z) => heightAt(map, x, z));
+    return s;
+  }
   withRng(s, (rng) => {
     let angle = rng.next() * Math.PI * 2;
     let off = (rng.next() * 2 - 1) * T.FLIGHT_OFFSET_SHARE * size;
@@ -397,7 +404,7 @@ function leaveSled(s: RoundState, f: Figure): void {
 function snowIn(s: RoundState, f: Figure): void {
   leaveSled(s, f);
   f.state = 'snowed';
-  f.snowT = T.SNOWED_SECONDS;
+  f.snowT = s.mode === 'arena' ? T.ARENA_BACK_SECONDS : T.SNOWED_SECONDS;
   f.thaw = null;
   f.using = null;
   f.packT = 0;
@@ -519,6 +526,7 @@ function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; 
   f.yaw = aim.yaw;
   f.using = null;
   f.packT = 0;
+  if (guarded(f)) f.guardT = 0;
   // Der Baustein begrenzt den Gierwinkel; hier wird die Bahn in die wahre Richtung gedreht.
   const flat = -flight.vz;
   s.balls.push({
@@ -531,6 +539,8 @@ const angleDiff = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin
 
 /** Ein Ball erreicht eine Figur: fangen, Schirm oder Treffer. */
 function touch(s: RoundState, ball: Ball, f: Figure): void {
+  // Gerade zurückgekehrt (Arena): Der Ball zerplatzt wirkungslos.
+  if (guarded(f)) return;
   // Richtung, aus der der Ball kommt, im Vergleich zum Blick.
   const off = angleDiff(Math.atan2(-ball.vx, ball.vz), f.yaw);
   if (f.catchT > 0 && off <= T.CATCH_CONE) {
@@ -547,7 +557,9 @@ function touch(s: RoundState, ball: Ball, f: Figure): void {
   const thrower = s.figures[ball.thrower];
   if (thrower) thrower.hits += 1;
   if (ball.kind === 'slush') f.slowT = T.SLUSH_SECONDS;
+  const was = f.state;
   hitFigure(s, f);
+  if (thrower?.score !== undefined && was === 'up' && f.state === 'snowed') thrower.score += 1;
 }
 
 const targetable = (s: RoundState, f: Figure, ball: Ball): boolean => f.state === 'up' && !allied(s, f.squad, ball.squad);
@@ -931,13 +943,13 @@ function act(s: RoundState, f: Figure, input: FigureInput): void {
 
   if (input.pack && !moved && !input.throw && f.balls < T.BAG_MAX && !f.using) {
     f.packT += T.DT;
-    if (f.packT >= T.PACK_SECONDS - 1e-9) {
+    if (f.packT >= T.packSeconds(s.mode) - 1e-9) {
       f.packT = 0;
       f.balls += 1;
     }
   } else f.packT = 0;
 
-  if (input.thaw && !moved && !f.using) {
+  if (input.thaw && s.mode !== 'arena' && !moved && !f.using) {
     const mate = s.figures
       .filter((o) => allied(s, o.squad, f.squad) && o.state === 'snowed' && dist2(o, f) <= T.THAW_REACH ** 2 && Math.abs(o.y - f.y) < 1.5)
       .sort((a, b) => dist2(a, f) - dist2(b, f) || a.id - b.id)[0];
@@ -1041,7 +1053,7 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   s.phaseT += T.DT;
   if (s.phase === 'lobby') {
     if (s.phaseT >= T.LOBBY_SECONDS) {
-      s.phase = 'flight';
+      s.phase = s.mode === 'arena' ? 'play' : 'flight';
       s.phaseT = 0;
     }
     return;
@@ -1118,14 +1130,14 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   const { storm } = T.modeTune(s.mode);
   const step = storm[Math.min(s.storm.step, storm.length - 1)]!;
   for (const f of s.figures) {
-    const cold = s.phase === 'play' && (f.state === 'up' || f.state === 'snowed') && outsideZone(s, f);
+    const cold = s.phase === 'play' && s.mode !== 'arena' && (f.state === 'up' || f.state === 'snowed') && outsideZone(s, f);
     if (f.state === 'up') {
       if (!cold) f.coldT = 0;
       else if ((f.coldT += T.DT) >= step.cold) {
         f.coldT = 0;
         chill(s, f);
       }
-    } else if (f.state === 'snowed') {
+    } else if (f.state === 'snowed' && s.mode !== 'arena') {
       thawStep(s, f, inputs);
       if (f.state === 'snowed' && !f.thaw) {
         f.snowT -= T.DT * (cold ? T.STORM_SNOWED_FACTOR : 1);
@@ -1143,7 +1155,8 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   for (const b of s.bells) b.t -= T.DT;
   if (s.bells.some((b) => b.t <= 0)) s.bells = s.bells.filter((b) => b.t > 0);
 
-  settleSquads(s, s.phase === 'play');
+  if (s.mode === 'arena') arenaStep(s, (x, z) => heightAt(s.map, x, z));
+  else settleSquads(s, s.phase === 'play');
 }
 
 /** Ergebnis: Platz je Squad und je Figur nur die eigenen Werte. */
@@ -1153,7 +1166,7 @@ export interface RoundResult {
   /** Gemeinsam gegen Bots: Hat das Team es geschafft? */
   team?: { won: boolean; hits: number; thawed: number };
   squads: { id: number; place: number }[];
-  figures: { id: number; squad: number; hits: number; thawed: number }[];
+  figures: { id: number; squad: number; hits: number; thawed: number; score?: number }[];
 }
 
 /** Summe der Treffer und Hilfen des Teams (gemeinsam gegen Bots); niemand wird einzeln verglichen. */
@@ -1168,6 +1181,6 @@ export function roundResult(s: RoundState): RoundResult | null {
     winner: s.winner,
     ...(s.allies > 0 ? { team: { won: s.winner !== null, ...teamSum(s) } } : {}),
     squads: s.squads.map((q) => ({ id: q.id, place: q.place })),
-    figures: s.figures.map((f) => ({ id: f.id, squad: f.squad, hits: f.hits, thawed: f.thawed })),
+    figures: s.figures.map((f) => ({ id: f.id, squad: f.squad, hits: f.hits, thawed: f.thawed, ...(f.score === undefined ? {} : { score: f.score }) })),
   };
 }

@@ -25,8 +25,7 @@ const base = `http://localhost:${port}/`;
  * Die 3D-Welten der Sammelseite (`apps/web/src/lib/dreiD.ts`): Route, Wartezeit nach dem Laden, Tasten für den Clip und
  * die Ordner, deren Änderung das Bild veraltet. `keys`: gehaltene Tasten, `jump`: zwischendurch springen, `camera`:
  * Kamera, die vor der Aufnahme im Weltmenü gewählt wird (Ego-Welten starten in der Ich-Sicht und liefen nur gegen Wände),
- * `still`: Sekunden Laufzeit vor dem Standbild (Software-WebGL kommt langsam voran; so erreicht die Figur etwas Sehenswertes),
- * `throws`: statt Tasten mit der Schleuder werfen (Schneeballwiese).
+ * `still`: Sekunden Laufzeit vor dem Standbild (Software-WebGL kommt langsam voran; so erreicht die Figur etwas Sehenswertes).
  */
 // Eine neue veröffentlichte Welt hier eintragen (`apps/web/test/weltenBilder.test.ts` prüft es); Mutschelbach (#2101) folgt, sobald es gelistet ist.
 const WORLDS = {
@@ -41,7 +40,8 @@ const WORLDS = {
   schneegestoeber: { hash: '#/welt/schneegestoeber', start: '__schneegestoeber', demo: 45, keys: [], jump: false, watch: ['packages/worlds/schneegestoeber'] },
   rumpelpfad: { hash: '#/rumpelpfad', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/hindernis', 'packages/physik3d'] },
   minigolf: { hash: '#/minigolf', keys: [], jump: false, watch: ['apps/web/src/console/minigolf'] },
-  schneeball: { hash: '#/schneeball', keys: [], jump: false, throws: true, still: 6, watch: ['apps/web/src/console/schneeball'] },
+  // Die Arena-Spielart des Schneegestöbers hat eine eigene Kachel (früher Schneeballwiese).
+  schneeball: { hash: '#/welt/schneegestoeber?spielart=arena', start: '__schneegestoeber', demo: 30, keys: [], jump: false, watch: ['packages/worlds/schneegestoeber'] },
   bewegungslabor: { hash: '#/bewegungslabor', camera: 'side25d', keys: ['KeyD'], jump: true, still: 7, watch: ['apps/web/src/console/bewegungslabor'] },
   spielwiese: { hash: '#/spielwiese', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/spielwiese', 'packages/physik3d'] },
 };
@@ -195,22 +195,11 @@ async function canvasBox(page) {
 
 /** Eigene Eingabe: Tasten halten, zwischendurch springen – nur wenn die Welt Tasten kennt. */
 async function drive(page, id, seconds, enough = () => true) {
-  const { keys, jump, throws } = WORLDS[id];
+  const { keys, jump } = WORLDS[id];
   const { width, height } = page.viewportSize();
   await page.mouse.move(width / 2, height / 2);
   const start = Date.now();
   const running = () => Date.now() < start + seconds * 1000 || (!enough() && Date.now() < start + RECORD_LIMIT_SECONDS * 1000);
-  if (throws) {
-    // Schleuder: nach unten ziehen = Stärke, loslassen = Wurf; die Bälle fliegen noch, wenn das Bild entsteht.
-    for (let i = 0; running(); i++) {
-      await page.mouse.move(width / 2 + ((i % 3) - 1) * 40, height / 2);
-      await page.mouse.down();
-      await page.mouse.move(width / 2 + ((i % 3) - 1) * 40, height / 2 + height / 5, { steps: 4 });
-      await page.mouse.up();
-      await page.waitForTimeout(450);
-    }
-    return;
-  }
   for (const key of keys) await page.keyboard.down(key);
   while (running()) {
     if (jump) await page.keyboard.press('Space');

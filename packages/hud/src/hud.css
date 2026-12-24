@@ -1727,6 +1727,8 @@ div.hud-terrain {
 .hud-zone-result {
   justify-content: center;
   align-items: center;
+  /* Die Karte liegt am Ende eines Laufs über den übrigen Knöpfen, nie darunter. */
+  z-index: 5;
 }
 
 .hud-result {
@@ -1741,7 +1743,7 @@ div.hud-terrain {
   border: 2px solid var(--hud-accent);
   color: var(--color-ink, #2b2118);
   box-sizing: border-box;
-  /* Reicht die Höhe nicht, wird gescrollt; die Zeilen werden nie zusammengedrückt. */
+  /* Reicht die Höhe nicht, scrollen nur die Werte; Titel und Knopfreihe bleiben immer ganz sichtbar. */
   overflow: hidden auto;
   pointer-events: auto;
 }
@@ -1757,6 +1759,17 @@ div.hud-terrain {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.hud-result > .hud-result-rows {
+  flex: 0 1 auto;
+  min-height: 2.6em;
+  overflow: hidden auto;
+}
+
+.hud-result .hud-result-note {
+  overflow: visible;
+  white-space: normal;
 }
 
 .hud-result-rows {

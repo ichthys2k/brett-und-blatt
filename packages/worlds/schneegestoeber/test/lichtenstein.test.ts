@@ -88,7 +88,8 @@ describe('Karte „Lichtenstein“: Aufstellung', () => {
   });
 
   it('das Schloss liegt immer im Ausschnitt, dazu genug Orte und Schlitten', () => {
-    for (const mode of MODE_IDS) {
+    // Die Arena hat ihre eigene Karte.
+    for (const mode of MODE_IDS.filter((m) => m !== 'arena')) {
       for (const slots of [16, 32]) {
         for (let i = 0; i < 8; i += 1) {
           const s = createRound({ seed: `ausschnitt-${i}`, squadSize: 4, slots, map, mode, ...(mode === 'koop' ? { players: ['m0'] } : {}) });

@@ -1,4 +1,6 @@
-# Schneeballwiese (#2107, A2)
+# Schneeballwiese (#2107, A2) – ersetzt
+
+> **Seit 24.12.2026 ersetzt:** Die Schneeballwiese gibt es nicht mehr. An ihre Stelle tritt die Spielart „Arena“ im [Schneegestöber](schneegestoeber.md) (Abschnitt „Arena“); `#/schneeball`, die Kachel und das Tor in Mutschelbach führen dorthin. Geblieben ist der Wurf-Baustein (Test jetzt `packages/welt3d/test/welt3d-wurf.test.ts`). Der Text darunter beschreibt den alten Stand.
 
 Gewaltfreies 3D-Wurfspiel unter `#/schneeball`, erstes Spiel auf dem neuen Wurf-Baustein.
 

@@ -8,9 +8,9 @@ import { MAPS, MAP_NOTES, mapById, type MapId } from '../karten';
 import { stage, type Lage } from '../lagen';
 import { meta } from '../meta';
 import { sectionOf } from '../map';
-import { SQUAD_CHOICES, coopPeople, fitSlots, modeOf, planOf, slotsFor, slotsOf, type Ack, type RoundSetup } from '../net';
+import { SQUAD_CHOICES, coopPeople, fitSlots, mapFor, modeOf, planOf, slotsFor, slotsOf, withMode, type Ack, type RoundSetup } from '../net';
 import { Predictor } from '../predict';
-import { MODES, MODE_IDS, modeTune, type ModeId } from '../tuning';
+import { MODES, MODE_IDS, isMode, modeTune, type ModeId } from '../tuning';
 import type { BotLevelId, SquadSize } from '../types';
 import type { SquadView } from '../view';
 import { Controller } from './controller';
@@ -25,6 +25,8 @@ import './schneegestoeber.css';
 export interface SnowViewProps {
   playerFigure: FigureSpec;
   code?: string;
+  /** Spielart aus dem Link (`?spielart=arena`), mit der die Aufstellung beginnt. */
+  mode?: string | undefined;
   roomState?: RoundRoomInfo | null;
   connection?: RoundConnection | null;
   iceServerUrl?: string | null;
@@ -46,7 +48,7 @@ export interface SnowViewProps {
   overlayOpen?: boolean;
 }
 
-const SQUAD_NAMES: Record<SquadSize, string> = { 1: 'Allein', 2: 'Zu zweit', 4: 'Zu viert' };
+const SQUAD_NAMES: Record<Exclude<SquadSize, 8>, string> = { 1: 'Allein', 2: 'Zu zweit', 4: 'Zu viert' };
 const BOT_NAMES: Record<BotLevelId, string> = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
 
 export function SnowView(props: SnowViewProps) {
@@ -65,6 +67,7 @@ export function SnowView(props: SnowViewProps) {
     forceFallback: props.forceFallback ?? false,
     localName: 'Du',
     figure: figureText,
+    firstMode: isMode(props.mode) ? props.mode : undefined,
     takeInput: () => controller.take(),
     onFrame,
     onSent: (n) => store.predictor?.sent(n),
@@ -79,7 +82,7 @@ export function SnowView(props: SnowViewProps) {
   people.current = props.people;
   // Die Kennung im Leuteband trägt ein Präfix vor der Mitgliedskennung.
   store.hidden = (member) => Boolean(people.current?.people.some((p) => p.hidden && p.id.endsWith(member)));
-  const map = mapById(lobby.setup.map)!;
+  const map = mapFor(lobby.setup);
   const running = lobby.phase === 'run' && mapReady(map);
   const me = lobby.roster.find((r) => r.id === round.me);
   // Jede Runde hängt die Szene neu ein. Mit der Brille nicht: Mit der Szene endete die Sitzung.
@@ -150,6 +153,7 @@ export function SnowView(props: SnowViewProps) {
   const set = (patch: Partial<RoundSetup>) => round.setSetup({ ...lobby.setup, ...patch });
   const mode = modeOf(lobby.setup);
   const coop = mode === 'koop';
+  const arena = mode === 'arena';
   const plan = planOf(lobby.setup, lobby.roster.length);
   const squads = Math.ceil(plan.slots / plan.squadSize);
   const teamSquads = Math.ceil(plan.people / plan.squadSize);
@@ -197,13 +201,15 @@ export function SnowView(props: SnowViewProps) {
             }
           >
             <KnsSection title="Worum geht es?">
-              <p className="sng-text">Aus dem Luftschiff abspringen, Ausrüstung suchen und als letztes Squad warm bleiben. Getroffene Figuren werden zu Schneemännern und können aufgetaut werden. Niemand wird verletzt.</p>
+              {arena && <p className="sng-text">Schneeballschlacht im Schneekessel: Wer andere einschneit, sammelt Punkte. Eingeschneite stehen nach ein paar Sekunden an einer anderen Stelle wieder auf. In den Häusern, auf der Burg und auf den Hügeln liegt Ausrüstung.</p>}
+              {!arena && <p className="sng-text">Aus dem Luftschiff abspringen, Ausrüstung suchen und als letztes Squad warm bleiben. Getroffene Figuren werden zu Schneemännern und können aufgetaut werden. Niemand wird verletzt.</p>}
               <p className="sng-hint">Mit Bots, solange Plätze frei sind. Es wird nichts gespeichert und nirgends festgehalten, wer wen getroffen hat.</p>
             </KnsSection>
             <KnsSection title="Runde">
-              <KnsChoiceRow label="Spielart" hint={modeTune(mode).hint} mode="inline" disabled={!round.isHost} value={mode} choices={MODE_IDS.map((id) => ({ value: id, label: MODES[id].name }))} onChange={(v) => set({ mode: v as ModeId })} />
-              <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={map.id} choices={MAPS.map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId, slots: fitSlots(mapById(v), lobby.setup.slots) })} />
-              {!coop && <KnsChoiceRow label="Squad-Größe" mode="inline" disabled={!round.isHost} value={String(lobby.setup.squadSize)} choices={SQUAD_CHOICES.map((n) => ({ value: String(n), label: SQUAD_NAMES[n] }))} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
+              <KnsChoiceRow label="Spielart" hint={modeTune(mode).hint} mode="inline" disabled={!round.isHost} value={mode} choices={MODE_IDS.map((id) => ({ value: id, label: MODES[id].name }))} onChange={(v) => round.setSetup(withMode(lobby.setup, v as ModeId))} />
+              {arena && <KnsChoiceRow label="Teams" mode="inline" disabled={!round.isHost} value={lobby.setup.squadSize === 1 ? '1' : '4'} choices={[{ value: '1', label: 'Jeder für sich' }, { value: '4', label: 'Zwei Teams' }]} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
+              {!arena && <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={map.id} choices={MAPS.map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId, slots: fitSlots(mapById(v), lobby.setup.slots) })} />}
+              {!coop && !arena && <KnsChoiceRow label="Squad-Größe" mode="inline" disabled={!round.isHost} value={String(lobby.setup.squadSize)} choices={SQUAD_CHOICES.map((n) => ({ value: String(n), label: SQUAD_NAMES[n as keyof typeof SQUAD_NAMES] }))} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
               <KnsChoiceRow label={coop ? 'Bot-Squads' : 'Bots'} mode="inline" disabled={!round.isHost} value={lobby.setup.botLevel} choices={(Object.keys(BOT_NAMES) as BotLevelId[]).map((id) => ({ value: id, label: BOT_NAMES[id] }))} onChange={(botLevel) => set({ botLevel })} />
               <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} hint={slotChoices.length < slotsOf(map).length ? `Zu viert braucht es auf dieser Karte mindestens ${slotChoices[0]} Plätze, damit genug Squads dabei sind.` : undefined} value={String(slots)} choices={slotChoices.map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as RoundSetup['slots'] })} />
               {coop && (
@@ -213,7 +219,7 @@ export function SnowView(props: SnowViewProps) {
                   {lobby.roster.length > coopPeople(map) ? ` Höchstens ${coopPeople(map)} spielen mit, die übrigen schauen zu.` : ''}
                 </p>
               )}
-              {!coop && <p className="sng-hint">{squads} {lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}. Freie Plätze spielen Bots.{lobby.roster.length > plan.slots ? ` Am Tisch sind ${lobby.roster.length}: Wer keinen Platz mehr hat, schaut zu.` : ''}</p>}
+              {!coop && <p className="sng-hint">{arena && squads === 2 ? `Zwei Teams zu ${plan.squadSize === 4 ? 'viert' : 'acht'}` : `${squads} ${lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}`}. Freie Plätze spielen Bots.{lobby.roster.length > plan.slots ? ` Am Tisch sind ${lobby.roster.length}: Wer keinen Platz mehr hat, schaut zu.` : ''}</p>}
               {note && <p className="sng-hint">{note.text((sectionOf(map, mode, plan.slots).size / 1000).toLocaleString('de-DE'))} {note.source}.</p>}
             </KnsSection>
             <KnsSection title={round.online ? `Am Tisch (${lobby.roster.length})` : 'Allein am Gerät'}>
@@ -222,7 +228,7 @@ export function SnowView(props: SnowViewProps) {
                   <li key={r.id}>
                     {r.name}
                     {r.id === round.me && r.name !== 'Du' ? ' (du)' : ''}
-                    {plan.squadSize > 1 && i < plan.people ? ` – ${coop ? 'Team, ' : ''}Squad ${Math.floor(i / plan.squadSize) + 1}` : ''}
+                    {plan.squadSize > 1 && i < plan.people ? arena ? ` – Team ${(i % 2) + 1}` : ` – ${coop ? 'Team, ' : ''}Squad ${Math.floor(i / plan.squadSize) + 1}` : ''}
                   </li>
                 ))}
               </ul>

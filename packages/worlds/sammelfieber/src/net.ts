@@ -1,7 +1,7 @@
 import { parseRoomCode } from '@brett-und-blatt/online';
 import { isPushPayload, type WorldBounds, type WorldPushPayload } from '@brett-und-blatt/welt3d/light';
 import { ARENA_HALF, ITEM_COUNT, ROUND_DURATION_MS } from './field';
-import { isBotId, orderCode, starsFor, type BotSeed, type SammelBotWire, type SammelEvent, type SammelState } from './world';
+import { isBotId, orderCode, starScore, starsFor, type BotSeed, type SammelBotWire, type SammelEvent, type SammelState } from './world';
 
 /*
  * Reines Netzwerkmodell für den Online-Modus von „Sammelfieber“ (#1690): Plausibilitätsgrenzen,
@@ -24,6 +24,8 @@ export interface SammelNetSnapshot {
   rev: number;
   elapsedMs: number;
   teamScore: number;
+  /** Bot-Anteil am Vorrat (fehlt bei älteren Hosts: 0). */
+  botScore?: number;
   /**
    * `[Kennung, lebt (0/1), Wartezeit bis zum Nachwachsen in ms]` je Sammelstück; ein fallen gelassenes Stück trägt
    * zusätzlich `x, z, y` (Fundort und Standhöhe).
@@ -91,6 +93,7 @@ export function snapshotFromState(state: SammelState, rev: number): SammelNetSna
     rev: Math.max(0, Math.trunc(rev)),
     elapsedMs: Math.round(state.elapsedMs),
     teamScore: state.teamScore,
+    botScore: state.botScore,
     items: state.items.map((i) =>
       i.at
         ? ([i.id, i.alive ? 1 : 0, 0, i.at[0], i.at[1], i.y ?? 0] as [string, number, number, number, number, number])
@@ -105,6 +108,7 @@ export function isValidSammelSnapshot(snapshot: unknown): snapshot is SammelNetS
   if (typeof s.rev !== 'number' || !Number.isInteger(s.rev) || s.rev < 0) return false;
   if (typeof s.elapsedMs !== 'number' || !Number.isFinite(s.elapsedMs) || s.elapsedMs < 0 || s.elapsedMs > ROUND_DURATION_MS) return false;
   if (typeof s.teamScore !== 'number' || !Number.isInteger(s.teamScore) || s.teamScore < 0 || s.teamScore > 1000) return false;
+  if (s.botScore !== undefined && (typeof s.botScore !== 'number' || !Number.isInteger(s.botScore) || s.botScore < 0 || s.botScore > s.teamScore)) return false;
   if (!Array.isArray(s.items) || s.items.length > ITEM_COUNT) return false;
   for (const entry of s.items) {
     if (!Array.isArray(entry) || (entry.length !== 3 && entry.length !== 6)) return false;
@@ -126,7 +130,8 @@ export function mergeSammelSnapshot(state: SammelState, snapshot: SammelNetSnaps
     ...state,
     elapsedMs: snapshot.elapsedMs,
     teamScore: snapshot.teamScore,
-    stars: starsFor(snapshot.teamScore),
+    botScore: snapshot.botScore ?? 0,
+    stars: starsFor(starScore(snapshot.teamScore, snapshot.botScore ?? 0)),
     phase: done ? 'done' : 'play',
     items: state.items.map((it) => {
       const row = snapshot.items.find((r) => r[0] === it.id);
