@@ -111,3 +111,63 @@
   flex-direction: column;
   flex-wrap: nowrap;
 }
+
+/* Minigolf-Park (#2112): Kraftbalken in der Leiste oben und die Ergebniskarte. */
+.mutschelgolf-leiste {
+  min-width: 13em;
+}
+
+.mutschelgolf-kraft {
+  height: 8px;
+  margin: 3px 0 2px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.mutschelgolf-kraft > span {
+  display: block;
+  height: 100%;
+  background: #4f9f63;
+}
+
+.mutschelgolf-kraft > span[data-stufe='mittel'] {
+  background: #e0a92f;
+}
+
+.mutschelgolf-kraft > span[data-stufe='viel'] {
+  background: #d6553a;
+}
+
+.mutschelgolf-tabelle {
+  overflow-x: auto;
+}
+
+.mutschelgolf-tabelle table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.mutschelgolf-tabelle th,
+.mutschelgolf-tabelle td {
+  padding: 0.35em 0.45em;
+  text-align: center;
+  border-bottom: 1px solid rgba(128, 110, 80, 0.35);
+}
+
+.mutschelgolf-tabelle tbody th {
+  text-align: left;
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mutschelgolf-tabelle tr[data-ich] {
+  font-weight: 700;
+}
+
+.mutschelgolf-par {
+  opacity: 0.75;
+}

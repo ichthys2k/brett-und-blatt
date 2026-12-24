@@ -102,6 +102,7 @@ export function loadKenneyModel(ref: KenneyPartRef): Promise<KenneyModelData> {
         const parts: KenneyMeshPart[] = [];
         gltf.scene.traverse((obj) => {
           if (!(obj instanceof Mesh)) return;
+          if ((ref.nur && obj.name !== ref.nur) || (ref.ohne && obj.name === ref.ohne)) return;
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           // Mehrere Materialien je Netz kommen bei Kenney kaum vor; dann zählt das erste.
           parts.push({ geometry: obj.geometry, material: shareMaterial(ref.kit, mats[0]!), matrix: obj.matrixWorld.clone() });

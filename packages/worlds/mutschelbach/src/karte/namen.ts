@@ -11,6 +11,7 @@ import { ACHALM, traufZ } from '../geografie';
 import { LANDSCHAFTEN } from '../landschaften';
 import { STADT_R } from '../spec';
 import { gasthof, GASTHOF_NAME } from '../gasthof';
+import { EINGANG } from '../golf/park';
 import { greifHorste, greifStation } from '../greifen';
 import { baueNebenTore } from '../nebenwelt/index';
 import { ORTE } from '../orte';
@@ -82,6 +83,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     ...stempel,
     ...tore,
     ...(haus ? [punkt('gasthof', GASTHOF_NAME, haus.x, haus.z, 'haus', '#a0522d', { bis: 1.2, rang: 3 })] : []),
+    punkt('minigolf', 'Minigolf-Park', EINGANG.x, EINGANG.z, 'flagge', '#2f8a4c', { bis: 2, rang: 3 }),
     punkt('boot', 'Bootsanleger', BOOT_PLATZ[0], BOOT_PLATZ[1], 'tropfen', '#2b7bbd', { bis: 1.2 }),
     punkt('burg', 'Burg Achalm', ACHALM.x, ACHALM.z + 12, 'dungeon', '#7a6a58', { bis: 3 }),
     punkt('wasserloch', 'Wasserloch', WASSERLOCH.x, WASSERLOCH.z, 'tropfen', '#2b7bbd', { bis: 4 }),

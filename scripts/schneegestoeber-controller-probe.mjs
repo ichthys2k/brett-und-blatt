@@ -207,8 +207,8 @@ try {
   if (foe.d > 25 || foe.low < 6) throw new Error(`niemand unterhalb (${foe.d.toFixed(0)} m weit, ${foe.low.toFixed(0)} m tiefer)`);
   // Bahn ohne Luftwiderstand zur Körpermitte; das Eis in der Hand fliegt schneller als Schnee, darum zählt das Tempo aus dem Spiel.
   const speed = 17 * (await read('({ me }) => me.ammo >= 0 ? 1.25 : 1'));
-  const root = Math.sqrt(speed ** 4 - 9.81 * (9.81 * foe.d ** 2 - 2 * (foe.low + 0.6) * speed ** 2));
-  const pitch = Math.atan((speed ** 2 - root) / (9.81 * foe.d));
+  const root = Math.sqrt(speed ** 4 - 5.6 * (5.6 * foe.d ** 2 - 2 * (foe.low + 0.6) * speed ** 2));
+  const pitch = Math.atan((speed ** 2 - root) / (5.6 * foe.d));
   const aimed = async () => {
     const at = await read('({ g }) => ({ yaw: g.controller.yaw, pitch: g.controller.aimPitch() })');
     return [Math.atan2(Math.sin(foe.yaw - at.yaw), Math.cos(foe.yaw - at.yaw)), pitch - at.pitch];

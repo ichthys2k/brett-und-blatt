@@ -120,7 +120,9 @@ function mutschelGeometrie(): BufferGeometry {
   return g;
 }
 
-interface Schild {
+export interface Schild {
+  /** Größe; ohne Angabe ist das erste Schild groß, die übrigen einfach. */
+  gross?: number;
   text: string;
   pos: readonly [number, number, number];
   /** Drehung um die Hochachse: wohin die Schrift schaut. */
@@ -151,14 +153,14 @@ const SCHILD_B = 512;
 const SCHILD_H = 64;
 
 /** Alle Schilder als eine Geometrie mit einer Textur (ein Zeichenaufruf), von beiden Seiten lesbar. */
-function schilderBauen(): { geo: BufferGeometry; tex: CanvasTexture } {
+export function schilderBauen(schilder: readonly Schild[] = SCHILDER): { geo: BufferGeometry; tex: CanvasTexture } {
   const canvas = document.createElement('canvas');
   canvas.width = SCHILD_B;
-  canvas.height = SCHILD_H * 16;
+  canvas.height = SCHILD_H * Math.max(16, schilder.length);
   const ctx = canvas.getContext('2d');
   const pos: number[] = [];
   const uv: number[] = [];
-  SCHILDER.forEach((s, i) => {
+  schilder.forEach((s, i) => {
     if (ctx) {
       ctx.fillStyle = '#fdf6e3';
       ctx.fillRect(0, i * SCHILD_H, SCHILD_B, SCHILD_H);
@@ -171,7 +173,7 @@ function schilderBauen(): { geo: BufferGeometry; tex: CanvasTexture } {
       ctx.textBaseline = 'middle';
       ctx.fillText(s.text, SCHILD_B / 2, i * SCHILD_H + SCHILD_H / 2, SCHILD_B - 24);
     }
-    const gross = i === 0 ? 1.5 : 1;
+    const gross = s.gross ?? (i === 0 ? 1.5 : 1);
     const w = 2.1 * gross;
     const h = 0.27 * gross;
     const v0 = 1 - ((i + 1) * SCHILD_H) / canvas.height;

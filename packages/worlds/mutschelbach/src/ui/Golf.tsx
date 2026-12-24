@@ -1,0 +1,612 @@
+/*
+ * Zeichnet den Minigolf-Park (`../golf/park.ts`) und führt das Spiel am Ball: Zielen, Aufladen, Schlag, Ballkamera, dazu die
+ * Bälle der anderen. Jeder Schlag wird in einem Zug durchgerechnet (`rechneSchlag`) und danach abgespielt; die Schläge der
+ * anderen kommen als sechs Zahlen und ergeben hier dieselbe Bahn. Feste Teile sind je Zelle ein Netz, Bälle, Spuren,
+ * Vorschau und Trittplatten je ein InstancedMesh. Weit weg wird nichts gezeichnet.
+ */
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { BoxGeometry, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry } from 'three';
+import { KenneyMerged, KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
+import { ROLL_HZ, moverPose, rollAt, type RollRun, type RollVec } from '@brett-und-blatt/physik3d/roll';
+import { orbitCamera } from '@brett-und-blatt/welt3d/light';
+import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
+import { EffektSchicht, EffektVorrat, ruettle } from '@brett-und-blatt/welt3d/effekte';
+import { ALLE_BAHNEN, BALL_R, KIT, bahn, dreh, type Bahn } from '../golf/bahnen';
+import { FLUEGEL_STRECKUNG, HOLZ_STOFF, SCHIEBER, bewegtesTeil, fluegelMitte } from '../golf/netz';
+import { EINGANG, abschlagPlatz, imPark, parkTeile, trittplatten, type ParkLage } from '../golf/park';
+import { nachSchlag } from '../golf/runde';
+import { TAKT_MAX, entrastern, rechneSchlag, richtungVon, type Schlag } from '../golf/schlag';
+import { ladeKraft, type GolfApi, type GolfKlang, type GolfPhase, type GolfRueckrufe } from '../golf/spiel';
+import { schilderBauen } from './Parcours';
+
+const SICHTWEITE = 130;
+/** In der Brille wird erst dicht am Park gezeichnet (Budget an Zeichenaufrufen, #1806). */
+const SICHTWEITE_VR = 14;
+/** Schläge anderer werden nur in dieser Nähe gerechnet und gezeichnet. */
+const FREMD_NAH = 45;
+const FREMD_MAX = 15;
+const SPUR = 10;
+/** Bahnschilder stehen links neben der Bande, die Figur rechts vom Ball. */
+const SCHILD_SEITE = 2.45;
+/** So lange (ms) entscheidet sich, ob die Maustaste umschaut oder auflädt. */
+const MAUS_RUHE = 170;
+const PUNKTE = 26;
+/** Ballfarben; die eigene ist immer die erste. */
+const FARBEN = ['#ffffff', '#3f8fd8', '#f2b632', '#9b5fc0', '#4caf6d', '#f08a3c', '#e36aa0', '#35b8b0'] as const;
+
+const takt = (ms: number): number => ((ms * ROLL_HZ) / 1000) % TAKT_MAX;
+
+function farbeVon(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return FARBEN[1 + (h % (FARBEN.length - 1))]!;
+}
+
+interface Ball {
+  nr: number;
+  lauf: RollRun | null;
+  start: number;
+  stoss: number;
+  /** Lage von der Bahn aus. */
+  p: RollVec;
+  farbe: string;
+  /** Zuletzt bewegt (ms). */
+  zuletzt: number;
+  weg: boolean;
+}
+
+interface Props extends GolfRueckrufe {
+  apiRef: RefObject<GolfApi>;
+  lage: ParkLage;
+  hoehe: (x: number, z: number) => number;
+  /** Eigene Figur und Kamerawinkel der Welt (je Bild gelesen und beim Zielen mitgedreht). */
+  figur: RefObject<{ pos: [number, number, number]; yaw: number; pitch: number }>;
+  zoomRef: RefObject<number>;
+  warp: (x: number, z: number, yaw?: number, hoehe?: number) => void;
+  /** Lage einer anderen Person; `null`, wenn sie weg ist. */
+  poseOf: (id: string) => readonly [number, number, number] | null;
+  vr: boolean;
+  onSound?: (name: GolfKlang, opts?: { volume?: number }) => void;
+}
+
+function schilder(lage: ParkLage, hoehe: Props['hoehe']) {
+  const liste = [
+    { text: 'Minigolf-Park', pos: [EINGANG.x + 1.5, hoehe(EINGANG.x, EINGANG.z) + 3.1, EINGANG.z] as const, dreh: Math.PI / 2 },
+    ...ALLE_BAHNEN.map((b, i) => {
+      const o = lage.bahnen[i]!;
+      // Links neben dem Abschlag, der Ankommenden zugewandt.
+      const [rx, rz] = dreh(b.plan.blick, SCHILD_SEITE, 0.6);
+      const y = abschlagPlatz(b.plan.nr).yaw;
+      return { text: `${b.plan.nr}  ${b.plan.name}  ·  Par ${b.plan.par}`, pos: [o[0] + rx, o[1] + 1.05, o[2] + rz] as const, dreh: y, gross: 0.6 };
+    }),
+  ];
+  return { ...schilderBauen(liste), liste };
+}
+
+export function Golf({ apiRef, lage, hoehe, figur, zoomRef, warp, poseOf, vr, onSound, onStand, onSchlag, onAusgang }: Props) {
+  const { camera, gl } = useThree();
+  const wurzel = useRef<Group>(null);
+  const beweglich = useRef<(Group | null)[]>([]);
+  const schlaeger = useRef<Group>(null);
+  const fremde = useRef(new Map<string, Ball>());
+  const eigen = useRef<Ball | null>(null);
+  const zustand = useRef<{ phase: GolfPhase | 'jubel' | 'aus'; seit: number; gesperrt: boolean; kraft: number; gemeldet: string }>({ phase: 'zielen', seit: 0, gesperrt: true, kraft: 0, gemeldet: '' });
+  const maus = useRef<{ seit: number; x: number; y: number; weg: number } | null>(null);
+  const vorschau = useRef({ key: '', at: 0, n: 0 });
+  const kamera = useRef<{ p: RollVec | null; frei: number; vorher: RollVec }>({ p: null, frei: 0, vorher: [0, 0, 0] });
+  const gang = useRef({ seit: 0, d: Infinity });
+  const schwung = useRef(0);
+  const vorrat = useMemo(() => new EffektVorrat({ ruhig: prefersReducedMotion() }), []);
+
+  const teile = useMemo(() => parkTeile(lage, hoehe), [lage, hoehe]);
+  const schildDaten = useMemo(() => {
+    const s = schilder(lage, hoehe);
+    return { ...s, mat: new MeshBasicMaterial({ map: s.tex }) };
+  }, [lage, hoehe]);
+  const bewegt = useMemo(
+    () => ALLE_BAHNEN.flatMap((b, i) => b.bewegt.map((t) => ({ t, o: lage.bahnen[i]!, mover: bewegtesTeil(t) }))),
+    [lage],
+  );
+  const bewegtTeile = useMemo<KenneyPlacement[][]>(
+    () =>
+      bewegt.map(({ t }) => {
+        const s = t.scale;
+        if (t.art === 'schieber') return [{ kit: KIT, model: 'block', pos: [0, 0, 0], rotY: t.rot, scale: [SCHIEBER.mass[0], SCHIEBER.mass[1] / 0.1467, SCHIEBER.mass[2]], farbe: [224, 104, 75] }];
+        const m = fluegelMitte();
+        const f = s * FLUEGEL_STRECKUNG;
+        const [x, z] = dreh(t.rot, m[0] * f, m[2] * s);
+        return [{ kit: KIT, model: 'windmill', nur: 'blades', pos: [-x, -m[1] * f, -z], rotY: t.rot, scale: [f, f, s] }];
+      }),
+    [bewegt],
+  );
+
+  // --- Gemeinsame Netze ---
+  const netze = useMemo(() => {
+    const kugel = new SphereGeometry(1, 16, 12);
+    const korn = new IcosahedronGeometry(1, 0);
+    const box = new BoxGeometry(1, 1, 1);
+    const instanz = (geo: SphereGeometry | IcosahedronGeometry, mat: MeshLambertMaterial | MeshBasicMaterial, n: number, name: string) => {
+      const m = new InstancedMesh(geo, mat, n);
+      m.name = name;
+      m.frustumCulled = false;
+      m.instanceMatrix.setUsage(DynamicDrawUsage);
+      m.setColorAt(0, new Color('#ffffff'));
+      m.count = 0;
+      return m;
+    };
+    const platten = trittplatten(hoehe);
+    const weg = new InstancedMesh(box, new MeshLambertMaterial({ color: '#ffffff' }), platten.length + ALLE_BAHNEN.length * 2);
+    weg.name = 'golf-weg';
+    const o = new Object3D();
+    const c = new Color();
+    platten.forEach((p, i) => {
+      o.position.set(p.x, p.y + 0.02, p.z);
+      o.rotation.set(0, p.yaw + ((i * 37) % 11) * 0.012 - 0.06, 0);
+      o.scale.set(1.15, 0.12, 0.92);
+      o.updateMatrix();
+      weg.setMatrixAt(i, o.matrix);
+      weg.setColorAt(i, c.set(i % 3 === 0 ? '#c9b591' : i % 3 === 1 ? '#d6c4a2' : '#bfab88'));
+    });
+    // Pfosten der Bahnschilder und helle Marke am Abschlag.
+    ALLE_BAHNEN.forEach((b, i) => {
+      const [x, y, z] = lage.bahnen[i]!;
+      const [rx, rz] = dreh(b.plan.blick, SCHILD_SEITE, 0.6);
+      o.rotation.set(0, 0, 0);
+      o.position.set(x + rx, y + 0.3, z + rz);
+      o.scale.set(0.09, 1.25, 0.09);
+      o.updateMatrix();
+      weg.setMatrixAt(platten.length + i * 2, o.matrix);
+      weg.setColorAt(platten.length + i * 2, c.set('#6e4726'));
+      o.position.set(x + b.abschlag[0], y + b.abschlag[1] - BALL_R + 0.002, z + b.abschlag[2]);
+      o.scale.set(0.42, 0.008, 0.42);
+      o.updateMatrix();
+      weg.setMatrixAt(platten.length + i * 2 + 1, o.matrix);
+      weg.setColorAt(platten.length + i * 2 + 1, c.set('#e8f7ea'));
+    });
+    weg.computeBoundingSphere();
+    return {
+      weg,
+      baelle: instanz(kugel, new MeshLambertMaterial({ color: '#ffffff', emissive: '#262626' }), FREMD_MAX + 1, 'golf-baelle'),
+      spuren: instanz(korn, new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false }), (FREMD_MAX + 1) * SPUR, 'golf-spuren'),
+      punkte: instanz(korn, new MeshBasicMaterial({ color: '#ffffff', depthTest: true }), PUNKTE, 'golf-vorschau'),
+      wasserGeo: new PlaneGeometry(1, 1),
+      wasserMat: new MeshBasicMaterial({ color: '#4fa8d6', transparent: true, opacity: 0.85 }),
+      o: new Object3D(),
+      c: new Color(),
+    };
+  }, [hoehe, lage]);
+  useEffect(
+    () => () => {
+      for (const m of [netze.weg, netze.baelle, netze.spuren, netze.punkte]) {
+        m.geometry.dispose();
+        (m.material as MeshLambertMaterial).dispose();
+        m.dispose();
+      }
+      netze.wasserGeo.dispose();
+      netze.wasserMat.dispose();
+    },
+    [netze],
+  );
+  useEffect(
+    () => () => {
+      schildDaten.geo.dispose();
+      schildDaten.tex.dispose();
+      schildDaten.mat.dispose();
+    },
+    [schildDaten],
+  );
+
+  // Linke Maustaste halten lädt auf (der Eingabeverwalter kennt mit der Maus nur Klicks).
+  useEffect(() => {
+    const el = gl.domElement;
+    const ab = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button === 0) maus.current = { seit: Date.now(), x: e.clientX, y: e.clientY, weg: 0 };
+    };
+    // Wer gleich zieht, schaut sich um; wer kurz stillhält, lädt auf (danach zielt die Maus weiter).
+    const zieht = (e: PointerEvent) => {
+      const m = maus.current;
+      if (m && Date.now() - m.seit < MAUS_RUHE) m.weg += Math.hypot(e.movementX, e.movementY);
+    };
+    const auf = (e: PointerEvent) => {
+      if (e.button === 0) maus.current = null;
+    };
+    const weg = () => (maus.current = null);
+    el.addEventListener('pointerdown', ab);
+    window.addEventListener('pointermove', zieht);
+    window.addEventListener('pointerup', auf);
+    window.addEventListener('pointercancel', auf);
+    window.addEventListener('blur', weg);
+    return () => {
+      el.removeEventListener('pointerdown', ab);
+      window.removeEventListener('pointermove', zieht);
+      window.removeEventListener('pointerup', auf);
+      window.removeEventListener('pointercancel', auf);
+      window.removeEventListener('blur', weg);
+    };
+  }, [gl]);
+
+  // Prüfhaken für Bildschirmfotos und Proben, wie `__mutschelWarp`.
+  useEffect(() => {
+    const w = window as unknown as { __mutschelGolf?: unknown };
+    w.__mutschelGolf = {
+      schlag: (richtung: number, kraft: number) => (apiRef.current.vorgabe = { richtung, kraft }),
+      stand: () => ({ aktiv: apiRef.current.aktiv, runde: apiRef.current.runde, phase: zustand.current.phase, fremde: fremde.current.size }),
+    };
+    return () => {
+      delete w.__mutschelGolf;
+    };
+  }, [apiRef]);
+
+  // Schläge der anderen: nur in der Nähe rechnen, höchstens ein paar je Sekunde und Person.
+  useEffect(() => {
+    const api = apiRef.current;
+    api.fremd = (by, s) => {
+      const jetzt = Date.now();
+      const da = fremde.current.get(by);
+      if (da && jetzt - da.start < 300) return;
+      const f = figur.current.pos;
+      if (!imPark(f[0], f[2], FREMD_NAH)) return;
+      const lauf = rechneSchlag(s);
+      if (!lauf) return;
+      if (!da && fremde.current.size >= FREMD_MAX) {
+        const alt = [...fremde.current.entries()].sort((a, b) => a[1].zuletzt - b[1].zuletzt)[0];
+        if (alt) fremde.current.delete(alt[0]);
+      }
+      fremde.current.set(by, { nr: s.bahn, lauf, start: jetzt, stoss: 0, p: entrastern(s.von), farbe: farbeVon(by), zuletzt: jetzt, weg: false });
+      const o = lage.bahnen[s.bahn - 1]!;
+      if (Math.hypot(f[0] - o[0], f[2] - o[2]) < 25) onSound?.('kenney-aufprall-weich', { volume: 0.2 });
+    };
+    return () => {
+      api.fremd = null;
+    };
+  }, [apiRef, figur, lage, onSound]);
+
+  /** Spielt den Ball bis jetzt weiter; meldet Bandenstöße als Funken und Klang. */
+  const spiele = (b: Ball, jetzt: number, ich: boolean): boolean => {
+    if (!b.lauf) return false;
+    const t = (jetzt - b.start) / 1000;
+    const o = lage.bahnen[b.nr - 1]!;
+    rollAt(b.lauf, t, b.p);
+    b.zuletzt = jetzt;
+    while (b.stoss < b.lauf.hits.length && b.lauf.hits[b.stoss]!.tick <= t * ROLL_HZ) {
+      const h = b.lauf.hits[b.stoss]!;
+      b.stoss += 1;
+      if (h.speed < 0.7) continue;
+      const wo: RollVec = [o[0] + h.at[0], o[1] + h.at[1], o[2] + h.at[2]];
+      const staerke = Math.min(1.5, h.speed / 4);
+      if (h.material === HOLZ_STOFF) {
+        vorrat.funken(wo, { staerke, weg: [o[0] + b.p[0] - wo[0], 0, o[2] + b.p[2] - wo[2]] });
+        onSound?.('kenney-aufprall-holz', { volume: Math.min(0.5, 0.12 + staerke * 0.25) * (ich ? 1 : 0.4) });
+      } else {
+        vorrat.staub(wo, { staerke: staerke * 0.6, farbe: 0xbfeccb, groesse: 0.05 });
+        if (ich) onSound?.('kenney-aufprall-weich', { volume: 0.2 });
+      }
+      if (ich) {
+        ruettle(h.speed > 4 ? 'stoss' : 'tipp');
+        if (h.speed > 5) vorrat.stoss(0.05, 0.2);
+      }
+    }
+    return t * ROLL_HZ >= b.lauf.ticks;
+  };
+
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05);
+    const jetzt = Date.now();
+    const api = apiRef.current;
+    const f = figur.current;
+    const nah = api.aktiv || imPark(f.pos[0], f.pos[2], vr ? SICHTWEITE_VR : SICHTWEITE);
+    if (wurzel.current) wurzel.current.visible = nah;
+    if (!nah) {
+      fremde.current.clear();
+      return;
+    }
+    bewegt.forEach(({ mover, o }, i) => {
+      const g = beweglich.current[i];
+      if (!g) return;
+      const p = moverPose(mover, takt(jetzt));
+      g.position.set(o[0] + mover.at[0], o[1] + mover.at[1], o[2] + mover.at[2]);
+      if (mover.kind === 'slide') g.position.setComponent(mover.axis, g.position.getComponent(mover.axis) + p.shift);
+      else g.rotation.set(mover.axis === 0 ? Math.atan2(p.s, p.c) : 0, 0, mover.axis === 2 ? Math.atan2(p.s, p.c) : 0);
+    });
+
+    // --- Der eigene Ball ---
+    const z = zustand.current;
+    let ziel: { von: RollVec; o: RollVec; b: Bahn } | null = null;
+    if (!api.aktiv) {
+      eigen.current = null;
+      z.phase = 'zielen';
+      z.gesperrt = true;
+      kamera.current.p = null;
+      api.steuer = null;
+      api.blick = null;
+    } else {
+      const nr = api.runde.bahn;
+      const b = nr === null ? undefined : bahn(nr);
+      if (nr !== null && b && !(z.phase === 'jubel' || z.phase === 'aus') && (!eigen.current || eigen.current.nr !== nr)) {
+        eigen.current = { nr, lauf: null, start: 0, stoss: 0, p: entrastern(api.runde.ball), farbe: FARBEN[0], zuletzt: jetzt, weg: false };
+        z.phase = 'zielen';
+        z.gesperrt = true;
+      }
+      const ball = eigen.current;
+      const o = ball ? lage.bahnen[ball.nr - 1]! : null;
+      const eb = ball ? bahn(ball.nr)! : null;
+      if (ball && o && eb) {
+        if (api.ausrichten) {
+          // Kamera hinter den Ball, Blick zum nächsten Stück der Bahn.
+          api.ausrichten = false;
+          const hin = zielpunkt(eb, ball.p);
+          f.yaw = Math.atan2(ball.p[0] - hin[0], ball.p[2] - hin[2]);
+          f.pitch = 0.42;
+        }
+        const m = maus.current;
+        const druck = api.eingabe.schlag || (m !== null && m.weg < 7 && jetzt - m.seit > MAUS_RUHE);
+        if (!druck) z.gesperrt = false;
+        if (z.phase === 'zielen' || z.phase === 'laden') {
+          f.yaw -= api.eingabe.seite * dt * (api.eingabe.fein ? 0.9 : 0.22);
+          if (z.phase === 'zielen' && druck && !z.gesperrt) {
+            z.phase = 'laden';
+            z.seit = jetzt;
+          }
+          const vorgabe = api.vorgabe;
+          if (vorgabe) {
+            z.phase = 'laden';
+            z.seit = jetzt - 1000;
+          }
+          if (z.phase === 'laden') {
+            z.kraft = vorgabe ? vorgabe.kraft : ladeKraft((jetzt - z.seit) / 1000);
+            // Nur angetippt ist noch kein Schlag.
+            if (api.eingabe.abbruch || (!druck && jetzt - z.seit < 110)) {
+              z.phase = 'zielen';
+              z.gesperrt = true;
+            } else if (!druck || vorgabe) {
+              api.vorgabe = null;
+              const s: Schlag = { bahn: ball.nr, von: api.runde.ball, richtung: vorgabe ? vorgabe.richtung : richtungVon(-Math.sin(f.yaw), -Math.cos(f.yaw)), kraft: z.kraft, takt: Math.floor(takt(jetzt)) };
+              ball.lauf = rechneSchlag(s);
+              ball.start = jetzt;
+              ball.stoss = 0;
+              z.phase = 'rollt';
+              schwung.current = 1;
+              kamera.current.frei = 0;
+              onSchlag(s);
+              onSound?.('kenney-aufprall-weich', { volume: 0.25 + z.kraft / 250 });
+              ruettle(z.kraft > 70 ? 'stoss' : 'tipp');
+              if (z.kraft > 80) vorrat.staub([o[0] + ball.p[0], o[1] + ball.p[1] - BALL_R, o[2] + ball.p[2]], { groesse: 0.05 });
+            }
+          }
+          if (z.phase !== 'rollt') ziel = { von: ball.p, o, b: eb };
+        }
+        if (z.phase === 'rollt' && ball.lauf && spiele(ball, jetzt, true)) {
+          const wo: RollVec = [o[0] + ball.p[0], o[1] + ball.p[1], o[2] + ball.p[2]];
+          if (ball.lauf.end === 'cup') {
+            vorrat.konfetti([wo[0], wo[1] + 0.3, wo[2]]);
+            onSound?.('kenney-jingle-ziel', { volume: 0.5 });
+            ruettle('jubel');
+            z.phase = 'jubel';
+            ball.weg = true;
+          } else if (ball.lauf.end === 'out') {
+            const nass = eb.teiche.some((t) => Math.abs(ball.p[0] - t.pos[0]) < t.breite && Math.abs(ball.p[2] - t.pos[2]) < t.laenge);
+            if (nass) vorrat.spritzer(wo);
+            else vorrat.staub(wo, { farbe: 0x8cc06a });
+            onSound?.(nass ? 'wasser-platschen' : 'kenney-hud-geht-nicht', { volume: 0.4 });
+            z.phase = 'aus';
+            ball.weg = true;
+          } else z.phase = 'aus';
+          z.seit = jetzt;
+        }
+        const warte = z.phase === 'jubel' ? 1900 : ball.lauf?.end === 'out' ? 900 : 250;
+        if ((z.phase === 'jubel' || z.phase === 'aus') && ball.lauf && jetzt - z.seit > warte) {
+          const lauf = ball.lauf;
+          const { runde, ausgang } = nachSchlag(api.runde, lauf.end, lauf.stop);
+          api.runde = runde;
+          ball.lauf = null;
+          ball.weg = false;
+          ball.p = entrastern(runde.ball);
+          z.phase = 'zielen';
+          z.gesperrt = true;
+          api.ausrichten = runde.bahn !== null;
+          if (runde.bahn === null) {
+            eigen.current = null;
+            api.aktiv = false;
+          }
+          onAusgang(ball.nr, ausgang, runde, lauf.end);
+        }
+      }
+    }
+
+    // --- Figur am Ball und Schläger ---
+    const ball = eigen.current;
+    if (api.aktiv && ball) {
+      const o = lage.bahnen[ball.nr - 1]!;
+      const [dx, dz] = [-Math.sin(f.yaw), -Math.cos(f.yaw)];
+      const rollt = z.phase === 'rollt' || z.phase === 'aus' || z.phase === 'jubel';
+      const seit = rollt ? 1.5 : 0.62;
+      const [wx, wz] = [o[0] + ball.p[0] - dz * seit, o[2] + ball.p[2] + dx * seit];
+      const [ex, ez] = [wx - f.pos[0], wz - f.pos[2]];
+      const d = Math.hypot(ex, ez);
+      const los = rollt ? 3 : 0.25;
+      if (d > los) {
+        api.steuer = { x: ex / d, z: ez / d, rennen: d > 3.5 };
+        if (d < gang.current.d - 0.15) gang.current = { seit: jetzt, d };
+        // Kommt die Figur nicht hin (Brücke, Windmühle), steht sie gleich am Ball.
+        if (!rollt && jetzt - gang.current.seit > 900) {
+          warp(wx, wz, undefined, o[1] + ball.p[1] + 0.1);
+          gang.current = { seit: jetzt + 1500, d: Infinity };
+        }
+      } else {
+        api.steuer = { x: 0, z: 0, rennen: false };
+        gang.current = { seit: jetzt, d: Infinity };
+      }
+      api.blick = Math.atan2(o[0] + ball.p[0] - f.pos[0], o[2] + ball.p[2] - f.pos[2]);
+      schwung.current = Math.max(0, schwung.current - dt * 3);
+      const s = schlaeger.current;
+      if (s) {
+        s.visible = !rollt || (schwung.current > 0 && z.phase === 'rollt');
+        if (s.visible && !rollt) s.position.set(o[0] + ball.p[0] - dx * 0.16 - dz * 0.3, o[1] + ball.p[1] + 0.7, o[2] + ball.p[2] - dz * 0.16 + dx * 0.3);
+        const holt = z.phase === 'laden' ? -(z.kraft / 100) * 0.9 : schwung.current > 0 ? Math.sin((1 - schwung.current) * Math.PI) * 1.1 : 0;
+        s.rotation.set(0, f.yaw + Math.PI, 0);
+        s.rotateX(-holt);
+        s.rotateZ(-0.42);
+      }
+    } else if (schlaeger.current) schlaeger.current.visible = false;
+
+    // --- Vorschau: dieselbe Rechnung wie der Schlag, bis zur zweiten Bande ---
+    const { punkte, o: hilfe, c: farbe } = netze;
+    if (ziel) {
+      const kraft = z.phase === 'laden' ? z.kraft : 45;
+      const richtung = richtungVon(-Math.sin(f.yaw), -Math.cos(f.yaw));
+      const t = Math.floor(takt(jetzt) / 16) * 16;
+      const key = `${ziel.b.plan.nr}:${api.runde.ball.join()}:${richtung}:${Math.round(kraft / 3)}:${ziel.b.bewegt.length ? t : 0}`;
+      if (key !== vorschau.current.key && jetzt - vorschau.current.at > 60) {
+        const lauf = rechneSchlag({ bahn: ziel.b.plan.nr, von: api.runde.ball, richtung, kraft, takt: t }, { limit: Math.round(ROLL_HZ * 0.9), maxHits: 2 });
+        const n = lauf ? Math.min(PUNKTE, Math.floor(lauf.path.length / 3)) : 0;
+        const p: RollVec = [0, 0, 0];
+        for (let i = 0; i < n; i += 1) {
+          rollAt(lauf!, ((i + 1) / n) * (lauf!.ticks / ROLL_HZ), p);
+          hilfe.position.set(ziel.o[0] + p[0], ziel.o[1] + p[1], ziel.o[2] + p[2]);
+          hilfe.rotation.set(0, 0, 0);
+          hilfe.scale.setScalar(0.045 * (1 - (i / n) * 0.55));
+          hilfe.updateMatrix();
+          punkte.setMatrixAt(i, hilfe.matrix);
+          punkte.setColorAt(i, farbe.set(z.phase === 'laden' ? (kraft > 75 ? '#ff7a5c' : kraft > 45 ? '#ffd15c' : '#c8f5d0') : '#ffffff'));
+        }
+        punkte.instanceMatrix.needsUpdate = true;
+        if (punkte.instanceColor) punkte.instanceColor.needsUpdate = true;
+        vorschau.current = { key, at: jetzt, n };
+      }
+      punkte.count = vorschau.current.n;
+    } else {
+      punkte.count = 0;
+      vorschau.current.key = '';
+    }
+
+    // --- Alle Bälle samt Spur ---
+    const alle: Ball[] = [];
+    if (eigen.current && !eigen.current.weg) alle.push(eigen.current);
+    for (const [id, b] of fremde.current) {
+      const p = poseOf(id);
+      const o = lage.bahnen[b.nr - 1]!;
+      if (!p || jetzt - b.zuletzt > 90_000 || Math.hypot(p[0] - o[0], p[2] - o[2]) > 60) {
+        fremde.current.delete(id);
+        continue;
+      }
+      if (b.lauf && spiele(b, jetzt, false)) {
+        if (b.lauf.end === 'cup') vorrat.konfetti([o[0] + b.p[0], o[1] + b.p[1] + 0.3, o[2] + b.p[2]], 36);
+        b.weg = b.lauf.end === 'cup' || b.lauf.end === 'out';
+        b.lauf = null;
+      }
+      if (!b.weg) alle.push(b);
+    }
+    const { baelle, spuren } = netze;
+    let n = 0;
+    alle.forEach((b, i) => {
+      const o = lage.bahnen[b.nr - 1]!;
+      hilfe.rotation.set(0, 0, 0);
+      hilfe.position.set(o[0] + b.p[0], o[1] + b.p[1], o[2] + b.p[2]);
+      hilfe.scale.setScalar(BALL_R);
+      hilfe.updateMatrix();
+      baelle.setMatrixAt(i, hilfe.matrix);
+      baelle.setColorAt(i, farbe.set(b.farbe));
+      if (!b.lauf) return;
+      const t = (jetzt - b.start) / 1000;
+      const p: RollVec = [0, 0, 0];
+      for (let k = 1; k <= SPUR && t - k * 0.035 > 0; k += 1) {
+        rollAt(b.lauf, t - k * 0.035, p);
+        hilfe.position.set(o[0] + p[0], o[1] + p[1], o[2] + p[2]);
+        hilfe.scale.setScalar(BALL_R * 0.8 * (1 - k / (SPUR + 1)));
+        hilfe.updateMatrix();
+        spuren.setMatrixAt(n, hilfe.matrix);
+        spuren.setColorAt(n, farbe);
+        n += 1;
+      }
+    });
+    baelle.count = alle.length;
+    spuren.count = n;
+    baelle.visible = alle.length > 0;
+    spuren.visible = n > 0;
+    punkte.visible = punkte.count > 0;
+    for (const m of [baelle, spuren]) {
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+
+    // --- Ballkamera ---
+    if (api.aktiv && ball && !vr) {
+      const o = lage.bahnen[ball.nr - 1]!;
+      const k = kamera.current;
+      const p: RollVec = [o[0] + ball.p[0], o[1] + ball.p[1], o[2] + ball.p[2]];
+      if (!k.p || Math.hypot(k.p[0] - p[0], k.p[2] - p[2]) > 25) k.p = [...p];
+      const [ax, , az] = k.p;
+      const weich = 1 - Math.exp(-dt * 9);
+      for (let i = 0; i < 3; i += 1) k.p[i]! += (p[i]! - k.p[i]!) * weich;
+      if (api.eingabe.schauen) k.frei = jetzt;
+      const tempo = Math.hypot(k.p[0] - ax, k.p[2] - az) / Math.max(dt, 0.001);
+      // Die Kamera dreht dem Ball nach, außer man schaut sich gerade selbst um.
+      if (z.phase === 'rollt' && tempo > 1.2 && jetzt - k.frei > 1200 && Math.abs(p[1] - k.p[1]) < 0.4) {
+        const hinter = Math.atan2(ax - k.p[0], az - k.p[2]);
+        f.yaw += Math.atan2(Math.sin(hinter - f.yaw), Math.cos(hinter - f.yaw)) * (1 - Math.exp(-dt * 1.3));
+      }
+      const weit = Math.max(2.4, Math.min(14, zoomRef.current * 0.42));
+      const cam = orbitCamera({ feet: k.p, yaw: f.yaw, elevation: Math.max(0.12, f.pitch), distance: weit, eye: 0.35, ground: (x, zz) => hoehe(x, zz) });
+      const [sx, sy] = vorrat.kameraVersatz(jetzt / 1000);
+      camera.position.set(cam.position[0] + sx, cam.position[1] + sy, cam.position[2]);
+      camera.lookAt(cam.target[0] + sx, cam.target[1] + sy, cam.target[2]);
+    }
+
+    const phase: GolfPhase = z.phase === 'laden' ? 'laden' : z.phase === 'zielen' ? 'zielen' : 'rollt';
+    const meldung = `${phase}:${phase === 'laden' ? z.kraft : 0}`;
+    if (api.aktiv && meldung !== z.gemeldet) {
+      z.gemeldet = meldung;
+      onStand({ phase, kraft: phase === 'laden' ? z.kraft : 0 });
+    }
+  });
+
+  return (
+    <group ref={wurzel} name="golfpark" visible={false}>
+      <KenneyMerged placements={teile} cellSize={27} />
+      {bewegtTeile.map((p, i) => (
+        <group key={i} ref={(g) => void (beweglich.current[i] = g)}>
+          <KenneyParts placements={p} merge={p[0]!.farbe ? 64 : false} />
+        </group>
+      ))}
+      <group ref={schlaeger} visible={false}>
+        <KenneyParts placements={SCHLAEGER} />
+      </group>
+      {ALLE_BAHNEN.flatMap((b, i) =>
+        b.teiche.map((t, k) => {
+          const o = lage.bahnen[i]!;
+          const quer = b.plan.blick === 90 || b.plan.blick === 270;
+          return <mesh key={`${i}-${k}`} geometry={netze.wasserGeo} material={netze.wasserMat} rotation={[-Math.PI / 2, 0, 0]} position={[o[0] + t.pos[0], o[1] + 0.02, o[2] + t.pos[2]]} scale={quer ? [t.laenge, t.breite, 1] : [t.breite, t.laenge, 1]} />;
+        }),
+      )}
+      <primitive object={netze.weg} />
+      <primitive object={netze.baelle} />
+      <primitive object={netze.spuren} />
+      <primitive object={netze.punkte} />
+      <mesh geometry={schildDaten.geo} material={schildDaten.mat} />
+      <EffektSchicht vorrat={vorrat} />
+    </group>
+  );
+}
+
+const SCHLAEGER: KenneyPlacement[] = [{ kit: KIT, model: 'club-red', pos: [0, 0, 0], scale: 1.05 }];
+
+/** Nächster Punkt der Mittellinie vor dem Ball: dorthin zeigt die Kamera zuerst. */
+function zielpunkt(b: Bahn, p: RollVec): RollVec {
+  let best = 1;
+  let d = Infinity;
+  for (let i = 1; i < b.linie.length; i += 1) {
+    const [a, c] = [b.linie[i - 1]!, b.linie[i]!];
+    const [ux, uy, uz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const l2 = ux * ux + uy * uy + uz * uz || 1e-9;
+    const f = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy + (p[2] - a[2]) * uz) / l2));
+    const e = (a[0] + ux * f - p[0]) ** 2 + (a[1] + uy * f - p[1]) ** 2 + (a[2] + uz * f - p[2]) ** 2;
+    if (e < d - 1e-6) {
+      d = e;
+      best = f > 0.8 && i + 1 < b.linie.length ? i + 1 : i;
+    }
+  }
+  return b.linie[best]!;
+}
+
+
