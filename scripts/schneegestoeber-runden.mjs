@@ -2,6 +2,7 @@
  * Viele reine Bot-Runden von „Schneegestöber“ mit Kennzahlen (docs/spiele/schneegestoeber.md).
  * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze] [Squad-Größen, z. B. 2,4] [Spielart] [Menschen]
  * Spielarten: klassisch (Standard), kurz, koop. „Menschen“ zählt nur bei koop (Standard 1): So viele Figuren gelten als Menschen, gespielt von Bots der Stufe „mittel“ (MENSCHEN=schwer ändert das); die Stufe gilt den Bot-Squads.
+ * AB=20 beginnt beim Startwert 20 statt 0, damit sich lange Messungen in kurze Läufe teilen lassen.
  * ZEITEN=1 nennt die Dauer jeder Runde, PLAN=0 überspringt die Regeln der Aufstellung (Plätze), ORTE=1 die Stellen, an denen jemand festhängt, ORTSZEIT=1 zählt je Ort Ausschnitte, Landungen und Laufzeit.
  * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen Ausschnitt von 2 km, mit 32 von 2,8 km Kantenlänge), achalm (8 oder 16 Plätze), lichtenstein (16 oder 32 Plätze).
  */
@@ -16,6 +17,7 @@ const server = await createServer({ root, configFile: false, logLevel: 'error', 
 const G = await server.ssrLoadModule('/packages/worlds/schneegestoeber/src/index.ts');
 
 const per = Number(process.argv[2] ?? 67);
+const first = Number(process.env.AB ?? 0);
 const level = process.argv[3] ?? 'mittel';
 const map = G.mapById(process.argv[4] ?? 'graukarte-1km');
 if (!map) throw new Error('Unbekannte Karte');
@@ -46,7 +48,7 @@ for (const squadSize of (coop ? '4' : (process.argv[6] ?? '1,2,4')).split(',').m
   const times = [];
   /** Rückkehr: Ausgeschiedene in den Sturmschritten 1–3, liegen gebliebene Mützen, eingesammelte Mützen, Rückkehren. */
   const back = { early: 0, left: 0, caps: 0, returns: 0 };
-  for (let i = 0; i < per; i += 1) {
+  for (let i = first; i < first + per; i += 1) {
     const s = G.createRound({ seed: `lauf-${squadSize}-${i}`, squadSize, botLevel: level, map, slots, mode, ...(coop ? { players: Array.from({ length: plan.people }, (_, m) => `m${m}`) } : {}) });
     const bots = s.figures.map((f) => Object.assign(G.botFor(s, f), f.by && process.env.MENSCHEN ? { level: process.env.MENSCHEN } : {}));
     for (const p of map.places) if (G.inArea(s.area, p)) visits[p.id].rounds += 1;
