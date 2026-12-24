@@ -15,6 +15,7 @@ import { QUIET_TEXT, clearPendingVillage, readPendingVillage, villageTools } fro
 import { useClassVillage } from '../../lib/useClassVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
+import { useFeldflur } from './useFeldflur';
 import { useStadtTische } from '../stadt/useStadtTische';
 import { StadtChat } from './StadtChat';
 import { loadSources } from '../../lib/learnSources';
@@ -544,6 +545,18 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
     },
     [connection, openDorfFenster, stadtFenster.open],
   );
+  /** Feldflur: vom Schild zur Hof-Seite; der Rückweg bleibt gemerkt, die Figur steht danach wieder am Südtor. */
+  const hofOeffnen = useCallback(() => {
+    try {
+      sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+    } catch {
+      /* ohne Speicher kein Rückweg */
+    }
+    ankunftMerken('feldflur');
+    connection?.leave();
+    navigate(paths.hof);
+  }, [connection]);
+  const feld = useFeldflur(stadt, hofOeffnen);
   const board = useMemo(() => (tableRooms && openRooms ? boardEntries(openRooms) : []), [openRooms, tableRooms]);
   const boardTables = useMemo(
     () => (tableRooms ? dorfTische().map((tisch) => ({ game: tisch.game, name: tisch.name, rubrik: tisch.rubrik ?? '', text: tableStatus(openRooms, tisch.game, tisch.min, tisch.max).text })) : []),
@@ -806,6 +819,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         {...(stadt && typeof window !== 'undefined' && window.matchMedia?.(ladeEinladung() ? '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)' : '(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
         {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
         {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
+        {...(stadt ? { feld } : {})}
         {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
