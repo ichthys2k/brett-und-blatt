@@ -942,7 +942,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       stadtFokus.current.pos[1] = fy;
       stadtFokus.current.pos[2] = fz;
     }
-    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Ostschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
+    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Nordschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
     let tor: TorNah | null = null;
     if (flug || fahrt) {
       // Unterwegs ist nichts in Reichweite.

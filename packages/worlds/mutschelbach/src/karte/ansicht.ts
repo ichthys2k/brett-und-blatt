@@ -3,19 +3,14 @@
  * eigene Pfeil. Für Minikarte und große Karte gleich. Dazu die Grenzen fürs Verschieben und Zoomen.
  */
 import { drawMapMarker, drawSelfArrow } from '@brett-und-blatt/hud';
-import { ALT_GRENZE, FERN_GEBIETE } from '../ferne';
 import { landschaftAn } from '../landschaften';
+import { WELT_R } from '../spec';
 import { stadtteilAt } from '../stadtteile';
 import type { KartenKacheln, Sicht } from './kacheln';
 import { maleEintraege, sichtbareEintraege, type KartenEintrag } from './namen';
 
-/** Die ganze begehbare Welt samt Rand, aus den Weltdaten. */
-export const WELT_KARTE = {
-  x0: Math.min(-ALT_GRENZE, ...FERN_GEBIETE.map((r) => r.x0)),
-  z0: -ALT_GRENZE,
-  x1: Math.max(ALT_GRENZE, ...FERN_GEBIETE.map((r) => r.x1)),
-  z1: Math.max(ALT_GRENZE, ...FERN_GEBIETE.map((r) => r.z1)),
-} as const;
+/** Die ganze Welt samt Meer um die Küste. */
+export const WELT_KARTE = { x0: -WELT_R, z0: -WELT_R, x1: WELT_R, z1: WELT_R } as const;
 export const MPP_MIN = 0.08;
 export const MPP_MAX = 13;
 

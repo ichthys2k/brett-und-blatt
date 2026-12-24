@@ -40,19 +40,27 @@ function smooth(a: number, b: number, v: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Radius der Küste in Richtung `(x, z)`; im Süden liegt sie jenseits der begehbaren Welt. */
-function kueste(seed: number, x: number, z: number, r: number): number {
-  // Rauschen auf einem Kreis, damit die Küste nur von der Richtung abhängt.
+/**
+ * Abstand zur Küste in Metern (positiv: draußen im Meer). Die Welt ist eine verrauschte Scheibe, an der im Süden eine
+ * rundliche Halbinsel mit Albpass und Savanne hängt; dazwischen, im Südwesten und Südosten, greifen Buchten ins Land.
+ */
+function vorDerKueste(seed: number, x: number, z: number): number {
+  const r = Math.hypot(x, z);
+  if (r < 1800) return -1000;
+  // Rauschen auf einem Kreis, damit der Radius der Scheibe nur von der Richtung abhängt.
   const [u, v] = [(x / r) * 2000, (z / r) * 2000];
-  return 2330 + 420 * (valueNoise(seed + 111, u, v, 520) - 0.5) + 160 * (valueNoise(seed + 112, u, v, 170) - 0.5) + 1500 * smooth(500, 1200, z);
+  const scheibe = r - (2330 + 420 * (valueNoise(seed + 111, u, v, 520) - 0.5) + 160 * (valueNoise(seed + 112, u, v, 170) - 0.5));
+  const rauschen = 240 * (valueNoise(seed + 118, x, z, 280) - 0.5) + 100 * (valueNoise(seed + 119, x, z, 110) - 0.5);
+  const halbinsel = (Math.hypot((x + 200) / 1450, (z - 1700) / 1650) - 1) * 1450 + rauschen;
+  // Weich vereinigt, damit am Ansatz keine Ecke bleibt.
+  const t = Math.max(0, 160 - Math.abs(scheibe - halbinsel)) / 160;
+  return Math.min(scheibe, halbinsel) - t * t * 40;
 }
 
 /** Küste: Jenseits davon fällt der Boden ins Meer. */
 export function mitKueste(seed: number, x: number, z: number, h: number): number {
-  const r = Math.hypot(x, z);
-  if (r < 1800) return h;
-  const k = kueste(seed, x, z, r);
-  return h + (-7 - h) * smooth(k - 130, k + 50, r);
+  const d = vorDerKueste(seed, x, z);
+  return d <= -130 ? h : h + (-7 - h) * smooth(-130, 50, d);
 }
 
 /** Die vier Richtungen der Grate zwischen den Ländern (NW, NO, SO, SW). */
@@ -80,8 +88,7 @@ export function gratHoehe(seed: number, x: number, z: number, pass: number): num
   }
   if (p <= 0) return 0;
   const hoch = 58 + 30 * valueNoise(seed + 115, x, z, 70);
-  const k = kueste(seed, x, z, r);
-  return p * hoch * smooth(HEIM_R, HEIM_R + 50, r) * smooth(16, 75, pass) * smooth(12, 80, echazDistance(x, z)) * (1 - smooth(k - 200, k, r));
+  return p * hoch * smooth(HEIM_R, HEIM_R + 50, r) * smooth(16, 75, pass) * smooth(12, 80, echazDistance(x, z)) * (1 - smooth(-200, 0, vorDerKueste(seed, x, z)));
 }
 
 /** Bodenfarbe und Stärke der vier Himmelsrichtungen (Norden, Osten, Süden, Westen): die Töne der Länder dort. */

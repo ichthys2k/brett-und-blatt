@@ -2,7 +2,7 @@
  * Geländebild der Karte: je Bildpunkt Bodenart und Landschaftsfarbe wie im Spiel (`gelaende.ts`), Wasser nach Tiefe,
  * Schummerung, Höhenlinien und in der Nahansicht eine Körnung je Bodenart. Rein, ohne three und DOM; Norden (−z) ist oben.
  */
-import { ALT_GRENZE, FERN_GEBIETE } from '../ferne';
+import { WELT_GRENZE } from '../ferne';
 import { bodenFarbe } from '../gelaende';
 import { hash2, seedNumber, valueNoise } from '../rng';
 import { WASSER_Y, type Relief } from '../relief';
@@ -21,9 +21,7 @@ export interface Ausschnitt {
 
 /** Wie blass ein Punkt ist: in der begehbaren Welt gar nicht, dahinter weich bis zum Papierton. */
 function blaesse(x: number, z: number): number {
-  let d = Math.hypot(Math.max(Math.abs(x) - ALT_GRENZE, 0), Math.max(Math.abs(z) - ALT_GRENZE, 0));
-  for (const r of FERN_GEBIETE) d = Math.min(d, Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1)));
-  return Math.min(1, d / 220);
+  return Math.min(1, Math.hypot(Math.max(Math.abs(x) - WELT_GRENZE, 0), Math.max(Math.abs(z) - WELT_GRENZE, 0)) / 220);
 }
 
 const misch = (a: number, b: number, t: number): number => a + (b - a) * t;
