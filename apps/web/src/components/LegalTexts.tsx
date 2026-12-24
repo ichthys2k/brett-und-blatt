@@ -123,7 +123,7 @@ export function PushPrivacy() {
       <p>
         Die Daten bleiben, bis du die Hinweise ausschaltest, bis der Push-Dienst das Abo als ungültig meldet oder bis das Turnier (30 Tage nach seinem Ende, Ligen
         nach einem Jahr) bzw. der Raum (Fernpartien 30 Tage nach der letzten Aktivität) gelöscht wird. Widerrufen kannst du jederzeit: in der App mit „Hinweise sind an –
-        ausschalten“ (in einem Turnier, in einer Fernpartie oder unter „Optionen“) und in den Einstellungen deines Browsers. Auf deinem Gerät merkt sich die App nur,
+        ausschalten“ (in einem Turnier, in einer Fernpartie oder unter „Einstellungen“) und in den Einstellungen deines Browsers. Auf deinem Gerät merkt sich die App nur,
         dass du Hinweise wünschst (Local Storage); das Abo selbst verwaltet dein Browser.
       </p>
       <p>

@@ -74,6 +74,8 @@ button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
 .degg-tale { font-size: 17px; font-style: italic; }
 :root .degg-root .degg-choice { flex: none; width: min(100%, 320px); min-height: 44px; padding: 6px 12px; font-weight: 700; }
 .degg-choice[aria-disabled='true'] { opacity: 0.5; }
+.degg-grades { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 8px; width: min(100%, 22rem); }
+:root .degg-root .degg-grades > .degg-choice { width: 100%; }
 .degg-choice[data-hint], .degg-snack[data-hint] { outline: 4px solid #3b8fe0; }
 .degg-offers { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 12px 8px; width: 100%; padding-top: 8px; }
 .degg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 14px 8px; padding: 10px 6px; }

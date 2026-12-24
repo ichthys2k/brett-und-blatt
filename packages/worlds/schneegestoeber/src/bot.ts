@@ -18,6 +18,8 @@ import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
 export interface BotMind {
   id: number;
   level: BotLevelId;
+  /** Faktoren auf Streuung und Reaktionszeit der Stufe (Ausgleich im gemeinsamen Spiel gegen Bots). */
+  edge: Pick<T.FoeStart, 'spread' | 'think'>;
   rng: Rng;
   /** Gemeinsame Startwerte für die Landewahl: des Squads und der Runde. */
   squadRoll: number;
@@ -74,9 +76,9 @@ interface Trail {
 }
 type Spot = Vec2 & { y?: number };
 
-export function createBot(seed: string, id: number, squad: number, level: BotLevelId): BotMind {
+export function createBot(seed: string, id: number, squad: number, level: BotLevelId, edge: BotMind['edge'] = T.EVEN_FOES): BotMind {
   return {
-    id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(), roundRoll: Rng.fromSeed(seed, 'landung').next(),
+    id, level, edge, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(), roundRoll: Rng.fromSeed(seed, 'landung').next(),
     nextThink: 0, held: {}, target: null, targetLeft: 0, targetSeen: 0, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, trail: null, path: null, loot: null, skip: new Set(), cover: { until: 0, again: 0 }, zone: -1, follow: false, dodged: -1, ride: null, rideAgain: 0, duds: new Set(), jam: null, out: null, roundabout: 0, around: 0,
   };
 }
@@ -478,6 +480,9 @@ function strollTo(view: SquadView, mind: BotMind, me: Figure): Vec2 {
   return dist(p, n) > n.r ? { x: n.x + Math.cos(a) * n.r * 0.5, z: n.z + Math.sin(a) * n.r * 0.5 } : p;
 }
 
+/** Ausgleich, der gerade gilt: im ersten Sturmschritt noch keiner. */
+const edgeOf = (view: SquadView, mind: BotMind): BotMind['edge'] => (view.storm.step >= T.COOP_SHARP_FROM ? mind.edge : T.EVEN_FOES);
+
 function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const tune = T.BOT_TUNE[mind.level];
   mind.trail = null;
@@ -562,14 +567,15 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   // Werfen mit Vorhalt.
   if (foe && armed && me.shield < 0 && near <= tune.range * (launcher(me).maxSpeed / HAND.maxSpeed)) {
     const speed = launcher(me).maxSpeed;
+    const spread = tune.spread * edgeOf(view, mind).spread;
     const before = mind.seen.get(foe.id);
     const dt = before ? (view.tick - before.tick) * T.DT : 0;
     const vx = before && dt > 0 && dt < 1 ? (foe.x - before.x) / dt : 0;
     const vz = before && dt > 0 && dt < 1 ? (foe.z - before.z) / dt : 0;
     const fly = near / speed;
     const aim = { x: foe.x + vx * fly, z: foe.z + vz * fly };
-    const yaw = yawTo(me, aim) + (mind.rng.next() * 2 - 1) * tune.spread;
-    const pitch = Math.max(0, arc(dist(me, aim), foe.y - me.y - 0.6, speed) + (mind.rng.next() - 0.5) * tune.spread * 0.5);
+    const yaw = yawTo(me, aim) + (mind.rng.next() * 2 - 1) * spread;
+    const pitch = Math.max(0, arc(dist(me, aim), foe.y - me.y - 0.6, speed) + (mind.rng.next() - 0.5) * spread * 0.5);
     out.look = yaw;
     out.throw = { yaw, pitch, power: 1 };
   } else if (foe) out.look = yawTo(me, foe);
@@ -679,7 +685,7 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
   }
 
   if (view.tick < mind.nextThink) return follow(mind, me, sledOf(view.sleds, me), view.tick);
-  mind.nextThink = view.tick + Math.max(1, Math.round((tune.think + mind.rng.next() * 0.1) / T.DT));
+  mind.nextThink = view.tick + Math.max(1, Math.round((tune.think * edgeOf(view, mind).think + mind.rng.next() * 0.1) / T.DT));
   const input = decide(view, mind, me);
   for (const o of view.others) mind.seen.set(o.id, { x: o.x, z: o.z, tick: view.tick });
   mind.last = { x: me.x, z: me.z };
@@ -690,7 +696,10 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
 }
 
 /** Der Bot für eine Figur. Gemeinsam gegen Bots landen Verbündete am selben Ort, und im Team spielt er auf fester Stufe. */
-export const botFor = (s: RoundState, f: Figure): BotMind => createBot(s.seed, f.id, teamOf(s, f.squad), f.squad < s.allies ? T.COOP_MATE_LEVEL : s.botLevel);
+export function botFor(s: RoundState, f: Figure): BotMind {
+  if (f.squad < s.allies) return createBot(s.seed, f.id, teamOf(s, f.squad), T.COOP_MATE_LEVEL);
+  return createBot(s.seed, f.id, f.squad, s.botLevel, T.coopStart(s.allies, s.squads.length, 0).foes);
+}
 
 /** Bots für alle Plätze ohne Mensch. */
 export function createBots(s: RoundState): BotMind[] {

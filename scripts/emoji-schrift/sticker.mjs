@@ -12,6 +12,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { MOTIVE } from './sticker-motive.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ziel = join(root, 'apps/web/src/assets/schrift');
@@ -76,6 +77,7 @@ export const STICKER = {
   '⏳': r(20, 6, 60, 12, WOOD, 4) + r(20, 82, 60, 12, WOOD, 4) + p('M28 18H72Q72 40 56 50Q72 60 72 82H28Q28 60 44 50Q28 40 28 18Z', '#cfeaf7') + p('M38 30H62L50 44Z', GOLD) + p('M36 80 50 66 64 80Z', GOLD),
   '👥': c(68, 32, 16, BLUE) + p('M46 84Q46 52 68 52Q92 52 92 84Z', BLUE) + c(34, 36, 19, RED) + p('M8 92Q8 58 34 58Q60 58 60 92Z', RED),
   '🎲': r(12, 12, 76, 76, CREAM, 18) + [[32, 32], [68, 32], [50, 50], [32, 68], [68, 68]].map(([x, y]) => `<circle fill="${INK}" cx="${x}" cy="${y}" r="8"/>`).join(''),
+  ...MOTIVE,
 };
 
 /** Ein Aufkleber als SVG mit weißem Rand, 128 px groß. */

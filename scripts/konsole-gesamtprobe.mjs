@@ -90,7 +90,10 @@ const PAGES = [
   ['Ich · Klassen-Login', '#/anmelden'],
   ['Ich · Schulgerät', '#/anmelden/schule/%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6'],
   ['Ich · Karte einlösen', '#/rettung/ABCDEFGHJKLMNPQR'],
-  ['Ich · Optionen', '#/ton'],
+  ['Ich · Einstellungen', '#/ton'],
+  ['Ich · Einstellungen Ton', '#/ton?bereich=sound'],
+  ['Ich · Einstellungen Aussehen', '#/ton?bereich=look'],
+  ['Ich · Einstellungen Bedienung', '#/ton?bereich=input'],
   ['Ich · Impressum', '#/impressum'],
   ['Ich · Datenschutz', '#/datenschutz'],
 ];

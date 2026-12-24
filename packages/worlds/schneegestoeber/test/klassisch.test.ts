@@ -11,13 +11,15 @@ beforeAll(loadUrach);
  * vom Stand vor den Spielarten (23.12.2026). Wer die Regeln oder Bots der klassischen Runde absichtlich ändert, trägt neue ein.
  * Neu seit „Bots hängen nicht fest“ (23.12.2026): „Uracher Kessel, 16 zu viert“ (zwei Bots kamen ihrem Streifziel über eine Minute lang
  * nicht näher und nehmen jetzt ein neues) und „Graukarte, 32 zu zweit“ (ein Streifziel lag in einem Kasten).
+ * Neu seit 24.12.2026: beide Runden im Uracher Kessel, weil ein Fund in der Ruine nicht mehr in der Mauer liegt, sondern daneben. Der
+ * Verlauf ist sonst gleich.
  */
 const print = (s: RoundState): string =>
   createHash('sha256').update(JSON.stringify([s.tick, s.rng, s.winner, s.stats, s.squads, s.storm, s.figures, s.items, s.sleds, s.drops, s.area, s.ship])).digest('hex').slice(0, 16);
 
 const CASES: readonly [name: string, map: MapSpec, slots: number, squadSize: SquadSize, tick: number, hash: string][] = [
-  ['Uracher Kessel, 16 allein', URACHER_KESSEL, 16, 1, 13855, 'd9469c2b2e944a1c'],
-  ['Uracher Kessel, 16 zu viert', URACHER_KESSEL, 16, 4, 18281, '30151520ac2afc9d'],
+  ['Uracher Kessel, 16 allein', URACHER_KESSEL, 16, 1, 13855, '8aafaf532939ab25'],
+  ['Uracher Kessel, 16 zu viert', URACHER_KESSEL, 16, 4, 18281, 'ff8c729e08e2010b'],
   ['Graukarte, 32 zu zweit', GRAUKARTE_1KM, 32, 2, 16164, 'a033dba5874d2e86'],
 ];
 
