@@ -1481,6 +1481,7 @@ const de = {
   'story.back': 'Alle Geschichten',
   'story.next': 'Weiter',
   'story.right': 'Richtig!',
+  'story.world': 'Zur Welt',
   'story.stamps': 'Stempel aus Geschichten',
   'quests.toLocks': 'Zu den Schlössern',
   'quests.toStand': 'Zum Mutschelstand',

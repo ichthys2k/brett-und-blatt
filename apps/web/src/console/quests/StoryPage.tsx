@@ -19,6 +19,9 @@ import {
 } from '@brett-und-blatt/quests';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
+import { ankunftMerken } from '../../lib/mutschelbachPortale';
+import { navigate, paths } from '../../lib/router';
+import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { passBook } from '../../lib/passes';
 import { loadStory, saveStory, storyMatch, useStory } from '../../lib/questStory';
 import { LockProgress } from './LockProgress';
@@ -40,6 +43,20 @@ export function StoryPage() {
   );
 }
 
+/** „Zur Welt ›“: Die Mühle steht in Mutschelbach (Etappe 2); man kommt direkt davor an. */
+function WorldLink({ chapter }: { chapter: StoryChapter }) {
+  if (chapter.id !== 'muehle') return null;
+  const go = () => {
+    ankunftMerken('muehle');
+    navigate(paths.world(LOBBY_WORLD_ID));
+  };
+  return (
+    <KnsButton size="l" onClick={go}>
+      {t('story.world')} ›
+    </KnsButton>
+  );
+}
+
 function progressLabel(chapter: StoryChapter, state: StoryFacts): string {
   const { done, total } = chapterProgress(chapter, state);
   return t('story.progress', { n: done, total });
@@ -57,6 +74,7 @@ function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: S
       <KnsButton variant={open ? 'primary' : 'secondary'} size="l" onClick={onOpen}>
         {!chapterStarted(chapter, state) ? t('story.start') : open ? t('story.resume') : t('story.look')}
       </KnsButton>
+      <WorldLink chapter={chapter} />
     </KnsSection>
   );
 }
@@ -129,12 +147,13 @@ function StoryPlayer({ chapter, state, onBack }: { chapter: StoryChapter; state:
       )}
       <div className="kns-story-bar">
         <KnsButton onClick={onBack}>‹ {t('story.back')}</KnsButton>
+        <WorldLink chapter={chapter} />
       </div>
     </>
   );
 }
 
-function StepStage({ chapter, step, state, onHold, onNext }: { chapter: StoryChapter; step: StoryStep; state: StoryFacts; onHold: () => void; onNext: () => void }) {
+export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: StoryChapter; step: StoryStep; state: StoryFacts; onHold: () => void; onNext: () => void }) {
   const [attempt, setAttempt] = useState(0);
   const [note, setNote] = useState<{ right: boolean; text: string } | null>(null);
   const done = state.facts[stepFact(chapter.id, step.id)] !== undefined;

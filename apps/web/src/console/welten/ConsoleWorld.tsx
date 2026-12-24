@@ -15,6 +15,8 @@ import { QUIET_TEXT, clearPendingVillage, readPendingVillage, villageTools } fro
 import { useClassVillage } from '../../lib/useClassVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
+import MuehleFenster from './MuehleFenster';
+import { useMuehle } from './useMuehle';
 import { useStadtTische } from '../stadt/useStadtTische';
 import { StadtChat } from './StadtChat';
 import { loadSources } from '../../lib/learnSources';
@@ -122,6 +124,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   const tradeOn = useFeature('welten-tausch');
   const playerFigure = useFigure();
   const questChip = useWorldQuestChip(worldId);
+  // Die Mühle an der Echaz (#2452): Geschichte in der Stadt.
+  const muehle = useMuehle(worldId === LOBBY_WORLD_ID);
   const brezelbachBuildings = useMemo(() => {
     try {
       const state = loadBrezelbach();
@@ -805,7 +809,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
         {...(stadt && typeof window !== 'undefined' && window.matchMedia?.(ladeEinladung() ? '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)' : '(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
         {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
-        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
+        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: muehle.story, overlayOpen: muehle.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
         {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
@@ -833,6 +837,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         />
       )}
       {klassenDorf.window}
+      {muehle.fenster && (
+        <MuehleFenster station={muehle.fenster.station} step={muehle.fenster.step} onClose={muehle.schliessen} />
+      )}
       {figureInvite.window}
       {weltOrte.fenster && !weltOrte.vr && (
         <Suspense fallback={null}>

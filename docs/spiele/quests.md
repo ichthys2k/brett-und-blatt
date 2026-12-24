@@ -125,7 +125,16 @@ Etappe 1: Kapitel als Text im Quest-Buch, Seite „Geschichten“ (`?seite=gesch
 - **Eigener Pass-Block `geschichten`**, nicht im Block `quests`: `sanitizeQuestState` verwirft unbekannte Felder, eine ältere Fassung hätte den Stand beim Abgleich abgeschnitten. Unbekannte Blöcke fasst sie dagegen nicht an (der Server sieht nur verschlüsselte Ablagen, ohne Namensliste). Neues kommt nur als weiterer Fakt dazu, nie als neues Feld.
 - **Gäste** spielen alles, gespeichert wird nichts.
 - **Erstes Kapitel** „Die Mühle an der Echaz“ (Mathe 5/6, Niveau M): Brüche ergänzen und addieren; Wahl zwischen Schaufeln (Bretter) und Zahnrädern (gemeinsames Vielfaches); eine Woche später fragt Bäckerin Gans nach der halben Menge. Niveaus G und E fehlen noch.
-- **Für Etappe 2:** `openSteps`, `stepStatus`, `completeStep`, `solveStoryTask`, `visibleLines`, `nextTask`; in der Web-App `useStory`, `saveStory`, `storyMatch`, `reportStoryWorldEvent` (`apps/web/src/lib/questStory.ts`). Welt-Ereignisse: `muehle:biber`, `muehle:rad`, `muehle:pegel`, `muehle:schieber`.
+- **Schnittstelle:** `openSteps`, `stepStatus`, `completeStep`, `solveStoryTask`, `visibleLines`, `nextTask`; in der Web-App `useStory`, `saveStory`, `storyMatch`, `reportStoryWorldEvent` (`apps/web/src/lib/questStory.ts`).
+
+### Etappe 2: die Mühle in Mutschelbach
+
+- **Ort:** Wassermühle am Nordufer der Echaz, Haus um x 118 / z 279, Wasserlinie z 283 (`packages/worlds/mutschelbach/src/muehle.ts`, `MUEHLE_PLAETZE`: Ausweichplätze x 134 und -175). Die Mühle steht nicht in `welt.teile` und wird nie gespeichert: Ist der Platz bebaut oder umgeformt (Bauwerke, Blocker, Wesen, Terraforming aus `WeltBau`), rückt sie zum nächsten Platz oder fehlt. Pflanzen der Aue in ihrer Fläche werden nur nicht gezeichnet.
+- **Fünf Stellen** (Baumeister Biber, Mühlrad, Pegel, Schieber, Bäckerin Gans nach dem Finale): in der Nähe ein Band mit Knopf (`E`, Controller, Finger), das dieselbe Schritt-Ansicht (`StepStage`) als Fenster über der Welt öffnet. Ansehen und Ansprechen melden `muehle:biber`, `muehle:rad`, `muehle:pegel`, `muehle:schieber`.
+- **Wegweiser:** gelbe Zeichen über den Stellen mit offenem Schritt, Zielpunkte auf der Minikarte, nächster Schritt unter der Ortsanzeige, Schnellreise „Mühle an der Echaz“. Bei ausgeblendetem Quest-Buch entfallen Zeichen und Zeile.
+- **Folge:** Das Rad steht bis zum Finale still und dreht sich danach, mit Festwimpeln; nur für die eigene Person, nichts davon geht an Server oder Raum. Bei „Bewegung reduzieren“ steht das Rad.
+- **Trennung:** Das Welt-Paket kennt kein Quest-Paket; `apps/web/src/lib/muehleWelt.ts` (Schritt → Stelle), `console/welten/useMuehle.ts` und `MuehleFenster.tsx` verbinden beides. Einstieg aus dem Quest-Buch mit „Zur Welt ›“.
+- **Offen:** Quest-Anzeige im HUD (`QuestChip`) fehlt, weil sie im HUD von Mutschelbach im Querformat am Handy keinen Platz hat (HUD 8); VR ist nicht geprüft.
 
 ## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)
 
