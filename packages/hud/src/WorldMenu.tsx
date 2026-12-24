@@ -1,15 +1,17 @@
 import { Icon, KnsDialog, KnsSection, useInputIntent, useWorldIntentGuard } from '@brett-und-blatt/ui';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LayoutPicker } from './LayoutPicker';
 import { WORLD_MENU_TITLES, padKeyRows, playHudSound, sortMenuSections, type PadRow, type WorldMenuSectionKind } from './light';
 import { useHud } from './HudRoot';
 import { useHudPrefs } from './prefsStore';
 import { modalOpen } from './useHudPad';
+import { WorldMenuApp } from './worldMenuApp';
 
 /*
  * Weltmenü (Vorhaben #1964, G1 #1966): Statt einer Kopfzeile je Welt bleibt oben links nur ein kleiner Knopf „Menü“
- * mit „Zurück“ daneben. Das Menü ist ein Konsolen-Fenster (`KnsDialog`, Fokusfalle, B schließt, Controller wie jedes
+ * mit „Zurück“ daneben. Das Menü ist aufgebaut wie überall (Dezember 2026): erst die Sachen der Welt, dann
+ * Schnellschalter und „Einstellungen“ der App (`WorldMenuApp`), ganz unten „Verlassen“. Es ist ein Konsolen-Fenster (`KnsDialog`, Fokusfalle, B schließt, Controller wie jedes
  * Fenster) mit Abschnitten, die die Welt per Props füllt: Kamera, Figur, Touch, Online-Raum, Neu starten und eigene
  * Einträge; „Knöpfe am Bildschirm“ (`LayoutPicker`) gibt es dadurch in jeder Welt. Escape (ohne Mausfang) und die
  * Start-Taste öffnen und schließen es. In Welten mit `HudRoot` liegt der Knopf in der Zone `menuButton`, sonst setzt
@@ -106,6 +108,8 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
   }, []);
   useWorldIntentGuard();
   const hud = useHud();
+  const { Settings } = useContext(WorldMenuApp);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // In der HUD-Zone entscheidet die Form (Handy: nur Symbole), sonst die Fensterbreite.
   const showsKeys = Boolean(hud.rects.menuButton) && (hud.device === 'keyboard' || hud.device === 'mouse');
   const small = compact ?? (hud.rects.menuButton ? hud.form === 'phone-portrait' || hud.form === 'phone-landscape' : phone);
@@ -167,7 +171,8 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
   return (
     <>
       {buttons}
-      {open && typeof document !== 'undefined' && createPortal(<WorldMenuDialog title={title} subtitle={subtitle} onBack={onBack} backLabel={backLabel} sections={sections} layout={layout} onClose={() => setOpen(false)} />, portalTarget(hud.portal))}
+      {open && typeof document !== 'undefined' && createPortal(<WorldMenuDialog title={title} subtitle={subtitle} onBack={onBack} backLabel={backLabel} sections={sections} layout={layout} onClose={() => setOpen(false)} onSettings={Settings ? () => { setOpen(false); setSettingsOpen(true); } : undefined} />, portalTarget(hud.portal))}
+      {settingsOpen && Settings && typeof document !== 'undefined' && createPortal(<Settings onClose={() => setSettingsOpen(false)} />, portalTarget(hud.portal))}
     </>
   );
 }
@@ -180,21 +185,25 @@ export interface WorldMenuDialogProps {
   sections: readonly WorldMenuSection[];
   layout?: boolean;
   onClose: () => void;
+  /** Zeile „Einstellungen“ (nur, wenn die App welche mitgibt). */
+  onSettings?: () => void;
 }
 
 /** Das Fenster des Weltmenüs (auch allein für die Schauseite). */
-export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück', sections, layout = true, onClose }: WorldMenuDialogProps) {
+export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück', sections, layout = true, onClose, onSettings }: WorldMenuDialogProps) {
+  const { Quick } = useContext(WorldMenuApp);
   const [prefs, setPrefs] = useHudPrefs();
   const { spec, mode } = useHud();
   // Seite „Tasten“ (#1964): die Controller-Belegung der Welt, aus der HudSpec erzeugt (nur in Welten mit `HudRoot`).
   const padRows = spec && mode !== undefined ? padKeyRows(spec, mode) : [];
   const all: WorldMenuSection[] = [
-    { id: 'back', items: [{ id: 'back', label: backLabel, hint: 'Welt verlassen', onSelect: onBack, attrs: { 'data-hud-menu-back': '' } }] },
     ...sections.filter((s) => s.id !== 'back' && (s.items.length > 0 || s.id === 'layout')),
     ...(padRows.length > 0 && !sections.some((s) => s.id === 'keys') ? [{ id: 'keys', items: [{ id: 'keys', label: 'Tasten', content: <PadKeysList rows={padRows} /> }] }] : []),
   ];
   if (layout && !all.some((s) => s.id === 'layout')) all.push({ id: 'layout', items: [] });
   const ordered = sortMenuSections(all);
+  // „Verlassen“ steht wie in jedem Menü ganz unten.
+  const leave: WorldMenuItem = { id: 'back', label: backLabel === 'Zurück' ? 'Verlassen' : backLabel, onSelect: onBack, attrs: { 'data-hud-menu-back': '' } };
   // Klang: Öffnen ja, Schließen bewusst nicht; Fokuswechsel nur per Controller/Tastatur (`:focus-visible`), höchstens alle 60 ms.
   useEffect(() => {
     const openedAt = Date.now();
@@ -231,6 +240,22 @@ export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück'
           </div>
         </KnsSection>
       ))}
+      {Quick && <Quick />}
+      {onSettings && (
+        <KnsSection data-hud-menu-section="settings">
+          <button type="button" className="kns-row kns-row-button hud-menu-row" data-hud-menu-item="settings" onClick={onSettings}>
+            <RowText label="Einstellungen" />
+            <span className="kns-row-control" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        </KnsSection>
+      )}
+      <KnsSection data-hud-menu-section="back">
+        <div className="hud-menu-items">
+          <MenuRow item={leave} onClose={onClose} />
+        </div>
+      </KnsSection>
     </KnsDialog>
   );
 }

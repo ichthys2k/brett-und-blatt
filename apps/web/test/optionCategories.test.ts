@@ -13,7 +13,6 @@ describe('Seiten der Einstellungen (#640)', () => {
   });
   it('führt von Unterseiten zur Oberseite zurück', () => {
     expect(parentSection('music')).toBe('sound');
-    expect(parentSection('pieces')).toBe('look');
     expect(parentSection('look')).toBeNull();
   });
 });

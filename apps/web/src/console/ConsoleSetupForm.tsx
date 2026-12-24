@@ -1,10 +1,11 @@
 import { BOT_LEVELS, resolveOptions, ruleBadges, teamsFor, timePresetsOf, type TimePresetId, baseGameId } from '@brett-und-blatt/engine';
-import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, OwnWordsField, KnsStepperRow, RuleBadges, KnsTextRow, figureName } from '@brett-und-blatt/ui';
+import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, OwnWordsField, KnsStepperRow, RuleBadges, KnsTextRow, figureName, useInputSource } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
 import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../lib/activeCardSet';
 import { botAvatar, botName } from '../lib/botPortraits';
 import { describeTime, levelLabel } from '../lib/format';
+import { saveInputSettings, useInputSettings } from '../lib/inputSettings';
 import { passBook } from '../lib/passes';
 import { PIECE_GAMES } from '../lib/pieceGames';
 import { navigate, paths } from '../lib/router';
@@ -30,6 +31,9 @@ export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; ga
   const teamsInfo = teamsFor(info, draft.options, draft.seats.length);
   const visibleOptions = visibleOptionsOf(game, draft).filter((spec) => !spec.customUi);
   const passes = passBook.list();
+  const input = useInputSettings();
+  const { connectedGamepads } = useInputSource();
+  const hotSeat = connectedGamepads > 0 && draft.seats.filter((seat) => seat.kind === 'human').length > 1;
   return (
     <>
       <ConsoleCardSetNote gameId={info.id} />
@@ -48,6 +52,19 @@ export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; ga
         {info.players.min < info.players.max && <KnsStepperRow label={t('setup.playerCount')} value={draft.seats.length} min={info.players.min} max={info.players.max} onChange={setCount} />}
         {draft.seats.length === 2 && <KnsActionRow label={t('setup.swap')} action="⇅" onAction={() => update({ seats: [...draft.seats].reverse() })} />}
       </KnsSection>
+      {hotSeat && (
+        <KnsSection>
+          <KnsChoiceRow<'pass' | 'multi'>
+            label={t('input.hotSeat')}
+            value={input.hotSeatMode}
+            onChange={(hotSeatMode) => saveInputSettings({ hotSeatMode })}
+            choices={[
+              { value: 'pass', label: t('input.hotSeat.pass') },
+              { value: 'multi', label: t('input.hotSeat.multi') },
+            ]}
+          />
+        </KnsSection>
+      )}
       {draft.seats.map((seat, index) => {
         const seatLabel = ui.seatLabel(index, draft.seats.length);
         const team = teamsInfo ? index % teamsInfo.count : null;
