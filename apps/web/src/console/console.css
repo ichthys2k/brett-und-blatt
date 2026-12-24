@@ -5271,6 +5271,51 @@
   font-size: var(--kns-text);
 }
 
+/* Mehrere Klassen: Klassenstädte als Karten nebeneinander, die sich die Breite teilen. */
+:root[data-shell='console'] .kns-stadt-einstieg .kns-stadt-karten {
+  flex: 1 1 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  padding: 0;
+}
+
+:root[data-shell='console'] .kns-stadt-einstieg[data-stadt] .kns-stadt-karten .kns-tile {
+  width: 100%;
+  height: 100%;
+  min-height: calc(15 * var(--kns-u));
+  aspect-ratio: auto;
+  justify-content: center;
+  padding-top: calc(1.5 * var(--kns-u));
+}
+
+/* Bild über dem Namen statt dahinter: Klassennamen sind oft zweizeilig. */
+:root[data-shell='console'] .kns-stadt-einstieg[data-stadt] .kns-stadt-karten .kns-tile-art {
+  position: static;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: calc(6 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stadt-einstieg[data-stadt] .kns-stadt-karten .kns-tile-art :is(img, svg) {
+  height: 100%;
+  width: auto;
+}
+
+/* Im Hochformat sonst alles in einer Reihe: „In die Stadt“ oben, die Karten darunter in voller Breite. */
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-stadt-einstieg .kns-resume-actions:has(.kns-stadt-karten) {
+  flex-direction: column;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-stadt-einstieg .kns-resume-actions:has(.kns-stadt-karten) > * {
+  flex: 0 0 auto;
+}
+
+:root[data-shell='console'] .kns-stadt-einstieg .kns-stadt-karten .kns-tile-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* 3D-Welt im Vollbild (`data-welt-vollbild`, packages/welt3d): ohne Kopfleiste und Reiter, die Welt füllt den Schirm. */
 :root[data-shell='console'][data-welt-vollbild] .kns-bar,
 :root[data-shell='console'][data-welt-vollbild] .kns-subbar,
