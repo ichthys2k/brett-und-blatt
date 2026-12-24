@@ -42,3 +42,8 @@ export interface SpielAdapter<S, M> {
 
 export const KEIN = 0xff;
 export const platz = (p: number | null | undefined) => (p === null || p === undefined ? KEIN : p);
+
+/** „Rest beanspruchen“ (#2394) ist eine Abkürzung der Web-App, die das ROM nicht kennt: aus den Zuglisten nehmen. */
+export function ohneRestAnspruch<S, A, M extends { type: string }, G extends { legalMoves: (state: S, actor: A) => M[] }>(modul: G & { legalMoves: (state: S, actor: A) => M[] }): G {
+  return { ...modul, legalMoves: (state: S, actor: A) => modul.legalMoves(state, actor).filter((move) => move.type !== 'claimRest') };
+}
