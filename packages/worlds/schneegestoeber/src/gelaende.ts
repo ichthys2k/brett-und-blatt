@@ -44,11 +44,11 @@ export interface TileMesh {
 
 const SNOW = [0.93, 0.96, 0.985] as const;
 const SNOW_HIGH = [1, 1, 1] as const;
-const VALLEY = [0.83, 0.89, 0.93] as const;
-const WOOD = [0.29, 0.41, 0.4] as const;
-const ROCK = [0.55, 0.53, 0.5] as const;
-const TRAIL = [0.72, 0.64, 0.53] as const;
-const PLACE = { hot: [0.93, 0.78, 0.6], town: [0.74, 0.84, 0.92], village: [0.8, 0.89, 0.76] } as const;
+const VALLEY = [0.74, 0.83, 0.93] as const;
+const WOOD = [0.16, 0.36, 0.3] as const;
+const ROCK = [0.5, 0.42, 0.34] as const;
+const TRAIL = [0.7, 0.57, 0.42] as const;
+const PLACE = { hot: [0.96, 0.74, 0.52], town: [0.7, 0.82, 0.96], village: [0.86, 0.91, 0.98] } as const;
 
 const step01 = (a: number, b: number, v: number): number => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
