@@ -3,6 +3,8 @@ import { useEffect, type CSSProperties, useId, useMemo, useRef } from 'react';
 import { FIGURE_VIEWS, figureSvg, type FigureView } from './figureSvg';
 import { figureReduced } from './calm';
 import { gazeOffset, GAZE_MAX } from './gaze';
+import { paperClip } from './paperMotion';
+import { usePaperTurn } from './usePaperTurn';
 import { useFigureIdle } from './useFigureIdle';
 
 /*
@@ -40,6 +42,10 @@ export interface PlayerFigureProps {
   force?: boolean;
   label?: string;
   className?: string;
+  /** Rückansicht: Die Figur geht vom Betrachter weg. */
+  back?: boolean;
+  /** Wohin die Figur gewandt ist; −1 spiegelt sie. Ein Wechsel (auch von `back`) klappt die Papierfigur um. */
+  facing?: -1 | 1;
   /** Blickrichtung (#1585): -1…1, x nach rechts, y nach unten; die Augen gleiten ein paar Einheiten dorthin. */
   gaze?: { x: number; y: number };
   /** Meldet das Ende eines nicht endlosen Clips. */
@@ -141,7 +147,7 @@ export function playFigureClip(root: Element, clip: FigureClip, who: 'both' | 'p
   if (who !== 'pet') parts.push(['person', clip]);
   if (who !== 'person') parts.push(['pet', figureClipFor(clip.id, 'pet') ?? clip]);
   for (const [owner, played] of parts) {
-    for (const [bone, keys] of Object.entries(played.tracks)) {
+    for (const [bone, keys] of Object.entries(paperClip(played).tracks)) {
       if (!keys) continue;
       for (const element of root.querySelectorAll(`[data-who="${owner}"][data-bone="${bone}"]`)) {
         if (animatable(element)) running.push(element.animate(clipKeyframes(keys), { duration: played.ms, iterations: played.loops, easing: 'ease-in-out' }));
@@ -188,7 +194,7 @@ export function scheduleFigureEvents(clip: FigureClip, onEvent: (name: string) =
   };
 }
 
-export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip = 'stehen', mount, play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, rate, gait, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
+export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip = 'stehen', mount, play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, rate, gait, label, className, gaze, back = false, facing = 1, onDone, onEvent }: PlayerFigureProps) {
   const wanted = mountedClip(wantedClip, mount, who);
   const idling = useFigureIdle({ active: idle && wanted === 'stehen', who: who === 'pet' ? 'pet' : 'person' });
   const idleNow = idle && wanted === 'stehen';
@@ -198,7 +204,8 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip 
   const idPrefix = `fig${useId().replace(/[^a-z0-9]/gi, '')}`;
   // Klein dargestellt wird der Stanzrand breiter, sonst verschwindet er.
   const rim = typeof size === 'number' ? Math.min(1.6, Math.max(1, 90 / size)) : 1;
-  const markup = useMemo(() => figureSvg(spec, { person, pet, idPrefix, rim }), [spec, person, pet, idPrefix, rim]);
+  const shown = usePaperTurn(ref, back, facing, force);
+  const markup = useMemo(() => figureSvg(spec, { person, pet, idPrefix, rim, back: shown.back }), [spec, person, pet, idPrefix, rim, shown.back]);
   const done = useRef(onDone);
   done.current = idleNow ? idling.onDone : onDone;
   const event = useRef(onEvent);
@@ -241,7 +248,7 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip 
     };
   }, [markup, clip, play, loop, who, force, gait]);
   // Blinzeln: Eine ruhende Figur schließt alle 3–6 s kurz die Augen (das Gesicht `zu` blendet über das normale ein).
-  const resting = idle && clip === 'stehen' && who !== 'pet';
+  const resting = idle && clip === 'stehen' && !shown.back;
   useEffect(() => {
     const root = ref.current;
     if (!root || !resting || reduced()) return;
@@ -253,6 +260,8 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip 
         const blink = (elements: Element[], from: number, to: number) => elements.forEach((element) => element.animate([{ opacity: from }, { opacity: from }, { opacity: to }, { opacity: to }, { opacity: from }], { duration: BLINK_MS, easing: 'linear' }));
         blink(shut, 0, 1);
         blink(open, 1, 0);
+        // Das Tier hat kein zweites Gesicht: Seine Augen werden kurz zu Strichen.
+        for (const element of root.querySelectorAll('[data-eyes="pet"]')) if (animatable(element)) element.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.1)' }, { transform: 'scaleY(.1)' }, { transform: 'scaleY(1)' }], { duration: BLINK_MS, easing: 'linear' });
         next();
       }, BLINK_PAUSE[0] + Math.random() * (BLINK_PAUSE[1] - BLINK_PAUSE[0]));
     };
@@ -261,7 +270,7 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip 
   }, [markup, resting]);
   // Blick zum Ziel: CSS-Variablen am Bild, die eigene Gruppe `data-gaze` um die Augen verschiebt sich per CSS-Transform
   // (kein Konflikt mit Blinzeln und Clips, kein Neuzeichnen). Bei „Weniger Bewegung“ ohne Gleiten.
-  const look = gazeOffset(gaze, 1);
+  const look = gazeOffset(gaze && shown.facing < 0 ? { x: -gaze.x, y: gaze.y } : gaze, 1);
   const gazeStyle = gaze
     ? ({ '--gaze-x': look.x, '--gaze-y': look.y, '--gaze-person': GAZE_MAX.person, '--gaze-pet': GAZE_MAX.pet, '--gaze-ms': reduced() ? '0ms' : '150ms' } as CSSProperties)
     : undefined;
@@ -274,7 +283,7 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip 
       viewBox={box}
       width={size}
       // Nahansichten (Kopf, Körper, Füße) zeigen nur ihren Ausschnitt; in den anderen darf ein Sprung hinausragen.
-      style={{ ...gazeStyle, aspectRatio: `${w} / ${h}`, height: 'auto', overflow: ['head', 'body', 'feet', 'petHead'].includes(view) ? 'hidden' : 'visible' }}
+      style={{ ...gazeStyle, transform: shown.facing < 0 ? 'scaleX(-1)' : undefined, aspectRatio: `${w} / ${h}`, height: 'auto', overflow: ['head', 'body', 'feet', 'petHead'].includes(view) ? 'hidden' : 'visible' }}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
