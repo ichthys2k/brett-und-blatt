@@ -82,7 +82,7 @@ import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type 
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
-import { WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
+import { STIMMUNG_TAG, WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
 import { echazAuen } from '../auen';
 import { DAMM_STUFEN, auenOrtAn, auenOrte, dammTeile, rutscht, type AuenOrtId } from '../auenOrte';
 import { Rutschbahn } from './Rutschbahn';
@@ -1098,7 +1098,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       </Suspense>
       </group>
       <Atmosphaere
-        stimmung={neben ? undefined : welt.stimmung}
+        stimmung={neben ? STIMMUNG_TAG : welt.stimmung}
         wirkungen={neben ? neben.wirkungen : schauer ? [...(wirkungen ?? []), SCHAUER] : wirkungen}
         niederschlag={schauer ? (amHandy ? 0.25 : 0.45) : 1}
         zierde={neben ? undefined : zierWirkungen}

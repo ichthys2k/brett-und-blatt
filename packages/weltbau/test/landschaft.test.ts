@@ -6,7 +6,7 @@ const L: Landschaft = { id: 't', name: 'Test', gebiet: { x0: -100, z0: 100, x1: 
 function am(z: number, stimmung?: Stimmung, wirkungen?: readonly Wirkung[], landschaften: readonly Landschaft[] = [L]) {
   const wetter = wetterAm(stimmung, wirkungen, 0, z);
   const basis = himmelBei(stimmung?.zeit ?? 'tag', wetter, 0);
-  return { basis, h: mitLandschaften(basis, landschaften, 0, z, stimmung, wetter) };
+  return { basis, h: mitLandschaften(basis, landschaften, 0, z, wetter) };
 }
 
 describe('Landschaften', () => {

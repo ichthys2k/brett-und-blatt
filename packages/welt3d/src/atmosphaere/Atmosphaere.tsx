@@ -4,7 +4,7 @@
  * Lichter einer Szene. Weltunabhängig; die Regeln stehen in `weltbau/atmosphaere`. Sparsam für Handys: nur Punkte,
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
-import { himmelBei, KlangPlan, mitLandschaften, STIMMUNG_STANDARD, wetterAm, type KlangRuf, type Landschaft, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { himmelBei, KlangPlan, mitLandschaften, STIMMUNG_STANDARD, wetterAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -253,6 +253,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
   const takt = useRef({ pruef: 0, ids: '' });
   const ziel = useMemo(() => new Color(), []);
   const erstes = useRef(true);
+  const bild = useRef<HimmelBild | null>(null);
   const liste = useRef(wirkungen);
   const zusatz = useRef(zierde);
   if (liste.current !== wirkungen || zusatz.current !== zierde) {
@@ -267,8 +268,9 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const s = stimmung ?? STIMMUNG_STANDARD;
     const wetter = wetterAm(s, wirkungen, x, z);
     const basis = himmelBei(s.zeit, wetter, jetzt);
-    const h = landschaften ? mitLandschaften(basis, landschaften, x, z, s, wetter) : basis;
+    const h = landschaften ? mitLandschaften(basis, landschaften, x, z, wetter) : basis;
     // Weich überblenden, damit beim Betreten eines Regengebiets nichts springt.
+    bild.current = h;
     const k = erstes.current ? 1 : Math.min(1, dt * 1.5);
     erstes.current = false;
     ziel.setRGB(h.farbe[0] / 255, h.farbe[1] / 255, h.farbe[2] / 255, 'srgb');
@@ -309,7 +311,16 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
         lies={(stand) => {
           stand.horizont.copy(farbe);
           stand.grau = Math.min(1, regen.regen + regen.schnee * 0.6);
-          stand.wolken = wolken && !regen.nacht ? 1 : 0;
+          stand.wolken = wolken ? 1 : 0;
+          const h = bild.current;
+          if (!h || !wolken) return;
+          stand.zenit.fromArray(h.zenit);
+          stand.schein.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb');
+          stand.sterne = h.sterne;
+          stand.sonne.fromArray(h.sonnenOrt);
+          stand.mond.fromArray(h.mondOrt);
+          // Nachts nur dünne Wolken, damit die Sterne zu sehen sind.
+          stand.wolken = 1 - 0.55 * h.sterne;
         }}
       />
       {nah.map((w) => (
