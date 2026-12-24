@@ -4,10 +4,11 @@
  * (`atmosphaere.ts`, `welt3d/atmosphaere`); hier entsteht kein zweites Licht. Pflanzen, Gelände, Klang und Tiere kommen
  * mit den ersten echten Landschaften dazu. Rein, ohne three und DOM; nichts davon wird gespeichert.
  *
- * Licht und Himmelsfarbe gelten nur bei Tag (`Himmel.tag`), und jedes Wetter (der Stadt oder einer Wirkung) drängt die
+ * Das Licht ändert sich nur bei Tag, die Himmelsfarbe hat je Tageszeit ihren Ton, und jedes Wetter (der Stadt oder einer Wirkung) drängt die
  * Landschaft in dem Maß zurück, in dem es wirkt.
  */
 import { type Himmel, type WetterStaerke } from './atmosphaere';
+import type { LandWetter } from './landwetter';
 
 export interface Landschaft {
   id: string;
@@ -16,8 +17,15 @@ export interface Landschaft {
   gebiet: { x0: number; z0: number; x1: number; z1: number };
   /** Breite der Mischzone in Metern, je zur Hälfte innerhalb und außerhalb der Kante. */
   rand: number;
-  /** Himmels- und Nebelfarbe als RGB 0..255. */
+  /** Himmels- und Nebelfarbe als RGB 0..255: am Tag, in Morgen- und Abenddämmerung, in der Nacht. */
   farbe?: readonly [number, number, number];
+  daemmerFarbe?: readonly [number, number, number];
+  nachtFarbe?: readonly [number, number, number];
+  /** Faktoren auf die Wolkenmenge und die Sterne (fehlt = 1). */
+  wolkig?: number;
+  sterne?: number;
+  /** Eigenes Wetter des Landes. */
+  wetter?: LandWetter;
   /** Faktoren auf Himmelslicht, Sonne und Nebelweite (fehlt = 1). */
   hemi?: number;
   sonne?: number;
@@ -44,15 +52,19 @@ export function mitLandschaften(h: Himmel, landschaften: readonly Landschaft[], 
   // Überlappen sich Landschaften, teilen sie sich den Platz.
   const teiler = Math.max(1, teile.reduce((s, [, a]) => s + a, 0));
   const farbe: Himmel['farbe'] = [...h.farbe];
-  let { hemi, sonne, sicht } = h;
+  let { hemi, sonne, sicht, wolkig, sterne } = h;
+  const daemmer = Math.max(0, 1 - h.tag - h.nacht);
   for (const [l, a] of teile) {
     const w = (a / teiler) * frei;
     const faktor = (v: number | undefined) => ((v ?? 1) - 1) * w;
     sicht += h.sicht * faktor(l.sicht);
-    // Licht und Farbe nur bei Tag, in der Dämmerung auslaufend.
+    wolkig += faktor(l.wolkig);
+    sterne += h.sterne * faktor(l.sterne);
+    // Licht nur bei Tag; die Farbe hat je Tageszeit ihren eigenen Ton.
     hemi += h.hemi * faktor(l.hemi) * h.tag;
     sonne += h.sonne * faktor(l.sonne) * h.tag;
-    if (l.farbe) for (const i of [0, 1, 2] as const) farbe[i] += (l.farbe[i] - h.farbe[i]) * w * h.tag;
+    for (const [ton, anteil] of [[l.farbe, h.tag], [l.daemmerFarbe, daemmer], [l.nachtFarbe, h.nacht]] as const)
+      if (ton) for (const i of [0, 1, 2] as const) farbe[i] += (ton[i] - h.farbe[i]) * w * anteil;
   }
-  return { ...h, farbe: farbe.map(Math.round) as Himmel['farbe'], hemi, sonne, sicht };
+  return { ...h, farbe: farbe.map(Math.round) as Himmel['farbe'], hemi, sonne, sicht, wolkig, sterne };
 }

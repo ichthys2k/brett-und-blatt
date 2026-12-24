@@ -15,6 +15,7 @@ export const SONNENSTEINE: Biom = {
     gebiet: { x0: -330, z0: 70, x1: -150, z1: 190 },
     rand: 70,
     farbe: [244, 221, 184],
+    daemmerFarbe: [244, 160, 100], nachtFarbe: [36, 40, 96], sterne: 1.3, wolkig: 0.3,
     hemi: 1.08,
     sonne: 1.2,
     sicht: 0.9,

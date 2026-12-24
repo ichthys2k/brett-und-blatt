@@ -122,6 +122,10 @@ export interface Himmel {
   sicht: number;
   /** Anteil Tag (1 = heller Tag, 0 = Morgen, Abend oder Nacht): so weit dürfen Landschaften Licht und Farbe ändern. */
   tag: number;
+  /** Anteil tiefe Nacht; was zwischen `tag` und `nacht` fehlt, ist Dämmerung. */
+  nacht: number;
+  /** Faktor auf die Wolkenmenge (1 = gewöhnlich). */
+  wolkig: number;
   /** Faktor je Kanal auf die Horizontfarbe für die Farbe am Zenit. */
   zenit: [number, number, number];
   /** Schein um die Sonne als RGB 0..255. */
@@ -139,14 +143,15 @@ interface Stufe {
   hemi: number;
   sonne: number;
   tag: number;
+  nacht: number;
   zenit: Tripel;
   schein: Tripel;
   sterne: number;
 }
-const NACHT: Stufe = { rgb: [0x2a, 0x35, 0x63], hemi: 0.55, sonne: 0.35, tag: 0, zenit: [0.3, 0.36, 0.6], schein: [0, 0, 0], sterne: 1 };
-const TAG: Stufe = { rgb: [0xbf, 0xe3, 0xf2], hemi: 1.0, sonne: 1.9, tag: 1, zenit: [0.42, 0.66, 1], schein: [0xff, 0xf2, 0xcc], sterne: 0 };
-const MORGEN: Stufe = { rgb: [0xf4, 0xc4, 0xa0], hemi: 0.85, sonne: 1.2, tag: 0, zenit: [0.48, 0.72, 1.22], schein: [0xff, 0xc8, 0x78], sterne: 0 };
-const ABEND: Stufe = { rgb: [0xef, 0x9d, 0x76], hemi: 0.8, sonne: 1.0, tag: 0, zenit: [0.42, 0.62, 1.3], schein: [0xff, 0x9a, 0x50], sterne: 0.15 };
+const NACHT: Stufe = { rgb: [0x2a, 0x35, 0x63], hemi: 0.55, sonne: 0.35, tag: 0, nacht: 1, zenit: [0.3, 0.36, 0.6], schein: [0, 0, 0], sterne: 1 };
+const TAG: Stufe = { rgb: [0xbf, 0xe3, 0xf2], hemi: 1.0, sonne: 1.9, tag: 1, nacht: 0, zenit: [0.42, 0.66, 1], schein: [0xff, 0xf2, 0xcc], sterne: 0 };
+const MORGEN: Stufe = { rgb: [0xf4, 0xc4, 0xa0], hemi: 0.85, sonne: 1.2, tag: 0, nacht: 0, zenit: [0.48, 0.72, 1.22], schein: [0xff, 0xc8, 0x78], sterne: 0 };
+const ABEND: Stufe = { rgb: [0xef, 0x9d, 0x76], hemi: 0.8, sonne: 1.0, tag: 0, nacht: 0, zenit: [0.42, 0.62, 1.3], schein: [0xff, 0x9a, 0x50], sterne: 0.15 };
 /** Verlauf im Wechsel: kurze Nacht, Morgen, langer Tag, Abend. */
 const LAUF: readonly (readonly [number, Stufe])[] = [
   [0, NACHT],
@@ -185,6 +190,8 @@ const mischung = (a: Stufe, b: Stufe, k: number, p: number): Himmel => ({
   sonne: zahl(a.sonne, b.sonne, k),
   sicht: 1,
   tag: zahl(a.tag, b.tag, k),
+  nacht: zahl(a.nacht, b.nacht, k),
+  wolkig: 1,
   zenit: drei(a.zenit, b.zenit, k),
   schein: drei(a.schein, b.schein, k),
   sterne: zahl(a.sterne, b.sterne, k),
@@ -208,12 +215,14 @@ export interface WetterStaerke {
   regen: number;
   schnee: number;
   nebel: number;
+  /** Sandschleier: nur als Wetter eines Landes. */
+  sand: number;
 }
 
 /** Wetter am Ort: das der Stadt, verstärkt durch nahe Wirkungen (im Randviertel weich auslaufend). */
 export function wetterAm(stimmung: Stimmung | undefined, wirkungen: readonly Wirkung[] | undefined, x: number, z: number): WetterStaerke {
   const art = stimmung?.wetter ?? 'klar';
-  const w: WetterStaerke = { wolken: art === 'klar' ? 0 : 1, regen: art === 'regen' ? 1 : 0, schnee: art === 'schnee' ? 1 : 0, nebel: art === 'nebel' ? 1 : 0 };
+  const w: WetterStaerke = { wolken: art === 'klar' ? 0 : 1, regen: art === 'regen' ? 1 : 0, schnee: art === 'schnee' ? 1 : 0, nebel: art === 'nebel' ? 1 : 0, sand: 0 };
   for (const e of wirkungen ?? []) {
     if (e.a !== 'regen' && e.a !== 'schnee' && e.a !== 'nebel') continue;
     const k = Math.min(1, Math.max(0, (e.r - Math.hypot(e.p[0] - x, e.p[2] - z)) / (e.r * 0.25)));
@@ -225,19 +234,29 @@ export function wetterAm(stimmung: Stimmung | undefined, wirkungen: readonly Wir
 
 /** Himmel und Licht zur Zeit und zum Wetter am Ort. */
 export function himmelBei(zeit: Tageszeit, wetter: WetterStaerke, jetztMs: number): Himmel {
-  const h = grundHimmel(zeit, jetztMs);
+  return mitWetter(grundHimmel(zeit, jetztMs), wetter);
+}
+
+/** Legt ein Wetter über einen Himmel: grauer (oder sandfarben), dunkler, kürzere Sicht. */
+export function mitWetter(h: Himmel, wetter: WetterStaerke): Himmel {
   const grauAnteil = Math.max(wetter.wolken * 0.55, wetter.nebel * 0.75);
   const hell = (h.farbe[0] + h.farbe[1] + h.farbe[2]) / 3;
   const grau = [hell * 0.95, hell, hell * 1.03];
-  const klar = 1 - Math.max(wetter.wolken, wetter.nebel);
+  const klar = 1 - Math.max(wetter.wolken, wetter.nebel, wetter.sand);
+  // Sandschleier: Farbe zum warmen Sand, so hell wie die Tageszeit.
+  const sand = [hell * 1.12, hell * 0.9, hell * 0.64];
+  const farbe = h.farbe.map((v, i) => {
+    const g = v + (grau[i]! - v) * grauAnteil;
+    return Math.round(Math.min(255, g + (sand[i]! - g) * 0.7 * wetter.sand));
+  }) as [number, number, number];
   return {
     ...h,
     schein: h.schein.map((v) => v * klar) as [number, number, number],
     sterne: h.sterne * klar,
-    farbe: h.farbe.map((v, i) => Math.round(Math.min(255, v + (grau[i]! - v) * grauAnteil))) as [number, number, number],
+    farbe,
     hemi: h.hemi * (1 - 0.12 * wetter.wolken),
     sonne: h.sonne * (1 - 0.55 * wetter.wolken),
-    sicht: 1 - Math.max(0.8 * wetter.nebel, 0.35 * wetter.regen, 0.45 * wetter.schnee),
+    sicht: h.sicht * (1 - Math.max(0.8 * wetter.nebel, 0.35 * wetter.regen, 0.45 * wetter.schnee, 0.6 * wetter.sand)),
   };
 }
 

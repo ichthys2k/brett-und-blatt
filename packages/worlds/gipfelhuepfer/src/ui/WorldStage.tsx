@@ -13,6 +13,7 @@ import {
   parsePlayerFigure,
   type FigureSpec,
   type LearnItem, checkTypedChoice } from '@brett-und-blatt/engine';
+import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
@@ -1970,6 +1971,7 @@ export function GipfelStage({
       >
         <color attach="background" args={[course.skyColor]} />
         <fog attach="fog" args={[course.fogColor, 36, 105]} />
+        {course.id !== 'fluchtraum' && <Himmel lies={tagesHimmel(course.fogColor)} />}
 
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.68} />

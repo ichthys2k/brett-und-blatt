@@ -96,7 +96,7 @@ import { STIMMUNG_TAG, WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau'
 import { echazAuen } from '../auen';
 import { DAMM_STUFEN, auenOrtAn, auenOrte, dammTeile, rutscht, type AuenOrtId } from '../auenOrte';
 import { Rutschbahn } from './Rutschbahn';
-import { landschaftAn, landschaftenFuer } from '../landschaften';
+import { landschaftAn, landschaftenFuer, STADT_WETTER } from '../landschaften';
 import { baueBiome } from '../biome';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
@@ -1278,6 +1278,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         fokus={atmoFokus}
         nebel={sicht.nebel}
         wolken={!neben}
+        grundWetter={neben ? undefined : STADT_WETTER}
         onKlang={onKlang}
       />
       {!neben && <Greife horste={greif.horste} flieger={flieger} />}

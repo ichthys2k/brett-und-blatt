@@ -3,6 +3,7 @@ import { AvatarRig3D, ComfortShade, WorldVrBridge, useWorldVrPresenting, useWorl
 import { SNOWBALL, THROW_DT, decayVrPulse, launchThrow, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Himmel } from '@brett-und-blatt/welt3d/himmel';
+import { Niederschlag } from '@brett-und-blatt/welt3d/niederschlag';
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
@@ -1007,6 +1008,13 @@ export interface SnowSceneProps extends SceneProps {
   sceneRef?: RefObject<HTMLDivElement | null>;
 }
 
+/** Leichter Schneefall um die Kamera (#2438), ein Zeichenaufruf. */
+function Flocken() {
+  const camera = useThree((s) => s.camera);
+  const ort = useMemo(() => new THREE.Vector3(), []);
+  return <Niederschlag art="schnee" staerke={0.55} fokus={() => camera.getWorldPosition(ort).toArray()} />;
+}
+
 export const Scene = memo(function Scene({ version, vr, ...props }: SnowSceneProps) {
   const { map } = props;
   const presenting = useWorldVrPresenting(vr.store);
@@ -1028,6 +1036,7 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
       <hemisphereLight args={['#dceaff', '#8494b0', 1.25]} />
       <directionalLight position={[120, 110, 80]} intensity={2} color="#ffe9c4" />
       <Himmel lies={(stand) => stand.horizont.set('#bcd3e6')} />
+      <Flocken />
       <WorldVrBridge store={vr.store} />
       <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
       <ComfortShade levelRef={shade} />

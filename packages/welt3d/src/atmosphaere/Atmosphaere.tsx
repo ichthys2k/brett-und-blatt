@@ -4,7 +4,7 @@
  * Lichter einer Szene. Weltunabhängig; die Regeln stehen in `weltbau/atmosphaere`. Sparsam für Handys: nur Punkte,
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
-import { himmelBei, KlangPlan, mitLandschaften, STIMMUNG_STANDARD, wetterAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -21,6 +21,7 @@ import {
   type Points,
 } from 'three';
 import { Himmel } from './Himmel';
+import { Niederschlag } from './Niederschlag';
 
 export interface AtmosphaereProps {
   stimmung?: Stimmung | undefined;
@@ -40,10 +41,18 @@ export interface AtmosphaereProps {
   niederschlag?: number;
   /** Wolken am Himmel (aus in Nebenwelten). */
   wolken?: boolean;
+  /** Eigenes Wetter außerhalb der Landschaften (Stadt); Landeswetter gilt nur ohne festgelegte `stimmung`. */
+  grundWetter?: LandWetter | undefined;
 }
 
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
 const SICHTBAR_MAX = 14;
+
+/**
+ * Was das Wetter mit dem Boden macht (#2438), als Uniforms zum Einhängen in Bodenmaterialien: nass, verschneit und die
+ * Stärke ziehender Wolkenschatten. `Atmosphaere` schreibt sie; ohne sie bleibt alles 0.
+ */
+export const BODEN_WETTER = { uNass: { value: 0 }, uSchneeDecke: { value: 0 }, uWolkenSchatten: { value: 0 }, uBodenZeit: { value: 0 } };
 
 let rund: CanvasTexture | null = null;
 /** Weicher runder Punkt für alle Teilchen. */
@@ -62,22 +71,6 @@ function punktBild(): CanvasTexture {
   return rund;
 }
 
-let strich: CanvasTexture | null = null;
-/** Schmaler senkrechter Strich für Regen. */
-function strichBild(): CanvasTexture {
-  if (strich) return strich;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  const v = g.createLinearGradient(0, 0, 0, 64);
-  v.addColorStop(0, 'rgba(255,255,255,0)');
-  v.addColorStop(1, 'rgba(255,255,255,1)');
-  g.fillStyle = v;
-  g.fillRect(29, 0, 6, 64);
-  strich = new CanvasTexture(c);
-  return strich;
-}
-
 /** Feste Zufallszahlen je Teilchen, damit nichts pro Bild neu gewürfelt wird. */
 function streu(i: number, k: number): number {
   const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
@@ -87,7 +80,7 @@ function streu(i: number, k: number): number {
 type Bewegung = (i: number, t: number, aus: [number, number, number]) => void;
 
 /** Eine Punktwolke, deren Orte je Bild aus der Zeit folgen. */
-function Teilchen({ anzahl, farbe, farbe2, groesse, deckung = 1, leuchtend, regen, bewege, children }: { anzahl: number; farbe: string; farbe2?: string; groesse: number; deckung?: number; leuchtend?: boolean; regen?: boolean; bewege: Bewegung; children?: ReactNode }) {
+function Teilchen({ anzahl, farbe, farbe2, groesse, deckung = 1, leuchtend, bewege, children }: { anzahl: number; farbe: string; farbe2?: string; groesse: number; deckung?: number; leuchtend?: boolean; bewege: Bewegung; children?: ReactNode }) {
   const [geometrie, material] = useMemo(() => {
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(new Float32Array(anzahl * 3), 3));
@@ -95,9 +88,9 @@ function Teilchen({ anzahl, farbe, farbe2, groesse, deckung = 1, leuchtend, rege
     const [a, b] = [new Color(farbe), new Color(farbe2 ?? farbe)];
     for (let i = 0; i < anzahl; i += 1) (streu(i, 9) < 0.5 ? a : b).toArray(farben, i * 3);
     g.setAttribute('color', new BufferAttribute(farben, 3));
-    const m = new PointsMaterial({ map: regen ? strichBild() : punktBild(), size: groesse, vertexColors: true, transparent: true, opacity: deckung, depthWrite: false, blending: leuchtend ? AdditiveBlending : NormalBlending });
+    const m = new PointsMaterial({ map: punktBild(), size: groesse, vertexColors: true, transparent: true, opacity: deckung, depthWrite: false, blending: leuchtend ? AdditiveBlending : NormalBlending });
     return [g, m];
-  }, [anzahl, farbe, farbe2, groesse, deckung, leuchtend, regen]);
+  }, [anzahl, farbe, farbe2, groesse, deckung, leuchtend]);
   useEffect(() => () => {
     geometrie.dispose();
     material.dispose();
@@ -187,51 +180,7 @@ function Schein({ x, y, z, r, stark }: { x: number; y: number; z: number; r: num
   );
 }
 
-/** Regen als schräge Striche (ein Zeichenaufruf); `bewege` liefert das untere Ende jedes Tropfens. */
-function Regenstriche({ anzahl, bewege }: { anzahl: number; bewege: Bewegung }) {
-  const { geometrie, orte } = useMemo(() => {
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(new Float32Array(anzahl * 6), 3));
-    return { geometrie: g, orte: [0, 0, 0] as [number, number, number] };
-  }, [anzahl]);
-  useEffect(() => () => geometrie.dispose(), [geometrie]);
-  useFrame(({ clock }) => {
-    const puffer = geometrie.getAttribute('position') as BufferAttribute;
-    for (let i = 0; i < anzahl; i += 1) {
-      bewege(i, clock.elapsedTime, orte);
-      puffer.setXYZ(i * 2, orte[0], orte[1], orte[2]);
-      puffer.setXYZ(i * 2 + 1, orte[0] + 0.07, orte[1] + 0.6, orte[2] + 0.02);
-    }
-    puffer.needsUpdate = true;
-  });
-  return (
-    <lineSegments geometry={geometrie} frustumCulled={false}>
-      <lineBasicMaterial color="#cfe0f8" transparent opacity={0.55} depthWrite={false} />
-    </lineSegments>
-  );
-}
-
-/** Regen oder Schnee in einem Kasten um den Blickpunkt; die Tropfen bleiben am Ort, der Kasten wandert mit. */
-function Niederschlag({ schnee, fokus, staerke }: { schnee: boolean; fokus: AtmosphaereProps['fokus']; staerke: number }) {
-  const KANTE = 36;
-  const HOCH = 18;
-  const bewege = useMemo<Bewegung>(
-    () => (i, t, o) => {
-      const [fx, fy, fz] = fokus();
-      const v = schnee ? 1.1 + streu(i, 3) * 0.6 : 13 + streu(i, 3) * 4;
-      const wickle = (ort: number, mitte: number) => mitte + ((((ort - mitte) % KANTE) + KANTE * 1.5) % KANTE) - KANTE / 2;
-      o[0] = wickle(streu(i, 1) * KANTE + (schnee ? Math.sin(t * 0.8 + i) * 0.7 : 0), fx);
-      o[1] = fy - 2 + HOCH - ((t * v + streu(i, 2) * HOCH) % HOCH);
-      o[2] = wickle(streu(i, 4) * KANTE, fz);
-    },
-    [schnee, fokus],
-  );
-  const anzahl = Math.round((schnee ? 700 : 900) * staerke);
-  if (anzahl < 20) return null;
-  return schnee ? <Teilchen anzahl={anzahl} farbe="#ffffff" groesse={0.16} bewege={bewege} /> : <Regenstriche anzahl={Math.round(anzahl * 1.8)} bewege={bewege} />;
-}
-
-export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true }: AtmosphaereProps) {
+export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true, grundWetter }: AtmosphaereProps) {
   const scene = useThree((s) => s.scene);
   const hemi = useRef<HemisphereLight>(null);
   const sonne = useRef<DirectionalLight>(null);
@@ -244,11 +193,12 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     return () => {
       scene.background = alteFarbe;
       scene.fog = alterNebel;
+      for (const u of Object.values(BODEN_WETTER)) u.value = 0;
     };
   }, [scene, farbe, fog]);
 
   const [nah, setNah] = useState<readonly Wirkung[]>([]);
-  const [regen, setRegen] = useState({ regen: 0, schnee: 0, nacht: false });
+  const [regen, setRegen] = useState({ regen: 0, schnee: 0, sand: 0, grau: 0, nacht: false });
   const plan = useMemo(() => new KlangPlan(), []);
   const takt = useRef({ pruef: 0, ids: '' });
   const ziel = useMemo(() => new Color(), []);
@@ -268,9 +218,25 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const s = stimmung ?? STIMMUNG_STANDARD;
     const wetter = wetterAm(s, wirkungen, x, z);
     const basis = himmelBei(s.zeit, wetter, jetzt);
-    const h = landschaften ? mitLandschaften(basis, landschaften, x, z, wetter) : basis;
+    let h = landschaften ? mitLandschaften(basis, landschaften, x, z, wetter) : basis;
+    // Ohne Festlegung im Editor bringt jedes Land sein eigenes Wetter mit.
+    const land = stimmung ? null : landWetterAm(landschaften ?? [], grundWetter, x, z, jetzt);
+    if (land) h = mitWetter(h, land);
+    const regenDa = Math.max(wetter.regen, land?.regen ?? 0);
+    const schneeDa = Math.max(wetter.schnee, land?.schnee ?? 0);
+    const sandDa = land?.sand ?? 0;
     // Weich überblenden, damit beim Betreten eines Regengebiets nichts springt.
     bild.current = h;
+    // Boden: wird rasch nass und trocknet langsam; Schnee bleibt etwas liegen.
+    const nachziehen = (u: { value: number }, ziel: number, auf: number, ab: number) => {
+      u.value += (ziel - u.value) * (erstes.current ? 1 : Math.min(1, dt * (ziel > u.value ? auf : ab)));
+    };
+    nachziehen(BODEN_WETTER.uNass, Math.max(wetter.regen, land?.regen ?? 0), 0.25, 0.03);
+    nachziehen(BODEN_WETTER.uSchneeDecke, Math.max(wetter.schnee, land?.schnee ?? 0), 0.08, 0.02);
+    const bewoelkt = Math.max(wetter.wolken, land?.wolken ?? 0);
+    // Schatten nur bei Sonne: unter geschlossener Decke gibt es keine.
+    nachziehen(BODEN_WETTER.uWolkenSchatten, wolken ? h.tag * Math.min(1, h.wolkig) * (1 - bewoelkt) : 0, 1, 1);
+    BODEN_WETTER.uBodenZeit.value = (jetzt % 3_600_000) / 1000;
     const k = erstes.current ? 1 : Math.min(1, dt * 1.5);
     erstes.current = false;
     ziel.setRGB(h.farbe[0] / 255, h.farbe[1] / 255, h.farbe[2] / 255, 'srgb');
@@ -281,7 +247,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     if (hemi.current) hemi.current.intensity += (h.hemi - hemi.current.intensity) * k;
     if (sonne.current) sonne.current.intensity += (h.sonne - sonne.current.intensity) * k;
 
-    if (onKlang) for (const ruf of plan.step(jetzt, x, z, s, zierde ? [...(wirkungen ?? []), ...zierde] : wirkungen, Math.random)) onKlang(ruf);
+    if (onKlang) for (const ruf of plan.step(jetzt, x, z, regenDa > 0.5 ? { ...s, wetter: 'regen' } : s, zierde ? [...(wirkungen ?? []), ...zierde] : wirkungen, Math.random)) onKlang(ruf);
 
     if (jetzt < takt.current.pruef) return;
     takt.current.pruef = jetzt + 500;
@@ -300,7 +266,8 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const stufe = (v: number) => Math.round(v * 4) / 4;
     // Nacht ist eine Frage der Uhr, nicht einer dunklen Landschaft.
     const nacht = basis.hemi < 0.75;
-    setRegen((alt) => (alt.regen === stufe(wetter.regen) && alt.schnee === stufe(wetter.schnee) && alt.nacht === nacht ? alt : { regen: stufe(wetter.regen), schnee: stufe(wetter.schnee), nacht }));
+    const neu = { regen: stufe(regenDa), schnee: stufe(schneeDa), sand: stufe(sandDa), grau: stufe(Math.min(1, regenDa + schneeDa * 0.6 + wetter.wolken * 0.4 + (land?.wolken ?? 0) * 0.3)), nacht };
+    setRegen((alt) => ((Object.keys(neu) as (keyof typeof neu)[]).every((key) => alt[key] === neu[key]) ? alt : neu));
   });
 
   return (
@@ -310,7 +277,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
       <Himmel
         lies={(stand) => {
           stand.horizont.copy(farbe);
-          stand.grau = Math.min(1, regen.regen + regen.schnee * 0.6);
+          stand.grau = regen.grau;
           stand.wolken = wolken ? 1 : 0;
           const h = bild.current;
           if (!h || !wolken) return;
@@ -320,14 +287,16 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
           stand.sonne.fromArray(h.sonnenOrt);
           stand.mond.fromArray(h.mondOrt);
           // Nachts nur dünne Wolken, damit die Sterne zu sehen sind.
-          stand.wolken = 1 - 0.55 * h.sterne;
+          stand.wolken = 1 - 0.55 * Math.min(1, h.sterne);
+          stand.dichte = h.wolkig;
         }}
       />
       {nah.map((w) => (
         <WirkungBild key={`${w.id}:${w.a}:${w.r}`} w={w} nacht={regen.nacht} />
       ))}
-      {regen.regen > 0 && <Niederschlag schnee={false} fokus={fokus} staerke={regen.regen * niederschlag} />}
-      {regen.schnee > 0 && <Niederschlag schnee fokus={fokus} staerke={regen.schnee * niederschlag} />}
+      {regen.regen > 0 && <Niederschlag art="regen" fokus={fokus} staerke={regen.regen * niederschlag} />}
+      {regen.schnee > 0 && <Niederschlag art="schnee" fokus={fokus} staerke={regen.schnee * niederschlag} />}
+      {regen.sand > 0 && <Niederschlag art="sand" fokus={fokus} staerke={regen.sand * niederschlag} />}
     </>
   );
 }
