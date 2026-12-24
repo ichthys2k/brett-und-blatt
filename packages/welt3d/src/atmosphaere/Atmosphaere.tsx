@@ -20,6 +20,7 @@ import {
   type HemisphereLight,
   type Points,
 } from 'three';
+import { Himmel } from './Himmel';
 
 export interface AtmosphaereProps {
   stimmung?: Stimmung | undefined;
@@ -37,6 +38,8 @@ export interface AtmosphaereProps {
   onKlang?: (ruf: KlangRuf) => void;
   /** Anteil der gezeichneten Tropfen und Flocken (1 = alle). */
   niederschlag?: number;
+  /** Wolken am Himmel (aus in Nebenwelten). */
+  wolken?: boolean;
 }
 
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
@@ -184,6 +187,30 @@ function Schein({ x, y, z, r, stark }: { x: number; y: number; z: number; r: num
   );
 }
 
+/** Regen als schräge Striche (ein Zeichenaufruf); `bewege` liefert das untere Ende jedes Tropfens. */
+function Regenstriche({ anzahl, bewege }: { anzahl: number; bewege: Bewegung }) {
+  const { geometrie, orte } = useMemo(() => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array(anzahl * 6), 3));
+    return { geometrie: g, orte: [0, 0, 0] as [number, number, number] };
+  }, [anzahl]);
+  useEffect(() => () => geometrie.dispose(), [geometrie]);
+  useFrame(({ clock }) => {
+    const puffer = geometrie.getAttribute('position') as BufferAttribute;
+    for (let i = 0; i < anzahl; i += 1) {
+      bewege(i, clock.elapsedTime, orte);
+      puffer.setXYZ(i * 2, orte[0], orte[1], orte[2]);
+      puffer.setXYZ(i * 2 + 1, orte[0] + 0.07, orte[1] + 0.6, orte[2] + 0.02);
+    }
+    puffer.needsUpdate = true;
+  });
+  return (
+    <lineSegments geometry={geometrie} frustumCulled={false}>
+      <lineBasicMaterial color="#cfe0f8" transparent opacity={0.55} depthWrite={false} />
+    </lineSegments>
+  );
+}
+
 /** Regen oder Schnee in einem Kasten um den Blickpunkt; die Tropfen bleiben am Ort, der Kasten wandert mit. */
 function Niederschlag({ schnee, fokus, staerke }: { schnee: boolean; fokus: AtmosphaereProps['fokus']; staerke: number }) {
   const KANTE = 36;
@@ -201,10 +228,10 @@ function Niederschlag({ schnee, fokus, staerke }: { schnee: boolean; fokus: Atmo
   );
   const anzahl = Math.round((schnee ? 700 : 900) * staerke);
   if (anzahl < 20) return null;
-  return schnee ? <Teilchen anzahl={anzahl} farbe="#ffffff" groesse={0.16} bewege={bewege} /> : <Teilchen anzahl={anzahl} farbe="#b9d4f0" groesse={0.75} deckung={0.7} regen bewege={bewege} />;
+  return schnee ? <Teilchen anzahl={anzahl} farbe="#ffffff" groesse={0.16} bewege={bewege} /> : <Regenstriche anzahl={Math.round(anzahl * 1.8)} bewege={bewege} />;
 }
 
-export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1 }: AtmosphaereProps) {
+export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true }: AtmosphaereProps) {
   const scene = useThree((s) => s.scene);
   const hemi = useRef<HemisphereLight>(null);
   const sonne = useRef<DirectionalLight>(null);
@@ -278,6 +305,13 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     <>
       <hemisphereLight ref={hemi} args={['#ffffff', '#8fa77a', 1.0]} />
       <directionalLight ref={sonne} position={[120, 220, 80]} intensity={1.9} />
+      <Himmel
+        lies={(stand) => {
+          stand.horizont.copy(farbe);
+          stand.grau = Math.min(1, regen.regen + regen.schnee * 0.6);
+          stand.wolken = wolken && !regen.nacht ? 1 : 0;
+        }}
+      />
       {nah.map((w) => (
         <WirkungBild key={`${w.id}:${w.a}:${w.r}`} w={w} nacht={regen.nacht} />
       ))}
