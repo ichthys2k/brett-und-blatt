@@ -1,3 +1,4 @@
+import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { AVATARS } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
@@ -35,6 +36,8 @@ const LazyStage = lazy(() => import('./GolfStage').then((m) => ({ default: m.Gol
 const INITIAL_HUD: GolfHud = { strokes: 0, phase: 'aim', splashed: false, power: 0 };
 
 export function GolfRoom({ code, extraMenu }: { code: string; extraMenu: WorldMenuSection[] }) {
+  const shell = useRef<HTMLDivElement>(null);
+  useVollbildMaus(shell, { fangErlaubt: false });
   const profile = useMemo<Profile>(() => {
     const saved = storage.loadProfile();
     return saved && saved.name.trim() ? saved : { name: 'Gast', avatar: AVATARS[0]! };
@@ -201,7 +204,7 @@ export function GolfRoom({ code, extraMenu }: { code: string; extraMenu: WorldMe
 
   return (
     <ConsoleFrame tab={null}>
-      <div className="spw-shell" data-minigolf data-minigolf-room>
+      <div ref={shell} className="spw-shell" data-minigolf data-minigolf-room>
         <div className="spw-viewport">
           <WorldMenu title="Minigolf" onBack={onLeave} sections={menuSections} fixed />
           <PeopleBand {...people} fixed />

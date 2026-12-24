@@ -1,4 +1,5 @@
 import { setOwnPresence } from '../lib/friends';
+import { Fill3DContext } from '@brett-und-blatt/tisch3d/fill';
 import { type GameEvent, type GameSession, LocalSession, mathToPlain, newRoundSeries, nextRound, ruleBadges, randomSeed, type ReplayData, type Result, sanitizeCustomCardCatalog, type SeatId } from '@brett-und-blatt/engine';
 import {
   askConfirm,
@@ -1320,6 +1321,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             }}
           />
         )}
+        <Fill3DContext.Provider value={!result && handoverSeat === null && !session.paused && !confirm.pending}>
         {table3D ? (
           <>
           <Table3DReactions seats={seats} memberIds={online?.memberIds} figures={online?.figures} />
@@ -1370,6 +1372,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           }
         />
         )}
+        </Fill3DContext.Provider>
         {notesOpen && notesSeat !== null && handoverSeat === null && <Notes gameKey={gameKey} seat={notesSeat} owner={noteOwner} onClose={() => setNotesOpen(false)} />}
         {replaying && canReplay(replayData) && (
           <Replay

@@ -4,7 +4,8 @@
  * Fullscreen-Unterstützung (z. B. iPhone Safari) nahtlos auf ein randloses Viewport-Vollbild
  * (`data-fullscreen="1"`, CSS `position: fixed; inset: 0`) zurück.
  */
-import { useCallback, useEffect, useState, type RefObject } from 'react';
+import { useCallback, useContext, useEffect, useState, type RefObject } from 'react';
+import { Fill3DContext } from './fill';
 
 interface WebkitFullscreenElement extends HTMLElement {
   webkitRequestFullscreen?: () => Promise<void> | void;
@@ -40,9 +41,17 @@ export interface Fullscreen3DHandle {
   exit: () => void;
 }
 
+/** `?vollbild=0` (wie in den Welten) schaltet das Vollbild von selbst ab. */
+const abgeschaltet = (): boolean => typeof location !== 'undefined' && /[?&]vollbild=(0|aus)/.test(location.search + location.hash);
+
 export function useFullscreen3D(ref: RefObject<HTMLElement | null>): Fullscreen3DHandle {
   const [native, setNative] = useState(false);
   const [fallback, setFallback] = useState(false);
+  // 3D zeigt von selbst nur das Spiel (Cornelius 24.12.2026), solange die Seite nichts Eigenes zeigen muss; wer verkleinert, behält das.
+  const fill = useContext(Fill3DContext) && !abgeschaltet();
+  const [left, setLeft] = useState(false);
+  const auto = fill && !left;
+  useAutoBrowserFullscreen(ref, !left && !abgeschaltet());
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -76,9 +85,10 @@ export function useFullscreen3D(ref: RefObject<HTMLElement | null>): Fullscreen3
 
   const exit = useCallback(() => {
     setFallback(false);
+    setLeft(true);
     if (typeof document === 'undefined') return;
     const el = ref.current;
-    if (el && currentFullscreenElement(document) === el) {
+    if (el && [el, document.documentElement].includes(currentFullscreenElement(document) as HTMLElement)) {
       const wDoc = document as WebkitDocument;
       const p = typeof document.exitFullscreen === 'function' ? document.exitFullscreen() : wDoc.webkitExitFullscreen?.();
       Promise.resolve(p).catch(() => undefined);
@@ -104,13 +114,49 @@ export function useFullscreen3D(ref: RefObject<HTMLElement | null>): Fullscreen3
     setFallback(true);
   }, [ref]);
 
-  const active = native || fallback;
+  const active = native || fallback || auto;
   const toggle = useCallback(() => {
     if (active) exit();
     else enter();
   }, [active, enter, exit]);
 
   return { active, native, toggle, exit };
+}
+
+/**
+ * Browser-Vollbild für die ganze Seite, ausgelöst durch den Klick, der 3D eingeschaltet hat, sonst durch die erste Geste auf
+ * dem Spielfeld (Finger zählen erst beim Loslassen). Beim Verlassen der 3D-Ansicht endet es wieder.
+ */
+function useAutoBrowserFullscreen(ref: RefObject<HTMLElement | null>, on: boolean): void {
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el || typeof document === 'undefined') return;
+    let entered = false;
+    const enter = (e?: Event) => {
+      // Der Verkleinern-Knopf selbst holt das Vollbild nicht.
+      if ((e?.target as Element | null)?.closest?.('.bub-3d-fullscreen, .s3d-fullscreen')) return;
+      if (entered || currentFullscreenElement(document)) return;
+      entered = true;
+      void Promise.resolve(document.documentElement.requestFullscreen?.()).catch(() => {
+        entered = false;
+      });
+    };
+    if ((navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive) enter();
+    el.addEventListener('pointerup', enter, true);
+    el.addEventListener('keydown', enter, true);
+    return () => {
+      el.removeEventListener('pointerup', enter, true);
+      el.removeEventListener('keydown', enter, true);
+    };
+  }, [ref, on]);
+  useEffect(
+    () => () => {
+      if (typeof document !== 'undefined' && currentFullscreenElement(document) === document.documentElement) {
+        void Promise.resolve(document.exitFullscreen?.()).catch(() => undefined);
+      }
+    },
+    [],
+  );
 }
 
 /** Scharfes Vollbild-Symbol (Expand / Compress) für die 3D-Werkzeugleiste. */
