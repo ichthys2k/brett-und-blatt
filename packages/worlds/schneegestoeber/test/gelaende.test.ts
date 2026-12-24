@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { WALK_SPEED } from '../src/tuning';
 
 import {
   DT, GLIDER_COOLDOWN, HEIGHT_SCALE, MAX_SLOPE, SECTION_PLACES, SECTION_PLACES_LARGE, SECTION_SIZE, SECTION_SIZE_LARGE, STORM_STEPS, TICK_HZ, TILE_SIZES, URACHER_KESSEL,
@@ -125,8 +126,11 @@ describe('Bewegung im Gelände', () => {
 
   it('auf der flachen Karte bleibt das Tempo unverändert', () => {
     const { s, figures } = field({ ...HILL, hills: [] }, [[0, 0], [300, 0]]);
+    // Nach dem kurzen Anlauf: in einer Sekunde genau das Lauftempo.
     run(s, 1, { 0: { move: { x: 1, z: 0 } } });
-    expect(figures[0]!.x).toBeCloseTo(5, 5);
+    const from = figures[0]!.x;
+    run(s, 1, { 0: { move: { x: 1, z: 0 } } });
+    expect(figures[0]!.x - from).toBeCloseTo(WALK_SPEED, 5);
   });
 });
 

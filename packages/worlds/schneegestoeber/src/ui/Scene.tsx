@@ -11,7 +11,7 @@ import { ITEM_TYPES } from '../items';
 import { SICHT } from '../gelaende';
 import { inPart } from '../bau/teile';
 import { Stand, carriedShade, type StandKind } from '../brille';
-import { areaOf, boxesOf, ceilingAt, firstPart, footOf, heightAt, treeAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
+import { areaOf, boxesOf, ceilingAt, firstPart, floorAt, footOf, heightAt, treeAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
 import { BALL, LIFT, itemHeight, launchFrom } from '../sim';
 import * as T from '../tuning';
@@ -380,7 +380,7 @@ const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id
     const a = store.actors.get(id);
     const at = spotOf(store, id);
     if (!g) return;
-    g.visible = Boolean(a && at) && !(store.inside && id === store.me) && a!.state !== 'snowed' && near.current.has(id);
+    g.visible = Boolean(a && at) && !((store.inside || store.firstPerson) && id === store.me) && a!.state !== 'snowed' && near.current.has(id);
     if (!g.visible) return;
     const sled = a!.ride ? store.sleds.get(a!.ride.sled) : undefined;
     g.position.set(at!.x, at!.y, at!.z);
@@ -391,9 +391,12 @@ const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id
     } else g.quaternion.identity();
     const p = pose.current;
     p.pos = [0, 0, 0];
-    p.vel = at!.aboard || sled ? [0, 0, 0] : [a!.vx, 0, a!.vz];
+    // Im Sprung oder Fall: spürbar senkrecht unterwegs und über dem Boden.
+    const air = !at!.aboard && !sled && a!.state === 'up' && Math.abs(a!.vy) > 1.2 && a!.y - floorAt(map, a!.x, a!.z, a!.y) > 0.2;
+    p.vel = at!.aboard || sled ? [0, 0, 0] : [a!.vx, air ? a!.vy : 0, a!.vz];
     p.yaw = Math.PI - a!.yaw;
-    p.grounded = a!.state !== 'gliding';
+    p.grounded = a!.state !== 'gliding' && !air;
+    p.motion = a!.duck && !air ? { vel: p.vel, grounded: true, crouch: { ducking: true } } : null;
     // Werfen geht vor; Helfen, Einlösen und Formen reiben die Hände (Clips in `FIGURE_WORLD_CLIPS`).
     p.action = a!.throwT > 0 ? 'schneewurf' : sled ? 'sitzen' : (a!.busy === 1 || a!.busy === 2) && a!.state === 'up' ? 'warmreiben' : null;
   });
@@ -479,11 +482,12 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
     let k = 0;
     for (const { a, at } of list) {
       // Mit der Brille steckt man selbst in der Figur; nur der Gleitschirm über einem bleibt.
-      const self = store.inside && a.id === store.me;
+      const self = (store.inside || store.firstPerson) && a.id === store.me;
       world.position.set(at.x, at.y, at.z);
       const sled = a.ride ? store.sleds.get(a.ride.sled) : undefined;
       if (sled) lieOn(map, sled.x, sled.z, sled.yaw, world.quaternion);
       else world.rotation.set(0, Math.PI - a.yaw, 0);
+      world.scale.set(1, a.duck ? DUCK_SCALE : 1, 1);
       world.updateMatrix();
       // Der Ring liegt am Hang schräg auf dem Boden.
       const lean = (a.state === 'up' || a.state === 'snowed') && at.y < heightAt(map, at.x, at.z) + 0.1 ? slopeAt(map, at.x, at.z) : { gx: 0, gz: 0 };
@@ -822,7 +826,9 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
         place(mesh, n++, flight.x, Math.max(ground + 0.15, y), flight.z, 0.28);
         break;
       }
-      if (i % Math.max(1, Math.round(0.07 / THROW_DT)) === 0 && i > 6) place(mesh, n++, flight.x, y, flight.z, 0.07);
+      // In der Ich-Ansicht füllten die nächsten Punkte das Bild.
+      const close = store.firstPerson && Math.hypot(flight.x - actor.x, flight.z - actor.z) < 4;
+      if (!close && i % Math.max(1, Math.round(0.07 / THROW_DT)) === 0 && i > 6) place(mesh, n++, flight.x, y, flight.z, 0.07);
     }
     finish(mesh, n);
   });
@@ -834,6 +840,8 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
   );
 }
 
+/** Höhe der schlichten Figur beim Ducken. */
+const DUCK_SCALE = 0.65;
 /** Kameraabstand draußen und unter einem Dach. */
 const FAR = 6.5;
 /** So viel weiter weg ist sie auf dem Schlitten, bei vollem Tempo doppelt so viel. */
@@ -922,6 +930,7 @@ function Camera({ store, controller, map, cut, vr, shade }: { store: ClientStore
     if (session) {
       if (!worn.current) lens.near = NEAR_PLANE_VR;
       worn.current = true;
+      store.firstPerson = false;
       // three führt die Kamera sonst erst beim Zeichnen nach; so rechnen Gelände, Schilder und Tafeln schon mit diesem Bild.
       gl.xr.updateCamera(lens);
       headset.frame(dt, session, frame as XRFrame | undefined);
@@ -950,7 +959,21 @@ function Camera({ store, controller, map, cut, vr, shade }: { store: ClientStore
     const flying = view.phase === 'flight' && me.state === 'ship';
     const tall = (camera as THREE.PerspectiveCamera).aspect < 1;
     const target = flying ? { x: store.ship.x, y: view.ship.y + 2, z: store.ship.z } : (followed ?? { x: me.x, y: me.y, z: me.z });
-    const dist = flying ? 26 : me.state === 'gliding' ? 13 : me.state === 'out' ? 11 : FAR + soft.current.ride * RIDE_BACK + ((tall ? NEAR_TALL : NEAR) - FAR) * soft.current.inside;
+    // Ich-Ansicht: ganz herangezoomt, nur zu Fuß.
+    store.firstPerson = controller.zoom <= 0 && !flying && (me.state === 'up' || me.state === 'snowed') && me.sled < 0;
+    if (store.firstPerson) {
+      const eye = target.y + (me.state === 'snowed' ? T.EYE_HEIGHT_DUCK : controller.held().duck ? T.EYE_HEIGHT_DUCK : T.EYE_HEIGHT);
+      const ahead = forwardOf(controller.yaw);
+      const level = Math.cos(controller.pitch);
+      camera.position.set(target.x, eye, target.z);
+      camera.lookAt(target.x + ahead.x * level, eye + Math.sin(controller.pitch), target.z + ahead.z * level);
+      last.current = false;
+      Object.assign(store.eye, { x: target.x, y: eye, z: target.z, cut: 0 });
+      cut.set(0, 0, 0, 0, -1, 0, 1e6);
+      return;
+    }
+    const zoom = flying || me.state === 'gliding' || me.state === 'out' ? 1 : controller.zoom;
+    const dist = flying ? 26 : me.state === 'gliding' ? 13 : me.state === 'out' ? 11 : (FAR + soft.current.ride * RIDE_BACK + ((tall ? NEAR_TALL : NEAR) - FAR) * soft.current.inside) * zoom;
     const roofY = flying ? Infinity : ceilingAt(map, target.x, target.z, target.y);
     const indoors = roofY - target.y < CEILING;
     const s = soft.current;

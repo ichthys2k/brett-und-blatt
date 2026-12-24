@@ -138,6 +138,8 @@ function put(s: RoundState, f: Figure, p: Vec2 & { y?: number }, yaw = 0): void 
     dismount(s, sled, f);
     sled.v = 0;
   }
+  delete f.motion;
+  delete f.duck;
   Object.assign(f, {
     state: 'up', x: p.x, z: p.z, y: p.y ?? heightAt(s.map, p.x, p.z), yaw, warmth: T.MAX_WARMTH, clothing: 0, glide: null, thaw: null, using: null, snowT: 0, coldT: 0,
     cooldown: 0, catchT: 0, catchCooldown: 0, slowT: 0, springT: 0, redeemT: 0, packT: 0, sled: -1, dazeT: 0, shield: -1, caps: [], balls: Math.max(f.balls, T.START_BALLS),

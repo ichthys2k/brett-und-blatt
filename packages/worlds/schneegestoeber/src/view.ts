@@ -1,5 +1,5 @@
 import { arenaView, guarded, type ArenaView } from './arena';
-import { allied, isWarm, teamSum } from './sim';
+import { allied, eyeOf, isWarm, teamSum } from './sim';
 import { heightAt, sightLine, type Area, type Box, type MapSpec } from './map';
 import * as T from './tuning';
 import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Say, Sled, Storm, Vec2 } from './types';
@@ -25,6 +25,7 @@ export interface Stranger {
   z: number;
   yaw: number;
   umbrella: boolean;
+  duck?: boolean;
   /** Sichtbare Handlung: hilft (auftauen, einlösen) oder formt Schneebälle. */
   busy: Busy;
 }
@@ -85,7 +86,7 @@ function visible(s: RoundState, eyes: readonly Figure[], x: number, z: number, r
   return eyes.some((e) => {
     if ((e.x - x) ** 2 + (e.z - z) ** 2 > range * range) return false;
     if (!cover) return true;
-    return !s.clouds.some((c) => cloudBetween(s.map, c, e.x, e.y + T.EYE_HEIGHT, e.z, x, y ?? heightAt(s.map, x, z) + T.EYE_HEIGHT, z)) && sightLine(s.map, s.walls, e.x, e.z, x, z, T.EYE_HEIGHT, e.y + T.EYE_HEIGHT, y);
+    return !s.clouds.some((c) => cloudBetween(s.map, c, e.x, e.y + eyeOf(e), e.z, x, y ?? heightAt(s.map, x, z) + T.EYE_HEIGHT, z)) && sightLine(s.map, s.walls, e.x, e.z, x, z, eyeOf(e), e.y + eyeOf(e), y);
   });
 }
 
@@ -107,6 +108,7 @@ const copyFigure = (f: Figure): Figure => ({
   using: f.using ? { ...f.using } : null,
   thaw: f.thaw ? { ...f.thaw } : null,
   glide: f.glide ? { ...f.glide } : null,
+  ...(f.motion ? { motion: { ...f.motion } } : {}),
   caps: [...f.caps],
 });
 
@@ -119,12 +121,12 @@ export function viewFor(s: RoundState, squad: number): SquadView {
   for (const f of s.figures) {
     if (f.squad === squad) continue;
     if (allied(s, f.squad, squad)) {
-      friends.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0, busy: busyOf(f, helping), by: f.by, warmth: f.warmth, snowT: f.snowT, thaw: f.thaw ? { ...f.thaw } : null });
+      friends.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0, ...(f.duck ? { duck: true } : {}), busy: busyOf(f, helping), by: f.by, warmth: f.warmth, snowT: f.snowT, thaw: f.thaw ? { ...f.thaw } : null });
       continue;
     }
     if (f.state === 'out' || f.state === 'ship') continue;
-    if (!visible(s, eyes, f.x, f.z, T.SIGHT_RANGE, true, f.y + T.EYE_HEIGHT)) continue;
-    others.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0, busy: busyOf(f, helping) });
+    if (!visible(s, eyes, f.x, f.z, T.SIGHT_RANGE, true, f.y + eyeOf(f))) continue;
+    others.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0, ...(f.duck ? { duck: true } : {}), busy: busyOf(f, helping) });
   }
   const items = s.items.filter((i) => {
     if (i.type === 'cap') return allied(s, s.figures[i.owner!]!.squad, squad);

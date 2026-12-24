@@ -393,14 +393,15 @@ describe('Bot-Runden', () => {
 
   // Nur wenige Runden, damit der Test kurz bleibt; 200 und mehr: `node scripts/schneegestoeber-runden.mjs`.
   for (const squadSize of [1, 2, 4] as const) {
-    it(`3 Runden mit 32 Figuren (Squads zu ${squadSize}) enden in 8 bis 16 Minuten mit genau einem Sieger`, () => {
+    it(`3 Runden mit 32 Figuren (Squads zu ${squadSize}) enden in 7,5 bis 16 Minuten mit genau einem Sieger`, () => {
       for (let i = 0; i < 3; i += 1) {
         const s = createRound({ seed: `test-${squadSize}-${i}`, squadSize });
         const seconds = playBotRound(s);
         expect(s.phase).toBe('over');
         expect(s.squads.filter((q) => q.place === 1)).toHaveLength(1);
         expect(new Set(s.squads.map((q) => q.place)).size).toBe(s.squads.length);
-        expect(seconds).toBeGreaterThanOrEqual(8 * 60);
+        // Seit dem Bewegungskern (5,5 m/s, Rennen) sind Runden allein etwas kürzer als vorher.
+        expect(seconds).toBeGreaterThanOrEqual(7.5 * 60);
         expect(seconds).toBeLessThanOrEqual(16 * 60);
       }
     });

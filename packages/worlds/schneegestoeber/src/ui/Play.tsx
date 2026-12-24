@@ -34,7 +34,7 @@ const STATE_TEXT: Record<Figure['state'], string> = { ship: 'an Bord', gliding: 
 const clock = (s: number): string => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
 /** Reihenfolge der Tastenhilfe am Boden. */
-const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
+const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.jump, HUD_ACTIONS.sprint, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
 /** Controller-Taste je Hinweisknopf; alles Übrige liegt auf der Kontexttaste LT. */
 const PROMPT_PAD: Readonly<Record<string, string>> = { Absprung: 'A', Karte: 'Select', Fertig: 'Kreuz hoch' };
 /** Dasselbe mit der Brille. */
@@ -90,6 +90,7 @@ export function Play(p: PlayProps) {
   const [closed, setClosed] = useState(false);
   const [forceTouch, setForceTouch] = useState(false);
   const touch = forceTouch || device === 'touch';
+  controller.autoSprint = touch;
   const [hidden, setHidden] = useState(false);
   const worn = useWorldVrPresenting(p.vr);
   const vrReady = useWorldVrSupported();

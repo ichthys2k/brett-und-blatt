@@ -105,6 +105,7 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 | Ablauf | Warten 5 s, Flug 30 s, Spiel, Ende. Feste Schritte zu 50 ms, Zufall nur über den Seed-Rng der Engine. |
 | Absprung | Luftschiff auf zufälliger Geraden; Gleitweite höchstens 600 m und höchstens ein Viertel der Kantenlänge (1 km: 250 m), 25 m/s; am Ende springt jede Figur von selbst. |
 | Sturm | Warten/Zuziehen in s: 120/90, 80/70, 70/60, 60/50, 45/45, 30/40; Durchmesser 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 der Kantenlänge; neuer Kreis zufällig im alten. Außerhalb geht eine Wärmestufe je 24 / 18 / 13 / 9 / 7 / 5 s verloren (Kleidung hilft nicht). Sturm ab Ende des Flugs, ganz zu nach 12 min 40 s. |
+| Bewegung | Gehen 5,5 m/s, Rennen 9,5 m/s, geduckt 2 m/s, eingeschneit 1,2 m/s; Anlauf, Sprung (auch kurz nach der Kante oder kurz vor der Landung gedrückt) und Fall rechnet der Bewegungskern der 3D-Welten (`stepCharacterVelocity` in `physik3d/character`) in drei Teilschritten je Rechenschritt, die Kollision die Runde selbst. Auf Kisten, Schneewälle und Mauern bis Sprunghöhe (etwa 1,7 m) kommt man im Sprung und steht oben. Am Steilhang kein Absprung. Geduckt reicht die Trefferfläche nur bis 0,8 m, Augen und Wurfhand liegen tiefer. Eingeschneite können weder rennen noch springen noch ducken. |
 | Gelände | Bergauf langsamer (`1 / (1 + 1,6 s + 6 s²)`), bergab bis 15 % schneller, auf Wegen 25 % schneller. Steiler als 42° (`MAX_SLOPE` 0,9) geht es nicht hinauf; wer dort steht, rutscht ab. Bälle zerplatzen am Hang, Geländerücken verdecken die Sicht. |
 | Gleitflug | Endet auf dem Gelände, einem Dach oder einer Plattform, auch früher, wenn ein Hang im Weg ist. Das Luftschiff fliegt 40 m über dem höchsten Punkt des Ausschnitts; je Meter über 80 m Bodenabstand reicht der Flug 1 m weiter (höchstens 1,6-fach). Lauftasten oder Stick geben nur die Richtung vor (Ziel weit voraus); derselbe Landepunkt beginnt den Flug nicht neu, in den letzten 0,6 s wird nicht mehr gelenkt, und tief über dem Boden reicht das Lenken nur noch 12 m je Meter Höhe (mindestens 10 m). Vorher schwebte, wer die Lauftaste hielt, einen Meter über dem Boden, bis er sie losließ (23.12.2026). |
 | Gleitschirm | Fund, nutzt sich nicht ab: Absprung nur, wenn 20 m voraus der Boden mindestens 7 m tiefer liegt; bis 300 m weit, 14 m/s, danach 25 s Pause. |
@@ -190,6 +191,8 @@ Sie sehen nur die Sicht ihres Squads (`SquadView`): an einem erreichbaren Ort la
 In und um Bauten (Rand 2,5 m) laufen sie auf einem 0,5-m-Raster mit Geschossen (`src/bau/wege.ts`): durch Türen, Rampen hinauf, zum Fund und wieder hinaus. Einen angesteuerten Fund behalten sie, bis er liegt oder weg ist. Ohne Schneeball und mit einer fremden Figur unter 30 m gehen sie höchstens 3 s hinter einen Baum, einen Kasten oder ins nächste Haus, dann 15 s nicht wieder (`coverFrom`, `mayHide`); Fenster und Türme besetzen sie nicht gezielt.
 
 Auf Karten mit Höhen suchen sie ihren Weg auf einem 20-m-Raster (`src/nav.ts`, A* mit Laufzeit als Kosten): Steilhänge sind gesperrt, Wege günstiger. `welt3d/src/nav` passt dafür nicht, es rechnet mit ganzzahligen Höhenstufen und ohne Steigungskosten. Einen Gleitschirm nutzen sie, wenn er sie ihrem Ziel deutlich näher bringt. Bäume nutzen sie nur als solche kurze Deckung; die Wegsuche kennt sie nicht, weil man an einem Stamm vorbeigleitet.
+
+Außerhalb des nächsten Sturmkreises rennen sie. Springen und ducken tun sie noch nicht.
 
 Damit sie nicht zwischen zwei Zielen hin und her laufen (so sahen die früher „festhängenden“ Figuren aus), gilt: Wer zum nächsten Kreis aufbricht, läuft bis auf 65 % seines Radius; Funde und Mützen, von denen es gleich zurück in die Zone ginge, bleiben liegen; zur Leitfigur schließen sie ab 25 m auf und bleiben bis 12 m dran; 1,5 m vor dem Ziel bleiben sie stehen.
 
@@ -394,10 +397,14 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 | Handlung | Tastatur und Maus | Controller | Finger |
 |---|---|---|---|
 | Laufen, Umsehen | W A S D; rechte Taste ziehen oder Zeiger fangen, Q/E | linker, rechter Stick | Stick, Wischen |
+| Kamera näher, weiter, Ich-Ansicht | Mausrad | – | zwei Finger |
+| Rennen | Umschalt | L3 | Stick ganz drücken |
+| Springen | Leertaste | A | Springen-Knopf |
+| Ducken | Z | B | – |
 | Werfen | Linksklick, F | RT | Werfen-Knopf |
 | Fangen | R, Rechtsklick | X | Fangen-Knopf |
-| Aufheben, Auftauen, Mütze einlösen | H | LT | Benutzen-Knopf, Knopf in der Meldung |
-| Auf den Schlitten, wieder herunter | H | LT | Benutzen-Knopf, Knopf in der Meldung |
+| Aufheben, Auftauen, Mütze einlösen | H | LT | Knopf in der Meldung |
+| Auf den Schlitten, wieder herunter | H | LT | Knopf in der Meldung (beim Fahren auch Benutzen-Knopf) |
 | Schlitten lenken (nach hinten bremst) | W A S D | linker Stick | Stick |
 | Schneeball formen | T, Leistenplatz | Steuerkreuz hoch | Leistenplatz, Beutel |
 | Platz der Leiste benutzen | 1–6 | LB und RB blättern, Steuerkreuz rechts nimmt den Platz | Platz antippen |
@@ -406,6 +413,8 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 | Absprung, Lenken | Leertaste, Lauftasten | A, linker Stick | Knopf in der Meldung oder Karte, Stick |
 | Ziel oder Marke auf der großen Karte | anklicken | rechter Stick führt ein Fadenkreuz, A bestätigt | antippen |
 | Als Eule das Mitglied wechseln | H | LT | Knopf in der Meldung, Benutzen-Knopf |
+
+**Bewegung wie in den Welten (seit 24.12.2026, Etappe 1):** siehe die Zeile „Bewegung“ in den Regeln. Noch nicht: Kanten, Leitern, Hecht, Rolle, Bauchrutscher (Etappe 2); ein Ducken-Knopf für Finger.
 
 **Bergab werfen (seit 24.12.2026):** Man schaut bis −68° hinunter (`LOOK_DOWN` in `src/ui/controller.ts`), der Wurf geht immer 10° höher hinaus als der Blick, also bis −57°. Vorher begrenzte der Wurf-Baustein jeden Wurf auf waagerecht oder höher. Im gemeinsamen Baustein (`welt3d/light/throwable.ts`) ist die Untergrenze jetzt ein Wert (`ThrowParams.minPitch`, sonst weiter 0), den nur das Schneegestöber setzt. Beim Blick nach unten steigt die Kamera bis 77° über die Figur, damit man an ihr vorbei den Hang darunter sieht; unter einem Dach bleibt sie bei höchstens 52°. Runde und Bahnvorschau rechnen den Abwurf mit derselben Funktion (`launchFrom` in `src/sim.ts`), auch mit einem Eisball in der Hand; die Vorschau reicht jetzt bis zum Ende des längsten Flugs.
 
@@ -775,14 +784,14 @@ Einstieg: Runde in 2D aufstellen und starten, dann Weltmenü → Ansicht → „
 
 | Controller | Wirkung |
 | --- | --- |
-| Stick links | laufen, im Gleitflug und auf dem Schlitten lenken; drücken: feste Sätze |
+| Stick links | laufen (ganz gedrückt: rennen; ducken gibt es mit der Brille noch nicht), im Gleitflug und auf dem Schlitten lenken; drücken: feste Sätze |
 | Stick rechts | links/rechts drehen (Schritte von 30°, auf Wunsch weich); hoch/runter durch die Leiste blättern, drücken nimmt den Platz |
 | Abzug oder Griff rechts | halten nimmt einen Ball, im Schwung loslassen wirft ihn |
 | Abzug rechts, ruhig losgelassen | gerader Wurf mit voller Kraft entlang des Strahls (die Punkte zeigen die Bahn) |
 | Griff rechts, ruhig losgelassen | Ball zurückstecken |
 | Abzug links | benutzen: aufheben, auftauen, einlösen, auf- und absteigen; als Eule das nächste Mitglied |
 | Griff links | zeigen |
-| A / B / X / Y | Absprung / fangen / formen / Beutel |
+| A / B / X / Y | Absprung und springen / fangen / formen / Beutel |
 
 - **Wurf aus der Hand** (`src/brille.ts`, reine Rechnung mit `test/brille.test.ts`): schnellste Bewegung der Hand in den letzten 0,15 s, gemessen im Raum der Brille, damit Laufen und Drehen nicht mitzählen. Unter 1,5 m/s ist es kein Schwung, ab 6 m/s volle Kraft. Schwung und Strahl werfen auch bergab (bis −57°); fällt die Hand beim Wurf nur leicht ab (bis 9°), bleibt er waagerecht, ab 26° gilt genau die geführte Richtung.
 - **Bequemlichkeit:** Nichts dreht oder kippt den Blick, auch nicht beim Lenken des Schlittens; im Gleitflug und auf dem Schlitten dunkeln die Ränder ab (abschaltbar), weite Sprünge werden kurz überblendet. Als Eule schwebt man 8 m hinter dem Mitglied.
@@ -794,7 +803,7 @@ Grenzen: nicht auf einer echten Brille gespielt; ob Schwung, Kraft und Gleitflug
 ## Offene Punkte nach S2
 
 - Noch nicht mit mehreren Menschen an echten Geräten gespielt; die Online-Probe lief mit zwei Browsern auf einem Rechner (privat und offen, samt Übergabe).
-- Die Vorhersage der Gäste gilt nur fürs Laufen; Würfe, Fangen und Aufheben warten auf die Leitung. Gemessen mit zwei Browsern auf einem Rechner: Die eigene Figur läuft nach rund 10 bis 50 ms los statt nach 110 bis 260 ms.
+- Die Vorhersage der Gäste gilt nur fürs Laufen, Springen und Ducken; Würfe, Fangen und Aufheben warten auf die Leitung. Gemessen mit zwei Browsern auf einem Rechner: Die eigene Figur läuft nach rund 10 bis 50 ms los statt nach 110 bis 260 ms.
 - Wurf- und Helfen-Bewegung zeigen nur die fünf nächsten Figuren; die schlichten Klötzchen dahinter bleiben steif. Wer geworfen hat, leitet die Oberfläche aus der Nähe zum neuen Ball ab.
 - Glöckchen und Sprungfeder haben keinen eigenen Klang.
 - Allein gibt es nach dem Ausscheiden niemanden zum Mitfliegen; die Karte bietet „Neue Runde“ oder „Zur Aufstellung“.

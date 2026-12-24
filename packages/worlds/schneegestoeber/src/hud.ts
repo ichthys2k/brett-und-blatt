@@ -5,9 +5,10 @@ import * as T from './tuning';
 
 /*
  * HUD von Schneegestöber als Daten (geprüft von `hudContractChecks`). Belegung wie in allen Welten: RT werfen, LT benutzen
- * (aufheben, auftauen, Mütze einlösen), A Absprung, Y Beutel, Steuerkreuz runter Sätze, Select Karte. X fängt, Steuerkreuz
+ * (aufheben, auftauen, Mütze einlösen), A springen und abspringen, B ducken, L3 rennen (Tastatur: Leertaste, Z, Umschalt), Y Beutel, Steuerkreuz runter Sätze, Select Karte. X fängt, Steuerkreuz
  * hoch formt, links zeigt; LB und RB blättern durch die Leiste, Steuerkreuz rechts nimmt den gewählten Platz. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“; auf dem Handy hochkant hat „Formen“ einen eigenen
- * Knopf, damit alle sechs Plätze in die Breite passen.
+ * Knopf, damit alle sechs Plätze in die Breite passen. Am Finger rennt, wer den Stick ganz drückt; „Benutzen“ steht als Knopf im
+ * Ereignisband.
  * Mit der VR-Brille wirft die rechte Hand (Abzug oder Griff halten, schwingen, loslassen), B fängt, A springt ab, der Abzug links
  * benutzt, X formt, der Griff links zeigt, Y öffnet den Beutel, Stick links drücken die Sätze; Stick rechts hoch und runter blättert
  * durch die Leiste, Drücken nimmt den Platz.
@@ -27,6 +28,7 @@ export const HUD_ACTIONS = {
   catch: 'secondary',
   use: 'benutzen',
   jump: 'jump',
+  sprint: 'rennen',
   pack: 'formen',
   ping: 'zeigen',
   slot: 'platz',
@@ -38,8 +40,9 @@ export const HUD_ACTIONS = {
 const ACTIONS: ActionDef[] = [
   act(HUD_ACTIONS.throw, 'Schneeball werfen', 'Werfen', 'schneeball', 'use', { worldInput: 'primary' }),
   act(HUD_ACTIONS.catch, 'Schneeball fangen', 'Fangen', 'schild', 'use', { worldInput: 'secondary' }),
-  act(HUD_ACTIONS.use, 'Aufheben, helfen, Schlitten', 'Benutzen', 'teilen', 'use'),
-  act(HUD_ACTIONS.jump, 'Absprung', 'Absprung', 'sprung', 'use', { worldInput: 'jump' }),
+  act(HUD_ACTIONS.use, 'Aufheben, helfen, Schlitten', 'Benutzen', 'teilen', 'use', { prompt: true }),
+  act(HUD_ACTIONS.jump, 'Springen', 'Springen', 'sprung', 'use', { worldInput: 'jump' }),
+  { id: HUD_ACTIONS.sprint, label: 'Rennen', verb: 'Rennen', icon: { kind: 'glyph', name: 'vorspulen' }, group: 'use', worldInput: 'sprint' },
   act(HUD_ACTIONS.pack, 'Schneeball formen', 'Formen', 'hoeher', 'command'),
   act(HUD_ACTIONS.ping, 'Zeigen', 'Zeigen', 'ping', 'social'),
   // Am Controller blättern LB und RB durch die Plätze, Steuerkreuz rechts nimmt den gewählten; sonst tippt man den Platz an.
@@ -90,6 +93,11 @@ export const SNOW_HUD: HudSpec = {
   actions: ACTIONS,
   bindings: [
     { action: HUD_ACTIONS.catch, device: 'gamepad', input: 'pad:x' },
+    { action: HUD_ACTIONS.sprint, device: 'keyboard', input: 'key:ShiftLeft' },
+    { action: HUD_ACTIONS.sprint, device: 'gamepad', input: 'pad:l3' },
+    // Am Finger und mit der Brille rennt, wer den Stick ganz drückt.
+    { action: HUD_ACTIONS.sprint, device: 'touch', input: 'touch:stick' },
+    { action: HUD_ACTIONS.sprint, device: 'xr-controller', input: 'xr:left-stick' },
     { action: HUD_ACTIONS.pack, device: 'keyboard', input: 'key:KeyT' },
     { action: HUD_ACTIONS.pack, device: 'gamepad', input: 'pad:dpad-up', modes: ['boden'] },
     { action: HUD_ACTIONS.ping, device: 'keyboard', input: 'key:KeyV' },
@@ -104,7 +112,7 @@ export const SNOW_HUD: HudSpec = {
     { action: HUD_ACTIONS.slot, device: 'xr-controller', input: 'xr:right-stick-press', modes: ['boden'] },
   ],
   modes: [
-    { id: 'boden', label: 'Am Boden', hotbar: 'leiste', touchActions: [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.use], pointer: 'free', crosshair: 'dot', dpad: 'hud' },
+    { id: 'boden', label: 'Am Boden', hotbar: 'leiste', touchActions: [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.jump], pointer: 'free', crosshair: 'dot', dpad: 'hud' },
     { id: 'flug', label: 'In der Luft', hotbar: 'leiste', touchActions: [HUD_ACTIONS.jump], pointer: 'free', crosshair: 'none', dpad: 'hud' },
   ],
   // Handy quer, niedrige Bühne mit großer Schrift: Die Laufleiste (Sturm) bekommt keinen eigenen Platz, `HudRoot` legt sie oben in
@@ -138,6 +146,8 @@ export const SNOW_HUD: HudSpec = {
       ],
     } satisfies HudLayout,
   ],
+  // Ducken liegt auf Z, am Controller auf B (vom Eingabeverwalter, ohne eigene Aktion); am Finger gibt es keinen Knopf dafür.
+  crouch: true,
   statusBars: STATUS_ROWS,
   // Nur auf dem kleinsten Handy mit doppelter Schrift bleibt kein eigener Platz; dann liegen die Meldungen über den Zonen.
   softWidgets: ['feed'],

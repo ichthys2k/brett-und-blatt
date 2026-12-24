@@ -36,6 +36,20 @@ export interface Headset {
   look: (sample: WorldInputSample, turn: number) => number;
 }
 
+/** Kamerazoom: Faktor auf den üblichen Abstand; 0 = Ich-Ansicht. */
+export const ZOOM_MAX = 2.2;
+const ZOOM_MIN_THIRD = 0.35;
+/** So weit muss der Stick (Finger oder Brille) gedrückt sein, damit die Figur rennt. */
+const TOUCH_RUN = 0.97;
+
+export function zoomCamera(zoom: number, steps: number): number {
+  if (!Number.isFinite(steps) || steps === 0) return zoom;
+  if (zoom <= 0) return steps > 0 ? ZOOM_MIN_THIRD : 0;
+  const next = zoom * 1.18 ** steps;
+  if (steps < 0 && next < ZOOM_MIN_THIRD) return 0;
+  return Math.max(ZOOM_MIN_THIRD, Math.min(ZOOM_MAX, next));
+}
+
 export class Controller {
   readonly manager: WorldInputManager;
   yaw = 0;
@@ -51,7 +65,14 @@ export class Controller {
   /** Läuft eine Sitzung mit der Brille? Dann zielt die Hand (`handAim`, nur solange sie einen Ball hält). */
   headset = false;
   handAim: { yaw: number; pitch: number } | null = null;
+  zoom = 1;
+  /** Am Finger gesteuert: Wer den Stick ganz drückt, rennt. */
+  autoSprint = false;
   private move: Vec2 | null = null;
+  private sprint = false;
+  private duck = false;
+  private jumpHeld = false;
+  private hop = 0;
   private queue: OneShot = {};
   private thawT = 0;
   private glideT = 0;
@@ -63,7 +84,7 @@ export class Controller {
   private was: Figure['state'] | null = null;
 
   constructor(private readonly store: ClientStore) {
-    this.manager = new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => true, onToolStep: (d) => this.stepSlot(d) });
+    this.manager = new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => true, onToolStep: (d) => this.stepSlot(d), onZoom: (steps) => (this.zoom = zoomCamera(this.zoom, steps)) });
   }
 
   private get mine(): Figure | null {
@@ -90,6 +111,9 @@ export class Controller {
     if (!view) this.was = null;
     if (this.frozen || !view) {
       this.move = null;
+      this.sprint = this.duck = this.jumpHeld = false;
+      // Neue Runde: der Zähler beginnt von vorn.
+      if (!view) this.hop = 0;
       return;
     }
     // `lookYaw` zählt nach links, die Regeln nach rechts.
@@ -109,7 +133,18 @@ export class Controller {
     this.move = Math.hypot(mx, mz) >= 0.05 ? { x: Math.cos(this.yaw) * mx + f.x * mz, z: Math.sin(this.yaw) * mx + f.z * mz } : null;
     const me = this.mine;
     if (!me) return;
-    if (input.jumpPressed) this.jump();
+    // Mit der Brille liegt am Griff links das Zeigen: Dort und am Finger rennt, wer den Stick ganz drückt.
+    this.sprint = (!headset && input.sprintHeld) || ((this.autoSprint || Boolean(headset)) && Math.hypot(mx, mz) >= TOUCH_RUN);
+    this.duck = input.crouchHeld === true;
+    this.jumpHeld = input.jumpHeld;
+    if (me.state === 'ship') this.hop = 0;
+    if (input.jumpPressed) {
+      if (me.state === 'ship' || me.state === 'gliding') this.jump();
+      else {
+        this.hop += 1;
+        this.packing = this.thawing = false;
+      }
+    }
     // Mit der Brille wirft die Hand (`Brille.tsx`), und der Griff rechts nimmt einen Ball.
     if (input.primaryPressed && !headset) this.throwBall();
     if (input.secondaryPressed || (input.actionPressed && !headset)) this.queue.catch = true;
@@ -299,7 +334,7 @@ export class Controller {
 
   /** Was gerade gedrückt ist (auch für die Vorhersage beim Gast). */
   held(): Held {
-    return { look: this.yaw, ...(this.move ? { move: this.move } : {}), ...(this.packing ? { pack: true } : {}), ...(this.thawing ? { thaw: true } : {}) };
+    return { look: this.yaw, ...(this.move ? { move: this.move } : {}), ...(this.sprint && this.move ? { sprint: true } : {}), ...(this.duck ? { duck: true } : {}), ...(this.hop ? { hop: this.hop } : {}), ...(this.jumpHeld ? { jumpHeld: true } : {}), ...(this.packing ? { pack: true } : {}), ...(this.thawing ? { thaw: true } : {}) };
   }
 
   take(): { held: Held; one: OneShot | undefined } {

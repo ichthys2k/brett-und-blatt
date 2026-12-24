@@ -25,7 +25,9 @@ export interface Actor {
   /** Zwischenwerte von Rahmen zu Rahmen. */
   track: Track;
   vx: number;
+  vy: number;
   vz: number;
+  duck: boolean;
   /** Eigenes Squad oder verbündet. */
   own: boolean;
   umbrella: boolean;
@@ -128,6 +130,8 @@ export class ClientStore {
   render: { calls: number; triangles: number } | null = null;
   /** Man steckt mit der Brille in der eigenen Figur: Sie wird nicht gezeichnet. */
   inside = false;
+  /** Ich-Ansicht: Die eigene Figur wird nicht gezeichnet. */
+  firstPerson = false;
   /** Vorhersage der eigenen Figur; nur bei Gästen, die Leitung rechnet selbst. */
   predictor: Predictor | null = null;
   /** Gehaltene Eingaben für die Vorhersage. */
@@ -187,20 +191,20 @@ export class ClientStore {
     if (before) this.compare(before, view, me);
     const helping = helpersOf([...view.own, ...view.friends]);
     const seen = new Set<number>();
-    const put = (id: number, squad: number, state: FigureState, x: number, y: number, z: number, yaw: number, own: boolean, umbrella: boolean, busy: Busy): void => {
+    const put = (id: number, squad: number, state: FigureState, x: number, y: number, z: number, yaw: number, own: boolean, umbrella: boolean, busy: Busy, duck = false): void => {
       seen.add(id);
       const a = this.actors.get(id);
       // Zurück an einem Startpunkt der Arena: nicht quer durch die Häuser hinübergleiten.
       if (!a || Math.hypot(a.x - x, a.z - z) > (a.state === 'snowed' && state === 'up' && view.arena ? 1 : 40)) {
-        this.actors.set(id, { id, squad, state, x, y, z, yaw, track: createTrack({ x, y, z, yaw }), vx: 0, vz: 0, own, umbrella, busy, flash: a?.flash ?? 0, throwT: 0, ride: null });
+        this.actors.set(id, { id, squad, state, x, y, z, yaw, track: createTrack({ x, y, z, yaw }), vx: 0, vy: 0, vz: 0, duck, own, umbrella, busy, flash: a?.flash ?? 0, throwT: 0, ride: null });
         return;
       }
       retarget(a.track, { x, y, z, yaw }, this.gap);
-      Object.assign(a, { squad, state, own, umbrella, busy });
+      Object.assign(a, { squad, state, own, umbrella, busy, duck });
     };
-    for (const f of view.own) if (f.state !== 'out') put(f.id, f.squad, f.state, f.x, f.y, f.z, f.yaw, true, f.shield >= 0, busyOf(f, helping));
-    for (const o of view.friends) if (o.state !== 'out') put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, true, o.umbrella, o.busy);
-    for (const o of view.others) put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, false, o.umbrella, o.busy);
+    for (const f of view.own) if (f.state !== 'out') put(f.id, f.squad, f.state, f.x, f.y, f.z, f.yaw, true, f.shield >= 0, busyOf(f, helping), f.duck);
+    for (const o of view.friends) if (o.state !== 'out') put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, true, o.umbrella, o.busy, o.duck);
+    for (const o of view.others) put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, false, o.umbrella, o.busy, o.duck);
     for (const id of this.actors.keys()) if (!seen.has(id)) this.actors.delete(id);
     this.applySleds(view.sleds);
     if (!before || before.phase !== view.phase || before.place !== view.place || this.at - this.lastEmit > 120) this.emit();
@@ -448,7 +452,7 @@ export class ClientStore {
     if (view) this.predictor?.advance({ map: view.map, walls: view.walls, mode: view.mode }, this.held(), dt);
     const mine = this.predictor?.spot() ?? null;
     for (const a of this.actors.values()) {
-      const [ox, oz] = [a.x, a.z];
+      const [ox, oy, oz] = [a.x, a.y, a.z];
       stepTrack(a.track, dt);
       const to = a.id === this.me && mine ? { ...mine, yaw: this.held().look ?? a.track.yaw } : a.track;
       // Höchstens einen Schritt neben der Strecke; nach Aussetzern gleitet die Figur schnell heran.
@@ -461,6 +465,7 @@ export class ClientStore {
         const s = Math.min(1, dt * 15);
         a.vx += ((a.x - ox) / dt - a.vx) * s;
         a.vz += ((a.z - oz) / dt - a.vz) * s;
+        a.vy += ((a.y - oy) / dt - a.vy) * s;
       }
       if (a.throwT > 0) a.throwT = Math.max(0, a.throwT - dt);
       if (a.flash > 0) a.flash = Math.max(0, a.flash - dt);

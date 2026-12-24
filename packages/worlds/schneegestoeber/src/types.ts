@@ -32,6 +32,14 @@ export interface ThrowInput {
 /** Eingabe einer Figur für genau einen Schritt. `move`, `pack` und `thaw` gelten, solange sie geschickt werden. */
 export interface FigureInput {
   move?: Vec2;
+  /** Rennen, solange gehalten. */
+  sprint?: boolean;
+  /** Ducken, solange gehalten. */
+  duck?: boolean;
+  /** Zähler der Sprünge: Jeder neue Wert ist ein Tastendruck (bleibt stehen, damit auch eine verlorene Nachricht ihn nicht verschluckt). */
+  hop?: number;
+  /** Sprungtaste noch gehalten: Wer früh loslässt, springt flacher. */
+  jumpHeld?: boolean;
   look?: number;
   throw?: ThrowInput;
   catch?: boolean;
@@ -59,6 +67,19 @@ export interface Slot {
   count: number;
 }
 
+/** Laufender Schwung einer Figur (Bewegungskern wie in den 3D-Welten); fehlt, solange sie ruhig steht. */
+export interface Motion {
+  vx: number;
+  vy: number;
+  vz: number;
+  air?: boolean;
+  /** Restzeit in ms, in der ein Sprung trotz verlassener Kante noch zählt bzw. ein zu früher gemerkt bleibt. */
+  coyote?: number;
+  buffer?: number;
+  /** Sprung schon abgekürzt (Taste losgelassen). */
+  cut?: boolean;
+}
+
 export interface Figure {
   id: number;
   /** Kennung des Menschen oder leer (Bot). */
@@ -69,6 +90,10 @@ export interface Figure {
   y: number;
   z: number;
   yaw: number;
+  motion?: Motion;
+  duck?: boolean;
+  /** Zuletzt verbrauchter Sprungzähler (`FigureInput.hop`). */
+  hop?: number;
   warmth: number;
   /** Treffer, die die Kleidung noch abfängt. */
   clothing: number;
