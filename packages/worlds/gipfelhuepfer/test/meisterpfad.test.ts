@@ -278,7 +278,8 @@ describe('Meisterpfad: Stationen in Rapier', () => {
         } else if (phase === 1) {
           if (st.grounded && st.standingPlatformId === 'mp-plat-1') phase = 2;
         } else if (phase === 2) {
-          inp = { moveX: 0.7 };
+          // Vorn auf der Plattform mitfahren (auf ihr laufen geht: ungebremst liefe man über den Rand).
+          inp = { moveX: Math.max(-1, Math.min(1, px + 1 - st.pos[0])) };
           if (st.pos[0] >= 165) phase = 3;
         } else if (phase === 3) {
           inp = { moveX: 1, sprintHeld: true, jumpHeld: true, jumpPressed: st.grounded };

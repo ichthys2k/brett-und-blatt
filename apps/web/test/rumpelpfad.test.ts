@@ -1,27 +1,36 @@
 import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { FIXED_STEP, type CharacterMoveInput } from '@brett-und-blatt/physik3d/character';
 import { sampleMovingPlatform } from '@brett-und-blatt/physik3d/light';
+import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
 import type { PushNeighbor } from '@brett-und-blatt/physik3d/push';
 import { describe, expect, it } from 'vitest';
 import { CONSOLE_TABS, ROUTES_WITHOUT_PLACE } from '../src/console/consoleTabs';
 import {
   COUNTDOWN_MS,
+  DECK_HEIGHT,
   DECK_X0,
+  PLATFORM_GAP,
+  PLATFORM_GAP_X0,
   RACE_MS,
   RESULTS_MS,
   ROUND_MS,
+  RUMPEL_BALL_ROADS,
   RUMPEL_BLOCKS,
+  RUMPEL_CHECKPOINTS,
   RUMPEL_END_X,
   RUMPEL_GATE_X,
   RUMPEL_GOAL_X,
   RUMPEL_HALF_WIDTH,
+  RUMPEL_HILLS,
   RUMPEL_MAX_PLAYERS,
   RUMPEL_PISTONS,
   RUMPEL_PLATFORMS,
   RUMPEL_RAMPS,
+  RUMPEL_SECTIONS,
   RUMPEL_SENSORS,
   RUMPEL_SWEEPERS,
   RUMPEL_TILES,
+  RUMPEL_WATER_Y,
   TILE_COLS,
   TILE_ROWS,
   addFinish,
@@ -40,12 +49,15 @@ import {
   pistonZ,
   placeOf,
   roundAt,
+  sectionAt,
   slotIndexFor,
   startSlot,
+  surfaceAt,
   sweeperAngle,
   sweeperHit,
   tileState,
 } from '../src/console/rumpelpfad/rumpelCourse';
+import { RUMPEL_DECOR, landHeight } from '../src/console/rumpelpfad/rumpelLandschaft';
 import { parseRoute, paths } from '../src/lib/router';
 
 /*
@@ -87,27 +99,59 @@ describe('Rumpelpfad: Leveldaten', () => {
     expect(RUMPEL_PISTONS.length).toBe(3);
     expect(RUMPEL_TILES).toHaveLength(TILE_ROWS * TILE_COLS);
     expect(RUMPEL_PLATFORMS).toHaveLength(3);
-    expect(RUMPEL_BLOCKS.some((b) => b.surface?.friction !== undefined)).toBe(true);
+    expect(RUMPEL_RAMPS.some((r) => r.surface?.friction !== undefined)).toBe(true);
     expect(RUMPEL_BLOCKS.some((b) => b.surface?.conveyor)).toBe(true);
     expect(RUMPEL_BLOCKS.some((b) => b.surface?.bounce)).toBe(true);
     expect(RUMPEL_SENSORS.some((s) => s.kind === 'wind')).toBe(true);
     expect(RUMPEL_SENSORS.filter((s) => s.kind === 'checkpoint').length).toBeGreaterThanOrEqual(8);
     expect(RUMPEL_SENSORS.filter((s) => s.kind === 'goal')).toHaveLength(1);
     expect(RUMPEL_GOAL_X).toBeLessThan(RUMPEL_END_X);
-    expect(RUMPEL_RAMPS).toHaveLength(1);
-    const mesh = buildRumpelRampTrimesh(RUMPEL_RAMPS[0]!);
-    expect(mesh.vertices.length).toBe(24);
-    expect(mesh.indices.length).toBe(36);
+    expect(RUMPEL_BALL_ROADS.map((r) => r.id)).toEqual(['kugelberg', 'kugelrinne']);
+    expect(RUMPEL_RAMPS).toHaveLength(2);
+    for (const ramp of RUMPEL_RAMPS) {
+      const mesh = buildRumpelRampTrimesh(ramp);
+      expect(mesh.vertices.length).toBe(24);
+      expect(mesh.indices.length).toBe(36);
+    }
   });
 
-  it('Rampe ist mit etwa 25 Grad steigbar, die Höhe folgt dem Weg', () => {
-    const r = RUMPEL_RAMPS[0]!;
-    const deg = (Math.atan2(r.y1 - r.y0, r.x1 - r.x0) * 180) / Math.PI;
-    expect(deg).toBeGreaterThan(24);
-    expect(deg).toBeLessThan(26);
-    expect(courseHeightAt(0)).toBe(0);
-    expect(courseHeightAt(DECK_X0 + 5)).toBe(4);
-    expect(courseHeightAt((r.x0 + r.x1) / 2)).toBeCloseTo(2, 1);
+  it('der Weg hat keine Lücken und keine Stufen, nur Bröckelfeld und Plattformen liegen über der Leere', () => {
+    let last = courseHeightAt(-15.9);
+    for (let x = -15.8; x < RUMPEL_END_X; x += 0.1) {
+      const y = courseHeightAt(x);
+      expect(Math.abs(y - last), `Stufe bei x=${x.toFixed(1)}`).toBeLessThan(0.2);
+      last = y;
+      if (x < PLATFORM_GAP_X0 || x > PLATFORM_GAP_X0 + PLATFORM_GAP) expect(surfaceAt(x), `Lücke bei x=${x.toFixed(1)}`).not.toBeNull();
+    }
+    expect(surfaceAt(PLATFORM_GAP_X0 + PLATFORM_GAP / 2)).toBeNull();
+    expect(surfaceAt(10, RUMPEL_HALF_WIDTH + 1)).toBeNull();
+    // Es geht wirklich bergauf und bergab.
+    expect(courseHeightAt(DECK_X0 + 5)).toBe(DECK_HEIGHT);
+    expect(Math.max(...RUMPEL_HILLS.map((h) => h.at(h.x1, 0)))).toBeGreaterThan(8);
+  });
+
+  it('nach gut 60 m kommt spätestens ein Rastplatz, und jeder Abschnitt hat einen eigenen Namen', () => {
+    const xs = RUMPEL_CHECKPOINTS.map((c) => c.position[0]);
+    for (let i = 1; i < xs.length; i += 1) {
+      expect(xs[i]!).toBeGreaterThan(xs[i - 1]!);
+      expect(xs[i]! - xs[i - 1]!).toBeLessThan(65);
+    }
+    for (const c of RUMPEL_CHECKPOINTS) expect(surfaceAt(c.position[0]), c.id).not.toBeNull();
+    expect(new Set(RUMPEL_SECTIONS.map((s) => s.name)).size).toBe(RUMPEL_SECTIONS.length);
+    expect(RUMPEL_SECTIONS.length).toBeGreaterThanOrEqual(10);
+    expect(sectionAt(RUMPEL_BALL_ROADS[0]!.x0 + 5).name).toBe('Kugelberg');
+  });
+
+  it('Kenney-Zierde: jedes Modell steht im Manifest und nichts davon im Weg', () => {
+    expect(RUMPEL_DECOR.length).toBeGreaterThan(100);
+    for (const p of RUMPEL_DECOR) {
+      expect(hasKenneyModel(p), `${p.kit}/${p.model}`).toBe(true);
+      if (p.model === 'flag-banner-long') continue;
+      const box = placementBox(p);
+      const beside = box.min[2] > RUMPEL_HALF_WIDTH + 0.5 || box.max[2] < -RUMPEL_HALF_WIDTH - 0.5 || box.max[0] < -17 || box.min[0] > RUMPEL_END_X + 1;
+      expect(beside, `${p.model} bei ${p.pos.join('/')}`).toBe(true);
+    }
+    for (let x = -10; x < RUMPEL_END_X; x += 5) for (const z of [-10, 0, 10]) expect(landHeight(x, z)).toBeLessThan(RUMPEL_WATER_Y);
   });
 });
 
@@ -141,13 +185,13 @@ describe('Rumpelpfad: Hindernisse nach Serverzeit', () => {
     const t = p.periodMs / 4 - p.offsetMs; // Sinus am Maximum: Mitte bei z0 + Amplitude
     const z = pistonZ(p, t);
     expect(z).toBeCloseTo(p.z0 + p.amplitude, 4);
-    expect(pistonHit(p, t, [p.x, 0, z])).not.toBeNull();
-    expect(pistonHit(p, t, [p.x, 0, -z])).toBeNull();
+    expect(pistonHit(p, t, [p.x, p.y - 0.8, z])).not.toBeNull();
+    expect(pistonHit(p, t, [p.x, p.y - 0.8, -z])).toBeNull();
     const tRise = -p.offsetMs; // Phase 0: fährt in +Z
     expect(pistonDirection(p, tRise)).toBe(1);
     expect(pistonDirection(p, tRise + p.periodMs / 2)).toBe(-1);
-    expect(pistonHit(p, tRise, [p.x, 0, p.z0])!.dir).toEqual([0, 1]);
-    expect(pistonHit(p, tRise, [p.x, 2.5, p.z0])).toBeNull();
+    expect(pistonHit(p, tRise, [p.x, p.y - 0.8, p.z0])!.dir).toEqual([0, 1]);
+    expect(pistonHit(p, tRise, [p.x, p.y + 1.7, p.z0])).toBeNull();
   });
 
   it('Bröckelplatten: in jeder Reihe stehen immer mindestens drei von fünf, und sie warnen vor dem Verschwinden', () => {
@@ -296,18 +340,9 @@ describe('Rumpelpfad: Stellen in der Simulation', () => {
     expect(respawned).toBe(true);
   });
 
-  it('Die Rampe lässt sich bis aufs Deck hinaufgehen', async () => {
-    const r = RUMPEL_RAMPS[0]!;
-    const s = await sim([r.x0 - 3, 0.08, 0]);
-    for (let i = 0; i < 420; i += 1) s.step(FORWARD, FIXED_STEP);
-    const st = s.getState();
-    expect(st.pos[1]).toBeGreaterThan(3.8);
-    expect(st.pos[0]).toBeGreaterThan(r.x1);
-  });
-
   it('Das Rückwärtsband trägt eine stehende Figur zurück', async () => {
     const band = RUMPEL_BLOCKS.find((b) => b.id === 'band')!;
-    const s = await sim([band.center[0] + 2, 0.08, 0]);
+    const s = await sim([band.center[0] + 2, courseHeightAt(band.center[0]) + 0.08, 0]);
     const x0 = s.getState().pos[0];
     for (let i = 0; i < 90; i += 1) s.step(IDLE, FIXED_STEP);
     expect(s.getState().pos[0]).toBeLessThan(x0 - 1);
@@ -334,7 +369,7 @@ describe('Rumpelpfad: nicht zu umgehen (Meldung 23.12.2026)', () => {
         expect(hit, `${sw.id} bei z=${z}`).toBe(true);
       }
       for (const p of RUMPEL_PISTONS) {
-        const hit = Array.from({ length: p.periodMs / 20 }, (_, i) => i * 20).some((t) => pistonHit(p, t, [p.x, 0, z]));
+        const hit = Array.from({ length: p.periodMs / 20 }, (_, i) => i * 20).some((t) => pistonHit(p, t, [p.x, p.y - 0.8, z]));
         expect(hit, `${p.id} bei z=${z}`).toBe(true);
       }
     }
@@ -342,7 +377,7 @@ describe('Rumpelpfad: nicht zu umgehen (Meldung 23.12.2026)', () => {
 
   it('niemand springt auf die Geländer und läuft obendrüber vorbei', async () => {
     const rail = RUMPEL_BLOCKS.find((b) => b.id === 'klo-rail-r')!;
-    const s = await sim([rail.center[0], 0.08, RUMPEL_HALF_WIDTH - 1]);
+    const s = await sim([rail.center[0], courseHeightAt(rail.center[0]) + 0.08, RUMPEL_HALF_WIDTH - 1]);
     const towardRail: CharacterMoveInput = { ...IDLE, moveZ: 1, sprintHeld: true };
     let highest = 0;
     for (let i = 0; i < 360; i += 1) {
@@ -374,7 +409,7 @@ describe('Rumpelpfad: bewegte Plattformen', () => {
   it('nehmen eine stehende Figur ohne Rutschen mit (Hin- und Rückweg)', async () => {
     const spec = RUMPEL_PLATFORMS[1]!;
     const t0 = 100;
-    const s = await sim([sampleMovingPlatform(spec, t0)[0], 0.3, 0]);
+    const s = await sim([sampleMovingPlatform(spec, t0)[0], spec.start[1] + 0.5, 0]);
     let t = t0;
     const rel: number[] = [];
     for (let i = 0; i < 480; i += 1) {

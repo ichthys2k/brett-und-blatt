@@ -3,14 +3,16 @@
  * ein Testlevel mit vielen verschiedenen Hindernissen für bis zu 64 Läufer gleichzeitig.
  * Frei von three.js, React und Rapier, damit alles ohne WebGL testbar ist.
  *
- * Der Weg läuft entlang +X über 16 m breiten Boden (Oberkante y = 0); jenseits ist Leere (Sensor „tief“ setzt zum
+ * Der Weg läuft entlang +X über 16 m breiten Boden mit wechselnder Höhe (0 bis 9 m); jenseits ist Wasser (Sensor „tief“ setzt zum
  * letzten Rastplatz zurück, ohne Schaden). Hindernisse sind Funktionen der gemeinsamen Serverzeit (Drehbalken,
  * Klopfer, Bröckelfelder, Plattformen); nur der Treffer wird lokal geprüft und wirkt als Stoß (kein Schaden).
  *
  * Abschnitte: Start mit Gatter und 64 Startplätzen, Wippelbalken (Drehbalken), Bröckelfeld (verschwindende Platten),
- * Klopfergasse (Klopfer zwischen Geländern), Eis-Slalom und Rückwärtsband mit Hürden, Trampolin und fahrende
- * Plattformen über der Leere, Rampe mit Gegenwind-Deck samt Drehbalken, Dreh-Finale und Zielbogen.
+ * Kugelberg (große Kugeln rollen entgegen, `kugelbahn.ts`), Klopfergasse auf der Hochebene, Eisrutsche bergab,
+ * Rückwärtsband mit Hürden, Trampolin und fahrende Plattformen, Kugelrinne (Mulde mit pendelnden Kugeln und Randrinnen),
+ * Gegenwind-Deck mit Drehbalken, Hang hinab, Dreh-Finale und Zielbogen.
  */
+import { roadHeight, roadHit, roadTrimesh, type BallRoad, type RumpelHit } from './kugelbahn';
 import { isValidRoundEvent, roundAt as kitRoundAt, type RoundEvent, type RoundPlan } from '@brett-und-blatt/welt3d/light';
 import {
   ICE_FRICTION,
@@ -79,11 +81,12 @@ export interface RumpelRamp {
   y0: number;
   y1: number;
   color: string;
+  surface?: SurfaceProps;
 }
 
 /** Takt der Rundenphasen (alles Funktionen der Serverzeit, kein Host nötig). */
 export const COUNTDOWN_MS = 12_000;
-export const RACE_MS = 150_000;
+export const RACE_MS = 180_000;
 export const RESULTS_MS = 12_000;
 export const ROUND_MS = COUNTDOWN_MS + RACE_MS + RESULTS_MS;
 
@@ -143,7 +146,33 @@ const WOOD = '#b78b56';
 const RAIL = '#8f6239';
 const GATE = '#d9694a';
 
+export interface RumpelFloor {
+  x0: number;
+  x1: number;
+  y: number;
+}
+
+/** Hang einer Kugelbahn als Gelände (Zeichnung, Kollision und Höhe aus derselben Rechnung). */
+export interface RumpelHill {
+  x0: number;
+  x1: number;
+  at: (x: number, z: number) => number;
+  color: string;
+  road: BallRoad;
+}
+
+/** Ein Abschnitt der Strecke mit eigener Hauptidee (Ansage und Schild). */
+export interface RumpelSection {
+  id: string;
+  name: string;
+  x0: number;
+}
+
 interface Builder {
+  roads: BallRoad[];
+  sections: RumpelSection[];
+  surfaces: RumpelHill[];
+  floors: RumpelFloor[];
   blocks: RumpelBlock[];
   sensors: WorldSensorSpec[];
   sweepers: Sweeper[];
@@ -154,11 +183,12 @@ interface Builder {
   windZones: WorldSensorSpec[];
 }
 
-const b: Builder = { blocks: [], sensors: [], sweepers: [], pistons: [], tiles: [], platforms: [], ramps: [], windZones: [] };
+const b: Builder = { roads: [], sections: [], surfaces: [], floors: [], blocks: [], sensors: [], sweepers: [], pistons: [], tiles: [], platforms: [], ramps: [], windZones: [] };
 
 function floor(id: string, x0: number, x1: number, opts: { y?: number; color?: string; surface?: SurfaceProps; label?: string } = {}): void {
   const top = opts.y ?? 0;
   const thick = top + 0.5;
+  b.floors.push({ x0, x1, y: top });
   b.blocks.push({
     id,
     center: [(x0 + x1) / 2, top - thick / 2, 0],
@@ -185,6 +215,84 @@ function checkpoint(id: string, x: number, y = 0): void {
   b.sensors.push({ id: `cp-${id}`, kind: 'checkpoint', position: [x, y + 0.9, 0], half: [0.8, 0.9, RUMPEL_HALF_WIDTH], tag: id });
 }
 
+function section(id: string, name: string, x0: number): void {
+  b.sections.push({ id, name, x0 });
+}
+
+/** Geländer an einer Schräge: kurze Stücke, die mit ihr steigen; `edge` ist die Höhe des Bodens am Rand. */
+function railSteps(id: string, x0: number, x1: number, edge: (x: number) => number): void {
+  const n = Math.ceil((x1 - x0) / 3);
+  for (let i = 0; i < n; i += 1) {
+    const from = x0 + ((x1 - x0) * i) / n;
+    const to = x0 + ((x1 - x0) * (i + 1)) / n;
+    const low = Math.min(edge(from), edge(to), edge((from + to) / 2));
+    const high = Math.max(edge(from), edge(to), edge((from + to) / 2));
+    for (const side of [-1, 1] as const) {
+      b.blocks.push({
+        id: `${id}-${i}-${side < 0 ? 'l' : 'r'}`,
+        center: [(from + to) / 2, (low - 1 + high + 1) / 2, side * (RUMPEL_HALF_WIDTH + 0.25)],
+        size: [to - from, high - low + 2, 0.5],
+        color: i % 2 === 0 ? RAIL : '#a57a4c',
+        barrierTop: high + RUMPEL_BARRIER_TOP,
+      });
+    }
+  }
+}
+
+function slopeRails(id: string, x0: number, x1: number, y0: number, y1: number): void {
+  railSteps(id, x0, x1, (px) => y0 + ((px - x0) / (x1 - x0)) * (y1 - y0));
+}
+
+/** Pfosten der Palisade: Läufer passen hindurch (1,4 m), Kugeln nicht. */
+const PALISADE_POST = 0.6;
+const PALISADE_PITCH = 2;
+/** Tiefe der Torwand, aus der die Kugeln kommen, und Höhe ihrer Unterkante über dem Weg. */
+export const GATE_DEPTH = 3.6;
+export const GATE_CLEARANCE = 2.3;
+
+/**
+ * Kugelbahn ab `at`: ebener Vorplatz mit Palisade, Hang von `y0` auf `y1`, oben die Torwand auf Pfeilern. Liefert das Ende.
+ */
+function ballRoad(
+  spec: Pick<BallRoad, 'id' | 'shape' | 'radius' | 'gates' | 'intervalMs' | 'pattern' | 'colors'>,
+  at: number,
+  length: number,
+  y0: number,
+  y1: number,
+  color: string,
+  label: string,
+): number {
+  const id = spec.id;
+  floor(`${id}-vor`, at, at + 6, { y: y0, color: '#f2dfb0', label });
+  const x0 = at + 6;
+  const x1 = x0 + length;
+  const palisadeX = at + 3.6;
+  for (let z = -RUMPEL_HALF_WIDTH + 1; z <= RUMPEL_HALF_WIDTH - 1; z += PALISADE_PITCH) {
+    b.blocks.push({ id: `${id}-pfosten-${z}`, center: [palisadeX - PALISADE_POST / 2, y0 + 1.5, z], size: [PALISADE_POST, 3, PALISADE_POST], color: WOOD, barrierTop: y0 + RUMPEL_BARRIER_TOP });
+  }
+  const road: BallRoad = {
+    ...spec,
+    palisadeX,
+    x0,
+    x1,
+    y0,
+    y1,
+    gateX: x1 + 1.8,
+  };
+  b.roads.push(road);
+  railSteps(`${id}-rail-vor`, palisadeX, x0, () => y0);
+  railSteps(`${id}-rail`, x0, x1, (px) => roadHeight(road, px, RUMPEL_HALF_WIDTH));
+  // Torwand: oben die Tore, darunter laufen alle hindurch.
+  const top = GATE_CLEARANCE + spec.radius * 2 + 0.6;
+  b.blocks.push({ id: `${id}-torwand`, center: [x1 + 0.4 + GATE_DEPTH / 2, y1 + (GATE_CLEARANCE + top) / 2, 0], size: [GATE_DEPTH, top - GATE_CLEARANCE, W + 1.6], color: '#9a8fb0', barrierTop: y1 + top + 6 });
+  for (const side of [-1, 1] as const) {
+    b.blocks.push({ id: `${id}-torpfeiler-${side < 0 ? 'l' : 'r'}`, center: [x1 + 0.4 + GATE_DEPTH / 2, y1 + top / 2, side * (RUMPEL_HALF_WIDTH + 0.4)], size: [GATE_DEPTH, top, 0.8], color: '#857a9c', barrierTop: y1 + top + 6 });
+  }
+  floor(`${id}-tor`, x1, x1 + 5, { y: y1, color: '#d8d2e2' });
+  b.surfaces.push({ x0, x1, at: (px, pz) => roadHeight(road, px, pz), color, road });
+  return x1 + 5;
+}
+
 /** Drehbalken reichen immer bis an beide Ränder (ganze Wegbreite): Sonst läuft man außen ungestört vorbei. */
 function sweeper(id: string, x: number, bottom: number, periodMs: number, offsetMs: number, dir: 1 | -1): void {
   b.sweepers.push({ id, x, z: 0, bottom, height: 0.7, length: W, thickness: 0.5, periodMs, offsetMs, dir, color: '#e0a23a' });
@@ -192,28 +300,37 @@ function sweeper(id: string, x: number, bottom: number, periodMs: number, offset
   b.blocks.push({ id: `pillar-${id}`, center: [x, bottom + 0.65, 0], size: [0.9, 1.3, 0.9], color: '#8f6239' });
 }
 
+/** Laufende Wegstrecke (X) beim Aufbau; jeder Abschnitt schiebt sie weiter. */
+let x = -16;
+
 /* S0 Start */
-floor('start-floor', -16, 6, { color: PAD, label: 'Start' });
+section('start', 'Start', x);
+floor('start-floor', x, 6, { color: PAD, label: 'Start' });
 b.blocks.push({ id: 'start-back', center: [-16.3, 1, 0], size: [0.6, 2, W + 1], color: RAIL });
-rails('start-rail', -16, 6);
+rails('start-rail', x, 6);
 b.blocks.push({ id: 'gate-start', center: [RUMPEL_GATE_X, 1.6, 0], size: [0.6, 3.2, W], color: GATE, dynamic: true, barrierTop: RUMPEL_BARRIER_TOP });
 b.sensors.push({ id: 'cp-start', kind: 'checkpoint', position: [-4, 0.9, 0], half: [0.8, 0.9, RUMPEL_HALF_WIDTH], tag: 'start' });
+x = 6;
 
 /* S1 Wippelbalken: Drehbalken über niedrigem Boden, überspringen */
-floor('wip-floor', 6, 42, { label: 'Wippelbalken' });
-sweeper('wip-1', 16, 0, 4200, 0, 1);
-sweeper('wip-2', 26, 0, 3600, 900, -1);
-sweeper('wip-3', 35, 0, 3000, 400, 1);
-checkpoint('wip', 40);
+section('wip', 'Wippelbalken', x);
+floor('wip-floor', x, x + 36, { color: '#f0c27a', label: 'Wippelbalken' });
+sweeper('wip-1', x + 8, 0, 4200, 0, 1);
+sweeper('wip-2', x + 17, 0, 3600, 900, -1);
+sweeper('wip-3', x + 26, 0, 3000, 400, 1);
+x += 36;
+checkpoint('wip', x - 1);
 
 /* S2 Bröckelfeld: Platten über der Leere */
 export const TILE_ROWS = 6;
 export const TILE_COLS = 5;
 export const TILE_PERIOD_MS = 5200;
 export const TILE_DUTY = 0.62;
-const TILE_X0 = 46;
 const TILE_PITCH = 3.3;
-floor('brk-in', 42, 46, { label: 'Bröckelfeld' });
+section('brk', 'Bröckelfeld', x);
+floor('brk-in', x, x + 4, { color: '#e8b8a0', label: 'Bröckelfeld' });
+x += 4;
+const TILE_X0 = x;
 for (let r = 0; r < TILE_ROWS; r += 1) {
   for (let c = 0; c < TILE_COLS; c += 1) {
     // Die fünf Platten einer Reihe laufen gleichmäßig versetzt: immer mindestens drei von fünf stehen.
@@ -229,22 +346,56 @@ for (let r = 0; r < TILE_ROWS; r += 1) {
     });
   }
 }
-const TILE_END_X = TILE_X0 + TILE_ROWS * TILE_PITCH;
-floor('brk-out', TILE_END_X, TILE_END_X + 5);
-checkpoint('brk', TILE_END_X + 3);
+x += TILE_ROWS * TILE_PITCH;
+floor('brk-out', x, x + 5, { color: '#e8b8a0' });
+checkpoint('brk', x + 3);
+x += 5;
 
-/* S3 Klopfergasse: Klopfer fahren quer, Geländer halten Läufer auf dem Weg */
-const GASSE_X0 = TILE_END_X + 5;
-const GASSE_X1 = GASSE_X0 + 26;
-floor('klo-floor', GASSE_X0, GASSE_X1, { label: 'Klopfergasse' });
-rails('klo-rail', GASSE_X0, GASSE_X1);
+/* S3 Kugelberg: bergauf, große Kugeln rollen entgegen (Ballphysik, siehe `kugelbahn.ts`) */
+const HILL_TOP = 8.5;
+section('kugel', 'Kugelberg', x);
+x = ballRoad(
+  {
+    id: 'kugelberg',
+    shape: 'hang',
+    radius: 1.25,
+    gates: [-6, -3, 0, 3, 6],
+    intervalMs: 1900,
+    pattern: [
+      [{ gate: 0, speed: 4, side: 0.6 }, { gate: 3, speed: 4, side: 0 }],
+      [{ gate: 2, speed: 5, side: -4.5 }],
+      [{ gate: 1, speed: 4, side: 0 }, { gate: 4, speed: 4, side: -0.6 }],
+      [{ gate: 3, speed: 5, side: 1.4 }, { gate: 0, speed: 3, side: 0 }],
+      [{ gate: 2, speed: 4, side: 4 }],
+      [{ gate: 4, speed: 5, side: 0 }, { gate: 1, speed: 4, side: -1.2 }],
+      [{ gate: 0, speed: 5, side: 0 }, { gate: 2, speed: 3, side: 0 }, { gate: 4, speed: 5, side: 0 }],
+    ],
+    colors: ['#e2503c', '#fff4dc'],
+  },
+  x,
+  44,
+  0,
+  HILL_TOP,
+  '#8ecb62',
+  'Kugelberg',
+);
+floor('berg-oben', x, x + 7, { y: HILL_TOP, color: '#f2dfb0' });
+checkpoint('kugel', x + 4.5, HILL_TOP);
+x += 7;
+
+/* S4 Klopfergasse: Klopfer fahren quer, Geländer halten Läufer auf dem Weg */
+section('klo', 'Klopfergasse', x);
+const GASSE_X0 = x;
+x += 24;
+floor('klo-floor', GASSE_X0, x, { y: HILL_TOP, color: '#e9a27f', label: 'Klopfergasse' });
+rails('klo-rail', GASSE_X0, x, HILL_TOP);
 /** Halbe Größe eines Klopfers; sein Ausschlag reicht bis ans Geländer, damit keine sichere Spur bleibt. */
 const PISTON_HALF = 1.2;
-[7, 14, 21].forEach((dx, i) => {
+[6, 12.5, 19].forEach((dx, i) => {
   b.pistons.push({
     id: `klopfer-${i + 1}`,
     x: GASSE_X0 + dx,
-    y: 0.8,
+    y: HILL_TOP + 0.8,
     z0: 0,
     half: [PISTON_HALF, 0.8, PISTON_HALF],
     amplitude: RUMPEL_HALF_WIDTH - PISTON_HALF,
@@ -253,36 +404,46 @@ const PISTON_HALF = 1.2;
     color: '#d9694a',
   });
 });
-checkpoint('klo', GASSE_X1 - 2);
+checkpoint('klo', x - 2, HILL_TOP);
 
-/* S4 Eis-Slalom und Rückwärtsband mit Hürden */
-let x = GASSE_X1;
-floor('eis-in', x, x + 4);
-x += 4;
-const iceX = x;
-floor('eis', x, x + 12, { color: '#bfe6f2', surface: { friction: ICE_FRICTION }, label: 'Eis' });
-x += 12;
+/* S5 Eisrutsche bergab mit Pfeilern, dann Rückwärtsband mit Hürden */
+const MID_Y = 4;
+section('eis', 'Eisrutsche', x);
+floor('eis-in', x, x + 3, { y: HILL_TOP, color: '#dff2f7', label: 'Eisrutsche' });
+x += 3;
+const ICE_LEN = 20;
+b.ramps.push({ id: 'eis', x0: x, x1: x + ICE_LEN, y0: HILL_TOP, y1: MID_Y, color: '#bfe6f2', surface: { friction: ICE_FRICTION, slide: 0.7 } });
+slopeRails('eis-rail', x, x + ICE_LEN, HILL_TOP, MID_Y);
 [
-  [3, -3],
-  [6, 3],
-  [9, -2],
+  [4, -3.4],
+  [4, 3.4],
+  [9, 0],
+  [14, -4.4],
+  [14, 4.4],
 ].forEach(([dx, z], i) => {
-  b.blocks.push({ id: `eis-pfeiler-${i + 1}`, center: [iceX + dx!, 0.9, z!], size: [1.1, 1.8, 1.1], color: '#8fb7c9' });
+  const y = HILL_TOP + ((MID_Y - HILL_TOP) * dx!) / ICE_LEN;
+  b.blocks.push({ id: `eis-pfeiler-${i + 1}`, center: [x + dx!, y + 0.8, z!], size: [1.3, 2.4, 1.3], color: '#6fa9c4' });
 });
-floor('band-in', x, x + 4);
+x += ICE_LEN;
+section('band', 'Rückwärtsband', x);
+floor('band-in', x, x + 4, { y: MID_Y, color: '#dff2f7' });
+checkpoint('eis', x + 2, MID_Y);
 x += 4;
-const bandX = x;
-floor('band', x, x + 14, { color: '#8b7c99', surface: { conveyor: [-3, 0] }, label: 'Band ←' });
-x += 14;
-[bandX + 4, bandX + 10].forEach((hx, i) => {
-  b.blocks.push({ id: `huerde-${i + 1}`, center: [hx, 0.275, 0], size: [0.5, 0.55, W], color: '#e0a23a' });
+export const BAND_X0 = x;
+export const BAND_LENGTH = 14;
+export const BAND_SPEED = -3;
+floor('band', x, x + BAND_LENGTH, { y: MID_Y, color: '#8b7c99', surface: { conveyor: [BAND_SPEED, 0] }, label: 'Band ←' });
+[x + 4, x + 10].forEach((hx, i) => {
+  b.blocks.push({ id: `huerde-${i + 1}`, center: [hx, MID_Y + 0.275, 0], size: [0.5, 0.55, W], color: '#e0a23a' });
 });
-floor('band-out', x, x + 4);
-checkpoint('band', x + 2);
+x += BAND_LENGTH;
+floor('band-out', x, x + 4, { y: MID_Y, color: '#f2dfb0' });
+checkpoint('band', x + 2, MID_Y);
 x += 4;
 
-/* S5 Trampolin und fahrende Plattformen über der Leere */
-floor('trampolin', x, x + 4, { color: '#e0558a', surface: { bounce: 14 }, label: 'Trampolin' });
+/* S6 Trampolin und fahrende Plattformen über der Leere */
+section('plat', 'Trampolin', x);
+floor('trampolin', x, x + 4, { y: MID_Y, color: '#e0558a', surface: { bounce: 14 }, label: 'Trampolin' });
 x += 4;
 export const PLATFORM_GAP_X0 = x;
 export const PLATFORM_GAP = 16;
@@ -290,60 +451,97 @@ export const PLATFORM_GAP = 16;
   b.platforms.push({
     id: `plat-${i + 1}`,
     size: [3.4, 0.4, 3.4],
-    start: [PLATFORM_GAP_X0 + 2.2, -0.2, z],
-    end: [PLATFORM_GAP_X0 + PLATFORM_GAP - 2.2, -0.2, z],
+    start: [PLATFORM_GAP_X0 + 2.2, MID_Y - 0.2, z],
+    end: [PLATFORM_GAP_X0 + PLATFORM_GAP - 2.2, MID_Y - 0.2, z],
     speed: 2.6,
     pauseSec: 0.5,
     phase: i * 0.33,
   });
 });
 x += PLATFORM_GAP;
-floor('plat-out', x, x + 6);
-checkpoint('plat', x + 3);
+floor('plat-out', x, x + 5, { y: MID_Y, color: '#f2dfb0' });
+checkpoint('plat', x + 3, MID_Y);
+x += 5;
+
+/* S7 Kugelrinne: Mulde mit Randrinnen bergauf, noch größere Kugeln pendeln quer entgegen */
+const DECK_Y = 9;
+section('rinne', 'Kugelrinne', x);
+x = ballRoad(
+  {
+    id: 'kugelrinne',
+    shape: 'rinne',
+    radius: 1.6,
+    gates: [-3.7, 0, 3.7],
+    intervalMs: 2300,
+    pattern: [
+      [{ gate: 0, speed: 4, side: 0 }],
+      [{ gate: 2, speed: 4, side: 0 }, { gate: 0, speed: 4, side: -5 }],
+      [{ gate: 1, speed: 5, side: 0 }],
+      [{ gate: 2, speed: 4, side: 5 }, { gate: 0, speed: 5, side: 0 }],
+      [{ gate: 1, speed: 4, side: 2.5 }],
+      [{ gate: 0, speed: 5, side: -4 }, { gate: 2, speed: 3, side: 0 }],
+      [{ gate: 1, speed: 4, side: -2.5 }, { gate: 2, speed: 5, side: 4 }],
+    ],
+    colors: ['#3f78c9', '#ffd964'],
+  },
+  x,
+  38,
+  MID_Y,
+  DECK_Y,
+  '#6cc3b4',
+  'Kugelrinne',
+);
+floor('rinne-oben', x, x + 6, { y: DECK_Y, color: '#f2dfb0' });
+checkpoint('rinne', x + 4, DECK_Y);
 x += 6;
 
-/* S6 Rampe, Deck mit Gegenwind und Drehbalken */
-const RAMP_RISE = 4;
-const RAMP_ANGLE_DEG = 25;
-const RAMP_LEN = RAMP_RISE / Math.tan((RAMP_ANGLE_DEG * Math.PI) / 180);
-floor('rampe-in', x, x + 6, { label: 'Rampe' });
-x += 6;
-b.ramps.push({ id: 'rampe', x0: x, x1: x + RAMP_LEN, y0: 0, y1: RAMP_RISE, color: WOOD });
-x += RAMP_LEN;
+/* S8 Deck mit Gegenwind und Drehbalken */
 export const DECK_X0 = x;
-export const DECK_LENGTH = 30;
-floor('deck', x, x + DECK_LENGTH, { y: RAMP_RISE, color: '#c4aa82', label: 'Gegenwind' });
+export const DECK_LENGTH = 26;
+export const DECK_HEIGHT = DECK_Y;
+section('deck', 'Gegenwind', x);
+floor('deck', x, x + DECK_LENGTH, { y: DECK_Y, color: '#b9c98a', label: 'Gegenwind' });
 b.sensors.push({
   id: 'wind-deck',
   kind: 'wind',
-  position: [x + DECK_LENGTH / 2, RAMP_RISE + 1.5, 0],
+  position: [x + DECK_LENGTH / 2, DECK_Y + 1.5, 0],
   half: [DECK_LENGTH / 2, 1.5, RUMPEL_HALF_WIDTH],
   wind: [-14, 0, 0],
   tag: 'gegenwind',
 });
 b.windZones.push(b.sensors[b.sensors.length - 1]!);
-checkpoint('deck', x + 2, RAMP_RISE);
-sweeper('deck-1', x + 11, RAMP_RISE, 3300, 0, -1);
-sweeper('deck-2', x + 21, RAMP_RISE, 2900, 1200, 1);
+sweeper('deck-1', x + 9, DECK_Y, 3300, 0, -1);
+sweeper('deck-2', x + 18, DECK_Y, 2900, 1200, 1);
 x += DECK_LENGTH;
 
-/* S7 Dreh-Finale und Zielbogen */
+/* S9 Hang hinab, Dreh-Finale und Zielbogen */
+const END_Y = 4;
+floor('hinab', x, x + 3, { y: DECK_Y, color: '#f2dfb0' });
+checkpoint('deck', x + 1.5, DECK_Y);
+x += 3;
+b.ramps.push({ id: 'abhang', x0: x, x1: x + 16, y0: DECK_Y, y1: END_Y, color: '#a9d36c' });
+slopeRails('abhang-rail', x, x + 16, DECK_Y, END_Y);
+x += 16;
 export const FINALE_X0 = x;
-floor('finale', x, x + 30, { label: 'Finale' });
-sweeper('fin-1', x + 7, 0, 2200, 0, 1);
-sweeper('fin-2', x + 12, 0, 2600, 700, -1);
-sweeper('fin-3', x + 17, 0, 3000, 1500, 1);
-checkpoint('fin', x + 3);
-export const RUMPEL_GOAL_X = x + 25;
-b.sensors.push({ id: 'goal-rumpel', kind: 'goal', position: [RUMPEL_GOAL_X, 1.4, 0], half: [0.8, 1.4, RUMPEL_HALF_WIDTH], tag: 'ziel' });
-export const RUMPEL_END_X = x + 30;
-b.blocks.push({ id: 'end-wall', center: [RUMPEL_END_X + 0.3, 1.5, 0], size: [0.6, 3, W + 1], color: RAIL });
-rails('fin-rail', x, RUMPEL_END_X);
+section('fin', 'Finale', x);
+floor('finale', x, x + 32, { y: END_Y, color: '#f4b8c6', label: 'Finale' });
+checkpoint('fin', x + 1.5, END_Y);
+sweeper('fin-1', x + 9, END_Y, 2200, 0, 1);
+sweeper('fin-2', x + 14, END_Y, 2600, 700, -1);
+sweeper('fin-3', x + 19, END_Y, 3000, 1500, 1);
+export const RUMPEL_GOAL_X = x + 28;
+export const RUMPEL_GOAL_Y = END_Y;
+b.sensors.push({ id: 'goal-rumpel', kind: 'goal', position: [RUMPEL_GOAL_X, END_Y + 1.4, 0], half: [0.8, 1.4, RUMPEL_HALF_WIDTH], tag: 'ziel' });
+export const RUMPEL_END_X = x + 32;
+b.blocks.push({ id: 'end-wall', center: [RUMPEL_END_X + 0.3, END_Y + 1.5, 0], size: [0.6, 3, W + 1], color: RAIL });
+rails('fin-rail', x, RUMPEL_END_X, END_Y);
 
+/** Wasserspiegel unter der Strecke: Wer hineinfällt, springt zum letzten Rastplatz. */
+export const RUMPEL_WATER_Y = -4.6;
 b.sensors.push({
   id: 'hazard-void',
   kind: 'hazard',
-  position: [(RUMPEL_END_X - 20) / 2, -6, 0],
+  position: [(RUMPEL_END_X - 20) / 2, RUMPEL_WATER_Y - 1.5, 0],
   half: [(RUMPEL_END_X + 40) / 2, 1.5, 40],
   tag: 'tief',
 });
@@ -355,23 +553,44 @@ export const RUMPEL_PISTONS: readonly Piston[] = b.pistons;
 export const RUMPEL_TILES: readonly Tile[] = b.tiles;
 export const RUMPEL_PLATFORMS: readonly WorldPlatformSpec[] = b.platforms;
 export const RUMPEL_RAMPS: readonly RumpelRamp[] = b.ramps;
+/** Kugelbahnen, ihre Hänge, alle ebenen Böden und die Abschnitte in Laufrichtung. */
+export const RUMPEL_BALL_ROADS: readonly BallRoad[] = b.roads;
+export const RUMPEL_HILLS: readonly RumpelHill[] = b.surfaces;
+export const RUMPEL_FLOORS: readonly RumpelFloor[] = b.floors;
+export const RUMPEL_SECTIONS: readonly RumpelSection[] = b.sections;
 export const RUMPEL_WIND_ZONES: readonly WorldSensorSpec[] = b.windZones;
 export const RUMPEL_CHECKPOINTS: readonly WorldSensorSpec[] = b.sensors.filter((s) => s.kind === 'checkpoint');
 /** Grenzen der Strecke (Bühne und Physik). */
-export const RUMPEL_BOUNDS = { minX: -24, maxX: RUMPEL_END_X + 10, minY: -14, maxY: 40, minZ: -24, maxZ: 24 } as const;
+export const RUMPEL_BOUNDS = { minX: -24, maxX: RUMPEL_END_X + 10, minY: -14, maxY: 48, minZ: -24, maxZ: 24 } as const;
 
-/** Höhe des Bodens in Wegmitte bei `x` (für Geister und Kamera); Leere zählt als 0. */
-export function courseHeightAt(px: number): number {
-  const ramp = RUMPEL_RAMPS[0]!;
-  if (px >= DECK_X0 && px <= DECK_X0 + DECK_LENGTH) return RAMP_RISE;
-  if (px >= ramp.x0 && px < ramp.x1) return ramp.y0 + ((px - ramp.x0) / (ramp.x1 - ramp.x0)) * (ramp.y1 - ramp.y0);
-  return 0;
+/**
+ * Höhe des Bodens bei `(x, z)`: Hang, Rampe, Boden oder Bröckelplatte; `null` über der Leere (auch neben dem Weg).
+ */
+export function surfaceAt(px: number, pz = 0): number | null {
+  if (Math.abs(pz) > RUMPEL_HALF_WIDTH) return null;
+  for (const hill of RUMPEL_HILLS) if (px >= hill.x0 && px <= hill.x1) return hill.at(px, pz);
+  for (const ramp of RUMPEL_RAMPS) if (px >= ramp.x0 && px <= ramp.x1) return ramp.y0 + ((px - ramp.x0) / (ramp.x1 - ramp.x0)) * (ramp.y1 - ramp.y0);
+  for (const f of RUMPEL_FLOORS) if (px >= f.x0 && px <= f.x1) return f.y;
+  if (px >= TILE_X0 && px <= TILE_X0 + TILE_ROWS * TILE_PITCH) return 0;
+  return null;
+}
+
+/** Wie `surfaceAt`, aber über der Leere gilt die Höhe des Wegs (für Testgeister, die darüber hinweglaufen). */
+export function courseHeightAt(px: number, pz = 0): number {
+  return surfaceAt(px, Math.max(-RUMPEL_HALF_WIDTH, Math.min(RUMPEL_HALF_WIDTH, pz))) ?? (px >= PLATFORM_GAP_X0 && px <= PLATFORM_GAP_X0 + PLATFORM_GAP ? MID_Y : 0);
+}
+
+/** Abschnitt, in dem die Figur gerade ist (für die Ansage). */
+export function sectionAt(px: number): RumpelSection {
+  let found = RUMPEL_SECTIONS[0]!;
+  for (const s of RUMPEL_SECTIONS) if (px >= s.x0) found = s;
+  return found;
 }
 
 /** Keilnetz einer Rampe (geschlossen, für Rapier-TriMesh und Darstellung). */
 export function buildRumpelRampTrimesh(ramp: RumpelRamp): { vertices: Float32Array; indices: Uint32Array } {
   const { x0, x1, y0, y1 } = ramp;
-  const yBase = -0.5;
+  const yBase = Math.min(0, y0, y1) - 0.5;
   const zMin = -RUMPEL_HALF_WIDTH;
   const zMax = RUMPEL_HALF_WIDTH;
   const vertices = new Float32Array([
@@ -407,13 +626,36 @@ export function buildRumpelStaticColliders(): WorldStaticColliderSpec[] {
         half: [t.size[0] / 2, t.size[1] / 2, t.size[2] / 2],
       }),
     ),
-    ...RUMPEL_RAMPS.map((r): WorldStaticColliderSpec => ({ kind: 'trimesh', id: r.id, ...buildRumpelRampTrimesh(r) })),
+    ...RUMPEL_RAMPS.map((r): WorldStaticColliderSpec => ({ kind: 'trimesh', id: r.id, ...buildRumpelRampTrimesh(r), ...(r.surface ? { surface: r.surface } : {}) })),
+    ...RUMPEL_BALL_ROADS.map((road): WorldStaticColliderSpec => {
+      const { vertices, indices } = roadTrimesh(road);
+      return { kind: 'trimesh', id: road.id, vertices, indices };
+    }),
   ];
 }
 
 /** Kennungen aller Platten, die gerade fehlen. */
 export function goneTileIds(serverMs: number): string[] {
   return RUMPEL_TILES.filter((t) => tileState(t, serverMs) === 'gone').map((t) => t.id);
+}
+
+/** Trifft irgendein Hindernis (Drehbalken, Klopfer, Kugel) die Figur bei `pos`? Jeder prüft das nur bei sich selbst. */
+export function obstacleHitAt(serverMs: number, pos: Vec3): RumpelHit | null {
+  for (const sw of RUMPEL_SWEEPERS) {
+    if (Math.abs(pos[0] - sw.x) > sw.length / 2 + 1) continue;
+    const hit = sweeperHit(sw, serverMs, pos);
+    if (hit) return hit;
+  }
+  for (const p of RUMPEL_PISTONS) {
+    if (Math.abs(pos[0] - p.x) > p.half[0] + 1) continue;
+    const hit = pistonHit(p, serverMs, pos);
+    if (hit) return hit;
+  }
+  for (const road of RUMPEL_BALL_ROADS) {
+    const hit = roadHit(road, serverMs, pos);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 /* ---- Zielzeiten der Runde (G3 #1968: nur für die Teamsumme, keine Rangliste in der Oberfläche) ---- */
@@ -541,7 +783,7 @@ export function crowdPose(i: number, raceMs: number): CrowdPose {
   const running = t > 0 && px < goalX;
   const sway = running ? Math.sin(t * 0.9 + i) * 2.2 : 0;
   const z = Math.max(-7, Math.min(7, slot[2] * (1 - Math.min(1, t / 6)) + sway));
-  const y = running || t > 0 ? courseHeightAt(px) + 0.08 : slot[1];
+  const y = running || t > 0 ? courseHeightAt(px, z) + 0.02 : slot[1];
   return {
     pos: [px, y, z],
     vel: running ? [speed, 0, Math.cos(t * 0.9 + i) * 2.2 * 0.9] : [0, 0, 0],
