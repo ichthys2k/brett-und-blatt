@@ -2,6 +2,7 @@ import { orgCapabilities, canGrantRole, isOrgRole, type OrgRole } from './org-ro
 import type { Capability } from './capabilities';
 import { ROOM_EMOJIS, parseRoomCode } from './codes';
 import { cleanAvatar, cleanName, crestField } from './names';
+import { plainKey } from './own';
 
 /*
  * Organisationen (#217, Schritt #227) – Logik ohne Anbieterbindung, Konzept `docs/spiele/rechte-und-rollen.md`.
@@ -156,7 +157,7 @@ export interface OrgView {
 
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
 const randomInvite = (): string => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => INVITE_LETTERS[b % INVITE_LETTERS.length]).join('');
-const validToken = (token: unknown): token is string => typeof token === 'string' && token.length >= 8 && token.length <= 128;
+const validToken = (token: unknown): token is string => typeof token === 'string' && token.length >= 8 && token.length <= 128 && plainKey(token);
 
 export type OrgOutcome = { error: string } | { ok: true };
 const fail = (error: string): OrgOutcome => ({ error });
