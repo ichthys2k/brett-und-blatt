@@ -63,3 +63,51 @@
   font-size: 0.75em;
   opacity: 0.75;
 }
+
+/* Minikarte: rund, mit kleinem Zoomknopf unten rechts. */
+.mutschelbach-mini {
+  position: relative;
+  pointer-events: auto;
+}
+
+.mutschelbach-mini > .mutschelbach-mini-karte.bub-game-button,
+:root[data-shell='console'] .mutschelbach-mini > .mutschelbach-mini-karte.bub-game-button {
+  display: block;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 3px solid #5a3f26;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  background: #ecdcb2;
+  cursor: pointer;
+}
+
+.mutschelbach-mini-karte > canvas {
+  display: block;
+  margin: -3px;
+}
+
+.mutschelbach-mini > .mutschelbach-mini-zoom.bub-game-button,
+:root[data-shell='console'] .mutschelbach-mini > .mutschelbach-mini-zoom.bub-game-button {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 3px solid #5a3f26;
+  border-radius: 50%;
+  background: #fff8e6;
+  color: #3b2a1a;
+  font: 700 20px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+/* Schnellreise neben der großen Karte: schmale Spalte, Knöpfe untereinander. */
+.mutschelbach-karte .mutschelbach-reisen {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
