@@ -3,7 +3,7 @@ import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { GameCard, RoundSummary, ScoreSheet, cardOverrideOf, getNoteField, useCardCosmetics, type BoardProps, type GameUi, type RoundSummaryPlayer } from '@brett-und-blatt/ui';
 import { hiddenSlots, openSum, type LowFlightMove, type LowFlightView } from '../rules';
 import './styles.css';
-import { fruitImage, planeImage } from './bilder';
+import { planeImage } from './bilder';
 import { lowFlightBreakdown } from '../breakdown';
 
 type ViewCell = LowFlightView['players'][number]['grid'][number];
@@ -59,9 +59,6 @@ export function Card({
     <>
       <span className="lf-num">{overrideVal || value}</span>
       <span className="lf-fruits" aria-hidden="true">
-        {fruitImage(value)
-          ? Array.from({ length: value }, (_, i) => <img key={i} className="lf-fruit-art" src={fruitImage(value)} alt="" draggable={false} />)
-          : null}
         <span className="lf-fruit-emoji">{FRUITS[value]!.repeat(value)}</span>
       </span>
     </>

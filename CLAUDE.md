@@ -91,7 +91,7 @@ Lies vor größeren Arbeiten [`docs/KONZEPT.md`](docs/KONZEPT.md) (Entscheidunge
 - **Geführter Einstieg (#2384):** `GameUi.lessons` (Sätze aus Lektionen: Stellung aus den eigenen Regeln, Erklärung, gesuchter Zug, Rückmeldung; Daten in `src/lessons.ts`) gibt der Spielseite je Satz einen Knopf; `console/ConsoleLesson.tsx` zeigt sie auf dem gewöhnlichen Brett (`#/neu/<id>?einstieg=<satz>`), ganz auf dem Gerät und ohne Speichern (`BoardProps.practice`: Spiele sammeln und sichern dann nichts). Jede Stellung prüft `lessonContractChecks` (`@brett-und-blatt/engine/testing`) in `test/lessons.test.ts`.
 - Bots laufen im Web Worker; Tipp-Knopf = Standard-Bot auf Stufe „schwer“ mit 1,5 s Budget.
 - Fremdcode: `chess.js` (BSD-2-Clause) – Lizenztext in `THIRD_PARTY.md`. Neue Fremdbibliotheken dort ergänzen.
-- **Weitere Bausteine der Plattform** (Aussehen und Taverne, Spieltisch-Rahmen, Lieblingsspiele, Punkte-Fähnchen, Würfel und Siegerehrung, Tisch-Bildschirm, Nachspielen, Spielerpass, Klassen, Lernpakete, Turniere u. a.) sind mit Dateipfaden in [`docs/CHRONIK.md`](docs/CHRONIK.md) beschrieben – dort nach dem Stichwort suchen, bevor du einen dieser Bereiche anfasst.
+- **Weitere Bausteine der Plattform** (Aussehen, Spieltisch-Rahmen, Lieblingsspiele, Punkte-Fähnchen, Würfel und Siegerehrung, Tisch-Bildschirm, Nachspielen, Spielerpass, Klassen, Lernpakete, Turniere u. a.) sind mit Dateipfaden in [`docs/CHRONIK.md`](docs/CHRONIK.md) beschrieben – dort nach dem Stichwort suchen, bevor du einen dieser Bereiche anfasst.
 
 ## Hinweise zum Rechnerwechsel
 

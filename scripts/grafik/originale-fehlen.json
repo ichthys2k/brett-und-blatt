@@ -2,9 +2,7 @@
   "beschreibung": "Bilder, deren Original verloren ist (grafik-roh/ existiert auf keinem Rechner mehr, Auskunft Cornelius 12.11.2026). Kein Neu-Erzeugen nur fürs Archiv; wird ein Bild neu gemacht, kommt sein Original ins private Repo und der Eintrag hier raus. Neue Einträge sind nicht erlaubt.",
   "stand": "2026-11-12",
   "dateien": [
-    "apps/web/src/assets/raeume/bibliothek.webp",
     "apps/web/src/assets/raeume/burgsaal.webp",
-    "apps/web/src/assets/raeume/schlossgarten.webp",
     "apps/web/src/wappen/battleship.webp",
     "apps/web/src/wappen/bible-quiz.webp",
     "apps/web/src/wappen/bingo.webp",

@@ -1,4 +1,4 @@
-/* Turmbau (#1364). Präfix tc-. Gemalte Teile nur im Aussehen „Taverne“ ([data-look='tavern']), sonst gezeichnet. */
+/* Turmbau (#1364). Präfix tc-. */
 
 .tc-root {
   display: flex;
@@ -91,21 +91,6 @@
   inset: 0;
 }
 
-[data-look='tavern'] .tc-sky {
-  background: var(--tc-kulisse) center 30% / cover no-repeat;
-}
-
-/* Die gemalte Kulisse hat ihre eigene Insel weit hinten; der Turm steht vorn auf einem Sockel im Fluss. */
-[data-look='tavern'] .tc-island {
-  left: calc(50% - var(--tc-w) * 0.65);
-  right: calc(50% - var(--tc-w) * 0.65);
-  height: 40%;
-  transform: translateY(100%);
-  margin-bottom: 1.2rem;
-  border-radius: 0.4rem 0.4rem 0 0;
-  background: linear-gradient(90deg, #6b5a44, #8d7759 40%, #5c4c38);
-}
-
 .tc-island {
   position: absolute;
   left: 22%;
@@ -133,17 +118,6 @@
     height 0.6s ease;
 }
 
-[data-look='tavern'] .tc-tower {
-  border-color: transparent;
-  background-image: var(--tc-mauer);
-  background-size: 5rem;
-  background-repeat: repeat;
-  background-position: center bottom;
-  box-shadow:
-    inset 0.6rem 0 0.8rem rgb(0 0 0 / 0.18),
-    inset -0.6rem 0 0.8rem rgb(0 0 0 / 0.25);
-}
-
 .tc-course {
   position: absolute;
   left: calc(50% - var(--tc-w) / 2);
@@ -169,11 +143,6 @@
   animation: tc-pop 0.35s ease-out;
 }
 
-[data-look='tavern'] .tc-slot[data-full] {
-  border-color: transparent;
-  background: var(--tc-stein-feld) center / 240% no-repeat;
-}
-
 .tc-top {
   position: absolute;
   left: calc(50% - var(--tc-w) * 0.6);
@@ -189,18 +158,6 @@
   bottom: 0;
   transform: translateX(-50%);
   font-size: 1.4rem;
-}
-
-/* Gemaltes Kegeldach: Die Traufe (90 % der Bildbreite, Mitte bei 45 %, die Fahne weht nach rechts)
-   steht auf jeder Seite etwa 15 % über den Turm hinaus und sitzt bündig auf dem obersten Stockwerk. */
-[data-look='tavern'] .tc-top::after {
-  content: '';
-  width: calc(var(--tc-w) * 1.45);
-  aspect-ratio: 512 / 528;
-  transform: translateX(-45%);
-  bottom: -2px;
-  background: var(--tc-turm-dach) center bottom / 100% auto no-repeat;
-  filter: drop-shadow(0 0.2rem 0.25rem rgb(0 0 0 / 0.3));
 }
 
 .tc-record {
@@ -241,15 +198,6 @@
   height: 1.2rem;
   background: radial-gradient(circle at 0.75rem 1.2rem, #4aa3df 0.75rem, transparent 0.8rem) 0 0 / 1.5rem 1.2rem repeat-x;
   animation: tc-waves 3s linear infinite;
-}
-
-[data-look='tavern'] .tc-water {
-  background: var(--tc-wasser-wellen) 0 -2.2rem / 18rem auto repeat-x, #1d5ea8;
-  animation: tc-waves-art 9s linear infinite;
-}
-
-[data-look='tavern'] .tc-water-crest {
-  display: none;
 }
 
 .tc-water[data-paused] {
@@ -315,18 +263,6 @@
   background: linear-gradient(135deg, #fffaf0, #f5e6b8 60%, #d4a017);
 }
 
-[data-look='tavern'] .tc-flight[data-stage='1'] {
-  background: var(--tc-stein-feld) center / 220% no-repeat;
-}
-
-[data-look='tavern'] .tc-flight[data-stage='2'] {
-  background: var(--tc-stein-ziegel) center / 220% no-repeat;
-}
-
-[data-look='tavern'] .tc-flight[data-stage='3'] {
-  background: var(--tc-stein-marmor) center / 220% no-repeat;
-}
-
 .tc-flight-stone {
   animation: tc-fly-in 0.9s ease-out forwards;
 }
@@ -346,11 +282,6 @@
     repeating-linear-gradient(to top, transparent 0 1.4rem, #c9a978 1.4rem 1.5rem),
     repeating-linear-gradient(90deg, transparent 0 2.8rem, #d6b98a 2.8rem 2.9rem);
   opacity: 0.95;
-}
-
-[data-look='tavern'] .tc-wall {
-  background-image: var(--tc-mauer);
-  background-size: 6rem;
 }
 
 .tc-climb[data-big] .tc-wall {
@@ -375,14 +306,6 @@
 .tc-camp-flag::after {
   content: '🏕️';
   font-size: 1.1rem;
-}
-
-[data-look='tavern'] .tc-camp-flag {
-  background: var(--tc-lager-fahne) center / 160% no-repeat;
-}
-
-[data-look='tavern'] .tc-camp-flag::after {
-  content: none;
 }
 
 .tc-camp-label {
@@ -566,22 +489,6 @@
   font-size: 1.6rem;
 }
 
-[data-look='tavern'] .tc-stage-stone {
-  font-size: 0;
-}
-
-[data-look='tavern'] .tc-stage[data-stage='1'] .tc-stage-stone {
-  background: var(--tc-stein-feld) center / 200% no-repeat;
-}
-
-[data-look='tavern'] .tc-stage[data-stage='2'] .tc-stage-stone {
-  background: var(--tc-stein-ziegel) center / 200% no-repeat;
-}
-
-[data-look='tavern'] .tc-stage[data-stage='3'] .tc-stage-stone {
-  background: var(--tc-stein-marmor) center / 200% no-repeat;
-}
-
 .tc-stage-name {
   font-weight: 700;
 }
@@ -686,14 +593,6 @@
   }
 }
 
-@keyframes tc-waves-art {
-  to {
-    background-position:
-      18rem -2.2rem,
-      0 0;
-  }
-}
-
 @keyframes tc-fly-in {
   from {
     transform: translate(-6rem, 8rem) rotate(-30deg);
@@ -717,8 +616,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tc-water,
-  .tc-water-crest,
-  [data-look='tavern'] .tc-water {
+.tc-water-crest {
     animation: none;
   }
 

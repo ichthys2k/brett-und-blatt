@@ -43,7 +43,7 @@ export function StadtEinstieg({ idPrefix, autoFocus = false }: { idPrefix: strin
   return (
     <section className="kns-resume kns-stadt-einstieg" data-stadt="" aria-label="Mutschelbach: Stadt und Treffpunkt">
       <span className="kns-resume-art" aria-hidden="true">
-        {image ? <img src={image} alt="" loading="lazy" decoding="async" style={{ borderRadius: 8 }} /> : '◈'}
+        {image ? <img src={image} alt="" loading="lazy" decoding="async" style={{ borderRadius: 8 }} /> : '🏘'}
       </span>
       <div className="kns-resume-text">
         <p className="kns-resume-kicker">Neu: Hier geht alles los</p>

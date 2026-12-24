@@ -7,7 +7,7 @@ import { useActiveLook } from '../lib/look';
 import { useMyRooms, type MyRoom } from '../lib/myRooms';
 import { useOpenRooms, type OpenRoomListing } from '../lib/online';
 import { paths } from '../lib/router';
-import { tileArtUrl, useTileScene } from './GameTile';
+import { tileArtUrl } from './GameTile';
 import { openRoomHref, sortOpenRooms } from './openRooms';
 
 /** Was A auf der Kachel tut. */
@@ -17,13 +17,11 @@ function roomAction(room: OpenRoomListing): string {
 
 function RoomTile({ room }: { room: OpenRoomListing }) {
   const look = useActiveLook();
-  const scene = useTileScene(room.gameId);
   const crest = tileArtUrl(look, room.gameId);
   const seats = openRoomSeatsText(room);
   return (
     <KnsTile
       href={openRoomHref(room)}
-      image={scene}
       art={crest ? <img src={crest} alt="" loading="lazy" decoding="async" /> : room.gameEmoji}
       title={room.gameName}
       meta={`${room.hostAvatar} ${room.hostName} · ${seats}`}
@@ -60,14 +58,12 @@ export function OpenRoomsShelf() {
 
 function MyRoomTile({ room }: { room: MyRoom }) {
   const look = useActiveLook();
-  const scene = useTileScene(room.gameId ?? '');
   const crest = room.gameId ? tileArtUrl(look, room.gameId) : undefined;
   const state = room.phase === 'playing' ? t('console.myRooms.playing') : t('console.myRooms.lobby');
   const meta = room.correspondence ? `${state} · ${t('console.myRooms.correspondence')}` : state;
   return (
     <KnsTile
       href={paths.room(room.code)}
-      image={room.gameId ? scene : undefined}
       art={crest ? <img src={crest} alt="" loading="lazy" decoding="async" /> : room.emoji}
       title={room.name}
       meta={meta}

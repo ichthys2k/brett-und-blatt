@@ -268,7 +268,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         </div>
         {isAvatar(avatar) && (
           <span className="kns-fig-portrait" aria-hidden="true">
-            <Avatar value={avatar} large animated />
+            <Avatar value={avatar} large />
           </span>
         )}
       </div>
@@ -306,7 +306,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
               className="kns-fig-tile kns-fig-pet"
               onClick={() => pickPet(pet)}
             >
-              <Avatar value={pet} animated={pet === avatar} />
+              <Avatar value={pet} />
             </button>
           ))}
         {shopMode && !petTab && forms.length === 0 && <p className="kns-fig-empty">{t('figure.shop.empty')}</p>}

@@ -172,19 +172,19 @@ export function worldInfoById(worldId: string): WorldInfo | undefined {
   return worldInfos.find((w) => w.id === worldId);
 }
 
-/** Emoji-freies Zeichen je Welt-Genre für Kacheln. */
+/** Zeichen je Welt-Genre für Kacheln (im Aussehen „Sticker“ ein Aufkleber). */
 export function worldSymbol(info: Pick<WorldInfo, 'genre'>): string {
   switch (info.genre) {
     case 'jump-and-run':
-      return '▲';
+      return '🧗';
     case 'builder':
-      return '⌂';
+      return '🏘';
     case 'voxel':
-      return '⊞';
+      return '🧱';
     case 'strategy':
-      return '♜';
+      return '🏰';
     default:
-      return '◈';
+      return '🌍';
   }
 }
 

@@ -20,7 +20,6 @@ import {
   type Lifeline,
 } from '../rules';
 import { OPTION_LETTERS } from '../describe';
-import { lifelineImage, paintImage } from './bilder';
 import { GroupBoard, laneName } from './group';
 import { AudienceBars, LIFELINE_ICONS, Ladder } from './parts';
 import './styles.css';
@@ -55,9 +54,6 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
   };
 
   const over = view.phase === 'over';
-  const coin = paintImage('taler');
-  const hostess = paintImage('wirtin');
-  const chest = view.outcome === 'won' ? paintImage('truhe') : view.winnings > 0 ? paintImage('taler') : paintImage('truhe-zu');
   const revealed = view.phase !== 'question';
 
   // Vorlesen (#1508): Frage mit Antworten (entfernte Antworten stumm; getippt nur die Frage), nach der Auflösung Urteil, Lösung, Erklärung.
@@ -76,7 +72,6 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
         <div className="sl-header">
           <span className="sl-pill">Stufe {view.stage} von {STAGES}</span>
           <span className="sl-pill sl-pill-gold">
-            {coin && <img className="sl-art sl-coin" src={coin} alt="" draggable={false} />}
             Frage um {formatTaler(prizeNow)} Taler
           </span>
           <span className="sl-pill" title="So viel nimmst du mit, wenn du jetzt aussteigst">Sicher: {formatTaler(view.phase === 'question' ? secured : view.winnings)}</span>
@@ -85,7 +80,6 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
         {over && (
           <div className="sl-result bub-game-panel" role="status" data-outcome={view.outcome ?? undefined}>
             <div className="sl-result-icon" aria-hidden="true">
-              {chest && <img className="sl-art sl-result-art" src={chest} alt="" draggable={false} />}
               <span className="sl-glyph">{view.outcome === 'won' ? '👑' : view.winnings > 0 ? '💰' : '🕳️'}</span>
             </div>
             <h2 className="sl-result-title">
@@ -101,7 +95,6 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
         )}
 
         <div className="sl-question bub-game-panel" aria-live="polite">
-          {hostess && <img className="sl-art sl-hostess" src={hostess} alt="" draggable={false} />}
           <span className="sl-category">{q.category}</span>
           <p className="sl-prompt bub-speaking-target" data-speaking={(!revealed && speech.part === 0) || undefined}>{math(q.prompt)}</p>
           <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
@@ -128,7 +121,6 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
                     onClick={() => onMove(move)}
                   >
                     <span className="sl-lifeline-icon" aria-hidden="true">
-                      {lifelineImage(lifeline) && <img className="sl-art sl-lifeline-art" src={lifelineImage(lifeline)} alt="" draggable={false} />}
                       <span className="sl-glyph">{LIFELINE_ICONS[lifeline]}</span>
                     </span>
                     <span className="sl-lifeline-name">{LIFELINE_NAMES[lifeline]}</span>

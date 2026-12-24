@@ -21,10 +21,8 @@ import {
   type TowerMove,
   type TowerState,
 } from '../rules';
-import { artVars } from './bilder';
 import './styles.css';
 
-const ART = artVars();
 const STAGE_INFO: Record<Stage, { icon: string; name: string; stone: string }> = {
   1: { icon: '🪨', name: 'Feldstein', stone: 'leicht · 2 Antworten' },
   2: { icon: '🧱', name: 'Ziegel', stone: 'mittel · 3 Antworten' },
@@ -315,7 +313,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, display, i
   const title = view.flood ? '🌊 Turmbau – Hochwasser' : '🧗 Turmbau – Wettklettern';
 
   return (
-    <div className="tc-root" data-mode={view.mode} data-wall={wallOnly || undefined} style={ART}>
+    <div className="tc-root" data-mode={view.mode} data-wall={wallOnly || undefined}>
       <div className="tc-bar">
         <span className="tc-title">{title}</span>
         {view.own && <span className="tc-stuff">📚 {view.own}</span>}
@@ -334,7 +332,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, display, i
       {isHost && view.flood && !over && <HostPanel view={view} moves={legalMoves} onMove={onMove} />}
       {wall && (
         <RoundWall title={title} link={invite?.link} onClose={() => setWall(false)}>
-          <div className="tc-wallscene" style={ART}>
+          <div className="tc-wallscene">
             {scene(true)}
           </div>
         </RoundWall>
