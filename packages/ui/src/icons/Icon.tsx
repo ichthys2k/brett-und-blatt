@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ICONS, type IconName } from './catalog';
 import { glyphImageOf, splitEmoji } from './glyphs';
 import { SPRITE } from './sprite';
+import { stickerBody, useStickerLook } from './stickerLook';
 
 export interface IconProps {
   name: IconName;
@@ -15,15 +16,18 @@ export interface IconProps {
 
 /**
  * Das einzige Bauteil, das kleine Symbole zeichnet (#1512). Einfarbig in `currentColor`, scharf in jeder Größe,
- * folgt damit Hell/Dunkel, Hervorhebung und „deaktiviert“ des Knopfes.
+ * folgt damit Hell/Dunkel, Hervorhebung und „deaktiviert“ des Knopfes. Im Aussehen „Sticker“ stattdessen als
+ * farbiger Aufkleber (`stickerLook.ts`).
  */
 export function Icon({ name, size, label, className, style }: IconProps) {
-  const body = SPRITE[name];
+  const sticker = useStickerLook() ? stickerBody(name) : undefined;
+  const body = sticker ?? SPRITE[name];
   const box = size === undefined ? '1em' : `${size}px`;
   return (
     <svg
-      className={className ? `bub-icon ${className}` : 'bub-icon'}
-      viewBox="0 0 24 24"
+      className={['bub-icon', sticker && 'bub-icon-sticker', className].filter(Boolean).join(' ')}
+      viewBox={sticker ? '-1 -1 26 26' : '0 0 24 24'}
+      overflow={sticker ? 'visible' : undefined}
       width={box}
       height={box}
       fill="none"
