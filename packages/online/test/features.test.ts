@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_FEATURES, FEATURE_NAMES, FEATURES, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, normalizeFeatureCode, parseFeatureTestCodes, parseFeatures, testCodesFromEnv, type Feature } from '../src/features';
+import { ALL_FEATURES, ownTestCodesFromEnv, FEATURE_NAMES, FEATURES, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, normalizeFeatureCode, parseFeatureTestCodes, parseFeatures, testCodesFromEnv, type Feature } from '../src/features';
 
 describe('Freigabepflichtige Schulfunktionen (#1359)', () => {
   it('sind ohne Variable, leer oder mit Unbekanntem aus', () => {
@@ -109,5 +109,23 @@ describe('Passtiere der Klasse (#1771)', () => {
   it('ist ohne FREIGABEN aus und über die Testliste einer Klasse an', () => {
     expect(featureOnFor(featuresFromEnv(''), testCodesFromEnv('🐶🐱🦊🐻🐸🐧'), 'stillarbeit-klassentiere', ['🐶🐱🦊🐻🐸🐧'])).toBe(true);
     expect(featureOnFor(featuresFromEnv('briefkasten-pass,stillarbeit-mikrofon'), testCodesFromEnv('🐶🐱🦊🐻🐸🐧'), 'stillarbeit-klassentiere', ['🐱🐱🐱🐱🐱🐱'])).toBe(false);
+  });
+});
+
+describe('eigene Testliste je Schalter (freunde-mitteilung)', () => {
+  const code = '🦊🍀☀️🎲🐢🌙';
+  it('die allgemeine Liste schaltet die Mitteilung nicht ein', () => {
+    const general = testCodesFromEnv(code);
+    expect(featureOnFor(new Set(), general, 'blatt-abgabe', [code])).toBe(true);
+    expect(featureOnFor(new Set(), general, 'freunde-mitteilung', [code])).toBe(false);
+    expect(featuresAnswer(new Set(), general, [code]).own).toBeUndefined();
+  });
+  it('der eigene Eintrag schaltet nur die Mitteilung ein, auch in der Antwort an das Gerät', () => {
+    const own = new Set(ownTestCodesFromEnv('freunde-mitteilung', code));
+    expect(featureOnFor(new Set(), own, 'freunde-mitteilung', [code])).toBe(true);
+    expect(featureOnFor(new Set(), own, 'blatt-abgabe', [code])).toBe(false);
+    const parsed = parseFeatureTestCodes(featuresAnswer(new Set(), own, [code]));
+    expect(featureOnFor(new Set(), parsed, 'freunde-mitteilung', [code])).toBe(true);
+    expect(featureOnFor(new Set(), parsed, 'blatt-abgabe', [code])).toBe(false);
   });
 });
