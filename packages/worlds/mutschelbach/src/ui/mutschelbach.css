@@ -173,6 +173,17 @@
 }
 
 /* Turmplatz: Stand oben rechts, Fragetafel unten in der Mitte. */
+/* Hülle über der ganzen Welt; nur Stand und Fragetafel fangen Zeiger und Finger. */
+.mutschelturm-lauf {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  outline: none;
+}
+.mutschelturm-lauf > * {
+  pointer-events: auto;
+}
 .mutschelturm-stand {
   position: absolute;
   top: 130px;
