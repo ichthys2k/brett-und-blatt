@@ -59,20 +59,60 @@ function korn(seed: number, art: Boden, x: number, z: number): number {
   }
 }
 
+/** Zeilen je Teilschritt: auf langsamen Geräten etwa ein Bild lang. */
+const ZEILEN_JE_SCHRITT = 16;
+
+/** Höhen mit einem Punkt Rand für die Neigung; in der Nähe nur jeder zweite Punkt gemessen, dazwischen gemittelt. */
+function hoehen(relief: Relief, a: Ausschnitt): Float32Array {
+  const { x0, z0, mpp, breite, hoehe } = a;
+  const b = breite + 2;
+  const hoch = hoehe + 2;
+  const schritt = mpp <= 1 ? 2 : 1;
+  const y = (i: number, j: number) => relief.y(x0 + (i - 0.5) * mpp, z0 + (j - 0.5) * mpp);
+  const h = new Float32Array(b * hoch);
+  if (schritt === 1) {
+    for (let j = 0; j < hoch; j += 1) for (let i = 0; i < b; i += 1) h[j * b + i] = y(i, j);
+    return h;
+  }
+  // Das Raster liegt auf geraden Punkten; so passen benachbarte Kacheln (gerade Kantenlänge) aneinander.
+  const nb = Math.ceil(b / 2) + 1;
+  const grob = new Float32Array(nb * (Math.ceil(hoch / 2) + 1));
+  for (let j = 0; j * 2 <= hoch; j += 1) for (let i = 0; i < nb; i += 1) grob[j * nb + i] = y(i * 2, j * 2);
+  for (let j = 0; j < hoch; j += 1) {
+    for (let i = 0; i < b; i += 1) {
+      const q = (j >> 1) * nb + (i >> 1);
+      const rechts = i & 1;
+      const unten = (j & 1) * nb;
+      h[j * b + i] = (grob[q]! + grob[q + rechts]! + grob[q + unten]! + grob[q + unten + rechts]!) / 4;
+    }
+  }
+  return h;
+}
+
 /** Das Geländebild als RGBA. */
 export function bodenBild(relief: Relief, a: Ausschnitt, stil: KartenStil, seedText: string = WELT_SEED): Uint8ClampedArray<ArrayBuffer> {
+  const schritte = bodenSchritte(relief, a, stil, seedText);
+  let s = schritte.next();
+  while (!s.done) s = schritte.next();
+  return s.value;
+}
+
+/** Wie `bodenBild`, aber in Teilschritten, damit das Spiel dazwischen weiterzeichnen kann. */
+export function* bodenSchritte(relief: Relief, a: Ausschnitt, stil: KartenStil, seedText: string = WELT_SEED): Generator<void, Uint8ClampedArray<ArrayBuffer>> {
   const seed = seedNumber(seedText);
   const { x0, z0, mpp, breite, hoehe } = a;
   const b = breite + 2;
-  // Höhen mit einem Punkt Rand für die Neigung.
-  const h = new Float32Array(b * (hoehe + 2));
-  for (let j = 0; j < hoehe + 2; j += 1) for (let i = 0; i < b; i += 1) h[j * b + i] = relief.y(x0 + (i - 0.5) * mpp, z0 + (j - 0.5) * mpp);
+  const h = hoehen(relief, a);
+  yield;
+  // In der Nähe ändert sich die Landschaftsfarbe kaum: je 4×4 Punkte und Bodenart nur einmal rechnen.
+  const farben = mpp <= 1 ? new Map<string, Rgb>() : null;
   const out = new Uint8ClampedArray(new ArrayBuffer(breite * hoehe * 4));
   const nah = mpp < 1.2;
   const kornAnteil = stil.korn * Math.min(1, (1.2 - mpp) / 0.8);
   // Weit herausgezoomt wirkt die Neigung flach: dafür überhöhen.
   const ueber = 1 + Math.min(1.6, mpp / 4);
-  for (let j = 0; j < hoehe; j += 1) {
+  // Die Zeilen in einer eigenen Funktion: im Generator selbst rechnet die Schleife deutlich langsamer.
+  const zeile = (j: number) => {
     const z = z0 + (j + 0.5) * mpp;
     for (let i = 0; i < breite; i += 1) {
       const x = x0 + (i + 0.5) * mpp;
@@ -96,7 +136,14 @@ export function bodenBild(relief: Relief, a: Ausschnitt, stil: KartenStil, seedT
       } else {
         const bemalt = relief.boden?.(x, z);
         art = bemalt ?? artAus(bodenFelder(seed, x, z, y, Math.hypot(dx, dz), mpp));
-        farbe = art === 'weg' ? stil.weg : bodenFarbe(art, x, z, Boolean(bemalt), y);
+        if (art === 'weg') farbe = stil.weg;
+        else if (!farben || bemalt) farbe = bodenFarbe(art, x, z, Boolean(bemalt), y);
+        else {
+          const key = `${art}${i >> 2}:${j >> 2}`;
+          let f = farben.get(key);
+          if (!f) farben.set(key, (f = bodenFarbe(art, x, z, false, y)));
+          farbe = f;
+        }
         if (art !== 'weg') farbe = [misch(farbe[0], stil.papier[0], stil.papierAnteil), misch(farbe[1], stil.papier[1], stil.papierAnteil), misch(farbe[2], stil.papier[2], stil.papierAnteil)];
       }
       // Licht von Nordwesten.
@@ -117,6 +164,10 @@ export function bodenBild(relief: Relief, a: Ausschnitt, stil: KartenStil, seedT
       out[o + 2] = misch(farbe[2] * licht, stil.papier[2], blass);
       out[o + 3] = 255;
     }
+  };
+  for (let j = 0; j < hoehe; j += 1) {
+    if (j > 0 && j % ZEILEN_JE_SCHRITT === 0) yield;
+    zeile(j);
   }
   return out;
 }

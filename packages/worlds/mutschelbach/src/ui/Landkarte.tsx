@@ -10,7 +10,8 @@ import type { Welt } from '../welt';
 /*
  * Minikarte und große Karte von Mutschelbach (zoombar von der ganzen Welt bis zum Boden).
  * Große Karte: ziehen, Rad oder zwei Finger zoomen, Tippen setzt eine Marke (nochmal Tippen löscht sie).
- * Tastatur: Pfeile/WASD, +/−, Enter, Pos1, M/Esc. Controller: Stick, LT/RT, A Marke, X zu mir, B/Select zu.
+ * Tastatur: Pfeile/WASD, +/−, Enter, Pos1, M/Esc. Controller: Stick und Steuerkreuz, LT/RT, A Marke,
+ * X zu mir, Y zwischen Karte und Knöpfen, B/Select zu.
  */
 
 const STIL = STIL_GEMALT;
@@ -95,13 +96,22 @@ const ZIEH_PX = 6;
 const TREFFER_PX = 16;
 /** Start: die Umgebung mit ein paar hundert Metern. */
 const START_MPP = 0.9;
+const PAD_HILFE = 'Stick: verschieben · LT/RT: zoomen · A: Marke · X: zu mir · Y: Knöpfe';
+const RICHTUNGEN = new Set(['up', 'down', 'left', 'right', 'scrollUp', 'scrollDown']);
+const verbundenesPad = () => [...(navigator.getGamepads?.() ?? [])].find((p) => p && p.connected) ?? null;
 
 export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteProps) {
   const kacheln = kachelnZu(welt, STIL);
   const eintraege = useMemo(() => kartenEintraege(welt), [welt]);
   const [reisen, setReisen] = useState(false);
   const [status, setStatus] = useState('');
+  const [mitPad] = useState(() => Boolean(verbundenesPad()));
   const flaeche = useRef<HTMLDivElement>(null);
+  const liste = useRef<HTMLDivElement>(null);
+  // Mit Controller gleich in die aufgeklappte Liste springen; das Kreuz führt sonst zurück auf die Karte.
+  useEffect(() => {
+    if (reisen && verbundenesPad()) liste.current?.querySelector('button')?.focus();
+  }, [reisen]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sicht = useRef({ x: lage.eigen[0], z: lage.eigen[1], mpp: START_MPP });
   const groesse = useRef({ breite: 1, hoehe: 1 });
@@ -268,8 +278,16 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
 
   useInputIntent((intent, source) => {
     if (source !== 'gamepad' || intent === 'menu' || intent === 'toggleCursor') return false;
+    const host = flaeche.current;
+    const aufKarte = document.activeElement === host;
     if (intent === 'cancel') latest.current.onClose();
-    else if (intent === 'confirm') {
+    else if (intent === 'secondary' || intent === 'zonePrev' || intent === 'zoneNext') {
+      if (aufKarte) host?.parentElement?.parentElement?.querySelector<HTMLButtonElement>('[data-karte="ich"]')?.focus();
+      else host?.focus({ preventScroll: true });
+    } else if (aufKarte && RICHTUNGEN.has(intent)) {
+      // Auf der Karte verschieben Stick und Kreuz nur, der Fokus bleibt; die Bewegung macht die Schleife unten.
+      return true;
+    } else if (intent === 'confirm') {
       if (document.activeElement instanceof HTMLButtonElement) return false;
       tippe(groesse.current.breite / 2, groesse.current.hoehe / 2);
     } else if (intent === 'inspect') zuMir();
@@ -280,7 +298,7 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
   useEffect(() => {
     let frame = 0;
     let davor = performance.now();
-    const pad = () => [...(navigator.getGamepads?.() ?? [])].find((p) => p && p.connected) ?? null;
+    const pad = verbundenesPad;
     // Die Taste, die die Karte geöffnet hat, zählt erst nach dem Loslassen wieder.
     let select = Boolean(pad()?.buttons[8]?.pressed);
     const lauf = (jetzt: number) => {
@@ -293,12 +311,12 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
       if (gedrueckt && !select) latest.current.onClose();
       select = gedrueckt;
       const achse = (i: number) => (Math.abs(p.axes[i] ?? 0) > 0.2 ? p.axes[i]! : 0);
-      // Steuerkreuz nur auf der Karte selbst; auf Knöpfen wandert damit der Fokus.
-      const kreuz = document.activeElement === flaeche.current;
-      const k = (i: number) => (kreuz && p.buttons[i]?.pressed ? 1 : 0);
+      // Stick und Kreuz nur auf der Karte selbst; auf Knöpfen wandert damit der Fokus.
+      const aufKarte = document.activeElement === flaeche.current;
+      const k = (i: number) => (p.buttons[i]?.pressed ? 1 : 0);
       const dx = achse(0) + k(15) - k(14);
       const dy = achse(1) + k(13) - k(12);
-      if (dx || dy) schiebe(-dx * PAD_TEMPO * dt, -dy * PAD_TEMPO * dt);
+      if (aufKarte && (dx || dy)) schiebe(-dx * PAD_TEMPO * dt, -dy * PAD_TEMPO * dt);
       const z = (p.buttons[7]?.value ?? 0) - (p.buttons[6]?.value ?? 0);
       if (Math.abs(z) > 0.1) zoome(Math.exp(z * Math.log(PAD_ZOOM) * dt));
     };
@@ -308,7 +326,7 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
 
   const marke = lage.marke;
   return (
-    <KnsDialog title="Karte von Mutschelland" onClose={onClose} size="l" layerClassName="hud-fullmap-layer" className="hud-window hud-fullmap mutschelbach-karte" data-hud-map-window="">
+    <KnsDialog title="Karte von Mutschelland" onClose={onClose} size="l" layerClassName="hud-fullmap-layer" className={`hud-window hud-fullmap mutschelbach-karte${mitPad ? ' mutschelbach-karte-pad' : ''}`} data-hud-map-window="">
       <div className="hud-fullmap-bar">
         <KnsButton onClick={zuMir} data-karte="ich">
           Zu mir
@@ -353,13 +371,13 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
           <canvas ref={canvasRef} aria-hidden="true" />
         </div>
         {reisen && (
-          <div className="hud-fullmap-panel" data-scroll-container data-karte="reiseliste">
+          <div ref={liste} className="hud-fullmap-panel" data-scroll-container data-karte="reiseliste">
             {children}
           </div>
         )}
       </div>
       <p className="hud-fullmap-status" role="status">
-        {status || (marke ? `Marke: ${marke.name}, ${entfernung(Math.hypot(marke.x - lage.eigen[0], marke.z - lage.eigen[1]))} entfernt.` : 'Tippe auf die Karte, um dir ein Ziel zu markieren.')}
+        {status || (marke ? `Marke: ${marke.name}, ${entfernung(Math.hypot(marke.x - lage.eigen[0], marke.z - lage.eigen[1]))} entfernt.` : (mitPad ? PAD_HILFE : 'Tippe auf die Karte, um dir ein Ziel zu markieren.'))}
       </p>
     </KnsDialog>
   );

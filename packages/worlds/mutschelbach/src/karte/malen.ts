@@ -2,7 +2,7 @@
  * Eine Kachel der Karte auf ein Canvas: erst das Geländebild, darüber Straßen, Bretter, Häuser, Mauern und Bäume.
  */
 import type { Relief } from '../relief';
-import { bodenBild, type Ausschnitt } from './boden';
+import { bodenSchritte, type Ausschnitt } from './boden';
 import type { KartenDing, KartenObjekte } from './objekte';
 import type { KartenStil, Rgb } from './stil';
 
@@ -90,11 +90,17 @@ function maleDinge(ctx: CanvasRenderingContext2D, a: Ausschnitt, dinge: KartenDi
 
 /** Zeichnet den Ausschnitt ganz in `canvas`. */
 export function maleKachel(canvas: HTMLCanvasElement, relief: Relief, objekte: KartenObjekte, a: Ausschnitt, stil: KartenStil): void {
+  const schritte = kachelSchritte(canvas, relief, objekte, a, stil);
+  while (!schritte.next().done);
+}
+
+/** Wie `maleKachel`, aber in Teilschritten; erst nach dem letzten ist das Bild fertig. */
+export function* kachelSchritte(canvas: HTMLCanvasElement, relief: Relief, objekte: KartenObjekte, a: Ausschnitt, stil: KartenStil): Generator<void, void> {
   canvas.width = a.breite;
   canvas.height = a.hoehe;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  ctx.putImageData(new ImageData(bodenBild(relief, a, stil), a.breite, a.hoehe), 0, 0);
+  ctx.putImageData(new ImageData(yield* bodenSchritte(relief, a, stil), a.breite, a.hoehe), 0, 0);
   // Ganz weit draußen wären Bäume nur Rauschen: erst ab 6 m je Punkt.
   if (a.mpp <= 6) maleDinge(ctx, a, objekte.in({ x0: a.x0, z0: a.z0, x1: a.x0 + a.breite * a.mpp, z1: a.z0 + a.hoehe * a.mpp }), stil);
 }
