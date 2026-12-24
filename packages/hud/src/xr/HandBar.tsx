@@ -150,7 +150,7 @@ export function HandBar({ slots, selected, onSelect, buttons = [], onButton, han
         ctx.lineWidth = sel ? 9 : 3;
         ctx.strokeStyle = sel ? XR_COLORS.selected : hovered === id ? XR_COLORS.text : XR_COLORS.border;
         ctx.stroke();
-        const color = colorOf?.(s) ?? (s.icon?.kind === 'swatch' ? s.icon.color : null);
+        const color = colorOf?.(s) ?? (s.icon?.kind === 'swatch' ? s.icon.color : s.icon?.kind === 'image' ? (s.icon.color ?? null) : null);
         ctx.globalAlpha = s.disabled && !hideCounts ? 0.5 : 1;
         if (color) {
           ctx.fillStyle = color;

@@ -41,6 +41,7 @@ const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
   'land-achalm': ['berg'],
   'land-savanne': ['tier'],
   minigolf: ['flagge'],
+  feldflur: ['baum', '#8a6b2f'],
 };
 
 const landFarbe = (id: string): string | undefined => LANDSCHAFTSZIELE.find((l) => `land-${l.id}` === id)?.farbe;
@@ -72,7 +73,7 @@ export const PFOSTEN: readonly Pfosten[] = [
   { id: 'ost', x: 30, z: 2.8, ziele: ['viertel-abenteuer', 'viertel-kirche', 'viertel-markt', 'ort-laden', 'land-streuobstwiese'] },
   { id: 'west', x: -30, z: -2.8, ziele: ['viertel-brettgasse', 'viertel-gelehrte', 'viertel-markt', 'land-sonnensteine'] },
   { id: 'nordtor', x: 4.8, z: -65, ziele: ['viertel-markt', 'minigolf', 'land-buchenwald', 'land-achalm'] },
-  { id: 'suedtor', x: -4.8, z: 65, ziele: ['viertel-markt', 'land-echaz-auen', 'land-sonnensteine', 'land-savanne'] },
+  { id: 'suedtor', x: -4.8, z: 65, ziele: ['viertel-markt', 'feldflur', 'land-echaz-auen', 'land-sonnensteine', 'land-savanne'] },
   { id: 'gartentor', x: 65, z: 4.8, ziele: ['viertel-markt', 'land-streuobstwiese', 'land-achalm'] },
 ];
 

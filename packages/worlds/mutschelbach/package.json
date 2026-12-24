@@ -16,6 +16,7 @@
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
     "@brett-und-blatt/figur3d": "workspace:*",
+    "@brett-und-blatt/game-tower-climb": "workspace:*",
     "@brett-und-blatt/hud": "workspace:*",
     "@brett-und-blatt/kenney3d": "workspace:*",
     "@brett-und-blatt/online": "workspace:*",

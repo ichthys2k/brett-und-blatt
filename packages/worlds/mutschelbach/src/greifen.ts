@@ -180,8 +180,8 @@ export interface FlugBahn {
   punkte: readonly (readonly [number, number, number])[];
   /** Weg in Metern (räumlich) bis zu jedem Punkt. */
   weg: readonly number[];
-  /** Stationen entlang der FlugBahn mit ihrem Weg; die erste ist der Start. */
-  halte: readonly { id: string; s: number; y: number }[];
+  /** Stationen entlang der FlugBahn mit ihrem Weg; die erste ist der Start. `dx`/`dz` führen von der runden Bahn zum Horst. */
+  halte: readonly { id: string; s: number; y: number; dx: number; dz: number }[];
   laenge: number;
 }
 
@@ -213,6 +213,33 @@ export function glaetten(p: readonly Punkt[], schritt = SCHRITT): Punkt[] {
   return out;
 }
 
+/** Halbe Fensterbreite (Stützpunkte) beim Ausrunden der Kurven; zwei Durchgänge ergeben einen weichen Bogen. */
+const RUNDUNG = 15;
+/** Ab diesem Richtungswechsel (Bogenmaß, rund 80°) wird eine Zwischenstation innen umflogen. */
+const KEHRE = 1.4;
+const ABKUERZUNG = 80;
+
+/**
+ * Rundet die Ecken der Bahn zu weiten Bögen (gleitendes Mittel). Zu den Enden hin wird das Fenster kleiner, sie bleiben
+ * genau an ihrem Platz. Die Bahn schneidet die Kurven damit um höchstens rund 40 m ab (der Raum lässt 45 m zu).
+ */
+export function ausrunden(p: readonly Punkt[]): Punkt[] {
+  let out: Punkt[] = [...p];
+  for (let lauf = 0; lauf < 2; lauf += 1) {
+    const sx = [0];
+    const sz = [0];
+    for (const [x, z] of out) {
+      sx.push(sx[sx.length - 1]! + x);
+      sz.push(sz[sz.length - 1]! + z);
+    }
+    out = out.map((q, i) => {
+      const n = Math.min(RUNDUNG, i, out.length - 1 - i);
+      return n === 0 ? q : [(sx[i + n + 1]! - sx[i - n]!) / (2 * n + 1), (sz[i + n + 1]! - sz[i - n]!) / (2 * n + 1)];
+    });
+  }
+  return out;
+}
+
 /** Die Flugbahn entlang der Route; Start und Ziel liegen am Boden der Horste. */
 export function greifBahn(welt: Welt, route: readonly string[]): FlugBahn {
   const horste = greifHorste(welt);
@@ -220,16 +247,40 @@ export function greifBahn(welt: Welt, route: readonly string[]): FlugBahn {
     const h = horste.find((e) => e.id === id);
     return h ? [h.x, h.z] : greifStation(id)!.plaetze[0]!;
   };
-  const flach: Punkt[] = [];
-  const marken: number[] = [];
+  // Erst alle Stützpunkte zu einer Linie, dann glätten und ausrunden: So gibt es auch beim Umsteigen keinen Knick.
+  const linieRoute: Punkt[] = [ort(route[0]!)];
+  const stationen = [0];
   for (let i = 0; i + 1 < route.length; i += 1) {
     const v = GREIF_VERBINDUNGEN.find((e) => (e.von === route[i] && e.nach === route[i + 1]) || (e.nach === route[i] && e.von === route[i + 1]))!;
-    const ueber = v.von === route[i] ? v.ueber : [...v.ueber].reverse();
-    const teil = glaetten([ort(route[i]!), ...ueber, ort(route[i + 1]!)]);
-    if (i === 0) marken.push(0);
-    flach.push(...(i === 0 ? teil : teil.slice(1)));
-    marken.push(flach.length - 1);
+    linieRoute.push(...(v.von === route[i] ? v.ueber : [...v.ueber].reverse()), ort(route[i + 1]!));
+    stationen.push(linieRoute.length - 1);
   }
+  // Wo die Route an einer Station scharf kehrtmacht, fliegt der Greif innen vorbei, statt eine enge Schleife zu drehen.
+  const kehre = (k: number): boolean => {
+    const [a, b, c] = [linieRoute[k - 1]!, linieRoute[k]!, linieRoute[k + 1]!];
+    const w = Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]);
+    // Nur, wo die Abkürzung nahe an der Station (und damit im Korridor des Raums) bleibt.
+    const [dx, dz] = [c[0] - a[0], c[1] - a[1]];
+    const t = Math.max(0, Math.min(1, ((b[0] - a[0]) * dx + (b[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) > KEHRE && Math.hypot(b[0] - a[0] - t * dx, b[1] - a[1] - t * dz) < ABKUERZUNG;
+  };
+  const ausgelassen = new Set(stationen.slice(1, -1).filter(kehre));
+  const fein = glaetten(linieRoute.filter((_, k) => !ausgelassen.has(k)));
+  // Wo in der feinen Linie liegen die Stationen? Ausgelassene: am nächsten Punkt dahinter.
+  const marken: number[] = [];
+  let ab = 0;
+  for (const k of stationen) {
+    const [x, z] = linieRoute[k]!;
+    const d = (i: number) => Math.hypot(fein[i]![0] - x, fein[i]![1] - z);
+    if (ausgelassen.has(k)) {
+      // Nur bis kurz hinter die Kehre suchen: Weiter hinten kann die Route wieder nahe vorbeikommen.
+      let best = ab;
+      for (let i = ab; i < fein.length && d(i) <= d(best) + 40; i += 1) if (d(i) < d(best)) best = i;
+      ab = best;
+    } else while (d(ab) > 1e-3) ab += 1;
+    marken.push(ab);
+  }
+  const flach = ausrunden(fein);
   const eben = [0];
   for (let i = 1; i < flach.length; i += 1) eben.push(eben[i - 1]! + Math.hypot(flach[i]![0] - flach[i - 1]![0], flach[i]![1] - flach[i - 1]![1]));
   const boden = flach.map(([x, z]) => standHoehe(welt.relief, x, z));
@@ -252,7 +303,11 @@ export function greifBahn(welt: Welt, route: readonly string[]): FlugBahn {
     const [a, b] = [punkte[i - 1]!, punkte[i]!];
     weg.push(weg[i - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
   }
-  return { route, punkte, weg, halte: marken.map((m, i) => ({ id: route[i]!, s: weg[m]!, y: boden[m]! })), laenge: weg[weg.length - 1]! };
+  const halte = marken.map((m, i) => {
+    const [x, z] = linieRoute[stationen[i]!]!;
+    return { id: route[i]!, s: weg[m]!, y: standHoehe(welt.relief, x, z), dx: x - flach[m]![0], dz: z - flach[m]![1] };
+  });
+  return { route, punkte, weg, halte, laenge: weg[weg.length - 1]! };
 }
 
 /** Flugtempo in m/s entlang der FlugBahn: sanft an, sanft ab. */
@@ -288,10 +343,12 @@ export interface FlugLage {
   yaw: number;
 }
 
-/** Lage des Greifs nach `s` Metern; vor einer früheren Landung sinkt er zum Halt. */
-export function flugLage(flug: Flug, s = flug.s): FlugLage {
+/** So lange vor einer früheren Landung schwenkt die runde Bahn zum Horst ein. */
+const EINSCHWENKEN = 90;
+
+/** Ort des Greifs nach `c` Metern. */
+function ortBei(flug: Flug, c: number): [number, number, number] {
   const { punkte, weg, halte } = flug.bahn;
-  const c = Math.max(0, Math.min(flug.ende, s));
   let lo = 0;
   let hi = weg.length - 1;
   while (hi - lo > 1) {
@@ -300,13 +357,23 @@ export function flugLage(flug: Flug, s = flug.s): FlugLage {
     else hi = m;
   }
   const [a, b] = [punkte[lo]!, punkte[hi]!];
-  const len = Math.max(1e-6, weg[hi]! - weg[lo]!);
-  const t = (c - weg[lo]!) / len;
+  const t = (c - weg[lo]!) / Math.max(1e-6, weg[hi]! - weg[lo]!);
   const halt = halte.find((h) => h.s === flug.ende)!;
   const y = Math.min(a[1] + (b[1] - a[1]) * t, halt.y + STEIL * (flug.ende - c));
-  const v = flugTempo(c, flug.ende) / len;
   const boden = Math.min(a[1], b[1]);
-  return { pos: [a[0] + (b[0] - a[0]) * t, Math.max(y, Math.min(boden, halt.y)), a[2] + (b[2] - a[2]) * t], vel: [(b[0] - a[0]) * v, (b[1] - a[1]) * v, (b[2] - a[2]) * v], yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) };
+  const u = Math.max(0, Math.min(1, (c - (flug.ende - EINSCHWENKEN)) / EINSCHWENKEN));
+  const w = u * u * (3 - 2 * u);
+  return [a[0] + (b[0] - a[0]) * t + halt.dx * w, Math.max(y, Math.min(boden, halt.y)), a[2] + (b[2] - a[2]) * t + halt.dz * w];
+}
+
+/** Lage des Greifs nach `s` Metern; vor einer früheren Landung sinkt er zum Halt. */
+export function flugLage(flug: Flug, s = flug.s): FlugLage {
+  const c = Math.max(0, Math.min(flug.ende, s));
+  // Die Richtung über ein paar Meter gemittelt: So dreht der Greif stetig und nicht in Stufen.
+  const [a, b] = [ortBei(flug, Math.max(0, c - 3)), ortBei(flug, Math.min(flug.ende, c + 3))];
+  const len = Math.max(1e-6, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  const v = flugTempo(c, flug.ende) / len;
+  return { pos: ortBei(flug, c), vel: [(b[0] - a[0]) * v, (b[1] - a[1]) * v, (b[2] - a[2]) * v], yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) };
 }
 
 /** Fliegt `dt` Sekunden weiter; `true`, wenn gelandet. */

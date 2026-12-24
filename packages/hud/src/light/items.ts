@@ -22,7 +22,8 @@ export type HudIcon =
   /** Farbiges Mini-Icon aus `@brett-und-blatt/ui/farbig` (#1910), z. B. `holz`, `befehl-bauen`. */
   | { kind: 'item'; name: string }
   /** `mask`: Bild nur als Form, gefüllt mit der Textfarbe des Umfelds (Strichsymbole passen sich dem hellen und dunklen Aussehen an). */
-  | { kind: 'image'; src: string; mask?: boolean };
+  /** `color`: Ersatzfarbe für Flächen ohne Bild (VR-Tafeln, Reaktionsrad). */
+  | { kind: 'image'; src: string; mask?: boolean; color?: string };
 
 export interface ItemDef {
   id: ItemId;
@@ -35,6 +36,8 @@ export interface ItemDef {
   /** Reiter im Behälterfenster (`HudSpec.categories`). */
   category: string;
   icon: HudIcon;
+  /** Rahmenfarbe des Platzes, z. B. die Materialstufe eines Werkzeugs. */
+  accent?: string;
   /** 1 = nicht stapelbar; Standard 99. */
   maxStack: number;
   /** Für Platzfilter und Schnellverschieben, z. B. 'block', 'werkzeug'. */
