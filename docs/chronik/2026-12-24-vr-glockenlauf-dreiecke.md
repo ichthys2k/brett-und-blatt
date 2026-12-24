@@ -1,0 +1,1 @@
+**24.12.2026 – Mutschelbach in VR wieder unter 150.000 Dreiecke.** Am Glockenlauf waren es 152.488 je Auge; die Stadt wird in der Brille jetzt 68 statt 72 m weit im Einzelnen gezeichnet (`packages/worlds/mutschelbach/src/vr.ts`), dort sind es 148.358. Am Bildschirm ändert sich nichts.
