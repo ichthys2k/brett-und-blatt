@@ -1,4 +1,4 @@
-import { computeBotMove, isLegalMove } from '@brett-und-blatt/engine';
+import { computeBotMove, encodeLearnOption, isLegalMove, type ChoiceItem } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import { calculateScore, gameModule } from '../src';
@@ -126,4 +126,32 @@ describe('Kniffel-Bot', () => {
     expect(medium).toBeGreaterThan(easy + 20);
     expect(hard).toBeGreaterThan(170);
   }, 60_000);
+});
+
+describe('Aufgaben für einen Wurf', () => {
+  const items: ChoiceItem[] = Array.from({ length: 10 }, (_, i) => ({ kind: 'choice', id: `q${i}`, question: `Frage ${i}`, correct: `richtig ${i}`, wrong: ['falsch', 'auch falsch', 'ganz falsch'] }));
+  const options = { aufgaben: 'an', stoff: encodeLearnOption({ name: 'Probe', kind: 'choice', items }) };
+
+  it('gibt nach dem dritten Wurf genau einen weiteren', () => {
+    let state = gameModule.setup(1, options, 'a');
+    for (let i = 0; i < 3; i++) state = gameModule.applyMove(state, 0, { type: 'roll' }).state;
+    expect(state.rollsLeft).toBe(0);
+    state = gameModule.applyMove(state, 0, { type: 'charge', level: 'leicht' }).state;
+    const pool = state.learn!.pools.leicht;
+    state = gameModule.applyMove(state, 0, { type: 'chargeAnswer', option: pool[state.learn!.seats[0]!.open!.index % pool.length]!.correct }).state;
+    expect(state).toMatchObject({ rollsLeft: 1, phase: 'roll' });
+    expect(gameModule.isLegal!(state, 0, { type: 'charge', level: 'leicht' })).toBe(false);
+    expect(gameModule.isLegal!(state, 0, { type: 'roll' })).toBe(true);
+  });
+
+  it('spielt mit Bots eine ganze Partie', () => {
+    let state = gameModule.setup(2, options, 'b');
+    for (let step = 0; !gameModule.result(state); step++) {
+      expect(step).toBeLessThan(500);
+      const seat = state.turn;
+      const move = computeBotMove(gameModule, { gameId: 'kniffel', botId: 'kniffel', level: 'medium', seat, view: gameModule.playerView(state, seat), seed: `${step}`, timeBudgetMs: 50 }) as KniffelMove;
+      state = gameModule.applyMove(state, seat, move).state;
+    }
+    expect(state.learn!.results.length).toBeGreaterThan(5);
+  });
 });

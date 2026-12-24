@@ -1,4 +1,4 @@
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { applyCharge, buildRecharge, chargeMoves, chargeView, isChargeLegal, isChargeMove, newChargeRound, sampleCharge, Rng, sameValue, type Actor, type ChargeMove, type GameEvent, type MoveResult, type Options, type RechargePart, type RechargeView, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
 
 /**
  * Mutscheltag – Würfeln um die Mutschel nach dem Reutlinger Brauch. Alle Spiele mit drei Würfeln; wer verliert,
@@ -74,9 +74,16 @@ export interface MutschelState {
   over: boolean;
   /** Zufallsstrom „Würfel“; in jeder Sicht genullt. */
   rng: RngState;
+  /** Aufgaben für einen zusätzlichen Wurf (`recharge.ts`); fehlt ohne die Einstellung. */
+  learn?: RechargePart;
+  /** Erarbeitete Würfe im laufenden Zug. */
+  extra?: number;
 }
 
+export type MutschelView = Omit<MutschelState, 'learn'> & { charge?: RechargeView };
+
 export type MutschelMove =
+  | ChargeMove
   | { type: 'roll' }
   | { type: 'blow' }
   | { type: 'stop' }
@@ -162,6 +169,10 @@ export function setup(seats: number, options: Options, seed: string): MutschelSt
     over: false,
     rng: Rng.fromSeed(seed, 'würfel').state,
   };
+  if (options.aufgaben === 'an') {
+    const learn = buildRecharge(options, 'stoff', n, seed);
+    if (learn) return startRound({ ...state, learn, extra: 0 }, 1);
+  }
   return startRound(state, 1);
 }
 
@@ -186,10 +197,23 @@ export function currentPlayers(state: MutschelState): Actor[] {
   return state.over ? [] : [state.turn];
 }
 
+/** Beim Wächter gibt es keinen zweiten Wurf, und bei der Pasch-Kette wäre er ein Nachteil: dort keine Aufgaben. */
+export const extraThrowHelps = (state: Pick<MutschelState, 'variant' | 'chain'>): boolean => state.variant !== 'watchman' && !(state.variant === 'pasch' && state.chain);
+
+const charging = (state: MutschelState): boolean => !!state.learn && !state.over && extraThrowHelps(state);
+
+/** Kleine Hausnummer: Zwischen zwei Würfen darf man liegen lassen und aufhören. */
+const holding = (state: MutschelState): boolean => state.variant === 'house' && state.throws >= 1 && (state.threeThrows || !!state.extra);
+
 export function legalMoves(state: MutschelState, actor: Actor): MutschelMove[] {
   if (state.over || actor !== state.turn) return [];
+  const moves = diceMoves(state);
+  return charging(state) ? [...moves, ...chargeMoves(state.learn!, state.turn)] : moves;
+}
+
+function diceMoves(state: MutschelState): MutschelMove[] {
   if (state.phase === 'blow') return [{ type: 'blow' }];
-  if (state.variant === 'house' && state.threeThrows && state.throws >= 1) {
+  if (holding(state)) {
     const moves: MutschelMove[] = [];
     if (state.held.some((h) => !h)) moves.push({ type: 'roll' });
     for (let index = 0; index < 3; index++) moves.push({ type: 'toggleHold', index });
@@ -262,14 +286,43 @@ function roundText(state: MutschelState, score: number): string {
 }
 
 export function applyMove(state: MutschelState, actor: Actor, move: MutschelMove): MoveResult<MutschelState> {
+  if (isChargeMove(move)) return learnMove(state, actor, move);
+  const done = diceMove(state, actor, move);
+  const next = done.state;
+  // Mit dem Zug verfällt der erarbeitete Wurf, und wer dran ist, darf wieder lernen.
+  if (next.learn && (next.turn !== state.turn || next.round !== state.round)) {
+    const learn = structuredClone(next.learn);
+    newChargeRound(learn);
+    return { ...done, state: { ...next, learn, extra: 0 } };
+  }
+  return done;
+}
+
+export function isLegal(state: MutschelState, actor: Actor, move: MutschelMove): boolean {
+  if (isChargeMove(move)) return charging(state) && actor === state.turn && isChargeLegal(state.learn!, state.turn, move);
+  return legalMoves(state, actor).some((m) => sameValue(m, move));
+}
+
+function learnMove(state: MutschelState, actor: Actor, move: ChargeMove): MoveResult<MutschelState> {
+  if (!charging(state) || actor !== state.turn || !isChargeLegal(state.learn!, state.turn, move)) throw new Error('Diese Aufgabe gibt es jetzt nicht.');
+  const learn = structuredClone(state.learn!);
+  const { gain } = applyCharge(learn, state.turn, move);
+  if (!gain) return { state: { ...state, learn }, events: [] };
+  learn.seats[state.turn]!.left = 0;
+  return { state: { ...state, learn, extra: 1 }, events: [{ type: 'studied', seat: state.turn }] };
+}
+
+function diceMove(state: MutschelState, actor: Actor, move: Exclude<MutschelMove, ChargeMove>): MoveResult<MutschelState> {
   if (state.over) throw new Error('Das Spiel ist beendet.');
   if (actor !== state.turn) throw new Error('Du bist nicht am Zug.');
   const seat = state.turn;
   const events: GameEvent[] = [];
   const rng = new Rng(state.rng);
 
+  const extra = state.extra ?? 0;
+
   if (move.type === 'toggleHold') {
-    if (!(state.variant === 'house' && state.threeThrows && state.throws >= 1)) throw new Error('Jetzt kann nichts festgehalten werden.');
+    if (!holding(state)) throw new Error('Jetzt kann nichts festgehalten werden.');
     if (!Number.isInteger(move.index) || move.index < 0 || move.index > 2) throw new Error('Unbekannter Würfel.');
     const held = [...state.held];
     held[move.index] = !held[move.index];
@@ -278,7 +331,7 @@ export function applyMove(state: MutschelState, actor: Actor, move: MutschelMove
   }
 
   if (move.type === 'stop') {
-    if (!(state.variant === 'house' && state.threeThrows && state.throws >= 1) || !state.dice) throw new Error('Jetzt kann nicht aufgehört werden.');
+    if (!holding(state) || !state.dice) throw new Error('Jetzt kann nicht aufgehört werden.');
     const scores = [...state.scores];
     scores[seat] = houseNumber(state.dice);
     return { state: advance({ ...state, scores }, events), events };
@@ -308,7 +361,7 @@ export function applyMove(state: MutschelState, actor: Actor, move: MutschelMove
       events.push({ type: 'rolled', seat, values: dice });
       const base = { ...state, dice, diceBy: seat, throws, rng: rng.state };
       const hit = isEntenschiss(dice);
-      if (!hit && throws < state.tries) return { state: base, events };
+      if (!hit && throws < state.tries + extra) return { state: base, events };
       const scores = [...state.scores];
       scores[seat] = hit ? 1 : 0;
       if (hit) events.push({ type: 'hit', seat });
@@ -330,9 +383,10 @@ export function applyMove(state: MutschelState, actor: Actor, move: MutschelMove
       }
       const throws = state.throws + 1;
       // Die ersten beiden Würfe zählen nur mit mindestens zwei gleichen Zahlen, der dritte immer.
-      const counted = throws === 3 || hasPair(dice) ? paschValue(dice) : 0;
+      const last = 3 + extra;
+      const counted = throws === last || hasPair(dice) ? paschValue(dice) : 0;
       const turnSum = state.turnSum + counted;
-      if (throws < 3) return { state: { ...base, throws, turnSum }, events };
+      if (throws < last) return { state: { ...base, throws, turnSum }, events };
       const scores = [...state.scores];
       scores[seat] = turnSum;
       return { state: advance({ ...base, throws, turnSum, scores }, events), events };
@@ -344,7 +398,7 @@ export function applyMove(state: MutschelState, actor: Actor, move: MutschelMove
       const throws = state.throws + 1;
       events.push({ type: 'rolled', seat, values: dice });
       const base = { ...state, dice, diceBy: seat, throws, held: first ? [false, false, false] : state.held, rng: rng.state };
-      if (state.threeThrows && throws < 3) return { state: base, events };
+      if (throws < (state.threeThrows ? 3 : 1) + extra) return { state: base, events };
       const scores = [...state.scores];
       scores[seat] = houseNumber(dice);
       return { state: advance({ ...base, scores }, events), events };
@@ -354,6 +408,8 @@ export function applyMove(state: MutschelState, actor: Actor, move: MutschelMove
       const target = LUISLE_TARGETS[state.progress[seat] ?? 0]!;
       events.push({ type: 'rolled', seat, values: dice });
       const base = { ...state, dice, diceBy: seat, rng: rng.state };
+      // Der erarbeitete Wurf fängt den ersten Fehlwurf ab.
+      if (!canMakeSum(dice, target) && extra) return { state: { ...base, extra: 0 }, events };
       if (!canMakeSum(dice, target)) return { state: { ...base, turn: nextWithout(base, seat, (s) => base.finished.includes(s)) }, events };
       events.push({ type: 'hit', seat });
       const progress = [...state.progress];
@@ -382,12 +438,14 @@ export function result(state: MutschelState): Result | null {
 }
 
 /** Der Zufallszustand bleibt geheim; die Würfel unter dem Becher kennt nur, wer gewürfelt hat. */
-export function playerView(state: MutschelState, seat: SeatId | 'spectator'): MutschelState {
-  return { ...state, hidden: seat === state.turn && state.phase === 'blow' ? state.hidden : null, rng: [0, 0, 0, 0] };
+export function playerView(state: MutschelState, seat: SeatId | 'spectator'): MutschelView {
+  const { learn, ...open } = state;
+  return { ...open, hidden: seat === state.turn && state.phase === 'blow' ? state.hidden : null, rng: [0, 0, 0, 0], ...(learn ? { charge: chargeView(learn) } : {}) };
 }
 
 /** Für Bots: die unbekannten Würfel unter dem Becher zufällig annehmen. */
-export function sampleHidden(view: MutschelState, _seat: SeatId, rng: Rng): MutschelState {
+export function sampleHidden(view: MutschelView, _seat: SeatId, rng: Rng): MutschelState {
+  const { charge, ...open } = view;
   const hidden: [number, number] | null = view.hidden ?? (view.phase === 'blow' ? [rng.int(6) + 1, rng.int(6) + 1] : null);
-  return { ...view, hidden, rng: rng.state };
+  return { ...open, ...(charge ? { learn: sampleCharge(charge, rng) } : {}), hidden, rng: rng.state };
 }
