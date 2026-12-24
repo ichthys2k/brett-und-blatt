@@ -33,6 +33,9 @@ const WEGWEISER: readonly Schild[] = [
   // Aus der Savanne in den Regenwald (#2392): beim Rastlager und am Ostrand des Kessels.
   namensSchild('wegweiser-regenwald', 'Regenwald', 'Nach Osten durch die Schlucht', -146, 2104, 0),
   namensSchild('wegweiser-ostschlucht', 'Regenwald', 'Durch die Ostschlucht', 152, 2408, 270),
+  // Aus dem Regenwald in die Wüste (#2402): beim Forscherlager und beim Aussichtsbaum.
+  namensSchild('wegweiser-wueste', 'Wüste', 'Hinter dem Aussichtsbaum', 532, 2432, 270),
+  namensSchild('wegweiser-sandschlucht', 'Wüste', 'Durch die Sandschlucht', 961, 2292, 270),
 ];
 
 /** Orte, Schilder, Wirkungen und Tiere des fernen Landes samt Wegweisern. */

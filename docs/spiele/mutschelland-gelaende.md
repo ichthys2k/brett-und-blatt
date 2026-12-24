@@ -38,6 +38,13 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 - Riesenbäume und Palmen haben feste Stämme, auf dem Grund der Schluchten steht keiner. Der Unterwuchs hat keinen Kern, deshalb darf am Handy jede zweite Pflanze wegbleiben (`duennerBambus`).
 - Der Schauer (`schauerAktiv`, eine von vier Minuten) ist nur Ansicht und Klang (vorhandene Wirkung „Regen“); `Atmosphaere` zeichnet dort weniger Tropfen (`niederschlag`). Steile Wände haben eine eigene Moosfarbe (`Biom.boden.fels`).
 
+## Wüste (#2402)
+
+- Das vierte ferne Land liegt östlich des Regenwalds (`WUESTE_GEBIET` in `wueste.ts`, x 1180 bis 2100, z 1900 bis 2860, innerhalb von `WORLD_NET_RADIUS`, das je Achse gilt). Zu Fuß führt der Weg vom Aussichtsbaum durch die Sandschlucht hinunter (Wegweiser am Forscherlager und beim Aussichtsbaum), dazu Schnellreise „Wüste“ und ein eigenes Kartenblatt.
+- Flacher Sandboden (4 m) mit Dünenkämmen, die um Wege und Orte auslaufen; zwei Oasen mit Wasser und Palmen, zwei Felsbögen, die Karawanserei (Mauern, Zelte, Stände, Lagerfeuer, ohne Kamele) und der Tafelfels mit Rampe als Aussichtspunkt. Füchse, Hasen und Vögel; `ui/Flugsand.tsx` zeichnet etwas Flugsand (nur Ansicht, ein Zeichenaufruf).
+- Am Bestand ändert sich nur der Einschnitt am Ostrand des Regenwalds (x > 1080, z 2340 bis 2500): Dort wird nur abgetragen; 4 m beiderseits des neuen Wegs fallen Pflanzen weg, und hinter x = 1180 wächst kein Wald mehr. Die Ostwand des Regenwalds ist offen. `test/wueste.test.ts` hält den Rest mit Prüfsummen fest.
+- Ältere Geräte kennen das Gelände nicht: Sie sehen Reisende dort im Berg (nicht zu sehen), sonst ändert sich nichts.
+
 ## Offen (T2–T5)
 
 - Feinschliff Darstellung: Wege, weichere Fernsicht.

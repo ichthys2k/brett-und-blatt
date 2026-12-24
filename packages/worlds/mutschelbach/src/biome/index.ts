@@ -8,9 +8,10 @@ import { REGENWALD } from './regenwald';
 import { SAVANNE } from './savanne';
 import { SONNENSTEINE } from './sonnensteine';
 import { STREUOBSTWIESE } from './streuobstwiese';
+import { WUESTE } from './wueste';
 
 export { GLEIT_ZONE } from './achalm';
 export const BIOME: readonly Biom[] = [BUCHENWALD, SONNENSTEINE, STREUOBSTWIESE, ACHALM_BIOM];
 /** Fernes Land hinter der alten Weltgrenze (#2257): Seine Pflanzen entstehen erst in der Nähe (`fernKacheln.ts`). */
-export const FERNE_BIOME: readonly Biom[] = [ALBPASS, SAVANNE, BAMBUSBERGE, REGENWALD];
+export const FERNE_BIOME: readonly Biom[] = [ALBPASS, SAVANNE, BAMBUSBERGE, REGENWALD, WUESTE];
 export const ALLE_BIOME: readonly Biom[] = [...BIOME, ...FERNE_BIOME];
