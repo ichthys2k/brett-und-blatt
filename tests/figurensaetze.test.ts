@@ -18,7 +18,7 @@ async function lade(store: Record<string, string>, opts: { contrast?: boolean; l
   attributes = attrs;
   vi.stubGlobal('document', {
     documentElement: {
-      dataset: { look: opts.look ?? 'tavern' },
+      dataset: { look: opts.look ?? 'sticker' },
       setAttribute: (k: string, v: string) => void (attrs[k] = v),
       removeAttribute: (k: string) => void delete attrs[k],
     },

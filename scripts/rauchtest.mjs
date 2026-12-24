@@ -10,7 +10,7 @@
 //   optionale Abruf des Bibel-Quiz-Katalogs vom Spieleserver ausgenommen),
 // - die Partie startet (Seite #/partie, Spielfeld mit sichtbarem Inhalt),
 // - die Seite rollt nicht und das Spielfeld verdeckt die Knöpfe darunter nicht (zu viel Inhalt rollt im Spielfeld),
-// - auf Wunsch Bilder für den Vergleich der Aussehen: RAUCHTEST_LOOK=tavern, RAUCHTEST_FARBE=dark, RAUCHTEST_BILDER=<Ordner>
+// - auf Wunsch Bilder für den Vergleich der Aussehen: RAUCHTEST_LOOK=plain, RAUCHTEST_FARBE=dark, RAUCHTEST_BILDER=<Ordner>
 // - nach dem Start eines anderen Spiels bleibt das Spielfeld so groß wie beim frischen Laden
 //   (fängt CSS-Kollisionen zwischen Spielen).
 import { spawn } from 'node:child_process';

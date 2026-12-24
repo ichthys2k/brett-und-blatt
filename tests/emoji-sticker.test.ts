@@ -7,10 +7,11 @@ describe('Aufkleber-Schrift im Aussehen „Sticker“', () => {
   const css = lies('apps/web/src/assets/schrift/bub-emoji-bilder-sticker.css');
   const punkte = [...css.match(/unicode-range: ([^;]+);/)![1]!.matchAll(/U\+([0-9A-F]+)/g)].map((m) => parseInt(m[1]!, 16));
 
-  it('enthält genau die Zeichnungen aus sticker.mjs und sticker-motive.mjs (nach Änderungen neu bauen)', () => {
+  it('enthält alle Zeichnungen aus sticker.mjs und sticker-motive.mjs (nach Änderungen neu bauen)', () => {
     const quellen = lies('scripts/emoji-schrift/sticker.mjs') + lies('scripts/emoji-schrift/sticker-motive.mjs');
     const zeichnungen = [...quellen.matchAll(/^ {2}'(.+?)': /gmu)].map((m) => m[1]!.codePointAt(0)!);
-    expect(punkte).toEqual(zeichnungen.sort((a, b) => a - b));
+    // Dazu kommen die Aufkleber der Strich-Symbole, die sticker.mjs aus stickerSprite.ts ergänzt.
+    for (const p of zeichnungen) expect(punkte).toContain(p);
   });
 
   it('ersetzt nur Zeichen, die die eigene Schrift schon kennt', () => {

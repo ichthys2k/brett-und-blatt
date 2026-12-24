@@ -6,7 +6,7 @@
 import { isTextImage, type GameEvent, type SeatId } from '@brett-und-blatt/engine';
 import { pawnImage } from '@brett-und-blatt/game-ludo/figuren';
 import { Die3D, FitBox, LearnPicker, QuestionMedia, TintFilter, paperPawn, paperSvg, paperUri, tintFilter, usePieceSet, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type SVGProps } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type SVGProps } from 'react';
 import { BOARD_HEIGHT, BOARD_WIDTH, CASTLE, NODES, PATHS_DRAWN, TREE_SPOTS, VILLAGE } from '../board';
 import { fieldName } from '../describe';
 import {
@@ -23,7 +23,7 @@ import {
   type WoodMove,
   type WoodState,
 } from '../rules';
-import { TREE_KINDS, itemImage, partImage } from './bilder';
+import { itemImage } from './bilder';
 import './styles.css';
 import { mathToPlain } from '@brett-und-blatt/engine';
 
@@ -97,10 +97,10 @@ function itemInspect(item: Item, own?: OwnWoodItem) {
 }
 
 /**
- * Ein Ding: gemaltes Medaillon (rund zugeschnitten, nur im Aussehen „Taverne“), das Emoji
+ * Ein Ding: das Emoji
  * oder bei eigenem Lernstoff ein Text-/Emoji-Plättchen (auf der Wunschkarte die Erklärung).
  */
-function ItemFace({ item, r, clip, own, mode = 'tile' }: { item: Item; r: number; clip: string; own?: OwnWoodItem; mode?: 'tile' | 'wish' }) {
+function ItemFace({ item, r, own, mode = 'tile' }: { item: Item; r: number; own?: OwnWoodItem; mode?: 'tile' | 'wish' }) {
   if (own) {
     const text = mode === 'wish' ? own.clue : own.label || own.clue;
     const isEmoji = mode === 'tile' && isTextImage(own.image) && [...own.image!].length <= 4;
@@ -123,38 +123,31 @@ function ItemFace({ item, r, clip, own, mode = 'tile' }: { item: Item; r: number
       </text>
     );
   }
-  const src = itemImage(item);
   return (
-    <>
-      {src && <image className="fw-art" href={src} x={-r * 1.12} y={-r * 1.12} width={r * 2.24} height={r * 2.24} clipPath={`url(#${clip})`} />}
-      <text className="fw-emoji fw-shape" y={r * 0.38} fontSize={r * 1.25}>
-        {ITEM_EMOJI[item]}
-      </text>
-    </>
+    <text className="fw-emoji fw-shape" y={r * 0.38} fontSize={r * 1.25}>
+      {ITEM_EMOJI[item]}
+    </text>
   );
 }
 
 /** Ein Ding auf einer kleinen Tafel (gefunden oder im Merkzettel). */
-function ItemBadge({ item, x, y, small, clip, own }: { item: Item; x: number; y: number; small?: boolean; clip: string; own?: OwnWoodItem }) {
+function ItemBadge({ item, x, y, small, own }: { item: Item; x: number; y: number; small?: boolean; own?: OwnWoodItem }) {
   const inspect = useInspectProps(() => itemInspect(item, own));
   const r = small ? 22 : 30;
   return (
     <g className={`fw-badge${small ? ' fw-badge-small' : ''}`} transform={`translate(${x} ${y})`} {...svgProps(inspect)}>
       <circle r={r} />
-      <ItemFace item={item} r={r - 2} clip={clip} own={own} />
+      <ItemFace item={item} r={r - 2} own={own} />
     </g>
   );
 }
 
 /** Ein Baum: Stamm und Krone, Nummer auf der Krone. */
 function Tree({ number, lifted, wiggle }: { number: number; lifted: boolean; wiggle: boolean }) {
-  const art = partImage(TREE_KINDS[(number - 1) % TREE_KINDS.length]!);
   return (
     <g className={`fw-tree-shape${lifted ? ' fw-tree-lifted' : ''}${wiggle ? ' fw-tree-wiggle' : ''}`}>
       <ellipse className="fw-tree-shadow" cx="0" cy="34" rx="44" ry="12" />
       <g className="fw-crown">
-        {art && <ellipse className="fw-art fw-tree-halo" cx="0" cy="-20" rx="58" ry="60" />}
-        {art && <image className="fw-art" href={art} x={-76} y={-108} width={152} height={152} />}
         <g className="fw-shape">
         <rect className="fw-trunk" x="-9" y="6" width="18" height="30" rx="4" />
         <circle className="fw-leaves" cx="0" cy="-14" r="40" />
@@ -232,13 +225,6 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
   const [peek, setPeek] = useState<PeekShow | null>(null);
 
   const me = viewer === 'spectator' ? null : viewer;
-  // Runder Zuschnitt der Medaillons und abgerundeter Waldboden (Kennungen je Brett eindeutig).
-  const uid = useId().replace(/:/g, '');
-  const clip = `fw-clip-${uid}`;
-  const groundClip = `fw-ground-${uid}`;
-  const ground = partImage('waldboden');
-  const castleArt = partImage('schloss');
-  const villageArt = partImage('dorf');
   // Gleiche Figurenwahl wie bei „Nicht ärgern!“ (Profil → Figuren).
   const pieceSet = usePieceSet('ludo');
   const pawn = pawnImage(pieceSet);
@@ -332,23 +318,13 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
       <div className="fw-board-area">
         <FitBox ratio={BOARD_WIDTH / BOARD_HEIGHT}>
           <svg className="fw-board" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="group" aria-label="Flüsterwald">
-            <defs>
-              <clipPath id={clip} clipPathUnits="objectBoundingBox">
-                <circle cx="0.5" cy="0.5" r="0.43" />
-              </clipPath>
-              <clipPath id={groundClip}>
-                <rect x="6" y="6" width={BOARD_WIDTH - 12} height={BOARD_HEIGHT - 12} rx="40" />
-              </clipPath>
-            </defs>
             <rect className="fw-ground" x="6" y="6" width={BOARD_WIDTH - 12} height={BOARD_HEIGHT - 12} rx="40" />
-            {ground && <image className="fw-art fw-ground-art" href={ground} x="6" y="6" width={BOARD_WIDTH - 12} height={BOARD_HEIGHT - 12} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${groundClip})`} />}
             {/* Wege */}
             {PATHS_DRAWN.map((path, i) => (
               <polyline key={i} className="fw-path" points={path.fields.map((f) => `${NODES[f]!.x},${NODES[f]!.y}`).join(' ')} />
             ))}
             {/* Dorf */}
             <g className="fw-village" transform={`translate(${NODES[VILLAGE]!.x} ${NODES[VILLAGE]!.y})`}>
-              {villageArt && <image className="fw-art" href={villageArt} x="-200" y="-230" width="400" height="400" />}
               <g className="fw-shape">
               <ellipse rx="150" ry="52" className="fw-village-ground" />
               {[-120, 96].map((dx) => (
@@ -364,7 +340,6 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
             </g>
             {/* Schloss */}
             <g className="fw-castle" transform={`translate(${CASTLE_POS.x} ${CASTLE_POS.y})`}>
-              {castleArt && <image className="fw-art" href={castleArt} x="-190" y="-250" width="380" height="380" />}
               <g className="fw-shape">
               <rect className="fw-wall" x="-120" y="-60" width="240" height="150" rx="6" />
               {[-130, 92].map((x) => (
@@ -382,7 +357,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
                 </text>
                 {item ? (
                   <g transform="translate(0 6)">
-                    <ItemFace item={item} r={28} clip={clip} own={view.ownItems?.[item]} mode="wish" />
+                    <ItemFace item={item} r={28} own={view.ownItems?.[item]} mode="wish" />
                   </g>
                 ) : (
                   <text className="fw-emoji" y="22" fontSize="44">
@@ -436,13 +411,13 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
                           <g className="fw-peek-item">
                             <circle r="50" cy="4" />
                             <g transform="translate(0 4)">
-                              <ItemFace item={peek.item} r={48} clip={clip} own={view.ownItems?.[peek.item]} />
+                              <ItemFace item={peek.item} r={48} own={view.ownItems?.[peek.item]} />
                             </g>
                           </g>
                         )}
                         <Tree number={tree + 1} lifted={lifted || found} wiggle={wiggle} />
-                        {foundItem && <ItemBadge item={foundItem} x={0} y={8} clip={clip} own={view.ownItems?.[foundItem]} />}
-                        {memoItem && <ItemBadge item={memoItem} x={32} y={22} small clip={clip} own={view.ownItems?.[memoItem]} />}
+                        {foundItem && <ItemBadge item={foundItem} x={0} y={8} own={view.ownItems?.[foundItem]} />}
+                        {memoItem && <ItemBadge item={memoItem} x={32} y={22} small own={view.ownItems?.[memoItem]} />}
                       </g>
                     </g>
                   </g>

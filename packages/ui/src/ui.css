@@ -179,7 +179,7 @@ button.bub-cell:focus-visible {
   height: 100%;
 }
 
-/* Großer Platz (#491, #493): Porträt im Wappenschild. Gemalte Bilder nur im Taverne-Aussehen (look.css), sonst das Emoji. */
+/* Großer Platz (#491, #493): Porträt im Wappenschild. */
 .bub-chip[data-size='card'] {
   border-radius: 1rem;
   padding: 0.5rem 0.9rem 0.5rem 0.5rem;
@@ -207,39 +207,6 @@ button.bub-cell:focus-visible {
   position: relative;
   flex: none;
   display: block;
-}
-
-/* Gefühls-Clip über dem Porträt im Schild (#1420): rund beschnitten, Lage setzt PlayerShield in px. */
-.bub-shield-overlay {
-  position: absolute;
-  display: grid;
-  overflow: hidden;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.bub-shield-overlay > * {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Kleiner Chip mit Gefühls-Clip (#1420): Clip liegt genau über dem Standbild. */
-.bub-chip-mood {
-  display: inline-grid;
-  vertical-align: -0.3em;
-}
-
-.bub-chip-mood > * {
-  grid-area: 1 / 1;
-}
-
-.bub-chip-mood > video {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
 }
 
 .bub-shield-badge {

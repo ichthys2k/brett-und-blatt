@@ -2,7 +2,7 @@ import { CREST_COLOR_SETS, CREST_MEDALLION_FILL, CREST_MEDALLION_LINE } from '..
 import { describe, expect, it } from 'vitest';
 
 // Kontraste der Pass-Seite (#563, #565) und des Spielerwappens (#147) in hell und dunkel, im Aussehen „Schlicht“
-// (Tokens aus styles.css) und „Taverne“ (Tokens aus look.css); Verfahren wie tests/look.test.ts.
+// (Tokens aus styles.css) und „Sticker“ (Tokens aus sticker.css); Verfahren wie tests/look.test.ts.
 const fs = (globalThis as unknown as { process: { getBuiltinModule(name: 'node:fs'): { readFileSync(path: URL, encoding: 'utf8'): string } } }).process.getBuiltinModule('node:fs');
 const read = (name: string) => fs.readFileSync(new URL(`../apps/web/src/${name}`, import.meta.url), 'utf8');
 
@@ -12,13 +12,13 @@ const tokensIn = (block: string): Tokens => Object.fromEntries([...block.matchAl
 const styles = read('styles.css');
 const plainLight = tokensIn(/@theme\s*\{([^}]*)\}/.exec(styles)![1]!);
 const plainDark = tokensIn(/prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(styles)![1]!);
-const tavernBlocks = [...read('look.css').matchAll(/:root\[data-look='tavern'\]\s*\{([^}]*)\}/g)].map((match) => tokensIn(match[1]!));
+const stickerBlocks = [...read('sticker.css').matchAll(/:root\[data-look='sticker'\]\s*\{([^}]*)\}/g)].map((match) => tokensIn(match[1]!));
 
 const VARIANTS: Record<string, Tokens> = {
   'Schlicht hell': plainLight,
   'Schlicht dunkel': plainDark,
-  'Taverne hell': tavernBlocks[0]!,
-  'Taverne dunkel': tavernBlocks[1]!,
+  'Sticker hell': stickerBlocks[0]!,
+  'Sticker dunkel': stickerBlocks[1]!,
 };
 
 function luminance(hex: string): number {

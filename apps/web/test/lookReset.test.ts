@@ -13,7 +13,6 @@ async function lade(store: Record<string, string>) {
     },
   });
   vi.stubGlobal('document', { documentElement: { dataset: {} }, querySelectorAll: () => [] });
-  vi.stubGlobal('Image', class {});
   return import('../src/lib/look');
 }
 
@@ -25,9 +24,11 @@ describe('Sticker als Standard', () => {
     expect(look.activeLook()).toBe('sticker');
   });
 
-  it('wer die Taverne gewählt hat, behält sie', async () => {
-    const look = await lade({ 'brett-und-blatt:aussehen': 'tavern' });
-    expect(look.activeLook()).toBe('tavern');
+  it('wer das entfernte Aussehen „Taverne“ gewählt hatte, sieht „Sticker“; der Eintrag bleibt', async () => {
+    const store: Record<string, string> = { 'brett-und-blatt:aussehen': 'tavern' };
+    const look = await lade(store);
+    expect(look.activeLook()).toBe('sticker');
+    expect(store['brett-und-blatt:aussehen']).toBe('tavern');
   });
 
   it('eine alte Wahl „Schlicht“ wird einmal zurückgesetzt', async () => {
