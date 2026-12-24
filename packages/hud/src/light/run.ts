@@ -60,6 +60,10 @@ export interface RunTrackData {
   deltaMs?: number | null;
   /** Eigene Bestmarke als Text („Beste Runde: 2 Sterne“), wenn sie keine Zeit ist; ersetzt die Bestzeit. */
   bestText?: string | null;
+  /** Punktestand zweier Teams als Text („Kirsche 34 : 28 Blaubeere“); steht auch auf dem Handy in der Leiste. */
+  versus?: string | null;
+  /** `timeMs` ist die Restzeit einer Runde und läuft rückwärts. */
+  countdown?: boolean;
   /** Name der Strecke bzw. Runde (kurz). */
   label?: string;
   /** Kurzer Hinweis (z. B. „Erst alle Fahnen“). */
@@ -71,7 +75,8 @@ export function runTrackSpeech(d: RunTrackData): string {
   const parts: string[] = [];
   if (d.label) parts.push(d.label);
   if (d.phase === 'ready') parts.push('Bereit, die Uhr startet beim Loslaufen');
-  else parts.push(`${d.phase === 'finished' ? 'Im Ziel in' : 'Zeit'} ${spokenRunTime(d.timeMs)}`);
+  else parts.push(`${d.countdown ? 'Noch' : d.phase === 'finished' ? 'Im Ziel in' : 'Zeit'} ${spokenRunTime(d.timeMs)}`);
+  if (d.versus) parts.push(d.versus);
   if (d.progress && d.progress.total > 0) parts.push(`${d.progress.noun} ${d.progress.done} von ${d.progress.total}`);
   if (d.stars && d.stars.total > 0) parts.push(`Sterne ${d.stars.have} von ${d.stars.total}`);
   if (d.bestText) parts.push(d.bestText);

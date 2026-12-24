@@ -57,7 +57,7 @@ describe('Aufträge an Bots (H5 #1808)', () => {
   it('„Sammeln am Punkt“ holt nur Mutscheln aus dem Umkreis; „frei“ löscht den Auftrag', () => {
     const field = buildField('punkt');
     let s = createSammelState(1, { bots: '1' }, 'punkt');
-    const target = field.items.find((i) => (i.y ?? 0) < 0.5 && Math.hypot(i.x, i.z) > 10)!;
+    const target = field.items.find((i) => i.spot === 'wiese' && Math.hypot(i.x, i.z) > 10)!;
     s = applyBotOrders(s, ['b0'], 'sammeln', [target.x, target.z]);
     expect(bot(s, 'b0').order?.at).toEqual([target.x, target.z]);
     const picked: string[] = [];

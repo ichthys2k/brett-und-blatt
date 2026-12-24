@@ -7,7 +7,7 @@ import {
   BASE_RADIUS,
   CARRY_CAP,
   DROP_LOCK_MS,
-  ITEM_COUNT,
+  ITEM_TOTAL,
   SAMMEL_CONFIG,
   SAMMEL_STEP,
   adoptBots,
@@ -53,28 +53,32 @@ function run(state: SammelState, steps: number, inputs: ReadonlyMap<string, Worl
 
 /** Stellt die Figur `id` an eine Stelle (auf den Boden, wenn nichts anderes gesagt wird). */
 function place(state: SammelState, id: string, pos: [number, number, number], extra: Record<string, unknown> = {}): SammelState {
-  return { ...state, players: state.players.map((p) => (p.id === id ? { ...p, pos, vel: [0, 0, 0], grounded: pos[1] <= groundHeightAt(buildField(state.seed), pos[0], pos[2]), ...extra } : p)) };
+  return { ...state, players: state.players.map((p) => (p.id === id ? { ...p, pos, vel: [0, 0, 0], grounded: pos[1] <= groundHeightAt(buildField(state.seed, state.island), pos[0], pos[2]), ...extra } : p)) };
 }
 
+const WINTER = { island: 'winter' };
+const winter = (): Field => buildField(SEED, 'winter');
 const player = (s: SammelState, id = 'p0') => s.players.find((p) => p.id === id)!;
 const field = (): Field => buildField(SEED);
+/** Freie, ebene Stelle: Im Miteinander steht an den Teamplätzen nichts; `dx`, `dz` versetzen davon. */
+const open = (dx = 0, dz = 0, y = 0): [number, number, number] => [field().bases[0]![0] + dx, y, field().bases[0]![1] + dz];
 
 describe('Sammelfieber: neues Level (Bewegungskern)', () => {
   it('baut Eis, Bänder, Sprungfeld, Aufwind, Balken, Tor und Turm deterministisch aus dem Seed', () => {
     const f = field();
-    expect(f.ice.length).toBeGreaterThan(0);
-    expect(f.belts.length).toBe(3);
+    expect(winter().ice.length).toBeGreaterThan(0);
+    expect(winter().gates.length).toBe(2);
+    expect(f.belts.length).toBe(2);
     expect(f.pads.length).toBeGreaterThan(0);
     expect(f.winds.length).toBeGreaterThan(0);
     expect(f.bars.length).toBe(2);
-    expect(f.gates.length).toBe(1);
-    expect(f.podiums.length).toBe(1);
+    expect(f.podiums.length).toBe(2);
     expect(JSON.stringify(buildField(SEED))).toBe(JSON.stringify(f));
     const frames = new Set<string>();
     for (let i = 0; i < 24; i += 1) {
       const g = buildField(`lage-${i}`);
       frames.add(`${g.rot}/${g.mirror}`);
-      expect(g.items).toHaveLength(ITEM_COUNT);
+      expect(g.items).toHaveLength(ITEM_TOTAL);
       // alles liegt auf der Insel
       for (const r of [...g.ice, ...g.belts, ...g.podiums]) {
         expect(Math.abs(r.x) + r.hx).toBeLessThanOrEqual(ARENA_HALF + 1e-6);
@@ -84,9 +88,9 @@ describe('Sammelfieber: neues Level (Bewegungskern)', () => {
       for (const it of g.items) {
         const top = groundHeightAt(g, it.x, it.z);
         expect(it.y ?? 0).toBe(top);
-        expect(Math.hypot(it.x, it.z)).toBeGreaterThan(BASE_RADIUS);
+        if (it.spot !== 'regen') expect(Math.hypot(it.x, it.z)).toBeGreaterThan(BASE_RADIUS);
       }
-      expect(g.items.filter((i) => i.spot === 'turm')).toHaveLength(2);
+      expect(g.items.filter((i) => i.spot === 'turm')).toHaveLength(4);
       expect(buildMechanicBoxes(g).every((b) => [...b.at, ...b.size].every(Number.isFinite))).toBe(true);
     }
     expect(frames.size).toBeGreaterThan(3);
@@ -94,8 +98,8 @@ describe('Sammelfieber: neues Level (Bewegungskern)', () => {
 
   it('liefert Oberflächen und Wind als Funktion der Lage', () => {
     const f = field();
-    const ice = f.ice[0]!;
-    expect(surfaceAt(f, ice.x, ice.z, 0)?.friction).toBeLessThan(0.3);
+    const ice = winter().ice[0]!;
+    expect(surfaceAt(winter(), ice.x, ice.z, 0)?.friction).toBeLessThan(0.3);
     const pad = f.pads[0]!;
     expect(surfaceAt(f, pad.x, pad.z, 0)?.bounce).toBeGreaterThan(8);
     expect(surfaceAt(f, 0, 0, 0)).toBeNull();
@@ -107,7 +111,7 @@ describe('Sammelfieber: neues Level (Bewegungskern)', () => {
 
   it('Wechselband kehrt im Takt der Spielzeit um, feste Bänder nicht', () => {
     const f = field();
-    const wechsel = f.belts.find((b) => b.periodMs)!;
+    const wechsel = winter().belts.find((b) => b.periodMs)!;
     const fest = f.belts.find((b) => !b.periodMs)!;
     const a = beltVelocity(wechsel, 100);
     const b = beltVelocity(wechsel, wechsel.periodMs! * 0.75);
@@ -131,7 +135,7 @@ describe('Sammelfieber: Spielerbewegung (Profil precise, fester 60-Hz-Schritt)',
   });
 
   it('Sprint ist schneller als Gehen', () => {
-    const s0 = place(createSammelState(1, {}, SEED), 'p0', [-16, 0, 16]);
+    const s0 = place(createSammelState(1, {}, SEED), 'p0', open(-2));
     const walk = run(s0, 30, input({ move: [1, 0] })).state;
     const sprint = run(s0, 30, input({ move: [1, 0], sprintHeld: true })).state;
     expect(player(sprint).pos[0]).toBeGreaterThan(player(walk).pos[0] + 0.4);
@@ -139,7 +143,7 @@ describe('Sammelfieber: Spielerbewegung (Profil precise, fester 60-Hz-Schritt)',
   });
 
   it('variable Sprunghöhe: kurz getippt springt niedriger als gehalten', () => {
-    const s0 = place(createSammelState(1, {}, SEED), 'p0', [-16, 0, 16]);
+    const s0 = place(createSammelState(1, {}, SEED), 'p0', open(-2));
     const apex = (hold: number) => {
       let s = s0;
       let top = 0;
@@ -180,7 +184,7 @@ describe('Sammelfieber: Spielerbewegung (Profil precise, fester 60-Hz-Schritt)',
   });
 
   it('Sprungpuffer: kurz vor der Landung gedrückt springt sofort wieder ab', () => {
-    let s = place(createSammelState(1, {}, SEED), 'p0', [-16, 3, 16], { grounded: false });
+    let s = place(createSammelState(1, {}, SEED), 'p0', open(-2, 0, 3), { grounded: false });
     // im Fall: nach dem Sprungdruck in der Luft landet die Figur und springt im selben Schritt los
     let pressed = false;
     let rebounded = false;
@@ -197,19 +201,21 @@ describe('Sammelfieber: Spielerbewegung (Profil precise, fester 60-Hz-Schritt)',
   });
 
   it('Eis: nach dem Loslassen rutscht die Figur deutlich weiter als auf der Wiese', () => {
-    const f = field();
-    const ice = f.ice[0]!;
-    const coast = (x: number, z: number) => {
-      let s = place(createSammelState(1, {}, SEED), 'p0', [x, 0, z]);
-      s = run(s, 60, input({ move: [1, 0] })).state; // laufen und Tempo aufbauen
+    const f = winter();
+    // Der Rutschgang (ohne Drehbalken), der Länge nach.
+    const ice = f.ice.find((i) => i.id === 'eis2')!;
+    const alongX = ice.hx > ice.hz;
+    const coast = (x: number, z: number, dir: [number, number] = [1, 0], ticks = 60) => {
+      let s = place(createSammelState(1, WINTER, SEED), 'p0', [x, 0, z]);
+      s = run(s, ticks, input({ move: dir })).state; // laufen und Tempo aufbauen
       const x0 = player(s).pos[0];
       const z0 = player(s).pos[2];
       s = run(s, 90).state; // loslassen
       return Math.hypot(player(s).pos[0] - x0, player(s).pos[2] - z0);
     };
     // Bahnen weit weg von allem anderen: Eis (Mitte) und Wiese (Ecke)
-    const onIce = coast(ice.x - ice.hx * 0.6, ice.z);
-    const onGrass = coast(-16, 16);
+    const onIce = alongX ? coast(ice.x - ice.hx * 0.9, ice.z, [1, 0], 40) : coast(ice.x, ice.z + ice.hz * 0.9, [0, 1], 40);
+    const onGrass = coast(f.bases[0]![0] - 3, f.bases[0]![1]);
     expect(onGrass).toBeLessThan(0.6);
     expect(onIce).toBeGreaterThan(onGrass + 0.8);
   });
@@ -327,7 +333,7 @@ describe('Sammelfieber: Podest (Turm), Leiter und Kante', () => {
 
 describe('Sammelfieber: zeitgesteuerte Hindernisse (kein Schaden)', () => {
   it('Balken und Tor sind reine Funktionen der Spielzeit', () => {
-    const f = field();
+    const f = winter();
     const bar = f.bars[0]!;
     expect(barAngle(bar, 1234)).toBe(barAngle(bar, 1234));
     expect(barAngle(bar, 0)).not.toBeCloseTo(barAngle(bar, bar.periodMs / 4), 3);
@@ -374,13 +380,13 @@ describe('Sammelfieber: zeitgesteuerte Hindernisse (kein Schaden)', () => {
   });
 
   it('Schiebetor stößt ohne Schaden zurück', () => {
-    const f = field();
+    const f = winter();
     const gate = f.gates[0]!;
     const [gx, gz] = gatePosition(gate, 0);
     const hit = hazardPush(f, gx, 0, gz, 0);
     expect(hit?.source).toBe(gate.id);
     expect(hit!.strength).toBeLessThanOrEqual(9);
-    const s = run(place(createSammelState(1, {}, SEED), 'p0', [gx, 0, gz]), 2);
+    const s = run(place(createSammelState(1, WINTER, SEED), 'p0', [gx, 0, gz]), 2);
     expect(s.events.some((e) => e.type === 'stumble')).toBe(true);
     expect(player(s.state).motion.stagger).toBeDefined();
   });
@@ -393,8 +399,8 @@ describe('Sammelfieber: Schubsen und Stolpern', () => {
     let s = adoptBots(createSammelState(1, {}, SEED), [{ id: 'b0' }]);
     // beide auf einer freien Fläche, Bot trägt zwei Brezeln
     const carried = ['i3', 'i4'];
-    s = place(s, 'p0', [-14, 0, 14]);
-    s = place(s, 'b0', [-12.8, 0, 14], { carry: carried });
+    s = place(s, 'p0', open());
+    s = place(s, 'b0', open(1.2), { carry: carried });
     s = { ...s, items: s.items.map((i) => (carried.includes(i.id) ? { ...i, alive: false, respawnAtMs: 14000 } : i)) };
     expect(free).toBeDefined();
     let events: SammelEvent[] = [];
@@ -418,8 +424,8 @@ describe('Sammelfieber: Schubsen und Stolpern', () => {
 
   it('ein Stolpernder ist in Stolper- und Erholungsphase immun (kein Dauer-Stolpern)', () => {
     let s = createSammelState(1, { bots: '1' }, SEED);
-    s = place(s, 'p0', [-14, 0, 14]);
-    s = place(s, 'b0', [-14, 0, 12]);
+    s = place(s, 'p0', open());
+    s = place(s, 'b0', open(0, -2));
     const first = applyIncomingShove(s, 'p0', { fromId: 'x', dir: [1, 0], strength: 5 });
     expect(first.applied).toBe(true);
     const second = applyIncomingShove(first.state, 'p0', { fromId: 'y', dir: [1, 0], strength: 5 });
@@ -432,7 +438,7 @@ describe('Sammelfieber: Schubsen und Stolpern', () => {
   it('Stoß von einem anderen Gerät: Opfer lässt höchstens eine Mutschel fallen, Ereignis `drop` ist gültig', () => {
     const f = field();
     const id = f.items.find((i) => i.spot === 'wiese')!.id;
-    let s = place(createSammelState(1, {}, SEED), 'p0', [-14, 0, 14], { carry: [id, 'i4'] });
+    let s = place(createSammelState(1, {}, SEED), 'p0', open(), { carry: [id, 'i4'] });
     s = { ...s, items: s.items.map((i) => (i.id === id || i.id === 'i4' ? { ...i, alive: false, respawnAtMs: 14000 } : i)) };
     const hit = applyIncomingShove(s, 'p0', { fromId: 'm2', dir: [0, 1], strength: 7 });
     expect(hit.applied).toBe(true);
@@ -452,7 +458,7 @@ describe('Sammelfieber: Schubsen und Stolpern', () => {
   it('ein fallen gelassenes Stück kann der Stolpernde nicht sofort wieder greifen, später aber jeder', () => {
     const f = field();
     const id = f.items.find((i) => i.spot === 'wiese')!.id;
-    let s = place(createSammelState(1, {}, SEED), 'p0', [-14, 0, 14], { carry: [id] });
+    let s = place(createSammelState(1, {}, SEED), 'p0', open(), { carry: [id] });
     s = { ...s, items: s.items.map((i) => (i.id === id ? { ...i, alive: false, respawnAtMs: 14000 } : i)) };
     s = applyIncomingShove(s, 'p0', { fromId: 'm2', dir: [0, 1], strength: 4 }).state;
     const lock = (DROP_LOCK_MS / 1000) * 60;
@@ -467,8 +473,8 @@ describe('Sammelfieber: Schubsen und Stolpern', () => {
 
   it('Anrennen und Hecht auf eine Figur eines anderen Geräts erzeugt einen Stoß-Auftrag, mit Abklingzeit', () => {
     let s = createSammelState(1, {}, SEED);
-    s = place(s, 'p0', [-14, 0, 14]);
-    s = { ...s, neighbors: [{ id: 'm2', pos: [-12.9, 0, 14], vel: [0, 0, 0] }] };
+    s = place(s, 'p0', open());
+    s = { ...s, neighbors: [{ id: 'm2', pos: open(1.1), vel: [0, 0, 0] }] };
     const shoves: Extract<SammelEvent, { type: 'shove' }>[] = [];
     let cur = s;
     for (let i = 0; i < 30; i += 1) {
@@ -486,8 +492,8 @@ describe('Sammelfieber: Schubsen und Stolpern', () => {
     const decoded = decodePushPayload(wire)!;
     const verdict = new WorldPushGuard().check('m1', { to: decoded.toId, d: decoded.dir, s: decoded.strength, q: decoded.seq }, {
       localMemberId: 'm2',
-      senderPos: [-14, 0, 14],
-      victimPos: [-12.9, 0, 14],
+      senderPos: open(),
+      victimPos: open(1.1),
       nowMs: 1000,
     });
     expect(verdict.ok).toBe(true);
@@ -495,8 +501,8 @@ describe('Sammelfieber: Schubsen und Stolpern', () => {
 
   it('weiche Kollision schiebt zwei übereinanderstehende Figuren auseinander', () => {
     let s = createSammelState(1, { bots: '1' }, SEED);
-    s = place(s, 'p0', [-14, 0, 14]);
-    s = place(s, 'b0', [-14, 0, 14]);
+    s = place(s, 'p0', open());
+    s = place(s, 'b0', open());
     const r = run(s, 40).state;
     const d = Math.hypot(player(r).pos[0] - player(r, 'b0').pos[0], player(r).pos[2] - player(r, 'b0').pos[2]);
     expect(d).toBeGreaterThan(0.3);
@@ -542,7 +548,7 @@ describe('Sammelfieber: Netzformat der neuen Teile', () => {
   it('Snapshot trägt den Fundort fallen gelassener Stücke', () => {
     const f = field();
     const id = f.items.find((i) => i.spot === 'wiese')!.id;
-    let s = place(createSammelState(1, {}, SEED), 'p0', [-14, 0, 14], { carry: [id] });
+    let s = place(createSammelState(1, {}, SEED), 'p0', open(), { carry: [id] });
     s = { ...s, items: s.items.map((i) => (i.id === id ? { ...i, alive: false, respawnAtMs: 14000 } : i)) };
     s = applyIncomingShove(s, 'p0', { fromId: 'm2', dir: [0, 1], strength: 4 }).state;
     const snap = snapshotFromState(s, 1);
