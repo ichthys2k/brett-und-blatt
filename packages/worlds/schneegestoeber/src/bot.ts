@@ -3,7 +3,7 @@ import { HAND, ITEMS, LAUNCHERS, WARM_ITEMS, clothingHits, type LauncherDef } fr
 import { wayThrough, type Point } from './bau/wege';
 import type { Building } from './bau/orte';
 import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, tightFromOf, zoneAt } from './map';
-import { findWay } from './nav';
+import { findWay, standable, wayOut } from './nav';
 import { SLEDS, headingOf, isDriver, ridePlan, sledOf } from './schlitten';
 import { canReach, gliderFrom, glideRange, itemHeight, stepRound, teamOf } from './sim';
 import * as T from './tuning';
@@ -24,7 +24,10 @@ export interface BotMind {
   roundRoll: number;
   nextThink: number;
   held: FigureInput;
+  /** Ziel beim Umherstreifen, wie viele Schritte er noch dorthin laufen mag, und wann er zuletzt dorthin lief. */
   target: Vec2 | null;
+  targetLeft: number;
+  targetSeen: number;
   /** Zuletzt gesehene Orte fremder Figuren für den Vorhalt. */
   seen: Map<number, { x: number; z: number; tick: number }>;
   /** Weicht bis zu diesem Schritt seitlich aus (Kästen im Weg). */
@@ -51,10 +54,17 @@ export interface BotMind {
   rideAgain: number;
   /** Schlitten, die an ihrem Platz nicht loskamen (`spotOf`); dort versucht er es nicht noch einmal. */
   duds: Set<string>;
+  /** Wo er seit dem Schritt `since` höchstens `JAM_REACH` weit gekommen ist, obwohl er läuft, und welche Funde er dabei wollte. */
+  jam: { x: number; y: number; z: number; since: number; seen: number; items: Set<number> } | null;
+  /** Kommt gerade aus einer Klemme: Weg hinaus, und bis wann er auch nahe Ziele über die Wegsuche anläuft statt geradeaus. */
+  out: { trail: Trail; until: number } | null;
+  roundabout: number;
+  /** Bis wann er eine fremde Figur über die Wegsuche anläuft, weil er geradeaus nicht auf Wurfweite kam (Wand, Fenster, Zaun). */
+  around: number;
 }
 
 interface Trail {
-  zone: Building;
+  zone: Building | null;
   goal: Vec2;
   points: Point[];
   at: number;
@@ -67,7 +77,7 @@ type Spot = Vec2 & { y?: number };
 export function createBot(seed: string, id: number, squad: number, level: BotLevelId): BotMind {
   return {
     id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(), roundRoll: Rng.fromSeed(seed, 'landung').next(),
-    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, trail: null, path: null, loot: null, skip: new Set(), cover: { until: 0, again: 0 }, zone: -1, follow: false, dodged: -1, ride: null, rideAgain: 0, duds: new Set(),
+    nextThink: 0, held: {}, target: null, targetLeft: 0, targetSeen: 0, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, trail: null, path: null, loot: null, skip: new Set(), cover: { until: 0, again: 0 }, zone: -1, follow: false, dodged: -1, ride: null, rideAgain: 0, duds: new Set(), jam: null, out: null, roundabout: 0, around: 0,
   };
 }
 
@@ -159,7 +169,7 @@ const WAY_FROM = 30;
 
 /** Nächster Punkt auf dem Weg zum Ziel: auf Karten mit Höhen über Steigen und um Steilhänge herum. */
 function via(view: SquadView, mind: BotMind, me: Figure, to: Vec2): Vec2 {
-  if (isFlat(view.map) || dist(me, to) < WAY_FROM) return to;
+  if (isFlat(view.map) || dist(me, to) < (view.tick < mind.roundabout ? ARRIVED : WAY_FROM)) return to;
   let way = mind.way;
   const lost = way !== null && way.at < way.points.length && dist(me, way.points[way.at]!) > 60;
   // Neu suchen, wenn das Ziel gewandert ist oder der Bot vom Weg abkam, aber höchstens alle zwei Sekunden.
@@ -237,12 +247,58 @@ function coverFrom(view: SquadView, me: Figure, foe: Stranger): Spot | null {
   );
 }
 
+/** Wer so viele Sekunden laufen will und dabei keine `JAM_REACH` Meter weit kommt, hängt fest. */
+const JAM_SECONDS = 8;
+const JAM_REACH = 4;
+/** Auch ein Stockwerk hinauf oder hinunter ist ein Fortschritt (Treppe im Turm). */
+const JAM_RISE = 1.5;
+/** So lange nimmt er danach auch für nahe Ziele die Wegsuche (Sekunden). */
+const ROUNDABOUT_SECONDS = 20;
+
+/** Hängt der Bot fest? Zählt nur Laufen zu einem Ziel, nicht Stehen, Formen oder Ausweichen. */
+function jammed(view: SquadView, mind: BotMind, me: Figure, goal: Spot): boolean {
+  const moves = mind.held.move && Math.hypot(mind.held.move.x, mind.held.move.z) > 0.5;
+  if (me.state !== 'up' || !moves) mind.jam = null;
+  if (me.state !== 'up') return false;
+  if (!mind.jam || dist(mind.jam, me) > JAM_REACH || Math.abs(mind.jam.y - me.y) > JAM_RISE || view.tick - mind.jam.seen > 2 * T.TICK_HZ) mind.jam = { x: me.x, y: me.y, z: me.z, since: view.tick, seen: view.tick, items: new Set() };
+  mind.jam.seen = view.tick;
+  for (const i of view.items) if (i.x === goal.x && i.z === goal.z) mind.jam.items.add(i.id);
+  return view.tick - mind.jam.since > JAM_SECONDS * T.TICK_HZ;
+}
+
+/** Aus der Klemme: die Funde liegen lassen, die ihn hielten, Streifziel und Wege vergessen und zuerst ein Stück ins Freie gehen. */
+function breakFree(view: SquadView, mind: BotMind, me: Figure): void {
+  for (const id of mind.jam!.items) mind.skip.add(id);
+  const sled = view.sleds.find((s) => s.id === mind.ride?.sled);
+  if (sled) mind.duds.add(spotOf(sled));
+  mind.jam = null;
+  mind.target = null;
+  mind.loot = null;
+  mind.way = null;
+  mind.path = null;
+  mind.ride = null;
+  mind.rideAgain = view.tick + 15 * T.TICK_HZ;
+  mind.roundabout = view.tick + ROUNDABOUT_SECONDS * T.TICK_HZ;
+  // In Bauten hilft `wayThrough` weiter; `wayOut` kennt nur das Gelände.
+  const points = zoneAt(view.map, me.x, me.z) ? null : wayOut(view.map, view.walls, me, 10 + mind.rng.next() * 15);
+  mind.out = points && { trail: { zone: null, goal: points.at(-1)!, points, at: 0, t: view.tick, leave: { x: 0, z: 0 } }, until: view.tick + JAM_SECONDS * T.TICK_HZ };
+}
+
 /** Geht zum Ziel; bleibt der Bot an einem Kasten hängen, weicht er eine Weile seitlich aus. */
 function walk(view: SquadView, mind: BotMind, me: Figure, goal: Spot): Vec2 {
   // Nah genug: stehen bleiben, statt bei jeder Entscheidung über das Ziel hinaus zu pendeln.
   const zone = zoneAt(view.map, me.x, me.z);
   if (!zone && dist(me, goal) < ARRIVED) return { x: 0, z: 0 };
   const stuck = mind.last && mind.held.move && Math.hypot(mind.held.move.x, mind.held.move.z) > 0.5 && dist(mind.last, me) < 0.2;
+  if (jammed(view, mind, me, goal)) breakFree(view, mind, me);
+  else if (stuck) mind.out = null;
+  if (mind.out) {
+    if (view.tick < mind.out.until && mind.out.trail.at < mind.out.trail.points.length) {
+      mind.trail = mind.out.trail;
+      return steer(mind.trail, me);
+    }
+    mind.out = null;
+  }
   if (zone && view.tick >= mind.detour.until) {
     if (stuck) {
       // Jemand oder etwas Neues steht im Weg: kurz in eine zufällige Richtung, dann neu suchen.
@@ -412,6 +468,16 @@ function decideRide(view: SquadView, mind: BotMind, me: Figure, sled: Sled, foe:
   return move ? { move, look: sled.yaw } : { look: sled.yaw };
 }
 
+/** Zufälliges Ziel beim Umherstreifen. */
+function strollTo(view: SquadView, mind: BotMind, me: Figure): Vec2 {
+  const n = view.storm.next;
+  const a = mind.rng.next() * Math.PI * 2;
+  const r = Math.min(n.r * 0.7, 40 + mind.rng.next() * 100);
+  const c = n.r > 150 ? me : n;
+  const p = { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r };
+  return dist(p, n) > n.r ? { x: n.x + Math.cos(a) * n.r * 0.5, z: n.z + Math.sin(a) * n.r * 0.5 } : p;
+}
+
 function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const tune = T.BOT_TUNE[mind.level];
   mind.trail = null;
@@ -466,7 +532,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   const returning = view.storm.step < T.modeTune(view.mode).returnSteps;
   const fire = returning && me.caps.length > 0 ? nearestFire(view, me) : undefined;
-  const cap = returning ? view.items.find((i) => i.type === 'cap' && dist(me, i) < CAP_REACH && !mustMove(view, i)) : undefined;
+  const cap = returning ? view.items.find((i) => i.type === 'cap' && !mind.skip.has(i.id) && dist(me, i) < CAP_REACH && !mustMove(view, i)) : undefined;
 
   let goal: Spot | null = null;
   if (mustMove(view, me)) mind.zone = view.storm.step;
@@ -517,12 +583,17 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     // Ohne Schneeball vor einer fremden Figur: erst hinter einen Baum oder ins Haus, dort wird geformt.
     else if (foe && !armed && near < 30 && mayHide(view, mind) && (goal = coverFrom(view, me, foe))) return { ...out, move: walk(view, mind, me, goal) };
     // Durchs Fenster gesehen, aber zu weit weg: hinausgehen, statt drinnen an der Wand zu tanzen.
-    else if (foe && armed && near < 45 && near > tune.range * 0.8 && mind.last && dist(mind.last, me) < 0.3 && zoneAt(view.map, me.x, me.z)) goal = { x: foe.x, z: foe.z };
+    else if (foe && armed && near < 45 && near > tune.range * 0.8 && ((mind.last && dist(mind.last, me) < 0.3 && zoneAt(view.map, me.x, me.z)) || view.tick < mind.around)) goal = { x: foe.x, z: foe.z };
     else if (foe && armed && near < 45) {
       // Auf Wurfweite bleiben und dabei zur Seite gehen.
       const dir = towards(me, foe);
       const side = mind.rng.chance(0.5) ? 1 : -1;
       const push = near > tune.range * 0.8 ? 0.8 : near < 7 ? -0.8 : 0;
+      // Kommt er dabei nicht näher heran, geht es eine Weile außen herum.
+      if (push > 0 && jammed(view, mind, me, foe)) {
+        mind.jam = null;
+        mind.around = view.tick + JAM_SECONDS * T.TICK_HZ;
+      }
       out.move = { x: dir.x * push - dir.z * side * 0.7, z: dir.z * push + dir.x * side * 0.7 };
       return out;
     }
@@ -539,14 +610,16 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     if (mind.follow) goal = leader!;
     else if (loot) goal = lying(view, loot);
     else {
-      if (!mind.target || dist(me, mind.target) < 3 || dist(mind.target, view.storm.next) > view.storm.next.r) {
-        const n = view.storm.next;
-        const a = mind.rng.next() * Math.PI * 2;
-        const r = Math.min(n.r * 0.7, 40 + mind.rng.next() * 100);
-        const c = n.r > 150 ? me : n;
-        mind.target = { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r };
-        if (dist(mind.target, n) > n.r) mind.target = { x: n.x + Math.cos(a) * n.r * 0.5, z: n.z + Math.sin(a) * n.r * 0.5 };
+      if (!mind.target || mind.targetLeft <= 0 || dist(me, mind.target) < 3 || dist(mind.target, view.storm.next) > view.storm.next.r) {
+        // Liegt der Punkt in einer Steilwand oder in einem Bauwerk, wird neu gewürfelt.
+        let to = strollTo(view, mind, me);
+        for (let i = 0; i < 8 && !standable(view.map, to); i += 1) to = strollTo(view, mind, me);
+        mind.target = to;
+        // Großzügig bemessen: Es läuft nur ab, wenn er etwa vor einer Wand auf und ab läuft.
+        mind.targetLeft = (30 + dist(me, to) / 1.5) * T.TICK_HZ;
       }
+      mind.targetLeft -= Math.min(view.tick - mind.targetSeen, T.TICK_HZ);
+      mind.targetSeen = view.tick;
       goal = mind.target;
     }
   }

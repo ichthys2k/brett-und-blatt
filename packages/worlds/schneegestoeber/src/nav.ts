@@ -1,4 +1,4 @@
-import { boxesOf, heightAt, insideBox, isFlat, offMap, roofAt, slopeAt, slopeFactor, type MapSpec } from './map';
+import { blockedAt, boxesOf, climbable, heightAt, insideBox, isFlat, offMap, roofAt, slopeAt, slopeFactor, type Box, type MapSpec } from './map';
 import { nearPath } from './relief';
 import { MAX_SLOPE, PATH_FACTOR } from './tuning';
 import type { Vec2 } from './types';
@@ -114,6 +114,46 @@ function openCell(map: MapSpec, f: NavField, p: Vec2): [number, number] | null {
         const [i, j] = [ci + di, cj + dj];
         if (i >= 0 && j >= 0 && i < f.w && j < f.h && heightOf(map, f, i, j) !== Infinity) return [i, j];
       }
+    }
+  }
+  return null;
+}
+
+/** Taugt der Punkt als frei gewähltes Ziel? Nicht im Steilhang und nichts im Weg. */
+export const standable = (map: MapSpec, p: Vec2): boolean => !offMap(map, p.x, p.z) && slopeAt(map, p.x, p.z).steep <= NAV_SLOPE && !blockedAt(map, [], p.x, p.z);
+
+/** So weit sucht `wayOut` höchstens (m, Raster 1 m). */
+const OUT_REACH = 40;
+
+/**
+ * Weg Schritt für Schritt aus einer Klemme (Tritt im Steilhang, Winkel aus Kästen und Bäumen) zum nächsten freien, flacheren Punkt in
+ * mindestens `far` Metern Luftlinie; `null`, wenn es keinen gibt. Breitensuche nach den Regeln des Laufens, nur auf dem Gelände.
+ */
+export function wayOut(map: MapSpec, walls: readonly Box[], from: Vec2, far: number): (Vec2 & { y: number })[] | null {
+  const w = OUT_REACH * 2 + 1;
+  const prev = new Int32Array(w * w).fill(-1);
+  const at = (k: number): Vec2 => ({ x: from.x + (k % w) - OUT_REACH, z: from.z + Math.floor(k / w) - OUT_REACH });
+  const start = OUT_REACH * w + OUT_REACH;
+  const queue = [start];
+  prev[start] = start;
+  for (let n = 0; n < queue.length; n += 1) {
+    const k = queue[n]!;
+    const a = at(k);
+    if (Math.hypot(a.x - from.x, a.z - from.z) >= far && standable(map, a)) {
+      const out: (Vec2 & { y: number })[] = [];
+      for (let q = k; q !== start; q = prev[q]!) out.push({ ...at(q), y: heightAt(map, at(q).x, at(q).z) });
+      return out.reverse();
+    }
+    for (const [di, dj] of DIRS) {
+      const i = (k % w) + di;
+      const j = Math.floor(k / w) + dj;
+      const nk = j * w + i;
+      if (i < 0 || j < 0 || i >= w || j >= w || prev[nk] !== -1) continue;
+      const b = at(nk);
+      const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+      if (blockedAt(map, walls, mid.x, mid.z) || blockedAt(map, walls, b.x, b.z) || !climbable(map, a.x, a.z, mid.x, mid.z) || !climbable(map, mid.x, mid.z, b.x, b.z)) continue;
+      prev[nk] = k;
+      queue.push(nk);
     }
   }
   return null;
