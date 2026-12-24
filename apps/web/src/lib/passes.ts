@@ -82,6 +82,8 @@ export const SCOPED_KEYS = [
   // Freunde und Anwesenheit (#1120): gehören zum Pass, nicht zum Gerät.
   'brett-und-blatt:freunde',
   'brett-und-blatt:anwesenheit',
+  // Mitteilung bei Freundes-Einladungen (#2383): Zustimmung je Pass auf diesem Gerät.
+  'brett-und-blatt:freunde-mitteilung',
   'brett-und-blatt:partiebuch',
   // Eigene Bestwerte fester Blätter (#2369), nur auf diesem Gerät.
   'brett-und-blatt:blattwerte',

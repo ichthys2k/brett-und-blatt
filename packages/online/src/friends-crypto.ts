@@ -12,6 +12,8 @@ const SALT = enc.encode('brett-und-blatt/freunde/v1');
 export interface FriendKeys {
   /** Fach je Seite (43 Zeichen base64url). */
   slots: { a: string; b: string };
+  /** Kennung je Seite für die Mitteilung bei Einladungen (#2383), getrennt vom Fach. */
+  rings: { a: string; b: string };
   key: CryptoKey;
 }
 
@@ -28,9 +30,9 @@ export function friendKeys(secret: string): Promise<FriendKeys> {
   if (!keys) {
     keys = (async () => {
       const base = await crypto.subtle.importKey('raw', unb64url(secret), 'HKDF', false, ['deriveBits', 'deriveKey']);
-      const slot = async (side: string) => b64url(new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: SALT, info: enc.encode(`fach:${side}`) }, base, 256)));
+      const derive = async (info: string) => b64url(new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: SALT, info: enc.encode(info) }, base, 256)));
       const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: SALT, info: enc.encode('zettel') }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-      return { slots: { a: await slot('a'), b: await slot('b') }, key };
+      return { slots: { a: await derive('fach:a'), b: await derive('fach:b') }, rings: { a: await derive('klingel:a'), b: await derive('klingel:b') }, key };
     })();
     cache.set(secret, keys);
   }
