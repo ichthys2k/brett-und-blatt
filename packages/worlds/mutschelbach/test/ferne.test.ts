@@ -4,7 +4,7 @@ import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { tierInfo } from '@brett-und-blatt/weltbau';
 import { describe, expect, it } from 'vitest';
 import { baueBiome } from '../src/biome';
-import { FERNE_BIOME } from '../src/biome/index';
+import { FERNE_BIOME, UEBERGANG } from '../src/biome/index';
 import { wasserSensoren } from '../src/bruecke';
 import { HEIM_R } from '../src/kranz';
 import { FERN_GEBIETE } from '../src/lande';
@@ -85,7 +85,7 @@ describe('Weg, Pass und Savanne', () => {
     for (const t of orte.gross) expect(hasKenneyModel(t), t.model).toBe(true);
     expect(new Set(orte.gross.map((t) => t.id)).size).toBe(orte.gross.length);
     for (const b of FERNE_BIOME) for (const o of b.orte) expect(orte.gross.filter((t) => t.id.startsWith(`biom-${b.landschaft.id}-${o.id}-`))).toHaveLength(o.teile.length);
-    expect(orte.wesen).toHaveLength(FERNE_BIOME.reduce((n, b) => n + b.wesen.length, 0));
+    expect(orte.wesen).toHaveLength([...FERNE_BIOME, UEBERGANG].reduce((n, b) => n + b.wesen.length, 0));
     for (const w of orte.wesen) {
       expect(relief.y(w.p[0], w.p[2]), w.id).toBeGreaterThan(WASSER_Y);
       expect(tierInfo(w.a as 'reh')).toBeDefined();
@@ -132,7 +132,14 @@ describe('Kacheln des fernen Landes', () => {
     expect(kachelnUm(0, 5, 420)).toEqual([]);
     // So viele werden am Rechner höchstens zugleich gebraucht: weniger, als behalten werden.
     let meiste = 0;
-    for (let z = -2100; z < 2900; z += 90) for (let x = -2000; x < 2100; x += 90) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => a.at(ix, iz)).length);
+    // Ob eine Kachel Inhalt hat, je Kachel nur einmal rechnen: Seit den Übergängen ist fast überall etwas.
+    const inhalt = new Map<string, boolean>();
+    const hat = (ix: number, iz: number) => {
+      let v = inhalt.get(`${ix},${iz}`);
+      if (v === undefined) inhalt.set(`${ix},${iz}`, (v = a.at(ix, iz) !== null));
+      return v;
+    };
+    for (let z = -2100; z < 2900; z += 90) for (let x = -2000; x < 2100; x += 90) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => hat(ix, iz)).length);
     expect(meiste).toBeLessThanOrEqual(KACHELN_MAX);
   }, 30_000);
 });

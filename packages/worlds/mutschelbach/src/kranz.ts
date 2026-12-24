@@ -101,25 +101,39 @@ export function gratHoehe(seed: number, x: number, z: number, pass: number): num
   return p * hoch * smooth(HEIM_R, HEIM_R + 50, r) * smooth(16, 75, pass) * smooth(12, 80, echazDistance(x, z)) * (1 - smooth(-200, 0, vorDerKueste(seed, x, z)));
 }
 
-/** Bodenfarbe und Stärke der vier Himmelsrichtungen (Norden, Osten, Süden, Westen): die Töne der Länder dort. */
-const TOENE = [
-  { farbe: [66, 116, 62], staerke: 0.85 },
-  { farbe: [234, 196, 124], staerke: 0.95 },
-  { farbe: [217, 180, 98], staerke: 0.88 },
-  { farbe: [118, 158, 92], staerke: 0.7 },
-] as const;
+export type Richtung = 'nord' | 'nordost' | 'ost' | 'suedost' | 'sued' | 'suedwest' | 'west' | 'nordwest';
+
+/** Himmelsrichtung von der Stadt aus, mit verrauschten Grenzen: vier Länder und dazwischen schmalere Übergänge. */
+export function richtung(seed: number, x: number, z: number): Richtung {
+  const wx = x + (valueNoise(seed + 116, x, z, 230) - 0.5) * 260 + (valueNoise(seed + 120, x, z, 70) - 0.5) * 90;
+  const wz = z + (valueNoise(seed + 117, x, z, 230) - 0.5) * 260 + (valueNoise(seed + 121, x, z, 70) - 0.5) * 90;
+  const [ax, az] = [Math.abs(wx), Math.abs(wz)];
+  // Die Diagonalen sind je 34 Grad breit.
+  if (Math.min(ax, az) > Math.max(ax, az) * 0.53) return wz < 0 ? (wx < 0 ? 'nordwest' : 'nordost') : wx < 0 ? 'suedwest' : 'suedost';
+  return ax > az ? (wx > 0 ? 'ost' : 'west') : wz > 0 ? 'sued' : 'nord';
+}
+
+/** Bodenfarbe und Stärke je Richtung: die Töne der Länder und der Übergänge. */
+const TOENE: Readonly<Record<Richtung, { farbe: readonly [number, number, number]; staerke: number }>> = {
+  nord: { farbe: [66, 116, 62], staerke: 0.85 },
+  nordost: { farbe: [156, 148, 116], staerke: 0.8 },
+  ost: { farbe: [234, 196, 124], staerke: 0.95 },
+  suedost: { farbe: [196, 182, 108], staerke: 0.85 },
+  sued: { farbe: [217, 180, 98], staerke: 0.88 },
+  suedwest: { farbe: [104, 160, 108], staerke: 0.7 },
+  west: { farbe: [118, 158, 92], staerke: 0.7 },
+  nordwest: { farbe: [96, 132, 104], staerke: 0.8 },
+};
 
 /**
- * Tönung des Bodens zwischen Heimat und Küste: Jeder Keil zwischen den Diagonalen nimmt die Farbe seines Landes an, mit
- * verrauschten Grenzen. `null` in und um die Heimat.
+ * Tönung des Bodens zwischen Heimat und Küste: Jede Richtung nimmt die Farbe ihres Landes an, mit verrauschten Grenzen.
+ * `null` in und um die Heimat.
  */
 export function kranzTon(seed: number, x: number, z: number): { farbe: readonly [number, number, number]; staerke: number } | null {
   const r = Math.hypot(x, z);
   // Nach Süden bleibt das Albhochland grün; golden wird es erst zur Savanne hin.
   const staerke = smooth(1040, 1350, r) * (z > Math.abs(x) ? smooth(1260, 1720, z) : 1);
   if (staerke <= 0) return null;
-  const wx = x + (valueNoise(seed + 116, x, z, 230) - 0.5) * 260;
-  const wz = z + (valueNoise(seed + 117, x, z, 230) - 0.5) * 260;
-  const i = Math.abs(wx) > Math.abs(wz) ? (wx > 0 ? 1 : 3) : wz > 0 ? 2 : 0;
-  return { farbe: TOENE[i]!.farbe, staerke: staerke * TOENE[i]!.staerke };
+  const ton = TOENE[richtung(seed, x, z)];
+  return { farbe: ton.farbe, staerke: staerke * ton.staerke };
 }

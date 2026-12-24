@@ -1,10 +1,10 @@
 import { LIMITS } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
 import { baueBiome, namensSchild, type BiomInhalt, type BiomTeil } from './biome';
-import { FERNE_BIOME, landschaftWelt } from './biome/index';
+import { FERNE_BIOME, UEBERGANG, landschaftWelt } from './biome/index';
 import type { Rechteck } from './ferne';
 import { Kollision } from './kollision';
-import { FERN_GEBIETE } from './lande';
+import { HEIM_R } from './kranz';
 import { ABSCHNITT } from './physik';
 import type { Schild } from './schilder';
 import type { Blocker } from './spec';
@@ -44,7 +44,7 @@ const gebautBis = (welt: AuenWelt): Kollision => belegt(welt, { x0: -LIMITS.radi
 
 /** Orte, Schilder, Wirkungen und Tiere des fernen Landes samt Wegweisern. */
 export function fernOrte(welt: AuenWelt): BiomInhalt {
-  const orte = baueBiome(welt, FERNE_BIOME, { ohneStreuung: true, gebaut: gebautBis(welt) });
+  const orte = baueBiome(welt, [...FERNE_BIOME, UEBERGANG], { ohneStreuung: true, gebaut: gebautBis(welt) });
   const gebiet = { x0: -910, z0: -940, x1: 910, z1: 1050 };
   const weg = baueBiome(welt, [{ landschaft: { id: 'albweg', name: 'Wege', gebiet, rand: 0 }, boden: { farbe: [0, 0, 0], staerke: 0 }, schichten: [], orte: [], schilder: WEGWEISER, wirkungen: [], wesen: [] }]);
   return { gross: [...orte.gross, ...weg.gross], klein: orte.klein, blocker: [...orte.blocker, ...weg.blocker], wirkungen: orte.wirkungen, wesen: orte.wesen, schilder: [...orte.schilder, ...weg.schilder] };
@@ -70,7 +70,9 @@ export class FernKacheln {
       return da;
     }
     const ausschnitt = { x0: ix * ABSCHNITT, z0: iz * ABSCHNITT, x1: (ix + 1) * ABSCHNITT, z1: (iz + 1) * ABSCHNITT };
-    const biome = FERNE_BIOME.filter((b) => schneidet(landschaftWelt(b).gebiet, ausschnitt));
+    // In der Heimat wächst nichts Fernes; außerhalb pflanzt auch der Übergang zwischen den Ländern.
+    if (Math.hypot(Math.max(-ausschnitt.x0, ausschnitt.x1), Math.max(-ausschnitt.z0, ausschnitt.z1)) < HEIM_R) return null;
+    const biome = [...FERNE_BIOME, UEBERGANG].filter((b) => schneidet(landschaftWelt(b).gebiet, ausschnitt));
     if (biome.length === 0) return null;
     // Albpass und Albhochland liegen noch in Reichweite des Welt-Editors: Dort hat Gebautes Vorrang.
     const inReichweite = Math.hypot(Math.max(ausschnitt.x0, 0, -ausschnitt.x1), Math.max(ausschnitt.z0, 0, -ausschnitt.z1)) <= LIMITS.radius + ABSCHNITT;
@@ -95,8 +97,8 @@ export class FernKacheln {
 
 /** Kacheln, deren Rand näher als `weite` liegt, die nächsten zuerst. */
 export function kachelnUm(x: number, z: number, weite: number): [ix: number, iz: number, abstand: number][] {
-  // Fern aller Länder gibt es nichts zu rechnen.
-  if (!FERN_GEBIETE.some((r) => x + weite > r.x0 - ABSCHNITT && x - weite < r.x1 + ABSCHNITT && z + weite > r.z0 && z - weite < r.z1 + ABSCHNITT)) return [];
+  // Tief in der Heimat gibt es nichts zu rechnen.
+  if (Math.hypot(x, z) + weite < HEIM_R) return [];
   const out: [number, number, number][] = [];
   for (let ix = Math.floor((x - weite) / ABSCHNITT); ix <= Math.floor((x + weite) / ABSCHNITT); ix += 1) {
     for (let iz = Math.floor((z - weite) / ABSCHNITT); iz <= Math.floor((z + weite) / ABSCHNITT); iz += 1) {

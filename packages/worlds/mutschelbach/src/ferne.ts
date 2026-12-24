@@ -130,6 +130,7 @@ export function fernHoehe(seed: number, x: number, z: number, h: number): number
   const land = (l: Lage, hoehe: (seed: number, x: number, z: number, h: number) => number, y: number) => hoehe(seed, ...toLokal(l, x, z), y);
   const hoehen = land(LAGEN.savanne, (s, lx, lz, y0) => (lz > FERN_AB_LOKAL ? savannenHoehe(s, lx, lz, y0) : y0), albAbstieg(seed, x, z, h));
   let y = land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, land(LAGEN.bambus, bambusHoehe, hoehen)));
+  y = teiche(seed, x, z, y);
   // Die Echaz läuft weiter, und zur Heimat hin läuft alles weich aus.
   if (y !== h) y = h + (y - h) * smooth(HEIM_R, HEIM_R + 80, r) * (z < 700 ? smooth(14, 70, echazDistance(x, z)) : 1);
   // Grate: außerhalb der Länder, mit Lücken an den Wegen.
@@ -139,6 +140,23 @@ export function fernHoehe(seed: number, x: number, z: number, h: number): number
     y += gratHoehe(seed, x, z, pass) * (1 - smooth(-40, 40, innen));
   }
   return y;
+}
+
+/** Die Teiche der Seenhügel im Südwesten: Mitte und Radius. Schwimmen kann man dort wie in der Echaz. */
+export const TEICHE: readonly (readonly [x: number, z: number, r: number])[] = [
+  [-1190, 900, 75],
+  [-1500, 1060, 90],
+  [-930, 1700, 70],
+];
+
+function teiche(seed: number, x: number, z: number, h: number): number {
+  for (const [tx, tz, r] of TEICHE) {
+    if (Math.abs(x - tx) > r * 2 || Math.abs(z - tz) > r * 2) continue;
+    const d = Math.hypot(x - tx, z - tz) * (0.7 + 0.6 * valueNoise(seed + 58, x, z, 45));
+    const t = 1 - smooth(r * 0.45, r * 1.25, d);
+    if (t > 0) h += (-2 - h) * t;
+  }
+  return h;
 }
 
 /**
