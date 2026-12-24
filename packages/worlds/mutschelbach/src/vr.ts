@@ -13,7 +13,7 @@ import { EMOTES_BASIC, EMOTES_MORE } from '@brett-und-blatt/welt3d/sozial/emotes
  */
 export const SICHT = {
   bildschirm: { fern: 800, nah: 380, gelaende: 800, zelleFern: 160, zelleNah: 64, nebel: [440, 1040], jederBaum: 1, zelleAue: 64, aue: 180 },
-  vr: { fern: 400, nah: 72, gelaende: 220, zelleFern: 160, zelleNah: 16, nebel: [60, 260], jederBaum: 3, zelleAue: 32, aue: 45 },
+  vr: { fern: 400, nah: 68, gelaende: 220, zelleFern: 160, zelleNah: 16, nebel: [60, 260], jederBaum: 3, zelleAue: 32, aue: 45 },
 } as const;
 
 /** Sichtweiten der Pflanzen im fernen Land (#2257) in Metern: Bäume und Felsen, Gras; am Handy gilt `HANDY_FERN`. */
