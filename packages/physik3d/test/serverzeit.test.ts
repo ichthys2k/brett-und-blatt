@@ -34,6 +34,25 @@ describe('Serverzeit-Hindernisse (physik3d)', () => {
     b.dispose();
   });
 
+  it('auf einer Plattform läuft die Figur so schnell wie auf festem Boden, ob sie steht oder fährt', async () => {
+    const breit: WorldPlatformSpec = { id: 'breit', size: [20, 0.4, 8], start: [0, -0.2, 0], end: [20, -0.2, 0], speed: 2.6, pauseSec: 2 };
+    for (const startSec of [0, 2.5]) {
+      const sim = await WorldPhysicsSimulation.create({ spawn: [sampleMovingPlatform(breit, startSec)[0], 0.1, 0], platforms: [breit] });
+      const idle = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, sprintHeld: false };
+      const relAt = (i: number, moveX: number) => {
+        const r = sim.step({ ...idle, moveX }, FIXED_STEP, [], startSec + i * FIXED_STEP);
+        return r.state.pos[0] - r.platformPositions.get('breit')![0];
+      };
+      let rel = 0;
+      for (let i = 0; i < 30; i += 1) rel = relAt(i, 0);
+      const before = rel;
+      for (let i = 30; i < 60; i += 1) rel = relAt(i, 1);
+      // 0,5 s Gehen mit 4,2 m/s, abzüglich Anlauf.
+      expect(rel - before, `ab ${startSec} s`).toBeGreaterThan(1.3);
+      sim.dispose();
+    }
+  });
+
   it('Tempo-Grenzen: Hecht, Sprungfeder und Fall bestimmen die Höchstwerte', () => {
     const lim = movementLimitsFor(DEFAULT_CHARACTER_CONFIG, { bounceSpeed: 14, conveyorSpeed: 2 });
     expect(lim.maxHorizontalSpeed).toBe(12); // Hecht 10 + Band 2
