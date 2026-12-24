@@ -1,10 +1,10 @@
-import { generalBots, type GameModule } from '@brett-und-blatt/engine';
+import { generalBots, learnOptionSpec, RECHARGE_MIN_ITEMS, type GameModule } from '@brett-und-blatt/engine';
 import { mutschelBot } from './bots';
 import { describeMove } from './describe';
 import { meta } from './meta';
-import { applyMove, currentPlayers, legalMoves, playerView, result, sampleHidden, setup, type MutschelMove, type MutschelState } from './rules';
+import { applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, type MutschelMove, type MutschelState, type MutschelView } from './rules';
 
-export type { MutschelMove, MutschelState, Phase, RoundResult, RoundSummary, Variant, WatchmanScoring } from './rules';
+export type { MutschelMove, MutschelState, MutschelView, Phase, RoundResult, RoundSummary, Variant, WatchmanScoring } from './rules';
 export {
   LUISLE_TARGETS,
   RATIO_SCALE,
@@ -19,7 +19,7 @@ export {
   watchmanText,
 } from './rules';
 
-export const gameModule: GameModule<MutschelState, MutschelMove> = {
+export const gameModule: GameModule<MutschelState, MutschelMove, MutschelView> = {
   info: meta,
   options: [
     {
@@ -83,6 +83,18 @@ export const gameModule: GameModule<MutschelState, MutschelMove> = {
       default: '1',
       when: { variante: ['house'] },
     },
+    {
+      id: 'aufgaben',
+      label: 'Aufgaben für einen Wurf',
+      description: 'Wer am Zug ist und vor dem Würfeln eine Aufgabe löst, bekommt einen Wurf dazu (nicht beim Wächter und nicht bei der Pasch-Kette). Wähle dazu ein Thema bei „Eigener Lernstoff“, sonst bleibt alles wie immer. Am besten ohne Zugzeit.',
+      choices: [
+        { value: 'aus', label: 'Aus' },
+        { value: 'an', label: 'An' },
+      ],
+      default: 'aus',
+    },
+    // `customUi`: So zeigt auch die Online-Lobby die Stoffauswahl.
+    { ...learnOptionSpec(['choice'], RECHARGE_MIN_ITEMS), id: 'stoff', when: { aufgaben: ['an'] }, customUi: true },
   ],
   timePresets: {
     relaxed: { kind: 'none' },
@@ -92,10 +104,11 @@ export const gameModule: GameModule<MutschelState, MutschelMove> = {
   setup,
   currentPlayers,
   legalMoves,
+  isLegal,
   applyMove,
   playerView,
   describeMove,
   result,
   sampleHidden,
-  bots: [mutschelBot, ...generalBots<MutschelState, MutschelMove, MutschelState>()],
+  bots: [mutschelBot, ...generalBots<MutschelState, MutschelMove, MutschelView>()],
 };

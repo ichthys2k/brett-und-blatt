@@ -1,5 +1,5 @@
 import type { BotDefinition } from '@brett-und-blatt/engine';
-import type { MutschelMove, MutschelState } from './rules';
+import { extraThrowHelps, type MutschelMove, type MutschelState, type MutschelView } from './rules';
 
 /**
  * Mutschel-Bot. Fast alles im Spiel ist Glück (nur „Würfeln“ oder „Blasen“); nur bei der Kleinen Hausnummer mit
@@ -8,12 +8,16 @@ import type { MutschelMove, MutschelState } from './rules';
  * - mittel: lässt Einser und Zweier liegen (im zweiten Wurf auch Dreier)
  * - schwer: wie mittel, hört aber auf, wenn die Hausnummer 1xx oder 2xx mit kleinen Ziffern steht
  */
-export const mutschelBot: BotDefinition<MutschelState, MutschelMove> = {
+export const mutschelBot: BotDefinition<MutschelState, MutschelMove, MutschelView> = {
   id: 'mutscheltag',
   name: 'Mutschel-Max',
   levels: ['easy', 'medium', 'hard'],
   chooseMove(ctx) {
     const { view, level } = ctx;
+    // Vor dem ersten Wurf holt sich der Bot den zusätzlichen.
+    const own = extraThrowHelps(view) ? view.charge?.seats[view.turn] : undefined;
+    if (own?.current) return { type: 'chargeBot', skill: level };
+    if (own && own.left > 0 && view.throws === 0) return { type: 'charge', level: level !== 'easy' && view.charge!.levels.includes('knifflig') ? 'knifflig' : view.charge!.levels[0]! };
     const moves = ctx.module.legalMoves(view, ctx.seat);
     if (moves.length === 0) throw new Error('Kein Zug');
     const roll = moves.find((m) => m.type === 'roll');

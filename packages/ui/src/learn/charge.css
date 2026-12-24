@@ -42,3 +42,31 @@
   display: flex;
   gap: 0.6rem;
 }
+
+.bub-charge-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.bub-charge-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 30rem);
+  max-height: 100%;
+  overflow: auto;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-surface, #fffaf0);
+  color: var(--color-ink, inherit);
+}
+
+.bub-charge-dialog h3 {
+  margin: 0;
+}

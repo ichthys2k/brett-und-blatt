@@ -1,4 +1,4 @@
-import { computeBotMove, type BotLevel, type Options } from '@brett-und-blatt/engine';
+import { computeBotMove, encodeLearnOption, type BotLevel, type ChoiceItem, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
@@ -229,5 +229,42 @@ describe('Spielende', () => {
         const state = botGame({ variante, rounds: '2', hausWuerfe: '3' }, 4, level, `bots-${variante}-${level}`);
         expect(gameModule.result(state)).not.toBeNull();
       }
+  });
+});
+
+describe('Aufgaben für einen Wurf', () => {
+  const items: ChoiceItem[] = Array.from({ length: 10 }, (_, i) => ({ kind: 'choice', id: `q${i}`, question: `Frage ${i}`, correct: `richtig ${i}`, wrong: ['falsch', 'auch falsch', 'ganz falsch'] }));
+  const stoff = encodeLearnOption({ name: 'Probe', kind: 'choice', items });
+  const learning = (options: Options) => start(2, { aufgaben: 'an', stoff, ...options });
+  const solve = (state: MutschelState): MutschelState => {
+    const asked = play(state, { type: 'charge', level: 'leicht' }).state;
+    const pool = asked.learn!.pools.leicht;
+    return play(asked, { type: 'chargeAnswer', option: pool[asked.learn!.seats[asked.turn]!.open!.index % pool.length]!.correct }).state;
+  };
+
+  it('gibt höchstens einen zusätzlichen Wurf je Zug', () => {
+    let state = learning({ variante: 'duck', wuerfe: '1' });
+    const seat = state.turn;
+    state = solve(state);
+    expect(state.extra).toBe(1);
+    expect(gameModule.isLegal!(state, seat, { type: 'charge', level: 'leicht' })).toBe(false);
+    state = play(state, { type: 'roll' }).state;
+    if (state.scores[seat] === null) {
+      expect(state.turn).toBe(seat);
+      state = play(state, { type: 'roll' }).state;
+    }
+    expect(state.turn).not.toBe(seat);
+    expect(state.extra).toBe(0);
+  });
+
+  it('bietet beim Wächter und bei der Pasch-Kette keine Aufgabe an', () => {
+    for (const options of [{ variante: 'watchman' }, { variante: 'pasch', paschArt: 'chain' }] as Options[]) {
+      const state = learning(options);
+      expect(gameModule.legalMoves(state, state.turn).some((m) => m.type === 'charge')).toBe(false);
+    }
+  });
+
+  it('spielt mit Bots jede Fassung zu Ende', () => {
+    for (const variante of VARIANTS) botGame({ variante, aufgaben: 'an', stoff }, 3, 'medium', `lern-${variante}`);
   });
 });

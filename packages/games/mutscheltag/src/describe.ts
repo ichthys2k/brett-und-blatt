@@ -1,8 +1,15 @@
 /** Zugtexte (#335, #358): kurze deutsche Beschreibung eines Zugs, auch für den Bildschirmleser und die VR-App. */
-import { LUISLE_TARGETS, type MutschelMove, type MutschelState } from './rules';
+import { LUISLE_TARGETS, type MutschelMove, type MutschelView } from './rules';
 
-export function describeMove(view: MutschelState, move: MutschelMove): string {
+export function describeMove(view: MutschelView, move: MutschelMove): string {
   switch (move.type) {
+    case 'charge':
+      return { leicht: 'Leichte Aufgabe', knifflig: 'Knifflige Aufgabe', zeichnen: 'Zeichenaufgabe' }[move.level] + ' (+1 Wurf)';
+    case 'chargeAnswer':
+      return `Antwort ${move.option + 1}: ${view.charge?.seats[view.turn]?.current?.options[move.option] ?? ''}`;
+    case 'chargeTyped':
+    case 'chargeBot':
+      return 'Antwort abgeben';
     case 'blow':
       return 'Den dritten Würfel vom Becher blasen';
     case 'stop':
