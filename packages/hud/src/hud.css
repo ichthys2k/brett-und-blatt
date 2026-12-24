@@ -3047,3 +3047,140 @@ div.hud-terrain {
     font-size: 0.7em;
   }
 }
+
+/* --- Ziehen und Zuwachs (Plan „Inventar und Crafting“, Etappe 2) --- */
+.hud-window-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.5 * var(--kns-u, 8px));
+}
+
+.hud-cell[data-item] {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.hud-cell[data-hud-lifted] {
+  opacity: 0.4;
+}
+
+.hud-window [data-hud-over] {
+  outline: 3px solid var(--hud-accent);
+  outline-offset: 1px;
+}
+
+.hud-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 6px rgb(0 0 0 / 0.35));
+}
+
+.hud-ghost .hud-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.hud-ghost .hud-swatch {
+  width: 60%;
+  height: 60%;
+}
+
+.hud-slot {
+  overflow: visible;
+}
+
+.hud-gain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-gain-fly {
+  position: absolute;
+  inset: 15%;
+  display: flex;
+  opacity: 0;
+}
+
+.hud-gain-fly .hud-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.hud-gain-count {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 3px #000, 0 0 2px #000;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hud-gain-fly {
+    animation: hud-fly 0.55s cubic-bezier(0.3, 0.1, 0.4, 1);
+  }
+
+  .hud-gain ~ .hud-slot-count {
+    animation: hud-bounce 0.35s ease-out 0.5s;
+  }
+
+  .hud-cell[data-hud-shake] {
+    animation: hud-shake 0.35s linear;
+  }
+}
+
+.hud-gain-count {
+  animation: hud-gain-count 1.4s ease-out;
+}
+
+@keyframes hud-fly {
+  from {
+    opacity: 1;
+    transform: translateY(-28vh) scale(2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hud-bounce {
+  40% {
+    transform: scale(1.6);
+  }
+}
+
+@keyframes hud-gain-count {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  50%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hud-shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
