@@ -38,11 +38,7 @@ export function BigMap({ map, store, controller, me, pad, onClose }: { map: MapS
   // Der rechte Stick gehört hier dem Fadenkreuz, das Fenster rollt nicht mit.
   useInputIntent((intent, source) => source === 'gamepad' && (intent === 'scrollUp' || intent === 'scrollDown'), 30);
 
-  const choose = (at: Vec2) => {
-    if (!flying) return controller.ping(at);
-    controller.target = at;
-    if (me?.state === 'gliding') controller.jump();
-  };
+  const choose = (at: Vec2) => controller.pickOnMap(at);
   const confirm = () => {
     if (spot) choose(spot);
     else if (me && !flying) choose({ x: me.x, z: me.z });
