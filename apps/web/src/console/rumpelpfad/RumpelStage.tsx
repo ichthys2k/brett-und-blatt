@@ -424,6 +424,7 @@ function RumpelPhysics({
   physicsKey,
   inputRef,
   stateRef,
+  viewRef,
   platformRefs,
   onSensorEvent,
   neighborsRef,
@@ -437,6 +438,7 @@ function RumpelPhysics({
   physicsKey: string;
   inputRef: RefObject<CharacterMoveInput>;
   stateRef: RefObject<CharacterMotionState | null>;
+  viewRef: RefObject<[number, number, number] | null>;
   platformRefs: RefObject<Map<string, Object3D>>;
   onSensorEvent: (ev: WorldSensorEvent) => void;
   neighborsRef: RefObject<readonly PushNeighbor[] | null>;
@@ -463,6 +465,7 @@ function RumpelPhysics({
       options={options}
       inputRef={inputRef}
       stateRef={stateRef}
+      viewRef={viewRef}
       platformRefs={platformRefs}
       onSensorEvent={onSensorEvent}
       neighborsRef={neighborsRef}
@@ -484,6 +487,7 @@ interface ControllerProps {
   ghosts: number;
   inputRef: RefObject<CharacterMoveInput>;
   physicsStateRef: RefObject<CharacterMotionState | null>;
+  viewPosRef: RefObject<[number, number, number] | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   playerClipRef: RefObject<string>;
   cameraTargetRef: RefObject<WorldCameraTarget>;
@@ -512,6 +516,7 @@ function RumpelController({
   ghosts,
   inputRef,
   physicsStateRef,
+  viewPosRef,
   playerPoseRef,
   playerClipRef,
   cameraTargetRef,
@@ -613,7 +618,8 @@ function RumpelController({
     const phys = physicsStateRef.current;
     const pose = playerPoseRef.current;
     if (phys) {
-      pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
+      const feet = viewPosRef.current ?? phys.pos;
+      pose.pos = [feet[0], feet[1], feet[2]];
       pose.vel = [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
       const speedXZ = Math.hypot(phys.vel[0], phys.vel[2]);
@@ -742,7 +748,8 @@ function RumpelController({
         ...(transport ? { isHost: transport.isHost, peerCount: transport.peers.length, netMode: transport.getPrimaryMode() } : {}),
       });
     }
-  });
+    // Nach der Physik (-2), vor Figur und Kamera (0): sonst zeigen diese den Stand des vorigen Bildes.
+  }, -1);
 
   return null;
 }
@@ -786,6 +793,8 @@ export function RumpelStage({
 
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
+  // Lage fürs Bild (zwischen den festen Physikschritten gemittelt).
+  const viewPosRef = useRef<[number, number, number] | null>(null);
   const you = roomState?.you ?? null;
   const online = Boolean(connection && you);
 
@@ -1105,6 +1114,7 @@ export function RumpelStage({
           ghosts={ghostMembers.length}
           inputRef={inputRef}
           physicsStateRef={physicsStateRef}
+          viewPosRef={viewPosRef}
           playerPoseRef={playerPoseRef}
           playerClipRef={playerClipRef}
           cameraTargetRef={cameraTargetRef}
@@ -1131,6 +1141,7 @@ export function RumpelStage({
           physicsKey={`${round}:${resetNonce}`}
           inputRef={inputRef}
           stateRef={physicsStateRef}
+          viewRef={viewPosRef}
           platformRefs={platformRefs}
           onSensorEvent={handleSensorEvent}
           neighborsRef={neighborsRef}

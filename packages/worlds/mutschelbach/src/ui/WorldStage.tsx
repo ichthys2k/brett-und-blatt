@@ -557,6 +557,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     [welt, neben],
   );
   const physikRef = useRef<CharacterMotionState | null>(null);
+  // Lage fürs Bild (zwischen den festen Physikschritten gemittelt).
+  const viewPosRef = useRef<[number, number, number] | null>(null);
   const pushRef = useRef<PushEvent[]>([]);
   const [plattenWeg, setPlattenWeg] = useState<readonly string[]>([]);
   const uhrRef = useRef<() => number>(() => Date.now() / 1000);
@@ -744,9 +746,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       }
     } else if (phys && performance.now() > teleportBis.current) {
       const vorher: [number, number] = [s.pos[0], s.pos[2]];
-      const [px, pz] = begrenze(phys.pos[0], phys.pos[2]);
+      const fuss = viewPosRef.current ?? phys.pos;
+      const [px, pz] = begrenze(fuss[0], fuss[2]);
       s.pos[0] = px;
-      s.pos[1] = phys.pos[1];
+      s.pos[1] = fuss[1];
       s.pos[2] = pz;
       [vx, vy, vz] = phys.vel;
       grounded = phys.grounded;
@@ -1019,7 +1022,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       }
       onMap([s.pos[0], s.pos[2]], andere, party);
     }
-  });
+    // Nach der Physik (-2), vor Figur und Kamera (0): sonst zeigen diese den Stand des vorigen Bildes.
+  }, -1);
 
   return (
     <>
@@ -1100,7 +1104,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         onKlang={onKlang}
       />
       {!neben && <Greife horste={greif.horste} flieger={flieger} />}
-      <WorldPhysics paused={greif.fliegt} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
+      <WorldPhysics paused={greif.fliegt} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
       {neben && (
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />

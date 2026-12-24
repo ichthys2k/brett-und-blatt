@@ -263,6 +263,7 @@ interface ControllerProps {
   cameraMode: WorldCameraMode;
   inputRef: RefObject<CharacterMoveInput>;
   physicsStateRef: RefObject<CharacterMotionState | null>;
+  viewPosRef: RefObject<[number, number, number] | null>;
   frictionRef: RefObject<number | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   cameraTargetRef: RefObject<WorldCameraTarget>;
@@ -298,6 +299,7 @@ function LaborController({
   cameraMode,
   inputRef,
   physicsStateRef,
+  viewPosRef,
   frictionRef,
   playerPoseRef,
   cameraTargetRef,
@@ -410,7 +412,8 @@ function LaborController({
     }
 
     if (phys) {
-      pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
+      const feet = viewPosRef.current ?? phys.pos;
+      pose.pos = [feet[0], feet[1], feet[2]];
       pose.vel = [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
       // Der Zustand des Bewegungskerns wählt Hecht, Kante, Leiter, Wand, Eis-Auslauf und Stolpern (#1819).
@@ -452,7 +455,8 @@ function LaborController({
         goalBlocked: ctl.run.goalBlocked,
       });
     }
-  });
+    // Nach der Physik (-2), vor Figur und Kamera (0): sonst zeigen diese den Stand des vorigen Bildes.
+  }, -1);
 
   return null;
 }
@@ -507,6 +511,8 @@ export function LaborStage({
   const obstaclesRef = useRef<readonly Object3D[] | null>(null);
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
+  // Lage fürs Bild (zwischen den festen Physikschritten gemittelt).
+  const viewPosRef = useRef<[number, number, number] | null>(null);
   const frictionRef = useRef<number | null>(null);
   const goalReachedRef = useRef(false);
   const platformRefs = useRef(new Map<string, Object3D>());
@@ -647,6 +653,7 @@ export function LaborStage({
           comfortVignetteRef={comfortVignetteRef}
           inputRef={inputRef}
           physicsStateRef={physicsStateRef}
+          viewPosRef={viewPosRef}
           frictionRef={frictionRef}
           playerPoseRef={playerPoseRef}
           cameraTargetRef={cameraTargetRef}
@@ -665,6 +672,7 @@ export function LaborStage({
           options={physicsOptions}
           inputRef={inputRef}
           stateRef={physicsStateRef}
+          viewRef={viewPosRef}
           platformRefs={platformRefs}
           onSensorEvent={handleSensorEvent}
           neighborsRef={neighborsRef}
