@@ -20,8 +20,9 @@ export const SWING_MIN = 1.5;
 export const SWING_FULL = 6;
 /** Schwächster Wurf aus dem Schwung. */
 const POWER_MIN = 0.05;
-/** Steigung, bis zu der die Regeln werfen. */
-const PITCH_MAX = 1.2;
+/** Beim Ausholen über Kopf fällt die Hand am Ende leicht ab: Bis `FLAT` abwärts gilt der Schwung als waagerecht, ab `STEEP` genau wie geführt, dazwischen gleitend. */
+const FLAT = 0.15;
+const STEEP = 0.45;
 /** Der Strahl zielt auf einen Punkt so weit (m) vor der Hand; dorthin fliegt der Ball, obwohl er vor dem Körper startet. */
 const RAY_REACH = 14;
 /** Kleiner Bogen für den geraden Wurf mit dem Strahl. */
@@ -63,12 +64,20 @@ export function swingOf(samples: readonly HandSample[], now: number): Vec3 {
   return best;
 }
 
+const pitchOf = (v: number): number => clamp(v, T.THROW_PITCH_MIN, T.THROW_PITCH_MAX);
+
+/** Steigung aus dem Schwung; ein leichtes Abfallen der Hand bleibt waagerecht. */
+function swingPitch(v: number): number {
+  if (v >= 0 || v <= -STEEP) return pitchOf(v);
+  return Math.min(0, ((v + FLAT) * STEEP) / (STEEP - FLAT));
+}
+
 /** Wurf aus dem Schwung der Hand; `rigYaw` ist die Drehung des Raums (`vrRigOffset`). `null`, wenn die Hand ruhig war. */
 export function throwFromSwing(v: Vec3, rigYaw: number): HandThrow | null {
   const speed = Math.hypot(...v);
   if (!Number.isFinite(speed) || speed < SWING_MIN) return null;
   const [x, z] = rotateY(v[0], v[2], rigYaw);
-  return { yaw: Math.atan2(x, -z), pitch: clamp(Math.atan2(v[1], Math.hypot(x, z)), 0, PITCH_MAX), power: clamp((speed - SWING_MIN) / (SWING_FULL - SWING_MIN), POWER_MIN, 1) };
+  return { yaw: Math.atan2(x, -z), pitch: swingPitch(Math.atan2(v[1], Math.hypot(x, z))), power: clamp((speed - SWING_MIN) / (SWING_FULL - SWING_MIN), POWER_MIN, 1) };
 }
 
 /** Wurf mit voller Kraft dorthin, wohin die Hand zeigt; alles in Weltkoordinaten. */
@@ -77,7 +86,7 @@ export function throwFromRay(origin: Vec3, dir: Vec3, feet: Vec3): HandThrow | n
   if (!(len > 1e-6)) return null;
   const k = RAY_REACH / len;
   const [x, y, z] = [origin[0] + dir[0] * k - feet[0], origin[1] + dir[1] * k - feet[1] - T.HAND_HEIGHT, origin[2] + dir[2] * k - feet[2]];
-  return { yaw: Math.atan2(x, -z), pitch: clamp(Math.atan2(y, Math.hypot(x, z)) + RAY_LIFT, 0, PITCH_MAX), power: 1 };
+  return { yaw: Math.atan2(x, -z), pitch: pitchOf(Math.atan2(y, Math.hypot(x, z)) + RAY_LIFT), power: 1 };
 }
 
 export interface HandInput {

@@ -19,6 +19,18 @@ describe('Wurf-Baustein', () => {
     expect(r.ball.y).toBeCloseTo(SNOWBALL.radius, 5);
   });
 
+  it('geht ohne eigene Untergrenze nie unter die Waagerechte, mit `minPitch` genau bis dorthin', () => {
+    for (const pitch of [-0.01, -0.7, -5, NaN, -Infinity]) {
+      expect(launchThrow(ORIGIN, { yaw: 0, pitch, power: 1 }, SNOWBALL)).toEqual(launchThrow(ORIGIN, { yaw: 0, pitch: 0, power: 1 }, SNOWBALL));
+      expect(launchThrow(ORIGIN, { yaw: 0, pitch, power: 1 })!.vy).toBe(0);
+    }
+    const open = { ...SNOWBALL, minPitch: -1 };
+    expect(launchThrow(ORIGIN, { yaw: 0, pitch: -0.7, power: 1 }, open)!.vy).toBeCloseTo(Math.sin(-0.7) * SNOWBALL.maxSpeed);
+    expect(launchThrow(ORIGIN, { yaw: 0, pitch: -5, power: 1 }, open)!.vy).toBeCloseTo(Math.sin(-1) * SNOWBALL.maxSpeed);
+    // Ein unbrauchbarer Wert wirft waagerecht, nicht vor die Füße.
+    expect(launchThrow(ORIGIN, { yaw: 0, pitch: NaN, power: 1 }, open)!.vy).toBe(0);
+  });
+
   it('lenkt mit positivem Gierwinkel nach rechts', () => {
     const r = simulateThrow(ORIGIN, { yaw: 0.4, pitch: 0.5, power: 0.6 }, SNOWBALL, () => [])!;
     expect(r.ball.x).toBeGreaterThan(1);

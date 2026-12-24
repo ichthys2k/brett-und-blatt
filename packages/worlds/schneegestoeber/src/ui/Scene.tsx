@@ -1,18 +1,18 @@
 import { figureBlocks, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import { AvatarRig3D, ComfortShade, WorldVrBridge, useWorldVrPresenting, useWorldVrWalk, type AvatarPoseRefState, type WorldVrStore, type WorldVrWalkApi } from '@brett-und-blatt/welt3d';
-import { SNOWBALL, THROW_DT, decayVrPulse, launchThrow, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
+import { SNOWBALL, THROW_DT, decayVrPulse, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Himmel } from '@brett-und-blatt/welt3d/himmel';
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
-import { ITEM_TYPES, RARITY_BONUS } from '../items';
+import { ITEM_TYPES } from '../items';
 import { SICHT } from '../gelaende';
 import { inPart } from '../bau/teile';
 import { Stand, carriedShade, type StandKind } from '../brille';
 import { areaOf, boxesOf, ceilingAt, firstPart, footOf, heightAt, treeAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
-import { itemHeight } from '../sim';
+import { LIFT, itemHeight, launchFrom } from '../sim';
 import * as T from '../tuning';
 import { Arena } from './Arena';
 import { Bauten } from './Bauten';
@@ -37,7 +37,8 @@ const MAX_ITEMS = 128;
 const MAX_BALLS = 64;
 const MAX_BOXES = 24;
 const MAX_PUFFS = 160;
-const AIM_DOTS = 28;
+/** Punkte der Bahnvorschau: reichen für den längsten Flug, auch weit ins Tal hinunter. */
+const AIM_DOTS = 90;
 
 export interface SceneProps {
   map: MapSpec;
@@ -803,25 +804,19 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
     const mesh = dots.current!;
     const me = store.view?.own.find((f) => f.id === store.me);
     const actor = store.actors.get(store.me);
-    const gear = controller.launcher();
     const aim = controller.aim();
-    if (!me || !actor || !gear || !aim || me.state !== 'up' || store.driving() || controller.frozen) return finish(mesh, 0);
-    const lift = 1000;
-    const bonus = 1 + RARITY_BONUS * (gear.rarity - 1);
-    const flight = launchThrow([actor.x, actor.y + T.HAND_HEIGHT + lift, actor.z], { yaw: 0, pitch: aim.pitch, power: 1 }, { ...SNOWBALL, minSpeed: gear.def.minSpeed * bonus, maxSpeed: gear.def.maxSpeed * bonus });
+    if (!me || !actor || !aim || me.state !== 'up' || store.driving() || controller.frozen) return finish(mesh, 0);
+    const flight = launchFrom(me, actor, { ...aim, power: 1 });
     if (!flight) return finish(mesh, 0);
-    const flat = -flight.vz;
-    flight.vx = Math.sin(aim.yaw) * flat;
-    flight.vz = -Math.cos(aim.yaw) * flat;
     let n = 0;
-    const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, top: footOf(map, b) + b.h }));
-    const parts = partsNear(map, actor.x, actor.z, 40);
+    const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, foot: footOf(map, b) }));
+    const parts = partsNear(map, actor.x, actor.z, 60);
     const trees = [...treesNear(map, actor.x, actor.z, 60)].map((t) => ({ ...t, top: heightAt(map, t.x, t.z) + t.h }));
-    for (let i = 0; i < 600 && n < AIM_DOTS; i += 1) {
+    for (let i = 0; i < SNOWBALL.maxSteps && n < AIM_DOTS; i += 1) {
       stepThrow(flight, SNOWBALL, () => []);
-      const y = flight.y - lift;
+      const y = flight.y - LIFT;
       const ground = heightAt(map, flight.x, flight.z);
-      const down = y <= ground + 0.12 || parts.some((p) => inPart(p, flight.x, y, flight.z, 0.12)) || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.top) || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + 0.12) ** 2 && y <= t.top);
+      const down = y <= ground + 0.12 || parts.some((p) => inPart(p, flight.x, y, flight.z, 0.12)) || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.foot + b.h && y >= b.foot - 1) || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + 0.12) ** 2 && y <= t.top);
       if (down) {
         place(mesh, n++, flight.x, Math.max(ground + 0.15, y), flight.z, 0.28);
         break;
@@ -845,6 +840,9 @@ const RIDE_BACK = 1.6;
 const NEAR = 4.4;
 /** Hochkant ist das Bild schmal: drinnen etwas mehr Abstand und die Figur näher an der Bildmitte. */
 const NEAR_TALL = 5.4;
+/** Steilster Blick der Kamera auf die Figur (Bogenmaß), draußen und unter einem Dach. */
+const ELEV_MAX = 1.35;
+const ELEV_INSIDE = 0.9;
 /** Decken höher als so weit über der Figur zählen nicht als Innenraum. */
 const CEILING = 5;
 /** So lange (s) bleibt eine Wand nach der letzten Verdeckung ausgeblendet: an Türen und Ecken flackert nichts. */
@@ -959,7 +957,8 @@ function Camera({ store, controller, map, cut, vr, shade }: { store: ClientStore
     s.ride += ((sled ? 1 + Math.min(1, sled.v / T.SLED_TOP) : 0) - s.ride) * Math.min(1, dt * 2);
     if (indoors) s.ceiling = s.inside < 0.05 ? roofY : s.ceiling + (roofY - s.ceiling) * Math.min(1, dt * 6);
     s.inside += ((indoors ? 1 : 0) - s.inside) * Math.min(1, dt * 5);
-    const elev = Math.max(0.02, Math.min(1.2, (flying || me.state === 'gliding' ? 0.5 : 0.24) - controller.pitch));
+    // Beim Blick nach unten steigt sie steil über die Figur, damit man über deren Schultern den Hang darunter sieht; unter einem Dach ist dafür kein Platz.
+    const elev = Math.max(0.02, Math.min(ELEV_MAX - (ELEV_MAX - ELEV_INSIDE) * s.inside, (flying || me.state === 'gliding' ? 0.5 : 0.24) - controller.pitch));
     const f = forwardOf(controller.yaw);
     const side = flying ? 0 : tall ? 0.5 : 0.9;
     const want = dummy.position.set(

@@ -130,7 +130,7 @@ function launcher(me: Figure): LauncherDef {
   return slot && slot.type in LAUNCHERS ? LAUNCHERS[slot.type as keyof typeof LAUNCHERS] : HAND;
 }
 
-/** Steigung des flachen Bogens zu einem Ziel in `d` Metern (`rise` = Höhenunterschied). */
+/** Steigung des flachen Bogens zu einem Ziel in `d` Metern (`rise` = Höhenunterschied, bergab negativ; dann geht der Wurf auch nach unten). */
 function arc(d: number, rise: number, speed: number): number {
   const g = 9.81;
   // Der Luftwiderstand bremst; die Flugzeit wird grob eingerechnet.
@@ -586,10 +586,10 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     const dt = before ? (view.tick - before.tick) * T.DT : 0;
     const vx = before && dt > 0 && dt < 1 ? (foe.x - before.x) / dt : 0;
     const vz = before && dt > 0 && dt < 1 ? (foe.z - before.z) / dt : 0;
-    const fly = near / speed;
+    const fly = Math.hypot(near, foe.y - me.y) / speed;
     const aim = { x: foe.x + vx * fly, z: foe.z + vz * fly };
     const yaw = yawTo(me, aim) + (mind.rng.next() * 2 - 1) * spread;
-    const pitch = Math.max(0, arc(dist(me, aim), foe.y - me.y - 0.6, speed) + (mind.rng.next() - 0.5) * spread * 0.5);
+    const pitch = arc(dist(me, aim), foe.y - me.y - 0.6, speed) + (mind.rng.next() - 0.5) * spread * 0.5;
     out.look = yaw;
     out.throw = { yaw, pitch, power: 1 };
   } else if (foe) out.look = yawTo(me, foe);
