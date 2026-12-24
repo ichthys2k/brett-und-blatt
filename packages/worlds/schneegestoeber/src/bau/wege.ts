@@ -11,6 +11,8 @@ const GRID = 0.5;
 /** Etwas mehr als der Radius der Figur, damit niemand an Türrahmen schrammt. */
 const MARGIN = 0.42;
 const MAX_NODES = 6000;
+/** Auf einer Arena-Karte deckt das Raster das ganze Spielfeld. */
+const MAX_NODES_ARENA = 30_000;
 
 interface Node {
   id: number;
@@ -132,7 +134,8 @@ export function wayThrough(map: MapSpec, building: Building, a: Point, b: Point)
   push(start, guess(start));
   let best = start;
   let bestAway = guess(start);
-  while (low < buckets.length && closed.size < MAX_NODES) {
+  const most = map.arena ? MAX_NODES_ARENA : MAX_NODES;
+  while (low < buckets.length && closed.size < most) {
     const n = buckets[low]?.pop();
     if (!n) {
       low += 1;

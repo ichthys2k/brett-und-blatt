@@ -1,6 +1,7 @@
 import { WorldInputManager, type XRSessionLike } from '@brett-und-blatt/welt3d';
 import type { WorldInputSample } from '@brett-und-blatt/welt3d/light';
 
+import { inward } from '../arena';
 import { sledInReach, sledOf } from '../schlitten';
 import { canReach, gliderFrom, launcherOf } from '../sim';
 import type { Held, OneShot } from '../net';
@@ -52,6 +53,8 @@ export class Controller {
   private turn = 0;
   private seenYaw = 0;
   private lookT = 0;
+  /** Zustand der eigenen Figur im letzten Bild (Arena: beim Aufstehen dreht sich der Blick zur Mitte). */
+  private was: Figure['state'] | null = null;
 
   constructor(private readonly store: ClientStore) {
     this.manager = new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => true, onToolStep: (d) => this.stepSlot(d) });
@@ -78,6 +81,7 @@ export class Controller {
     // Mit der Brille dreht sich nichts von selbst, auch nicht beim Lenken; vorwärts ist, wohin man schaut.
     const look = headset?.look(sample, this.turn);
     const view = this.store.view;
+    if (!view) this.was = null;
     if (this.frozen || !view) {
       this.move = null;
       return;
@@ -85,6 +89,14 @@ export class Controller {
     // `lookYaw` zählt nach links, die Regeln nach rechts.
     if (look === undefined) this.followSled(-input.lookYaw, dt);
     this.yaw = look ?? -input.lookYaw + this.turn;
+    const self = this.mine;
+    if (self && view.arena && self.state === 'up' && this.was !== 'up') {
+      // Start und Rückkehr in der Arena: Blick zur Mitte statt in die Felswand.
+      const off = inward(self) - this.yaw;
+      this.turn += off;
+      this.yaw += off;
+    }
+    this.was = self?.state ?? null;
     this.pitch = headset ? 0 : Math.max(-0.6, Math.min(0.8, lookPitch));
     const [mx, mz] = input.move;
     const f = forwardOf(this.yaw);
@@ -202,7 +214,8 @@ export class Controller {
   /** Wobei die Figur hier helfen kann: ein Mitglied auftauen oder eine Mütze einlösen. */
   helpAt(me: Figure): 'thaw' | 'redeem' | null {
     const view = this.store.view;
-    if (!view || me.state !== 'up' || me.sled >= 0) return null;
+    // In der Arena kommt jede Figur von selbst wieder.
+    if (!view || view.arena || me.state !== 'up' || me.sled >= 0) return null;
     const near = (p: Vec2, r: number): boolean => (p.x - me.x) ** 2 + (p.z - me.z) ** 2 <= r * r;
     if ([...view.own, ...view.friends].some((m) => m.id !== me.id && m.state === 'snowed' && near(m, T.THAW_REACH))) return 'thaw';
     if (me.caps.length > 0 && view.storm.step < T.modeTune(view.mode).returnSteps && view.map.campfires.some((c) => near(c, T.REDEEM_REACH))) return 'redeem';

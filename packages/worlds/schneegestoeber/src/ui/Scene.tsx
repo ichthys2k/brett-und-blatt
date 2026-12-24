@@ -2,6 +2,7 @@ import { figureBlocks, figureFromSeed, parsePlayerFigure, type FigureSpec } from
 import { AvatarRig3D, ComfortShade, WorldVrBridge, useWorldVrPresenting, useWorldVrWalk, type AvatarPoseRefState, type WorldVrStore, type WorldVrWalkApi } from '@brett-und-blatt/welt3d';
 import { SNOWBALL, THROW_DT, decayVrPulse, launchThrow, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Himmel } from '@brett-und-blatt/welt3d/himmel';
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
@@ -9,10 +10,11 @@ import { ITEM_TYPES, RARITY_BONUS } from '../items';
 import { SICHT } from '../gelaende';
 import { inPart } from '../bau/teile';
 import { Stand, carriedShade, type StandKind } from '../brille';
-import { areaOf, boxesOf, ceilingAt, firstPart, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
+import { areaOf, boxesOf, ceilingAt, firstPart, footOf, heightAt, treeAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
 import { itemHeight } from '../sim';
 import * as T from '../tuning';
+import { Arena } from './Arena';
 import { Bauten } from './Bauten';
 import type { VrProps, VrRig } from './Brille';
 import { ITEM_COLORS } from '../hud';
@@ -391,7 +393,7 @@ const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id
     p.yaw = Math.PI - a!.yaw;
     p.grounded = a!.state !== 'gliding';
     // Werfen geht vor; Helfen, Einlösen und Formen reiben die Hände (Clips in `FIGURE_WORLD_CLIPS`).
-    p.action = a!.throwT > 0 ? 'schneewurf' : sled ? 'sitzen' : a!.busy !== 0 && a!.state === 'up' ? 'warmreiben' : null;
+    p.action = a!.throwT > 0 ? 'schneewurf' : sled ? 'sitzen' : (a!.busy === 1 || a!.busy === 2) && a!.state === 'up' ? 'warmreiben' : null;
   });
   return (
     <group ref={root}>
@@ -503,7 +505,7 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
         const mate = a.own && a.id !== store.me ? (store.view?.own.find((o) => o.id === a.id) ?? store.view?.friends.find((o) => o.id === a.id)) : undefined;
         if (mate && k < 6) {
           // Balken über dem Kopf, zur Kamera gedreht: links gefüllt, rechts dunkel.
-          const { share, good } = barOf(mate);
+          const { share, good } = barOf(mate, map.arena ? T.ARENA_BACK_SECONDS : T.SNOWED_SECONDS);
           const size = Math.max(1, Math.sqrt(d2(at)) / 14);
           const [left, wide] = [BAR_WIDTH * Math.min(1, Math.max(0.02, share)), BAR_WIDTH];
           for (const [from, to, tint] of [[0, left, good ? '#3fbf6f' : '#e8731c'], [left, wide, '#12233a']] as const) {
@@ -536,9 +538,11 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
         for (const [k, x] of [-1, 1].entries()) part(cords.current!, c * 2 + k, x * 0.65, 2.9, 0, self ? 0.001 : 1, 1, 1, 0, x * 0.5);
         c += 1;
       }
+      // Gerade zurückgekehrt: ein heller Schneeschild, an dem Bälle zerplatzen.
+      if (a.busy === 3) part(flashes.current!, f++, 0, 0.95, 0, 1.15);
       if (self) continue;
       if (a.umbrella && a.state === 'up') part(brollies.current!, b++, 0, 1.3, 0.8, 1, 1, 1, Math.PI / 2);
-      if (a.flash > 0) part(flashes.current!, f++, 0, 1, 0);
+      if (a.flash > 0 && a.busy !== 3) part(flashes.current!, f++, 0, 1, 0);
     }
     finish(rings.current!, r);
     finish(snow.current!, s);
@@ -733,7 +737,7 @@ function Storm({ store, map, area }: { store: ClientStore; map: MapSpec; area: A
     const view = store.view;
     if (!view) return;
     const st = view.storm;
-    wall.current!.visible = view.phase !== 'flight' && view.phase !== 'lobby';
+    wall.current!.visible = view.phase !== 'flight' && view.phase !== 'lobby' && !view.arena;
     border.current!.visible = wall.current!.visible && partial;
     wall.current!.position.set(st.x, wallY, st.z);
     wall.current!.scale.set(Math.max(0.1, st.r), 1, Math.max(0.1, st.r));
@@ -973,7 +977,9 @@ function Camera({ store, controller, map, cut, vr, shade }: { store: ClientStore
     last.current = true;
     // Steht etwas zwischen Figur und Kamera, werden die Bauten auf der Kameraseite aufgeschnitten, statt dass die Kamera heranspringt.
     const c = camera.position;
-    const hidden = !flying && (indoors || firstPart(map, target.x, target.y + 1.45, target.z, c.x, c.y, c.z, 0.3) !== null);
+    // In der Arena gehören die Bäume zum selben Netz und öffnen sich ebenso.
+    const wooded = map.arena !== undefined && (treeAt(map, c.x, c.z, 0.8) !== null || treeAt(map, (c.x + target.x) / 2, (c.z + target.z) / 2, 0.4) !== null);
+    const hidden = !flying && (indoors || wooded || firstPart(map, target.x, target.y + 1.45, target.z, c.x, c.y, c.z, 0.3) !== null);
     s.hold = hidden ? CUT_HOLD : Math.max(0, s.hold - dt);
     s.cut = Math.max(0, Math.min(1, s.cut + (s.hold > 0 ? dt : -dt) * 5));
     Object.assign(store.eye, { x: c.x, y: c.y, z: c.z, cut: s.cut });
@@ -1012,19 +1018,21 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
   void version;
   const cut = useMemo(cutMaterial, []);
   useEffect(() => () => cut.material.dispose(), [cut]);
+  cut.muster(!map.arena);
   const seen = props.store.view?.area;
   const area = useMemo<Area>(() => seen ?? areaOf(map), [map, seen?.x, seen?.z, seen?.w, seen?.d]);
   return (
     <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
       <color attach="background" args={['#bcd3e6']} />
       <fog attach="fog" args={['#bcd3e6', 90, 420]} />
-      <hemisphereLight args={['#ffffff', '#b4c6d6', 2]} />
-      <directionalLight position={[120, 200, 80]} intensity={1.1} />
+      <hemisphereLight args={['#dceaff', '#8494b0', 1.25]} />
+      <directionalLight position={[120, 110, 80]} intensity={2} color="#ffe9c4" />
+      <Himmel lies={(stand) => stand.horizont.set('#bcd3e6')} />
       <WorldVrBridge store={vr.store} />
       <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
       <ComfortShade levelRef={shade} />
       <Terrain map={map} store={props.store} />
-      <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />
+      {map.arena ? <Arena material={cut.material} /> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />
       <Things store={props.store} map={map} />

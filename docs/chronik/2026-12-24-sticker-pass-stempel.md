@@ -1,0 +1,1 @@
+**24.12.2026 – Aufkleber der Spiele auch im Pass.** Unter „Stempel“ und „Pokale“ zeigt der Pass im Aussehen „Sticker“ je Spiel denselben Aufkleber wie die Kachel statt des gemalten Wappens (`apps/web/src/console/pass/PassRewards.tsx`); „Schlicht“ bleibt wie bisher.

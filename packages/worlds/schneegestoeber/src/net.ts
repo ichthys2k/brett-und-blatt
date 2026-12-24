@@ -8,7 +8,7 @@
 import { bytesToText, textToBytes } from './bytes';
 import { botFor, createBots, botInputs, type BotMind } from './bot';
 import { ITEM_TYPES, type ItemType, type Rarity } from './items';
-import { MAP_IDS, mapById, type MapId } from './karten';
+import { ARENA_ID, MAP_IDS, mapById, type MapId } from './karten';
 import { GRAUKARTE_1KM, heightAt, type MapSpec } from './map';
 import { SLED_KINDS } from './schlitten';
 import { allied, createRound, stepRound, type RoundOptions } from './sim';
@@ -54,6 +54,9 @@ export interface RoundSetup {
 /** Spielart der Aufstellung; ein fehlendes Feld heißt „Klassisch“. */
 export const modeOf = (setup: RoundSetup): T.ModeId => setup.mode ?? 'klassisch';
 
+/** Karte, auf der diese Aufstellung spielt: die Arena hat ihre eigene. */
+export const mapFor = (setup: RoundSetup): MapSpec => mapById(modeOf(setup) === 'arena' ? ARENA_ID : setup.map)!;
+
 /** Platzzahlen, die eine Karte anbietet. */
 export const slotsOf = (map: MapSpec | undefined): readonly RoundSetup['slots'][] => SLOT_CHOICES.filter((n) => map?.rules?.slots?.includes(n) ?? true);
 /** Davon die, mit denen bei dieser Squad-Größe genug Squads zusammenkommen (`MapRules.minSquads`), mindestens aber die größte. */
@@ -70,16 +73,27 @@ export const coopPeople = (map: MapSpec | undefined): number => slotsOf(map).at(
 /**
  * Was wirklich gespielt wird. Gemeinsam gegen Bots gibt es nur Squads zu viert, und wenn das Team mehr als `COOP_TEAM_SHARE` der Plätze
  * belegt, wächst die Runde auf die nächste Größe, damit genug Bot-Squads bleiben. Verlangt die Karte mehr Squads (`MapRules.minSquads`),
- * wachsen die Plätze ebenso.
+ * wachsen die Plätze ebenso. In der Arena spielt jede Person für sich oder alle in zwei Teams (jede andere Squad-Größe als 1).
  */
 export function planOf(setup: RoundSetup, people: number): { mode: T.ModeId; squadSize: SquadSize; slots: RoundSetup['slots']; people: number } {
   const mode = modeOf(setup);
-  const map = mapById(setup.map);
+  const map = mapFor(setup);
+  if (mode === 'arena') {
+    const slots = slotsOf(map).find((n) => n >= setup.slots && n >= people) ?? slotsOf(map).at(-1)!;
+    return { mode, squadSize: setup.squadSize === 1 ? 1 : slots === 8 ? 4 : 8, slots, people: Math.min(people, slots) };
+  }
   const wanted = fitSlots(map, setup.slots, mode === 'koop' ? T.COOP_SQUAD : setup.squadSize);
   if (mode !== 'koop') return { mode, squadSize: setup.squadSize, slots: wanted, people: Math.min(people, wanted) };
   const team = Math.min(coopPeople(map), Math.max(1, Math.ceil(people / T.COOP_SQUAD)) * T.COOP_SQUAD);
   const slots = slotsOf(map).find((n) => n >= wanted && team <= n * T.COOP_TEAM_SHARE) ?? slotsOf(map).at(-1)!;
   return { mode, squadSize: T.COOP_SQUAD, slots, people: Math.min(people, team) };
+}
+
+/** Wechselt die Spielart: Die Arena beginnt klein und jeder für sich, danach gilt wieder die übliche Größe. */
+export function withMode(setup: RoundSetup, mode: T.ModeId): RoundSetup {
+  if (mode === modeOf(setup)) return setup;
+  if (mode === 'arena') return { ...setup, mode, squadSize: 1, slots: T.ARENA_SLOTS };
+  return modeOf(setup) === 'arena' ? { ...setup, mode, squadSize: DEFAULT_SETUP.squadSize, slots: DEFAULT_SETUP.slots } : { ...setup, mode };
 }
 
 export const DEFAULT_SETUP: RoundSetup = { squadSize: 1, botLevel: 'mittel', slots: 16, map: 'uracher-kessel' };
@@ -223,7 +237,7 @@ const merged = (before: Fields, patch: Fields): Fields => {
 /** Verbündete: wie Fremde, dazu Wärme, Restzeit im Schnee (auf 0,1 s) und Auftauen. Wer dahinter steckt, steht in `crew`. */
 const packFriend = (o: Friend): number[] => [...packStranger(o), o.warmth, d(o.snowT), ...(o.thaw ? [o.thaw.by, d(o.thaw.t)] : [])];
 const packStranger = (o: Stranger): number[] => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), o.umbrella ? 1 : 0, o.busy];
-const readStranger = (o: readonly number[]): Stranger => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1, busy: o[8] === 1 ? 1 : o[8] === 2 ? 2 : 0 });
+const readStranger = (o: readonly number[]): Stranger => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1, busy: o[8] === 1 ? 1 : o[8] === 2 ? 2 : o[8] === 3 ? 3 : 0 });
 /*
  * Schlitten in drei Listen, damit ein fahrender nicht alle stehenden mitschickt: vom eigenen Squad besetzte genau (für die Vorhersage),
  * fremde fahrende und stehende grob. Die Höhe fehlt, denn Schlitten stehen immer auf dem Gelände.
@@ -417,7 +431,11 @@ export class RoundHost {
 
   static create(setup: RoundSetup, roster: readonly RosterEntry[], seed: string): RoundHost {
     const plan = planOf(setup, roster.length);
-    return new RoundHost(createRound({ seed, mode: plan.mode, squadSize: plan.squadSize, botLevel: setup.botLevel, slots: plan.slots, map: mapById(setup.map)!, players: roster.slice(0, plan.people).map((r) => r.id) }));
+    const people = roster.slice(0, plan.people).map((r) => r.id);
+    // In der Arena verteilen sich die Menschen abwechselnd auf beide Teams, sonst füllen sie die Squads nacheinander.
+    const half = plan.slots / 2;
+    const players = plan.mode === 'arena' && plan.squadSize > 1 ? Array.from({ length: plan.slots }, (_, i) => people[(i % half) * 2 + Math.floor(i / half)] ?? '') : people;
+    return new RoundHost(createRound({ seed, mode: plan.mode, squadSize: plan.squadSize, botLevel: setup.botLevel, slots: plan.slots, map: mapFor(setup), players }));
   }
 
   figureOf(memberId: string): number {
@@ -438,7 +456,10 @@ export class RoundHost {
     for (const r of roster) {
       if (this.figureOf(r.id) >= 0) continue;
       // Gemeinsam gegen Bots nur im eigenen Team; ist dort alles besetzt, schaut die Person zu.
-      const free = this.state.figures.find((f) => !f.by && f.state !== 'out' && (this.state.allies === 0 || f.squad < this.state.allies));
+      const open = this.state.figures.filter((f) => !f.by && f.state !== 'out' && (this.state.allies === 0 || f.squad < this.state.allies));
+      // In der Arena kommt das Team mit weniger Menschen zuerst dran.
+      const crew = (squad: number): number => this.state.figures.filter((f) => f.squad === squad && f.by).length;
+      const free = this.state.mode === 'arena' ? open.sort((a, b) => crew(a.squad) - crew(b.squad) || a.id - b.id)[0] : open[0];
       if (!free) continue;
       free.by = r.id;
       this.bots = this.bots.filter((b) => b.id !== free.id);

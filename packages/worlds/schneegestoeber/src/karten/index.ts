@@ -1,15 +1,17 @@
 import { GRAUKARTE_1KM, type MapSpec } from '../map';
 import { ACHALM } from './achalm';
+import { ARENA_ID, arena } from './arena';
 import { LICHTENSTEIN } from './lichtenstein';
 import { URACHER_KESSEL } from './urach';
 
-export { ACHALM, LICHTENSTEIN, URACHER_KESSEL };
+export { ACHALM, ARENA_ID, LICHTENSTEIN, URACHER_KESSEL };
 
 /** Karten der Aufstellung, die erste ist der Standard. */
 export const MAPS = [URACHER_KESSEL, ACHALM, LICHTENSTEIN, GRAUKARTE_1KM] as const satisfies readonly MapSpec[];
 export type MapId = 'uracher-kessel' | 'achalm' | 'lichtenstein' | 'graukarte-1km';
 export const MAP_IDS: readonly MapId[] = ['uracher-kessel', 'achalm', 'lichtenstein', 'graukarte-1km'];
-export const mapById = (id: unknown): MapSpec | undefined => MAPS.find((m) => m.id === id);
+/** Karte zur Kennung. Die Arena steht nicht zur Wahl (sie gehört fest zu ihrer Spielart), lässt sich aber laden. */
+export const mapById = (id: unknown): MapSpec | undefined => (id === ARENA_ID ? arena().map : MAPS.find((m) => m.id === id));
 
 /** Pflichtvermerk für alle Karten mit Höhen aus dem Geländemodell des Landes. */
 export const LGL_SOURCE = 'Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (Geländemodell verkleinert und in der Höhe gestaucht)';

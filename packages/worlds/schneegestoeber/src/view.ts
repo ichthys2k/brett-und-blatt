@@ -1,3 +1,4 @@
+import { arenaView, guarded, type ArenaView } from './arena';
 import { allied, isWarm, teamSum } from './sim';
 import { heightAt, sightLine, type Area, type Box, type MapSpec } from './map';
 import * as T from './tuning';
@@ -8,11 +9,11 @@ import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, R
  * Nähe, Sturm, Abwürfe und Luftschiff immer. Gemeinsam gegen Bots dazu die Verbündeten überall. Kein Zufallszustand, kein Startwert, keine fremden Vorräte.
  */
 
-/** 0 = nichts, 1 = hilft, 2 = formt Schneebälle. */
-export type Busy = 0 | 1 | 2;
+/** 0 = nichts, 1 = hilft, 2 = formt Schneebälle, 3 = nach der Rückkehr noch geschützt (Arena). */
+export type Busy = 0 | 1 | 2 | 3;
 
 /** Was tut die Figur gerade mit den Händen? `helping` = Nummern der Figuren, die jemanden auftauen. */
-export const busyOf = (f: Figure, helping: ReadonlySet<number>): Busy => (helping.has(f.id) || f.redeemT > 0 ? 1 : f.packT > 0 ? 2 : 0);
+export const busyOf = (f: Figure, helping: ReadonlySet<number>): Busy => (guarded(f) ? 3 : helping.has(f.id) || f.redeemT > 0 ? 1 : f.packT > 0 ? 2 : 0);
 export const helpersOf = (figures: readonly Pick<Figure, 'thaw'>[]): Set<number> => new Set(figures.flatMap((f) => (f.thaw ? [f.thaw.by] : [])));
 
 export interface Stranger {
@@ -75,6 +76,8 @@ export interface SquadView {
   /** Squads, die noch dabei sind; gemeinsam gegen Bots nur die Bot-Squads. */
   squadsLeft: number;
   winner: number | null;
+  /** Restzeit und Punktestand, nur in der Arena. */
+  arena?: ArenaView;
 }
 
 /** Sieht eines der Augen den Punkt? Kästen, Geländerücken und Pulverwolken versperren die Sicht; `y` ist die Höhe des Punkts. */
@@ -165,5 +168,6 @@ export function viewFor(s: RoundState, squad: number): SquadView {
     squadCount: s.squads.length,
     squadsLeft: s.squads.filter((q) => q.place === 0 && q.id >= s.allies).length,
     winner: s.winner,
+    ...(s.mode === 'arena' ? { arena: arenaView(s) } : {}),
   };
 }

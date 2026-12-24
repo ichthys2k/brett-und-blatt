@@ -53,9 +53,10 @@ export function inDerStadt(hash: string, stadtId: string): boolean {
   return hash.startsWith(`#/welt/${stadtId}`);
 }
 
-/** 3D-Spiele außerhalb von `#/welt/`, die ihren Raum unter einer eigenen Adresse führen: Kennung → Adresse und Wortlaut. */
+/** 3D-Spiele, die ihren Raum unter einer anderen Adresse als `#/welt/<Kennung>` führen: Kennung → Adresse und Wortlaut. */
 const OWN_ROUTES: Readonly<Record<string, { href: (room: string) => string; ziel: string }>> = {
   minigolf: { href: paths.minigolfRoom, ziel: 'zum Minigolf' },
+  schneeball: { href: (room) => paths.worldRoom('schneegestoeber', room, { mode: 'arena' }), ziel: 'in die Schneeball-Arena' },
   rumpelpfad: { href: (room) => paths.obstacleRaceRoom(room), ziel: 'zum Rumpelpfad' },
 };
 

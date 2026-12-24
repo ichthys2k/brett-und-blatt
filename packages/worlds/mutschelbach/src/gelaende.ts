@@ -1,13 +1,12 @@
 import { landschaftsAnteil } from '@brett-und-blatt/weltbau';
 import { ALLE_BIOME } from './biome/index';
-import { hash2 } from './rng';
 import type { Relief } from './relief';
-import { bodenAt, type Boden } from './umland';
+import { artAus, bodenFelder, type Boden, type BodenFelder } from './umland';
 
 /*
  * Gelände-Netz aus dem Relief: Kacheln von `KACHEL` Metern, je mit einer Gitterweite (`step`) für die Entfernungsstufe.
- * Jedes Dreieck hat eigene Eckpunkte und eine Farbe (Low-Poly mit sichtbaren Facetten, passend zu Kenney); am Kachelrand hängt ein
- * „Röckchen“ nach unten, damit Kacheln mit verschiedener Gitterweite ohne Naht aneinanderstoßen. Rein, ohne three.
+ * Nachbardreiecke teilen ihre Eckpunkte; Farbe und Normale gehören zum Gitterpunkt, damit man die Dreiecke nicht sieht. Am Kachelrand
+ * hängt ein „Röckchen“ nach unten, damit Kacheln mit verschiedener Gitterweite ohne Naht aneinanderstoßen. Rein, ohne three.
  */
 
 /** Kantenlänge einer Gelände-Kachel in Metern. */
@@ -38,10 +37,20 @@ export function stufeFuer(entfernung: number): Stufe {
 }
 
 export interface KachelNetz {
-  /** x, y, z je Eckpunkt, drei Eckpunkte je Dreieck. */
+  /** x, y, z je Eckpunkt. */
   positions: Float32Array;
-  /** r, g, b (linear) je Eckpunkt. */
+  /** Normale je Eckpunkt, aus den Höhen ringsum: gleich an beiden Seiten einer Kachelgrenze. */
+  normals: Float32Array;
+  /** r, g, b (linear) der Bodenart je Eckpunkt. */
   colors: Float32Array;
+  /** Für die Mischung im Shader: die Farbe, die Wiese, Acker und Fels an diesem Punkt hätten, je r, g, b. */
+  wiese: Float32Array;
+  acker: Float32Array;
+  fels: Float32Array;
+  /** `BodenFelder` je Eckpunkt. */
+  felder: Float32Array;
+  /** Drei Eckpunkt-Nummern je Dreieck. */
+  indices: Uint16Array;
   dreiecke: number;
 }
 
@@ -71,14 +80,23 @@ function grundFarbe(boden: Boden, x: number, z: number): readonly [number, numbe
   return f;
 }
 
-function farbe(boden: Boden, h: number, licht: number, grund: readonly [number, number, number] = FARBEN[boden]): [number, number, number] {
+function farbe(boden: Boden, h: number, grund: readonly [number, number, number] = FARBEN[boden]): [number, number, number] {
   const [r, g, b] = grund;
   // Höhere Wiese etwas heller und gelber; Fels oben heller.
   const hoch = Math.min(1, Math.max(0, h / 60));
   const mixR = boden === 'wiese' ? r + 30 * hoch : boden === 'fels' ? r + 30 * hoch : r;
   const mixG = boden === 'wiese' ? g + 5 * hoch : boden === 'fels' ? g + 30 * hoch : g;
   const mixB = boden === 'fels' ? b + 30 * hoch : b;
-  return [linear(Math.min(255, mixR * licht)), linear(Math.min(255, mixG * licht)), linear(Math.min(255, mixB * licht))];
+  return [linear(Math.min(255, mixR)), linear(Math.min(255, mixG)), linear(Math.min(255, mixB))];
+}
+
+/** Farben von Sand und Weg (linear): sie ändern sich weder mit der Höhe noch mit der Landschaft. */
+export const SAND_FARBE: readonly [number, number, number] = farbe('sand', 0);
+export const WEG_FARBE: readonly [number, number, number] = farbe('weg', 0);
+
+/** Felder für vom Welt-Editor bemalten Boden: genau diese Art, alle anderen nicht. */
+function bemaltFelder(art: Boden): BodenFelder {
+  return [art === 'acker' ? 1 : -1, art === 'sand' ? 1 : -1, art === 'fels' ? 1 : -1, art === 'weg' ? 1 : -1];
 }
 
 /** Baut das Netz der Kachel `(cx, cz)` mit Gitterweite `step`. */
@@ -87,71 +105,79 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
   const x0 = cx * KACHEL;
   const z0 = cz * KACHEL;
   const w = n + 1;
-  const hoehe = new Float32Array(w * w);
-  for (let j = 0; j <= n; j += 1) for (let i = 0; i <= n; i += 1) hoehe[j * w + i] = relief.y(x0 + i * step, z0 + j * step);
+  // Höhen mit einer Reihe Rand, damit auch die Randpunkte ihre Normale aus beiden Nachbarn bekommen.
+  const b = n + 3;
+  const hoehe = new Float32Array(b * b);
+  for (let j = 0; j < b; j += 1) for (let i = 0; i < b; i += 1) hoehe[j * b + i] = relief.y(x0 + (i - 1) * step, z0 + (j - 1) * step);
+  // Erst das Gitter, dann je Randseite die unteren Punkte des Röckchens.
+  const punkte = w * w + 4 * w;
+  const positions = new Float32Array(punkte * 3);
+  const normals = new Float32Array(punkte * 3);
+  const colors = new Float32Array(punkte * 3);
+  const wiese = new Float32Array(punkte * 3);
+  const acker = new Float32Array(punkte * 3);
+  const fels = new Float32Array(punkte * 3);
+  const felder = new Float32Array(punkte * 4);
   const dreiecke = 2 * n * n + 8 * n;
-  const positions = new Float32Array(dreiecke * 9);
-  const colors = new Float32Array(dreiecke * 9);
-  const skirt = step * 0.9 + 0.6;
+  const indices = new Uint16Array(dreiecke * 3);
+
+  for (let j = 0; j <= n; j += 1) {
+    for (let i = 0; i <= n; i += 1) {
+      const p = j * w + i;
+      const x = x0 + i * step;
+      const z = z0 + j * step;
+      const q = (j + 1) * b + i + 1;
+      const h = hoehe[q]!;
+      const dx = (hoehe[q + 1]! - hoehe[q - 1]!) / (2 * step);
+      const dz = (hoehe[q + b]! - hoehe[q - b]!) / (2 * step);
+      const len = Math.hypot(dx, 1, dz);
+      positions.set([x, h, z], p * 3);
+      normals.set([-dx / len, 1 / len, -dz / len], p * 3);
+      // Vom Welt-Editor bemalter Boden behält seine Farbe, ohne Tönung der Landschaft.
+      const bemalt = relief.boden?.(x, z);
+      const f = bemalt ? bemaltFelder(bemalt) : bodenFelder(seed, x, z, h, Math.hypot(dx, dz), step);
+      const von = (art: Boden) => farbe(art, h, bemalt ? FARBEN[art] : grundFarbe(art, x, z));
+      const g = von('wiese');
+      const a = von('acker');
+      const s = von('fels');
+      const art = artAus(f);
+      wiese.set(g, p * 3);
+      acker.set(a, p * 3);
+      fels.set(s, p * 3);
+      felder.set(f, p * 4);
+      colors.set(art === 'wiese' ? g : art === 'acker' ? a : art === 'fels' ? s : art === 'sand' ? SAND_FARBE : WEG_FARBE, p * 3);
+    }
+  }
+
   let o = 0;
-  const tri = (
-    ax: number, ay: number, az: number,
-    bx: number, by: number, bz: number,
-    cxp: number, cy: number, czp: number,
-    col: readonly [number, number, number],
-  ): void => {
-    positions.set([ax, ay, az, bx, by, bz, cxp, cy, czp], o * 9);
-    for (let k = 0; k < 3; k += 1) colors.set(col, o * 9 + k * 3);
+  const tri = (a: number, c: number, d: number): void => {
+    indices.set([a, c, d], o * 3);
     o += 1;
-  };
-  const faceColor = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cxp: number, cy: number, czp: number): [number, number, number] => {
-    const ux = bx - ax;
-    const uy = by - ay;
-    const uz = bz - az;
-    const vx = cxp - ax;
-    const vy = cy - ay;
-    const vz = czp - az;
-    const nx = uy * vz - uz * vy;
-    const ny = uz * vx - ux * vz;
-    const nz = ux * vy - uy * vx;
-    const len = Math.hypot(nx, ny, nz) || 1;
-    const steigung = Math.sqrt(Math.max(0, 1 - (ny / len) ** 2)) / Math.max(0.05, Math.abs(ny / len));
-    const mx = (ax + bx + cxp) / 3;
-    const mz = (az + bz + czp) / 3;
-    const my = (ay + by + cy) / 3;
-    const licht = 0.94 + 0.12 * hash2(seed + 61, Math.round(mx * 4), Math.round(mz * 4));
-    // Vom Welt-Editor bemalter Boden behält seine Farbe.
-    const bemalt = relief.boden?.(mx, mz);
-    if (bemalt) return farbe(bemalt, my, licht);
-    const art = bodenAt(seed, mx, mz, my, steigung);
-    return farbe(art, my, licht, grundFarbe(art, mx, mz));
   };
   for (let j = 0; j < n; j += 1) {
     for (let i = 0; i < n; i += 1) {
-      const xa = x0 + i * step;
-      const xb = xa + step;
-      const za = z0 + j * step;
-      const zb = za + step;
-      const h00 = hoehe[j * w + i]!;
-      const h10 = hoehe[j * w + i + 1]!;
-      const h01 = hoehe[(j + 1) * w + i]!;
-      const h11 = hoehe[(j + 1) * w + i + 1]!;
+      const p = j * w + i;
       // Beide Dreiecke so gewunden, dass die Oberseite nach oben zeigt (gegen den Uhrzeigersinn von oben, y nach oben).
-      tri(xa, h00, za, xa, h01, zb, xb, h10, za, faceColor(xa, h00, za, xa, h01, zb, xb, h10, za));
-      tri(xb, h10, za, xa, h01, zb, xb, h11, zb, faceColor(xb, h10, za, xa, h01, zb, xb, h11, zb));
+      tri(p, p + w, p + 1);
+      tri(p + 1, p + w, p + w + 1);
     }
   }
-  // Röckchen an den vier Rändern: senkrechte Streifen, außen sichtbar von beiden Seiten (Material ist doppelseitig).
-  const rand = (ax: number, ay: number, az: number, bx: number, by: number, bz: number): void => {
-    const col = farbe('fels', ay, 0.9);
-    tri(ax, ay, az, bx, by, bz, ax, ay - skirt, az, col);
-    tri(bx, by, bz, bx, by - skirt, bz, ax, ay - skirt, az, col);
-  };
-  for (let i = 0; i < n; i += 1) {
-    rand(x0 + i * step, hoehe[i]!, z0, x0 + (i + 1) * step, hoehe[i + 1]!, z0);
-    rand(x0 + i * step, hoehe[n * w + i]!, z0 + KACHEL, x0 + (i + 1) * step, hoehe[n * w + i + 1]!, z0 + KACHEL);
-    rand(x0, hoehe[i * w]!, z0 + i * step, x0, hoehe[(i + 1) * w]!, z0 + (i + 1) * step);
-    rand(x0 + KACHEL, hoehe[i * w + n]!, z0 + i * step, x0 + KACHEL, hoehe[(i + 1) * w + n]!, z0 + (i + 1) * step);
-  }
-  return { positions, colors, dreiecke: o };
+  // Röckchen an den vier Rändern: senkrechte Streifen mit Farbe und Licht des Randes, sonst blitzt an der Naht ein Strich.
+  const skirt = step * 0.9 + 0.6;
+  const seiten: ((i: number) => number)[] = [(i) => i, (i) => n * w + i, (i) => i * w, (i) => i * w + n];
+  seiten.forEach((oben, seite) => {
+    const unten = w * w + seite * w;
+    for (let i = 0; i <= n; i += 1) {
+      const von = oben(i);
+      const nach = unten + i;
+      for (const feld of [positions, normals, colors, wiese, acker, fels]) feld.copyWithin(nach * 3, von * 3, von * 3 + 3);
+      felder.copyWithin(nach * 4, von * 4, von * 4 + 4);
+      positions[nach * 3 + 1]! -= skirt;
+    }
+    for (let i = 0; i < n; i += 1) {
+      tri(oben(i), oben(i + 1), unten + i);
+      tri(oben(i + 1), unten + i + 1, unten + i);
+    }
+  });
+  return { positions, normals, colors, wiese, acker, fels, felder, indices, dreiecke: o };
 }

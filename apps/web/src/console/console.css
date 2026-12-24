@@ -1887,6 +1887,12 @@
   border-radius: var(--kns-radius);
 }
 
+/* Aussehen „Sticker“: Der Aufkleber steht frei im Feld, nicht beschnitten. */
+:root[data-shell='console'][data-look='sticker'] .kns-stamp-crest img,
+:root[data-shell='console'][data-look='sticker'] .kns-shelf-crest {
+  object-fit: contain;
+}
+
 :root[data-shell='console'] .kns-stamp-none {
   filter: grayscale(1);
   opacity: 0.4;

@@ -244,7 +244,7 @@ export const BOT_TUNE: Readonly<Record<'leicht' | 'mittel' | 'schwer', BotTune>>
  * Was eine Spielart anders macht, steht hier als Daten; alles Übrige gilt für alle. „Klassisch“ zeigt nur auf die Werte oben, damit
  * sich die bisherige Runde nicht ändert (`test/klassisch.test.ts`).
  */
-export const MODE_IDS = ['klassisch', 'kurz', 'koop'] as const;
+export const MODE_IDS = ['klassisch', 'kurz', 'koop', 'arena'] as const;
 export type ModeId = (typeof MODE_IDS)[number];
 
 /** Näher als so weit formen Bots vor Fremden keinen Ball, im engen Kreis (`tightFrom`) erst ganz dicht nicht mehr. */
@@ -322,6 +322,15 @@ export const MODES: Readonly<Record<ModeId, ModeTune>> = {
     unjam: true,
     hint: 'Alle am Tisch sind ein Team gegen Bot-Squads. Geschafft ist es, wenn zuletzt noch jemand von euch dabei ist.',
   },
+  arena: {
+    ...CLASSIC,
+    name: 'Arena',
+    hint: 'Schneeballschlacht im engen Schneekessel: vier Minuten, kein Sturm. Wer eingeschneit wird, ist gleich wieder da.',
+    flight: 0,
+    section: () => ({ size: Infinity, places: 0 }),
+    returnSteps: 0,
+    tightFrom: 0,
+  },
 };
 export const isMode = (v: unknown): v is ModeId => MODE_IDS.includes(v as ModeId);
 /** Werte der Spielart; ein fehlendes oder unbekanntes Feld (älterer Client) gilt als „Klassisch“. */
@@ -364,3 +373,19 @@ export const coopStart = (teamSquads: number, squads: number, people: number): {
   teamSquads > 1 ? { team: 0, foes: COOP_FOES[squads]?.[teamSquads - 2] ?? EVEN_FOES } : { team: squads > 4 ? 5 : squads > 2 ? (people > COOP_FEW ? 3 : 4) : 0, foes: EVEN_FOES };
 /** Höchstens dieser Anteil der Plätze gehört dem Team, damit genug Bot-Squads bleiben. */
 export const COOP_TEAM_SHARE = 0.75;
+
+/* ---- Arena ---- */
+export const ARENA_SECONDS = 240;
+/** So lange liegt man eingeschneit, danach geht es an einem Startpunkt weiter. */
+export const ARENA_BACK_SECONDS = 4;
+/** So lange prallen danach Schneebälle ab; wer selbst wirft, gibt den Schutz auf. */
+export const ARENA_GUARD_SECONDS = 2.5;
+export const ARENA_BALLS = 6;
+/** Im Getümmel geht das Formen schneller, sonst stehen alle nur und pressen Schnee. */
+export const ARENA_PACK_SECONDS = 0.55;
+export const packSeconds = (mode: ModeId): number => (mode === 'arena' ? ARENA_PACK_SECONDS : PACK_SECONDS);
+/** Zuerst liegt etwas auf jedem Fundplatz; geholte Funde ersetzt der Zufall im Abstand von so vielen Sekunden. */
+export const ARENA_REFILL_SECONDS = 9;
+/** Gleitschirm und Glöckchen nützen auf so engem Raum nichts. */
+export const ARENA_NO_ITEMS = ['glider', 'bell'] as const;
+export const ARENA_SLOTS = 8 as const;
