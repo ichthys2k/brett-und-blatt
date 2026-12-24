@@ -11,10 +11,14 @@ import { EINGANG, GOLFPARK, PARK_START, abschlagPlatz, bahnAn, bahnOrt, imPark, 
 import { abschlagen, istGolfEreignis, kartenZeilen, nachSchlag, naechsteBahn, neueRunde, rundeFertig } from '../src/golf/runde';
 import { TAKT_MAX, istSchlag, rastern, rechneSchlag, type Schlag } from '../src/golf/schlag';
 import { ladeKraft } from '../src/golf/spiel';
+import { bootsRunde } from '../src/boot';
+import { GASTHOF_PLAETZE, gasthof } from '../src/gasthof';
 import { greifHorste } from '../src/greifen';
+import { Kollision } from '../src/kollision';
 import { baueNebenTore } from '../src/nebenwelt/tore';
 import { ORTE } from '../src/orte';
 import { isValidMutschelEvent } from '../src/sozial';
+import { STEMPEL_LAENDER, STEMPEL_REICHWEITE } from '../src/stempel';
 import { TORE } from '../src/stadt';
 import { buildWelt } from '../src/welt';
 import { loese } from './golfloeser';
@@ -124,6 +128,30 @@ describe('Minigolf-Park in der Stadtwelt', () => {
     for (const p of [...ORTE, ...TORE, ...greifHorste(welt)]) expect(imPark(p.x, p.z, 2)).toBe(false);
     expect(ALLE_BIOME.length).toBeGreaterThan(0);
     for (const s of bauSperren().filter((r) => r.name !== 'Minigolf-Park')) expect(trifft(s), s.name).toBe(false);
+  });
+
+  it('berührt weder Gasthof noch Boot noch Stempelstellen, auch nicht deren Ausweichplätze', () => {
+    // Verbaut man einen Platz nach dem anderen, kommt jeder Ausweichplatz des Gasthofs einmal dran.
+    let w = welt;
+    let plaetze = 0;
+    for (let g = gasthof(w); g; g = gasthof(w)) {
+      plaetze += 1;
+      for (const b of g.blocker) expect(trifft(b), JSON.stringify(b)).toBe(false);
+      for (const t of g.teile) {
+        const b = placementBox(t);
+        expect(trifft({ x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2] }), `${t.model} ${t.pos.join()}`).toBe(false);
+      }
+      for (const p of [g.tafel, ...g.gaeste]) expect(imPark(p.x, p.z, 3)).toBe(false);
+      const blocker = [...w.blocker, { x0: g.x - 3, z0: g.z - 5, x1: g.x + 9, z1: g.z + 5, from: 'editor', y0: g.y - 1, y1: g.y + 6 }];
+      const teile = [...w.teile, { kit: 'fantasy-town-kit', model: 'wall-block', pos: [g.x, g.y, g.z] as [number, number, number], scale: [6, 6, 6] as [number, number, number], from: 'editor' }];
+      w = { ...w, blocker, teile, kollision: new Kollision(blocker) };
+    }
+    expect(plaetze).toBe(GASTHOF_PLAETZE.length);
+    for (const l of STEMPEL_LAENDER) for (const [x, z] of l.plaetze) expect(imPark(x, z, STEMPEL_REICHWEITE), l.id).toBe(false);
+    for (const steg of [true, false]) {
+      const runde = bootsRunde(welt, steg)!;
+      for (const [x, z] of [...runde.punkte, [runde.steg[0], runde.steg[2]] as const]) expect(imPark(x, z, 5), `${x},${z}`).toBe(false);
+    }
   });
 
   it('hält die Bahnen auseinander, damit niemand im Weg steht', () => {

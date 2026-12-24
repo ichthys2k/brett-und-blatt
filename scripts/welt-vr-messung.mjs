@@ -169,7 +169,7 @@ function checkBudget(label, sum) {
 }
 
 /** Stadt Mutschelbach (#2161): Stellen (x, z, Kameradrehung), an denen die Welt gemessen wird. */
-const STADT_STELLEN = { start: null, markt: [0, 6], glockenlauf: [17, -21], minigolf: [-24, -78], brettgasse: [-27, -27], portalplatz: [33, 33], mauer: [0, 70], umland: [0, 200], bruecke: [0, 258], bucht: [-55, 255], biber: [-95, 243], wiese: [45, 312], brueckenhaus: [-14, 248], rutsche: [-58, 254], seerosen: [-34, 262], steg: [40, 270], buche: [-222, -170], koehler: [-318, -240], sonne: [-232, 140], obst: [182, 104], horst: [426, 696], abflug: [415, 628], alb: [-234, 1060], pass: [-200, 1590], passhang: [-200, 1690], savanne: [-190, 1880], lager: [-168, 2100], wasserloch: [-118, 2210], elefanten: [-52, 2208], giraffen: [-262, 2210], affenfelsen: [-352, 2396], loewen: [-196, 2440], savanneost: [36, 2408], savannesued: [-100, 2676], hoehlentor: [-78, 506], schrumpftor: [152, 118], hoehle: [3600, 14], hoehlendom: [3597, -6], grotte: [3618, -18], hoehlensee: [3581, -17], miniatur: [3600, 618], miniaturmitte: [3600, 600], miniaturteich: [3608, 592] };
+const STADT_STELLEN = { start: null, markt: [0, 6], glockenlauf: [17, -21], minigolf: [-24, -78], golftor: [-11.3, -69], nordtor: [0, -66], nordstrasse: [0, -52], brettgasse: [-27, -27], portalplatz: [33, 33], mauer: [0, 70], umland: [0, 200], bruecke: [0, 258], bucht: [-55, 255], biber: [-95, 243], wiese: [45, 312], brueckenhaus: [-14, 248], rutsche: [-58, 254], seerosen: [-34, 262], steg: [40, 270], buche: [-222, -170], koehler: [-318, -240], sonne: [-232, 140], obst: [182, 104], horst: [426, 696], abflug: [415, 628], alb: [-234, 1060], pass: [-200, 1590], passhang: [-200, 1690], savanne: [-190, 1880], lager: [-168, 2100], wasserloch: [-118, 2210], elefanten: [-52, 2208], giraffen: [-262, 2210], affenfelsen: [-352, 2396], loewen: [-196, 2440], savanneost: [36, 2408], savannesued: [-100, 2676], hoehlentor: [-78, 506], schrumpftor: [152, 118], hoehle: [3600, 14], hoehlendom: [3597, -6], grotte: [3618, -18], hoehlensee: [3581, -17], miniatur: [3600, 618], miniaturmitte: [3600, 600], miniaturteich: [3608, 592] };
 
 /** Kopf um die Hochachse drehen (Grad). */
 async function turnHead(page, deg) {
@@ -782,6 +782,8 @@ try {
     await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);
     if (stadt) {
       const result = await messeStadt(page, errors);
+      // Erst alle Werte zeigen, dann prüfen: Sonst verdeckt die erste Überschreitung den Rest.
+      for (const [name, sum] of Object.entries(result.stellen)) console.log(`mutschelbach (${name}): ${sum.weltAufrufeJeAuge} Aufrufe, ${sum.weltDreieckeJeAuge} Dreiecke je Auge`);
       for (const [name, sum] of Object.entries(result.stellen)) checkBudget(`mutschelbach (${name})`, sum);
       checkBudget('mutschelbach (Tafel offen)', result.mitTafel);
       assert(errors.length === 0, `${world}: Fehler ${errors.join(' | ')}`);
