@@ -9,7 +9,7 @@ import type { KartenStil, Rgb } from './stil';
 const css = (c: Rgb, a = 1): string => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a})`;
 const heller = (c: Rgb, f: number): Rgb => [Math.min(255, c[0] * f), Math.min(255, c[1] * f), Math.min(255, c[2] * f)];
 
-const REIHE: Readonly<Record<KartenDing['art'], number>> = { strasse: 0, bretter: 1, fels: 2, mauer: 3, dach: 4, zelt: 5, kaktus: 6, baum: 7 };
+const REIHE: Readonly<Record<KartenDing['art'], number>> = { parzelle: 0, strasse: 0, bretter: 1, fels: 2, mauer: 3, dach: 4, zelt: 5, kaktus: 6, baum: 7 };
 
 function maleDinge(ctx: CanvasRenderingContext2D, a: Ausschnitt, dinge: KartenDing[], stil: KartenStil): void {
   const px = (x: number) => (x - a.x0) / a.mpp;
@@ -27,6 +27,13 @@ function maleDinge(ctx: CanvasRenderingContext2D, a: Ausschnitt, dinge: KartenDi
           const s = 0.8 / a.mpp;
           for (let i = 0; i < w / s; i += 1) for (let j = (i % 2) / 2; j < h / s; j += 1) ctx.fillRect(x + i * s + s * 0.1, z + j * s + s * 0.1, s * 0.35, s * 0.3);
         }
+      } else if (d.art === 'parzelle') {
+        // Abgesteckt mit Pflöcken und Leine.
+        ctx.fillStyle = css([150, 112, 66], 0.16);
+        ctx.fillRect(x, z, w, h);
+        ctx.strokeStyle = css([128, 94, 56], 0.8);
+        ctx.lineWidth = Math.min(1.5, Math.max(0.6, 0.25 / a.mpp));
+        ctx.strokeRect(x, z, w, h);
       } else if (d.art === 'bretter') {
         ctx.fillStyle = css([150, 110, 68]);
         ctx.fillRect(x, z, w, h);

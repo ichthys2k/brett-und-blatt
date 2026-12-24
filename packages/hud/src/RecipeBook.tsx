@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { AmountBar } from './AmountBar';
 import { HudIconView } from './HudIconView';
 import { neighbour } from './InventoryGrid';
-import { MAX_CRAFT_TIMES, craftEta, defOf, recipeSeconds, type CraftQueue, type ItemDef, type ItemId, type RecipeDef } from './light';
+import { MAX_CRAFT_TIMES, craftEta, defOf, recipeSeconds, type CraftQueue, type HudIcon, type ItemDef, type ItemId, type RecipeDef } from './light';
 
 /*
  * Rezeptbuch (Abschnitt 5, H4 #1807; Plan „Inventar und Crafting“, Etappe 3): Rezepte als Bildkacheln, darüber das gewählte
@@ -57,6 +57,31 @@ function nameOf(items: readonly ItemDef[], item: ItemId, count: number): string 
   return count === 1 ? (def?.name ?? item) : (def?.plural ?? def?.name ?? item);
 }
 
+/** Abstand zweier Bilder der sich drehenden Vorschau (ms). */
+const TURN_EVERY_MS = 125;
+
+/** Ergebnis eines Rezepts: dreht sich, wenn das Symbol Drehbilder hat und Bewegung erwünscht ist. */
+function TurningIcon({ icon }: { icon: HudIcon | undefined }) {
+  const turn = icon?.kind === 'image' ? icon.turn : undefined;
+  const src = icon?.kind === 'image' ? icon.src : null;
+  const [frame, setFrame] = useState<string | null>(null);
+  useEffect(() => {
+    setFrame(null);
+    if (!turn || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const frames = turn();
+    if (frames.length < 2) return undefined;
+    let i = 0;
+    const timer = window.setInterval(() => {
+      i = (i + 1) % frames.length;
+      setFrame(frames[i]!);
+    }, TURN_EVERY_MS);
+    return () => window.clearInterval(timer);
+    // `src` steht für den Gegenstand: `turn` ist bei jedem Zeichnen eine neue Funktion.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+  return <HudIconView icon={frame && icon?.kind === 'image' ? { ...icon, src: frame } : icon} />;
+}
+
 /** Erst nach dieser Haltezeit (ms) beginnt das Nacheinander-Herstellen. */
 const HOLD_DELAY_MS = 450;
 const HOLD_EVERY_MS = 280;
@@ -79,10 +104,14 @@ export function RecipeBook({ recipes, items, have, stations = [], near = [], onC
     if (times > Math.max(1, max)) setTimes(Math.max(1, max));
   }, [max, times]);
 
-  // Das gewählte Rezept steht oben in der Spalte: dorthin rollen.
+  // Das gewählte Rezept steht oben in der Spalte: dorthin rollen. Wer mit Steuerkreuz oder Tasten gewählt hat, landet
+  // gleich auf „Herstellen“ und muss nicht erst durch alle Kacheln zurück.
   const detail = useRef<HTMLDivElement>(null);
+  const toCraft = useRef(false);
   useEffect(() => {
     detail.current?.scrollIntoView({ block: 'nearest' });
+    if (toCraft.current) detail.current?.querySelector<HTMLButtonElement>('[data-hud-craft]:not(:disabled)')?.focus();
+    toCraft.current = false;
   }, [chosen]);
 
   // Gedrückt halten: eins nach dem anderen, bis losgelassen wird oder etwas fehlt.
@@ -141,7 +170,7 @@ export function RecipeBook({ recipes, items, have, stations = [], near = [], onC
               →
             </span>
             <div className="hud-recipe-result">
-              <HudIconView key={made} icon={defOf(items, out.item)?.icon} />
+              <TurningIcon key={made} icon={defOf(items, out.item)?.icon} />
               <strong>
                 {out.count}× {recipe.name}
               </strong>
@@ -194,7 +223,9 @@ export function RecipeBook({ recipes, items, have, stations = [], near = [], onC
               aria-label={`${r.name}: ${needs}. ${block ?? 'Geht.'}`}
               data-hud-rezept={r.id}
               onKeyDown={keyDown}
-              onClick={() => {
+              onClick={(event) => {
+                // `detail` 0: nicht mit Zeiger oder Finger ausgelöst.
+                toCraft.current = event.detail === 0 && r.id !== chosen;
                 setChosen(r.id);
                 setTimes(1);
               }}

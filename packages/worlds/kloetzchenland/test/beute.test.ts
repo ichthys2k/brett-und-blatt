@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadWorldInventory, saveWorldInventory, setInventoryWritable } from '@brett-und-blatt/hud/store';
 import { BEUTE_KEY, BEUTE_MAX, BeuteZettel, EigeneBeute, beuteEnabled, parseBeute } from '../src/beute';
+import { fundTonleiter } from '../src/ui/beuteBridge';
 import { groundModel } from '../src/bodenmodelle';
 import { ITEM_KEYS, collectDrops, countOf, createKreislaufState, type Drop, type ItemKey } from '../src/kreislauf';
 import { WORLD_ID, loadKreislaufWithInventory, saveKreislaufWithInventory } from '../src/inventar';
@@ -153,5 +154,17 @@ describe('Modelle am Boden', () => {
     expect(groundModel('treppe-planken')).toHaveLength(2);
     expect(groundModel('unbekannt')).toHaveLength(1);
     expect(createKreislaufState().beutel).toEqual({});
+  });
+});
+
+describe('Tonleiter beim Aufsammeln', () => {
+  it('steigt bei Funden in rascher Folge und beginnt nach einer Pause unten', () => {
+    const hoehe = fundTonleiter();
+    expect(hoehe(0)).toBe(1);
+    expect(hoehe(200)).toBeCloseTo(2 ** (1 / 12));
+    expect(hoehe(400)).toBeCloseTo(2 ** (2 / 12));
+    expect(hoehe(5000)).toBe(1);
+    for (let i = 1; i < 30; i += 1) hoehe(5000 + i * 100);
+    expect(hoehe(8000)).toBeCloseTo(2 ** (9 / 12));
   });
 });

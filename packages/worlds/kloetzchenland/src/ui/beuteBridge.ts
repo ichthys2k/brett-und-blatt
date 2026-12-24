@@ -34,6 +34,20 @@ export interface ItemsBridge {
   aimed: ItemEntry | null;
 }
 
+/** Pause, nach der die Tonleiter beim Aufsammeln wieder unten beginnt (ms). */
+const FOLGE_MS = 1500;
+
+/** Zählt Funde in rascher Folge und gibt je Fund die Abspielgeschwindigkeit (Tonhöhe): jeder einen Halbton höher, höchstens eine Sexte. */
+export function fundTonleiter(): (now: number) => number {
+  let stufe = 0;
+  let last = -Infinity;
+  return (now) => {
+    stufe = now - last <= FOLGE_MS ? Math.min(stufe + 1, 9) : 0;
+    last = now;
+    return 2 ** (stufe / 12);
+  };
+}
+
 /** „3× Holz: aufheben“ für das Ereignisband. */
 export function aimedLabel(entry: ItemEntry | null | undefined): string | null {
   if (!entry) return null;
@@ -58,7 +72,7 @@ interface Options {
   connection: Connection | null | undefined;
   viewer: () => ItemViewer;
   ownColor: string;
-  onSound?: ((name: 'stein-setzen' | 'block-setzen', opts?: { volume?: number }) => void) | undefined;
+  onSound?: ((name: 'stein-setzen' | 'block-setzen', opts?: { volume?: number; rate?: number }) => void) | undefined;
   onNotice: (text: string, kind: 'success' | 'info') => void;
 }
 
@@ -95,11 +109,12 @@ export function useBeute({ kreislauf, room, connection, viewer, ownColor, onSoun
       },
       calm,
     });
+    const hoehe = fundTonleiter();
     const tell = (drops: readonly Drop[]) => {
       if (drops.length === 0) return;
       // Aufheben klingt nach dem Material (Stein oder weich).
       const block = ITEM_BLOCK[drops[0]!.item];
-      live.current.onSound?.(setzKlangOf(block === undefined ? null : getVoxelBlockDef(block).key), { volume: 0.5 });
+      live.current.onSound?.(setzKlangOf(block === undefined ? null : getVoxelBlockDef(block).key), { volume: 0.5, rate: hoehe(performance.now()) });
       live.current.onNotice(`Gefunden: ${foundText(drops)}`, 'success');
     };
     const base = {

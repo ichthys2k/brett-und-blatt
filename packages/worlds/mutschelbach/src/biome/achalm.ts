@@ -7,6 +7,7 @@ import type { WorldSensorSpec } from '@brett-und-blatt/physik3d/character';
 import { namensSchild, type Biom, type Ort } from '../biome';
 import { ACHALM } from '../geografie';
 import { ACHALM_KUPPE } from '../relief';
+import { ACHALM_SCHICHTEN, gipfelrast, kalkfels, schaeferkarren, weinberg } from './albBauten';
 
 const HORSTE = [
   { id: 'west', x: 420, z: 690 },
@@ -70,9 +71,22 @@ export const ACHALM_BIOM: Biom = {
         return { model: art < 0.12 ? 'grass_leafs' : art < 0.2 ? 'plant_bushSmall' : art < 0.27 ? 'stone_smallFlatA' : 'flower_purpleA', scale: 2.4 + w(5) * 1.4 };
       },
     },
+    ...ACHALM_SCHICHTEN,
   ],
-  orte: HORSTE.map(horst),
+  orte: [
+    ...HORSTE.map(horst),
+    weinberg(516, 712),
+    schaeferkarren(390, 548),
+    gipfelrast(470, 668),
+    kalkfels('fels-suedwest', 404, 710, 7, 9, 5),
+    kalkfels('fels-ost', 554, 632, 7, 10, 5),
+    kalkfels('fels-suedost', 552, 680, 6, 8, 5),
+    kalkfels('fels-nord', 500, 560, 6, 9, 5),
+    kalkfels('fels-nordwest', 392, 610, 6, 8, 5),
+    kalkfels('fels-sued', 472, 716, 5, 7, 5),
+  ],
   schilder: [
+    namensSchild('weinberg', 'Weinberg', 'Reben am Südhang', 494, 732, 0),
     namensSchild('achalm', 'Achalm', 'Horste und Bergvögel', 430, 524, 250),
     { ...namensSchild('abflug', 'Abflug', 'Springen und Sprungtaste halten', ACHALM.x - 55, ACHALM.z - 15, 270), stil: '#4f7fc4' },
   ],

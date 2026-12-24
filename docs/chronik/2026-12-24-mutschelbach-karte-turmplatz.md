@@ -1,0 +1,1 @@
+**24.12.2026 – Mutschelbach: Turmplatz und Feldflur auf der Weltkarte.** Der Turmplatz hat jetzt ein eigenes Zeichen mit Namen, Sockeln und Tafel und steht auch als Ortsname unter der Karte; in der Feldflur sind die freien Parzellen als abgesteckte Felder eingezeichnet (`packages/worlds/mutschelbach/src/karte/objekte.ts`, `malen.ts`, `namen.ts`, `ansicht.ts`).

@@ -727,6 +727,12 @@ export function createBots(s: RoundState): BotMind[] {
   return s.figures.filter((f) => !f.by).map((f) => botFor(s, f));
 }
 
+/** Außerhalb des nächsten Sturmkreises rennen auch Bots. */
+function hurry(s: RoundState, f: Figure, input: FigureInput): FigureInput {
+  const next = s.storm.next;
+  return input.move && f.state === 'up' && Math.hypot(f.x - next.x, f.z - next.z) > next.r ? { ...input, sprint: true } : input;
+}
+
 /** Eingaben aller Bots für den nächsten Schritt; die Sicht wird je Squad höchstens einmal berechnet. */
 export function botInputs(s: RoundState, bots: readonly BotMind[]): Inputs {
   const out: Record<number, FigureInput> = {};
@@ -742,7 +748,7 @@ export function botInputs(s: RoundState, bots: readonly BotMind[]): Inputs {
         : s.tick >= mind.nextThink ||
           s.balls.some((b) => b.id > mind.dodged && b.squad !== f.squad && Math.abs(b.x - f.x) < 12 && Math.abs(b.z - f.z) < 12 && (f.x - b.x) * b.vx + (f.z - b.z) * b.vz > 0);
     if (!busy) {
-      out[mind.id] = follow(mind, f, sledOf(s.sleds, f), s.tick);
+      out[mind.id] = hurry(s, f, follow(mind, f, sledOf(s.sleds, f), s.tick));
       continue;
     }
     let view = views.get(f.squad);
@@ -750,7 +756,7 @@ export function botInputs(s: RoundState, bots: readonly BotMind[]): Inputs {
       view = viewFor(s, f.squad);
       views.set(f.squad, view);
     }
-    out[mind.id] = botInput(view, mind);
+    out[mind.id] = hurry(s, f, botInput(view, mind));
   }
   return out;
 }

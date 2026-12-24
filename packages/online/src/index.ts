@@ -107,6 +107,7 @@ export { LEAD_GRANTABLE, ORG_ROLES, ROLE_CAPABILITIES, canGrantRole, isOrgRole, 
 export { CAPABILITIES, can, roomCapabilities, tournamentCapabilities, type Capability, type TournamentRole } from './capabilities';
 export * from './classroom';
 export * from './speedrun';
+export * from './own';
 export * from './rank';
 export * from './worldSlots';
 export * from './public-library';

@@ -23,7 +23,8 @@ export type HudIcon =
   | { kind: 'item'; name: string }
   /** `mask`: Bild nur als Form, gefüllt mit der Textfarbe des Umfelds (Strichsymbole passen sich dem hellen und dunklen Aussehen an). */
   /** `color`: Ersatzfarbe für Flächen ohne Bild (VR-Tafeln, Reaktionsrad). */
-  | { kind: 'image'; src: string; mask?: boolean; color?: string };
+  /** `turn`: Bilder einer vollen Drehung, erst bei Bedarf gezeichnet (Vorschau im Rezeptbuch). */
+  | { kind: 'image'; src: string; mask?: boolean; color?: string; turn?: () => readonly string[] };
 
 export interface ItemDef {
   id: ItemId;
