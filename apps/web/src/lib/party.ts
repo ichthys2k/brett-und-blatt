@@ -10,6 +10,7 @@ import { createRoom, GAME_SERVER } from './online';
 import { figureForRoom } from './figureStore';
 import { setPendingRoomGame } from './pendingRoomGame';
 import { partyFollow, partyHref, partyZiel, inDerStadt } from './partyFollow';
+import { setReloadHold } from './reloadHold';
 import { navigate, paths } from './router';
 import { LOBBY_WORLD_ID } from './worlds';
 import { storage } from './storage';
@@ -28,6 +29,10 @@ export interface PartyState {
 
 const CODE_KEY = 'brett-und-blatt:party';
 const KEY_KEY = 'brett-und-blatt:party-schluessel';
+/** Nur für diesen Tab (sessionStorage): Das Mikrofon war in dieser Party an und kommt nach einem Neuladen wieder. */
+const VOICE_KEY = 'brett-und-blatt:party-stimme';
+/** TURN-Zugangsdaten gelten vier Stunden; eine lange Party holt vorher neue. */
+const ICE_REFRESH_MS = 3 * 60 * 60_000;
 /** Verzögerung, mit der die anderen dem Gehen der Leitung folgen: Die Leitung soll zuerst im Raum sein und dort die Leitung werden. */
 const FOLLOW_DELAY_MS = 1500;
 const NO_VOICE: VoiceState = { joined: false, muted: false, silenced: [], speaking: [], error: null };
@@ -45,6 +50,23 @@ function writeItem(key: string, value: string | null): void {
     else window.localStorage.setItem(key, value);
   } catch {
     // Speicher gesperrt: die Party gilt dann nur bis zum Neuladen.
+  }
+}
+
+function readVoiceWish(code: string): { muted: boolean } | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(VOICE_KEY) ?? 'null') as { code?: string; muted?: boolean } | null;
+    return saved?.code === code ? { muted: saved.muted === true } : null;
+  } catch {
+    return null;
+  }
+}
+function writeVoiceWish(wish: { code: string; muted: boolean } | null): void {
+  try {
+    if (wish) window.sessionStorage.setItem(VOICE_KEY, JSON.stringify(wish));
+    else window.sessionStorage.removeItem(VOICE_KEY);
+  } catch {
+    // Speicher gesperrt: nach einem Neuladen schaltet man das Mikrofon selbst wieder ein.
   }
 }
 
@@ -68,6 +90,9 @@ class PartyService {
   private voice: VoiceChat | null = null;
   private stopVoiceWatch: (() => void) | null = null;
   private lastRoom: string | null = null;
+  /** Neu verbunden: Der Server weiß nichts mehr vom Mikrofon und muss es wieder erfahren. */
+  private announceVoiceNext = false;
+  private iceTimer: number | undefined;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -135,11 +160,14 @@ class PartyService {
     this.send({ type: 'leave' });
     this.close();
     writeItem(CODE_KEY, null);
+    writeVoiceWish(null);
     this.set({ code: null, status: 'none', view: null, error: null, voice: NO_VOICE });
   }
 
   private close(): void {
     window.clearTimeout(this.retryTimer);
+    window.clearInterval(this.iceTimer);
+    setReloadHold('party', false);
     this.stopVoiceWatch?.();
     this.stopVoiceWatch = null;
     this.voice?.dispose();
@@ -164,6 +192,7 @@ class PartyService {
     ws.onopen = () => {
       opened = true;
       this.retries = 0;
+      this.announceVoiceNext = true;
       const profile = storage.loadProfile();
       ws.send(JSON.stringify({ type: 'hello', key: partyKey(), name: profile?.name || 'Gast', avatar: profile?.avatar ?? '', ...(figureForRoom() ? { figure: figureForRoom() } : {}) }));
     };
@@ -192,6 +221,7 @@ class PartyService {
   private gone(): void {
     this.close();
     writeItem(CODE_KEY, null);
+    writeVoiceWish(null);
     this.set({ status: 'gone', view: null, voice: NO_VOICE });
   }
 
@@ -216,6 +246,7 @@ class PartyService {
         const kicked = !message.message.includes('voll');
         this.close();
         writeItem(CODE_KEY, null);
+        writeVoiceWish(null);
         this.set({ status: kicked ? 'kicked' : 'full', error: message.message, view: null, voice: NO_VOICE });
       } else this.set({ error: message.message });
       return;
@@ -235,7 +266,32 @@ class PartyService {
     this.ensureVoice(message);
     this.set({ status: 'open', view: message, error: null });
     this.syncPeers();
+    if (this.announceVoiceNext) {
+      this.announceVoiceNext = false;
+      this.resumeVoice(message);
+    }
     this.followStage(message);
+  }
+
+  /**
+   * Erste Ansicht nach dem (Wieder-)Verbinden: Wer das Mikrofon noch an hat, meldet sich neu an (sonst hörte ihn nach
+   * einem Verbindungsabriss niemand mehr); nach einem Neuladen geht es wieder an, wenn es in diesem Tab an war.
+   */
+  private resumeVoice(view: PartyView): void {
+    const voice = this.voice;
+    if (!voice) return;
+    const mine = view.members.find((m) => m.id === view.you);
+    const blocked = view.quiet === true || mine?.voiceMuted === true;
+    if (voice.getState().joined) {
+      if (!blocked) this.send({ type: 'voice', on: true });
+      return;
+    }
+    // Noch ein Eintrag aus der alten Seite: erst abmelden, damit die anderen die Verbindung neu aufbauen.
+    if (mine?.voice) this.send({ type: 'voice', on: false });
+    const wish = readVoiceWish(view.code);
+    if (!wish) return;
+    if (blocked) writeVoiceWish(null);
+    else void voice.join({ muted: wish.muted });
   }
 
   /** Kommt die Party zurück auf die Bühne, wer noch im Spielraum steht, geht mit. */
@@ -250,11 +306,16 @@ class PartyService {
     const send = (message: unknown) => this.send(message);
     const mesh = new RtcMesh(send, view.you, { onAudio: (from, stream) => this.voice?.remoteAudio(from, stream) });
     const voice = new VoiceChat(mesh, view.you, (on) => this.send({ type: 'voice', on }));
-    void mesh.loadIceServers(GAME_SERVER!, { room: view.code, token: partyKey(), party: true });
+    const loadIce = () => void mesh.loadIceServers(GAME_SERVER!, { room: view.code, token: partyKey(), party: true });
+    loadIce();
+    this.iceTimer = window.setInterval(loadIce, ICE_REFRESH_MS);
     this.mesh = mesh;
     this.voice = voice;
     this.stopVoiceWatch = voice.subscribe(() => {
-      this.set({ voice: voice.getState() });
+      const state = voice.getState();
+      setReloadHold('party', state.joined);
+      if (state.joined) writeVoiceWish({ code: view.code, muted: state.muted });
+      this.set({ voice: state });
       this.syncPeers();
     });
   }
@@ -264,7 +325,10 @@ class PartyService {
     if (!view || !this.mesh || !this.voice) return;
     const mine = view.members.find((m) => m.id === view.you);
     // Wer gemeldet wurde, ist stumm, bis die Leitung freigibt.
-    if ((mine?.voiceMuted || view.quiet) && this.voice.getState().joined) this.voice.stopByRoom();
+    if ((mine?.voiceMuted || view.quiet) && this.voice.getState().joined) {
+      writeVoiceWish(null);
+      this.voice.stopByRoom();
+    }
     this.mesh.setPeers(peerWishes(view.members, view.you, false, this.voice.getState().joined));
   }
 
@@ -274,6 +338,7 @@ class PartyService {
     void this.voice?.join();
   }
   leaveVoice(): void {
+    writeVoiceWish(null);
     this.voice?.leave();
   }
   setMuted(muted: boolean): void {
@@ -355,3 +420,12 @@ export function usePartyState(): PartyState {
 
 export const PARTY_SIZE = PARTY_MAX_MEMBERS;
 export type { PartyMember };
+
+/**
+ * Reicht der Party-Sprachchat für diesen Raum? Ja, wenn es der Raum der eigenen Party ist, das Party-Mikrofon an ist
+ * und niemand mehr darin sitzt als in der Party. Ein zweites Mikrofon im Raum brächte jede Stimme doppelt.
+ */
+export function partyVoiceCovers(state: PartyState, room: { party?: string; members: readonly { connected: boolean }[] } | null | undefined): boolean {
+  if (!room?.party || room.party !== state.code || !state.voice.joined || !state.view) return false;
+  return room.members.filter((m) => m.connected).length <= state.view.members.filter((m) => m.connected).length;
+}
