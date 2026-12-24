@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { t } from '../i18n';
+import { useFeature } from '../lib/features';
 import { PUSH_PUBLIC_KEY } from '../lib/push';
 import { paths } from '../lib/router';
 
@@ -136,6 +137,7 @@ export function PushPrivacy() {
 
 /** Der Text der Datenschutzerklärung; eine Quelle für die klassische Seite und die Konsole (#652). */
 export function PrivacyText() {
+  const pushHints = useFeature('push-hinweise');
   return (
     <>
       <p className="rounded-xl border border-line bg-surface p-4">
@@ -412,7 +414,7 @@ export function PrivacyText() {
         werte keine Zugriffsprotokolle aus und speichere keine IP-Adressen.
       </p>
 
-      {PUSH_PUBLIC_KEY && <PushPrivacy />}
+      {PUSH_PUBLIC_KEY && pushHints && <PushPrivacy />}
 
       <h2>Sprachchat in privaten Räumen</h2>
       <p>

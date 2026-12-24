@@ -1,6 +1,18 @@
 import {
+  applyCharge,
+  buildRecharge,
+  chargeMoves,
+  chargeView,
+  isChargeLegal,
+  isChargeMove,
+  newChargeRound,
+  sameValue,
+  sampleCharge,
   Rng,
   type Actor,
+  type ChargeMove,
+  type RechargePart,
+  type RechargeView,
   type GameEvent,
   type MoveResult,
   type Options,
@@ -88,9 +100,16 @@ export interface LudoState {
   lastRoll?: { seat: SeatId; dice: number } | null;
   history: string[];
   rng: RngState;
+  /** Aufgaben für einen zusätzlichen Wurf (`recharge.ts`); fehlt ohne die Einstellung. */
+  learn?: RechargePart;
+  /** Erarbeiteter Wurf, der noch aussteht: Er wird eingelöst, wenn der Zug sonst zu Ende wäre. */
+  extra?: number;
 }
 
+export type LudoView = Omit<LudoState, 'learn'> & { charge?: RechargeView };
+
 export type LudoMove =
+  | ChargeMove
   | { type: 'roll' }
   | { type: 'move'; pieceIndex: number }
   | { type: 'pass' };
@@ -183,7 +202,8 @@ export function setup(seats: number, options: Options, seed: string): LudoState 
   };
 
   initialState.rollsLeft = maxRollsForSeat(initialState, 0);
-  return initialState;
+  const learn = options.aufgaben === 'an' ? buildRecharge(options, 'stoff', safeSeats, seed) : undefined;
+  return learn ? { ...initialState, learn, extra: 0 } : initialState;
 }
 
 export function currentPlayers(state: LudoState): Actor[] {
@@ -309,6 +329,16 @@ function doesCapture(
 
 export function legalMoves(state: LudoState, actor: Actor): LudoMove[] {
   if (actor !== state.turn || result(state) !== null) return [];
+  const moves = diceMoves(state);
+  return state.learn ? [...moves, ...chargeMoves(state.learn, state.turn)] : moves;
+}
+
+export function isLegal(state: LudoState, actor: Actor, move: LudoMove): boolean {
+  if (isChargeMove(move)) return !!state.learn && actor === state.turn && result(state) === null && isChargeLegal(state.learn, state.turn, move);
+  return legalMoves(state, actor).some((m) => sameValue(m, move));
+}
+
+function diceMoves(state: LudoState): LudoMove[] {
 
   if (state.phase === 'roll') {
     return [{ type: 'roll' }];
@@ -380,6 +410,32 @@ export function legalMoves(state: LudoState, actor: Actor): LudoMove[] {
 }
 
 export function applyMove(state: LudoState, actor: Actor, move: LudoMove): MoveResult<LudoState> {
+  if (isChargeMove(move)) return learnMove(state, actor, move);
+  const done = diceMove(state, actor, move);
+  const next = done.state;
+  if (!next.learn || next.turn === state.turn) return done;
+  // Der Zug wäre zu Ende: Wer sich einen Wurf erarbeitet hat, löst ihn jetzt ein.
+  if (state.extra) {
+    const events = done.events.map((e): GameEvent => (e.type === 'turnChanged' ? { type: 'extraRoll', seat: state.turn } : e));
+    const dice = next.lastRoll?.seat === state.turn ? next.lastRoll.dice : null;
+    return { state: { ...next, turn: state.turn, phase: 'roll', dice, rollsLeft: 1, canRollAgain: false, sixStreak: 0, lastRoll: null, extra: 0 }, events };
+  }
+  const learn = structuredClone(next.learn);
+  newChargeRound(learn);
+  return { ...done, state: { ...next, learn, extra: 0 } };
+}
+
+function learnMove(state: LudoState, actor: Actor, move: ChargeMove): MoveResult<LudoState> {
+  if (!state.learn || actor !== state.turn || result(state) !== null || !isChargeLegal(state.learn, state.turn, move)) throw new Error('Diese Aufgabe gibt es jetzt nicht.');
+  const learn = structuredClone(state.learn);
+  const { gain } = applyCharge(learn, state.turn, move);
+  if (!gain) return { state: { ...state, learn }, events: [] };
+  // Ein zusätzlicher Wurf je Zug, egal wie schwer die Aufgabe war.
+  learn.seats[state.turn]!.left = 0;
+  return { state: { ...state, learn, extra: 1 }, events: [{ type: 'studied', seat: state.turn }] };
+}
+
+function diceMove(state: LudoState, actor: Actor, move: Exclude<LudoMove, ChargeMove>): MoveResult<LudoState> {
   if (actor !== state.turn || result(state) !== null) {
     throw new Error('Ungültiger Spieler am Zug');
   }
@@ -411,7 +467,7 @@ export function applyMove(state: LudoState, actor: Actor, move: LudoMove): MoveR
       rng: newRngState,
     };
 
-    const moves = legalMoves(probeState, state.turn);
+    const moves = diceMoves(probeState);
     const canMove = moves.length > 0 && moves[0].type === 'move';
 
     if (canMove) {
@@ -639,18 +695,21 @@ export function result(state: LudoState): Result | null {
   return null;
 }
 
-export function playerView(state: LudoState): LudoState {
-  // Alle Informationen auf dem Brett sind offen, lediglich der Zufalls-Seed wird nicht an Clients gesendet
-  return {
-    ...state,
-    rng: [0, 0, 0, 0],
-  };
+export function playerView(state: LudoState): LudoView {
+  // Alle Informationen auf dem Brett sind offen; nicht an Clients gehen der Zufalls-Seed und die Aufgabenstapel.
+  const { learn, ...open } = state;
+  return { ...open, rng: [0, 0, 0, 0], ...(learn ? { charge: chargeView(learn) } : {}) };
+}
+
+/** Für Bots: den Zufall und die unbekannten Aufgaben beliebig annehmen. */
+export function sampleHidden(view: LudoView, _seat: SeatId, rng: Rng): LudoState {
+  const { charge, ...open } = view;
+  return { ...open, ...(charge ? { learn: sampleCharge(charge, rng) } : {}), rng: rng.state };
 }
 
 export function timeoutMove(state: LudoState, seat: SeatId): LudoMove {
   if (state.phase === 'roll') {
     return { type: 'roll' };
   }
-  const moves = legalMoves(state, seat);
-  return moves[0] ?? { type: 'pass' };
+  return (seat === state.turn ? diceMoves(state)[0] : undefined) ?? { type: 'pass' };
 }

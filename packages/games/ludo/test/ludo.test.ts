@@ -1,3 +1,4 @@
+import { computeBotMove, encodeLearnOption, type ChoiceItem } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { SIX_GEOMETRY, cornerColors } from '../src/ui/geometry';
@@ -378,5 +379,45 @@ describe('Überschießen ohne genaues Einrücken (Audit SPL-3-11)', () => {
     const moves = gameModule.legalMoves(s, 0) as LudoMove[];
     expect(moves.some((m) => m.type === 'move' && m.pieceIndex === 0)).toBe(true);
     expect(moves.some((m) => m.type === 'move' && m.pieceIndex === 1)).toBe(true);
+  });
+});
+
+describe('Aufgaben für einen Wurf', () => {
+  const items: ChoiceItem[] = Array.from({ length: 10 }, (_, i) => ({ kind: 'choice', id: `q${i}`, question: `Frage ${i}`, correct: `richtig ${i}`, wrong: ['falsch', 'auch falsch', 'ganz falsch'] }));
+  const options = { aufgaben: 'an', stoff: encodeLearnOption({ name: 'Probe', kind: 'choice', items }) };
+  const solve = (state: LudoState): LudoState => {
+    const seat = state.turn;
+    const asked = gameModule.applyMove(state, seat, { type: 'charge', level: 'leicht' }).state;
+    const pool = asked.learn!.pools.leicht;
+    return gameModule.applyMove(asked, seat, { type: 'chargeAnswer', option: pool[asked.learn!.seats[seat]!.open!.index % pool.length]!.correct }).state;
+  };
+
+  it('gibt, wenn der Zug sonst zu Ende wäre, genau einen Wurf dazu', () => {
+    let state = solve(gameModule.setup(2, { ...options, threeRolls: 'never' }, 'a'));
+    expect(state.extra).toBe(1);
+    expect(gameModule.isLegal!(state, 0, { type: 'charge', level: 'leicht' })).toBe(false);
+    // Würfeln, bis der Zug wechselt: Der erste Wechsel wird durch den erarbeiteten Wurf aufgehalten.
+    let rolls = 0;
+    while (state.turn === 0) {
+      const move = gameModule.legalMoves(state, 0).find((m) => m.type === 'roll' || m.type === 'move' || m.type === 'pass')!;
+      if (move.type === 'roll') rolls++;
+      state = gameModule.applyMove(state, 0, move).state;
+      expect(rolls).toBeLessThan(10);
+    }
+    expect(rolls).toBeGreaterThanOrEqual(2);
+    expect(state.extra).toBe(0);
+    expect(state.learn!.seats[0]!.left).toBeGreaterThan(0);
+  });
+
+  it('spielt mit Bots eine ganze Partie', () => {
+    let state = gameModule.setup(3, options, 'b');
+    for (let step = 0; !gameModule.result(state); step++) {
+      expect(step).toBeLessThan(5000);
+      const seat = state.turn;
+      const move = computeBotMove(gameModule, { gameId: 'ludo', botId: 'ludo', level: 'medium', seat, view: gameModule.playerView(state, seat), seed: `${step}`, timeBudgetMs: 50 }) as LudoMove;
+      expect(gameModule.isLegal!(state, seat, move)).toBe(true);
+      state = gameModule.applyMove(state, seat, move).state;
+    }
+    expect(state.learn!.results.length).toBeGreaterThan(5);
   });
 });

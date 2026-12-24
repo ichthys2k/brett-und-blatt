@@ -109,6 +109,11 @@ export const FEATURES = {
     detail: 'Wer einen Einladungslink des Betreibers hat, baut live an der öffentlichen Stadt; alle anderen sehen zu. Nur feste Bauteile und Gelände, kein Text. Gespeichert werden der Bau, je Einladung ein vergebenes Kürzel und der Prüfwert des Links sowie 30 Tage lang, welche Einladung wann was geändert hat. Passnamen stehen nur live am Zeiger der anderen Bauenden. Datenschutztext freigegeben am 22.12.2026.',
     issues: [2116],
   },
+  'push-hinweise': {
+    label: 'Hinweise aufs Gerät (Turnier, Fernpartie, Brett)',
+    detail: 'Die übrigen Web-Push-Hinweise (#242) zu Turnieren, Fernpartien und dem Schwarzen Brett. Von den Push-Schlüsseln getrennt, damit sich die Mitteilung bei Freundes-Einladungen allein erproben lässt. Datenschutzabschnitt freigegeben am 12.11.2026.',
+    issues: [242],
+  },
   'freunde-mitteilung': {
     label: 'Mitteilung bei Einladung von Freunden',
     detail: 'Wer es am eigenen Gerät einschaltet, bekommt eine Mitteilung mit festem Text, wenn jemand aus den Freunden an einen Tisch einlädt, auch bei geschlossener App. Gespeichert wird je Freundschaft nur das Push-Abo unter einer nur den beiden bekannten Kennung, 30 Tage nach dem letzten Öffnen der App gelöscht. Entwurf: `docs/datenschutz-freundes-mitteilung.md`, Freigabe ausstehend.',

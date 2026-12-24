@@ -243,6 +243,8 @@ Gebaut nach dem Fahrplan, mit diesen Abweichungen:
 
 ## Freischalten (Cornelius)
 
+Seit 24.12.2026 brauchen die Hinweise zu Turnier, Fernpartie und Brett zusätzlich den Schalter `push-hinweise` (`docs/betreiber.md`). Die Schlüssel allein machen nur die Freundes-Mitteilung möglich, und auch die nur über ihren eigenen Schalter.
+
 Bis die GitHub-Variable `VAPID_PUBLIC_KEY` gesetzt ist, ist die Funktion unsichtbar und der Server ignoriert Abos.
 
 1. Schlüsselpaar anlegen und den privaten Teil als Secret ablegen, ohne ihn anzuzeigen: `node apps/server/scripts/vapid.mjs --put` (ruft `wrangler secret put VAPID_PRIVATE_KEY`; das Skript gibt nur den öffentlichen Schlüssel aus). Ohne Wrangler-Anmeldung auf dem Rechner: `node apps/server/scripts/vapid.mjs` zeigt beide Teile, den privaten dann direkt mit `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put VAPID_PRIVATE_KEY` eingeben und nirgends sonst speichern.

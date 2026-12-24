@@ -1,4 +1,5 @@
 import { FIGURE_COLORS, FIGURE_FUR, FIGURE_HAIR_COLORS, FIGURE_PIVOTS, FIGURE_SKIN, passPet, petHas, type FigureBone, type PassPet, type FigureFace, type FigureFx, type FigureItem, type FigurePart, type FigureSpec } from '@brett-und-blatt/engine';
+import { asSticker, DROP, HEAD_AT, HEAD_GROW, inkLines, LEG_X, LEG_Y, legY, noLine, PET_GROW, PET_SHIFT, scaleAt, within } from './sticker';
 
 /*
  * Zeichnet eine Spielfigur (#1579) als SVG-Text: Kind (x 0–200) und Tierbegleiter (um x 214) in einem gemeinsamen
@@ -32,14 +33,14 @@ function shadeHex(hex: string, amount: number): string {
 export type FigureView = 'all' | 'person' | 'pet' | 'head' | 'body' | 'feet' | 'petHead' | 'square';
 /** Bildausschnitte (viewBox) für Vorschau-Kacheln und Anzeigen; alle außer `all` und `person` sind quadratisch. */
 export const FIGURE_VIEWS: Readonly<Record<FigureView, string>> = {
-  all: '0 -24 260 290',
-  person: '0 -24 200 290',
-  square: '-15 -24 290 290',
-  pet: '162 140 116 116',
-  head: '22 -16 156 156',
-  body: '25 108 150 150',
-  feet: '50 168 100 100',
-  petHead: '186 160 56 56',
+  all: '-14 -38 310 308',
+  person: '-14 -38 228 308',
+  square: '-13 -38 308 308',
+  pet: '163 112 145 145',
+  head: '2 -30 196 196',
+  body: '22 118 156 156',
+  feet: '60 190 80 80',
+  petHead: '189 141 78 78',
 };
 
 // ---------------------------------------------------------------- Kind
@@ -56,7 +57,7 @@ function hairBack(s: FigureSpec): string {
 
 function hairFront(s: FigureSpec): string {
   const c = FIGURE_HAIR_COLORS[s.hair.color] ?? INK;
-  const cap = `<path d="M52,98 C46,40 154,40 148,98 C142,74 124,62 100,64 C76,62 58,74 52,98Z" fill="${c}"/>`;
+  const cap = `<path d="M52,98 C46,26 154,26 148,98 C142,74 124,62 100,64 C76,62 58,74 52,98Z" fill="${c}"/>`;
   switch (s.hair.form) {
     case 'kurz':
     case 'dutt':
@@ -64,7 +65,7 @@ function hairFront(s: FigureSpec): string {
     case 'zoepfe':
       return `${cap}<circle cx="52" cy="118" r="5" fill="${FIGURE_COLORS[0]}"/><circle cx="148" cy="118" r="5" fill="${FIGURE_COLORS[0]}"/>`;
     case 'lang':
-      return `<path d="M50,124 C40,38 160,38 150,124 C146,84 134,66 112,64 Q100,80 76,74 C62,82 54,98 50,124Z" fill="${c}"/>`;
+      return `<path d="M50,124 C40,20 160,20 150,124 C146,84 134,66 112,64 Q100,80 76,74 C62,82 54,98 50,124Z" fill="${c}"/>`;
     case 'locken': {
       let out = '';
       for (let i = 0; i <= 8; i++) {
@@ -74,15 +75,15 @@ function hairFront(s: FigureSpec): string {
       return out;
     }
     case 'seitlich':
-      return `<path d="M52,100 C44,36 158,32 150,104 C148,90 144,80 136,74 C124,90 98,96 66,84 C60,88 55,94 52,100Z" fill="${c}"/><path d="M74,64 C96,56 124,58 140,72" stroke="${LIGHT}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>`;
+      return `<path d="M52,100 C44,22 158,20 150,104 C148,90 144,80 136,74 C124,90 98,96 66,84 C60,88 55,94 52,100Z" fill="${c}"/><path d="M74,64 C96,56 124,58 140,72" stroke="${LIGHT}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>`;
     case 'undercut':
       return `<path d="M52,98 C50,70 60,58 70,56 L130,56 C140,58 150,70 148,98 C144,84 140,78 134,74 L66,74 C60,78 56,84 52,98Z" fill="${c}" opacity=".55"/><path d="M58,72 C52,34 98,16 136,28 C154,34 160,52 152,66 C144,58 130,58 120,64 C100,74 76,76 58,72Z" fill="${c}"/><path d="M82,40 C104,30 128,32 144,42" stroke="${LIGHT}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>`;
     case 'zopf':
-      return `<path d="M52,96 C46,40 154,40 148,96 C140,70 122,62 100,62 C78,62 60,70 52,96Z" fill="${c}"/><circle cx="126" cy="50" r="6" fill="${FIGURE_COLORS[5]}"/>`;
+      return `<path d="M52,96 C46,28 154,28 148,96 C140,70 122,62 100,62 C78,62 60,70 52,96Z" fill="${c}"/><circle cx="126" cy="50" r="6" fill="${FIGURE_COLORS[5]}"/>`;
     case 'wuschel':
       return `<path d="M50,100 C40,58 60,32 100,34 C140,32 162,58 150,100 L146,84 L138,94 L134,76 L122,88 L114,72 L104,86 L94,70 L84,86 L74,74 L66,92 L58,80Z" fill="${c}"/><path d="M84,36 L78,22 L94,32 M104,34 L110,18 L116,36" fill="${c}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`;
     case 'stoppel':
-      return `<path d="M53,92 C50,44 150,44 147,92 C140,66 122,58 100,58 C78,58 60,66 53,92Z" fill="${c}" opacity=".75"/>`;
+      return `<path d="M53,92 C50,30 150,30 147,92 C140,66 122,58 100,58 C78,58 60,66 53,92Z" fill="${c}" opacity=".75"/>`;
     case 'igel':
       return `<path d="M52,94 L50,58 L64,66 L66,38 L80,56 L90,30 L100,52 L112,30 L120,56 L134,38 L136,66 L150,58 L148,94 C140,74 122,66 100,66 C78,66 60,74 52,94Z" fill="${c}"/>`;
     default:
@@ -285,7 +286,7 @@ function hips(s: FigureSpec): string {
 function arm(s: FigureSpec, x: number): string {
   const skin = FIGURE_SKIN[s.skin] ?? FIGURE_SKIN[1];
   const c = cloth(s.top);
-  let out = `<rect x="${x - 9}" y="142" width="18" height="56" rx="9" fill="${skin}"/><circle cx="${x}" cy="200" r="9" fill="${skin}"/>`;
+  let out = `<rect x="${x - 9}" y="142" width="18" height="56" rx="9" fill="${skin}"/><circle cx="${x}" cy="200" r="11" fill="${skin}"/>`;
   switch (s.top.form) {
     case 'tshirt':
       out += `<rect x="${x - 11}" y="140" width="22" height="26" rx="9" fill="${c}"/>`;
@@ -753,8 +754,9 @@ function petBody(pet: PassPet, fur: string, belly: string, bone: PetBoneFn): { b
   }
 }
 
-function pet(s: FigureSpec, bone: PetBoneFn): string {
-  if (s.pet.kind === 'keins') return '';
+function pet(s: FigureSpec): { shadow: string; body: string } | null {
+  if (s.pet.kind === 'keins') return null;
+  const bone: PetBoneFn = boneGroup;
   const kind = passPet(s.pet.kind);
   const fur = s.pet.fur >= 0 ? FIGURE_FUR[s.pet.fur] ?? kind.fur : kind.fur;
   const headColor = kind.head && s.pet.fur < 0 ? kind.head : fur;
@@ -796,12 +798,14 @@ function pet(s: FigureSpec, bone: PetBoneFn): string {
     frontPaws;
   // Alle Begleiter gleich groß wie die Passbilder; die echte Größe (Maus bis Elefant) zeigt erst das Klötzchen-Modell.
   // Schatten außerhalb des Körpergelenks, damit er beim Hüpfen am Boden bleibt.
-  return shadow + bone('pet', 'body', body);
+  return { shadow, body: bone('pet', 'body', body) };
 }
 
 // ---------------------------------------------------------------- Zusammensetzen
 
 export interface FigureSvgOptions {
+  /** Breite des Stanzrands, Vorgabe 1; kleine Anzeigen nehmen mehr, damit er sichtbar bleibt. */
+  rim?: number;
   /** Kind zeichnen (Vorgabe ja). */
   person?: boolean;
   /** Tier zeichnen (Vorgabe ja, sofern eines gewählt ist). */
@@ -815,6 +819,9 @@ const boneGroup = (who: 'person' | 'pet', name: FigureBone, inner: string): stri
   const origin = pivot ? ` style="transform-box:view-box;transform-origin:${pivot[0]}px ${pivot[1]}px"` : '';
   return `<g data-who="${who}" data-bone="${name}"${origin}>${inner}</g>`;
 };
+
+/** Beingelenk der 2D-Figur: Drehpunkt auf der gestauchten Höhe. */
+const legBone = (name: string, x: number, y: number, inner: string): string => `<g data-who="person" data-bone="${name}" style="transform-box:view-box;transform-origin:${x}px ${legY(y)}px">${inner}</g>`;
 
 /**
  * Der Inhalt eines `<svg>` (ohne das Element selbst); Ausschnitt über `FIGURE_VIEWS`.
@@ -839,48 +846,68 @@ export function figureSvg(spec: FigureSpec, options: FigureSvgOptions = {}): str
       `<clipPath id="${calf}" clipPathUnits="userSpaceOnUse"><rect x="-60" y="218" width="320" height="200"/></clipPath></defs>`;
     const cut = (clip: string, inner: string) => `<g clip-path="url(#${clip})">${inner}</g>`;
     const armBack = (side: 'L' | 'R', x: number) => boneGroup('person', `arm${side}`, cut(upper, arm(spec, x)));
-    const armFront = (side: 'L' | 'R', x: number) =>
+    const armFront = (side: 'L' | 'R', x: number, rim = false) =>
       boneGroup(
         'person',
         `arm${side}`,
-        `<circle cx="${x}" cy="172" r="11" fill="${elbowFill(spec, x)}"/>` +
+        `<circle data-joint="1" cx="${x}" cy="172" r="11" fill="${elbowFill(spec, x)}"/>` +
           boneGroup(
             'person',
             `foreArm${side}`,
             cut(lower, arm(spec, x)) +
-              (side === 'R'
+              (side === 'R' && !rim
                 ? (Object.keys(ITEMS) as FigureItem[]).filter((item) => item !== 'kiste').map((item) => hidden('hold', item, ITEMS[item])).join('') + hidden('fx', 'funken', FX.funken) + hidden('fx', 'glanz', FX.glanz)
                 : ''),
           ),
       );
+    // Kurze Beine: Die Zeichnung wird innerhalb der Gelenke gestaucht, dafür liegen die Drehpunkte höher.
+    const short = (x: number, inner: string) => within(scaleAt(x, 250, LEG_X, LEG_Y), inner);
     const legPart = (side: 'L' | 'R', x: number) =>
-      boneGroup('person', `leg${side}`, cut(thigh, leg(spec, x, side)) + `<circle cx="${x}" cy="220" r="10" fill="${kneeFill(spec, side)}"/>` + boneGroup('person', `shin${side}`, cut(calf, leg(spec, x, side))));
+      legBone(`leg${side}`, x, 200, short(x, cut(thigh, leg(spec, x, side))) + `<circle data-joint="1" cx="${x}" cy="${legY(220)}" r="11" fill="${kneeFill(spec, side)}"/>` + legBone(`shin${side}`, x, 220, short(x, cut(calf, leg(spec, x, side)))));
     // Statur: Kopf um das Kinn verkleinert („groß“, Teenager) oder vergrößert („klein“); Hut, Brille und Haare wachsen mit.
-    const headScale = spec.build === 'gross' ? 0.84 : spec.build === 'klein' ? 1.06 : 1;
-    const scaled = (inner: string) => (headScale === 1 ? inner : `<g transform="translate(100 140) scale(${headScale}) translate(-100 -140)">${inner}</g>`);
-    const faces = (Object.keys(FACE_OVERLAYS) as FigureFace[]).map((face) => hidden('face', face, FACE_OVERLAYS[face])).join('');
-    const body =
-      extraBack(spec) +
-      boneGroup('person', 'head', scaled(hairBack(spec))) +
+    const headScale = HEAD_GROW * (spec.build === 'gross' ? 0.86 : spec.build === 'klein' ? 1.05 : 1);
+    const scaled = (inner: string) => within(scaleAt(100, HEAD_AT, headScale), inner);
+    const eyeScale = (inner: string) => within(scaleAt(100, 101, 1.14, 1.2), inner);
+    /** Oberkörper sitzt tiefer, weil die Beine kürzer sind. */
+    const drop = (inner: string) => within(`translate(0 ${DROP})`, inner);
+    // Lange Kleider und Mitgetragenes enden über dem Boden.
+    const long = ['kleid', 'magierrobe', 'kapuzenmantel'].includes(spec.top.form);
+    const clothes = within(scaleAt(100, 140, 1, spec.top.form === 'magierrobe' ? 0.86 : long ? 0.93 : 0.91), torso(spec));
+    const faces = (Object.keys(FACE_OVERLAYS) as FigureFace[]).map((face) => hidden('face', face, eyeScale(noLine(FACE_OVERLAYS[face])))).join('');
+    const gaze = `<g data-gaze="person" style="transform:translate(calc(var(--gaze-x,0) * var(--gaze-person,3) * 1px),calc(var(--gaze-y,0) * var(--gaze-person,3) * 1px));transition:transform var(--gaze-ms,150ms) ease-out">${noLine(eyes(spec))}</g>`;
+    /** Alle Teile in Malreihenfolge; `rim` lässt für den Stanzrand alles weg, was innerhalb des Umrisses liegt oder unsichtbar ist. */
+    const parts = (rim: boolean) =>
+      drop(within(scaleAt(100, 118, 1, 0.9), extraBack(spec)) + boneGroup('person', 'head', scaled(hairBack(spec)))) +
       legPart('L', 87) +
       legPart('R', 113) +
-      hips(spec) +
-      armBack('L', 61) +
-      armBack('R', 139) +
-      torso(spec) +
-      neck(spec.extra) +
-      hidden('hold', 'kiste', ITEMS.kiste) +
-      boneGroup(
-        'person',
-        'head',
-        scaled(head(spec) + `<g data-face="normal"><g data-gaze="person" style="transform:translate(calc(var(--gaze-x,0) * var(--gaze-person,3) * 1px),calc(var(--gaze-y,0) * var(--gaze-person,3) * 1px));transition:transform var(--gaze-ms,150ms) ease-out">${eyes(spec)}</g>${mouth(spec)}</g>` + faces + brows(spec) + hairFront(spec) + glasses(spec.glasses) + hat(spec.hat)) + HEAD_FX.map((fx) => hidden('fx', fx, FX[fx])).join(''),
+      drop(
+        hips(spec) +
+          armBack('L', 61) +
+          armBack('R', 139) +
+          clothes +
+          within('translate(0 9)', neck(spec.extra)) +
+          (rim ? '' : hidden('hold', 'kiste', ITEMS.kiste)) +
+          boneGroup(
+            'person',
+            'head',
+            scaled(
+              head(spec) +
+                (rim ? '' : `<g data-face="normal">${eyeScale(gaze)}${noLine(mouth(spec))}</g>` + faces + noLine(brows(spec))) +
+                hairFront(spec) +
+                (rim ? glasses(spec.glasses) : eyeScale(glasses(spec.glasses))) +
+                hat(spec.hat),
+            ) + (rim ? '' : HEAD_FX.map((fx) => hidden('fx', fx, FX[fx])).join('')),
+          ) +
+          armFront('L', 61, rim) +
+          armFront('R', 139, rim),
       ) +
-      armFront('L', 61) +
-      armFront('R', 139) +
-      hidden('fx', 'staub', FX.staub);
+      (rim ? '' : hidden('fx', 'staub', FX.staub));
     // Der Schatten liegt außerhalb des Körpergelenks: Er bleibt am Boden, wenn die Figur hüpft oder springt.
-    out += defs + `<ellipse cx="100" cy="252" rx="56" ry="8" fill="rgba(0,0,0,.18)"/>` + boneGroup('person', 'body', body);
+    out += defs + `<ellipse cx="100" cy="256" rx="60" ry="9" fill="rgba(0,0,0,.18)"/>` + asSticker(boneGroup('person', 'body', parts(true)), boneGroup('person', 'body', inkLines(parts(false))), options.rim);
   }
-  if (options.pet !== false) out += pet(spec, boneGroup);
+  if (options.pet !== false) {
+    const drawn = pet(spec);
+    if (drawn) out += within(`translate(${PET_SHIFT} 0) ${scaleAt(214, 252, PET_GROW)}`, drawn.shadow + asSticker(drawn.body, inkLines(drawn.body), options.rim, PET_GROW));
+  }
   return out;
 }
