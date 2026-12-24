@@ -1,0 +1,184 @@
+/*
+ * Schrift und Zeichen der Karte: Namen der Länder, Viertel und Orte, je Zoomstufe nur die passenden und nie übereinander.
+ * Die Auswahl (`sichtbareEintraege`) ist rein; gezeichnet wird mit `maleEintraege`.
+ */
+import { MAP_ICON_PATHS, type MapIconId } from '@brett-und-blatt/hud/light';
+import { TEEHAUS } from '../biome/bambusberge';
+import { LAGER_REGEN, TIGERLICHTUNG } from '../biome/regenwald';
+import { AUSSICHT } from '../bambus';
+import { AFFENFELSEN, WASSERLOCH } from '../ferne';
+import { ACHALM, traufZ } from '../geografie';
+import { LANDSCHAFTEN } from '../landschaften';
+import { STADT_R } from '../spec';
+import { gasthof, GASTHOF_NAME } from '../gasthof';
+import { EINGANG } from '../golf/park';
+import { greifHorste, greifStation } from '../greifen';
+import { baueNebenTore } from '../nebenwelt/index';
+import { ORTE } from '../orte';
+import { STADTTEILE } from '../stadtteile';
+import { KARAWANSEREI, OASEN, TAFELFELS } from '../wueste';
+import { BOOT_PLATZ } from '../boot';
+import { stempelStellen } from '../stempel';
+import type { Welt } from '../welt';
+import type { KartenStil } from './stil';
+
+export interface KartenEintrag {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  /** Sichtbar, solange die Karte zwischen diesen Werten (Meter je Punkt) zeigt. */
+  von: number;
+  bis: number;
+  /** Kleinere Zahl gewinnt, wenn sich Schriften überdecken. */
+  rang: number;
+  art: 'land' | 'viertel' | 'ort';
+  zeichen?: MapIconId;
+  farbe?: string;
+}
+
+const land = (id: string, name: string, x: number, z: number): KartenEintrag => ({ id: `land-${id}`, name, x, z, von: 0.7, bis: Infinity, rang: 1, art: 'land' });
+const punkt = (id: string, name: string, x: number, z: number, zeichen: MapIconId, farbe: string, rest: Partial<KartenEintrag> = {}): KartenEintrag => ({
+  id,
+  name,
+  x,
+  z,
+  von: 0,
+  bis: 3,
+  rang: 3,
+  art: 'ort',
+  zeichen,
+  farbe,
+  ...rest,
+});
+
+/** Namen der Länder aus den Weltdaten: jede Landschaft in der Mitte ihres Gebiets, dazu Stadt und Albtrauf. */
+export function laenderNamen(): KartenEintrag[] {
+  return [
+    land('stadt', 'Mutschelbach', 0, -STADT_R * 1.6),
+    ...LANDSCHAFTEN.map((l) => land(l.id, l.name, (l.gebiet.x0 + l.gebiet.x1) / 2, (l.gebiet.z0 + l.gebiet.z1) / 2)),
+    land('albtrauf', 'Albtrauf', ACHALM.x, traufZ(ACHALM.x) + 40),
+  ];
+}
+
+/** Alle Einträge der Welt, wie sie gerade steht. */
+export function kartenEintraege(welt: Welt): KartenEintrag[] {
+  const viertel: KartenEintrag[] = STADTTEILE.map((s) => ({ id: `viertel-${s.id}`, name: s.name, x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2, von: 0.14, bis: 0.7, rang: 2, art: 'viertel' }));
+  const orte = ORTE.map((o) =>
+    o.art === 'tisch'
+      ? punkt(o.id, o.name, o.x, o.z, 'tisch', '#c98644', { bis: 0.45, rang: 6 })
+      : o.art === 'portal'
+        ? punkt(o.id, o.name, o.x, o.z, 'portal', '#8a2c9e', { bis: 0.6, rang: 4 })
+        : punkt(o.id, o.name, o.x, o.z, 'ort', '#3a6ea5', { bis: 0.6, rang: 4 }),
+  );
+  const horste = greifHorste(welt).map((h) => punkt(`greif-${h.id}`, `Greifenhorst ${greifStation(h.id)!.name}`, h.x, h.z, 'tier', '#d2562f', { bis: 13, rang: 2 }));
+  const stempel = stempelStellen(welt).map((s) => punkt(`stempel-${s.id}`, `Stempel ${s.name}`, s.x, s.z, 'flagge', '#2f6c3d', { bis: 0.8, rang: 5 }));
+  const tore = baueNebenTore(welt).tore.map((t) => punkt(`tor-${t.welt}`, t.welt === 'hoehlen' ? 'Albhöhlen' : 'Schrumpftor', t.x, t.z, 'hoehle', '#5d5348', { bis: 6, rang: 2 }));
+  const haus = gasthof(welt);
+  return [
+    ...laenderNamen(),
+    ...viertel,
+    ...orte,
+    ...horste,
+    ...stempel,
+    ...tore,
+    ...(haus ? [punkt('gasthof', GASTHOF_NAME, haus.x, haus.z, 'haus', '#a0522d', { bis: 1.2, rang: 3 })] : []),
+    punkt('minigolf', 'Minigolf-Park', EINGANG.x, EINGANG.z, 'flagge', '#2f8a4c', { bis: 2, rang: 3 }),
+    punkt('boot', 'Bootsanleger', BOOT_PLATZ[0], BOOT_PLATZ[1], 'tropfen', '#2b7bbd', { bis: 1.2 }),
+    punkt('burg', 'Burg Achalm', ACHALM.x, ACHALM.z + 12, 'dungeon', '#7a6a58', { bis: 3 }),
+    punkt('wasserloch', 'Wasserloch', WASSERLOCH.x, WASSERLOCH.z, 'tropfen', '#2b7bbd', { bis: 4 }),
+    punkt('affenfelsen', 'Affenfelsen', AFFENFELSEN.x, AFFENFELSEN.z, 'berg', '#7a6a58', { bis: 4 }),
+    punkt('teehaus', 'Teehaus', TEEHAUS.x, TEEHAUS.z, 'haus', '#a0522d', { bis: 4 }),
+    punkt('aussicht', 'Aussicht', AUSSICHT.x, AUSSICHT.z, 'berg', '#7a6a58', { bis: 4 }),
+    punkt('forscherlager', 'Forscherlager', LAGER_REGEN.x, LAGER_REGEN.z, 'haus', '#a0522d', { bis: 4 }),
+    punkt('tigerlichtung', 'Tigerlichtung', TIGERLICHTUNG.x, TIGERLICHTUNG.z, 'tier', '#c2741a', { bis: 4 }),
+    punkt('karawanserei', 'Karawanserei', KARAWANSEREI.x, KARAWANSEREI.z, 'haus', '#a0522d', { bis: 4 }),
+    punkt('oase', 'Oase', OASEN[0].x, OASEN[0].z, 'tropfen', '#2b7bbd', { bis: 4 }),
+    punkt('tafelfels', 'Tafelfels', TAFELFELS.x, TAFELFELS.z, 'berg', '#a8542f', { bis: 4 }),
+  ];
+}
+
+export interface Platziert extends KartenEintrag {
+  /** Lage auf der Fläche in Punkten. */
+  px: number;
+  py: number;
+  /** Steht der Name dabei (sonst nur das Zeichen)? */
+  schrift: boolean;
+}
+
+interface Kasten {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+const frei = (belegt: readonly Kasten[], k: Kasten): boolean => belegt.every((b) => k.x1 < b.x0 || k.x0 > b.x1 || k.y1 < b.y0 || k.y0 > b.y1);
+
+export const schriftGroesse = (art: KartenEintrag['art']): number => (art === 'land' ? 17 : art === 'viertel' ? 14 : 12);
+
+/** Was auf einer Fläche `breite` × `hoehe` um `(cx, cz)` bei `mpp` Metern je Punkt steht. */
+export function sichtbareEintraege(alle: readonly KartenEintrag[], cx: number, cz: number, mpp: number, breite: number, hoehe: number): Platziert[] {
+  const belegt: Kasten[] = [];
+  const out: Platziert[] = [];
+  for (const e of [...alle].sort((a, b) => a.rang - b.rang)) {
+    if (mpp < e.von || mpp > e.bis) continue;
+    const px = breite / 2 + (e.x - cx) / mpp;
+    const py = hoehe / 2 + (e.z - cz) / mpp;
+    if (px < 0 || py < 0 || px > breite || py > hoehe) continue;
+    if (e.zeichen) {
+      const k = { x0: px - 10, y0: py - 10, x1: px + 10, y1: py + 10 };
+      if (!frei(belegt, k)) continue;
+      belegt.push(k);
+    }
+    const g = schriftGroesse(e.art);
+    const halb = (e.name.length * g * 0.28) + 2;
+    const oben = e.zeichen ? py + 11 : py - g / 2;
+    const k = { x0: px - halb, y0: oben, x1: px + halb, y1: oben + g + 2 };
+    const schrift = frei(belegt, k);
+    if (schrift) belegt.push(k);
+    else if (!e.zeichen) continue;
+    out.push({ ...e, px, py, schrift });
+  }
+  return out;
+}
+
+const pfade = new Map<MapIconId, Path2D>();
+
+export function maleEintraege(ctx: CanvasRenderingContext2D, eintraege: readonly Platziert[], stil: KartenStil): void {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.lineJoin = 'round';
+  // Erst alle Zeichen, dann alle Namen.
+  for (const e of eintraege) {
+    if (!e.zeichen) continue;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = e.farbe ?? '#1f2a33';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(e.px, e.py, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    let p = pfade.get(e.zeichen);
+    if (!p) pfade.set(e.zeichen, (p = new Path2D(MAP_ICON_PATHS[e.zeichen])));
+    ctx.save();
+    ctx.translate(e.px - 6.5, e.py - 6.5);
+    ctx.scale(13 / 24, 13 / 24);
+    ctx.fillStyle = e.farbe ?? '#1f2a33';
+    ctx.fill(p);
+    ctx.restore();
+  }
+  for (const e of eintraege) {
+    if (!e.schrift) continue;
+    const g = schriftGroesse(e.art);
+    ctx.font = e.art === 'ort' ? `600 ${g}px system-ui, sans-serif` : `700 ${g}px Georgia, serif`;
+    const y = e.zeichen ? e.py + 11 : e.py - g / 2;
+    ctx.strokeStyle = stil.schriftRand;
+    ctx.lineWidth = 3.5;
+    ctx.strokeText(e.name, e.px, y);
+    ctx.fillStyle = stil.schrift;
+    ctx.fillText(e.name, e.px, y);
+  }
+  ctx.restore();
+}

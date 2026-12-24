@@ -132,7 +132,7 @@ function launcher(me: Figure): LauncherDef {
 
 /** Steigung des flachen Bogens zu einem Ziel in `d` Metern (`rise` = Höhenunterschied, bergab negativ; dann geht der Wurf auch nach unten). */
 function arc(d: number, rise: number, speed: number): number {
-  const g = 9.81;
+  const g = T.BALL_GRAVITY;
   // Der Luftwiderstand bremst; die Flugzeit wird grob eingerechnet.
   const v = speed * (1 - (0.075 * d) / speed);
   const root = v ** 4 - g * (g * d * d + 2 * rise * v * v);
