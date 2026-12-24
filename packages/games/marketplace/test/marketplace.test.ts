@@ -1,6 +1,7 @@
-import { computeBotMove, type BotLevel } from '@brett-und-blatt/engine';
+import { computeBotMove, encodeLearnOption, type BotLevel, type ChoiceItem } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
+import { chooseKraemerMove } from '../src/bots';
 import { gameModule } from '../src';
 import { CARDS, FIELD_COUNT, GUILDS, NEWS, guildOf, priceOf } from '../src/board';
 import { applyMove, buildableFields, currentPlayers, isLegal, legalMoves, playerView, redeemCost, rentOf, result, sampleHidden, setup, worth, type MarketMove, type MarketState } from '../src/rules';
@@ -419,5 +420,42 @@ describe('Zugvergleich unabhängig von der Schlüsselreihenfolge (Audit SPL-4-11
     const reversed = Object.fromEntries(Object.entries(move).reverse());
     expect(gameModule.isLegal!(state, seat, reversed as never)).toBe(true);
     expect(() => gameModule.applyMove(state, seat, reversed as never)).not.toThrow();
+  });
+});
+
+describe('Aufgaben für Mutscheln', () => {
+  const items: ChoiceItem[] = Array.from({ length: 10 }, (_, i) => ({ kind: 'choice', id: `q${i}`, question: `Frage ${i}`, correct: `richtig ${i}`, wrong: ['falsch', 'auch falsch', 'ganz falsch'] }));
+  const stoff = encodeLearnOption({ name: 'Probe', kind: 'choice', items });
+  const options = { aufgaben: 'an', stoff };
+
+  it('bleibt ohne Einstellung oder ohne Stoff aus', () => {
+    expect(setup(2, {}, 'a').learn).toBeUndefined();
+    expect(setup(2, { aufgaben: 'an' }, 'a').learn).toBeUndefined();
+    expect('charge' in playerView(setup(2, {}, 'a'), 0)).toBe(false);
+  });
+
+  it('bringt Mutscheln bei richtiger Antwort, höchstens zweimal je Zug', () => {
+    let state = setup(2, options, 'a');
+    const cash = state.players[0]!.cash;
+    for (let i = 0; i < 2; i++) {
+      state = applyMove(state, 0, { type: 'charge', level: 'leicht' }).state;
+      expect(playerView(state, 0).charge!.seats[0]!.current!.correct).toBe(-1);
+      const open = state.learn!.seats[0]!.open!;
+      state = applyMove(state, 0, { type: 'chargeAnswer', option: state.learn!.pools.leicht[open.index % state.learn!.pools.leicht.length]!.correct }).state;
+    }
+    expect(state.players[0]!.cash).toBe(cash + 2);
+    expect(state.phase).toBe('roll');
+    expect(isLegal(state, 0, { type: 'charge', level: 'leicht' })).toBe(false);
+  });
+
+  it('spielt mit Bots eine ganze Partie und lädt dabei', () => {
+    let state = setup(3, options, 'b');
+    const rng = Rng.fromSeed('bots');
+    for (let i = 0; i < 5000 && !result(state); i++) {
+      const actor = currentPlayers(state)[0] as number;
+      state = applyMove(state, actor, chooseKraemerMove(playerView(state, actor), actor, 'medium', rng)).state;
+    }
+    expect(result(state)).not.toBeNull();
+    expect(state.learn!.results.length).toBeGreaterThan(20);
   });
 });

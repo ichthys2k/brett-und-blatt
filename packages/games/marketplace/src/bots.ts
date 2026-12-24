@@ -1,4 +1,4 @@
-import type { BotDefinition, SeatId } from '@brett-und-blatt/engine';
+import type { BotDefinition, BotLevel, SeatId } from '@brett-und-blatt/engine';
 import { COMMUNITY_FIELDS, FIELD_COUNT, GUILDS, WHOLE_BONUS, guildOf, priceOf } from './board';
 import { buildCost, buildableFields, isTradable, legalMoves, redeemCost, rentOf, type MarketMove, type MarketState, type MarketView } from './rules';
 
@@ -129,6 +129,12 @@ function chooseManage(state: MarketState, seat: SeatId, level: string, moves: Ma
 }
 
 export function chooseKraemerMove(view: MarketView, seat: SeatId, level: string, rng: { next(): number }): MarketMove {
+  // Erst laden, dann wirtschaften: Aufgaben kosten nichts und bringen Mutscheln.
+  const own = view.charge?.seats[seat];
+  if (own && view.turn === seat && (view.phase === 'roll' || view.phase === 'buy' || view.phase === 'end')) {
+    if (own.current) return { type: 'chargeBot', skill: level as BotLevel };
+    if (own.left > 0) return { type: 'charge', level: level !== 'easy' && view.charge!.levels.includes('knifflig') ? 'knifflig' : view.charge!.levels[0]! };
+  }
   const state = view;
   const moves = legalMoves(state, seat);
   const player = state.players[seat]!;

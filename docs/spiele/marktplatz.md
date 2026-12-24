@@ -226,3 +226,7 @@ Wer auf einen Ausrufer kommt, zieht die oberste Karte vom verdeckten Ausrufersta
 5. `mkt_herold`: Kurzer dreitöniger Signalstoß des Heroldshorns beim Ziehen einer Ausruferkarte
 
 **Entschieden (1.11.):** Das Spiel heißt **Marktplatz**; Brezelbach bleibt der Name des Ortes. Setting im Königreich des Narrenhofs mit Tierfamilien, die sechs Zünfte, Brezeln als Währung sowie Zunftpartnerschaft, verdeckte Hofnachrichten und die zwölf Ausruferkarten bleiben so. Vor dem Bau läuft eine Probeversion nur mit Bots, die Ergebnisse bekommt Cornelius zu sehen.
+
+## Aufgaben für Mutscheln (24.12.2026)
+
+Einstellung `aufgaben` plus Lernthema (`stoff`), nur für neue Partien. Wer am Zug ist, löst beim Würfeln, Kaufen und Bauen bis zu zwei Aufgaben: leicht +1, knifflig oder gezeichnet +2 Mutscheln (`packages/engine/src/recharge.ts`). Falsch kostet nichts. Alle haben dieselbe Gelegenheit, die Bots auch. Offen: Erprobung, ob die Mutscheln das Spiel zu reich machen (bis zu 4 je Zug), und ein Aufgabenfenster für 3D und VR.

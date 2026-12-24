@@ -1,4 +1,4 @@
-import { generalBots, type GameModule, type OptionSpec } from '@brett-und-blatt/engine';
+import { generalBots, learnOptionSpec, RECHARGE_MIN_ITEMS, type GameModule, type OptionSpec } from '@brett-und-blatt/engine';
 import { kraemerBot } from './bots';
 import { meta } from './meta';
 import { applyMove, currentPlayers, eventView, isLegal, legalMoves, playerView, result, sampleHidden, setup, timeoutMove, worth, type MarketMove, type MarketState, type MarketView } from './rules';
@@ -70,6 +70,18 @@ const options: OptionSpec[] = [
     ],
     default: 'open',
   },
+  {
+    id: 'aufgaben',
+    label: 'Aufgaben für Mutscheln',
+    description: 'Wer am Zug ist, darf bis zu zwei Aufgaben lösen: leicht bringt 1 Mutschel, knifflig oder gezeichnet 2. Wähle dazu ein Thema bei „Eigener Lernstoff“, sonst bleibt alles wie immer. Am besten ohne Zugzeit.',
+    choices: [
+      { value: 'aus', label: 'Aus' },
+      { value: 'an', label: 'An' },
+    ],
+    default: 'aus',
+  },
+  // `customUi`: So zeigt auch die Online-Lobby die Stoffauswahl.
+  { ...learnOptionSpec(['choice'], RECHARGE_MIN_ITEMS), id: 'stoff', when: { aufgaben: ['an'] }, customUi: true },
 ];
 
 export const gameModule: GameModule<MarketState, MarketMove, MarketView> = {
