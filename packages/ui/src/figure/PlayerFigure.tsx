@@ -196,7 +196,9 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip 
   const play = idleNow ? idling.play : replay;
   const ref = useRef<SVGSVGElement>(null);
   const idPrefix = `fig${useId().replace(/[^a-z0-9]/gi, '')}`;
-  const markup = useMemo(() => figureSvg(spec, { person, pet, idPrefix }), [spec, person, pet, idPrefix]);
+  // Klein dargestellt wird der Stanzrand breiter, sonst verschwindet er.
+  const rim = typeof size === 'number' ? Math.min(1.6, Math.max(1, 90 / size)) : 1;
+  const markup = useMemo(() => figureSvg(spec, { person, pet, idPrefix, rim }), [spec, person, pet, idPrefix, rim]);
   const done = useRef(onDone);
   done.current = idleNow ? idling.onDone : onDone;
   const event = useRef(onEvent);
@@ -271,7 +273,8 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip 
       className={className}
       viewBox={box}
       width={size}
-      style={{ ...gazeStyle, aspectRatio: `${w} / ${h}`, height: 'auto', overflow: 'visible' }}
+      // Nahansichten (Kopf, Körper, Füße) zeigen nur ihren Ausschnitt; in den anderen darf ein Sprung hinausragen.
+      style={{ ...gazeStyle, aspectRatio: `${w} / ${h}`, height: 'auto', overflow: ['head', 'body', 'feet', 'petHead'].includes(view) ? 'hidden' : 'visible' }}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

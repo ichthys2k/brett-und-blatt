@@ -123,11 +123,11 @@ export function petGait(pet: Pick<PassPet, 'id' | 'plan'>): Gait {
 
 const OLD_GAIT: Record<AnimalKind, Gait> = { hase: 'hop', igel: 'walk', vogel: 'peck', eule: 'walk', schaf: 'walk', fuchs: 'walk' };
 
-/** Maße der Wiese in Zeichen-Einheiten (viewBox 160 × 90) und des Tierbildes (viewBox `FIGURE_VIEWS.pet`, 116 × 116, Boden bei y = 112). */
-const PET_BOX = 22;
+/** Maße der Wiese in Zeichen-Einheiten (viewBox 160 × 90) und des Tierbildes (viewBox `FIGURE_VIEWS.pet`, 145 × 145, Boden bei y = 140 im Ausschnitt). */
+const PET_BOX = 24;
 /** Wie lange gegangene Tiere noch zu sehen sind (passt zu `still-walk-out`). */
 const LEAVE_MS = 3000;
-const PET_FEET = 112 / 116;
+const PET_FEET = 140 / 145;
 
 interface Sprite {
   markup: string;
