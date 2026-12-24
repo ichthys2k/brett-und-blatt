@@ -35,3 +35,17 @@ export function KartenReise({ blaetter, blatt, onBlatt, onReise }: { blaetter: r
     </>
   );
 }
+
+/** Alle Ziele ohne Blattwahl: die Stadtteile, dann die Länder (neben der großen Karte). */
+export function ReiseListe({ onReise }: { onReise: (id: string) => void }) {
+  return (
+    <div className="mutschelbach-reisen" role="group" aria-label="Schnellreise">
+      {[...SCHNELLREISE, ...LANDZIELE].map((z) => (
+        <KnsButton key={z.id} data-kartenreise={z.id} onClick={() => onReise(z.id)}>
+          <span aria-hidden="true" className="mutschelbach-reisepunkt" style={{ background: z.farbe }} />
+          {z.name}
+        </KnsButton>
+      ))}
+    </div>
+  );
+}

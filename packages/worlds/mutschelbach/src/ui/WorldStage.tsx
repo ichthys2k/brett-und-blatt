@@ -84,7 +84,9 @@ import { neueGolfApi, type GolfApi, type GolfKlang, type GolfStand } from '../go
 import './mutschelbach.css';
 import { LANDZIELE, landzielAnkunft } from '../reiseziele';
 import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, type BlattId } from '../schnellreise';
-import { KartenReise } from './KartenReise';
+import { KartenReise, ReiseListe } from './KartenReise';
+import { LandMinikarte, Landkarte } from './Landkarte';
+import type { KartenLage, Marke } from '../karte/ansicht';
 import { absteigen, flugLage, flugSchritt, flugTempo, flugStart, greifHorste, greifStation, horstAn, naechsterHalt, type Flug, type Horst } from '../greifen';
 import { Fahrtwind, Greife, REITHOEHE, type GreifLage } from './Greifen';
 import { Greifenkarte } from './Greifenkarte';
@@ -320,7 +322,7 @@ interface SceneProps {
   manager: WorldInputManager;
   sozial: SozialLaufzeit;
   warpRef: RefObject<((x: number, z: number, yaw?: number, hoehe?: number) => void) | null>;
-  onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => void;
+  onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[], yaw: number) => void;
   /** VR-Sitzung (#2161): läuft sie, mit den Bausteinen zum Laufen aller Welten. */
   vr: VrSzene;
   tables?: MutschelbachWorldViewProps['tables'];
@@ -1192,7 +1194,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         const p = poseRefs.current.get(r.id)?.current.pos;
         if (p) (sozial.partyRef.current.has(r.id) ? party : andere).push([p[0], p[2]]);
       }
-      onMap([s.pos[0], s.pos[2]], andere, party);
+      onMap([s.pos[0], s.pos[2]], andere, party, s.yaw);
     }
     // Nach der Physik (-2), vor Figur und Kamera (0): sonst zeigen diese den Stand des vorigen Bildes.
   }, -1);
@@ -1966,8 +1968,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (vrPresenting && fahrtRef.current) aussteigen();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vrPresenting]);
-  const [figuren, setFiguren] = useState<{ eigen: readonly [number, number]; andere: readonly (readonly [number, number])[]; party: readonly (readonly [number, number])[] }>(() => ({ eigen: [SPAWN[0], SPAWN[1]], andere: [], party: [] }));
-  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => setFiguren({ eigen, andere, party }), []);
+  const [figuren, setFiguren] = useState<{ eigen: readonly [number, number]; andere: readonly (readonly [number, number])[]; party: readonly (readonly [number, number])[]; yaw: number }>(() => ({ eigen: [SPAWN[0], SPAWN[1]], andere: [], party: [], yaw: 0 }));
+  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[], yaw: number) => setFiguren({ eigen, andere, party, yaw }), []);
   const tore = useMemo(() => baueNebenTore(welt).tore, [welt]);
   const hierBlatt = blattFuer(figuren.eigen[0], figuren.eigen[1], tore).id;
   // Die Blätter ändern sich nur mit der Stadt oder beim Wechsel in eine Nebenwelt.
@@ -1981,6 +1983,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const kartenBlatt = blaetter.find((b) => b.id === hierBlatt)!;
   const fensterBlatt = blaetter.find((b) => b.id === blattWahl) ?? kartenBlatt;
   const karte = karteBauen(figuren.eigen, figuren.andere, figuren.party, kartenBlatt);
+  // Selbst gesetzte Marke der großen Karte; gilt nur für diesen Besuch.
+  const [marke, setMarke] = useState<Marke | null>(null);
+  const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke }), [figuren, marke]);
 
   // --- Soziales und Schutz ---
   const blasePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
@@ -2231,7 +2236,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       items: [
         ...immersionMenuItems(vm, 'Blick mit der Maus, Mausrad zoomt, Klick benutzt'),
         { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
-        { id: 'karte', label: 'Stadtplan', hint: 'Mit Schnellreise; Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
+        { id: 'karte', label: 'Karte', hint: 'Mit Schnellreise; Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
         { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
         namenItem,
         { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
@@ -2450,7 +2455,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} open={menuOffen} onOpenChange={setMenuOffen} />,
           people: <PeopleBand {...(people ?? { people: [] })} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
           world: <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? 'Auf der Echaz' : district} {...(you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
-          minimap: <Minimap points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />,
+          minimap: nebenHier ? (
+            <Minimap points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />
+          ) : (
+            <LandMinikarte welt={welt} lage={kartenLage} ruht={karteOffen} onOpen={() => setKarteOffen(true)} />
+          ),
           feed: <EventFeed lines={feed.lines} />,
           radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
           modeButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
@@ -2487,7 +2496,17 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         }}
       >
         <SozialMenue ansicht={ansicht} setAnsicht={setAnsicht} ruhe={ruhe} onRuhe={() => setRuhe(!ruhe)} blase={blasePref} onBlase={() => setBubblePref(!blasePref)} onSatz={sendPhrase} onEmote={sendEmote} onHilfe={() => setHilfeOffen(true)} />
-        {karteOffen && (
+        {karteOffen && !nebenHier && (
+          <Landkarte welt={welt} lage={kartenLage} onMarke={setMarke} onClose={() => setKarteOffen(false)}>
+            <ReiseListe
+              onReise={(id) => {
+                setKarteOffen(false);
+                reisen(id);
+              }}
+            />
+          </Landkarte>
+        )}
+        {karteOffen && nebenHier && (
           <MinimapWindow
             title={fensterBlatt.titel}
             hint={fensterBlatt.hinweis}
