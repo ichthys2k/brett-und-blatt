@@ -37,6 +37,9 @@ const cardKind: Record<TowerCard['op'], { kind: string; text: string; tone: Hand
   calm: { kind: 'Schutz', text: 'Gibt Gelassenheit gegen den Lärm.', tone: 'stance' },
   add: { kind: 'Umformen', text: 'Auf beiden Seiten der Gleichung.', tone: 'deed' },
   addx: { kind: 'x sammeln', text: 'Auf beiden Seiten der Gleichung.', tone: 'habit' },
+  square: { kind: 'Ergänzen', text: 'Mach links ein Quadrat.', tone: 'habit' },
+  root: { kind: 'Wurzel', text: 'Zieh auf beiden Seiten die Wurzel.', tone: 'deed' },
+  log: { kind: 'Logarithmus', text: 'Hol den Exponenten herunter.', tone: 'deed' },
 };
 
 export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, humanSeats }: BoardProps<TowerView, TowerMove>) {
@@ -75,7 +78,7 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
         {switcher}
         <div className="degg-station">
           <h2>Der Turm der Eule</h2>
-          <p>Jedes Gegenüber trägt für dich eine Grummelzahl. Rechne sie mit deinen Karten auf 0, dann lacht es mit. Ab Klasse 7 ist es eine Gleichung: Forme sie um, bis x allein steht.</p>
+          <p>Jedes Gegenüber trägt für dich eine Grummelzahl. Rechne sie mit deinen Karten auf 0, dann lacht es mit. Ab Klasse 7 ist es eine Gleichung: Forme sie um, bis x gefunden ist.</p>
           {seat !== null && !phase.done[seat] ? (
             <>
               <p>

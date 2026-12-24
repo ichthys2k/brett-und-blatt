@@ -92,3 +92,26 @@ describe('Turm: Gleichungen', () => {
     expect(hasEquations(8) && !hasEquations(6)).toBe(true);
   });
 });
+
+describe('Turm: Klasse 9 und 10', () => {
+  it('löst eine quadratische Gleichung über die Ergänzung', () => {
+    const start = 'q|0|3|5';
+    expect(standText(start, 9)).toBe('x² + 6x = 16');
+    const a = stepFor(start, 'square', '0', 9)!;
+    expect([a.expected, a.question]).toEqual(['25', 'x² + 6x = 16 | + Ergänzung → (x + 3)² = ?']);
+    const b = stepFor(a.next, 'root', '0', 9)!;
+    expect([b.expected, standText(b.next, 9)]).toEqual(['5', 'x + 3 = ±5']);
+    expect(stepFor(b.next, 'add', '3', 9)).toBeNull();
+    expect(stepFor(b.next, 'add', '-3', 9)).toMatchObject({ expected: '2', next: '0' });
+  });
+
+  it('löst eine Exponentialgleichung mit Teilen und Logarithmus', () => {
+    const start = 'e|0|3|2|1|4';
+    expect(standText(start, 10)).toBe('3 · 2ˣ⁺¹ = 48');
+    const a = stepFor(start, 'div', '3', 10)!;
+    expect([a.expected, standText(a.next, 10)]).toEqual(['16', '2ˣ⁺¹ = 16']);
+    const b = stepFor(a.next, 'log', '0', 10)!;
+    expect([b.expected, standText(b.next, 10)]).toEqual(['4', 'x + 1 = 4']);
+    expect(stepFor(b.next, 'add', '-1', 10)).toMatchObject({ expected: '3', next: '0' });
+  });
+});

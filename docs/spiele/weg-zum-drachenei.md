@@ -143,6 +143,10 @@ Gleiche Spielweise, eigene Karten und Zahlen je Klasse: 1 nur Plus und Minus bis
 
 Statt der Grummelzahl trägt jedes Gegenüber eine Gleichung. Karten formen beide Seiten um (Zahl dazu oder weg, teilen, in Klasse 8 auch x sammeln), getippt wird die neue Zahl, gelöst ist, wenn x allein steht. Klasse 7: `ax + b = d` mit negativen Zahlen, Klasse 8 ab dem zweiten Stockwerk mit x auf beiden Seiten. Schutzkarten üben Vorzeichen, Prozent, Wurzeln und Klammern. Code: `packages/abenteuer/src/equation.ts`. Bots bei 60 / 80 / 95 % richtigem Rechnen: Klasse 7 gewinnt 77 / 99 / 100 %, Klasse 8 35 / 89 / 100 %. Offen: binomische Formeln und Gleichungssysteme (Klasse 8), Erprobung mit Kindern.
 
+### Klasse 9 und 10 (24.12.2026)
+
+Gleiche Spielregel, andere Umformungen. Klasse 9: `x² + 2px = r` wird mit „+ Ergänzung“ zum Quadrat, „√“ macht daraus `x + p = ±s`, eine Zahlkarte liefert die größere Lösung. Klasse 10: `k · b^(x+c) = m` mit Teilen, „log“ und gegebenenfalls einer Zahlkarte, Basen 2, 3 und 10 zum Kopfrechnen. Code: `packages/abenteuer/src/higher.ts`. Bots bei 60 / 80 / 95 % richtigem Rechnen: Klasse 9 gewinnt 81 / 100 / 100 %, Klasse 10 43 / 93 / 100 %. Offen: Parabeln als Bild, beide Lösungen abfragen, Klasse 11 bis 13 (Ableiten, Integrale, Vektoren brauchen eigene Regeln).
+
 ## Aufladen durch Aufgaben (23.12.2026)
 
 Einstellung „Tatendrang: Durch Aufgaben laden“, nur für den Weg zum Drachenei (nicht für den Turm der Eule). Regel: 2 Tatendrang je Runde plus bis zu zwei Aufgaben (leicht +1, knifflig +2). Baustein: `packages/engine/src/recharge.ts`; Balance: `BALANCE.recharge` in `packages/abenteuer/src/balance.ts`. Gemessen mit Bots, die immer „knifflig“ wählen und dort 10 Punkte seltener treffen: 50 % / 70 % / 90 % Trefferquote → 17 % / 63 % / 91 % gewonnene Läufe allein, zu zweit 12 % / 65 % / 89 %.
