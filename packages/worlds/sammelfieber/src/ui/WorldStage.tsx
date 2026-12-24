@@ -10,6 +10,7 @@ import {
   parsePlayerFigure,
   type FigureSpec,
 } from '@brett-und-blatt/engine';
+import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
   CommandDeck,
@@ -1216,6 +1217,7 @@ export function SammelStage({
       >
         <color attach="background" args={['#bfe3f5']} />
         <fog attach="fog" args={['#cfe9f5', 40, 110]} />
+        <Himmel lies={tagesHimmel('#cfe9f5')} />
 
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.7} />

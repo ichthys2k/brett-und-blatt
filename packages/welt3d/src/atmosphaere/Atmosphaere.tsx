@@ -48,6 +48,12 @@ export interface AtmosphaereProps {
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
 const SICHTBAR_MAX = 14;
 
+/**
+ * Was das Wetter mit dem Boden macht (#2438), als Uniforms zum Einhängen in Bodenmaterialien: nass, verschneit und die
+ * Stärke ziehender Wolkenschatten. `Atmosphaere` schreibt sie; ohne sie bleibt alles 0.
+ */
+export const BODEN_WETTER = { uNass: { value: 0 }, uSchneeDecke: { value: 0 }, uWolkenSchatten: { value: 0 }, uBodenZeit: { value: 0 } };
+
 let rund: CanvasTexture | null = null;
 /** Weicher runder Punkt für alle Teilchen. */
 function punktBild(): CanvasTexture {
@@ -187,6 +193,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     return () => {
       scene.background = alteFarbe;
       scene.fog = alterNebel;
+      for (const u of Object.values(BODEN_WETTER)) u.value = 0;
     };
   }, [scene, farbe, fog]);
 
@@ -220,6 +227,16 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const sandDa = land?.sand ?? 0;
     // Weich überblenden, damit beim Betreten eines Regengebiets nichts springt.
     bild.current = h;
+    // Boden: wird rasch nass und trocknet langsam; Schnee bleibt etwas liegen.
+    const nachziehen = (u: { value: number }, ziel: number, auf: number, ab: number) => {
+      u.value += (ziel - u.value) * (erstes.current ? 1 : Math.min(1, dt * (ziel > u.value ? auf : ab)));
+    };
+    nachziehen(BODEN_WETTER.uNass, Math.max(wetter.regen, land?.regen ?? 0), 0.25, 0.03);
+    nachziehen(BODEN_WETTER.uSchneeDecke, Math.max(wetter.schnee, land?.schnee ?? 0), 0.08, 0.02);
+    const bewoelkt = Math.max(wetter.wolken, land?.wolken ?? 0);
+    // Schatten nur bei Sonne: unter geschlossener Decke gibt es keine.
+    nachziehen(BODEN_WETTER.uWolkenSchatten, wolken ? h.tag * Math.min(1, h.wolkig) * (1 - bewoelkt) : 0, 1, 1);
+    BODEN_WETTER.uBodenZeit.value = (jetzt % 3_600_000) / 1000;
     const k = erstes.current ? 1 : Math.min(1, dt * 1.5);
     erstes.current = false;
     ziel.setRGB(h.farbe[0] / 255, h.farbe[1] / 255, h.farbe[2] / 255, 'srgb');
