@@ -1542,9 +1542,12 @@ export default {
           await board.ringRemove(ring, typeof body?.endpoint === 'string' ? body.endpoint : null);
           return json({ ok: true }, 200, noStore);
         }
-        if (!featureOn(env, 'freunde-mitteilung') || !pushConfigured(env)) return featureOff('freunde-mitteilung', noStore);
+        const body = await readJson(request, 2_000);
+        // Testliste (`FREIGABEN_TEST`): Das Gerät nennt nur Codes, die darauf stehen.
+        const codes = Array.isArray(body?.codes) ? body.codes.filter((c): c is string => typeof c === 'string' && c.length <= 64).slice(0, 5) : [];
+        if (!featureOn(env, 'freunde-mitteilung', ...codes) || !pushConfigured(env)) return featureOff('freunde-mitteilung', noStore);
         if (request.method === 'PUT') {
-          const sub = parsePushSubscription((await readJson(request, 2_000))?.subscription, { allowLocal: allowLocalPush(env) });
+          const sub = parsePushSubscription(body?.subscription, { allowLocal: allowLocalPush(env) });
           if (!sub) return json({ error: 'body' }, 400, noStore);
           if (!(await board.ringRegister(ring, sub, false))) {
             const braked = await brakeTake(env, request, 'upload', noStore);

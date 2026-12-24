@@ -38,4 +38,12 @@ describe('Schalter freunde-mitteilung', () => {
     expect(init?.method).toBe('POST');
     expect(init?.body).toBeUndefined();
   });
+
+  it('Testliste: nur mit gelisteter Klasse, und nur ihr Code geht mit', async () => {
+    window.localStorage.setItem('brett-und-blatt:klassen', JSON.stringify([{ code: '🦊🍀', name: 'Test', role: 'leader' }, { code: '🐢🌙', name: 'Andere', role: 'leader' }]));
+    setFeaturesForTest(NO_FEATURES, new Set(['🦊🍀']));
+    await ringFriend(friend);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({ codes: ['🦊🍀'] });
+  });
 });
