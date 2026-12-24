@@ -9,7 +9,9 @@ import { ALLE_BIOME } from '../biome/index';
 import { REGENBRUECKEN } from '../regenwald';
 import { BRUECKE_HALB, BRUECKE_LANG, BRUECKE_Z } from '../bruecke';
 import { gasthof } from '../gasthof';
+import { FELDFLUR, freieParzellen } from '../feldflur';
 import { CELL } from '../spec';
+import { BLOCK_B, SOCKEL, TAFEL } from '../turm/platz';
 import type { Welt } from '../welt';
 
 export interface Rechteck2 {
@@ -20,7 +22,7 @@ export interface Rechteck2 {
 }
 
 export type KartenDing =
-  | ({ art: 'dach' | 'mauer' | 'strasse' | 'bretter' } & Rechteck2)
+  | ({ art: 'dach' | 'mauer' | 'strasse' | 'bretter' | 'parzelle' } & Rechteck2)
   | { art: 'baum' | 'fels' | 'zelt' | 'kaktus'; x: number; z: number; r: number; farbe?: readonly [number, number, number] };
 
 /** Blocker, die auf der Karte als Gebäude bzw. Mauer erscheinen. */
@@ -61,6 +63,10 @@ export class KartenObjekte {
     for (const t of [...orte.gross, ...echazAuen(welt).teile]) this.lege(ausTeil(t as BiomTeil));
     this.lege({ art: 'bretter', x0: -BRUECKE_HALB, z0: BRUECKE_Z - BRUECKE_LANG, x1: BRUECKE_HALB, z1: BRUECKE_Z + BRUECKE_LANG });
     for (const t of gasthof(welt)?.teile ?? []) if (/^roof/.test(t.model)) this.lege({ art: 'dach', x0: t.pos[0]! - 1.2, z0: t.pos[2]! - 1.2, x1: t.pos[0]! + 1.2, z1: t.pos[2]! + 1.2 });
+    // Feldflur: die abgesteckten Parzellen; Turmplatz: Sockel und Tafel.
+    for (const p of freieParzellen(welt)) this.lege({ art: 'parzelle', x0: p.x - FELDFLUR.breite / 2 + 0.7, z0: p.z - FELDFLUR.tiefe / 2 + 0.7, x1: p.x + FELDFLUR.breite / 2 - 0.7, z1: p.z + FELDFLUR.tiefe / 2 - 0.7 });
+    for (const [x, z] of SOCKEL) this.lege({ art: 'mauer', x0: x - BLOCK_B / 2, z0: z - BLOCK_B / 2, x1: x + BLOCK_B / 2, z1: z + BLOCK_B / 2 });
+    this.lege({ art: 'bretter', x0: TAFEL.x - 0.4, z0: TAFEL.z - 1.3, x1: TAFEL.x + 0.4, z1: TAFEL.z + 1.3 });
     for (const z of HAENGEBRUECKEN) this.lege({ art: 'bretter', x0: SCHLUCHT.x - HB.lang, z0: z - 1.6, x1: SCHLUCHT.x + HB.lang, z1: z + 1.6 });
     for (const b of REGENBRUECKEN) this.lege({ art: 'bretter', x0: b.x - b.lang, z0: b.z - 1.6, x1: b.x + b.lang, z1: b.z + 1.6 });
   }
