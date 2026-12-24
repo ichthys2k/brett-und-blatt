@@ -4,6 +4,7 @@ import { brueckenColliders } from './bruecke';
 import { BAMBUS_GEBIET, haengeColliders } from './bambus';
 import { REGEN_GEBIET, urwaldColliders } from './regenwald';
 import { FERN_GEBIET, FERN_GEBIETE, type Rechteck } from './ferne';
+import { WUESTE_GEBIET } from './wueste';
 import type { Welt } from './welt';
 import { WELT_R, type Blocker } from './spec';
 
@@ -118,6 +119,8 @@ export function randColliders(): WorldStaticColliderSpec[] {
   const bg = { x0: BAMBUS_GEBIET.x0 - 0.5, z0: BAMBUS_GEBIET.z0 - 0.5, z1: BAMBUS_GEBIET.z1 + 0.5 };
   // Der Regenwald (#2392) schließt östlich an; dort ist die Ostwand offen.
   const rg = { x1: REGEN_GEBIET.x1 + 0.5, z0: REGEN_GEBIET.z0 - 0.5, z1: REGEN_GEBIET.z1 + 0.5 };
+  // Die Wüste (#2402) schließt östlich an den Regenwald an; dazwischen steht keine Wand.
+  const wg = { x1: WUESTE_GEBIET.x1 + 0.5, z0: WUESTE_GEBIET.z0 - 0.5, z1: WUESTE_GEBIET.z1 + 0.5 };
   return [
     wand('rand-o', RAND, -m, m, m),
     wand('rand-w', -m, -m, -RAND, m),
@@ -130,7 +133,9 @@ export function randColliders(): WorldStaticColliderSpec[] {
     wand('rand-fern-o-sued', f.x1, rg.z1, f.x1 + 4, f.z1 + 4),
     wand('rand-regen-n', f.x1, rg.z0 - 4, rg.x1 + 4, rg.z0),
     wand('rand-regen-s', f.x1, rg.z1, rg.x1 + 4, rg.z1 + 4),
-    wand('rand-regen-o', rg.x1, rg.z0 - 4, rg.x1 + 4, rg.z1 + 4),
+    wand('rand-wueste-n', rg.x1, wg.z0 - 4, wg.x1 + 4, wg.z0),
+    wand('rand-wueste-s', rg.x1, wg.z1, wg.x1 + 4, wg.z1 + 4),
+    wand('rand-wueste-o', wg.x1, wg.z0 - 4, wg.x1 + 4, wg.z1 + 4),
     wand('rand-fern-s', f.x0 - 4, f.z1, f.x1 + 4, f.z1 + 4),
     wand('rand-bambus-n', bg.x0 - 4, bg.z0 - 4, f.x0, bg.z0),
     wand('rand-bambus-s', bg.x0 - 4, bg.z1, f.x0, bg.z1 + 4),

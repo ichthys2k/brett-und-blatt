@@ -16,6 +16,7 @@ import { WASSER_Y } from './relief';
 import { hash2, seedNumber } from './rng';
 import type { Kollision } from './kollision';
 import type { Schild } from './schilder';
+import { wuestenWegDistance } from './wueste';
 import { STADT_R, type Blocker } from './spec';
 
 export type BiomTeil = KenneyPlacement & { id: string; from: string };
@@ -93,7 +94,7 @@ export interface BiomInhalt {
 export function gesperrt(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
   if (echazDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
-  if (bambusWegDistance(x, z) < 4 || urwaldWegDistance(x, z) < 4) return true;
+  if (bambusWegDistance(x, z) < 4 || urwaldWegDistance(x, z) < 4 || wuestenWegDistance(x, z) < 4) return true;
   if (urwaldDeck(x, z) !== null || REGENBRUECKEN.some((b) => Math.abs(x - b.x) < b.lang + 5 && Math.abs(z - b.z) < 6)) return true;
   if (Math.abs(x - SCHLUCHT.x) < HB.lang + 5 && HAENGEBRUECKEN.some((bz) => Math.abs(z - bz) < 6)) return true;
   for (const d of [-5, 0, 5]) if (aufLandstrasse(x + d, z) || aufLandstrasse(x, z + d)) return true;

@@ -11,6 +11,7 @@ import { ORTE } from './orte';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import { STADT_R } from './spec';
 import { STADTTEILE, type Stadtteil, type StadtteilId } from './stadtteile';
+import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, WUESTE_GEBIET, WUESTENWEGE } from './wueste';
 
 /*
  * Schnellreise und Minikarte der Stadt (Lobby-HUD, #2161): Das Weltmenü bietet je Stadtteil einen Eintrag, der die eigene
@@ -62,7 +63,7 @@ export const KARTE_ORTE: readonly MinimapPoint[] = ORTE.map((o) => ({
   z: o.z,
 }));
 
-export type BlattId = 'stadt' | 'umland' | 'fern' | 'bambus' | 'regenwald' | NebenweltId;
+export type BlattId = 'stadt' | 'umland' | 'fern' | 'bambus' | 'regenwald' | 'wueste' | NebenweltId;
 
 export interface KartenBlatt {
   id: BlattId;
@@ -176,8 +177,36 @@ export const REGENWALDPLAN: KartenBlatt = {
   ],
 };
 
+/** Karte der Wüste (#2402): Wege, Oasen, Karawanserei, Felsbögen und Tafelfels; quadratisch um das Gebiet. */
+const W = WUESTE_GEBIET;
+const W_KANTE = Math.max(W.x1 - W.x0, W.z1 - W.z0);
+const W_X = (W.x0 + W.x1 - W_KANTE) / 2;
+
+export const WUESTENPLAN: KartenBlatt = {
+  id: 'wueste',
+  titel: 'Wüste',
+  kurz: 'Wüste',
+  hinweis: 'Gelb: Wüste, blau: Oasen, rot: Fels, braun: Wege und Karawanserei. Kreuz: Karawanserei, Oasen, Felsbögen und Tafelfels, Stern: deine Party.',
+  grenzen: { minX: W_X, maxX: W_X + W_KANTE, minZ: W.z0, maxZ: W.z1 },
+  gebiete: [
+    { ...W, color: '#e8c27c', name: 'Wüste' },
+    ...OASEN.map((o) => ({ x0: o.x - o.r, z0: o.z - o.r, x1: o.x + o.r, z1: o.z + o.r, color: '#4fa8d6', name: 'Oase' })),
+    { x0: TAFELFELS.x - TAFELFELS.fuss, z0: TAFELFELS.z - TAFELFELS.fuss, x1: TAFELFELS.x + TAFELFELS.fuss, z1: TAFELFELS.z + TAFELFELS.fuss, color: '#c2744a', name: 'Tafelfels' },
+    ...wegStuecke(WUESTENWEGE, W),
+    { x0: KARAWANSEREI.x - 18, z0: KARAWANSEREI.z - 16, x1: KARAWANSEREI.x + 18, z1: KARAWANSEREI.z + 16, color: '#8a5a32', name: 'Karawanserei' },
+  ],
+  orte: [
+    { id: 'wueste-karawanserei', kind: 'target', x: KARAWANSEREI.x, z: KARAWANSEREI.z },
+    { id: 'wueste-oase', kind: 'target', x: OASEN[0].x, z: OASEN[0].z },
+    { id: 'wueste-quelle', kind: 'target', x: OASEN[1].x, z: OASEN[1].z },
+    ...FELSBOEGEN.map((b, i) => ({ id: `wueste-bogen${i}`, kind: 'target' as const, x: b.x, z: b.z })),
+    { id: 'wueste-tafelfels', kind: 'target', x: TAFELFELS.x, z: TAFELFELS.z },
+  ],
+};
+
 /** Welches Blatt gilt im fernen Land? */
-const fernBlatt = (x: number, z: number): 'fern' | 'bambus' | 'regenwald' => {
+const fernBlatt = (x: number, z: number): 'fern' | 'bambus' | 'regenwald' | 'wueste' => {
+  if (x > W.x0 && z >= W.z0 && z <= W.z1) return 'wueste';
   if (x < BAMBUS_GEBIET.x1 && z >= BAMBUS_GEBIET.z0 && z <= BAMBUS_GEBIET.z1) return 'bambus';
   return x > REGEN_GEBIET.x0 && z >= REGEN_GEBIET.z0 && z <= REGEN_GEBIET.z1 ? 'regenwald' : 'fern';
 };
@@ -222,14 +251,14 @@ function nebenPlan(n: Nebenwelt): KartenBlatt {
 export function blattFuer(x: number, z: number, tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt {
   const neben = nebenweltAn(x, z);
   if (neben) return nebenPlan(neben);
-  if (inFerne(x, z)) return { fern: FERNPLAN, bambus: BAMBUSPLAN, regenwald: REGENWALDPLAN }[fernBlatt(x, z)];
+  if (inFerne(x, z)) return { fern: FERNPLAN, bambus: BAMBUSPLAN, regenwald: REGENWALDPLAN, wueste: WUESTENPLAN }[fernBlatt(x, z)];
   return Math.max(Math.abs(x), Math.abs(z)) <= KARTE_GRENZEN.maxX ? STADTPLAN : umlandPlan(tore);
 }
 
 /** Blätter zur Wahl im Kartenfenster: Stadt, Umland, Savanne und, falls man dort ist, die Nebenwelt. */
 export function kartenBlaetter(x: number, z: number, tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt[] {
   const neben = nebenweltAn(x, z);
-  return [...(neben ? [nebenPlan(neben)] : []), STADTPLAN, umlandPlan(tore), FERNPLAN, BAMBUSPLAN, REGENWALDPLAN];
+  return [...(neben ? [nebenPlan(neben)] : []), STADTPLAN, umlandPlan(tore), FERNPLAN, BAMBUSPLAN, REGENWALDPLAN, WUESTENPLAN];
 }
 
 /** Steht `p` auf diesem Blatt? Auf dem Stadtplan bleiben Ferne am Rand sichtbar. */

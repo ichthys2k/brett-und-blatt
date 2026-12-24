@@ -50,7 +50,7 @@ describe('Gebiet des Regenwalds', () => {
     for (const v of Object.values(REGEN_GEBIET)) expect(Math.abs(v)).toBeLessThan(WORLD_NET_RADIUS);
     expect(inFerne(800, 2400)).toBe(true);
     expect(inFerne(800, 2900)).toBe(false);
-    expect(begrenze(1300, 2400)).toEqual([REGEN_GEBIET.x1, 2400]);
+    expect(begrenze(1180, 1800)).toEqual([REGEN_GEBIET.x1, REGEN_GEBIET.z0]);
     expect(begrenze(800, 1800)).toEqual([800, REGEN_GEBIET.z0]);
   });
 
@@ -236,7 +236,7 @@ describe('Zu Fuß im Regenwald', () => {
   });
 
   for (const [name, x, z, dx, dz] of [
-    ['Osten', 1130, 2400, 1, 0],
+    ['Osten', 1130, 2200, 1, 0],
     ['Norden', 760, 1960, 0, -1],
     ['Süden', 760, 2800, 0, 1],
     ['Südostecke', 1130, 2800, 1, 1],
