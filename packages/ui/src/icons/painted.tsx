@@ -1,10 +1,14 @@
 import type { CSSProperties } from 'react';
+import { isStickerLook, useStickerLook } from './stickerLook';
 
 const FILES = import.meta.glob<string>('./gemalt/*.webp', { eager: true, query: '?url', import: 'default' });
 
+const STICKERS = import.meta.glob<string>('./sticker/gemalt/*.svg', { eager: true, query: '?no-inline', import: 'default' });
+
 /** Adresse eines gemalten Symbols aus `icons/gemalt` (#1518), oder `undefined`, wenn es keines gibt. */
 export function paintedUrl(name: string): string | undefined {
-  return FILES[`./gemalt/${name}.webp`];
+  const sticker = isStickerLook() ? STICKERS[`./sticker/gemalt/${name}.svg`] : undefined;
+  return sticker ?? FILES[`./gemalt/${name}.webp`];
 }
 
 export interface PaintedIconProps {
@@ -20,6 +24,7 @@ export interface PaintedIconProps {
 
 /** Ein gemaltes, mehrfarbiges Symbol in der Größe eines Emoji. */
 export function PaintedIcon({ name, size = '1.3em', label, className, style }: PaintedIconProps) {
+  useStickerLook();
   const url = paintedUrl(name);
   if (!url) return null;
   return (
