@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, addRingSub, claimRing, pruneRing, removeRingSub, parsePushSubscription, pushPayload, RING_TTL_S, type Access, type FriendEntry, type RingEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { classSheetAnswers, classSheetChange, sweepClassSheets } from './classSheets';
@@ -1531,6 +1531,34 @@ export default {
         const found: Record<string, FriendEntry> = {};
         await Promise.all([...groupByShard(slots)].map(async ([shard, list]) => Object.assign(found, await friendStub(env, shard).read(list))));
         return json({ found }, 200, noStore);
+      }
+      // Mitteilung bei einer Einladung (#2383): Abmelden geht immer, alles andere nur mit Schalter und VAPID-Schlüsseln.
+      const ring = /^\/freunde\/klingel\/([^/]+)$/.exec(url.pathname)?.[1];
+      if (ring !== undefined) {
+        if (!isFriendSlot(ring)) return json({ error: 'slot' }, 404, noStore);
+        const board = friendStub(env, friendShard(ring));
+        if (request.method === 'DELETE') {
+          const body = await readJson(request, 2_000);
+          await board.ringRemove(ring, typeof body?.endpoint === 'string' ? body.endpoint : null);
+          return json({ ok: true }, 200, noStore);
+        }
+        if (!featureOn(env, 'freunde-mitteilung') || !pushConfigured(env)) return featureOff('freunde-mitteilung', noStore);
+        if (request.method === 'PUT') {
+          const sub = parsePushSubscription((await readJson(request, 2_000))?.subscription, { allowLocal: allowLocalPush(env) });
+          if (!sub) return json({ error: 'body' }, 400, noStore);
+          if (!(await board.ringRegister(ring, sub, false))) {
+            const braked = await brakeTake(env, request, 'upload', noStore);
+            if (braked) return braked;
+            await board.ringRegister(ring, sub, true);
+          }
+          return json({ ok: true }, 200, noStore);
+        }
+        // Immer dieselbe Antwort: ob dort ein Abo liegt, erfährt auch der Freund nicht.
+        if (request.method === 'POST') {
+          await board.ring(ring);
+          return json({ ok: true }, 200, noStore);
+        }
+        return json({ error: 'method' }, 405, cors);
       }
       const slot = /^\/freunde\/([^/]+)$/.exec(url.pathname)?.[1];
       if (!isFriendSlot(slot)) return json({ error: 'slot' }, 404, noStore);
@@ -4386,10 +4414,43 @@ export class FriendBoard extends DurableObject<Env> {
     await this.ctx.storage.delete(`fach:${slot}`);
   }
 
+  /** Merkt sich das Abo (#2383); ohne `mayCreate` nur bei vorhandenem Eintrag (false: nicht geschrieben). */
+  async ringRegister(slot: string, sub: PushSubscriptionData, mayCreate: boolean): Promise<boolean> {
+    const entry = (await this.ctx.storage.get<RingEntry>(`klingel:${slot}`)) ?? null;
+    if (!entry && !mayCreate) return false;
+    await this.ctx.storage.put(`klingel:${slot}`, addRingSub(entry, sub, Date.now()));
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+    return true;
+  }
+
+  async ringRemove(slot: string, endpoint: string | null): Promise<void> {
+    const entry = await this.ctx.storage.get<RingEntry>(`klingel:${slot}`);
+    if (entry) await this.saveRing(slot, removeRingSub(entry, endpoint));
+  }
+
+  /** Schickt die feste Mitteilung an die Abos dieser Kennung, höchstens alle `RING_LIMIT_MS`. */
+  async ring(slot: string): Promise<void> {
+    const sender = makePushSender(this.env);
+    const stored = await this.ctx.storage.get<RingEntry>(`klingel:${slot}`);
+    const claimed = sender && stored ? claimRing(stored, Date.now()) : null;
+    if (!sender || !claimed) return;
+    await this.ctx.storage.put(`klingel:${slot}`, claimed);
+    for (const { sub } of claimed.subs) {
+      const result = await sender.send(sub, pushPayload('friendInvite', '#/freunde'), { ttl: RING_TTL_S });
+      if (result === 'gone') await this.ringRemove(slot, sub.endpoint);
+    }
+  }
+
+  private async saveRing(slot: string, entry: RingEntry | null): Promise<void> {
+    if (entry) await this.ctx.storage.put(`klingel:${slot}`, entry);
+    else await this.ctx.storage.delete(`klingel:${slot}`);
+  }
+
   override async alarm(): Promise<void> {
     const now = Date.now();
-    const kept = await sweepStale<FriendEntry>(this.ctx.storage, 'fach:', (entry) => isFriendEntryStale(entry, now));
-    if (kept) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
+    const keptNotes = await sweepStale<FriendEntry>(this.ctx.storage, 'fach:', (entry) => isFriendEntryStale(entry, now));
+    const keptRings = await sweepStale<RingEntry>(this.ctx.storage, 'klingel:', (entry) => pruneRing(entry, now) === null);
+    if (keptNotes || keptRings) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
   }
 }
 

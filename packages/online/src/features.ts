@@ -109,6 +109,11 @@ export const FEATURES = {
     detail: 'Wer einen Einladungslink des Betreibers hat, baut live an der öffentlichen Stadt; alle anderen sehen zu. Nur feste Bauteile und Gelände, kein Text. Gespeichert werden der Bau, je Einladung ein vergebenes Kürzel und der Prüfwert des Links sowie 30 Tage lang, welche Einladung wann was geändert hat. Passnamen stehen nur live am Zeiger der anderen Bauenden. Datenschutztext freigegeben am 22.12.2026.',
     issues: [2116],
   },
+  'freunde-mitteilung': {
+    label: 'Mitteilung bei Einladung von Freunden',
+    detail: 'Wer es am eigenen Gerät einschaltet, bekommt eine Mitteilung mit festem Text, wenn jemand aus den Freunden an einen Tisch einlädt, auch bei geschlossener App. Gespeichert wird je Freundschaft nur das Push-Abo unter einer nur den beiden bekannten Kennung, 30 Tage nach dem letzten Öffnen der App gelöscht. Entwurf: `docs/datenschutz-freundes-mitteilung.md`, Freigabe ausstehend.',
+    issues: [2383],
+  },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
 
 export type Feature = keyof typeof FEATURES;

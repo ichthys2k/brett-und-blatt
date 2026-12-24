@@ -1,10 +1,13 @@
 import { parsePairingCode } from '@brett-und-blatt/online';
-import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
+import { useFeature } from '../lib/features';
+import { disableFriendPush, enableFriendPush, useFriendPush } from '../lib/friendsPush';
+import { pushAvailability } from '../lib/push';
 import { followMode, inviteOf, presenceText } from '../lib/friendsCore';
 import { inviteText } from './FriendInvites';
-import { acceptFriendEnvelope, confirmFriendCode, enterFriendCode, friendCodeCheck, removeFriend, setPresenceOn, startFriendCode, useFriendNotes, useFriends, usePresenceOn, type PairingSession } from '../lib/friends';
+import { acceptFriendEnvelope, confirmFriendCode, enterFriendCode, friendCodeCheck, loadFriends, removeFriend, setPresenceOn, startFriendCode, useFriendNotes, useFriends, usePresenceOn, type PairingSession } from '../lib/friends';
 import { formatPairingCode } from '../lib/pairing';
 import { sendVrPass, startVrPass } from '../lib/vrPass';
 import { navigate, paths } from '../lib/router';
@@ -17,6 +20,14 @@ import { CheckEmojis, useCountdown, usePairingPoll } from './pass/ConsolePairing
 export function FriendsSection({ code }: { code?: string }) {
   const friends = useFriends();
   const visible = usePresenceOn();
+  const pushFeature = useFeature('freunde-mitteilung');
+  const push = useFriendPush();
+  const availability = pushAvailability();
+  const setPush = (on: boolean) => {
+    void (on ? enableFriendPush(loadFriends()).then((r) => (r.ok ? null : r.reason)) : disableFriendPush(loadFriends()).then(() => null)).then((problem) => {
+      if (problem) setNotice(t(problem === 'denied' ? 'push.denied' : 'push.error'));
+    });
+  };
   const { notes, refresh } = useFriendNotes();
   const [now, setNow] = useState(() => Date.now());
   const [flow, setFlow] = useState<'show' | 'enter' | 'vr' | null>(code ? 'enter' : null);
@@ -36,6 +47,8 @@ export function FriendsSection({ code }: { code?: string }) {
         )}
         <KnsSection title={t('friends.visibility')}>
           <KnsToggleRow label={t('friends.visibleLabel')} hint={t('friends.visibleHint')} checked={visible} onChange={setPresenceOn} />
+          {pushFeature && availability === 'ready' && <KnsToggleRow label={t('friends.pushLabel')} hint={t('friends.pushHint')} checked={push} onChange={setPush} />}
+          {pushFeature && (availability === 'needsInstall' || availability === 'blocked') && <KnsInfoRow label={t('friends.pushLabel')} hint={t(availability === 'blocked' ? 'push.blocked' : 'push.ios')} value="nicht möglich" />}
         </KnsSection>
         <KnsSection title={t('friends.list')}>
           {friends.length === 0 ? (
