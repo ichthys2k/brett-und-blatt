@@ -71,6 +71,13 @@ Entschieden: (1) Name bleibt „Der Hof“. (2) Keine eigene Bibliotheks-Kachel,
 4. Reicht die Obergrenze von +50 % auf Brezelbach, oder soll der Hof nur Schmuck und kleine Gaben bringen?
 
 
+## Feldflur: der Hof in Mutschelbach (24.12.2026)
+
+Vor dem Südtor der Stadt liegt die Feldflur mit 64 Parzellen (2 × 4 × 8, beiderseits der Südstraße). Konzept mit Recherche: <https://claude.ai/artifact/5oFVShusttmvXJacDvp9Xc>; Entscheidung Cornelius per Karte: Parzellen nebeneinander.
+
+- **Etappe 1 (umgesetzt):** Die erste freie Parzelle am Tor ist die eigene. Ihre Beete sind die des Hofs: säen, gießen und ernten in 3D, gleicher Stand wie `#/hof`; das Schild führt zum Hof (Kreuzen, Stationen, Rezepte). Lage an einer Stelle: `FELDFLUR` in `packages/worlds/mutschelbach/src/feldflur.ts`, Zeichnung `ui/Feldflur.tsx`, Anbindung `apps/web/src/console/welten/useFeldflur.ts`. Kein neuer Speicher, nichts geht an andere. In VR ohne die Pflöcke (Dreiecksgrenze).
+- **Offen:** Parzellen der anderen sichtbar (nur flüchtig über den Raum), Schmuck und Helfen auf Einladung; mehr Sorten, Ausbau, Tiere, Bestellungen; Außenfelder in den Landschaften. Feste Parzellen in der Klassenstadt nur mit Freigabe (Server-Speicher).
+
 ## Maibaum-Girlanden (Anbindung)
 
 Im Maibaum-Fest hängt der fertige Maibaum Girlanden aus dem Hof-Vorrat: Ähren (Weizen), Apfelblüten (Äpfel), Honig – je Art einmal je Jahr, jede +1 % auf den Maibaum-Bonus, höchstens +6 %. Logik `hangGarland` in `packages/brezelbach/src/state.ts`, Knöpfe `HofGarlands` in `apps/web/src/console/brezelbach/FestExtras.tsx`, Tests in `packages/brezelbach/test/fests4.test.ts`.
