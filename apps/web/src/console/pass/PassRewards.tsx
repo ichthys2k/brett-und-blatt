@@ -9,6 +9,7 @@ import { CARD_BACK_CATALOG, currentUnlockState, setActiveCardBack, useActiveCard
 import { printCertificate } from '../../lib/certificate';
 import { loadBook } from '../../lib/chronikStore';
 import { crestUrl } from '../../lib/crest';
+import { useActiveLook } from '../../lib/look';
 import { useCrest } from '../../lib/crestStore';
 import { levelLabel } from '../../lib/format';
 import { loadLearnBook } from '../../lib/learnStore';
@@ -18,6 +19,7 @@ import { TROPHIES_KEY } from '../../lib/passRecorder';
 import { sanitizeTrophies, shelves } from '../../lib/pokale';
 import { findGame, games, loadGame } from '../../lib/registry';
 import { currentProgress, setRewardsHidden, useRewardsHidden } from '../../lib/rewards';
+import { tileArtUrl } from '../GameTile';
 import { categoryStamp, learnStampDescription, learnStamps, STAMP_ICON, stampCount, stampDescription, stampsFor } from '../../lib/stamps';
 import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
@@ -81,6 +83,7 @@ function HomeNotesSection({ onExplain }: { onExplain: (e: { title: string; text:
 
 /** Deckblatt, Stufe, Lernstempel und Stempelseiten je Rubrik. */
 export function ConsoleStamps() {
+  const look = useActiveLook();
   const crest = useCrest();
   const [designing, setDesigning] = useState(false);
   const [previewing, setPreviewing] = useState(false);
@@ -156,7 +159,7 @@ export function ConsoleStamps() {
             {list.map((game) => {
               const stamps = stampsFor(book, game.id);
               const earned = stamps.filter((stamp) => stamp.earned).length;
-              const art = crestUrl(game.id);
+              const art = tileArtUrl(look, game.id) ?? crestUrl(game.id);
               return (
                 <div key={game.id} className="kns-row kns-stamp-game">
                   <span className={`kns-stamp-crest${earned === 0 ? ' kns-stamp-none' : ''}`} aria-hidden="true">
@@ -233,6 +236,7 @@ function loadTrophies() {
 
 /** Pokalschrank: je Spiel ein Fach; A öffnet die letzten Pokale mit Urkunden. */
 export function ConsoleTrophies() {
+  const look = useActiveLook();
   const [open, setOpen] = useState<string | null>(null);
   const list = shelves(loadBook(), loadTrophies());
   const total = list.reduce((sum, shelf) => sum + shelf.wins, 0);
@@ -247,7 +251,7 @@ export function ConsoleTrophies() {
         <div className="kns-tournament-list">
           <KnsList>
             {list.map((entry) => {
-              const art = crestUrl(entry.gameId);
+              const art = tileArtUrl(look, entry.gameId) ?? crestUrl(entry.gameId);
               return (
                 <KnsListItem
                   key={entry.gameId}

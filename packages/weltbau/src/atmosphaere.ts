@@ -14,7 +14,10 @@ export interface Stimmung {
   zeit: Tageszeit;
   wetter: Wetter;
 }
-export const STIMMUNG_STANDARD: Stimmung = { zeit: 'tag', wetter: 'klar' };
+/** Ohne Festlegung im Welt-Editor wechseln Tag und Nacht von selbst. */
+export const STIMMUNG_STANDARD: Stimmung = { zeit: 'lauf', wetter: 'klar' };
+/** Fester, heller Tag: für Nebenwelten und zum Bauen. */
+export const STIMMUNG_TAG: Stimmung = { zeit: 'tag', wetter: 'klar' };
 
 interface WirkArtInfo {
   name: string;
@@ -117,42 +120,87 @@ export interface Himmel {
   sonne: number;
   /** Faktor auf die Nebelweite (1 = klare Sicht). */
   sicht: number;
+  /** Anteil Tag (1 = heller Tag, 0 = Morgen, Abend oder Nacht): so weit dürfen Landschaften Licht und Farbe ändern. */
+  tag: number;
+  /** Faktor je Kanal auf die Horizontfarbe für die Farbe am Zenit. */
+  zenit: [number, number, number];
+  /** Schein um die Sonne als RGB 0..255. */
+  schein: [number, number, number];
+  /** Sichtbarkeit der Sterne 0..1. */
+  sterne: number;
+  /** Richtung zur Sonne und zum Mond (Einheitsvektoren; y < 0 = unter dem Horizont). */
+  sonnenOrt: [number, number, number];
+  mondOrt: [number, number, number];
 }
 
-type Stufe = readonly [phase: number, rgb: readonly [number, number, number], hemi: number, sonne: number];
-const NACHT: Stufe = [0, [0x2a, 0x35, 0x63], 0.55, 0.35];
-const TAG: Stufe = [0, [0xbf, 0xe3, 0xf2], 1.0, 1.9];
-const MORGEN: Stufe = [0, [0xf4, 0xc4, 0xa0], 0.85, 1.2];
-const ABEND: Stufe = [0, [0xef, 0x9d, 0x76], 0.8, 1.0];
-/** Verlauf im Wechsel: Nacht, Morgen, langer Tag, Abend, Nacht. */
+type Tripel = readonly [number, number, number];
+interface Stufe {
+  rgb: Tripel;
+  hemi: number;
+  sonne: number;
+  tag: number;
+  zenit: Tripel;
+  schein: Tripel;
+  sterne: number;
+}
+const NACHT: Stufe = { rgb: [0x2a, 0x35, 0x63], hemi: 0.55, sonne: 0.35, tag: 0, zenit: [0.3, 0.36, 0.6], schein: [0, 0, 0], sterne: 1 };
+const TAG: Stufe = { rgb: [0xbf, 0xe3, 0xf2], hemi: 1.0, sonne: 1.9, tag: 1, zenit: [0.42, 0.66, 1], schein: [0xff, 0xf2, 0xcc], sterne: 0 };
+const MORGEN: Stufe = { rgb: [0xf4, 0xc4, 0xa0], hemi: 0.85, sonne: 1.2, tag: 0, zenit: [0.48, 0.72, 1.22], schein: [0xff, 0xc8, 0x78], sterne: 0 };
+const ABEND: Stufe = { rgb: [0xef, 0x9d, 0x76], hemi: 0.8, sonne: 1.0, tag: 0, zenit: [0.42, 0.62, 1.3], schein: [0xff, 0x9a, 0x50], sterne: 0.15 };
+/** Verlauf im Wechsel: kurze Nacht, Morgen, langer Tag, Abend. */
 const LAUF: readonly (readonly [number, Stufe])[] = [
   [0, NACHT],
-  [0.16, NACHT],
-  [0.24, MORGEN],
-  [0.34, TAG],
-  [0.68, TAG],
-  [0.77, ABEND],
-  [0.85, NACHT],
+  [0.07, NACHT],
+  [0.15, MORGEN],
+  [0.25, TAG],
+  [0.74, TAG],
+  [0.84, ABEND],
+  [0.93, NACHT],
   [1, NACHT],
 ];
 
-const mischung = (a: Stufe, b: Stufe, k: number): Himmel => ({
-  farbe: [0, 1, 2].map((i) => a[1][i]! + (b[1][i]! - a[1][i]!) * k) as [number, number, number],
-  hemi: a[2] + (b[2] - a[2]) * k,
-  sonne: a[3] + (b[3] - a[3]) * k,
+/** Richtung aus Himmelsrichtung (0 = Osten, π = Westen) und Höhe im Bogenmaß. */
+const richtung = (seite: number, hoehe: number): [number, number, number] => [Math.cos(seite) * Math.cos(hoehe), Math.sin(hoehe), Math.sin(seite) * Math.cos(hoehe) * 0.8 - Math.cos(hoehe) * 0.2];
+const einheit = ([x, y, z]: Tripel): [number, number, number] => {
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+};
+/** Sonne und Mond auf ihrem Bogen; `p` wie im Verlauf, Aufgang bei 0.11, Untergang bei 0.89. */
+function bahn(p: number): Pick<Himmel, 'sonnenOrt' | 'mondOrt'> {
+  const t = (p - 0.11) / 0.78;
+  const n = ((p - 0.89 + 1) % 1) / 0.22;
+  const sonnenOrt = t >= 0 && t <= 1 ? richtung(Math.PI * t, Math.sin(Math.PI * t) * 0.65) : richtung(0, -0.5);
+  const mondOrt = n <= 1 ? richtung(Math.PI * (0.2 + 0.6 * n), 0.2 + Math.sin(Math.PI * n) * 0.3) : richtung(0, -0.5);
+  return { sonnenOrt: einheit(sonnenOrt), mondOrt: einheit(mondOrt) };
+}
+/** Stand der Gestirne zu den festen Tageszeiten. */
+const FEST_PHASE = { morgen: 0.17, tag: 0.33, abend: 0.83, nacht: 0 } as const;
+
+const zahl = (a: number, b: number, k: number) => a + (b - a) * k;
+const drei = (a: Tripel, b: Tripel, k: number): [number, number, number] => [zahl(a[0], b[0], k), zahl(a[1], b[1], k), zahl(a[2], b[2], k)];
+
+const mischung = (a: Stufe, b: Stufe, k: number, p: number): Himmel => ({
+  farbe: drei(a.rgb, b.rgb, k),
+  hemi: zahl(a.hemi, b.hemi, k),
+  sonne: zahl(a.sonne, b.sonne, k),
   sicht: 1,
+  tag: zahl(a.tag, b.tag, k),
+  zenit: drei(a.zenit, b.zenit, k),
+  schein: drei(a.schein, b.schein, k),
+  sterne: zahl(a.sterne, b.sterne, k),
+  ...bahn(p),
 });
 
 function grundHimmel(zeit: Tageszeit, jetztMs: number): Himmel {
   if (zeit !== 'lauf') {
     const s = zeit === 'nacht' ? NACHT : zeit === 'morgen' ? MORGEN : zeit === 'abend' ? ABEND : TAG;
-    return mischung(s, s, 0);
+    return mischung(s, s, 0, FEST_PHASE[zeit]);
   }
   const p = (((jetztMs % LAUF_TAG_MS) + LAUF_TAG_MS) % LAUF_TAG_MS) / LAUF_TAG_MS;
   let i = 0;
   while (i < LAUF.length - 2 && p >= LAUF[i + 1]![0]) i += 1;
   const [a, b] = [LAUF[i]!, LAUF[i + 1]!];
-  return mischung(a[1], b[1], (p - a[0]) / (b[0] - a[0] || 1));
+  return mischung(a[1], b[1], (p - a[0]) / (b[0] - a[0] || 1), p);
 }
 
 export interface WetterStaerke {
@@ -181,7 +229,11 @@ export function himmelBei(zeit: Tageszeit, wetter: WetterStaerke, jetztMs: numbe
   const grauAnteil = Math.max(wetter.wolken * 0.55, wetter.nebel * 0.75);
   const hell = (h.farbe[0] + h.farbe[1] + h.farbe[2]) / 3;
   const grau = [hell * 0.95, hell, hell * 1.03];
+  const klar = 1 - Math.max(wetter.wolken, wetter.nebel);
   return {
+    ...h,
+    schein: h.schein.map((v) => v * klar) as [number, number, number],
+    sterne: h.sterne * klar,
     farbe: h.farbe.map((v, i) => Math.round(Math.min(255, v + (grau[i]! - v) * grauAnteil))) as [number, number, number],
     hemi: h.hemi * (1 - 0.12 * wetter.wolken),
     sonne: h.sonne * (1 - 0.55 * wetter.wolken),

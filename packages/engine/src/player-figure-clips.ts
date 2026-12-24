@@ -64,7 +64,8 @@ export type FigureItem = keyof typeof FIGURE_ITEMS;
 
 /**
  * Ein Schlüsselbild: Zeitpunkt 0–1, Drehung in Grad (positiv = im Uhrzeigersinn), Versatz und Streckung.
- * Seit Bewegungsformat v2 (#1587) zusätzlich `rx` (nach vorn kippen, positiv = zum Betrachter hin) und `ry` (um die
+ * Seit Bewegungsformat v2 (#1587) zusätzlich `rx` (nach vorn kippen, positiv = zum Betrachter hin;
+ * gilt für hängende Glieder, beim Rumpf und Kopf neigt positiv nach hinten) und `ry` (um die
  * Hochachse drehen, positiv = nach rechts vom Betrachter aus); beides nur in 3D, die 2D-Figur sieht von vorn und
  * nutzt allein `rot`.
  */
@@ -145,7 +146,7 @@ export const FIGURE_CLIPS: readonly FigureClip[] = [
     events: [{ at: 0.1, name: 'tippen' }, { at: 0.3, name: 'tippen' }],
   },
   // Sitzen (Bank, Lagerfeuer): Oberschenkel nach vorn, Unterschenkel hängen; in 2D (nur `rot`) unverändert die Grundhaltung.
-  { id: 'sitzen', label: 'sitzen', ms: 3200, loops: Infinity, layer: 'ganz', tracks: { head: [k(0), k(0.5, { rot: 3 }), k(1)], legL: still({ rx: -85 }), legR: still({ rx: -85 }), shinL: still({ rx: 85 }), shinR: still({ rx: 85 }), armL: still({ rx: -20 }), armR: still({ rx: -20 }), tail: swing(6) } },
+  { id: 'sitzen', label: 'sitzen', ms: 3200, loops: Infinity, layer: 'ganz', tracks: { head: [k(0), k(0.5, { rot: 3 }), k(1)], legL: still({ rx: 85 }), legR: still({ rx: 85 }), shinL: still({ rx: -85 }), shinR: still({ rx: -85 }), armL: still({ rx: 20 }), armR: still({ rx: 20 }), tail: swing(6) } },
   {
     id: 'gehen',
     label: 'gehen',
@@ -840,9 +841,10 @@ export const FIGURE_WORLD_CLIPS: readonly FigureClip[] = [
     layer: 'oben',
     pet: 'huepfen',
     tracks: {
-      armR: [k(0, { rx: -165, rot: -14 }), k(0.35, { rx: -70, rot: -4 }), k(0.6, { rx: -20 }), k(1)],
-      foreArmR: [k(0, { rx: -55 }), k(0.35), k(1)],
-      armL: [k(0, { rx: -55, rot: 6 }), k(0.5, { rx: 25 }), k(1)],
+      // Ausholen über Kopf (195° statt −165°: gleiche Haltung, der Schwung geht über oben nach vorn).
+      armR: [k(0, { rx: 195, rot: -14 }), k(0.35, { rx: 70, rot: -4 }), k(0.6, { rx: 20 }), k(1)],
+      foreArmR: [k(0, { rx: 55 }), k(0.35), k(1)],
+      armL: [k(0, { rx: 55, rot: 6 }), k(0.5, { rx: -25 }), k(1)],
       head: [k(0, { rot: 3 }), k(0.4, { rot: -3 }), k(1)],
     },
     events: [{ at: 0, name: 'los' }],
@@ -856,10 +858,10 @@ export const FIGURE_WORLD_CLIPS: readonly FigureClip[] = [
     layer: 'oben',
     pet: 'stehen',
     tracks: {
-      armR: [k(0, { rx: -95, rot: 10 }), k(0.5, { rx: -62, rot: 10 }), k(1, { rx: -95, rot: 10 })],
-      armL: [k(0, { rx: -62, rot: -10 }), k(0.5, { rx: -95, rot: -10 }), k(1, { rx: -62, rot: -10 })],
-      foreArmR: still({ rx: -15 }),
-      foreArmL: still({ rx: -15 }),
+      armR: [k(0, { rx: 95, rot: 10 }), k(0.5, { rx: 62, rot: 10 }), k(1, { rx: 95, rot: 10 })],
+      armL: [k(0, { rx: 62, rot: -10 }), k(0.5, { rx: 95, rot: -10 }), k(1, { rx: 62, rot: -10 })],
+      foreArmR: still({ rx: 15 }),
+      foreArmL: still({ rx: 15 }),
       head: [k(0, { rot: 3 }), k(0.5, { rot: -3 }), k(1, { rot: 3 })],
     },
   },
