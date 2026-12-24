@@ -10,6 +10,7 @@ import type { Landschaft, Wirkung, ZierWesen } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
 import { HAENGEBRUECKEN, HB, SCHLUCHT, bambusWegDistance } from './bambus';
 import { albwegDistance } from './ferne';
+import { REGENBRUECKEN, urwaldDeck, urwaldWegDistance } from './regenwald';
 import { ACHALM, aufLandstrasse, burgwegDistance, echazDistance } from './geografie';
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber } from './rng';
@@ -28,6 +29,8 @@ export interface Pflanze {
   farbe?: readonly [number, number, number];
   /** Fester Kern: halbe Breite und Höhe in Metern. */
   kern?: readonly [halb: number, hoch: number];
+  /** Ein zweites Teil an derselben Stelle, `dy` über dem Boden (Liane in der Krone). */
+  dazu?: { model: string; dy: number; scale: number };
 }
 
 export interface Schicht {
@@ -65,7 +68,8 @@ export interface Ort {
 export interface Biom {
   landschaft: Landschaft;
   /** Bodenfarbe (RGB 0..255), die Wiese, Acker und Fels zur Mitte hin annehmen; `staerke` 0..1. */
-  boden: { farbe: readonly [number, number, number]; staerke: number; felsBleibt?: boolean };
+  /** `fels`: eigener Ton für steile Wände. */
+  boden: { farbe: readonly [number, number, number]; staerke: number; felsBleibt?: boolean; fels?: readonly [number, number, number] };
   schichten: readonly Schicht[];
   orte: readonly Ort[];
   /** Schilder mit dem Namen der Landschaft, zwei Pfosten stehen darunter. */
@@ -89,7 +93,8 @@ export interface BiomInhalt {
 export function gesperrt(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
   if (echazDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
-  if (bambusWegDistance(x, z) < 4) return true;
+  if (bambusWegDistance(x, z) < 4 || urwaldWegDistance(x, z) < 4) return true;
+  if (urwaldDeck(x, z) !== null || REGENBRUECKEN.some((b) => Math.abs(x - b.x) < b.lang + 5 && Math.abs(z - b.z) < 6)) return true;
   if (Math.abs(x - SCHLUCHT.x) < HB.lang + 5 && HAENGEBRUECKEN.some((bz) => Math.abs(z - bz) < 6)) return true;
   for (const d of [-5, 0, 5]) if (aufLandstrasse(x + d, z) || aufLandstrasse(x, z + d)) return true;
   return Math.hypot(x - ACHALM.x, z - ACHALM.z) < 20;
@@ -167,6 +172,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
           if (!frei(x, z, schicht.abstand)) continue;
           teil(schicht.gross ? out.gross : out.klein, `${id}-${nr}-${i}_${j}`, { ...(p.kit ? { kit: p.kit } : {}), model: p.model, x, z, dy: -0.05, rotY: (Math.floor(w(3) * 4) * 90) as KenneyRotY, scale: p.scale, ...(p.farbe ? { farbe: p.farbe } : {}) });
           if (p.kern) block(x, z, p.kern[0], p.kern[1], p.kern[0]);
+          if (p.dazu) teil(schicht.gross ? out.gross : out.klein, `${id}-${nr}-${i}_${j}-dazu`, { model: p.dazu.model, x, z, dy: p.dazu.dy, rotY: (Math.floor(w(3) * 4) * 90) as KenneyRotY, scale: p.dazu.scale });
         }
       }
     });

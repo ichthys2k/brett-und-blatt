@@ -22,21 +22,26 @@ const welt = buildWelt();
 const relief = buildRelief();
 const orte = fernOrte(welt);
 
-/** Nur hier, am Westrand des Kessels, durfte sich für die Bambusberge etwas ändern (Einschnitt der Westschlucht). */
-const anschluss = (x: number, z: number) => x < -520 && z >= 2340 && z <= 2500;
+/**
+ * Nur an diesen beiden Rändern des Kessels durfte sich etwas ändern: im Westen für die Bambusberge (Westschlucht), im Osten
+ * für den Regenwald (#2392, Ostschlucht).
+ */
+const anschluss = (x: number, z: number) => (x < -520 || x > 150) && z >= 2340 && z <= 2500;
 
 /**
  * Prüfsummen von Albpass und Savanne von vor den Bambusbergen (#2385): Höhen (Millimeter, alle 10 m, x -740 bis 340) je
- * Streifen von 290 m und alle Pflanzen und Orte samt Höhe. Nie anpassen.
+ * Streifen von 290 m und alle Pflanzen und Orte samt Höhe. Nie anpassen. Einzige Ausnahme: Mit der Ostschlucht (#2392) kam
+ * der Ostrand in den Anschluss; die Werte der beiden betroffenen Streifen und der Pflanzen wurden vorher am unveränderten
+ * Gelände neu gerechnet.
  */
 const HOEHEN_VORHER: readonly (readonly [number, number])[] = [
   [1490, 734627366],
   [1780, 3333522250],
-  [2070, 2678201777],
-  [2360, 4036645656],
+  [2070, 2863823779],
+  [2360, 4146859637],
   [2650, 2623589875],
 ];
-const PFLANZEN_VORHER = [9098, 2938641463] as const;
+const PFLANZEN_VORHER = [8938, 2593300145] as const;
 
 describe('Bestandsschutz: Albpass und Savanne bleiben (#2385)', () => {
   it('hat außerhalb des Anschlusses dieselben Höhen wie vorher', () => {

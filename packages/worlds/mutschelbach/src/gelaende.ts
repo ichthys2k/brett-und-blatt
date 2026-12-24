@@ -65,7 +65,8 @@ function grundFarbe(boden: Boden, x: number, z: number): readonly [number, numbe
     // Steile Wände bleiben Fels, wo die Landschaft das will (Nebelschlucht).
     if (boden === 'fels' && t.felsBleibt) continue;
     const a = landschaftsAnteil(landschaft, x, z) * t.staerke;
-    if (a > 0) f = [f[0] + (t.farbe[0] - f[0]) * a, f[1] + (t.farbe[1] - f[1]) * a, f[2] + (t.farbe[2] - f[2]) * a];
+    const zu = boden === 'fels' && t.fels ? t.fels : t.farbe;
+    if (a > 0) f = [f[0] + (zu[0] - f[0]) * a, f[1] + (zu[1] - f[1]) * a, f[2] + (zu[2] - f[2]) * a];
   }
   return f;
 }
