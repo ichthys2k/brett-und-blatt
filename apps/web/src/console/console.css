@@ -5351,6 +5351,22 @@
     display: none;
   }
 }
+/* Stundenplaner: Auf dem Handy stehen die Knöpfe eines Bausteins unter seinem Namen. */
+@media (max-width: 560px) {
+  :root[data-shell='console'] .kns-ws-stunde {
+    flex-direction: column;
+  }
+  :root[data-shell='console'] .kns-ws-stunde .kns-list-actions {
+    justify-content: flex-end;
+    padding: 0 var(--kns-u) var(--kns-u);
+  }
+}
+:root[data-shell='console'] .kns-ws-add .bub-icon {
+  margin-right: 0.35em;
+}
+:root[data-shell='console'] .kns-ws-hoch {
+  transform: rotate(180deg);
+}
 :root[data-shell='console'] .kns-ws-part {
   margin-top: 1rem;
 }

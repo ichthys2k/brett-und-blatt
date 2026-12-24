@@ -33,4 +33,5 @@ export * from './exam';
 export * from './worksheet';
 export * from './worksheetSolve';
 export * from './presentation';
+export * from './lessonPlan';
 export * from './docImport';
