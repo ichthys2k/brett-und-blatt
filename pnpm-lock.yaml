@@ -2436,6 +2436,9 @@ importers:
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../figur3d
+      '@brett-und-blatt/game-tower-climb':
+        specifier: workspace:*
+        version: link:../../games/tower-climb
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud
