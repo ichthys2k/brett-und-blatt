@@ -1,3 +1,4 @@
+import type { FeldflurBindung } from '@brett-und-blatt/world-mutschelbach';
 import type { ComponentType, ReactNode } from 'react';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import type { QuestChipData } from '@brett-und-blatt/hud/light';
@@ -99,6 +100,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   };
   /** Mutschelbach, Ankunft: Ort-id, an der die Figur erscheint (`portal-<kennung>` nach einem Portal, `tisch-…` nach einer Partie). */
   arrival?: string | null;
+  /** Mutschelbach, Feldflur vor dem Südtor: die Beete des Hofs und ihre Knöpfe. */
+  feld?: FeldflurBindung;
   /** Dorf, Portale (D3 #1897): Ziele der Torbögen und „Hindurchgehen“ (die Web-App navigiert und merkt den Rückweg). */
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;
