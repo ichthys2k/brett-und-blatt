@@ -69,6 +69,8 @@ describe('Karte von Mutschelbach', () => {
     expect(begrenzeMpp(0)).toBeGreaterThan(0);
     expect(begrenzeSicht(99999, -99999)).toEqual([WELT_KARTE.x1, WELT_KARTE.z0]);
     expect(ortsName(0, 0)).toBe('Markt');
+    expect(ortsName(20, 100)).toBe('Feldflur');
+    expect(kartenEintraege(welt).map((e) => e.name)).toContain('Feldflur');
     expect([entfernung(42), entfernung(1300)]).toEqual(['40 m', '1,3 km']);
   });
 });

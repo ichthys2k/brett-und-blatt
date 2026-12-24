@@ -6,6 +6,7 @@ import { MAP_ICON_PATHS, type MapIconId } from '@brett-und-blatt/hud/light';
 import { TEEHAUS } from '../biome/bambusberge';
 import { LAGER_REGEN, TIGERLICHTUNG } from '../biome/regenwald';
 import { AUSSICHT } from '../bambus';
+import { FELDFLUR } from '../feldflur';
 import { AFFENFELSEN, WASSERLOCH } from '../ferne';
 import { ACHALM, traufZ } from '../geografie';
 import { LANDSCHAFTEN } from '../landschaften';
@@ -87,6 +88,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     ...stempel,
     ...tore,
     ...(haus ? [punkt('gasthof', GASTHOF_NAME, haus.x, haus.z, 'haus', '#a0522d', { bis: 1.2, rang: 3 })] : []),
+    punkt('feldflur', 'Feldflur', FELDFLUR.x, FELDFLUR.z + (FELDFLUR.reihen * FELDFLUR.tiefe) / 2, 'baum', '#8a6b2f', { bis: 3, rang: 3 }),
     punkt('minigolf', 'Minigolf-Park', EINGANG.x, EINGANG.z, 'flagge', '#2f8a4c', { bis: 2, rang: 3 }),
     punkt('boot', 'Bootsanleger', BOOT_PLATZ[0], BOOT_PLATZ[1], 'tropfen', '#2b7bbd', { bis: 1.2 }),
     punkt('burg', 'Burg Achalm', ACHALM.x, ACHALM.z + 12, 'dungeon', '#7a6a58', { bis: 3 }),
