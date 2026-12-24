@@ -141,17 +141,23 @@ try {
   await page.evaluate(() => {
     location.hash = '#/ton';
   });
-  await expectState('Unterreiter Optionen unter Ich', () => location.hash === '#/ton' && document.querySelector('.kns-subtab[aria-current="page"]')?.textContent === 'Optionen');
-  // Optionen (#640): Kategorie „Controller“ mit Steuerkreuz und A, Stick-Totzone mit Rechts, Kategorie bleibt beim Neuladen
-  if ((await steerTo('[data-kns-id="cat:input"]')) !== 'here') throw new Error('Konsolen-Probe: Kategorie „Controller“ nicht erreichbar');
+  await expectState('Unterreiter Optionen unter Ich', () => location.hash === '#/ton' && document.querySelector('.kns-subtab[aria-current="page"]')?.textContent === 'Einstellungen');
+  // Einstellungen (#640): Seite „Bedienung“ mit Steuerkreuz und A, Stick-Totzone mit Rechts, Seite bleibt beim Neuladen
+  if ((await steerTo('[data-kns-id="settings:input"]')) !== 'here') throw new Error('Konsolen-Probe: Zeile „Bedienung“ nicht erreichbar');
   await press(A);
-  await expectState('Kategorie Controller', () => location.hash === '#/ton?bereich=input' && !!document.querySelector('.kns-slider'));
-  if ((await steerTo('.kns-slider')) !== 'here') throw new Error('Konsolen-Probe: Regler der Totzone nicht erreichbar');
+  await expectState('Seite Bedienung', () => location.hash === '#/ton?bereich=input' && !!document.querySelector('.kns-slider'));
+  // Der Regler ist das unterste Bedienelement der Seite: mit „Runter“ hin. Die Zickzack-Suche von steerTo hängt hier
+  // von den Schriftbreiten ab (Auswahlfeld mit zwei Knöpfen nebeneinander) und fand ihn in der CI nicht.
+  for (let i = 0; i < 12; i++) {
+    if (await page.evaluate(() => !!document.activeElement?.classList.contains('kns-slider'))) break;
+    await press(DOWN);
+  }
+  await expectState('Regler der Totzone', () => !!document.activeElement?.classList.contains('kns-slider'));
   const deadzoneBefore = await page.evaluate(() => Number(document.querySelector('.kns-slider').value));
   await press(RIGHT);
   await expectState('Totzone verstellt', (before) => Number(document.querySelector('.kns-slider').value) > before, deadzoneBefore);
   await page.reload({ waitUntil: 'networkidle' });
-  await expectState('Kategorie nach Neuladen', () => document.querySelector('.kns-split-tab[aria-current="true"]')?.getAttribute('data-kns-id') === 'cat:input');
+  await expectState('Seite nach Neuladen', () => location.hash === '#/ton?bereich=input' && !!document.querySelector('.kns-slider'));
   await press(LB);
   await expectState('Unterreiter bei Gemeinsam', () => location.hash === '#/online' && document.querySelector('.kns-subtab[aria-current="page"]')?.textContent === 'Jetzt');
   for (const hash of ['#/lernen', '#/einzelspieler', '#/']) {

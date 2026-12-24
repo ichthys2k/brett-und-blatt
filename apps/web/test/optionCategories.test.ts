@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { OPTION_CATEGORIES, parseOptionCategory } from '../src/console/optionCategories';
+import { parentSection, parseOptionSection } from '../src/console/optionCategories';
 
-describe('Kategorien der Optionen (#640)', () => {
-  it('liest die Kategorie aus der Adresse', () => {
-    expect(parseOptionCategory('input', OPTION_CATEGORIES)).toBe('input');
-    expect(parseOptionCategory(undefined, OPTION_CATEGORIES)).toBe('sound');
-    expect(parseOptionCategory('unsinn', OPTION_CATEGORIES)).toBe('sound');
+describe('Seiten der Einstellungen (#640)', () => {
+  it('liest die Seite aus der Adresse, sonst die Liste', () => {
+    expect(parseOptionSection('input')).toBe('input');
+    expect(parseOptionSection('music')).toBe('music');
+    expect(parseOptionSection(undefined)).toBeNull();
+    expect(parseOptionSection('unsinn')).toBeNull();
   });
-  it('nicht verfügbare Kategorien fallen auf die erste zurück', () => {
-    expect(parseOptionCategory('push', ['sound', 'music', 'app'])).toBe('sound');
+  it('nicht verfügbare Seiten führen zur Liste', () => {
+    expect(parseOptionSection('push', ['push'])).toBeNull();
+  });
+  it('führt von Unterseiten zur Oberseite zurück', () => {
+    expect(parentSection('music')).toBe('sound');
+    expect(parentSection('pieces')).toBe('look');
+    expect(parentSection('look')).toBeNull();
   });
 });
