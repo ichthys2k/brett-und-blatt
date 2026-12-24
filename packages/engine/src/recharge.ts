@@ -1,10 +1,12 @@
 /*
  * Auflade-Baustein: Ein Spiel mit einem Vorrat je Runde (Tatendrang, Mana …) lässt ihn durch Lernaufgaben auffüllen.
  * Je Runde und Platz höchstens `RECHARGE_PER_ROUND` Aufgaben, die man selbst anfordert: leicht (wählen, +1) oder knifflig
- * (mit Antwort-Werkzeug bzw. tippen, +2). Falsch kostet nichts, die Lösung wird gezeigt und die Aufgabe kommt später wieder.
+ * (mit Antwort-Werkzeug bzw. tippen, +2) oder gezeichnet
+ * (frei zeichnen, Lösung ansehen, selbst bewerten, +2). Falsch kostet nichts, die Lösung wird gezeigt und die Aufgabe kommt später wieder.
  * Lösungen stehen nur im Spielstand, nie in der Sicht. Rein und deterministisch.
  */
 import { fitsAnswerMode } from './anki/learnItems';
+import { drawingTasks } from './drawing-tasks';
 import type { TextTolerance } from './math/textAnswer';
 import { questionsFromOption, type QuizQuestion } from './quiz-hull';
 import { Rng, type RngState } from './random';
@@ -21,9 +23,9 @@ import type { BotLevel, Options, SeatId } from './types';
 export const RECHARGE_PER_ROUND = 2;
 /** So viele Aufgaben braucht der Stoff mindestens. */
 export const RECHARGE_MIN_ITEMS = 8;
-export const CHARGE_LEVELS = ['leicht', 'knifflig'] as const;
+export const CHARGE_LEVELS = ['leicht', 'knifflig', 'zeichnen'] as const;
 export type ChargeLevel = (typeof CHARGE_LEVELS)[number];
-export const CHARGE_GAIN: Readonly<Record<ChargeLevel, number>> = { leicht: 1, knifflig: 2 };
+export const CHARGE_GAIN: Readonly<Record<ChargeLevel, number>> = { leicht: 1, knifflig: 2, zeichnen: 2 };
 /** Eine falsch gelöste Aufgabe kommt nach so vielen weiteren wieder. */
 const REPEAT_AFTER = 3;
 /** Bots wissen knifflige Aufgaben seltener. */
@@ -94,7 +96,7 @@ export const isChargeMove = (move: unknown): move is ChargeMove => {
   return type === 'charge' || type === 'chargeAnswer' || type === 'chargeTyped' || type === 'chargeBot';
 };
 
-const freshSeat = (seat: number): RechargeSeat => ({ left: RECHARGE_PER_ROUND, open: null, next: { leicht: seat, knifflig: seat }, redo: [], asked: 0, last: null });
+const freshSeat = (seat: number): RechargeSeat => ({ left: RECHARGE_PER_ROUND, open: null, next: { leicht: seat, knifflig: seat, zeichnen: seat }, redo: [], asked: 0, last: null });
 
 /** Baut den Lernteil aus der Option `optionId`; ohne brauchbaren Stoff `undefined`. */
 export function buildRecharge(options: Options, optionId: string, seats: number, seed: string): RechargePart | undefined {
@@ -105,8 +107,9 @@ export function buildRecharge(options: Options, optionId: string, seats: number,
   const tools: QuizQuestion[] = own.questions.filter((q) => q.typed);
   // Zu wenige mit Werkzeug: Dann ist „knifflig“ das Eintippen.
   const hard = tools.length >= 4 ? tools : own.questions.filter((q) => canTypeAnswer({ correct: q.options[q.correct]!, ...(q.tool ? { tool: q.tool } : {}), ...(q.aliases ? { aliases: q.aliases } : {}) })).map((q) => ({ ...q, typed: true }));
-  const pools = { leicht: easy, knifflig: hard.length >= 4 ? hard : [] };
-  if (pools.leicht.length + pools.knifflig.length === 0) return undefined;
+  const knifflig = hard.length >= 4 ? hard : [];
+  if (easy.length + knifflig.length === 0) return undefined;
+  const pools = { leicht: easy, knifflig, zeichnen: drawingTasks(rng) };
   return {
     name: own.name,
     pools,
@@ -190,7 +193,8 @@ export function applyCharge(part: RechargePart, seat: SeatId, move: ChargeMove):
   state.last = { level, question: q, chosen, right };
   if (!right) state.redo.push({ level, index, after: state.asked + REPEAT_AFTER });
   const trap = !right && q.traps?.[chosen] && q.traps[chosen] !== '-' ? q.traps[chosen] : undefined;
-  if (part.results.length < MAX_RESULTS) part.results.push({ row: q.id, seat, right, ...(trap ? { trap } : {}) });
+  // Selbst bewertete Zeichnungen sind kein Lernergebnis zum Stoff.
+  if (!q.drawing && part.results.length < MAX_RESULTS) part.results.push({ row: q.id, seat, right, ...(trap ? { trap } : {}) });
   return { gain: right ? CHARGE_GAIN[level] : 0, right };
 }
 
@@ -218,7 +222,7 @@ export function chargeView(part: RechargePart): RechargeView {
 /** Ein möglicher Lernteil zu einer Sicht (für Bots): Lösungen geraten, der Rest Platzhalter. */
 export function sampleCharge(view: RechargeView, rng: Rng): RechargePart {
   const probe: QuizQuestion = { id: 'probe', question: '?', options: ['?', '¿'], correct: 0 };
-  const pools: Record<ChargeLevel, QuizQuestion[]> = { leicht: view.levels.includes('leicht') ? [probe] : [], knifflig: view.levels.includes('knifflig') ? [{ ...probe, typed: true }] : [] };
+  const pools: Record<ChargeLevel, QuizQuestion[]> = { leicht: view.levels.includes('leicht') ? [probe] : [], knifflig: view.levels.includes('knifflig') ? [{ ...probe, typed: true }] : [], zeichnen: view.levels.includes('zeichnen') ? [{ ...probe, drawing: 'figur:rechteck(2; 1)' }] : [] };
   const seats = view.seats.map((seen, seat) => {
     const state: RechargeSeat = { ...freshSeat(seat), left: seen.left, last: seen.last };
     if (seen.current) {

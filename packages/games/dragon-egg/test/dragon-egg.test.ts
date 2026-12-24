@@ -205,7 +205,17 @@ describe('Aufladen durch Aufgaben', () => {
     expect(module.legalMoves(state, 0).some((m) => m.type === 'charge')).toBe(false);
     state = module.applyMove(state, 0, { type: 'ready' }).state;
     expect(energy(state)).toBe(2);
-    expect(module.legalMoves(state, 0).filter((m) => m.type === 'charge')).toHaveLength(2);
+    expect(module.legalMoves(state, 0).filter((m) => m.type === 'charge')).toHaveLength(3);
+  });
+
+  it('lädt auch durch Zeichnen: selbst bewertet, ohne Eintrag bei den Lernergebnissen', () => {
+    let state = module.applyMove(fight(), 0, { type: 'charge', level: 'zeichnen' }).state;
+    const open = module.playerView(state, 0).charge!.seats[0]!.current!;
+    expect(open.drawing).toMatch(/^figur:/);
+    expect(open.options).toEqual(['Passt', 'Noch nicht']);
+    state = module.applyMove(state, 0, { type: 'chargeAnswer', option: 0 }).state;
+    expect(energy(state)).toBe(4);
+    expect(state.learn!.results).toEqual([]);
   });
 
   it('kostet bei falscher Antwort nichts, zeigt die Lösung erst danach und bringt die Aufgabe wieder', () => {

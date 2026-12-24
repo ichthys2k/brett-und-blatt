@@ -46,6 +46,8 @@ export interface QuizQuestion extends QuestionStem {
   words?: boolean;
   /** Bei „gemischt“: Diese Aufgabe wird mit ihrem Werkzeug eingegeben, die übrigen werden gewählt. */
   typed?: boolean;
+  /** Zeichenaufgabe: die Musterlösung als Bildcode; man bewertet sich selbst. */
+  drawing?: string;
 }
 
 /** Wird diese Frage eingegeben statt gewählt? Entweder alle (`antworten=tippen`) oder einzeln bei „gemischt“. */

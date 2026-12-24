@@ -40,7 +40,7 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
     {
       id: 'tatendrang',
       label: 'Tatendrang',
-      description: 'Mit Aufgaben beginnt jede Runde mit einem Tatendrang weniger. Bis zu zwei Aufgaben laden nach: leicht +1, knifflig +2. Gilt für neue Läufe. Wähle dazu ein Thema bei „Eigener Lernstoff“, sonst bleibt alles wie immer.',
+      description: 'Mit Aufgaben beginnt jede Runde mit einem Tatendrang weniger. Bis zu zwei Aufgaben laden nach: leicht +1, knifflig oder gezeichnet +2. Gilt für neue Läufe. Wähle dazu ein Thema bei „Eigener Lernstoff“, sonst bleibt alles wie immer.',
       choices: [
         { value: '', label: 'Wie immer' },
         { value: 'aufgaben', label: 'Durch Aufgaben laden' },
@@ -78,7 +78,7 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
     if (isTower(view)) return describeTowerMove(view as TowerView, view.seat, move as TowerMove);
     if (!isChargeMove(move)) return describeRunMove(view as RunView, view.seat, move as RunMove);
     const open = (view as DragonEggRunView).charge?.seats[(view as DragonEggRunView).seat]?.current;
-    if (move.type === 'charge') return move.level === 'leicht' ? 'Leichte Aufgabe (+1 Tatendrang)' : 'Knifflige Aufgabe (+2 Tatendrang)';
+    if (move.type === 'charge') return { leicht: 'Leichte Aufgabe (+1 Tatendrang)', knifflig: 'Knifflige Aufgabe (+2 Tatendrang)', zeichnen: 'Zeichenaufgabe (+2 Tatendrang)' }[move.level];
     if (move.type === 'chargeAnswer') return `Antwort ${move.option + 1}: ${open?.options[move.option] ?? ''}`;
     return move.type === 'chargeTyped' ? 'Antwort abgeben' : 'Aufgabe lösen';
   },

@@ -146,3 +146,8 @@ Statt der Grummelzahl trägt jedes Gegenüber eine Gleichung. Karten formen beid
 ## Aufladen durch Aufgaben (23.12.2026)
 
 Einstellung „Tatendrang: Durch Aufgaben laden“, nur für den Weg zum Drachenei (nicht für den Turm der Eule). Regel: 2 Tatendrang je Runde plus bis zu zwei Aufgaben (leicht +1, knifflig +2). Baustein: `packages/engine/src/recharge.ts`; Balance: `BALANCE.recharge` in `packages/abenteuer/src/balance.ts`. Gemessen mit Bots, die immer „knifflig“ wählen und dort 10 Punkte seltener treffen: 50 % / 70 % / 90 % Trefferquote → 17 % / 63 % / 91 % gewonnene Läufe allein, zu zweit 12 % / 65 % / 89 %.
+
+### Zeichenaufgaben (23.12.2026)
+
+Beim Aufladen gibt es als dritte Wahl eine Zeichenaufgabe (+2): Uhr, Rechteck, Winkel, Bruchkreis oder Säulen frei zeichnen, die Musterlösung ansehen und sich selbst bewerten. Die Zeichnung bleibt auf dem Gerät. Selbst bewertete Aufgaben zählen nicht zu den Lernergebnissen. Code: `packages/engine/src/drawing-tasks.ts`, `packages/games/dragon-egg/src/ui/DrawTask.tsx`. In VR gibt es keine Zeichenfläche.
+
