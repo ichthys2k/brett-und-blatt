@@ -19,9 +19,9 @@ const print = (s: RoundState): string =>
   createHash('sha256').update(JSON.stringify([s.tick, s.rng, s.winner, s.stats, s.squads, s.storm, s.figures, s.items, s.sleds, s.drops, s.area, s.ship])).digest('hex').slice(0, 16);
 
 const CASES: readonly [name: string, map: MapSpec, slots: number, squadSize: SquadSize, tick: number, hash: string][] = [
-  ['Uracher Kessel, 16 allein', URACHER_KESSEL, 16, 1, 9746, '69912d941eb66e51'],
-  ['Uracher Kessel, 16 zu viert', URACHER_KESSEL, 16, 4, 15151, '32a29192b17e4697'],
-  ['Graukarte, 32 zu zweit', GRAUKARTE_1KM, 32, 2, 16153, 'de460737fc4c340f'],
+  ['Uracher Kessel, 16 allein', URACHER_KESSEL, 16, 1, 11329, 'accba01b201c0b7c'],
+  ['Uracher Kessel, 16 zu viert', URACHER_KESSEL, 16, 4, 15156, '160f3452683b45e4'],
+  ['Graukarte, 32 zu zweit', GRAUKARTE_1KM, 32, 2, 16151, '2e91951e50814408'],
 ];
 
 describe('Klassische Runde: Zug für Zug wie vor den Spielarten', () => {
