@@ -149,9 +149,9 @@ export const HORST_FREI = 2.5;
 /** So nah muss man stehen, um den Greif zu rufen. */
 export const HORST_REICHWEITE = 3.8;
 
-function platzFrei(welt: Welt, x: number, z: number): boolean {
+/** Ist der Boden ringsum frei von Gebautem, Gepflanztem (Stadt und Baustelle) und ungeformt? */
+export function platzFrei(welt: Welt, x: number, z: number, d = HORST_FREI): boolean {
   const y = standHoehe(welt.relief, x, z);
-  const d = HORST_FREI;
   return !welt.relief.boden?.(x, z) && !welt.relief.bearbeitet?.(x - d, z - d, x + d, z + d) && !welt.kollision.blockedAt(x, z, d, y) && dachHoehe(welt, x, z, d) < y + 0.4;
 }
 
@@ -186,7 +186,7 @@ export interface FlugBahn {
 }
 
 /** Zentripetale Catmull-Rom-Kurve durch die Stützpunkte: ohne Schlaufen und nah an den Geraden. */
-function glaetten(p: readonly Punkt[]): Punkt[] {
+export function glaetten(p: readonly Punkt[], schritt = SCHRITT): Punkt[] {
   const out: Punkt[] = [p[0]!];
   const spiegel = (a: Punkt, b: Punkt): Punkt => [2 * a[0] - b[0], 2 * a[1] - b[1]];
   for (let i = 0; i + 1 < p.length; i += 1) {
@@ -197,7 +197,7 @@ function glaetten(p: readonly Punkt[]): Punkt[] {
     const t1 = knoten(p0, p1);
     const t2 = t1 + knoten(p1, p2);
     const t3 = t2 + knoten(p2, p3);
-    const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / SCHRITT));
+    const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / schritt));
     for (let k = 1; k <= n; k += 1) {
       const t = t1 + ((t2 - t1) * k) / n;
       const misch = (a: Punkt, b: Punkt, ta: number, tb: number): Punkt => {
