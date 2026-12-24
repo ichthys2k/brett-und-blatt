@@ -1,5 +1,5 @@
 import { BRUECKE_LANG, BRUECKE_Z, brueckenTeile } from './bruecke';
-import { aufLandstrasse, burgwegDistance, ACHALM } from './geografie';
+import { landstrasseAbstand, burgwegDistance, ACHALM, LANDSTRASSE_HALB } from './geografie';
 import { bambusWegDistance } from './bambus';
 import { albwegDistance } from './ferne';
 import { urwaldWegDistance } from './regenwald';
@@ -25,22 +25,58 @@ export function hexCenter(col: number, row: number): [number, number] {
   return [col * HEX_W + (row & 1 ? HEX_W / 2 : 0), row * HEX_W * 0.8660254];
 }
 
+/**
+ * Wie deutlich eine Bodenart an einem Punkt gilt, je -1 bis 1 in der Reihenfolge Acker, Sand, Fels, Weg; über 0 gilt sie.
+ * Zwischen den Gitterpunkten interpoliert, liegt die Grenze damit dort, wo sie hingehört, und nicht an den Dreieckskanten.
+ */
+export type BodenFelder = [acker: number, sand: number, fels: number, weg: number];
+
+/** Halbe Breite der Fußwege in Metern. */
+const ALBWEG_HALB = 2.4;
+const PFAD_HALB = 2.2;
+const BURGWEG_HALB = 2.4;
+
+const feld = (v: number): number => Math.min(1, Math.max(-1, v));
+
+/**
+ * Felder der Bodenarten bei `(x, z)`. `zelle` ist die Gitterweite des Netzes: Wege werden auf grobem Gitter so breit,
+ * dass sie nicht in einzelne Flecken zerfallen.
+ */
+export function bodenFelder(seed: number, x: number, z: number, h: number, steigung: number, zelle = 0): BodenFelder {
+  const pfad = (abstand: number, halb: number): number => {
+    const breit = Math.max(halb, zelle * 0.75);
+    return feld((breit - abstand) / breit);
+  };
+  const flach = (grenze: number): number => (grenze - steigung) / 0.15;
+  const ueberWasser = (h + 0.2) / 0.3;
+  let weg = Math.min(pfad(landstrasseAbstand(x, z), LANDSTRASSE_HALB), flach(0.6));
+  // Albweg zum Pass und in die Savanne: nur Farbe, das Gelände bleibt.
+  weg = Math.max(weg, Math.min(pfad(albwegDistance(x, z), ALBWEG_HALB), flach(1), ueberWasser));
+  if (z > 2000) {
+    const abstand = Math.min(bambusWegDistance(x, z), urwaldWegDistance(x, z), wuestenWegDistance(x, z));
+    weg = Math.max(weg, Math.min(pfad(abstand, PFAD_HALB), flach(1)));
+  }
+  // Burgweg: gestampfter Pfad bis zum Tor der Burg; in steilem und hohem Fels endet er.
+  weg = Math.max(weg, Math.min(pfad(burgwegDistance(x, z), BURGWEG_HALB), flach(0.65), ueberWasser, (70 - h) / 4));
+  // Fels: steil, hoch oder der nackte Gipfel der Achalm rund um die Burg.
+  const fels = Math.max((steigung - 0.65) / 0.09, (h - 70) / 4, (55 - Math.hypot(x - ACHALM.x, z - ACHALM.z)) / 4);
+  const sand = (-0.2 - h) / 0.3;
+  const acker = Math.min((valueNoise(seed + 31, x, z, 180) - 0.55) / 0.03, (520 - Math.hypot(x, z)) / 8, (4 - h) / 0.5, (0.15 - steigung) / 0.05);
+  return [feld(acker), feld(sand), feld(fels), feld(weg)];
+}
+
+/** Die Bodenart, die nach den Feldern gilt: Weg vor Fels vor Sand vor Acker, sonst Wiese. */
+export function artAus(felder: BodenFelder): Boden {
+  const [acker, sand, fels, weg] = felder;
+  if (weg > 0) return 'weg';
+  if (fels > 0) return 'fels';
+  if (sand > 0) return 'sand';
+  return acker > 0 ? 'acker' : 'wiese';
+}
+
 /** Boden-Art bei `(x, z)`; reine Funktion von Seed, Höhe und Steigung. */
 export function bodenAt(seed: number, x: number, z: number, h: number, steigung: number): Boden {
-  if (aufLandstrasse(x, z) && steigung < 0.6) return 'weg';
-  // Albweg zum Pass und in die Savanne: nur Farbe, das Gelände bleibt.
-  if (h > -0.2 && steigung < 1 && albwegDistance(x, z) < 2.4) return 'weg';
-  if (steigung < 1 && z > 2000 && bambusWegDistance(x, z) < 2.2) return 'weg';
-  if (steigung < 1 && z > 2000 && urwaldWegDistance(x, z) < 2.2) return 'weg';
-  if (steigung < 1 && z > 2000 && wuestenWegDistance(x, z) < 2.2) return 'weg';
-  if (steigung > 0.65 || h > 70) return 'fels';
-  // Burgweg: gestampfter Pfad bis zum Tor der Burg.
-  if (h > -0.2 && burgwegDistance(x, z) < 2.4) return 'weg';
-  // Gipfel der Achalm: nackter Fels rund um die Burg.
-  if (Math.hypot(x - ACHALM.x, z - ACHALM.z) < 55) return 'fels';
-  if (h < -0.2) return 'sand';
-  if (valueNoise(seed + 31, x, z, 180) > 0.55 && Math.hypot(x, z) < 520 && h < 4 && steigung < 0.15) return 'acker';
-  return 'wiese';
+  return artAus(bodenFelder(seed, x, z, h, steigung));
 }
 
 /** Wächst hier Wald? Auf Hügeln und in feuchten Mulden dichter. */
