@@ -16,6 +16,12 @@ export function parseBuildInfo(value: unknown): BuildInfo | null {
   return typeof id === 'string' && id !== '' && typeof time === 'number' && Number.isFinite(time) ? { id, time } : null;
 }
 
+/** Liest die Angabe `Kennung,Zeit` aus `<meta name="bub-build">` in `index.html`. */
+export function parseBuildMeta(content: string | null | undefined): BuildInfo | null {
+  const [id, time] = (content ?? '').split(',');
+  return parseBuildInfo({ id, time: Number(time) });
+}
+
 /** Steht beim Server ein jüngerer Build als der laufende? Zeitgleiche oder ältere zählen nicht. */
 export function isNewerBuild(remote: BuildInfo, own: BuildInfo): boolean {
   return remote.id !== own.id && remote.time > own.time;

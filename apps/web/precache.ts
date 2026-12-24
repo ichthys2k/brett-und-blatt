@@ -15,8 +15,38 @@ export function shellReferences(html: string, base = '/'): Set<string> {
   return refs;
 }
 
+/**
+ * Die Startschale für den Vorab-Speicher. Bricht ab, wenn eine Datei unter `assets/`, die `index.html` lädt, fehlt
+ * (ausgeschlossen oder zu groß): Sonst bliebe die App nach dem ersten Besuch ohne Netz leer.
+ */
+export function shellEntries<T extends { url: string }>(entries: readonly T[], html: string, base = '/'): T[] {
+  const refs = shellReferences(html, base);
+  const urls = new Set(entries.map((entry) => entry.url));
+  const missing = [...refs].filter((ref) => ref.startsWith('assets/') && !urls.has(ref));
+  if (missing.length > 0) throw new Error(`Startschale unvollständig, nicht im Vorab-Speicher: ${missing.join(', ')}`);
+  return entries.filter((entry) => isShellFile(entry.url, refs));
+}
+
+/**
+ * Von Hand benannte Stücke. Vites Nachlade-Helfer bekommt mit höherem Vorrang ein eigenes kleines Stück: Sonst zieht
+ * ihn die Gruppe „fragenimport“ als Abhängigkeit mit, und der ganze Fragen-Import gehört zur Startschale.
+ */
+export const CHUNK_GROUPS = [
+  { name: 'nachlader', test: /vite\/preload-helper/, priority: 2 },
+  {
+    name: (id: string): string | null => {
+      if (/packages\/games\/[^/]+\/src\/meta\.ts$/.test(id)) return 'katalog';
+      // Fragen-Import (#1767): die Leser und jszip liegen zusammen in einem eigenen, nachgeladenen Stück.
+      if (/node_modules\/(?:\.pnpm\/)?(?:@teacherdotdev|jszip|lie@|pako|readable-stream|setimmediate|immediate)/.test(id)) return 'fragenimport';
+      return null;
+    },
+    priority: 1,
+  },
+];
+
 /** Gehört die Datei in die Startschale? */
 export function isShellFile(url: string, refs: ReadonlySet<string>): boolean {
-  if (refs.has(url)) return true;
+  // Die Anmeldung des Service Workers lädt `workbox-window` gleich beim Start nach.
+  if (refs.has(url) || /^assets\/workbox-window[^/]*\.js$/.test(url)) return true;
   return !url.includes('/') || url.startsWith('icons/');
 }

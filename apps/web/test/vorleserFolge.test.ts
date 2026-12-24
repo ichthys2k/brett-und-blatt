@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/lib/music', () => ({ music: { setDucked() {} } }));
+// Ohne Aufnahmen: Jedes Teil läuft über die (nachgebaute) Browserstimme.
+vi.mock('../src/lib/vorleser-manifest.json', () => ({ default: { files: {}, parts: {} } }));
 
 /** Fester Ablauf der Sprechfolge: jedes Teilstück kommt dran, eine neue Folge stoppt die alte ohne Browserstimme. */
 describe('Vorleser-Folge', () => {

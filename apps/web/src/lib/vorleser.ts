@@ -26,18 +26,25 @@ function endHighlight(run: number): void {
 
 type VorleserManifest = { voice?: string; files?: Record<string, string>; parts?: Record<string, string> };
 
-// Das Manifest wiegt rund 1,4 MB. Als eigenes Bündel bleibt der Start-Brocken unter der Vorab-Speichergrenze
-// des Service Workers (2 MiB); offline kommt es trotzdem mit, weil der Service Worker es mit speichert.
-const manifestLoad: Promise<VorleserManifest> = import('./vorleser-manifest.json')
-  .then((m) => (m.default ?? m) as VorleserManifest)
-  .catch(() => ({}));
+// Das Manifest wiegt rund 3 MB und wird erst geladen, wenn vorgelesen werden kann (Vorlese-Knopf oder Vorlesen).
+let manifestLoad: Promise<void> | null = null;
 let loadedManifest: VorleserManifest | null = null;
 // Feste Texte (`files`) und Bausteine der Aufgabenvorlagen (`parts`, #1505) sind getrennt abgelegt.
 const FILES: Record<string, string> = {};
-void manifestLoad.then((m) => {
-  loadedManifest = m;
-  Object.assign(FILES, m.files, m.parts);
-});
+
+/** Lädt das Verzeichnis der Aufnahmen einmal. Scheitert das (ohne Netz), versucht es der nächste Aufruf erneut. */
+export function loadVorleser(): Promise<void> {
+  manifestLoad ??= import('./vorleser-manifest.json')
+    .then((module) => {
+      const manifest = (module.default ?? module) as VorleserManifest;
+      loadedManifest = manifest;
+      Object.assign(FILES, manifest.files, manifest.parts);
+    })
+    .catch(() => {
+      manifestLoad = null;
+    });
+  return manifestLoad;
+}
 
 const VOICE = 'vorleser-kind';
 // Die MP3s liegen nicht im Browser-Bundle, sondern in R2 (#1444) – sonst würde jeder Deploy mit jedem
@@ -180,16 +187,26 @@ function playSpoken(spoken: string, opts: { volume?: number; force?: boolean; hi
   duckMusic(true);
   const run = opts.highlight ? showHighlight([opts.highlight]) : highlightRun;
   const finish = () => endHighlight(run);
-  const ids = recordingIds(spoken);
-  if (ids && BASE) {
-    // Ein Text, den es nur in Bausteinen gibt, läuft als kurze Folge; sonst spielt die eine Datei.
-    void playFilesAsync(ids, volume).then((ok) => {
-      if (ok === 'error') speakWithBrowser(spoken, volume, finish);
-      else finish();
+  const speak = () => {
+    const ids = recordingIds(spoken);
+    if (ids && BASE) {
+      // Ein Text, den es nur in Bausteinen gibt, läuft als kurze Folge; sonst spielt die eine Datei.
+      void playFilesAsync(ids, volume).then((ok) => {
+        if (ok === 'error') speakWithBrowser(spoken, volume, finish);
+        else finish();
+      });
+      return;
+    }
+    speakWithBrowser(spoken, volume, finish);
+  };
+  if (!BASE || loadedManifest) speak();
+  else {
+    // Erstes Vorlesen: auf das Verzeichnis warten, außer inzwischen wurde gestoppt oder neu gesprochen.
+    const started = highlightRun;
+    void loadVorleser().then(() => {
+      if (started === highlightRun) speak();
     });
-    return true;
   }
-  speakWithBrowser(spoken, volume, finish);
   return true;
 }
 
@@ -211,6 +228,7 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
   // Sequenz-Token, damit ein neuer Aufruf eine alte Sequenz stoppt.
   const token = Symbol('speech');
   sequenceToken = token;
+  if (BASE && !loadedManifest) await loadVorleser();
   for (const { spoken, index } of parts) {
     if (sequenceToken !== token) return false;
     showHighlight([texts[index]]);
@@ -358,7 +376,7 @@ export async function speakTaskParts(
   opts: { volume?: number; force?: boolean; lead?: string[]; onTail?: (index: number | null) => void; onHead?: (index: number | null) => void } = {}
 ): Promise<boolean> {
   // Erst wenn das Manifest da ist, lässt sich sagen, ob alle Bausteine vorgerendert sind.
-  await manifestLoad;
+  await loadVorleser();
   // Teile ohne Sprechtext (z. B. ein Komma) fallen weg; erst dann entscheidet sich, ob alle Bausteine da sind.
   const audible = (parts ?? []).filter((part) => speechText(part) !== '');
   const complete = audible.length > 1 && audible.every((part) => vorleserAvailable(part));
@@ -377,7 +395,12 @@ export async function speakTaskParts(
 // Web-App meldet den Vorleser bei der UI an (für Quiz-Hülle usw.).
 registerSpeech(
   (text, opts) => speakMathText(text, opts),
-  () => (getSoundSettings().speechMode ?? 'button'),
+  () => {
+    const mode = getSoundSettings().speechMode ?? 'button';
+    // Die Oberfläche fragt hier, bevor sie Vorlese-Knöpfe zeigt: Dann liegt das Verzeichnis beim Antippen schon bereit.
+    if (mode !== 'off' && BASE) void loadVorleser();
+    return mode;
+  },
 );
 registerSpeechSequence((texts, opts) => {
   void speakMathSequence(texts, opts);
