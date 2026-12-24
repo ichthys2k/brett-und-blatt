@@ -70,7 +70,7 @@ describe('Brille: Schwung der Hand wird zum Wurf', () => {
     const t = throwFromRay([100.3, 20 + T.HAND_HEIGHT, -50.2], [0, 0, -2], feet)!;
     expect(t.power).toBe(1);
     expect(t.yaw).toBeCloseTo(Math.atan2(0.3, 14.2));
-    expect(t.pitch).toBeCloseTo(0.12);
+    expect(t.pitch).toBeCloseTo(0.07);
     expect(throwFromRay([0, 0, 0], [0, 0, 0], feet)).toBeNull();
     expect(throwFromRay([0, 1.5, 0], [0, -1, 0], [0, 0, 0])!.pitch).toBe(-1);
   });

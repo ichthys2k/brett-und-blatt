@@ -89,6 +89,7 @@ const TOOL_ITEMS: readonly (ItemDef & { id: ItemKey })[] = TOOL_KINDS.flatMap((k
       category: 'werkzeug',
       text: `${TOOL_TEXT[kind]} Man sieht ihr den Gebrauch an; an der Werkbank wird sie wieder wie neu.`,
       icon: { kind: 'swatch' as const, color: TOOL_TIER_COLORS[tier] },
+      accent: TOOL_TIER_COLORS[tier],
       maxStack: 1,
       tags: ['werkzeug'],
     };
@@ -129,7 +130,7 @@ const GEAR_TEXT: Readonly<Record<GearKind, string>> = {
 const GEAR_ITEMS: readonly (ItemDef & { id: ItemKey })[] = GEAR_KINDS.flatMap((kind) =>
   TOOL_TIERS.map((tier: ToolTier) => {
     const id = `${kind}-${tier}` as GearKey;
-    return { id, name: gearName(id), category: 'werkzeug', text: GEAR_TEXT[kind], icon: { kind: 'swatch' as const, color: TOOL_TIER_COLORS[tier] }, maxStack: 1, tags: ['ausruestung'] };
+    return { id, name: gearName(id), category: 'werkzeug', text: GEAR_TEXT[kind], icon: { kind: 'swatch' as const, color: TOOL_TIER_COLORS[tier] }, accent: TOOL_TIER_COLORS[tier], maxStack: 1, tags: ['ausruestung'] };
   }),
 );
 

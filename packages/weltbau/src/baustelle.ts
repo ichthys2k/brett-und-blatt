@@ -57,7 +57,10 @@ export type AnBauer =
 export type Ablehnung = 'stopp' | 'budget' | 'voll' | 'ungueltig' | 'sperre';
 
 /** Geschützte Flächen (Startplatz, Portale, Tore): keine festen Teile, kein Geländebau, damit niemand eingesperrt wird. */
-export type Sperre = Pick<BasisBlocker, 'x0' | 'z0' | 'x1' | 'z1'>;
+export type Sperre = Pick<BasisBlocker, 'x0' | 'z0' | 'x1' | 'z1'> & {
+  /** Hier kommt gar nichts dazu, auch keine lose Zierde, gemalte Fläche, Wirkung und kein Lebewesen. Wegnehmen geht immer. */
+  ganz?: boolean;
+};
 
 const SCHLUESSEL = /^(?:[twbgelq]:[A-Za-z0-9:#_-]{1,40}|[cfh]:-?\d{1,3},-?\d{1,3}|a:stadt)$/;
 
@@ -233,11 +236,24 @@ export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperre
 /** Ein festes oder verschobenes Teil in einer geschützten Fläche? */
 function versperrt(art: string, wert: Eintrag, sperren: readonly Sperre[]): boolean {
   const trifft = (x0: number, z0: number, x1: number, z1: number) => sperren.some((r) => x0 < r.x1 && x1 > r.x0 && z0 < r.z1 && z1 > r.z0);
+  const ganz = sperren.filter((r) => r.ganz);
+  const inGanz = (x0: number, z0: number, x1: number, z1: number) => ganz.some((r) => x0 < r.x1 && x1 > r.x0 && z0 < r.z1 && z1 > r.z0);
   if (art === 't') {
     const t = wert as BauTeil;
-    if (!t.solid || !hasKenneyModel(t)) return false;
+    if (!hasKenneyModel(t)) return false;
     const b = placementBox(t);
-    return trifft(b.min[0], b.min[2], b.max[0], b.max[2]);
+    return (t.solid ? trifft : inGanz)(b.min[0], b.min[2], b.max[0], b.max[2]);
+  }
+  if (ganz.length > 0) {
+    if (art === 'f') {
+      const [x, z] = (wert as Flaeche).c.map((c) => c * FLAECHE_ZELLE) as [number, number];
+      return inGanz(x, z, x + FLAECHE_ZELLE, z + FLAECHE_ZELLE);
+    }
+    if (art === 'e' || art === 'l') {
+      const p = (wert as Wirkung | Wesen).p;
+      return inGanz(p[0], p[2], p[0], p[2]);
+    }
+    if (art === 'q') return (wert as WeltAuftrag).s.some((p) => inGanz(p[0], p[2], p[0], p[2]));
   }
   if (art === 'b') {
     // Ob ein erzeugtes Teil fest ist, weiß der Server nicht: in die Fläche hinein darf keines verschoben werden.

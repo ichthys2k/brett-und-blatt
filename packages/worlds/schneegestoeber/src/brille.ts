@@ -26,7 +26,7 @@ const STEEP = 0.45;
 /** Der Strahl zielt auf einen Punkt so weit (m) vor der Hand; dorthin fliegt der Ball, obwohl er vor dem Körper startet. */
 const RAY_REACH = 14;
 /** Kleiner Bogen für den geraden Wurf mit dem Strahl. */
-const RAY_LIFT = 0.12;
+const RAY_LIFT = 0.07;
 
 /** So weit (s) vor dem Loslassen zählt der Schwung noch: Viele lassen einen Hauch zu spät los. */
 const LOOK_BACK = 0.15;

@@ -21,6 +21,8 @@ export interface VoiceState {
 /** Pegel (RMS), ab dem jemand als „spricht“ gilt; Rauschunterdrückung hält Stille deutlich darunter. */
 const LEVEL_THRESHOLD = 0.01;
 
+const openMicrophone = (): Promise<MediaStream> => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+
 export class VoiceChat {
   state: VoiceState = { joined: false, muted: false, silenced: [], speaking: [], error: null };
   private listeners = new Set<() => void>();
@@ -66,7 +68,7 @@ export class VoiceChat {
   async join(options: { muted?: boolean } = {}): Promise<void> {
     if (this.state.joined) return;
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      this.stream = await openMicrophone();
     } catch {
       this.set({ error: 'Das Mikrofon ist nicht freigegeben.' });
       return;
@@ -77,9 +79,41 @@ export class VoiceChat {
     void this.context.resume();
     this.watch(this.you, this.stream);
     this.mesh.setMicrophone(this.stream);
+    this.guard(this.stream);
     this.announce(true);
     this.set({ joined: true, muted, error: null });
     this.startLevels();
+  }
+
+  /**
+   * Endet die Mikrofonspur von außen (Headset abgezogen, Anruf, Gerät gewechselt), wird gleich eine neue geholt; der
+   * Sprachchat bleibt an. Geht das nicht, steigt man sichtbar aus. `track.stop()` selbst löst `ended` nicht aus.
+   */
+  private guard(stream: MediaStream): void {
+    for (const track of stream.getAudioTracks()) track.onended = () => void this.recover(stream);
+  }
+
+  private async recover(lost: MediaStream): Promise<void> {
+    if (this.stream !== lost) return;
+    let next: MediaStream;
+    try {
+      next = await openMicrophone();
+    } catch {
+      if (this.stream !== lost) return;
+      this.leave();
+      this.set({ error: 'Das Mikrofon ist nicht mehr erreichbar.' });
+      return;
+    }
+    // Inzwischen ausgestiegen: die neue Spur gleich wieder schließen.
+    if (this.stream !== lost) {
+      for (const track of next.getTracks()) track.stop();
+      return;
+    }
+    for (const track of next.getAudioTracks()) track.enabled = !this.state.muted;
+    this.stream = next;
+    this.watch(this.you, next);
+    this.mesh.setMicrophone(next);
+    this.guard(next);
   }
 
   /** Aussteigen: Mikrofon aus, niemanden mehr hören. */

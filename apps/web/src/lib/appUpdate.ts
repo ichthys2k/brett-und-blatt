@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 import { formatBuildTime, isNewerBuild, parseBuildInfo } from './buildVersion';
+import { reloadHeld } from './reloadHold';
 import { isTableRoute, isTextEntry } from './tableRoute';
 
 /*
@@ -9,7 +10,7 @@ import { isTableRoute, isTextEntry } from './tableRoute';
  *  - regelmäßig und beim Zurückkehren in die App nach einer neuen Version fragen,
  *  - eine bereitstehende Version außerhalb einer Partie still anwenden, in einer Partie oder nach einer angefangenen
  *    Texteingabe auf der Seite (Lernstoff, KI-Entwurf, Formulare; #1383) erst auf Knopfdruck (Hinweisleiste) oder
- *    beim nächsten Seitenwechsel.
+ *    beim nächsten Seitenwechsel. Solange das Mikrofon an ist (Sprachchat), wird nie still neu geladen.
  */
 export const APP_VERSION = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
 export const APP_TIME = typeof __BUILD_TIME__ === 'number' ? __BUILD_TIME__ : 0;
@@ -26,7 +27,7 @@ let typedOnPage = false;
 
 /** Darf eine bereitstehende Version jetzt ohne Rückfrage geladen werden? */
 function quietReloadAllowed(): boolean {
-  return !typedOnPage && !isTableRoute(window.location.hash);
+  return !typedOnPage && !reloadHeld() && !isTableRoute(window.location.hash);
 }
 
 let ready = false;

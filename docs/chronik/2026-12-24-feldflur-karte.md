@@ -1,0 +1,1 @@
+**24.12.2026 – Feldflur auf der Karte:** Die neue Weltkarte nennt die Feldflur vor dem Südtor als Ort, auch als Ortsname unter der Minikarte (`packages/worlds/mutschelbach/src/karte/namen.ts`, `karte/ansicht.ts`).

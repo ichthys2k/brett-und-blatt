@@ -251,6 +251,43 @@ describe('welt3d W1: GamepadSource & WorldInputManager', () => {
   });
 });
 
+describe('welt3d: gefangene Maus auf der Zeichenfläche in der Bühne', () => {
+  const setup = () => {
+    const win = new FakeEmitter();
+    const stage = new FakeEmitter();
+    const canvas = {};
+    const doc = { pointerLockElement: canvas as unknown, defaultView: win };
+    const manager = new WorldInputManager({});
+    manager.attach(
+      {
+        addEventListener: stage.addEventListener.bind(stage),
+        removeEventListener: stage.removeEventListener.bind(stage),
+        ownerDocument: doc,
+        contains: (n: unknown) => n === canvas,
+      } as unknown as PointerElementLike,
+      win,
+    );
+    const ev = (button: number, movementX = 0) => ({ button, pointerId: 1, clientX: 0, clientY: 0, movementX, movementY: 0 });
+    return { manager, stage, ev };
+  };
+
+  it('dreht den Blick ohne gedrückte Taste und wirft auch beim Schwenken', () => {
+    const { manager, stage, ev } = setup();
+    stage.emit('pointermove', ev(-1, 30));
+    expect(manager.sample(1 / 60).input.lookDelta[0]).not.toBe(0);
+    stage.emit('pointerdown', ev(0));
+    stage.emit('pointermove', ev(-1, 40));
+    stage.emit('pointerup', ev(0));
+    expect(manager.sample(1 / 60).input.primaryPressed).toBe(true);
+  });
+
+  it('zählt ein Loslassen ohne gesehenes Drücken nicht als Klick', () => {
+    const { manager, stage, ev } = setup();
+    stage.emit('pointerup', ev(0));
+    expect(manager.sample(1 / 60).input.primaryPressed).toBe(false);
+  });
+});
+
 describe('welt3d #1762 M3: Aktionsknopf', () => {
   const setup = (gamepad: () => ReturnType<typeof readGamepadSnapshot> = () => EMPTY_GAMEPAD_READING) => {
     const win = new FakeEmitter();

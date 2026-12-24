@@ -20,7 +20,7 @@ export const forwardOf = (yaw: number): Vec2 => ({ x: Math.sin(yaw), z: -Math.co
 export type Context = { kind: 'off'; sled: Sled } | { kind: 'thaw' | 'redeem' } | { kind: 'item'; item: GroundItem } | { kind: 'sled'; sled: Sled } | null;
 
 /** Der Wurf geht etwas steiler hinaus, als man schaut: Der Ball fällt unterwegs. */
-const AIM_LIFT = 0.18;
+const AIM_LIFT = 0.1;
 const AIM_MAX = 0.9;
 /** Blickneigung: nach unten so weit, dass der Wurf seine tiefste Steigung erreicht. */
 export const LOOK_DOWN = T.THROW_PITCH_MIN - AIM_LIFT;

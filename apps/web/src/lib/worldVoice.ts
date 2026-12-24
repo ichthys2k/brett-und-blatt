@@ -22,7 +22,7 @@ export interface WorldVoiceControl {
 export function useWorldVoice(connection: RoomConnection | null, state: RoomState | null): WorldVoiceControl {
   const feature = useFeature('weltsprache');
   const allowed = useVoiceAllowed();
-  const room = state?.status === 'open' ? state.room : null;
+  const room = state?.status === 'open' || state?.status === 'reconnecting' ? state.room : null;
   const offered = feature && Boolean(GAME_SERVER) && room !== null && room !== undefined && room.voiceOff !== 'public' && room.voiceOff !== 'feature';
   const { voice, voiceState } = useVoice(connection, offered && allowed ? state : null);
   return { offered, allowed, voice, voiceState };

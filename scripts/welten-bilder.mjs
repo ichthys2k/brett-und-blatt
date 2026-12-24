@@ -39,7 +39,7 @@ const WORLDS = {
   'schneeball-arena': { hash: '#/welt/schneeball-arena', start: '__arena', demo: 45, keys: [], jump: false, watch: ['packages/worlds/schneeball-arena', 'packages/strategie'] },
   schneegestoeber: { hash: '#/welt/schneegestoeber', start: '__schneegestoeber', demo: 45, keys: [], jump: false, watch: ['packages/worlds/schneegestoeber'] },
   rumpelpfad: { hash: '#/rumpelpfad', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/hindernis', 'packages/physik3d'] },
-  minigolf: { hash: '#/minigolf', keys: [], jump: false, watch: ['apps/web/src/console/minigolf'] },
+  minigolf: { hash: '#/minigolf', keys: [], jump: false, watch: ['packages/worlds/mutschelbach/src/golf', 'packages/worlds/mutschelbach/src/ui/Golf.tsx'] },
   // Die Arena-Spielart des Schneegestöbers hat eine eigene Kachel (früher Schneeballwiese).
   schneeball: { hash: '#/welt/schneegestoeber?spielart=arena', start: '__schneegestoeber', demo: 30, keys: [], jump: false, watch: ['packages/worlds/schneegestoeber'] },
   bewegungslabor: { hash: '#/bewegungslabor', camera: 'side25d', keys: ['KeyD'], jump: true, still: 7, watch: ['apps/web/src/console/bewegungslabor'] },

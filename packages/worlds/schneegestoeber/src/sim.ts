@@ -1,5 +1,5 @@
 import { Rng } from '@brett-und-blatt/engine';
-import { SNOWBALL, THROW_DT, launchThrow, stepThrow, type ThrowBall } from '@brett-und-blatt/welt3d/light';
+import { SNOWBALL, THROW_DT, launchThrow, stepThrow, type ThrowBall, type ThrowParams } from '@brett-und-blatt/welt3d/light';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
 import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, sectionOf, slopeAt, slopeFactor, stormTimeOf, treeAt, treesNear, type Area, type Box, type MapSpec, type Place } from './map';
 import { inPart } from './bau/teile';
@@ -501,6 +501,9 @@ function clearSlot(f: Figure, i: number): void {
   if (f.shield === i) f.shield = -1;
 }
 
+/** Flug der Bälle in dieser Welt: der Schneeball des Wurf-Bausteins mit flacherem Bogen. */
+export const BALL: ThrowParams = { ...SNOWBALL, gravity: T.BALL_GRAVITY };
+
 /** Der Wurf-Baustein kennt nur einen Boden bei 0; deshalb rechnet er so viel höher, und den echten Boden prüft `flyBall`. */
 export const LIFT = 1000;
 
@@ -511,7 +514,7 @@ export function launchFrom(f: Figure, at: { x: number; y: number; z: number }, a
   const flight = launchThrow(
     [at.x, at.y + T.HAND_HEIGHT + LIFT, at.z],
     { yaw: 0, pitch: aim.pitch, power: aim.power },
-    { ...SNOWBALL, minSpeed: def.minSpeed * factor, maxSpeed: def.maxSpeed * factor, minPitch: T.THROW_PITCH_MIN },
+    { ...BALL, minSpeed: def.minSpeed * factor, maxSpeed: def.maxSpeed * factor, minPitch: T.THROW_PITCH_MIN },
   );
   if (!flight) return null;
   // Der Baustein begrenzt den Gierwinkel; hier wird die Bahn in die wahre Richtung gedreht.
@@ -597,14 +600,14 @@ function flyBall(s: RoundState, ball: Ball): boolean {
   let done = false;
   let direct: Figure | null = null;
   for (let i = 0; i < sub && !done; i += 1) {
-    stepThrow(flight, SNOWBALL, noTargets);
+    stepThrow(flight, BALL, noTargets);
     const y = flight.y - LIFT;
-    direct = figures.find((f) => inCapsule(f, flight.x, y, flight.z, SNOWBALL.radius)) ?? null;
+    direct = figures.find((f) => inCapsule(f, flight.x, y, flight.z, BALL.radius)) ?? null;
     if (direct) done = true;
-    else if (y <= heightAt(s.map, flight.x, flight.z) + SNOWBALL.radius || flight.steps >= SNOWBALL.maxSteps) done = true;
-    else done = boxes.some((b) => insideBox(b, flight.x, flight.z, SNOWBALL.radius) && y <= footOf(s.map, b) + b.h && y >= footOf(s.map, b) - 1)
-      || parts.some((p) => inPart(p, flight.x, y, flight.z, SNOWBALL.radius))
-      || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + SNOWBALL.radius) ** 2 && y <= heightAt(s.map, t.x, t.z) + t.h);
+    else if (y <= heightAt(s.map, flight.x, flight.z) + BALL.radius || flight.steps >= BALL.maxSteps) done = true;
+    else done = boxes.some((b) => insideBox(b, flight.x, flight.z, BALL.radius) && y <= footOf(s.map, b) + b.h && y >= footOf(s.map, b) - 1)
+      || parts.some((p) => inPart(p, flight.x, y, flight.z, BALL.radius))
+      || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + BALL.radius) ** 2 && y <= heightAt(s.map, t.x, t.z) + t.h);
   }
   Object.assign(ball, { x: flight.x, y: flight.y - LIFT, z: flight.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, steps: flight.steps });
   if (!done) return true;

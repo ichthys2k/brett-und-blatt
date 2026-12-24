@@ -17,7 +17,8 @@
     "./time": "./src/timeLight.ts",
     "./mechanism": "./src/mechanismLight.ts",
     "./stomp": "./src/stompLight.ts",
-    "./run": "./src/runLight.ts"
+    "./run": "./src/runLight.ts",
+    "./roll": "./src/rollLight.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

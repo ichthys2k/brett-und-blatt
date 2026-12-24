@@ -25,6 +25,7 @@ import { TakeBackBar } from '../components/TakeBackBar';
 import { Avatar } from '../components/Avatar';
 import { VoiceMenu } from '../components/VoiceMenu';
 import { useVoice } from '../lib/voice';
+import { partyVoiceCovers, usePartyState } from '../lib/party';
 import { worldReturnOr } from '../console/ConsoleFrame';
 import { forgetRoom, rememberRoom } from '../lib/myRooms';
 import { takePendingRoomSetup } from '../lib/pendingRoomGame';
@@ -60,6 +61,11 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
   const [state, connection] = useRoomConnection(code ?? '', code ? profile : null, false, knock);
   // Sprachchat (#352): vor allen frühen Rückgaben, wie es React für Hooks verlangt.
   const { voice, voiceState } = useVoice(connection, state);
+  // Läuft schon der Party-Sprachchat für alle hier, gibt es keinen zweiten im Raum.
+  const partyTalk = partyVoiceCovers(usePartyState(), state?.room);
+  useEffect(() => {
+    if (partyTalk && voiceState.joined) voice?.leave();
+  }, [partyTalk, voiceState.joined, voice]);
   // Konsolen-Oberfläche (#623): Die Lobby steht im Rahmen der Konsole, die laufende Partie nicht.
 
   // Ranglisten auf dem Server (nur mit Freigabe): nach der Partie den Raum nennen; das Ergebnis liest der Server selbst.
@@ -227,7 +233,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
       ))}
     </div>
   );
-  const voiceMenu = (inBar: boolean) => <VoiceMenu voice={voice} state={voiceState} members={room.members} you={state.you} off={room.voiceOff === 'feature' ? 'public' : room.voiceOff} isHost={isHost} onAllow={(allowed) => connection.send({ type: 'setVoice', allowed })} onReport={(member) => connection.send({ type: 'reportVoice', member })} onRelease={(member) => connection.send({ type: 'releaseVoice', member })} inBar={inBar} />;
+  const voiceMenu = (inBar: boolean) => partyTalk ? null : <VoiceMenu voice={voice} state={voiceState} members={room.members} you={state.you} off={room.voiceOff === 'feature' ? 'public' : room.voiceOff} isHost={isHost} onAllow={(allowed) => connection.send({ type: 'setVoice', allowed })} onReport={(member) => connection.send({ type: 'reportVoice', member })} onRelease={(member) => connection.send({ type: 'releaseVoice', member })} inBar={inBar} />;
   const errorBox = state.error ? (
     <p role="alert" className="bub-room-banner bub-room-danger fixed inset-x-3 top-3 z-30 mx-auto max-w-md rounded-xl bg-danger px-3 py-2 text-center text-sm text-white shadow-md">
       {state.error}

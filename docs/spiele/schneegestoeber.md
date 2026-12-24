@@ -114,7 +114,7 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 | Rückkehr | Nur in Sturmschritt 1–3 bleibt die Mütze liegen. Ein Mitglied hebt sie auf und hält 3 s am Lagerfeuer „Helfen“; Rückkehr im Gleitflug mit Wärme 2 und 3 Bällen. |
 | Bäume | Deckung wie ein Kasten: Würfe bleiben hängen, die Sicht endet, niemand läuft hindurch; an einem Stamm gleitet man seitlich vorbei. |
 | Schlitten | Rodel (ein Platz) und Hörnerschlitten (zwei), siehe unten. |
-| Bälle | Beutel höchstens 12, Start 3, Formen 1 s je Ball im Stehen. Flug als Bogen mit Flugzeit; Treffer als Kugel gegen Kapsel; Kästen geben Deckung; das eigene Squad wird nie getroffen. |
+| Bälle | Beutel höchstens 12, Start 3, Formen 1 s je Ball im Stehen. Flug als flacher Bogen mit Flugzeit (Schwerkraft auf Bälle `BALL_GRAVITY` 5,6 m/s², seit 24.12.2026; Tempo unverändert); Treffer als Kugel gegen Kapsel; Kästen geben Deckung; das eigene Squad wird nie getroffen. |
 | Fangen | Fenster 0,35 s, Abklingzeit 1,5 s; nur Bälle von vorn (±72°) wandern in den Beutel. |
 | Wurfgeräte | Hand (17 m/s, Pause 1 s), Schleuder (23, 1,1), Wurfarm (27, 0,95), Ballonschleuder (17, 2 s, 2 Bälle, 2 m Fläche). Je Seltenheitsstufe 6 % schneller. Steigung von −57° (`THROW_PITCH_MIN`) bis 69°. |
 | Ballarten | Eisball 25 % schneller, Matschball bremst 3 s, Pulverball lässt 6 s eine Sichtschutzwolke (4 m) zurück. |

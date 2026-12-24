@@ -3,8 +3,9 @@
  * `packages/rtc`. Nur in privaten Räumen; das Mikrofon geht erst nach ausdrücklichem Einschalten an.
  */
 import { RtcMesh, VoiceChat, peerWishes, type VoiceState } from '@brett-und-blatt/rtc';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { GAME_SERVER, type RoomConnection, type RoomState } from './online';
+import { setReloadHold } from './reloadHold';
 import { storage } from './storage';
 
 const NO_VOICE: VoiceState = { joined: false, muted: false, silenced: [], speaking: [], error: null };
@@ -13,7 +14,9 @@ const noState = () => NO_VOICE;
 
 export function useVoice(connection: RoomConnection | null, state: RoomState | null): { voice: VoiceChat | null; voiceState: VoiceState } {
   const [parts, setParts] = useState<{ mesh: RtcMesh; voice: VoiceChat } | null>(null);
-  const you = state?.status === 'open' ? state.you : null;
+  // Beim Neuverbinden bleibt der Sprachchat bestehen: Die Stimme läuft direkt zwischen den Geräten weiter.
+  const you = state?.status === 'open' || state?.status === 'reconnecting' ? state.you : null;
+  const open = state?.status === 'open';
 
   useEffect(() => {
     if (!connection || !you || !GAME_SERVER) return;
@@ -32,6 +35,18 @@ export function useVoice(connection: RoomConnection | null, state: RoomState | n
   }, [connection, you]);
 
   const voiceState = useSyncExternalStore(parts?.voice.subscribe ?? noSubscribe, parts?.voice.getState ?? noState);
+  useEffect(() => {
+    setReloadHold('raum', voiceState.joined);
+    return () => setReloadHold('raum', false);
+  }, [voiceState.joined]);
+
+  // Nach einem Verbindungsabriss weiß der Raum nichts mehr vom Mikrofon: neu anmelden.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpen.current && voiceState.joined) connection?.send({ type: 'voice', on: true });
+    wasOpen.current = open;
+  }, [open, voiceState.joined, connection]);
+
   const members = state?.room?.members;
   const voiceOff = state?.room?.voiceOff;
 

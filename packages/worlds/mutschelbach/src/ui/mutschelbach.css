@@ -63,3 +63,187 @@
   font-size: 0.75em;
   opacity: 0.75;
 }
+
+/* Minikarte: rund, mit kleinem Zoomknopf unten rechts. */
+.mutschelbach-mini {
+  position: relative;
+  pointer-events: auto;
+}
+
+.mutschelbach-mini > .mutschelbach-mini-karte.bub-game-button,
+:root[data-shell='console'] .mutschelbach-mini > .mutschelbach-mini-karte.bub-game-button {
+  display: block;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 3px solid #5a3f26;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  background: #ecdcb2;
+  cursor: pointer;
+}
+
+.mutschelbach-mini-karte > canvas {
+  display: block;
+  margin: -3px;
+}
+
+.mutschelbach-mini > .mutschelbach-mini-zoom.bub-game-button,
+:root[data-shell='console'] .mutschelbach-mini > .mutschelbach-mini-zoom.bub-game-button {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 3px solid #5a3f26;
+  border-radius: 50%;
+  background: #fff8e6;
+  color: #3b2a1a;
+  font: 700 20px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+/* Schnellreise neben der großen Karte: schmale Spalte, Knöpfe untereinander. */
+.mutschelbach-karte .mutschelbach-reisen {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+/* Minigolf-Park (#2112): Kraftbalken in der Leiste oben und die Ergebniskarte. */
+.mutschelgolf-leiste {
+  min-width: 13em;
+}
+
+.mutschelgolf-kraft {
+  height: 8px;
+  margin: 3px 0 2px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.mutschelgolf-kraft > span {
+  display: block;
+  height: 100%;
+  background: #4f9f63;
+}
+
+.mutschelgolf-kraft > span[data-stufe='mittel'] {
+  background: #e0a92f;
+}
+
+.mutschelgolf-kraft > span[data-stufe='viel'] {
+  background: #d6553a;
+}
+
+.mutschelgolf-tabelle {
+  overflow-x: auto;
+}
+
+.mutschelgolf-tabelle table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.mutschelgolf-tabelle th,
+.mutschelgolf-tabelle td {
+  padding: 0.35em 0.45em;
+  text-align: center;
+  border-bottom: 1px solid rgba(128, 110, 80, 0.35);
+}
+
+.mutschelgolf-tabelle tbody th {
+  text-align: left;
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mutschelgolf-tabelle tr[data-ich] {
+  font-weight: 700;
+}
+
+.mutschelgolf-par {
+  opacity: 0.75;
+}
+
+/* Turmplatz: Stand oben rechts, Fragetafel unten in der Mitte. */
+.mutschelturm-stand {
+  position: absolute;
+  top: 130px;
+  left: 10px;
+  z-index: 12;
+  display: grid;
+  gap: 6px;
+  max-width: 46vw;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(30, 22, 14, 0.9);
+  color: #fff4d8;
+  font: 14px/1.4 system-ui;
+}
+.mutschelturm-rang {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mutschelturm-rang li[data-ich] {
+  font-weight: 700;
+}
+.mutschelturm-punkt {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.mutschelturm-fragen {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 12;
+  width: min(560px, calc(100% - 20px));
+  max-height: 58%;
+  overflow-y: auto;
+  transform: translateX(-50%);
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--color-surface, #fff8e6);
+  color: var(--color-ink, #2b1d10);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+/* Auf breiten Bildschirmen steht die Fragetafel rechts, damit der Turm in der Mitte frei bleibt. */
+@media (min-width: 900px) {
+  .mutschelturm-fragen {
+    left: auto;
+    right: 10px;
+    width: 400px;
+    max-height: calc(100% - 340px);
+    transform: none;
+    bottom: 90px;
+  }
+}
+.mutschelturm-wahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+.mutschelturm-wahl legend {
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+@media (max-width: 500px) {
+  .mutschelturm-stand {
+    gap: 3px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}

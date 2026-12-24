@@ -19,6 +19,8 @@
     "./sozial/namensschilder": "./src/sozial/namensschilder.tsx",
     "./atmosphaere": "./src/atmosphaere/Atmosphaere.tsx",
     "./himmel": "./src/atmosphaere/Himmel.tsx",
+    "./effekte": "./src/effekte/Effekte.tsx",
+    "./effekte/light": "./src/effekte/light.ts",
     "./niederschlag": "./src/atmosphaere/Niederschlag.tsx",
     "./wesen": "./src/wesen/Wesen.tsx",
     "./auftraege": "./src/auftraege/Auftraege.tsx"

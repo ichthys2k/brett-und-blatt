@@ -15,6 +15,10 @@ export type KenneyRotY = number;
 export interface KenneyPartRef {
   kit: string;
   model: string;
+  /** Nur dieser Knoten des Modells, z. B. die Flügel (`blades`) der Windmühle, damit sie sich drehen können. */
+  nur?: string;
+  /** Das Modell ohne diesen Knoten. */
+  ohne?: string;
 }
 
 /** Ein platziertes Kenney-Teil: Ursprung des Modells (bei Kenney meist Mitte unten) an `pos`. */
@@ -177,7 +181,7 @@ export function mergeBoxesAlongX(boxes: readonly KenneyBox[]): KenneyBox[] {
 
 /** Schlüssel eines Modells (`kit/model`), z. B. für Gruppierung beim Instanzieren. */
 export function kenneyKey(ref: KenneyPartRef): string {
-  return `${ref.kit}/${ref.model}`;
+  return `${ref.kit}/${ref.model}${ref.nur ? `#${ref.nur}` : ''}${ref.ohne ? `~${ref.ohne}` : ''}`;
 }
 
 /** Gruppiert Platzierungen nach Modell (Reihenfolge der ersten Nennung bleibt). */

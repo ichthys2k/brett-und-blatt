@@ -89,6 +89,7 @@ export interface PointerElementLike extends EventTargetLike {
     pointerLockElement?: unknown;
     defaultView?: EventTargetLike | null;
   } | null;
+  contains?(node: Node | null): boolean;
   setPointerCapture?(pointerId: number): void;
   releasePointerCapture?(pointerId: number): void;
 }
@@ -227,6 +228,12 @@ export class WorldInputManager {
       this.pointerState.downButton = -1;
     };
 
+    // Die Maus fängt immer die Zeichenfläche; viele Welten hängen die Eingaben aber an die Bühne darum herum.
+    const mausGefangen = (): boolean => {
+      const lock = element.ownerDocument?.pointerLockElement;
+      return Boolean(lock && (lock === element || element.contains?.(lock as Node)));
+    };
+
     const onPointerDown = (ev: unknown) => {
       const e = ev as PointerEventLike;
       if (e.pointerType === 'touch') {
@@ -252,7 +259,7 @@ export class WorldInputManager {
         this.zoom(this.pinch.move(e.pointerId, e.clientX, e.clientY));
         return;
       }
-      const locked = Boolean(element.ownerDocument && element.ownerDocument.pointerLockElement === element);
+      const locked = mausGefangen();
       if (!this.pointerState.draggingRight && !locked) {
         if (this.pointerState.downButton >= 0) {
           this.pointerState.dragDistance = Math.max(
@@ -273,10 +280,13 @@ export class WorldInputManager {
     const onPointerUp = (ev: unknown) => {
       const e = ev as PointerEventLike;
       if (e.pointerType === 'touch') this.pinch.up(e.pointerId);
-      const wasDragged = this.pointerState.dragDistance > 6;
-      if (e.button === 0 && !wasDragged) {
+      // Gefangen ist Bewegen Umsehen, kein Ziehen: Ein Klick zählt auch mitten im Schwenk.
+      const wasDragged = !mausGefangen() && this.pointerState.dragDistance > 6;
+      // Ohne gesehenes Drücken kein Klick (der Klick, der die Maus fängt, wird davor abgefangen).
+      const gedrueckt = this.pointerState.downButton === e.button;
+      if (e.button === 0 && gedrueckt && !wasDragged) {
         this.pointerState.primaryQueued = true;
-      } else if (e.button === 2 && !wasDragged) {
+      } else if (e.button === 2 && gedrueckt && !wasDragged) {
         this.pointerState.secondaryQueued = true;
       }
       if (e.button === 2) {

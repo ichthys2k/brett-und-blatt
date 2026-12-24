@@ -13,7 +13,7 @@ import { inPart } from '../bau/teile';
 import { Stand, carriedShade, type StandKind } from '../brille';
 import { areaOf, boxesOf, ceilingAt, firstPart, footOf, heightAt, treeAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
-import { LIFT, itemHeight, launchFrom } from '../sim';
+import { BALL, LIFT, itemHeight, launchFrom } from '../sim';
 import * as T from '../tuning';
 import { Arena } from './Arena';
 import { Bauten } from './Bauten';
@@ -813,8 +813,8 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
     const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, foot: footOf(map, b) }));
     const parts = partsNear(map, actor.x, actor.z, 60);
     const trees = [...treesNear(map, actor.x, actor.z, 60)].map((t) => ({ ...t, top: heightAt(map, t.x, t.z) + t.h }));
-    for (let i = 0; i < SNOWBALL.maxSteps && n < AIM_DOTS; i += 1) {
-      stepThrow(flight, SNOWBALL, () => []);
+    for (let i = 0; i < BALL.maxSteps && n < AIM_DOTS; i += 1) {
+      stepThrow(flight, BALL, () => []);
       const y = flight.y - LIFT;
       const ground = heightAt(map, flight.x, flight.z);
       const down = y <= ground + 0.12 || parts.some((p) => inPart(p, flight.x, y, flight.z, 0.12)) || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.foot + b.h && y >= b.foot - 1) || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + 0.12) ** 2 && y <= t.top);

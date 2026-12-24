@@ -39,7 +39,20 @@ import {
   type HeldToolSpec,
 } from './heldBlock';
 
+/** Sitzplätze auf einem Reittier (Greif): Lage der Figur und des Begleittiers, samt Neigung. Wird je Bild verändert. */
+export interface ReitSitz {
+  pos: [number, number, number];
+  tier: [number, number, number];
+  yaw: number;
+  /** Drehung um die Querachse (rotation.x). */
+  neigung: number;
+  /** Drehung um die Längsachse (rotation.z). */
+  rolle: number;
+}
+
 export interface AvatarPoseRefState {
+  /** Sitzt die Figur auf einem Reittier, wird sie (und das Begleittier) hier gezeichnet statt bei `pos`. */
+  sitz?: ReitSitz | null;
   pos: Vec3;
   vel: Vec3;
   yaw: number;
@@ -213,8 +226,9 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
   const safeDt = Number.isFinite(dt) && dt >= 0 ? Math.min(dt, 0.25) : 0;
   const dtMs = safeDt * 1000;
 
-  runtime.personGroup.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
-  runtime.personGroup.rotation.y = pose.yaw;
+  const sitz = pose.sitz ?? null;
+  runtime.personGroup.position.set(...(sitz?.pos ?? pose.pos));
+  runtime.personGroup.rotation.set(sitz?.neigung ?? 0, sitz?.yaw ?? pose.yaw, sitz?.rolle ?? 0, 'YXZ');
 
   const personClip = pose.clip && pose.clip.length > 0 ? pose.clip : null;
   runtime.personAnim = stepFigureAnim(
@@ -238,23 +252,19 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
   });
 
   if (runtime.pet && runtime.petGroup && runtime.petAnim && runtime.petFollow) {
-    runtime.petFollow = stepPetFollow(
-      runtime.petFollow,
-      pose.pos,
-      pose.yaw,
-      pose.grounded,
-      safeDt,
-      runtime.petConfig,
-    );
+    // Auf dem Reittier hat das Begleittier seinen eigenen Platz; sonst folgt es zu Fuß.
+    runtime.petFollow = sitz
+      ? { pos: [sitz.tier[0], sitz.tier[1], sitz.tier[2]], vel: [0, 0, 0], yaw: sitz.yaw, grounded: true }
+      : stepPetFollow(runtime.petFollow, pose.pos, pose.yaw, pose.grounded, safeDt, runtime.petConfig);
     runtime.petGroup.position.set(runtime.petFollow.pos[0], runtime.petFollow.pos[1], runtime.petFollow.pos[2]);
-    runtime.petGroup.rotation.y = runtime.petFollow.yaw;
+    runtime.petGroup.rotation.set(sitz?.neigung ?? 0, runtime.petFollow.yaw, sitz?.rolle ?? 0, 'YXZ');
 
     runtime.petAnim = stepFigureAnim(
       runtime.petAnim,
       {
         vel: runtime.petFollow.vel,
         grounded: runtime.petFollow.grounded,
-        action: pose.action ?? null,
+        action: sitz ? 'sitzen' : (pose.action ?? null),
         reducedMotion: runtime.reducedMotion,
       },
       dtMs,
