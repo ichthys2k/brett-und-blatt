@@ -1,11 +1,11 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
-import { BackSide, Color, ShaderMaterial } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import { BackSide, Color, ShaderMaterial, type Mesh } from 'three';
 
 /*
  * Himmel mit Verlauf und ziehenden Wolken: eine Kuppel um die Kamera, ein Zeichenaufruf, keine Textur. Die Farbe am
  * Horizont ist die Nebelfarbe der Welt, damit die Ferne ohne Kante übergeht; Tageszeit und Höhle wirken darüber mit.
- * In VR bleibt nur der Verlauf (die Wolken kosten je Bildpunkt Rechenzeit).
+ * In VR wird er nicht gezeichnet (keine zusätzlichen Dreiecke je Auge); dort bleibt der einfarbige Hintergrund.
  */
 
 export interface HimmelStand {
@@ -73,14 +73,16 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
   );
   const ruhig = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   useEffect(() => () => material.dispose(), [material]);
+  const kuppel = useRef<Mesh>(null);
   useFrame(({ clock, gl }) => {
+    if (kuppel.current) kuppel.current.visible = !gl.xr.isPresenting;
     lies(stand);
     material.uniforms.uGrau!.value = stand.grau;
-    material.uniforms.uWolken!.value = gl.xr.isPresenting ? 0 : stand.wolken;
+    material.uniforms.uWolken!.value = stand.wolken;
     material.uniforms.uZeit!.value = ruhig ? 0 : clock.elapsedTime;
   });
   return (
-    <mesh material={material} renderOrder={-10} frustumCulled={false}>
+    <mesh ref={kuppel} material={material} renderOrder={-10} frustumCulled={false}>
       <sphereGeometry args={[60, 16, 8]} />
     </mesh>
   );
