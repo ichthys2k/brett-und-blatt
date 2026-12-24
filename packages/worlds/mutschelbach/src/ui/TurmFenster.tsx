@@ -47,8 +47,12 @@ export function TurmWahlFenster({ wahl, onWahl, onStart, onClose }: { wahl: Turm
         </>
       }
     >
-      <p>Jede richtige Antwort baut deinen Turm höher. Bei einem Fehler rutschst du zum letzten Lager zurück.{best > 0 && ` Dein höchster Turm: ${best} Stockwerke.`}</p>
-      <Wahl titel="Kopfrechnen" werte={THEMEN} wert={wahl.topic} onWert={(topic) => onWahl({ ...wahl, topic })} />
+      <p>Jede richtige Antwort baut deinen Turm höher. Bei einem Fehler rutschst du zum letzten Lager zurück (jedes fünfte Stockwerk, hell).{best > 0 && ` Dein höchster Turm: ${best} Stockwerke.`}</p>
+      {/* Mit gewähltem Lernstoff ist kein Rechenthema markiert; ein Tipp darauf wechselt zurück zum Kopfrechnen. */}
+      <Wahl<TurmWahl['topic'] | ''> titel="Kopfrechnen" werte={THEMEN} wert={wahl.lern ? '' : wahl.topic} onWert={(topic) => {
+        const { lern: _alt, ...rest } = wahl;
+        if (topic) onWahl({ ...rest, topic });
+      }} />
       <LearnPicker
         options={wahl.lern ? { lern: wahl.lern } : {}}
         setOption={(id, value) => {
@@ -102,6 +106,8 @@ export function TurmSpiel({ wahl, onHoehen, onKlang, onNochmal, onEnde }: TurmSp
     zeigen();
     const takt = window.setInterval(() => s.tick(), 200);
     return () => {
+      // Auch eine abgebrochene Runde zählt für den höchsten Turm.
+      turmBestMerken(s.view(0).climbers[0]!.best);
       window.clearInterval(takt);
       ab();
       s.dispose();
@@ -114,6 +120,17 @@ export function TurmSpiel({ wahl, onHoehen, onKlang, onNochmal, onEnde }: TurmSp
     if (vorbei && view) setNeu(turmBestMerken(view.climbers[0]!.best));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vorbei]);
+  // Controller und Tastatur: Nach jedem Wechsel liegt der Fokus wieder auf der ersten Antwort bzw. Stufe (auch nach der
+  // Verschnaufpause, in der es keinen Knopf gibt).
+  const fragen = useRef<HTMLDivElement>(null);
+  const ich = view?.climbers[0];
+  const schritt = ich && view ? `${ich.phase}:${ich.asked}:${ich.blockedUntil > view.ticks ? 1 : 0}` : '';
+  useEffect(() => {
+    const tafel = fragen.current;
+    const aktiv = document.activeElement;
+    if (!tafel || (aktiv && aktiv !== document.body && aktiv !== tafel.parentElement && !tafel.contains(aktiv))) return;
+    tafel.querySelector<HTMLButtonElement>('button[data-stage]:not(:disabled), button.tc-answer:not(:disabled)')?.focus({ preventScroll: true });
+  }, [schritt]);
   if (!sitzung || !view) return null;
   const me = view.climbers[0]!;
   const rang = rankClimbers(view);
@@ -151,7 +168,11 @@ export function TurmSpiel({ wahl, onHoehen, onKlang, onNochmal, onEnde }: TurmSp
     );
   }
   return (
-    <>
+    // Als Fenster ausgezeichnet: Nur so gehören Steuerkreuz, Pfeiltasten und A in der Welt der Fragetafel.
+    <div className="mutschelturm-lauf" role="dialog" aria-modal="true" aria-label="Turmbau" tabIndex={-1}>
+      <div className="mutschelturm-fragen" ref={fragen}>
+        <Controls view={view} me={me} moves={sitzung.legalMoves(0)} onMove={(m) => sitzung.submit(0, m)} />
+      </div>
       <div className="mutschelturm-stand" role="group" aria-label="Stand der Runde">
         <div>
           <strong>
@@ -162,9 +183,6 @@ export function TurmSpiel({ wahl, onHoehen, onKlang, onNochmal, onEnde }: TurmSp
         {liste}
         <KnsButton onClick={onEnde}>Aufhören</KnsButton>
       </div>
-      <div className="mutschelturm-fragen">
-        <Controls view={view} me={me} moves={sitzung.legalMoves(0)} onMove={(m) => sitzung.submit(0, m)} />
-      </div>
-    </>
+    </div>
   );
 }
