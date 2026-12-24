@@ -2,6 +2,7 @@ import { figureBlocks, figureFromSeed, parsePlayerFigure, type FigureSpec } from
 import { AvatarRig3D, ComfortShade, WorldVrBridge, useWorldVrPresenting, useWorldVrWalk, type AvatarPoseRefState, type WorldVrStore, type WorldVrWalkApi } from '@brett-und-blatt/welt3d';
 import { SNOWBALL, THROW_DT, decayVrPulse, launchThrow, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Himmel } from '@brett-und-blatt/welt3d/himmel';
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
@@ -1017,14 +1018,16 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
   void version;
   const cut = useMemo(cutMaterial, []);
   useEffect(() => () => cut.material.dispose(), [cut]);
+  cut.muster(!map.arena);
   const seen = props.store.view?.area;
   const area = useMemo<Area>(() => seen ?? areaOf(map), [map, seen?.x, seen?.z, seen?.w, seen?.d]);
   return (
     <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
       <color attach="background" args={['#bcd3e6']} />
       <fog attach="fog" args={['#bcd3e6', 90, 420]} />
-      <hemisphereLight args={['#ffffff', '#b4c6d6', 2]} />
-      <directionalLight position={[120, 200, 80]} intensity={1.1} />
+      <hemisphereLight args={['#dceaff', '#8494b0', 1.25]} />
+      <directionalLight position={[120, 110, 80]} intensity={2} color="#ffe9c4" />
+      <Himmel lies={(stand) => stand.horizont.set('#bcd3e6')} />
       <WorldVrBridge store={vr.store} />
       <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
       <ComfortShade levelRef={shade} />
