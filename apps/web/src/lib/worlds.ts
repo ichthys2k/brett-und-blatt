@@ -61,7 +61,7 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   onLeaveRoom?: () => void;
   roomBusy?: boolean;
   copied?: boolean;
-  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
   /** Dauerklang der Welt: läuft als Schleife, solange die Lautstärke über 0 liegt. Beim Verlassen und bei verborgenem Reiter setzt die Welt ihn auf 0. */
   onSoundLoop?: (name: SoundName, volume: number) => void;
   /** Klänge vorab laden, damit der erste nicht zu spät kommt; nur die eigenen der Welt. */

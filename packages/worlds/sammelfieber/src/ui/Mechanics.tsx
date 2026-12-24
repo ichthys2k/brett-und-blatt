@@ -36,6 +36,22 @@ export function SammelMechanics({ field, stateRef }: { field: Field; stateRef: R
 
   const arrowCount = useMemo(() => field.belts.reduce((n, b) => n + Math.floor((Math.max(b.hx, b.hz) * 2) / ARROW_SPACING), 0), [field]);
 
+  const padBase = useRef<InstancedMesh | null>(null);
+  const padTop = useRef<InstancedMesh | null>(null);
+  // Trampoline: runder Rahmen mit heller Matte, einmal gesetzt.
+  useEffect(() => {
+    field.pads.forEach((p, i) => {
+      for (const [ref, r, h] of [[padBase, p.r, 0.3], [padTop, p.r * 0.78, 0.36]] as const) {
+        dummy.position.set(p.x, h / 2 - 0.02, p.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(r, h, r);
+        dummy.updateMatrix();
+        ref.current?.setMatrixAt(i, dummy.matrix);
+      }
+    });
+    for (const ref of [padBase, padTop]) if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
+  }, [dummy, field]);
+
   useFrame(() => {
     const state = stateRef.current;
     const t = state.elapsedMs;
@@ -82,10 +98,11 @@ export function SammelMechanics({ field, stateRef }: { field: Field; stateRef: R
     }
 
     const swirl = swirlRef.current;
-    const wind = field.winds[0];
-    if (swirl && wind) {
+    if (swirl) {
       const clock = t / 1000;
-      for (let i = 0; i < SWIRL_COUNT; i += 1) {
+      for (let k = 0; k < field.winds.length * SWIRL_COUNT; k += 1) {
+        const wind = field.winds[Math.floor(k / SWIRL_COUNT)]!;
+        const i = k % SWIRL_COUNT;
         const phase = (clock * 0.7 + i / SWIRL_COUNT) % 1;
         const a = clock * 2.2 + (i / SWIRL_COUNT) * Math.PI * 4;
         const r = wind.r * (0.35 + 0.55 * ((i * 0.37) % 1));
@@ -93,7 +110,7 @@ export function SammelMechanics({ field, stateRef }: { field: Field; stateRef: R
         dummy.rotation.set(a, a * 0.5, 0);
         dummy.scale.setScalar(0.6 + 0.4 * Math.sin(phase * Math.PI));
         dummy.updateMatrix();
-        swirl.setMatrixAt(i, dummy.matrix);
+        swirl.setMatrixAt(k, dummy.matrix);
       }
       swirl.instanceMatrix.needsUpdate = true;
     }
@@ -128,10 +145,18 @@ export function SammelMechanics({ field, stateRef }: { field: Field; stateRef: R
           </mesh>
         </group>
       ))}
+      <instancedMesh key={`rahmen-${field.pads.length}`} ref={padBase} args={[undefined, undefined, Math.max(1, field.pads.length)]} frustumCulled={false}>
+        <cylinderGeometry args={[1, 1.06, 1, 20]} />
+        <meshToonMaterial color="#d8433a" />
+      </instancedMesh>
+      <instancedMesh key={`matte-${field.pads.length}`} ref={padTop} args={[undefined, undefined, Math.max(1, field.pads.length)]} frustumCulled={false}>
+        <cylinderGeometry args={[1, 1, 1, 20]} />
+        <meshToonMaterial color="#fbf5e6" />
+      </instancedMesh>
       <instancedMesh ref={arrowRef} args={[arrows, undefined, Math.max(1, arrowCount)]} frustumCulled={false}>
         <meshBasicMaterial color="#ffd34d" side={DoubleSide} />
       </instancedMesh>
-      <instancedMesh ref={swirlRef} args={[undefined, undefined, SWIRL_COUNT]} frustumCulled={false}>
+      <instancedMesh ref={swirlRef} args={[undefined, undefined, Math.max(1, field.winds.length * SWIRL_COUNT)]} frustumCulled={false}>
         <boxGeometry args={[0.16, 0.16, 0.16]} />
         <meshBasicMaterial color="#ffffff" transparent opacity={0.65} />
       </instancedMesh>

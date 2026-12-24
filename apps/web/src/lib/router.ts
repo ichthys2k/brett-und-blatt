@@ -104,7 +104,7 @@ export type Route =
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
-  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Vorgewählte Spielart (`?spielart=…`), heute nur im Schneegestöber. */ mode?: string }
+  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 

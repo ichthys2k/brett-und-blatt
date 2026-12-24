@@ -205,8 +205,9 @@ export class SoundPlayer {
   /**
    * @param volume Anteil an der eingestellten Lautstärke, z. B. leiser für Züge der Gegner.
    * @param delay Verzögerung in Sekunden, um mehrere Klänge nacheinander zu spielen.
+   * @param rate Tonhöhe (1 = wie aufgenommen, 2 = eine Oktave höher und doppelt so schnell), z. B. für steigende Reihen.
    */
-  play(name: SoundName, { volume = 1, delay = 0 }: { volume?: number; delay?: number } = {}): void {
+  play(name: SoundName, { volume = 1, delay = 0, rate }: { volume?: number; delay?: number; rate?: number } = {}): void {
     if (this.volume() === 0) return;
     const context = this.ensureContext();
     // Vor der ersten Berührung nichts aufstauen, sonst kommt später alles auf einmal.
@@ -218,7 +219,7 @@ export class SoundPlayer {
       const source = context.createBufferSource();
       source.buffer = buffer;
       // Etwas Abwechslung, damit zehn Steine hintereinander nicht mechanisch klingen.
-      source.playbackRate.value = (spec.rate ?? 1) * (0.97 + Math.random() * 0.06);
+      source.playbackRate.value = (spec.rate ?? 1) * (rate ? Math.max(0.5, Math.min(2, rate)) : 0.97 + Math.random() * 0.06);
       const gain = context.createGain();
       source.connect(gain).connect(this.output);
       const offset = spec.start ?? 0;
