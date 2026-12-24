@@ -1,28 +1,33 @@
-import { KnsActionRow, KnsDialog, KnsLinkRow, KnsSection, KnsSliderRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsDialog, KnsLinkRow, KnsNavRow, KnsSection } from '@brett-und-blatt/ui';
 import type { ReactNode } from 'react';
-import { BrezelbachSettingsToggles } from './brezelbach/SettingsToggles';
 import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { t } from '../i18n';
 import { paths, useRoute } from '../lib/router';
 import { BREZELBACH_SETTINGS_EVENT } from './brezelbach/settingsEvent';
-import { setSoundSettings, useSoundSettings } from '../lib/sound';
 import { storage } from '../lib/storage';
-import { featuredWorlds } from '../lib/worlds';
-
-const percent = (value: number) => `${Math.round(value * 100)} %`;
+import { QuickTiles, useDarkTile, type QuickTile } from './QuickMenu';
 
 /**
  * Systemmenü der Konsole (#638 U3, seit #1883 N2 überall dasselbe): Start ☰ oder der Knopf „☰“ in der Kopfleiste
- * öffnen es im Menü, am Spieltisch öffnen es Start und „⋯“. Oben steht, wo es einen gibt, der Abschnitt des Ortes
- * (`context`, am Spieltisch: Neu starten, Aufgeben, Figurensatz, Einstellungen des Spiels), darunter der feste
- * Systemabschnitt. Dieselben Setzer wie die Optionen (`lib/sound.ts`).
+ * öffnen es im Menü, am Spieltisch öffnen es Start und „⋯“. Aufbau überall gleich: oben, wo es sie gibt, die Knöpfe
+ * des Ortes (`context`), darunter die Schnellschalter, dann die Verweise und ganz unten „Verlassen“.
  */
-export function SystemMenu({ onClose, context, contextTitle, inGame = false, leave }: { onClose: () => void; context?: ReactNode; contextTitle?: string; inGame?: boolean; leave?: { label: string; hint?: string; onLeave: () => void } }) {
-  const settings = useSoundSettings();
+export function SystemMenu({ onClose, context, contextTitle, inGame = false, leave, tile, onSettings }: {
+  onClose: () => void;
+  context?: ReactNode;
+  contextTitle?: string;
+  inGame?: boolean;
+  leave?: { label: string; hint?: string; onLeave: () => void };
+  /** Dritter Schnellschalter; ohne Angabe „Dunkel“. */
+  tile?: QuickTile;
+  /** Am Spieltisch: Einstellungen als Fenster statt als Seite, damit die Partie offen bleibt. */
+  onSettings?: () => void;
+}) {
   const profile = storage.loadProfile();
   const brezelbach = useBrezelbachAllowed();
   const onBrezelbachPage = useRoute().name === 'brezelbach';
   const running = !inGame && storage.loadActive() !== null;
+  const dark = useDarkTile();
   return (
     <KnsDialog title={t('console.quick')} size="s" onClose={onClose} className="kns-quick">
       {context && (
@@ -39,30 +44,7 @@ export function SystemMenu({ onClose, context, contextTitle, inGame = false, lea
           </div>
         </KnsSection>
       )}
-      <KnsSection>
-        <KnsToggleRow label={t('console.quick.effectsOn')} checked={!settings.effectsOff} onChange={(on) => setSoundSettings({ effectsOff: !on })} />
-        <KnsSliderRow
-          label={t('console.quick.effects')}
-          value={Math.round(settings.effects * 100)}
-          min={0}
-          max={100}
-          step={5}
-          disabled={settings.effectsOff}
-          format={(value) => percent(value / 100)}
-          onChange={(value) => setSoundSettings({ effects: value / 100 })}
-        />
-        <KnsToggleRow label={t('console.quick.musicOn')} checked={!settings.musicOff} onChange={(on) => setSoundSettings({ musicOff: !on })} />
-        <KnsSliderRow
-          label={t('console.quick.music')}
-          value={Math.round(settings.music * 100)}
-          min={0}
-          max={100}
-          step={5}
-          disabled={settings.musicOff}
-          format={(value) => percent(value / 100)}
-          onChange={(value) => setSoundSettings({ music: value / 100 })}
-        />
-      </KnsSection>
+      <QuickTiles third={tile ?? dark} />
       {brezelbach && onBrezelbachPage && (
         <KnsSection>
           <KnsActionRow
@@ -76,16 +58,27 @@ export function SystemMenu({ onClose, context, contextTitle, inGame = false, lea
           />
         </KnsSection>
       )}
-      {brezelbach && <BrezelbachSettingsToggles withSeasons={false} />}
       <KnsSection>
-        {leave && <KnsActionRow className="kns-leave-row" label={leave.label} hint={leave.hint} action={t('console.quick.leaveDo')} onAction={() => { onClose(); leave.onLeave(); }} />}
-        {running && <KnsLinkRow label={t('console.quick.resume')} href={paths.play} onClick={onClose} data-bub-autofocus="" />}
-        {featuredWorlds.length > 0 && (
-          <KnsLinkRow label="Welten & Abenteuer" href={`${paths.home}?filter=worlds`} value={`${featuredWorlds.length}`} onClick={onClose} />
+        {running && <KnsLinkRow icon="abspielen" label={t('console.quick.resume')} href={paths.play} onClick={onClose} data-bub-autofocus="" />}
+        {!inGame && <KnsLinkRow icon="person" label={t('console.quick.pass')} href={paths.pass} value={profile?.name ?? t('console.quick.noPass')} onClick={onClose} />}
+        {onSettings ? (
+          <KnsNavRow
+            icon="werkzeug"
+            label={t('console.quick.options')}
+            onClick={() => {
+              onClose();
+              onSettings();
+            }}
+          />
+        ) : (
+          <KnsLinkRow icon="werkzeug" label={t('console.quick.options')} href={paths.sound} onClick={onClose} />
         )}
-        <KnsLinkRow label={t('console.quick.pass')} href={paths.pass} value={profile?.name ?? t('console.quick.noPass')} onClick={onClose} />
-        <KnsLinkRow label={t('console.quick.options')} href={paths.sound} onClick={onClose} />
       </KnsSection>
+      {leave && (
+        <KnsSection>
+          <KnsActionRow className="kns-leave-row" label={leave.label} hint={leave.hint} action={t('console.quick.leaveDo')} onAction={() => { onClose(); leave.onLeave(); }} />
+        </KnsSection>
+      )}
     </KnsDialog>
   );
 }

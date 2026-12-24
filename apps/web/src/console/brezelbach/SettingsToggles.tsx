@@ -35,7 +35,7 @@ export function BrezelbachSettingsToggles({ withSeasons = true }: { withSeasons?
         ))}
         <KnsToggleRow label="Weihnachtsgeschichte erzählen" hint="Stall, Krippe, Hirten und Könige im Dorf. Aus: nur die weltliche Weihnachtsbäckerei." checked={storyEnabled()} onChange={(on) => setStoryEnabled(on)} />
         <KnsToggleRow label="Schnee über der ganzen Seite" hint="Leise fallende Flocken, Schneehaube und Eisblumen. Bei „weniger Bewegung“ liegt nur die ruhige Schneehaube." checked={snowEnabled()} onChange={(on) => setSnowEnabled(on)} />
-        <KnsToggleRow label="Weihnachtsmusik auf dieser Seite" hint="Eigene Weihnachtslieder, nur hier und nur in der Saison. Lautstärke und „Musik aus“ stehen unter Optionen, Ton." checked={seasonMusicEnabled()} onChange={(on) => setSeasonMusicEnabled(on)} />
+        <KnsToggleRow label="Weihnachtsmusik auf dieser Seite" hint="Eigene Weihnachtslieder, nur hier und nur in der Saison. Lautstärke und „Musik aus“ stehen unter Einstellungen, Ton." checked={seasonMusicEnabled()} onChange={(on) => setSeasonMusicEnabled(on)} />
       </KnsSection>}
     </>
   );
