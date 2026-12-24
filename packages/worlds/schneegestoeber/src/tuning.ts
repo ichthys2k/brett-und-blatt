@@ -114,6 +114,11 @@ export const EYE_HEIGHT = 1.5;
 /** Steigung eines Wurfs (Bogenmaß): bergab bis −57°, bergauf bis 69° (Grenze des Wurf-Bausteins). */
 export const THROW_PITCH_MIN = -1;
 export const THROW_PITCH_MAX = 1.2;
+/**
+ * Schwerkraft auf Schneebälle (m/s²): weniger als die echte, damit der Bogen flacher wird und man auf Sichtweite besser trifft.
+ * Das Tempo der Bälle bleibt, also auch die Zeit zum Ausweichen und Fangen.
+ */
+export const BALL_GRAVITY = 5.6;
 
 export const MAX_WARMTH = 3;
 export const THAW_SECONDS = 5;
