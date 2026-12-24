@@ -1,0 +1,1 @@
+**24.12.2026 – Profilporträts als Aufkleber.** Im Aussehen „Sticker“ erscheinen die 76 Tierporträts als flache SVG-Aufkleber auf farbigem Grund (`apps/web/src/assets/sticker/avatare/`, gewählt in `apps/web/src/lib/avatarArt.ts`); die gemalten Schleifen und Gefühls-Clips der Porträts entfallen dort. Die Bot-Figuren sind unverändert.
