@@ -1,3 +1,4 @@
+import { isStickerLook } from './stickerLook';
 import { useSyncExternalStore } from 'react';
 
 /*
@@ -117,6 +118,9 @@ export function itemIconGroups(): { group: string; names: ItemIconName[] }[] {
 const FILES = import.meta.glob<string>('./farbig/*.svg', { eager: true, query: '?no-inline', import: 'default' });
 const FILES_B = import.meta.glob<string>('./farbig-b/*/*.webp', { eager: true, query: '?no-inline', import: 'default' });
 
+/** Im Aussehen „Sticker“ ersetzen diese den gezeichneten Satz A; wer Satz B wählt, behält ihn. */
+const STICKERS = import.meta.glob<string>('./sticker/farbig/*.svg', { eager: true, query: '?no-inline', import: 'default' });
+
 /** Die wählbaren Symbolsätze (Kennung → Anzeigename). */
 export const ITEM_ICON_SETS = {
   'a-aufkleber': 'A · Gezeichnet (Aufkleber)',
@@ -180,6 +184,8 @@ export function itemIconTier(size: number | undefined): ItemIconTier {
   return size <= 20 ? 'k16' : size <= 40 ? 'k32' : 'k96';
 }
 
+export { useStickerLook } from './stickerLook';
+
 /** Gibt es ein farbiges Mini-Icon mit dieser Kennung? */
 export function hasItemIcon(name: string): name is ItemIconName {
   return Object.hasOwn(ITEM_ICONS, name);
@@ -192,7 +198,8 @@ export function hasItemIcon(name: string): name is ItemIconName {
 export function itemIconUrl(name: string, size?: number, set: ItemIconSet = getItemIconSet()): string | undefined {
   if (!hasItemIcon(name)) return undefined;
   if (set === 'b-comic') return FILES_B[`./farbig-b/${itemIconTier(size)}/${name}.webp`] ?? FILES[`./farbig/${name}.svg`];
-  return FILES[`./farbig/${name}.svg`];
+  const sticker = isStickerLook() ? STICKERS[`./sticker/farbig/${name}.svg`] : undefined;
+  return sticker ?? FILES[`./farbig/${name}.svg`];
 }
 
 /** Deutscher Name für Vorlesegeräte, oder `undefined`. */

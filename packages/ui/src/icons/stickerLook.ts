@@ -14,9 +14,9 @@ function subscribe(onChange: () => void): () => void {
   return () => observer.disconnect();
 }
 
-const isSticker = () => typeof document !== 'undefined' && document.documentElement.dataset.look === 'sticker';
+export const isStickerLook = () => typeof document !== 'undefined' && document.documentElement.dataset.look === 'sticker';
 
-export const useStickerLook = (): boolean => useSyncExternalStore(subscribe, isSticker, () => false);
+export const useStickerLook = (): boolean => useSyncExternalStore(subscribe, isStickerLook, () => false);
 
 const group = (shapes: string, fill: string, stroke: string, width: number) =>
   shapes ? `<g fill="${fill}" stroke="${stroke}" stroke-width="${width}">${shapes}</g>` : '';

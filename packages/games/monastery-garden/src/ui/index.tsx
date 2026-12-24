@@ -8,7 +8,7 @@
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { plantById, type PlantId } from '@brett-und-blatt/hof';
-import { PaintedIcon, FitBox, GridBoard, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { PaintedIcon, FitBox, GridBoard, useStickerLook, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { describeMove } from '../describe';
 import {
@@ -30,13 +30,15 @@ import { STECKBRIEFE } from '../steckbriefe';
 import './styles.css';
 
 const FILES = import.meta.glob<string>('../../../../../apps/web/src/assets/hof/*.webp', { eager: true, query: '?url', import: 'default' });
-const imageOf = (id: PlantId): string | undefined => FILES[`../../../../../apps/web/src/assets/hof/${id}.webp`];
+const STICKERS = import.meta.glob<string>('../../../../../apps/web/src/assets/sticker/hof/*.svg', { eager: true, query: '?no-inline', import: 'default' });
+const imageOf = (id: PlantId, sticker: boolean): string | undefined =>
+  (sticker ? STICKERS[`../../../../../apps/web/src/assets/sticker/hof/${id}.svg`] : undefined) ?? FILES[`../../../../../apps/web/src/assets/hof/${id}.webp`];
 
 const COLORS = ['#3f8f4a', '#b5673a', '#4a6fb5', '#9a4ab5'];
 const LABELS = ['Grün', 'Rost', 'Blau', 'Lila'];
 
 function PlantPic({ plant, className = '' }: { plant: PlantId; className?: string }) {
-  const url = imageOf(plant);
+  const url = imageOf(plant, useStickerLook());
   return url ? (
     <img className={`kg-pic ${className}`} src={url} alt="" draggable={false} />
   ) : (
