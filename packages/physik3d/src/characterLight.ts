@@ -49,6 +49,26 @@ export function advanceFixedSteps(accumulator: number, frameDt: number): { accum
   return { accumulator: acc, steps };
 }
 
+/** Größter Weg (m) eines festen Schritts, der noch als Bewegung gilt; mehr ist ein Sprung (Teleport, Rücksetzen). */
+export const BLEND_MAX_STEP = 1;
+
+/**
+ * Lage fürs Bild zwischen den letzten beiden festen Schritten. Die Physik rechnet mit 60 Hz, der Bildschirm nicht: Je Bild fallen
+ * sonst 0, 1 oder 2 Schritte an, und die Figur zittert. `rest` ist der noch nicht verrechnete Anteil des Akkumulators (s).
+ */
+export function blendStep(
+  previous: readonly [number, number, number],
+  current: readonly [number, number, number],
+  rest: number,
+): [number, number, number] {
+  const dx = current[0] - previous[0];
+  const dy = current[1] - previous[1];
+  const dz = current[2] - previous[2];
+  if (Math.hypot(dx, dy, dz) > BLEND_MAX_STEP) return [current[0], current[1], current[2]];
+  const a = Math.max(0, Math.min(1, rest / FIXED_STEP));
+  return [previous[0] + dx * a, previous[1] + dy * a, previous[2] + dz * a];
+}
+
 /** Profil „präzise“ (Standard): hohe Schwerkraft, starke Luftkontrolle, wenig Trägheit. */
 const PRECISE_CONFIG = {
   radius: 0.28,

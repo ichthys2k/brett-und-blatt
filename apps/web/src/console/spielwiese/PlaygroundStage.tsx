@@ -375,6 +375,7 @@ interface ControllerProps {
   hasLocalPet: boolean;
   inputRef: RefObject<CharacterMoveInput>;
   physicsStateRef: RefObject<CharacterMotionState | null>;
+  viewPosRef: RefObject<[number, number, number] | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   playerClipRef: RefObject<string>;
   npcPoseRef: RefObject<AvatarPoseRefState>;
@@ -409,6 +410,7 @@ function PlaygroundController({
   hasLocalPet,
   inputRef,
   physicsStateRef,
+  viewPosRef,
   playerPoseRef,
   playerClipRef,
   npcPoseRef,
@@ -508,7 +510,8 @@ function PlaygroundController({
     const pose = playerPoseRef.current;
     if (phys) {
       tickRef.current += 1;
-      pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
+      const feet = viewPosRef.current ?? phys.pos;
+      pose.pos = [feet[0], feet[1], feet[2]];
       pose.vel = [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
       // Zustand des Bewegungskerns: Hecht, Kante, Leiter, Wand, Stolpern spielen ihre Clips (#1819).
@@ -708,7 +711,8 @@ function PlaygroundController({
           : {}),
       });
     }
-  });
+    // Nach der Physik (-2), vor Figur und Kamera (0): sonst zeigen diese den Stand des vorigen Bildes.
+  }, -1);
 
   return null;
 }
@@ -746,6 +750,8 @@ export function PlaygroundStage({
 
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_CHARACTER_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
+  // Lage fürs Bild (zwischen den festen Physikschritten gemittelt).
+  const viewPosRef = useRef<[number, number, number] | null>(null);
   const playerPoseRef = useRef<AvatarPoseRefState>({
     pos: [...PLAYGROUND_SPAWN],
     vel: [0, 0, 0],
@@ -1140,6 +1146,7 @@ export function PlaygroundStage({
           hasLocalPet={hasLocalPet}
           inputRef={inputRef}
           physicsStateRef={physicsStateRef}
+          viewPosRef={viewPosRef}
           playerPoseRef={playerPoseRef}
           playerClipRef={playerClipRef}
           npcPoseRef={npcPoseRef}
@@ -1159,6 +1166,7 @@ export function PlaygroundStage({
           options={physicsOptions}
           inputRef={inputRef}
           stateRef={physicsStateRef}
+          viewRef={viewPosRef}
           platformRefs={platformRefs}
           onSensorEvent={handleSensorEvent}
           neighborsRef={neighborsRef}

@@ -10,6 +10,7 @@ import type { ColliderSpec, Vec3 } from './colliders';
 import {
   FIXED_STEP,
   advanceFixedSteps,
+  blendStep,
   applyBounce,
   applySensorOutcome,
   characterConfigFor,
@@ -814,6 +815,11 @@ export interface WorldPhysicsProps {
   options: WorldPhysicsOptions;
   inputRef: RefObject<CharacterMoveInput | null>;
   stateRef?: RefObject<CharacterMotionState | null>;
+  /**
+   * Fußpunkt fürs Bild, zwischen den letzten beiden festen Schritten gemittelt (`blendStep`). Figur und Kamera nehmen diese
+   * Lage, Spielregeln weiter `stateRef`. Plattformen in `platformRefs` werden ebenso gemittelt.
+   */
+  viewRef?: RefObject<Vec3 | null>;
   platformRefs?: RefObject<ReadonlyMap<string, Object3D> | null>;
   onSensorEvent?: (event: WorldSensorEvent) => void;
   /** Optionale IDs statischer Collider, die aktuell deaktiviert bleiben (z. B. geschlossene Brücken/Abkürzungen). */
@@ -848,6 +854,7 @@ export function WorldPhysics({
   options,
   inputRef,
   stateRef,
+  viewRef,
   platformRefs,
   onSensorEvent,
   disabledColliderIds,
@@ -862,6 +869,8 @@ export function WorldPhysics({
 }: WorldPhysicsProps) {
   const simRef = useRef<WorldPhysicsSimulation | null>(null);
   const accRef = useRef(0);
+  // Stand vor und nach dem letzten festen Schritt, für die gemittelte Lage im Bild.
+  const lastStepRef = useRef<{ from: Vec3; to: Vec3; platformsFrom: ReadonlyMap<string, Vec3>; platformsTo: ReadonlyMap<string, Vec3> } | null>(null);
   const onSensorRef = useRef(onSensorEvent);
   onSensorRef.current = onSensorEvent;
   const onPushRef = useRef(onPush);
@@ -891,6 +900,8 @@ export function WorldPhysics({
   useEffect(() => {
     let cancelled = false;
     accRef.current = 0;
+    lastStepRef.current = null;
+    if (viewRef) viewRef.current = null;
     void WorldPhysicsSimulation.create(options).then((sim) => {
       if (cancelled) {
         sim.dispose();
@@ -951,23 +962,32 @@ export function WorldPhysics({
         teleportRef.current = null;
       }
       const clock = platformClockRef?.current;
+      const from = sim.getState().pos;
+      const platformsFrom = sim.getPlatformPositions();
       const res = sim.step(inp, FIXED_STEP, neighborsRef?.current ?? undefined, clock?.());
       if (res.pushes.length > 0 && onPushRef.current) {
         for (const push of res.pushes) onPushRef.current(push);
       }
       if (stateRef) stateRef.current = res.state;
-      if (platformRefs?.current) {
-        for (const [id, p] of res.platformPositions) {
-          const obj = platformRefs.current.get(id);
-          if (obj) obj.position.set(p[0], p[1], p[2]);
-        }
-      }
+      lastStepRef.current = { from, to: res.state.pos, platformsFrom, platformsTo: res.platformPositions };
       if (res.events.length > 0 && onSensorRef.current) {
         for (const ev of res.events) onSensorRef.current(ev);
       }
       onStepRef.current?.({ input: inp, state: res.state, events: res.events, surface: sim.groundSurface });
     }
-  });
+
+    const last = lastStepRef.current;
+    if (!last) return;
+    if (viewRef) viewRef.current = blendStep(last.from, last.to, accRef.current);
+    if (platformRefs?.current) {
+      for (const [id, to] of last.platformsTo) {
+        const obj = platformRefs.current.get(id);
+        if (!obj) continue;
+        const p = blendStep(last.platformsFrom.get(id) ?? to, to, accRef.current);
+        obj.position.set(p[0], p[1], p[2]);
+      }
+    }
+  }, -2);
 
 
   return null;

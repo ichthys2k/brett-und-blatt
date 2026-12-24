@@ -518,6 +518,7 @@ interface ControllerProps {
   paused: boolean;
   inputRef: RefObject<CharacterMoveInput>;
   physicsStateRef: RefObject<CharacterMotionState | null>;
+  viewPosRef: RefObject<[number, number, number] | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   playerClipRef: RefObject<string>;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
@@ -541,6 +542,7 @@ function Brezel3dController({
   paused,
   inputRef,
   physicsStateRef,
+  viewPosRef,
   playerPoseRef,
   playerClipRef,
   reaction = null,
@@ -635,7 +637,8 @@ function Brezel3dController({
 
     if (phys) {
       if (!paused) tickRef.current += 1;
-      pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
+      const feet = viewPosRef.current ?? phys.pos;
+      pose.pos = [feet[0], feet[1], feet[2]];
       pose.vel = paused ? [0, 0, 0] : [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
       pose.motion = phys;
@@ -805,7 +808,8 @@ function Brezel3dController({
           : {}),
       });
     }
-  });
+    // Nach der Physik (-2), vor Figur und Kamera (0): sonst zeigen diese den Stand des vorigen Bildes.
+  }, -1);
 
   return null;
 }
@@ -923,6 +927,8 @@ export function Brezel3dStage({
   const lastMouseActionAtRef = useRef(-Infinity);
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_CHAR_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
+  // Lage fürs Bild (zwischen den festen Physikschritten gemittelt).
+  const viewPosRef = useRef<[number, number, number] | null>(null);
   const kenneyPlacements = useMemo(() => (kenneyOn ? kenneyForVillage(doc.items) : []), [kenneyOn, doc.items]);
   const kenneyGround = useMemo(() => (kenneyOn ? kenneyGelaende() : []), [kenneyOn]);
   const safeInitialSpawn = useMemo(() => findSafePlayerSpot(doc.items, DEFAULT_VILLAGE_SPAWN), [doc.items]);
@@ -1334,6 +1340,7 @@ export function Brezel3dStage({
           paused={paused}
           inputRef={inputRef}
           physicsStateRef={physicsStateRef}
+          viewPosRef={viewPosRef}
           playerPoseRef={playerPoseRef}
           playerClipRef={playerClipRef}
           reaction={reaction}
@@ -1352,6 +1359,7 @@ export function Brezel3dStage({
           options={physicsOptions}
           inputRef={inputRef}
           stateRef={physicsStateRef}
+          viewRef={viewPosRef}
           platformRefs={platformRefs}
           onSensorEvent={handleSensorEvent}
           onStep={lauf.handleStep}
