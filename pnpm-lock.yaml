@@ -2559,6 +2559,9 @@ importers:
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud
+      '@brett-und-blatt/kenney3d':
+        specifier: workspace:*
+        version: link:../../kenney3d
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online

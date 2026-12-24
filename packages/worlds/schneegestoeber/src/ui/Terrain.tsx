@@ -177,7 +177,8 @@ export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; sto
   return (
     <>
       <group ref={group} />
-      {map.relief && <Wood map={map} store={store} />}
+      {/* In der Arena stehen Bäume aus dem Kenney-Baukasten (`Arena.tsx`). */}
+      {map.relief && !map.arena && <Wood map={map} store={store} />}
       {map.orchards && <Wood map={map} store={store} fruit />}
     </>
   );

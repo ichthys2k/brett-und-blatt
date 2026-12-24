@@ -5,7 +5,7 @@ export const meta: WorldInfo = {
   id: 'schneegestoeber',
   name: 'Schneegestöber',
   description:
-    'Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen und dem Sturm ausweichen: Allein, zu zweit oder zu viert in einer verschneiten Berglandschaft nach echten Höhendaten der Schwäbischen Alb. Wer keine Wärme mehr hat, ist eingeschneit und kann aufgetaut werden.',
+    'Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen und dem Sturm ausweichen: Allein, zu zweit oder zu viert in einer verschneiten Berglandschaft nach echten Höhendaten der Schwäbischen Alb. Wer keine Wärme mehr hat, ist eingeschneit und kann aufgetaut werden. In der „Arena“ gibt es kurze Schneeballschlachten zwischen Burg und Häusern.',
   genre: 'adventure',
   players: { min: 1, max: 32 },
   cameras: ['third'],
@@ -14,7 +14,8 @@ export const meta: WorldInfo = {
   experiment: true,
   howToPlay: [
     'Ziel: Als letztes Squad noch Wärme haben. Ein Treffer mit dem Schneeball kostet eine Wärmestufe; wer keine mehr hat, ist eingeschneit und wird zum Schneemann. Mitglieder deines Squads tauen dich wieder auf. Niemand wird verletzt.',
-    'Drei Spielarten: „Klassisch“ ist die lange Runde. Die „Kurze Runde“ hat eine kleinere Karte und einen schnelleren Sturm und dauert meist sechs bis neun Minuten. Bei „Gemeinsam gegen Bots“ sind alle am Tisch ein Team gegen Bot-Squads: Ihr seht euch auf der Karte, taut euch auch über Squads hinweg auf und gewinnt zusammen, wenn zuletzt noch jemand von euch dabei ist.',
+    'Vier Spielarten: „Klassisch“ ist die lange Runde. Die „Kurze Runde“ hat eine kleinere Karte und einen schnelleren Sturm und dauert meist sechs bis neun Minuten. Bei „Gemeinsam gegen Bots“ sind alle am Tisch ein Team gegen Bot-Squads: Ihr seht euch auf der Karte, taut euch auch über Squads hinweg auf und gewinnt zusammen, wenn zuletzt noch jemand von euch dabei ist. Die „Arena“ ist eine Schneeballschlacht im kleinen Schneekessel.',
+    'Arena: Vier Minuten zwischen Burg, Häusern und Hügeln, jeder für sich oder in zwei Teams, ohne Luftschiff und Sturm. Wer jemanden einschneit, bekommt einen Punkt. Eingeschneite stehen nach ein paar Sekunden an anderer Stelle wieder auf und sind kurz geschützt. Die meisten Punkte gewinnen.',
     'Zu Beginn fliegst du im Luftschiff über die Landschaft. Öffne die Karte, tippe dein Ziel an und springe mit „Absprung“ ab. Im Gleitflug kannst du noch lenken.',
     'Laufen: W A S D oder linker Stick. Umsehen: Maus ziehen, Q und E, rechter Stick oder mit dem Finger wischen.',
     'Werfen: Linksklick, F oder RT. Der Bogen am Boden zeigt, wohin der Ball fliegt. Fangen: R, Rechtsklick oder X im richtigen Augenblick, wenn ein Ball auf dich zufliegt.',

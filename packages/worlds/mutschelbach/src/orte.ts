@@ -108,13 +108,13 @@ function brettgasseTische(): Ort[] {
 /* ------------------------------------------------------------------------------------------------ */
 
 const ABENTEUER: readonly { ziel: string; name: string; stil: string; x: number; z: number; drehung: 0 | 90 | 180 | 270 }[] = [
-  { ziel: 'schneeball', name: 'Schneeballwiese', stil: 'schnee', x: 21.6, z: 27, drehung: 90 },
+  { ziel: 'schneeball', name: 'Schneegestöber: Arena', stil: 'schnee', x: 21.6, z: 27, drehung: 90 },
   { ziel: 'minigolf', name: 'Minigolf', stil: 'gruen', x: 21.6, z: 36.6, drehung: 90 },
   { ziel: 'kloetzchenland', name: 'Klötzchenland', stil: 'nether', x: 33.6, z: 45.6, drehung: 180 },
   { ziel: 'rumpelpfad', name: 'Rumpelpfad', stil: 'erde', x: 42, z: 45.6, drehung: 180 },
   { ziel: 'sammelfieber', name: 'Sammelfieber', stil: 'gold', x: 45.6, z: 36.6, drehung: 270 },
   { ziel: 'gipfelhuepfer', name: 'Gipfelhüpfer', stil: 'himmel', x: 45.6, z: 27, drehung: 270 },
-  // Die zwei Strategie-Welten im Norden; die Arena steht bewusst weit von der Schneeballwiese.
+  // Die zwei Strategie-Welten im Norden; die Schneeball-Arena steht bewusst weit vom Tor zum Schneegestöber.
   { ziel: 'farbenland', name: 'Farbenland', stil: 'farbe', x: 26.4, z: 18, drehung: 0 },
   { ziel: 'schneeball-arena', name: 'Schneeball-Arena', stil: 'arena', x: 40.8, z: 18, drehung: 0 },
 ];

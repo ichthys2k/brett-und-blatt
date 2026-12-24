@@ -118,7 +118,7 @@ function SoloGolf({ roomMenu }: { roomMenu: WorldMenuSection[] }) {
     {
       id: 'levels',
       title: 'Bahnen',
-      items: GOLF_LEVELS.map((l, i) => ({ id: `bahn-${l.id}`, label: `${i + 1}. ${l.name}`, pressed: i === index, onSelect: () => goTo(i), attrs: { 'data-level': l.id } })),
+      items: GOLF_LEVELS.map((l, i) => ({ id: `bahn-${l.id}`, label: `${i + 1}. ${l.name}`, pressed: i === index, stay: false, onSelect: () => goTo(i), attrs: { 'data-level': l.id } })),
     },
     {
       id: 'restart',

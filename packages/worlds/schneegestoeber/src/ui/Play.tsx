@@ -10,6 +10,7 @@ import { vrArmLook, vrLocomotionToggles } from '@brett-und-blatt/welt3d/light';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 
+import type { ArenaBoardRow } from '../arena';
 import { HUD_ACTIONS, ITEM_COLORS, SNOW_HUD } from '../hud';
 import { ITEMS, RARITY_NAMES } from '../items';
 import type { MapSpec } from '../map';
@@ -189,6 +190,7 @@ export function Play(p: PlayProps) {
   const prompt = !view || !me || showResult ? null
     : me.state === 'ship' ? { text: controller.target ? 'Ziel gewählt.' : 'Ziel auf der Karte wählen.', label: 'Absprung', run: () => controller.jump() }
     : me.state === 'gliding' ? { text: pad || worn ? 'Linker Stick lenkt.' : touch ? 'Der Stick lenkt.' : 'Lauftasten lenken.', label: worn ? '' : 'Karte', run: () => setMapOpen(true) }
+    : me.state === 'snowed' && view.arena ? { text: 'Gleich bist du zurück.', label: '', run: () => undefined }
     : me.state === 'snowed' ? { text: me.thaw ? 'Hilfe ist da!' : 'Eingeschneit', label: 'Hilfe zeigen', run: () => controller.ping() }
     : me.state === 'out' && view.place === 0 ? { text: `Eule bei ${watched ? mateName(watched, p.roster) : 'deinem Squad'}`, label: 'Nächstes', run: () => controller.nextMate() }
     : controller.thawing ? { text: 'Bleib stehen …', label: 'Abbrechen', run: () => controller.use() }
@@ -235,19 +237,19 @@ export function Play(p: PlayProps) {
   ];
 
   const storm = view?.storm;
-  const stormText = !view || !storm ? '' : view.phase === 'over' ? 'Runde vorbei' : view.phase === 'flight' && me?.state !== 'ship' ? 'Suchzeit' : view.phase === 'flight' ? `Flug: ${clock(T.modeTune(view.mode).flight - view.phaseT)}` : view.phase === 'lobby' ? 'Gleich geht es los' : storm.stage === 'wait' ? `Sturm in ${clock(storm.t)}` : storm.stage === 'shrink' ? `Sturm zieht zu: ${clock(storm.t)}` : 'Sturm überall';
+  const stormText = !view || !storm ? '' : view.phase === 'over' ? 'Runde vorbei' : view.arena && view.phase === 'play' ? `Noch ${clock(view.arena.left)}` : view.phase === 'flight' && me?.state !== 'ship' ? 'Suchzeit' : view.phase === 'flight' ? `Flug: ${clock(T.modeTune(view.mode).flight - view.phaseT)}` : view.phase === 'lobby' ? 'Gleich geht es los' : storm.stage === 'wait' ? `Sturm in ${clock(storm.t)}` : storm.stage === 'shrink' ? `Sturm zieht zu: ${clock(storm.t)}` : 'Sturm überall';
   const coop = Boolean(view?.allies);
   const left = view?.squadsLeft ?? 0;
   const modeName = T.modeTune(view?.mode).name;
   // Vor dem Absprung steht hier die Spielart, danach zählt, wer noch dabei ist.
   const before = view?.mode !== 'klassisch' && (view?.phase === 'lobby' || me?.state === 'ship');
-  const leftText = before ? modeName : `Noch ${left} ${coop ? (left === 1 ? 'Bot-Squad' : 'Bot-Squads') : view?.squadSize === 1 ? 'Spieler' : 'Squads'}`;
+  const leftText = view?.arena && view.phase !== 'lobby' ? arenaText(view) : before ? modeName : `Noch ${left} ${coop ? (left === 1 ? 'Bot-Squad' : 'Bot-Squads') : view?.squadSize === 1 ? 'Spieler' : 'Squads'}`;
 
   const watch = () => {
     setDismissed(true);
     if (view?.phase === 'over') setClosed(true);
   };
-  const result = view && (showResult || view.phase === 'over') ? resultOf(view, me) : null;
+  const result = view && (showResult || view.phase === 'over') ? resultOf(view, me, p.roster) : null;
   const ring = view && me ? ringOf(view, me) : null;
   const xrHud: SnowXrHud = {
     spec: SNOW_HUD,
@@ -261,7 +263,7 @@ export function Play(p: PlayProps) {
         { id: 'baelle', label: 'Bälle', value: me.balls, max: T.BAG_MAX },
         ...(ring ? [{ id: 'ring', label: ring.word, value: Math.round(Math.min(1, Math.max(0, ring.share)) * 10), max: 10 }] : []),
       ] : [],
-      notes: me?.state === 'ship' || (help && me?.state === 'up') ? VR_HELP : [...(me?.clothing ? [`Kleidung fängt noch ${me.clothing} ab`] : []), ...mates.map((m) => `${mateName(m, p.roster)}: ${mateText(m, false)}`)],
+      notes: me?.state === 'ship' || (help && me?.state === 'up') ? VR_HELP : [...(me?.clothing ? [`Kleidung fängt noch ${me.clothing} ab`] : []), ...(view?.arena ? [] : mates).map((m) => `${mateName(m, p.roster)}: ${mateText(m, false)}`)],
       feed: lines,
     },
     bag: result
@@ -345,7 +347,7 @@ export function Play(p: PlayProps) {
               {view.phase !== 'over' && <span data-sng-left="">{leftText}</span>}
             </div>
           ),
-          status: me && <Status me={me} mates={mates} roster={p.roster} />,
+          status: me && <Status me={me} mates={view?.arena ? [] : mates} roster={p.roster} />,
           feed: <EventFeed lines={lines} />,
           minimap: (
             <button type="button" className="sng-minimap bub-game-button" aria-label="Karte öffnen" onClick={() => setMapOpen(true)}>
@@ -359,7 +361,7 @@ export function Play(p: PlayProps) {
           radialButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.radial)} onPress={() => setWheelOpen(true)}>Sätze</HudActionButton>,
           keyLegend: <KeyLegend entries={legend} />,
           result: showResult && view && (
-            <Result view={view} me={me} isHost={p.isHost} onAgain={() => { setDismissed(false); p.onAgain(); }} onWatch={watch} onLobby={p.onLobby} onBack={p.onBack} />
+            <Result view={view} me={me} roster={p.roster} isHost={p.isHost} onAgain={() => { setDismissed(false); p.onAgain(); }} onWatch={watch} onLobby={p.onLobby} onBack={p.onBack} />
           ),
         }}
       >
@@ -450,8 +452,30 @@ function Status({ me, mates, roster }: { me: Figure; mates: readonly Figure[]; r
   );
 }
 
+/** Punktestand der Arena für die Laufleiste. */
+function arenaText(view: SquadView): string {
+  const board = view.arena!.board;
+  const own = board.find((r) => r.squad === view.squad)?.score ?? 0;
+  const others = board.filter((r) => r.squad !== view.squad);
+  if (view.squadSize > 1) return `Wir ${own} : ${others[0]?.score ?? 0}`;
+  return `Punkte ${own} · Platz ${1 + others.filter((r) => r.score > own).length}`;
+}
+
+/** Ende einer Arena-Runde: jeder für sich mit den drei Besten, zwei Teams mit beiden Summen. */
+function arenaResult(view: SquadView, board: ArenaBoardRow[], me: Figure | null, roster: readonly RosterEntry[]): ReturnType<typeof resultOf> {
+  const place = view.place || 1;
+  const own = board.find((r) => r.squad === view.squad)?.score ?? 0;
+  if (view.squadSize > 1) {
+    const other = board.find((r) => r.squad !== view.squad)?.score ?? 0;
+    return { title: own === other ? 'Gleich viele Punkte! Ganz knapp.' : place === 1 ? 'Euer Team gewinnt!' : 'Diesmal war das andere Team vorn.', rows: [{ label: 'Euer Team', value: String(own) }, { label: 'Anderes Team', value: String(other) }, { label: 'Deine Punkte', value: String(me?.score ?? 0) }, { label: 'Deine Treffer', value: String(me?.hits ?? 0) }], note: null };
+  }
+  const name = (r: ArenaBoardRow): string => (r.squad === view.squad ? 'Du' : mateName({ id: r.squad, by: r.by[0] ?? '' }, roster));
+  return { title: place === 1 ? 'Gewonnen!' : `Platz ${place} von ${view.squadCount}`, rows: [...board.slice(0, 3).map((r, i) => ({ label: `${i + 1}. ${name(r)}`, value: String(r.score) })), { label: 'Deine Punkte', value: String(own) }], note: null };
+}
+
 /** Überschrift, Zeilen und Hinweis am Ende; dieselben Worte am Bildschirm und auf der Tafel in der Brille. */
-function resultOf(view: SquadView, me: Figure | null): { title: string; rows: { label: string; value: string }[]; note: string | null } {
+function resultOf(view: SquadView, me: Figure | null, roster: readonly RosterEntry[]): { title: string; rows: { label: string; value: string }[]; note: string | null } {
+  if (view.arena) return arenaResult(view, view.arena.board, me, roster);
   if (view.team) {
     const won = view.winner !== null;
     const foes = view.squadCount - view.allies;
@@ -478,13 +502,13 @@ function resultOf(view: SquadView, me: Figure | null): { title: string; rows: { 
   };
 }
 
-function Result({ view, me, isHost, onAgain, onWatch, onLobby, onBack }: { view: SquadView; me: Figure | null; isHost: boolean; onAgain: () => void; onWatch: () => void; onLobby: () => void; onBack: () => void }) {
+function Result({ view, me, roster, isHost, onAgain, onWatch, onLobby, onBack }: { view: SquadView; me: Figure | null; roster: readonly RosterEntry[]; isHost: boolean; onAgain: () => void; onWatch: () => void; onLobby: () => void; onBack: () => void }) {
   const team = view.own.length > 1;
   const again = view.team ? 'Noch einmal' : 'Neue Runde';
-  const close = !view.team && team ? 'Zuschauen' : 'Schließen';
+  const close = !view.team && !view.arena && team ? 'Zuschauen' : 'Schließen';
   return (
     <ResultCard
-      {...resultOf(view, me)}
+      {...resultOf(view, me, roster)}
       timeMs={null}
       team={null}
       againLabel={isHost ? again : close}

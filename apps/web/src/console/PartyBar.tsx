@@ -26,7 +26,7 @@ const HIDDEN_ON = new Set(['display', 'tournamentBeamer', 'tournamentEmbed', 'se
  * (Befund G0). Fenster und Einladung bleiben, das Leuteband öffnet das Fenster über `openPartyDialog`. Im Welt-Editor lag die
  * Pille auf der Minikarte, dort steht „Party“ im Menü (in der Vorschau läge sie auf dem Bewegen-Stick).
  */
-export const PARTY_IN_PEOPLE_BAND = new Set(['world', 'obstacleRace', 'movementLab', 'minigolf', 'snowball', 'playground', 'mutschelbachBau', 'mutschelbachKenney']);
+export const PARTY_IN_PEOPLE_BAND = new Set(['world', 'obstacleRace', 'movementLab', 'minigolf', 'playground', 'mutschelbachBau', 'mutschelbachKenney']);
 
 let dialogOpen = false;
 const dialogListeners = new Set<() => void>();

@@ -61,6 +61,7 @@ export {
   projectSammelMove,
   resetRound,
   spawnPoint,
+  starScore,
   starsFor,
   worldModule,
   type BotSeed,

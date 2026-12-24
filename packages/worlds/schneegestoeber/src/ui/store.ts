@@ -99,6 +99,8 @@ const THROW_NEAR = 3.5;
 const SNOWED_HEAR = 40;
 /** Abstand (s), in dem die Dauerklänge nachgeführt werden, und ab wann ohne neuen Rahmen die Runde als angehalten gilt (ms). */
 const LOOP_EVERY = 0.1;
+/** So viele Sekunden vor Schluss läutet in der Arena die Glocke. */
+const ARENA_LAST = 30;
 const STALE_MS = 700;
 /** Ab diesem Tempo (m/s) gilt die eigene Fahrt als begonnen, darunter als zu Ende; dazwischen ändert sich nichts. */
 const SLED_GO = 2.5;
@@ -188,7 +190,8 @@ export class ClientStore {
     const put = (id: number, squad: number, state: FigureState, x: number, y: number, z: number, yaw: number, own: boolean, umbrella: boolean, busy: Busy): void => {
       seen.add(id);
       const a = this.actors.get(id);
-      if (!a || Math.hypot(a.x - x, a.z - z) > 40) {
+      // Zurück an einem Startpunkt der Arena: nicht quer durch die Häuser hinübergleiten.
+      if (!a || Math.hypot(a.x - x, a.z - z) > (a.state === 'snowed' && state === 'up' && view.arena ? 1 : 40)) {
         this.actors.set(id, { id, squad, state, x, y, z, yaw, track: createTrack({ x, y, z, yaw }), vx: 0, vz: 0, own, umbrella, busy, flash: a?.flash ?? 0, throwT: 0, ride: null });
         return;
       }
@@ -316,13 +319,26 @@ export class ClientStore {
       const o = old.get(f.id);
       if (!o) continue;
       const mine = f.id === me;
+      if (mine && (f.score ?? 0) > (o.score ?? 0)) {
+        note({ text: 'Eingeschneit! Ein Punkt für dich.', tone: 'success' });
+        sound('sieg', 0.3);
+      }
       if (mine && f.state === 'up' && (f.warmth < o.warmth || f.clothing < o.clothing)) {
         const actor = this.actors.get(f.id);
         if (actor) actor.flash = FLASH_SECONDS;
         note({ text: f.clothing < o.clothing ? 'Kleidung fängt Treffer ab.' : 'Brr! Eine Stufe kälter.', tone: 'warning' });
         if (!thud) sound('sg-treffer', 0.6);
       }
-      if (f.state !== o.state) {
+      // Im Getümmel der Arena zählt nur das eigene Auf und Ab, sonst reißen die Meldungen nicht ab.
+      if (b.arena && f.state !== o.state) {
+        if (mine && f.state === 'snowed') {
+          note({ text: 'Du bist eingeschneit.', tone: 'warning' });
+          sound('sg-einschneien', 0.7);
+        } else if (mine && f.state === 'up') {
+          note({ text: 'Weiter geht’s! Du bist kurz geschützt.', tone: 'success' });
+          sound('sg-auftauen', 0.6);
+        }
+      } else if (f.state !== o.state) {
         if (f.state === 'snowed') {
           note({ text: mine ? 'Du bist eingeschneit.' : 'Mitglied eingeschneit!', tone: 'warning' });
           sound('sg-einschneien', mine ? 0.7 : 0.35);
@@ -359,7 +375,11 @@ export class ClientStore {
     this.hearOthers(a, b, me);
     if (rubbing(b, me) && !rubbing(a, me)) sound('sg-warmreiben', 0.5);
     this.hearSled(b, was?.sled ?? -1, self);
-    if (a.phase !== b.phase && b.phase === 'flight') sound('los-pfiff', 0.5);
+    if (a.phase !== b.phase && b.phase === (b.arena ? 'play' : 'flight')) sound('los-pfiff', 0.5);
+    if (a.arena && b.arena && a.arena.left > ARENA_LAST && b.arena.left <= ARENA_LAST && b.phase === 'play') {
+      note({ text: `Noch ${ARENA_LAST} Sekunden!`, tone: 'warning' });
+      sound('ansage-glocke', 0.5);
+    }
     if (b.phase === 'play' && a.storm.stage !== b.storm.stage && b.storm.stage === 'shrink') {
       note({ text: 'Der Sturm zieht sich zu.', tone: 'warning' });
       sound('ansage-glocke', 0.5);
