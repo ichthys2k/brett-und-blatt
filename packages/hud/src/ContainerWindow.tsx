@@ -1,9 +1,10 @@
 import { KnsButton, KnsDialog, KnsField, useInputIntent } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { AmountBar } from './AmountBar';
 import { Hotbar } from './Hotbar';
 import { useHud } from './HudRoot';
-import { InventoryGrid } from './InventoryGrid';
+import { InventoryGrid, type InventoryGridProps } from './InventoryGrid';
+import { useDragItems, type DragTarget } from './useDragItems';
 import { bindingsFor, defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound } from './light';
 
 /*
@@ -43,6 +44,10 @@ export interface ContainerWindowProps {
   drop?: { label?: string; allowed: (ref: SlotRef) => boolean; run: (ref: SlotRef, count: number) => void };
   /** Meldet einen Satz für die Ansage (Aufnehmen, Ablegen). */
   announce?: (text: string) => void;
+  /** Zustandsbalken in den Plätzen (Abnutzung). */
+  meterOf?: InventoryGridProps['meterOf'];
+  /** Zweite Spalte (Basteln); auf schmalen Fenstern ein eigener Reiter neben `title`. */
+  side?: { label: string; node: ReactNode; start?: boolean };
   /** Weiteres unter den Plätzen (z. B. Basteln bis zum Rezeptbuch in H4). */
   children?: ReactNode;
 }
@@ -70,11 +75,13 @@ function stackAt(containers: ContainerWindowProps['containers'], ref: SlotRef): 
   return containers.find((c) => c.container.id === ref.container)?.container.slots[ref.index] ?? null;
 }
 
-export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, announce, children }: ContainerWindowProps) {
+export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, announce, meterOf, side, children }: ContainerWindowProps) {
   const hud = useHud();
   const say = announce ?? hud.announce;
   const [tab, setTab] = useState<string>(ALL);
   const [search, setSearch] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [page, setPage] = useState<'main' | 'side'>(side?.start ? 'side' : 'main');
   const [held, setHeld] = useState<Held | null>(null);
 
   // Klang beim Öffnen und Schließen des Fensters (Beutel bzw. Kiste).
@@ -150,6 +157,36 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     hotbar.onSelect(index);
   };
 
+  // Ziehen (Etappe 2): dieselben Zugvorschläge wie Aufnehmen und Ablegen, immer mit dem ganzen Stapel.
+  const body = useRef<HTMLDivElement>(null);
+  useDragItems(body, (from: SlotRef, to: DragTarget) => {
+    const stack = stackAt(containers, from);
+    if (!stack) return false;
+    if (to.kind === 'hotbar') {
+      if (!hotbar?.onAssign) return false;
+      hotbar.onAssign(to.index, stack.item);
+      say(`${nameOf(stack.item)} liegt jetzt auf Platz ${to.index + 1}`);
+      playHudSound('move');
+      setHeld(null);
+      return true;
+    }
+    if (to.ref.container === from.container) {
+      const form = containers.find((c) => c.container.id === from.container)?.container.form;
+      if (form === 'pouch' || to.ref.index < 0 || to.ref.index === from.index) return false;
+      onIntent({ type: 'move', from, to: to.ref });
+    } else if (to.ref.index < 0) {
+      // Auf die freie Fläche des anderen Behälters: derselbe Weg wie „Rüberlegen“.
+      if (!canQuick(from)) return false;
+      runQuick(from, stack.count);
+      return true;
+    } else {
+      onIntent({ type: 'move', from, to: to.ref });
+    }
+    say(`${nameOf(stack.item)} abgelegt`);
+    setHeld(null);
+    return true;
+  });
+
   const stepTab = (step: number) => {
     const i = tabs.findIndex((t) => t.id === tab);
     setTab(tabs[(i + step + tabs.length) % tabs.length]!.id);
@@ -209,7 +246,20 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
 
   const two = containers.length > 1;
   return (
-    <KnsDialog title={title} onClose={onClose} size={two ? 'l' : 'm'} className="hud-window bub-game-panel" layerClassName="hud-window-layer" onKeyDown={keyDown} data-hud-window="">
+    <KnsDialog title={title} onClose={onClose} size={two || side ? 'l' : 'm'} className={`hud-window bub-game-panel${side ? ' hud-window-craft' : ''}`} layerClassName="hud-window-layer" onKeyDown={keyDown} data-hud-window="">
+      <div ref={body} className="hud-window-body">
+      {side && (
+        <div className="hud-pages" role="group" aria-label="Ansicht">
+          <button type="button" className="hud-tab" aria-pressed={page === 'main'} onClick={() => setPage('main')}>
+            {title}
+          </button>
+          <button type="button" className="hud-tab" aria-pressed={page === 'side'} onClick={() => setPage('side')}>
+            {side.label}
+          </button>
+        </div>
+      )}
+      <div className="hud-columns" data-hud-page={page}>
+      <div className="hud-column hud-column-main">
       <div className="hud-window-tools">
         <div className="hud-tabs" role="tablist" aria-label="Reiter">
           {tabs.map((t) => (
@@ -218,13 +268,26 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
             </button>
           ))}
         </div>
-        <KnsField label="Suchen" className="hud-search">
-          <input type="search" className="kns-input" value={search} placeholder="Name" onChange={(event) => setSearch(event.target.value)} />
-        </KnsField>
+        <button
+          type="button"
+          className="hud-tab hud-search-toggle"
+          aria-expanded={searching}
+          onClick={() => {
+            setSearching((on) => !on);
+            setSearch('');
+          }}
+        >
+          Suchen
+        </button>
+        {searching && (
+          <KnsField label="Name" className="hud-search">
+            <input type="search" className="kns-input" value={search} autoFocus onChange={(event) => setSearch(event.target.value)} />
+          </KnsField>
+        )}
       </div>
       <div className={`hud-window-grids${two ? ' hud-window-two' : ''}`}>
         {containers.map(({ container, label, emptyText, hideCounts }, part) => (
-          <section key={container.id} className="hud-window-part" aria-label={label}>
+          <section key={container.id} className="hud-window-part" aria-label={label} data-hud-part={container.id}>
             {two && <h3 className="hud-window-part-title">{label}</h3>}
             <InventoryGrid
               container={container}
@@ -236,6 +299,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
               {...(canQuick({ container: container.id, index: 0 }) ? { onQuick: (ref: SlotRef) => runQuick(ref) } : {})}
               filter={filter}
               hideCounts={hideCounts ?? false}
+              {...(meterOf ? { meterOf } : {})}
               autoFocus={part === 0 ? (lastSlot.get(container.id) ?? true) : false}
               emptyText={needle || tab !== ALL ? 'Nichts gefunden.' : (emptyText ?? 'Hier liegt nichts.')}
             />
@@ -277,6 +341,10 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
           </div>
         </div>
       )}
+      {children}
+      </div>
+      {side && <div className="hud-column hud-column-side">{side.node}</div>}
+      </div>
       {hotbar && (
         <div className="hud-window-hotbar">
           <Hotbar
@@ -293,7 +361,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
           />
         </div>
       )}
-      {children}
+      </div>
       {hud.device === 'gamepad' && (
         <p className="hud-window-legend" aria-hidden="true">
           {[

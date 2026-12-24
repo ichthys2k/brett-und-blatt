@@ -31,6 +31,7 @@ export {
   type TouchZone,
   type WorldTouchControlsProps,
 } from './input/TouchSticks';
+export { BLOCK_ATLAS_URL, renderItemIcon } from './items/itemIcon';
 export { WorldItemsFx, ITEMS_DRAW_DISTANCE, ITEMS_MAX_BOXES, ITEMS_MAX_RINGS, type ItemPart, type ItemTileRect, type WorldItemsFxOptions } from './items/WorldItemsFx';
 export { WorldCameraRig, prefersReducedMotion, type WorldCameraRigProps } from './camera/WorldCameraRig';
 export {

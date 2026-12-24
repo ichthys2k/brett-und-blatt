@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { ClientMessage } from '@brett-und-blatt/online';
 import { FIGURE_COLORS } from '@brett-und-blatt/engine';
 import { WorldItemsFx, prefersReducedMotion } from '@brett-und-blatt/welt3d';
-import { WorldItemsView, type Vec3, type ItemEntry, type ItemViewer, type WorldItemsMessage } from '@brett-und-blatt/welt3d/light';
+import { WorldItemsView, getVoxelBlockDef, type Vec3, type ItemEntry, type ItemViewer, type WorldItemsMessage } from '@brett-und-blatt/welt3d/light';
 import { BeuteZettel, BEUTE_KEY, BEUTE_SWITCH_KEY, EigeneBeute, beuteEnabled, fundFaellt, fundStelle, settleAwaiting } from '../beute';
 import { groundModel } from '../bodenmodelle';
-import { ITEM_KEYS, ITEM_NAMES, collectDrops, type Drop, type ItemKey, type KreislaufState } from '../kreislauf';
+import { ITEM_BLOCK, ITEM_KEYS, ITEM_NAMES, collectDrops, type Drop, type ItemKey, type KreislaufState } from '../kreislauf';
+import { setzKlangOf } from '../weltklaenge';
 import type { MiningFx } from './miningFx';
 
 /*
@@ -57,7 +58,7 @@ interface Options {
   connection: Connection | null | undefined;
   viewer: () => ItemViewer;
   ownColor: string;
-  onSound?: ((name: 'stein-setzen', opts?: { volume?: number }) => void) | undefined;
+  onSound?: ((name: 'stein-setzen' | 'block-setzen', opts?: { volume?: number }) => void) | undefined;
   onNotice: (text: string, kind: 'success' | 'info') => void;
 }
 
@@ -96,7 +97,9 @@ export function useBeute({ kreislauf, room, connection, viewer, ownColor, onSoun
     });
     const tell = (drops: readonly Drop[]) => {
       if (drops.length === 0) return;
-      live.current.onSound?.('stein-setzen', { volume: 0.5 });
+      // Aufheben klingt nach dem Material (Stein oder weich).
+      const block = ITEM_BLOCK[drops[0]!.item];
+      live.current.onSound?.(setzKlangOf(block === undefined ? null : getVoxelBlockDef(block).key), { volume: 0.5 });
       live.current.onNotice(`Gefunden: ${foundText(drops)}`, 'success');
     };
     const base = {

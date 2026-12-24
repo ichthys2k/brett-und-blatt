@@ -14,6 +14,8 @@ export type HudSound =
   | 'slot'
   /** Gegenstand verschoben oder abgelegt (erfolgreicher Zugvorschlag). */
   | 'move'
+  /** Stapel beim Ziehen angehoben. */
+  | 'lift'
   /** Zugvorschlag abgelehnt (voll, gesperrt …). */
   | 'denied'
   /** Weltmenü öffnet (beim Schließen bewusst kein Klang). */

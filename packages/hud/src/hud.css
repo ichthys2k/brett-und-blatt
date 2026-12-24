@@ -596,6 +596,7 @@
 
 .hud-window-grids {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(2 * var(--kns-u, 8px));
 }
 
@@ -610,41 +611,75 @@
 
 .hud-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
   gap: 6px;
+  max-width: 40em;
 }
 
 .hud-cell {
   position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 0.5em;
-  min-height: 56px;
-  padding: 0.35em 0.6em;
-  border: 2px solid var(--hud-line);
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 3px;
+  border: 2px solid var(--hud-cell-accent, var(--hud-line));
   border-radius: calc(var(--hud-radius) * 0.8);
   background: var(--color-surface, #fffaf0);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.14);
   color: inherit;
   font: inherit;
-  text-align: left;
   cursor: pointer;
 }
 
+.hud-cell .hud-icon {
+  width: 82%;
+  height: 82%;
+  pointer-events: none;
+}
+
+.hud-cell .hud-swatch {
+  width: 55%;
+  height: 55%;
+}
+
+/* Der Name steht nur da, wenn man auf den Platz zeigt oder ihn mit Tastatur oder Controller wählt. */
 .hud-cell-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 0.1em 0.5em;
+  border: 2px solid var(--hud-line);
+  border-radius: 8px;
+  background: var(--color-surface, #fffaf0);
   font-weight: 700;
+  font-size: 0.85em;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.hud-cell:hover .hud-cell-name,
+.hud-cell:focus-visible .hud-cell-name {
+  visibility: visible;
 }
 
 .hud-cell-count {
   position: absolute;
-  right: 6px;
-  bottom: 2px;
+  right: 4px;
+  bottom: 0;
   font-weight: 800;
-  font-size: 0.85em;
+  font-size: 0.9em;
+  text-shadow: 0 0 3px var(--color-surface, #fffaf0), 0 0 3px var(--color-surface, #fffaf0);
+}
+
+.hud-cell .hud-slot-meter {
+  position: absolute;
+  inset: auto 6px 3px 6px;
 }
 
 .hud-cell-held {
@@ -702,8 +737,12 @@
 }
 
 .hud-window-hotbar {
-  padding-top: var(--kns-u, 8px);
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: var(--kns-u, 8px);
   border-top: 1px solid var(--hud-line);
+  background: var(--color-surface, #fffaf0);
 }
 
 .hud-window-hotbar .hud-slot {
@@ -947,49 +986,201 @@
   font-size: 1em;
 }
 
-.hud-recipe-list .hud-icon {
-  width: 32px;
-  height: 32px;
+.hud-recipes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kns-u, 8px);
 }
 
-.hud-recipe-chosen .kns-list-main {
-  outline: 3px solid var(--hud-accent);
-  outline-offset: -3px;
+.hud-tab[aria-pressed='true'] {
+  border-color: var(--hud-accent);
+  background: var(--hud-accent);
+  color: var(--hud-accent-ink);
 }
 
-.hud-recipe-blocked .kns-list-title {
-  color: var(--color-ink-muted, #5b6670);
+.hud-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
 }
 
-.hud-recipe-state {
-  font-size: var(--kns-text-s, 1rem);
-  font-weight: 600;
-  color: var(--hud-accent);
+.hud-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-height: 48px;
+  padding: 4px;
+  border: 2px solid var(--hud-line);
+  border-radius: calc(var(--hud-radius) * 0.8);
+  background: var(--color-surface, #fffaf0);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
-.hud-recipe-state-block {
-  color: var(--color-ink-muted, #5b6670);
+.hud-tile .hud-icon {
+  width: 84%;
+  height: 84%;
+}
+
+.hud-tile[aria-pressed='true'] {
+  border-color: var(--hud-accent);
+  border-width: 3px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hud-accent) 35%, transparent);
+}
+
+.hud-tile-blocked .hud-icon {
+  opacity: 0.35;
+  filter: grayscale(0.8);
+}
+
+.hud-tile-name {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 0.1em 0.5em;
+  border: 2px solid var(--hud-line);
+  border-radius: 8px;
+  background: var(--color-surface, #fffaf0);
+  font-weight: 700;
+  font-size: 0.85em;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.hud-tile:hover .hud-tile-name,
+.hud-tile:focus-visible .hud-tile-name {
+  visibility: visible;
+}
+
+.hud-tile-ok {
+  position: absolute;
+  right: 3px;
+  bottom: 0;
+  color: #1f7a3d;
+  font-weight: 900;
+}
+
+.hud-tile-pin {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--hud-accent);
 }
 
 .hud-recipe-detail {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: var(--kns-u, 8px);
   padding: var(--kns-u, 8px);
   border: 2px solid var(--hud-line);
   border-radius: var(--hud-radius);
-  /* Bleibt unten im Fenster stehen, auch wenn die Rezeptliste lang ist und weiter oben gewählt wurde. */
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
   background: var(--color-surface, #fffaf0);
-  box-shadow: 0 -6px 14px rgb(0 0 0 / 0.12);
+}
+
+.hud-recipe-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kns-u, 8px);
+}
+
+.hud-needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud-need {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+  padding: 4px;
+  border: 2px solid var(--hud-line);
+  border-radius: calc(var(--hud-radius) * 0.8);
+  font-size: 0.85em;
+}
+
+.hud-need .hud-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.hud-need-count {
+  font-weight: 800;
+}
+
+.hud-need-short {
+  border-style: dashed;
+  border-color: var(--hud-accent);
+}
+
+.hud-need-short .hud-need-count {
+  color: var(--hud-accent);
+}
+
+.hud-recipe-arrow {
+  font-size: 1.6em;
+}
+
+.hud-recipe-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.hud-recipe-result .hud-icon {
+  width: 88px;
+  height: 88px;
+}
+
+.hud-recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u, 8px);
+}
+
+.hud-recipe-actions button {
+  touch-action: manipulation;
+  user-select: none;
 }
 
 .hud-recipe-detail-text {
-  flex: 1 1 100%;
   margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Nach dem Herstellen: Zutaten rücken zum Ergebnis, das Ergebnis hüpft. */
+  .hud-need .hud-icon {
+    animation: hud-into 0.35s ease-in;
+  }
+
+  .hud-recipe-result .hud-icon {
+    animation: hud-bounce 0.35s ease-out 0.2s;
+  }
+}
+
+@keyframes hud-into {
+  50% {
+    transform: translateX(14px) scale(0.6);
+    opacity: 0.4;
+  }
 }
 
 .hud-queue {
@@ -3007,4 +3198,258 @@ div.hud-terrain {
     grid-column: 1;
     font-size: 0.7em;
   }
+}
+
+/* --- Ziehen und Zuwachs (Plan „Inventar und Crafting“, Etappe 2) --- */
+.hud-window-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.5 * var(--kns-u, 8px));
+}
+
+.hud-cell[data-item] {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.hud-cell[data-hud-lifted] {
+  opacity: 0.4;
+}
+
+.hud-window [data-hud-over] {
+  outline: 3px solid var(--hud-accent);
+  outline-offset: 1px;
+}
+
+.hud-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 6px rgb(0 0 0 / 0.35));
+}
+
+.hud-ghost .hud-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.hud-ghost .hud-swatch {
+  width: 60%;
+  height: 60%;
+}
+
+.hud-slot {
+  overflow: visible;
+}
+
+.hud-gain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-gain-fly {
+  position: absolute;
+  inset: 15%;
+  display: flex;
+  opacity: 0;
+}
+
+.hud-gain-fly .hud-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.hud-gain-count {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 3px #000, 0 0 2px #000;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hud-gain-fly {
+    animation: hud-fly 0.55s cubic-bezier(0.3, 0.1, 0.4, 1);
+  }
+
+  .hud-gain ~ .hud-slot-count {
+    animation: hud-bounce 0.35s ease-out 0.5s;
+  }
+
+  .hud-cell[data-hud-shake] {
+    animation: hud-shake 0.35s linear;
+  }
+}
+
+.hud-gain-count {
+  animation: hud-gain-count 1.4s ease-out;
+}
+
+@keyframes hud-fly {
+  from {
+    opacity: 1;
+    transform: translateY(-28vh) scale(2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hud-bounce {
+  40% {
+    transform: scale(1.6);
+  }
+}
+
+@keyframes hud-gain-count {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  50%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hud-shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+/* --- Basteln als eigene Ansicht (Etappe 3) --- */
+.hud-columns,
+.hud-column {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.5 * var(--kns-u, 8px));
+  min-width: 0;
+}
+
+.hud-pages {
+  display: flex;
+  gap: 6px;
+}
+
+.hud-window-craft .hud-columns[data-hud-page='main'] .hud-column-side,
+.hud-window-craft .hud-columns[data-hud-page='side'] .hud-column-main {
+  display: none;
+}
+
+/* Zwei Spalten, die für sich rollen; die Leiste bleibt darunter stehen. */
+@media (min-width: 720px) {
+  .hud-window-craft .hud-pages {
+    display: none;
+  }
+
+  .hud-window-craft .hud-columns,
+  .hud-window-craft .hud-columns[data-hud-page] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+
+  .hud-window-craft .hud-columns[data-hud-page] .hud-column {
+    display: flex;
+    max-height: max(12em, calc(90dvh - 16em));
+    overflow-y: auto;
+    padding: 2px 4px;
+  }
+}
+
+.hud-hotbar-note {
+  align-self: center;
+  padding: 0.1em 0.7em;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9em;
+}
+
+.hud-window-craft .hud-tab {
+  padding: 0 0.7em;
+}
+
+.hud-window-craft .hud-search {
+  flex: 0 1 9em;
+  min-width: 6em;
+}
+
+/* Niedrige Bühnen (Handy quer): Reiter in einer Zeile, seitlich wischbar. */
+@media (max-height: 500px) {
+  .hud-window-craft .hud-tabs {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .hud-window-craft .hud-window-tools {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .hud-window-craft .hud-tab {
+    flex: none;
+  }
+}
+
+/* Menge in einer Zeile, damit Zutaten, Ergebnis und „Herstellen“ zusammen zu sehen sind. */
+.hud-recipe-detail .hud-amount {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-recipe-detail .hud-recipe-actions {
+  justify-content: center;
+}
+
+@media (max-height: 500px) {
+  .hud-window-craft .hud-window-hotbar {
+    padding-block: 4px;
+  }
+
+  .hud-window-craft .hud-window-hotbar .hud-slot {
+    --hud-slot: 44px;
+  }
+
+  .hud-window-craft .hud-recipe-result .hud-icon {
+    width: 56px;
+    height: 56px;
+  }
+
+  .hud-window-craft .hud-need-name {
+    display: none;
+  }
+
+  .hud-window-craft .hud-columns[data-hud-page] .hud-column {
+    max-height: max(10em, calc(100dvh - 12.5em));
+  }
+}
+
+.hud-recipe-detail .hud-amount-stepper > span:first-child {
+  display: none;
 }

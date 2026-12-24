@@ -1,5 +1,5 @@
 import { useInspect } from '@brett-und-blatt/ui';
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { HudIconView } from './HudIconView';
 import { itemInspect } from './ItemInspect';
 import { useHud } from './HudRoot';
@@ -36,6 +36,8 @@ export interface HotbarProps {
    * steht im Vorleser-Text und im Hinweis. Nur Anzeige; die Plätze der Leiste bleiben bei höchstens neun.
    */
   held?: HotbarHeld | null;
+  /** Kurzer Hinweis über der Leiste (angeheftetes Rezept). */
+  note?: string | null;
 }
 
 export interface HotbarHeld {
@@ -44,7 +46,7 @@ export interface HotbarHeld {
   meter: SlotMeter;
 }
 
-export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, inWindow = false, dropTarget = false, items = [], categories, hideCounts = false, held = null }: HotbarProps) {
+export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, inWindow = false, dropTarget = false, items = [], categories, hideCounts = false, held = null, note = null }: HotbarProps) {
   const hud = useHud();
   const inspect = useInspect();
   const track = useRef<HTMLDivElement>(null);
@@ -75,6 +77,23 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
     spoken.current = selected;
   }, [selected, speech, inWindow, hud]);
 
+  // Zuwachs (Fund, Basteln): Das Ding fliegt in seinen Platz, die Zahl hüpft (Etappe 2).
+  const counts = useRef<Map<string, number> | null>(null);
+  const [gained, setGained] = useState<Readonly<Record<number, { by: number; at: number }>>>({});
+  const stamp = useRef(0);
+  useEffect(() => {
+    if (inWindow || hideCounts) return;
+    const before = counts.current;
+    counts.current = new Map(slots.flatMap((s) => (s.item && s.count !== null ? [[s.item, s.count] as const] : [])));
+    if (!before) return;
+    const next: Record<number, { by: number; at: number }> = {};
+    for (const s of slots) {
+      const by = s.item && s.count !== null && before.has(s.item) ? s.count - before.get(s.item)! : 0;
+      if (by > 0) next[s.index] = { by, at: ++stamp.current };
+    }
+    if (Object.keys(next).length > 0) setGained(next);
+  }, [slots, inWindow, hideCounts]);
+
   const baseName = current && current.kind !== 'empty' ? (current.count !== null && !hideCounts ? `${current.label} · ${current.count}` : current.label) : '';
   // Zustand des Werkzeugs steht mit Wort im Namen über der Leiste (G4 #1969), nicht nur im Balken.
   const name = baseName && current?.meter?.label ? `${baseName} · ${current.meter.label}` : baseName;
@@ -82,6 +101,11 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
     <div className={`hud-hotbar${inWindow ? ' hud-hotbar-window' : ''}${dropTarget ? ' hud-hotbar-target' : ''}`} role="group" aria-label={label}>
       {!inWindow && (
         <div className="hud-hotbar-nameline">
+          {note && (
+            <div className="hud-hotbar-note" role="status" data-hud-note="">
+              {note}
+            </div>
+          )}
           <div className="hud-hotbar-name" aria-hidden="true">
             {name}
           </div>
@@ -129,6 +153,14 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
                 </span>
               )}
               <HudIconView icon={slot.icon} />
+              {gained[slot.index] && (
+                <span key={gained[slot.index]!.at} className="hud-gain" aria-hidden="true">
+                  <span className="hud-gain-fly">
+                    <HudIconView icon={slot.icon} />
+                  </span>
+                  <span className="hud-gain-count">+{gained[slot.index]!.by}</span>
+                </span>
+              )}
               {slot.meter && (
                 <span className="hud-slot-meter" data-hud-meter={slot.meter.kind} data-hud-meter-filled={slot.meter.filled} data-hud-meter-stage={slot.meter.segments - slot.meter.filled} title={slot.meter.label} aria-hidden="true">
                   {Array.from({ length: slot.meter.segments }, (_, i) => (
