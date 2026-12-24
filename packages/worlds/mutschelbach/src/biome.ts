@@ -8,15 +8,14 @@
 import type { KenneyPlacement, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Landschaft, Wirkung, ZierWesen } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
-import { HAENGEBRUECKEN, HB, SCHLUCHT, bambusWegDistance } from './bambus';
 import { albwegDistance } from './ferne';
-import { REGENBRUECKEN, urwaldDeck, urwaldWegDistance } from './regenwald';
+import { HIER, LAGEN, dreheGrad, rectLokal, rectWelt, toWelt, type LandId } from './lage';
+import { bambusWegWelt, brueckeNah, urwaldWegWelt, wuestenWegWelt } from './lande';
 import { ACHALM, aufLandstrasse, burgwegDistance, echazDistance } from './geografie';
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber } from './rng';
 import type { Kollision } from './kollision';
 import type { Schild } from './schilder';
-import { wuestenWegDistance } from './wueste';
 import { STADT_R, type Blocker } from './spec';
 
 export type BiomTeil = KenneyPlacement & { id: string; from: string };
@@ -69,6 +68,8 @@ export interface Ort {
 }
 
 export interface Biom {
+  /** Fernes Land: Alle Angaben unten sind dann lokal und werden über seine Lage (`lage.ts`) in die Welt gestellt. */
+  land?: LandId;
   landschaft: Landschaft;
   /** Bodenfarbe (RGB 0..255), die Wiese, Acker und Fels zur Mitte hin annehmen; `staerke` 0..1. */
   /** `fels`: eigener Ton für steile Wände. */
@@ -96,9 +97,7 @@ export interface BiomInhalt {
 export function gesperrt(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
   if (echazDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
-  if (bambusWegDistance(x, z) < 4 || urwaldWegDistance(x, z) < 4 || wuestenWegDistance(x, z) < 4) return true;
-  if (urwaldDeck(x, z) !== null || REGENBRUECKEN.some((b) => Math.abs(x - b.x) < b.lang + 5 && Math.abs(z - b.z) < 6)) return true;
-  if (Math.abs(x - SCHLUCHT.x) < HB.lang + 5 && HAENGEBRUECKEN.some((bz) => Math.abs(z - bz) < 6)) return true;
+  if (bambusWegWelt(x, z) < 4 || urwaldWegWelt(x, z) < 4 || wuestenWegWelt(x, z) < 4 || brueckeNah(x, z)) return true;
   for (const d of [-5, 0, 5]) if (aufLandstrasse(x + d, z) || aufLandstrasse(x, z + d)) return true;
   return Math.hypot(x - ACHALM.x, z - ACHALM.z) < 20;
 }
@@ -117,23 +116,28 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
   const { relief } = welt;
   const bearbeitet = (x0: number, z0: number, x1: number, z1: number) => Boolean(relief.bearbeitet?.(x0 - 2, z0 - 2, x1 + 2, z1 + 2));
   for (const biom of biome) {
+    // Gebiet, Orte, Raster und Schilder sind lokal; Boden, Sperren und alles Ergebnis liegen in der Welt.
+    const lage = biom.land ? LAGEN[biom.land] : HIER;
     const { id, gebiet } = biom.landschaft;
     const seed = seedNumber(id);
-    const gebaut = fertig ?? belegt(welt, gebiet);
+    const gebaut = fertig ?? belegt(welt, rectWelt(lage, gebiet));
     const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z);
-    const block = (x: number, z: number, hx: number, hoch: number, hz: number) => {
-      const y = relief.y(x, z);
-      out.blocker.push({ x0: x - hx, z0: z - hz, x1: x + hx, z1: z + hz, from: 'biom', y0: y - 0.3, y1: y + hoch });
+    const block = (lx: number, lz: number, hx: number, hoch: number, hz: number) => {
+      const y = relief.y(...toWelt(lage, lx, lz));
+      out.blocker.push({ ...rectWelt(lage, { x0: lx - hx, z0: lz - hz, x1: lx + hx, z1: lz + hz }), from: 'biom', y0: y - 0.3, y1: y + hoch });
     };
-    const teil = (liste: BiomTeil[], tid: string, t: OrtTeil) =>
-      liste.push({ id: `biom-${tid}`, kit: t.kit ?? 'nature-kit', model: t.model, pos: [t.x, relief.y(...(t.basis ?? ([t.x, t.z] as const))) + (t.dy ?? 0), t.z], rotY: t.rotY ?? 0, scale: t.scale ?? 1, ...(t.farbe ? { farbe: t.farbe } : {}), from: 'biom' });
+    const teil = (liste: BiomTeil[], tid: string, t: OrtTeil) => {
+      const [x, z] = toWelt(lage, t.x, t.z);
+      const y = relief.y(...toWelt(lage, ...(t.basis ?? ([t.x, t.z] as const)))) + (t.dy ?? 0);
+      liste.push({ id: `biom-${tid}`, kit: t.kit ?? 'nature-kit', model: t.model, pos: [x, y, z], rotY: dreheGrad(lage, t.rotY ?? 0) as KenneyRotY, scale: t.scale ?? 1, ...(t.farbe ? { farbe: t.farbe } : {}), from: 'biom' });
+    };
 
     // Orte zuerst: Die Streuung hält Abstand zu ihnen.
     const belegteOrte: Ort['flaeche'][] = [];
     for (const ort of biom.orte) {
-      const [x0, z0, x1, z1] = ort.flaeche;
       belegteOrte.push(ort.flaeche);
       if (ausschnitt) continue;
+      const { x0, z0, x1, z1 } = rectWelt(lage, { x0: ort.flaeche[0], z0: ort.flaeche[1], x1: ort.flaeche[2], z1: ort.flaeche[3] });
       let ok = !bearbeitet(x0, z0, x1, z1);
       for (let x = x0; ok && x <= x1; x += 1) for (let z = z0; ok && z <= z1; z += 1) ok = !gebaut.blocked(x, z, 0.6) && !relief.boden?.(x, z);
       if (!ok) continue;
@@ -143,8 +147,9 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
       });
     }
     for (const s of ausschnitt ? [] : biom.schilder) {
-      if (!frei(s.x, s.z, 1.5)) continue;
-      out.schilder.push(s);
+      const [wx, wz] = toWelt(lage, s.x, s.z);
+      if (!frei(wx, wz, 1.5)) continue;
+      out.schilder.push(lage === HIER ? s : { ...s, x: wx, z: wz, drehung: dreheGrad(lage, s.drehung) });
       const r = (s.drehung * Math.PI) / 180;
       for (const seite of [-1, 1]) {
         const d = seite * (s.breite / 2 - 0.25);
@@ -157,7 +162,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
       belegteOrte.some(([x0, z0, x1, z1]) => x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1) || biom.schilder.some((s) => Math.hypot(s.x - x, s.z - z) < (schicht.gross ? 9 : 4));
 
     // Mit Ausschnitt eine Rasterweite mehr nach allen Seiten: Die Pflanzen stehen versetzt im Feld.
-    const a = ausschnitt ?? gebiet;
+    const a = ausschnitt ? rectLokal(lage, ausschnitt) : gebiet;
     if (!ohneStreuung) biom.schichten.forEach((schicht, nr) => {
       const r = schicht.raster;
       const mehr = ausschnitt ? r : 0;
@@ -169,10 +174,12 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
           if (ausschnitt && (x < a.x0 || x >= a.x1 || z < a.z0 || z >= a.z1)) continue;
           // Erst würfeln: Das ist billiger als die Höhen und lässt die meisten Felder leer.
           const p = schicht.waehle(w, x, z);
-          if (!p || gesperrt(x, z) || nahOrt(schicht, x, z)) continue;
-          const y = relief.y(x, z);
-          if (y < WASSER_Y + 0.6 || relief.steigung(x, z) > 0.65) continue;
-          if (!frei(x, z, schicht.abstand)) continue;
+          if (!p || nahOrt(schicht, x, z)) continue;
+          const [wx, wz] = toWelt(lage, x, z);
+          if (gesperrt(wx, wz)) continue;
+          const y = relief.y(wx, wz);
+          if (y < WASSER_Y + 0.6 || relief.steigung(wx, wz) > 0.65) continue;
+          if (!frei(wx, wz, schicht.abstand)) continue;
           teil(schicht.gross ? out.gross : out.klein, `${id}-${nr}-${i}_${j}`, { ...(p.kit ? { kit: p.kit } : {}), model: p.model, x, z, dy: -0.05, rotY: (Math.floor(w(3) * 4) * 90) as KenneyRotY, scale: p.scale, ...(p.farbe ? { farbe: p.farbe } : {}) });
           if (p.kern) block(x, z, p.kern[0], p.kern[1], p.kern[0]);
           if (p.dazu) teil(schicht.gross ? out.gross : out.klein, `${id}-${nr}-${i}_${j}-dazu`, { model: p.dazu.model, x, z, dy: p.dazu.dy, rotY: (Math.floor(w(3) * 4) * 90) as KenneyRotY, scale: p.dazu.scale, ...(p.dazu.farbe ? { farbe: p.dazu.farbe } : {}) });
@@ -181,9 +188,15 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
     });
 
     if (ausschnitt) continue;
-    const punkt = (x: number, z: number): [number, number, number] => [x, relief.y(x, z), z];
-    for (const { x, z, ...w } of biom.wirkungen) if (frei(x, z, 1.2)) out.wirkungen.push({ ...w, p: punkt(x, z) });
-    for (const { x, z, ...w } of biom.wesen) if (frei(x, z, 0.8)) out.wesen.push({ ...w, p: punkt(x, z) });
+    const punkt = ([x, z]: readonly [number, number]): [number, number, number] => [x, relief.y(x, z), z];
+    for (const { x, z, ...w } of biom.wirkungen) {
+      const p = toWelt(lage, x, z);
+      if (frei(...p, 1.2)) out.wirkungen.push({ ...w, p: punkt(p) });
+    }
+    for (const { x, z, ...w } of biom.wesen) {
+      const p = toWelt(lage, x, z);
+      if (frei(...p, 0.8)) out.wesen.push({ ...w, p: punkt(p) });
+    }
   }
   return out;
 }

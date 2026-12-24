@@ -1,9 +1,7 @@
 import { BRUECKE_LANG, BRUECKE_Z, brueckenTeile } from './bruecke';
 import { landstrasseAbstand, burgwegDistance, ACHALM, LANDSTRASSE_HALB } from './geografie';
-import { bambusWegDistance } from './bambus';
 import { albwegDistance } from './ferne';
-import { urwaldWegDistance } from './regenwald';
-import { wuestenWegDistance } from './wueste';
+import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from './lande';
 import { altesRelief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
@@ -52,10 +50,8 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   let weg = Math.min(pfad(landstrasseAbstand(x, z), LANDSTRASSE_HALB), flach(0.6));
   // Albweg zum Pass und in die Savanne: nur Farbe, das Gelände bleibt.
   weg = Math.max(weg, Math.min(pfad(albwegDistance(x, z), ALBWEG_HALB), flach(1), ueberWasser));
-  if (z > 2000) {
-    const abstand = Math.min(bambusWegDistance(x, z), urwaldWegDistance(x, z), wuestenWegDistance(x, z));
-    weg = Math.max(weg, Math.min(pfad(abstand, PFAD_HALB), flach(1)));
-  }
+  const abstand = Math.min(bambusWegWelt(x, z), urwaldWegWelt(x, z), wuestenWegWelt(x, z));
+  if (abstand < Infinity) weg = Math.max(weg, Math.min(pfad(abstand, PFAD_HALB), flach(1)));
   // Burgweg: gestampfter Pfad bis zum Tor der Burg; in steilem und hohem Fels endet er.
   weg = Math.max(weg, Math.min(pfad(burgwegDistance(x, z), BURGWEG_HALB), flach(0.65), ueberWasser, (70 - h) / 4));
   // Fels: steil, hoch oder der nackte Gipfel der Achalm rund um die Burg.

@@ -1,18 +1,20 @@
 import type { MinimapArea } from '@brett-und-blatt/hud';
 import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/hud/light';
-import { AUSSICHT, BAMBUS_GEBIET, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT } from './bambus';
+import { AUSSICHT, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT } from './bambus';
 import { TEEHAUS } from './biome/bambusberge';
 import { LAGER_REGEN, TIGERLICHTUNG } from './biome/regenwald';
 import { GOLFPARK } from './golf/sperre';
-import { FARNSCHLUCHT, FLUSS, REGENBRUECKEN, REGEN_GEBIET, URWALDWEGE } from './regenwald';
+import { FARNSCHLUCHT, FLUSS, REGENBRUECKEN, URWALDWEGE } from './regenwald';
 import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
+import { LAGEN, rectWelt, toWelt, type Lage } from './lage';
+import { BAMBUS_WELT, REGEN_WELT, WUESTE_WELT } from './lande';
 import { LANDSCHAFTEN } from './landschaften';
 import { nebenweltAn, type NebenTor, type Nebenwelt, type NebenweltId } from './nebenwelt/index';
 import { ORTE } from './orte';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import { STADT_R } from './spec';
 import { STADTTEILE, type Stadtteil, type StadtteilId } from './stadtteile';
-import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, WUESTE_GEBIET, WUESTENWEGE } from './wueste';
+import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, WUESTENWEGE } from './wueste';
 
 /*
  * Schnellreise und Minikarte der Stadt (Lobby-HUD, #2161): Das Weltmenü bietet je Stadtteil einen Eintrag, der die eigene
@@ -114,9 +116,16 @@ export const FERNPLAN: KartenBlatt = {
   ],
 };
 
+/** Eine Fläche und ein Punkt aus den Koordinaten eines Landes auf der Karte der Welt. */
+const flaecheIn = (l: Lage, a: MinimapArea): MinimapArea => ({ ...a, ...rectWelt(l, a) });
+const punktIn = (l: Lage, id: string, p: { x: number; z: number }) => {
+  const [x, z] = toWelt(l, p.x, p.z);
+  return { id, kind: 'target' as const, x, z };
+};
+
 /** Die Wege in kurzen Stücken: Die Karte kennt nur Rechtecke. */
-function wegStuecke(wege: typeof BAMBUSWEGE, g: { x0: number; x1: number }) {
-  return wege.flatMap((weg) =>
+function wegStuecke(l: Lage, wege: typeof BAMBUSWEGE, g: { x0: number; x1: number }) {
+  return wege.map((weg) => weg.map(([x, z]) => toWelt(l, x, z))).flatMap((weg) =>
     weg.slice(1).flatMap(([x, z], i) => {
       const [vx, vz] = weg[i]!;
       const n = Math.ceil(Math.hypot(x - vx, z - vz) / 14);
@@ -130,86 +139,90 @@ function wegStuecke(wege: typeof BAMBUSWEGE, g: { x0: number; x1: number }) {
 }
 
 /** Karte der Bambusberge (#2385): Wege, Schlucht, Brücken und Orte; quadratisch um das Gebiet. */
-const B = BAMBUS_GEBIET;
+const B = BAMBUS_WELT;
 const B_KANTE = Math.max(B.x1 - B.x0, B.z1 - B.z0);
 const B_X = (B.x0 + B.x1 - B_KANTE) / 2;
+const B_Z = (B.z0 + B.z1 - B_KANTE) / 2;
 
 export const BAMBUSPLAN: KartenBlatt = {
   id: 'bambus',
   titel: 'Bambusberge',
   kurz: 'Bambus',
   hinweis: 'Grün: Bambusberge, grau: Nebelschlucht, braun: Wege und Brücken. Kreuz: Teehaus und Aussicht, Stern: deine Party.',
-  grenzen: { minX: B_X, maxX: B_X + B_KANTE, minZ: B.z0, maxZ: B.z1 },
+  grenzen: { minX: B_X, maxX: B_X + B_KANTE, minZ: B_Z, maxZ: B_Z + B_KANTE },
   gebiete: [
     { ...B, color: '#8fbc72', name: 'Bambusberge' },
-    { x0: SCHLUCHT.x - SCHLUCHT.kante, z0: SCHLUCHT.z0, x1: SCHLUCHT.x + SCHLUCHT.kante, z1: SCHLUCHT.z1, color: '#7f8a86', name: 'Nebelschlucht' },
-    ...wegStuecke(BAMBUSWEGE, B),
-    ...HAENGEBRUECKEN.map((z) => ({ x0: SCHLUCHT.x - HB.lang, z0: z - 6, x1: SCHLUCHT.x + HB.lang, z1: z + 6, color: '#6b4a26', name: 'Hängebrücke' })),
+    flaecheIn(LAGEN.bambus, { x0: SCHLUCHT.x - SCHLUCHT.kante, z0: SCHLUCHT.z0, x1: SCHLUCHT.x + SCHLUCHT.kante, z1: SCHLUCHT.z1, color: '#7f8a86', name: 'Nebelschlucht' }),
+    ...wegStuecke(LAGEN.bambus, BAMBUSWEGE, B),
+    ...HAENGEBRUECKEN.map((z) => flaecheIn(LAGEN.bambus, { x0: SCHLUCHT.x - HB.lang, z0: z - 6, x1: SCHLUCHT.x + HB.lang, z1: z + 6, color: '#6b4a26', name: 'Hängebrücke' })),
   ],
   orte: [
-    { id: 'bambus-teehaus', kind: 'target', x: TEEHAUS.x, z: TEEHAUS.z },
-    { id: 'bambus-aussicht', kind: 'target', x: AUSSICHT.x, z: AUSSICHT.z },
+    punktIn(LAGEN.bambus, 'bambus-teehaus', TEEHAUS),
+    punktIn(LAGEN.bambus, 'bambus-aussicht', AUSSICHT),
   ],
 };
 
 /** Karte des Regenwalds (#2392): Wege, Schluchten, Brücken und Orte; quadratisch um das Gebiet. */
-const R = REGEN_GEBIET;
+const R = REGEN_WELT;
 const R_KANTE = Math.max(R.x1 - R.x0, R.z1 - R.z0);
 const R_X = (R.x0 + R.x1 - R_KANTE) / 2;
+const R_Z = (R.z0 + R.z1 - R_KANTE) / 2;
 
 export const REGENWALDPLAN: KartenBlatt = {
   id: 'regenwald',
   titel: 'Regenwald',
   kurz: 'Regenwald',
   hinweis: 'Grün: Regenwald, blau: Fluss, grau: Farnschlucht, braun: Wege und Brücken. Kreuz: Lager, Baumdorf, Aussichtsbaum und Tigerlichtung, Stern: deine Party.',
-  grenzen: { minX: R_X, maxX: R_X + R_KANTE, minZ: R.z0, maxZ: R.z1 },
+  grenzen: { minX: R_X, maxX: R_X + R_KANTE, minZ: R_Z, maxZ: R_Z + R_KANTE },
   gebiete: [
     { ...R, color: '#4f8f52', name: 'Regenwald' },
-    { x0: FLUSS.x - FLUSS.kante, z0: FLUSS.z0, x1: FLUSS.x + FLUSS.kante, z1: FLUSS.z1, color: '#4fa8d6', name: 'Flussschlucht' },
-    { x0: FARNSCHLUCHT.x - FARNSCHLUCHT.kante, z0: FARNSCHLUCHT.z0, x1: FARNSCHLUCHT.x + FARNSCHLUCHT.kante, z1: FARNSCHLUCHT.z1, color: '#6d7466', name: 'Farnschlucht' },
-    ...wegStuecke(URWALDWEGE, R),
-    ...REGENBRUECKEN.map((b) => ({ x0: b.x - b.lang, z0: b.z - 6, x1: b.x + b.lang, z1: b.z + 6, color: '#6b4a26', name: 'Hängebrücke' })),
+    flaecheIn(LAGEN.regen, { x0: FLUSS.x - FLUSS.kante, z0: FLUSS.z0, x1: FLUSS.x + FLUSS.kante, z1: FLUSS.z1, color: '#4fa8d6', name: 'Flussschlucht' }),
+    flaecheIn(LAGEN.regen, { x0: FARNSCHLUCHT.x - FARNSCHLUCHT.kante, z0: FARNSCHLUCHT.z0, x1: FARNSCHLUCHT.x + FARNSCHLUCHT.kante, z1: FARNSCHLUCHT.z1, color: '#6d7466', name: 'Farnschlucht' }),
+    ...wegStuecke(LAGEN.regen, URWALDWEGE, R),
+    ...REGENBRUECKEN.map((b) => flaecheIn(LAGEN.regen, { x0: b.x - b.lang, z0: b.z - 6, x1: b.x + b.lang, z1: b.z + 6, color: '#6b4a26', name: 'Hängebrücke' })),
   ],
   orte: [
-    { id: 'regen-lager', kind: 'target', x: LAGER_REGEN.x, z: LAGER_REGEN.z },
-    { id: 'regen-baumdorf', kind: 'target', x: 715, z: 2488 },
-    { id: 'regen-aussicht', kind: 'target', x: 1006, z: 2269 },
-    { id: 'regen-tiger', kind: 'target', x: TIGERLICHTUNG.x, z: TIGERLICHTUNG.z },
+    punktIn(LAGEN.regen, 'regen-lager', LAGER_REGEN),
+    punktIn(LAGEN.regen, 'regen-baumdorf', { x: 715, z: 2488 }),
+    punktIn(LAGEN.regen, 'regen-aussicht', { x: 1006, z: 2269 }),
+    punktIn(LAGEN.regen, 'regen-tiger', TIGERLICHTUNG),
   ],
 };
 
 /** Karte der Wüste (#2402): Wege, Oasen, Karawanserei, Felsbögen und Tafelfels; quadratisch um das Gebiet. */
-const W = WUESTE_GEBIET;
+const W = WUESTE_WELT;
 const W_KANTE = Math.max(W.x1 - W.x0, W.z1 - W.z0);
 const W_X = (W.x0 + W.x1 - W_KANTE) / 2;
+const W_Z = (W.z0 + W.z1 - W_KANTE) / 2;
 
 export const WUESTENPLAN: KartenBlatt = {
   id: 'wueste',
   titel: 'Wüste',
   kurz: 'Wüste',
   hinweis: 'Gelb: Wüste, blau: Oasen, rot: Fels, braun: Wege und Karawanserei. Kreuz: Karawanserei, Oasen, Felsbögen und Tafelfels, Stern: deine Party.',
-  grenzen: { minX: W_X, maxX: W_X + W_KANTE, minZ: W.z0, maxZ: W.z1 },
+  grenzen: { minX: W_X, maxX: W_X + W_KANTE, minZ: W_Z, maxZ: W_Z + W_KANTE },
   gebiete: [
     { ...W, color: '#e8c27c', name: 'Wüste' },
-    ...OASEN.map((o) => ({ x0: o.x - o.r, z0: o.z - o.r, x1: o.x + o.r, z1: o.z + o.r, color: '#4fa8d6', name: 'Oase' })),
-    { x0: TAFELFELS.x - TAFELFELS.fuss, z0: TAFELFELS.z - TAFELFELS.fuss, x1: TAFELFELS.x + TAFELFELS.fuss, z1: TAFELFELS.z + TAFELFELS.fuss, color: '#c2744a', name: 'Tafelfels' },
-    ...wegStuecke(WUESTENWEGE, W),
-    { x0: KARAWANSEREI.x - 18, z0: KARAWANSEREI.z - 16, x1: KARAWANSEREI.x + 18, z1: KARAWANSEREI.z + 16, color: '#8a5a32', name: 'Karawanserei' },
+    ...OASEN.map((o) => flaecheIn(LAGEN.wueste, { x0: o.x - o.r, z0: o.z - o.r, x1: o.x + o.r, z1: o.z + o.r, color: '#4fa8d6', name: 'Oase' })),
+    flaecheIn(LAGEN.wueste, { x0: TAFELFELS.x - TAFELFELS.fuss, z0: TAFELFELS.z - TAFELFELS.fuss, x1: TAFELFELS.x + TAFELFELS.fuss, z1: TAFELFELS.z + TAFELFELS.fuss, color: '#c2744a', name: 'Tafelfels' }),
+    ...wegStuecke(LAGEN.wueste, WUESTENWEGE, W),
+    flaecheIn(LAGEN.wueste, { x0: KARAWANSEREI.x - 18, z0: KARAWANSEREI.z - 16, x1: KARAWANSEREI.x + 18, z1: KARAWANSEREI.z + 16, color: '#8a5a32', name: 'Karawanserei' }),
   ],
   orte: [
-    { id: 'wueste-karawanserei', kind: 'target', x: KARAWANSEREI.x, z: KARAWANSEREI.z },
-    { id: 'wueste-oase', kind: 'target', x: OASEN[0].x, z: OASEN[0].z },
-    { id: 'wueste-quelle', kind: 'target', x: OASEN[1].x, z: OASEN[1].z },
-    ...FELSBOEGEN.map((b, i) => ({ id: `wueste-bogen${i}`, kind: 'target' as const, x: b.x, z: b.z })),
-    { id: 'wueste-tafelfels', kind: 'target', x: TAFELFELS.x, z: TAFELFELS.z },
+    punktIn(LAGEN.wueste, 'wueste-karawanserei', KARAWANSEREI),
+    punktIn(LAGEN.wueste, 'wueste-oase', OASEN[0]),
+    punktIn(LAGEN.wueste, 'wueste-quelle', OASEN[1]),
+    ...FELSBOEGEN.map((b, i) => punktIn(LAGEN.wueste, `wueste-bogen${i}`, b)),
+    punktIn(LAGEN.wueste, 'wueste-tafelfels', TAFELFELS),
   ],
 };
 
 /** Welches Blatt gilt im fernen Land? */
 const fernBlatt = (x: number, z: number): 'fern' | 'bambus' | 'regenwald' | 'wueste' => {
-  if (x > W.x0 && z >= W.z0 && z <= W.z1) return 'wueste';
-  if (x < BAMBUS_GEBIET.x1 && z >= BAMBUS_GEBIET.z0 && z <= BAMBUS_GEBIET.z1) return 'bambus';
-  return x > REGEN_GEBIET.x0 && z >= REGEN_GEBIET.z0 && z <= REGEN_GEBIET.z1 ? 'regenwald' : 'fern';
+  const in_ = (r: { x0: number; z0: number; x1: number; z1: number }) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+  if (in_(W) && x > W.x0) return 'wueste';
+  if (in_(B) && x < B.x1) return 'bambus';
+  return in_(R) && x > R.x0 ? 'regenwald' : 'fern';
 };
 
 /** Ausschnitt des Umlands: von der alten Buche bis zur Achalm. */

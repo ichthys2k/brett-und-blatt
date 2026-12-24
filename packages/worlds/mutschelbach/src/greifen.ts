@@ -6,6 +6,7 @@
  */
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { standHoehe } from './bruecke';
+import { LAGEN, toWelt, type LandId } from './lage';
 import { BOXEN } from './parcours';
 import type { Welt } from './welt';
 
@@ -19,6 +20,9 @@ export interface GreifStation {
   plaetze: readonly Punkt[];
 }
 
+/** Ein Punkt in den Koordinaten eines fernen Landes (`lage.ts`). */
+const ort = (land: LandId, x: number, z: number): Punkt => toWelt(LAGEN[land], x, z);
+
 export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'stadt', name: 'Stadt', farbe: '#e0684b', plaetze: [[-28, 33], [-30, 36], [-27, 32]] },
   { id: 'echaz-auen', name: 'Echaz-Auen', farbe: '#4fa8d6', plaetze: [[14, 230.5], [17.5, 228.5], [20.5, 230.5]] },
@@ -27,9 +31,9 @@ export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'streuobstwiese', name: 'Streuobstwiese', farbe: '#8fbf3f', plaetze: [[124.5, 92], [121, 96], [117.5, 94]] },
   { id: 'achalm', name: 'Achalm', farbe: '#8a6fb3', plaetze: [[440, 500], [446, 500], [437, 505]] },
   { id: 'savanne', name: 'Savanne', farbe: '#d9b462', plaetze: [[-166, 2124], [-160, 2124], [-169, 2129]] },
-  { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [[-850, 2430], [-844, 2430], [-847, 2435]] },
-  { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [[532, 2405], [530, 2398], [526.5, 2396.5]] },
-  { id: 'wueste', name: 'Wüste', farbe: '#e09a55', plaetze: [[1439, 2511], [1438, 2506], [1434, 2509.5]] },
+  { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [ort('bambus', -850, 2430), ort('bambus', -844, 2430), ort('bambus', -847, 2435)] },
+  { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [ort('regen', 532, 2405), ort('regen', 530, 2398), ort('regen', 526.5, 2396.5)] },
+  { id: 'wueste', name: 'Wüste', farbe: '#e09a55', plaetze: [ort('wueste', 1439, 2511), ort('wueste', 1438, 2506), ort('wueste', 1434, 2509.5)] },
 ];
 
 export interface GreifVerbindung {

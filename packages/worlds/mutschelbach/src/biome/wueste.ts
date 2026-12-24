@@ -178,6 +178,7 @@ const HOF: OrtTeil[] = [
 const T = TAFELFELS;
 
 export const WUESTE: Biom = {
+  land: 'wueste',
   landschaft: {
     id: 'wueste',
     name: 'Wüste',

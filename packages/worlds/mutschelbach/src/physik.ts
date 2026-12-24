@@ -1,10 +1,8 @@
 import type { WorldColliderSections } from '@brett-und-blatt/physik3d';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 import { brueckenColliders } from './bruecke';
-import { BAMBUS_GEBIET, haengeColliders } from './bambus';
-import { REGEN_GEBIET, urwaldColliders } from './regenwald';
-import { FERN_GEBIET, FERN_GEBIETE, type Rechteck } from './ferne';
-import { WUESTE_GEBIET } from './wueste';
+import { FERN_GEBIET, type Rechteck } from './ferne';
+import { BAMBUS_WELT as BAMBUS_GEBIET, FERN_GEBIETE, REGEN_WELT as REGEN_GEBIET, WUESTE_WELT as WUESTE_GEBIET, landColliders } from './lande';
 import type { Welt } from './welt';
 import { WELT_R, type Blocker } from './spec';
 
@@ -145,7 +143,7 @@ export function randColliders(): WorldStaticColliderSpec[] {
 
 /** Immer geladene Körper neben den Abschnitten: Brücke und Rand. */
 export function dauerColliders(welt: Pick<Welt, 'relief'>): WorldStaticColliderSpec[] {
-  return [...(welt.relief.ohneBruecke ? [] : brueckenColliders()), ...haengeColliders(), ...urwaldColliders(), ...randColliders()];
+  return [...(welt.relief.ohneBruecke ? [] : brueckenColliders()), ...landColliders(), ...randColliders()];
 }
 
 /** Alle statischen Collider der Welt auf einmal (Tests, Vergleich): erst der Boden, dann die Blöcke, die Brücke und zuletzt der Rand. */

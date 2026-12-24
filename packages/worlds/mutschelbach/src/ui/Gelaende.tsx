@@ -5,7 +5,8 @@ import { KACHEL, baueKachel, kachelStufe, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
 import { gelaendeStoff } from './gelaendeStoff';
-import { FERN_GEBIETE, FERN_SAUM } from '../ferne';
+import { FERN_SAUM } from '../ferne';
+import { FERN_GEBIETE } from '../lande';
 import { WELT_R, WELT_SEED } from '../spec';
 
 /*

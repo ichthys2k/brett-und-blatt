@@ -1,8 +1,9 @@
 import type { AuenWelt } from './auen';
 import { baueBiome, namensSchild, type BiomInhalt, type BiomTeil } from './biome';
-import { FERNE_BIOME } from './biome/index';
-import { FERN_GEBIET, type Rechteck } from './ferne';
+import { FERNE_BIOME, landschaftWelt } from './biome/index';
+import type { Rechteck } from './ferne';
 import { Kollision } from './kollision';
+import { FERN_GEBIETE } from './lande';
 import { ABSCHNITT } from './physik';
 import type { Schild } from './schilder';
 import type { Blocker } from './spec';
@@ -65,8 +66,7 @@ export class FernKacheln {
       return da;
     }
     const ausschnitt = { x0: ix * ABSCHNITT, z0: iz * ABSCHNITT, x1: (ix + 1) * ABSCHNITT, z1: (iz + 1) * ABSCHNITT };
-    if (ausschnitt.z1 <= FERN_GEBIET.z0) return null;
-    const biome = FERNE_BIOME.filter((b) => schneidet(b.landschaft.gebiet, ausschnitt));
+    const biome = FERNE_BIOME.filter((b) => schneidet(landschaftWelt(b).gebiet, ausschnitt));
     if (biome.length === 0) return null;
     const { gross, klein, blocker } = baueBiome(this.welt, biome, { ausschnitt, gebaut: this.leer });
     const neu = { key, gross, klein, blocker };
@@ -77,7 +77,6 @@ export class FernKacheln {
 
   /** Steht bei `(x, z)` ein Stamm oder Felsen? */
   belegt(x: number, z: number, radius: number): boolean {
-    if (z < FERN_GEBIET.z0) return false;
     const k = this.at(Math.floor(x / ABSCHNITT), Math.floor(z / ABSCHNITT));
     return Boolean(k?.blocker.some((b) => x > b.x0 - radius && x < b.x1 + radius && z > b.z0 - radius && z < b.z1 + radius));
   }
@@ -89,7 +88,8 @@ export class FernKacheln {
 
 /** Kacheln, deren Rand näher als `weite` liegt, die nächsten zuerst. */
 export function kachelnUm(x: number, z: number, weite: number): [ix: number, iz: number, abstand: number][] {
-  if (z + weite < FERN_GEBIET.z0) return [];
+  // Fern aller Länder gibt es nichts zu rechnen.
+  if (!FERN_GEBIETE.some((r) => x + weite > r.x0 - ABSCHNITT && x - weite < r.x1 + ABSCHNITT && z + weite > r.z0 && z - weite < r.z1 + ABSCHNITT)) return [];
   const out: [number, number, number][] = [];
   for (let ix = Math.floor((x - weite) / ABSCHNITT); ix <= Math.floor((x + weite) / ABSCHNITT); ix += 1) {
     for (let iz = Math.floor((z - weite) / ABSCHNITT); iz <= Math.floor((z + weite) / ABSCHNITT); iz += 1) {

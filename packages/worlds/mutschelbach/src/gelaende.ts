@@ -1,5 +1,5 @@
 import { landschaftsAnteil } from '@brett-und-blatt/weltbau';
-import { ALLE_BIOME } from './biome/index';
+import { ALLE_BIOME, landschaftWelt } from './biome/index';
 import type { Relief } from './relief';
 import { artAus, bodenFelder, type Boden, type BodenFelder } from './umland';
 
@@ -70,10 +70,11 @@ function linear(c: number): number {
 function grundFarbe(boden: Boden, x: number, z: number): readonly [number, number, number] {
   let f = FARBEN[boden];
   if (boden === 'weg' || boden === 'sand') return f;
-  for (const { landschaft, boden: t } of ALLE_BIOME) {
+  for (const biom of ALLE_BIOME) {
+    const t = biom.boden;
     // Steile Wände bleiben Fels, wo die Landschaft das will (Nebelschlucht).
     if (boden === 'fels' && t.felsBleibt) continue;
-    const a = landschaftsAnteil(landschaft, x, z) * t.staerke;
+    const a = landschaftsAnteil(landschaftWelt(biom), x, z) * t.staerke;
     const zu = boden === 'fels' && t.fels ? t.fels : t.farbe;
     if (a > 0) f = [f[0] + (zu[0] - f[0]) * a, f[1] + (zu[1] - f[1]) * a, f[2] + (zu[2] - f[2]) * a];
   }

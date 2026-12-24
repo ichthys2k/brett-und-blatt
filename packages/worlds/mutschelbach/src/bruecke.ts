@@ -1,6 +1,7 @@
-import { haengeHoehe } from './bambus';
 import { WASSERLOCH } from './ferne';
-import { FLUSS, urwaldDeck } from './regenwald';
+import { LAGEN, rectWelt, toWelt } from './lage';
+import { haengeWelt, urwaldDeckWelt } from './lande';
+import { FLUSS } from './regenwald';
 import { WASSER_Y, type Relief } from './relief';
 import { OASEN } from './wueste';
 import { WELT_R, type WeltTeil } from './spec';
@@ -51,7 +52,7 @@ export function brueckenHoehe(x: number, z: number): number | null {
 /** Höhe, auf der man beim einfachen Gehen (ohne Physik) steht: Gelände oder Brücke. */
 export function standHoehe(relief: Pick<Relief, 'y' | 'ohneBruecke'>, x: number, z: number): number {
   const boden = relief.y(x, z);
-  const oben = (relief.ohneBruecke ? null : brueckenHoehe(x, z)) ?? haengeHoehe(x, z) ?? urwaldDeck(x, z);
+  const oben = (relief.ohneBruecke ? null : brueckenHoehe(x, z)) ?? haengeWelt(x, z) ?? urwaldDeckWelt(x, z);
   return oben === null ? boden : Math.max(boden, oben);
 }
 
@@ -114,11 +115,13 @@ const WASSER_UNTEN = -12;
  */
 export function wasserSensoren(): WorldSensorSpec[] {
   const halb = (WASSER_Y - WASSER_UNTEN) / 2;
+  const zone = (id: string, x: number, z: number, hx: number, hz = hx): WorldSensorSpec => ({ id, kind: 'water', position: [x, WASSER_Y - halb, z], half: [hx, halb, hz] });
+  const fluss = rectWelt(LAGEN.regen, { x0: FLUSS.x - FLUSS.kante, z0: FLUSS.z0, x1: FLUSS.x + FLUSS.kante, z1: FLUSS.z1 });
   return [
-    { id: 'wasser', kind: 'water', position: [0, WASSER_Y - halb, 0], half: [WELT_R + 10, halb, WELT_R + 10] },
-    { id: 'wasserloch', kind: 'water', position: [WASSERLOCH.x, WASSER_Y - halb, WASSERLOCH.z], half: [WASSERLOCH.r + 20, halb, WASSERLOCH.r + 20] },
-    { id: 'regenfluss', kind: 'water', position: [FLUSS.x, WASSER_Y - halb, (FLUSS.z0 + FLUSS.z1) / 2], half: [FLUSS.kante, halb, (FLUSS.z1 - FLUSS.z0) / 2] },
-    ...OASEN.map((o, i): WorldSensorSpec => ({ id: `oase-${i}`, kind: 'water', position: [o.x, WASSER_Y - halb, o.z], half: [o.r + 6, halb, o.r + 6] })),
+    zone('wasser', 0, 0, WELT_R + 10),
+    zone('wasserloch', ...toWelt(LAGEN.savanne, WASSERLOCH.x, WASSERLOCH.z), WASSERLOCH.r + 20),
+    zone('regenfluss', (fluss.x0 + fluss.x1) / 2, (fluss.z0 + fluss.z1) / 2, (fluss.x1 - fluss.x0) / 2, (fluss.z1 - fluss.z0) / 2),
+    ...OASEN.map((o, i) => zone(`oase-${i}`, ...toWelt(LAGEN.wueste, o.x, o.z), o.r + 6)),
   ];
 }
 

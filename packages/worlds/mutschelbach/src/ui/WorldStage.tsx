@@ -100,10 +100,10 @@ import { landschaftAn, landschaftenFuer, STADT_WETTER } from '../landschaften';
 import { baueBiome } from '../biome';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
-import { bambusWegDistance, haengeHoehe, haengeTeile } from '../bambus';
-import { REGEN_GEBIET, SCHAUER_WIRKUNG, schauerAktiv, urwaldDeck, urwaldTeile, urwaldWegDistance } from '../regenwald';
+import { LAGEN, toWelt } from '../lage';
+import { REGEN_WELT, bambusWegWelt, haengeTeileWelt, haengeWelt, urwaldDeckWelt, urwaldTeileWelt, urwaldWegWelt, wuestenWegWelt } from '../lande';
+import { SCHAUER_WIRKUNG, schauerAktiv } from '../regenwald';
 import { begrenze } from '../ferne';
-import { wuestenWegDistance } from '../wueste';
 import { Flugsand } from './Flugsand';
 import { FernLand } from './FernLand';
 import { Nebelschwaden } from './Nebelschwaden';
@@ -272,9 +272,10 @@ function seedOf(id: string): number {
 /** Bis hierher (Meter) wird der nächste Tisch verbunden und in 3D gezeigt; erst weiter weg wieder getrennt. */
 const TISCH_NAH = 8;
 const TISCH_NAH_WEG = 10;
-const HAENGE_TEILE = haengeTeile();
-const URWALD_TEILE = urwaldTeile();
-const SCHAUER = { ...SCHAUER_WIRKUNG, p: [...SCHAUER_WIRKUNG.p] as [number, number, number] };
+const HAENGE_TEILE = haengeTeileWelt();
+const URWALD_TEILE = urwaldTeileWelt();
+const [SCHAUER_X, SCHAUER_Z] = toWelt(LAGEN.regen, SCHAUER_WIRKUNG.p[0], SCHAUER_WIRKUNG.p[2]);
+const SCHAUER = { ...SCHAUER_WIRKUNG, p: [SCHAUER_X, SCHAUER_WIRKUNG.p[1], SCHAUER_Z] as [number, number, number] };
 /** Bis hierher sieht man an anderen Tischen Sitzende und eine flache Spielfläche (höchstens `TISCH_FERN_MAX` Tische). */
 const TISCH_FERN = 25;
 const TISCH_FERN_MAX = 3;
@@ -544,7 +545,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Gelegentlicher Schauer über dem Regenwald (#2392): nur dort, nur zum Sehen und Hören, nach der gemeinsamen Uhr.
   const [schauer, setSchauer] = useState(false);
   useEffect(() => {
-    const pruefe = () => setSchauer(schauerAktiv(Date.now()) && state.current.pos[0] > SCHAUER_WIRKUNG.p[0] - SCHAUER_WIRKUNG.r && state.current.pos[0] < REGEN_GEBIET.x1 && state.current.pos[2] > 1900);
+    const pruefe = () => setSchauer(schauerAktiv(Date.now()) && Math.hypot(state.current.pos[0] - SCHAUER_X, state.current.pos[2] - SCHAUER_Z) < SCHAUER_WIRKUNG.r);
     pruefe();
     const takt = window.setInterval(pruefe, 1000);
     return () => window.clearInterval(takt);
@@ -575,7 +576,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     (x: number, z: number) => {
       if (amHandy && z > HANDY_FERN.abZ) return HANDY_FERN.gelaende;
       // Im Becken des Regenwalds hinter den Hängen.
-      return x > REGEN_GEBIET.x0 + 100 && x < REGEN_GEBIET.x1 && z > REGEN_GEBIET.z0 ? Math.min(sicht.gelaende, REGEN_GELAENDE) : sicht.gelaende;
+      return x > REGEN_WELT.x0 + 100 && x < REGEN_WELT.x1 - 100 && z > REGEN_WELT.z0 + 100 && z < REGEN_WELT.z1 - 100 ? Math.min(sicht.gelaende, REGEN_GELAENDE) : sicht.gelaende;
     },
     [amHandy, sicht.gelaende],
   );
@@ -939,7 +940,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       stadtFokus.current.pos[1] = fy;
       stadtFokus.current.pos[2] = fz;
     }
-    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Ostschlucht' : wuestenWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
+    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Ostschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
     let tor: TorNah | null = null;
     if (flug || fahrt) {
       // Unterwegs ist nichts in Reichweite.
@@ -1066,7 +1067,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         ground: (x, z) => {
           if (dort) return 0;
           // Unter Hängebrücken, Stegen und Plattformen zählt der Boden, nicht das Deck darüber.
-          const deck = haengeHoehe(x, z) ?? urwaldDeck(x, z);
+          const deck = haengeWelt(x, z) ?? urwaldDeckWelt(x, z);
           if (taucht || schwimmt || (deck !== null && s.pos[1] < deck - 2)) return Math.max(welt.relief.y(x, z), taucht ? -Infinity : WASSER_Y);
           return Math.max(standHoehe(welt.relief, x, z), WASSER_Y);
         },

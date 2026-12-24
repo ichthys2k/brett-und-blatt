@@ -9,6 +9,7 @@ import { valueNoise } from '../rng';
 const RAST = { x: -172, z: 1622 } as const;
 
 export const ALBPASS: Biom = {
+  land: 'savanne',
   landschaft: {
     id: 'albpass',
     name: 'Albpass',

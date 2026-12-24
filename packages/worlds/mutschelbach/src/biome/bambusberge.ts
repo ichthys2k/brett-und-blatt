@@ -49,6 +49,7 @@ export const SPRUNGSTUFEN: readonly (readonly [dx: number, dz: number, halb: num
 ];
 
 export const BAMBUSBERGE: Biom = {
+  land: 'bambus',
   landschaft: {
     id: 'bambusberge',
     name: 'Bambusberge',

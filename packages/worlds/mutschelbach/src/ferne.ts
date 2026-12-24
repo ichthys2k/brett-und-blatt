@@ -1,4 +1,5 @@
 import { BAMBUS_GEBIET, bambusHoehe } from './bambus';
+import { LAGEN, rectWelt, toLokal, type Lage } from './lage';
 import { REGEN_GEBIET, urwaldHoehe } from './regenwald';
 import { valueNoise } from './rng';
 import { WUESTE_GEBIET, wuestenHoehe } from './wueste';
@@ -26,7 +27,7 @@ export const ALT_GRENZE = WELT_R - 20;
 /** Begehbares Gebiet südlich der alten Welt: Alb, Pass und Savanne. */
 export const FERN_GEBIET: Rechteck = { x0: -740, z0: ALT_GRENZE, x1: 340, z1: 2940 };
 /** Alle begehbaren Rechtecke südlich der alten Welt: dazu Bambusberge (#2385), Regenwald (#2392) und Wüste (#2402). */
-export const FERN_GEBIETE: readonly Rechteck[] = [FERN_GEBIET, BAMBUS_GEBIET, REGEN_GEBIET, WUESTE_GEBIET];
+const FERN_GEBIETE: readonly Rechteck[] = [FERN_GEBIET, rectWelt(LAGEN.bambus, BAMBUS_GEBIET), rectWelt(LAGEN.regen, REGEN_GEBIET), rectWelt(LAGEN.wueste, WUESTE_GEBIET)];
 /** So weit über das Gebiet hinaus wird Gelände gezeichnet. */
 export const FERN_SAUM = 400;
 
@@ -120,7 +121,9 @@ function smooth(a: number, b: number, v: number): number {
 /** Höhe im fernen Land aus der Höhe `h` der alten Formel; bis `FERN_AB` genau `h`. */
 export function fernHoehe(seed: number, x: number, z: number, h: number): number {
   if (z <= FERN_AB) return h;
-  return wuestenHoehe(seed, x, z, urwaldHoehe(seed, x, z, bambusHoehe(seed, x, z, savannenHoehe(seed, x, z, h))));
+  // Jedes Land rechnet in seinen lokalen Koordinaten (`lage.ts`), auch sein Rauschen.
+  const land = (l: Lage, hoehe: (seed: number, x: number, z: number, h: number) => number, y: number) => hoehe(seed, ...toLokal(l, x, z), y);
+  return land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, land(LAGEN.bambus, bambusHoehe, land(LAGEN.savanne, savannenHoehe, h))));
 }
 
 /** Albpass und Savannenkessel. */

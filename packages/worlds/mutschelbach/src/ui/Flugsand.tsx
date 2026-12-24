@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Points, PointsMaterial } from 'three';
-import { WUESTE_GEBIET } from '../wueste';
+import { WUESTE_WELT } from '../lande';
 
 /*
  * Ein wenig Flugsand in der Wüste (#2402): feine Körner, die knapp über dem Boden nach Osten treiben. Eine Punktwolke, also ein
@@ -31,7 +31,7 @@ export function Flugsand({ fokus, anzahl }: { fokus: () => readonly [number, num
     const punkte = ref.current;
     if (!punkte) return;
     const [fx, fy, fz] = fokus();
-    punkte.visible = fx > WUESTE_GEBIET.x0 + 60 && fx < WUESTE_GEBIET.x1 && fz > WUESTE_GEBIET.z0 && fz < WUESTE_GEBIET.z1;
+    punkte.visible = fx > WUESTE_WELT.x0 + 60 && fx < WUESTE_WELT.x1 && fz > WUESTE_WELT.z0 && fz < WUESTE_WELT.z1;
     if (!punkte.visible) return;
     const p = geometrie.getAttribute('position') as BufferAttribute;
     const t = clock.elapsedTime;
