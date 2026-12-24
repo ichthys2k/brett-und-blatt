@@ -20,10 +20,14 @@ export const ECHAZ_AUEN: Landschaft = {
   gebiet: AUE_GEBIET,
   rand: 80,
   farbe: [205, 224, 218],
+  daemmerFarbe: [214, 188, 188], nachtFarbe: [34, 56, 82], sterne: 0.6, wetter: { regen: 0.15, nebel: 0.3 }, wolkig: 1.1,
   hemi: 1.05,
   sonne: 0.85,
   sicht: 0.6,
 };
+
+/** Wetter der Stadt und des Umlands außerhalb der Länder. */
+export const STADT_WETTER = { regen: 0.12, winterSchnee: 0.15 } as const;
 
 export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map((b) => b.landschaft)];
 

@@ -1,5 +1,6 @@
 import { Color, DoubleSide, MeshStandardMaterial, ShaderChunk } from 'three';
 import { mitBodenDetail } from '@brett-und-blatt/kenney3d';
+import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
 import { SAND_FARBE, WEG_FARBE } from '../gelaende';
 
 /*
@@ -16,6 +17,7 @@ varying vec3 vWiese;
 varying vec3 vAcker;
 varying vec3 vFels;
 varying vec4 vFelder;
+varying float vFlach;
 `;
 
 const MISCHUNG = /* glsl */ `#include <color_fragment>
@@ -33,6 +35,16 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
   c = mix(c, uWeg, anteil.w);
   float flecken = bodenRauschen(ort * 0.045) * 0.6 + bodenRauschen(ort * 0.013 + 3.0) * 0.4 - 0.5;
   diffuseColor.rgb = c * (1.0 + flecken * 0.28);
+  // Wetter: Regen dunkelt ab (auf Wegen etwas mehr), Schnee liegt fleckig auf flachen Stellen, Wolken werfen Schatten.
+  diffuseColor.rgb *= 1.0 - uNass * (0.22 + anteil.w * 0.08);
+  if (uSchneeDecke > 0.0) {
+    float decke = smoothstep(0.8, 0.95, vFlach) * smoothstep(1.0 - uSchneeDecke * 1.3, 1.25 - uSchneeDecke, bodenRauschen(ort * 0.3) * 0.6 + bodenRauschen(ort * 1.7) * 0.4);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.87, 0.93), decke * 0.85);
+  }
+  if (uWolkenSchatten > 0.0) {
+    vec2 zieht = ort * 0.018 + vec2(uBodenZeit * 0.035, uBodenZeit * 0.014);
+    diffuseColor.rgb *= 1.0 - uWolkenSchatten * 0.2 * smoothstep(0.52, 0.72, bodenRauschen(zieht) * 0.7 + bodenRauschen(zieht * 2.7) * 0.3);
+  }
 }`;
 
 /*
@@ -51,10 +63,11 @@ export function gelaendeStoff(detail: boolean): MeshStandardMaterial {
     if (!detail) return;
     shader.uniforms.uSand = { value: new Color(...SAND_FARBE) };
     shader.uniforms.uWeg = { value: new Color(...WEG_FARBE) };
-    shader.vertexShader = VERTEX_KOPF + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWiese = aWiese;\nvAcker = aAcker;\nvFels = aFels;\nvFelder = aFelder;');
+    Object.assign(shader.uniforms, BODEN_WETTER);
+    shader.vertexShader = VERTEX_KOPF + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWiese = aWiese;\nvAcker = aAcker;\nvFels = aFels;\nvFelder = aFelder;\nvFlach = normal.y;');
     // Vor der Bodenstruktur, die auf der gemischten Farbe Gras und Steine erkennt.
     shader.fragmentShader =
-      'uniform vec3 uSand;\nuniform vec3 uWeg;\nvarying vec3 vWiese;\nvarying vec3 vAcker;\nvarying vec3 vFels;\nvarying vec4 vFelder;\n' +
+      'uniform vec3 uSand;\nuniform vec3 uWeg;\nvarying vec3 vWiese;\nvarying vec3 vAcker;\nvarying vec3 vFels;\nvarying vec4 vFelder;\nvarying float vFlach;\nuniform float uNass;\nuniform float uSchneeDecke;\nuniform float uWolkenSchatten;\nuniform float uBodenZeit;\n' +
       shader.fragmentShader.replace('#include <color_fragment>', MISCHUNG);
   };
   material.customProgramCacheKey = () => (detail ? 'gelaende-detail' : 'gelaende');

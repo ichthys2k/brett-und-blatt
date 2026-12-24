@@ -184,6 +184,7 @@ export const WUESTE: Biom = {
     gebiet: { x0: 1150, z0: 1850, x1: 2150, z1: 2910 },
     rand: 90,
     farbe: [255, 226, 178],
+    daemmerFarbe: [240, 150, 108], nachtFarbe: [26, 32, 76], sterne: 1.6, wetter: { sand: 0.15 }, wolkig: 0.1,
     hemi: 1.25,
     sonne: 1.45,
     sicht: 0.95,

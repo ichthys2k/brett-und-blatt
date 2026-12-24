@@ -4,6 +4,7 @@
  * WorldPhysics (Rapier auf der 32×32 m-Insel), AvatarRig3D (Figur + Passtier), tisch3d-GLB-Gebäude,
  * W5-Voxel-Module, lokale Persistenz und WorldNet mit Live-Baurechten.
  */
+import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import { DEFAULT_FIGURE, Rng, deriveItems, figureFromSeed, mathToPlain, parsePlayerFigure, type FigureSpec, type LearnItem, checkTypedChoice, isSentenceAnswer, stemFromChoice, typedFieldsOf, type TypedFields } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
@@ -1326,6 +1327,7 @@ export function Brezel3dStage({
       >
         <color attach="background" args={['#b8ddf0']} />
         <fog attach="fog" args={['#cfe8f5', 42, 115]} />
+        <Himmel lies={tagesHimmel('#cfe8f5')} />
 
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.7} />

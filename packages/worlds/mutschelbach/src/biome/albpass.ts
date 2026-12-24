@@ -15,6 +15,7 @@ export const ALBPASS: Biom = {
     gebiet: { x0: -520, z0: 1490, x1: 140, z1: 1780 },
     rand: 80,
     farbe: [190, 208, 226],
+    daemmerFarbe: [190, 180, 204], nachtFarbe: [52, 72, 120], sterne: 0.8, wetter: { schnee: 0.15, nebel: 0.2, winterSchnee: 0.4 }, wolkig: 1.25,
     hemi: 1.05,
     sonne: 0.95,
     sicht: 1,
