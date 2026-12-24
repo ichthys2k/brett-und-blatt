@@ -146,7 +146,13 @@ try {
   if ((await steerTo('[data-kns-id="settings:input"]')) !== 'here') throw new Error('Konsolen-Probe: Zeile „Bedienung“ nicht erreichbar');
   await press(A);
   await expectState('Seite Bedienung', () => location.hash === '#/ton?bereich=input' && !!document.querySelector('.kns-slider'));
-  if ((await steerTo('.kns-slider')) !== 'here') throw new Error('Konsolen-Probe: Regler der Totzone nicht erreichbar');
+  // Der Regler ist das unterste Bedienelement der Seite: mit „Runter“ hin. Die Zickzack-Suche von steerTo hängt hier
+  // von den Schriftbreiten ab (Auswahlfeld mit zwei Knöpfen nebeneinander) und fand ihn in der CI nicht.
+  for (let i = 0; i < 12; i++) {
+    if (await page.evaluate(() => !!document.activeElement?.classList.contains('kns-slider'))) break;
+    await press(DOWN);
+  }
+  await expectState('Regler der Totzone', () => !!document.activeElement?.classList.contains('kns-slider'));
   const deadzoneBefore = await page.evaluate(() => Number(document.querySelector('.kns-slider').value));
   await press(RIGHT);
   await expectState('Totzone verstellt', (before) => Number(document.querySelector('.kns-slider').value) > before, deadzoneBefore);
