@@ -193,3 +193,14 @@ Beim Aufbau lassen sich eigene Wörter eintippen (Galgenmännchen, Verboten!, We
 - [x] Abschaltbar? Die Einladung lässt sich wegklicken; wer nicht eingeladen werden will, entfernt den Freund. Einen Schalter nur für Einladungen gibt es nicht.
 - [x] Personenbezogenes am Server? **Nein** (nur unlesbarer Zettel wie bisher). Kein Push.
 - [x] Ratenbegrenzung? Je Freund eine Einladung je Tisch in 15 Minuten (Gerät).
+
+## Geprüft: Einladen an der Figur (24.12.2026)
+In **privaten** Räumen der Stadt Mutschelbach kann man die Figur einer Person antippen (oder sie unter „Leute hier“ wählen) und sie in die eigene Party einladen (Entscheidung Cornelius: „Ja, nur privat“). Nie öffentlich und nie in Klassenräumen; das prüft der Server (`packages/online/src/partyInvite.ts`).
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte? **Nein.** Feste Sätze mit dem selbst gewählten Namen; über das Netz gehen nur Mitgliedsnummer und Party-Code, und der Code nur an die eingeladene Person.
+- [x] Abschaltbar? **Je Person:** Ausblenden bzw. Melden und der Ruhemodus verwerfen Einladungen. Einen eigenen Schalter je Raum gibt es nicht.
+- [x] Druck? **Nein.** „Mitkommen“ oder „Nein“ (vorausgewählt), Ablehnen und Liegenlassen bleiben still, nach 3 Minuten verfällt die Einladung.
+- [x] Mikrofon? Der Beitritt zur Party schaltet **kein** Mikrofon ein; Sprache in der Party bleibt ein eigener Knopf.
+- [x] Ratenbegrenzung und Umkreis? Server: 10 s Abstand, 5 in 10 Minuten, je Person eine offene Einladung; nur an Personen im selben Raum. Antippen reicht 25 Blöcke weit, die Liste erreicht alle im Raum.
+- [x] Personenbezogenes gespeichert? **Nein.** Zeitpunkte und Meldepaare liegen nur im Arbeitsspeicher des Raums.
+- [ ] Offen: Die Party überdauert den Raum und hat Sprachchat; wer beitritt, bleibt dort mit den Mitgliedern verbunden. Sehen kann man vorher nicht, wer in der Party ist.
+
