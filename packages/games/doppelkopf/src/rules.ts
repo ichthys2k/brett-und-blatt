@@ -1,4 +1,7 @@
 import {
+  canClaimRest,
+  claimOrder,
+  winsAllTricks,
   cardEyePoints,
   cardId,
   cardRank,
@@ -63,6 +66,8 @@ export type DokoMove =
   | { type: 'chooseContract'; contract: DokoContract }
   | { type: 'announce'; call: DokoAnnouncement }
   | { type: 'play'; card: CardId }
+  /** Alle restlichen Stiche gehören sicher diesem Platz (#2394); die Karten werden von selbst ausgespielt. */
+  | { type: 'claimRest' }
   | { type: 'nextGame' };
 
 export interface DokoSummary {
@@ -351,6 +356,8 @@ export function legalMoves(state: DokoState, actor: Actor): DokoMove[] {
       moves.push({ type: 'play', card });
     }
 
+    // Zuletzt, damit Zeitablauf und „erster Zug“ eine Karte spielen.
+    if (mayClaimRest(state, player)) moves.push({ type: 'claimRest' });
     return moves;
   }
 
@@ -407,6 +414,52 @@ export function getContract(state: DokoState): TrickContract {
   const c = state.contract;
   const contractType = c.type === 'hochzeit' ? 'normal' : c.type;
   return createDokoContract(contractType, c.trumpSuit ?? 'D');
+}
+
+const isCharlie = (card: CardId) => cardSuit(card) === 'C' && cardRank(card) === 11;
+
+/**
+ * Nur aus dem Wissen dieses Platzes (#2394). Zusätzlich darf das Ergebnis nicht davon abhängen, was die
+ * anderen abwerfen: keine An- oder Absage mehr möglich und kein Stich mit 40 Augen (Doppelkopf) mehr.
+ */
+function mayClaimRest(state: DokoState, player: number): boolean {
+  if (state.phase !== 'play' || state.currentTrick.length > 0 || state.leaderSeat !== player) return false;
+  const hand = state.hands[player] ?? [];
+  // Die letzte Absage (schwarz, auch als Erwiderung) braucht mindestens sechs Karten.
+  if (hand.length + (announcementOffset(state) ?? 2) > 5) return false;
+  const gone = new Set(state.completedTricks.flatMap((t) => t.cards.map((c) => c.card)));
+  const contract = getContract(state);
+  if (!canClaimRest(hand, [...gone], createDokoDeck(), contract)) return false;
+  const unseen = createDokoDeck().filter((c) => !gone.has(c) && !hand.includes(c));
+  const richest = unseen.map(cardEyePoints).sort((a, b) => b - a);
+  if (Math.max(...hand.map(cardEyePoints)) + (richest[0] ?? 0) + (richest[1] ?? 0) + (richest[2] ?? 0) >= 40) return false;
+  // Karlchen: Der Kreuz-Bube muss sich für den letzten Stich aufheben lassen.
+  return !hand.some(isCharlie) || isCharlie(claimSequence(hand, unseen, contract).at(-1)!);
+}
+
+/** Reihenfolge beim Zu-Ende-Spielen; der Kreuz-Bube kommt zuletzt, wenn die anderen Trümpfe zum Ziehen reichen. */
+function claimSequence(hand: readonly CardId[], unseen: readonly CardId[], contract: TrickContract): CardId[] {
+  const order = claimOrder(hand, contract);
+  const charlie = order.find(isCharlie);
+  if (!charlie) return order;
+  const rest = order.filter((c) => c !== charlie);
+  return winsAllTricks(rest, [...rest, ...unseen], contract) ? [...rest, charlie] : order;
+}
+
+/** Spielt das Spiel zu Ende: der Beanspruchende in sicherer Reihenfolge, die anderen ihre erste erlaubte Karte. */
+function playOutClaim(state: DokoState, claimer: number): DokoState {
+  const contract = getContract(state);
+  const gone = new Set(state.completedTricks.flatMap((t) => t.cards.map((c) => c.card)));
+  const hand = state.hands[claimer] ?? [];
+  const sequence = claimSequence(hand, createDokoDeck().filter((c) => !gone.has(c) && !hand.includes(c)), contract);
+  let next = state;
+  while (next.phase === 'play') {
+    const actor = Number(currentPlayers(next)[0]);
+    const cards = next.hands[actor] ?? [];
+    const card = actor === claimer ? sequence.find((c) => cards.includes(c))! : legalCards(cards, next.currentTrick, contract)[0]!;
+    next = handlePlayCard(next, card, actor);
+  }
+  return next;
 }
 
 export function applyMove(state: DokoState, actor: Actor, move: DokoMove): MoveResult<DokoState> {
@@ -487,6 +540,10 @@ function applyDokoMove(state: DokoState, move: DokoMove, player: number): DokoSt
       announcements: [...state.announcements, { seat: player, team: myTeam, call: move.call, ...(late ? { late: true } : {}) }],
       revealedRe: isRe ? Array.from(new Set([...state.revealedRe, player])) : state.revealedRe,
     };
+  }
+
+  if (move.type === 'claimRest') {
+    return mayClaimRest(state, player) ? playOutClaim(state, player) : state;
   }
 
   if (move.type === 'play' && state.phase === 'play') {

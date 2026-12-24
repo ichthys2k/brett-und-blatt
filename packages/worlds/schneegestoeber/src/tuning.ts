@@ -334,10 +334,16 @@ export const COOP_MATE_LEVEL = 'mittel';
 /**
  * Ausgleich beim Start, gemessen mit `scripts/schneegestoeber-runden.mjs`: Kleidung, die so viele Treffer abfängt, fürs Team und für die
  * Bot-Squads. Ein einzelnes Squad bekommt Vorsprung, gegen bis zu drei Bot-Squads mit mehr als `COOP_FEW` Menschen einen Treffer weniger:
- * Die Runde endet dann nicht so leicht mit dem letzten Menschen. Mehrere verbündete Squads sind den zerstrittenen Bot-Squads sonst weit überlegen.
+ * Die Runde endet dann nicht so leicht mit dem letzten Menschen. Mehrere verbündete Squads sind den zerstrittenen Bot-Squads sonst weit
+ * überlegen; dann startet das Team ohne Kleidung, und die Bot-Squads bekommen `COOP_FOES`.
  */
 export const COOP_FEW = 2;
+/**
+ * Abgefangene Treffer je Figur der Bot-Squads, nach Zahl aller Squads und der Team-Squads (Stelle 0 = zwei Team-Squads). Je weniger
+ * Bot-Squads gegenüberstehen, desto mehr: In einem vollen Team (drei Viertel der Plätze) kommen drei Figuren auf eine.
+ */
+export const COOP_FOES: Readonly<Record<number, readonly number[]>> = { 4: [2, 15], 8: [0, 4, 7, 13, 19] };
 export const coopStart = (teamSquads: number, squads: number, people: number): { team: number; foes: number } =>
-  teamSquads > 1 ? { team: 0, foes: Math.round(2.5 * teamSquads) - 3 } : { team: squads > 4 ? 5 : squads > 2 ? (people > COOP_FEW ? 3 : 4) : 0, foes: 0 };
+  teamSquads > 1 ? { team: 0, foes: COOP_FOES[squads]?.[teamSquads - 2] ?? 0 } : { team: squads > 4 ? 5 : squads > 2 ? (people > COOP_FEW ? 3 : 4) : 0, foes: 0 };
 /** Höchstens dieser Anteil der Plätze gehört dem Team, damit genug Bot-Squads bleiben. */
 export const COOP_TEAM_SHARE = 0.75;

@@ -31,7 +31,8 @@ const binokelModul = {
         return [{ type: 'discard' as const, cards: hand.slice(-4) }];
       }
     }
-    return gameModule.legalMoves(s, actor);
+    // „Rest beanspruchen“ (#2394) ist eine Abkürzung der Web-App, die das ROM nicht kennt.
+    return gameModule.legalMoves(s, actor).filter((m) => m.type !== 'claimRest');
   },
 };
 

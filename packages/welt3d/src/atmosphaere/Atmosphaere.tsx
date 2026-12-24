@@ -35,6 +35,8 @@ export interface AtmosphaereProps {
   /** Ab diesem Abstand werden Wirkungen nicht gezeichnet. */
   weite?: number;
   onKlang?: (ruf: KlangRuf) => void;
+  /** Anteil der gezeichneten Tropfen und Flocken (1 = alle). */
+  niederschlag?: number;
 }
 
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
@@ -202,7 +204,7 @@ function Niederschlag({ schnee, fokus, staerke }: { schnee: boolean; fokus: Atmo
   return schnee ? <Teilchen anzahl={anzahl} farbe="#ffffff" groesse={0.16} bewege={bewege} /> : <Teilchen anzahl={anzahl} farbe="#b9d4f0" groesse={0.75} deckung={0.7} regen bewege={bewege} />;
 }
 
-export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang }: AtmosphaereProps) {
+export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1 }: AtmosphaereProps) {
   const scene = useThree((s) => s.scene);
   const hemi = useRef<HemisphereLight>(null);
   const sonne = useRef<DirectionalLight>(null);
@@ -279,8 +281,8 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
       {nah.map((w) => (
         <WirkungBild key={`${w.id}:${w.a}:${w.r}`} w={w} nacht={regen.nacht} />
       ))}
-      {regen.regen > 0 && <Niederschlag schnee={false} fokus={fokus} staerke={regen.regen} />}
-      {regen.schnee > 0 && <Niederschlag schnee fokus={fokus} staerke={regen.schnee} />}
+      {regen.regen > 0 && <Niederschlag schnee={false} fokus={fokus} staerke={regen.regen * niederschlag} />}
+      {regen.schnee > 0 && <Niederschlag schnee fokus={fokus} staerke={regen.schnee * niederschlag} />}
     </>
   );
 }

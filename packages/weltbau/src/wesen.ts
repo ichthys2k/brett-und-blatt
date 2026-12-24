@@ -48,6 +48,9 @@ export const ZIERTIERE = {
   // Bambusberge (#2385).
   panda: { name: 'Pandas', kit: 'cube-pets', model: 'animal-panda', skala: 0.85, tempo: 0.45, scheu: 0 },
   koala: { name: 'Koalas', kit: 'cube-pets', model: 'animal-koala', skala: 0.55, tempo: 0.35, scheu: 1.5 },
+  // Regenwald (#2392).
+  tiger: { name: 'Tiger', kit: 'cube-pets', model: 'animal-tiger', skala: 0.9, tempo: 0.7, scheu: 0 },
+  papagei: { name: 'Papageien', kit: 'cube-pets', model: 'animal-parrot', skala: 0.4, tempo: 2.4, scheu: 0, flug: 8 },
   // Nebenwelten (#2258): Höhlenkrebse und für Geschrumpfte riesige Insekten.
   hoehlenkrebs: { name: 'Höhlenkrebse', kit: 'cube-pets', model: 'animal-crab', skala: 0.45, tempo: 0.5, scheu: 2 },
   riesenbiene: { name: 'Riesenbienen', kit: 'cube-pets', model: 'animal-bee', skala: 1.5, tempo: 2, scheu: 0, flug: 2.6 },

@@ -30,6 +30,14 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 - Orte: Teehaus, Rastplatz, Aussichtsterrasse, Sprungfelsen; Pandas und Koalas (`ZIERTIERE`). Bambus hat keinen festen Kern, deshalb darf am Handy jeder zweite wegbleiben (`duennerBambus`).
 - Ältere Geräte kennen das Gelände nicht: Sie sehen Reisende dort im Berg (nicht zu sehen), sonst ändert sich nichts.
 
+## Regenwald (#2392)
+
+- Das dritte ferne Land liegt östlich des Savannenkessels (`REGEN_GEBIET` in `regenwald.ts`, x 340 bis 1180, z 1900 bis 2860). Zu Fuß führt die Ostschlucht vom Kesselboden hinein (Wegweiser beim Rastlager und am Kesselrand), dazu Schnellreise „Regenwald“ und ein eigenes Kartenblatt.
+- Becken mit drei Stufen (10, 18, 26 m), Flussschlucht mit Wasser und trockene Farnschlucht (beide laufen an den Enden als Rampe aus), drei Hängebrücken (Bausteine aus `bambus.ts`), Baumdorf und Aussichtsbaum: Decks, Treppen (Stufen höchstens 25 cm) und Geländer stehen als Daten in `regenwald.ts`, daraus entstehen Zeichnung, Körper und `urwaldDeck`.
+- Am Bestand ändert sich nur der Einschnitt am Ostrand des Kessels (x > 150, z 2340 bis 2500): Dort wird nur abgetragen. `test/regenwald.test.ts` hält die Bambusberge, `test/bambus.test.ts` Albpass und Savanne mit Prüfsummen fest.
+- Riesenbäume und Palmen haben feste Stämme, auf dem Grund der Schluchten steht keiner. Der Unterwuchs hat keinen Kern, deshalb darf am Handy jede zweite Pflanze wegbleiben (`duennerBambus`).
+- Der Schauer (`schauerAktiv`, eine von vier Minuten) ist nur Ansicht und Klang (vorhandene Wirkung „Regen“); `Atmosphaere` zeichnet dort weniger Tropfen (`niederschlag`). Steile Wände haben eine eigene Moosfarbe (`Biom.boden.fels`).
+
 ## Offen (T2–T5)
 
 - Feinschliff Darstellung: Wege, weichere Fernsicht.

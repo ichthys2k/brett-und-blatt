@@ -11,6 +11,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  EdgesGeometry,
   Group,
   Matrix3,
   Matrix4,
@@ -21,6 +22,9 @@ import {
   type Material,
   type Texture,
 } from 'three';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 
 import { groupPlacementsByCell, kenneyKey, type KenneyPlacement } from './light';
 import { loadKenneyModel, placementMatrix, type KenneyModelData } from './KenneyParts';
@@ -59,6 +63,60 @@ function texturePixels(tex: Texture | null | undefined): { data: Uint8ClampedArr
 }
 
 const tmpColor = new Color();
+const edgeCache = new Map<string, Float32Array>();
+
+/** Harte Kanten eines Modells (ab 30° Knick) als Streckenpaare im Modellraum, je Modell einmal gerechnet. */
+function modelEdges(key: string, parts: readonly BakedPart[]): Float32Array {
+  const known = edgeCache.get(key);
+  if (known) return known;
+  const all: number[] = [];
+  for (const part of parts) {
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(part.positions, 3));
+    geo.setIndex(new BufferAttribute(part.indices, 1));
+    const edges = new EdgesGeometry(geo, 30);
+    const pos = edges.getAttribute('position');
+    for (let i = 0; i < pos.count; i += 1) all.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+    edges.dispose();
+    geo.dispose();
+  }
+  const out = Float32Array.from(all);
+  edgeCache.set(key, out);
+  return out;
+}
+
+/** Die Kanten aller umrandeten Platzierungen einer Zelle als ein Linien-Netz; `null`, wenn nichts zu umranden ist. */
+function mergeEdges(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, BakedPart[]>): LineSegmentsGeometry | null {
+  const chunks: Float32Array[] = [];
+  const world = new Matrix4();
+  const v = new Vector3();
+  let length = 0;
+  for (const p of list) {
+    const key = kenneyKey(p);
+    const source = modelEdges(key, baked.get(key) ?? []);
+    placementMatrix(p, world);
+    const chunk = new Float32Array(source.length);
+    for (let i = 0; i < source.length; i += 3) v.fromArray(source, i).applyMatrix4(world).toArray(chunk, i);
+    chunks.push(chunk);
+    length += chunk.length;
+  }
+  if (length === 0) return null;
+  const positions = new Float32Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    positions.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return new LineSegmentsGeometry().setPositions(positions);
+}
+
+/** Tuschekontur wie beim Bastelbogen: welche Teile, welche Farbe, wie breit (Bildpunkte) und wie weit sichtbar (Meter). */
+export interface KenneyOutline {
+  color: string;
+  width: number;
+  maxDistance: number;
+  matches: (placement: KenneyPlacement) => boolean;
+}
 
 /** Rechnet ein geladenes Modell einmal in Modellraum-Teilnetze mit Vertex-Farben um. */
 function bakeModel(key: string, data: KenneyModelData): BakedPart[] {
@@ -177,10 +235,12 @@ export interface KenneyMergedProps {
   receiveShadow?: boolean;
   /** Meldet einmal, wenn alle Zellen gebaut sind (Zellen, Dreiecke). */
   onReady?: (info: { cells: number; triangles: number }) => void;
+  /** Konturen um ausgewählte Teile (ein weiterer Zeichenaufruf je Zelle). Muss stabil bleiben (außerhalb der Komponente anlegen). */
+  outline?: KenneyOutline;
 }
 
 /** Zeichnet viele feste Kenney-Teile, je Rasterzelle ein Netz mit einem gemeinsamen Material. */
-export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady }: KenneyMergedProps) {
+export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), []);
   // Fertige Netze je Zelle: ändert sich nur wenig (gemeinsames Bauen), werden nur die betroffenen Zellen neu gebaut.
@@ -193,6 +253,8 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
     [],
   );
   useEffect(() => () => material.dispose(), [material]);
+  const lineMaterial = useMemo(() => (outline ? new LineMaterial({ color: outline.color, linewidth: outline.width, fog: true }) : null), [outline]);
+  useEffect(() => () => lineMaterial?.dispose(), [lineMaterial]);
 
   useEffect(() => {
     let alive = true;
@@ -229,17 +291,37 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
         mesh.receiveShadow = !!receiveShadow;
         mesh.userData.cellCenter = [(cell.cx + 0.5) * cellSize, (cell.cz + 0.5) * cellSize];
         g.add(mesh);
+        if (outline && lineMaterial) {
+          const edges = mergeEdges(cell.list.filter(outline.matches), baked);
+          if (edges) {
+            const lines = new LineSegments2(edges, lineMaterial);
+            lines.name = `kenney-kontur-${cell.key}`;
+            lines.matrixAutoUpdate = false;
+            lines.userData.cellCenter = mesh.userData.cellCenter;
+            lines.userData.outline = true;
+            g.add(lines);
+          }
+        }
       }
       for (const [key, n] of netze.current) if (neu.get(key)?.geo !== n.geo) n.geo.dispose();
       netze.current = neu;
       setGroup(g);
-      onReady?.({ cells: g.children.length, triangles });
+      onReady?.({ cells: neu.size, triangles });
     });
     return () => {
       alive = false;
     };
     // `onReady` ist nur eine Meldung; neu gebaut wird bei anderen Platzierungen oder Zellen.
-  }, [placements, cellSize, material, castShadow, receiveShadow]);
+  }, [placements, cellSize, material, castShadow, receiveShadow, outline, lineMaterial]);
+
+  // Die Linien-Netze gehören nicht zum Zwischenspeicher: beim Austausch freigeben.
+  useEffect(
+    () => () =>
+      group?.children.forEach((child) => {
+        if (child.userData.outline) (child as LineSegments2).geometry.dispose();
+      }),
+    [group],
+  );
 
   useFrame(() => {
     if (!group || !focusRef?.current || maxDistance === undefined) return;
@@ -248,7 +330,8 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
     const reach2 = reach * reach;
     for (const child of group.children) {
       const [cx, cz] = child.userData.cellCenter as [number, number];
-      child.visible = (cx - fx) ** 2 + (cz - fz) ** 2 <= reach2;
+      const limit = child.userData.outline && outline ? Math.min(reach2, (outline.maxDistance + cellSize * 0.71) ** 2) : reach2;
+      child.visible = (cx - fx) ** 2 + (cz - fz) ** 2 <= limit;
     }
   });
 

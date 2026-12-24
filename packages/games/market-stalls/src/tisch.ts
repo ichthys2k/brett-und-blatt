@@ -22,6 +22,11 @@ export function table(view: MarketStallsState, moves: readonly MarketStallsMove[
     zones.push({ kind: 'hand', id: 'hand', owner: seat });
     hand.forEach((c, i) => objects.push({ kind: 'card', id: `karte-${c}`, spot: { zone: 'hand', at: i }, face: face(c), card: String(c) }));
   }
+  // Variante Logik: die offene Auslage zum Aussuchen.
+  if (view.phase === 'draft') {
+    zones.push({ kind: 'row', id: 'draft', at: [0.25, 0] });
+    view.stock.forEach((card, i) => objects.push({ kind: 'card', id: `draft-${card}`, spot: { zone: 'draft', at: i }, face: face(card), card: String(card) }));
+  }
   const actions: TableAction[] = [];
   if (seat !== null) moves.forEach((m, i) => m.type === 'choose' && hand.includes(m.card) && actions.push({ kind: 'play-card', path: [{ zone: 'hand', at: hand.indexOf(m.card) }], move: i }));
   const { zone, actions: buttonActions } = seat === null ? { zone: null, actions: [] } : moveButtons(moves, (m) => describeMove(view, m), { skip: (m) => m.type === 'choose' && hand.includes(m.card) });

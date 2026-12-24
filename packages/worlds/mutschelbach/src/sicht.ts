@@ -13,10 +13,21 @@ export const HANDY_SICHT = { klein: 45, zelleKlein: 32, baum: 70, zelleBaum: 48,
  */
 export const HANDY_FERN = { gross: 220, klein: 55, zelleKlein: 64, gelaende: 480, abZ: 1960 } as const;
 
-/** Am Handy steht im fernen Land nur jeder zweite Bambus (#2385); er hat keinen festen Kern, also gibt es nichts Unsichtbares. */
+/**
+ * Im Becken des Regenwalds (#2392) reicht das Gelände am Rechner kürzer: Die Hänge ringsum verdecken alles dahinter, und
+ * der Dunst schließt vorher.
+ */
+export const REGEN_GELAENDE = 448;
+
+const DICHT = /^(crops_bamboo|plant_flat|plant_bushLarge|plant_bushDetailed|grass_leafsLarge)/;
+
+/**
+ * Am Handy steht im fernen Land nur jeder zweite Bambus (#2385) und nur jede zweite Unterwuchs-Pflanze des Regenwalds
+ * (#2392); sie haben keinen festen Kern, also gibt es nichts Unsichtbares.
+ */
 export const duennerBambus = <T extends { model: string }>(teile: readonly T[]): T[] => {
   let n = 0;
-  return teile.filter((t) => !t.model.startsWith('crops_bamboo') || n++ % 2 === 0);
+  return teile.filter((t) => !DICHT.test(t.model) || n++ % 2 === 0);
 };
 
 const KLEIN = /^(grass|flower)/;

@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from 'react';
+import { Fragment, useRef, type CSSProperties } from 'react';
 import type { SeatId } from '@brett-und-blatt/engine';
 import { arrangeLabel, SeatRing, CardFan, HandSortBar, useHandOrder, useInspectProps, useMovedFocus, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import {
@@ -111,8 +111,13 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, table }: Boa
   useMovedFocus(handOrder.moved, handRef);
   const selectable = new Set(legalMoves.flatMap((m) => (m.type === 'choose' ? [m.card] : [])));
   const targets = new Set(legalMoves.flatMap((m) => (m.type === 'place' ? [m.stand] : [])));
+  const backTargets = new Set(legalMoves.flatMap((m) => (m.type === 'place' && !m.end ? [m.stand] : [])));
+  const frontTargets = new Set(legalMoves.flatMap((m) => (m.type === 'place' && m.end === 'front' ? [m.stand] : [])));
+  const takeable = new Set(legalMoves.flatMap((m) => (m.type === 'take' ? [m.card] : [])));
+  const hintTake = hint?.type === 'take' ? hint.card : null;
   const hintCard = hint?.type === 'choose' ? hint.card : null;
   const hintStand = hint?.type === 'place' ? hint.stand : null;
+  const hintFront = hint?.type === 'place' && hint.end === 'front';
   const nameOf = (seat: SeatId) => seatNames[seat] ?? `Platz ${seat + 1}`;
   const current = view.queue[0];
   const mine = mySeat !== null ? view.chosen[mySeat] : null;
@@ -120,10 +125,11 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, table }: Boa
 
   let status: string;
   if (view.phase === 'over') status = 'Der Markt ist geschlossen.';
+  else if (view.phase === 'draft') status = takeable.size > 0 ? 'Such dir eine Karte aus der Auslage aus.' : 'Die anderen suchen ihre Karten aus.';
   else if (view.phase === 'place') {
     if (targets.size === 0) status = `${nameOf(current!.seat)} legt die ${current!.card}.`;
     else {
-      const taking = [...targets].every((stand) => placeCard(view.stands, stand, current!.card).forced);
+      const taking = frontTargets.size === 0 && [...targets].every((stand) => placeCard(view.stands, stand, current!.card).forced);
       status = taking ? `Die ${current!.card} passt nirgends: Wähle den Stand, den du nimmst.` : `Wohin mit deiner ${current!.card}?`;
     }
   } else if (selectable.size > 0) status = 'Wähle eine Karte.';
@@ -142,16 +148,16 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, table }: Boa
 
       <div className="mst-stands" aria-label="Die vier Stände">
         {view.stands.map((stand, index) => {
-          const target = targets.has(index);
+          const target = backTargets.has(index);
+          const front = frontTargets.has(index) && current ? placeCard(view.stands, index, current.card, 'front').taken.length : null;
           const outcome = target && current ? placeCard(view.stands, index, current.card) : null;
           const takes = outcome ? outcome.taken.length : 0;
-          return (
+          const stallButton = (
             <button
-              key={index}
               type="button"
               disabled={!target}
               onClick={target ? () => onMove({ type: 'place', stand: index }) : undefined}
-              className={`mst-stand ${target ? 'mst-stand-target' : ''} ${takes > 0 ? 'mst-stand-take' : ''} ${hintStand === index ? 'mst-stand-hint' : ''}`}
+              className={`mst-stand ${target ? 'mst-stand-target' : ''} ${takes > 0 ? 'mst-stand-take' : ''} ${hintStand === index && !hintFront ? 'mst-stand-hint' : ''}`}
               aria-label={`Stand ${index + 1}: ${stand.length === 0 ? 'leer' : stand.map(cardLabel).join('; ')}${takes > 0 ? `. Du nimmst ${takes} Karten` : target ? '. Hier anlegen' : ''}`}
             >
               {standImage(index) && <img className="mst-stand-art" src={standImage(index)} alt="" aria-hidden="true" draggable={false} />}
@@ -166,8 +172,40 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, table }: Boa
               {takes > 0 && <span className="mst-take-note">nimmst {takes}</span>}
             </button>
           );
+          if (view.variant !== 'pro') return <Fragment key={index}>{stallButton}</Fragment>;
+          return (
+            <div key={index} className="mst-stall-pro">
+              <button
+                type="button"
+                className={`mst-front bub-game-button ${hintStand === index && hintFront ? 'mst-stand-hint' : ''}`}
+                disabled={front === null}
+                onClick={() => onMove({ type: 'place', stand: index, end: 'front' })}
+                aria-label={`Vorn an Stand ${index + 1} anlegen${front ? `. Du nimmst ${front} Karten` : ''}`}
+              >
+                Vorn{front ? ` (nimmst ${front})` : ''}
+              </button>
+              {stallButton}
+            </div>
+          );
         })}
       </div>
+
+      {view.phase === 'draft' && (
+        <div className="mst-draft" aria-label="Offene Auslage">
+          {view.stock.map((card) => (
+            <button
+              key={card}
+              type="button"
+              className={`mst-draft-card ${takeable.has(card) ? 'mst-hand-playable' : ''} ${hintTake === card ? 'mst-hand-hint' : ''}`}
+              disabled={!takeable.has(card)}
+              onClick={() => onMove({ type: 'take', card })}
+              aria-label={`${cardLabel(card)}${takeable.has(card) ? ', nehmen' : ''}`}
+            >
+              <WareCard card={card} />
+            </button>
+          ))}
+        </div>
+      )}
 
       {view.queue.length > 0 && (
         <ol className="mst-queue" aria-label="Aufgedeckte Karten in Legereihenfolge">
@@ -291,5 +329,6 @@ export const gameUi: GameUi<MarketStallsState, MarketStallsMove> = {
     cardPlayed: 'karte-legen',
     standTaken: 'karten-kaskade',
     newDeal: 'karten-austeilen',
+    cardTaken: 'karte-legen',
   },
 };

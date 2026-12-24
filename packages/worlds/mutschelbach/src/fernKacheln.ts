@@ -30,6 +30,9 @@ const WEGWEISER: readonly Schild[] = [
   // Aus der Savanne in die Bambusberge (#2385): beim Rastlager und am Westrand des Kessels.
   namensSchild('wegweiser-bambus', 'Bambusberge', 'Nach Westen durch die Schlucht', -190, 2128, 0),
   namensSchild('wegweiser-westschlucht', 'Bambusberge', 'Durch die Westschlucht hinauf', -534, 2408, 90),
+  // Aus der Savanne in den Regenwald (#2392): beim Rastlager und am Ostrand des Kessels.
+  namensSchild('wegweiser-regenwald', 'Regenwald', 'Nach Osten durch die Schlucht', -146, 2104, 0),
+  namensSchild('wegweiser-ostschlucht', 'Regenwald', 'Durch die Ostschlucht', 152, 2408, 270),
 ];
 
 /** Orte, Schilder, Wirkungen und Tiere des fernen Landes samt Wegweisern. */

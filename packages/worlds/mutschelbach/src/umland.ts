@@ -2,6 +2,7 @@ import { BRUECKE_LANG, BRUECKE_Z, brueckenTeile } from './bruecke';
 import { aufLandstrasse, burgwegDistance, ACHALM } from './geografie';
 import { bambusWegDistance } from './bambus';
 import { albwegDistance } from './ferne';
+import { urwaldWegDistance } from './regenwald';
 import { altesRelief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
@@ -29,6 +30,7 @@ export function bodenAt(seed: number, x: number, z: number, h: number, steigung:
   // Albweg zum Pass und in die Savanne: nur Farbe, das Gelände bleibt.
   if (h > -0.2 && steigung < 1 && albwegDistance(x, z) < 2.4) return 'weg';
   if (steigung < 1 && z > 2000 && bambusWegDistance(x, z) < 2.2) return 'weg';
+  if (steigung < 1 && z > 2000 && urwaldWegDistance(x, z) < 2.2) return 'weg';
   if (steigung > 0.65 || h > 70) return 'fels';
   // Burgweg: gestampfter Pfad bis zum Tor der Burg.
   if (h > -0.2 && burgwegDistance(x, z) < 2.4) return 'weg';

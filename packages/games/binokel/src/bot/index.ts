@@ -21,6 +21,9 @@ export const binokelHeuristicBot: BotDefinition<BinokelState, BinokelMove> = {
     const moves = legalMoves(view, seat);
     if (moves.length === 0) throw new Error('Kein Zug');
     if (moves.length === 1) return moves[0]!;
+    // Sichere Reststiche (#2394) nimmt jede Stufe.
+    const claim = moves.find((m) => m.type === 'claimRest');
+    if (claim) return claim;
     const hand = view.hands[seat]!.filter((c): c is CardId => c !== null);
 
     switch (view.phase) {
@@ -214,6 +217,7 @@ function trumpsOut(view: BinokelState, seat: number): number {
 export const binokelBot: BotDefinition<BinokelState, BinokelMove> = {
   ...binokelHeuristicBot,
   chooseMove(ctx) {
+    if (legalMoves(ctx.view, ctx.seat).some((m) => m.type === 'claimRest')) return { type: 'claimRest' };
     if (ctx.level !== 'hard' || ctx.view.phase !== 'play') return binokelHeuristicBot.chooseMove(ctx);
     return pimcMove(ctx, {
       heuristic: binokelHeuristicBot,

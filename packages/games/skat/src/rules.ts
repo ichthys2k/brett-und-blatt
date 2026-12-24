@@ -1,4 +1,6 @@
 import {
+  canClaimRest,
+  claimOrder,
   cardEyePoints,
   cardId,
   cardRank,
@@ -60,6 +62,8 @@ export type SkatMove =
   | { type: 'discard'; cards: [CardId, CardId] }
   | { type: 'declare'; declaration: SkatDeclaration }
   | { type: 'play'; card: CardId }
+  /** Alle restlichen Stiche gehören sicher diesem Platz (#2394); die Karten werden von selbst ausgespielt. */
+  | { type: 'claimRest' }
   | { type: 'nextGame' };
 
 export interface GameSummary {
@@ -435,6 +439,8 @@ export function legalMoves(state: SkatState, actor: Actor): SkatMove[] {
     for (const c of validCards) {
       moves.push({ type: 'play', card: c });
     }
+    // Zuletzt, damit Zeitablauf und „erster Zug“ eine Karte spielen.
+    if (mayClaimRest(state, player)) moves.push({ type: 'claimRest' });
     return moves;
   }
 
@@ -455,6 +461,27 @@ export function getContract(state: SkatState) {
     return createSkatContract('grand');
   }
   return createSkatContract('suit', decl.gameType as Suit);
+}
+
+/** Nur aus dem Wissen dieses Platzes (#2394). Beim Null will niemand „alle Stiche“. */
+function mayClaimRest(state: SkatState, player: number): boolean {
+  if (state.phase !== 'play' || !state.declaration || state.declaration.gameType === 'null') return false;
+  if (state.currentTrick.length > 0 || state.leaderSeat !== player) return false;
+  const gone = state.completedTricks.flatMap((t) => t.cards.map((c) => c.card));
+  if (player === state.declarerSeat) gone.push(...state.discardedCards);
+  return canClaimRest(state.hands[player] ?? [], gone, createSkatDeck(), getContract(state));
+}
+
+/** Spielt das Spiel zu Ende: der Beanspruchende Trümpfe zuerst, die anderen ihre erste erlaubte Karte. */
+function playOutClaim(state: SkatState, claimer: number): SkatState {
+  let next = state;
+  while (next.phase === 'play') {
+    const actor = Number(currentPlayers(next)[0]);
+    const cards = legalCards(next.hands[actor] ?? [], next.currentTrick, getContract(next));
+    const card = actor === claimer ? claimOrder(cards, getContract(next))[0]! : cards[0]!;
+    next = handlePlayCard(next, card, actor);
+  }
+  return next;
 }
 
 export function applyMove(state: SkatState, actor: Actor, move: SkatMove): MoveResult<SkatState> {
@@ -517,6 +544,10 @@ function applySkatMove(state: SkatState, move: SkatMove, player: number): SkatSt
       phase: 'play',
       leaderSeat: state.activeSeats[0],
     };
+  }
+
+  if (move.type === 'claimRest') {
+    return mayClaimRest(state, player) ? playOutClaim(state, player) : state;
   }
 
   if (move.type === 'play' && state.phase === 'play') {
