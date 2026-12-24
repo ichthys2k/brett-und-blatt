@@ -14,6 +14,7 @@ import { ConsoleFrame } from './ConsoleFrame';
 import { cityPeople } from './openRooms';
 import { ConsoleNowList } from './ConsoleBoard';
 import { MyRoomsShelf } from './OpenRoomsShelf';
+import { SpielabendCard } from './SpielabendCard';
 import { fetchMutschelbachStatus, mutschelbachOeffentlich } from '../lib/mutschelbachInstanz';
 import { LOBBY_WORLD_ID } from '../lib/worlds';
 import { consoleArt } from './consoleArt';
@@ -59,6 +60,12 @@ export function ConsoleOnline({ section }: { section?: 'seek' }) {
     setError(null);
   };
 
+  // Offene Tische stehen in der Liste zuerst (`nowEntries`): dorthin rollen und den ersten Eintrag fokussieren.
+  const showTables = () => {
+    const list = document.querySelector<HTMLElement>('.kns-board-notes');
+    list?.querySelector<HTMLElement>('a[href], button:not([disabled])')?.focus({ preventScroll: true });
+    list?.scrollIntoView({ block: 'center' });
+  };
 
   if (!GAME_SERVER) {
     return (
@@ -98,6 +105,8 @@ export function ConsoleOnline({ section }: { section?: 'seek' }) {
             />
           </KnsSection>
         )}
+
+        <SpielabendCard openTables={rooms && rooms.some((room) => !room.running)} busy={busy} onShowTables={showTables} onCreate={() => void create(true)} />
 
         <ul className="kns-online-actions">
           <li>

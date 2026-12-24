@@ -18,10 +18,12 @@ export interface HeuteQuellen {
   tische: readonly string[];
   /** Portale von heute (Namen der Ziele). */
   portale: readonly string[];
+  /** Termin des wöchentlichen Spielabends (nur in der Stadt, `spielabend.ts`). */
+  spielabend?: string;
 }
 
 export interface HeuteZeile {
-  id: 'auftrag' | 'neu' | 'tische' | 'portale';
+  id: 'spielabend' | 'auftrag' | 'neu' | 'tische' | 'portale';
   label: string;
   text: string;
 }
@@ -29,6 +31,7 @@ export interface HeuteZeile {
 /** Die Zeilen „Heute im Dorf“; leere Quellen entfallen. */
 export function heuteZeilen(q: HeuteQuellen): HeuteZeile[] {
   const out: HeuteZeile[] = [];
+  if (q.spielabend) out.push({ id: 'spielabend', label: 'Spielabend', text: q.spielabend });
   if (q.herald) out.push({ id: 'auftrag', label: 'Tagesauftrag', text: q.herald.paid ? 'Heute schon erledigt, danke!' : q.herald.order.task });
   if (q.neu.length > 0) out.push({ id: 'neu', label: 'Neue Spiele', text: q.neu.join(', ') });
   if (q.tische.length > 0) out.push({ id: 'tische', label: 'An den Tischen', text: q.tische.join(', ') });
