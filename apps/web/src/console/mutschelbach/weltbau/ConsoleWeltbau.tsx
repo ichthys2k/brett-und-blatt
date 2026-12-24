@@ -1,3 +1,4 @@
+import { bauSperren } from '@brett-und-blatt/world-mutschelbach/bausperren';
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
 import { askConfirm, askText, useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { MARKT_HALB, ORTE, SPAWN, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt, weltAufGrund, Kollision, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
@@ -116,6 +117,8 @@ const SPERREN: readonly Rechteck[] = (() => {
     out.push(t.seite === 'n' || t.seite === 's' ? { x0: t.x - br, z0: t.z - tief, x1: t.x + br, z1: t.z + tief, name: t.name } : { x0: t.x - tief, z0: t.z - br, x1: t.x + tief, z1: t.z + br, name: t.name });
   }
   for (const o of ORTE) out.push({ x0: o.x - 2.5, z0: o.z - 2.5, x1: o.x + 2.5, z1: o.z + 2.5, name: o.name });
+  // Ganz gesperrte Flächen (Minigolf-Park): Der Server nimmt dort nichts an, der Editor sagt es vorher.
+  out.push(...bauSperren().filter((s) => s.ganz));
   return out;
 })();
 
