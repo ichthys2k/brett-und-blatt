@@ -30,26 +30,21 @@ export {
 export { paperChess, paperDuck, paperHare, paperMarble, paperMole, paperTurnip, paperPawn, paperSvg, paperUri, type PaperChessType } from './pieces/paper';
 export { TintFilter, TintFilters, tintFilter, tintId } from './pieces/tint';
 export {
-  BOARD_3D_DEFAULT_FIGURES,
   BOARD_3D_DEFAULT_ON,
-  BOARD_3D_FIGURES,
   BOARD_3D_GAMES,
   PHYSICS_3D_KEY,
   getPhysics3D,
   prefersReducedMotion,
   setBoard3D,
-  setBoard3DFigures,
   setBoard3DUnavailable,
   setPhysics3D,
   setTable3DFigureSet,
   useBoard3D,
-  useBoard3DFigures,
   useBoard3DUnavailable,
   usePhysics3D,
   usePhysics3DActive,
   usePrefersReducedMotion,
   useTable3DFigureSet,
-  type Board3DFigures,
   type Table3DFigureSet,
 } from './pieces/board3d';
 export { BOARD_STYLE_GAMES, BOARD_STYLE_IDS, BOARD_STYLE_LABELS, DEFAULT_BOARD_STYLE, reloadBoardStyle, resolveBoardStyle, setBoardStyle, useBoardStyle, type BoardStyleId } from './pieces/boardStyle';

@@ -127,8 +127,8 @@ async function promotion(name, view, { era = '', mode = '2d', black = false }) {
   }
 }
 
-async function pawnClick(figures, file) {
-  const page = await open(DESKTOP, { 'brett-und-blatt:brett-3d:chess': '1', 'brett-und-blatt:brett-3d-figuren:chess': figures });
+async function pawnClick(file) {
+  const page = await open(DESKTOP, { 'brett-und-blatt:brett-3d:chess': '1' });
   try {
     checked++;
     await waitFor3D(page);
@@ -137,7 +137,7 @@ async function pawnClick(figures, file) {
     await page.waitForTimeout(400);
     await page.mouse.click(...(await pointOn(page, `${file}3`, 0)));
     await page.waitForTimeout(700);
-    if (!(await page.getByRole('button', { name: /Zug zurück/ }).first().isEnabled())) problems.push(`3D-Klick ${figures}: ${file}2 und ${file}3 angetippt, kein Zug`);
+    if (!(await page.getByRole('button', { name: /Zug zurück/ }).first().isEnabled())) problems.push(`3D-Klick: ${file}2 und ${file}3 angetippt, kein Zug`);
   } finally {
     await page.context().browser().close();
   }
@@ -187,7 +187,7 @@ if (!only || only === '3d') {
   jobs.push(() => promotion('Desktop', DESKTOP, { mode: '3D-Vollbild' }), () => promotion('Desktop', DESKTOP, { mode: '3D', black: true }));
 }
 if (!only || only === 'vierer') for (const [name, view] of Object.entries(VIEWS)) jobs.push(() => fourPlayer(name, view));
-if (!only || only === 'klick') for (const figures of ['monster', 'fabel']) for (const file of ['a', 'e', 'h']) jobs.push(() => pawnClick(figures, file));
+if (!only || only === 'klick') for (const file of ['a', 'e', 'h']) jobs.push(() => pawnClick(file));
 
 await Promise.all(
   Array.from({ length: Number(process.env.SCHACH_PROBE_PARALLEL ?? 3) }, async () => {

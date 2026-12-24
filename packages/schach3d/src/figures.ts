@@ -2,8 +2,8 @@ import type { PieceType } from './choreo';
 
 /**
  * Figurensatz des 3D-Schachs (#710). Ein Satz nennt das Modell und welche Bewegungsabläufe (Clips im glTF)
- * für Stehen, Laufen, Springen, Angriff, Sturz und Jubel stehen. So lassen sich die Platzhalter später gegen
- * die Fabeltiere tauschen, ohne den Ablauf der Szenen anzufassen.
+ * für Stehen, Laufen, Springen, Angriff, Sturz und Jubel stehen. So lässt sich ein Satz tauschen, ohne den
+ * Ablauf der Szenen anzufassen.
  */
 /** Farben je Seite: `white` und `black` immer, weitere Seiten nach Bedarf. */
 export type SideColors = { white: string; black: string } & Partial<Record<string, string>>;
@@ -73,27 +73,6 @@ export interface FigureSet {
   hats: boolean;
 }
 
-const monster = (name: string) => new URL(`./modelle/monster-${name}.glb`, import.meta.url).href;
-
-/**
- * Monster aus „Ultimate Monsters“ von Quaternius (CC0, Auswahl 22.11.2026): König Pilzkönig, Dame Alien,
- * Turm Yeti, Läufer Kaktus, Springer Frosch, Bauer Hase. Beide Seiten haben dieselben Monster; Schwarz ist
- * dunkler eingefärbt und steht auf dunklem Sockel.
- */
-export const MONSTER_SET: FigureSet = {
-  id: 'monster',
-  name: 'Monster',
-  model: { k: monster('pilzkoenig'), q: monster('alien'), r: monster('yeti'), b: monster('kaktus'), n: monster('frosch'), p: monster('hase') },
-  clips: { idle: 'Idle', walk: 'Walk', jump: 'Jump', attack: 'Punch', hit: 'HitReact', death: 'Death', cheer: 'Yes', sad: 'No' },
-  // Hase schwingt die Möhre, der Pilzkönig seine Kugel, der Kaktus seine Stacheln.
-  attackFor: { p: 'Weapon', k: 'Weapon', b: 'Weapon' },
-  height: { p: 0.72, n: 0.8, b: 0.92, r: 1.0, q: 0.95, k: 1.08 },
-  tint: { white: '#ffffff', black: '#8d86b4' },
-  baseColor: { white: '#f1e4c4', black: '#3b2f55' },
-  tintMaterial: 'Atlas',
-  hats: false,
-};
-
 const fabel = (name: string) => new URL(`./modelle/fabel-${name}.glb`, import.meta.url).href;
 
 /**
@@ -118,8 +97,8 @@ export const FABLE_SET: FigureSet = {
   hats: false,
 };
 
-/** Alle Figurensätze des 3D-Schachs nach Kennung; die Wahl speichert die Oberfläche je Gerät. */
-export const FIGURE_SETS: Record<string, FigureSet> = { [MONSTER_SET.id]: MONSTER_SET, [FABLE_SET.id]: FABLE_SET };
+/** Alle Figurensätze des 3D-Schachs nach Kennung. */
+export const FIGURE_SETS: Record<string, FigureSet> = { [FABLE_SET.id]: FABLE_SET };
 
-/** Figurensatz zu einer Kennung; Unbekanntes ergibt die Monster. */
-export const figureSetById = (id: string | null | undefined): FigureSet => (id && FIGURE_SETS[id]) || MONSTER_SET;
+/** Figurensatz zu einer Kennung; Unbekanntes (auch die früheren Monster) ergibt die Fabeltiere. */
+export const figureSetById = (id: string | null | undefined): FigureSet => (id && FIGURE_SETS[id]) || FABLE_SET;

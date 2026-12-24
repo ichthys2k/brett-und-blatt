@@ -1,0 +1,1 @@
+**24.12.2026 – Monster-Figuren aus dem 3D-Schach entfernt.** Auf Wunsch von Cornelius gibt es nur noch die Fabeltiere. Die sechs Modelle `packages/schach3d/src/modelle/monster-*.glb`, der Satz in `figures.ts` und die Figurenwahl unter Optionen › Figuren sind gelöscht; eine früher gespeicherte Wahl „Monster“ zeigt jetzt die Fabeltiere.
