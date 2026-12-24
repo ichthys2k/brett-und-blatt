@@ -19,7 +19,7 @@ export const WORLD_POSE_FLAG_FLIGHT = 1 << 7;
 /** Höchstes waagerechtes Tempo (m/s) im Flug (der Greif fliegt mit 30). */
 export const WORLD_FLIGHT_MAX_SPEED = 34;
 /** So weit (waagerecht, Meter) darf eine Flugpose neben den Stützpunkten der Bahn liegen. */
-export const WORLD_FLIGHT_CORRIDOR = 30;
+export const WORLD_FLIGHT_CORRIDOR = 45;
 
 export type WorldFlightPaths = readonly (readonly (readonly [number, number])[])[];
 

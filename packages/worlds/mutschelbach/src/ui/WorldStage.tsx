@@ -51,6 +51,7 @@ import {
   useWorldVrSupported,
   useWorldVrWalk,
   type AvatarPoseRefState,
+  type ReitSitz,
   type VrForearm,
   type WorldRoomBridge,
   type WorldVrStore,
@@ -77,8 +78,8 @@ import './mutschelbach.css';
 import { LANDZIELE, landzielAnkunft } from '../reiseziele';
 import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, type BlattId } from '../schnellreise';
 import { KartenReise } from './KartenReise';
-import { absteigen, flugLage, flugSchritt, flugStart, greifHorste, greifStation, horstAn, naechsterHalt, type Flug, type Horst } from '../greifen';
-import { Greife, REITHOEHE, type GreifLage } from './Greifen';
+import { absteigen, flugLage, flugSchritt, flugTempo, flugStart, greifHorste, greifStation, horstAn, naechsterHalt, type Flug, type Horst } from '../greifen';
+import { Fahrtwind, Greife, REITHOEHE, type GreifLage } from './Greifen';
 import { Greifenkarte } from './Greifenkarte';
 import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
@@ -423,6 +424,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const mitKennung = useRef('');
   // Fliegende Greife: der eigene („ich“) und die der anderen.
   const flieger = useRef(new Map<string, GreifLage>());
+  const sitze = useRef(new Map<string, ReitSitz>());
+  // 0 zu Fuß … 1 im Flug: Kamera und Blickfeld gleiten weich hinüber.
+  const flugSicht = useRef(0);
+  const weitwinkel = useRef(0);
   const horstKennung = useRef('');
   const blickZeit = useRef(0);
   const auftragFokus = useCallback(() => (greif.flugRef.current ? WEIT_WEG : state.current.pos), [greif.flugRef]);
@@ -778,11 +783,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       if (Math.abs(smp.input.lookDelta[0]) + Math.abs(smp.input.lookDelta[1]) > 1e-4) blickZeit.current = performance.now();
       else if (performance.now() - blickZeit.current > 2500) {
         const hinten = lage.yaw + Math.PI;
-        s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 1.5));
+        s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 2.5));
       }
       if (gelandet) {
         greif.flugRef.current = null;
         flieger.current.delete('ich');
+        sitze.current.delete('ich');
         // Neben dem Greif absteigen.
         const [ax, az] = freierPlatz(welt, s.pos[0] + Math.cos(lage.yaw) * 2.2, s.pos[2] - Math.sin(lage.yaw) * 2.2);
         const y = standHoehe(welt.relief, ax, az);
@@ -880,6 +886,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     }
     if (gleitet) clip = 'sitzen';
     pose.current.pos = [s.pos[0], s.pos[1] + (flug && !gelandet ? REITHOEHE : 0), s.pos[2]];
+    pose.current.sitz = flug && !gelandet ? (sitze.current.get('ich') ?? null) : null;
     sozial.ownPos.current = pose.current.pos;
     sozial.ownYaw.current = pose.current.yaw;
     pose.current.vel = [vx, vy, vz];
@@ -997,12 +1004,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       if (Math.abs(zoomRef.current - abstand.current) < 0.05) abstand.current = zoomRef.current;
       const taucht = phys !== null && isInWater(phys) && phys.swim?.mode === 'dive';
       const schwimmt = !flug && !fahrt && phys !== null && isInWater(phys);
+      flugSicht.current += ((flug ? 1 : 0) - flugSicht.current) * (1 - Math.exp(-dt * 2.5));
+      const hoch = flug ? flugSicht.current : 0;
       const kamera = orbitCamera({
-        feet: flug ? pose.current.pos : s.pos,
+        feet: flug ? [s.pos[0], s.pos[1] + REITHOEHE * hoch, s.pos[2]] : s.pos,
         yaw: s.yaw,
         elevation: s.pitch,
         // Im Flug weiter weg, damit der Greif ganz im Bild ist.
-        distance: flug ? Math.max(9, abstand.current) : fahrt ? Math.max(6.5, abstand.current) : abstand.current,
+        distance: flug ? abstand.current + (Math.max(10, abstand.current) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : abstand.current,
         eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
         blocked: (x, z, y) =>
           dort
@@ -1040,6 +1049,18 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         const oben = welt.relief.y(tisch.x, tisch.z) + TISCH_HOEHE;
         camera.position.set(tisch.x + Math.sin(s.yaw) * Math.cos(hoch) * weg, oben + Math.sin(hoch) * weg, tisch.z + Math.cos(s.yaw) * Math.cos(hoch) * weg);
         camera.lookAt(tisch.x, oben, tisch.z);
+      }
+      // Im schnellen Flug weitet sich das Blickfeld ein wenig (nicht in VR und nicht bei „weniger Bewegung“).
+      if (camera instanceof PerspectiveCamera && xrSession === null) {
+        const tempo = flug ? Math.max(0, Math.min(1, (flugTempo(flug.s, flug.ende) - 6) / 24)) : 0;
+        const ziel = prefersReducedMotion() ? 0 : tempo * 10;
+        const neu = weitwinkel.current + (ziel - weitwinkel.current) * (1 - Math.exp(-dt * 3));
+        const wert = neu < 0.02 && ziel === 0 ? 0 : neu;
+        if (wert !== weitwinkel.current) {
+          camera.fov += wert - weitwinkel.current;
+          weitwinkel.current = wert;
+          camera.updateProjectionMatrix();
+        }
       }
       // Die eigene Figur steht dann nicht im Bild.
       const verdeckt = kamera.hideFigure || Boolean(tisch);
@@ -1081,11 +1102,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         // Wer mit Flug-Merkmal kommt, sitzt auf einem Greif.
         if ((remote.flags & WORLD_POSE_FLAG_RIDE) !== 0) {
           flieger.current.set(id, { x: remote.pos[0], y: remote.pos[1] - REITHOEHE, z: remote.pos[2], yaw: remote.yaw, neigung: Math.atan2(remote.vel[1], Math.hypot(remote.vel[0], remote.vel[2]) || 1) * 0.6, fliegt: true });
-        } else flieger.current.delete(id);
+        } else {
+          flieger.current.delete(id);
+          sitze.current.delete(id);
+        }
         // Wer sitzend (ohne Flug) auf der Bootsrunde ist, sitzt in einem Boot.
         if (imBoot(remote.pos, (remote.flags & WORLD_POSE_FLAG_SIT) !== 0 && (remote.flags & WORLD_POSE_FLAG_RIDE) === 0)) boote.current.set(id, { x: remote.pos[0], z: remote.pos[2], yaw: remote.yaw });
         else boote.current.delete(id);
-        ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: emote ?? remote.action, clip: remote.clip };
+        ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: emote ?? remote.action, clip: remote.clip, sitz: sitze.current.get(id) ?? null };
       }
     }
     // Nahbereich: welche fremden Figuren (und Begleiter) gezeichnet werden.
@@ -1093,7 +1117,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if (jetzt - naeheAt.current > 500) {
       naeheAt.current = jetzt;
       // Gegangene nehmen ihren Greif mit.
-      for (const map of [flieger.current, boote.current]) for (const id of map.keys()) if (id !== 'ich' && !remotes.some((r) => r.id === id)) map.delete(id);
+      for (const map of [flieger.current, boote.current, sitze.current]) for (const id of map.keys()) if (id !== 'ich' && !remotes.some((r) => r.id === id)) map.delete(id);
       const nahe = remotes
         .map((r) => {
           const p = poseRefs.current.get(r.id)?.current.pos;
@@ -1207,7 +1231,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         grundWetter={neben ? undefined : STADT_WETTER}
         onKlang={onKlang}
       />
-      {!neben && <Greife horste={greif.horste} flieger={flieger} />}
+      {!neben && <Greife horste={greif.horste} flieger={flieger} sitze={sitze} boden={(x, z) => standHoehe(welt.relief, x, z)} spieler={() => state.current.pos} schlicht={vr.presenting || amHandy} />}
+      {!neben && !vr.presenting && !prefersReducedMotion() && <Fahrtwind flieger={flieger} />}
       {!neben && <Boote runde={mitmachen.runde} boote={boote} />}
       {!neben && <Stempelstellen stellen={mitmachen.stellen} gesammelt={mitmachen.gesammelt} weit={vr.presenting ? 22 : undefined} />}
       <WorldPhysics paused={greif.fliegt || mitmachen.faehrt} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
