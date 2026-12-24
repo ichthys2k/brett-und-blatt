@@ -34,7 +34,7 @@ export const STEMPEL_LAENDER: readonly StempelLand[] = [
   { id: 'sonnensteine', name: 'Sonnensteine', farbe: '#d9822b', hinweis: 'Such beim Greifenhorst Sonnensteine', plaetze: [[-211.5, 144.5], [-224.5, 137], [-222.5, 133.5]] },
   { id: 'streuobstwiese', name: 'Streuobstwiese', farbe: '#8fbf3f', hinweis: 'Such beim Greifenhorst Streuobstwiese', plaetze: [[128.5, 99], [124.5, 100], [120.5, 99]] },
   { id: 'achalm', name: 'Achalm', farbe: '#8a6fb3', hinweis: 'Such beim Greifenhorst Achalm', plaetze: [[433, 504], [432, 500], [433, 496]] },
-  { id: 'savanne', name: 'Savanne', farbe: '#d9b462', hinweis: 'Such beim Greifenhorst Savanne', plaetze: [[-158, 2124], [-159, 2128], [-162, 2131]] },
+  { id: 'savanne', name: 'Savanne', farbe: '#d9b462', hinweis: 'Such beim Greifenhorst Savanne', plaetze: ort('savanne', [[-158, 2124], [-159, 2128], [-162, 2131]]) },
   { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', hinweis: 'Such beim Greifenhorst Bambusberge', plaetze: ort('bambus', [[-842, 2430], [-843, 2434], [-846, 2437]]) },
   { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', hinweis: 'Such beim Greifenhorst Regenwald', plaetze: ort('regen', [[540, 2405], [525, 2409], [524, 2405]]) },
   { id: 'wueste', name: 'Wüste', farbe: '#e09a55', hinweis: 'Such beim Greifenhorst Wüste', plaetze: ort('wueste', [[1447, 2511], [1446, 2515], [1443, 2518]]) },

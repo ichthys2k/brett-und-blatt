@@ -36,10 +36,10 @@ describe('Gebiet der Bambusberge', () => {
   it('hat Namen, Karte, Schnellreise und am Handy dichteren Nebel', () => {
     expect(landschaftAn(...land.welt(-1000, 2400))?.name).toBe('Bambusberge');
     expect(blattFuer(...land.welt(-1000, 2400))).toBe(BAMBUSPLAN);
-    expect(blattFuer(-200, 2400)).toBe(FERNPLAN);
+    expect(blattFuer(-200, 2000)).toBe(FERNPLAN);
     const g = BAMBUSPLAN.grenzen;
     for (const a of BAMBUSPLAN.gebiete) expect(a.x0 >= g.minX && a.x1 <= g.maxX && a.z0 >= g.minZ && a.z1 <= g.maxZ, a.name).toBe(true);
-    expect(karteBauen(land.welt(-1000, 2400), [[-200, 2400]]).filter((p) => p.kind === 'player')).toHaveLength(0);
+    expect(karteBauen(land.welt(-1000, 2400), [[-200, 2000]]).filter((p) => p.kind === 'player')).toHaveLength(0);
     expect(MUTSCHELBACH_TRAVEL_TARGETS).toContainEqual([land.welt(-852, 2420)[0], 39.9, land.welt(-852, 2420)[1]]);
     const sicht = (handy: boolean) => landschaftenFuer('', handy).find((l) => l.id === 'bambusberge')!.sicht!;
     expect(sicht(true)).toBeLessThan(sicht(false));

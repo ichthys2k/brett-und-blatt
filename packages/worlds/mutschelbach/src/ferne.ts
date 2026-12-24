@@ -1,20 +1,22 @@
 import { BAMBUS_GEBIET, bambusHoehe, bambusWegDistance } from './bambus';
 import { echazDistance } from './geografie';
 import { HEIM_R, gratHoehe, landwegDistance } from './kranz';
-import { LAGEN, rectWelt, toLokal, type Lage } from './lage';
+import { LAGEN, rectWelt, toLokal, toWelt, type Lage } from './lage';
 import { REGEN_GEBIET, urwaldHoehe, urwaldWegDistance } from './regenwald';
 import { valueNoise } from './rng';
 import { WUESTE_GEBIET, wuestenHoehe, wuestenWegDistance } from './wueste';
 import { NEBEN_AB_X, WELT_ALT, WELT_R } from './spec';
 
 /*
- * Die fernen Länder rund um die Stadt (Umbau „Klimakranz“): Savanne hinter dem Albpass im Süden, Bambusberge im Westen,
+ * Die fernen Länder rund um die Stadt (Umbau „Klimakranz“): Savanne hinter Albpass und Albhochland im Süden, Bambusberge im Westen,
  * Regenwald im Norden, Wüste im Osten (`lage.ts`), dazwischen Grate mit Pässen (`kranz.ts`). Innerhalb von `HEIM_R` bleibt
  * jede Höhe, wie sie war (Test `ferne.test.ts`). Reine Formeln in Metern (x nach Osten, z nach Süden), ohne three und DOM.
  */
 
-/** Südlich dieser Linie beginnen Albpass und Savanne. */
-export const FERN_AB = 1488;
+/** Ab hier (lokale Koordinaten der Savanne) formt `savannenHoehe` Albpass und Savanne. */
+const FERN_AB_LOKAL = 1488;
+/** Dieselbe Linie in der Welt. */
+export const FERN_AB = FERN_AB_LOKAL + LAGEN.savanne.dz;
 
 export interface Rechteck {
   x0: number;
@@ -28,7 +30,7 @@ export const ALT_GRENZE = WELT_ALT - 20;
 /** Begehbare Grenze der Welt (Quadrat). */
 export const WELT_GRENZE = WELT_R - 20;
 /** Alb, Pass und Savanne. */
-export const FERN_GEBIET: Rechteck = { x0: -740, z0: ALT_GRENZE, x1: 340, z1: 2940 };
+export const FERN_GEBIET: Rechteck = rectWelt(LAGEN.savanne, { x0: -740, z0: ALT_GRENZE, x1: 340, z1: 2940 });
 const FERN_GEBIETE: readonly Rechteck[] = [FERN_GEBIET, rectWelt(LAGEN.bambus, BAMBUS_GEBIET), rectWelt(LAGEN.regen, REGEN_GEBIET), rectWelt(LAGEN.wueste, WUESTE_GEBIET)];
 /** So weit über das Gebiet hinaus wird Gelände gezeichnet. */
 export const FERN_SAUM = 400;
@@ -43,6 +45,18 @@ export function begrenze(x: number, z: number): [number, number] {
   if (x >= NEBEN_AB_X) return [x, z];
   return [Math.max(-WELT_GRENZE, Math.min(WELT_GRENZE, x)), Math.max(-WELT_GRENZE, Math.min(WELT_GRENZE, z))];
 }
+
+/** Stück des Albwegs in den Koordinaten der Savanne: durch den Sattel und hinunter ans Wasserloch. */
+const ALBWEG_LAND: readonly (readonly [number, number])[] = [
+  [-200, 1550],
+  [-200, 1590],
+  [-184, 1680],
+  [-214, 1780],
+  [-190, 1880],
+  [-200, 2000],
+  [-150, 2130],
+  [-118, 2212],
+];
 
 /** Der Albweg: von der Brücke über die Echaz die Alb hinauf, durch den Sattel und hinunter ans Wasserloch. */
 export const ALBWEG: readonly (readonly [number, number])[] = [
@@ -62,22 +76,14 @@ export const ALBWEG: readonly (readonly [number, number])[] = [
   [-228, 945],
   [-240, 996],
   [-234, 1020],
-  [-234, 1128],
-  [-206, 1168],
-  [-204, 1300],
-  [-200, 1488],
-  [-200, 1590],
-  [-184, 1680],
-  [-214, 1780],
-  [-190, 1880],
-  [-200, 2000],
-  [-150, 2130],
-  [-118, 2212],
+  [-234, 1076],
+  [-208, 1112],
+  ...ALBWEG_LAND.map(([x, z]) => toWelt(LAGEN.savanne, x, z)),
 ];
 
 /** Abstand zum Albweg in Metern; weit weg nur `Infinity`. */
 export function albwegDistance(x: number, z: number): number {
-  if (x < -280 || x > 30 || z < 280 || z > 2240) return Infinity;
+  if (x < -280 || x > 30 || z < 280 || z > 1840) return Infinity;
   let best = Infinity;
   for (let i = 0; i + 1 < ALBWEG.length; i += 1) {
     const [ax, az] = ALBWEG[i]!;
@@ -122,7 +128,8 @@ export function fernHoehe(seed: number, x: number, z: number, h: number): number
   if (r <= HEIM_R) return h;
   // Jedes Land rechnet in seinen lokalen Koordinaten (`lage.ts`), auch sein Rauschen.
   const land = (l: Lage, hoehe: (seed: number, x: number, z: number, h: number) => number, y: number) => hoehe(seed, ...toLokal(l, x, z), y);
-  let y = land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, land(LAGEN.bambus, bambusHoehe, z > FERN_AB ? savannenHoehe(seed, x, z, h) : h)));
+  const hoehen = land(LAGEN.savanne, (s, lx, lz, y0) => (lz > FERN_AB_LOKAL ? savannenHoehe(s, lx, lz, y0) : y0), albAbstieg(seed, x, z, h));
+  let y = land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, land(LAGEN.bambus, bambusHoehe, hoehen)));
   // Die Echaz läuft weiter, und zur Heimat hin läuft alles weich aus.
   if (y !== h) y = h + (y - h) * smooth(HEIM_R, HEIM_R + 80, r) * (z < 700 ? smooth(14, 70, echazDistance(x, z)) : 1);
   // Grate: außerhalb der Länder, mit Lücken an den Wegen.
@@ -134,7 +141,18 @@ export function fernHoehe(seed: number, x: number, z: number, h: number): number
   return y;
 }
 
-/** Albpass und Savannenkessel. */
+/**
+ * Albhochland: Hinter dem Grat des Albtraufs senkt sich die Alb zu sanften Hügeln, auf denen die Savanne liegt. Trägt nur ab
+ * (Küste und Täler bleiben); die Heimat beginnt weit davor.
+ */
+function albAbstieg(seed: number, x: number, z: number, h: number): number {
+  const w = smooth(1190, 1660, z + (valueNoise(seed + 55, x, z, 300) - 0.5) * 180);
+  if (w <= 0) return h;
+  const tal = 6 + 14 * smooth(0.35, 0.85, valueNoise(seed + 56, x, z, 240)) + (valueNoise(seed + 57, x, z, 80) - 0.5) * 3;
+  return h > tal ? h + (tal - h) * w : h;
+}
+
+/** Albpass und Savanne (lokale Koordinaten). */
 function savannenHoehe(seed: number, x: number, z: number, h: number): number {
   const dx = Math.max(KERN.x0 - x, 0, x - KERN.x1);
   // Nach Norden zum Pass läuft der Hang flach aus, ringsum ist er steil.

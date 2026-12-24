@@ -1,13 +1,15 @@
 import { hasKenneyModel } from '@brett-und-blatt/kenney3d/light';
 import { WORLD_NET_RADIUS, WorldMotionTracker } from '@brett-und-blatt/online';
 import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
-import { LIMITS, PINSEL_RADIUS_MAX, tierInfo } from '@brett-und-blatt/weltbau';
+import { tierInfo } from '@brett-und-blatt/weltbau';
 import { describe, expect, it } from 'vitest';
 import { baueBiome } from '../src/biome';
 import { FERNE_BIOME } from '../src/biome/index';
 import { wasserSensoren } from '../src/bruecke';
+import { HEIM_R } from '../src/kranz';
 import { FERN_GEBIETE } from '../src/lande';
-import { ALBWEG, ALT_GRENZE, FERN_AB, FERN_GEBIET, WELT_GRENZE, AFFENFELSEN, WASSERLOCH, albwegDistance, begrenze } from '../src/ferne';
+import { ALBWEG, FERN_AB, FERN_GEBIET, WELT_GRENZE, AFFENFELSEN, WASSERLOCH, albwegDistance, begrenze } from '../src/ferne';
+import { LAGEN, toWelt } from '../src/lage';
 import { FernKacheln, KACHELN_MAX, fernOrte, kachelnUm } from '../src/fernKacheln';
 import { landschaftAn, landschaftenFuer } from '../src/landschaften';
 import { ABSCHNITT, dauerColliders, weltAbschnitte } from '../src/physik';
@@ -21,9 +23,9 @@ const relief = buildRelief();
 const orte = fernOrte(welt);
 
 describe('Übergang ins ferne Land (#2257)', () => {
-  it('beginnt erst dort, wo weder Bauen noch der größte Pinsel hinreicht', () => {
-    expect(FERN_AB).toBeGreaterThan(LIMITS.radius + PINSEL_RADIUS_MAX + 2);
-    expect(FERN_AB).toBeGreaterThan(ALT_GRENZE);
+  it('beginnt hinter der Heimat', () => {
+    // Die Savanne ist an die Stadt gerückt: Albpass und Albhochland liegen in Reichweite des Welt-Editors, aber hinter der Heimat.
+    expect(FERN_AB).toBeGreaterThan(HEIM_R);
   });
 
   // Die Höhen der Heimat (bis 950 m) und die Kerne der Länder hält `lage.test.ts` mit Prüfsummen fest.
@@ -50,14 +52,14 @@ describe('Weg, Pass und Savanne', () => {
       }
     }
     // Der Sattel liegt tiefer als die Gipfel daneben, die Savanne tief im Kessel.
-    expect(relief.y(-304, 1592)).toBeGreaterThan(relief.y(-200, 1592) + 35);
-    expect(relief.y(-200, 2100)).toBeLessThan(10);
-    expect(relief.y(WASSERLOCH.x, WASSERLOCH.z)).toBeLessThan(WASSER_Y - 0.8);
+    expect(relief.y(-304, 1192)).toBeGreaterThan(relief.y(-200, 1192) + 35);
+    expect(relief.y(-200, 1700)).toBeLessThan(10);
+    expect(relief.y(...toWelt(LAGEN.savanne, WASSERLOCH.x, WASSERLOCH.z))).toBeLessThan(WASSER_Y - 0.8);
   });
 
   it('hält alles in der Reichweite, die Raum und alte Clients annehmen', () => {
     for (const v of Object.values(FERN_GEBIET)) expect(Math.abs(v)).toBeLessThan(WORLD_NET_RADIUS);
-    expect(FERN_GEBIET.z1).toBeGreaterThan(2800);
+    expect(FERN_GEBIET.z1).toBeGreaterThan(2400);
   });
 
   it('begrenzt auf das Quadrat der Welt', () => {
@@ -67,14 +69,14 @@ describe('Weg, Pass und Savanne', () => {
   });
 
   it('hat Namen, Schilder, eine Karte und am Handy dichteren Nebel', () => {
-    expect(landschaftAn(-200, 1600)?.name).toBe('Albpass');
-    expect(landschaftAn(-200, 2400)?.name).toBe('Savanne');
+    expect(landschaftAn(-200, 1200)?.name).toBe('Albpass');
+    expect(landschaftAn(-200, 2000)?.name).toBe('Savanne');
     expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albpass', 'Alte Säulen', 'Aussichtsbaum', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Baumdorf', 'Farnschlucht', 'Felsentor', 'Flussschlucht', 'Flussschlucht', 'Karawanserei', 'Lehmdorf', 'Nebelschlucht', 'Nebelschlucht', 'Palmenoase', 'Regenwald', 'Regenwald', 'Regenwald', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sichelbogen', 'Sprungfelsen', 'Stille Quelle', 'Tafelfels', 'Teehaus', 'Tigerlichtung', 'Wasserloch', 'Wüste', 'Wüste', 'Wüste']);
     expect(blattFuer(0, 0)).toBe(STADTPLAN);
-    expect(blattFuer(-200, 2400)).toBe(FERNPLAN);
-    const punkte = karteBauen([-200, 2400], [[0, 0], [-100, 2300]]);
+    expect(blattFuer(-200, 2000)).toBe(FERNPLAN);
+    const punkte = karteBauen([-200, 2000], [[0, 0], [-100, 1900]]);
     expect(punkte.filter((p) => p.kind === 'player')).toHaveLength(1);
-    expect(punkte.at(-1)).toMatchObject({ id: 'self', x: -200, z: 2400 });
+    expect(punkte.at(-1)).toMatchObject({ id: 'self', x: -200, z: 2000 });
     const sicht = (handy: boolean) => landschaftenFuer('', handy).find((l) => l.id === 'savanne')!.sicht!;
     expect(sicht(true)).toBeLessThan(sicht(false) * 0.6);
   });
@@ -168,17 +170,17 @@ describe('Zu Fuß in die Savanne', () => {
       if (i > 60) expect(Math.abs(s.pos[1] - relief.y(s.pos[0], s.pos[2])), s.pos.map(Math.round).join(' ')).toBeLessThan(1.5);
     }
     expect(ziel, s.pos.map(Math.round).join(' ')).toBe(ALBWEG.length);
-    // Vom Fluss etwa dreieinhalb Minuten; mit dem Weg vom Markt und quer durch die Savanne gut fünf.
-    expect(i / 60).toBeGreaterThan(180);
+    // Vom Fluss knapp drei Minuten (die Savanne ist 400 m näher gerückt); mit dem Weg vom Markt und quer durch sie gut vier.
+    expect(i / 60).toBeGreaterThan(150);
     expect(i / 60).toBeLessThan(280);
     expect(hoechstens).toBeLessThanOrEqual(16);
     sim.dispose();
   }, 120_000);
 
   for (const [name, x, z, dx, dz] of [
-    ['Westen', -640, 2400, -1, 0],
-    ['Osten', 250, 2400, 1, 0],
-    ['Süden', -200, 2820, 0, 1],
+    ['Westen', -640, 2000, -1, 0],
+    ['Osten', 250, 2000, 1, 0],
+    ['Süden', -200, 2420, 0, 1],
   ] as const) {
     it(`kommt nach ${name} niemand aus dem Kessel in die Tiefe`, async () => {
       const sim = await figur(x, z);
@@ -192,19 +194,20 @@ describe('Zu Fuß in die Savanne', () => {
   }
 
   it('steigt man über die Stufen auf den Affenfelsen', async () => {
-    const sim = await figur(AFFENFELSEN.x - 3, AFFENFELSEN.z + 8.4);
+    const fels = toWelt(LAGEN.savanne, AFFENFELSEN.x, AFFENFELSEN.z);
+    const sim = await figur(fels[0] - 3, fels[1] + 8.4);
     const stufen = [[0.4, 8.4], [4.2, 8], [7.4, 5], [6, 1], [0, 0]] as const;
     let s = sim.getState();
     for (const [dx, dz] of stufen) {
       for (let i = 0; i < 60 * 5; i += 1) {
-        const [wx, wz] = [AFFENFELSEN.x + dx - s.pos[0], AFFENFELSEN.z + dz - s.pos[2]];
+        const [wx, wz] = [fels[0] + dx - s.pos[0], fels[1] + dz - s.pos[2]];
         const d = Math.hypot(wx, wz);
         if (d < 0.6 && s.grounded) break;
         const k = Math.min(1, d);
         s = sim.step({ moveX: (wx / (d || 1)) * k, moveZ: (wz / (d || 1)) * k, jumpHeld: i % 70 > 8 && i % 70 < 40, jumpPressed: i % 70 === 9 }, 1 / 60).state;
       }
     }
-    expect(s.pos[1]).toBeGreaterThan(relief.y(AFFENFELSEN.x, AFFENFELSEN.z) + 4);
+    expect(s.pos[1]).toBeGreaterThan(relief.y(...fels) + 4);
     sim.dispose();
   }, 60_000);
 });

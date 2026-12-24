@@ -1,4 +1,5 @@
-import type { AuenWelt } from './auen';
+import { LIMITS } from '@brett-und-blatt/weltbau';
+import { belegt, type AuenWelt } from './auen';
 import { baueBiome, namensSchild, type BiomInhalt, type BiomTeil } from './biome';
 import { FERNE_BIOME, landschaftWelt } from './biome/index';
 import type { Rechteck } from './ferne';
@@ -38,9 +39,12 @@ const WEGWEISER: readonly Schild[] = [
   namensSchild('wegweiser-sandschlucht', 'Wüste', 'Durch die Sandschlucht', 905, -255, 270),
 ];
 
+/** Gebautes in Reichweite des Welt-Editors. */
+const gebautBis = (welt: AuenWelt): Kollision => belegt(welt, { x0: -LIMITS.radius, z0: -LIMITS.radius, x1: LIMITS.radius, z1: LIMITS.radius });
+
 /** Orte, Schilder, Wirkungen und Tiere des fernen Landes samt Wegweisern. */
 export function fernOrte(welt: AuenWelt): BiomInhalt {
-  const orte = baueBiome(welt, FERNE_BIOME, { ohneStreuung: true, gebaut: new Kollision([]) });
+  const orte = baueBiome(welt, FERNE_BIOME, { ohneStreuung: true, gebaut: gebautBis(welt) });
   const gebiet = { x0: -910, z0: -940, x1: 910, z1: 1050 };
   const weg = baueBiome(welt, [{ landschaft: { id: 'albweg', name: 'Wege', gebiet, rand: 0 }, boden: { farbe: [0, 0, 0], staerke: 0 }, schichten: [], orte: [], schilder: WEGWEISER, wirkungen: [], wesen: [] }]);
   return { gross: [...orte.gross, ...weg.gross], klein: orte.klein, blocker: [...orte.blocker, ...weg.blocker], wirkungen: orte.wirkungen, wesen: orte.wesen, schilder: [...orte.schilder, ...weg.schilder] };
@@ -50,8 +54,9 @@ const schneidet = (a: Rechteck, b: Rechteck): boolean => a.x0 < b.x1 && a.x1 > b
 
 export class FernKacheln {
   private readonly kacheln = new Map<string, FernKachel>();
-  /** So weit im Süden kann nichts gebaut sein. */
+  /** Außerhalb der Reichweite des Welt-Editors kann nichts gebaut sein. */
   private readonly leer = new Kollision([]);
+  private nah: Kollision | null = null;
 
   constructor(private readonly welt: AuenWelt) {}
 
@@ -67,7 +72,10 @@ export class FernKacheln {
     const ausschnitt = { x0: ix * ABSCHNITT, z0: iz * ABSCHNITT, x1: (ix + 1) * ABSCHNITT, z1: (iz + 1) * ABSCHNITT };
     const biome = FERNE_BIOME.filter((b) => schneidet(landschaftWelt(b).gebiet, ausschnitt));
     if (biome.length === 0) return null;
-    const { gross, klein, blocker } = baueBiome(this.welt, biome, { ausschnitt, gebaut: this.leer });
+    // Albpass und Albhochland liegen noch in Reichweite des Welt-Editors: Dort hat Gebautes Vorrang.
+    const inReichweite = Math.hypot(Math.max(ausschnitt.x0, 0, -ausschnitt.x1), Math.max(ausschnitt.z0, 0, -ausschnitt.z1)) <= LIMITS.radius + ABSCHNITT;
+    const gebaut = inReichweite ? (this.nah ??= gebautBis(this.welt)) : this.leer;
+    const { gross, klein, blocker } = baueBiome(this.welt, biome, { ausschnitt, gebaut });
     const neu = { key, gross, klein, blocker };
     this.kacheln.set(key, neu);
     if (this.kacheln.size > KACHELN_MAX) this.kacheln.delete(this.kacheln.keys().next().value!);

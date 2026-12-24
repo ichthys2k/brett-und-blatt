@@ -30,7 +30,7 @@ export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'sonnensteine', name: 'Sonnensteine', farbe: '#d9822b', plaetze: [[-217, 139], [-220, 142], [-215, 135.5]] },
   { id: 'streuobstwiese', name: 'Streuobstwiese', farbe: '#8fbf3f', plaetze: [[124.5, 92], [121, 96], [117.5, 94]] },
   { id: 'achalm', name: 'Achalm', farbe: '#8a6fb3', plaetze: [[440, 500], [446, 500], [437, 505]] },
-  { id: 'savanne', name: 'Savanne', farbe: '#d9b462', plaetze: [[-166, 2124], [-160, 2124], [-169, 2129]] },
+  { id: 'savanne', name: 'Savanne', farbe: '#d9b462', plaetze: [ort('savanne', -166, 2124), ort('savanne', -160, 2124), ort('savanne', -169, 2129)] },
   { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [ort('bambus', -850, 2430), ort('bambus', -844, 2430), ort('bambus', -847, 2435)] },
   { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [ort('regen', 532, 2405), ort('regen', 530, 2398), ort('regen', 526.5, 2396.5)] },
   { id: 'wueste', name: 'Wüste', farbe: '#e09a55', plaetze: [ort('wueste', 1439, 2511), ort('wueste', 1438, 2506), ort('wueste', 1434, 2509.5)] },
@@ -53,7 +53,7 @@ export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
   { von: 'buchenwald', nach: 'sonnensteine', ueber: [[-270, -20]] },
   { von: 'sonnensteine', nach: 'echaz-auen', ueber: [[-110, 205]] },
   // Die Alb hinauf und durch den Sattel, dem Albweg nach.
-  { von: 'echaz-auen', nach: 'savanne', ueber: [[-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-203, 1300], [-200, 1590], [-200, 1880]] },
+  { von: 'echaz-auen', nach: 'savanne', ueber: [[-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-200, 1190], [-200, 1480]] },
   // Durch die Pässe zu den Ländern im Westen, Norden und Osten, den Wegen nach (`kranz.ts`).
   { von: 'buchenwald', nach: 'bambusberge', ueber: [[-320, -262], [-420, -345], [-600, -300], [-790, -250], [-960, -240]] },
   { von: 'stadt', nach: 'regenwald', ueber: [[0, -430], [34, -760], [40, -1000]] },

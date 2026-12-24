@@ -58,9 +58,9 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   landschaft('streuobstwiese', 'umland', [140, 76], [[132, 80], [112, 84], [148, 72]]),
   // Am Fuß des Bergs beim Schild.
   landschaft('achalm', 'umland', [470, 640], [[430, 512], [452, 516], [414, 516]]),
-  // Ferne: Südlich von 1488 m kann nicht gebaut werden, ein Platz genügt.
-  landschaft('albpass', 'fern', [-200, 1780], [[-192, 1612]]),
-  landschaft('savanne', 'fern', [-168, 2112], [[-178, 2118]]),
+  // Ferne: ein Platz je Land.
+  landschaft('albpass', 'fern', [-200, 1780], [[-192, 1612]], 'savanne'),
+  landschaft('savanne', 'fern', [-168, 2112], [[-178, 2118]], 'savanne'),
   // Beim Rastplatz oberhalb der Westschlucht, Blick in die Berge.
   landschaft('bambusberge', 'bambus', [-920, 2370], [[-852, 2420]], 'bambus'),
   // Am Forscherlager, Blick zur ersten Hängebrücke.

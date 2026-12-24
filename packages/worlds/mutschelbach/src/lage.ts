@@ -17,8 +17,8 @@ export type LandId = 'savanne' | 'bambus' | 'regen' | 'wueste';
 export const HIER: Lage = { dx: 0, dz: 0, q: 0 };
 
 export const LAGEN: Readonly<Record<LandId, Lage>> = {
-  // Die Savanne bleibt im Süden hinter dem Albpass, die Bambusberge liegen im Westen, die Wüste im Osten.
-  savanne: HIER,
+  // Die Savanne rückt im Süden an die Stadt heran, gleich hinter den Albpass; die Bambusberge liegen im Westen, die Wüste im Osten.
+  savanne: { dx: 0, dz: -400, q: 0 },
   bambus: { dx: -420, dz: -2660, q: 0 },
   // Eine Vierteldrehung: Der Westeingang zeigt nach Süden zur Stadt.
   regen: { dx: -2380, dz: -820, q: 1 },

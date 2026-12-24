@@ -89,6 +89,11 @@ export const STADTPLAN: KartenBlatt = {
   orte: KARTE_ORTE,
 };
 
+const punktSavanne = (id: string, p: { x: number; z: number }) => {
+  const [x, z] = toWelt(LAGEN.savanne, p.x, p.z);
+  return { id, kind: 'target' as const, x, z };
+};
+
 /** Kante des Blatts vom fernen Land: quadratisch wie der Stadtplan. */
 const BLATT = FERN_GEBIET.z1 - FERN_GEBIET.z0;
 const BLATT_X = (FERN_GEBIET.x0 + FERN_GEBIET.x1 - BLATT) / 2;
@@ -101,18 +106,18 @@ export const FERNPLAN: KartenBlatt = {
   hinweis: 'Grau: Albpass, gelb: Savanne, blau: Wasserloch, braun: Albweg. Kreuz: Pass, Wasserloch und Affenfelsen, Stern: deine Party.',
   grenzen: { minX: BLATT_X, maxX: BLATT_X + BLATT, minZ: FERN_GEBIET.z0, maxZ: FERN_GEBIET.z1 },
   gebiete: [
-    { x0: FERN_GEBIET.x0, z0: FERN_GEBIET.z0, x1: FERN_GEBIET.x1, z1: 1800, color: '#8f968c', name: 'Albpass' },
-    { x0: FERN_GEBIET.x0, z0: 1800, x1: FERN_GEBIET.x1, z1: FERN_GEBIET.z1, color: '#d9b462', name: 'Savanne' },
-    { x0: WASSERLOCH.x - 32, z0: WASSERLOCH.z - 32, x1: WASSERLOCH.x + 32, z1: WASSERLOCH.z + 32, color: '#4fa8d6', name: 'Wasserloch' },
+    { x0: FERN_GEBIET.x0, z0: FERN_GEBIET.z0, x1: FERN_GEBIET.x1, z1: 1800 + LAGEN.savanne.dz, color: '#8f968c', name: 'Albpass' },
+    { x0: FERN_GEBIET.x0, z0: 1800 + LAGEN.savanne.dz, x1: FERN_GEBIET.x1, z1: FERN_GEBIET.z1, color: '#d9b462', name: 'Savanne' },
+    { ...rectWelt(LAGEN.savanne, { x0: WASSERLOCH.x - 32, z0: WASSERLOCH.z - 32, x1: WASSERLOCH.x + 32, z1: WASSERLOCH.z + 32 }), color: '#4fa8d6', name: 'Wasserloch' },
     ...ALBWEG.slice(1).flatMap(([x, z], i) => {
       const [vx, vz] = ALBWEG[i]!;
       return z > FERN_GEBIET.z0 ? [{ x0: Math.min(x, vx) - 6, z0: Math.max(vz, FERN_GEBIET.z0), x1: Math.max(x, vx) + 6, z1: z, color: '#a0743c', name: 'Albweg' }] : [];
     }),
   ],
   orte: [
-    { id: 'fern-pass', kind: 'target', x: -200, z: 1590 },
-    { id: 'fern-wasserloch', kind: 'target', x: WASSERLOCH.x, z: WASSERLOCH.z },
-    { id: 'fern-affenfelsen', kind: 'target', x: AFFENFELSEN.x, z: AFFENFELSEN.z },
+    punktSavanne('fern-pass', { x: -200, z: 1590 }),
+    punktSavanne('fern-wasserloch', WASSERLOCH),
+    punktSavanne('fern-affenfelsen', AFFENFELSEN),
   ],
 };
 
