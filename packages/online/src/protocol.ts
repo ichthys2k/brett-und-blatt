@@ -120,6 +120,8 @@ export interface OpenRoomListing {
   hub?: string;
   /** Prüfsumme eines aktiven Anki-Kartensets (falls Raum benutzerdefinierte Karten nutzt) */
   cardCatalogChecksum?: string;
+  /** Der Tisch weicht vom Standard ab (Regeln, Lernstoff, Zeit, Runden); „Mit anderen spielen“ setzt dort niemanden dazu. */
+  custom?: true;
   /** Tischrunde in Mutschelbach: an welchem Tisch welcher Stadt sie sitzt. */
   table?: TableSeat;
 }

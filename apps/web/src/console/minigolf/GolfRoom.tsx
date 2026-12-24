@@ -4,6 +4,7 @@ import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GAME_SERVER, useRoomConnection } from '../../lib/online';
 import { navigate, pageAddress, paths } from '../../lib/router';
+import { useBringParty } from '../../lib/partyBring';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { useWorldPeople } from '../welten/worldPeople';
@@ -40,6 +41,7 @@ export function GolfRoom({ code, extraMenu }: { code: string; extraMenu: WorldMe
   }, []);
   const [roomState, connection] = useRoomConnection(code, profile);
   const people = useWorldPeople({ roomState, connection });
+  useBringParty(code, roomState, 'minigolf');
   const you = roomState?.you ?? null;
   const onLeave = useCallback(() => {
     connection?.leave();

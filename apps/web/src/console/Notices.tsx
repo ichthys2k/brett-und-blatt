@@ -8,6 +8,7 @@ import { checkNotice, type RewardNotice } from '../lib/rewards';
 import { loadQuests, onQuestCompleted, questDefsNow, takeCompletedQuests } from '../lib/questStore';
 import { navigate, paths, useRoute } from '../lib/router';
 import { dismissStorageFull, useStorageFull } from '../lib/storageFull';
+import { FriendInvites } from './FriendInvites';
 
 /** Höchstens so viele Meldungen gleichzeitig; weitere warten, bis eine geschlossen ist. */
 export const NOTICES_MAX = 3;
@@ -17,6 +18,9 @@ const REWARD_ROUTES = new Set(['menu', 'home', 'pass']);
 
 /** Routen, auf denen der Hinweis auf Backzeit für Missionen erscheint (nie mitten in einer Partie, nicht im Dorf selbst). */
 const MISSION_ROUTES = new Set(['menu', 'home', 'pass', 'redeem', 'connect']);
+
+/** Keine Einladungen mitten in einer Partie, an einem Tisch oder auf Bildschirmen für alle. */
+const NO_INVITE_ROUTES = new Set(['play', 'room', 'display', 'tournament', 'tournamentBeamer', 'tournamentEmbed', 'series', 'seriesEmbed']);
 
 /** Sagt eine neu erschienene Meldung einmal an (Screenreader), ohne den Fokus zu nehmen. */
 function useAnnounceOnce(text: string | null) {
@@ -174,6 +178,7 @@ export function ConsoleNotices() {
 
   return (
     <div className="kns-notices" role="region" aria-label={t('console.notice.region')}>
+      {!NO_INVITE_ROUTES.has(route.name) && <FriendInvites />}
       {notices.slice(0, NOTICES_MAX)}
     </div>
   );

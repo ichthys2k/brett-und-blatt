@@ -1,3 +1,4 @@
+import { BAMBUS_GEBIET, bambusHoehe } from './bambus';
 import { valueNoise } from './rng';
 import { NEBEN_AB_X, WELT_R } from './spec';
 
@@ -22,20 +23,27 @@ export interface Rechteck {
 export const ALT_GRENZE = WELT_R - 20;
 /** Begehbares Gebiet südlich der alten Welt: Alb, Pass und Savanne. */
 export const FERN_GEBIET: Rechteck = { x0: -740, z0: ALT_GRENZE, x1: 340, z1: 2940 };
+/** Alle begehbaren Rechtecke südlich und südwestlich der alten Welt: dazu die Bambusberge (#2385). */
+export const FERN_GEBIETE: readonly Rechteck[] = [FERN_GEBIET, BAMBUS_GEBIET];
 /** So weit über das Gebiet hinaus wird Gelände gezeichnet. */
 export const FERN_SAUM = 400;
 
-export const inFerne = (x: number, z: number): boolean => z > FERN_GEBIET.z0 && z <= FERN_GEBIET.z1 && x >= FERN_GEBIET.x0 && x <= FERN_GEBIET.x1;
+const liegtIn = (r: Rechteck, x: number, z: number): boolean => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+export const inFerne = (x: number, z: number): boolean => z > FERN_GEBIET.z0 && FERN_GEBIETE.some((r) => liegtIn(r, x, z));
 
 /** Der nächste Punkt der begehbaren Welt (altes Quadrat und fernes Land). */
 export function begrenze(x: number, z: number): [number, number] {
   // Die Nebenwelten (#2258) weit im Osten halten mit eigenen Wänden.
   if (x >= NEBEN_AB_X) return [x, z];
   if (inFerne(x, z)) return [x, z];
-  const in1 = (r: Rechteck): [number, number] => [Math.max(r.x0, Math.min(r.x1, x)), Math.max(r.z0, Math.min(r.z1, z))];
-  const alt = in1({ x0: -ALT_GRENZE, z0: -ALT_GRENZE, x1: ALT_GRENZE, z1: ALT_GRENZE });
-  const fern = in1(FERN_GEBIET);
-  return Math.hypot(alt[0] - x, alt[1] - z) <= Math.hypot(fern[0] - x, fern[1] - z) ? alt : fern;
+  let best: [number, number] = [x, z];
+  let weit = Infinity;
+  for (const r of [{ x0: -ALT_GRENZE, z0: -ALT_GRENZE, x1: ALT_GRENZE, z1: ALT_GRENZE }, ...FERN_GEBIETE]) {
+    const p: [number, number] = [Math.max(r.x0, Math.min(r.x1, x)), Math.max(r.z0, Math.min(r.z1, z))];
+    const d = Math.hypot(p[0] - x, p[1] - z);
+    if (d < weit) [best, weit] = [p, d];
+  }
+  return best;
 }
 
 /** Der Albweg: von der Brücke über die Echaz die Alb hinauf, durch den Sattel und hinunter ans Wasserloch. */
@@ -110,6 +118,11 @@ function smooth(a: number, b: number, v: number): number {
 /** Höhe im fernen Land aus der Höhe `h` der alten Formel; bis `FERN_AB` genau `h`. */
 export function fernHoehe(seed: number, x: number, z: number, h: number): number {
   if (z <= FERN_AB) return h;
+  return bambusHoehe(seed, x, z, savannenHoehe(seed, x, z, h));
+}
+
+/** Albpass und Savannenkessel. */
+function savannenHoehe(seed: number, x: number, z: number, h: number): number {
   const dx = Math.max(KERN.x0 - x, 0, x - KERN.x1);
   // Nach Norden zum Pass läuft der Hang flach aus, ringsum ist er steil.
   const dz = z < KERN.z0 ? (KERN.z0 - z) * 0.4 : Math.max(0, z - KERN.z1);

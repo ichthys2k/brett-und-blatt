@@ -24,7 +24,8 @@ import { LinkDialog } from './LinkDialog';
 import { loadClasses, openClassRoom } from '../lib/classes';
 import { loadMyClubs, loadOrgs, openOrgRoom } from '../lib/orgServer';
 import { roomOptions } from '../lib/roomOptions';
-import { createRoom, GAME_SERVER, onlineErrorKey } from '../lib/online';
+import { createRoom, fetchOpenRooms, GAME_SERVER, onlineErrorKey } from '../lib/online';
+import { fittingRoom } from '../lib/quickMatch';
 import { storage } from '../lib/storage';
 import { canHostTournament } from '../lib/useTournamentDraft';
 import { setPendingRoomGame } from '../lib/pendingRoomGame';
@@ -190,6 +191,23 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
       setOnlineBusy(false);
     }
   };
+  // „Mit anderen spielen“: an einen passenden offenen Tisch setzen, sonst einen neuen mit Standard-Einstellung öffnen.
+  const playWithOthers = async () => {
+    setOnlineBusy(true);
+    setOnlineError(null);
+    try {
+      // Ohne Liste (Störung) eröffnet man eben selbst; ein Fehler dabei wird gemeldet.
+      const table = fittingRoom(await fetchOpenRooms().catch(() => []), info.id);
+      if (table) return navigate(paths.room(table.code));
+      const code = await createRoom({ isPublic: true });
+      setPendingRoomGame(code, info.id, undefined, undefined, undefined, { invite: true });
+      navigate(paths.room(code));
+    } catch (e) {
+      setOnlineError(t(onlineErrorKey(e)));
+    } finally {
+      setOnlineBusy(false);
+    }
+  };
   // Raum nur für eine Klasse: erscheint unter „Offene Räume der Klasse“, nicht in der öffentlichen Liste.
   const createGroupOnline = async (groupCode: string, kind: 'class' | 'club' = 'class') => {
     setOnlineBusy(true);
@@ -265,6 +283,16 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             </KnsBanner>
           )}
 
+          {/* Spiele mit Leitungsplatz gibt es nur an privaten Tischen (#2297). */}
+          {canOnline && !info.hostSeat && (
+            <button type="button" className="kns-action kns-action-primary" data-kns-id="online-others" disabled={onlineBusy} onClick={() => void playWithOthers()}>
+              <span className="kns-action-label">
+                <Icon name="globus" size={22} /> {t('console.game.others')}
+              </span>
+              <span className="kns-action-sub">{t('console.game.othersSub')}</span>
+            </button>
+          )}
+
           {info.daily && (
             <button type="button" className="kns-action" data-kns-id="daily" onClick={() => void startDaily()}>
               <span className="kns-action-label">
@@ -329,6 +357,15 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
               <span className="kns-action-sub">{t('rank.openHint')}</span>
             </button>
           )}
+
+          {game.ui.lessons?.map((set) => (
+            <button key={set.id} type="button" className="kns-action" data-kns-id={`lesson-${set.id}`} onClick={() => navigate(paths.setup(info.id, { einstieg: set.id }))}>
+              <span className="kns-action-label">
+                <Icon name="buch" size={22} /> {set.title}
+              </span>
+              <span className="kns-action-sub">{set.hint}</span>
+            </button>
+          ))}
 
           <button ref={howtoRef} type="button" className="kns-action" data-kns-id="howto" aria-expanded={panel === 'howto'} onClick={() => open('howto')}>
             <span className="kns-action-label">

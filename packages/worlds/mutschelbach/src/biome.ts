@@ -8,6 +8,7 @@
 import type { KenneyPlacement, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Landschaft, Wirkung, ZierWesen } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
+import { HAENGEBRUECKEN, HB, SCHLUCHT, bambusWegDistance } from './bambus';
 import { albwegDistance } from './ferne';
 import { ACHALM, aufLandstrasse, burgwegDistance, echazDistance } from './geografie';
 import { WASSER_Y } from './relief';
@@ -64,7 +65,7 @@ export interface Ort {
 export interface Biom {
   landschaft: Landschaft;
   /** Bodenfarbe (RGB 0..255), die Wiese, Acker und Fels zur Mitte hin annehmen; `staerke` 0..1. */
-  boden: { farbe: readonly [number, number, number]; staerke: number };
+  boden: { farbe: readonly [number, number, number]; staerke: number; felsBleibt?: boolean };
   schichten: readonly Schicht[];
   orte: readonly Ort[];
   /** Schilder mit dem Namen der Landschaft, zwei Pfosten stehen darunter. */
@@ -88,6 +89,8 @@ export interface BiomInhalt {
 export function gesperrt(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
   if (echazDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
+  if (bambusWegDistance(x, z) < 4) return true;
+  if (Math.abs(x - SCHLUCHT.x) < HB.lang + 5 && HAENGEBRUECKEN.some((bz) => Math.abs(z - bz) < 6)) return true;
   for (const d of [-5, 0, 5]) if (aufLandstrasse(x + d, z) || aufLandstrasse(x, z + d)) return true;
   return Math.hypot(x - ACHALM.x, z - ACHALM.z) < 20;
 }

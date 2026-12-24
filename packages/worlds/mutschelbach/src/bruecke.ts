@@ -1,3 +1,4 @@
+import { haengeHoehe } from './bambus';
 import { WASSERLOCH } from './ferne';
 import { WASSER_Y, type Relief } from './relief';
 import { WELT_R, type WeltTeil } from './spec';
@@ -48,7 +49,7 @@ export function brueckenHoehe(x: number, z: number): number | null {
 /** Höhe, auf der man beim einfachen Gehen (ohne Physik) steht: Gelände oder Brücke. */
 export function standHoehe(relief: Pick<Relief, 'y' | 'ohneBruecke'>, x: number, z: number): number {
   const boden = relief.y(x, z);
-  const oben = relief.ohneBruecke ? null : brueckenHoehe(x, z);
+  const oben = (relief.ohneBruecke ? null : brueckenHoehe(x, z)) ?? haengeHoehe(x, z);
   return oben === null ? boden : Math.max(boden, oben);
 }
 

@@ -1252,6 +1252,16 @@ describe('Offene Spiele (publicListing)', () => {
     expect(env.room.publicListing()).not.toBeNull();
   });
 
+  it('meldet Abweichungen vom Standard als „custom“', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    anna.hello();
+    anna.send({ type: 'setGame', gameId: 'tic-tac-toe' });
+    expect(env.room.publicListing()?.custom).toBeUndefined();
+    anna.send({ type: 'setTime', time: 'fast' });
+    expect(env.room.publicListing()?.custom).toBe(true);
+  });
+
   it('übernimmt cardCatalogChecksum ins publicListing, wenn Optionen ein Kartenset enthalten', () => {
     const env = setup();
     const anna = env.client('anna');
