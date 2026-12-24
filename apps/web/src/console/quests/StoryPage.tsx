@@ -161,6 +161,17 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
   const chosen = step.choice ? chosenOption(chapter, state, step.choice.id) : null;
   const reply = step.choice?.options.find((o) => o.value === chosen)?.reply;
 
+  // Nach einer Antwort oder einem neuen Zustand wird die Eingabe neu gebaut und der Fokus fiele auf die Seite: zurück auf den
+  // ersten Knopf (Steuerkreuz und A), auch im Fenster über der Welt. Der Zahlenstrahl holt ihn sich selbst.
+  const box = useRef<HTMLDivElement>(null);
+  const taskId = task?.id;
+  useEffect(() => {
+    const el = box.current;
+    if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>('[role="slider"], button:not(:disabled)')?.focus({ preventScroll: true });
+    // Auf kleinen Bildschirmen steht man unten bei den Tasten: Die Rückmeldung zur Antwort soll zu sehen sein.
+    el?.querySelector('[role="status"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [attempt, done, taskId]);
+
   const proceed = (option?: string) => {
     if (option) onHold();
     saveStory(completeStep(chapter, loadStory(), step.id, Date.now(), option));
@@ -179,44 +190,46 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
 
   return (
     <KnsSection className="kns-story-card" title={step.title}>
-      <Lines lines={visibleLines(chapter, state, step.lines)} />
-      {note && (
-        <p className="kns-story-note" data-right={note.right} role="status">
-          {note.right ? '✓ ' : '💡 '}
-          <MathText text={note.text} />
-        </p>
-      )}
-      {done ? (
-        <>
-          {reply && <Lines lines={[{ speaker: chapter.giver, text: reply }]} />}
-          <Lines lines={visibleLines(chapter, state, step.outro)} />
-          <KnsButton variant="primary" size="l" onClick={onNext}>
+      <div ref={box} className="kns-story-step">
+        <Lines lines={visibleLines(chapter, state, step.lines)} />
+        {note && (
+          <p className="kns-story-note" data-right={note.right} role="status">
+            {note.right ? '✓ ' : '💡 '}
+            <MathText text={note.text} />
+          </p>
+        )}
+        {done ? (
+          <>
+            {reply && <Lines lines={[{ speaker: chapter.giver, text: reply }]} />}
+            <Lines lines={visibleLines(chapter, state, step.outro)} />
+            <KnsButton variant="primary" size="l" onClick={onNext}>
+              {t('story.next')}
+            </KnsButton>
+          </>
+        ) : task ? (
+          <div className="kns-story-task" key={`${task.id}:${attempt}`}>
+            <p className="kns-story-prompt">
+              <MathText text={task.prompt} />
+            </p>
+            <AnswerInput tool={task.tool} numeric onSubmit={answer} />
+          </div>
+        ) : step.choice ? (
+          <>
+            <p className="kns-story-prompt">{step.choice.question}</p>
+            <div className="kns-story-choices">
+              {step.choice.options.map((o) => (
+                <KnsButton key={o.value} size="l" onClick={() => proceed(o.value)}>
+                  {o.label}
+                </KnsButton>
+              ))}
+            </div>
+          </>
+        ) : (
+          <KnsButton variant="primary" size="l" onClick={() => proceed()}>
             {t('story.next')}
           </KnsButton>
-        </>
-      ) : task ? (
-        <div className="kns-story-task" key={`${task.id}:${attempt}`}>
-          <p className="kns-story-prompt">
-            <MathText text={task.prompt} />
-          </p>
-          <AnswerInput tool={task.tool} numeric onSubmit={answer} />
-        </div>
-      ) : step.choice ? (
-        <>
-          <p className="kns-story-prompt">{step.choice.question}</p>
-          <div className="kns-story-choices">
-            {step.choice.options.map((o) => (
-              <KnsButton key={o.value} size="l" onClick={() => proceed(o.value)}>
-                {o.label}
-              </KnsButton>
-            ))}
-          </div>
-        </>
-      ) : (
-        <KnsButton variant="primary" size="l" onClick={() => proceed()}>
-          {t('story.next')}
-        </KnsButton>
-      )}
+        )}
+      </div>
     </KnsSection>
   );
 }

@@ -133,8 +133,9 @@ Etappe 1: Kapitel als Text im Quest-Buch, Seite „Geschichten“ (`?seite=gesch
 - **Fünf Stellen** (Baumeister Biber, Mühlrad, Pegel, Schieber, Bäckerin Gans nach dem Finale): in der Nähe ein Band mit Knopf (`E`, Controller, Finger), das dieselbe Schritt-Ansicht (`StepStage`) als Fenster über der Welt öffnet. Ansehen und Ansprechen melden `muehle:biber`, `muehle:rad`, `muehle:pegel`, `muehle:schieber`.
 - **Wegweiser:** gelbe Zeichen über den Stellen mit offenem Schritt, Zielpunkte auf der Minikarte, nächster Schritt unter der Ortsanzeige, Schnellreise „Mühle an der Echaz“. Bei ausgeblendetem Quest-Buch entfallen Zeichen und Zeile.
 - **Folge:** Das Rad steht bis zum Finale still und dreht sich danach, mit Festwimpeln; nur für die eigene Person, nichts davon geht an Server oder Raum. Bei „Bewegung reduzieren“ steht das Rad.
+- **VR:** Das Haus läuft in den Zellen der Stadt mit, Biber und Gans sind Klotzfiguren im Netz der Bauten (eine Spielfigur wären rund 50 Zeichenaufrufe je Auge), es schwebt nur ein Zeichen. Gemessen 24.12.2026 an neun Stellen um die Mühle: höchstens 77 Aufrufe und 58 000 Dreiecke je Auge (ohne Mühle 73 und 55 000; mit Spielfiguren waren es bis 204). Ein Knopf an der Mühle beendet wie an anderen Orten die VR-Sitzung und öffnet das Fenster.
 - **Trennung:** Das Welt-Paket kennt kein Quest-Paket; `apps/web/src/lib/muehleWelt.ts` (Schritt → Stelle), `console/welten/useMuehle.ts` und `MuehleFenster.tsx` verbinden beides. Einstieg aus dem Quest-Buch mit „Zur Welt ›“.
-- **Offen:** Quest-Anzeige im HUD (`QuestChip`) fehlt, weil sie im HUD von Mutschelbach im Querformat am Handy keinen Platz hat (HUD 8); VR ist nicht geprüft.
+- **Offen:** Quest-Anzeige im HUD (`QuestChip`) fehlt, weil sie im HUD von Mutschelbach im Querformat am Handy keinen Platz hat (HUD 8). VR ist nur im Quest-3-Nachbau gemessen, nicht auf der Brille.
 
 ## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)
 

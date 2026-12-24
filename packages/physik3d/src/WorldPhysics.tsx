@@ -207,11 +207,12 @@ export class WorldPhysicsSimulation {
     this.sections = options.sections ?? null;
     this.streamSections(spawn[0], spawn[2], true);
 
-    // Bewegte Plattformen (kinematisch).
+    // Bewegte Plattformen: feste Körper, die jeder Schritt versetzt. Auf einem kinematischen Körper löst der Charakter-Kontroller
+    // die Gehbewegung fast zu null auf – mitfahren ging, auf der Plattform laufen nicht.
     for (const p of options.platforms ?? []) {
       const startPos = sampleMovingPlatform(p, 0);
       const body = this.world.createRigidBody(
-        RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(startPos[0], startPos[1], startPos[2]),
+        RAPIER.RigidBodyDesc.fixed().setTranslation(startPos[0], startPos[1], startPos[2]),
       );
       const col = this.world.createCollider(
         RAPIER.ColliderDesc.cuboid(Math.max(1e-4, p.size[0] / 2), Math.max(1e-4, p.size[1] / 2), Math.max(1e-4, p.size[2] / 2)),

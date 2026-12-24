@@ -18,7 +18,7 @@ describe('Die Mühle in der Welt (#2452)', () => {
     expect(millPlaceInfo(leer, 'rad', 0).knopf).toBeUndefined();
     const nachher = applyStoryWorldEvent([MILL_CHAPTER], leer, 'muehle:biber', 1);
     expect(millWorldState(nachher, 1).ziele).toEqual(['rad', 'pegel', 'schieber']);
-    expect(millWorldState(nachher, 1).hinweis).toContain('Mühlrad');
+    expect(millWorldState(nachher, 1).hinweis).toBe('Mühle: zum Rad (1 von 8)');
   });
 
   it('dreht nach dem Finale das Rad und holt die Bäckerin, mit Besuch eine Woche später', () => {

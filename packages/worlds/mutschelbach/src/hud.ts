@@ -17,6 +17,8 @@ export const MUTSCHEL_HUD: HudSpec = {
     { id: 'sprint', label: 'Rennen', verb: 'Rennen', icon: { kind: 'glyph', name: 'vorspulen' }, group: 'use', worldInput: 'sprint' },
     // Benutzen: Tisch, Portal oder Ort in der Nähe (steht im Ereignisband und im Panel).
     { id: 'benutzen', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'hand' }, group: 'use', prompt: true },
+    // Der zweite Knopf der Ortstafel, etwa „Andere Pflanze“ am leeren Beet.
+    { id: 'wahl', label: 'Zweite Wahl', verb: 'Zweite Wahl', icon: { kind: 'glyph', name: 'pfeil-lang' }, group: 'use' },
     // Ansicht: Ich, normal, weit (Taste C, Steuerkreuz hoch); Mausrad und zwei Finger zoomen stufenlos.
     { id: 'mode', label: 'Ansicht', verb: 'Ansicht', icon: { kind: 'glyph', name: 'kamera' }, group: 'view' },
     // Nur im Wasser (Modus „schwimmen“): hinunter mit der Duck-Taste, hinauf mit Springen.
@@ -29,6 +31,12 @@ export const MUTSCHEL_HUD: HudSpec = {
   ],
   bindings: [
     { action: 'benutzen', device: 'keyboard', input: 'key:KeyE' },
+    { action: 'wahl', device: 'keyboard', input: 'key:KeyR' },
+    { action: 'wahl', device: 'gamepad', input: 'pad:dpad-right' },
+    // Am Touch tippt man den Knopf in der Ortstafel, in der Brille steht er unter „Mehr“.
+    { action: 'wahl', device: 'touch', input: 'touch:action-b' },
+    { action: 'wahl', device: 'xr-controller', input: 'xr:b' },
+    { action: 'wahl', device: 'xr-hand', input: 'hand:pinch-left' },
     { action: 'sprint', device: 'keyboard', input: 'key:ShiftLeft' },
     { action: 'sprint', device: 'gamepad', input: 'pad:l3' },
     { action: 'tauchen', device: 'keyboard', input: 'key:KeyZ', modes: ['schwimmen'] },

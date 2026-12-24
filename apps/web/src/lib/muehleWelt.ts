@@ -29,6 +29,9 @@ export const STEP_STATION: Readonly<Record<string, MuehleStation>> = {
   besuch: 'gans',
 };
 
+/** Kurzes Ziel für die Ortsanzeige: Unter dem Ortsnamen ist nur Platz für eine schmale Zeile. */
+const GOAL: Readonly<Record<MuehleStation, string>> = { biber: 'zu Biber', rad: 'zum Rad', pegel: 'zum Pegel', schieber: 'zum Schieber', gans: 'zu Gans' };
+
 const BUTTON: Readonly<Record<StoryStep['kind'], string>> = { talk: 'Reden', explore: 'Ansehen', task: 'Aufgabe ansehen', finale: 'Schieber stellen', revisit: 'Reden' };
 
 export interface MillWorldState {
@@ -50,7 +53,7 @@ export function millWorldState(state: StoryFacts, now: number): MillWorldState {
   const ziele = [...new Set(open.map((s) => STEP_STATION[s.id]!))];
   const next = open[0];
   const { done, total } = chapterProgress(MILL_CHAPTER, state);
-  const hinweis = chapterStarted(MILL_CHAPTER, state) && next ? `Mühle: ${next.title} (${done} von ${total})` : undefined;
+  const hinweis = chapterStarted(MILL_CHAPTER, state) && next ? `Mühle: ${GOAL[STEP_STATION[next.id]!]} (${done} von ${total})` : undefined;
   return { offen, gans: offen, ziele, ...(hinweis ? { hinweis } : {}) };
 }
 

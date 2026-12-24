@@ -5622,6 +5622,7 @@
 :root[data-shell='console'] .kns-story,
 :root[data-shell='console'] .kns-story-stage,
 :root[data-shell='console'] .kns-story-card .kns-section-body,
+:root[data-shell='console'] .kns-story-step,
 :root[data-shell='console'] .kns-story-lines,
 :root[data-shell='console'] .kns-story-task {
   display: flex;
