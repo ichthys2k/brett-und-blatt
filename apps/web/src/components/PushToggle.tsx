@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { t } from '../i18n';
+import { useFeature } from '../lib/features';
 import { disablePush, enablePush, pushAvailability, type PushSubscribeMessage } from '../lib/push';
 import { paths } from '../lib/router';
 import { Button } from './controls';
@@ -28,7 +29,8 @@ export function PushToggle({
 }) {
   const [problem, setProblem] = useState<'denied' | 'error' | null>(null);
   const [busy, setBusy] = useState(false);
-  const availability = pushAvailability();
+  const hints = useFeature('push-hinweise');
+  const availability = hints ? pushAvailability() : 'hidden';
   if (availability === 'hidden') return null;
 
   const turnOn = async () => {

@@ -20,7 +20,8 @@ describe('Datenschutz: Hinweise aufs Gerät', () => {
   });
 
   it('erscheint nur, wenn die Funktion sichtbar ist', () => {
-    expect(source).toContain('{PUSH_PUBLIC_KEY && <PushPrivacy />}');
+    expect(source).toContain('{PUSH_PUBLIC_KEY && pushHints && <PushPrivacy />}');
+    expect(source).toContain("useFeature('push-hinweise')");
   });
 
   it('die genannten Fristen und Grenzen stimmen mit dem Code überein', () => {
