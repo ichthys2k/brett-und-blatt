@@ -1,6 +1,7 @@
 import { DECK_STYLE_CHOICES, type GameEvent, type SeatId } from '@brett-und-blatt/engine';
 import { useElementSize, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lessonSets } from '../lessons';
 import { handLabel, HAND_TYPES, HANDS } from '../cards';
 import { BOSS_REROLL_PRICE, BOSSES, courtierFor, DECKS, levelTarget, STAKES, TAGS, TOOL_PRICE } from '../content';
 import type { DropLine } from '../drops';
@@ -230,7 +231,7 @@ function Btn({ children, onClick, disabled, primary, hint, label }: { children: 
 
 // ---------------------------------------------------------------- Brett
 
-function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: BoardProps<SorterState, SorterMove>) {
+function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, practice }: BoardProps<SorterState, SorterMove>) {
   const [ref, size] = useElementSize<HTMLDivElement>();
   const seat = viewer === 'spectator' ? null : viewer;
   const run = seat === null ? null : (view.runs[seat] ?? null);
@@ -368,14 +369,15 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
   const localSeats = useRef(new Set<number>());
   if (seat !== null) localSeats.current.add(seat);
   useEffect(() => {
-    if (seat !== null) discover(view, seat);
-  }, [view, seat]);
+    // Im Einstieg (#2384) wird nichts gesammelt oder gesichert.
+    if (seat !== null && !practice) discover(view, seat);
+  }, [view, seat, practice]);
   // Abgleich mit der Sicherung (W-018): beim Öffnen, am Ende jedes Hoftags und nach der Partie.
   const level = run?.level;
   const finished = !!view.winners;
   useEffect(() => {
-    scheduleSync(level === undefined ? 500 : 1500);
-  }, [level, finished]);
+    if (!practice) scheduleSync(level === undefined ? 500 : 1500);
+  }, [level, finished, practice]);
   useEffect(() => {
     if (!view.winners) return;
     const fresh = award(view, [...localSeats.current]);
@@ -1551,6 +1553,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 
 export const gameUi: GameUi<SorterState, SorterMove> = {
   Board,
+  lessons: lessonSets,
   SeatSymbol,
   album: albumSpec as GameUi<SorterState, SorterMove>['album'],
   // Alle spielen parallel: nur die eigenen Klänge (#116).

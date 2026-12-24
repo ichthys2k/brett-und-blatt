@@ -7,6 +7,7 @@ import { answerSpeechParts, CardInspectProvider, GridBoard, LearnPicker, math, Q
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LEARN_MIN, AUGMENTS, BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, RANK_MIN_ROUND, SHOP_SIZE, abilityText, type ItemId } from '../data';
 import { GUIDE_STEPS, restartGuide, useGuide } from './guide';
+import { lessonSets } from '../lessons';
 import { describeMove, spotName } from '../describe';
 import { actionProblem, takeTarget, type PlanAction, type Spot, type TafelrundeMove } from '../rules';
 import type { FightView, Offer, OwnUnit, TafelrundeView } from '../view';
@@ -311,7 +312,7 @@ function ShopCard({ view, offer, slot, onBuy, hinted }: { view: TafelrundeView; 
   );
 }
 
-function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout, systemDueAt }: Props & { size: { width: number; height: number }; onScout: (seat: SeatId) => void }) {
+function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout, systemDueAt, practice }: Props & { size: { width: number; height: number }; onScout: (seat: SeatId) => void }) {
   const own = view.own!;
   const inspect = useInspect();
   const open = legalMoves.length > 0;
@@ -321,7 +322,9 @@ function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout
   /** Die Frage ist vertagt bzw. die Auflösung gelesen. */
   const [learnClosed, setLearnClosed] = useState<string | null>(null);
   const countdown = useCountdown(view.planMs, `${view.round}`, systemDueAt ?? null);
-  const guide = useGuide();
+  const ownGuide = useGuide();
+  // Im Einstieg (#2384) erklärt die Lektion; die Führung der ersten Runde bleibt für die echte Partie.
+  const guide = practice ? { ...ownGuide, step: null } : ownGuide;
   const guideBox = useRef<HTMLElement>(null);
   const { inputSource } = useInputSource();
   // Steuerkreuz und Tastatur: Jeder neue Hinweis holt sich den Fokus auf „Weiter“.
@@ -900,6 +903,8 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 }
 
 export const gameUi: GameUi<TafelrundeView, TafelrundeMove> = {
+  // Die Lektionen bauen volle Spielstände; die App zeigt davon die Sicht (#2384).
+  lessons: lessonSets,
   Board,
   SeatSymbol,
   helpActions: [{ label: 'Führung erneut zeigen', run: restartGuide }],

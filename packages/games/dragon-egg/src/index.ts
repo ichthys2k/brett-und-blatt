@@ -15,7 +15,7 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
     {
       id: 'path',
       label: 'Abenteuer',
-      description: 'Im Turm der Eule ist jede Karte eine Rechnung, die du selbst ausrechnest (Probe für Klasse 5 und 6). Er wird nicht gespeichert.',
+      description: 'Im Turm der Eule ist jede Karte eine Rechnung, die du selbst ausrechnest (Klasse 1 bis 6, jede Person wählt ihre). Er wird nicht gespeichert.',
       choices: [
         { value: '', label: 'Weg zum Drachenei' },
         { value: 'tower', label: 'Turm der Eule (Mathe)' },
@@ -40,7 +40,7 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
     {
       id: 'tatendrang',
       label: 'Tatendrang',
-      description: 'Mit Aufgaben beginnt jede Runde mit einem Tatendrang weniger. Bis zu zwei Aufgaben laden nach: leicht +1, knifflig +2. Gilt für neue Läufe.',
+      description: 'Mit Aufgaben beginnt jede Runde mit einem Tatendrang weniger. Bis zu zwei Aufgaben laden nach: leicht +1, knifflig +2. Gilt für neue Läufe. Wähle dazu ein Thema bei „Eigener Lernstoff“, sonst bleibt alles wie immer.',
       choices: [
         { value: '', label: 'Wie immer' },
         { value: 'aufgaben', label: 'Durch Aufgaben laden' },

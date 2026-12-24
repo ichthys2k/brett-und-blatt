@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react';
 import { createRoom, GAME_SERVER } from './online';
 import { figureForRoom } from './figureStore';
 import { setPendingRoomGame } from './pendingRoomGame';
-import { partyFollow, inDerStadt } from './partyFollow';
+import { partyFollow, partyHref, partyZiel, inDerStadt } from './partyFollow';
 import { navigate, paths } from './router';
 import { LOBBY_WORLD_ID } from './worlds';
 import { storage } from './storage';
@@ -224,10 +224,10 @@ class PartyService {
       const view = this.state.view;
       // Die Leitung ist schon im Raum (sie hat ihn angelegt); alle anderen folgen kurz danach.
       if (view && view.you !== view.leader) {
-        const href = message.world ? paths.worldRoom(message.world, message.room) : paths.room(message.room);
+        const href = partyHref(message.world, message.room);
         // Steht man gerade in der Stadt, entscheidet man selbst, ob man mitkommt (Paket D1, #2161); sonst folgt die Party still wie bisher.
         if (inDerStadt(window.location.hash, LOBBY_WORLD_ID)) {
-          window.setTimeout(() => partyFollow.set({ href, ankunft: message.world ? `portal-${message.world}` : null, ziel: message.world ? 'in eine Welt' : 'an einen Tisch' }), FOLLOW_DELAY_MS);
+          window.setTimeout(() => partyFollow.set({ href, ankunft: message.world ? `portal-${message.world}` : null, ziel: partyZiel(message.world) }), FOLLOW_DELAY_MS);
         } else window.setTimeout(() => navigate(href), FOLLOW_DELAY_MS);
       }
       return;

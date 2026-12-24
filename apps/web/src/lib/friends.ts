@@ -9,7 +9,7 @@
  */
 import { registerPassBlock } from '@brett-und-blatt/ui/sync';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { activeFriends, FRIEND_DEVICE, FRIEND_MAX, PRESENCE_EVERY_MS, mergeFriends, sameFriends, sanitizeFriends, sanitizeNote, type Friend, type Note, type Presence } from './friendsCore';
+import { activeFriends, FRIEND_DEVICE, FRIEND_MAX, INVITE_TTL_MS, PRESENCE_EVERY_MS, mergeFriends, sameFriends, sanitizeFriends, sanitizeNote, type Friend, type Invite, type Note, type Presence } from './friendsCore';
 import { friendKeys, newFriendId, newFriendSecret, openNote, sealNote } from './friendsCrypto';
 import { GAME_SERVER } from './online';
 import { joinPairing, openPairingPayload, pollPairing, sendPairingPayload, sessionCheck, startPairing, PairingError, type PairingSession } from './pairing';
@@ -20,6 +20,8 @@ import { pollWhileVisible } from './pollVisible';
 
 export const FRIENDS_KEY = 'brett-und-blatt:freunde';
 export const PRESENCE_KEY = 'brett-und-blatt:anwesenheit';
+/** Verschickte Einladungen (Freundes-Kennung → Einladung), nur auf diesem Gerät. */
+export const INVITES_KEY = 'brett-und-blatt:einladungen';
 
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
@@ -126,26 +128,51 @@ export function setOwnPresence(presence: Presence | null): void {
   void publishNow();
 }
 
+/** Noch gültige verschickte Einladungen. */
+function sentInvites(now = Date.now()): Record<string, Invite> {
+  try {
+    const all = JSON.parse(read(INVITES_KEY) ?? '{}') as Record<string, Invite>;
+    return Object.fromEntries(Object.entries(all).filter(([, invite]) => now - invite.at < INVITE_TTL_MS));
+  } catch {
+    return {};
+  }
+}
+
+/** Ist dieser Freund an diesen Tisch eingeladen (und die Einladung noch gültig)? */
+export const isInvited = (friendId: string, code: string): boolean => sentInvites()[friendId]?.code === code;
+
+/** Freund an einen Tisch einladen: kommt nur in den verschlüsselten Zettel an ihn. `false`: nicht angekommen. */
+export async function inviteFriend(friendId: string, code: string, game?: string): Promise<boolean> {
+  write(INVITES_KEY, JSON.stringify({ ...sentInvites(), [friendId]: { code, at: Date.now(), ...(game ? { game } : {}) } satisfies Invite }));
+  const sent = await publishNow(true);
+  emit();
+  return sent;
+}
+
 /** Eigenen Zettel an alle Freunde schreiben (Name und Bild immer, Anwesenheit nur, wenn eingeschaltet). */
-export async function publishNow(force = false): Promise<void> {
+export async function publishNow(force = false): Promise<boolean> {
   const friends = activeFriends(loadFriends());
-  if (friends.length === 0 || typeof document === 'undefined') return;
+  if (friends.length === 0 || typeof document === 'undefined') return false;
   const profile = storage.loadProfile();
   const visible = isPresenceOn() && document.visibilityState !== 'hidden';
   const note: Note = { v: 1, name: profile?.name ?? 'Gast', avatar: profile?.avatar ?? '🙂', at: Date.now(), ...(visible ? { presence: ownPresence } : {}) };
   const rank = sharesRankWithFriends() ? rankTotal(loadRankBook()) : null;
   if (rank && rank.games > 0) note.rank = rank;
-  const fingerprint = JSON.stringify({ ...note, at: 0, friends: friends.map((f) => f.id) });
+  const invites = sentInvites();
+  const fingerprint = JSON.stringify({ ...note, at: 0, friends: friends.map((f) => f.id), invites });
   // Ohne Anwesenheit reicht ein Zettel, solange sich nichts ändert; mit Anwesenheit hält die Minute ihn frisch.
-  if (!force && !visible && fingerprint === lastPublished) return;
+  if (!force && !visible && fingerprint === lastPublished) return true;
   lastPublished = fingerprint;
-  await Promise.all(
+  const sent = await Promise.all(
     friends.map(async (f) => {
       const keys = await friendKeys(f.secret);
-      const data = await sealNote(keys.key, own(f), note);
-      await call(`/freunde/${keys.slots[own(f)]}`, { method: 'PUT', body: JSON.stringify({ data }) });
+      const invite = invites[f.id];
+      const data = await sealNote(keys.key, own(f), invite ? { ...note, invite } : note);
+      const response = await call(`/freunde/${keys.slots[own(f)]}`, { method: 'PUT', body: JSON.stringify({ data }) });
+      return response?.ok === true;
     }),
   );
+  return sent.every(Boolean);
 }
 
 /** Zettel der Freunde lesen (Kennung des Freundes → Zettel); Namen und Bilder in der Liste nachführen. */

@@ -86,9 +86,26 @@ export interface Note {
   /** Zeitpunkt des Schreibens (Gerät). */
   at: number;
   presence?: Presence;
+  /** Einladung an einen Tisch, nur im Zettel an genau diesen Freund. Feste Angaben, kein Freitext. */
+  invite?: Invite;
   /** Zahlen der Tafelrunden-Rangliste, nur wenn eingeschaltet (Standard aus). Vom Gerät des Freundes behauptet. */
   rank?: RankStats;
 }
+
+export interface Invite {
+  /** Raumcode des Tisches. */
+  code: string;
+  /** Spiel-id; den Namen schlägt das empfangende Gerät selbst nach. */
+  game?: string;
+  /** Zeitpunkt der Einladung (Gerät). */
+  at: number;
+}
+
+/** So lange gilt eine Einladung. */
+export const INVITE_TTL_MS = 15 * 60 * 1000;
+
+/** Die Einladung auf dem Zettel, solange sie gilt (auch bei leicht falsch gehenden Uhren nicht ewig). */
+export const inviteOf = (note: Note | null | undefined, now: number): Invite | null => (note?.invite && Math.abs(now - note.invite.at) < INVITE_TTL_MS ? note.invite : null);
 
 /** Ohne neuen Zettel gilt die Anwesenheit nach dieser Zeit als vorbei (der Zettel wird jede Minute erneuert). */
 export const PRESENCE_FRESH_MS = 3 * 60 * 1000;
@@ -111,6 +128,12 @@ export function sanitizeNote(value: unknown): Note | null {
       ...(p.open === true ? { open: true } : {}),
       ...(p.running === true ? { running: true } : {}),
     };
+  }
+  const i = v.invite as Partial<Invite> | undefined;
+  if (i && typeof i === 'object' && typeof i.code === 'string' && typeof i.at === 'number' && Number.isFinite(i.at)) {
+    const code = parseRoomCode(i.code);
+    const game = typeof i.game === 'string' && /^[a-z0-9-]{1,40}$/.test(i.game) ? i.game : undefined;
+    if (code) note.invite = { code, at: i.at, ...(game ? { game } : {}) };
   }
   if (v.rank && typeof v.rank === 'object') {
     const rank = sanitizeRank(v.rank);
