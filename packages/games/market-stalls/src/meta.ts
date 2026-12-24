@@ -24,5 +24,8 @@ export const meta: GameInfo = {
     'Passt deine Karte nirgends, wählst du einen Stand und nimmst dessen Karten. Deine Karte eröffnet ihn neu.',
     'Nach drei Markttagen wird gewertet: Nur deine stärkste Ware kann Pluspunkte bringen, und nur, wenn du dort die meisten Karten aller Spieler hast (bei Gleichstand alle an der Spitze). Alle anderen Sterne zählen minus.',
     'Am meisten Punkte gewinnt. Bei Gleichstand entscheiden die Sterne der stärksten Ware.',
+    'Variante Taktik: Es sind nur die Zahlen im Spiel, die gebraucht werden (je Platz eine Hand, dazu vier für die Stände).',
+    'Variante Logik: wie Taktik, aber alle Karten liegen offen aus. Reihum nimmt sich jeder eine, bis die Hände voll sind; die letzten vier eröffnen die Stände.',
+    'Variante Profi: Du darfst auch vorn anlegen, vor die erste Karte eines Stands – wenn deine Zahl kleiner ist oder die Ware dieselbe.',
   ],
 };

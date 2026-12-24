@@ -202,6 +202,15 @@ export function SkatBoard({
         </div>
       )}
 
+      {/* Sichere Reststiche (#2394) */}
+      {legalMoves.some((m) => m.type === 'claimRest') && (
+        <div className="flex justify-center">
+          <button type="button" className={`px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary${tip('claimRest')}`} onClick={() => onMove({ type: 'claimRest' })}>
+            Rest beanspruchen
+          </button>
+        </div>
+      )}
+
       {view.phase === 'declare' && isDeclarer && (
         <div className="p-4 bg-stone-50 dark:bg-stone-800/80 border border-stone-300 dark:border-stone-700 rounded-xl">
           <h3 className="font-semibold text-stone-900 dark:text-stone-100 mb-2">Spiel ansagen</h3>
@@ -584,6 +593,12 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
     );
   } else if (view.phase === 'declare' && isDeclarer) {
     actions = <DeclareControl legalMoves={legalMoves} onMove={onMove} quiet hint={hint} />;
+  } else if (can('claimRest')) {
+    actions = (
+      <button type="button" className={`skat-quiet-btn bub-game-button${tip('claimRest')}`} onClick={() => onMove({ type: 'claimRest' })}>
+        Rest beanspruchen
+      </button>
+    );
   }
 
   return (

@@ -202,6 +202,15 @@ export function SchafkopfBoard({
         </div>
       )}
 
+      {/* Sichere Reststiche (#2394) */}
+      {legalMoves.some((m) => m.type === 'claimRest') && (
+        <div className="flex justify-center">
+          <button type="button" className={`px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary${tip('claimRest')}`} onClick={() => onMove({ type: 'claimRest' })}>
+            Rest beanspruchen
+          </button>
+        </div>
+      )}
+
       {/* Doubling Phase */}
       {view.phase === 'doubling' && legalMoves.length > 0 && (
         <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 rounded-xl flex items-center justify-between">

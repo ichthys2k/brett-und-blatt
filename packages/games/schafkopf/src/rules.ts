@@ -1,4 +1,6 @@
 import {
+  canClaimRest,
+  claimOrder,
   cardEyePoints,
   cardId,
   cardRank,
@@ -64,6 +66,8 @@ export type SchafkopfMove =
   | { type: 'double' } // Stoßen
   | { type: 'skipDoubling' }
   | { type: 'play'; card: CardId }
+  /** Alle restlichen Stiche gehören sicher diesem Platz (#2394); die Karten werden von selbst ausgespielt. */
+  | { type: 'claimRest' }
   | { type: 'nextGame' };
 
 export interface SchafkopfSummary {
@@ -402,7 +406,10 @@ export function legalMoves(state: SchafkopfState, actor: Actor): SchafkopfMove[]
     };
 
     const validCards = legalCards(hand, state.currentTrick, contract, customFilter);
-    return validCards.map((card) => ({ type: 'play', card }));
+    const moves: SchafkopfMove[] = validCards.map((card) => ({ type: 'play', card }));
+    // Zuletzt, damit Zeitablauf und „erster Zug“ eine Karte spielen.
+    if (mayClaimRest(state, player)) moves.push({ type: 'claimRest' });
+    return moves;
   }
 
   return [];
@@ -411,6 +418,27 @@ export function legalMoves(state: SchafkopfState, actor: Actor): SchafkopfMove[]
 export function getContract(state: SchafkopfState): TrickContract {
   const c = state.contract || { gameType: 'sauspiel' as const };
   return createSchafkopfContract(c.gameType, c.trumpSuit ?? 'H');
+}
+
+/** Nur aus dem Wissen dieses Platzes (#2394). Bei Ramsch und Bettel will niemand „alle Stiche“. */
+function mayClaimRest(state: SchafkopfState, player: number): boolean {
+  const gameType = state.contract?.gameType;
+  if (state.phase !== 'play' || !gameType || gameType === 'ramsch' || gameType === 'bettel') return false;
+  if (state.currentTrick.length > 0 || state.leaderSeat !== player) return false;
+  const gone = state.completedTricks.flatMap((t) => t.cards.map((c) => c.card));
+  return canClaimRest(state.hands[player] ?? [], gone, createSchafkopfDeck(state.sheet), getContract(state));
+}
+
+/** Spielt das Spiel zu Ende: der Beanspruchende Trümpfe zuerst, die anderen ihre erste erlaubte Karte. */
+function playOutClaim(state: SchafkopfState, claimer: number): SchafkopfState {
+  let next = state;
+  while (next.phase === 'play') {
+    const actor = Number(currentPlayers(next)[0]);
+    const cards = legalMoves(next, actor).flatMap((m) => (m.type === 'play' ? [m.card] : []));
+    const card = actor === claimer ? claimOrder(cards, getContract(next))[0]! : cards[0]!;
+    next = handlePlayCard(next, card, actor);
+  }
+  return next;
 }
 
 export function applyMove(state: SchafkopfState, actor: Actor, move: SchafkopfMove): MoveResult<SchafkopfState> {
@@ -520,6 +548,10 @@ function applySchafkopfMove(state: SchafkopfState, move: SchafkopfMove, player: 
       return { ...state, doublingDone: done, phase: 'play' };
     }
     return { ...state, doublingDone: done };
+  }
+
+  if (move.type === 'claimRest') {
+    return mayClaimRest(state, player) ? playOutClaim(state, player) : state;
   }
 
   if (move.type === 'play' && state.phase === 'play') {
