@@ -20,6 +20,7 @@ import { navigate, paths } from '../../lib/router';
 import { findSheets, groupBySeries, seriesOf } from '../../lib/worksheetOverview';
 import { addWorksheet, liveWorksheets, randomWorksheetId, removeWorksheet, saveWorksheet, syncedWorksheets, useWorksheets } from '../../lib/worksheetStore';
 import { stopWorksheetShare } from '../../lib/worksheetShare';
+import { LessonEditor, LessonList } from './Lessons';
 import { PrintLayer } from './PrintSheets';
 import { ShareSheetDialog } from './ShareSheetDialog';
 import { itemPreview, WorksheetExerciseDialog } from './WorksheetExerciseDialog';
@@ -37,8 +38,9 @@ const PresentSheet = lazy(() => import('./present/PresentSheet').then((m) => ({ 
 
 const FULL = `Mehr als ${WORKSHEET_LIMITS.sheets} Blätter gehen nicht, oder der Speicher dieses Geräts ist voll. Lösche zuerst ein altes Blatt.`;
 
-export function WorksheetPart({ sheetId, stuff = false, show = false, present = false }: { sheetId?: string; stuff?: boolean; show?: boolean; present?: boolean }) {
+export function WorksheetPart({ sheetId, stuff = false, show = false, present = false, lessons = false, lessonId }: { sheetId?: string; stuff?: boolean; show?: boolean; present?: boolean; lessons?: boolean; lessonId?: string }) {
   if (sheetId) return <Editor id={sheetId} present={present} />;
+  if (lessonId) return <LessonEditor id={lessonId} present={present} />;
   return (
     <>
       <KnsSubTabs
@@ -46,11 +48,14 @@ export function WorksheetPart({ sheetId, stuff = false, show = false, present = 
           { id: 'blaetter', label: '📄 Meine Blätter', href: paths.learnHub('blaetter') },
           { id: 'stoff', label: '🔎 Stoff und Aufgaben', href: paths.worksheetStuff },
           { id: 'vorfuehren', label: '📺 Vorführen', href: paths.worksheetShow },
+          { id: 'stunden', label: 'Stunden', href: paths.lessons },
         ]}
-        current={stuff ? 'stoff' : show ? 'vorfuehren' : 'blaetter'}
+        current={stuff ? 'stoff' : show ? 'vorfuehren' : lessons ? 'stunden' : 'blaetter'}
         label="Werkstatt"
       />
-      {stuff ? (
+      {lessons ? (
+        <LessonList />
+      ) : stuff ? (
         <WorksheetStuff />
       ) : show ? (
         <Suspense fallback={<KnsBanner title="Lädt …" />}>

@@ -1,6 +1,7 @@
 import { compilePlot, niceStep, PLOT_PARAMS, plotPath, type PlotFunction, type PlotParams } from '@brett-und-blatt/engine';
 import { KnsButton, KnsChoiceRow, KnsField, KnsTextRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
+import { PLOT_RANGES } from './toolInput';
 
 /*
  * Funktionsplotter (#2247): bis zu drei Terme mit den Parametern a, b, c als Schieberegler. Eigenes SVG, keine Bibliothek; der Term wird
@@ -27,10 +28,10 @@ function compile(term: string): { f: PlotFunction | null; problem: string | null
   }
 }
 
-export function Plotter() {
-  const [terms, setTerms] = useState(['a·x² + b·x + c', '', '']);
+export function Plotter({ initialTerms = ['a·x² + b·x + c', '', ''], initialRange = '5' }: { initialTerms?: string[]; initialRange?: string } = {}) {
+  const [terms, setTerms] = useState(initialTerms);
   const [params, setParams] = useState<PlotParams>({ a: 1, b: 0, c: 0 });
-  const [range, setRange] = useState('5');
+  const [range, setRange] = useState(PLOT_RANGES.some((r) => r.value === initialRange) ? initialRange : '5');
   const compiled = useMemo(() => terms.map(compile), [terms]);
   const used = PLOT_PARAMS.filter((p) => compiled.some((c) => c.f?.params.includes(p)));
   const xMax = Number(range);
@@ -120,7 +121,7 @@ export function Plotter() {
             onChange={(value) => setTerms(terms.map((t, j) => (j === i ? value : t)))}
           />
         ))}
-        <KnsChoiceRow label="Ausschnitt" value={range} choices={[{ value: '5', label: 'x von −5 bis 5' }, { value: '10', label: '−10 bis 10' }, { value: '20', label: '−20 bis 20' }]} onChange={setRange} mode="dialog" />
+        <KnsChoiceRow label="Ausschnitt" value={range} choices={PLOT_RANGES} onChange={setRange} mode="dialog" />
       </div>
     </div>
   );

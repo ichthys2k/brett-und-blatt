@@ -34,7 +34,7 @@ export type Route =
   /** Lernen-Hub (#794): Stoffe, Erstellen, Spielen, Klasse, Auswertung, Ausgeben. */
   /** `practice`: der Text einer geteilten Rechenübung (#1777), nur beim Teil „rechnen“. */
   /** `sheet`: Kennung des geöffneten Arbeitsblatts (#2247), nur beim Teil „blaetter“. */
-  | { name: 'learnHub'; part: LearnHubPart; practice?: string; sheet?: string; stuff?: boolean; show?: boolean; present?: boolean }
+  | { name: 'learnHub'; part: LearnHubPart; practice?: string; sheet?: string; stuff?: boolean; show?: boolean; present?: boolean; lesson?: string; lessons?: boolean }
   | { name: 'collection'; source: string }
   | { name: 'operator' }
   | { name: 'packView'; key: string; archive?: boolean }
@@ -275,7 +275,8 @@ export function parseRoute(hash: string): Route {
 }
 
 /** Ansicht der Arbeitsblätter aus den Parametern hinter `#/lernstoff/blaetter`. */
-function worksheetView(params: Record<string, string | undefined>): { sheet?: string; present?: boolean; stuff?: boolean; show?: boolean } {
+function worksheetView(params: Record<string, string | undefined>): { sheet?: string; present?: boolean; stuff?: boolean; show?: boolean; lesson?: string; lessons?: boolean } {
+  if (params.ansicht === 'stunden') return { lessons: true, ...(params.stunde ? { lesson: params.stunde.slice(0, 40), ...(params.vorfuehren === '1' ? { present: true } : {}) } : {}) };
   if (params.blatt) return { sheet: params.blatt.slice(0, 40), ...(params.vorfuehren === '1' ? { present: true } : {}) };
   if (params.ansicht === 'stoff') return { stuff: true };
   return params.ansicht === 'vorfuehren' ? { show: true } : {};
@@ -318,6 +319,10 @@ export const paths = {
   /** Ein Blatt der Klasse (#2247, Weg C): wie ein weitergegebenes, dazu die Klasse zum Abgeben. */
   classSheet: (key: string, version: 'A' | 'B', classCode: string, sheetId: string) => `#/blatt?k=${key}${version === 'B' ? '&f=B' : ''}&klasse=${encodeURIComponent(classCode)}&a=${sheetId}`,
   worksheetStuff: '#/lernstoff/blaetter?ansicht=stoff',
+  /** Stundenplaner (#2247, Etappe 5): Liste, eine Stunde und ihr Vorführen am Beamer. */
+  lessons: '#/lernstoff/blaetter?ansicht=stunden',
+  lesson: (id: string) => `#/lernstoff/blaetter?ansicht=stunden&stunde=${encodeURIComponent(id)}`,
+  lessonPresent: (id: string) => `#/lernstoff/blaetter?ansicht=stunden&stunde=${encodeURIComponent(id)}&vorfuehren=1`,
   /** Vorführen am Beamer (#2247): Blätter und Werkzeuge bzw. ein Blatt im Vollbild. */
   worksheetShow: '#/lernstoff/blaetter?ansicht=vorfuehren',
   worksheetPresent: (id: string) => `#/lernstoff/blaetter?blatt=${encodeURIComponent(id)}&vorfuehren=1`,

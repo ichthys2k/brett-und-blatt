@@ -225,6 +225,8 @@ export class RoomConnection {
   private rtcListeners = new Set<(message: Extract<ServerMessage, { type: 'rtc' }>) => void>();
   /** Zeiger der anderen am Spieltisch: flüchtig, nicht im Zustand (sonst zeichnete sich der ganze Raum neu). */
   private tableFocusListeners = new Set<(message: Extract<ServerMessage, { type: 'tableFocus' }>) => void>();
+  /** Einladungen in die Party über die Figur (`partyInvite`): flüchtig, nicht im Zustand. */
+  private partyInviteListeners = new Set<(message: Extract<ServerMessage, { type: 'partyInvite' }>) => void>();
   /** Echtzeit-Welten (#1616): WebSocket-Rückfall für Posen und Ereignisse, nicht im Zustand. */
   private worldPoseListeners = new Set<(message: Extract<ServerMessage, { type: 'worldPose' }>) => void>();
   /** Weltgegenstände (#2039): Beute am Boden, Antworten auf das Aufheben. */
@@ -272,6 +274,11 @@ export class RoomConnection {
   onTableFocus = (listener: (message: Extract<ServerMessage, { type: 'tableFocus' }>) => void): (() => void) => {
     this.tableFocusListeners.add(listener);
     return () => this.tableFocusListeners.delete(listener);
+  };
+
+  onPartyInvite = (listener: (message: Extract<ServerMessage, { type: 'partyInvite' }>) => void): (() => void) => {
+    this.partyInviteListeners.add(listener);
+    return () => this.partyInviteListeners.delete(listener);
   };
 
   /** Echtzeit-Welten (#1616): gedrosselten WebSocket-Posen-Rückfall abonnieren. */
@@ -504,6 +511,9 @@ export class RoomConnection {
         return;
       case 'rtc':
         for (const listener of this.rtcListeners) listener(message);
+        return;
+      case 'partyInvite':
+        for (const listener of this.partyInviteListeners) listener(message);
         return;
       case 'tableFocus':
         for (const listener of this.tableFocusListeners) listener(message);

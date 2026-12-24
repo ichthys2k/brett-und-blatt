@@ -39,6 +39,7 @@ import { portalSlot, portalText, portalZiele, portalZuordnung } from '../../lib/
 import { openPartyDialog } from '../PartyBar';
 import { useRoomVoice } from '../../components/RoomVoice';
 import { useWorldPeople } from './worldPeople';
+import { useFigureInvite } from './FigureInvite';
 import { useWorldVoice } from '../../lib/worldVoice';
 import { setPendingRoomGame } from '../../lib/pendingRoomGame';
 import { t } from '../../i18n';
@@ -597,12 +598,15 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         ]
       : [];
   const dorfNote = klassenDaten ? klassenDorf.note : rawRoomState?.room?.klassenstadt ? `Klassenstadt${klassenstadtQuiet ? ' · Ruhe bitte' : ''}` : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
+  // Party über die Figur einladen: nur in privaten Räumen der Stadt, sonst bleibt `invite` leer (Regel auch am Server).
+  const figureInvite = useFigureInvite(rawRoomState, connection, hiddenPeers);
   const people = useWorldPeople({
     roomState: rawRoomState,
     connection,
     voiceControl,
     hidden: hiddenPeers,
     onToggleHidden: code ? toggleHidden : undefined,
+    onInvite: figureInvite.invite,
     tools: roomVoiceNode,
     actions: worldId === 'dorf' ? (klassenDaten ? klassenDorf.actions : dorfMenu.actions) : [],
   });
@@ -797,7 +801,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
         {...(stadt && typeof window !== 'undefined' && window.matchMedia?.(ladeEinladung() ? '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)' : '(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
         {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
-        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null } : {})}
+        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
+        {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
         {...(tradeOn ? { tradeOn: true } : {})}
@@ -824,6 +829,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         />
       )}
       {klassenDorf.window}
+      {figureInvite.window}
       {weltOrte.fenster && !weltOrte.vr && (
         <Suspense fallback={null}>
           <WeltOrtFenster fenster={weltOrte.fenster} onClose={weltOrte.schliessen} />

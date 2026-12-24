@@ -80,6 +80,8 @@ export interface PeoplePerson {
   canMute?: boolean;
   canHide?: boolean;
   canReport?: boolean;
+  /** Kann in die eigene Party eingeladen werden. */
+  canInvite?: boolean;
 }
 
 /** Höchstens 4 Aktualisierungen je Sekunde (Leitplanke 8). */

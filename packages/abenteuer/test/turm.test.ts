@@ -115,3 +115,37 @@ describe('Turm: Klasse 9 und 10', () => {
     expect(stepFor(b.next, 'add', '-1', 10)).toMatchObject({ expected: '3', next: '0' });
   });
 });
+
+describe('Turm: Klasse 11 bis 13', () => {
+  it('sucht die waagrechte Stelle einer Parabel', () => {
+    const start = 'd|0|1|3|5';
+    expect(standText(start, 11)).toBe('f(x) = x² − 6x + 5');
+    const a = stepFor(start, 'derive', '0', 11)!;
+    expect([a.expected, a.question]).toEqual(['2', 'f(x) = x² − 6x + 5 | Ableiten → f′(x) = ?x − 6']);
+    expect(stepFor(a.next, 'add', '-6', 11)).toBeNull();
+    const b = stepFor(a.next, 'add', '6', 11)!;
+    expect([b.expected, standText(b.next, 11)]).toEqual(['6', '2x = 6']);
+    expect(stepFor(b.next, 'div', '2', 11)).toMatchObject({ expected: '3', next: '0' });
+  });
+
+  it('rechnet ein bestimmtes Integral in drei Schritten', () => {
+    const start = 'i|0|2|2|1|3';
+    expect(standText(start, 12)).toBe('∫ von 1 bis 3: 6x² dx');
+    const a = stepFor(start, 'integrate', '0', 12)!;
+    expect(a.expected).toBe('2');
+    const b = stepFor(a.next, 'upper', '0', 12)!;
+    expect([b.expected, standText(b.next, 12)]).toEqual(['54', '54 − F(1)']);
+    expect(stepFor(b.next, 'lower', '0', 12)).toMatchObject({ expected: '52', next: '0' });
+  });
+
+  it('misst die Länge eines Vielfachen eines Vektors', () => {
+    const start = 'v|0|2|2|-3|6';
+    expect(standText(start, 13)).toBe('|2 · (2|−3|6)|');
+    const a = stepFor(start, 'squares', '0', 13)!;
+    expect(a.expected).toBe('49');
+    const b = stepFor(a.next, 'root', '0', 13)!;
+    expect(b.expected).toBe('7');
+    expect(stepFor(b.next, 'times', '3', 13)).toBeNull();
+    expect(stepFor(b.next, 'times', '2', 13)).toMatchObject({ expected: '14', next: '0' });
+  });
+});
