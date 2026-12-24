@@ -3,6 +3,7 @@ import {
   DEFAULT_WORLD_MOVEMENT_LIMITS,
   PROTOCOL_VERSION,
   Room,
+  WORLD_POSE_FLAG_FLIGHT,
   WORLD_POSE_FLAG_TELEPORT,
   WorldMotionTracker,
   parseWorldTargets,
@@ -166,6 +167,23 @@ describe('Welt-Raum: unplausible Posen', () => {
     env.advance(100);
     anna.send({ type: 'worldPose', packet: pose(0.4, 1, 0, 0, 3) });
     expect(ben.all().filter((m) => m.type === 'worldPose')).toHaveLength(2);
+  });
+
+  it('reicht das Flugtempo der Greifenreisen nur mit Merkmal und nahe einer Bahn weiter (#2409)', () => {
+    // 3 m je 100 ms (30 m/s) den Albpass hinauf, gebündelt im Sekundentakt auch 30 m.
+    const fliege = (flags: number, x: number) => {
+      const env = setup();
+      const anna = env.client('anna');
+      const ben = env.client('ben');
+      for (let i = 0; i < 12; i += 1) {
+        anna.send({ type: 'worldPose', packet: pose(x, 100, 1320 + i * 30, flags, i + 1) });
+        env.advance(1000);
+      }
+      return { weiter: ben.all().filter((m) => m.type === 'worldPose').length, zurueck: anna.all().filter((m) => m.type === 'worldEvent').length };
+    };
+    expect(fliege(WORLD_POSE_FLAG_FLIGHT, -202)).toEqual({ weiter: 12, zurueck: 0 });
+    expect(fliege(0, -202).zurueck).toBeGreaterThan(0);
+    expect(fliege(WORLD_POSE_FLAG_FLIGHT, 600).zurueck).toBeGreaterThan(0);
   });
 
   it('lässt einen Sprung mit Flag durch; Clients dürfen kein Zurücksetzen vortäuschen', () => {

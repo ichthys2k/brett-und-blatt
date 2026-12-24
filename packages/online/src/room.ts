@@ -48,7 +48,7 @@ import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
 import { isFeature, type Feature } from './features';
 import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } from './worldTrade';
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
-import { MUTSCHELBACH_TRAVEL_TARGETS } from './mutschelbach';
+import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_TRAVEL_TARGETS } from './mutschelbach';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import { WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_MAX_PRESENT, freshWorldMode, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeAllowed, worldModeInfo, worldModePause, worldMobHandoverValid, worldMobHitValid, worldMobKind, worldMobsValid, type WorldMobKind, type WorldModeInfo, type WorldModeState } from './worldMode';
@@ -3957,7 +3957,8 @@ export class Room {
     const tracker = (limits.motion ??= new WorldMotionTracker());
     // Feste Reiseziele der Stadt gelten nur, solange die Raumleitung keine eigenen Ziele gemeldet hat (andere Welten).
     const travel = this.worldTargets.length === 0 ? MUTSCHELBACH_TRAVEL_TARGETS : [];
-    const verdict = tracker.check(motion.pos, motion.flags, now, this.worldTargets, travel);
+    const flights = this.worldTargets.length === 0 ? MUTSCHELBACH_FLIGHT_PATHS : [];
+    const verdict = tracker.check(motion.pos, motion.flags, now, this.worldTargets, travel, flights);
     if (verdict.ok) return true;
     if (verdict.restore) {
       this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload: JSON.stringify({ k: 'c', p: verdict.restore.map((n) => Math.round(n * 1000) / 1000) }) });
