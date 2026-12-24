@@ -20,5 +20,6 @@ export const meta: GameInfo = {
     'Trumpf: Im Sauspiel und Farbsolo sind die vier Ober (Eichel > Gras > Herz > Schellen), die vier Unter und die Trumpffarbe (im Sauspiel Herz) Trumpf. Im Wenz nur die vier Unter.',
     'Bedienpflicht & Rufsau: Die angespielte Farbe muss bedient werden (Ober und Unter zählen als Trumpf). Wird die Ruffarbe angespielt, muss die Rufsau zugegeben werden. Davonlaufen ist ab 4 Karten der Ruffarbe erlaubt.',
     'Ziel: Die spielende Partei gewinnt mit mindestens 61 Augen (zusammen 120 Augen). Ein Sauspiel zählt 10, ein Solo 50 Punkte (der Solist bekommt bzw. zahlt dreifach). Je 10 Punkte dazu gibt es für Schneider (Verlierer ≤ 30 Augen), Schwarz (Verlierer ohne Stich) und jeden Laufenden: die lückenlos höchsten Trümpfe, die die spielende Partei hat oder die ihr fehlen, ab 3 (Wenz und Geier ab 2). Tout zählt doppelt, jedes Stoßen verdoppelt.',
+    'Spielst du aus und sind dir aus deinem Blatt und den gefallenen Karten alle restlichen Stiche sicher, kannst du den Rest beanspruchen: Er wird von selbst ausgespielt und gewertet wie sonst.',
   ],
 };

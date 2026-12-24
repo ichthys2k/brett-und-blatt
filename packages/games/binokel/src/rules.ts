@@ -1,4 +1,6 @@
 import {
+  canClaimRest,
+  claimOrder,
   legalCards,
   Rng,
   trickGameEvents,
@@ -89,6 +91,8 @@ export type BinokelMove =
   | { type: 'declareDurch' }
   | { type: 'fold' }
   | { type: 'play'; card: CardId }
+  /** Alle restlichen Stiche gehören sicher diesem Platz (#2394); die Karten werden von selbst ausgespielt. */
+  | { type: 'claimRest' }
   | { type: 'nextGame' };
 
 export const DURCH_VALUE = 1000;
@@ -253,12 +257,21 @@ export function legalMoves(state: BinokelState, actor: Actor): BinokelMove[] {
         { type: 'fold' },
       ];
     case 'play':
-      return legalCardsFor(state, seat).map((card) => ({ type: 'play', card }));
+      // „Rest beanspruchen“ zuletzt, damit Zeitablauf und „erster Zug“ eine Karte spielen.
+      return [...legalCardsFor(state, seat).map((card) => ({ type: 'play' as const, card })), ...(mayClaimRest(state, seat) ? [{ type: 'claimRest' as const }] : [])];
     case 'roundOver':
       return [{ type: 'nextGame' }];
     default:
       return [];
   }
+}
+
+/** Nur aus dem Wissen dieses Platzes (#2394): gefallene Stiche und, beim Spielmacher, die gedrückten Karten. */
+function mayClaimRest(state: BinokelState, seat: number): boolean {
+  if (state.phase !== 'play' || state.currentTrick.length > 0 || state.leader !== seat) return false;
+  const gone = state.completedTricks.flatMap((t) => t.cards.map((c) => c.card));
+  if (seat === state.declarer) gone.push(...own(state.pressed));
+  return canClaimRest(own(state.hands[seat]!), gone, createDeck(state.deckSize), binokelContract(state.trump));
 }
 
 export function isLegal(state: BinokelState, actor: Actor, move: BinokelMove): boolean {
@@ -272,6 +285,8 @@ export function isLegal(state: BinokelState, actor: Actor, move: BinokelMove): b
       const hand = own(state.hands[seat]!);
       return new Set(move.cards).size === move.cards.length && move.cards.every((c) => hand.includes(c));
     }
+    case 'claimRest':
+      return mayClaimRest(state, seat);
     case 'play':
       return state.phase === 'play' && legalCardsFor(state, seat).includes(move.card);
     default:
@@ -350,6 +365,24 @@ function finishRound(state: BinokelState, kind: RoundResult['kind']): BinokelSta
 // Züge
 // ---------------------------------------------------------------------------
 
+function playCard(state: BinokelState, seat: number, card: CardId): BinokelState {
+  const hands = state.hands.map((h, s) => {
+    if (s !== seat) return h;
+    const i = h.indexOf(card);
+    return [...h.slice(0, i), ...h.slice(i + 1)];
+  });
+  const trick = [...state.currentTrick, { player: seat, card }];
+  let next: BinokelState = { ...state, hands, currentTrick: trick };
+  if (trick.length === activeSeats(state).length) {
+    const winner = trickWinner(trick, binokelContract(state.trump)).player;
+    next = { ...next, currentTrick: [], completedTricks: [...state.completedTricks, { winner, cards: trick }], leader: winner };
+    const done = hands.every((h) => h.length === 0);
+    if (state.durch && winner !== state.declarer) next = finishRound(next, 'durch');
+    else if (done) next = finishRound(next, state.durch ? 'durch' : 'normal');
+  }
+  return next;
+}
+
 export function applyMove(state: BinokelState, actor: Actor, move: BinokelMove): MoveResult<BinokelState> {
   if (!isLegal(state, actor, move)) throw new Error('Unerlaubter Zug.');
   const seat = actor as number;
@@ -400,20 +433,15 @@ export function applyMove(state: BinokelState, actor: Actor, move: BinokelMove):
       next = finishRound({ ...state, melds }, 'fold');
       break;
     }
-    case 'play': {
-      const hands = state.hands.map((h, s) => {
-        if (s !== seat) return h;
-        const i = h.indexOf(move.card);
-        return [...h.slice(0, i), ...h.slice(i + 1)];
-      });
-      const trick = [...state.currentTrick, { player: seat, card: move.card }];
-      next = { ...state, hands, currentTrick: trick };
-      if (trick.length === activeSeats(state).length) {
-        const winner = trickWinner(trick, binokelContract(state.trump)).player;
-        next = { ...next, currentTrick: [], completedTricks: [...state.completedTricks, { winner, cards: trick }], leader: winner };
-        const done = hands.every((h) => h.length === 0);
-        if (state.durch && winner !== state.declarer) next = finishRound(next, 'durch');
-        else if (done) next = finishRound(next, state.durch ? 'durch' : 'normal');
+    case 'play':
+      next = playCard(state, seat, move.card);
+      break;
+    case 'claimRest': {
+      const contract = binokelContract(state.trump);
+      while (next.phase === 'play') {
+        const actor = currentPlayers(next)[0] as number;
+        const cards = legalCardsFor(next, actor);
+        next = playCard(next, actor, actor === seat ? claimOrder(cards, contract)[0]! : cards[0]!);
       }
       break;
     }

@@ -191,6 +191,15 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
         </div>
       )}
 
+      {/* Sichere Reststiche (#2394) */}
+      {legalMoves.some((m) => m.type === 'claimRest') && (
+        <div className="flex justify-center">
+          <button type="button" className={`${primary} bub-game-button bub-game-primary`} onClick={() => onMove({ type: 'claimRest' })}>
+            Rest beanspruchen
+          </button>
+        </div>
+      )}
+
       {/* Meldungen */}
       {view.phase === 'play' && !view.durch && (
         <div className={`${panel} space-y-1 py-2 text-xs`}>

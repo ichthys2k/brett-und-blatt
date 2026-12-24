@@ -25,5 +25,6 @@ export const meta: GameInfo = {
     'Durch: Ohne Trumpf und ohne Meldungen alle Stiche machen – 1000 Punkte, sonst minus 1000.',
     'Zu viert: Entweder setzt der Geber aus, oder ihr spielt Kreuzbinokel – die Partner sind die Gegenübersitzenden (online wählt die Lobby die Teams), jeder bekommt 9 Karten (mit Siebenern 11), der Dabb hat 4. Partner zählen ihre Punkte zusammen, Meldungen zählen aber nur mit eigenem Stich.',
     'Gewonnen hat, wer zuerst das Ziel (1000 oder 1500 Punkte) erreicht – spätestens nach 24 Spielen zählt der beste Stand.',
+    'Spielst du aus und sind dir aus deinem Blatt und den gefallenen Karten alle restlichen Stiche sicher, kannst du den Rest beanspruchen: Er wird von selbst ausgespielt und gewertet wie sonst.',
   ],
 };
