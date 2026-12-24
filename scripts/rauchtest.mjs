@@ -439,6 +439,8 @@ try {
       const moves = page3d.locator('.bub-3d-moves button');
       // Auf vollständig gemounteten 3D-Tisch warten (auch nach Lazy-Load von Rapier-WASM unter CI-Last, #1393).
       await page3d.waitForSelector('.bub-3d-table[data-ready="1"]', { timeout: 20_000 }).catch(() => {});
+      // 3D füllt von selbst die Seite (24.12.2026): erst verkleinern, sonst liegen die Knöpfe der Partie darunter.
+      await page3d.locator('.bub-3d-table[data-fullscreen="1"] .bub-3d-fullscreen').click({ timeout: 5000 }).catch(() => {});
       // Bei manchen Spielen beginnen Bots (Vorbehalt, Ansagen): warten, bis man selbst dran ist.
       await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 15_000 }).catch(() => {});
       let before = await moves.allTextContents();

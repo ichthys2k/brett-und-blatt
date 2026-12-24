@@ -953,7 +953,7 @@ body {
 .bub-3d-table[data-fullscreen='1'] {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 45;
   width: 100vw;
   height: 100dvh;
   min-height: 0;

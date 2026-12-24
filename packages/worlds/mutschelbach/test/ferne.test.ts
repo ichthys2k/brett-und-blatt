@@ -97,7 +97,7 @@ describe('Weg, Pass und Savanne', () => {
   it('hat Namen, Schilder, eine Karte und am Handy dichteren Nebel', () => {
     expect(landschaftAn(-200, 1600)?.name).toBe('Albpass');
     expect(landschaftAn(-200, 2400)?.name).toBe('Savanne');
-    expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albpass', 'Aussichtsbaum', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Baumdorf', 'Farnschlucht', 'Felsentor', 'Flussschlucht', 'Flussschlucht', 'Karawanserei', 'Nebelschlucht', 'Nebelschlucht', 'Palmenoase', 'Regenwald', 'Regenwald', 'Regenwald', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sichelbogen', 'Sprungfelsen', 'Stille Quelle', 'Tafelfels', 'Teehaus', 'Tigerlichtung', 'Wasserloch', 'Wüste', 'Wüste', 'Wüste']);
+    expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albpass', 'Alte Säulen', 'Aussichtsbaum', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Baumdorf', 'Farnschlucht', 'Felsentor', 'Flussschlucht', 'Flussschlucht', 'Karawanserei', 'Lehmdorf', 'Nebelschlucht', 'Nebelschlucht', 'Palmenoase', 'Regenwald', 'Regenwald', 'Regenwald', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sichelbogen', 'Sprungfelsen', 'Stille Quelle', 'Tafelfels', 'Teehaus', 'Tigerlichtung', 'Wasserloch', 'Wüste', 'Wüste', 'Wüste']);
     expect(blattFuer(0, 0)).toBe(STADTPLAN);
     expect(blattFuer(-200, 2400)).toBe(FERNPLAN);
     const punkte = karteBauen([-200, 2400], [[0, 0], [-100, 2300]]);

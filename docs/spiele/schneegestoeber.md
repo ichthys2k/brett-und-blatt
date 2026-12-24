@@ -116,7 +116,7 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 | Schlitten | Rodel (ein Platz) und Hörnerschlitten (zwei), siehe unten. |
 | Bälle | Beutel höchstens 12, Start 3, Formen 1 s je Ball im Stehen. Flug als Bogen mit Flugzeit; Treffer als Kugel gegen Kapsel; Kästen geben Deckung; das eigene Squad wird nie getroffen. |
 | Fangen | Fenster 0,35 s, Abklingzeit 1,5 s; nur Bälle von vorn (±72°) wandern in den Beutel. |
-| Wurfgeräte | Hand (17 m/s, Pause 1 s), Schleuder (23, 1,1), Wurfarm (27, 0,95), Ballonschleuder (17, 2 s, 2 Bälle, 2 m Fläche). Je Seltenheitsstufe 6 % schneller. |
+| Wurfgeräte | Hand (17 m/s, Pause 1 s), Schleuder (23, 1,1), Wurfarm (27, 0,95), Ballonschleuder (17, 2 s, 2 Bälle, 2 m Fläche). Je Seltenheitsstufe 6 % schneller. Steigung von −57° (`THROW_PITCH_MIN`) bis 69°. |
 | Ballarten | Eisball 25 % schneller, Matschball bremst 3 s, Pulverball lässt 6 s eine Sichtschutzwolke (4 m) zurück. |
 | Wärmen | Kakao +1 (3 s Ruhe), Suppe +2 (4,5 s), Wärmflasche +3 (6 s). |
 | Weiteres | Regenschirm (hält nach vorn 2–5 Treffer ab, nicht gleichzeitig werfen), Schneeschuhe (+10 %), Sprungfeder (kurzer Schub), Schneewall-Bausatz (Deckung 3 m). |
@@ -185,7 +185,7 @@ Geprüft in `test/arena.test.ts`. **Offen:** Abnahme mit echten Geräten und der
 
 ## Bots
 
-Sie sehen nur die Sicht ihres Squads (`SquadView`): an einem erreichbaren Ort landen (bei bis zu vier Squads jedes an einem anderen, notfalls auf freiem Feld an der Route), sammeln, rechtzeitig in die Zone gehen, Bälle formen, mit Vorhalt werfen, fangen oder ausweichen, auftauen, Mützen einlösen. Die Stufen unterscheiden sich in Reaktionszeit, Streuung, Wurfweite und Fang- bzw. Ausweichquote.
+Sie sehen nur die Sicht ihres Squads (`SquadView`): an einem erreichbaren Ort landen (bei bis zu vier Squads jedes an einem anderen, notfalls auf freiem Feld an der Route), sammeln, rechtzeitig in die Zone gehen, Bälle formen, mit Vorhalt werfen, fangen oder ausweichen, auftauen, Mützen einlösen. Steht jemand tiefer, werfen sie nach unten (seit 24.12.2026). Die Stufen unterscheiden sich in Reaktionszeit, Streuung, Wurfweite und Fang- bzw. Ausweichquote.
 
 In und um Bauten (Rand 2,5 m) laufen sie auf einem 0,5-m-Raster mit Geschossen (`src/bau/wege.ts`): durch Türen, Rampen hinauf, zum Fund und wieder hinaus. Einen angesteuerten Fund behalten sie, bis er liegt oder weg ist. Ohne Schneeball und mit einer fremden Figur unter 30 m gehen sie höchstens 3 s hinter einen Baum, einen Kasten oder ins nächste Haus, dann 15 s nicht wieder (`coverFrom`, `mayHide`); Fenster und Türme besetzen sie nicht gezielt.
 
@@ -407,9 +407,11 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 | Ziel oder Marke auf der großen Karte | anklicken | rechter Stick führt ein Fadenkreuz, A bestätigt | antippen |
 | Als Eule das Mitglied wechseln | H | LT | Knopf in der Meldung, Benutzen-Knopf |
 
+**Bergab werfen (seit 24.12.2026):** Man schaut bis −68° hinunter (`LOOK_DOWN` in `src/ui/controller.ts`), der Wurf geht immer 10° höher hinaus als der Blick, also bis −57°. Vorher begrenzte der Wurf-Baustein jeden Wurf auf waagerecht oder höher. Im gemeinsamen Baustein (`welt3d/light/throwable.ts`) ist die Untergrenze jetzt ein Wert (`ThrowParams.minPitch`, sonst weiter 0), den nur das Schneegestöber setzt. Beim Blick nach unten steigt die Kamera bis 77° über die Figur, damit man an ihr vorbei den Hang darunter sieht; unter einem Dach bleibt sie bei höchstens 52°. Runde und Bahnvorschau rechnen den Abwurf mit derselben Funktion (`launchFrom` in `src/sim.ts`), auch mit einem Eisball in der Hand; die Vorschau reicht jetzt bis zum Ende des längsten Flugs.
+
 Gelenkt wird wie gelaufen, also in Blickrichtung; die Kamera steht beim Fahren weiter weg und dreht weich in Fahrtrichtung mit, außer man sieht sich gerade um. „Benutzen“ nimmt das Nähere von Fund und Schlitten, Helfen geht vor.
 
-Am Controller zeigt der Rahmen der Leiste den Zeiger; was in der Hand ist, steht im Namen darüber. Leere Plätze werden übersprungen. Die ganze Runde mit dem Controller prüft `node scripts/schneegestoeber-controller-probe.mjs` nach dem Bauen (`PROBE_URL` nimmt einen laufenden Dev-Server, `--bilder <Ordner>` legt Bilder ab): Aufstellung, Karte, Absprung, Gleiten, Laufen, Werfen, Fangen, Formen und Aufheben im Spiel; Leiste, Auftauen, Eule und Rundenende mit gestellten Lagen. Sie läuft nicht in der CI.
+Am Controller zeigt der Rahmen der Leiste den Zeiger; was in der Hand ist, steht im Namen darüber. Leere Plätze werden übersprungen. Die ganze Runde mit dem Controller prüft `node scripts/schneegestoeber-controller-probe.mjs` nach dem Bauen (`PROBE_URL` nimmt einen laufenden Dev-Server, `--bilder <Ordner>` legt Bilder ab): Aufstellung, Karte, Absprung, Gleiten, Laufen, Werfen, Fangen, Formen und Aufheben im Spiel; Leiste, von einer Kante jemanden rund 10 m tiefer treffen (Testlage `bergab`), Auftauen, Eule und Rundenende mit gestellten Lagen. Sie läuft nicht in der CI.
 
 ## Jugendschutz: Prüfliste
 
@@ -433,6 +435,17 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 | Siegquote je Squad nach Landeort (`hot` / `town` / `village`) | 5,8 / 5,9 / 4,9 % |
 
 Damit keine Runde unter 8 Minuten endet, werfen die Bots absichtlich ungenau (Streuung 0,34 im Bogenmaß, erst ab 13 m bei „mittel“); mit genauen Bots waren Runden nach 6–8 Minuten vorbei. Die vorgegebenen Sturmzeiten bleiben. Viele Runden gehen jetzt bis zum Ende des Sturms; das ist mit Menschen neu zu messen. Im Test laufen nur 9 Runden (200 wären für die CI zu langsam).
+
+**Bots werfen auch bergab** (24.12.2026, je 30 Runden, Stufe mittel, 16 Plätze, gleiche Startwerte vorher und nachher; „unterhalb“ = Ziel mindestens 2 m und ein Viertel der Entfernung tiefer):
+
+| | Uracher Kessel | Achalm | Lichtenstein | Arena |
+|---|---|---|---|---|
+| Rundendauer, Mittel aus allein / zu zweit / zu viert (min) | 12,7 / 14,1 / 13,6 → 12,1 / 13,6 / 14,2 | 8,9 / 9,4 / 9,5 → 8,8 / 9,2 / 9,6 | 10,7 / 11,1 / 10,3 → 10,2 / 10,2 / 10,4 | fest 4 |
+| Ausscheiden durch Sturm | 9,8 → 9,0 % | 21,4 → 21,6 % | 7,2 → 5,3 % | – |
+| Würfe auf Ziele unterhalb, die treffen | 0,6 → 8,8 % | 1,1 → 10,7 % | 0,7 → 9,6 % | 1,7 → 11,8 % |
+| Alle Würfe, die treffen | 8,2 → 9,3 % | 9,0 → 9,8 % | 8,2 → 9,6 % | 10,4 → 10,7 % |
+
+Niemand hängt fest. Allein im Uracher Kessel (40 weitere Runden) sank das Mittel von 13,1 auf 12,3 min, die kürzeste Runde von 9,9 auf 6,8 min: Einzelne kurze Runden kommen jetzt häufiger vor.
 
 ### Spielarten
 
@@ -771,7 +784,7 @@ Einstieg: Runde in 2D aufstellen und starten, dann Weltmenü → Ansicht → „
 | Griff links | zeigen |
 | A / B / X / Y | Absprung / fangen / formen / Beutel |
 
-- **Wurf aus der Hand** (`src/brille.ts`, reine Rechnung mit `test/brille.test.ts`): schnellste Bewegung der Hand in den letzten 0,15 s, gemessen im Raum der Brille, damit Laufen und Drehen nicht mitzählen. Unter 1,5 m/s ist es kein Schwung, ab 6 m/s volle Kraft.
+- **Wurf aus der Hand** (`src/brille.ts`, reine Rechnung mit `test/brille.test.ts`): schnellste Bewegung der Hand in den letzten 0,15 s, gemessen im Raum der Brille, damit Laufen und Drehen nicht mitzählen. Unter 1,5 m/s ist es kein Schwung, ab 6 m/s volle Kraft. Schwung und Strahl werfen auch bergab (bis −57°); fällt die Hand beim Wurf nur leicht ab (bis 9°), bleibt er waagerecht, ab 26° gilt genau die geführte Richtung.
 - **Bequemlichkeit:** Nichts dreht oder kippt den Blick, auch nicht beim Lenken des Schlittens; im Gleitflug und auf dem Schlitten dunkeln die Ränder ab (abschaltbar), weite Sprünge werden kurz überblendet. Als Eule schwebt man 8 m hinter dem Mitglied.
 - **Tafeln** (`SNOW_HUD.panels`): rechts Sturm, Wärme, Bälle, Fortschritt, Squad und Meldungen; links die Karte, eine Stelle mit dem Strahl wählt Absprungziel, Flugrichtung oder Marke; Beutel, Sätze und Ergebnis als Fenster, die Leiste am Unterarm. Nichts ist kopffest; bei schneller Fahrt fahren die Tafeln mit den Füßen mit.
 - **Last im Quest-3-Nachbau** (`node scripts/welt-vr-messung.mjs schneegestoeber`, dazu die Orte von Achalm und Lichtenstein von Hand): je Auge 25 bis 57 Zeichenaufrufe und 48 000 bis 111 000 Dreiecke (höchster Wert im Gleitflug), HUD höchstens 5 Aufrufe und 24 Dreiecke. Die Sichtweiten mussten nicht kleiner werden.

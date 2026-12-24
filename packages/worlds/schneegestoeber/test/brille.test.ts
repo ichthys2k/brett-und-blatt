@@ -59,8 +59,8 @@ describe('Brille: Schwung der Hand wird zum Wurf', () => {
     expect(throwFromSwing([0, NaN, -4], 0)).toBeNull();
   });
 
-  it('Steigung bleibt in den Grenzen der Regeln (0 bis 1,2)', () => {
-    expect(throwFromSwing([0, -4, -3], 0)!.pitch).toBe(0);
+  it('Steigung bleibt in den Grenzen der Regeln (−1 bis 1,2)', () => {
+    expect(throwFromSwing([0, -4, -3], 0)!.pitch).toBeCloseTo(-0.927);
     expect(throwFromSwing([0, 3, -3], 0)!.pitch).toBeCloseTo(Math.PI / 4);
     expect(throwFromSwing([0, 5, 0], 0)!.pitch).toBe(1.2);
   });
@@ -72,7 +72,7 @@ describe('Brille: Schwung der Hand wird zum Wurf', () => {
     expect(t.yaw).toBeCloseTo(Math.atan2(0.3, 14.2));
     expect(t.pitch).toBeCloseTo(0.12);
     expect(throwFromRay([0, 0, 0], [0, 0, 0], feet)).toBeNull();
-    expect(throwFromRay([0, 1.5, 0], [0, -1, 0], [0, 0, 0])!.pitch).toBe(0);
+    expect(throwFromRay([0, 1.5, 0], [0, -1, 0], [0, 0, 0])!.pitch).toBe(-1);
   });
 });
 

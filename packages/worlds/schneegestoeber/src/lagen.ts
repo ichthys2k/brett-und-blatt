@@ -1,6 +1,6 @@
 import type { KitId } from './bau/saetze';
 import { turned } from './bau/teile';
-import { areaOf, blockedAt, buildingsOf, clampTo, floorAt, heightAt, inArea, roofAt, slopeAt, treesNear, treesOf } from './map';
+import { areaOf, blockedAt, buildingsOf, clampTo, firstPart, floorAt, heightAt, inArea, roofAt, slopeAt, treeAt, treesNear, treesOf } from './map';
 import { dismount, mount, sledOf } from './schlitten';
 import * as T from './tuning';
 import type { Figure, RoundState, SledKind, Vec2 } from './types';
@@ -10,7 +10,7 @@ import type { Figure, RoundState, SledKind, Vec2 } from './types';
  * Proben und Bildschirmfotos nicht auf den Zufall warten müssen. Nur über `window.__schneegestoeber.lage(…)` und in Tests.
  */
 
-export const LAGEN = ['fangen', 'treffer', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld', 'schlitten', 'fahrt', 'zuzweit', 'rempler', 'gipfel', 'aussicht', 'burg', 'gasthof', 'hof', 'ortsrand', 'pferch', 'schloss', 'schlosshof', 'schlossturm', 'altan', 'honau', 'altburg', 'olgahoehle', 'quelle', 'traifelberg'] as const;
+export const LAGEN = ['fangen', 'treffer', 'bergab', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld', 'schlitten', 'fahrt', 'zuzweit', 'rempler', 'gipfel', 'aussicht', 'burg', 'gasthof', 'hof', 'ortsrand', 'pferch', 'schloss', 'schlosshof', 'schlossturm', 'altan', 'honau', 'altburg', 'olgahoehle', 'quelle', 'traifelberg'] as const;
 export type Lage = (typeof LAGEN)[number];
 
 /**
@@ -93,7 +93,9 @@ function sceneSpot(s: RoundState, lage: Lage): (Vec2 & { y?: number; yaw?: numbe
   return { ...p, y: floorAt(s.map, p.x, p.z, level + scene.y) };
 }
 
-const free = (s: RoundState, p: Vec2): boolean => inArea(s.area, p, 5) && !blockedAt(s.map, s.walls, p.x, p.z, 1) && roofAt(s.map, p.x, p.z, 1) === null && slopeAt(s.map, p.x, p.z).steep < 0.35;
+/** Kann dort jemand stehen (nichts im Weg, kein Dach, nicht zu steil)? */
+const footing = (s: RoundState, p: Vec2, steep = 0.8): boolean => inArea(s.area, p, 5) && !blockedAt(s.map, s.walls, p.x, p.z, 1) && roofAt(s.map, p.x, p.z, 1) === null && slopeAt(s.map, p.x, p.z).steep < steep;
+const free = (s: RoundState, p: Vec2): boolean => footing(s, p, 0.35);
 
 /** Nächster freier Platz um `p`. */
 function near(s: RoundState, p: Vec2): Vec2 {
@@ -103,6 +105,31 @@ function near(s: RoundState, p: Vec2): Vec2 {
     if (free(s, q)) return q;
   }
   return p;
+}
+
+/** Kante mit freier Bahn hinunter: oben steht man selbst, 12 oder 18 m weiter und möglichst viel tiefer jemand anderes. */
+function ledge(s: RoundState): { up: Vec2; down: Vec2 } | null {
+  let best: { up: Vec2; down: Vec2 } | null = null;
+  let most = 0.35;
+  const half = Math.min(s.area.w, s.area.d) / 2 - 40;
+  for (let x = s.area.x - half; x < s.area.x + half; x += 12) {
+    for (let z = s.area.z - half; z < s.area.z + half; z += 12) {
+      const [up, top] = [{ x, z }, heightAt(s.map, x, z)];
+      for (let i = 0; i < 24; i += 1) {
+        const [a, d] = [(i % 12) * (Math.PI / 6), i < 12 ? 12 : 18];
+        const down = { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d };
+        const low = heightAt(s.map, down.x, down.z);
+        const fall = (top - low) / d;
+        if (fall <= most || fall > 1.1 || !footing(s, up) || !footing(s, down)) continue;
+        const clear = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].every((k) => {
+          const p = { x: up.x + (down.x - up.x) * k, z: up.z + (down.z - up.z) * k };
+          return top + T.HAND_HEIGHT + (low + 0.9 - top - T.HAND_HEIGHT) * k > heightAt(s.map, p.x, p.z) + 0.4 && treeAt(s.map, p.x, p.z, 1) === null && !blockedAt(s.map, s.walls, p.x, p.z, 0.5);
+        });
+        if (clear && firstPart(s.map, up.x, top + T.HAND_HEIGHT, up.z, down.x, low + 0.9, down.z) === null) [most, best] = [fall, { up, down }];
+      }
+    }
+  }
+  return best;
 }
 
 function put(s: RoundState, f: Figure, p: Vec2 & { y?: number }, yaw = 0): void {
@@ -117,7 +144,7 @@ function put(s: RoundState, f: Figure, p: Vec2 & { y?: number }, yaw = 0): void 
   } satisfies Partial<Figure>);
 }
 
-/** Stellt die Lage um die Figur `me` her und gibt ihren Ort zurück. Braucht außer bei `fangen` und `treffer` ein Squad ab zwei. */
+/** Stellt die Lage um die Figur `me` her und gibt ihren Ort zurück. Braucht außer bei `fangen`, `treffer` und `bergab` ein Squad ab zwei. */
 export function stage(s: RoundState, me: number, lage: Lage): Vec2 {
   const mine = s.figures[me]!;
   const mates = s.figures.filter((f) => f.squad === mine.squad && f.id !== me);
@@ -128,7 +155,8 @@ export function stage(s: RoundState, me: number, lage: Lage): Vec2 {
   const scene = SCENES[lage];
   const place = scene && s.map.places.find((p) => p.id === scene.place);
   if (place) s.area = { ...s.area, ...clampTo({ ...areaOf(s.map), w: areaOf(s.map).w - s.area.w + 2, d: areaOf(s.map).d - s.area.d + 2 }, place) };
-  const spot = sceneSpot(s, lage);
+  const edge = lage === 'bergab' ? ledge(s) : null;
+  const spot = edge?.up ?? sceneSpot(s, lage);
   // Der Sturm bleibt weit draußen, die Fremden stehen am Rand des Ausschnitts.
   Object.assign(s.storm, { step: 0, stage: 'wait', t: 100, x: s.area.x, z: s.area.z, r: Math.max(s.area.w, s.area.d) });
   foes.forEach((f, i) => {
@@ -181,6 +209,13 @@ export function stage(s: RoundState, me: number, lage: Lage): Vec2 {
     const t = d / 15.5;
     foe.cooldown = 3;
     s.balls.push({ id: s.nextId++, squad: foe.squad, thrower: foe.id, kind: 'snow', splash: 0, x: foe.x, y: foe.y + T.HAND_HEIGHT, z: foe.z, vx: (dx / d) * 16.5, vy: (mine.y - foe.y - 0.4) / t + 4.9 * t, vz: (dz / d) * 16.5, steps: 0 });
+  } else if (edge) {
+    const foe = foes.find((f) => f.state !== 'out')!;
+    put(s, foe, edge.down, Math.atan2(at.x - edge.down.x, -(at.z - edge.down.z)));
+    // Unten steht jemand erst einmal ruhig, wirft und fängt nicht; geworfen wird von oben.
+    foe.cooldown = foe.catchCooldown = 60;
+    foe.dazeT = 60;
+    mine.yaw = Math.atan2(edge.down.x - at.x, -(edge.down.z - at.z));
   } else if (lage === 'auftauen' && mate) {
     Object.assign(mate, near(s, { x: at.x + 0.4, z: at.z - 1.5 }), { state: 'snowed', warmth: 0, snowT: T.SNOWED_SECONDS });
     mate.y = heightAt(s.map, mate.x, mate.z);

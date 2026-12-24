@@ -13,7 +13,7 @@
 // offener Tafel „Sagen und Gesten“, Gehen mit dem linken Stick und „Benutzen“ am Spiegel (beendet die Sitzung).
 //
 // `schneegestoeber` (#2204) startet allein eine Runde und bedient sie ganz mit den Controllern: Deck, Absprung, Gleiten, Landen, Laufen,
-// Wurf aus dem Schwung und mit dem Strahl, Karte, Beutel, Sätze, neue Runde, Ende der Sitzung; gemessen wird an mehreren Orten.
+// Wurf aus dem Schwung und mit dem Strahl (auch bergab), Karte, Beutel, Sätze, neue Runde, Ende der Sitzung; gemessen wird an mehreren Orten.
 //
 // Mit `--kurs` misst Gipfelhüpfer diesen Kurs statt des ersten (z. B. `--kurs dorfplatz`, #1851).
 //
@@ -409,6 +409,19 @@ async function messeSchnee(page, errors) {
     await page.waitForTimeout(500);
   });
   assert(differenz(strahl) < 0.2 && strahl.power === 1, `Schneegestöber: Strahlwurf falsch (${JSON.stringify(strahl)})`);
+
+  // Bergab: dieselben zwei Würfe nach unten (Hand 45° geneigt).
+  const runter = await wurf('griff-hinunter', () => wirf([0, -3.6, -3.6], 'squeeze'));
+  assert(runter.pitch < -0.6, `Schneegestöber: Schwung nach unten wirft nicht nach unten (${JSON.stringify(runter)})`);
+  await pose(page, 'right', [0.2, 1.3, -0.3], [-Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8)]);
+  const steil = await wurf('strahl-hinunter', async () => {
+    await page.evaluate(() => window.__iwer.controllers.right.updateButtonValue('trigger', 1));
+    await page.waitForTimeout(900);
+    await shot(page, 'schneegestoeber-bergab.jpg');
+    await page.evaluate(() => window.__iwer.controllers.right.updateButtonValue('trigger', 0));
+    await page.waitForTimeout(500);
+  });
+  assert(steil.pitch < -0.5 && steil.pitch > -0.9, `Schneegestöber: Strahl nach unten falsch (${JSON.stringify(steil)})`);
 
   // Tafeln: Karte mit dem Strahl, Beutel (Y), Sätze (Stick links drücken).
   await schau(0);

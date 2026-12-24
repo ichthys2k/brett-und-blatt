@@ -107,10 +107,20 @@ function duenig(x: number, z: number): number {
   return u * smooth(30, 60, Math.hypot(x - TAFELFELS.x, z - TAFELFELS.z));
 }
 
+/** Lage auf der Dünenwelle: 0 im Tal, 1 auf dem Kamm. */
+function duenenWelle(seed: number, x: number, z: number): number {
+  return 0.5 + 0.5 * Math.sin((x * 0.9 + z * 0.45 + 46 * valueNoise(seed + 91, x, z, 120)) / 14);
+}
+
+/** Wie sehr `(x, z)` ein Dünenkamm ist (0..1); um Wege und Orte, wo der Sand flach liegt, 0. Für den Bewuchs auf den Kämmen. */
+export function duenenKamm(seed: number, x: number, z: number): number {
+  return duenig(x, z) * duenenWelle(seed, x, z) ** 2;
+}
+
 /** Sandboden mit Dünenkämmen, Oasenmulden und dem Tafelfels. */
 function becken(seed: number, x: number, z: number): number {
   const u = duenig(x, z);
-  const welle = 0.5 + 0.5 * Math.sin((x * 0.9 + z * 0.45 + 46 * valueNoise(seed + 91, x, z, 120)) / 14);
+  const welle = duenenWelle(seed, x, z);
   let y = SANDBODEN + u * welle * welle * (4 + 6 * valueNoise(seed + 92, x, z, 160));
   for (const o of OASEN) {
     const d = Math.hypot(x - o.x, z - o.z);

@@ -19,6 +19,12 @@ export const forwardOf = (yaw: number): Vec2 => ({ x: Math.sin(yaw), z: -Math.co
 /** Was die Kontexttaste hier tut. */
 export type Context = { kind: 'off'; sled: Sled } | { kind: 'thaw' | 'redeem' } | { kind: 'item'; item: GroundItem } | { kind: 'sled'; sled: Sled } | null;
 
+/** Der Wurf geht etwas steiler hinaus, als man schaut: Der Ball fällt unterwegs. */
+const AIM_LIFT = 0.18;
+const AIM_MAX = 0.9;
+/** Blickneigung: nach unten so weit, dass der Wurf seine tiefste Steigung erreicht. */
+export const LOOK_DOWN = T.THROW_PITCH_MIN - AIM_LIFT;
+export const LOOK_UP = 0.8;
 /** Lenkziel des Sticks im Gleitflug: weiter als jede Gleitweite. */
 const GLIDE_AHEAD = 1000;
 /** So lange (s) nach dem letzten Umsehen dreht die Kamera beim Lenken wieder mit dem Schlitten. */
@@ -66,7 +72,7 @@ export class Controller {
 
   /** Neigung des Wurfs aus der Blickneigung. */
   aimPitch(): number {
-    return Math.max(-0.2, Math.min(0.9, 0.18 + this.pitch));
+    return Math.max(T.THROW_PITCH_MIN, Math.min(AIM_MAX, AIM_LIFT + this.pitch));
   }
 
   /** Wohin die Bahnvorschau zeigt; `null` = keine. */
@@ -97,7 +103,7 @@ export class Controller {
       this.yaw += off;
     }
     this.was = self?.state ?? null;
-    this.pitch = headset ? 0 : Math.max(-0.6, Math.min(0.8, lookPitch));
+    this.pitch = headset ? 0 : Math.max(LOOK_DOWN, Math.min(LOOK_UP, lookPitch));
     const [mx, mz] = input.move;
     const f = forwardOf(this.yaw);
     this.move = Math.hypot(mx, mz) >= 0.05 ? { x: Math.cos(this.yaw) * mx + f.x * mz, z: Math.sin(this.yaw) * mx + f.z * mz } : null;
@@ -289,12 +295,6 @@ export class Controller {
 
   say(phrase: number): void {
     this.queue.say = phrase;
-  }
-
-  /** Wurfweite des Geräts in der Hand (für die Zielhilfe). */
-  launcher(): ReturnType<typeof launcherOf> | null {
-    const me = this.mine;
-    return me ? launcherOf(me) : null;
   }
 
   /** Was gerade gedrückt ist (auch für die Vorhersage beim Gast). */
