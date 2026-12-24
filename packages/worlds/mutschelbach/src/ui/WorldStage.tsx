@@ -15,6 +15,9 @@ import {
   TouchCluster,
   WorldChip,
   WorldMenu,
+  CollectionBook,
+  markCollected,
+  useCollected,
   useEventFeed,
   useHudKeys,
   useHudPad,
@@ -100,6 +103,10 @@ import { Nebelschwaden } from './Nebelschwaden';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
+import { BOOT_SITZ_Y, amBoot, bootsLage, bootsRunde, bootsSchritt, imBoot, type BootsRunde, type Fahrt } from '../boot';
+import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, gasthofAn, type Gasthof, type GastForm } from '../gasthof';
+import { STEMPEL_ABSCHNITT, STEMPEL_LAENDER, STEMPEL_WELT, alleStempel, stempelAn, stempelBuch, stempelStellen, stempelZahl, type Stempelstelle } from '../stempel';
+import { Boote, Gaeste, Konfetti, Stempelstellen, type BootLage } from './Rundgang';
 import { Tiere } from './Tiere';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
@@ -321,6 +328,8 @@ interface SceneProps {
   onTor: (tor: TorNah | null) => void;
   /** Greifenreisen (#2409): die Horste, der laufende Flug und was die Szene davon meldet. */
   greif: GreifSzene;
+  /** Gasthof, Boot und Stempelrundgang (#2426). */
+  mitmachen: MitmachSzene;
   /** Die Figur hat die Szene gewechselt (`null`: Stadt). */
   onNeben: (id: NebenweltId | null) => void;
 }
@@ -334,6 +343,23 @@ interface GreifSzene {
   onHorst: (horst: Horst | null) => void;
   /** Der Flug ist vorbei: gelandet oder durch eine Reise abgebrochen. */
   onEnde: (ziel: string | null) => void;
+}
+
+interface MitmachSzene {
+  gasthof: Gasthof | null;
+  stellen: readonly Stempelstelle[];
+  gesammelt: ReadonlySet<string>;
+  runde: BootsRunde | null;
+  fahrtRef: RefObject<Fahrt | null>;
+  /** Läuft eine Bootsfahrt? Solange ruht die Physik. */
+  faehrt: boolean;
+  /** Läuft das Fest am Gasthof? */
+  fest: boolean;
+  onStempel: (stelle: Stempelstelle | null) => void;
+  onGast: (was: 'tafel' | GastForm | null) => void;
+  onAmBoot: (da: boolean) => void;
+  /** Die Fahrt ist vorbei: angelegt (`true`) oder durch eine Reise abgebrochen. */
+  onFahrtEnde: (angelegt: boolean) => void;
 }
 
 /** Auftrags-Ziele zählen im Flug nicht: Die Figur ist dafür „weit weg“. */
@@ -392,7 +418,9 @@ interface ParcoursSzene {
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, onNeben, waehlRef }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef }: SceneProps) {
+  const boote = useRef(new Map<string, BootLage>());
+  const mitKennung = useRef('');
   // Fliegende Greife: der eigene („ich“) und die der anderen.
   const flieger = useRef(new Map<string, GreifLage>());
   const horstKennung = useRef('');
@@ -451,6 +479,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
   const wirkungen = useMemo(() => (belohnung.length ? [...(welt.wirkungen ?? []), ...belohnung] : welt.wirkungen), [welt, belohnung]);
   const boden = useCallback((x: number, z: number) => hoeheBei(welt, x, z), [welt]);
+  const festWirkungen = useMemo(() => {
+    const g = mitmachen.fest ? mitmachen.gasthof : null;
+    if (!g) return wirkungen;
+    const p: [number, number, number] = [g.x + 6, g.y, g.z];
+    return [...(wirkungen ?? []), { id: 'fest-falter', a: 'schmetterlinge' as const, p, r: 6 }, { id: 'fest-funken', a: 'gluehwuermchen' as const, p, r: 6 }];
+  }, [wirkungen, mitmachen.fest, mitmachen.gasthof]);
   const tore = useMemo(() => baueNebenTore(welt), [welt]);
   const biome = useMemo(() => {
     const [nahe, ferne] = [baueBiome(welt, BIOME), fernOrte(welt)];
@@ -476,7 +510,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const tiere = useMemo(() => tierRaum(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const plaetze = useMemo(() => auenOrte(welt), [welt]);
   const aueTeile = useMemo(() => [...auen.teile, ...plaetze.teile, ...biome.klein], [auen, plaetze, biome]);
-  const zierWesen = useMemo(() => [...auen.wesen, ...biome.wesen], [auen, biome]);
+  const zierWesen = useMemo(() => {
+    const panda = vr.presenting ? undefined : mitmachen.gasthof?.gaeste.find((g) => g.id === 'panda');
+    return [...auen.wesen, ...biome.wesen, ...(panda ? [{ id: 'gasthof-panda', a: 'panda' as const, p: [panda.x, panda.y, panda.z] as [number, number, number], r: 1, n: 1 }] : [])];
+  }, [auen, biome, mitmachen.gasthof, vr.presenting]);
   const zierWirkungen = useMemo(() => [...auen.wirkungen, ...biome.wirkungen], [auen, biome]);
   // Gelegentlicher Schauer über dem Regenwald (#2392): nur dort, nur zum Sehen und Hören, nach der gemeinsamen Uhr.
   const [schauer, setSchauer] = useState(false);
@@ -489,6 +526,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const damm = useMemo(() => (plaetze.orte.some((o) => o.id === 'biberdamm') ? dammTeile(dammStufe) : []), [plaetze, dammStufe]);
   const auenOrtRef = useRef<AuenOrtId | null>(null);
   const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
+  const schilder = useMemo(() => [...biome.schilder, ...(mitmachen.gasthof?.schilder ?? [])], [biome, mitmachen.gasthof]);
   const abstand = useRef(zoomRef.current);
   const [ichAnsicht, setIchAnsicht] = useState(false);
   const pose = useRef<AvatarPoseRefState>({ pos: [start.x, welt.relief.y(start.x, start.z), start.z], vel: [0, 0, 0], yaw: start.yaw + Math.PI, grounded: true, action: null, clip: 'stehen' });
@@ -497,6 +535,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const lastClip = useRef('');
   const warInVr = useRef(false);
   const sicht = vr.presenting ? SICHT.vr : SICHT.bildschirm;
+  const vrGasthof = useMemo(() => {
+    const teile = mitmachen.gasthof?.teile ?? [];
+    return vr.presenting ? vrTeile(teile, sicht.jederBaum) : teile;
+  }, [mitmachen.gasthof, vr.presenting, sicht.jederBaum]);
   const vrNah = useMemo(() => (vr.presenting ? vrTeile(nah, sicht.jederBaum) : nah), [nah, vr.presenting, sicht.jederBaum]);
   // Am Handy steht Gepflanztes in eigenen Schichten mit kürzerer Sicht.
   const handy = useMemo(() => (amHandy ? handyTeile([...nah, ...biome.gross]) : null), [amHandy, nah, biome]);
@@ -546,7 +588,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
       return {
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
-      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...parcoursColliders()],
+      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...parcoursColliders()],
       platforms: PLATTFORMEN,
       sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker] }, undefined, (ix, iz) => fernKacheln.at(ix, iz)?.blocker ?? []),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
@@ -557,7 +599,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     },
     // Start und Welt gelten für die ganze Sitzung; ein Teleport läuft über `warp`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [welt, neben],
+    [welt, neben, mitmachen.gasthof],
   );
   const physikRef = useRef<CharacterMotionState | null>(null);
   // Lage fürs Bild (zwischen den festen Physikschritten gemittelt).
@@ -566,7 +608,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const [plattenWeg, setPlattenWeg] = useState<readonly string[]>([]);
   const uhrRef = useRef<() => number>(() => Date.now() / 1000);
   // Bänke der gerade gültigen Welt (auch nach Änderungen aus dem Welt-Editor).
-  const baenke = useMemo(() => sitzplaetze([...welt.teile, ...plaetze.teile, ...biome.gross]), [welt, plaetze, biome]);
+  const baenke = useMemo(() => sitzplaetze([...welt.teile, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])]), [welt, plaetze, biome, mitmachen.gasthof]);
   const bankId = useRef('');
   const bankAt = useRef(0);
   useEffect(() => {
@@ -607,6 +649,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         flieger.current.delete('ich');
         greif.onEnde(null);
       }
+      if (mitmachen.fahrtRef.current) {
+        mitmachen.fahrtRef.current = null;
+        physikRef.current = null;
+        boote.current.delete('ich');
+        mitmachen.onFahrtEnde(false);
+      }
       wechsle(nach);
       state.current.pos = [x, y, z];
       teleportRef.current = [x, y + 0.05, z];
@@ -623,7 +671,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       delete (w as { __mutschelPos?: () => number[] }).__mutschelPos;
       warpRef.current = null;
     };
-  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde]);
+  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde, mitmachen.fahrtRef, mitmachen.onFahrtEnde]);
 
   // In VR gleitet man mit dem linken Stick (kein Teleport: die Stadt hat kein Blockraster zum Zielen).
   useEffect(() => {
@@ -639,7 +687,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
     const smp = manager.sample(dt, xrSession as never);
     const flug = greif.flugRef.current;
-    const offen = overlayRef.current || flug !== null;
+    const fahrt = mitmachen.fahrtRef.current;
+    const offen = overlayRef.current || flug !== null || fahrt !== null;
     // Sprung- und Hecht-Flanken gelten, bis die Physik einen neuen Stand liefert: über 60 Bildern pro Sekunde
     // hat nicht jedes Bild einen festen Physikschritt.
     const neu = physikRef.current;
@@ -653,7 +702,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     // VR: Der Abzug, der eben noch eine Tafel bedient hat, reicht nicht in die Welt durch.
     const abzug = [...(xrSession?.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[0]?.pressed);
     if (vr.triggerSperre.current) vr.triggerSperre.current = abzug;
-    else if (!overlayRef.current && smp.input.primaryPressed && !(flug && document.pointerLockElement) && (xrSession !== null || performance.now() - fangAm.current > 350)) useKey.current?.();
+    else if (!overlayRef.current && smp.input.primaryPressed && !((flug || fahrt) && document.pointerLockElement) && (xrSession !== null || performance.now() - fangAm.current > 350)) useKey.current?.();
     s.yaw += smp.input.lookDelta[0];
     s.pitch = clampElevation(s.pitch - smp.input.lookDelta[1]);
     // VR: „vorwärts“ folgt dem Kopf; die Lage des Kopfes über den Füßen setzt `vr.walk.end` nach der Bewegung.
@@ -705,7 +754,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     let grounded = true;
     // Sicherung: Wer doch aus der Welt fällt, landet wieder am Startplatz.
     const hier = nebenRef.current;
-    if (!flug && phys && phys.pos[1] < ABSTURZ_Y && performance.now() > teleportBis.current) {
+    if (!flug && !fahrt && phys && phys.pos[1] < ABSTURZ_Y && performance.now() > teleportBis.current) {
       const [x, z] = hier ? [hier.ankunft[0], hier.ankunft[1]] : SPAWN;
       const y = hier ? 0 : standHoehe(welt.relief, x, z);
       s.pos = [x, y, z];
@@ -746,6 +795,34 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         grounded = true;
         vx = vy = vz = 0;
         greif.onEnde(flug.ziel);
+      }
+    } else if (fahrt) {
+      // Die Rundfahrt: das Boot gibt Lage und Richtung vor, die Physik ruht.
+      const fertig = bootsSchritt(fahrt, dt);
+      const lage = bootsLage(fahrt);
+      s.pos = [lage.x, BOOT_SITZ_Y, lage.z];
+      [vx, vy, vz] = [lage.vx, 0, lage.vz];
+      clip = 'sitzen';
+      pose.current.motion = undefined;
+      pose.current.yaw = lage.yaw;
+      boote.current.set('ich', { x: lage.x, z: lage.z, yaw: lage.yaw });
+      if (Math.abs(smp.input.lookDelta[0]) + Math.abs(smp.input.lookDelta[1]) > 1e-4) blickZeit.current = performance.now();
+      else if (performance.now() - blickZeit.current > 2500) {
+        const hinten = lage.yaw + Math.PI;
+        s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 1.2));
+      }
+      if (fertig) {
+        const [ax, ay, az] = fahrt.runde.steg;
+        mitmachen.fahrtRef.current = null;
+        boote.current.delete('ich');
+        s.pos = [ax, ay, az];
+        teleportRef.current = [ax, ay + 0.05, az];
+        physikRef.current = null;
+        teleportBis.current = performance.now() + 250;
+        meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+        clip = 'stehen';
+        vx = vz = 0;
+        mitmachen.onFahrtEnde(true);
       }
     } else if (phys && performance.now() > teleportBis.current) {
       const vorher: [number, number] = [s.pos[0], s.pos[2]];
@@ -790,7 +867,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       onWasser(drin);
     }
     // Sitzen: Die Physikfigur bleibt neben der Bank stehen, gezeigt wird die Figur auf dem Platz. Loslaufen oder Springen steht auf.
-    if (sitzRef.current && (flug || len > 0.2 || sprungLatch.current)) onAufstehen();
+    if (sitzRef.current && (flug || fahrt || len > 0.2 || sprungLatch.current)) onAufstehen();
     if (blickRef.current && (len > 0.2 || sprungLatch.current)) onBlickEnde();
     const sitz = sitzRef.current;
     if (sitz) {
@@ -809,7 +886,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     pose.current.grounded = grounded;
     pose.current.clip = clip;
     const eigenEmote = sozial.ownEmote.current;
-    pose.current.action = flug && !gelandet ? 'sitzen' : eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : sitz || gleitet ? 'sitzen' : null;
+    pose.current.action = (flug && !gelandet) || mitmachen.fahrtRef.current ? 'sitzen' : eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : sitz || gleitet ? 'sitzen' : null;
     const dort = nebenweltAn(s.pos[0], s.pos[2]);
     wechsle(dort);
     if (!dort) {
@@ -821,7 +898,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     }
     const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Ostschlucht' : wuestenWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
     let tor: TorNah | null = null;
-    if (flug) {
+    if (flug || fahrt) {
       // Unterwegs ist nichts in Reichweite.
     } else if (dort) {
       if (Math.hypot(dort.ausgang[0] - s.pos[0], dort.ausgang[1] - s.pos[2]) <= TOR_REICHWEITE) {
@@ -845,12 +922,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       districtId.current = teil;
       onDistrict(teil);
     }
-    const near = flug ? null : naechsterOrt(s.pos[0], s.pos[2]);
+    const near = flug || fahrt ? null : naechsterOrt(s.pos[0], s.pos[2]);
     if ((near?.id ?? null) !== nearId.current) {
       nearId.current = near?.id ?? null;
       onNear(near);
     }
-    const amOrt = flug ? null : auenOrtAn(plaetze.orte, s.pos[0], s.pos[2]);
+    const amOrt = flug || fahrt ? null : auenOrtAn(plaetze.orte, s.pos[0], s.pos[2]);
     if (amOrt !== auenOrtRef.current) {
       auenOrtRef.current = amOrt;
       onAuenOrt(amOrt);
@@ -875,7 +952,18 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         setFern(weit);
       }
     }
-    const horst = flug || dort || xrSession !== null ? null : horstAn(greif.horste, s.pos[0], s.pos[2]);
+    const frei = !flug && !fahrt && !dort;
+    const stelle = frei ? stempelAn(mitmachen.stellen, s.pos[0], s.pos[2]) : null;
+    const gast = frei ? gasthofAn(mitmachen.gasthof, s.pos[0], s.pos[2]) : null;
+    const boot = frei && xrSession === null && amBoot(mitmachen.runde, s.pos[0], s.pos[2]);
+    const mit = `${stelle?.id ?? ''}|${gast ?? ''}|${boot}`;
+    if (mit !== mitKennung.current) {
+      mitKennung.current = mit;
+      mitmachen.onStempel(stelle);
+      mitmachen.onGast(gast);
+      mitmachen.onAmBoot(boot);
+    }
+    const horst = flug || fahrt || dort || xrSession !== null ? null : horstAn(greif.horste, s.pos[0], s.pos[2]);
     if ((horst?.id ?? '') !== horstKennung.current) {
       horstKennung.current = horst?.id ?? '';
       greif.onHorst(horst);
@@ -883,7 +971,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if (performance.now() - bankAt.current > 200) {
       bankAt.current = performance.now();
       let platz: Sitzplatz | null = null;
-      if (!near && !sitz && !flug) {
+      if (!near && !sitz && !flug && !fahrt) {
         const besetzt: [number, number][] = [];
         for (const r of remotes) {
           const p = poseRefs.current.get(r.id)?.current.pos;
@@ -908,18 +996,18 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       abstand.current += (zoomRef.current - abstand.current) * (1 - Math.exp(-dt * 14));
       if (Math.abs(zoomRef.current - abstand.current) < 0.05) abstand.current = zoomRef.current;
       const taucht = phys !== null && isInWater(phys) && phys.swim?.mode === 'dive';
-      const schwimmt = !flug && phys !== null && isInWater(phys);
+      const schwimmt = !flug && !fahrt && phys !== null && isInWater(phys);
       const kamera = orbitCamera({
         feet: flug ? pose.current.pos : s.pos,
         yaw: s.yaw,
         elevation: s.pitch,
         // Im Flug weiter weg, damit der Greif ganz im Bild ist.
-        distance: flug ? Math.max(9, abstand.current) : abstand.current,
+        distance: flug ? Math.max(9, abstand.current) : fahrt ? Math.max(6.5, abstand.current) : abstand.current,
         eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
         blocked: (x, z, y) =>
           dort
             ? nebenKollision!.blockedAt(x, z, 0.2, y) || (dort.decke !== undefined && y > dort.decke - KAMERA_UNTER_DECKE)
-            : welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y),
+            : welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
         // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
         ground: (x, z) => {
           if (dort) return 0;
@@ -977,7 +1065,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       if (clip !== lastClip.current || ((clip !== 'stehen' || !grounded) && now - lastSent.current > 100) || now - lastSent.current > 250) {
         lastSent.current = now;
         lastClip.current = clip;
-        const flags = (flug && !gelandet ? WORLD_POSE_FLAG_RIDE | WORLD_POSE_FLAG_SIT : 0) | (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < meldeSprungBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0);
+        const flags = (mitmachen.fahrtRef.current ? WORLD_POSE_FLAG_SIT : 0) | (flug && !gelandet ? WORLD_POSE_FLAG_RIDE | WORLD_POSE_FLAG_SIT : 0) | (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < meldeSprungBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0);
         transport.sendPose({ seat: 0, pos: pose.current.pos, vel: pose.current.vel, yaw: pose.current.yaw, clip, flags, seq: 0 });
       }
       for (const [id, remote] of transport.sampleRemotePoses(Date.now())) {
@@ -994,6 +1082,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         if ((remote.flags & WORLD_POSE_FLAG_RIDE) !== 0) {
           flieger.current.set(id, { x: remote.pos[0], y: remote.pos[1] - REITHOEHE, z: remote.pos[2], yaw: remote.yaw, neigung: Math.atan2(remote.vel[1], Math.hypot(remote.vel[0], remote.vel[2]) || 1) * 0.6, fliegt: true });
         } else flieger.current.delete(id);
+        // Wer sitzend (ohne Flug) auf der Bootsrunde ist, sitzt in einem Boot.
+        if (imBoot(remote.pos, (remote.flags & WORLD_POSE_FLAG_SIT) !== 0 && (remote.flags & WORLD_POSE_FLAG_RIDE) === 0)) boote.current.set(id, { x: remote.pos[0], z: remote.pos[2], yaw: remote.yaw });
+        else boote.current.delete(id);
         ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: emote ?? remote.action, clip: remote.clip };
       }
     }
@@ -1002,7 +1093,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if (jetzt - naeheAt.current > 500) {
       naeheAt.current = jetzt;
       // Gegangene nehmen ihren Greif mit.
-      for (const id of flieger.current.keys()) if (id !== 'ich' && !remotes.some((r) => r.id === id)) flieger.current.delete(id);
+      for (const map of [flieger.current, boote.current]) for (const id of map.keys()) if (id !== 'ich' && !remotes.some((r) => r.id === id)) map.delete(id);
       const nahe = remotes
         .map((r) => {
           const p = poseRefs.current.get(r.id)?.current.pos;
@@ -1069,7 +1160,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       />
       <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
       <Suspense fallback={null}>
-        <OrteZeichnung relief={welt.relief} tag={tag} schilder={biome.schilder} />
+        <OrteZeichnung relief={welt.relief} tag={tag} schilder={schilder} />
+        {mitmachen.gasthof && (
+          <>
+            <KenneyMerged placements={vrGasthof} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />
+            <Gaeste gasthof={mitmachen.gasthof} fest={mitmachen.fest} weit={vr.presenting ? 22 : undefined} />
+            {mitmachen.fest && <Konfetti x={mitmachen.gasthof.x + 6} y={mitmachen.gasthof.y} z={mitmachen.gasthof.z} />}
+          </>
+        )}
         {tore.tore.map((t) => (
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
         ))}
@@ -1099,7 +1197,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       </group>
       <Atmosphaere
         stimmung={neben ? STIMMUNG_TAG : welt.stimmung}
-        wirkungen={neben ? neben.wirkungen : schauer ? [...(wirkungen ?? []), SCHAUER] : wirkungen}
+        wirkungen={neben ? neben.wirkungen : schauer ? [...(wirkungen ?? []), SCHAUER] : festWirkungen}
         niederschlag={schauer ? (amHandy ? 0.25 : 0.45) : 1}
         zierde={neben ? undefined : zierWirkungen}
         landschaften={neben ? nebenLandschaft : landschaften}
@@ -1110,7 +1208,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         onKlang={onKlang}
       />
       {!neben && <Greife horste={greif.horste} flieger={flieger} />}
-      <WorldPhysics paused={greif.fliegt} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
+      {!neben && <Boote runde={mitmachen.runde} boote={boote} />}
+      {!neben && <Stempelstellen stellen={mitmachen.stellen} gesammelt={mitmachen.gesammelt} weit={vr.presenting ? 22 : undefined} />}
+      <WorldPhysics paused={greif.fliegt || mitmachen.faehrt} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
       {neben && (
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />
@@ -1231,7 +1331,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   if (id === 'brueckenhaus') {
     return {
       titel: 'Brückenhaus',
-      text: 'Willkommen in den Echaz-Auen. Westlich der Brücke: Seerosen, Otterrutsche und ganz hinten der Biberdamm. Östlich: der Entensteg. Nach Süden führt der Albweg über den Pass bis in die Savanne.',
+      text: 'Willkommen in den Echaz-Auen. Westlich der Brücke: Seerosen, Otterrutsche und ganz hinten der Biberdamm. Östlich: der Entensteg mit dem Boot. Nach Süden führt der Albweg über den Pass bis in die Savanne.',
       buttons: [],
     };
   }
@@ -1346,6 +1446,79 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     setFlug(null);
     if (ziel) pushRef.current(`Gelandet: ${greifStation(ziel)!.name}`, 'info');
   }, []);
+  // --- Gasthof, Boot und Stempelrundgang (#2426): gemerkt werden nur die Stempel, nur auf diesem Gerät. ---
+  const gesammelt = useCollected(STEMPEL_WELT, STEMPEL_ABSCHNITT);
+  const [stempel, setStempel] = useState<Stempelstelle | null>(null);
+  const [gast, setGast] = useState<'tafel' | GastForm | null>(null);
+  const [beimBoot, setBeimBoot] = useState(false);
+  const fahrtRef = useRef<Fahrt | null>(null);
+  const [faehrt, setFaehrt] = useState(false);
+  const [fest, setFest] = useState(false);
+  const [buchOffen, setBuchOffen] = useState(false);
+  const fahrtEnde = useCallback((angelegt: boolean) => {
+    setFaehrt(false);
+    if (angelegt) pushRef.current('Wieder am Steg.', 'info');
+  }, []);
+  const stempelHolen = (stelle: Stempelstelle) => {
+    markCollected(STEMPEL_WELT, STEMPEL_ABSCHNITT, [stelle.id]);
+    const neu = new Set(gesammelt).add(stelle.id);
+    pushRef.current(alleStempel(neu) ? 'Alle neun Stempel! Komm zum Gasthof und feiere.' : `Stempel ${stelle.name} (${stempelZahl(neu)} von ${STEMPEL_LAENDER.length})`, 'info');
+  };
+  const einsteigen = () => {
+    if (!runde) return;
+    parcoursApi.current?.abbrechen();
+    aufstehen();
+    setBlick(null);
+    fahrtRef.current = { runde, s: 0 };
+    setBeimBoot(false);
+    setFaehrt(true);
+    pushRef.current('Leinen los! Eine ruhige Runde auf der Echaz.', 'info');
+  };
+  const aussteigen = () => {
+    const steg = fahrtRef.current?.runde.steg;
+    // Die Reise beendet die Fahrt und setzt zurück an den Steg.
+    if (steg) warpRef.current?.(steg[0], steg[2], undefined, steg[1]);
+  };
+  const fahrtPanel: PanelModell | null = faehrt ? { titel: 'Rundfahrt auf der Echaz', buttons: [{ label: 'Aussteigen', run: aussteigen, bleibt: true }] } : null;
+  const mitmachPanel = (): PanelModell | null => {
+    if (stempel) {
+      const hat = gesammelt.has(stempel.id);
+      return {
+        titel: `Stempelstelle ${stempel.name}`,
+        text: hat ? `Schon gestempelt (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length}).` : 'Hol dir den Stempel für dein Stempelbuch.',
+        buttons: [hat ? { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: true } : { label: 'Stempel holen', run: () => stempelHolen(stempel), bleibt: true }],
+      };
+    }
+    if (gast === 'tafel') {
+      const voll = alleStempel(gesammelt);
+      return {
+        titel: GASTHOF_NAME,
+        text: voll ? 'Du hast alle neun Stempel. Die Gäste wollen mit dir feiern!' : `${GASTHOF_TEXT} Stempel: ${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length}.`,
+        buttons: [
+          voll
+            ? {
+                label: 'Feiern',
+                bleibt: true,
+                run: () => {
+                  setFest(true);
+                  pushRef.current('Ein Hoch auf den Stempelrundgang!', 'info');
+                },
+              }
+            : { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: true },
+        ],
+      };
+    }
+    const g = gast ? gastAus?.gaeste.find((x) => x.id === gast) : null;
+    if (g) return { titel: g.name, untertitel: g.herkunft, text: fest ? 'Hurra! Du warst wirklich überall!' : g.satz, buttons: [] };
+    if (beimBoot) {
+      return {
+        titel: 'Boot',
+        text: 'Eine ruhige Rundfahrt auf der Echaz. Aussteigen geht jederzeit.',
+        buttons: [{ label: 'Einsteigen', run: einsteigen, bleibt: true }, ...(auenOrt === 'entensteg' && onOpenGame ? [{ label: 'Enten-Rallye spielen', run: () => onOpenGame('duck-rally', 'local') }] : [])],
+      };
+    }
+    return null;
+  };
   const durchsTor = (t: TorNah) => {
     parcoursApi.current?.abbrechen();
     aufstehen();
@@ -1377,7 +1550,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
               ],
       }
     : null;
-  const panel = flugPanel ?? blickPanel ?? bankPanel ?? torPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? auenPanel));
+  const mitPanel = mitmachPanel();
+  const panel = flugPanel ?? fahrtPanel ?? blickPanel ?? bankPanel ?? torPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? auenPanel));
+  // Feier am Gasthof: endet von selbst.
+  useEffect(() => {
+    if (!fest) return;
+    const t = window.setTimeout(() => setFest(false), 12_000);
+    return () => window.clearTimeout(t);
+  }, [fest]);
   // Unterwegs zählt der nächste mögliche Halt weiter.
   useEffect(() => {
     if (!flug) return;
@@ -1430,13 +1610,16 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // Außer Reichweite: die Orts-Tafel schließt.
   useEffect(() => {
     setVrTafelState((t) => (t === 'ort' ? null : t));
-  }, [near?.id, auenOrt, tor]);
+  }, [near?.id, auenOrt, tor, stempel?.id, gast, beimBoot]);
   // Die Stadt ändert sich, während man in ihr ist (gemeinsame Baustelle, #2116).
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const welt = useMemo(() => holeSpielWelt(), [stadtStand]);
   const weltRef = useRef(welt);
   weltRef.current = welt;
+  const gastAus = useMemo(() => baueGasthof(welt), [welt]);
+  const stellen = useMemo(() => stempelStellen(welt), [welt]);
+  const runde = useMemo(() => bootsRunde(welt, auenOrte(welt).orte.some((o) => o.id === 'entensteg')), [welt]);
   const transportRef = useRef<MeshHostTransport<MutschelEvent, unknown> | null>(null);
   const poseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
   const [remotes, setRemotes] = useState<readonly Remote[]>([]);
@@ -1460,7 +1643,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [gefunden, setGefunden] = useState<ReadonlySet<string>>(mutschelnLesen);
   const { best, record } = useBestTime(BESTZEIT_KEY);
   const parcoursApi = useRef<ParcoursApi | null>(null);
-  const fensterOffen = flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null;
+  const fensterOffen = buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null;
   const manager = useMemo(
     () =>
       new WorldInputManager({
@@ -1476,7 +1659,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     [],
   );
   const nearIdRef = useRef<string | null>(null);
-  nearIdRef.current = near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : null);
+  nearIdRef.current = near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : faehrt ? 'boot' : stempel ? `stempel-${stempel.id}` : gast ? `gast-${gast}` : beimBoot ? 'boot' : null);
   useEffect(() => {
     manager.setSuspended(Boolean(overlayOpen) || (vrPresenting ? vrTafel !== null : fensterOffen));
   }, [manager, overlayOpen, fensterOffen, vrPresenting, vrTafel]);
@@ -1573,6 +1756,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (!vrPresenting || !flugRef.current) return;
     absteigen(flugRef.current);
     flugMelden();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vrPresenting]);
+  // Auch die Bootsfahrt gibt es nur am Bildschirm.
+  useEffect(() => {
+    if (vrPresenting && fahrtRef.current) aussteigen();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vrPresenting]);
   const [figuren, setFiguren] = useState<{ eigen: readonly [number, number]; andere: readonly (readonly [number, number])[]; party: readonly (readonly [number, number])[] }>(() => ({ eigen: [SPAWN[0], SPAWN[1]], andere: [], party: [] }));
@@ -1822,6 +2010,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         ...immersionMenuItems(vm, 'Blick mit der Maus, Mausrad zoomt, Klick benutzt'),
         { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
         { id: 'karte', label: 'Stadtplan', hint: 'Mit Schnellreise; Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
+        { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
         namenItem,
         { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
         { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
@@ -1988,6 +2177,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           onAuenOrt={setAuenOrt}
           onTor={setTor}
           greif={{ horste, flugRef, fliegt: flug !== null, onHorst: setHorst, onEnde: flugEnde }}
+          mitmachen={{ gasthof: gastAus, stellen, gesammelt, runde, fahrtRef, faehrt, fest, onStempel: setStempel, onGast: setGast, onAmBoot: setBeimBoot, onFahrtEnde: fahrtEnde }}
           onNeben={setNebenId}
           dammStufe={dammStufe}
           vr={{ presenting: vrPresenting, walk: vrWalk, turn: vrLoco.turn, vignette: vrLoco.vignette, comfort: vrComfort, triggerSperre }}
@@ -2024,7 +2214,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         widgets={{
           menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} open={menuOffen} onOpenChange={setMenuOffen} />,
           people: <PeopleBand {...(people ?? { people: [] })} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
-          world: <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : district} {...(you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
+          world: <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? 'Auf der Echaz' : district} {...(you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
           minimap: <Minimap points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />,
           feed: <EventFeed lines={feed.lines} />,
           radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
@@ -2082,6 +2272,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             />
           </MinimapWindow>
         )}
+        {buchOffen && <CollectionBook book={stempelBuch(gesammelt)} onClose={() => setBuchOffen(false)} />}
         {flugkarte && <Greifenkarte welt={welt} hier={flugkarte} horste={horste} onClose={() => setFlugkarte(null)} onFlug={fliege} />}
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
         {chatSlot}
@@ -2111,12 +2302,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       {panel && (
         <div className="mutschelbach-panel" role="dialog" aria-label={panel.titel} style={{ position: 'absolute', left: lage.left, bottom: lage.bottom, width: lage.width, maxHeight: '60%', overflowY: 'auto', padding: '12px 14px', borderRadius: 14, background: 'rgba(30,22,14,.92)', color: '#fff4d8', font: '14px/1.4 system-ui', boxShadow: '0 6px 24px rgba(0,0,0,.4)', zIndex: 10,
           // Im Flug nur der Knopf, damit der Greif zu sehen bleibt; wohin es geht, steht oben in der Ortsanzeige.
-          ...(panel === flugPanel ? { padding: 0, background: 'none', boxShadow: 'none', display: panel.buttons.length > 0 ? 'flex' : 'none', justifyContent: 'center' } : {}) }}>
-          {panel !== flugPanel && <div style={{ font: '700 17px system-ui' }}>{panel.titel}</div>}
+          ...(panel === flugPanel || panel === fahrtPanel ? { padding: 0, background: 'none', boxShadow: 'none', display: panel.buttons.length > 0 ? 'flex' : 'none', justifyContent: 'center' } : {}) }}>
+          {panel !== flugPanel && panel !== fahrtPanel && <div style={{ font: '700 17px system-ui' }}>{panel.titel}</div>}
           {panel.untertitel && <div style={{ opacity: 0.75, fontSize: 13 }}>{panel.untertitel}</div>}
           {panel.text && <div style={{ marginTop: 6 }}>{panel.text}</div>}
           {panel.buttons.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: panel === flugPanel ? 0 : 10 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: panel === flugPanel || panel === fahrtPanel ? 0 : 10 }}>
               {panel.buttons.map((bt, i) => (
                 <button key={bt.label} type="button" data-action={i === 0 ? 'primary' : undefined} onClick={bt.run} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: i === 0 ? '#e0684b' : 'rgba(255,255,255,.18)', color: '#fff', font: '700 15px system-ui' }}>
                   {bt.label}{i === 0 && device !== 'touch' ? ' (E)' : ''}
