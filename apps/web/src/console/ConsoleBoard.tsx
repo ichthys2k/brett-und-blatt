@@ -153,6 +153,7 @@ function TablesAndSeeks({ rooms, now: roomNow, above, focus }: NowListProps) {
           }}
         />
       )}
+      <KnsActionRow label={t('console.board.hideRow')} action={t('console.board.hide')} onAction={() => setBoardHidden(true)} />
     </div>
   );
 }

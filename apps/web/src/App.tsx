@@ -28,6 +28,8 @@ import { useEffect } from 'react';
 import { ConsoleErrorBoundary } from './console/ConsoleState';
 import { consoleScreen } from './console/screens';
 import { classicScreen } from './screens/classicScreen';
+import { WorldMenuApp } from '@brett-und-blatt/hud/menu-app';
+import { worldMenuApp } from './console/worldMenuApp';
 
 export function App() {
   // Eigenen Zettel für Freunde frisch halten (#1120); ohne Freunde geschieht nichts.
@@ -42,6 +44,7 @@ export function App() {
     <InputProvider settings={inputSettings}>
       <PromptProvider>
       <CardCosmeticsProvider value={cosmetics}>
+      <WorldMenuApp.Provider value={worldMenuApp}>
         <GlobalSpatialNavigator />
         <ModalFocusManager />
         <ScanOverlay />
@@ -55,6 +58,7 @@ export function App() {
         <SnesEgg />
         {/* Zuletzt, damit Rückfragen als oberstes Fenster gelten (auch über dem SNES-Ei). */}
         <Notices />
+      </WorldMenuApp.Provider>
       </CardCosmeticsProvider>
       </PromptProvider>
     </InputProvider>

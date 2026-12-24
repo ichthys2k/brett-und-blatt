@@ -135,43 +135,6 @@ export function useTable3DFigureSet(gameId: string): Table3DFigureSet {
   );
 }
 
-/** Physik im 3D-Modus (#1455): Standard an, ausschaltbar je Gerät; bei „Bewegung reduzieren“ immer aus. */
-export const PHYSICS_3D_KEY = 'brett-und-blatt:physik-3d';
-let physics3dCache: boolean | undefined;
-
-function readPhysics3D(): boolean {
-  if (physics3dCache === undefined) {
-    let on = true;
-    try {
-      const stored = typeof window !== 'undefined' ? window.localStorage.getItem(PHYSICS_3D_KEY) : null;
-      if (stored === '0') on = false;
-    } catch {
-      // Ohne Speicher gilt der Standard (an).
-    }
-    physics3dCache = on;
-  }
-  return physics3dCache;
-}
-
-export function getPhysics3D(): boolean {
-  return readPhysics3D();
-}
-
-export function setPhysics3D(on: boolean): void {
-  physics3dCache = on;
-  try {
-    if (on) window.localStorage.removeItem(PHYSICS_3D_KEY);
-    else window.localStorage.setItem(PHYSICS_3D_KEY, '0');
-  } catch {
-    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
-  }
-  for (const listener of listeners) listener();
-}
-
-export function usePhysics3D(): boolean {
-  return useSyncExternalStore(subscribe, readPhysics3D, () => true);
-}
-
 export function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -190,10 +153,9 @@ export function usePrefersReducedMotion(): boolean {
   );
 }
 
+/** Physik im 3D-Modus (#1455): immer an, außer bei „Bewegung reduzieren“ am Gerät (ein Schalter weniger, Dezember 2026). */
 export function usePhysics3DActive(): boolean {
-  const wanted = usePhysics3D();
-  const reduced = usePrefersReducedMotion();
-  return wanted && !reduced;
+  return !usePrefersReducedMotion();
 }
 
 subscribeBoardStyle(() => {

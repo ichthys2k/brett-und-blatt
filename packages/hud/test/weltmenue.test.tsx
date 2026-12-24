@@ -86,7 +86,7 @@ describe('Markup', () => {
     expect(html).not.toMatch(EMOJI);
   });
 
-  it('WorldMenuDialog: Zurück zuerst, Knöpfe am Bildschirm immer, Einträge mit data-Attributen', () => {
+  it('WorldMenuDialog: Verlassen zuletzt, Knöpfe am Bildschirm immer, Einträge mit data-Attributen', () => {
     const html = renderToStaticMarkup(
       createElement(WorldMenuDialog, {
         title: 'Welt',
@@ -100,7 +100,7 @@ describe('Markup', () => {
       }),
     );
     const order = [...html.matchAll(/data-hud-menu-section="([a-z]+)"/g)].map((m) => m[1]);
-    expect(order).toEqual(['back', 'view', 'layout', 'world']);
+    expect(order).toEqual(['view', 'layout', 'world', 'back']);
     expect(html).toContain('data-camera="first"');
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('role="switch"');
