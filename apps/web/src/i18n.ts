@@ -1263,6 +1263,8 @@ const de = {
   'party.voice': 'Sprache der Party',
   'party.voiceHint': 'Das Mikrofon geht erst an, wenn du es einschaltest. Es bleibt an, bis du es ausschaltest, in jedem Spiel.',
   'party.speaking': 'spricht',
+  'party.voiceResumed': '🎙 Dein Mikrofon ist wieder an, die Party hört dich.',
+  'party.voiceResumedMuted': '🔇 Du bist wieder im Sprachchat, dein Mikrofon ist stumm.',
   'party.quietOn': 'Ruhemodus einschalten',
   'party.quietOff': 'Ruhemodus beenden',
   'party.quietHint': 'Im Ruhemodus spricht niemand in der Party, bis du ihn beendest.',

@@ -6,6 +6,7 @@ const state = (joined: boolean, members: number): PartyState => ({
   status: 'open',
   error: null,
   emote: null,
+  voiceResumed: false,
   voice: { joined, muted: false, silenced: [], speaking: [], error: null },
   view: { code: 'ABCD', you: 'a', leader: 'a', game: null, room: null, members: Array.from({ length: members }, (_, i) => ({ id: `m${i}`, name: 'x', avatar: '', connected: true })) },
 });

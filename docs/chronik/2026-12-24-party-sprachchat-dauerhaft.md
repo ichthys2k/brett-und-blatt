@@ -4,7 +4,7 @@ Der Party-Sprachchat (`apps/web/src/lib/party.ts`) lag schon über allen Seiten,
 
 - **Verbindungsabriss oder Veröffentlichung:** Der Server vergaß beim Trennen, wer spricht, der Browser meldete es nicht neu. Jetzt meldet sich das Mikrofon nach jedem Wiederverbinden an (Party und private Räume; im Raum wurde es vorher ganz abgebaut, `lib/voice.ts`).
 - **Stilles App-Update** zwischen zwei Runden lud die Seite neu: Solange das Mikrofon an ist, wartet es (`lib/reloadHold.ts`), der Hinweis bleibt.
-- **Neuladen** (von Hand, Update-Knopf, vom Handy verworfene Seite): Im selben Tab geht das Mikrofon wieder an.
+- **Neuladen** (von Hand, Update-Knopf, vom Handy verworfene Seite): Im selben Tab geht das Mikrofon wieder an, mit sichtbarem Hinweis samt Knopf „Aussteigen“.
 - **Mikrofonspur endet** (Headset ab, Anruf): neue Spur statt stummem Chat (`packages/rtc/src/voice.ts`).
 - **Lange Party:** TURN-Zugangsdaten werden alle drei Stunden erneuert (sie gelten vier).
 

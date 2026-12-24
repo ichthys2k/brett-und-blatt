@@ -23,6 +23,8 @@ export interface PartyState {
   view: PartyView | null;
   error: string | null;
   voice: VoiceState;
+  /** Nach einem Neuladen ging das Mikrofon von selbst wieder an: Das wird sichtbar gesagt, bis man es wegklickt. */
+  voiceResumed: boolean;
   /** Letzte Geste auf der Bühne; `n` zählt hoch, damit dieselbe Geste erneut spielt. */
   emote: { from: string; emote: string; n: number } | null;
 }
@@ -81,7 +83,7 @@ function partyKey(): string {
 }
 
 class PartyService {
-  state: PartyState = { code: null, status: 'none', view: null, error: null, voice: NO_VOICE, emote: null };
+  state: PartyState = { code: null, status: 'none', view: null, error: null, voice: NO_VOICE, voiceResumed: false, emote: null };
   private listeners = new Set<() => void>();
   private ws: WebSocket | null = null;
   private retries = 0;
@@ -168,6 +170,7 @@ class PartyService {
     window.clearTimeout(this.retryTimer);
     window.clearInterval(this.iceTimer);
     setReloadHold('party', false);
+    if (this.state.voiceResumed) this.set({ voiceResumed: false });
     this.stopVoiceWatch?.();
     this.stopVoiceWatch = null;
     this.voice?.dispose();
@@ -291,7 +294,10 @@ class PartyService {
     const wish = readVoiceWish(view.code);
     if (!wish) return;
     if (blocked) writeVoiceWish(null);
-    else void voice.join({ muted: wish.muted });
+    else
+      void voice.join({ muted: wish.muted }).then(() => {
+        if (this.voice === voice && voice.getState().joined) this.set({ voiceResumed: true });
+      });
   }
 
   /** Kommt die Party zurück auf die Bühne, wer noch im Spielraum steht, geht mit. */
@@ -315,7 +321,7 @@ class PartyService {
       const state = voice.getState();
       setReloadHold('party', state.joined);
       if (state.joined) writeVoiceWish({ code: view.code, muted: state.muted });
-      this.set({ voice: state });
+      this.set({ voice: state, ...(state.joined ? {} : { voiceResumed: false }) });
       this.syncPeers();
     });
   }
@@ -340,6 +346,9 @@ class PartyService {
   leaveVoice(): void {
     writeVoiceWish(null);
     this.voice?.leave();
+  }
+  dismissVoiceResumed(): void {
+    this.set({ voiceResumed: false });
   }
   setMuted(muted: boolean): void {
     this.voice?.setMuted(muted);
