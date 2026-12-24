@@ -97,7 +97,15 @@ export const STORM_START_SHARE = 0.75;
 export const STORM_SNOWED_FACTOR = 2;
 
 /* ---- Figur ---- */
-export const WALK_SPEED = 5;
+export const WALK_SPEED = 5.5;
+export const SPRINT_SPEED = 9.5;
+export const DUCK_SPEED = 2;
+/** Bewegungsschritte je Rechenschritt: 60 je Sekunde wie in den 3D-Welten. */
+export const MOVE_SUBSTEPS = 3;
+/** Geduckt: Oberkante der Trefferkapsel, Wurf- und Augenhöhe. */
+export const CAPSULE_HIGH_DUCK = 0.8;
+export const HAND_HEIGHT_DUCK = 1;
+export const EYE_HEIGHT_DUCK = 0.9;
 export const SNOWED_SPEED = 1.2;
 export const PACKING_SPEED = 0;
 export const FIGURE_RADIUS = 0.35;

@@ -25,7 +25,7 @@ const BEET_SPALTEN = 2;
 export const BEET_KANTE = 2;
 const BEET_ABSTAND = 2.8;
 /** So nah muss man an der Beetmitte stehen. */
-export const BEET_REICHWEITE = 1.35;
+export const BEET_REICHWEITE = 1.5;
 const SCHILD_REICHWEITE = 1.8;
 
 export interface Parzelle {
@@ -61,10 +61,14 @@ export const schildPlatz = (p: Parzelle): [number, number] => [p.x, p.z - FELDFL
 export type FeldNah = { art: 'beet'; index: number } | { art: 'schild' } | null;
 
 export function feldNah(p: Parzelle, beete: number, x: number, z: number): FeldNah {
+  // Das nächste Beet zählt. Die Reichweite deckt auch den Gang zwischen den Beeten ab.
+  let naechstes: { index: number; weit: number } | null = null;
   for (let i = 0; i < beete; i += 1) {
     const [bx, bz] = beetPlatz(p, i);
-    if (Math.hypot(x - bx, z - bz) <= BEET_REICHWEITE) return { art: 'beet', index: i };
+    const weit = Math.hypot(x - bx, z - bz);
+    if (weit <= BEET_REICHWEITE && (!naechstes || weit < naechstes.weit)) naechstes = { index: i, weit };
   }
+  if (naechstes) return { art: 'beet', index: naechstes.index };
   const [sx, sz] = schildPlatz(p);
   return Math.hypot(x - sx, z - sz) <= SCHILD_REICHWEITE ? { art: 'schild' } : null;
 }

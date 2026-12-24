@@ -112,6 +112,11 @@
   flex-wrap: nowrap;
 }
 
+/* Unten liegt beim Spielen mit Controller die Tastenleiste; die Statuszeile bleibt darüber lesbar. */
+.mutschelbach-karte-pad .hud-fullmap-status {
+  margin-bottom: 44px;
+}
+
 /* Minigolf-Park (#2112): Kraftbalken in der Leiste oben und die Ergebniskarte. */
 .mutschelgolf-leiste {
   min-width: 13em;

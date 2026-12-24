@@ -1,6 +1,6 @@
 # Rumpelpfad – Hindernisrennen mit Testlevel für bis zu 64 Läufer
 
-Stand: 18.12.2026 · Aufruf `#/rumpelpfad[/<code>]` (unverlinkt, wie `#/spielwiese` und `#/bewegungslabor`) · Code in `apps/web/src/console/rumpelpfad/`
+Stand: 24.12.2026 · Aufruf `#/rumpelpfad[/<code>]` (unverlinkt, wie `#/spielwiese` und `#/bewegungslabor`) · Code in `apps/web/src/console/rumpelpfad/`
 
 ## Idee
 
@@ -10,20 +10,34 @@ Zweck: Testlevel für die bisherigen Teile der 3D-Engine (Bewegungskern mit Ober
 
 ## Ablauf einer Runde (alles Funktion der Serverzeit, kein Host nötig)
 
-`roundAt(serverMs)` in `rumpelCourse.ts`: 12 s Vorlauf (Gatter zu, alle stehen auf ihren Startplätzen), 150 s Rennen, 12 s Ergebnis, dann nächste Runde (alle zurück an den Start). Im Einzelspiel beginnt die erste Runde beim Betreten. Zielzeiten gehen als Ereignis `finish` an alle (Client-Autorität, Plausibilität des Raums bleibt); die Rangliste der Runde zeigt die zehn Schnellsten, Beitretende holen den Stand per Snapshot.
+`roundAt(serverMs)` in `rumpelCourse.ts`: 12 s Vorlauf (Gatter zu, alle stehen auf ihren Startplätzen), 180 s Rennen (bis 24.12.2026: 150 s), 12 s Ergebnis, dann nächste Runde (alle zurück an den Start). Im Einzelspiel beginnt die erste Runde beim Betreten. Zielzeiten gehen als Ereignis `finish` an alle (Client-Autorität, Plausibilität des Raums bleibt); die Rangliste der Runde zeigt die zehn Schnellsten, Beitretende holen den Stand per Snapshot.
 
-## Strecke (rund 235 m, ein Abschnitt je Hauptidee)
+## Strecke (rund 355 m bis ins Ziel, ein Abschnitt je Hauptidee)
 
 1. **Start**: 64 Plätze in 8 Spalten (`startSlot`), Gatter (Collider wird zum Rennstart abgeschaltet).
-2. **Wippelbalken**: drei niedrige Drehbalken (Säule fest, Balken nur Trefferprüfung): überspringen.
-3. **Bröckelfeld**: 6 × 5 Platten über der Leere, Warnfarbe, dann weg; in jeder Reihe stehen immer mindestens drei.
-4. **Klopfergasse**: drei Klopfer fahren quer, Geländer halten auf dem Weg.
-5. **Eis-Slalom** mit Pfeilern, dann **Rückwärtsband** mit Hürden.
-6. **Trampolin** und **fahrende Plattformen** (drei Bahnen, versetzt) über 16 m Leere.
-7. **Rampe** (25°) auf ein 4 m hohes **Gegenwind-Deck** mit zwei Drehbalken; Absprung vom Deck ist erlaubt.
-8. **Dreh-Finale** mit drei dichten Drehbalken und Zielbogen.
+2. **Wippelbalken**: drei Drehbalken überspringen.
+3. **Bröckelfeld**: 6 × 5 Platten über dem Wasser; in jeder Reihe stehen immer mindestens drei.
+4. **Kugelberg** (0 → 8,5 m): mannshohe Kugeln (Radius 1,25 m) aus fünf Toren rollen entgegen.
+5. **Klopfergasse** auf der Hochebene.
+6. **Eisrutsche** hinab auf 4 m mit Pfeilern, dann **Rückwärtsband** mit Hürden.
+7. **Trampolin** und drei **fahrende Plattformen** über 16 m Wasser.
+8. **Kugelrinne** (4 → 9 m): größere Kugeln (1,6 m) pendeln in einer Mulde; je Seite eine Randrinne, damit auch am Geländer welche kommen.
+9. **Gegenwind** mit zwei Drehbalken, Hang hinab, **Finale** mit drei Drehbalken und Zielbogen.
 
-Hindernisse sind reine Funktionen der Serverzeit (`sweeperAngle`, `pistonZ`, `tileState`; Plattformen über `platformClockRef`), deshalb sehen alle dieselbe Lage ohne Datenverkehr. Treffer prüft jeder bei sich selbst (`sweeperHit`, `pistonHit`) und wendet sie als Stoß an (`applyPush`, Stolpern, kurze Erholung).
+Zehn Rastplätze (Banner am Rand), der längste Abstand ist gut 60 m. Hindernisse sind reine Funktionen der Serverzeit, deshalb sehen alle dieselbe Lage ohne Datenverkehr. Treffer prüft jeder bei sich selbst (`obstacleHitAt`) und wendet sie als Stoß an (Stolpern, kurze Erholung, kein Schaden).
+
+## Kugelbahnen (`kugelbahn.ts`, 24.12.2026)
+
+- Weg aus der gemeinsamen Ballphysik `@brett-und-blatt/physik3d/roll`. Gelände und Würfe nutzen nur + − · ÷ und `turnSin`, deshalb ist jeder Lauf auf jedem Gerät Zahl für Zahl gleich. Jeder Wurf (`pattern`: Tor, Tempo, Querschub) wird einmal gerechnet und nach der Serverzeit abgelesen (`ballsAt`); beim Betreten rechnet das Bild je Takt einen vor.
+- 0,9 s vor dem Wurf leuchtet das Tor. Am Fuß zerplatzen die Kugeln an einer Palisade; Läufer passen hindurch, davor ist es sicher.
+- Ein Treffer stößt zurück und zur Seite und lässt die Figur hüpfen (`BALL_LIFT`).
+- Neue Würfe: keine Spur darf über die ganze Länge frei bleiben, und der Probeläufer (`apps/web/test/rumpelLaeufer.ts`) muss rennend und gehend hinaufkommen.
+
+## Bild, Klang, Gefühl
+
+`RumpelWelt.tsx` (Strecke, See, Hügel, Himmel, Zielbogen), `rumpelLandschaft.ts` (Gelände und Kenney-Zierde als Daten), `RumpelHindernisse.tsx` (alles Bewegte und die runden Schatten in höchstens fünf Zeichenaufrufen), `RumpelMenge.tsx` (ferne Läufer mit eigenem Aussehen), `RumpelErlebnis.tsx` (Staub, Funken, Spritzer, Konfetti, Kamerastoß, Vibration, vorhandene Klänge). Zum Ausprobieren eines Abschnitts allein: `#/rumpelpfad?technik=1&ab=<rastplatz>` (`wip`, `brk`, `kugel`, `klo`, `eis`, `band`, `plat`, `rinne`, `deck`, `fin`); so ein Lauf zählt nicht als Bestzeit.
+
+Bestzeiten liegen seit dem Umbau unter `rumpelpfad-2` (`RUMPEL_BEST_KEY`); die der alten Strecke bleiben unter `rumpelpfad` liegen. Richtzeit für drei Sterne: 85 s.
 
 ## Nicht zu umgehen (23.12.2026)
 
@@ -35,20 +49,20 @@ Hindernisse sind reine Funktionen der Serverzeit (`sweeperAngle`, `pistonZ`, `ti
 
 - Raum: Welt-Raum mit bis zu 64 Mitgliedern (#1669), Posen nur an Nahe (#1670). Startplatz = Rang der eigenen Kennung unter allen (`slotIndexFor`), also für alle verschieden und ohne Absprache.
 - **Testmenge** (Knopf oder `#/rumpelpfad?geister=63`): 15, 31 oder 63 Geister laufen die Strecke ab (`crowdPose`), damit sich 64 Läufer auch allein ansehen lassen. Geister sind keine Hindernisse für andere und ignorieren Hindernisse.
-- Detailstufen: `RemoteFigures` hat `maxFull` (hier die nächsten zwei Fernfiguren voll), `hidePets` (keine Passtiere bei Fernfiguren) und `instanced` (alle übrigen als gebündelte Kapseln, `FarCrowd`, höchstens sechs Zeichenaufrufe).
+- Detailstufen: Die nächsten zwei Fernfiguren zeichnet `AvatarRig3D` voll, alle übrigen bis 80 m `RumpelMenge` als Klötzchen in einem gemeinsamen Zeichenaufruf, jede mit ihrem eigenen Aussehen aus dem Pass (vorher farbige Kapseln). Passtiere zeigt nur die eigene Figur.
 
-## Messwerte (Chromium mit Software-Rendering, nur Richtwerte)
+## Messwerte (Chromium mit Software-Rendering, 844 × 390, nur Richtwerte)
 
-Eine volle Fernfigur mit Passtier kostet etwa **40 Zeichenaufrufe**, nicht 12 wie `LOD_FULL_DRAW_COST` annimmt (`packages/welt3d/src/net/lod.ts`). Ohne Begrenzung: 534 Aufrufe bei 64 Läufern am Start; mit `maxFull = 2`, gebündelten Kapseln, gebündelten Bröckelplatten und ohne Fern-Passtiere: etwa 150. Das Budget von 100 wird trotzdem überschritten (die HUD-Zeile warnt). Offene Ausbauten: `LOD_FULL_DRAW_COST` auf den gemessenen Wert, Passtiere der Fernfiguren weglassen, Platten und Plattformen bündeln.
+Mit 63 Geistern: 28 bis 41 Zeichenaufrufe und 52 000 bis 63 000 Dreiecke, mit „Figur rund“ 42 bis 55 Aufrufe und bis 85 000 Dreiecke. Allein am Start 33 bzw. 47 Aufrufe. Budget 100.
 
 ## Prüfen
 
-`apps/web/test/rumpelpfad.test.ts`: Leveldaten, Zeitfunktionen, Runden, Rangliste, Netz-Prüfungen, 64 Startplätze, Testgeister, Simulation mit 63 Nachbarn und echte Rapier-Proben (Gatter, Bröckelplatte, Rampe, Band, Absturz).
+`apps/web/test/rumpelpfad.test.ts`: Leveldaten, Zeitfunktionen, Runden, Rangliste, Netz-Prüfungen, 64 Startplätze, Testgeister, Simulation mit 63 Nachbarn und echte Rapier-Proben (Gatter, Bröckelplatte, Band, Absturz). `apps/web/test/rumpelKugeln.test.ts`: Kugelbahnen (gleich auf jedem Gerät, angekündigt, keine freie Spur, ausweichbar) und ganze Läufe vom Start ins Ziel.
 
 ## Offen
 
-Handy- und Gamepad-Abnahme durch Cornelius; Lasttest mit echten 64 Browsern (`scripts/welt-last-64.mjs` kennt das Rennen nicht); Klänge; gemalte Kulisse statt Himmelblau; Eintrag als Spiel in der Bibliothek, sobald es freigegeben wird.
+Handy- und Gamepad-Abnahme durch Cornelius; Lasttest mit echten 64 Browsern; Eintrag als Spiel in der Bibliothek, sobald es freigegeben wird.
 
-## Lasttest (18.12.2026)
+## Lasttest (18.12.2026, nach dem Umbau am 24.12.2026 wiederholt)
 
-`node scripts/welt-last-64.mjs --rennen` (gegen den lokalen Spieleserver) lässt 64 nachgebaute Läufer mit 20 Hz Posen senden, in +X zum Ziel laufen und dort ein `finish`-Ereignis schicken. Ergebnis über 60 s: keine Serverfehler, keine Trennungen, kein Zurücksetzen, Median 1,3 KiB/s hoch und 4,8 KiB/s runter je Spieler, Uhr-Streuung 4,6 ms. Der Test deckt nur das Netz ab (Zeichenlast und Rapier laufen im Browser, siehe Messwerte oben); nicht auf Cloudflare gemessen.
+`node scripts/welt-last-64.mjs --rennen` (gegen den lokalen Spieleserver) lässt 64 nachgebaute Läufer mit 20 Hz Posen senden, in +X zum Ziel laufen und dort ein `finish`-Ereignis schicken. Ergebnis über 60 s: keine Serverfehler, keine Trennungen, kein Zurücksetzen, Median 1,3 KiB/s hoch und 4,8 KiB/s runter je Spieler, Uhr-Streuung 4,6 ms. Der Test deckt nur das Netz ab (Zeichenlast und Rapier laufen im Browser, siehe Messwerte oben); nicht auf Cloudflare gemessen. Am 24.12.2026 über 80 s bis x = 355: wieder keine Fehler, Trennungen oder Rücksetzer, über 30 s 1,3 KiB/s hoch und 5,1 KiB/s runter je Spieler.
