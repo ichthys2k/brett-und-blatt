@@ -338,7 +338,7 @@ function ruine(): Kit {
     ],
     loot: [
       ...([[1.6, -1.4, 3], [1.2, 1.8, 3], [0.4, 0, 2], [0.4, 0, 1], [0.4, 0.4, 0]] as const).map(([x, z, f]) => ({ x: tx + x, z: tz + z, y: f * STOREY, mod: 1 })),
-      { x: 3.6, z: 11, y: 0, land: true }, { x: 8.6, z: 12, y: 0, land: true }, { x: 7, z: 7, y: 0, land: true }, { x: -11.4, z: 6, y: 2.2, mod: 3 }, { x: -11.4, z: 11, y: 2.2, mod: 3 },
+      { x: 2.2, z: 11, y: 0, land: true }, { x: 8.6, z: 12, y: 0, land: true }, { x: 7, z: 7, y: 0, land: true }, { x: -11.4, z: 6, y: 2.2, mod: 3 }, { x: -11.4, z: 11, y: 2.2, mod: 3 },
       { x: 5.6, z: -7, y: 0, land: true }, { x: 9.6, z: -22, y: 0, land: true }, { x: -9, z: 23, y: 0, land: true }, { x: 9, z: 22, y: 0, land: true }, { x: 5, z: -14, y: 0, land: true },
     ],
     doors: [{ x: tx, z: tz + 4.2, out: 1, w: 1.6, mod: 1 }, { x: -11.4, z: 14, out: 1, w: 2.4, y: 2.2, mod: 3 }],

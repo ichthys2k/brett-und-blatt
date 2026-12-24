@@ -304,7 +304,7 @@ export const MODES: Readonly<Record<ModeId, ModeTune>> = {
   kurz: {
     ...CLASSIC,
     name: 'Kurze Runde',
-    hint: 'Kleinere Karte, schnellerer Sturm, mehr Funde: meist in sieben bis neun Minuten vorbei.',
+    hint: 'Kleinere Karte, schnellerer Sturm, mehr Funde: meist in sechs bis neun Minuten vorbei.',
     flight: 20,
     storm: SHORT_STORM,
     stormTime: () => 1.05,
@@ -335,15 +335,32 @@ export const COOP_MATE_LEVEL = 'mittel';
  * Ausgleich beim Start, gemessen mit `scripts/schneegestoeber-runden.mjs`: Kleidung, die so viele Treffer abfängt, fürs Team und für die
  * Bot-Squads. Ein einzelnes Squad bekommt Vorsprung, gegen bis zu drei Bot-Squads mit mehr als `COOP_FEW` Menschen einen Treffer weniger:
  * Die Runde endet dann nicht so leicht mit dem letzten Menschen. Mehrere verbündete Squads sind den zerstrittenen Bot-Squads sonst weit
- * überlegen; dann startet das Team ohne Kleidung, und die Bot-Squads bekommen `COOP_FOES`.
+ * überlegen; dann startet das Team ohne Kleidung, und für die Bot-Squads gilt `COOP_FOES`.
  */
 export const COOP_FEW = 2;
+/** Womit eine Bot-Figur gegen mehrere Team-Squads startet. */
+export interface FoeStart {
+  /** Treffer, die ihre Kleidung abfängt. */
+  hits: number;
+  /** Schneebälle im Beutel. */
+  balls: number;
+  /** Faktor auf Streuung und Reaktionszeit ihrer Stufe (`BOT_TUNE`) ab Sturmschritt `COOP_SHARP_FROM`; unter 1 wirft sie genauer und öfter. */
+  spread: number;
+  think: number;
+}
+/** Im ersten Sturmschritt (0) spielen alle Bots wie ihre Stufe: Sonst war ein ganzes Team manchmal schon nach zwei Minuten eingeschneit. */
+export const COOP_SHARP_FROM = 1;
+export const EVEN_FOES: FoeStart = { hits: 0, balls: START_BALLS, spread: 1, think: 1 };
 /**
- * Abgefangene Treffer je Figur der Bot-Squads, nach Zahl aller Squads und der Team-Squads (Stelle 0 = zwei Team-Squads). Je weniger
- * Bot-Squads gegenüberstehen, desto mehr: In einem vollen Team (drei Viertel der Plätze) kommen drei Figuren auf eine.
+ * Start der Bot-Squads nach Zahl aller Squads und der Team-Squads (Stelle 0 = zwei Team-Squads). Je weniger Bot-Squads
+ * gegenüberstehen, desto stärker: In einem vollen Team (drei Viertel der Plätze) kommen drei Figuren auf eine. Mehr als acht Treffer
+ * fängt keine ab, sonst wird es zäh; dafür werfen die Bots dann genauer und starten mit vollem Beutel.
  */
-export const COOP_FOES: Readonly<Record<number, readonly number[]>> = { 4: [2, 15], 8: [0, 4, 7, 13, 19] };
-export const coopStart = (teamSquads: number, squads: number, people: number): { team: number; foes: number } =>
-  teamSquads > 1 ? { team: 0, foes: COOP_FOES[squads]?.[teamSquads - 2] ?? 0 } : { team: squads > 4 ? 5 : squads > 2 ? (people > COOP_FEW ? 3 : 4) : 0, foes: 0 };
+export const COOP_FOES: Readonly<Record<number, readonly FoeStart[]>> = {
+  4: [{ ...EVEN_FOES, hits: 2 }, { hits: 7, balls: 12, spread: 0.6, think: 1 }],
+  8: [EVEN_FOES, { ...EVEN_FOES, hits: 4 }, { ...EVEN_FOES, hits: 7 }, { hits: 7, balls: 12, spread: 0.65, think: 1 }, { hits: 8, balls: 12, spread: 0.35, think: 0.5 }],
+};
+export const coopStart = (teamSquads: number, squads: number, people: number): { team: number; foes: FoeStart } =>
+  teamSquads > 1 ? { team: 0, foes: COOP_FOES[squads]?.[teamSquads - 2] ?? EVEN_FOES } : { team: squads > 4 ? 5 : squads > 2 ? (people > COOP_FEW ? 3 : 4) : 0, foes: EVEN_FOES };
 /** Höchstens dieser Anteil der Plätze gehört dem Team, damit genug Bot-Squads bleiben. */
 export const COOP_TEAM_SHARE = 0.75;
