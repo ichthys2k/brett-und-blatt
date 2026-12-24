@@ -1,18 +1,19 @@
-import { BAMBUS_GEBIET, bambusHoehe } from './bambus';
+import { BAMBUS_GEBIET, bambusHoehe, bambusWegDistance } from './bambus';
+import { echazDistance } from './geografie';
+import { HEIM_R, gratHoehe, landwegDistance } from './kranz';
 import { LAGEN, rectWelt, toLokal, type Lage } from './lage';
-import { REGEN_GEBIET, urwaldHoehe } from './regenwald';
+import { REGEN_GEBIET, urwaldHoehe, urwaldWegDistance } from './regenwald';
 import { valueNoise } from './rng';
-import { WUESTE_GEBIET, wuestenHoehe } from './wueste';
-import { NEBEN_AB_X, WELT_R } from './spec';
+import { WUESTE_GEBIET, wuestenHoehe, wuestenWegDistance } from './wueste';
+import { NEBEN_AB_X, WELT_ALT, WELT_R } from './spec';
 
 /*
- * Das erste ferne Land (#2257, Etappe 9 der Tier-Biome): ein Bergsattel am Südrand der Alb und dahinter der Kessel der
- * Savanne. Alles liegt südlich von `FERN_AB` und damit außerhalb der alten Welt: Dort kann nichts gebaut oder geformt sein
- * (Bauen bis 1400 m, der größte Pinsel reicht 80 m weiter). Innerhalb bleibt jede Höhe, wie sie war (Test `ferne.test.ts`).
- * Reine Formeln in Metern (x nach Osten, z nach Süden), ohne three und DOM.
+ * Die fernen Länder rund um die Stadt (Umbau „Klimakranz“): Savanne hinter dem Albpass im Süden, Bambusberge im Westen,
+ * Regenwald im Norden, Wüste im Osten (`lage.ts`), dazwischen Grate mit Pässen (`kranz.ts`). Innerhalb von `HEIM_R` bleibt
+ * jede Höhe, wie sie war (Test `ferne.test.ts`). Reine Formeln in Metern (x nach Osten, z nach Süden), ohne three und DOM.
  */
 
-/** Erst südlich dieser Linie ändert sich das Gelände. */
+/** Südlich dieser Linie beginnen Albpass und Savanne. */
 export const FERN_AB = 1488;
 
 export interface Rechteck {
@@ -22,31 +23,25 @@ export interface Rechteck {
   z1: number;
 }
 
-/** Begehbare Grenze der alten Welt (Quadrat). */
-export const ALT_GRENZE = WELT_R - 20;
-/** Begehbares Gebiet südlich der alten Welt: Alb, Pass und Savanne. */
+/** Frühere Grenze der Welt: Hier beginnt das Gebiet von Albpass und Savanne. */
+export const ALT_GRENZE = WELT_ALT - 20;
+/** Begehbare Grenze der Welt (Quadrat). */
+export const WELT_GRENZE = WELT_R - 20;
+/** Alb, Pass und Savanne. */
 export const FERN_GEBIET: Rechteck = { x0: -740, z0: ALT_GRENZE, x1: 340, z1: 2940 };
-/** Alle begehbaren Rechtecke südlich der alten Welt: dazu Bambusberge (#2385), Regenwald (#2392) und Wüste (#2402). */
 const FERN_GEBIETE: readonly Rechteck[] = [FERN_GEBIET, rectWelt(LAGEN.bambus, BAMBUS_GEBIET), rectWelt(LAGEN.regen, REGEN_GEBIET), rectWelt(LAGEN.wueste, WUESTE_GEBIET)];
 /** So weit über das Gebiet hinaus wird Gelände gezeichnet. */
 export const FERN_SAUM = 400;
 
 const liegtIn = (r: Rechteck, x: number, z: number): boolean => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
-export const inFerne = (x: number, z: number): boolean => z > FERN_GEBIET.z0 && FERN_GEBIETE.some((r) => liegtIn(r, x, z));
+/** Liegt `(x, z)` in einem der Länder (grob nach Rechteck)? */
+export const inFerne = (x: number, z: number): boolean => FERN_GEBIETE.some((r) => liegtIn(r, x, z));
 
-/** Der nächste Punkt der begehbaren Welt (altes Quadrat und fernes Land). */
+/** Der nächste Punkt der begehbaren Welt. */
 export function begrenze(x: number, z: number): [number, number] {
   // Die Nebenwelten (#2258) weit im Osten halten mit eigenen Wänden.
   if (x >= NEBEN_AB_X) return [x, z];
-  if (inFerne(x, z)) return [x, z];
-  let best: [number, number] = [x, z];
-  let weit = Infinity;
-  for (const r of [{ x0: -ALT_GRENZE, z0: -ALT_GRENZE, x1: ALT_GRENZE, z1: ALT_GRENZE }, ...FERN_GEBIETE]) {
-    const p: [number, number] = [Math.max(r.x0, Math.min(r.x1, x)), Math.max(r.z0, Math.min(r.z1, z))];
-    const d = Math.hypot(p[0] - x, p[1] - z);
-    if (d < weit) [best, weit] = [p, d];
-  }
-  return best;
+  return [Math.max(-WELT_GRENZE, Math.min(WELT_GRENZE, x)), Math.max(-WELT_GRENZE, Math.min(WELT_GRENZE, z))];
 }
 
 /** Der Albweg: von der Brücke über die Echaz die Alb hinauf, durch den Sattel und hinunter ans Wasserloch. */
@@ -118,12 +113,25 @@ function smooth(a: number, b: number, v: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Höhe im fernen Land aus der Höhe `h` der alten Formel; bis `FERN_AB` genau `h`. */
+/** Wie weit `(x, z)` im Rechteck liegt (negativ draußen). */
+const tief = (r: Rechteck, x: number, z: number): number => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z);
+
+/** Höhe mit den Ländern und Graten aus der Höhe `h` davor; in der Heimat genau `h`. */
 export function fernHoehe(seed: number, x: number, z: number, h: number): number {
-  if (z <= FERN_AB) return h;
+  const r = Math.hypot(x, z);
+  if (r <= HEIM_R) return h;
   // Jedes Land rechnet in seinen lokalen Koordinaten (`lage.ts`), auch sein Rauschen.
   const land = (l: Lage, hoehe: (seed: number, x: number, z: number, h: number) => number, y: number) => hoehe(seed, ...toLokal(l, x, z), y);
-  return land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, land(LAGEN.bambus, bambusHoehe, land(LAGEN.savanne, savannenHoehe, h))));
+  let y = land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, land(LAGEN.bambus, bambusHoehe, z > FERN_AB ? savannenHoehe(seed, x, z, h) : h)));
+  // Die Echaz läuft weiter, und zur Heimat hin läuft alles weich aus.
+  if (y !== h) y = h + (y - h) * smooth(HEIM_R, HEIM_R + 80, r) * (z < 700 ? smooth(14, 70, echazDistance(x, z)) : 1);
+  // Grate: außerhalb der Länder, mit Lücken an den Wegen.
+  const innen = Math.max(...FERN_GEBIETE.map((g) => tief(g, x, z)));
+  if (innen < 40) {
+    const pass = Math.min(landwegDistance(x, z), bambusWegDistance(...toLokal(LAGEN.bambus, x, z)), urwaldWegDistance(...toLokal(LAGEN.regen, x, z)), wuestenWegDistance(...toLokal(LAGEN.wueste, x, z)), albwegDistance(x, z));
+    y += gratHoehe(seed, x, z, pass) * (1 - smooth(-40, 40, innen));
+  }
+  return y;
 }
 
 /** Albpass und Savannenkessel. */
@@ -131,7 +139,7 @@ function savannenHoehe(seed: number, x: number, z: number, h: number): number {
   const dx = Math.max(KERN.x0 - x, 0, x - KERN.x1);
   // Nach Norden zum Pass läuft der Hang flach aus, ringsum ist er steil.
   const dz = z < KERN.z0 ? (KERN.z0 - z) * 0.4 : Math.max(0, z - KERN.z1);
-  const d = Math.hypot(dx, dz);
+  let d = Math.hypot(dx, dz);
   let y = h;
   if (z < 1740) {
     for (const g of GIPFEL) {
@@ -139,6 +147,9 @@ function savannenHoehe(seed: number, x: number, z: number, h: number): number {
       if (a > 0) y += a * g.h * (0.85 + 0.3 * valueNoise(seed + 51, x, z, 34));
     }
   }
+  if (d >= 190 + 130) return y;
+  // Der Rand des Kessels beult sich verrauscht aus; der Boden (bis 30 m vor dem Kern) bleibt.
+  if (d > 30) d -= smooth(30, 70, d) * smooth(1700, 1900, z) * 130 * smooth(0.3, 0.8, valueNoise(seed + 54, x, z, 170));
   if (d >= 190) return y;
   const kessel = 1 - smooth(60, 190, d);
   let boden = 3.6 + 5 * smooth(0.4, 0.9, valueNoise(seed + 52, x, z, 190)) + (valueNoise(seed + 53, x, z, 46) - 0.5) * 1.4;

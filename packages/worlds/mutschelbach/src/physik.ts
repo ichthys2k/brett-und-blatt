@@ -1,10 +1,10 @@
 import type { WorldColliderSections } from '@brett-und-blatt/physik3d';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 import { brueckenColliders } from './bruecke';
-import { FERN_GEBIET, type Rechteck } from './ferne';
-import { BAMBUS_WELT as BAMBUS_GEBIET, FERN_GEBIETE, REGEN_WELT as REGEN_GEBIET, WUESTE_WELT as WUESTE_GEBIET, landColliders } from './lande';
+import type { Rechteck } from './ferne';
+import { FERN_GEBIETE, landColliders } from './lande';
 import type { Welt } from './welt';
-import { WELT_R, type Blocker } from './spec';
+import { WELT_ALT, WELT_R, type Blocker } from './spec';
 
 /*
  * Boden und feste Körper von Mutschelbach für die Rapier-Physik der Welten (Springen, Ducken, Klettern, Kantengriff).
@@ -18,8 +18,8 @@ export const BODEN_SCHRITT = 4;
 /** Fehlt einem Block die Höhe (reiner Blocker), ragt er so weit über den Boden. */
 const STANDARD_HOEHE = 3;
 
-/** Höhenfeld des Bodens über die ganze alte Welt, ohne das ferne Land (Rand eine Zelle größer als `WELT_R`). */
-export function bodenHoehenfeld(welt: Pick<Welt, 'relief'>, radius = WELT_R): WorldStaticColliderSpec {
+/** Höhenfeld des Bodens um die Stadt, ohne das ferne Land (Rand eine Zelle größer als `WELT_ALT`). */
+export function bodenHoehenfeld(welt: Pick<Welt, 'relief'>, radius = WELT_ALT): WorldStaticColliderSpec {
   const n = Math.ceil((radius * 2) / BODEN_SCHRITT) + 2;
   const x0 = -(n * BODEN_SCHRITT) / 2;
   const heights = new Float32Array((n + 1) * (n + 1));
@@ -101,7 +101,7 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
 /** Abstand der unsichtbaren Randwände von der Mitte (innere Fläche knapp außerhalb der begehbaren Grenze `WELT_R - 20`). */
 export const RAND = WELT_R - 19.5;
 
-/** Unsichtbare Wände um die Welt, damit niemand über den Rand des Bodens hinaus kommt; im Süden offen zum fernen Land. */
+/** Unsichtbare Wände um die Welt, damit niemand über den Rand des Bodens hinaus kommt. */
 export function randColliders(): WorldStaticColliderSpec[] {
   // Innenfläche der Wand liegt auf der genannten Linie.
   const wand = (id: string, x0: number, z0: number, x1: number, z1: number): WorldStaticColliderSpec => ({
@@ -112,33 +112,7 @@ export function randColliders(): WorldStaticColliderSpec[] {
     wall: { noJump: true, noLedge: true },
   });
   const m = RAND + 4;
-  const f = { x0: FERN_GEBIET.x0 - 0.5, x1: FERN_GEBIET.x1 + 0.5, z1: FERN_GEBIET.z1 + 0.5 };
-  // Die Bambusberge (#2385) schließen westlich an; dort ist die Westwand offen.
-  const bg = { x0: BAMBUS_GEBIET.x0 - 0.5, z0: BAMBUS_GEBIET.z0 - 0.5, z1: BAMBUS_GEBIET.z1 + 0.5 };
-  // Der Regenwald (#2392) schließt östlich an; dort ist die Ostwand offen.
-  const rg = { x1: REGEN_GEBIET.x1 + 0.5, z0: REGEN_GEBIET.z0 - 0.5, z1: REGEN_GEBIET.z1 + 0.5 };
-  // Die Wüste (#2402) schließt östlich an den Regenwald an; dazwischen steht keine Wand.
-  const wg = { x1: WUESTE_GEBIET.x1 + 0.5, z0: WUESTE_GEBIET.z0 - 0.5, z1: WUESTE_GEBIET.z1 + 0.5 };
-  return [
-    wand('rand-o', RAND, -m, m, m),
-    wand('rand-w', -m, -m, -RAND, m),
-    wand('rand-n', -m, -m, m, -RAND),
-    wand('rand-s-west', -m, RAND, f.x0, m),
-    wand('rand-s-ost', f.x1, RAND, m, m),
-    wand('rand-fern-w', f.x0 - 4, RAND, f.x0, bg.z0),
-    wand('rand-fern-w-sued', f.x0 - 4, bg.z1, f.x0, f.z1 + 4),
-    wand('rand-fern-o', f.x1, RAND, f.x1 + 4, rg.z0),
-    wand('rand-fern-o-sued', f.x1, rg.z1, f.x1 + 4, f.z1 + 4),
-    wand('rand-regen-n', f.x1, rg.z0 - 4, rg.x1 + 4, rg.z0),
-    wand('rand-regen-s', f.x1, rg.z1, rg.x1 + 4, rg.z1 + 4),
-    wand('rand-wueste-n', rg.x1, wg.z0 - 4, wg.x1 + 4, wg.z0),
-    wand('rand-wueste-s', rg.x1, wg.z1, wg.x1 + 4, wg.z1 + 4),
-    wand('rand-wueste-o', wg.x1, wg.z0 - 4, wg.x1 + 4, wg.z1 + 4),
-    wand('rand-fern-s', f.x0 - 4, f.z1, f.x1 + 4, f.z1 + 4),
-    wand('rand-bambus-n', bg.x0 - 4, bg.z0 - 4, f.x0, bg.z0),
-    wand('rand-bambus-s', bg.x0 - 4, bg.z1, f.x0, bg.z1 + 4),
-    wand('rand-bambus-w', bg.x0 - 4, bg.z0 - 4, bg.x0, bg.z1 + 4),
-  ];
+  return [wand('rand-o', RAND, -m, m, m), wand('rand-w', -m, -m, -RAND, m), wand('rand-n', -m, -m, m, -RAND), wand('rand-s', -m, RAND, m, m)];
 }
 
 /** Immer geladene Körper neben den Abschnitten: Brücke und Rand. */

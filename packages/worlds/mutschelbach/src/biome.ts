@@ -13,7 +13,8 @@ import { HIER, LAGEN, dreheGrad, rectLokal, rectWelt, toWelt, type LandId } from
 import { bambusWegWelt, brueckeNah, urwaldWegWelt, wuestenWegWelt } from './lande';
 import { ACHALM, aufLandstrasse, burgwegDistance, echazDistance } from './geografie';
 import { WASSER_Y } from './relief';
-import { hash2, seedNumber } from './rng';
+import { hash2, seedNumber, valueNoise } from './rng';
+import { HEIM_R, landwegDistance } from './kranz';
 import type { Kollision } from './kollision';
 import type { Schild } from './schilder';
 import { STADT_R, type Blocker } from './spec';
@@ -68,6 +69,8 @@ export interface Ort {
 }
 
 export interface Biom {
+  /** Die Streuung endet in einem verrauschten Saum statt an der Kante des Gebiets. */
+  saum?: boolean;
   /** Fernes Land: Alle Angaben unten sind dann lokal und werden über seine Lage (`lage.ts`) in die Welt gestellt. */
   land?: LandId;
   landschaft: Landschaft;
@@ -97,6 +100,8 @@ export interface BiomInhalt {
 export function gesperrt(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
   if (echazDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
+  // In der Heimat bleibt jede Pflanze, auch wo ein neuer Weg vorbeiführt.
+  if (Math.hypot(x, z) > HEIM_R && landwegDistance(x, z) < 5) return true;
   if (bambusWegWelt(x, z) < 4 || urwaldWegWelt(x, z) < 4 || wuestenWegWelt(x, z) < 4 || brueckeNah(x, z)) return true;
   for (const d of [-5, 0, 5]) if (aufLandstrasse(x + d, z) || aufLandstrasse(x, z + d)) return true;
   return Math.hypot(x - ACHALM.x, z - ACHALM.z) < 20;
@@ -175,6 +180,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
           // Erst würfeln: Das ist billiger als die Höhen und lässt die meisten Felder leer.
           const p = schicht.waehle(w, x, z);
           if (!p || nahOrt(schicht, x, z)) continue;
+          if (biom.saum && Math.min(x - gebiet.x0, gebiet.x1 - x, z - gebiet.z0, gebiet.z1 - z) < 75 * valueNoise(seed + 7, x, z, 60)) continue;
           const [wx, wz] = toWelt(lage, x, z);
           if (gesperrt(wx, wz)) continue;
           const y = relief.y(wx, wz);

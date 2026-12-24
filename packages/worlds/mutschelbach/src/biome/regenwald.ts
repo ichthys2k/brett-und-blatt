@@ -53,6 +53,7 @@ const baum = (x: number, z: number, s: number): OrtTeil[] => [
 
 export const REGENWALD: Biom = {
   land: 'regen',
+  saum: true,
   landschaft: {
     id: 'regenwald',
     name: 'Regenwald',

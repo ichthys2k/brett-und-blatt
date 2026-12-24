@@ -1,6 +1,9 @@
 import { landschaftsAnteil } from '@brett-und-blatt/weltbau';
 import { ALLE_BIOME, landschaftWelt } from './biome/index';
+import { kranzTon } from './kranz';
 import type { Relief } from './relief';
+import { seedNumber, valueNoise } from './rng';
+import { WELT_SEED } from './spec';
 import { artAus, bodenFelder, type Boden, type BodenFelder } from './umland';
 
 /*
@@ -66,15 +69,22 @@ function linear(c: number): number {
   return (c / 255) ** 2.2;
 }
 
+const KRANZ_SEED = seedNumber(WELT_SEED);
+
 /** Bodenfarbe mit der Tönung der Landschaften (#2256): Wiese, Acker und Fels, Wege und Sand bleiben. */
 function grundFarbe(boden: Boden, x: number, z: number): readonly [number, number, number] {
   let f = FARBEN[boden];
   if (boden === 'weg' || boden === 'sand') return f;
+  // Die Keile zwischen den Graten tragen schon die Farbe ihres Landes (`kranz.ts`).
+  const keil = kranzTon(KRANZ_SEED, x, z);
+  if (keil && boden !== 'fels') f = [f[0] + (keil.farbe[0] - f[0]) * keil.staerke, f[1] + (keil.farbe[1] - f[1]) * keil.staerke, f[2] + (keil.farbe[2] - f[2]) * keil.staerke];
   for (const biom of ALLE_BIOME) {
     const t = biom.boden;
     // Steile Wände bleiben Fels, wo die Landschaft das will (Nebelschlucht).
     if (boden === 'fels' && t.felsBleibt) continue;
-    const a = landschaftsAnteil(landschaftWelt(biom), x, z) * t.staerke;
+    // Die Tönung der fernen Länder franst verrauscht aus, statt am Rechteck zu enden.
+    const [wx, wz] = biom.land ? [x + (valueNoise(4711, x, z, 110) - 0.5) * 130, z + (valueNoise(4712, x, z, 110) - 0.5) * 130] : [x, z];
+    const a = landschaftsAnteil(landschaftWelt(biom), wx, wz) * t.staerke;
     const zu = boden === 'fels' && t.fels ? t.fels : t.farbe;
     if (a > 0) f = [f[0] + (zu[0] - f[0]) * a, f[1] + (zu[1] - f[1]) * a, f[2] + (zu[2] - f[2]) * a];
   }

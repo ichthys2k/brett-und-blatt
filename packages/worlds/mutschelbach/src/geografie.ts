@@ -10,6 +10,7 @@ export const ACHALM_TOP = 62;
 
 /** Linie der Echaz südlich der Stadt (von Osten nach Westen). */
 export const ECHAZ: readonly (readonly [number, number])[] = [
+  [2700, 520],
   [1500, 470],
   [900, 420],
   [500, 330],
@@ -18,6 +19,7 @@ export const ECHAZ: readonly (readonly [number, number])[] = [
   [-500, 340],
   [-900, 260],
   [-1500, 330],
+  [-2700, 390],
 ];
 
 /** Mittellinie des Albtraufs: Bergkette im Süden, die die Welt abschließt. */

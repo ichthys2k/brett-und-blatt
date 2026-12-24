@@ -1,5 +1,6 @@
 import type { Rechteck } from './ferne';
 import { valueNoise } from './rng';
+import { umriss } from './umriss';
 import type { WeltTeil } from './spec';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 
@@ -96,7 +97,7 @@ function terrassen(seed: number, x: number, z: number): number {
 export function bambusHoehe(seed: number, x: number, z: number, h: number): number {
   const g = BAMBUS_GEBIET;
   let y = h;
-  const innen = Math.min(x - g.x0, g.x1 - x, z - g.z0, g.z1 - z);
+  const innen = umriss(seed, g, x, z);
   if (innen > 0) y += (terrassen(seed, x, z) - y) * smooth(0, BERGRAND, innen);
   // Westschlucht: Aus dem Kessel führt ein Einschnitt durch den Bergrand; er trägt nur ab, nie auf.
   if (x < -520 && x > -850 && z > 2340 && z < 2500) {

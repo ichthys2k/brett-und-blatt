@@ -74,7 +74,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
         for (let cz = Math.floor((fz - rad) / KACHEL); cz <= Math.floor((fz + rad) / KACHEL); cz += 1) {
           const mx = (cx + 0.5) * KACHEL;
           const mz = (cz + 0.5) * KACHEL;
-          const fern = mz > 0 && FERN_GEBIETE.some((r) => mz < r.z1 + FERN_SAUM && mx > r.x0 - FERN_SAUM && mx < r.x1 + FERN_SAUM);
+          const fern = FERN_GEBIETE.some((r) => mz < r.z1 + FERN_SAUM && mx > r.x0 - FERN_SAUM && mx < r.x1 + FERN_SAUM);
           if (!fern && (Math.abs(mx) > lim || Math.abs(mz) > lim)) continue;
           const dist = Math.hypot(mx - fx, mz - fz);
           if (dist > rad) continue;

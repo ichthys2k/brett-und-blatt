@@ -1,6 +1,7 @@
 import { haengeBohlen, haengeColliders, haengeHoehe, haengeTeile, type Haenge } from './bambus';
 import type { Rechteck } from './ferne';
 import { valueNoise } from './rng';
+import { AUSBEULUNG, umriss } from './umriss';
 import type { WeltTeil } from './spec';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 
@@ -114,10 +115,10 @@ function becken(seed: number, x: number, z: number): number {
 
 /** Höhe mit dem Regenwald aus der Höhe `h` davor. */
 export function urwaldHoehe(seed: number, x: number, z: number, h: number): number {
-  if (x <= 150) return h;
+  if (x <= REGEN_GEBIET.x0 - AUSBEULUNG) return h;
   const g = REGEN_GEBIET;
   let y = h;
-  const innen = Math.min(x - g.x0, g.x1 - x, z - g.z0, g.z1 - z);
+  const innen = umriss(seed, g, x, z);
   if (innen > 0) y += (becken(seed, x, z) - y) * smooth(0, HANG, innen);
   // Ostschlucht: Aus dem Kessel führt ein Einschnitt durch den Hang; er trägt nur ab, nie auf.
   if (x < 520 && z > 2340 && z < 2500) {
