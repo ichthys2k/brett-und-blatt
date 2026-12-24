@@ -14,7 +14,7 @@ export const FRIEND_PUSH_KEY = 'brett-und-blatt:freunde-mitteilung';
 /** `abmelden`: ausgeschaltet, der Server hat es aber noch nicht erfahren (ohne Netz). */
 type Wish = 'an' | 'abmelden' | null;
 
-/** An, global oder über die Testliste für eine der eigenen Klassen bzw. Schulen. */
+/** An, global oder über die eigene Testliste für eine der eigenen Klassen bzw. Schulen. */
 const ringOn = () => featureOn('freunde-mitteilung', ...knownCodes());
 /** Für die Testliste: nur die Codes, die darauf stehen; ist der Schalter global an, geht keiner mit. */
 const testCodes = () => {
