@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry, Vector3 } from 'three';
 import { BOOT_PLATZ, type BootsRunde } from '../boot';
 import type { Gasthof } from '../gasthof';
 import { WASSER_Y } from '../relief';
@@ -20,7 +20,7 @@ function useMaterial(): MeshStandardMaterial {
 }
 
 /** Die Gäste (ohne den Panda, der kommt aus den Bewohner-Tieren). Sie wiegen sich leicht; beim Fest hüpfen sie. */
-export function Gaeste({ gasthof, fest }: { gasthof: Gasthof; fest: boolean }) {
+export function Gaeste({ gasthof, fest, weit }: { gasthof: Gasthof; fest: boolean; weit?: number }) {
   const material = useMaterial();
   const netze = useMemo(
     () =>
@@ -29,11 +29,15 @@ export function Gaeste({ gasthof, fest }: { gasthof: Gasthof; fest: boolean }) {
   );
   useEffect(() => () => netze.forEach((n) => n.geo.dispose()), [netze]);
   const meshes = useRef<(import('three').Mesh | null)[]>([]);
-  useFrame(({ clock }) => {
+  const auge = useMemo(() => new Vector3(), []);
+  useFrame(({ clock, camera }) => {
     const t = clock.elapsedTime;
+    camera.getWorldPosition(auge);
     netze.forEach(({ gast }, i) => {
       const m = meshes.current[i];
       if (!m) return;
+      // In VR (Dreiecksgrenze) nur aus der Nähe.
+      m.visible = weit === undefined || Math.hypot(gast.x - auge.x, gast.z - auge.z) < weit;
       m.position.y = gast.y + (fest ? Math.abs(Math.sin(t * 5 + i)) * 0.35 : 0);
       m.rotation.y = gast.yaw + Math.sin(t * 0.5 + i * 1.7) * 0.15;
     });
@@ -124,7 +128,8 @@ function pultGeo(): BufferGeometry {
   ]);
 }
 
-export function Stempelstellen({ stellen, gesammelt }: { stellen: readonly Stempelstelle[]; gesammelt: ReadonlySet<string> }) {
+/** `weit`: nur Stellen in diesem Umkreis um das Auge zeichnen (VR, Dreiecksgrenze). */
+export function Stempelstellen({ stellen, gesammelt, weit }: { stellen: readonly Stempelstelle[]; gesammelt: ReadonlySet<string>; weit?: number }) {
   const material = useMaterial();
   const geo = useMemo(() => ({ pult: pultGeo(), fahne: new ConeGeometry(0.3, 0.8, 3).rotateZ(-Math.PI / 2).scale(1, 1, 0.12) }), []);
   const fahnenFarbe = useMemo(() => new MeshBasicMaterial({ color: '#ffffff' }), []);
@@ -138,27 +143,38 @@ export function Stempelstellen({ stellen, gesammelt }: { stellen: readonly Stemp
   );
   const pulte = useRef<InstancedMesh>(null);
   const fahnen = useRef<InstancedMesh>(null);
-  useEffect(() => {
+  const stand = useRef<{ stellen: unknown; gesammelt: unknown; x: number; z: number }>({ stellen: null, gesammelt: null, x: 0, z: 0 });
+  const auge = useMemo(() => new Vector3(), []);
+  const o = useMemo(() => new Object3D(), []);
+  const farbe = useMemo(() => new Color(), []);
+  useFrame(({ camera }) => {
     const [p, f] = [pulte.current, fahnen.current];
     if (!p || !f) return;
-    const o = new Object3D();
-    const farbe = new Color();
-    stellen.forEach((s, i) => {
+    camera.getWorldPosition(auge);
+    const alt = stand.current;
+    const bewegt = weit !== undefined && Math.hypot(auge.x - alt.x, auge.z - alt.z) > 2;
+    if (alt.stellen === stellen && alt.gesammelt === gesammelt && !bewegt) return;
+    stand.current = { stellen, gesammelt, x: auge.x, z: auge.z };
+    let n = 0;
+    for (const s of stellen) {
+      if (weit !== undefined && Math.hypot(s.x - auge.x, s.z - auge.z) > weit) continue;
       o.position.set(s.x, s.y, s.z);
       o.updateMatrix();
-      p.setMatrixAt(i, o.matrix);
+      p.setMatrixAt(n, o.matrix);
       o.position.set(s.x - 0.08, s.y + 2.05, s.z - 0.2);
       o.updateMatrix();
-      f.setMatrixAt(i, o.matrix);
-      f.setColorAt(i, farbe.set(gesammelt.has(s.id) ? '#3f9d4a' : '#d9453a'));
-    });
+      f.setMatrixAt(n, o.matrix);
+      f.setColorAt(n, farbe.set(gesammelt.has(s.id) ? '#3f9d4a' : '#d9453a'));
+      n += 1;
+    }
     for (const m of [p, f]) {
-      m.count = stellen.length;
+      m.count = n;
+      m.visible = n > 0;
       m.instanceMatrix.needsUpdate = true;
       m.computeBoundingSphere();
     }
     if (f.instanceColor) f.instanceColor.needsUpdate = true;
-  }, [stellen, gesammelt]);
+  });
   return (
     <>
       <instancedMesh ref={pulte} args={[geo.pult, material, 9]} />

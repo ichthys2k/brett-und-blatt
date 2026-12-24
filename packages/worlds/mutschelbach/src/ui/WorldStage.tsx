@@ -511,9 +511,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const plaetze = useMemo(() => auenOrte(welt), [welt]);
   const aueTeile = useMemo(() => [...auen.teile, ...plaetze.teile, ...biome.klein], [auen, plaetze, biome]);
   const zierWesen = useMemo(() => {
-    const panda = mitmachen.gasthof?.gaeste.find((g) => g.id === 'panda');
+    const panda = vr.presenting ? undefined : mitmachen.gasthof?.gaeste.find((g) => g.id === 'panda');
     return [...auen.wesen, ...biome.wesen, ...(panda ? [{ id: 'gasthof-panda', a: 'panda' as const, p: [panda.x, panda.y, panda.z] as [number, number, number], r: 1, n: 1 }] : [])];
-  }, [auen, biome, mitmachen.gasthof]);
+  }, [auen, biome, mitmachen.gasthof, vr.presenting]);
   const zierWirkungen = useMemo(() => [...auen.wirkungen, ...biome.wirkungen], [auen, biome]);
   // Gelegentlicher Schauer über dem Regenwald (#2392): nur dort, nur zum Sehen und Hören, nach der gemeinsamen Uhr.
   const [schauer, setSchauer] = useState(false);
@@ -535,6 +535,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const lastClip = useRef('');
   const warInVr = useRef(false);
   const sicht = vr.presenting ? SICHT.vr : SICHT.bildschirm;
+  const vrGasthof = useMemo(() => {
+    const teile = mitmachen.gasthof?.teile ?? [];
+    return vr.presenting ? vrTeile(teile, sicht.jederBaum) : teile;
+  }, [mitmachen.gasthof, vr.presenting, sicht.jederBaum]);
   const vrNah = useMemo(() => (vr.presenting ? vrTeile(nah, sicht.jederBaum) : nah), [nah, vr.presenting, sicht.jederBaum]);
   // Am Handy steht Gepflanztes in eigenen Schichten mit kürzerer Sicht.
   const handy = useMemo(() => (amHandy ? handyTeile([...nah, ...biome.gross]) : null), [amHandy, nah, biome]);
@@ -1159,8 +1163,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         <OrteZeichnung relief={welt.relief} tag={tag} schilder={schilder} />
         {mitmachen.gasthof && (
           <>
-            <KenneyMerged placements={mitmachen.gasthof.teile} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />
-            <Gaeste gasthof={mitmachen.gasthof} fest={mitmachen.fest} />
+            <KenneyMerged placements={vrGasthof} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />
+            <Gaeste gasthof={mitmachen.gasthof} fest={mitmachen.fest} weit={vr.presenting ? 22 : undefined} />
             {mitmachen.fest && <Konfetti x={mitmachen.gasthof.x + 6} y={mitmachen.gasthof.y} z={mitmachen.gasthof.z} />}
           </>
         )}
@@ -1204,7 +1208,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       />
       {!neben && <Greife horste={greif.horste} flieger={flieger} />}
       {!neben && <Boote runde={mitmachen.runde} boote={boote} />}
-      {!neben && <Stempelstellen stellen={mitmachen.stellen} gesammelt={mitmachen.gesammelt} />}
+      {!neben && <Stempelstellen stellen={mitmachen.stellen} gesammelt={mitmachen.gesammelt} weit={vr.presenting ? 22 : undefined} />}
       <WorldPhysics paused={greif.fliegt || mitmachen.faehrt} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
       {neben && (
         <>
