@@ -1,0 +1,339 @@
+/*
+ * Greifenreisen (#2409): An zehn Horsten wartet ein Greif; er fliegt über ein festes Netz zu jeder anderen Station, mit
+ * Umsteigen ohne Landung. Hier stehen die Stationen, die Verbindungen, die Flugbahn und das Tempo. Nichts wird gespeichert.
+ * Stationen und Zwischenpunkte stehen auch in `MUTSCHELBACH_FLIGHT_PATHS` (packages/online): Nur nahe dieser Linien lässt
+ * der Raum das Flugtempo zu (Test `greifen.test.ts`). Reine Rechnung ohne three, React und DOM.
+ */
+import { placementBox } from '@brett-und-blatt/kenney3d/light';
+import { standHoehe } from './bruecke';
+import { BOXEN } from './parcours';
+import type { Welt } from './welt';
+
+type Punkt = readonly [number, number];
+
+export interface GreifStation {
+  id: string;
+  name: string;
+  farbe: string;
+  /** Plätze des Horsts in Wunschreihenfolge: Ist einer verbaut, gilt der nächste. Der erste ist der Knoten im Netz. */
+  plaetze: readonly Punkt[];
+}
+
+export const GREIF_STATIONEN: readonly GreifStation[] = [
+  { id: 'stadt', name: 'Stadt', farbe: '#e0684b', plaetze: [[-28, 33], [-30, 36], [-27, 32]] },
+  { id: 'echaz-auen', name: 'Echaz-Auen', farbe: '#4fa8d6', plaetze: [[14, 230.5], [17.5, 228.5], [20.5, 230.5]] },
+  { id: 'buchenwald', name: 'Buchenwald', farbe: '#2f7d46', plaetze: [[-222, -165], [-230.5, -168], [-213, -144]] },
+  { id: 'sonnensteine', name: 'Sonnensteine', farbe: '#d9822b', plaetze: [[-217, 139], [-220, 142], [-215, 135.5]] },
+  { id: 'streuobstwiese', name: 'Streuobstwiese', farbe: '#8fbf3f', plaetze: [[124.5, 92], [121, 96], [117.5, 94]] },
+  { id: 'achalm', name: 'Achalm', farbe: '#8a6fb3', plaetze: [[440, 500], [446, 500], [437, 505]] },
+  { id: 'savanne', name: 'Savanne', farbe: '#d9b462', plaetze: [[-166, 2124], [-160, 2124], [-169, 2129]] },
+  { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [[-850, 2430], [-844, 2430], [-847, 2435]] },
+  { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [[532, 2405], [530, 2398], [526.5, 2396.5]] },
+  { id: 'wueste', name: 'Wüste', farbe: '#e09a55', plaetze: [[1439, 2511], [1438, 2506], [1434, 2509.5]] },
+];
+
+export interface GreifVerbindung {
+  von: string;
+  nach: string;
+  /** Zwischenpunkte von `von` nach `nach`; sie führen über Täler, Pass und Schluchten. */
+  ueber: readonly Punkt[];
+}
+
+export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
+  { von: 'stadt', nach: 'echaz-auen', ueber: [[-10, 110]] },
+  { von: 'stadt', nach: 'buchenwald', ueber: [[-110, -70]] },
+  { von: 'stadt', nach: 'sonnensteine', ueber: [[-120, 75]] },
+  { von: 'stadt', nach: 'streuobstwiese', ueber: [[55, 60]] },
+  { von: 'streuobstwiese', nach: 'achalm', ueber: [[260, 240], [380, 390]] },
+  { von: 'echaz-auen', nach: 'achalm', ueber: [[150, 330], [320, 450]] },
+  { von: 'buchenwald', nach: 'sonnensteine', ueber: [[-270, -20]] },
+  { von: 'sonnensteine', nach: 'echaz-auen', ueber: [[-110, 205]] },
+  // Die Alb hinauf und durch den Sattel, dem Albweg nach.
+  { von: 'echaz-auen', nach: 'savanne', ueber: [[-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-203, 1300], [-200, 1590], [-200, 1880]] },
+  { von: 'savanne', nach: 'bambusberge', ueber: [[-350, 2300], [-540, 2420], [-690, 2414]] },
+  { von: 'savanne', nach: 'regenwald', ueber: [[0, 2320], [150, 2420], [340, 2420]] },
+  { von: 'regenwald', nach: 'wueste', ueber: [[750, 2330], [966, 2270], [1000, 2390], [1200, 2500]] },
+];
+
+export const greifStation = (id: string): GreifStation | undefined => GREIF_STATIONEN.find((s) => s.id === id);
+
+/** So lang ist eine Verbindung über ihre Stützpunkte. */
+function linie(v: GreifVerbindung): Punkt[] {
+  return [greifStation(v.von)!.plaetze[0]!, ...v.ueber, greifStation(v.nach)!.plaetze[0]!];
+}
+
+const laenge = (p: readonly Punkt[]): number => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i]![0], q[1] - p[i]![1]), 0);
+
+/** Alle Verbindungen als Linien aus Stützpunkten (wie in `packages/online`). */
+export const greifLinien = (): Punkt[][] => GREIF_VERBINDUNGEN.map(linie);
+
+/** Kürzester Weg durchs Netz als Folge von Stationen (Dijkstra); `null` bei unbekannter Station oder `von === nach`. */
+export function greifRoute(von: string, nach: string): string[] | null {
+  if (von === nach || !greifStation(von) || !greifStation(nach)) return null;
+  const dist = new Map<string, number>([[von, 0]]);
+  const vor = new Map<string, string>();
+  const offen = new Set(GREIF_STATIONEN.map((s) => s.id));
+  while (offen.size > 0) {
+    let id: string | null = null;
+    for (const k of offen) if (dist.has(k) && (id === null || dist.get(k)! < dist.get(id)!)) id = k;
+    if (id === null) break;
+    offen.delete(id);
+    for (const v of GREIF_VERBINDUNGEN) {
+      const nb = v.von === id ? v.nach : v.nach === id ? v.von : null;
+      if (nb === null) continue;
+      const d = dist.get(id)! + laenge(linie(v));
+      if (d < (dist.get(nb) ?? Infinity)) {
+        dist.set(nb, d);
+        vor.set(nb, id);
+      }
+    }
+  }
+  if (!vor.has(nach)) return null;
+  const route = [nach];
+  while (route[0] !== von) route.unshift(vor.get(route[0]!)!);
+  return route;
+}
+
+/** Höchste Kante je Rasterfeld: alles, was auf der Welt steht (auch Gebautes aus dem Welt-Editor) und der Parcours. */
+const ZELLE = 8;
+const dachCache = new WeakMap<Welt, Map<string, { x0: number; z0: number; x1: number; z1: number; top: number }[]>>();
+
+function daecher(welt: Welt) {
+  let raster = dachCache.get(welt);
+  if (raster) return raster;
+  raster = new Map();
+  const dazu = (x0: number, z0: number, x1: number, z1: number, top: number) => {
+    const k = { x0, z0, x1, z1, top };
+    for (let i = Math.floor(x0 / ZELLE); i <= Math.floor(x1 / ZELLE); i += 1) {
+      for (let j = Math.floor(z0 / ZELLE); j <= Math.floor(z1 / ZELLE); j += 1) {
+        const key = `${i},${j}`;
+        const liste = raster!.get(key);
+        if (liste) liste.push(k);
+        else raster!.set(key, [k]);
+      }
+    }
+  };
+  for (const t of welt.teile) {
+    const b = placementBox(t);
+    dazu(b.min[0], b.min[2], b.max[0], b.max[2], b.max[1]);
+  }
+  for (const b of welt.blocker) dazu(b.x0, b.z0, b.x1, b.z1, b.y1 ?? welt.relief.y(b.x0, b.z0) + 12);
+  for (const b of BOXEN) dazu(b.x0, b.z0, b.x1, b.z1, b.y1);
+  dachCache.set(welt, raster);
+  return raster;
+}
+
+/** Höchste Kante im Umkreis `r` um `(x, z)`; `-Infinity`, wo nichts steht. */
+export function dachHoehe(welt: Welt, x: number, z: number, r: number): number {
+  const raster = daecher(welt);
+  let top = -Infinity;
+  for (let i = Math.floor((x - r) / ZELLE); i <= Math.floor((x + r) / ZELLE); i += 1) {
+    for (let j = Math.floor((z - r) / ZELLE); j <= Math.floor((z + r) / ZELLE); j += 1) {
+      for (const k of raster.get(`${i},${j}`) ?? []) {
+        if (k.top > top && x > k.x0 - r && x < k.x1 + r && z > k.z0 - r && z < k.z1 + r) top = k.top;
+      }
+    }
+  }
+  return top;
+}
+
+export interface Horst {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** So viel Platz braucht ein Horst ringsum. */
+export const HORST_FREI = 2.5;
+/** So nah muss man stehen, um den Greif zu rufen. */
+export const HORST_REICHWEITE = 3.8;
+
+function platzFrei(welt: Welt, x: number, z: number): boolean {
+  const y = standHoehe(welt.relief, x, z);
+  const d = HORST_FREI;
+  return !welt.relief.boden?.(x, z) && !welt.relief.bearbeitet?.(x - d, z - d, x + d, z + d) && !welt.kollision.blockedAt(x, z, d, y) && dachHoehe(welt, x, z, d) < y + 0.4;
+}
+
+/** Die Horste, die gerade stehen: Ist jeder Platz einer Station verbaut, gibt es dort keinen (überflogen wird sie trotzdem). */
+export function greifHorste(welt: Welt): Horst[] {
+  return GREIF_STATIONEN.flatMap((s) => {
+    const p = s.plaetze.find(([x, z]) => platzFrei(welt, x, z));
+    return p ? [{ id: s.id, x: p[0], y: standHoehe(welt.relief, p[0], p[1]), z: p[1] }] : [];
+  });
+}
+
+export function horstAn(horste: readonly Horst[], x: number, z: number): Horst | null {
+  return horste.find((h) => Math.hypot(h.x - x, h.z - z) <= HORST_REICHWEITE) ?? null;
+}
+
+/** Abstand der FlugBahn über Boden und Dächern, fern der Stationen. */
+const HOCH = 22;
+/** So steil (Höhe je Meter Weg) steigt und sinkt die FlugBahn unterwegs bzw. beim Abheben und Landen. */
+const SANFT = 0.45;
+const STEIL = 1.4;
+const SCHRITT = 4;
+
+export interface FlugBahn {
+  route: readonly string[];
+  /** Stützpunkte im Abstand von rund `SCHRITT` Metern. */
+  punkte: readonly (readonly [number, number, number])[];
+  /** Weg in Metern (räumlich) bis zu jedem Punkt. */
+  weg: readonly number[];
+  /** Stationen entlang der FlugBahn mit ihrem Weg; die erste ist der Start. */
+  halte: readonly { id: string; s: number; y: number }[];
+  laenge: number;
+}
+
+/** Zentripetale Catmull-Rom-Kurve durch die Stützpunkte: ohne Schlaufen und nah an den Geraden. */
+function glaetten(p: readonly Punkt[]): Punkt[] {
+  const out: Punkt[] = [p[0]!];
+  const spiegel = (a: Punkt, b: Punkt): Punkt => [2 * a[0] - b[0], 2 * a[1] - b[1]];
+  for (let i = 0; i + 1 < p.length; i += 1) {
+    const [p1, p2] = [p[i]!, p[i + 1]!];
+    const p0 = p[i - 1] ?? spiegel(p1, p2);
+    const p3 = p[i + 2] ?? spiegel(p2, p1);
+    const knoten = (a: Punkt, b: Punkt) => Math.max(1e-3, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    const t1 = knoten(p0, p1);
+    const t2 = t1 + knoten(p1, p2);
+    const t3 = t2 + knoten(p2, p3);
+    const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / SCHRITT));
+    for (let k = 1; k <= n; k += 1) {
+      const t = t1 + ((t2 - t1) * k) / n;
+      const misch = (a: Punkt, b: Punkt, ta: number, tb: number): Punkt => {
+        const w = (t - ta) / (tb - ta);
+        return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w];
+      };
+      const a1 = misch(p0, p1, 0, t1);
+      const a2 = misch(p1, p2, t1, t2);
+      const a3 = misch(p2, p3, t2, t3);
+      out.push(misch(misch(a1, a2, 0, t2), misch(a2, a3, t1, t3), t1, t2));
+    }
+  }
+  return out;
+}
+
+/** Die Flugbahn entlang der Route; Start und Ziel liegen am Boden der Horste. */
+export function greifBahn(welt: Welt, route: readonly string[]): FlugBahn {
+  const horste = greifHorste(welt);
+  const ort = (id: string): Punkt => {
+    const h = horste.find((e) => e.id === id);
+    return h ? [h.x, h.z] : greifStation(id)!.plaetze[0]!;
+  };
+  const flach: Punkt[] = [];
+  const marken: number[] = [];
+  for (let i = 0; i + 1 < route.length; i += 1) {
+    const v = GREIF_VERBINDUNGEN.find((e) => (e.von === route[i] && e.nach === route[i + 1]) || (e.nach === route[i] && e.von === route[i + 1]))!;
+    const ueber = v.von === route[i] ? v.ueber : [...v.ueber].reverse();
+    const teil = glaetten([ort(route[i]!), ...ueber, ort(route[i + 1]!)]);
+    if (i === 0) marken.push(0);
+    flach.push(...(i === 0 ? teil : teil.slice(1)));
+    marken.push(flach.length - 1);
+  }
+  const eben = [0];
+  for (let i = 1; i < flach.length; i += 1) eben.push(eben[i - 1]! + Math.hypot(flach[i]![0] - flach[i - 1]![0], flach[i]![1] - flach[i - 1]![1]));
+  const boden = flach.map(([x, z]) => standHoehe(welt.relief, x, z));
+  // Nötige Höhe je Punkt (Boden und alles darauf, auch knapp daneben), dann als Hülle mit begrenzter Steigung.
+  const hoch = flach.map(([x, z], i) => Math.max(boden[i]!, dachHoehe(welt, x, z, 6), 0) + HOCH);
+  for (let i = 1; i < hoch.length; i += 1) hoch[i] = Math.max(hoch[i]!, hoch[i - 1]! - SANFT * (eben[i]! - eben[i - 1]!));
+  for (let i = hoch.length - 2; i >= 0; i -= 1) hoch[i] = Math.max(hoch[i]!, hoch[i + 1]! - SANFT * (eben[i + 1]! - eben[i]!));
+  const rund = hoch.map((_, i) => {
+    const t = hoch.slice(Math.max(0, i - 4), i + 5);
+    return t.reduce((a, b) => a + b, 0) / t.length;
+  });
+  const ende = eben[eben.length - 1]!;
+  const [y0, y1] = [boden[0]!, boden[boden.length - 1]!];
+  const punkte = flach.map(([x, z], i) => {
+    const y = Math.min(rund[i]!, y0 + STEIL * eben[i]!, y1 + STEIL * (ende - eben[i]!));
+    return [x, Math.max(boden[i]!, y), z] as const;
+  });
+  const weg = [0];
+  for (let i = 1; i < punkte.length; i += 1) {
+    const [a, b] = [punkte[i - 1]!, punkte[i]!];
+    weg.push(weg[i - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  }
+  return { route, punkte, weg, halte: marken.map((m, i) => ({ id: route[i]!, s: weg[m]!, y: boden[m]! })), laenge: weg[weg.length - 1]! };
+}
+
+/** Flugtempo in m/s entlang der FlugBahn: sanft an, sanft ab. */
+export const FLUG_TEMPO = 30;
+const FLUG_START = 3;
+const FLUG_SCHUB = 6;
+
+export function flugTempo(s: number, ende: number): number {
+  return Math.min(FLUG_TEMPO, Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, s)), Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, ende - s)));
+}
+
+/** Ein laufender Flug: `ende` ist der Weg, an dem gelandet wird (Ziel oder früherer Halt). */
+export interface Flug {
+  bahn: FlugBahn;
+  s: number;
+  ende: number;
+  ziel: string;
+}
+
+export function flugStart(welt: Welt, von: string, nach: string): Flug | null {
+  const route = greifRoute(von, nach);
+  if (!route) return null;
+  const bahn = greifBahn(welt, route);
+  return { bahn, s: 0, ende: bahn.laenge, ziel: nach };
+}
+
+export interface FlugLage {
+  /** Fußpunkt des Greifs. */
+  pos: [number, number, number];
+  /** Geschwindigkeit (m/s); die Richtung gilt auch im Stand. */
+  vel: [number, number, number];
+  /** Blickrichtung (0 = +z). */
+  yaw: number;
+}
+
+/** Lage des Greifs nach `s` Metern; vor einer früheren Landung sinkt er zum Halt. */
+export function flugLage(flug: Flug, s = flug.s): FlugLage {
+  const { punkte, weg, halte } = flug.bahn;
+  const c = Math.max(0, Math.min(flug.ende, s));
+  let lo = 0;
+  let hi = weg.length - 1;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (weg[m]! <= c) lo = m;
+    else hi = m;
+  }
+  const [a, b] = [punkte[lo]!, punkte[hi]!];
+  const len = Math.max(1e-6, weg[hi]! - weg[lo]!);
+  const t = (c - weg[lo]!) / len;
+  const halt = halte.find((h) => h.s === flug.ende)!;
+  const y = Math.min(a[1] + (b[1] - a[1]) * t, halt.y + STEIL * (flug.ende - c));
+  const v = flugTempo(c, flug.ende) / len;
+  const boden = Math.min(a[1], b[1]);
+  return { pos: [a[0] + (b[0] - a[0]) * t, Math.max(y, Math.min(boden, halt.y)), a[2] + (b[2] - a[2]) * t], vel: [(b[0] - a[0]) * v, (b[1] - a[1]) * v, (b[2] - a[2]) * v], yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) };
+}
+
+/** Fliegt `dt` Sekunden weiter; `true`, wenn gelandet. */
+export function flugSchritt(flug: Flug, dt: number): boolean {
+  flug.s = Math.min(flug.ende, flug.s + flugTempo(flug.s, flug.ende) * dt);
+  return flug.ende - flug.s < 0.05;
+}
+
+/** Bremsweg aus vollem Tempo. */
+const BREMSWEG = (FLUG_TEMPO ** 2 - FLUG_START ** 2) / (2 * FLUG_SCHUB) + 6;
+
+/** Der nächste Halt, an dem der Greif noch sanft landen kann (höchstens das bisherige Ziel). */
+export function naechsterHalt(flug: Flug): { id: string; s: number } {
+  const { halte } = flug.bahn;
+  const y = flugLage(flug).pos[1];
+  const ziel = halte.find((h) => h.s === flug.ende)!;
+  return halte.find((h) => h.s > flug.s + BREMSWEG && h.s < flug.ende && y <= h.y + STEIL * (h.s - flug.s)) ?? ziel;
+}
+
+/** „Am nächsten Halt absteigen“. */
+export function absteigen(flug: Flug): void {
+  const halt = naechsterHalt(flug);
+  flug.ende = halt.s;
+  flug.ziel = halt.id;
+}
+
+/** Ungefähre Flugdauer in Sekunden. */
+export function flugDauer(bahn: FlugBahn): number {
+  return bahn.laenge / FLUG_TEMPO + (FLUG_TEMPO - FLUG_START) / FLUG_SCHUB;
+}

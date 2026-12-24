@@ -45,6 +45,14 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 - Am Bestand ändert sich nur der Einschnitt am Ostrand des Regenwalds (x > 1080, z 2340 bis 2500): Dort wird nur abgetragen; 4 m beiderseits des neuen Wegs fallen Pflanzen weg, und hinter x = 1180 wächst kein Wald mehr. Die Ostwand des Regenwalds ist offen. `test/wueste.test.ts` hält den Rest mit Prüfsummen fest.
 - Ältere Geräte kennen das Gelände nicht: Sie sehen Reisende dort im Berg (nicht zu sehen), sonst ändert sich nichts.
 
+## Greifenreisen (#2409)
+
+- Zehn Horste mit wartendem Greif (Stadt, Echaz-Auen, Buchenwald, Sonnensteine, Streuobstwiese, Achalm, Savanne, Bambusberge, Regenwald, Wüste), alle von Anfang an offen; die Schnellreise bleibt. Logik in `packages/worlds/mutschelbach/src/greifen.ts` (rein): Stationen, feste Verbindungen mit Zwischenpunkten, kürzeste Route mit Umsteigen ohne Landung, Bahn, Tempo (30 m/s, sanft an und ab), „am nächsten Halt absteigen“.
+- Die Höhe entsteht je Flug aus der gerade gültigen Welt: Boden und alles darauf (auch Gebautes aus dem Welt-Editor) plus 22 m, Steigung unterwegs höchstens 0,45, beim Abheben und Landen steiler.
+- Horste sind nur Zierde (`ui/Greifen.tsx`, eigenes Modell aus einfachen Formen, alle Horste und Greife zusammen vier instanzierte Netze). Sie haben keinen Körper und ändern kein Gelände; ist ein Platz verbaut oder umgegraben, gilt der nächste der Liste, sonst steht dort kein Horst.
+- Bedienung: am Horst „Benutzen“ → Flugkarte; im Flug ruht die Physik, Umschauen ist frei, Schnellreise bricht den Flug ab. In VR gibt es keine Greifen (dort Schnellreise); wer im Flug die Brille aufsetzt, steigt am nächsten Halt ab. Andere sieht man auch in VR auf dem Greif.
+- Netz: Flug ist das vorhandene Bit `WORLD_POSE_FLAG_RIDE` (das Flag-Feld ist mit acht Bit voll) samt „sitzt“. Nur nahe den Linien aus `MUTSCHELBACH_FLIGHT_PATHS` (packages/online) gilt das höhere Tempo, für Raum und Empfänger (`WorldMotionTracker`); neue Stationen oder Zwischenpunkte dort mit eintragen (`test/greifen.test.ts`). Geräte mit altem Stand sehen Fliegende sitzend und ohne Greif, teils ruckartig.
+
 ## Offen (T2–T5)
 
 - Feinschliff Darstellung: Wege, weichere Fernsicht.

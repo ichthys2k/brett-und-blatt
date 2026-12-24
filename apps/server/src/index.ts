@@ -8,7 +8,7 @@ import { ackNotes, ackQuestItems, addNote, addQuestConfirmation, addQuestOffer, 
 import Anthropic from '@anthropic-ai/sdk';
 import { LIMITS } from '@brett-und-blatt/weltbau';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
-import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
+import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, ownTestCodesFromEnv, type Feature } from '@brett-und-blatt/online';
 import { AI_PLATFORM_MODEL, AI_RESERVE_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import { WORLD_CHUNK_STORAGE_PREFIX } from '@brett-und-blatt/online';
 import {
@@ -415,14 +415,18 @@ interface Env {
   FREIGABEN?: string;
   /** Testliste (#1359): Klassen- und Schulcodes, für die alle Schalter an sind. Als Secret setzen (Codes sind Zugänge). */
   FREIGABEN_TEST?: string;
+  /** Eigene Testliste nur für `freunde-mitteilung` (`OWN_TEST_LIST`). */
+  FREIGABEN_TEST_MITTEILUNG?: string;
 }
 
 /** Ist eine freigabepflichtige Schulfunktion eingeschaltet (#1359)? */
-const featureOn = (env: Pick<Env, 'FREIGABEN' | 'FREIGABEN_TEST'>, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
-  featureOnFor(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), feature, codes);
+type TestEnv = Pick<Env, 'FREIGABEN' | 'FREIGABEN_TEST' | 'FREIGABEN_TEST_MITTEILUNG'>;
+const testCodes = (env: TestEnv): ReadonlySet<string> => new Set([...testCodesFromEnv(env.FREIGABEN_TEST), ...ownTestCodesFromEnv('freunde-mitteilung', env.FREIGABEN_TEST_MITTEILUNG)]);
+const featureOn = (env: TestEnv, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
+  featureOnFor(featuresFromEnv(env.FREIGABEN), testCodes(env), feature, codes);
 /** Über die Testliste nur, wenn alle Codes darauf stehen (Klasse und Schule zusammen, Audit SRV-A-6). */
-const featureOnAll = (env: Pick<Env, 'FREIGABEN' | 'FREIGABEN_TEST'>, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
-  featureOnForAll(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), feature, codes);
+const featureOnAll = (env: TestEnv, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
+  featureOnForAll(featuresFromEnv(env.FREIGABEN), testCodes(env), feature, codes);
 /** Antwort für eine ausgeschaltete Funktion: 403 mit deutschem Text und dem Namen des Schalters. */
 const featureOff = (feature: Feature, headers: Record<string, string>): Response => json({ error: FEATURE_OFF_MESSAGE, feature }, 403, headers);
 
@@ -1198,7 +1202,7 @@ export default {
       if (request.method === 'GET') return json(featuresMessage(featuresFromEnv(env.FREIGABEN)), 200, { ...cors, 'Cache-Control': 'no-store' });
       // POST mit `codes`: dazu, welche dieser Klassen- und Schulcodes auf der Testliste stehen (nur wer den Code kennt, erfährt es).
       const body = await readJson(request, 4096);
-      return json(featuresAnswer(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), body?.codes), 200, { ...cors, 'Cache-Control': 'no-store' });
+      return json(featuresAnswer(featuresFromEnv(env.FREIGABEN), testCodes(env), body?.codes), 200, { ...cors, 'Cache-Control': 'no-store' });
     }
 
     // Öffentliche Rangliste der Tafelrunde: Schalter `tafelrunde-rangliste-offen` (Produktion aus). Austreten geht immer.
@@ -1542,9 +1546,12 @@ export default {
           await board.ringRemove(ring, typeof body?.endpoint === 'string' ? body.endpoint : null);
           return json({ ok: true }, 200, noStore);
         }
-        if (!featureOn(env, 'freunde-mitteilung') || !pushConfigured(env)) return featureOff('freunde-mitteilung', noStore);
+        const body = await readJson(request, 2_000);
+        // Eigene Testliste (`FREIGABEN_TEST_MITTEILUNG`): Das Gerät nennt nur Codes, die darauf stehen.
+        const codes = Array.isArray(body?.codes) ? body.codes.filter((c): c is string => typeof c === 'string' && c.length <= 64).slice(0, 5) : [];
+        if (!featureOn(env, 'freunde-mitteilung', ...codes) || !pushConfigured(env)) return featureOff('freunde-mitteilung', noStore);
         if (request.method === 'PUT') {
-          const sub = parsePushSubscription((await readJson(request, 2_000))?.subscription, { allowLocal: allowLocalPush(env) });
+          const sub = parsePushSubscription(body?.subscription, { allowLocal: allowLocalPush(env) });
           if (!sub) return json({ error: 'body' }, 400, noStore);
           if (!(await board.ringRegister(ring, sub, false))) {
             const braked = await brakeTake(env, request, 'upload', noStore);
