@@ -336,6 +336,11 @@ export type ClientMessage =
    */
   | { type: 'gather' }
   /**
+   * Einladung in die Party (`partyInvite.ts`): nur in privaten Räumen der Stadt Mutschelbach, nie in Räumen einer Klasse.
+   * `member` ist die eingeladene Person, `party` der Party-Code. Kein Text; der Server reicht sie nur an diese Person weiter.
+   */
+  | { type: 'partyInvite'; member: string; party: string }
+  /**
    * Klassendorf (D5 #1906), nur die Raumleitung: „Ruhe bitte“ ein- oder ausschalten. Solange sie an ist, entfallen
    * Schnellsätze, Emotes und Gesten der anderen (der Server verwirft sie); Standard aus.
    */
@@ -496,6 +501,8 @@ export interface RoomMessage {
   dorf?: true;
   /** Name der Party, aus der der Raum gestartet wurde (#1971): bisher der Name der Party-Leitung (Spitzname, höchstens 16 Zeichen); nur in privaten Räumen, fehlt sonst. */
   partyName?: string;
+  /** Hier gibt es Einladungen in die Party (`partyInvite`): privater Raum der Stadt, keine Klasse. */
+  partyInvites?: true;
   /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen. */
   klassendorf?: { quiet?: true; closed?: true };
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
@@ -607,6 +614,8 @@ export type ServerMessage =
   | { type: 'encounter'; event: 'request' | 'start' | 'declined' | 'expired'; from?: string; with?: string; kind: string; atMs?: number }
   /** Die Raumleitung ruft alle an ihre Plätze (#916). Clients ohne 3D-Tisch dürfen das übergehen. */
   | { type: 'gather'; from: string }
+  /** Einladung in die Party, nur an die eingeladene Person; gilt `ttlMs`. Ablehnen wird nicht gemeldet. Darf übergangen werden. */
+  | { type: 'partyInvite'; from: string; party: string; ttlMs: number }
   /** VR-Treffpunkt (#351): Vermittlungsdaten von einem anderen VR-Mitglied – nur an Brillen. */
   | { type: 'rtc'; from: string; signal: RtcSignal }
   /** VR-Treffpunkt (#351): Kopf eines anderen VR-Mitglieds ohne direkte Verbindung – nur an Brillen. */
@@ -845,6 +854,10 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     }
     case 'gather':
       return { type: 'gather' };
+    case 'partyInvite': {
+      const party = isString(m.party, 100) ? parseRoomCode(m.party) : null;
+      return party && isString(m.member, 20) ? { type: 'partyInvite', member: m.member, party } : null;
+    }
     case 'reportMember':
       return isString(m.member, 20) ? { type: 'reportMember', member: m.member } : null;
     case 'rtc': {

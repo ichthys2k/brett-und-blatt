@@ -3,14 +3,10 @@
  * und `vrDiorama` imperativ in `useFrame` ohne React-Neurendern.
  */
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import {
-  BackSide,
-  Mesh,
   PerspectiveCamera,
   Raycaster,
-  ShaderMaterial,
-  SphereGeometry,
   Vector3,
   type Group,
   type Object3D,
@@ -23,26 +19,9 @@ import {
   type WorldCameraTarget,
 } from '../light/cameraMath';
 import type { Vec3, WorldCameraMode } from '../light/types';
+import { ComfortShade, prefersReducedMotion } from './ComfortShade';
 
-export function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-}
-
-const VIGNETTE_VERT = /* glsl */ `
-varying vec3 vDir;
-void main() {
-  vDir = normalize(position);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-
-const VIGNETTE_FRAG = /* glsl */ `
-uniform float uVignette;
-varying vec3 vDir;
-void main() {
-  float forward = -vDir.z;
-  float edge = 1.0 - smoothstep(0.55, 0.92, forward);
-  gl_FragColor = vec4(0.0, 0.0, 0.0, edge * uVignette * 0.9);
-}`;
+export { prefersReducedMotion };
 
 export interface WorldCameraRigProps {
   mode: WorldCameraMode;
@@ -65,7 +44,6 @@ export function WorldCameraRig({
 }: WorldCameraRigProps) {
   const { camera, gl } = useThree();
   const rigRef = useRef(createCameraRigState());
-  const smoothVignette = useRef(0);
 
   const scratch = useMemo(
     () => ({
@@ -76,44 +54,8 @@ export function WorldCameraRig({
     [],
   );
 
-  const shade = useMemo(() => {
-    const geom = new SphereGeometry(0.32, 24, 16);
-    const mat = new ShaderMaterial({
-      uniforms: { uVignette: { value: 0 } },
-      vertexShader: VIGNETTE_VERT,
-      fragmentShader: VIGNETTE_FRAG,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      side: BackSide,
-    });
-    const mesh = new Mesh(geom, mat);
-    mesh.renderOrder = 100;
-    mesh.frustumCulled = false;
-    mesh.visible = false;
-    return mesh;
-  }, []);
-
-  useEffect(
-    () => () => {
-      shade.geometry.dispose();
-      (shade.material as ShaderMaterial).dispose();
-    },
-    [shade],
-  );
-
   useFrame((_, dt) => {
     const reduced = config?.reducedMotion ?? prefersReducedMotion();
-    const targetVignette = reduced ? 0 : Math.max(0, Math.min(1, comfortVignetteRef?.current ?? 0));
-    smoothVignette.current += (targetVignette - smoothVignette.current) * Math.min(1, dt * 8);
-    const vignetteMat = shade.material as ShaderMaterial;
-    vignetteMat.uniforms.uVignette!.value = smoothVignette.current;
-    shade.visible = gl.xr.isPresenting && smoothVignette.current > 0.01;
-    if (shade.visible) {
-      camera.getWorldPosition(shade.position);
-      camera.getWorldQuaternion(shade.quaternion);
-    }
-
     if (gl.xr.isPresenting) {
       // In aktiver VR-Sitzung lenkt das Headset die Kamera; im Diorama wird nur der Tisch-Maßstab angepasst.
       if (mode === 'vrDiorama' && dioramaGroupRef?.current && dioramaBounds) {
@@ -170,5 +112,5 @@ export function WorldCameraRig({
     }
   });
 
-  return <primitive object={shade} />;
+  return <ComfortShade {...(comfortVignetteRef ? { levelRef: comfortVignetteRef } : {})} {...(config?.reducedMotion !== undefined ? { reducedMotion: config.reducedMotion } : {})} />;
 }

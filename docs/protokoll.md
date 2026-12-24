@@ -165,6 +165,10 @@ Eine Taverne ist ein öffentlicher Raum mit besonderen Regeln:
 
 `{ "type": "gather" }` darf nur die Raumleitung eines privaten Raums schicken (Lehrkraft in der Klassen-Taverne), höchstens einmal je 5 Sekunden. Alle bekommen `{ "type": "gather", "from": "<id>" }`. Die VR-App setzt dann alle an ihren Platz am Spieltisch zurück. Clients ohne 3D-Tisch übergehen die Nachricht. In öffentlichen Räumen und Tavernen wird sie abgelehnt.
 
+### Einladung in die Party (optional)
+
+`{ "type": "partyInvite", "member": "<id>", "party": "<Party-Code>" }` lädt eine Person in die eigene Party ein. Der Raum nimmt das nur in **privaten** Welt-Räumen der Stadt (`hub: "mutschelbach"`) an, nie öffentlich und nie in Klassenräumen (Klassenstadt, Klassendorf, Tisch einer Klasse); beide müssen in der Welt sein. Wo es geht, steht `partyInvites: true` in der `room`-Nachricht. Nur die eingeladene Person bekommt `{ "type": "partyInvite", "from": "<id>", "party": "<Code>", "ttlMs": 180000 }`. Eine Antwort gibt es nicht: Ablehnen und Liegenlassen bleiben still. Grenzen je Person: 10 s Abstand, 5 Einladungen in 10 Minuten, dieselbe Person erst nach Ablauf der letzten (`tooFast`, sonst `notAllowed`). Wurde die einladende Person von der eingeladenen gemeldet oder ist sie ausgeblendet worden, entfällt die Einladung ohne Fehlermeldung. Clients dürfen die Nachricht übergehen.
+
 ### Leitung und Nachlese (optional, #2346)
 
 In Fragespielen (Turmbau, Buzzer, Staffel, Einer gegen alle, Bibel-Quiz, Schätzen, Zeitband, „Mit Fragen“) darf die Raumleitung eines privaten Raums die laufende Partie führen:
@@ -306,6 +310,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 22.12.2026 | 1 | Neues Feld `GameMessage.figureTexts` mit Beschreibungen der Zeichnungen (#2216) |
 | 22.12.2026 | 2 | Zeiger am Spieltisch: optionale Nachricht `tableFocus` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 | 23.12.2026 | 2 | „Wer beitritt, sitzt sofort“: Der Server besetzt in der Lobby freie Plätze selbst; `takeSeat` auf den eigenen Platz ist kein Fehler (keine neuen Felder) |
+| 24.12.2026 | 2 | Einladung in die Party: optionale Nachricht `partyInvite` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 
 ## Lizenz
 

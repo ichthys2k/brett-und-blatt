@@ -102,6 +102,9 @@ interface Tile {
   box: THREE.Box3;
 }
 
+/** So nahe (m) Kacheln bleiben mit der Brille auch neben und hinter dem Blick gezeichnet. */
+const VR_KEEP = 60;
+
 const frustum = new THREE.Frustum();
 const seen = new THREE.Matrix4();
 
@@ -124,7 +127,7 @@ export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; sto
     };
   }, [map]);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, gl }) => {
     const [all, own] = [tiles.current, sheet.current];
     if (!own) return;
     const build = (t: TileKey): boolean => {
@@ -149,7 +152,8 @@ export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; sto
       const name = tileName(t);
       const tile = all.get(name)!;
       shown.add(name);
-      if (frustum.intersectsBox(tile.box)) list.push(tile);
+      // Mit der Brille dreht sich der Kopf schneller, als gezeichnet wird: Was nah ist, bleibt immer liegen, sonst reißt am Rand ein Loch auf.
+      if (frustum.intersectsBox(tile.box) || (gl.xr.isPresenting && tile.box.distanceToPoint(camera.position) < VR_KEEP)) list.push(tile);
       if (all.size > KEEP) {
         // Zuletzt Gezeigtes ans Ende: vorn stehen dann die Kacheln, die weg dürfen.
         all.delete(name);

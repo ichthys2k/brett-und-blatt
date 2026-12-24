@@ -11,6 +11,8 @@ import { XR_COLORS, fitText, font, roundRect, type Region } from './surface';
 export interface XrInfo {
   goal?: { title: string; lines?: readonly GoalLine[]; note?: string } | null;
   bars?: readonly StatusBar[];
+  /** Kurze Textzeilen unter den Leisten (z. B. der Stand des Teams). */
+  notes?: readonly string[];
   /** Ereignisband wie am Bildschirm; Knöpfe der Zeilen sind mit dem Strahl wählbar. */
   feed?: readonly FeedLine[];
 }
@@ -20,7 +22,7 @@ const INFO_W = 0.5;
 /** Anzahl Zeilen der Anzeige-Tafel (für die Höhe). */
 function infoRows(info: XrInfo): number {
   const feed = (info.feed ?? []).slice(0, 3);
-  return (info.goal ? 1 + (info.goal.lines?.length ?? 0) + (info.goal.note ? 1 : 0) : 0) + (info.bars?.length ?? 0) + feed.length + feed.filter((l) => l.actions?.length).length;
+  return (info.goal ? 1 + (info.goal.lines?.length ?? 0) + (info.goal.note ? 1 : 0) : 0) + (info.bars?.length ?? 0) + (info.notes?.length ?? 0) + feed.length + feed.filter((l) => l.actions?.length).length;
 }
 
 /** Anzeige-Tafel: Ziel, Statusleisten und Ereignisband; Zeilenhöhe = `panel.slotSize`. */
@@ -31,7 +33,7 @@ export function InfoPanel3D({ panel, info }: { panel: HudPanel3DSpec; info: XrIn
   const feed = (info.feed ?? []).slice(0, 3);
   const actions = new Map<string, () => void>();
   feed.forEach((l) => l.actions?.forEach((a, i) => actions.set(`${l.id}:${i}`, a.onPress)));
-  const version = JSON.stringify([info.goal, info.bars, feed.map((l) => [l.id, l.text, l.tone, l.actions?.map((a) => a.label)])]);
+  const version = JSON.stringify([info.goal, info.bars, info.notes, feed.map((l) => [l.id, l.text, l.tone, l.actions?.map((a) => a.label)])]);
   return (
     <HudPanel3D
       panel={panel}
@@ -75,6 +77,7 @@ export function InfoPanel3D({ panel, info }: { panel: HudPanel3DSpec; info: XrIn
           ctx.fill();
           y += rh;
         }
+        for (const n of info.notes ?? []) text(n, rh * 0.42, XR_COLORS.muted);
         for (const l of feed) {
           text(l.text, rh * 0.42, l.tone === 'warning' ? XR_COLORS.selected : l.tone === 'success' ? XR_COLORS.good : XR_COLORS.text);
           if (l.actions?.length) {
@@ -120,6 +123,28 @@ export interface XrTile {
 export const XR_WINDOW_COLUMNS = 5;
 export const XR_CLOSE = '__schliessen';
 
+/** Zerlegt `text` an den Leerstellen in höchstens `lines` Zeilen; was dann noch zu breit ist, wird beim Zeichnen kleiner (`drawFitted`). */
+export function wrapText(measure: (t: string) => number, text: string, width: number, lines: number): string[] {
+  const out: string[] = [];
+  for (const word of text.split(' ')) {
+    const last = out[out.length - 1];
+    if (last !== undefined && (out.length === lines || measure(`${last} ${word}`) <= width)) out[out.length - 1] = `${last} ${word}`;
+    else out.push(word);
+  }
+  return out;
+}
+
+/** Zeichnet eine Zeile und verkleinert sie, bis sie passt (höchstens auf 60 %), statt sie gleich abzuschneiden. */
+function drawFitted(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, size: number, bold = false): void {
+  ctx.font = font(size, bold);
+  const k = Math.max(0.6, Math.min(1, width / Math.max(1, ctx.measureText(text).width)));
+  if (k < 1) ctx.font = font(size * k, bold);
+  ctx.fillText(fitText(ctx, text, width), x, y);
+}
+
+/** Geschätzte Zeilen des Hinweises (die Höhe der Tafel steht fest, bevor gemessen wird). */
+const hintLines = (hint: string, width: number, size: number): number => Math.max(1, Math.min(3, Math.ceil((hint.length * size * 0.5) / width)));
+
 /**
  * Fenster-Tafel: Titel, Hinweis, Raster großer Felder (Platzgröße `panel.slotSize`, Abstand `panel.gap`), unten
  * „Schließen“. Auf Knopfdruck vor den Körper gestellt, bleibt im Raum stehen (Abschnitt 3.5).
@@ -143,9 +168,10 @@ export function WindowPanel3D({
   const gap = panel.gap ?? 0.012;
   const cols = Math.min(XR_WINDOW_COLUMNS, Math.max(1, tiles.length));
   const rows = Math.max(1, Math.ceil(tiles.length / cols));
-  const head = panel.slotSize * (hint ? 1.7 : 1);
   const foot = panel.slotSize * 1.1;
   const width = Math.max(0.42, cols * slot + (cols + 1) * gap);
+  const lines = hint ? hintLines(hint, width - gap * 2, panel.slotSize * 0.3) : 0;
+  const head = panel.slotSize * (hint ? 1.7 + (lines - 1) * 0.4 : 1);
   const height = head + rows * slot + (rows + 1) * gap + foot;
   const version = JSON.stringify([title, hint, tiles]);
   return (
@@ -163,13 +189,13 @@ export function WindowPanel3D({
         roundRect(ctx, 0, 0, w, h, panel.slotSize * k * 0.3);
         ctx.fill();
         ctx.textBaseline = 'middle';
-        ctx.font = font(panel.slotSize * k * 0.42, true);
         ctx.fillStyle = XR_COLORS.text;
-        ctx.fillText(fitText(ctx, title, w - gap * k * 2), gap * k, panel.slotSize * k * 0.5);
+        drawFitted(ctx, title, gap * k, panel.slotSize * k * 0.5, w - gap * k * 2, panel.slotSize * k * 0.42, true);
         if (hint) {
           ctx.font = font(panel.slotSize * k * 0.3);
           ctx.fillStyle = XR_COLORS.muted;
-          ctx.fillText(fitText(ctx, hint, w - gap * k * 2), gap * k, panel.slotSize * k * 1.25);
+          const parts = wrapText((t) => ctx.measureText(t).width, hint, w - gap * k * 2, lines);
+          parts.forEach((t, i) => drawFitted(ctx, t, gap * k, panel.slotSize * k * (1.25 + i * 0.4), w - gap * k * 2, panel.slotSize * k * 0.3));
         }
         const gridW = cols * slot + (cols - 1) * gap;
         const x0 = (width - gridW) / 2;
@@ -193,7 +219,8 @@ export function WindowPanel3D({
           ctx.fillStyle = t.disabled ? XR_COLORS.disabledText : XR_COLORS.text;
           ctx.textAlign = 'center';
           ctx.font = font(s * 0.18, true);
-          ctx.fillText(fitText(ctx, t.label, s * 0.92), x + s / 2, t.color ? y + s * 0.7 : y + s * 0.45);
+          const parts = wrapText((l) => ctx.measureText(l).width, t.label, s * 0.92, t.color ? 1 : 3);
+          parts.forEach((l, n) => drawFitted(ctx, l, x + s / 2, t.color ? y + s * 0.7 : y + s * (0.45 + (n - (parts.length - 1) / 2) * 0.21), s * 0.92, s * 0.18, true));
           if (t.count !== undefined && t.count !== null) {
             ctx.font = font(s * 0.16);
             ctx.fillStyle = XR_COLORS.muted;

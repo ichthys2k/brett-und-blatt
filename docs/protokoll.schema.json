@@ -1582,6 +1582,26 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "partyInvite"
+            },
+            "member": {
+              "type": "string"
+            },
+            "party": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "member",
+            "party"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "setQuiet"
             },
             "on": {
@@ -3055,6 +3075,11 @@
           "type": "string",
           "description": "Name der Party, aus der der Raum gestartet wurde (#1971): bisher der Name der Party-Leitung (Spitzname, höchstens 16 Zeichen); nur in privaten Räumen, fehlt sonst."
         },
+        "partyInvites": {
+          "type": "boolean",
+          "const": true,
+          "description": "Hier gibt es Einladungen in die Party (`partyInvite`): privater Raum der Stadt, keine Klasse."
+        },
         "klassendorf": {
           "type": "object",
           "properties": {
@@ -3433,6 +3458,30 @@
           "required": [
             "type",
             "from"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "partyInvite"
+            },
+            "from": {
+              "type": "string"
+            },
+            "party": {
+              "type": "string"
+            },
+            "ttlMs": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "from",
+            "party",
+            "ttlMs"
           ]
         },
         {

@@ -65,7 +65,7 @@ import { bubbleDistance, getBubblePref, setBubblePref, subscribeBubblePref } fro
 import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeigen';
 import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
@@ -102,6 +102,7 @@ import { wesenUmgebung } from '../wesenUmgebung';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { HilfeFenster, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
+import { FIGUR_REICHWEITE, figurUnter, type FigurAufSchirm } from './figurWahl';
 import { panelLage } from './panelLage';
 import { TISCH_SPIELE } from '@brett-und-blatt/world-dorf/tische';
 import { ORTE, ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
@@ -218,6 +219,8 @@ export interface MutschelbachWorldViewProps {
   onEditCity?: (x: number, z: number) => void;
   /** Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */
   chatSlot?: ReactNode;
+  /** Eine fremde Figur wurde angetippt bzw. angeklickt (die Web-App setzt das nur in privaten Räumen). */
+  onPickFigure?: (memberId: string) => void;
   onJoinRoom?: () => void;
   onCreateRoom?: () => void;
   onCopyRoom?: () => void;
@@ -271,6 +274,8 @@ const SPRUNG_MELDEN_MS = 2500;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
+  /** Antippen fremder Figuren: die Szene legt hier die Wahl ab (sie kennt Kamera und Lagen). */
+  waehlRef: { current: FigurWahl | null };
   /** Zeile fürs Ereignisband (Aufträge). */
   onMeldung: (text: string) => void;
   welt: Welt;
@@ -343,6 +348,9 @@ interface VrSzene {
 }
 
 /** Zustand der sozialen Funktionen, den die Szene je Bild liest (Refs, kein React-Zustand). */
+/** Welche fremde Figur liegt an diesem Punkt (Bildschirmkoordinaten)? */
+type FigurWahl = (clientX: number, clientY: number) => string | null;
+
 interface SozialLaufzeit {
   blase: RefObject<boolean>;
   ruhe: RefObject<boolean>;
@@ -382,7 +390,7 @@ interface ParcoursSzene {
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, onNeben }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, onNeben, waehlRef }: SceneProps) {
   // Fliegende Greife: der eigene („ich“) und die der anderen.
   const flieger = useRef(new Map<string, GreifLage>());
   const horstKennung = useRef('');
@@ -404,6 +412,26 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const tag = Math.floor(Date.now() / 86_400_000);
   const schritt = useRef({ strecke: 0, letzterMs: 0 });
   const { camera, gl } = useThree();
+  waehlRef.current = (clientX, clientY) => {
+    if (neben) return null;
+    const rahmen = gl.domElement.getBoundingClientRect();
+    const punkt = new Vector3();
+    const schirm = (x: number, y: number, z: number): [number, number] | null => {
+      punkt.set(x, y, z).project(camera);
+      return punkt.z > 1 ? null : [rahmen.left + (punkt.x * 0.5 + 0.5) * rahmen.width, rahmen.top + (-punkt.y * 0.5 + 0.5) * rahmen.height];
+    };
+    const figuren: FigurAufSchirm[] = [];
+    for (const r of remotes) {
+      const p = poseRefs.current.get(r.id)?.current.pos;
+      if (!p || !naehe.fig.has(r.id)) continue;
+      const tiefe = Math.hypot(p[0] - camera.position.x, p[1] - camera.position.y, p[2] - camera.position.z);
+      if (tiefe > FIGUR_REICHWEITE) continue;
+      const kopf = schirm(p[0], p[1] + 1.7, p[2]);
+      const fuss = schirm(p[0], p[1], p[2]);
+      if (kopf && fuss) figuren.push({ id: r.id, kopf, fuss, tiefe });
+    }
+    return figurUnter(clientX, clientY, figuren);
+  };
   const [ferne, nah] = useMemo(
     () => [welt.teile.filter(istFerne), welt.teile.filter((p) => !istFerne(p))],
     [welt],
@@ -1221,7 +1249,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
   const stageRef = useRef<HTMLDivElement>(null);
@@ -1447,6 +1475,44 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if ((overlayOpen || fensterOffen) && typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
   }, [overlayOpen, fensterOffen]);
   const warpRef = useRef<((x: number, z: number, yaw?: number, hoehe?: number) => void) | null>(null);
+  // Fremde Figur antippen oder anklicken (kurz, ohne Ziehen). Mit gefangener Maus zählt die Bildmitte.
+  const waehlRef = useRef<FigurWahl | null>(null);
+  const pickRef = useRef(onPickFigure);
+  pickRef.current = overlayOpen || fensterOffen || vrPresenting ? undefined : onPickFigure;
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    let start: { id: number; x: number; y: number; at: number } | null = null;
+    const ziel = (t: EventTarget | null): boolean => t instanceof HTMLCanvasElement || (t instanceof HTMLElement && t.classList.contains('w3d-touch-swipe'));
+    const down = (e: PointerEvent) => {
+      // Ein zweiter Finger (Zoomen) ist kein Antippen.
+      start = !start && e.button === 0 && ziel(e.target) ? { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp } : null;
+    };
+    const up = (e: PointerEvent) => {
+      const s = start;
+      start = null;
+      const pick = pickRef.current;
+      if (!pick || !s || s.id !== e.pointerId || e.timeStamp - s.at > 500 || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) return;
+      const gefangen = document.pointerLockElement;
+      const rahmen = gefangen?.getBoundingClientRect();
+      const id = waehlRef.current?.(rahmen ? rahmen.left + rahmen.width / 2 : e.clientX, rahmen ? rahmen.top + rahmen.height / 2 : e.clientY);
+      if (!id) return;
+      // Derselbe Klick soll nicht zugleich „Benutzen“ auslösen.
+      window.setTimeout(() => manager.reset(), 0);
+      pick(id);
+    };
+    const cancel = () => {
+      start = null;
+    };
+    el.addEventListener('pointerdown', down, true);
+    el.addEventListener('pointerup', up, true);
+    el.addEventListener('pointercancel', cancel, true);
+    return () => {
+      el.removeEventListener('pointerdown', down, true);
+      el.removeEventListener('pointerup', up, true);
+      el.removeEventListener('pointercancel', cancel, true);
+    };
+  }, [manager]);
   const zumStart = () => {
     parcoursApi.current?.abbrechen();
     const p = RASTPLAETZE[0]!.pos;
@@ -1901,6 +1967,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           zoomRef={zoomRef}
           onSound={onSound}
           manager={manager}
+          waehlRef={waehlRef}
           warpRef={warpRef}
           parcours={parcours}
           onMap={onMap}

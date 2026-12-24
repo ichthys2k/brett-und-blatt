@@ -12,6 +12,9 @@
 // `mutschelbach` (Stadt, #2161) läuft ohne Server (`?allein=1`): Messung am Markt, in vier Blickrichtungen an mehreren Orten, mit
 // offener Tafel „Sagen und Gesten“, Gehen mit dem linken Stick und „Benutzen“ am Spiegel (beendet die Sitzung).
 //
+// `schneegestoeber` (#2204) startet allein eine Runde und bedient sie ganz mit den Controllern: Deck, Absprung, Gleiten, Landen, Laufen,
+// Wurf aus dem Schwung und mit dem Strahl, Karte, Beutel, Sätze, neue Runde, Ende der Sitzung; gemessen wird an mehreren Orten.
+//
 // Mit `--kurs` misst Gipfelhüpfer diesen Kurs statt des ersten (z. B. `--kurs dorfplatz`, #1851).
 //
 // `WELT_SUCHE='?start=x,z,y'` hängt etwas an die Adresse der Welt, z. B. für eine Höhle (#2230).
@@ -263,6 +266,239 @@ async function messeStadt(page, errors) {
   return result;
 }
 
+/** Orte (`LAGEN`), an denen Schneegestöber in vier Blickrichtungen gemessen wird. */
+const SCHNEE_LAGEN = ['strasse', 'haus', 'turm', 'ruine', 'wald', 'wasserfall', 'feld', 'fangen'];
+
+async function messeSchnee(page, errors) {
+  const result = { stellen: {}, fehler: errors };
+  // Leicht gesenkter Blick wie im Spiel. Genau waagerecht über einem Gitterpunkt des Geländes malt das Software-WebGL eine Kachel schwarz.
+  const schau = (deg, down = 6) => page.evaluate(([y, p]) => {
+    const [cy, sy, cp, sp] = [Math.cos(y), Math.sin(y), Math.cos(p), Math.sin(p)];
+    window.__iwer.quaternion.set(cy * sp, sy * cp, -sy * sp, cy * cp);
+  }, [(deg * Math.PI) / 360, (-down * Math.PI) / 360]);
+  const me = () => page.evaluate(() => {
+    const { store } = window.__schneegestoeber;
+    const f = store.view?.own.find((o) => o.id === store.me);
+    return f ? { state: f.state, x: f.x, y: f.y, z: f.z, balls: f.balls, phase: store.view.phase } : null;
+  });
+  const until = (state, timeout) =>
+    page.waitForFunction((want) => {
+      const { store } = window.__schneegestoeber;
+      return store.view?.own.find((o) => o.id === store.me)?.state === want;
+    }, state, { timeout });
+  const messen = async (name, turns = [0]) => {
+    const je = [];
+    for (const deg of turns) {
+      await schau(deg);
+      await page.waitForTimeout(500);
+      je.push(summarize(await sample(page, 2, 400)));
+    }
+    await schau(0);
+    const max = { ...je[0] };
+    for (const key of Object.keys(max)) if (typeof max[key] === 'number') max[key] = Math.max(...je.map((j) => j[key]));
+    result.stellen[name] = max;
+    await page.waitForTimeout(300);
+    await shot(page, `schneegestoeber-${name}.jpg`);
+  };
+  // Würfe mitschreiben: Was die Hand auslöst, geht als gewöhnlicher Wurf in die Runde.
+  await page.evaluate(() => {
+    const { controller } = window.__schneegestoeber;
+    window.__wuerfe = [];
+    const real = controller.throwBall.bind(controller);
+    controller.throwBall = (aim) => {
+      window.__wuerfe.push(aim);
+      real(aim);
+    };
+  });
+  await until('ship', 20_000);
+  await schau(0);
+  await messen('deck', [0, 90, 180, 270]);
+  await tap(page, 'right', 'a-button');
+  await until('gliding', 15_000);
+  await page.evaluate(() => window.__iwer.controllers.left.updateAxes('thumbstick', 0, -1));
+  await page.waitForTimeout(2000);
+  await messen('gleiten', [0, 90, 180, 270]);
+  await page.evaluate(() => window.__iwer.controllers.left.updateAxes('thumbstick', 0, 0));
+  await until('up', 120_000);
+  await messen('gelandet');
+  // Gehen und in Schritten drehen.
+  const vorher = await me();
+  await page.evaluate(() => window.__iwer.controllers.left.updateAxes('thumbstick', 0, -1));
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => window.__iwer.controllers.left.updateAxes('thumbstick', 0, 0));
+  const nachher = await me();
+  result.gegangenMeter = Math.round(Math.hypot(nachher.x - vorher.x, nachher.z - vorher.z) * 10) / 10;
+  assert(result.gegangenMeter > 1, `Schneegestöber: nicht gegangen (${result.gegangenMeter} m)`);
+  const yaw = () => page.evaluate(() => window.__schneegestoeber.controller.yaw);
+  const yaw0 = await yaw();
+  await page.evaluate(() => window.__iwer.controllers.right.updateAxes('thumbstick', 1, 0));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.__iwer.controllers.right.updateAxes('thumbstick', 0, 0));
+  await page.waitForTimeout(300);
+  result.drehschrittGrad = Math.round((((await yaw()) - yaw0) * 180) / Math.PI);
+  assert(result.drehschrittGrad > 10, `Schneegestöber: Stick rechts dreht nicht nach rechts (${result.drehschrittGrad}°)`);
+
+  // Schwung: Griff halten, Hand in 0,25 s nach vorn oben führen, loslassen.
+  await page.evaluate(() => window.__schneegestoeber.lage('fangen'));
+  await page.waitForTimeout(1500);
+  // Der Übungswurf und die Bots sollen die Probe nicht beenden: Während der Messung bleibt die Figur warm und hat Bälle.
+  await page.evaluate(() => {
+    let voll = false;
+    window.__warm = setInterval(() => {
+      const { hostRef, store } = window.__schneegestoeber;
+      const f = hostRef.current?.state.figures.find((o) => o.id === store.me);
+      if (f?.state === 'up') Object.assign(f, { warmth: 3, balls: voll && f.balls > 1 ? f.balls : 12 });
+      voll = true;
+    }, 200);
+  });
+  await page.waitForTimeout(600);
+  const wirf = (dir, button) => page.evaluate(([d, b]) => new Promise((done) => {
+    const c = window.__iwer.controllers.right;
+    const start = [0.2, 1.4, -0.1];
+    c.position.set(...start);
+    c.updateButtonValue(b, 1);
+    setTimeout(() => {
+      const t0 = performance.now();
+      const id = setInterval(() => {
+        const t = Math.min(0.25, (performance.now() - t0) / 1000);
+        c.position.set(start[0] + d[0] * t, start[1] + d[1] * t, start[2] + d[2] * t);
+        if (t < 0.25) return;
+        clearInterval(id);
+        c.updateButtonValue(b, 0);
+        setTimeout(done, 600);
+      }, 5);
+    }, 500);
+  }), [dir, button]);
+  const wurf = async (name, tun) => {
+    // Nach einem Wurf ist die Hand kurz nicht bereit.
+    await page.waitForFunction(() => window.__schneegestoeber.controller.ballReady(), null, { timeout: 10_000 });
+    const n = await page.evaluate(() => window.__wuerfe.length);
+    const baelle = (await me()).balls;
+    await tun();
+    await page.waitForFunction((k) => window.__wuerfe.length > k, n, { timeout: 5_000 }).catch(() => undefined);
+    const alle = await page.evaluate((k) => window.__wuerfe.slice(k), n);
+    assert(alle.length === 1, `Schneegestöber: ${name} löst ${alle.length} Würfe aus`);
+    await page.waitForTimeout(500);
+    const aim = { ...alle[0], blick: await yaw(), verbraucht: baelle - (await me()).balls };
+    assert(aim.verbraucht === 1, `Schneegestöber: ${name} verbraucht ${aim.verbraucht} Bälle`);
+    result.wuerfe = { ...result.wuerfe, [name]: aim };
+    return aim;
+  };
+  const differenz = (a) => Math.abs(Math.atan2(Math.sin(a.yaw - a.blick), Math.cos(a.yaw - a.blick)));
+  await page.evaluate(() => window.__iwer.controllers.right.updateButtonValue('squeeze', 1));
+  await pose(page, 'right', [0.15, 1.45, -0.45], [0, 0, 0, 1]);
+  await page.waitForTimeout(900);
+  await shot(page, 'schneegestoeber-ball-in-der-hand.jpg');
+  // Ruhig losgelassen steckt der Griff den Ball zurück.
+  await page.evaluate(() => {
+    window.__wuerfe.length = 0;
+    window.__iwer.controllers.right.updateButtonValue('squeeze', 0);
+  });
+  await page.waitForTimeout(700);
+  assert((await page.evaluate(() => window.__wuerfe.length)) === 0, 'Schneegestöber: Griff ruhig losgelassen wirft');
+  const vorn = await wurf('griff-vorn', () => wirf([0, 2, -5], 'squeeze'));
+  assert(differenz(vorn) < 0.35 && vorn.pitch > 0.15 && vorn.power > 0.4, `Schneegestöber: Schwung nach vorn falsch (${JSON.stringify(vorn)})`);
+  const seite = await wurf('abzug-rechts', () => wirf([5, 1, 0], 'trigger'));
+  assert(Math.abs(differenz(seite) - Math.PI / 2) < 0.35, `Schneegestöber: Schwung nach rechts falsch (${JSON.stringify(seite)})`);
+  await pose(page, 'right', [0.2, 1.3, -0.3], [0, 0, 0, 1]);
+  const strahl = await wurf('strahl', async () => {
+    await page.evaluate(() => window.__iwer.controllers.right.updateButtonValue('trigger', 1));
+    await page.waitForTimeout(900);
+    await shot(page, 'schneegestoeber-zielen.jpg');
+    await page.evaluate(() => window.__iwer.controllers.right.updateButtonValue('trigger', 0));
+    await page.waitForTimeout(500);
+  });
+  assert(differenz(strahl) < 0.2 && strahl.power === 1, `Schneegestöber: Strahlwurf falsch (${JSON.stringify(strahl)})`);
+
+  // Tafeln: Karte mit dem Strahl, Beutel (Y), Sätze (Stick links drücken).
+  await schau(0);
+  await page.evaluate(() => {
+    window.__marken = [];
+    const { controller } = window.__schneegestoeber;
+    const real = controller.pickOnMap.bind(controller);
+    controller.pickOnMap = (at) => {
+      window.__marken.push(at);
+      real(at);
+    };
+  });
+  let karte = null;
+  // Die Karte liegt links, 16° unter der Blicklinie, im gedrehten Raum der Sitzung (nach dem Drehschritt noch weiter links): absuchen.
+  for (let side = -100; side <= 45 && karte !== 'karte'; side += 5) {
+    const [a, b] = [(16 * Math.PI) / 180, (side * Math.PI) / 180];
+    await aimAt(page, [Math.sin(b) * Math.cos(a) * 1.3, 1.6 - Math.sin(a) * 1.3, -Math.cos(b) * Math.cos(a) * 1.3]);
+    karte = await page.evaluate(() => window.__hudXr.hover.find((h) => h.hand === 'right')?.region ?? null);
+  }
+  assert(karte === 'karte', 'Schneegestöber: Karte mit dem Strahl nicht gefunden');
+  const wuerfeVorher = await page.evaluate(() => window.__wuerfe.length);
+  await tap(page, 'right', 'trigger');
+  await page.waitForTimeout(500);
+  result.karte = await page.evaluate(() => window.__marken);
+  assert(result.karte.length === 1, 'Schneegestöber: Abzug auf der Karte setzt keine Marke');
+  assert((await page.evaluate(() => window.__wuerfe.length)) === wuerfeVorher, 'Schneegestöber: Abzug auf der Karte wirft');
+  await shot(page, 'schneegestoeber-karte.jpg');
+  await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);
+  for (const [button, open, name] of [['y-button', 'bag', 'beutel'], ['thumbstick', 'radial', 'saetze']]) {
+    await tap(page, 'left', button);
+    await page.waitForFunction((o) => window.__hudXr?.open === o, open, { timeout: 5_000 });
+    await messen(name);
+    await tap(page, 'left', button);
+    await page.waitForFunction(() => window.__hudXr?.open === null, null, { timeout: 5_000 });
+  }
+  // Haltehand heben und zum Gesicht drehen: Die Leiste erscheint an der Hand.
+  const hand = [-0.16, 1.36, -0.3];
+  const tilt = Math.atan2(0 - hand[2], 1.6 - hand[1]);
+  await pose(page, 'left', hand, [Math.sin(tilt / 2), 0, 0, Math.cos(tilt / 2)]);
+  await page.waitForFunction(() => window.__hudXr?.handBar === 'hand', null, { timeout: 5_000 });
+  await messen('leiste');
+  await schau(0, 30);
+  await page.waitForTimeout(600);
+  await shot(page, 'schneegestoeber-leiste.jpg');
+  await schau(0);
+  await pose(page, 'left', [-0.2, 0.8, -0.2], [0, 0, 0, 1]);
+  // X formt; ein Schritt zur Seite ist dafür nicht nötig.
+  await tap(page, 'left', 'x-button');
+  await page.waitForTimeout(400);
+  result.formen = await page.evaluate(() => window.__schneegestoeber.controller.packing);
+  assert(result.formen, 'Schneegestöber: X formt keine Bälle');
+  await tap(page, 'left', 'x-button');
+
+  for (const lage of SCHNEE_LAGEN) {
+    await page.evaluate((l) => window.__schneegestoeber.lage(l), lage);
+    await page.waitForTimeout(3500);
+    await messen(lage, [0, 90, 180, 270]);
+  }
+  // Auftauen mit dem Abzug links.
+  await page.evaluate(() => window.__schneegestoeber.lage('auftauen'));
+  await page.waitForTimeout(1500);
+  if (!(await page.evaluate(() => window.__schneegestoeber.controller.thawing))) await tap(page, 'left', 'trigger');
+  result.auftauen = await page.evaluate(() => window.__schneegestoeber.controller.thawing);
+  await messen('auftauen');
+  for (const lage of ['fahrt', 'eingeschneit', 'eule']) {
+    await page.evaluate((l) => window.__schneegestoeber.lage(l), lage);
+    await page.waitForTimeout(2500);
+    await messen(lage);
+  }
+  await page.evaluate(() => clearInterval(window.__warm));
+  // Rundenende: Ergebnis als Tafel; „Neue Runde“ lässt die Sitzung laufen.
+  await page.evaluate(() => window.__schneegestoeber.lage('ende'));
+  await page.waitForFunction(() => window.__hudXr?.open === 'bag', null, { timeout: 20_000 });
+  await messen('ergebnis');
+  const again = await scanFor(page, (r) => r === 'again');
+  assert(again, 'Schneegestöber: „Neue Runde“ nicht gefunden');
+  await tap(page, 'right', 'trigger');
+  await page.waitForFunction(() => window.__schneegestoeber.store.view?.phase !== 'over', null, { timeout: 10_000 });
+  await page.waitForTimeout(3000);
+  assert(await page.evaluate(() => window.__hudXr?.presenting === true && window.__iwer.activeSession !== undefined), 'Schneegestöber: Sitzung endete mit der neuen Runde');
+  result.neueRunde = 'Sitzung läuft weiter';
+  await shot(page, 'schneegestoeber-neue-runde.jpg');
+  // Ende: Die Ansicht am Bildschirm ist wieder wie vorher.
+  await page.evaluate(() => window.__iwer.activeSession.end());
+  await page.waitForFunction(() => !window.__schneegestoeber.store.inside, null, { timeout: 10_000 });
+  await page.waitForTimeout(1500);
+  if (shotsDir) await page.screenshot({ path: join(shotsDir, 'schneegestoeber-nach-vr.jpg'), type: 'jpeg', quality: 80 });
+  return result;
+}
+
 /** Bild der Leinwand (der Nachbau zeichnet die Sicht der Brille hinein), auf Wunsch mit gesenktem Blick (Grad). */
 async function shot(page, name, lookDown = 0) {
   if (!shotsDir) return;
@@ -271,7 +507,8 @@ async function shot(page, name, lookDown = 0) {
     await page.waitForTimeout(500);
   }
   const clip = await page.evaluate(() => {
-    const r = (document.querySelector('[data-world-stage] canvas[data-engine]') ?? document.querySelector('[data-world-stage] canvas') ?? document.querySelector('.mutschelbach-stage canvas[data-engine]'))?.getBoundingClientRect();
+    // Der Nachbau hängt die Leinwand der Sitzung in seine eigene Hülle um.
+    const r = (document.querySelector('[data-webxr_runtime] canvas') ?? document.querySelector('[data-world-stage] canvas[data-engine]') ?? document.querySelector('[data-world-stage] canvas') ?? document.querySelector('.mutschelbach-stage canvas[data-engine]'))?.getBoundingClientRect();
     return r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null;
   });
   await page.screenshot({ path: join(shotsDir, name.endsWith('.jpg') ? name : `${name}.png`), ...(name.endsWith('.jpg') ? { type: 'jpeg', quality: 85 } : {}), ...(clip ? { clip } : {}) });
@@ -516,8 +753,13 @@ try {
     // Die Stadt hat eine eigene Bühne ohne `data-world-stage`/`__worldContext` und braucht mit `?allein=1` keinen Server.
     const stadt = world === 'mutschelbach';
     await page.goto(`${base}#/welt/${world}${stadt ? '?allein=1' : (process.env.WELT_SUCHE ?? '')}`);
+    // Schneegestöber beginnt mit der Aufstellung; dort ist `__worldContext` eine Funktion.
+    const schnee = world === 'schneegestoeber';
+    // Zu zweit, damit Auftauen und Zuschauen als Eule zu sehen sind.
+    if (schnee) await page.getByText('Zu zweit', { exact: true }).click();
+    if (schnee) await page.locator('[data-action="start-round"]:not([disabled])').click({ timeout: 60_000 });
     await page.locator(stadt ? '.mutschelbach-stage canvas' : `[data-world-stage="${world}"] canvas`).first().waitFor({ timeout: 30_000 });
-    await page.waitForFunction((s) => (s ? Boolean(window.__mutschelInfo?.().triangles > 20_000) : (window.__worldContext?.tick ?? 0) > 5), stadt, { timeout: 90_000 });
+    await page.waitForFunction((s) => (s ? Boolean(window.__mutschelInfo?.().triangles > 20_000) : ((typeof window.__worldContext === 'function' ? window.__worldContext() : window.__worldContext)?.tick ?? 0) > 5), stadt, { timeout: 90_000 });
     if (world === 'gipfelhuepfer' && gipfelCourse) {
       await page.locator('[data-hud-world-menu-open]').first().click();
       await page.locator(`[data-course-btn="${gipfelCourse}"]`).first().click();
@@ -544,6 +786,15 @@ try {
       checkBudget('mutschelbach (Tafel offen)', result.mitTafel);
       assert(errors.length === 0, `${world}: Fehler ${errors.join(' | ')}`);
       results[world] = result;
+      await context.close();
+      continue;
+    }
+    if (schnee) {
+      const result = await messeSchnee(page, errors);
+      results[world] = result;
+      console.log(JSON.stringify(result));
+      for (const [name, sum] of Object.entries(result.stellen)) checkBudget(`${world} (${name})`, sum);
+      assert(errors.length === 0, `${world}: Fehler ${errors.join(' | ')}`);
       await context.close();
       continue;
     }
