@@ -17,6 +17,7 @@ import { Kollision } from './kollision';
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber } from './rng';
 import { STADT_R, type Blocker } from './spec';
+import { stempelStellen } from './stempel';
 import { REGENBRUECKEN, urwaldDeck, urwaldWegDistance } from './regenwald';
 import type { Welt } from './welt';
 import { wuestenWegDistance } from './wueste';
@@ -155,6 +156,7 @@ export function tierRaum(welt: AuenWelt & Pick<Welt, 'kollision'>, zierde: reado
     for (const s of biom.schilder) box(s.x - 2.5, s.z - 2.5, s.x + 2.5, s.z + 2.5);
   }
   for (const h of greifHorste(welt as Welt)) box(h.x - 4, h.z - 4, h.x + 4, h.z + 4);
+  for (const h of stempelStellen(welt as Welt)) box(h.x - 1.5, h.z - 1.5, h.x + 1.5, h.z + 1.5);
   for (const [x0, z0, x1, z1] of FREI_HALTEN) box(x0, z0, x1, z1);
   const stamm = new Kollision(boxen);
   return {

@@ -59,6 +59,16 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 - Wo welches Tier lebt, steht als Daten in `tiere.ts` (`TIER_REVIERE`). Jedes Tier zieht allein nach der Uhr eine kleine Schleife um einen festen Heimatpunkt; die ganze Schleife wird beim Aufstellen geprüft (Bauten, Wege, Horste, Orte, Gebautes und Geformtes, Wasser bzw. Land). Keine Kollision, nichts gespeichert; neue Reviere prüft `test/tiere.test.ts`.
 - Sparsam: je Art ein instanziertes Netz (Nattern zwei), nur Reviere näher als 80 m (Handy 55 m und halb so viele Tiere, Adler 220 m). Gemessen kommen 1 bis 4 Zeichenaufrufe je Bild dazu.
 
+## Orte zum Mitmachen (#2426)
+
+Drei Dinge zum Selbertun, alle nur auf dem Gerät; nichts geht an Server oder Spielerpass. Logik rein in `packages/worlds/mutschelbach/src/` (`gasthof.ts`, `boot.ts`, `stempel.ts`), Anzeige in `ui/Rundgang.tsx`, Tests in `test/mitmachen.test.ts`.
+
+- **Gasthof „Zu den fernen Tieren“** im Gelehrtenviertel beim Stadt-Greifenhorst: Fachwerkhaus aus Kenney-Teilen mit Schild, fünf Gäste (Zebra, Panda, Wüstenfuchs, Frosch, Gämse) mit je festem Satz, an der Tür Hinweis auf Greif und Schnellreise.
+- **Boot auf der Echaz** neben dem Entensteg: „Benutzen“ startet eine feste Rundfahrt (etwa 1 bis 2 Minuten), „Benutzen“ oder „Aussteigen“ bringt jederzeit zum Steg zurück. Mitfahrende werden ohne Protokolländerung erkannt (sitzend, ohne Reit-Bit, auf Bootshöhe auf einer Bootsroute). Nicht in VR.
+- **Stempelrundgang:** neun Stempelstellen beim jeweiligen Greifenhorst, Stempelbuch im Weltmenü (`CollectionBook`, Merkliste `brett-und-blatt:sammelbuch`), mit allen neun eine kleine Feier im Gasthof. Keine Rangliste, kein Zeitdruck.
+
+Alle Plätze haben Ausweichorte und prüfen gegen gebaute Teile, Wege und Bearbeitungen der Baustelle; ist alles verbaut, fehlt der Ort, statt etwas zu überdecken. Kein Gelände geändert. Der Welt-Editor zeigt diese Orte nicht.
+
 ## Offen (T2–T5)
 
 - Feinschliff Darstellung: Wege, weichere Fernsicht.
