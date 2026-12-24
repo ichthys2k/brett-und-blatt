@@ -62,6 +62,8 @@ function grundFarbe(boden: Boden, x: number, z: number): readonly [number, numbe
   let f = FARBEN[boden];
   if (boden === 'weg' || boden === 'sand') return f;
   for (const { landschaft, boden: t } of ALLE_BIOME) {
+    // Steile Wände bleiben Fels, wo die Landschaft das will (Nebelschlucht).
+    if (boden === 'fels' && t.felsBleibt) continue;
     const a = landschaftsAnteil(landschaft, x, z) * t.staerke;
     if (a > 0) f = [f[0] + (t.farbe[0] - f[0]) * a, f[1] + (t.farbe[1] - f[1]) * a, f[2] + (t.farbe[2] - f[2]) * a];
   }

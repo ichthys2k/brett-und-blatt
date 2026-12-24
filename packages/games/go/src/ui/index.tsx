@@ -1,9 +1,11 @@
 import { Rng, type SeatId } from '@brett-und-blatt/engine';
-import { FitBox, GridBoard, useElementSize, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { askAlert, FitBox, GridBoard, useElementSize, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BLACK, estimateOwnership, WHITE } from '../board';
 import { describeMove, pointName } from '../describe';
 import { handicapPoints, scoreOf, toSgf, type GoMove, type GoState } from '../rules';
+import { lessonSets } from '../lessons';
+import { explainScore } from './explain';
 import { SgfImportModal } from './SgfImport';
 import './styles.css';
 
@@ -198,6 +200,11 @@ function Board({ view, legalMoves, onMove, hint, activeSeat, seatNames }: BoardP
               <span className="go-score">
                 {score && view.end?.reason === 'score' ? `● ${formatPoints(score.black)} · ○ ${formatPoints(score.white)} Punkte` : `${view.record.length} Züge`}
               </span>
+              {explainScore(view) && (
+                <button type="button" className="go-button bub-game-button" onClick={() => void askAlert({ title: 'So wird gezählt', text: explainScore(view)!.join(' ') })}>
+                  Zählung
+                </button>
+              )}
               <button type="button" className="go-button bub-game-button" onClick={() => download(`go-${size}x${size}.sgf`, toSgf(view, names as [string, string]))}>
                 SGF speichern
               </button>
@@ -281,6 +288,8 @@ export const gameUi: GameUi<GoState, GoMove> = {
   Board,
   SeatSymbol,
   SetupExtra,
+  resultNote: explainScore,
+  lessons: lessonSets,
   sounds: { placed: (event) => (((event.captured as number[] | undefined)?.length ?? 0) > 1 ? ['stein-schlagen', 'go-gefangene'] : (event.captured as number[] | undefined)?.length ? 'stein-schlagen' : 'stein-schiefer') },
   seatLabel: (seat) => LABELS[seat] ?? `Platz ${seat + 1}`,
   seatDetail: (view, seat) => `${view.captures[seat]} gefangen`,

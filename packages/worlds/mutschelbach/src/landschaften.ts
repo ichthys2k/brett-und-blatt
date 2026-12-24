@@ -1,6 +1,7 @@
 import type { Landschaft } from '@brett-und-blatt/weltbau';
 import { AUE_GEBIET } from './auen';
 import { ALLE_BIOME } from './biome/index';
+import { BAMBUSBERGE } from './biome/bambusberge';
 import { SAVANNE } from './biome/savanne';
 
 /*
@@ -41,7 +42,8 @@ export const TEST_LANDSCHAFT: Landschaft = {
 
 /** Nebel im fernen Land am Handy: Faktor auf die Sicht, passend zur kürzeren Weite des Geländes (`sicht.ts`). */
 const HANDY_NEBEL = 0.5;
-const amHandy = (l: Landschaft): Landschaft => (l === SAVANNE.landschaft ? { ...l, sicht: HANDY_NEBEL } : l);
+const amHandy = (l: Landschaft): Landschaft =>
+  l === SAVANNE.landschaft || l === BAMBUSBERGE.landschaft ? { ...l, sicht: Math.min(HANDY_NEBEL, l.sicht ?? 1) } : l;
 
 /** Die Landschaften zur Adresse (`location.hash`); am Handy sieht man in der Savanne weniger weit. */
 export function landschaftenFuer(hash: string, handy = false): readonly Landschaft[] {

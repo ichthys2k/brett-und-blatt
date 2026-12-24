@@ -10,7 +10,7 @@ import { useReducedMotion } from '@brett-und-blatt/buehne2d/react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { CardInspectProvider, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState } from 'react';
-import type { DragonEggMove, DragonEggView } from '../rules';
+import type { DragonEggMove, DragonEggRunView, DragonEggView } from '../rules';
 import { landBackdrop, landOf, lordPicture } from './art';
 import { addToBook, bookOf } from './bookStore';
 import { BookButton } from './BookView';
@@ -18,6 +18,7 @@ import { DeckPanel, Panel } from './cards';
 import { Encounter } from './Encounter';
 import { MapLegend, MapView } from './MapView';
 import { applyEvent } from './playback';
+import { lessonSets } from '../lessons';
 import { keepRun } from './runStore';
 import { Ending, Station } from './Screens';
 import { resumeOptions, RunSetup, weekNumber } from './Setup';
@@ -75,7 +76,7 @@ function newsText(news: RunEvent[], seat: number): string {
   return parts.join(' · ');
 }
 
-function RunBoard({ view, legalMoves, onMove, events, hint, viewer, seatNames, humanSeats, invite }: BoardProps<RunView, RunMove>) {
+function RunBoard({ view, legalMoves, onMove, events, hint, viewer, seatNames, humanSeats, invite, practice }: BoardProps<RunView, RunMove>) {
   const count = view.players.length;
   const reduced = useReducedMotion();
   const [scene, done] = useScene(view, events, reduced);
@@ -99,13 +100,13 @@ function RunBoard({ view, legalMoves, onMove, events, hint, viewer, seatNames, h
   const name = (i: number) => (count === 1 ? HEROES[view.players[i]!.hero].name : (seatNames[i] ?? `Platz ${i + 1}`));
 
   // Speichern nur, wenn hier wirklich gespielt wird (nicht beim Zuschauen oder Nachspielen) oder der Lauf vorbei ist.
-  const playable = !invite && typeof viewer === 'number' && (legalMoves.length > 0 || active.length > 0 || view.outcome !== null);
+  const playable = !practice && !invite && typeof viewer === 'number' && (legalMoves.length > 0 || active.length > 0 || view.outcome !== null);
   useEffect(() => {
     if (playable) keepRun(view);
   }, [playable, view]);
 
   // Ins Sammelbuch kommt, was die Menschen an diesem Gerät selbst erlebt haben.
-  const mine = !invite && typeof viewer === 'number' && viewer >= 0 ? (humanSeats?.map((h) => h.seat as number) ?? [viewer]).join() : '';
+  const mine = !practice && !invite && typeof viewer === 'number' && viewer >= 0 ? (humanSeats?.map((h) => h.seat as number) ?? [viewer]).join() : '';
   useEffect(() => {
     if (mine) addToBook(bookOf(view, mine.split(',').map(Number)));
   }, [mine, view]);
@@ -133,6 +134,7 @@ function RunBoard({ view, legalMoves, onMove, events, hint, viewer, seatNames, h
           onDeck={() => setDeck(seat)}
           reduced={reduced}
           onDone={outro ? done : undefined}
+          charge={outro ? undefined : (view as DragonEggRunView).charge}
           backdrop={landBackdrop(landOf(outro ? scene.outro!.act : view.act))}
         />
         {/* Vorräte und Deck stehen im Lauf beim Platz; in der Begegnung zählt, was dort übrig ist. */}
@@ -260,6 +262,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 }
 
 export const gameUi: GameUi<DragonEggView, DragonEggMove> = {
+  lessons: lessonSets,
   keys: [{ keys: 'Esc', label: 'Fenster schließen oder Zielwahl abbrechen' }],
   Board,
   SeatSymbol,
@@ -278,6 +281,12 @@ export const gameUi: GameUi<DragonEggView, DragonEggMove> = {
     upgraded: 'basteln-fertig',
   },
   SetupExtra: RunSetup,
+  learning: {
+    report: (view, seat) =>
+      (isTower(view) ? [] : ((view as DragonEggRunView).charge?.results ?? []))
+        .filter((r) => r.seat === seat)
+        .map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })),
+  },
   prepareOptions: resumeOptions,
   fullBleed: true,
   seatLabel: (seat) => `Platz ${seat + 1}`,

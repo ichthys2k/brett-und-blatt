@@ -1,0 +1,1 @@
+**23.12.2026 – Turm der Eule für Klasse 1 bis 4 (Refs #2184).** Die Mathe-Probe im „Weg zum Drachenei“ gibt es jetzt für Klasse 1 bis 6, jede Person wählt ihre Klasse. Klasse 1 rechnet Plus und Minus bis 20, Klasse 2 bis 100 mit erstem Teilen, Klasse 3 und 4 mit großen Zahlen (`packages/abenteuer/src/tower.ts`). Gespeicherte Läufe sind nicht betroffen.

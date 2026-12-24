@@ -1,6 +1,6 @@
 import type { SeatId } from '@brett-und-blatt/engine';
 import { useInspect, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   HEX_DIRECTIONS,
   hexKey,
@@ -13,6 +13,7 @@ import {
   type Tile,
 } from '../rules';
 import { landImage, questImage } from './bilder';
+import { stepZoom, ZOOM_LEVELS } from './zoom';
 import './styles.css';
 
 const PLAYER_COLORS = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#9333ea'];
@@ -93,6 +94,22 @@ function Board({ view, legalMoves, onMove, viewer, seatNames }: BoardProps<Grafs
   // Großansicht (#422): Landschaftsbild der Plättchen und Vignette der Hofaufträge groß.
   const inspect = useInspect();
   const [selectedMarketIndex, setSelectedMarketIndex] = useState<number>(0);
+  // Kartenausschnitt (#2381): 1 = ganze Karte, darüber wird im Rahmen geschoben (Finger, Rollen oder Fokus).
+  const [zoom, setZoom] = useState(1);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Beim Zoomen bleibt die Mitte des Ausschnitts stehen.
+  const center = useRef({ x: 0.5, y: 0.5 });
+  const zoomTo = (next: number) => {
+    const el = scrollRef.current;
+    if (el) center.current = { x: (el.scrollLeft + el.clientWidth / 2) / el.scrollWidth, y: (el.scrollTop + el.clientHeight / 2) / el.scrollHeight };
+    setZoom(next);
+  };
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollLeft = center.current.x * el.scrollWidth - el.clientWidth / 2;
+    el.scrollTop = center.current.y * el.scrollHeight - el.clientHeight / 2;
+  }, [zoom]);
 
   const mySeat = viewer === 'spectator' ? null : viewer;
   const isMyTurn = mySeat !== null && view.turn === mySeat && legalMoves.length > 0;
@@ -249,9 +266,22 @@ function Board({ view, legalMoves, onMove, viewer, seatNames }: BoardProps<Grafs
 
       {/* Spielfeld (Hex-Board) */}
       <div className="gs-board-wrapper">
+        <div className="gs-zoom-bar" role="group" aria-label="Kartenausschnitt">
+          <button type="button" className="gs-zoom-button bub-game-button bub-game-icon" aria-label="Karte vergrößern" disabled={zoom === ZOOM_LEVELS.at(-1)} onClick={() => zoomTo(stepZoom(zoom, 1))}>
+            +
+          </button>
+          <button type="button" className="gs-zoom-button bub-game-button bub-game-icon" aria-label="Karte verkleinern" disabled={zoom === 1} onClick={() => zoomTo(stepZoom(zoom, -1))}>
+            −
+          </button>
+          <button type="button" className="gs-zoom-button bub-game-button" disabled={zoom === 1} onClick={() => zoomTo(1)}>
+            Ganze Karte
+          </button>
+        </div>
+        <div className="gs-board-scroll" ref={scrollRef}>
         <svg
           viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
           className="gs-board-svg"
+          style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}
           aria-label="Grafschaft Spielfeld"
         >
           {/* Liegende Plättchen */}
@@ -302,6 +332,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames }: BoardProps<Grafs
                     role="button"
                     tabIndex={0}
                     aria-label={`Plättchen hier anlegen bei (${q}, ${r})`}
+                    onFocus={(e) => zoom > 1 && e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         handleGhostClick(q, r);
@@ -313,6 +344,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames }: BoardProps<Grafs
               );
             })}
         </svg>
+        </div>
       </div>
 
       {/* Hofaufträge (Quests) */}

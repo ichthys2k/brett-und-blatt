@@ -2,7 +2,8 @@ import { parsePairingCode } from '@brett-und-blatt/online';
 import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
-import { followMode, presenceText } from '../lib/friendsCore';
+import { followMode, inviteOf, presenceText } from '../lib/friendsCore';
+import { inviteText } from './FriendInvites';
 import { acceptFriendEnvelope, confirmFriendCode, enterFriendCode, friendCodeCheck, removeFriend, setPresenceOn, startFriendCode, useFriendNotes, useFriends, usePresenceOn, type PairingSession } from '../lib/friends';
 import { formatPairingCode } from '../lib/pairing';
 import { sendVrPass, startVrPass } from '../lib/vrPass';
@@ -45,20 +46,26 @@ export function FriendsSection({ code }: { code?: string }) {
                 const note = notes.get(f.id);
                 const mode = followMode(note, now);
                 const roomCode = note?.presence?.code;
+                const invite = inviteOf(note, now);
                 return (
                   <KnsListItem
                     key={f.id}
                     leading={<span aria-hidden="true">{f.avatar}</span>}
                     title={f.name}
-                    meta={presenceText(note, now)}
+                    meta={invite ? inviteText(f.name, invite) : presenceText(note, now)}
                     actions={
                       <>
-                        {mode === 'direct' && roomCode && (
+                        {invite && (
+                          <KnsButton variant="primary" onClick={() => navigate(paths.room(invite.code))}>
+                            {t('invite.join')}
+                          </KnsButton>
+                        )}
+                        {!invite && mode === 'direct' && roomCode && (
                           <KnsButton variant="primary" onClick={() => navigate(paths.room(roomCode))}>
                             {t('friends.follow')}
                           </KnsButton>
                         )}
-                        {mode === 'knock' && roomCode && (
+                        {!invite && mode === 'knock' && roomCode && (
                           <KnsButton onClick={() => navigate(paths.roomKnock(roomCode))}>
                             {t('friends.knock')}
                           </KnsButton>

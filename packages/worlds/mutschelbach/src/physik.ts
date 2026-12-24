@@ -1,7 +1,8 @@
 import type { WorldColliderSections } from '@brett-und-blatt/physik3d';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 import { brueckenColliders } from './bruecke';
-import { FERN_GEBIET, type Rechteck } from './ferne';
+import { BAMBUS_GEBIET, haengeColliders } from './bambus';
+import { FERN_GEBIET, FERN_GEBIETE, type Rechteck } from './ferne';
 import type { Welt } from './welt';
 import { WELT_R, type Blocker } from './spec';
 
@@ -82,7 +83,7 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
     keep: 160,
     at(ix, iz) {
       const nah = bloecke.get(`${ix},${iz}`) ?? [];
-      const ferne = schneidet(FERN_GEBIET, ix, iz);
+      const ferne = FERN_GEBIETE.some((r) => schneidet(r, ix, iz));
       const weit = ferne ? fern?.(ix, iz) : undefined;
       const fest = weit?.length ? [...nah, ...blockColliders({ relief: welt.relief, blocker: weit }, `fern-${ix},${iz}`)] : nah;
       if (!ferne && (!inWelt(ix) || !inWelt(iz))) return fest;
@@ -112,21 +113,27 @@ export function randColliders(): WorldStaticColliderSpec[] {
   });
   const m = RAND + 4;
   const f = { x0: FERN_GEBIET.x0 - 0.5, x1: FERN_GEBIET.x1 + 0.5, z1: FERN_GEBIET.z1 + 0.5 };
+  // Die Bambusberge (#2385) schließen westlich an; dort ist die Westwand offen.
+  const bg = { x0: BAMBUS_GEBIET.x0 - 0.5, z0: BAMBUS_GEBIET.z0 - 0.5, z1: BAMBUS_GEBIET.z1 + 0.5 };
   return [
     wand('rand-o', RAND, -m, m, m),
     wand('rand-w', -m, -m, -RAND, m),
     wand('rand-n', -m, -m, m, -RAND),
     wand('rand-s-west', -m, RAND, f.x0, m),
     wand('rand-s-ost', f.x1, RAND, m, m),
-    wand('rand-fern-w', f.x0 - 4, RAND, f.x0, f.z1 + 4),
+    wand('rand-fern-w', f.x0 - 4, RAND, f.x0, bg.z0),
+    wand('rand-fern-w-sued', f.x0 - 4, bg.z1, f.x0, f.z1 + 4),
     wand('rand-fern-o', f.x1, RAND, f.x1 + 4, f.z1 + 4),
     wand('rand-fern-s', f.x0 - 4, f.z1, f.x1 + 4, f.z1 + 4),
+    wand('rand-bambus-n', bg.x0 - 4, bg.z0 - 4, f.x0, bg.z0),
+    wand('rand-bambus-s', bg.x0 - 4, bg.z1, f.x0, bg.z1 + 4),
+    wand('rand-bambus-w', bg.x0 - 4, bg.z0 - 4, bg.x0, bg.z1 + 4),
   ];
 }
 
 /** Immer geladene Körper neben den Abschnitten: Brücke und Rand. */
 export function dauerColliders(welt: Pick<Welt, 'relief'>): WorldStaticColliderSpec[] {
-  return [...(welt.relief.ohneBruecke ? [] : brueckenColliders()), ...randColliders()];
+  return [...(welt.relief.ohneBruecke ? [] : brueckenColliders()), ...haengeColliders(), ...randColliders()];
 }
 
 /** Alle statischen Collider der Welt auf einmal (Tests, Vergleich): erst der Boden, dann die Blöcke, die Brücke und zuletzt der Rand. */

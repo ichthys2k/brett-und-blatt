@@ -15,6 +15,8 @@ import { useRoomVoice } from '../../components/RoomVoice';
 import { useWorldPeople } from '../welten/worldPeople';
 import { useWorldVoice } from '../../lib/worldVoice';
 import { navigate, pageAddress, paths } from '../../lib/router';
+import { party } from '../../lib/party';
+import { useBringParty, wantBringParty } from '../../lib/partyBring';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
@@ -116,6 +118,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     return { name: 'Gast', avatar: AVATARS[0]! };
   }, [code]);
   const [roomState, connection] = useRoomConnection(code ?? '', profile);
+  useBringParty(code, roomState, 'rumpelpfad');
   const voiceControl = useWorldVoice(connection, roomState);
   // Leuteband oben rechts mit Party, Mitspielern und Sprachknopf (G1 #1966).
   const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
@@ -144,6 +147,8 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     try {
       const isPublic = await askRoomPublic();
       const nextCode = await createRoom({ isPublic, world: true, hub: 'rumpelpfad', voice: !isPublic });
+      // Die Party geht mit, aber nur in einen privaten Raum.
+      if (!isPublic && party.leads()) party.announce(nextCode, 'rumpelpfad');
       navigate(paths.obstacleRaceRoom(nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({ title: 'Online-Tisch nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
@@ -163,6 +168,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
       await askAlert({ title: 'Ungültiger Tischcode', text: 'Der Code besteht aus genau vier bekannten Tisch-Bildern oder einem gültigen Rumpelpfad-Link.' });
       return;
     }
+    wantBringParty(parsed);
     navigate(paths.obstacleRaceRoom(parsed, forceFallback ? { fallback: true } : undefined));
   }, [forceFallback]);
 
