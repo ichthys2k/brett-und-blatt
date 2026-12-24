@@ -155,7 +155,7 @@ function Buttons() {
 function Rows() {
   const [toggle, setToggle] = useState(true);
   const [volume, setVolume] = useState(70);
-  const [look, setLook] = useState("tavern");
+  const [look, setLook] = useState("sticker");
   const [back, setBack] = useState("rot");
   const [name, setName] = useState("Cornelius");
   const [seats, setSeats] = useState(4);
@@ -191,7 +191,7 @@ function Rows() {
           value={look}
           onChange={setLook}
           choices={[
-            { value: "tavern", label: "Taverne" },
+            { value: "sticker", label: "Sticker" },
             { value: "plain", label: "Schlicht" },
           ]}
         />

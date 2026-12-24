@@ -3,10 +3,8 @@ import { KnsTile } from '@brett-und-blatt/ui';
 import { useEffect, useState, type PointerEvent } from 'react';
 import { t } from '../i18n';
 import type { ControllerGrade } from '../lib/controllerGrade';
-import { crestUrl } from '../lib/crest';
 import { useGameClip } from '../lib/gameShots';
-import { sceneFor, sceneUrl } from '../lib/gameScene';
-import { useActiveLook, useScenesOn, type Look } from '../lib/look';
+import { useActiveLook, type Look } from '../lib/look';
 import { tileStickerUrl } from '../lib/tileSticker';
 
 export const GRADE_BADGE: Record<ControllerGrade, string> = { direct: '🎮', carousel: '🎮↔', cursor: '🖱️' };
@@ -16,21 +14,13 @@ export function playerCountText(info: GameInfo): string {
   return min === max ? t('home.playersFixed', { count: min }) : t('home.players', { min, max });
 }
 
-/** Kulisse als Kachelhintergrund – nur im Aussehen „Taverne“ mit eingeschalteten Kulissen. */
-export function useTileScene(gameId: string): string | undefined {
-  const tavern = useActiveLook() === 'tavern';
-  const scenes = useScenesOn();
-  return tavern && scenes ? sceneUrl(sceneFor(gameId)) : undefined;
-}
-
-/** Bild der Kachel: in der Taverne das gemalte Wappen, im Aussehen „Sticker“ der Aufkleber; sonst das Emoji. */
+/** Bild der Kachel: im Aussehen „Sticker“ der Aufkleber, sonst das Emoji. */
 export function useTileArt(gameId: string): string | undefined {
   return tileArtUrl(useActiveLook(), gameId);
 }
 
 /** Wie `useTileArt`, für Listen: `look` einmal mit `useActiveLook` holen. */
 export function tileArtUrl(look: Look, gameId: string): string | undefined {
-  if (look === 'tavern') return crestUrl(gameId);
   return look === 'sticker' ? tileStickerUrl(gameId) : undefined;
 }
 
@@ -64,13 +54,12 @@ export function useTileClip(gameId: string) {
 }
 
 /**
- * Spielkachel der Konsole (#607, K3b): Kulisse, Wappen oder Emoji, Name, Spielerzahl, Stern bei
+ * Spielkachel der Konsole (#607, K3b): Aufkleber oder Emoji, Name, Spielerzahl, Stern bei
  * Lieblingsspielen, Abzeichen der Controller-Eignung, beim Überfahren oder Fokus ein kurzer Clip (#720). Die ganze Kachel ist ein Link.
  */
 /** `released`: Erscheinungsdatum („23.11.2026“), erscheint in der Bibliothek unter „Neueste Spiele“ hinter der Spielerzahl (auf der Kachel kurz „23.11.26“, vorgelesen vollständig). */
 export function GameTile({ info, href, favorite, grade, released, restoreId, autoFocus }: { info: GameInfo; href: string; favorite?: boolean; grade?: ControllerGrade; released?: string; restoreId?: string; autoFocus?: boolean }) {
   const art = useTileArt(info.id);
-  const scene = useTileScene(info.id);
   const players = playerCountText(info);
   const { preview, handlers } = useTileClip(info.id);
   const label = [info.name, players, released ? `seit ${released}` : '', favorite ? t('console.favorite') : '', grade ? t(`console.grade.${grade}` as Parameters<typeof t>[0]) : '']
@@ -79,7 +68,6 @@ export function GameTile({ info, href, favorite, grade, released, restoreId, aut
   return (
     <KnsTile
       href={href}
-      image={scene}
       art={art ? <img src={art} alt="" loading="lazy" decoding="async" /> : info.emoji}
       title={info.name}
       meta={released ? `${players} · ${released.slice(0, 6)}${released.slice(8)}` : players}

@@ -10,8 +10,6 @@ export interface CategorySpec {
   id: CategoryId;
   icon: string;
   title: string;
-  /** Raumname im Aussehen „Taverne“; die sachliche Rubrik steht dann darunter. */
-  room: string;
   subtitle: string;
   gameIds: readonly string[];
 }
@@ -21,7 +19,6 @@ export const CATEGORIES: readonly CategorySpec[] = [
     id: 'board',
     icon: '♟️',
     title: 'Strategie- & Brettspiele',
-    room: 'Spielstube',
     subtitle: 'Klassische Denk- und Positionsspiele auf dem Spielbrett.',
     gameIds: [
       'chess',
@@ -44,7 +41,6 @@ export const CATEGORIES: readonly CategorySpec[] = [
     id: 'cards',
     icon: '🃏',
     title: 'Karten- & Stichspiele',
-    room: 'Kartentisch',
     subtitle: 'Traditionelle Stichspiele, Ablegespiele, Deckbau und Patiencen.',
     gameIds: [
       'skat',
@@ -72,7 +68,6 @@ export const CATEGORIES: readonly CategorySpec[] = [
     id: 'family',
     icon: '🎲',
     title: 'Familien-, Lege- & Gesellschaftsspiele',
-    room: 'Festsaal',
     subtitle: 'Gemeinsam würfeln, kombinieren, merken und raten – auch in großer Runde.',
     gameIds: ['scrabble', 'word-salad', 'hangman', 'category-sprint', 'describe-duel', 'who-am-i', 'bible-quiz', 'treasure-ladder', 'estimate', 'majority', 'team-relay', 'button-quiz', 'einer-gegen-alle', 'grosser-preis', 'timeline', 'ludo', 'marketplace', 'turnip-patch', 'whisper-wood', 'dominoes', 'color-and-shape', 'battleship', 'maexle', 'kniffel', 'mutscheltag', 'low-flight', 'symbol-match', 'pairs', 'bingo', 'wolves-sheep'],
   },
@@ -80,7 +75,6 @@ export const CATEGORIES: readonly CategorySpec[] = [
     id: 'math',
     icon: '📐',
     title: 'Mathe- & Rechenspiele (Kl. 5/6)',
-    room: 'Schreibstube',
     subtitle: 'Kopfrechnen, Klammerterme, Teiler, Vielfache und Zahlenmauern spielerisch trainieren.',
     gameIds: ['duck-rally', 'target-number', 'factor-grid', 'number-wall'],
   },

@@ -35,21 +35,11 @@ import { hapticsSupported, setHaptics, useHaptics } from '../lib/haptics';
 import { saveInputSettings, useInputSettings } from '../lib/inputSettings';
 import {
   contrastForcesPlain,
-  ROOM_SCENES,
   setLook,
-  setRoomScene,
-  setScenes,
-  setTableSurface,
   setTheme,
-  TABLE_SURFACES,
   useChosenLook,
-  useChosenRoom,
-  useChosenTable,
   useChosenTheme,
-  useScenesOn,
   type Look,
-  type RoomScene,
-  type TableSurface,
   type Theme,
 } from '../lib/look';
 import { choosePlaylist, music, playlistFor, setMusicPrefs, toggleExcluded, toggleStar, useCurrentTrack, useMusicPrefs } from '../lib/music';
@@ -249,10 +239,6 @@ function LookCategory() {
   const [iconSet, setIconSet] = useItemIconSet();
   const look = useChosenLook();
   const theme = useChosenTheme();
-  const table = useChosenTable();
-  const room = useChosenRoom();
-  const scenes = useScenesOn();
-  const tavern = look === 'tavern' && !contrastForcesPlain();
   return (
     <>
       <KnsSection title={t('look.title')}>
@@ -263,7 +249,6 @@ function LookCategory() {
           onChange={setLook}
           choices={[
             { value: 'sticker', label: t('look.sticker') },
-            { value: 'tavern', label: t('look.tavern') },
             { value: 'plain', label: t('look.plain') },
           ]}
         />
@@ -277,35 +262,6 @@ function LookCategory() {
             { value: 'dark', label: t('look.theme.dark') },
           ]}
         />
-        {tavern && <KnsToggleRow label={t('look.scenes.title')} hint={t('look.scenes.text')} checked={scenes} onChange={setScenes} />}
-        {tavern && (
-          <KnsChoiceRow<TableSurface>
-            label={t('look.table.title')}
-            hint={t('look.table.hint')}
-            value={table}
-            onChange={setTableSurface}
-            mode="dialog"
-            choices={TABLE_SURFACES.map((id) => ({
-              value: id,
-              label: (
-                <span className="kns-options-table">
-                  <span className="bub-table-preview" data-surface={id} aria-hidden="true" />
-                  {t(`look.table.${id}` as MessageKey)}
-                </span>
-              ),
-            }))}
-          />
-        )}
-        {tavern && (
-          <KnsChoiceRow<RoomScene>
-            label={t('look.room.title')}
-            hint={t('look.room.hint')}
-            value={room}
-            onChange={setRoomScene}
-            mode="dialog"
-            choices={ROOM_SCENES.map((id) => ({ value: id, label: t(`look.room.${id}` as MessageKey) }))}
-          />
-        )}
       </KnsSection>
       <KnsSection title={t('look.icons.title')}>
         <KnsChoiceRow<ItemIconSet>

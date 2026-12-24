@@ -4,7 +4,6 @@ import { OPTION_LETTERS } from '../describe';
 import { groupLifelines, helpOf, isDeciding, laneIndexOf, speakerOf, type Ballot, type LadderGroupView, type LadderLane } from '../group';
 import { meta } from '../meta';
 import { LIFELINE_NAMES, PRIZES, STAGES, fallbackPrize, formatTaler, prizeBefore, type LadderMove } from '../rules';
-import { lifelineImage, paintImage } from './bilder';
 import { AudienceBars, LIFELINE_ICONS, Ladder } from './parts';
 import { mathToPlain, toolDrawsImage } from '@brett-und-blatt/engine';
 
@@ -135,8 +134,6 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
   const active = view.lanes.filter((lane) => lane.outcome === null);
   const answered = active.filter((lane) => lane.locked).length;
   const team = mine !== null && mine.seats.length > 1;
-  const coin = paintImage('taler');
-  const hostess = paintImage('wirtin');
 
   // Vorlesen (#1508): Frage mit Antworten (entfernte Antworten stumm), nach der Auflösung Urteil (nur mit eigener Leiter), Lösung, Erklärung.
   const right = mine ? mine.chosen === q.correct : true;
@@ -204,7 +201,6 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
           <div className="sl-header">
             <span className="sl-pill">Stufe {view.stage} von {STAGES}</span>
             <span className="sl-pill sl-pill-gold">
-              {coin && <img className="sl-art sl-coin" src={coin} alt="" draggable={false} />}
               Frage um {formatTaler(prizeNow)} Taler
             </span>
             {mine && mine.outcome === null && <span className="sl-pill" title="So viel nimmt dein Team mit, wenn es jetzt aussteigt">Sicher: {formatTaler(secured)}</span>}
@@ -228,7 +224,6 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
           )}
 
           <div className="sl-question bub-game-panel" aria-live="polite">
-            {hostess && <img className="sl-art sl-hostess" src={hostess} alt="" draggable={false} />}
             <span className="sl-category">{q.category}</span>
             <p className="sl-prompt bub-speaking-target" data-speaking={(!revealed && speech.part === 0) || undefined}>{math(q.prompt)}</p>
             <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
@@ -270,7 +265,6 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
                       onClick={() => onMove(move)}
                     >
                       <span className="sl-lifeline-icon" aria-hidden="true">
-                        {lifelineImage(lifeline) && <img className="sl-art sl-lifeline-art" src={lifelineImage(lifeline)} alt="" draggable={false} />}
                         <span className="sl-glyph">{LIFELINE_ICONS[lifeline]}</span>
                       </span>
                       <span className="sl-lifeline-name">{LIFELINE_NAMES[lifeline]}</span>

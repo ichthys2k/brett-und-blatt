@@ -120,19 +120,7 @@ Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis:
 
 ## Gemalte Bilder: Turmbau (KI-erzeugt)
 
-Die Bilder von Turmbau (`packages/games/tower-climb/src/ui/bilder/*.webp`, Manifest `turmbau-brett.json`) und sein Wappen (`apps/web/src/wappen/tower-climb.webp`, Manifest `wappen.json`), #1364: **KI-erzeugt** nach eigenen Bildbeschreibungen, Dezember 2026, mit dem Modell „flux-2-klein-4b“ (Black Forest Labs, FLUX.2 [klein] 4B, Apache-2.0), lokal mit ComfyUI auf Cornelius' Rechner. Nach der Lizenz dürfen die Ergebnisse für jeden Zweck genutzt werden; Black Forest Labs beansprucht keine Rechte an ihnen. Auswahl der Varianten durch Claude im Auftrag von Cornelius Lipponer; nahtloses Überblenden der Kanten (Mauer, Wasser) durch Claude. Die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Landschaft, Bauwerke und Texturen ohne Personen und Schrift. Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt); ob an KI-erzeugten Bildern ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
-
-## Gemalte Spielfelder: Enten-Rallye und Drachentürme (KI-erzeugt)
-
-Die Ebenen der Spielfelder von Enten-Rallye (`packages/games/duck-rally/src/ui/bilder/*.webp`, Manifest `enten-rallye-brett.json`) und Drachentürme (`packages/games/dragon-towers/src/ui/bilder/*.webp`, Manifest `drachentuerme-brett.json`), #786, #1356, #1357: **KI-erzeugt** nach eigenen Bildbeschreibungen, Dezember 2026, je Motiv eine Variante. Das Flusswasser stammt aus dem Bildgenerator von Canva (Canva AI), Uferstreifen, Start-Steg und die acht Gummienten (`ente-*.webp`, Manifest `enten-rallye-enten.json`) aus dem Modell „flux-2-klein-4b“ (Black Forest Labs, FLUX.2 [klein] 4B, Apache-2.0), lokal mit ComfyUI auf Cornelius' Rechner erzeugt, alle übrigen Bilder aus „flux-2-klein-9b“ (FLUX.2 [klein] 9B) über Cloudflare Workers AI. Nach den Lizenzen von Black Forest Labs dürfen die Ergebnisse für jeden Zweck genutzt werden; Black Forest Labs beansprucht keine Rechte an ihnen. Auswahl durch Cornelius Lipponer; Freistellen, Zuschnitt (Eckbeschlag, Uferstreifen, Steg) und das nahtlose Überblenden der Kanten (Flusswasser, Uferstreifen) durch Claude. Die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Gegenstände, Tiere (Gummienten) und Texturen ohne Personen und Schrift.
-
-Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
-
-## Die Schatzleiter (KI-erzeugt)
-
-Die Bilder für Die Schatzleiter (`packages/games/treasure-ladder/src/ui/bilder/sl-*.webp`: Turm mit Leiter, Wirtin als Gastgeberin, Schatztruhe, Joker-Symbole, Sicherheitsstufe, Goldtaler): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3.1-flash-image“) nach eigenen Bildbeschreibungen, Dezember 2026 (#1137, #769; Manifest `schatzleiter.json`, je Motiv eine Variante). Auswahl und Zuschnitt durch Cornelius Lipponer; die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Die Wirtin ist eine frei erfundene Märchenfigur (Dachs), keine echte Person.
-
-Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
+Das Wappen von Turmbau (`apps/web/src/wappen/tower-climb.webp`, Manifest `wappen.json`), #1364: **KI-erzeugt** nach eigenen Bildbeschreibungen, Dezember 2026, mit dem Modell „flux-2-klein-4b“ (Black Forest Labs, FLUX.2 [klein] 4B, Apache-2.0), lokal mit ComfyUI auf Cornelius' Rechner. Nach der Lizenz dürfen die Ergebnisse für jeden Zweck genutzt werden; Black Forest Labs beansprucht keine Rechte an ihnen. Auswahl der Varianten durch Claude im Auftrag von Cornelius Lipponer. Die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Landschaft, Bauwerke und Texturen ohne Personen und Schrift. Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt); ob an KI-erzeugten Bildern ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Rollenkarten „Wölfe im Schafspelz“ (KI-erzeugt)
 
@@ -170,7 +158,7 @@ Die Wappen auf den Kacheln der Startseite (`apps/web/src/wappen/*.webp`): **KI-e
 
 Die Wappen von Zehn Stufen, Obstglocke, Schatzleiter und Wissensrad (`apps/web/src/wappen/{ten-stages,fruit-bell,treasure-ladder,knowledge-wheel}.webp`, #781, #805): **KI-erzeugt** mit „gemini-3.1-flash-image“ (Google) nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Einträge `ten-stages`, `fruit-bell`, `treasure-ladder` und `knowledge-wheel` in `scripts/grafik/manifeste/wappen.json`, die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Sinnbilder (Treppe mit Karte, Glocke mit Obst, Leiter mit Schatztruhe, Wagenrad), keine echten Personen und keine fremden Marken.
 
-Gemalte Bilder für Bot-Porträts und vier neue Spiele (#805; Issues #782, #783, #784, #785, #769): **KI-erzeugt** mit „gemini-3.1-flash-image“ (Google) nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Manifeste `bots.json` (Leiterwirt, Marktfrau, Rätselfreund, Schatzsucherin, `packages/ui/src/bots/portraits/bot-*.webp`), `obstglocke.json` (`packages/games/fruit-bell/src/ui/bilder/og-*.webp`), `wissensrad-brett.json` (`packages/games/knowledge-wheel/src/ui/bilder/wr-*.webp`), `maulwurfsgaenge-brett.json` (`packages/games/mole-tunnels/src/ui/bilder/mg-*.webp`) und `schatzleiter.json` (`packages/games/treasure-ladder/src/ui/bilder/sl-*.webp`); die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Motive (Fabeltiere im Uhrwerk-Stil, Früchte, Glocke, Medaillons, Erdgänge, Truhe, Taler), keine echten Personen und keine fremden Marken.
+Gemalte Bilder für Bot-Porträts und vier neue Spiele (#805; Issues #782, #783, #784, #785, #769): **KI-erzeugt** mit „gemini-3.1-flash-image“ (Google) nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Manifeste `bots.json` (Leiterwirt, Marktfrau, Rätselfreund, Schatzsucherin, `packages/ui/src/bots/portraits/bot-*.webp`), `obstglocke.json` (`packages/games/fruit-bell/src/ui/bilder/og-birne.webp`) und `wissensrad-brett.json` (`packages/games/knowledge-wheel/src/ui/bilder/wr-*.webp`); die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Motive (Fabeltiere im Uhrwerk-Stil, Früchte, Medaillons), keine echten Personen und keine fremden Marken.
 
 Das Wappen von Maulwurfsgänge (`apps/web/src/wappen/mole-tunnels.webp`, #568): **KI-erzeugt** mit der Bilderzeugung von Canva nach eigener Bildbeschreibung, November 2026. Auswahl aus drei Varianten und Zuschnitt durch Cornelius Lipponer; Eintrag `mole-tunnels` in `scripts/grafik/manifeste/wappen.json`, das Original in voller Auflösung liegt im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Erfindung (Maulwurf mit Brille, Gängelabyrinth, Rübe), keine echten Personen und keine fremden Marken.
 
@@ -179,12 +167,6 @@ Das Wappen von Klostergarten (`apps/web/src/wappen/monastery-garden.webp`, #1015
 Das Wappen von Button Quiz (`apps/web/src/wappen/button-quiz.webp`): **KI-erzeugt** mit der Bilderzeugung von Canva (Canva AI, Dezember 2026) nach eigener Bildbeschreibung, eine Variante; Eintrag `button-quiz` in `scripts/grafik/manifeste/wappen.json`, das Original in voller Auflösung liegt im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Erfindung (Hand auf einem roten Buzzer), keine echten Personen und keine fremden Marken.
 
 Das Wappen von Der große Preis (`apps/web/src/wappen/grosser-preis.webp`, #2297): **KI-erzeugt** mit „gemini-3.1-flash-image“ (Google) nach eigener Bildbeschreibung, Dezember 2026, eine Variante; Eintrag `grosser-preis` in `scripts/grafik/manifeste/wappen.json`, das Original in voller Auflösung liegt im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigenes Motiv (Pokal mit Münzen vor einer Fliesentafel), keine echten Personen und keine fremden Marken.
-
-## Tischflächen (KI-erzeugt)
-
-Die Tischflächen des Tavernen-Aussehens (`apps/web/src/assets/tische/*.webp`: Eichenholz, Nussholz, grüner Spielfilz): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3.1-flash-image“) nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Werkzeuge und Beschreibungen in `scripts/grafik/` (Manifest `tische.json`). Sie zeigen schlichte, nahtlos kachelbare Oberflächenstrukturen ohne Gegenstände oder Personen.
-
-Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Bot-Porträts (KI-erzeugt)
 
@@ -210,27 +192,15 @@ Der Geschenkkorb (`packages/games/color-sorter/src/ui/items/tag-giftBasket.webp`
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
-## Kulissen je Rubrik und Spiel (KI-erzeugt)
-
-Die zwölf Hintergrundbilder je Rubrik und Spiel (`apps/web/src/assets/kulissen/*.webp` und `*@2x.webp`: Strategie, Karten, Familie, Mathe, Hafen, Acker, Bach, Nachtweide, Schreibstube, Sternwarte, Marktplatz, Würfelstube): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3-pro-image“) nach eigenen Bildbeschreibungen, November 2026 (#316). Auswahl und Zuschnitt durch Cornelius Lipponer; Werkzeuge und Beschreibungen in `scripts/grafik/` (Manifest `kulissen-spiele.json`). Die Bilder zeigen leere Räume und Landschaften ohne Personen.
-
-Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
-
 ## Gemalte Kartenrücken (KI-erzeugt)
 
 Die sechs gemalten Kartenrücken (`packages/ui/src/cards/backs/bub-ruecken-*.webp`: Tavernenlaterne, Burgsaal, Schreibstube, Schlossgarten, Jahrmarkt, Sternenhimmel): **KI-erzeugt** mit einem Gemini-Bildmodell (Google, „gemini-3-pro-image“) nach eigenen Bildbeschreibungen, November 2026 (#314). Erzeugt wird ein Viertel, der ganze Rücken entsteht durch Spiegeln (punktsymmetrisch). Auswahl und Zusammenbau durch Cornelius Lipponer; Werkzeuge in `scripts/grafik/` (Manifest `kartenruecken.json`). Es sind reine Ornamente ohne Figuren.
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
-## Tischflächen, Ergänzung (KI-erzeugt)
-
-Die Texturen für grünen Spielfilz (dunkel), roten Samtfilz, Schiefer und Marmor (jeweils hell und dunkel) in `apps/web/src/assets/tische/` sind wie die übrigen Tischflächen **KI-erzeugt**, hier mit „gemini-3-pro-image“ (Google), November 2026 (#313; Manifest `tische.json`).
-
-Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
-
 ## Siegerehrung und Pass (KI-erzeugt)
 
-Die 12 Bilder für Siegerehrung, Urkunde und Pass-Einband (`apps/web/src/assets/ehrung/*.webp`: Pokale, Lorbeerkranz, Handschlag, Trostkerze, Turnierkelch, Siegel, Treppchen, Urkunde, Einband; Pokalschrank und Stempelkissen sind am 22.11.2026 mit dem Tavernen-Hauptmenü entfallen, #697): **KI-erzeugt** mit „gemini-3-pro-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#315). Auswahl und Freistellen durch Cornelius Lipponer; Manifest `ehrung.json`. Es sind Gegenstände und Flächen ohne Personen.
+Die 11 Bilder für Siegerehrung, Urkunde und Pass-Einband (`apps/web/src/assets/ehrung/*.webp`: Pokale, Lorbeerkranz, Handschlag, Trostkerze, Turnierkelch, Siegel, Urkunde, Einband; Pokalschrank und Stempelkissen sind am 22.11.2026 mit dem Tavernen-Hauptmenü entfallen, #697): **KI-erzeugt** mit „gemini-3-pro-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#315). Auswahl und Freistellen durch Cornelius Lipponer; Manifest `ehrung.json`. Es sind Gegenstände und Flächen ohne Personen.
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
@@ -242,21 +212,21 @@ Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis:
 
 ## Marktstände: Waren und Stände (KI-erzeugt)
 
-Die vier Waren (`packages/games/market-stalls/src/ui/waren/*.webp`: Brot, Käse, Äpfel, Fisch) und die vier Stand-Kulissen (`…/staende/stand-*.webp`): **KI-erzeugt** mit „gemini-3-pro-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#318). Auswahl durch Cornelius Lipponer; Manifeste `marktstaende-waren.json` und `marktstaende-staende.json`.
+Die vier Waren (`packages/games/market-stalls/src/ui/waren/*.webp`: Brot, Käse, Äpfel, Fisch): **KI-erzeugt** mit „gemini-3-pro-image“ (Google) nach eigenen Bildbeschreibungen, November 2026 (#318). Auswahl durch Cornelius Lipponer; Manifest `marktstaende-waren.json`.
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Flüsterwald: Medaillons, Brett und Wappen (KI-erzeugt)
 
-Der Waldboden des Brettes (`packages/games/whisper-wood/src/ui/bilder/waldboden.webp`) sowie Krone, Schlüssel, Laute und Zauberstab (`…/ui/dinge/{crown,key,lute,wand}.webp`): **KI-erzeugt** mit „gemini-3-pro-image“ (Google); die übrigen neun Medaillons (`…/ui/dinge/*.webp`), die drei Bäume, Schloss und Dorf (`…/ui/bilder/{baum-eiche,baum-linde,baum-tanne,schloss,dorf}.webp`, freigestellt) und das Wappen (`apps/web/src/wappen/whisper-wood.webp`): **KI-erzeugt** mit „gemini-3.1-flash-image“ (Google); die Kulisse (`apps/web/src/assets/kulissen/fluesterwald.webp` und `fluesterwald@2x.webp`, Manifest `kulissen-spiele.json`) mit „gemini-3-pro-image“; alle nach eigenen Bildbeschreibungen, November 2026 (#711). Auswahl durch Cornelius Lipponer; Manifeste `fluesterwald-boden.json`, `fluesterwald-teile.json`, `fluesterwald-dinge.json` und Eintrag `whisper-wood` in `wappen.json`, die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Motive (Alltags- und Märchengegenstände, Bäume, Gebäude), keine echten Personen und keine fremden Marken.
+Krone, Schlüssel, Laute und Zauberstab (`…/ui/dinge/{crown,key,lute,wand}.webp`): **KI-erzeugt** mit „gemini-3-pro-image“ (Google); die übrigen neun Medaillons (`…/ui/dinge/*.webp`) und das Wappen (`apps/web/src/wappen/whisper-wood.webp`): **KI-erzeugt** mit „gemini-3.1-flash-image“ (Google); alle nach eigenen Bildbeschreibungen, November 2026 (#711). Auswahl durch Cornelius Lipponer; Manifest `fluesterwald-dinge.json` und Eintrag `whisper-wood` in `wappen.json`, die Originale in voller Auflösung liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Eigene Motive (Alltags- und Märchengegenstände, Bäume, Gebäude), keine echten Personen und keine fremden Marken.
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
 ## Rübenacker: Karten und Teile (KI-erzeugt)
 
-Die vier Karten (`packages/games/turnip-patch/src/ui/karten/*.webp`) und die zehn freigestellten Teile (`…/teile/*.webp`: sechs Hasen, Maulwurf, Erdhügel, Rübe, Zaunpfahl): **KI-erzeugt** mit einem Gemini-Bildmodell (Google) nach eigenen Bildbeschreibungen, November 2026 (#318). Auswahl durch Cornelius Lipponer; Manifeste `ruebenacker-karten.json` und `ruebenacker-teile.json`. Die Figuren sind eigene Erfindungen (Tiere im Märchenstil).
+Die vier Karten (`packages/games/turnip-patch/src/ui/karten/*.webp`) und die sechs freigestellten Teile (`…/teile/*.webp`: vier Hasen, Maulwurf, Rübe): **KI-erzeugt** mit einem Gemini-Bildmodell (Google) nach eigenen Bildbeschreibungen, November 2026 (#318). Auswahl durch Cornelius Lipponer; Manifeste `ruebenacker-karten.json` und `ruebenacker-teile.json`. Die Figuren sind eigene Erfindungen (Tiere im Märchenstil).
 
-Das Spielbrett in Ebenen (`packages/games/turnip-patch/src/ui/brett/*.webp`: Königsgarten mit Rübenhügel, Trittplatte, Lochrand, Drehscheibe, Loch, Deko) und die Karte „Rübe drehen“: **KI-erzeugt** mit dem Bildgenerator von Canva nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Manifeste `ruebenacker-acker.json`, `ruebenacker-brett.json` und `ruebenacker-karten.json`. Lizenz wie die übrigen Inhalte (CC BY-SA 4.0), soweit Rechte bestehen.
+Die Karte „Rübe drehen“: **KI-erzeugt** mit dem Bildgenerator von Canva nach eigenen Bildbeschreibungen, November 2026. Auswahl und Zuschnitt durch Cornelius Lipponer; Manifest `ruebenacker-karten.json`. Lizenz wie die übrigen Inhalte (CC BY-SA 4.0), soweit Rechte bestehen.
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
@@ -289,7 +259,7 @@ Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis:
 ## Almendra
 
 
-Zierschrift für Überschriften im Aussehen „Taverne“ (`apps/web`), über `@fontsource/almendra`. https://github.com/fontsource/font-files
+Zierschrift im geteilten Bild des Spielerpasses (`apps/web`), über `@fontsource/almendra`. https://github.com/fontsource/font-files
 
 ```
 Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra' Almendra-Italic.ttf: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra' Almendra-Bold.ttf: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra' Almendra-BoldItalic.ttf: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
@@ -579,7 +549,7 @@ Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis:
 
 ## Raum-Kulissen (KI-erzeugt)
 
-Die drei zusätzlichen Raumkulissen (`apps/web/src/assets/raeume/*.webp`: Burgsaal, Bibliothek & Schreibstube, Schlossgarten): **KI-erzeugt** mit einem Bildmodell nach eigenen Bildbeschreibungen im Narrenhof-Ölstil, November 2026. Auswahl durch Cornelius Lipponer; Werkzeuge und Beschreibungen in `scripts/grafik/` (Manifest `raeume.json`). Die Bilder zeigen leere Räume und Gärten ohne Personen, Tiere oder Text.
+Die Raumkulisse Burgsaal (`apps/web/src/assets/raeume/burgsaal.webp`, Stilvorlage für die Bilderzeugung): **KI-erzeugt** mit einem Bildmodell nach eigenen Bildbeschreibungen im Narrenhof-Ölstil, November 2026. Auswahl durch Cornelius Lipponer; Werkzeuge und Beschreibungen in `scripts/grafik/` (Manifest `raeume.json`). Das Bild zeigt einen leeren Raum ohne Personen, Tiere oder Text.
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
 
@@ -588,8 +558,6 @@ Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis:
 Die zwölf Spieltische des Drachenspiels (`packages/games/drachenspiel/src/ui/tische/tisch-<haus>-hoch.webp` und `tisch-<haus>-quer.webp` für Arena, Wald, Meer, Bauernhof, Wildnis und Krabbeltiere; die Originale in voller Auflösung und alle Varianten liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`): **KI-erzeugt** mit „gemini-3.1-flash-image“ (Google) nach eigenen Bildbeschreibungen im Storybook-Fantasy-Stil, November 2026 (#426, #427). Auswahl und Zuschnitt durch Cornelius Lipponer; Manifest und Prompts in `scripts/grafik/manifeste/drachenspiel-tische.json`. Die sechs Querformate wurden am 16.11.2026 für scharfe Darstellung am Desktop in 4K mit „gemini-3-pro-image“ neu gemalt (der bisherige Tisch diente als Vorlage; Manifest `scripts/grafik/manifeste/drachenspiel-tische-4k.json`, Ablage 3840 × 2160). Die Bilder zeigen leere Spieltische mit farbiger Matte und der Ausstattung des jeweiligen Wappenhauses, ohne Personen, Tiere, Figuren, Text oder Interface-Elemente.
 
 Sie stehen wie die übrigen Inhalte unter CC BY-SA 4.0 (Brett & Blatt). Hinweis: Die Bilder sind KI-erzeugt; ob an ihnen ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.
-
-
 
 
 ## ts-json-schema-generator

@@ -45,7 +45,7 @@ Jedes Kind sieht nur die eigene Frage (ohne Lösung und Fallen), andere nur Stuf
 - Hochwasser: Turm auf der Insel, Steine fliegen ein, Wasser mit Pegel („noch X Stockwerke Abstand“) und Rekordlinie.
 - Wettklettern: Wand mit Lagern und farbigen Kletterern (Anfangsbuchstaben), die besten fünf und die Restzeit.
 - **Tafel** (📺): `RoundWall` mit QR-Code zum Beitreten; eine Lehrkraft, die nur leitet, sieht nur Tafel und Lehrerknöpfe.
-- Gemalte Bilder nur im Aussehen „Taverne“ (CSS-Variablen `--tc-*` aus `src/ui/bilder.ts`), sonst schlichte Formen. Manifest `scripts/grafik/manifeste/turmbau-brett.json` (Kulisse, drei Steine, Turmspitze, Lagerfahne, Mauer, Wasser), Wappen in `wappen.json`; erzeugt lokal mit FLUX.2 [klein] 4B (`docs/grafik/lokal-erzeugen.md`).
+- Gezeichnete Formen; die gemalten Teile entfielen am 24.12.2026 mit dem Aussehen „Taverne“. Wappen in `scripts/grafik/manifeste/wappen.json`.
 
 ## Offen
 

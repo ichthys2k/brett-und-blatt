@@ -186,7 +186,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                   href={paths.threeD}
                   variant="link"
                   image={threeDImage}
-                  art={threeDImage ? '' : '◈'}
+                  art={threeDImage ? '' : '🌍'}
                   title="3D-Welten"
                   meta="Stadt, Abenteuer und Experimente · online mitspielen"
                   data-kns-id="threeD"

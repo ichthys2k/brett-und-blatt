@@ -18,14 +18,6 @@
   line-height: 1.45;
 }
 
-/* Eigene Ebene für die Spiel-Kulisse (#755): liegt im isolierten Rahmen direkt über dem Grund, hinter allen Inhalten. */
-:root[data-shell='console'] .kns-scene {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
 /* ---------- Kopfleiste ---------- */
 
 :root[data-shell='console'] .kns-bar {
@@ -160,17 +152,6 @@
   background: var(--color-surface);
   background-size: cover;
   background-position: center;
-}
-
-:root[data-shell='console'] .kns-resume[data-image] {
-  color: #fff;
-}
-
-:root[data-shell='console'] .kns-resume[data-image]::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to right, rgb(0 0 0 / 0.72) 0%, rgb(0 0 0 / 0.55) 55%, rgb(0 0 0 / 0.25) 100%);
 }
 
 :root[data-shell='console'] .kns-resume > * {
@@ -935,7 +916,6 @@
   padding: calc(1 * var(--kns-u));
 }
 
-
 /* ---------- Schritte im Fenster (Muster „Schritte“, #645) ---------- */
 
 :root[data-shell='console'] .kns-steps {
@@ -1030,7 +1010,7 @@
   font-size: var(--kns-title);
 }
 
-:root[data-shell='console'] :is(.kns-profile-avatar, .kns-avatar-choice) :is(.bub-av-img, .bub-av-clip) {
+:root[data-shell='console'] :is(.kns-profile-avatar, .kns-avatar-choice) .bub-av-img {
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;
@@ -2615,32 +2595,6 @@
   isolation: isolate;
 }
 
-/* Rand um den Spieltisch im breiten Querformat (#755): die gemalte Kulisse rahmt die Tischplatte ein,
- * nur wo neben dem Tisch Platz ist (nicht hochkant, nicht bei eingeklappter Leiste, nicht bei fullBleed/Display). */
-@media (orientation: landscape) and (min-width: 900px) {
-  :root[data-shell='console'][data-look='tavern']:not([data-scenes='off'])[data-scene] div.kns-table:not([data-full-bleed]):not([data-display]):not([data-around]) .bub-table:not([data-collapsed]) {
-    margin: clamp(0.65rem, 1.8vh, 1.5rem) clamp(0.9rem, 2.5vw, 2.5rem);
-    border: 2px solid color-mix(in srgb, var(--tavern-wood) 65%, var(--color-line));
-    border-radius: calc(2 * var(--kns-radius));
-    box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
-  }
-  /* Am Sitzring behält <main> die volle Breite (Rauchtest), die Tischfläche zieht sich über background-clip ein. */
-  :root[data-shell='console'][data-look='tavern']:not([data-scenes='off'])[data-scene] div.kns-table[data-around]:not([data-full-bleed]):not([data-display]) .bub-table:not([data-collapsed]) {
-    padding: clamp(0.65rem, 1.8vh, 1.5rem) clamp(0.9rem, 2.5vw, 2.5rem);
-    background-clip: content-box;
-  }
-}
-
-@media (prefers-contrast: more), (prefers-reduced-data: reduce) {
-  :root[data-shell='console'][data-look='tavern'] div.kns-table .bub-table {
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    background-clip: border-box;
-  }
-}
-
 :root[data-shell='console'] .kns-table .bub-play-head {
   min-height: var(--kns-bar);
   height: auto;
@@ -4206,7 +4160,7 @@
   border-color: var(--color-accent);
 }
 
-:root[data-shell='console'] .kns-pass-me .kns-pass-avatar :is(.bub-av-img, .bub-av-clip) {
+:root[data-shell='console'] .kns-pass-me .kns-pass-avatar .bub-av-img {
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;
@@ -4238,7 +4192,7 @@
   pointer-events: none;
 }
 
-:root[data-shell='console'] .kns-fig-portrait :is(.bub-av-img, .bub-av-clip) {
+:root[data-shell='console'] .kns-fig-portrait .bub-av-img {
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;
@@ -4250,7 +4204,7 @@
   padding: 0;
 }
 
-:root[data-shell='console'] .kns-fig-pet :is(.bub-av-img, .bub-av-clip) {
+:root[data-shell='console'] .kns-fig-pet .bub-av-img {
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;

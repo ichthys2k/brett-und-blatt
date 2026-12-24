@@ -11,7 +11,7 @@ export const STREAM_RADIUS = 3;
 export const STREAM_CHUNKS_PER_FRAME = 3;
 
 /** Nebel passend zum Streaming-Radius: der Rand der geladenen Welt bleibt unsichtbar. */
-export const STREAM_FOG: readonly [near: number, far: number] = [22, 44];
+export const STREAM_FOG: readonly [near: number, far: number] = [30, 44];
 
 /**
  * Streaming ist standardmäßig an; abschalten mit `?gross=0` (Adresse oder Hash)
@@ -95,7 +95,7 @@ export const VIEW_COOLDOWN_S = 5;
 
 /** Nebel passend zum Radius; bei Radius 3 genau `STREAM_FOG`. */
 export function fogForRadius(radius: number): readonly [near: number, far: number] {
-  return [radius * 16 - 26, radius * 16 - 4];
+  return [radius * 16 - 18, radius * 16 - 4];
 }
 
 export interface ViewDistanceController {

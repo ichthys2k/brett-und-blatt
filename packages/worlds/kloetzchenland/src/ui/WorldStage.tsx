@@ -13,6 +13,7 @@ import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearc
 import { DEKOR_SWITCH_KEY, dekorEnabled } from '../dekor';
 import { GelaendeDekor, KLOTZ_STIL_SWITCH_KEY, klotzStilEnabled } from '../kenneyStil';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { Himmel } from '@brett-und-blatt/welt3d/himmel';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
 import { VorlagenKatalog } from './VorlagenKatalog';
@@ -1775,6 +1776,8 @@ function VoxelSceneContent({
     (materials.opaque.uniforms.uFogColor!.value as Color).copy(skyColor);
     const daylight = (sky ? sky.daylight : 1) * mood.hell * (jz ? jz.hell : 1);
     materials.opaque.uniforms.uDaylight!.value = daylight;
+    const nass = wetter?.anzeigeRef.current.zustand;
+    materials.opaque.uniforms.uWet!.value = nass && !nass.schnee ? nass.staerke : 0;
     materials.water.uniforms.uDaylight!.value = daylight;
     if (sky) {
       if (ambientRef.current) ambientRef.current.intensity = sky.ambient * mood.hell * (1 - gloom * 0.35);
@@ -1786,6 +1789,15 @@ function VoxelSceneContent({
   return (
     <>
       <color attach="background" args={['#cde9fb']} />
+      <Himmel
+        lies={(stand) => {
+          if (scene.background instanceof Color) stand.horizont.copy(scene.background);
+          else stand.horizont.set('#cde9fb');
+          const z = wetter?.anzeigeRef.current.zustand;
+          stand.grau = z ? Math.min(1, Math.max(z.wolken * 0.7, z.staerke)) : 0;
+          stand.wolken = 1 - gloomRef.current;
+        }}
+      />
       {streaming && <fog attach="fog" args={['#cde9fb', STREAM_FOG[0], STREAM_FOG[1]]} />}
       {/* Genau 3 Lichter (PERF_BUDGET <= 4) */}
       <ambientLight ref={ambientRef} intensity={0.75} color="#fff7ec" />
