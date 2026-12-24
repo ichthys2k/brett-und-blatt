@@ -69,7 +69,11 @@ export interface GolfStageProps {
   match?: GolfMatchView;
 }
 
-const COLORS = { grass: '#6fbf5a', sand: '#e8d28a', ice: '#bfe6f5', water: '#4a90d9', wall: '#8a5a3a', mover: '#d9573f', hole: '#1e1e1e', ball: '#fffdf5' };
+const COLORS = { sand: '#e8d28a', ice: '#bfe6f5', water: '#4a90d9', hole: '#1e1e1e' };
+/** Innenbanden und Klopfer: eigene, kräftige Körper (Rumpf und helle Oberseite), deckungsgleich mit den Kollisionsrechtecken. */
+const WALL_COLORS = { side: '#5b3420', top: '#f2c14e' };
+const MOVER_COLORS = { side: '#7f1a14', top: '#e0402f' };
+const INNER_H = 0.55;
 const WALL_H = 0.35;
 const KIT = 'minigolf-kit';
 /** Oberkante der Kenney-Bodenplatte (`open`); Ball und Loch sitzen darauf. */
@@ -81,7 +85,7 @@ function part(model: string, x: number, y: number, z: number, scale?: number | [
   return { kit: KIT, model, pos: [x, y, z], ...(scale !== undefined ? { scale } : {}) };
 }
 
-/** Boden, Randblöcke und Innenwände als Kenney-Teile (alles instanziert, wenige Zeichenaufrufe). */
+/** Boden, Randblöcke und Fahne als Kenney-Teile (alles instanziert, wenige Zeichenaufrufe). */
 function courseParts(level: GolfLevel): KenneyPlacement[] {
   const out: KenneyPlacement[] = [];
   for (let i = 0; i < level.w; i++) for (let j = 0; j < level.d; j++) out.push(part('open', i + 0.5, 0, j + 0.5));
@@ -95,7 +99,6 @@ function courseParts(level: GolfLevel): KenneyPlacement[] {
     out.push(part('block', -0.5, 0, j + 0.5, [1, h, 1]));
     out.push(part('block', level.w + 0.5, 0, j + 0.5, [1, h, 1]));
   }
-  for (const w of level.walls) out.push(part('obstacle-block', w.x + w.w / 2, 0, w.z + w.d / 2, [w.w, h, w.d]));
   out.push(part('flag-red', level.hole.x, FLOOR_Y, level.hole.z));
   return out;
 }
@@ -106,6 +109,22 @@ function RectBox({ r, color, height, y = 0 }: { r: GolfRect; color: string; heig
       <boxGeometry args={[r.w, height, r.d]} />
       <meshStandardMaterial color={color} />
     </mesh>
+  );
+}
+
+/** Fester Körper auf der Bodenplatte, um den Ursprung: genau so breit und tief wie das Kollisionsrechteck. */
+function Solid({ w, d, colors }: { w: number; d: number; colors: { side: string; top: string } }) {
+  return (
+    <>
+      <mesh position={[0, FLOOR_Y + INNER_H / 2, 0]}>
+        <boxGeometry args={[w, INNER_H, d]} />
+        <meshStandardMaterial color={colors.side} />
+      </mesh>
+      <mesh position={[0, FLOOR_Y + INNER_H + 0.03, 0]}>
+        <boxGeometry args={[w, 0.06, d]} />
+        <meshStandardMaterial color={colors.top} />
+      </mesh>
+    </>
   );
 }
 
@@ -154,9 +173,10 @@ function Course({ level, onHud, onSunk, match }: Omit<GolfStageProps, 'resetNonc
   const lastSplash = useRef(false);
   const parts = useMemo(() => courseParts(level), [level]);
   const ballParts = useMemo(() => [part('ball-red', 0, 0, 0, BALL_SCALE)], []);
-  const moverParts = useMemo(() => level.movers.map((mv) => [part('obstacle-block', 0, 0, 0, [mv.w, 0.6 / 0.1467, mv.d])]), [level]);
   const moverMeshes = useRef<(Group | null)[]>([]);
   const arrow = useRef<Group>(null);
+  const arrowShaft = useRef<Group>(null);
+  const arrowHead = useRef<Group>(null);
   const acc = useRef(0);
   const drag = useRef<{ x: number; z: number } | null>(null);
   const aim = useRef<{ angle: number; power: number } | null>(null);
@@ -226,7 +246,10 @@ function Course({ level, onHud, onSunk, match }: Omit<GolfStageProps, 'resetNonc
       if (show && aim.current) {
         a.position.set(b.x, FLOOR_Y + 0.05, b.z);
         a.rotation.y = -aim.current.angle;
-        a.scale.set(0.4 + aim.current.power * 3, 1, 1);
+        // Nur der Schaft wird länger; die Spitze behält ihre Form und sitzt an seinem Ende.
+        const length = 0.4 + aim.current.power * 3;
+        arrowShaft.current?.scale.set(length, 1, 1);
+        arrowHead.current?.position.set(length + 0.1, 0, 0);
       }
     }
     // Klänge: Aufprall, Wasser, Loch (Kenney-Klänge aus dem Katalog; höchstens alle 70 ms ein Aufprall).
@@ -292,9 +315,14 @@ function Course({ level, onHud, onSunk, match }: Omit<GolfStageProps, 'resetNonc
       {level.zones.map((z, i) => (
         <RectBox key={i} r={z} color={COLORS[z.surface]} height={0.02} y={FLOOR_Y} />
       ))}
-      {level.movers.map((_, i) => (
+      {level.walls.map((w, i) => (
+        <group key={i} position={[w.x + w.w / 2, 0, w.z + w.d / 2]}>
+          <Solid w={w.w} d={w.d} colors={WALL_COLORS} />
+        </group>
+      ))}
+      {level.movers.map((mv, i) => (
         <group key={i} ref={(m) => void (moverMeshes.current[i] = m)}>
-          <KenneyParts placements={moverParts[i]!} castShadow />
+          <Solid w={mv.w} d={mv.d} colors={MOVER_COLORS} />
         </group>
       ))}
       {/* Loch: dunkle Scheibe auf der Platte */}
@@ -329,14 +357,19 @@ function Course({ level, onHud, onSunk, match }: Omit<GolfStageProps, 'resetNonc
       )}
       {/* Zielpfeil: zeigt in Schlagrichtung, Länge = Stärke */}
       <group ref={arrow} visible={false}>
-        <mesh position={[0.5, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[1, 0.14]} />
-          <meshBasicMaterial color="#ffb703" />
-        </mesh>
-        <mesh position={[1.05, 0, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
-          <circleGeometry args={[0.22, 3]} />
-          <meshBasicMaterial color="#ffb703" />
-        </mesh>
+        <group ref={arrowShaft}>
+          <mesh position={[0.5, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[1, 0.14]} />
+            <meshBasicMaterial color="#ffb703" />
+          </mesh>
+        </group>
+        <group ref={arrowHead}>
+          {/* Dreieck: erste Ecke zeigt nach +x, also in Schlagrichtung; flach auf der Bahn. */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.26, 3]} />
+            <meshBasicMaterial color="#ffb703" />
+          </mesh>
+        </group>
       </group>
       {/* Unsichtbare Eingabefläche über der ganzen Szene */}
       <mesh position={[level.w / 2, 0.01, level.d / 2]} rotation={[-Math.PI / 2, 0, 0]} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>

@@ -1,6 +1,6 @@
 # Gipfelhüpfer – Spielplan (`W6`, `#1618`)
 
-Stand: 18.12.2026 (Neubau auf dem Bewegungskern, Vorhaben #1758) (umgesetzt in `packages/worlds/gipfelhuepfer/`, vorläufig `draft: true` bis zur Plattform-Einbindung in `W9 #1621`). Direkt aufrufbar unter `#/welt/gipfelhuepfer` bzw. `#/welt/gipfelhuepfer/<code>`.
+Stand: 24.12.2026 (Neubau auf dem Bewegungskern, Vorhaben #1758) (umgesetzt in `packages/worlds/gipfelhuepfer/`, seit der Plattform-Einbindung ohne `draft`). Direkt aufrufbar unter `#/welt/gipfelhuepfer` bzw. `#/welt/gipfelhuepfer/<code>`.
 
 ---
 
@@ -8,7 +8,7 @@ Stand: 18.12.2026 (Neubau auf dem Bewegungskern, Vorhaben #1758) (umgesetzt in `
 
 **Gipfelhüpfer** ist das erste vollständige Echtzeit-Pilotspiel der Brezelbach-Welten (`#1611`): ein freundliches **2.5D- und 3D-Jump'n'Run** für 1 bis 8 Spielende. Alle laufen und springen über schwebende Brezelbacher Inseln, bewegte Plattformen und rote Sprungfedern bis zum goldenen Gipfelbogen.
 
-- **Neun kuratierte Kurse (`src/courses.ts`, `src/meisterpfad.ts`, `src/huepfhain.ts`, `src/kenneypfad.ts`, `src/dorfplatz.ts`):**
+- **Zehn kuratierte Kurse (`src/courses.ts`, `src/meisterpfad.ts`, `src/huepfhain.ts`, `src/kenneypfad.ts`, `src/dorfplatz.ts`):**
   1. **Wiesenpfad** *(leicht, Standard `2.5D-Seite`)* – Sonniger Einstieg über Grasstufen, eine erste Sprungfeder, einen Checkpoint und fünf Sterne.
   2. **Brückenschlucht** *(mittel, Standard `2.5D-Seite`)* – Steinklippen, Quer- und Höhenaufzug, zwei Sprungfedern, zwei Checkpoints und sechs Sterne.
   3. **Wolkenstiege** *(mittel, Standard `3D-Verfolger`)* – Himmelsinseln im Schnee- und Holz-Stil mit **Rätseltor-Abkürzung** und **Koop-Schalter-Brücke**.
