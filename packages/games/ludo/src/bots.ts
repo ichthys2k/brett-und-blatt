@@ -7,6 +7,7 @@ import {
   toAbsoluteTrackIndex,
   type LudoMove,
   type LudoState,
+  type LudoView,
 } from './rules';
 
 /**
@@ -41,7 +42,7 @@ function isThreatened(pos: number, state: LudoState, ownSeat: SeatId): boolean {
  */
 function evaluateMove(state: LudoState, seat: SeatId, move: LudoMove): number {
   if (move.type === 'roll') return 10;
-  if (move.type === 'pass') return 0;
+  if (move.type !== 'move') return 0;
 
   const pieceIdx = move.pieceIndex;
   const piece = state.pieces[seat][pieceIdx];
@@ -131,8 +132,12 @@ function evaluateMove(state: LudoState, seat: SeatId, move: LudoMove): number {
   return score;
 }
 
-export function chooseLudoMove(ctx: BotContext<LudoState, LudoMove, LudoState>): LudoMove {
+export function chooseLudoMove(ctx: BotContext<LudoState, LudoMove, LudoView>): LudoMove {
   const { view: state, seat, level, rng } = ctx;
+  // Zu Beginn des Zugs holt sich der Bot den zusätzlichen Wurf.
+  const own = state.charge?.seats[state.turn];
+  if (own?.current) return { type: 'chargeBot', skill: level };
+  if (own && own.left > 0 && !state.extra && state.phase === 'roll') return { type: 'charge', level: level !== 'easy' && state.charge!.levels.includes('knifflig') ? 'knifflig' : state.charge!.levels[0]! };
   const moves = legalMoves(state, seat);
   if (moves.length === 0) {
     throw new Error('Kein legaler Zug vorhanden');
@@ -193,7 +198,7 @@ export function chooseLudoMove(ctx: BotContext<LudoState, LudoMove, LudoState>):
   return bestMove;
 }
 
-export const ludoBot: BotDefinition<LudoState, LudoMove> = {
+export const ludoBot: BotDefinition<LudoState, LudoMove, LudoView> = {
   id: 'ludo',
   name: 'Würfelmeister',
   levels: ['easy', 'medium', 'hard'],
