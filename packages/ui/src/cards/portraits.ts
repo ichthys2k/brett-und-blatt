@@ -1,6 +1,7 @@
 import type { CardId, DeckStyle, Suit } from '@brett-und-blatt/engine';
 import { cardRank, cardSuit } from '@brett-und-blatt/engine';
 import { useSyncExternalStore } from 'react';
+import { isStickerLook } from '../icons/stickerLook';
 
 /*
  * Bildkarten: Bube, Dame und König des französischen Blatts sowie Unter, Ober und König des deutschen
@@ -17,17 +18,20 @@ const FRENCH_RANKS: Record<number, string> = { 11: 'bube', 12: 'dame', 13: 'koen
 const GERMAN_SUITS: Record<Suit, string> = { H: 'herz', D: 'schellen', S: 'gras', C: 'eichel' };
 const GERMAN_RANKS: Record<number, string> = { 11: 'unter', 12: 'ober', 13: 'koenig' };
 
+const stickers = import.meta.glob<string>('./portraits-sticker/*.svg', { eager: true, query: '?no-inline', import: 'default' });
+const fileOf = (name: string): string | undefined => (isStickerLook() ? stickers[`./portraits-sticker/${name}.svg`] : undefined) ?? files[`./portraits/${name}.webp`];
+
 /** Porträt der Bildkarte (Bube/Dame/König bzw. Unter/Ober/König) oder undefined, wenn es keines gibt. */
 export function portraitUrl(card: CardId, deckStyle: DeckStyle): string | undefined {
   const rank = cardRank(card);
   const suit = cardSuit(card);
   if (deckStyle === 'french' || deckStyle === 'four-color') {
     const name = FRENCH_RANKS[rank];
-    return name && files[`./portraits/${name}-${FRENCH_SUITS[suit]}.webp`];
+    return name ? fileOf(`${name}-${FRENCH_SUITS[suit]}`) : undefined;
   }
   if (deckStyle === 'german' || deckStyle === 'bavarian') {
     const name = GERMAN_RANKS[rank];
-    return name && files[`./portraits/de-${name}-${GERMAN_SUITS[suit]}.webp`];
+    return name ? fileOf(`de-${name}-${GERMAN_SUITS[suit]}`) : undefined;
   }
   return undefined;
 }

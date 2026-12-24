@@ -1,3 +1,4 @@
+import { isStickerLook } from '@brett-und-blatt/ui';
 import type { ReactNode } from 'react';
 
 /*
@@ -6,10 +7,11 @@ import type { ReactNode } from 'react';
  */
 
 const FILES = import.meta.glob<string>('../../assets/brezelbach/*-dorf.webp', { eager: true, query: '?url', import: 'default' });
-const byName = new Map(Object.entries(FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url]));
+const STICKERS = import.meta.glob<string>('../../assets/sticker/brezelbach/*-dorf.svg', { eager: true, query: '?no-inline', import: 'default' });
+const imageOf = (name: string): string | undefined => (isStickerLook() ? STICKERS[`../../assets/sticker/brezelbach/${name}.svg`] : undefined) ?? FILES[`../../assets/brezelbach/${name}.webp`];
 
 /** Hinze (`kitten` falsch) oder ein Kätzchen (`kitten` wahr); ohne Bild das Emoji. */
 export function catArt(kitten: boolean): ReactNode {
-  const src = byName.get(kitten ? 'kaetzchen-dorf' : 'hinze-dorf');
+  const src = imageOf(kitten ? 'kaetzchen-dorf' : 'hinze-dorf');
   return src ? <img className="bzb-cat-img" src={src} alt="" decoding="async" draggable={false} /> : <span aria-hidden="true">{kitten ? '🐱' : '🐈'}</span>;
 }

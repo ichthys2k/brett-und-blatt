@@ -1,4 +1,4 @@
-import { ROOMS, unlockedRooms } from '@brett-und-blatt/ui';
+import { isStickerLook, ROOMS, unlockedRooms } from '@brett-und-blatt/ui';
 
 /**
  * Geheimnis des Gastgebers und Raum-Themen (#1069, F6): gewonnene Abende am Märchenstammtisch und der gewählte Raum,
@@ -9,8 +9,13 @@ const ROOM_KEY = 'brett-und-blatt:stammtisch-raum';
 
 const ROOM_FILES = import.meta.glob<string>('../../../../packages/ui/src/stammtisch/rooms/*.webp', { eager: true, query: '?url', import: 'default' });
 const ROOM_VIDEO_FILES = import.meta.glob<string>('../../../../packages/ui/src/stammtisch/rooms/*.mp4', { eager: true, query: '?url', import: 'default' });
-export const roomImage = (id: string): string | undefined => ROOM_FILES[`../../../../packages/ui/src/stammtisch/rooms/mst-raum-${id}.webp`];
-export const roomVideo = (id: string): string | undefined => ROOM_VIDEO_FILES[`../../../../packages/ui/src/stammtisch/rooms/mst-raum-${id}.mp4`];
+const ROOM_STICKERS = import.meta.glob<string>('../../../../packages/ui/src/stammtisch/rooms-sticker/*.svg', { eager: true, query: '?url', import: 'default' });
+export const roomImage = (id: string): string | undefined =>
+  (isStickerLook() ? ROOM_STICKERS[`../../../../packages/ui/src/stammtisch/rooms-sticker/mst-raum-${id}.svg`] : undefined) ??
+  ROOM_FILES[`../../../../packages/ui/src/stammtisch/rooms/mst-raum-${id}.webp`];
+/** Im Aussehen „Sticker“ steht der Raum still: Der gefilmte Raum würde den Aufkleber verdecken. */
+export const roomVideo = (id: string): string | undefined =>
+  isStickerLook() ? undefined : ROOM_VIDEO_FILES[`../../../../packages/ui/src/stammtisch/rooms/mst-raum-${id}.mp4`];
 
 export function loadStammtischWins(): number {
   try {

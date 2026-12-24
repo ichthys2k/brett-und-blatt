@@ -1,7 +1,9 @@
+import { isStickerLook } from '@brett-und-blatt/ui';
 import { formatPretzels, activePastry, pastryText } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
 import heraldUrl from '../../../../packages/games/marketplace/src/ui/figures/herald.webp';
-import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
+import paintedStarUrl from '../assets/brezelbach/stern-bethlehem.webp';
+import stickerStarUrl from '../assets/sticker/brezelbach/stern-bethlehem.svg?no-inline';
 import { avatarClipUrls, avatarLargeUrl } from '../lib/avatarArt';
 import { loadBrezelbach, usePastry } from '../lib/brezelbachStore';
 import { pastryUrl } from './brezelbach/art';
@@ -223,7 +225,7 @@ export function RewardFx() {
               {card.stamp ?? '💌'}
             </span>
           ) : (
-            <img className={`kns-reward-icon${card.icon === 'gold' ? ' kns-reward-icon-gold' : ''}`} src={card.kind === 'quest' ? heraldUrl : card.icon === 'star' ? starUrl : pastryUrl(pastry)} alt="" draggable={false} />
+            <img className={`kns-reward-icon${card.icon === 'gold' ? ' kns-reward-icon-gold' : ''}`} src={card.kind === 'quest' ? heraldUrl : card.icon === 'star' ? (isStickerLook() ? stickerStarUrl : paintedStarUrl) : pastryUrl(pastry)} alt="" draggable={false} />
           )}
           {card.messenger && <Messenger emoji={card.messenger} />}
           <p className="kns-reward-title">{card.kind === 'praise' ? card.title : pastryText(card.title, pastry)}</p>

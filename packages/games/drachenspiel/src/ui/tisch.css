@@ -408,3 +408,71 @@
     transform-origin: 50% 0;
   }
 }
+
+/* Aussehen „Sticker“: dieselben Tische als Aufkleber. */
+:root[data-look='sticker'] .ds-arena.ds-arena,
+:root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay {
+  --ds-table: url('./tische-sticker/tisch-arena-quer.svg');
+}
+
+:root[data-look='sticker'] .ds-arena.ds-arena[data-theme='forest'],
+:root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='forest'] {
+  --ds-table: url('./tische-sticker/tisch-wald-quer.svg');
+}
+
+:root[data-look='sticker'] .ds-arena.ds-arena[data-theme='sea'],
+:root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='sea'] {
+  --ds-table: url('./tische-sticker/tisch-meer-quer.svg');
+}
+
+:root[data-look='sticker'] .ds-arena.ds-arena[data-theme='farm'],
+:root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='farm'] {
+  --ds-table: url('./tische-sticker/tisch-bauernhof-quer.svg');
+}
+
+:root[data-look='sticker'] .ds-arena.ds-arena[data-theme='bugs'],
+:root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='bugs'] {
+  --ds-table: url('./tische-sticker/tisch-krabbeltiere-quer.svg');
+}
+
+:root[data-look='sticker'] .ds-arena.ds-arena[data-theme='wild'],
+:root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='wild'] {
+  --ds-table: url('./tische-sticker/tisch-wildnis-quer.svg');
+}
+
+@media (orientation: portrait) {
+  :root[data-look='sticker'] .ds-arena.ds-arena,
+  :root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay {
+    --ds-table: url('./tische-sticker/tisch-arena-hoch.svg');
+  }
+
+  :root[data-look='sticker'] .ds-arena.ds-arena[data-theme='forest'],
+  :root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='forest'] {
+    --ds-table: url('./tische-sticker/tisch-wald-hoch.svg');
+  }
+
+  :root[data-look='sticker'] .ds-arena.ds-arena[data-theme='sea'],
+  :root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='sea'] {
+    --ds-table: url('./tische-sticker/tisch-meer-hoch.svg');
+  }
+
+  :root[data-look='sticker'] .ds-arena.ds-arena[data-theme='farm'],
+  :root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='farm'] {
+    --ds-table: url('./tische-sticker/tisch-bauernhof-hoch.svg');
+  }
+
+  :root[data-look='sticker'] .ds-arena.ds-arena[data-theme='bugs'],
+  :root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='bugs'] {
+    --ds-table: url('./tische-sticker/tisch-krabbeltiere-hoch.svg');
+  }
+
+  :root[data-look='sticker'] .ds-arena.ds-arena[data-theme='wild'],
+  :root[data-look='sticker'] .ds-phase-overlay.ds-phase-overlay[data-theme='wild'] {
+    --ds-table: url('./tische-sticker/tisch-wildnis-hoch.svg');
+  }
+
+  :root[data-look='sticker'] .ds-arena.ds-arena {
+    background-size: cover;
+    background-position: center center;
+  }
+}

@@ -2,7 +2,7 @@ import type { CrestSpec } from '@brett-und-blatt/engine';
 import { useId, type CSSProperties } from 'react';
 import { PlayerCrest } from '../crest/PlayerCrest';
 import { useCardCosmetics } from './CardCosmeticsContext';
-import { isPaintedCardBack, paintedCardBackUrl, type PaintedCardBackId } from './paintedBacks';
+import { isPaintedCardBack, shownCardBackUrl, type PaintedCardBackId } from './paintedBacks';
 
 export type CardBackId =
   | 'classic-red'
@@ -65,7 +65,7 @@ export function CardBack({
   const chosenDesign: CardBackId = design ?? cosmetics.cardBack ?? 'classic-red';
   const effectiveCrest = crest ?? cosmetics.crest ?? DEFAULT_CREST_SPEC;
   // Gemalte Rücken (#314) zeigen ihr Bild wie custom-media; fehlt die Datei, gilt classic-red.
-  const paintedUrl = isPaintedCardBack(chosenDesign) ? paintedCardBackUrl(chosenDesign) : undefined;
+  const paintedUrl = isPaintedCardBack(chosenDesign) ? shownCardBackUrl(chosenDesign) : undefined;
   const effectiveDesign: CardBackId = isPaintedCardBack(chosenDesign) && !paintedUrl ? 'classic-red' : chosenDesign;
   const effectiveCustomImage = paintedUrl ?? customImageUrl ?? cosmetics.customImageUrl;
 

@@ -1,4 +1,5 @@
 import { seasonFor, type Building, type BuildingId, type Pastry, type SeasonEvent } from '@brett-und-blatt/brezelbach';
+import { isStickerLook } from '@brett-und-blatt/ui';
 import type { ReactNode } from 'react';
 import { usePastry } from '../../lib/brezelbachStore';
 
@@ -15,10 +16,16 @@ import kingUrl from '../../../../../packages/games/marketplace/src/ui/figures/ki
 
 const FILES = import.meta.glob<string>('../../assets/brezelbach/*.webp', { eager: true, query: '?url', import: 'default' });
 const MUTSCHEL_FILES = import.meta.glob<string>('../../assets/mutschel/*.webp', { eager: true, query: '?url', import: 'default' });
+const STICKERS = import.meta.glob<string>('../../assets/sticker/brezelbach/*.svg', { eager: true, query: '?no-inline', import: 'default' });
+const MUTSCHEL_STICKERS = import.meta.glob<string>('../../assets/sticker/mutschel/*.svg', { eager: true, query: '?no-inline', import: 'default' });
 /** Reutlinger Mutschel (#2081): Bilder der Epochen und der Mutschel selbst unter `assets/mutschel/<name>.webp`. */
-export const mutschelUrl = (name: string): string | undefined => MUTSCHEL_FILES[`../../assets/mutschel/${name}.webp`];
+export const mutschelUrl = (name: string): string | undefined =>
+  (isStickerLook() ? MUTSCHEL_STICKERS[`../../assets/sticker/mutschel/${name}.svg`] : undefined) ?? MUTSCHEL_FILES[`../../assets/mutschel/${name}.webp`];
 
-const byName = new Map(Object.entries(FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url]));
+// Im Aussehen „Sticker“ steht statt des gemalten Bilds ein Aufkleber; gewählt wird beim Zeigen.
+const byName = {
+  get: (name: string): string | undefined => (isStickerLook() ? STICKERS[`../../assets/sticker/brezelbach/${name}.svg`] : undefined) ?? FILES[`../../assets/brezelbach/${name}.webp`],
+};
 
 /**
  * Bild des gewählten Klickgebäcks (#2215, Tabelle `PASTRIES`); in der Weihnachtssaison das eigene Bild, falls es eines gibt.
@@ -138,8 +145,8 @@ export function buildingArt(building: Building): ReactNode {
 
 /** Porträts der Bewohner (#836): neue unter `assets/brezelbach/bewohner/`, Ausrufer, Abt, Narr und König aus dem Marktplatz. */
 const RESIDENT_FILES = import.meta.glob<string>('../../assets/brezelbach/bewohner/*.webp', { eager: true, query: '?url', import: 'default' });
-const residentByName = new Map<string, string>([
-  ...Object.entries(RESIDENT_FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url] as [string, string]),
+const RESIDENT_STICKERS = import.meta.glob<string>('../../assets/sticker/brezelbach/bewohner/*.svg', { eager: true, query: '?no-inline', import: 'default' });
+const marketByName = new Map<string, string>([
   ['herald', heraldUrl],
   ['abbot', abbotUrl],
   ['jester', jesterUrl],
@@ -148,7 +155,10 @@ const residentByName = new Map<string, string>([
 
 /** Porträt eines Bewohners; ohne Bild das Emoji. */
 export function residentArt(id: string, emoji: string): ReactNode {
-  const src = residentByName.get(id);
+  const src =
+    (isStickerLook() ? RESIDENT_STICKERS[`../../assets/sticker/brezelbach/bewohner/${id}.svg`] : undefined) ??
+    RESIDENT_FILES[`../../assets/brezelbach/bewohner/${id}.webp`] ??
+    marketByName.get(id);
   return src ? <img className="bzb-resident-img" src={src} alt="" decoding="async" /> : <span className="bzb-art-emoji">{emoji}</span>;
 }
 
