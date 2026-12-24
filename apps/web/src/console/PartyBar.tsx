@@ -81,6 +81,16 @@ export function PartyBar() {
       )}
       {open && <PartyDialog onClose={() => setOpen(false)} />}
       <PartyMitkommen />
+      {state.voiceResumed && (
+        <KnsBanner
+          floating
+          tone="warning"
+          onClose={() => party.dismissVoiceResumed()}
+          action={<KnsButton onClick={() => party.leaveVoice()}>{t('voice.leave')}</KnsButton>}
+        >
+          <p>{t(state.voice.muted ? 'party.voiceResumedMuted' : 'party.voiceResumed')}</p>
+        </KnsBanner>
+      )}
       {offer && !inParty && (
         <KnsDialog
           title={t('party.offerTitle')}
