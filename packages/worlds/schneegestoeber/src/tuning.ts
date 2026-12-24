@@ -84,12 +84,12 @@ export interface StormStep {
   cold: number;
 }
 export const STORM_STEPS: readonly StormStep[] = [
-  { wait: 120, shrink: 90, diameter: 0.6, cold: 24 },
-  { wait: 80, shrink: 70, diameter: 0.35, cold: 18 },
-  { wait: 70, shrink: 60, diameter: 0.175, cold: 13 },
-  { wait: 60, shrink: 50, diameter: 0.075, cold: 9 },
-  { wait: 45, shrink: 45, diameter: 0.025, cold: 7 },
-  { wait: 30, shrink: 40, diameter: 0, cold: 5 },
+  { wait: 155, shrink: 55, diameter: 0.6, cold: 24 },
+  { wait: 110, shrink: 40, diameter: 0.35, cold: 18 },
+  { wait: 95, shrink: 35, diameter: 0.175, cold: 13 },
+  { wait: 80, shrink: 30, diameter: 0.075, cold: 9 },
+  { wait: 65, shrink: 25, diameter: 0.025, cold: 7 },
+  { wait: 45, shrink: 25, diameter: 0, cold: 5 },
 ];
 /** Radius vor dem ersten Zuziehen (Anteil der Kantenlänge, deckt die Ecken ab). */
 export const STORM_START_SHARE = 0.75;
@@ -306,12 +306,12 @@ const CLASSIC: ModeTune = {
 
 /** Kurze Runde: Zeiten für eine Schulpause, dafür kleinere Ausschnitte. Die ersten zwei Schritte sind draußen milder, weil im Gelände ein Umweg am Hang mehr Zeit kosten kann, als der Sturm lässt. */
 export const SHORT_STORM: readonly StormStep[] = [
-  { wait: 80, shrink: 60, diameter: 0.65, cold: 36 },
-  { wait: 45, shrink: 45, diameter: 0.35, cold: 24 },
-  { wait: 40, shrink: 35, diameter: 0.16, cold: 13 },
-  { wait: 40, shrink: 30, diameter: 0.07, cold: 9 },
-  { wait: 40, shrink: 30, diameter: 0.03, cold: 7 },
-  { wait: 35, shrink: 40, diameter: 0, cold: 5 },
+  { wait: 105, shrink: 35, diameter: 0.65, cold: 36 },
+  { wait: 65, shrink: 25, diameter: 0.35, cold: 24 },
+  { wait: 55, shrink: 20, diameter: 0.16, cold: 13 },
+  { wait: 50, shrink: 20, diameter: 0.07, cold: 9 },
+  { wait: 50, shrink: 20, diameter: 0.03, cold: 7 },
+  { wait: 50, shrink: 25, diameter: 0, cold: 5 },
 ];
 export const shortSection = (slots: number): Section => (slots <= 16 ? { size: 1100, places: 2 } : { size: 1500, places: 3 });
 
