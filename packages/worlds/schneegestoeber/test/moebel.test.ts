@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FIGURE_RADIUS, blockedAt, buildingsOf, createRound, floorAt, heightAt, withBuilding, type KitId, type MapSpec } from '../src';
 import { moveStep } from '../src/sim';
+import { WALK_SPEED } from '../src/tuning';
 
 /*
  * Möbel und Mauern lassen keine Taschen: Von jeder Stelle, an der eine Figur stehen kann, kommt sie nach draußen. Eine Lücke, die genau
@@ -29,7 +30,8 @@ function traps(kit: KitId): string[] {
   const keyOf = (p: Spot) => `${Math.round(p.x / GRID)}/${Math.round(p.z / GRID)}/${Math.round(p.y * 4)}`;
   const outside = (p: Spot) => p.x < b.x0 - 0.8 || p.x > b.x1 + 0.8 || p.z < b.z0 - 0.8 || p.z > b.z1 + 0.8;
   const next = (p: Spot, move: { x: number; z: number }): Spot => {
-    const f = { ...base, ...p, state: 'up' as const, bar: [] };
+    // Schon im Lauf: Aus dem Stand käme ein Schritt wegen des Anlaufs kaum eine Rasterzelle weit.
+    const f = { ...base, ...p, state: 'up' as const, bar: [], motion: { vx: move.x * WALK_SPEED, vy: 0, vz: move.z * WALK_SPEED } };
     moveStep(s, f, { move });
     return { x: f.x, y: f.y, z: f.z };
   };
@@ -79,5 +81,6 @@ function traps(kit: KitId): string[] {
 describe('Möbel und Mauern', () => {
   it.each(['huette', 'scheune', 'fachwerk', 'turm', 'ruine', 'hoehle', 'wasserfall', 'gasthof', 'haeusle', 'burgrest', 'pferch', 'schloss', 'quelle'] as const)('%s: nirgends sitzt eine Figur fest', (kit) => {
     expect(traps(kit).slice(0, 12)).toEqual([]);
-  });
+    // Das Schloss hat die meisten Stellen; jeder Schritt läuft durch den Bewegungskern.
+  }, 240_000);
 });
