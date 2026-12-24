@@ -38,8 +38,9 @@ const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_A
 const PROMPT_PAD: Readonly<Record<string, string>> = { Absprung: 'A', Karte: 'Select', Fertig: 'Kreuz hoch' };
 /** Dasselbe mit der Brille. */
 const PROMPT_VR: Readonly<Record<string, string>> = { Absprung: 'A', Fertig: 'X' };
-/** Kurzanleitung beim Aufsetzen der Brille (ms). */
-const VR_HINT_MS = 14_000;
+/** Kurzanleitung auf der Tafel: an Bord und so lange (ms) nach dem Aufsetzen der Brille. */
+const VR_HELP_MS = 14_000;
+const VR_HELP = ['Rechts halten: Ball nehmen', 'Schwingen, loslassen: Wurf', 'Links Abzug benutzt, X formt', 'B fängt, Y öffnet den Beutel'];
 /** Beim Lenken: absteigen und zeigen. */
 const LEGEND_DRIVE: readonly ActionId[] = [HUD_ACTIONS.use, HUD_ACTIONS.ping, HUD_ACTIONS.map];
 /** Eingeschneit oder als Eule geht nur noch das: wechseln und zeigen. */
@@ -91,6 +92,7 @@ export function Play(p: PlayProps) {
   const [hidden, setHidden] = useState(false);
   const worn = useWorldVrPresenting(p.vr);
   const vrReady = useWorldVrSupported();
+  const [help, setHelp] = useState(false);
   const [vrLoco, setVrLoco] = useVrLocomotionSettings();
   const stage = useRef<HTMLDivElement>(null);
   const flying = me?.state === 'ship' || me?.state === 'gliding';
@@ -148,9 +150,10 @@ export function Play(p: PlayProps) {
   }, [vrReady]);
   useEffect(() => {
     if (!worn) return;
-    push('Wurf: Abzug oder Griff rechts halten, schwingen, loslassen.', 'info', VR_HINT_MS);
-    push('Abzug links benutzt, X formt, B fängt, Y öffnet den Beutel.', 'info', VR_HINT_MS);
-  }, [worn, push]);
+    setHelp(true);
+    const id = window.setTimeout(() => setHelp(false), VR_HELP_MS);
+    return () => window.clearTimeout(id);
+  }, [worn]);
   // Zur Aufstellung oder aus der Welt: Die Szene verschwindet, also endet auch die Sitzung.
   useEffect(() => () => exitWorldVr(p.vr), [p.vr]);
   const { onPause } = p;
@@ -258,7 +261,7 @@ export function Play(p: PlayProps) {
         { id: 'baelle', label: 'Bälle', value: me.balls, max: T.BAG_MAX },
         ...(ring ? [{ id: 'ring', label: ring.word, value: Math.round(Math.min(1, Math.max(0, ring.share)) * 10), max: 10 }] : []),
       ] : [],
-      notes: [...(me?.clothing ? [`Kleidung fängt noch ${me.clothing} ab`] : []), ...mates.map((m) => `${mateName(m, p.roster)}: ${mateText(m, false)}`)],
+      notes: me?.state === 'ship' || (help && me?.state === 'up') ? VR_HELP : [...(me?.clothing ? [`Kleidung fängt noch ${me.clothing} ab`] : []), ...mates.map((m) => `${mateName(m, p.roster)}: ${mateText(m, false)}`)],
       feed: lines,
     },
     bag: result

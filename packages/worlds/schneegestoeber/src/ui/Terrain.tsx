@@ -127,7 +127,7 @@ export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; sto
     };
   }, [map]);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, gl }) => {
     const [all, own] = [tiles.current, sheet.current];
     if (!own) return;
     const build = (t: TileKey): boolean => {
@@ -153,7 +153,7 @@ export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; sto
       const tile = all.get(name)!;
       shown.add(name);
       // Mit der Brille dreht sich der Kopf schneller, als gezeichnet wird: Was nah ist, bleibt immer liegen, sonst reißt am Rand ein Loch auf.
-      if (frustum.intersectsBox(tile.box) || (store.inside && tile.box.distanceToPoint(camera.position) < VR_KEEP)) list.push(tile);
+      if (frustum.intersectsBox(tile.box) || (gl.xr.isPresenting && tile.box.distanceToPoint(camera.position) < VR_KEEP)) list.push(tile);
       if (all.size > KEEP) {
         // Zuletzt Gezeigtes ans Ende: vorn stehen dann die Kacheln, die weg dürfen.
         all.delete(name);

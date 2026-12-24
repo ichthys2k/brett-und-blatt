@@ -39,7 +39,9 @@ export interface VrProps {
 }
 
 /** Radius des Balls in der Hand (m), etwas kleiner als im Flug, damit er nicht die Sicht nimmt. */
-const HELD = 0.075;
+const HELD = 0.055;
+/** So weit (m) vor dem Griff liegt er, also auf den Fingern. */
+const HELD_AHEAD = 0.08;
 const THROW_HAND = 'right' as const;
 
 function HandBall({ vr, walk, rig, store, controller, busy }: Pick<VrProps, 'vr' | 'walk' | 'rig'> & { store: ClientStore; controller: Controller; busy: RefObject<boolean> }) {
@@ -73,7 +75,8 @@ function HandBall({ vr, walk, rig, store, controller, busy }: Pick<VrProps, 'vr'
     if (event) act(event, straight, session);
     if (!hand.holding || !world || !controller.ballReady()) return;
     // Der Ball liegt in der Hand; die Punkte zeigen, wohin er ohne Schwung flöge.
-    mesh.position.set(...world.origin);
+    const [o, d] = [world.origin, world.dir];
+    mesh.position.set(o[0] + d[0] * HELD_AHEAD, o[1] + d[1] * HELD_AHEAD, o[2] + d[2] * HELD_AHEAD);
     mesh.visible = true;
     if (hand.holding === 'trigger') controller.handAim = straight;
   });

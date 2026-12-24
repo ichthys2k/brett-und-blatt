@@ -739,6 +739,28 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Läuft die Leitung in einem verborgenen Reiter, bremst der Browser ihre Uhr (wie bisher).
 - Squads folgen der Beitrittsreihenfolge im Raum; eine Vermittlung von Fremden in gemeinsame Squads gibt es nicht (entschieden am 22.12.2026: nur Freunde, freie Plätze füllen Bots).
 
+## Mit der VR-Brille (24.12.2026)
+
+Einstieg: Runde in 2D aufstellen und starten, dann Weltmenü → Ansicht → „In VR betreten“. Man steht als eigene Figur in der Welt; eine neue Runde lässt die Sitzung laufen, „Zur Aufstellung“ und das Verlassen der Welt beenden sie. Regeln, Balance und Netzprotokoll sind unverändert: Aus der Brille kommt derselbe Wurf (Richtung, Steigung, Stärke) wie vom Bildschirm.
+
+| Controller | Wirkung |
+| --- | --- |
+| Stick links | laufen, im Gleitflug und auf dem Schlitten lenken; drücken: feste Sätze |
+| Stick rechts | links/rechts drehen (Schritte von 30°, auf Wunsch weich); hoch/runter durch die Leiste blättern, drücken nimmt den Platz |
+| Abzug oder Griff rechts | halten nimmt einen Ball, im Schwung loslassen wirft ihn |
+| Abzug rechts, ruhig losgelassen | gerader Wurf mit voller Kraft entlang des Strahls (die Punkte zeigen die Bahn) |
+| Griff rechts, ruhig losgelassen | Ball zurückstecken |
+| Abzug links | benutzen: aufheben, auftauen, einlösen, auf- und absteigen; als Eule das nächste Mitglied |
+| Griff links | zeigen |
+| A / B / X / Y | Absprung / fangen / formen / Beutel |
+
+- **Wurf aus der Hand** (`src/brille.ts`, reine Rechnung mit `test/brille.test.ts`): schnellste Bewegung der Hand in den letzten 0,15 s, gemessen im Raum der Brille, damit Laufen und Drehen nicht mitzählen. Unter 1,5 m/s ist es kein Schwung, ab 6 m/s volle Kraft.
+- **Bequemlichkeit:** Nichts dreht oder kippt den Blick, auch nicht beim Lenken des Schlittens; im Gleitflug und auf dem Schlitten dunkeln die Ränder ab (abschaltbar), weite Sprünge werden kurz überblendet. Als Eule schwebt man 8 m hinter dem Mitglied.
+- **Tafeln** (`SNOW_HUD.panels`): rechts Sturm, Wärme, Bälle, Fortschritt, Squad und Meldungen; links die Karte, eine Stelle mit dem Strahl wählt Absprungziel, Flugrichtung oder Marke; Beutel, Sätze und Ergebnis als Fenster, die Leiste am Unterarm. Nichts ist kopffest; bei schneller Fahrt fahren die Tafeln mit den Füßen mit.
+- **Last im Quest-3-Nachbau** (`node scripts/welt-vr-messung.mjs schneegestoeber`, dazu die Orte von Achalm und Lichtenstein von Hand): je Auge 25 bis 57 Zeichenaufrufe und 48 000 bis 111 000 Dreiecke (höchster Wert im Gleitflug), HUD höchstens 5 Aufrufe und 24 Dreiecke. Die Sichtweiten mussten nicht kleiner werden.
+
+Grenzen: nicht auf einer echten Brille gespielt; ob Schwung, Kraft und Gleitflug sich gut anfühlen, zeigt erst der Test. Geworfen wird immer mit rechts. Wie in den anderen Welten steht der Kopf stets über den Füßen der Figur: Sich vorbeugen oder im Zimmer gehen versetzt sie nicht. Handtracking ohne Controller geht nicht. Gemeinsame Runden über den Raum sind mit der Brille nicht erprobt.
+
 ## Offene Punkte nach S2
 
 - Noch nicht mit mehreren Menschen an echten Geräten gespielt; die Online-Probe lief mit zwei Browsern auf einem Rechner (privat und offen, samt Übergabe).
@@ -748,5 +770,5 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Allein gibt es nach dem Ausscheiden niemanden zum Mitfliegen; die Karte bietet „Neue Runde“ oder „Zur Aufstellung“.
 - Auf dem kleinsten Handy (360 × 640) mit doppelter Schrift und auf sehr niedriger Bühne (300 px) liegen die Meldungen über anderen Zonen (`softWidgets`).
 - Unter 390 px Höhe quer (gemessen 667 × 375) wird die Bühne neben den Kopfleisten der Seite zu niedrig: Die Minikarte fehlt, die Karte öffnet dann nur das Weltmenü. Im Vollbild ist mehr Platz.
-- Keine VR-Ansicht; Leistung auf echten Handys nicht gemessen.
+- VR ist nur im Quest-Nachbau geprüft (siehe „Mit der VR-Brille“); Leistung auf echten Handys nicht gemessen.
 - Bots nutzen Sprungfeder, Wandbausatz, Ballonschleuder und Zeig-Zeichen nicht gezielt; auf der Graukarte ist Wegfindung einfaches Ausweichen.

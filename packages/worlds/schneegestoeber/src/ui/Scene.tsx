@@ -851,7 +851,7 @@ const FOV = 62;
 const NEAR_PLANE = 0.3;
 const NEAR_PLANE_VR = 0.1;
 /** Als Eule schwebt man mit der Brille so weit (m) hinter und über dem Mitglied. */
-const OWL = [6, 3] as const;
+const OWL = [8, 1.5] as const;
 
 /** Mit der Brille: Man steht als Figur in der Welt. Nichts dreht oder kippt den Blick, nur der Fußpunkt wandert. */
 function useHeadset(store: ClientStore, controller: Controller, map: MapSpec, vr: SnowVr, shade: RefObject<number | null>) {
