@@ -1,7 +1,8 @@
+import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
-import { Suspense, lazy, useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useState, useRef } from 'react';
 import { GAME_SERVER, createRoom } from '../../lib/online';
 import { navigate, paths } from '../../lib/router';
 import { party } from '../../lib/party';
@@ -72,6 +73,8 @@ export function ConsoleGolf({ code }: { code?: string }) {
 }
 
 function SoloGolf({ roomMenu }: { roomMenu: WorldMenuSection[] }) {
+  const shell = useRef<HTMLDivElement>(null);
+  useVollbildMaus(shell, { fangErlaubt: false });
   const [webgl] = useState(() => canUseWebGL());
   const [index, setIndex] = useState(0);
   const [scores, setScores] = useState<number[]>([]);
@@ -144,7 +147,7 @@ function SoloGolf({ roomMenu }: { roomMenu: WorldMenuSection[] }) {
 
   return (
     <ConsoleFrame tab={null}>
-      <div className="spw-shell" data-minigolf>
+      <div ref={shell} className="spw-shell" data-minigolf>
         <div className="spw-viewport">
           <WorldMenu title="Minigolf" onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} fixed />
           <PeopleBand {...people} fixed />

@@ -2144,7 +2144,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   };
 
   return (
-    <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', background: '#bfe3f2' }}>
+    <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ background: '#bfe3f2' }}>
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={[1, typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 1.5 : 2]} gl={{ antialias: true }}>
         <Szene
           onMeldung={push}

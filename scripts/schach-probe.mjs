@@ -60,6 +60,8 @@ async function waitFor3D(page) {
     return figures > 0;
   }, null, { timeout: 40_000 });
   await page.waitForTimeout(1500);
+  // 3D füllt von selbst die Seite (24.12.2026): für die Prüfungen erst verkleinern.
+  await page.locator('.s3d-wrap[data-fullscreen="1"] .s3d-fullscreen').click({ timeout: 5000 }).catch(() => {});
 }
 const pointOn = (page, square, y) =>
   page.evaluate(([name, height]) => {

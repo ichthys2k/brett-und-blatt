@@ -5589,3 +5589,31 @@
   flex-direction: column;
   gap: calc(1 * var(--kns-u));
 }
+
+/*
+ * 3D-Welten: nur das Spiel, ohne Rahmen (Cornelius 24.12.2026). Die Bühne liegt über der ganzen Seite, mit oder ohne
+ * Browser-Vollbild; Vorräume (Lobby) behalten den Rahmen. Unter Fenstern (60), Meldungen (50) und Turnier-Band (40).
+ */
+:root[data-shell='console']
+  :is(.kzl-shell, .b3d-shell, .gpf-shell, .sfv-shell, .spw-shell, .rmp-shell, .mutschelbach-stage,
+    .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run']) {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+:root[data-shell='console']:has(
+    :is(.kzl-shell, .b3d-shell, .gpf-shell, .sfv-shell, .spw-shell, .rmp-shell, .mutschelbach-stage,
+      .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run'])
+  )
+  :is(.kns-bar, .kns-subbar, .kns-nav, .kns-world-return) {
+  display: none;
+}

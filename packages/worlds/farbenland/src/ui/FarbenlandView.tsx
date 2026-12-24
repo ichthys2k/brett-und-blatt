@@ -1,3 +1,4 @@
+import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ResultCard, modalOpen, useStratForm, type PeopleBandProps, type WorldMenuItem, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { dismissAlert, expireAlerts, pushAlert, type AlertTone, type DeckCommand, type HudAlert } from '@brett-und-blatt/hud/light';
 import { BOT_LEVELS, BOT_LEVEL_NAMES, TEAM_INFO, TEAM_PHRASES, busiestSpot, type PingKind } from '@brett-und-blatt/strategie/light';
@@ -70,6 +71,7 @@ export function FarbenlandView(props: FarbenlandViewProps) {
   const { code, roomState = null, connection = null, iceServerUrl = null, forceFallback = false, onBack, onSound, overlayOpen = false } = props;
   const online = Boolean(code) && Boolean(connection);
   const shell = useRef<HTMLDivElement>(null);
+  useVollbildMaus(shell, { fangErlaubt: false });
   const form = useStratForm(shell);
   const phone = form !== 'desktop';
   const [touch, setTouch] = useState(coarse);
