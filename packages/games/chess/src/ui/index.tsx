@@ -4,6 +4,7 @@ import { pieceImage } from './bilder';
 import { Chess, type Move, type Square } from 'chess.js';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { describeMove } from '../describe';
+import { lessonSets } from '../lessons';
 import { START_FEN, toPgn, type BoardMove, type ChessMove, type ChessState, type Promotion } from '../rules';
 import { SandboxSetup } from './SandboxSetup';
 import { getCheckWarning, type CheckWarning } from './checkWarning';
@@ -175,7 +176,7 @@ interface Fly {
   to: { x: number; y: number };
 }
 
-function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: anyHint, seatNames }: BoardProps<ChessState, ChessMove>) {
+function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: anyHint, seatNames, practice }: BoardProps<ChessState, ChessMove>) {
   // Remis-Züge haben kein Feld; das Brett kennt nur Brettzüge.
   const legalMoves = allMoves.filter((m): m is BoardMove => m.type === 'move');
   const hint = anyHint?.type === 'move' ? anyHint : null;
@@ -507,7 +508,8 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
       </button>
     </div>
   ) : null;
-  const drawBar = !reviewing && (
+  // In einer Lektion (#2384) gibt es kein Remis anzubieten.
+  const drawBar = !reviewing && !practice && (
     <DrawOfferBar
       offer={view.drawOffer}
       legalMoves={allMoves}
@@ -892,6 +894,7 @@ export const gameUi: GameUi<ChessState, ChessMove> = {
   /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
   keys: [{ keys: '← →', label: 'Partie nachspielen (Rückschau)' }, { keys: 'Esc', label: 'Rückschau beenden' }],
   Board,
+  lessons: lessonSets,
   SetupExtra: SandboxSetup,
   SeatSymbol,
   sounds: {

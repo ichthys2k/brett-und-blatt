@@ -77,3 +77,4 @@ export * from './order';
 export * from './lead';
 export * from './own-words';
 export * from './shared-goal';
+export * from './lesson';

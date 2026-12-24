@@ -86,8 +86,10 @@ import { landschaftAn, landschaftenFuer } from '../landschaften';
 import { baueBiome } from '../biome';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
+import { bambusWegDistance, haengeHoehe, haengeTeile } from '../bambus';
 import { begrenze } from '../ferne';
 import { FernLand } from './FernLand';
+import { Nebelschwaden } from './Nebelschwaden';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
@@ -244,6 +246,7 @@ function seedOf(id: string): number {
 /** Bis hierher (Meter) wird der nächste Tisch verbunden und in 3D gezeigt; erst weiter weg wieder getrennt. */
 const TISCH_NAH = 8;
 const TISCH_NAH_WEG = 10;
+const HAENGE_TEILE = haengeTeile();
 /** Bis hierher sieht man an anderen Tischen Sitzende und eine flache Spielfläche (höchstens `TISCH_FERN_MAX` Tische). */
 const TISCH_FERN = 25;
 const TISCH_FERN_MAX = 3;
@@ -693,7 +696,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       stadtFokus.current.pos[1] = s.pos[1];
       stadtFokus.current.pos[2] = s.pos[2];
     }
-    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? 'Vor den Toren');
+    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : 'Vor den Toren'));
     let tor: TorNah | null = null;
     if (dort) {
       if (Math.hypot(dort.ausgang[0] - s.pos[0], dort.ausgang[1] - s.pos[2]) <= TOR_REICHWEITE) {
@@ -787,7 +790,13 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
             ? nebenKollision!.blockedAt(x, z, 0.2, y) || (dort.decke !== undefined && y > dort.decke - KAMERA_UNTER_DECKE)
             : welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y),
         // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
-        ground: (x, z) => (dort ? 0 : taucht ? welt.relief.y(x, z) : Math.max(schwimmt ? welt.relief.y(x, z) : standHoehe(welt.relief, x, z), WASSER_Y)),
+        ground: (x, z) => {
+          if (dort) return 0;
+          // Unter einer Hängebrücke zählt der Boden der Schlucht, nicht das Deck darüber.
+          const deck = haengeHoehe(x, z);
+          if (taucht || schwimmt || (deck !== null && s.pos[1] < deck - 2)) return Math.max(welt.relief.y(x, z), taucht ? -Infinity : WASSER_Y);
+          return Math.max(standHoehe(welt.relief, x, z), WASSER_Y);
+        },
       });
       // Beim Tauchen und beim Schwimmen nahe der Brücke geht die Kamera tief mit, sonst verdeckt Wasser oder Steg die Figur.
       // In der Ich-Ansicht bleibt die Kamera am Auge (sonst blickte sie senkrecht nach unten).
@@ -936,7 +945,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         )}
         <KenneyMerged placements={aueTeile} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
         {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
-        <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={amHandy ? HANDY_FERN.zelleKlein : sicht.zelleAue} />
+        <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={amHandy ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={amHandy} />
+        <KenneyMerged placements={HAENGE_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
+        <Nebelschwaden />
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}

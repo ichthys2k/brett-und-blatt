@@ -185,3 +185,11 @@ Schalter `blatt-abgabe`, für alle aus, Probe nur mit einer Testklasse (`FREIGAB
 ## Geprüft: Schnelleingabe eigener Wörter (#2346, 23.12.2026)
 
 Beim Aufbau lassen sich eigene Wörter eintippen (Galgenmännchen, Verboten!, Wer bin ich?, Bingo, Kategorien-Sprint, Mehrheitsfrage). Das ist Freitext und erreicht deshalb nie Fremde: nur lokal und in privaten Räumen. Der Server lehnt die Option in öffentlich gelisteten Räumen, Taverne, Dorf und Turnierpartien ab, ein Raum mit eigenen Wörtern lässt sich nicht öffentlich stellen, erscheint in keiner Raumliste und startet nicht unter Fremden (`packages/online/src/room.ts`, Test in `packages/online/test/room.test.ts`). Die Liste geht an keinen Client zurück (nur die Anzahl); im Spiel sehen die Mitspielenden nur die Wörter, die das Spiel gerade aufdeckt. Gespeichert wird sie nur im Raumstand, solange der Raum besteht. Keine neue Freigabe, kein Schalter.
+
+## Geprüft: „Mit anderen spielen“ und Freunde einladen (23.12.2026)
+
+„Mit anderen spielen“ setzt an einen Tisch aus der öffentlichen Liste oder eröffnet dort einen; Regeln wie bei jedem öffentlichen Tisch (keine Sprache, kein Freitext). Tische mit abweichenden Einstellungen oder eigenem Lernstoff werden übersprungen. Die Einladung steht nur im verschlüsselten Zettel an einen gegenseitigen Freund: Raumcode, Spiel-id, Zeit; die Meldung ist ein fester Satz. Sie gilt 15 Minuten. Kein eigener `FREIGABEN`-Schalter.
+- [x] Freitext, Sprache, Bilder für Fremde? **Nein.**
+- [x] Abschaltbar? Die Einladung lässt sich wegklicken; wer nicht eingeladen werden will, entfernt den Freund. Einen Schalter nur für Einladungen gibt es nicht.
+- [x] Personenbezogenes am Server? **Nein** (nur unlesbarer Zettel wie bisher). Kein Push.
+- [x] Ratenbegrenzung? Je Freund eine Einladung je Tisch in 15 Minuten (Gerät).

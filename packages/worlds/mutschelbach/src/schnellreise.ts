@@ -1,5 +1,7 @@
 import type { MinimapArea } from '@brett-und-blatt/hud';
 import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/hud/light';
+import { AUSSICHT, BAMBUS_GEBIET, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT } from './bambus';
+import { TEEHAUS } from './biome/bambusberge';
 import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
 import { LANDSCHAFTEN } from './landschaften';
 import { nebenweltAn, type NebenTor, type Nebenwelt, type NebenweltId } from './nebenwelt/index';
@@ -58,7 +60,7 @@ export const KARTE_ORTE: readonly MinimapPoint[] = ORTE.map((o) => ({
   z: o.z,
 }));
 
-export type BlattId = 'stadt' | 'umland' | 'fern' | NebenweltId;
+export type BlattId = 'stadt' | 'umland' | 'fern' | 'bambus' | NebenweltId;
 
 export interface KartenBlatt {
   id: BlattId;
@@ -108,6 +110,43 @@ export const FERNPLAN: KartenBlatt = {
   ],
 };
 
+/** Karte der Bambusberge (#2385): Wege, Schlucht, Brücken und Orte; quadratisch um das Gebiet. */
+const B = BAMBUS_GEBIET;
+const B_KANTE = Math.max(B.x1 - B.x0, B.z1 - B.z0);
+const B_X = (B.x0 + B.x1 - B_KANTE) / 2;
+
+export const BAMBUSPLAN: KartenBlatt = {
+  id: 'bambus',
+  titel: 'Bambusberge',
+  kurz: 'Bambus',
+  hinweis: 'Grün: Bambusberge, grau: Nebelschlucht, braun: Wege und Brücken. Kreuz: Teehaus und Aussicht, Stern: deine Party.',
+  grenzen: { minX: B_X, maxX: B_X + B_KANTE, minZ: B.z0, maxZ: B.z1 },
+  gebiete: [
+    { ...B, color: '#8fbc72', name: 'Bambusberge' },
+    { x0: SCHLUCHT.x - SCHLUCHT.kante, z0: SCHLUCHT.z0, x1: SCHLUCHT.x + SCHLUCHT.kante, z1: SCHLUCHT.z1, color: '#7f8a86', name: 'Nebelschlucht' },
+    // Die Wege in kurzen Stücken: Die Karte kennt nur Rechtecke.
+    ...BAMBUSWEGE.flatMap((weg) =>
+      weg.slice(1).flatMap(([x, z], i) => {
+        const [vx, vz] = weg[i]!;
+        const n = Math.ceil(Math.hypot(x - vx, z - vz) / 14);
+        return Array.from({ length: n }, (_, k) => {
+          const px = vx + ((x - vx) * (k + 0.5)) / n;
+          const pz = vz + ((z - vz) * (k + 0.5)) / n;
+          return { x0: px - 8, z0: pz - 8, x1: px + 8, z1: pz + 8, color: '#a0743c', name: 'Weg' };
+        }).filter((r) => r.x1 <= B.x1);
+      }),
+    ),
+    ...HAENGEBRUECKEN.map((z) => ({ x0: SCHLUCHT.x - HB.lang, z0: z - 6, x1: SCHLUCHT.x + HB.lang, z1: z + 6, color: '#6b4a26', name: 'Hängebrücke' })),
+  ],
+  orte: [
+    { id: 'bambus-teehaus', kind: 'target', x: TEEHAUS.x, z: TEEHAUS.z },
+    { id: 'bambus-aussicht', kind: 'target', x: AUSSICHT.x, z: AUSSICHT.z },
+  ],
+};
+
+/** Welches Blatt gilt im fernen Land? */
+const fernBlatt = (x: number, z: number): 'fern' | 'bambus' => (x < BAMBUS_GEBIET.x1 && z >= BAMBUS_GEBIET.z0 && z <= BAMBUS_GEBIET.z1 ? 'bambus' : 'fern');
+
 /** Ausschnitt des Umlands: von der alten Buche bis zur Achalm. */
 const UMLAND_GRENZEN: MinimapBounds = { minX: -500, maxX: 660, minZ: -370, maxZ: 790 };
 
@@ -148,14 +187,14 @@ function nebenPlan(n: Nebenwelt): KartenBlatt {
 export function blattFuer(x: number, z: number, tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt {
   const neben = nebenweltAn(x, z);
   if (neben) return nebenPlan(neben);
-  if (inFerne(x, z)) return FERNPLAN;
+  if (inFerne(x, z)) return fernBlatt(x, z) === 'bambus' ? BAMBUSPLAN : FERNPLAN;
   return Math.max(Math.abs(x), Math.abs(z)) <= KARTE_GRENZEN.maxX ? STADTPLAN : umlandPlan(tore);
 }
 
 /** Blätter zur Wahl im Kartenfenster: Stadt, Umland, Savanne und, falls man dort ist, die Nebenwelt. */
 export function kartenBlaetter(x: number, z: number, tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt[] {
   const neben = nebenweltAn(x, z);
-  return [...(neben ? [nebenPlan(neben)] : []), STADTPLAN, umlandPlan(tore), FERNPLAN];
+  return [...(neben ? [nebenPlan(neben)] : []), STADTPLAN, umlandPlan(tore), FERNPLAN, BAMBUSPLAN];
 }
 
 /** Steht `p` auf diesem Blatt? Auf dem Stadtplan bleiben Ferne am Rand sichtbar. */
@@ -163,7 +202,7 @@ function aufBlatt(blatt: KartenBlatt, p: readonly [number, number]): boolean {
   const neben = nebenweltAn(p[0], p[1]);
   if (neben) return neben.id === blatt.id;
   if (blatt.id === 'stadt') return true;
-  return blatt.id === (inFerne(p[0], p[1]) ? 'fern' : 'umland');
+  return blatt.id === (inFerne(p[0], p[1]) ? fernBlatt(p[0], p[1]) : 'umland');
 }
 
 /** Alle Punkte: feste Orte, Mitspieler und die eigene Figur (zuletzt, wird obenauf gezeichnet). */
