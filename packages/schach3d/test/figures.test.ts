@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { MONSTER_SET, baseOffset, sideColor, sideKey, tintMaterials } from '../src/figures';
+import { FABLE_SET, baseOffset, sideColor, sideKey, tintMaterials } from '../src/figures';
 
 describe('Figurensätze (#1425)', () => {
   it('nimmt einen oder mehrere Materialnamen für die Seitenfarbe', () => {
-    expect(tintMaterials(MONSTER_SET)).toEqual(['Atlas']);
+    expect(tintMaterials({ tintMaterial: 'Atlas' })).toEqual(['Atlas']);
     expect(tintMaterials({ tintMaterial: ['Gewand', 'Sockel'] })).toEqual(['Gewand', 'Sockel']);
   });
 
@@ -28,12 +28,12 @@ describe('Figurensätze (#1425)', () => {
 
 describe('Fabeltiere (#1425)', () => {
   it('färbt nur Gewand und Sockel und bringt den eigenen Sockel mit', async () => {
-    const { FABLE_SET, figureSetById, FIGURE_SETS } = await import('../src/figures');
+    const { figureSetById, FIGURE_SETS } = await import('../src/figures');
     expect(tintMaterials(FABLE_SET)).toEqual(['Gewand']);
     expect(FABLE_SET.baseMaterial).toBe('Sockel');
     expect(FABLE_SET.ownBase).toBe('Sockel');
     expect(figureSetById('fabel')).toBe(FABLE_SET);
-    expect(figureSetById('gibt-es-nicht')).toBe(MONSTER_SET);
-    expect(Object.keys(FIGURE_SETS)).toEqual(['monster', 'fabel']);
+    expect(figureSetById('gibt-es-nicht')).toBe(FABLE_SET);
+    expect(Object.keys(FIGURE_SETS)).toEqual(['fabel']);
   });
 });
