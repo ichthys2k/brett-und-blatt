@@ -87,6 +87,7 @@ import { baueBiome } from '../biome';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
 import { bambusWegDistance, haengeHoehe, haengeTeile } from '../bambus';
+import { REGEN_GEBIET, SCHAUER_WIRKUNG, schauerAktiv, urwaldDeck, urwaldTeile, urwaldWegDistance } from '../regenwald';
 import { begrenze } from '../ferne';
 import { FernLand } from './FernLand';
 import { Nebelschwaden } from './Nebelschwaden';
@@ -116,7 +117,7 @@ import { SPAWN, WELT_ID } from '../spec';
 import { Gelaende } from './Gelaende';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
-import { HANDY_FERN, HANDY_SICHT, handyTeile } from '../sicht';
+import { HANDY_FERN, HANDY_SICHT, REGEN_GELAENDE, handyTeile } from '../sicht';
 import { SICHT, SICHT_FERN, ortTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen. */
@@ -245,6 +246,8 @@ function seedOf(id: string): number {
 const TISCH_NAH = 8;
 const TISCH_NAH_WEG = 10;
 const HAENGE_TEILE = haengeTeile();
+const URWALD_TEILE = urwaldTeile();
+const SCHAUER = { ...SCHAUER_WIRKUNG, p: [...SCHAUER_WIRKUNG.p] as [number, number, number] };
 /** Bis hierher sieht man an anderen Tischen Sitzende und eine flache Spielfläche (höchstens `TISCH_FERN_MAX` Tische). */
 const TISCH_FERN = 25;
 const TISCH_FERN_MAX = 3;
@@ -415,6 +418,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const aueTeile = useMemo(() => [...auen.teile, ...plaetze.teile, ...biome.klein], [auen, plaetze, biome]);
   const zierWesen = useMemo(() => [...auen.wesen, ...biome.wesen], [auen, biome]);
   const zierWirkungen = useMemo(() => [...auen.wirkungen, ...biome.wirkungen], [auen, biome]);
+  // Gelegentlicher Schauer über dem Regenwald (#2392): nur dort, nur zum Sehen und Hören, nach der gemeinsamen Uhr.
+  const [schauer, setSchauer] = useState(false);
+  useEffect(() => {
+    const pruefe = () => setSchauer(schauerAktiv(Date.now()) && state.current.pos[0] > SCHAUER_WIRKUNG.p[0] - SCHAUER_WIRKUNG.r && state.current.pos[2] > 1900);
+    pruefe();
+    const takt = window.setInterval(pruefe, 1000);
+    return () => window.clearInterval(takt);
+  }, []);
   const damm = useMemo(() => (plaetze.orte.some((o) => o.id === 'biberdamm') ? dammTeile(dammStufe) : []), [plaetze, dammStufe]);
   const auenOrtRef = useRef<AuenOrtId | null>(null);
   const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
@@ -430,7 +441,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Am Handy steht Gepflanztes in eigenen Schichten mit kürzerer Sicht.
   const handy = useMemo(() => (amHandy ? handyTeile([...nah, ...biome.gross]) : null), [amHandy, nah, biome]);
   const fernWeite = amHandy ? HANDY_FERN : vr.presenting ? SICHT_FERN.vr : SICHT_FERN.bildschirm;
-  const gelaendeWeite = useCallback((_x: number, z: number) => (amHandy && z > HANDY_FERN.abZ ? HANDY_FERN.gelaende : sicht.gelaende), [amHandy, sicht.gelaende]);
+  const gelaendeWeite = useCallback(
+    (x: number, z: number) => {
+      if (amHandy && z > HANDY_FERN.abZ) return HANDY_FERN.gelaende;
+      // Im Becken des Regenwalds hinter den Hängen.
+      return x > REGEN_GEBIET.x0 + 100 && z > REGEN_GEBIET.z0 ? Math.min(sicht.gelaende, REGEN_GELAENDE) : sicht.gelaende;
+    },
+    [amHandy, sicht.gelaende],
+  );
   const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
   const naeheAt = useRef(0);
 
@@ -692,7 +710,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       stadtFokus.current.pos[1] = s.pos[1];
       stadtFokus.current.pos[2] = s.pos[2];
     }
-    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : 'Vor den Toren'));
+    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegDistance(s.pos[0], s.pos[2]) < 70 ? 'Ostschlucht' : 'Vor den Toren'));
     let tor: TorNah | null = null;
     if (dort) {
       if (Math.hypot(dort.ausgang[0] - s.pos[0], dort.ausgang[1] - s.pos[2]) <= TOR_REICHWEITE) {
@@ -788,8 +806,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
         ground: (x, z) => {
           if (dort) return 0;
-          // Unter einer Hängebrücke zählt der Boden der Schlucht, nicht das Deck darüber.
-          const deck = haengeHoehe(x, z);
+          // Unter Hängebrücken, Stegen und Plattformen zählt der Boden, nicht das Deck darüber.
+          const deck = haengeHoehe(x, z) ?? urwaldDeck(x, z);
           if (taucht || schwimmt || (deck !== null && s.pos[1] < deck - 2)) return Math.max(welt.relief.y(x, z), taucht ? -Infinity : WASSER_Y);
           return Math.max(standHoehe(welt.relief, x, z), WASSER_Y);
         },
@@ -943,6 +961,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} />}
         <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={amHandy ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={amHandy} />
         <KenneyMerged placements={HAENGE_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
+        <KenneyMerged placements={URWALD_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <Nebelschwaden />
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
@@ -951,7 +970,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       </group>
       <Atmosphaere
         stimmung={neben ? undefined : welt.stimmung}
-        wirkungen={neben ? neben.wirkungen : wirkungen}
+        wirkungen={neben ? neben.wirkungen : schauer ? [...(wirkungen ?? []), SCHAUER] : wirkungen}
+        niederschlag={schauer ? (amHandy ? 0.25 : 0.45) : 1}
         zierde={neben ? undefined : zierWirkungen}
         landschaften={neben ? nebenLandschaft : landschaften}
         fokus={atmoFokus}

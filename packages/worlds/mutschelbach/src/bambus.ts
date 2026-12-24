@@ -113,39 +113,49 @@ export const HAENGEBRUECKEN = [2240, 2520] as const;
 /** Halbe Länge (über die Schlucht), halbe Breite und Durchhang. */
 export const HB = { lang: 21, breit: 1.7, durchhang: 0.9, stueck: 2, dicke: 0.3, gelaender: 1.1 } as const;
 
-interface Bohle {
+export interface Bohle {
   x: number;
   lang: number;
   z: number;
   oben: number;
 }
 
-/** Die Bohlenstücke beider Brücken. */
-export function haengeBohlen(): Bohle[] {
-  const n = Math.round((HB.lang * 2) / HB.stueck);
-  return HAENGEBRUECKEN.flatMap((z) =>
-    Array.from({ length: n }, (_, i) => {
-      const d = -HB.lang + (i + 0.5) * HB.stueck;
-      return { x: SCHLUCHT.x + d, z, lang: HB.stueck, oben: BRUECKEN_EBENE + 0.08 - HB.durchhang * (1 - (d / HB.lang) ** 2) };
-    }),
-  );
+/** Eine Hängebrücke: Mitte, Höhe der Brückenköpfe und halbe Länge (sie führt nach Osten über eine Schlucht). */
+export interface Haenge {
+  x: number;
+  z: number;
+  ebene: number;
+  lang: number;
+}
+
+const BRUECKEN: readonly Haenge[] = HAENGEBRUECKEN.map((z) => ({ x: SCHLUCHT.x, z, ebene: BRUECKEN_EBENE, lang: HB.lang }));
+
+/** Die Bohlenstücke von Hängebrücken (ohne Angabe: die beiden der Nebelschlucht). */
+export function haengeBohlen(bruecken: readonly Haenge[] = BRUECKEN): Bohle[] {
+  return bruecken.flatMap(({ x, z, ebene, lang }) => {
+    const n = Math.round((lang * 2) / HB.stueck);
+    const stueck = (lang * 2) / n;
+    return Array.from({ length: n }, (_, i) => {
+      const d = -lang + (i + 0.5) * stueck;
+      return { x: x + d, z, lang: stueck, oben: ebene + 0.08 - HB.durchhang * (1 - (d / lang) ** 2) };
+    });
+  });
 }
 
 const BOHLEN = haengeBohlen();
 
-/** Oberkante der Hängebrücke bei `(x, z)` oder `null`. */
-export function haengeHoehe(x: number, z: number): number | null {
-  if (Math.abs(x - SCHLUCHT.x) > HB.lang) return null;
-  return BOHLEN.find((b) => Math.abs(z - b.z) <= HB.breit && Math.abs(x - b.x) <= b.lang / 2)?.oben ?? null;
+/** Oberkante einer Hängebrücke bei `(x, z)` oder `null`. */
+export function haengeHoehe(x: number, z: number, bohlen: readonly Bohle[] = BOHLEN): number | null {
+  return bohlen.find((b) => Math.abs(z - b.z) <= HB.breit && Math.abs(x - b.x) <= b.lang / 2)?.oben ?? null;
 }
 
 /** Feste Körper: die Bohlen und auf beiden Seiten das Halteseil. */
-export function haengeColliders(): WorldStaticColliderSpec[] {
-  return BOHLEN.flatMap((b, i) => [
-    { kind: 'cuboid' as const, id: `haenge-${i}`, position: [b.x, b.oben - HB.dicke / 2, b.z] as [number, number, number], half: [b.lang / 2, HB.dicke / 2, HB.breit] as [number, number, number] },
+export function haengeColliders(bohlen: readonly Bohle[] = BOHLEN, kennung = 'haenge'): WorldStaticColliderSpec[] {
+  return bohlen.flatMap((b, i) => [
+    { kind: 'cuboid' as const, id: `${kennung}-${i}`, position: [b.x, b.oben - HB.dicke / 2, b.z] as [number, number, number], half: [b.lang / 2, HB.dicke / 2, HB.breit] as [number, number, number] },
     ...[-1, 1].map((seite) => ({
       kind: 'cuboid' as const,
-      id: `haenge-${i}-seil${seite}`,
+      id: `${kennung}-${i}-seil${seite}`,
       position: [b.x, b.oben + HB.gelaender / 2, b.z + seite * (HB.breit + 0.08)] as [number, number, number],
       half: [b.lang / 2, HB.gelaender / 2, 0.08] as [number, number, number],
       wall: { noLedge: true },
@@ -154,18 +164,18 @@ export function haengeColliders(): WorldStaticColliderSpec[] {
 }
 
 /** Zeichnung: Bohlen, Seile und Pfosten aus dem Fantasy-Town-Kit, an den Köpfen hohe Pfähle. */
-export function haengeTeile(): WeltTeil[] {
+export function haengeTeile(bruecken: readonly Haenge[] = BRUECKEN): WeltTeil[] {
   const kit = 'fantasy-town-kit';
   const teil = (model: string, x: number, y: number, z: number, scale: [number, number, number]): WeltTeil => ({ kit, model, pos: [x, y, z], scale, from: 'bruecke', solid: false });
-  return BOHLEN.flatMap((b) => [
+  return haengeBohlen(bruecken).flatMap((b) => [
     teil('planks', b.x, b.oben - 0.12, b.z, [b.lang * 0.92, 2, HB.breit * 2]),
     ...[-1, 1].flatMap((seite) => {
       const z = b.z + seite * (HB.breit + 0.08);
       return [teil('planks', b.x, b.oben + HB.gelaender - 0.08, z, [b.lang, 1.4, 0.12]), teil('pillar-wood', b.x, b.oben - 0.1, z, [0.7, HB.gelaender + 0.1, 0.7])];
     }),
   ]).concat(
-    HAENGEBRUECKEN.flatMap((z) =>
-      [-1, 1].flatMap((ende) => [-1, 1].map((seite) => teil('pillar-wood', SCHLUCHT.x + ende * HB.lang, BRUECKEN_EBENE - 0.2, z + seite * (HB.breit + 0.2), [2.2, 3.4, 2.2]))),
+    bruecken.flatMap((h) =>
+      [-1, 1].flatMap((ende) => [-1, 1].map((seite) => teil('pillar-wood', h.x + ende * h.lang, h.ebene - 0.2, h.z + seite * (HB.breit + 0.2), [2.2, 3.4, 2.2]))),
     ),
   );
 }

@@ -2,6 +2,8 @@ import type { MinimapArea } from '@brett-und-blatt/hud';
 import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/hud/light';
 import { AUSSICHT, BAMBUS_GEBIET, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT } from './bambus';
 import { TEEHAUS } from './biome/bambusberge';
+import { LAGER_REGEN, TIGERLICHTUNG } from './biome/regenwald';
+import { FARNSCHLUCHT, FLUSS, REGENBRUECKEN, REGEN_GEBIET, URWALDWEGE } from './regenwald';
 import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
 import { LANDSCHAFTEN } from './landschaften';
 import { nebenweltAn, type NebenTor, type Nebenwelt, type NebenweltId } from './nebenwelt/index';
@@ -60,7 +62,7 @@ export const KARTE_ORTE: readonly MinimapPoint[] = ORTE.map((o) => ({
   z: o.z,
 }));
 
-export type BlattId = 'stadt' | 'umland' | 'fern' | 'bambus' | NebenweltId;
+export type BlattId = 'stadt' | 'umland' | 'fern' | 'bambus' | 'regenwald' | NebenweltId;
 
 export interface KartenBlatt {
   id: BlattId;
@@ -110,6 +112,21 @@ export const FERNPLAN: KartenBlatt = {
   ],
 };
 
+/** Die Wege in kurzen Stücken: Die Karte kennt nur Rechtecke. */
+function wegStuecke(wege: typeof BAMBUSWEGE, g: { x0: number; x1: number }) {
+  return wege.flatMap((weg) =>
+    weg.slice(1).flatMap(([x, z], i) => {
+      const [vx, vz] = weg[i]!;
+      const n = Math.ceil(Math.hypot(x - vx, z - vz) / 14);
+      return Array.from({ length: n }, (_, k) => {
+        const px = vx + ((x - vx) * (k + 0.5)) / n;
+        const pz = vz + ((z - vz) * (k + 0.5)) / n;
+        return { x0: px - 8, z0: pz - 8, x1: px + 8, z1: pz + 8, color: '#a0743c', name: 'Weg' };
+      }).filter((r) => r.x0 >= g.x0 && r.x1 <= g.x1);
+    }),
+  );
+}
+
 /** Karte der Bambusberge (#2385): Wege, Schlucht, Brücken und Orte; quadratisch um das Gebiet. */
 const B = BAMBUS_GEBIET;
 const B_KANTE = Math.max(B.x1 - B.x0, B.z1 - B.z0);
@@ -124,18 +141,7 @@ export const BAMBUSPLAN: KartenBlatt = {
   gebiete: [
     { ...B, color: '#8fbc72', name: 'Bambusberge' },
     { x0: SCHLUCHT.x - SCHLUCHT.kante, z0: SCHLUCHT.z0, x1: SCHLUCHT.x + SCHLUCHT.kante, z1: SCHLUCHT.z1, color: '#7f8a86', name: 'Nebelschlucht' },
-    // Die Wege in kurzen Stücken: Die Karte kennt nur Rechtecke.
-    ...BAMBUSWEGE.flatMap((weg) =>
-      weg.slice(1).flatMap(([x, z], i) => {
-        const [vx, vz] = weg[i]!;
-        const n = Math.ceil(Math.hypot(x - vx, z - vz) / 14);
-        return Array.from({ length: n }, (_, k) => {
-          const px = vx + ((x - vx) * (k + 0.5)) / n;
-          const pz = vz + ((z - vz) * (k + 0.5)) / n;
-          return { x0: px - 8, z0: pz - 8, x1: px + 8, z1: pz + 8, color: '#a0743c', name: 'Weg' };
-        }).filter((r) => r.x1 <= B.x1);
-      }),
-    ),
+    ...wegStuecke(BAMBUSWEGE, B),
     ...HAENGEBRUECKEN.map((z) => ({ x0: SCHLUCHT.x - HB.lang, z0: z - 6, x1: SCHLUCHT.x + HB.lang, z1: z + 6, color: '#6b4a26', name: 'Hängebrücke' })),
   ],
   orte: [
@@ -144,8 +150,37 @@ export const BAMBUSPLAN: KartenBlatt = {
   ],
 };
 
+/** Karte des Regenwalds (#2392): Wege, Schluchten, Brücken und Orte; quadratisch um das Gebiet. */
+const R = REGEN_GEBIET;
+const R_KANTE = Math.max(R.x1 - R.x0, R.z1 - R.z0);
+const R_X = (R.x0 + R.x1 - R_KANTE) / 2;
+
+export const REGENWALDPLAN: KartenBlatt = {
+  id: 'regenwald',
+  titel: 'Regenwald',
+  kurz: 'Regenwald',
+  hinweis: 'Grün: Regenwald, blau: Fluss, grau: Farnschlucht, braun: Wege und Brücken. Kreuz: Lager, Baumdorf, Aussichtsbaum und Tigerlichtung, Stern: deine Party.',
+  grenzen: { minX: R_X, maxX: R_X + R_KANTE, minZ: R.z0, maxZ: R.z1 },
+  gebiete: [
+    { ...R, color: '#4f8f52', name: 'Regenwald' },
+    { x0: FLUSS.x - FLUSS.kante, z0: FLUSS.z0, x1: FLUSS.x + FLUSS.kante, z1: FLUSS.z1, color: '#4fa8d6', name: 'Flussschlucht' },
+    { x0: FARNSCHLUCHT.x - FARNSCHLUCHT.kante, z0: FARNSCHLUCHT.z0, x1: FARNSCHLUCHT.x + FARNSCHLUCHT.kante, z1: FARNSCHLUCHT.z1, color: '#6d7466', name: 'Farnschlucht' },
+    ...wegStuecke(URWALDWEGE, R),
+    ...REGENBRUECKEN.map((b) => ({ x0: b.x - b.lang, z0: b.z - 6, x1: b.x + b.lang, z1: b.z + 6, color: '#6b4a26', name: 'Hängebrücke' })),
+  ],
+  orte: [
+    { id: 'regen-lager', kind: 'target', x: LAGER_REGEN.x, z: LAGER_REGEN.z },
+    { id: 'regen-baumdorf', kind: 'target', x: 715, z: 2488 },
+    { id: 'regen-aussicht', kind: 'target', x: 1006, z: 2269 },
+    { id: 'regen-tiger', kind: 'target', x: TIGERLICHTUNG.x, z: TIGERLICHTUNG.z },
+  ],
+};
+
 /** Welches Blatt gilt im fernen Land? */
-const fernBlatt = (x: number, z: number): 'fern' | 'bambus' => (x < BAMBUS_GEBIET.x1 && z >= BAMBUS_GEBIET.z0 && z <= BAMBUS_GEBIET.z1 ? 'bambus' : 'fern');
+const fernBlatt = (x: number, z: number): 'fern' | 'bambus' | 'regenwald' => {
+  if (x < BAMBUS_GEBIET.x1 && z >= BAMBUS_GEBIET.z0 && z <= BAMBUS_GEBIET.z1) return 'bambus';
+  return x > REGEN_GEBIET.x0 && z >= REGEN_GEBIET.z0 && z <= REGEN_GEBIET.z1 ? 'regenwald' : 'fern';
+};
 
 /** Ausschnitt des Umlands: von der alten Buche bis zur Achalm. */
 const UMLAND_GRENZEN: MinimapBounds = { minX: -500, maxX: 660, minZ: -370, maxZ: 790 };
@@ -187,14 +222,14 @@ function nebenPlan(n: Nebenwelt): KartenBlatt {
 export function blattFuer(x: number, z: number, tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt {
   const neben = nebenweltAn(x, z);
   if (neben) return nebenPlan(neben);
-  if (inFerne(x, z)) return fernBlatt(x, z) === 'bambus' ? BAMBUSPLAN : FERNPLAN;
+  if (inFerne(x, z)) return { fern: FERNPLAN, bambus: BAMBUSPLAN, regenwald: REGENWALDPLAN }[fernBlatt(x, z)];
   return Math.max(Math.abs(x), Math.abs(z)) <= KARTE_GRENZEN.maxX ? STADTPLAN : umlandPlan(tore);
 }
 
 /** Blätter zur Wahl im Kartenfenster: Stadt, Umland, Savanne und, falls man dort ist, die Nebenwelt. */
 export function kartenBlaetter(x: number, z: number, tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt[] {
   const neben = nebenweltAn(x, z);
-  return [...(neben ? [nebenPlan(neben)] : []), STADTPLAN, umlandPlan(tore), FERNPLAN, BAMBUSPLAN];
+  return [...(neben ? [nebenPlan(neben)] : []), STADTPLAN, umlandPlan(tore), FERNPLAN, BAMBUSPLAN, REGENWALDPLAN];
 }
 
 /** Steht `p` auf diesem Blatt? Auf dem Stadtplan bleiben Ferne am Rand sichtbar. */

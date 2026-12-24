@@ -19,7 +19,7 @@ function raumNimmt(x: number, z: number): boolean {
 
 describe('Schnellreise ins Land (#2366)', () => {
   it('führt zu allen neuen Landschaften und vor beide Tore', () => {
-    expect(LANDZIELE.map((z) => z.id)).toEqual(['echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'albpass', 'savanne', 'bambusberge', 'tor-hoehlen', 'tor-miniatur']);
+    expect(LANDZIELE.map((z) => z.id)).toEqual(['echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'albpass', 'savanne', 'bambusberge', 'regenwald', 'tor-hoehlen', 'tor-miniatur']);
   });
 
   it('jedes Ziel steht frei auf festem Boden, und der Raum nimmt den Sprung an', () => {

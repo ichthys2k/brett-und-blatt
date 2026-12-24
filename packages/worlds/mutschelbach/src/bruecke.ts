@@ -1,5 +1,6 @@
 import { haengeHoehe } from './bambus';
 import { WASSERLOCH } from './ferne';
+import { FLUSS, urwaldDeck } from './regenwald';
 import { WASSER_Y, type Relief } from './relief';
 import { WELT_R, type WeltTeil } from './spec';
 import type { WorldSensorSpec, WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
@@ -49,7 +50,7 @@ export function brueckenHoehe(x: number, z: number): number | null {
 /** Höhe, auf der man beim einfachen Gehen (ohne Physik) steht: Gelände oder Brücke. */
 export function standHoehe(relief: Pick<Relief, 'y' | 'ohneBruecke'>, x: number, z: number): number {
   const boden = relief.y(x, z);
-  const oben = (relief.ohneBruecke ? null : brueckenHoehe(x, z)) ?? haengeHoehe(x, z);
+  const oben = (relief.ohneBruecke ? null : brueckenHoehe(x, z)) ?? haengeHoehe(x, z) ?? urwaldDeck(x, z);
   return oben === null ? boden : Math.max(boden, oben);
 }
 
@@ -108,13 +109,14 @@ const WASSER_UNTEN = -12;
 
 /**
  * Eine Wasserzone über die ganze Welt: Unter dem Spiegel liegen nur die Echaz und der abfallende Rand, der ohnehin als
- * Wasser gezeichnet ist. Dazu das Wasserloch der Savanne (`ferne.ts`).
+ * Wasser gezeichnet ist. Dazu das Wasserloch der Savanne (`ferne.ts`) und der Fluss im Regenwald (`regenwald.ts`).
  */
 export function wasserSensoren(): WorldSensorSpec[] {
   const halb = (WASSER_Y - WASSER_UNTEN) / 2;
   return [
     { id: 'wasser', kind: 'water', position: [0, WASSER_Y - halb, 0], half: [WELT_R + 10, halb, WELT_R + 10] },
     { id: 'wasserloch', kind: 'water', position: [WASSERLOCH.x, WASSER_Y - halb, WASSERLOCH.z], half: [WASSERLOCH.r + 20, halb, WASSERLOCH.r + 20] },
+    { id: 'regenfluss', kind: 'water', position: [FLUSS.x, WASSER_Y - halb, (FLUSS.z0 + FLUSS.z1) / 2], half: [FLUSS.kante, halb, (FLUSS.z1 - FLUSS.z0) / 2] },
   ];
 }
 
