@@ -21,6 +21,8 @@ export const MUTSCHEL_HUD: HudSpec = {
     { id: 'mode', label: 'Ansicht', verb: 'Ansicht', icon: { kind: 'glyph', name: 'kamera' }, group: 'view' },
     // Nur im Wasser (Modus „schwimmen“): hinunter mit der Duck-Taste, hinauf mit Springen.
     { id: 'tauchen', label: 'Tauchen', verb: 'Tauchen', icon: { kind: 'glyph', name: 'pfeil-runter' }, group: 'use' },
+    // Minigolf-Park (Modus „golf“): halten lädt auf, loslassen schlägt.
+    { id: 'schlag', label: 'Schlagen', verb: 'Schlagen', icon: { kind: 'glyph', name: 'golfloch' }, group: 'use', worldInput: 'primary' },
     { id: 'radial', label: 'Sagen und Gesten', verb: 'Sagen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
     { id: 'map', label: 'Karte', verb: 'Karte', icon: { kind: 'glyph', name: 'landkarte' }, group: 'view' },
     { id: 'menu', label: 'Weltmenü', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
@@ -31,10 +33,14 @@ export const MUTSCHEL_HUD: HudSpec = {
     { action: 'sprint', device: 'gamepad', input: 'pad:l3' },
     { action: 'tauchen', device: 'keyboard', input: 'key:KeyZ', modes: ['schwimmen'] },
     { action: 'tauchen', device: 'gamepad', input: 'pad:b', modes: ['schwimmen'] },
+    { action: 'schlag', device: 'keyboard', input: 'key:Space', modes: ['golf'] },
+    { action: 'schlag', device: 'mouse', input: 'mouse:left', modes: ['golf'] },
+    { action: 'schlag', device: 'gamepad', input: 'pad:rt', modes: ['golf'] },
   ],
   modes: [
     { id: 'laufen', label: 'Laufen', touchActions: ['jump', 'sprint', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
     { id: 'schwimmen', label: 'Schwimmen', touchActions: ['jump', 'tauchen', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
+    { id: 'golf', label: 'Minigolf', touchActions: ['schlag', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
   ],
   widgets: ['feed', 'minimap', 'touchMove', 'touchActions', 'menuButton', 'world', 'modeButton', 'radialButton', 'keyLegend', 'people', 'run', 'result'],
   menu: { sections: ['back', 'view', 'touch', 'layout', 'room', 'world'] },

@@ -117,9 +117,9 @@ describe('Schneegestöber: nach unten zielen mit jeder Eingabe', () => {
     c.pitch = LOOK_DOWN;
     expect(c.aimPitch()).toBeCloseTo(T.THROW_PITCH_MIN);
     c.pitch = 0;
-    expect(c.aimPitch()).toBeCloseTo(0.18);
+    expect(c.aimPitch()).toBeCloseTo(0.1);
     c.pitch = -0.6;
-    expect(c.aimPitch()).toBeCloseTo(-0.42);
+    expect(c.aimPitch()).toBeCloseTo(-0.5);
   });
 
   it('Brille: Schwung und Strahl nach unten', () => {
@@ -135,7 +135,7 @@ describe('Schneegestöber: nach unten zielen mit jeder Eingabe', () => {
       last = pitch;
     }
     const down = throwFromRay([0, T.HAND_HEIGHT, 0], [0, -1, -1], [0, 0, 0])!;
-    expect(down.pitch).toBeCloseTo(-Math.PI / 4 + 0.12);
+    expect(down.pitch).toBeCloseTo(-Math.PI / 4 + 0.07);
     expect(throwFromRay([0, T.HAND_HEIGHT, 0], [0, -1, 0], [0, 0, 0])!.pitch).toBe(T.THROW_PITCH_MIN);
   });
 

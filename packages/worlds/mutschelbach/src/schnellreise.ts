@@ -3,6 +3,7 @@ import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/
 import { AUSSICHT, BAMBUS_GEBIET, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT } from './bambus';
 import { TEEHAUS } from './biome/bambusberge';
 import { LAGER_REGEN, TIGERLICHTUNG } from './biome/regenwald';
+import { GOLFPARK } from './golf/sperre';
 import { FARNSCHLUCHT, FLUSS, REGENBRUECKEN, REGEN_GEBIET, URWALDWEGE } from './regenwald';
 import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
 import { LANDSCHAFTEN } from './landschaften';
@@ -220,7 +221,7 @@ export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] =
     id: 'umland',
     titel: 'Rund um die Stadt',
     kurz: 'Umland',
-    hinweis: 'Grau: Stadt. Die Landschaften haben die Farben ihrer Knöpfe. Quadrat: Tor, Stern: deine Party.',
+    hinweis: 'Grau: Stadt, hellgrün darüber: Minigolf-Park. Die Landschaften haben die Farben ihrer Knöpfe. Quadrat: Tor, Stern: deine Party.',
     grenzen: UMLAND_GRENZEN,
     gebiete: [
       ...LANDSCHAFTEN.flatMap((l) => {
@@ -228,6 +229,7 @@ export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] =
         return ziel ? [{ ...l.gebiet, color: ziel.farbe, name: l.name }] : [];
       }),
       { x0: -STADT_R, z0: -STADT_R, x1: STADT_R, z1: STADT_R, color: '#6f6a62', name: 'Stadt' },
+      { x0: GOLFPARK.x0, z0: GOLFPARK.z0, x1: GOLFPARK.x1, z1: GOLFPARK.z1, color: '#7ccf8e', name: 'Minigolf-Park' },
     ],
     orte: tore.map((t) => ({ id: `tor-${t.welt}`, kind: 'goal' as const, x: t.x, z: t.z })),
   };
