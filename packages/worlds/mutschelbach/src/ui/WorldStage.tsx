@@ -123,7 +123,7 @@ import { HilfeFenster, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, 
 import { FIGUR_REICHWEITE, figurUnter, type FigurAufSchirm } from './figurWahl';
 import { panelLage } from './panelLage';
 import { TISCH_SPIELE } from '@brett-und-blatt/world-dorf/tische';
-import { FELDFLUR, feldNah, freieParzellen, imFeld, type FeldNah, type FeldflurBindung, type Parzelle } from '../feldflur';
+import { FELDFLUR, PARZELLEN, feldNah, freieParzellen, imFeld, type FeldNah, type FeldflurBindung, type Parzelle } from '../feldflur';
 import { Feldflur } from './Feldflur';
 import { ORTE, ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
 import { TISCH_HOEHE } from '../tischSitze';
@@ -1464,8 +1464,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const overlayRef = useRef(false);
   overlayRef.current = Boolean(overlayOpen);
   const start = useMemo(() => {
-    // Zurück vom Hof: am Südtor, mit Blick auf die Flur.
-    if (arrival === 'feldflur') return { x: 0, z: FELDFLUR.z - 3, yaw: Math.PI };
+    // Zurück vom Hof: am Schild der eigenen Parzelle, die Beete vor sich. Weiter nördlich stünde die Kamera in der Mauer.
+    if (arrival === 'feldflur') {
+      const p = PARZELLEN[0]!;
+      return { x: p.x, z: p.z - FELDFLUR.tiefe / 2 + 0.5, yaw: Math.PI };
+    }
     const g = arrival ? /^golf-(\d)$/.exec(arrival) : null;
     if (g) return g[1] === '1' ? PARK_START : abschlagPlatz(Number(g[1]));
     const n = arrival ? nebenAnkunft(arrival) : null;
@@ -1816,6 +1819,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (knopf) (bankPanel || knopf.bleibt ? knopf.run : () => nachVr(knopf.run))();
   };
   useKey.current = act;
+  // Der zweite Knopf der Ortstafel („Andere Pflanze“, „Karte“ …) ohne Maus: Taste R oder Steuerkreuz rechts.
+  const zweiterKnopf = useRef<(() => void) | null>(null);
+  zweiterKnopf.current = () => {
+    if (overlayRef.current) return;
+    const knopf = panel?.buttons[1];
+    if (knopf) (knopf.bleibt ? knopf.run : () => nachVr(knopf.run))();
+  };
   // Öffnet die Web-App von sich aus ein Fenster, wäre es in der Brille unsichtbar.
   useEffect(() => {
     if (overlayOpen) exitWorldVr(vrStore);
@@ -2187,6 +2197,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const onHudAction = useCallback(
     (id: string) => {
       if (id === 'benutzen') useKey.current?.();
+      else if (id === 'wahl') zweiterKnopf.current?.();
       else if (id === 'mode') zoomRef.current = cycleOrbit(zoomRef.current);
       else if (id === 'radial') setAnsicht((a) => (a === null ? 'main' : null));
       else if (id === 'map') setKarteOffen((o) => !o);
@@ -2588,7 +2599,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: schlank ? 0 : 10 }}>
               {panel.buttons.map((bt, i) => (
                 <button key={bt.label} type="button" data-action={i === 0 ? 'primary' : undefined} onClick={bt.run} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: i === 0 ? '#e0684b' : 'rgba(255,255,255,.18)', color: '#fff', font: '700 15px system-ui' }}>
-                  {bt.label}{i === 0 && device !== 'touch' ? ' (E)' : ''}
+                  {bt.label}{device === 'touch' || i > 1 ? '' : device === 'gamepad' ? (i === 0 ? ' (LT)' : ' (→)') : i === 0 ? ' (E)' : ' (R)'}
                 </button>
               ))}
             </div>

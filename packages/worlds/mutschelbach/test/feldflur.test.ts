@@ -24,5 +24,7 @@ describe('Feldflur', () => {
     for (let i = 0; i < 4; i += 1) expect(feldNah(p, 4, ...beetPlatz(p, i))).toEqual({ art: 'beet', index: i });
     expect(feldNah(p, 4, ...schildPlatz(p))).toEqual({ art: 'schild' });
     expect(feldNah(p, 4, p.x + 30, p.z)).toBeNull();
+    // Wer mitten durch den Gang läuft, erreicht trotzdem ein Beet.
+    expect(feldNah(p, 4, p.x, beetPlatz(p, 0)[1])?.art).toBe('beet');
   });
 });
