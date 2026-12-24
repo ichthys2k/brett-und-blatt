@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { himmelBei, landschaftsAnteil, mitLandschaften, setzeStimmung, setzeWirkung, leeresBau, wetterAm, type Landschaft, type Stimmung, type Wirkung } from '../src';
+import { himmelBei, landWetter, landWetterAm, WETTERLAGE_MS, landschaftsAnteil, mitLandschaften, setzeStimmung, setzeWirkung, leeresBau, wetterAm, type Landschaft, type Stimmung, type Wirkung } from '../src';
 
 const L: Landschaft = { id: 't', name: 'Test', gebiet: { x0: -100, z0: 100, x1: 100, z1: 300 }, rand: 80, farbe: [100, 200, 100], hemi: 0.5, sonne: 0.5, sicht: 0.25 };
 
@@ -51,5 +51,36 @@ describe('Landschaften', () => {
     const { h } = am(200, undefined, undefined, [L, { ...L, id: 'u', farbe: [200, 100, 100] }]);
     expect(h.farbe).toEqual([150, 150, 100]);
     expect(h.sicht).toBeCloseTo(0.25);
+  });
+});
+
+describe('Landschaften bei Nacht und in der Dämmerung', () => {
+  const N: Landschaft = { ...L, daemmerFarbe: [200, 100, 100], nachtFarbe: [10, 20, 60], sterne: 1.5, wolkig: 0.2 };
+
+  it('färbt jede Tageszeit eigen und lässt die Nacht so hell wie sonst', () => {
+    const nacht = am(200, { zeit: 'nacht', wetter: 'klar' }, undefined, [N]);
+    expect(nacht.h.farbe).toEqual([10, 20, 60]);
+    expect(nacht.h.hemi).toBeCloseTo(nacht.basis.hemi);
+    expect(nacht.h.sterne).toBeCloseTo(1.5);
+    expect(nacht.h.wolkig).toBeCloseTo(0.2);
+    expect(am(200, { zeit: 'abend', wetter: 'klar' }, undefined, [N]).h.farbe).toEqual([200, 100, 100]);
+  });
+});
+
+describe('Wetter je Land', () => {
+  const W: Landschaft = { ...L, wetter: { sand: 1 } };
+
+  it('gilt im Gebiet, für alle gleich, und blendet ohne Sprung', () => {
+    const mitte = WETTERLAGE_MS / 2;
+    expect(landWetterAm([W], undefined, 0, 200, mitte).sand).toBe(1);
+    expect(landWetterAm([W], undefined, 0, -100, mitte).sand).toBe(0);
+    expect(landWetterAm([W], undefined, 0, 200, WETTERLAGE_MS).sand).toBe(0);
+    expect(landWetterAm([], { regen: 1 }, 0, 0, mitte).regen).toBe(1);
+  });
+
+  it('schneit im Winter statt zu regnen', () => {
+    const jan = Date.UTC(2027, 0, 10) - (Date.UTC(2027, 0, 10) % WETTERLAGE_MS) + WETTERLAGE_MS / 2;
+    const w = landWetter('x', { regen: 1, winterSchnee: 1 }, jan);
+    expect([w.regen, w.schnee]).toEqual([0, 1]);
   });
 });

@@ -55,6 +55,7 @@ export const BAMBUSBERGE: Biom = {
     gebiet: { x0: -1480, z0: 1920, x1: -770, z1: 2840 },
     rand: 80,
     farbe: [206, 226, 214],
+    daemmerFarbe: [202, 196, 188], nachtFarbe: [42, 62, 80], sterne: 0.4, wetter: { regen: 0.15, nebel: 0.35 }, wolkig: 1.2,
     hemi: 1.08,
     sonne: 0.85,
     sicht: 0.62,

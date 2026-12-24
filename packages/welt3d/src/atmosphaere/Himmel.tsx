@@ -16,11 +16,13 @@ export interface HimmelStand {
   grau: number;
   /** 0 keine Wolken (Höhle, Nebenwelt) bis 1. */
   wolken: number;
+  /** Faktor auf die Wolkenmenge (1 = gewöhnlich). */
+  dichte: number;
   /** Faktor auf die Horizontfarbe am Zenit. */
   zenit: Vector3;
   /** Farbe des Sonnenscheins (schwarz = keine Sonne). */
   schein: Color;
-  /** 0 keine Sterne (dann auch kein Mond) bis 1. */
+  /** 0 keine Sterne (dann auch kein Mond) bis 1; über 1 mehr und hellere (klare Länder). */
   sterne: number;
   sonne: Vector3;
   mond: Vector3;
@@ -40,6 +42,7 @@ uniform vec3 uHorizont;
 uniform float uGrau;
 uniform float uWolken;
 uniform float uZeit;
+uniform float uDichte;
 uniform vec3 uZenit;
 uniform vec3 uSchein;
 uniform float uSterne;
@@ -72,7 +75,7 @@ void main() {
   if (uSterne > 0.0) {
     vec3 gitter = v * 90.0;
     float wurf = zufall3(floor(gitter));
-    float stern = step(0.975, wurf) * smoothstep(0.24, 0.07, length(fract(gitter) - 0.5));
+    float stern = step(0.975 - (min(uSterne, 1.6) - 1.0) * 0.02, wurf) * smoothstep(0.24, 0.07, length(fract(gitter) - 0.5));
     farbe += vec3(stern * (0.45 + 0.55 * fract(wurf * 97.0))) * uSterne * smoothstep(0.02, 0.2, v.y);
     float m = dot(v, uMond);
     float scheibe = smoothstep(0.99935, 0.99958, m) * ueber;
@@ -87,11 +90,11 @@ void main() {
 #else
     float c = rauschen(p) * 0.55 + rauschen(p * 2.2) * 0.3 + rauschen(p * 4.7) * 0.15;
 #endif
-    float dicht = smoothstep(mix(0.52, 0.3, uGrau), mix(0.74, 0.7, uGrau), c) * smoothstep(0.01, 0.14, v.y) * uWolken;
+    float dicht = smoothstep(mix(0.52, 0.3, uGrau), mix(0.74, 0.7, uGrau), c + (uDichte - 1.0) * 0.2) * smoothstep(0.01, 0.14, v.y) * uWolken;
     float hell = dot(uHorizont, vec3(0.3, 0.6, 0.1));
     vec3 wolke = mix(vec3(hell * 1.35), vec3(hell * (0.45 + 0.6 * rauschen(p * 1.3 + 7.0))), uGrau);
     // Nachts in der Farbe des Himmels, nicht neutral grau.
-    wolke = mix(wolke, uHorizont * 1.7, uSterne);
+    wolke = mix(wolke, uHorizont * 1.7, min(uSterne, 1.0));
     farbe = mix(farbe, wolke, dicht);
   }
   gl_FragColor = vec4(farbe, 1.0);
@@ -100,11 +103,11 @@ void main() {
 `;
 
 export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
-  const stand = useMemo<HimmelStand>(() => ({ horizont: new Color('#cde9fb'), grau: 0, wolken: 1, zenit: new Vector3(0.42, 0.66, 1), schein: new Color(0, 0, 0), sterne: 0, sonne: new Vector3(0, -1, 0), mond: new Vector3(0, -1, 0) }), []);
+  const stand = useMemo<HimmelStand>(() => ({ horizont: new Color('#cde9fb'), grau: 0, wolken: 1, dichte: 1, zenit: new Vector3(0.42, 0.66, 1), schein: new Color(0, 0, 0), sterne: 0, sonne: new Vector3(0, -1, 0), mond: new Vector3(0, -1, 0) }), []);
   const material = useMemo(
     () =>
       new ShaderMaterial({
-        uniforms: { uHorizont: { value: stand.horizont }, uGrau: { value: 0 }, uWolken: { value: 1 }, uZeit: { value: 0 }, uZenit: { value: stand.zenit }, uSchein: { value: stand.schein }, uSterne: { value: 0 }, uSonne: { value: stand.sonne }, uMond: { value: stand.mond } },
+        uniforms: { uHorizont: { value: stand.horizont }, uGrau: { value: 0 }, uWolken: { value: 1 }, uZeit: { value: 0 }, uDichte: { value: 1 }, uZenit: { value: stand.zenit }, uSchein: { value: stand.schein }, uSterne: { value: 0 }, uSonne: { value: stand.sonne }, uMond: { value: stand.mond } },
         defines: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { SPARSAM: '' } : {},
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
@@ -122,6 +125,7 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
     material.uniforms.uGrau!.value = stand.grau;
     material.uniforms.uWolken!.value = stand.wolken;
     material.uniforms.uSterne!.value = stand.sterne;
+    material.uniforms.uDichte!.value = stand.dichte;
     material.uniforms.uZeit!.value = ruhig ? 0 : clock.elapsedTime;
   });
   return (
