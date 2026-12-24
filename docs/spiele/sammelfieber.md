@@ -1,30 +1,37 @@
 # Sammelfieber – Spielplan (`#1690`, Vorhaben `#1611`)
 
-Stand: 17.12.2026 (umgesetzt in `packages/worlds/sammelfieber/`, `draft: true`: nicht in der Bibliothek, bis Cornelius die Welt freigibt). Direkt aufrufbar unter `#/welt/sammelfieber` bzw. `#/welt/sammelfieber/<code>`.
+Stand: 24.12.2026, Stufe „lebendige Insel“ (Erstfassung 17.12.2026, freigegeben mit #1722). Direkt aufrufbar unter `#/welt/sammelfieber` bzw. `#/welt/sammelfieber/<code>`; `?spielart=teams` oder `?spielart=miteinander` wählt die Spielart vor.
 
-Vierte Welt neben Gipfelhüpfer, Brezelbach 3D und Klötzchenland. Sie soll zeigen, dass die Welten-Engine (`docs/spiele/welten-engine.md`) mehr als die drei Pilotgenres trägt: ein kleines **Echtzeit-Teamspiel** ohne eigene Physik-Engine, nur aus Bausteinen von `welt3d`.
+Ein kleines **Echtzeit-Teamspiel**, strikt gewaltfrei. Die Figuren laufen ohne Physik-Engine auf echtem Höhengelände; nur die Riesen-Teigkugel nutzt die rollende Kugel aus `@brett-und-blatt/physik3d/roll`.
 
 ## 1. Spielablauf
 
-- **Drei Minuten** (`ROUND_DURATION_MS`), 1–8 Spielende, alle im selben Team.
-- Auf der quadratischen Wiesen-Insel (Kantenlänge 34) liegen 24 Sammelstücke: Brezeln (Wert 1) und goldene Brezeln (jede sechste, Wert 3). Jede Figur trägt höchstens **vier** Stücke (`CARRY_CAP`).
-- Wer in den Kreis um den **Korb** in der Mitte läuft, liefert alles Getragene ab; die Punkte gehen in den **gemeinsamen Vorrat**.
-- Eingesammelte Stücke wachsen nach 14 s am selben Platz nach (`ITEM_RESPAWN_MS`).
-- Nach Ablauf der Zeit gibt es 1, 2 oder 3 Sterne für 30, 60 bzw. 90 Punkte (`STAR_THRESHOLDS`). Kinderregeln: kein Verlust, keine Gegner, kein Wettbewerb gegeneinander.
-- Mit der Leertaste bzw. dem Sprungknopf hüpft die Figur (rein kosmetisch, Höhe etwa 1,1); E bzw. der Aktionsknopf winkt.
+- **Drei Minuten** (`ROUND_DURATION_MS`), 1–8 Spielende. Vor dem Start wählt man auf der Startkarte (später im Weltmenü, Abschnitt „Spiel“) Spielart und Insel. Allein beginnt die Runde mit dem ersten Schritt, online drückt die Tischleitung „Los!“.
+- **Spielarten:** „Miteinander“ (ein Korb in der Mitte, gemeinsamer Vorrat, Sterne) und „Zwei Teams“ (Kirsche mit rundem, Blaubeere mit eckigem Platz, je ein Karren; Farbe ist nie das einzige Merkmal). Teams werden gleichmäßig aufgeteilt, Bots füllen auf, jede Person darf die Seite wechseln.
+- **Inseln** (`src/islands.ts`): Bachtal (Bach mit Strömung und zwei Brücken), Felsenhöhe (hohe Hügel, Türme, Schiebetore), Winterinsel (viel Eis). Jede Insel ist eine halbe Anlage, die um 180° gedreht gespiegelt wird (fair für zwei Teams); der Seed dreht und spiegelt das Ganze.
+- **Sammeln:** 40 feste Mutscheln, goldene zählen 3. Stücke im Umkreis von 1,7 m fliegen zu; höchstens vier trägt man, sichtbar auf dem Rücken. Volle Hände geben 2 Punkte dazu, Lieferungen innerhalb von 22 s je einen mehr (höchstens 3). Stücke wachsen nach 14 s nach.
+- **Riesen-Teigkugeln** (zwei): dagegenlaufen und in den Korb rollen. Allein 2,4 m/s, zu zweit 4,2 m/s. Unberührt rollen sie nach 16 s heim.
+- **Ereignisse:** Mutschelregen bei 0:45 und 2:02 (je 12 Stücke), wandernder Korb von 1:18 bis 1:54 (nur „Miteinander“), goldener Endspurt in den letzten 30 s (alles doppelt).
+- **Sterne** (nur „Miteinander“): 60, 120, 200 Punkte für eine Person (`STAR_THRESHOLDS`), mit mehr Menschen mehr (`starThresholds`). Bots zählen dafür höchstens so viel wie die Menschen. In „Zwei Teams“ steht am Ende nur die Teamsumme; eine Rangliste einzelner Kinder gibt es nicht.
+- **Bestwert** je Gerät unter `sammelfieber-2` (nur „Miteinander“). Der alte Schlüssel `sammelfieber-runde` bleibt unverändert liegen, weil die Punkte nicht vergleichbar sind.
 
 ## 2. Aufbau
 
 | Datei | Inhalt |
 |---|---|
-| `src/meta.ts` | `WorldInfo` (`id: sammelfieber`, `genre: adventure`, Kameras `topdown`, `third`, `vrDiorama`, `draft: true`) |
-| `src/field.ts` | Gelände rein aus dem Seed: Hindernisse (Bäume `voxelTree`, Felsen `voxelRock`), Sammelplätze, Deko, Boden aus vier `voxelPlatform`-Platten; Kollisionskreise |
+| `src/meta.ts` | `WorldInfo` (`id: sammelfieber`, `genre: adventure`, Kameras `topdown`, `third`, `vrDiorama`, freigegeben) |
+| `src/islands.ts` | Die drei Inseln als Daten |
+| `src/field.ts` | Feld aus Seed und Insel: Höhen (`terrainHeight`, `groundHeightAt`), Wasser, Brücken, Hindernisse, Sammelplätze, Anlagen; Kollisionskreise |
+| `src/ball.ts` | Riesen-Teigkugel auf `physik3d/roll` |
 | `src/world.ts` | `WorldModule`-Simulation: Bewegung, Hüpfen, Einsammeln, Abliefern, Nachwachsen, Rundenende, **Bots**, `applySammelEvent`, `buildSammelContext` |
 | `src/net.ts` | Prüfung der Netz-Ereignisse und des Host-Snapshots, Plausibilitätsgrenzen, `parseWorldRoomInput` |
+| `src/ui/Landschaft.tsx` | Gelände, Wasser und Kenney-Landschaft (`packages/kenney3d`, nur Umgebung) |
+| `src/ui/Sammelsachen.tsx` | Mutscheln, Körbe, Kugeln, Ringe, Regen, Pfeil und die Effekte aus `welt3d/effekte` (`Erlebnis`) |
 | `src/ui/WorldStage.tsx` | Lazy-Bühne (R3F, `WorldInputManager`, `WorldTouchControls`, `WorldCameraRig`, `AvatarRig3D`, `MeshHostTransport`) und Oberfläche (`SammelWorldView`) |
+| `test/inseln.test.ts` | Inseln, Ereignisse, Teams, Teigkugel, neue Netz-Ereignisse |
 | `test/sammelfieber.test.ts` | `worldContractChecks` (1, 3 und 8 Spieler, mit und ohne Bots) plus Regel-, Bot- und Netz-Tests |
 
-Die Weltlogik kommt ohne `three`, DOM und Rapier aus (Boden ist flach, Hindernisse sind Kreise). Sie läuft im Festzeitschritt (`advanceFixedLoop`, 60 Hz) im `useFrame` der Bühne; React sieht nur das HUD (4 Hz).
+Die Weltlogik kommt ohne `three`, DOM und Rapier aus (Boden ist ein Höhenfeld, Hindernisse sind Kreise). Sie läuft im Festzeitschritt (`advanceFixedLoop`, 60 Hz) im `useFrame` der Bühne; React sieht nur das HUD (4 Hz).
 
 ### Bots
 
@@ -32,7 +39,7 @@ Bots (`b0`, `b1` …) sind Teil des Spielstands und entscheiden zustandslos und 
 
 ### Mehrspieler über WorldNet
 
-Jede Figur wird nur auf ihrem eigenen Gerät simuliert; Posen laufen über den Kanal `pose` (20 Hz, Rückfall 10 Hz). Gemeinsam sind nur wenige Ereignisse: `pickup` (Sammelstück weg), `deliver` (Punkte in den Vorrat), `finish`, `reset` (neue Runde, nur der Host). Greifen zwei gleichzeitig nach demselben Stück, behält es die kleinere Mitglieds-Kennung, der andere verliert es aus dem Korb (`applySammelEvent`). Nachzügler holen Uhr, Vorrat und Sammelstücke per Host-Snapshot (`snapshotFromState`/`mergeSammelSnapshot`). Das Gelände ist in allen Geräten gleich, weil der Seed aus dem Raumcode kommt (`raum-<code>`).
+Jede Figur wird nur auf ihrem eigenen Gerät simuliert; Posen laufen über den Kanal `pose` (20 Hz, Rückfall 10 Hz). Gemeinsam sind nur wenige Ereignisse: `pickup` (Sammelstück weg), `deliver` (Punkte in den Vorrat), `finish`, `reset` (neue Runde, nur der Host), dazu seit 24.12.2026 `setup` (Spielart, Insel, Teams), `start` und `goal` (Kugel im Korb), alle nur vom Host, und `seite` (jede Person nur für sich). Die Teigkugeln rechnet der Host; sie reisen mit der Bot-Meldung `bots`, Gäste rechnen dazwischen selbst weiter. Greifen zwei gleichzeitig nach demselben Stück, behält es die kleinere Mitglieds-Kennung, der andere verliert es aus dem Korb (`applySammelEvent`). Nachzügler holen Uhr, Vorrat und Sammelstücke per Host-Snapshot (`snapshotFromState`/`mergeSammelSnapshot`). Das Gelände ist in allen Geräten gleich, weil der Seed aus dem Raumcode kommt (`raum-<code>`).
 
 ### Bots im Online-Raum (#1713)
 
@@ -60,7 +67,8 @@ Eintrag in `apps/web/src/lib/controllerGrades.json` (`direct`, wie die anderen W
 - `corepack pnpm exec vitest run packages/worlds/sammelfieber`
 - `corepack pnpm --filter @brett-und-blatt/web build`, danach `RAUCHTEST_CHROMIUM=/usr/bin/chromium node scripts/welt-rauchtest.mjs sammelfieber` (Desktop und Handy, Laufen, Hüpfen, Befehlen, Kameras, `PERF_BUDGET`).
 
-## 5. Offen für die Freigabe
+## 5. Offen
 
-- Freigegeben am 17.12.2026 (#1722): `draft` entfernt, Zeitpunkt in `releaseDates.json`, Portal-Zeile in `apps/xr/src/world-portal.ts`, Test angepasst.
-- Klänge/Musik sind bewusst nicht Teil dieser Stufe.
+- Eigene Klänge und Musik: erst nach Auswahl durch Cornelius; bis dahin nur vorhandene Klänge (die Tonhöhe steigt beim Sammeln).
+- VR: weiterhin nur der Tischblick `vrDiorama`, ohne HUD.
+- Feinabstimmung der Sternschwellen und der Bot-Stärke nach echten Runden mit Kindern.

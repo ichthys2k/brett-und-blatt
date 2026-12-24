@@ -253,6 +253,8 @@ async function sammelfieberScenario() {
     const roomUrl = `${webBase}/${await pageA.evaluate(() => window.location.hash)}`;
 
     const pageB = await openSammel(ctxB, roomUrl, 'SB');
+    // Online beginnt die Runde erst, wenn die Tischleitung „Los!“ drückt.
+    await pageA.locator('[data-action="start-card"]').click();
     await pageB
       .waitForFunction(
         () => window.__worldNet?.mode === 'webrtc' && window.__worldNet.botsSimulated === 0 && Object.keys(window.__worldNet.bots).length === 2,

@@ -610,7 +610,7 @@ export interface KloetzchenStageProps {
   onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
   onDocumentChanged: (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => void;
   onHostRightsChange: (allow: boolean) => void;
-  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
   /** Meldet echte eigene Aktionen (nicht Fernänderungen, nicht jeden Frame). */
   onGameEvent?: (name: string) => void;
   onSelectSlot: (slot: number) => void;
@@ -873,7 +873,7 @@ interface KloetzchenSceneControllerProps {
   /** Bewohner im Dorf zeigen (nur Klötzchenland, nicht im Dorf Brezelbach). */
   withBewohner?: boolean;
   onStream?: (px: number, pz: number) => void;
-  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
   onInteract: (kind: 'break' | 'place', force?: boolean) => void;
   /** Benutzen (#1843); `true`, wenn etwas benutzt wurde. */
   onUse: () => boolean;
@@ -4355,7 +4355,7 @@ export interface KloetzchenWorldViewProps {
   onLeaveRoom?: () => void;
   roomBusy?: boolean;
   copied?: boolean;
-  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
   /** Echte eigene Aktionen für Quests o. Ä. (#1668); die Welt kennt kein Quest-Paket. */
   onGameEvent?: (name: string) => void;
   /** Aktive Quest dieser Welt (G5 #1970); die Web-App wählt sie aus dem Quest-Stand. `undefined`: die feste Kette `goalOf` zeigen. */

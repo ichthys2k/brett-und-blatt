@@ -5,6 +5,7 @@ import { cleanAvatar, cleanName, crestField } from './names';
 import { frameField } from './protocol';
 import { SUBTRACTION_METHODS, parsePetCode, type SubtractionMethod } from '@brett-und-blatt/engine';
 import { CLASS_GOAL_MAX_DAY_SECONDS, CLASS_GOAL_MAX_STEP_SECONDS, classGoalById, type ClassGoalView } from './classgoal';
+import { plainKey } from './own';
 
 /*
  * Klassen (Vorhaben #135, Schritt #150) – Logik ohne Anbieterbindung.
@@ -392,7 +393,7 @@ export interface ClassPassesView {
 }
 
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
-const validToken = (token: unknown): token is string => typeof token === 'string' && token.length >= 8 && token.length <= 128;
+const validToken = (token: unknown): token is string => typeof token === 'string' && token.length >= 8 && token.length <= 128 && plainKey(token);
 
 export function cleanClassName(raw: unknown): string | null {
   return typeof raw === 'string' ? cleanName(raw, CLASS_NAME_MAX) : null;

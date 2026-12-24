@@ -4,14 +4,17 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import { BoxGeometry, CanvasTexture, Color, InstancedMesh, MeshLambertMaterial, Object3D, SRGBColorSpace } from 'three';
+import { BoxGeometry, CanvasTexture, Color, InstancedMesh, MeshLambertMaterial, Object3D, SRGBColorSpace, Vector3 } from 'three';
 import { AvatarRig3D, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { figureFromSeed, DEFAULT_FIGURE } from '@brett-und-blatt/engine';
 import { BLOCK_B, BLOCK_H, SOCKEL, SOCKEL_H, TAFEL, TURM_ORT, TURM_PLAETZE } from '../turm/platz';
+import { netz, type Teil } from './netz';
 
 /** Weiter weg als das wird nichts gezeichnet. */
 const SICHTWEITE = 150;
 const HOECHSTE = 50;
+const SCHRIFT_SICHTWEITE = 60;
+const kameraOrt = new Vector3();
 
 export interface TurmLage {
   /** Läuft eine Runde (oder steht ihr Ergebnis noch da)? */
@@ -49,6 +52,7 @@ function tafelBild(): CanvasTexture {
 
 export function Turm({ y, lageRef }: { y: (x: number, z: number) => number; lageRef: RefObject<TurmLage> }) {
   const gruppe = useRef<import('three').Group>(null);
+  const schrift = useRef<import('three').Mesh>(null);
   const bloecke = useMemo(() => {
     const mesh = new InstancedMesh(new BoxGeometry(BLOCK_B, BLOCK_H * 0.94, BLOCK_B), new MeshLambertMaterial(), TURM_PLAETZE * HOECHSTE);
     const farbe = new Color();
@@ -73,6 +77,16 @@ export function Turm({ y, lageRef }: { y: (x: number, z: number) => number; lage
     [bloecke, bild],
   );
   const fuss = useMemo(() => SOCKEL.map(([x, z]) => y(x, z)), [y]);
+  // Sockel, Pfosten und Tafelbrett in einem Netz: aus der Ferne sonst elf Zeichenaufrufe für ein paar Kästen.
+  const holz = useMemo(() => {
+    const teile: Teil[] = SOCKEL.map(([x, z], i) => [new BoxGeometry(BLOCK_B + 0.3, SOCKEL_H, BLOCK_B + 0.3), '#9c8f7a', [x, fuss[i]! + SOCKEL_H / 2, z]]);
+    // Die Tafel steht um −90° gedreht: ihre Breite läuft entlang z.
+    const ty = y(TAFEL.x, TAFEL.z);
+    for (const dz of [-1.1, 1.1]) teile.push([new BoxGeometry(0.18, 1.4, 0.18), '#5a3d27', [TAFEL.x, ty + 0.7, TAFEL.z + dz]]);
+    teile.push([new BoxGeometry(0.14, 1.9, 2.5), '#5a3d27', [TAFEL.x, ty + 1.95, TAFEL.z]]);
+    return netz(teile);
+  }, [y, fuss]);
+  useEffect(() => () => holz.dispose(), [holz]);
   const botFiguren = useMemo(() => Array.from({ length: TURM_PLAETZE - 1 }, (_, i) => figureFromSeed(`turm-bot-${i + 1}`) ?? DEFAULT_FIGURE), []);
   const botPosen = useRef<AvatarPoseRefState[]>(
     Array.from({ length: TURM_PLAETZE - 1 }, () => ({ pos: [0, -100, 0], vel: [0, 0, 0], yaw: -Math.PI / 2, grounded: true, action: null, clip: 'stehen' })),
@@ -88,6 +102,9 @@ export function Turm({ y, lageRef }: { y: (x: number, z: number) => number; lage
     const lage = lageRef.current;
     const nah = Math.hypot(camera.position.x - TURM_ORT.x, camera.position.z - TURM_ORT.z) < SICHTWEITE;
     if (gruppe.current) gruppe.current.visible = nah;
+    // Die Schrift der Tafel ist von weiter weg nicht zu lesen.
+    camera.getWorldPosition(kameraOrt);
+    if (schrift.current) schrift.current.visible = Math.hypot(kameraOrt.x - TAFEL.x, kameraOrt.z - TAFEL.z) < SCHRIFT_SICHTWEITE;
     const dt = Math.min(dtRaw, 0.05);
     let n = 0;
     for (let p = 0; p < TURM_PLAETZE; p += 1) {
@@ -130,28 +147,13 @@ export function Turm({ y, lageRef }: { y: (x: number, z: number) => number; lage
         <circleGeometry args={[11, 40]} />
         <meshLambertMaterial color="#cbbd9f" polygonOffset polygonOffsetFactor={-2} />
       </mesh>
-      {SOCKEL.map(([x, z], i) => (
-        <mesh key={i} position={[x, fuss[i]! + SOCKEL_H / 2, z]}>
-          <boxGeometry args={[BLOCK_B + 0.3, SOCKEL_H, BLOCK_B + 0.3]} />
-          <meshLambertMaterial color="#9c8f7a" />
-        </mesh>
-      ))}
-      <group position={[TAFEL.x, y(TAFEL.x, TAFEL.z), TAFEL.z]} rotation={[0, -Math.PI / 2, 0]}>
-        {[-1.1, 1.1].map((x) => (
-          <mesh key={x} position={[x, 0.7, 0]}>
-            <boxGeometry args={[0.18, 1.4, 0.18]} />
-            <meshLambertMaterial color="#5a3d27" />
-          </mesh>
-        ))}
-        <mesh position={[0, 1.95, 0]}>
-          <boxGeometry args={[2.5, 1.9, 0.14]} />
-          <meshLambertMaterial color="#5a3d27" />
-        </mesh>
-        <mesh position={[0, 1.95, 0.08]}>
-          <planeGeometry args={[2.4, 1.8]} />
-          <meshBasicMaterial map={bild} />
-        </mesh>
-      </group>
+      <mesh geometry={holz}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <mesh ref={schrift} position={[TAFEL.x - 0.08, y(TAFEL.x, TAFEL.z) + 1.95, TAFEL.z]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[2.4, 1.8]} />
+        <meshBasicMaterial map={bild} />
+      </mesh>
       <primitive object={bloecke} />
       {botRefs.map((ref, i) => (
         <group key={i} ref={(g) => void (botGruppen.current[i] = g)} visible={false}>

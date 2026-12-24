@@ -41,17 +41,17 @@ function zaunGeo(welt: Welt, parzellen: readonly Parzelle[]): BufferGeometry {
   return netz(teile);
 }
 
-function beetGeo(nass: boolean): BufferGeometry {
+function beetTeile(nass: boolean): Teil[] {
   const k = BEET_KANTE;
   const teile: Teil[] = [[new BoxGeometry(k, 0.24, k), nass ? ERDE_NASS : ERDE, [0, 0.06, 0]]];
   for (const [x, z, w, d] of [[0, -k / 2, k + 0.16, 0.16], [0, k / 2, k + 0.16, 0.16], [-k / 2, 0, 0.16, k], [k / 2, 0, 0.16, k]] as const) {
     teile.push([new BoxGeometry(w, 0.32, d), HOLZ, [x, 0.1, z]]);
   }
-  return netz(teile);
+  return teile;
 }
 
 /** Vier Pflanzen im Beet, je nach Stufe größer; ausgewachsen trägt jede eine Frucht. */
-function pflanzenGeo(stufe: 1 | 2 | 3, farbe: string): BufferGeometry {
+function pflanzenTeile(stufe: 1 | 2 | 3, farbe: string): Teil[] {
   const teile: Teil[] = [];
   for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]] as const) {
     if (stufe === 1) {
@@ -63,42 +63,47 @@ function pflanzenGeo(stufe: 1 | 2 | 3, farbe: string): BufferGeometry {
     teile.push([new ConeGeometry(stufe === 2 ? 0.24 : 0.32, h * 0.8, 6), GRUEN, [x, 0.18 + h * 0.65, z]]);
     if (stufe === 3) teile.push([new SphereGeometry(0.17, 8, 6), farbe, [x, 0.22 + h * 1.08, z]]);
   }
-  return netz(teile);
+  return teile;
 }
 
-function schildGeo(): BufferGeometry {
-  return netz([
+function schildTeile(): Teil[] {
+  return [
     [new CylinderGeometry(0.07, 0.08, 1.2, 6), HOLZ, [-0.55, 0.6, 0]],
     [new CylinderGeometry(0.07, 0.08, 1.2, 6), HOLZ, [0.55, 0.6, 0]],
     [new BoxGeometry(1.5, 0.6, 0.1), '#c99a5b', [0, 1.15, 0]],
     [new SphereGeometry(0.16, 8, 6), '#f0b429', [0, 1.62, 0]],
-  ]);
+  ];
 }
 
-function Beet({ beet, x, y, z, material }: { beet: FeldBeet; x: number; y: number; z: number; material: MeshStandardMaterial }) {
-  const erde = useMemo(() => beetGeo(beet.stufe > 0 && beet.stand !== 'durstig'), [beet.stufe, beet.stand]);
-  const pflanzen = useMemo(() => (beet.stufe > 0 ? pflanzenGeo(beet.stufe as 1 | 2 | 3, beet.farbe ?? '#f0b429') : null), [beet.stufe, beet.farbe]);
-  useEffect(() => () => erde.dispose(), [erde]);
-  useEffect(() => () => pflanzen?.dispose(), [pflanzen]);
+const versetzt = (teile: Teil[], x: number, y: number, z: number): Teil[] => teile.map(([g, farbe, p, r, s]) => [g, farbe, [p[0] + x, p[1] + y, p[2] + z], r, s]);
+
+/** Schild und alle eigenen Beete samt Pflanzen in einem Netz. */
+function eigeneGeo(welt: Welt, eigene: Parzelle, beete: readonly FeldBeet[]): BufferGeometry {
+  const [sx, sz] = schildPlatz(eigene);
+  const teile = versetzt(schildTeile(), sx, feldHoehe(welt, sx, sz), sz);
+  beete.forEach((beet, i) => {
+    const [x, z] = beetPlatz(eigene, i);
+    const y = feldHoehe(welt, x, z);
+    teile.push(...versetzt(beetTeile(beet.stufe > 0 && beet.stand !== 'durstig'), x, y, z));
+    if (beet.stufe > 0) teile.push(...versetzt(pflanzenTeile(beet.stufe as 1 | 2 | 3, beet.farbe ?? '#f0b429'), x, y, z));
+  });
+  return netz(teile);
+}
+
+/** Über dem Beet: Stern bei Reife, blauer Tropfen bei Durst. */
+function BeetZeichen({ stand, x, y, z }: { stand: FeldBeet['stand']; x: number; y: number; z: number }) {
   const zeichen = useRef<Group>(null);
   useFrame(({ clock }) => {
     if (!zeichen.current) return;
-    zeichen.current.position.y = 1.55 + Math.sin(clock.elapsedTime * 2.4) * 0.08;
+    zeichen.current.position.y = y + 1.55 + Math.sin(clock.elapsedTime * 2.4) * 0.08;
     zeichen.current.rotation.y = clock.elapsedTime;
   });
   return (
-    <group position={[x, y, z]}>
-      <mesh geometry={erde} material={material} />
-      {pflanzen && <mesh geometry={pflanzen} material={material} />}
-      {/* Über dem Beet: Stern bei Reife, blauer Tropfen bei Durst. */}
-      {(beet.stand === 'reif' || beet.stand === 'durstig') && (
-        <group ref={zeichen}>
-          <mesh>
-            <octahedronGeometry args={[0.18]} />
-            <meshBasicMaterial color={beet.stand === 'reif' ? '#ffd34d' : '#4fb4ff'} />
-          </mesh>
-        </group>
-      )}
+    <group ref={zeichen} position={[x, y + 1.55, z]}>
+      <mesh>
+        <octahedronGeometry args={[0.18]} />
+        <meshBasicMaterial color={stand === 'reif' ? '#ffd34d' : '#4fb4ff'} />
+      </mesh>
     </group>
   );
 }
@@ -107,22 +112,22 @@ function Beet({ beet, x, y, z, material }: { beet: FeldBeet; x: number; y: numbe
 export function Feldflur({ welt, parzellen, eigene, beete, zaeune }: { welt: Welt; parzellen: readonly Parzelle[]; eigene: Parzelle | null; beete: readonly FeldBeet[]; zaeune: boolean }) {
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
   const zaun = useMemo(() => zaunGeo(welt, parzellen), [welt, parzellen]);
-  const schild = useMemo(schildGeo, []);
+  // `beete` kommt je Zeichnung als neues Feld; neu gebaut wird nur, wenn sich sichtbar etwas ändert.
+  const kennung = beete.map((b) => `${b.stufe}:${b.stand === 'durstig'}:${b.farbe}`).join();
+  const eigen = useMemo(() => (eigene ? eigeneGeo(welt, eigene, beete) : null), [welt, eigene, kennung]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => () => zaun.dispose(), [zaun]);
-  useEffect(() => () => schild.dispose(), [schild]);
+  useEffect(() => () => eigen?.dispose(), [eigen]);
   return (
     <>
       {zaeune && <mesh geometry={zaun} material={material} />}
-      {eigene && (
-        <>
-          <mesh geometry={schild} material={material} position={[schildPlatz(eigene)[0], feldHoehe(welt, ...schildPlatz(eigene)), schildPlatz(eigene)[1]]} />
-          {beete.map((beet, i) => {
-            const [x, z] = beetPlatz(eigene, i);
-            return <Beet key={i} beet={beet} x={x} y={feldHoehe(welt, x, z)} z={z} material={material} />;
-          })}
-        </>
-      )}
+      {eigen && <mesh geometry={eigen} material={material} />}
+      {eigene &&
+        beete.map((beet, i) => {
+          if (beet.stand !== 'reif' && beet.stand !== 'durstig') return null;
+          const [x, z] = beetPlatz(eigene, i);
+          return <BeetZeichen key={i} stand={beet.stand} x={x} y={feldHoehe(welt, x, z)} z={z} />;
+        })}
     </>
   );
 }

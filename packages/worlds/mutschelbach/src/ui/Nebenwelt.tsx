@@ -5,25 +5,7 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import {
-  BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  ConeGeometry,
-  CylinderGeometry,
-  DoubleSide,
-  Euler,
-  Matrix4,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  OctahedronGeometry,
-  Quaternion,
-  SphereGeometry,
-  Vector3,
-  type InstancedMesh,
-  type Material,
-} from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Euler, Matrix4, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, SphereGeometry, Vector3, type InstancedMesh, type Material, type Group } from 'three';
 import type { Bahn, Kleinding, Nebenwelt } from '../nebenwelt/typen';
 import type { NebenTor } from '../nebenwelt/tore';
 import { SchilderZeichnung } from './Schilder';
@@ -302,15 +284,25 @@ export function NebenweltZeichnung({ welt, focusRef }: { welt: Nebenwelt; focusR
   );
 }
 
+const TOR_SICHTWEITE = 130;
+const kameraOrt = new Vector3();
+
 /**
  * Die Öffnung eines Tors: ein dunkler Höhlenschlund (drinnen: Tageslicht) oder der leuchtende Ring des Schrumpftors.
  * `drinnen`: der Weg zurück in der Szene.
  */
 export function TorOeffnung({ welt, x, y, z, drehung, drinnen = false }: Pick<NebenTor, 'welt' | 'x' | 'z' | 'drehung'> & { y: number; drinnen?: boolean }) {
   const rad = (drehung * Math.PI) / 180;
+  const gruppe = useRef<Group>(null);
+  // Weit weg ist die Öffnung nicht zu erkennen, kostet aber Zeichenaufrufe.
+  useFrame(({ camera }) => {
+    if (!gruppe.current) return;
+    camera.getWorldPosition(kameraOrt);
+    gruppe.current.visible = Math.hypot(kameraOrt.x - x, kameraOrt.z - z) < TOR_SICHTWEITE;
+  });
   if (welt === 'hoehlen') {
     return (
-      <group position={[x, y, z]} rotation={[0, rad, 0]}>
+      <group ref={gruppe} position={[x, y, z]} rotation={[0, rad, 0]}>
         <mesh position={[0, 2.05, -0.55]}>
           <planeGeometry args={[3.6, 4.3]} />
           <meshBasicMaterial color={drinnen ? '#dff1ff' : '#0b0910'} side={DoubleSide} toneMapped={false} />
@@ -319,7 +311,7 @@ export function TorOeffnung({ welt, x, y, z, drehung, drinnen = false }: Pick<Ne
     );
   }
   return (
-    <group position={[x, y + 2.1, z]} rotation={[0, rad, 0]}>
+    <group ref={gruppe} position={[x, y + 2.1, z]} rotation={[0, rad, 0]}>
       <mesh>
         <torusGeometry args={[1.8, 0.16, 10, 40]} />
         <meshBasicMaterial color="#c77dff" toneMapped={false} />

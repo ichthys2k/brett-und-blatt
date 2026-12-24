@@ -55,6 +55,8 @@ import {
 const SICHTWEITE = 90;
 /** In der Brille wird erst näher am Parcours gezeichnet (Budget an Zeichenaufrufen, #1806). */
 const SICHTWEITE_VR = 25;
+/** Abstand zum Hof, ab dem die Brille Platten, Karren, Balken und Mutscheln weglässt. */
+const BEWEGLICH_VR = 15;
 /** Abstand der Geisterspur in Millisekunden. */
 const GEIST_TAKT = 200;
 const GEIST_SPEICHER = 'brett-und-blatt:glockenlauf-geist';
@@ -222,6 +224,7 @@ const ZIERDE: readonly (readonly [number, number, number, number, number, number
 
 export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel, onPlatten, onStand, onEreignis }: Props) {
   const wurzel = useRef<Group>(null);
+  const beweglich = useRef<import('three').Group>(null);
   const platten = useRef<InstancedMesh>(null);
   const mutscheln = useRef<InstancedMesh>(null);
   const karren = useRef<(Mesh | null)[]>([]);
@@ -315,6 +318,8 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
     const weit = vr ? SICHTWEITE_VR : SICHTWEITE;
     const nah = !!pos && pos[0] > GEBIET.x0 - weit && pos[0] < GEBIET.x1 + weit && pos[2] > GEBIET.z0 - weit && pos[2] < GEBIET.z1 + weit;
     if (wurzel.current) wurzel.current.visible = nah;
+    // In der Brille sind die beweglichen Teile von weiter weg nur Punkte, kosten aber je einen Zeichenaufruf.
+    if (beweglich.current) beweglich.current.visible = !vr || (!!pos && Math.hypot(Math.max(GEBIET.x0 - pos[0], 0, pos[0] - GEBIET.x1), Math.max(GEBIET.z0 - pos[2], 0, pos[2] - GEBIET.z1)) < BEWEGLICH_VR);
 
     // Bröckelplatten: die Physik erfährt nur Änderungen.
     const weg = fehlendePlatten(jetzt);
@@ -418,6 +423,7 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
   return (
     <group ref={wurzel}>
       <primitive object={fest} />
+      <group ref={beweglich}>
       <instancedMesh
         ref={(m) => {
           platten.current = m;
@@ -449,6 +455,7 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
       ))}
       <group ref={glocke} position={[GLOCKE[0], GLOCKE[1] + 2.15, GLOCKE[2]]}>
         <mesh geometry={glockeGeo} material={mats.gold} position={[0, -0.55, 0]} />
+      </group>
       </group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(BECKEN.x0 + BECKEN.x1) / 2, BECKEN.spiegel, (BECKEN.z0 + BECKEN.z1) / 2]} material={mats.wasser}>
         <planeGeometry args={[BECKEN.x1 - BECKEN.x0, BECKEN.z1 - BECKEN.z0]} />

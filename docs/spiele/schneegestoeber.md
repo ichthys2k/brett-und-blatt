@@ -104,7 +104,7 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 |---|---|
 | Ablauf | Warten 5 s, Flug 30 s, Spiel, Ende. Feste Schritte zu 50 ms, Zufall nur über den Seed-Rng der Engine. |
 | Absprung | Luftschiff auf zufälliger Geraden; Gleitweite höchstens 600 m und höchstens ein Viertel der Kantenlänge (1 km: 250 m), 25 m/s; am Ende springt jede Figur von selbst. |
-| Sturm | Warten/Zuziehen in s: 120/90, 80/70, 70/60, 60/50, 45/45, 30/40; Durchmesser 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 der Kantenlänge; neuer Kreis zufällig im alten. Außerhalb geht eine Wärmestufe je 24 / 18 / 13 / 9 / 7 / 5 s verloren (Kleidung hilft nicht). Sturm ab Ende des Flugs, ganz zu nach 12 min 40 s. |
+| Sturm | Warten/Zuziehen in s: 155/55, 110/40, 95/35, 80/30, 65/25, 45/25 (seit 24.12.2026 zieht er schneller zu, weil man rennen kann; die Dauer ist gleich); Durchmesser 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 der Kantenlänge; neuer Kreis zufällig im alten. Außerhalb geht eine Wärmestufe je 24 / 18 / 13 / 9 / 7 / 5 s verloren (Kleidung hilft nicht). Sturm ab Ende des Flugs, ganz zu nach 12 min 40 s. |
 | Bewegung | Gehen 5,5 m/s, Rennen 9,5 m/s, geduckt 2 m/s, eingeschneit 1,2 m/s; Anlauf, Sprung (auch kurz nach der Kante oder kurz vor der Landung gedrückt) und Fall rechnet der Bewegungskern der 3D-Welten (`stepCharacterVelocity` in `physik3d/character`) in drei Teilschritten je Rechenschritt, die Kollision die Runde selbst. Auf Kisten, Schneewälle und Mauern bis Sprunghöhe (etwa 1,7 m) kommt man im Sprung und steht oben. Am Steilhang kein Absprung. Geduckt reicht die Trefferfläche nur bis 0,8 m, Augen und Wurfhand liegen tiefer. Eingeschneite können weder rennen noch springen noch ducken. |
 | Gelände | Bergauf langsamer (`1 / (1 + 1,6 s + 6 s²)`), bergab bis 15 % schneller, auf Wegen 25 % schneller. Steiler als 42° (`MAX_SLOPE` 0,9) geht es nicht hinauf; wer dort steht, rutscht ab. Bälle zerplatzen am Hang, Geländerücken verdecken die Sicht. |
 | Gleitflug | Endet auf dem Gelände, einem Dach oder einer Plattform, auch früher, wenn ein Hang im Weg ist. Das Luftschiff fliegt 40 m über dem höchsten Punkt des Ausschnitts; je Meter über 80 m Bodenabstand reicht der Flug 1 m weiter (höchstens 1,6-fach). Lauftasten oder Stick geben nur die Richtung vor (Ziel weit voraus); derselbe Landepunkt beginnt den Flug nicht neu, in den letzten 0,6 s wird nicht mehr gelenkt, und tief über dem Boden reicht das Lenken nur noch 12 m je Meter Höhe (mindestens 10 m). Vorher schwebte, wer die Lauftaste hielt, einen Meter über dem Boden, bis er sie losließ (23.12.2026). |
@@ -135,7 +135,7 @@ Gewählt in der Aufstellung (`RoundSetup.mode`), Zahlen als Daten je Spielart in
 | Ziel | letztes Squad | letztes Squad | kein Bot-Squad mehr übrig, mindestens ein Mensch noch dabei |
 | Ausschnitt (Uracher Kessel) | 2 / 2,8 km | 1,1 km mit mindestens 2 Orten, mit 32 Plätzen 1,5 km mit 3 | wie Klassisch |
 | Flug | 30 s | 20 s | 30 s |
-| Sturm, Warten/Zuziehen (s) | 120/90 … 30/40 | 80/60, 45/45, 40/35, 40/30, 40/30, 35/40 | wie Klassisch |
+| Sturm, Warten/Zuziehen (s) | 155/55 … 45/25 | 105/35, 65/25, 55/20, 50/20, 50/20, 50/25 | wie Klassisch |
 | Durchmesser der Kreise | 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 | 0,65 / 0,35 / 0,16 / 0,07 / 0,03 / 0 | wie Klassisch |
 | Wärmestufe im Sturm je | 24 / 18 / 13 / 9 / 7 / 5 s | 36 / 24 / 13 / 9 / 7 / 5 s | wie Klassisch |
 | Funde | – | 1,4-fach je Ort, 2-fach lose | wie Klassisch |

@@ -55,6 +55,9 @@ describe('Karte von Mutschelbach', () => {
     expect(ortsName(0, 0)).toBe('Markt');
     expect(ortsName(20, 100)).toBe('Feldflur');
     expect(kartenEintraege(welt).map((e) => e.name)).toContain('Feldflur');
+    expect(kartenEintraege(welt).map((e) => e.name)).toContain('Turmplatz');
+    const vorDemSuedtor = new KartenObjekte(welt).in({ x0: -60, z0: 70, x1: 60, z1: 170 });
+    expect(vorDemSuedtor.some((d) => d.art === 'parzelle')).toBe(true);
     expect([entfernung(42), entfernung(1300)]).toEqual(['40 m', '1,3 km']);
   });
 });
