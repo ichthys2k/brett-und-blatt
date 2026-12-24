@@ -68,12 +68,12 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [414, 11, 516],
   [-192, 94.4, 1612],
   [-178, 3.4, 2118],
-  // Bambusberge (#2385): beim Rastplatz oberhalb der Westschlucht.
-  [-852, 39.9, 2420],
-  // Regenwald (#2392): am Forscherlager hinter der Ostschlucht.
-  [524, 10, 2416],
-  // Wüste (#2402): vor dem Westtor der Karawanserei.
-  [1448, 4, 2498],
+  // Bambusberge (#2385) im Westen: beim Rastplatz oberhalb der Westschlucht.
+  [-1272, 39.9, -240],
+  // Regenwald (#2392) im Norden: am Forscherlager hinter dem Eingang.
+  [36, 10, -1344],
+  // Wüste (#2402) im Osten: vor dem Westtor der Karawanserei.
+  [1428, 4, -162],
 ];
 
 /**
@@ -91,9 +91,9 @@ export const MUTSCHELBACH_FLIGHT_PATHS: readonly (readonly (readonly [number, nu
   [[-222, -165], [-270, -20], [-217, 139]],
   [[-217, 139], [-110, 205], [14, 230.5]],
   [[14, 230.5], [-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-203, 1300], [-200, 1590], [-200, 1880], [-166, 2124]],
-  [[-166, 2124], [-350, 2300], [-540, 2420], [-690, 2414], [-850, 2430]],
-  [[-166, 2124], [0, 2320], [150, 2420], [340, 2420], [532, 2405]],
-  [[532, 2405], [750, 2330], [966, 2270], [1000, 2390], [1200, 2500], [1439, 2511]],
+  [[-222, -165], [-320, -262], [-420, -345], [-600, -300], [-790, -250], [-960, -240], [-1270, -230]],
+  [[-28, 33], [0, -430], [34, -760], [40, -1000], [25, -1352]],
+  [[124.5, 92], [450, -60], [800, -220], [1010, -250], [1419, -149]],
 ];
 
 /**

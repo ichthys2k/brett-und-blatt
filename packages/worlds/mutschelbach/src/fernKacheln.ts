@@ -23,27 +23,26 @@ export interface FernKachel {
 
 export const KACHELN_MAX = 72;
 
-/** Wegweiser am Albweg in der alten Welt; steht dort etwas, fallen sie weg. */
+/** Wegweiser am Albweg und an den Wegen zu den Ländern (`kranz.ts`); steht dort etwas, fallen sie weg. */
 const WEGWEISER: readonly Schild[] = [
   namensSchild('wegweiser-savanne', 'Savanne', 'Dem Albweg folgen', 8, 309, 180),
   namensSchild('wegweiser-alb', 'Savanne', 'Über die Alb zum Pass', -172, 812, 180),
   namensSchild('wegweiser-hochflaeche', 'Savanne', 'Geradeaus zum Pass', -226, 1040, 180),
-  // Aus der Savanne in die Bambusberge (#2385): beim Rastlager und am Westrand des Kessels.
-  namensSchild('wegweiser-bambus', 'Bambusberge', 'Nach Westen durch die Schlucht', -190, 2128, 0),
-  namensSchild('wegweiser-westschlucht', 'Bambusberge', 'Durch die Westschlucht hinauf', -534, 2408, 90),
-  // Aus der Savanne in den Regenwald (#2392): beim Rastlager und am Ostrand des Kessels.
-  namensSchild('wegweiser-regenwald', 'Regenwald', 'Nach Osten durch die Schlucht', -146, 2104, 0),
-  namensSchild('wegweiser-ostschlucht', 'Regenwald', 'Durch die Ostschlucht', 152, 2408, 270),
-  // Aus dem Regenwald in die Wüste (#2402): beim Forscherlager und beim Aussichtsbaum.
-  namensSchild('wegweiser-wueste', 'Wüste', 'Hinter dem Aussichtsbaum', 532, 2432, 270),
-  namensSchild('wegweiser-sandschlucht', 'Wüste', 'Durch die Sandschlucht', 961, 2292, 270),
+  // Vor dem Nordtor, am Ende der Landstraße, und je am Pass: Bambusberge (Westen) und Regenwald (Norden).
+  namensSchild('wegweiser-bambus', 'Bambusberge', 'Dem Weg nach Westen folgen', -7, -274, 0),
+  namensSchild('wegweiser-westschlucht', 'Bambusberge', 'Durch die Westschlucht hinauf', -900, -228, 90),
+  namensSchild('wegweiser-regenwald', 'Regenwald', 'Geradeaus nach Norden', 7, -284, 0),
+  namensSchild('wegweiser-ostschlucht', 'Regenwald', 'Durch den Pass', 47, -930, 0),
+  // Vor dem Gartentor und am Pass: Wüste (Osten).
+  namensSchild('wegweiser-wueste', 'Wüste', 'Dem Weg nach Osten folgen', 286, -8, 270),
+  namensSchild('wegweiser-sandschlucht', 'Wüste', 'Durch die Sandschlucht', 905, -255, 270),
 ];
 
 /** Orte, Schilder, Wirkungen und Tiere des fernen Landes samt Wegweisern. */
 export function fernOrte(welt: AuenWelt): BiomInhalt {
   const orte = baueBiome(welt, FERNE_BIOME, { ohneStreuung: true, gebaut: new Kollision([]) });
-  const gebiet = { x0: -240, z0: 300, x1: 20, z1: 1050 };
-  const weg = baueBiome(welt, [{ landschaft: { id: 'albweg', name: 'Albweg', gebiet, rand: 0 }, boden: { farbe: [0, 0, 0], staerke: 0 }, schichten: [], orte: [], schilder: WEGWEISER, wirkungen: [], wesen: [] }]);
+  const gebiet = { x0: -910, z0: -940, x1: 910, z1: 1050 };
+  const weg = baueBiome(welt, [{ landschaft: { id: 'albweg', name: 'Wege', gebiet, rand: 0 }, boden: { farbe: [0, 0, 0], staerke: 0 }, schichten: [], orte: [], schilder: WEGWEISER, wirkungen: [], wesen: [] }]);
   return { gross: [...orte.gross, ...weg.gross], klein: orte.klein, blocker: [...orte.blocker, ...weg.blocker], wirkungen: orte.wirkungen, wesen: orte.wesen, schilder: [...orte.schilder, ...weg.schilder] };
 }
 

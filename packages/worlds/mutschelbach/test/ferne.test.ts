@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { baueBiome } from '../src/biome';
 import { FERNE_BIOME } from '../src/biome/index';
 import { wasserSensoren } from '../src/bruecke';
-import { ALBWEG, ALT_GRENZE, FERN_AB, FERN_GEBIET, AFFENFELSEN, WASSERLOCH, albwegDistance, begrenze } from '../src/ferne';
+import { FERN_GEBIETE } from '../src/lande';
+import { ALBWEG, ALT_GRENZE, FERN_AB, FERN_GEBIET, WELT_GRENZE, AFFENFELSEN, WASSERLOCH, albwegDistance, begrenze } from '../src/ferne';
 import { FernKacheln, KACHELN_MAX, fernOrte, kachelnUm } from '../src/fernKacheln';
 import { landschaftAn, landschaftenFuer } from '../src/landschaften';
 import { ABSCHNITT, dauerColliders, weltAbschnitte } from '../src/physik';
-import { WASSER_Y, altesRelief, buildRelief } from '../src/relief';
-import { seedNumber } from '../src/rng';
+import { WASSER_Y, buildRelief } from '../src/relief';
 import { FERNPLAN, STADTPLAN, blattFuer, karteBauen } from '../src/schnellreise';
 import { sitzplaetze } from '../src/sitzen';
 import { buildWelt } from '../src/welt';
@@ -20,36 +20,14 @@ const welt = buildWelt();
 const relief = buildRelief();
 const orte = fernOrte(welt);
 
-/** Prüfsummen der Höhen (Millimeter, alle 20 m) von vor dem fernen Land, je Streifen von 370 m. Nie anpassen: Gebautes würde verrutschen. */
-const HOEHEN_VORHER: readonly (readonly [number, number])[] = [
-  [-1480, 613139895],
-  [-1110, 244134374],
-  [-740, 3802837783],
-  [-370, 949030074],
-  [0, 3598214094],
-  [370, 2258202604],
-  [740, 3458550637],
-  [1110, 3675844005],
-];
-
-describe('Bestandsschutz: innerhalb der alten Welt ändert sich keine Höhe (#2257)', () => {
+describe('Übergang ins ferne Land (#2257)', () => {
   it('beginnt erst dort, wo weder Bauen noch der größte Pinsel hinreicht', () => {
     expect(FERN_AB).toBeGreaterThan(LIMITS.radius + PINSEL_RADIUS_MAX + 2);
     expect(FERN_AB).toBeGreaterThan(ALT_GRENZE);
   });
 
-  it('hat dieselben Höhen wie vorher', () => {
-    for (const [z0, summe] of HOEHEN_VORHER) {
-      const t: string[] = [];
-      for (let x = -1480; x <= 1480; x += 20) for (let z = z0; z < z0 + 370; z += 20) t.push(relief.y(x, z).toFixed(3));
-      expect(seedNumber(t.join(';')), `ab z = ${z0}`).toBe(summe);
-    }
-  });
-
-  it('gleicht abseits des Flusses überall dem alten Relief', () => {
-    // `altesRelief` ist eingefroren; ab 200 m neben der Echaz sind beide Formeln gleich.
-    const alt = altesRelief();
-    for (let x = -1480; x <= 1480; x += 13) for (let z = 620; z <= FERN_AB; z += 13) if (relief.y(x, z) !== alt.y(x, z)) throw new Error(`Höhe geändert bei ${x}, ${z}`);
+  // Die Höhen der Heimat (bis 950 m) und die Kerne der Länder hält `lage.test.ts` mit Prüfsummen fest.
+  it('geht ohne Sprung in der Höhe in das ferne Land über', () => {
     for (let x = -1200; x <= 800; x += 40) expect(Math.abs(relief.y(x, FERN_AB + 0.01) - relief.y(x, FERN_AB))).toBeLessThan(0.05);
   });
 });
@@ -82,16 +60,10 @@ describe('Weg, Pass und Savanne', () => {
     expect(FERN_GEBIET.z1).toBeGreaterThan(2800);
   });
 
-  it('begrenzt auf altes Quadrat und fernes Land', () => {
-    expect(begrenze(100, 200)).toEqual([100, 200]);
-    expect(begrenze(-200, 2000)).toEqual([-200, 2000]);
-    expect(begrenze(2000, 0)).toEqual([ALT_GRENZE, 0]);
-    expect(begrenze(900, 1500)).toEqual([900, ALT_GRENZE]);
-    expect(begrenze(-200, 4000)).toEqual([-200, FERN_GEBIET.z1]);
-    // Westlich der Savanne liegen die Bambusberge (#2385, `bambus.test.ts`); daneben geht es zum nächsten Gebiet zurück.
-    expect(begrenze(-900, 2500)).toEqual([-900, 2500]);
-    expect(begrenze(-900, 2900)).toEqual([-900, 2860]);
-    expect(begrenze(-760, 2920)).toEqual([FERN_GEBIET.x0, 2920]);
+  it('begrenzt auf das Quadrat der Welt', () => {
+    for (const [x, z] of [[100, 200], [-200, 2000], [2000, 0], [900, 1500], [-900, 2900], [-2000, -240]] as const) expect(begrenze(x, z)).toEqual([x, z]);
+    expect(begrenze(-200, 4000)).toEqual([-200, WELT_GRENZE]);
+    expect(begrenze(-4000, -4000)).toEqual([-WELT_GRENZE, -WELT_GRENZE]);
   });
 
   it('hat Namen, Schilder, eine Karte und am Handy dichteren Nebel', () => {
@@ -125,7 +97,15 @@ describe('Kacheln des fernen Landes', () => {
   it('ergeben zusammen genau die ganze Streuung, jede Pflanze einmal', () => {
     const k = new FernKacheln(welt);
     const ids: string[] = [];
-    for (let ix = -12; ix <= 16; ix += 1) for (let iz = 10; iz <= 23; iz += 1) {
+    const kacheln = new Set<string>();
+    for (const g of FERN_GEBIETE) {
+      for (let ix = Math.floor(g.x0 / ABSCHNITT) - 1; ix <= Math.floor(g.x1 / ABSCHNITT) + 1; ix += 1) {
+        for (let iz = Math.floor(g.z0 / ABSCHNITT) - 1; iz <= Math.floor(g.z1 / ABSCHNITT) + 1; iz += 1) kacheln.add(`${ix},${iz}`);
+      }
+    }
+    for (const key of kacheln) {
+      const [ix, iz] = key.split(',').map(Number) as [number, number];
+      // Jedes Mal neu rechnen lassen reicht: Dieselbe Kachel ergibt immer dieselben Teile.
       const kachel = k.at(ix, iz);
       for (const t of [...(kachel?.gross ?? []), ...(kachel?.klein ?? [])]) {
         ids.push(t.id);
@@ -150,7 +130,7 @@ describe('Kacheln des fernen Landes', () => {
     expect(kachelnUm(0, 5, 420)).toEqual([]);
     // So viele werden am Rechner höchstens zugleich gebraucht: weniger, als behalten werden.
     let meiste = 0;
-    for (let z = 1500; z < 2900; z += 60) for (let x = -1500; x < 2100; x += 60) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => a.at(ix, iz)).length);
+    for (let z = -2100; z < 2900; z += 90) for (let x = -2000; x < 2100; x += 90) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => a.at(ix, iz)).length);
     expect(meiste).toBeLessThanOrEqual(KACHELN_MAX);
   }, 30_000);
 });

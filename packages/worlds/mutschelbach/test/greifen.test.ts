@@ -104,7 +104,8 @@ describe('Greifenreisen (#2409): Stationen und Netz', () => {
       expect(route?.[0], `${a} ${b}`).toBe(a);
       expect(route?.at(-1), `${a} ${b}`).toBe(b);
     }
-    expect(greifRoute('stadt', 'wueste')).toEqual(['stadt', 'echaz-auen', 'savanne', 'regenwald', 'wueste']);
+    expect(greifRoute('stadt', 'wueste')).toEqual(['stadt', 'streuobstwiese', 'wueste']);
+    expect(greifRoute('savanne', 'wueste')).toEqual(['savanne', 'echaz-auen', 'stadt', 'streuobstwiese', 'wueste']);
     expect(greifRoute('stadt', 'stadt')).toBeNull();
     expect(greifRoute('stadt', 'nirgends')).toBeNull();
   });
@@ -176,7 +177,8 @@ describe('Greifenreisen: Flugbahn', () => {
 
   it('„am nächsten Halt absteigen“ landet dort ohne Sprung', () => {
     for (const zeit of [0.1, 3, 8, 20, 45, 70]) {
-      const flug = flugStart(welt, 'stadt', 'wueste')!;
+      // Von der Savanne zur Wüste: lang genug für alle Zeitpunkte.
+      const flug = flugStart(welt, 'savanne', 'wueste')!;
       let geklickt = false;
       let halt = '';
       const spur = fliege(flug, (f, t) => {

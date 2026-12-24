@@ -149,7 +149,7 @@ function savannenHoehe(seed: number, x: number, z: number, h: number): number {
   }
   if (d >= 190 + 130) return y;
   // Der Rand des Kessels beult sich verrauscht aus; der Boden (bis 30 m vor dem Kern) bleibt.
-  if (d > 30) d -= smooth(30, 70, d) * smooth(1700, 1900, z) * 130 * smooth(0.3, 0.8, valueNoise(seed + 54, x, z, 170));
+  if (d > 30) d -= smooth(30, 70, d) * smooth(1700, 1900, z) * smooth(20, 60, albwegDistance(x, z)) * 130 * smooth(0.3, 0.8, valueNoise(seed + 54, x, z, 170));
   if (d >= 190) return y;
   const kessel = 1 - smooth(60, 190, d);
   let boden = 3.6 + 5 * smooth(0.4, 0.9, valueNoise(seed + 52, x, z, 190)) + (valueNoise(seed + 53, x, z, 46) - 0.5) * 1.4;

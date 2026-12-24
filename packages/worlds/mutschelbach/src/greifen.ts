@@ -54,9 +54,10 @@ export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
   { von: 'sonnensteine', nach: 'echaz-auen', ueber: [[-110, 205]] },
   // Die Alb hinauf und durch den Sattel, dem Albweg nach.
   { von: 'echaz-auen', nach: 'savanne', ueber: [[-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-203, 1300], [-200, 1590], [-200, 1880]] },
-  { von: 'savanne', nach: 'bambusberge', ueber: [[-350, 2300], [-540, 2420], [-690, 2414]] },
-  { von: 'savanne', nach: 'regenwald', ueber: [[0, 2320], [150, 2420], [340, 2420]] },
-  { von: 'regenwald', nach: 'wueste', ueber: [[750, 2330], [966, 2270], [1000, 2390], [1200, 2500]] },
+  // Durch die Pässe zu den Ländern im Westen, Norden und Osten, den Wegen nach (`kranz.ts`).
+  { von: 'buchenwald', nach: 'bambusberge', ueber: [[-320, -262], [-420, -345], [-600, -300], [-790, -250], [-960, -240]] },
+  { von: 'stadt', nach: 'regenwald', ueber: [[0, -430], [34, -760], [40, -1000]] },
+  { von: 'streuobstwiese', nach: 'wueste', ueber: [[450, -60], [800, -220], [1010, -250]] },
 ];
 
 export const greifStation = (id: string): GreifStation | undefined => GREIF_STATIONEN.find((s) => s.id === id);

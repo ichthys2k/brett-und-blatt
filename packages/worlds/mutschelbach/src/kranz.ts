@@ -12,9 +12,9 @@ export const HEIM_R = 960;
 /** Wege von der Stadt (Ende der Landstraßen) zu den Eingängen der Länder; nach Süden führt der Albweg (`ferne.ts`). */
 export const LAND_WEGE: Readonly<Record<'nord' | 'west' | 'ost', readonly (readonly [number, number])[]>> = {
   // Zum Regenwald.
-  nord: [[0, -280], [-12, -430], [6, -600], [34, -760], [26, -880], [40, -970]],
+  nord: [[0, -280], [-8, -430], [6, -600], [34, -760], [26, -880], [40, -970]],
   // Zu den Bambusbergen.
-  west: [[0, -280], [-70, -340], [-160, -355], [-420, -350], [-600, -300], [-790, -250], [-960, -240]],
+  west: [[0, -280], [-72, -344], [-142, -367], [-412, -358], [-600, -300], [-790, -250], [-960, -240]],
   // Zur Wüste.
   ost: [[280, 0], [450, -60], [620, -150], [800, -220], [900, -245], [1010, -250]],
 };

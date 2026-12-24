@@ -124,7 +124,7 @@ const punktIn = (l: Lage, id: string, p: { x: number; z: number }) => {
 };
 
 /** Die Wege in kurzen Stücken: Die Karte kennt nur Rechtecke. */
-function wegStuecke(l: Lage, wege: typeof BAMBUSWEGE, g: { x0: number; x1: number }) {
+function wegStuecke(l: Lage, wege: typeof BAMBUSWEGE, g: { x0: number; z0: number; x1: number; z1: number }) {
   return wege.map((weg) => weg.map(([x, z]) => toWelt(l, x, z))).flatMap((weg) =>
     weg.slice(1).flatMap(([x, z], i) => {
       const [vx, vz] = weg[i]!;
@@ -133,7 +133,7 @@ function wegStuecke(l: Lage, wege: typeof BAMBUSWEGE, g: { x0: number; x1: numbe
         const px = vx + ((x - vx) * (k + 0.5)) / n;
         const pz = vz + ((z - vz) * (k + 0.5)) / n;
         return { x0: px - 8, z0: pz - 8, x1: px + 8, z1: pz + 8, color: '#a0743c', name: 'Weg' };
-      }).filter((r) => r.x0 >= g.x0 && r.x1 <= g.x1);
+      }).filter((r) => r.x0 >= g.x0 && r.x1 <= g.x1 && r.z0 >= g.z0 && r.z1 <= g.z1);
     }),
   );
 }

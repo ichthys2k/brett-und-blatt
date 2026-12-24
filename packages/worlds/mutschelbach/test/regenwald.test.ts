@@ -2,65 +2,44 @@ import { hasKenneyModel } from '@brett-und-blatt/kenney3d/light';
 import { MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, WorldMotionTracker } from '@brett-und-blatt/online';
 import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { describe, expect, it } from 'vitest';
-import { baueBiome } from '../src/biome';
-import { BAMBUSBERGE } from '../src/biome/bambusberge';
 import { REGENWALD } from '../src/biome/regenwald';
-import { standHoehe, wasserSensoren } from '../src/bruecke';
-import { FERN_GEBIET, begrenze, inFerne } from '../src/ferne';
+import { wasserSensoren } from '../src/bruecke';
+import { WELT_GRENZE, begrenze, inFerne } from '../src/ferne';
+import { HEIM_R } from '../src/kranz';
+import { LAGEN, rectWelt } from '../src/lage';
 import { FernKacheln, fernOrte } from '../src/fernKacheln';
 import { landschaftAn, landschaftenFuer } from '../src/landschaften';
 import { dauerColliders, weltAbschnitte } from '../src/physik';
 import { FARNSCHLUCHT, FLUSS, PLATTFORMEN_REGEN, REGENBRUECKEN, REGEN_GEBIET, STUFE, TREPPEN_REGEN, URWALDWEGE, schauerAktiv, stufen, urwaldDeck, urwaldTeile } from '../src/regenwald';
 import { WASSER_Y, buildRelief } from '../src/relief';
-import { seedNumber } from '../src/rng';
 import { REGENWALDPLAN, blattFuer } from '../src/schnellreise';
 import { duennerBambus } from '../src/sicht';
 import { buildWelt } from '../src/welt';
+import { landSicht } from './land';
 
 const welt = buildWelt();
 const relief = buildRelief();
 const orte = fernOrte(welt);
-
-/**
- * Prüfsummen der Bambusberge von vor dem Regenwald (#2392): Höhen (Millimeter, alle 10 m) je Streifen von 320 m und alle
- * Pflanzen und Orte samt Höhe. Nie anpassen. Albpass und Savanne hält `bambus.test.ts` fest.
- */
-const BAMBUS_VORHER: readonly (readonly [number, number])[] = [
-  [1900, 440143843],
-  [2220, 620246081],
-  [2540, 1110282000],
-];
-
-describe('Bestandsschutz: Die Bambusberge bleiben (#2392)', () => {
-  it('hat dieselben Höhen, Pflanzen und Orte wie vorher', () => {
-    for (const [z0, summe] of BAMBUS_VORHER) {
-      const t: string[] = [];
-      for (let x = -1500; x <= -740; x += 10) for (let z = z0; z < z0 + 320; z += 10) t.push(relief.y(x, z).toFixed(3));
-      expect(seedNumber(t.join(';')), `ab z = ${z0}`).toBe(summe);
-    }
-    const g = baueBiome(welt, [BAMBUSBERGE]);
-    const t = [...g.gross, ...g.klein].map((p) => `${p.id}:${p.pos.map((v) => v.toFixed(2))}:${p.model}`);
-    expect([t.length, seedNumber(t.join(';'))]).toEqual([8470, 3283218721]);
-  });
-});
+const land = landSicht('regen', relief);
 
 describe('Gebiet des Regenwalds', () => {
-  it('schließt östlich an und bleibt in der Reichweite des Raums', () => {
-    expect(REGEN_GEBIET.x0).toBe(FERN_GEBIET.x1);
-    for (const v of Object.values(REGEN_GEBIET)) expect(Math.abs(v)).toBeLessThan(WORLD_NET_RADIUS);
-    expect(inFerne(800, 2400)).toBe(true);
-    expect(inFerne(800, 2900)).toBe(false);
-    expect(begrenze(1180, 1800)).toEqual([REGEN_GEBIET.x1, REGEN_GEBIET.z0]);
-    expect(begrenze(800, 1800)).toEqual([800, REGEN_GEBIET.z0]);
+  it('liegt im Norden und bleibt in der Reichweite des Raums', () => {
+    const g = rectWelt(LAGEN.regen, REGEN_GEBIET);
+    expect(g.z1).toBeLessThan(-HEIM_R);
+    for (const v of Object.values(g)) expect(Math.abs(v)).toBeLessThan(WORLD_NET_RADIUS);
+    const mitte = land.welt(800, 2400);
+    expect(inFerne(...mitte)).toBe(true);
+    expect(begrenze(...mitte)).toEqual(mitte);
+    expect(begrenze(mitte[0], -4000)).toEqual([mitte[0], -WELT_GRENZE]);
   });
 
   it('hat Namen, Karte, Schnellreise und am Handy dichteren Nebel', () => {
-    expect(landschaftAn(800, 2400)?.name).toBe('Regenwald');
-    expect(blattFuer(800, 2400)).toBe(REGENWALDPLAN);
+    expect(landschaftAn(...land.welt(800, 2400))?.name).toBe('Regenwald');
+    expect(blattFuer(...land.welt(800, 2400))).toBe(REGENWALDPLAN);
     const g = REGENWALDPLAN.grenzen;
     for (const a of REGENWALDPLAN.gebiete) expect(a.x0 >= g.minX && a.x1 <= g.maxX && a.z0 >= g.minZ && a.z1 <= g.maxZ, a.name).toBe(true);
-    expect(MUTSCHELBACH_TRAVEL_TARGETS).toContainEqual([524, STUFE.tal, 2416]);
-    expect(relief.y(524, 2416)).toBeCloseTo(STUFE.tal, 0);
+    expect(MUTSCHELBACH_TRAVEL_TARGETS).toContainEqual([land.welt(524, 2416)[0], STUFE.tal, land.welt(524, 2416)[1]]);
+    expect(land.y(524, 2416)).toBeCloseTo(STUFE.tal, 0);
     const sicht = (handy: boolean) => landschaftenFuer('', handy).find((l) => l.id === 'regenwald')!.sicht!;
     expect(sicht(true)).toBeLessThan(sicht(false));
   });
@@ -71,7 +50,7 @@ describe('Gebiet des Regenwalds', () => {
     expect(tiere).toHaveLength(REGENWALD.wesen.length);
     expect(tiere.reduce((n, w) => n + w.n, 0)).toBeLessThanOrEqual(10);
     expect(new Set(tiere.map((w) => w.a))).toEqual(new Set(['affe', 'tiger', 'papagei']));
-    const k = new FernKacheln(welt).at(6, 19)!;
+    const k = new FernKacheln(welt).at(...land.kachel(6, 19))!;
     for (const t of [...k.gross, ...k.klein]) expect(hasKenneyModel(t), t.model).toBe(true);
     expect(k.gross.length).toBeGreaterThan(20);
     expect(duennerBambus(k.klein).length).toBeLessThan(k.klein.length * 0.8);
@@ -86,15 +65,17 @@ describe('Gebiet des Regenwalds', () => {
   });
 });
 
-async function figur(x: number, z: number, y = relief.y(x, z)) {
+async function figur(x: number, z: number, y = land.y(x, z)) {
   const kacheln = new FernKacheln(welt);
-  return WorldPhysicsSimulation.create({
-    spawn: [x, y + 0.1, z],
+  const [wx, wz] = land.welt(x, z);
+  const sim = await WorldPhysicsSimulation.create({
+    spawn: [wx, y + 0.1, wz],
     colliders: dauerColliders(welt),
     sections: weltAbschnitte({ relief, blocker: [...welt.blocker, ...orte.blocker] }, undefined, (ix, iz) => kacheln.at(ix, iz)?.blocker ?? []),
     sensors: wasserSensoren(),
     character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
   });
+  return land.sim(sim);
 }
 
 /** Läuft die Punkte der Reihe nach ab (mit `sprint` oder gehend). */
@@ -111,8 +92,8 @@ function laufe(sim: Awaited<ReturnType<typeof figur>>, punkte: readonly (readonl
       continue;
     }
     s = sim.step({ moveX: dx / d, moveZ: dz / d, jumpHeld: false, jumpPressed: false, sprintHeld: sprint }, 1 / 60).state;
-    if (i % 6 === 0) expect(pruefer.check(s.pos, 0, i * (1000 / 60)).ok, s.pos.join(' ')).toBe(true);
-    if (i > 60) abweichung = Math.max(abweichung, Math.abs(s.pos[1] - standHoehe(relief, s.pos[0], s.pos[2])));
+    if (i % 6 === 0) expect(pruefer.check(s.welt, 0, i * (1000 / 60)).ok, s.pos.join(' ')).toBe(true);
+    if (i > 60) abweichung = Math.max(abweichung, Math.abs(s.pos[1] - land.stand(s.pos[0], s.pos[2])));
   }
   return { ziel, s, abweichung };
 }
@@ -120,10 +101,10 @@ function laufe(sim: Awaited<ReturnType<typeof figur>>, punkte: readonly (readonl
 describe('Zu Fuß im Regenwald', () => {
   for (const [nr, weg] of URWALDWEGE.entries()) {
     it(`Weg ${nr + 1} ist ohne Hindernisse begehbar, hin und zurück`, async () => {
-      // Aus der Savanne: beim Kesselrand beginnen.
+      // Vom Pass her: außerhalb des Kessels beginnen.
       const punkte = nr === 0 ? [[100, 2420] as const, ...weg] : weg;
       for (const lauf of [punkte, [...punkte].reverse()]) {
-        const sim = await figur(...lauf[0]!, standHoehe(relief, ...lauf[0]!));
+        const sim = await figur(...lauf[0]!, land.stand(...lauf[0]!));
         const { ziel, s, abweichung } = laufe(sim, lauf, 400);
         expect(ziel, s.pos.map(Math.round).join(' ')).toBe(lauf.length);
         expect(abweichung).toBeLessThan(1.6);
@@ -134,8 +115,8 @@ describe('Zu Fuß im Regenwald', () => {
 
   it('führt über alle Hängebrücken, ohne in die Schlucht zu geraten', async () => {
     for (const b of REGENBRUECKEN) {
-      expect(relief.y(b.x, b.z)).toBeLessThan(b.ebene - 9);
-      for (const seite of [-1, 1]) expect(relief.y(b.x + seite * (b.lang + 1), b.z)).toBeCloseTo(b.ebene, 1);
+      expect(land.y(b.x, b.z)).toBeLessThan(b.ebene - 9);
+      for (const seite of [-1, 1]) expect(land.y(b.x + seite * (b.lang + 1), b.z)).toBeCloseTo(b.ebene, 1);
       const sim = await figur(b.x - b.lang - 6, b.z);
       let s = sim.getState();
       let tiefste = Infinity;
@@ -150,8 +131,8 @@ describe('Zu Fuß im Regenwald', () => {
   }, 60_000);
 
   it('hat Wasser im Fluss und trockenen Grund in der Farnschlucht', () => {
-    expect(relief.y(FLUSS.x, 2500)).toBeLessThan(WASSER_Y - 1);
-    expect(relief.y(FARNSCHLUCHT.x, 2500)).toBeCloseTo(STUFE.mitte - FARNSCHLUCHT.tiefe, 1);
+    expect(land.y(FLUSS.x, 2500)).toBeLessThan(WASSER_Y - 1);
+    expect(land.y(FARNSCHLUCHT.x, 2500)).toBeCloseTo(STUFE.mitte - FARNSCHLUCHT.tiefe, 1);
   });
 
   for (const [name, s, ufer] of [
@@ -231,7 +212,7 @@ describe('Zu Fuß im Regenwald', () => {
       }
       expect(vor).toBeCloseTo(t.hoch, 6);
     }
-    for (const t of TREPPEN_REGEN.filter((e) => e.grund < e.tief - 0.4)) expect(relief.y(t.von - 0.5, t.z0 + 1.5)).toBeCloseTo(t.tief, 1);
+    for (const t of TREPPEN_REGEN.filter((e) => e.grund < e.tief - 0.4)) expect(land.y(t.von - 0.5, t.z0 + 1.5)).toBeCloseTo(t.tief, 1);
     for (const d of PLATTFORMEN_REGEN) expect(urwaldDeck((d.x0 + d.x1) / 2, (d.z0 + d.z1) / 2)).toBe(d.oben);
   });
 
@@ -245,8 +226,8 @@ describe('Zu Fuß im Regenwald', () => {
       const sim = await figur(x, z);
       let s = sim.getState();
       for (let i = 0; i < 60 * 30; i += 1) s = sim.step({ moveX: dx, moveZ: dz, sprintHeld: true, jumpHeld: i % 60 < 20, jumpPressed: i % 60 === 0 }, 1 / 60).state;
-      expect(begrenze(s.pos[0], s.pos[2]).map(Math.round)).toEqual([Math.round(s.pos[0]), Math.round(s.pos[2])]);
-      expect(s.pos[1]).toBeGreaterThan(relief.y(s.pos[0], s.pos[2]) - 1);
+      expect(begrenze(s.welt[0], s.welt[2]).map(Math.round)).toEqual([Math.round(s.welt[0]), Math.round(s.welt[2])]);
+      expect(s.pos[1]).toBeGreaterThan(land.y(s.pos[0], s.pos[2]) - 1);
       sim.dispose();
     }, 60_000);
   }
