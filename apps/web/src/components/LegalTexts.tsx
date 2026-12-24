@@ -204,6 +204,12 @@ export function PrivacyText() {
         kein Name außer deinem Spitznamen gehört dazu. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>
+        <strong>Freunde:</strong> Verbindest du dich mit jemandem über einen Freundescode, legen eure Geräte auf dem Spieleserver in der EU verschlüsselte Notizen ab
+        (Spitzname, Bild und, wenn du das einschaltest, wo du gerade bist), die nur ihr beide lesen könnt. Lädst du an einen Tisch ein, stehen darin zusätzlich
+        Tischcode, Spiel und Zeit. Die Einladung gilt 15 Minuten, eigenen Text kannst du nicht mitschicken. Notizen, die 120 Tage lang niemand ändert, werden
+        gelöscht.
+      </p>
+      <p>
         <strong>Pass teilen:</strong> Wenn du „Link erstellen“ wählst, verschlüsselt dein Browser einen Schnappschuss (Spitzname, Bild und die Teile, die du ankreuzt) mit einem Zufallsschlüssel,
         der nur im Link hinter dem „#“ steht und nie an den Server geht. Der Spieleserver in der EU speichert nur die verschlüsselten Daten unter einer aus dem Schlüssel abgeleiteten Kennung und den
         Prüfwert eines Schreibgeheimnisses, das auf deinem Gerät bleibt. Mit „Teilen beenden“ wird alles gelöscht; ohne Abruf löscht der Server den Schnappschuss nach einem Jahr. Wer den Link hat,
