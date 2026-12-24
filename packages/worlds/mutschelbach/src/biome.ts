@@ -30,8 +30,8 @@ export interface Pflanze {
   farbe?: readonly [number, number, number];
   /** Fester Kern: halbe Breite und Höhe in Metern. */
   kern?: readonly [halb: number, hoch: number];
-  /** Ein zweites Teil an derselben Stelle, `dy` über dem Boden (Liane in der Krone). */
-  dazu?: { model: string; dy: number; scale: number };
+  /** Ein zweites Teil an derselben Stelle, `dy` über dem Boden (Liane in der Krone, Kappe auf einem Felsen). */
+  dazu?: { model: string; dy: number; scale: number | [number, number, number]; farbe?: readonly [number, number, number] };
 }
 
 export interface Schicht {
@@ -53,6 +53,8 @@ export interface OrtTeil {
   z: number;
   /** Höhe über dem Boden. */
   dy?: number;
+  /** Höhe vom Boden an dieser Stelle statt am eigenen Platz: Teile eines Hauses oder Felsstapels bleiben bündig. */
+  basis?: readonly [x: number, z: number];
   rotY?: KenneyRotY;
   scale?: number | [number, number, number];
   farbe?: readonly [number, number, number];
@@ -124,7 +126,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
       out.blocker.push({ x0: x - hx, z0: z - hz, x1: x + hx, z1: z + hz, from: 'biom', y0: y - 0.3, y1: y + hoch });
     };
     const teil = (liste: BiomTeil[], tid: string, t: OrtTeil) =>
-      liste.push({ id: `biom-${tid}`, kit: t.kit ?? 'nature-kit', model: t.model, pos: [t.x, relief.y(t.x, t.z) + (t.dy ?? 0), t.z], rotY: t.rotY ?? 0, scale: t.scale ?? 1, ...(t.farbe ? { farbe: t.farbe } : {}), from: 'biom' });
+      liste.push({ id: `biom-${tid}`, kit: t.kit ?? 'nature-kit', model: t.model, pos: [t.x, relief.y(...(t.basis ?? ([t.x, t.z] as const))) + (t.dy ?? 0), t.z], rotY: t.rotY ?? 0, scale: t.scale ?? 1, ...(t.farbe ? { farbe: t.farbe } : {}), from: 'biom' });
 
     // Orte zuerst: Die Streuung hält Abstand zu ihnen.
     const belegteOrte: Ort['flaeche'][] = [];
@@ -173,7 +175,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
           if (!frei(x, z, schicht.abstand)) continue;
           teil(schicht.gross ? out.gross : out.klein, `${id}-${nr}-${i}_${j}`, { ...(p.kit ? { kit: p.kit } : {}), model: p.model, x, z, dy: -0.05, rotY: (Math.floor(w(3) * 4) * 90) as KenneyRotY, scale: p.scale, ...(p.farbe ? { farbe: p.farbe } : {}) });
           if (p.kern) block(x, z, p.kern[0], p.kern[1], p.kern[0]);
-          if (p.dazu) teil(schicht.gross ? out.gross : out.klein, `${id}-${nr}-${i}_${j}-dazu`, { model: p.dazu.model, x, z, dy: p.dazu.dy, rotY: (Math.floor(w(3) * 4) * 90) as KenneyRotY, scale: p.dazu.scale });
+          if (p.dazu) teil(schicht.gross ? out.gross : out.klein, `${id}-${nr}-${i}_${j}-dazu`, { model: p.dazu.model, x, z, dy: p.dazu.dy, rotY: (Math.floor(w(3) * 4) * 90) as KenneyRotY, scale: p.dazu.scale, ...(p.dazu.farbe ? { farbe: p.dazu.farbe } : {}) });
         }
       }
     });
