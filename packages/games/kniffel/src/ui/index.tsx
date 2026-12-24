@@ -1,4 +1,4 @@
-import { Die3D, ScorePop, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { ChargeDialog, Die3D, LearnPicker, ScorePop, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import {
   CATEGORY_LABELS,
   LOWER_CATEGORIES,
@@ -6,19 +6,24 @@ import {
   calculateScore,
   type Category,
   type KniffelMove,
-  type KniffelState,
+  type KniffelView,
 } from '../rules';
+import { RECHARGE_MIN_ITEMS } from '@brett-und-blatt/engine';
+import { useState } from 'react';
 import './styles.css';
 
 const nameOf = (names: string[], seat: number) => names[seat] ?? `Platz ${seat + 1}`;
 
-function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly, hint }: BoardProps<KniffelState, KniffelMove>) {
+function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly, hint }: BoardProps<KniffelView, KniffelMove>) {
+  const [learning, setLearning] = useState(false);
   const rollKey = useRollCounter(events);
   const scoredPop = useLatestEvent(events, (e) => e.type === 'scored');
   // Fünf Gleiche leuchten golden auf.
   const allSame = view.dice !== null && view.dice.values.every((v) => v === view.dice!.values[0]);
   const myTurn = viewer !== 'spectator' && viewer === view.turn && !view.finished;
   const canRoll = myTurn && legalMoves.some((m) => m.type === 'roll');
+  const own = view.charge?.seats[view.turn];
+  const canLearn = myTurn && !!own && (own.left > 0 || own.current !== null);
   const canHold = myTurn && view.phase === 'roll' && view.rollsLeft > 0 && view.dice !== null;
   const scorable = new Set(myTurn ? legalMoves.flatMap((m) => (m.type === 'score' ? [m.category] : [])) : []);
   // Tipp: Würfel zum Halten oder Lösen, Würfel-Knopf oder Feld der Tafel.
@@ -115,8 +120,16 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly, 
         </div>
         {canRoll ? (
           <button type="button" className={`kniffel-roll bub-game-button bub-game-primary${hint?.type === 'roll' ? ' kniffel-hint' : ''}`} onClick={() => onMove({ type: 'roll' })}>
-            {view.rollsLeft === 3 ? 'Würfeln' : `Nochmal würfeln (${view.rollsLeft})`}
+            {view.dice === null ? 'Würfeln' : `Nochmal würfeln (${view.rollsLeft})`}
           </button>
+        ) : null}
+        {canLearn ? (
+          <button type="button" className="bub-game-button" onClick={() => setLearning(true)}>
+            Aufgabe für einen Wurf
+          </button>
+        ) : null}
+        {learning && myTurn && view.charge ? (
+          <ChargeDialog charge={view.charge} seat={view.turn} onMove={onMove} gain={() => '+1 Wurf'} full="In diesem Zug gibt es keine Aufgabe mehr." onClose={() => setLearning(false)} />
         ) : null}
       </div>
 
@@ -145,7 +158,12 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly, 
   );
 }
 
-export const gameUi: GameUi<KniffelState, KniffelMove> = {
+export const gameUi: GameUi<KniffelView, KniffelMove> = {
+  SetupExtra: ({ options, setOption }) =>
+    options.aufgaben === 'an' ? <LearnPicker options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
+  learning: {
+    report: (view, seat) => (view.charge?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })),
+  },
   handView: true,
   Board,
   SeatSymbol: ({ className = '' }) => <span className={className}>🎲</span>,

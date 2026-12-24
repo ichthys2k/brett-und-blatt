@@ -3,9 +3,9 @@
  * erlaubt ist, entscheidet allein das Regelwerk.
  */
 import { useEffect, useState } from 'react';
-import type { SeatId } from '@brett-und-blatt/engine';
-import { Die3D, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { LUISLE_TARGETS, VARIANT_NAMES, type MutschelMove, type MutschelState } from '../rules';
+import { RECHARGE_MIN_ITEMS, type SeatId } from '@brett-und-blatt/engine';
+import { ChargeDialog, Die3D, LearnPicker, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { extraThrowHelps, LUISLE_TARGETS, VARIANT_NAMES, type MutschelMove, type MutschelView } from '../rules';
 import './styles.css';
 
 const SEAT_COLORS = ['#d6336c', '#1c7ed6', '#2f9e44', '#f08c00', '#7048e8', '#0c8599'];
@@ -90,7 +90,7 @@ function Cup({ hidden, canPeek }: { hidden: [number, number] | null; canPeek: bo
   );
 }
 
-function statusText(view: MutschelState, names: string[]): string {
+function statusText(view: MutschelView, names: string[]): string {
   if (view.over) return 'Das Spiel ist aus.';
   const who = nameOf(names, view.turn);
   switch (view.variant) {
@@ -107,20 +107,23 @@ function statusText(view: MutschelState, names: string[]): string {
   }
 }
 
-function rollLabel(view: MutschelState): string {
+function rollLabel(view: MutschelView): string {
   if (view.variant === 'watchman') return 'Würfeln';
   if (view.variant === 'house' && view.throws >= 1) return 'Nochmal werfen';
   return 'Würfeln';
 }
 
-function Board({ view, legalMoves, onMove, viewer, seatNames, events }: BoardProps<MutschelState, MutschelMove>) {
+function Board({ view, legalMoves, onMove, viewer, seatNames, events }: BoardProps<MutschelView, MutschelMove>) {
+  const [learning, setLearning] = useState(false);
   const rollKey = useRollCounter(events, (e) => e.type === 'rolled' || e.type === 'blown');
   const myTurn = viewer !== 'spectator' && viewer === view.turn && !view.over;
   const canRoll = myTurn && legalMoves.some((m) => m.type === 'roll');
   const canBlow = myTurn && legalMoves.some((m) => m.type === 'blow');
   const canStop = myTurn && legalMoves.some((m) => m.type === 'stop');
   const canHold = myTurn && legalMoves.some((m) => m.type === 'toggleHold');
-  const showHold = view.variant === 'house' && view.threeThrows && view.throws >= 1 && view.diceBy === view.turn;
+  const showHold = view.variant === 'house' && view.throws >= 1 && (view.threeThrows || !!view.extra) && view.diceBy === view.turn;
+  const own = view.charge?.seats[view.turn];
+  const canLearn = myTurn && extraThrowHelps(view) && !!own && (own.left > 0 || own.current !== null);
   const dice = view.dice;
   const owner = view.diceBy;
   const crit = dice !== null && new Set(dice).size === 1;
@@ -172,8 +175,17 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events }: BoardPro
               So lassen
             </button>
           ) : null}
+          {canLearn ? (
+            <button type="button" className="bub-game-button" onClick={() => setLearning(true)}>
+              Aufgabe für einen Wurf
+            </button>
+          ) : null}
         </div>
       </div>
+
+      {learning && myTurn && view.charge ? (
+        <ChargeDialog charge={view.charge} seat={view.turn} onMove={onMove} gain={() => '+1 Wurf'} full={view.extra ? 'Den zusätzlichen Wurf hast du.' : 'In diesem Zug gibt es keine Aufgabe mehr.'} onClose={() => setLearning(false)} />
+      ) : null}
 
       <ul className="mtt-seats">
         {view.strokes.map((strokes, seat) => (
@@ -212,7 +224,12 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
   );
 }
 
-export const gameUi: GameUi<MutschelState, MutschelMove> = {
+export const gameUi: GameUi<MutschelView, MutschelMove> = {
+  SetupExtra: ({ options, setOption }) =>
+    options.aufgaben === 'an' ? <LearnPicker options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
+  learning: {
+    report: (view, seat) => (view.charge?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })),
+  },
   handView: false,
   Board,
   SeatSymbol,
