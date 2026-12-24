@@ -165,7 +165,7 @@ function Mole() {
 }
 
 /** Was das Passtier gerade tut: unterwegs laufen, an der Rübe jubeln, sonst Leerlauf (`-` = still). */
-export type PetMotion = { clip: string; loop: boolean; lean: number; idle?: boolean };
+export type PetMotion = { clip: string; loop: boolean; lean: number; idle?: boolean; back?: boolean; facing?: -1 | 1 };
 const PET_STILL: PetMotion = { clip: '-', loop: false, lean: 0 };
 
 function Hare({ seat, pet, motion = PET_STILL }: { seat: SeatId; pet?: FigureSpec; motion?: PetMotion }) {
@@ -179,7 +179,7 @@ function Hare({ seat, pet, motion = PET_STILL }: { seat: SeatId; pet?: FigureSpe
         <foreignObject x="-32" y="-52" width="64" height="64" style={{ overflow: 'visible' }}>
           <div className="rub-pet-lean" style={{ transform: `rotate(${motion.lean}deg)` }}>
             <div className={motion.clip === 'laufen' ? 'rub-pet-trab' : undefined}>
-              <PlayerFigure spec={pet} view="pet" who="pet" person={false} size={64} clip={motion.clip} loop={motion.loop} idle={motion.idle} gait={figureGait(pet)} />
+              <PlayerFigure spec={pet} view="pet" who="pet" person={false} size={64} clip={motion.clip} loop={motion.loop} idle={motion.idle} gait={figureGait(pet)} back={motion.back} facing={motion.facing} />
             </div>
           </div>
         </foreignObject>
@@ -295,7 +295,11 @@ function WalkingPet({ field, spot, seat, pet, gProps }: { field: number; spot: W
   useLayoutEffect(() => {
     before.current = field;
   }, [field]);
-  const motion: PetMotion = walk.walking ? { clip: 'laufen', loop: true, lean: walk.facing * 7 } : field === TURNIP ? { clip: 'jubeln', loop: true, lean: 0 } : { clip: 'stehen', loop: false, lean: 0, idle: true };
+  const motion: PetMotion = walk.walking
+    ? { clip: 'laufen', loop: true, lean: walk.facing * 7, back: walk.away, facing: walk.facing }
+    : field === TURNIP
+      ? { clip: 'jubeln', loop: true, lean: 0, facing: walk.facing }
+      : { clip: 'stehen', loop: false, lean: 0, idle: true, facing: walk.facing };
   return (
     <g ref={ref} {...gProps} style={{ transform: `translate(${spot.x}px, ${spot.y}px)` }}>
       <Hare seat={seat} pet={pet} motion={motion} />

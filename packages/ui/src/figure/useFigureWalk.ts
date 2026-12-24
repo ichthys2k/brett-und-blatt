@@ -26,12 +26,15 @@ export interface FigureWalkState {
   walking: boolean;
   /** −1 = nach links, 1 = nach rechts (Richtung des Laufs, bleibt nach dem Lauf stehen). */
   facing: -1 | 1;
+  /** Läuft gerade vor allem nach oben, also vom Betrachter weg (für die Rückansicht). */
+  away: boolean;
 }
 
 export interface WalkPlan {
   keyframes: Keyframe[];
   ms: number;
   facing: -1 | 1;
+  away: boolean;
 }
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -48,7 +51,8 @@ export function walkPlan(points: readonly WalkPoint[], { speed = 260, minMs = 32
     return { offset: i === route.length - 1 ? 1 : run / total, transform: `translate(${p.x}px, ${p.y}px)` };
   });
   const dx = route[route.length - 1]!.x - route[0]!.x;
-  return { keyframes, ms: Math.round(Math.min(maxMs, Math.max(minMs, (total / speed) * 1000))), facing: dx < 0 ? -1 : 1 };
+  const dy = route[route.length - 1]!.y - route[0]!.y;
+  return { keyframes, ms: Math.round(Math.min(maxMs, Math.max(minMs, (total / speed) * 1000))), facing: dx < 0 ? -1 : 1, away: -dy > Math.abs(dx) };
 }
 
 /**
@@ -56,7 +60,7 @@ export function walkPlan(points: readonly WalkPoint[], { speed = 260, minMs = 32
  * Der erste Platz wird ohne Lauf eingenommen; bei „Bewegung reduzieren“ springt die Figur wie bisher.
  */
 export function useFigureWalk(ref: RefObject<Element | null>, to: WalkPoint, options: FigureWalkOptions = {}): FigureWalkState {
-  const [state, setState] = useState<FigureWalkState>({ walking: false, facing: 1 });
+  const [state, setState] = useState<FigureWalkState>({ walking: false, facing: 1, away: false });
   const last = useRef<WalkPoint | null>(null);
   const opts = useRef(options);
   opts.current = options;
@@ -68,16 +72,16 @@ export function useFigureWalk(ref: RefObject<Element | null>, to: WalkPoint, opt
     const plan = walkPlan([from, ...(opts.current.route?.(from, to) ?? []), to], opts.current);
     if (!plan) return;
     const animation = element.animate(plan.keyframes, { duration: plan.ms, easing: 'linear' });
-    setState({ walking: true, facing: plan.facing });
+    setState({ walking: true, facing: plan.facing, away: plan.away });
     let stopped = false;
     animation.finished.then(
-      () => !stopped && setState((s) => ({ ...s, walking: false })),
+      () => !stopped && setState((s) => ({ ...s, walking: false, away: false })),
       () => undefined,
     );
     return () => {
       stopped = true;
       animation.cancel();
-      setState((s) => ({ ...s, walking: false }));
+      setState((s) => ({ ...s, walking: false, away: false }));
     };
   }, [ref, to.x, to.y]);
   return state;
