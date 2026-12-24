@@ -10,6 +10,7 @@
     "./light": "./src/light/index.ts",
     "./xr": "./src/xr/index.ts",
     "./store": "./src/store.ts",
+    "./menu-app": "./src/worldMenuApp.ts",
     "./map-data": "./src/mapData.ts"
   },
   "dependencies": {
