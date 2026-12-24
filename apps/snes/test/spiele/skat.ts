@@ -1,6 +1,6 @@
 import { gameModule } from '../../../../packages/games/skat/src/index';
 import type { CardId, SkatMove, SkatState } from '../../../../packages/games/skat/src/rules';
-import { type SpielAdapter } from './typen';
+import { ohneRestAnspruch, type SpielAdapter } from './typen';
 
 const SUITS = ['C', 'D', 'H', 'S'];
 
@@ -40,7 +40,7 @@ const STAGE_MAP: Record<string, number> = {
 export const skat: SpielAdapter<SkatState, SkatMove> = {
   nr: 25,
   id: 'skat',
-  modul: gameModule,
+  modul: ohneRestAnspruch(gameModule),
   varianten: [
     {
       name: '3 Spieler, 12 Runden',

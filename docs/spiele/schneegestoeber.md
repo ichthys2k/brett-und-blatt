@@ -147,7 +147,7 @@ Gewählt in der Aufstellung (`RoundSetup.mode`), Zahlen als Daten je Spielart in
 - Das Team belegt höchstens drei Viertel der Plätze; sind mehr Menschen da, wachsen die Plätze (`planOf`), bei mehr als 24 schauen die übrigen zu.
 - Verbündete Squads treffen sich nicht, landen am selben Ort, sehen einander immer (Karte und Minikarte: türkis) und tauen sich gegenseitig auf. Mützen löst jedes Team-Mitglied ein. Marken gehen ans ganze Team, feste Sätze nur ans eigene Squad.
 - Vorbei ist die Runde, sobald kein Bot-Squad mehr da ist (gewonnen) oder der letzte Mensch ausscheidet (verloren, auch wenn noch Bot-Mitglieder stehen). Passiert beides im selben Schritt, ist sie verloren.
-- Ausgleich (`coopStart`): Kleidung beim Start soll „mittel“ in Reichweite von 35 bis 60 % halten. Ein einzelnes Team-Squad startet mit 4 (16 Plätze, ab drei Menschen 3) oder 5 (32 Plätze) abgefangenen Treffern, bei mehreren Team-Squads starten stattdessen die Bot-Squads damit. Mit 8 Plätzen gibt es keinen Ausgleich.
+- Ausgleich (`coopStart`): Kleidung beim Start soll „mittel“ in Reichweite von 35 bis 60 % halten. Ein einzelnes Team-Squad startet mit 4 (16 Plätze, ab drei Menschen 3) oder 5 (32 Plätze) abgefangenen Treffern, bei mehreren Team-Squads starten stattdessen die Bot-Squads damit: je voller das Team, desto mehr (`COOP_FOES`; 16 Plätze: 2 bei zwei, 15 bei drei Team-Squads; 32 Plätze: 0 / 4 / 7 / 13 / 19 bei zwei bis sechs). Mit 8 Plätzen gibt es keinen Ausgleich.
 - Bots kennen keinen Unterschied zwischen Menschen und Bots.
 - Die Ergebniskarte nennt nur Summen des Teams (Bot-Squads, Treffer, Aufgetaut), keine Namen und keine Reihenfolge.
 
@@ -175,6 +175,8 @@ In und um Bauten (Rand 2,5 m) laufen sie auf einem 0,5-m-Raster mit Geschossen (
 Auf Karten mit Höhen suchen sie ihren Weg auf einem 20-m-Raster (`src/nav.ts`, A* mit Laufzeit als Kosten): Steilhänge sind gesperrt, Wege günstiger. `welt3d/src/nav` passt dafür nicht, es rechnet mit ganzzahligen Höhenstufen und ohne Steigungskosten. Einen Gleitschirm nutzen sie, wenn er sie ihrem Ziel deutlich näher bringt. Bäume nutzen sie nur als solche kurze Deckung; die Wegsuche kennt sie nicht, weil man an einem Stamm vorbeigleitet.
 
 Damit sie nicht zwischen zwei Zielen hin und her laufen (so sahen die früher „festhängenden“ Figuren aus), gilt: Wer zum nächsten Kreis aufbricht, läuft bis auf 65 % seines Radius; Funde und Mützen, von denen es gleich zurück in die Zone ginge, bleiben liegen; zur Leitfigur schließen sie ab 25 m auf und bleiben bis 12 m dran; 1,5 m vor dem Ziel bleiben sie stehen.
+
+Gegen echtes Festhängen (seit 23.12.2026): Ein zufälliges Streifziel liegt nie im Steilhang oder in einem Bauwerk (`standable` in `src/nav.ts`), und wer es nach langem Laufen nicht erreicht, nimmt ein neues (`targetLeft`). Wer 8 s laufen will und keine 4 m weit kommt (`jammed`), lässt den Fund liegen, der ihn hielt, vergisst Ziel und Weg und geht zuerst Schritt für Schritt 10 bis 25 m ins Freie (`breakFree`, `wayOut`); 20 s lang läuft er dann auch nahe Ziele über die Wegsuche an. Kommt jemand beim Werfen nicht näher an eine fremde Figur heran (Wand, Fenster), geht er 8 s lang außen herum.
 
 Einen Schlitten holen sie aus bis zu 140 m, wenn die Fahrt samt Umweg mindestens 3 s spart (`ridePlan`), meist auf dem Weg in den nächsten Kreis. Mit dem Hörnerschlitten warten sie bis 4 s auf Mitglieder in der Nähe. Vor Fremden unter 18 m, bei einem eingeschneiten Mitglied, am Ziel und wenn es nicht vorangeht, steigen sie ab. Einen Schlitten, der an seiner Stelle nicht loskam, versucht derselbe Bot dort nicht noch einmal (`duds`).
 
@@ -467,9 +469,41 @@ Gemeinsam gegen Bots, Team geschafft mit 1 / 2 / 3 / 4 Menschen:
 
 „Menschen“ sind hier Bots; das ist nur eine Näherung. Spielen sie wie „mittel“, war das Spiel mit drei oder vier Menschen kaum leichter als allein. Erst wenn die Menschen besser spielen als ihre Bot-Mitglieder, wächst der Vorteil mit ihrer Zahl. Deshalb startet das Team ab drei Menschen mit einem abgefangenen Treffer weniger; mit zwei weniger fiel die Quote auf 38 %. Unverändert sind 8 Plätze (48 % mit 1 wie mit 4 Menschen, 60 Runden) und 32 Plätze (43 % mit 1 und mit 4 Menschen, 60 und 40 Runden; ein Treffer weniger ergab dort 35 %).
 
-Größere Teams, nicht geändert (je 40 Runden): Uracher Kessel mit 16 Plätzen und 8 Menschen 58 %, mit 32 Plätzen und 8 / 12 / 16 / 24 Menschen 38 / 53 / 58 / 85 %; Achalm mit 8 / 12 Menschen 55 / 95 %. Ganz volle Teams (drei Viertel der Plätze) gewinnen also fast immer.
+Größere Teams, damals nicht geändert (je 40 Runden; Stand danach unter „Festhängen und volle Teams“): Uracher Kessel mit 16 Plätzen und 8 Menschen 58 %, mit 32 Plätzen und 8 / 12 / 16 / 24 Menschen 38 / 53 / 58 / 85 %; Achalm mit 8 / 12 Menschen 55 / 95 %. Ganz volle Teams (drei Viertel der Plätze) gewinnen also fast immer.
 
 Gegenprobe: Uracher Kessel (16 Plätze) und Graukarte (32 Plätze), klassisch, je 10 Runden allein, zu zweit und zu viert: alle Kennzahlen vor und nach der Änderung gleich.
+
+### Festhängen und volle Teams
+
+23.12.2026, Stufe mittel, vorher → nachher mit denselben Startwerten. `AB=20` lässt das Skript bei einem späteren Startwert beginnen, so teilen sich lange Messungen in kurze Läufe.
+
+Klassisch, allein, zu zweit und zu viert zusammen:
+
+| Kennzahl | Lichtenstein, 16 | Lichtenstein, 32 | Uracher Kessel, 16 | Uracher Kessel, 32 | Achalm, 16 |
+|---|---|---|---|---|---|
+| Runden | 60 | 100 | 120 | 60 | 120 |
+| Über 20 s nicht vom Fleck | 1 (39 s) → 0 | 3 (115 s) → 0 | 1 (36 s) → 0 | 0 → 0 | 0 → 0 |
+| Genau ein Sieger-Squad | alle → alle | alle → alle | alle → alle | alle → alle | alle → alle |
+| Dauer Mittel allein (min) | 10,4 → 10,6 | 11,1 → 11,0 | 13,0 → 13,0 | 15,0 → 15,1 | 9,0 → 9,0 |
+| Dauer Mittel zu zweit (min) | 10,7 → 10,9 | 11,2 → 11,2 | 13,0 → 13,6 | 15,4 → 15,4 | 9,4 → 9,3 |
+| Dauer Mittel zu viert (min) | 10,6 → 10,3 | 10,8 → 10,9 | 14,2 → 14,2 | 14,8 → 14,9 | 9,3 → 9,2 |
+| Ausscheiden durch den Sturm | 8,5 → 8,1 % | 8,8 → 9,2 % | 12,5 → 13,8 % | 8,2 → 7,7 % | 26,4 → 26,5 % |
+
+„Gemeinsam gegen Bots“, Uracher Kessel, 32 Plätze, 4 Menschen, 60 Runden: 2 Figuren (längstens 170 s) → 0, Team geschafft 43 → 48 %. Auch in den übrigen Runden der nächsten Tabelle hing nachher niemand fest. Die Ursachen waren verschieden: ein Streifziel in der Steilwand, ein Tritt am Steilhang, von dem es geradeaus nicht weiterging, und das Pendeln zwischen einem Fund genau an der Sichtgrenze (60 m) und dem Streifziel. `test/festhaengen.test.ts` stellt die Stellen nach.
+
+Volle Teams (die „Menschen“ sind Bots der Stufe „mittel“, also nur eine Näherung), Team geschafft; je 40 Runden, mit * 80 nach der Änderung:
+
+| Menschen / Plätze | Uracher Kessel | Achalm | Lichtenstein |
+|---|---|---|---|
+| 8 / 16 | 58 → 52 % | 52 → 50 % | 60 → 59 %* |
+| 12 / 16 | 88 → 52 % | 95 → 52 % | 98 → 55 %* |
+| 8 / 32 | 38 → 52 % | – | 35 → 44 %* |
+| 12 / 32 | 52 → 60 %* | – | 48 → 40 %* |
+| 16 / 32 | 58 → 68 % | – | 50 → 45 % |
+| 20 / 32 | nicht gemessen → 55 % | – | nicht gemessen |
+| 24 / 32 | 85 → 66 %* | – | 95 → 49 %* |
+
+Bei 40 Runden schwankt eine Quote um rund ± 8 Punkte (eine Standardabweichung); bei 16 von 32 Plätzen hat sich am Ausgleich nichts geändert, der Unterschied dort kommt nur von den Bots und vom Zufall. Mit 1 bis 4 Menschen ist der Ausgleich unverändert, vorher → nachher (40 Runden): Uracher Kessel mit 1 / 2 / 4 Menschen 52 / 55 / 42 → 42 / 42 / 52 %, Achalm mit 4 Menschen 45 → 48 %, Lichtenstein mit 1 / 4 Menschen 55 / 52 → 58 / 42 %.
 
 ### Achalm
 
@@ -629,6 +663,7 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Höhlen und Wasserfall sind auf das Gelände gesetzt; echte Hohlräume im Berg bräuchten ein anderes Geländemodell.
 - Keine Leitern, keine Türflügel; Innenräume sind nur über die Eckpunktfarben dunkler (keine eigenen Lichter).
 - Beim Aufschneiden sieht man drinnen seitlich ins Freie, auch an Stellen, an denen eine Wand steht. Neben hohen Mauern bleibt eine dunkle Schnittkante im Bild.
+- In der Ruine Hohenurach liegt ein Fund (bei −1041/−224) so in einem Mauerstück, dass ihn niemand aufheben kann. Bots stehen bis zu etwa 25 s davor, dann lassen sie ihn liegen.
 - Auf Dächern landen Bots nur zufällig; sie nutzen sie nicht gezielt.
 - Auf Türmen und an Fenstern sind Menschen im Vorteil, weil Bots solche Stellen nicht gezielt nutzen.
 - Figuren jenseits der fünf nächsten sind schlichte Klötzchen ohne Gehbewegung.
@@ -645,15 +680,13 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 ## Offene Punkte der Karte „Lichtenstein“
 
 - Nur mit Bots gemessen, kein Spieltest mit Menschen; auf echten Handys, in der Brille und online mit mehreren Geräten nicht gemessen.
-- Selten bleibt ein Bot in der Steilwand unter dem Trauf hängen (4 von 1 984 Figuren in „Klassisch“, längstens 115 s): Das zufällige Ziel beim Umherstreifen (`src/bot.ts`) kann in der Wand liegen. Abhilfe wäre, dort die Steigung zu prüfen; das ändert aber die Bots auf allen Karten und blieb deshalb hier aus.
 - Mit 16 Plätzen liegt die Mühle an der Echaz nie und Holzelfingen selten (höchstens jede zehnte Runde) im Ausschnitt, weil das Schloss immer dabei ist. Mit 32 Plätzen kommen beide vor.
 - Einzelne Hangstücke sind begehbar, aber langsam.
 - Die Olgahöhle ist wie die Höhlen im Uracher Kessel auf den Hang gesetzt; Honau und Holzelfingen sind mit wenigen Häusern nur angedeutet.
-- „Gemeinsam gegen Bots“ ist für eine Siegquote zu selten gemessen.
 
 ## Offene Punkte zu den Spielarten
 
-- Die Siegquoten stammen nur von Bots. Mit Menschen ist der Ausgleich neu zu messen, vor allem bei ganz vollen Teams (12 von 16 oder 24 von 32 Plätzen): Dort gewinnt das Team auf „mittel“ fast immer (85 bis 95 %).
+- Die Siegquoten stammen nur von Bots. Mit Menschen ist der Ausgleich neu zu messen, vor allem bei ganz vollen Teams (12 von 16 oder 24 von 32 Plätzen): Dort fängt die Kleidung jeder Bot-Figur jetzt 15 bzw. 19 Treffer ab. Ob sich das für Menschen zäh anfühlt, ist offen; auf den Stufen „leicht“ und „schwer“ sind volle Teams nicht gemessen.
 - „Kurze Runde“ mit 8 Plätzen zu viert ist mit 6,4 min kürzer als gewollt: Es sind nur zwei Squads. Auf der Achalm ist das behoben (`rules.minSquads`), auf den beiden anderen Karten nicht.
 - **Klemmen zwischen Wand und Tisch:** Im Turm kann eine Figur zwischen Wand und Tischplatte geraten; beide Bauteile schieben sie dann jeden Schritt ins jeweils andere zurück, und sie kommt nicht mehr heraus. Gemessen an einem Bot, für Menschen gilt dieselbe Rechnung. Das ist in allen Spielarten behoben (`unjam`); in „Klassisch“ verschob sich das Mittel der Rundendauer dadurch nur von 12,9 auf 13,0 min.
 - In einem öffentlichen Raum wären bei „Gemeinsam gegen Bots“ auch Unbekannte ein Team. Das gehört zur offenen Entscheidung über private Räume (S8, `docs/jugendschutz.md`).
@@ -665,7 +698,6 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Aufsteigen und Rempler haben keinen eigenen Klang (Schritt im Schnee bzw. Bremsklang).
 - Allein fahren Bots selten (rund 5 % der Figuren): Oft lohnt der Umweg nicht oder ein Fremder ist nahe.
 - Der Mitfahrer sieht den Schlitten um etwa einen Rahmen verzögert.
-- Ein Bot kann an einem Baum am Hang selten bis zu einer Minute hängen (zu Fuß, siehe Kennzahlen).
 
 ## Offene Punkte zu 32 Plätzen
 

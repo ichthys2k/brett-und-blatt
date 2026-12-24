@@ -33,6 +33,8 @@ export function describeMove(view: DokoState, move: DokoMove): string {
       return CALLS[move.call];
     case 'play':
       return `${cardNameIn(move.card, Object.values(view.hands ?? {}).find((hand) => hand.includes(move.card)))} spielen`;
+    case 'claimRest':
+      return 'Rest beanspruchen';
     case 'nextGame':
       return 'Nächstes Spiel';
   }

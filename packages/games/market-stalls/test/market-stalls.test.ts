@@ -1,3 +1,4 @@
+import { Rng } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
@@ -10,7 +11,8 @@ import {
   legalMoves,
   placeCard,
   scores,
-  standOptions,
+  placements,
+  deckOf,
   starsOf,
   tally,
   wareOf,
@@ -64,7 +66,7 @@ describe('Marktstände – Regeln', () => {
     const card = 1;
     const foreign = buildDeck().filter((c) => wareOf(c) !== wareOf(card) && c > card);
     const stands = [[foreign[0]!], [foreign[1]!], [foreign[2]!], [foreign[3]!]];
-    expect(standOptions(stands, card)).toEqual([0, 1, 2, 3]);
+    expect(placements(stands, card)).toEqual([0, 1, 2, 3].map((stand) => ({ stand })));
     const placed = placeCard(stands, 2, card);
     expect(placed.forced).toBe(true);
     expect(placed.taken).toEqual([foreign[2]]);
@@ -120,6 +122,66 @@ describe('Marktstände – Regeln', () => {
     expect(state.hands.every((hand) => hand.length === 10)).toBe(true);
     expect(new Set([...state.hands.flat(), ...state.stands.flat(), ...state.stock]).size).toBe(60);
     expect(state.pantries.flat().length).toBeGreaterThan(0);
+  });
+});
+
+describe('Marktstände – Varianten', () => {
+  /** Spielt bis zum Ende, immer mit einem zufälligen erlaubten Zug. */
+  const playThrough = (variant: string, seats: number) => {
+    const rng = Rng.fromSeed(`${variant}-${seats}`);
+    let state = gameModule.setup(seats, { variant }, `${variant}-${seats}`);
+    let guard = 0;
+    while (gameModule.result(state) === null && guard++ < 2000) {
+      const seat = gameModule.currentPlayers(state)[0] as number;
+      state = gameModule.applyMove(state, seat, rng.pick(legalMoves(state, seat))).state;
+    }
+    return state;
+  };
+
+  it('Standard bleibt, wie er war: kein neues Feld im Spielstand', () => {
+    expect(gameModule.setup(4, { variant: 'standard' }, 's')).toEqual(gameModule.setup(4, {}, 's'));
+    expect('variant' in gameModule.setup(4, {}, 's')).toBe(false);
+  });
+
+  it('Taktik: nur Handgröße × Plätze + 4 Karten, alle davon liegen aus', () => {
+    for (const [seats, count] of [[2, 24], [3, 34], [6, 58], [10, 54]] as const) {
+      const state = gameModule.setup(seats, { variant: 'tactics' }, `t-${seats}`);
+      expect(state.stock).toEqual([]);
+      expect([...state.hands.flat(), ...state.stands.flat()].sort((a, b) => a - b)).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+      expect(deckOf(state)).toHaveLength(count);
+    }
+  });
+
+  it('Logik: reihum aussuchen, die letzten vier eröffnen die Stände', () => {
+    let state = gameModule.setup(3, { variant: 'logic' }, 'logik');
+    expect(state.phase).toBe('draft');
+    expect(state.stock).toHaveLength(34);
+    expect(gameModule.playerView(state, 1).stock).toEqual(state.stock);
+    const order: number[] = [];
+    while (state.phase === 'draft') {
+      const seat = gameModule.currentPlayers(state)[0] as number;
+      order.push(seat);
+      state = gameModule.applyMove(state, seat, legalMoves(state, seat)[0]!).state;
+    }
+    expect(order.slice(0, 6)).toEqual([0, 1, 2, 0, 1, 2]);
+    expect(state.phase).toBe('choose');
+    expect(state.hands.map((h) => h.length)).toEqual([10, 10, 10]);
+    expect(state.stands.map((s) => s.length)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('Profi: vorn anlegen, wenn die Zahl kleiner oder die Ware gleich ist', () => {
+    const [a, b] = [ofWare(0)[5]!, ofWare(0)[9]!];
+    const small = ofWare(1)[0]!;
+    const stands = [[a, b], [], [], []];
+    expect(placements(stands, small, 'pro')).toContainEqual({ stand: 0, end: 'front' });
+    expect(placements(stands, small)).not.toContainEqual({ stand: 0, end: 'front' });
+    expect(placeCard(stands, 0, small, 'front').stands[0]).toEqual([small, a, b]);
+    const four = ofWare(0).slice(1, 5);
+    expect(placeCard([four, [], [], []], 0, small, 'front').taken).toEqual([small, ...four]);
+  });
+
+  it.each(['tactics', 'logic', 'pro'])('%s: Partien laufen bis zum Ende', (variant) => {
+    for (const seats of [2, 5, 10]) expect(playThrough(variant, seats).phase).toBe('over');
   });
 });
 

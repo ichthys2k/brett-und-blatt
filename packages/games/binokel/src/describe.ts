@@ -24,6 +24,8 @@ export function describeMove(view: BinokelState, move: BinokelMove): string {
       return 'Abgehen';
     case 'play':
       return `${name(move.card, view)} spielen`;
+    case 'claimRest':
+      return 'Rest beanspruchen';
     case 'nextGame':
       return 'Nächstes Spiel';
   }

@@ -137,7 +137,11 @@ Eigener Weg (Option `path=tower`), in dem das Rechnen selbst der Kampf ist. Rege
 
 ### Klasse 1 bis 4 (23.12.2026)
 
-Gleiche Spielweise, eigene Karten und Zahlen je Klasse: 1 nur Plus und Minus bis 20, 2 bis 100 mit erstem Teilen, 3 bis etwa 450, 4 bis etwa 2400. Bots gewinnen bei 60 / 80 / 95 % richtigem Rechnen in Klasse 1 zu 91 / 100 / 100 %, in Klasse 2 zu 61 / 99 / 100 %, in Klasse 3 zu 27 / 89 / 100 %, in Klasse 4 zu 11 / 67 / 99 %. Mit Kindern unerprobt. Klasse 7 und 8 (Gleichungen) folgen getrennt.
+Gleiche Spielweise, eigene Karten und Zahlen je Klasse: 1 nur Plus und Minus bis 20, 2 bis 100 mit erstem Teilen, 3 bis etwa 450, 4 bis etwa 2400. Bots gewinnen bei 60 / 80 / 95 % richtigem Rechnen in Klasse 1 zu 91 / 100 / 100 %, in Klasse 2 zu 61 / 99 / 100 %, in Klasse 3 zu 27 / 89 / 100 %, in Klasse 4 zu 11 / 67 / 99 %. Mit Kindern unerprobt.
+
+### Klasse 7 und 8: Gleichungen (23.12.2026)
+
+Statt der Grummelzahl trägt jedes Gegenüber eine Gleichung. Karten formen beide Seiten um (Zahl dazu oder weg, teilen, in Klasse 8 auch x sammeln), getippt wird die neue Zahl, gelöst ist, wenn x allein steht. Klasse 7: `ax + b = d` mit negativen Zahlen, Klasse 8 ab dem zweiten Stockwerk mit x auf beiden Seiten. Schutzkarten üben Vorzeichen, Prozent, Wurzeln und Klammern. Code: `packages/abenteuer/src/equation.ts`. Bots bei 60 / 80 / 95 % richtigem Rechnen: Klasse 7 gewinnt 77 / 99 / 100 %, Klasse 8 35 / 89 / 100 %. Offen: binomische Formeln und Gleichungssysteme (Klasse 8), Erprobung mit Kindern.
 
 ## Aufladen durch Aufgaben (23.12.2026)
 

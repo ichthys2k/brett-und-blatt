@@ -570,6 +570,22 @@ export function winsAllTricks(hand: readonly CardId[], deck: readonly CardId[], 
 }
 
 /**
+ * „Rest beanspruchen“ (#2394): Macht die ausspielende Hand sicher alle restlichen Stiche? `gone` sind die
+ * Karten, von denen dieser Platz weiß, dass sie nicht mehr im Spiel sind (gefallene Stiche, selbst gedrückte
+ * Karten). Entschieden wird nur aus dem eigenen Wissen – sonst würde schon das Angebot fremde Blätter verraten.
+ */
+export function canClaimRest(hand: readonly CardId[], gone: readonly CardId[], deck: readonly CardId[], contract: TrickContract): boolean {
+  if (hand.length < 2 || hand.includes('back')) return false;
+  const out = new Set(gone);
+  return winsAllTricks(hand, deck.filter((c) => !out.has(c)), contract);
+}
+
+/** Reihenfolge, in der eine beanspruchte Hand ausgespielt wird: erst die Trümpfe von oben, dann der Rest. */
+export function claimOrder(hand: readonly CardId[], contract: TrickContract): CardId[] {
+  return [...hand].sort((a, b) => groupPower(contract, b) - groupPower(contract, a));
+}
+
+/**
  * Wie viele Farben sind für Null bzw. Bettel gefährlich? Faustregel: Die i-t niedrigste eigene
  * Karte einer Farbe (ab 0 gezählt) ist gedeckt, wenn höchstens i fremde Karten dieser Farbe
  * darunter liegen – also blanke Sieben, Sieben-Neun, Sieben-Acht-Zehn usw. Fehlt eine Farbe,

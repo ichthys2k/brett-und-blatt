@@ -43,6 +43,9 @@ export const skatHeuristicBot: BotDefinition<SkatState, SkatMove> = {
     const moves = legalMoves(state, seat);
     if (moves.length === 0) throw new Error('Kein legaler Zug für Skat-Bot verfügbar');
     if (moves.length === 1) return moves[0]!;
+    // Sichere Reststiche (#2394) nimmt jede Stufe.
+    const claim = moves.find((m) => m.type === 'claimRest');
+    if (claim) return claim;
     const hand = (state.hands[seat] || []).filter((c) => c !== 'back');
 
     switch (state.phase) {
@@ -666,6 +669,7 @@ export const skatBot: BotDefinition<SkatState, SkatMove> = {
       return bid ?? { type: 'pass' };
     }
 
+    if (legalMoves(ctx.view, ctx.seat).some((m) => m.type === 'claimRest')) return { type: 'claimRest' };
     if (ctx.level !== 'hard' || state.phase !== 'play') return skatHeuristicBot.chooseMove(ctx);
     return pimcMove(ctx, {
       heuristic: skatHeuristicBot,

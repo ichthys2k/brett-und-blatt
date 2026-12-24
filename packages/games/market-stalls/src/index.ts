@@ -21,6 +21,19 @@ export { meta } from './meta';
 
 const options: OptionSpec[] = [
   {
+    id: 'variant',
+    label: 'Variante',
+    description:
+      'Taktik: nur so viele Zahlen, wie ausgeteilt werden – jede Karte ist im Spiel. Logik: wie Taktik, dazu sucht ihr eure Karten reihum offen aus. Profi: an beiden Enden eines Stands anlegen.',
+    choices: [
+      { value: 'standard', label: 'Standard' },
+      { value: 'tactics', label: 'Taktik' },
+      { value: 'logic', label: 'Logik' },
+      { value: 'pro', label: 'Profi' },
+    ],
+    default: 'standard',
+  },
+  {
     id: 'days',
     label: 'Dauer',
     description: 'Jeder Markttag bringt alle Karten neu, die Vorratskammern bleiben.',
