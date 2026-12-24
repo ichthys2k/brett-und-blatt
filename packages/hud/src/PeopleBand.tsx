@@ -26,6 +26,8 @@ export interface PeopleBandProps {
   onMute?: (id: string, mute: boolean) => void;
   onHide?: (id: string, hide: boolean) => void;
   onReport?: (id: string) => void;
+  /** „In meine Party einladen“ (nur, wo die App es anbietet). */
+  onInvite?: (id: string) => void;
   /** Weitere Einträge in der Liste (z. B. „Party öffnen“, „Sagen und Leute“). */
   actions?: readonly PeopleBandAction[];
   /** Bedienelemente im Band selbst (z. B. der Sprachknopf eines Raums). */
@@ -89,7 +91,7 @@ function Face({ person, avatarOf }: { person: PeoplePerson; avatarOf?: (person: 
   );
 }
 
-export function PeopleBand({ people, avatarOf, onMute, onHide, onReport, actions = [], tools, env, maxFaces = 4, fixed = false, className = '' }: PeopleBandProps) {
+export function PeopleBand({ people, avatarOf, onMute, onHide, onReport, onInvite, actions = [], tools, env, maxFaces = 4, fixed = false, className = '' }: PeopleBandProps) {
   const key = JSON.stringify(people);
   const shown = useThrottledValue(people, PEOPLE_UPDATE_MS, key);
   const [open, setOpen] = useState(false);
@@ -136,6 +138,19 @@ export function PeopleBand({ people, avatarOf, onMute, onHide, onReport, actions
                         </span>
                         {!p.you && (
                           <span className="hud-people-actions">
+                            {p.canInvite && onInvite && (
+                              <KnsButton
+                                variant="quiet"
+                                data-hud-invite=""
+                                onClick={() => {
+                                  setOpen(false);
+                                  onInvite(p.id);
+                                }}
+                                aria-label={`${p.name} in meine Party einladen`}
+                              >
+                                Einladen
+                              </KnsButton>
+                            )}
                             {p.canMute && onMute && (
                               <KnsButton variant="quiet" onClick={() => onMute(p.id, !p.muted)} aria-label={`${p.name} ${p.muted ? 'wieder hören' : 'stumm schalten'}`}>
                                 {p.muted ? 'Hören' : 'Stumm'}

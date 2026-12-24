@@ -24,6 +24,8 @@ export interface WorldPeopleOptions {
   /** Lokal ausgeblendete Mitglieder des Raums (nur für mich). */
   hidden?: ReadonlySet<string>;
   onToggleHidden?: (id: string) => void;
+  /** „In meine Party einladen“; nur gesetzt, wo es das gibt (private Räume der Stadt). */
+  onInvite?: (id: string) => void;
   /** Sprachknopf des Raums (`useRoomVoice`), steht im Band. */
   tools?: ReactNode;
   /** Weitere Einträge der aufgeklappten Liste. */
@@ -33,7 +35,7 @@ export interface WorldPeopleOptions {
 const PARTY = 'party:';
 const ROOM = 'room:';
 
-export function useWorldPeople({ roomState, connection, voiceControl, hidden, onToggleHidden, tools, actions = [] }: WorldPeopleOptions): PeopleBandProps {
+export function useWorldPeople({ roomState, connection, voiceControl, hidden, onToggleHidden, onInvite, tools, actions = [] }: WorldPeopleOptions): PeopleBandProps {
   const partyState = usePartyState();
   const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
   const view = partyState.view;
@@ -92,10 +94,11 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
         canMute: !mine && Boolean(m.voice) && Boolean(voiceControl?.voice),
         canHide: !mine && Boolean(onToggleHidden),
         canReport: !mine && Boolean(connection),
+        canInvite: !mine && Boolean(onInvite) && !hidden?.has(m.id) && !reported.has(m.id),
       });
     }
     return { people: list, avatars: avatarMap };
-  }, [inParty, view, partyState.voice, room, you, roomVoice, hidden, reported, voiceControl?.voice, onToggleHidden, connection]);
+  }, [inParty, view, partyState.voice, room, you, roomVoice, hidden, reported, voiceControl?.voice, onToggleHidden, onInvite, connection]);
 
   const onMute = useCallback(
     (id: string, mute: boolean) => {
@@ -126,6 +129,7 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
     },
     [people, connection, voiceControl?.voice, hidden, onToggleHidden],
   );
+  const invite = useMemo(() => (onInvite ? (id: string) => onInvite(id.slice(ROOM.length)) : undefined), [onInvite]);
   const avatarOf = useCallback((p: PeoplePerson) => {
     const value = avatars.get(p.id);
     return value ? <Avatar value={value} /> : null;
@@ -136,5 +140,5 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
     [inParty, actions],
   );
 
-  return { people, avatarOf, onMute, onHide, onReport: (id) => void onReport(id), actions: allActions, tools };
+  return { people, avatarOf, onMute, onHide, onReport: (id) => void onReport(id), ...(invite ? { onInvite: invite } : {}), actions: allActions, tools };
 }

@@ -41,6 +41,7 @@ import { CHAT_HISTORY_MAX, chatEventValid, chatTake, pushChatEntry, type ClassCh
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
 import { GRAB_INVITE_RADIUS, grabEventValid, grabKindOf } from './grab';
+import { PARTY_INVITE_GAP_MS, PARTY_INVITE_MAX, PARTY_INVITE_TTL_MS, PARTY_INVITE_WINDOW_MS, partyInviteRoom } from './partyInvite';
 import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
 import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
@@ -750,6 +751,11 @@ export class Room {
   private encounters: EncounterState = emptyEncounters();
   /** Letzter Aufruf „alle an die Plätze“ (#916), gegen Dauerfeuer. */
   private lastGatherAt = -Infinity;
+  /** Einladungen in die Party: Zeitpunkte je Gerätekennung bzw. je Paar (nur im Speicher). */
+  private partyInvites = new Map<string, number[]>();
+  private partyInvitePairs = new Map<string, number>();
+  /** Wer wen gemeldet hat (`Meldende|Gemeldete`, Gerätekennungen, nur im Speicher): von der gemeldeten Person kommt keine Einladung mehr an. */
+  private reportedBy = new Set<string>();
   /** Wurde die gerade bearbeitete Nachricht abgewiesen, ohne etwas zu ändern? (SRV-B-02) */
   private rejected = false;
   private focusBudgets = new WeakMap<Member, MessageBudget>();
@@ -1172,7 +1178,46 @@ export class Room {
     if (!member) return this.error(connectionId, 'notReady', 'Erst anmelden.');
     // Zeiger am Spieltisch: flüchtig, ohne Speichern (nicht über `handleAndSave`).
     if (message.type === 'tableFocus') return this.relayTableFocus(member, message);
+    // Einladung in die Party: flüchtig, ohne Speichern.
+    if (message.type === 'partyInvite') return this.relayPartyInvite(connectionId, member, message);
     this.handleAndSave(connectionId, member, message);
+  }
+
+  /** Gibt es hier Einladungen in die Party? Dieselbe Antwort steht als `RoomMessage.partyInvites` bei den Clients. */
+  private get partyInvitesAllowed(): boolean {
+    return partyInviteRoom({
+      lobby: this.lobby,
+      ...(this.hub ? { hub: this.hub } : {}),
+      world: this.worldRoom,
+      dorf: this.dorf,
+      tavern: this.tavern,
+      classTable: this.classTable,
+      ...(this.klassendorf ? { klassendorf: {} } : {}),
+      ...(this.klassenstadt ? { klassenstadt: {} } : {}),
+    });
+  }
+
+  /**
+   * Einladung in die Party (`partyInvite.ts`): nur in privaten Räumen der Stadt, nur zwischen Personen in der Welt, nur an die
+   * eingeladene Person. Wer gemeldet bzw. ausgeblendet ist, bekommt keine Rückmeldung; die Einladung entfällt still.
+   */
+  private relayPartyInvite(connectionId: string, member: Member, message: Extract<ClientMessage, { type: 'partyInvite' }>): void {
+    const target = this.members.get(message.member);
+    if (!this.partyInvitesAllowed || !target || target.id === member.id || !this.isWorldMember(member) || !this.isWorldMember(target)) {
+      return this.error(connectionId, 'notAllowed', 'Das ist gerade nicht möglich.');
+    }
+    const now = this.deps.now();
+    const sent = (this.partyInvites.get(member.token) ?? []).filter((t) => now - t < PARTY_INVITE_WINDOW_MS);
+    const pair = `${member.token}|${target.token}`;
+    const last = sent.at(-1);
+    if ((last !== undefined && now - last < PARTY_INVITE_GAP_MS) || sent.length >= PARTY_INVITE_MAX || now - (this.partyInvitePairs.get(pair) ?? -Infinity) < PARTY_INVITE_TTL_MS) {
+      return this.error(connectionId, 'tooFast', 'Bitte warte etwas mit der nächsten Einladung.');
+    }
+    this.partyInvites.set(member.token, [...sent, now]);
+    this.partyInvitePairs.set(pair, now);
+    if (this.tavernReports.hiddenUntil(member.id, now) !== null || this.reportedBy.has(`${target.token}|${member.token}`)) return;
+    const relay: ServerMessage = { type: 'partyInvite', from: member.id, party: message.party, ttlMs: PARTY_INVITE_TTL_MS };
+    for (const connection of target.connections) if (this.worldConnections.has(connection)) this.deps.send(connection, relay);
   }
 
   /**
@@ -1700,6 +1745,7 @@ export class Room {
       // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
       const target = this.members.get(message.member);
       if (!this.worldRoom || !target || target.id === member.id) return deny();
+      this.reportedBy.add(`${member.token}|${target.token}`);
       if (this.fileReport(member, target)) {
         // Gemeldete Personen sind auch stumm (#1873), bis die Raumleitung sie freigibt (wie `reportVoice`); gespeichert wird nur, wer stumm ist.
         if (this.isVoiceMember(target) && !this.voiceOff()) {
@@ -2993,7 +3039,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
