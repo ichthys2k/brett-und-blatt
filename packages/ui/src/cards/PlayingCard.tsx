@@ -405,10 +405,11 @@ function CardFace({
     // Bildkarte oder Anki-Kartenbild: Index in den Ecken, Porträt in der Mitte mit Rahmen.
     const corner = (
       <>
-        <text x="10" y="50" fontSize="46" fontWeight="700" fontFamily="system-ui, sans-serif">
+        {/* Einstellige Kürzel größer, damit sie auch am Handy lesbar bleiben; „10“ (Anki-Bild) passt nur kleiner neben das Bild. */}
+        <text x="8" y="56" fontSize={label.length > 1 ? 40 : 58} fontWeight="700" fontFamily="system-ui, sans-serif">
           {label}
         </text>
-        <SuitShape suit={suit} deckStyle={deckStyle} x={11} y={58} size={28} />
+        <SuitShape suit={suit} deckStyle={deckStyle} x={9} y={66} size={34} />
       </>
     );
     return (

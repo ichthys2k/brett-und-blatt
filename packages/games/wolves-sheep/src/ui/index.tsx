@@ -1,3 +1,4 @@
+import { isStickerLook } from '@brett-und-blatt/ui';
 /**
  * Die Oberfläche von Wölfe im Schafspelz. Nachts sieht sie für alle Rollen gleich aus, damit
  * niemand am Bildschirm der Nachbarn etwas abliest. Tags erscheint geheimes Wissen nur, solange
@@ -11,7 +12,8 @@ import './styles.css';
 
 /** Bilder der Rollenkarten (KI-erzeugt, siehe THIRD_PARTY.md): `cards/role-<rolle>.webp`, dazu `role-back.webp` als Rückseite. */
 const CARD_IMAGES = import.meta.glob<string>('./cards/*.webp', { eager: true, query: '?url', import: 'default' });
-const cardImage = (name: string): string | undefined => CARD_IMAGES[`./cards/role-${name}.webp`];
+const CARD_STICKERS = import.meta.glob<string>('./cards-sticker/*.svg', { eager: true, query: '?no-inline', import: 'default' });
+const cardImage = (name: string): string | undefined => (isStickerLook() ? CARD_STICKERS[`./cards-sticker/role-${name}.svg`] : undefined) ?? CARD_IMAGES[`./cards/role-${name}.webp`];
 
 const ROLE_LABELS: Record<Role, string> = {
   wolf: '🐺 Wolf',
