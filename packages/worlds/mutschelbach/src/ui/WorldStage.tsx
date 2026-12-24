@@ -468,6 +468,8 @@ interface ParcoursSzene {
 
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
+/** So viel Platz braucht unten die Leiste der Controller-Hinweise, damit sie keine Knöpfe der Tafel verdeckt. */
+const HINWEISLEISTE = 68;
 
 function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, turm, feld, marke, onDa }: SceneProps) {
   const turmNah = useRef(false);
@@ -2742,7 +2744,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       />}
       {/* Orts-Panel: z-index 10 liegt über der Wisch-Ebene (7) und dem HUD (8), sonst fängt `w3d-touch-swipe` jeden Tipp auf die Knöpfe ab (Abnahme G, #2161). */}
       {panel && !golfKarteOffen && (
-        <div className="mutschelbach-panel" role="dialog" aria-label={panel.titel} style={{ position: 'absolute', left: lage.left, bottom: lage.bottom, width: lage.width, maxHeight: '60%', overflowY: 'auto', padding: '12px 14px', borderRadius: 14, background: 'rgba(30,22,14,.92)', color: '#fff4d8', font: '14px/1.4 system-ui', boxShadow: '0 6px 24px rgba(0,0,0,.4)', zIndex: 10,
+        <div className="mutschelbach-panel" role="dialog" aria-label={panel.titel} style={{ position: 'absolute', left: lage.left, bottom: device === 'gamepad' ? Math.max(lage.bottom, HINWEISLEISTE) : lage.bottom, width: lage.width, maxHeight: '60%', overflowY: 'auto', padding: '12px 14px', borderRadius: 14, background: 'rgba(30,22,14,.92)', color: '#fff4d8', font: '14px/1.4 system-ui', boxShadow: '0 6px 24px rgba(0,0,0,.4)', zIndex: 10,
           // Im Flug nur der Knopf, damit der Greif zu sehen bleibt; wohin es geht, steht oben in der Ortsanzeige.
           ...(schlank ? { padding: 0, background: 'none', boxShadow: 'none', display: panel.buttons.length > 0 ? 'flex' : 'none', justifyContent: 'center' } : {}) }}>
           {!schlank && <div style={{ font: '700 17px system-ui' }}>{panel.titel}</div>}

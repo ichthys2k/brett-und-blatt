@@ -13,8 +13,11 @@ import { nebenweltAn } from '../nebenwelt/index';
 
 /** So nah gilt das Ziel als erreicht. */
 export const ANGEKOMMEN_M = 5;
-/** Höhe der Marke am Bildschirm in Punkten. */
+/** Höhe der Marke am Bildschirm in Punkten; auf niedrigen Bildschirmen (Handy quer) kleiner. */
 const PUNKTE = 72;
+const PUNKTE_KLEIN = 56;
+/** Breite, die links und rechts den HUD-Teilen gehört. */
+const SEITE_PUNKTE = 165;
 /** Bildbereich, in dem die Marke stehen darf (oben und unten liegen HUD-Teile). */
 const RAND_X = 0.82;
 const OBEN = 0.55;
@@ -148,14 +151,15 @@ export function ZielMarke({ marke, figur, hoehe, onDa }: ZielMarkeProps) {
       v.sicht.copy(v.ziel).applyMatrix4(cam.matrixWorldInverse);
       const hinten = v.sicht.z > 0;
       const bild = v.ziel.clone().project(cam);
-      if (hinten || Math.abs(bild.x) > RAND_X || bild.y > OBEN || bild.y < UNTEN) {
+      const randX = Math.max(0.4, Math.min(RAND_X, 1 - (2 * SEITE_PUNKTE) / Math.max(1, state.size.width)));
+      if (hinten || Math.abs(bild.x) > randX || bild.y > OBEN || bild.y < UNTEN) {
         // Richtung im Bild: was hinter der Kamera liegt, zeigt nach unten bzw. zur Seite.
         const rx = v.sicht.x;
         const ry = hinten ? Math.min(v.sicht.y, -Math.abs(v.sicht.x) * 0.4 - 1) : v.sicht.y;
         winkel = Math.atan2(ry, rx);
         const cx = Math.cos(winkel);
         const cy = Math.sin(winkel);
-        const k = Math.min(RAND_X / Math.max(1e-3, Math.abs(cx)), (cy > 0 ? OBEN : -UNTEN) / Math.max(1e-3, Math.abs(cy)));
+        const k = Math.min(randX / Math.max(1e-3, Math.abs(cx)), (cy > 0 ? OBEN : -UNTEN) / Math.max(1e-3, Math.abs(cy)));
         v.ort.set(cx * k, cy * k, 0.5).unproject(cam).sub(v.kamera).setLength(8).add(v.kamera);
       }
     }
@@ -163,7 +167,8 @@ export function ZielMarke({ marke, figur, hoehe, onDa }: ZielMarkeProps) {
     const d = v.kamera.distanceTo(v.ort);
     teile.group.parent?.worldToLocal(v.ort);
     const massstab = teile.group.parent?.getWorldScale(v.sicht).x || 1;
-    const h = (vr ? d * 0.07 : (PUNKTE * 2 * d * tan) / Math.max(1, state.size.height)) / massstab;
+    const punkte = state.size.height < 500 ? PUNKTE_KLEIN : PUNKTE;
+    const h = (vr ? d * 0.07 : (punkte * 2 * d * tan) / Math.max(1, state.size.height)) / massstab;
     teile.marker.position.copy(v.ort);
     teile.marker.scale.set((h * 160) / 144, h, 1);
     teile.zeiger.position.copy(v.ort);

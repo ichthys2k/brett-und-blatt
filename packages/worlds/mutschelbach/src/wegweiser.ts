@@ -40,6 +40,14 @@ const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
   'land-streuobstwiese': ['baum'],
   'land-achalm': ['berg'],
   'land-savanne': ['tier'],
+  'land-albpass': ['berg'],
+  'land-bambusberge': ['baum'],
+  'land-regenwald': ['baum'],
+  'land-wueste': ['stern', '#a8542f'],
+  'tor-hoehlen': ['hoehle', '#5d5348'],
+  gasthof: ['haus', '#a0522d'],
+  boot: ['tropfen', '#2b7bbd'],
+  turmplatz: ['flagge', '#8a4b9e'],
   minigolf: ['flagge'],
   feldflur: ['baum', '#8a6b2f'],
 };
@@ -48,7 +56,10 @@ const landFarbe = (id: string): string | undefined => LANDSCHAFTSZIELE.find((l) 
 
 /** Alle Ziele, auf die Wegweiser zeigen: die Einträge der Karte, damit Name und Lage überall gleich sind. */
 export function wegZiele(welt: Welt): WegZiel[] {
-  return kartenEintraege(welt).flatMap((e) => {
+  // Im Weltmenü stehen die nahen Viertel vor den Orten, die weiten Länder zuletzt.
+  const reihe = { viertel: 0, ort: 1, land: 2 } as const;
+  const eintraege = [...kartenEintraege(welt)].sort((a, b) => reihe[a.art] - reihe[b.art]);
+  return eintraege.flatMap((e) => {
     const eigen = ZEICHEN[e.id];
     if (!eigen) return [];
     const viertel = e.art === 'viertel' ? STADTTEILE.find((s) => `viertel-${s.id}` === e.id) : undefined;
@@ -74,7 +85,7 @@ export const PFOSTEN: readonly Pfosten[] = [
   { id: 'west', x: -30, z: -2.8, ziele: ['viertel-brettgasse', 'viertel-gelehrte', 'viertel-markt', 'land-sonnensteine'] },
   { id: 'nordtor', x: 4.8, z: -65, ziele: ['viertel-markt', 'minigolf', 'land-buchenwald', 'land-achalm'] },
   { id: 'suedtor', x: -4.8, z: 65, ziele: ['viertel-markt', 'feldflur', 'land-echaz-auen', 'land-sonnensteine', 'land-savanne'] },
-  { id: 'gartentor', x: 65, z: 4.8, ziele: ['viertel-markt', 'land-streuobstwiese', 'land-achalm'] },
+  { id: 'gartentor', x: 65, z: 4.8, ziele: ['viertel-markt', 'turmplatz', 'land-streuobstwiese', 'land-achalm'] },
 ];
 
 export const SUCHE = 6;
