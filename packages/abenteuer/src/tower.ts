@@ -1,16 +1,19 @@
 /**
- * „Der Turm der Eule“: eigener Weg des Karten-Abenteuers, in dem das Rechnen selbst der Kampf ist (Probe für Klasse 1 bis 8).
+ * „Der Turm der Eule“: eigener Weg des Karten-Abenteuers, in dem das Rechnen selbst der Kampf ist (Probe für Klasse 1 bis 10).
+ * Klasse 9 und 10 lösen quadratische und Exponentialgleichungen Schritt für Schritt (`higher.ts`).
  * Ab Klasse 7 ist die Grummelzahl eine Gleichung, die Karten formen sie um, und man rechnet die neue Zahl aus.
  * Jedes Gegenüber hat für jede Person eine eigene Grummelzahl; eine Karte ist eine Rechnung, die man selbst ausrechnet.
  * Reine Logik, der Stand ist JSON mit eigenem Zufallszustand.
  */
 import { parseRational, rat, ratAdd, ratDiv, ratEq, ratSub, Rng, type Rational, type RngState } from '@brett-und-blatt/engine';
+import { higherStep, higherSteps, higherText, randomHigher, readHigher, writeHigher, type HigherOp } from './higher';
 import { equationSteps, equationText, isSolved, operationText, randomEquation, readEquation, transform, writeEquation, type EquationOp } from './equation';
 
-export type Grade = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-export const TOWER_GRADES: readonly Grade[] = [1, 2, 3, 4, 5, 6, 7, 8];
+export type Grade = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export const TOWER_GRADES: readonly Grade[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** Ab dieser Klasse stehen Gleichungen statt Grummelzahlen. */
 export const hasEquations = (grade: Grade): boolean => grade >= 7;
+const isHigher = (grade: Grade): grade is 9 | 10 => grade >= 9;
 export type TowerFoeId = 'tapir' | 'chameleon' | 'pelican' | 'owl';
 
 export const TOWER_ENERGY = 3;
@@ -38,17 +41,17 @@ export interface TowerFloor {
 }
 
 export const TOWER_FLOORS: readonly TowerFloor[] = [
-  { foes: ['tapir'], range: { 1: [8, 12], 2: [30, 48], 3: [100, 160], 4: [500, 900], 5: [36, 72], 6: [6, 11], 7: [5, 9], 8: [5, 9] } },
-  { foes: ['chameleon', 'tapir'], range: { 1: [8, 14], 2: [36, 60], 3: [100, 200], 4: [500, 1100], 5: [36, 84], 6: [6, 12], 7: [6, 12], 8: [6, 10] } },
-  { foes: ['pelican', 'chameleon'], range: { 1: [10, 16], 2: [40, 72], 3: [120, 240], 4: [700, 1300], 5: [48, 96], 6: [8, 14], 7: [8, 15], 8: [8, 12] } },
-  { foes: ['owl'], range: { 1: [16, 20], 2: [80, 100], 3: [300, 450], 4: [1500, 2400], 5: [132, 216], 6: [20, 30], 7: [12, 25], 8: [10, 16] } },
+  { foes: ['tapir'], range: { 1: [8, 12], 2: [30, 48], 3: [100, 160], 4: [500, 900], 5: [36, 72], 6: [6, 11], 7: [5, 9], 8: [5, 9], 9: [6, 3], 10: [4, 0] } },
+  { foes: ['chameleon', 'tapir'], range: { 1: [8, 14], 2: [36, 60], 3: [100, 200], 4: [500, 1100], 5: [36, 84], 6: [6, 12], 7: [6, 12], 8: [6, 10], 9: [7, 4], 10: [5, 2] } },
+  { foes: ['pelican', 'chameleon'], range: { 1: [10, 16], 2: [40, 72], 3: [120, 240], 4: [700, 1300], 5: [48, 96], 6: [8, 14], 7: [8, 15], 8: [8, 12], 9: [9, 5], 10: [5, 3] } },
+  { foes: ['owl'], range: { 1: [16, 20], 2: [80, 100], 3: [300, 450], 4: [1500, 2400], 5: [132, 216], 6: [20, 30], 7: [12, 25], 8: [10, 16], 9: [12, 5], 10: [6, 4] } },
 ];
 
 export interface TowerCard {
   id: string;
   grade: Grade;
   /** `sub` zieht den Wert ab, `div` teilt durch ihn, `calm` gibt so viel Gelassenheit; `add` und `addx` formen Gleichungen um. */
-  op: 'sub' | 'div' | 'calm' | 'add' | 'addx';
+  op: 'sub' | 'calm' | 'addx' | HigherOp;
   /** Die Rechnung, wie sie auf der Karte steht. */
   text: string;
   /** Ihr Wert als Bruch in Textform. */
@@ -136,6 +139,17 @@ export const TOWER_CARDS: Readonly<Record<string, TowerCard>> = Object.fromEntri
       ...[2, 3, 4, 5].map((k) => card(`g${g}d${k}`, g, 'div', operationText('div', k), String(k))),
     ]),
     ...[-3, -2, -1].map((k) => card(`g8x${k}`, 8, 'addx', operationText('addx', k), String(k))),
+    ...([9, 10] as const).flatMap((g) => [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].map((k) => card(`g${g}a${k}`, g, 'add', operationText('add', k), String(k)))),
+    card('g9q', 9, 'square', '+ Ergänzung', '0'),
+    card('g9w', 9, 'root', '√', '0'),
+    card('g10l', 10, 'log', 'log', '0'),
+    ...[2, 3, 5].map((k) => card(`g10d${k}`, 10, 'div', operationText('div', k), String(k))),
+    card('g9s1', 9, 'calm', '√144 − 5', '7'),
+    card('g9s2', 9, 'calm', '(−3)² − 3', '6'),
+    card('g9s3', 9, 'calm', '2⁵ ÷ 4', '8'),
+    card('g10s1', 10, 'calm', 'log₂ 64', '6'),
+    card('g10s2', 10, 'calm', '3⁴ ÷ 9', '9'),
+    card('g10s3', 10, 'calm', '10³ ÷ 125', '8'),
     card('g7s1', 7, 'calm', '(−3) · (−2)', '6'),
     card('g7s2', 7, 'calm', '−4 + 9', '5'),
     card('g7s3', 7, 'calm', '20 % von 40', '8'),
@@ -160,6 +174,8 @@ export const STARTER_DECKS: Record<Grade, readonly string[]> = {
   6: ['b14', 'b14', 'b34', 'b25', 'b2', 'b3', 'f1', 't1', 't2', 'b25'],
   7: ['g7a-5', 'g7a5', 'g7a-3', 'g7a3', 'g7d2', 'g7d3', 'g7d4', 'g7d5', 'g7s1', 'g7s2'],
   8: ['g8a-5', 'g8a5', 'g8a-3', 'g8d2', 'g8d3', 'g8x-1', 'g8x-2', 'g8x-3', 'g8s1', 'g8s2'],
+  9: ['g9q', 'g9q', 'g9q', 'g9w', 'g9w', 'g9w', 'g9a-2', 'g9a3', 'g9s1', 'g9s2'],
+  10: ['g10d2', 'g10d3', 'g10d5', 'g10l', 'g10l', 'g10l', 'g10a-2', 'g10a3', 'g10s1', 'g10s2'],
 };
 const REWARDS: Record<Grade, readonly string[]> = {
   1: ['e8', 'e10', 'e6', 'es3', 'e5'],
@@ -170,6 +186,8 @@ const REWARDS: Record<Grade, readonly string[]> = {
   6: ['b42', 'bh', 'f2', 'f3', 't3', 'b3', 'b25'],
   7: ['g7a10', 'g7a-10', 'g7a2', 'g7a-2', 'g7d4', 'g7d5', 'g7s3'],
   8: ['g8a10', 'g8a-10', 'g8a3', 'g8d4', 'g8d5', 'g8x-2', 'g8s3'],
+  9: ['g9q', 'g9w', 'g9a-1', 'g9a1', 'g9a-4', 'g9a5', 'g9s3'],
+  10: ['g10l', 'g10d2', 'g10a-1', 'g10a1', 'g10a-4', 'g10a5', 'g10s3'],
 };
 /** Was die Grundkarte abziehen kann; sie liegt immer bereit, damit es stets einen Weg gibt. */
 export const FEATHER: Record<Grade, readonly string[]> = {
@@ -182,6 +200,8 @@ export const FEATHER: Record<Grade, readonly string[]> = {
   // Ab Klasse 7 steht die Art der Umformung davor.
   7: ['add:-5', 'add:-1', 'add:1', 'add:5', 'div:2', 'div:3', 'div:4', 'div:5'],
   8: ['add:-5', 'add:-1', 'add:1', 'add:5', 'addx:-1', 'div:2', 'div:3', 'div:4', 'div:5'],
+  9: ['add:-5', 'add:-4', 'add:-3', 'add:-2', 'add:-1', 'add:1', 'add:2', 'add:3', 'add:4', 'add:5'],
+  10: ['add:-4', 'add:-3', 'add:-2', 'add:-1', 'add:1', 'add:2', 'add:3', 'add:4'],
 };
 
 /** Art und Zahl einer Eulenfeder. */
@@ -336,8 +356,18 @@ export interface Step {
 /** Die Rechnung, wenn die Karte auf diesen Stand angewendet wird; `null`, wenn sie in dieser Klasse nicht aufgeht. */
 export function stepFor(number: string, op: TowerCard['op'], value: string, grade: Grade): Step | null {
   if (op === 'calm' || number === '0') return null;
+  if (isHigher(grade)) {
+    if (op === 'sub' || op === 'addx') return null;
+    const h = readHigher(number);
+    const done = higherStep(h, op, Number(value));
+    if (!done) return null;
+    const expected = String(done.expected);
+    const rule = op === 'add' || op === 'div' ? operationText(op, Number(value)) : op === 'square' ? '+ Ergänzung' : op === 'root' ? '√' : 'log';
+    const question = `${higherText(h)} | ${rule} → ${done.question}`;
+    return { next: done.next ? writeHigher(done.next) : '0', expected, question, solution: question.replace(/\?/, done.expected < 0 ? `−${-done.expected}` : expected) };
+  }
   if (hasEquations(grade)) {
-    if (op === 'sub') return null;
+    if (op === 'sub' || op === 'square' || op === 'root' || op === 'log') return null;
     const eq = readEquation(number);
     const done = transform(eq, op, Number(value));
     if (!done) return null;
@@ -357,11 +387,12 @@ export function stepFor(number: string, op: TowerCard['op'], value: string, grad
 
 /** Die Grummelzahl oder Gleichung zum Anzeigen. */
 export const standText = (number: string, grade: Grade): string =>
-  number !== '0' && hasEquations(grade) ? equationText(readEquation(number)) : towerNumber(number);
+  number === '0' || !hasEquations(grade) ? towerNumber(number) : isHigher(grade) ? higherText(readHigher(number)) : equationText(readEquation(number));
 
 /** Wie viel noch fehlt, für den Balken. */
 export function standValue(number: string, grade: Grade): number {
   if (number === '0') return 0;
+  if (isHigher(grade)) return higherSteps(readHigher(number));
   if (hasEquations(grade)) return equationSteps(readEquation(number));
   const r = fromText(number);
   return r.n / r.d;
@@ -474,6 +505,7 @@ const STEP: Partial<Record<Grade, number>> = { 1: 1, 2: 1, 3: 5, 4: 10 };
 /** Grummelzahl für eine Klasse (ab Klasse 7 eine Gleichung): in der Grundschule glatte Schritte, in Klasse 5 oft gut teilbar, in Klasse 6 in Viertelschritten. */
 function grummel(rng: Rng, grade: Grade, [low, high]: [number, number], floor: number): string {
   // In Klasse 8 steht x ab dem zweiten Stockwerk auf beiden Seiten.
+  if (isHigher(grade)) return writeHigher(randomHigher(rng, grade, [low, high]));
   if (hasEquations(grade)) return writeEquation(randomEquation(rng, [low, high], grade === 8 && floor > 0));
   const step = STEP[grade];
   if (step) return String(step * (Math.ceil(low / step) + rng.int(Math.floor(high / step) - Math.ceil(low / step) + 1)));
@@ -665,7 +697,7 @@ export function describeTowerMove(view: Pick<TowerView, 'phase'>, seat: number, 
 
 /** Wie weit ein Stand noch vom Ziel ist, für den Bot. */
 function weight(number: string, grade: Grade): number {
-  if (number === '0' || !hasEquations(grade)) return standValue(number, grade);
+  if (number === '0' || !hasEquations(grade) || isHigher(grade)) return standValue(number, grade);
   const { a, b, c } = readEquation(number);
   return Math.abs(b) + 10 * Math.abs(c) + 5 * (a - 1) + 1;
 }
