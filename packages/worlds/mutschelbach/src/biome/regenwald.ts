@@ -58,6 +58,7 @@ export const REGENWALD: Biom = {
     gebiet: { x0: 300, z0: 1850, x1: 1240, z1: 2910 },
     rand: 90,
     farbe: [178, 208, 196],
+    daemmerFarbe: [178, 160, 150], nachtFarbe: [30, 56, 76], sterne: 0.12, wetter: { nebel: 0.2 }, wolkig: 1.5,
     hemi: 1.12,
     sonne: 0.75,
     sicht: 0.55,

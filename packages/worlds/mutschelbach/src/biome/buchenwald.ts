@@ -20,6 +20,7 @@ export const BUCHENWALD: Biom = {
     gebiet: { x0: -400, z0: -330, x1: -180, z1: -120 },
     rand: 70,
     farbe: [168, 196, 158],
+    daemmerFarbe: [196, 170, 128], nachtFarbe: [26, 44, 44], sterne: 0.35, wetter: { regen: 0.2, nebel: 0.1 }, wolkig: 1,
     hemi: 0.82,
     sonne: 0.6,
     sicht: 0.4,

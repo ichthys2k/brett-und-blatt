@@ -1,0 +1,62 @@
+/*
+ * Eigenes Wetter je Landschaft (#2438): Jedes Land würfelt seine Lage aus der Uhr, alle Geräte sehen dasselbe, ohne
+ * Netzverkehr. Es gilt nur, solange im Welt-Editor keine Stimmung festgelegt ist. Kein Gewitter, kein Blitz. Rein.
+ */
+import type { WetterStaerke } from './atmosphaere';
+import { landschaftsAnteil, type Landschaft } from './landschaft';
+
+/** Wahrscheinlichkeiten je Wetterlage (Summe höchstens 1); `winterSchnee` ersetzt von Dezember bis Februar den Regen. */
+export interface LandWetter {
+  regen?: number;
+  schnee?: number;
+  nebel?: number;
+  sand?: number;
+  winterSchnee?: number;
+}
+
+export const WETTERLAGE_MS = 6 * 60 * 1000;
+/** Anteil einer Lage, in dem sie an jedem Ende ein- und ausblendet. */
+const BLENDE = 0.16;
+
+function wurf(id: string, lage: number): number {
+  let h = 0x811c9dc5;
+  for (const c of `${id}#${lage}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0;
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+/** Wetter eines Landes zu einem Zeitpunkt. */
+export function landWetter(id: string, w: LandWetter, ms: number): WetterStaerke {
+  const aus: WetterStaerke = { wolken: 0, regen: 0, schnee: 0, nebel: 0, sand: 0 };
+  const lage = Math.floor(ms / WETTERLAGE_MS);
+  const f = ms / WETTERLAGE_MS - lage;
+  const t = Math.min(1, Math.min(f, 1 - f) / BLENDE);
+  const staerke = t * t * (3 - 2 * t);
+  const monat = new Date(ms).getUTCMonth();
+  const winter = w.winterSchnee !== undefined && (monat === 11 || monat <= 1);
+  let r = wurf(id, lage);
+  for (const [art, p] of [['regen', winter ? 0 : w.regen], ['schnee', winter ? w.winterSchnee : w.schnee], ['nebel', w.nebel], ['sand', w.sand]] as const) {
+    if (p === undefined) continue;
+    if (r < p) {
+      aus[art] = staerke;
+      aus.wolken = staerke * (art === 'sand' ? 0 : art === 'nebel' ? 0.3 : 0.8);
+      break;
+    }
+    r -= p;
+  }
+  return aus;
+}
+
+/** Das Landeswetter am Ort: nach dem Anteil der Landschaften gemischt, außerhalb gilt `grund` (die Stadt). */
+export function landWetterAm(landschaften: readonly Landschaft[], grund: LandWetter | undefined, x: number, z: number, ms: number): WetterStaerke {
+  const teile = landschaften.map((l) => [l, landschaftsAnteil(l, x, z)] as const).filter(([, a]) => a > 0);
+  const summe = teile.reduce((s, [, a]) => s + a, 0);
+  const teiler = Math.max(1, summe);
+  const aus: WetterStaerke = { wolken: 0, regen: 0, schnee: 0, nebel: 0, sand: 0 };
+  const dazu = (w: WetterStaerke, k: number) => {
+    for (const art of ['wolken', 'regen', 'schnee', 'nebel', 'sand'] as const) aus[art] += w[art] * k;
+  };
+  for (const [l, a] of teile) if (l.wetter) dazu(landWetter(l.id, l.wetter, ms), a / teiler);
+  if (grund && summe < 1) dazu(landWetter('grund', grund, ms), 1 - summe);
+  return aus;
+}

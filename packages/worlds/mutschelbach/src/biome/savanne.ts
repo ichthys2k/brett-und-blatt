@@ -40,6 +40,7 @@ export const SAVANNE: Biom = {
     gebiet: { x0: -690, z0: 1860, x1: 290, z1: 2890 },
     rand: 160,
     farbe: [250, 222, 172],
+    daemmerFarbe: [198, 116, 142], nachtFarbe: [50, 36, 90], sterne: 1.3, wetter: { regen: 0.06, sand: 0.12 }, wolkig: 0.45,
     hemi: 1.1,
     sonne: 1.25,
     sicht: 0.92,
