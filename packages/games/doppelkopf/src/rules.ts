@@ -870,12 +870,31 @@ export function playerView(state: DokoState, seat: SeatId | 'spectator'): DokoSt
     ? state.reTeam
     : Array.from(new Set([...state.revealedRe, ...(state.reTeam.includes(player) ? [player] : [])]));
 
+  // Die Augen der Parteien würden mit jedem Stich verraten, zu wem der Stichgewinner gehört:
+  // Sie stehen erst in der Sicht, wenn die Parteien für alle feststehen.
+  const eyesOpen = partiesPublic(state);
+
   return {
     ...state,
     hands: maskedHands,
     reTeam: visibleReTeam,
+    reEyes: eyesOpen ? state.reEyes : 0,
+    kontraEyes: eyesOpen ? state.kontraEyes : 0,
     dealRng: [0, 0, 0, 0],
   };
+}
+
+/**
+ * Stehen die Parteien für alle am Tisch fest? Immer bei Solo und Hochzeit sowie nach dem Spiel; im Normalspiel
+ * erst, wenn beide Re-Plätze (Kreuz-Dame gespielt oder „Re“ gesagt) oder alle vier Plätze offen sind.
+ * Rechnet nur mit Öffentlichem und gilt deshalb für Spielstand und Sicht gleich.
+ */
+export function partiesPublic(state: Pick<DokoState, 'phase' | 'contract' | 'revealedRe' | 'announcements' | 'activeSeats'>): boolean {
+  if (state.phase === 'roundOver' || state.contract.type !== 'normal') return true;
+  const re = new Set<number>(state.revealedRe);
+  const kontra = new Set<number>();
+  for (const a of state.announcements) (a.team === 're' ? re : kontra).add(a.seat);
+  return re.size >= 2 || kontra.size >= 3 || state.activeSeats.every((s) => re.has(s) || kontra.has(s));
 }
 
 export function sampleHidden(view: DokoState, seat: SeatId, rng: Rng): DokoState {
@@ -922,10 +941,19 @@ export function sampleHidden(view: DokoState, seat: SeatId, rng: Rng): DokoState
     reTeam = Array.from(new Set([view.contract.soloist, ...view.reTeam]));
   }
 
+  // Verborgene Augen der Parteien aus den Stichen nachrechnen (im Normalspiel stehen die Parteien von Anfang an fest).
+  const eyes = partiesPublic(view)
+    ? {}
+    : {
+        reEyes: view.completedTricks.reduce((sum, t) => sum + (reTeam.includes(t.winner) ? t.points : 0), 0),
+        kontraEyes: view.completedTricks.reduce((sum, t) => sum + (reTeam.includes(t.winner) ? 0 : t.points), 0),
+      };
+
   return {
     ...view,
     hands: sampledHands,
     reTeam,
+    ...eyes,
   };
 }
 

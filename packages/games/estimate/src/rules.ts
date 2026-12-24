@@ -75,15 +75,26 @@ const decimalsOf = (v: number): number => {
 };
 const rounded = (v: number, decimals = 0): number => Math.round(v * 10 ** decimals) / 10 ** decimals;
 
+/** Rundet vom Nullpunkt weg auf zwei geltende Stellen (1234 → 1300), damit Grenzen glatt aussehen. */
+const roundedAway = (x: number): number => {
+  const abs = Math.abs(x);
+  if (abs < 10) return Math.sign(x) * Math.ceil(abs);
+  const step = 10 ** (Math.floor(Math.log10(abs)) - 1);
+  return Math.sign(x) * Math.ceil(abs / step) * step;
+};
+
 /**
  * Schätzfragen aus eigenem Stoff (Option `lern`, #793; die Einrichtung leitet sie auch aus Ereignissen und Steckbriefen ab). Fehlen
- * Min und Max, reicht der Bereich von 0 (bzw. dem Doppelten einer negativen Zahl) bis zum Doppelten der Lösung.
+ * Min und Max, wird der Bereich aus dem Zufall der Partie gewählt: So lässt sich aus den Grenzen nicht auf die Lösung
+ * zurückrechnen. Bei Lösungen ab 0 beginnt er bei 0; er reicht immer mindestens bis zum Doppelten der Lösung.
  */
-export function estimateQuestionsFromLearn(items: readonly EstimateItem[]): EstimateQuestion[] {
+export function estimateQuestionsFromLearn(items: readonly EstimateItem[], rng: Rng): EstimateQuestion[] {
   return items.map((item) => {
     const v = item.value;
-    let min = Math.floor(item.min ?? (v < 0 ? v * 2 : 0));
-    let max = Math.ceil(item.max ?? Math.max(v * 2, v + 10));
+    const span = Math.max(Math.abs(v), 10);
+    const beyond = () => span * (1 + 3 * rng.next());
+    let min = Math.floor(item.min ?? (v < 0 ? roundedAway(v - beyond()) : 0));
+    let max = Math.ceil(item.max ?? roundedAway(v + beyond()));
     if (min > v) min = Math.floor(v);
     if (max < v) max = Math.ceil(v);
     const decimals = decimalsOf(v);
@@ -91,9 +102,9 @@ export function estimateQuestionsFromLearn(items: readonly EstimateItem[]): Esti
   });
 }
 
-function ownQuestions(options: Options): EstimateQuestion[] | null {
+function ownItems(options: Options): EstimateItem[] | null {
   const decoded = decodeLearnOption(options.lern, ESTIMATE_LEARN_MIN);
-  return decoded && decoded.kind === 'estimate' ? estimateQuestionsFromLearn(decoded.items as EstimateItem[]) : null;
+  return decoded && decoded.kind === 'estimate' ? (decoded.items as EstimateItem[]) : null;
 }
 
 const NOISE: Record<BotLevel, number> = { easy: 0.45, medium: 0.2, hard: 0.08 };
@@ -119,8 +130,9 @@ const baseModule = makeRoundGame<EstimateQuestion, number>({
     learnOptionSpec(['estimate'], ESTIMATE_LEARN_MIN),
   ],
   pickQuestions(options, count, rng: Rng) {
-    const own = ownQuestions(options);
-    if (own) return rng.shuffle(own).slice(0, count);
+    const own = ownItems(options);
+    // Erst mischen, dann die Bereiche würfeln: So bleibt die Fragenfolge je Startwert dieselbe.
+    if (own) return estimateQuestionsFromLearn(rng.shuffle(own).slice(0, count), rng);
     const pool = packs().filter((p) => options.pack === undefined || options.pack === 'all' || p.id === options.pack).flatMap((p) => p.questions);
     return rng.shuffle(pool).slice(0, count);
   },

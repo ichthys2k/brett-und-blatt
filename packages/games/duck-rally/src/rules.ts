@@ -109,6 +109,11 @@ export interface DuckRallyState {
   finishOrder: SeatId[];
   /** Bisherige Strömungstakte (der erste wartet zusätzlich den Countdown ab). */
   ticks: number;
+  /**
+   * Startschuss in den Regeln (verborgene Option `startGate`): Bis zum ersten Systemzug nach dem Countdown nimmt die Partie
+   * keine Antworten an. Fehlt in Partien, die vorher begonnen wurden.
+   */
+  startGate?: true;
   /** Eigener Lernstoff (#1139): Name des Stoffs; die Aufgaben sind dann Auswahlfragen. */
   own?: string;
   /** Alle Fragen des Stoffs für Ersatz-Aufgaben nach Fehlern (in `playerView` leer). */
@@ -563,6 +568,7 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
     racers,
     finishOrder: [],
     ticks: 0,
+    ...(options.startGate !== 'off' ? { startGate: true as const } : {}),
     ...(own ? { own: own.name, learnPool: own.questions } : {}),
     // Getippt wird nur eigener Stoff; die eingebauten Aufgaben haben ihr Zahlenfeld.
     ...(own && setting.typed ? { ...setting, pace: poolTimeFactor(baseProblems.map((p) => p.tool), true) } : {}),
@@ -597,8 +603,12 @@ function replacementProblem(state: DuckRallyState, rng: Rng, id: string, avoidRo
   return generateMathProblem(rng, state.topic, state.difficulty, id);
 }
 
+/** Läuft noch der Countdown? Dann ist nur die Spielleitung am Zug; ihr erster Zug gibt das Rennen frei. */
+const beforeStart = (state: DuckRallyState): boolean => state.startGate === true && state.ticks === 0;
+
 export function currentPlayers(state: DuckRallyState): Actor[] {
   if (result(state)) return [];
+  if (beforeStart(state)) return ['system'];
   const seats: Actor[] = state.racers.filter((r) => !isFinished(state, r)).map((r) => r.seat);
   // Die Spielleitung lässt die Strömung im Takt wirken (`systemDelayMs`), auch wenn niemand antwortet.
   return [...seats, 'system'];
@@ -607,6 +617,7 @@ export function currentPlayers(state: DuckRallyState): Actor[] {
 /** Wartezeit bis zum nächsten Strömungstakt; der erste kommt erst nach dem Countdown. */
 export function systemDelayMs(state: DuckRallyState): number {
   const tick = DRIFT_TICK_MS * (state.pace ?? 1);
+  if (beforeStart(state)) return COUNTDOWN_MS;
   return state.ticks === 0 ? COUNTDOWN_MS + tick : tick;
 }
 
@@ -622,7 +633,7 @@ function isFinished(state: DuckRallyState, racer: RacerState): boolean {
 export function legalMoves(state: DuckRallyState, actor: Actor): DuckRallyMove[] {
   if (result(state)) return [];
   if (actor === 'system') return [{ type: 'drift' }];
-  if (actor < 0 || actor >= state.seats) return [];
+  if (actor < 0 || actor >= state.seats || beforeStart(state)) return [];
   const racer = state.racers[actor];
   if (!racer || isFinished(state, racer) || !racer.currentProblem) return [];
 
@@ -654,7 +665,7 @@ export function legalMoves(state: DuckRallyState, actor: Actor): DuckRallyMove[]
 export function isLegal(state: DuckRallyState, actor: Actor, move: DuckRallyMove): boolean {
   if (result(state) || !move) return false;
   if (actor === 'system') return move.type === 'drift';
-  if (actor < 0 || actor >= state.seats) return false;
+  if (actor < 0 || actor >= state.seats || beforeStart(state)) return false;
   if (move.type === 'quizBot') {
     return ['easy', 'medium', 'hard'].includes(move.level) && state.racers[actor]?.currentProblem?.kind === 'quiz' && !isFinished(state, state.racers[actor]!);
   }
@@ -782,6 +793,8 @@ export function applyMove(
 
 /** Strömungstakt: Jede Ente im Rennen schwimmt um `driftOf` weiter; wer dabei das Ziel erreicht, ist im Ziel. */
 function drift(state: DuckRallyState): MoveResult<DuckRallyState> {
+  // Der erste Takt nach dem Countdown ist nur der Startschuss; die Strömung setzt mit dem nächsten ein.
+  if (beforeStart(state)) return { state: { ...state, ticks: 1 }, events: [{ type: 'started' }] };
   const goal = finishDistance(state);
   const racers = state.racers.map((r) => (isFinished(state, r) ? r : { ...r, distance: Math.min(goal, r.distance + driftOf(r)) }));
   const arrivals = racers

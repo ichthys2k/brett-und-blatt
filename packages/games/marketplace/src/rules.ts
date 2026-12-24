@@ -45,6 +45,8 @@ export interface TradeOffer {
 }
 
 export interface MarketState {
+  /** Der Zug eines ausgeschiedenen Platzes geht sofort weiter. Fehlt in vorher begonnenen Partien (verborgene Option `goneTurn`). */
+  skipsGone?: true;
   seats: number;
   options: { years: number; start: number; news: boolean; partnership: boolean; trade: boolean; sealed: boolean };
   rounds: number;
@@ -119,6 +121,7 @@ export function setup(seats: number, options: Options, seed: string): MarketStat
   const start = Number(options.start ?? 40);
   const rng = Rng.fromSeed(seed, 'marketplace');
   const state: MarketState = {
+    ...(options.goneTurn !== 'keep' ? { skipsGone: true as const } : {}),
     seats,
     options: { years, start, news: options.news !== 'off', partnership: options.partnership !== 'off', trade: options.trade !== 'off', sealed: options.auction === 'sealed' },
     rounds: years * 8,
@@ -418,16 +421,24 @@ function marketMoves(state: MarketState, actor: SeatId): MarketMove[] {
   }
 }
 
+/** Aufgeben gilt nur für den eigenen Platz (die Spielleitung darf jeden Platz ausscheiden lassen), solange er noch mitspielt. */
+function resignAllowed(state: MarketState, actor: Actor, move: MarketMove): boolean {
+  if (move?.type !== 'resign' || state.phase === 'finished') return false;
+  if (!Number.isInteger(move.seat) || move.seat < 0 || move.seat >= state.seats) return false;
+  if (actor !== 'system' && move.seat !== actor) return false;
+  return !state.players[move.seat]!.gone;
+}
+
 export function isLegal(state: MarketState, actor: Actor, move: MarketMove): boolean {
-  if (actor === 'system' || !currentPlayers(state).includes(actor)) return move?.type === 'resign';
   if (!move || typeof move !== 'object') return false;
+  if (move.type === 'resign') return resignAllowed(state, actor, move);
+  if (actor === 'system' || !currentPlayers(state).includes(actor)) return false;
   if (isChargeMove(move)) return charging(state, actor) && isChargeLegal(state.learn!, actor, move);
   if (move.type === 'offer') {
     if (state.phase === 'fair') return validOffer(state, actor, move);
     return (state.phase === 'roll' || state.phase === 'end') && !state.offerUsed && validOffer(state, actor, move);
   }
   if (move.type === 'sealedBid') return state.phase === 'sealed' && Number.isInteger(move.amount) && move.amount >= 0 && move.amount <= state.players[actor]!.cash;
-  if (move.type === 'resign') return true;
   return legalMoves(state, actor).some((m) => sameValue(m, move));
 }
 
@@ -790,6 +801,11 @@ function resign(state: MarketState, seat: SeatId, events: GameEvent[]): void {
   } else if (state.phase === 'fair' && state.fairQueue.length === 0) settle(state);
 }
 
+/** Ist der Platz, dessen Zug läuft, inzwischen ausgeschieden (etwa während seiner Versteigerung), geht der Zug weiter. */
+function skipGoneTurn(state: MarketState, events: GameEvent[]): void {
+  if (state.skipsGone && (state.phase === 'roll' || state.phase === 'end') && state.players[state.turn]!.gone) nextTurn(state, events);
+}
+
 export function applyMove(prev: MarketState, actor: Actor, move: MarketMove): MoveResult<MarketState> {
   if (actor === 'system' && move.type !== 'resign') throw new Error('Kein Systemzug in Marktplatz.');
   if (actor !== 'system' && move.type !== 'resign' && !isLegal(prev, actor, move)) throw new Error('Unerlaubter Zug.');
@@ -798,7 +814,9 @@ export function applyMove(prev: MarketState, actor: Actor, move: MarketMove): Mo
   state.lastCard = null;
 
   if (move.type === 'resign') {
+    if (!resignAllowed(prev, actor, move)) throw new Error('Unerlaubter Zug.');
     resign(state, move.seat, events);
+    skipGoneTurn(state, events);
     return { state, events };
   }
   const seat = actor as SeatId;
@@ -949,6 +967,7 @@ export function applyMove(prev: MarketState, actor: Actor, move: MarketMove): Mo
       nextTurn(state, events);
       break;
   }
+  skipGoneTurn(state, events);
   return { state, events };
 }
 

@@ -186,6 +186,11 @@ export interface DominoState {
   trainOpen?: boolean[];
   /** Ob im aktuellen Zug bereits vom Vorrat gezogen wurde (für Mexican Train). */
   drewThisTurn: boolean;
+  /**
+   * Mexican Train: Die Runde ist erst gesperrt, wenn reihum alle passen und der Vorrat leer ist. Fehlt in Partien, die
+   * vorher begonnen wurden (verborgene Option `blockRule`): Dort genügt, dass reihum alle passen.
+   */
+  blockNeedsEmptyBoneyard?: boolean;
   /** Hände; in fremden Sichten null je Stein. */
   hands: (StoneId | null)[][];
   /** Vorrat zum Ziehen; in der Sicht null je Stein. */
@@ -319,6 +324,7 @@ export function setup(seats: number, options: Options, seed: string): DominoStat
     variant,
     display,
     ...(learn ? { learn, learned: [] } : {}),
+    ...(variant === 'mexican' && options.blockRule !== 'passes' ? { blockNeedsEmptyBoneyard: true } : {}),
     target: Number(options.target ?? 100),
     spinner,
     teams,
@@ -585,7 +591,9 @@ export function applyMove(state: DominoState, actor: Actor, move: DominoMove): M
         ? { trainOpen: state.trainOpen.map((open, s) => (s === seat ? true : open)) }
         : {}),
     };
-    if (next.passes >= state.seats) {
+    // Mexican Train: Solange im Vorrat Steine liegen, geht es weiter (jeder zieht je Zug einen Stein).
+    const stockLeft = state.blockNeedsEmptyBoneyard === true && state.boneyard.length > 0;
+    if (next.passes >= state.seats && !stockLeft) {
       const rest = state.hands.map((h) => h.reduce((sum: number, s) => sum + pointsOf(state, s as StoneId), 0));
       if (state.teams && state.seats === 4) {
         const team0 = rest[0]! + rest[2]!;

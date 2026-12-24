@@ -114,6 +114,8 @@ export interface WolvesSheepState {
   rng: RngState;
   /** Geistertipps (#2346): Ausgeschiedene sehen nicht mehr alles, sondern tippen nachts auf einen Wolf. */
   ghosts?: true;
+  /** Verfällt nachts eine Wahl, bestätigen alle Lebenden neu (verborgene Option `reconfirm`); fehlt in vorher begonnenen Partien. */
+  reconfirmAll?: true;
   /** Ein Tipp je Geist und Nacht; in der Sicht bis zum Ende nur die eigenen. Ohne Wirkung auf das Spiel. */
   ghostTips?: GhostTip[];
 }
@@ -221,6 +223,7 @@ export function setup(seats: number, options: Options, seed: string): WolvesShee
     winner: null,
     rng: rng.state,
     ...(options.ghosts === 'on' ? { ghosts: true as const, ghostTips: [] } : {}),
+    ...(options.reconfirm !== 'wolves' ? { reconfirmAll: true as const } : {}),
   };
 }
 
@@ -458,10 +461,14 @@ function checkWinner(state: WolvesSheepState, events: GameEvent[]): WolvesSheepS
 function prune(state: WolvesSheepState): WolvesSheepState {
   const gone = (target: SeatId | null | undefined) => target !== null && target !== undefined && !state.alive[target];
   const redo = (i: number) => state.roles[i] === 'wolf' && gone(state.picks[i]);
+  // Verfällt eine Wahl, bestätigen alle Lebenden noch einmal: Stünden nur die Betroffenen wieder
+  // als „am Zug“ da, verriete die Liste ihre Rolle. Neu wählen müssen nur die Wölfe.
+  const reopen = state.reconfirmAll === true && state.picks.some((pick, i) => state.alive[i] && gone(pick));
   return {
     ...state,
     locked: state.locked.map((done, i) => done && !redo(i)),
-    confirmed: state.confirmed.map((done, i) => done && !redo(i)),
+    // Vorher begonnene Partien (ohne `reconfirmAll`) öffnen wie bisher nur die Wölfe, damit ihre Zugliste aufgeht.
+    confirmed: state.confirmed.map((done, i) => done && !reopen && !redo(i)),
     picks: state.picks.map((pick) => (gone(pick) ? null : pick)),
     voted: state.voted.map((done, i) => done && !gone(state.votes[i])),
     votes: state.votes.map((vote) => (gone(vote) ? null : vote)),

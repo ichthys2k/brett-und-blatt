@@ -182,8 +182,8 @@ export function checkPlay(
   if (tiles.length === 0) return { ok: false, reason: 'Lege mindestens einen Stein.' };
   const placed = new Map<number, PlacedTile>();
   for (const t of tiles) {
-    if (!inside(t.row, t.col)) return { ok: false, reason: 'Außerhalb des Bretts.' };
-    if (!(t.letter in LETTER_VALUES)) return { ok: false, reason: 'Unbekannter Buchstabe.' };
+    if (!t || !Number.isInteger(t.row) || !Number.isInteger(t.col) || !inside(t.row, t.col)) return { ok: false, reason: 'Außerhalb des Bretts.' };
+    if (typeof t.letter !== 'string' || !Object.hasOwn(LETTER_VALUES, t.letter)) return { ok: false, reason: 'Unbekannter Buchstabe.' };
     const i = idx(t.row, t.col);
     if (board[i] || placed.has(i)) return { ok: false, reason: 'Das Feld ist schon belegt.' };
     placed.set(i, t);

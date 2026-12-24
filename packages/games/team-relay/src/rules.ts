@@ -409,9 +409,12 @@ function playerView(state: RelayState, seat: SeatId | 'spectator'): RelayState {
       q && i === cur
         ? state.typed && !feedback
           ? typedViewOf(q, group!, seat as SeatId)
-          : { ...q, correct: feedback ? q.correct : -1, options: q.options.map((option, k) => (feedback || (seat !== 'spectator' && state.deal[seat]?.includes(k)) ? option : null)) }
+          : { ...q, correct: feedback ? q.correct : -1, info: feedback ? q.info : '', options: q.options.map((option, k) => (feedback || (seat !== 'spectator' && state.deal[seat]?.includes(k)) ? option : null)) }
         : null,
     ),
+    // Alle Gruppen spielen dieselben Fragen in anderer Reihenfolge: Von fremden Gruppen bleibt nur der Fortschritt,
+    // nicht welche Frage dran ist und welche Antwort gewählt wurde.
+    groups: state.groups.map((g) => (g === mine ? g : { ...g, order: g.order.map(() => -1), pick: g.pick ? { ...g.pick, option: -1 } : null })),
     deal: state.deal.map((hand, i) => (i === seat ? hand : null)),
   };
 }

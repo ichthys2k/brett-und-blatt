@@ -18,6 +18,14 @@ const hasPair = (hand: (Card | null)[]) => {
 };
 
 describe('Regeln', () => {
+  it('nach dem Austeilen hat immer jemand einen Zug', () => {
+    for (let i = 0; i < 1500; i++) {
+      const state = start(2, { pairs: '8' }, `s${i}`);
+      expect(state.loser).toBeNull();
+      expect(gameModule.legalMoves(state, state.turn).length).toBeGreaterThan(0);
+    }
+  });
+
   it('teilt alle Karten aus und legt Paare sofort ab', () => {
     const state = start(3, { pairs: '12' });
     const inHands = state.hands.flat().length;

@@ -10,8 +10,8 @@ function step(state: SchafkopfState, actor: number, move: Parameters<typeof appl
 }
 
 /** Sauspiel: Platz 1 ruft auf Gras (S), Platz 3 hält die Gras-Sau. */
-function doublingState(): SchafkopfState {
-  let s = setup(4, {}, 'dbl');
+function doublingState(options: Record<string, string> = {}): SchafkopfState {
+  let s = setup(4, options, 'dbl');
   s.hands[1] = [c('S', 7), c('S', 8), c('H', 7), c('H', 8), c('D', 7), c('D', 8), c('D', 9), c('C', 9)];
   s.hands[3] = [c('S', 1), c('H', 9), c('H', 10), c('D', 10), c('C', 10), c('C', 7), c('C', 8), c('D', 13)];
   const rest = createSchafkopfDeck(s.sheet).filter((x) => !s.hands[1]!.includes(x) && !s.hands[3]!.includes(x));
@@ -47,9 +47,19 @@ describe('Stoßen (SPL-4-7)', () => {
     expect(s.phase).toBe('doubling');
     expect(s.partnerSeat).toBe(3);
     expect(legalMoves(s, 1)).toEqual([]);
-    expect(legalMoves(s, 3)).toEqual([]);
+    expect(legalMoves(s, 3).map((m) => m.type)).toEqual(['skipDoubling']);
     expect(legalMoves(s, 0).map((m) => m.type)).toEqual(['double', 'skipDoubling']);
     expect(gameModule.isLegal!(s, 1, { type: 'double' })).toBe(false);
+    expect(gameModule.isLegal!(s, 3, { type: 'double' })).toBe(false);
+  });
+
+  it('gefragt werden alle außer dem Spieler, damit die Runde den Partner nicht verrät', () => {
+    let s = doublingState();
+    expect(gameModule.currentPlayers(s)).toEqual([0, 2, 3]);
+    s = step(s, 3, { type: 'skipDoubling' });
+    expect(gameModule.currentPlayers(s)).toEqual([0, 2]);
+    expect(s.phase).toBe('doubling');
+    expect(s.multiplier).toBe(1);
   });
 
   it('Ein „Nein“ beendet das Fenster nicht für die anderen', () => {
@@ -58,6 +68,8 @@ describe('Stoßen (SPL-4-7)', () => {
     expect(s.phase).toBe('doubling');
     expect(legalMoves(s, 2).length).toBe(2);
     s = step(s, 2, { type: 'skipDoubling' });
+    expect(s.phase).toBe('doubling');
+    s = step(s, 3, { type: 'skipDoubling' });
     expect(s.phase).toBe('play');
     expect(s.multiplier).toBe(1);
   });
@@ -80,6 +92,13 @@ describe('Stoßen (SPL-4-7)', () => {
     s = step(s, 1, { type: 'skipDoubling' });
     expect(s.phase).toBe('play');
     expect(s.multiplier).toBe(2);
+  });
+
+  it('vorher begonnene Partien (ohne die verborgene Option) fragen in der Stoß-Runde wie bisher nur die Gegenpartei', () => {
+    let s = doublingState({ ...gameModule.savedOptions });
+    expect(gameModule.currentPlayers(s)).toEqual([0, 2]);
+    for (const p of [0, 2]) s = step(s, p, { type: 'skipDoubling' });
+    expect(s.phase).toBe('play');
   });
 
   it('ältere Spielstände ohne doublingDone laden weiter', () => {
@@ -218,5 +237,97 @@ describe('Laufende und Schwarz in der Wertung (SPL-4-8)', () => {
     expect(last.schneider).toBe(true);
     expect(last.schwarz).toBe(true);
     expect(last.gamePoints).toBe(10 + 10 + 10 + 10 * (last.laufende ?? 0));
+  });
+});
+
+describe('Augen der Parteien in der Sicht', () => {
+  /** Sauspiel aus `doublingState` im Stichspiel: ein Stich für den Spieler (10), einer für den verdeckten Partner (18). */
+  function playState(patch: Partial<SchafkopfState> = {}): SchafkopfState {
+    let s = doublingState();
+    for (const p of [0, 2, 3]) s = step(s, p, { type: 'skipDoubling' });
+    return {
+      ...s,
+      completedTricks: [
+        { winner: 1, cards: [], points: 10 },
+        { winner: 3, cards: [], points: 18 },
+      ],
+      declarerEyes: 28,
+      opponentEyes: 0,
+      ...patch,
+    };
+  }
+
+  it('bleiben im Sauspiel verborgen, bis der Partner bekannt ist', () => {
+    const s = playState();
+    for (const seat of [0, 1, 2, 'spectator'] as const) {
+      const v = playerView(s, seat);
+      expect(v.partnerSeat).toBeNull();
+      expect([v.declarerEyes, v.opponentEyes]).toEqual([0, 0]);
+    }
+    expect(playerView(s, 3).declarerEyes).toBe(28);
+    expect(playerView(playState({ partnerRevealed: true }), 0).declarerEyes).toBe(28);
+    expect(playerView(playState({ contract: { gameType: 'wenz' }, partnerSeat: null }), 0).declarerEyes).toBe(28);
+  });
+
+  it('die Stichprobe rechnet sie mit dem angenommenen Partner nach', () => {
+    const s = playState();
+    const view = playerView(s, 0);
+    for (let i = 0; i < 10; i++) {
+      const smp = sampleHidden(view, 0, Rng.fromSeed('e' + i));
+      const partner = [0, 2, 3].find((p) => smp.hands[p]!.includes(c('S', 1)))!;
+      expect(smp.declarerEyes).toBe(partner === 3 ? 28 : 10);
+      expect(smp.declarerEyes + smp.opponentEyes).toBe(28);
+      expect(playerView(smp, 0)).toEqual(view);
+    }
+  });
+});
+
+describe('Anspiel der Ruffarbe durch den Partner', () => {
+  /** Platz 3 (Partner, hält die Gras-Sau) spielt aus. */
+  function leadState(hand: CardId[], sheet: SchafkopfState['sheet'] = 'long'): SchafkopfState {
+    let s = doublingState();
+    for (const p of [0, 2, 3]) s = step(s, p, { type: 'skipDoubling' });
+    return { ...s, sheet, leaderSeat: 3, currentTrick: [], hands: { ...s.hands, 3: hand } };
+  }
+  const cards = (s: SchafkopfState) => legalMoves(s, 3).flatMap((m) => (m.type === 'play' ? [m.card] : []));
+
+  it('mit weniger als vier Karten der Farbe fällt die Sau, keine kleine Karte der Farbe', () => {
+    const hand = [c('S', 1), c('S', 13), c('S', 10), c('H', 9), c('D', 10), c('C', 7)];
+    const allowed = cards(leadState(hand));
+    expect(allowed).toContain(c('S', 1));
+    expect(allowed).not.toContain(c('S', 13));
+    expect(allowed).not.toContain(c('S', 10));
+    expect(allowed).toContain(c('H', 9));
+    expect(allowed).toContain(c('C', 7));
+  });
+
+  it('ab vier Karten der Farbe ist Davonlaufen erlaubt', () => {
+    const hand = [c('S', 1), c('S', 13), c('S', 10), c('S', 9), c('D', 10), c('C', 7)];
+    expect(cards(leadState(hand)).sort()).toEqual([...hand].sort());
+  });
+
+  it('ist die Ruffarbe schon gespielt, ist die Farbe frei', () => {
+    const hand = [c('S', 1), c('S', 13), c('H', 9)];
+    expect(cards({ ...leadState(hand), calledSuitPlayed: true }).sort()).toEqual([...hand].sort());
+  });
+});
+
+describe('Schneider', () => {
+  it('die Gegenpartei ist mit 30 Augen schneiderfrei, die Spielerpartei erst mit 31', () => {
+    const last = (declarerEyes: number, options: Record<string, string> = {}): SchafkopfState => {
+      let s = doublingState(options);
+      for (const p of gameModule.currentPlayers(s) as number[]) s = step(s, p, { type: 'skipDoubling' });
+      const done = Array.from({ length: 7 }, (_, i) => ({ winner: i % 2 ? 1 : 0, cards: [], points: 0 }));
+      s = { ...s, leaderSeat: 0, currentTrick: [], completedTricks: done, partnerRevealed: true, calledSuitPlayed: true, declarerEyes, opponentEyes: 120 - declarerEyes, hands: { 0: [c('D', 7)], 1: [c('D', 8)], 2: [c('D', 9)], 3: [c('H', 7)] } };
+      for (const p of [0, 1, 2, 3]) s = step(s, p, { type: 'play', card: s.hands[p]![0]! });
+      return s;
+    };
+    // Der letzte Stich (0 Augen) geht an Platz 3 (Herz ist Trumpf), also an die Spielerpartei.
+    expect(last(90).history.at(-1)!.schneider).toBe(false);
+    expect(last(91).history.at(-1)!.schneider).toBe(true);
+    expect(last(30).history.at(-1)!.schneider).toBe(true);
+    expect(last(31).history.at(-1)!.schneider).toBe(false);
+    // Vorher begonnene Partien werten wie damals.
+    expect(last(90, { ...gameModule.savedOptions }).history.at(-1)!.schneider).toBe(true);
   });
 });

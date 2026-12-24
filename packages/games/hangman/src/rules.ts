@@ -230,13 +230,15 @@ export function applyMove(
 
   const nextScores = state.scores.slice();
   const events: GameEvent[] = [];
+  // Im Wettrennen raten alle dieselben Wörter auf eigenen Brettern: Das Kennzeichen lässt `eventView` die Buchstaben verbergen.
+  const race = state.mode === 'race' ? { race: true } : {};
 
   if (isHit) {
     const pts = state.mode === 'coop' ? occurrences * 2 : occurrences;
     nextScores[actor] = (nextScores[actor] ?? 0) + pts;
-    events.push({ type: 'hit', seat: actor, letter, occurrences });
+    events.push({ type: 'hit', seat: actor, letter, occurrences, ...race });
   } else {
-    events.push({ type: 'miss', seat: actor, letter, mistakes: nextMistakes });
+    events.push({ type: 'miss', seat: actor, letter, mistakes: nextMistakes, ...race });
   }
 
   let nextBoard: WordBoardState;
@@ -367,8 +369,15 @@ export function playerView(full: HangmanState, viewer: SeatId | 'spectator'): Ha
   };
 }
 
-/** Das gelöste oder verlorene Wort erfährt nur, wer es geraten hat; die anderen sehen es über ihre Sicht (SPL-1-1). */
+/**
+ * Das gelöste oder verlorene Wort erfährt nur, wer es geraten hat; die anderen sehen es über ihre Sicht (SPL-1-1).
+ * Im Wettrennen bleiben auch die geratenen Buchstaben der anderen verborgen: Sie hören nur, dass es ein Treffer oder Fehlversuch war.
+ */
 export function eventView(event: GameEvent, viewer: SeatId | 'spectator'): GameEvent {
+  if ((event.type === 'hit' || event.type === 'miss') && event.race === true && event.seat !== viewer) {
+    const { letter: _letter, occurrences: _occurrences, ...rest } = event;
+    return rest as GameEvent;
+  }
   if ((event.type === 'wordWon' || event.type === 'wordLost') && event.seat !== viewer) {
     const { word: _word, ...rest } = event;
     return rest as GameEvent;
