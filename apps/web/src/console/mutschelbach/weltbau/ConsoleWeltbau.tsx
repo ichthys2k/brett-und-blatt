@@ -242,8 +242,8 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   const [hoehenFeld] = useState(() => GelaendeFeld.ausDoc(doc.gelaende));
   const feldStand = useRef(doc.gelaende);
   // Boden mit Bestandsschutz für älteres Gebautes (#2249); ändert sich nur, wenn sich `doc.alt` ändert.
-  const altKey = JSON.stringify(doc.alt ?? []);
-  const auf = useMemo(() => weltAufGrund(welt, doc.alt), [welt, altKey]);
+  const altKey = JSON.stringify([doc.alt ?? [], doc.altKranz ?? []]);
+  const auf = useMemo(() => weltAufGrund(welt, doc.alt, doc.altKranz), [welt, altKey]);
   const relief = useMemo(() => reliefMitFeld(auf.relief, hoehenFeld), [auf, hoehenFeld]);
   const angew = useMemo(() => {
     if (doc.gelaende !== feldStand.current) {

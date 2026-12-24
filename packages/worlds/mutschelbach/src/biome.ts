@@ -126,7 +126,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
     const { id, gebiet } = biom.landschaft;
     const seed = seedNumber(id);
     const gebaut = fertig ?? belegt(welt, rectWelt(lage, gebiet));
-    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z);
+    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z) && !relief.geschuetzt?.(x, z);
     const block = (lx: number, lz: number, hx: number, hoch: number, hz: number) => {
       const y = relief.y(...toWelt(lage, lx, lz));
       out.blocker.push({ ...rectWelt(lage, { x0: lx - hx, z0: lz - hz, x1: lx + hx, z1: lz + hz }), from: 'biom', y0: y - 0.3, y1: y + hoch });
@@ -144,7 +144,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
       if (ausschnitt) continue;
       const { x0, z0, x1, z1 } = rectWelt(lage, { x0: ort.flaeche[0], z0: ort.flaeche[1], x1: ort.flaeche[2], z1: ort.flaeche[3] });
       let ok = !bearbeitet(x0, z0, x1, z1);
-      for (let x = x0; ok && x <= x1; x += 1) for (let z = z0; ok && z <= z1; z += 1) ok = !gebaut.blocked(x, z, 0.6) && !relief.boden?.(x, z);
+      for (let x = x0; ok && x <= x1; x += 1) for (let z = z0; ok && z <= z1; z += 1) ok = !gebaut.blocked(x, z, 0.6) && !relief.boden?.(x, z) && !relief.geschuetzt?.(x, z);
       if (!ok) continue;
       ort.teile.forEach((t, i) => {
         teil(out.gross, `${id}-${ort.id}-${i}`, t);

@@ -81,6 +81,13 @@ export interface WeltBau {
   grund?: 2;
   /** Zellen mit Bestandsschutz: Dort bleibt der alte Boden. */
   alt?: [number, number][];
+  /**
+   * Zweite Stufe, Klimakranz: `kranz` = 1, wenn `altKranz` berechnet ist; fehlt es beim Lesen, stammt das Dokument von davor.
+   * Eigenes Feld statt `grund: 3`, damit ein älterer Client den bisherigen Schutz (`grund: 2`) weiter versteht.
+   */
+  kranz?: 1;
+  /** Zellen (8 m), an denen der Boden von vor dem Klimakranz bleibt. */
+  altKranz?: [number, number][];
   /** Tageszeit und Wetter der ganzen Stadt; fehlt = heller, klarer Tag. */
   stimmung?: Stimmung;
   /** Gesetzte Wirkungen (Punkt mit Radius): Wetter am Ort, Teilchen, Licht, Klänge. */
@@ -130,7 +137,7 @@ export const LIMITS = {
 } as const;
 
 export function leeresBau(welt: string, basis: string): WeltBau {
-  return { v: 1, welt, basis, grund: 2, neu: [], weg: [], bewegt: [], gruppen: [] };
+  return { v: 1, welt, basis, grund: 2, kranz: 1, neu: [], weg: [], bewegt: [], gruppen: [] };
 }
 
 export function istLeer(doc: WeltBau): boolean {

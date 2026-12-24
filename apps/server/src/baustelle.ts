@@ -19,6 +19,7 @@ interface Anhang {
   name?: string;
   /** Zeigt den neuen Boden (`hallo`, #2249). */
   grund?: boolean;
+  kranz?: boolean;
   zeiger?: Zeiger | null;
 }
 
@@ -142,7 +143,7 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
       const voll = einladung !== null && this.leute(ws).length >= BAUSTELLE_PLAETZE;
       const person = einladung && !voll ? einladung.id : null;
       const name = sichererName(m.name);
-      ws.serializeAttachment({ id: a.id, da: true, person, name, grund: m.grund === 2 } satisfies Anhang);
+      ws.serializeAttachment({ id: a.id, da: true, person, name, grund: m.grund === 2, kranz: m.kranz === 1 } satisfies Anhang);
       this.an(ws, { t: 'hallo', ich: a.id, person, praefix: person ? await this.site.neuePraefix(person) : '', stand: this.site.alles(), leute: person ? this.leute(ws) : [], stopp: this.site.baustopp });
       if (person) this.alle({ t: 'leute', leute: this.leute() }, true);
       return;
@@ -153,7 +154,7 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
       ws.serializeAttachment({ ...a, zeiger } satisfies Anhang);
       this.alle({ t: 'zeiger', von: a.id, zeiger }, true);
     } else if (m.t === 'schritte' && Number.isSafeInteger(m.nr)) {
-      const r = await this.site.baue(a.person, m.schritte, a.grund === true);
+      const r = await this.site.baue(a.person, m.schritte, a.grund === true, a.kranz === true);
       await this.plane();
       const meldung: AnBauer = { t: 'schritte', von: a.id, nr: m.nr, werte: r.werte };
       this.an(ws, r.abgelehnt ? { ...meldung, abgelehnt: r.abgelehnt } : meldung);
