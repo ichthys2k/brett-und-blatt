@@ -1,0 +1,1 @@
+**24.12.2026 – Neues App-Symbol im Sticker-Look.** Cornelius wählte aus zehn Entwürfen die Nummer 1 (Brett und Karte als Aufkleber auf dem bisherigen Grün). Ersetzt: `apps/web/public/favicon.svg`, `apple-touch-icon.png`, `icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-maskable-512.png` (Motiv innerhalb der sicheren Zone).
