@@ -91,6 +91,14 @@ function grundFarbe(boden: Boden, x: number, z: number): readonly [number, numbe
   return f;
 }
 
+/** Bodenfarbe in sRGB wie im Gelände, für die Karte (`karte/boden.ts`); `bemalt` = vom Welt-Editor, ohne Tönung. */
+export function bodenFarbe(boden: Boden, x: number, z: number, bemalt: boolean, h: number): readonly [number, number, number] {
+  const [r, g, b] = bemalt ? FARBEN[boden] : grundFarbe(boden, x, z);
+  const hoch = Math.min(1, Math.max(0, h / 60));
+  if (boden === 'wiese') return [r + 30 * hoch, g + 5 * hoch, b];
+  return boden === 'fels' ? [r + 30 * hoch, g + 30 * hoch, b + 30 * hoch] : [r, g, b];
+}
+
 function farbe(boden: Boden, h: number, grund: readonly [number, number, number] = FARBEN[boden]): [number, number, number] {
   const [r, g, b] = grund;
   // Höhere Wiese etwas heller und gelber; Fels oben heller.
