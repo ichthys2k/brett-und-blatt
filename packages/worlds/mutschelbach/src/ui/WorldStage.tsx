@@ -99,6 +99,8 @@ import { FernLand } from './FernLand';
 import { Nebelschwaden } from './Nebelschwaden';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
+import { tierRaum } from '../tiere';
+import { Tiere } from './Tiere';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { HilfeFenster, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
@@ -471,6 +473,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const fernKacheln = useMemo(() => new FernKacheln(welt), [welt]);
   const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
+  const tiere = useMemo(() => tierRaum(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const plaetze = useMemo(() => auenOrte(welt), [welt]);
   const aueTeile = useMemo(() => [...auen.teile, ...plaetze.teile, ...biome.klein], [auen, plaetze, biome]);
   const zierWesen = useMemo(() => [...auen.wesen, ...biome.wesen], [auen, biome]);
@@ -1039,6 +1042,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         />
       )}
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
+      <Tiere raum={tiere} fokus={atmoFokus} handy={amHandy} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[7000, 7000]} />
         {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}

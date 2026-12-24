@@ -1,6 +1,6 @@
 /*
- * Sonnensteine (#2256): warmer, steiniger Südhang südwestlich der Stadt. Die Kenney-Pakete haben keine Reptilien, darum
- * leben hier vorerst nur Schmetterlinge und Grillen. Zwei Orte: die warme Platte mit Bank und der Steinturm.
+ * Sonnensteine (#2256): warmer, steiniger Südhang südwestlich der Stadt. Hier leben Eidechsen, Schildkröten und
+ * Ringelnattern (eigene Modelle, `../tiere.ts`), dazu Schmetterlinge und Grillen. Zwei Orte: die warme Platte mit Bank und der Steinturm.
  */
 import { namensSchild, type Biom } from '../biome';
 import { valueNoise } from '../rng';
@@ -68,7 +68,7 @@ export const SONNENSTEINE: Biom = {
       ],
     },
   ],
-  schilder: [namensSchild('sonnensteine', 'Sonnensteine', 'Warmer Hang mit Grillen', -158, 138, 90)],
+  schilder: [namensSchild('sonnensteine', 'Sonnensteine', 'Eidechsen, Schildkröten und Nattern', -158, 138, 90)],
   wirkungen: [
     { id: 'sonne-e1', a: 'grillen', x: PLATTE.x, z: PLATTE.z, r: 45 },
     { id: 'sonne-e2', a: 'grillen', x: -285, z: 130, r: 40 },

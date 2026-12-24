@@ -53,6 +53,12 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 - Bedienung: am Horst „Benutzen“ → Flugkarte; im Flug ruht die Physik, Umschauen ist frei, Schnellreise bricht den Flug ab. In VR gibt es keine Greifen (dort Schnellreise); wer im Flug die Brille aufsetzt, steigt am nächsten Halt ab. Andere sieht man auch in VR auf dem Greif.
 - Netz: Flug ist das vorhandene Bit `WORLD_POSE_FLAG_RIDE` (das Flag-Feld ist mit acht Bit voll) samt „sitzt“. Nur nahe den Linien aus `MUTSCHELBACH_FLIGHT_PATHS` (packages/online) gilt das höhere Tempo, für Raum und Empfänger (`WorldMotionTracker`); neue Stationen oder Zwischenpunkte dort mit eintragen (`test/greifen.test.ts`). Geräte mit altem Stand sehen Fliegende sitzend und ohne Greif, teils ruckartig.
 
+## Tiere in den Ländern (#2426)
+
+- Zu den Kenney-Tieren (`weltbau/wesen`) kommen eigene Modelle aus einfachen Formen (`ui/Tiere.tsx`): Echaz-Auen Otter, Enten, Frösche, Fische; Buchenwald Eichhörnchen, Eulen; Sonnensteine Eidechsen, Schildkröten, Ringelnattern; Streuobstwiese Schafe, Igel; Achalm Gämsen, Adler; Albpass Gämsen; Savanne Zebras; Regenwald Rotaugenfrösche; Wüste Wüstenfüchse, Eidechsen, Skorpione. Bambusberge haben schon Pandas und Koalas.
+- Wo welches Tier lebt, steht als Daten in `tiere.ts` (`TIER_REVIERE`). Jedes Tier zieht allein nach der Uhr eine kleine Schleife um einen festen Heimatpunkt; die ganze Schleife wird beim Aufstellen geprüft (Bauten, Wege, Horste, Orte, Gebautes und Geformtes, Wasser bzw. Land). Keine Kollision, nichts gespeichert; neue Reviere prüft `test/tiere.test.ts`.
+- Sparsam: je Art ein instanziertes Netz (Nattern zwei), nur Reviere näher als 80 m (Handy 55 m und halb so viele Tiere, Adler 220 m). Gemessen kommen 1 bis 4 Zeichenaufrufe je Bild dazu.
+
 ## Offen (T2–T5)
 
 - Feinschliff Darstellung: Wege, weichere Fernsicht.
