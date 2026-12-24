@@ -21,7 +21,7 @@ describe('Spielfigur zeichnen (#1579)', () => {
     for (const who of ['person', 'pet'] as const) for (const bone of Object.keys(FIGURE_PIVOTS[who])) expect(svg, `${who}/${bone}`).toContain(`data-who="${who}" data-bone="${bone}"`);
     expect(svg).toMatch(/transform-origin:139px 146px/);
     expect(svg).toMatch(/data-bone="foreArmR" style="transform-box:view-box;transform-origin:139px 172px"/);
-    expect(svg).toMatch(/data-bone="shinL" style="transform-box:view-box;transform-origin:87px 220px"/);
+    expect(svg).toMatch(/data-bone="shinL" style="transform-box:view-box;transform-origin:87px 230.2px"/);
   });
 
   it('Gesichter, Effekte und Gegenstände liegen unsichtbar bereit (#1583)', () => {
@@ -72,6 +72,17 @@ describe('Spielfigur zeichnen (#1579)', () => {
     expect(figureSvg(spec, { person: false })).not.toContain('data-who="person"');
   });
 
+  it('Sticker-Stil: Stanzrand und Kontur hinter Kind und Tier, mit denselben Gelenken', () => {
+    const svg = figureSvg(DEFAULT_FIGURE);
+    expect(svg.match(/data-sticker="rand"/g)).toHaveLength(2);
+    expect(svg.match(/data-sticker="kontur"/g)).toHaveLength(2);
+    // Schatten, Rand, Kontur und Zeichnung bewegen sich gemeinsam.
+    for (const bone of ['armL', 'head', 'shinR', 'tail']) expect(svg.match(new RegExp(`data-bone="${bone}"`, 'g'))!.length % 4, bone).toBe(0);
+    // Ausgeblendetes (Gegenstände, Effekte, Clip-Gesichter) bekommt keinen Rand.
+    expect(svg.match(/data-fx="sterne"/g)).toHaveLength(1);
+    expect(figureSvg(DEFAULT_FIGURE, { rim: 1.5 })).not.toBe(svg);
+  });
+
   it('Schlüsselbilder für Web Animations', () => {
     expect(clipKeyframes([{ at: 0 }, { at: 1, rot: -150, y: -4 }])).toEqual([
       { offset: 0, transform: 'translate(0px, 0px) rotate(0deg) scale(1, 1)' },
@@ -82,14 +93,14 @@ describe('Spielfigur zeichnen (#1579)', () => {
   it('die Komponente rendert ein beschriftetes Bild', () => {
     const html = renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} view="person" label="Figur von Mia" size={120} />);
     expect(html).toContain('aria-label="Figur von Mia"');
-    expect(html).toContain('viewBox="0 -24 200 290"');
+    expect(html).toContain('viewBox="-14 -38 228 308"');
   });
 
   it('Blick (#1585): Augen in eigener Gruppe, Richtung als CSS-Variablen, ohne Prop nichts gesetzt', () => {
     const svg = figureSvg(DEFAULT_FIGURE);
     expect(svg).toContain('data-gaze="person"');
     expect(svg).toContain('data-gaze="pet"');
-    expect(svg).toContain('<g data-face="normal"><g data-gaze="person"');
+    expect(svg).toMatch(/<g data-face="normal"><g transform="[^"]*"><g data-gaze="person"/);
     const looking = renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} gaze={{ x: 1, y: -0.5 }} />);
     expect(looking).toContain('--gaze-x:1');
     expect(looking).toContain('--gaze-y:-0.5');
