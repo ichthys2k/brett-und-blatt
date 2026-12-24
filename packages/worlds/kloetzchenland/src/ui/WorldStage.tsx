@@ -70,6 +70,7 @@ import {
   AvatarRig3D,
   type HeldToolSpec,
   BLOCK_AIR,
+  BLOCK_WERKBANK,
   BLOCK_TABLE,
   ChunkMesh,
   vorlageInWelt,
@@ -204,6 +205,7 @@ import {
   type KreislaufState,
 } from '../kreislauf';
 import { useSpecMitSymbolen } from './useSymbole';
+import { pinText, readPin, writePin } from './anheften';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_HUD_UEBERLEBEN, KLOETZCHEN_ITEMS, isSurvivalItem } from '../hud';
 import { SAMMELBUCH_TIERE, SAMMELBUCH_WORLD, gesehenTierarten, kloetzchenSammelbuch } from '../sammelbuch';
 import { GEAR_KEYS, STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, gearName, isGearKey, needsRepair, toolName, type WearKey } from '../werkzeug';
@@ -612,6 +614,8 @@ export interface KloetzchenStageProps {
   /** Meldet echte eigene Aktionen (nicht Fernänderungen, nicht jeden Frame). */
   onGameEvent?: (name: string) => void;
   onSelectSlot: (slot: number) => void;
+  /** „Benutzen“ an der Werkbank; `false`, wenn es hier nichts zu basteln gibt. */
+  onWorkbench: () => boolean;
   onNotice: (text: string, tone?: FeedTone) => void;
   actionTriggerRef: RefObject<KloetzchenActions | null>;
   /** Bietet die Welt gerade eine Kontexthandlung an? Dann ist LT „Benutzen“ und setzt nicht (#1964, `WorldInputManagerOptions.padContext`). */
@@ -1297,7 +1301,7 @@ function KloetzchenSceneController({
       grid.blockQuery(),
       false,
     );
-    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId) || isSignBlock(hit.blockId)));
+    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId) || isSignBlock(hit.blockId) || hit.blockId === BLOCK_WERKBANK));
 
     const hl = targetHighlightRef.current;
     const marker = vrMarkerRef.current;
@@ -2134,6 +2138,7 @@ export function KloetzchenStage({
   onSound,
   onGameEvent,
   onSelectSlot,
+  onWorkbench,
   onNotice,
   actionTriggerRef,
   padContextRef,
@@ -2968,6 +2973,7 @@ export function KloetzchenStage({
       kistenRef.current?.open(kistenKeyOf(hit.blockPos));
       return true;
     }
+    if (hit && hit.blockId === BLOCK_WERKBANK && onWorkbench()) return true;
     if (!hit || !(isUsableBlock(hit.blockId) || isSignBlock(hit.blockId))) return false;
     if (isSignBlock(hit.blockId) && dungeonGeschuetzt(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2])) {
       const plan = dungeonZelle(hit.blockPos[0], hit.blockPos[1], hit.blockPos[2], hashVoxelSeed(grid.seed))?.plan;
@@ -2991,7 +2997,7 @@ export function KloetzchenStage({
       onSound?.(tuer ? tuerKlangOf(metaOpen(plan.cells[0]?.meta ?? 0)) : 'stein-setzen');
     }
     return true;
-  }, [applyCells, onNotice, onSound]);
+  }, [applyCells, onNotice, onSound, onWorkbench]);
 
   /** „Benutzen“ mit liegender Beute im Blick: hebt sie auf, auch wenn man nicht daneben steht. */
   const grabLoot = useCallback((): boolean => {
@@ -4601,6 +4607,11 @@ export function KloetzchenWorldView({
   const hudModeRef = useRef(hudMode);
   hudModeRef.current = hudMode;
   const [bagOpen, setBagOpen] = useState(false);
+  // An der Werkbank geöffnet: gleich beim Basteln und nur mit ihren Rezepten.
+  const [atWorkbench, setAtWorkbench] = useState(false);
+  useEffect(() => {
+    if (!bagOpen) setAtWorkbench(false);
+  }, [bagOpen]);
   // Sammelbuch (G5 #1970): Fenster aus dem Weltmenü; gesehene Tierarten kommen aus der Merkliste dieses Geräts.
   const [bookOpen, setBookOpen] = useState(false);
   const animalsOn = useMemo(() => !variant.lobby && (readSwitchValue(ANIMALS_SWITCH_KEY, animalsEnabled) || readSwitchValue(TAMING_SWITCH_KEY, tamingEnabled)), [variant]);
@@ -5268,6 +5279,12 @@ export function KloetzchenWorldView({
     return () => window.clearInterval(timer);
   }, [bagOpen, kreislaufBridge]);
 
+  // Angeheftetes Rezept (Gerät): steht über der Leiste, bis es reicht.
+  const [pinned, setPinned] = useState<string | null>(() => readPin());
+  const pinRecipe = useCallback((id: string | null) => {
+    setPinned(id);
+    writePin(id);
+  }, []);
   const handleCraft = useCallback(
     (recipeId: string, times = 1) => {
       if (!kreislaufBridge) return;
@@ -5735,6 +5752,14 @@ export function KloetzchenWorldView({
   );
 
   const haveInBeutel = useCallback((item: string) => countOf(kreislaufState.beutel, item as ItemKey), [kreislaufState.beutel]);
+  const openWorkbench = useCallback((): boolean => {
+    if (!kreislaufBridge) return false;
+    setAtWorkbench(true);
+    setBagOpen(true);
+    return true;
+  }, [kreislaufBridge]);
+  const pinRecipeDef = pinned && kreislaufBridge ? (hudSpec.recipes ?? []).find((r) => r.id === pinned) : undefined;
+  const pinNote = pinRecipeDef ? pinText(pinRecipeDef, hudSpec.items, haveInBeutel) : null;
 
   const hasReactions = (reactionChoices.length > 0 && Boolean(onReactionPick)) || Boolean(connection);
   const onHudAction = useCallback(
@@ -6407,6 +6432,7 @@ export function KloetzchenWorldView({
           onGameEvent={onGameEvent}
           onSelectSlot={setSelectedSlot}
           onNotice={showNotice}
+          onWorkbench={openWorkbench}
           actionTriggerRef={actionTriggerRef}
           padContextRef={padContextRef}
           ignoreKeys={ignoreKeys}
@@ -6445,7 +6471,8 @@ export function KloetzchenWorldView({
                 selected={selectedSlot}
                 onSelect={setSelectedSlot}
                 label={HOTBAR?.label ?? ''}
-                items={KLOETZCHEN_ITEMS}
+                note={pinNote}
+                items={hudSpec.items}
                 categories={hudSpec.categories}
                 hideCounts={!kreislaufBridge}
                 held={heldTool}
@@ -6693,12 +6720,16 @@ export function KloetzchenWorldView({
                       },
                     },
                   })}
-            >
-              {kreislaufBridge && (
-                <>
+              {...(kreislaufBridge
+                ? {
+                    side: {
+                      label: atWorkbench ? 'Werkbank' : 'Basteln',
+                      start: atWorkbench,
+                      node: (
+                        <>
                   <RecipeBook
-                    title="Basteln"
-                    recipes={(hudSpec.recipes ?? []).filter((r) => !r.makes.some((m) => (!survivalActive && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
+                    title={atWorkbench ? 'Werkbank' : 'Basteln'}
+                    recipes={(hudSpec.recipes ?? []).filter((r) => (!atWorkbench || r.station === STATION_WERKBANK) && !r.makes.some((m) => (!survivalActive && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
                     items={hudSpec.items}
                     have={haveInBeutel}
                     stations={hudSpec.stations}
@@ -6709,14 +6740,20 @@ export function KloetzchenWorldView({
                       return missing.length > 0 ? `Du brauchst: ${missing.join(', ')}` : null;
                     }}
                     onCraft={(recipe, times) => handleCraft(recipe.id, times)}
+                    pinned={pinned}
+                    onPin={pinRecipe}
                   />
                   {needsRepair(kreislaufState.abnutzung, kreislaufState.beutel) && (
                     <KnsButton className="kzl-pflege" disabled={!stations.includes(STATION_WERKBANK)} onClick={handleRepair}>
                       Werkzeuge pflegen{stations.includes(STATION_WERKBANK) ? '' : ' – Du brauchst: eine Werkbank in der Nähe'}
                     </KnsButton>
                   )}
-                </>
-              )}
+                        </>
+                      ),
+                    },
+                  }
+                : {})}
+            >
             </ContainerWindow>
           )}
         </HudRoot>

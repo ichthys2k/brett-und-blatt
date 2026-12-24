@@ -46,6 +46,8 @@ export interface ContainerWindowProps {
   announce?: (text: string) => void;
   /** Zustandsbalken in den Plätzen (Abnutzung). */
   meterOf?: InventoryGridProps['meterOf'];
+  /** Zweite Spalte (Basteln); auf schmalen Fenstern ein eigener Reiter neben `title`. */
+  side?: { label: string; node: ReactNode; start?: boolean };
   /** Weiteres unter den Plätzen (z. B. Basteln bis zum Rezeptbuch in H4). */
   children?: ReactNode;
 }
@@ -73,12 +75,13 @@ function stackAt(containers: ContainerWindowProps['containers'], ref: SlotRef): 
   return containers.find((c) => c.container.id === ref.container)?.container.slots[ref.index] ?? null;
 }
 
-export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, announce, meterOf, children }: ContainerWindowProps) {
+export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, announce, meterOf, side, children }: ContainerWindowProps) {
   const hud = useHud();
   const say = announce ?? hud.announce;
   const [tab, setTab] = useState<string>(ALL);
   const [search, setSearch] = useState('');
   const [searching, setSearching] = useState(false);
+  const [page, setPage] = useState<'main' | 'side'>(side?.start ? 'side' : 'main');
   const [held, setHeld] = useState<Held | null>(null);
 
   // Klang beim Öffnen und Schließen des Fensters (Beutel bzw. Kiste).
@@ -243,8 +246,20 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
 
   const two = containers.length > 1;
   return (
-    <KnsDialog title={title} onClose={onClose} size={two ? 'l' : 'm'} className="hud-window bub-game-panel" layerClassName="hud-window-layer" onKeyDown={keyDown} data-hud-window="">
+    <KnsDialog title={title} onClose={onClose} size={two || side ? 'l' : 'm'} className={`hud-window bub-game-panel${side ? ' hud-window-craft' : ''}`} layerClassName="hud-window-layer" onKeyDown={keyDown} data-hud-window="">
       <div ref={body} className="hud-window-body">
+      {side && (
+        <div className="hud-pages" role="group" aria-label="Ansicht">
+          <button type="button" className="hud-tab" aria-pressed={page === 'main'} onClick={() => setPage('main')}>
+            {title}
+          </button>
+          <button type="button" className="hud-tab" aria-pressed={page === 'side'} onClick={() => setPage('side')}>
+            {side.label}
+          </button>
+        </div>
+      )}
+      <div className="hud-columns" data-hud-page={page}>
+      <div className="hud-column hud-column-main">
       <div className="hud-window-tools">
         <div className="hud-tabs" role="tablist" aria-label="Reiter">
           {tabs.map((t) => (
@@ -327,6 +342,9 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
         </div>
       )}
       {children}
+      </div>
+      {side && <div className="hud-column hud-column-side">{side.node}</div>}
+      </div>
       {hotbar && (
         <div className="hud-window-hotbar">
           <Hotbar

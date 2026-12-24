@@ -37,8 +37,8 @@ export interface InventoryGridProps {
 }
 
 /** Nächster Platz in Pfeilrichtung nach Lage auf dem Bildschirm (räumliche Navigation). */
-function neighbour(from: HTMLElement, key: string): HTMLElement | null {
-  const list = from.parentElement ? [...from.parentElement.querySelectorAll<HTMLElement>('.hud-cell')] : [];
+export function neighbour(from: HTMLElement, key: string, selector = '.hud-cell'): HTMLElement | null {
+  const list = from.parentElement ? [...from.parentElement.querySelectorAll<HTMLElement>(selector)] : [];
   const a = from.getBoundingClientRect();
   const ax = a.left + a.width / 2;
   const ay = a.top + a.height / 2;

@@ -36,6 +36,8 @@ export interface HotbarProps {
    * steht im Vorleser-Text und im Hinweis. Nur Anzeige; die Plätze der Leiste bleiben bei höchstens neun.
    */
   held?: HotbarHeld | null;
+  /** Kurzer Hinweis über der Leiste (angeheftetes Rezept). */
+  note?: string | null;
 }
 
 export interface HotbarHeld {
@@ -44,7 +46,7 @@ export interface HotbarHeld {
   meter: SlotMeter;
 }
 
-export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, inWindow = false, dropTarget = false, items = [], categories, hideCounts = false, held = null }: HotbarProps) {
+export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, inWindow = false, dropTarget = false, items = [], categories, hideCounts = false, held = null, note = null }: HotbarProps) {
   const hud = useHud();
   const inspect = useInspect();
   const track = useRef<HTMLDivElement>(null);
@@ -99,6 +101,11 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
     <div className={`hud-hotbar${inWindow ? ' hud-hotbar-window' : ''}${dropTarget ? ' hud-hotbar-target' : ''}`} role="group" aria-label={label}>
       {!inWindow && (
         <div className="hud-hotbar-nameline">
+          {note && (
+            <div className="hud-hotbar-note" role="status" data-hud-note="">
+              {note}
+            </div>
+          )}
           <div className="hud-hotbar-name" aria-hidden="true">
             {name}
           </div>

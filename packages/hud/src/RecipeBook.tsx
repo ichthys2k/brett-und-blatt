@@ -1,17 +1,18 @@
-import { KnsButton, KnsList, KnsListItem } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { KnsButton } from '@brett-und-blatt/ui';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AmountBar } from './AmountBar';
 import { HudIconView } from './HudIconView';
+import { neighbour } from './InventoryGrid';
 import { MAX_CRAFT_TIMES, craftEta, defOf, recipeSeconds, type CraftQueue, type ItemDef, type ItemId, type RecipeDef } from './light';
 
 /*
- * Rezeptbuch (Abschnitt 5, H4 #1807): Liste der Rezepte aus `KnsList`, je Zeile Ergebnis, Zutaten mit „habe/brauche“ und
- * der Grund, wenn es noch nicht geht („Es fehlen 2 Holz“, „Nur an der Werkbank“). Wählen, dann „Herstellen“ – mit der
- * Mengenleiste (`AmountBar`) für mehrere auf einmal. Rezepte mit Herstellungszeit laufen in der Warteschlange; jeder Auftrag
- * zeigt seinen Fortschritt und lässt sich abbrechen (die Zutaten kommen zurück). Kein Countdown, nichts verfällt.
+ * Rezeptbuch (Abschnitt 5, H4 #1807; Plan „Inventar und Crafting“, Etappe 3): Rezepte als Bildkacheln, darüber das gewählte
+ * Rezept groß mit den Zutaten als Plätzen („habe / brauche“), Menge und „Herstellen“ (gedrückt halten: eins nach dem
+ * anderen). Haken an der Kachel: geht jetzt. Rezepte lassen sich anheften, wenn die Welt das anbietet. Rezepte mit
+ * Herstellungszeit laufen in der Warteschlange; jeder Auftrag zeigt seinen Fortschritt und lässt sich abbrechen.
  *
- * Bedienung überall gleich: Maus und Finger tippen, die Tastatur nimmt Tab/Enter, der Controller bewegt den Fokus mit dem
- * Steuerkreuz und drückt mit A (das Fenster drum herum ist ein `KnsDialog`).
+ * Bedienung überall gleich: Maus und Finger tippen, Tastatur und Controller gehen mit Pfeilen bzw. Steuerkreuz durch die
+ * Kacheln (das Fenster drum herum ist ein `KnsDialog`).
  */
 
 export interface RecipeBookProps {
@@ -29,6 +30,9 @@ export interface RecipeBookProps {
   title?: string;
   /** Eigener Grund je Rezept (statt `recipeBlocker`), z. B. „Du brauchst: …“; `null`, wenn es geht. */
   blockerOf?: (recipe: RecipeDef) => string | null;
+  /** Angeheftetes Rezept (Kennung) und Umschalter; ohne `onPin` gibt es das Anheften nicht. */
+  pinned?: string | null;
+  onPin?: (recipe: string | null) => void;
 }
 
 /** Wie oft ein Rezept mit dem Vorrat geht (0 = gar nicht). */
@@ -44,7 +48,7 @@ export function recipeBlocker(recipe: RecipeDef, items: readonly ItemDef[], have
   const missing = recipe.needs
     .map((n) => ({ n, lack: n.count - have(n.item) }))
     .filter((x) => x.lack > 0)
-    .map(({ n, lack }) => `${lack} ${lack === 1 ? (defOf(items, n.item)?.name ?? n.item) : (defOf(items, n.item)?.plural ?? defOf(items, n.item)?.name ?? n.item)}`);
+    .map(({ n, lack }) => `${lack} ${nameOf(items, n.item, lack)}`);
   return missing.length > 0 ? `Es fehlen ${missing.join(' und ')}` : null;
 }
 
@@ -53,66 +57,161 @@ function nameOf(items: readonly ItemDef[], item: ItemId, count: number): string 
   return count === 1 ? (def?.name ?? item) : (def?.plural ?? def?.name ?? item);
 }
 
-export function RecipeBook({ recipes, items, have, stations = [], near = [], onCraft, queue, onCancel, title = 'Herstellen', blockerOf }: RecipeBookProps) {
+/** Erst nach dieser Haltezeit (ms) beginnt das Nacheinander-Herstellen. */
+const HOLD_DELAY_MS = 450;
+const HOLD_EVERY_MS = 280;
+
+export function RecipeBook({ recipes, items, have, stations = [], near = [], onCraft, queue, onCancel, title = 'Herstellen', blockerOf, pinned = null, onPin }: RecipeBookProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [times, setTimes] = useState(1);
+  const [onlyNow, setOnlyNow] = useState(false);
+  const [made, setMade] = useState(0);
+  const reasonOf = (r: RecipeDef) => (blockerOf ? blockerOf(r) : recipeBlocker(r, items, have, stations, near));
+  const shown = useMemo(
+    () => recipes.filter((r) => !onlyNow || !reasonOf(r)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [recipes, onlyNow, have, near, blockerOf],
+  );
   const recipe = recipes.find((r) => r.id === chosen) ?? null;
   const max = recipe ? craftableTimes(recipe, have) : 0;
-  const reasonOf = (r: RecipeDef) => (blockerOf ? blockerOf(r) : recipeBlocker(r, items, have, stations, near));
   const blocker = recipe ? reasonOf(recipe) : null;
   useEffect(() => {
     if (times > Math.max(1, max)) setTimes(Math.max(1, max));
   }, [max, times]);
 
-  const rows = useMemo(
-    () =>
-      recipes.map((r) => {
-        const out = r.makes[0];
-        const block = reasonOf(r);
-        const needs = r.needs.map((n) => `${n.count} ${nameOf(items, n.item, n.count)} (${have(n.item)} da)`).join(', ');
-        const extra = [recipeSeconds(r) > 0 ? `dauert ${recipeSeconds(r)} s` : '', r.station ? `an der Station ${stations.find((s) => s.id === r.station)?.label ?? r.station}` : ''].filter(Boolean).join(', ');
-        return { r, out, block, needs, extra };
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [recipes, items, have, stations, near, blockerOf],
-  );
+  // Das gewählte Rezept steht oben in der Spalte: dorthin rollen.
+  const detail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    detail.current?.scrollIntoView({ block: 'nearest' });
+  }, [chosen]);
 
+  // Gedrückt halten: eins nach dem anderen, bis losgelassen wird oder etwas fehlt.
+  const live = useRef({ recipe, blocker, onCraft });
+  live.current = { recipe, blocker, onCraft };
+  const hold = useRef<{ timer: number; repeated: boolean } | null>(null);
+  const stop = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+  };
+  useEffect(() => stop, []);
+  const step = () => {
+    const now = live.current;
+    if (!hold.current || !now.recipe || now.blocker) return;
+    hold.current.repeated = true;
+    now.onCraft(now.recipe, 1);
+    setMade((n) => n + 1);
+    hold.current.timer = window.setTimeout(step, HOLD_EVERY_MS);
+  };
+  const press = () => {
+    stop();
+    hold.current = { timer: window.setTimeout(step, HOLD_DELAY_MS), repeated: false };
+  };
+
+  const keyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!event.key.startsWith('Arrow')) return;
+    const next = neighbour(event.currentTarget, event.key, '.hud-tile');
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+  };
+
+  const out = recipe?.makes[0];
   return (
     <section className="hud-recipes" aria-label={title} data-hud-recipes="">
-      <h3 className="hud-recipes-title">{title}</h3>
-      <KnsList className="hud-recipe-list">
-        {rows.map(({ r, out, block, needs, extra }) => (
-          <KnsListItem
-            key={r.id}
-            className={`hud-recipe${r.id === chosen ? ' hud-recipe-chosen' : ''}${block ? ' hud-recipe-blocked' : ''}`}
-            focusId={`rezept:${r.id}`}
-            leading={<HudIconView icon={out ? defOf(items, out.item)?.icon : null} />}
-            title={`${out ? `${out.count}× ` : ''}${r.name}`}
-            meta={`${needs}${extra ? ` · ${extra}` : ''}`}
-            trailing={<span className={`hud-recipe-state${block ? ' hud-recipe-state-block' : ''}`}>{block ? 'Fehlt noch' : r.id === chosen ? 'Gewählt' : 'Geht'}</span>}
-            label={`${r.name}: ${needs}${extra ? `, ${extra}` : ''}. ${block ?? 'Geht.'}`}
-            onActivate={() => {
-              setChosen(r.id);
-              setTimes(1);
-            }}
-          />
-        ))}
-      </KnsList>
-      {recipe && (
-        <div className="hud-recipe-detail" role="group" aria-label={`${recipe.name} herstellen`} data-hud-recipe={recipe.id}>
-          <p className="hud-recipe-detail-text">{blocker ? `${recipe.name}: ${blocker}.` : `${recipe.name}: ${times}× herstellen.`}</p>
+      <div className="hud-recipes-head">
+        <h3 className="hud-recipes-title">{title}</h3>
+        <button type="button" className="hud-tab" aria-pressed={onlyNow} onClick={() => setOnlyNow((on) => !on)}>
+          Geht jetzt
+        </button>
+      </div>
+      {recipe && out && (
+        <div ref={detail} className="hud-recipe-detail" role="group" aria-label={`${recipe.name} herstellen`} data-hud-recipe={recipe.id}>
+          <div className="hud-recipe-flow">
+            <ul className="hud-needs" aria-label="Zutaten">
+              {recipe.needs.map((n) => (
+                <li key={n.item} className={`hud-need${have(n.item) >= n.count ? '' : ' hud-need-short'}`} title={nameOf(items, n.item, n.count)}>
+                  <HudIconView key={made} icon={defOf(items, n.item)?.icon} />
+                  <span className="hud-need-count">
+                    {have(n.item)}/{n.count}
+                  </span>
+                  <span className="hud-need-name">{nameOf(items, n.item, n.count)}</span>
+                </li>
+              ))}
+            </ul>
+            <span className="hud-recipe-arrow" aria-hidden="true">
+              →
+            </span>
+            <div className="hud-recipe-result">
+              <HudIconView key={made} icon={defOf(items, out.item)?.icon} />
+              <strong>
+                {out.count}× {recipe.name}
+              </strong>
+            </div>
+          </div>
+          {blocker && <p className="hud-recipe-detail-text">{blocker}.</p>}
+          {recipeSeconds(recipe) > 0 && <p className="hud-recipe-detail-text">Dauert {recipeSeconds(recipe)} s.</p>}
           {!blocker && <AmountBar max={max} value={times} onChange={setTimes} />}
-          <KnsButton
-            variant="primary"
-            data-hud-craft={recipe.id}
-            disabled={Boolean(blocker) || max < 1}
-            aria-label={blocker ? `Herstellen geht nicht: ${blocker}` : `${recipe.name} ${times}× herstellen`}
-            onClick={() => onCraft(recipe, Math.max(1, Math.min(times, max)))}
-          >
-            Herstellen
-          </KnsButton>
+          <div className="hud-recipe-actions">
+            <KnsButton
+              variant="primary"
+              data-hud-craft={recipe.id}
+              disabled={Boolean(blocker) || max < 1}
+              aria-label={blocker ? `Herstellen geht nicht: ${blocker}` : `${recipe.name} ${times}× herstellen`}
+              onPointerDown={press}
+              onPointerUp={stop}
+              onPointerLeave={stop}
+              onPointerCancel={stop}
+              onContextMenu={(event) => event.preventDefault()}
+              onClick={() => {
+                // Nach dem Halten zählt das Loslassen nicht noch einmal.
+                const repeated = hold.current?.repeated;
+                hold.current = null;
+                if (repeated) return;
+                onCraft(recipe, Math.max(1, Math.min(times, max)));
+                setMade((n) => n + 1);
+              }}
+            >
+              Herstellen
+            </KnsButton>
+            {onPin && (
+              <KnsButton aria-pressed={pinned === recipe.id} onClick={() => onPin(pinned === recipe.id ? null : recipe.id)}>
+                {pinned === recipe.id ? 'Lösen' : 'Anheften'}
+              </KnsButton>
+            )}
+          </div>
         </div>
       )}
+      <div className="hud-tiles" role="group" aria-label="Rezepte">
+        {shown.map((r) => {
+          const made1 = r.makes[0];
+          const block = reasonOf(r);
+          const needs = r.needs.map((n) => `${n.count} ${nameOf(items, n.item, n.count)} (${have(n.item)} da)`).join(', ');
+          return (
+            <button
+              key={r.id}
+              type="button"
+              className={`hud-tile${block ? ' hud-tile-blocked' : ''}`}
+              aria-pressed={r.id === chosen}
+              aria-label={`${r.name}: ${needs}. ${block ?? 'Geht.'}`}
+              data-hud-rezept={r.id}
+              onKeyDown={keyDown}
+              onClick={() => {
+                setChosen(r.id);
+                setTimes(1);
+              }}
+            >
+              <HudIconView icon={made1 ? defOf(items, made1.item)?.icon : null} />
+              <span className="hud-tile-name">{r.name}</span>
+              {!block && (
+                <span className="hud-tile-ok" aria-hidden="true">
+                  ✓
+                </span>
+              )}
+              {pinned === r.id && <span className="hud-tile-pin" aria-hidden="true" />}
+            </button>
+          );
+        })}
+        {shown.length === 0 && <p className="hud-recipe-detail-text">Gerade geht nichts. Sammle noch etwas.</p>}
+      </div>
       {queue && queue.jobs.length > 0 && (
         <div className="hud-queue" role="group" aria-label="Warteschlange">
           <h4 className="hud-queue-title">In Arbeit</h4>
