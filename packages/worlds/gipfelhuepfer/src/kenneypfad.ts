@@ -101,6 +101,7 @@ const parts: GipfelKenneyPart[] = [
 
 export const KENNEYPFAD: GipfelCourseSpec = {
   id: 'kenneypfad',
+  parMs: 35_000,
   name: 'Bunter Pfad',
   subtitle: 'Grasblöcke, Holzsteg, Kisten und Trittsteine aus dem Kenney-Baukasten',
   difficulty: 'leicht',

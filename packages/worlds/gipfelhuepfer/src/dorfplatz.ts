@@ -285,6 +285,8 @@ const CHECKPOINTS = [
 
 export const DORFPLATZ: GipfelCourseSpec = {
   id: 'dorfplatz',
+  parMs: 25_000,
+  surround: 'wiese',
   name: 'Dorfplatz',
   subtitle: 'Brunnen, Markt und Burgtor: ein Dorfplatz aus dem Kenney-Baukasten',
   difficulty: 'leicht',

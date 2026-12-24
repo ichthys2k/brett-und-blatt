@@ -101,6 +101,17 @@ const parts: GipfelKenneyPart[] = [
   deco('tree', 120, FR_UPPER, -1.5),
 ];
 
+// Rückwand hinter allen drei Räumen: Eingangshalle verputzt, Kellerhalle aus Holz, Turmzimmer verputzt; reine Zierde.
+const decor: GipfelKenneyPart[] = [];
+for (let ix = 0; ix < 38; ix += 1) {
+  const x = -22 + ix * 4;
+  const wood = x > 30 && x < 66 ? 'wall-wood' : 'wall';
+  for (let iy = 0; iy < 6; iy += 1) {
+    const kind = iy < 2 ? '' : (ix + iy * 2) % 5 === 0 ? '-window-small' : (ix * 2 + iy) % 5 === 0 ? '-detail-diagonal' : ix % 3 === 0 ? '-detail-cross' : '';
+    decor.push({ kit: 'fantasy-town-kit', model: `${wood}${kind}`, pos: [x, -6 + iy * 4, -5.8], rotY: 270, scale: 4 });
+  }
+}
+
 const bridges: GipfelBridgeBlock[] = [
   { id: 'fr-bruecke-1', unlockKey: 'fr-gate-1', center: [14, -0.18, 0], size: [8, 0.36, D], theme: 'holz' },
   { id: 'fr-bruecke-2', unlockKey: 'fr-gate-2', center: [46, -0.18, 0], size: [8, 0.36, D], theme: 'holz' },
@@ -109,6 +120,8 @@ const bridges: GipfelBridgeBlock[] = [
 
 export const FLUCHTRAUM: GipfelCourseSpec = {
   id: 'fluchtraum',
+  parMs: 120_000,
+  surround: 'keine',
   name: 'Fluchtraum',
   subtitle: 'Drei Räume: Rechenrätsel schlagen Brücken, Hebel, Platten und Knöpfe öffnen die Türen',
   difficulty: 'mittel',
@@ -121,6 +134,7 @@ export const FLUCHTRAUM: GipfelCourseSpec = {
   dioramaCenter: [51, 3, 0],
   dioramaDistance: 120,
   kenney: parts,
+  decor,
   blocks: kenneySolidBlocks(parts, 'fr-boden'),
   bridges,
   platforms: [],

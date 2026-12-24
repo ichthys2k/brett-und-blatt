@@ -6,23 +6,19 @@ import {
   type WorldStaticColliderSpec,
 } from '@brett-und-blatt/physik3d/character';
 import {
-  voxelCloud,
-  voxelFence,
-  voxelFlower,
-  voxelHouse,
-  voxelPlatform,
-  voxelRock,
-  voxelTree,
   type Vec2,
   type Vec3,
-  type VoxelBlueprint,
-  type VoxelBox,
   type VoxelPlatformTheme,
   type WorldCameraMode,
 } from '@brett-und-blatt/welt3d/light';
 
 import { HUEPFHAIN } from './huepfhain';
 import type { GipfelKenneyPart } from './kenney';
+import { buildSpiral, type SpiralSpec } from './gelaende';
+import { GIPFELSTURM } from './gipfelsturm';
+import { KULLERTURM } from './kullerturm';
+import type { BallTrack } from './kugeln';
+import { MUEHLENTAL } from './muehlental';
 import { DORFPLATZ } from './dorfplatz';
 import { SCHALTERPFAD } from './schalterpfad';
 import { FLUCHTRAUM } from './fluchtraum';
@@ -32,7 +28,7 @@ import { MEISTERPFAD } from './meisterpfad';
 import type { EnemySpec } from '@brett-und-blatt/physik3d/stomp';
 
 /*
- * Acht handgebaute Kurse für „Gipfelhüpfer“ (#1611, W6 #1618; Bewegungskern M0–M6, Vorhaben #1758).
+ * Dreizehn handgebaute Kurse für „Gipfelhüpfer“ (#1611, W6 #1618; Bewegungskern M0–M6, Vorhaben #1758).
  * Alle Geometrie- und Kollisionsdaten sind rein deterministisch ohne `three`, React oder Rapier.
  * Der fünfte Kurs „Meisterpfad“ (`src/meisterpfad.ts`) zeigt jede Mechanik des Bewegungskerns: Eis, Förderbänder, Trampolin,
  * Rutsche, Windzonen, Wandrutschen/-sprung, Wandlauf, Kanten, Leiter, Hecht-Lücke sowie bewegte Plattformen und Drehbalken
@@ -51,7 +47,10 @@ export type GipfelCourseId =
   | 'kenneypfad'
   | 'dorfplatz'
   | 'schalterpfad'
-  | 'fluchtraum';
+  | 'fluchtraum'
+  | 'muehlental'
+  | 'kullerturm'
+  | 'gipfelsturm';
 
 export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'wiesenpfad',
@@ -64,6 +63,9 @@ export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'dorfplatz',
   'schalterpfad',
   'fluchtraum',
+  'muehlental',
+  'kullerturm',
+  'gipfelsturm',
 ];
 
 export interface GipfelStaticBlock {
@@ -124,6 +126,8 @@ export interface GipfelCheckpointSpec {
   id: string;
   /** Bodenhöhe des Checkpoints (Oberkante des zugehörigen Podests). */
   pos: Vec3;
+  /** Größere Auslösezone (halbe Maße), wo der Weg breit ist. */
+  half?: Vec3;
 }
 
 export interface GipfelStarSpec {
@@ -197,13 +201,37 @@ export type GipfelFeature =
   | 'diveGap'
   | 'movingPlatform'
   | 'bar'
-  | 'mechanism';
+  | 'mechanism'
+  | 'balls';
+
+export type GipfelDecoKind = 'laubbaum' | 'tanne' | 'blumen' | 'zaun' | 'fels' | 'haus';
 
 export interface GipfelDecoItem {
   id: string;
   pos: Vec3;
   yaw?: number;
-  blueprint: VoxelBlueprint;
+  /** Kenney-Zierde an dieser Stelle (`kenneykleid.ts`), ohne Kollision. */
+  kind: GipfelDecoKind;
+}
+
+/** Drehendes Rad in der Ebene x/y mit Gondeln; eine Umdrehung in `periodSec`, im Uhrzeigersinn (von vorn gesehen). */
+export interface GipfelWheelSpec {
+  id: string;
+  center: Vec3;
+  radius: number;
+  periodSec: number;
+  gondolas: number;
+}
+
+/** Schaukel an einem festen Punkt: Plattform schwingt in der Ebene x/y. */
+export interface GipfelPendulumSpec {
+  id: string;
+  pivot: Vec3;
+  length: number;
+  /** Größter Ausschlag (Bogenmaß) und Dauer einer Schwingung. */
+  swing: number;
+  periodSec: number;
+  phase: number;
 }
 
 export interface GipfelCourseSpec {
@@ -215,6 +243,8 @@ export interface GipfelCourseSpec {
   skyColor: string;
   fogColor: string;
   spawn: Vec3;
+  /** Blickrichtung am Start in der Verfolgerkamera (Bogenmaß, 0 = nach −z). */
+  startYaw?: number;
   fallY: number;
   goalPos: Vec3;
   dioramaCenter: Vec3;
@@ -224,6 +254,23 @@ export interface GipfelCourseSpec {
    * als `hidden`-Blöcke in `blocks` (siehe `kenneySolidBlocks`), damit Kollision, Kontext und Server unverändert bleiben.
    */
   kenney?: readonly GipfelKenneyPart[];
+  /** Zierde aus Kenney-Teilen, zusätzlich zur Verkleidung der Blöcke, ohne Kollision. */
+  decor?: readonly GipfelKenneyPart[];
+  /** Umgebung um die Strecke: See mit Ufer und Bergen (Standard), Wiese in Bodenhöhe oder keine (Innenraum). */
+  surround?: 'see' | 'wiese' | 'keine';
+  /** Richtzeit (ms) für die dritte Medaille der Kurskarte. */
+  parMs: number;
+  /** Rollende Kugeln, gerechnet aus der gemeinsamen Zeit (`kugeln.ts`). */
+  balls?: readonly BallTrack[];
+  /** Spiralberg als Dreiecksnetz (`gelaende.ts`); Figur, Kugeln und Bild nutzen dieselben Dreiecke. */
+  spiral?: SpiralSpec;
+  /** Zusätzliche Kollisionskörper, etwa gedrehte Zäune und Baumstämme am Spiralweg. */
+  extraColliders?: readonly WorldStaticColliderSpec[];
+  /** So tief (m) darf die Figur unter ihre letzte Fahne fallen, bevor sie sanft dorthin zurückgesetzt wird. */
+  fallBelow?: number;
+  /** Räder und Pendel, an denen Plattformen hängen (nur Bild; die Bewegung steht in `platforms`). */
+  wheels?: readonly GipfelWheelSpec[];
+  pendulums?: readonly GipfelPendulumSpec[];
   /** Optionaler Pfad zu einem Blender-GLB (`LevelLoader`), falls lokal nachbearbeitet (#1617). */
   glbUrl?: string;
   blocks: readonly GipfelStaticBlock[];
@@ -283,10 +330,14 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
   dorfplatz: DORFPLATZ,
   schalterpfad: SCHALTERPFAD,
   fluchtraum: FLUCHTRAUM,
+  muehlental: MUEHLENTAL,
+  kullerturm: KULLERTURM,
+  gipfelsturm: GIPFELSTURM,
   // -------------------------------------------------------------------------
   // Kurs 1: Wiesenpfad (2.5D-Einstieg, sanfte Sprünge, 1 Sprungfeder, 5 Sterne)
   wiesenpfad: {
     id: 'wiesenpfad',
+    parMs: 14_000,
     name: 'Wiesenpfad',
     subtitle: 'Sonniger Einstieg über Stufen und eine erste Sprungfeder',
     difficulty: 'leicht',
@@ -327,13 +378,11 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
     riddleGates: [],
     coopSwitches: [],
     deco: [
-      { id: 'wp-tree-1', pos: [-15.8, 0.0, -1.4], blueprint: voxelTree({ style: 'obst', seed: 101, height: 2.8 }) },
-      { id: 'wp-tree-2', pos: [17.8, 4.0, -1.5], blueprint: voxelTree({ style: 'laube', seed: 102, height: 3.1 }) },
-      { id: 'wp-flower-1', pos: [-12.3, 0.0, 1.4], blueprint: voxelFlower({ seed: 103, cluster: 4 }) },
-      { id: 'wp-flower-2', pos: [14.0, 4.0, 1.5], blueprint: voxelFlower({ seed: 104, cluster: 4, color: '#f2c144' }) },
-      { id: 'wp-fence-1', pos: [-14.0, 0.0, -1.85], blueprint: voxelFence({ style: 'holz', segments: 3, segmentLength: 1.15, seed: 105 }) },
-      { id: 'wp-cloud-1', pos: [-7.0, 7.2, -5.5], blueprint: voxelCloud({ seed: 106, width: 3.4 }) },
-      { id: 'wp-cloud-2', pos: [9.0, 8.2, -6.0], blueprint: voxelCloud({ seed: 107, width: 3.8 }) },
+      { id: 'wp-tree-1', pos: [-15.8, 0.0, -1.4], kind: 'laubbaum' },
+      { id: 'wp-tree-2', pos: [17.8, 4.0, -1.5], kind: 'laubbaum' },
+      { id: 'wp-flower-1', pos: [-12.3, 0.0, 1.4], kind: 'blumen' },
+      { id: 'wp-flower-2', pos: [14.0, 4.0, 1.5], kind: 'blumen' },
+      { id: 'wp-fence-1', pos: [-14.0, 0.0, -1.85], kind: 'zaun' },
     ],
   },
 
@@ -341,6 +390,7 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
   // Kurs 2: Brückenschlucht (bewegte Plattformen, Sprungfedern, 6 Sterne)
   brueckenschlucht: {
     id: 'brueckenschlucht',
+    parMs: 20_000,
     name: 'Brückenschlucht',
     subtitle: 'Schwebende Holzbrücken, Höhenaufzug und doppelte Sprungfedern',
     difficulty: 'mittel',
@@ -385,12 +435,10 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
     riddleGates: [],
     coopSwitches: [],
     deco: [
-      { id: 'bs-rock-1', pos: [-17.2, 0.0, -1.3], blueprint: voxelRock({ style: 'klippe', mossy: true, seed: 201, size: 1.3 }) },
-      { id: 'bs-rock-2', pos: [18.8, 5.2, -1.35], blueprint: voxelRock({ style: 'stapel', mossy: true, seed: 202, size: 1.25 }) },
-      { id: 'bs-fence-1', pos: [-15.8, 0.0, -1.75], blueprint: voxelFence({ style: 'stein', segments: 3, segmentLength: 1.1, seed: 203 }) },
-      { id: 'bs-tree-1', pos: [6.2, 2.2, -1.35], blueprint: voxelTree({ style: 'tanne', seed: 204, height: 2.7 }) },
-      { id: 'bs-cloud-1', pos: [-8.0, 7.6, -5.8], blueprint: voxelCloud({ seed: 205, width: 3.5 }) },
-      { id: 'bs-cloud-2', pos: [10.0, 8.8, -6.2], blueprint: voxelCloud({ seed: 206, width: 3.8 }) },
+      { id: 'bs-rock-1', pos: [-17.2, 0.0, -1.3], kind: 'fels' },
+      { id: 'bs-rock-2', pos: [18.8, 5.2, -1.35], kind: 'fels' },
+      { id: 'bs-fence-1', pos: [-15.8, 0.0, -1.75], kind: 'zaun' },
+      { id: 'bs-tree-1', pos: [6.2, 2.2, -1.35], kind: 'tanne' },
     ],
   },
 
@@ -398,6 +446,7 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
   // Kurs 3: Wolkenstiege (3D-Inseln, Rätseltor-Abkürzung + Koop-Schalter)
   wolkenstiege: {
     id: 'wolkenstiege',
+    parMs: 24_000,
     name: 'Wolkenstiege',
     subtitle: 'Schneeinseln im Himmel mit Rätseltor-Abkürzung und Koop-Brücke',
     difficulty: 'mittel',
@@ -469,12 +518,9 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
       },
     ],
     deco: [
-      { id: 'ws-tree-1', pos: [-12.2, 0.0, 3.6], blueprint: voxelTree({ style: 'tanne', seed: 301, height: 2.6 }) },
-      { id: 'ws-tree-2', pos: [12.8, 5.0, -10.0], blueprint: voxelTree({ style: 'tanne', seed: 302, height: 3.1 }) },
-      { id: 'ws-rock-1', pos: [0.4, 2.9, -4.0], blueprint: voxelRock({ style: 'rund', mossy: false, seed: 303, size: 1.0 }) },
-      { id: 'ws-cloud-1', pos: [-6.5, 4.8, 0.5], blueprint: voxelCloud({ seed: 304, width: 3.6 }) },
-      { id: 'ws-cloud-2', pos: [4.5, 6.2, -9.5], blueprint: voxelCloud({ seed: 305, width: 4.0 }) },
-      { id: 'ws-cloud-3', pos: [14.0, 7.5, -2.5], blueprint: voxelCloud({ seed: 306, width: 3.4 }) },
+      { id: 'ws-tree-1', pos: [-12.2, 0.0, 3.6], kind: 'tanne' },
+      { id: 'ws-tree-2', pos: [12.8, 5.0, -10.0], kind: 'tanne' },
+      { id: 'ws-rock-1', pos: [0.4, 2.9, -4.0], kind: 'fels' },
     ],
   },
 
@@ -482,6 +528,7 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
   // Kurs 4: Brezelgipfel (3D-Bergspirale zur Fachwerkhütte, 7 Sterne)
   brezelgipfel: {
     id: 'brezelgipfel',
+    parMs: 30_000,
     name: 'Mutschelgipfel',
     subtitle: 'Aufstieg rund um den Berg zur leuchtenden Gipfelhütte',
     difficulty: 'anspruchsvoll',
@@ -558,32 +605,19 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
         id: 'bg-house',
         pos: [0.0, 7.2, 0.8],
         yaw: Math.PI,
-        blueprint: voxelHouse({ floors: 1, width: 3.0, depth: 2.5, warmWindows: true, chimney: true, seed: 401 }),
+        kind: 'haus',
       },
-      { id: 'bg-tree-1', pos: [-10.5, 0.0, 6.5], blueprint: voxelTree({ style: 'tanne', seed: 402, height: 2.9 }) },
-      { id: 'bg-tree-2', pos: [9.5, 3.8, 1.0], blueprint: voxelTree({ style: 'obst', seed: 403, height: 2.6 }) },
-      { id: 'bg-tree-3', pos: [2.4, 7.2, 1.6], blueprint: voxelTree({ style: 'tanne', seed: 404, height: 2.5 }) },
-      { id: 'bg-flower-1', pos: [-2.2, 7.2, 1.8], blueprint: voxelFlower({ seed: 405, cluster: 4 }) },
-      { id: 'bg-rock-1', pos: [5.5, 2.2, 7.6], blueprint: voxelRock({ style: 'rund', mossy: true, seed: 406, size: 1.1 }) },
-      { id: 'bg-cloud-1', pos: [-9.0, 9.5, -5.0], blueprint: voxelCloud({ seed: 407, width: 3.6 }) },
-      { id: 'bg-cloud-2', pos: [8.5, 10.2, 4.5], blueprint: voxelCloud({ seed: 408, width: 3.9 }) },
+      { id: 'bg-tree-1', pos: [-10.5, 0.0, 6.5], kind: 'tanne' },
+      { id: 'bg-tree-2', pos: [9.5, 3.8, 1.0], kind: 'laubbaum' },
+      { id: 'bg-tree-3', pos: [2.4, 7.2, 1.6], kind: 'tanne' },
+      { id: 'bg-flower-1', pos: [-2.2, 7.2, 1.8], kind: 'blumen' },
+      { id: 'bg-rock-1', pos: [5.5, 2.2, 7.6], kind: 'fels' },
     ],
   },
 };
 
 export function isGipfelCourseId(id: string | undefined): id is GipfelCourseId {
-  return (
-    id === 'wiesenpfad' ||
-    id === 'brueckenschlucht' ||
-    id === 'wolkenstiege' ||
-    id === 'brezelgipfel' ||
-    id === 'meisterpfad' ||
-    id === 'huepfhain' ||
-    id === 'kenneypfad' ||
-    id === 'dorfplatz' ||
-    id === 'schalterpfad' ||
-    id === 'fluchtraum'
-  );
+  return (GIPFEL_COURSE_ORDER as readonly (string | undefined)[]).includes(id);
 }
 
 export function getGipfelCourse(id?: string): GipfelCourseSpec {
@@ -628,7 +662,26 @@ export function buildCourseStaticColliders(course: GipfelCourseSpec): WorldStati
   for (const r of course.ramps ?? []) {
     out.push({ kind: 'trimesh', id: r.id, ...buildRampTrimesh(r), ...(r.surface ? { surface: r.surface } : {}) });
   }
+  if (course.spiral) {
+    const { vertices, indices } = buildSpiral(course.spiral);
+    out.push({ kind: 'trimesh', id: `${course.id}-berg`, vertices, indices, wall: { noJump: true, noLedge: true } });
+  }
+  out.push(...(course.extraColliders ?? []));
   return out;
+}
+
+/** Fläche (x/z) der festen Strecke, ohne Rand. */
+export function courseArea(course: GipfelCourseSpec): { x0: number; x1: number; z0: number; z1: number } {
+  const area = { x0: course.spawn[0], x1: course.spawn[0], z0: course.spawn[2], z1: course.spawn[2] };
+  const add = (x: number, z: number, hx: number, hz: number) => {
+    area.x0 = Math.min(area.x0, x - hx);
+    area.x1 = Math.max(area.x1, x + hx);
+    area.z0 = Math.min(area.z0, z - hz);
+    area.z1 = Math.max(area.z1, z + hz);
+  };
+  for (const b of course.blocks) add(b.center[0], b.center[2], b.size[0] / 2, b.size[2] / 2);
+  if (course.spiral) add(course.spiral.center[0], course.spiral.center[2], course.spiral.r0 + course.spiral.width, course.spiral.r0 + course.spiral.width);
+  return area;
 }
 
 /** Reihenfolge der Checkpoints des Kurses (Streckenreihenfolge, ohne Start) für Speedrun und Plausibilität. */
@@ -655,6 +708,7 @@ export function courseFeatures(course: GipfelCourseSpec): Set<GipfelFeature> {
   if ((course.ladders ?? []).length > 0) f.add('ladder');
   if ((course.diveGaps ?? []).length > 0) f.add('diveGap');
   if (course.platforms.length > 0) f.add('movingPlatform');
+  if ((course.balls ?? []).length > 0) f.add('balls');
   if ((course.bars ?? []).length > 0) f.add('bar');
   if (course.mechanism && course.mechanism.movers.length > 0) f.add('mechanism');
   if ((course.shafts ?? []).length > 0) f.add('wallJump');
@@ -682,7 +736,7 @@ export function buildCourseSensors(
       id: cp.id,
       kind: 'checkpoint',
       position: [cp.pos[0], cp.pos[1] + 0.75, cp.pos[2]],
-      half: [1.0, 0.9, 1.0],
+      half: cp.half ? [...cp.half] : [1.0, 0.9, 1.0],
     });
   }
 
@@ -741,76 +795,16 @@ export function buildCourseSensors(
     half: [1.1, 1.2, 1.1],
   });
 
+  const area = courseArea(course);
   // Kinderfreundliche Fall-Rücksprungzone deutlich unterhalb aller Podeste.
   out.push({
     id: `${course.id}-fall`,
     kind: 'hazard',
-    position: [0, course.fallY - 1.5, 0],
-    half: [60, 1.5, 60],
+    position: [(area.x0 + area.x1) / 2, course.fallY - 1.5, (area.z0 + area.z1) / 2],
+    half: [(area.x1 - area.x0) / 2 + 45, 1.5, (area.z1 - area.z0) / 2 + 45],
   });
 
   return out;
-}
-
-/**
- * Baut alle festen Kursblöcke über `voxelPlatform` in einen z-fighting-freien Box-Verbund (1 Draw Call). Blöcke mit
- * `hidden` (Kollision unter Kenney-Teilen) fehlen; ein reiner Kenney-Kurs hat deshalb keine Voxel-Boxen.
- */
-export function buildCourseTerrainBoxes(course: GipfelCourseSpec): VoxelBox[] {
-  const boxes: VoxelBox[] = [];
-  for (const b of course.blocks) {
-    if (b.hidden) continue;
-    if (b.look) {
-      boxes.push({ at: [...b.center], size: [...b.size], color: b.look, outline: false });
-      continue;
-    }
-    const bp = voxelPlatform({
-      id: b.id,
-      width: b.size[0],
-      height: b.size[1],
-      depth: b.size[2],
-      theme: b.theme,
-      origin: 'center',
-    });
-    for (const sub of bp.boxes) {
-      boxes.push({
-        ...sub,
-        at: [b.center[0] + sub.at[0], b.center[1] + sub.at[1], b.center[2] + sub.at[2]],
-      });
-    }
-  }
-  return boxes;
-}
-
-/** Dreht und verschiebt ein VoxelBlueprint um Y in eine gemeinsame Box-Liste (spart Draw Calls). */
-function appendBlueprintTransformed(
-  out: VoxelBox[],
-  bp: VoxelBlueprint,
-  offset: Vec3,
-  yaw = 0,
-): void {
-  const cos = Math.cos(yaw);
-  const sin = Math.sin(yaw);
-  for (const box of bp.boxes) {
-    const rx = box.at[0] * cos + box.at[2] * sin;
-    const rz = -box.at[0] * sin + box.at[2] * cos;
-    // Bei 90°/180°/270° bleiben Achsen genau achsparallel; Größe für 90°/270° tauschen.
-    const swapXZ = Math.abs(Math.sin(yaw)) > 0.7;
-    out.push({
-      ...box,
-      at: [offset[0] + rx, offset[1] + box.at[1], offset[2] + rz],
-      size: swapXZ ? [box.size[2], box.size[1], box.size[0]] : box.size,
-    });
-  }
-}
-
-/** Fasst alle W5-Voxel-Requisiten eines Kurses zu 1–2 Draw Calls zusammen. */
-export function buildCourseDecoBoxes(course: GipfelCourseSpec): VoxelBox[] {
-  const boxes: VoxelBox[] = [];
-  for (const item of course.deco) {
-    appendBlueprintTransformed(boxes, item.blueprint, item.pos, item.yaw ?? 0);
-  }
-  return boxes;
 }
 
 const cleanZero = (n: number): number => (Math.abs(n) < 1e-7 ? 0 : n);
