@@ -1,4 +1,5 @@
 import type { ClassState } from './classroom';
+import { ownEntry } from './own';
 
 /*
  * Klassen-Bestenliste für Speedruns (#1765, M6) – Logik ohne Anbieterbindung.
@@ -200,7 +201,7 @@ export type RunStore = Record<string, RunEntry>;
 
 /** Darf dieses Gerät Läufe melden und die Liste sehen? Nur Mitglieder, und nur wenn die Leitung Ranglisten eingeschaltet hat. */
 export function mayUseRuns(state: ClassState, token: unknown): { error: string } | { ok: true } {
-  const member = typeof token === 'string' ? state.members[token] : undefined;
+  const member = ownEntry(state.members, token);
   if (!member) return { error: 'Du bist nicht in dieser Klasse.' };
   if (state.leaderboard !== true) return { error: 'Die Leitung hat die Bestenliste nicht eingeschaltet.' };
   return { ok: true };
@@ -238,10 +239,10 @@ export interface RunBoard {
  * Verdächtige Zeiten sehen nur ihr Kind und die Leitung.
  */
 export function runBoard(state: ClassState, store: RunStore, level: string, token: string): RunBoard {
-  const viewer = state.members[token];
+  const viewer = ownEntry(state.members, token);
   const rows = Object.entries(store)
     .flatMap(([key, entry]) => {
-      const member = state.members[key];
+      const member = ownEntry(state.members, key);
       if (!member) return [];
       if (entry.suspicious && key !== token && viewer?.lead !== true) return [];
       return [{ key, member, entry }];
