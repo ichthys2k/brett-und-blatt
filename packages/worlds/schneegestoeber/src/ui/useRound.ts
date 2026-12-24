@@ -214,6 +214,9 @@ export function useRound(input: RoundInput): Round {
         setIsHost(host);
         out.current = { lobbyDirty: host, writers: new Map(), lane: new SlowLane() };
         reader.current.reset();
+        // Jede Leitung zählt für sich: Sonst verwürfen Gäste nach der Rückkehr der alten Leitung jeden ihrer Rahmen.
+        const seen = lastSeen.current;
+        lastSeen.current = -1;
         if (!host) {
           hostRef.current = null;
           return;
@@ -226,7 +229,7 @@ export function useRound(input: RoundInput): Round {
           if (loaded) {
             loaded.setRoster(cur.roster);
             hostRef.current = loaded;
-            frameNo.current = Math.max(frameNo.current, lastSeen.current + 1000);
+            frameNo.current = Math.max(frameNo.current, seen + 1000);
           } else setLobby({ ...cur, phase: 'lobby' }, false);
         }
         refreshRoster();
