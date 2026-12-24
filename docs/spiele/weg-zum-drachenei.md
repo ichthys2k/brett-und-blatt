@@ -145,7 +145,11 @@ Statt der Grummelzahl trägt jedes Gegenüber eine Gleichung. Karten formen beid
 
 ### Klasse 9 und 10 (24.12.2026)
 
-Gleiche Spielregel, andere Umformungen. Klasse 9: `x² + 2px = r` wird mit „+ Ergänzung“ zum Quadrat, „√“ macht daraus `x + p = ±s`, eine Zahlkarte liefert die größere Lösung. Klasse 10: `k · b^(x+c) = m` mit Teilen, „log“ und gegebenenfalls einer Zahlkarte, Basen 2, 3 und 10 zum Kopfrechnen. Code: `packages/abenteuer/src/higher.ts`. Bots bei 60 / 80 / 95 % richtigem Rechnen: Klasse 9 gewinnt 81 / 100 / 100 %, Klasse 10 43 / 93 / 100 %. Offen: Parabeln als Bild, beide Lösungen abfragen, Klasse 11 bis 13 (Ableiten, Integrale, Vektoren brauchen eigene Regeln).
+Gleiche Spielregel, andere Umformungen. Klasse 9: `x² + 2px = r` wird mit „+ Ergänzung“ zum Quadrat, „√“ macht daraus `x + p = ±s`, eine Zahlkarte liefert die größere Lösung. Klasse 10: `k · b^(x+c) = m` mit Teilen, „log“ und gegebenenfalls einer Zahlkarte, Basen 2, 3 und 10 zum Kopfrechnen. Code: `packages/abenteuer/src/higher.ts`. Bots bei 60 / 80 / 95 % richtigem Rechnen: Klasse 9 gewinnt 81 / 100 / 100 %, Klasse 10 43 / 93 / 100 %. Offen: Parabeln als Bild, beide Lösungen abfragen.
+
+### Klasse 11 bis 13 (24.12.2026)
+
+Eigene Regeln, ohne Vorgabe aus dem Unterricht festgelegt. Klasse 11: Bei einer Parabel die Stelle mit waagrechter Tangente finden (Ableiten, Zahlkarte, Teilen). Klasse 12: ein bestimmtes Integral mit ganzzahliger Stammfunktion (Aufleiten, obere Grenze einsetzen, ab Stockwerk 2 auch den unteren Wert abziehen). Klasse 13: die Länge von k · (x|y|z) (Quadrate addieren, Wurzel, vervielfachen). Bots bei 60 % richtigem Rechnen gewinnen 88 / 95 / 92 %, bei 80 und 95 % immer. Offen: Extrema mit Grad 3, Flächen zwischen Graphen, Skalarprodukt und Geraden als eigene Gegenüber, Erprobung mit Schülern, ob die Stufen dem Kursplan entsprechen.
 
 ## Aufladen durch Aufgaben (23.12.2026)
 
