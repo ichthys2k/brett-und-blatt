@@ -116,6 +116,17 @@ Kein Feld für Serien, Strafen, Verfall von Belohnungen oder Zufall. `questContr
 
 **Offen:** Q2 und Q7 sind umgesetzt (siehe unten); Q6 (Koop-Quests und Editor) ist umgesetzt (siehe unten); Q3 (Familienbildschirm) ist umgesetzt, soweit es Brett & Blatt betrifft (siehe unten; die Gegenstelle in der Startseite steht in `docs/spiele/quests-familie-startseite.md`). Nicht gebaut und bewusst weggelassen: die Erzeugungshilfe mit KI-Sichtung (Q7).
 
+## Geschichten: Questreihen mit Lernstoff (#2452, 24.12.2026)
+
+Etappe 1: Kapitel als Text im Quest-Buch, Seite „Geschichten“ (`?seite=geschichten`). Etappe 2 bringt sie in die 3D-Welt Mutschelbach.
+
+- **Kapitel sind Daten** (`packages/quests/src/story.ts`, Kapitel unter `src/chapters/`): Schritte `talk`, `explore`, `task`, `finale`, `revisit` als Graph (`after` = alle, `afterAny` = einer davon, `when` = Zweig einer Wahl, `daysAfter` = später). Aufgaben werden getippt (`checkTypedAnswer`) oder nutzen ein Antwort-Werkzeug der Engine; falsche Antworten bekommen einen Hinweis, nichts wird gezählt. `storyContractChecks` prüft Erreichbarkeit, Abschließbarkeit auf jedem Wahlweg, Sackgassen, Drucktexte; Belohnung ist nur ein fester Stempel (abgeleitet, auf „Stempel und Pokale“).
+- **Fakten statt Stand:** je Pass ein flacher Speicher `brett-und-blatt:geschichten` (Fakt → frühester Zeitpunkt), wächst nur, Zusammenführen ist die Vereinigung. Haben zwei Geräte verschieden gewählt, gilt die frühere Wahl.
+- **Eigener Pass-Block `geschichten`**, nicht im Block `quests`: `sanitizeQuestState` verwirft unbekannte Felder, eine ältere Fassung hätte den Stand beim Abgleich abgeschnitten. Unbekannte Blöcke fasst sie dagegen nicht an (der Server sieht nur verschlüsselte Ablagen, ohne Namensliste). Neues kommt nur als weiterer Fakt dazu, nie als neues Feld.
+- **Gäste** spielen alles, gespeichert wird nichts.
+- **Erstes Kapitel** „Die Mühle an der Echaz“ (Mathe 5/6, Niveau M): Brüche ergänzen und addieren; Wahl zwischen Schaufeln (Bretter) und Zahnrädern (gemeinsames Vielfaches); eine Woche später fragt Bäckerin Gans nach der halben Menge. Niveaus G und E fehlen noch.
+- **Für Etappe 2:** `openSteps`, `stepStatus`, `completeStep`, `solveStoryTask`, `visibleLines`, `nextTask`; in der Web-App `useStory`, `saveStory`, `storyMatch`, `reportStoryWorldEvent` (`apps/web/src/lib/questStory.ts`). Welt-Ereignisse: `muehle:biber`, `muehle:rad`, `muehle:pegel`, `muehle:schieber`.
+
 ## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)
 
 Eigener Nachbau der Idee „digitale Schlösser für Escape-Räume“, kein fremder Code.

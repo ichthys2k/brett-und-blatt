@@ -1,0 +1,221 @@
+import { AnswerInput, KnsBanner, KnsButton, KnsSection, MathText } from '@brett-und-blatt/ui';
+import {
+  STORY_CHAPTERS,
+  chapterDone,
+  chapterProgress,
+  chapterStarted,
+  chosenOption,
+  completeStep,
+  nextTask,
+  openSteps,
+  solveStoryTask,
+  stepFact,
+  stepStatus,
+  visibleLines,
+  type StoryChapter,
+  type StoryFacts,
+  type StoryLine,
+  type StoryStep,
+} from '@brett-und-blatt/quests';
+import { useEffect, useRef, useState } from 'react';
+import { t } from '../../i18n';
+import { passBook } from '../../lib/passes';
+import { loadStory, saveStory, storyMatch, useStory } from '../../lib/questStory';
+import { LockProgress } from './LockProgress';
+
+/**
+ * Seite „Geschichten“ im Quest-Buch (#2452): Kapitel als Text spielen, mit Antworten, Entscheidungen und Antwort-Werkzeugen. Der Stand
+ * kommt aus dem Faktenspeicher des Passes, deshalb geht es beim nächsten Besuch dort weiter. Falsche Antworten bekommen einen
+ * freundlichen Hinweis; nichts verfällt.
+ */
+export function StoryPage() {
+  const state = useStory();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const chapter = STORY_CHAPTERS.find((c) => c.id === openId);
+  return (
+    <div className="kns-story">
+      {passBook.activeIsGuest() && <KnsBanner tone="info" title={t('story.guest')} />}
+      {chapter ? <StoryPlayer chapter={chapter} state={state} onBack={() => setOpenId(null)} /> : STORY_CHAPTERS.map((c) => <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />)}
+    </div>
+  );
+}
+
+function progressLabel(chapter: StoryChapter, state: StoryFacts): string {
+  const { done, total } = chapterProgress(chapter, state);
+  return t('story.progress', { n: done, total });
+}
+
+function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: StoryFacts; onOpen: () => void }) {
+  const open = openSteps(chapter, state, Date.now()).length > 0;
+  return (
+    <KnsSection className="kns-story-card" title={`📖 ${chapter.title}`} hint={chapter.text}>
+      <p>{chapter.learning}</p>
+      <p>
+        {progressLabel(chapter, state)}
+        {chapterDone(chapter, state) && ` · 🔖 ${chapter.stamp}`}
+      </p>
+      <KnsButton variant={open ? 'primary' : 'secondary'} size="l" onClick={onOpen}>
+        {!chapterStarted(chapter, state) ? t('story.start') : open ? t('story.resume') : t('story.look')}
+      </KnsButton>
+    </KnsSection>
+  );
+}
+
+function Lines({ lines }: { lines: readonly StoryLine[] }) {
+  return (
+    <div className="kns-story-lines">
+      {lines.map((line, i) => (
+        <p key={i} className="kns-story-line" data-speaker={line.speaker === 'Du' ? 'self' : 'other'}>
+          <strong>{line.speaker}:</strong> <MathText text={line.text} />
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function StoryPlayer({ chapter, state, onBack }: { chapter: StoryChapter; state: StoryFacts; onBack: () => void }) {
+  /** Der Schritt, den man gerade vor sich hat; er bleibt stehen (mit Antwort bzw. Schluss), bis „Weiter“ gedrückt wird. */
+  const [shown, setShown] = useState<string | null>(null);
+  const now = Date.now();
+  const open = openSteps(chapter, state, now);
+  const step = chapter.steps.find((s) => s.id === shown) ?? (open.length === 1 ? open[0]! : null);
+  const waiting = chapter.steps.find((s) => stepStatus(chapter, state, s, now) === 'waiting');
+  const finished = chapter.steps.filter((s) => state.facts[stepFact(chapter.id, s.id)] !== undefined && s.id !== step?.id);
+  const { done, total } = chapterProgress(chapter, state);
+
+  // Nach jedem Wechsel liegt der Fokus wieder im Geschehen (Steuerkreuz und A), ohne die Handy-Tastatur zu öffnen.
+  const stage = useRef<HTMLDivElement>(null);
+  const stageKey = `${step?.id ?? 'wahl'}:${done}:${step ? (nextTask(chapter, state, step)?.id ?? 'ende') : ''}:${step && state.facts[stepFact(chapter.id, step.id)] !== undefined}`;
+  useEffect(() => {
+    const box = stage.current;
+    if (box && !box.contains(document.activeElement)) box.querySelector<HTMLElement>('button:not(:disabled), [role="slider"]')?.focus({ preventScroll: true });
+    box?.scrollIntoView?.({ block: 'nearest' });
+  }, [stageKey]);
+
+  return (
+    <>
+      <KnsSection className="kns-story-card" title={`📖 ${chapter.title}`}>
+        <p>{progressLabel(chapter, state)}</p>
+        <LockProgress total={total} opened={done} label={progressLabel(chapter, state)} />
+        {chapterDone(chapter, state) && <p className="kns-story-stamp">🔖 {t('story.stamp', { name: chapter.stamp })}</p>}
+      </KnsSection>
+      <div ref={stage} className="kns-story-stage">
+        {step ? (
+          <StepStage key={step.id} chapter={chapter} step={step} state={state} onHold={() => setShown(step.id)} onNext={() => setShown(null)} />
+        ) : open.length > 0 ? (
+          <KnsSection className="kns-story-card" title={t('story.where')}>
+            <div className="kns-story-choices">
+              {open.map((s) => (
+                <KnsButton key={s.id} size="l" onClick={() => setShown(s.id)}>
+                  {s.title} ›
+                </KnsButton>
+              ))}
+            </div>
+          </KnsSection>
+        ) : (
+          <KnsSection className="kns-story-card" title={waiting ? t('story.later') : t('story.end')}>
+            {waiting?.waiting && <p>{waiting.waiting}</p>}
+          </KnsSection>
+        )}
+      </div>
+      {finished.length > 0 && (
+        <KnsSection className="kns-story-card" title={t('story.sofar')}>
+          <ul className="kns-story-log">
+            {finished.map((s) => (
+              <li key={s.id}>✓ {s.title}</li>
+            ))}
+          </ul>
+        </KnsSection>
+      )}
+      <div className="kns-story-bar">
+        <KnsButton onClick={onBack}>‹ {t('story.back')}</KnsButton>
+      </div>
+    </>
+  );
+}
+
+function StepStage({ chapter, step, state, onHold, onNext }: { chapter: StoryChapter; step: StoryStep; state: StoryFacts; onHold: () => void; onNext: () => void }) {
+  const [attempt, setAttempt] = useState(0);
+  const [note, setNote] = useState<{ right: boolean; text: string } | null>(null);
+  const done = state.facts[stepFact(chapter.id, step.id)] !== undefined;
+  const task = done ? null : nextTask(chapter, state, step);
+  const chosen = step.choice ? chosenOption(chapter, state, step.choice.id) : null;
+  const reply = step.choice?.options.find((o) => o.value === chosen)?.reply;
+
+  const proceed = (option?: string) => {
+    if (option) onHold();
+    saveStory(completeStep(chapter, loadStory(), step.id, Date.now(), option));
+    if (!option) onNext();
+  };
+  const answer = (input: string) => {
+    if (!task) return;
+    onHold();
+    const result = solveStoryTask(chapter, loadStory(), step.id, task.id, input, Date.now(), storyMatch);
+    setAttempt((n) => n + 1);
+    if (result.correct) {
+      setNote({ right: true, text: t('story.right') });
+      saveStory(result.state);
+    } else setNote({ right: false, text: result.hint ?? '' });
+  };
+
+  return (
+    <KnsSection className="kns-story-card" title={step.title}>
+      <Lines lines={visibleLines(chapter, state, step.lines)} />
+      {note && (
+        <p className="kns-story-note" data-right={note.right} role="status">
+          {note.right ? '✓ ' : '💡 '}
+          <MathText text={note.text} />
+        </p>
+      )}
+      {done ? (
+        <>
+          {reply && <Lines lines={[{ speaker: chapter.giver, text: reply }]} />}
+          <Lines lines={visibleLines(chapter, state, step.outro)} />
+          <KnsButton variant="primary" size="l" onClick={onNext}>
+            {t('story.next')}
+          </KnsButton>
+        </>
+      ) : task ? (
+        <div className="kns-story-task" key={`${task.id}:${attempt}`}>
+          <p className="kns-story-prompt">
+            <MathText text={task.prompt} />
+          </p>
+          <AnswerInput tool={task.tool} numeric onSubmit={answer} />
+        </div>
+      ) : step.choice ? (
+        <>
+          <p className="kns-story-prompt">{step.choice.question}</p>
+          <div className="kns-story-choices">
+            {step.choice.options.map((o) => (
+              <KnsButton key={o.value} size="l" onClick={() => proceed(o.value)}>
+                {o.label}
+              </KnsButton>
+            ))}
+          </div>
+        </>
+      ) : (
+        <KnsButton variant="primary" size="l" onClick={() => proceed()}>
+          {t('story.next')}
+        </KnsButton>
+      )}
+    </KnsSection>
+  );
+}
+
+/** Stempel der geschafften Geschichten (Seite „Stempel und Pokale“), abgeleitet aus den Fakten. Ohne Stempel unsichtbar. */
+export function StoryStamps() {
+  const state = useStory();
+  const done = STORY_CHAPTERS.filter((c) => chapterDone(c, state));
+  if (done.length === 0) return null;
+  return (
+    <KnsSection title={`📖 ${t('story.stamps')}`}>
+      <ul className="kns-story-log">
+        {done.map((c) => (
+          <li key={c.id}>
+            🔖 {c.stamp}: {c.title}
+          </li>
+        ))}
+      </ul>
+    </KnsSection>
+  );
+}

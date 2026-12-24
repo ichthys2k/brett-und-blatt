@@ -8,7 +8,7 @@ import { paths } from '../../lib/router';
  * Nichts davon verändert den Quest-Stand.
  */
 
-export const QUEST_PAGES = ['open', 'raetsel', 'stand', 'eigene', 'stamps', 'done'] as const;
+export const QUEST_PAGES = ['open', 'geschichten', 'raetsel', 'stand', 'eigene', 'stamps', 'done'] as const;
 export type QuestPage = (typeof QUEST_PAGES)[number];
 
 /** Die Seite aus der Adresse (`?seite=…`); unbekannt oder fehlend: Offen. */
