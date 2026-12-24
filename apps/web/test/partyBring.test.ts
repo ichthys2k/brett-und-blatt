@@ -11,6 +11,7 @@ describe('Party geht mit in 3D-Räume', () => {
     expect(parseRoute(partyHref('minigolf', 'ABCD'))).toEqual({ name: 'minigolf', code: 'ABCD' });
     expect(parseRoute(partyHref('rumpelpfad', 'ABCD'))).toMatchObject({ name: 'obstacleRace', code: 'ABCD' });
     expect(parseRoute(partyHref('farbenland', 'ABCD'))).toMatchObject({ name: 'world', worldId: 'farbenland', code: 'ABCD' });
+    expect(parseRoute(partyHref('schneeball', 'ABCD'))).toEqual({ name: 'world', worldId: 'schneegestoeber', code: 'ABCD', mode: 'arena' });
     expect(parseRoute(partyHref(undefined, 'ABCD'))).toMatchObject({ name: 'room', code: 'ABCD' });
     expect(partyZiel('minigolf')).toBe('zum Minigolf');
     expect(partyZiel('dorf')).toBe('in eine Welt');
@@ -18,7 +19,7 @@ describe('Party geht mit in 3D-Räume', () => {
   });
 
   it('kennt die eigenen Adressen der Stadt-Portale', () => {
-    expect(STADT_PORTALE.filter((p) => hasOwnRoute(p.id)).map((p) => p.id)).toEqual(['minigolf', 'rumpelpfad']);
+    expect(STADT_PORTALE.filter((p) => hasOwnRoute(p.id)).map((p) => p.id)).toEqual(['schneeball', 'minigolf', 'rumpelpfad']);
     expect(hasOwnRoute('toString')).toBe(false);
   });
 

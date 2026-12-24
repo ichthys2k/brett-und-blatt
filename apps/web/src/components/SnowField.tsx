@@ -30,7 +30,7 @@ export function flakeCount(width: number, inGame: boolean, coarse: boolean): num
 
 /** Routen der 3D-Welten: dort liegt kein Seiten-Schnee darüber (Wetter der Welt selbst bleibt). */
 const WORLD_ROUTES: ReadonlySet<string> = new Set([
-  'world', 'dorf', 'mutschelbachKenney', 'mutschelbachBau', 'playground', 'movementLab', 'minigolf', 'snowball', 'obstacleRace', 'demo',
+  'world', 'dorf', 'mutschelbachKenney', 'mutschelbachBau', 'playground', 'movementLab', 'minigolf', 'obstacleRace', 'demo',
 ]);
 export function isWorldRoute(name: string): boolean {
   return WORLD_ROUTES.has(name);

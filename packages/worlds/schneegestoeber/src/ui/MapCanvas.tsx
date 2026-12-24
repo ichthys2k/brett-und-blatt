@@ -25,8 +25,16 @@ function drawPlan(g: CanvasRenderingContext2D, map: MapSpec, x: number, z: numbe
   }
   g.fillStyle = '#8a7a68';
   for (const b of boxesOf(map)) g.fillRect((b.x - b.w / 2 - ox) * k, (b.z - b.d / 2 - oz) * k, Math.max(1, b.w * k), Math.max(1, b.d * k));
+  if (map.arena) {
+    g.fillStyle = '#4d7a5c';
+    for (const t of map.trees ?? []) {
+      g.beginPath();
+      g.arc((t.x - ox) * k, (t.z - oz) * k, t.r * k, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
   for (const b of buildingsOf(map)) {
-    const wall = b.kit === 'ruine' || b.kit === 'burgrest' || b.kit === 'pferch' || b.kit === 'schloss';
+    const wall = b.kit === 'ruine' || b.kit === 'burgrest' || b.kit === 'pferch' || b.kit === 'schloss' || b.kit === 'kenney';
     const rock = b.kit === 'hoehle' || b.kit === 'wasserfall' || b.kit === 'quelle';
     g.fillStyle = rock ? '#5f646b' : wall || b.kit === 'turm' ? '#4a4038' : '#8c3f2f';
     // Mindestens so groß, dass man das Haus auch auf der kleinen Karte sieht.

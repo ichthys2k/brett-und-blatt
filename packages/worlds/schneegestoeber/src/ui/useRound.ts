@@ -3,9 +3,8 @@ import { MeshHostTransport, type WorldRoomBridge } from '@brett-und-blatt/welt3d
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 import {
-  DEFAULT_SETUP, FRAME_HZ, FrameReader, FrameWriter, LOCAL_ID, NET_SLOTS, RoundHost, SERVER_FRAMES_PER_SECOND, ServerMeter, SlowLane, acceptWire, heirsOf, slimLobby, type Ack, type Held, type LobbyState, type OneShot, type RosterEntry, type RoundSetup, type Wire,
+  DEFAULT_SETUP, FRAME_HZ, FrameReader, FrameWriter, LOCAL_ID, NET_SLOTS, RoundHost, SERVER_FRAMES_PER_SECOND, ServerMeter, SlowLane, acceptWire, heirsOf, mapFor, slimLobby, withMode, type Ack, type Held, type LobbyState, type OneShot, type RosterEntry, type RoundSetup, type Wire,
 } from '../net';
-import { mapById } from '../karten';
 import * as T from '../tuning';
 import type { SquadView } from '../view';
 import { loadMap, mapReady } from './laden';
@@ -40,6 +39,8 @@ export interface RoundInput {
   forceFallback: boolean;
   localName: string;
   figure: string | undefined;
+  /** Spielart, mit der die Aufstellung beginnt (Link auf eine Spielart). */
+  firstMode?: T.ModeId | undefined;
   /** Eingaben seit dem letzten Aufruf (gehaltene und einmalige). */
   takeInput: () => { held: Held; one: OneShot | undefined };
   onFrame: (view: SquadView, me: number, round: number, ack?: Ack) => void;
@@ -98,14 +99,14 @@ export function useRound(input: RoundInput): Round {
   const [lobby, setLobbyState] = useState<LobbyState>(() => ({
     phase: 'lobby',
     round: 0,
-    setup: DEFAULT_SETUP,
+    setup: input.firstMode ? withMode(DEFAULT_SETUP, input.firstMode) : DEFAULT_SETUP,
     seed: newSeed(),
     roster: online ? [] : [{ id: LOCAL_ID, name: localName, ...(figure ? { figure } : {}) }],
   }));
   const lobbyRef = useRef(lobby);
   const [isHost, setIsHost] = useState(!online);
   const [ready, setReady] = useState(!online);
-  const map = mapById(lobby.setup.map)!;
+  const map = mapFor(lobby.setup);
   const [failed, setFailed] = useState<string | null>(null);
   const [, setLoaded] = useState(0);
   const mapState = mapReady(map) ? 'ready' : failed === map.id ? 'failed' : 'loading';
@@ -196,7 +197,7 @@ export function useRound(input: RoundInput): Round {
         } else if (ev.t === 'frame') {
           if (transport.isHost || ev.round !== lobbyRef.current.round || ev.n <= lastSeen.current) return;
           lastSeen.current = ev.n;
-          const seen = mapById(lobbyRef.current.setup.map)!;
+          const seen = mapFor(lobbyRef.current.setup);
           if (!mapReady(seen)) return;
           const frame = reader.current.read(ev.f, seen);
           if (frame) onFrameRef.current(frame.view, frame.me, ev.round, ev.a);
@@ -398,7 +399,7 @@ export function useRound(input: RoundInput): Round {
   const start = useCallback(() => {
     if (!leads.current) return;
     const cur = lobbyRef.current;
-    if (!mapReady(mapById(cur.setup.map)!)) return;
+    if (!mapReady(mapFor(cur.setup))) return;
     const seed = newSeed();
     const next: LobbyState = { ...cur, phase: 'run', round: cur.round + 1, seed };
     hostRef.current = RoundHost.create(next.setup, next.roster, seed);

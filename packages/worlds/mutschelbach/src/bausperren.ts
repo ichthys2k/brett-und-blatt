@@ -29,7 +29,7 @@ export const BAUSPERREN_LISTE: ReadonlyArray<readonly [string, number, number, n
   ['Familienspiel-Tisch 2', -19.7, -31.8, 2.5, 2.5],
   ['Familienspiel-Tisch 3', -25.1, -23.4, 2.5, 2.5],
   ['Familienspiel-Tisch 4', -19.7, -23.4, 2.5, 2.5],
-  ['Schneeballwiese', 21.6, 27, 2.5, 2.5],
+  ['Schneegestöber: Arena', 21.6, 27, 2.5, 2.5],
   ['Minigolf', 21.6, 36.6, 2.5, 2.5],
   ['Klötzchenland', 33.6, 45.6, 2.5, 2.5],
   ['Rumpelpfad', 42, 45.6, 2.5, 2.5],
