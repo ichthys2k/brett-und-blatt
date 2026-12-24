@@ -1,5 +1,5 @@
 import { Rng, type BotContext, type BotDefinition } from '@brett-und-blatt/engine';
-import { UPPER_CATEGORIES, calculateScore, type Category, type DieValue, type KniffelMove, type KniffelState, type PlayerSheet } from './rules';
+import { UPPER_CATEGORIES, calculateScore, type Category, type DieValue, type KniffelMove, type KniffelState, type KniffelView, type PlayerSheet } from './rules';
 
 /**
  * Kniffel-Bot.
@@ -10,12 +10,16 @@ import { UPPER_CATEGORIES, calculateScore, type Category, type DieValue, type Kn
  * - „schwer“ probiert alle 32 Möglichkeiten zu halten und schätzt per Stichprobe, welche
  *   nach den restlichen Würfen den höchsten Wert erwarten lässt.
  */
-export const kniffelBot: BotDefinition<KniffelState, KniffelMove> = {
+export const kniffelBot: BotDefinition<KniffelState, KniffelMove, KniffelView> = {
   id: 'kniffel',
   name: 'Würfelkönig',
   levels: ['easy', 'medium', 'hard'],
-  chooseMove(ctx: BotContext<KniffelState, KniffelMove, KniffelState>): KniffelMove {
+  chooseMove(ctx: BotContext<KniffelState, KniffelMove, KniffelView>): KniffelMove {
     const { view, rng, level } = ctx;
+    // Eine Aufgabe holt sich der Bot, wenn seine Würfe aufgebraucht sind.
+    const own = view.charge?.seats[view.turn];
+    if (own?.current) return { type: 'chargeBot', skill: level };
+    if (own && own.left > 0 && view.dice && view.rollsLeft === 0) return { type: 'charge', level: level !== 'easy' && view.charge!.levels.includes('knifflig') ? 'knifflig' : view.charge!.levels[0]! };
     const moves = ctx.module.legalMoves(view, ctx.seat);
     if (moves.length === 0) throw new Error('Kein Zug');
     const sheet = view.sheets[view.turn]!;

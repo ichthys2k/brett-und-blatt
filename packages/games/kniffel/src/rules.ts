@@ -1,4 +1,4 @@
-import { Rng, sameValue, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { applyCharge, buildRecharge, chargeMoves, chargeView, isChargeLegal, isChargeMove, newChargeRound, sampleCharge, Rng, sameValue, type Actor, type ChargeMove, type GameEvent, type MoveResult, type Options, type RechargePart, type RechargeView, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
 
 export type DieValue = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -64,9 +64,14 @@ export interface KniffelState {
   sheets: PlayerSheet[];
   finished: boolean;
   rng: RngState;
+  /** Aufgaben für einen zusätzlichen Wurf (`recharge.ts`); fehlt ohne die Einstellung. */
+  learn?: RechargePart;
 }
 
+export type KniffelView = Omit<KniffelState, 'learn'> & { charge?: RechargeView };
+
 export type KniffelMove =
+  | ChargeMove
   | { type: 'roll' }
   | { type: 'hold'; index: number }
   | { type: 'unhold'; index: number }
@@ -166,9 +171,11 @@ function isSheetComplete(sheet: PlayerSheet): boolean {
   return ALL_CATEGORIES.every((cat) => typeof sheet.scores[cat] === 'number');
 }
 
-export function setup(seats: number, _options: Options, seed: string): KniffelState {
+export function setup(seats: number, options: Options, seed: string): KniffelState {
   const s = Math.max(1, Math.min(6, seats));
+  const learn = options.aufgaben === 'an' ? buildRecharge(options, 'stoff', s, seed) : undefined;
   return {
+    ...(learn ? { learn } : {}),
     seats: s,
     turn: 0,
     phase: 'roll',
@@ -197,6 +204,11 @@ function rollDiceValues(rngState: RngState): { values: [DieValue, DieValue, DieV
 export function legalMoves(state: KniffelState, actor: Actor): KniffelMove[] {
   if (state.finished) return [];
   if (actor !== state.turn || result(state)) return [];
+  const moves = diceMoves(state);
+  return state.learn ? [...moves, ...chargeMoves(state.learn, state.turn)] : moves;
+}
+
+function diceMoves(state: KniffelState): KniffelMove[] {
   const moves: KniffelMove[] = [];
   if (state.phase === 'roll' && state.rollsLeft > 0) {
     moves.push({ type: 'roll' });
@@ -234,6 +246,17 @@ export function applyMove(state: KniffelState, actor: Actor, move: KniffelMove):
   if (state.finished || result(state)) throw new Error('Spiel ist beendet.');
   if (actor !== state.turn) throw new Error('Du bist nicht am Zug.');
   const events: GameEvent[] = [];
+
+  if (isChargeMove(move)) {
+    if (!state.learn || !isChargeLegal(state.learn, state.turn, move)) throw new Error('Diese Aufgabe gibt es jetzt nicht.');
+    const learn = structuredClone(state.learn);
+    const { gain } = applyCharge(learn, state.turn, move);
+    if (!gain) return { state: { ...state, learn }, events };
+    // Ein zusätzlicher Wurf je Zug, egal wie schwer die Aufgabe war.
+    learn.seats[state.turn]!.left = 0;
+    events.push({ type: 'studied', seat: state.turn });
+    return { state: { ...state, learn, rollsLeft: state.rollsLeft + 1, phase: 'roll' }, events };
+  }
 
   if (move.type === 'roll') {
     if (state.rollsLeft <= 0) throw new Error('Keine Würfe mehr übrig.');
@@ -311,6 +334,12 @@ export function applyMove(state: KniffelState, actor: Actor, move: KniffelMove):
     events.push({ type: 'scored', category: move.category, score, seat: state.turn });
 
     const nextTurn = (state.turn + 1) % state.seats;
+    let learn = state.learn;
+    if (learn) {
+      learn = structuredClone(learn);
+      newChargeRound(learn);
+      state = { ...state, learn };
+    }
     const allComplete = sheets.every((s) => isSheetComplete(s));
     if (allComplete) {
       return {
@@ -362,6 +391,7 @@ export function evaluate(state: KniffelState, seat: SeatId): number {
  * ist aber nach jedem Wurf vor dem letzten erlaubt.
  */
 export function isLegal(state: KniffelState, actor: Actor, move: KniffelMove): boolean {
+  if (isChargeMove(move)) return !!state.learn && !state.finished && actor === state.turn && isChargeLegal(state.learn, state.turn, move);
   if (move.type === 'toggleHold') {
     return (
       actor === state.turn &&
@@ -378,11 +408,13 @@ export function isLegal(state: KniffelState, actor: Actor, move: KniffelMove): b
 }
 
 /** Der Zufallszustand bleibt geheim, sonst ließen sich online die nächsten Würfe ausrechnen. */
-export function playerView(state: KniffelState, _seat: SeatId | 'spectator'): KniffelState {
-  return { ...state, rng: [0, 0, 0, 0] };
+export function playerView(state: KniffelState, _seat: SeatId | 'spectator'): KniffelView {
+  const { learn, ...open } = state;
+  return { ...open, rng: [0, 0, 0, 0], ...(learn ? { charge: chargeView(learn) } : {}) };
 }
 
 /** Für Bots: einen beliebigen neuen Zufallszustand einsetzen. */
-export function sampleHidden(view: KniffelState, _seat: SeatId, rng: Rng): KniffelState {
-  return { ...view, rng: rng.state };
+export function sampleHidden(view: KniffelView, _seat: SeatId, rng: Rng): KniffelState {
+  const { charge, ...open } = view;
+  return { ...open, ...(charge ? { learn: sampleCharge(charge, rng) } : {}), rng: rng.state };
 }

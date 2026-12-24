@@ -36,7 +36,6 @@ import { SeatReactionFigure } from '../components/SeatReactionFigure';
 import type { TablePointers } from '../components/table3d/pointers';
 import { Table3DReactions } from '../components/Table3DReactions';
 import { companionNode, seatFigureSpec, useCompanionsOn, useSeatReactions } from '../lib/companions';
-import { seatMood } from '../lib/moodClips';
 import { Notes } from '../components/Notes';
 import { hasNote, notesKey } from '../lib/notes';
 import { MoveHistory } from '../components/MoveHistory';
@@ -76,7 +75,6 @@ import { TurnAlert } from '../components/TurnAlert';
 import { useGameSounds } from '../lib/useGameSounds';
 import { useSheet } from '../lib/useSheet';
 import { useStammtisch } from '../lib/useStammtisch';
-import { useGameScene } from '../lib/gameScene';
 import { seatIdentity } from '../lib/seatIdentity';
 import { chosenFrame } from '../lib/avatarFrameStore';
 import { crestForRoom } from '../lib/crestText';
@@ -274,7 +272,6 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     autoDeal: soundSettings.chatterAutoDeal ?? false,
     strength: online ? undefined : (ui.figureStrength as ((view: unknown, seat: SeatId) => number | null) | undefined),
   });
-  useGameScene(info.id);
 
   // Uhren prüfen und anzeigen.
   useEffect(() => {
@@ -858,8 +855,6 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         thinking={!concealed && session.isThinking(index) && seat.kind === 'bot'}
         away={session.isAway(index)}
         winner={result?.kind === 'win' && result.winners.includes(index)}
-        // Gefühls-Clip (#1420), sobald die Siegerehrung zu ist: Sieger freuen sich, die anderen sind enttäuscht.
-        mood={result && ceremonyClosed ? seatMood(result, index) : undefined}
         clock={session.timed ? session.clock(index) : null}
         // Im Sitzring bestimmt dessen Stufe die Größe (#494, #548); nur in der Leiste gilt `sideShield`.
         size={around ? undefined : sideShield > 0 ? 'card' : 'compact'}
@@ -1073,7 +1068,6 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       data-around={around || undefined}
       className={`kns-table flex ${online?.display ? 'h-full' : 'h-dvh'} flex-col pt-[env(safe-area-inset-top)] ${fullBleed || collapsedSide ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[max(env(safe-area-inset-bottom),0.75rem)]'} side:pl-[env(safe-area-inset-left)] side:pr-[env(safe-area-inset-right)] ${around || collapsedTop ? '' : 'side:flex-row'}`}
     >
-      <div className="kns-scene" aria-hidden="true" />
       {systemOpen && (
         <SystemMenu
           inGame

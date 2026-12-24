@@ -13,6 +13,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { MOTIVE } from './sticker-motive.mjs';
+import { STICKER_SPRITE } from '../../packages/ui/src/icons/stickerSprite.ts';
+import { leseKatalog, zeichenListe } from './bauen.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ziel = join(root, 'apps/web/src/assets/schrift');
@@ -81,7 +83,27 @@ export const STICKER = {
 };
 
 /** Ein Aufkleber als SVG mit weißem Rand, 128 px groß. */
-export const stickerSvg = (body) =>
+export /*
+ * Alle übrigen Zeichen der Strich-Schrift bekommen die Aufkleber-Fassung ihres Symbols (`stickerSprite.ts`, wie in
+ * `stickerLook.ts`). Ausgenommen sind Zeichen, die Spiele als Figuren, Kartenfarben oder Platzmarken benutzen.
+ */
+const SPIELZEICHEN = (p) => (p >= 0x2654 && p <= 0x2667) || (p >= 0x25a0 && p <= 0x25ff && p !== 0x25b6 && p !== 0x25c0) || p === 0x2b1b || p === 0x2b1c;
+const gruppe = (formen, fill, stroke, breite) => (formen ? `<g fill="${fill}" stroke="${stroke}" stroke-width="${breite}">${formen}</g>` : '');
+const symbol = ([color, fills, lines, dots]) => {
+  const inhalt =
+    !fills && !dots
+      ? gruppe(lines, 'none', INK, 4.2) + gruppe(lines, 'none', color, 1.7)
+      : gruppe(fills, color, INK, 1.8) + gruppe(dots, color, INK, 1.8) + gruppe(lines, 'none', INK, 1.8);
+  // Die Symbole liegen auf 24 × 24, die Zeichnungen auf 100 × 100; den weißen Rand setzt `stickerSvg`.
+  return `<g transform="translate(2 2) scale(4)" stroke-linejoin="round" stroke-linecap="round">${inhalt}</g>`;
+};
+const ALLE = { ...STICKER };
+for (const [punkt, name] of zeichenListe(leseKatalog())) {
+  const zeichen = String.fromCodePoint(punkt);
+  if (!ALLE[zeichen] && STICKER_SPRITE[name] && !SPIELZEICHEN(punkt)) ALLE[zeichen] = symbol(STICKER_SPRITE[name]);
+}
+
+const stickerSvg = (body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 120 120" width="128" height="128"><filter id="rand" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="6"/><feFlood flood-color="#ffffff"/><feComposite operator="in" in2="SourceAlpha" result="w"/><feMorphology in="SourceAlpha" operator="dilate" radius="6" result="d"/><feFlood flood-color="#ffffff"/><feComposite operator="in" in2="d" result="weiss"/><feDropShadow in="weiss" dx="0" dy="1.5" stdDeviation="1.5" flood-opacity="0.35"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#rand)">${body}</g></svg>`;
 
 const arbeit = join(tmpdir(), `bub-sticker-${process.pid}`);
@@ -92,7 +114,7 @@ const page = await browser.newPage({ viewport: { width: 128, height: 128 } });
 const bogen = process.argv.indexOf('--kontaktbogen');
 const punkte = [];
 const dateien = [];
-for (const [zeichen, body] of Object.entries(STICKER)) {
+for (const [zeichen, body] of Object.entries(ALLE)) {
   const punkt = zeichen.codePointAt(0);
   await page.setContent(`<body style="margin:0">${stickerSvg(body)}</body>`);
   const png = (await page.screenshot({ omitBackground: true })).toString('base64');
@@ -103,7 +125,7 @@ for (const [zeichen, body] of Object.entries(STICKER)) {
 }
 if (bogen > 0) {
   await page.setViewportSize({ width: 900, height: 420 });
-  await page.setContent(`<body style="margin:12px;background:#f3efe6;display:flex;flex-wrap:wrap;gap:8px">${Object.values(STICKER).map((b) => stickerSvg(b).replace('width="128" height="128"', 'width="88" height="88"').replace('id="rand"', 'id="rand"')).join('')}</body>`);
+  await page.setContent(`<body style="margin:12px;background:#f3efe6;display:flex;flex-wrap:wrap;gap:8px">${Object.values(ALLE).map((b) => stickerSvg(b).replace('width="128" height="128"', 'width="88" height="88"').replace('id="rand"', 'id="rand"')).join('')}</body>`);
   await page.screenshot({ path: process.argv[bogen + 1] });
 }
 await browser.close();

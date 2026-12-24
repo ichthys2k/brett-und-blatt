@@ -12,7 +12,7 @@ import {
   type MarketStallsMove,
   type MarketStallsState,
 } from '../rules';
-import { standImage, wareImage } from './bilder';
+import { wareImage } from './bilder';
 import './styles.css';
 
 const WARE_NAMES = ['Brot', 'Käse', 'Äpfel', 'Fisch'];
@@ -42,7 +42,6 @@ function WareCard({ card }: { card: number }) {
     <div className={`mst-card mst-w-${wareOf(card)}`} aria-label={cardLabel(card)} {...inspect}>
       <span className="mst-card-number">{card}</span>
       <span className="mst-card-icon" aria-hidden="true">
-        {image && <img className="mst-ware-img" src={image} alt="" draggable={false} />}
         <span className="mst-ware-emoji">{WARE_ICONS[wareOf(card)]}</span>
       </span>
       <span className="mst-card-stars" aria-hidden="true">
@@ -160,7 +159,6 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, table }: Boa
               className={`mst-stand ${target ? 'mst-stand-target' : ''} ${takes > 0 ? 'mst-stand-take' : ''} ${hintStand === index && !hintFront ? 'mst-stand-hint' : ''}`}
               aria-label={`Stand ${index + 1}: ${stand.length === 0 ? 'leer' : stand.map(cardLabel).join('; ')}${takes > 0 ? `. Du nimmst ${takes} Karten` : target ? '. Hier anlegen' : ''}`}
             >
-              {standImage(index) && <img className="mst-stand-art" src={standImage(index)} alt="" aria-hidden="true" draggable={false} />}
               {Array.from({ length: STAND_CAPACITY }, (_, slot) => {
                 const card = stand[slot];
                 return card !== undefined ? (

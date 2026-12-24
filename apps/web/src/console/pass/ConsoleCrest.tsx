@@ -135,7 +135,7 @@ export function ConsoleCrest({ name, onClose }: { name: string; onClose: () => v
                   setAnimals(false);
                 }}
               >
-                <Avatar value={emoji} animated />
+                <Avatar value={emoji} />
               </button>
             ))}
           </div>

@@ -20,8 +20,6 @@ export {
   frameScale,
   isAvatarFrame,
   renderAvatar,
-  renderAvatarMood,
-  setAvatarMoodRenderer,
   setAvatarImageResolver,
   setAvatarRenderer,
   setFrameImageResolver,
@@ -232,6 +230,7 @@ export { MoveCarouselBar, type MoveCarouselBarProps } from './input/MoveCarousel
 export * from './konsole';
 export * from './RoundSeries';
 export { ChargeBody, type ChargeBodyProps } from './learn/ChargeBody';
+export { ChargeDialog } from './learn/ChargeDialog';
 export { withQuizUi, QuizDock, QuizPanel, feedbackTexts } from './packs/withQuizUi';
 export * from './icons';
 export { figureReduced, setFigureCalm } from './figure/calm';

@@ -49,10 +49,10 @@ Zeilenhöhe 1,3 für Überschriften, 1,45 für Fließtext. Namen auf Kacheln ste
 
 ## 3. Farben und Schrift
 
-- **Nur die vorhandenen Variablen:** `--color-bg` (Grund), `--color-surface` (Kacheln, Felder), `--color-ink` (Text), `--color-muted` (Nebentext), `--color-line` (Ränder), `--color-accent` und `--color-accent-ink` (Fokus, Hauptaktion), `--color-warning` (Stern), `--color-danger` (Verwerfen). Keine neuen Farbwerte in `console.css`. Damit folgen hell, dunkel, „Schlicht“, „Taverne“ und erhöhter Kontrast von selbst.
-- **Schrift:** die der App (`--font-sans`). Nur der Schriftzug „Brett & Blatt“ in der Kopfleiste trägt in „Taverne“ die Zierschrift der Startseite.
+- **Nur die vorhandenen Variablen:** `--color-bg` (Grund), `--color-surface` (Kacheln, Felder), `--color-ink` (Text), `--color-muted` (Nebentext), `--color-line` (Ränder), `--color-accent` und `--color-accent-ink` (Fokus, Hauptaktion), `--color-warning` (Stern), `--color-danger` (Verwerfen). Keine neuen Farbwerte in `console.css`. Damit folgen hell, dunkel, „Schlicht“, „Sticker“ und erhöhter Kontrast von selbst.
+- **Schrift:** die der App (`--font-sans`).
 - **Kontrast:** Text auf Bildern steht immer auf einem dunklen Verlauf (unten mindestens 60 % Schwarz), nie direkt auf der Kulisse.
-- **Gemalte Bilder** nur im Aussehen „Taverne“: Kulisse als Kachelhintergrund (zusätzlich nur, wenn „Kulissen der Spiele“ eingeschaltet ist), Wappen als Kachelmitte. In „Schlicht“ und bei erhöhtem Kontrast: Fläche in `--color-surface`, Emoji statt Wappen. In „Sticker“ (23.12.2026, `apps/web/src/sticker.css`): Farbfelder mit dunkler Kontur, Emoji mit weißem Stanzrand.
+- **Kachelbild:** In „Schlicht“ und bei erhöhtem Kontrast Fläche in `--color-surface` und Emoji. In „Sticker“ (23.12.2026, `apps/web/src/sticker.css`): Farbfelder mit dunkler Kontur, Emoji mit weißem Stanzrand.
 - **Bilder nie größer als ihre Datei:** Wappen höchstens 160 × 184 px, Kulissen höchstens 1280 × 720 px (die `@2x`-Fassung nur für Flächen über 1280 px Breite).
 
 ## 4. Fokus und Bewegung
@@ -125,7 +125,7 @@ Regeln dazu:
 - Bedienelemente sind `<button>` oder `<a href>`; sonst `tabIndex={0}`, `role="button"`, `aria-label` und Enter/Leertaste. Dann findet sie die räumliche Navigation von selbst.
 - Keine eigene Pfeiltasten-Logik je Bildschirm. Kurzbefehle über `useInputIntent(handler, 5)`; wer eine Taste verbraucht, gibt `true` zurück.
 - Sichere Ränder beachten: `env(safe-area-inset-*)` zusätzlich zu `--kns-gutter`.
-- Prüfgrößen: 390 × 844, 360 × 640, 768 × 1024 (Hochformat, Abschnitt 9), 844 × 390, 1280 × 800, 1920 × 1080. Jeweils „Taverne“ und „Schlicht“, hell und dunkel.
+- Prüfgrößen: 390 × 844, 360 × 640, 768 × 1024 (Hochformat, Abschnitt 9), 844 × 390, 1280 × 800, 1920 × 1080. Jeweils „Sticker“ und „Schlicht“, hell und dunkel.
 - `node scripts/konsole-gesamtprobe.mjs` (in der CI) ruft alle Reiter in 390 × 844, 844 × 390, 1280 × 800 und 1920 × 1080 mit Controller und Finger auf und meldet zu breite Seiten, Ziele unter 44 px, Bedienelemente ohne Namen, Fokus außerhalb des Sichtbaren und Konsolenfehler.
 
 ---

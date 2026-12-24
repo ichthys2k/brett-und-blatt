@@ -1,6 +1,6 @@
 /**
  * Die Oberfläche von Rübenacker: ein Weg, der sich als Spirale um den Rübenhügel windet, die
- * Riesenrübe in der Mitte. Das Brett liegt in Ebenen übereinander: gemalter Königsgarten, Weg,
+ * Riesenrübe in der Mitte. Das Brett liegt in Ebenen übereinander: Königsgarten, Weg,
  * Trittplatten, die Drehscheibe unter den Lochfeldern (sie dreht sich sichtbar mit der Rübe),
  * Lochränder, Rübe, Deko und Hasen. Im Aussehen „Schlicht“ dieselben Ebenen gezeichnet.
  */
@@ -35,17 +35,17 @@ import {
   type TurnipMove,
   type TurnipState,
 } from '../rules';
-import { brettImage, cardImage, teilImage, type BrettName, type TeilName } from './bilder';
+import { cardImage } from './bilder';
 import './styles.css';
 
 const PLAYERS = [
-  { name: 'Rot', fill: '#DC2626', mark: '●', teil: 'hase-rot' },
-  { name: 'Blau', fill: '#2563EB', mark: '▲', teil: 'hase-blau' },
-  { name: 'Grün', fill: '#16A34A', mark: '■', teil: 'hase-gruen' },
-  { name: 'Gelb', fill: '#CA8A04', mark: '★', teil: 'hase-gelb' },
-  { name: 'Lila', fill: '#9333EA', mark: '◆', teil: 'hase-lila' },
-  { name: 'Türkis', fill: '#0D9488', mark: '✚', teil: 'hase-tuerkis' },
-] as const satisfies readonly { name: string; fill: string; mark: string; teil: TeilName }[];
+  { name: 'Rot', fill: '#DC2626', mark: '●' },
+  { name: 'Blau', fill: '#2563EB', mark: '▲' },
+  { name: 'Grün', fill: '#16A34A', mark: '■' },
+  { name: 'Gelb', fill: '#CA8A04', mark: '★' },
+  { name: 'Lila', fill: '#9333EA', mark: '◆' },
+  { name: 'Türkis', fill: '#0D9488', mark: '✚' },
+] as const satisfies readonly { name: string; fill: string; mark: string }[];
 
 /** Halbmesser eines Feldes im Zeichenraum. */
 const FIELD_R = 31;
@@ -54,18 +54,6 @@ const DISC_R = 345;
 const STEP_DEG = 360 / DISC_STEPS;
 const HOLES = new Set<number>(HOLE_FIELDS);
 const FENCES = new Set<number>(FENCE_POSTS.filter((f) => f !== MEADOW));
-
-/** Gemaltes Teil (nur Taverne-Aussehen, CSS in styles.css); die gezeichnete Form dahinter bleibt als Rückfall. */
-function Art({ name, x, y, size }: { name: TeilName; x: number; y: number; size: number }) {
-  const url = teilImage(name);
-  return url ? <image className="rub-art" href={url} x={x} y={y} width={size} height={size} /> : null;
-}
-
-/** Gemalte Ebene des Bretts, nur im Taverne-Aussehen. */
-function Layer({ name, x, y, w, h = w, className = '' }: { name: BrettName; x: number; y: number; w: number; h?: number; className?: string }) {
-  const url = brettImage(name);
-  return url ? <image className={`rub-art ${className}`} href={url} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid slice" /> : null;
-}
 
 /** Mitte eines Feldes: Wiese, 1 … 26 auf der Spirale, Rübe in der Mitte. */
 function fieldPos(field: number): Point {
@@ -95,16 +83,6 @@ const PATH_D = (() => {
   const pts = [MEADOW_CENTER, { x: FIELD_POINTS[0]!.x, y: FIELD_POINTS[0]!.y + 90 }, ...FIELD_POINTS, HILL_CENTER];
   return pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
 })();
-
-/** Deko am Rand (nur gemalt): Lage und Größe im Zeichenraum. */
-const DECOR: { name: BrettName; x: number; y: number; size: number }[] = [
-  { name: 'vogelscheuche', x: 640, y: 92, size: 120 },
-  { name: 'kohlkopf', x: 74, y: 84, size: 84 },
-  { name: 'giesskanne', x: 78, y: 728, size: 92 },
-  { name: 'schubkarre', x: 636, y: 724, size: 118 },
-  { name: 'blumen', x: 140, y: 830, size: 78 },
-  { name: 'blumen', x: 590, y: 838, size: 70 },
-];
 
 /** Mehrere Hasen auf Wiese oder Rübe nebeneinander. */
 function crowdOffset(index: number, count: number, spread: number): { dx: number; dy: number } {
@@ -143,7 +121,6 @@ function CardFace({ card, view }: { card: Card | null; view: TurnipState }) {
     const label = card === 'mole' ? 'Maulwurf' : 'Rübe drehen';
     return (
       <div className="rub-card rub-card-mole" aria-label={`Karte: ${label}`} {...inspect}>
-        {cardImage(card) && <img className="rub-card-img" src={cardImage(card)} alt="" draggable={false} />}
         <svg viewBox="-30 -30 60 60" aria-hidden="true">
           {card === 'mole' ? <Mole /> : <TurnSign />}
         </svg>
@@ -153,7 +130,6 @@ function CardFace({ card, view }: { card: Card | null; view: TurnipState }) {
   }
   return (
     <div className="rub-card" aria-label={`Karte: ${card}`} {...inspect}>
-      {cardImage(card) && <img className="rub-card-img" src={cardImage(card)} alt="" draggable={false} />}
       <span className="rub-card-number">{card}</span>
       <span className="rub-card-paws" aria-hidden="true">{'🐾'.repeat(card)}</span>
     </div>
@@ -176,7 +152,6 @@ function TurnSign() {
 function Mole() {
   return (
     <g>
-      <Art name="maulwurf" x={-32} y={-34} size={64} />
       <g className="rub-shape">
         <ellipse cx="0" cy="8" rx="20" ry="16" fill="#4b3b33" />
         <circle cx="0" cy="-6" r="14" fill="#5b4a40" />
@@ -218,18 +193,11 @@ function Hare({ seat, pet, motion = PET_STILL }: { seat: SeatId; pet?: FigureSpe
     return (
       <g>
         <image href={paperUri(paperSvg(paperHare(style.fill)))} x="-32" y="-50" width="64" height="66" />
-        <text y="30" className="rub-hare-mark rub-art-mark" fill={style.fill}>
-          {style.mark}
-        </text>
       </g>
     );
   }
   return (
     <g>
-      <Art name={style.teil} x={-36} y={-48} size={72} />
-      <text y="30" className="rub-hare-mark rub-art-mark" fill={style.fill}>
-        {style.mark}
-      </text>
       <g className="rub-shape">
         <ellipse cx="-7" cy="-26" rx="5" ry="13" fill="#f5f5f4" stroke={style.fill} strokeWidth="3" />
         <ellipse cx="7" cy="-26" rx="5" ry="13" fill="#f5f5f4" stroke={style.fill} strokeWidth="3" />
@@ -251,7 +219,6 @@ function Turnip({ spin }: { spin: number | null }) {
     <g transform={`translate(${HILL_CENTER.x} ${HILL_CENTER.y})`} aria-label="Riesenrübe">
       <ellipse className="rub-turnip-shadow" cx="0" cy="30" rx="62" ry="20" />
       <g key={spin ?? 'still'} className={spin !== null ? 'rub-turnip rub-turnip-spin' : 'rub-turnip'}>
-        <Art name="ruebe" x={-78} y={-104} size={156} />
         <g className="rub-shape">
           <path d="M-14 -40 q-18 -26 -6 -38 q8 14 10 30 q4 -22 16 -30 q8 16 -6 38 z" fill="#16a34a" />
           <path d="M-48 -18 q48 -40 96 0 q-8 44 -48 76 q-40 -32 -48 -76 z" fill="#f5f5f4" stroke="#7e22ce" strokeWidth="4" />
@@ -265,7 +232,6 @@ function Turnip({ spin }: { spin: number | null }) {
 /** Ein Lochfeld: Fenster im Weg, durch das man die Drehscheibe sieht. */
 function HoleWindow({ field, turned, clipId, open, hill }: { field: number; turned: number; clipId: string; open: boolean; hill: boolean }) {
   const p = fieldPos(field);
-  const pit = brettImage('loch');
   return (
     <g aria-label={`Feld ${field}, Lochfeld${open ? ': Loch offen!' : ''}`}>
       <clipPath id={clipId}>
@@ -274,21 +240,18 @@ function HoleWindow({ field, turned, clipId, open, hill }: { field: number; turn
       <g clipPath={`url(#${clipId})`}>
         <g className="rub-disc" style={{ transform: `rotate(${turned * STEP_DEG}deg)`, transformOrigin: `${HILL_CENTER.x}px ${HILL_CENTER.y}px` }}>
           <circle className="rub-disc-soil" cx={HILL_CENTER.x} cy={HILL_CENTER.y} r={DISC_R} />
-          <Layer name="scheibe" x={HILL_CENTER.x - DISC_R} y={HILL_CENTER.y - DISC_R} w={DISC_R * 2} />
           {/* Die Öffnungen der Scheibe, die unter diesem Fenster offen sein können. */}
           {openingsOf(field).map((position) => {
             const q = rotateAround(p, -position * STEP_DEG);
             return (
               <g key={position}>
                 <circle className="rub-pit" cx={q.x} cy={q.y} r={FIELD_R - 5} />
-                {pit && <image className="rub-art" href={pit} x={q.x - FIELD_R - 2} y={q.y - FIELD_R - 2} width={(FIELD_R + 2) * 2} height={(FIELD_R + 2) * 2} />}
               </g>
             );
           })}
         </g>
       </g>
       <circle className={`rub-rim${hill ? ' rub-field-hill' : ''}`} cx={p.x} cy={p.y} r={FIELD_R} />
-      <Layer name="lochrand" x={p.x - FIELD_R - 9} y={p.y - FIELD_R - 9} w={(FIELD_R + 9) * 2} className="rub-rim-art" />
     </g>
   );
 }
@@ -418,13 +381,8 @@ function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames, 
               <circle className="rub-hill" cx={HILL_CENTER.x} cy={HILL_CENTER.y} r="330" />
               <circle className="rub-hill rub-hill-top" cx={HILL_CENTER.x} cy={HILL_CENTER.y} r="150" />
               <ellipse className="rub-meadow" cx={MEADOW_CENTER.x} cy={MEADOW_CENTER.y + 20} rx="330" ry="62" />
-              <Layer name="acker" x={6} y={6} w={BOARD_WIDTH - 12} h={BOARD_HEIGHT - 12} className="rub-garden-art" />
             </g>
             <rect className="rub-frame" x="6" y="6" width={BOARD_WIDTH - 12} height={BOARD_HEIGHT - 12} rx="34" />
-            {/* Ebene 2: Deko am Rand */}
-            {DECOR.map((d, i) => (
-              <Layer key={i} name={d.name} x={d.x - d.size / 2} y={d.y - d.size / 2} w={d.size} className="rub-decor" />
-            ))}
             {/* Ebene 3: der Weg */}
             <path className="rub-path rub-path-edge" d={PATH_D} />
             <path className="rub-path" d={PATH_D} />
@@ -437,7 +395,6 @@ function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames, 
                 <g key={field}>
                   {!turnMode && FENCES.has(field) && (
                     <g className="rub-fence" transform={`translate(${outward(p, 46).x} ${outward(p, 46).y - 18})`} aria-label="Zaunpfahl">
-                      <Art name="zaunpfahl" x={-26} y={-24} size={52} />
                       <g className="rub-shape">
                         <rect x="-5" y="-6" width="10" height="38" rx="2" />
                         <path d="M-5 -6 l5 -8 l5 8 z" />
@@ -449,13 +406,11 @@ function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames, 
                   ) : (
                     <g>
                       <circle className="rub-field" cx={p.x} cy={p.y} r={FIELD_R} />
-                      <Layer name="feld" x={p.x - FIELD_R - 10} y={p.y - FIELD_R - 10} w={(FIELD_R + 10) * 2} className="rub-field-art" />
                     </g>
                   )}
                   {open.has(field) && <circle className="rub-open-ring" cx={p.x} cy={p.y} r={FIELD_R + 3} />}
                   {field === hill && (
                     <g className="rub-mound" aria-label="Erdhügel: hier taucht der Maulwurf als Nächstes auf">
-                      <Art name="erdhuegel" x={p.x - 40} y={p.y - 34} size={80} />
                       <g className="rub-shape">
                         <path d={`M${p.x - 36} ${p.y + 30} q36 -52 72 0 z`} />
                       </g>

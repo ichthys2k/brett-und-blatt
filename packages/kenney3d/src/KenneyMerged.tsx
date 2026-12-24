@@ -22,6 +22,7 @@ import {
   type Material,
   type Texture,
 } from 'three';
+import { mitBodenDetail } from './bodenDetail';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
@@ -237,12 +238,17 @@ export interface KenneyMergedProps {
   onReady?: (info: { cells: number; triangles: number }) => void;
   /** Konturen um ausgewählte Teile (ein weiterer Zeichenaufruf je Zelle). Muss stabil bleiben (außerhalb der Komponente anlegen). */
   outline?: KenneyOutline;
+  /** Pflaster, Gras und Korn auf den Flächen (`mitBodenDetail`); in VR weglassen. */
+  detail?: boolean;
 }
 
 /** Zeichnet viele feste Kenney-Teile, je Rasterzelle ein Netz mit einem gemeinsamen Material. */
-export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline }: KenneyMergedProps) {
+export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline, detail = false }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
-  const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), []);
+  const material = useMemo(() => {
+    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+    return detail ? mitBodenDetail(m) : m;
+  }, [detail]);
   // Fertige Netze je Zelle: ändert sich nur wenig (gemeinsames Bauen), werden nur die betroffenen Zellen neu gebaut.
   const netze = useRef(new Map<string, { sig: string; geo: NonNullable<ReturnType<typeof mergeCell>> }>());
   useEffect(

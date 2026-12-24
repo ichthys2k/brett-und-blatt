@@ -15,20 +15,6 @@ export function renderAvatar(avatar: string): ReactNode {
 }
 
 /**
- * Bewegter Clip über einem Avatar: im Spielverlauf die ruhige Tier-Schleife (#1395), nach Partieende ggf. ein
- * Gefühls-Clip (#1420). Die Web-App meldet hier, wie er gezeichnet wird; ohne Anmeldung oder Clip bleibt das Standbild.
- */
-let moodRenderer: ((avatar: string, mood: string | undefined) => ReactNode) | null = null;
-
-export function setAvatarMoodRenderer(next: ((avatar: string, mood: string | undefined) => ReactNode) | null): void {
-  moodRenderer = next;
-}
-
-export function renderAvatarMood(avatar: string, mood: string | undefined): ReactNode {
-  return moodRenderer && avatar ? moodRenderer(avatar, mood) : null;
-}
-
-/**
  * Bild zu einem Avatar für die Großansicht des Spielerchips (#422). Die Web-App meldet hier ihre gemalten
  * Avatare an; ohne Bild bleibt der Chip ohne Großansicht.
  */

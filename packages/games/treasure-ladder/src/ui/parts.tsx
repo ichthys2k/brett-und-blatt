@@ -2,7 +2,6 @@ import { useState, type CSSProperties } from 'react';
 import { useInspect, useInspectProps } from '@brett-und-blatt/ui';
 import { OPTION_LETTERS } from '../describe';
 import { PRIZES, formatTaler, safeStages, type LadderOutcome, type LadderPhase, type LadderVariant, type Lifeline } from '../rules';
-import { paintImage } from './bilder';
 
 export const LIFELINE_ICONS: Record<Lifeline, string> = {
   fifty: '½',
@@ -14,10 +13,8 @@ export const LIFELINE_ICONS: Record<Lifeline, string> = {
 /** Die Leiter: Stufe 15 oben, Sicherheitsstufen hervorgehoben, die aktuelle Stufe leuchtet. */
 export function Ladder({ variant, stage, phase, outcome }: { variant: LadderVariant; stage: number; phase: LadderPhase; outcome: LadderOutcome | null }) {
   const safe = safeStages(variant);
-  const tower = paintImage('turm');
-  const lock = paintImage('sicherheit');
   return (
-    <ol className="sl-ladder" aria-label="Leiter der Goldtaler" reversed style={{ '--sl-turm': tower ? `url(${tower})` : 'none' } as CSSProperties}>
+    <ol className="sl-ladder" aria-label="Leiter der Goldtaler" reversed>
       {PRIZES.map((prize, index) => {
         const rung = index + 1;
         const reached = rung < stage || (rung === stage && phase !== 'question' && outcome !== 'lost' && outcome !== 'quit');
@@ -32,7 +29,6 @@ export function Ladder({ variant, stage, phase, outcome }: { variant: LadderVari
             style={{ '--sl-i': rung } as CSSProperties}
           >
             <span className="sl-rung-stage">
-              {lock && safe.includes(rung) && <img className="sl-art sl-rung-lock" src={lock} alt="" draggable={false} />}
               {rung}
             </span>
             <span className="sl-rung-prize">{formatTaler(prize)}</span>
