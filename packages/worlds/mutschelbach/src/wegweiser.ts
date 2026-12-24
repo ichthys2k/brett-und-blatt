@@ -1,12 +1,12 @@
 import type { MapIconId } from '@brett-und-blatt/hud/light';
 import { bauSperren } from './bausperren';
-import { GOLFPARK } from './golf/sperre';
 import type { Kollision } from './kollision';
-import { ORTE } from './orte';
+import { kartenEintraege } from './karte/namen';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import type { Schild } from './schilder';
 import { STADT_R, type Blocker, type WeltTeil } from './spec';
 import { STADTTEILE } from './stadtteile';
+import type { Welt } from './welt';
 
 /*
  * Wegweiser der Stadt (Etappe 1 des Wegweiser-Plans): Pfosten mit zugespitzten Brettern, die in Richtung Ziel zeigen.
@@ -24,25 +24,36 @@ export interface WegZiel {
   farbe: string;
 }
 
-const mitte = (a: number, b: number) => (a + b) / 2;
-const VIERTEL_ZEICHEN: Record<string, MapIconId> = { markt: 'haus', brettgasse: 'tisch', abenteuer: 'portal', gelehrte: 'stern', kirche: 'flagge' };
-const ORT_ZIELE: Record<string, MapIconId> = { 'ort-rathaus': 'haus', 'ort-laden': 'herz', 'portal-bibliothek': 'ort' };
-const LAND_ZEICHEN: Record<string, MapIconId> = { 'echaz-auen': 'tropfen', buchenwald: 'baum', sonnensteine: 'berg', streuobstwiese: 'baum', achalm: 'berg', savanne: 'tier' };
+/** Zeichen für Einträge der Karte, die dort nur als Schrift stehen (Länder und Viertel), und eigene für ein paar Orte. */
+const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
+  'viertel-markt': ['haus'],
+  'viertel-brettgasse': ['tisch'],
+  'viertel-abenteuer': ['portal'],
+  'viertel-gelehrte': ['stern'],
+  'viertel-kirche': ['flagge'],
+  'ort-rathaus': ['haus', '#d9a441'],
+  'ort-laden': ['herz', '#d9a441'],
+  'portal-bibliothek': ['ort', '#d9a441'],
+  'land-echaz-auen': ['tropfen'],
+  'land-buchenwald': ['baum'],
+  'land-sonnensteine': ['berg'],
+  'land-streuobstwiese': ['baum'],
+  'land-achalm': ['berg'],
+  'land-savanne': ['tier'],
+  minigolf: ['flagge'],
+};
 
-/** Alle Ziele, auf die ein Wegweiser zeigen kann. */
-export function wegZiele(): WegZiel[] {
-  const viertel = STADTTEILE.map((s) => ({
-    id: s.id,
-    name: s.name,
-    x: s.id === 'markt' ? 0 : mitte(s.x0, s.x1),
-    z: s.id === 'markt' ? 0 : mitte(s.z0, s.z1),
-    zeichen: VIERTEL_ZEICHEN[s.id]!,
-    farbe: s.farbe,
-  }));
-  const orte = ORTE.filter((o) => o.id in ORT_ZIELE).map((o) => ({ id: o.id, name: o.name, x: o.x, z: o.z, zeichen: ORT_ZIELE[o.id]!, farbe: '#d9a441' }));
-  const land = LANDSCHAFTSZIELE.map((l) => ({ id: l.id, name: l.name, x: l.plaetze[0]![0], z: l.plaetze[0]![1], zeichen: LAND_ZEICHEN[l.id] ?? 'flagge', farbe: l.farbe }));
-  const golf = { id: 'minigolf-park', name: 'Minigolf-Park', x: mitte(GOLFPARK.x0, GOLFPARK.x1), z: mitte(GOLFPARK.z0, GOLFPARK.z1), zeichen: 'flagge' as const, farbe: '#46a34a' };
-  return [...viertel, ...orte, ...land, golf];
+const landFarbe = (id: string): string | undefined => LANDSCHAFTSZIELE.find((l) => `land-${l.id}` === id)?.farbe;
+
+/** Alle Ziele, auf die Wegweiser zeigen: die Einträge der Karte, damit Name und Lage überall gleich sind. */
+export function wegZiele(welt: Welt): WegZiel[] {
+  return kartenEintraege(welt).flatMap((e) => {
+    const eigen = ZEICHEN[e.id];
+    if (!eigen) return [];
+    const viertel = e.art === 'viertel' ? STADTTEILE.find((s) => `viertel-${s.id}` === e.id) : undefined;
+    // Der Markt liegt auf der Stadtmitte, sein Rechteck auch.
+    return [{ id: e.id, name: e.name, x: e.x, z: e.z, zeichen: eigen[0], farbe: eigen[1] ?? viertel?.farbe ?? landFarbe(e.id) ?? e.farbe ?? '#2f8a4c' }];
+  });
 }
 
 export interface Pfosten {
@@ -55,14 +66,14 @@ export interface Pfosten {
 }
 
 export const PFOSTEN: readonly Pfosten[] = [
-  { id: 'markt', x: 2, z: -9.2, ziele: ['brettgasse', 'kirche', 'abenteuer', 'gelehrte', 'ort-rathaus'] },
-  { id: 'nord', x: 2.8, z: -34, ziele: ['brettgasse', 'kirche', 'markt', 'minigolf-park', 'buchenwald'] },
-  { id: 'sued', x: -2.8, z: 30, ziele: ['abenteuer', 'gelehrte', 'markt', 'portal-bibliothek', 'echaz-auen'] },
-  { id: 'ost', x: 30, z: 2.8, ziele: ['abenteuer', 'kirche', 'markt', 'ort-laden', 'streuobstwiese'] },
-  { id: 'west', x: -30, z: -2.8, ziele: ['brettgasse', 'gelehrte', 'markt', 'sonnensteine'] },
-  { id: 'nordtor', x: 4.8, z: -65, ziele: ['markt', 'minigolf-park', 'buchenwald', 'achalm'] },
-  { id: 'suedtor', x: -4.8, z: 65, ziele: ['markt', 'echaz-auen', 'sonnensteine', 'savanne'] },
-  { id: 'gartentor', x: 65, z: 4.8, ziele: ['markt', 'streuobstwiese', 'achalm'] },
+  { id: 'markt', x: 2, z: -9.2, ziele: ['viertel-brettgasse', 'viertel-kirche', 'viertel-abenteuer', 'viertel-gelehrte', 'ort-rathaus'] },
+  { id: 'nord', x: 2.8, z: -34, ziele: ['viertel-brettgasse', 'viertel-kirche', 'viertel-markt', 'minigolf', 'land-buchenwald'] },
+  { id: 'sued', x: -2.8, z: 30, ziele: ['viertel-abenteuer', 'viertel-gelehrte', 'viertel-markt', 'portal-bibliothek', 'land-echaz-auen'] },
+  { id: 'ost', x: 30, z: 2.8, ziele: ['viertel-abenteuer', 'viertel-kirche', 'viertel-markt', 'ort-laden', 'land-streuobstwiese'] },
+  { id: 'west', x: -30, z: -2.8, ziele: ['viertel-brettgasse', 'viertel-gelehrte', 'viertel-markt', 'land-sonnensteine'] },
+  { id: 'nordtor', x: 4.8, z: -65, ziele: ['viertel-markt', 'minigolf', 'land-buchenwald', 'land-achalm'] },
+  { id: 'suedtor', x: -4.8, z: 65, ziele: ['viertel-markt', 'land-echaz-auen', 'land-sonnensteine', 'land-savanne'] },
+  { id: 'gartentor', x: 65, z: 4.8, ziele: ['viertel-markt', 'land-streuobstwiese', 'land-achalm'] },
 ];
 
 export const SUCHE = 6;
@@ -115,8 +126,8 @@ export const BRETT = { lang: 2.8, hoch: 0.6, abstand: 0.66, unten: 2.5, ansatz: 
 const PFOSTEN_HALB = 0.14;
 
 /** Bretter und Pfosten als Schilder für die Bühne, dazu die Blocker der Pfosten. */
-export function baueWegweiser(welt: PfostenWelt, hoeheAn: (x: number, z: number) => number): { schilder: Schild[]; blocker: Blocker[] } {
-  const ziele = new Map(wegZiele().map((z) => [z.id, z]));
+export function baueWegweiser(welt: Welt, hoeheAn: (x: number, z: number) => number): { schilder: Schild[]; blocker: Blocker[] } {
+  const ziele = new Map(wegZiele(welt).map((z) => [z.id, z]));
   const schilder: Schild[] = [];
   const blocker: Blocker[] = [];
   for (const p of PFOSTEN) {
@@ -156,4 +167,17 @@ export function baueWegweiser(welt: PfostenWelt, hoeheAn: (x: number, z: number)
     blocker.push({ x0: x - 0.2, z0: z - 0.2, x1: x + 0.2, z1: z + 0.2, from: 'wegweiser', y0: y - 0.5, y1: y + hoehe });
   }
   return { schilder, blocker };
+}
+
+/** So nah am Pfosten darf man ihn benutzen. */
+export const PFOSTEN_NAH = 2.6;
+
+/** Der Wegweiser in Reichweite, oder `null`. */
+export function pfostenBei(welt: Pick<Welt, 'wegweiser'>, x: number, z: number): Pfosten | null {
+  return (
+    PFOSTEN.find((p) => {
+      const stand = welt.wegweiser?.find((s) => s.id === `pfosten-${p.id}-0`)?.boden;
+      return stand && Math.hypot(stand[0] - x, stand[1] - z) < PFOSTEN_NAH;
+    }) ?? null
+  );
 }

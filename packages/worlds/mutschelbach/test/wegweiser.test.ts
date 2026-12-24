@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BRETT, PFOSTEN, baueWegweiser, holeSpielWelt, wegZiele, zeigtAuf } from '../src';
+import { BRETT, PFOSTEN, holeSpielWelt, pfostenBei, wegZiele, zeigtAuf } from '../src';
 
 const welt = holeSpielWelt();
 
 describe('Wegweiser', () => {
-  const namen = new Set(wegZiele().map((z) => z.id));
+  const namen = new Set(wegZiele(welt).map((z) => z.id));
 
   it('kennt jedes genannte Ziel und hängt höchstens fünf Bretter je Pfosten', () => {
     for (const p of PFOSTEN) {
@@ -36,5 +36,13 @@ describe('Wegweiser', () => {
   it('bleibt unter dem Dreiecksbudget der VR', () => {
     const dreiecke = welt.wegweiser!.reduce((n, s) => n + (s.pfeil ? 6 : 2), 0);
     expect(dreiecke).toBeLessThanOrEqual(1000);
+  });
+});
+
+describe('Ziel am Wegweiser', () => {
+  it('findet den Pfosten nur in Reichweite', () => {
+    const [x, z] = welt.wegweiser!.find((s) => s.id === 'pfosten-markt-0')!.boden!;
+    expect(pfostenBei(welt, x + 1, z)?.id).toBe('markt');
+    expect(pfostenBei(welt, x + 6, z)).toBeNull();
   });
 });
