@@ -1,9 +1,9 @@
 /*
  * Kachelspeicher der Karte: Stufen von der ganzen Welt bis zum Boden, je Kachel 128 Punkte. Fehlende Kacheln entstehen
- * nach und nach (eine je Durchgang, die zuletzt gewünschten zuerst), bis dahin steht die gröbere Stufe an ihrer Stelle.
+ * nach und nach (in Teilschritten, die zuletzt gewünschten zuerst), bis dahin steht die gröbere Stufe an ihrer Stelle.
  */
 import type { Welt } from '../welt';
-import { maleKachel } from './malen';
+import { kachelSchritte } from './malen';
 import { KartenObjekte } from './objekte';
 import type { KartenStil } from './stil';
 
@@ -40,6 +40,7 @@ export class KartenKacheln {
   private readonly horcher = new Set<() => void>();
   private objekte: KartenObjekte | null = null;
   private zeitgeber = 0;
+  private arbeit: { key: string; canvas: HTMLCanvasElement; schritte: Generator<void, void> } | null = null;
 
   constructor(
     private readonly welt: Welt,
@@ -55,35 +56,45 @@ export class KartenKacheln {
         clearTimeout(this.zeitgeber);
         this.zeitgeber = 0;
         this.wartend.clear();
+        this.arbeit = null;
       }
     };
   }
 
-  private male({ stufe, ix, iz }: Wunsch): HTMLCanvasElement {
+  private beginne(key: string, { stufe, ix, iz }: Wunsch): NonNullable<KartenKacheln['arbeit']> {
     const mpp = STUFEN_MPP[stufe]!;
     const kante = KACHEL_PUNKTE * mpp;
     const canvas = document.createElement('canvas');
     this.objekte ??= new KartenObjekte(this.welt);
-    maleKachel(canvas, this.welt.relief, this.objekte, { x0: ix * kante, z0: iz * kante, mpp, breite: KACHEL_PUNKTE, hoehe: KACHEL_PUNKTE }, this.stil);
-    return canvas;
+    const schritte = kachelSchritte(canvas, this.welt.relief, this.objekte, { x0: ix * kante, z0: iz * kante, mpp, breite: KACHEL_PUNKTE, hoehe: KACHEL_PUNKTE }, this.stil);
+    return { key, canvas, schritte };
   }
 
   private plane(): void {
-    if (this.zeitgeber || this.wartend.size === 0 || this.horcher.size === 0) return;
+    if (this.zeitgeber || (this.wartend.size === 0 && !this.arbeit) || this.horcher.size === 0) return;
     this.zeitgeber = window.setTimeout(() => {
       this.zeitgeber = 0;
       const start = performance.now();
-      // Mehrere je Durchgang, solange es flüssig bleibt.
-      for (const [key, w] of this.wartend) {
-        this.wartend.delete(key);
-        this.kacheln.set(key, this.male(w));
-        if (performance.now() - start > 12) break;
-      }
+      // Teilschritte, solange es flüssig bleibt; eine angefangene Kachel wird zuerst fertig.
+      let fertig = false;
+      do {
+        if (!this.arbeit) {
+          const naechste = this.wartend.entries().next().value;
+          if (!naechste) break;
+          this.wartend.delete(naechste[0]);
+          this.arbeit = this.beginne(...naechste);
+        }
+        if (this.arbeit.schritte.next().done) {
+          this.kacheln.set(this.arbeit.key, this.arbeit.canvas);
+          this.arbeit = null;
+          fertig = true;
+        }
+      } while (performance.now() - start < 8);
       for (const alt of this.kacheln.keys()) {
         if (this.kacheln.size <= HOECHSTENS) break;
         if (!alt.startsWith('0:')) this.kacheln.delete(alt);
       }
-      for (const fn of this.horcher) fn();
+      if (fertig) for (const fn of this.horcher) fn();
       this.plane();
     }, 16);
   }
@@ -142,6 +153,7 @@ export class KartenKacheln {
       }
     }
     for (const f of fehlt.sort((a, b) => a.d - b.d)) this.wartend.set(`${f.stufe}:${f.ix}:${f.iz}`, f);
+    if (this.arbeit) this.wartend.delete(this.arbeit.key);
     this.plane();
   }
 }
