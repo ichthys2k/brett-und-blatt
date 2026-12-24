@@ -426,6 +426,8 @@ try {
     const errors = [];
     page3d.on('pageerror', (error) => errors.push(error.message));
     await page3d.addInitScript((game) => localStorage.setItem(`brett-und-blatt:brett-3d:${game}`, '1'), id);
+    // Obstglocke: Die Uhr der Seite ist steuerbar, damit sie im offenen Zugfenster angehalten werden kann (siehe unten).
+    if (id === 'fruit-bell') await page3d.clock.install();
     await page3d.goto(base);
     await startGame(page3d, id);
     // Hot-Seat-Spiele (Wölfe im Schafspelz u. a.) zeigen erst nach „… – zeigen“ den Tisch des Platzes.
@@ -530,20 +532,31 @@ try {
           if ((await moves.allTextContents()).join('|') !== before.join('|')) break;
         }
       }
-      // Obstglocke: Läuten geht nur, solange ein Treffer liegt (etwa 2 s alle 10 bis 20 s, Bots läuten mit). Schließt
-      // das Fenster zwischen Pfeil und Eingabe, ist nichts passiert: auf das nächste Fenster warten und erneut drücken.
-      // Ob wirklich geläutet wurde, sagt nur der Zugzähler: Die Seite ändert sich auch ohne eigenen Zug (Fenster zu,
-      // Bot läutet) und kann danach wieder genauso aussehen wie vorher.
-      if (id === 'fruit-bell') {
-        const deadline = Date.now() + 60_000;
+      // Obstglocke: Läuten geht nur, solange ein Treffer liegt, und die Bots läuten nach ein bis zwei Sekunden. Unter Last
+      // braucht allein „Pfeil, Eingabe“ so lange: Das Fenster war dann wieder zu. Deshalb hält die Probe die Uhr der Seite an
+      // und dreht sie selbst in kleinen Schritten weiter, bis ein Fenster offen ist. Dann steht die Zeit (Takt und Bots
+      // warten), die echten Tasten kommen an. Ob geläutet wurde, sagt nur der Zugzähler: Die Seite ändert sich auch so.
+      if (id === 'fruit-bell' && (await humanMoves()) === humanBefore) {
+        await page3d.clock.pauseAt((await page3d.evaluate(() => Date.now())) + 5_000);
+        const deadline = Date.now() + 90_000;
         while (Date.now() < deadline && (await humanMoves()) === humanBefore) {
-          const open = await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 20_000, polling: 'raf' }).then(() => true, () => false);
-          if (!open) continue;
+          if (/Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(await page3d.locator('body').innerText())) break;
+          if ((await moves.count()) === 0) {
+            await page3d.clock.fastForward(200);
+            await sleep(30);
+            continue;
+          }
           await page3d.locator('.bub-3d-table').focus();
-          await page3d.keyboard.press('ArrowUp');
-          await page3d.keyboard.press('Enter');
-          await sleep(500);
+          // Die 3D-Szene zeichnet getrennt von der Seite und kennt die neue Glocke womöglich noch nicht: mehrmals drücken.
+          for (let k = 0; k < 4 && (await humanMoves()) === humanBefore; k++) {
+            await sleep(300);
+            await page3d.keyboard.press('ArrowUp');
+            await page3d.keyboard.press('Enter');
+          }
+          // Ging nichts, die Lage weiterdrehen statt auf demselben Fenster zu bleiben.
+          if ((await humanMoves()) === humanBefore) await page3d.clock.fastForward(2_000);
         }
+        await page3d.clock.resume();
       }
       await sleep(1300);
       const after = await moves.allTextContents();
