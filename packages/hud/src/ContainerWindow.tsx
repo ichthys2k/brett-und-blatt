@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from
 import { AmountBar } from './AmountBar';
 import { Hotbar } from './Hotbar';
 import { useHud } from './HudRoot';
-import { InventoryGrid } from './InventoryGrid';
+import { InventoryGrid, type InventoryGridProps } from './InventoryGrid';
 import { bindingsFor, defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound } from './light';
 
 /*
@@ -43,6 +43,8 @@ export interface ContainerWindowProps {
   drop?: { label?: string; allowed: (ref: SlotRef) => boolean; run: (ref: SlotRef, count: number) => void };
   /** Meldet einen Satz für die Ansage (Aufnehmen, Ablegen). */
   announce?: (text: string) => void;
+  /** Zustandsbalken in den Plätzen (Abnutzung). */
+  meterOf?: InventoryGridProps['meterOf'];
   /** Weiteres unter den Plätzen (z. B. Basteln bis zum Rezeptbuch in H4). */
   children?: ReactNode;
 }
@@ -70,11 +72,12 @@ function stackAt(containers: ContainerWindowProps['containers'], ref: SlotRef): 
   return containers.find((c) => c.container.id === ref.container)?.container.slots[ref.index] ?? null;
 }
 
-export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, announce, children }: ContainerWindowProps) {
+export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, announce, meterOf, children }: ContainerWindowProps) {
   const hud = useHud();
   const say = announce ?? hud.announce;
   const [tab, setTab] = useState<string>(ALL);
   const [search, setSearch] = useState('');
+  const [searching, setSearching] = useState(false);
   const [held, setHeld] = useState<Held | null>(null);
 
   // Klang beim Öffnen und Schließen des Fensters (Beutel bzw. Kiste).
@@ -218,9 +221,22 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
             </button>
           ))}
         </div>
-        <KnsField label="Suchen" className="hud-search">
-          <input type="search" className="kns-input" value={search} placeholder="Name" onChange={(event) => setSearch(event.target.value)} />
-        </KnsField>
+        <button
+          type="button"
+          className="hud-tab hud-search-toggle"
+          aria-expanded={searching}
+          onClick={() => {
+            setSearching((on) => !on);
+            setSearch('');
+          }}
+        >
+          Suchen
+        </button>
+        {searching && (
+          <KnsField label="Name" className="hud-search">
+            <input type="search" className="kns-input" value={search} autoFocus onChange={(event) => setSearch(event.target.value)} />
+          </KnsField>
+        )}
       </div>
       <div className={`hud-window-grids${two ? ' hud-window-two' : ''}`}>
         {containers.map(({ container, label, emptyText, hideCounts }, part) => (
@@ -236,6 +252,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
               {...(canQuick({ container: container.id, index: 0 }) ? { onQuick: (ref: SlotRef) => runQuick(ref) } : {})}
               filter={filter}
               hideCounts={hideCounts ?? false}
+              {...(meterOf ? { meterOf } : {})}
               autoFocus={part === 0 ? (lastSlot.get(container.id) ?? true) : false}
               emptyText={needle || tab !== ALL ? 'Nichts gefunden.' : (emptyText ?? 'Hier liegt nichts.')}
             />
@@ -277,6 +294,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
           </div>
         </div>
       )}
+      {children}
       {hotbar && (
         <div className="hud-window-hotbar">
           <Hotbar
@@ -293,7 +311,6 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
           />
         </div>
       )}
-      {children}
       {hud.device === 'gamepad' && (
         <p className="hud-window-legend" aria-hidden="true">
           {[

@@ -596,6 +596,7 @@
 
 .hud-window-grids {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(2 * var(--kns-u, 8px));
 }
 
@@ -610,41 +611,75 @@
 
 .hud-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
   gap: 6px;
+  max-width: 40em;
 }
 
 .hud-cell {
   position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 0.5em;
-  min-height: 56px;
-  padding: 0.35em 0.6em;
-  border: 2px solid var(--hud-line);
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 3px;
+  border: 2px solid var(--hud-cell-accent, var(--hud-line));
   border-radius: calc(var(--hud-radius) * 0.8);
   background: var(--color-surface, #fffaf0);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.14);
   color: inherit;
   font: inherit;
-  text-align: left;
   cursor: pointer;
 }
 
+.hud-cell .hud-icon {
+  width: 82%;
+  height: 82%;
+  pointer-events: none;
+}
+
+.hud-cell .hud-swatch {
+  width: 55%;
+  height: 55%;
+}
+
+/* Der Name steht nur da, wenn man auf den Platz zeigt oder ihn mit Tastatur oder Controller wählt. */
 .hud-cell-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 0.1em 0.5em;
+  border: 2px solid var(--hud-line);
+  border-radius: 8px;
+  background: var(--color-surface, #fffaf0);
   font-weight: 700;
+  font-size: 0.85em;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.hud-cell:hover .hud-cell-name,
+.hud-cell:focus-visible .hud-cell-name {
+  visibility: visible;
 }
 
 .hud-cell-count {
   position: absolute;
-  right: 6px;
-  bottom: 2px;
+  right: 4px;
+  bottom: 0;
   font-weight: 800;
-  font-size: 0.85em;
+  font-size: 0.9em;
+  text-shadow: 0 0 3px var(--color-surface, #fffaf0), 0 0 3px var(--color-surface, #fffaf0);
+}
+
+.hud-cell .hud-slot-meter {
+  position: absolute;
+  inset: auto 6px 3px 6px;
 }
 
 .hud-cell-held {
@@ -702,8 +737,12 @@
 }
 
 .hud-window-hotbar {
-  padding-top: var(--kns-u, 8px);
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: var(--kns-u, 8px);
   border-top: 1px solid var(--hud-line);
+  background: var(--color-surface, #fffaf0);
 }
 
 .hud-window-hotbar .hud-slot {

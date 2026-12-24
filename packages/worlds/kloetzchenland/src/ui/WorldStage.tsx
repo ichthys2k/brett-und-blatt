@@ -203,6 +203,7 @@ import {
   type ItemKey,
   type KreislaufState,
 } from '../kreislauf';
+import { useSpecMitSymbolen } from './useSymbole';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_HUD_UEBERLEBEN, KLOETZCHEN_ITEMS, isSurvivalItem } from '../hud';
 import { SAMMELBUCH_TIERE, SAMMELBUCH_WORLD, gesehenTierarten, kloetzchenSammelbuch } from '../sammelbuch';
 import { GEAR_KEYS, STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, gearName, isGearKey, needsRepair, toolName, type WearKey } from '../werkzeug';
@@ -4417,7 +4418,6 @@ function toolHandSpec(key: HandKey): HeldToolSpec {
 }
 
 /** Was unter „Basteln“ als Besitz mit Zustand steht. */
-const OWNED_KEYS = [...TOOL_KEYS, ...GEAR_KEYS];
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
 /** Eintrag im Reaktionsrad, der das Rad „Sagen und Leute“ öffnet (#1868). */
@@ -4514,7 +4514,7 @@ export function KloetzchenWorldView({
   const modeInfo = code ? roomState?.room?.worldMode : undefined;
   const worldMode: WorldMode = code ? (modeInfo?.mode ?? 'friedlich') : modeOfDoc(doc);
   const survivalActive = survivalOn && modeHere && kreislaufOn && worldMode === 'ueberleben';
-  const hudSpec = variant.hud ?? (survivalActive ? KLOETZCHEN_HUD_UEBERLEBEN : KLOETZCHEN_HUD);
+  const hudSpec = useSpecMitSymbolen(variant.hud ?? (survivalActive ? KLOETZCHEN_HUD_UEBERLEBEN : KLOETZCHEN_HUD));
   const HOTBAR = hudSpec.hotbars[0] ?? null;
   /** Ortsanzeige statt Kopfzeilen-Ortsname und Tageszeit-Wort (G2 #1967). */
   const chipOn = hudSpec.widgets.includes('world');
@@ -5209,7 +5209,7 @@ export function KloetzchenWorldView({
   const placeBlockId = (placeItem ? ITEM_BLOCK[placeItem] : undefined) ?? PLACEABLE_VOXEL_BLOCKS[0]!.id;
   const hotbarDef = useMemo(() => (HOTBAR ? { ...HOTBAR, slots: leiste.map((item) => ({ kind: 'item' as const, item })) } : null), [HOTBAR, leiste]);
   const beutelContainer = useMemo(() => beutelToContainer(kreislaufState.beutel, KLOETZCHEN_ITEMS, { id: BEUTEL_ID }), [kreislaufState.beutel]);
-  const hotbarSlots = useMemo(() => (hotbarDef ? resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, KLOETZCHEN_ITEMS, hudSpec.actions) : []), [hotbarDef, beutelContainer, hudSpec.actions]);
+  const hotbarSlots = useMemo(() => (hotbarDef ? resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, hudSpec.items, hudSpec.actions) : []), [hotbarDef, beutelContainer, hudSpec.items, hudSpec.actions]);
   // Werkzeug in der Hand mit Abnutzungsbalken (G4 #1969): das zuletzt benutzte Werkzeug, solange es im Beutel liegt. Die Schläge zählt die
   // Bühne im Bild, deshalb liest eine gedrosselte Abfrage die Stufe (nur bei Wechsel der Stufe oder des Werkzeugs neu zeichnen).
   const lastToolRef = useRef<WearKey | null>(null);
@@ -5230,8 +5230,8 @@ export function KloetzchenWorldView({
     return () => window.clearInterval(timer);
   }, [kreislaufBridge]);
   const heldTool = useMemo(
-    () => (heldView ? { label: isToolKey(heldView.tool) ? toolName(heldView.tool) : isGearKey(heldView.tool) ? gearName(heldView.tool) : ITEM_NAMES[heldView.tool], icon: KLOETZCHEN_ITEMS.find((i) => i.id === heldView.tool)?.icon ?? null, meter: wearMeter(heldView.stage, WEAR_LABELS) } : null),
-    [heldView],
+    () => (heldView ? { label: isToolKey(heldView.tool) ? toolName(heldView.tool) : isGearKey(heldView.tool) ? gearName(heldView.tool) : ITEM_NAMES[heldView.tool], icon: hudSpec.items.find((i) => i.id === heldView.tool)?.icon ?? null, meter: wearMeter(heldView.stage, WEAR_LABELS) } : null),
+    [heldView, hudSpec.items],
   );
   const goal = kreislaufBridge ? goalOf(kreislaufState) : null;
   const sammelbuch = useMemo(
@@ -5852,7 +5852,7 @@ export function KloetzchenWorldView({
         tiles: bagSource.slots.flatMap((stack) => {
           if (!stack) return [];
           const def = KLOETZCHEN_ITEMS.find((i) => i.id === stack.item);
-          return [{ id: stack.item, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' ? def.icon.color : null, active: leiste[selectedSlot] === stack.item }];
+          return [{ id: stack.item, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' || def?.icon.kind === 'image' ? (def.icon.color ?? null) : null, active: leiste[selectedSlot] === stack.item }];
         }),
         onPick: (item) => assignSlot(selectedSlot, item),
       },
@@ -6676,6 +6676,11 @@ export function KloetzchenWorldView({
               onIntent={kisteView ? handleKisteIntent : () => undefined}
               onClose={() => setBagOpen(false)}
               {...(dropSpec ? { drop: dropSpec } : {})}
+              meterOf={(item) => {
+                const stage = kreislaufBridge && (isToolKey(item) || isGearKey(item) || item === 'eimer') ? wearStageOf(kreislaufState.abnutzung[item] ?? 0) : 0;
+                // Der Balken erscheint erst, wenn man den Gebrauch sieht.
+                return stage > 0 ? wearMeter(stage, WEAR_LABELS) : null;
+              }}
               hotbar={{ slots: hotbarSlots, label: HOTBAR?.label ?? '', selected: selectedSlot, onSelect: setSelectedSlot, onAssign: assignSlot, hideCounts: !kreislaufBridge }}
               {...(kisteView
                 ? {}
@@ -6694,7 +6699,7 @@ export function KloetzchenWorldView({
                   <RecipeBook
                     title="Basteln"
                     recipes={(hudSpec.recipes ?? []).filter((r) => !r.makes.some((m) => (!survivalActive && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
-                    items={KLOETZCHEN_ITEMS}
+                    items={hudSpec.items}
                     have={haveInBeutel}
                     stations={hudSpec.stations}
                     near={stations}
@@ -6709,13 +6714,6 @@ export function KloetzchenWorldView({
                     <KnsButton className="kzl-pflege" disabled={!stations.includes(STATION_WERKBANK)} onClick={handleRepair}>
                       Werkzeuge pflegen{stations.includes(STATION_WERKBANK) ? '' : ' – Du brauchst: eine Werkbank in der Nähe'}
                     </KnsButton>
-                  )}
-                  {OWNED_KEYS.some((k) => countOf(kreislaufState.beutel, k) > 0) && (
-                    <ul className="kzl-werkzeuge" aria-label="Werkzeuge">
-                      {OWNED_KEYS.filter((k) => countOf(kreislaufState.beutel, k) > 0).map((k) => (
-                        <li key={k}>{toolLabel(k, kreislaufState.abnutzung)}</li>
-                      ))}
-                    </ul>
                   )}
                 </>
               )}
