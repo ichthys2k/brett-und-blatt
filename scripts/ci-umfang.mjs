@@ -14,6 +14,8 @@
 // - Ein gemeinsames Paket (`packages/engine`, `packages/ui`, …) betrifft alle Pakete, die es
 //   (auch über Umwege) nutzen – bei Engine und Baukasten also alle Spiele.
 //   Der HUD-Kern (`packages/hud`, #1803) betrifft so die Welten mit HUD und die Web-App (Pass-Block `inventar`).
+// - Abhängigkeiten sind die aus `package.json` und die Importe im Quelltext (`@brett-und-blatt/…` und relative Pfade
+//   in andere Pakete). Importe aus `test/` reichen nicht weiter: Sie lassen nur die Tests des Pakets mitlaufen.
 // - Die Web-App (`apps/web`) betrifft den Rauchtest aller Spiele und die Konsolen-Proben.
 // - Inhalte (`content/<ordner>`) betreffen jedes Paket, dessen Quelltext den Ordner nennt.
 // - Doku (`docs/`, `*.md`, Issue-Vorlagen, `.agent/`) betrifft nur die Repo-Tests unter `tests/`.
@@ -27,7 +29,7 @@
 // Die Repo-Tests unter `tests/` (lesen viele Dateien direkt, ohne Import) und die Typprüfung laufen immer.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -52,7 +54,7 @@ const basis = arg('--basis') ?? (process.env.CI_BASIS || 'origin/main');
 // ---------------------------------------------------------------------------
 // Pakete des Workspace mit ihren Abhängigkeiten
 
-/** @type {Map<string, { name: string, dir: string, deps: string[] }>} Verzeichnis → Paket */
+/** @type {Map<string, { name: string, dir: string, deps: string[], testDeps?: Set<string> }>} Verzeichnis → Paket */
 const packages = new Map();
 const workspaceDirs = ['apps', 'packages', 'packages/games', 'packages/worlds'];
 for (const parent of workspaceDirs) {
@@ -112,6 +114,31 @@ function sourceFiles(dir) {
   walk(dir);
   return out;
 }
+
+// Importe aus dem Quelltext: `from '…'`, `import '…'`, `import('…')`, `require('…')` und `vi.mock('…')`.
+const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bvi\.mock\s*\(\s*)['"]([^'"\n]+)['"]/g;
+
+/** Ergänzt `deps` (Quelltext) und `testDeps` (nur Tests) um das, was die Dateien wirklich importieren. */
+function addImports(pkg) {
+  const deps = new Set(pkg.deps);
+  pkg.testDeps = new Set();
+  for (const file of sourceFiles(pkg.dir)) {
+    const test = file.slice(pkg.dir.length).includes('/test/');
+    for (const [, spec] of readFileSync(join(root, file), 'utf8').matchAll(IMPORT)) {
+      let name = null;
+      if (spec.startsWith('@brett-und-blatt/')) name = spec.split('/').slice(0, 2).join('/');
+      else if (spec.startsWith('.')) {
+        const target = packageOf(posix.join(posix.dirname(file), spec));
+        if (target && target !== pkg.dir) name = packages.get(target).name;
+      }
+      if (!name || name === pkg.name || !byName.has(name)) continue;
+      if (test) pkg.testDeps.add(name);
+      else deps.add(name);
+    }
+  }
+  pkg.deps = [...deps];
+}
+for (const pkg of packages.values()) if (pkg.dir !== 'apps/snes') addImports(pkg);
 
 const playable = (id) => {
   try {
@@ -200,7 +227,7 @@ const STICHPROBE = 12;
 const KONSOLE_KERN = [/^apps\/web\/src\/console\//, /^apps\/web\/src\/(App|main)\.tsx?$/, /^apps\/web\/src\/lib\/(shell|controller)/, /^packages\/ui\/src\/konsole\//];
 const stichprobe = (ids, n) => (ids.length <= n ? ids : Array.from({ length: n }, (_, i) => ids[Math.floor((i * ids.length) / n)]));
 
-const TEST_DIRS = { 'apps/server': 'apps/server/test', 'apps/web': 'apps/web/test', 'apps/erweiterung': 'apps/erweiterung/test', 'apps/plasma': 'apps/plasma/test' };
+const TEST_DIRS = { 'apps/xr': 'apps/xr/test', 'apps/server': 'apps/server/test', 'apps/web': 'apps/web/test', 'apps/erweiterung': 'apps/erweiterung/test', 'apps/plasma': 'apps/plasma/test' };
 
 let result;
 if (geprueft && !voll) {
@@ -243,7 +270,9 @@ if (geprueft && !voll) {
   // Gemeinsame Pakete, die die Web-App nutzt (Engine, Baukasten, …), verändern auch die Menüs.
   const webDeps = dependents([...s.changed].filter((d) => !d.startsWith('packages/games/') && !d.startsWith('packages/worlds/') && !d.startsWith('apps/')));
   if (s.webContent) affected.add('apps/web');
-  const tests = [...affected]
+  // Pakete, deren Tests Betroffenes importieren.
+  const testet = [...packages.values()].filter((p) => [...(p.testDeps ?? [])].some((d) => affected.has(byName.get(d).dir))).map((p) => p.dir);
+  const tests = [...new Set([...affected, ...testet])]
     .map((dir) => TEST_DIRS[dir] ?? (dir.startsWith('packages/') ? `${dir}/test` : null))
     .filter((dir) => dir && existsSync(join(root, dir)))
     .sort();
