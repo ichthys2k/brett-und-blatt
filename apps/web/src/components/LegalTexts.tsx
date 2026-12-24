@@ -232,6 +232,10 @@ export function PrivacyText() {
         ausschließlich im Speicher dieses Geräts: Sie gehen weder an den Server noch an die Lehrkraft und reisen nicht mit dem Spielerpass. „Antworten löschen“ entfernt sie. Eine Ausnahme ist das Abgeben eines Blatts der Klasse (nächster Absatz).
       </p>
       <p>
+        <strong>Arbeitsblätter und Unterrichtsstunden:</strong> Deine Arbeitsblätter und Unterrichtsstunden liegen in deinem Pass. Legst du den Ausweis in deine Sicherung oder schützt ihn mit PIN, reisen sie in deinem Browser verschlüsselt auf deine
+        anderen Geräte; der Spieleserver in der EU speichert nur unlesbare Daten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
+      <p>
         <strong>Antworten an die Klassenleitung abgeben:</strong> Gibt die Leitung ein Arbeitsblatt an ihre Klasse, kannst du deine Antworten abgeben. Das ist freiwillig: Erst nach deiner Zustimmung und nur mit dem Knopf „Abgeben“ geht etwas vom Gerät. Die Leitung sieht dann unter deinem Namen in der Klasse je Aufgabe deine Antwort und ob
         sie richtig ist, dazu je Aufgabe, wie viele Abgaben richtig sind; Zeiten, Versuche, Noten und Notizen auf den Schreibflächen gehen nicht mit. Dein Gerät verschlüsselt die Antworten so, dass nur die Leitung sie öffnen kann. Der Spieleserver in der EU speichert diese unlesbaren Daten, deine zufällige Kennung in der Klasse, das Blatt, den Zeitpunkt und die Größe; Titel und Linkschlüssel
         des Blatts liegen in der Klasse, er könnte das Blatt selbst also lesen. Du kannst die Abgabe zurückziehen. Sie wird auch gelöscht, wenn du die Klasse verlässt oder entfernt wirst, wenn die Leitung das Blatt zurücknimmt oder die Klasse auflöst, und spätestens nach 90 Tagen. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), bei Kindern unter 16 Jahren die der Eltern (Art. 8 DSGVO).

@@ -458,6 +458,9 @@ try {
         before = await moves.allTextContents();
       }
       const pageBefore = await page3d.locator('body').innerText();
+      // Zähler der angenommenen eigenen Züge am Spielfeld (#608).
+      const humanMoves = () => page3d.evaluate(() => Number(document.querySelector('[data-human-moves]')?.getAttribute('data-human-moves') ?? 0));
+      const humanBefore = await humanMoves();
       // Echtzeit-Spiele mit Bots (Obstglocke) sind unter Last schon zu Ende, bevor die Seite bereit ist: kein Fehler.
       const over = before.length === 0 && /Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(pageBefore);
       if (over) {
@@ -527,9 +530,11 @@ try {
       }
       // Obstglocke: Läuten geht nur, solange ein Treffer liegt (etwa 2 s alle 10 bis 20 s, Bots läuten mit). Schließt
       // das Fenster zwischen Pfeil und Eingabe, ist nichts passiert: auf das nächste Fenster warten und erneut drücken.
+      // Ob wirklich geläutet wurde, sagt nur der Zugzähler: Die Seite ändert sich auch ohne eigenen Zug (Fenster zu,
+      // Bot läutet) und kann danach wieder genauso aussehen wie vorher.
       if (id === 'fruit-bell') {
         const deadline = Date.now() + 60_000;
-        while (Date.now() < deadline && (await page3d.locator('body').innerText()) === pageBefore) {
+        while (Date.now() < deadline && (await humanMoves()) === humanBefore) {
           const open = await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 20_000, polling: 'raf' }).then(() => true, () => false);
           if (!open) continue;
           await page3d.locator('.bub-3d-table').focus();
@@ -544,7 +549,11 @@ try {
       const undoAfter = (await undo.count()) > 0 && (await undo.isEnabled());
       // Bei Spielen mit gleichbleibender Zugliste (Obstglocke, Fix gefunden!) zeigt die Seite selbst, dass etwas geschah.
       const changed = (await page3d.locator('body').innerText()) !== pageBefore;
-      if (before.join('|') === after.join('|') && undoBefore === undoAfter && !changed) { if (process.env.RAUCHTEST_FEHLERBILD) console.log(where, 'Eingabe:', await entry.count(), 'vorher:', JSON.stringify(before), 'nachher:', JSON.stringify(after), 'Text:', JSON.stringify((await page3d.locator('body').innerText()).slice(0, 400))); problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst`); }
+      // Obstglocke: Nur ein angenommener eigener Zug zählt (außer die Partie ist inzwischen zu Ende).
+      const stuck = id === 'fruit-bell'
+        ? (await humanMoves()) === humanBefore && !/Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(await page3d.locator('body').innerText())
+        : before.join('|') === after.join('|') && undoBefore === undoAfter && !changed;
+      if (stuck) { if (process.env.RAUCHTEST_FEHLERBILD) console.log(where, 'Eingabe:', await entry.count(), 'vorher:', JSON.stringify(before), 'nachher:', JSON.stringify(after), 'Text:', JSON.stringify((await page3d.locator('body').innerText()).slice(0, 400))); problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst`); }
       const wide = await page3d.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (wide > 1) problems.push(`${where}: rollt waagerecht (${wide} px)`);
     } catch (error) {
