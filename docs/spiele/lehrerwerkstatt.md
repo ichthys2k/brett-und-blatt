@@ -8,7 +8,7 @@ Werkzeuge für Lehrkräfte rund um den eigenen Lernstoff: Stoff überblicken und
 2. **Überblick** (umgesetzt): alle Lernstoffe einer Lehrkraft nach Fach, Klasse und Thema, mit den Blättern dazu; Blätter nach Reihe und als Datei.
 3. **Import** (umgesetzt): Word, PDF, Markdown und Text als prüfbarer Entwurf aus Bausteinen.
 4. **Vorführen und Word** (umgesetzt): Blatt, Rechenverfahren, Kurven und andere Werkzeuge am Beamer; Blatt als Word-Datei.
-5. **Stundenplaner:** eine Unterrichtsstunde aus Blättern, Werkzeugen und Spielen aufbauen.
+5. **Stundenplaner** (umgesetzt): eine Unterrichtsstunde aus Blättern, Werkzeugen, Spielen und Texten aufbauen und vorführen.
 6. **Digitales Blatt:** dasselbe Blatt am Gerät bearbeiten.
 
 Nicht in Etappe 1: KI, Import (kam mit Etappe 3), Word-Export (kam mit Etappe 4), Teilen mit anderen (kam mit Etappe 6).
@@ -88,6 +88,24 @@ Der Unterreiter **Blätter** hat zwei Ansichten: **Meine Blätter** und **Stoff 
 - Werkzeuge lassen sich nicht aus einer einzelnen Aufgabe heraus öffnen, die Eingaben werden nicht gespeichert.
 - Waage, Malkreuz, Stellenwerttafel und Zahlenstrahl sind die Übungswerkzeuge: Die Lehrkraft führt sie selbst Schritt für Schritt, nur das schriftliche Rechnen läuft von selbst.
 - Word: keine echten Formeln (Brüche als 1/2), keine nummerierten Word-Listen, Seitenumbrüche können vom Druck der App abweichen. Geprüft mit LibreOffice und mammoth, nicht mit Microsoft Word.
+
+## Stand Etappe 5: Stundenplaner
+
+Unterreiter **Blätter**, Ansicht **Stunden** (`#/lernstoff/blaetter?ansicht=stunden`, eine Stunde unter `&stunde=<Kennung>`, am Beamer mit `&vorfuehren=1`). Keine neue Route, keine Serveränderung, kein Schalter.
+
+- **Format und Befehle** in `packages/engine/src/anki/lessonPlan.ts` (reine Logik): `LessonPlan` (Version 1, JSON) aus Phasen mit Minuten, je Phase Bausteine `sheet`, `tool`, `game`, `text`. Jede Änderung läuft über `applyPlanCommand` (Phasen und Bausteine anlegen, ändern, verschieben, entfernen); fremde Daten nur über `sanitizeLessonPlan`. Vorschlag beim Anlegen: Einstieg 5, Erarbeitung 20, Übung 15, Sicherung 5 Minuten. („Lesson“ ohne Zusatz heißen die Lektionen der Spiele, darum der andere Name.)
+- **Blätter und Spiele** stehen nur mit Kennung und Name in der Stunde. Fehlt das Blatt oder kennt die App das Spiel nicht, steht dort ein Hinweis.
+- **Werkzeuge** wie beim Vorführen, mit vorbereiteten Eingaben (beim Funktionsplotter bis zu drei Terme und Ausschnitt).
+- **Am Beamer** (`apps/web/src/console/learn/present/LessonShow.tsx`, nachgeladen): Phase für Phase; je Phase ein Zeitschalter aus ihren Minuten, der beim Blättern weiterläuft. Werkzeuge und die Spielhelfer „Startspieler und Gruppen“ und „Zufall“ (`ConsoleStarter`, `ConsoleRandom`, mit denselben gespeicherten Namen und Listen) erscheinen auf derselben Bühne, ein Blatt als Blatt-Vorführung darüber, ein Spiel in einem neuen Tab. Tasten und Controller wie beim Blatt; Esc bzw. B führen erst zur Stunde zurück, dann beenden sie.
+- **Speicher:** `brett-und-blatt:stunden` je Pass (`apps/web/src/lib/lessonPlanStore.ts`), Pass-Block `stunden`, Löschmarken wie bei den Blättern.
+
+### Grenzen Etappe 5
+
+- Höchstens 100 Stunden, je Stunde 12 Phasen, je Phase 8 Bausteine, je Stunde 20 KB. Passt nicht alles in den Pass-Block, reisen die zuletzt bearbeiteten („nur auf diesem Gerät“).
+- Zeitschalter ohne Ton; sie beginnen beim erneuten Starten der Stunde von vorn, ebenso die Phase (auch nach Neuladen).
+- Blockiert der Browser den neuen Tab (etwa beim Start mit dem Controller), steht ein Link zum Antippen da.
+- Die Spiele öffnen auf der Einrichtungsseite; Optionen und Lernstoff werden nicht vorbelegt.
+- Stunden lassen sich nicht als Datei sichern, drucken oder weitergeben.
 
 ## Stand Etappe 6: Digitales Blatt
 

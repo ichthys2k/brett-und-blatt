@@ -1,6 +1,6 @@
 /**
- * „Der Turm der Eule“: eigener Weg des Karten-Abenteuers, in dem das Rechnen selbst der Kampf ist (Probe für Klasse 1 bis 10).
- * Klasse 9 und 10 lösen quadratische und Exponentialgleichungen Schritt für Schritt (`higher.ts`).
+ * „Der Turm der Eule“: eigener Weg des Karten-Abenteuers, in dem das Rechnen selbst der Kampf ist (Klasse 1 bis 13).
+ * Ab Klasse 9 sind es Aufgabenketten Schritt für Schritt (`higher.ts`).
  * Ab Klasse 7 ist die Grummelzahl eine Gleichung, die Karten formen sie um, und man rechnet die neue Zahl aus.
  * Jedes Gegenüber hat für jede Person eine eigene Grummelzahl; eine Karte ist eine Rechnung, die man selbst ausrechnet.
  * Reine Logik, der Stand ist JSON mit eigenem Zufallszustand.
@@ -9,11 +9,13 @@ import { parseRational, rat, ratAdd, ratDiv, ratEq, ratSub, Rng, type Rational, 
 import { higherStep, higherSteps, higherText, randomHigher, readHigher, writeHigher, type HigherOp } from './higher';
 import { equationSteps, equationText, isSolved, operationText, randomEquation, readEquation, transform, writeEquation, type EquationOp } from './equation';
 
-export type Grade = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
-export const TOWER_GRADES: readonly Grade[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+export type Grade = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+export const TOWER_GRADES: readonly Grade[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 /** Ab dieser Klasse stehen Gleichungen statt Grummelzahlen. */
 export const hasEquations = (grade: Grade): boolean => grade >= 7;
-const isHigher = (grade: Grade): grade is 9 | 10 => grade >= 9;
+const isHigher = (grade: Grade): grade is 9 | 10 | 11 | 12 | 13 => grade >= 9;
+/** Was auf den Karten ohne Zahl steht. */
+const RULE_TEXT: Partial<Record<HigherOp, string>> = { square: '+ Ergänzung', root: '√', log: 'log', derive: 'Ableiten', integrate: 'Aufleiten', upper: 'oben einsetzen', lower: '− unten', squares: 'Quadrate', times: '·' };
 export type TowerFoeId = 'tapir' | 'chameleon' | 'pelican' | 'owl';
 
 export const TOWER_ENERGY = 3;
@@ -41,10 +43,10 @@ export interface TowerFloor {
 }
 
 export const TOWER_FLOORS: readonly TowerFloor[] = [
-  { foes: ['tapir'], range: { 1: [8, 12], 2: [30, 48], 3: [100, 160], 4: [500, 900], 5: [36, 72], 6: [6, 11], 7: [5, 9], 8: [5, 9], 9: [6, 3], 10: [4, 0] } },
-  { foes: ['chameleon', 'tapir'], range: { 1: [8, 14], 2: [36, 60], 3: [100, 200], 4: [500, 1100], 5: [36, 84], 6: [6, 12], 7: [6, 12], 8: [6, 10], 9: [7, 4], 10: [5, 2] } },
-  { foes: ['pelican', 'chameleon'], range: { 1: [10, 16], 2: [40, 72], 3: [120, 240], 4: [700, 1300], 5: [48, 96], 6: [8, 14], 7: [8, 15], 8: [8, 12], 9: [9, 5], 10: [5, 3] } },
-  { foes: ['owl'], range: { 1: [16, 20], 2: [80, 100], 3: [300, 450], 4: [1500, 2400], 5: [132, 216], 6: [20, 30], 7: [12, 25], 8: [10, 16], 9: [12, 5], 10: [6, 4] } },
+  { foes: ['tapir'], range: { 1: [8, 12], 2: [30, 48], 3: [100, 160], 4: [500, 900], 5: [36, 72], 6: [6, 11], 7: [5, 9], 8: [5, 9], 9: [6, 3], 10: [4, 0], 11: [1, 3], 12: [2, 3], 13: [3, 1] } },
+  { foes: ['chameleon', 'tapir'], range: { 1: [8, 14], 2: [36, 60], 3: [100, 200], 4: [500, 1100], 5: [36, 84], 6: [6, 12], 7: [6, 12], 8: [6, 10], 9: [7, 4], 10: [5, 2], 11: [1, 4], 12: [3, 3], 13: [5, 2] } },
+  { foes: ['pelican', 'chameleon'], range: { 1: [10, 16], 2: [40, 72], 3: [120, 240], 4: [700, 1300], 5: [48, 96], 6: [8, 14], 7: [8, 15], 8: [8, 12], 9: [9, 5], 10: [5, 3], 11: [2, 3], 12: [3, 4], 13: [6, 3] } },
+  { foes: ['owl'], range: { 1: [16, 20], 2: [80, 100], 3: [300, 450], 4: [1500, 2400], 5: [132, 216], 6: [20, 30], 7: [12, 25], 8: [10, 16], 9: [12, 5], 10: [6, 4], 11: [2, 3], 12: [4, 4], 13: [7, 4] } },
 ];
 
 export interface TowerCard {
@@ -144,6 +146,24 @@ export const TOWER_CARDS: Readonly<Record<string, TowerCard>> = Object.fromEntri
     card('g9w', 9, 'root', '√', '0'),
     card('g10l', 10, 'log', 'log', '0'),
     ...[2, 3, 5].map((k) => card(`g10d${k}`, 10, 'div', operationText('div', k), String(k))),
+    ...[-12, -8, -6, -4, -2, 2, 4, 6, 8, 12].map((k) => card(`g11a${k}`, 11, 'add', operationText('add', k), String(k))),
+    card('g11f', 11, 'derive', 'Ableiten', '0'),
+    ...[2, 4].map((k) => card(`g11d${k}`, 11, 'div', operationText('div', k), String(k))),
+    card('g12f', 12, 'integrate', 'Aufleiten', '0'),
+    card('g12o', 12, 'upper', 'oben einsetzen', '0'),
+    card('g12u', 12, 'lower', '− unten', '0'),
+    card('g13q', 13, 'squares', 'Quadrate', '0'),
+    card('g13w', 13, 'root', '√', '0'),
+    ...[2, 3, 4].map((k) => card(`g13m${k}`, 13, 'times', `· ${k}`, String(k))),
+    card('g11s1', 11, 'calm', '(x²)′ bei x = 4', '8'),
+    card('g11s2', 11, 'calm', '(3x)′ + 4', '7'),
+    card('g11s3', 11, 'calm', '(x²)′ bei x = 3', '6'),
+    card('g12s1', 12, 'calm', '∫₀³ 2x dx', '9'),
+    card('g12s2', 12, 'calm', '∫₁⁴ 2 dx', '6'),
+    card('g12s3', 12, 'calm', '∫₀² 3x² dx', '8'),
+    card('g13s1', 13, 'calm', '|(1|2|2)| + 3', '6'),
+    card('g13s2', 13, 'calm', '(2|1) · (3|1)', '7'),
+    card('g13s3', 13, 'calm', '(1|2|3) · (1|2|1)', '8'),
     card('g9s1', 9, 'calm', '√144 − 5', '7'),
     card('g9s2', 9, 'calm', '(−3)² − 3', '6'),
     card('g9s3', 9, 'calm', '2⁵ ÷ 4', '8'),
@@ -176,6 +196,9 @@ export const STARTER_DECKS: Record<Grade, readonly string[]> = {
   8: ['g8a-5', 'g8a5', 'g8a-3', 'g8d2', 'g8d3', 'g8x-1', 'g8x-2', 'g8x-3', 'g8s1', 'g8s2'],
   9: ['g9q', 'g9q', 'g9q', 'g9w', 'g9w', 'g9w', 'g9a-2', 'g9a3', 'g9s1', 'g9s2'],
   10: ['g10d2', 'g10d3', 'g10d5', 'g10l', 'g10l', 'g10l', 'g10a-2', 'g10a3', 'g10s1', 'g10s2'],
+  11: ['g11f', 'g11f', 'g11f', 'g11d2', 'g11d2', 'g11a4', 'g11a-4', 'g11a2', 'g11s1', 'g11s2'],
+  12: ['g12f', 'g12f', 'g12f', 'g12o', 'g12o', 'g12o', 'g12u', 'g12u', 'g12s1', 'g12s2'],
+  13: ['g13q', 'g13q', 'g13q', 'g13w', 'g13w', 'g13w', 'g13m2', 'g13m3', 'g13s1', 'g13s2'],
 };
 const REWARDS: Record<Grade, readonly string[]> = {
   1: ['e8', 'e10', 'e6', 'es3', 'e5'],
@@ -188,6 +211,9 @@ const REWARDS: Record<Grade, readonly string[]> = {
   8: ['g8a10', 'g8a-10', 'g8a3', 'g8d4', 'g8d5', 'g8x-2', 'g8s3'],
   9: ['g9q', 'g9w', 'g9a-1', 'g9a1', 'g9a-4', 'g9a5', 'g9s3'],
   10: ['g10l', 'g10d2', 'g10a-1', 'g10a1', 'g10a-4', 'g10a5', 'g10s3'],
+  11: ['g11f', 'g11d4', 'g11a-2', 'g11a6', 'g11a-6', 'g11a8', 'g11s3'],
+  12: ['g12f', 'g12o', 'g12u', 'g12s3'],
+  13: ['g13q', 'g13w', 'g13m2', 'g13m4', 'g13s3'],
 };
 /** Was die Grundkarte abziehen kann; sie liegt immer bereit, damit es stets einen Weg gibt. */
 export const FEATHER: Record<Grade, readonly string[]> = {
@@ -202,6 +228,9 @@ export const FEATHER: Record<Grade, readonly string[]> = {
   8: ['add:-5', 'add:-1', 'add:1', 'add:5', 'addx:-1', 'div:2', 'div:3', 'div:4', 'div:5'],
   9: ['add:-5', 'add:-4', 'add:-3', 'add:-2', 'add:-1', 'add:1', 'add:2', 'add:3', 'add:4', 'add:5'],
   10: ['add:-4', 'add:-3', 'add:-2', 'add:-1', 'add:1', 'add:2', 'add:3', 'add:4'],
+  11: ['add:-12', 'add:-8', 'add:-6', 'add:-4', 'add:-2', 'add:2', 'add:4', 'add:6', 'add:8', 'add:12', 'div:2', 'div:4'],
+  12: ['lower:0'],
+  13: ['times:2', 'times:3', 'times:4'],
 };
 
 /** Art und Zahl einer Eulenfeder. */
@@ -211,7 +240,9 @@ export function featherOp(amount: string): { op: TowerCard['op']; value: string 
 }
 export const featherText = (amount: string): string => {
   const { op, value } = featherOp(amount);
-  return op === 'sub' ? `− ${towerNumber(value)}` : operationText(op as EquationOp, Number(value));
+  if (op === 'sub') return `− ${towerNumber(value)}`;
+  if (op === 'times') return `· ${value}`;
+  return RULE_TEXT[op as HigherOp] ?? operationText(op as EquationOp, Number(value));
 };
 
 /** Zahl in deutscher Schreibweise: ganz, sonst Dezimalzahl, sonst Bruch. */
@@ -362,12 +393,13 @@ export function stepFor(number: string, op: TowerCard['op'], value: string, grad
     const done = higherStep(h, op, Number(value));
     if (!done) return null;
     const expected = String(done.expected);
-    const rule = op === 'add' || op === 'div' ? operationText(op, Number(value)) : op === 'square' ? '+ Ergänzung' : op === 'root' ? '√' : 'log';
-    const question = `${higherText(h)} | ${rule} → ${done.question}`;
+    const rule = op === 'add' || op === 'div' ? operationText(op, Number(value)) : op === 'times' ? `· ${value}` : RULE_TEXT[op]!;
+    // Bei Vektoren sähe der Strich wie ein Betrag aus.
+    const question = `${higherText(h)}${h.kind === 'v' ? ',  ' : ' | '}${rule} → ${done.question}`;
     return { next: done.next ? writeHigher(done.next) : '0', expected, question, solution: question.replace(/\?/, done.expected < 0 ? `−${-done.expected}` : expected) };
   }
   if (hasEquations(grade)) {
-    if (op === 'sub' || op === 'square' || op === 'root' || op === 'log') return null;
+    if (op !== 'add' && op !== 'addx' && op !== 'div') return null;
     const eq = readEquation(number);
     const done = transform(eq, op, Number(value));
     if (!done) return null;

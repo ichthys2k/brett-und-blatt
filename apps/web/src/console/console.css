@@ -5351,6 +5351,22 @@
     display: none;
   }
 }
+/* Stundenplaner: Auf dem Handy stehen die Knöpfe eines Bausteins unter seinem Namen. */
+@media (max-width: 560px) {
+  :root[data-shell='console'] .kns-ws-stunde {
+    flex-direction: column;
+  }
+  :root[data-shell='console'] .kns-ws-stunde .kns-list-actions {
+    justify-content: flex-end;
+    padding: 0 var(--kns-u) var(--kns-u);
+  }
+}
+:root[data-shell='console'] .kns-ws-add .bub-icon {
+  margin-right: 0.35em;
+}
+:root[data-shell='console'] .kns-ws-hoch {
+  transform: rotate(180deg);
+}
 :root[data-shell='console'] .kns-ws-part {
   margin-top: 1rem;
 }
@@ -5492,4 +5508,79 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
+}
+
+/* ---------- Schnellschalter des Menüs (Klänge, Musik, 3D bzw. Dunkel) ---------- */
+:root[data-shell='console'] .kns-quicktiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(1 * var(--kns-u));
+  margin-block: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-quicktile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(0.5 * var(--kns-u));
+  min-height: var(--kns-target);
+  padding: calc(1 * var(--kns-u)) calc(0.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text-s);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-quicktile[aria-pressed='true'] {
+  border: 2px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+}
+
+:root[data-shell='console'] .kns-quicktile[aria-pressed='false'] .kns-quicktile-icon {
+  opacity: 0.45;
+}
+
+:root[data-shell='console'] .kns-quicktile-icon {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+:root[data-shell='console'] .kns-quicktile:focus-visible {
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline-offset: calc(0.5 * var(--kns-u));
+}
+
+/* Schublade am Spieltisch: die Partie-Knöpfe als Kacheln (Symbol über dem Wort), darunter dasselbe Menü wie überall. */
+:root[data-shell='console'] .kns-table .bub-play-side[data-drawer] .bub-play-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-table .bub-play-side[data-drawer] .bub-play-controls > * {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+:root[data-shell='console'] .kns-table .bub-play-side[data-drawer] .bub-play-controls > [data-tile] {
+  grid-column: span 1;
+  order: -1;
+  flex-direction: column;
+  gap: calc(0.5 * var(--kns-u));
+  padding: calc(1 * var(--kns-u)) 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  font-size: var(--kns-text-s);
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-table .bub-play-menu {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1 * var(--kns-u));
 }

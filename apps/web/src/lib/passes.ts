@@ -147,6 +147,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:welten-plaetze',
   // Arbeitsblätter aus Lernstoff (#2247, reist zusätzlich als Pass-Block `arbeitsblaetter`).
   'brett-und-blatt:arbeitsblaetter',
+  // Unterrichtsstunden (#2247, Etappe 5; reist zusätzlich als Pass-Block `stunden`).
+  'brett-und-blatt:stunden',
   // Kennung des Kartenbuchs der Welten (Geländekarte; die erkundeten Kacheln liegen darunter in IndexedDB, nur auf diesem Gerät).
   'brett-und-blatt:karte',
   // Wegpunkte der Geländekarte und dort entdeckte Dungeons (je Welt, nur auf diesem Gerät).

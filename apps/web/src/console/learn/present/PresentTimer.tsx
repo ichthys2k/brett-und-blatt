@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react';
 
 const MINUTES = [0, 1, 2, 3, 5, 10, 15];
 
-export function useTimer() {
-  const [minutes, setMinutes] = useState(0);
+export function useTimer(initial = 0) {
+  const [minutes, setMinutes] = useState(initial);
   /** Rest in Millisekunden, wenn die Zeit steht; läuft sie, zählt `end`. */
-  const [left, setLeft] = useState(0);
+  const [left, setLeft] = useState(initial * 60_000);
   const [end, setEnd] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   useEffect(() => {
@@ -30,7 +30,8 @@ export function useTimer() {
     running: end !== null,
     over: minutes > 0 && end === null && left === 0,
     cycle() {
-      const next = MINUTES[(MINUTES.indexOf(minutes) + 1) % MINUTES.length]!;
+      // Der nächstgrößere Wert; auch von einer eigenen Dauer aus (Stundenplaner).
+      const next = MINUTES.find((m) => m > minutes) ?? 0;
       setMinutes(next);
       setEnd(null);
       setLeft(next * 60_000);

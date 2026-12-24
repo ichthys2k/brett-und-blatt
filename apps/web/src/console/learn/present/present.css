@@ -223,3 +223,20 @@
     padding-inline: var(--kns-u);
   }
 }
+
+/* Stundenplaner (Etappe 5). */
+.kns-vf-part {
+  margin: 0 0 0.6em;
+}
+.kns-vf-slide .kns-vf-part-text {
+  margin: 0;
+}
+.kns-vf-part > button {
+  width: 100%;
+  font-size: max(1rem, 0.7em);
+  white-space: normal;
+}
+.kns-vf-helper {
+  max-width: 48rem;
+  margin: 0 auto;
+}

@@ -1951,3 +1951,16 @@
     display: none;
   }
 }
+
+/* Symbol vor einer Zeile (Einstellungen, Menü): fest breit, die Beschriftung füllt den Rest. */
+:root[data-shell='console'] .kns-row-icon {
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  width: calc(4 * var(--kns-u));
+  font-size: 1.4em;
+}
+
+:root[data-shell='console'] .kns-row-icon + .kns-row-text {
+  flex: 1 1 0;
+}
