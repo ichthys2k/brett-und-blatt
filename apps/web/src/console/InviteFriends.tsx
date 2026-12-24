@@ -1,12 +1,14 @@
 import { KnsButton, KnsList, KnsListItem } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../i18n';
+import { useFeature } from '../lib/features';
 import { inviteFriend, isInvited, useFriendNotes, useFriends } from '../lib/friends';
 import { navigate, paths } from '../lib/router';
 
 /** Freunde an diesen Tisch einladen (Lobby, Fenster „Einladen“). Nur gegenseitige Freunde, ohne Freitext. */
 export function InviteFriends({ code, gameId }: { code: string; gameId?: string }) {
   const friends = useFriends();
+  const push = useFeature('freunde-mitteilung');
   useFriendNotes(); // Zettel lesen, damit frisch gewonnene Freunde hier ihren Namen tragen
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export function InviteFriends({ code, gameId }: { code: string; gameId?: string 
   return (
     <>
       <h3 className="kns-section-title">🤝 {t('invite.friends')}</h3>
-      <p className="kns-online-text">{t('invite.hint')}</p>
+      <p className="kns-online-text">{t(push ? 'invite.hintPush' : 'invite.hint')}</p>
       <div className="kns-tournament-list">
         <KnsList aria-label={t('invite.friends')}>
           {friends.map((f) => (

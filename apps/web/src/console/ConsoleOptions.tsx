@@ -17,26 +17,20 @@ import {
   playlists,
   playlistTracks,
   setCardPortraits,
-  setPhysics3D,
   useCardPortraits,
   useInputSource,
-  usePhysics3D,
-  usePrefersReducedMotion,
   type ControlMode,
   type MusicTrack,
   inPlaylist,
 } from '@brett-und-blatt/ui';
-import { FIGURE_STYLES, STYLE_NAMES } from '@brett-und-blatt/buehne2d';
-import { setFigureStyle, useFigureStyle } from '@brett-und-blatt/buehne2d/preferences';
 import { ITEM_ICON_SETS, itemIconUrl, useItemIconSet, type ItemIconSet } from '@brett-und-blatt/ui/farbig';
 import { useEffect, useState } from 'react';
-import { ConsolePieceSets } from './ConsolePieceSets';
+import { BoardStyleRow } from './ConsolePieceSets';
 import { ConsolePush } from './ConsolePush';
 import { t } from '../i18n';
 import { autoMoveSetting, premoveSetting } from '../lib/autoMoves';
 import { saveConfirmMoves, useConfirmMoves } from '../lib/moveConfirm';
 import { APP_STAMP, APP_VERSION, applyUpdateNow, checkForUpdate, resetApp } from '../lib/appUpdate';
-import { setBoardHidden, useBoardHidden } from '../lib/boardPrefs';
 import { hapticsSupported, setHaptics, useHaptics } from '../lib/haptics';
 import { saveInputSettings, useInputSettings } from '../lib/inputSettings';
 import {
@@ -61,7 +55,6 @@ import {
 import { choosePlaylist, music, playlistFor, setMusicPrefs, toggleExcluded, toggleStar, useCurrentTrack, useMusicPrefs } from '../lib/music';
 import { loadPushWish, pushAvailability } from '../lib/push';
 import { navigate, paths } from '../lib/router';
-import { GAME_SERVER } from '../lib/server';
 import { setSoundSettings, sound, useSoundSettings } from '../lib/sound';
 import { ConsoleFrame } from './ConsoleFrame';
 import { OPTION_SECTIONS, parentSection, parseOptionSection, type OptionSection } from './optionCategories';
@@ -75,7 +68,7 @@ type MessageKey = Parameters<typeof t>[0];
 
 const SOURCE_URL = 'https://github.com/ichthys2k/brett-und-blatt';
 
-const ICONS: Record<OptionSection, string> = { sound: 'lautsprecher', music: 'musiknote', look: 'palette', pieces: 'schachfigur', play: 'wuerfel', input: 'gamepad', push: 'glocke', app: 'info' };
+const ICONS: Record<OptionSection, string> = { sound: 'lautsprecher', music: 'musiknote', look: 'palette', play: 'wuerfel', input: 'gamepad', push: 'glocke', app: 'info' };
 
 const percent = (value: number) => `${value} %`;
 
@@ -170,21 +163,7 @@ function SoundCategory({ table, open }: { table?: TableSound; open: (section: Op
             }}
           />
         )}
-        {(!table || table.isClient) && <KnsToggleRow label={t('sound.clientMusic')} hint={t('sound.clientMusicHint')} checked={settings.clientMusic ?? false} onChange={(on) => setSoundSettings({ clientMusic: on })} />}
-      </KnsSection>
-      <KnsSection title={t('sound.chatterTitle')}>
-        <KnsChoiceRow
-          label={t('sound.chatter')}
-          hint={t('sound.chatterHint')}
-          value={settings.chatter ?? 'sometimes'}
-          onChange={(chatter) => setSoundSettings({ chatter })}
-          choices={[
-            { value: 'chatty', label: t('sound.chatterChatty') },
-            { value: 'sometimes', label: t('sound.chatterSometimes') },
-            { value: 'quiet', label: t('sound.chatterQuiet') },
-          ]}
-        />
-        <KnsToggleRow label={t('sound.chatterVoices')} hint={t('sound.chatterVoicesHint')} checked={settings.chatterVoices ?? true} disabled={settings.effectsOff || settings.chatter === 'quiet'} onChange={(on) => setSoundSettings({ chatterVoices: on })} />
+        {table?.isClient && <KnsToggleRow label={t('sound.clientMusic')} hint={t('sound.clientMusicHint')} checked={settings.clientMusic ?? false} onChange={(on) => setSoundSettings({ clientMusic: on })} />}
       </KnsSection>
     </>
   );
@@ -264,7 +243,7 @@ function IconSetPreview({ set }: { set: ItemIconSet }) {
   );
 }
 
-function LookCategory({ open }: { open: (section: OptionSection) => void }) {
+function LookCategory() {
   const portraits = useCardPortraits();
   const [iconSet, setIconSet] = useItemIconSet();
   const look = useChosenLook();
@@ -339,7 +318,7 @@ function LookCategory({ open }: { open: (section: OptionSection) => void }) {
       </KnsSection>
       <KnsSection title={t('console.options.cat.pieces')}>
         <KnsToggleRow label={t('cards.portraits')} hint={t('cards.portraits.text')} checked={portraits} onChange={setCardPortraits} />
-        <KnsNavRow label={t('console.options.pieces')} onClick={() => open('pieces')} />
+        <BoardStyleRow />
       </KnsSection>
     </>
   );
@@ -349,49 +328,12 @@ function PlayCategory() {
   const confirmMoves = useConfirmMoves();
   const premove = premoveSetting.use();
   const auto = autoMoveSetting.use();
-  const boardHidden = useBoardHidden();
   return (
-    <>
-      <KnsSection>
-        <KnsToggleRow label={t('play.confirm.toggle')} hint={t('play.confirm.hint')} checked={confirmMoves} onChange={saveConfirmMoves} />
-        <KnsToggleRow label={t('premove.toggle')} hint={t('premove.toggleHint')} checked={premove} onChange={premoveSetting.save} />
-        <KnsToggleRow label={t('auto.toggle')} hint={t('auto.toggleHint')} checked={auto} onChange={autoMoveSetting.save} />
-      </KnsSection>
-      {GAME_SERVER && (
-        <KnsSection title={t('console.options.onlineSection')}>
-          <KnsToggleRow label={t('console.options.boardHidden')} hint={t('console.options.boardHidden.hint')} checked={boardHidden} onChange={setBoardHidden} />
-        </KnsSection>
-      )}
-    </>
-  );
-}
-
-function PiecesCategory() {
-  const foeStyle = useFigureStyle();
-  const physics3d = usePhysics3D();
-  const reducedMotion = usePrefersReducedMotion();
-  return (
-    <>
-      <KnsSection title={t('pieces.physics3d.section')}>
-        <KnsToggleRow
-          label={t('pieces.physics3d')}
-          hint={reducedMotion ? t('pieces.physics3d.reducedMotion') : t('pieces.physics3d.hint')}
-          checked={physics3d && !reducedMotion}
-          disabled={reducedMotion}
-          onChange={setPhysics3D}
-        />
-      </KnsSection>
-      <KnsSection title={t('pieces.foes.section')}>
-        <KnsChoiceRow
-          label={t('pieces.foes')}
-          hint={t('pieces.foes.hint')}
-          value={foeStyle}
-          onChange={setFigureStyle}
-          choices={FIGURE_STYLES.map((value) => ({ value, label: STYLE_NAMES[value] }))}
-        />
-      </KnsSection>
-      <ConsolePieceSets title={t('pieces.title')} hint={t('pieces.hint')} />
-    </>
+    <KnsSection>
+      <KnsToggleRow label={t('play.confirm.toggle')} hint={t('play.confirm.hint')} checked={confirmMoves} onChange={saveConfirmMoves} />
+      <KnsToggleRow label={t('premove.toggle')} hint={t('premove.toggleHint')} checked={premove} onChange={premoveSetting.save} />
+      <KnsToggleRow label={t('auto.toggle')} hint={t('auto.toggleHint')} checked={auto} onChange={autoMoveSetting.save} />
+    </KnsSection>
   );
 }
 
@@ -428,17 +370,6 @@ function InputCategory() {
         />
       )}
       <KnsToggleRow label={t('input.prompts')} checked={settings.prompts} onChange={(prompts) => saveInputSettings({ prompts })} />
-      {connectedGamepads > 0 && (
-        <KnsChoiceRow<'pass' | 'multi'>
-          label={t('input.hotSeat')}
-          value={settings.hotSeatMode}
-          onChange={(hotSeatMode) => saveInputSettings({ hotSeatMode })}
-          choices={[
-            { value: 'pass', label: t('input.hotSeat.pass') },
-            { value: 'multi', label: t('input.hotSeat.multi') },
-          ]}
-        />
-      )}
       {connectedGamepads > 0 && (
         <KnsSliderRow
           label={t('console.options.deadzone')}
@@ -548,8 +479,7 @@ function SettingsView({ section, open, table }: { section: OptionSection | null;
       {section === null && <OptionList open={open} atTable={table !== undefined} />}
       {section === 'sound' && <SoundCategory table={table} open={open} />}
       {section === 'music' && <MusicCategory />}
-      {section === 'look' && <LookCategory open={open} />}
-      {section === 'pieces' && <PiecesCategory />}
+      {section === 'look' && <LookCategory />}
       {section === 'play' && <PlayCategory />}
       {section === 'input' && <InputCategory />}
       {section === 'push' && <PushCategory />}

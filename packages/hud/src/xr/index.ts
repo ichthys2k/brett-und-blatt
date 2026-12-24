@@ -4,7 +4,7 @@
  * (`React.lazy`, Leitplanke 10). Die Rechnung (Aufstellung, Prüfregeln, Fächer, Geste) liegt ohne three unter `./light`.
  */
 export { XrHud, XR_BUTTONS, measureHud, type XrHudProps, type XrWindow } from './XrHud';
-export { HudPanel3D, XrHudContext, headPoseOf, usePanelPose, useXrPointerHub, type HudPanel3DProps } from './HudPanel3D';
+export { HudPanel3D, XrCarrierContext, XrHudContext, headPoseOf, usePanelPose, useXrPointerHub, type HudPanel3DProps, type XrCarrier } from './HudPanel3D';
 export { HandBar, type HandBarButton, type HandBarProps } from './HandBar';
 export { MapPanel3D, type XrMapData } from './MapPanel3D';
 export { TargetMarker, type TargetMarkerProps } from './TargetMarker';

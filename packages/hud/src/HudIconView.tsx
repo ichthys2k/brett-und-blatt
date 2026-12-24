@@ -1,5 +1,5 @@
 import { Icon, IconPlaceholder, hasSprite, type IconName } from '@brett-und-blatt/ui';
-import { itemIconUrl, useItemIconSet, type ItemIconSet } from '@brett-und-blatt/ui/farbig';
+import { itemIconUrl, useItemIconSet, useStickerLook, type ItemIconSet } from '@brett-und-blatt/ui/farbig';
 import type { HudIcon } from './light';
 
 /** Symbol eines Gegenstands oder einer Aktion: Farbfeld, Zeichen der Symbolschrift, farbiges Mini-Icon oder Bild (nie größer als die Datei). */
@@ -24,5 +24,6 @@ export function itemIconElement(name: string, size: number | undefined, iconSet:
 /** Farbiges Mini-Icon im vom Spieler gewählten Symbolsatz (Optionen → Aussehen → Symbole); wechselt sofort mit. */
 function HudItemIcon({ name, size }: { name: string; size?: number }) {
   const [iconSet] = useItemIconSet();
+  useStickerLook();
   return itemIconElement(name, size, iconSet);
 }

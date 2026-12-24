@@ -8,6 +8,9 @@ import * as T from './tuning';
  * (aufheben, auftauen, Mütze einlösen), A Absprung, Y Beutel, Steuerkreuz runter Sätze, Select Karte. X fängt, Steuerkreuz
  * hoch formt, links zeigt; LB und RB blättern durch die Leiste, Steuerkreuz rechts nimmt den gewählten Platz. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“; auf dem Handy hochkant hat „Formen“ einen eigenen
  * Knopf, damit alle sechs Plätze in die Breite passen.
+ * Mit der VR-Brille wirft die rechte Hand (Abzug oder Griff halten, schwingen, loslassen), B fängt, A springt ab, der Abzug links
+ * benutzt, X formt, der Griff links zeigt, Y öffnet den Beutel, Stick links drücken die Sätze; Stick rechts hoch und runter blättert
+ * durch die Leiste, Drücken nimmt den Platz.
  */
 
 /** Farbfeld je Gegenstand (das Zeichen allein reicht nicht: Name steht in Leiste und Vorleser-Text). */
@@ -93,6 +96,12 @@ export const SNOW_HUD: HudSpec = {
     { action: HUD_ACTIONS.ping, device: 'gamepad', input: 'pad:dpad-left', modes: ['boden'] },
     { action: HUD_ACTIONS.slot, device: 'gamepad', input: 'pad:dpad-right', modes: ['boden'] },
     { action: HUD_ACTIONS.use, device: 'keyboard', input: 'key:KeyH' },
+    { action: HUD_ACTIONS.throw, device: 'xr-controller', input: 'xr:right-trigger' },
+    { action: HUD_ACTIONS.throw, device: 'xr-controller', input: 'xr:right-grip' },
+    { action: HUD_ACTIONS.use, device: 'xr-controller', input: 'xr:left-trigger' },
+    { action: HUD_ACTIONS.pack, device: 'xr-controller', input: 'xr:x', modes: ['boden'] },
+    { action: HUD_ACTIONS.ping, device: 'xr-controller', input: 'xr:left-grip', modes: ['boden'] },
+    { action: HUD_ACTIONS.slot, device: 'xr-controller', input: 'xr:right-stick-press', modes: ['boden'] },
   ],
   modes: [
     { id: 'boden', label: 'Am Boden', hotbar: 'leiste', touchActions: [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.use], pointer: 'free', crosshair: 'dot', dpad: 'hud' },
@@ -135,5 +144,10 @@ export const SNOW_HUD: HudSpec = {
   widgets: ['menuButton', 'people', 'run', 'status', 'feed', 'minimap', 'hotbar', 'crosshair', 'touchMove', 'touchActions', 'bagButton', 'modeButton', 'radialButton', 'keyLegend', 'result'],
   menu: { sections: ['back', 'view', 'keys', 'layout', 'room', 'restart', 'world'] },
   transfer: [],
+  // Mit der Brille: Zustand rechts und Karte links, beide unter der Blicklinie, damit die Mitte zum Werfen frei bleibt.
+  panels: [
+    ...(['goal', 'status', 'feed'] as const).map((widget) => ({ widget, mount: 'body' as const, distance: 1.3, below: 14, side: 28, slotSize: 0.058, view: 'ego' as const, trigger: 'always' as const })),
+    { widget: 'minimap', mount: 'body', distance: 1.3, below: 16, side: -30, slotSize: 0.06, view: 'ego', trigger: 'always' },
+  ],
   allowDrop: false,
 };

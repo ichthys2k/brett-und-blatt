@@ -13,6 +13,14 @@ import { PanelSurface, type Region } from './surface';
 
 export const XrHudContext = createContext<XrPointerHub | null>(null);
 
+/**
+ * Fußpunkt des Bezugsraums, wie er im laufenden Bild gezeichnet wird. Welten, die die Figur schnell tragen (Gleitflug, Schlitten),
+ * reichen ihn herein: Die Tafeln fahren dann mit dem Körper mit, statt der Bewegung hinterherzulaufen; der Drehung und dem Kopf
+ * folgen sie weiter nur träge. Ohne Angabe liegen sie wie bisher fest im Raum.
+ */
+export type XrCarrier = RefObject<readonly [number, number, number] | null>;
+export const XrCarrierContext = createContext<XrCarrier | null>(null);
+
 export function useXrPointerHub(): XrPointerHub | null {
   return useContext(XrHudContext);
 }
@@ -36,6 +44,9 @@ export function usePanelPose(panel: HudPanel3DSpec, ref: RefObject<Group | null>
   const camera = useThree((s) => s.camera);
   const anchor = useRef<HeadPose | null>(null);
   const target = useRef<PanelPose | null>(null);
+  const carrier = useContext(XrCarrierContext);
+  /** Lage bezogen auf den Fußpunkt (ohne `carrier` gleich der Lage im Raum). */
+  const local = useRef(new Vector3());
   useFrame((_, dt) => {
     const g = ref.current;
     if (!g) return;
@@ -43,7 +54,9 @@ export function usePanelPose(panel: HudPanel3DSpec, ref: RefObject<Group | null>
       anchor.current = null;
       return;
     }
-    const head = headPoseOf(camera);
+    const [cx, cy, cz] = carrier?.current ?? [0, 0, 0];
+    const world = headPoseOf(camera);
+    const head = { ...world, x: world.x - cx, y: world.y - cy, z: world.z - cz };
     const rule = panel.mount === 'body' ? XR_FOLLOW : { distance: XR_FOLLOW.distance, turnDeg: 181 };
     const first = !anchor.current;
     if (first || needsFollow(anchor.current!, head, rule)) {
@@ -52,9 +65,11 @@ export function usePanelPose(panel: HudPanel3DSpec, ref: RefObject<Group | null>
     }
     const t = target.current!;
     const k = first ? 1 : Math.min(1, dt / (XR_FOLLOW.seconds / 3));
-    g.position.x += (t.position[0] - g.position.x) * k;
-    g.position.y += (t.position[1] - g.position.y) * k;
-    g.position.z += (t.position[2] - g.position.z) * k;
+    const at = local.current;
+    at.x += (t.position[0] - at.x) * k;
+    at.y += (t.position[1] - at.y) * k;
+    at.z += (t.position[2] - at.z) * k;
+    g.position.set(at.x + cx, at.y + cy, at.z + cz);
     g.rotation.set(t.pitch, t.yaw, 0, 'YXZ');
   });
 }
@@ -68,7 +83,8 @@ export interface HudPanel3DProps {
   draw: (ctx: CanvasRenderingContext2D, w: number, h: number, hovered: string | null) => Region[];
   /** Neu zeichnen, sobald sich dieser Wert ändert (sonst nie, Leitplanke 8). */
   version: unknown;
-  onPress?: (region: string) => void;
+  /** `at`: getroffene Stelle der Tafel (0..1, von links oben), nur beim Strahl. */
+  onPress?: (region: string, at: { x: number; y: number } | null) => void;
   shown?: boolean;
   /** Zeichenfolge über der Welt (Fenster liegen über Fächer und Anzeige). */
   renderOrder?: number;
@@ -108,14 +124,18 @@ export function HudPanel3D({ panel, width, height, draw, version, onPress, shown
   useEffect(() => {
     if (!hub) return;
     const direct = isDirectPanel(panel);
+    let at: { x: number; y: number } | null = null;
     return hub.add({
       mesh,
-      regionAtUv: (uv: Vector2) => surface.regionAt(uv.x * surface.width, (1 - uv.y) * surface.height),
+      regionAtUv: (uv: Vector2) => {
+        at = { x: uv.x, y: 1 - uv.y };
+        return surface.regionAt(at.x * surface.width, at.y * surface.height);
+      },
       ...(direct
         ? { regionAtLocal: (p: Vector3) => (Math.abs(p.x) <= width / 2 && Math.abs(p.y) <= height / 2 ? surface.regionAt((p.x / width + 0.5) * surface.width, (0.5 - p.y / height) * surface.height) : null) }
         : {}),
       onHover: (region) => setHovered(region),
-      onPress: (region) => pressRef.current?.(region),
+      onPress: (region) => pressRef.current?.(region, at),
     });
   }, [hub, mesh, surface, panel, width, height]);
   usePanelPose(panel, group, shown && !fixedPose);

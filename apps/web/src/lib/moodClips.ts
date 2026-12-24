@@ -1,4 +1,5 @@
 import type { Result, SeatId } from '@brett-und-blatt/engine';
+import { isStickerLook } from '@brett-und-blatt/ui';
 import map from './avatarMap.json';
 
 /**
@@ -18,7 +19,8 @@ const FALLBACK: Partial<Record<Mood, Mood>> = { enttaeuschung: 'aerger' };
 function clipPath(value: string, mood: string, ext: string): string | undefined {
   if (value.startsWith('bot:')) return value.startsWith('bot:mst-') ? undefined : `../../../../packages/ui/src/bots/bewegt/bot-${value.slice(4)}-${mood}.${ext}`;
   const id = (map as Record<string, string>)[value.replace(/️/g, '')];
-  return id ? `../assets/avatare/gefuehle/avatar-${id}-${mood}.${ext}` : undefined;
+  // Die gemalten Gefühls-Clips passen nicht zum Aufkleber.
+  return id && !isStickerLook() ? `../assets/avatare/gefuehle/avatar-${id}-${mood}.${ext}` : undefined;
 }
 
 function urls(value: string, mood: string): { src: string; type: string }[] {

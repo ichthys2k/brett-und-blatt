@@ -125,6 +125,13 @@ function loadServiceWorker() {
 }
 
 describe('Service-Worker-Skript push-sw.js', () => {
+  it('zeigt bei einer Freundes-Einladung den festen Text und führt zu den Freunden (#2383)', async () => {
+    const sw = loadServiceWorker();
+    await sw.push({ k: 'friendInvite', u: '#/freunde' });
+    expect(sw.shown[0]!.options.body).toBe('Jemand aus deinen Freunden lädt dich an einen Tisch ein.');
+    expect(sw.shown[0]!.options.data).toEqual({ url: '#/freunde' });
+  });
+
   it('hört auf push, notificationclick und pushsubscriptionchange', () => {
     const sw = loadServiceWorker();
     expect(Object.keys(sw.handlers).sort()).toEqual(['notificationclick', 'push', 'pushsubscriptionchange']);

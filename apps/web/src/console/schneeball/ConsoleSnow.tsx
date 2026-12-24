@@ -44,7 +44,7 @@ export function ConsoleSnow() {
     setRound((n) => n + 1);
   }, []);
 
-  const menuSections: WorldMenuSection[] = [{ id: 'restart', items: [{ id: 'neu', label: 'Von vorn beginnen', onSelect: again }] }];
+  const menuSections: WorldMenuSection[] = [{ id: 'restart', items: [{ id: 'neu', label: 'Neu starten', onSelect: again }] }];
 
   if (!webgl) {
     return (

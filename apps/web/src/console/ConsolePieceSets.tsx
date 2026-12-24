@@ -1,23 +1,11 @@
-import { BOARD_STYLE_IDS, BOARD_STYLE_LABELS, setBoardStyle, useBoardStyle, BOARD_3D_GAMES, CardInspectProvider, KnsChoiceRow, KnsSection, KnsToggleRow, setBoard3D, useBoard3D, PIECE_SET_IDS, PIECE_SET_LABELS, setPieceSet, useInspect, usePieceSet, type PieceSetId } from '@brett-und-blatt/ui';
-import { PIECE_GAMES, type PieceGame } from '../lib/pieceGames';
+import { BOARD_STYLE_IDS, BOARD_STYLE_LABELS, setBoardStyle, useBoardStyle, BOARD_3D_GAMES, KnsChoiceRow, KnsToggleRow, setBoard3D, useBoard3D, PIECE_SET_IDS, PIECE_SET_LABELS, setPieceSet, useInspect, usePieceSet, type PieceSetId } from '@brett-und-blatt/ui';
+import type { PieceGame } from '../lib/pieceGames';
 import { t } from '../i18n';
 
 /**
- * Figurensätze in den Optionen der Konsole (#640, Nachbau nach „kompletter Neubau“): je Spiel ein Abschnitt mit
- * Auswahlkacheln (Rolle `radio`), A wählt. Großansicht der Figur über `CardInspect` (Überfahren, i, langes Drücken).
+ * Figurensätze (#640): je Spiel Auswahlkacheln (Rolle `radio`), A wählt; Großansicht der Figur über `CardInspect`
+ * (Überfahren, i, langes Drücken). Zu sehen beim Aufbau der Partie; am Spieltisch gibt es dafür „Brett und Figuren“ (`PieceSetQuick`).
  */
-export function ConsolePieceSets({ title, hint }: { title: string; hint: string }) {
-  return (
-    <CardInspectProvider>
-      <KnsSection title={title} hint={hint}>
-        <BoardStyleRow />
-        {PIECE_GAMES.map((game) => (
-          <PieceSetChoice key={game.id} game={game} />
-        ))}
-      </KnsSection>
-    </CardInspectProvider>
-  );
-}
 
 /** Stil der flachen Spielbretter: eine Wahl für alle Brettspiele. */
 export function BoardStyleRow() {
@@ -33,7 +21,7 @@ export function BoardStyleRow() {
   );
 }
 
-/** Auswahl für ein einzelnes Spiel (Optionen und Spielseite). */
+/** Auswahl für ein einzelnes Spiel (Spielseite). */
 export function PieceSetChoice({ game }: { game: PieceGame }) {
   const current = usePieceSet(game.id);
   const inspect = useInspect();

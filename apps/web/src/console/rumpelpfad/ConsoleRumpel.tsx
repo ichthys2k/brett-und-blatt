@@ -259,7 +259,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
               { id: 'leave-room', label: 'Tisch verlassen', onSelect: handleLeaveRoom, attrs: { 'data-action': 'leave-room' } },
             ],
     },
-    { id: 'restart', items: [{ id: 'reset', label: 'Zurück zum Start', onSelect: handleReset }] },
+    { id: 'restart', items: [{ id: 'reset', label: 'Neu starten', hint: 'Zurück an den Start', onSelect: handleReset }] },
     {
       id: 'world',
       title: technikOn() ? 'Lauf und Messwerte' : 'Lauf',

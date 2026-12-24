@@ -204,3 +204,11 @@ In **privaten** Räumen der Stadt Mutschelbach kann man die Figur einer Person a
 - [x] Personenbezogenes gespeichert? **Nein.** Zeitpunkte und Meldepaare liegen nur im Arbeitsspeicher des Raums.
 - [ ] Offen: Die Party überdauert den Raum und hat Sprachchat; wer beitritt, bleibt dort mit den Mitgliedern verbunden. Sehen kann man vorher nicht, wer in der Party ist.
 
+
+## Geprüft: Mitteilung bei Einladung von Freunden (#2383, 24.12.2026)
+Schalter `freunde-mitteilung` (Produktion aus).
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Nur gegenseitige Freunde können die Kennung ableiten; der Text ist fest, ohne Name, Spiel und Tisch.
+- [x] Abschaltbar? **Ja:** je Gerät Standard aus; je Person durch Entfernen des Freundes. Stummschalten eines einzelnen Freundes gibt es nicht.
+- [x] Melden, Ausblenden, Hilfe? Wie bei den Freunden bisher (Entfernen).
+- [x] Ratenbegrenzung? **Ja:** höchstens eine Mitteilung je Freundschaft und Richtung in 5 Minuten.
+- [x] Personenbezogenes gespeichert? **Ja:** Push-Abos, siehe `docs/datenschutz-freundes-mitteilung.md`.

@@ -1,7 +1,7 @@
 import type { SoundName } from '@brett-und-blatt/ui';
 
 import { ITEMS } from '../items';
-import { heightAt } from '../map';
+import { areaSize, heightAt } from '../map';
 import { headingOf, isDriver, seatOf, sledOf } from '../schlitten';
 import { PHRASES, type FigureState, type PingKind, type Sled, type SledKind } from '../types';
 import type { Ack, Held } from '../net';
@@ -124,6 +124,8 @@ export class ClientStore {
   readonly eye = { x: 0, y: 0, z: 0, cut: 0 };
   /** Zeichenaufrufe und Dreiecke des letzten Bilds (Messung). */
   render: { calls: number; triangles: number } | null = null;
+  /** Man steckt mit der Brille in der eigenen Figur: Sie wird nicht gezeichnet. */
+  inside = false;
   /** Vorhersage der eigenen Figur; nur bei Gästen, die Leitung rechnet selbst. */
   predictor: Predictor | null = null;
   /** Gehaltene Eingaben für die Vorhersage. */
@@ -217,6 +219,13 @@ export class ClientStore {
         if (actor) actor.ride = { sled: s.id, seat };
       });
     }
+  }
+
+  /** Weltpunkt zu einer Stelle der Karte (0..1 von links oben). */
+  mapPoint(x: number, y: number): { x: number; z: number } {
+    const area = this.view!.area;
+    const span = areaSize(area);
+    return { x: area.x + (x - 0.5) * span, z: area.z + (y - 0.5) * span };
   }
 
   /** Lenkt die eigene Figur? */

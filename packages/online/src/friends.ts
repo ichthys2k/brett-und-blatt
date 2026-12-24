@@ -8,6 +8,8 @@
  * Durable Object `FriendBoard` des Servers.
  */
 
+import type { PushSubscriptionData } from './push';
+
 /** Kennung eines Fachs: 32 zufällig wirkende Bytes, base64url (43 Zeichen). */
 export const FRIEND_SLOT_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 /** Verschlüsselter Zettel: base64url-Teile mit Punkten (Kopf.Datensalat), höchstens so viele Zeichen. */
@@ -59,4 +61,48 @@ export function groupByShard(slots: readonly string[]): Map<number, string[]> {
     out.set(shard, [...(out.get(shard) ?? []), slot]);
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Klingel (#2383): Mitteilung bei einer Einladung, auch bei geschlossener App (Schalter `freunde-mitteilung`).
+// Je Freundschaft und Seite eine eigene Kennung (aus dem Geheimnis abgeleitet, nicht die des Zettels). Darunter liegen
+// nur Push-Abos, deren Meldezeit und die Zeit der letzten Mitteilung – keine Namen, kein Tisch, kein Spiel.
+
+/** So lange bleibt ein Abo ohne erneute Meldung liegen (die App meldet es beim Öffnen neu). */
+export const RING_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+/** Höchstens eine Mitteilung je Kennung in diesem Zeitraum. */
+export const RING_LIMIT_MS = 5 * 60 * 1000;
+/** So viele Geräte eines Passes je Freundschaft; das älteste fällt heraus. */
+export const RING_SUBS_MAX = 3;
+/** So lange hält der Push-Dienst die Mitteilung vor: so lange, wie die Einladung gilt (`INVITE_TTL_MS`). */
+export const RING_TTL_S = 15 * 60;
+
+export interface RingEntry {
+  subs: { sub: PushSubscriptionData; at: number }[];
+  /** Letzte Mitteilung. */
+  rungAt?: number;
+}
+
+/** Verworfen, was zu alt ist; `null`, wenn kein Abo übrig ist. */
+export function pruneRing(entry: RingEntry, now: number): RingEntry | null {
+  const subs = entry.subs.filter((s) => now - s.at < RING_KEEP_MS);
+  return subs.length > 0 ? { ...entry, subs } : null;
+}
+
+export function addRingSub(entry: RingEntry | null, sub: PushSubscriptionData, now: number): RingEntry {
+  const others = (entry ? (pruneRing(entry, now)?.subs ?? []) : []).filter((s) => s.sub.endpoint !== sub.endpoint);
+  return { ...(entry?.rungAt !== undefined ? { rungAt: entry.rungAt } : {}), subs: [...others, { sub, at: now }].slice(-RING_SUBS_MAX) };
+}
+
+/** Ohne `endpoint` alle Abos (Freund entfernt); `null`: der Eintrag kann weg. */
+export function removeRingSub(entry: RingEntry, endpoint: string | null): RingEntry | null {
+  const subs = endpoint === null ? [] : entry.subs.filter((s) => s.sub.endpoint !== endpoint);
+  return subs.length > 0 ? { ...entry, subs } : null;
+}
+
+/** Darf jetzt geklingelt werden? Dann der Eintrag mit neuer Zeit, sonst `null`. */
+export function claimRing(entry: RingEntry, now: number): RingEntry | null {
+  const kept = pruneRing(entry, now);
+  if (!kept || (kept.rungAt !== undefined && now - kept.rungAt < RING_LIMIT_MS)) return null;
+  return { ...kept, rungAt: now };
 }

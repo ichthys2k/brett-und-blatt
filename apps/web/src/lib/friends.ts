@@ -10,8 +10,10 @@
 import { registerPassBlock } from '@brett-und-blatt/ui/sync';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { activeFriends, FRIEND_DEVICE, FRIEND_MAX, INVITE_TTL_MS, PRESENCE_EVERY_MS, mergeFriends, sameFriends, sanitizeFriends, sanitizeNote, type Friend, type Invite, type Note, type Presence } from './friendsCore';
+import { forgetRing, ringFriend, syncFriendPush } from './friendsPush';
 import { friendKeys, newFriendId, newFriendSecret, openNote, sealNote } from './friendsCrypto';
 import { GAME_SERVER } from './online';
+import { onPushSubscriptionChange } from './push';
 import { joinPairing, openPairingPayload, pollPairing, sendPairingPayload, sessionCheck, startPairing, PairingError, type PairingSession } from './pairing';
 import { passSyncSoon } from './playerPass';
 import { storage } from './storage';
@@ -145,6 +147,8 @@ export const isInvited = (friendId: string, code: string): boolean => sentInvite
 export async function inviteFriend(friendId: string, code: string, game?: string): Promise<boolean> {
   write(INVITES_KEY, JSON.stringify({ ...sentInvites(), [friendId]: { code, at: Date.now(), ...(game ? { game } : {}) } satisfies Invite }));
   const sent = await publishNow(true);
+  const friend = activeFriends(loadFriends()).find((f) => f.id === friendId);
+  if (sent && friend) void ringFriend(friend);
   emit();
   return sent;
 }
@@ -227,6 +231,11 @@ export function useFriendsPublisher(): void {
   const on = usePresenceOn();
   const friends = useFriends();
   const count = friends.length;
+  // Mitteilung bei Einladungen (#2383): Abo beim Öffnen neu melden (sonst verfällt es) bzw. Abmeldung nachholen.
+  useEffect(() => {
+    void syncFriendPush(loadFriends());
+    return onPushSubscriptionChange(() => void syncFriendPush(loadFriends()));
+  }, [count]);
   useEffect(() => {
     if (count === 0) return;
     void publishNow();
@@ -302,6 +311,7 @@ export async function removeFriend(id: string): Promise<void> {
   saveFriends(list.map((f) => (f.id === id ? { ...f, deleted: true as const, changed: Date.now() } : f)));
   const keys = await friendKeys(friend.secret);
   await call(`/freunde/${keys.slots[own(friend)]}`, { method: 'DELETE' });
+  await forgetRing(friend);
 }
 
 export { PairingError };

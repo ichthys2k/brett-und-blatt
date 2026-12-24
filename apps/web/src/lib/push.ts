@@ -132,6 +132,13 @@ export type EnableResult = { ok: true; message: PushSubscribeMessage } | { ok: f
  * über die Verbindung, die er gerade hat (Turnier oder Raum).
  */
 export async function enablePush(env: PushEnv = browserEnv()): Promise<EnableResult> {
+  const result = await requestSubscription(env);
+  if (result.ok) savePushWish(true);
+  return result;
+}
+
+/** Wie `enablePush`, merkt sich aber nicht den allgemeinen Wunsch (eigene Zustimmung, z. B. Freundes-Einladungen #2383). */
+export async function requestSubscription(env: PushEnv = browserEnv()): Promise<EnableResult> {
   if (pushAvailability(env) !== 'ready' || !env.publicKey) return { ok: false, reason: 'unavailable' };
   try {
     const permission = await Notification.requestPermission();
@@ -141,7 +148,6 @@ export async function enablePush(env: PushEnv = browserEnv()): Promise<EnableRes
     const subscription = existing ?? (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(env.publicKey) }));
     const message = subscribeMessage(subscription);
     if (!message) return { ok: false, reason: 'error' };
-    savePushWish(true);
     return { ok: true, message };
   } catch {
     return { ok: false, reason: 'error' };
@@ -165,7 +171,12 @@ export async function disablePush(): Promise<void> {
  * und der Server vergisst Abos mit dem Turnier oder Raum. Ohne Wunsch, Berechtigung oder Abo: `null`.
  */
 export async function currentSubscribeMessage(env: PushEnv = browserEnv()): Promise<PushSubscribeMessage | null> {
-  if (!loadPushWish() || pushAvailability(env) !== 'ready' || env.permission !== 'granted' || !env.publicKey) return null;
+  return loadPushWish() ? deviceSubscription(env) : null;
+}
+
+/** Das Abo dieses Geräts, sofern der Browser die Erlaubnis schon hat (fragt nie nach); legt ein verlorenes neu an. */
+export async function deviceSubscription(env: PushEnv = browserEnv()): Promise<PushSubscribeMessage | null> {
+  if (pushAvailability(env) !== 'ready' || env.permission !== 'granted' || !env.publicKey) return null;
   try {
     const registration = await navigator.serviceWorker.ready;
     const subscription =

@@ -57,17 +57,9 @@ describe('3D-Brett: Voreinstellungen', () => {
     expect((window as unknown as { sessionStorage: ReturnType<typeof fakeStorage> }).sessionStorage.data.size).toBe(0);
   });
 
-  it('Physik im 3D-Modus ist Standard an, ausschaltbar und achtet prefers-reduced-motion', async () => {
-    const { mod, storage } = await load();
-    expect(mod.getPhysics3D()).toBe(true);
+  it('„Bewegung reduzieren“ wird erkannt (schaltet die 3D-Physik ab)', async () => {
+    const { mod } = await load();
     expect(mod.prefersReducedMotion()).toBe(false);
-    mod.setPhysics3D(false);
-    expect(mod.getPhysics3D()).toBe(false);
-    expect(storage.data.get(mod.PHYSICS_3D_KEY)).toBe('0');
-    mod.setPhysics3D(true);
-    expect(mod.getPhysics3D()).toBe(true);
-    expect(storage.data.has(mod.PHYSICS_3D_KEY)).toBe(false);
-
     vi.stubGlobal('window', {
       localStorage: fakeStorage(),
       sessionStorage: fakeStorage(),

@@ -1,4 +1,5 @@
 import { serializePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
+import { createWorldVrStore } from '@brett-und-blatt/welt3d/light';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import { KnsButton, KnsChoiceRow, KnsPage, KnsSection, type SoundName } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -53,6 +54,7 @@ export function SnowView(props: SnowViewProps) {
   const shell = useRef<HTMLDivElement>(null);
   const store = useMemo(() => new ClientStore(), []);
   const controller = useMemo(() => new Controller(store), [store]);
+  const vr = useMemo(() => createWorldVrStore(), []);
   const figureText = useMemo(() => serializePlayerFigure(playerFigure), [playerFigure]);
   const onFrame = useCallback((view: SquadView, me: number, _round: number, ack?: Ack) => store.apply(view, me, ack), [store]);
   const round = useRound({
@@ -80,6 +82,13 @@ export function SnowView(props: SnowViewProps) {
   const map = mapById(lobby.setup.map)!;
   const running = lobby.phase === 'run' && mapReady(map);
   const me = lobby.roster.find((r) => r.id === round.me);
+  // Jede Runde hängt die Szene neu ein. Mit der Brille nicht: Mit der Szene endete die Sitzung.
+  const playKey = useRef(lobby.round);
+  const seenRound = useRef(lobby.round);
+  if (seenRound.current !== lobby.round) {
+    seenRound.current = lobby.round;
+    if (!vr.presenting) playKey.current = lobby.round;
+  }
 
   // Neue Runde oder zurück in die Aufstellung: Zwischenspeicher und Schalter leeren.
   useEffect(() => {
@@ -155,7 +164,9 @@ export function SnowView(props: SnowViewProps) {
       {running ? (
         <Play
           map={map}
-          key={lobby.round}
+          key={playKey.current}
+          round={lobby.round}
+          vr={vr}
           store={store}
           controller={controller}
           shell={shell}
