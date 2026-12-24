@@ -1,0 +1,1 @@
+**24.12.2026 – Schneegestöber: Der Sturm zieht schneller zu.** Weil man seit Etappe 1 rennen kann, wartet der Sturm länger und zieht dann in gut der halben Zeit zu; die Gesamtdauer bleibt gleich (`packages/worlds/schneegestoeber/src/tuning.ts`, gemessen mit `scripts/schneegestoeber-runden.mjs`).
