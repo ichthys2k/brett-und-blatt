@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** Zu jedem gemalten Menü-, Ehrungs- und Spielsymbol gehört ein Aufkleber für das Aussehen „Sticker“. */
+/** Zu jedem gemalten Menü-, Ehrungs-, Porträt- und Spielsymbol gehört ein Aufkleber für das Aussehen „Sticker“. */
 const root = join(__dirname, '..');
 const PAARE = [
   ['packages/ui/src/icons/gemalt', '.webp', 'packages/ui/src/icons/sticker/gemalt'],
@@ -10,6 +10,7 @@ const PAARE = [
   ['apps/web/src/assets/konsole', '.webp', 'apps/web/src/assets/sticker/konsole'],
   ['apps/web/src/assets/hof', '.webp', 'apps/web/src/assets/sticker/hof'],
   ['apps/web/src/assets/ehrung', '.webp', 'apps/web/src/assets/sticker/ehrung'],
+  ['apps/web/src/assets/avatare', '.webp', 'apps/web/src/assets/sticker/avatare'],
 ] as const;
 /** Funken-Animation, Treppchen (nur Taverne) und der unbenutzte Pass-Einband bleiben gemalt. */
 const OHNE = new Set(['sterne', 'treppchen', 'pass-einband']);
