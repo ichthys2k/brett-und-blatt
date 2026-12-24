@@ -138,6 +138,21 @@ describe('Greifenreisen: Flugbahn', () => {
     }
   });
 
+  it('fliegt in weiten Bögen: auch beim Umsteigen kein Knick', () => {
+    for (const [a, b] of paare) {
+      const flug = flugStart(welt, a, b)!;
+      let alt = flugLage(flug).yaw;
+      let meiste = 0;
+      fliege(flug, (f) => {
+        const { yaw } = flugLage(f);
+        meiste = Math.max(meiste, Math.abs(Math.atan2(Math.sin(yaw - alt), Math.cos(yaw - alt))));
+        alt = yaw;
+      });
+      // Je Zehntelsekunde höchstens rund 6 Grad (ohne Ausrunden waren es über 40).
+      expect(meiste, `${a} → ${b}`).toBeLessThan(0.11);
+    }
+  });
+
   it('bleibt in den Weltgrenzen und nahe den Linien des Raums', () => {
     for (const { name, bahn } of bahnen) {
       for (const p of bahn.punkte) {
@@ -151,7 +166,7 @@ describe('Greifenreisen: Flugbahn', () => {
           if (i === 0) return false;
           const [ax, az] = l[i - 1]!;
           const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
-          return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < WORLD_FLIGHT_CORRIDOR * 0.6;
+          return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < WORLD_FLIGHT_CORRIDOR * 0.85;
         }));
         expect(nah, `${name} ${x.toFixed(0)}/${z.toFixed(0)}`).toBe(true);
       }

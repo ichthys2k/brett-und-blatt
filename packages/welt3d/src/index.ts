@@ -60,6 +60,7 @@ export {
   disposeAvatarRigRuntime,
   stepAvatarRigRuntime,
   type AvatarPoseRefState,
+  type ReitSitz,
   type AvatarRig3DProps,
   type AvatarRigRuntime,
   type AvatarRigRuntimeOptions,

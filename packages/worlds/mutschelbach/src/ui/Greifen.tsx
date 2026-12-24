@@ -1,70 +1,29 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, SphereGeometry, TorusGeometry } from 'three';
-import type { Horst } from '../greifen';
-import { netz, type Teil } from './netz';
+import { BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments, MeshStandardMaterial, Object3D, SphereGeometry, TorusGeometry, Vector3 } from 'three';
+import type { ReitSitz } from '@brett-und-blatt/welt3d';
+import { GREIF_STATIONEN, type Horst } from '../greifen';
+import { haltung, neuerZustand, schritt, type GreifLage, type Zustand } from './greifAnim';
+import { amRumpf, GELENK_NAMEN, greifGeometrie, greifKoerper, SITZ, TIERSITZ, type GreifKoerper } from './greifModell';
+import { netz } from './netz';
+
+export type { GreifLage } from './greifAnim';
 
 /*
- * Die Greife der Greifenreisen (#2409): eigenes Modell aus einfachen Formen, keine Fremddateien. Alle Horste, wartenden und
- * fliegenden Greife sind zusammen vier instanzierte Netze (Horst, Körper, linker und rechter Flügel). Fußpunkt im Ursprung,
- * Blick nach +z.
+ * Die Greife der Greifenreisen (#2409): Horste (ein instanziertes Netz) und je Greif ein Gelenkmodell (`greifModell.ts`),
+ * das sich nach seiner Flugbewegung bewegt (`greifAnim.ts`). Wartende Greife gibt es nur in Sichtweite.
  */
 
-export interface GreifLage {
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-  /** Neigung (positiv: Schnabel hoch). */
-  neigung: number;
-  fliegt: boolean;
-}
-
-/** So hoch über den Füßen des Greifs sitzt die Figur. */
+/** So hoch über den Füßen des Greifs liegt die gemeldete Pose der Figur (Netz; gezeichnet wird sie auf dem Sattel). */
 export const REITHOEHE = 0.95;
-const PLATZ = 48;
-
-const FELL = '#b98442';
-const FEDER = '#f4ead4';
 const DUNKEL = '#6d4a2a';
 const SCHNABEL = '#f0b429';
+/** So nah an einem Horst dreht sich ein startender oder landender Greif von der Stadt-Blickrichtung weg bzw. dorthin. */
+const EINDREHEN = 12;
 
-function koerper(): BufferGeometry {
-  return netz([
-    // Löwenrumpf und Federbrust.
-    [new SphereGeometry(0.5, 10, 8), FELL, [0, 0.8, -0.35], [0, 0, 0], [1, 0.9, 1.6]],
-    [new SphereGeometry(0.46, 10, 8), FEDER, [0, 0.95, 0.45], [-0.3, 0, 0], [1, 1, 1.15]],
-    // Adlerhals, Kopf, Schnabel, Augen, Ohrfedern.
-    [new CylinderGeometry(0.2, 0.3, 0.6, 8), FEDER, [0, 1.3, 0.85], [0.6, 0, 0]],
-    [new SphereGeometry(0.29, 10, 8), FEDER, [0, 1.56, 1.07]],
-    [new ConeGeometry(0.14, 0.42, 6), SCHNABEL, [0, 1.52, 1.45], [1.75, 0, 0]],
-    [new SphereGeometry(0.055, 6, 4), '#1f1a14', [0.22, 1.63, 1.22]],
-    [new SphereGeometry(0.055, 6, 4), '#1f1a14', [-0.22, 1.63, 1.22]],
-    [new ConeGeometry(0.08, 0.34, 5), DUNKEL, [0.16, 1.85, 0.94], [-0.7, 0, -0.25]],
-    [new ConeGeometry(0.08, 0.34, 5), DUNKEL, [-0.16, 1.85, 0.94], [-0.7, 0, 0.25]],
-    // Vorne Adlerklauen, hinten Pranken.
-    ...([-0.3, 0.3].flatMap((x): Teil[] => [
-      [new CylinderGeometry(0.09, 0.07, 0.62, 6), SCHNABEL, [x, 0.34, 0.55]],
-      [new BoxGeometry(0.2, 0.08, 0.34), DUNKEL, [x, 0.05, 0.64]],
-      [new CylinderGeometry(0.16, 0.1, 0.66, 6), FELL, [x, 0.4, -0.85], [0.15, 0, 0]],
-      [new SphereGeometry(0.15, 8, 6), FELL, [x, 0.1, -0.86], [0, 0, 0], [1, 0.65, 1.3]],
-    ])),
-    // Schweif mit Quaste und eine Satteldecke.
-    [new CylinderGeometry(0.05, 0.08, 1.1, 6), FELL, [0, 0.98, -1.5], [-1.25, 0, 0]],
-    [new SphereGeometry(0.15, 8, 6), DUNKEL, [0, 1.15, -2.05], [0, 0, 0], [1, 1, 1.5]],
-    [new BoxGeometry(0.72, 0.1, 0.62), '#b23a48', [0, 1.26, -0.15]],
-  ]);
-}
-
-/** Ein Flügel nach +x, Drehpunkt an der Schulter; die linke Seite ist sein Spiegelbild. */
-function fluegel(seite: 1 | -1): BufferGeometry {
-  const feder = (i: number): Teil => [new BoxGeometry(0.46, 0.04, 1.05 - i * 0.14), i % 2 ? DUNKEL : FELL, [seite * (0.78 + i * 0.42), 0, -0.3 - i * 0.1], [0, seite * i * 0.09, 0]];
-  return netz([
-    [new BoxGeometry(1.5, 0.12, 0.34), FEDER, [seite * 0.75, 0.03, 0.16], [0, seite * 0.12, 0]],
-    [new BoxGeometry(0.62, 0.06, 0.8), FEDER, [seite * 0.34, 0, -0.2]],
-    ...[0, 1, 2, 3, 4].map(feder),
-  ]);
-}
+/** Am Horst schaut der Greif zur Stadt. */
+const horstBlick = (h: Horst): number => Math.atan2(-h.x, -h.z);
+const farbeVon = (id: string): string => GREIF_STATIONEN.find((s) => s.id === id)?.farbe ?? '#b23a48';
 
 function horst(): BufferGeometry {
   return netz([
@@ -78,21 +37,53 @@ function horst(): BufferGeometry {
   ]);
 }
 
-export function Greife({ horste, flieger }: { horste: readonly Horst[]; flieger: RefObject<Map<string, GreifLage>> }) {
-  const geo = useMemo(() => ({ koerper: koerper(), links: fluegel(-1), rechts: fluegel(1), horst: horst() }), []);
-  const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: DoubleSide }), []);
+interface Tier {
+  koerper: GreifKoerper;
+  zustand: Zustand;
+  geo: string;
+}
+
+export function Greife({
+  horste,
+  flieger,
+  sitze,
+  boden,
+  spieler,
+  schlicht,
+}: {
+  horste: readonly Horst[];
+  flieger: RefObject<Map<string, GreifLage>>;
+  /** Hier stehen je Reiter die Sitzplätze auf seinem Greif. */
+  sitze: RefObject<Map<string, ReitSitz>>;
+  boden: (x: number, z: number) => number;
+  /** Wo die eigene Figur steht (wartende Greife schauen sie an). */
+  spieler: () => readonly [number, number, number];
+  /** VR und kleine Geräte: weniger Federn, kürzere Sicht. */
+  schlicht: boolean;
+}) {
+  const horstGeo = useMemo(horst, []);
+  const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: DoubleSide }), []);
+  const formen = useRef(new Map<string, BufferGeometry>());
+  const tiere = useRef(new Map<string, Tier>());
+  const gruppe = useRef<Group>(null);
+  const nester = useRef<InstancedMesh>(null);
+  const hilf = useMemo(() => ({ o: new Object3D(), v: new Vector3() }), []);
+  const camera = useThree((s) => s.camera);
+
   useEffect(
     () => () => {
-      for (const g of Object.values(geo)) g.dispose();
+      for (const g of formen.current.values()) g.dispose();
+      formen.current.clear();
+      for (const t of tiere.current.values()) {
+        t.koerper.mesh.skeleton.dispose();
+        t.koerper.mesh.removeFromParent();
+      }
+      tiere.current.clear();
+      horstGeo.dispose();
       material.dispose();
     },
-    [geo, material],
+    [horstGeo, material],
   );
-  const nester = useRef<InstancedMesh>(null);
-  const rumpf = useRef<InstancedMesh>(null);
-  const links = useRef<InstancedMesh>(null);
-  const rechts = useRef<InstancedMesh>(null);
-  const hilf = useMemo(() => ({ o: new Object3D(), m: new Matrix4(), fl: new Object3D() }), []);
 
   useEffect(() => {
     const mesh = nester.current;
@@ -107,51 +98,155 @@ export function Greife({ horste, flieger }: { horste: readonly Horst[]; flieger:
     mesh.instanceMatrix.needsUpdate = true;
   }, [horste, hilf]);
 
-  useFrame(({ clock }) => {
-    const [r, l, re] = [rumpf.current, links.current, rechts.current];
-    if (!r || !l || !re) return;
-    const t = clock.elapsedTime;
-    let n = 0;
-    const setze = (g: GreifLage, takt: number) => {
-      if (n >= PLATZ) return;
-      const { o, m, fl } = hilf;
-      o.position.set(g.x, g.y, g.z);
-      o.rotation.set(-g.neigung, g.yaw, 0, 'YXZ');
-      o.updateMatrix();
-      r.setMatrixAt(n, o.matrix);
-      // Im Flug schlagen die Flügel, am Horst liegen sie angelegt.
-      const schlag = g.fliegt ? Math.sin(t * 5 + takt) * 0.55 + 0.05 : -0.2;
-      const falte = g.fliegt ? 0 : 1.3;
-      for (const [mesh, seite] of [[l, -1], [re, 1]] as const) {
-        fl.position.set(seite * 0.36, 1.15, 0.2);
-        fl.rotation.set(0, seite * falte, seite * schlag, 'YXZ');
-        fl.scale.setScalar(g.fliegt ? 1 : 0.7);
-        fl.updateMatrix();
-        mesh.setMatrixAt(n, m.multiplyMatrices(o.matrix, fl.matrix));
-      }
-      n += 1;
-    };
+  // Vor den Figuren (0), nach der Szene (-1): So sitzen die Reiter ohne Nachlauf auf ihrem Greif.
+  useFrame((_, dtRoh) => {
+    const wurzel = gruppe.current;
+    if (!wurzel) return;
+    const dt = Math.min(dtRoh, 0.1);
     const flug = flieger.current ?? new Map<string, GreifLage>();
-    horste.forEach((h, i) => {
+    const da = new Set<string>();
+    const tier = (key: string, farbe: string, versatz: number, fliegt: boolean): Tier => {
+      da.add(key);
+      const schluessel = `${farbe}-${schlicht ? 'schlicht' : 'fein'}`;
+      let t = tiere.current.get(key);
+      if (t && t.geo === schluessel) return t;
+      t?.koerper.mesh.removeFromParent();
+      let geo = formen.current.get(schluessel);
+      if (!geo) formen.current.set(schluessel, (geo = greifGeometrie(farbe, !schlicht)));
+      t = { koerper: greifKoerper(geo, material), zustand: t?.zustand ?? neuerZustand(versatz, fliegt), geo: schluessel };
+      tiere.current.set(key, t);
+      wurzel.add(t.koerper.mesh);
+      return t;
+    };
+    const stelle = (t: Tier, lage: GreifLage, hoehe: number, nah: boolean) => {
+      const { mesh, gelenke } = t.koerper;
+      schritt(t.zustand, lage, dt, hoehe, nah);
+      const h = haltung(t.zustand);
+      mesh.position.set(lage.x, lage.y, lage.z);
+      mesh.rotation.set(-t.zustand.neigung, lage.yaw, t.zustand.rolle, 'YXZ');
+      for (const name of GELENK_NAMEN) {
+        const r = h[name];
+        gelenke[name].rotation.set(r?.[0] ?? 0, r?.[1] ?? 0, r?.[2] ?? 0, 'YZX');
+      }
+      gelenke.rumpf.position.y = 1.05 + h.wippen;
+      mesh.morphTargetInfluences![0] = h.gefaltet;
+    };
+
+    const weit = schlicht ? 110 : 280;
+    for (const h of horste) {
+      if (Math.hypot(camera.position.x - h.x, camera.position.z - h.z) > weit) continue;
       // Ist der Greif gerade unterwegs (oder landet er), steht hier keiner.
-      for (const f of flug.values()) if (Math.hypot(f.x - h.x, f.z - h.z) < 6 && f.y - h.y < 8) return;
-      // Er schaut zur Stadt.
-      setze({ x: h.x, y: h.y + 0.1, z: h.z, yaw: Math.atan2(-h.x, -h.z), neigung: 0, fliegt: false }, i);
-    });
-    let i = 0;
-    for (const f of flug.values()) setze(f, (i += 1.7));
-    for (const mesh of [r, l, re]) {
-      mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = true;
+      let belegt = false;
+      for (const f of flug.values()) if (Math.hypot(f.x - h.x, f.z - h.z) < EINDREHEN && f.y - h.y < 8) belegt = true;
+      if (belegt) continue;
+      const p = spieler();
+      const d = Math.hypot(p[0] - h.x, p[2] - h.z);
+      const nah = d < 7;
+      // Wer herantritt, wird angeschaut: Der Greif dreht sich ein Stück mit.
+      let yaw = horstBlick(h);
+      if (nah && d > 0.5) yaw += Math.atan2(Math.sin(Math.atan2(p[0] - h.x, p[2] - h.z) - yaw), Math.cos(Math.atan2(p[0] - h.x, p[2] - h.z) - yaw)) * 0.5;
+      const t = tier(`horst-${h.id}`, farbeVon(h.id), h.x * 0.13, false);
+      const alt = t.zustand.letzte?.yaw ?? yaw;
+      yaw = alt + Math.atan2(Math.sin(yaw - alt), Math.cos(yaw - alt)) * (1 - Math.exp(-dt * 2));
+      stelle(t, { x: h.x, y: h.y + 0.1, z: h.z, yaw, neigung: 0, fliegt: false }, 0, nah);
     }
-  });
+    let n = 0;
+    for (const [id, f] of flug) {
+      n += 1;
+      const hier = horste.find((h) => Math.hypot(f.x - h.x, f.z - h.z) < EINDREHEN && f.y - h.y < 8);
+      let lage = f;
+      if (hier) {
+        const u = Math.hypot(f.x - hier.x, f.z - hier.z) / EINDREHEN;
+        const b = horstBlick(hier);
+        lage = { ...f, yaw: b + Math.atan2(Math.sin(f.yaw - b), Math.cos(f.yaw - b)) * u * u * (3 - 2 * u) };
+      }
+      const hoehe = f.y - boden(f.x, f.z);
+      const t = tier(`flug-${id}`, '#b23a48', n * 1.7, true);
+      stelle(t, lage, hoehe, false);
+      const { mesh, gelenke } = t.koerper;
+      mesh.updateMatrixWorld(true);
+      let sitz = sitze.current?.get(id);
+      if (!sitz) sitze.current?.set(id, (sitz = { pos: [0, 0, 0], tier: [0, 0, 0], yaw: 0, neigung: 0, rolle: 0 }));
+      if (sitz) {
+        gelenke.rumpf.localToWorld(hilf.v.set(...amRumpf(SITZ))).toArray(sitz.pos);
+        gelenke.rumpf.localToWorld(hilf.v.set(...amRumpf(TIERSITZ))).toArray(sitz.tier);
+        sitz.yaw = lage.yaw;
+        sitz.neigung = -t.zustand.neigung;
+        sitz.rolle = t.zustand.rolle;
+      }
+    }
+    for (const [key, t] of tiere.current) {
+      if (da.has(key)) continue;
+      t.koerper.mesh.skeleton.dispose();
+      t.koerper.mesh.removeFromParent();
+      tiere.current.delete(key);
+    }
+  }, -0.5);
 
   return (
     <>
-      <instancedMesh ref={nester} args={[geo.horst, material, 16]} frustumCulled={false} />
-      <instancedMesh ref={rumpf} args={[geo.koerper, material, PLATZ]} frustumCulled={false} />
-      <instancedMesh ref={links} args={[geo.links, material, PLATZ]} frustumCulled={false} />
-      <instancedMesh ref={rechts} args={[geo.rechts, material, PLATZ]} frustumCulled={false} />
+      <instancedMesh ref={nester} args={[horstGeo, material, 16]} frustumCulled={false} />
+      <group ref={gruppe} />
     </>
   );
+}
+
+const STRICHE = 36;
+
+/** Fahrtwind: helle Striche, die am fliegenden Greif vorbeiziehen; je schneller, desto deutlicher. */
+export function Fahrtwind({ flieger }: { flieger: RefObject<Map<string, GreifLage>> }) {
+  const { linien, plaetze } = useMemo(() => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(new Float32Array(STRICHE * 6), 3));
+    const m = new LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false });
+    const linien = new LineSegments(g, m);
+    linien.frustumCulled = false;
+    linien.visible = false;
+    // Feste, verstreute Plätze rings um die Bahn: [seitlich, hoch, Versatz entlang].
+    const plaetze = Array.from({ length: STRICHE }, (_, i) => {
+      const w = i * 2.399963;
+      const r = 3 + ((i * 7) % 11) * 0.55;
+      return [Math.cos(w) * r, 1.4 + Math.sin(w) * r * 0.6, (i * 0.618034) % 1] as const;
+    });
+    return { linien, plaetze };
+  }, []);
+  useEffect(
+    () => () => {
+      linien.geometry.dispose();
+      (linien.material as LineBasicMaterial).dispose();
+    },
+    [linien],
+  );
+  const stand = useRef<{ x: number; y: number; z: number; weg: number; tempo: number } | null>(null);
+  useFrame((_, dtRoh) => {
+    const f = flieger.current?.get('ich');
+    const dt = Math.min(dtRoh, 0.1);
+    const alt = stand.current;
+    if (!f) {
+      stand.current = null;
+      linien.visible = false;
+      return;
+    }
+    const d = alt ? Math.hypot(f.x - alt.x, f.y - alt.y, f.z - alt.z) : 0;
+    const tempo = alt && dt > 0 ? alt.tempo + (d / dt - alt.tempo) * Math.min(1, dt * 4) : 0;
+    const weg = (alt?.weg ?? 0) + d;
+    stand.current = { x: f.x, y: f.y, z: f.z, weg, tempo };
+    const staerke = Math.max(0, Math.min(1, (tempo - 14) / 16));
+    linien.visible = staerke > 0;
+    (linien.material as LineBasicMaterial).opacity = staerke * 0.35;
+    if (!linien.visible) return;
+    const pos = linien.geometry.getAttribute('position');
+    const [vx, vz] = [Math.sin(f.yaw), Math.cos(f.yaw)];
+    plaetze.forEach(([seite, hoch, versatz], i) => {
+      // Von vorn (+14 m) nach hinten (−10 m), dann wieder von vorn.
+      const laengs = 14 - ((weg * 0.9 + versatz * 24) % 24);
+      const x = f.x + vx * laengs + vz * seite;
+      const z = f.z + vz * laengs - vx * seite;
+      const lang = 0.6 + staerke * 1.6;
+      pos.setXYZ(i * 2, x, f.y + hoch, z);
+      pos.setXYZ(i * 2 + 1, x - vx * lang, f.y + hoch, z - vz * lang);
+    });
+    pos.needsUpdate = true;
+  });
+  return <primitive object={linien} />;
 }
