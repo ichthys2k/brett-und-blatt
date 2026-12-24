@@ -1,6 +1,8 @@
+import { isStickerLook } from '@brett-und-blatt/ui';
 import { STAR_FLIGHT_MS, canClaimStar, claimStar, starDelay, starsTotal, type BrezelbachState, type StarReward, activePastry, pastryText } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
-import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
+import paintedStarUrl from '../assets/brezelbach/stern-bethlehem.webp';
+import stickerStarUrl from '../assets/sticker/brezelbach/stern-bethlehem.svg?no-inline';
 import { updateBrezelbach } from '../lib/brezelbachStore';
 import { announceReward } from '../lib/rewardFx';
 import { storyActive } from '../lib/seasonEvent';
@@ -97,7 +99,7 @@ export function StarOfBethlehem({ state, device, enabled }: { state: BrezelbachS
       </p>
       {shown && (
         <button type="button" className="kns-star" data-kns-id="star" aria-label={pastryText('Stern von Bethlehem: Festmutscheln holen', activePastry(state))} onClick={take}>
-          <img src={starUrl} alt="" decoding="async" draggable={false} />
+          <img src={isStickerLook() ? stickerStarUrl : paintedStarUrl} alt="" decoding="async" draggable={false} />
         </button>
       )}
       {note && (
