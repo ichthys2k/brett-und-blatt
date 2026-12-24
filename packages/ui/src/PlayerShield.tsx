@@ -22,8 +22,6 @@ export interface PlayerShieldProps {
   label?: string;
   /** Avatar-Rahmen (#598), gezeichnet um das Medaillon. */
   frame?: string;
-  /** Liegt rund beschnitten genau über dem Porträt, z. B. ein Gefühls-Clip (#1420); nur mit Porträtbild. */
-  overlay?: ReactNode;
 }
 
 /** Lage des Porträts im Schild in px (links, oben, Durchmesser), passend zu `PlayerCrest` und seinem Medaillon. */
@@ -47,7 +45,7 @@ export function shieldBadgePadding(badge: number): number {
 }
 
 /** Ein Spieler als Porträt im Wappenschild mit Uhr-Ring und Platzzeichen (#491). */
-export function PlayerShield({ avatar, crest, size, clock = null, symbol, label, frame, overlay }: PlayerShieldProps) {
+export function PlayerShield({ avatar, crest, size, clock = null, symbol, label, frame }: PlayerShieldProps) {
   const spec = parseCrest(crest) ?? DEFAULT_CREST;
   const width = shieldWidth(size);
   const image = avatarImageOf(avatar);
@@ -58,11 +56,6 @@ export function PlayerShield({ avatar, crest, size, clock = null, symbol, label,
   return (
     <span className="bub-shield" style={{ width, height }}>
       <PlayerCrest spec={spec} size={width} label={label} portrait={image ?? ''} portraitEmoji={emoji} ring={ring} frame={frame} />
-      {image && overlay ? (
-        <span className="bub-shield-overlay" style={(({ left, top, size: box }) => ({ left, top, width: box, height: box }))(shieldPortraitBox(spec.shield, width, Boolean(ring)))} aria-hidden="true">
-          {overlay}
-        </span>
-      ) : null}
       {symbol ? (
         // Innenabstand in px aus der Abzeichen-Größe: Prozent bezöge sich auf die Breite des Wappens und ließe nur 2 px übrig (#605).
         <span className="bub-shield-badge" style={{ width: badge, height: badge, padding: shieldBadgePadding(badge) }}>

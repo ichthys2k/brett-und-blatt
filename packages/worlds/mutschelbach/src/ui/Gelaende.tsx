@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, DoubleSide } from 'three';
+import { mitBodenDetail } from '@brett-und-blatt/kenney3d';
 import { KACHEL, baueKachel, kachelStufe, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
@@ -23,6 +24,8 @@ export interface GelaendeProps {
   focusRef: { current: { pos: readonly number[] } };
   /** Sichtweite in Metern, fest oder je Ort der Figur. */
   weite: number | ((x: number, z: number) => number);
+  /** Gras, Pflaster und Korn auf dem Boden (`mitBodenDetail`); in VR weglassen. */
+  detail?: boolean;
 }
 
 const BAU_BUDGET_MS = 5;
@@ -32,11 +35,14 @@ function standVon(relief: Relief, cx: number, cz: number): number {
   return relief.stand?.(cx * KACHEL, cz * KACHEL, (cx + 1) * KACHEL, (cz + 1) * KACHEL) ?? relief.version ?? 0;
 }
 
-export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
+export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendeProps) {
   const gruppe = useRef<Group>(null);
   const kacheln = useRef(new Map<string, Eintrag>());
   const seed = useMemo(() => seedNumber(WELT_SEED), []);
-  const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: DoubleSide }), []);
+  const material = useMemo(() => {
+    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: DoubleSide });
+    return detail ? mitBodenDetail(m) : m;
+  }, [detail]);
   const pruefAb = useRef(0);
   const warteschlange = useRef<{ cx: number; cz: number; stufe: Stufe; dist: number }[]>([]);
 

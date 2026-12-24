@@ -3,7 +3,6 @@ import { MAX_SEATS, type RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useRef, useState } from 'react';
 import { parseCatalogOption } from '../components/LobbyParts';
 import { announceAvatar } from './avatar-sounds';
-import { useGameScene } from './gameScene';
 import type { RoomConnection, RoomState } from './online';
 import { paths } from './router';
 import { useLoadedGame } from './useLoadedGame';
@@ -15,7 +14,6 @@ import { useLoadedGame } from './useLoadedGame';
  */
 export function useLobby(room: RoomMessage, state: RoomState, connection: RoomConnection, isHost: boolean) {
   const { lobby } = room;
-  useGameScene(lobby.gameId ?? undefined);
   const game = useLoadedGame(lobby.gameId);
   const teams = game ? teamsFor(game.info, lobby.options, lobby.seats.length) : undefined;
   const [showCustomCards, setShowCustomCards] = useState(false);

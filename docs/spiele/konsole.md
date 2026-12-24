@@ -13,7 +13,7 @@ Auftrag (Cornelius, 20.11.2026): eine Oberfläche in der Art des Steam Deck, als
 3. **Gleiche Adressen** in beiden Darstellungen: `#/`, `#/einzelspieler`, `#/neu/<id>`, `#/partie`.
 4. **Schalter** (seit #695 entfernt, es gibt nur noch die Konsole) unter Optionen (`#/ton`, „Oberfläche“), gespeichert in `brett-und-blatt:oberflaeche`; Startparameter `?modus=konsole` / `?modus=klassisch` gilt nur für den Aufruf. **Seit #639 (21.11.2026) ist die Konsole Standard:** gespeichert wird nur noch `klassisch`; ohne Eintrag (auch mit dem früheren Wert `konsole`) gilt die Konsole. Statt des Angebots „Controller erkannt“ erscheint einmal der Hinweis „Neue Oberfläche“ (`components/ShellNotice.tsx`, Speicher `brett-und-blatt:oberflaeche-hinweis`).
 5. ~~Nur im Querformat ab 700 × 360 px~~ – seit #637 (21.11.2026) gilt die Konsole in jeder Fenstergröße; im Hochformat stehen die Reiter als Leiste unten (Styleguide Abschnitt 9).
-6. **Beide Aussehen** („Schlicht“, „Taverne“, hell, dunkel, erhöhter Kontrast) über die vorhandenen Farbvariablen.
+6. **Beide Aussehen** („Schlicht“, „Sticker“, hell, dunkel, erhöhter Kontrast) über die vorhandenen Farbvariablen.
 7. **Keine neuen Bilder, keine neuen Klänge.** Kacheln nutzen Wappen und Kulissen, nie größer als die Datei.
 8. **Feste Tastenbelegung**, B verlässt nie eine laufende Partie (Tabelle im Styleguide).
 9. **Controller-Eignung je Spiel** in drei Stufen (`direct`, `carousel`, `cursor`), gemessen und als Abzeichen gezeigt.

@@ -16,7 +16,7 @@ import { navStickerUrl } from '../lib/tileSticker';
 import { WorldTile } from './dreiD/ConsoleThreeD';
 import { featuredWorlds, LOBBY_WORLD_ID, worldGenreLabel, worldSymbol } from '../lib/worlds';
 import { ConsoleFrame } from './ConsoleFrame';
-import { GameTile, useTileArt, useTileScene } from './GameTile';
+import { GameTile, useTileArt } from './GameTile';
 import { HeraldCard } from './HeraldCard';
 import { MyRoomsShelf, OpenRoomsShelf } from './OpenRoomsShelf';
 import { ConsoleStartNotices } from './pass/PassAccount';
@@ -27,10 +27,9 @@ import { useInitialFocus } from './useInitialFocus';
 
 /** Breites Feld „Laufende Partie“ mit Weiterspielen und Verwerfen. */
 function ResumePanel({ snapshot, info, onDiscard }: { snapshot: SessionSnapshot; info: GameInfo; onDiscard: () => void }) {
-  const scene = useTileScene(info.id);
   const art = useTileArt(info.id);
   return (
-    <section className="kns-resume" data-image={scene ? '' : undefined} style={scene ? { backgroundImage: `url("${scene}")` } : undefined} aria-label={t('home.resume')}>
+    <section className="kns-resume" aria-label={t('home.resume')}>
       <span className="kns-resume-art" aria-hidden="true">
         {art ? <img src={art} alt="" decoding="async" /> : info.emoji}
       </span>
@@ -65,7 +64,6 @@ const START_ACTIONS = [
 export function ConsoleHome() {
   const ref = useRef<HTMLDivElement>(null);
   const look = useActiveLook();
-  const tavern = look === 'tavern';
   const sticker = look === 'sticker';
   const [snapshot, setSnapshot] = useState(() => storage.loadActive());
   const { favorites, toggle } = useFavorites();
@@ -139,7 +137,7 @@ export function ConsoleHome() {
         <OpenRoomsShelf />
         {favoriteGames.length > 0 && <KnsShelf title={t('console.shelf.favorites')}>{favoriteGames.map((info) => tile('favorites', info))}</KnsShelf>}
         {featuredWorlds.some((w) => w.id !== LOBBY_WORLD_ID) && (
-          <KnsShelf title={tavern ? 'Welten-Tor' : 'Welten & Abenteuer'} subtitle="Echtzeit-3D-Welten zum Hüpfen, Bauen und gemeinsamen Erkunden.">
+          <KnsShelf title="Welten & Abenteuer" subtitle="Echtzeit-3D-Welten zum Hüpfen, Bauen und gemeinsamen Erkunden.">
             {featuredWorlds.filter((w) => w.id !== LOBBY_WORLD_ID).map((world) => {
               const meta = world.id === LOBBY_WORLD_ID ? 'Stadt und Treffpunkt' : `${worldGenreLabel(world)} · ${world.players.min}–${world.players.max} Spieler`;
               return (
@@ -151,7 +149,7 @@ export function ConsoleHome() {
           </KnsShelf>
         )}
         {groups.slice(0, START_GROUPS).map((group) => (
-          <KnsShelf key={group.id} title={tavern ? group.room : group.title} subtitle={group.subtitle}>
+          <KnsShelf key={group.id} title={group.title} subtitle={group.subtitle}>
             {group.games.map((info) => tile(group.id, info))}
           </KnsShelf>
         ))}

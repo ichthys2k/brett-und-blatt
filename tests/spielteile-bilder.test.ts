@@ -11,18 +11,14 @@ describe('Gemalte Spielteile (G9, #318)', () => {
     expect(dir('grafschaft/src/ui/auftraege')).toEqual(Array.from({ length: 20 }, (_, i) => `bub-grafschaft-q${i + 1}.webp`).sort());
   });
 
-  it('Marktstände: vier Waren und vier Stände', () => {
+  it('Marktstände: vier Waren', () => {
     expect(dir('market-stalls/src/ui/waren')).toEqual(['apples', 'bread', 'cheese', 'fish'].map((n) => `bub-marktstaende-${n}.webp`));
-    expect(dir('market-stalls/src/ui/staende')).toEqual([1, 2, 3, 4].map((n) => `stand-${n}.webp`));
   });
 
-  it('Rübenacker: fünf Karten, zehn Teile und die Ebenen des Bretts', () => {
+  it('Rübenacker: fünf Karten und sechs Teile', () => {
     expect(dir('turnip-patch/src/ui/karten')).toEqual(['1', '2', '3', 'drehen', 'maulwurf'].map((n) => `bub-ruebenacker-karte-${n}.webp`));
-    expect(dir('turnip-patch/src/ui/brett')).toEqual(
-      ['acker', 'blumen', 'feld', 'giesskanne', 'kohlkopf', 'loch', 'lochrand', 'scheibe', 'schubkarre', 'vogelscheuche'].map((n) => `${n}.webp`),
-    );
     expect(dir('turnip-patch/src/ui/teile')).toEqual(
-      ['erdhuegel', 'hase-blau', 'hase-gelb', 'hase-gruen', 'hase-lila', 'hase-rot', 'hase-tuerkis', 'maulwurf', 'ruebe', 'zaunpfahl'].map((n) => `${n}.webp`),
+      ['hase-blau', 'hase-gelb', 'hase-gruen', 'hase-rot', 'maulwurf', 'ruebe'].map((n) => `${n}.webp`),
     );
   });
 });

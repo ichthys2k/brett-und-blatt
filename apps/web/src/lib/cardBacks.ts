@@ -250,7 +250,7 @@ import type { CardCosmetics } from '@brett-und-blatt/ui';
 /**
  * Liefert die Kosmetik-Daten (Kartenrücken, Pass-Wappen und aktive Anki-Spielblatt-Overrides) für den CardCosmeticsProvider.
  */
-export function useActiveCardCosmetics(look: Look = 'tavern'): CardCosmetics {
+export function useActiveCardCosmetics(look: Look = 'sticker'): CardCosmetics {
   const chosenBack = useActiveCardBack();
   // „Schlicht“ und erhöhter Kontrast (`activeLook`): statt eines gemalten Rückens der ruhige SVG-Rücken (#314).
   const plainBack = look === 'plain' && isPaintedCardBack(chosenBack);

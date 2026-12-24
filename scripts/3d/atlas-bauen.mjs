@@ -520,6 +520,31 @@ function findSourceTile(tileId, customDir, onlyProcedural) {
   return null;
 }
 
+/**
+ * Macht eine Kachel griffiger (ohne Laufzeitkosten): Unscharfmaske mit umlaufendem Rand (bleibt nahtlos), etwas mehr
+ * Kontrast um den Kachel-Mittelwert und etwas mehr Sättigung. Einfarbige Kacheln bleiben, wie sie sind.
+ */
+export function schaerfeKachel(rgba, size, { staerke = 1, kontrast = 1.1, saettigung = 1.1 } = {}) {
+  const out = new Uint8Array(rgba);
+  const mittel = [0, 0, 0];
+  for (let i = 0; i < rgba.length; i += 4) for (let c = 0; c < 3; c += 1) mittel[c] += rgba[i + c] / (size * size);
+  const bei = (x, y, c) => rgba[((((y + size) % size) * size + ((x + size) % size)) * 4) + c];
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const rgb = [0, 0, 0];
+      for (let c = 0; c < 3; c += 1) {
+        let weich = 0;
+        for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) weich += bei(x + dx, y + dy, c) * (2 - Math.abs(dx)) * (2 - Math.abs(dy));
+        const scharf = bei(x, y, c) + (bei(x, y, c) - weich / 16) * staerke;
+        rgb[c] = mittel[c] + (scharf - mittel[c]) * kontrast;
+      }
+      const grau = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+      for (let c = 0; c < 3; c += 1) out[(y * size + x) * 4 + c] = clampByte(grau + (rgb[c] - grau) * saettigung);
+    }
+  }
+  return out;
+}
+
 function blitTileWithWrapPadding(atlas, atlasWidth, cellX, cellY, tilePx, paddingPx, innerRgba, innerSize) {
   for (let ly = 0; ly < tilePx; ly += 1) {
     const sy = ((ly - paddingPx) % innerSize + innerSize) % innerSize;
@@ -586,7 +611,8 @@ export async function buildBlockAtlas({
   for (const tileId of DEFAULT_BLOCK_TILES) {
     const cell = probeManifest.tiles[tileId];
     const src = findSourceTile(tileId, customDir, onlyProcedural);
-    const tileRgba = src ? await decodeImageToRgba(src.path, innerSize) : synthesizeBlockTileRgba(tileId, innerSize);
+    const roh = src ? await decodeImageToRgba(src.path, innerSize) : synthesizeBlockTileRgba(tileId, innerSize);
+    const tileRgba = BLOCK_COLORS[tileId] && !src ? roh : schaerfeKachel(roh, innerSize);
     sources[tileId] = src ? src.label : 'prozedural';
     blitTileWithWrapPadding(rgba, atlasWidth, cell.pixelRect[0], cell.pixelRect[1], tilePx, paddingPx, tileRgba, innerSize);
   }

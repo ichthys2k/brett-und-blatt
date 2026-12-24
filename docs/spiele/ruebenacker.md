@@ -39,13 +39,13 @@
 Das Brett (720 × 900) liegt in Ebenen übereinander wie bei Flüsterwald:
 
 1. **Königsgarten** – gemalt (`src/ui/brett/acker.webp`: runder Rübenhügel, Gemüsebeete in den Ecken, Blumenwiese unten), sonst gezeichnete Kreise.
-2. **Deko** am Rand – gemalt (Vogelscheuche, Kohlkopf, Gießkanne, Schubkarre, Blumen), nur im Aussehen „Taverne“.
+2. **Deko** am Rand – entfallen am 24.12.2026 mit dem Aussehen „Taverne“.
 3. **Weg** – weiche Linie von der Wiese über alle Felder zur Rübe.
 4. **Felder** – gemalte Trittplatten; **Lochfelder** sind Fenster: In jedem liegt, auf das Fenster zugeschnitten, die **Drehscheibe** (Erdtextur `scheibe.webp`) mit ihren Öffnungen (`loch.webp`), gedreht um die Hügelmitte. Zieht jemand „Rübe drehen“, dreht sich die Scheibe sichtbar weiter, Öffnungen wandern unter den Fenstern vorbei und bleiben unter den offenen Löchern stehen. Darüber der Lochrand.
 5. **Riesenrübe** in der Mitte; sie dreht sich mit.
 6. **Hasen**; gefallene Hasen drehen sich ins Loch und verschwinden.
 
-Kartenstapel hüpft, wenn man ziehen muss; die gezogene Karte dreht sich auf. Danach hüpfen die wählbaren Hasen, ihre Ziele leuchten gelb (rot, wenn ein offenes Loch oder der Hügel). Offene Löcher tragen einen roten Ring. Im Maulwurf-Spiel Erdhügel, blasser nächster Hügel, gepunktete Spur und Zaunpfähle. Gemalte Ebenen nur im Aussehen „Taverne“ (CSS `rub-art`), sonst dieselben Ebenen gezeichnet. Klänge `karte-umdrehen`, `ruebenacker-hopps`, `ruebenacker-maulwurf`, `nh-jubel`, `sieg`; Playlist „Spielabend“.
+Kartenstapel hüpft, wenn man ziehen muss; die gezogene Karte dreht sich auf. Danach hüpfen die wählbaren Hasen, ihre Ziele leuchten gelb (rot, wenn ein offenes Loch oder der Hügel). Offene Löcher tragen einen roten Ring. Im Maulwurf-Spiel Erdhügel, blasser nächster Hügel, gepunktete Spur und Zaunpfähle. Klänge `karte-umdrehen`, `ruebenacker-hopps`, `ruebenacker-maulwurf`, `nh-jubel`, `sieg`; Playlist „Spielabend“.
 
 **Bilder (23.11.2026):** Manifeste `scripts/grafik/manifeste/ruebenacker-acker.json`, `ruebenacker-brett.json` und Karte „Rübe drehen“ in `ruebenacker-karten.json`. Erzeugt über Canva (die Gemini-API hatte kein Guthaben): `generate-image`, dann ein Design nur mit dem Bild anlegen und als PNG (1080 px) exportieren, mit `curl` nach `grafik-roh/<manifest>/<motiv>/v1.png` laden und wie gewohnt mit `uebernehmen.mjs` übernehmen. In der Cloud-Umgebung muss dafür `export-download.canva.com` erlaubt sein.
 

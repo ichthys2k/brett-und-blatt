@@ -12,4 +12,5 @@ export {
   type KenneyPartsProps,
 } from './KenneyParts';
 export { KenneyMerged, type KenneyMergedProps, type KenneyOutline } from './KenneyMerged';
+export { mitBodenDetail } from './bodenDetail';
 export { kenneyBase, kenneyKitUrls, type KenneyKitUrls } from './urls';

@@ -7,7 +7,7 @@
  * Klänge laufen über `gameUi.sounds`. Alles Bewegte ist reine Anzeige: nichts wartet darauf, und bei
  * `prefers-reduced-motion` springt alles sofort. Alle Klassen tragen das Präfix mt-.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { SeatId } from '@brett-und-blatt/engine';
 import { teilImage, type TeilName } from '@brett-und-blatt/game-turnip-patch/teile';
 import { paperHare, paperMole, paperSvg, paperTurnip, paperUri, useBoardStyle, FitBox, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
@@ -33,7 +33,6 @@ import {
   type Rot,
   type Tile,
 } from '../rules';
-import { paintImage, tilePaint } from './bilder';
 import { arrowCenter, hareSlots, openingNames, pushRing, type PushSpot } from './helpers';
 import { useMoveFx } from './useMoveFx';
 import './styles.css';
@@ -142,23 +141,9 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
   const turnipUrl = teilImage('ruebe');
   const moleUrl = teilImage('maulwurf');
   const small = tile.mole;
-  const clip = useId();
-  const paint = tilePaint(tile.kind, tile.rot);
-  const moleArt = paintImage('maulwurfshuegel');
-  const turnipArt = paintImage('ruebe');
   const paper = useBoardStyle() !== 'classic';
   return (
     <svg className="mt-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-      {paint && (
-        <>
-          <clipPath id={clip}>
-            <rect x="1" y="1" width="98" height="98" rx="8" />
-          </clipPath>
-          <g className="mt-paint" clipPath={`url(#${clip})`}>
-            <image href={paint.url} x="0" y="0" width="100" height="100" transform={`rotate(${paint.degrees} 50 50)`} />
-          </g>
-        </>
-      )}
       <g className="mt-drawn">
         <rect className={fixed ? 'mt-soil mt-soil-fixed' : 'mt-soil'} x="1" y="1" width="98" height="98" rx="8" />
         <g className="mt-rim">
@@ -185,7 +170,6 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
       {tile.mole && (
         <>
           <rect className="mt-mole-shade" x="1" y="1" width="98" height="98" rx="8" />
-          {!paper && moleArt && <image className="mt-fig-paint" href={moleArt} x="10" y="10" width="80" height="80" />}
           {paper && <image href={paperUri(paperSvg(paperMole()))} x="10" y="12" width="80" height="78" />}
           {!paper && (
           <g className="mt-fig-old">
@@ -202,7 +186,6 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
       )}
       {tile.turnip && (
         <g className={fx === 'sprout' ? 'mt-fx-sprout' : undefined}>
-          {!paper && turnipArt && <image className="mt-fig-paint" href={turnipArt} x={small ? 56 : 20} y={small ? 4 : 12} width={small ? 40 : 60} height={small ? 40 : 60} />}
           {paper && <image href={paperUri(paperSvg(paperTurnip()))} x={small ? 56 : 20} y={small ? 4 : 12} width={small ? 40 : 60} height={small ? 40 : 60} />}
           {!paper && (
           <g className="mt-fig-old">
@@ -219,7 +202,6 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
       )}
       {fx === 'harvest' && (
         <g className="mt-fx-harvest">
-          {turnipArt && <image className="mt-fig-paint" href={turnipArt} x="20" y="12" width="60" height="60" />}
           <g className="mt-fig-old">
             {turnipUrl ? (
               <image href={turnipUrl} x="20" y="12" width="60" height="60" />
@@ -304,7 +286,6 @@ type PointerKind = 'mouse' | 'touch' | 'pen' | 'key';
 
 function Board({ view, legalMoves, onMove, hint, seatNames, events }: BoardProps<MoleState, MoleMove>) {
   const n = view.size;
-  const rand = paintImage('rand');
   const over = result(view) !== null;
   const yourMove = legalMoves.length > 0 && !over;
   const canPush = yourMove && view.phase === 'push';
@@ -462,7 +443,7 @@ function Board({ view, legalMoves, onMove, hint, seatNames, events }: BoardProps
   const hintText = hint && yourMove ? `Tipp: ${describeMove(view, hint)}` : null;
 
   const field = (
-    <div className="mt-board" style={{ '--mt-n': n, '--mt-rand': rand ? `url(${rand})` : 'none' } as CSSProperties}>
+    <div className="mt-board" style={{ '--mt-n': n } as CSSProperties}>
       <div className="mt-field" role="group" aria-label={`Spielfeld, ${n} mal ${n} Teile`}>
         {chosen && (
           <div

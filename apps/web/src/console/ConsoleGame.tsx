@@ -10,7 +10,6 @@ import { supportsOnline } from '../lib/gameCatalog';
 import { LEVELS, levelStats, suggest } from '../lib/botRating';
 import { loadBook } from '../lib/chronikStore';
 import { levelLabel } from '../lib/format';
-import { useGameScene } from '../lib/gameScene';
 import { useActiveLook } from '../lib/look';
 import { navigate, paths } from '../lib/router';
 import { humansMissing, visibleOptionsOf } from '../lib/setupDraftCore';
@@ -48,7 +47,6 @@ function botHintsOn(): boolean {
 
 /** Spielseite der Konsole (#607, K6): Spiel links, große Aktionen rechts; A auf „Spielen“ startet sofort. */
 export function ConsoleGame({ gameId, params }: { gameId: string; params?: Record<string, string> }) {
-  useGameScene(gameId);
   const state = useSetupDraft(gameId, params);
   const ref = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -75,7 +73,6 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
     };
   }, [onlineOpen]);
   const look = useActiveLook();
-  const tavern = look === 'tavern';
   const { favorites, toggle } = useFavorites();
   useInitialFocus(ref, `spiel:${gameId}`, Boolean(state.game && state.draft), true);
 

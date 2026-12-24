@@ -1,6 +1,6 @@
 /*
  * Aussehen „Sticker“: Aufkleber wie die Papierfiguren (dunkle Kontur, weißer Rand, Schlagschatten ohne
- * Weichzeichnung), helles Papier, kein Holz und keine Kulissen. Zum Ausprobieren neben Taverne und Schlicht.
+ * Weichzeichnung), helles Papier, kein Holz und keine Kulissen.
  * tests/look.test.ts prüft die Kontraste und erwartet zuerst den hellen, dann den dunklen Token-Block.
  * Dicke Konturen nur um Antippbares.
  */

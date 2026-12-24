@@ -10,10 +10,11 @@ const PAARE = [
   ['apps/web/src/assets/konsole', '.webp', 'apps/web/src/assets/sticker/konsole'],
   ['apps/web/src/assets/hof', '.webp', 'apps/web/src/assets/sticker/hof'],
   ['apps/web/src/assets/ehrung', '.webp', 'apps/web/src/assets/sticker/ehrung'],
+  ['apps/web/src/assets/rahmen', '.webp', 'apps/web/src/assets/sticker/rahmen'],
   ['apps/web/src/assets/avatare', '.webp', 'apps/web/src/assets/sticker/avatare'],
 ] as const;
-/** Funken-Animation, Treppchen (nur Taverne) und der unbenutzte Pass-Einband bleiben gemalt. */
-const OHNE = new Set(['sterne', 'treppchen', 'pass-einband']);
+/** Funken-Animation und der unbenutzte Pass-Einband bleiben gemalt. */
+const OHNE = new Set(['sterne', 'pass-einband']);
 
 describe('Sticker-Bilder', () => {
   for (const [original, ending, sticker] of PAARE) {

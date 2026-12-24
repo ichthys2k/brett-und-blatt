@@ -2,7 +2,6 @@ import { playLesson, type GameEvent, type Lesson, type LessonSet } from '@brett-
 import { CardInspectProvider, KnsButton, useInputIntent, useInputSource } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
-import { useGameScene } from '../lib/gameScene';
 import { loadGame, type LoadedGame } from '../lib/registry';
 import { navigate, paths } from '../lib/router';
 import { ConsoleFailed, ConsoleLoading } from './ConsoleState';
@@ -12,7 +11,6 @@ import { ConsoleFailed, ConsoleLoading } from './ConsoleState';
  * Gerät und speichert nichts.
  */
 export function ConsoleLesson({ gameId, setId }: { gameId: string; setId: string }) {
-  useGameScene(gameId);
   const [game, setGame] = useState<LoadedGame | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {

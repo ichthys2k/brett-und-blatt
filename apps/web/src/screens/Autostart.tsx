@@ -1,5 +1,4 @@
 import { t } from '../i18n';
-import { useGameScene } from '../lib/gameScene';
 import { useSetupDraft } from '../lib/useSetupDraft';
 import { ConsoleFailed, ConsoleLoading } from '../console/ConsoleState';
 
@@ -9,7 +8,6 @@ import { ConsoleFailed, ConsoleLoading } from '../console/ConsoleState';
  * ersetzt er dafür die klassische Setup-Seite.
  */
 export function Autostart({ gameId, params }: { gameId: string; params: Record<string, string> }) {
-  useGameScene(gameId);
   const { failed } = useSetupDraft(gameId, params);
   return <div className="kns-page kns-state-page">{failed ? <ConsoleFailed onRetry={() => window.location.reload()} /> : <ConsoleLoading title={t('setup.loading')} />}</div>;
 }

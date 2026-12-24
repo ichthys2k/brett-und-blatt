@@ -197,7 +197,6 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
   );
   return (
     <div className="kns-frame" data-rail={rail ? '' : undefined}>
-      <div className="kns-scene" aria-hidden="true" />
       <header className="kns-bar">
         {/* Easter Egg (#596): Siebenmal schnell aufs Logo tippen öffnet „Brett & Blatt 16“ (SNES). Bewusst kein Knopf – es ist ein Geheimnis. */}
         <span className="kns-brand" onClick={logoTap}>
