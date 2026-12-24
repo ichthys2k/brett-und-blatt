@@ -75,6 +75,7 @@ import {
   type Object3D,
 } from 'three';
 import type { RoomConnection, RoomState } from '../../lib/online';
+import { sound } from '../../lib/sound';
 import { storage } from '../../lib/storage';
 import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
 import {
@@ -87,19 +88,15 @@ import {
   RACE_MS,
   RUMPEL_BLOCKS,
   RUMPEL_BOUNDS,
+  RUMPEL_CHECKPOINTS,
   RUMPEL_END_X,
   RUMPEL_GOAL_X,
   RUMPEL_HALF_WIDTH,
-  RUMPEL_PISTONS,
   RUMPEL_PLATFORMS,
-  RUMPEL_RAMPS,
   RUMPEL_SENSORS,
-  RUMPEL_SWEEPERS,
-  RUMPEL_TILES,
   RUMPEL_MAX_PLAYERS,
   addFinish,
   applyRumpelEvent,
-  buildRumpelRampTrimesh,
   buildRumpelStaticColliders,
   createBoard,
   crowdPose,
@@ -107,16 +104,12 @@ import {
   isValidRumpelEvent,
   isValidRumpelSnapshot,
   mergeRumpelSnapshot,
-  pistonHit,
-  pistonZ,
+  obstacleHitAt,
   placeOf,
   roundAt,
+  sectionAt,
   slotIndexFor,
   startSlot,
-  sweeperAngle,
-  sweeperHit,
-  tileState,
-  type ObstacleHit,
   type RoundInfo,
   type RoundPhase,
   type RumpelBoard,
@@ -124,6 +117,11 @@ import {
   type RumpelFinish,
   type RumpelSnapshot,
 } from './rumpelCourse';
+import type { RumpelHit } from './kugelbahn';
+import { RumpelEffekte, RumpelErlebnis } from './RumpelErlebnis';
+import { RumpelHindernisse, type RumpelUhr } from './RumpelHindernisse';
+import { RumpelMenge } from './RumpelMenge';
+import { RUMPEL_HORIZON, RumpelHimmel, RumpelLandschaft, RumpelStrecke, Zielbogen } from './RumpelWelt';
 
 export interface RumpelHud {
   physicsReady: boolean;
@@ -143,6 +141,9 @@ export interface RumpelHud {
   mode: string;
   /** Strecke bis zum Ziel in Metern. */
   toGoal: number;
+  /** Abschnitt, in dem die Figur läuft, und erreichte Rastplätze. */
+  section: string;
+  rests: number;
   fps: number;
   drawCalls: number;
   triangles: number;
@@ -160,6 +161,8 @@ export interface RumpelStageProps {
   resetNonce: number;
   /** Einzelspiel: Zählt „Nochmal laufen“ weiter, beginnt die Runde sofort neu (Vorlauf, Gatter, Zeit). */
   restartNonce?: number;
+  /** Probelauf ab einem Rastplatz (`?technik=1&ab=<rastplatz>`, nur allein): zählt nicht als Lauf. */
+  startAt?: readonly [number, number, number] | null;
   /** Zahl der Testgeister (0 bis 63), die den Weg ablaufen, um 64 Läufer nachzustellen. */
   ghosts: number;
   connection?: RoomConnection | null;
@@ -186,6 +189,7 @@ const RUMPEL_THUMBS = (RUMPEL_HUD.modes[0]!.touchActions ?? []).map((id) => RUMP
 const NEUTRAL_INPUT: CharacterMoveInput = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, sprintHeld: false };
 const CAMERA_ORDER: readonly WorldCameraMode[] = ['third', 'side25d', 'topdown', 'first'];
 const SELF_ID = 'ich';
+const FOG_FAR = 190;
 const NEIGHBOR_RADIUS = 8;
 const TELEPORT_DETECT_METERS = 4;
 const TELEPORT_FLAG_SECONDS = 0.5;
@@ -202,44 +206,9 @@ function modeLabel(s: CharacterMotionState): string {
 }
 
 /** Gemeinsamer Zeitgeber: geschätzte Serverzeit online, sonst die eigene Uhr. */
-interface Clock {
-  nowMs(): number;
-  origin(): number;
-}
+type Clock = RumpelUhr;
 
 /* ---- Darstellung ---- */
-
-function TerrainMesh() {
-  const built = useMemo<BuiltVoxelObject>(
-    () =>
-      buildVoxelBoxes(
-        'rmp-terrain',
-        RUMPEL_BLOCKS.filter((b) => !b.dynamic).map((b) => ({ at: b.center, size: b.size, color: b.color, outline: false })),
-        { mode: 'merged', outline: false },
-      ),
-    [],
-  );
-  useEffect(() => () => built.dispose(), [built]);
-  return <primitive object={built.group} />;
-}
-
-function RampMesh({ index }: { index: number }) {
-  const ramp = RUMPEL_RAMPS[index]!;
-  const geometry = useMemo(() => {
-    const data = buildRumpelRampTrimesh(ramp);
-    const geo = new BufferGeometry();
-    geo.setAttribute('position', new BufferAttribute(data.vertices, 3));
-    geo.setIndex(new BufferAttribute(data.indices, 1));
-    geo.computeVertexNormals();
-    return geo;
-  }, [ramp]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return (
-    <mesh geometry={geometry} name={ramp.id}>
-      <meshToonMaterial color={ramp.color} />
-    </mesh>
-  );
-}
 
 /** Abstand (m), in dem ein Abschnittsschild zu sehen ist. */
 const LABEL_NEAR = 10;
@@ -288,112 +257,6 @@ function Label({ text, position }: { text: string; position: [number, number, nu
   );
 }
 
-const TILE_MATERIALS = {
-  solid: new MeshToonMaterial({ color: '#d9a05b' }),
-  warn: new MeshToonMaterial({ color: '#e8503a' }),
-};
-
-const TILE_GEOMETRY = new BoxGeometry(RUMPEL_TILES[0]!.size[0], RUMPEL_TILES[0]!.size[1], RUMPEL_TILES[0]!.size[2]);
-
-/** Alle Hindernisse, die sich mit der Zeit bewegen: Drehbalken, Klopfer, Bröckelplatten, Gatter. */
-function Obstacles({ clock, gateRef }: { clock: Clock; gateRef: RefObject<Mesh | null> }) {
-  const barRefs = useRef<(Group | null)[]>([]);
-  const pistonRefs = useRef<(Mesh | null)[]>([]);
-  const solidRef = useRef<InstancedMesh | null>(null);
-  const warnRef = useRef<InstancedMesh | null>(null);
-  const matrix = useMemo(() => new Matrix4(), []);
-
-  useFrame(() => {
-    const now = clock.nowMs();
-    RUMPEL_SWEEPERS.forEach((sw, i) => {
-      const g = barRefs.current[i];
-      if (g) g.rotation.y = -sweeperAngle(sw, now);
-    });
-    RUMPEL_PISTONS.forEach((p, i) => {
-      const m = pistonRefs.current[i];
-      if (m) m.position.z = pistonZ(p, now);
-    });
-    // Platten gebündelt: eine Instanzgruppe für feste, eine für warnende (statt je Platte ein Zeichenaufruf).
-    let solid = 0;
-    let warn = 0;
-    for (const t of RUMPEL_TILES) {
-      const st = tileState(t, now);
-      if (st === 'gone') continue;
-      matrix.makeTranslation(t.center[0], t.center[1], t.center[2]);
-      if (st === 'warn') warnRef.current?.setMatrixAt(warn++, matrix);
-      else solidRef.current?.setMatrixAt(solid++, matrix);
-    }
-    for (const [mesh, n] of [[solidRef.current, solid], [warnRef.current, warn]] as const) {
-      if (!mesh) continue;
-      mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = true;
-    }
-    const gate = gateRef.current;
-    if (gate) gate.visible = roundAt(now, clock.origin()).phase === 'countdown';
-  });
-
-  return (
-    <>
-      {RUMPEL_SWEEPERS.map((sw, i) => (
-        <group
-          key={sw.id}
-          ref={(g) => {
-            barRefs.current[i] = g;
-          }}
-          position={[sw.x, sw.bottom + sw.height / 2, sw.z]}
-        >
-          <mesh>
-            <boxGeometry args={[sw.length, sw.height, sw.thickness]} />
-            <meshToonMaterial color={sw.color} />
-          </mesh>
-        </group>
-      ))}
-      {RUMPEL_PISTONS.map((p, i) => (
-        <mesh
-          key={p.id}
-          ref={(m) => {
-            pistonRefs.current[i] = m;
-          }}
-          position={[p.x, p.y, p.z0]}
-        >
-          <boxGeometry args={[p.half[0] * 2, p.half[1] * 2, p.half[2] * 2]} />
-          <meshToonMaterial color={p.color} />
-        </mesh>
-      ))}
-      <instancedMesh ref={solidRef} args={[TILE_GEOMETRY, TILE_MATERIALS.solid, RUMPEL_TILES.length]} frustumCulled={false} />
-      <instancedMesh ref={warnRef} args={[TILE_GEOMETRY, TILE_MATERIALS.warn, RUMPEL_TILES.length]} frustumCulled={false} />
-      {RUMPEL_BLOCKS.filter((b) => b.dynamic).map((b) => (
-        <mesh key={b.id} ref={gateRef} position={[b.center[0], b.center[1], b.center[2]]}>
-          <boxGeometry args={[b.size[0], b.size[1], b.size[2]]} />
-          <meshToonMaterial color={b.color} />
-        </mesh>
-      ))}
-    </>
-  );
-}
-
-function FinishArch() {
-  const z = RUMPEL_HALF_WIDTH - 0.3;
-  return (
-    <group position={[RUMPEL_GOAL_X, 0, 0]}>
-      {[-z, z].map((pz) => (
-        <mesh key={pz} position={[0, 2.2, pz]}>
-          <boxGeometry args={[0.6, 4.4, 0.6]} />
-          <meshToonMaterial color="#d9694a" />
-        </mesh>
-      ))}
-      <mesh position={[0, 4.6, 0]}>
-        <boxGeometry args={[0.8, 0.6, z * 2 + 0.6]} />
-        <meshToonMaterial color="#f5c23b" />
-      </mesh>
-      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[1.2, z * 2]} />
-        <meshToonMaterial color="#ffffff" />
-      </mesh>
-    </group>
-  );
-}
-
 /** Wandelt Plattformen in sichtbare Quader, die `WorldPhysics` fortbewegt. */
 function Platforms({ platformRefs }: { platformRefs: RefObject<Map<string, Object3D>> }) {
   return (
@@ -409,7 +272,11 @@ function Platforms({ platformRefs }: { platformRefs: RefObject<Map<string, Objec
         >
           <mesh name={plat.id}>
             <boxGeometry args={[plat.size[0], plat.size[1], plat.size[2]]} />
-            <meshToonMaterial color="#c97d3b" />
+            <meshToonMaterial color="#4f9fd8" />
+          </mesh>
+          <mesh position={[0, plat.size[1] / 2 + 0.02, 0]}>
+            <boxGeometry args={[plat.size[0] - 0.7, 0.05, plat.size[2] - 0.7]} />
+            <meshToonMaterial color="#fff4dc" />
           </mesh>
         </group>
       ))}
@@ -429,6 +296,7 @@ function RumpelPhysics({
   onSensorEvent,
   neighborsRef,
   incomingPushRef,
+  bounceRef,
   onPush,
   platformClockRef,
   teleportRef,
@@ -443,6 +311,7 @@ function RumpelPhysics({
   onSensorEvent: (ev: WorldSensorEvent) => void;
   neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   incomingPushRef: RefObject<PushEvent[] | null>;
+  bounceRef: RefObject<number | null>;
   onPush: (push: PushEvent) => void;
   platformClockRef: RefObject<(() => number | undefined) | null>;
   teleportRef: RefObject<[number, number, number] | null>;
@@ -470,6 +339,7 @@ function RumpelPhysics({
       onSensorEvent={onSensorEvent}
       neighborsRef={neighborsRef}
       incomingPushRef={incomingPushRef}
+      bounceRef={bounceRef}
       onPush={onPush}
       platformClockRef={platformClockRef}
       teleportRef={teleportRef}
@@ -497,7 +367,12 @@ interface ControllerProps {
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   incomingPushRef: RefObject<PushEvent[] | null>;
-  teleportRef: RefObject<[number, number, number] | null>;
+  /** Hüpfer beim Kugeltreffer. */
+  bounceRef: RefObject<number | null>;
+  /** Meldet Treffer an Effekte und Klang. */
+  onHit: (hit: RumpelHit, pos: readonly [number, number, number]) => void;
+  /** Erreichte Rastplätze dieser Runde (weitester zählt). */
+  restRef: RefObject<number>;
   runnersRef: RefObject<number>;
   onRound: (round: number) => void;
   onHudUpdate: (hud: RumpelHud) => void;
@@ -526,7 +401,9 @@ function RumpelController({
   getRemotePoseRef,
   neighborsRef,
   incomingPushRef,
-  teleportRef,
+  bounceRef,
+  onHit,
+  restRef,
   runnersRef,
   onRound,
   onHudUpdate,
@@ -575,6 +452,7 @@ function RumpelController({
       lastRoundRef.current = info.round;
       boardRef.current = createBoard(info.round);
       finishedMsRef.current = null;
+      restRef.current = 0;
       onRound(info.round);
     }
 
@@ -634,27 +512,17 @@ function RumpelController({
       pitch: Math.max(-1.05, Math.min(0.85, sample.lookPitch)),
     };
 
-    // 3. Treffer durch Drehbalken und Klopfer (nur bei sich selbst; wirkt als Stoß, kein Schaden)
+    // 3. Treffer durch Drehbalken, Klopfer und Kugeln (nur bei sich selbst; wirkt als Stoß, kein Schaden)
     hitCooldownRef.current = Math.max(0, hitCooldownRef.current - dt);
     if (phys && hitCooldownRef.current <= 0 && !phys.stagger?.staggerMs && !phys.stagger?.recoverMs) {
-      let hit: ObstacleHit | null = null;
-      for (const sw of RUMPEL_SWEEPERS) {
-        if (Math.abs(phys.pos[0] - sw.x) > sw.length / 2 + 1) continue;
-        hit = sweeperHit(sw, nowMs, phys.pos);
-        if (hit) break;
-      }
-      if (!hit) {
-        for (const p of RUMPEL_PISTONS) {
-          if (Math.abs(phys.pos[0] - p.x) > p.half[0] + 1) continue;
-          hit = pistonHit(p, nowMs, phys.pos);
-          if (hit) break;
-        }
-      }
+      const hit = obstacleHitAt(nowMs, phys.pos);
       const queue = incomingPushRef.current;
       if (hit && queue && queue.length < 4) {
         hitSeqRef.current += 1;
         queue.push({ fromId: hit.by, toId: transportRef.current?.localMemberId ?? SELF_ID, dir: hit.dir, strength: hit.strength, seq: hitSeqRef.current });
+        if (hit.lift) bounceRef.current = hit.lift;
         hitCooldownRef.current = HIT_COOLDOWN_SECONDS;
+        onHit(hit, phys.pos);
       }
     }
 
@@ -741,6 +609,8 @@ function RumpelController({
         grounded: pose.grounded,
         mode: phys ? modeLabel(phys) : '',
         toGoal: Math.max(0, Math.round(RUMPEL_GOAL_X - pose.pos[0])),
+        section: sectionAt(pose.pos[0]).name,
+        rests: restRef.current,
         fps: fpsAccRef.current.fps,
         drawCalls: gl.info.render.calls,
         triangles: gl.info.render.triangles,
@@ -763,6 +633,7 @@ export function RumpelStage({
   forceTouch,
   resetNonce,
   restartNonce = 0,
+  startAt = null,
   ghosts,
   connection = null,
   roomState = null,
@@ -800,7 +671,7 @@ export function RumpelStage({
 
   const [round, setRound] = useState(0);
   const slotRef = useRef(3);
-  const spawn = useMemo(() => startSlot(slotRef.current), [round, you, resetNonce]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spawn = useMemo(() => (startAt && !online ? startAt : startSlot(slotRef.current)), [round, you, resetNonce, startAt, online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const playerPoseRef = useRef<AvatarPoseRefState>({ pos: [...startSlot(3)], vel: [0, 0, 0], yaw: Math.PI / 2, grounded: false, action: null });
   const playerClipRef = useRef('stehen');
@@ -815,6 +686,9 @@ export function RumpelStage({
   const neighborsRef = useRef<readonly PushNeighbor[] | null>(null);
   const incomingPushRef = useRef<PushEvent[] | null>([]);
   const teleportRef = useRef<[number, number, number] | null>(null);
+  const bounceRef = useRef<number | null>(null);
+  const restRef = useRef(0);
+  const effekte = useMemo(() => new RumpelEffekte(prefersReducedMotion()), []);
   const serverClockRef = useRef(new ServerClock());
   const soloOriginRef = useRef(Date.now());
   const onlineRef = useRef(online);
@@ -1075,37 +949,65 @@ export function RumpelStage({
     soloOriginRef.current = Date.now();
     finishedMsRef.current = null;
     boardRef.current = createBoard(0);
+    restRef.current = 0;
   }, [restartNonce]);
+
+  const handleHit = useCallback((hit: RumpelHit, pos: readonly [number, number, number]) => effekte.treffer(hit, pos), [effekte]);
 
   const handleSensorEvent = useCallback(
     (ev: WorldSensorEvent) => {
-      if (ev.kind !== 'goal' || finishedMsRef.current !== null) return;
+      if (ev.kind === 'hazard') {
+        const p = playerPoseRef.current.pos;
+        effekte.wasser(p[0], p[2]);
+        return;
+      }
+      if (ev.kind === 'checkpoint') {
+        const n = RUMPEL_CHECKPOINTS.findIndex((c) => c.id === ev.sensorId);
+        if (n > restRef.current) {
+          restRef.current = n;
+          effekte.rastplatz(RUMPEL_CHECKPOINTS[n]!.position[0]);
+          sound.play('parcours-start', { volume: 0.7 });
+        }
+        return;
+      }
+      if (ev.kind !== 'goal' || finishedMsRef.current !== null || (startAt && !onlineRef.current)) return;
       const info = roundAt(clock.nowMs(), clock.origin());
       if (info.phase !== 'race') return;
       const transport = transportRef.current;
       const by = transport?.localMemberId ?? SELF_ID;
       finishedMsRef.current = info.raceMs;
+      effekte.ziel();
       if (addFinish(boardRef.current, { by, ms: info.raceMs })) snapshotRevRef.current += 1;
       transport?.sendEvent({ type: 'round-report', report: { by, ms: Math.round(info.raceMs), points: 0, round: info.round, stage: 'lauf' } });
     },
-    [clock],
+    [clock, effekte, startAt],
   );
 
   const allRemote = useMemo(() => [...remoteMembers, ...ghostMembers], [remoteMembers, ghostMembers]);
+  /** Fußpunkte aller Läufer für die runden Schatten. */
+  const laeufer = useCallback(
+    function* () {
+      yield playerPoseRef.current.pos;
+      for (const m of allRemote) yield getRemotePoseRef(m.id).current.pos;
+    },
+    [allRemote, getRemotePoseRef],
+  );
+  const crowd = useCallback((members: readonly RemoteMemberAvatar[]) => <RumpelMenge members={members} getPoseRef={getRemotePoseRef} />, [getRemotePoseRef]);
 
   return (
     <div ref={stageHostRef} className="rmp-stage" tabIndex={0} aria-label="3D-Rumpelpfad">
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [0, 3.2, 6.2], fov: 55, near: 0.1, far: 220 }}
+        camera={{ position: [0, 3.2, 6.2], fov: 55, near: 0.1, far: 260 }}
         gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
-        <color attach="background" args={['#cfe6f5']} />
-        <fog attach="fog" args={['#cfe6f5', 48, 130]} />
+        <color attach="background" args={[RUMPEL_HORIZON]} />
+        <fog attach="fog" args={[RUMPEL_HORIZON, 60, FOG_FAR]} />
+        <RumpelHimmel />
 
         <ambientLight intensity={0.65} />
-        <hemisphereLight args={['#fff7e4', '#6d7a55', 0.65]} />
-        <directionalLight position={[12, 18, 10]} intensity={1.05} />
+        <hemisphereLight args={['#fff7e4', '#8f9a6a', 0.9]} />
+        <directionalLight position={[-14, 20, 13]} intensity={1.6} />
 
         <RumpelController
           manager={manager}
@@ -1124,7 +1026,9 @@ export function RumpelStage({
           getRemotePoseRef={getRemotePoseRef}
           neighborsRef={neighborsRef}
           incomingPushRef={incomingPushRef}
-          teleportRef={teleportRef}
+          bounceRef={bounceRef}
+          onHit={handleHit}
+          restRef={restRef}
           runnersRef={runnersRef}
           onRound={handleRound}
           onHudUpdate={onHudUpdate}
@@ -1146,6 +1050,7 @@ export function RumpelStage({
           onSensorEvent={handleSensorEvent}
           neighborsRef={neighborsRef}
           incomingPushRef={incomingPushRef}
+          bounceRef={bounceRef}
           onPush={handleOwnPush}
           platformClockRef={platformClockRef}
           teleportRef={teleportRef}
@@ -1164,14 +1069,12 @@ export function RumpelStage({
 
         <group ref={dioramaGroupRef}>
           <group ref={terrainGroupRef} name="rmp-terrain">
-            <TerrainMesh />
-            {RUMPEL_RAMPS.map((_, i) => (
-              <RampMesh key={i} index={i} />
-            ))}
+            <RumpelStrecke />
           </group>
-          <Obstacles clock={clock} gateRef={gateRef} />
+          <RumpelLandschaft focusRef={playerPoseRef} far={quality === 'schoen' ? 150 : 110} />
+          <RumpelHindernisse clock={clock} focusRef={playerPoseRef} laeufer={laeufer} />
           <Platforms platformRefs={platformRefs} />
-          <FinishArch />
+          <Zielbogen />
           {RUMPEL_BLOCKS.filter((b) => b.label).map((b) => (
             <Label
               key={b.id}
@@ -1179,16 +1082,11 @@ export function RumpelStage({
               position={b.labelAt ? [b.labelAt[0], b.labelAt[1], b.labelAt[2]] : [b.center[0] - b.size[0] / 2 + 3, b.center[1] + b.size[1] / 2 + 3.2, -RUMPEL_HALF_WIDTH / 2]}
             />
           ))}
-          {/* Tiefe: eine weite Fläche weit unten, damit die Leere nicht leer wirkt */}
-          <mesh position={[RUMPEL_END_X / 2, -9, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[RUMPEL_END_X + 120, 160]} />
-            <meshToonMaterial color="#8fb8d8" />
-          </mesh>
-
           <AvatarRig3D spec={playerFigure} poseRef={playerPoseRef} clipRef={playerClipRef} hidePerson={viewMode === 'first'} quality={quality} showPet outline={false} />
-          <RemoteFigures members={allRemote} getRemotePoseRef={getRemotePoseRef} playerPoseRef={playerPoseRef} quality="einfach" maxFull={MAX_FULL_FIGURES} instanced hidePets />
+          <RemoteFigures members={allRemote} getRemotePoseRef={getRemotePoseRef} playerPoseRef={playerPoseRef} quality="einfach" maxFull={MAX_FULL_FIGURES} crowd={crowd} hidePets />
           <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
           <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={playerPoseRef} />
+          <RumpelErlebnis effekte={effekte} clock={clock} poseRef={playerPoseRef} vr={vrPresenting} />
         </group>
         <WorldVrWalkScene
           store={vr}

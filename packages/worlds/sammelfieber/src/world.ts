@@ -46,16 +46,25 @@ import {
 } from '@brett-und-blatt/welt3d/light';
 import {
   ARENA_HALF,
+  BALL_RADIUS,
+  BALL_RESPAWN_MS,
+  BALL_VALUE,
   BASE_RADIUS,
   CARRY_CAP,
   GROUND_Y,
   ITEM_PICK_RADIUS,
   ITEM_RESPAWN_MS,
+  MAGNET_RADIUS,
+  NEVER_MS,
+  RAIN_STARTS,
   ROUND_DURATION_MS,
   STAR_THRESHOLDS,
   buildField,
+  currentAt,
   groundHeightAt,
+  onBridge,
   hazardPush,
+  inWater,
   ladderAt,
   ledgeAt,
   resolveObstacles,
@@ -65,6 +74,8 @@ import {
   windAt,
   type Field,
 } from './field';
+import { ballHere, cloneBall, homeBall, stepBall, type SammelBall } from './ball';
+import { isIslandId, type IslandId } from './islands';
 import { meta } from './meta';
 
 /*
@@ -76,14 +87,24 @@ import { meta } from './meta';
  * `@brett-und-blatt/physik3d/character` (Profil `precise`: Coyote-Zeit, Sprungpuffer, variable Sprunghöhe, Sprint,
  * Hecht, Kante, Leiter, Wandrutschen/-sprung). Boden, Podeste und Oberflächen (Eis, Band, Sprungfeld, Aufwind)
  * rechnet dieses Modul rein nach (kein Rapier): dieselben Funktionen wie im Bewegungslabor, nur mit einer einfachen
- * Bodenebene. Stöße (Hecht, Rennkontakt, Balken, Tor) laufen über `pushLight`; es gibt nie Schaden, ein Stolpernder
+ * Höhenabfrage (`groundHeightAt`: Hügel, Bach, Brücken, Türme). Stöße (Hecht, Rennkontakt, Balken, Tor) laufen über `pushLight`; es gibt nie Schaden, ein Stolpernder
  * lässt höchstens eine getragene Brezel fallen (sie liegt dann wieder auf dem Feld).
  */
 
 export const HUMAN_SPEED = 5.4;
 export const SPRINT_SPEED = 7;
-export const BOT_SPEED = 4.3;
+export const BOT_SPEED = 3.7;
+/** Helfer tragen höchstens so viel und schauen sich zwischendurch um; das große Sammeln bleibt den Menschen. */
+export const BOT_CARRY = 3;
+const BOT_BEAT_MS = 4200;
+const BOT_REST_MS = 1500;
 export const MAX_PLAYERS = 8;
+/** Der wandernde Korb (nur Miteinander) ist zwischen diesen Spielzeiten (ms) unterwegs. */
+export const WANDER = [78_000, 114_000] as const;
+/** Goldener Endspurt: So lange (ms) vor Schluss zählt alles doppelt. */
+export const RUSH_MS = 30_000;
+/** Folgelieferung innerhalb dieser Zeit (ms) verlängert die Serie. */
+export const SERIES_MS = 22_000;
 /** Der feste Simulationsschritt (60 Hz); größere Zeitschritte werden in gleich lange Teilschritte zerlegt. */
 export const SAMMEL_STEP = FIXED_STEP;
 
@@ -123,6 +144,11 @@ export interface SammelPlayerState {
   carry: string[];
   /** Summe der von dieser Figur abgelieferten Punkte. */
   delivered: number;
+  /** Team (nur im Spiel „Zwei Teams“ von Bedeutung). */
+  team: SammelTeam;
+  /** Lieferungen in Folge und Spielzeit der letzten. */
+  series: number;
+  seriesMs: number;
   anim: FigureAnimState;
   motion: SammelMotion;
   /** Abklingzeit und Nummer der eigenen Stöße. */
@@ -155,6 +181,10 @@ export interface SammelItemState {
 }
 
 export type SammelPhase = 'play' | 'done';
+/** Miteinander: ein Korb, Sterne für alle. Teams: zwei Körbe, zwei Punktestände. */
+export type SammelMode = 'miteinander' | 'teams';
+export const isSammelMode = (v: unknown): v is SammelMode => v === 'miteinander' || v === 'teams';
+export type SammelTeam = 0 | 1;
 
 /** Eine Figur eines anderen Geräts (nur Lage und Tempo), wie sie die Bühne aus den Netz-Posen füllt. */
 export interface SammelNeighbor {
@@ -169,6 +199,20 @@ export interface SammelState {
   seed: string;
   camera: WorldCameraMode;
   phase: SammelPhase;
+  mode: SammelMode;
+  island: IslandId;
+  /** Vor dem Start: Alle dürfen herumlaufen, Uhr und Sammeln ruhen. */
+  waiting: boolean;
+  /** Dieses Gerät entscheidet über Kugeln und Rundenende (allein immer, online nur der Host). */
+  host: boolean;
+  /** Menschen in der Runde (bestimmt die Sternschwellen). */
+  crew: number;
+  /** Team je Mitglied des Raums (und je Bot), vom Host vergeben. */
+  teams: Record<string, SammelTeam>;
+  /** Punktestände der beiden Teams; im Miteinander ungenutzt. */
+  scores: [number, number];
+  balls: SammelBall[];
+  /** Alle Punkte zusammen. */
   teamScore: number;
   /** Anteil von `teamScore`, den Bots abgeliefert haben (zählt für Sterne nur begrenzt, siehe `starScore`). */
   botScore: number;
@@ -181,13 +225,21 @@ export interface SammelState {
 
 export type SammelEvent =
   | { type: 'pickup'; itemId: string; by: string }
-  | { type: 'deliver'; by: string; count: number; value: number }
-  | { type: 'finish'; teamScore: number; stars: number; by: string }
-  | { type: 'reset'; by: string }
+  | { type: 'deliver'; by: string; count: number; value: number; team?: SammelTeam; series?: number }
+  | { type: 'finish'; teamScore: number; stars: number; by: string; scores?: [number, number] }
+  | { type: 'reset'; by: string; mode?: SammelMode; island?: IslandId }
+  /** Host → alle: Spielart, Insel, Zahl der Menschen und Teams (ohne Neustart). */
+  | { type: 'setup'; by: string; mode: SammelMode; island: IslandId; crew: number; teams: [string, SammelTeam][] }
+  /** Host → alle: Die Runde beginnt. */
+  | { type: 'start'; by: string }
+  /** Host → alle: Eine Riesen-Teigkugel ist im Korb. */
+  | { type: 'goal'; by: string; ball: number; value: number; team: SammelTeam; bot?: boolean }
+  /** Mitspieler → Host: ins andere Team wechseln. */
+  | { type: 'seite'; by: string }
   /** Ein gestolperter Spieler lässt sein oberstes Stück fallen; es liegt bei `(x, z)` in der Höhe `y` wieder auf dem Feld. */
   | { type: 'drop'; itemId: string; by: string; x: number; z: number; y: number }
   /** Host → alle (#1713): Posen der vom Host simulierten Bots; Form je Eintrag siehe `SammelBotWire`. */
-  | { type: 'bots'; by: string; list: SammelBotWire[] }
+  | { type: 'bots'; by: string; list: SammelBotWire[]; balls?: SammelBallWire[]; t?: number }
   /** Nur lokal (nie auf dem Draht): `by` stolpert, ausgelöst von `from` (Spieler, Balken `balken0`, Tor `tor0`). */
   | { type: 'stumble'; by: string; from: string }
   /** Nur lokal: `by` hat eine Figur eines anderen Geräts getroffen; die Bühne schickt `to` den Stoß. */
@@ -207,6 +259,9 @@ export type SammelEvent =
 export type SammelBotWire =
   | [number, number, number, number, number, number, number]
   | [number, number, number, number, number, number, number, number];
+
+/** `[x, y, z, vx, vy, vz, Wartezeit bis zur Rückkehr in ms]` je Kugel. */
+export type SammelBallWire = [number, number, number, number, number, number, number];
 
 export const isBotId = (id: string): boolean => /^b\d{1,2}$/.test(id);
 
@@ -228,10 +283,63 @@ export function starScore(teamScore: number, botScore: number): number {
   const human = Math.max(0, teamScore - botScore);
   return human + Math.min(human, Math.max(0, botScore));
 }
-export function starsFor(score: number): number {
+/** Sternschwellen nach Zahl der Menschen: Zu mehreren braucht es mehr, aber nicht ganz das Vielfache. */
+export function starThresholds(crew: number): readonly number[] {
+  const f = 1 + 0.7 * (Math.max(1, Math.min(MAX_PLAYERS, Math.trunc(crew) || 1)) - 1);
+  return STAR_THRESHOLDS.map((n) => Math.round((n * f) / 5) * 5);
+}
+export function starsFor(score: number, crew = 1): number {
   let stars = 0;
-  for (const limit of STAR_THRESHOLDS) if (score >= limit) stars += 1;
+  for (const limit of starThresholds(crew)) if (score >= limit) stars += 1;
   return stars;
+}
+
+/** Höchster Wert einer Lieferung (vier goldene, volle Hände, Serie, Endspurt). */
+export const MAX_DELIVERY = (CARRY_CAP * 3 + 5) * 2;
+
+export const inRush = (elapsedMs: number): boolean => elapsedMs >= ROUND_DURATION_MS - RUSH_MS;
+
+/** Wert einer Lieferung: Stücke, 2 Zusatzpunkte für volle Hände, bis zu 3 für eine Serie; im Endspurt doppelt. */
+export function deliveryValue(carried: number, count: number, series: number, elapsedMs: number): number {
+  const sum = carried + (count >= CARRY_CAP ? 2 : 0) + Math.min(3, Math.max(0, series - 1));
+  return inRush(elapsedMs) ? sum * 2 : sum;
+}
+
+/** Wo der Korb zur Spielzeit steht: im Miteinander in der Mitte (zwischendurch wandert er), im Teamspiel fest beim Team. */
+export function basketAt(field: Field, mode: SammelMode, team: SammelTeam, elapsedMs: number): [number, number] {
+  if (mode === 'teams') return [field.bases[team]![0], field.bases[team]![1]];
+  const [from, to] = WANDER;
+  if (elapsedMs <= from || elapsedMs >= to) return [0, 0];
+  const k = (11 / 14) * Math.sin(((elapsedMs - from) / (to - from)) * Math.PI * 2);
+  return [r3(field.bases[1]![0] * k), r3(field.bases[1]![1] * k)];
+}
+
+/** Läuft gerade ein Mutschelregen? Liefert die Mitte, sonst `null`. */
+export function rainAt(field: Field, elapsedMs: number): readonly [number, number] | null {
+  const n = RAIN_STARTS.findIndex((s) => elapsedMs >= s - 2500 && elapsedMs < s + 9000);
+  return n < 0 ? null : field.rains[n]!;
+}
+
+/** Verteilt Menschen und Bots auf zwei Teams: Wer schon eins hat, bleibt; Neue kommen ins kleinere. */
+export function dealTeams(humans: readonly string[], bots: readonly string[], before: Readonly<Record<string, SammelTeam>> = {}): Record<string, SammelTeam> {
+  const out: Record<string, SammelTeam> = {};
+  const size = [0, 0];
+  const add = (id: string, team: SammelTeam) => {
+    out[id] = team;
+    size[team]! += 1;
+  };
+  for (const id of humans) if (before[id] !== undefined) add(id, before[id]!);
+  for (const id of humans) if (out[id] === undefined) add(id, size[0]! <= size[1]! ? 0 : 1);
+  for (const id of bots) add(id, size[0]! <= size[1]! ? 0 : 1);
+  return out;
+}
+
+/** Übernimmt Teams in den Stand; `localId` ist die Raum-Kennung der eigenen Figur. */
+export function withTeams(state: SammelState, teams: Readonly<Record<string, SammelTeam>>, localId = 'p0'): SammelState {
+  const next = cloneState(state);
+  next.teams = { ...teams };
+  for (const p of next.players) p.team = teams[p.bot ? p.id : p.id === 'p0' ? localId : p.id] ?? p.team;
+  return next;
 }
 
 function parseCamera(value: unknown): WorldCameraMode {
@@ -260,8 +368,16 @@ export function createSammelMotion(): SammelMotion {
   };
 }
 
-function createPlayer(id: string, seat: number, bot: boolean, seed: string): SammelPlayerState {
-  const spawn = spawnPoint(seat);
+/** Startplatz: im Miteinander rund um die Mitte, im Teamspiel vor dem eigenen Korb. */
+function startSpot(field: Field, mode: SammelMode, team: SammelTeam, seat: number): [number, number, number] {
+  const [sx, sy, sz] = spawnPoint(seat);
+  if (mode !== 'teams') return [sx, sy, sz];
+  const [bx, bz] = field.bases[team]!;
+  return [r3(bx * 0.82 + sx * 0.7), sy, r3(bz * 0.82 + sz * 0.7)];
+}
+
+function createPlayer(id: string, seat: number, bot: boolean, seed: string, field: Field, mode: SammelMode, team: SammelTeam): SammelPlayerState {
+  const spawn = startSpot(field, mode, team, seat);
   return {
     id,
     seat,
@@ -274,6 +390,9 @@ function createPlayer(id: string, seat: number, bot: boolean, seed: string): Sam
     grounded: true,
     carry: [],
     delivered: 0,
+    team,
+    series: 0,
+    seriesMs: 0,
     anim: createFigureAnimState('person', seat + 1),
     motion: createSammelMotion(),
     push: createPushSender(),
@@ -281,7 +400,7 @@ function createPlayer(id: string, seat: number, bot: boolean, seed: string): Sam
 }
 
 function createItems(field: Field): SammelItemState[] {
-  return field.items.map((it) => ({ id: it.id, alive: true, respawnAtMs: 0 }));
+  return field.items.map((it) => (it.fallsAtMs === undefined ? { id: it.id, alive: true, respawnAtMs: 0 } : { id: it.id, alive: false, respawnAtMs: it.fallsAtMs }));
 }
 
 function cloneMotion(m: SammelMotion): SammelMotion {
@@ -308,6 +427,9 @@ function cloneOrder(o: SammelOrder): SammelOrder {
 function cloneState(state: SammelState): SammelState {
   return {
     ...state,
+    teams: { ...state.teams },
+    scores: [state.scores[0], state.scores[1]],
+    balls: state.balls.map(cloneBall),
     items: state.items.map(cloneItem),
     players: state.players.map((p) => ({
       ...p,
@@ -334,8 +456,11 @@ export function projectSammelMove(move: Vec2, cameraMode: WorldCameraMode, lookY
   return { x: right * cos - forward * sin, z: -right * sin - forward * cos };
 }
 
+/** Feldstück zu einer Kennung (`i12` steht an Stelle 12). */
+const fieldItem = (field: Field, itemId: string) => field.items[Number(itemId.slice(1))];
+
 function valueOf(field: Field, itemId: string): number {
-  return field.items.find((i) => i.id === itemId)?.value ?? 1;
+  return fieldItem(field, itemId)?.value ?? 1;
 }
 
 export function carriedValue(field: Field, player: Pick<SammelPlayerState, 'carry'>): number {
@@ -344,10 +469,50 @@ export function carriedValue(field: Field, player: Pick<SammelPlayerState, 'carr
 
 /** Wo ein Sammelstück gerade liegt (Fundort eines fallen gelassenen oder Ursprungsort) samt Standhöhe. */
 export function itemSpot(field: Field, st: SammelItemState): { x: number; z: number; y: number } | null {
-  const it = field.items.find((i) => i.id === st.id);
+  const it = fieldItem(field, st.id);
   if (!it) return null;
   if (st.at) return { x: st.at[0], z: st.at[1], y: st.y ?? 0 };
   return { x: it.x, z: it.z, y: it.y ?? 0 };
+}
+
+/**
+ * Hilft dieser Bot gerade an einer Kugel? Immer dann, wenn ein Mensch (des eigenen Teams) sie schiebt und er der nächste freie
+ * Bot ist; im Teamspiel holt außerdem je ein Bot zeitweise selbst eine. Liefert das Laufziel, sonst `null`.
+ */
+function ballTarget(field: Field, state: SammelState, player: SammelPlayerState): { x: number; z: number } | null {
+  if (player.order || player.carry.length > 2) return null;
+  const mates = state.players.filter((p) => p.bot && !p.order && p.carry.length <= 2 && p.team === player.team);
+  const t = state.elapsedMs % 60_000;
+  for (const ball of state.balls) {
+    if (!ballHere(ball, state.elapsedMs)) continue;
+    const near = Math.hypot(ball.p[0] - player.pos[0], ball.p[2] - player.pos[2]);
+    if (near > 16 || mates.some((m) => m.id !== player.id && Math.hypot(ball.p[0] - m.pos[0], ball.p[2] - m.pos[2]) < near)) continue;
+    const helps = ball.humanMs >= 0 && state.elapsedMs - ball.humanMs < 1500 && (state.mode !== 'teams' || helpsOwn(state, ball, player.team));
+    const alone = state.mode === 'teams' && t > 24_000 && t < 48_000 && near < 11;
+    if (!helps && !alone) continue;
+    const [bx, bz] = basketAt(field, state.mode, player.team, state.elapsedMs);
+    const dx = ball.p[0] - bx;
+    const dz = ball.p[2] - bz;
+    const len = Math.hypot(dx, dz) || 1;
+    const side = player.seat % 2 === 0 ? 0.45 : -0.45;
+    const ux = dx / len;
+    const uz = dz / len;
+    const px = player.pos[0] - ball.p[0];
+    const pz = player.pos[2] - ball.p[2];
+    const behind = (px * ux + pz * uz) / (Math.hypot(px, pz) || 1);
+    // Hinter der Kugel: anschieben. Sonst außen herum dahinter laufen.
+    if (behind > 0.72) return { x: ball.p[0] - uz * side * 0.4, z: ball.p[2] + ux * side * 0.4 };
+    const turn = px * -uz + pz * ux >= 0 ? 1 : -1;
+    const around = behind < -0.2 ? 2.1 : 0.9;
+    return { x: ball.p[0] + ux * (BALL_RADIUS + 0.9) * (behind < -0.2 ? 0 : 1) - uz * turn * around, z: ball.p[2] + uz * (BALL_RADIUS + 0.9) * (behind < -0.2 ? 0 : 1) + ux * turn * around };
+  }
+  return null;
+}
+
+/** Schiebt gerade ein Mensch des Teams `team` in der Nähe dieser Kugel? */
+function helpsOwn(state: SammelState, ball: SammelBall, team: SammelTeam): boolean {
+  const near = (x: number, z: number) => Math.hypot(ball.p[0] - x, ball.p[2] - z) < 2.4;
+  return state.players.some((p) => !p.bot && p.team === team && near(p.pos[0], p.pos[2])) || state.neighbors.some((n) => state.teams[n.id] === team && near(n.pos[0], n.pos[2]));
 }
 
 /** Weltrichtung (normiert, evtl. null) für einen Bot; zustandslos und deterministisch. */
@@ -367,7 +532,7 @@ function botDirection(
     if (!st.alive || claimed.has(st.id) || state.elapsedMs < (st.pickAtMs ?? 0)) continue;
     const spot = itemSpot(field, st);
     // Bots meiden den Turm (Leiter und Kante sind Menschensache).
-    if (!spot || spot.y > 0.5) continue;
+    if (!spot || (!st.at && fieldItem(field, st.id)?.spot === 'turm') || (st.at && field.podiums.some((p) => Math.abs(spot.x - p.x) <= p.hx && Math.abs(spot.z - p.z) <= p.hz))) continue;
     if (area && Math.hypot(spot.x - area[0], spot.z - area[1]) > ORDER_AREA) continue;
     const d = Math.hypot(spot.x - player.pos[0], spot.z - player.pos[2]);
     if (d < nearestDist - 1e-9) {
@@ -375,19 +540,22 @@ function botDirection(
       nearestDist = d;
     }
   }
-  const home = Math.hypot(player.pos[0], player.pos[2]);
+  const [bx, bz] = basketAt(field, state.mode, player.team, state.elapsedMs);
+  const home = Math.hypot(player.pos[0] - bx, player.pos[2] - bz);
   const late = remainingMs < (home / BOT_SPEED) * 1000 + 8000;
   const goHome =
     order?.kind === 'korb' ||
-    player.carry.length >= CARRY_CAP ||
+    player.carry.length >= BOT_CARRY ||
     (player.carry.length > 0 && (nearest === null || (!area && nearestDist > 9) || late));
   let target: { x: number; z: number } | null = null;
-  if (goHome) target = { x: 0, z: 0 };
+  const push = goHome ? null : ballTarget(field, state, player);
+  if (goHome) target = { x: bx, z: bz };
+  else if (push) target = push;
   else if (nearest) {
     target = nearest;
     claimed.add(nearest.id);
   } else if (area) target = { x: area[0], z: area[1] };
-  else if (home > BASE_RADIUS + 2) target = { x: 0, z: 0 };
+  else if (home > BASE_RADIUS + 2) target = { x: bx, z: bz };
   if (!target) return { x: 0, z: 0 };
 
   let dx = target.x - player.pos[0];
@@ -396,7 +564,10 @@ function botDirection(
   if (dist < 0.25) return { x: 0, z: 0 };
   dx /= dist;
   dz /= dist;
-  const avoid = [...field.obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r })), ...field.podiums.map((p) => ({ x: p.x, z: p.z, r: Math.max(p.hx, p.hz) * 1.15 }))];
+  const avoid = [
+    ...(push ? [] : state.balls.filter((b) => ballHere(b, state.elapsedMs)).map((b) => ({ x: b.p[0], z: b.p[2], r: BALL_RADIUS }))),
+    ...field.obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r })), ...field.podiums.map((p) => ({ x: p.x, z: p.z, r: Math.max(p.hx, p.hz) * 1.15 })),
+  ];
   for (const o of avoid) {
     const vx = o.x - player.pos[0];
     const vz = o.z - player.pos[2];
@@ -454,16 +625,27 @@ function wrap(a: number): number {
 export function createSammelState(seats: number, options: Record<string, unknown>, seed: string): SammelState {
   const humans = Math.max(meta.players.min, Math.min(meta.players.max, Math.trunc(seats)));
   const bots = Math.min(parseBots(options.bots), MAX_PLAYERS - humans);
-  const field = buildField(seed);
+  const mode: SammelMode = isSammelMode(options.mode) ? options.mode : 'miteinander';
+  const island: IslandId = isIslandId(options.island) ? options.island : 'bach';
+  const field = buildField(seed, island);
   const players: SammelPlayerState[] = [];
-  for (let i = 0; i < humans; i += 1) players.push(createPlayer(`p${i}`, i, false, seed));
-  for (let i = 0; i < bots; i += 1) players.push(createPlayer(`b${i}`, humans + i, true, seed));
+  const teams = dealTeams(Array.from({ length: humans }, (_, i) => `p${i}`), Array.from({ length: bots }, (_, i) => `b${i}`));
+  for (let i = 0; i < humans; i += 1) players.push(createPlayer(`p${i}`, i, false, seed, field, mode, teams[`p${i}`]!));
+  for (let i = 0; i < bots; i += 1) players.push(createPlayer(`b${i}`, humans + i, true, seed, field, mode, teams[`b${i}`]!));
   return {
     tick: 0,
     elapsedMs: 0,
     seed,
     camera: parseCamera(options.camera),
     phase: 'play',
+    mode,
+    island,
+    waiting: options.wait === true || options.wait === 'true',
+    host: options.host !== false,
+    crew: humans,
+    teams,
+    scores: [0, 0],
+    balls: field.balls.map((_, i) => homeBall(field, i)),
     teamScore: 0,
     botScore: 0,
     stars: 0,
@@ -486,13 +668,17 @@ export interface BotSeed {
  */
 export function adoptBots(state: SammelState, seeds: readonly BotSeed[]): SammelState {
   const next = cloneState(state);
+  const field = buildField(next.seed, next.island);
   for (const seed of seeds) {
     if (!isBotId(seed.id) || next.players.some((p) => p.id === seed.id)) continue;
     if (next.players.length >= MAX_PLAYERS) break;
     const index = Number(seed.id.slice(1));
-    const bot = createPlayer(seed.id, 1 + index, true, next.seed);
+    const sizes = next.players.reduce((n, p) => ((n[p.team] += 1), n), [0, 0] as [number, number]);
+    const team = next.teams[seed.id] ?? (sizes[0] <= sizes[1] ? 0 : 1);
+    next.teams[seed.id] = team;
+    const bot = createPlayer(seed.id, 1 + index, true, next.seed, field, next.mode, team);
     if (seed.pos) {
-      bot.pos = [r3(seed.pos[0]), GROUND_Y, r3(seed.pos[1])];
+      bot.pos = [r3(seed.pos[0]), groundHeightAt(field, seed.pos[0], seed.pos[1]), r3(seed.pos[1])];
       if (seed.vel) bot.vel = [seed.vel[0], 0, seed.vel[1]];
     }
     if (typeof seed.yaw === 'number' && Number.isFinite(seed.yaw)) bot.yaw = seed.yaw;
@@ -508,11 +694,19 @@ export function dropBots(state: SammelState): SammelState {
   return next;
 }
 
-/** Neue Runde mit gleichem Gelände und gleicher Besetzung. */
-export function resetRound(state: SammelState): SammelState {
-  const field = buildField(state.seed);
+/** Neue Runde mit gleicher Besetzung, auf Wunsch mit anderer Spielart oder Insel. */
+export function resetRound(state: SammelState, change: { mode?: SammelMode; island?: IslandId; waiting?: boolean } = {}): SammelState {
+  const mode = change.mode ?? state.mode;
+  const island = change.island ?? state.island;
+  const field = buildField(state.seed, island);
   return {
     ...state,
+    mode,
+    island,
+    waiting: change.waiting ?? state.waiting,
+    teams: { ...state.teams },
+    scores: [0, 0],
+    balls: field.balls.map((_, i) => homeBall(field, i)),
     tick: 0,
     elapsedMs: 0,
     phase: 'play',
@@ -521,7 +715,7 @@ export function resetRound(state: SammelState): SammelState {
     stars: 0,
     items: createItems(field),
     players: state.players.map((p) => {
-      const fresh = createPlayer(p.id, p.seat, p.bot, state.seed);
+      const fresh = createPlayer(p.id, p.seat, p.bot, state.seed, field, mode, p.team);
       return { ...fresh, name: p.name, figure: p.figure };
     }),
     neighbors: [],
@@ -591,7 +785,10 @@ function stepMotion(
   const prev = toMotion(player);
   const [px, py, pz] = prev.pos;
   const env: CharacterEnvironment = {};
-  if (prev.grounded) env.surface = surfaceAt(field, px, pz, timeMs);
+  const wet = prev.grounded && inWater(py);
+  const current = wet ? currentAt(field, px, py, pz) : null;
+  if (prev.grounded) env.surface = current ? { conveyor: current } : wet ? null : surfaceAt(field, px, pz, timeMs);
+  const pace = wet ? { ...cfg, walkSpeed: cfg.walkSpeed * 0.62, sprintSpeed: cfg.sprintSpeed * 0.62 } : cfg;
   const wind = windAt(field, px, py, pz);
   if (wind) env.wind = wind;
   const ladder = ladderAt(field, px, py, pz);
@@ -603,7 +800,7 @@ function stepMotion(
     if (ledge) env.ledge = ledge;
   }
 
-  const vs = stepCharacterVelocity(prev, input, dt, cfg, env);
+  const vs = stepCharacterVelocity(prev, input, dt, pace, env);
   const tx = px + vs.desiredDelta[0] + vs.rideDelta[0];
   const tz = pz + vs.desiredDelta[2] + vs.rideDelta[2];
   let y = py + vs.desiredDelta[1];
@@ -611,12 +808,15 @@ function stepMotion(
   // Podestwände halten nur Figuren draußen, deren Füße zu Beginn des Schritts unter der Oberseite waren (wer von oben
   // kommt, landet auf dem Podest, wer an der Kante hängt oder sich hochzieht, ist ohnehin geführt).
   if (!isOnLedge(vs.state)) [x, z] = resolvePodiums(field, x, py, z);
-  const ground = groundHeightAt(field, x, z);
+  const ground = groundHeightAt(field, x, z, py);
   let grounded = false;
-  if (y <= ground && vs.state.vel[1] <= 0) {
+  const guided = isOnLedge(vs.state) || Boolean(vs.state.ladder?.active);
+  // Bergab bleibt die Figur am Boden, bergauf hebt er sie; nur ein Sprung löst sie davon.
+  const stick = prev.grounded && !vs.jumped && !vs.dived && !guided && y - ground < 0.35;
+  if ((y <= ground || stick) && vs.state.vel[1] <= 0) {
     y = ground;
     grounded = true;
-  }
+  } else if (y < ground && !guided) y = ground;
   const impact = -vs.state.vel[1];
   const wasGrounded = prev.grounded;
   // Waagerechte Hindernisse (Bäume, Felsen, Turmwände, Inselrand) nehmen nur den Anteil der Geschwindigkeit weg, der
@@ -660,9 +860,9 @@ function stumble(
     if (st) {
       const len = Math.hypot(dir[0], dir[1]) || 1;
       let [ax, az] = resolveObstacles(field, victim.pos[0] + (dir[0] / len) * DROP_THROW, victim.pos[2] + (dir[1] / len) * DROP_THROW);
-      let ay = groundHeightAt(field, ax, az);
+      let ay = groundHeightAt(field, ax, az, victim.pos[1] + 0.3);
       // Nicht auf einen Turm schleudern, an dessen Fuß die Figur steht.
-      if (ay > victim.pos[1] + 0.3) {
+      if (ay > victim.pos[1] + 1.4) {
         ax = victim.pos[0];
         az = victim.pos[2];
         ay = groundHeightAt(field, ax, az);
@@ -692,7 +892,7 @@ export function applyIncomingShove(
   const victim = next.players.find((p) => p.id === playerId);
   const events: SammelEvent[] = [];
   if (!victim) return { state, events, applied: false };
-  const field = buildField(next.seed);
+  const field = buildField(next.seed, next.island);
   const applied = stumble(next, field, victim, push.dir, push.strength, push.fromId, events);
   return applied ? { state: next, events, applied } : { state, events, applied };
 }
@@ -714,27 +914,47 @@ function humanInput(raw: WorldInput, camera: WorldCameraMode, edges: boolean): C
 
 const NO_INPUT: CharacterMoveInput = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, sprintHeld: false, actionPressed: false, climbAxis: 0 };
 
+/** Sterne gibt es nur im Miteinander; im Teamspiel zählen die beiden Punktestände. */
+const roundStars = (s: SammelState): number => (s.mode === 'teams' ? 0 : starsFor(starScore(s.teamScore, s.botScore), s.crew));
+
+function addPoints(state: SammelState, value: number, team: SammelTeam, bot: boolean): void {
+  state.teamScore += value;
+  if (bot) state.botScore += value;
+  if (state.mode === 'teams') state.scores[team] += value;
+  state.stars = roundStars(state);
+}
+
+/** Wann ein eingesammeltes Stück wieder da ist; Stücke aus dem Regen wachsen nicht nach. */
+const respawnTime = (field: Field, id: string, elapsedMs: number): number => (fieldItem(field, id)?.fallsAtMs === undefined ? elapsedMs + ITEM_RESPAWN_MS : NEVER_MS);
+
 /** Ein fester Schritt der ganzen Welt (`dt` ≈ 1/60). `edges` = Flanken (Sprung, Aktion) zählen in diesem Teilschritt. */
 function stepOnce(state: SammelState, inputs: ReadonlyMap<string, WorldInput>, dt: number, edges: boolean, events: SammelEvent[]): SammelState {
   const dtMs = dt * 1000;
   const next = cloneState(state);
-  const field = buildField(next.seed);
-  const playing = next.phase === 'play';
+  const field = buildField(next.seed, next.island);
+  const moving = next.phase === 'play';
+  // Vor dem Start laufen alle frei herum, aber Uhr, Sammeln, Kugeln und Bots ruhen.
+  const playing = moving && !next.waiting;
   if (playing) next.elapsedMs += dtMs;
 
+  const held = new Set(next.players.flatMap((p) => p.carry));
   for (const it of next.items) {
-    if (!it.alive && next.elapsedMs >= it.respawnAtMs) it.alive = true;
+    if (!it.alive && !held.has(it.id) && next.elapsedMs >= it.respawnAtMs) it.alive = true;
   }
 
   const claimed = new Set<string>();
   for (const player of next.players) {
     const raw = player.bot ? undefined : inputs.get(player.id);
     let input: CharacterMoveInput = NO_INPUT;
-    if (playing) {
+    if (moving) {
       if (player.bot) {
-        const dir = botDirection(field, next, player, claimed);
-        const scale = BOT_SPEED / HUMAN_SPEED;
-        input = { ...NO_INPUT, moveX: dir.x * scale, moveZ: dir.z * scale };
+        // Pausen im eigenen Takt (nie mit Auftrag oder an der Kugel), damit Helfer nicht wie am Schnürchen laufen.
+        const rests = !player.order && (next.elapsedMs + player.seat * 1700) % BOT_BEAT_MS < BOT_REST_MS && !ballTarget(field, next, player);
+        if (playing && !rests) {
+          const dir = botDirection(field, next, player, claimed);
+          const scale = BOT_SPEED / HUMAN_SPEED;
+          input = { ...NO_INPUT, moveX: dir.x * scale, moveZ: dir.z * scale };
+        }
       } else if (raw) {
         input = humanInput(raw, next.camera, edges);
       }
@@ -764,6 +984,51 @@ function stepOnce(state: SammelState, inputs: ReadonlyMap<string, WorldInput>, d
     }
   }
 
+  if (playing) {
+    const bodies = [
+      ...next.players.map((p) => ({ pos: p.pos, vel: p.vel, human: !p.bot, diving: p.motion.dive.active })),
+      ...next.neighbors.map((n) => ({ pos: n.pos, vel: n.vel, human: true })),
+    ];
+    next.balls = next.balls.map((b, i) => stepBall(field, i, b, bodies, next.elapsedMs, dt));
+    const [a, b] = next.balls;
+    if (a && b && ballHere(a, next.elapsedMs) && ballHere(b, next.elapsedMs)) {
+      const dx = b.p[0] - a.p[0];
+      const dz = b.p[2] - a.p[2];
+      const d = Math.hypot(dx, dz);
+      if (d < BALL_RADIUS * 2 && d > 1e-4 && Math.abs(a.p[1] - b.p[1]) < BALL_RADIUS) {
+        const push = (BALL_RADIUS * 2 - d) * 4;
+        a.v = [r3(a.v[0] - (dx / d) * push), a.v[1], r3(a.v[2] - (dz / d) * push)];
+        b.v = [r3(b.v[0] + (dx / d) * push), b.v[1], r3(b.v[2] + (dz / d) * push)];
+      }
+    }
+    next.balls.forEach((ball, index) => {
+      if (!ballHere(ball, next.elapsedMs)) return;
+      // Figuren stehen neben der Kugel, nicht darin.
+      for (const p of next.players) {
+        const dx = p.pos[0] - ball.p[0];
+        const dz = p.pos[2] - ball.p[2];
+        const d = Math.hypot(dx, dz);
+        const min = BALL_RADIUS + 0.4;
+        if (d >= min || p.pos[1] > ball.p[1] + 0.6 || p.pos[1] < ball.p[1] - BALL_RADIUS - 1.2) continue;
+        const [x, z] = resolveObstacles(field, ball.p[0] + (d < 1e-4 ? min : (dx / d) * min), ball.p[2] + (d < 1e-4 ? 0 : (dz / d) * min));
+        p.pos[0] = r3(x);
+        p.pos[2] = r3(z);
+        p.pos[1] = r3(Math.max(p.pos[1], groundHeightAt(field, x, z, p.pos[1])));
+      }
+      if (!next.host) return;
+      for (const team of next.mode === 'teams' ? ([0, 1] as const) : ([0] as const)) {
+        const [bx, bz] = basketAt(field, next.mode, team, next.elapsedMs);
+        if (Math.hypot(ball.p[0] - bx, ball.p[2] - bz) > BASE_RADIUS - 0.5) continue;
+        const value = inRush(next.elapsedMs) ? BALL_VALUE * 2 : BALL_VALUE;
+        const bot = ball.humanMs < 0 || next.elapsedMs - ball.humanMs > 8000;
+        addPoints(next, value, team, bot);
+        next.balls[index] = homeBall(field, index, next.elapsedMs + BALL_RESPAWN_MS);
+        events.push({ type: 'goal', by: 'p0', ball: index, value, team, ...(bot ? { bot: true } : {}) });
+        return;
+      }
+    });
+  }
+
   // Weiche Kollision: Figuren (auch die der anderen Geräte) schieben sich sanft auseinander.
   const offsets = next.players.map((p) => {
     const others = [...next.players.filter((o) => o.id !== p.id).map((o) => ({ id: o.id, pos: o.pos })), ...next.neighbors];
@@ -776,6 +1041,7 @@ function stepOnce(state: SammelState, inputs: ReadonlyMap<string, WorldInput>, d
     if (!isOnLedge(toMotion(p))) [x, z] = resolvePodiums(field, x, p.pos[1], z);
     p.pos[0] = r3(x);
     p.pos[2] = r3(z);
+    if (p.grounded) p.pos[1] = groundHeightAt(field, x, z, p.pos[1]);
   });
 
   for (const player of next.players) {
@@ -787,36 +1053,41 @@ function stepOnce(state: SammelState, inputs: ReadonlyMap<string, WorldInput>, d
 
     if (playing) {
       // Einsammeln: nächstes lebendes Stück in Reichweite, solange Platz im Korb ist.
-      while (player.carry.length < CARRY_CAP) {
+      while (player.carry.length < (player.bot ? BOT_CARRY : CARRY_CAP)) {
         let best: { st: SammelItemState; d: number } | null = null;
         for (const st of next.items) {
           if (!st.alive || next.elapsedMs < (st.pickAtMs ?? 0)) continue;
           const spot = itemSpot(field, st);
           if (!spot) continue;
           const lift = player.pos[1] - spot.y;
-          if (lift < -0.3 || lift > 1.3) continue;
+          // Unter einer Brücke im Bach reicht die Hand bis auf die Bohlen, damit dort niemand vergeblich steht.
+          if (lift > 1.3 || lift < (onBridge(field, spot.x, spot.z) ? -1.7 : -0.6)) continue;
           const d = Math.hypot(spot.x - player.pos[0], spot.z - player.pos[2]);
-          if (d <= ITEM_PICK_RADIUS && (!best || d < best.d)) best = { st, d };
+          if (d <= (player.bot ? ITEM_PICK_RADIUS : MAGNET_RADIUS) && (!best || d < best.d)) best = { st, d };
         }
         if (!best) break;
         best.st.alive = false;
-        best.st.respawnAtMs = next.elapsedMs + ITEM_RESPAWN_MS;
+        best.st.respawnAtMs = respawnTime(field, best.st.id, next.elapsedMs);
         delete best.st.at;
         delete best.st.y;
         delete best.st.pickAtMs;
         player.carry.push(best.st.id);
         events.push({ type: 'pickup', itemId: best.st.id, by: player.id });
       }
-      if (player.carry.length > 0 && player.pos[1] < 1.3 && Math.hypot(player.pos[0], player.pos[2]) <= BASE_RADIUS + 0.2) {
-        const value = carriedValue(field, player);
-        next.teamScore += value;
+      const [bx, bz] = basketAt(field, next.mode, player.team, next.elapsedMs);
+      const atBasket = Math.hypot(player.pos[0] - bx, player.pos[2] - bz) <= BASE_RADIUS + 0.2;
+      if (player.carry.length > 0 && player.pos[1] < 1.3 && atBasket) {
+        const series = !player.bot && player.series > 0 && next.elapsedMs - player.seriesMs <= SERIES_MS ? player.series + 1 : 1;
+        const value = deliveryValue(carriedValue(field, player), player.carry.length, series, next.elapsedMs);
+        player.series = series;
+        player.seriesMs = Math.round(next.elapsedMs);
         player.delivered += value;
-        if (player.bot) next.botScore += value;
-        events.push({ type: 'deliver', by: player.id, count: player.carry.length, value });
+        addPoints(next, value, player.team, player.bot);
+        events.push({ type: 'deliver', by: player.id, count: player.carry.length, value, team: player.team, series });
         player.carry = [];
       }
       // Auftrag „zum Korb“ endet am Korb; danach entscheidet der Bot wieder selbst.
-      if (player.order?.kind === 'korb' && player.carry.length === 0 && Math.hypot(player.pos[0], player.pos[2]) <= BASE_RADIUS + 0.2) {
+      if (player.order?.kind === 'korb' && player.carry.length === 0 && atBasket) {
         delete player.order;
       }
     }
@@ -832,11 +1103,11 @@ function stepOnce(state: SammelState, inputs: ReadonlyMap<string, WorldInput>, d
     );
   }
 
-  next.stars = starsFor(starScore(next.teamScore, next.botScore));
+  next.stars = roundStars(next);
   if (playing && next.elapsedMs >= ROUND_DURATION_MS) {
     next.phase = 'done';
     next.elapsedMs = ROUND_DURATION_MS;
-    events.push({ type: 'finish', teamScore: next.teamScore, stars: next.stars, by: 'p0' });
+    events.push({ type: 'finish', teamScore: next.teamScore, stars: next.stars, by: 'p0', scores: [next.scores[0], next.scores[1]] });
   }
   return next;
 }
@@ -882,22 +1153,57 @@ export const worldModule: WorldModule<SammelState, SammelEvent, SammelSnapshot> 
  */
 export function applySammelEvent(state: SammelState, event: SammelEvent, localId: string): SammelState {
   const next = cloneState(state);
-  if (event.type === 'reset') return resetRound(next);
-  if (event.type === 'bots' || event.type === 'stumble' || event.type === 'shove' || event.type === 'bounce') return state;
+  if (event.type === 'reset') return resetRound(next, { ...(event.mode ? { mode: event.mode } : {}), ...(event.island ? { island: event.island } : {}) });
+  if (event.type === 'start') {
+    next.waiting = false;
+    return next;
+  }
+  if (event.type === 'setup') {
+    next.mode = event.mode;
+    next.island = event.island;
+    next.crew = event.crew;
+    next.stars = roundStars(next);
+    return withTeams(next, Object.fromEntries(event.teams), localId);
+  }
+  if (event.type === 'goal') {
+    if (!next.balls[event.ball]) return state;
+    next.balls[event.ball] = homeBall(buildField(next.seed, next.island), event.ball, next.elapsedMs + BALL_RESPAWN_MS);
+    addPoints(next, Math.trunc(event.value), event.team, Boolean(event.bot));
+    return next;
+  }
+  if (event.type === 'bots') {
+    if (!event.balls && event.t === undefined) return state;
+    // Der Host gibt Uhr und Kugeln vor; kleine Abweichungen zieht die Vorausrechnung sanft nach.
+    if (event.t !== undefined && next.phase === 'play' && !next.waiting && Math.abs(event.t - next.elapsedMs) > 350) next.elapsedMs = event.t;
+    event.balls?.forEach(([x, y, z, vx, vy, vz, wait], i) => {
+      const ball = next.balls[i];
+      if (!ball) return;
+      ball.goneUntilMs = wait > 0 ? next.elapsedMs + wait : 0;
+      const off = Math.hypot(x - ball.p[0], y - ball.p[1], z - ball.p[2]);
+      const k = off > 2.5 ? 1 : off > 0.08 ? 0.35 : 0;
+      ball.p = [r3(ball.p[0] + (x - ball.p[0]) * k), r3(ball.p[1] + (y - ball.p[1]) * k), r3(ball.p[2] + (z - ball.p[2]) * k)];
+      if (k > 0) {
+        ball.v = [vx, vy, vz];
+        ball.n = null;
+      }
+      ball.touchMs = next.elapsedMs;
+    });
+    return next;
+  }
+  if (event.type === 'seite' || event.type === 'stumble' || event.type === 'shove' || event.type === 'bounce') return state;
   // Nur wer die Bots simuliert (Host), führt Aufträge aus; Gäste haben keine Bots im Stand.
   if (event.type === 'command') return applyBotOrders(state, event.bots, event.order, event.at);
   if (event.type === 'deliver') {
-    if (!Number.isFinite(event.value) || event.value < 0 || event.value > CARRY_CAP * 3) return state;
-    next.teamScore += Math.trunc(event.value);
-    if (isBotId(event.by)) next.botScore += Math.trunc(event.value);
-    next.stars = starsFor(starScore(next.teamScore, next.botScore));
+    if (!Number.isFinite(event.value) || event.value < 0 || event.value > MAX_DELIVERY) return state;
+    addPoints(next, Math.trunc(event.value), event.team ?? next.teams[event.by] ?? 0, isBotId(event.by));
     return next;
   }
   if (event.type === 'finish') {
     next.phase = 'done';
     next.elapsedMs = ROUND_DURATION_MS;
     next.teamScore = Math.max(next.teamScore, Math.trunc(event.teamScore));
-    next.stars = starsFor(starScore(next.teamScore, next.botScore));
+    if (event.scores) next.scores = [event.scores[0], event.scores[1]];
+    next.stars = roundStars(next);
     return next;
   }
   if (event.type === 'drop') {
@@ -929,7 +1235,7 @@ export function applySammelEvent(state: SammelState, event: SammelEvent, localId
   }
   if (!item.alive) return next;
   item.alive = false;
-  item.respawnAtMs = next.elapsedMs + ITEM_RESPAWN_MS;
+  item.respawnAtMs = respawnTime(buildField(next.seed, next.island), item.id, next.elapsedMs);
   delete item.at;
   delete item.y;
   delete item.pickAtMs;
@@ -939,14 +1245,18 @@ export function applySammelEvent(state: SammelState, event: SammelEvent, localId
 export function buildSammelContext(state: SammelState, localPlayerId: string): WorldContext {
   const local = state.players.find((p) => p.id === localPlayerId) ?? state.players[0];
   if (!local) return { worldId: meta.id, camera: state.camera, tick: state.tick, player: null, nearbyObjects: [] };
-  const field = buildField(state.seed);
+  const field = buildField(state.seed, state.island);
   const objects: WorldContextObject[] = [];
   const dist = (x: number, y: number, z: number) => r3(Math.hypot(local.pos[0] - x, local.pos[1] - y, local.pos[2] - z));
-  objects.push({ id: 'korb', kind: 'goal', pos: [0, 0, 0], dist: dist(0, 0, 0) });
+  const [bx, bz] = basketAt(field, state.mode, local.team, state.elapsedMs);
+  objects.push({ id: 'korb', kind: 'goal', pos: [bx, 0, bz], dist: dist(bx, 0, bz) });
+  state.balls.forEach((b, i) => {
+    if (ballHere(b, state.elapsedMs)) objects.push({ id: `kugel:${i}`, kind: 'collectible', pos: roundVec3(b.p), dist: dist(b.p[0], b.p[1], b.p[2]) });
+  });
   for (const st of state.items) {
     if (!st.alive) continue;
     const spot = itemSpot(field, st);
-    const it = field.items.find((i) => i.id === st.id);
+    const it = fieldItem(field, st.id);
     if (!spot || !it) continue;
     objects.push({ id: `${it.kind}:${it.id}`, kind: 'collectible', pos: [spot.x, spot.y, spot.z], dist: dist(spot.x, spot.y, spot.z) });
   }
@@ -954,7 +1264,8 @@ export function buildSammelContext(state: SammelState, localPlayerId: string): W
     if (p.id === local.id) continue;
     objects.push({ id: `${p.bot ? 'bot' : 'player'}:${p.id}`, kind: 'player', pos: roundVec3(p.pos), dist: dist(p.pos[0], p.pos[1], p.pos[2]) });
   }
-  objects.sort((a, b) => a.dist - b.dist || (a.id < b.id ? -1 : 1));
+  // Der Korb steht immer dabei, auch wenn viele Stücke näher liegen.
+  objects.sort((a, b) => Number(b.id === 'korb') - Number(a.id === 'korb') || a.dist - b.dist || (a.id < b.id ? -1 : 1));
   return {
     worldId: meta.id,
     camera: state.camera,

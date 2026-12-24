@@ -1,8 +1,8 @@
 import { KnsEmpty, useInspect } from '@brett-und-blatt/ui';
-import { useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { useRef, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import { HudIconView } from './HudIconView';
 import { itemInspect } from './ItemInspect';
-import { defOf, type Container, type HudSpec, type ItemDef, type ItemStack, type SlotRef } from './light';
+import { defOf, type Container, type HudSpec, type ItemDef, type ItemId, type ItemStack, type SlotMeter, type SlotRef } from './light';
 
 /*
  * Plätze eines Behälters (Abschnitt 5, `InventoryGrid`): Antippen nimmt auf bzw. legt ab (zwei Schritte, Abschnitt 4.1),
@@ -30,13 +30,15 @@ export interface InventoryGridProps {
   emptyText?: string;
   /** Anzahlen ausblenden (Baukasten ohne Vorrat). */
   hideCounts?: boolean;
+  /** Zustandsbalken je Gegenstand (Abnutzung). */
+  meterOf?: (item: ItemId) => SlotMeter | null;
   /** Startziel des Fensters (`data-bub-autofocus`): dieser Platz, sonst der erste belegte. */
   autoFocus?: boolean | number;
 }
 
 /** Nächster Platz in Pfeilrichtung nach Lage auf dem Bildschirm (räumliche Navigation). */
-function neighbour(from: HTMLElement, key: string): HTMLElement | null {
-  const list = from.parentElement ? [...from.parentElement.querySelectorAll<HTMLElement>('.hud-cell')] : [];
+export function neighbour(from: HTMLElement, key: string, selector = '.hud-cell'): HTMLElement | null {
+  const list = from.parentElement ? [...from.parentElement.querySelectorAll<HTMLElement>(selector)] : [];
   const a = from.getBoundingClientRect();
   const ax = a.left + a.width / 2;
   const ay = a.top + a.height / 2;
@@ -58,7 +60,7 @@ function neighbour(from: HTMLElement, key: string): HTMLElement | null {
   return best;
 }
 
-export function InventoryGrid({ container, items, categories, label, held, onSlot, onQuick, filter, emptyText = 'Hier liegt nichts.', hideCounts = false, autoFocus = false }: InventoryGridProps) {
+export function InventoryGrid({ container, items, categories, label, held, onSlot, onQuick, filter, emptyText = 'Hier liegt nichts.', hideCounts = false, meterOf, autoFocus = false }: InventoryGridProps) {
   const inspect = useInspect();
   const lastTap = useRef<{ index: number; at: number } | null>(null);
   const cells = container.slots
@@ -88,6 +90,7 @@ export function InventoryGrid({ container, items, categories, label, held, onSlo
         const ref: SlotRef = { container: container.id, index };
         const def = stack ? defOf(items, stack.item) : undefined;
         const isHeld = held !== null && held.container === container.id && held.index === index;
+        const meter = stack && meterOf ? meterOf(stack.item) : null;
         const name = stack ? (def?.name ?? stack.item) : '';
         const speech = stack ? `${name}${hideCounts ? '' : `, ${stack.count} Stück`}${isHeld ? ', aufgenommen' : ''}` : `Platz ${index + 1}: leer`;
         const click = (event: MouseEvent<HTMLButtonElement>) => {
@@ -115,12 +118,20 @@ export function InventoryGrid({ container, items, categories, label, held, onSlo
             data-hud-cell={String(index)}
             data-hud-container={container.id}
             data-item={stack?.item}
-            aria-label={speech}
+            {...(def?.accent ? { style: { '--hud-cell-accent': def.accent } as CSSProperties } : {})}
+            aria-label={meter?.label ? `${speech}, ${meter.label}` : speech}
             aria-pressed={isHeld}
             onClick={click}
           >
             <HudIconView icon={def?.icon} />
             {stack && <span className="hud-cell-name">{name}</span>}
+            {meter && (
+              <span className="hud-slot-meter" data-hud-meter={meter.kind} aria-hidden="true">
+                {Array.from({ length: meter.segments }, (_, i) => (
+                  <span key={i} className={i < meter.filled ? 'hud-meter-on' : 'hud-meter-off'} />
+                ))}
+              </span>
+            )}
             {stack && !hideCounts && (
               <span className="hud-cell-count" aria-hidden="true">
                 {stack.count}

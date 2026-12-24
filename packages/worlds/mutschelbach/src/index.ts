@@ -31,6 +31,7 @@ export { HEIM_R, LAND_WEGE, landwegDistance } from './kranz';
 export { LAGEN, toLokal, toWelt, type Lage, type LandId } from './lage';
 export { FernKacheln, fernOrte } from './fernKacheln';
 export * from './schilder';
+export * from './wegweiser';
 export * from './fahnen';
 export * from './atlas';
 export * from './physik';

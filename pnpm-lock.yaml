@@ -2436,6 +2436,9 @@ importers:
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../figur3d
+      '@brett-und-blatt/game-tower-climb':
+        specifier: workspace:*
+        version: link:../../games/tower-climb
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud
@@ -2485,6 +2488,9 @@ importers:
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud
+      '@brett-und-blatt/kenney3d':
+        specifier: workspace:*
+        version: link:../../kenney3d
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online
@@ -2565,6 +2571,9 @@ importers:
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online
+      '@brett-und-blatt/physik3d':
+        specifier: workspace:*
+        version: link:../../physik3d
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui

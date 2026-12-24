@@ -1,5 +1,6 @@
 import { ORG_KINDS, cleanOrgName, type OrgKind } from './org';
 import { cleanAvatar, cleanName, crestField } from './names';
+import { plainKey } from './own';
 
 /*
  * Anträge auf eine Organisation (#217, Schritt #228): Wer eine Organisation will, stellt einen Antrag; der Betreiber der Plattform
@@ -47,7 +48,7 @@ export interface OrgDeskState {
 
 export const emptyDesk = (): OrgDeskState => ({ requests: [] });
 
-const validToken = (token: unknown): token is string => typeof token === 'string' && token.length >= 8 && token.length <= 128;
+const validToken = (token: unknown): token is string => typeof token === 'string' && token.length >= 8 && token.length <= 128 && plainKey(token);
 const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 export type DeskOutcome<T = object> = ({ error: string } | ({ ok: true } & T));

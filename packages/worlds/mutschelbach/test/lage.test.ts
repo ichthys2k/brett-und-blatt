@@ -34,11 +34,13 @@ const ausgenommen: Partial<Record<LandId, (x: number, z: number) => boolean>> = 
 
 /**
  * Prüfsummen der Kerne: Savanne und Wüste noch wie vor dem Umbau „Klimakranz“, nur umgezogen. Bambusberge und Regenwald
- * sind neu gerechnet, seit sich ihre Schluchten schlängeln und die Stufenkanten weit ausschwingen. Die Prüfsumme der
- * Heimat unten nie anpassen: Dort würde Gebautes verrutschen.
+ * sind neu gerechnet, seit sich ihre Schluchten schlängeln und die Stufenkanten weit ausschwingen. Die Höhen der
+ * Heimat unten nie anpassen: Dort würde Gebautes verrutschen. Die Pflanzen der Savanne und die Teile der Heimat kamen
+ * mit dem Feinschliff (#2426: Bewuchs und Orte an Achalm und Savanne) dazu; beide Werte stammen aus `origin/main`
+ * (69d9cef8), dort mit derselben Rechnung ermittelt.
  */
 const KERNE: readonly { land: LandId; biom: Biom; kern: readonly [number, number, number, number]; hoehen: number; pflanzen: readonly [number, number] }[] = [
-  { land: 'savanne', biom: SAVANNE, kern: [-590, 2010, 190, 2790], hoehen: 1820251699, pflanzen: [5773, 1935934804] },
+  { land: 'savanne', biom: SAVANNE, kern: [-590, 2010, 190, 2790], hoehen: 1820251699, pflanzen: [12168, 443367547] },
   { land: 'bambus', biom: BAMBUSBERGE, kern: [-1400, 2000, -860, 2760], hoehen: 2610929069, pflanzen: [5700, 1667020560] },
   { land: 'regen', biom: REGENWALD, kern: [520, 2000, 1080, 2760], hoehen: 572069916, pflanzen: [7961, 2182254455] },
   { land: 'wueste', biom: WUESTE, kern: [1420, 2000, 2000, 2760], hoehen: 1641913280, pflanzen: [4822, 1591880314] },
@@ -74,7 +76,7 @@ describe('Bestandsschutz: Die Heimat bleibt', () => {
     const t = [...welt.teile, ...g.gross, ...g.klein, ...echazAuen(welt).teile]
       .filter((p) => Math.hypot(p.pos[0]!, p.pos[2]!) <= 950)
       .map((p) => `${p.model}:${p.pos.map((v) => v.toFixed(2))}`);
-    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([8471, 3701130261]);
+    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([10473, 2666633955]);
   });
 });
 

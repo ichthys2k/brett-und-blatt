@@ -4,6 +4,7 @@
  * der Server die Welt (und damit den Browser-Code) nicht laden soll; `test/bausperren.test.ts` hält sie gleich.
  */
 import { GOLFPARK } from './golf/sperre';
+import { TURMPLATZ } from './turm/sperre';
 
 export interface Bausperre {
   x0: number;
@@ -66,5 +67,6 @@ export function bauSperren(): Bausperre[] {
   return [
     ...[...BAUSPERREN_LISTE, ...PARCOURS_SPERREN].map(([name, x, z, bx, bz]) => ({ x0: x - bx, z0: z - bz, x1: x + bx, z1: z + bz, name })),
     { ...GOLFPARK, name: 'Minigolf-Park', ganz: true },
+    { ...TURMPLATZ, name: 'Turmplatz', ganz: true },
   ];
 }

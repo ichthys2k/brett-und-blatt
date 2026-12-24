@@ -11,6 +11,7 @@ import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@br
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, ownTestCodesFromEnv, type Feature } from '@brett-und-blatt/online';
 import { AI_PLATFORM_MODEL, AI_RESERVE_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import { WORLD_CHUNK_STORAGE_PREFIX } from '@brett-und-blatt/online';
+import { ownEntry } from '@brett-und-blatt/online';
 import {
   FLOW_TTL_MS,
   TICKET_TTL_MS,
@@ -3497,7 +3498,7 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       case 'join':
         outcome = joinClass(state, { token, name: body.name, avatar: body.avatar, crest: body.crest, frame: body.frame }, now);
-        if (companions && 'ok' in outcome && state.members[token as string]) markSeen(state, token, body.pet, now);
+        if (companions && 'ok' in outcome && ownEntry(state.members, token)) markSeen(state, token, body.pet, now);
         break;
       case 'seen':
         outcome = markSeen(state, token, body.pet, now);
@@ -3685,14 +3686,14 @@ export class ClassRoom extends DurableObject<Env> {
       // Rangliste der Tafelrunde (Schalter `tafelrunde-rangliste`): Das Gerät nennt nur den Raum, das Ergebnis kommt von dort.
       case 'rankReport':
       case 'rankBoard': {
-        const member = typeof token === 'string' ? state.members[token] : undefined;
+        const member = ownEntry(state.members, token);
         if (!member) return reply(403, { error: 'Du bist nicht in dieser Klasse.' });
         if (state.leaderboard !== true) return reply(403, { error: 'Die Leitung hat Ranglisten nicht eingeschaltet.' });
         const board = (await this.ctx.storage.get<RankBoardState>('rank')) ?? emptyRankBoard();
         if (body.action === 'rankReport') {
           const roomCode = typeof body.roomCode === 'string' ? parseRoomCode(body.roomCode) : null;
           const json = roomCode ? await roomStub(this.env, roomCode).rankReport(token as string) : null;
-          if (json && recordClassRank(board, JSON.parse(json) as RankReport, (t) => Boolean(state.members[t]), now)) await this.ctx.storage.put('rank', board);
+          if (json && recordClassRank(board, JSON.parse(json) as RankReport, (t) => Boolean(ownEntry(state.members, t)), now)) await this.ctx.storage.put('rank', board);
         }
         const rows = Object.entries(state.members).map(([own, m]) => ({ id: m.id, name: m.name, avatar: m.avatar, mine: own === token, stats: board.entries[own]?.stats ?? emptyRank() }));
         return reply(200, { board: sortRanking(rows.filter((row) => row.stats.games > 0)) });
@@ -3711,7 +3712,7 @@ export class ClassRoom extends DurableObject<Env> {
       case 'dueCards': {
         if (!mayDissolve(state, token)) return reply(403, { error: 'Das darf nur die Leitung.' });
         const stored = await this.ctx.storage.list<{ at: number; cards: string[] }>({ prefix: 'due:' });
-        const live = [...stored].filter(([key]) => state.members[key.slice('due:'.length)]).map(([, value]) => value);
+        const live = [...stored].filter(([key]) => ownEntry(state.members, key.slice('due:'.length))).map(([, value]) => value);
         return reply(200, state.dueCards ? { ...aggregateDue(live, now), on: true } : { on: false, reporters: 0, cards: [] });
       }
       case 'getProgress': {
@@ -3719,7 +3720,7 @@ export class ClassRoom extends DurableObject<Env> {
         if (!mayDissolve(state, token)) return reply(403, { error: 'Das darf nur die Leitung.' });
         const stored = await this.ctx.storage.list<{ at: number; blob: string }>({ prefix: 'progress:' });
         const list = [...stored].flatMap(([key, value]) => {
-          const member = state.members[key.slice('progress:'.length)];
+          const member = ownEntry(state.members, key.slice('progress:'.length));
           return member && state.learning ? [{ id: member.id, at: value.at, blob: value.blob }] : [];
         });
         return reply(200, { progress: list });
@@ -3800,14 +3801,14 @@ export class ClassRoom extends DurableObject<Env> {
   /** Klassenstadt: Rolle von `token` in dieser Klasse (`'lead'`, `'member'`) oder `null`, wenn es kein Mitglied ist. */
   async roleOf(token: string): Promise<'lead' | 'member' | null> {
     const state = await this.ctx.storage.get<ClassState>('class');
-    const member = state && !isClassExpired(state, Date.now()) ? state.members[token] : undefined;
+    const member = state && !isClassExpired(state, Date.now()) ? ownEntry(state.members, token) : undefined;
     return member ? (member.lead ? 'lead' : 'member') : null;
   }
 
   /** Klassenstadt: Ist `token` Mitglied dieser Klasse? */
   async isMember(token: string): Promise<boolean> {
     const state = await this.ctx.storage.get<ClassState>('class');
-    return Boolean(state && !isClassExpired(state, Date.now()) && state.members[token]);
+    return Boolean(state && !isClassExpired(state, Date.now()) && ownEntry(state.members, token));
   }
 
   /** Klassenstadt: gemerkter Raumcode der Stadt (oder `null`, noch keiner); `'denied'`, wenn `token` kein Mitglied ist. */

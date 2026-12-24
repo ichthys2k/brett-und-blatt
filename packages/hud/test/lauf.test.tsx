@@ -27,6 +27,13 @@ describe('Lauf: Zeit und Sterne', () => {
     expect([starsForTime(40_000, 45_000), starsForTime(60_000, 45_000), starsForTime(90_000, 45_000), starsForTime(1, 0)]).toEqual([3, 2, 1, 1]);
   });
 
+  it('zeigt eine Restzeit und den Stand zweier Teams in Worten', () => {
+    const run = { phase: 'running' as const, timeMs: 42_000, countdown: true, versus: 'Kirsche 12 : 9 Blaubeere', bestMs: null, stars: null };
+    expect(runTrackSpeech(run)).toContain('Noch 42 Sekunden');
+    expect(runTrackSpeech(run)).toContain('Kirsche 12 : 9 Blaubeere');
+    expect(renderToStaticMarkup(createElement(RunTrack, run))).toContain('Kirsche 12 : 9 Blaubeere');
+  });
+
   it('rechnet den Fortschritt als Anteil', () => {
     expect(runProgressFraction({ done: 1, total: 4, noun: 'Fahnen' })).toBe(0.25);
     expect(runProgressFraction(null)).toBe(0);

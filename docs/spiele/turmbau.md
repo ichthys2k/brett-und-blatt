@@ -47,6 +47,10 @@ Jedes Kind sieht nur die eigene Frage (ohne Lösung und Fallen), andere nur Stuf
 - **Tafel** (📺): `RoundWall` mit QR-Code zum Beitreten; eine Lehrkraft, die nur leitet, sieht nur Tafel und Lehrerknöpfe.
 - Gezeichnete Formen; die gemalten Teile entfielen am 24.12.2026 mit dem Aussehen „Taverne“. Wappen in `scripts/grafik/manifeste/wappen.json`.
 
+## Turmplatz in der Stadtwelt (24.12.2026)
+
+Das Wettklettern gibt es auch in Mutschelbach: östlich vor dem Gartentor, allein gegen Bots, die Figur wird mit dem Turm getragen (Entscheidung Cornelius 24.12.: erst getragen, Kletterwege später als Zugabe). Code `packages/worlds/mutschelbach/src/turm/`, `ui/Turm.tsx`, `ui/TurmFenster.tsx`; der Standort ist eine Konstante in `turm/sperre.ts`. Die Runde läuft örtlich (`LocalSession`), Lernergebnisse gehen noch nicht in den Karteikasten. Etappen: 2 gemeinsam mit Hochwasser und Zuschauen, 3 Klänge und Kulisse, 4 Kletterwege, VR.
+
 ## Offen
 
 - Eigene Klänge (derzeit vorhandene: `mauer-stein`, `stein-fallen`, `wasser` …).

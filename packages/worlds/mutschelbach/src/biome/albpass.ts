@@ -4,6 +4,7 @@
  */
 import { namensSchild, type Biom } from '../biome';
 import { valueNoise } from '../rng';
+import { ALB_SCHICHTEN, STEINMAENNCHEN, albhuette, kalkfels } from './albBauten';
 
 /** Rastplatz mit Blick nach Süden, gleich hinter dem Sattel. */
 const RAST = { x: -172, z: 1622 } as const;
@@ -44,6 +45,7 @@ export const ALBPASS: Biom = {
         return { model: art < 0.1 ? 'grass_leafs' : art < 0.17 ? 'stone_smallFlatA' : art < 0.24 ? 'flower_purpleA' : 'rock_smallA', scale: 2.4 + w(5) * 1.6 };
       },
     },
+    ...ALB_SCHICHTEN,
   ],
   orte: [
     {
@@ -55,8 +57,18 @@ export const ALBPASS: Biom = {
         { model: 'log_stack', x: RAST.x - 3.2, z: RAST.z - 2, scale: 3, kern: [0.8, 0.9, 1] },
       ],
     },
+    albhuette(-222, 1503),
+    ...STEINMAENNCHEN,
+    // Weißer Jura zu beiden Seiten des Sattels.
+    kalkfels('fels-west', -224, 1548, 6, 12),
+    kalkfels('fels-ost', -174, 1542, 6, 11),
+    kalkfels('fels-hang-west', -228, 1612, 7, 12),
+    kalkfels('fels-hang-ost', -163, 1622, 6, 13),
+    kalkfels('fels-tal-west', -224, 1668, 6, 9),
+    kalkfels('fels-tal-ost', -156, 1694, 7, 11),
   ],
   schilder: [
+    namensSchild('albhuette', 'Albhütte', 'Rast am Pass', -214, 1510, 90),
     namensSchild('albpass', 'Albpass', 'Dahinter beginnt die Savanne', -191, 1496, 180),
     namensSchild('savanne-tal', 'Savanne', 'Dem Weg hinunter folgen', -200 + 14, 1660, 180),
   ],
