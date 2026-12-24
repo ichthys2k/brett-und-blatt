@@ -1,5 +1,5 @@
 import { Rng } from '@brett-und-blatt/engine';
-import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
+import { SNOWBALL, THROW_DT, launchThrow, stepThrow, type ThrowBall } from '@brett-und-blatt/welt3d/light';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
 import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, sectionOf, slopeAt, slopeFactor, stormTimeOf, treeAt, treesNear, type Area, type Box, type MapSpec, type Place } from './map';
 import { inPart } from './bau/teile';
@@ -502,7 +502,24 @@ function clearSlot(f: Figure, i: number): void {
 }
 
 /** Der Wurf-Baustein kennt nur einen Boden bei 0; deshalb rechnet er so viel höher, und den echten Boden prüft `flyBall`. */
-const LIFT = 1000;
+export const LIFT = 1000;
+
+/** Abwurf aus der Hand einer Figur, die bei `at` steht, mit dem Ball und dem Gerät, die sie gerade hält. Runde und Bahnvorschau rechnen hiermit; `y` liegt um `LIFT` höher. */
+export function launchFrom(f: Figure, at: { x: number; y: number; z: number }, aim: { yaw: number; pitch: number; power: number }): ThrowBall | null {
+  const { def, rarity } = launcherOf(f);
+  const factor = (1 + RARITY_BONUS * (rarity - 1)) * (f.ammo >= 0 && f.bar[f.ammo]?.type === 'ice' ? T.ICE_SPEED_FACTOR : 1);
+  const flight = launchThrow(
+    [at.x, at.y + T.HAND_HEIGHT + LIFT, at.z],
+    { yaw: 0, pitch: aim.pitch, power: aim.power },
+    { ...SNOWBALL, minSpeed: def.minSpeed * factor, maxSpeed: def.maxSpeed * factor, minPitch: T.THROW_PITCH_MIN },
+  );
+  if (!flight) return null;
+  // Der Baustein begrenzt den Gierwinkel; hier wird die Bahn in die wahre Richtung gedreht.
+  const flat = -flight.vz;
+  flight.vx = Math.sin(aim.yaw) * flat;
+  flight.vz = -Math.cos(aim.yaw) * flat;
+  return flight;
+}
 
 function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; power: number }): void {
   if (f.cooldown > 0 || f.dazeT > 1e-9 || f.shield >= 0 || !finite(aim.yaw) || !finite(aim.pitch) || !finite(aim.power)) return;
@@ -511,12 +528,7 @@ function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; 
   const kind: Ball['kind'] = ammo ? (ammo.type as Ball['kind']) : 'snow';
   if (!ammo && f.balls < def.cost) return;
   const bonus = 1 + RARITY_BONUS * (rarity - 1);
-  const fast = kind === 'ice' ? T.ICE_SPEED_FACTOR : 1;
-  const flight = launchThrow(
-    [f.x, f.y + T.HAND_HEIGHT + LIFT, f.z],
-    { yaw: 0, pitch: aim.pitch, power: aim.power },
-    { ...SNOWBALL, minSpeed: def.minSpeed * bonus * fast, maxSpeed: def.maxSpeed * bonus * fast },
-  );
+  const flight = launchFrom(f, f, aim);
   if (!flight) return;
   if (ammo) {
     ammo.count -= 1;
@@ -527,11 +539,9 @@ function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; 
   f.using = null;
   f.packT = 0;
   if (guarded(f)) f.guardT = 0;
-  // Der Baustein begrenzt den Gierwinkel; hier wird die Bahn in die wahre Richtung gedreht.
-  const flat = -flight.vz;
   s.balls.push({
     id: s.nextId++, squad: f.squad, thrower: f.id, kind, splash: def.splash ? T.BALLOON_SPLASH : 0,
-    x: flight.x, y: flight.y - LIFT, z: flight.z, vx: Math.sin(aim.yaw) * flat, vy: flight.vy, vz: -Math.cos(aim.yaw) * flat, steps: 0,
+    x: flight.x, y: flight.y - LIFT, z: flight.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, steps: 0,
   });
 }
 

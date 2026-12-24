@@ -111,6 +111,9 @@ export const BODY_HEIGHT = 1.6;
 export const FALL_SPEED = 9;
 export const HAND_HEIGHT = 1.5;
 export const EYE_HEIGHT = 1.5;
+/** Steigung eines Wurfs (Bogenmaß): bergab bis −57°, bergauf bis 69° (Grenze des Wurf-Bausteins). */
+export const THROW_PITCH_MIN = -1;
+export const THROW_PITCH_MAX = 1.2;
 
 export const MAX_WARMTH = 3;
 export const THAW_SECONDS = 5;

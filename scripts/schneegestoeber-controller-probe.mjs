@@ -1,7 +1,7 @@
 /**
  * Browser-Probe: eine Runde Schneegestöber nur mit dem (nachgebauten) Controller (docs/spiele/schneegestoeber.md).
  * Aufstellung, Karte und Absprung, Gleiten, Laufen, Umschauen, Werfen, Fangen, Formen, Aufheben, Leiste, Beutel, Karte, Sätze,
- * danach mit gestellten Lagen (`window.__schneegestoeber.lage`) Eule, Ergebniskarte und neue Runde. Fehler: Exit-Code 1.
+ * danach mit gestellten Lagen (`window.__schneegestoeber.lage`) bergab werfen, Auftauen, Eule, Ergebniskarte und neue Runde. Fehler: Exit-Code 1.
  *
  * Nach `corepack pnpm build`: node scripts/schneegestoeber-controller-probe.mjs [--bilder <Ordner>]
  * PROBE_URL=http://localhost:5173 nimmt den laufenden Dev-Server, PROBE_DIST einen anderen Bau-Ordner,
@@ -195,6 +195,47 @@ try {
   await press(LB);
   if ((await read('({ g }) => g.controller.cursor')) === 2) throw new Error('LB wechselt den Platz nicht');
   await done('Leiste (LB, RB, Steuerkreuz rechts)', 'leiste');
+
+  step = 'Bergab';
+  // Von einer Kante auf jemanden rund 10 m tiefer: mit dem rechten Stick hinunterschauen, bis die Bahn passt, dann werfen.
+  await page.evaluate(() => window.__schneegestoeber.lage('bergab'));
+  await until('Oben an der Kante', '({ g, me }) => me.state === "up" && g.controller.ballReady()');
+  const foe = await read(`({ g, me }) => {
+    const [f] = g.hostRef.current.state.figures.filter((q) => q.squad !== me.squad && q.state === 'up').sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z));
+    return { id: f.id, d: Math.hypot(f.x - me.x, f.z - me.z), yaw: Math.atan2(f.x - me.x, -(f.z - me.z)), low: me.y - f.y, hits: me.hits };
+  }`);
+  if (foe.d > 25 || foe.low < 6) throw new Error(`niemand unterhalb (${foe.d.toFixed(0)} m weit, ${foe.low.toFixed(0)} m tiefer)`);
+  // Bahn ohne Luftwiderstand zur Körpermitte; das Eis in der Hand fliegt schneller als Schnee, darum zählt das Tempo aus dem Spiel.
+  const speed = 17 * (await read('({ me }) => me.ammo >= 0 ? 1.25 : 1'));
+  const root = Math.sqrt(speed ** 4 - 9.81 * (9.81 * foe.d ** 2 - 2 * (foe.low + 0.6) * speed ** 2));
+  const pitch = Math.atan((speed ** 2 - root) / (9.81 * foe.d));
+  const aimed = async () => {
+    const at = await read('({ g }) => ({ yaw: g.controller.yaw, pitch: g.controller.aimPitch() })');
+    return [Math.atan2(Math.sin(foe.yaw - at.yaw), Math.cos(foe.yaw - at.yaw)), pitch - at.pitch];
+  };
+  const aim = async () => {
+    for (let i = 0; ; i += 1) {
+      const [side, up] = await aimed();
+      if (Math.abs(side) < 0.02 && Math.abs(up) < 0.03) return;
+      if (i > 150) throw new Error(`Zielen nach unten gelingt nicht (es fehlen ${side.toFixed(2)} / ${up.toFixed(2)})`);
+      const push = (v) => (Math.abs(v) < 0.02 ? 0 : Math.sign(v) * Math.min(1, 0.25 + Math.abs(v)));
+      await stick(0, 0, push(side), -push(up));
+      await page.waitForTimeout(Math.min(200, 30 + 250 * Math.max(Math.abs(side), Math.abs(up))));
+      await stick();
+      await page.waitForTimeout(60);
+    }
+  };
+  await aim();
+  await page.waitForTimeout(400);
+  await done(`Hinunterzielen (Steigung ${pitch.toFixed(2)}, Ziel ${foe.low.toFixed(0)} m tiefer)`, 'bergab');
+  // Ein Wurf darf knapp danebengehen (Luftwiderstand, Restfehler beim Zielen).
+  for (let i = 1; ; i += 1) {
+    await press(RT);
+    if (await until('Treffer bergab', `({ me }) => me.hits > ${foe.hits}`, 5000).catch((e) => { if (i === 3) throw e; return false; })) break;
+    await until('Nächster Ball', '({ g }) => g.controller.ballReady()');
+    await aim();
+  }
+  await done('Bergab getroffen (RT)');
 
   step = 'Fenster';
   await press(Y);

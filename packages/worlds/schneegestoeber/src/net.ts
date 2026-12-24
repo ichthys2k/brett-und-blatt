@@ -181,7 +181,9 @@ export function sanitizeHeld(v: unknown): Held {
 export function sanitizeOneShot(v: unknown): OneShot {
   const out: OneShot = {};
   if (!isObj(v)) return out;
-  if (isObj(v.throw) && num(v.throw.yaw) && num(v.throw.pitch) && num(v.throw.power)) out.throw = { yaw: v.throw.yaw, pitch: v.throw.pitch, power: v.throw.power };
+  if (isObj(v.throw) && num(v.throw.yaw) && num(v.throw.pitch) && num(v.throw.power)) {
+    out.throw = { yaw: v.throw.yaw, pitch: Math.max(T.THROW_PITCH_MIN, Math.min(T.THROW_PITCH_MAX, v.throw.pitch)), power: Math.max(0, Math.min(1, v.throw.power)) };
+  }
   if (v.catch === true) out.catch = true;
   if (v.pickup === true) out.pickup = true;
   if (v.ride === true) out.ride = true;

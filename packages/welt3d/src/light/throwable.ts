@@ -22,6 +22,8 @@ export interface ThrowParams {
   maxSpeed: number;
   /** Höchste Schrittzahl eines Wurfs (danach gilt er als gelandet). */
   maxSteps: number;
+  /** Tiefste Steigung eines Wurfs (Bogenmaß, negativ = nach unten); fehlt sie, geht kein Wurf unter die Waagerechte. */
+  minPitch?: number;
 }
 
 export const SNOWBALL: ThrowParams = { gravity: 9.81, drag: 0.15, radius: 0.12, minSpeed: 5, maxSpeed: 16, maxSteps: 120 * 6 };
@@ -62,14 +64,15 @@ export interface ThrowBall {
   hitId: string | null;
 }
 
-export function clampAim(aim: ThrowAim): ThrowAim {
+/** Begrenzt einen Wurf; `minPitch` öffnet ihn nach unten (`ThrowParams.minPitch`). Unbrauchbare Werte werden die untere Grenze, bei der Steigung die Waagerechte. */
+export function clampAim(aim: ThrowAim, minPitch = 0): ThrowAim {
   const num = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo);
-  return { yaw: num(aim.yaw, -Math.PI / 2, Math.PI / 2), pitch: num(aim.pitch, 0, 1.2), power: num(aim.power, 0, 1) };
+  return { yaw: num(aim.yaw, -Math.PI / 2, Math.PI / 2), pitch: Number.isFinite(aim.pitch) ? num(aim.pitch, minPitch, 1.2) : 0, power: num(aim.power, 0, 1) };
 }
 
 /** Beginnt einen Wurf an `origin` (Handhöhe); Stärke 0 wirft nicht (`null`). */
 export function launchThrow(origin: Vec3, aim: ThrowAim, params: ThrowParams = SNOWBALL): ThrowBall | null {
-  const a = clampAim(aim);
+  const a = clampAim(aim, params.minPitch);
   if (a.power <= 0) return null;
   const speed = params.minSpeed + a.power * (params.maxSpeed - params.minSpeed);
   const horizontal = Math.cos(a.pitch) * speed;
