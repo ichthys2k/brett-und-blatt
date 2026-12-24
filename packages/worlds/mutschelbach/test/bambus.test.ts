@@ -7,6 +7,7 @@ import { baueBiome } from '../src/biome';
 import { ALBPASS } from '../src/biome/albpass';
 import { BAMBUSBERGE, SPRUNGFELSEN, SPRUNGSTUFEN } from '../src/biome/bambusberge';
 import { SAVANNE } from '../src/biome/savanne';
+import { UFER_GRUEN } from '../src/biome/savannenBauten';
 import { standHoehe, wasserSensoren } from '../src/bruecke';
 import { FERN_GEBIET, begrenze, inFerne } from '../src/ferne';
 import { FernKacheln, fernOrte } from '../src/fernKacheln';
@@ -43,6 +44,17 @@ const HOEHEN_VORHER: readonly (readonly [number, number])[] = [
 ];
 const PFLANZEN_VORHER = [8938, 2593300145] as const;
 
+/**
+ * Die beiden Länder ohne den Feinschliff (#2426: zwei bzw. drei angehängte Streuschichten, neue Orte, das Ufergrün und das
+ * Schild der Albhütte): Die ursprüngliche Bepflanzung ergibt weiter genau die alte Prüfsumme.
+ */
+const ALBPASS_ALT = { ...ALBPASS, schichten: ALBPASS.schichten.slice(0, 2), orte: ALBPASS.orte.filter((o) => o.id === 'passrast'), schilder: ALBPASS.schilder.filter((s) => s.id !== 'biom-albhuette') };
+const SAVANNE_ALT = {
+  ...SAVANNE,
+  schichten: SAVANNE.schichten.slice(0, 2),
+  orte: SAVANNE.orte.filter((o) => ['wasserloch', 'affenfelsen', 'rastlager'].includes(o.id)).map((o) => (o.id === 'wasserloch' ? { ...o, teile: o.teile.slice(0, -UFER_GRUEN.length) } : o)),
+};
+
 describe('Bestandsschutz: Albpass und Savanne bleiben (#2385)', () => {
   it('hat außerhalb des Anschlusses dieselben Höhen wie vorher', () => {
     for (const [z0, summe] of HOEHEN_VORHER) {
@@ -58,7 +70,7 @@ describe('Bestandsschutz: Albpass und Savanne bleiben (#2385)', () => {
   });
 
   it('hat dieselben Pflanzen und Orte', () => {
-    const g = baueBiome(welt, [ALBPASS, SAVANNE]);
+    const g = baueBiome(welt, [ALBPASS_ALT, SAVANNE_ALT]);
     const t = [...g.gross, ...g.klein].filter((p) => !anschluss(p.pos[0], p.pos[2])).map((p) => `${p.id}:${p.pos.map((v) => v.toFixed(2))}:${p.model}`);
     expect([t.length, seedNumber(t.join(';'))]).toEqual(PFLANZEN_VORHER);
   });
