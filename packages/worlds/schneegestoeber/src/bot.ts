@@ -2,7 +2,7 @@ import { Rng } from '@brett-und-blatt/engine';
 import { HAND, ITEMS, LAUNCHERS, WARM_ITEMS, clothingHits, type LauncherDef } from './items';
 import { wayThrough, type Point } from './bau/wege';
 import type { Building } from './bau/orte';
-import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, tightFromOf, zoneAt } from './map';
+import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, tightFromOf, zoneAt, type ArenaSpots } from './map';
 import { findWay, standable, wayOut } from './nav';
 import { SLEDS, headingOf, isDriver, ridePlan, sledOf } from './schlitten';
 import { canReach, gliderFrom, glideRange, itemHeight, stepRound, teamOf } from './sim';
@@ -27,7 +27,7 @@ export interface BotMind {
   nextThink: number;
   held: FigureInput;
   /** Ziel beim Umherstreifen, wie viele Schritte er noch dorthin laufen mag, und wann er zuletzt dorthin lief. */
-  target: Vec2 | null;
+  target: Spot | null;
   targetLeft: number;
   targetSeen: number;
   /** Zuletzt gesehene Orte fremder Figuren für den Vorhalt. */
@@ -238,6 +238,8 @@ function coverFrom(view: SquadView, me: Figure, foe: Stranger): Spot | null {
     ...[...treesNear(map, me.x, me.z, COVER_REACH)].map((t) => behind(t.x, t.z, t.r + 0.8)),
     ...[...obstaclesNear(map, me.x, me.z, COVER_REACH)].map((b) => behind(b.x, b.z, Math.hypot(b.w, b.d) / 2 + 0.6)),
     ...buildingsOf(map).filter((b) => dist(b, me) < COVER_REACH + 6).flatMap((b) => b.loot),
+    // Kleine Hindernisse der Arena: Kisten, Felsen, Buden, Schneewälle.
+    ...(map.arena ? buildingsOf(map).filter((b) => dist(b, me) < COVER_REACH && b.x1 - b.x0 < 6 && b.z1 - b.z0 < 6 && b.y1 > me.y + 1.1).map((b) => behind((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, Math.hypot(b.x1 - b.x0, b.z1 - b.z0) / 2 + 0.6)) : []),
   ];
   return (
     spots
@@ -480,6 +482,14 @@ function strollTo(view: SquadView, mind: BotMind, me: Figure): Vec2 {
   return dist(p, n) > n.r ? { x: n.x + Math.cos(a) * n.r * 0.5, z: n.z + Math.sin(a) * n.r * 0.5 } : p;
 }
 
+/** Streifziel in der Arena: ein Fund- oder Startplatz, meist quer durch die Mitte, damit sich alle begegnen. */
+function patrolTo(arena: ArenaSpots, mind: BotMind, me: Figure): Spot {
+  const spots: readonly Spot[] = [...arena.loot, ...arena.spawns];
+  let to = spots[mind.rng.int(spots.length)]!;
+  for (let i = 0; i < 4 && (dist(to, me) < 15 || dist(to, me) > 55); i += 1) to = spots[mind.rng.int(spots.length)]!;
+  return to;
+}
+
 /** Ausgleich, der gerade gilt: im ersten Sturmschritt noch keiner. */
 const edgeOf = (view: SquadView, mind: BotMind): BotMind['edge'] => (view.storm.step >= T.COOP_SHARP_FROM ? mind.edge : T.EVEN_FOES);
 
@@ -493,12 +503,16 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     mind.ride = null;
     mind.rideAgain = Math.max(mind.rideAgain, view.tick + 12 * T.TICK_HZ);
   }
-  const strangers = view.others.filter((o) => o.state === 'up').sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
+  const arena = view.map.arena;
+  // Wer gerade zurückgekehrt ist, ist geschützt: Auf ihn wirft niemand.
+  const strangers = view.others.filter((o) => o.state === 'up' && o.busy !== 3).sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
   const foe: Stranger | undefined = strangers.find((o) => sightLine(view.map, view.walls, me.x, me.z, o.x, o.z, 1.2, me.y + 1.2, o.y + 1.2));
   const near = foe ? dist(me, foe) : Infinity;
   const inside = dist(me, view.storm) < view.storm.r;
 
   if (me.state === 'snowed') {
+    // In der Arena geht es von selbst weiter.
+    if (arena) return {};
     const helper = [...mates, ...view.friends].filter((m) => m.state === 'up').sort((a, b) => dist(me, a) - dist(me, b))[0];
     return helper && dist(me, helper) > 1.5 ? { move: walk(view, mind, me, helper) } : {};
   }
@@ -528,7 +542,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   if (me.using && near > 20 && inside) return {};
 
   // Eingeschneite Mitglieder auftauen.
-  const fallen = [...mates, ...view.friends].filter((m) => m.state === 'snowed' && dist(me, m) < 80).sort((a, b) => dist(me, a) - dist(me, b))[0];
+  const fallen = arena ? undefined : [...mates, ...view.friends].filter((m) => m.state === 'snowed' && dist(me, m) < 80).sort((a, b) => dist(me, a) - dist(me, b))[0];
   if (fallen) mind.ride = null;
   if (fallen && near > 8 && !sled) {
     if (dist(me, fallen) <= T.THAW_REACH - 0.3 && Math.abs(me.y - fallen.y) < 1.4) return { ...out, thaw: true };
@@ -581,6 +595,9 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   } else if (foe) out.look = yawTo(me, foe);
   if (sled) return decideRide(view, mind, me, sled, foe, out);
 
+  // In der Arena stehen überall Häuser und Mauern: Wer außer Wurfweite ist, wird über die Wegsuche angelaufen, nicht geradeaus.
+  if (!goal && arena && foe && armed && near > tune.range * 0.8) goal = { x: foe.x, z: foe.z, y: foe.y };
+
   if (!goal) {
     if (fire) {
       if (dist(me, fire) <= T.REDEEM_REACH - 0.5) return { ...out, thaw: true };
@@ -608,7 +625,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   if (!goal && me.balls < (near < 45 ? 3 : 8) && near > (view.storm.step >= tightFromOf(view.map, view.mode) ? T.PACK_NEAR_TIGHT : T.PACK_NEAR)) return { ...out, pack: true };
 
   if (!goal) {
-    const leader = view.own.find((f) => f.state === 'up');
+    const leader = arena ? undefined : view.own.find((f) => f.state === 'up');
     const behind = leader && leader.id !== me.id ? dist(me, leader) : 0;
     mind.follow = behind > (mind.follow ? FOLLOW_DONE : FOLLOW_FAR);
     // Funde, von denen es gleich wieder in die Zone ginge oder die weit von der Leitfigur liegen, bleiben liegen.
@@ -617,9 +634,13 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     else if (loot) goal = lying(view, loot);
     else {
       if (!mind.target || mind.targetLeft <= 0 || dist(me, mind.target) < 3 || dist(mind.target, view.storm.next) > view.storm.next.r) {
-        // Liegt der Punkt in einer Steilwand oder in einem Bauwerk, wird neu gewürfelt.
-        let to = strollTo(view, mind, me);
-        for (let i = 0; i < 8 && !standable(view.map, to); i += 1) to = strollTo(view, mind, me);
+        let to: Spot;
+        if (arena) to = patrolTo(arena, mind, me);
+        else {
+          // Liegt der Punkt in einer Steilwand oder in einem Bauwerk, wird neu gewürfelt.
+          to = strollTo(view, mind, me);
+          for (let i = 0; i < 8 && !standable(view.map, to); i += 1) to = strollTo(view, mind, me);
+        }
         mind.target = to;
         // Großzügig bemessen: Es läuft nur ab, wenn er etwa vor einer Wand auf und ab läuft.
         mind.targetLeft = (30 + dist(me, to) / 1.5) * T.TICK_HZ;

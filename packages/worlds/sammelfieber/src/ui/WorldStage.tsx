@@ -168,6 +168,7 @@ import {
   worldModule,
   type SammelEvent,
   type SammelState,
+  starScore,
 } from '../world';
 import { SammelMechanics } from './Mechanics';
 import './sammelfieber.css';
@@ -216,6 +217,7 @@ export interface SammelRoomConnection {
 
 export interface SammelHudSnapshot {
   teamScore: number;
+  botScore: number;
   stars: number;
   elapsedMs: number;
   carryCount: number;
@@ -235,6 +237,7 @@ export interface SammelHudSnapshot {
 
 const INITIAL_HUD: SammelHudSnapshot = {
   teamScore: 0,
+  botScore: 0,
   stars: 0,
   elapsedMs: 0,
   carryCount: 0,
@@ -596,6 +599,7 @@ function SammelController({
       hudTimerRef.current = 0;
       onHudUpdate({
         teamScore: state.teamScore,
+        botScore: state.botScore,
         stars: state.stars,
         elapsedMs: Math.round(state.elapsedMs),
         carryCount: local?.carry.length ?? 0,
@@ -1727,7 +1731,8 @@ export function SammelWorldView({
     setRoundIsBest(hud.stars > before);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
-  const nextStar = STAR_THRESHOLDS.find((t) => t > hud.teamScore) ?? STAR_THRESHOLDS[STAR_THRESHOLDS.length - 1]!;
+  const starPoints = starScore(hud.teamScore, hud.botScore);
+  const nextStar = STAR_THRESHOLDS.find((t) => t > starPoints) ?? STAR_THRESHOLDS[STAR_THRESHOLDS.length - 1]!;
   const bars: StatusBar[] = [
     { id: 'korb', label: hud.carryValue > hud.carryCount ? `Korb, Wert ${hud.carryValue}` : 'Korb', value: hud.carryCount, max: CARRY_CAP, tone: 'neutral' },
   ];
@@ -1874,7 +1879,7 @@ export function SammelWorldView({
                 phase={done ? 'finished' : 'running'}
                 timeMs={Math.min(hud.elapsedMs, ROUND_DURATION_MS)}
                 label="Sammelrunde"
-                progress={{ done: hud.teamScore, total: Math.max(nextStar, hud.teamScore), noun: 'Vorrat' }}
+                progress={{ done: starPoints, total: Math.max(nextStar, starPoints), noun: hud.botScore > 0 ? 'Sternpunkte' : 'Vorrat' }}
                 stars={{ have: hud.stars, total: STAR_THRESHOLDS.length }}
                 bestText={bestRound ? `Beste Runde: ${bestRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : 'Beste Runde: noch keine'}
                 note={done ? null : `Rest ${formatClock(remainingMs)}`}
@@ -1885,11 +1890,11 @@ export function SammelWorldView({
                 <ResultCard
                   title="Runde geschafft!"
                   timeMs={null}
-                  rows={[{ label: 'Vorrat', value: `${hud.teamScore} Punkte` }]}
+                  rows={[{ label: 'Vorrat', value: `${hud.teamScore} Punkte` }, ...(hud.botScore > 0 ? [{ label: 'Für Sterne', value: `${starPoints} Punkte` }] : [])]}
                   stars={{ have: hud.stars, total: STAR_THRESHOLDS.length }}
                   bestText={bestRound ? `${bestRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : null}
                   newBest={roundIsBest}
-                  note={`Sterne ab ${STAR_THRESHOLDS.join(', ')} Punkten`}
+                  note={`Sterne ab ${STAR_THRESHOLDS.join(', ')} Punkten${hud.botScore > 0 ? '; Bots zählen höchstens wie ihr' : ''}`}
                   team={null}
                   againLabel="Nochmal spielen"
                   backLabel="Weiter umschauen"

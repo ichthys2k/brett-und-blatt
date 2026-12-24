@@ -87,3 +87,29 @@
   height: 0.7rem;
   border-radius: 50%;
 }
+
+/* Handy quer: die Tafel passt in die Knopfzeile zwischen „Zurück“ und Leuteband und verdeckt so weder Ball noch Bahn. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mgf-board {
+    top: 12px;
+    left: 136px;
+    max-width: calc(100% - 136px - 140px);
+    gap: 0;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  .mgf-board .mgf-hint {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.74rem;
+  }
+
+  .mgf-board > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

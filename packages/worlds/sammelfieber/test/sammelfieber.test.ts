@@ -28,6 +28,7 @@ import {
   meta,
   resetRound,
   snapshotFromState,
+  starScore,
   starsFor,
   worldModule,
   type SammelState,
@@ -165,6 +166,24 @@ describe('Sammelfieber: Spielablauf', () => {
     expect(Math.abs(s.players[0]!.pos[2])).toBeLessThanOrEqual(ARENA_HALF + 1e-6);
   });
 
+  it('allein spielende Bots bringen keinen Stern, wenn der Mensch nichts tut', () => {
+    for (const bots of ['1', '3', '7']) {
+      // Ganze Runde ohne jede Eingabe.
+      const s = runFor(createSammelState(1, { bots }, 'untätig'), ROUND_DURATION_MS / 1000 + 1).state;
+      expect(s.phase).toBe('done');
+      expect(s.teamScore).toBeGreaterThan(0);
+      expect(s.botScore).toBe(s.teamScore);
+      expect(s.stars).toBe(0);
+    }
+  });
+
+  it('Bot-Punkte zählen für Sterne höchstens so viel wie die eigenen', () => {
+    expect(starScore(71, 71)).toBe(0);
+    expect(starScore(50, 40)).toBe(20);
+    expect(starScore(50, 10)).toBe(50);
+    expect(starScore(40, 0)).toBe(40);
+  });
+
   it('Bots sammeln und liefern selbstständig ab', () => {
     const s0 = createSammelState(1, { bots: '3' }, 'bots');
     const r = runFor(s0, 60);
@@ -177,7 +196,7 @@ describe('Sammelfieber: Spielablauf', () => {
     const r = runFor(s0, ROUND_DURATION_MS / 1000 + 1);
     expect(r.state.phase).toBe('done');
     expect(r.events.filter((e) => e.type === 'finish').length).toBe(1);
-    expect(r.state.stars).toBe(starsFor(r.state.teamScore));
+    expect(r.state.stars).toBe(starsFor(starScore(r.state.teamScore, r.state.botScore)));
     const after = runFor(r.state, 2);
     expect(after.state.teamScore).toBe(r.state.teamScore);
     expect(after.state.elapsedMs).toBe(ROUND_DURATION_MS);

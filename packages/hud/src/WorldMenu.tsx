@@ -35,7 +35,7 @@ export interface WorldMenuItem {
   value?: string;
   /** Freier Inhalt statt einer Zeile (z. B. ein Bauteil der Welt). */
   content?: ReactNode;
-  /** Menü nach der Wahl offen lassen. */
+  /** Menü nach der Wahl offen lassen (Vorgabe: nur bei `pressed`; `false` schließt auch dann). */
   stay?: boolean;
   /** Zusätzliche data-Attribute (Prüfskripte steuern so z. B. `data-camera`). */
   attrs?: Readonly<Record<`data-${string}`, string>>;
@@ -304,7 +304,7 @@ function MenuRow({ item, onClose }: { item: WorldMenuItem; onClose: () => void }
       </div>
     );
   }
-  const keep = item.stay || item.pressed !== undefined;
+  const keep = item.stay ?? item.pressed !== undefined;
   return (
     <button
       type="button"

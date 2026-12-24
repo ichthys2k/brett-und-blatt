@@ -170,6 +170,8 @@ export interface SammelState {
   camera: WorldCameraMode;
   phase: SammelPhase;
   teamScore: number;
+  /** Anteil von `teamScore`, den Bots abgeliefert haben (zählt für Sterne nur begrenzt, siehe `starScore`). */
+  botScore: number;
   stars: number;
   items: SammelItemState[];
   players: SammelPlayerState[];
@@ -218,6 +220,14 @@ const z0 = (n: number): number => (Number.isFinite(n) && n !== 0 ? n : 0);
 const roundVec3 = (v: readonly [number, number, number]): Vec3 => [r3(v[0]), r3(v[1]), r3(v[2])];
 const finite = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) ? n : 0);
 
+/**
+ * Punkte, die für die Sterne zählen: alles von Menschen, dazu Bot-Punkte höchstens in derselben Höhe.
+ * Bots helfen also mit (höchstens Verdopplung), holen aber allein keinen Stern.
+ */
+export function starScore(teamScore: number, botScore: number): number {
+  const human = Math.max(0, teamScore - botScore);
+  return human + Math.min(human, Math.max(0, botScore));
+}
 export function starsFor(score: number): number {
   let stars = 0;
   for (const limit of STAR_THRESHOLDS) if (score >= limit) stars += 1;
@@ -455,6 +465,7 @@ export function createSammelState(seats: number, options: Record<string, unknown
     camera: parseCamera(options.camera),
     phase: 'play',
     teamScore: 0,
+    botScore: 0,
     stars: 0,
     items: createItems(field),
     players,
@@ -506,6 +517,7 @@ export function resetRound(state: SammelState): SammelState {
     elapsedMs: 0,
     phase: 'play',
     teamScore: 0,
+    botScore: 0,
     stars: 0,
     items: createItems(field),
     players: state.players.map((p) => {
@@ -799,6 +811,7 @@ function stepOnce(state: SammelState, inputs: ReadonlyMap<string, WorldInput>, d
         const value = carriedValue(field, player);
         next.teamScore += value;
         player.delivered += value;
+        if (player.bot) next.botScore += value;
         events.push({ type: 'deliver', by: player.id, count: player.carry.length, value });
         player.carry = [];
       }
@@ -819,7 +832,7 @@ function stepOnce(state: SammelState, inputs: ReadonlyMap<string, WorldInput>, d
     );
   }
 
-  next.stars = starsFor(next.teamScore);
+  next.stars = starsFor(starScore(next.teamScore, next.botScore));
   if (playing && next.elapsedMs >= ROUND_DURATION_MS) {
     next.phase = 'done';
     next.elapsedMs = ROUND_DURATION_MS;
@@ -876,14 +889,15 @@ export function applySammelEvent(state: SammelState, event: SammelEvent, localId
   if (event.type === 'deliver') {
     if (!Number.isFinite(event.value) || event.value < 0 || event.value > CARRY_CAP * 3) return state;
     next.teamScore += Math.trunc(event.value);
-    next.stars = starsFor(next.teamScore);
+    if (isBotId(event.by)) next.botScore += Math.trunc(event.value);
+    next.stars = starsFor(starScore(next.teamScore, next.botScore));
     return next;
   }
   if (event.type === 'finish') {
     next.phase = 'done';
     next.elapsedMs = ROUND_DURATION_MS;
     next.teamScore = Math.max(next.teamScore, Math.trunc(event.teamScore));
-    next.stars = starsFor(next.teamScore);
+    next.stars = starsFor(starScore(next.teamScore, next.botScore));
     return next;
   }
   if (event.type === 'drop') {

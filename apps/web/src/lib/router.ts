@@ -99,14 +99,12 @@ export type Route =
   | { name: 'movementLab' }
   /** Minigolf (#2112), über #/minigolf. */
   | { name: 'minigolf'; code?: string }
-  /** Schneeballwiese (#2107, A2), über #/schneeball. */
-  | { name: 'snowball' }
   /** Brezelbach 3D: alle 3D-Spiele mit offenen Runden, über #/3d. */
   | { name: 'threeD' }
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
-  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true }
+  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Vorgewählte Spielart (`?spielart=…`), heute nur im Schneegestöber. */ mode?: string }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -237,7 +235,8 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'stillarbeit') return { name: 'stillarbeit' };
   if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
   if (parts[0] === 'minigolf') return { name: 'minigolf', ...(parts[1] ? { code: decodeSafe(parts[1]) } : {}) };
-  if (parts[0] === 'schneeball') return { name: 'snowball' };
+  // Die frühere Schneeballwiese (#2107) ist seit 24.12.2026 die Spielart „Arena“ des Schneegestöbers.
+  if (parts[0] === 'schneeball') return { name: 'world', worldId: 'schneegestoeber', mode: 'arena' };
   if (parts[0] === '3d') return { name: 'threeD' };
   if (parts[0] === 'rumpelpfad') {
     return {
@@ -260,6 +259,7 @@ export function parseRoute(hash: string): Route {
       ...(parts[2] ? { code: decodeSafe(parts[2]) } : {}),
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
       ...(params.allein === '1' ? { allein: true as const } : {}),
+      ...(params.spielart ? { mode: params.spielart.slice(0, 40) } : {}),
     };
   }
   if (parts[0] === 'plattenjahr' && parts[1] === 'k' && trackIdFromPath(parts[2])) return { name: 'recordScanner', track: parts[2] };
@@ -394,7 +394,8 @@ export const paths = {
   minigolf: '#/minigolf',
   /** Minigolf zu mehreren in einem privaten Raum (B1b). */
   minigolfRoom: (code: string) => `#/minigolf/${encodeURIComponent(code)}`,
-  schneeball: '#/schneeball',
+  /** Schneegestöber mit vorgewählter Arena. */
+  snowArena: '#/welt/schneegestoeber?spielart=arena',
   /** Brezelbach 3D: alle 3D-Spiele. */
   threeD: '#/3d',
   /** Echtzeit-3D-Spielwiese (#1615, #1616). */
@@ -408,8 +409,10 @@ export const paths = {
   world: (worldId: string) => `#/welt/${encodeURIComponent(worldId)}`,
   /** Welt ohne öffentliche Instanz, nur für dich (die Stadt Mutschelbach betritt sonst automatisch eine Instanz, D2 #2161). */
   worldAlone: (worldId: string) => `#/welt/${encodeURIComponent(worldId)}?allein=1`,
-  worldRoom: (worldId: string, code: string, options?: { fallback?: boolean }) =>
-    `#/welt/${encodeURIComponent(worldId)}/${encodeURIComponent(code)}${options?.fallback ? '?fallback=1' : ''}`,
+  worldRoom: (worldId: string, code: string, options?: { fallback?: boolean; mode?: string }) => {
+    const query = [options?.mode ? `spielart=${encodeURIComponent(options.mode)}` : '', options?.fallback ? 'fallback=1' : ''].filter(Boolean).join('&');
+    return `#/welt/${encodeURIComponent(worldId)}/${encodeURIComponent(code)}${query ? `?${query}` : ''}`;
+  },
 };
 
 /** Volle Adresse einer Seite der laufenden App (Ursprung + Pfad + Hash); für Anzeigen wie die Tafel (#578). */

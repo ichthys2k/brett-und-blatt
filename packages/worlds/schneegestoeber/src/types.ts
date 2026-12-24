@@ -5,7 +5,8 @@ import type { ModeId } from './tuning';
 
 /* Spielstand als reines JSON; `stepRound` ändert ihn an Ort und Stelle. */
 
-export type SquadSize = 1 | 2 | 4;
+/** 8 gibt es nur in der Arena: zwei Teams mit 16 Plätzen. */
+export type SquadSize = 1 | 2 | 4 | 8;
 export type BotLevelId = 'leicht' | 'mittel' | 'schwer';
 export type Phase = 'lobby' | 'flight' | 'play' | 'over';
 export type FigureState = 'ship' | 'gliding' | 'up' | 'snowed' | 'out';
@@ -104,6 +105,9 @@ export interface Figure {
   /** Eigene Werte; es wird nirgends festgehalten, wer wen getroffen hat. */
   hits: number;
   thawed: number;
+  /** Nur in der Arena: wie oft diese Figur jemanden eingeschneit hat, und Restzeit ihres Schutzes nach der Rückkehr. */
+  score?: number;
+  guardT?: number;
 }
 
 export type SledKind = 'rodel' | 'hoerner';
