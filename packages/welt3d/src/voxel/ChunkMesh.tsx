@@ -7,6 +7,7 @@ import {
   DataTexture,
   DoubleSide,
   FrontSide,
+  LinearMipmapLinearFilter,
   NearestFilter,
   RGBAFormat,
   SRGBColorSpace,
@@ -300,6 +301,7 @@ uniform vec3 uBlockTint;
 uniform float uMinLight;
 uniform vec3 uSeasonTint;
 uniform float uSeasonSnow;
+uniform float uWet;
 
 varying vec2 vTileUv;
 varying vec4 vTileRect;
@@ -313,12 +315,24 @@ vec3 voxelLight(vec2 l) {
   return max(max(vec3(l.x * uDaylight), l.y * uBlockTint), vec3(uMinLight));
 }
 
+// Kachel aus dem Atlas mit Mipmaps: Gradienten aus den ungekachelten UVs (keine Nähte durch fract) und gedeckelt,
+// damit höchstens die zweite Verkleinerungsstufe gelesen wird (4 px Rand je Kachel).
+vec4 kachel(vec2 uv) {
+  vec2 px = vec2(textureSize(uMap, 0));
+  vec2 gx = dFdx(vTileUv) * vTileRect.zw;
+  vec2 gy = dFdy(vTileUv) * vTileRect.zw;
+  float a = length(gx * px);
+  float b = length(gy * px);
+  float s = min(1.0, min(16.0 / max(max(a, b), 0.001), 4.0 / max(min(a, b), 0.001)));
+  return textureGrad(uMap, uv, gx * s, gy * s);
+}
+
 void main() {
   vec2 tileFrac = clamp(fract(vTileUv), 0.006, 0.994);
   float u = vTileRect.x + tileFrac.x * vTileRect.z;
   // aTileRect trägt schon die UVs mit v=0 unten (Mesher: rect.v0); flipY=true macht das passend
   float v = vTileRect.y + tileFrac.y * vTileRect.w;
-  vec4 texel = texture2D(uMap, vec2(u, v));
+  vec4 texel = kachel(vec2(u, v));
   // Jahreszeiten: nur grüne Texel (Gras, Laub) werden getönt, im Winter oben zu Schneeweiß; Standard 1,1,1 und 0 ändert nichts.
   float gruen = smoothstep(0.02, 0.12, texel.g - max(texel.r, texel.b));
   texel.rgb = mix(texel.rgb, texel.rgb * uSeasonTint, gruen);
@@ -326,8 +340,19 @@ void main() {
   texel.rgb = mix(texel.rgb, vec3(0.92, 0.95, 1.0), gruen * oben * uSeasonSnow);
 
   vec3 sunDir = normalize(vec3(0.45, 0.82, 0.35));
-  float sunBoost = 0.86 + 0.16 * max(dot(normalize(vWorldNormal), sunDir), 0.0);
-  vec3 lit = texel.rgb * vColor * sunBoost * voxelLight(vLight);
+  vec3 n = normalize(vWorldNormal);
+  float sonne = max(dot(n, sunDir), 0.0);
+  // Klar getrennte Flächen: oben hell und warm, abgewandte Seiten dunkler und kühl.
+  float seite = n.y > 0.5 ? 1.08 : (abs(n.x) > 0.5 ? 0.76 : 0.9);
+  vec3 ton = mix(vec3(0.95, 0.98, 1.06), vec3(1.06, 1.02, 0.95), smoothstep(0.0, 0.7, sonne));
+  vec3 lit = texel.rgb * vColor * seite * ton * voxelLight(vLight);
+  // Regen: nasser, dunklerer Boden mit Pfützen, nur unter freiem Himmel.
+  if (uWet > 0.0 && n.y > 0.5) {
+    float nass = uWet * smoothstep(0.8, 1.0, vLight.x);
+    float pf = sin(vWorldPos.x * 0.9) * sin(vWorldPos.z * 1.1) + sin(vWorldPos.x * 2.3 + vWorldPos.z * 1.7) * 0.5;
+    lit *= 1.0 - 0.24 * nass;
+    lit = mix(lit, uFogColor * 0.85, smoothstep(0.35, 0.65, pf) * 0.5 * nass);
+  }
 
   float dist = length(cameraPosition - vWorldPos);
   float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
@@ -361,6 +386,18 @@ vec3 voxelLight(vec2 l) {
   return max(max(vec3(l.x * uDaylight), l.y * uBlockTint), vec3(uMinLight));
 }
 
+// Kachel aus dem Atlas mit Mipmaps: Gradienten aus den ungekachelten UVs (keine Nähte durch fract) und gedeckelt,
+// damit höchstens die zweite Verkleinerungsstufe gelesen wird (4 px Rand je Kachel).
+vec4 kachel(vec2 uv) {
+  vec2 px = vec2(textureSize(uMap, 0));
+  vec2 gx = dFdx(vTileUv) * vTileRect.zw;
+  vec2 gy = dFdy(vTileUv) * vTileRect.zw;
+  float a = length(gx * px);
+  float b = length(gy * px);
+  float s = min(1.0, min(16.0 / max(max(a, b), 0.001), 4.0 / max(min(a, b), 0.001)));
+  return textureGrad(uMap, uv, gx * s, gy * s);
+}
+
 void main() {
   // Glas liegt im selben Durchgang, schimmert aber nicht wie Wasser.
   float still = step(abs(vTileRect.x - uGlassRect.x) + abs(vTileRect.y - uGlassRect.y), 0.0001);
@@ -372,7 +409,7 @@ void main() {
   vec2 tileFrac = clamp(fract(vTileUv + shimmer + vFlow * uTime), 0.008, 0.992);
   float u = vTileRect.x + tileFrac.x * vTileRect.z;
   float v = vTileRect.y + tileFrac.y * vTileRect.w;
-  vec4 texel = texture2D(uMap, vec2(u, v));
+  vec4 texel = kachel(vec2(u, v));
 
   vec3 lit = texel.rgb * vColor * 1.04 * voxelLight(vLight);
   float dist = length(cameraPosition - vWorldPos);
@@ -408,6 +445,7 @@ export function useBlockAtlasTexture(
         uMinLight: { value: VOXEL_MIN_LIGHT },
         uSeasonTint: { value: new Vector3(1, 1, 1) },
         uSeasonSnow: { value: 0 },
+        uWet: { value: 0 },
       },
       vertexShader: VOXEL_VERTEX_SHADER,
       fragmentShader: VOXEL_OPAQUE_FRAGMENT_SHADER,
@@ -452,8 +490,9 @@ export function useBlockAtlasTexture(
           return;
         }
         tex.magFilter = NearestFilter;
-        tex.minFilter = NearestFilter;
-        tex.generateMipmaps = false;
+        tex.minFilter = LinearMipmapLinearFilter;
+        tex.anisotropy = 4;
+        tex.generateMipmaps = true;
         tex.colorSpace = SRGBColorSpace;
         tex.flipY = true;
         tex.needsUpdate = true;

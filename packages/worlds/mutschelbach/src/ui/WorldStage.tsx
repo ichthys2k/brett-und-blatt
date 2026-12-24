@@ -1059,14 +1059,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           parcours.onEreignis(e, spur);
         }}
       />
-      <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} />
+      <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} schilder={biome.schilder} />
         {tore.tore.map((t) => (
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
         ))}
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
-        <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />
+        <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} />
         {handy && (
           <>
             <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={HANDY_SICHT.klein} />
@@ -1074,8 +1074,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
             <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} />
           </>
         )}
-        <KenneyMerged placements={aueTeile} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
-        {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
+        <KenneyMerged placements={aueTeile} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
+        {!handy && <KenneyMerged placements={biome.gross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
         {/* Eigene Grenze: Lädt hier ein neues Modell, blinkt die Stadt nicht weg. */}
         <Suspense fallback={null}>
           <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={amHandy ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={amHandy} />
@@ -1097,6 +1097,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         landschaften={neben ? nebenLandschaft : landschaften}
         fokus={atmoFokus}
         nebel={sicht.nebel}
+        wolken={!neben}
         onKlang={onKlang}
       />
       {!neben && <Greife horste={greif.horste} flieger={flieger} />}
@@ -1946,7 +1947,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
 
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', background: '#bfe3f2' }}>
-      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
+      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={[1, typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 1.5 : 2]} gl={{ antialias: true }}>
         <Szene
           onMeldung={push}
           welt={welt}
