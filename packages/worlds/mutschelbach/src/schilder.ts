@@ -1,6 +1,6 @@
-import { STADTTEILE } from './stadtteile';
 import { FAHNEN } from './fahnen';
-import { ORTE, WEGWEISER } from './orte';
+import type { MapIconId } from '@brett-und-blatt/hud/light';
+import { ORTE } from './orte';
 
 /*
  * Schilder und Fahnen der Stadt als reine Daten (Feinschliff, #2161): Die Bühne packt alle Texte in einen Atlas und zeichnet sie
@@ -23,8 +23,14 @@ export interface Schild {
   hoehe: number;
   /** `holz` (dunkles Brett), `banner` (Fahne) oder eine Farbe `#rrggbb` für Rand und Akzent. */
   stil: SchildStil;
-  /** Text der Rückseite, wenn er sich unterscheidet (Wegweiser). */
+  /** Text der Rückseite, wenn er sich unterscheidet. */
   textRueck?: string;
+  /** Zugespitztes Wegweiser-Brett mit diesem Zeichen: die Spitze zeigt vorn nach links, hinten nach rechts. */
+  pfeil?: MapIconId;
+  /** Höhe über dem Boden an dieser Stelle statt an der eigenen (alle Teile eines Pfostens stehen gleich). */
+  boden?: readonly [number, number];
+  /** Nur die Vorderseite zeichnen. */
+  einseitig?: boolean;
   /** Zeichen auf einer Fahne. */
   zeichen?: 'schach' | 'kreuz' | 'stern' | 'buch';
 }
@@ -99,34 +105,6 @@ function banner(): Schild[] {
   }));
 }
 
-function wegweiser(): Schild[] {
-  const out: Schild[] = [];
-  const ziele = STADTTEILE.filter((s) => s.id !== 'markt');
-  ziele.forEach((v, i) => {
-    const mx = (v.x0 + v.x1) / 2;
-    const mz = (v.z0 + v.z1) / 2;
-    const l = Math.hypot(mx - WEGWEISER.x, mz - WEGWEISER.z);
-    const dx = (mx - WEGWEISER.x) / l;
-    const dz = (mz - WEGWEISER.z) / l;
-    // Brett parallel zur Richtung: die Fläche zeigt zur Seite.
-    const nx = dz;
-    const nz = -dx;
-    out.push({
-      id: `wegweiser-${v.id}`,
-      text: `${v.name} ›`,
-      textRueck: `‹ ${v.name}`,
-      x: WEGWEISER.x + dx * 1.7,
-      y: 3.9 - i * 0.62,
-      z: WEGWEISER.z + dz * 1.7,
-      drehung: (Math.atan2(nx, nz) * 180) / Math.PI,
-      breite: 3.2,
-      hoehe: 0.62,
-      stil: v.farbe,
-    });
-  });
-  return out;
-}
-
 function sonstige(): Schild[] {
   const gasse = GASSE_SCHILDER.flatMap((g): Schild[] =>
     [90, 270].map((d) => ({
@@ -160,7 +138,7 @@ function sonstige(): Schild[] {
 
 /** Alle festen Schilder (die Tischschilder kommen täglich neu aus der Bühne). */
 export function schilderListe(): Schild[] {
-  const alle = [...portalSchilder(), ...banner(), ...wegweiser(), ...sonstige()];
+  const alle = [...portalSchilder(), ...banner(), ...sonstige()];
   // Das Bibliotheksportal bekommt sein Schild aus `sonstige`.
   return alle.filter((s) => s.id !== 'schild-portal-bibliothek');
 }
