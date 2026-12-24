@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { useId, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { iconNode } from '../icons';
 import { KnsButton, type KnsButtonVariant } from './KnsButton';
 import { KnsDialog } from './KnsDialog';
 import { choiceRowMode, stepperValue } from './logic';
@@ -217,7 +218,37 @@ export function KnsActionRow({ label, hint, action, onAction, variant = 'seconda
   );
 }
 
+function RowIcon({ icon }: { icon?: string }) {
+  return icon ? (
+    <span className="kns-row-icon" aria-hidden="true">
+      {iconNode(icon)}
+    </span>
+  ) : null;
+}
+
+export interface KnsNavRowProps extends RowBase, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'value'> {
+  icon?: string;
+  value?: ReactNode;
+}
+
+/** Zeile, die ein Fenster oder eine Unterseite öffnet: die ganze Zeile ist ein Knopf, „›“ rechts. */
+export function KnsNavRow({ icon, label, hint, value, className, ...rest }: KnsNavRowProps) {
+  return (
+    <button type="button" className={cls('kns-row kns-row-button', className)} {...rest}>
+      <RowIcon icon={icon} />
+      <RowText label={label} hint={hint} />
+      <span className="kns-row-control">
+        {value !== undefined && <span className="kns-row-value">{value}</span>}
+        <span className="kns-row-chevron" aria-hidden="true">
+          ›
+        </span>
+      </span>
+    </button>
+  );
+}
+
 export interface KnsLinkRowProps extends RowBase, Omit<HTMLAttributes<HTMLAnchorElement>, 'className'> {
+  icon?: string;
   href: string;
   value?: ReactNode;
   /** Öffnet in einem neuen Tab (äußere Seiten). */
@@ -225,9 +256,10 @@ export interface KnsLinkRowProps extends RowBase, Omit<HTMLAttributes<HTMLAnchor
 }
 
 /** Verweis-Zeile: die ganze Zeile ist ein Link, „›“ rechts. */
-export function KnsLinkRow({ label, hint, href, value, external, className, ...rest }: KnsLinkRowProps) {
+export function KnsLinkRow({ icon, label, hint, href, value, external, className, ...rest }: KnsLinkRowProps) {
   return (
     <a href={href} className={cls('kns-row kns-row-button', className)} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} {...rest}>
+      <RowIcon icon={icon} />
       <RowText label={label} hint={hint} />
       <span className="kns-row-control">
         {value !== undefined && <span className="kns-row-value">{value}</span>}

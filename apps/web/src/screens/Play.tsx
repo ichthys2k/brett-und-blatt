@@ -26,7 +26,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useS
 import type { AlbumSpec } from '@brett-und-blatt/ui';
 import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
-import { saveConfirmMoves, useConfirmMoves } from '../lib/moveConfirm';
+import { useConfirmMoves } from '../lib/moveConfirm';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { AutoMovesBar, useAutoMoves } from '../components/AutoMoves';
 import { autoMoveSetting, premoveSetting } from '../lib/autoMoves';
@@ -55,8 +55,9 @@ import { LinkDialog } from '../console/LinkDialog';
 import { SystemMenu } from '../console/SystemMenu';
 import { BrezelbachBar } from '../console/BrezelbachBar';
 import { PieceSetQuick } from '../components/PieceSetQuick';
-import { ConsoleSoundSheet } from '../console/ConsoleSoundSheet';
-import { KnsActionRow, KnsToggleRow, setBoard3D } from '@brett-und-blatt/ui';
+import { SettingsDialog } from '../console/ConsoleOptions';
+import { QuickTiles, useDarkTile } from '../console/QuickMenu';
+import { KnsNavRow, KnsSection, setBoard3D } from '@brett-und-blatt/ui';
 import { useDismiss } from '../components/useDismiss';
 import { t } from '../i18n';
 import { getActiveGame, resumeGame, saveProgress, startGame, type ActiveGame } from '../lib/activeGame';
@@ -316,7 +317,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   useDismiss(sideOpen, useCallback(() => setSideOpen(false), []), sideBox);
   // Systemmenü (#1883, N2): dasselbe Menü wie im Menü-Bereich, oben mit den Aktionen dieser Partie.
   const [systemOpen, setSystemOpen] = useState(false);
-  const [soundOpen, setSoundOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const board3d = useBoard3D(info.id);
   const collapsedSideRef = useRef(false);
   useInputIntent((intent) => {
@@ -651,6 +652,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   );
 
   // „Zug bestätigen“ (#2313): Der gewählte Brettzug wartet auf „Setzen“.
+  const darkTile = useDarkTile();
+  const tableTile = can3D && !online?.display ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: board3d, onToggle: () => setBoard3D(info.id, !board3d) } : undefined;
   const confirmSetting = useConfirmMoves();
   const canConfirm = Boolean(info.confirmMoves) && !online?.display;
   const confirmOn = canConfirm && confirmSetting;
@@ -669,7 +672,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     game,
     seat: comfortSeat,
     blocked: Boolean(result) || handoverSeat !== null,
-    covered: systemOpen || soundOpen || showHowTo || sideOpen || notesOpen || leadOpen || historyOpen || peek !== null || confirm.pending !== null,
+    covered: systemOpen || settingsOpen || showHowTo || sideOpen || notesOpen || leadOpen || historyOpen || peek !== null || confirm.pending !== null,
     submit: (seat, move) => {
       confirm.clear();
       const ok = session.submit(seat, move);
@@ -929,7 +932,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     online?.display || notesSeat === null || handoverSeat !== null ? null : (
       <Button onClick={() => setNotesOpen(true)} title={t('notes.title')}>
         📝{hasNote(gameKey, notesSeat) ? '•' : ''}
-        <span className="sr-only"> {t('notes.open')}</span>
+        <span className={around ? 'sr-only' : undefined}> {t('notes.open')}</span>
       </Button>
     );
   const primaryControls = result ? (
@@ -948,6 +951,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       {notesButton}
       {!online && humans.length > 0 && !info.noUndo && (
         <Button
+          data-tile
           disabled={!session.canUndo()}
           onClick={() => {
             if (session.undo()) markAssisted();
@@ -957,11 +961,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         </Button>
       )}
       {online && online.yourSeat !== null && info.takeBack && !info.noUndo && (
-        <Button disabled={!session.canUndo()} title={t('online.takeBackAskTitle')} onClick={() => session.undo()}>
+        <Button data-tile disabled={!session.canUndo()} title={t('online.takeBackAskTitle')} onClick={() => session.undo()}>
           <Icon name="zurueck" size={18} /> {t('online.takeBackAsk')}
         </Button>
       )}
-      {info.hints && actingSeat !== undefined && <Button onClick={askHint}>
+      {info.hints && actingSeat !== undefined && <Button data-tile onClick={askHint}>
           <Icon name="gluehbirne" size={18} /> {t('play.hint')}
         </Button>}
     </>
@@ -971,6 +975,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       <PieceSetQuick gameId={info.id} />
       {online.isHost && online.onRestart && (
         <Button
+          data-tile
           onClick={() => {
             void askConfirm({ title: t('play.restartConfirm'), action: t('play.restart') }).then((ok) => {
               if (ok) online.onRestart?.(false);
@@ -998,7 +1003,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         </Button>
       )}
       {canResign && (
-        <Button variant="ghost" onClick={resign}>
+        <Button data-tile variant="ghost" onClick={resign}>
           <Icon name="zielflagge" size={18} /> {t('play.resign')}
         </Button>
       )}
@@ -1006,11 +1011,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   ) : (
     <>
       <PieceSetQuick gameId={info.id} />
-      <Button onClick={() => local?.onRestart(false)}>
+      <Button data-tile onClick={() => local?.onRestart(false)}>
         <Icon name="neuladen" size={18} /> {t('play.restart')}
       </Button>
       {canResign && (
-        <Button variant="ghost" onClick={resign}>
+        <Button data-tile variant="ghost" onClick={resign}>
           <Icon name="zielflagge" size={18} /> {t('play.resign')}
         </Button>
       )}
@@ -1075,14 +1080,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           leave={online?.display ? undefined : { label: online ? t('online.leave') : t('play.back'), ...(online ? {} : { hint: t('console.quick.leaveLocal') }), onLeave: () => (online ? online.onLeave() : navigate(paths.home)) }}
           onClose={() => setSystemOpen(false)}
           contextTitle={t('play.systemContext')}
+          tile={tableTile}
+          onSettings={() => setSettingsOpen(true)}
           context={
+            (canHistory || (around && !result)) && (
             <>
-              <KnsActionRow label={t('play.soundRow')} hint={t('play.soundHint')} action={t('play.soundOpen')} onAction={() => setSoundOpen(true)} />
-              {can3D && !online?.display && <KnsToggleRow label={t('play.table3d')} checked={board3d} onChange={(on) => setBoard3D(info.id, on)} />}
-              {canHistory && <KnsActionRow label={t('history.title')} hint={t('history.hint')} action={t('history.open')} onAction={() => setHistoryOpen(true)} />}
-              {comfort.canPremove && <KnsToggleRow label={t('premove.toggle')} hint={t('premove.toggleHint')} checked={comfort.premoveOn} onChange={premoveSetting.save} />}
-              {comfort.canAuto && <KnsToggleRow label={t('auto.toggle')} hint={t('auto.toggleHint')} checked={comfort.autoOn} onChange={autoMoveSetting.save} />}
-              {canConfirm && <KnsToggleRow label={t('play.confirm.toggle')} hint={t('play.confirm.hint')} checked={confirmSetting} onChange={saveConfirmMoves} />}
+              {canHistory && <KnsNavRow icon="seite" label={t('history.title')} onClick={() => setHistoryOpen(true)} />}
               {around && !result && (
                 <>
                   {secondaryControls}
@@ -1090,6 +1093,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
                 </>
               )}
             </>
+            )
           }
         />
       )}
@@ -1111,7 +1115,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           onClose={() => setHistoryOpen(false)}
         />
       )}
-      {soundOpen && <ConsoleSoundSheet gameId={info.id} isClient={isClient} ownMusic={info.ownMusic} onClose={() => setSoundOpen(false)} />}
+      {settingsOpen && <SettingsDialog gameId={info.id} isClient={isClient} ownMusic={info.ownMusic} onClose={() => setSettingsOpen(false)} />}
       {/* Eingeklappt (Hochformat: Leiste oben, Querformat: Schiene links) liegt alles hinter ☰; die Seitenleiste ist eine Spalte. */}
       <div ref={sideBox} className={collapsedSide ? 'relative flex-none' : 'contents'}>
       {collapsedSide && (
@@ -1270,17 +1274,20 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             {primaryControls}
             {!result && secondaryControls}
             {collapsedSide && (
-              <Button
-                variant="ghost"
-                data-keep-open
-                aria-haspopup="dialog"
-                onClick={() => {
-                  setSideOpen(false);
-                  setSystemOpen(true);
-                }}
-              >
-                {t('play.systemMenu')}
-              </Button>
+              <div className="bub-play-menu">
+                <QuickTiles third={tableTile ?? darkTile} />
+                <KnsSection>
+                  {canHistory && <KnsNavRow icon="seite" label={t('history.title')} onClick={() => setHistoryOpen(true)} />}
+                  <KnsNavRow
+                    icon="werkzeug"
+                    label={t('console.quick.options')}
+                    onClick={() => {
+                      setSideOpen(false);
+                      setSettingsOpen(true);
+                    }}
+                  />
+                </KnsSection>
+              </div>
             )}
           </footer>
         )}

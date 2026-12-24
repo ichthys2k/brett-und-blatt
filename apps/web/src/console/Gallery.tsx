@@ -417,7 +417,7 @@ function Notices() {
           }
           onClose={() => setFloating(false)}
         >
-          Die frühere findest du unter Optionen → Oberfläche.
+          Die frühere findest du unter Einstellungen → Aussehen.
         </KnsBanner>
       )}
     </>
