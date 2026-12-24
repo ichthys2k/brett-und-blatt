@@ -34,7 +34,7 @@ vi.mock('../apps/web/src/lib/storage', () => ({
   },
 }));
 vi.mock('../apps/web/src/lib/online', () => ({ GAME_SERVER: 'http://test' }));
-vi.mock('../apps/web/src/lib/passes', () => ({ passBook: { touch: () => undefined } }));
+vi.mock('../apps/web/src/lib/passes', () => ({ passBook: { touch: () => undefined, activeId: () => null }, PassStorageError: class extends Error {} }));
 vi.mock('../apps/web/src/lib/classes', () => ({ updateClassesAfterProfileChange: () => undefined }));
 vi.mock('../packages/ui/src/sync/index', () => ({
   hasPassLock: () => Promise.resolve(false),
@@ -50,7 +50,7 @@ vi.mock('../packages/ui/src/sync/index', () => ({
   randomPassKey: () => 'neu',
   currentSyncCode: () => null,
   syncNow: () => Promise.resolve(true),
-  syncPassBlocks: () => Promise.resolve({ synced: [], failed: {} }),
+  syncPassBlocks: () => Promise.resolve({ synced: [], failed: {}, tooLarge: [], aborted: false }),
   playerBlock: () => ({}),
   mergeRemoved: () => [],
   survivesRemoval: () => true,

@@ -30,7 +30,7 @@ vi.mock('../packages/ui/src/sync/index', () => ({
   randomPassKey: () => 'k',
   currentSyncCode: () => null,
   syncNow: () => Promise.resolve(true),
-  syncPassBlocks: () => Promise.resolve({ synced: [], failed: {} }),
+  syncPassBlocks: () => Promise.resolve({ synced: [], failed: {}, tooLarge: [], aborted: false }),
   playerBlock: () => ({}),
   PLAYER_SALT: 'x',
   SyncError: class extends Error {},

@@ -26,14 +26,17 @@ import {
   revokePlayerLock,
   SyncError,
   updatePlayerLock,
+  type PassSyncResult,
   type PlayerPass,
 } from '@brett-und-blatt/ui/sync';
+import { askAlert } from '@brett-und-blatt/ui';
 import { cleanCrest } from '@brett-und-blatt/engine';
+import { useSyncExternalStore } from 'react';
 import { afterLogin, afterProgress, parseOffer } from './accountOffer';
 import { PLAYER_CODE_GONE, playerCodeAccepted } from './playerCodeSunset';
 import { syncClassesOnStart, updateClassesAfterProfileChange } from './classes';
 import { GAME_SERVER } from './online';
-import { passBook } from './passes';
+import { passBook, PassStorageError } from './passes';
 import { storage, type Profile } from './storage';
 
 /** Spielerausweis dieses Geräts (W-052); die Logik liegt in `@brett-und-blatt/ui/sync`. */
@@ -65,7 +68,87 @@ function writePass(pass: PlayerPass): void {
   if (pass.name && pass.avatar) storage.saveProfile({ name: pass.name, avatar: pass.avatar });
 }
 
-export const passBlock = playerBlock(PLAYER_SALT, passServer, { read: readPass, write: writePass });
+/**
+ * Für welchen Pass der laufende Abgleich begonnen hat (`undefined`: es läuft keiner) und ob dieses Fenster gerade den Pass
+ * wechselt. Nach einem Wechsel – hier oder in einem anderen Reiter – liegen unter den gewohnten Schlüsseln die Daten eines
+ * anderen Passes; ein noch laufender Abgleich darf sie weder lesen noch überschreiben.
+ */
+let syncingFor: string | null | undefined;
+let passLeaving = false;
+// Begann der Abgleich ohne Pass, ist ein inzwischen angelegter Eintrag kein Wechsel.
+const passStillValid = (): boolean => !passLeaving && (syncingFor === undefined || syncingFor === null || passBook.activeId() === syncingFor);
+const guardPass = (): void => {
+  if (!passStillValid()) throw new SyncError('Der Pass wurde gewechselt.');
+};
+
+export const passBlock = playerBlock(PLAYER_SALT, passServer, {
+  read: () => (guardPass(), readPass()),
+  write: (pass) => (guardPass(), writePass(pass)),
+});
+
+// ---------------------------------------------------------------- Was nicht gesichert ist
+
+/** Lesbare Namen der Pass-Blöcke für den Hinweis „nicht gesichert“; Unbekanntes steht mit seinem Blocknamen da. */
+const BLOCK_LABELS: Record<string, string> = {
+  einstellungen: 'Einstellungen',
+  klassen: 'Klassenausweise',
+  klassenliste: 'Klassen',
+  gruppenliste: 'Gruppen',
+  bibliothek: 'Eigene Sammlung',
+  lernen: 'Lernstand',
+  paketarchive: 'Lernpakete',
+  klassenpakete: 'Klassenpakete',
+  partiebuch: 'Partiebuch',
+  chronik: 'Chronik',
+  pokale: 'Pokale',
+  album: 'Album',
+  brezelbach: 'Brezelbach',
+  quests: 'Quests',
+  arbeitsblaetter: 'Arbeitsblätter',
+  stunden: 'Unterrichtsstunden',
+  inventar: 'Inventar',
+  freunde: 'Freunde',
+};
+
+export interface PassSyncProblems {
+  /** Teile des Passes, die für die Sicherung zu groß sind und deshalb nur auf diesem Gerät liegen (lesbare Namen). */
+  tooLarge: string[];
+}
+
+const NO_PROBLEMS: PassSyncProblems = { tooLarge: [] };
+let syncProblems = NO_PROBLEMS;
+const problemListeners = new Set<() => void>();
+
+/** Hält fest, was der letzte Abgleich nicht sichern konnte. Ein abgebrochener Abgleich sagt nichts über die übrigen Blöcke. */
+export function notePassSyncResult(result: PassSyncResult): void {
+  const failed = Object.keys(result.failed);
+  if (failed.length > 0) console.warn('Pass: Diese Blöcke ließen sich nicht abgleichen.', result.failed);
+  if (result.aborted) return;
+  const tooLarge = result.tooLarge.map((name) => BLOCK_LABELS[name] ?? name);
+  if (tooLarge.join('\n') === syncProblems.tooLarge.join('\n')) return;
+  syncProblems = tooLarge.length > 0 ? { tooLarge } : NO_PROBLEMS;
+  for (const listener of problemListeners) listener();
+}
+
+export const passSyncProblems = (): PassSyncProblems => syncProblems;
+
+/** Was der letzte Abgleich nicht sichern konnte, für die Anzeige beim Stand der Sicherung. */
+export function usePassSyncProblems(): PassSyncProblems {
+  return useSyncExternalStore(
+    (listener) => {
+      problemListeners.add(listener);
+      return () => problemListeners.delete(listener);
+    },
+    () => syncProblems,
+    () => NO_PROBLEMS,
+  );
+}
+
+/** Satz für den Hinweis, oder null, wenn alles gesichert ist. */
+export function passSyncProblemText(problems: PassSyncProblems): string | null {
+  if (problems.tooLarge.length === 0) return null;
+  return `Nicht gesichert: ${problems.tooLarge.join(', ')}. Diese Daten sind für die Sicherung zu groß geworden und liegen nur auf diesem Gerät. Auf einem anderen Gerät oder nach einem Verlust des Geräts würden sie fehlen.`;
+}
 
 /**
  * Vorhandene Ausweise bekommen beim ersten Mal einen Passschlüssel (#137). Ohne Spielercode und ohne
@@ -102,6 +185,7 @@ export function passSyncSoon(delayMs = 1500): void {
       return;
     }
     passSyncRunning = true;
+    syncingFor = passBook.activeId();
     void (async () => {
       await syncNow(passBlock);
       const key = ensurePassKey();
@@ -110,11 +194,16 @@ export function passSyncSoon(delayMs = 1500): void {
       const pass = readPass();
       if (pass.code) await updatePlayerLock(passServer, pass.code, pass).catch(warnSync('Ausweis-Schloss aktualisieren'));
       await syncNow(passBlock);
-      await syncPassBlocks(storage.loadPassKey() ?? key, passServer);
+      if (!passStillValid()) return;
+      notePassSyncResult(await syncPassBlocks(storage.loadPassKey() ?? key, passServer, { stillValid: passStillValid }));
     })()
       .catch(warnSync('Pass abgleichen'))
       .finally(() => {
         passSyncRunning = false;
+        const valid = passStillValid();
+        syncingFor = undefined;
+        // Hat der Pass gewechselt, lädt dieses Fenster gleich neu oder zeigt noch den alten Pass: nichts mehr anstoßen.
+        if (!valid) return;
         void syncClassesOnStart();
         if (passSyncAgain) {
           passSyncAgain = false;
@@ -163,14 +252,35 @@ export function syncPassEntry(): void {
 
 /** Wechselt zu einem anderen Pass des Geräts; die Seite lädt danach neu und spielt als dieser Pass. */
 export function switchPass(id: string): void {
-  if (!passBook.switchTo(id, currentPassInfo())) return;
+  if (!leaveFor(() => passBook.switchTo(id, currentPassInfo()))) return;
   window.location.hash = '#/';
   window.location.reload();
 }
 
+/**
+ * Führt einen Passwechsel aus. Währenddessen und bis zum Neuladen ruht der Abgleich. Gibt der Gerätespeicher den Wechsel
+ * nicht her, bleibt der vorige Pass vollständig aktiv und die Person erfährt es.
+ */
+function leaveFor<T>(change: () => T): T | null {
+  passLeaving = true;
+  try {
+    const result = change();
+    if (!result) passLeaving = false;
+    return result;
+  } catch (error) {
+    passLeaving = false;
+    if (!(error instanceof PassStorageError)) throw error;
+    void askAlert({
+      title: 'Der Wechsel hat nicht geklappt',
+      text: 'Auf diesem Gerät ist kein Speicherplatz mehr frei (oder der Speicher ist gesperrt). Der Pass wurde nicht gewechselt, es ist nichts verloren gegangen. Bitte Platz schaffen, zum Beispiel alte Lernpakete löschen, und es noch einmal versuchen.',
+    });
+    return null;
+  }
+}
+
 /** Legt einen neuen, leeren Pass (oder einen Gast) an und wechselt dorthin. */
 export function newPass(options: { guest?: boolean } = {}): void {
-  if (!passBook.createNew(currentPassInfo(), options)) return;
+  if (!leaveFor(() => passBook.createNew(currentPassInfo(), options))) return;
   window.location.hash = options.guest ? '#/' : '#/online';
   window.location.reload();
 }
@@ -178,6 +288,7 @@ export function newPass(options: { guest?: boolean } = {}): void {
 /** Entfernt einen Pass von diesem Gerät. */
 export function removePass(id: string): void {
   const wasActive = passBook.activeId() === id;
+  if (wasActive) passLeaving = true;
   passBook.remove(id);
   if (wasActive) {
     window.location.hash = '#/';

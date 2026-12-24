@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { formatBuildTime, isNewerBuild, parseBuildInfo } from '../apps/web/src/lib/buildVersion';
+import { formatBuildTime, isNewerBuild, parseBuildInfo, parseBuildMeta } from '../apps/web/src/lib/buildVersion';
 import { isTableRoute, isTextEntry } from '../apps/web/src/lib/tableRoute';
 
 describe('Aktualisierung (#175)', () => {
+  it('schiebt das Neuladen auch in Welten, Stillarbeit, Lernrunden, Arbeitsblatt, Serie und beim Vorführen auf', () => {
+    for (const hash of ['#/welt/kloetzchenland', '#/dorf', '#/mutschelbach/bauen', '#/minigolf', '#/rumpelpfad/AB', '#/spielwiese', '#/stillarbeit', '#/lernen/meine', '#/lernstoff/rechnen?u=1', '#/blatt?id=1', '#/serie/ABCD', '#/helfer/timer', '#/party', '#/lernstoff/blaetter?blatt=x&vorfuehren=1', '#/lernstoff/blaetter?ansicht=vorfuehren']) {
+      expect(isTableRoute(hash), hash).toBe(true);
+    }
+    for (const hash of ['#/lernen', '#/lernstoff/stoffe', '#/lernstoff/blaetter', '#/weltkarte', '#/bibliothek']) expect(isTableRoute(hash), hash).toBe(false);
+  });
+
   it('erkennt Routen, in denen eine Partie läuft', () => {
     for (const hash of ['#/partie', '#/raum/ABCD', '#/tisch/ABCD', '#/turnier/XYZ?helfer=1']) expect(isTableRoute(hash)).toBe(true);
   });
@@ -29,5 +36,12 @@ describe('Aktualisierung (#175)', () => {
     for (const el of [{ tagName: 'TEXTAREA' }, { tagName: 'INPUT', type: 'text' }, { tagName: 'input', type: 'number' }, { tagName: 'INPUT', type: '' }, { tagName: 'DIV', isContentEditable: true }])
       expect(isTextEntry(el)).toBe(true);
     for (const el of [null, { tagName: 'INPUT', type: 'checkbox' }, { tagName: 'INPUT', type: 'range' }, { tagName: 'SELECT' }, { tagName: 'BUTTON' }]) expect(isTextEntry(el)).toBe(false);
+  });
+});
+
+describe('Build-Angabe in index.html', () => {
+  it('liest Kennung und Zeit, alles andere gilt als unbekannt', () => {
+    expect(parseBuildMeta('abc1234,1800000000000')).toEqual({ id: 'abc1234', time: 1800000000000 });
+    for (const content of [null, '', 'abc', 'abc,x', ',5']) expect(parseBuildMeta(content), String(content)).toBeNull();
   });
 });

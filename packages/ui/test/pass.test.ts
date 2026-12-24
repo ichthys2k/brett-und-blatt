@@ -138,6 +138,65 @@ describe('Passschlüssel und Blöcke (#137)', () => {
     expect(BACKUP_MAX_BYTES).toBe(64 * 1024);
     expect(passBlockNames()).toContain('probe-gross');
   });
+
+  it('nennt zu große Blöcke eigens: Sie bleiben ungesichert, andere Fehler zählen nicht dazu', async () => {
+    const key = randomPassKey();
+    const big = wordsBlock('probe-gross');
+    big.device.words = Array.from({ length: 2000 }, (_, i) => `wort${i}`.padEnd(60, 'x'));
+    big.block.sanitize = (value) => (Array.isArray(value) ? (value as string[]) : []);
+    const broken = wordsBlock('probe-kaputt');
+    broken.block.read = () => {
+      throw new Error('unlesbar');
+    };
+    registerPassBlock(big.block);
+    registerPassBlock(broken.block);
+    const result = await syncPassBlocks(key, server);
+    expect(result.tooLarge).toEqual(['probe-gross']);
+    expect(Object.keys(result.failed)).toEqual(expect.arrayContaining(['probe-gross', 'probe-kaputt']));
+    expect(result.aborted).toBe(false);
+    // wieder kleiner: Der Block wird gesichert und steht nicht mehr in der Liste.
+    big.device.words = ['klein'];
+    broken.block.read = () => [];
+    const later = await syncPassBlocks(key, server);
+    expect(later.tooLarge).toEqual([]);
+    expect(later.synced).toContain('probe-gross');
+  });
+
+  it('gilt der Pass während des Abgleichs nicht mehr, wird nichts mehr gelesen, geschrieben oder hochgeladen', async () => {
+    const key = randomPassKey();
+    // Der Server kennt schon einen Stand des Blocks.
+    const first = wordsBlock('probe-wechsel');
+    first.device.words = ['vom-ersten-pass'];
+    registerPassBlock(first.block);
+    await syncPassBlocks(key, server);
+    const stored = JSON.stringify([...vault]);
+
+    // Dasselbe Gerät, inzwischen liegen andere Daten unter den gewohnten Schlüsseln; der Wechsel fällt mitten in den Abgleich.
+    let valid = true;
+    const device = wordsBlock('probe-wechsel');
+    device.device.words = ['vom-zweiten-pass'];
+    const writes: string[][] = [];
+    registerPassBlock({
+      ...device.block,
+      sanitize: (value) => {
+        valid = false; // der Stand des Servers ist da, jetzt wechselt der Pass
+        return device.block.sanitize(value);
+      },
+      write: (value) => void writes.push(value),
+    });
+    const after = wordsBlock('probe-zzz');
+    let touched = false;
+    registerPassBlock({ ...after.block, read: () => ((touched = true), []) });
+
+    const result = await syncPassBlocks(key, server, { stillValid: () => valid });
+    expect(result.aborted).toBe(true);
+    expect(result.failed).toEqual({});
+    expect(result.tooLarge).toEqual([]);
+    expect(writes).toEqual([]);
+    expect(touched).toBe(false);
+    expect(JSON.stringify([...vault])).toBe(stored);
+    registerPassBlock(after.block);
+  });
 });
 
 describe('Passschlüssel im Ausweis', () => {

@@ -1,6 +1,13 @@
-/** Routen, in denen eine Partie läuft und ein Neuladen stören würde (#175). */
+/*
+ * Seiten, auf denen etwas läuft: Partie, Raum, Tisch und Turnier (#175), dazu Welten, Bauen, Stillarbeit,
+ * Lernrunden, Arbeitsblatt, Serie, Helfer (Uhren), Party und das Vorführen.
+ */
+const BUSY_PAGES = /^#\/?(partie|raum|tisch|turnier|serie|welt|schneeball|dorf|mutschelbach|rumpelpfad|spielwiese|bewegungslabor|minigolf|stillarbeit|blatt|helfer|party)(\/|\?|$)/;
+const BUSY_LEARNING = /^#\/?(lernen\/[^?]|lernstoff\/rechnen(\?|$)|lernstoff\/blaetter\?(.*&)?(vorfuehren=1|ansicht=vorfuehren)(&|$))/;
+
+/** Routen, in denen ein stilles Neuladen stören würde. */
 export function isTableRoute(hash: string): boolean {
-  return /^#\/?(partie|raum|tisch|turnier)(\/|\?|$)/.test(hash);
+  return BUSY_PAGES.test(hash) || BUSY_LEARNING.test(hash);
 }
 
 /** Felder, deren Inhalt ein Neuladen verlieren würde (Texte, Zahlen, Antworten); Schalter und Regler zählen nicht. */

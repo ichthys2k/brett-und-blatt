@@ -253,6 +253,57 @@ export function saveFinds(chapter: string, total: number, ids: readonly string[]
   notifyRecordListeners();
 }
 
+/*
+ * Welche Partien dieses Fenster schon verbucht hat. Der Tisch wird für eine beendete Partie mehrmals eingebaut (Menü und
+ * zurück, Neuladen in einem beendeten Raum); Zähler ohne eigene Kennungsprüfung (Quests, Lernantworten, Klassenzähler) dürfen
+ * dabei nicht noch einmal steigen. Die Merkliste lebt im Arbeitsspeicher und in `sessionStorage` (nur dieses Fenster, bis es
+ * schließt) – an den gespeicherten Ständen ändert sie nichts.
+ */
+const RECORDED_KEY = 'brett-und-blatt:verbucht';
+const RECORDED_MAX = 200;
+
+interface RecordedStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/** Merkliste verbuchter Partien: `claim` gibt je Kennung genau einmal true zurück, auch über ein Neuladen hinweg. */
+export function createRecordedList(storage: RecordedStorage | null): { claim(sessionId: string): boolean } {
+  const ids = new Set<string>();
+  try {
+    const raw = JSON.parse(storage?.getItem(RECORDED_KEY) ?? '[]') as unknown;
+    if (Array.isArray(raw)) for (const id of raw) if (typeof id === 'string') ids.add(id);
+  } catch {
+    // unlesbar: Die Liste beginnt leer.
+  }
+  return {
+    claim(sessionId) {
+      if (ids.has(sessionId)) return false;
+      ids.add(sessionId);
+      try {
+        storage?.setItem(RECORDED_KEY, JSON.stringify([...ids].slice(-RECORDED_MAX)));
+      } catch {
+        // ohne Speicher gilt die Liste bis zum Neuladen
+      }
+      return true;
+    },
+  };
+}
+
+let recordedList: ReturnType<typeof createRecordedList> | null = null;
+function claimRecording(sessionId: string): boolean {
+  if (!recordedList) {
+    let storage: RecordedStorage | null = null;
+    try {
+      storage = typeof window !== 'undefined' ? window.sessionStorage : null;
+    } catch {
+      storage = null;
+    }
+    recordedList = createRecordedList(storage);
+  }
+  return recordedList.claim(sessionId);
+}
+
 /** Haken im Spieltisch: zeichnet das Ergebnis genau einmal je Partie auf. */
 export function usePassRecorder(options: {
   session: GameSession;
@@ -281,6 +332,7 @@ export function usePassRecorder(options: {
   useEffect(() => {
     if (!result || done.current === session.id || online?.display) return;
     done.current = session.id;
+    if (!claimRecording(session.id)) return;
     const seats = session.config.seats;
     const view = session.view('spectator') as never;
     const scores = seats.map((_, index) => {

@@ -1,7 +1,7 @@
 import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, createPassLock, createPlayerLock, fetchRemote, formatCode, hasPassLock, keysFromCode, putRemote, randomCode, randomPassKey, removePassLock, resetPassLock, revokePlayerLock, revokeRemote, seal, stretchSecret, LockTakenError, type PlayerPass } from '@brett-und-blatt/ui/sync';
 import { renderSVG } from 'uqr';
 import { classAct } from './classes';
-import { aliasFiles, assignAliases, classLockName, mergeChildPasses, pickFreePlayerCode, randomLoginEmoji, randomPin, sanitizeChildPasses, type ChildPass, type ChildPasses, type ParsedChildName } from './classPassesCore';
+import { CHILD_PASSES_MAX, aliasFiles, assignAliases, childPassRoomProblem, classLockName, mergeChildPasses, pickFreePlayerCode, randomLoginEmoji, randomPin, sanitizeChildPasses, type ChildPass, type ChildPasses, type ParsedChildName } from './classPassesCore';
 import { passData, rescueLink } from './classLogin';
 import type { TransferPass } from './passes';
 import { passServer, passSyncSoon } from './playerPass';
@@ -92,13 +92,21 @@ export async function createClassPasses(
   onProgress: (done: number, total: number) => void,
 ): Promise<{ created: ChildPass[]; error?: string }> {
   const created: ChildPass[] = [];
+  // Vor dem ersten Kind: Passen alle Ausweise noch auf diesen Pass? Sonst entstünden am Server Kinder ohne aufbewahrten Ausweis.
+  const noRoom = childPassRoomProblem(loadChildPasses().length, names.length);
+  if (noRoom) return { created, error: noRoom };
   try {
     for (const raw of names) {
       const entry: ParsedChildName = typeof raw === 'string' ? { name: raw } : raw;
+      // Die Liste kann inzwischen gewachsen sein (anderes Gerät, zweiter Reiter).
+      const full = childPassRoomProblem(loadChildPasses().length, 1);
+      if (full) throw new SyncError(`Dieser Pass kann höchstens ${CHILD_PASSES_MAX} Klassenausweise aufbewahren. Die übrigen Kinder wurden nicht angelegt.`);
       // Gleich mit Klassen-Login (#733): Gesicht antippen und vier Emoji statt Spielercode und PIN.
       const child = await setupChildLogin(await createChildPass(classCode, entry));
       created.push(child);
       saveChildPasses(mergeChildPasses(loadChildPasses(), [child]));
+      // Steht der Ausweis wirklich auf dem Gerät? Bei vollem Speicher gäbe es ihn sonst nur bis zum Neuladen.
+      if (!loadChildPasses().some((c) => c.token === child.token)) throw new SyncError(`Der Ausweis von ${child.name} ließ sich auf diesem Gerät nicht speichern (Speicher voll). Bitte die Karten jetzt drucken und aufbewahren, dann Platz schaffen; weitere Kinder wurden nicht angelegt.`);
       onProgress(created.length, names.length);
     }
     return { created };

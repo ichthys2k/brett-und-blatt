@@ -6,14 +6,21 @@
 /** Hart (Handy, nur Umriss) oder rund (starke Geräte), wie im Konzept entschieden. */
 export type Figure3dQuality = 'einfach' | 'schoen';
 
-/** WebGL verfügbar? Sonst bleibt die 2D-Figur. */
+let webglSupport: boolean | undefined;
+
+/** WebGL verfügbar? Sonst bleibt die 2D-Figur. Geprüft wird nur einmal: Jede Probe kostet einen der wenigen WebGL-Kontexte des Browsers. */
 export function canUseWebGL(): boolean {
+  if (webglSupport !== undefined) return webglSupport;
   try {
     const canvas = document.createElement('canvas');
-    return !!(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    webglSupport = !!gl;
+    // Den Probe-Kontext gleich wieder freigeben.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
-    return false;
+    webglSupport = false;
   }
+  return webglSupport;
 }
 
 /** Rund nur mit feinem Zeiger, breitem Fenster und mindestens sechs Kernen; sonst hart. */
