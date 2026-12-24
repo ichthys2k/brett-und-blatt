@@ -1,0 +1,1 @@
+- 3D-Welten: Bei gefangener Maus dreht sich der Blick wieder ohne gedrückte rechte Taste, wenn die Welt ihre Eingaben an die Bühne hängt (Schneegestöber, Sammelfieber, Gipfelhüpfer, Brezelbach 3D, Rumpelpfad, Labor, Spielwiese); ein Klick zählt auch beim Schwenken (`packages/welt3d/src/input/WorldInputManager.ts`).
