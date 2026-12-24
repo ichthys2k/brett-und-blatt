@@ -2,6 +2,7 @@ import { FIGURE_GAITS, DEFAULT_FIGURE, FIGURE_FACES, FIGURE_FX, FIGURE_ITEMS, FI
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { PlayerFigure, clampFigureRate, mountedClip, playedClip, settleTracks, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
+import { FULL_RIM } from '../src/figure/sticker';
 
 describe('Geschwindigkeit (#1585, Stufe B)', () => {
   it('klemmt auf 0,5 bis 2 und nimmt bei Unbrauchbarem 1', () => {
@@ -72,12 +73,14 @@ describe('Spielfigur zeichnen (#1579)', () => {
     expect(figureSvg(spec, { person: false })).not.toContain('data-who="person"');
   });
 
-  it('Sticker-Stil: Stanzrand und Kontur hinter Kind und Tier, mit denselben Gelenken', () => {
+  it('Sticker-Stil: Stanzrand hinter Kind und Tier, mit denselben Gelenken', () => {
     const svg = figureSvg(DEFAULT_FIGURE);
     expect(svg.match(/data-sticker="rand"/g)).toHaveLength(2);
-    expect(svg.match(/data-sticker="kontur"/g)).toHaveLength(2);
-    // Schatten, Rand, Kontur und Zeichnung bewegen sich gemeinsam.
-    for (const bone of ['armL', 'head', 'shinR', 'tail']) expect(svg.match(new RegExp(`data-bone="${bone}"`, 'g'))!.length % 4, bone).toBe(0);
+    // Die Schichten für Schatten und Kontur gibt es nur im vollen Rand.
+    expect(svg.match(/data-sticker="(kontur|schatten)"/g)?.length ?? 0).toBe(FULL_RIM ? 4 : 0);
+    // Alle Schichten und die Zeichnung bewegen sich gemeinsam.
+    const layers = FULL_RIM ? 4 : 2;
+    for (const bone of ['armL', 'head', 'shinR', 'tail']) expect(svg.match(new RegExp(`data-bone="${bone}"`, 'g'))!.length % layers, bone).toBe(0);
     // Ausgeblendetes (Gegenstände, Effekte, Clip-Gesichter) bekommt keinen Rand.
     expect(svg.match(/data-fx="sterne"/g)).toHaveLength(1);
     expect(figureSvg(DEFAULT_FIGURE, { rim: 1.5 })).not.toBe(svg);

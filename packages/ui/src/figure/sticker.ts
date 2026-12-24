@@ -55,13 +55,20 @@ export function silhouette(markup: string, paint: string, extra: number): string
     });
 }
 
-/** Aufkleber: weicher Schatten, weißer Stanzrand, Tuschekontur und obenauf die Zeichnung. `rim` verbreitert den Rand (kleine Anzeigen). */
+/**
+ * Voller Rand: zusätzlich weicher Schatten und eigene Tuschekontur um den weißen Stanzrand. Jede dieser Schichten ist eine
+ * ganze Kopie der Figur, die mitbewegt wird; ohne sie zeichnen ältere Geräte deutlich schneller. `true` stellt den
+ * früheren Rand wieder her.
+ */
+export const FULL_RIM = false;
+
+/** Aufkleber: weißer Stanzrand (im vollen Rand mit Schatten und Tuschekontur) und obenauf die Zeichnung. `rim` verbreitert den Rand (kleine Anzeigen). */
 export function asSticker(rimShape: string, drawing: string, rim = 1, scale = 1): string {
   const white = (20 * rim) / scale;
   return (
-    `<g data-sticker="schatten" transform="translate(3 5)" opacity=".2">${silhouette(rimShape, '#1b1530', white)}</g>` +
+    (FULL_RIM ? `<g data-sticker="schatten" transform="translate(3 5)" opacity=".2">${silhouette(rimShape, '#1b1530', white)}</g>` : '') +
     `<g data-sticker="rand">${silhouette(rimShape, '#fff', white)}</g>` +
-    `<g data-sticker="kontur">${silhouette(rimShape, STICKER_INK, 7 / scale)}</g>` +
+    (FULL_RIM ? `<g data-sticker="kontur">${silhouette(rimShape, STICKER_INK, 7 / scale)}</g>` : '') +
     drawing
   );
 }
