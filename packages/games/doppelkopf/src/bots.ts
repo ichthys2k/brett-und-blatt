@@ -30,6 +30,9 @@ export const dokoBot: BotDefinition<DokoState, DokoMove> = {
     const moves = legalMoves(state, seat);
     if (moves.length === 0) throw new Error('Kein legaler Zug für Doppelkopf-Bot');
     if (moves.length === 1) return moves[0]!;
+    // Sichere Reststiche (#2394) nimmt jede Stufe.
+    const claim = moves.find((m) => m.type === 'claimRest');
+    if (claim) return claim;
     const hand = (state.hands[seat] || []).filter((c) => c !== 'back');
 
     switch (state.phase) {

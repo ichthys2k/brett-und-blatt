@@ -1,5 +1,5 @@
 import { DEFAULT_FIGURE, FIGURE_COLORS, FIGURE_SKIN, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
-import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { KenneyMerged, type KenneyOutline } from '@brett-und-blatt/kenney3d';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   EventFeed,
@@ -125,6 +125,8 @@ const KAMERA_FOV = 55;
 const KEINE_WESEN: readonly never[] = [];
 const KEIN_ZIEL: RefObject<WorldCameraTarget | null> = { current: null };
 const FLACH = () => 0;
+/** Kontur im Aussehen „Sticker“: alles außer Straßen- und Bodenkacheln. */
+const KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 70, matches: (p) => p.kit !== 'city-kit-roads' && p.kit !== 'hexagon-kit' && !/road|floor|ground|planks|grass/.test(p.model) };
 
 /** Höhe des Bodens: in den Nebenwelten (#2258) eben, sonst das Relief. */
 const hoeheBei = (welt: Welt, x: number, z: number): number => (nebenweltAn(x, z) ? 0 : welt.relief.y(x, z));
@@ -429,6 +431,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const vrNah = useMemo(() => (vr.presenting ? vrTeile(nah, sicht.jederBaum) : nah), [nah, vr.presenting, sicht.jederBaum]);
   // Am Handy steht Gepflanztes in eigenen Schichten mit kürzerer Sicht.
   const handy = useMemo(() => (amHandy ? handyTeile([...nah, ...biome.gross]) : null), [amHandy, nah, biome]);
+  // Aussehen „Sticker“: Häuser und Dinge wie beim Bastelbogen mit Tuschekontur (nicht in VR, dort zählt jeder Zeichenaufruf).
+  const kontur = !vr.presenting && document.documentElement.dataset.look === 'sticker' ? KONTUR : undefined;
   const fernWeite = amHandy ? HANDY_FERN : vr.presenting ? SICHT_FERN.vr : SICHT_FERN.bildschirm;
   const gelaendeWeite = useCallback((_x: number, z: number) => (amHandy && z > HANDY_FERN.abZ ? HANDY_FERN.gelaende : sicht.gelaende), [amHandy, sicht.gelaende]);
   const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
@@ -931,7 +935,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
         ))}
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
-        <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} />
+        <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />
         {handy && (
           <>
             <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={HANDY_SICHT.klein} />
@@ -940,7 +944,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           </>
         )}
         <KenneyMerged placements={aueTeile} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
-        {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} />}
+        {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
         <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={amHandy ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={amHandy} />
         <KenneyMerged placements={HAENGE_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <Nebelschwaden />
@@ -970,14 +974,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       )}
       <Suspense fallback={null}>
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
-        {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet hidePerson={ichAnsicht} outline={false} />}
+        {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet hidePerson={ichAnsicht} outline={Boolean(kontur)} />}
         {remotes.filter((r) => naehe.fig.has(r.id)).map((r) => {
           let ref = poseRefs.current.get(r.id);
           if (!ref) {
             ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
             poseRefs.current.set(r.id, ref);
           }
-          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
+          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={Boolean(kontur)} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />

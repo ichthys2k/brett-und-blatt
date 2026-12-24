@@ -15,7 +15,7 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
     {
       id: 'path',
       label: 'Abenteuer',
-      description: 'Im Turm der Eule ist jede Karte eine Rechnung, die du selbst ausrechnest (Klasse 1 bis 6, jede Person wählt ihre). Er wird nicht gespeichert.',
+      description: 'Im Turm der Eule ist jede Karte eine Rechnung, die du selbst ausrechnest (Klasse 1 bis 8, jede Person wählt ihre; ab Klasse 7 Gleichungen). Er wird nicht gespeichert.',
       choices: [
         { value: '', label: 'Weg zum Drachenei' },
         { value: 'tower', label: 'Turm der Eule (Mathe)' },

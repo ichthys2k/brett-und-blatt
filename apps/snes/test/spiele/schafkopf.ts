@@ -1,6 +1,6 @@
 import { gameModule } from '../../../../packages/games/schafkopf/src/index';
 import type { CardId, SchafkopfMove, SchafkopfState } from '../../../../packages/games/schafkopf/src/rules';
-import { type SpielAdapter } from './typen';
+import { ohneRestAnspruch, type SpielAdapter } from './typen';
 
 const SUITS = ['C', 'D', 'H', 'S'];
 
@@ -33,7 +33,7 @@ const PHASE_MAP: Record<string, number> = {
 export const schafkopf: SpielAdapter<SchafkopfState, SchafkopfMove> = {
   nr: 26,
   id: 'schafkopf',
-  modul: gameModule,
+  modul: ohneRestAnspruch(gameModule),
   varianten: [
     {
       name: 'Langes Blatt, 4 Runden',

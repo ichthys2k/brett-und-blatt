@@ -1,0 +1,1 @@
+**23.12.2026 – Turm der Eule für Klasse 7 und 8 (Refs #2184).** Ab Klasse 7 trägt jedes Gegenüber im Turm eine Gleichung: Die Karten formen beide Seiten um, getippt wird die neue Zahl, gelöst ist, wenn x allein steht. Klasse 8 sammelt auch x von beiden Seiten (`packages/abenteuer/src/equation.ts`). Gespeicherte Läufe sind nicht betroffen.

@@ -26,6 +26,8 @@ export function describeMove(_view: SchafkopfState, move: SchafkopfMove): string
       return 'Nicht stoßen';
     case 'play':
       return `${germanCardName(move.card, SUITS)} spielen`;
+    case 'claimRest':
+      return 'Rest beanspruchen';
     case 'nextGame':
       return 'Nächstes Spiel';
   }

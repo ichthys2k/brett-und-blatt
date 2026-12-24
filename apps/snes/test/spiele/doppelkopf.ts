@@ -31,7 +31,7 @@ const PHASE_MAP: Record<string, number> = {
 const dokoModul = {
   ...gameModule,
   legalMoves(state: DokoState, actor: any): DokoMove[] {
-    return gameModule.legalMoves(state, actor).filter((m) => m.type !== 'announce');
+    return gameModule.legalMoves(state, actor).filter((m) => m.type !== 'announce' && m.type !== 'claimRest'); // claimRest: Abkürzung der Web-App (#2394)
   },
 };
 

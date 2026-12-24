@@ -36,6 +36,9 @@ export const schafkopfHeuristicBot: BotDefinition<SchafkopfState, SchafkopfMove>
     const moves = legalMoves(state, seat);
     if (moves.length === 0) throw new Error('Kein legaler Zug für Schafkopf-Bot');
     if (moves.length === 1) return moves[0]!;
+    // Sichere Reststiche (#2394) nimmt jede Stufe.
+    const claim = moves.find((m) => m.type === 'claimRest');
+    if (claim) return claim;
     const hand = (state.hands[seat] || []).filter((c) => c !== 'back');
 
     switch (state.phase) {
@@ -228,6 +231,7 @@ function choosePlay(ctx: BotContext<SchafkopfState, SchafkopfMove, SchafkopfStat
 export const schafkopfBot: BotDefinition<SchafkopfState, SchafkopfMove> = {
   ...schafkopfHeuristicBot,
   chooseMove(ctx) {
+    if (legalMoves(ctx.view, ctx.seat).some((m) => m.type === 'claimRest')) return { type: 'claimRest' };
     if (ctx.level !== 'hard' || ctx.view.phase !== 'play') return schafkopfHeuristicBot.chooseMove(ctx);
     return pimcMove(ctx, {
       heuristic: schafkopfHeuristicBot,

@@ -3,7 +3,13 @@
  * Was die Karte ergibt, zeigt die Oberfläche erst nach der Antwort.
  */
 import {
+  featherOp,
+  featherText,
   foeCheered,
+  hasEquations,
+  standText,
+  standValue,
+  stepFor,
   TOWER_FLOORS,
   TOWER_FOES,
   TOWER_ENERGY,
@@ -29,6 +35,8 @@ const cardKind: Record<TowerCard['op'], { kind: string; text: string; tone: Hand
   sub: { kind: 'Abziehen', text: 'Zieh von der Grummelzahl ab.', tone: 'deed' },
   div: { kind: 'Teilen', text: 'Teile die Grummelzahl.', tone: 'habit' },
   calm: { kind: 'Schutz', text: 'Gibt Gelassenheit gegen den Lärm.', tone: 'stance' },
+  add: { kind: 'Umformen', text: 'Auf beiden Seiten der Gleichung.', tone: 'deed' },
+  addx: { kind: 'x sammeln', text: 'Auf beiden Seiten der Gleichung.', tone: 'habit' },
 };
 
 export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, humanSeats }: BoardProps<TowerView, TowerMove>) {
@@ -67,7 +75,7 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
         {switcher}
         <div className="degg-station">
           <h2>Der Turm der Eule</h2>
-          <p>Jedes Gegenüber trägt für dich eine Grummelzahl. Rechne sie mit deinen Karten auf 0, dann lacht es mit.</p>
+          <p>Jedes Gegenüber trägt für dich eine Grummelzahl. Rechne sie mit deinen Karten auf 0, dann lacht es mit. Ab Klasse 7 ist es eine Gleichung: Forme sie um, bis x allein steht.</p>
           {seat !== null && !phase.done[seat] ? (
             <>
               <p>
@@ -169,10 +177,12 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
 
   const question = (() => {
     if (!pick) return null;
-    if (pick.feather) return pick.amount !== undefined && pick.foe !== undefined ? `${towerNumber(fight.foes[pick.foe]!.numbers[seat!]!)} − ${towerNumber(pick.amount)}` : null;
-    if (!card) return null;
-    if (card.op === 'calm') return card.text;
-    return pick.foe === undefined ? null : `${towerNumber(fight.foes[pick.foe]!.numbers[seat!]!)} ${card.text}`;
+    if (card?.op === 'calm') return `${card.text} = ?`;
+    const rule = pick.feather ? (pick.amount === undefined ? undefined : featherOp(pick.amount)) : card;
+    if (!rule || pick.foe === undefined) return null;
+    const step = stepFor(fight.foes[pick.foe]!.numbers[seat!]!, rule.op, rule.value, me!.grade);
+    if (!step) return null;
+    return hasEquations(me!.grade) ? step.question : `${step.question} = ?`;
   })();
 
   const answer = (text: string) => {
@@ -201,11 +211,8 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
     }),
     ...fight.foes.map((foe, i): StageUnit => {
       const mine = foe.numbers[seat ?? 0]!;
+      const grade = view.players[seat ?? 0]!.grade;
       const done = foeCheered(fight, i);
-      const value = (text: string) => {
-        const [n, d] = text.split('/').map(Number);
-        return n! / (d ?? 1);
-      };
       return {
         id: `foe-${i}`,
         side: 'foe',
@@ -214,8 +221,13 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
         mood: done ? 'won' : 'normal',
         action: 'idle',
         actionKey: 0,
-        bar: { value: value(mine), max: value(foe.starts[seat ?? 0]!), label: mine === '0' ? (done ? 'lacht mit' : 'bei dir auf 0') : `Grummelzahl ${towerNumber(mine)}`, tone: 'grumble' },
-        tags: count > 1 ? foe.numbers.flatMap((n, s) => (s === seat ? [] : [`${name(s)}: ${towerNumber(n)}`])) : [],
+        bar: {
+          value: standValue(mine, grade),
+          max: standValue(foe.starts[seat ?? 0]!, grade),
+          label: mine === '0' ? (done ? 'lacht mit' : 'bei dir gelöst') : hasEquations(grade) ? standText(mine, grade) : `Grummelzahl ${towerNumber(mine)}`,
+          tone: 'grumble',
+        },
+        tags: count > 1 ? foe.numbers.flatMap((n, s) => (s === seat ? [] : [`${name(s)}: ${standText(n, view.players[s]!.grade)}`])) : [],
         note: done ? null : (
           <span title={TOWER_FOES[foe.id].trait}>
             Lärm {foe.noise}
@@ -252,19 +264,19 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
         ? aiming.length > 0
           ? 'Tippe das Gegenüber an, auf das du rechnen willst.'
           : pick.feather && pick.amount === undefined
-            ? 'Wie viel soll die Eulenfeder abziehen?'
+            ? (me && hasEquations(me.grade) ? 'Was soll die Eulenfeder auf beiden Seiten tun?' : 'Wie viel soll die Eulenfeder abziehen?')
             : 'Rechne aus und tippe das Ergebnis ein.'
         : hint?.type === 'ready'
           ? 'Tipp: Runde beenden.'
           : hint?.type === 'feather'
-            ? `Tipp: Eulenfeder mit − ${towerNumber(hint.amount)}.`
+            ? `Tipp: Eulenfeder mit ${featherText(hint.amount)}.`
             : hinted
               ? `Tipp: die Karte ${towerCard(hinted).text}.`
               : last
                 ? last.ok
                   ? `Richtig: ${last.solution}`
                   : `Verrechnet. Richtig ist ${last.solution}.`
-                : `Stockwerk ${view.floor + 1} von ${TOWER_FLOORS.length}, Runde ${fight.round}. Rechne die Grummelzahl auf 0.`;
+                : `Stockwerk ${view.floor + 1} von ${TOWER_FLOORS.length}, Runde ${fight.round}. ${me && hasEquations(me.grade) ? 'Forme um, bis x allein steht.' : 'Rechne die Grummelzahl auf 0.'}`;
 
   const amounts = [...new Set(featherMoves.map((m) => m.amount))];
 
@@ -280,7 +292,7 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
       {switcher}
       {question !== null ? (
         <div className="degg-calc">
-          <TypedAnswer key={question} numeric label={`${question} = ?`} maxLength={12} onSubmit={answer} />
+          <TypedAnswer key={question} numeric label={question} maxLength={12} onSubmit={answer} />
           <button type="button" className="bub-game-button degg-end" onClick={() => setPicked(null)}>
             Zurück
           </button>
@@ -301,7 +313,7 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
                       setPicked({ ...pick, amount, foe: targets.length === 1 ? targets[0] : undefined });
                     }}
                   >
-                    − {towerNumber(amount)}
+                    {featherText(amount)}
                   </button>
                 ))}
               </div>
