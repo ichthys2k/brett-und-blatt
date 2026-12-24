@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { BRETT, PFOSTEN, baueWegweiser, holeSpielWelt, wegZiele, zeigtAuf } from '../src';
+
+const welt = holeSpielWelt();
+
+describe('Wegweiser', () => {
+  const namen = new Set(wegZiele().map((z) => z.id));
+
+  it('kennt jedes genannte Ziel und hängt höchstens fünf Bretter je Pfosten', () => {
+    for (const p of PFOSTEN) {
+      expect(p.ziele.length, p.id).toBeLessThanOrEqual(5);
+      for (const z of p.ziele) expect(namen.has(z), `${p.id}: ${z}`).toBe(true);
+    }
+  });
+
+  it('findet für jeden Pfosten einen freien Stand ohne Laterne oder Baum daneben', () => {
+    for (const p of PFOSTEN) {
+      const stuetze = welt.wegweiser!.find((s) => s.id === `pfosten-${p.id}-0`);
+      expect(stuetze, p.id).toBeDefined();
+      const [x, z] = stuetze!.boden!;
+      for (const t of welt.teile.filter((t) => /lantern|tree/.test(t.model))) expect(Math.hypot(t.pos[0] - x, t.pos[2] - z), `${p.id} ${t.model}`).toBeGreaterThanOrEqual(2.8);
+      expect(welt.kollision.blocked(x, z, 0.1), p.id).toBe(true);
+    }
+  });
+
+  it('hängt das unterste Brett über Kopfhöhe', () => {
+    expect(BRETT.unten - BRETT.hoch / 2).toBeGreaterThan(2);
+  });
+
+  it('zeigt von drinnen nach draußen zum Tor und sonst geradewegs', () => {
+    expect(zeigtAuf(0, -30, { x: -222, z: -170 })[1]).toBeCloseTo(-57.6);
+    expect(zeigtAuf(0, -65, { x: -222, z: -170 })).toEqual([-222, -170]);
+    expect(zeigtAuf(5, 5, { x: -20, z: -20 })).toEqual([-20, -20]);
+  });
+
+  it('bleibt unter dem Dreiecksbudget der VR', () => {
+    const dreiecke = welt.wegweiser!.reduce((n, s) => n + (s.pfeil ? 6 : 2), 0);
+    expect(dreiecke).toBeLessThanOrEqual(1000);
+  });
+});

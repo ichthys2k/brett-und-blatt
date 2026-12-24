@@ -552,7 +552,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const damm = useMemo(() => (plaetze.orte.some((o) => o.id === 'biberdamm') ? dammTeile(dammStufe) : []), [plaetze, dammStufe]);
   const auenOrtRef = useRef<AuenOrtId | null>(null);
   const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
-  const schilder = useMemo(() => [...biome.schilder, ...(mitmachen.gasthof?.schilder ?? [])], [biome, mitmachen.gasthof]);
+  const schilder = useMemo(() => [...biome.schilder, ...(mitmachen.gasthof?.schilder ?? []), ...(welt.wegweiser ?? [])], [biome, mitmachen.gasthof, welt.wegweiser]);
   const abstand = useRef(zoomRef.current);
   const [ichAnsicht, setIchAnsicht] = useState(false);
   const pose = useRef<AvatarPoseRefState>({ pos: [start.x, welt.relief.y(start.x, start.z), start.z], vel: [0, 0, 0], yaw: start.yaw + Math.PI, grounded: true, action: null, clip: 'stehen' });

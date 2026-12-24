@@ -10,6 +10,8 @@ import { baueSchmuck } from './schmuck';
 import { baueFuellung } from './fuellung';
 import { baueHaeuser, baueMarkt, baueMauer, baueStrassen } from './stadt';
 import { buildUmland } from './umland';
+import type { Schild } from './schilder';
+import { baueWegweiser } from './wegweiser';
 import { baueBurg, baueWahrzeichen } from './wahrzeichen';
 
 export interface Welt {
@@ -21,6 +23,8 @@ export interface Welt {
   relief: Relief;
   /** Geht von `(x, z)` um `(dx, dz)`: gleitet an Hindernissen entlang und bleibt vor zu steilen Hängen stehen. */
   gehe(x: number, z: number, dx: number, dz: number, radius: number): [number, number];
+  /** Bretter und Pfosten der Wegweiser (nur in der gespielten Welt). */
+  wegweiser?: readonly Schild[];
   haeuser: number;
   baeume: number;
   /** Tageszeit und Wetter der Stadt aus dem Welt-Editor. */
@@ -190,5 +194,13 @@ let erzeugt: { seed: number | string; radius: number; welt: Welt } | null = null
 export function holeSpielWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   if (erzeugt?.seed !== seed || erzeugt.radius !== radius) erzeugt = { seed, radius, welt: buildWelt(seed, radius) };
   const w = erzeugt.welt;
-  return bearbeiter ? bearbeiter(w) : w;
+  return mitWegweisern(bearbeiter ? bearbeiter(w) : w);
+}
+
+/** Wegweiser erst nach dem Editor: Sie weichen Gebautem aus. Die Pfosten sind fest. */
+function mitWegweisern(w: Welt): Welt {
+  const { schilder, blocker } = baueWegweiser(w, (x, z) => w.relief.y(x, z));
+  const alle = [...w.blocker, ...blocker];
+  const kollision = new Kollision(alle);
+  return { ...w, blocker: alle, kollision, gehe: baueGehe(kollision, w.relief), wegweiser: schilder };
 }

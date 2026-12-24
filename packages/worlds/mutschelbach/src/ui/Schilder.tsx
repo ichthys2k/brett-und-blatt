@@ -1,4 +1,5 @@
 import { useThree } from '@react-three/fiber';
+import { MAP_ICON_PATHS, type MapIconId } from '@brett-und-blatt/hud/light';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { packeRegale, zellGroesse } from '../atlas';
@@ -135,7 +136,62 @@ function fahne(g: CanvasRenderingContext2D, w: number, h: number, farbe: string,
   }
 }
 
+/** Anteil der Brettlänge, den die Spitze einnimmt. */
+const SPITZE = 0.12;
+
+/** Wegweiser-Brett: zugespitzt, Zeichen an der Spitze, dahinter groß der Name. `links`: Wohin die Spitze zeigt. */
+function pfeilBrett(g: CanvasRenderingContext2D, w: number, h: number, farbe: string, text: string, zeichen: MapIconId, links: boolean): void {
+  const s = w * SPITZE;
+  const sticker = stickerLook();
+  g.save();
+  g.beginPath();
+  const punkte: [number, number][] = [[2, h / 2], [s, 2], [w - 2, 2], [w - 2, h - 2], [s, h - 2]];
+  punkte.forEach(([x, y], i) => {
+    const px = links ? x : w - x;
+    if (i === 0) g.moveTo(px, y);
+    else g.lineTo(px, y);
+  });
+  g.closePath();
+  g.fillStyle = sticker ? '#fffdf8' : '#8a5a32';
+  g.fill();
+  g.lineWidth = Math.max(4, h * 0.09);
+  g.lineJoin = 'round';
+  g.strokeStyle = sticker ? '#26211c' : '#2a1c12';
+  g.stroke();
+  g.restore();
+  // Farbfeld mit Zeichen, gleich hinter der Spitze.
+  const k = h * 0.76;
+  const kx = links ? s * 0.75 : w - s * 0.75 - k;
+  abgerundet(g, kx, (h - k) / 2, k, k, k * 0.22);
+  g.fillStyle = farbe;
+  g.fill();
+  g.save();
+  g.translate(kx + k * 0.1, (h - k) / 2 + k * 0.1);
+  g.scale((k * 0.8) / 24, (k * 0.8) / 24);
+  g.fillStyle = '#ffffff';
+  g.fill(new Path2D(MAP_ICON_PATHS[zeichen]));
+  g.restore();
+  const von = links ? kx + k + h * 0.15 : h * 0.2;
+  const bis = links ? w - h * 0.2 : kx - h * 0.15;
+  g.fillStyle = sticker ? '#26211c' : '#fff4d8';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  anpassen(g, text, bis - von, h * 0.58);
+  g.fillText(text, (von + bis) / 2, h * 0.53);
+}
+
+function pfosten(g: CanvasRenderingContext2D, w: number, h: number): void {
+  g.fillStyle = stickerLook() ? '#b9854f' : '#6b4426';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.fillRect(0, 0, w * 0.12, h);
+  g.fillRect(w * 0.88, 0, w * 0.12, h);
+}
+
 function zeichnerFuer(s: Schild): Zeichner {
+  if (s.stil === 'pfosten') return pfosten;
+  const zeichen = s.pfeil;
+  if (zeichen) return (g, w, h, text, sub) => pfeilBrett(g, w, h, s.stil, text, zeichen, sub !== 'rechts');
   if (s.stil === 'banner') return (g, w, h) => fahne(g, w, h, s.sub ?? '#888', s.zeichen);
   const rand = s.stil === 'holz' ? '#e8c27a' : s.stil;
   return (g, w, h, text, sub) => brett(g, w, h, rand, text, sub);
@@ -146,10 +202,11 @@ interface Quelle {
   /** Text der Vorderseite und Rückseite (Wegweiser). */
   vorn: string;
   hinten: string;
+  rueck: Schild;
 }
 
 function schlussel(s: Schild, text: string): string {
-  return `${s.stil}|${text}|${s.sub ?? ''}|${s.zeichen ?? ''}|${s.breite}|${s.hoehe}`;
+  return `${s.stil}|${text}|${s.sub ?? ''}|${s.zeichen ?? ''}|${s.pfeil ?? ''}|${s.breite}|${s.hoehe}`;
 }
 
 function tischSchilder(tische: readonly { o: Ort; name: string }[]): Schild[] {
@@ -163,15 +220,17 @@ function tischSchilder(tische: readonly { o: Ort; name: string }[]): Schild[] {
 /** Baut Atlas und Netz für alle Schilder (und die Tischschilder des Tages). */
 export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], hoeheAn: (x: number, z: number) => number, weitere: readonly Schild[] = [], mitStadt = true): { canvas: HTMLCanvasElement; geo: THREE.BufferGeometry } {
   const alle: Schild[] = [...(mitStadt ? SCHILDER : []), ...tischSchilder(tische), ...weitere];
-  const quellen: Quelle[] = alle.map((schild) => ({ schild, vorn: schild.text, hinten: schild.textRueck ?? schild.text }));
+  // Die Rückseite eines Wegweisers braucht die gespiegelte Spitze, also eine eigene Zelle.
+  const quellen: Quelle[] = alle.map((schild) => ({ schild, vorn: schild.text, hinten: schild.textRueck ?? schild.text, rueck: schild.pfeil ? { ...schild, sub: 'rechts' } : schild }));
   // Zellen deduplizieren: gleiche Schilder teilen sich eine Zelle.
   const zellen = new Map<string, { s: Schild; text: string; w: number; h: number }>();
   const zelleVon = (s: Schild, text: string) => {
     const key = schlussel(s, text);
-    if (!zellen.has(key)) zellen.set(key, { s, text, ...zellGroesse(s.breite, s.hoehe) });
+    if (!zellen.has(key)) zellen.set(key, { s, text, // Wegweiser gibt es viele verschiedene: etwas gröber, damit der Atlas bei 2048 × 2048 bleibt.
+      ...zellGroesse(s.breite, s.hoehe, s.pfeil ? 68 : undefined) });
     return key;
   };
-  const keys = quellen.map((q) => [zelleVon(q.schild, q.vorn), zelleVon(q.schild, q.hinten)] as const);
+  const keys = quellen.map((q) => [zelleVon(q.schild, q.vorn), zelleVon(q.rueck, q.hinten)] as const);
   const liste = [...zellen.entries()];
   const { plaetze, hoehe } = packeRegale(liste.map(([, z]) => ({ w: z.w, h: z.h })), ATLAS_BREITE);
   const H = Math.min(4096, 2 ** Math.ceil(Math.log2(Math.max(64, hoehe))));
@@ -207,7 +266,7 @@ export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], ho
     const rz = -nx;
     const cx = s.x - (rueck ? nx : -nx) * 0.0 + nx * 0.015;
     const cz = s.z + nz * 0.015;
-    const y0 = hoeheAn(s.x, s.z) + s.y;
+    const y0 = hoeheAn(...(s.boden ?? ([s.x, s.z] as const))) + s.y;
     const hw = s.breite / 2;
     const hh = s.hoehe / 2;
     const u0 = (p.x + 1) / ATLAS_BREITE;
@@ -215,13 +274,20 @@ export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], ho
     const v0 = 1 - (p.y + p.h - 1) / H;
     const v1 = 1 - (p.y + 1) / H;
     const base = pos.length / 3;
-    pos.push(cx - rx * hw, y0 - hh, cz - rz * hw, cx + rx * hw, y0 - hh, cz + rz * hw, cx + rx * hw, y0 + hh, cz + rz * hw, cx - rx * hw, y0 + hh, cz - rz * hw);
-    uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    // Eckpunkte in (Breite −1…1, Höhe −1…1); beim Wegweiser ein Fünfeck mit der Spitze vorn links, hinten rechts.
+    const ecken: [number, number][] = s.pfeil
+      ? ([[-1, 0], [-1 + 2 * SPITZE, -1], [1, -1], [1, 1], [-1 + 2 * SPITZE, 1]] as [number, number][]).map(([a, b]) => [rueck ? -a : a, b])
+      : [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    if (s.pfeil && rueck) ecken.reverse();
+    for (const [a, b] of ecken) {
+      pos.push(cx + rx * hw * a, y0 + hh * b, cz + rz * hw * a);
+      uv.push(u0 + ((u1 - u0) * (a + 1)) / 2, v0 + ((v1 - v0) * (b + 1)) / 2);
+    }
+    for (let i = 2; i < ecken.length; i += 1) idx.push(base, base + i - 1, base + i);
   };
   alle.forEach((s, i) => {
     flaeche(s, keys[i]![0], false);
-    flaeche(s, keys[i]![1], true);
+    if (!s.einseitig) flaeche(s, keys[i]![1], true);
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

@@ -6,8 +6,6 @@ import { PORTAL_DEKO, SCHNEEMAENNER } from './portalDeko';
 import { CELL } from './spec';
 import type { Sperre } from './stadt';
 
-/** Standort des Wegweisers am Brunnen (die Schilder stehen in `schilder.ts`). */
-export const WEGWEISER = { x: 7.2, z: 6.2 } as const;
 
 /*
  * Orte der Stadt (Lobby-Umbau, #2161): zwölf Spieltische in der Brettgasse, Portale im Abenteuerviertel, im Forschungslabor
@@ -537,11 +535,6 @@ function baueMarktOrte(b: Bau): void {
   b.from = 'schwarzes-brett';
   for (const s of [-1, 1]) b.put(TOWN, 'pillar-wood', [-5.2, 0, -5.2 + s * 1.2], 0, [CELL * 0.8, CELL * 1.5, CELL * 0.8], true);
   b.put(TOWN, 'wall-wood-block', [-5.2, 1.0, -5.2], 0, [0.3, 1.5, 2.6]);
-
-  // Wegweiser am Brunnen: hoher Pfosten, die vier Arme (Schilder) zeichnet die Bühne.
-  b.from = 'wegweiser';
-  b.put(TOWN, 'pillar-wood', [WEGWEISER.x, 0, WEGWEISER.z], 0, [CELL * 0.7, 4.6, CELL * 0.7], true);
-  b.put('platformer-kit', 'coin-gold', [WEGWEISER.x, 4.6, WEGWEISER.z], 0, 1.3);
 }
 
 function baueKirchviertel(b: Bau): void {

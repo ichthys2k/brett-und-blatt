@@ -29,6 +29,7 @@ export { ALLE_BIOME, BIOME, FERNE_BIOME, GLEIT_ZONE } from './biome/index';
 export { ALBWEG, ALT_GRENZE, FERN_AB, FERN_GEBIET, albwegDistance, begrenze, inFerne } from './ferne';
 export { FernKacheln, fernOrte } from './fernKacheln';
 export * from './schilder';
+export * from './wegweiser';
 export * from './fahnen';
 export * from './atlas';
 export * from './physik';
