@@ -67,6 +67,116 @@ function picture(map: MapSpec, x: number, z: number, size: number): HTMLCanvasEl
   return c;
 }
 
+export interface MapPicture {
+  map: MapSpec;
+  store: ClientStore;
+  controller: Controller;
+  /** Schriftgröße der Ortsnamen in Bildpunkten; 0 = keine Namen. */
+  names: number;
+}
+
+/** Zeichnet die ganze Karte (Ausschnitt der Runde als Quadrat) in `px` × `px` Bildpunkte. */
+export function drawMap(g: CanvasRenderingContext2D, px: number, { map, store, controller, names }: MapPicture): void {
+  const view = store.view;
+  if (!view) return;
+  const area: Area = view.area ?? areaOf(map);
+  const span = areaSize(area);
+  const { x: midX, z: midZ } = area;
+  const k = px / span;
+  const at = (x: number, z: number): [number, number] => [(x - midX + span / 2) * k, (z - midZ + span / 2) * k];
+  const unit = px / 200;
+  const dot = (x: number, z: number, r: number, fill: string, stroke?: string) => {
+    const [cx, cy] = at(x, z);
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fillStyle = fill;
+    g.fill();
+    if (stroke) {
+      g.strokeStyle = stroke;
+      g.lineWidth = Math.max(1, unit * 0.8);
+      g.stroke();
+    }
+  };
+  g.drawImage(picture(map, midX, midZ, span), 0, 0, px, px);
+  if (names) {
+    g.font = `bold ${Math.round(names)}px sans-serif`;
+    g.textAlign = 'center';
+    g.lineJoin = 'round';
+    for (const p of map.places) {
+      const [cx, cy] = at(p.x, p.z);
+      if (cx < 0 || cy < 0 || cx > px || cy > px) continue;
+      const half = g.measureText(p.name).width / 2 + 3;
+      const tx = Math.max(half, Math.min(px - half, cx));
+      g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      g.lineWidth = Math.max(2, unit * 1.2);
+      g.strokeText(p.name, tx, cy + 4);
+      g.fillStyle = '#1d2c40';
+      g.fillText(p.name, tx, cy + 4);
+    }
+  }
+  const circle = (x: number, z: number, r: number, stroke: string, dash: number[]) => {
+    const [cx, cy] = at(x, z);
+    g.beginPath();
+    g.arc(cx, cy, r * k, 0, Math.PI * 2);
+    g.setLineDash(dash);
+    g.lineWidth = Math.max(1.5, unit * 1.2);
+    g.strokeStyle = stroke;
+    g.stroke();
+    g.setLineDash([]);
+  };
+  if (view.phase !== 'flight' && view.phase !== 'lobby') {
+    const [cx, cy] = at(view.storm.x, view.storm.z);
+    g.beginPath();
+    g.rect(0, 0, px, px);
+    g.arc(cx, cy, Math.max(0, view.storm.r * k), 0, Math.PI * 2, true);
+    g.fillStyle = 'rgba(70, 90, 160, 0.35)';
+    g.fill('evenodd');
+    circle(view.storm.x, view.storm.z, view.storm.r, '#3b4fa0', []);
+  }
+  if (view.storm.stage !== 'done') circle(view.storm.next.x, view.storm.next.z, view.storm.next.r, map.relief ? '#1f4fb8' : '#ffffff', [unit * 4, unit * 3]);
+  if (view.phase === 'flight') {
+    g.beginPath();
+    g.moveTo(...at(view.ship.fx, view.ship.fz));
+    g.lineTo(...at(view.ship.tx, view.ship.tz));
+    g.strokeStyle = '#c0334f';
+    g.lineWidth = Math.max(2, unit * 1.6);
+    g.stroke();
+    dot(view.ship.x, view.ship.z, unit * 5, '#d8566b', '#ffffff');
+  }
+  // Mit einer Mütze im Beutel leuchtet das nächste Lagerfeuer groß.
+  const goal = returnMarks(view, store.me)[0];
+  for (const c of map.campfires) dot(c.x, c.z, unit * (goal && c.x === goal.x && c.z === goal.z ? 5 : 2.6), '#ff8c2a', '#7a3d0a');
+  for (const d of view.drops) dot(d.x, d.z, unit * 4, '#d8432f', '#ffffff');
+  for (const b of view.bells) dot(b.x, b.z, unit * 3, '#d4a017', '#5b4300');
+  for (const s of view.sleds) if (s.riders.length === 0) dot(s.x, s.z, unit * 2.8, '#7a4a21', '#ffe9c9');
+  for (const o of view.others) dot(o.x, o.z, unit * 2.8, '#c2562f', '#ffffff');
+  for (const f of view.friends) if (f.state !== 'out') dot(f.x, f.z, unit * (f.state === 'snowed' ? 4.5 : 3), f.state === 'snowed' ? '#e0444a' : FRIEND, '#ffffff');
+  for (const p of view.pings) dot(p.x, p.z, unit * 4.5, p.kind === 'hilfe' ? '#e0444a' : '#2f8fe0', '#ffffff');
+  for (const i of view.items) if (i.type === 'cap') dot(i.x, i.z, unit * 4, '#ffb347', '#7a3d0a');
+  for (const f of view.own) if (f.state !== 'out') dot(f.x, f.z, unit * (f.id === store.me ? 4.5 : f.state === 'snowed' ? 5 : 3.5), f.state === 'snowed' ? '#e0444a' : f.id === store.me ? '#14663a' : '#3fbf6f', '#ffffff');
+  const me = view.own.find((f) => f.id === store.me);
+  if (me && me.state !== 'out') {
+    const [cx, cy] = at(me.x, me.z);
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(cx + Math.sin(controller.yaw) * unit * 11, cy - Math.cos(controller.yaw) * unit * 11);
+    g.strokeStyle = '#14663a';
+    g.lineWidth = Math.max(1.5, unit);
+    g.stroke();
+  }
+  if (controller.target) {
+    const [cx, cy] = at(controller.target.x, controller.target.z);
+    g.strokeStyle = '#1d2c40';
+    g.lineWidth = Math.max(2, unit * 1.4);
+    g.beginPath();
+    g.moveTo(cx - unit * 5, cy - unit * 5);
+    g.lineTo(cx + unit * 5, cy + unit * 5);
+    g.moveTo(cx + unit * 5, cy - unit * 5);
+    g.lineTo(cx - unit * 5, cy + unit * 5);
+    g.stroke();
+  }
+}
+
 export function MapCanvas({ map, store, controller, size, names = false, onPick, label, cursor = null }: { map: MapSpec; store: ClientStore; controller: Controller; size: number; names?: boolean; onPick?: (at: Vec2) => void; label: string; cursor?: Vec2 | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const pointer = useRef(cursor);
@@ -81,100 +191,8 @@ export function MapCanvas({ map, store, controller, size, names = false, onPick,
       const view = store.view;
       const g = canvas?.getContext('2d');
       if (!canvas || !g || !view) return;
-      const px = canvas.width;
-      const k = px / span;
-      const at = (x: number, z: number): [number, number] => [(x - midX + span / 2) * k, (z - midZ + span / 2) * k];
-      const unit = px / 200;
-      const dot = (x: number, z: number, r: number, fill: string, stroke?: string) => {
-        const [cx, cy] = at(x, z);
-        g.beginPath();
-        g.arc(cx, cy, r, 0, Math.PI * 2);
-        g.fillStyle = fill;
-        g.fill();
-        if (stroke) {
-          g.strokeStyle = stroke;
-          g.lineWidth = Math.max(1, unit * 0.8);
-          g.stroke();
-        }
-      };
-      g.drawImage(picture(map, midX, midZ, span), 0, 0, px, px);
-      if (names) {
-        g.font = `bold ${Math.round(px / 40)}px sans-serif`;
-        g.textAlign = 'center';
-        g.lineJoin = 'round';
-        for (const p of map.places) {
-          const [cx, cy] = at(p.x, p.z);
-          if (cx < 0 || cy < 0 || cx > px || cy > px) continue;
-          const half = g.measureText(p.name).width / 2 + 3;
-          const tx = Math.max(half, Math.min(px - half, cx));
-          g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-          g.lineWidth = Math.max(2, unit * 1.2);
-          g.strokeText(p.name, tx, cy + 4);
-          g.fillStyle = '#1d2c40';
-          g.fillText(p.name, tx, cy + 4);
-        }
-      }
-      const circle = (x: number, z: number, r: number, stroke: string, dash: number[]) => {
-        const [cx, cy] = at(x, z);
-        g.beginPath();
-        g.arc(cx, cy, r * k, 0, Math.PI * 2);
-        g.setLineDash(dash);
-        g.lineWidth = Math.max(1.5, unit * 1.2);
-        g.strokeStyle = stroke;
-        g.stroke();
-        g.setLineDash([]);
-      };
-      if (view.phase !== 'flight' && view.phase !== 'lobby') {
-        const [cx, cy] = at(view.storm.x, view.storm.z);
-        g.beginPath();
-        g.rect(0, 0, px, px);
-        g.arc(cx, cy, Math.max(0, view.storm.r * k), 0, Math.PI * 2, true);
-        g.fillStyle = 'rgba(70, 90, 160, 0.35)';
-        g.fill('evenodd');
-        circle(view.storm.x, view.storm.z, view.storm.r, '#3b4fa0', []);
-      }
-      if (view.storm.stage !== 'done') circle(view.storm.next.x, view.storm.next.z, view.storm.next.r, map.relief ? '#1f4fb8' : '#ffffff', [unit * 4, unit * 3]);
-      if (view.phase === 'flight') {
-        g.beginPath();
-        g.moveTo(...at(view.ship.fx, view.ship.fz));
-        g.lineTo(...at(view.ship.tx, view.ship.tz));
-        g.strokeStyle = '#c0334f';
-        g.lineWidth = Math.max(2, unit * 1.6);
-        g.stroke();
-        dot(view.ship.x, view.ship.z, unit * 5, '#d8566b', '#ffffff');
-      }
-      // Mit einer Mütze im Beutel leuchtet das nächste Lagerfeuer groß.
-      const goal = returnMarks(view, store.me)[0];
-      for (const c of map.campfires) dot(c.x, c.z, unit * (goal && c.x === goal.x && c.z === goal.z ? 5 : 2.6), '#ff8c2a', '#7a3d0a');
-      for (const d of view.drops) dot(d.x, d.z, unit * 4, '#d8432f', '#ffffff');
-      for (const b of view.bells) dot(b.x, b.z, unit * 3, '#d4a017', '#5b4300');
-      for (const s of view.sleds) if (s.riders.length === 0) dot(s.x, s.z, unit * 2.8, '#7a4a21', '#ffe9c9');
-      for (const o of view.others) dot(o.x, o.z, unit * 2.8, '#c2562f', '#ffffff');
-      for (const f of view.friends) if (f.state !== 'out') dot(f.x, f.z, unit * (f.state === 'snowed' ? 4.5 : 3), f.state === 'snowed' ? '#e0444a' : FRIEND, '#ffffff');
-      for (const p of view.pings) dot(p.x, p.z, unit * 4.5, p.kind === 'hilfe' ? '#e0444a' : '#2f8fe0', '#ffffff');
-      for (const i of view.items) if (i.type === 'cap') dot(i.x, i.z, unit * 4, '#ffb347', '#7a3d0a');
-      for (const f of view.own) if (f.state !== 'out') dot(f.x, f.z, unit * (f.id === store.me ? 4.5 : f.state === 'snowed' ? 5 : 3.5), f.state === 'snowed' ? '#e0444a' : f.id === store.me ? '#14663a' : '#3fbf6f', '#ffffff');
-      const me = view.own.find((f) => f.id === store.me);
-      if (me && me.state !== 'out') {
-        const [cx, cy] = at(me.x, me.z);
-        g.beginPath();
-        g.moveTo(cx, cy);
-        g.lineTo(cx + Math.sin(controller.yaw) * unit * 11, cy - Math.cos(controller.yaw) * unit * 11);
-        g.strokeStyle = '#14663a';
-        g.lineWidth = Math.max(1.5, unit);
-        g.stroke();
-      }
-      if (controller.target) {
-        const [cx, cy] = at(controller.target.x, controller.target.z);
-        g.strokeStyle = '#1d2c40';
-        g.lineWidth = Math.max(2, unit * 1.4);
-        g.beginPath();
-        g.moveTo(cx - unit * 5, cy - unit * 5);
-        g.lineTo(cx + unit * 5, cy + unit * 5);
-        g.moveTo(cx + unit * 5, cy - unit * 5);
-        g.lineTo(cx - unit * 5, cy + unit * 5);
-        g.stroke();
-      }
+      drawMap(g, canvas.width, { map, store, controller, names: names ? canvas.width / 40 : 0 });
+      const at = (x: number, z: number): [number, number] => [((x - midX) / span + 0.5) * canvas.width, ((z - midZ) / span + 0.5) * canvas.width];
       // Fadenkreuz des Controllers.
       if (pointer.current) {
         const [cx, cy] = at(pointer.current.x, pointer.current.z);

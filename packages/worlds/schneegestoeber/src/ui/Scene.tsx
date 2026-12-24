@@ -1,18 +1,20 @@
 import { figureBlocks, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
-import { AvatarRig3D, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
-import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
+import { AvatarRig3D, ComfortShade, WorldVrBridge, useWorldVrPresenting, useWorldVrWalk, type AvatarPoseRefState, type WorldVrStore, type WorldVrWalkApi } from '@brett-und-blatt/welt3d';
+import { SNOWBALL, THROW_DT, decayVrPulse, launchThrow, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { memo, useEffect, useMemo, useRef, type RefObject } from 'react';
+import { Suspense, lazy, memo, useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
 import { ITEM_TYPES, RARITY_BONUS } from '../items';
 import { SICHT } from '../gelaende';
 import { inPart } from '../bau/teile';
+import { Stand, carriedShade, type StandKind } from '../brille';
 import { areaOf, boxesOf, ceilingAt, firstPart, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
 import { itemHeight } from '../sim';
 import * as T from '../tuning';
 import { Bauten } from './Bauten';
+import type { VrProps, VrRig } from './Brille';
 import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
 import { cutMaterial, type Cut } from './schnitt';
@@ -374,7 +376,7 @@ const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id
     const a = store.actors.get(id);
     const at = spotOf(store, id);
     if (!g) return;
-    g.visible = Boolean(a && at) && a!.state !== 'snowed' && near.current.has(id);
+    g.visible = Boolean(a && at) && !(store.inside && id === store.me) && a!.state !== 'snowed' && near.current.has(id);
     if (!g.visible) return;
     const sled = a!.ride ? store.sleds.get(a!.ride.sled) : undefined;
     g.position.set(at!.x, at!.y, at!.z);
@@ -472,6 +474,8 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
     let p = 0;
     let k = 0;
     for (const { a, at } of list) {
+      // Mit der Brille steckt man selbst in der Figur; nur der Gleitschirm über einem bleibt.
+      const self = store.inside && a.id === store.me;
       world.position.set(at.x, at.y, at.z);
       const sled = a.ride ? store.sleds.get(a.ride.sled) : undefined;
       if (sled) lieOn(map, sled.x, sled.z, sled.yaw, world.quaternion);
@@ -481,13 +485,14 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
       const lean = (a.state === 'up' || a.state === 'snowed') && at.y < heightAt(map, at.x, at.z) + 0.1 ? slopeAt(map, at.x, at.z) : { gx: 0, gz: 0 };
       // Auf dem Schlitten liegt ein größerer Ring um beide; der Mitfahrer braucht keinen eigenen.
       dummy.position.set(sled?.x ?? at.x, at.y + 0.14, sled?.z ?? at.z);
-      dummy.scale.setScalar(sled ? (a.ride!.seat > 0 ? 0.001 : 1.8) : 1);
+      dummy.scale.setScalar(self ? 0.001 : sled ? (a.ride!.seat > 0 ? 0.001 : 1.8) : 1);
       dummy.quaternion.setFromUnitVectors(FORWARD, normal.set(-lean.gx, 1, -lean.gz).normalize());
       dummy.updateMatrix();
       rings.current!.setMatrixAt(r, dummy.matrix);
       rings.current!.setColorAt(r, color.set(a.own ? SQUAD_OWN : SQUAD_OTHER));
       r += 1;
       if (a.state === 'snowed') {
+        if (self) continue;
         for (const [y, radius] of SNOW_BALLS) part(snow.current!, s++, 0, y, 0, radius);
         part(noses.current!, n, 0, 1.9, 0.38, 1, 1, 1, Math.PI / 2);
         for (const [e, x] of [-0.1, 0.1].entries()) part(eyes.current!, n * 2 + e, x, 2, 0.24);
@@ -528,9 +533,10 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
       }
       if (a.state === 'gliding') {
         part(chutes.current!, c, 0, 3.6, 0);
-        for (const [k, x] of [-1, 1].entries()) part(cords.current!, c * 2 + k, x * 0.65, 2.9, 0, 1, 1, 1, 0, x * 0.5);
+        for (const [k, x] of [-1, 1].entries()) part(cords.current!, c * 2 + k, x * 0.65, 2.9, 0, self ? 0.001 : 1, 1, 1, 0, x * 0.5);
         c += 1;
       }
+      if (self) continue;
       if (a.umbrella && a.state === 'up') part(brollies.current!, b++, 0, 1.3, 0.8, 1, 1, 1, Math.PI / 2);
       if (a.flash > 0) part(flashes.current!, f++, 0, 1, 0);
     }
@@ -794,14 +800,15 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
     const me = store.view?.own.find((f) => f.id === store.me);
     const actor = store.actors.get(store.me);
     const gear = controller.launcher();
-    if (!me || !actor || !gear || me.state !== 'up' || store.driving() || controller.frozen) return finish(mesh, 0);
+    const aim = controller.aim();
+    if (!me || !actor || !gear || !aim || me.state !== 'up' || store.driving() || controller.frozen) return finish(mesh, 0);
     const lift = 1000;
     const bonus = 1 + RARITY_BONUS * (gear.rarity - 1);
-    const flight = launchThrow([actor.x, actor.y + T.HAND_HEIGHT + lift, actor.z], { yaw: 0, pitch: controller.aimPitch(), power: 1 }, { ...SNOWBALL, minSpeed: gear.def.minSpeed * bonus, maxSpeed: gear.def.maxSpeed * bonus });
+    const flight = launchThrow([actor.x, actor.y + T.HAND_HEIGHT + lift, actor.z], { yaw: 0, pitch: aim.pitch, power: 1 }, { ...SNOWBALL, minSpeed: gear.def.minSpeed * bonus, maxSpeed: gear.def.maxSpeed * bonus });
     if (!flight) return finish(mesh, 0);
     const flat = -flight.vz;
-    flight.vx = Math.sin(controller.yaw) * flat;
-    flight.vz = -Math.cos(controller.yaw) * flat;
+    flight.vx = Math.sin(aim.yaw) * flat;
+    flight.vz = -Math.cos(aim.yaw) * flat;
     let n = 0;
     const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, top: footOf(map, b) + b.h }));
     const parts = partsNear(map, actor.x, actor.z, 40);
@@ -839,11 +846,93 @@ const CEILING = 5;
 /** So lange (s) bleibt eine Wand nach der letzten Verdeckung ausgeblendet: an Türen und Ecken flackert nichts. */
 const CUT_HOLD = 0.4;
 
-function Camera({ store, controller, map, cut }: { store: ClientStore; controller: Controller; map: MapSpec; cut: Cut }) {
+/** Blickwinkel und Nahgrenze am Bildschirm; mit der Brille rückt sie heran, damit Hände und Tafeln nicht abgeschnitten sind. */
+const FOV = 62;
+const NEAR_PLANE = 0.3;
+const NEAR_PLANE_VR = 0.1;
+/** Als Eule schwebt man mit der Brille so weit (m) hinter und über dem Mitglied. */
+const OWL = [6, 3] as const;
+
+/** Mit der Brille: Man steht als Figur in der Welt. Nichts dreht oder kippt den Blick, nur der Fußpunkt wandert. */
+function useHeadset(store: ClientStore, controller: Controller, map: MapSpec, vr: SnowVr, shade: RefObject<number | null>) {
+  const { walk, rig } = vr;
+  const stand = useMemo(() => new Stand(), []);
+  const pulse = useRef(0);
+  return useMemo(
+    () => ({
+      leave: () => {
+        store.inside = false;
+        stand.reset();
+        walk.walk.reset();
+        rig.feet = rig.shown.current = null;
+        shade.current = 0;
+      },
+      frame: (dt: number, session: XRSession, frame: XRFrame | undefined) => {
+        const settings = { move: 'smooth' as const, turn: vr.loco.turn, vignette: vr.loco.vignette };
+        const me = store.view?.own.find((f) => f.id === store.me);
+        const actor = store.actors.get(store.me);
+        const kind: StandKind = me?.state === 'ship' ? 'ship' : me?.state === 'gliding' ? 'gliding' : me?.state === 'out' ? 'owl' : actor?.ride ? 'sled' : 'ground';
+        const carried = carriedShade(kind, actor?.ride ? (store.sleds.get(actor.ride.sled)?.v ?? 0) : 0);
+        rig.shown.current = rig.feet;
+        rig.shownYaw = rig.yaw;
+        controller.frame(dt, {
+          session: session as never,
+          look: (sample, turn) => {
+            const w = walk.begin({
+              active: true, session: true, settings, dt, xrFrame: frame, feet: rig.feet ?? [0, 0, 0], manualYaw: -turn, canTeleport: false,
+              reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
+              sample: { lookYaw: sample.input.lookYaw, lookDeltaX: sample.input.lookDelta[0], comfortVignette: Math.max(kind === 'ground' ? sample.comfortVignette : 0, carried), teleportAiming: false },
+            });
+            rig.yaw = w.rigYaw;
+            pulse.current = decayVrPulse(pulse.current, dt);
+            shade.current = settings.vignette ? Math.max(w.comfort ?? 0, pulse.current) : 0;
+            return -w.viewYaw;
+          },
+        });
+        store.step(dt);
+        store.inside = me !== undefined && me.state !== 'out';
+        if (!me) return;
+        let at: { x: number; y: number; z: number } = spotOf(store, store.me) ?? me;
+        if (me.state === 'out') {
+          if (!store.actors.has(store.spectate)) controller.nextMate();
+          const mate = store.actors.get(store.spectate) ?? me;
+          const [dx, dz] = rotateY(0, OWL[0], rig.yaw);
+          at = { x: mate.x + dx, y: Math.max(mate.y + OWL[1], heightAt(map, mate.x + dx, mate.z + dz) + 1), z: mate.z + dz };
+        } else store.spectate = store.me;
+        if (stand.step([at.x, at.y, at.z], kind, dt)) pulse.current = 1;
+        rig.feet = stand.at;
+      },
+    }),
+    [store, controller, map, vr.loco.turn, vr.loco.vignette, walk, rig, stand, shade],
+  );
+}
+
+function Camera({ store, controller, map, cut, vr, shade }: { store: ClientStore; controller: Controller; map: MapSpec; cut: Cut; vr: SnowVr; shade: RefObject<number | null> }) {
+  const headset = useHeadset(store, controller, map, vr, shade);
+  const worn = useRef(false);
   const last = useRef(false);
   /** Wie weit die Figur „drinnen“ ist (0..1), Stärke des Schnitts und wann zuletzt etwas im Weg stand. */
   const soft = useRef({ ride: 0, inside: 0, cut: 0, hold: 0, ceiling: 0 });
-  useFrame(({ camera }, dt) => {
+  useFrame(({ camera, gl, size }, dt, frame) => {
+    const session = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const lens = camera as THREE.PerspectiveCamera;
+    if (session) {
+      if (!worn.current) lens.near = NEAR_PLANE_VR;
+      worn.current = true;
+      // three führt die Kamera sonst erst beim Zeichnen nach; so rechnen Gelände, Schilder und Tafeln schon mit diesem Bild.
+      gl.xr.updateCamera(lens);
+      headset.frame(dt, session, frame as XRFrame | undefined);
+      Object.assign(store.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z, cut: 0 });
+      cut.set(0, 0, 0, 0, -1, 0, 1e6);
+      return;
+    }
+    if (worn.current) {
+      worn.current = false;
+      last.current = false;
+      headset.leave();
+      Object.assign(lens, { fov: FOV, near: NEAR_PLANE, aspect: size.width / size.height });
+      lens.updateProjectionMatrix();
+    }
     controller.frame(dt);
     store.step(dt);
     const view = store.view;
@@ -896,26 +985,44 @@ function Camera({ store, controller, map, cut }: { store: ClientStore; controlle
   return null;
 }
 
+/** Was die Szene für die Brille braucht. */
+export interface SnowVr extends Pick<VrProps, 'walk' | 'rig'> {
+  loco: VrLocomotionSettings;
+}
+
+/** Tafeln, Arme und Wurfhand kommen erst mit der Brille. */
+export const loadBrille = () => import('./Brille');
+const Brille = lazy(() => loadBrille().then((m) => ({ default: m.Brille })));
+
 export interface SnowSceneProps extends SceneProps {
+  vr: { store: WorldVrStore; loco: VrLocomotionSettings } & Pick<VrProps, 'hud' | 'arms'>;
   /** Ändert sich mit dem Rahmen (baut die Figurenliste nach). */
   version: number;
   sceneRef?: RefObject<HTMLDivElement | null>;
 }
 
-export const Scene = memo(function Scene({ version, ...props }: SnowSceneProps) {
+export const Scene = memo(function Scene({ version, vr, ...props }: SnowSceneProps) {
   const { map } = props;
+  const presenting = useWorldVrPresenting(vr.store);
+  const walk: WorldVrWalkApi = useWorldVrWalk(vr.store);
+  const rig = useMemo<VrRig>(() => ({ feet: null, yaw: 0, shown: { current: null }, shownYaw: 0 }), []);
+  const shade = useRef<number | null>(0);
+  const { manager } = props.controller;
+  useEffect(() => manager.setConfig({ xrMoveMode: 'smooth', xrTurnMode: vr.loco.turn }), [manager, vr.loco.turn]);
   void version;
   const cut = useMemo(cutMaterial, []);
   useEffect(() => () => cut.material.dispose(), [cut]);
   const seen = props.store.view?.area;
   const area = useMemo<Area>(() => seen ?? areaOf(map), [map, seen?.x, seen?.z, seen?.w, seen?.d]);
   return (
-    <Canvas camera={{ fov: 62, near: 0.3, far: 6000 }} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
+    <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
       <color attach="background" args={['#bcd3e6']} />
       <fog attach="fog" args={['#bcd3e6', 90, 420]} />
       <hemisphereLight args={['#ffffff', '#b4c6d6', 2]} />
       <directionalLight position={[120, 200, 80]} intensity={1.1} />
-      <Camera store={props.store} controller={props.controller} map={map} cut={cut} />
+      <WorldVrBridge store={vr.store} />
+      <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
+      <ComfortShade levelRef={shade} />
       <Terrain map={map} store={props.store} />
       <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
@@ -925,6 +1032,11 @@ export const Scene = memo(function Scene({ version, ...props }: SnowSceneProps) 
       <Airship store={props.store} />
       <Storm key={`${area.x}|${area.z}`} store={props.store} map={map} area={area} />
       <AimPreview store={props.store} controller={props.controller} map={map} />
+      {presenting && (
+        <Suspense fallback={null}>
+          <Brille vr={vr.store} walk={walk} rig={rig} hud={vr.hud} arms={vr.arms} store={props.store} controller={props.controller} map={map} />
+        </Suspense>
+      )}
     </Canvas>
   );
 });

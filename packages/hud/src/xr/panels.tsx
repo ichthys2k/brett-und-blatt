@@ -11,6 +11,8 @@ import { XR_COLORS, fitText, font, roundRect, type Region } from './surface';
 export interface XrInfo {
   goal?: { title: string; lines?: readonly GoalLine[]; note?: string } | null;
   bars?: readonly StatusBar[];
+  /** Kurze Textzeilen unter den Leisten (z. B. der Stand des Teams). */
+  notes?: readonly string[];
   /** Ereignisband wie am Bildschirm; Knöpfe der Zeilen sind mit dem Strahl wählbar. */
   feed?: readonly FeedLine[];
 }
@@ -20,7 +22,7 @@ const INFO_W = 0.5;
 /** Anzahl Zeilen der Anzeige-Tafel (für die Höhe). */
 function infoRows(info: XrInfo): number {
   const feed = (info.feed ?? []).slice(0, 3);
-  return (info.goal ? 1 + (info.goal.lines?.length ?? 0) + (info.goal.note ? 1 : 0) : 0) + (info.bars?.length ?? 0) + feed.length + feed.filter((l) => l.actions?.length).length;
+  return (info.goal ? 1 + (info.goal.lines?.length ?? 0) + (info.goal.note ? 1 : 0) : 0) + (info.bars?.length ?? 0) + (info.notes?.length ?? 0) + feed.length + feed.filter((l) => l.actions?.length).length;
 }
 
 /** Anzeige-Tafel: Ziel, Statusleisten und Ereignisband; Zeilenhöhe = `panel.slotSize`. */
@@ -31,7 +33,7 @@ export function InfoPanel3D({ panel, info }: { panel: HudPanel3DSpec; info: XrIn
   const feed = (info.feed ?? []).slice(0, 3);
   const actions = new Map<string, () => void>();
   feed.forEach((l) => l.actions?.forEach((a, i) => actions.set(`${l.id}:${i}`, a.onPress)));
-  const version = JSON.stringify([info.goal, info.bars, feed.map((l) => [l.id, l.text, l.tone, l.actions?.map((a) => a.label)])]);
+  const version = JSON.stringify([info.goal, info.bars, info.notes, feed.map((l) => [l.id, l.text, l.tone, l.actions?.map((a) => a.label)])]);
   return (
     <HudPanel3D
       panel={panel}
@@ -75,6 +77,7 @@ export function InfoPanel3D({ panel, info }: { panel: HudPanel3DSpec; info: XrIn
           ctx.fill();
           y += rh;
         }
+        for (const n of info.notes ?? []) text(n, rh * 0.42, XR_COLORS.muted);
         for (const l of feed) {
           text(l.text, rh * 0.42, l.tone === 'warning' ? XR_COLORS.selected : l.tone === 'success' ? XR_COLORS.good : XR_COLORS.text);
           if (l.actions?.length) {
