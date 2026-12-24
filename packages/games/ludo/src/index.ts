@@ -1,16 +1,19 @@
-import { generalBots, type GameModule, type OptionSpec } from '@brett-und-blatt/engine';
+import { generalBots, learnOptionSpec, RECHARGE_MIN_ITEMS, type GameModule, type OptionSpec } from '@brett-und-blatt/engine';
 import { ludoBot } from './bots';
 import { meta } from './meta';
 import {
   applyMove,
   currentPlayers,
+  isLegal,
   legalMoves,
   playerView,
   result,
+  sampleHidden,
   setup,
   timeoutMove,
   type LudoMove,
   type LudoState,
+  type LudoView,
 } from './rules';
 import { describeMove } from './describe';
 import { premoves } from './premoves';
@@ -80,9 +83,21 @@ const options: OptionSpec[] = [
     ],
     default: 'on',
   },
+  {
+    id: 'aufgaben',
+    label: 'Aufgaben für einen Wurf',
+    description: 'Wer am Zug ist und eine Aufgabe richtig löst, darf in diesem Zug einmal zusätzlich würfeln. Wähle dazu ein Thema bei „Eigener Lernstoff“, sonst bleibt alles wie immer. Am besten ohne Zugzeit.',
+    choices: [
+      { value: 'off', label: 'Aus' },
+      { value: 'an', label: 'An' },
+    ],
+    default: 'off',
+  },
+  // `customUi`: So zeigt auch die Online-Lobby die Stoffauswahl.
+  { ...learnOptionSpec(['choice'], RECHARGE_MIN_ITEMS), id: 'stoff', when: { aufgaben: ['an'] }, customUi: true },
 ];
 
-export const gameModule: GameModule<LudoState, LudoMove> = {
+export const gameModule: GameModule<LudoState, LudoMove, LudoView> = {
   info: meta,
   options,
   timePresets: {
@@ -93,11 +108,13 @@ export const gameModule: GameModule<LudoState, LudoMove> = {
   setup,
   currentPlayers,
   legalMoves,
+  isLegal,
   applyMove,
   playerView,
+  sampleHidden,
   describeMove,
   premoves,
   result,
   timeoutMove,
-  bots: [ludoBot, ...generalBots<LudoState, LudoMove, LudoState>()],
+  bots: [ludoBot, ...generalBots<LudoState, LudoMove, LudoView>()],
 };

@@ -1,6 +1,6 @@
-import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
+import { RECHARGE_MIN_ITEMS, type GameEvent, type SeatId } from '@brett-und-blatt/engine';
 import type { FigureSpec } from '@brett-und-blatt/engine';
-import { DIE_ROLL_MS, Die3D, FitBox, PlayerFigure, TintFilter, paperPawn, paperSvg, paperUri, tintFilter, useRollCounter, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { ChargeDialog, LearnPicker, DIE_ROLL_MS, Die3D, FitBox, PlayerFigure, TintFilter, paperPawn, paperSvg, paperUri, tintFilter, useRollCounter, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import {
   colorIndex,
@@ -8,7 +8,7 @@ import {
   trackLengthOf,
   type Board as BoardKind,
   type LudoMove,
-  type LudoState,
+  type LudoView,
   type PiecePosition,
 } from '../rules';
 import { cornerColors, cornerOf, geometryOf, type BoardGeometry, type Point } from './geometry';
@@ -478,7 +478,7 @@ function avatarsAllowed(): boolean {
   return !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 }
 
-function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardProps<LudoState, LudoMove>) {
+function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardProps<LudoView, LudoMove>) {
   const board: BoardKind = view.board ?? 'classic';
   const geo = geometryOf(board);
   const colors = cornerColors(view.seats, board);
@@ -502,6 +502,10 @@ function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardPro
   const movablePieces = new Set<number>();
   let hasPassMove = false;
   let canRoll = false;
+  const [learning, setLearning] = useState(false);
+  const own = view.charge?.seats[turn];
+  const myTurn = legalMoves.length > 0;
+  const canLearn = myTurn && !!own && (own.left > 0 || own.current !== null);
 
   for (const m of legalMoves) {
     if (m.type === 'move') movablePieces.add(m.pieceIndex);
@@ -826,6 +830,16 @@ function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardPro
             </button>
           </div>
         )}
+        {canLearn && (
+          <div className="mt-2">
+            <button type="button" className="bub-game-button" onClick={() => setLearning(true)}>
+              Aufgabe für einen Wurf
+            </button>
+          </div>
+        )}
+        {learning && myTurn && view.charge ? (
+          <ChargeDialog charge={view.charge} seat={turn} onMove={onMove} gain={() => '+1 Wurf'} full={view.extra ? 'Den zusätzlichen Wurf hast du: Er kommt nach diesem Zug.' : 'In diesem Zug gibt es keine Aufgabe mehr.'} onClose={() => setLearning(false)} />
+        ) : null}
       </div>
     </FitBox>
   );
@@ -847,7 +861,12 @@ function SeatSymbol({ seat, seats = 4, className = '' }: { seat: SeatId; seats?:
   );
 }
 
-export const gameUi: GameUi<LudoState, LudoMove> = {
+export const gameUi: GameUi<LudoView, LudoMove> = {
+  SetupExtra: ({ options, setOption }) =>
+    options.aufgaben === 'an' ? <LearnPicker options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
+  learning: {
+    report: (view, seat) => (view.charge?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })),
+  },
   companionPieces: true,
   Board,
   SeatSymbol,

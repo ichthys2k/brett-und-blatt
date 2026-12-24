@@ -3,15 +3,15 @@
  * Zielen innen, Figuren in den Spielerfarben, der Würfel in der Mitte, der Becher zum Würfeln. Ziehen = eigene
  * leuchtende Figur antippen (das Ziel ergibt sich aus der Augenzahl). Die eigene Startecke liegt vorn.
  */
-import type { PieceLook, TableAction, TableObject, TableSpec, Zone } from '@brett-und-blatt/engine';
+import { isChargeMove, type PieceLook, type TableAction, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { describeMove } from './describe';
-import { PIECES_PER_PLAYER, colorIndex, startTrackIndex, trackLengthOf, type LudoMove, type LudoState } from './rules';
+import { PIECES_PER_PLAYER, colorIndex, startTrackIndex, trackLengthOf, type LudoMove, type LudoView } from './rules';
 
 const R = 0.2;
 const COLORS: PieceLook['color'][] = ['yellow', 'green', 'red', 'blue', 'purple', 'teal'];
 const CSS = ['#e0b000', '#2e7d32', '#c62828', '#1e5bb8', '#7b2fa8', '#0d8478'];
 
-export function table(view: LudoState, moves: readonly LudoMove[], seat: number | null): TableSpec {
+export function table(view: LudoView, moves: readonly LudoMove[], seat: number | null): TableSpec {
   const board = view.board ?? 'classic';
   const length = trackLengthOf(board);
   const me = seat ?? 0;
@@ -78,6 +78,8 @@ export function table(view: LudoState, moves: readonly LudoMove[], seat: number 
   };
   if (seat !== null)
     moves.forEach((m, i) => {
+      // Aufgaben brauchen ihr eigenes Fenster; das gibt es nur in der 2D-Ansicht.
+      if (isChargeMove(m)) return;
       if (m.type === 'roll') actions.push({ kind: 'roll', path: [{ zone: 'becher', at: 0 }], move: i });
       else if (m.type === 'move') {
         const from = { zone: 'brett', at: where(seat, m.pieceIndex) };
