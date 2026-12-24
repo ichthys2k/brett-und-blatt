@@ -1,0 +1,1 @@
+**25.12.2026 – Frühere Bestwerte bleiben sichtbar:** Rumpelpfad und Sammelfieber zeigen den Wert der früheren Fassung als „Dein alter Bestwert“ (nur gelesen; `apps/web/src/console/rumpelpfad/`, `packages/worlds/sammelfieber/src/ui/WorldStage.tsx`).

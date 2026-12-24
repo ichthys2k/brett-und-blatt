@@ -36,3 +36,5 @@ export const RUMPEL_STARS = 3;
  * 230 m) sind Zeiten der alten Strecke nicht vergleichbar; sie bleiben unter `rumpelpfad` unangetastet liegen.
  */
 export const RUMPEL_BEST_KEY = 'rumpelpfad-2';
+/** Bestzeit der früheren, kürzeren Strecke. Wird nur noch gelesen und angezeigt, nie geändert. */
+export const RUMPEL_OLD_BEST_KEY = 'rumpelpfad';
