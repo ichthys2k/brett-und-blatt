@@ -1861,6 +1861,9 @@ export function SammelWorldView({
 
   // Beste Runde auf diesem Gerät (G3 #1968): nur eigene Sterne, nie eine Liste.
   const { best: bestRound, record: recordRound } = useBestTime('sammelfieber-2');
+  // Runde nach den früheren Regeln: nur noch lesen und anzeigen.
+  const { best: oldRound } = useBestTime('sammelfieber-runde');
+  const oldRoundText = oldRound ? `${oldRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : null;
   const [roundIsBest, setRoundIsBest] = useState(false);
   useEffect(() => {
     if (!done) {
@@ -2054,7 +2057,7 @@ export function SammelWorldView({
                   rows={
                     teams
                       ? [{ label: TEAM_NAMES[0], value: String(hud.scores[0]) }, { label: TEAM_NAMES[1], value: String(hud.scores[1]) }, { label: 'Von dir', value: String(hud.delivered) }]
-                      : [{ label: 'Vorrat', value: String(hud.teamScore) }, { label: 'Von dir', value: String(hud.delivered) }, ...(hud.botScore > 0 ? [{ label: 'Für Sterne', value: String(starPoints) }] : [])]
+                      : [{ label: 'Vorrat', value: String(hud.teamScore) }, { label: 'Von dir', value: String(hud.delivered) }, ...(hud.botScore > 0 ? [{ label: 'Für Sterne', value: String(starPoints) }] : []), ...(oldRoundText ? [{ label: 'Dein alter Bestwert', value: oldRoundText }] : [])]
                   }
                   {...(teams ? {} : { stars: { have: hud.stars, total: STAR_THRESHOLDS.length } })}
                   bestText={!teams && bestRound ? `${bestRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : null}
@@ -2086,6 +2089,7 @@ export function SammelWorldView({
                       ))}
                     </div>
                     <span className="hud-result-note">{teams ? 'Bringt mehr in euren Korb als das andere Team!' : 'Sammelt Mutscheln, bringt sie zum Korb und holt gemeinsam drei Sterne!'}</span>
+                    {!teams && oldRoundText && <span className="hud-result-note">Dein alter Bestwert: {oldRoundText}</span>}
                   </div>
                   <div className="hud-result-actions">
                     {teams && (
