@@ -28,6 +28,7 @@ import {
   findBuildingAtCell,
   gridToWorldCenter,
   isValidBrezel3dEvent,
+  projectBrezel3dMove,
   isValidBrezel3dSnapshot,
   mergeBrezel3dSnapshot,
   meta,
@@ -274,5 +275,17 @@ describe('Klassen-Dorf (#1749)', () => {
     const high = computeClassUnlocks(1000);
     expect(high.size).toBeGreaterThan(low.size);
     for (const id of Object.keys(CLASS_UNLOCK_SCORE)) expect(high.has(id) || !BREZEL3D_CATALOG.some((s) => s.id === id)).toBe(true);
+  });
+});
+
+describe('Stick am gedrehten Tischmodell', () => {
+  it('führt „vor“ bei jeder Vierteldrehung vom Spieler weg', () => {
+    for (let spin = 0; spin < 4; spin += 1) {
+      const local = projectBrezel3dMove([0, 1], 'vrDiorama', 0, spin);
+      // Wie three.js eine Gruppe um die Hochachse dreht.
+      const a = (spin * Math.PI) / 2;
+      expect(local.x * Math.cos(a) + local.z * Math.sin(a)).toBeCloseTo(0);
+      expect(-local.x * Math.sin(a) + local.z * Math.cos(a)).toBeCloseTo(-1);
+    }
   });
 });

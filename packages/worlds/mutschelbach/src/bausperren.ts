@@ -4,6 +4,7 @@
  * der Server die Welt (und damit den Browser-Code) nicht laden soll; `test/bausperren.test.ts` hält sie gleich.
  */
 import { GOLFPARK } from './golf/sperre';
+import { RUEBENACKER } from './ruebenacker/sperre';
 import { TURMPLATZ } from './turm/sperre';
 
 export interface Bausperre {
@@ -47,8 +48,8 @@ export const BAUSPERREN_LISTE: ReadonlyArray<readonly [string, number, number, n
   ['Spielwiese', -33.6, 47.6, 2.5, 2.5],
   ['Bewegungslabor', -27.2, 47.6, 2.5, 2.5],
   ['VR-App', -20.8, 47.6, 2.5, 2.5],
-  ['Bibliothek', -12, 33.6, 2.5, 2.5],
-  ['Rathaus', -11.4, 0, 2.5, 2.5],
+  ['Bibliothek', -22.4, 0, 2.5, 2.5],
+  ['Rathaus', -17.2, 0, 7.4, 7.4],
   ['Turniertafel', 5.2, -5.2, 2.5, 2.5],
   ['Schwarzes Brett', -5.2, -5.2, 2.5, 2.5],
   ['Spiegel', 33, -9.4, 2.5, 2.5],
@@ -68,5 +69,6 @@ export function bauSperren(): Bausperre[] {
     ...[...BAUSPERREN_LISTE, ...PARCOURS_SPERREN].map(([name, x, z, bx, bz]) => ({ x0: x - bx, z0: z - bz, x1: x + bx, z1: z + bz, name })),
     { ...GOLFPARK, name: 'Minigolf-Park', ganz: true },
     { ...TURMPLATZ, name: 'Turmplatz', ganz: true },
+    { ...RUEBENACKER, name: 'Rübenhügel', ganz: true },
   ];
 }

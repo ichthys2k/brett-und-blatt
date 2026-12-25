@@ -1,4 +1,6 @@
+import type { AnimationClip, Group } from 'three';
 import type { PieceType } from './choreo';
+import { buildStickerFigure } from './stickerFigures';
 
 /**
  * Figurensatz des 3D-Schachs (#710). Ein Satz nennt das Modell und welche Bewegungsabläufe (Clips im glTF)
@@ -33,8 +35,10 @@ export function baseOffset(restY: number, lift: number, parentScale: number): nu
 export interface FigureSet {
   id: string;
   name: string;
-  /** Ein Modell für alle Figuren oder eines je Figurenart. */
+  /** Ein Modell für alle Figuren oder eines je Figurenart; leer bei Sätzen mit `build`. */
   model: string | Record<PieceType, string>;
+  /** Baut die Figur im Code statt sie zu laden. */
+  build?: (type: PieceType, white: boolean) => { scene: Group; animations: AnimationClip[] };
   clips: {
     /** Treffer: kurz zucken, bevor das Opfer stürzt. */
     hit?: string;
@@ -71,6 +75,8 @@ export interface FigureSet {
   baseMaterial?: string;
   /** Platzhalter ohne eigene Figurenarten: Kopfbedeckung aus einfachen Körpern unterscheidet sie. */
   hats: boolean;
+  /** In Ruhe schauen beide Seiten zum Betrachter (damit man die Gesichter sieht), nicht zum Gegner. */
+  facesViewer?: boolean;
 }
 
 const fabel = (name: string) => new URL(`./modelle/fabel-${name}.glb`, import.meta.url).href;
@@ -97,8 +103,24 @@ export const FABLE_SET: FigureSet = {
   hats: false,
 };
 
+/** Sticker-Bande: dieselben Figuren wie auf dem flachen Brett, im Code gebaut (`stickerFigures.ts`). */
+export const STICKER_SET: FigureSet = {
+  id: 'sticker',
+  name: 'Sticker-Bande',
+  model: '',
+  build: (type, white) => buildStickerFigure(type, white, { body: white ? '#f0dcae' : '#544d6e', accent: white ? '#e5484d' : '#2fb4a8' }),
+  clips: { idle: 'Idle', walk: 'Walk', jump: 'Jump', attack: 'Punch', hit: 'HitReact', death: 'Death', cheer: 'Yes', sad: 'No' },
+  attackFor: { k: 'Weapon', q: 'Weapon', b: 'Weapon', p: 'Weapon' },
+  height: { p: 0.92, n: 1.12, b: 1.18, r: 1.14, q: 1.28, k: 1.4 },
+  tint: { white: '#fbf0d6', black: '#544d6e' },
+  baseColor: { white: '#f4e7c8', black: '#453f5c' },
+  tintMaterial: [],
+  hats: false,
+  facesViewer: true,
+};
+
 /** Alle Figurensätze des 3D-Schachs nach Kennung. */
-export const FIGURE_SETS: Record<string, FigureSet> = { [FABLE_SET.id]: FABLE_SET };
+export const FIGURE_SETS: Record<string, FigureSet> = { [FABLE_SET.id]: FABLE_SET, [STICKER_SET.id]: STICKER_SET };
 
 /** Figurensatz zu einer Kennung; Unbekanntes (auch die früheren Monster) ergibt die Fabeltiere. */
 export const figureSetById = (id: string | null | undefined): FigureSet => (id && FIGURE_SETS[id]) || FABLE_SET;

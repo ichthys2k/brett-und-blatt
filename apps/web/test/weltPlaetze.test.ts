@@ -55,6 +55,17 @@ describe('Welt-Plätze im Browser (#1850)', () => {
     expect(parseKloetzchenDoc(docTextFromSlotData({ world: 'kloetzchenland', ...on })).modus).toBe('ueberleben');
   });
 
+  it('nimmt Öfen und Werkbankstufen mit (#1802)', () => {
+    const oefen = { '3,9,5': [{ id: 'job1', r: 'br-glas', n: 1, ready: 5000 }] };
+    const data = slotDataFromDocText(serializeKloetzchenDoc({ ...bigDoc(), oefen, werkbaenke: { '1,9,1': 2 } }));
+    if (!data || 'error' in data) throw new Error('kein Platz');
+    const clean = parseWorldSlotData({ world: 'kloetzchenland', ...data });
+    if ('error' in clean) throw new Error(clean.error);
+    const back = parseKloetzchenDoc(docTextFromSlotData(clean));
+    expect(back.oefen).toEqual(oefen);
+    expect(back.werkbaenke).toEqual({ '1,9,1': 2 });
+  });
+
   it('ohne Welt gibt es nichts zu sichern', () => {
     expect(slotDataFromDocText(null)).toBeNull();
     expect(slotDataFromDocText('kaputt')).toBeNull();

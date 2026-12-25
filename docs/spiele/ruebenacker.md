@@ -49,6 +49,15 @@ Kartenstapel hüpft, wenn man ziehen muss; die gezogene Karte dreht sich auf. Da
 
 **Bilder (23.11.2026):** Manifeste `scripts/grafik/manifeste/ruebenacker-acker.json`, `ruebenacker-brett.json` und Karte „Rübe drehen“ in `ruebenacker-karten.json`. Erzeugt über Canva (die Gemini-API hatte kein Guthaben): `generate-image`, dann ein Design nur mit dem Bild anlegen und als PNG (1080 px) exportieren, mit `curl` nach `grafik-roh/<manifest>/<motiv>/v1.png` laden und wie gewohnt mit `uebernehmen.mjs` übernehmen. In der Cloud-Umgebung muss dafür `export-download.canva.com` erlaubt sein.
 
+## In der Welt (Königsgarten in Mutschelbach)
+
+Südöstlich der Stadt bei der Streuobstwiese (Schnellreise „Königsgarten“): der Hügel lebensgroß mit denselben 26 Feldern (`board.ts`), Falltüren über den
+offenen Löchern, Riesenrübe, die sich mit der Scheibe dreht, und Hasen mit Halstuch in der Platzfarbe. Am Kartentisch:
+gegen zwei Bots, zu zweit an einem Gerät oder mit Maulwurf; ziehen über die Knöpfe oder durch Antippen des Hasen. Wer 25 m
+wegläuft, beendet die Partie. Code: `packages/worlds/mutschelbach/src/ruebenacker/` (Lage, Netz, Partie),
+`src/ui/Ruebenacker.tsx` (Bühne, rund zehn Zeichenaufrufe), `src/ui/useRuebenacker.ts` (Zustand und Tafel). Fläche
+`RUEBENACKER` ist in `bausperren.ts` gesperrt. Noch offen: gemeinsam online, Klänge, Spielen in VR.
+
 ## Offen
 
 - Eigene Klänge (Maulwurf, Hasenhüpfer) nach Auswahl durch Cornelius.

@@ -64,6 +64,13 @@ export function settleAwaiting<T extends { item: string; count: number }>(awaiti
   });
 }
 
+/**
+ * Gegenstände, die nie auf dem Boden liegen und nie in die eigene Kiste kommen, sondern immer im Beutel bleiben (#1802):
+ * Beides reist mit dem Pass auch auf Geräte mit älterer App, die Unbekanntes beim Speichern wegwerfen. Der Beutel ist
+ * davor sicher (Zähler im Inventarbuch bleiben erhalten).
+ */
+export const NUR_IM_BEUTEL: readonly string[] = ['brennofen', 'backofen'];
+
 type Entries = Record<string, Drop>;
 
 /** Liest den Zettel; Unlesbares und Unbekanntes fällt weg, nie ein Absturz. */
