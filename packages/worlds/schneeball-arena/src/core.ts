@@ -91,8 +91,8 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
         vis |= team;
         continue;
       }
-      // Im Laternenlicht hilft kein Versteck und keine Verkleidung.
-      if (inLantern(s, team, u.x, u.z)) {
+      // Im Laternenlicht und vor einer feinen Nase hilft kein Versteck und keine Verkleidung.
+      if (inLantern(s, team, u.x, u.z) || sensed(s, team, u)) {
         vis |= team;
         continue;
       }
@@ -117,6 +117,12 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
   for (const t of s.things ?? []) t.vis = t.team | (canSee(rt.map, rt.vision[t.team === 1 ? 1 : 0]!, t.x, t.z) ? 3 - t.team : 0);
 }
 
+/** Spürt jemand aus dem Team diese Figur (nur Figuren und Helfer)? */
+const sensed = (s: ArenaState, team: number, u: Unit): boolean =>
+  (u.sort === 'held' || u.sort === 'helfer') && s.heroes.some((h) => {
+    const r = h.team === team && h.wet <= 0 ? moduleOf(h)?.senses : undefined;
+    return r !== undefined && (h.x - u.x) ** 2 + (h.z - u.z) ** 2 <= r * r;
+  });
 /** Steht die Figur in der Mehlwolke ihres eigenen Teams? */
 const inDust = (s: ArenaState, u: Unit): boolean => s.areas.some((a) => a.kind === 'mehlstaub' && a.team === u.team && Math.hypot(a.x - u.x, a.z - u.z) <= a.r);
 export const sees = (team: number, u: { vis: number }): boolean => (u.vis & team) !== 0;
@@ -163,6 +169,11 @@ export function heroStats(h: Hero): HeroStats & { max: number; guard: number } {
     rate += st.rate ?? 0;
   }
   moduleOf(h)?.stats?.(h, out);
+  // Schneeburg (Benno): weiter werfen und trockener bleiben, für alle im Team.
+  if (hasBuff(h, 'burg')) {
+    out.range += 2;
+    out.guard += buff(h, 'burg');
+  }
   out.every /= (1 + rate / 100) * (1 + buff(h, 'takt'));
   if (hasBuff(h, 'laune')) {
     out.arm *= 1.12;
@@ -288,6 +299,7 @@ export function soak(s: ArenaState, t: Unit, amount: number, src: Unit | null, s
     const h = t as Hero;
     if (HERO_IDS[h.hero] === 'bruno' && h.dry < h.max * 0.4) amt *= 0.75;
     if (s.areas.some((a) => a.kind === 'festung' && a.team === h.team && Math.hypot(a.x - h.x, a.z - h.z) <= a.r)) amt *= 0.5;
+    if (src) amt *= moduleOf(h)?.guardFrom?.(s, h, src) ?? 1;
     h.hurtAt = s.time;
     dropBuff(h, 'pose');
     if (hero) {

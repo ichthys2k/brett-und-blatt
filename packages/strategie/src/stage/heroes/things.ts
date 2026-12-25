@@ -62,3 +62,20 @@ export function riese(b: GeoBuilder): void {
     });
   }
 }
+
+/** Maulwurfshügel: dunkle Erde im Schnee mit kleiner Nase, die herausschaut. */
+export function huegel(b: GeoBuilder): void {
+  const earth = '#8a5f3c';
+  b.lathe([[0, 0.34], [0.2, 0.3], [0.4, 0.14], [0.52, 0.02]], earth, {}, 12);
+  b.ball(0.11, '#ff9fb0', { at: [0, 0.38, 0] }, 7, 5);
+  for (const [x, z, r] of [[0.34, 0.2, 0.1], [-0.3, 0.28, 0.08], [-0.36, -0.2, 0.11], [0.22, -0.34, 0.09]] as const) b.ball(r, '#6f4a2e', { at: [x, 0.08, z] }, 6, 4);
+  b.ring(0.5, 0.035, TEAM, { at: [0, 0.04, 0], rot: [Math.PI / 2, 0, 0] }, 14, 4);
+}
+
+/** Loch eines Gangs: dunkle Öffnung mit Erdrand und Pfosten in Teamfarbe. */
+export function loch(b: GeoBuilder): void {
+  b.tube(0.46, 0.46, 0.03, INK, { at: [0, 0.03, 0] }, 16);
+  b.ring(0.52, 0.11, '#8a5f3c', { at: [0, 0.05, 0], rot: [Math.PI / 2, 0, 0] }, 16, 5);
+  b.tube(0.035, 0.035, 0.5, WOOD, { at: [0.55, 0.25, -0.2] }, 5);
+  b.box(0.28, 0.16, 0.03, TEAM, { at: [0.7, 0.42, -0.2] });
+}

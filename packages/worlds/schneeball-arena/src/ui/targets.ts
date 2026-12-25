@@ -17,7 +17,7 @@ export const KIND = {
 
 /** Arten der Figuren: eine Menge, kein Bereich (neue Figuren stehen hinten in der Liste). */
 let heroKinds: ReadonlySet<number> | null = null;
-export const isHeroKind = (kind: number): boolean => (heroKinds ??= new Set(HERO_IDS.map(kindIndex))).has(kind);
+export const isHeroKind = (kind: number): boolean => (heroKinds ??= new Set([...HERO_IDS.map(kindIndex), kindIndex('bennoturm'), kindIndex('konradoben')])).has(kind);
 
 type Seen = Pick<ActorView, 'id' | 'kind' | 'team' | 'x' | 'z' | 'dry' | 'flags'>;
 

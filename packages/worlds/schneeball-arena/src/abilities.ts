@@ -94,11 +94,12 @@ export function startLeap(h: Hero, to: readonly [number, number], slot: Leap['sl
 const factor = (h: Hero): number => (h.by ? 1 : BOT_TUNE[h.bot].craft);
 /** Zahl der Fähigkeit mit Geschick; Nässe und Trocknen tragen das Handicap der Bots. */
 export function power(h: Hero, slot: number, key: string, rank = h.ranks[slot]!): number {
-  return abilityValue(heroDef(h).abilities[SLOTS[slot]!], key, rank, h.s.craft) * (key === 'langsam' || key === 'flott' || key === 'takt' || key === 'blind' ? 0.01 : key === 'zeit' || key === 'wirr' ? 1 : factor(h));
+  return abilityValue(heroDef(h).abilities[SLOTS[slot]!], key, rank, h.s.craft) * (key === 'langsam' || key === 'flott' || key === 'takt' || key === 'blind' || key === 'tempo' ? 0.01 : key === 'zeit' || key === 'wirr' ? 1 : factor(h));
 }
 
 /** Landung nach einem Sprung: Platscher, Schwung und gegebenenfalls der nächste Sprung. */
 export function land(s: ArenaState, h: Hero, leap: Leap): void {
+  if (leap.hop) return;
   const own = moduleOf(h);
   if (own) return own.land?.(s, h, leap);
   if (leap.slot === 1) return;

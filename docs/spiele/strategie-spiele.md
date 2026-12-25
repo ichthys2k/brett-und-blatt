@@ -80,10 +80,15 @@ Zwei Karten (siehe unten). Die erste: ein verschneiter Marktplatz mit zwei Wegen
 | Schäferin Frieda | Hilfe | Wölfe und Schafe: Schaf schicken (versperrt), Pfiff, Wollknäuel, die ganze Herde |
 | Meta Mühle | Aufbau | Spiel Mühle: Schneefässer werfen von selbst, drei in einer Reihe sind eine Mühle; Fass rücken, Mehlstaub, Zwickmühle |
 | Dora Domino | Falle | Steinreihen, die nacheinander umfallen (jeder weitere macht nasser); Doppelsechs, Anstupsen, Kettenreaktion |
+| Molli Maulwurf | Flink | spürt Versteckte; Abtauchen, Stolperhügel, Gang mit zwei Löchern fürs Team, Überall Hügel |
+| Benno Bauklotz | Baumeister | wirft vom Klötzeturm weiter; Klotzrutsche, Schneeschaufel (räumt Mauern und Fallen), Schneeburg |
+| Minna Minigolf | Weite | Bälle über Bande machen nasser; Windmühlenschlag, Rampe zum Hüpfen, Hole-in-one |
+| Mika Mikado | Weite | ruhige Hand; Stäbchen, die liegen bleiben und bremsen, Aufsammeln, Wackelfrei, Alle 41 |
+| Konrad Kugel | Schutz | wachsende Rollkugel als Deckung (eigene Kugel, nicht die der Gassenkarte); Anrollen, Loslassen, Draufklettern, Lawine |
 
 **Neue Figuren** (seit 25.12.2026) stehen je in einer Datei `packages/worlds/schneeball-arena/src/helden/<id>.ts` (Werte, Texte, Bot, Zeichen, Haken in die Regeln, Vertrag `helden/types.ts`). Dazu: Kennung hinten an `helden/ids.ts` anhängen (nie umsortieren, die Nummern gehen übers Netz), in `helden/index.ts` eintragen, eine 3D-Figur unter `packages/strategie/src/stage/heroes/<id>.ts` mit Eintrag in `figures.ts` und `types.ts`, und Tests in `test/regeln.test.ts`.
 
-**Aufgestellte Dinge** (Schafe, Fässer, Dominosteine) stehen in `ArenaState.things` (`src/things.ts`, Verhalten in `HeroModule.thing`): kein Ziel, nie nass, nur für das eigene Team oder in Sicht im Rahmen, je Figur gedeckelt (3 Schafe plus 5 der Herde, 4 Fässer, 10 Steine), bei der Übergabe gesichert.
+**Aufgestellte Dinge** (Schafe, Fässer, Dominosteine, Hügel, Löcher, Burg, Rampe, Stäbchen, Rollkugel) stehen in `ArenaState.things` (`src/things.ts`, Verhalten in `HeroModule.thing`): kein Ziel, nie nass, nur für das eigene Team oder in Sicht im Rahmen, je Figur gedeckelt (3 Schafe plus 5 der Herde, 4 Fässer, 10 Steine, 3 Hügel, 2 Löcher, 12 Stäbchen, je eine Burg, Rampe und Rollkugel), bei der Übergabe gesichert.
 
 Kleine Helfer („Bäuerchen“) laufen in Wellen über die Wege. Erfahrung hebt die Stufe bis 8, Kekse kaufen Ausrüstung an der Bude (sechs Plätze).
 
@@ -122,6 +127,8 @@ Beide Spiele sind fertig spielbar unter `#/welt/farbenland` und `#/welt/schneeba
 | Schneeball-Arena mit zwölf Figuren (25.12.2026), schwer, je drei zufällige | 1600 | linke Seite 49 %, Ende im Mittel nach 7:04, jede Figur 39 bis 60 % |
 | Schneeball-Arena mit sechzehn Figuren (25.12.2026), schwer, Marktplatz | 800 bis 1600 | linke Seite 49 %, die vier neuen 47 bis 54 %, alle 37 bis 65 % |
 | dasselbe auf „Die große Kugel“ | 800 | die vier neuen 45 bis 59 %; die alten streuen dort schon ohne die neuen von 32 bis 64 % |
+| Schneeball-Arena mit 21 Figuren (25.12.2026), schwer, Marktplatz | 1200 | linke Seite 48 %, die fünf neuen 43 bis 56 %, alle 41 bis 61 % |
+| dasselbe auf „Die große Kugel“ | 1200 | die fünf neuen 47 bis 55 %; ältere außerhalb 40 bis 60 %: Balduin 63 %, Bruno 60 %, Lotte 35 %, Poldi 32 % |
 | Schneeball-Arena, schwer gegen leicht | 40 | schwer gewinnt alle |
 
 Zahlen zum Drehen: `packages/worlds/farbenland/src/data.ts` und `packages/worlds/schneeball-arena/src/tuning.ts`. Rechenzeit je Schritt unter 0,5 ms, Rahmen höchstens etwa 5 KB, Übergabestand höchstens 5,4 KB.

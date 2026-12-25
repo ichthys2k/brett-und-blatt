@@ -21,7 +21,7 @@ function checkGeometry(g: BufferGeometry, budget: number): void {
 }
 
 describe('Figuren der Bühne', () => {
-  it('jede Figur genau einmal', () => expect(new Set(FIGURE_IDS).size).toBe(30));
+  it('jede Figur genau einmal', () => expect(new Set(FIGURE_IDS).size).toBe(44));
   for (const id of FIGURE_IDS) {
     it(`${id}: endlich, im Budget, am Boden, mit Teamfarbe`, () => {
       const g = buildFigure(id);
@@ -29,7 +29,7 @@ describe('Figuren der Bühne', () => {
       const box = g.boundingBox!;
       expect(box.min.y).toBeGreaterThan(-0.12);
       // Kleine aufgestellte Dinge und der Riese der Schneeball-Arena haben eigene Höhen.
-      const own: Partial<Record<string, [number, number]>> = { baeuerchen: [0.8, 1.15], schaf: [0.75, 1.1], fass: [0.9, 1.25], stein: [1.1, 1.4], doppelsechs: [1.6, 1.95], riese: [2.3, 2.9] };
+      const own: Partial<Record<string, [number, number]>> = { baeuerchen: [0.8, 1.15], schaf: [0.75, 1.1], fass: [0.9, 1.25], stein: [1.1, 1.4], doppelsechs: [1.6, 1.95], riese: [2.3, 2.9], huegel: [0.3, 0.6], loch: [0.3, 0.65], klotz: [0.5, 0.75], schneeburg: [1, 1.5], rampe: [0.55, 0.9], stab: [0.15, 0.3], schubkugel: [0.9, 1.2], bennoturm: [2.6, 3.3], konradoben: [2.5, 3.3] };
       const [lo, hi] = own[id] ?? ( figureBudget(id) > 900 ? [1.8, 2.7] : [1.2, 2.2]);
       expect(box.max.y).toBeGreaterThan(lo);
       expect(box.max.y).toBeLessThan(hi);

@@ -28,7 +28,7 @@ function unit<S extends UnitSort>(id: number, team: 0 | 1 | 2, sort: S, kind: Ar
 /* ---------- Aufbau ---------- */
 
 /** Jedes Team soll gemischt sein: fehlende Aufgaben zuerst. */
-const WANT: readonly (readonly HeroRole[])[] = [['Schutz', 'Flink', 'Anführer'], ['Hilfe', 'Weite', 'Tempo'], ['Flink', 'Glück', 'Weite', 'Schabernack', 'Späher', 'Aufbau', 'Falle']];
+const WANT: readonly (readonly HeroRole[])[] = [['Schutz', 'Flink', 'Anführer'], ['Hilfe', 'Weite', 'Tempo'], ['Flink', 'Glück', 'Weite', 'Schabernack', 'Späher', 'Aufbau', 'Falle', 'Baumeister']];
 
 export function fillPicks(taken: readonly HeroId[], count: number, holder: { rng: number }): HeroId[] {
   const team = [...taken];
@@ -573,6 +573,7 @@ function shotStep(s: ArenaState, p: Shot, dt: number): boolean {
   }
   // Würfel und Karten prallen an Hecken ab, Wellen und der Riesenwürfel rollen darüber.
   if (!p.pierce && !lineFree(rt.map, p.x, p.z, p.x, p.z, 0.05)) {
+    if (p.bounce && hero && moduleOf(hero)?.bounce?.(s, p, step)) return p.left > 0;
     fxSplash(s, p.x, p.z, 0.6, p.team, 0);
     emit(s, p.team, [[p.x, p.z]], [FX.stop, p.id, t10(p.x), t10(p.z)]);
     return false;

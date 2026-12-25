@@ -56,7 +56,7 @@ const BELL = HERO_IDS.indexOf('klara');
 const AREA_COLOR: Readonly<Record<ArenaAreaView['kind'], string>> = {
   platscher: '#4fbdf0', konfetti: '#c77bff', wuerfel: '#59c08f', stampfer: '#9fb4d6', mischen: '#a06be0',
   teppich: '#ff9a62', herzregen: '#ff7fa3', spur: '#aee4fb', rutsche: '#8fdcff', festung: '#f2c14e',
-  laterne: '#ffd76a', ausruf: '#ffd76a', banane: '#f7dc4a', ofentuer: '#ff9a3c', mehlsack: '#f4ead2', mutschel: '#e0a24c', mutscheltag: '#e0a24c', schneewirbel: '#cfe8ff', mehlstaub: '#f4ead2',
+  laterne: '#ffd76a', ausruf: '#ffd76a', banane: '#f7dc4a', ofentuer: '#ff9a3c', mehlsack: '#f4ead2', mutschel: '#e0a24c', mutscheltag: '#e0a24c', schneewirbel: '#cfe8ff', mehlstaub: '#f4ead2', erdbeben: '#a87b4a',
 };
 
 /** Warum eine Fähigkeit gerade nicht geht, in Worten; leer, wenn sie geht. */

@@ -135,7 +135,8 @@ function rows(s: ArenaState, team: 1 | 2): ActorRow[] {
     if (hasBuff(h, 'schild') || hasBuff(h, 'festung')) flags |= FLAG_SHIELD;
     if (hasBuff(h, 'langsam') || hasBuff(h, 'wirr')) flags |= FLAG_SLOWED;
     const hidden = h.team !== team && moduleOf(h)?.veiled === true;
-    out.push({ id: h.id, kind: h.kind, team: h.team, x: h.x, z: h.z, yaw: h.yaw, dry: hidden ? 1 : h.dry / h.max, flags, extra: h.level });
+    const look = moduleOf(h)?.look?.(h);
+    out.push({ id: h.id, kind: look ? kindIndex(look) : h.kind, team: h.team, x: h.x, z: h.z, yaw: h.yaw, dry: hidden ? 1 : h.dry / h.max, flags, extra: h.level });
   }
   for (const h of s.helpers) {
     if (!sees(team, h)) continue;
@@ -151,7 +152,10 @@ function rows(s: ArenaState, team: 1 | 2): ActorRow[] {
     if (seen ? c.dry > 0 : known[map.snowmen.length + 2 + i]) out.push({ id: c.id, kind: c.kind, team: 0, x: c.x, z: c.z, yaw: c.yaw, dry: seen ? c.dry / c.max : 1, flags: FLAG_BUILDING | (seen ? (c.act > 0 ? FLAG_ACTING : 0) : FLAG_REMEMBERED), extra: i });
   });
   for (const t of s.things ?? []) {
-    if (sees(team, t)) out.push({ id: t.id, kind: kindIndex(t.kind), team: t.team, x: t.x, z: t.z, yaw: t.yaw, dry: 1, flags: t.mode > 1 ? FLAG_MOVING : 0, extra: 0 });
+    // Die getragene Rollkugel verschwindet, solange ihre Figur oben drauf steht (Teil der Gestalt).
+    if (t.kind === 'schubkugel' && t.mode === 3) continue;
+    // Nur die Rollkugel hat eine Größe (in Prozent).
+    if (sees(team, t)) out.push({ id: t.id, kind: kindIndex(t.kind), team: t.team, x: t.x, z: t.z, yaw: t.yaw, dry: 1, flags: t.mode > 1 ? FLAG_MOVING : 0, extra: t.kind === 'schubkugel' ? t.n : 0 });
   }
   for (const tm of [1, 2] as const) {
     const [x, z] = budeOf(tm);

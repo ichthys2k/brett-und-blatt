@@ -16,6 +16,8 @@ export interface ArenaOptions {
 
 /** So viele Figuren mit eigener Datei standen vor den aufgestellten Dingen in `ARENA_KINDS`. */
 const HEROES_BEFORE_THINGS = 10;
+/** So viele standen vor den Gelände-Dingen und Gestalten. */
+const HEROES_BEFORE_TERRAIN = 15;
 function heroKind(id: (typeof NEW_HERO_IDS)[number]) {
   return { id, radius: 0.5, height: 1.9, bar: 'always' } as const;
 }
@@ -43,12 +45,23 @@ export const ARENA_KINDS = [
   { id: 'stein', radius: 0.3, height: 1, bar: 'never' },
   { id: 'doppelsechs', radius: 0.45, height: 1.4, bar: 'never' },
   { id: 'riese', radius: 0.75, height: 2.6, bar: 'always' },
-  ...NEW_HERO_IDS.slice(HEROES_BEFORE_THINGS).map(heroKind),
+  ...NEW_HERO_IDS.slice(HEROES_BEFORE_THINGS, HEROES_BEFORE_TERRAIN).map(heroKind),
+  // Gelände-Dinge (Etappe 3) und Figuren in anderer Gestalt (auf dem Turm, auf der Kugel).
+  { id: 'huegel', radius: 0.5, height: 0.6, bar: 'never' },
+  { id: 'loch', radius: 0.6, height: 0.3, bar: 'never' },
+  { id: 'klotz', radius: 0.45, height: 0.7, bar: 'never' },
+  { id: 'schneeburg', radius: 3.2, height: 1.2, bar: 'never' },
+  { id: 'rampe', radius: 0.7, height: 0.8, bar: 'never' },
+  { id: 'stab', radius: 0.3, height: 0.3, bar: 'never' },
+  { id: 'schubkugel', radius: 0.5, height: 1.1, bar: 'never' },
+  { id: 'bennoturm', radius: 0.6, height: 3, bar: 'always' },
+  { id: 'konradoben', radius: 0.7, height: 3, bar: 'always' },
+  ...NEW_HERO_IDS.slice(HEROES_BEFORE_TERRAIN).map(heroKind),
 ] as const satisfies readonly { id: string; radius: number; height: number; bar: 'always' | 'hurt' | 'never' }[];
 export type ArenaKindId = (typeof ARENA_KINDS)[number]['id'];
 export const kindIndex = (id: ArenaKindId): number => ARENA_KINDS.findIndex((k) => k.id === id);
 
-export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt', 'schreck', 'takt', 'fruechte', 'geblendet', 'leise', 'pose', 'fest', 'sitzt'] as const;
+export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt', 'schreck', 'takt', 'fruechte', 'geblendet', 'leise', 'pose', 'fest', 'sitzt', 'turm', 'burg', 'bahn', 'obenauf', 'wackelfrei'] as const;
 export type BuffKind = (typeof BUFF_KINDS)[number];
 /** Texte der Zustände fürs HUD. */
 export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
@@ -71,6 +84,11 @@ export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
   pose: 'Pokerface: Schneemann',
   fest: 'Festgehalten: steht',
   sitzt: 'Thronpause',
+  turm: 'Auf dem Klötzeturm: wirft weiter',
+  burg: 'Schneeburg: wirft weiter, bleibt trockener',
+  bahn: 'Eben durch Gang oder Rampe',
+  obenauf: 'Oben auf der Kugel',
+  wackelfrei: 'Wackelfrei: nicht zu schieben',
 };
 
 export interface Buff {
@@ -106,10 +124,10 @@ export interface Unit extends SteerBody {
 }
 
 /** Arten aufgestellter Dinge (Namen wie in `ARENA_KINDS`). */
-export const THING_KINDS = ['schaf', 'fass', 'stein', 'doppelsechs'] as const;
+export const THING_KINDS = ['schaf', 'fass', 'stein', 'doppelsechs', 'huegel', 'loch', 'klotz', 'schneeburg', 'rampe', 'stab', 'schubkugel'] as const;
 export type ThingKind = (typeof THING_KINDS)[number];
 
-/** Schaf, Schneefass oder Dominostein: kein Ziel, nur etwas, das seine Figur aufgestellt hat. */
+/** Schaf, Fass, Stein, Hügel, Loch, Klötze, Burg, Rampe, Stäbchen oder Rollkugel: kein Ziel, nur etwas von einer Figur. */
 export interface Thing {
   id: number;
   kind: ThingKind;
@@ -175,6 +193,8 @@ export interface Leap {
   d: number;
   slot: 0 | 1 | 2 | 3;
   rank: number;
+  /** Hüpfer über eine Rampe: ohne Wirkung beim Landen. */
+  hop?: boolean;
   /** Weitere Sprünge zum Ziel (Dreisprung). */
   left: number;
   gx: number;
@@ -285,13 +305,16 @@ export interface Shot {
   splash: number;
   skill: boolean;
   eff: HitEffect;
+  /** Wie oft der Ball noch abprallen darf, und ob er schon über Bande ging. */
+  bounce?: number;
+  banked?: boolean;
 }
 
-export const AREA_KINDS = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'teppich', 'herzregen', 'spur', 'rutsche', 'festung', 'laterne', 'ausruf', 'banane', 'ofentuer', 'mehlsack', 'mutschel', 'mutscheltag', 'schneewirbel', 'mehlstaub'] as const;
+export const AREA_KINDS = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'teppich', 'herzregen', 'spur', 'rutsche', 'festung', 'laterne', 'ausruf', 'banane', 'ofentuer', 'mehlsack', 'mutschel', 'mutscheltag', 'schneewirbel', 'mehlstaub', 'erdbeben'] as const;
 export type AreaKind = (typeof AREA_KINDS)[number];
 
 /** Angekündigte Flächen, denen man noch ausweichen kann. */
-export const WARN_AREAS: readonly AreaKind[] = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'mehlsack', 'schneewirbel'];
+export const WARN_AREAS: readonly AreaKind[] = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'mehlsack', 'schneewirbel', 'erdbeben'];
 
 export interface Area {
   id: number;

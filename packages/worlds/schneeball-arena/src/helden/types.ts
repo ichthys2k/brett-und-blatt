@@ -1,5 +1,5 @@
 import type { AbilityDef, HeroDef, HeroStatsBase } from '../heroKit';
-import type { Area, AreaKind, ArenaState, Hero, HeroStats, Leap, Shot, Thing } from '../types';
+import type { Area, AreaKind, ArenaKindId, ArenaState, Hero, HeroStats, Leap, Shot, Thing, Unit } from '../types';
 
 /*
  * Vertrag einer Figur mit eigener Datei: Daten, Symbole, Wirkung, Bot und die Haken der stillen Fähigkeit. Alles bis auf
@@ -87,13 +87,23 @@ export interface HeroModule {
   quiet?: readonly SlotIndex[];
   land?: (s: ArenaState, h: Hero, leap: Leap) => void;
   step?: (s: ArenaState, h: Hero, dt: number) => void;
-  stats?: (h: Hero, out: HeroStats) => void;
+  stats?: (h: Hero, out: HeroStats & { guard: number }) => void;
   /** Jemand aus dem Team (auch die Figur selbst) hat eine Fähigkeit eingesetzt. */
   teamCast?: (s: ArenaState, me: Hero, caster: Hero, slot: number) => void;
   /** Anteil (0 bis 1), um den Bremsen und Schieben schwächer wirken. */
   resist?: (h: Hero) => number;
   /** Diese Fähigkeit erfährt das andere Team nicht (kein Ereignis). */
   secret?: readonly SlotIndex[];
+  /** Spürt Gegner in diesem Umkreis (m), auch versteckte. */
+  senses?: number;
+  /** Anteil der Nässe, der bei diesem Werfer ankommt (Schutz von einer Seite). */
+  guardFrom?: (s: ArenaState, me: Hero, src: Unit) => number;
+  /** Gerade so sehen alle die Figur (auf dem Turm, unter der Erde). */
+  look?: (h: Hero) => ArenaKindId | null;
+  /** Der Bot bleibt stehen, wo er ist. */
+  holds?: (s: ArenaState, h: Hero) => boolean;
+  /** Ein eigener Ball trifft auf ein Hindernis; `true`: Er fliegt weiter. `step` = zuletzt geflogene Strecke. */
+  bounce?: (s: ArenaState, shot: Shot, step: number) => boolean;
   /** Die anderen sehen den Stand der Trockenheit nicht. */
   veiled?: boolean;
   areas?: Partial<Record<AreaKind, AreaStep>>;

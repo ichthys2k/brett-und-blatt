@@ -6,6 +6,7 @@ import { ARENA, arenaGame, type ArenaOptions } from '../src/rules';
  * spielt sich der Marktplatz anders als vorher. Neue Felder für andere Karten zählen nicht mit.
  * 25.12.2026 neu aufgenommen: Seit es zwölf Figuren gibt, wählen die Bots andere (mit den ersten sechs: gleiche Ergebnisse auf den Takt).
  * Noch einmal mit sechzehn Figuren (vorher geprüft: Mit den zwölf alten im Topf sind alle Werte unverändert).
+ * Und mit einundzwanzig Figuren (vorher geprüft: Mit den sechzehn alten im Topf sind alle Werte unverändert).
  */
 
 const NEW_KEYS = new Set(['map', 'ball', 'goal']);
@@ -43,10 +44,10 @@ describe('Marktplatz spielt wie festgehalten', () => {
       record({ minutes: 12, bots: 'schwer' }, 'gold-4'),
     ]).toMatchInlineSnapshot(`
       [
-        "41c7bc74 1:schneekraft 6000",
-        "fed4c586 1:schneekraft 9600",
-        "d50d3fe5 1:teamfahne 8024",
-        "5477309b 1:teamfahne 10975",
+        "8196a891 2:schneekraft 6000",
+        "808dd00c 1:schneekraft 9600",
+        "16a2601c 1:teamfahne 6557",
+        "fc91b48d 1:teamfahne 12370",
       ]
     `);
   });
