@@ -133,11 +133,13 @@ export class VrWalk {
    * Nach der Bewegung: Versatz des Bezugsraums, der den Kopf über die neuen Füße setzt. `head` ist die Kopflage dieses
    * Bildes (null, solange keine gemeldet wird). `apply` setzt den Versatz und meldet, ob er wirkte.
    */
-  end(i: { active: boolean; session: boolean; feet: Vec3; rigYaw: number; head: VrAimRay | null }, apply: (offset: VrRigOffset) => boolean): void {
+  end(i: { active: boolean; session: boolean; feet: Vec3; rigYaw: number; head: VrAimRay | null; eyeY?: number }, apply: (offset: VrRigOffset) => boolean): void {
     if (i.active && i.session) {
       if (i.head) {
         this.head = i.head;
-        const off = vrRigOffset(i.feet, [i.head.pos[0], i.head.pos[2]], i.rigYaw);
+        // `eyeY` (Reiten, Sitzen): die Augen liegen auf dieser Höhe, egal ob man wirklich sitzt oder steht.
+        const feet: Vec3 = i.eyeY === undefined ? i.feet : [i.feet[0], i.eyeY - i.head.pos[1], i.feet[2]];
+        const off = vrRigOffset(feet, [i.head.pos[0], i.head.pos[2]], i.rigYaw);
         if (apply(off)) this.rigYaw = i.rigYaw;
       }
     } else {
