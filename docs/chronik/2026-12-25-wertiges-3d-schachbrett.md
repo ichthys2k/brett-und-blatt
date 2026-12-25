@@ -1,0 +1,1 @@
+**25.12.2026 – Wertiges 3D-Schachbrett (Refs #2498).** Das 3D-Schach hat einen gemalten Nussbaumrahmen mit Gold- und Ahorn-Ader und eingelegten Koordinaten auf allen vier Seiten (`packages/tisch3d/src/chessboard.tsx`), lackierte Felder mit Maserung und leichter Spiegelung sowie weiche Schatten unter den Figuren (`packages/schach3d/src/Chess3D.tsx`). Ohne Bilddateien.

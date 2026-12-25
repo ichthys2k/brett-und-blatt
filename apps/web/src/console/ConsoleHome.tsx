@@ -23,6 +23,8 @@ import { ConsoleStartNotices } from './pass/PassAccount';
 import { StadtEinstieg } from './stadt/StadtEinstieg';
 import { recentGameIds } from './recentGames';
 import { useFavoriteKey } from './useFavoriteKey';
+import { useNewsUnseen } from '../lib/useNewsUnseen';
+import './news.css';
 import { useInitialFocus } from './useInitialFocus';
 
 /** Breites Feld „Laufende Partie“ mit Weiterspielen und Verwerfen. */
@@ -67,6 +69,7 @@ export function ConsoleHome() {
   const sticker = look === 'sticker';
   const [snapshot, setSnapshot] = useState(() => storage.loadActive());
   const { favorites, toggle } = useFavorites();
+  const newsUnseen = useNewsUnseen();
   useFavoriteKey(favorites, toggle);
   const resumeInfo = snapshot ? findGame(snapshot.config.gameId) : undefined;
   // Bei laufender Partie liegt der Fokus zuerst auf „Weiterspielen“, sonst auf der zuletzt benutzten Kachel.
@@ -102,6 +105,11 @@ export function ConsoleHome() {
       ]}
     >
       <div ref={ref}>
+        {newsUnseen && (
+          <a className="kns-news-hint" href={paths.news} data-kns-id="start:news">
+            <span className="kns-news-dot">{t('news.badge')}</span> {t('news.hint')}
+          </a>
+        )}
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
         {sticker && (
           <ul className="kns-start-actions">

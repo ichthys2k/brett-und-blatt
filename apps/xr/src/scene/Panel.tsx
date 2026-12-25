@@ -16,7 +16,7 @@ import { Button3D, Sign } from './ui3d';
 import { knockStore } from '../knock';
 import { HEAD_PAD, ROW_GAP, ROW_STEP, BUTTON_H, headHeight, liftAboveTable, seatPageRange } from './panel-layout';
 import { isCardGame } from './cards';
-import { onVibrationChange, setVibration, vibrationEnabled } from '../haptics';
+import { onVibrationChange, pulse, setVibration, vibrationEnabled } from '../haptics';
 import { fanMode, onFanModeChange, setFanMode } from '../hand-fan';
 import { gesturesEnabled, onGesturesChange, setGesturesEnabled } from '../gestures';
 import { onTableLockedChange, setTableLocked, tableLocked } from '../table-grab';
@@ -24,6 +24,7 @@ import { QrPlate } from './QrPlate';
 import { getHandedness, getPosture, isCollapsed, getMoveMode, getTurnMode, goHome, isAmbienceOn, isAutoTidy, isTableTalk, isPerfShown, isVignetteOn, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setAmbience, setAutoTidy, setMoveMode, setPerfShown, setPosture, setTableTalk, setTurnMode, setVignette, setWristMenu } from '../ui-state';
 import { getVolume, onVolumeChange, setVolume } from '../sound';
 import { toyStore } from '../toys';
+import { knockRows } from './knock-rows';
 
 const PAGE = 6;
 // Neben einem 3D-Brett schräg links hinter dem Tisch, dem eigenen Platz zugewandt; ohne Brett
@@ -132,6 +133,11 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       }),
     [],
   );
+  const knock = room ? knockRows(room, you, send) : null;
+  const knockerId = knock ? room!.knocks![0]!.id : null;
+  useEffect(() => {
+    if (knockerId) pulse('select');
+  }, [knockerId]);
   // Während der Partie rückt das Fenster zur Seite, damit Brett oder Spieltafel frei bleiben (#358); nur beim Kartentisch bleibt es mittig.
   const beside = Boolean(game && !game.result && !isCardGame(game.gameId));
   const position = beside ? SIDE_POS : CENTER_POS;
@@ -358,6 +364,12 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       rows.length = 0;
       rows.push([{ label: '▸ Menü aufklappen', press: () => setCollapsed(false) }]);
     } else rows.push([{ label: '▴ Einklappen', press: () => setCollapsed(true) }]);
+  }
+
+  // Anklopfende (#2467): auf jeder Seite und auch eingeklappt ganz oben, mit kurzer Vibration je neuer Person.
+  if (knock) {
+    lines.push(knock.line);
+    rows.unshift(knock.buttons);
   }
 
   const height = headHeight(lines.length);

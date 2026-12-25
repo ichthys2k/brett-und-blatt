@@ -502,6 +502,8 @@ export interface RoomMessage {
    * der Tisch öffentlich ist, `always`, wenn sich hier Fremde begegnen. Fehlt an privaten Tischen. Solche Wünsche lehnt der Server ab.
    */
   noOwnTexts?: 'public' | 'always';
+  /** Optionen mit mitgeliefertem Lernstoff, den der Server selbst eingesetzt hat; sie gehen auch an öffentlichen Tischen. Fehlt, wenn es keine gibt. */
+  officialLearn?: string[];
   /** Klassenstadt: Freitext im Klassenchat ist erlaubt (Schalter `klassenstadt-freitext` an, geschlossener Raum). Fehlt sonst. */
   freitext?: true;
   /** Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung (Schnellsätze, Emotes, Gesten und Chat der anderen entfallen). */

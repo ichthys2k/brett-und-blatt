@@ -49,29 +49,43 @@ export function blockColliders(welt: Pick<Welt, 'relief'> & { blocker: readonly 
   return out;
 }
 
+/** Grundriss `[x0, z0, x1, z1]` eines Quaders oder Netzes. */
+function grundriss(c: WorldStaticColliderSpec): [number, number, number, number] {
+  if (c.kind === 'cuboid') return [c.position[0] - c.half[0], c.position[2] - c.half[2], c.position[0] + c.half[0], c.position[2] + c.half[2]];
+  const r: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+  if (c.kind === 'trimesh') {
+    for (let k = 0; k < c.vertices.length; k += 3) {
+      r[0] = Math.min(r[0], c.vertices[k]!);
+      r[1] = Math.min(r[1], c.vertices[k + 2]!);
+      r[2] = Math.max(r[2], c.vertices[k]!);
+      r[3] = Math.max(r[3], c.vertices[k + 2]!);
+    }
+  }
+  return r;
+}
+
 /** Kantenlänge eines Abschnitts in Metern (Vielfaches von `BODEN_SCHRITT`, damit die Ränder dieselben Messpunkte haben). */
 export const ABSCHNITT = 128;
 
 /**
  * Boden und Blöcke abschnittsweise: Das Höhenfeld eines Abschnitts entsteht erst beim Laden, die Blöcke sind vorab
  * einsortiert (ein Block über eine Grenze steht in beiden Abschnitten). `fern` liefert die Blöcke des fernen Landes, die
- * ebenfalls erst beim Laden entstehen (`fernKacheln.ts`).
+ * ebenfalls erst beim Laden entstehen (`fernKacheln.ts`); die Kacheln entscheiden selbst, wo etwas wächst (auch in den
+ * Übergängen zwischen den Ländern). `weitere` sind fertige Körper wie Dächer (`festigkeit.ts`).
  */
-export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R, fern?: (ix: number, iz: number) => readonly Blocker[]): WorldColliderSections {
+export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R, fern?: (ix: number, iz: number) => readonly Blocker[], weitere: readonly WorldStaticColliderSpec[] = []): WorldColliderSections {
   const bloecke = new Map<string, WorldStaticColliderSpec[]>();
-  blockColliders(welt).forEach((c) => {
-    if (c.kind !== 'cuboid') return;
-    const [x, , z] = c.position;
-    const [hx, , hz] = c.half;
-    for (let ix = Math.floor((x - hx) / ABSCHNITT); ix <= Math.floor((x + hx) / ABSCHNITT); ix += 1) {
-      for (let iz = Math.floor((z - hz) / ABSCHNITT); iz <= Math.floor((z + hz) / ABSCHNITT); iz += 1) {
+  for (const c of [...blockColliders(welt), ...weitere]) {
+    const [x0, z0, x1, z1] = grundriss(c);
+    for (let ix = Math.floor(x0 / ABSCHNITT); ix <= Math.floor(x1 / ABSCHNITT); ix += 1) {
+      for (let iz = Math.floor(z0 / ABSCHNITT); iz <= Math.floor(z1 / ABSCHNITT); iz += 1) {
         const key = `${ix},${iz}`;
         const liste = bloecke.get(key);
         if (liste) liste.push(c);
         else bloecke.set(key, [c]);
       }
     }
-  });
+  }
   const n = ABSCHNITT / BODEN_SCHRITT;
   // Boden nur dort, wo er die Welt berührt.
   const inWelt = (i: number) => i * ABSCHNITT < radius && (i + 1) * ABSCHNITT > -radius;
@@ -84,7 +98,7 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
     at(ix, iz) {
       const nah = bloecke.get(`${ix},${iz}`) ?? [];
       const ferne = FERN_GEBIETE.some((r) => schneidet(r, ix, iz));
-      const weit = ferne ? fern?.(ix, iz) : undefined;
+      const weit = fern?.(ix, iz);
       const fest = weit?.length ? [...nah, ...blockColliders({ relief: welt.relief, blocker: weit }, `fern-${ix},${iz}`)] : nah;
       if (!ferne && (!inWelt(ix) || !inWelt(iz))) return fest;
       const x0 = ix * ABSCHNITT;
