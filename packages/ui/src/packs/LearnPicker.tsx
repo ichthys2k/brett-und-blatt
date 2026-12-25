@@ -2,6 +2,7 @@ import {
   collectionFromStored,
   deriveItems,
   encodeLearnOption,
+  encodeLearnRef,
   learnItemsOf,
   learnOptionSummary,
   LEARN_KIND_LABELS,
@@ -15,28 +16,22 @@ import {
   type LearnItem,
   type LearnKind,
   type LearnMappings,
+  type LearnSource,
 } from '@brett-und-blatt/engine';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayVariant, learnTopics, topicChoiceItems, topicGroup, topicLabel, type CatalogTopic } from './learnTopics';
-import { OwnContentNote, useOwnContentLocked } from './ownContent';
+import { OfficialOnlyNote, useOwnContentLocked } from './ownContent';
 import { LIBRARY_KEY } from './PackPicker';
 
 /*
  * Auswahl eigenen Lernstoffs in Einrichtung und Lobby (Lernen-Hub #793): ein Stapel aus der eigenen Sammlung, aus einem importierten
  * Anki-Paket oder aus den offiziellen Paketen. Die Lernschicht leitet ihn in die Lernart des Spiels ab (z. B. Paare → Auswahlfragen
  * mit Falschantworten aus dem Stapel), gemischt kommt er als Wert der verborgenen Option `lern` in die Partie. Online geht der Wert an
- * den Server; zurück kommt nur die Kurzform (Name und Anzahl), die hier angezeigt wird.
+ * den Server; zurück kommt nur die Kurzform (Name und Anzahl), die hier angezeigt wird. An öffentlichen Tischen stehen nur die
+ * offiziellen Themen zur Wahl, und es geht nur ein Verweis an den Server (`encodeLearnRef`), der den Stoff selbst einsetzt.
  */
 
-/** Eine Sammlung, aus der Stapel gewählt werden können. */
-export interface LearnSource {
-  key: string;
-  /** Überschrift der Gruppe in der Auswahl, z. B. „Anki-Paket: Vokabeln“. */
-  group: string;
-  col: AnkiCollection;
-  /** Gehört die Sammlung zum eigenen Karteikasten? Dann zählt die Partie für den Lernstand (Kennungen `n-…`). */
-  own?: boolean;
-}
+export type { LearnSource };
 
 let extraSources: (() => Promise<LearnSource[]>) | null = null;
 
@@ -203,12 +198,18 @@ export function learnSampleNote(total: number | null, used: number): string | nu
   return `Zufällige Auswahl: ${used} von ${total}. Für eine bestimmte Auswahl einen Unterstapel wählen.`;
 }
 
-/** Auswahl des Lernstoffs; an öffentlichen Tischen steht dort nur ein Hinweis. */
-export function LearnPicker(props: Parameters<typeof LearnPickerForm>[0]) {
-  return useOwnContentLocked() ? <OwnContentNote title="Lernstoff wählen" /> : <LearnPickerForm {...props} />;
+/** So lange zeigt die Auswahl höchstens „wird geladen“, wenn der Server das Thema einsetzt. */
+const SERVER_WAIT_MS = 15_000;
+
+/** Auswahl des Lernstoffs; an öffentlichen Tischen nur aus den mitgelieferten Themen. */
+export function LearnPicker(props: Omit<Parameters<typeof LearnPickerForm>[0], 'officialOnly'>) {
+  const officialOnly = useOwnContentLocked();
+  // Beim Wechsel zwischen öffentlich und privat neu aufbauen: andere Quellen, anderer Weg.
+  return <LearnPickerForm key={officialOnly ? 'offiziell' : 'alle'} {...props} officialOnly={officialOnly} />;
 }
 
 function LearnPickerForm({
+  officialOnly,
   options,
   setOption,
   kind,
@@ -220,6 +221,8 @@ function LearnPickerForm({
 }: {
   /** Ordnet die gemischten Einträge vor dem Kürzen auf die Länge der Option (z. B. volle Kategorien nach vorn). */
   arrange?: (items: LearnItem[]) => LearnItem[];
+  /** Nur mitgelieferte Themen; der Server setzt den Stoff ein. */
+  officialOnly: boolean;
   /** Unter welcher Option der Stoff in die Partie geht (Quiz-Hülle um Spiele mit eigenem `lern`). */
   optionId?: string;
   options: Record<string, string>;
@@ -235,9 +238,9 @@ function LearnPickerForm({
 }) {
   const kinds: readonly LearnKind[] = typeof kind === 'string' ? [kind] : kind;
   const kindsKey = kinds.join(',');
-  const [sources, setSources] = useState<LearnSource[]>(() => ownSource());
+  const [sources, setSources] = useState<LearnSource[]>(() => (officialOnly ? [] : ownSource()));
   useEffect(() => {
-    if (!extraSources) return;
+    if (!extraSources || officialOnly) return;
     let cancelled = false;
     extraSources().then(
       (list) => !cancelled && setSources((prev) => [...prev.filter((s) => s.own), ...list]),
@@ -246,7 +249,7 @@ function LearnPickerForm({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [officialOnly]);
   const [official, setOfficial] = useState<CatalogTopic[]>([]);
   const [officialState, setOfficialState] = useState<'loading' | 'ready' | 'failed'>(() => (catalog ? 'loading' : 'ready'));
   const [round, setRound] = useState(0);
@@ -286,6 +289,14 @@ function LearnPickerForm({
   const choose = (choice: Choice) => {
     const mine = ++request.current;
     setFailedTopic(null);
+    if (officialOnly) {
+      // Die Anzahl der Einträge kennt das Verzeichnis; gemischt und gekürzt wird auf dem Server.
+      setChosenTotal({ name: choice.name, total: choice.count });
+      // Dasselbe Thema noch einmal wird nur neu gemischt; daran ändert sich in der Anzeige nichts.
+      setLoadingTopic(summary && choice.name.startsWith(summary.name) ? null : choice.name);
+      setOption(optionId, encodeLearnRef({ topic: choice.key, kind: choice.kind, display: { images, emojis } }));
+      return;
+    }
     if (!choice.packs || !catalog) {
       setLoadingTopic(null);
       use(choice, choice.items);
@@ -307,6 +318,16 @@ function LearnPickerForm({
       },
     );
   };
+  // Der Server hat das Thema eingesetzt (oder abgelehnt, dann steht seine Meldung in der Lobby).
+  const current = options[optionId];
+  useEffect(() => {
+    if (officialOnly) setLoadingTopic(null);
+  }, [officialOnly, current]);
+  useEffect(() => {
+    if (!officialOnly || !loadingTopic) return;
+    const timer = window.setTimeout(() => setLoadingTopic(null), SERVER_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [officialOnly, loadingTopic]);
   const sampleNote = summary ? learnSampleNote(chosenTotal && chosenTotal.name.startsWith(summary.name) ? chosenTotal.total : null, summary.count) : null;
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
   useEffect(() => {
@@ -322,7 +343,8 @@ function LearnPickerForm({
   }, [choices, officialState]);
   return (
     <fieldset className="space-y-2 rounded-xl border border-line p-3">
-      <legend className="px-1 text-sm">Eigener Lernstoff</legend>
+      <legend className="px-1 text-sm">{officialOnly ? 'Lernstoff' : 'Eigener Lernstoff'}</legend>
+      {officialOnly && <OfficialOnlyNote />}
       {summary && (
         <p className="flex items-center justify-between gap-2 text-sm">
           <span>
@@ -355,7 +377,7 @@ function LearnPickerForm({
       {choices.length > 0 ? (
         <select
           className="min-h-11 w-full rounded-xl border border-line bg-surface px-3"
-          aria-label="Thema mit eigenem Lernstoff wählen"
+          aria-label={officialOnly ? 'Mitgeliefertes Thema wählen' : 'Thema mit eigenem Lernstoff wählen'}
           value=""
           onChange={(event) => {
             const choice = choices.find((c) => c.key === event.target.value);

@@ -110,6 +110,7 @@ import {
   classRoles,
   OpenRoomDirectory,
   SeekingBoard,
+  boardEligible,
   parseBoardMessage,
   type BoardServerMessage,
   type SeekMatch,
@@ -256,6 +257,7 @@ import { kompendium } from './kompendium';
 import { ladeKataloge } from './kataloge';
 import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
+import { officialLearnFor } from './lernpakete';
 import { BuildSite } from './baustelle';
 import { isOperator } from './operator';
 
@@ -404,6 +406,8 @@ interface Env {
   TURN_KEY_API_TOKEN?: string;
   /** Nur zum Ausprobieren am eigenen Rechner (`wrangler dev --var TAVERN_WITHOUT_TURN:1`): öffentliche Taverne ohne TURN (#916). */
   TAVERN_WITHOUT_TURN?: string;
+  /** Ordner `inhalte/` der Web-App (mit Schrägstrich am Ende): von dort liest der Server mitgelieferten Lernstoff für öffentliche Tische. */
+  INHALTE_URL?: string;
   /** Rückschalter (#1671): "0" schaltet die Bauprüfung in Welt-Räumen ab; sonst gilt sie. */
   WELT_PRUEFUNG?: string;
   /** Rückschalter (#1672): "0" schaltet das Halten und Nachliefern des Weltstands im Raum ab. */
@@ -2615,6 +2619,7 @@ export class GameRoom extends DurableObject<Env> {
       botBudgetMs: BOT_BUDGET_MS,
       botPauseMs: BOT_PAUSE_MS,
       randomSeed,
+      officialLearn: officialLearnFor(this.env.INHALTE_URL),
       send: (id, message) => this.send(id, message),
       close: (id) => {
         try {
@@ -2786,14 +2791,17 @@ async function boardOwnerId(token: string): Promise<string> {
   return `b${Array.from(new Uint8Array(digest).slice(0, 6), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Das Brett kennt nur Spiele, die der Server online anbietet und die mindestens zwei spielen können. */
+/**
+ * Das Brett kennt nur Spiele, die der Server online anbietet, die mindestens zwei spielen können und die ohne privaten Tisch gehen
+ * (`boardEligible`): Eine Gruppe vom Brett spielt unter Fremden.
+ */
 function boardDeps(room: (code: string) => { gameId: string } | undefined, keepAway: (owner: string) => boolean) {
   const asGame = (m: (typeof onlineGames)[number]) => ({ id: m.info.id, min: m.info.players.min, max: m.info.players.max });
   // Die Fassungen „Mit Fragen“ sind spielbar, stehen aber nicht eigens in der Auswahl des Bretts.
-  const playable = () => onlineGames.filter((m) => m.info.players.max >= 2 && !m.info.learn?.derived).map(asGame);
+  const playable = () => onlineGames.filter((m) => boardEligible(m.info) && !m.info.learn?.derived).map(asGame);
   return {
     now: () => Date.now(),
-    game: (id: string) => onlineGames.filter((m) => m.info.players.max >= 2 && m.info.id === id).map(asGame)[0],
+    game: (id: string) => onlineGames.filter((m) => boardEligible(m.info) && m.info.id === id).map(asGame)[0],
     games: playable,
     room,
     random: () => Math.random(),

@@ -22,6 +22,8 @@ export * from './hints';
 export * from './gameNotetypes';
 export * from './gameConverters';
 export * from './learnItems';
+export * from './learnRef';
+export * from './learnTopics';
 export * from '../sentence';
 export * from './contentPacks';
 export * from './sheetOverrides';

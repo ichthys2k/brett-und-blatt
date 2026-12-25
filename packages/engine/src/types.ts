@@ -192,6 +192,11 @@ export interface OptionSpec {
    * (`own-words.ts`). Für eigene Texte und für Einstellungen, mit denen andere getippte Antworten sehen.
    */
   privateOnly?: true;
+  /**
+   * Lernstoff-Option (`learnOptionSpec`): Statt des Stoffs nimmt der Raum auch einen Verweis auf ein mitgeliefertes Thema an
+   * (`decodeLearnRef`) und setzt den Stoff dann selbst ein. Nur so gesetzte Werte gehen trotz `privateOnly` an öffentlichen Tischen.
+   */
+  officialLearn?: true;
   /** Eingabefeld „eines je Zeile“ (`own-words.ts`): Einrichtung und Lobby zeigen dafür ein Textfeld. */
   words?: { min: number; hint: string; count: (value: string) => number };
   /** Gilt nur für diesen einen Start: Neustart und Revanche auf diesem Gerät lassen den Wert weg (z. B. ein fortgesetzter Stand). */
