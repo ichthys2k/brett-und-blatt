@@ -54,6 +54,7 @@ export {
   type WorldVrStore,
 } from './xr/WorldVr';
 export { WorldVrArms, type VrForearm, type WorldVrArmsProps } from './xr/WorldVrArms';
+export { XrBubbles, type XrBubblesProps } from './xr/XrBubbles';
 export { useVrLocomotionSettings } from './vrSettings';
 export { ComfortShade } from './camera/ComfortShade';
 export { WorldVrFollow, WorldVrWalkScene, useWorldVrWalk, type WorldVrWalkApi, type WorldVrWalkSceneProps, type WorldVrWalkState } from './xr/WorldVrWalk';
