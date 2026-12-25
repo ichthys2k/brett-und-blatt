@@ -6,6 +6,8 @@ import { aloft, blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear,
 import { findWay, standable, wayOut } from './nav';
 import { SLEDS, headingOf, isDriver, ridePlan, sledOf } from './schlitten';
 import { canReach, gliderFrom, glideRange, itemHeight, stepRound, teamOf } from './sim';
+import { VORRAT_BALLS, VORRAT_REACH } from './modi';
+import { pileFor, thawTarget } from './modi-bot';
 import * as T from './tuning';
 import type { BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Sled, Vec2 } from './types';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
@@ -512,7 +514,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   if (me.state === 'snowed') {
     // In der Arena geht es von selbst weiter.
-    if (arena) return {};
+    if (arena && view.mode !== 'frost') return {};
     const helper = [...mates, ...view.friends].filter((m) => m.state === 'up').sort((a, b) => dist(me, a) - dist(me, b))[0];
     return helper && dist(me, helper) > 1.5 ? { move: walk(view, mind, me, helper) } : {};
   }
@@ -541,10 +543,13 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   if (me.using && near > 20 && inside) return {};
 
   // Eingeschneite Mitglieder auftauen.
-  const fallen = arena ? undefined : [...mates, ...view.friends].filter((m) => m.state === 'snowed' && dist(me, m) < 80).sort((a, b) => dist(me, a) - dist(me, b))[0];
+  const frost = view.mode === 'frost';
+  const fallen = frost ? thawTarget(view, me) : arena ? undefined : [...mates, ...view.friends].filter((m) => m.state === 'snowed' && dist(me, m) < 80).sort((a, b) => dist(me, a) - dist(me, b))[0];
   if (fallen) mind.ride = null;
-  if (fallen && near > 8 && !sled) {
-    if (dist(me, fallen) <= T.THAW_REACH - 0.3 && Math.abs(me.y - fallen.y) < 1.4) return { ...out, thaw: true };
+  // „Einfrieren und Auftauen“: Wer schon da ist, taut auch unter Beschuss weiter.
+  const reached = fallen !== undefined && dist(me, fallen) <= T.THAW_REACH - 0.3 && Math.abs(me.y - fallen.y) < 1.4;
+  if (fallen && !sled && (near > (frost ? 6 : 8) || (frost && reached))) {
+    if (reached) return { ...out, thaw: true };
     return { ...out, move: walk(view, mind, me, fallen), look: foe ? yawTo(me, foe) : yawTo(me, fallen) };
   }
 
@@ -596,6 +601,11 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   // In der Arena stehen überall Häuser und Mauern: Wer außer Wurfweite ist, wird über die Wegsuche angelaufen, nicht geradeaus.
   if (!goal && arena && foe && armed && near > tune.range * 0.8) goal = { x: foe.x, z: foe.z, y: foe.y };
+  // Schneeballvorrat: Leer (oder ohne Gegenüber in der Nähe nicht voll) geht es zum nächsten Haufen.
+  if (view.mode === 'vorrat' && (me.balls === 0 || (me.balls < VORRAT_BALLS && near > 22))) {
+    goal = pileFor(me, foe);
+    if (dist(me, goal) <= VORRAT_REACH - 0.6) return out;
+  }
 
   if (!goal) {
     if (fire) {
@@ -621,7 +631,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     }
   }
 
-  if (!goal && me.balls < (near < 45 ? 3 : 8) && near > (view.storm.step >= tightFromOf(view.map, view.mode) ? T.PACK_NEAR_TIGHT : T.PACK_NEAR)) return { ...out, pack: true };
+  if (view.mode !== 'vorrat' && !goal && me.balls < (near < 45 ? 3 : 8) && near > (view.storm.step >= tightFromOf(view.map, view.mode) ? T.PACK_NEAR_TIGHT : T.PACK_NEAR)) return { ...out, pack: true };
 
   if (!goal) {
     const leader = arena ? undefined : view.own.find((f) => f.state === 'up');
@@ -676,6 +686,8 @@ function follow(mind: BotMind, me: Point, sled: Sled | undefined, tick: number):
 export function botInput(view: SquadView, mind: BotMind): FigureInput {
   const me = view.own.find((f) => f.id === mind.id);
   if (!me || me.state === 'out' || me.state === 'gliding' || view.phase === 'lobby') return {};
+  // Pause zwischen zwei Durchgängen.
+  if (view.arena?.freeze?.pause) return {};
   if (me.state === 'ship') {
     const spot = landingSpot(view, mind);
     const k = view.phaseT / T.modeTune(view.mode).flight;

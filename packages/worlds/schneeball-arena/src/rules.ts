@@ -10,3 +10,6 @@ export { buyItem, nextBuy, sellItem, spendAuto, spendPoint } from './shop';
 export { createArena, flagsOf, snowOf, tickArena } from './sim';
 export * from './game';
 export * from './view';
+export * from './maps';
+export * from './events';
+export { BALL_RULES, ballAt, ballLightness, ballRadius, ballTarget, type Ball } from './ball';

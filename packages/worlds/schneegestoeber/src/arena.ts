@@ -1,6 +1,8 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { ITEMS, ITEM_TYPES, foundCount, type Rarity } from './items';
+import { freezeLeft, freezeView, type FreezeView } from './frost';
 import type { ArenaSpots } from './map';
+import { VORRAT_BALLS } from './modi';
 import * as T from './tuning';
 import type { Figure, GroundItem, RoundState } from './types';
 
@@ -38,12 +40,12 @@ function itemFor(rng: Rng, spot: ArenaSpots['loot'][number], id: number): Ground
 }
 
 /** Ein Startpunkt je Figur: Teams stehen sich in Nord und Süd gegenüber, sonst alle möglichst weit auseinander. */
-function startSpots(s: RoundState): Spot[] {
+export function startSpots(s: RoundState, swap = false): Spot[] {
   const rng = Rng.fromSeed(s.seed, 'startpunkte');
   const free = rng.shuffle([...spotsOf(s).spawns]);
   if (s.squadSize > 1) {
     free.sort((a, b) => a.z - b.z);
-    const flip = rng.chance(0.5);
+    const flip = rng.chance(0.5) !== swap;
     const [north, south] = [free.slice(0, free.length / 2), free.slice(free.length / 2).reverse()];
     const seen = new Map<number, number>();
     return s.figures.map((f) => {
@@ -64,7 +66,7 @@ function startSpots(s: RoundState): Spot[] {
   return out;
 }
 
-function stand(f: Figure, p: Spot, y: number): void {
+export function stand(f: Figure, p: Spot, y: number): void {
   delete f.motion;
   delete f.duck;
   delete f.pose;
@@ -80,8 +82,13 @@ export function startArena(s: RoundState, floor: (x: number, z: number) => numbe
     f.score = 0;
     f.guardT = 0;
   });
-  const rng = Rng.fromSeed(s.seed, 'loot');
-  for (const spot of spotsOf(s).loot) s.items.push(itemFor(rng, spot, s.nextId++));
+  if (s.mode === 'vorrat') for (const f of s.figures) f.balls = VORRAT_BALLS;
+  else layLoot(s, Rng.fromSeed(s.seed, 'loot'));
+}
+
+/** Legt auf jeden Fundplatz etwas Neues. */
+export function layLoot(s: RoundState, rng: Rng): void {
+  s.items = spotsOf(s).loot.map((spot) => itemFor(rng, spot, s.nextId++));
 }
 
 /** Prallt ein Schneeball an dieser Figur gerade ab? */
@@ -106,7 +113,7 @@ function backAt(s: RoundState, f: Figure): Spot {
   });
 }
 
-function refill(s: RoundState): void {
+export function refill(s: RoundState): void {
   if (s.tick % Math.round(T.ARENA_REFILL_SECONDS * T.TICK_HZ) !== 0) return;
   const empty = spotsOf(s).loot.filter((l) => !s.items.some((i) => Math.hypot(i.x - l.x, i.z - l.z) < 0.6 && Math.abs((i.y ?? l.y) - l.y) < 1) && !s.figures.some((f) => f.state === 'up' && Math.hypot(f.x - l.x, f.z - l.z) < 4));
   if (empty.length > 0) roll(s, (rng) => s.items.push(itemFor(rng, empty[rng.int(empty.length)]!, s.nextId++)));
@@ -127,10 +134,11 @@ export function arenaStep(s: RoundState, floor: (x: number, z: number) => number
     if (f.snowT > 1e-9) continue;
     const p = backAt(s, f);
     stand(f, p, floor(p.x, p.z));
+    if (s.mode === 'vorrat') f.balls = VORRAT_BALLS;
     f.guardT = T.ARENA_GUARD_SECONDS;
     s.stats.returns += 1;
   }
-  refill(s);
+  if (s.mode !== 'vorrat') refill(s);
   if (s.phaseT < T.ARENA_SECONDS - 1e-9) return;
   const board = s.squads.map((q) => ({ q, ...scoreOf(s.figures, q.id) })).sort((a, b) => b.score - a.score || b.hits - a.hits || a.q.id - b.q.id);
   // Gleich viele Punkte und Treffer teilen sich den Platz.
@@ -151,10 +159,13 @@ export interface ArenaView {
   left: number;
   /** Nach Punkten sortiert. */
   board: ArenaBoardRow[];
+  /** Nur „Einfrieren und Auftauen“: Durchgänge und wer noch warm ist; `left` gilt dann für den Durchgang. */
+  freeze?: FreezeView;
 }
 
 /** Was alle sehen dürfen: Restzeit und Punktestand. */
 export const arenaView = (s: RoundState): ArenaView => ({
-  left: s.phase === 'over' ? 0 : s.phase === 'play' ? Math.ceil(T.ARENA_SECONDS * clamp01(1 - s.phaseT / T.ARENA_SECONDS)) : T.ARENA_SECONDS,
+  ...(s.freeze ? { freeze: freezeView(s) } : {}),
+  left: s.phase === 'over' ? 0 : s.freeze ? freezeLeft(s) : s.phase === 'play' ? Math.ceil(T.ARENA_SECONDS * clamp01(1 - s.phaseT / T.ARENA_SECONDS)) : T.ARENA_SECONDS,
   board: s.squads.map((q) => ({ squad: q.id, score: scoreOf(s.figures, q.id).score, by: s.figures.filter((f) => f.squad === q.id && f.by).map((f) => f.by) })).sort((a, b) => b.score - a.score || a.squad - b.squad),
 });

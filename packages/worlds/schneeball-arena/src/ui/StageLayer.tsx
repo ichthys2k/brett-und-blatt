@@ -2,9 +2,10 @@ import { FLAG_WET, type PingKind } from '@brett-und-blatt/strategie/light';
 import { StratStage } from '@brett-und-blatt/strategie/stage';
 import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 
-import { ARENA } from '../arena';
+import { MAPS, type MapId } from '../maps';
 import { ARENA_ACTOR_KINDS } from '../view';
-import { ARENA_GLOWS, ARENA_SCENERY } from './scenery';
+import { Ball } from './Ball';
+import { lookOf } from './scenery';
 import type { ArenaSession } from './session';
 import { Snowfall } from './Snowfall';
 import { KIND } from './targets';
@@ -13,10 +14,12 @@ import { KIND } from './targets';
 
 const START = { x: -30, z: 0, dist: 19 };
 
-const Stage = memo(function Stage({ session, team }: { session: ArenaSession; team: 1 | 2 }) {
+const Stage = memo(function Stage({ session, team, mapId }: { session: ArenaSession; team: 1 | 2; mapId: MapId }) {
+  const { layout } = MAPS[mapId];
+  const look = lookOf(mapId);
   return (
     <StratStage
-      size={ARENA.size}
+      size={layout.size}
       cell={1}
       kinds={ARENA_ACTOR_KINDS}
       book={session.book}
@@ -24,10 +27,10 @@ const Stage = memo(function Stage({ session, team }: { session: ArenaSession; te
       live={session.live}
       myTeam={team}
       theme="schnee"
-      scenery={ARENA_SCENERY}
-      glows={ARENA_GLOWS}
-      water={ARENA.water}
-      floor={ARENA.floor}
+      scenery={look.scenery}
+      glows={look.glows}
+      water={layout.water}
+      floor={layout.floor}
       start={START}
       minDist={12}
       maxDist={30}
@@ -36,6 +39,7 @@ const Stage = memo(function Stage({ session, team }: { session: ArenaSession; te
       onTick={session.tick}
     >
       <Snowfall session={session} />
+      {MAPS[mapId].event && <Ball session={session} />}
     </StratStage>
   );
 });
@@ -43,6 +47,7 @@ const Stage = memo(function Stage({ session, team }: { session: ArenaSession; te
 export interface StageLayerProps {
   session: ArenaSession;
   team: 1 | 2;
+  mapId: MapId;
   /** Nächster Klick setzt dieses Zeichen. */
   pingArm: PingKind | null;
   onPinged: () => void;
@@ -52,7 +57,7 @@ export interface StageLayerProps {
   onDevice: (d: 'maus' | 'finger') => void;
 }
 
-export function StageLayer({ session, team, pingArm, onPinged, advance, onAdvanced, onStall, onDevice }: StageLayerProps) {
+export function StageLayer({ session, team, mapId, pingArm, onPinged, advance, onAdvanced, onStall, onDevice }: StageLayerProps) {
   const root = useRef<HTMLDivElement>(null);
   const right = useRef<number | null>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
@@ -213,7 +218,7 @@ export function StageLayer({ session, team, pingArm, onPinged, advance, onAdvanc
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <Stage session={session} team={team} />
+      <Stage session={session} team={team} mapId={mapId} />
     </div>
   );
 }

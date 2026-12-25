@@ -1,6 +1,7 @@
 import { arenaView, guarded, type ArenaView } from './arena';
 import { allied, eyeOf, isWarm, teamSum } from './sim';
 import { heightAt, sightLine, type Area, type Box, type MapSpec } from './map';
+import { isKessel } from './modi';
 import * as T from './tuning';
 import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Say, Sled, Storm, Vec2, Pose } from './types';
 
@@ -78,7 +79,7 @@ export interface SquadView {
   /** Squads, die noch dabei sind; gemeinsam gegen Bots nur die Bot-Squads. */
   squadsLeft: number;
   winner: number | null;
-  /** Restzeit und Punktestand, nur in der Arena. */
+  /** Restzeit und Punktestand, nur in den Spielarten im Schneekessel. */
   arena?: ArenaView;
 }
 
@@ -171,6 +172,6 @@ export function viewFor(s: RoundState, squad: number): SquadView {
     squadCount: s.squads.length,
     squadsLeft: s.squads.filter((q) => q.place === 0 && q.id >= s.allies).length,
     winner: s.winner,
-    ...(s.mode === 'arena' ? { arena: arenaView(s) } : {}),
+    ...(isKessel(s.mode) ? { arena: arenaView(s) } : {}),
   };
 }

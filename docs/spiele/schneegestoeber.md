@@ -1,6 +1,6 @@
 # Schneegestöber (Arbeitstitel)
 
-Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein), „Achalm“ und „Lichtenstein“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und vier Spielarten** (seit 24.12.2026 mit „Arena“) in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
+Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein), „Achalm“ und „Lichtenstein“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und sechs Spielarten** (seit 24.12.2026 mit „Arena“, seit 25.12.2026 mit „Einfrieren und Auftauen“ und „Schneeballvorrat“) in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 
 ## Ziel
 
@@ -170,6 +170,26 @@ Seit 24.12.2026 die vierte Spielart (`arena`), Nachfolgerin der [Schneeballwiese
 | Bots | Dasselbe Wegenetz wie in den Orten, hier über die ganze Arena. In den Testrunden (8 und 16 Plätze) kam keiner länger als 3,9 s nicht vom Fleck |
 
 Geprüft in `test/arena.test.ts`. **Offen:** Abnahme mit echten Geräten und der VR-Brille, Balance mit Menschen, gezackter Übergang von Schnee zu Fels am Rand, beim ersten Bot-Weg rechnet die Leitung einmalig rund 0,15 s.
+
+### Einfrieren und Auftauen, Schneeballvorrat
+
+Seit 25.12.2026 zwei weitere Spielarten im Schneekessel (`frost`, `vorrat`, #2546). Aufstellung, Karte und Netz wie in der Arena (8 oder 16 Plätze, Bots füllen auf). Links: `#/welt/schneegestoeber?spielart=frost` und `?spielart=vorrat`. Zahlen und Haufen in `src/modi.ts`, Durchgänge in `src/frost.ts`, Bot-Wissen in `src/modi-bot.ts`.
+
+| Thema | Einfrieren und Auftauen | Schneeballvorrat |
+|---|---|---|
+| Vorbild | Freeze-Tag bzw. Ausscheiden mit Auftauen | Ein-Treffer-Schneeballmodi |
+| Aufstellung | immer zwei Teams zu 4 oder 8 | jeder für sich oder zwei Teams |
+| Treffer | wie sonst: 3 Wärmestufen, Kleidung fängt ab | ein Treffer schneit ein, keine Funde |
+| Eingeschneit | bleibt es ohne Frist, bis ein Mitglied auftaut (5 s, wie in den großen Runden) | kommt nach 4 s zurück, 2,5 s geschützt |
+| Bälle | wie Arena: Start 6, Formen 0,55 s, Funde | höchstens 3, Start 3; nur an den acht Schneehaufen (2,2 m, je Ball 0,45 s, ohne Taste); Fangen füllt den Beutel |
+| Zählung | Durchgänge: Alle eines Teams eingeschneit, oder nach 120 s mehr Warme (sonst mehr Wärme samt Kleidung, sonst keiner). 4 s Pause, Seitenwechsel, alles neu | je Einschneien ein Punkt |
+| Ende | 3 gewonnene Durchgänge, spätestens nach 7 (dann mehr Durchgänge, sonst mehr Treffer, sonst geteilt) | 4 min |
+
+- **Bild und Karte:** Haufen aus Schneekugeln mit blauem Ring und blauer Raute darüber (`src/ui/Haufen.tsx`), auf der Karte weiße Rauten. Der Knopf „Formen“ fehlt im Schneeballvorrat.
+- **Bots:** Bei „Einfrieren“ läuft das jeweils nächste Bot-Mitglied zum Eingeschneiten; am Ziel taut es auch weiter, wenn Fremde nah sind. Menschen zählen dabei nicht mit. Im Schneeballvorrat gehen sie leer zum nächsten Haufen (nicht zu einem mit Fremden daneben) und füllen ohne Gegenüber in 22 m ganz auf.
+- **Netz:** Der Stand der Durchgänge reist im Rahmen (`view.arena.freeze`) und in der Übergabe der Raumleitung mit.
+
+Geprüft in `test/modi.test.ts`, auch ganze Runden nur mit Bots. **Offen:** Balance mit Menschen (Bots brauchen für „Einfrieren“ etwa 4 bis 8 Minuten), Abnahme mit echten Geräten und VR-Brille.
 
 ### Schlitten
 
