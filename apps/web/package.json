@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.21.0",
+    "@anthropic-ai/sdk": "^1.24.0",
     "@bokuweb/zstd-wasm": "0.0.28",
     "@brett-und-blatt/brezelbach": "workspace:*",
     "@brett-und-blatt/buehne2d": "workspace:*",
@@ -43,15 +43,15 @@
     "react-dom": "^19.3.1",
     "sql.js": "1.17.0",
     "stockfish": "19.0.2",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "uqr": "0.1.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@types/three": "0.187.0",
+    "@types/three": "0.188.0",
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",
-    "vite": "~8.4.4",
+    "vite": "~8.4.5",
     "vite-plugin-pwa": "^2.0.0",
     "workbox-build": "^7.4.1",
     "workbox-window": "^7.4.1"
