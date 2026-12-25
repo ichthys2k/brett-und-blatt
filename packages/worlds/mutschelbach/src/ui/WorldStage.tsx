@@ -523,6 +523,20 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const golfNah = useRef<number | null>(null);
   /** Diesen Sprung hat das Spiel am Ball selbst ausgelöst: Es geht danach weiter. */
   const golfSprung = useRef(false);
+  /** Wer gerade beim Abschlag als Golfer gezeichnet wird (leer = die eigene Figur). */
+  const [amAbschlag, setAmAbschlag] = useState<ReadonlySet<string>>(() => new Set());
+  const onAmAbschlag = useCallback((id: string, steht: boolean) => {
+    setAmAbschlag((alt) => {
+      if (alt.has(id) === steht) return alt;
+      const neu = new Set(alt);
+      if (steht) neu.add(id);
+      else neu.delete(id);
+      return neu;
+    });
+  }, []);
+  const mitspieler = useRef(remotes);
+  mitspieler.current = remotes;
+  const specOf = useCallback((id: string) => mitspieler.current.find((r) => r.id === id)?.spec ?? null, []);
   const boote = useRef(new Map<string, BootLage>());
   const mitKennung = useRef('');
   const feldKennung = useRef('');
@@ -1406,6 +1420,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           }}
           poseOf={sozial.poseOf}
           vr={vr.presenting}
+          spec={spec}
+          outline={Boolean(kontur)}
+          specOf={specOf}
+          onSteht={onAmAbschlag}
           {...(onSound ? { onSound } : {})}
           onStand={golf.onStand}
           onSchlag={golf.onSchlag}
@@ -1485,14 +1503,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       )}
       <Suspense fallback={null}>
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
-        {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !(fuehrt && marke)} hidePerson={ichAnsicht} outline={Boolean(kontur)} />}
+        {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !(fuehrt && marke)} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
         {remotes.filter((r) => naehe.fig.has(r.id)).map((r) => {
           let ref = poseRefs.current.get(r.id);
           if (!ref) {
             ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
             poseRefs.current.set(r.id, ref);
           }
-          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={Boolean(kontur)} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
+          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} hidePerson={amAbschlag.has(r.id)} outline={Boolean(kontur)} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
         <ZeigeMarken marks={sozial.marks} />
         <ZielMarke welt={welt} marke={marke} figur={state} hoehe={boden} onDa={onDa} />
