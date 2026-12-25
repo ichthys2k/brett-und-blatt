@@ -132,12 +132,14 @@ export {
   playlistTracks,
   variantPlaylist,
   lobbyTracks,
+  placeTracks,
   LOBBY_PLAYLIST,
   inPlaylist,
   type MusicPrefs,
   type MusicTrack,
   type Playlist,
 } from './audio/music';
+export * from './audio/ambience';
 export { DIE_ROLL_MS, Die3D, useRollCounter, type Die3DProps } from './dice/Die3D';
 export { WordInput, type WordInputProps } from './words/WordInput';
 export { ScorePop, useEventCounter, useLatestEvent, type ScorePopProps } from './effects/ScorePop';
@@ -242,3 +244,4 @@ export { nextIdleClip, useFigureIdle, type FigureIdleOptions, type FigureIdleSta
 export { useFigureWalk, walkPlan, type FigureWalkOptions, type FigureWalkState, type WalkPlan, type WalkPoint } from './figure/useFigureWalk';
 export { figureSvg, FIGURE_VIEWS, type FigureView, type FigureSvgOptions } from './figure/figureSvg';
 export { buildTopicCatalog, displayVariant, type CatalogTopic, type DisplayVariant } from './packs/learnTopics';
+export { ClassLevelChooser, RiddleVoice, loadClassRiddles, setClassLevel, useClassLevel, useRiddleStock, type RiddleStock } from './classLevel';

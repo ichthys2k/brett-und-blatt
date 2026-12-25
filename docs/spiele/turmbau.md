@@ -49,7 +49,11 @@ Jedes Kind sieht nur die eigene Frage (ohne Lösung und Fallen), andere nur Stuf
 
 ## Turmplatz in der Stadtwelt (24.12.2026)
 
-Das Wettklettern gibt es auch in Mutschelbach: östlich vor dem Gartentor, allein gegen Bots, die Figur wird mit dem Turm getragen (Entscheidung Cornelius 24.12.: erst getragen, Kletterwege später als Zugabe). Code `packages/worlds/mutschelbach/src/turm/`, `ui/Turm.tsx`, `ui/TurmFenster.tsx`; der Standort ist eine Konstante in `turm/sperre.ts`. Die Runde läuft örtlich (`LocalSession`), Lernergebnisse gehen noch nicht in den Karteikasten. Etappen: 2 gemeinsam mit Hochwasser und Zuschauen, 3 Klänge und Kulisse, 4 Kletterwege, VR.
+Das Wettklettern gibt es auch in Mutschelbach: östlich vor dem Gartentor, allein gegen Bots, die Figur wird mit dem Turm getragen (Entscheidung Cornelius 24.12.: erst getragen, Kletterwege später als Zugabe). Code `packages/worlds/mutschelbach/src/turm/`, `ui/Turm.tsx`, `ui/TurmFenster.tsx`; der Standort ist eine Konstante in `turm/sperre.ts`. Die Runde läuft örtlich (`LocalSession`), Lernergebnisse gehen noch nicht in den Karteikasten. Weitere Etappen: 3 Klänge und Kulisse, 4 Kletterwege, VR.
+
+### Zusammen und als Klasse (25.12.2026)
+
+Am Turmplatz wählt man „Zusammen mit anderen“: **Hochwasser** (ein gemeinsamer Turm in der Mitte, Wasser steigt im Becken, bis 30) oder **um die Wette** (ein Turm je Person, bis 6). Gerechnet wird in einem gewöhnlichen, **privaten** Turmbau-Raum auf dem Spieleserver neben dem Stadt-Raum (`apps/web/src/console/welten/useTurmRunde.tsx`, Vertrag `packages/worlds/mutschelbach/src/turm/gemeinsam.ts`); Server und Protokoll sind unverändert. Hinein kommt nur, wer den Emoji-Code hat. In der Klassenstadt kann die Klassenleitung die Runde **für die Klasse** eröffnen: Sie steht dann wie eine Tischrunde in `room.tables` (`tisch-turm-1`), Kinder sehen „Bei der Klasse mitbauen“, die Lehrkraft kann mitbauen oder nur leiten (Wasser anhalten und anheben). Zwischen den Mitspielern gibt es nur Namen und Höhen, keinen Freitext; neue Daten werden nicht gespeichert. Die anderen oben auf dem Hochwasser-Turm sind Platzhalter-Figuren, nicht ihre Spielfiguren. Zuschauen ohne Platz geht nur, wenn man in eine schon laufende Runde kommt.
 
 ## Offen
 

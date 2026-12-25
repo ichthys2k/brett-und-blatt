@@ -28,6 +28,7 @@ import { barOf, returnMarks } from './progress';
 import { SEAT_HEIGHT, Schlitten, lieOn } from './Schlitten';
 import { PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
+import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 
 const courseOnly = (b: Building): boolean => isParcours(b.kit);
 
@@ -410,7 +411,8 @@ const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id
     p.vel = at!.aboard || sled ? [0, 0, 0] : [a!.vx, air ? a!.vy : 0, a!.vz];
     p.yaw = Math.PI - a!.yaw;
     p.grounded = a!.state !== 'gliding' && !air;
-    p.motion = a!.pose ? poseMotion(a!.pose, p.vel, a!.vy) : a!.duck && !air ? { vel: p.vel, grounded: true, crouch: { ducking: true } } : null;
+    // Am Gleitschirm hängt die Figur wie im Gleitflug.
+    p.motion = a!.pose === 'chute' ? null : a!.pose ? poseMotion(a!.pose, p.vel, a!.vy) : a!.duck && !air ? { vel: p.vel, grounded: true, crouch: { ducking: true } } : null;
     if (a!.pose && a!.pose !== 'roll' && a!.pose !== 'slide') p.grounded = false;
     // Werfen geht vor; Helfen, Einlösen und Formen reiben die Hände (Clips in `FIGURE_WORLD_CLIPS`).
     p.action = a!.throwT > 0 ? 'schneewurf' : sled ? 'sitzen' : (a!.busy === 1 || a!.busy === 2) && a!.state === 'up' ? 'warmreiben' : null;
@@ -554,7 +556,7 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
         part(m, p + 3, 0, 1.34 - sink, -0.02, 0.45, 0.12, 0.42);
         for (const c of [tint.legs, tint.torso, tint.head, tint.top]) m.setColorAt(p++, color.set(c));
       }
-      if (a.state === 'gliding') {
+      if (a.state === 'gliding' || (a.pose === 'chute' && a.state === 'up')) {
         part(chutes.current!, c, 0, 3.6, 0);
         for (const [k, x] of [-1, 1].entries()) part(cords.current!, c * 2 + k, x * 0.65, 2.9, 0, self ? 0.001 : 1, 1, 1, 0, x * 0.5);
         c += 1;
@@ -1066,8 +1068,10 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
   cut.muster(!map.arena);
   const seen = props.store.view?.area;
   const area = useMemo<Area>(() => seen ?? areaOf(map), [map, seen?.x, seen?.z, seen?.w, seen?.d]);
+  const dpr = useGrafikDpr();
   return (
-    <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
+    <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={dpr} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
+      <GrafikRegler />
       <color attach="background" args={['#bcd3e6']} />
       <fog attach="fog" args={['#bcd3e6', 90, 420]} />
       <hemisphereLight args={['#dceaff', '#8494b0', 1.25]} />

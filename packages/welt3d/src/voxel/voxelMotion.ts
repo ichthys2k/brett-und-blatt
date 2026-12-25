@@ -57,6 +57,8 @@ export interface VoxelMotionOptions {
   neighbors?: readonly PushNeighbor[];
   /** Stufensteigen (Minecraft): Höhe in Metern, die man ohne Sprung hinaufläuft; 0 schaltet ab. Standard: `VOXEL_STEP_UP`. */
   stepUp?: number;
+  /** Gleitschirm dabei (siehe `paragliderMinHeight`): Sprungtaste halten, wenn man hoch genug fällt. */
+  paraglider?: boolean;
 }
 
 export interface VoxelMotionResult {
@@ -315,6 +317,15 @@ function withMotion(motion: CharacterMotionState, inWater: boolean): VoxelCharac
 }
 
 /** Ein fester Schritt (`dt` ≈ 1/60) der Bewegung in der Blockwelt. Rein und deterministisch. */
+/** Höhe der Füße über dem nächsten festen Block darunter (Mitte und vier Ränder des Körpers), höchstens bis `reach` gesucht. */
+export function voxelHeightBelow(pos: RVec3, radius: number, reach: number, getBlock: VoxelBlockQuery): number {
+  const spots = [[0, 0], [-radius, -radius], [radius, -radius], [-radius, radius], [radius, radius]] as const;
+  for (let y = Math.floor(pos[1] - EPS); y >= Math.floor(pos[1] - reach - 1); y -= 1) {
+    if (spots.some(([dx, dz]) => solidAt(getBlock, Math.floor(pos[0] + dx), y, Math.floor(pos[2] + dz)))) return Math.max(0, pos[1] - (y + 1));
+  }
+  return Infinity;
+}
+
 export function stepVoxelMotion(
   prev: VoxelCharacterState,
   input: VoxelMotionInput,
@@ -368,6 +379,7 @@ export function stepVoxelMotion(
     surface: motion.grounded ? voxelSurfaceUnder(motion.pos, radius, getBlock) : null,
     wall,
     ledge: ledgeFree ? voxelLedgeContact(motion.pos, radius, wall, getBlock, cfg.ledgeMinReach, cfg.ledgeMaxReach) : null,
+    paraglider: options.paraglider && input.jumpHeld && !motion.grounded ? voxelHeightBelow(motion.pos, radius, cfg.paragliderMinHeight, getBlock) : null,
     ladder: isOnLedge(motion) ? null : voxelLadderContact(motion.pos, radius, getBlock, motion.ladder?.active ? motion.ladder.normal : undefined),
   };
 

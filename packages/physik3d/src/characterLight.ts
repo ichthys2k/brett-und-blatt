@@ -180,6 +180,17 @@ const PRECISE_CONFIG = {
   glideSpeed: 6.5,
   glideMinSpeed: 3.5,
   glideAccel: 8,
+  /**
+   * Gleitschirm (`env.paraglider`): Er öffnet sich bei gehaltener Sprungtaste, sobald man fällt und mindestens so viele
+   * Meter über dem Boden ist, und bleibt offen, solange die Taste gehalten wird. Loslassen klappt ihn ein (freier Fall),
+   * erneutes Halten in genug Höhe öffnet ihn wieder. Sinken, Bremse (m/s²), Tempo mit und ohne Lenken, Beschleunigung.
+   */
+  paragliderMinHeight: 5,
+  paragliderFallSpeed: 2.6,
+  paragliderBrake: 70,
+  paragliderSpeed: 9,
+  paragliderMinSpeed: 5,
+  paragliderAccel: 6,
   /** Fliegen in Auftriebszonen: Tempo (m/s), Beschleunigung und Dämpfung (m/s²), Steigen (Sprung gehalten), langsames Sinken, Sinkflug (Steuerung zurück) (m/s), senkrechte Beschleunigung (m/s²). */
   flySpeed: 5.5,
   flyAccel: 10,
@@ -310,6 +321,8 @@ export interface CharacterEnvironment {
   water?: WaterContact | null;
   /** Gleiter erlaubt (Gleitzone oder Fähigkeit); gleiten nur in der Luft mit gehaltener Sprungtaste (#1823). */
   glide?: boolean | null;
+  /** Gleitschirm dabei: Höhe der Füße über dem Boden in Metern (`Infinity` = nichts darunter); fehlt oder `null` = kein Schirm. */
+  paraglider?: number | null;
   /** Auftriebszone (Aufwind-Röhre, Wolkenreich): schweben und fliegen (#1823). */
   fly?: boolean | null;
   /** Doppelsprung erlaubt (Fähigkeit, Standard aus; #1831): ein zweiter Sprung in der Luft je Luftphase. */
@@ -580,6 +593,8 @@ export type GlideMode = 'none' | 'glide' | 'fly';
 
 export interface GlideMotion {
   mode: GlideMode;
+  /** Der Gleitschirm ist offen (nur mit `mode: 'glide'`). */
+  chute?: boolean;
 }
 
 /**
@@ -618,6 +633,11 @@ export function isShimmying(state: Pick<CharacterMotionState, 'ledge'>): boolean
 /** `true`, wenn die Figur schwimmt (an der Oberfläche) oder taucht. */
 export function isInWater(state: Pick<CharacterMotionState, 'swim'>): boolean {
   return !!state.swim && state.swim.mode !== 'none';
+}
+
+/** `true`, wenn der Gleitschirm jetzt offen ist: schon offen, oder die Figur ist hoch genug über dem Boden. */
+function canopyOpens(prev: Pick<CharacterMotionState, 'glide'>, height: number | null | undefined, cfg: Pick<CharacterPhysicsConfig, 'paragliderMinHeight'>): boolean {
+  return height !== null && height !== undefined && (prev.glide?.chute === true || height >= cfg.paragliderMinHeight);
 }
 
 /** `true`, wenn die Figur gleitet oder fliegt. */
@@ -1219,6 +1239,7 @@ export function stepCharacterVelocity(
 
   // Gleiten und Fliegen (#1823): nur in der Luft, nicht im Hecht, nicht nach Sprung oder Wandsprung dieses Schritts.
   let glideMode: GlideMode = 'none';
+  let chute = false;
   const airFree = !grounded && !jumped && !wallJumped && !dive.active;
   if (airFree && env.fly) {
     glideMode = 'fly';
@@ -1228,14 +1249,16 @@ export function stepCharacterVelocity(
     const target = input.jumpHeld ? cfg.flyUpSpeed : flyAxis < -0.3 ? -cfg.flyDownSpeed : -cfg.flySinkSpeed;
     vy = approach(vy, target, cfg.flyVerticalAccel * safeDt);
     jumpCutApplied = true;
-  } else if (airFree && env.glide && input.jumpHeld && vy <= 0 && !(wall.coyoteMs > 0 && !wall.noJump)) {
+  } else if (airFree && input.jumpHeld && vy <= 0 && !(wall.coyoteMs > 0 && !wall.noJump) && (env.glide || canopyOpens(prev, env.paraglider, cfg))) {
     glideMode = 'glide';
+    chute = canopyOpens(prev, env.paraglider, cfg);
     // Steuerung nach vorn: gelenkt wird mit dem Stick, ohne Stick trägt die Figur in Blickrichtung weiter.
     const heading = hasMove ? ([mx, mz] as [number, number]) : dive.dir;
-    const speed = hasMove ? cfg.glideSpeed * Math.min(1, moveLen) : cfg.glideMinSpeed;
+    const speed = hasMove ? (chute ? cfg.paragliderSpeed : cfg.glideSpeed) * Math.min(1, moveLen) : chute ? cfg.paragliderMinSpeed : cfg.glideMinSpeed;
+    const accel = chute ? cfg.paragliderAccel : cfg.glideAccel;
     const hLen = Math.hypot(heading[0], heading[1]) || 1;
-    vx = approach(finite(prev.vel[0]), (heading[0] / hLen) * speed, cfg.glideAccel * safeDt);
-    vz = approach(finite(prev.vel[2]), (heading[1] / hLen) * speed, cfg.glideAccel * safeDt);
+    vx = approach(finite(prev.vel[0]), (heading[0] / hLen) * speed, accel * safeDt);
+    vz = approach(finite(prev.vel[2]), (heading[1] / hLen) * speed, accel * safeDt);
     jumpCutApplied = true;
   }
 
@@ -1244,7 +1267,8 @@ export function stepCharacterVelocity(
   } else {
     if (wind) vy += finite(wind[1]) * safeDt;
     vy = Math.max(-cfg.maxFallSpeed, vy - cfg.gravity * safeDt);
-    if (glideMode === 'glide' && vy < -cfg.glideFallSpeed) vy = approach(vy, -cfg.glideFallSpeed, cfg.glideBrake * safeDt);
+    const sink = chute ? cfg.paragliderFallSpeed : cfg.glideFallSpeed;
+    if (glideMode === 'glide' && vy < -sink) vy = approach(vy, -sink, (chute ? cfg.paragliderBrake : cfg.glideBrake) * safeDt);
   }
 
   // Wandrutschen und Wandlauf: nur in der Luft, nahe an der Wand und gegen sie gesteuert.
@@ -1302,7 +1326,7 @@ export function stepCharacterVelocity(
       ladder: { ...createLadderMotion(), cooldownMs: Math.max(0, (prev.ladder?.cooldownMs ?? 0) - dtMs) },
       ...(stagger ? { stagger } : {}),
       ...(idleSwimState ? { swim: idleSwimState } : {}),
-      ...(glideMode !== 'none' ? { glide: { mode: glideMode } } : {}),
+      ...(glideMode !== 'none' ? { glide: { mode: glideMode, ...(chute ? { chute: true } : {}) } } : {}),
       ...(crouchOut ? { crouch: crouchOut } : {}),
       ...(djUsed || djMs > 0 ? { doubleJump: { used: djUsed, ms: djMs } } : {}),
     },

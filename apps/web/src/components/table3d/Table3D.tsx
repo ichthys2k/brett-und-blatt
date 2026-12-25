@@ -357,7 +357,7 @@ interface Framing {
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
   const framing = baseFraming(spec, camera);
   // Wertige Bretter etwas näher heran, damit Maserung und Steine zu sehen sind.
-  if (spec.zones.some((z) => z.kind === 'points' && z.finish)) return { ...framing, radius: framing.radius * 0.86, lookZ: (framing.lookZ ?? 0) + 0.02 };
+  if (spec.zones.some((z) => (z.kind === 'points' || z.kind === 'grid') && z.finish && !(z.kind === 'points' && z.shape === 'hex')) && !spec.zones.some((z) => z.kind === 'supply' && (z.style === 'bowl' || z.style === 'lid'))) return { ...framing, radius: framing.radius * 0.86, lookZ: (framing.lookZ ?? 0) + 0.02 };
   return framing;
 }
 
