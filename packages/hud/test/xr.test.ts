@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { publishXrKnocks, subscribeXrKnocks, xrKnocks } from '../src/knocks';
 import {
   DEFAULT_BINDINGS,
   DEFAULT_PANELS,
   HAND_BAR_GESTURE,
   XR_HAPTIC_PATTERNS,
   XR_HUD_BUDGET,
+  XR_KNOCK_PANEL,
   angularSize,
   fanAttached,
   fanSlots,
@@ -149,5 +151,28 @@ describe('VR-Eingabe', () => {
     expect(XR_HAPTIC_PATTERNS.hover[0]!.ms).toBeGreaterThan(0);
     expect(XR_HAPTIC_PATTERNS.select[0]!.strength).toBeGreaterThan(XR_HAPTIC_PATTERNS.hover[0]!.strength);
     expect(XR_HAPTIC_PATTERNS.error).toHaveLength(3);
+  });
+});
+
+describe('Anklopfen in VR (#2467)', () => {
+  it('die Klopf-Tafel besteht die Prüfregeln und hängt nicht am Kopf', () => {
+    expect(panelProblems(XR_KNOCK_PANEL)).toEqual([]);
+    expect(XR_KNOCK_PANEL.mount).toBe('body');
+  });
+
+  it('meldet Anklopfende an die VR-Tafel und nimmt nur die eigene Meldung zurück', () => {
+    const seen = vi.fn();
+    const off = subscribeXrKnocks(seen);
+    const answer = vi.fn();
+    const first = publishXrKnocks({ knocks: [{ id: 'a', name: 'Ada' }], answer });
+    const second = publishXrKnocks({ knocks: [{ id: 'b', name: 'Ben' }], answer });
+    first();
+    expect(xrKnocks()?.knocks.map((k) => k.name)).toEqual(['Ben']);
+    xrKnocks()!.answer('b', true);
+    expect(answer).toHaveBeenCalledWith('b', true);
+    second();
+    expect(xrKnocks()).toBeNull();
+    expect(seen).toHaveBeenCalledTimes(3);
+    off();
   });
 });
