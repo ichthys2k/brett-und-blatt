@@ -1,5 +1,5 @@
 /**
- * VR-Fenster: Anklopfen, Mitspiel-Anfragen, Gäste, Verlassen, Zeitmodus und die 3D-Kennzeichnung
+ * VR-Fenster: Mitspiel-Anfragen, Gäste, Verlassen, Zeitmodus und die 3D-Kennzeichnung
  * in der Spielauswahl.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -12,26 +12,7 @@ import { TABLES } from '../apps/xr/src/tables';
 const room = (patch: Partial<RoomMessage> = {}): RoomMessage =>
   ({ hostId: 'm1', members: [{ id: 'm1', name: 'Anna', avatar: '🦊' }], lobby: { seats: [], options: {}, time: 'normal', isPublic: false, gameId: 'chess' }, ...patch }) as unknown as RoomMessage;
 
-describe('VR-Fenster: Anklopfen und Anfragen', () => {
-  it('lässt die Raumleitung Anklopfende hereinlassen oder ablehnen', () => {
-    const sent: ClientMessage[] = [];
-    const knocks = [
-      { id: 'k1', name: 'Ben', avatar: '🐻' },
-      { id: 'k2', name: 'Cem', avatar: '🐸' },
-    ];
-    const block = requestBlock(room({ knocks }), null, 'm1', (m) => sent.push(m));
-    expect(block.lines[0]).toContain('Ben klopft an. (+1)');
-    for (const b of block.rows[0]!) b.press();
-    expect(sent).toEqual([
-      { type: 'answerKnock', id: 'k1', ok: true },
-      { type: 'answerKnock', id: 'k1', ok: false },
-    ]);
-  });
-
-  it('zeigt anderen nichts davon', () => {
-    expect(requestBlock(room({ knocks: [{ id: 'k1', name: 'Ben', avatar: '🐻' }] }), null, 'm2', () => {})).toEqual({ lines: [], rows: [] });
-  });
-
+describe('VR-Fenster: Anfragen', () => {
   it('beantwortet Mitspiel-Anfragen und lässt Zuschauer anfragen', () => {
     const sent: ClientMessage[] = [];
     const members = [

@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./light": "./src/light/index.ts",
     "./xr": "./src/xr/index.ts",
+    "./knocks": "./src/knocks.ts",
     "./store": "./src/store.ts",
     "./menu-app": "./src/worldMenuApp.ts",
     "./map-data": "./src/mapData.ts"

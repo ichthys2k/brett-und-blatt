@@ -78,6 +78,8 @@
     "ALLOWED_ORIGINS": "https://spiele.lipponer.de,https://vr.spiele.lipponer.de,https://brett-und-blatt-vr.pages.dev,chrome-extension://cbnfjkinggiijogddkkhieelmklbkegk",
     // Räume liegen in der EU. Der lokale Testserver kann das nicht und überschreibt es mit "none".
     "ROOM_JURISDICTION": "eu",
+    // Mitgelieferter Lernstoff für öffentliche Tische: Der Server liest ihn von der Web-App (apps/server/src/lernpakete.ts). Lokal der Dev-Server.
+    "INHALTE_URL": "https://spiele.lipponer.de/inhalte/",
     // Freigabepflichtige Schulfunktionen (#1359, Liste in packages/online/src/features.ts): nur freigegebene Schalter an (derzeit
     // briefkasten-pass, Freigabe 14.12.2026, #1715; stillarbeit-mikrofon, Freigabe 19.12.2026, #1771; mitleitung, Freigabe 22.12.2026, #743; klassenstadt-sprache, Freigabe 25.12.2026), alles Übrige aus, bis die Datenschutz-Freigabe da ist. Einschalten nur hier (Namen durch Komma, z. B. "auswertung,fotos", oder "alle")
     // und per Deploy – Variablen aus dem Dashboard überschreibt jeder Deploy. Der lokale Server (`dev`) setzt "alle".

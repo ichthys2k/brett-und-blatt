@@ -108,6 +108,7 @@ import {
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -1328,8 +1329,11 @@ export function SammelStage({
     return out;
   }, [erlebnis, getBotPoseRef]);
   const horizon = HORIZONT[settings.island];
+  // Kantenglättung am Computer immer, auf Handys nur auf Wunsch. Gilt ab dem Aufbau der Leinwand (WebGL kann sie nicht umschalten).
+  const [smoothEdges] = useState(() => quality === 'schoen' || !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches));
   const himmel = useMemo(() => tagesHimmel(horizon), [horizon]);
 
+  const dpr = useGrafikDpr();
   return (
     <div
       ref={stageHostRef}
@@ -1340,10 +1344,11 @@ export function SammelStage({
       aria-label={`3D-Welt ${meta.name}`}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{ position: [0, 16, 12], fov: 50, near: 0.1, far: 160 }}
-        gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
+        gl={{ antialias: smoothEdges, powerPreference: 'high-performance' }}
       >
+        <GrafikRegler />
         <color key={`bg-${horizon}`} attach="background" args={[horizon]} />
         <fog key={`fog-${horizon}`} attach="fog" args={[horizon, 46, 120]} />
         <Himmel key={`himmel-${horizon}`} lies={himmel} />
@@ -1938,9 +1943,10 @@ export function SammelWorldView({
     setCameraMode('vrDiorama');
   };
 
+  const grafikMenue = useGrafikMenue();
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
-    { id: 'view', items: [...meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })), namenItem] },
+    { id: 'view', items: [...meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })), namenItem, ...grafikMenue] },
     { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="sfv-btn" onEnter={enterVr} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },

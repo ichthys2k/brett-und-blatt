@@ -14,7 +14,8 @@
     { "id": "weihnachtsbaeckerei", "title": "Weihnachtsbäckerei", "mood": "festlich und gemütlich", "games": [], "season": "weihnacht" },
     { "id": "ort-stadt", "title": "Mutschelbach", "mood": "warm und gemütlich", "games": [], "place": "stadt" },
     { "id": "ort-echaz-auen", "title": "Echaz-Auen", "mood": "luftig und friedlich", "games": [], "place": "echaz-auen" },
-    { "id": "ort-wueste", "title": "Wüste", "mood": "weit und still", "games": [], "place": "wueste" }
+    { "id": "ort-wueste", "title": "Wüste", "mood": "weit und still", "games": [], "place": "wueste" },
+    { "id": "ort-greif", "title": "Greifenflug", "mood": "weit und beschwingt", "games": [], "place": "greif" }
   ],
   "tracks": [
     { "id": "herbstbibliothek", "title": "Herbstbibliothek", "file": "herbstbibliothek.mp3", "playlist": "denkraum", "bpm": 134 },
@@ -70,6 +71,9 @@
     { "id": "stadt-abend", "title": "Abend in der Altstadt", "file": "stadt-abend.mp3", "playlist": "ort-stadt" },
     { "id": "echaz-auen-weiden", "title": "Weiden am Fluss", "file": "echaz-auen-weiden.mp3", "playlist": "ort-echaz-auen" },
     { "id": "wueste-mittag", "title": "Mittag in der Wüste", "file": "wueste-mittag.mp3", "playlist": "ort-wueste" },
-    { "id": "wueste-nacht", "title": "Erste Sterne", "file": "wueste-nacht.mp3", "playlist": "ort-wueste" }
+    { "id": "wueste-nacht", "title": "Erste Sterne", "file": "wueste-nacht.mp3", "playlist": "ort-wueste" },
+    { "id": "greif-wolken", "title": "Über den Wolken", "file": "greif-wolken.mp3", "playlist": "ort-greif" },
+    { "id": "greif-wipfel", "title": "Über den Wipfeln", "file": "greif-wipfel.mp3", "playlist": "ort-greif" },
+    { "id": "greif-gipfel", "title": "An den Gipfeln vorbei", "file": "greif-gipfel.mp3", "playlist": "ort-greif" }
   ]
 }

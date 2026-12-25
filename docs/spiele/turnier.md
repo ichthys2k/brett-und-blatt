@@ -91,7 +91,7 @@ Im Turnier kann die Leitung zusätzlich einen Einmal-Link ausstellen (`reissue`,
 - **Zuschaulink:** vorerst keiner. Nach dem Start sehen nur Eingeschriebene und Leitung die Seite; die Leitung hat eine große Ansicht für die Tafel.
 - **Spieloptionen:** Die Leitung wählt sie beim Anlegen, sie gelten für alle Partien. Verborgene Optionen bleiben auf dem Standard.
 - **Turnierliste:** Sie liegt im Spielerausweis (`tournaments`), ein neues Gerät findet die Turniere also ohne Link wieder.
-- **Löschen:** 30 Tage nach Ende oder nach der letzten Aktivität.
+- **Löschen:** 30 Tage nach Ende, Ligen und länger aufbewahrte nach einem Jahr. Nie gespielte oder nicht weitergetriebene Turniere nach 7 Tagen (längere Rundenfrist gilt); Fristabläufe zählen nicht als Fortschritt. Regeln in `Tournament.expiresAt`; Turniere von vor dem 25.12.2026 mit Ergebnissen behalten die alten Fristen.
 
 ## Löschen und Aufräumen (8.11.2026)
 

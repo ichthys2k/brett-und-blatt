@@ -59,6 +59,8 @@ export interface GridZone {
   holes?: number[];
   /** Gefärbte Einzelfelder (Prämienfelder beim Wortgitter): Feld → Farbe. */
   tints?: Record<number, string>;
+  /** Wertiges Holzbrett im 3D-Tisch (wie beim Punktfeld). */
+  finish?: BoardFinish;
 }
 
 /** Brett mit Punkten und Verbindungslinien (Mühle). */
@@ -92,6 +94,8 @@ export interface BoardFinish {
   rose?: boolean;
   /** Radius einer runden Laufbahn unter den Feldern. */
   track?: number;
+  /** Spielfläche aus Filz in der Brettfarbe statt aus Holz (Reversi). */
+  felt?: boolean;
   /** Farbige Höfe unter Feldgruppen (Häuser). */
   patches?: { at: [number, number]; radius: number; color: string }[];
 }
@@ -106,6 +110,8 @@ export interface RackZone {
   cols: number;
   rows: number;
   cell: number;
+  /** Gestell aus Holz mit gefassten Löchern. */
+  finish?: BoardFinish;
 }
 
 /** Vorrat neben dem Brett: Schale (unbegrenzt) oder Reihe abzählbarer Steine. */
@@ -375,8 +381,11 @@ export interface PieceLook {
   color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'teal' | 'turquoise' | 'grey';
   /** Damestein als Dame (Krone obenauf). */
   crowned?: boolean;
-  /** Gedrechselter, lackierter Stein mit Kontaktschatten (bei `stone` eine flache Scheibe, bei `peg` ein Kegel); `light`/`dark` aus Holz. */
-  turned?: boolean;
+  /**
+   * Gedrechselter Stein mit Kontaktschatten, Form nach `shape` (Scheibe, Kegel, Murmel): `wood` aus hellem und
+   * dunklem Holz, `gloss` lackiert in der Farbe, `lens` als linsenförmiger Go-Stein.
+   */
+  turned?: 'wood' | 'gloss' | 'lens';
   /** Heller Ring obenauf, damit sich ein dunkler Damestein vom dunklen Feld abhebt. Nur bei `checker`. */
   rim?: boolean;
   /** Optionaler Schlüssel im 3D-Figurenkatalog (z. B. `ludo.kegel`, #1458). Ohne Eintrag oder beim Laden: Grundkörper. */

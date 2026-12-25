@@ -226,7 +226,7 @@ function Board(props: BoardProps<LadderView, LadderMove>) {
 export const gameUi: GameUi<LadderView, LadderMove> = {
   musicVariant: (view) => (view.stage >= HIGH_MUSIC_STAGE ? 'high' : null),
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LADDER_LEARN_MIN} images="files" />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker classRiddles="auto" options={options} setOption={setOption} kind="choice" min={LADDER_LEARN_MIN} images="files" />,
   learning: { report: (view, seat) => (isGroup(view) ? groupLearningReport(view, seat) : learningReport(view)) },
   Board,
   SeatSymbol: TreasureSymbol,

@@ -5,6 +5,7 @@ export * from './worldChest';
 export * from './worldTrade';
 export * from './worldMode';
 export * from './phrases';
+export { createOfficialLearn, OFFICIAL_LEARN_TTL_MS, type OfficialLearnDeps } from './officialLearn';
 export * from './chatBlocks';
 export * from './chatFilter';
 export * from './social';
@@ -25,6 +26,7 @@ export {
   MAX_WORLD_MEMBERS,
   ROOM_TTL_MS,
   CORRESPONDENCE_ROOM_TTL_MS,
+  LONELY_TABLE_TTL_MS,
   Room,
   SIGNAL_INTERVAL_MS,
   SIGNAL_MAX_PER_WINDOW,

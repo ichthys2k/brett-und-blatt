@@ -1,6 +1,5 @@
 /**
- * Zeilen für das Fenster über dem Tisch, die es in der Leiste am Bildschirm schon gab: Anklopfen (#1120),
- * Mitspiel-Anfragen (#299), Gäste in der Taverne (#916), Verlassen und Zeitmodus.
+ * Zeilen für das Fenster über dem Tisch, die es in der Leiste am Bildschirm schon gab: Mitspiel-Anfragen (#299), Gäste in der Taverne (#916), Verlassen und Zeitmodus.
  * Reine Rechnung ohne three.js, damit `tests/xr-panel-extras.test.ts` sie prüfen kann.
  */
 import type { TimeControl, TimePresetId } from '@brett-und-blatt/engine';
@@ -23,22 +22,11 @@ type Send = (message: ClientMessage) => void;
 
 const more = (count: number): string => (count > 1 ? ` (+${count - 1})` : '');
 
-/** Was sofort sichtbar sein muss: Anklopfende und Anfragen (Raumleitung), „mitspielen“ (Zuschauer). */
+/** Was sofort sichtbar sein muss: Anfragen (Raumleitung; Anklopfende stehen in `knock-rows.ts`), „mitspielen“ (Zuschauer). */
 export function requestBlock(room: RoomMessage, game: GameMessage | null, you: string | null, send: Send): PanelBlock {
   const lines: string[] = [];
   const rows: PanelBtn[][] = [];
   if (room.hostId === you && you !== null) {
-    // Immer nur die älteste Anfrage, der Name steht auf dem Knopf: So trifft ein Antippen nie die falsche Person.
-    const knocks = room.knocks ?? [];
-    const knock = knocks[0];
-    if (knock) {
-      const who = knock.display ? 'Tisch-Bildschirm' : knock.name;
-      lines.push(knock.display ? `📺 Ein Tisch-Bildschirm möchte zuschauen.${more(knocks.length)}` : `🚪 ${knock.avatar} ${knock.name} klopft an.${more(knocks.length)}`);
-      rows.push([
-        { label: `✓ ${who} herein`, press: () => send({ type: 'answerKnock', id: knock.id, ok: true }), active: true },
-        { label: '✕ Ablehnen', press: () => send({ type: 'answerKnock', id: knock.id, ok: false }) },
-      ]);
-    }
     const asking = room.members.filter((m) => m.join === 'asking');
     const first = asking[0];
     if (first) {
