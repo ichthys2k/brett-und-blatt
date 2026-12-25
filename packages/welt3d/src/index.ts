@@ -37,6 +37,9 @@ export { WorldCameraRig, prefersReducedMotion, type WorldCameraRigProps } from '
 export {
   WorldVrBridge,
   WorldVrButton,
+  WorldVrReturn,
+  suspendWorldVr,
+  useWorldVrWindowGuard,
   createWorldVrStore,
   WorldVrTeleportMarker,
   applyVrRigOffset,

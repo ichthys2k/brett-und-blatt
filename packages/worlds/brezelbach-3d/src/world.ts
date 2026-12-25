@@ -163,11 +163,19 @@ export function projectBrezel3dMove(
   move: Vec2,
   cameraMode: WorldCameraMode,
   lookYaw: number,
+  dioramaSpin = 0,
 ): { x: number; z: number } {
   const rightInput = Number.isFinite(move[0]) ? move[0] : 0;
   const forwardInput = Number.isFinite(move[1]) ? move[1] : 0;
-  if (cameraMode === 'topdown' || cameraMode === 'vrDiorama') {
+  if (cameraMode === 'topdown') {
     return { x: cleanZero(rightInput), z: cleanZero(-forwardInput) };
+  }
+  if (cameraMode === 'vrDiorama') {
+    // Das Tischmodell lässt sich in Vierteln drehen: die Eingabe zurückdrehen, damit „vor“ vom Spieler weg bleibt.
+    const spin = (dioramaSpin * Math.PI) / 2;
+    const c = Math.cos(spin);
+    const s = Math.sin(spin);
+    return { x: cleanZero(rightInput * c + forwardInput * s), z: cleanZero(rightInput * s - forwardInput * c) };
   }
   if (cameraMode === 'side25d') {
     return { x: cleanZero(rightInput), z: cleanZero(-forwardInput * 0.5) };

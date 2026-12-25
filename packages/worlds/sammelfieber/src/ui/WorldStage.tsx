@@ -101,6 +101,8 @@ import {
   VoiceMarks,
   WorldVrBridge,
   WorldVrButton,
+  WorldVrReturn,
+  useWorldVrWindowGuard,
   createWorldVrStore,
   useWorldVrPresenting,
   type WorldVrStore,
@@ -430,8 +432,10 @@ function SammelController({
     clockRef.current += dt;
     if (gl.xr.isPresenting && cameraMode !== 'vrDiorama') onCameraChange('vrDiorama');
 
-    const sample = manager.sample(dt);
-    if (sample.input.secondaryPressed && secondaryCamera) onCycleCamera();
+    // VR (#1806): Quest-Controller nur mit der Sitzung lesen; in der Brille bleibt die Tischkamera.
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const sample = manager.sample(dt, xrSession as never);
+    if (sample.input.secondaryPressed && secondaryCamera && !xrSession) onCycleCamera();
     if (sample.input.jumpPressed) latchJumpRef.current = true;
     if (sample.input.primaryPressed) latchPrimaryRef.current = true;
     if (sample.input.actionPressed) latchActionRef.current = true;
@@ -1156,7 +1160,7 @@ export function SammelStage({
   // Controller mit HUD (H5 #1808): RT/LT benutzen und Kamera, X Hecht, LB Modus; im Befehlen gehört das Steuerkreuz den
   // Befehlen. `C` wechselt den Modus, der Hecht liegt deshalb auf der Tastatur nur auf `X`.
   const manager = useMemo(
-    () => new WorldInputManager({ padLayout: PAD_LAYOUT_LAUFEN, hechtKeys: ['KeyX'], onResetView: () => onRestartRef.current() }),
+    () => new WorldInputManager({ padLayout: PAD_LAYOUT_LAUFEN, xrMoveMode: 'smooth', hechtKeys: ['KeyX'], onResetView: () => onRestartRef.current() }),
     [],
   );
   useEffect(() => {
@@ -1544,6 +1548,7 @@ export function SammelWorldView({
 }: SammelWorldViewProps) {
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('topdown');
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
@@ -1929,11 +1934,20 @@ export function SammelWorldView({
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
   const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
+  // In der Brille sieht man keine Fenster: beim Öffnen endet die Sitzung, vor dem Start schließt alles.
+  const vrWindowOpen = menuOpen || mapOpen;
+  useWorldVrWindowGuard(vrStore, vrWindowOpen);
+  const enterVr = () => {
+    setMenuOpen(false);
+    setMapOpen(false);
+    setCameraMode('vrDiorama');
+  };
+
   const grafikMenue = useGrafikMenue();
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     { id: 'view', items: [...meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })), namenItem, ...grafikMenue] },
-    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="sfv-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
+    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="sfv-btn" onEnter={enterVr} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
@@ -1985,6 +1999,7 @@ export function SammelWorldView({
 
   return (
     <div ref={shellRef} className="sfv-shell">
+      <WorldVrReturn store={vrStore} blocked={vrWindowOpen} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
 
       <div className="sfv-viewport">
         <SammelStage
@@ -2049,7 +2064,7 @@ export function SammelWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
-            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} />,
+            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             run:
               placement?.form === 'phone-landscape' && mode === 'befehlen' ? null : (

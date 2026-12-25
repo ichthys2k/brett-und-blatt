@@ -2442,6 +2442,9 @@ importers:
       '@brett-und-blatt/game-tower-climb':
         specifier: workspace:*
         version: link:../../games/tower-climb
+      '@brett-und-blatt/game-turnip-patch':
+        specifier: workspace:*
+        version: link:../../games/turnip-patch
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud
