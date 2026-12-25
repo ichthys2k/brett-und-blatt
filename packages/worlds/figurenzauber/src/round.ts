@@ -310,6 +310,8 @@ export function act(state: FzState, map: FzMap, id: string, action: FzAction, no
     if (now < readyAt) return fail('cooldown');
     const target = playerOf(state, action.target);
     if (!target || action.target === id || target.state !== 'alive') return fail('target');
+    // Verwandler kennen einander und können sich gegenseitig nicht verzaubern (nur sie selbst erfahren so etwas).
+    if (action.act !== 'lantern' && target.role === 'verwandler') return fail('target');
     if (distance(p.pos, target.pos) > rule.range + SLACK) return fail('range');
     if (!sees(p.pos, target.pos, boxes)) return fail('sight');
     const effect: FzEffect = { kind: action.act, from: body(p.pos), to: body(target.pos) };
@@ -317,7 +319,6 @@ export function act(state: FzState, map: FzMap, id: string, action: FzAction, no
     if (action.act === 'touch') p.touchAt = now + rule.cooldownMs;
     else if (action.act === 'card') p.cardAt = now + rule.cooldownMs;
     else lantern!.readyAt = now + rule.cooldownMs;
-    // Der Zauber wirkt auf alle, auch auf den zweiten Verwandler – sonst verriete die Ablehnung dessen Rolle.
     if (action.act !== 'lantern') knockOut(state, map, action.target, 'figure');
     else if (target.role === 'verwandler') knockOut(state, map, action.target, 'unmasked');
     else knockOut(state, map, id, 'figure');
@@ -373,7 +374,9 @@ export function viewFor(state: FzState, map: FzMap, id: string, present: number,
       state: me?.state ?? null,
       role: me?.role ?? null,
       pos: me?.pos ?? null,
-      ...(me?.role === 'verwandler' ? { touchAt: me.touchAt, cardAt: me.cardAt } : {}),
+      ...(me?.role === 'verwandler'
+        ? { touchAt: me.touchAt, cardAt: me.cardAt, allies: Object.entries(state.players).flatMap(([key, p]) => (key !== id && p.role === 'verwandler' ? [key] : [])) }
+        : {}),
       ...(lantern ? { lantern: { readyAt: lantern.readyAt } } : {}),
       ...(me?.guess ? { guess: me.guess } : {}),
     },

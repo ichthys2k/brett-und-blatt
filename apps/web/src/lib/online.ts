@@ -34,11 +34,11 @@ export function onlineErrorKey(error: unknown): 'online.tooMany' | 'online.serve
 }
 
 /** `hub`: Kennung eines 3D-Spiels (Welt-Id oder `rumpelpfad`); öffentliche Räume mit Kennung stehen in der Liste offener Runden. `table`: Tisch-Raum am Dorf (öffentlich, Fantasienamen, D2 #1896). `tableAt`: Tisch in Mutschelbach, an dem der Tisch-Raum sitzt. `classCode`/`orgCode`/`party`: Kreis, dessen Mitglieder in den privaten Raum ohne Anklopfen kommen. */
-export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: TableSeat; classCode?: string; orgCode?: string }): Promise<string> {
+export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: TableSeat; classCode?: string; orgCode?: string; figurenzauber?: boolean }): Promise<string> {
   const response = await fetch(`${GAME_SERVER}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}), ...(options?.table ? { table: true } : {}), ...(options?.classTable ? { classTable: true } : {}), ...(options?.tableAt ? { tableAt: options.tableAt } : {}), ...(options?.klassendorf ? { klassendorf: true } : {}), ...(options?.partyName ? { partyName: options.partyName } : {}), ...(options?.party ? { party: options.party } : {}), ...(options?.classCode ? { classCode: options.classCode } : {}), ...(options?.orgCode ? { orgCode: options.orgCode } : {}) }),
+    body: JSON.stringify({ isPublic: options?.isPublic ?? !options?.figurenzauber, ...(options?.figurenzauber ? { figurenzauber: true } : {}), ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}), ...(options?.table ? { table: true } : {}), ...(options?.classTable ? { classTable: true } : {}), ...(options?.tableAt ? { tableAt: options.tableAt } : {}), ...(options?.klassendorf ? { klassendorf: true } : {}), ...(options?.partyName ? { partyName: options.partyName } : {}), ...(options?.party ? { party: options.party } : {}), ...(options?.classCode ? { classCode: options.classCode } : {}), ...(options?.orgCode ? { orgCode: options.orgCode } : {}) }),
   });
   if (response.status === 429) throw new TooManyAttemptsError();
   if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);
@@ -335,6 +335,23 @@ export class RoomConnection {
     return () => this.worldEventListeners.delete(listener);
   };
 
+  private figurListeners = new Set<(message: Extract<ServerMessage, { type: 'figur' }>) => void>();
+  private figurPoseListeners = new Set<(message: Extract<ServerMessage, { type: 'figurPose' }>) => void>();
+  /** Letzte Sicht: Die Bühne lädt später als die Verbindung und bekommt sie beim Abonnieren. */
+  private lastFigur: Extract<ServerMessage, { type: 'figur' }> | null = null;
+
+  /** Figurenzauber (verdeckte Rollen): Sicht, Antworten, Wirkungen und Korrekturen abonnieren. */
+  onFigur = (listener: (message: Extract<ServerMessage, { type: 'figur' }>) => void): (() => void) => {
+    this.figurListeners.add(listener);
+    if (this.lastFigur) listener(this.lastFigur);
+    return () => this.figurListeners.delete(listener);
+  };
+
+  onFigurPose = (listener: (message: Extract<ServerMessage, { type: 'figurPose' }>) => void): (() => void) => {
+    this.figurPoseListeners.add(listener);
+    return () => this.figurPoseListeners.delete(listener);
+  };
+
   /** Weltgegenstände (#2039): Nachrichten `worldItems` abonnieren. */
   onWorldItems = (listener: (message: Extract<ServerMessage, { type: 'worldItems' }>) => void): (() => void) => {
     this.worldItemListeners.add(listener);
@@ -578,6 +595,13 @@ export class RoomConnection {
         return;
       case 'tableFocus':
         for (const listener of this.tableFocusListeners) listener(message);
+        return;
+      case 'figur':
+        if (message.view) this.lastFigur = { type: 'figur', now: message.now, view: message.view };
+        for (const listener of this.figurListeners) listener(message);
+        return;
+      case 'figurPose':
+        for (const listener of this.figurPoseListeners) listener(message);
         return;
       case 'worldPose':
         for (const listener of this.worldPoseListeners) listener(message);

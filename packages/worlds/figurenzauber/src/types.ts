@@ -78,6 +78,8 @@ export interface FzView {
     /** Nur Verwandler: ab wann Berühren bzw. Karte wieder gehen. */
     touchAt?: number;
     cardAt?: number;
+    /** Nur Verwandler: die anderen Verwandler. */
+    allies?: string[];
     /** Nur wer die Laterne trägt: ab wann sie wieder leuchtet. */
     lantern?: { readyAt: number };
     guess?: string[];

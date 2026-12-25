@@ -1,13 +1,15 @@
 # Figurenzauber
 
 Verdeckte Rollen in 3D, gewaltfrei: Verwandler verzaubern zu Holzfiguren, Wächter enttarnen sie mit der Laterne, Gäste
-sammeln Siegel und öffnen das Tor. Stand: Schritt 1 von 3 (Regeln und Server). Es folgen der 3D-Client mit der grauen
-Testkarte, dann die Karte „Burg Lichtenstein“ mit Touch und Controller. Noch nicht in Bibliothek oder Portalen.
+sammeln Siegel und öffnen das Tor. Stand: Schritt 2 von 3 (Regeln, Server und 3D-Client auf der grauen Testkarte unter `#/figurenzauber`, nur per Direktlink).
+Es folgt die Karte „Burg Lichtenstein“. Noch nicht in Bibliothek oder Portalen.
 
 ## Aufbau
 
 - `src/round.ts`: reine Rundenlogik (Zustand ist JSON), `src/map.ts`: Kartentyp, `src/testmap.ts`: Testkarte,
   `src/geometry.ts`: Sicht und Abstand in 3D, `src/types.ts`: Sichten und Aktionen.
+- Client: `apps/web/src/console/figurenzauber/` (Bühne, HUD als `hud.ts`, reine Hilfen in `logic.ts`); Tore fahren mit
+  `physik3d/mechanism`, gedrückt aus dem Stand des Servers.
 - Server: `packages/online/src/worldRound.ts`, eingehängt in `room.ts`. Geheime Rollen bleiben im Raumzustand.
 
 ## Schnittstelle für den Client
@@ -34,7 +36,7 @@ bei `view.gateOpen`.
 
 ## Entscheidungen
 
-- Verwandler kennen einander nicht; ihr Zauber wirkt auch auf den anderen (eine Ablehnung verriete die Rolle).
+- Zwei Verwandler kennen einander (`view.you.allies`) und können sich nicht gegenseitig verzaubern (`target`).
 - Siegel und Tor: Gäste und Wächter, nie Verwandler.
 - Raten: Nach dem Ergebnis bleiben 10 s, in denen Verwandelte tippen; dann werden die Rollen aufgedeckt.
 - Während der Runde dürfen Verwandelte und Zuschauer nur `figur`, `ping`, `leave` (Leitung auch `kick`) senden.
@@ -43,4 +45,5 @@ bei `view.gateOpen`.
 ## Offen
 
 - Der Server hat keine Physik: Er prüft Tempo und Kartengrenzen, nicht ob jemand durch Wände läuft.
-- Bots und Geisterfunken fehlen.
+- Bots, Geisterfunken, VR, Klänge und feste Sätze/Gesten fehlen.
+- Controller nur über die Belegungsprüfung, noch nicht mit Gerät ausprobiert.

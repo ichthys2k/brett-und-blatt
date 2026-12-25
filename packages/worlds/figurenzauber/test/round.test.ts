@@ -109,6 +109,17 @@ describe('Aktionen', () => {
     expect(g.state.ending).toMatchObject({ winner: 'gaeste', reason: 'unmasked' });
   });
 
+  it('zwei Verwandler kennen einander und können sich nicht verzaubern', () => {
+    const g = play(13);
+    const [v, w] = g.of('verwandler');
+    g.put(v!, [-8, 0, 11]);
+    g.put(w!, [-7, 0, 11]);
+    expect(viewFor(g.state, TEST_MAP, v!, 13, 4, g.now).you.allies).toEqual([w]);
+    expect(viewFor(g.state, TEST_MAP, g.of('gast')[0]!, 13, 4, g.now).you.allies).toBeUndefined();
+    for (const action of ['touch', 'card'] as const) expect(act(g.state, TEST_MAP, v!, { act: action, target: w! }, g.now).why).toBe('target');
+    expect(g.state.players[w!]!.state).toBe('alive');
+  });
+
   it('alle übrigen verwandelt: der Zauber gewinnt; Verwandelte raten vor der Auflösung', () => {
     const g = play(4);
     const [v] = g.of('verwandler');

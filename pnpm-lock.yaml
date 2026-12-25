@@ -555,6 +555,9 @@ importers:
       '@brett-und-blatt/weltbau':
         specifier: workspace:*
         version: link:../../packages/weltbau
+      '@brett-und-blatt/world-figurenzauber':
+        specifier: workspace:*
+        version: link:../../packages/worlds/figurenzauber
       '@brett-und-blatt/world-kloetzchenland':
         specifier: workspace:*
         version: link:../../packages/worlds/kloetzchenland
