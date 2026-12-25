@@ -1071,7 +1071,8 @@ export function Brezel3dStage({
         // Stöße (Hecht gegen Mitspieler, gewaltfrei) prüft der Transport selbst; hier nur durchlassen.
         pushGuard: new WorldPushGuard(),
         localPositionProvider: () => playerPoseRef.current.pos,
-        eventFilter: (from, ev, hostId) => isPushPayload(ev) || isValidBrezel3dEvent(ev, from, hostId, docRef.current.allowGuestsBuild),
+        // Öffentliche Welt ohne Leitung: Zurücksetzen und Baurecht gelten auch über direkte Verbindungen nicht.
+        eventFilter: (from, ev, hostId) => isPushPayload(ev) || (!((ev.type === 'reset' || ev.type === 'setRights') && latestRoomRef.current?.lobby.isPublic === true) && isValidBrezel3dEvent(ev, from, hostId, docRef.current.allowGuestsBuild)),
         snapshotProvider: () => snapshotFromVillage(docRef.current),
       });
       transportRef.current = transport;
@@ -1264,6 +1265,7 @@ export function Brezel3dStage({
       ],
       // Bewegungsprofil ausdrücklich „präzise“: sofortiges Anlaufen und Bremsen, volle Luftkontrolle (wie im Bewegungslabor).
       profile: 'precise',
+      paraglider: true,
       // Kennung für Stöße (Hecht gegen Mitspieler); ohne Raum bleibt sie weg, dann gibt es nichts zu schubsen.
       ...(you ? { selfId: you } : {}),
     };
@@ -1652,6 +1654,8 @@ export function Brezel3dWorldView({
   const youId = roomState?.you ?? 'lokal';
   const hostId = roomState?.room?.hostId ?? (code ? null : 'lokal');
   const isHost = !code || (Boolean(roomState?.you) && roomState?.you === roomState?.room?.hostId);
+  // Öffentliche Welt: Niemand setzt sie zurück oder ändert das Baurecht (der Server weist beides ab).
+  const leaderless = Boolean(code) && roomState?.room?.lobby?.isPublic === true;
   const canBuildHere = !code || hasBuildPermission(doc, youId, hostId);
 
   const commitDoc = useCallback(
@@ -1775,6 +1779,7 @@ export function Brezel3dWorldView({
   }, []);
 
   const handleResetVillage = useCallback(async () => {
+    if (leaderless) return;
     if (code && !isHost) {
       showNotice('Nur die Tischleitung kann das Dorf zurücksetzen.');
       return;
@@ -1791,10 +1796,10 @@ export function Brezel3dWorldView({
     setMovingItemId(null);
     commitDoc(fresh, { type: 'reset', mode: fresh.mode, by: youId });
     showNotice('Startdorf wiederhergestellt.');
-  }, [code, isHost, youId, commitDoc, showNotice]);
+  }, [code, isHost, leaderless, youId, commitDoc, showNotice]);
 
   const handleToggleGuestRights = useCallback(() => {
-    if (!isHost) return;
+    if (!isHost || leaderless) return;
     const nextAllow = !docRef.current.allowGuestsBuild;
     const nextDoc: VillageDocument = {
       ...docRef.current,
@@ -1803,7 +1808,7 @@ export function Brezel3dWorldView({
     };
     commitDoc(nextDoc, { type: 'setRights', allowGuestsBuild: nextAllow, by: youId });
     showNotice(nextAllow ? 'Gäste dürfen jetzt mitbauen.' : 'Nur Tischleitung darf jetzt bauen.');
-  }, [isHost, youId, commitDoc, showNotice]);
+  }, [isHost, leaderless, youId, commitDoc, showNotice]);
 
   const handleToggleMode = useCallback(() => {
     if (code && !isHost) return;
@@ -2064,12 +2069,12 @@ export function Brezel3dWorldView({
           ]
         : [
             { id: 'room-code', label: 'Tischcode', value: code },
-            ...(isHost ? [{ id: 'guest-build', label: doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen', pressed: doc.allowGuestsBuild, onSelect: handleToggleGuestRights, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
+            ...(isHost && !leaderless ? [{ id: 'guest-build', label: doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen', pressed: doc.allowGuestsBuild, onSelect: handleToggleGuestRights, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
             ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true }] : []),
             ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom }] : []),
           ],
     },
-    { id: 'restart', items: [{ id: 'reset-village', label: 'Zurücksetzen', hint: 'Das Dorf auf den Anfang stellen', danger: true, onSelect: () => void handleResetVillage(), attrs: { 'data-action': 'reset-village' } }] },
+    ...(leaderless ? [] : [{ id: 'restart', items: [{ id: 'reset-village', label: 'Zurücksetzen', hint: 'Das Dorf auf den Anfang stellen', danger: true, onSelect: () => void handleResetVillage(), attrs: { 'data-action': 'reset-village' } }] }]),
     {
       id: 'world',
       title: 'Bauen und Lieferlauf',

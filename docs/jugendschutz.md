@@ -186,6 +186,10 @@ Schalter `blatt-abgabe`, für alle aus, Probe nur mit einer Testklasse (`FREIGAB
 
 Beim Aufbau lassen sich eigene Wörter eintippen (Galgenmännchen, Verboten!, Wer bin ich?, Bingo, Kategorien-Sprint, Mehrheitsfrage). Das ist Freitext und erreicht deshalb nie Fremde: nur lokal und in privaten Räumen. Der Server lehnt die Option in öffentlich gelisteten Räumen, Taverne, Dorf und Turnierpartien ab, ein Raum mit eigenen Wörtern lässt sich nicht öffentlich stellen, erscheint in keiner Raumliste und startet nicht unter Fremden (`packages/online/src/room.ts`, Test in `packages/online/test/room.test.ts`). Die Liste geht an keinen Client zurück (nur die Anzahl); im Spiel sehen die Mitspielenden nur die Wörter, die das Spiel gerade aufdeckt. Gespeichert wird sie nur im Raumstand, solange der Raum besteht. Keine neue Freigabe, kein Schalter.
 
+## Geprüft: Freitext-Spiele und eigener Lernstoff (25.12.2026)
+
+Entscheidung Cornelius: „In öffentlich gelisteten Räumen gibt es nur Auswahlmodus und mitgelieferten Stoff; Tippen und eigener Stoff bleiben in privaten Räumen.“ Spiele, in denen andere frei getippten Text sehen (`GameInfo.freeText`: „Verboten!“ und Kategorien-Sprint), Optionen mit `privateOnly` (getippte Antworten, `lern`, eigene Pakete, eingefügte Partien) und eigene Kartensets gibt es deshalb nur an privaten Tischen und in Turnieren mit Code, nie in öffentlichen Räumen, Tischrunden der Stadt, Gruppen vom Schwarzen Brett oder ausgeschriebenen Turnieren; das prüft der Server (`noOwnTexts` in `packages/online/src/room.ts`, Test `packages/online/test/private-texts.test.ts`). Weil der Server den Lernstoff in `lern` nicht als mitgeliefert erkennen kann, gilt das auch für die offiziellen Lernpakete; öffentlich spielen die Spiele mit ihren eingebauten Fragen.
+
 ## Geprüft: „Mit anderen spielen“ und Freunde einladen (23.12.2026)
 
 „Mit anderen spielen“ setzt an einen Tisch aus der öffentlichen Liste oder eröffnet dort einen; Regeln wie bei jedem öffentlichen Tisch (keine Sprache, kein Freitext). Tische mit abweichenden Einstellungen oder eigenem Lernstoff werden übersprungen. Die Einladung steht nur im verschlüsselten Zettel an einen gegenseitigen Freund: Raumcode, Spiel-id, Zeit; die Meldung ist ein fester Satz. Sie gilt 15 Minuten. Kein eigener `FREIGABEN`-Schalter.
@@ -202,7 +206,16 @@ In **privaten** Räumen der Stadt Mutschelbach kann man die Figur einer Person a
 - [x] Mikrofon? Der Beitritt zur Party schaltet **kein** Mikrofon ein; Sprache in der Party bleibt ein eigener Knopf.
 - [x] Ratenbegrenzung und Umkreis? Server: 10 s Abstand, 5 in 10 Minuten, je Person eine offene Einladung; nur an Personen im selben Raum. Antippen reicht 25 Blöcke weit, die Liste erreicht alle im Raum.
 - [x] Personenbezogenes gespeichert? **Nein.** Zeitpunkte und Meldepaare liegen nur im Arbeitsspeicher des Raums.
-- [ ] Offen: Die Party überdauert den Raum und hat Sprachchat; wer beitritt, bleibt dort mit den Mitgliedern verbunden. Sehen kann man vorher nicht, wer in der Party ist.
+- [x] Sprache? Die Party überdauert den Raum; Sprachchat gibt es darin nur unter Freunden, siehe den nächsten Abschnitt.
+- [ ] Offen: Sehen kann man vorher nicht, wer in der Party ist.
+
+## Geprüft: Sprache in der Party (25.12.2026)
+Entscheidung Cornelius: „Ja, Ruhemodus fest“. Sprache unter Freunden ja, in Partys vom Schwarzen Brett nie.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Eine Party, die das Brett aus einem Treffer anlegt, und jede Party, die am Brett ausgeschrieben wurde („Party sucht Mitglieder“), ist dauerhaft still (`silent` in `packages/online/src/party.ts`): Niemand schaltet dort Sprache ein, auch nicht die Leitung und auch nicht nach dem Abnehmen des Zettels; der Server vermittelt darin keine Verbindungen zwischen Geräten.
+- [x] Wer darf ausschreiben? Nur die Leitung der Party, nachgewiesen mit ihrem Schlüssel. Die Oberfläche sagt vorher, dass die Party danach ohne Sprache bleibt.
+- [x] Private Partys (Einladung oder Code, nie am Brett) behalten den Sprachchat; das Mikrofon geht nur auf eigenen Knopfdruck an, die Leitung kann den Ruhemodus ein- und ausschalten, Melden schaltet eine Person stumm.
+- [x] Personenbezogenes gespeichert? **Nein,** nur das Merkmal „still“ an der Party; es verschwindet mit ihr.
+- [ ] Offen: Private Tische haben einen eigenen Sprachchat (#352), den die Raumleitung erlauben kann. Die App bietet ihn einer stillen Party an ihrem gemeinsamen Tisch nicht an; der Server erzwingt das am Tisch noch nicht. Das gilt auch für den Tisch, den das Brett nach einem Treffer anlegt.
 
 
 ## Geprüft: Mitteilung bei Einladung von Freunden (#2383, 24.12.2026)

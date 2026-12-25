@@ -17,6 +17,8 @@ import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
 import MuehleFenster from './MuehleFenster';
 import { useMuehle } from './useMuehle';
+import { useWorldMusic } from '../../lib/worldMusic';
+import { setMusicPrefs, useMusicPrefs } from '../../lib/music';
 import { useFeldflur } from './useFeldflur';
 import { useStadtTische } from '../stadt/useStadtTische';
 import { StadtChat } from './StadtChat';
@@ -61,6 +63,9 @@ import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useWeltPlaetze } from './WeltPlaetze';
 import { party } from '../../lib/party';
+import { inviteFor, rememberInvite, rememberInviteFromText, withInvite } from '../../lib/roomInvite';
+import { klasseDerStadt } from '../../lib/klassenstadt';
+import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { hasOwnRoute, partyHref } from '../../lib/partyFollow';
 import { useBringParty, wantBringParty } from '../../lib/partyBring';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
@@ -127,6 +132,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   const questChip = useWorldQuestChip(worldId);
   // Die Mühle an der Echaz (#2452): Geschichte in der Stadt.
   const muehle = useMuehle(worldId === LOBBY_WORLD_ID);
+  const [musicPlace, setMusicPlace] = useState<string | null>(null);
+  const worldMusicOn = useMusicPrefs().world;
   const brezelbachBuildings = useMemo(() => {
     try {
       const state = loadBrezelbach();
@@ -226,6 +233,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   const voiceControl = useWorldVoice(connection, roomState);
   // Sprachknopf und Leute stehen im Leuteband oben rechts (G1 #1966), nicht mehr als eigener Knopf über der Bühne.
   const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
+  // Still beim Sprechen und bei den Aufgaben der Mühle.
+  useWorldMusic(musicPlace, voiceControl.voiceState.joined || muehle.fenster !== null);
   const toggleHidden = useCallback((id: string) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id]))), []);
 
   // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
@@ -342,7 +351,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         try {
           const at = amTisch ? stadtTische.current.seatOf(amTisch) : null;
           if (amTisch && stadtTische.current.isClass) {
-            target = await createRoom({ isPublic: false, classTable: true });
+            const classCode = code ? await klasseDerStadt(code).catch(() => null) : null;
+            target = await createRoom({ isPublic: false, classTable: true, ...(classCode ? { classCode } : {}) });
             await stadtTische.current.announce(amTisch, target, gameId);
           } else {
             target = await createRoom({ isPublic: true, table: true, ...(at ? { tableAt: at } : {}) });
@@ -362,7 +372,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
       connection?.leave();
       navigate(paths.room(target));
     },
-    [connection, openRooms, lobby, worldId],
+    [connection, openRooms, lobby, worldId, code],
   );
   const tableStatusFor = useCallback(
     (gameId: string, ortId?: string) => {
@@ -439,7 +449,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         try {
           // Minigolf wie in `ConsoleGolf` ohne Hub und ohne Sprache; das Dorf bleibt ein schlichter Welt-Raum.
           const plain = ziel.id === 'dorf' || ziel.id === 'minigolf';
-          const nextCode = await createRoom(plain ? { isPublic: false, world: true } : { isPublic: false, world: true, hub: ziel.hub!, voice: true });
+          const nextCode = await createRoom({ isPublic: false, world: true, ...(plain ? {} : { hub: ziel.hub!, voice: true }), ...party.roomOption() });
           party.announce(nextCode, ziel.id);
           stadtRueckwegMerken(`portal-${ziel.id}`);
           connection?.leave();
@@ -639,7 +649,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
       // Öffentlich ist nur die Stadt (Instanzen „Mutschelbach 1–7“, automatisch beim Öffnen); „Raum öffnen“ bleibt für eigene Runden.
       const isDorf = worldId === 'dorf';
       const isPublic = isDorf ? false : await askRoomPublic();
-      const nextCode = await createRoom(isDorf ? { isPublic: false, world: true } : { isPublic, world: true, hub: worldId, voice: !isPublic });
+      const nextCode = await createRoom(isDorf ? { isPublic: false, world: true, ...party.roomOption() } : { isPublic, world: true, hub: worldId, voice: !isPublic, ...(isPublic ? {} : party.roomOption()) });
       // Die Party (#1879) geht mit, aber nur in einen privaten Raum.
       if (!isPublic && party.leads()) party.announce(nextCode, worldId);
       navigate(paths.worldRoom(worldId, nextCode, roomOptions));
@@ -654,10 +664,12 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   }, [roomOptions, roomBusy, worldId]);
 
   /** Gruppen-Raum (L4 #1871): privater Welt-Raum ohne Sprachchat; der Code geht nur an die Gruppe (gerichtetes Ereignis). */
-  const handleCreateGroupRoom = useCallback(async (): Promise<string | null> => {
+  const handleCreateGroupRoom = useCallback(async (): Promise<{ code: string; key?: string } | null> => {
     if (!GAME_SERVER) return null;
     try {
-      return await createRoom({ isPublic: false, world: true, hub: worldId });
+      const opened = await createRoom({ isPublic: false, world: true, hub: worldId });
+      const key = inviteFor(opened);
+      return { code: opened, ...(key ? { key } : {}) };
     } catch {
       await askAlert({
         title: 'Online-Tisch nicht erreichbar',
@@ -668,8 +680,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   }, [worldId]);
 
   const handleEnterRoom = useCallback(
-    (roomCode: string) => {
+    (roomCode: string, key?: string) => {
       const parsed = parseRoomCode(roomCode);
+      if (parsed) rememberInvite(parsed, key);
       if (parsed) navigate(paths.worldRoom(worldId, parsed, roomOptions));
     },
     [roomOptions, worldId],
@@ -693,13 +706,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
       });
       return;
     }
+    rememberInviteFromText(answer);
     wantBringParty(parsed);
     navigate(paths.worldRoom(worldId, parsed, roomOptions));
   }, [roomOptions, info?.name, worldId]);
 
   const handleCopyRoom = useCallback(() => {
     if (!code) return;
-    const url = pageAddress(window.location, paths.worldRoom(worldId, code));
+    const url = pageAddress(window.location, withInvite(paths.worldRoom(worldId, code), code));
     void navigator.clipboard?.writeText(url).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
@@ -760,6 +774,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
       </ConsoleFrame>
     );
   }
+  if (knockText(rawRoomState?.status)) return <KnockPage title={info.name} status={rawRoomState?.status} onBack={handleLeaveRoom} />;
   if (stadt && rawRoomState?.status === 'kicked' && rawRoomState.error === KLASSENSTADT_FREMD) {
     return (
       <ConsoleFrame tab={null}>
@@ -793,8 +808,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         {...(mode ? { mode } : {})}
         onBack={handleBack}
         people={people}
-        {...(weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
-          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : [])] }
+        {...(worldId === LOBBY_WORLD_ID ? { onPlaceMusic: setMusicPlace } : {})}
+        {...(stadt || weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
+          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Leise Stücke, nur ab und zu', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
           : {})}
         {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
@@ -851,6 +867,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         />
       )}
       {klassenDorf.window}
+      <KnockRequests room={rawRoomState?.room} you={rawRoomState?.you} connection={connection} />
       {muehle.fenster && (
         <MuehleFenster station={muehle.fenster.station} step={muehle.fenster.step} onClose={muehle.schliessen} />
       )}

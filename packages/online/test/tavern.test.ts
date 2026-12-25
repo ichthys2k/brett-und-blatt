@@ -38,7 +38,7 @@ function setup() {
     room.connect(id);
     const c = {
       send: (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m)),
-      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name, avatar }),
+      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name, avatar, invite: room.inviteKey ?? undefined }),
       room: () => [...(inbox.get(id) ?? [])].reverse().find((m) => m.type === 'room') as RoomMessage,
       errors: () => (inbox.get(id) ?? []).filter((m) => m.type === 'error'),
       me: () => (inbox.get(id) ?? []).find((m) => m.type === 'welcome') as { you: string },
@@ -297,7 +297,7 @@ describe('Öffentliche Taverne (T9)', () => {
     const room = new Room('🦊🍎🚀🎈', deps, false);
     const hello = (id: string) => {
       room.connect(id);
-      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined }));
       room.receive(id, JSON.stringify({ type: 'xr', on: true }));
     };
     hello('p');
@@ -333,7 +333,7 @@ describe('Alle an die Plätze (Klassen-Taverne, #916)', () => {
     const room = new Room('🦊🍎🚀🎈', deps, false);
     const join = (id: string) => {
       room.connect(id);
-      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined }));
       return (m: Record<string, unknown>) => room.receive(id, JSON.stringify(m));
     };
     const gathers = (id: string) => (inbox.get(id) ?? []).filter((m) => m.type === 'gather').length;
@@ -433,7 +433,7 @@ describe('Audit Taverne (#1931)', () => {
     room.makeTavern();
     const join = (id: string, source: string) => {
       room.connect(id, source);
-      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined }));
       return (inbox.get(id) ?? []).find((m) => m.type === 'welcome') as { you: string };
     };
     const target = join('ziel', 'quelle-ziel');

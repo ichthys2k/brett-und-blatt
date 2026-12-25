@@ -106,6 +106,15 @@ function attachListeners(page, label, errors) {
   });
 }
 
+/** Adresse des Raums mit Einladungsschlüssel (`apps/web/src/lib/roomInvite.ts`), damit die Mitspieler nicht anklopfen müssen. */
+const einladung = (page) =>
+  page.evaluate(() => {
+    const { hash } = window.location;
+    const code = decodeURIComponent(hash.split('?')[0].split('/').pop());
+    const key = JSON.parse(sessionStorage.getItem('brett-und-blatt:raum-einladungen') ?? '{}')[code];
+    return key ? `${hash}${hash.includes('?') ? '&' : '?'}einladung=${key}` : hash;
+  });
+
 async function openPlayground(context, url, label, errors) {
   const page = await context.newPage();
   attachListeners(page, label, errors);
@@ -250,7 +259,7 @@ async function sammelfieberScenario() {
     // Zwei Bots einstellen (von 1 auf 2, löst eine neue Runde aus) und warten, bis der Host sie simuliert.
     await menuClick(pageA, '[data-option="bots-plus"]');
     await pageA.waitForFunction(() => window.__worldNet?.botsSimulated === 2, null, { timeout: 15_000 });
-    const roomUrl = `${webBase}/${await pageA.evaluate(() => window.location.hash)}`;
+    const roomUrl = `${webBase}/${await einladung(pageA)}`;
 
     const pageB = await openSammel(ctxB, roomUrl, 'SB');
     // Online beginnt die Runde erst, wenn die Tischleitung „Los!“ drückt.
@@ -374,7 +383,7 @@ async function kisteScenario() {
       null,
       { timeout: 25_000 },
     );
-    const roomUrl = `${webBase}/${await pageA.evaluate(() => window.location.hash)}`;
+    const roomUrl = `${webBase}/${await einladung(pageA)}`;
     const pageB = await openKloetzchen(ctxB, roomUrl, 'KB', { stein: 4 });
     await pageB
       .waitForFunction(() => window.__worldNet?.kiste?.role === 'gast' && (window.__worldNet?.peers?.length ?? 0) >= 1, null, { timeout: 25_000 })
@@ -448,7 +457,7 @@ async function dungeonScenario() {
     const a = await openKloetzchen(ctxA, `${webBase}/${query}#/welt/kloetzchenland`, 'DA', { holz: 3 });
     await menuClick(a, '[data-action="create-room"]');
     await a.waitForFunction(() => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true, null, { timeout: 25_000 });
-    const b = await openKloetzchen(ctxB, `${webBase}/${query}${await a.evaluate(() => window.location.hash)}`, 'DB', { holz: 3 });
+    const b = await openKloetzchen(ctxB, `${webBase}/${query}${await einladung(a)}`, 'DB', { holz: 3 });
     for (const p of [a, b]) await p.waitForFunction(() => (window.__worldNet?.peers?.length ?? 0) === 1, null, { timeout: 30_000 });
     await a.locator('[data-hud-world-menu-open]').first().click();
     await a.locator('[data-action="spielmodus"]').first().click();
@@ -494,7 +503,7 @@ async function dungeonScenario() {
     }
     // Wer neu dazukommt, sieht den Sieg am Block: kein neuer Boss.
     await b.close();
-    const b2 = await openKloetzchen(ctxB, `${webBase}/${query}${await a.evaluate(() => window.location.hash)}`, 'DB2', {});
+    const b2 = await openKloetzchen(ctxB, `${webBase}/${query}${await einladung(a)}`, 'DB2', {});
     await b2.waitForFunction(() => Boolean(window.__kloetzchenNacht), null, { timeout: 20_000 });
     await b2.waitForTimeout(5000);
     assert((await boss(b2)) === null, 'Dungeon: Nach dem Sieg erscheint der Boss wieder');
@@ -539,7 +548,7 @@ async function ueberlebenOeffentlichScenario() {
     await pages.a.locator('[data-action="create-room"]').first().click();
     await pages.a.getByRole('button', { name: 'Öffentlich' }).click();
     await until('Raum', pages.a, () => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true);
-    const roomUrl = `${webBase}/${await pages.a.evaluate(() => window.location.hash)}`;
+    const roomUrl = `${webBase}/${await einladung(pages.a)}`;
     pages.b = await openKloetzchen(ctxs.b, roomUrl, 'ÖB', { fachwerk: 5 });
     pages.c = await openKloetzchen(ctxs.c, roomUrl, 'ÖC', {});
     for (const p of Object.values(pages)) await until('Mitspieler', p, () => (window.__worldNet?.peers?.length ?? 0) === 2);
@@ -621,7 +630,7 @@ async function ueberlebenScenario() {
     pages.a = await openKloetzchen(ctxA, `${webBase}/#/welt/kloetzchenland`, 'UA', {}, { mut: 3, satt: 0 });
     await menuClick(pages.a, '[data-action="create-room"]');
     await until('Raum', pages.a, () => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true);
-    const roomUrl = `${webBase}/${await pages.a.evaluate(() => window.location.hash)}`;
+    const roomUrl = `${webBase}/${await einladung(pages.a)}`;
     pages.b = await openKloetzchen(ctxB, roomUrl, 'UB', { 'schwert-erz': 1 });
     pages.c = await openKloetzchen(ctxC, roomUrl, 'UC', {}, { mut: 3, satt: 0 });
     for (const p of Object.values(pages)) await until('Mitspieler', p, () => (window.__worldNet?.peers?.length ?? 0) === 2);
@@ -843,7 +852,7 @@ async function beuteScenario() {
       await menuClick(a2, '[data-action="create-room"]');
       await a2.waitForFunction(() => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true, null, { timeout: 25_000 });
     });
-    const roomUrl = `${webBase}/${await a2.evaluate(() => window.location.hash)}`;
+    const roomUrl = `${webBase}/${await einladung(a2)}`;
     const b = await openKloetzchen(ctxB, roomUrl, 'BB', {});
     await b.waitForFunction(() => (window.__worldNet?.peers?.length ?? 0) >= 1, null, { timeout: 25_000 });
 
@@ -899,7 +908,7 @@ async function haendeScenario() {
     const a = await openKloetzchen(ctxA, `${webBase}/${query}#/welt/kloetzchenland`, 'HA', { 'schaufel-stein': 1 });
     await menuClick(a, '[data-action="create-room"]');
     await a.waitForFunction(() => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true, null, { timeout: 25_000 });
-    const hash = await a.evaluate(() => window.location.hash);
+    const hash = await einladung(a);
     const idA = await a.evaluate(() => window.__worldNet.localMemberId);
     // A gräbt, bevor B kommt: B erfährt es als Nachzügler.
     await blickSenken(a, 195);
@@ -1043,7 +1052,7 @@ try {
     { timeout: 20_000 },
   );
 
-  const roomHash = await pageA.evaluate(() => window.location.hash);
+  const roomHash = await einladung(pageA);
   const idA = await pageA.evaluate(() => window.__worldNet.localMemberId);
   const roomUrl = `${webBase}/${roomHash}`;
 
@@ -1170,8 +1179,8 @@ try {
     body: JSON.stringify({ isPublic: false }),
   });
   assert(roomRes.ok, `Fallback-Raum anlegen fehlgeschlagen: HTTP ${roomRes.status}`);
-  const { code: fallbackCode } = await roomRes.json();
-  const fallbackUrl = `${webBase}/#/spielwiese/${encodeURIComponent(fallbackCode)}?fallback=1`;
+  const { code: fallbackCode, invite: fallbackInvite } = await roomRes.json();
+  const fallbackUrl = `${webBase}/#/spielwiese/${encodeURIComponent(fallbackCode)}?fallback=1&einladung=${fallbackInvite}`;
 
   const ctxD = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const ctxE = await browser.newContext({ viewport: { width: 1280, height: 720 } });

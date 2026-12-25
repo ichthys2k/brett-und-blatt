@@ -7,7 +7,7 @@
  * stimmen, Einladungen gehen nur an Personen in der Nähe. Die Gruppe selbst führen die Clients im Ereignisstrom
  * (siehe `docs/spiele/lobby-sozial.md`); der Server hält keinen Gruppenzustand.
  */
-import { parseRoomCode } from './codes';
+import { isRoomInvite, parseRoomCode } from './codes';
 
 /** Highfive: Höchstabstand der Einladung (Blöcke). */
 export const HIGHFIVE_RADIUS = 3;
@@ -57,7 +57,7 @@ export function socialEventValid(e: Record<string, unknown>, senderId: string, d
     case 'group-leave':
       return true;
     case 'group-room':
-      return typeof e.code === 'string' && parseRoomCode(e.code) !== null;
+      return typeof e.code === 'string' && parseRoomCode(e.code) !== null && (e.key === undefined || isRoomInvite(e.key));
     case 'group': {
       const members = e.members;
       return (

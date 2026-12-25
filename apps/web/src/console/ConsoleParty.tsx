@@ -103,7 +103,13 @@ export function PartySection({ code }: { code?: string }) {
         )}
         {state.error && <KnsBanner tone="warning">{state.error}</KnsBanner>}
         {state.voice.error && <KnsBanner tone="warning">{state.voice.error}</KnsBanner>}
-        {view?.quiet && <KnsBanner tone="info">{t('party.quietNow')}</KnsBanner>}
+        {view?.silent ? (
+          <KnsBanner tone="info" title={t('party.silentNow')}>
+            {t('party.silentHint')}
+          </KnsBanner>
+        ) : (
+          view?.quiet && <KnsBanner tone="info">{t('party.quietNow')}</KnsBanner>
+        )}
         {inParty ? (
           <>
             <div className="bub-party-world" data-backdrop={backdrop} data-3d={stage3d ? '' : undefined}>
@@ -161,16 +167,18 @@ export function PartySection({ code }: { code?: string }) {
               <p className="bub-party-code bub-roomcode">{state.code}</p>
               <KnsActionRow label={t('party.shareLink')} action="🔗" onAction={() => setSharing(true)} />
             </KnsSection>
-            <KnsSection title={t('party.voice')} hint={t('party.voiceHint')}>
-              {!state.voice.joined ? (
-                <KnsActionRow label={t('voice.join')} action="→" variant="primary" onAction={() => party.joinVoice()} />
-              ) : (
-                <>
-                  <KnsActionRow label={state.voice.muted ? t('voice.unmute') : t('voice.mute')} action="→" onAction={() => party.setMuted(!state.voice.muted)} />
-                  <KnsActionRow label={t('voice.leave')} action="→" onAction={() => party.leaveVoice()} />
-                </>
-              )}
-            </KnsSection>
+            {!view.silent && (
+              <KnsSection title={t('party.voice')} hint={t('party.voiceHint')}>
+                {!state.voice.joined ? (
+                  <KnsActionRow label={t('voice.join')} action="→" variant="primary" onAction={() => party.joinVoice()} />
+                ) : (
+                  <>
+                    <KnsActionRow label={state.voice.muted ? t('voice.unmute') : t('voice.mute')} action="→" onAction={() => party.setMuted(!state.voice.muted)} />
+                    <KnsActionRow label={t('voice.leave')} action="→" onAction={() => party.leaveVoice()} />
+                  </>
+                )}
+              </KnsSection>
+            )}
             {amLeader && (
               <KnsSection hint={view.room ? t('party.inRoom') : t('party.playTogetherHint')}>
                 {view.room ? (
@@ -189,7 +197,7 @@ export function PartySection({ code }: { code?: string }) {
                 )}
               </KnsSection>
             )}
-            {amLeader && (
+            {amLeader && !view.silent && (
               <KnsSection hint={t('party.quietHint')}>
                 <KnsActionRow label={view.quiet ? t('party.quietOff') : t('party.quietOn')} action="→" onAction={() => party.setQuiet(!view.quiet)} />
               </KnsSection>

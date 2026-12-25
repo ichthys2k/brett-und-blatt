@@ -36,7 +36,7 @@ function setup(isPublic: boolean, opts: { tavern?: boolean } = {}) {
   const ids = ['a', 'b', 'c'];
   for (const id of ids) {
     room.connect(id);
-    room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+    room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined }));
     room.receive(id, JSON.stringify({ type: 'world', on: true }));
   }
   const lastRoom = (id: string) => [...(inbox.get(id) ?? [])].reverse().find((m) => m.type === 'room') as RoomMessage;

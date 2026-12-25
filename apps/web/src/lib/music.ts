@@ -13,6 +13,8 @@ const PREFS_KEY = 'brett-und-blatt:musik';
 export interface MusicSettings extends MusicPrefs {
   /** Gewählte Playlist je Spiel, wenn sie von der Standard-Playlist abweicht. */
   playlists: Record<string, string>;
+  /** Ambiente-Musik in der 3D-Welt, ab und zu und leise. */
+  world: boolean;
 }
 
 export const music = new MusicPlayer(`${import.meta.env.BASE_URL}klaenge/musik/`, () => sound.audioContext());
@@ -27,11 +29,12 @@ function loadPrefs(): MusicSettings {
     return {
       starred: strings(saved.starred),
       excluded: strings(saved.excluded),
+      world: saved.world !== false,
       onlyStars: typeof saved.onlyStars === 'boolean' ? saved.onlyStars : DEFAULT_MUSIC_PREFS.onlyStars,
       playlists: Object.fromEntries(Object.entries(chosen).filter(([, id]) => playlists.some((list) => list.id === id))),
     };
   } catch {
-    return { ...DEFAULT_MUSIC_PREFS, playlists: {} };
+    return { ...DEFAULT_MUSIC_PREFS, playlists: {}, world: true };
   }
 }
 

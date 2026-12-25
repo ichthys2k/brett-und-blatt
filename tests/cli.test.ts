@@ -11,6 +11,7 @@ describe('Text-Client (#336)', () => {
     const options = parseArgs(['neu', '--spiel', 'tic-tac-toe', '--bot', 'leicht', '--platz', '2', '--start', '--server', 'http://127.0.0.1:8787/']);
     expect(options).toMatchObject({ code: null, game: 'tic-tac-toe', bot: 'easy', seat: 1, start: true, server: 'http://127.0.0.1:8787' });
     expect(parseArgs(['🐻🦊🌈🚀']).code).toBe('🐻🦊🌈🚀');
+    expect(parseArgs([`https://spiele.lipponer.de/#/raum/${encodeURIComponent('🐻🦊🌈🚀')}?einladung=abcdefgh12345678`])).toMatchObject({ code: '🐻🦊🌈🚀', invite: 'abcdefgh12345678' });
     expect(() => parseArgs(['neu', '--bot', 'gemein'])).toThrow();
     expect(() => parseArgs(['neu', '--unbekannt'])).toThrow();
   });

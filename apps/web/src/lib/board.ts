@@ -150,13 +150,13 @@ export function postRoomNote(input: { name: string; avatar: string; code: string
 
 /**
  * Hängt die eigene Party als Zettel „Party sucht Mitglieder“ ans Brett. Der Server schaltet die Party dabei in den
- * Ruhemodus: Fremde, die beitreten, sprechen erst, wenn die Leitung ihn aufhebt.
+ * Ruhemodus, der sich nicht mehr aufheben lässt. Nur die Leitung darf das; `key` ist ihr Schlüssel in der Party.
  */
-export function postPartyNote(input: { name: string; avatar: string; code: string; seats: string; mood: string }): Promise<'ok' | SeekError | 'hello' | 'message' | 'offline'> {
+export function postPartyNote(input: { name: string; avatar: string; code: string; seats: string; mood: string; key: string }): Promise<'ok' | SeekError | 'hello' | 'message' | 'offline'> {
   return postNote('postParty', input);
 }
 
-function postNote(kind: 'postRoom' | 'postParty', input: { name: string; avatar: string; code: string; seats: string; mood: string }): Promise<'ok' | SeekError | 'hello' | 'message' | 'offline'> {
+function postNote(kind: 'postRoom' | 'postParty', input: { name: string; avatar: string; code: string; seats: string; mood: string; key?: string }): Promise<'ok' | SeekError | 'hello' | 'message' | 'offline'> {
   const server = GAME_SERVER;
   if (!server) return Promise.resolve('offline');
   return new Promise((resolve) => {

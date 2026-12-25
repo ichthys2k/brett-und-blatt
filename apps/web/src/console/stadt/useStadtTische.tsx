@@ -94,7 +94,7 @@ export function useStadtTische({ enabled, code, room, openRooms, connection, onJ
     else setHeld((h) => (h && h.ort !== near ? null : h));
   }, [near, listed?.code]); // eslint-disable-line react-hooks/exhaustive-deps
   const watchCode = listed?.code ?? (held && held.ort === near ? held.code : null);
-  const live = useTischLive(watchCode);
+  const live = useTischLive(watchCode, inKlasse);
   const version = useSessionVersion(live.state);
   const liveRoom = live.state?.room ?? null;
   const seats = useMemo(() => (live.state ? tischGaeste(live.state) : []), [live.state, version]); // eslint-disable-line react-hooks/exhaustive-deps
