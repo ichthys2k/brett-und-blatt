@@ -240,9 +240,19 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
     !(format === 'league' && multi ? (local ? localDisciplineCount : picked.length) < DISCIPLINES_MIN || (local && localDisciplineCount > DISCIPLINES_MAX) : false) &&
     !(local ? !sport.trim() || !pointsValid : !gameId);
 
+  /** Was noch fehlt, damit „Weiter“ bzw. „Anlegen“ geht; sonst bliebe der Knopf ohne Erklärung grau. */
+  const missing = !name.trim()
+    ? t('tournament.missingName')
+    : local && !sport.trim()
+      ? t('tournament.missingSport')
+      : format === 'league' && multi && step > 0 && (local ? localDisciplineCount : picked.length) < DISCIPLINES_MIN
+        ? t('tournament.missingDisciplines', { n: DISCIPLINES_MIN })
+        : null;
+
   return {
     canAdvance,
     canCreate,
+    missing,
     step,
     setStep,
     mode,

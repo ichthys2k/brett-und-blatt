@@ -355,7 +355,7 @@ function parseTableSettings(body: Record<string, unknown>, min: number, max: num
 
 /**
  * Disziplinen eines Spieleabends: undefined = keine (ein Spiel), null = ungültig.
- * Nur im Bundesliga-Modus, 2 bis 8, jede nur einmal; `clean` prüft und säubert jeden Eintrag.
+ * Nur im Bundesliga-Modus, mindestens 2, jede nur einmal; `clean` prüft und säubert jeden Eintrag.
  */
 function parseDisciplines(body: Record<string, unknown>, format: TournamentFormat, clean: (value: string) => string | null): string[] | null | undefined {
   if (body.disciplines === undefined) return undefined;
