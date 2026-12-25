@@ -11,7 +11,7 @@ interface Lauf {
   conclusion: string | null;
 }
 const { entscheide, letzterTermin } = script as {
-  entscheide(lage: { jetzt: Date; mainSha: string; terminSha?: string | null; letzte: { sha: string; zeit: string } | null; laeufe: Lauf[] }): { faellig: boolean };
+  entscheide(lage: { jetzt: Date; mainSha: string; terminSha?: string | null; letzte: { sha: string; zeit: string } | null; laeufe: Lauf[]; pauseBis?: string | null }): { faellig: boolean };
   letzterTermin(jetzt: Date): Date;
 };
 
@@ -59,5 +59,13 @@ describe('Veröffentlichungstermine', () => {
     expect(faellig(jetzt, stand, rot)).toBe(false);
     expect(faellig('2026-12-24T15:07:00Z', stand, rot)).toBe(true);
     expect(faellig(jetzt, stand, rot, 'neuer')).toBe(true);
+  });
+
+  it('ruht bis zum Ende einer Pause', () => {
+    const lage = { jetzt: new Date('2026-12-26T15:07:00Z'), mainSha: 'neu', letzte: { sha: 'alt', zeit: '2026-12-25T13:00:00Z' }, laeufe: [] };
+    expect(entscheide(lage).faellig).toBe(true);
+    expect(entscheide({ ...lage, pauseBis: '2026-12-27T02:00:00+01:00' }).faellig).toBe(false);
+    expect(entscheide({ ...lage, jetzt: new Date('2026-12-27T01:07:00Z'), pauseBis: '2026-12-27T02:00:00+01:00' }).faellig).toBe(true);
+    expect(entscheide({ ...lage, pauseBis: '' }).faellig).toBe(true);
   });
 });

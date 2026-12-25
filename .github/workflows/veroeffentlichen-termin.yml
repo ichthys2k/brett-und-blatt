@@ -2,6 +2,7 @@
 # spät; deshalb prüft ein kurzer Lauf alle halbe Stunde, ob eine Veröffentlichung fällig ist
 # (scripts/veroeffentlichen-faellig.mjs), und startet dann „Prüfungen“ wie der Knopf „Run workflow“.
 # Ein eigener Workflow, damit Läufe ohne Fälligkeit nie in der Gruppe „deploy-main“ stehen.
+# Weil auch dieser Zeitplan ausfallen kann, stößt der Spieleserver ihn zusätzlich an (apps/server/src/wecker.ts).
 name: Veröffentlichungstermin
 
 on:
@@ -36,6 +37,8 @@ jobs:
         id: faellig
         env:
           GH_TOKEN: ${{ github.token }}
+          # Pause: Repo-Variable VEROEFFENTLICHEN_PAUSE_BIS (Zeitpunkt wie 2027-01-05T18:00:00+01:00). Ohne Variable gilt der feste Wert.
+          PAUSE_BIS: ${{ vars.VEROEFFENTLICHEN_PAUSE_BIS || '2026-12-27T02:00:00+01:00' }}
         run: node scripts/veroeffentlichen-faellig.mjs
 
       # Mit dem GITHUB_TOKEN darf ein Lauf einen anderen per workflow_dispatch starten.
