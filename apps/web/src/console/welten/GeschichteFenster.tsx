@@ -1,9 +1,12 @@
 import { KnsDialog } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { chapterAtLevel } from '@brett-und-blatt/quests';
+import { useMemo, useState } from 'react';
 import { t } from '../../i18n';
 import { offenerSchritt } from '../../lib/geschichteWelt';
 import { passBook } from '../../lib/passes';
 import { loadStory, useStory } from '../../lib/questStory';
+import { useStoryLevel } from '../../lib/storyLevel';
+import { StoryLevelChoice } from '../quests/StoryLevelChoice';
 import { StepStage } from '../quests/StoryPage';
 import type { GeschichtsFenster } from './useGeschichten';
 
@@ -14,7 +17,9 @@ import type { GeschichtsFenster } from './useGeschichten';
 export default function GeschichteFenster({ plan, station, step: first, onClose }: GeschichtsFenster & { onClose: () => void }) {
   const state = useStory();
   const [stepId, setStepId] = useState(first);
-  const step = plan.chapter.steps.find((s) => s.id === stepId);
+  const level = useStoryLevel();
+  const chapter = useMemo(() => chapterAtLevel(plan.chapter, level), [plan.chapter, level]);
+  const step = chapter.steps.find((s) => s.id === stepId);
   if (!step) return null;
   const next = () => {
     const following = offenerSchritt(plan, loadStory(), station, Date.now());
@@ -25,7 +30,9 @@ export default function GeschichteFenster({ plan, station, step: first, onClose 
     <KnsDialog title={`📖 ${plan.chapter.title}`} onClose={onClose}>
       <div className="kns-story">
         {passBook.activeIsGuest() && <p>{t('story.guest')}</p>}
-        <StepStage key={step.id} chapter={plan.chapter} step={step} state={state} onHold={() => {}} onNext={next} />
+        <StepStage key={step.id} chapter={chapter} step={step} state={state} onHold={() => {}} onNext={next} />
+        {/* Unter der Aufgabe, damit das Fenster nicht zuerst hier den Fokus hat. */}
+        <StoryLevelChoice chapter={plan.chapter} />
       </div>
     </KnsDialog>
   );

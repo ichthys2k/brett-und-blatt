@@ -5680,4 +5680,6 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   text-align: left;
   justify-content: flex-start;
   height: auto;
+  /* Brüche sind höher als eine Zeile: Luft oben und unten, damit sie im Knopf bleiben. */
+  padding-block: calc(2 * var(--kns-u));
 }

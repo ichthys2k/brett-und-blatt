@@ -28,6 +28,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Nur diese Sitzung (sessionStorage)': ['party-stimme', 'raum-einladungen', 'raum-spiel', 'klassendorf-offen', 'konto-vorgang', 'nachladefehler', 'lernhub-stapel', 'lernwahl', 'preis-tafelwahl', 'stadt-ankunft', 'welt-rueckweg', 'hinweise-gesperrt', 'fehlermeldungen'],
   'Prüf- und Rückschalter': ['angeln', 'bauen', 'bauwerkzeuge', 'beute', 'formen', 'gross', 'katalog', 'kenneybrezelbach', 'kenneydorf', 'kenneyklotz', 'kenneykulisse', 'kreislauf', 'landschaften', 'licht', 'orte', 'parcours', 'platz', 'tag', 'tiere', 'tische', 'ueberleben', 'umgebung', 'wasser', 'weltklaenge', 'werkzeug', 'wetter', 'zaehmen'],
   'Klassenstufe der eingebauten Rätsel: bewusst nur auf dem Gerät gemerkt, nicht im Pass': ['klassenstufe'],
+  'Stufe der Aufgaben in den Geschichten: Einstellung dieses Geräts, nicht im Pass und nie verschickt': ['geschichten-stufe'],
   'Früherer Schlüssel, wird beim Start gelöscht': ['oberflaeche', 'oberflaeche-hinweis'],
   'Kein Speicherschlüssel, sondern Vorspann einer Unterschrift': ['backzeit:', 'lob:', 'quest:', 'wertmarke:', 'sitzung:'],
 };
