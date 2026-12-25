@@ -277,3 +277,25 @@
     font-size: 12px;
   }
 }
+
+.mutschelturm-namen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Breit: unter der Ortsanzeige, die im Raum zwei Zeilen hat. */
+@media (min-width: 900px) and (min-height: 501px) {
+  .mutschelturm-stand {
+    top: 162px;
+  }
+}
+
+.mutschelturm-leitung {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

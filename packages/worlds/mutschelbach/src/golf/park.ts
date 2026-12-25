@@ -4,9 +4,10 @@
  * ist nur Dazugestelltes: Er ändert weder das Gelände noch einen gespeicherten Eintrag, und `bausperren.ts` hält ihn frei.
  */
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d';
-import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
+import { boxCenterSize, placementBox, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import type { RollVec } from '@brett-und-blatt/physik3d/roll';
 import { ALLE_BAHNEN, FILZ, KACHEL, bahn, dreh, platzierungen, type Bahn } from './bahnen';
+import { ZAEUNE, WALDPFORTE, parkDeko, type ParkDeko } from './deko';
 import { bahnNetz } from './netz';
 import { GOLFPARK } from './sperre';
 
@@ -119,8 +120,8 @@ const GRUEN: readonly (readonly [string, number, number, number, number])[] = [
   ['flower_purpleA', -14.6, -99.6, 3, 0],
 ];
 
-/** Alles Feste des Parks zum Zeichnen. */
-export function parkTeile(lage: ParkLage, y: Hoehe): KenneyPlacement[] {
+/** Alles Feste des Parks zum Zeichnen, samt Schmuck. */
+export function parkTeile(lage: ParkLage, y: Hoehe, deko: ParkDeko = parkDeko(y)): KenneyPlacement[] {
   const out: KenneyPlacement[] = [];
   ALLE_BAHNEN.forEach((b, i) => {
     const o = lage.bahnen[i]!;
@@ -129,6 +130,7 @@ export function parkTeile(lage: ParkLage, y: Hoehe): KenneyPlacement[] {
   });
   out.push({ kit: 'minigolf-kit', model: 'structure-gate-building', pos: [EINGANG.x, y(EINGANG.x, EINGANG.z) - 0.05, EINGANG.z], rotY: 90, scale: EINGANG.scale });
   for (const [model, x, z, scale, rotY] of GRUEN) out.push({ kit: 'nature-kit', model, pos: [x, y(x, z) - 0.05, z], scale, rotY });
+  out.push(...deko.teile);
   return out;
 }
 
@@ -147,6 +149,8 @@ export const WEGE: readonly (readonly (readonly [number, number])[])[] = [
   [[-10.6, -71.2], [-10.6, -86.2]],
   [[-23.4, -95.4], [-25.2, -98], [-26.9, -99]],
   [[-44, -86.2], [-50.6, -88.6], [-54, -92], [-54.4, -104], [-57.4, -104]],
+  // Waldpforte im Norden → Querweg.
+  [[WALDPFORTE.x, -105.2], [WALDPFORTE.x, -103.4], [-46.7, -101.2], [-46.8, -87.2]],
 ];
 
 /** Mitten und Drehung der Trittplatten. */
@@ -169,8 +173,8 @@ export function trittplatten(y: Hoehe, abstand = 1.15): { x: number; y: number; 
 /** Türme und Dach des Tors: Dahinter steht nie die Kamera. */
 export const imTor = (x: number, z: number, y: number): boolean => Math.abs(x - EINGANG.x) < 1.5 && Math.abs(z - EINGANG.z) < 4.3 && (Math.abs(z - EINGANG.z) > 1.5 || y > 2) && y < 5.4;
 
-/** Kollision der Spielfigur: jede Bahn als Dreiecksnetz, dazu Stützen, Tor und Bäume als Quader. */
-export function parkColliders(lage: ParkLage, y: Hoehe): WorldStaticColliderSpec[] {
+/** Kollision der Spielfigur: jede Bahn als Dreiecksnetz, dazu Stützen, Tor, Bäume, Zäune und fester Schmuck als Quader. */
+export function parkColliders(lage: ParkLage, y: Hoehe, deko: ParkDeko = parkDeko(y)): WorldStaticColliderSpec[] {
   const out: WorldStaticColliderSpec[] = [];
   ALLE_BAHNEN.forEach((b, i) => {
     const o = lage.bahnen[i]!;
@@ -191,6 +195,17 @@ export function parkColliders(lage: ParkLage, y: Hoehe): WorldStaticColliderSpec
   for (const seite of [-1, 1]) out.push({ kind: 'cuboid', id: `golf-tor${seite}`, position: [EINGANG.x, ty + 2, EINGANG.z + seite * 2.85], half: [1.35, 2, 1.25] });
   GRUEN.forEach(([model, x, z], i) => {
     if (model.startsWith('tree')) out.push({ kind: 'cuboid', id: `golf-baum-${i}`, position: [x, y(x, z) + 1.5, z], half: [0.3, 1.5, 0.3] });
+  });
+  for (const r of ZAEUNE) {
+    const [x, z] = [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
+    // Die Wiese steigt nach Norden etwas an: Der Riegel reicht unten tief genug.
+    const oben = Math.max(y(r.x0, r.z0), y(r.x1, r.z1)) + r.hoehe;
+    out.push({ kind: 'cuboid', id: `golf-zaun-${r.id}`, position: [x, oben / 2 - 0.25, z], half: [(r.x1 - r.x0) / 2, oben / 2 + 0.25, (r.z1 - r.z0) / 2] });
+  }
+  deko.teile.forEach((t, i) => {
+    if (!t.fest) return;
+    const { center, size } = boxCenterSize(placementBox(t));
+    out.push({ kind: 'cuboid', id: `golf-deko-${i}-${t.model}`, position: center, half: [size[0] / 2, size[1] / 2, size[2] / 2] });
   });
   return out;
 }
