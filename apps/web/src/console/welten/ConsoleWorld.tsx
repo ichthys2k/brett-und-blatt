@@ -15,8 +15,8 @@ import { QUIET_TEXT, clearPendingVillage, readPendingVillage, villageTools } fro
 import { useClassVillage } from '../../lib/useClassVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
-import MuehleFenster from './MuehleFenster';
-import { useMuehle } from './useMuehle';
+import GeschichteFenster from './GeschichteFenster';
+import { useGeschichten } from './useGeschichten';
 import { useWorldMusic } from '../../lib/worldMusic';
 import { setMusicPrefs, useMusicPrefs } from '../../lib/music';
 import { useFeldflur } from './useFeldflur';
@@ -122,8 +122,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel,
   const tradeOn = useFeature('welten-tausch');
   const playerFigure = useFigure();
   const questChip = useWorldQuestChip(worldId);
-  // Die Mühle an der Echaz (#2452): Geschichte in der Stadt.
-  const muehle = useMuehle(worldId === LOBBY_WORLD_ID);
+  // Geschichten (#2452): die Mühle an der Echaz und der Markttag in der Stadt.
+  const geschichten = useGeschichten(worldId === LOBBY_WORLD_ID);
   const [musicPlace, setMusicPlace] = useState<string | null>(null);
   const worldMusicOn = useMusicPrefs().world;
   const brezelbachBuildings = useMemo(() => {
@@ -226,7 +226,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel,
   // Sprachknopf und Leute stehen im Leuteband oben rechts (G1 #1966), nicht mehr als eigener Knopf über der Bühne.
   const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
   // Still beim Sprechen und bei den Aufgaben der Mühle.
-  useWorldMusic(musicPlace, voiceControl.voiceState.joined || muehle.fenster !== null);
+  useWorldMusic(musicPlace, voiceControl.voiceState.joined || geschichten.fenster !== null);
   const toggleHidden = useCallback((id: string) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id]))), []);
 
   // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
@@ -832,7 +832,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel,
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
         {...(stadt && typeof window !== 'undefined' && window.matchMedia?.(ladeEinladung() ? '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)' : '(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
         {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
-        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: muehle.story, overlayOpen: muehle.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
+        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: geschichten.muehle, markt: geschichten.markt, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
         {...(stadt ? { feld } : {})}
         {...(stadt && turmOnline ? { turmOnline } : {})}
         {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
@@ -863,8 +863,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel,
       )}
       {klassenDorf.window}
       <KnockRequests room={rawRoomState?.room} you={rawRoomState?.you} connection={connection} />
-      {muehle.fenster && (
-        <MuehleFenster station={muehle.fenster.station} step={muehle.fenster.step} onClose={muehle.schliessen} />
+      {geschichten.fenster && (
+        <GeschichteFenster {...geschichten.fenster} onClose={geschichten.schliessen} />
       )}
       {figureInvite.window}
       {weltOrte.fenster && !weltOrte.vr && (

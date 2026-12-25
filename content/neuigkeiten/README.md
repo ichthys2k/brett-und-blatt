@@ -45,7 +45,7 @@ Immer `#/…` innerhalb der App, so genau wie möglich:
 
 - Spiel: `#/neu/<id>` · Welt: `#/welt/<id>` · Lernen: `#/lernstoff/stoffe`, `#/faltwerkstatt`, `#/questbuch` · Gemeinsam: `#/online`, `#/party`
 - Mutschelbach mit Sprung an die Stelle: `#/welt/mutschelbach?ziel=<ziel>` mit `golf-1` (Minigolf-Park), `turmplatz`, `ruebenacker` (Königsgarten), `feldflur`,
-  `muehle` (Mühle an der Echaz), `reise-markt|brettgasse|abenteuer|gelehrte|kirche` (Stadtviertel),
+  `muehle` (Mühle an der Echaz), `markt` (Markttag), `reise-markt|brettgasse|abenteuer|gelehrte|kirche` (Stadtviertel),
   `reise-echaz-auen|buchenwald|sonnensteine|streuobstwiese|achalm|albpass|savanne|bambusberge|regenwald|wueste` (Länder),
   `reise-tor-hoehlen|tor-miniatur` (Tore).
 - Muss man dort noch ein paar Schritte gehen oder etwas öffnen, sagt der Auftrag das.

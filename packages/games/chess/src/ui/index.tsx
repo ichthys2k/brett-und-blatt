@@ -11,6 +11,8 @@ import { getCheckWarning, type CheckWarning } from './checkWarning';
 import './styles.css';
 import './zeitreise.css';
 import './schlacht.css';
+import './sticker.css';
+import { StickerBattle, StickerPiece } from './stickerpiece';
 import { EraContext, TimeMachine, eraStyle, useChessEra } from './zeitreise';
 import { EraPiece, eraPieceMarkup } from './zeitfiguren';
 import { BattleScene, type Battle } from './schlacht';
@@ -27,10 +29,11 @@ const GLYPHS: Record<PieceType, string> = { k: '♚︎', q: '♛︎', r: '♜︎
 const PIECE_NAMES: Record<PieceType, string> = { k: 'König', q: 'Dame', r: 'Turm', b: 'Läufer', n: 'Springer', p: 'Bauer' };
 const VALUES: Record<PieceType, number> = { k: 0, q: 9, r: 5, b: 3, n: 3, p: 1 };
 /** Figur als Zeichen oder – bei einem gemalten Satz – als Bild in derselben Größe (1em = Zellgröße der Figur). */
-function PieceFace({ type, white, set }: { type: PieceType; white: boolean; set: PieceSetId }) {
+function PieceFace({ type, white, set, walking, delay }: { type: PieceType; white: boolean; set: PieceSetId; walking?: boolean; delay?: number }) {
   // Auf Zeitreise (#512) zeichnet der Jahrgang selbst – oder es gilt der kontrastreiche klassische Satz.
   const era = useContext(EraContext);
   if (era && eraPieceMarkup(era, type, white) !== null) return <EraPiece era={era} type={type} white={white} />;
+  if (!era && set === 'sticker') return <StickerPiece type={type} white={white} walking={walking} delay={delay} />;
   const url = pieceImage(era ? 'classic' : set, type, white);
   return url ? <img className="ch-piece-img" src={url} alt="" draggable={false} /> : <>{GLYPHS[type]}</>;
 }
@@ -325,7 +328,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
     if (!move?.captured) return;
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     if (threeD) return; // Im 3D-Brett kämpfen die Figuren selbst.
-    if (era === '1988') {
+    if (era === '1988' || (!era && pieceSet === 'sticker')) {
       const next: Battle = { key: view.history.length, attacker: move.piece as PieceType, attackerWhite: move.color === 'w', victim: move.captured as PieceType };
       setBattles((list) => [...list, next].slice(-3));
     }
@@ -582,6 +585,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
         <div className="ch-board-area">
           {threeD ? (
             <Board3D
+              figureSetId={pieceSet === 'sticker' ? 'sticker' : undefined}
               fen={fen}
               startFen={view.startFen}
               moves={reviewing || !played ? [] : played.moves}
@@ -624,7 +628,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
                       }}
                       onAnimationEnd={slide.onAnimationEnd}
                     >
-                      <PieceFace type={piece.type} white={piece.white} set={pieceSet} />
+                      <PieceFace type={piece.type} white={piece.white} set={pieceSet} walking={slide.isSliding} delay={index % 23} />
                     </span>
                   ) : effectiveTargets.has(index) ? (
                     <span className={canPremove ? 'ch-dot ch-dot-pre' : 'ch-dot'} />
@@ -709,6 +713,9 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
           )}
           {/* Oberfläche des Jahrgangs: Korn, Zeilen, Bildstörungen. Je Zug neu, damit E-Paper aufblitzt. */}
           {battles[0] && era === '1988' && <BattleScene key={battles[0].key} battle={battles[0]} onDone={() => setBattles((list) => list.slice(1))} />}
+          {battles[0] && !era && !threeD && pieceSet === 'sticker' && (
+            <StickerBattle key={battles[0].key} attacker={battles[0].attacker} attackerWhite={battles[0].attackerWhite} victim={battles[0].victim} onDone={() => setBattles((list) => list.slice(1))} />
+          )}
           {era && !threeD && (
             <span key={`${era}-${view.history.length}`} className="ch-era-fx" aria-hidden="true">
               <span className="ch-era-osd">PLAY ▶</span>
