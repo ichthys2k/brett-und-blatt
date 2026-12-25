@@ -48,7 +48,7 @@ describe('Eigene Kiste', () => {
   });
 
   it('Unlesbares ergibt eine leere Kiste', () => {
-    for (const raw of [null, 'x', '{}', '[{"item":"gibtsnicht","count":1}]', '[{"item":"holz","count":0}]', JSON.stringify(Array(30).fill(null))]) {
+    for (const raw of [null, 'x', '{}', '[{"item":"Gibt es nicht","count":1}]', '[{"item":"holz","count":0}]', JSON.stringify(Array(30).fill(null))]) {
       expect(parseEigeneKiste(raw)).toEqual([]);
     }
   });

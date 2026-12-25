@@ -47,6 +47,7 @@ import { GRAB_INVITE_RADIUS, grabEventValid, grabKindOf } from './grab';
 import { PARTY_INVITE_GAP_MS, PARTY_INVITE_MAX, PARTY_INVITE_TTL_MS, PARTY_INVITE_WINDOW_MS, partyInviteRoom } from './partyInvite';
 import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
+import { OfenBook } from './worldOfen';
 import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
 import { isFeature, type Feature } from './features';
 import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } from './worldTrade';
@@ -550,6 +551,8 @@ export interface RoomDeps {
    * hängt sie an die Verbindung, damit sie das Schlafen des Raums überstehen (`restoreFlags`).
    */
   flagsChanged?(connectionId: string, flags: ConnectionFlags): void;
+  /** Mindeststand (`WORLD_BAU_STAND`), den ein Client beim Betreten der Welt nennen muss; fehlt = jeder. */
+  worldBauMin?: number;
 }
 
 /** Merkmale einer Verbindung, die nicht im Raum-Schnappschuss stehen (#351, #352, #1616). */
@@ -557,6 +560,8 @@ export interface ConnectionFlags {
   xr?: boolean;
   voice?: boolean;
   world?: boolean;
+  /** Verbindung kennt `WORLD_BAU_STAND`. */
+  bau?: boolean;
 }
 
 interface Member {
@@ -684,7 +689,9 @@ export interface RoomSnapshot {
    * Stand der Welt (#1672): Startwert, Gäste-Baurecht, Kisten und Block-Änderungen. Seit WA-I1 je Chunk als Abbild
    * (`chunks`, nur ohne eigenen Speicher des Adapters); `deltas` `[cx, cy, cz, idx, block]` lesen nur noch alte Stände.
    */
-  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2 | 3; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>>; chest?: ReturnType<CircleChest['toJSON']>; trade?: ReturnType<TradeBook['toJSON']> };
+  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2 | 3; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>>; chest?: ReturnType<CircleChest['toJSON']>; trade?: ReturnType<TradeBook['toJSON']>; ofen?: ReturnType<OfenBook['toJSON']> };
+  /** Eine Fassung mit `WORLD_BAU_STAND` war in der Welt: ältere werden seitdem zum Neuladen aufgefordert. */
+  worldBau?: boolean;
 }
 
 /**
@@ -772,6 +779,10 @@ export class Room {
   /** Kreiskiste (#2040): gemeinsamer Behälter des geschlossenen Kreises, vom Server gebucht. */
   private worldChest = new CircleChest();
   private worldTrade = new TradeBook();
+  /** Öfen und Werkbankstufen (#1802), vom Server gebucht. */
+  private worldOfen = new OfenBook();
+  private worldBauNeu = false;
+  private worldBauConnections = new Set<string>();
   /** Kreis je Mitglied in öffentlichen Welten (Party, Klasse, Freunde); in privaten Räumen ist der Raum der Kreis. */
   private worldCircles = new Map<string, string>();
   /** Eimer für Chunk-Anfragen je Mitglied (WA-I1). */
@@ -1412,6 +1423,7 @@ export class Room {
     const droppedXr = this.xrConnections.delete(connectionId);
     const droppedVoice = this.voiceConnections.delete(connectionId);
     const droppedWorld = this.worldConnections.delete(connectionId);
+    this.worldBauConnections.delete(connectionId);
     const wasRtc = droppedXr || droppedVoice || droppedWorld;
     this.xrLimits.delete(connectionId);
     const member = memberId ? this.members.get(memberId) : undefined;
@@ -1452,6 +1464,7 @@ export class Room {
     if (message.type === 'world' || message.type === 'worldPose' || message.type === 'worldEvent') return this.receiveWorld(connectionId, message);
     if (message.type === 'worldItemSpawn' || message.type === 'worldItemPickup') return this.receiveWorldItem(connectionId, message);
     if (message.type === 'worldChest') return this.receiveWorldChest(connectionId, message);
+    if (message.type === 'worldOfen') return this.receiveWorldOfen(connectionId, message);
     if (message.type === 'worldTrade') return this.receiveWorldTrade(connectionId, message);
     if (message.type === 'display') return this.attachDisplay(connectionId, message);
     if (isDisplay) {
@@ -1773,6 +1786,7 @@ export class Room {
       ...(this.tally ? { tally: structuredClone(this.tally) } : {}),
       ...(this.match ? { match: structuredClone(this.match) } : {}),
       ...(this.voiceReported !== null ? { voiceReported: this.voiceReported } : {}),
+      ...(this.worldBauNeu ? { worldBau: true } : {}),
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
       ...(this.dorf ? { dorf: true as const } : {}),
@@ -1791,7 +1805,7 @@ export class Room {
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.worldMode && (this.worldMode.mode !== 'friedlich' || this.worldMode.ballot || this.worldMode.pausedUntil > this.deps.now()) ? { worldMode: structuredClone(this.worldMode) } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
-      ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests || this.worldChest.used || this.worldTrade.used)
+      ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests || this.worldChest.used || this.worldTrade.used || this.worldOfen.used)
         ? {
             worldState: {
               seed: this.worldSeed,
@@ -1801,6 +1815,7 @@ export class Room {
               ...(this.worldKisten.size > 0 ? { kisten: Object.fromEntries(this.worldKisten) } : {}),
               ...(this.worldChest.used ? { chest: this.worldChest.toJSON() } : {}),
               ...(this.worldTrade.used ? { trade: this.worldTrade.toJSON() } : {}),
+              ...(this.worldOfen.used ? { ofen: this.worldOfen.toJSON() } : {}),
             },
           }
         : {}),
@@ -1855,6 +1870,7 @@ export class Room {
       room.tables = new Map(Object.entries(snapshot.tables ?? {}));
     }
     room.worldRoom = snapshot.world === true;
+    room.worldBauNeu = snapshot.worldBau === true;
     room.hub = snapshot.hub ?? null;
     if (snapshot.worldMode) room.worldMode = restoreWorldMode(snapshot.worldMode);
     if (snapshot.worldState) {
@@ -1866,6 +1882,7 @@ export class Room {
       room.worldFlat = room.worldGen !== 3;
       if (snapshot.worldState.chest) room.worldChest = CircleChest.restore(snapshot.worldState.chest);
       if (snapshot.worldState.trade) room.worldTrade = TradeBook.restore(snapshot.worldState.trade);
+      if (snapshot.worldState.ofen) room.worldOfen = OfenBook.restore(snapshot.worldState.ofen);
       for (const [key, c] of Object.entries(snapshot.worldState.kisten ?? {})) {
         const clean = worldKisteContainer({ containers: { [WORLD_KISTE_CONTAINER]: c } });
         if (clean && room.worldKisten.size < WORLD_KISTEN_MAX && /^-?\d+,\d+,-?\d+$/.test(key)) room.worldKisten.set(key, clean);
@@ -3005,6 +3022,7 @@ export class Room {
     this.worldItems.forget(member.id);
     this.worldCircles.delete(member.id);
     if (this.worldChest.removeMember(member.id)) this.deps.changed?.();
+    if (this.worldOfen.removeMember(member.id)) this.deps.changed?.();
     this.broadcastChest();
     this.applyTradeEnd(this.worldTrade.removeMember(member.id, this.deps.now()));
     this.voiceMuted.delete(member.id);
@@ -3841,6 +3859,7 @@ export class Room {
     const memberId = this.connections.get(connectionId);
     if (flags.voice && !this.voiceOff() && !(memberId && this.voiceMuted.has(memberId))) this.voiceConnections.add(connectionId);
     if (flags.world) this.worldConnections.add(connectionId);
+    if (flags.bau) this.worldBauConnections.add(connectionId);
   }
 
   private reportFlags(connectionId: string): void {
@@ -3848,6 +3867,7 @@ export class Room {
       xr: this.xrConnections.has(connectionId),
       voice: this.voiceConnections.has(connectionId),
       ...(this.worldConnections.has(connectionId) ? { world: true } : {}),
+      ...(this.worldBauConnections.has(connectionId) ? { bau: true } : {}),
     });
   }
 
@@ -3953,6 +3973,34 @@ export class Room {
   }
 
   /**
+   * Ältere Fassungen würden Öfen (#1802) beim Speichern verlieren. Sobald eine neue Fassung in der Welt dieses Raums war
+   * (`worldBauNeu`, mit dem Raum gespeichert), werden ältere zum Neuladen aufgefordert. Vorher bleibt alles wie bisher:
+   * Geht der Spieleserver vor der Web-App live, sperrt er niemanden aus.
+   */
+  private admitWorldBau(connectionId: string, bau: number): boolean {
+    const min = this.deps.worldBauMin ?? 1;
+    if (min <= 1) return true;
+    if (bau < min) {
+      if (!this.worldBauNeu) return true;
+      this.outdateWorld(connectionId);
+      return false;
+    }
+    this.worldBauConnections.add(connectionId);
+    if (!this.worldBauNeu) {
+      this.worldBauNeu = true;
+      for (const other of [...this.worldConnections]) if (!this.worldBauConnections.has(other)) this.outdateWorld(other);
+      this.deps.changed?.();
+    }
+    return true;
+  }
+
+  private outdateWorld(connectionId: string): void {
+    this.error(connectionId, 'protocol', 'Bitte die Seite neu laden – es gibt eine neue Version.');
+    this.worldConnections.delete(connectionId);
+    this.deps.close(connectionId);
+  }
+
+  /**
    * Echtzeit-Welten (#1616): Teilnahme anmelden und gedrosselten WebSocket-Rückfall
    * (`worldPose` max. 10 Hz, `worldEvent` max. 10/s) an andere Welten-Teilnehmer weiterreichen.
    */
@@ -3964,6 +4012,7 @@ export class Room {
     const member = memberId ? this.members.get(memberId) : undefined;
     if (!member || this.displays.has(connectionId)) return this.error(connectionId, 'notAllowed', 'Erst anmelden.');
     if (message.type === 'world') {
+      if (message.on && !this.admitWorldBau(connectionId, message.bau ?? 1)) return;
       const before = this.isWorldMember(member);
       // Auch nach einem Neustart des Servers, bei dem niemand ausdrücklich gegangen ist.
       if (message.on) this.calmEmptyWorld();
@@ -3983,6 +4032,7 @@ export class Room {
         this.sendWorldItems(connectionId);
         this.sendWorldChest(connectionId, member);
         this.sendWorldTrade(connectionId, member);
+        this.sendWorldOfen(connectionId, member);
       }
       return;
     }
@@ -4243,6 +4293,59 @@ export class Room {
     if (changed) {
       this.deps.changed?.();
       this.broadcastChest();
+    }
+  }
+
+  /** Öfen und Werkbankstufen gibt es in jedem Welt-Raum, der seinen Stand führt. */
+  private get ofenAllowed(): boolean {
+    return this.worldRoom && this.deps.worldState !== false;
+  }
+
+  private sendWorldOfen(connectionId: string, member: Member): void {
+    if (!this.ofenAllowed) return;
+    const grants = this.worldOfen.pendingGrants(member.id);
+    this.deps.send(connectionId, { type: 'worldOfen', view: this.worldOfen.view(this.deps.now()), ...(grants.length > 0 ? { grants } : {}) });
+  }
+
+  private broadcastOfen(): void {
+    if (!this.ofenAllowed) return;
+    const view = this.worldOfen.view(this.deps.now());
+    for (const m of this.members.values()) for (const connection of m.connections) if (this.worldConnections.has(connection)) this.deps.send(connection, { type: 'worldOfen', view });
+  }
+
+  /** Öfen und Werkbankstufen (#1802): jeder Vorgang wird hier mit der Uhr des Servers gebucht. */
+  private receiveWorldOfen(connectionId: string, message: Extract<ClientMessage, { type: 'worldOfen' }>): void {
+    const memberId = this.connections.get(connectionId);
+    const member = memberId ? this.members.get(memberId) : undefined;
+    if (!member || this.displays.has(connectionId)) return this.error(connectionId, 'notAllowed', 'Erst anmelden.');
+    if (!this.ofenAllowed || !this.worldConnections.has(connectionId)) return;
+    const now = this.deps.now();
+    if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    const a = message.action;
+    if (a.act === 'ack') {
+      if (this.worldOfen.ackGrant(member.id, a.grant)) this.deps.changed?.();
+      return;
+    }
+    const limits = this.worldLimits.get(member.id) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
+    this.worldLimits.set(member.id, limits);
+    const events = (limits.events = limits.events.filter((t) => now - t < 1000));
+    const refuse = (why: 'tooFast' | 'forbidden' | 'seeded') => this.deps.send(connectionId, { type: 'worldOfen', result: { op: message.op, ok: false, why } });
+    if (events.length >= WORLD_EVENTS_PER_SECOND) return refuse('tooFast');
+    events.push(now);
+    if (a.act === 'sync') return this.sendWorldOfen(connectionId, member);
+    const host = member.id === this.hostId;
+    if (a.act === 'seed') {
+      if (!host || !this.worldOfen.seed(a.oefen, a.werkbaenke, now)) return refuse('seeded');
+      this.deps.changed?.();
+      return this.broadcastOfen();
+    }
+    // Unter Fremden gilt ein früher gesetztes Baurecht nicht mehr (wie bei den Welt-Ereignissen).
+    if (!host && !this.worldAllowGuests && !this.strangers) return refuse('forbidden');
+    const { result, changed, grant } = this.worldOfen.act(member.id, message.op, a, now);
+    this.deps.send(connectionId, { type: 'worldOfen', result, ...(grant ? { grants: [grant] } : {}) });
+    if (changed) {
+      this.deps.changed?.();
+      this.broadcastOfen();
     }
   }
 
@@ -4552,6 +4655,8 @@ export class Room {
       this.worldTargets = [];
       this.worldChunks.clear();
       this.worldKisten.clear();
+      this.worldOfen.reset();
+      this.broadcastOfen();
       this.sendItemsGone(this.worldItems.clear());
     } else if (p.type === 'kiste' && p.pos !== undefined) {
       // Kiste als Block (#1843): den bestätigten Stand der Raumleitung festhalten (leer = Eintrag entfällt).

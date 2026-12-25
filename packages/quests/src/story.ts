@@ -206,7 +206,7 @@ export function completeStep(chapter: StoryChapter, state: StoryFacts, stepId: s
 }
 
 /** Einheit am Ende der Eingabe weglassen („1/4 m“ → „1/4“). */
-export const stripUnit = (input: string): string => input.trim().replace(/\s*(cm|m|l|liter|meter|bretter|brett|schaufeln|zähne|zähnen)\.?$/i, '').trim();
+export const stripUnit = (input: string): string => input.trim().replace(/\s*(cm|m|l|liter|meter|bretter|brett|schaufeln|zähne|zähnen|kg|g|ct|cent|euro|€|flaschen|flasche)\.?$/i, '').trim();
 
 const normalized = (text: string): string => text.replace(/\s+/g, '').toLowerCase();
 export type StoryMatch = (input: string, answer: string) => boolean;

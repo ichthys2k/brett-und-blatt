@@ -1,6 +1,8 @@
 import {
   BLOCK_AIR,
   BLOCK_WERKBANK,
+  BLOCK_BRENNOFEN,
+  BLOCK_BACKOFEN,
   META_OPEN,
   META_TOP,
   isContainerBlock,
@@ -176,6 +178,8 @@ export function operateLabel(world: FormWorld, x: number, y: number, z: number):
   const id = world.getBlock(x, y, z);
   if (isContainerBlock(id)) return 'Kiste: öffnen';
   if (id === BLOCK_WERKBANK) return 'Werkbank: basteln';
+  if (id === BLOCK_BRENNOFEN) return 'Brennofen: öffnen';
+  if (id === BLOCK_BACKOFEN) return 'Backofen: öffnen';
   if (isSignBlock(id)) return schildLabel(world.getMeta(x, y, z));
   if (!isUsableBlock(id)) return null;
   const open = metaOpen(world.getMeta(x, y, z));
