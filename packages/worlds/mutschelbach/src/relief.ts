@@ -1,7 +1,8 @@
 import { ACHALM, ACHALM_TOP, echazDistance, traufZ } from './geografie';
 import { fernHoehe } from './ferne';
 import { seedNumber, valueNoise } from './rng';
-import { STADT_R, WELT_R, WELT_SEED } from './spec';
+import { mitKueste } from './kranz';
+import { STADT_R, WELT_ALT, WELT_SEED } from './spec';
 
 /*
  * Relief von Mutschelland: eine einzige, reine Höhenfunktion `groundY(x, z)` (Meter, ohne three und DOM). Aus ihr kommen
@@ -10,7 +11,7 @@ import { STADT_R, WELT_R, WELT_SEED } from './spec';
  *
  * Aufbau: sanfte Hügel im Umland, Planierung unter der Stadt (Höhe 0), Achalm als Kegel mit ebener Kuppe für die Burg,
  * Albtrauf als Bergkette im Süden, die Echaz als schwimmbar tiefes Flussbett (bei x = 0 überspannt sie die Brücke aus `bruecke.ts`),
- * abfallender Rand der Welt. Südlich davon schließt das ferne Land an (`ferne.ts`); innen ändert es keine Höhe.
+ * verrauschte Küste. Außerhalb der Heimat liegen die fernen Länder und die Grate dazwischen (`ferne.ts`, `kranz.ts`).
  */
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
@@ -45,6 +46,8 @@ export interface Relief {
   version?: number;
   /** Stand der jüngsten Änderung im Rechteck; damit baut die Bühne nur betroffene Kacheln neu. */
   stand?(x0: number, z0: number, x1: number, z1: number): number;
+  /** Liegt `(x, z)` bei Gebautem, für das der Boden von vor dem Klimakranz bleibt (`grund.ts`)? Dort wächst nichts Neues. */
+  geschuetzt?(x: number, z: number): boolean;
   /** Hier steht noch die alte Brücke (`grund.ts`): kein Steg, keine Collider der neuen. */
   ohneBruecke?: boolean;
 }
@@ -63,12 +66,12 @@ function huegel(seed: number, x: number, z: number): number {
   return h * (1 - aw) + ACHALM_KUPPE * aw;
 }
 
-function randUndStadt(x: number, z: number, h0: number): number {
+/** `rand`: wie stark der Boden am Rand der früheren Welt absinkt (1 wie früher, heute 0: Das Land geht weiter bis zur Küste). */
+function randUndStadt(x: number, z: number, h0: number, rand = 1): number {
   // Stadt: Planierung auf Höhe 0 innerhalb der Mauer, weicher Rand.
   const rStadt = Math.max(Math.abs(x), Math.abs(z));
   const h = h0 * smooth(STADT_R + 8, STADT_R + 90, rStadt);
-  // Rand der Welt fällt ins Wasser ab.
-  return h - 7 * smooth(WELT_R - 150, WELT_R + 60, Math.hypot(x, z));
+  return h - 7 * rand * smooth(WELT_ALT - 150, WELT_ALT + 60, Math.hypot(x, z));
 }
 
 /**
@@ -92,21 +95,34 @@ function steigungVon(y: (x: number, z: number) => number, x: number, z: number):
   return Math.hypot((y(x + e, z) - y(x - e, z)) / (2 * e), (y(x, z + e) - y(x, z - e)) / (2 * e));
 }
 
+/** Hügel samt Zufahrten und Echaz, noch ohne Stadt, Rand, Küste und Länder. */
+function mitEchaz(seed: number, x: number, z: number): number {
+  let h = huegel(seed, x, z);
+  // An der Brücke bei x = 0 liegen die Zufahrten eben auf Höhe 0.
+  const d = echazDistance(x, z);
+  const zufahrt = (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
+  h *= 1 - zufahrt;
+  // Echaz: weiche Ufer und darin die tiefe Rinne. Die Rinne wirkt nur bis 8,5 m neben der Flusslinie.
+  h = UFER_Y + (h - UFER_Y) * smooth(3, 15, d);
+  h -= (UFER_Y - BETT_Y) * (1 - smooth(3.5, 8.5, d));
+  // Wo Hügel an den Fluss stoßen, bleibt ein begehbarer Hang (rund 35°), damit man überall wieder an Land kommt.
+  return Math.min(h, Math.max(BETT_Y, 0.2 + 0.7 * (d - 9)));
+}
+
+/**
+ * Höhe des Bodens, wie er vor dem Klimakranz war (Stand der veröffentlichten Welt): mit abfallendem Weltrand, ohne Grate,
+ * Küste und verschobene Länder. Gilt für `z` bis 1488 (südlich davon begann das ferne Land), also überall, wo man bauen
+ * kann. Gebraucht für den Bestandsschutz (`grund.ts`); durch `test/kranzGrund.test.ts` festgehalten. Nicht ändern.
+ */
+export function reliefVorKranz(seedText: string = WELT_SEED): Pick<Relief, 'y' | 'steigung'> {
+  const seed = seedNumber(seedText);
+  const y = (x: number, z: number): number => randUndStadt(x, z, mitEchaz(seed, x, z));
+  return { y, steigung: (x, z) => steigungVon(y, x, z) };
+}
+
 /** Baut das Relief für einen Seed; Ergebnisse sind rein und ohne Zwischenspeicher. */
 export function buildRelief(seedText: string = WELT_SEED): Relief {
   const seed = seedNumber(seedText);
-  const y = (x: number, z: number): number => {
-    let h = huegel(seed, x, z);
-    // An der Brücke bei x = 0 liegen die Zufahrten eben auf Höhe 0.
-    const d = echazDistance(x, z);
-    const zufahrt = (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
-    h *= 1 - zufahrt;
-    // Echaz: weiche Ufer und darin die tiefe Rinne. Die Rinne wirkt nur bis 8,5 m neben der Flusslinie.
-    h = UFER_Y + (h - UFER_Y) * smooth(3, 15, d);
-    h -= (UFER_Y - BETT_Y) * (1 - smooth(3.5, 8.5, d));
-    // Wo Hügel an den Fluss stoßen, bleibt ein begehbarer Hang (rund 35°), damit man überall wieder an Land kommt.
-    h = Math.min(h, Math.max(BETT_Y, 0.2 + 0.7 * (d - 9)));
-    return fernHoehe(seed, x, z, randUndStadt(x, z, h));
-  };
+  const y = (x: number, z: number): number => fernHoehe(seed, x, z, mitKueste(seed, x, z, randUndStadt(x, z, mitEchaz(seed, x, z), 0)));
   return { y, steigung: (x, z) => steigungVon(y, x, z) };
 }

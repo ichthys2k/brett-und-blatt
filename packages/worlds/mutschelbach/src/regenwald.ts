@@ -1,6 +1,7 @@
-import { haengeBohlen, haengeColliders, haengeHoehe, haengeTeile, type Haenge } from './bambus';
+import { bogen, haengeBohlen, haengeColliders, haengeHoehe, haengeTeile, type Haenge } from './bambus';
 import type { Rechteck } from './ferne';
 import { valueNoise } from './rng';
+import { AUSBEULUNG, umriss } from './umriss';
 import type { WeltTeil } from './spec';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 
@@ -31,6 +32,10 @@ export interface Schlucht {
 /** Die Flussschlucht führt Wasser, die Farnschlucht ist trocken. */
 export const FLUSS: Schlucht = { x: 640, grund: 9, kante: 18, tiefe: 12, z0: 2010, z1: 2750, rampe: 110 };
 export const FARNSCHLUCHT: Schlucht = { x: 880, grund: 6, kante: 16, tiefe: 12, z0: 2040, z1: 2720, rampe: 100 };
+
+/** Mitten der Schluchten bei `z`: Sie schlängeln sich und laufen an ihren Brücken gerade. */
+export const flussX = (z: number): number => FLUSS.x + bogen(1, z, [2420, 2600], 24);
+export const farnX = (z: number): number => FARNSCHLUCHT.x + bogen(2, z, [2300], 20);
 
 /** Höhen der drei Stufen: Talboden, mittlere Terrasse, Hochterrasse. */
 export const STUFE = { tal: 10, mitte: 18, hoch: 26 } as const;
@@ -90,14 +95,14 @@ function smooth(a: number, b: number, v: number): number {
 
 /** Um Schluchten und Bauten bleibt der Boden genau eben (0), sonst wellt er sich (1). */
 function unruhe(x: number, z: number): number {
-  const schlucht = Math.min(Math.abs(x - FLUSS.x), Math.abs(x - FARNSCHLUCHT.x));
+  const schlucht = Math.min(Math.abs(x - flussX(z)), Math.abs(x - farnX(z)));
   const dorf = Math.hypot(x - 715, z - 2488);
   const baum = Math.hypot(x - 1000, z - 2268);
   return smooth(34, 60, schlucht) * smooth(40, 60, dorf) * smooth(30, 50, baum);
 }
 
-function einschnitt(s: Schlucht, x: number, z: number): number {
-  const von = Math.abs(x - s.x);
+function einschnitt(s: Schlucht, mitte: number, x: number, z: number): number {
+  const von = Math.abs(x - mitte);
   if (von >= s.kante) return 0;
   const lang = smooth(s.z0, s.z0 + s.rampe, z) * (1 - smooth(s.z1 - s.rampe, s.z1, z));
   return s.tiefe * lang * Math.min(1, (s.kante - von) / (s.kante - s.grund));
@@ -106,18 +111,20 @@ function einschnitt(s: Schlucht, x: number, z: number): number {
 /** Das Becken: drei Stufen mit geschwungenen Kanten, darin beide Schluchten. */
 function becken(seed: number, x: number, z: number): number {
   const u = unruhe(x, z);
-  const w = x + (valueNoise(seed + 81, x, z, 90) - 0.5) * 24 * u;
+  // Die Stufenkanten schwingen weit aus; an Wegen, Schluchten, Bauten und auf der Tigerlichtung bleiben sie nah an ihrer Linie.
+  const ruhe = u * smooth(6, 30, urwaldWegDistance(x, z)) * smooth(30, 70, Math.hypot(x - 760, z - 2680));
+  const w = x + (valueNoise(seed + 81, x, z, 90) - 0.5) * 24 * u + (valueNoise(seed + 83, x, z, 150) - 0.5) * 100 * ruhe;
   let y: number = STUFE.tal + (STUFE.mitte - STUFE.tal) * smooth(780, 830, w) + (STUFE.hoch - STUFE.mitte) * smooth(930, 972, w);
   y += (valueNoise(seed + 82, x, z, 28) - 0.5) * 1.2 * u;
-  return y - einschnitt(FLUSS, x, z) - einschnitt(FARNSCHLUCHT, x, z);
+  return y - einschnitt(FLUSS, flussX(z), x, z) - einschnitt(FARNSCHLUCHT, farnX(z), x, z);
 }
 
 /** Höhe mit dem Regenwald aus der Höhe `h` davor. */
 export function urwaldHoehe(seed: number, x: number, z: number, h: number): number {
-  if (x <= 150) return h;
+  if (x <= REGEN_GEBIET.x0 - AUSBEULUNG) return h;
   const g = REGEN_GEBIET;
   let y = h;
-  const innen = Math.min(x - g.x0, g.x1 - x, z - g.z0, g.z1 - z);
+  const innen = umriss(seed, g, x, z);
   if (innen > 0) y += (becken(seed, x, z) - y) * smooth(0, HANG, innen);
   // Ostschlucht: Aus dem Kessel führt ein Einschnitt durch den Hang; er trägt nur ab, nie auf.
   if (x < 520 && z > 2340 && z < 2500) {

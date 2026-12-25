@@ -2,7 +2,7 @@
  * Die Seite der Bauenden (#2116): bestätigter Stand vom Server plus die eigenen, noch unbestätigten Schritte. So sieht man
  * Eigenes sofort und alle landen am Ende beim selben Stand. Editor und Spielansicht nutzen dasselbe. Rein, ohne Netz.
  */
-import { SCHRITTE_JE_NACHRICHT, type AnBauer, type VomBauer } from './baustelle';
+import { SCHRITTE_JE_NACHRICHT, istSchutz, type AnBauer, type VomBauer } from './baustelle';
 import { anwendenSchritte, ruecknahme, type Eintrag, type Schritt, type Stand } from './live';
 
 /** Größte Nachricht in Zeichen (Geländeblöcke sind groß). */
@@ -49,8 +49,8 @@ export class Abgleich {
       paket = [];
       zeichen = 0;
     };
-    // Bestandsschutz (`h:`) wird nie zurückgenommen, sonst sackte Gebautes ab.
-    for (const s of schritte.filter((x) => x.v !== null || !x.k.startsWith('h:'))) {
+    // Bestandsschutz wird nie zurückgenommen, sonst sackte Gebautes ab.
+    for (const s of schritte.filter((x) => x.v !== null || !istSchutz(x.k))) {
       const n = JSON.stringify(s).length;
       if (paket.length >= SCHRITTE_JE_NACHRICHT || zeichen + n > NACHRICHT_ZEICHEN) los();
       paket.push(s);

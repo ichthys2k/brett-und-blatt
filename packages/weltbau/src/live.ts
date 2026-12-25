@@ -31,6 +31,7 @@ export function zerlegen(doc: WeltBau): Map<string, Eintrag> {
   for (const c of doc.gelaende?.bloecke ?? []) m.set(`c:${c.c[0]},${c.c[1]}`, c);
   for (const f of doc.flaechen ?? []) m.set(`f:${f.c[0]},${f.c[1]}`, f);
   for (const c of doc.alt ?? []) m.set(`h:${c[0]},${c[1]}`, true);
+  for (const c of doc.altKranz ?? []) m.set(`k:${c[0]},${c[1]}`, true);
   if (doc.stimmung) m.set('a:stadt', doc.stimmung);
   for (const w of doc.wirkungen ?? []) m.set(`e:${w.id}`, w);
   for (const w of doc.wesen ?? []) m.set(`l:${w.id}`, w);
@@ -43,6 +44,7 @@ export function zusammensetzen(stand: Stand, welt: string, basis: string): WeltB
   const bloecke: GelaendeBlockDoc[] = [];
   const flaechen: Flaeche[] = [];
   const alt: [number, number][] = [];
+  const altKranz: [number, number][] = [];
   const wirkungen: Wirkung[] = [];
   const wesen: Wesen[] = [];
   const auftraege: WeltAuftrag[] = [];
@@ -54,6 +56,7 @@ export function zusammensetzen(stand: Stand, welt: string, basis: string): WeltB
     else if (k.startsWith('c:')) bloecke.push(v as GelaendeBlockDoc);
     else if (k.startsWith('f:')) flaechen.push(v as Flaeche);
     else if (k.startsWith('h:')) alt.push(k.slice(2).split(',').map(Number) as [number, number]);
+    else if (k.startsWith('k:')) altKranz.push(k.slice(2).split(',').map(Number) as [number, number]);
     else if (k === 'a:stadt') doc.stimmung = v as Stimmung;
     else if (k.startsWith('e:')) wirkungen.push(v as Wirkung);
     else if (k.startsWith('l:')) wesen.push(v as Wesen);
@@ -63,6 +66,7 @@ export function zusammensetzen(stand: Stand, welt: string, basis: string): WeltB
   if (flaechen.length > 0) doc.flaechen = flaechen;
   if (wirkungen.length > 0) doc.wirkungen = wirkungen;
   if (alt.length > 0) doc.alt = alt;
+  if (altKranz.length > 0) doc.altKranz = altKranz;
   if (wesen.length > 0) doc.wesen = wesen;
   if (auftraege.length > 0) doc.auftraege = auftraege;
   return doc;

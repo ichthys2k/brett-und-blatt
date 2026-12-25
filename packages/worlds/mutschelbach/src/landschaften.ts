@@ -1,11 +1,11 @@
 import type { Landschaft } from '@brett-und-blatt/weltbau';
 import { AUE_GEBIET } from './auen';
-import { ALLE_BIOME } from './biome/index';
+import { ALLE_BIOME, landschaftWelt } from './biome/index';
 import { BAMBUSBERGE } from './biome/bambusberge';
 import { REGENWALD } from './biome/regenwald';
 import { SAVANNE } from './biome/savanne';
 import { WUESTE } from './biome/wueste';
-import { WUESTE_GEBIET } from './wueste';
+import { WUESTE_WELT } from './lande';
 
 /*
  * Landschaften rund um Mutschelbach (#2252, Vorhaben Tier-Biome #2248) als Daten; Mischregeln in `weltbau/landschaft`.
@@ -29,12 +29,12 @@ export const ECHAZ_AUEN: Landschaft = {
 /** Wetter der Stadt und des Umlands außerhalb der Länder. */
 export const STADT_WETTER = { regen: 0.12, winterSchnee: 0.15 } as const;
 
-export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map((b) => b.landschaft)];
+export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map(landschaftWelt)];
 
 /** Die Landschaft, in der `(x, z)` liegt (nur ihr Gebiet, ohne Mischrand). */
 export const landschaftAn = (x: number, z: number): Landschaft | null =>
   // Die Wüste (#2402) beginnt hinter dem Felsrand, auch wenn der Dunst des Regenwalds noch hinüberreicht.
-  (x >= WUESTE_GEBIET.x0 && z >= WUESTE_GEBIET.z0 && x <= WUESTE_GEBIET.x1 && z <= WUESTE_GEBIET.z1 ? WUESTE.landschaft : undefined) ??
+  (x >= WUESTE_WELT.x0 && z >= WUESTE_WELT.z0 && x <= WUESTE_WELT.x1 && z <= WUESTE_WELT.z1 ? landschaftWelt(WUESTE) : undefined) ??
   LANDSCHAFTEN.find(({ gebiet: g }) => x >= g.x0 && x <= g.x1 && z >= g.z0 && z <= g.z1) ?? null;
 
 /** Grünlicher Dunst: beginnt am Südrand der Stadt (z = 60) und ist ab z = 140 voll da. */
@@ -52,7 +52,7 @@ export const TEST_LANDSCHAFT: Landschaft = {
 /** Nebel im fernen Land am Handy: Faktor auf die Sicht, passend zur kürzeren Weite des Geländes (`sicht.ts`). */
 const HANDY_NEBEL = 0.5;
 const amHandy = (l: Landschaft): Landschaft =>
-  l === SAVANNE.landschaft || l === BAMBUSBERGE.landschaft || l === REGENWALD.landschaft || l === WUESTE.landschaft ? { ...l, sicht: Math.min(HANDY_NEBEL, l.sicht ?? 1) } : l;
+  [SAVANNE, BAMBUSBERGE, REGENWALD, WUESTE].some((b) => b.landschaft.id === l.id) ? { ...l, sicht: Math.min(HANDY_NEBEL, l.sicht ?? 1) } : l;
 
 /** Die Landschaften zur Adresse (`location.hash`); am Handy sieht man in der Savanne weniger weit. */
 export function landschaftenFuer(hash: string, handy = false): readonly Landschaft[] {
