@@ -27,6 +27,8 @@ export interface Schild {
   textRueck?: string;
   /** Zugespitztes Wegweiser-Brett mit diesem Zeichen: die Spitze zeigt vorn nach links, hinten nach rechts. */
   pfeil?: MapIconId;
+  /** Fußweg bis zum Ziel, etwa `40 m`; steht klein am Ende des Bretts. */
+  weit?: string;
   /** Höhe über dem Boden an dieser Stelle statt an der eigenen (alle Teile eines Pfostens stehen gleich). */
   boden?: readonly [number, number];
   /** Nur die Vorderseite zeichnen. */

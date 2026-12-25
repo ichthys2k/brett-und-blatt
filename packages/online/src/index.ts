@@ -5,6 +5,7 @@ export * from './worldChest';
 export * from './worldTrade';
 export * from './worldMode';
 export * from './phrases';
+export { createOfficialLearn, OFFICIAL_LEARN_TTL_MS, type OfficialLearnDeps } from './officialLearn';
 export * from './chatBlocks';
 export * from './chatFilter';
 export * from './social';

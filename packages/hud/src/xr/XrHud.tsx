@@ -6,18 +6,19 @@
  * Anteil je Auge (Zeichenaufrufe, Dreiecke) unter `window.__hudXr` für die Messung `scripts/welt-vr-messung.mjs`.
  */
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, type Group, type Mesh, type Object3D, type Scene, type Sprite, type WebGLRenderer } from 'three';
+import { subscribeXrKnocks, xrKnocks } from '../knocks';
 import { bindingsFor, type ResolvedSlot } from '../light/actions';
 import type { ForearmAnchor } from '../light/handFan';
 import type { HudPanel3D as HudPanel3DSpec, HudSpec, XrView } from '../light/layout';
-import { XR_HUD_BUDGET, panelsFor } from '../light/panels';
+import { XR_HUD_BUDGET, XR_KNOCK_PANEL, panelsFor } from '../light/panels';
 import { HandBar, type HandBarButton } from './HandBar';
 import { MapPanel3D, type XrMapData } from './MapPanel3D';
 import { XrCarrierContext, XrHudContext, type XrCarrier } from './HudPanel3D';
 import { OrtTafel3D, type OrtTafelProps } from './OrtTafel3D';
-import { InfoPanel3D, WindowPanel3D, type XrInfo, type XrTile } from './panels';
-import { XrPointerHub, type XrHand } from './pointer';
+import { InfoPanel3D, KnockPanel3D, WindowPanel3D, type XrInfo, type XrTile } from './panels';
+import { XrPointerHub, xrPulse, type XrHand } from './pointer';
 import { TargetMarker } from './TargetMarker';
 
 /** Tasten der VR-Controller (WebXR „xr-standard“) als Eingabe-Namen der Bindungen: Hand und Tastennummer. */
@@ -195,6 +196,15 @@ export function XrHud(props: XrHudProps) {
     else if (action === 'radial') onOpen(open === 'radial' ? null : reactions ? 'radial' : null);
     else onAction(action);
   };
+  // Anklopfende (#2467): nur die Raumleitung bekommt welche gemeldet. Neue melden sich mit Vibration und Ton.
+  const knocking = useSyncExternalStore(subscribeXrKnocks, xrKnocks, xrKnocks);
+  const knocker = knocking?.knocks[0] ?? null;
+  const knockerId = knocker?.id ?? null;
+  useEffect(() => {
+    if (!knockerId) return;
+    xrPulse(gl.xr.getSession(), null, 'select');
+    hub.onFeedback?.('select');
+  }, [knockerId, gl, hub]);
   const handleRef = useRef(handle);
   handleRef.current = handle;
   useXrButtons(gl, spec, mode, (a) => handleRef.current(a), onToolStep);
@@ -218,6 +228,7 @@ export function XrHud(props: XrHudProps) {
       budget: XR_HUD_BUDGET,
       perEye: { calls: Math.round(gl.info.render.calls / views), triangles: Math.round(gl.info.render.triangles / views) },
       open,
+      knock: xrKnocks()?.knocks[0]?.id ?? null,
       handBar: (scene.getObjectByName('faecher')?.parent?.userData.hudMount as string | undefined) ?? null,
       hover: hub.controllers.map((_, i) => ({ hand: hub.handOf(i), region: hub.hoveredRegion(i) })),
     };
@@ -228,6 +239,9 @@ export function XrHud(props: XrHudProps) {
   const infoPanel = panelOf('goal') ?? panelOf('status') ?? panelOf('feed');
   const windowPanel = panelOf('containerWindow');
   const mapSpec = panelOf('minimap');
+  // Die Klopf-Tafel nimmt den Platz der Karte (ohne Karte den der Anzeige-Tafel), damit das HUD im Budget bleibt.
+  const knockOverMap = Boolean(knocker && mapSpec && (map || mapPanel));
+  const knockOverInfo = Boolean(knocker && !knockOverMap);
   const buttons: HandBarButton[] = [];
   if (bag && has('bag')) buttons.push({ id: 'bag', label: 'Beutel', active: open === 'bag' });
   if (has('mode')) buttons.push({ id: 'mode', label: 'Modus' });
@@ -254,7 +268,7 @@ export function XrHud(props: XrHudProps) {
               {...(hotbar.hideCounts ? { hideCounts: true } : {})}
             />
           )}
-          {infoPanel && !tafel && (
+          {infoPanel && !tafel && !knockOverInfo && (
             <InfoPanel3D
               panel={infoPanel}
               info={{
@@ -265,9 +279,10 @@ export function XrHud(props: XrHudProps) {
             />
           )}
           {windowPanel && open === 'bag' && bag && <WindowPanel3D panel={windowPanel} title={bag.title} {...(bag.hint ? { hint: bag.hint } : {})} tiles={bag.tiles} onPick={bag.onPick} onClose={() => onOpen(null)} />}
-          {map && mapSpec && !tafel && <MapPanel3D panel={mapSpec} map={map} />}
-          {mapPanel && !map && mapSpec && !tafel && mapPanel(mapSpec)}
+          {map && mapSpec && !tafel && !knockOverMap && <MapPanel3D panel={mapSpec} map={map} />}
+          {mapPanel && !map && mapSpec && !tafel && !knockOverMap && mapPanel(mapSpec)}
           {tafel && <OrtTafel3D {...tafel} />}
+          {knocking && knocker && <KnockPanel3D panel={XR_KNOCK_PANEL} knocker={knocker} more={knocking.knocks.length - 1} onAnswer={knocking.answer} />}
           {windowPanel && open === 'radial' && reactions && <WindowPanel3D panel={windowPanel} title={reactions.label ?? 'Reaktionen'} tiles={reactions.tiles} onPick={reactions.onPick} onClose={() => onOpen(null)} />}
         </group>
       )}
