@@ -13,11 +13,10 @@ export { FLUCHTRAUM, FR_MECHANISM, FR_UPPER } from './fluchtraum';
 export {
   GIPFEL_COURSES,
   GIPFEL_COURSE_ORDER,
-  buildCourseDecoBoxes,
   buildCourseSensors,
   buildCourseStaticColliders,
-  buildCourseTerrainBoxes,
   buildRampTrimesh,
+  courseArea,
   courseCheckpointOrder,
   courseFeatures,
   getGipfelCourse,
@@ -67,8 +66,10 @@ export {
   GIPFEL_WORLD_BOUNDS,
   applyGipfelEvent,
   createGipfelSharedProgress,
+  finishName,
   isValidGipfelEvent,
   isValidGipfelSnapshot,
+  mayApplyGipfelEvent,
   mergeGipfelSnapshot,
   parseWorldRoomInput,
   snapshotFromSharedProgress,
@@ -95,6 +96,13 @@ export {
 export { HH_DEPTH, HH_FALL_Y, HH_LEVEL, HUEPFHAIN } from './huepfhain';
 export { KENNEYPFAD, KP_FALL_Y, KP_LEVEL } from './kenneypfad';
 export { DORFPLATZ, DP_BOUND_HALF, DP_HOUSES, DP_PLAZA_HALF, DP_STALLS, DP_STALL_X } from './dorfplatz';
+export { GS_GULLIES, GS_SPIRAL, GIPFELSTURM } from './gipfelsturm';
+export { KT_DECKS, KT_TOP, KULLERTURM, deckY } from './kullerturm';
+export { MT_LEVEL, MT_PENDULUMS, MT_WHEELS, MUEHLENTAL, gondolaAt, pendulumAngle, pendulumAt, wheelAngle } from './muehlental';
+export { buildSpiral, pathPoint, spiralPoint, type SpiralSpec } from './gelaende';
+export { BALL_WARN_MS, ballHit, ballRun, ballsAt, type BallHit, type BallTrack, type LiveBall } from './kugeln';
+export { blockTiles, coursePlacements, decoTiles, pillarTiles } from './kenneykleid';
 export { kenneySolidBlocks, type GipfelKenneyPart } from './kenney';
 export { BAR_HEIGHT, BAR_PUSH, BAR_WIDTH, gipfelBarAngle, gipfelBarPush, type BarPush } from './mechanics';
+export { courseBookKey, medalCount, medalsOf, type CourseBest, type Medals } from './medaillen';
 export { discardLegacyGhost, gipfelLevelId, gipfelRunConfig, loadBestRun, saveBestRun } from './lauf';

@@ -47,7 +47,7 @@ const camerasToCheck = isPlayground
         ? ['third', 'vrDiorama', 'topdown']
         : ['third', 'vrDiorama', 'side25d'];
 const coursesToCheck = target === 'gipfelhuepfer'
-  ? ['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad', 'kenneypfad', 'dorfplatz']
+  ? ['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad', 'kenneypfad', 'dorfplatz', 'muehlental', 'kullerturm', 'gipfelsturm']
   : [];
 
 function getFreePort() {

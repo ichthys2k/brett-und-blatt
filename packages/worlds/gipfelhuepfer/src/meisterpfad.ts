@@ -1,11 +1,5 @@
 import { ICE_FRICTION, type SurfaceProps, type WallTags } from '@brett-und-blatt/physik3d/character';
 import {
-  voxelCloud,
-  voxelFence,
-  voxelFlower,
-  voxelHouse,
-  voxelRock,
-  voxelTree,
   type Vec3,
   type VoxelPlatformTheme,
 } from '@brett-und-blatt/welt3d/light';
@@ -130,6 +124,7 @@ const blocks: GipfelStaticBlock[] = [
 
 export const MEISTERPFAD: GipfelCourseSpec = {
   id: 'meisterpfad',
+  parMs: 90_000,
   name: 'Meisterpfad',
   subtitle: 'Eis, Bänder, Trampolin, Wind, Wände, Kanten, Leiter und Hecht – alles in einem Lauf',
   difficulty: 'anspruchsvoll',
@@ -210,21 +205,17 @@ export const MEISTERPFAD: GipfelCourseSpec = {
   diveGaps: [{ id: 'mp-hecht', from: [130, MP_LEVEL.kante2, 0], to: [130 + MP_DIVE_GAP, MP_LEVEL.kante2, 0] }],
   checkpointMaxSkip: 0,
   deco: [
-    { id: 'mp-tree-1', pos: [-16.5, 0, -1.8], blueprint: voxelTree({ style: 'obst', seed: 501, height: 2.8 }) },
-    { id: 'mp-flower-1', pos: [-12, 0, 1.6], blueprint: voxelFlower({ seed: 502, cluster: 4 }) },
-    { id: 'mp-fence-1', pos: [-15, 0, -2.2], blueprint: voxelFence({ style: 'holz', segments: 3, segmentLength: 1.1, seed: 503 }) },
-    { id: 'mp-rock-1', pos: [20, 0, -1.9], blueprint: voxelRock({ style: 'klippe', mossy: true, seed: 504, size: 1.1 }) },
-    { id: 'mp-tree-2', pos: [31, MP_LEVEL.absatz, -1.8], blueprint: voxelTree({ style: 'tanne', seed: 505, height: 2.7 }) },
-    { id: 'mp-tree-3', pos: [60, MP_LEVEL.aussicht, -1.8], blueprint: voxelTree({ style: 'tanne', seed: 506, height: 2.9 }) },
-    { id: 'mp-rock-2', pos: [75, MP_LEVEL.schachtRechts, -1.9], blueprint: voxelRock({ style: 'rund', mossy: true, seed: 507, size: 1.0 }) },
-    { id: 'mp-flower-2', pos: [96, MP_LEVEL.rutscheUnten, 1.7], blueprint: voxelFlower({ seed: 508, cluster: 4, color: '#f2c144' }) },
-    { id: 'mp-tree-4', pos: [110, MP_LEVEL.wandlauf, -1.8], blueprint: voxelTree({ style: 'obst', seed: 509, height: 2.6 }) },
-    { id: 'mp-fence-2', pos: [138, MP_LEVEL.kante2, -2.2], blueprint: voxelFence({ style: 'stein', segments: 3, segmentLength: 1.1, seed: 510 }) },
-    { id: 'mp-house', pos: [192.5, MP_LEVEL.ziel, -1.2], yaw: Math.PI, blueprint: voxelHouse({ floors: 1, width: 3.0, depth: 2.2, warmWindows: true, chimney: true, seed: 511 }) },
-    { id: 'mp-cloud-1', pos: [8, 6.5, -6], blueprint: voxelCloud({ seed: 512, width: 3.6 }) },
-    { id: 'mp-cloud-2', pos: [62, 14.5, -6.2], blueprint: voxelCloud({ seed: 513, width: 3.9 }) },
-    { id: 'mp-cloud-3', pos: [118, 20, -6], blueprint: voxelCloud({ seed: 514, width: 3.7 }) },
-    { id: 'mp-cloud-4', pos: [166, 25, -6.4], blueprint: voxelCloud({ seed: 515, width: 4.0 }) },
+    { id: 'mp-tree-1', pos: [-16.5, 0, -1.8], kind: 'laubbaum' },
+    { id: 'mp-flower-1', pos: [-12, 0, 1.6], kind: 'blumen' },
+    { id: 'mp-fence-1', pos: [-15, 0, -2.2], kind: 'zaun' },
+    { id: 'mp-rock-1', pos: [20, 0, -1.9], kind: 'fels' },
+    { id: 'mp-tree-2', pos: [31, MP_LEVEL.absatz, -1.8], kind: 'tanne' },
+    { id: 'mp-tree-3', pos: [60, MP_LEVEL.aussicht, -1.8], kind: 'tanne' },
+    { id: 'mp-rock-2', pos: [75, MP_LEVEL.schachtRechts, -1.9], kind: 'fels' },
+    { id: 'mp-flower-2', pos: [96, MP_LEVEL.rutscheUnten, 1.7], kind: 'blumen' },
+    { id: 'mp-tree-4', pos: [110, MP_LEVEL.wandlauf, -1.8], kind: 'laubbaum' },
+    { id: 'mp-fence-2', pos: [138, MP_LEVEL.kante2, -2.2], kind: 'zaun' },
+    { id: 'mp-house', pos: [192.5, MP_LEVEL.ziel, -1.2], yaw: Math.PI, kind: 'haus' },
   ],
 };
 

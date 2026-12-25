@@ -1,12 +1,6 @@
 import type { EnemySpec } from '@brett-und-blatt/physik3d/stomp';
 import type { SurfaceProps } from '@brett-und-blatt/physik3d/character';
 import {
-  voxelCloud,
-  voxelFence,
-  voxelFlower,
-  voxelHouse,
-  voxelRock,
-  voxelTree,
   type VoxelPlatformTheme,
 } from '@brett-und-blatt/welt3d/light';
 import type { GipfelCourseSpec, GipfelStaticBlock } from './courses';
@@ -84,6 +78,7 @@ const ENEMIES: readonly EnemySpec[] = [
 
 export const HUEPFHAIN: GipfelCourseSpec = {
   id: 'huepfhain',
+  parMs: 45_000,
   name: 'Hüpfhain',
   subtitle: 'Seitenansicht mit Gegnern zum Draufspringen: Moosbrummer, Flatterkäfer und Igelbürsten',
   difficulty: 'mittel',
@@ -141,17 +136,14 @@ export const HUEPFHAIN: GipfelCourseSpec = {
   ],
   checkpointMaxSkip: 0,
   deco: [
-    { id: 'hh-tree-1', pos: [-16.5, 0, -1.6], blueprint: voxelTree({ style: 'obst', seed: 601, height: 2.8 }) },
-    { id: 'hh-flower-1', pos: [-9, 0, 1.4], blueprint: voxelFlower({ seed: 602, cluster: 4 }) },
-    { id: 'hh-fence-1', pos: [-14, 0, -1.9], blueprint: voxelFence({ style: 'holz', segments: 3, segmentLength: 1.1, seed: 603 }) },
-    { id: 'hh-rock-1', pos: [10, 0, -1.7], blueprint: voxelRock({ style: 'rund', mossy: true, seed: 604, size: 1.0 }) },
-    { id: 'hh-tree-2', pos: [28, 0, -1.6], blueprint: voxelTree({ style: 'tanne', seed: 605, height: 2.7 }) },
-    { id: 'hh-flower-2', pos: [46, HH_LEVEL.stufe2, 1.4], blueprint: voxelFlower({ seed: 606, cluster: 4, color: '#f2c144' }) },
-    { id: 'hh-tree-3', pos: [80, HH_LEVEL.stufe2, -1.6], blueprint: voxelTree({ style: 'tanne', seed: 607, height: 2.6 }) },
-    { id: 'hh-rock-2', pos: [98, HH_LEVEL.hoch, -1.7], blueprint: voxelRock({ style: 'klippe', mossy: true, seed: 608, size: 1.0 }) },
-    { id: 'hh-house', pos: [134, HH_LEVEL.hoch, -1.1], yaw: Math.PI, blueprint: voxelHouse({ floors: 1, width: 3.0, depth: 2.2, warmWindows: true, chimney: true, seed: 609 }) },
-    { id: 'hh-cloud-1', pos: [4, 7, -5.5], blueprint: voxelCloud({ seed: 610, width: 3.6 }) },
-    { id: 'hh-cloud-2', pos: [58, 11, -5.8], blueprint: voxelCloud({ seed: 611, width: 3.9 }) },
-    { id: 'hh-cloud-3', pos: [112, 13, -5.6], blueprint: voxelCloud({ seed: 612, width: 3.7 }) },
+    { id: 'hh-tree-1', pos: [-16.5, 0, -1.6], kind: 'laubbaum' },
+    { id: 'hh-flower-1', pos: [-9, 0, 1.4], kind: 'blumen' },
+    { id: 'hh-fence-1', pos: [-14, 0, -1.9], kind: 'zaun' },
+    { id: 'hh-rock-1', pos: [10, 0, -1.7], kind: 'fels' },
+    { id: 'hh-tree-2', pos: [28, 0, -1.6], kind: 'tanne' },
+    { id: 'hh-flower-2', pos: [46, HH_LEVEL.stufe2, 1.4], kind: 'blumen' },
+    { id: 'hh-tree-3', pos: [80, HH_LEVEL.stufe2, -1.6], kind: 'tanne' },
+    { id: 'hh-rock-2', pos: [98, HH_LEVEL.hoch, -1.7], kind: 'fels' },
+    { id: 'hh-house', pos: [134, HH_LEVEL.hoch, -1.1], yaw: Math.PI, kind: 'haus' },
   ],
 };
