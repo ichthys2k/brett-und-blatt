@@ -69,7 +69,8 @@ import {
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { hintFor, legendEntries, teamTotal, type ActionDef, type TeamMember } from '@brett-und-blatt/hud/light';
-import { MathText, QuestionBody, type SoundName } from '@brett-und-blatt/ui';
+import { classLevelName } from '@brett-und-blatt/engine/raetsel/levels';
+import { ClassLevelChooser, MathText, RiddleVoice, QuestionBody, useRiddleStock, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   GroundMarker,
@@ -160,7 +161,7 @@ import {
   type GipfelRemoteDiagnostics,
   type GipfelSharedProgress,
 } from '../net';
-import { buildRiddlePool, pickRiddle, type GipfelRiddle } from '../riddles';
+import { buildRiddlePool, pickRiddle, riddlesFromLearnItems } from '../riddles';
 import { buildGipfelContext } from '../world';
 import { ballHit } from '../kugeln';
 import { courseBookKey, medalsOf, type CourseBest } from '../medaillen';
@@ -2491,7 +2492,12 @@ export function GipfelWorldView({
   const [activeGate, setActiveGate] = useState<GipfelRiddleGateSpec | null>(null);
   const [riddleAttempt, setRiddleAttempt] = useState(0);
   const [riddleFeedback, setRiddleFeedback] = useState<string | null>(null);
-  const [riddlePool, setRiddlePool] = useState<GipfelRiddle[]>(() => buildRiddlePool([], 'gipfel'));
+  const [ownItems, setOwnItems] = useState<LearnItem[]>([]);
+  const stock = useRiddleStock(ownItems);
+  const riddlePool = useMemo(() => (stock.items.length > 0 ? riddlesFromLearnItems(stock.items, 'gipfel') : buildRiddlePool([], 'gipfel')), [stock.items]);
+  /** Im Rätselfenster „Klasse ändern“ angetippt. */
+  const [changingLevel, setChangingLevel] = useState(false);
+  const askLevel = stock.needsLevel || (stock.byClass && changingLevel);
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [isNewRecord, setIsNewRecord] = useState(false);
@@ -2503,9 +2509,7 @@ export function GipfelWorldView({
     let cancelled = false;
     void loadLearnItems()
       .then((items) => {
-        if (!cancelled && items.length > 0) {
-          setRiddlePool(buildRiddlePool(items, 'gipfel'));
-        }
+        if (!cancelled) setOwnItems(items);
       })
       .catch(() => {
         // Fallback auf eingebaute Rätsel
@@ -2601,12 +2605,13 @@ export function GipfelWorldView({
   const handleOpenGatePrompt = useCallback((gate: GipfelRiddleGateSpec) => {
     setRiddleAttempt((a) => a + 1);
     setRiddleFeedback(null);
+    setChangingLevel(false);
     setActiveGate(gate);
   }, []);
 
   const handleAnswerRiddle = useCallback(
     (index: number) => {
-      if (!activeGate || !currentRiddle) return;
+      if (!activeGate || !currentRiddle || askLevel || stock.loading) return;
       if (index === currentRiddle.correctIndex) {
         onSound?.('stapel-fertig');
         setUnlockedGates((prev) => (prev.includes(activeGate.id) ? prev : [...prev, activeGate.id]));
@@ -2619,7 +2624,7 @@ export function GipfelWorldView({
         setRiddleAttempt((a) => a + 1);
       }
     },
-    [activeGate, currentRiddle, onSound],
+    [activeGate, askLevel, currentRiddle, onSound, stock.loading],
   );
 
   const handleTypedRiddle = useCallback(
@@ -2933,33 +2938,47 @@ export function GipfelWorldView({
             <div className="bub-game-panel gpf-modal">
               <div className="gpf-modal-head">
                 <h2 className="gpf-modal-title">{activeGate.label}</h2>
-                {currentRiddle.sourceLabel && <span className="gpf-modal-badge">{currentRiddle.sourceLabel}</span>}
+                {!askLevel && currentRiddle.sourceLabel && <span className="gpf-modal-badge">{currentRiddle.sourceLabel}</span>}
               </div>
-              <div className="gpf-modal-question">
-                <QuestionBody
-                  question={currentRiddle.question}
-                  image={currentRiddle.image}
-                  compact
-                  enlarge={false}
-                  typed={typedRiddles && !currentRiddle.choose ? { questionKey: `${currentRiddle.id}:${riddleAttempt}`, tool: currentRiddle.tool, form: currentRiddle.form, hint: currentRiddle.hint, onSubmit: handleTypedRiddle } : null}
-                />
-              </div>
-              <div className="gpf-riddle-grid" style={typedRiddles && !currentRiddle.choose ? { display: 'none' } : undefined}>
-                {currentRiddle.options.map((opt, idx) => (
-                  <button
-                    key={`${currentRiddle.id}-${idx}`}
-                    type="button"
-                    className="bub-game-button gpf-riddle-opt"
-                    aria-label={`Antwort ${idx + 1}: ${mathToPlain(opt)}`}
-                    onClick={() => handleAnswerRiddle(idx)}
-                  >
-                    <span>
-                      <strong>{idx + 1}.</strong> <MathText text={opt} />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {riddleFeedback && <p className="gpf-feedback">{riddleFeedback}</p>}
+              {askLevel ? (
+                <ClassLevelChooser onPick={() => setChangingLevel(false)} />
+              ) : stock.loading ? (
+                <p className="gpf-modal-question" role="status">Rätsel werden geladen …</p>
+              ) : (
+                <>
+                <div className="gpf-modal-question">
+                  <QuestionBody
+                    question={currentRiddle.question}
+                    image={currentRiddle.image}
+                    compact
+                    enlarge={false}
+                    typed={typedRiddles && !currentRiddle.choose ? { questionKey: `${currentRiddle.id}:${riddleAttempt}`, tool: currentRiddle.tool, form: currentRiddle.form, hint: currentRiddle.hint, onSubmit: handleTypedRiddle } : null}
+                  />
+                </div>
+                <div className="gpf-riddle-grid" style={typedRiddles && !currentRiddle.choose ? { display: 'none' } : undefined}>
+                  {currentRiddle.options.map((opt, idx) => (
+                    <button
+                      key={`${currentRiddle.id}-${idx}`}
+                      type="button"
+                      className="bub-game-button gpf-riddle-opt"
+                      aria-label={`Antwort ${idx + 1}: ${mathToPlain(opt)}`}
+                      onClick={() => handleAnswerRiddle(idx)}
+                    >
+                      <span>
+                        <strong>{idx + 1}.</strong> <MathText text={opt} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {riddleFeedback && <p className="gpf-feedback">{riddleFeedback}</p>}
+                  <RiddleVoice question={currentRiddle.question} options={currentRiddle.options} auto={stock.byClass && stock.level === 0} />
+                  {stock.byClass && stock.level !== null && (
+                    <button type="button" className="bub-game-button" data-class-change onClick={() => setChangingLevel(true)}>
+                      {classLevelName(stock.level)} · ändern
+                    </button>
+                  )}
+                </>
+              )}
               <div className="gpf-modal-actions">
                 <button
                   type="button"

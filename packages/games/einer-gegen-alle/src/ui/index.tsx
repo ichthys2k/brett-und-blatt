@@ -274,7 +274,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
 
 export const gameUi: GameUi<ClassState, ClassMove> = {
   Board,
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={CLASS_LEARN_MIN} images="files" />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker classRiddles="auto" options={options} setOption={setOption} kind="choice" min={CLASS_LEARN_MIN} images="files" />,
   SeatSymbol: ({ className = '' }) => <span className={className}>🎯</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatDetail: (view, seat) => {

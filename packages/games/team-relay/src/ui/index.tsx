@@ -180,7 +180,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
 
 export const gameUi: GameUi<RelayState, RelayMove> = {
   Board,
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={RELAY_LEARN_MIN} images="files" />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker classRiddles="auto" options={options} setOption={setOption} kind="choice" min={RELAY_LEARN_MIN} images="files" />,
   SeatSymbol: ({ className = '' }) => <span className={className}>🏃</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatScore: (view, seat) => view.groups[view.groupOf[seat]!]?.streak ?? 0,
