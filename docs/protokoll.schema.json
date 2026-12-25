@@ -1900,6 +1900,54 @@
             "op",
             "action"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "figur"
+            },
+            "action": {
+              "$ref": "#/definitions/FzAction"
+            }
+          },
+          "required": [
+            "type",
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "figurPose"
+            },
+            "round": {
+              "type": "number"
+            },
+            "p": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "yaw": {
+              "type": "number"
+            },
+            "a": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "round",
+            "p",
+            "yaw"
+          ]
         }
       ]
     },
@@ -2143,6 +2191,517 @@
       "required": [
         "seat",
         "reason"
+      ]
+    },
+    "FzAction": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "enter"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "quit"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "start"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "stop"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "touch"
+            },
+            "target": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "target"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "card"
+            },
+            "target": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "target"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "lantern"
+            },
+            "target": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "target"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "pickup"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "seal"
+            },
+            "seal": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "seal"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "escape"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "guess"
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "act",
+            "targets"
+          ]
+        }
+      ],
+      "description": "Was ein Mitglied tun kann. `enter`/`quit`: am Spiel teilnehmen; `start`/`stop`: nur die Raumleitung."
+    },
+    "FzEffect": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "touch",
+            "card",
+            "lantern"
+          ]
+        },
+        "from": {
+          "$ref": "#/definitions/Vec3"
+        },
+        "to": {
+          "$ref": "#/definitions/Vec3"
+        }
+      },
+      "required": [
+        "kind",
+        "from",
+        "to"
+      ],
+      "description": "Sichtbare Wirkung, nur an Lebende mit freier Sicht auf den Ausgangsort. Ohne Rollen und ohne Kennungen."
+    },
+    "FzEnding": {
+      "type": "object",
+      "properties": {
+        "winner": {
+          "$ref": "#/definitions/FzWinner"
+        },
+        "reason": {
+          "$ref": "#/definitions/FzReason"
+        },
+        "revealAt": {
+          "type": "number",
+          "description": "Ab dann stehen die Rollen aller in `revealed` (Serverzeit, ms). Davor dürfen Verwandelte raten."
+        },
+        "guesses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "hits": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "targets",
+              "hits"
+            ]
+          },
+          "description": "Erst nach der Auflösung: Tipps der Verwandelten und wie viele Verwandler jeweils richtig waren."
+        }
+      },
+      "required": [
+        "winner",
+        "reason",
+        "revealAt"
+      ]
+    },
+    "FzPhase": {
+      "type": "string",
+      "enum": [
+        "waiting",
+        "head",
+        "play",
+        "end"
+      ]
+    },
+    "FzPlayerState": {
+      "type": "string",
+      "enum": [
+        "alive",
+        "figure",
+        "unmasked",
+        "gone"
+      ],
+      "description": "`figure`: in eine Holzfigur verwandelt, `unmasked`: enttarnter Verwandler, `gone`: weggegangen."
+    },
+    "FzPublicPlayer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/definitions/FzPlayerState"
+        },
+        "pos": {
+          "$ref": "#/definitions/Vec3",
+          "description": "Fußpunkt; fehlt bei Enttarnten und Weggegangenen."
+        },
+        "yaw": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "state"
+      ]
+    },
+    "FzReason": {
+      "type": "string",
+      "enum": [
+        "unmasked",
+        "escaped",
+        "time",
+        "transformed"
+      ]
+    },
+    "FzReject": {
+      "type": "string",
+      "enum": [
+        "phase",
+        "dead",
+        "role",
+        "cooldown",
+        "target",
+        "range",
+        "sight",
+        "closed",
+        "players",
+        "forbidden"
+      ],
+      "description": "Warum eine Aktion nicht ging. Hängt nie von der Rolle anderer ab."
+    },
+    "FzResult": {
+      "type": "object",
+      "properties": {
+        "act": {
+          "type": "string",
+          "enum": [
+            "enter",
+            "quit",
+            "start",
+            "stop",
+            "touch",
+            "card",
+            "lantern",
+            "pickup",
+            "seal",
+            "escape",
+            "guess"
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "why": {
+          "$ref": "#/definitions/FzReject"
+        }
+      },
+      "required": [
+        "act",
+        "ok"
+      ]
+    },
+    "FzRole": {
+      "type": "string",
+      "enum": [
+        "verwandler",
+        "waechter",
+        "gast"
+      ]
+    },
+    "FzView": {
+      "type": "object",
+      "properties": {
+        "phase": {
+          "$ref": "#/definitions/FzPhase"
+        },
+        "round": {
+          "type": "number"
+        },
+        "until": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Ende der laufenden Phase (Serverzeit, ms); null beim Warten."
+        },
+        "running": {
+          "type": "boolean",
+          "description": "Hat die Raumleitung gestartet? Dann folgt Runde auf Runde."
+        },
+        "present": {
+          "type": "number"
+        },
+        "minPlayers": {
+          "type": "number"
+        },
+        "you": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "state": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/FzPlayerState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "null: Zuschauer (noch nicht in dieser Runde)."
+            },
+            "role": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/FzRole"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Nur die eigene Rolle."
+            },
+            "pos": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Vec3"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Eigener Fußpunkt laut Server (zum Rundenbeginn der Startplatz)."
+            },
+            "touchAt": {
+              "type": "number",
+              "description": "Nur Verwandler: ab wann Berühren bzw. Karte wieder gehen."
+            },
+            "cardAt": {
+              "type": "number"
+            },
+            "lantern": {
+              "type": "object",
+              "properties": {
+                "readyAt": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "readyAt"
+              ],
+              "description": "Nur wer die Laterne trägt: ab wann sie wieder leuchtet."
+            },
+            "guess": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "id",
+            "state",
+            "role",
+            "pos"
+          ]
+        },
+        "players": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FzPublicPlayer"
+          }
+        },
+        "revealed": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/FzRole"
+          },
+          "description": "Öffentlich bekannte Rollen: Enttarnte, nach der Auflösung alle."
+        },
+        "lanterns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "number"
+              },
+              "pos": {
+                "$ref": "#/definitions/Vec3"
+              }
+            },
+            "required": [
+              "id",
+              "pos"
+            ]
+          },
+          "description": "Liegende Laternen (getragene sind unsichtbar)."
+        },
+        "seals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Eingesammelte Siegel."
+        },
+        "gateOpen": {
+          "type": "boolean"
+        },
+        "doors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Offene Türen und Tore der Karte."
+        },
+        "ending": {
+          "$ref": "#/definitions/FzEnding"
+        }
+      },
+      "required": [
+        "phase",
+        "round",
+        "until",
+        "running",
+        "present",
+        "minPlayers",
+        "you",
+        "players",
+        "revealed",
+        "lanterns",
+        "seals",
+        "gateOpen",
+        "doors"
+      ],
+      "description": "Die Sicht eines Mitglieds. Alles außer `you` und `revealed` ist für alle gleich."
+    },
+    "FzWinner": {
+      "type": "string",
+      "enum": [
+        "gaeste",
+        "zauber"
       ]
     },
     "GameEvent": {
@@ -3436,6 +3995,11 @@
           },
           "description": "Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen."
         },
+        "figurenzauber": {
+          "type": "boolean",
+          "const": true,
+          "description": "Raum für Figurenzauber: nur privat, höchstens 32 Mitglieder, ohne Sprache und Welt-Nachrichten; Positionen nur über den Server."
+        },
         "world": {
           "type": "boolean",
           "const": true,
@@ -3915,6 +4479,83 @@
             "type",
             "from",
             "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "figur"
+            },
+            "now": {
+              "type": "number"
+            },
+            "view": {
+              "$ref": "#/definitions/FzView"
+            },
+            "result": {
+              "$ref": "#/definitions/FzResult"
+            },
+            "effect": {
+              "$ref": "#/definitions/FzEffect"
+            },
+            "correct": {
+              "type": "object",
+              "properties": {
+                "round": {
+                  "type": "number"
+                },
+                "p": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "required": [
+                "round",
+                "p"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "now"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "figurPose"
+            },
+            "from": {
+              "type": "string"
+            },
+            "p": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "yaw": {
+              "type": "number"
+            },
+            "a": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "from",
+            "p",
+            "yaw"
           ]
         },
         {
@@ -4658,6 +5299,15 @@
         "dayLimit",
         "empty"
       ]
+    },
+    "Vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Gemeinsame Typen von Figurenzauber: Regeln, Sichten und Nachrichten."
     },
     "WerkbankStufe": {
       "type": "number",

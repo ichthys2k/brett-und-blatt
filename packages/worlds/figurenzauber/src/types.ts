@@ -1,0 +1,96 @@
+/** Gemeinsame Typen von Figurenzauber: Regeln, Sichten und Nachrichten. */
+
+export type Vec3 = [number, number, number];
+
+export type FzRole = 'verwandler' | 'waechter' | 'gast';
+export type FzPhase = 'waiting' | 'head' | 'play' | 'end';
+/** `figure`: in eine Holzfigur verwandelt, `unmasked`: enttarnter Verwandler, `gone`: weggegangen. */
+export type FzPlayerState = 'alive' | 'figure' | 'unmasked' | 'gone';
+export type FzWinner = 'gaeste' | 'zauber';
+export type FzReason = 'unmasked' | 'escaped' | 'time' | 'transformed';
+
+/** Was ein Mitglied tun kann. `enter`/`quit`: am Spiel teilnehmen; `start`/`stop`: nur die Raumleitung. */
+export type FzAction =
+  | { act: 'enter' }
+  | { act: 'quit' }
+  | { act: 'start' }
+  | { act: 'stop' }
+  | { act: 'touch'; target: string }
+  | { act: 'card'; target: string }
+  | { act: 'lantern'; target: string }
+  | { act: 'pickup' }
+  | { act: 'seal'; seal: string }
+  | { act: 'escape' }
+  /** Verwandelte raten am Ende vor der Auflösung, wer verwandelt hat. */
+  | { act: 'guess'; targets: string[] };
+
+/** Warum eine Aktion nicht ging. Hängt nie von der Rolle anderer ab. */
+export type FzReject = 'phase' | 'dead' | 'role' | 'cooldown' | 'target' | 'range' | 'sight' | 'closed' | 'players' | 'forbidden';
+
+export interface FzResult {
+  act: FzAction['act'];
+  ok: boolean;
+  why?: FzReject;
+}
+
+/** Sichtbare Wirkung, nur an Lebende mit freier Sicht auf den Ausgangsort. Ohne Rollen und ohne Kennungen. */
+export interface FzEffect {
+  kind: 'touch' | 'card' | 'lantern';
+  from: Vec3;
+  to: Vec3;
+}
+
+export interface FzPublicPlayer {
+  id: string;
+  state: FzPlayerState;
+  /** Fußpunkt; fehlt bei Enttarnten und Weggegangenen. */
+  pos?: Vec3;
+  yaw?: number;
+}
+
+export interface FzEnding {
+  winner: FzWinner;
+  reason: FzReason;
+  /** Ab dann stehen die Rollen aller in `revealed` (Serverzeit, ms). Davor dürfen Verwandelte raten. */
+  revealAt: number;
+  /** Erst nach der Auflösung: Tipps der Verwandelten und wie viele Verwandler jeweils richtig waren. */
+  guesses?: { id: string; targets: string[]; hits: number }[];
+}
+
+/** Die Sicht eines Mitglieds. Alles außer `you` und `revealed` ist für alle gleich. */
+export interface FzView {
+  phase: FzPhase;
+  round: number;
+  /** Ende der laufenden Phase (Serverzeit, ms); null beim Warten. */
+  until: number | null;
+  /** Hat die Raumleitung gestartet? Dann folgt Runde auf Runde. */
+  running: boolean;
+  present: number;
+  minPlayers: number;
+  you: {
+    id: string;
+    /** null: Zuschauer (noch nicht in dieser Runde). */
+    state: FzPlayerState | null;
+    /** Nur die eigene Rolle. */
+    role: FzRole | null;
+    /** Eigener Fußpunkt laut Server (zum Rundenbeginn der Startplatz). */
+    pos: Vec3 | null;
+    /** Nur Verwandler: ab wann Berühren bzw. Karte wieder gehen. */
+    touchAt?: number;
+    cardAt?: number;
+    /** Nur wer die Laterne trägt: ab wann sie wieder leuchtet. */
+    lantern?: { readyAt: number };
+    guess?: string[];
+  };
+  players: FzPublicPlayer[];
+  /** Öffentlich bekannte Rollen: Enttarnte, nach der Auflösung alle. */
+  revealed: Record<string, FzRole>;
+  /** Liegende Laternen (getragene sind unsichtbar). */
+  lanterns: { id: number; pos: Vec3 }[];
+  /** Eingesammelte Siegel. */
+  seals: string[];
+  gateOpen: boolean;
+  /** Offene Türen und Tore der Karte. */
+  doors: string[];
+  ending?: FzEnding;
+}
