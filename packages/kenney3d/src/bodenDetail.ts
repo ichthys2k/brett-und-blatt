@@ -6,6 +6,12 @@ import type { MeshStandardMaterial } from 'three';
  * damit nichts flimmert. Kostet Rechenzeit je Bildpunkt und bleibt deshalb in VR aus.
  */
 
+/** Wie weit die Struktur reicht (Faktor der Detailstufe), für alle Böden gemeinsam. */
+export const BODEN_WEITE = { value: 1 };
+export const setzeBodenWeite = (faktor: number): void => {
+  BODEN_WEITE.value = faktor;
+};
+
 const VERTEX_KOPF = /* glsl */ `#include <common>
 varying vec3 vBodenOrt;
 varying vec3 vBodenNormale;`;
@@ -15,6 +21,7 @@ vBodenOrt = (modelMatrix * vec4(position, 1.0)).xyz;
 vBodenNormale = normalize(mat3(modelMatrix) * normal);`;
 
 const FRAGMENT_KOPF = /* glsl */ `#include <common>
+uniform float uBodenWeite;
 varying vec3 vBodenOrt;
 varying vec3 vBodenNormale;
 vec2 bodenZufall(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
@@ -38,7 +45,9 @@ vec2 bodenStein(vec2 p) {
 
 const FRAGMENT = /* glsl */ `#include <color_fragment>
 {
-  float nah = 1.0 - smoothstep(18.0, 55.0, length(cameraPosition - vBodenOrt));
+  float nah = 1.0 - smoothstep(18.0 * uBodenWeite, 55.0 * uBodenWeite, length(cameraPosition - vBodenOrt));
+  // Weiter als sonst nur, solange ein Bildpunkt kleiner als die Struktur bleibt (sonst flimmert es).
+  if (uBodenWeite > 1.0) nah *= max(1.0 - smoothstep(0.1, 0.3, length(fwidth(vBodenOrt.xz))), 1.0 - smoothstep(18.0, 55.0, length(cameraPosition - vBodenOrt)));
   if (nah > 0.0) {
     vec3 c = diffuseColor.rgb;
     bool oben = vBodenNormale.y > 0.9;
@@ -61,6 +70,7 @@ const FRAGMENT = /* glsl */ `#include <color_fragment>
 /** Hängt die Bodenstruktur an ein Material und gibt es zurück. */
 export function mitBodenDetail<M extends MeshStandardMaterial>(material: M): M {
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uBodenWeite = BODEN_WEITE;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', VERTEX_KOPF).replace('#include <begin_vertex>', VERTEX);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', FRAGMENT_KOPF).replace('#include <color_fragment>', FRAGMENT);
   };

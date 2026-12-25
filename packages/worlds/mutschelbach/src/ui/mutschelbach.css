@@ -64,17 +64,20 @@
   opacity: 0.75;
 }
 
-/* Flaches Fenster (Handy quer): Flugkarte links, Ziele daneben, sonst sind sie abgeschnitten. */
-@media (max-height: 500px) and (min-width: 600px) {
-  .hud-map-body:has(.mutschelbach-flugziele) {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: start;
-    gap: 8px;
+/* Flugkarte: Die Ziele stehen neben der Karte (hochkant darunter) und verdecken sie nicht. */
+.mutschelbach-flugkarte .hud-fullmap-panel {
+  position: static;
+  flex: 0 0 min(300px, 42%);
+  width: auto;
+}
+
+@media (orientation: portrait) {
+  .mutschelbach-flugkarte .hud-fullmap-main {
+    flex-direction: column;
   }
-  .hud-map-body > .mutschelbach-flugziele {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  .mutschelbach-flugkarte .hud-fullmap-panel {
+    flex: 0 1 38%;
+    max-height: none;
   }
 }
 
@@ -305,4 +308,26 @@
 
 .mutschelturm-rang li[data-nass] {
   opacity: 0.5;
+}
+
+.mutschelturm-namen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Breit: unter der Ortsanzeige, die im Raum zwei Zeilen hat. */
+@media (min-width: 900px) and (min-height: 501px) {
+  .mutschelturm-stand {
+    top: 162px;
+  }
+}
+
+.mutschelturm-leitung {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }

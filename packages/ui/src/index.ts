@@ -244,3 +244,4 @@ export { nextIdleClip, useFigureIdle, type FigureIdleOptions, type FigureIdleSta
 export { useFigureWalk, walkPlan, type FigureWalkOptions, type FigureWalkState, type WalkPlan, type WalkPoint } from './figure/useFigureWalk';
 export { figureSvg, FIGURE_VIEWS, type FigureView, type FigureSvgOptions } from './figure/figureSvg';
 export { buildTopicCatalog, displayVariant, type CatalogTopic, type DisplayVariant } from './packs/learnTopics';
+export { ClassLevelChooser, RiddleVoice, loadClassRiddles, setClassLevel, useClassLevel, useRiddleStock, type RiddleStock } from './classLevel';

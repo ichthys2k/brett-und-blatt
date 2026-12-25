@@ -28,6 +28,7 @@ import { barOf, returnMarks } from './progress';
 import { SEAT_HEIGHT, Schlitten, lieOn } from './Schlitten';
 import { PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
+import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 
 const courseOnly = (b: Building): boolean => isParcours(b.kit);
 
@@ -1067,8 +1068,10 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
   cut.muster(!map.arena);
   const seen = props.store.view?.area;
   const area = useMemo<Area>(() => seen ?? areaOf(map), [map, seen?.x, seen?.z, seen?.w, seen?.d]);
+  const dpr = useGrafikDpr();
   return (
-    <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
+    <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={dpr} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
+      <GrafikRegler />
       <color attach="background" args={['#bcd3e6']} />
       <fog attach="fog" args={['#bcd3e6', 90, 420]} />
       <hemisphereLight args={['#dceaff', '#8494b0', 1.25]} />

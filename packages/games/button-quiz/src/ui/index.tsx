@@ -175,7 +175,7 @@ export function companionReaction(prev: ButtonState, view: ButtonState, seat: nu
 export const gameUi: GameUi<ButtonState, ButtonMove> = {
   Board,
   companionReaction,
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={BUTTON_LEARN_MIN} images="files" />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker classRiddles="auto" options={options} setOption={setOption} kind="choice" min={BUTTON_LEARN_MIN} images="files" />,
   SeatSymbol: ({ className = '' }) => <span className={className}>🔔</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatScore: (view, seat) => view.scores[seat] ?? 0,
