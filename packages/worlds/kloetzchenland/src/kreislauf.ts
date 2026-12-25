@@ -22,6 +22,8 @@ import {
   BLOCK_STONE,
   BLOCK_WATER,
   BLOCK_WERKBANK,
+  BLOCK_BRENNOFEN,
+  BLOCK_BACKOFEN,
   BLOCK_LEUCHTSTEIN,
   BLOCK_GLUEHPILZ,
   BLOCK_WOOD,
@@ -42,6 +44,7 @@ import {
   BLOCK_KERZE,
   BLOCK_SCHILD,
 } from '@brett-und-blatt/welt3d/light';
+import { isKisteItem } from './kisten';
 import {
   applyIntent,
   beutelToContainer,
@@ -50,8 +53,9 @@ import {
   type HudIntent,
   type RecipeDef,
 } from '@brett-und-blatt/hud/light';
+import { recipeUnlocked } from './bauplaene';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, type ItemKey } from './hud';
-import { STATION_WERKBANK, isGearKey, isToolKey, isWearKey, wearOwned, BUCKET_ITEMS, toolFactor, toolFitsBlock, wearAfterSwing, WEAR_MAX as WEAR_CAP, type ToolKey, type WearKey, type WearMap } from './werkzeug';
+import { STATION_WERKBANK, STATION_WERKBANK_2, isGearKey, isToolKey, isWearKey, wearOwned, BUCKET_ITEMS, toolFactor, toolFitsBlock, wearAfterSwing, WEAR_MAX as WEAR_CAP, type ToolKey, type WearKey, type WearMap } from './werkzeug';
 
 export { autoTool, autoToolEnabled, isToolKey, stationsAround, toolFactor, toolGroupOf, toolLabel, toolName, wearStageOf, TOOL_KEYS, type ToolKey } from './werkzeug';
 
@@ -118,6 +122,8 @@ const HARDNESS: Readonly<Record<number, number>> = {
   [BLOCK_BAND_NORD]: 0.8,
   [BLOCK_LEITER]: 0.6,
   [BLOCK_WERKBANK]: 1.2,
+  [BLOCK_BRENNOFEN]: 1.5,
+  [BLOCK_BACKOFEN]: 1.5,
   [BLOCK_LEUCHTSTEIN]: 0.8,
   [BLOCK_GLUEHPILZ]: 0.5,
   // Formblöcke (#1843): etwas leichter als ihr ganzer Block
@@ -184,6 +190,8 @@ const BLOCK_ITEM: Readonly<Record<number, ItemKey>> = {
   [BLOCK_BAND_NORD]: 'band',
   [BLOCK_LEITER]: 'leiter',
   [BLOCK_WERKBANK]: 'werkbank',
+  [BLOCK_BRENNOFEN]: 'brennofen',
+  [BLOCK_BACKOFEN]: 'backofen',
   [BLOCK_LEUCHTSTEIN]: 'leuchtstein',
   [BLOCK_GLUEHPILZ]: 'gluehpilz',
   [BLOCK_HALBSTUFE_PLANKEN]: 'halbstufe-planken',
@@ -225,6 +233,8 @@ export const ITEM_BLOCK: Readonly<Partial<Record<ItemKey, number>>> = {
   band: BLOCK_BAND_OST,
   leiter: BLOCK_LEITER,
   werkbank: BLOCK_WERKBANK,
+  brennofen: BLOCK_BRENNOFEN,
+  backofen: BLOCK_BACKOFEN,
   leuchtstein: BLOCK_LEUCHTSTEIN,
   gluehpilz: BLOCK_GLUEHPILZ,
   'halbstufe-planken': BLOCK_HALBSTUFE_PLANKEN,
@@ -461,7 +471,7 @@ function alreadyOwned(state: KreislaufState, recipe: Recipe): boolean {
 
 /** `stations`: Stationen in Reichweite (siehe `stationsAround`); Rezepte mit `station` gehen nur dort. */
 export function canCraft(state: KreislaufState, recipe: Recipe, stations: readonly string[] = []): boolean {
-  if (alreadyOwned(state, recipe)) return false;
+  if (alreadyOwned(state, recipe) || !recipeUnlocked(state.gesammelt, recipe.id)) return false;
   return hudCanCraft({ [BEUTEL_ID]: beutelToContainer(state.beutel, KLOETZCHEN_ITEMS) }, [BEUTEL_ID], recipeDef(recipe), 1, stations);
 }
 
@@ -475,14 +485,16 @@ export function missingOf(state: KreislaufState, recipe: Recipe, stations: reado
     const lack = n - countOf(state.beutel, item);
     if (lack > 0) out.push(`${lack} ${ITEM_NAMES[item]}`);
   }
-  if (recipe.station === STATION_WERKBANK && !stations.includes(STATION_WERKBANK)) out.push('eine Werkbank in der Nähe');
+  if (recipe.station && !stations.includes(recipe.station)) {
+    out.push(recipe.station === STATION_WERKBANK ? 'eine Werkbank in der Nähe' : `eine Werkbank der Stufe ${recipe.station === STATION_WERKBANK_2 ? 2 : 3} in der Nähe`);
+  }
   return out;
 }
 
 /** Basteln im Beutel (`craft`, alles oder nichts); Rezepte mit Station nur mit passender Station in `stations`; `times` mehrmals auf einmal (Rezeptbuch, H4). */
 export function craft(state: KreislaufState, recipeId: string, stations: readonly string[] = [], times = 1): KreislaufState | null {
   const recipe = RECIPES.find((r) => r.id === recipeId);
-  if (!recipe || alreadyOwned(state, recipe)) return null;
+  if (!recipe || alreadyOwned(state, recipe) || !recipeUnlocked(state.gesammelt, recipe.id)) return null;
   const beutel = viaHud(state.beutel, { type: 'craft', recipe: recipe.id, times, from: [BEUTEL_ID], to: BEUTEL_ID }, stations);
   if (!beutel) return null;
   return { ...state, beutel, gebastelt: addTo(state.gebastelt, recipe.makes.item, recipe.makes.count * times) };
@@ -595,6 +607,10 @@ function cleanBeutel(raw: unknown): Beutel {
   for (const k of ITEM_KEYS) {
     const v = (raw as Record<string, unknown>)[k];
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) out[k] = Math.min(9999, Math.trunc(v));
+  }
+  // Unbekannte Arten aus einem neueren Stand (etwa aus einer Kiste) bleiben liegen, statt beim Laden zu verschwinden.
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!(ITEM_KEYS as readonly string[]).includes(k) && isKisteItem(k) && typeof v === 'number' && Number.isFinite(v) && v > 0) out[k as ItemKey] = Math.min(9999, Math.trunc(v));
   }
   return out;
 }

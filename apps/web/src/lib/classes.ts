@@ -6,6 +6,7 @@ import { loadBrezelbach } from './brezelbachStore';
 import { frameForRoom, onFrameChanged } from './avatarFrameStore';
 import { currentCrest, hasCrest, onCrestSaved } from './crestStore';
 import { createRoom } from './online';
+import { keepNamesOut } from './errorReport';
 import { rememberVillage } from './klassendorf';
 import { GAME_SERVER } from './server';
 import { buildSnapshot } from './passShare';
@@ -186,6 +187,7 @@ export async function classAct(code: string, action: string, extra: Record<strin
       body: JSON.stringify({ ...(action === 'join' || action === 'update' ? identity() : { token: storage.deviceToken() }), ...extra, action }),
     });
     const data = (await response.json().catch(() => ({}))) as { view?: ClassView; error?: string };
+    if (data.view) keepNamesOut(data.view);
     if (response.ok && data.view) return { ok: true, view: data.view };
     if (response.ok) return { ok: false, status: 200, error: '' };
     return { ok: false, status: response.status, error: data.error === 'rate' ? 'Zu viele Versuche. Bitte später noch einmal.' : (data.error ?? 'Fehler'), ...(data.view ? { view: data.view } : {}) };

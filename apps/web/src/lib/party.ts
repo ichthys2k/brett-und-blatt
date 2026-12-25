@@ -9,6 +9,8 @@ import { useSyncExternalStore } from 'react';
 import { createRoom, GAME_SERVER } from './online';
 import { figureForRoom } from './figureStore';
 import { setPendingRoomGame } from './pendingRoomGame';
+import { ACTIVE_PASS_KEY, passBook } from './passes';
+import { onPassLeft } from './passLeave';
 import { partyFollow, partyHref, partyZiel, inDerStadt } from './partyFollow';
 import { setReloadHold } from './reloadHold';
 import { navigate, paths } from './router';
@@ -95,6 +97,10 @@ class PartyService {
   /** Neu verbunden: Der Server weiß nichts mehr vom Mikrofon und muss es wieder erfahren. */
   private announceVoiceNext = false;
   private iceTimer: number | undefined;
+  /** Pass, zu dem diese Party gehört (`null`: noch keiner eingetragen). Nach einem Wechsel liegt unter den Schlüsseln die Party eines anderen Passes. */
+  private owner: string | null = null;
+  /** Dieses Fenster wechselt gerade den Pass und lädt gleich neu. */
+  private left = false;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -127,8 +133,38 @@ class PartyService {
     void voice.join().then(() => voice.setMuted(muted));
   };
 
+  private ownsStorage(): boolean {
+    if (this.left) return false;
+    this.owner ??= passBook.activeId();
+    return this.owner === passBook.activeId();
+  }
+  private rememberCode(code: string | null): void {
+    if (this.ownsStorage()) writeItem(CODE_KEY, code);
+  }
+
+  /**
+   * Der Pass hat gewechselt: Die Verbindung geht zu, gemerkt bleibt die Party beim vorigen Pass und wird wieder aufgenommen, sobald er
+   * zurückkommt. `gone`: Der vorige Pass verschwindet vom Gerät (Gast, entfernt) – dann verlässt er die Party auch.
+   */
+  passLeft(gone: boolean, reloading = true): void {
+    if (gone) this.send({ type: 'leave' });
+    this.left = reloading;
+    this.owner = null;
+    memoryKey = null;
+    this.close();
+    // Der Mikrofonwunsch gilt je Tab und nennt nur die Party; der nächste Pass kann in derselben sein.
+    writeVoiceWish(null);
+    this.set({ code: null, status: 'none', view: null, error: null, voice: NO_VOICE });
+  }
+
+  /** Ein anderer Reiter hat den Pass gewechselt. */
+  private onStorage = (event: StorageEvent): void => {
+    if (event.key === ACTIVE_PASS_KEY && this.state.code && !this.ownsStorage()) this.passLeft(false, false);
+  };
+
   /** Beim Start der App: die Party vom letzten Mal wieder aufnehmen. */
   restore(): void {
+    window.addEventListener('storage', this.onStorage);
     const code = readItem(CODE_KEY);
     document.addEventListener('visibilitychange', this.onVisible);
     if (code && GAME_SERVER && !this.state.code) this.join(code);
@@ -148,8 +184,9 @@ class PartyService {
   }
 
   join(code: string): void {
-    if (!GAME_SERVER) return;
+    if (!GAME_SERVER || this.left) return;
     this.close();
+    this.owner = passBook.activeId();
     writeItem(CODE_KEY, code);
     this.retries = 0;
     this.lastRoom = null;
@@ -161,7 +198,7 @@ class PartyService {
   leave(): void {
     this.send({ type: 'leave' });
     this.close();
-    writeItem(CODE_KEY, null);
+    this.rememberCode(null);
     writeVoiceWish(null);
     this.set({ code: null, status: 'none', view: null, error: null, voice: NO_VOICE });
   }
@@ -189,6 +226,10 @@ class PartyService {
   private connect(): void {
     const code = this.state.code;
     if (!code || !GAME_SERVER) return;
+    if (!this.ownsStorage()) {
+      this.passLeft(false, this.left);
+      return;
+    }
     const ws = new WebSocket(`${GAME_SERVER.replace(/^http/, 'ws')}/parties/${encodeURIComponent(code)}`);
     this.ws = ws;
     let opened = false;
@@ -210,6 +251,7 @@ class PartyService {
         void fetch(`${GAME_SERVER}/parties/${encodeURIComponent(code)}`).then(
           async (response) => {
             const exists = response.ok && ((await response.json()) as { exists?: boolean }).exists;
+            if (this.state.code !== code) return;
             if (exists) this.retry();
             else this.gone();
           },
@@ -223,7 +265,7 @@ class PartyService {
 
   private gone(): void {
     this.close();
-    writeItem(CODE_KEY, null);
+    this.rememberCode(null);
     writeVoiceWish(null);
     this.set({ status: 'gone', view: null, voice: NO_VOICE });
   }
@@ -248,7 +290,7 @@ class PartyService {
       if (message.fatal) {
         const kicked = !message.message.includes('voll');
         this.close();
-        writeItem(CODE_KEY, null);
+        this.rememberCode(null);
         writeVoiceWish(null);
         this.set({ status: kicked ? 'kicked' : 'full', error: message.message, view: null, voice: NO_VOICE });
       } else this.set({ error: message.message });
@@ -431,6 +473,7 @@ class PartyService {
 }
 
 export const party = new PartyService();
+onPassLeft((gone) => party.passLeft(gone));
 
 export function usePartyState(): PartyState {
   return useSyncExternalStore(party.subscribe, party.getState);

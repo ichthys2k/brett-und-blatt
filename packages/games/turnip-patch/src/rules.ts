@@ -12,7 +12,7 @@ import { DISC_STEPS, HOLE_FIELDS, TRACK_LENGTH, openHoles } from './board';
  *   Löcher gehen auf und zu. Ein Hase über einem offenen Loch fällt hinein (Standard: aus dem
  *   Spiel). Wer auf ein offenes Loch hüpft, fällt ebenso.
  * - **Maulwurf** (Junior): Bei „Maulwurf“ taucht Gärtner Maulwurf am sichtbaren Erdhügel auf; ein
- *   Hase dort purzelt zurück zum letzten Zaunpfahl. Der nächste Hügel ist immer zu sehen.
+ *   Hase dort purzelt zurück zum letzten freien Zaunpfahl. Der nächste Hügel ist immer zu sehen.
  *
  * Wer zuerst einen Hasen an der Rübe hat, gewinnt.
  */
@@ -66,8 +66,10 @@ export interface TurnipState {
   turn: SeatId;
   /** Gezogene Zahlenkarte, die noch gesetzt werden muss, sonst null. */
   card: 1 | 2 | 3 | null;
-  /** Wer fällt: aus dem Spiel, zurück auf die Wiese oder zum letzten Zaunpfahl. */
+  /** Wer fällt: aus dem Spiel, zurück auf die Wiese oder zum letzten freien Zaunpfahl. */
   fall: Fall;
+  /** Ein besetzter Zaunpfahl wird beim Zurückfallen übersprungen. Fehlt in vorher begonnenen Partien (verborgene Option `fencePost`). */
+  skipsTakenPost?: true;
   /** Gewinnt der erste Hase an der Rübe oder erst, wer alle Hasen dort hat? */
   goal: 'first' | 'all';
   winner: SeatId | null;
@@ -113,6 +115,7 @@ export function setup(seats: number, options: Options, seed: string): TurnipStat
     turn: 0,
     card: null,
     fall: parseFall(variant, options),
+    ...(options.fencePost !== 'shared' ? { skipsTakenPost: true as const } : {}),
     goal: options.goal === 'all' ? 'all' : 'first',
     winner: null,
     rng: rng.state,
@@ -120,7 +123,7 @@ export function setup(seats: number, options: Options, seed: string): TurnipStat
 }
 
 /** Ist das Feld schon von einem Hasen besetzt? Wiese und Rübe haben Platz für alle. */
-function occupied(state: TurnipState, field: number): boolean {
+function occupied(state: Pick<TurnipState, 'hares'>, field: number): boolean {
   if (field === MEADOW || field === TURNIP) return false;
   return state.hares.some((hares) => hares.includes(field));
 }
@@ -139,16 +142,18 @@ export function targetOf(state: TurnipState, from: number, steps: number): numbe
   return Math.min(field, TURNIP);
 }
 
-/** Zaunpfahl hinter einem Feld (oder die Wiese). */
-export function fenceBehind(field: number): number {
+/** Nächster freier Zaunpfahl hinter einem Feld (oder die Wiese, auf der Platz für alle ist). */
+export function fenceBehind(field: number, taken: (post: number) => boolean = () => false): number {
   let post: number = MEADOW;
-  for (const p of FENCE_POSTS) if (p < field) post = p;
+  for (const p of FENCE_POSTS) if (p < field && !taken(p)) post = p;
   return post;
 }
 
-/** Wohin ein gefallener Hase kommt. */
-export function fallTarget(state: Pick<TurnipState, 'fall'>, hole: number): number {
-  return state.fall === 'out' ? OUT : state.fall === 'start' ? MEADOW : fenceBehind(hole);
+/** Wohin ein gefallener Hase kommt. Auf jedem Feld des Wegs steht höchstens ein Hase, auch auf den Zaunpfählen. */
+export function fallTarget(state: Pick<TurnipState, 'fall' | 'hares' | 'skipsTakenPost'>, hole: number): number {
+  if (state.fall === 'out') return OUT;
+  if (state.fall === 'start') return MEADOW;
+  return fenceBehind(hole, state.skipsTakenPost ? (post) => occupied(state, post) : undefined);
 }
 
 /** Hat der Platz noch Hasen im Spiel (auf dem Weg, der Wiese oder an der Rübe)? */

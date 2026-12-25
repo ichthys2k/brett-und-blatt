@@ -2,6 +2,7 @@ export * from './protocol';
 export * from './worldPlausibility';
 export * from './worldItems';
 export * from './worldChest';
+export * from './worldOfen';
 export * from './worldTrade';
 export * from './worldMode';
 export * from './phrases';
@@ -69,6 +70,7 @@ export {
   type RoomDeps,
   type RoomSnapshot,
   type ConnectionFlags,
+  VOICE_PAUSE_MS,
 } from './room';
 export {
   WORLD_CHUNKS_MAX,
@@ -138,6 +140,7 @@ export * from './mutschelbach';
 export * from './ai-quota';
 export * from './features';
 export * from './redeem';
+export * from './errorReport';
 export * from './mailbox';
 export * from './mailboxQuest';
 export {

@@ -21,7 +21,7 @@
 - **Karten statt Würfel:** 28 Karten (10 × 1, 7 × 2, 5 × 3, 6 Sonderkarten), gemischt aus dem Seed; ist der Stapel leer, werden die gezogenen Karten neu gemischt.
 - **Zahlenkarte:** Ein Hase deiner Wahl hüpft so viele Felder vorwärts. Besetzte Felder werden übersprungen und nicht mitgezählt. Wer über Feld 26 hinauskommt, ist an der Rübe.
 - **Spielart Drehrübe (Standard, wie das Original):** Sonderkarte „Rübe drehen“. Die Scheibe unter dem Hügel rastet 1 bis 11 von 12 Stellen weiter (Zufall aus dem Seed). An jeder Stelle sind zwei oder drei Lochfelder offen (Tabelle `DISC_OPENINGS` in `src/board.ts`; an der Anfangsstelle nur Löcher weit oben). Ein Hase über einem offenen Loch fällt hinein; wer auf ein offenes Loch hüpft, ebenso. Option „Wer ins Loch fällt“: **aus dem Spiel** (Standard, Original) oder zurück auf die Wiese. Wer keine Hasen mehr hat, setzt aus; fallen alle Hasen, ist es unentschieden.
-- **Spielart Maulwurf (Junior):** Sonderkarte „Maulwurf“. Der Maulwurf taucht am Erdhügel auf, ein Hase dort purzelt zurück zum letzten Zaunpfahl (8, 14, 20; Option „streng“: zurück auf die Wiese). Danach wandert der Hügel auf der Maulwurfspur über die Lochfelder (9 → 3 → 15 → 21 → 6 → 17 → 12 → 23 → 19 → 25 → von vorn). Der nächste Hügel ist immer zu sehen (der übernächste blass) – Kinder können ausweichen und planen.
+- **Spielart Maulwurf (Junior):** Sonderkarte „Maulwurf“. Der Maulwurf taucht am Erdhügel auf, ein Hase dort purzelt zurück zum letzten Zaunpfahl (8, 14, 20; ist der besetzt, weiter zum Pfahl davor, zuletzt auf die Wiese – seit 25.12.2026, vorher begonnene Partien behalten den geteilten Pfahl über die verborgene Option `fencePost`; Option „streng“: zurück auf die Wiese). Danach wandert der Hügel auf der Maulwurfspur über die Lochfelder (9 → 3 → 15 → 21 → 6 → 17 → 12 → 23 → 19 → 25 → von vorn). Der nächste Hügel ist immer zu sehen (der übernächste blass) – Kinder können ausweichen und planen.
 - **Sieg:** Wer zuerst einen Hasen an der Rübe hat (Option: alle eigenen Hasen, die noch im Spiel sind).
 
 ## Spielmodell
@@ -48,6 +48,15 @@ Das Brett (720 × 900) liegt in Ebenen übereinander wie bei Flüsterwald:
 Kartenstapel hüpft, wenn man ziehen muss; die gezogene Karte dreht sich auf. Danach hüpfen die wählbaren Hasen, ihre Ziele leuchten gelb (rot, wenn ein offenes Loch oder der Hügel). Offene Löcher tragen einen roten Ring. Im Maulwurf-Spiel Erdhügel, blasser nächster Hügel, gepunktete Spur und Zaunpfähle. Klänge `karte-umdrehen`, `ruebenacker-hopps`, `ruebenacker-maulwurf`, `nh-jubel`, `sieg`; Playlist „Spielabend“.
 
 **Bilder (23.11.2026):** Manifeste `scripts/grafik/manifeste/ruebenacker-acker.json`, `ruebenacker-brett.json` und Karte „Rübe drehen“ in `ruebenacker-karten.json`. Erzeugt über Canva (die Gemini-API hatte kein Guthaben): `generate-image`, dann ein Design nur mit dem Bild anlegen und als PNG (1080 px) exportieren, mit `curl` nach `grafik-roh/<manifest>/<motiv>/v1.png` laden und wie gewohnt mit `uebernehmen.mjs` übernehmen. In der Cloud-Umgebung muss dafür `export-download.canva.com` erlaubt sein.
+
+## In der Welt (Königsgarten in Mutschelbach)
+
+Südöstlich der Stadt bei der Streuobstwiese (Schnellreise „Königsgarten“): der Hügel lebensgroß mit denselben 26 Feldern (`board.ts`), Falltüren über den
+offenen Löchern, Riesenrübe, die sich mit der Scheibe dreht, und Hasen mit Halstuch in der Platzfarbe. Am Kartentisch:
+gegen zwei Bots, zu zweit an einem Gerät oder mit Maulwurf; ziehen über die Knöpfe oder durch Antippen des Hasen. Wer 25 m
+wegläuft, beendet die Partie. Code: `packages/worlds/mutschelbach/src/ruebenacker/` (Lage, Netz, Partie),
+`src/ui/Ruebenacker.tsx` (Bühne, rund zehn Zeichenaufrufe), `src/ui/useRuebenacker.ts` (Zustand und Tafel). Fläche
+`RUEBENACKER` ist in `bausperren.ts` gesperrt. Noch offen: gemeinsam online, Klänge, Spielen in VR.
 
 ## Offen
 

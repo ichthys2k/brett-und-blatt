@@ -224,7 +224,7 @@ describe('Dokument und Schnappschuss', () => {
       seed: 'x',
       allowGuestsBuild: true,
       deltas: [],
-      kisten: { [KEY]: [{ item: 'holz', count: 100 }], '1,2,3': [{ item: 'gibtsnicht', count: 1 }], kaputt: [], '7,8,9': [{ item: 'holz', count: 2 }] },
+      kisten: { [KEY]: [{ item: 'holz', count: 100 }], '1,2,3': [{ item: 'Gibt es nicht', count: 1 }], kaputt: [], '7,8,9': [{ item: 'holz', count: 2 }] },
     });
     expect(parseKloetzchenDoc(roh).kisten).toEqual({ '7,8,9': [{ item: 'holz', count: 2 }] });
     expect(parseKisten('kein objekt')).toEqual({});

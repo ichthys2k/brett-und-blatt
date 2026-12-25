@@ -87,12 +87,16 @@ function trimSlots(slots: KisteSlots): KisteSlots {
   return out;
 }
 
-/** Ein Platz aus einem unbekannten Wert: bekannte Art, 1..99 Stück. */
+/** Kennung eines Gegenstands: bekannt oder wenigstens von der Form einer Kennung (wie am Server). */
+export const isKisteItem = (item: string): boolean => Boolean(defOf(KLOETZCHEN_ITEMS, item)) || /^[a-z][a-z0-9-]{0,31}$/.test(item);
+
+/** Ein Platz aus einem unbekannten Wert: Kennung, 1..99 Stück. */
 function slotOf(raw: unknown): KisteSlot | null | undefined {
   if (raw === null) return null;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const r = raw as Record<string, unknown>;
-  if (typeof r.item !== 'string' || !defOf(KLOETZCHEN_ITEMS, r.item)) return undefined;
+  // Unbekannte Arten (neuerer Stand) bleiben liegen, statt die ganze Kiste zu verwerfen.
+  if (typeof r.item !== 'string' || !isKisteItem(r.item)) return undefined;
   if (typeof r.count !== 'number' || !Number.isInteger(r.count) || r.count < 1 || r.count > KISTEN_STACK_MAX) return undefined;
   return { item: r.item, count: r.count };
 }
