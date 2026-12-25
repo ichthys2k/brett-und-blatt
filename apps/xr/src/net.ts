@@ -111,13 +111,15 @@ export interface RoomState {
   stats: { received: number; receivedChars: number; sent: number };
 }
 
+const initialRoomState = (): RoomState => ({ status: 'connecting', you: null, room: null, game: null, gameAt: 0, signals: [], error: null, stats: { received: 0, receivedChars: 0, sent: 0 } });
+
 /**
  * Hält die WebSocket-Verbindung zu einem Raum, meldet sich mit `hello` an und verbindet nach
  * einem Abbruch mit demselben Token neu (Wiedereinstieg). Ein Herzschlag mit `ping` bemerkt
  * Funklöcher, die sich sonst nicht melden.
  */
 export function useRoom(server: string, code: string | null, profile: Stored) {
-  const [state, setState] = useState<RoomState>({ status: 'connecting', you: null, room: null, game: null, gameAt: 0, signals: [], error: null, stats: { received: 0, receivedChars: 0, sent: 0 } });
+  const [state, setState] = useState<RoomState>(initialRoomState);
   const socket = useRef<WebSocket | null>(null);
   const xrListeners = useRef(new Set<(message: XrMessage) => void>());
   const stats = useRef({ received: 0, receivedChars: 0, sent: 0 });
@@ -130,6 +132,8 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
   }, []);
 
   useEffect(() => {
+    // Beim Verlassen oder Wechseln des Tisches nichts vom alten stehen lassen (die Szene bleibt bestehen).
+    setState(initialRoomState);
     if (!code) return;
     let stopped = false;
     let retries = 0;

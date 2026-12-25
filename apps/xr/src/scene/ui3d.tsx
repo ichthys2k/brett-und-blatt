@@ -19,11 +19,13 @@ export interface Button3DProps {
   active?: boolean;
   /** Immer über allem zeichnen (Menüfenster), damit der Tisch es nie verdeckt. */
   overlay?: boolean;
+  /** Breite der Schrift-Leinwand in Pixeln (kleiner spart Grafikspeicher). */
+  pixels?: number;
 }
 
-export function Button3D({ label, position, rotation, width = 0.3, height = 0.07, onPress, disabled, active, overlay }: Button3DProps) {
+export function Button3D({ label, position, rotation, width = 0.3, height = 0.07, onPress, disabled, active, overlay, pixels = 512 }: Button3DProps) {
   const [hover, setHover] = useState(false);
-  const pixelsW = 512;
+  const pixelsW = pixels;
   const pixelsH = Math.max(64, Math.round((pixelsW * height) / width));
   const texture = labelTexture([label], {
     width: pixelsW,

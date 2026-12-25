@@ -86,8 +86,10 @@ interface PanelProps {
   voice: VoiceControls;
   /** Nur in der öffentlichen Taverne: ausblenden und melden. */
   guests?: GuestControls | null;
-  /** Raum verlassen (beendet auch die VR-Sitzung). */
+  /** Raum verlassen; in der Brille geht es zurück zur Tafel am Eingang. */
   onLeave: () => void;
+  /** Solange der Tisch noch nicht da ist: was gerade passiert (Anklopfen, Verbindung). */
+  note?: string | null;
 }
 
 type Mode = 'main' | 'phrases' | 'view' | 'voice' | 'guests' | 'leave' | 'rules' | 'games';
@@ -135,7 +137,7 @@ function useTimePresets(room: RoomMessage | null, wanted: boolean): TimePresets 
   return loaded && loaded.key === key ? loaded.presets : null;
 }
 
-export function Panel({ room, game, you, send, boardMoves, onMove, adjust, placement, voice, guests = null, onLeave }: PanelProps) {
+export function Panel({ room, game, you, send, boardMoves, onMove, adjust, placement, voice, guests = null, onLeave, note = null }: PanelProps) {
   const [page, setPage] = useState(0);
   const [seatPage, setSeatPage] = useState(0);
   const [mode, setMode] = useState<Mode>('main');
@@ -176,7 +178,13 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   const beside = Boolean(game && !game.result && !isCardGame(game.gameId));
   const position = beside ? SIDE_POS : CENTER_POS;
   const rotation = beside ? SIDE_ROT : CENTER_ROT;
-  if (!room) return <Sign lines={['Verbinde …']} position={CENTER_POS} rotation={CENTER_ROT} width={0.5} height={0.08} />;
+  if (!room)
+    return (
+      <group position={CENTER_POS} rotation={CENTER_ROT}>
+        <Sign lines={[note ?? 'Verbinde …']} position={[0, 0, 0]} width={0.6} height={0.12} overlay />
+        <Button3D label="◀ Zurück zum Eingang" position={[0, -0.11, 0]} width={0.4} height={BUTTON_H} overlay onPress={onLeave} />
+      </group>
+    );
 
   const host = room.hostId === you;
   const lines: string[] = [];
