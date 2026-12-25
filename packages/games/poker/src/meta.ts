@@ -11,7 +11,7 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: false,
   joinMidGame: true,
-  ruleVersion: 1,
+  ruleVersion: 2,
   hints: true,
   howToPlay: [
     'Gespielt wird nur um Spielchips (oder Bohnen/Streichhölzer) innerhalb einer Partie – es gibt nichts zu gewinnen außer der Ehre.',

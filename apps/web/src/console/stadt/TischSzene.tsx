@@ -7,6 +7,7 @@ import { SpectatorTable } from '@brett-und-blatt/tisch3d/spectator';
 import { Component, Suspense, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { loadSpectatorTable } from '../../components/table3d/tables';
+import { reportError } from '../../lib/errorReport';
 import type { RoomState } from '../../lib/online';
 import { showsBoard, signLines, spectatorSpec } from './tischSzeneInhalt';
 
@@ -66,6 +67,7 @@ class Grenze extends Component<{ fallback: ReactNode; children: ReactNode }, { f
   }
   override componentDidCatch(error: unknown) {
     console.warn('Zuschauertisch: Zeichnen fehlgeschlagen', error);
+    reportError(error);
   }
   override render() {
     return this.state.failed ? this.props.fallback : this.props.children;

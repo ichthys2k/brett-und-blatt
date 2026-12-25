@@ -40,7 +40,7 @@ export function RoomVoice({ connection, state, control }: { connection: RoomConn
  * kommt als Element zurück und steht im Leuteband oben rechts (`PeopleBand.tools`). `null`, solange es keine Sprache gibt.
  */
 export function useRoomVoice(connection: RoomConnection | null, state: RoomState | null, control: WorldVoiceControl): ReactNode {
-  const { voice, voiceState, offered, allowed } = control;
+  const { voice, voiceState, offered, allowed, pausedUntil } = control;
   const you = state?.status === 'open' ? state.you : null;
   const room = state?.status === 'open' ? state.room : null;
   const [talking, setTalking] = useState(false);
@@ -113,6 +113,8 @@ export function useRoomVoice(connection: RoomConnection | null, state: RoomState
   }, [joined]);
 
   if (!offered || !connection || !room || !state || state.status !== 'open') return null;
+  // In der Klassenstadt entscheidet die Klassenleitung über den Sprachchat, sonst die Raumleitung (Regel auch am Server).
+  const klassenstadt = room.klassenstadt !== undefined;
   return (
     <span className="bub-room-voice-inline">
       {!allowed ? (
@@ -126,9 +128,16 @@ export function useRoomVoice(connection: RoomConnection | null, state: RoomState
           members={room.members}
           you={state.you}
           off={room.voiceOff === 'feature' ? 'public' : room.voiceOff}
-          isHost={room.hostId === state.you}
+          isHost={klassenstadt ? state.classLead === true : room.hostId === state.you}
+          classRoom={klassenstadt}
+          pausedUntil={pausedUntil}
+          {...(klassenstadt ? { onEndPause: () => connection.send({ type: 'releaseVoice' }) } : {})}
           onAllow={(allowed) => connection.send({ type: 'setVoice', allowed })}
-          onReport={(member) => connection.send({ type: 'reportVoice', member })}
+          onReport={(member) => {
+            connection.send({ type: 'reportVoice', member });
+            // Auch nach einer Freigabe bleibt die Person für mich stumm, bis ich sie wieder hören will.
+            voice?.silence(member, true);
+          }}
           onRelease={(member) => connection.send({ type: 'releaseVoice', member })}
           onJoin={() => void voice?.join({ muted: true })}
           pushToTalk={{ held: talking, set: press, keyLabel: PUSH_TO_TALK_LABEL }}

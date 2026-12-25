@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PACK_PAIRS_MIN, PACK_PLAY_MAX, decodePairsOption, encodePairsOption, mergeLibrary, packProblem, parsePackText, sameLibrary, sanitizeLibrary, sanitizePack, type UserPack } from '../src/packs';
+import { PACK_FIELD_MAX, PACK_PAIRS_MIN, PACK_PLAY_MAX, decodePairsOption, distinctAnswerRows, encodePairsOption, mergeLibrary, packProblem, parsePackText, sameLibrary, sanitizeLibrary, sanitizePack, type UserPack } from '../src/packs';
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `r-${String(i).padStart(6, '0')}`, a: `A${i}`, b: `B${i}` }));
 const pack = (over: Partial<UserPack> = {}): UserPack => ({ id: 'p-12345678', name: 'Vokabeln', rows: rows(8), at: 1, ...over });
@@ -41,5 +41,19 @@ describe('Eigene Pakete (#101)', () => {
     expect(decodePairsOption('{"n":"x","p":[["a","b"]]}')).toBeNull();
     expect(decodePairsOption('kein json')).toBeNull();
     expect(decodePairsOption('x'.repeat(7000))).toBeNull();
+  });
+});
+
+describe('distinctAnswerRows', () => {
+  it('behält je Lösung eine Zeile, bevorzugt die fällige, und vergleicht wie im Spiel gekürzt', () => {
+    const long = 'x'.repeat(PACK_FIELD_MAX);
+    const list = [
+      { id: 'r-000001', a: '2 · 6', b: '12' },
+      { id: 'r-000002', a: '3 · 4', b: '12' },
+      { id: 'r-000003', a: 'eins', b: `${long}1` },
+      { id: 'r-000004', a: 'zwei', b: `${long}2` },
+    ];
+    expect(distinctAnswerRows(list).map((r) => r.id)).toEqual(['r-000001', 'r-000003']);
+    expect(distinctAnswerRows(list, new Set(['r-000002'])).map((r) => r.id)).toEqual(['r-000002', 'r-000003']);
   });
 });
