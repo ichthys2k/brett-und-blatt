@@ -189,8 +189,9 @@ export function isValidGipfelSnapshot(snapshot: unknown): snapshot is GipfelNetS
     if (typeof id !== 'string' || !course.coopSwitches.some((s) => s.id === id)) return false;
   }
   if (snap.mech !== undefined) {
-    if (!Array.isArray(snap.mech) || snap.mech.length > MECH_SNAPSHOT_MAX || !course.mechanism) return false;
-    for (const e of snap.mech) if (!isValidMechEvent(course.mechanism, e)) return false;
+    if (!Array.isArray(snap.mech) || snap.mech.length > MECH_SNAPSHOT_MAX) return false;
+    // Kurse ohne Schalter-Mechanik schicken eine leere Liste mit; nur Einträge brauchen eine Mechanik.
+    for (const e of snap.mech) if (!course.mechanism || !isValidMechEvent(course.mechanism, e)) return false;
   }
   if (!Array.isArray(snap.finishes) || snap.finishes.length > 32) return false;
   const finishers = new Set<string>();

@@ -1353,6 +1353,9 @@ export function GipfelStage({
   }, [course.id, resetNonce]);
   // Level-Mechanik (#2109): Protokoll je Kurs, Uhr wie die der Plattformen (Serverzeit, sonst Gerätezeit).
   const mechLog = useMemo(() => new MechanismLog(), [course.id]);
+  // Die Verbindung überlebt Kurswechsel und liest deshalb immer das Protokoll des aktuellen Kurses.
+  const mechLogRef = useRef(mechLog);
+  mechLogRef.current = mechLog;
   const mechRef = useRef<MechRuntime | null>(null);
   const mechPads = useRef(new Map<string, Object3D>());
   const erlebnis = useMemo(() => new Erlebnis(prefersReducedMotion()), []);
@@ -1461,14 +1464,19 @@ export function GipfelStage({
     );
   }, [onUnlockStateChange]);
 
+  /** Kurs, für den der Stand zuletzt zurückgesetzt wurde. */
+  const progressCourseRef = useRef<GipfelCourseId | null>(null);
   const resetProgress = useCallback(() => {
+    // „Nochmal laufen“ am Online-Tisch betrifft nur den eigenen Lauf: Die Zieleinläufe der anderen bleiben in der Teamsumme.
+    const me = transportRef.current?.localMemberId;
+    finishesRef.current = me && progressCourseRef.current === course.id ? finishesRef.current.filter((f) => f.by !== me) : [];
+    progressCourseRef.current = course.id;
     collectedRef.current.clear();
     unlockedGatesRef.current.clear();
     activeSwitchesRef.current.clear();
     activatedCheckpointsRef.current.clear();
     setActivatedCheckpoints([]);
     goalReachedRef.current = false;
-    finishesRef.current = [];
     snapshotRevRef.current += 1;
     runCtl.current.run = createRun(course.spawn);
     runCtl.current.lastX = course.spawn[0];
@@ -1495,7 +1503,7 @@ export function GipfelStage({
       action: null,
     };
     pushStateUp();
-  }, [course.spawn, pushStateUp, recorder, ghostRecorder]);
+  }, [course.id, course.spawn, pushStateUp, recorder, ghostRecorder]);
 
   const applyNetEvent = useCallback(
     (ev: GipfelNetEvent) => {
@@ -1510,6 +1518,7 @@ export function GipfelStage({
         return;
       }
       if (ev.type === 'reset') {
+        progressCourseRef.current = null;
         resetProgress();
         return;
       }
@@ -1547,6 +1556,29 @@ export function GipfelStage({
   const onHostCourseSwitchRef = useRef(onHostCourseSwitch);
   onHostCourseSwitchRef.current = onHostCourseSwitch;
   const you = roomState?.you ?? null;
+
+  /** Stand der Tischleitung übernehmen (Sterne, Tore, Schalter, Zieleinläufe des aktuellen Kurses). */
+  const applySnapshot = useCallback(
+    (snap: GipfelNetSnapshot) => {
+      for (const e of snap.mech ?? []) mechLogRef.current.add(e);
+      const p = createGipfelSharedProgress(courseIdRef.current);
+      p.collectedStars = new Set(collectedRef.current);
+      p.unlockedGates = new Set(unlockedGatesRef.current);
+      p.activeSwitches = new Set(activeSwitchesRef.current.keys());
+      p.finishes = [...finishesRef.current];
+      if (!mergeGipfelSnapshot(p, snap)) return;
+      collectedRef.current = p.collectedStars;
+      unlockedGatesRef.current = p.unlockedGates;
+      const nowSec = performance.now() / 1000;
+      activeSwitchesRef.current = new Map([...p.activeSwitches].map((id) => [id, nowSec + 12]));
+      finishesRef.current = p.finishes;
+      snapshotRevRef.current = Math.max(snapshotRevRef.current, snap.rev);
+      pushStateUp();
+    },
+    [pushStateUp],
+  );
+  /** Stand für einen anderen Kurs: gilt erst, wenn der Kurs gewechselt und zurückgesetzt ist. */
+  const pendingSnapshotRef = useRef<GipfelNetSnapshot | null>(null);
 
   // WorldNet aufbauen, sobald ein Online-Raum offen ist (bleibt über Kurswechsel hinweg stabil).
   useEffect(() => {
@@ -1590,7 +1622,7 @@ export function GipfelStage({
             activeSwitches: new Set(activeSwitchesRef.current.keys()),
             finishes: [...finishesRef.current],
           };
-          return { ...snapshotFromSharedProgress(p, snapshotRevRef.current), mech: mechLog.snapshot().slice(-MECH_SNAPSHOT_MAX) };
+          return { ...snapshotFromSharedProgress(p, snapshotRevRef.current), mech: mechLogRef.current.snapshot().slice(-MECH_SNAPSHOT_MAX) };
         },
       });
       transportRef.current = transport;
@@ -1614,23 +1646,11 @@ export function GipfelStage({
         if (!isValidGipfelSnapshot(snap)) return;
         if (snap.courseId !== courseIdRef.current) {
           remoteCourseTargetRef.current = snap.courseId;
+          pendingSnapshotRef.current = snap;
           onHostCourseSwitchRef.current(snap.courseId);
           return;
         }
-        for (const e of snap.mech ?? []) mechLog.add(e);
-        const p = createGipfelSharedProgress(courseIdRef.current);
-        p.collectedStars = new Set(collectedRef.current);
-        p.unlockedGates = new Set(unlockedGatesRef.current);
-        p.activeSwitches = new Set(activeSwitchesRef.current.keys());
-        p.finishes = [...finishesRef.current];
-        if (!mergeGipfelSnapshot(p, snap)) return;
-        collectedRef.current = p.collectedStars;
-        unlockedGatesRef.current = p.unlockedGates;
-        const nowSec = performance.now() / 1000;
-        activeSwitchesRef.current = new Map([...p.activeSwitches].map((id) => [id, nowSec + 12]));
-        finishesRef.current = p.finishes;
-        snapshotRevRef.current = Math.max(snapshotRevRef.current, snap.rev);
-        pushStateUp();
+        applySnapshot(snap);
       });
 
       // Der Raum meldet eine unplausible eigene Pose: auf die letzte gültige Lage zurück (kein Strafsystem).
@@ -1702,7 +1722,7 @@ export function GipfelStage({
       cleanup?.();
       cleanup = null;
     };
-  }, [connection, you, forceFallback, iceServerUrl, pushStateUp, syncRemoteAvatars]);
+  }, [connection, you, forceFallback, iceServerUrl, applySnapshot, syncRemoteAvatars]);
 
   useEffect(() => {
     const room = roomState?.room ?? null;
@@ -1814,6 +1834,13 @@ export function GipfelStage({
       mechRef.current = null;
     };
   }, [course.mechanism, mechLog, selfId, resetNonce]);
+
+  // Nachzügler: Der Kurs der Tischleitung steht jetzt, nach dem Zurücksetzen oben gilt der mitgeschickte Stand.
+  useEffect(() => {
+    const snap = pendingSnapshotRef.current;
+    pendingSnapshotRef.current = null;
+    if (snap?.courseId === course.id) applySnapshot(snap);
+  }, [course.id, applySnapshot]);
 
   const physicsOptions = useMemo<WorldPhysicsOptions>(
     () => ({
@@ -2605,7 +2632,8 @@ export function GipfelWorldView({
   useEffect(() => {
     if (!activeGate) return;
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.code === 'Escape') {
+      // `key`: B am Controller schickt ein Escape ohne Tastencode.
+      if (ev.key === 'Escape') {
         setActiveGate(null);
         return;
       }
@@ -2634,6 +2662,8 @@ export function GipfelWorldView({
   const closeMap = useCallback(() => setMapOpen(false), []);
   const medals = medalsOf(course, courseBest[courseId]);
 
+  /** Am Online-Tisch wählt nur die Tischleitung den Kurs. */
+  const courseLocked = Boolean(connection) && !hud.isHost;
   const nextCourseId = useMemo(() => {
     const idx = GIPFEL_COURSE_ORDER.indexOf(courseId);
     return GIPFEL_COURSE_ORDER[(idx + 1) % GIPFEL_COURSE_ORDER.length]!;
@@ -2745,7 +2775,7 @@ export function GipfelWorldView({
       title: 'Kurs und Hilfen',
       items: [
         { id: 'kurskarte', label: 'Kurskarte', hint: 'Alle Kurse mit Sternen, Bestzeit und Medaillen', onSelect: () => setMapOpen(true), attrs: { 'data-action': 'kurskarte' } },
-        ...GIPFEL_COURSE_ORDER.map((id) => ({ id: `kurs-${id}`, label: GIPFEL_COURSES[id].name, pressed: courseId === id, disabled: Boolean(connection) && !hud.isHost && courseId !== id, onSelect: () => selectCourse(id), attrs: { 'data-course-btn': id } })),
+        ...GIPFEL_COURSE_ORDER.map((id) => ({ id: `kurs-${id}`, label: GIPFEL_COURSES[id].name, pressed: courseId === id, disabled: courseLocked && courseId !== id, onSelect: () => selectCourse(id), attrs: { 'data-course-btn': id } })),
         { id: 'raetsel', label: 'Rätseltore', hint: course.riddlesRequired ? 'In diesem Kurs Pflicht' : undefined, checked: riddlesEnabled, disabled: Boolean(course.riddlesRequired), onToggle: setRiddlesEnabled },
         { id: 'tippen', label: 'Rätsel tippen', hint: 'Antwort eingeben statt aus vier wählen', checked: typedRiddles, onToggle: setTypedRiddles, attrs: { 'data-option': 'tippen' } },
         { id: 'geist', label: 'Geist', hint: bestRun ? 'Läuft deine Bestzeit mit' : 'Erst nach einem Lauf mit Zeit', checked: ghostOn, disabled: !bestRun, onToggle: setGhostOn, attrs: { 'data-option': 'geist' } },
@@ -2855,7 +2885,7 @@ export function GipfelWorldView({
                 team={team}
                 againLabel="Nochmal laufen"
                 backLabel="Weiter umschauen"
-                extra={[{ id: 'next', label: `Nächster Kurs: ${GIPFEL_COURSES[nextCourseId].name}`, primary: true, onPress: () => selectCourse(nextCourseId) }, { id: 'karte', label: 'Kurskarte', onPress: () => setMapOpen(true) }]}
+                extra={[...(courseLocked ? [] : [{ id: 'next', label: 'Nächster Kurs', primary: true, onPress: () => selectCourse(nextCourseId) }]), { id: 'karte', label: 'Kurskarte', onPress: () => setMapOpen(true) }]}
                 onAgain={handleReset}
                 onBack={() => setShowFinishModal(false)}
               />
@@ -2884,7 +2914,7 @@ export function GipfelWorldView({
           <Kurskarte
             current={courseId}
             best={courseBest}
-            locked={Boolean(connection) && !hud.isHost}
+            locked={courseLocked}
             onPick={(id) => {
               setMapOpen(false);
               if (id === courseId) handleReset();

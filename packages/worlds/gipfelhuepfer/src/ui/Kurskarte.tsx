@@ -25,19 +25,12 @@ export function Kurskarte({ current, best, locked, onPick, onClose }: KurskarteP
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
   }, []);
+  // Pfeiltasten und Steuerkreuz führt die Eingabe-Schicht im Fenster (`aria-modal`); ein eigener Schritt hier ließe Kurse aus.
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.code === 'Escape') {
-        ev.stopPropagation();
-        onClose();
-        return;
-      }
-      const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[ev.code];
-      if (!step) return;
-      const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
-      const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-      buttons[(at + step + buttons.length) % buttons.length]?.focus();
-      ev.preventDefault();
+      if (ev.key !== 'Escape') return;
+      ev.stopPropagation();
+      onClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
