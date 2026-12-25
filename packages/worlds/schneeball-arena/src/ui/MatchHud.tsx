@@ -11,7 +11,7 @@ import { ARENA_HUD } from '../hud';
 import { HEROES, HERO_IDS, SLOTS } from '../heroes';
 import { ITEMS } from '../items';
 import { TUNE } from '../tuning';
-import { BUFF_KINDS, BUFF_LABELS } from '../types';
+import { ARENA_KINDS, BUFF_KINDS, BUFF_LABELS } from '../types';
 import { useArenaKeys, useArenaPad, type ArenaKeys } from './controls';
 import type { Portraits } from './HeroPicker';
 import { usePortraits } from './HeroPicker';
@@ -22,6 +22,7 @@ import { MAP_COLORS, MAP_TERRAIN } from './scenery';
 import type { ArenaNote, ArenaSession } from './session';
 import type { ArenaSettings } from './settings';
 import { StageLayer } from './StageLayer';
+import { KIND } from './targets';
 import { TipCard, useTips, type TipDevice } from './Tips';
 
 const HALF = ARENA_SIZE / 2;
@@ -454,15 +455,17 @@ function TargetCard({ session, id, f, roster, me }: { session: ArenaSession; id:
   const v = session.book.byId.get(id);
   if (!v) return null;
   const hero = f.heroes.find((h) => h[0] === id);
-  const kind = ['Helfer', 'Helfer mit Schlitten', '', '', '', '', '', '', 'Schneemann', 'Teamfahne', 'Bude', 'Waldlager'][v.kind] ?? '';
-  const locked = v.kind === 9 && v.team !== f.team && f.open[v.team - 1] !== 1;
+  const id2 = ARENA_KINDS[v.kind]?.id;
+  const kind = id2 === 'baeuerchen' ? 'Helfer' : id2 === 'schlitten' ? 'Helfer mit Schlitten' : id2 === 'schneemann' || id2 === 'attrappe' ? 'Schneemann' : id2 === 'teamfahne' ? 'Teamfahne' : id2 === 'bude' ? 'Bude' : id2 === 'lager' ? 'Waldlager' : '';
+  const locked = v.kind === KIND.banner && v.team !== f.team && f.open[v.team - 1] !== 1;
+  const secret = hero !== undefined && hero[5]! < 0;
   return (
     <div className="sba-target bub-game-panel" style={{ ['--sba-team' as string]: v.team ? TEAM_INFO[v.team].color : '#a8803a' }}>
       <b>{hero ? heroLabel(hero, roster, f.own?.id ?? 0, me) : kind}</b>
       <span className="sba-mini-bar">
         <span style={{ width: `${Math.round(v.dry * 100)}%` }} />
       </span>
-      <small>{locked ? 'noch geschützt' : v.kind === 10 ? 'offen, solange du am Ofen bist' : `${Math.ceil(v.dry * 100)} %`}</small>
+      <small>{locked ? 'noch geschützt' : v.kind === KIND.stall ? 'offen, solange du am Ofen bist' : secret ? 'verdeckt' : `${Math.ceil(v.dry * 100)} %`}</small>
     </div>
   );
 }

@@ -1,12 +1,12 @@
 import { nextRandom, otherTeam } from '@brett-und-blatt/strategie/light';
 import { BOONS, LANE_LENGTH, SNOWMEN, flagOf, laneAt, laneProgress, spawnOf, type Lane } from './arena';
 import { castAbility, castProblem } from './abilities';
-import { atHome, gap, hasBuff, heroDef, isFoe, isOpen, isThaw, isUp, reach, sees } from './core';
+import { atHome, gap, hasBuff, heroDef, moduleOf, isFoe, isOpen, isThaw, isUp, reach, sees } from './core';
 import { SLOTS } from './heroes';
 import { priceFor } from './items';
 import { nextBuy } from './shop';
 import { BOT_TUNE, TUNE } from './tuning';
-import type { ArenaState, Fixed, Helper, Hero, Unit } from './types';
+import { WARN_AREAS, type ArenaState, type Fixed, type Helper, type Hero, type Unit } from './types';
 
 /*
  * Bots: Sie denken je nach Stufe selten oder oft nach, sehen nur, was ihr Team sieht, und geben dieselben Befehle wie
@@ -52,14 +52,16 @@ function useAbilities(s: ArenaState, h: Hero, t: Hero | null, foes: Hero[], pals
   const T = BOT_TUNE[h.bot];
   if (nextRandom(s) > T.cast) return;
   const id = heroDef(h).id;
-  const can = (slot: number): boolean => castProblem(h, slot) === null;
+  const can = (slot: number): boolean => castProblem(h, slot, s) === null;
   const d = t ? gap(h, t) : Infinity;
   const spare = h.puste > h.s.maxPuste * 0.55;
   const def = heroDef(h).abilities;
   const inside = (r: number): number => foes.filter((f) => gap(f, h) <= r).length;
   const weak = [h, ...pals].filter((p) => gap(p, h) <= 8).sort((a, b) => a.dry / a.max - b.dry / b.max)[0]!;
   const [homeX, homeZ] = spawnOf(h.team);
-  const cast = (slot: number, aim: { x?: number; z?: number; id?: number }): boolean => castAbility(s, h, slot, aim);
+  const cast = (slot: number, aim: { x?: number; z?: number; id?: number } = {}): boolean => castAbility(s, h, slot, aim);
+  const own = moduleOf(h);
+  own?.bot({ s, h, t, d, foes, pals, back, weak, home: [homeX, homeZ], can, cast, inside, aimAt: (f, delay) => aimAt(s, h, f, delay) });
   switch (id) {
     case 'roessel':
       if (back && t && d < 6 && can(0) && cast(0, { x: homeX, z: homeZ })) return;
@@ -117,7 +119,8 @@ function useAbilities(s: ArenaState, h: Hero, t: Hero | null, foes: Hero[], pals
   // Ohne Gegenüber: Flächen auf dichte Helfergruppen, solange genug Puste da ist.
   const c = crowd(s, h, 8, 2.2, 3);
   if (!c) return;
-  const slot = id === 'roessel' ? 1 : id === 'bruno' ? 0 : id === 'herzeline' ? 1 : id === 'joker' ? 0 : id === 'wuerfel' ? 2 : 0;
+  const slot = own ? own.crowd : id === 'roessel' ? 1 : id === 'bruno' ? 0 : id === 'herzeline' ? 1 : id === 'joker' ? 0 : id === 'wuerfel' ? 2 : 0;
+  if (slot === null) return;
   const a = def[SLOTS[slot]!];
   if (can(slot) && gap(c, h) <= (a.aim === 'selbst' ? a.size : a.range)) cast(slot, { x: c.x, z: c.z });
 }
@@ -126,7 +129,7 @@ function useAbilities(s: ArenaState, h: Hero, t: Hero | null, foes: Hero[], pals
 function dodge(s: ArenaState, h: Hero): boolean {
   if (nextRandom(s) > BOT_TUNE[h.bot].dodge) return false;
   for (const a of s.areas) {
-    if (a.team === h.team || !['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen'].includes(a.kind)) continue;
+    if (a.team === h.team || !WARN_AREAS.includes(a.kind)) continue;
     const d = Math.hypot(h.x - a.x, h.z - a.z);
     if (d > a.r + 0.4) continue;
     const k = d < 0.2 ? 1 : 0;
@@ -192,7 +195,8 @@ export function think(s: ArenaState, h: Hero): void {
   b.next = s.time + T.think * (0.8 + 0.4 * nextRandom(s));
   if (h.wet > 0 || h.leap) return;
   const team = h.team;
-  const all = s.heroes.filter((f) => f.team !== team && isUp(f) && sees(team, f));
+  // Wer seine Trockenheit verbirgt, wird wie ganz trocken eingeschätzt.
+  const all = s.heroes.filter((f) => f.team !== team && isUp(f) && sees(team, f)).map((f) => (moduleOf(f)?.veiled ? { ...f, dry: f.max } : f));
   const foes = all.filter((f) => gap(f, h) < 11.5);
   const pals = s.heroes.filter((f) => f !== h && f.team === team && isUp(f) && gap(f, h) < 11.5);
   if (h.recall > 0) {
@@ -214,7 +218,8 @@ export function think(s: ArenaState, h: Hero): void {
     }
   }
 
-  if (hasBuff(h, 'festung')) return;
+  // Festung steht ohnehin; wer den Schneemann spielt, hält still.
+  if (hasBuff(h, 'festung') || hasBuff(h, 'pose')) return;
   if (dodge(s, h)) {
     b.next = s.time + 0.25;
     return;

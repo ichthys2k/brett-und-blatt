@@ -1,5 +1,6 @@
 import { FLAG_WET, type ActorView } from '@brett-und-blatt/strategie/light';
 
+import { HERO_IDS } from '../heroes';
 import { kindIndex } from '../types';
 
 /* Auswahl von Zielen aus den sichtbaren Figuren (reine Rechnung für „Werfen“, Zeiger und Zielhilfe). */
@@ -7,21 +8,22 @@ import { kindIndex } from '../types';
 export const KIND = {
   helper: kindIndex('baeuerchen'),
   sled: kindIndex('schlitten'),
-  heroFirst: kindIndex('roessel'),
-  heroLast: kindIndex('ente'),
   snowman: kindIndex('schneemann'),
   banner: kindIndex('teamfahne'),
   stall: kindIndex('bude'),
   camp: kindIndex('lager'),
+  fake: kindIndex('attrappe'),
 } as const;
 
-export const isHeroKind = (kind: number): boolean => kind >= KIND.heroFirst && kind <= KIND.heroLast;
+/** Arten der Figuren: eine Menge, kein Bereich (neue Figuren stehen hinten in der Liste). */
+let heroKinds: ReadonlySet<number> | null = null;
+export const isHeroKind = (kind: number): boolean => (heroKinds ??= new Set(HERO_IDS.map(kindIndex))).has(kind);
 
 type Seen = Pick<ActorView, 'id' | 'kind' | 'team' | 'x' | 'z' | 'dry' | 'flags'>;
 
 /** Kann mein Team diese Figur bewerfen? `open` = Teamfahnen erreichbar (Brett, Blatt). */
 export function canThrowAt(a: Seen, team: 1 | 2, open: readonly number[]): boolean {
-  if (a.team === team || a.kind === KIND.stall || a.dry <= 0 || a.flags & FLAG_WET) return false;
+  if (a.team === team || a.kind === KIND.stall || a.kind === KIND.fake || a.dry <= 0 || a.flags & FLAG_WET) return false;
   if (a.kind === KIND.banner) return open[a.team - 1] === 1;
   return true;
 }

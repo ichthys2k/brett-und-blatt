@@ -1,5 +1,6 @@
 import type { BotLevel, PingKind, SteerBody, TeamId } from '@brett-und-blatt/strategie/light';
 import type { Lane } from './arena';
+import { NEW_HERO_IDS } from './helden/ids';
 
 /* Spielstand der Schneeball-Arena: einfache Objekte, die `tick` an Ort und Stelle ändert. */
 
@@ -22,11 +23,15 @@ export const ARENA_KINDS = [
   { id: 'teamfahne', radius: 1.2, height: 4.5, bar: 'always' },
   { id: 'bude', radius: 1.3, height: 2.6, bar: 'never' },
   { id: 'lager', radius: 1, height: 1, bar: 'hurt' },
+  // Verkleidung (Pokerface): So sieht das andere Team eine Figur, die sich als Schneemann ausgibt.
+  { id: 'attrappe', radius: 0.6, height: 2, bar: 'never' },
+  // Figuren mit eigener Datei (`helden/`): nur hinten anhängen, die Nummer geht übers Netz.
+  ...NEW_HERO_IDS.map((id) => ({ id, radius: 0.5, height: 1.9, bar: 'always' }) as const),
 ] as const satisfies readonly { id: string; radius: number; height: number; bar: 'always' | 'hurt' | 'never' }[];
 export type ArenaKindId = (typeof ARENA_KINDS)[number]['id'];
 export const kindIndex = (id: ArenaKindId): number => ARENA_KINDS.findIndex((k) => k.id === id);
 
-export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt'] as const;
+export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt', 'schreck', 'takt', 'fruechte', 'geblendet', 'leise', 'pose'] as const;
 export type BuffKind = (typeof BUFF_KINDS)[number];
 /** Texte der Zustände fürs HUD. */
 export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
@@ -41,6 +46,12 @@ export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
   laune: 'Gute Laune: stärkere Würfe',
   schwung: 'Schwung: nächster Wurf stärker',
   versteckt: 'Im Versteck',
+  schreck: 'Erschrocken: steht',
+  takt: 'Erdbeertakt: wirft schneller',
+  fruechte: 'Fünf Früchte: schneller bereit',
+  geblendet: 'Geblendet: wirft ungenau',
+  leise: 'Leise Sohlen',
+  pose: 'Pokerface: Schneemann',
 };
 
 export interface Buff {
@@ -112,7 +123,7 @@ export interface Leap {
   /** Vergangene Zeit und Dauer. */
   t: number;
   d: number;
-  slot: 0 | 3 | 1;
+  slot: 0 | 1 | 2 | 3;
   rank: number;
   /** Weitere Sprünge zum Ziel (Dreisprung). */
   left: number;
@@ -178,6 +189,8 @@ export interface Hero extends Unit {
   made: number[];
   s: HeroStats;
   brain: Brain;
+  /** Merkzettel der stillen Fähigkeit; die Bedeutung legt die Datei der Figur fest. */
+  hs: [number, number, number, number];
 }
 
 /** Gedächtnis eines Bots. */
@@ -223,8 +236,11 @@ export interface Shot {
   eff: HitEffect;
 }
 
-export const AREA_KINDS = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'teppich', 'herzregen', 'spur', 'rutsche', 'festung'] as const;
+export const AREA_KINDS = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'teppich', 'herzregen', 'spur', 'rutsche', 'festung', 'laterne', 'ausruf', 'banane', 'ofentuer', 'mehlsack', 'mutschel', 'mutscheltag', 'schneewirbel'] as const;
 export type AreaKind = (typeof AREA_KINDS)[number];
+
+/** Angekündigte Flächen, denen man noch ausweichen kann. */
+export const WARN_AREAS: readonly AreaKind[] = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'mehlsack', 'schneewirbel'];
 
 export interface Area {
   id: number;
