@@ -5,6 +5,7 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import type { MinimapArea } from '@brett-und-blatt/hud';
+import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { createVoxelRng } from '@brett-und-blatt/welt3d/light';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
@@ -194,7 +195,9 @@ function plainMaterials(tones: Tones): GroundMaterials {
 }
 
 export function Landschaft({ field, detail }: { field: Field; detail: boolean }) {
-  const plain = useMemo(plainGround, []);
+  // Handys immer schlicht, Rechner auf der Grafikstufe „Sparsam“ (gewählt oder von „Automatisch“) ebenso.
+  const { sparsam } = useGrafik();
+  const plain = useMemo(plainGround, []) || sparsam;
   const terrain = useMemo(() => buildTerrain(field, plain), [field, plain]);
   const stoff = useMemo(() => (plain ? plainMaterials(TONES[field.island]) : groundMaterials(field, TONES[field.island])), [field, plain]);
   const tufts = useMemo(() => (plain ? null : buildTufts(field)), [field, plain]);
