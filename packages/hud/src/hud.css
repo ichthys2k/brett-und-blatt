@@ -1126,6 +1126,53 @@
   font-weight: 800;
 }
 
+/* Zutat aus der Kiste: kleine Kiste an der Ecke, der Text nur für Vorleser. */
+.hud-need {
+  position: relative;
+}
+
+.hud-need-chest {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: flex;
+  line-height: 0;
+}
+
+.hud-need-chest-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Sammelknöpfe im Kistenfenster: groß, in einer Reihe, bei wenig Platz umbrechend. */
+.hud-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u, 8px);
+}
+
+.hud-bulk button {
+  flex: 1 1 8em;
+  min-height: 48px;
+  touch-action: manipulation;
+}
+
+.hud-bulk button[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+@media (max-height: 500px) {
+  .hud-bulk button {
+    flex-basis: 6em;
+    min-height: 44px;
+    font-size: 0.9em;
+  }
+}
+
 .hud-need-short {
   border-style: dashed;
   border-color: var(--hud-accent);
@@ -3471,5 +3518,12 @@ div.hud-terrain {
   .hud-window-craft .hud-hotbar-window .hud-hotbar-track {
     flex-wrap: nowrap;
     overflow-x: auto;
+  }
+}
+
+@media (max-height: 500px) {
+  .hud-bulk .kns-button {
+    padding-inline: var(--kns-u, 8px);
+    font-size: 0.9em;
   }
 }

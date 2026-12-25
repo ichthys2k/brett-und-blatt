@@ -25,7 +25,8 @@ Ein kleines **Echtzeit-Teamspiel**, strikt gewaltfrei. Die Figuren laufen ohne P
 | `src/ball.ts` | Riesen-Teigkugel auf `physik3d/roll` |
 | `src/world.ts` | `WorldModule`-Simulation: Bewegung, Hüpfen, Einsammeln, Abliefern, Nachwachsen, Rundenende, **Bots**, `applySammelEvent`, `buildSammelContext` |
 | `src/net.ts` | Prüfung der Netz-Ereignisse und des Host-Snapshots, Plausibilitätsgrenzen, `parseWorldRoomInput` |
-| `src/ui/Landschaft.tsx` | Gelände, Wasser und Kenney-Landschaft (`packages/kenney3d`, nur Umgebung) |
+| `src/ui/boden.ts` | Stoffe für Boden und Wasser: Bodenkarte aus Abständen (Weg, Ufer, Schatten) und nahtlose Kachel (Halme, Kiesel, Körner), beides auf dem Gerät gerechnet |
+| `src/ui/Landschaft.tsx` | Gelände, Grasbüschel, Wasser und Kenney-Landschaft (`packages/kenney3d`, nur Umgebung) |
 | `src/ui/Sammelsachen.tsx` | Mutscheln, Körbe, Kugeln, Ringe, Regen, Pfeil und die Effekte aus `welt3d/effekte` (`Erlebnis`) |
 | `src/ui/WorldStage.tsx` | Lazy-Bühne (R3F, `WorldInputManager`, `WorldTouchControls`, `WorldCameraRig`, `AvatarRig3D`, `MeshHostTransport`) und Oberfläche (`SammelWorldView`) |
 | `test/inseln.test.ts` | Inseln, Ereignisse, Teams, Teigkugel, neue Netz-Ereignisse |

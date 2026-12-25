@@ -7,7 +7,7 @@ import { paths } from '../lib/router';
 import { knownSeries } from '../lib/seriesServer';
 import { storage, type KnownTournament, type TournamentTemplate } from '../lib/storage';
 import { isOfflineCode } from '../lib/offlineTournament';
-import { forgetTournaments } from '../lib/tournamentManage';
+import { forgetTournaments, pruneGoneTournaments } from '../lib/tournamentManage';
 import { passChanged } from '../lib/playerPass';
 import { ConsoleFrame } from './ConsoleFrame';
 import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
@@ -36,6 +36,15 @@ export function ConsoleTournaments() {
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
+  }, []);
+  // Verwaiste Turniere hat der Server gelöscht: beim Öffnen der Seite auch aus der Liste nehmen.
+  useEffect(() => {
+    if (!GAME_SERVER) return;
+    void pruneGoneTournaments(storage.loadTournaments()).then((gone) => {
+      if (gone.length === 0) return;
+      setVersion((n) => n + 1);
+      passChanged();
+    });
   }, []);
 
   if (!GAME_SERVER || !profile) {

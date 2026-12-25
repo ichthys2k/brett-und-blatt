@@ -10,7 +10,7 @@ export function QuizToggle({ gameId, onSwitch }: { gameId: string; onSwitch: (ta
   return (
     <KnsToggleRow
       label="Mit Fragen"
-      hint="Ein Zug kostet eine richtige Antwort aus deinem Lernstoff. Antworten geht auch schon, während die anderen ziehen."
+      hint="Ein Zug kostet eine richtige Antwort aus dem gewählten Lernstoff. Antworten geht auch schon, während die anderen ziehen."
       checked={on}
       onChange={(next) => onSwitch(next ? quizHullId(info.id) : info.id)}
     />

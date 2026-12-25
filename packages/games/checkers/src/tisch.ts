@@ -14,9 +14,9 @@ export function table(view: CheckersState, moves: readonly CheckersMove[], seat:
   const flip = seat === 1;
   const at = (i: number) => (flip ? n * n - 1 - i : i);
   const cell = BOARD / n;
-  const zones: Zone[] = [{ kind: 'grid', id: 'brett', ...(flip ? { shared: { at: Array.from({ length: n * n }, (_, i) => n * n - 1 - i) } } : {}), cols: n, rows: n, cell, plate: [BOARD + 0.03, BOARD + 0.03], color: '#3f2a18', checkered: ['#d9b98a', '#7a5130'] }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', ...(flip ? { shared: { at: Array.from({ length: n * n }, (_, i) => n * n - 1 - i) } } : {}), cols: n, rows: n, cell, plate: [BOARD + 0.03, BOARD + 0.03], color: '#3f2a18', checkered: ['#d9b98a', '#7a5130'], finish: {} }];
   const last = view.lastMove ? new Set([view.lastMove.from, view.lastMove.to]) : new Set<number>();
-  const objects: TableObject[] = view.cells.flatMap((p, i) => (p ? [{ id: `dame-${i}-${p.seat}${p.king ? 'k' : ''}`, shape: 'checker' as const, model: p.king ? 'checkers.dame' : 'checkers.stein', color: p.seat === 0 ? ('light' as const) : ('dark' as const), ...(p.seat === 1 ? { rim: true } : {}), ...(p.king ? { crowned: true } : {}), spot: { zone: 'brett', at: at(i) }, ...(last.has(i) ? { mark: 'last' as const } : {}) }] : []));
+  const objects: TableObject[] = view.cells.flatMap((p, i) => (p ? [{ id: `dame-${i}-${p.seat}${p.king ? 'k' : ''}`, shape: 'checker' as const, turned: 'wood' as const, color: p.seat === 0 ? ('light' as const) : ('dark' as const), ...(p.seat === 1 ? { rim: true } : {}), ...(p.king ? { crowned: true } : {}), spot: { zone: 'brett', at: at(i) }, ...(last.has(i) ? { mark: 'last' as const } : {}) }] : []));
   // Geschlagene Steine ordentlich in 2 Reihen à 6 Steinen auf den seitlichen Ablagebrettern neben dem Spielfeld.
   const start = view.variant === 'international' ? 20 : 12;
   for (const owner of [0, 1] as const) {
@@ -35,13 +35,13 @@ export function table(view: CheckersState, moves: readonly CheckersMove[], seat:
         owner,
         at: [sign * cols[col]!, -0.105],
         style: 'row',
-        piece: { shape: 'checker', model: 'checkers.stein', color: owner === 0 ? 'light' : 'dark', ...(owner === 1 ? { rim: true } : {}) },
+        piece: { shape: 'checker', turned: 'wood', color: owner === 0 ? 'light' : 'dark', ...(owner === 1 ? { rim: true } : {}) },
       });
       for (let k = 0; k < countInCol; k++) {
         objects.push({
           id: `${id}-${k}`,
           shape: 'checker',
-          model: 'checkers.stein',
+          turned: 'wood',
           color: owner === 0 ? 'light' : 'dark',
           ...(owner === 1 ? { rim: true } : {}),
           spot: { zone: id, at: k },
