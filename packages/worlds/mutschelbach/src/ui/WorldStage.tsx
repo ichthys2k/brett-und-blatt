@@ -144,6 +144,7 @@ import { WASSER_Y } from '../relief';
 import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../bruecke';
 import { DoubleSide } from 'three';
 import { blockColliders, dauerColliders, weltAbschnitte } from '../physik';
+import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
 import { nebenAnkunft, nebenOrtName, nebenweltAn, nebenwelten } from '../nebenwelt/index';
 import { TOR_PLAETZE, TOR_REICHWEITE, baueNebenTore, torFront } from '../nebenwelt/tore';
@@ -709,7 +710,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
       colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko)],
       platforms: PLATTFORMEN,
-      sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker] }, undefined, (ix, iz) => fernKacheln.at(ix, iz)?.blocker ?? []),
+      sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker] }, undefined, (ix, iz) => fernKacheln.at(ix, iz)?.blocker ?? [], [
+        // Dächer, Obergeschosse und Dinge ohne eigenen Block (`../festigkeit.ts`).
+        ...dachColliders([...welt.teile, ...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? []), ...(muehlenBau?.teile ?? [])]),
+        ...dingColliders([...welt.teile, ...pfosten([...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])])], [...welt.blocker, ...biome.blocker]),
+        ...aufbautenColliders(welt),
+      ]),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
