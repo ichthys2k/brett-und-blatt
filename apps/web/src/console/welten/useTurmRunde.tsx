@@ -69,6 +69,9 @@ export function useTurmRunde({ aktiv, profile, stadtRoom, lehrkraft, stadt }: {
 
   if (!aktiv || !GAME_SERVER) return undefined;
 
+  // Wer nur den Code hat, klopft je nach Server erst an: Warten und Absage stehen im Warteraum.
+  const tuer = state?.status === 'knocking' ? t('knock.waiting') : state?.status === 'knockDenied' ? t('knock.denied') : state?.status === 'knockTimeout' ? t('knock.timeout') : null;
+
   const runde: TurmRunde | null = ziel
     ? {
         code: ziel.code,
@@ -77,7 +80,9 @@ export function useTurmRunde({ aktiv, profile, stadtRoom, lehrkraft, stadt }: {
         leitung,
         ich: session?.yourSeat ?? null,
         sitzung,
-        meldung: fremd ? 'Unter diesem Code läuft kein Turmbau.' : (state?.error ?? null),
+        meldung: tuer ?? (fremd ? 'Unter diesem Code läuft kein Turmbau.' : (state?.error ?? null)),
+        anklopfende: leitung ? (room?.knocks?.map((k) => ({ id: k.id, name: `${k.avatar} ${k.name}` })) ?? []) : [],
+        einlassen: (id, ok) => connection?.send({ type: 'answerKnock', id, ok }),
         start: () => connection?.send({ type: 'start' }),
         nochmal: () => connection?.send({ type: 'toLobby' }),
       }

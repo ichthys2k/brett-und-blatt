@@ -2,7 +2,7 @@
  * Anzeigen des Turmplatzes: die Wahl vor der Runde, die Fragetafel während der Runde (dieselben Stufen, Antworten und
  * Werkzeuge wie am Spieltisch, `Controls` aus Turmbau) und das Ergebnis.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Controls } from '@brett-und-blatt/game-tower-climb/ui';
 import { TICK_MS, TOWER_LEARN_MIN, rankClimbers, ticksLeft, towerFloors, towerHeight, type Climber, type TowerState } from '@brett-und-blatt/game-tower-climb';
 import { KnsButton, KnsCode, KnsDialog, LearnPicker } from '@brett-und-blatt/ui';
@@ -138,6 +138,19 @@ export function TurmWahlFenster({ wahl, onWahl, onStart, onClose, online }: { wa
   );
 }
 
+/** Die Leitung lässt Anklopfende herein oder nicht. */
+function Anklopfende({ runde }: { runde: TurmRunde }) {
+  return runde.anklopfende.map((k) => (
+    <div key={k.id} className="mutschelturm-leitung" role="group" aria-label={`${k.name} klopft an`}>
+      <strong>{k.name} klopft an</strong>
+      <KnsButton onClick={() => runde.einlassen(k.id, true)} data-action="turm-einlassen">
+        Hereinlassen
+      </KnsButton>
+      <KnsButton onClick={() => runde.einlassen(k.id, false)}>Nicht jetzt</KnsButton>
+    </div>
+  ));
+}
+
 /** Warteraum am Turmplatz: Code zum Weitersagen, wer da ist, Start durch die Leitung. */
 export function TurmWarteraum({ runde, onEnde }: { runde: TurmRunde; onEnde: () => void }) {
   return (
@@ -159,8 +172,9 @@ export function TurmWarteraum({ runde, onEnde }: { runde: TurmRunde; onEnde: () 
     >
       <p>Code zum Weitersagen:</p>
       <KnsCode value={runde.code} label="Turmbau-Code" />
+      <Anklopfende runde={runde} />
       {runde.status === 'verbinden' ? (
-        <p role="status">Verbinden …</p>
+        !runde.meldung && <p role="status">Verbinden …</p>
       ) : (
         <>
           <p role="status">{runde.namen.length === 1 ? 'Eine Person ist da.' : `${runde.namen.length} sind da.`}{runde.leitung ? '' : ' Gleich geht es los.'}</p>
@@ -269,13 +283,14 @@ export function TurmGemeinsamSpiel({ runde, onStand, onKlang, onEnde }: { runde:
       ich={runde.ich}
       name={(seat) => (seat === runde.ich ? 'Du' : (namen[seat] ?? `Platz ${seat + 1}`))}
       neu={false}
+      kopf={<Anklopfende runde={runde} />}
       {...(runde.leitung ? { onNochmal: runde.nochmal } : {})}
       onEnde={onEnde}
     />
   );
 }
 
-function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde }: { sitzung: TurmSitzungLike; view: TowerState; ich: number | null; name: (seat: number) => string; neu: boolean; onNochmal?: () => void; onEnde: () => void }) {
+function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde, kopf }: { sitzung: TurmSitzungLike; view: TowerState; ich: number | null; name: (seat: number) => string; neu: boolean; onNochmal?: () => void; onEnde: () => void; kopf?: ReactNode }) {
   const me: Climber | null = ich === null ? null : (view.climbers[ich] ?? null);
   const vorbei = view.over;
   // Controller und Tastatur: Nach jedem Wechsel liegt der Fokus wieder auf der ersten Antwort bzw. Stufe (auch nach der
@@ -346,6 +361,7 @@ function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde }:
           <strong>{flut ? `${stockwerke}${flut.goal > 0 ? ` / ${flut.goal}` : ''}` : `${stockwerke} / ${view.climb!.summit}`}</strong> Stockwerke
           {view.ticks === 0 ? ' · 3, 2, 1, los!' : flut ? ` · Wasser bei ${Math.max(0, flut.water / 1000).toFixed(1).replace('.', ',')}` : ` · ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`}
         </div>
+        {kopf}
         {ich === null && <p>Du schaust zu.</p>}
         {liste}
         {zuege.some((m) => m.type === 'pause' || m.type === 'surge') && (

@@ -54,6 +54,9 @@ export interface TurmRunde {
   sitzung: TurmSitzungLike | null;
   /** Meldung des Servers, z. B. warum der Start nicht geht. */
   meldung: string | null;
+  /** Wer anklopft und auf Einlass wartet; nur die Leitung bekommt jemanden zu sehen. */
+  anklopfende: readonly { id: string; name: string }[];
+  einlassen(id: string, ja: boolean): void;
   start(): void;
   nochmal(): void;
 }
