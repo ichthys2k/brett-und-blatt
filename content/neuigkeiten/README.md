@@ -1,6 +1,6 @@
 # Neuigkeiten für Spielerinnen und Spieler („Was ist neu?“)
 
-Diese Texte zeigt die App unter **Optionen → Über die App → Was ist neu?** (`#/neuigkeiten`). Lesende sind Schülerinnen und Schüler.
+Diese Texte zeigt die App unter **Einstellungen → Über die App → Was ist neu?** (`#/neuigkeiten`). Lesende sind Schülerinnen und Schüler.
 **Jede Änderung, die man beim Spielen bemerkt, bekommt im selben PR eine Datei hier.** Was nur Technik ist, nicht.
 
 ## Ein Eintrag: `content/neuigkeiten/<JJJJ-MM-TT>-<name>.md`
