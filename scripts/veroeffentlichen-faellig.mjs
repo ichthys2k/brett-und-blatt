@@ -56,8 +56,11 @@ export function letzterTermin(jetzt) {
  * @param {{ sha: string, zeit: string } | null} lage.letzte letzte erfolgreiche Veröffentlichung
  * @param {{ sha: string, zeit: string, status: string, conclusion: string | null }[]} lage.laeufe Veröffentlichungsläufe
  */
-export function entscheide({ jetzt, mainSha, terminSha, letzte, laeufe }) {
+export function entscheide({ jetzt, mainSha, terminSha, letzte, laeufe, pauseBis = null }) {
   const nein = (grund) => ({ faellig: false, grund });
+  // Pause (Variable VEROEFFENTLICHEN_PAUSE_BIS): bis dahin startet kein Termin; der Knopf „Run workflow“ geht weiter.
+  const pause = pauseBis ? new Date(pauseBis) : null;
+  if (pause && !Number.isNaN(pause.getTime()) && jetzt < pause) return nein(`Termine pausieren bis ${pause.toISOString()}.`);
   if (letzte?.sha === mainSha) return nein(`Stand ${mainSha.slice(0, 7)} ist schon veröffentlicht.`);
   const termin = letzterTermin(jetzt);
   if (letzte && new Date(letzte.zeit) >= termin) return nein('Seit der letzten Veröffentlichung ist kein Termin verstrichen.');
@@ -87,7 +90,7 @@ function main() {
   // Stand von main zum Termin: der jüngste Commit auf main bis dahin.
   const bis = encodeURIComponent(letzterTermin(jetzt).toISOString());
   const terminSha = api(`commits?sha=main&until=${bis}&per_page=1`)[0]?.sha ?? null;
-  const { faellig, grund } = entscheide({ jetzt, mainSha: api('commits/main').sha, terminSha, letzte, laeufe });
+  const { faellig, grund } = entscheide({ jetzt, mainSha: api('commits/main').sha, terminSha, letzte, laeufe, pauseBis: process.env.PAUSE_BIS || null });
   console.log(grund);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `faellig=${faellig}\n`);
 }

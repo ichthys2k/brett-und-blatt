@@ -189,8 +189,22 @@ jobs:
           path: kenney-repo
           persist-credentials: false
 
+      # Der Abruf ist flach (nur der jüngste Stand) und dauert sonst gut eine Minute; hängt er, folgt ein zweiter Versuch.
       - name: Klänge aus dem privaten Repo holen
+        id: klaenge
         if: env.HAS_KLAENGE == 'true'
+        timeout-minutes: 8
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ichthys2k/brett-und-blatt-klaenge
+          ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
+          path: klaenge-repo
+          persist-credentials: false
+
+      - name: Klänge holen (zweiter Versuch)
+        if: env.HAS_KLAENGE == 'true' && steps.klaenge.outcome == 'failure'
+        timeout-minutes: 12
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ichthys2k/brett-und-blatt-klaenge
@@ -508,6 +522,8 @@ jobs:
       always() && needs.umfang.outputs.veroeffentlichen == 'true' && needs.bauen.result == 'success'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
+    # Geschützte Umgebung: Ihre Secrets gibt GitHub nur Läufen auf main (docs/betreiber.md, „Geheimnisse des Servers“).
+    environment: produktion
     env:
       HAS_KLAENGE: ${{ secrets.KLAENGE_DEPLOY_KEY != '' }}
       HAS_R2_VORLESER: ${{ secrets.R2_ACCOUNT_ID != '' }}
@@ -530,8 +546,22 @@ jobs:
       # Vorleser (#1444): neue MP3s aus dem privaten Klänge-Repo zu R2 hochladen (inkrementell, nur fehlende
       # Dateien). Ohne die Secrets KLAENGE_DEPLOY_KEY/R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY
       # bleibt dieser Schritt aus – dann liefert der Server weiterhin die zuletzt hochgeladenen Dateien.
+      # Der Abruf ist flach (nur der jüngste Stand) und dauert sonst gut eine Minute; hängt er, folgt ein zweiter Versuch.
       - name: Klänge aus dem privaten Repo holen
+        id: klaenge
         if: env.HAS_KLAENGE == 'true'
+        timeout-minutes: 8
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ichthys2k/brett-und-blatt-klaenge
+          ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
+          path: klaenge-repo
+          persist-credentials: false
+
+      - name: Klänge holen (zweiter Versuch)
+        if: env.HAS_KLAENGE == 'true' && steps.klaenge.outcome == 'failure'
+        timeout-minutes: 12
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ichthys2k/brett-und-blatt-klaenge
@@ -603,6 +633,8 @@ jobs:
     needs: [bauen, deploy-server]
     if: always() && needs.deploy-server.result == 'success'
     runs-on: ubuntu-latest
+    # Geschützte Umgebung: Ihre Secrets gibt GitHub nur Läufen auf main (docs/betreiber.md, „Geheimnisse des Servers“).
+    environment: produktion
     env:
       HAS_KLAENGE: ${{ secrets.KLAENGE_DEPLOY_KEY != '' }}
     concurrency:
@@ -612,8 +644,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Klänge wie bei der Web-App aus dem privaten Repo; sie landen nur im Build (#349).
+      # Der Abruf ist flach (nur der jüngste Stand) und dauert sonst gut eine Minute; hängt er, folgt ein zweiter Versuch.
       - name: Klänge aus dem privaten Repo holen
+        id: klaenge
         if: env.HAS_KLAENGE == 'true'
+        timeout-minutes: 8
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ichthys2k/brett-und-blatt-klaenge
+          ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
+          path: klaenge-repo
+          persist-credentials: false
+
+      - name: Klänge holen (zweiter Versuch)
+        if: env.HAS_KLAENGE == 'true' && steps.klaenge.outcome == 'failure'
+        timeout-minutes: 12
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ichthys2k/brett-und-blatt-klaenge
@@ -656,6 +702,8 @@ jobs:
     needs: [bauen, deploy-server]
     if: always() && needs.deploy-server.result == 'success' && vars.WEB_CLOUDFLARE == '1'
     runs-on: ubuntu-latest
+    # Geschützte Umgebung: Ihre Secrets gibt GitHub nur Läufen auf main (docs/betreiber.md, „Geheimnisse des Servers“).
+    environment: produktion
     permissions:
       contents: read
       actions: read
