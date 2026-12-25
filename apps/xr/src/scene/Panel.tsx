@@ -10,12 +10,13 @@
 import { baseGameId, isQuizHullId, type TimePresets } from '@brett-und-blatt/engine';
 import { REACTION_BAR } from './fan-layout';
 import { loadHowTo } from './Aushang';
+import { GameShelf } from './GameShelf';
 import { bookPages } from '../notices';
 import { TIME_NAME, guestBlock, leaveBlock, nextTime, requestBlock, timeText, type GuestControls, type PanelBlock, type PanelBtn as Btn } from './panel-extra';
 import { loadTimePresets } from './time-presets';
 import { PHRASES, REACTIONS, type ClientMessage, type GameMessage, type LobbySeat, type RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useState } from 'react';
-import { GAME_CHOICES, gameChoicesFor, LEVEL_TEXT, PHRASE_TEXT, gameName, isBoardGame } from '../catalog';
+import { gameChoicesFor, LEVEL_TEXT, PHRASE_TEXT, gameName, isBoardGame } from '../catalog';
 import { TABLE_CENTER } from './Tavern';
 import { WOOD_DARK, wrapForWidth } from './text';
 import { Button3D, Sign } from './ui3d';
@@ -89,7 +90,10 @@ interface PanelProps {
   onLeave: () => void;
 }
 
-type Mode = 'main' | 'phrases' | 'view' | 'voice' | 'guests' | 'leave' | 'rules';
+type Mode = 'main' | 'phrases' | 'view' | 'voice' | 'guests' | 'leave' | 'rules' | 'games';
+
+const SHELF_POS: [number, number, number] = [TABLE_CENTER[0], 1.31, TABLE_CENTER[2] - 0.34];
+const SHELF_WIDTH = 1.05;
 
 /** Kurz genug, damit eine Zeile im Kopfschild lesbar bleibt. */
 const RULE_CHARS = 42;
@@ -246,20 +250,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     const lobby = room.lobby;
     lines.push(`Tisch ${room.code}`);
     if (host) {
-      const choices = gameChoicesFor(room.noOwnTexts);
-      const index = Math.max(0, choices.findIndex((g) => g.id === lobby.gameId));
-      const step = (d: number) => send({ type: 'setGame', gameId: choices[(index + d + choices.length) % choices.length]!.id });
-      rows.push([
-        { label: '◀', press: () => step(-1) },
-        { label: lobby.gameId ? gameName(lobby.gameId) : 'Spiel wählen', press: () => step(lobby.gameId ? 1 : 0), active: true },
-        { label: '▶', press: () => step(1) },
-      ]);
-      // Über 50 Spiele: in Zehnerschritten blättern (#358).
-      rows.push([
-        { label: '⏪ 10 zurück', press: () => step(-10) },
-        { label: GAME_CHOICES.find((g) => g.id === lobby.gameId)?.board ? 'in 3D' : 'mit Spieltafel', press: () => {}, disabled: true },
-        { label: '10 vor ⏩', press: () => step(10) },
-      ]);
+      const in3d = gameChoicesFor(room.noOwnTexts).find((g) => g.id === lobby.gameId)?.board;
+      rows.push([{ label: lobby.gameId ? `🎲 ${gameName(lobby.gameId)} · ${in3d ? 'in 3D' : 'mit Spieltafel'} · ändern` : '🎲 Spiel wählen', press: () => setMode('games'), active: true }]);
       rows.push([
         { label: '− Platz', press: () => send({ type: 'setSeatCount', count: lobby.seats.length - 1 }) },
         { label: `${lobby.seats.length} Plätze`, press: () => {}, disabled: true },
@@ -355,7 +347,21 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     ]);
   }
 
-  const main = mode === 'main' || (mode === 'guests' && !guests);
+  // Das Spielregal ersetzt das Fenster; erst die Wahl schickt `setGame`.
+  if (mode === 'games' && host && (room.phase === 'lobby' || !game)) {
+    const close = () => setMode('main');
+    return (
+      <>
+        <GameShelf games={gameChoicesFor(room.noOwnTexts)} current={room.lobby.gameId} position={SHELF_POS} width={SHELF_WIDTH} onClose={close} onPick={(gameId) => (send({ type: 'setGame', gameId }), close())} />
+        {/* Anklopfende auch hier oben. */}
+        {knock?.buttons.map((b, i) => (
+          <Button3D key={b.label} label={i === 0 ? `${knock.line} – ${b.label}` : b.label} position={[SHELF_POS[0] + (i === 0 ? -0.16 : 0.34), SHELF_POS[1] + 0.46, SHELF_POS[2]]} width={i === 0 ? 0.64 : 0.3} height={BUTTON_H} overlay onPress={b.press} />
+        ))}
+      </>
+    );
+  }
+
+  const main = mode === 'main' || mode === 'games' || (mode === 'guests' && !guests);
 
   // In der Partie lässt sich das Fenster zu einer schmalen Zeile einklappen (#388); Uhr und „am Zug“ bleiben sichtbar.
   const playing = Boolean(game && !game.result && room.phase !== 'lobby');

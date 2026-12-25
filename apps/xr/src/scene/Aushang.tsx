@@ -87,12 +87,14 @@ export function NoticeBoard({ ownCode }: { ownCode: string | null }) {
 }
 
 /** Kurzanleitungen aller Online-Spiele, je Spiel ein eigenes Stück (erst beim Aufschlagen geladen). */
-const METAS = import.meta.glob<{ howToPlay?: string[]; name: string }>(['../../../../packages/games/*/src/meta.ts', '!../../../../packages/games/quiz-*/src/meta.ts'], { import: 'meta' });
+const METAS = import.meta.glob<{ howToPlay?: string[]; name: string; emoji: string; players: { min: number; max: number } }>(['../../../../packages/games/*/src/meta.ts', '!../../../../packages/games/quiz-*/src/meta.ts'], { import: 'meta' });
 
-export function loadHowTo(id: string): Promise<string[] | null> {
+export function loadMeta(id: string) {
   const load = METAS[`../../../../packages/games/${id}/src/meta.ts`];
-  return load ? load().then((m) => m.howToPlay ?? null, () => null) : Promise.resolve(null);
+  return load ? load().catch(() => null) : Promise.resolve(null);
 }
+
+export const loadHowTo = (id: string): Promise<string[] | null> => loadMeta(id).then((m) => m?.howToPlay ?? null);
 
 export function Shelf({ gameId }: { gameId: string | null }) {
   const [open, setOpen] = useState(false);

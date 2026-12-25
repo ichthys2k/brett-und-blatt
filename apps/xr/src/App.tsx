@@ -30,6 +30,7 @@ import { tavernNumber, type ClientMessage, type RoomMessage } from '@brett-und-b
 import { VoiceChat, type VoiceState } from '@brett-und-blatt/rtc';
 import type { XrSoundName } from './sound-names';
 import { toyStore } from './toys';
+import { addRecent } from './game-shelf';
 
 const noSubscribe = () => () => {};
 const NO_VOICE: VoiceState = { joined: false, muted: false, silenced: [], speaking: [], error: null };
@@ -168,6 +169,11 @@ export function App() {
     window.addEventListener('pointerdown', unlock);
     return () => window.removeEventListener('pointerdown', unlock);
   }, []);
+
+  // „Zuletzt gespielt“ im Spielregal.
+  useEffect(() => {
+    if (game?.gameId && game.yourSeat !== null) addRecent(game.gameId);
+  }, [game?.gameId, game?.round, game?.yourSeat]);
 
   // Klänge zu den Ereignissen jeder neuen game-Nachricht, dazu „Du bist dran“ und Sieg.
   const heard = useRef<{ round: number; version: number; myTurn: boolean }>({ round: -1, version: -1, myTurn: false });
