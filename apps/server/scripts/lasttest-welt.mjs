@@ -55,7 +55,7 @@ async function join(index) {
       }
     });
   });
-  if (c.you) ws.send(JSON.stringify({ type: 'world', on: true }));
+  if (c.you) ws.send(JSON.stringify({ type: 'world', on: true, bau: 2 }));
   return c;
 }
 

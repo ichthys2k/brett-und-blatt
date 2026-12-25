@@ -3,6 +3,9 @@ import {
   AUSWAHL_KANTE_RAUM,
   BAU_MAX_BLOECKE,
   BLOCK_TABLE,
+  BLOCK_WERKBANK,
+  BLOCK_BRENNOFEN,
+  BLOCK_BACKOFEN,
   VOXEL_BLOCK_DEFS,
   auswahlAnzahl,
   auswahlAus,
@@ -109,8 +112,11 @@ export function maxBlocksFor(inRoom: boolean): number {
  * („Erst ausräumen“). `hasContent` fragt den Kisteninhalt am Ort.
  */
 export function bauSchutz(hasContent: (x: number, y: number, z: number) => boolean): NonNullable<BauOptionen['geschuetzt']> {
-  return (x, y, z, [block]) => block === BLOCK_TABLE || shapeOf(block) === 'door' || (isContainerBlock(block) && hasContent(x, y, z));
+  return (x, y, z, [block]) => block === BLOCK_TABLE || shapeOf(block) === 'door' || ((isContainerBlock(block) || isStationBlock(block)) && hasContent(x, y, z));
 }
+
+/** Ofen oder Werkbank (#1802): mit Aufträgen bzw. Ausbau bleiben sie stehen. */
+export const isStationBlock = (block: number): boolean => block === BLOCK_WERKBANK || block === BLOCK_BRENNOFEN || block === BLOCK_BACKOFEN;
 
 /** Blöcke, mit denen ein Werkzeug füllen kann: setzbar, keine Tür, keine Kiste (beides setzt man einzeln). */
 export function canFillWith(block: number): boolean {
