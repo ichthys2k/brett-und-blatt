@@ -1,0 +1,1 @@
+**25.12.2026 – Mutschelbach: Wassermühle auf der Weltkarte.** Die Mühle an der Echaz hat ein eigenes Zeichen mit Namen und steht mit Haus und Rad im Kartenbild; weicht sie in der Welt Bauten aus, wandert der Eintrag mit (`packages/worlds/mutschelbach/src/karte/namen.ts`, `objekte.ts`).
