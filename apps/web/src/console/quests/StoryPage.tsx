@@ -44,7 +44,7 @@ export function StoryPage() {
 }
 
 /** Kapitel mit einem Ort in Mutschelbach → Ankunfts-Kennung der Bühne. */
-const ANKUNFT: Readonly<Record<string, string>> = { muehle: 'muehle', markttag: 'markt' };
+const ANKUNFT: Readonly<Record<string, string>> = { muehle: 'muehle', markttag: 'markt', glocke: 'glocke' };
 
 /** „Zur Welt ›“: Die Geschichte spielt auch in Mutschelbach; man kommt direkt davor an. */
 function WorldLink({ chapter }: { chapter: StoryChapter }) {
@@ -211,11 +211,22 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
             </KnsButton>
           </>
         ) : task ? (
-          <div className="kns-story-task" key={`${task.id}:${attempt}`}>
-            <p className="kns-story-prompt">
+          // Eine Auswahl bleibt stehen (der Fokus auch), die Eingabe wird nach jeder Antwort neu gebaut.
+          <div className="kns-story-task" key={task.options ? task.id : `${task.id}:${attempt}`}>
+            <p className="kns-story-prompt" id={`story-prompt-${task.id}`}>
               <MathText text={task.prompt} />
             </p>
-            <AnswerInput tool={task.tool} numeric onSubmit={answer} />
+            {task.options ? (
+              <div className="kns-story-options" role="group" aria-labelledby={`story-prompt-${task.id}`}>
+                {task.options.map((o) => (
+                  <KnsButton key={o.value} size="l" onClick={() => answer(o.value)}>
+                    {o.label}
+                  </KnsButton>
+                ))}
+              </div>
+            ) : (
+              <AnswerInput tool={task.tool} numeric onSubmit={answer} />
+            )}
           </div>
         ) : step.choice ? (
           <>
