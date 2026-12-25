@@ -23,6 +23,7 @@ import {
   type MusicTrack,
   inPlaylist,
 } from '@brett-und-blatt/ui';
+import { announce } from '@brett-und-blatt/ui/announcer';
 import { mouseInverted, setMouseInverted, subscribeMouseInverted } from '@brett-und-blatt/welt3d/immersion';
 import { ITEM_ICON_SETS, itemIconUrl, useItemIconSet, type ItemIconSet } from '@brett-und-blatt/ui/farbig';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -126,6 +127,15 @@ function SoundCategory({ table, open }: { table?: TableSound; open: (section: Op
           onChange={(effectsOff, effects) => {
             setSoundSettings(effects === undefined ? { effectsOff } : { effectsOff, effects });
             if (!effectsOff) sound.play('stein-setzen');
+          }}
+        />
+        <VolumeRow
+          label="Ansager in 3D-Spielen"
+          off={settings.announcerOff}
+          volume={settings.announcerVolume ?? 1}
+          onChange={(announcerOff, announcerVolume) => {
+            setSoundSettings(announcerVolume === undefined ? { announcerOff } : { announcerOff, announcerVolume });
+            if (!announcerOff) announce('gewonnen');
           }}
         />
         <VolumeRow label={t('sound.music')} off={settings.musicOff} volume={settings.music} onChange={(musicOff, volume) => setSoundSettings(volume === undefined ? { musicOff } : { musicOff, music: volume })} />

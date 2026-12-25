@@ -8,6 +8,7 @@ import type { Ack, Held } from '../net';
 import { Predictor, SNAP, createTrack, retarget, stepTrack, type Track } from '../predict';
 import { busyOf, helpersOf, type Busy, type SquadView } from '../view';
 import { LOOPS, loopLevels, type LoopName } from './ambience';
+import { announceSquad } from './announce';
 
 /*
  * Zwischenspeicher zwischen Rahmen (höchstens 20 je Sekunde) und Bildschleife: weiche Bewegung, Schnee-Puffs, weißer
@@ -403,6 +404,7 @@ export class ClientStore {
       }
     }
     if (a.place === 0 && b.place > 0) sound(b.place === 1 ? 'sieg' : 'niederlage', 0.6);
+    announceSquad(a, b, me);
   }
 
   /** Einschneien und Auftauen bei Verbündeten und sichtbaren Fremden in der Nähe. */
