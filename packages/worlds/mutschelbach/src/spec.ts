@@ -18,8 +18,10 @@ export const STADT_R = STADT_HALB * CELL;
 
 /** Breite einer Hexkachel (Kante zu Kante) in Metern; Modellbreite 1, Spitze zu Spitze 1,155. */
 export const HEX_W = 40;
-/** Radius der gezeichneten und begehbaren Welt um die Stadtmitte. */
-export const WELT_R = 1400;
+/** Halbe Seite der begehbaren und gezeichneten Welt um die Stadtmitte; die Küste davor ist verrauscht (`kranz.ts`). */
+export const WELT_R = 3000;
+/** Radius der früheren Welt (auch die Reichweite des Bauens): Danach richten sich `altesRelief` und der Bauboden. */
+export const WELT_ALT = 1400;
 
 /** Ab hier (nach Osten) liegen die Nebenwelten (#2258); Stadt und fernes Land enden weit davor. */
 export const NEBEN_AB_X = 3400;

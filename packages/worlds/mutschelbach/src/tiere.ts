@@ -7,20 +7,19 @@
  */
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { belegt, type AuenWelt } from './auen';
-import { HAENGEBRUECKEN, HB, SCHLUCHT, bambusWegDistance } from './bambus';
 import { ALLE_BIOME } from './biome/index';
 import { BRUECKE_LANG, BRUECKE_Z } from './bruecke';
 import { albwegDistance } from './ferne';
 import { aufLandstrasse, burgwegDistance } from './geografie';
 import { greifHorste } from './greifen';
 import { Kollision } from './kollision';
+import { LAGEN, rectWelt, toWelt, type LandId } from './lage';
+import { bambusWegWelt, brueckeNah, urwaldWegWelt, wuestenWegWelt } from './lande';
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber } from './rng';
 import { STADT_R, type Blocker } from './spec';
 import { stempelStellen } from './stempel';
-import { REGENBRUECKEN, urwaldDeck, urwaldWegDistance } from './regenwald';
 import type { Welt } from './welt';
-import { wuestenWegDistance } from './wueste';
 
 export type TierForm = 'otter' | 'ente' | 'frosch' | 'rotaugenfrosch' | 'fisch' | 'eichhoernchen' | 'eule' | 'eidechse' | 'schildkroete' | 'schlange' | 'igel' | 'schaf' | 'ziege' | 'adler' | 'zebra' | 'fennek' | 'skorpion';
 
@@ -73,7 +72,14 @@ export interface TierRevier {
   hoehe?: number;
 }
 
-const revier = (land: string, form: TierForm, x: number, z: number, r: number, n: number, nr = 1): TierRevier => ({ id: `${land}-${form}-${nr}`, land, form, x, z, r, n });
+/** Landschaften, deren Reviere in den Koordinaten eines fernen Landes stehen (`lage.ts`). */
+const LAND_DER: Readonly<Record<string, LandId>> = { albpass: 'savanne', savanne: 'savanne', bambusberge: 'bambus', regenwald: 'regen', wueste: 'wueste' };
+
+const revier = (land: string, form: TierForm, x: number, z: number, r: number, n: number, nr = 1): TierRevier => {
+  const l = LAND_DER[land];
+  const [wx, wz] = l ? toWelt(LAGEN[l], x, z) : [x, z];
+  return { id: `${land}-${form}-${nr}`, land, form, x: wx, z: wz, r, n };
+};
 
 export const TIER_REVIERE: readonly TierRevier[] = [
   revier('echaz-auen', 'otter', 100, 272, 7, 3),
@@ -124,9 +130,8 @@ const FREI_HALTEN: readonly (readonly [x0: number, z0: number, x1: number, z1: n
 function aufWeg(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
   if (Math.abs(x) < 9 && Math.abs(z - BRUECKE_Z) < BRUECKE_LANG + 6) return true;
-  if (burgwegDistance(x, z) < 4 || albwegDistance(x, z) < 3 || bambusWegDistance(x, z) < 3 || urwaldWegDistance(x, z) < 3 || wuestenWegDistance(x, z) < 3) return true;
-  if (urwaldDeck(x, z) !== null || REGENBRUECKEN.some((b) => Math.abs(x - b.x) < b.lang + 5 && Math.abs(z - b.z) < 6)) return true;
-  if (Math.abs(x - SCHLUCHT.x) < HB.lang + 5 && HAENGEBRUECKEN.some((bz) => Math.abs(z - bz) < 6)) return true;
+  if (burgwegDistance(x, z) < 4 || albwegDistance(x, z) < 3 || bambusWegWelt(x, z) < 3 || urwaldWegWelt(x, z) < 3 || wuestenWegWelt(x, z) < 3) return true;
+  if (brueckeNah(x, z)) return true;
   return [-3, 0, 3].some((d) => aufLandstrasse(x + d, z) || aufLandstrasse(x, z + d));
 }
 
@@ -146,14 +151,19 @@ export function tierRaum(welt: AuenWelt & Pick<Welt, 'kollision'>, zierde: reado
   const box = (x0: number, z0: number, x1: number, z1: number) => boxen.push({ x0, z0, x1, z1, from: 'tiere' });
   // Alles, was zu einem kleinen Ort gehört (Zelte, Bänke, Kisten …), auch ohne festen Kern.
   for (const biom of ALLE_BIOME) {
+    const lage = biom.land ? LAGEN[biom.land] : null;
+    const kasten = (x0: number, z0: number, x1: number, z1: number) => {
+      const r = lage ? rectWelt(lage, { x0, z0, x1, z1 }) : { x0, z0, x1, z1 };
+      box(r.x0, r.z0, r.x1, r.z1);
+    };
     for (const ort of biom.orte) {
       for (const t of ort.teile) {
         const b = placementBox({ kit: t.kit ?? 'nature-kit', model: t.model, pos: [t.x, 0, t.z], rotY: t.rotY ?? 0, scale: t.scale ?? 1 });
         // Blätter und Schilf am Wasser sind kein Hindernis.
-        if (!/^(lily|grass|plant)/.test(t.model)) box(b.min[0], b.min[2], b.max[0], b.max[2]);
+        if (!/^(lily|grass|plant)/.test(t.model)) kasten(b.min[0], b.min[2], b.max[0], b.max[2]);
       }
     }
-    for (const s of biom.schilder) box(s.x - 2.5, s.z - 2.5, s.x + 2.5, s.z + 2.5);
+    for (const s of biom.schilder) kasten(s.x - 2.5, s.z - 2.5, s.x + 2.5, s.z + 2.5);
   }
   for (const h of greifHorste(welt as Welt)) box(h.x - 4, h.z - 4, h.x + 4, h.z + 4);
   for (const h of stempelStellen(welt as Welt)) box(h.x - 1.5, h.z - 1.5, h.x + 1.5, h.z + 1.5);

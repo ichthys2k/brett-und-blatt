@@ -5,6 +5,7 @@ import { STUFEN_MPP, stufeZu } from '../src/karte/kacheln';
 import { kartenEintraege, sichtbareEintraege } from '../src/karte/namen';
 import { KartenObjekte } from '../src/karte/objekte';
 import { STIL_GEMALT } from '../src/karte/stil';
+import { BAMBUS_WELT, REGEN_WELT, WUESTE_WELT } from '../src/lande';
 import { LANDSCHAFTEN } from '../src/landschaften';
 import { buildWelt } from '../src/welt';
 
@@ -18,6 +19,21 @@ describe('Karte von Mutschelbach', () => {
       expect(e.x >= WELT_KARTE.x0 && e.x <= WELT_KARTE.x1 && e.z >= WELT_KARTE.z0 && e.z <= WELT_KARTE.z1, e.name).toBe(true);
     }
     expect(new Set(eintraege.map((e) => e.id)).size).toBe(eintraege.length);
+  });
+
+  it('setzt die Orte der Länder in ihre Lage in der Welt', () => {
+    const eintraege = kartenEintraege(welt);
+    const länder = [
+      [BAMBUS_WELT, ['teehaus', 'aussicht']],
+      [REGEN_WELT, ['forscherlager', 'tigerlichtung']],
+      [WUESTE_WELT, ['karawanserei', 'oase', 'tafelfels']],
+    ] as const;
+    for (const [r, ids] of länder) {
+      for (const id of ids) {
+        const e = eintraege.find((k) => k.id === id)!;
+        expect(e.x >= r.x0 && e.x <= r.x1 && e.z >= r.z0 && e.z <= r.z1, id).toBe(true);
+      }
+    }
   });
 
   it('zeigt weit draußen Länder, nah die Orte, ohne überlappende Namen', () => {

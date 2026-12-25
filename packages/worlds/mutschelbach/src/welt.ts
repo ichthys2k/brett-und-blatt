@@ -67,8 +67,8 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
  * Die erzeugte Welt auf dem Boden mit Bestandsschutz (`grund.ts`). `teile` enthält auch versunkene Bäume, damit das
  * Dokument des Welt-Editors darauf angewendet werden kann; ohne Dokument gehören sie nicht gezeichnet.
  */
-export function weltAufGrund(welt: Welt, zellen: readonly AltZelle[] | undefined, seed = WELT_SEED, radius = WELT_R): Welt {
-  const grund = geschuetzterGrund(zellen ?? [], seed);
+export function weltAufGrund(welt: Welt, zellen: readonly AltZelle[] | undefined, kranz?: readonly AltZelle[], seed = WELT_SEED, radius = WELT_R): Welt {
+  const grund = geschuetzterGrund(zellen ?? [], seed, kranz ?? []);
   const auf = stelleAuf(welt.basis, welt.blocker, grund, radius);
   const kollision = new Kollision(auf.blocker);
   return { ...welt, teile: auf.basis, blocker: auf.blocker, kollision, relief: grund.relief, gehe: baueGehe(kollision, grund.relief) };
