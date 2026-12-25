@@ -64,6 +64,20 @@
   opacity: 0.75;
 }
 
+/* Flaches Fenster (Handy quer): Flugkarte links, Ziele daneben, sonst sind sie abgeschnitten. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .hud-map-body:has(.mutschelbach-flugziele) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: 8px;
+  }
+  .hud-map-body > .mutschelbach-flugziele {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
 /* Minikarte: rund, mit kleinem Zoomknopf unten rechts. */
 .mutschelbach-mini {
   position: relative;

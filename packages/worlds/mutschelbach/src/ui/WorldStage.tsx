@@ -85,6 +85,7 @@ import { BLOCK_H, SOCKEL, SOCKEL_H, TURM_START, amTurmplatz, anTafel, turmCollid
 import { TURM_STANDARD, type TurmWahl } from '../turm/lauf';
 import { Turm, neueTurmLage, type TurmLage } from './Turm';
 import { TurmSpiel, TurmWahlFenster } from './TurmFenster';
+import { usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
 import './mutschelbach.css';
 import { LANDZIELE, landzielAnkunft } from '../reiseziele';
 import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, type BlattId } from '../schnellreise';
@@ -467,6 +468,11 @@ interface ParcoursSzene {
   onEreignis(e: LaufEreignis, spur: readonly (readonly [number, number, number])[]): void;
 }
 
+
+/** Im Hochformat steht die Flugkamera weiter weg, damit die Flügel ins Bild passen. */
+const flugWeite = (c: unknown): number => (c instanceof PerspectiveCamera && c.aspect < 1 ? Math.min(1.5, 1 / Math.sqrt(c.aspect)) : 1);
+
+const KEINE_HINWEISE: readonly PromptItem[] = [];
 
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
@@ -1132,7 +1138,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         yaw: s.yaw,
         elevation: s.pitch,
         // Im Flug weiter weg, damit der Greif ganz im Bild ist.
-        distance: flug ? abstand.current + (Math.max(10, abstand.current) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : abstand.current,
+        distance: flug ? abstand.current + (Math.max(10, abstand.current) * flugWeite(camera) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : abstand.current,
         eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
         blocked: (x, z, y) =>
           dort
@@ -2013,6 +2019,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const { best, record } = useBestTime(BESTZEIT_KEY);
   const parcoursApi = useRef<ParcoursApi | null>(null);
   const fensterOffen = buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft;
+  // Ohne offenes Fenster keine Leiste mit Menü-Tasten („A Auswählen“): In der Welt springt A, und die Leiste verdeckte Knöpfe
+  // wie „Am nächsten Halt absteigen“. Die Welt nennt ihre Tasten selbst.
+  usePromptItems(fensterOffen || overlayOpen ? null : KEINE_HINWEISE);
   const manager = useMemo(
     () =>
       new WorldInputManager({
