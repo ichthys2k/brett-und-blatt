@@ -322,8 +322,12 @@ export const FLUG_TEMPO = 30;
 const FLUG_START = 3;
 const FLUG_SCHUB = 6;
 
+/** Anflug: die letzten Meter schwebt der Greif ein (Tempo höchstens `LANDE_TEMPO` plus `LANDE_ZUG` je Meter Rest). */
+const LANDE_TEMPO = 1.8;
+const LANDE_ZUG = 0.5;
+
 export function flugTempo(s: number, ende: number): number {
-  return Math.min(FLUG_TEMPO, Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, s)), Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, ende - s)));
+  return Math.min(FLUG_TEMPO, LANDE_TEMPO + LANDE_ZUG * Math.max(0, ende - s), Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, s)), Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, ende - s)));
 }
 
 /** Ein laufender Flug: `ende` ist der Weg, an dem gelandet wird (Ziel oder früherer Halt). */
@@ -409,5 +413,6 @@ export function absteigen(flug: Flug): void {
 
 /** Ungefähre Flugdauer in Sekunden. */
 export function flugDauer(bahn: FlugBahn): number {
-  return bahn.laenge / FLUG_TEMPO + (FLUG_TEMPO - FLUG_START) / FLUG_SCHUB;
+  // Dazu kommt das Einschweben am Ende (rund drei Sekunden).
+  return bahn.laenge / FLUG_TEMPO + (FLUG_TEMPO - FLUG_START) / FLUG_SCHUB + 3;
 }

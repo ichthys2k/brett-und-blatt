@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments, MeshStandardMaterial, Object3D, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import type { ReitSitz } from '@brett-und-blatt/welt3d';
 import { GREIF_STATIONEN, type Horst } from '../greifen';
-import { haltung, neuerZustand, schritt, type GreifLage, type Zustand } from './greifAnim';
+import { abheben, aufsetzen, haltung, neuerZustand, schritt, type GreifLage, type Zustand } from './greifAnim';
 import { amRumpf, GELENK_NAMEN, greifGeometrie, greifKoerper, SITZ, TIERSITZ, type GreifKoerper } from './greifModell';
 import { netz } from './netz';
 
@@ -122,7 +122,7 @@ export function Greife({
       const { mesh, gelenke } = t.koerper;
       schritt(t.zustand, lage, dt, hoehe, nah);
       const h = haltung(t.zustand);
-      mesh.position.set(lage.x, lage.y, lage.z);
+      mesh.position.set(lage.x, lage.y + h.heben, lage.z);
       mesh.rotation.set(-t.zustand.neigung, lage.yaw, t.zustand.rolle, 'YXZ');
       for (const name of GELENK_NAMEN) {
         const r = h[name];
@@ -131,6 +131,32 @@ export function Greife({
       gelenke.rumpf.position.y = 1.05 + h.wippen;
       mesh.morphTargetInfluences![0] = h.gefaltet;
     };
+
+    // Abflug und Landung: Der Greif vom Horst und der fliegende sind dasselbe Tier, die Haltung geht also mit über.
+    for (const [key, t] of tiere.current) {
+      if (!key.startsWith('flug-') || flug.has(key.slice(5))) continue;
+      const l = t.zustand.letzte;
+      const h = l && horste.find((e) => Math.hypot(l.x - e.x, l.z - e.z) < EINDREHEN && l.y - e.y < 3);
+      if (!h) continue;
+      aufsetzen(t.zustand);
+      const alt = tiere.current.get(`horst-${h.id}`);
+      if (alt) {
+        alt.zustand = t.zustand;
+      } else {
+        tier(`horst-${h.id}`, farbeVon(h.id), h.x * 0.13, false).zustand = t.zustand;
+      }
+      t.koerper.mesh.skeleton.dispose();
+      t.koerper.mesh.removeFromParent();
+      tiere.current.delete(key);
+    }
+    for (const [id, f] of flug) {
+      if (tiere.current.has(`flug-${id}`)) continue;
+      const h = horste.find((e) => Math.hypot(f.x - e.x, f.z - e.z) < EINDREHEN && f.y - e.y < 3);
+      const wartend = h && tiere.current.get(`horst-${h.id}`);
+      if (!wartend) continue;
+      abheben(wartend.zustand);
+      tier(`flug-${id}`, '#b23a48', 0, true).zustand = wartend.zustand;
+    }
 
     const weit = schlicht ? 110 : 280;
     for (const h of horste) {
