@@ -1,6 +1,8 @@
 /* Regeln der Schneeball-Arena ohne React und three. */
 export * from './arena';
 export * from './heroes';
+export { HERO_MODULES } from './helden';
+export type { HeroModule } from './helden/types';
 export * from './items';
 export * from './types';
 export * from './tuning';

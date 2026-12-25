@@ -4,6 +4,7 @@ import { ARENA, arenaGame, type ArenaOptions } from '../src/rules';
 /*
  * Festgehaltene Bot-Runden auf dem Marktplatz: Aufgenommen vor dem Umbau auf Karten als Daten. Ändert sich hier ein Wert,
  * spielt sich der Marktplatz anders als vorher. Neue Felder für andere Karten zählen nicht mit.
+ * 25.12.2026 neu aufgenommen: Seit es zwölf Figuren gibt, wählen die Bots andere (mit den ersten sechs: gleiche Ergebnisse auf den Takt).
  */
 
 const NEW_KEYS = new Set(['map', 'ball', 'goal']);
@@ -41,10 +42,10 @@ describe('Marktplatz spielt wie festgehalten', () => {
       record({ minutes: 12, bots: 'schwer' }, 'gold-4'),
     ]).toMatchInlineSnapshot(`
       [
-        "faa4626e 1:schneekraft 6000",
-        "b814b6fa 1:teamfahne 6836",
-        "291200cf 2:teamfahne 7550",
-        "10f6f631 1:teamfahne 11012",
+        "a4443d73 1:fahnen 6000",
+        "f22c02eb 1:teamfahne 7670",
+        "8c7e16f7 1:teamfahne 6768",
+        "a6caf5eb 1:teamfahne 13539",
       ]
     `);
   });

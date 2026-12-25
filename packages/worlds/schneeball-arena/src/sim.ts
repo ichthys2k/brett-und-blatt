@@ -5,15 +5,16 @@ import { freshEvent, stepEvent } from './events';
 import { mapOf, type MapSpec } from './maps';
 import { flagsOf, snowOf } from './score';
 import { land, skillTargets } from './abilities';
+import { areaStepOf } from './helden';
 import { think } from './bot';
 import {
-  FX, addArea, addBuff, atHome, buff, dropBuff, dryUp, emit, fxConfetti, fxRing, fxSparkle, fxSplash, gainXp, gap, hasBuff, heroDef, inBrush, isFoe, isThaw, isUp, landing, news, nextId, reach,
+  FX, addArea, addBuff, atHome, buff, dropBuff, dryUp, emit, fxConfetti, fxRing, fxSparkle, fxSplash, gainXp, gap, hasBuff, heroDef, inBrush, isFoe, isThaw, isUp, landing, moduleOf, news, nextId, reach,
   refreshStats, refreshVisible, refreshVision, reindex, runtimeOf, sees, skillHit, soak, t10, throwBall,
 } from './core';
 import { HEROES, HERO_IDS, isHeroId, type HeroId, type HeroRole } from './heroes';
 import { buyAuto, spendAuto } from './shop';
 import { TUNE } from './tuning';
-import { kindIndex, type Area, type ArenaKindId, type ArenaOptions, type ArenaState, type Fixed, type Helper, type Hero, type Shot, type Unit, type UnitSort } from './types';
+import { WARN_AREAS, kindIndex, type Area, type ArenaKindId, type ArenaOptions, type ArenaState, type Fixed, type Helper, type Hero, type Shot, type Unit, type UnitSort } from './types';
 
 /* Ablauf der Runde: Aufbau, ein Rechenschritt, Einkauf und Aufstellung. */
 
@@ -26,7 +27,7 @@ function unit<S extends UnitSort>(id: number, team: 0 | 1 | 2, sort: S, kind: Ar
 /* ---------- Aufbau ---------- */
 
 /** Jedes Team soll gemischt sein: fehlende Aufgaben zuerst. */
-const WANT: readonly (readonly HeroRole[])[] = [['Schutz', 'Flink'], ['Hilfe', 'Weite'], ['Flink', 'Glück', 'Weite', 'Schabernack']];
+const WANT: readonly (readonly HeroRole[])[] = [['Schutz', 'Flink'], ['Hilfe', 'Weite', 'Tempo'], ['Flink', 'Glück', 'Weite', 'Schabernack', 'Späher']];
 
 export function fillPicks(taken: readonly HeroId[], count: number, holder: { rng: number }): HeroId[] {
   const team = [...taken];
@@ -61,7 +62,7 @@ export function makeHero(slot: number, id: HeroId, by: string, options: ArenaOpt
     ...unit(slot + 1, team, 'held', id, x, z, 0.45, 1, 0),
     team, hero: HERO_IDS.indexOf(id), slot, by, bot: options.bots, puste: 0, level: 1, xp: 0, cookies: TUNE.hero.start, points: 1, ranks: [0, 0, 0, 0], cds: [0, 0, 0, 0], items: [-1, -1, -1, -1, -1, -1],
     order: { k: 'none' }, stick: null, wet: 0, recall: 0, leap: null, pause: 0, hurtAt: -99, hurtBy: [-99, -99, -99], naughty: -99, reveal: 0, throws: 0, trail: null, autoLevel: true, autoBuy: true, waited: 0, homeFor: 0,
-    made: [0, 0, 0, 0], s: { ...EMPTY_STATS }, brain: { lane: 0, next: 0, rest: false, hx: 0, hz: 0, hUntil: 0 },
+    made: [0, 0, 0, 0], s: { ...EMPTY_STATS }, brain: { lane: 0, next: 0, rest: false, hx: 0, hz: 0, hUntil: 0 }, hs: [0, 0, 0, 0],
   };
   refreshStats(h);
   h.dry = h.max;
@@ -172,6 +173,7 @@ function heroThrow(s: ArenaState, h: Hero, t: Unit): void {
   h.throws += 1;
   const splash = id === 'ente' && h.throws % 3 === 0 ? 1.8 : 0;
   dropBuff(h, 'tarnung');
+  dropBuff(h, 'pose');
   h.reveal = 1;
   h.cd = h.s.every;
   h.act = 0.3;
@@ -243,7 +245,10 @@ function heroStep(s: ArenaState, h: Hero, dt: number): void {
   }
   h.cd = Math.max(0, h.cd - dt);
   h.reveal = Math.max(0, h.reveal - dt);
-  for (let i = 0; i < 4; i += 1) h.cds[i] = Math.max(0, h.cds[i]! - dt);
+  // „Fünf Früchte“ lässt die ersten drei Fähigkeiten schneller bereit werden.
+  const fruit = 1 + buff(h, 'fruechte');
+  for (let i = 0; i < 4; i += 1) h.cds[i] = Math.max(0, h.cds[i]! - dt * (i < 3 ? fruit : 1));
+  moduleOf(h)?.step?.(s, h, dt);
   const calm = s.time - h.hurtAt > 6;
   let regen = h.s.regen * (calm ? 2.5 : 1);
   if (hasBuff(h, 'kakao')) regen += h.max * 0.045;
@@ -394,7 +399,7 @@ function helperStep(s: ArenaState, h: Helper, dt: number): void {
   const sled = h.kind === 1;
   const T = sled ? TUNE.sledge : TUNE.helper;
   const slow = buff(h, 'langsam');
-  h.speed = T.speed * (1 - slow) * (1 + buff(h, 'flott')) * (hasBuff(h, 'wirr') ? 0.5 : 1);
+  h.speed = hasBuff(h, 'schreck') ? 0 : T.speed * (1 - slow) * (1 + buff(h, 'flott')) * (hasBuff(h, 'wirr') ? 0.5 : 1);
   h.cd = Math.max(0, h.cd - dt);
   let t = h.tgt ? rt.byId.get(h.tgt) : undefined;
   if (t && (!isFoe(s, h.team, t) || !sees(h.team, t) || reach(h, t) > T.range + 2)) t = undefined;
@@ -419,7 +424,7 @@ function helperStep(s: ArenaState, h: Helper, dt: number): void {
   if (t) {
     if (reach(h, t) <= T.range) {
       faceTo(h, t.x, t.z, dt);
-      if (h.cd <= 0 && !hasBuff(h, 'wirr')) {
+      if (h.cd <= 0 && !hasBuff(h, 'wirr') && !hasBuff(h, 'schreck')) {
         h.cd = T.every;
         h.act = 0.3;
         throwBall(s, h, t, h.amt, 11, 0, sled ? 11 : 6);
@@ -596,12 +601,12 @@ function shuffleFoes(s: ArenaState, a: Area, hero: Hero | null): void {
   for (const t of skillTargets(s, a.team)) if (Math.hypot(t.x - a.x, t.z - a.z) <= a.r + 0.4) skillHit(s, t, a.amt, a.eff, hero);
 }
 
-const TELEGRAPH: readonly Area['kind'][] = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen'];
-
 function areaStep(s: ArenaState, a: Area, dt: number): boolean {
   a.t -= dt;
   const src = (s.heroes.find((h) => h.id === a.by) as Hero | undefined) ?? null;
-  if (TELEGRAPH.includes(a.kind)) {
+  const own = areaStepOf(a.kind);
+  if (own) return own(s, a, dt, src);
+  if (WARN_AREAS.includes(a.kind)) {
     if (a.t > 0) return true;
     if (a.kind === 'mischen') shuffleFoes(s, a, src);
     else {

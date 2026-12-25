@@ -6,7 +6,7 @@ import { budeOf, type Lane } from './arena';
 import { ballAt } from './ball';
 import { MAPS, isMapId, mapOf, type MapId } from './maps';
 import { castAbility, castProblem } from './abilities';
-import { atHome, bannerOpen, buff, hasBuff, heroDef, inBrush, isFoe, isThaw, refreshStats, runtimeOf, sees, t10 } from './core';
+import { atHome, bannerOpen, buff, hasBuff, heroDef, inBrush, isFoe, isThaw, moduleOf, refreshStats, runtimeOf, sees, t10 } from './core';
 import { HERO_IDS, LEVEL_XP, MAX_LEVEL, SLOTS } from './heroes';
 import { ITEMS, itemIndex } from './items';
 import { buyItem, nextBuy, sellItem, spendPoint } from './shop';
@@ -121,15 +121,21 @@ function rows(s: ArenaState, team: 1 | 2): ActorRow[] {
   const out: ActorRow[] = [];
   const known = s.known[team - 1]!;
   const map = mapOf(s);
+  const vision = runtimeOf(s).vision[team - 1]!;
   for (const h of s.heroes) {
-    if (!sees(team, h)) continue;
+    if (!sees(team, h)) {
+      // Pokerface: Die anderen bekommen nur eine Attrappe mit eigener Kennung, weder Team noch Werte.
+      if (h.team !== team && h.wet <= 0 && hasBuff(h, 'pose') && areaSeen(vision, h.x, h.z)) out.push({ id: h.id + 60000, kind: kindIndex('attrappe'), team: 0, x: h.x, z: h.z, yaw: h.yaw, dry: 1, flags: FLAG_BUILDING, extra: 0 });
+      continue;
+    }
     let flags = 0;
     if (h.moving || h.leap) flags |= FLAG_MOVING;
     if (h.wet > 0) flags |= FLAG_WET;
     if (h.act > 0 || h.recall > 0) flags |= FLAG_ACTING;
     if (hasBuff(h, 'schild') || hasBuff(h, 'festung')) flags |= FLAG_SHIELD;
     if (hasBuff(h, 'langsam') || hasBuff(h, 'wirr')) flags |= FLAG_SLOWED;
-    out.push({ id: h.id, kind: h.kind, team: h.team, x: h.x, z: h.z, yaw: h.yaw, dry: h.dry / h.max, flags, extra: h.level });
+    const hidden = h.team !== team && moduleOf(h)?.veiled === true;
+    out.push({ id: h.id, kind: h.kind, team: h.team, x: h.x, z: h.z, yaw: h.yaw, dry: hidden ? 1 : h.dry / h.max, flags, extra: h.level });
   }
   for (const h of s.helpers) {
     if (!sees(team, h)) continue;
@@ -159,7 +165,7 @@ export function ownDetails(s: ArenaState, h: Hero): ArenaOwn {
   return {
     id: h.id, hero: h.hero, x: r2(h.x), z: r2(h.z), dry: Math.ceil(h.dry), max: Math.round(h.max), shield: Math.round(buff(h, 'schild')), puste: Math.floor(h.puste), maxPuste: Math.round(h.s.maxPuste),
     level: h.level, xp: h.level >= MAX_LEVEL ? 100 : Math.floor((100 * (h.xp - from)) / (to - from)), cookies: Math.floor(h.cookies), items: [...h.items], ranks: [...h.ranks], points: h.points,
-    cd: h.cds.map(r1), cdMax: SLOTS.map((k, i) => r1(def.abilities[k].cooldown[Math.max(0, h.ranks[i]! - 1)]! * (1 - h.s.haste / 100))), ready: SLOTS.map((_, i) => (castProblem(h, i) ? 0 : 1)),
+    cd: h.cds.map(r1), cdMax: SLOTS.map((k, i) => r1(def.abilities[k].cooldown[Math.max(0, h.ranks[i]! - 1)]! * (1 - h.s.haste / 100))), ready: SLOTS.map((_, i) => (castProblem(h, i, s) ? 0 : 1)),
     speed: h.wet > 0 ? 7 : h.leap || h.pause > 0 || h.recall > 0 ? 0 : r2(h.s.speed), range: r1(h.s.range), arm: Math.round(h.s.arm), craft: Math.round(h.s.craft), guard: Math.round(h.guard), sight: r1(h.s.sight),
     home: atHome(h) ? 1 : 0, wet: Math.ceil(h.wet), recall: r1(Math.max(0, h.recall)),
     buffs: [...h.buffs.map((b) => [BUFF_KINDS.indexOf(b.k), Math.min(600, t10(b.t))]), ...(inBrush(mapOf(s).layout, h.x, h.z) && h.wet <= 0 && h.reveal <= 0 ? [[BUFF_KINDS.indexOf('versteckt'), 0]] : [])],
@@ -187,7 +193,7 @@ export function arenaFrame(s: ArenaState, memberId: string, n: number): ArenaFra
     heroes: s.heroes.map((h) => {
       const mine = h.team === team;
       const seen = mine || sees(team, h);
-      return [h.id, h.hero, h.team, h.level, h.wet > 0 ? 2 : seen ? 1 : 0, seen ? Math.ceil((100 * h.dry) / h.max) : -1, mine ? Math.ceil(h.wet) : 0];
+      return [h.id, h.hero, h.team, h.level, h.wet > 0 ? 2 : seen ? 1 : 0, seen && (mine || !moduleOf(h)?.veiled) ? Math.ceil((100 * h.dry) / h.max) : -1, mine ? Math.ceil(h.wet) : 0];
     }),
     flags: [flagsOf(s, 1), flagsOf(s, 2)],
     snow: s.known[team - 1]!.slice(0, fixed),
@@ -345,7 +351,7 @@ export function applyCommand(s: ArenaState, memberId: string, c: ArenaCommand): 
 
 const saveHero = (h: Hero): unknown[] => [
   h.hero, h.by, BOT_LEVELS.indexOf(h.bot), r2(h.x), r2(h.z), r1(h.dry), r1(h.puste), h.level, r1(h.xp), r1(h.cookies), h.points, h.ranks, h.cds.map(r1), h.items, r1(h.wet), (h.autoLevel ? 1 : 0) | (h.autoBuy ? 2 : 0) | (h.brain.rest ? 4 : 0), h.brain.lane, h.made.map(Math.round),
-  h.buffs.map((b) => [BUFF_KINDS.indexOf(b.k), r1(b.t), r2(b.v)]), h.order.k === 'move' ? [1, r1(h.order.x), r1(h.order.z)] : h.order.k === 'advance' ? [2, r1(h.order.x), r1(h.order.z)] : h.order.k === 'target' ? [3, h.order.id] : [0], r2(h.yaw), r1(h.cd), r1(s0(h.hurtAt)),
+  h.buffs.map((b) => [BUFF_KINDS.indexOf(b.k), r1(b.t), r2(b.v)]), h.order.k === 'move' ? [1, r1(h.order.x), r1(h.order.z)] : h.order.k === 'advance' ? [2, r1(h.order.x), r1(h.order.z)] : h.order.k === 'target' ? [3, h.order.id] : [0], r2(h.yaw), r1(h.cd), r1(s0(h.hurtAt)), h.hs.map(r2),
 ];
 const s0 = (v: number): number => Math.max(-99, v);
 
@@ -409,6 +415,8 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
       h.order = o[0] === 1 || o[0] === 2 ? { k: o[0] === 1 ? 'move' : 'advance', x: num(o[1]), z: num(o[2]) } : o[0] === 3 ? { k: 'target', id: num(o[1]) } : { k: 'none' };
       [h.yaw, h.cd, h.hurtAt] = [num(a[20]), num(a[21]), num(a[22])];
       h.waited = s.time;
+      // Stände ohne Merkzettel (ältere Fassung) sind gültig.
+      if (a[23] !== undefined) h.hs = nums(a[23], 4) as Hero['hs'];
       return h;
     });
     s.helpers = (raw.b as unknown[]).slice(0, TUNE.maxHelpers).map((row) => {

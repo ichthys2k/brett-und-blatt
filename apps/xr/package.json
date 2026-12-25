@@ -88,7 +88,17 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "0.187.0",
-    "uqr": "0.1.3"
+    "uqr": "0.1.3",
+    "@brett-und-blatt/game-category-sprint": "workspace:*",
+    "@brett-und-blatt/game-duck-rally": "workspace:*",
+    "@brett-und-blatt/game-estimate": "workspace:*",
+    "@brett-und-blatt/game-monastery-garden": "workspace:*",
+    "@brett-und-blatt/game-number-wall": "workspace:*",
+    "@brett-und-blatt/game-target-number": "workspace:*",
+    "@brett-und-blatt/game-timeline": "workspace:*",
+    "@brett-und-blatt/game-tower-climb": "workspace:*",
+    "@brett-und-blatt/game-who-has": "workspace:*",
+    "@brett-und-blatt/game-word-salad": "workspace:*"
   },
   "devDependencies": {
     "@types/three": "0.187.0",

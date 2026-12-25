@@ -111,7 +111,8 @@ export function mapPoints(list: readonly ActorView[], f: ArenaFrame): StrategyMa
     if (v.kind === KIND.banner) out.push({ ...base, shape: 'flag', size: 7 });
     else if (v.kind === KIND.snowman) {
       if (v.dry > 0) out.push({ ...base, shape: 'square', size: 4.5 });
-    } else if (v.kind === KIND.camp) out.push({ ...base, shape: 'diamond', size: 2.8 });
+    } else if (v.kind === KIND.fake) out.push({ ...base, shape: 'square', size: 4.5 });
+    else if (v.kind === KIND.camp) out.push({ ...base, shape: 'diamond', size: 2.8 });
     else if (isHeroKind(v.kind)) later.push({ ...base, shape: 'dot', size: 6 });
     else out.push({ ...base, shape: 'dot', size: 2.4 });
     if (v.id === f.own?.id) later.push({ ...base, id: 'ich', shape: 'ring', color: '#ffd84a', size: 9 });

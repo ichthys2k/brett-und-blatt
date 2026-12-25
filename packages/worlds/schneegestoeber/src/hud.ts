@@ -1,6 +1,7 @@
 import { DEFAULT_LAYOUTS, symbolIcon, type ActionDef, type HudLayout, type HudPlacement, type HudSpec, type ItemDef } from '@brett-und-blatt/hud/light';
 
 import { ITEMS, ITEM_TYPES, type ItemType } from './items';
+import { stickerUrl } from './sticker';
 import * as T from './tuning';
 
 /*
@@ -14,7 +15,7 @@ import * as T from './tuning';
  * durch die Leiste, Drücken nimmt den Platz.
  */
 
-/** Farbfeld je Gegenstand (das Zeichen allein reicht nicht: Name steht in Leiste und Vorleser-Text). */
+/** Farbe je Gegenstand für den Platz in Leiste und Beutel (dort liegt darauf sein Aufkleber aus `sticker.ts`). */
 export const ITEM_COLORS: Readonly<Record<ItemType, string>> = {
   sling: '#8a5a2b', arm: '#6b4423', balloon: '#c94f7c', ice: '#7fd4f5', slush: '#8b7d6b', powder: '#f2f6fa',
   cocoa: '#7b4a2e', soup: '#e08a2c', bottle: '#c0392b', scarf: '#3f8f4f', beanie: '#2f66c4', jacket: '#8e44ad',
@@ -59,7 +60,7 @@ const ITEM_DEFS: ItemDef[] = ITEM_TYPES.map((t) => ({
   id: t,
   name: ITEMS[t].name,
   category: 'fund',
-  icon: { kind: 'swatch', color: ITEM_COLORS[t] },
+  icon: { kind: 'image', src: stickerUrl(t) },
   maxStack: T.STACK_MAX,
 }));
 

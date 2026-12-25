@@ -2,6 +2,13 @@ import type { BufferGeometry } from 'three';
 
 import { ANT_FIGURES } from './ants';
 import { GeoBuilder, MOVE, TEAM, TEAM_DARK, TEAM_LIGHT, diamondShape, heartShape, polyShape, roundRect, starShape, type Paint, type Vec3 } from './geo';
+import { balduin } from './heroes/balduin';
+import { kalle } from './heroes/kalle';
+import { klara } from './heroes/klara';
+import { lotte } from './heroes/lotte';
+import { nele } from './heroes/nele';
+import { poldi } from './heroes/poldi';
+import { BLUSH, CREAM, GOLD, INK, RED, SKIN, STRAW, WOOD, WOOD_DARK, bobbleHat, brush, chessBase, crown, face, feet, hand, scarf } from './kit';
 import type { FigureId } from './types';
 
 /*
@@ -10,84 +17,17 @@ import type { FigureId } from './types';
  * Was in Teamfarbe leuchtet, liegt oben und außen (Mützen, Umhänge, Sockel).
  */
 
+/** Figuren der Schneeball-Arena, die je eine Datei in `heroes/` haben. */
+const NEW_HERO_FIGURES = ['lotte', 'kalle', 'klara', 'balduin', 'nele', 'poldi'] as const;
+
 export const FIGURE_IDS: readonly FigureId[] = [
   'bauer', 'laeufer', 'bube', 'springer', 'turmwagen', 'dame',
   'baeuerchen', 'roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente',
   'ameise', 'waechterin',
+  ...NEW_HERO_FIGURES,
 ];
-export const HERO_IDS: readonly FigureId[] = ['roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente'];
+export const HERO_IDS: readonly FigureId[] = ['roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente', ...NEW_HERO_FIGURES];
 export const figureBudget = (id: FigureId): number => (HERO_IDS.includes(id) ? 1600 : 900);
-
-const SKIN = '#ffe2bd';
-const CREAM = '#fff3dc';
-const WOOD = '#a86a38';
-const WOOD_DARK = '#6e4022';
-const GOLD = '#ffc93c';
-const STRAW = '#f3cf6b';
-const RED = '#e2434f';
-const BLUSH = '#ff9d8f';
-const INK = '#2a2536';
-
-function feet(b: GeoBuilder, dx: number, r: number, color: string, z = 0.06): void {
-  b.moving(MOVE.footL, [dx, 0, 0], () => b.ball(r, color, { at: [dx, r * 0.55, z], scale: [0.85, 0.62, 1.25] }, 7, 4));
-  b.moving(MOVE.footR, [-dx, 0, 0], () => b.ball(r, color, { at: [-dx, r * 0.55, z], scale: [0.85, 0.62, 1.25] }, 7, 4));
-}
-
-/** Augenpaar auf einem Kopf mit Mitte `y`, Halbmesser `R`; leicht nach oben gedreht, damit es von schräg oben lacht. */
-function face(b: GeoBuilder, y: number, R: number, size: number, opts: { z?: number; up?: number; spread?: number; cheeks?: boolean; mouth?: boolean } = {}): void {
-  const up = opts.up ?? 0.3;
-  const spread = opts.spread ?? 0.42;
-  const z0 = opts.z ?? 0;
-  for (const side of [1, -1]) {
-    const x = Math.sin(spread) * R * side;
-    const z = Math.cos(spread) * Math.cos(up) * R;
-    b.eye([x, y + Math.sin(up) * R, z0 + z * 0.97], size, [-up, spread * side, 0], [-0.1 * side, 0, 0]);
-    if (opts.cheeks !== false) b.cap(size * 0.5, BLUSH, { at: [x * 1.55, y - size * 0.55, z0 + z * 0.84], scale: [1, 0.7, 0.4], rot: [0, spread * side * 1.6, 0] }, 8, 1);
-  }
-  if (opts.mouth !== false) b.ring(size * 0.5, size * 0.13, '#8a3b32', { at: [0, y - size * 0.55, z0 + R * 0.97], rot: [0.05, 0, Math.PI] }, 6, 3, Math.PI);
-}
-
-/** Runder Fuß einer Schachfigur. */
-function chessBase(b: GeoBuilder, r: number, y = 0.12): void {
-  b.lathe([[0, y], [r, y], [r * 1.05, y + r * 0.16], [r * 0.93, y + r * 0.34], [r * 0.7, y + r * 0.42]], TEAM_DARK, {}, 14);
-  b.ring(r * 0.86, r * 0.07, CREAM, { at: [0, y + r * 0.37, 0], rot: [Math.PI / 2, 0, 0] }, 14, 4);
-}
-
-function hand(b: GeoBuilder, at: Vec3, r: number, color: string): void {
-  b.ball(r, color, { at }, 6, 4);
-}
-
-function brush(b: GeoBuilder, length: number, head: number): void {
-  b.tube(0.045, 0.055, length, WOOD, { at: [0, length / 2, 0] }, 6);
-  b.tube(head * 0.62, head * 0.5, head * 0.5, '#c9ced8', { at: [0, length + head * 0.2, 0], scale: [1, 1, 0.55] }, 8);
-  b.lathe([[head * 0.62, 0], [head * 0.8, head * 0.5], [head * 0.62, head * 1.05], [0, head * 1.5]], TEAM, { at: [0, length + head * 0.42, 0], scale: [1, 1, 0.6] }, 8);
-}
-
-function bobbleHat(b: GeoBuilder, y: number, R: number, trim = CREAM): void {
-  b.dome(R * 1.06, TEAM, { at: [0, y, 0], scale: [1, 1.05, 1] }, 12, 4);
-  b.ring(R * 1.02, R * 0.17, trim, { at: [0, y + R * 0.04, 0], rot: [Math.PI / 2, 0, 0] }, 12, 5);
-  b.moving(MOVE.soft, [0, y + R, 0], () => b.ball(R * 0.36, trim, { at: [0, y + R * 1.28, -R * 0.05] }, 7, 5));
-}
-
-function scarf(b: GeoBuilder, y: number, r: number, thick: number, tail: number, paint: Paint = TEAM): void {
-  b.ring(r, thick, paint, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.9] }, 12, 5);
-  b.moving(MOVE.soft, [r * 0.4, y, -r], () => {
-    b.box(thick * 2.1, tail, thick * 0.7, paint, { at: [r * 0.45, y - tail * 0.35, -r - tail * 0.35], rot: [0.75, 0.1, 0.15] });
-    b.box(thick * 2.2, thick * 0.9, thick * 0.8, CREAM, { at: [r * 0.52, y - tail * 0.68, -r - tail * 0.66], rot: [0.75, 0.1, 0.15] });
-  });
-}
-
-function crown(b: GeoBuilder, y: number, r: number, h: number, points = 6): void {
-  b.tube(r * 1.16, r, h * 0.55, GOLD, { at: [0, y + h * 0.27, 0] }, 12, true);
-  b.tube(r * 1.1, r * 0.96, h * 0.5, '#c98d12', { at: [0, y + h * 0.27, 0], scale: [-1, 1, 1] }, 12, true);
-  for (let i = 0; i < points; i += 1) {
-    const a = (i / points) * Math.PI * 2 + Math.PI / points;
-    const x = Math.sin(a) * r * 1.13;
-    const z = Math.cos(a) * r * 1.13;
-    b.tube(0, r * 0.3, h * 0.6, GOLD, { at: [x, y + h * 0.75, z] }, 4);
-    b.ball(r * 0.17, i % 2 ? RED : '#ffffff', { at: [x, y + h * 1.12, z] }, 5, 3);
-  }
-}
 
 /**
  * Pferdekopf eines Schachspringers mit geschwungenem Hals. Ursprung ist der Halsansatz, Höhe etwa `scale`.
@@ -119,6 +59,12 @@ type Draw = (b: GeoBuilder) => void;
 
 const DRAW: Readonly<Record<FigureId, Draw>> = {
   ...ANT_FIGURES,
+  lotte,
+  kalle,
+  klara,
+  balduin,
+  nele,
+  poldi,
   // Bauer: runder Schachbauer mit Strohhut und Korb.
   bauer(b) {
     feet(b, 0.17, 0.15, WOOD_DARK);
@@ -445,7 +391,7 @@ const DRAW: Readonly<Record<FigureId, Draw>> = {
 };
 
 /** Rundungen: Heldinnen und Helden sind größer und seltener, sie bekommen mehr Dreiecke. */
-const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1, ameise: 0.84, waechterin: 0.84 };
+const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1, ameise: 0.84, waechterin: 0.84, lotte: 0.95, kalle: 0.95, klara: 0.9, balduin: 0.92, nele: 0.92, poldi: 0.92 };
 
 export function buildFigure(id: FigureId): BufferGeometry {
   const b = new GeoBuilder(DETAIL[id] ?? 0.86);

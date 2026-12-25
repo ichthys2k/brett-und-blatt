@@ -70,6 +70,14 @@ Zwei Karten (siehe unten). Die erste: ein verschneiter Marktplatz mit zwei Wegen
 | Till Joker | Schabernack | Tarnung, Kartentrick, Konfetti |
 | Wanda Würfel | Glück | Würfe mit Augenzahl |
 | Erna Ente | Weite | Wasserwellen, Eisrutsche |
+| Lotte Läufer | Flink | Läufer aus dem Schach: schräge Sprünge, Langer Zug über den halben Platz |
+| Kalle Kreisel | Schutz | kommt in Schwung, Schneewirbel zieht alle zur Mitte |
+| Klara Klingel | Tempo | Glocke vom Früchte-Spiel: Takt, Bananenschale, fünf Früchte |
+| Balduin Backofen | Hilfe | Mutscheln zum Trocknen, Ofentür gegen Würfe |
+| Nachtwächterin Nele | Späher | Laternen, Blendlicht, „Hört, ihr Leut“ |
+| Poldi Pokerface | Schabernack | Bluff, Schneemann-Pose, Ass im Ärmel, All-in |
+
+**Neue Figuren** (seit 25.12.2026) stehen je in einer Datei `packages/worlds/schneeball-arena/src/helden/<id>.ts` (Werte, Texte, Bot, Zeichen, Haken in die Regeln, Vertrag `helden/types.ts`). Dazu: Kennung hinten an `helden/ids.ts` anhängen (nie umsortieren, die Nummern gehen übers Netz), in `helden/index.ts` eintragen, eine 3D-Figur unter `packages/strategie/src/stage/heroes/<id>.ts` mit Eintrag in `figures.ts` und `types.ts`, und Tests in `test/regeln.test.ts`.
 
 Kleine Helfer („Bäuerchen“) laufen in Wellen über die Wege. Erfahrung hebt die Stufe bis 8, Kekse kaufen Ausrüstung an der Bude (sechs Plätze).
 
@@ -105,6 +113,7 @@ Beide Spiele sind fertig spielbar unter `#/welt/farbenland` und `#/welt/schneeba
 | Farbenland, mittel gegen mittel | 210 | Seite Brett 55 % |
 | Farbenland, schwer gegen mittel | 60 | schwer gewinnt 59 |
 | Schneeball-Arena, schwer, 8 min | 320 | linke Seite 48 %, Ende im Mittel nach 7:10, jede Figur 41 bis 58 % |
+| Schneeball-Arena mit zwölf Figuren (25.12.2026), schwer, je drei zufällige | 1600 | linke Seite 49 %, Ende im Mittel nach 7:04, jede Figur 39 bis 60 % |
 | Schneeball-Arena, schwer gegen leicht | 40 | schwer gewinnt alle |
 
 Zahlen zum Drehen: `packages/worlds/farbenland/src/data.ts` und `packages/worlds/schneeball-arena/src/tuning.ts`. Rechenzeit je Schritt unter 0,5 ms, Rahmen höchstens etwa 5 KB, Übergabestand höchstens 5,4 KB.

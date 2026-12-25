@@ -8,7 +8,7 @@ import { arenaGame, type ArenaFrame, type ArenaOwn } from '../src/game';
 import { HERO_IDS } from '../src/heroes';
 import { ITEMS } from '../src/items';
 import { MAP_IDS } from '../src/maps';
-import { BUFF_KINDS } from '../src/types';
+import { BUFF_KINDS, kindIndex } from '../src/types';
 import { abilityViews, heroLabel, mapPoints, scoreSides, shopItems, teamBoard } from '../src/ui/hudData';
 import { ABILITY_ICONS, BUFF_ICONS, ITEM_ICONS } from '../src/ui/icons';
 import { ArenaBook, OwnMotion, leadFor, stepIntent } from '../src/ui/predict';
@@ -87,21 +87,21 @@ describe('Ziele', () => {
   const at = (id: number, kind: number, team: 0 | 1 | 2, x: number, more = {}) => ({ id, kind, team, x, z: 0, dry: 1, flags: 0, ...more });
 
   it('nimmt keine Freunde, Nassen, Buden und geschützten Fahnen', () => {
-    expect(canThrowAt(at(1, KIND.heroFirst, 1, 1), 1, [0, 0])).toBe(false);
-    expect(canThrowAt(at(1, KIND.heroFirst, 2, 1, { flags: FLAG_WET }), 1, [0, 0])).toBe(false);
+    expect(canThrowAt(at(1, kindIndex('roessel'), 1, 1), 1, [0, 0])).toBe(false);
+    expect(canThrowAt(at(1, kindIndex('roessel'), 2, 1, { flags: FLAG_WET }), 1, [0, 0])).toBe(false);
     expect(canThrowAt(at(1, KIND.stall, 2, 1), 1, [1, 1])).toBe(false);
     expect(canThrowAt(at(1, KIND.banner, 2, 1), 1, [1, 0])).toBe(false);
     expect(canThrowAt(at(1, KIND.banner, 2, 1), 1, [0, 1])).toBe(true);
   });
 
   it('zieht Figuren den Helfern vor und lässt Fernes aus', () => {
-    const list = [at(1, KIND.helper, 2, 3), at(2, KIND.heroFirst, 2, 4.5), at(3, KIND.snowman, 2, 4), at(4, KIND.heroLast, 2, 40)];
+    const list = [at(1, KIND.helper, 2, 3), at(2, kindIndex('roessel'), 2, 4.5), at(3, KIND.snowman, 2, 4), at(4, kindIndex('ente'), 2, 40)];
     expect(nearestTarget(list, 1, [0, 0], 0, 0, 6)).toBe(2);
     expect(nearestTarget([list[3]!], 1, [0, 0], 0, 0, 6)).toBeNull();
   });
 
   it('findet die Freundin am Zeiger', () => {
-    const list = [at(1, KIND.heroFirst, 1, 0), at(2, KIND.heroLast, 1, 0.4), at(3, KIND.helper, 1, 0)];
+    const list = [at(1, kindIndex('roessel'), 1, 0), at(2, kindIndex('ente'), 1, 0.4), at(3, KIND.helper, 1, 0)];
     expect(friendNear(list, 1, 0.1, 0, 1)).toBe(2);
     expect(friendNear(list, 1, 9, 0, 1)).toBeNull();
   });

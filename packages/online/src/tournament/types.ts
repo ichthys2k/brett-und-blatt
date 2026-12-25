@@ -300,7 +300,7 @@ export interface TournamentSnapshot {
    * Vorzeitiges Ende (#1643): Zeitgrenze oder „Turnier beenden“ der Leitung. `stages` ist die Zahl der vollständig
    * gespielten Runden von vorn; nur sie zählen in den Tabellen (Bundesliga-Modus, Schweizer System, Tischrunden).
    */
-  ended?: { at: number; byLeader: boolean; stages: number };
+  ended?: { at: number; byLeader: boolean; stages: number; all?: true };
   /** Spieleabend: Wünsche je Spieler-id. */
   wishes?: Record<string, string[]>;
   /** Spieleabend: Reihenfolge der Disziplinen, beim Start festgelegt. */
@@ -424,8 +424,8 @@ export interface TournamentView {
   currentStage: number;
   /** Turnierabend: Zeitpunkt der Endzeit (ms) oder null. */
   endsAt: number | null;
-  /** Vorzeitig beendet (Endzeit oder Leitung); `stages` = gewertete Runden. */
-  ended: { at: number; byLeader: boolean; stages: number } | null;
+  /** Vorzeitig beendet (Endzeit oder Leitung); `stages` = gewertete Runden, `all` = alle gespielten Partien zählen. */
+  ended: { at: number; byLeader: boolean; stages: number; all?: true } | null;
   /** Turnierabend: Runde, die die Leitung jetzt starten kann; sonst null. */
   startableStage: number | null;
   /** Spieleabend: Disziplinen mit Stimmen (nach dem Start in Spieltag-Reihenfolge); sonst leer. */

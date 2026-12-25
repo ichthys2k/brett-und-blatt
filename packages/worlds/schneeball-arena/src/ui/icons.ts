@@ -1,5 +1,6 @@
 import { symbolIcon, type HudIcon } from '@brett-und-blatt/hud/light';
 
+import { HERO_MODULES } from '../helden';
 import type { HeroId } from '../heroes';
 
 /* Strichsymbole für Fähigkeiten, Ausrüstung und Zustände (24 × 24, Strichstärke 2, wie der Satz „Befehle“ im HUD). */
@@ -32,7 +33,10 @@ const OWN = {
 } as const;
 
 const S = symbolIcon;
-export const ABILITY_ICONS: Readonly<Record<HeroId, readonly [HudIcon, HudIcon, HudIcon, HudIcon]>> = {
+type FourIcons = readonly [HudIcon, HudIcon, HudIcon, HudIcon];
+export const ABILITY_ICONS: Readonly<Record<HeroId, FourIcons>> = {
+  // Figuren mit eigener Datei bringen ihre Zeichenpfade selbst mit.
+  ...(Object.fromEntries(Object.entries(HERO_MODULES).map(([id, m]) => [id, m.icons.map(draw)])) as unknown as Record<keyof typeof HERO_MODULES, FourIcons>),
   roessel: [S('springer'), OWN.spritzer, OWN.galopp, OWN.dreisprung],
   bruno: [OWN.stampfer, S('mauer'), S('rochade'), S('burg')],
   herzeline: [S('herz'), OWN.faecher, OWN.teppich, OWN.herzregen],
@@ -56,9 +60,9 @@ export const ITEM_ICONS: Readonly<Record<string, HudIcon>> = {
 };
 
 /** Zustände in der Reihenfolge von `BUFF_KINDS`. */
-export const BUFF_ICONS: readonly HudIcon[] = [OWN.langsam, OWN.galopp, S('schild'), S('tarnung'), S('drehen'), S('burg'), S('tee'), S('tee'), S('keks'), S('stern'), S('tarnung')];
+export const BUFF_ICONS: readonly HudIcon[] = [OWN.langsam, OWN.galopp, S('schild'), S('tarnung'), S('drehen'), S('burg'), S('tee'), S('tee'), S('keks'), S('stern'), S('tarnung'), S('ruf'), S('karten'), S('stern'), S('drehen'), OWN.galopp, S('schneemann')];
 /** Zustände, die einen bremsen oder stören (rot umrandet). */
-export const BUFF_BAD: readonly number[] = [0, 4];
+export const BUFF_BAD: readonly number[] = [0, 4, 11, 14];
 
 export const KAMERA_ICON = OWN.kamera;
 export const ICON = {

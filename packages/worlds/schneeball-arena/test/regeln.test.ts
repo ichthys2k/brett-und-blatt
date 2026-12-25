@@ -2,8 +2,8 @@ import { HUD_PRESSURE_WORDS, HUD_VIOLENCE_WORDS } from '@brett-und-blatt/hud/lig
 import { FLAG_REMEMBERED, buildFlow, cellIndex, unpackActors, unpackGrid, type RosterEntry } from '@brett-und-blatt/strategie/light';
 import { describe, expect, it } from 'vitest';
 import {
-  ARENA, ARENA_ACTOR_KINDS, ARENA_SIZE, BUFF_LABELS, HEROES, HERO_IDS, ITEMS, LANES, NEWS, SLOTS, SNOWMEN, aimShapes, arenaGame, castAbility, castProblem, flagsOf, freshMap, isOpen, laneAt, laneProgress, newsText, priceFor, readArea, readFx, runtimeOf, spawnOf,
-  type ArenaCommand, type ArenaState, type Hero, type HeroId,
+  ARENA, ARENA_ACTOR_KINDS, ARENA_SIZE, BUFF_LABELS, HERO_MODULES, HEROES, HERO_IDS, ITEMS, LANES, NEWS, SLOTS, SNOWMEN, aimShapes, arenaGame, castAbility, castProblem, flagsOf, freshMap, isOpen, laneAt, laneProgress, newsText, priceFor, readArea, readFx, runtimeOf, spawnOf,
+  kindIndex, type ArenaCommand, type ArenaState, type Hero, type HeroId,
 } from '../src/rules';
 
 const dt = 1 / 20;
@@ -225,6 +225,8 @@ describe('Fähigkeiten', () => {
         run(s, 0.05);
         h.dry = h.max * 0.5;
         pal.dry = pal.max * 0.3;
+        // „Ass im Ärmel“ braucht eine Fähigkeit, die gerade lädt.
+        if (id === 'poldi' && key === 'e') h.cds = [5, 0, 0, 0];
         // Ohne Puste wirkungslos.
         h.puste = def.cost[def.cost.length - 1]! - 1;
         arenaGame.command(s, 'ich', cast);
@@ -236,7 +238,8 @@ describe('Fähigkeiten', () => {
         expect(castProblem(h, slot)).toBeNull();
         arenaGame.command(s, 'ich', cast);
         expect(h.cds[slot]).toBeGreaterThan(3);
-        expect(h.puste).toBeCloseTo(h.s.maxPuste - def.cost[def.cost.length - 1]!, 3);
+        // „Ass im Ärmel“ gibt selbst Puste dazu.
+        expect(h.puste).toBeCloseTo(id === 'poldi' && key === 'e' ? h.s.maxPuste : h.s.maxPuste - def.cost[def.cost.length - 1]!, 3);
         // Gleich noch einmal geht nicht.
         const puste = h.puste;
         arenaGame.command(s, 'ich', cast);
@@ -269,6 +272,17 @@ describe('Fähigkeiten', () => {
         if (what === 'joker-r') expect(gone).toBeGreaterThan(3);
         if (what === 'wuerfel-w') expect(buffs.has('schild')).toBe(true);
         if (what === 'ente-w') expect(slowed.has('langsam')).toBe(true);
+        if (['lotte-q', 'lotte-w', 'kalle-q', 'klara-q', 'nele-r', 'poldi-r', 'balduin-e', 'kalle-r'].includes(what)) expect(wet).toBeGreaterThan(50);
+        if (['lotte-q', 'lotte-r', 'kalle-w'].includes(what)) expect(far).toBeGreaterThan(2);
+        if (what === 'lotte-e') expect(buffs.has('tarnung')).toBe(true);
+        if (what === 'kalle-e') expect(buffs.has('schild')).toBe(true);
+        if (what === 'klara-w') expect(buffs.has('takt')).toBe(true);
+        if (what === 'klara-r') expect(buffs.has('fruechte')).toBe(true);
+        if (what === 'balduin-q') expect(pal.dry - before.pal).toBeGreaterThan(100);
+        if (what === 'balduin-r') expect([pal.dry - before.pal > 60, buffs.has('schild'), buffs.has('flott')]).toEqual([true, true, true]);
+        if (what === 'nele-w') expect(slowed.has('geblendet')).toBe(true);
+        if (what === 'nele-e') expect(buffs.has('leise')).toBe(true);
+        if (what === 'poldi-w') expect(buffs.has('pose')).toBe(true);
         // Reichweite: Weit entfernt passiert dem anderen nichts.
         put(s, foe, 28, 6);
         foe.dry = foe.max;
@@ -280,7 +294,8 @@ describe('Fähigkeiten', () => {
         castAbility(s, h, slot, { x: foe.x, z: foe.z });
         run(s, 3);
         expect(foe.dry).toBe(foe.max);
-        expect(Math.hypot(h.x + 20, h.z + 13)).toBeLessThan(18);
+        // Lottes „Langer Zug“ reicht über den halben Platz.
+        expect(Math.hypot(h.x + 20, h.z + 13)).toBeLessThan(what === 'lotte-r' ? 32 : 18);
       });
     }
   }
@@ -303,6 +318,128 @@ describe('Fähigkeiten', () => {
     expect(runtimeOf(b.s).map.blocked).not.toEqual(ARENA.blocked);
     run(b.s, 6);
     expect(runtimeOf(b.s).map.blocked).toEqual(ARENA.blocked);
+  });
+});
+
+describe('Neue Figuren', () => {
+  it('Lotte: Haken machen flinker', () => {
+    const { s, me: h } = quiet('lotte');
+    put(s, h, 0, -19);
+    for (const dx of [1, -1, 1]) {
+      for (let i = 0; i < 6; i += 1) {
+        arenaGame.command(s, 'ich', { c: 'stick', dx, dz: 0 });
+        arenaGame.tick(s, dt);
+      }
+    }
+    expect(h.buffs.some((b) => b.k === 'flott')).toBe(true);
+  });
+
+  it('Kalle wird mit Anlauf standfester', () => {
+    const { s, me: h } = quiet('kalle');
+    put(s, h, -10, -19);
+    for (let i = 0; i < 120; i += 1) {
+      arenaGame.command(s, 'ich', { c: 'stick', dx: 1, dz: 0 });
+      arenaGame.tick(s, dt);
+    }
+    expect(HERO_MODULES.kalle.resist!(h)).toBeCloseTo(0.6, 2);
+  });
+
+  it('Klara: die fünfte Fähigkeit läutet', () => {
+    const { s, me: h, pal } = quiet('klara');
+    s.waves = 99;
+    put(s, h, 0, -19);
+    strong(pal);
+    run(s, 0.05);
+    for (let i = 0; i < 5; i += 1) {
+      expect(pal.buffs.some((b) => b.k === 'flott')).toBe(false);
+      pal.cds = [0, 0, 0, 0];
+      pal.leap = null;
+      pal.puste = pal.s.maxPuste;
+      castAbility(s, pal, 0, { x: pal.x + 2, z: pal.z });
+    }
+    expect(pal.buffs.some((b) => b.k === 'flott')).toBe(true);
+  });
+
+  it('Balduin verliert Mutscheln, die Freunde trocknen', () => {
+    const { s, me: h, pal } = quiet('balduin');
+    s.waves = 99;
+    put(s, h, 0, -19);
+    put(s, pal, -12, -13);
+    run(s, 12);
+    const crumb = s.areas.find((a) => a.kind === 'mutschel')!;
+    expect(crumb).toBeDefined();
+    pal.dry = pal.max * 0.4;
+    put(s, pal, crumb.x, crumb.z);
+    run(s, 0.1);
+    expect(pal.dry).toBeGreaterThan(pal.max * 0.4 + 30);
+    expect(s.areas.some((a) => a.kind === 'mutschel')).toBe(false);
+  });
+
+  it('Balduins Ofentür schmilzt Würfe der anderen', () => {
+    const { s, me: h, foe } = quiet('balduin', 'ente');
+    s.waves = 99;
+    strong(h);
+    strong(foe);
+    put(s, h, -3, -19);
+    put(s, foe, 4, -19);
+    run(s, 0.05);
+    castAbility(s, h, 1, { x: -0.5, z: -19 });
+    const before = h.dry;
+    castAbility(s, foe, 0, { x: h.x, z: h.z });
+    run(s, 1.5);
+    expect(h.dry).toBeGreaterThanOrEqual(before);
+  });
+
+  it('Poldi: Trockenheit bleibt verdeckt, als Schneemann wird er nicht erkannt', () => {
+    const { s, me: h, foe } = quiet('poldi');
+    s.waves = 99;
+    strong(h);
+    put(s, h, -3, -19);
+    put(s, foe, 2, -19);
+    run(s, 0.1);
+    const view = (who: string) => arenaGame.frame(s, who, 1);
+    run(s, 0.5);
+    const own = unpackActors(view('gegner').a)!.find((r) => r.id === h.id)!;
+    expect(own.dry).toBe(1);
+    h.dry = h.max * 0.3;
+    expect(unpackActors(view('gegner').a)!.find((r) => r.id === h.id)!.dry).toBe(1);
+    expect(view('gegner').heroes.find((r) => r[0] === h.id)![5]).toBeLessThan(0);
+    arenaGame.command(s, 'ich', { c: 'cast', slot: 'w' });
+    run(s, 0.6);
+    const rows = unpackActors(view('gegner').a)!;
+    expect(rows.some((r) => r.id === h.id)).toBe(false);
+    expect(rows.some((r) => r.id === h.id + 60000 && r.kind === kindIndex('attrappe'))).toBe(true);
+    // Wer sich rührt, fliegt auf.
+    for (let i = 0; i < 4; i += 1) {
+      arenaGame.command(s, 'ich', { c: 'stick', dx: 1, dz: 0 });
+      arenaGame.tick(s, dt);
+    }
+    expect(unpackActors(view('gegner').a)!.some((r) => r.id === h.id)).toBe(true);
+  });
+
+  it('Nele: Laterne deckt Verstecke auf, „Hört, ihr Leut“ zeigt alles', () => {
+    const { s, me: h, foe } = quiet('nele');
+    s.waves = 99;
+    strong(h);
+    put(s, h, -3, -19);
+    put(s, foe, 20, 6);
+    run(s, 0.3);
+    const seen = () => unpackActors(arenaGame.frame(s, 'ich', 1).a)!.some((r) => r.id === foe.id);
+    expect(seen()).toBe(false);
+    castAbility(s, h, 3, { x: h.x, z: h.z });
+    run(s, 0.6);
+    expect(seen()).toBe(true);
+  });
+
+  it('der Stand mit neuen Figuren übersteht die Übergabe', () => {
+    const { s, me: h } = quiet('poldi', 'balduin');
+    strong(h);
+    run(s, 0.1);
+    h.hs = [2, 0.25, 0, 0];
+    const roster: RosterEntry[] = s.heroes.map((x) => ({ id: x.by || `bot${x.id}`, name: 'x', team: x.team, pick: '' }));
+    const loaded = arenaGame.load(JSON.parse(JSON.stringify(arenaGame.save(s))), roster)!;
+    expect(loaded).not.toBeNull();
+    expect(loaded.heroes[0]!.hs).toEqual([2, 0.25, 0, 0]);
   });
 });
 

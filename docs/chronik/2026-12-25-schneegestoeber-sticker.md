@@ -1,0 +1,1 @@
+**25.12.2026 – Schneegestöber: Funde als drehende Aufkleber:** Statt farbiger Rauten liegen je Gegenstand eigene, dicke Sticker mit weißem Stanzrand, die sich drehen (`packages/worlds/schneegestoeber/src/sticker.ts`, `src/ui/Funde.tsx`, ein Zeichenaufruf für alle); auch die liegende Mütze, und die Leiste zeigt dasselbe Bild (`src/hud.ts`). Aufheben beim Hinlaufen wie bisher.
