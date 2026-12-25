@@ -93,6 +93,8 @@ function parseWorldRoomInput(raw: string): string | null {
  */
 
 export interface ConsoleWorldProps {
+  /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`). */
+  ziel?: string;
   worldId: string;
   code?: string;
   forceFallback?: boolean;
@@ -120,7 +122,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}) }), [forceFallback, mode]);
   useHudSounds();
@@ -171,9 +173,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   const [arrival, setArrival] = useState<string | null>(null);
   useEffect(() => {
     if (worldId !== LOBBY_WORLD_ID) return;
-    const ort = ankunftNehmen();
+    const ort = ankunftNehmen() ?? ziel;
     if (ort) setArrival(ort);
-  }, [worldId]);
+  }, [worldId, ziel]);
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
