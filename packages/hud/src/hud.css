@@ -2004,6 +2004,13 @@ div.hud-terrain {
   white-space: normal;
 }
 
+/* Vier Knöpfe: rund 70 px je Knopf, „Kurskarte“ und „umschauen“ müssen hineinpassen. */
+.hud-result-actions:has(> :nth-child(4)) .bub-game-button {
+  padding-inline: 0.2em;
+  font-size: 0.78em;
+  overflow-wrap: anywhere;
+}
+
 .hud-run-compact .hud-run-main {
   font-size: 0.95em;
 }

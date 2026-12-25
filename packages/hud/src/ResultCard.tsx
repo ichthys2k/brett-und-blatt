@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useInputIntent } from '@brett-und-blatt/ui';
+import { useEffect, useRef, type RefObject } from 'react';
 import { formatRunClock, playHudSound, resultCardSpeech, type ResultCardData } from './light';
+import { modalOpen } from './useHudPad';
 
 /*
  * Ergebniskarte (G3 #1968): erscheint am Ende eines Laufs. Eigene Zeit, Sterne, eigene Bestzeit, bei Gruppen die Teamsumme
- * (Namen in Beitrittsreihenfolge, nie nach Zeit sortiert). Knöpfe „Nochmal“ und „Zurück“; am Controller A und B, der erste
- * Knopf trägt den Fokus. Keine Rangfolge, keine anderen Spieler außer als Teil der Summe.
+ * (Namen in Beitrittsreihenfolge, nie nach Zeit sortiert). Knöpfe „Nochmal“ und „Zurück“; am Controller A, B und
+ * Steuerkreuz, der erste Knopf trägt den Fokus. Keine Rangfolge, keine anderen Spieler außer als Teil der Summe.
  */
 
 export interface ResultCardProps extends ResultCardData {
@@ -16,40 +18,50 @@ export interface ResultCardProps extends ResultCardData {
   extra?: readonly { id: string; label: string; onPress: () => void; primary?: boolean }[];
 }
 
-/** A (Knopf 0) wählt „Nochmal“, B (Knopf 1) „Zurück“; solange die Karte steht. */
-function useCardPad(onAgain: () => void, onBack: () => void): void {
-  const latest = useRef({ onAgain, onBack });
-  latest.current = { onAgain, onBack };
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return undefined;
-    let frame = 0;
-    let before: [boolean, boolean] | null = null;
-    const tick = () => {
-      frame = requestAnimationFrame(tick);
-      const pad = [...navigator.getGamepads()].find((p) => p && p.connected);
-      if (!pad) {
-        before = null;
-        return;
+/** So lange (ms) muss die Richtung nach dem Erscheinen ruhen: Wer mit gehaltenem Stick einläuft, verstellt die Wahl nicht. */
+const DIRECTION_REST_MS = 450;
+
+/**
+ * Controller auf der Karte: Steuerkreuz wandert über die Knöpfe, A drückt den gewählten (sonst „Nochmal“), B ist „Zurück“.
+ * Läuft vor dem Wächter der Welten (20) und nach dem Weltmenü (30) und verbraucht die Absicht: Sonst verlässt B über die
+ * Seitennavigation die Welt, und A löst neben dem gewählten Knopf auch „Nochmal“ aus. Offene Fenster gehen vor.
+ */
+function useCardPad(card: RefObject<HTMLElement | null>, onAgain: () => void, onBack: () => void): void {
+  const lastDirection = useRef<number | null>(Date.now());
+  useInputIntent((intent, source) => {
+    if (modalOpen()) return false;
+    const buttons = [...(card.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right') {
+      if (lastDirection.current !== null) {
+        const rested = Date.now() - lastDirection.current >= DIRECTION_REST_MS;
+        lastDirection.current = rested ? null : Date.now();
+        if (!rested) return true;
       }
-      const a = Boolean(pad.buttons[0]?.pressed);
-      const b = Boolean(pad.buttons[1]?.pressed);
-      // Erst nach dem ersten Bild zählen, damit ein noch gehaltenes A vom Zieleinlauf die Karte nicht gleich auslöst.
-      if (before) {
-        if (a && !before[0]) latest.current.onAgain();
-        else if (b && !before[1]) latest.current.onBack();
-      }
-      before = [a, b];
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, []);
+      const step = intent === 'left' || intent === 'up' ? -1 : 1;
+      buttons[at < 0 ? 0 : Math.max(0, Math.min(buttons.length - 1, at + step))]?.focus({ preventScroll: true });
+      return true;
+    }
+    if (source !== 'gamepad') return false;
+    if (intent === 'confirm') {
+      if (at >= 0) buttons[at]!.click();
+      else onAgain();
+      return true;
+    }
+    if (intent === 'cancel') {
+      onBack();
+      return true;
+    }
+    return false;
+  }, 25);
 }
 
 export function ResultCard(props: ResultCardProps) {
   const { title, timeMs, rows = [], bestText, bestMs, newBest, stars, note, team, onAgain, onBack, againLabel = 'Nochmal', backLabel = 'Zurück', extra = [] } = props;
   const speech = resultCardSpeech(props);
   const first = useRef<HTMLButtonElement>(null);
-  useCardPad(onAgain, onBack);
+  const card = useRef<HTMLDivElement>(null);
+  useCardPad(card, onAgain, onBack);
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
     // Klang beim Erscheinen: Bestzeit-Jingle, sonst Ziel-Jingle.
@@ -57,7 +69,7 @@ export function ResultCard(props: ResultCardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="hud-result" data-hud-result="" role="dialog" aria-label={speech}>
+    <div ref={card} className="hud-result" data-hud-result="" role="dialog" aria-label={speech}>
       <h2 className="hud-result-title" aria-hidden="true">
         {title}
       </h2>

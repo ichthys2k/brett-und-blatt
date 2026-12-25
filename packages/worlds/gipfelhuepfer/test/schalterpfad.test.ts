@@ -41,6 +41,9 @@ describe('Schalterpfad: Daten', () => {
     const snap = { rev: 1, courseId: 'schalterpfad', collectedStars: [], unlockedGates: [], activeSwitches: [], finishes: [], mech: [{ switchId: 'sp-hebel', t: 1, press: true, by: 'a' }] };
     expect(isValidGipfelSnapshot(snap)).toBe(true);
     expect(isValidGipfelSnapshot({ ...snap, mech: [{ switchId: 'zz', t: 1, press: true, by: 'a' }] })).toBe(false);
+    // Kurse ohne Mechanik schicken eine leere Liste mit: Nachzügler müssen den Stand trotzdem annehmen.
+    expect(isValidGipfelSnapshot({ ...snap, courseId: 'muehlental', mech: [] })).toBe(true);
+    expect(isValidGipfelSnapshot({ ...snap, courseId: 'muehlental' })).toBe(false);
     expect(isValidGipfelSnapshot({ ...snap, courseId: 'wiesenpfad' })).toBe(false);
   });
 });
