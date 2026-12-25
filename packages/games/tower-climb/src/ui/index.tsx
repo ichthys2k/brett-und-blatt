@@ -5,6 +5,8 @@ import {
   CAMP_EVERY,
   FLOOR,
   isPaused,
+  LAKE_CREST,
+  LAKE_STEP,
   learningReport,
   MAX_PAUSES,
   MAX_SURGES,
@@ -123,10 +125,11 @@ function FloodScene({ view, events, big, record }: { view: TowerState; events: G
 // ------------------------------------------------------------------ Wettklettern
 
 function ClimbScene({ view, seatNames, me, big }: { view: TowerState; seatNames: string[]; me: SeatId | null; big: boolean }) {
-  const climb = view.climb!;
+  const summit = view.climb?.summit ?? LAKE_CREST;
   const climbers = view.climbers.filter((c) => c.plays);
-  const camps = Array.from({ length: Math.floor(climb.summit / CAMP_EVERY) }, (_, i) => (i + 1) * CAMP_EVERY).filter((c) => c < climb.summit);
-  const pct = (h: number) => `${(h / climb.summit) * 92 + 2}%`;
+  const camps = view.climb ? Array.from({ length: Math.floor(summit / CAMP_EVERY) }, (_, i) => (i + 1) * CAMP_EVERY).filter((c) => c < summit) : [];
+  const pct = (h: number) => `${(h / summit) * 92 + 2}%`;
+  const water = view.lake ? view.lake.water / FLOOR : null;
   const ranked = rankClimbers(view);
   return (
     <div className="tc-scene tc-climb" data-big={big || undefined}>
@@ -138,8 +141,8 @@ function ClimbScene({ view, seatNames, me, big }: { view: TowerState; seatNames:
             <span className="tc-camp-label">{camp}</span>
           </div>
         ))}
-        <div className="tc-summit" style={{ bottom: pct(climb.summit) }}>
-          <span>⛳ {climb.summit}</span>
+        <div className="tc-summit" style={{ bottom: pct(summit) }}>
+          <span>{view.lake ? 'Dammkrone' : `⛳ ${summit}`}</span>
         </div>
         <div className="tc-lanes" style={{ gridTemplateColumns: `repeat(${climbers.length}, 1fr)` }}>
           {climbers.map((c) => (
@@ -147,6 +150,7 @@ function ClimbScene({ view, seatNames, me, big }: { view: TowerState; seatNames:
               <span className="tc-rope" style={{ height: pct(c.height) }} />
               <span
                 className="tc-climber"
+                data-out={c.out !== undefined || undefined}
                 data-fell={c.falls > 0 && c.last?.ok === false && !c.last.led ? true : undefined}
                 style={{ bottom: pct(c.height), '--tc-seat': seatColor(c.seat) } as CSSProperties}
                 title={`${seatNames[c.seat] ?? `Platz ${c.seat + 1}`}: ${c.height}`}
@@ -154,8 +158,13 @@ function ClimbScene({ view, seatNames, me, big }: { view: TowerState; seatNames:
                 {initials(seatNames[c.seat], c.seat)}
               </span>
             </div>
-          ))}
+ ))}
         </div>
+        {water !== null && water > 0 && (
+          <div className="tc-water" style={{ height: pct(water) }} data-paused={isPaused(view) || undefined}>
+            <div className="tc-water-crest" />
+          </div>
+        )}
       </div>
       <ol className="tc-leaders" aria-label="Die ersten fünf">
         {ranked.slice(0, 5).map((c, i) => (
@@ -167,8 +176,8 @@ function ClimbScene({ view, seatNames, me, big }: { view: TowerState; seatNames:
         ))}
       </ol>
       <div className="tc-gauge" role="status">
-        <strong>{clock(ticksLeft(view))}</strong>
-        <span>Zeit</span>
+        <strong>{water === null ? clock(ticksLeft(view)) : Math.max(0, water).toFixed(1).replace('.', ',')}</strong>
+        <span>{water === null ? 'Zeit' : 'Wasser (Stockwerke)'}</span>
       </div>
     </div>
   );
@@ -200,7 +209,7 @@ export function Controls({ view, me, moves, onMove }: { view: TowerState; me: Cl
   const speech = useSpokenParts(speechParts, asking ? `q:${asking.id}` : answered ? `a:${me.asked}:${answered.ok}` : 'none');
   const speakingOption = asking ? optionOfPart(speech.part) : null;
   const revealKind = answered ? answerPartKind(speech.part, answered.ok, false) : null;
-  const reward = view.flood ? (s: Stage) => `+${s} ${s === 1 ? 'Stein' : 'Steine'}` : (s: Stage) => `+${s} ${s === 1 ? 'Stockwerk' : 'Stockwerke'}`;
+  const reward = view.flood ? (s: Stage) => `+${s} ${s === 1 ? 'Stein' : 'Steine'}` : view.lake ? (s: Stage) => `+${String(s * LAKE_STEP).replace('.', ',')} Stockwerke` : (s: Stage) => `+${s} ${s === 1 ? 'Stockwerk' : 'Stockwerke'}`;
   return (
     <div className="tc-controls" ref={root}>
       {me.last && me.phase === 'pick' && (
@@ -208,6 +217,8 @@ export function Controls({ view, me, moves, onMove }: { view: TowerState; me: Cl
           {me.last.ok ? `✔ Richtig! ${reward(me.last.stage)}` : me.last.led ? <>Die Leitung hat aufgelöst. Richtig war: {math(me.last.correct)}</> : <>✘ Leider falsch{view.climb ? ' – zurück zum Lager' : ''}. Richtig war: {math(me.last.correct)}</>}
         </p>
       )}
+      {me.out !== undefined && <p className="tc-wait" role="status">Das Wasser hat dich erreicht. Du schaust jetzt zu.</p>}
+      {me.safe !== undefined && <p className="tc-wait" role="status">Geschafft, du bist auf der Dammkrone!</p>}
       {blocked && <p className="tc-wait">Kurz verschnaufen …</p>}
       {!blocked && me.phase === 'pick' && picks.length > 0 && (
         <div className="tc-stages" role="group" aria-label="Stufe wählen">
@@ -265,7 +276,7 @@ export function Controls({ view, me, moves, onMove }: { view: TowerState; me: Cl
 }
 
 function HostPanel({ view, moves, onMove }: { view: TowerState; moves: TowerMove[]; onMove: (m: TowerMove) => void }) {
-  const flood = view.flood;
+  const flood = view.flood ?? view.lake;
   if (!flood) return null;
   const pause = moves.find((m) => m.type === 'pause');
   const surge = moves.find((m) => m.type === 'surge');
@@ -310,7 +321,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, display, i
 
   const scene = (big: boolean) =>
     view.flood ? <FloodScene view={view} events={events} big={big} record={record} /> : <ClimbScene view={view} seatNames={seatNames} me={typeof viewer === 'number' ? viewer : null} big={big} />;
-  const title = view.flood ? '🌊 Turmbau – Hochwasser' : '🧗 Turmbau – Wettklettern';
+  const title = view.flood ? '🌊 Turmbau – Hochwasser' : view.lake ? 'Turmbau – Stausee' : '🧗 Turmbau – Wettklettern';
 
   return (
     <div className="tc-root" data-mode={view.mode} data-wall={wallOnly || undefined}>
@@ -329,7 +340,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, display, i
         {scene(wallOnly)}
         {!wallOnly && me && <Controls view={view} me={me} moves={legalMoves} onMove={onMove} />}
       </div>
-      {isHost && view.flood && !over && <HostPanel view={view} moves={legalMoves} onMove={onMove} />}
+      {isHost && (view.flood || view.lake) && !over && <HostPanel view={view} moves={legalMoves} onMove={onMove} />}
       {wall && (
         <RoundWall title={title} link={invite?.link} onClose={() => setWall(false)}>
           <div className="tc-wallscene">
@@ -355,6 +366,8 @@ export const gameUi: GameUi<TowerState, TowerMove> = {
     const c = view.climbers[seat];
     if (!c) return null;
     if (!c.plays) return 'leitet';
+    if (view.lake && c.out !== undefined) return 'nass';
+    if (view.lake && c.safe !== undefined) return 'gerettet';
     return view.flood ? `${c.stones} Steine` : `${c.height} hoch${c.falls ? ` · ${c.falls}× gestürzt` : ''}`;
   },
   sounds: {
@@ -368,6 +381,9 @@ export const gameUi: GameUi<TowerState, TowerMove> = {
     surge: 'wasser',
     pause: 'ansage-glocke',
     flooded: 'wasser',
+    pumping: 'wasser',
+    drowned: 'wasser',
+    rescued: 'punkte-sammeln',
   },
 };
 
