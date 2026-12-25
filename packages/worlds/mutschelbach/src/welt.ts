@@ -3,7 +3,7 @@ import type { Stimmung, WeltAuftrag, Wesen, Wirkung } from '@brett-und-blatt/wel
 import { Bau } from './bau';
 import { brueckenHoehe, standHoehe } from './bruecke';
 import { Kollision } from './kollision';
-import { raeumeRathausSaal } from './rathaus';
+import { freieRathausTueren, raeumeRathausSaal } from './rathaus';
 import { geschuetzterGrund, stelleAuf, type AltZelle } from './grund';
 import { MAX_STEIGUNG, type Relief } from './relief';
 import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
@@ -199,7 +199,9 @@ let erzeugt: { seed: number | string; radius: number; welt: Welt } | null = null
 export function holeSpielWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   if (erzeugt?.seed !== seed || erzeugt.radius !== radius) erzeugt = { seed, radius, welt: buildWelt(seed, radius) };
   const w = erzeugt.welt;
-  return mitWegweisern(bearbeiter ? bearbeiter(w) : w);
+  const offen = freieRathausTueren(bearbeiter ? bearbeiter(w) : w);
+  // Kollision und Gehen aus den verbliebenen Blöcken.
+  return mitWegweisern(mitBlockern(offen, offen.blocker));
 }
 
 /** Wegweiser erst nach dem Editor: Sie weichen Gebautem aus. Die Pfosten sind fest. */

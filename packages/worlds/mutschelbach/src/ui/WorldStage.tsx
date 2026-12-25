@@ -122,7 +122,7 @@ import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
 import { BOOT_SITZ_Y, amBoot, bootsLage, bootsRunde, bootsSchritt, imBoot, type BootsRunde, type Fahrt } from '../boot';
-import { imRathausSaal, RATHAUS_DECKE } from '../rathaus';
+import { imRathausSaal, RATHAUS_DECKE, rathausDeckeCollider } from '../rathaus';
 import { RathausInnen } from './RathausInnen';
 import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, gasthofAn, type Gasthof, type GastForm } from '../gasthof';
 import { STEMPEL_ABSCHNITT, STEMPEL_LAENDER, STEMPEL_WELT, alleStempel, stempelAn, stempelBuch, stempelStellen, stempelZahl, type Stempelstelle } from '../stempel';
@@ -722,6 +722,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         ...dachColliders([...welt.teile, ...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? []), ...(muehlenBau?.teile ?? [])]),
         ...dingColliders([...welt.teile, ...pfosten([...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])])], [...welt.blocker, ...biome.blocker]),
         ...aufbautenColliders(welt),
+        rathausDeckeCollider(),
       ]),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',

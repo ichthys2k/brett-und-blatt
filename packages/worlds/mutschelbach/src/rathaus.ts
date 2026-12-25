@@ -4,8 +4,9 @@
  * in den Saal. Die Kenney-Teile liegen in der Welt, die Regale und der Teppich sind einfache farbige Kästen, die die Bühne
  * zeichnet. Rein, ohne three und DOM.
  */
+import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 import { platte, type Bau } from './bau';
-import { CELL } from './spec';
+import { CELL, type Blocker, type WeltTeil } from './spec';
 
 const TOWN = 'fantasy-town-kit';
 
@@ -110,6 +111,27 @@ export function rathausMoebel(): Kasten[] {
   out.push({ x: -19.4, y: 0.095, z: 0, sx: 5.6, sy: 0.02, sz: 2.2, farbe: '#9c3b34' });
   for (const [x, z] of TISCHE) out.push({ x, y: 0.095, z, sx: 2.8, sy: 0.02, sz: 2.8, farbe: '#3d5a80' });
   return out;
+}
+
+/** Marktstand des Markts, der genau vor einer der Rathaustüren steht. */
+const vorDerTuer = (from: string, x: number, z: number): boolean => from.startsWith('markt') && Math.abs(x + 9) < 0.1 && RATHAUS_TUEREN.some((t) => Math.abs(z - t) < 0.1);
+
+/**
+ * Räumt die zwei Marktstände vor den Türen aus der gespielten Welt. Erst hier und nicht im Bauplan, damit ihre Kennungen
+ * bleiben: Ein auf der gemeinsamen Baustelle umgesetzter Stand steht woanders und bleibt stehen.
+ */
+export function freieRathausTueren<W extends { teile: readonly WeltTeil[]; blocker: readonly Blocker[] }>(w: W): W {
+  return {
+    ...w,
+    teile: w.teile.filter((t) => !vorDerTuer(t.from, t.pos[0]!, t.pos[2]!)),
+    blocker: w.blocker.filter((b) => !vorDerTuer(b.from, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)),
+  };
+}
+
+/** Die Saaldecke als fester Körper, damit niemand beim Klettern durch sie in den Dachraum gerät. */
+export function rathausDeckeCollider(): WorldStaticColliderSpec {
+  const s = RATHAUS_SAAL;
+  return { kind: 'cuboid', id: 'rathaus-decke', position: [(s.x0 + s.x1) / 2, RATHAUS_DECKE + 0.15, 0], half: [(s.x1 - s.x0) / 2, 0.15, (s.z1 - s.z0) / 2] };
 }
 
 /** Räumt Straßenschmuck aus dem Saal (er lag früher unsichtbar im massiven Rathaus). */
