@@ -132,12 +132,14 @@ export {
   playlistTracks,
   variantPlaylist,
   lobbyTracks,
+  placeTracks,
   LOBBY_PLAYLIST,
   inPlaylist,
   type MusicPrefs,
   type MusicTrack,
   type Playlist,
 } from './audio/music';
+export * from './audio/ambience';
 export { DIE_ROLL_MS, Die3D, useRollCounter, type Die3DProps } from './dice/Die3D';
 export { WordInput, type WordInputProps } from './words/WordInput';
 export { ScorePop, useEventCounter, useLatestEvent, type ScorePopProps } from './effects/ScorePop';

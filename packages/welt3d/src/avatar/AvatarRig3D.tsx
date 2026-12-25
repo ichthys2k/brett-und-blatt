@@ -29,6 +29,7 @@ import {
   type PetFollowState,
 } from '../light/anim';
 import type { MotionClipState } from '../light/motionClips';
+import { createParaglider, type Paraglider } from './paraglider';
 import type { Vec3 } from '../light/types';
 import { prefersReducedMotion } from '../camera/WorldCameraRig';
 import {
@@ -88,6 +89,8 @@ export interface AvatarRigRuntimeOptions {
 }
 
 export interface AvatarRigRuntime {
+  /** Gleitschirm über der Figur; entsteht beim ersten Gleiten. */
+  paraglider?: Paraglider;
   person: Figure3d;
   pet: Figure3d | null;
   personGroup: Group;
@@ -245,6 +248,14 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
     dtMs,
   );
 
+  // Schirm über allen, die gleiten (auch Mitspieler, von denen nur der Clip bekannt ist); beim Fliegen in Aufwinden nicht.
+  const offen = runtime.personAnim.clip === 'gleiten' && pose.motion?.glide?.mode !== 'fly';
+  if (offen && !runtime.paraglider) {
+    runtime.paraglider = createParaglider();
+    runtime.personGroup.add(runtime.paraglider.group);
+  }
+  runtime.paraglider?.update(offen, safeDt);
+
   const personMix = figureAnimToMix(runtime.personAnim);
   runtime.person.pose(personMix.clipId, personMix.ms, {
     ...(personMix.from ? { from: personMix.from } : {}),
@@ -296,6 +307,7 @@ export function setAvatarRigFade(runtime: AvatarRigRuntime, fade: number): void 
 
 export function disposeAvatarRigRuntime(runtime: AvatarRigRuntime): void {
   runtime.heldBlock.dispose();
+  runtime.paraglider?.dispose();
   for (const mat of runtime.clonedMaterials) mat.dispose();
   runtime.person.dispose();
   runtime.personGroup.clear();
