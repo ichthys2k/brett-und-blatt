@@ -1,6 +1,6 @@
 import { Rng } from '@brett-und-blatt/engine';
 import type { KitId } from './bau/saetze';
-import { ZONE, erect, settle, type Building, type SitePlan } from './bau/orte';
+import { ZONE, erect, settle, type Building, type Ladder, type SitePlan } from './bau/orte';
 import { covers, cutPart, topAt, type Part } from './bau/teile';
 import { nearPath, reliefOf, sampleField } from './relief';
 import { DOWNHILL_MAX, BODY_HEIGHT, FIGURE_RADIUS, MAX_SLOPE, PATH_FACTOR, PATH_HALF, SLOPE_SPAN, STEP_HEIGHT, UPHILL, UPHILL_STEEP, modeTune, type ModeId, type Section } from './tuning';
@@ -446,6 +446,9 @@ export function easeOut(map: MapSpec, x: number, z: number, y: number, most: num
   }
   return null;
 }
+
+/** Leitern der Bauten um den Punkt. */
+export const laddersNear = (map: MapSpec, x: number, z: number): readonly Ladder[] => buildingsNear(map, x, z).flatMap((b) => b.ladders ?? []);
 
 /** Erster Treffer der Strecke auf ein Bauteil (Anteil 0..1) oder `null`; `grow` ist der Radius dessen, was da fliegt. */
 export function firstPart(map: MapSpec, ax: number, ay: number, az: number, bx: number, by: number, bz: number, grow = 0): number | null {

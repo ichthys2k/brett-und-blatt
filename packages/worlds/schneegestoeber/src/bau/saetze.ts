@@ -51,6 +51,8 @@ export interface Kit {
   mods?: readonly Rect[];
   parts: readonly KitPart[];
   trims: readonly (Trim & { mod?: number })[];
+  /** Leitern: Punkt an der Wand, Richtung von ihr weg, unten und oben. */
+  ladders?: readonly { x: number; z: number; out: Rise; y0: number; y1: number; mod?: number }[];
   /** Plätze für Funde. */
   loot: readonly KitSpot[];
   /** Türen: Mitte der Schwelle an der Außenwand und Richtung nach draußen; dort setzt `orte.ts` eine Rampe an. */
@@ -89,6 +91,18 @@ function roof(along: 'x' | 'z', hw: number, hd: number, y: number, rise: number,
   return along === 'x'
     ? [ramp(-w, w, -d, 0, lo, y + rise, 1, 'dach', { y0: y, snow: true }), ramp(-w, w, 0, d, lo, y + rise, 3, 'dach', { y0: y, snow: true })]
     : [ramp(-w, 0, -d, d, lo, y + rise, 0, 'dach', { y0: y, snow: true }), ramp(0, w, -d, d, lo, y + rise, 2, 'dach', { y0: y, snow: true })];
+}
+
+/** Holme und Sprossen einer Leiter vor einer Wand (nur Bild). */
+function rungs(x: number, z: number, out: Rise, y0: number, y1: number): Trim[] {
+  const [nx, nz] = [out === 0 ? 1 : out === 2 ? -1 : 0, out === 1 ? 1 : out === 3 ? -1 : 0];
+  const [tx, tz] = [-nz, nx];
+  const at = (side: number, y: number): [number, number, number] => [x + nx * 0.14 + tx * side, y, z + nz * 0.14 + tz * side];
+  const steps = Math.floor((y1 - y0) / 0.4);
+  return [
+    bar(at(-0.3, y0), at(-0.3, y1 + 0.3), 0.09, 'holz'), bar(at(0.3, y0), at(0.3, y1 + 0.3), 0.09, 'holz'),
+    ...Array.from({ length: steps }, (_, i) => bar(at(-0.3, y0 + 0.4 * (i + 1)), at(0.3, y0 + 0.4 * (i + 1)), 0.07, 'holz')),
+  ];
 }
 
 const slab = (hw: number, hd: number): KitPart => box(-hw, hw, -hd, hd, -0.2, 0, 'boden');
@@ -173,8 +187,9 @@ function scheune(): Kit {
       // Offene Torflügel mit Andreaskreuz.
       ...[-1, 1].flatMap((s) => [bar([s * 1.8, 0.1, hd + 0.08], [s * 3.4, 2.5, hd + 0.08], 0.12, 'weiss'), bar([s * 3.4, 0.1, hd + 0.08], [s * 1.8, 2.5, hd + 0.08], 0.12, 'weiss'), bar([s * 3.45, 0, hd + 0.08], [s * 3.45, 2.6, hd + 0.08], 0.12, 'weiss'), bar([s * 1.8, 2.55, hd + 0.08], [s * 3.5, 2.55, hd + 0.08], 0.12, 'weiss')]),
       ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => bar([sx * hw, 0, sz * hd], [sx * hw, h, sz * hd], 0.2, 'weiss'))),
-      ...lamp(0, 2.5, -3.4), ...lamp(0, 4.6, 2),
+      ...lamp(0, 2.5, -3.4), ...lamp(0, 4.6, 2), ...rungs(0.9, -0.8, 1, 0, 2.9),
     ],
+    ladders: [{ x: 0.9, z: -0.8, out: 1, y0: 0, y1: 2.9 }],
     loot: [{ x: 1.2, z: -4.6, y: 0 }, { x: 0, z: 4.6, y: 0 }, { x: 3, z: -4.4, y: 2.9 }, { x: -2.6, z: -5, y: 2.9 }],
     doors: [{ x: 0, z: hd, out: 1, w: 3.4 }, { x: 0, z: -hd, out: 3, w: 3.4 }],
   };
@@ -280,7 +295,10 @@ function turm(): Kit {
       ...frame('x', hw, door, 0, 'dunkel'), ...[0, 1, 2].flatMap((f) => lamp(0, f * STOREY + 2.5, 0)),
       ...[3, 6, 9].flatMap((y) => [-1, 1].flatMap((s) => [bar([-hw, y, s * hw], [hw, y, s * hw], 0.22, 'putz'), bar([s * hw, y, -hw], [s * hw, y, hw], 0.22, 'putz')])),
       bar([2.9, 9, -2.9], [2.9, 13.5, -2.9], 0.12, 'dunkel'), bar([2.9, 13.2, -2.85], [2.9, 13.2, -1.2], 0.5, 'rot'),
+      // Leiter an der Rückwand bis über die Brüstung.
+      ...rungs(1.7, -hw, 3, -0.6, 3 * STOREY + 0.9),
     ],
+    ladders: [{ x: 1.7, z: -hw, out: 3, y0: -3, y1: 3 * STOREY + 0.9 }],
     loot: [{ x: 0.4, z: 0.4, y: 0 }, { x: -1.6, z: -2.2, y: STOREY }, { x: 0.6, z: 0.6, y: 2 * STOREY }, { x: 1.4, z: -1.4, y: 3 * STOREY }, { x: 1.2, z: 1.6, y: 3 * STOREY }],
     doors: [{ x: 0, z: hw, out: 1, w: 1.6 }],
   };

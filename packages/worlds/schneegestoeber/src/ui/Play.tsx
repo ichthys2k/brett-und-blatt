@@ -166,6 +166,7 @@ export function Play(p: PlayProps) {
   const act = useCallback(
     (action: ActionId) => {
       if (action === HUD_ACTIONS.use) controller.use();
+      else if (action === HUD_ACTIONS.catch) controller.catchBall();
       else if (action === HUD_ACTIONS.pack) controller.togglePack();
       else if (action === HUD_ACTIONS.ping) controller.ping();
       else if (action === HUD_ACTIONS.slot) controller.useSlot(controller.cursor);
@@ -228,7 +229,9 @@ export function Play(p: PlayProps) {
     .sort((a, b) => (a.action ? LEGEND.indexOf(a.action) : -1) - (b.action ? LEGEND.indexOf(b.action) : -1))
     .slice(0, KEY_LEGEND_MAX)
     .map((e) => (driving && e.action === null && e.verb === 'Laufen' ? { ...e, verb: 'Lenken' } : e))
-    .map((e) => (e.action === HUD_ACTIONS.slot ? { ...e, key: `LB/RB, ${e.key}` } : e));
+    .map((e) => (e.action === HUD_ACTIONS.slot ? { ...e, key: `LB, ${e.key}` } : e));
+  // Der Hechtsprung liegt wie in der Lobby auf X (Tastatur und Controller) und hat keine eigene Aktion im HUD.
+  if (!flying && !driving && me?.state === 'up' && (device === 'keyboard' || device === 'mouse' || device === 'gamepad')) legend.splice(2, 0, { action: null, key: 'X', verb: 'Hecht' });
 
   const sections: WorldMenuSection[] = [
     { id: 'view', title: 'Ansicht', items: [...fullscreen, { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={p.vr} className="bub-game-button" onError={(m) => push(m, 'warning')} /> }, ...(vrReady ? vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, noView: true }) : []), { id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }, { id: 'map', label: 'Große Karte', onSelect: () => setMapOpen(true) }] },

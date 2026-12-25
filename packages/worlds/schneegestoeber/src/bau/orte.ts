@@ -14,6 +14,16 @@ export interface SitePlan {
   fixed?: readonly { kit: KitId; x: number; z: number; turn?: number }[];
 }
 
+/** Leiter an einer Wand: Punkt an der Wand, Richtung von ihr weg, unten und oben (Füße). */
+export interface Ladder {
+  x: number;
+  z: number;
+  nx: number;
+  nz: number;
+  y0: number;
+  y1: number;
+}
+
 /** Fertig gesetztes Bauwerk in Kartenkoordinaten. */
 export interface Building {
   /** Bausatz; `kenney` = fest gesetzte Teile aus dem Kenney-Baukasten (`kenney.ts`). */
@@ -25,6 +35,7 @@ export interface Building {
   turn: number;
   parts: readonly Part[];
   trims: readonly Trim[];
+  ladders?: readonly Ladder[];
   /** Hülle aller Bauteile. */
   x0: number;
   x1: number;
@@ -96,6 +107,12 @@ export function erect(kit: KitId, place: string, x: number, z: number, turn: num
     return [x + tx, level + py, z + tz];
   };
   const trims = def.trims.map((t): Trim => ({ a: point(t.a, levelOf(t)), b: point(t.b, levelOf(t)), w: t.w, skin: t.skin }));
+  const ladders = def.ladders?.map((l): Ladder => {
+    const [lx, lz] = turned(l.x, l.z, turn);
+    const [nx, nz] = turned(l.out === 0 ? 1 : l.out === 2 ? -1 : 0, l.out === 1 ? 1 : l.out === 3 ? -1 : 0, turn);
+    const level = levelOf(l);
+    return { x: x + lx, z: z + lz, nx, nz, y0: l.y0 <= 0 ? Math.min(level + l.y0, ground(x + lx + nx * 0.5, z + lz + nz * 0.5) - 0.2) : level + l.y0, y1: level + l.y1 };
+  });
   const loot = def.loot.map((l) => {
     const [tx, tz] = turned(l.x, l.z, turn);
     return { x: x + tx, z: z + tz, y: l.land ? ground(x + tx, z + tz) : levelOf(l) + l.y };
@@ -108,7 +125,7 @@ export function erect(kit: KitId, place: string, x: number, z: number, turn: num
     hull.z1 = Math.max(hull.z1, p.z1);
     hull.y1 = Math.max(hull.y1, p.y1);
   }
-  return { kit, place, x, z, turn, parts, trims, ...hull, loot, fine: def.fine };
+  return { kit, place, x, z, turn, parts, trims, ...(ladders ? { ladders } : {}), ...hull, loot, fine: def.fine };
 }
 
 export interface SiteWorld {
