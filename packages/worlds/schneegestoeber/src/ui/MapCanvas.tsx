@@ -2,6 +2,7 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react
 
 import { reliefPixels } from '../gelaende';
 import { outlines } from '../bau/orte';
+import { PILES } from '../modi';
 import { areaOf, areaSize, boxesOf, buildingsOf, type Area, type MapSpec } from '../map';
 import type { Vec2 } from '../types';
 import type { Controller } from './controller';
@@ -150,6 +151,24 @@ export function drawMap(g: CanvasRenderingContext2D, px: number, { map, store, c
     g.lineWidth = Math.max(2, unit * 1.6);
     g.stroke();
     dot(view.ship.x, view.ship.z, unit * 5, '#d8566b', '#ffffff');
+  }
+  // Schneeballvorrat: die Haufen als weiße Rauten, damit man sie nicht mit Figuren verwechselt.
+  if (view.mode === 'vorrat') {
+    for (const p of PILES) {
+      const [cx, cy] = at(p.x, p.z);
+      const r = unit * 4.5;
+      g.beginPath();
+      g.moveTo(cx, cy - r);
+      g.lineTo(cx + r, cy);
+      g.lineTo(cx, cy + r);
+      g.lineTo(cx - r, cy);
+      g.closePath();
+      g.fillStyle = '#ffffff';
+      g.fill();
+      g.strokeStyle = '#1f6fd0';
+      g.lineWidth = Math.max(1.5, unit * 1.3);
+      g.stroke();
+    }
   }
   // Mit einer Mütze im Beutel leuchtet das nächste Lagerfeuer groß.
   const goal = returnMarks(view, store.me)[0];

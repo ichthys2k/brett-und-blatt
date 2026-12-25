@@ -20,6 +20,8 @@ export interface Ring {
 export const CATCH_CUE = 0.6;
 
 export function ringOf(view: SquadView, me: Figure): Ring | null {
+  // Einfrieren und Auftauen: keine Frist, also auch kein Ring ohne Hilfe.
+  if (me.state === 'snowed' && view.mode === 'frost' && !me.thaw) return null;
   if (me.state === 'snowed') return me.thaw ? { share: me.thaw.t / T.THAW_SECONDS, tone: 'good', word: 'Du taust auf' } : { share: me.snowT / (view.arena ? T.ARENA_BACK_SECONDS : T.SNOWED_SECONDS), tone: 'cold', word: `${Math.ceil(me.snowT)} s` };
   if (me.state !== 'up') return null;
   if (me.dazeT > 0) return { share: me.dazeT / T.DAZE_SECONDS, tone: 'plain', word: 'Hoppla!' };
@@ -30,7 +32,7 @@ export function ringOf(view: SquadView, me: Figure): Ring | null {
   const slot = me.using ? me.bar[me.using.slot] : null;
   const warm = slot && slot.type in WARM_ITEMS ? WARM_ITEMS[slot.type as keyof typeof WARM_ITEMS] : null;
   if (me.using && warm) return { share: me.using.t / warm.rest, tone: 'good', word: 'Aufwärmen' };
-  if (me.packT > 0) return { share: me.packT / T.packSeconds(view.mode), tone: 'plain', word: 'Formen' };
+  if (me.packT > 0) return { share: me.packT / T.packSeconds(view.mode), tone: 'plain', word: view.mode === 'vorrat' ? 'Auffüllen' : 'Formen' };
   if (guarded(me)) return { share: me.guardT! / T.ARENA_GUARD_SECONDS, tone: 'good', word: 'Geschützt' };
   return null;
 }

@@ -2,6 +2,7 @@ import { WorldInputManager, type XRSessionLike } from '@brett-und-blatt/welt3d';
 import type { WorldInputSample } from '@brett-und-blatt/welt3d/light';
 
 import { inward } from '../arena';
+import { mayThaw } from '../modi';
 import { sledInReach, sledOf } from '../schlitten';
 import { canReach, gliderFrom, launcherOf, noThrow } from '../sim';
 import type { Held, OneShot } from '../net';
@@ -83,6 +84,8 @@ export class Controller {
   private lookT = 0;
   /** Zustand der eigenen Figur im letzten Bild (Arena: beim Aufstehen dreht sich der Blick zur Mitte). */
   private was: Figure['state'] | null = null;
+  /** Durchgang im letzten Bild (Einfrieren und Auftauen). */
+  private wasRound = 0;
 
   constructor(private readonly store: ClientStore) {
     this.manager = new WorldInputManager({
@@ -128,17 +131,20 @@ export class Controller {
     if (look === undefined) this.followSled(-input.lookYaw, dt);
     this.yaw = look ?? -input.lookYaw + this.turn;
     const self = this.mine;
-    if (self && view.arena && self.state === 'up' && this.was !== 'up') {
+    const durchgang = view.arena?.freeze?.round ?? 0;
+    if (self && view.arena && self.state === 'up' && (this.was !== 'up' || durchgang !== this.wasRound)) {
       // Start und Rückkehr in der Arena: Blick zur Mitte statt in die Felswand.
       const off = inward(self) - this.yaw;
       this.turn += off;
       this.yaw += off;
     }
     this.was = self?.state ?? null;
+    this.wasRound = durchgang;
     this.pitch = headset ? 0 : Math.max(LOOK_DOWN, Math.min(LOOK_UP, lookPitch));
     const [mx, mz] = input.move;
     const f = forwardOf(this.yaw);
-    this.move = Math.hypot(mx, mz) >= 0.05 ? { x: Math.cos(this.yaw) * mx + f.x * mz, z: Math.sin(this.yaw) * mx + f.z * mz } : null;
+    // In der Pause zwischen zwei Durchgängen steht alles.
+    this.move = !view.arena?.freeze?.pause && Math.hypot(mx, mz) >= 0.05 ? { x: Math.cos(this.yaw) * mx + f.x * mz, z: Math.sin(this.yaw) * mx + f.z * mz } : null;
     const me = this.mine;
     if (!me) return;
     // Mit der Brille liegt am Griff links das Zeigen: Dort und am Finger rennt, wer den Stick ganz drückt.
@@ -270,8 +276,8 @@ export class Controller {
   /** Wobei die Figur hier helfen kann: ein Mitglied auftauen oder eine Mütze einlösen. */
   helpAt(me: Figure): 'thaw' | 'redeem' | null {
     const view = this.store.view;
-    // In der Arena kommt jede Figur von selbst wieder.
-    if (!view || view.arena || me.state !== 'up' || me.sled >= 0) return null;
+    // In Arena und Schneeballvorrat kommt jede Figur von selbst wieder.
+    if (!view || !mayThaw(view.mode) || me.state !== 'up' || me.sled >= 0) return null;
     const near = (p: Vec2, r: number): boolean => (p.x - me.x) ** 2 + (p.z - me.z) ** 2 <= r * r;
     if ([...view.own, ...view.friends].some((m) => m.id !== me.id && m.state === 'snowed' && near(m, T.THAW_REACH))) return 'thaw';
     if (me.caps.length > 0 && view.storm.step < T.modeTune(view.mode).returnSteps && view.map.campfires.some((c) => near(c, T.REDEEM_REACH))) return 'redeem';
@@ -288,6 +294,10 @@ export class Controller {
 
   togglePack(): void {
     const me = this.mine;
+    if (this.store.view?.mode === 'vorrat') {
+      this.store.hooks.note({ text: 'Schneebälle gibt es nur an den Schneehaufen.', tone: 'info' });
+      return;
+    }
     this.packing = !this.packing && me?.state === 'up' && !this.store.driving() && me.balls < T.BAG_MAX;
   }
 

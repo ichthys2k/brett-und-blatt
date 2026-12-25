@@ -1,3 +1,4 @@
+import type { FreezeState } from './frost';
 import type { CharacterMotionState } from '@brett-und-blatt/physik3d/character';
 import type { RngState } from '@brett-und-blatt/engine';
 import type { Area, Box, MapSpec } from './map';
@@ -274,6 +275,8 @@ export interface RoundState {
   mode: ModeId;
   /** Gemeinsam gegen Bots: Die ersten so vielen Squads sind ein Team. Sonst 0. */
   allies: number;
+  /** Nur „Einfrieren und Auftauen“: Stand der Durchgänge. */
+  freeze?: FreezeState;
   botLevel: BotLevelId;
   tick: number;
   phase: Phase;

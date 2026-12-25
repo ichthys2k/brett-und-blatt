@@ -5,7 +5,7 @@ export const meta: WorldInfo = {
   id: 'schneegestoeber',
   name: 'Schneegestöber',
   description:
-    'Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen und dem Sturm ausweichen: Allein, zu zweit oder zu viert in einer verschneiten Berglandschaft nach echten Höhendaten der Schwäbischen Alb. Wer keine Wärme mehr hat, ist eingeschneit und kann aufgetaut werden. In der „Arena“ gibt es kurze Schneeballschlachten zwischen Burg und Häusern.',
+    'Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen und dem Sturm ausweichen: Allein, zu zweit oder zu viert in einer verschneiten Berglandschaft nach echten Höhendaten der Schwäbischen Alb. Wer keine Wärme mehr hat, ist eingeschneit und kann aufgetaut werden. Im kleinen Schneekessel gibt es dazu kurze Schneeballschlachten: „Arena“, „Einfrieren und Auftauen“ und „Schneeballvorrat“.',
   genre: 'adventure',
   players: { min: 1, max: 32 },
   cameras: ['third'],
@@ -14,7 +14,9 @@ export const meta: WorldInfo = {
   experiment: true,
   howToPlay: [
     'Ziel: Als letztes Squad noch Wärme haben. Ein Treffer mit dem Schneeball kostet eine Wärmestufe; wer keine mehr hat, ist eingeschneit und wird zum Schneemann. Mitglieder deines Squads tauen dich wieder auf. Niemand wird verletzt.',
-    'Vier Spielarten: „Klassisch“ ist die lange Runde. Die „Kurze Runde“ hat eine kleinere Karte und einen schnelleren Sturm und dauert meist sechs bis neun Minuten. Bei „Gemeinsam gegen Bots“ sind alle am Tisch ein Team gegen Bot-Squads: Ihr seht euch auf der Karte, taut euch auch über Squads hinweg auf und gewinnt zusammen, wenn zuletzt noch jemand von euch dabei ist. Die „Arena“ ist eine Schneeballschlacht im kleinen Schneekessel.',
+    'Sechs Spielarten: „Klassisch“ ist die lange Runde. Die „Kurze Runde“ hat eine kleinere Karte und einen schnelleren Sturm und dauert meist sechs bis neun Minuten. Bei „Gemeinsam gegen Bots“ sind alle am Tisch ein Team gegen Bot-Squads: Ihr seht euch auf der Karte, taut euch auch über Squads hinweg auf und gewinnt zusammen, wenn zuletzt noch jemand von euch dabei ist. Die „Arena“, „Einfrieren und Auftauen“ und „Schneeballvorrat“ spielen im kleinen Schneekessel, ohne Luftschiff und Sturm.',
+    'Einfrieren und Auftauen: zwei Teams. Wer eingeschneit ist, bleibt es, bis jemand aus dem Team auftaut. Sind alle eines Teams eingeschneit oder ist die Zeit um (dann gewinnt das Team, in dem mehr noch warm sind), ist der Durchgang entschieden. Drei Durchgänge gewinnen.',
+    'Schneeballvorrat: Ein Treffer schneit ein. Du trägst höchstens drei Bälle und füllst nur an den Schneehaufen nach. Wer einen Ball fängt, hat den Beutel wieder voll.',
     'Arena: Vier Minuten zwischen Burg, Häusern und Hügeln, jeder für sich oder in zwei Teams, ohne Luftschiff und Sturm. Wer jemanden einschneit, bekommt einen Punkt. Eingeschneite stehen nach ein paar Sekunden an anderer Stelle wieder auf und sind kurz geschützt. Die meisten Punkte gewinnen.',
     'Zu Beginn fliegst du im Luftschiff über die Landschaft. Öffne die Karte, tippe dein Ziel an und springe mit „Absprung“ ab. Im Gleitflug kannst du noch lenken.',
     'Laufen: W A S D oder linker Stick. Umsehen: Maus ziehen, Komma und Punkt, rechter Stick oder mit dem Finger wischen. Das Mausrad holt die Kamera näher, bis du durch die Augen deiner Figur schaust.',

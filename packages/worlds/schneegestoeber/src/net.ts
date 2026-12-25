@@ -9,6 +9,7 @@ import { POSES } from './types';
 import { bytesToText, textToBytes } from './bytes';
 import { botFor, createBots, botInputs, type BotMind } from './bot';
 import { ITEM_TYPES, type ItemType, type Rarity } from './items';
+import { frostSquadSize, isKessel } from './modi';
 import { ARENA_ID, MAP_IDS, mapById, type MapId } from './karten';
 import { GRAUKARTE_1KM, heightAt, type MapSpec } from './map';
 import { SLED_KINDS } from './schlitten';
@@ -56,7 +57,7 @@ export interface RoundSetup {
 export const modeOf = (setup: RoundSetup): T.ModeId => setup.mode ?? 'klassisch';
 
 /** Karte, auf der diese Aufstellung spielt: die Arena hat ihre eigene. */
-export const mapFor = (setup: RoundSetup): MapSpec => mapById(modeOf(setup) === 'arena' ? ARENA_ID : setup.map)!;
+export const mapFor = (setup: RoundSetup): MapSpec => mapById(isKessel(modeOf(setup)) ? ARENA_ID : setup.map)!;
 
 /** Platzzahlen, die eine Karte anbietet. */
 export const slotsOf = (map: MapSpec | undefined): readonly RoundSetup['slots'][] => SLOT_CHOICES.filter((n) => map?.rules?.slots?.includes(n) ?? true);
@@ -79,9 +80,9 @@ export const coopPeople = (map: MapSpec | undefined): number => slotsOf(map).at(
 export function planOf(setup: RoundSetup, people: number): { mode: T.ModeId; squadSize: SquadSize; slots: RoundSetup['slots']; people: number } {
   const mode = modeOf(setup);
   const map = mapFor(setup);
-  if (mode === 'arena') {
+  if (isKessel(mode)) {
     const slots = slotsOf(map).find((n) => n >= setup.slots && n >= people) ?? slotsOf(map).at(-1)!;
-    return { mode, squadSize: setup.squadSize === 1 ? 1 : slots === 8 ? 4 : 8, slots, people: Math.min(people, slots) };
+    return { mode, squadSize: mode === 'frost' ? frostSquadSize(slots) : setup.squadSize === 1 ? 1 : slots === 8 ? 4 : 8, slots, people: Math.min(people, slots) };
   }
   const wanted = fitSlots(map, setup.slots, mode === 'koop' ? T.COOP_SQUAD : setup.squadSize);
   if (mode !== 'koop') return { mode, squadSize: setup.squadSize, slots: wanted, people: Math.min(people, wanted) };
@@ -93,8 +94,8 @@ export function planOf(setup: RoundSetup, people: number): { mode: T.ModeId; squ
 /** Wechselt die Spielart: Die Arena beginnt klein und jeder für sich, danach gilt wieder die übliche Größe. */
 export function withMode(setup: RoundSetup, mode: T.ModeId): RoundSetup {
   if (mode === modeOf(setup)) return setup;
-  if (mode === 'arena') return { ...setup, mode, squadSize: 1, slots: T.ARENA_SLOTS };
-  return modeOf(setup) === 'arena' ? { ...setup, mode, squadSize: DEFAULT_SETUP.squadSize, slots: DEFAULT_SETUP.slots } : { ...setup, mode };
+  if (isKessel(mode)) return { ...setup, mode, squadSize: mode === 'frost' ? 4 : 1, slots: T.ARENA_SLOTS };
+  return isKessel(modeOf(setup)) ? { ...setup, mode, squadSize: DEFAULT_SETUP.squadSize, slots: DEFAULT_SETUP.slots } : { ...setup, mode };
 }
 
 export const DEFAULT_SETUP: RoundSetup = { squadSize: 1, botLevel: 'mittel', slots: 16, map: 'uracher-kessel' };
@@ -460,7 +461,7 @@ export class RoundHost {
     const people = roster.slice(0, plan.people).map((r) => r.id);
     // In der Arena verteilen sich die Menschen abwechselnd auf beide Teams, sonst füllen sie die Squads nacheinander.
     const half = plan.slots / 2;
-    const players = plan.mode === 'arena' && plan.squadSize > 1 ? Array.from({ length: plan.slots }, (_, i) => people[(i % half) * 2 + Math.floor(i / half)] ?? '') : people;
+    const players = isKessel(plan.mode) && plan.squadSize > 1 ? Array.from({ length: plan.slots }, (_, i) => people[(i % half) * 2 + Math.floor(i / half)] ?? '') : people;
     return new RoundHost(createRound({ seed, mode: plan.mode, squadSize: plan.squadSize, botLevel: setup.botLevel, slots: plan.slots, map: mapFor(setup), players }));
   }
 
@@ -485,7 +486,7 @@ export class RoundHost {
       const open = this.state.figures.filter((f) => !f.by && f.state !== 'out' && (this.state.allies === 0 || f.squad < this.state.allies));
       // In der Arena kommt das Team mit weniger Menschen zuerst dran.
       const crew = (squad: number): number => this.state.figures.filter((f) => f.squad === squad && f.by).length;
-      const free = this.state.mode === 'arena' ? open.sort((a, b) => crew(a.squad) - crew(b.squad) || a.id - b.id)[0] : open[0];
+      const free = isKessel(this.state.mode) ? open.sort((a, b) => crew(a.squad) - crew(b.squad) || a.id - b.id)[0] : open[0];
       if (!free) continue;
       free.by = r.id;
       this.bots = this.bots.filter((b) => b.id !== free.id);
@@ -558,7 +559,7 @@ export class RoundHost {
     const s = this.state;
     const present = new Set(s.items.map((i) => i.id));
     const data = {
-      seed: s.seed, map: s.map.id, squadSize: s.squadSize, mode: s.mode, allies: s.allies, botLevel: s.botLevel, slots: s.figures.length,
+      seed: s.seed, map: s.map.id, squadSize: s.squadSize, mode: s.mode, allies: s.allies, freeze: s.freeze, botLevel: s.botLevel, slots: s.figures.length,
       tick: s.tick, phase: s.phase, phaseT: s.phaseT, rng: s.rng, nextId: s.nextId, winner: s.winner,
       ship: s.ship, storm: s.storm, drops: s.drops, walls: s.walls, sleds: s.sleds, squads: s.squads, stats: s.stats,
       figures: s.figures,
@@ -581,7 +582,7 @@ export class RoundHost {
       if (Number.isInteger(data.allies)) s.allies = data.allies as number;
       const initial = new Set(s.items.map((i) => i.id));
       const gone = new Set(data.removed);
-      for (const key of ['tick', 'phase', 'phaseT', 'rng', 'nextId', 'winner', 'ship', 'storm', 'drops', 'walls', 'squads', 'stats', 'figures'] as const) {
+      for (const key of ['tick', 'phase', 'phaseT', 'rng', 'nextId', 'winner', 'ship', 'storm', 'drops', 'walls', 'squads', 'stats', 'figures', 'freeze'] as const) {
         (s as unknown as Record<string, unknown>)[key] = data[key];
       }
       if (Array.isArray(data.sleds)) s.sleds = data.sleds as Sled[];

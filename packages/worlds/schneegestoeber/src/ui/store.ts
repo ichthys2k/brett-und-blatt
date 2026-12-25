@@ -196,7 +196,7 @@ export class ClientStore {
       seen.add(id);
       const a = this.actors.get(id);
       // Zurück an einem Startpunkt der Arena: nicht quer durch die Häuser hinübergleiten.
-      if (!a || Math.hypot(a.x - x, a.z - z) > (a.state === 'snowed' && state === 'up' && view.arena ? 1 : 40)) {
+      if (!a || before?.arena?.freeze?.round !== view.arena?.freeze?.round || Math.hypot(a.x - x, a.z - z) > (a.state === 'snowed' && state === 'up' && view.arena ? 1 : 40)) {
         this.actors.set(id, { id, squad, state, x, y, z, yaw, track: createTrack({ x, y, z, yaw }), vx: 0, vy: 0, vz: 0, duck, own, umbrella, busy, pose, flash: a?.flash ?? 0, throwT: 0, ride: null });
         return;
       }
@@ -335,7 +335,15 @@ export class ClientStore {
         if (!thud) sound('sg-treffer', 0.6);
       }
       // Im Getümmel der Arena zählt nur das eigene Auf und Ab, sonst reißen die Meldungen nicht ab.
-      if (b.arena && f.state !== o.state) {
+      if (b.mode === 'frost' && f.state !== o.state && b.arena?.freeze?.round === a.arena?.freeze?.round) {
+        if (f.state === 'snowed') {
+          note({ text: mine ? 'Du bist eingeschneit. Warte auf Hilfe.' : 'Mitglied eingeschneit!', tone: 'warning' });
+          sound('sg-einschneien', mine ? 0.7 : 0.35);
+        } else if (o.state === 'snowed' && f.state === 'up') {
+          note({ text: mine ? 'Aufgetaut! Weiter geht’s.' : 'Aufgetaut!', tone: 'success' });
+          sound('sg-auftauen', mine || o.thaw?.by === me ? 0.6 : 0.35);
+        }
+      } else if (b.arena && b.mode !== 'frost' && f.state !== o.state) {
         if (mine && f.state === 'snowed') {
           note({ text: 'Du bist eingeschneit.', tone: 'warning' });
           sound('sg-einschneien', 0.7);
@@ -343,7 +351,7 @@ export class ClientStore {
           note({ text: 'Weiter geht’s! Du bist kurz geschützt.', tone: 'success' });
           sound('sg-auftauen', 0.6);
         }
-      } else if (f.state !== o.state) {
+      } else if (b.mode !== 'frost' && f.state !== o.state) {
         if (f.state === 'snowed') {
           note({ text: mine ? 'Du bist eingeschneit.' : 'Mitglied eingeschneit!', tone: 'warning' });
           sound('sg-einschneien', mine ? 0.7 : 0.35);
@@ -370,13 +378,20 @@ export class ClientStore {
         }
         if (f.balls > o.balls) {
           if (caught) {
-            note({ text: 'Gefangen! Ein Ball mehr.', tone: 'success' });
+            note({ text: b.mode === 'vorrat' ? 'Gefangen! Dein Beutel ist wieder voll.' : 'Gefangen! Ein Ball mehr.', tone: 'success' });
             sound('stein-setzen', 0.5);
           } else sound('schritt-schnee', 0.35);
         }
         if (f.caps.length > o.caps.length) note({ text: 'Mütze dabei! Ab zum Lagerfeuer.', tone: 'success' });
       }
     }
+    const [before, after] = [a.arena?.freeze, b.arena?.freeze];
+    // Die Pause beginnt: Der Durchgang ist entschieden.
+    if (after && after.pause > 0 && !before?.pause) {
+      note({ text: after.last < 0 ? 'Unentschieden in diesem Durchgang.' : after.last === b.squad ? 'Der Durchgang geht an euch!' : 'Der Durchgang geht an das andere Team.', tone: after.last === b.squad ? 'success' : 'info' });
+      sound('ansage-glocke', 0.5);
+    }
+    if (before && after && after.round > before.round) sound('los-pfiff', 0.5);
     this.hearOthers(a, b, me);
     if (rubbing(b, me) && !rubbing(a, me)) sound('sg-warmreiben', 0.5);
     this.hearSled(b, was?.sled ?? -1, self);
