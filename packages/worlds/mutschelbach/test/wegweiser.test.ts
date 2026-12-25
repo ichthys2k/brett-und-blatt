@@ -1,3 +1,4 @@
+import { fusswegFest } from '../src/fuehrung';
 import { describe, expect, it } from 'vitest';
 import { BRETT, PFOSTEN, holeSpielWelt, pfostenBei, wegZiele, zeigtAuf } from '../src';
 import { Kollision } from '../src/kollision';
@@ -58,5 +59,18 @@ describe('Ziel am Wegweiser', () => {
     const [x, z] = welt.wegweiser!.find((s) => s.id === 'pfosten-markt-0')!.boden!;
     expect(pfostenBei(welt, x + 1, z)?.id).toBe('markt');
     expect(pfostenBei(welt, x + 6, z)).toBeNull();
+  });
+});
+
+describe('Entfernung auf den Brettern', () => {
+  it('nennt jedes Brett einen Fußweg, der die Häuser mitrechnet', () => {
+    const welt = holeSpielWelt();
+    const bretter = welt.wegweiser!.filter((s) => s.pfeil);
+    expect(bretter.length).toBeGreaterThan(20);
+    for (const s of bretter) expect(s.weit).toMatch(/^\d+ m$|^\d+,\d km$/);
+    const pfosten = welt.wegweiser!.find((s) => s.id === 'wegweiser-markt-viertel-abenteuer')!;
+    const ziel = wegZiele(welt).find((z) => z.id === 'viertel-abenteuer')!;
+    const von = pfosten.boden! as [number, number];
+    expect(fusswegFest(welt, von, [ziel.x, ziel.z])).toBeGreaterThan(Math.hypot(ziel.x - von[0], ziel.z - von[1]) * 1.2);
   });
 });
