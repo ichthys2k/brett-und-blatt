@@ -3,11 +3,16 @@ import type { BufferGeometry } from 'three';
 import { ANT_FIGURES } from './ants';
 import { GeoBuilder, MOVE, TEAM, TEAM_DARK, TEAM_LIGHT, diamondShape, heartShape, polyShape, roundRect, starShape, type Paint, type Vec3 } from './geo';
 import { balduin } from './heroes/balduin';
+import { dora } from './heroes/dora';
+import { frieda } from './heroes/frieda';
 import { kalle } from './heroes/kalle';
 import { klara } from './heroes/klara';
+import { kunibert } from './heroes/kunibert';
 import { lotte } from './heroes/lotte';
+import { meta } from './heroes/meta';
 import { nele } from './heroes/nele';
 import { poldi } from './heroes/poldi';
+import { doppelsechs, fass, riese, schaf, stein } from './heroes/things';
 import { BLUSH, CREAM, GOLD, INK, RED, SKIN, STRAW, WOOD, WOOD_DARK, bobbleHat, brush, chessBase, crown, face, feet, hand, scarf } from './kit';
 import type { FigureId } from './types';
 
@@ -18,13 +23,16 @@ import type { FigureId } from './types';
  */
 
 /** Figuren der Schneeball-Arena, die je eine Datei in `heroes/` haben. */
-const NEW_HERO_FIGURES = ['lotte', 'kalle', 'klara', 'balduin', 'nele', 'poldi'] as const;
+const NEW_HERO_FIGURES = ['lotte', 'kalle', 'klara', 'balduin', 'nele', 'poldi', 'kunibert', 'frieda', 'meta', 'dora'] as const;
+/** Aufgestellte Dinge und der Riese der Schneeball-Arena. */
+const ARENA_THINGS = ['schaf', 'fass', 'stein', 'doppelsechs', 'riese'] as const;
 
 export const FIGURE_IDS: readonly FigureId[] = [
   'bauer', 'laeufer', 'bube', 'springer', 'turmwagen', 'dame',
   'baeuerchen', 'roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente',
   'ameise', 'waechterin',
   ...NEW_HERO_FIGURES,
+  ...ARENA_THINGS,
 ];
 export const HERO_IDS: readonly FigureId[] = ['roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente', ...NEW_HERO_FIGURES];
 export const figureBudget = (id: FigureId): number => (HERO_IDS.includes(id) ? 1600 : 900);
@@ -65,6 +73,15 @@ const DRAW: Readonly<Record<FigureId, Draw>> = {
   balduin,
   nele,
   poldi,
+  kunibert,
+  frieda,
+  meta,
+  dora,
+  schaf,
+  fass,
+  stein,
+  doppelsechs,
+  riese,
   // Bauer: runder Schachbauer mit Strohhut und Korb.
   bauer(b) {
     feet(b, 0.17, 0.15, WOOD_DARK);
@@ -391,7 +408,7 @@ const DRAW: Readonly<Record<FigureId, Draw>> = {
 };
 
 /** Rundungen: Heldinnen und Helden sind größer und seltener, sie bekommen mehr Dreiecke. */
-const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1, ameise: 0.84, waechterin: 0.84, lotte: 0.95, kalle: 0.95, klara: 0.9, balduin: 0.92, nele: 0.92, poldi: 0.92 };
+const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1, ameise: 0.84, waechterin: 0.84, lotte: 0.95, kalle: 0.95, klara: 0.9, balduin: 0.92, nele: 0.92, poldi: 0.92, kunibert: 0.9, frieda: 0.9, meta: 0.9, dora: 0.92, schaf: 0.82, fass: 0.8, stein: 0.9, doppelsechs: 0.9, riese: 0.85 };
 
 export function buildFigure(id: FigureId): BufferGeometry {
   const b = new GeoBuilder(DETAIL[id] ?? 0.86);

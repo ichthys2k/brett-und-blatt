@@ -171,7 +171,7 @@ export function castAbility(s: ArenaState, h: Hero, slot: number, aim: CastAim):
     const yaw = yawOf(dx, dz) + (over.yaw ?? 0);
     const vx = Math.sin(yaw);
     const vz = Math.cos(yaw);
-    const shot = addShot(s, { team: h.team, by: h.id, look, x: h.x, z: h.z, dx: vx, dz: vz, speed, left: over.left ?? def.range, r: over.r ?? def.size / 2, amt, pierce: over.pierce ?? false, fan: over.fan ?? 0, eff: { push: over.push, slow: over.slow, slowT: over.slowT } });
+    const shot = addShot(s, { team: h.team, by: h.id, look, x: h.x, z: h.z, dx: vx, dz: vz, speed, left: over.left ?? def.range, r: over.r ?? def.size / 2, amt, pierce: over.pierce ?? false, fan: over.fan ?? 0, eff: { push: over.push, slow: over.slow, slowT: over.slowT, fest: over.fest } });
     const far = over.left ?? def.range;
     const ex = h.x + vx * far;
     const ez = h.z + vz * far;

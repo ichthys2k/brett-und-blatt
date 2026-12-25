@@ -8,7 +8,7 @@ import { Ball } from './Ball';
 import { lookOf } from './scenery';
 import type { ArenaSession } from './session';
 import { Snowfall } from './Snowfall';
-import { KIND } from './targets';
+import { KIND, isThingKind } from './targets';
 
 /* Bühne mit Zeiger und Fingern: laufen, Ziel wählen, Zeichen setzen, zoomen. */
 
@@ -112,7 +112,7 @@ export function StageLayer({ session, team, mapId, pingArm, onPinged, advance, o
     if (!api || !f) return null;
     return api.actorAt(x, y, (id) => {
       const v = session.book.byId.get(id)!;
-      return v.team !== f.team && v.kind !== KIND.stall && v.dry > 0 && !(v.flags & FLAG_WET);
+      return v.team !== f.team && v.kind !== KIND.stall && !isThingKind(v.kind) && v.dry > 0 && !(v.flags & FLAG_WET);
     }, slack);
   };
   const stallAt = (x: number, y: number): boolean => {

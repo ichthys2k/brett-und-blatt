@@ -1,5 +1,5 @@
 import type { AbilityDef, HeroDef, HeroStatsBase } from '../heroKit';
-import type { Area, AreaKind, ArenaState, Hero, HeroStats, Leap, Shot } from '../types';
+import type { Area, AreaKind, ArenaState, Hero, HeroStats, Leap, Shot, Thing } from '../types';
 
 /*
  * Vertrag einer Figur mit eigener Datei: Daten, Symbole, Wirkung, Bot und die Haken der stillen Fähigkeit. Alles bis auf
@@ -23,6 +23,8 @@ export interface LineOptions {
   push?: number;
   slow?: number;
   slowT?: number;
+  /** So lange steht der Getroffene fest (s). */
+  fest?: number;
   /** Drehung gegen die Zielrichtung (Radiant). */
   yaw?: number;
   r?: number;
@@ -95,4 +97,6 @@ export interface HeroModule {
   /** Die anderen sehen den Stand der Trockenheit nicht. */
   veiled?: boolean;
   areas?: Partial<Record<AreaKind, AreaStep>>;
+  /** Ein Schritt eines eigenen Dings (Lebenszeit ist schon heruntergezählt); `false` räumt es ab. */
+  thing?: (s: ArenaState, thing: Thing, owner: Hero, dt: number) => boolean;
 }

@@ -1,7 +1,7 @@
 import { FLAG_WET, type ActorView } from '@brett-und-blatt/strategie/light';
 
 import { HERO_IDS } from '../heroes';
-import { kindIndex } from '../types';
+import { THING_KINDS, kindIndex } from '../types';
 
 /* Auswahl von Zielen aus den sichtbaren Figuren (reine Rechnung für „Werfen“, Zeiger und Zielhilfe). */
 
@@ -21,9 +21,13 @@ export const isHeroKind = (kind: number): boolean => (heroKinds ??= new Set(HERO
 
 type Seen = Pick<ActorView, 'id' | 'kind' | 'team' | 'x' | 'z' | 'dry' | 'flags'>;
 
+/** Aufgestellte Dinge (Schafe, Fässer, Steine): nie ein Ziel. */
+let thingKinds: ReadonlySet<number> | null = null;
+export const isThingKind = (kind: number): boolean => (thingKinds ??= new Set(THING_KINDS.map(kindIndex))).has(kind);
+
 /** Kann mein Team diese Figur bewerfen? `open` = Teamfahnen erreichbar (Brett, Blatt). */
 export function canThrowAt(a: Seen, team: 1 | 2, open: readonly number[]): boolean {
-  if (a.team === team || a.kind === KIND.stall || a.kind === KIND.fake || a.dry <= 0 || a.flags & FLAG_WET) return false;
+  if (a.team === team || a.kind === KIND.stall || a.kind === KIND.fake || isThingKind(a.kind) || a.dry <= 0 || a.flags & FLAG_WET) return false;
   if (a.kind === KIND.banner) return open[a.team - 1] === 1;
   return true;
 }

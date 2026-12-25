@@ -283,6 +283,16 @@ describe('Fähigkeiten', () => {
         if (what === 'nele-w') expect(slowed.has('geblendet')).toBe(true);
         if (what === 'nele-e') expect(buffs.has('leise')).toBe(true);
         if (what === 'poldi-w') expect(buffs.has('pose')).toBe(true);
+        if (['frieda-e', 'frieda-r', 'meta-r', 'dora-q', 'dora-e', 'dora-r', 'dora-w'].includes(what)) expect(wet).toBeGreaterThan(30);
+        if (what === 'kunibert-w') expect(s.helpers.filter((u) => u.by === h.id)).toHaveLength(2);
+        if (what === 'kunibert-e') expect([buffs.has('sitzt'), buffs.has('schild'), h.dry > h.max * 0.5 + 100]).toEqual([true, true, true]);
+        if (what === 'kunibert-r') expect(s.helpers.filter((u) => u.kind === kindIndex('riese'))).toHaveLength(1);
+        if (what === 'frieda-q') expect(s.things!.some((t) => t.kind === 'schaf')).toBe(true);
+        if (what === 'frieda-w') expect(pal.dry - before.pal).toBeGreaterThan(25);
+        if (['frieda-e', 'dora-w'].includes(what)) expect(slowed.has('fest')).toBe(true);
+        if (['meta-q', 'meta-w'].includes(what)) expect(s.things!.filter((t) => t.kind === 'fass')).toHaveLength(1);
+        if (what === 'meta-e') expect(slowed.has('geblendet')).toBe(true);
+        if (what === 'meta-r') expect(s.things!.filter((t) => t.kind === 'fass')).toHaveLength(3);
         // Reichweite: Weit entfernt passiert dem anderen nichts.
         put(s, foe, 28, 6);
         foe.dry = foe.max;
@@ -440,6 +450,177 @@ describe('Neue Figuren', () => {
     const loaded = arenaGame.load(JSON.parse(JSON.stringify(arenaGame.save(s))), roster)!;
     expect(loaded).not.toBeNull();
     expect(loaded.heroes[0]!.hs).toEqual([2, 0.25, 0, 0]);
+  });
+});
+
+describe('Anführen und Aufstellen', () => {
+  const still = (id: HeroId, other: HeroId = 'bruno') => {
+    const q = quiet(id, other);
+    q.s.waves = 99;
+    strong(q.me);
+    put(q.s, q.me, -3, -19);
+    put(q.s, q.pal, -12, -13);
+    put(q.s, q.foe, 20, 6);
+    for (const h of q.s.heroes) h.cd = 99;
+    run(q.s, 0.1);
+    return q;
+  };
+  const cast = (s: ArenaState, h: Hero, slot: number, x = h.x, z = h.z): void => {
+    h.cds = [0, 0, 0, 0];
+    h.puste = h.s.maxPuste;
+    expect(castAbility(s, h, slot, { x, z })).toBe(true);
+  };
+
+  it('Kunibert: Hofstaat bleibt bei zweien, es gibt nur einen Riesen, „Vorwärts!“ treibt an', () => {
+    const { s, me: h } = still('kunibert');
+    cast(s, h, 1);
+    cast(s, h, 1);
+    run(s, 0.1);
+    expect(s.helpers.filter((u) => u.by === h.id)).toHaveLength(2);
+    cast(s, h, 0);
+    expect(s.helpers.every((u) => u.buffs.some((b) => b.k === 'flott' && b.v >= 0.5))).toBe(true);
+    cast(s, h, 3);
+    run(s, 0.1);
+    cast(s, h, 3);
+    run(s, 0.1);
+    expect(s.helpers.filter((u) => u.kind === kindIndex('riese'))).toHaveLength(1);
+  });
+
+  it('Kunibert: Bäuerchen in seiner Nähe werfen schneller', () => {
+    const { s, me: h } = still('kunibert');
+    cast(s, h, 1);
+    const [near, far] = s.helpers;
+    put(s, h, far!.x, far!.z);
+    far!.x = h.x + 12;
+    near!.cd = far!.cd = 1;
+    run(s, 0.5);
+    expect(near!.cd).toBeLessThan(far!.cd - 0.05);
+  });
+
+  it('Frieda: Schafe folgen, höchstens drei, ein Schaf versperrt den Weg und der Pfiff holt es', () => {
+    const { s, me: h, foe } = still('frieda');
+    run(s, 40);
+    expect(s.things!.filter((t) => t.kind === 'schaf')).toHaveLength(3);
+    h.dry = h.max * 0.5;
+    const before = h.dry;
+    run(s, 2);
+    expect(h.dry - before).toBeGreaterThan(20);
+    cast(s, h, 0, 3, -19);
+    run(s, 1.5);
+    put(s, foe, 3.2, -19);
+    run(s, 0.1);
+    expect(Math.hypot(foe.x - 3, foe.z + 19)).toBeGreaterThan(0.8);
+    put(s, foe, 20, 6);
+    cast(s, h, 1);
+    run(s, 2);
+    expect(s.things!.every((t) => Math.hypot(t.x - h.x, t.z - h.z) < 2.5)).toBe(true);
+  });
+
+  it('Meta: höchstens vier Fässer, eine Mühle gibt Puste zurück, Fässer werfen von selbst', () => {
+    const { s, me: h, foe } = still('meta');
+    cast(s, h, 0, 0, -20);
+    cast(s, h, 0, 0, -18);
+    h.cds = [0, 0, 0, 0];
+    h.puste = 60;
+    castAbility(s, h, 0, { x: 0, z: -16 });
+    expect(h.puste).toBeGreaterThan(50);
+    cast(s, h, 0, 2, -14);
+    cast(s, h, 0, 4, -14);
+    expect(s.things!.filter((t) => t.kind === 'fass')).toHaveLength(4);
+    put(s, foe, 3, -16);
+    const dry = foe.dry;
+    run(s, 4);
+    expect(foe.dry).toBeLessThan(dry);
+  });
+
+  it('Meta: Mehlstaub verbirgt das eigene Team', () => {
+    const { s, me: h, foe } = still('meta');
+    put(s, foe, 4, -19);
+    run(s, 0.3);
+    const seen = () => unpackActors(arenaGame.frame(s, 'gegner', 1).a)!.some((r) => r.id === h.id);
+    expect(seen()).toBe(true);
+    cast(s, h, 2);
+    run(s, 0.3);
+    expect(seen()).toBe(false);
+  });
+
+  it('Dora: die Kette macht jeden weiteren Stein nasser, höchstens zehn Steine', () => {
+    const { s, me: h, foe } = still('dora');
+    cast(s, h, 0, 20, -19);
+    cast(s, h, 0, 20, -14);
+    cast(s, h, 0, 20, -24);
+    expect(s.things!.length).toBeLessThanOrEqual(10);
+    s.things = [];
+    cast(s, h, 0, 20, -19);
+    const stones = [...s.things!].sort((a, b) => a.x - b.x);
+    const last = stones[stones.length - 1]!;
+    put(s, foe, last.x + 0.6, last.z);
+    run(s, 0.05);
+    const dry = foe.dry;
+    cast(s, h, 2, stones[0]!.x, stones[0]!.z);
+    run(s, 2);
+    expect(s.things).toHaveLength(0);
+    const chained = dry - foe.dry;
+    foe.dry = foe.max;
+    put(s, foe, 20, 6);
+    cast(s, h, 0, 20, -19);
+    s.things = [s.things![s.things!.length - 1]!];
+    put(s, foe, s.things[0]!.x + 0.6, s.things[0]!.z);
+    run(s, 0.05);
+    const again = foe.dry;
+    cast(s, h, 2, s.things[0]!.x, s.things[0]!.z);
+    run(s, 2);
+    expect(chained).toBeGreaterThan((again - foe.dry) * 1.2);
+  });
+
+  it('Aufgestelltes ist kein Ziel und nur in Sicht zu sehen', () => {
+    const { s, me: h } = still('meta');
+    put(s, h, -26, -3);
+    cast(s, h, 0, -24, -2);
+    const id = s.things![0]!.id;
+    const ids = (who: string) => unpackActors(arenaGame.frame(s, who, 1).a)!.map((r) => r.id);
+    run(s, 0.3);
+    expect(ids('ich')).toContain(id);
+    expect(ids('gegner')).not.toContain(id);
+    arenaGame.command(s, 'gegner', { c: 'target', id });
+    expect(s.heroes[3]!.order.k).toBe('none');
+  });
+
+  it('Aufgestelltes und Riese überstehen die Übergabe, Unsinn nicht', () => {
+    const { s, me: h } = still('kunibert', 'dora');
+    cast(s, h, 3);
+    const foe = s.heroes[3]!;
+    strong(foe);
+    cast(s, foe, 0, 0, 6);
+    run(s, 0.1);
+    const roster: RosterEntry[] = s.heroes.map((x) => ({ id: x.by || `bot${x.id}`, name: 'x', team: x.team, pick: '' }));
+    const raw = JSON.parse(JSON.stringify(arenaGame.save(s))) as { q: number[][] };
+    const loaded = arenaGame.load(raw, roster)!;
+    expect(loaded.things!.map((t) => [t.kind, t.by, t.team])).toEqual(s.things!.map((t) => [t.kind, t.by, t.team]));
+    const giant = loaded.helpers.find((u) => u.kind === kindIndex('riese'))!;
+    expect([giant.by, giant.r]).toEqual([h.id, 0.75]);
+    expect(arenaGame.load({ ...raw, q: [[1, 9, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0]] }, roster)).toBeNull();
+    expect(arenaGame.load({ ...raw, q: 'x' }, roster)).toBeNull();
+  });
+
+  it('eine volle Runde mit Aufstellern bleibt klein genug fürs Netz', { timeout: 120_000 }, () => {
+    const picks: HeroId[] = ['kunibert', 'frieda', 'meta', 'dora', 'frieda', 'meta'];
+    const roster = picks.map((p, i) => me(p, i % 2 ? 2 : 1, `r${i}`));
+    const s = arenaGame.create({ minutes: 8, bots: 'schwer' }, roster, 'voll');
+    arenaGame.setRoster(s, []);
+    let save = 0;
+    let frame = 0;
+    for (let n = 0; n < 9700 && !s.over; n += 1) {
+      arenaGame.tick(s, dt);
+      if (n % 100 === 0) {
+        save = Math.max(save, JSON.stringify(arenaGame.save(s)).length);
+        const f = arenaGame.frame(s, '', 3);
+        expect(arenaGame.validFrame(JSON.parse(JSON.stringify(f)))).toBe(true);
+        frame = Math.max(frame, JSON.stringify(f).length);
+      }
+    }
+    expect(save).toBeLessThan(7000);
+    expect(frame).toBeLessThan(6500);
   });
 });
 
