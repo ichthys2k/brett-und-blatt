@@ -253,7 +253,7 @@ import { ModusLeiste } from './ModusLeiste';
 import { HitBudget, MOB_HANDOVER_MS, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_SYNC_MS } from '../mobs';
 import { emptyHand, handParts, itemInHand, type HandKey, type HeldState } from '../hand';
 import { HAENDE_SWITCH, HaendeNetz } from '../haendeNetz';
-import { switchEnabled } from '../beute';
+import { NUR_IM_BEUTEL, switchEnabled } from '../beute';
 import { WorldHaende } from './WorldHaende';
 import { WorldMitspielerHaende } from './WorldMitspielerHaende';
 import { NightHandReader, NightMouse, type NightBridge } from './nachtSteuerung';
@@ -3104,7 +3104,8 @@ export function KloetzchenStage({
         if (kreislauf) {
           const drops = dropsOf(hit.blockId, hit.blockPos, survivalRef.current);
           if (drops.length > 0) {
-            if (kreislauf.items) {
+            // Öfen (#1802) gehen immer direkt in den Beutel (`NUR_IM_BEUTEL`).
+            if (kreislauf.items && !drops.some((d) => NUR_IM_BEUTEL.includes(d.item))) {
               // Die Beute fällt zu Boden; gemeldet wird sie beim Aufheben.
               kreislauf.items.drop(drops, [bx + 0.5, by + 0.5, bz + 0.5]);
             } else {
@@ -5649,13 +5650,15 @@ export function KloetzchenWorldView({
       const state = kreislaufBridge.stateRef.current;
       const r = applyEigeneKiste(eigeneRef.current, state.beutel, intent);
       if (!r.ok) {
-        if (r.reason !== 'empty') kisteRefusal(r.reason);
+        // `filter` gibt es hier nur für die Öfen (`NUR_IM_BEUTEL`).
+        if (r.reason === 'filter') showNotice('Öfen bleiben in deinem Beutel.', 'info');
+        else if (r.reason !== 'empty') kisteRefusal(r.reason);
         return;
       }
       kreislaufBridge.onChange(withBeutel(state, r.beutel));
       storeEigene(r.slots);
     },
-    [kreislaufBridge, kisteRefusal, storeEigene],
+    [kreislaufBridge, kisteRefusal, storeEigene, showNotice],
   );
   // --- Ablegen und Kreiskiste (Item-System B, #2040): nur im geschlossenen Kreis (privater Raum, Party, Klasse) ---
   const roomForCircle = roomState?.room ?? null;

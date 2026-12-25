@@ -369,7 +369,8 @@ export type ClientMessage =
   /** Klassenstadt: Der Tisch ist wieder frei. */
   | { type: 'tableRound'; ort: string; code: null }
   // Echtzeit-Welten (#1616): Teilnahme, gedrosselter WebSocket-Rückfall (<= 10 Hz) neben WebRTC RtcMesh.
-  | { type: 'world'; on: boolean }
+  /** `bau`: Stand der Gegenstände und Blöcke, den der Client versteht (`WORLD_BAU_STAND`); fehlt = 1. */
+  | { type: 'world'; on: boolean; bau?: number }
   | { type: 'worldPose'; packet: string }
   | { type: 'worldEvent'; payload: string; to?: string }
   /**
@@ -704,6 +705,14 @@ export const DISPLAY_LEADER_MESSAGES = ['placeMember', 'unseat', 'setTeam', 'shu
 /** Wie lange der Countdown der Party-Lobby läuft (#1399). */
 export const COUNTDOWN_MS = 5000;
 
+/**
+ * Stand der Gegenstände und Blöcke in den Welten, den ein Client kennen muss, um eine Welt zu betreten oder einen
+ * Speicherplatz zu lesen und zu schreiben. 2 = Brennofen und Backofen (#1802). Ältere Stände würden Unbekanntes beim
+ * Speichern wegwerfen; sie werden stattdessen zum Neuladen aufgefordert.
+ */
+export const WORLD_BAU_STAND = 2;
+const isBauStand = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 1000;
+
 export type ErrorCode = 'badMessage' | 'protocol' | 'notAllowed' | 'roomFull' | 'badName' | 'notReady' | 'staleMove' | 'illegalMove' | 'tooLate' | 'tooFast';
 
 // ---------------------------------------------------------------------------
@@ -904,7 +913,7 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
         ? { type: 'pose', head: m.head.map((n) => Math.round((n as number) * 1000) / 1000) }
         : null;
     case 'world':
-      return typeof m.on === 'boolean' ? { type: 'world', on: m.on } : null;
+      return typeof m.on === 'boolean' ? { type: 'world', on: m.on, ...(isBauStand(m.bau) ? { bau: m.bau } : {}) } : null;
     case 'worldPose':
       return isString(m.packet, WORLD_POSE_MAX) && m.packet.length > 0 ? { type: 'worldPose', packet: m.packet } : null;
     case 'worldEvent':

@@ -551,6 +551,8 @@ export interface RoomDeps {
    * hängt sie an die Verbindung, damit sie das Schlafen des Raums überstehen (`restoreFlags`).
    */
   flagsChanged?(connectionId: string, flags: ConnectionFlags): void;
+  /** Mindeststand (`WORLD_BAU_STAND`), den ein Client beim Betreten der Welt nennen muss; fehlt = jeder. */
+  worldBauMin?: number;
 }
 
 /** Merkmale einer Verbindung, die nicht im Raum-Schnappschuss stehen (#351, #352, #1616). */
@@ -558,6 +560,8 @@ export interface ConnectionFlags {
   xr?: boolean;
   voice?: boolean;
   world?: boolean;
+  /** Verbindung kennt `WORLD_BAU_STAND`. */
+  bau?: boolean;
 }
 
 interface Member {
@@ -686,6 +690,8 @@ export interface RoomSnapshot {
    * (`chunks`, nur ohne eigenen Speicher des Adapters); `deltas` `[cx, cy, cz, idx, block]` lesen nur noch alte Stände.
    */
   worldState?: { seed: string | null; allowGuests: boolean; gen?: 2 | 3; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>>; chest?: ReturnType<CircleChest['toJSON']>; trade?: ReturnType<TradeBook['toJSON']>; ofen?: ReturnType<OfenBook['toJSON']> };
+  /** Eine Fassung mit `WORLD_BAU_STAND` war in der Welt: ältere werden seitdem zum Neuladen aufgefordert. */
+  worldBau?: boolean;
 }
 
 /**
@@ -775,6 +781,8 @@ export class Room {
   private worldTrade = new TradeBook();
   /** Öfen und Werkbankstufen (#1802), vom Server gebucht. */
   private worldOfen = new OfenBook();
+  private worldBauNeu = false;
+  private worldBauConnections = new Set<string>();
   /** Kreis je Mitglied in öffentlichen Welten (Party, Klasse, Freunde); in privaten Räumen ist der Raum der Kreis. */
   private worldCircles = new Map<string, string>();
   /** Eimer für Chunk-Anfragen je Mitglied (WA-I1). */
@@ -1415,6 +1423,7 @@ export class Room {
     const droppedXr = this.xrConnections.delete(connectionId);
     const droppedVoice = this.voiceConnections.delete(connectionId);
     const droppedWorld = this.worldConnections.delete(connectionId);
+    this.worldBauConnections.delete(connectionId);
     const wasRtc = droppedXr || droppedVoice || droppedWorld;
     this.xrLimits.delete(connectionId);
     const member = memberId ? this.members.get(memberId) : undefined;
@@ -1777,6 +1786,7 @@ export class Room {
       ...(this.tally ? { tally: structuredClone(this.tally) } : {}),
       ...(this.match ? { match: structuredClone(this.match) } : {}),
       ...(this.voiceReported !== null ? { voiceReported: this.voiceReported } : {}),
+      ...(this.worldBauNeu ? { worldBau: true } : {}),
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
       ...(this.dorf ? { dorf: true as const } : {}),
@@ -1860,6 +1870,7 @@ export class Room {
       room.tables = new Map(Object.entries(snapshot.tables ?? {}));
     }
     room.worldRoom = snapshot.world === true;
+    room.worldBauNeu = snapshot.worldBau === true;
     room.hub = snapshot.hub ?? null;
     if (snapshot.worldMode) room.worldMode = restoreWorldMode(snapshot.worldMode);
     if (snapshot.worldState) {
@@ -3848,6 +3859,7 @@ export class Room {
     const memberId = this.connections.get(connectionId);
     if (flags.voice && !this.voiceOff() && !(memberId && this.voiceMuted.has(memberId))) this.voiceConnections.add(connectionId);
     if (flags.world) this.worldConnections.add(connectionId);
+    if (flags.bau) this.worldBauConnections.add(connectionId);
   }
 
   private reportFlags(connectionId: string): void {
@@ -3855,6 +3867,7 @@ export class Room {
       xr: this.xrConnections.has(connectionId),
       voice: this.voiceConnections.has(connectionId),
       ...(this.worldConnections.has(connectionId) ? { world: true } : {}),
+      ...(this.worldBauConnections.has(connectionId) ? { bau: true } : {}),
     });
   }
 
@@ -3960,6 +3973,34 @@ export class Room {
   }
 
   /**
+   * Ältere Fassungen würden Öfen (#1802) beim Speichern verlieren. Sobald eine neue Fassung in der Welt dieses Raums war
+   * (`worldBauNeu`, mit dem Raum gespeichert), werden ältere zum Neuladen aufgefordert. Vorher bleibt alles wie bisher:
+   * Geht der Spieleserver vor der Web-App live, sperrt er niemanden aus.
+   */
+  private admitWorldBau(connectionId: string, bau: number): boolean {
+    const min = this.deps.worldBauMin ?? 1;
+    if (min <= 1) return true;
+    if (bau < min) {
+      if (!this.worldBauNeu) return true;
+      this.outdateWorld(connectionId);
+      return false;
+    }
+    this.worldBauConnections.add(connectionId);
+    if (!this.worldBauNeu) {
+      this.worldBauNeu = true;
+      for (const other of [...this.worldConnections]) if (!this.worldBauConnections.has(other)) this.outdateWorld(other);
+      this.deps.changed?.();
+    }
+    return true;
+  }
+
+  private outdateWorld(connectionId: string): void {
+    this.error(connectionId, 'protocol', 'Bitte die Seite neu laden – es gibt eine neue Version.');
+    this.worldConnections.delete(connectionId);
+    this.deps.close(connectionId);
+  }
+
+  /**
    * Echtzeit-Welten (#1616): Teilnahme anmelden und gedrosselten WebSocket-Rückfall
    * (`worldPose` max. 10 Hz, `worldEvent` max. 10/s) an andere Welten-Teilnehmer weiterreichen.
    */
@@ -3971,6 +4012,7 @@ export class Room {
     const member = memberId ? this.members.get(memberId) : undefined;
     if (!member || this.displays.has(connectionId)) return this.error(connectionId, 'notAllowed', 'Erst anmelden.');
     if (message.type === 'world') {
+      if (message.on && !this.admitWorldBau(connectionId, message.bau ?? 1)) return;
       const before = this.isWorldMember(member);
       // Auch nach einem Neustart des Servers, bei dem niemand ausdrücklich gegangen ist.
       if (message.on) this.calmEmptyWorld();

@@ -1,13 +1,15 @@
-import { emptyOfenStand, OFEN_RECIPES, type ClientMessage, type OfenStand } from '@brett-und-blatt/online';
+import { emptyOfenStand, hasOfenContent, OFEN_RECIPES, type ClientMessage, type OfenStand } from '@brett-und-blatt/online';
 import { hudContractChecks } from '@brett-und-blatt/hud/light';
 import { BLOCK_BACKOFEN, BLOCK_BRENNOFEN, BLOCK_WERKBANK, VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KLOETZCHEN_HUD } from '../src/hud';
+import { applyEigeneKiste } from '../src/eigeneKiste';
 import { parseKisten } from '../src/kisten';
+import { BEUTEL_ID } from '../src/hud';
 import { createKreislaufState, ITEM_BLOCK, parseKreislauf, serializeKreislauf } from '../src/kreislauf';
 import { mergeKloetzchenSnapshot, snapshotFromKloetzchenDoc } from '../src/net';
 import { debitOfen, ofenAnzeige, OfenClient, ofenLocal, ofenRecipeDef } from '../src/ofen';
-import { createStarterKloetzchenDoc, ofenStandOfDoc, parseKloetzchenDoc, serializeKloetzchenDoc, withOfenInDoc } from '../src/storage';
+import { createStarterKloetzchenDoc, loadStoredKloetzchenDoc, ofenStandOfDoc, saveStoredKloetzchenDoc, parseKloetzchenDoc, serializeKloetzchenDoc, withOfenInDoc } from '../src/storage';
 import { STATION_WERKBANK, STATION_WERKBANK_2, STATION_WERKBANK_3, stationsAround } from '../src/werkzeug';
 
 /* Öfen und Werkbankstufen (#1802): Dokument, Schnappschuss, Beutel, Client und Rezepte. */
@@ -90,5 +92,49 @@ describe('Blöcke und Rezepte', () => {
   it('Ofenrezepte schaffen mit den Bastelrezepten keinen Gewinnkreis', () => {
     const spec = { ...KLOETZCHEN_HUD, recipes: [...KLOETZCHEN_HUD.recipes!, ...OFEN_RECIPES.map((r) => ({ ...ofenRecipeDef(r), station: STATION_WERKBANK }))] };
     for (const check of hudContractChecks(spec)) expect(() => check.run(), check.name).not.toThrow();
+  });
+});
+
+describe('Öfen bleiben im Beutel (ältere App-Fassungen)', () => {
+  it('die eigene Kiste, die mit dem Pass reist, nimmt keine Öfen', () => {
+    // Der Ofen liegt als einzige Art im Beutel und damit auf Platz 0.
+    for (const item of ['brennofen', 'backofen'] as const) {
+      const out = applyEigeneKiste([], { [item]: 1 }, { type: 'quick', from: { container: BEUTEL_ID, index: 0 } });
+      expect(out).toEqual({ ok: false, reason: 'filter' });
+    }
+  });
+});
+
+describe('Welt auf dem Gerät und eine ältere App-Fassung im zweiten Tab', () => {
+  const profile = { storageKey: 'test:welt', seed: 'kloetzchenland-1', allowGuestsBuild: true };
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    vi.stubGlobal('window', {
+      localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) },
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('Öfen liegen unter einem Schlüssel, den die alte Fassung weder liest noch schreibt', () => {
+    saveStoredKloetzchenDoc(createStarterKloetzchenDoc(), profile);
+    const before = store.get('test:welt');
+    saveStoredKloetzchenDoc(doc(), profile);
+    expect(store.get('test:welt')).toBe(before);
+    // Die alte Fassung sichert ihren Stand erneut: der Ofen-Stand bleibt und gilt.
+    store.set('test:welt', before!);
+    store.delete('test:welt:tief');
+    expect(loadStoredKloetzchenDoc(profile).oefen).toEqual(stand().oefen);
+    // Einmal angelegt, bleibt der Schlüssel maßgeblich, auch ohne Öfen.
+    saveStoredKloetzchenDoc(createStarterKloetzchenDoc(), profile);
+    expect(loadStoredKloetzchenDoc(profile).oefen ?? {}).toEqual({});
+    expect(store.has('test:welt:ofen')).toBe(true);
+  });
+
+  it('erkennt Ofenblöcke in Liste und Chunk-Abbild sowie Öfen in Kisten', () => {
+    expect(hasOfenContent({ deltas: [[0, 1, 0, 5, 58]] })).toBe(true);
+    expect(hasOfenContent({ chunks: { '0,0,0': [5, -1, 1, 59] } })).toBe(true);
+    expect(hasOfenContent({ kisten: { '1,2,3': [{ item: 'brennofen', count: 1 }] } })).toBe(true);
+    expect(hasOfenContent({ deltas: [[0, 1, 0, 58, 3]], chunks: { '0,0,0': [58, 3] }, kisten: {}, oefen: {} })).toBe(false);
   });
 });

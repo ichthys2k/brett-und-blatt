@@ -1733,6 +1733,9 @@
             },
             "on": {
               "type": "boolean"
+            },
+            "bau": {
+              "type": "number"
             }
           },
           "required": [

@@ -361,3 +361,20 @@ export class OfenBook {
     return book;
   }
 }
+
+const OFEN_ITEM = /"(brennofen|backofen)"/;
+/** Blöcke 58 (Brennofen) und 59 (Backofen) in Klötzchenland; die unteren 8 Bit eines Zellwerts sind die Kennung. */
+const isOfenBlock = (cell: unknown): boolean => typeof cell === 'number' && cell >= 0 && ((cell & 255) === 58 || (cell & 255) === 59);
+
+/**
+ * Enthält dieses gespeicherte Welt-Dokument etwas, das eine ältere App-Fassung beim Speichern wegwerfen würde (Ofen als
+ * Block oder in einer Kiste, Aufträge, ausgebaute Werkbank)? Solche Welten liegen unter einem eigenen Schlüssel.
+ */
+export function hasOfenContent(doc: { oefen?: unknown; werkbaenke?: unknown; kisten?: unknown; chunks?: unknown; deltas?: unknown }): boolean {
+  const filled = (v: unknown): boolean => Boolean(v) && typeof v === 'object' && Object.keys(v as object).length > 0;
+  if (filled(doc.oefen) || filled(doc.werkbaenke)) return true;
+  if (doc.kisten && OFEN_ITEM.test(JSON.stringify(doc.kisten))) return true;
+  if (Array.isArray(doc.deltas) && doc.deltas.some((d) => Array.isArray(d) && isOfenBlock(d[4]))) return true;
+  // Chunk-Abbilder sind Paare aus Länge und Zellwert.
+  return Object.values((doc.chunks ?? {}) as Record<string, unknown>).some((runs) => Array.isArray(runs) && runs.some((v, i) => i % 2 === 1 && isOfenBlock(v)));
+}

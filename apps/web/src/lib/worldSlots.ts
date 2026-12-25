@@ -1,7 +1,9 @@
 import { stampTerrainBook } from '@brett-und-blatt/hud/light';
 import {
+  WORLD_BAU_STAND,
   WORLD_CHUNKS_MAX,
   decodeWorldChunk,
+  hasOfenContent,
   encodeWorldChunk,
   parseWorldChunkKey,
   worldCellValue,
@@ -26,14 +28,29 @@ export const KLOETZCHEN_LOCAL_KEY = 'brett-und-blatt:welt:kloetzchenland:v1';
 /** Tiefe Welten liegen daneben (wie `deepStorageKey` im Weltpaket); es gibt immer nur eine von beiden. */
 export const KLOETZCHEN_DEEP_KEY = `${KLOETZCHEN_LOCAL_KEY}:tief`;
 
+/** Welten mit Öfen liegen für sich (wie `ofenStorageKey` im Weltpaket): ältere App-Fassungen lassen sie in Ruhe. */
+export const KLOETZCHEN_OFEN_KEY = `${KLOETZCHEN_LOCAL_KEY}:ofen`;
+
 /** Text der Klötzchenland-Welt auf diesem Gerät. */
-export const readLocalWorldText = (): string | null => window.localStorage.getItem(KLOETZCHEN_DEEP_KEY) ?? window.localStorage.getItem(KLOETZCHEN_LOCAL_KEY);
+export const readLocalWorldText = (): string | null =>
+  window.localStorage.getItem(KLOETZCHEN_OFEN_KEY) ?? window.localStorage.getItem(KLOETZCHEN_DEEP_KEY) ?? window.localStorage.getItem(KLOETZCHEN_LOCAL_KEY);
+
+const textHasOefen = (text: string): boolean => {
+  try {
+    return hasOfenContent(JSON.parse(text) as Parameters<typeof hasOfenContent>[0]);
+  } catch {
+    return false;
+  }
+};
 
 /** Ersetzt die Klötzchenland-Welt auf diesem Gerät; wirft, wenn der Speicher voll ist (dann bleibt die alte). */
 export function writeLocalWorldText(text: string, gen: WorldSlotData['gen'], slot?: number): void {
   const [own, other] = gen === 3 ? [KLOETZCHEN_DEEP_KEY, KLOETZCHEN_LOCAL_KEY] : [KLOETZCHEN_LOCAL_KEY, KLOETZCHEN_DEEP_KEY];
-  window.localStorage.setItem(own, text);
-  window.localStorage.removeItem(other);
+  if (window.localStorage.getItem(KLOETZCHEN_OFEN_KEY) !== null || textHasOefen(text)) window.localStorage.setItem(KLOETZCHEN_OFEN_KEY, text);
+  else {
+    window.localStorage.setItem(own, text);
+    window.localStorage.removeItem(other);
+  }
   // Merkzettel „Raum aus dieser Welt“ (`roomOfWorldKey` im Weltpaket): gilt für die ersetzte Welt nicht mehr.
   window.localStorage.removeItem(`${KLOETZCHEN_LOCAL_KEY}:raum`);
   // Geländekarte: Die geladene Welt bekommt ihr eigenes Blatt im Kartenbuch, damit sich Welten nicht mischen.
@@ -87,7 +104,7 @@ export async function worldSlotRequest(target: WorldSlotTarget, body: Record<str
     payload = { token: storage.deviceToken(), ...body };
   }
   try {
-    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, bau: WORLD_BAU_STAND }) });
     const value = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     return { ok: response.ok, status: response.status, value };
   } catch {

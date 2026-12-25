@@ -1,4 +1,4 @@
-import { parseOefen, parseWerkbaenke, type Oefen, type OfenStand, type Werkbaenke, type WorldMode } from '@brett-und-blatt/online';
+import { hasOfenContent, parseOefen, parseWerkbaenke, type Oefen, type OfenStand, type Werkbaenke, type WorldMode } from '@brett-und-blatt/online';
 import { parseKisten, withKiste, type KistenInhalt, type KisteSlots } from './kisten';
 import { parseTameState, tiereField, type TameState } from './zaehmen';
 import {
@@ -306,13 +306,23 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
  */
 export const deepStorageKey = (storageKey: string): string => `${storageKey}:tief`;
 
+/**
+ * Welten mit Öfen oder ausgebauter Werkbank (#1802) liegen ebenfalls unter einem eigenen Schlüssel: Ein älterer Stand der
+ * App, etwa in einem lange offenen zweiten Tab, liest und schreibt dort nicht und kann die Öfen nicht wegwerfen. Einmal
+ * angelegt, bleibt dieser Schlüssel maßgeblich.
+ */
+export const ofenStorageKey = (storageKey: string): string => `${storageKey}:ofen`;
+
+const readStoredText = (key: string): string | null =>
+  window.localStorage.getItem(ofenStorageKey(key)) ?? window.localStorage.getItem(deepStorageKey(key)) ?? window.localStorage.getItem(key);
+
 /** Lädt den gespeicherten Stand; ohne Stand eine frische Welt (mit `freshGen` 2: Landschaften, 3.F; 3: tiefe Höhlen). */
 export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile, freshGen: VoxelGeneratorVersion = 1): KloetzchenDocument {
   const fresh = (): KloetzchenDocument => createStarterKloetzchenDoc(profile?.seed, profile?.allowGuestsBuild, freshGen);
   if (typeof window === 'undefined') return fresh();
   try {
     const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
-    const raw = window.localStorage.getItem(deepStorageKey(key)) ?? window.localStorage.getItem(key);
+    const raw = readStoredText(key);
     if (raw === null) return fresh();
     return parseKloetzchenDoc(raw, profile);
   } catch {
@@ -325,7 +335,7 @@ export function storedKloetzchenGen(profile?: Pick<KloetzchenStoreProfile, 'stor
   if (typeof window === 'undefined') return null;
   try {
     const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
-    const raw = window.localStorage.getItem(deepStorageKey(key)) ?? window.localStorage.getItem(key);
+    const raw = readStoredText(key);
     return raw === null ? null : genOfDoc(parseKloetzchenDoc(raw));
   } catch {
     return null;
@@ -359,7 +369,13 @@ export function saveStoredKloetzchenDoc(doc: KloetzchenDocument, profile?: Pick<
   if (typeof window === 'undefined') return true;
   try {
     const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
-    window.localStorage.setItem(doc.gen === 3 ? deepStorageKey(key) : key, serializeKloetzchenDoc(doc));
+    const text = serializeKloetzchenDoc(doc);
+    if (window.localStorage.getItem(ofenStorageKey(key)) !== null || hasOfenContent(JSON.parse(text) as Parameters<typeof hasOfenContent>[0])) {
+      // Die Schlüssel der älteren Fassungen bleiben, wie sie sind.
+      window.localStorage.setItem(ofenStorageKey(key), text);
+      return true;
+    }
+    window.localStorage.setItem(doc.gen === 3 ? deepStorageKey(key) : key, text);
     // Geladen wird die tiefe Welt vor der flachen. Eine flache daneben bleibt liegen (nichts wird gelöscht, ein älterer Stand der App
     // zeigt sie weiter); nur wer eine flache Welt speichert, ersetzt damit die tiefe.
     if (doc.gen !== 3) window.localStorage.removeItem(deepStorageKey(key));

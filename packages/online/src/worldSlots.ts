@@ -179,14 +179,14 @@ export async function deleteWorldSlot(storage: WorldSlotStorage, slot: number): 
 }
 
 /** Sichert einen Platz (überschreibt, was dort lag). Je Aufruf höchstens 128 Schlüssel (Grenze des Durable Objects). */
-export async function saveWorldSlot(storage: WorldSlotStorage, slot: number, data: WorldSlotData, now: number): Promise<WorldSlotMeta> {
+export async function saveWorldSlot(storage: WorldSlotStorage, slot: number, data: WorldSlotData, now: number, bau?: number): Promise<WorldSlotMeta> {
   await deleteWorldSlot(storage, slot);
   const prefix = worldSlotChunkPrefix(slot);
   const entries = Object.entries(data.chunks).map(([key, runs]) => [prefix + key, runs] as const);
   for (let i = 0; i < entries.length; i += 128) await storage.put(Object.fromEntries(entries.slice(i, i + 128)));
   const meta: WorldSlotMeta = { slot, world: data.world, seed: data.seed, gen: data.gen, at: now, chunks: entries.length };
   // Der Kopf kommt zuletzt: Bricht das Sichern ab, gibt es keinen halben Platz in der Liste.
-  await storage.put({ [worldSlotMetaKey(slot)]: { ...meta, ...(data.kisten ? { kisten: data.kisten } : {}), ...slotOefen(data), ...slotMode(data) } });
+  await storage.put({ [worldSlotMetaKey(slot)]: { ...meta, ...(data.kisten ? { kisten: data.kisten } : {}), ...slotOefen(data), ...slotMode(data), ...(bau !== undefined ? { bau } : {}) } });
   return meta;
 }
 
@@ -199,10 +199,17 @@ export const isWorldSlotAction = (v: unknown): v is WorldSlotAction => typeof v 
  * Führt eine Aktion aus. Die Zugangsprüfung (Pass bzw. Mitglied, Schalter) macht der Aufrufer vorher; Löschen braucht den
  * Schalter nie. Antwort als Status und Wert.
  */
-export async function worldSlotAct(storage: WorldSlotStorage, body: Record<string, unknown>, max: number, now: number): Promise<{ status: number; value: Record<string, unknown> }> {
+export async function worldSlotAct(storage: WorldSlotStorage, body: Record<string, unknown>, max: number, now: number, minBau = 1): Promise<{ status: number; value: Record<string, unknown> }> {
   if (body.action === 'worldList') return { status: 200, value: { slots: await listWorldSlots(storage, max), max } };
   const slot = parseWorldSlot(body.slot, max);
   if (slot === null) return { status: 400, value: { error: 'Diesen Platz gibt es nicht.' } };
+  // Ein älterer Stand wirft Unbekanntes (Öfen, #1802) weg: Was eine neue Fassung gesichert hat (`bau` am Platz), darf er
+  // weder lesen noch überschreiben. Plätze aus älteren Fassungen bleiben für alle wie bisher.
+  const bau = int(body.bau) ? body.bau : 1;
+  if ((body.action === 'worldLoad' || body.action === 'worldSave') && bau < minBau) {
+    const meta = await storage.get<{ bau?: number }>(worldSlotMetaKey(slot));
+    if ((meta?.bau ?? 1) >= minBau) return { status: 409, value: { error: 'Bitte die Seite neu laden – es gibt eine neue Version.' } };
+  }
   switch (body.action) {
     case 'worldLoad': {
       const data = await loadWorldSlot(storage, slot);
@@ -213,7 +220,7 @@ export async function worldSlotAct(storage: WorldSlotStorage, body: Record<strin
     case 'worldSave': {
       const data = parseWorldSlotData(body);
       if ('error' in data) return { status: 400, value: { error: data.error } };
-      return { status: 200, value: { saved: await saveWorldSlot(storage, slot, data, now) } };
+      return { status: 200, value: { saved: await saveWorldSlot(storage, slot, data, now, minBau > 1 && bau >= minBau ? bau : undefined) } };
     }
     case 'worldDelete':
       await deleteWorldSlot(storage, slot);

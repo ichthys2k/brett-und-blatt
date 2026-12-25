@@ -10,6 +10,7 @@ import {
 import { inventoryWritable } from '@brett-und-blatt/hud/store';
 import { BEUTEL_ID, EIGENE_KISTE_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from './hud';
 import type { Beutel } from './kreislauf';
+import { NUR_IM_BEUTEL } from './beute';
 import { isKisteItem, type KisteSlot, type KisteSlots } from './kisten';
 
 /*
@@ -90,9 +91,11 @@ export function applyEigeneKiste(slots: KisteSlots, beutel: Beutel, intent: HudI
   };
   const result = applyIntent(containers, KLOETZCHEN_ITEMS, KLOETZCHEN_HUD, { seq: 0, by: 'ich', base: {}, intent }, { sound: true });
   if (!result.ok) return { ok: false, reason: result.reason };
+  const next = slotsOfEigene(result.containers[EIGENE_KISTE_ID]!);
+  if (next.some((s) => s && NUR_IM_BEUTEL.includes(s.item))) return { ok: false, reason: 'filter' };
   return {
     ok: true,
-    slots: slotsOfEigene(result.containers[EIGENE_KISTE_ID]!),
+    slots: next,
     beutel: containerToBeutel(result.containers[BEUTEL_ID]!, beutel) as Beutel,
   };
 }
