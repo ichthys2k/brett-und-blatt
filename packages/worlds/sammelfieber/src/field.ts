@@ -328,6 +328,13 @@ const streamX = (z: number): number => 3 * Math.sin(z / 8);
 /** Stelle in der Grundlage der Insel (ohne Drehung und Spiegelung): Der Karrenweg läuft dort längs der x-Achse. */
 export const canonical = (field: Pick<Field, 'rot' | 'mirror'>, x: number, z: number): [number, number] => unpoint(field, x, z);
 
+/** Liegt die Stelle im Bachbett oder an seiner Böschung? Grobe, billige Probe für die Bodenkarte. */
+export function nearStream(f: Pick<Field, 'rot' | 'mirror' | 'stream'>, x: number, z: number): boolean {
+  if (!f.stream) return false;
+  const [cx, cz] = unpoint(f, x, z);
+  return Math.abs(cx - streamX(cz)) < 2.4;
+}
+
 /** Wie tief der Bach an einer Stelle eingeschnitten ist (0 bis 1); unter dem Marktplatz läuft er verdeckt. */
 function streamCut(f: Pick<Field, 'rot' | 'mirror'>, x: number, z: number): number {
   const [cx, cz] = unpoint(f, x, z);
@@ -368,7 +375,8 @@ function gateRect(g: FieldGate): FieldRect {
   return { x: (start[0] + end[0]) / 2, z: (start[2] + end[2]) / 2, hx: Math.abs(start[0] - end[0]) / 2 + g.hx, hz: Math.abs(start[2] - end[2]) / 2 + g.hz };
 }
 
-function clearOfAnlage(a: ReturnType<typeof buildAnlage>, x: number, z: number, margin: number): boolean {
+/** Hält eine Stelle `margin` Abstand zu allen Anlagen? */
+export function clearOfAnlage(a: Pick<Field, 'ice' | 'belts' | 'pads' | 'winds' | 'bars' | 'gates' | 'podiums' | 'bridges'>, x: number, z: number, margin: number): boolean {
   for (const r of a.ice) if (rectGap(x, z, r) < margin) return false;
   for (const r of a.belts) if (rectGap(x, z, r) < margin) return false;
   for (const p of a.pads) if (Math.hypot(x - p.x, z - p.z) < p.r + margin) return false;
@@ -736,7 +744,11 @@ export function buildMechanicBoxes(field: Field): VoxelBox[] {
     }
   }
   for (const p of field.podiums) {
-    boxes.push(slab(p.x, (p.top - 0.1) / 2, p.z, p.hx * 2, p.top - 0.1, p.hz * 2, '#c9a66b'));
+    // Bohlenwand mit dunklen Fugen: Ein einziger glatter Quader sähe aus der Nähe leer aus.
+    const planks = 8;
+    const high = (p.top - 0.1) / planks;
+    boxes.push(slab(p.x, (p.top - 0.1) / 2, p.z, p.hx * 2 - 0.06, p.top - 0.1, p.hz * 2 - 0.06, '#8a6a3a'));
+    for (let k = 0; k < planks; k += 1) boxes.push(slab(p.x, (k + 0.5) * high, p.z, p.hx * 2, high - 0.05, p.hz * 2, ['#c9a66b', '#bf9b60', '#d0ae74'][k % 3]!));
     boxes.push(slab(p.x, p.top - 0.05, p.z, p.hx * 2, 0.1, p.hz * 2, '#8a6a3a'));
     // Fahne auf der Ecke (die Leiterseite bleibt frei)
     boxes.push(slab(p.x + p.hx - 0.2, p.top + 0.5, p.z + p.hz - 0.2, 0.07, 1, 0.07, '#6d4c2f'));
