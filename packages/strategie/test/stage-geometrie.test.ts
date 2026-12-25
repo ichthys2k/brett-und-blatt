@@ -21,14 +21,16 @@ function checkGeometry(g: BufferGeometry, budget: number): void {
 }
 
 describe('Figuren der Bühne', () => {
-  it('jede Figur genau einmal', () => expect(new Set(FIGURE_IDS).size).toBe(21));
+  it('jede Figur genau einmal', () => expect(new Set(FIGURE_IDS).size).toBe(30));
   for (const id of FIGURE_IDS) {
     it(`${id}: endlich, im Budget, am Boden, mit Teamfarbe`, () => {
       const g = buildFigure(id);
       checkGeometry(g, figureBudget(id));
       const box = g.boundingBox!;
       expect(box.min.y).toBeGreaterThan(-0.12);
-      const [lo, hi] = id === 'baeuerchen' ? [0.8, 1.15] : figureBudget(id) > 900 ? [1.8, 2.7] : [1.2, 2.2];
+      // Kleine aufgestellte Dinge und der Riese der Schneeball-Arena haben eigene Höhen.
+      const own: Partial<Record<string, [number, number]>> = { baeuerchen: [0.8, 1.15], schaf: [0.75, 1.1], fass: [0.9, 1.25], stein: [1.1, 1.4], doppelsechs: [1.6, 1.95], riese: [2.3, 2.9] };
+      const [lo, hi] = own[id] ?? ( figureBudget(id) > 900 ? [1.8, 2.7] : [1.2, 2.2]);
       expect(box.max.y).toBeGreaterThan(lo);
       expect(box.max.y).toBeLessThan(hi);
       const mask = g.getAttribute('aMask').array as Float32Array;

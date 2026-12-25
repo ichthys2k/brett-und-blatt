@@ -12,7 +12,7 @@ import { ITEMS, itemIndex } from './items';
 import { buyItem, nextBuy, sellItem, spendPoint } from './shop';
 import { applyRoster, createArena, flagsOf, freshKnown, makeHero, snowOf, tickArena } from './sim';
 import { TUNE } from './tuning';
-import { AREA_KINDS, BUFF_KINDS, kindIndex, type ArenaCommand, type ArenaOptions, type ArenaResult, type ArenaState, type Helper, type Hero, type Order } from './types';
+import { AREA_KINDS, BUFF_KINDS, THING_KINDS, kindIndex, type Thing, type ArenaCommand, type ArenaOptions, type ArenaResult, type ArenaState, type Helper, type Hero, type Order } from './types';
 
 /* Vertrag mit der gemeinsamen Runde: Befehle prüfen, Rahmen je Mitglied, Stand sichern und laden. */
 
@@ -150,6 +150,9 @@ function rows(s: ArenaState, team: 1 | 2): ActorRow[] {
     const seen = sees(team, c);
     if (seen ? c.dry > 0 : known[map.snowmen.length + 2 + i]) out.push({ id: c.id, kind: c.kind, team: 0, x: c.x, z: c.z, yaw: c.yaw, dry: seen ? c.dry / c.max : 1, flags: FLAG_BUILDING | (seen ? (c.act > 0 ? FLAG_ACTING : 0) : FLAG_REMEMBERED), extra: i });
   });
+  for (const t of s.things ?? []) {
+    if (sees(team, t)) out.push({ id: t.id, kind: kindIndex(t.kind), team: t.team, x: t.x, z: t.z, yaw: t.yaw, dry: 1, flags: t.mode > 1 ? FLAG_MOVING : 0, extra: 0 });
+  }
   for (const tm of [1, 2] as const) {
     const [x, z] = budeOf(tm);
     out.push({ id: 40 + tm, kind: kindIndex('bude'), team: tm, x, z, yaw: tm === 1 ? Math.PI / 2 : -Math.PI / 2, dry: 1, flags: FLAG_BUILDING, extra: 0 });
@@ -355,16 +358,21 @@ const saveHero = (h: Hero): unknown[] => [
 ];
 const s0 = (v: number): number => Math.max(-99, v);
 
+const saveThing = (t: Thing): number[] => [t.id, THING_KINDS.indexOf(t.kind), t.by, r2(t.x), r2(t.z), r2(t.yaw), r2(t.t), t.mode, r2(t.tx), r2(t.tz), r2(t.fuse), t.n];
+/** Höchstens so viele Dinge nimmt ein Stand an. */
+const MAX_THINGS = 120;
+
 /** Kompakter Stand; Schneebälle in der Luft, Flächen und Mauern entfallen bei der Übergabe. */
 export function saveArena(s: ArenaState): unknown {
   return {
     v: 1, k: s.tick, t: r2(s.time), r: s.rng, o: [s.options.minutes, s.options.bots, ...(s.options.map ? [s.options.map] : [])], e: s.over, i: s.nextId, n: s.serial, w: s.waves,
     h: s.heroes.map(saveHero),
-    b: s.helpers.filter((u) => u.sort === 'helfer' && u.dry > 0).map((u) => [u.id, u.team, u.kind, u.lane, u.wp, r1(u.x), r1(u.z), Math.ceil(u.dry), Math.round(u.max), r1(u.amt), r1(u.cd)]),
+    b: s.helpers.filter((u) => u.sort === 'helfer' && u.dry > 0).map((u) => [u.id, u.team, u.kind, u.lane, u.wp, r1(u.x), r1(u.z), Math.ceil(u.dry), Math.round(u.max), r1(u.amt), r1(u.cd), ...((u as Helper).by ? [(u as Helper).by] : [])]),
     s: [...s.snowmen, ...s.banners].map((f) => Math.ceil(f.dry)),
     c: s.camps.map((c) => [Math.ceil(c.dry), Math.round(c.max), Math.ceil(c.back)]),
     p: s.boons.map(Math.ceil),
     m: s.known,
+    ...(s.things?.length ? { q: s.things.map(saveThing) } : {}),
     ...(s.event ? { g: [s.event.phase, r2(s.event.at), ...s.event.done, ...(s.ball ? [r2(s.ball.s), r2(s.ball.rolled), s.ball.push] : [])] } : {}),
   };
 }
@@ -420,11 +428,12 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
       return h;
     });
     s.helpers = (raw.b as unknown[]).slice(0, TUNE.maxHelpers).map((row) => {
-      const [id, team, kind, lane, wp, x, z, dry, max, amt, cd] = nums(row, 11) as [number, number, number, number, number, number, number, number, number, number, number];
+      const [id, team, kind, lane, wp, x, z, dry, max, amt, cd, by = 0] = nums(row, Array.isArray(row) && row.length === 12 ? 12 : 11) as [number, number, number, number, number, number, number, number, number, number, number, number?];
       const sled = kind === 1;
+      const giant = kind === kindIndex('riese');
       const h: Helper = {
-        id, team: team === 2 ? 2 : 1, sort: 'helfer', kind: sled ? 1 : 0, x, z, yaw: team === 2 ? -Math.PI / 2 : Math.PI / 2, r: sled ? 0.5 : 0.35, speed: sled ? TUNE.sledge.speed : TUNE.helper.speed, goal: null, arrive: 0.5, moving: false,
-        dry, max, guard: 0, cd, tgt: 0, act: 0, buffs: [], vis: 3, lane: lane ? 1 : 0, wp: Math.max(1, Math.min(5, wp)), life: 0, amt, by: 0,
+        id, team: team === 2 ? 2 : 1, sort: 'helfer', kind: sled ? 1 : giant ? kind : 0, x, z, yaw: team === 2 ? -Math.PI / 2 : Math.PI / 2, r: sled ? 0.5 : giant ? 0.75 : 0.35, speed: sled ? TUNE.sledge.speed : TUNE.helper.speed, goal: null, arrive: 0.5, moving: false,
+        dry, max, guard: 0, cd, tgt: 0, act: 0, buffs: [], vis: 3, lane: lane ? 1 : 0, wp: Math.max(1, Math.min(5, wp)), life: 0, amt, by,
       };
       return h;
     });
@@ -446,6 +455,16 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
       const [phase, at, one, two, ...ball] = nums(g, g.length === 7 ? 7 : 4) as [number, number, number, number, ...number[]];
       s.event = { phase: phase === 1 || phase === 2 ? phase : 0, at, done: [one, two] };
       s.ball = ball.length === 3 ? { s: ball[0]!, rolled: Math.max(0, ball[1]!), push: ([0, 1, 2, 3] as const)[ball[2]!] ?? 0 } : null;
+    }
+    if (raw.q !== undefined) {
+      if (!Array.isArray(raw.q) || raw.q.length > MAX_THINGS) return null;
+      s.things = raw.q.map((row) => {
+        const [id, kind, by, x, z, yaw, t, mode, tx, tz, fuse, n] = nums(row, 12) as [number, number, number, number, number, number, number, number, number, number, number, number];
+        const owner = s.heroes.find((h) => h.id === by);
+        const name = THING_KINDS[kind];
+        if (!owner || !name) throw new Error('Unbekanntes Ding');
+        return { id, kind: name, team: owner.team, by, x, z, yaw, t, mode, tx, tz, fuse, n, vis: 3, hits: [] };
+      });
     }
     applyRoster(s, roster);
     // Der Laufzeit-Speicher aus `createArena` kennt noch die alten Figuren.

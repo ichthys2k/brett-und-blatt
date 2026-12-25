@@ -6,7 +6,7 @@ import type { HeroModule } from './helden/types';
 import { HEROES, HERO_IDS, LEVEL_XP, MAX_LEVEL, type HeroDef } from './heroes';
 import { ITEMS } from './items';
 import { BOT_TUNE, TUNE } from './tuning';
-import type { Area, ArenaState, BuffKind, Fixed, Hero, HeroStats, HitEffect, Shot, Unit } from './types';
+import { kindIndex, type Area, type ArenaState, type BuffKind, type Fixed, type Hero, type HeroStats, type HitEffect, type Shot, type Unit } from './types';
 
 /* Bausteine der Simulation: Laufzeit-Speicher, Werte, Zustände, Nässe, Belohnung, Wurf und Ereignisse. */
 
@@ -97,11 +97,12 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
         continue;
       }
       if (!canSee(rt.map, rt.vision[team - 1]!, u.x, u.z)) continue;
+      const near = inDust(s, u) ? Math.min(closer || 2, 2) : closer;
       // Wer sich als Schneemann ausgibt, ist für die anderen keine Figur (die Ansicht zeigt die Attrappe).
       if (hasBuff(u, 'pose')) continue;
-      if (closer > 0) {
+      if (near > 0) {
         let found = false;
-        const c2 = closer * closer;
+        const c2 = near * near;
         for (const h of s.heroes) if (h.team === team && h.wet <= 0 && (h.x - u.x) ** 2 + (h.z - u.z) ** 2 <= c2) found = true;
         if (!found) for (const h of s.helpers) if (h.team === team && (h.x - u.x) ** 2 + (h.z - u.z) ** 2 <= c2) found = true;
         if (!found) continue;
@@ -113,9 +114,12 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
   for (const h of s.heroes) mark(h, h.reveal > 0 || h.wet > 0 ? 0 : hasBuff(h, 'tarnung') ? 1.5 : inBrush(layout, h.x, h.z) ? 3 : 0);
   for (const h of s.helpers) mark(h, 0);
   for (const list of [s.snowmen, s.banners, s.camps]) for (const u of list) mark(u, 0);
+  for (const t of s.things ?? []) t.vis = t.team | (canSee(rt.map, rt.vision[t.team === 1 ? 1 : 0]!, t.x, t.z) ? 3 - t.team : 0);
 }
 
-export const sees = (team: number, u: Unit): boolean => (u.vis & team) !== 0;
+/** Steht die Figur in der Mehlwolke ihres eigenen Teams? */
+const inDust = (s: ArenaState, u: Unit): boolean => s.areas.some((a) => a.kind === 'mehlstaub' && a.team === u.team && Math.hypot(a.x - u.x, a.z - u.z) <= a.r);
+export const sees = (team: number, u: { vis: number }): boolean => (u.vis & team) !== 0;
 
 export const heroDef = (h: Hero): HeroDef => HEROES[HERO_IDS[h.hero]!];
 /** Datei der Figur (nur Figuren unter `helden/`). */
@@ -167,7 +171,7 @@ export function heroStats(h: Hero): HeroStats & { max: number; guard: number } {
   if (!h.by) out.arm *= BOT_TUNE[h.bot].arm;
   let v = out.speed * (1 + buff(h, 'flott')) * (1 + buff(h, 'punsch')) * (1 - buff(h, 'langsam') * (1 - resistOf(h)));
   if (hasBuff(h, 'wirr')) v *= 0.6;
-  if (hasBuff(h, 'festung') || hasBuff(h, 'schreck')) v = 0;
+  if (hasBuff(h, 'festung') || hasBuff(h, 'schreck') || hasBuff(h, 'fest') || hasBuff(h, 'sitzt')) v = 0;
   out.speed = v;
   return out;
 }
@@ -330,7 +334,8 @@ export function gotWet(s: ArenaState, t: Unit, src: Unit | null): void {
   const hero = src && src.sort === 'held' ? (src as Hero) : null;
   fxSplash(s, t.x, t.z, t.sort === 'schneemann' || t.sort === 'fahne' ? 3 : 1, src?.team ?? 0, 0);
   if (t.sort === 'helfer') {
-    const g = t.kind === 1 ? TUNE.sledge : TUNE.helper;
+    // Der Riese zählt wie ein Schlitten.
+    const g = t.kind === 1 || t.kind === kindIndex('riese') ? TUNE.sledge : TUNE.helper;
     const near = foes.filter((h) => gap(h, t) <= TUNE.xpNear);
     // Zu zweit bekommt jede Figur etwas mehr als die Hälfte.
     const share = near.length > 1 ? 1.35 / near.length : 1;
@@ -389,6 +394,7 @@ export function skillHit(s: ArenaState, t: Unit, amount: number, eff: HitEffect,
   if (t.sort === 'schneemann' || t.sort === 'fahne') return;
   if (eff.slow) addBuff(t, 'langsam', eff.slowT ?? 1.5, eff.slow);
   if (eff.wirr) addBuff(t, 'wirr', eff.wirr, 1);
+  if (eff.fest) addBuff(t, 'fest', eff.fest, 1);
   if (eff.push && t.sort !== 'lager') shove(s, t, dx, dz, eff.push);
   // Fähigkeiten wirken auf Helfer etwas stärker, damit Wellen zügig weiterlaufen.
   if (amount > 0) soak(s, t, t.sort === 'helfer' ? amount * 1.1 : amount, src, true);
