@@ -15,6 +15,7 @@ export * from './haptics';
 export * from './prefs';
 export * from './radial';
 export * from './intents';
+export * from './bulk';
 export * from './shared';
 export * from './select';
 export * from './pass';
