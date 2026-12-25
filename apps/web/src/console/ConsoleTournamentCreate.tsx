@@ -1,7 +1,6 @@
 import {
   BEST_OF_CHOICES,
   BEST_THIRD_GROUPS,
-  DISCIPLINES_MAX,
   DYP_ROUND_CHOICES,
   EVENING_END_CHOICES,
   EVENING_MINUTE_CHOICES,
@@ -246,7 +245,7 @@ function StepHow({ d }: { d: TournamentDraft }) {
 
       {disciplines && (
         <KnsDialog title={t('tournament.disciplines', { n: d.picked.length })} size="m" onClose={() => setDisciplines(false)} actions={<KnsButton variant="primary" onClick={() => setDisciplines(false)}>{t('console.tournaments.done')}</KnsButton>}>
-          <KnsSection hint={t('console.tournaments.disciplinesMax', { n: DISCIPLINES_MAX })}>
+          <KnsSection>
             {tournamentGames.map((game) => {
               const on = d.picked.includes(game.id);
               return (
@@ -254,7 +253,6 @@ function StepHow({ d }: { d: TournamentDraft }) {
                   key={game.id}
                   label={`${game.emoji} ${game.name}`}
                   checked={on}
-                  disabled={!on && d.picked.length >= DISCIPLINES_MAX}
                   onChange={(next) => d.setPicked(next ? [...d.picked, game.id] : d.picked.filter((id) => id !== game.id))}
                 />
               );
@@ -343,6 +341,7 @@ export function ConsoleTournamentCreate({ profile, onClose, presetGame }: { prof
         </>
       }
     >
+      {d.missing && <KnsBanner tone="warning">{d.missing}</KnsBanner>}
       <ol className="kns-steps" aria-label={t('console.tournaments.steps')}>
         {STEPS.map((label, index) => (
           <li key={label} aria-current={d.step === index ? 'step' : undefined}>
