@@ -2,6 +2,7 @@ import type { Stimmung, WeltAuftrag, Wesen, Wirkung } from '@brett-und-blatt/wel
 import { Bau } from './bau';
 import { brueckenHoehe, standHoehe } from './bruecke';
 import { Kollision } from './kollision';
+import { raeumeRathausSaal } from './rathaus';
 import { geschuetzterGrund, stelleAuf, type AltZelle } from './grund';
 import { MAX_STEIGUNG, type Relief } from './relief';
 import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
@@ -48,6 +49,7 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   const haeuser = baueHaeuser(b, sperren, seed, orte);
   baueFuellung(b, [markt, wahrzeichen[0]!, ...orte], seed);
   baueSchmuck(b, seed);
+  raeumeRathausSaal(b);
   baueBurg(b);
   const grund = geschuetzterGrund([], seed);
   const u = buildUmland(seed, radius);

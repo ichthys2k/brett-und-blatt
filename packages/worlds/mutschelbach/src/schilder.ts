@@ -1,4 +1,5 @@
 import { FAHNEN } from './fahnen';
+import { RATHAUS_TUEREN } from './rathaus';
 import type { MapIconId } from '@brett-und-blatt/hud/light';
 import { ORTE } from './orte';
 
@@ -127,20 +128,19 @@ function sonstige(): Schild[] {
     { id: 'wirt-ost', text: 'Zur goldenen Mutschel', sub: 'Gasthaus', x: -3.9, y: 4.7, z: -33.6, drehung: 90, breite: 4.4, hoehe: 1.4, stil: '#d9a441' },
     { id: 'allee', text: 'Abenteuerviertel', sub: 'Acht Welten zum Spielen und Entdecken', x: 11.5, y: 4.6, z: 24.9, drehung: 270, breite: 5.2, hoehe: 1.4, stil: '#4f9d5d' },
     { id: 'allee-r', text: 'Markt', x: 11.5, y: 4.6, z: 24.9, drehung: 90, breite: 5.2, hoehe: 1.4, stil: '#d9a441' },
-    { id: 'rathaus', text: 'Rathaus', sub: 'Party und Turniere', x: -11.9, y: 5.6, z: 0, drehung: 90, breite: 4.6, hoehe: 1.3, stil: '#d9a441' },
+    { id: 'rathaus', text: 'Rathaus', sub: 'Turniere · Bibliothek', x: -11.9, y: 5.6, z: 0, drehung: 90, breite: 5.2, hoehe: 1.3, stil: '#d9a441' },
     { id: 'turniertafel', text: 'Turniertafel', sub: 'Zwischenstände', x: 4.95, y: 2.6, z: -5.2, drehung: 270, breite: 3, hoehe: 0.8, stil: '#8d6bb5' },
     { id: 'brett', text: 'Schwarzes Brett', x: -4.95, y: 2.3, z: -5.2, drehung: 90, breite: 2.4, hoehe: 0.6, stil: '#e8c27a' },
     { id: 'spiegel', text: 'Spiegel', sub: 'Deine Figur', x: 33, y: 4.9, z: -9.0, drehung: 0, breite: 2.8, hoehe: 0.9, stil: '#8d6bb5' },
     { id: 'laden', text: 'Laden', sub: 'Neues zum Anziehen', x: 45.6, y: 3.7, z: -8.7, drehung: 0, breite: 3, hoehe: 0.9, stil: '#8d6bb5' },
-    { id: 'bibliothek-haus', text: 'Bibliothek', sub: 'Lernen', x: -11.4, y: 5.2, z: 33.6, drehung: 90, breite: 4.2, hoehe: 1.2, stil: STIL_FARBEN.buch! },
+    { id: 'bibliothek-haus', text: 'Lesegarten', sub: 'Die Bibliothek ist im Rathaus', x: -11.4, y: 5.2, z: 33.6, drehung: 90, breite: 4.2, hoehe: 1.2, stil: STIL_FARBEN.buch! },
+    ...RATHAUS_TUEREN.map((z, i): Schild => ({ id: `rathaus-tuer-${i}`, text: 'Bibliothek', x: -11.85, y: 3.15, z, drehung: 90, breite: 2.2, hoehe: 0.55, stil: STIL_FARBEN.buch! })),
   ];
 }
 
 /** Alle festen Schilder (die Tischschilder kommen täglich neu aus der Bühne). */
 export function schilderListe(): Schild[] {
-  const alle = [...portalSchilder(), ...banner(), ...sonstige()];
-  // Das Bibliotheksportal bekommt sein Schild aus `sonstige`.
-  return alle.filter((s) => s.id !== 'schild-portal-bibliothek');
+  return [...portalSchilder(), ...banner(), ...sonstige()];
 }
 
 export const SCHILDER: readonly Schild[] = schilderListe();
