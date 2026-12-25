@@ -71,7 +71,7 @@ import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVE
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
-import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
+import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_HUD } from '../hud';
 import { Golf } from './Golf';
@@ -269,7 +269,7 @@ export interface MutschelbachWorldViewProps {
   forceFallback?: boolean;
   onBack: () => void;
   /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
-  onSound?: (name: SchrittKlangName | WirkKlangName | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch', opts?: { volume?: number }) => void;
+  onSound?: (name: SchrittKlangName | WirkKlangName | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit', opts?: { volume?: number }) => void;
   /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
   /** Turmbau zu mehreren (nur mit Spieleserver); ohne gibt es am Turmplatz nur die Runde gegen Bots. */
   turmOnline?: TurmOnline | undefined;
@@ -936,7 +936,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       physikRef.current !== null &&
       isInWater(physikRef.current) &&
       (smp.input.move[1] < -0.6 || [...(xrSession.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[5]?.pressed === true));
-    const duckt = !offen && !amBall && (smp.input.crouchHeld === true || vrTaucht);
+    // Im Glockenlauf duckt man sich in der Brille mit B am rechten Controller.
+    const vrGeduckt = xrSession !== null && physikRef.current !== null && imGebiet(physikRef.current.pos[0], physikRef.current.pos[2]) && [...(xrSession.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[5]?.pressed === true);
+    const duckt = !offen && !amBall && (smp.input.crouchHeld === true || vrTaucht || vrGeduckt);
     // Auf der Otterrutsche geht es von selbst bergab.
     const gleitet = rutscht(plaetze.rutsche, s.pos);
     eingabeRef.current = {
@@ -1725,7 +1727,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [imWasser, setImWasser] = useState(false);
   const [unterWasser, setUnterWasser] = useState(false);
   const [golfSpielt, setGolfSpielt] = useState(false);
-  const modus = golfSpielt ? 'golf' : imWasser ? 'schwimmen' : 'laufen';
+  // Im Glockenlauf zeigt das HUD „Ducken“.
+  const [imParcours, setImParcours] = useState(false);
+  const modus = golfSpielt ? 'golf' : imWasser ? 'schwimmen' : imParcours ? 'parcours' : 'laufen';
   const overlayRef = useRef(false);
   overlayRef.current = Boolean(overlayOpen);
   const start = useMemo(() => {
@@ -2412,7 +2416,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const parcours: ParcoursSzene = {
     apiRef: parcoursApi,
     gefunden,
-    onStand: setLaufStand,
+    onStand: (stand) => {
+      setLaufStand(stand);
+      setImParcours(stand.imGebiet);
+    },
     onMutschel: (id) => {
       if (gefunden.has(id)) return;
       const neu = new Set(gefunden).add(id);
@@ -2424,12 +2431,17 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       if (e.art === 'start') {
         setErgebnis(null);
         push('Glockenlauf: Die Uhr läuft!', 'info');
-      } else if (e.art === 'rast') push(`${RASTPLAETZE[e.index]!.name}: ${formatRunClock(e.zeitMs)}`, 'info');
+        onSound?.('kenney-menue-auf', { volume: 0.6 });
+      } else if (e.art === 'rast') {
+        push(`${RASTPLAETZE[e.index]!.name}: ${formatRunClock(e.zeitMs)}`, 'info');
+        onSound?.('kenney-jingle-stern', { volume: 0.5 });
+      } else if (e.art === 'sturz') onSound?.('kenney-landen', { volume: 0.6 });
       else if (e.art === 'abbruch') push('Glockenlauf abgebrochen.', 'info');
       else if (e.art === 'ziel') {
         const stars = starsForTime(e.zeitMs, RICHTZEIT_MS);
         const update = record(e.zeitMs, stars);
         if (update.newBest) geistSpeichern(spur);
+        onSound?.(update.newBest ? 'kenney-jingle-bestzeit' : 'kenney-jingle-ziel', { volume: 0.6 });
         setErgebnis({ ms: e.zeitMs, stars, newBest: update.newBest, stuerze: laufStand.lauf.stuerze });
       }
     },
@@ -2712,7 +2724,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     manager.setTouchButton('crouch', false);
     manager.setTouchButton('sprint', false);
     manager.setTouchButton('primary', false);
-  }, [manager, imWasser, golfSpielt]);
+  }, [manager, imWasser, golfSpielt, imParcours]);
   const wasserHinweis = useRef(false);
   useEffect(() => {
     if (!imWasser || wasserHinweis.current) return;
@@ -2723,7 +2735,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   useHudPad({ spec: MUTSCHEL_HUD, mode: modus, onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
   const legende = useMemo(
     () =>
-      modus !== 'golf' || device === 'touch'
+      // Im Glockenlauf zählt das Ducken: Die Leiste nennt es, sonst fiele es hinten herunter.
+      modus === 'parcours' && device !== 'touch'
+        ? device === 'gamepad'
+          ? [{ key: 'A', verb: 'Springen', action: 'jump' }, { key: 'B', verb: 'Ducken', action: 'ducken' }, { key: 'L3', verb: 'Rennen', action: 'sprint' }, { key: 'Start', verb: 'Menü', action: null }]
+          : [{ key: 'WASD', verb: 'Laufen', action: null }, { key: 'Leertaste', verb: 'Springen', action: 'jump' }, { key: 'Z', verb: 'Ducken', action: 'ducken' }, { key: 'Umschalt', verb: 'Rennen', action: 'sprint' }, { key: 'C', verb: 'Ansicht', action: 'mode' }]
+        : modus !== 'golf' || device === 'touch'
         ? legendEntries(MUTSCHEL_HUD, modus, device)
         : device === 'gamepad'
           ? [{ key: 'R-Stick', verb: 'Zielen', action: null }, { key: 'RT', verb: 'Schlagen', action: 'schlag' }, { key: 'LT', verb: 'Aufhören', action: 'benutzen' }]
@@ -2737,7 +2754,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const pressThumb = useCallback(
     (action: ActionDef, down: boolean) => {
       if (action.worldInput) manager.setTouchButton(action.worldInput, down);
-      else if (action.id === 'tauchen') manager.setTouchButton('crouch', down);
+      else if (action.id === 'tauchen' || action.id === 'ducken') manager.setTouchButton('crouch', down);
       else if (down && action.id === 'benutzen') useKey.current?.();
       else if (down && action.id === 'mode') zoomRef.current = cycleOrbit(zoomRef.current);
     },
