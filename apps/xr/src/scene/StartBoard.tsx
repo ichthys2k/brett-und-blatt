@@ -5,6 +5,7 @@
 import { ROOM_CODE_LENGTH, ROOM_EMOJIS, parseRoomCode } from '@brett-und-blatt/online';
 import { useState } from 'react';
 import { codeComplete, codeEmojis, pressBackspace, pressEmoji } from '../code-keys';
+import { openIntro } from '../ui-state';
 import { TABLE_CENTER } from './Tavern';
 import { WOOD_DARK } from './text';
 import { Button3D, Sign } from './ui3d';
@@ -57,6 +58,7 @@ export function StartBoard({ start }: { start: StartControls }) {
     { label: '➕ Neuen Tisch eröffnen', press: start.create, active: !start.lastRoom, disabled: start.busy },
     { label: '⌨️ Code eingeben', press: () => setTyping(true) },
     { label: '🏰 Öffentliche Taverne', press: start.tavern, disabled: start.busy },
+    { label: '❓ Tasten', press: openIntro },
     ...(start.exit ? [{ label: '✕ VR beenden', press: start.exit }] : []),
   ];
   const lines = [`🍺 Willkommen, ${start.avatar} ${start.name}`, start.problem ?? (start.busy ? 'Einen Augenblick …' : 'Wohin möchtest du?')];

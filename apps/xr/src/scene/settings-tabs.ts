@@ -9,7 +9,7 @@ import { knockStore } from '../knock';
 import { getVolume, setVolume } from '../sound';
 import { setTableLocked, tableLocked } from '../table-grab';
 import { toyStore } from '../toys';
-import { getHandedness, getMoveMode, getPosture, getTurnMode, goHome, isAmbienceOn, isAutoTidy, isPerfShown, isVignetteOn, isWristMenuOn, setAmbience, setAutoTidy, setHandedness, setMoveMode, setPerfShown, setPosture, setTurnMode, setVignette, setWristMenu } from '../ui-state';
+import { getHandedness, getMoveMode, getPosture, getTurnMode, goHome, isAmbienceOn, isAutoTidy, isPerfShown, isVignetteOn, isWristMenuOn, openIntro, setAmbience, setAutoTidy, setHandedness, setMoveMode, setPerfShown, setPosture, setTurnMode, setVignette, setWristMenu } from '../ui-state';
 import type { PanelBlock, PanelBtn } from './panel-extra';
 
 export type SettingsTab = 'table' | 'move' | 'hands' | 'sound';
@@ -112,7 +112,10 @@ function handRows(): PanelBtn[][] {
       { label: '👊 Auf den Tisch hauen', press: () => knockStore.bump() },
       { label: '🧹 Aufräumen', press: () => (knockStore.tidy(), toyStore.tidy()) },
     ],
-    [{ label: isAutoTidy() ? '🧹 Von selbst aufräumen' : 'Aufräumen nur per Knopf', press: () => setAutoTidy(!isAutoTidy()), active: isAutoTidy() }],
+    [
+      { label: isAutoTidy() ? '🧹 Von selbst aufräumen' : 'Aufräumen nur per Knopf', press: () => setAutoTidy(!isAutoTidy()), active: isAutoTidy() },
+      { label: '❓ Tasten zeigen', press: openIntro },
+    ],
   ];
 }
 

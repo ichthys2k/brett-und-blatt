@@ -23,6 +23,7 @@ import { hiddenMoveIndexes, inputPlan } from './input-spec';
 import { CardTable, isCardGame } from './cards';
 import { Panel, ReactionBar, type VoiceControls } from './Panel';
 import { StartBoard, type StartControls } from './StartBoard';
+import { IntroGate } from './IntroBoard';
 import { Seats, seatAngle, type SeatInfo } from './Seats';
 import { GameTable, TABLE_CENTER, TavernRoom } from './Tavern';
 import { FIRE_POSITION, beforeFireplace } from '../world';
@@ -785,14 +786,16 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {shown && isCardGame(shown.gameId) && <CardTable key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         </group>
         </group>
-        {start ? (
-          <StartBoard start={start} />
-        ) : (
-          <Panel key={room?.code ?? 'neu'} room={room} game={game} you={you} send={send} boardMoves={playing ? boardMoves : new Set()} onMove={(index) => {
-            pulse('move');
-            onMove(index);
-          }} adjust={viewAdjust} placement={placement} voice={voice} guests={guests} onLeave={onLeave} note={note} />
-        )}
+        <IntroGate>
+          {start ? (
+            <StartBoard start={start} />
+          ) : (
+            <Panel key={room?.code ?? 'neu'} room={room} game={game} you={you} send={send} boardMoves={playing ? boardMoves : new Set()} onMove={(index) => {
+              pulse('move');
+              onMove(index);
+            }} adjust={viewAdjust} placement={placement} voice={voice} guests={guests} onLeave={onLeave} note={note} />
+          )}
+        </IntroGate>
         {room && <ReactionBar send={send} />}
       </XR>
     </Canvas>
