@@ -128,7 +128,7 @@ export function consoleScreen(route: Route): ReactElement | null {
             <ConsoleWorld key={route.worldId} worldId={route.worldId} forceFallback={route.fallback === true} ziel={route.ziel} />
           </StadtEinstieg>
         ) : (
-          <ConsoleWorld key={`${route.worldId}:${route.mode ?? ''}`} worldId={route.worldId} code={route.code} mode={route.mode} forceFallback={route.fallback === true} />
+          <ConsoleWorld key={`${route.worldId}:${route.mode ?? ''}:${route.karte ?? ''}`} worldId={route.worldId} code={route.code} mode={route.mode} karte={route.karte} forceFallback={route.fallback === true} />
         ),
       );
     case 'sound':

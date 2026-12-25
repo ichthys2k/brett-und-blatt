@@ -49,6 +49,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   forceFallback?: boolean;
   /** Vorgewählte Spielart aus dem Link (`?spielart=…`); Welten ohne Spielarten beachten sie nicht. */
   mode?: string;
+  /** Vorgewählte Karte aus dem Link (`?karte=…`); Welten ohne Karten beachten sie nicht. */
+  karte?: string;
   onBack: () => void;
   /** Mutschelbach: Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */
   chatSlot?: ReactNode;

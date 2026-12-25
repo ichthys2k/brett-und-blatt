@@ -35,6 +35,9 @@ import { onFanModeChange } from '../hand-fan';
 import { onGesturesChange } from '../gestures';
 import { onTableLockedChange } from '../table-grab';
 import { onVolumeChange } from '../sound';
+import { onAudioSettingsChange, speechMode } from '../audio-settings';
+import { onSpeechChange, speakQuestion, speechState, stopSpeech } from '../vorleser';
+import { spokenQuestionOf } from './spoken-question';
 import { settingsBlock, type SettingsTab, type ViewAdjust, type ViewPlacement } from './settings-tabs';
 import { knockRows } from './knock-rows';
 
@@ -203,6 +206,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   }, [finished]);
   const [, redraw] = useState(0);
   useEffect(() => onVolumeChange(() => redraw((n) => n + 1)), []);
+  useEffect(() => onAudioSettingsChange(() => redraw((n) => n + 1)), []);
+  useEffect(() => onSpeechChange(() => redraw((n) => n + 1)), []);
   useEffect(() => onVibrationChange(() => redraw((n) => n + 1)), []);
   useEffect(() => onFanModeChange(() => redraw((n) => n + 1)), []);
   useEffect(() => onGesturesChange(() => redraw((n) => n + 1)), []);
@@ -250,8 +255,13 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     lines.push(...block.lines);
     rows.push(...block.rows);
   };
+  // Vorleser: Knopf für die offene Lernfrage, solange „Vorlesen“ an ist.
+  const question = game && room.phase !== 'lobby' && speechMode() !== 'off' ? spokenQuestionOf(game) : null;
+  const speech = speechState();
+  const readAloud: Btn[] = question ? [{ label: speech.speaking ? '⏹ Stopp' : '🔊 Vorlesen', press: () => (speech.speaking ? stopSpeech() : void speakQuestion(question)), active: speech.speaking }] : [];
   // Spalte neben dem Fenster (nur Hauptseite; in der Partie zur Tischmitte hin, in der Lobby links vom QR-Code gegenüber): Regeln, Gäste (nur Taverne), Verlassen. So wird das Fenster nicht höher.
   const side: Btn[] = [
+    ...readAloud,
     { label: '📖 Regeln', press: () => (setRulesPage(0), setMode('rules')), disabled: !shownGame },
     // In der Seitenspalte, damit das Fenster der Lobby nicht höher wird.
     ...(room.hostId === you && (room.phase === 'lobby' || !game) && module && hasSettings(module, room.lobby.options, Boolean(room.match)) ? [{ label: '⚙ Optionen', press: () => (setOptionPage(0), setMode('options')) }] : []),
@@ -442,7 +452,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     if (isCollapsed()) {
       lines.splice(1);
       rows.length = 0;
-      rows.push([{ label: '▸ Menü aufklappen', press: () => setCollapsed(false) }]);
+      rows.push([...readAloud, { label: '▸ Menü aufklappen', press: () => setCollapsed(false) }]);
     } else rows.push([{ label: '▴ Einklappen', press: () => setCollapsed(true) }]);
   }
   const column = main && !(playing && isCollapsed()) ? side : [];
@@ -452,6 +462,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     lines.splice(1, 0, ...requests.lines);
     rows.unshift(...requests.rows);
   }
+
+  if (question && speech.note) lines.push(speech.note);
 
   // Anklopfende (#2467): auf jeder Seite und auch eingeklappt ganz oben, mit kurzer Vibration je neuer Person.
   if (knock) {

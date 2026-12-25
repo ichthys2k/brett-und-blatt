@@ -6,6 +6,7 @@ import { PING_KINDS, PING_LABELS, PING_SECONDS, TEAM_INFO, TEAM_PHRASES, type Pi
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 
 import { ARENA_SIZE } from '../arena';
+import { MAPS } from '../maps';
 import type { ArenaFrame, ArenaOwn } from '../game';
 import { ARENA_HUD } from '../hud';
 import { HEROES, HERO_IDS, SLOTS } from '../heroes';
@@ -18,7 +19,8 @@ import { usePortraits } from './HeroPicker';
 import { abilityViews, heroLabel, mapPoints, scoreSides, shopItems, teamBoard } from './hudData';
 import { BUFF_BAD, BUFF_ICONS, ICON, ITEM_ICONS, KAMERA_ICON, PING_ICONS } from './icons';
 import { MoveStick } from './MoveStick';
-import { MAP_COLORS, MAP_TERRAIN } from './scenery';
+import { EventBar } from './EventBar';
+import { MAP_COLORS, lookOf } from './scenery';
 import type { ArenaNote, ArenaSession } from './session';
 import type { ArenaSettings } from './settings';
 import { StageLayer } from './StageLayer';
@@ -125,6 +127,7 @@ export function MatchHud(p: MatchHudProps) {
 
   const views = own ? abilityViews(own, session.aiming?.slot ?? null, !phone && device !== 'pad') : [];
   const [left, right] = scoreSides(f);
+  const mapId = f.map ?? 'marktplatz';
   const zoom = hudSizeFactor(prefs.size);
   const small: CSSProperties = { zoom: Math.min(zoom, form === 'phone-landscape' ? 1.05 : 1.12) };
   const slotOf = (id: string): number => (SLOTS as readonly string[]).indexOf(id);
@@ -228,6 +231,7 @@ export function MatchHud(p: MatchHudProps) {
       <StageLayer
         session={session}
         team={team}
+        mapId={mapId}
         pingArm={pingArm}
         onPinged={() => setPingArm(null)}
         advance={advance}
@@ -244,6 +248,7 @@ export function MatchHud(p: MatchHudProps) {
           top={
             <div className="sba-top">
               <ScoreBar left={left} right={right} timeLeft={Math.max(0, f.len - f.t)} center={f.thaw ? 'Tauwetter' : 'Fahnen'} leftText={String(f.flags[0])} rightText={String(f.flags[1])} />
+              {MAPS[mapId].event && !over && <EventBar f={f} />}
               {!phone && target !== undefined && <TargetCard session={session} id={target} f={f} roster={p.roster} me={p.me} />}
             </div>
           }
@@ -275,7 +280,7 @@ export function MatchHud(p: MatchHudProps) {
               size={mapSize}
               bounds={BOUNDS}
               fog={{ grid: session.ground.fog!, cells: ARENA_SIZE }}
-              terrain={MAP}
+              terrain={{ grid: lookOf(mapId).terrain, cells: ARENA_SIZE, colors: MAP_COLORS }}
               version={session.ground.version}
               points={mapPoints(session.book.list, f)}
               {...(session.apiRef.current ? { frame: session.apiRef.current.frame() } : {})}
@@ -334,8 +339,6 @@ export function MatchHud(p: MatchHudProps) {
     </>
   );
 }
-
-const MAP = { grid: MAP_TERRAIN, cells: ARENA_SIZE, colors: MAP_COLORS } as const;
 
 function QuickButton({ id, icon, label, hint, badge, off = false, active = false, glow = false, onPress }: { id: string; icon: HudIcon; label: string; hint?: string; badge?: string; off?: boolean; active?: boolean; glow?: boolean; onPress: () => void }) {
   return (

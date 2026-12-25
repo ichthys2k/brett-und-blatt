@@ -8,6 +8,8 @@ import { inPart } from './bau/teile';
 import { dismount, driveStep, driverOf, isDriver, mount, placeSleds, seatRider, sledInReach, sledOf, tumble } from './schlitten';
 import { arena } from './karten/arena';
 import { arenaStep, guarded, startArena } from './arena';
+import { frostPause, frostStep, startFrost } from './frost';
+import { VORRAT_BALLS, VORRAT_FILL_SECONDS, atPile, frostSquadSize, isKessel, mayThaw } from './modi';
 import * as T from './tuning';
 import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2, type Kletter } from './types';
 
@@ -225,12 +227,13 @@ function shipHeight(map: MapSpec, area: Area): number {
 
 export function createRound(options: RoundOptions): RoundState {
   // Die Arena gehört fest zu ihrer Spielart und umgekehrt: Nur ihre Karte hat Start- und Fundplätze.
-  const map = options.mode === 'arena' && !options.map?.arena ? arena().map : (options.map ?? GRAUKARTE_1KM);
+  const map = options.mode && isKessel(options.mode) && !options.map?.arena ? arena().map : (options.map ?? GRAUKARTE_1KM);
   const players = options.players ?? [];
   const slots = clamp(Math.floor(options.slots ?? T.MAX_SLOTS), 1, T.MAX_SLOTS);
   const count = options.fillWithBots === false ? Math.min(players.length, slots) : slots;
-  const squadSize = options.squadSize;
   const mode = options.mode ?? 'klassisch';
+  // „Einfrieren und Auftauen“ sind immer zwei Teams.
+  const squadSize = mode === 'frost' ? frostSquadSize(slots) : options.squadSize;
   const tune = T.modeTune(mode);
   const outskirts = outskirtsArea(options.seed, map, slots, mode);
   const area = outskirts?.area ?? randomArea(options.seed, map, slots, mode);
@@ -242,10 +245,11 @@ export function createRound(options: RoundOptions): RoundState {
     storm: { step: 0, stage: 'wait', t: tune.storm[0]!.wait * k, x: area.x, z: area.z, r: size * T.STORM_START_SHARE, k, from: { x: 0, z: 0, r: 0 }, next: { x: 0, z: 0, r: 0 } },
     figures: Array.from({ length: count }, (_, i) => newFigure(i, players[i] ?? '', Math.floor(i / squadSize))),
     squads: Array.from({ length: Math.ceil(count / squadSize) }, (_, i) => ({ id: i, place: 0 })),
-    items: [], balls: [], sleds: mode === 'arena' ? [] : placeSleds(options.seed, map, area, slots, squadSize), walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
+    items: [], balls: [], sleds: isKessel(mode) ? [] : placeSleds(options.seed, map, area, slots, squadSize), walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
   };
-  if (mode === 'arena') {
+  if (isKessel(mode)) {
     startArena(s, (x, z) => heightAt(map, x, z));
+    if (mode === 'frost') startFrost(s);
     return s;
   }
   withRng(s, (rng) => {
@@ -411,7 +415,7 @@ function snowIn(s: RoundState, f: Figure): void {
   f.state = 'snowed';
   delete f.duck;
   delete f.pose;
-  f.snowT = s.mode === 'arena' ? T.ARENA_BACK_SECONDS : T.SNOWED_SECONDS;
+  f.snowT = isKessel(s.mode) ? T.ARENA_BACK_SECONDS : T.SNOWED_SECONDS;
   f.thaw = null;
   f.using = null;
   f.packT = 0;
@@ -433,7 +437,11 @@ export function hitFigure(s: RoundState, f: Figure): void {
   f.using = null;
   f.packT = 0;
   f.redeemT = 0;
-  if (f.clothing > 0) f.clothing -= 1;
+  // Schneeballvorrat: Ein Treffer genügt.
+  if (s.mode === 'vorrat') {
+    f.warmth = 0;
+    snowIn(s, f);
+  } else if (f.clothing > 0) f.clothing -= 1;
   else chill(s, f);
 }
 
@@ -566,7 +574,8 @@ function touch(s: RoundState, ball: Ball, f: Figure): void {
   // Richtung, aus der der Ball kommt, im Vergleich zum Blick.
   const off = angleDiff(Math.atan2(-ball.vx, ball.vz), f.yaw);
   if (f.catchT > 0 && off <= T.CATCH_CONE) {
-    f.balls = Math.min(T.BAG_MAX, f.balls + 1);
+    // Schneeballvorrat: Wer fängt, hat den Beutel wieder voll.
+    f.balls = s.mode === 'vorrat' ? VORRAT_BALLS : Math.min(T.BAG_MAX, f.balls + 1);
     f.catchT = 0;
     return;
   }
@@ -1298,15 +1307,17 @@ function act(s: RoundState, f: Figure, input: FigureInput): Rise | undefined {
     }
   }
 
-  if (input.pack && !moved && !input.throw && f.balls < T.BAG_MAX && !f.using) {
+  // Schneeballvorrat: Am Haufen füllt sich der Beutel von selbst, anderswo gibt es nichts zu formen.
+  const pile = s.mode === 'vorrat';
+  if (pile ? f.balls < VORRAT_BALLS && !input.throw && atPile(f) && Math.abs(f.y - heightAt(s.map, f.x, f.z)) < 1 : input.pack && !moved && !input.throw && f.balls < T.BAG_MAX && !f.using) {
     f.packT += T.DT;
-    if (f.packT >= T.packSeconds(s.mode) - 1e-9) {
+    if (f.packT >= (pile ? VORRAT_FILL_SECONDS : T.packSeconds(s.mode)) - 1e-9) {
       f.packT = 0;
       f.balls += 1;
     }
   } else f.packT = 0;
 
-  if (input.thaw && s.mode !== 'arena' && !moved && !f.using) {
+  if (input.thaw && mayThaw(s.mode) && !moved && !f.using) {
     const mate = s.figures
       .filter((o) => allied(s, o.squad, f.squad) && o.state === 'snowed' && dist2(o, f) <= T.THAW_REACH ** 2 && Math.abs(o.y - f.y) < 1.5)
       .sort((a, b) => dist2(a, f) - dist2(b, f) || a.id - b.id)[0];
@@ -1411,9 +1422,14 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   s.phaseT += T.DT;
   if (s.phase === 'lobby') {
     if (s.phaseT >= T.LOBBY_SECONDS) {
-      s.phase = s.mode === 'arena' ? 'play' : 'flight';
+      s.phase = isKessel(s.mode) ? 'play' : 'flight';
       s.phaseT = 0;
     }
+    return;
+  }
+
+  if (s.freeze && s.freeze.pause > 0) {
+    frostPause(s, (x, z) => heightAt(s.map, x, z));
     return;
   }
 
@@ -1493,16 +1509,17 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   const { storm } = T.modeTune(s.mode);
   const step = storm[Math.min(s.storm.step, storm.length - 1)]!;
   for (const f of s.figures) {
-    const cold = s.phase === 'play' && s.mode !== 'arena' && (f.state === 'up' || f.state === 'snowed') && outsideZone(s, f);
+    const cold = s.phase === 'play' && !isKessel(s.mode) && (f.state === 'up' || f.state === 'snowed') && outsideZone(s, f);
     if (f.state === 'up') {
       if (!cold) f.coldT = 0;
       else if ((f.coldT += T.DT) >= step.cold) {
         f.coldT = 0;
         chill(s, f);
       }
-    } else if (f.state === 'snowed' && s.mode !== 'arena') {
+    } else if (f.state === 'snowed' && mayThaw(s.mode)) {
       thawStep(s, f, inputs);
-      if (f.state === 'snowed' && !f.thaw) {
+      // Bei „Einfrieren und Auftauen“ läuft keine Frist: Eingeschneite warten auf Hilfe.
+      if (f.state === 'snowed' && !f.thaw && s.mode !== 'frost') {
         f.snowT -= T.DT * (cold ? T.STORM_SNOWED_FACTOR : 1);
         if (f.snowT <= 0) eliminate(s, f, cold ? 'storm' : 'snow');
       }
@@ -1518,7 +1535,8 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   for (const b of s.bells) b.t -= T.DT;
   if (s.bells.some((b) => b.t <= 0)) s.bells = s.bells.filter((b) => b.t > 0);
 
-  if (s.mode === 'arena') arenaStep(s, (x, z) => heightAt(s.map, x, z));
+  if (s.mode === 'frost') frostStep(s);
+  else if (isKessel(s.mode)) arenaStep(s, (x, z) => heightAt(s.map, x, z));
   else settleSquads(s, s.phase === 'play');
 }
 

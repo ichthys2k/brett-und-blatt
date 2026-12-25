@@ -1,11 +1,16 @@
 import type { BotLevel, PingKind, SteerBody, TeamId } from '@brett-und-blatt/strategie/light';
 import type { Lane } from './arena';
+import type { Ball } from './ball';
+import type { MapEvent } from './events';
+import type { MapId } from './maps';
 
 /* Spielstand der Schneeball-Arena: einfache Objekte, die `tick` an Ort und Stelle ändert. */
 
 export interface ArenaOptions {
   minutes: 5 | 8 | 12;
   bots: BotLevel;
+  /** Karte; fehlt: Marktplatz. */
+  map?: MapId;
 }
 
 /** Arten der Figuren; der Index ist `ActorRow.kind`. */
@@ -88,7 +93,7 @@ export interface Helper extends Unit {
 
 export interface Fixed extends Unit {
   sort: 'schneemann' | 'fahne' | 'lager';
-  /** Platz in `SNOWMEN` bzw. `CAMPS`; bei der Fahne das Team. */
+  /** Platz in den Schneemännern bzw. Lagern der Karte; bei der Fahne das Team. */
   spot: number;
   /** Lager: Sekunden bis zum Wiederkommen; sonst 0. */
   back: number;
@@ -294,6 +299,10 @@ export interface ArenaState {
   snowmen: Fixed[];
   banners: Fixed[];
   camps: Fixed[];
+  /** Ereignis der Karte; nur auf Karten mit Ereignis. */
+  event?: MapEvent;
+  /** Die große Schneekugel, solange sie da liegt. */
+  ball?: Ball | null;
   /** Je Bonus: Sekunden bis er wieder dampft (0 = da). */
   boons: number[];
   shots: Shot[];

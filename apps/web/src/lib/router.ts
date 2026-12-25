@@ -106,7 +106,7 @@ export type Route =
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
-  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string }
+  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string; /** Vorgewählte Karte (`?karte=…`), in der Schneeball-Arena. */ karte?: string }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -264,6 +264,7 @@ export function parseRoute(hash: string): Route {
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
       ...(params.allein === '1' ? { allein: true as const } : {}),
       ...(params.spielart ? { mode: params.spielart.slice(0, 40) } : {}),
+      ...(params.karte && /^[a-z0-9-]{1,40}$/.test(params.karte) ? { karte: params.karte } : {}),
       ...(params.ziel && /^[a-z0-9-]{1,40}$/.test(params.ziel) ? { ziel: params.ziel } : {}),
     };
   }
@@ -418,8 +419,8 @@ export const paths = {
   world: (worldId: string) => `#/welt/${encodeURIComponent(worldId)}`,
   /** Welt ohne öffentliche Instanz, nur für dich (die Stadt Mutschelbach betritt sonst automatisch eine Instanz, D2 #2161). */
   worldAlone: (worldId: string) => `#/welt/${encodeURIComponent(worldId)}?allein=1`,
-  worldRoom: (worldId: string, code: string, options?: { fallback?: boolean; mode?: string }) => {
-    const query = [options?.mode ? `spielart=${encodeURIComponent(options.mode)}` : '', options?.fallback ? 'fallback=1' : ''].filter(Boolean).join('&');
+  worldRoom: (worldId: string, code: string, options?: { fallback?: boolean; mode?: string; karte?: string }) => {
+    const query = [options?.mode ? `spielart=${encodeURIComponent(options.mode)}` : '', options?.karte ? `karte=${encodeURIComponent(options.karte)}` : '', options?.fallback ? 'fallback=1' : ''].filter(Boolean).join('&');
     return `#/welt/${encodeURIComponent(worldId)}/${encodeURIComponent(code)}${query ? `?${query}` : ''}`;
   },
 };
