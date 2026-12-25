@@ -17,6 +17,8 @@ import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
 import MuehleFenster from './MuehleFenster';
 import { useMuehle } from './useMuehle';
+import { useWorldMusic } from '../../lib/worldMusic';
+import { setMusicPrefs, useMusicPrefs } from '../../lib/music';
 import { useFeldflur } from './useFeldflur';
 import { useStadtTische } from '../stadt/useStadtTische';
 import { StadtChat } from './StadtChat';
@@ -130,6 +132,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   const questChip = useWorldQuestChip(worldId);
   // Die Mühle an der Echaz (#2452): Geschichte in der Stadt.
   const muehle = useMuehle(worldId === LOBBY_WORLD_ID);
+  const [musicPlace, setMusicPlace] = useState<string | null>(null);
+  const worldMusicOn = useMusicPrefs().world;
   const brezelbachBuildings = useMemo(() => {
     try {
       const state = loadBrezelbach();
@@ -229,6 +233,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   const voiceControl = useWorldVoice(connection, roomState);
   // Sprachknopf und Leute stehen im Leuteband oben rechts (G1 #1966), nicht mehr als eigener Knopf über der Bühne.
   const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
+  // Still beim Sprechen und bei den Aufgaben der Mühle.
+  useWorldMusic(musicPlace, voiceControl.voiceState.joined || muehle.fenster !== null);
   const toggleHidden = useCallback((id: string) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id]))), []);
 
   // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
@@ -802,8 +808,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         {...(mode ? { mode } : {})}
         onBack={handleBack}
         people={people}
-        {...(weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
-          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : [])] }
+        {...(worldId === LOBBY_WORLD_ID ? { onPlaceMusic: setMusicPlace } : {})}
+        {...(stadt || weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
+          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Leise Stücke, nur ab und zu', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
           : {})}
         {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
