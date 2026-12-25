@@ -24,7 +24,7 @@ export interface WorldVrWalkApi {
   /** Vor der Bewegung der Figur (Kopf und Zeigehand liest der Baustein aus dem Bild selbst). */
   begin(input: Omit<VrWalkBeginInput, 'session' | 'aimHand'> & { xrFrame?: XRFrame | undefined; session: boolean }): VrWalkBeginResult;
   /** Nach der Bewegung: Kopf über die neuen Füße setzen. */
-  end(input: { active: boolean; session: boolean; feet: Vec3; rigYaw: number; xrFrame?: XRFrame | undefined }): void;
+  end(input: { active: boolean; session: boolean; feet: Vec3; rigYaw: number; xrFrame?: XRFrame | undefined; eyeY?: number }): void;
 }
 
 /** Zeigehand beim Teleport ist die Gleit-Hand (links), wie `WorldInputManager`; Linkshänder tauschen im Manager nichts. */

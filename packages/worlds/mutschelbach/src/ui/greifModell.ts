@@ -155,7 +155,7 @@ function quader(n: Netz, p: V, h: V, farbe: string, g: Punkt['g']): void {
 
 /* ---------- Flügel ---------- */
 
-const SPANNE = 3.1;
+const SPANNE = 3.5;
 
 /** Vorderkante des Flügels: `u` von der Schulter (0) zur Spitze (1). */
 function kante(seite: 1 | -1, u: number): V {
@@ -222,7 +222,23 @@ function fluegel(n: Netz, seite: 1 | -1, fein: boolean): void {
     }
   };
   const zahl = fein ? 1 : 0.6;
-  reihe(Math.round(22 * zahl), 0.02, 1, (u) => 1.3 + Math.max(0, u - 0.55) * 1.0, 0.24 / Math.sqrt(zahl), 0, (i) => (i % 2 ? SCHWINGE : FELL_DUNKEL), () => SPITZE, 1);
+  reihe(Math.round(22 * zahl), 0.02, 0.86, (u) => 1.35 + Math.max(0, u - 0.55) * 0.9, 0.24 / Math.sqrt(zahl), 0, (i) => (i % 2 ? SCHWINGE : FELL_DUNKEL), () => SPITZE, 1);
+  // Die „Finger“: einzeln stehende Handschwingen an der Spitze, leicht nach oben gebogen.
+  const finger = fein ? 7 : 5;
+  for (let i = 0; i < finger; i += 1) {
+    const q = i / (finger - 1);
+    const u = 0.86 + q * 0.14;
+    const [x, y, z] = kante(seite, u);
+    const winkel = 0.55 + q * 0.95;
+    const l = 1.75 - Math.abs(q - 0.55) * 0.5;
+    const wurzel: V = [x, y + 0.005 * i, z - 0.03];
+    const ende: V = [x + seite * Math.sin(winkel) * l, y + 0.1 + q * 0.1, z - Math.cos(winkel) * l];
+    const quer: V = [seite * Math.cos(winkel) * 0.15, 0.012, Math.sin(winkel) * 0.15];
+    const w = angelegt(seite, u, 0.5, 0.03);
+    const s = angelegt(seite, Math.min(1.12, u + l * 0.22), 0.5 + l * 0.4, 0.03);
+    const seitlich = (t: number, v: number): V => [w[0] + (s[0] - w[0]) * t, w[1] + (s[1] - w[1]) * t + v, w[2] + (s[2] - w[2]) * t];
+    blatt(n, wurzel, ende, quer, i % 2 ? SCHWINGE : FELL_DUNKEL, SPITZE, fluegelGewicht(seite, u), [w, seitlich(0.62, 0.05), s, seitlich(0.62, -0.05)]);
+  }
   reihe(Math.round(18 * zahl), 0.02, 0.92, (u) => 0.82 - u * 0.14, 0.26 / Math.sqrt(zahl), 0.035, (i) => (i % 2 ? FELL : SCHWINGE), () => GOLD, 0.55);
   reihe(Math.round(14 * zahl), 0.02, 0.84, (u) => 0.46 - u * 0.1, 0.28 / Math.sqrt(zahl), 0.07, (i) => (i % 2 ? CREME : GOLD), () => CREME, 0.2);
 }

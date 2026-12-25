@@ -1,0 +1,79 @@
+/* Sticker-Bande: Atmen, Blinzeln, Winken, Hüpfen und die Kampfszenen (`stickerfiguren.ts`, `stickerpiece.tsx`). */
+.ch-stk { position: relative; }
+.ch-stk > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ch-stk .ch-stk-body { transform-origin: 50px 92px; animation: ch-stk-breathe 2.6s ease-in-out var(--stk-d, 0s) infinite; }
+.ch-stk .ch-stk-eyes { transform-box: fill-box; transform-origin: center; animation: ch-stk-blink 4.3s linear var(--stk-d, 0s) infinite; }
+.ch-stk .ch-stk-arm-r { animation: ch-stk-wave 6.5s ease-in-out var(--stk-d, 0s) infinite; }
+.ch-stk .ch-stk-arm-l { animation: ch-stk-swing 2.6s ease-in-out var(--stk-d, 0s) infinite; }
+.ch-stk .ch-stk-cape { transform-origin: 50px 56px; animation: ch-stk-cape 3.1s ease-in-out var(--stk-d, 0s) infinite; }
+.ch-stk .ch-stk-magic { transform-box: fill-box; transform-origin: center; animation: ch-stk-glow 2.2s ease-in-out var(--stk-d, 0s) infinite; }
+
+/* Unterwegs: hüpfend mit abwechselnden Füßchen. */
+.ch-stk-walking .ch-stk-body { animation: ch-stk-hop 0.2s ease-out 3; }
+.ch-stk-walking .ch-stk-foot-l { animation: ch-stk-step 0.2s linear 3; }
+.ch-stk-walking .ch-stk-foot-r { animation: ch-stk-step 0.2s linear 0.1s 3; }
+/* Angetippt: freut sich. Im Schach: zittert. Bedroht: reißt die Augen auf. */
+.ch-board .ch-selected .ch-stk .ch-stk-body { animation: ch-stk-cheer 0.7s ease-in-out infinite; }
+.ch-board .ch-selected .ch-stk .ch-stk-arm-r, .ch-board .ch-selected .ch-stk .ch-stk-arm-l { animation: ch-stk-flap 0.35s ease-in-out infinite alternate; }
+.ch-board .ch-check .ch-stk { animation: ch-stk-shiver 0.18s linear infinite; }
+.ch-board .ch-capture .ch-stk .ch-stk-eyes { animation: none; transform: scale(1.3); }
+.ch-board .ch-capture .ch-stk .ch-stk-body { animation: ch-stk-tremble 0.25s linear infinite; }
+
+.ch-log-glyph .ch-stk *, .ch-taken .ch-stk *, .ch-promotion .ch-stk * { animation: none !important; }
+
+@keyframes ch-stk-breathe { 50% { transform: scale(1.03, 0.96); } }
+@keyframes ch-stk-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes ch-stk-wave { 0%, 70%, 100% { transform: rotate(0); } 76%, 88% { transform: rotate(-22deg); } 82% { transform: rotate(6deg); } }
+@keyframes ch-stk-swing { 50% { transform: rotate(7deg); } }
+@keyframes ch-stk-cape { 50% { transform: skewX(4deg) scaleX(1.05); } }
+@keyframes ch-stk-glow { 50% { transform: scale(1.18) rotate(12deg); } }
+@keyframes ch-stk-hop { 50% { transform: translateY(-11px) scale(0.95, 1.06); } 100% { transform: scale(1.06, 0.94); } }
+@keyframes ch-stk-step { 50% { transform: translateY(-7px); } }
+@keyframes ch-stk-cheer { 35% { transform: translateY(-9px) scale(0.96, 1.05); } 70% { transform: scale(1.07, 0.92); } }
+@keyframes ch-stk-flap { from { transform: rotate(-26deg); } to { transform: rotate(8deg); } }
+@keyframes ch-stk-shiver { 25% { translate: -0.03em 0; } 75% { translate: 0.03em 0; } }
+@keyframes ch-stk-tremble { 50% { transform: rotate(2.5deg); } }
+
+/* ---------------- Kampfszene ---------------- */
+.ch-stk-battle { position: absolute; inset: 0; z-index: 1100; display: grid; place-items: center; container-type: size; cursor: pointer; background: rgb(25 16 8 / 0.45); animation: ch-stk-fade 2.4s both; }
+.ch-stk-stage { position: relative; width: 100cqmin; height: 62cqmin; font-size: 36cqmin; }
+.ch-stk-burst { position: absolute; left: 50%; top: 50%; width: 96cqmin; height: 62cqmin; translate: -50% -50%; border-radius: 50%; background: #ffe9a8; border: 1.2cqmin solid #fffdf6; box-shadow: 0 0 0 0.8cqmin #2b2233; animation: ch-stk-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.ch-stk-atk, .ch-stk-def { position: absolute; bottom: 9cqmin; line-height: 1; width: 1em; height: 1em; }
+.ch-stk-atk { left: 14cqmin; transform-origin: 50% 90%; animation: ch-stk-poke 2.4s both; }
+.ch-stk-def { right: 14cqmin; transform-origin: 50% 90%; animation: ch-stk-knock 2.4s both; }
+.ch-stk-def .ch-stk .ch-stk-eyes { animation: ch-stk-startle 2.4s both; }
+.ch-stk-atk .ch-stk .ch-stk-arm-r { animation: ch-stk-strike 2.4s both; }
+.ch-stk-dizzy { position: absolute; left: 0; right: 0; top: -0.05em; font-size: 7cqmin; color: #f0b429; -webkit-text-stroke: 0.4cqmin #2b2233; }
+.ch-stk-dizzy i { position: absolute; left: 45%; font-style: normal; opacity: 0; animation: ch-stk-orbit 0.6s linear 1.1s 2; }
+.ch-stk-dizzy i:nth-child(2) { animation-delay: 1.3s; }
+.ch-stk-dizzy i:nth-child(3) { animation-delay: 1.5s; }
+.ch-stk-shot { position: absolute; left: 40cqmin; bottom: 24cqmin; font-size: 12cqmin; color: #ff5fa2; -webkit-text-stroke: 0.5cqmin #2b2233; opacity: 0; }
+.ch-stk-bang { position: absolute; left: 50%; top: 3cqmin; translate: -50% 0; white-space: nowrap; padding: 1cqmin 4cqmin; font: 900 8cqmin/1.2 system-ui, sans-serif; color: #2b2233; background: #fffdf6; border: 0.8cqmin solid #2b2233; border-radius: 6cqmin; rotate: -5deg; opacity: 0; animation: ch-stk-shout 2.4s both; }
+
+/* Jede Art greift anders an. */
+.ch-stk-by-n .ch-stk-atk { animation-name: ch-stk-leap; }
+.ch-stk-by-r .ch-stk-atk { animation-name: ch-stk-stomp; }
+.ch-stk-by-r .ch-stk-def { animation-name: ch-stk-squash; }
+.ch-stk-by-b .ch-stk-atk, .ch-stk-by-q .ch-stk-atk { animation-name: ch-stk-cast; }
+.ch-stk-by-b .ch-stk-shot, .ch-stk-by-q .ch-stk-shot { animation: ch-stk-fly-shot 2.4s both; }
+.ch-stk-by-q .ch-stk-shot { color: #ffd23f; }
+.ch-stk-by-k .ch-stk-atk { animation-name: ch-stk-bonk; }
+
+@keyframes ch-stk-fade { 0% { opacity: 0; } 6%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ch-stk-pop { from { scale: 0.2; } }
+@keyframes ch-stk-poke { 0% { translate: -30cqmin 0; } 18% { translate: 0 0; } 30% { translate: -5cqmin 0; rotate: -6deg; } 40% { translate: 24cqmin 0; rotate: 10deg; } 48% { translate: 14cqmin 0; rotate: 0deg; } 56% { translate: 26cqmin 0; rotate: 10deg; } 72% { translate: 6cqmin 0; rotate: 0deg; } 80% { translate: 6cqmin -7cqmin; } 88%, 100% { translate: 6cqmin 0; } }
+@keyframes ch-stk-leap { 0% { translate: -30cqmin 0; } 18% { translate: 0 0; scale: 1; } 28% { scale: 1.12 0.85; } 40% { translate: 16cqmin -22cqmin; rotate: -20deg; scale: 1; } 48% { translate: 28cqmin -4cqmin; rotate: 30deg; } 62% { translate: 12cqmin -10cqmin; rotate: 0deg; } 72% { translate: 4cqmin 0; } 82% { translate: 4cqmin -8cqmin; } 90%, 100% { translate: 4cqmin 0; } }
+@keyframes ch-stk-stomp { 0% { translate: -30cqmin 0; } 16% { translate: 0 0; } 26% { scale: 1.15 0.8; } 40% { translate: 20cqmin -34cqmin; scale: 0.95 1.1; } 48% { translate: 36cqmin -2cqmin; scale: 1.2 0.85; } 58% { translate: 36cqmin -2cqmin; scale: 1; } 74%, 100% { translate: 6cqmin 0; } }
+@keyframes ch-stk-cast { 0% { translate: -30cqmin 0; } 18% { translate: 0 0; rotate: 0deg; } 30% { rotate: -16deg; scale: 1.08; } 42% { rotate: 12deg; scale: 1; } 70% { rotate: 0deg; } 80% { translate: 0 -7cqmin; rotate: 360deg; } 90%, 100% { translate: 0 0; rotate: 360deg; } }
+@keyframes ch-stk-bonk { 0% { translate: -30cqmin 0; } 18% { translate: 4cqmin 0; } 34% { translate: 14cqmin -10cqmin; rotate: -28deg; } 44% { translate: 24cqmin 0; rotate: 34deg; } 60% { rotate: 0deg; translate: 16cqmin 0; } 76% { translate: 8cqmin -6cqmin; } 88%, 100% { translate: 8cqmin 0; } }
+@keyframes ch-stk-strike { 0%, 28% { transform: rotate(0); } 36% { transform: rotate(-75deg); } 44% { transform: rotate(45deg); } 52% { transform: rotate(-40deg); } 58% { transform: rotate(45deg); } 70%, 76% { transform: rotate(0); } 84%, 100% { transform: rotate(-60deg); } }
+@keyframes ch-stk-knock { 0% { translate: 30cqmin 0; } 18%, 30% { translate: 0 0; } 44% { translate: 0 0; rotate: 0deg; scale: 1; } 48% { translate: 6cqmin 0; rotate: 14deg; scale: 0.8 1.15; } 58% { translate: 2cqmin 0; rotate: -8deg; scale: 1.1 0.9; } 68%, 76% { rotate: 6deg; scale: 1; translate: 3cqmin 0; } 100% { translate: 55cqmin -40cqmin; rotate: 620deg; scale: 0.25; } }
+@keyframes ch-stk-squash { 0% { translate: 30cqmin 0; } 18%, 46% { translate: 0 0; scale: 1; } 50%, 60% { scale: 1.6 0.2; } 66% { scale: 0.8 1.3; } 72%, 76% { scale: 1; translate: 0 0; rotate: 0deg; } 100% { translate: 55cqmin -40cqmin; rotate: 620deg; scale: 0.25; } }
+@keyframes ch-stk-startle { 0%, 34% { transform: scale(1); } 38%, 46% { transform: scale(1.45); } 50%, 100% { transform: scaleY(0.18); } }
+@keyframes ch-stk-shout { 0%, 42% { opacity: 0; scale: 0.3; } 48% { opacity: 1; scale: 1.25; } 54%, 86% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+@keyframes ch-stk-orbit { 0% { opacity: 1; translate: -1.8em 0; scale: 0.7; } 25% { translate: 0 -0.5em; } 50% { opacity: 1; translate: 1.8em 0; scale: 1.1; } 75% { translate: 0 0.5em; } 100% { opacity: 1; translate: -1.8em 0; } }
+@keyframes ch-stk-fly-shot { 0%, 34% { opacity: 0; translate: 0 0; } 36% { opacity: 1; } 47% { opacity: 1; translate: 28cqmin 0; rotate: 360deg; scale: 1.5; } 56%, 100% { opacity: 0; translate: 30cqmin 0; scale: 2.6; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-stk, .ch-stk * { animation: none !important; }
+}
