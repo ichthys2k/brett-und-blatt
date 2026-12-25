@@ -90,7 +90,7 @@ export function ConsoleTournament({ code, claim, helper, leader }: { code: strin
     t('tournament.leader', { name: view.leaderName }),
   ].join(' · ');
   const notes = [
-    view.disciplines.length > 0 ? view.disciplines.map((d) => disciplineName(view, d.id)).join(' · ') : '',
+    view.disciplines.length > 10 ? t('tournament.disciplineCount', { n: view.disciplines.length }) : view.disciplines.map((d) => disciplineName(view, d.id)).join(' · '),
     isEveningView(view) ? `🌙 ${t('tournament.evening', { n: view.settings.minutes ?? 0 })}` : '',
     hasSeries(view) ? `🔁 ${seriesNote(view)}` : '',
     optionText.join(' · '),

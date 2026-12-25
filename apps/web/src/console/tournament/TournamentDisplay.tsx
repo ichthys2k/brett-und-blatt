@@ -1,5 +1,5 @@
 import { READY_WINDOW_MS, type StandingRow, type TournamentView } from '@brett-und-blatt/online';
-import { KnsBanner, KnsButton, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
+import { KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../../i18n';
 import { paths } from '../../lib/router';
@@ -268,7 +268,7 @@ export function Standings({ view }: { view: TournamentView }) {
       <KnsSection title={view.disciplines.length > 0 ? t('tournament.overall') : t('tournament.table')} hint={hint}>
         <StandingsTable view={view} rows={view.table.length > 0 ? view.table : view.swissTable} highlight={view.phase === 'finished' ? 1 : 0} buchholz={view.settings.format === 'swiss'} />
       </KnsSection>
-      {view.disciplineTables.map(({ id, table }) => (
+      {view.disciplineTables.filter(({ table }) => table.some((row) => row.played > 0)).map(({ id, table }) => (
         <KnsSection key={id} title={t('tournament.disciplineTable', { name: disciplineName(view, id) })}>
           <StandingsTable view={view} rows={table} highlight={0} />
         </KnsSection>
@@ -393,6 +393,9 @@ export function MyMatches({ view, send }: { view: TournamentView; send: Send }) 
   );
 }
 
+/** Bis zu so vielen Disziplinen stehen sie als Knöpfe an jeder Partie. */
+const PICK_CHIPS_MAX = 10;
+
 /** Freie Spielwahl (#1644): Das Paar einigt sich auf ein Spiel aus der Liste. */
 function PickGame({ view, match, side, other, send }: { view: TournamentView; match: Match; side: number; other: string; send: Send }) {
   const mine = match.picks?.[side] ?? null;
@@ -404,13 +407,18 @@ function PickGame({ view, match, side, other, send }: { view: TournamentView; ma
         {mine && <> · {t('tournament.pickYours', { game: disciplineName(view, mine), name: other })}</>}
         {theirs && !mine && <> · {t('tournament.pickTheirs', { name: other, game: disciplineName(view, theirs) })}</>}
       </KnsBanner>
-      <span className="kns-chip-row">
-        {view.disciplines.map((d) => (
-          <KnsButton key={d.id} variant={mine === d.id ? 'primary' : undefined} onClick={() => send({ type: 'pick', match: match.id, discipline: d.id })}>
-            {disciplineName(view, d.id)}
-          </KnsButton>
-        ))}
-      </span>
+      {view.disciplines.length > PICK_CHIPS_MAX ? (
+        // Viele Disziplinen: eine Zeile mit durchsuchbarer Liste statt Dutzender Knöpfe je Partie.
+        <KnsChoiceRow label={t('tournament.pickGame')} mode="dialog" search={t('tournament.searchGame')} value={mine ?? ''} onChange={(id) => send({ type: 'pick', match: match.id, discipline: id })} choices={view.disciplines.map((d) => ({ value: d.id, label: disciplineName(view, d.id) }))} />
+      ) : (
+        <span className="kns-chip-row">
+          {view.disciplines.map((d) => (
+            <KnsButton key={d.id} variant={mine === d.id ? 'primary' : undefined} onClick={() => send({ type: 'pick', match: match.id, discipline: d.id })}>
+              {disciplineName(view, d.id)}
+            </KnsButton>
+          ))}
+        </span>
+      )}
     </>
   );
 }
