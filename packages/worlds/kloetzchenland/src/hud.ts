@@ -266,6 +266,10 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   // Öfen (#1802)
   { id: 'brennofen', name: 'Brennofen', needs: [{ item: 'pflaster', count: 8 }], makes: [{ item: 'brennofen', count: 1 }] },
   { id: 'backofen', name: 'Backofen', needs: [{ item: 'backstein', count: 6 }, { item: 'planken', count: 2 }], makes: [{ item: 'backofen', count: 1 }] },
+  // Geschenkte Baupläne (#1802): erst nach dem Fund, siehe `bauplaene.ts`.
+  { id: 'schnee-schaben', name: 'Schnee aus Eis', needs: [{ item: 'eis', count: 1 }], makes: [{ item: 'schnee', count: 1 }] },
+  { id: 'komposterde', name: 'Komposterde', needs: [{ item: 'laub', count: 3 }], makes: [{ item: 'erde', count: 1 }] },
+  { id: 'kaktus-ziehen', name: 'Kaktus ziehen', needs: [{ item: 'laub', count: 2 }, { item: 'sand', count: 2 }], makes: [{ item: 'kaktus', count: 1 }] },
   // Ausgebaute Werkbank (#1802): nur zusätzliche Rezepte, alles Frühere bleibt wie bisher.
   { id: 'planken-serie', name: 'Planken in Serie', needs: [{ item: 'holz', count: 4 }], makes: [{ item: 'planken', count: 10 }], station: STATION_WERKBANK_2 },
   { id: 'fachwerk-serie', name: 'Fachwerk in Serie', needs: [{ item: 'holz', count: 4 }, { item: 'pflaster', count: 4 }], makes: [{ item: 'fachwerk', count: 10 }], station: STATION_WERKBANK_2 },

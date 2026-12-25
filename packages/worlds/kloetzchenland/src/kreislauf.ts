@@ -53,6 +53,7 @@ import {
   type HudIntent,
   type RecipeDef,
 } from '@brett-und-blatt/hud/light';
+import { recipeUnlocked } from './bauplaene';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, type ItemKey } from './hud';
 import { STATION_WERKBANK, STATION_WERKBANK_2, isGearKey, isToolKey, isWearKey, wearOwned, BUCKET_ITEMS, toolFactor, toolFitsBlock, wearAfterSwing, WEAR_MAX as WEAR_CAP, type ToolKey, type WearKey, type WearMap } from './werkzeug';
 
@@ -470,7 +471,7 @@ function alreadyOwned(state: KreislaufState, recipe: Recipe): boolean {
 
 /** `stations`: Stationen in Reichweite (siehe `stationsAround`); Rezepte mit `station` gehen nur dort. */
 export function canCraft(state: KreislaufState, recipe: Recipe, stations: readonly string[] = []): boolean {
-  if (alreadyOwned(state, recipe)) return false;
+  if (alreadyOwned(state, recipe) || !recipeUnlocked(state.gesammelt, recipe.id)) return false;
   return hudCanCraft({ [BEUTEL_ID]: beutelToContainer(state.beutel, KLOETZCHEN_ITEMS) }, [BEUTEL_ID], recipeDef(recipe), 1, stations);
 }
 
@@ -493,7 +494,7 @@ export function missingOf(state: KreislaufState, recipe: Recipe, stations: reado
 /** Basteln im Beutel (`craft`, alles oder nichts); Rezepte mit Station nur mit passender Station in `stations`; `times` mehrmals auf einmal (Rezeptbuch, H4). */
 export function craft(state: KreislaufState, recipeId: string, stations: readonly string[] = [], times = 1): KreislaufState | null {
   const recipe = RECIPES.find((r) => r.id === recipeId);
-  if (!recipe || alreadyOwned(state, recipe)) return null;
+  if (!recipe || alreadyOwned(state, recipe) || !recipeUnlocked(state.gesammelt, recipe.id)) return null;
   const beutel = viaHud(state.beutel, { type: 'craft', recipe: recipe.id, times, from: [BEUTEL_ID], to: BEUTEL_ID }, stations);
   if (!beutel) return null;
   return { ...state, beutel, gebastelt: addTo(state.gebastelt, recipe.makes.item, recipe.makes.count * times) };
