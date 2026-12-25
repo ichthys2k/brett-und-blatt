@@ -97,6 +97,7 @@ import type { KartenLage, Marke } from '../karte/ansicht';
 import { absteigen, flugLage, flugSchritt, flugTempo, flugStart, greifHorste, greifStation, horstAn, naechsterHalt, type Flug, type Horst } from '../greifen';
 import { Fahrtwind, Greife, REITHOEHE, type GreifLage } from './Greifen';
 import { Greifenkarte } from './Greifenkarte';
+import { SICHT_FLUG, SICHT_FUSS, ladeErkundung, merkeErkundung } from '../karte/erkundet';
 import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
@@ -2305,7 +2306,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     () => (muehlenBau && story && !nebenHier ? story.ziele.map((id) => [muehlenBau.stationen[id].x, muehlenBau.stationen[id].z] as const) : []),
     [muehlenBau, story, nebenHier],
   );
-  const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele }), [figuren, marke, ziele]);
+  // Erkundetes: nur auf diesem Gerät. Nebenwelten liegen abseits und zählen nicht.
+  const [erkundet] = useState(ladeErkundung);
+  useEffect(() => {
+    const [x, z] = figuren.eigen;
+    if (!nebenHier && erkundet.aufdecken(x, z, flugRef.current ? SICHT_FLUG : SICHT_FUSS)) merkeErkundung(erkundet);
+  }, [figuren, erkundet, nebenHier]);
+  const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele, erkundet }), [figuren, marke, ziele, erkundet]);
 
   // --- Soziales und Schutz ---
   const blasePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
@@ -2890,7 +2897,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           </MinimapWindow>
         )}
         {buchOffen && <CollectionBook book={stempelBuch(gesammelt)} onClose={() => setBuchOffen(false)} />}
-        {flugkarte && <Greifenkarte welt={welt} hier={flugkarte} horste={horste} onClose={() => setFlugkarte(null)} onFlug={fliege} />}
+        {flugkarte && <Greifenkarte welt={welt} lage={kartenLage} hier={flugkarte} horste={horste} onClose={() => setFlugkarte(null)} onFlug={fliege} />}
         {golfKarteOffen && (
           <GolfKarte
             zeilen={[

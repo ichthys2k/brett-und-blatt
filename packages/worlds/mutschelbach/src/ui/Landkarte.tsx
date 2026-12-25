@@ -1,7 +1,8 @@
 import { drawMapMarker, useHud } from '@brett-und-blatt/hud';
 import { KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { begrenzeMpp, begrenzeSicht, entfernung, maleKarte, mppGanz, ortsName, WELT_KARTE, type KartenLage, type Marke } from '../karte/ansicht';
+import { begrenzeMpp, begrenzeSicht, bekannteEintraege, entfernung, maleKarte, mppGanz, ortsName, WELT_KARTE, type KartenLage, type Marke } from '../karte/ansicht';
+import { flugAusschnitt, maleFlugnetz, stationAn, type FlugStation } from '../karte/flug';
 import { kachelnZu } from '../karte/kacheln';
 import { kartenEintraege, sichtbareEintraege } from '../karte/namen';
 import { STIL_GEMALT } from '../karte/stil';
@@ -60,7 +61,7 @@ export function LandMinikarte({ welt, lage, onOpen, ruht = false }: { welt: Welt
     };
     zeile('N', 9);
     if (lage.marke) zeile(entfernung(Math.hypot(lage.marke.x - lage.eigen[0], lage.marke.z - lage.eigen[1])), kante - 12);
-  }, [kacheln, eintraege, lage, stufe, kante, neu, ruht]);
+  }, [kacheln, eintraege, lage, stufe, kante, neu, ruht, lage.erkundet?.version]);
   const ort = ortsName(lage.eigen[0], lage.eigen[1]);
   return (
     <div className="mutschelbach-mini" style={{ width: kante, height: kante }}>
@@ -80,13 +81,26 @@ export function LandMinikarte({ welt, lage, onOpen, ruht = false }: { welt: Welt
   );
 }
 
+/** Greifenreisen: Die Karte zeigt das Flugnetz, Antippen eines Horsts fliegt hin, die Ziele stehen daneben. */
+export interface FlugWahl {
+  hier: string;
+  stationen: readonly FlugStation[];
+  linien: readonly (readonly (readonly [number, number])[])[];
+  route: readonly (readonly (readonly [number, number])[])[];
+  wahl: string | null;
+  hinweis: string;
+  onWahl: (id: string | null) => void;
+  onFlug: (id: string) => void;
+}
+
 export interface LandkarteProps {
   welt: Welt;
   lage: KartenLage;
-  onMarke: (m: Marke | null) => void;
+  onMarke?: (m: Marke | null) => void;
   onClose: () => void;
-  /** Schnellreise, aufklappbar neben der Karte. */
+  /** Schnellreise, aufklappbar neben der Karte; bei `flug` die Flugziele, immer sichtbar. */
   children?: ReactNode;
+  flug?: FlugWahl;
 }
 
 const TASTEN_SCHRITT = 80;
@@ -100,7 +114,7 @@ const PAD_HILFE = 'Stick: verschieben · LT/RT: zoomen · A: Marke · X: zu mir 
 const RICHTUNGEN = new Set(['up', 'down', 'left', 'right', 'scrollUp', 'scrollDown']);
 const verbundenesPad = () => [...(navigator.getGamepads?.() ?? [])].find((p) => p && p.connected) ?? null;
 
-export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteProps) {
+export function Landkarte({ welt, lage, onMarke, onClose, children, flug }: LandkarteProps) {
   const kacheln = kachelnZu(welt, STIL);
   const eintraege = useMemo(() => kartenEintraege(welt), [welt]);
   const [reisen, setReisen] = useState(false);
@@ -116,7 +130,9 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
   const sicht = useRef({ x: lage.eigen[0], z: lage.eigen[1], mpp: START_MPP });
   const groesse = useRef({ breite: 1, hoehe: 1 });
   const schmutzig = useRef(true);
-  const stand = { lage, onClose, onMarke, reisen };
+  /** Beim Öffnen der Flugkarte alle Horste zeigen, sobald die Größe feststeht. */
+  const einpassen = useRef(Boolean(flug));
+  const stand = { lage, onClose, onMarke, reisen, flug };
   const latest = useRef(stand);
   latest.current = stand;
   schmutzig.current = true;
@@ -143,6 +159,12 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
   }, []);
   const ganz = useCallback(() => {
     const { breite, hoehe } = groesse.current;
+    const f = latest.current.flug;
+    if (f) {
+      Object.assign(sicht.current, flugAusschnitt(f.stationen, breite, hoehe));
+      schmutzig.current = true;
+      return;
+    }
     Object.assign(sicht.current, { x: (WELT_KARTE.x0 + WELT_KARTE.x1) / 2, z: (WELT_KARTE.z0 + WELT_KARTE.z1) / 2, mpp: mppGanz(breite, hoehe) });
     schmutzig.current = true;
   }, []);
@@ -152,17 +174,24 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
     (px: number, py: number) => {
       const s = sicht.current;
       const { breite, hoehe } = groesse.current;
-      const { marke, eigen } = latest.current.lage;
+      const { marke, eigen, erkundet } = latest.current.lage;
+      const f = latest.current.flug;
+      if (f) {
+        const ziel = stationAn(f.stationen, { ...s, breite, hoehe }, px, py, f.hier);
+        if (ziel) f.onFlug(ziel.id);
+        else setStatus('Hier wartet kein Greif. Tippe auf einen Punkt.');
+        return;
+      }
       if (marke && Math.hypot(breite / 2 + (marke.x - s.x) / s.mpp - px, hoehe / 2 + (marke.z - s.z) / s.mpp - py - 10) <= TREFFER_PX) {
-        latest.current.onMarke(null);
+        latest.current.onMarke?.(null);
         setStatus('Marke gelöscht.');
         return;
       }
-      const treffer = sichtbareEintraege(eintraege, s.x, s.z, s.mpp, breite, hoehe).find((e) => e.zeichen && Math.hypot(e.px - px, e.py - py) <= TREFFER_PX);
+      const treffer = sichtbareEintraege(bekannteEintraege(eintraege, erkundet), s.x, s.z, s.mpp, breite, hoehe).find((e) => e.zeichen && Math.hypot(e.px - px, e.py - py) <= TREFFER_PX);
       const x = treffer?.x ?? s.x + (px - breite / 2) * s.mpp;
       const z = treffer?.z ?? s.z + (py - hoehe / 2) * s.mpp;
-      const name = treffer?.name ?? ortsName(x, z);
-      latest.current.onMarke({ x, z, name });
+      const name = treffer?.name ?? (!erkundet || erkundet.kennt(x, z) ? ortsName(x, z) : 'Unerkundet');
+      latest.current.onMarke?.({ x, z, name });
       setStatus(`Marke: ${name}, ${entfernung(Math.hypot(x - eigen[0], z - eigen[1]))} entfernt.`);
     },
     [eintraege],
@@ -185,7 +214,16 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
       schmutzig.current = false;
       const r = richte(canvas, breite, hoehe);
       if (!r) return;
-      maleKarte(r.ctx, kacheln, eintraege, { ...sicht.current, breite, hoehe }, latest.current.lage, { schaerfe: Math.min(1.5, r.dpr) });
+      const f = latest.current.flug;
+      if (f && einpassen.current) {
+        einpassen.current = false;
+        Object.assign(sicht.current, flugAusschnitt(f.stationen, breite, hoehe));
+      }
+      const s = { ...sicht.current, breite, hoehe };
+      // Auf der Flugkarte nur Ländernamen, sonst verdecken Orte die Horste.
+      const gezeigt = f ? eintraege.filter((e) => e.art === 'land' && e.id !== 'land-stadt') : eintraege;
+      const lageJetzt = f ? { ...latest.current.lage, marke: null, ziele: [] } : latest.current.lage;
+      maleKarte(r.ctx, kacheln, gezeigt, s, lageJetzt, { schaerfe: Math.min(1.5, r.dpr), davor: f && (() => maleFlugnetz(r.ctx, s, STIL, f)) });
       // Fadenkreuz für Tastatur und Controller.
       if (document.activeElement === host) drawMapMarker(r.ctx, 'target', breite / 2, hoehe / 2, 1.2);
     };
@@ -213,7 +251,17 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
   };
   const ziehe = (e: ReactPointerEvent<HTMLDivElement>) => {
     const vorher = zeiger.current.get(e.pointerId);
-    if (!vorher) return;
+    if (!vorher) {
+      // Maus über einem Horst: Route zeigen.
+      const f = latest.current.flug;
+      if (f && e.pointerType === 'mouse') {
+        const p = lokal(e);
+        const ziel = stationAn(f.stationen, { ...sicht.current, ...groesse.current }, p.x, p.y, f.hier);
+        e.currentTarget.style.cursor = ziel ? 'pointer' : '';
+        if (ziel) f.onWahl(ziel.id);
+      }
+      return;
+    }
     const p = lokal(e);
     const g = geste.current;
     if (!g.bewegt && Math.hypot(p.x - g.x, p.y - g.y) > ZIEH_PX) g.bewegt = true;
@@ -282,7 +330,7 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
     const aufKarte = document.activeElement === host;
     if (intent === 'cancel') latest.current.onClose();
     else if (intent === 'secondary' || intent === 'zonePrev' || intent === 'zoneNext') {
-      if (aufKarte) host?.parentElement?.parentElement?.querySelector<HTMLButtonElement>('[data-karte="ich"]')?.focus();
+      if (aufKarte) host?.parentElement?.parentElement?.querySelector<HTMLButtonElement>(latest.current.flug ? '[data-greifziel]' : '[data-karte="ich"]')?.focus();
       else host?.focus({ preventScroll: true });
     } else if (aufKarte && RICHTUNGEN.has(intent)) {
       // Auf der Karte verschieben Stick und Kreuz nur, der Fokus bleibt; die Bewegung macht die Schleife unten.
@@ -324,14 +372,14 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
     return () => cancelAnimationFrame(frame);
   }, [schiebe, zoome]);
 
-  const marke = lage.marke;
+  const marke = flug ? null : lage.marke;
   return (
-    <KnsDialog title="Karte von Mutschelland" onClose={onClose} size="l" layerClassName="hud-fullmap-layer" className={`hud-window hud-fullmap mutschelbach-karte${mitPad ? ' mutschelbach-karte-pad' : ''}`} data-hud-map-window="">
+    <KnsDialog title={flug ? 'Greifenreisen' : 'Karte von Mutschelland'} onClose={onClose} size="l" layerClassName="hud-fullmap-layer" className={`hud-window hud-fullmap mutschelbach-karte${flug ? ' mutschelbach-flugkarte' : ''}${mitPad ? ' mutschelbach-karte-pad' : ''}`} data-hud-map-window="">
       <div className="hud-fullmap-bar">
         <KnsButton onClick={zuMir} data-karte="ich">
           Zu mir
         </KnsButton>
-        <KnsButton onClick={ganz} aria-label="Ganze Welt zeigen" data-karte="ganz">
+        <KnsButton onClick={ganz} aria-label={flug ? 'Alle Horste zeigen' : 'Ganze Welt zeigen'} data-karte="ganz">
           Alles
         </KnsButton>
         <KnsButton onClick={() => zoome(1 / 1.6)} aria-label="Karte verkleinern" data-karte="weiter">
@@ -341,11 +389,11 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
           +
         </KnsButton>
         {marke && (
-          <KnsButton onClick={() => onMarke(null)} data-karte="marke-weg">
+          <KnsButton onClick={() => onMarke?.(null)} data-karte="marke-weg">
             Marke weg
           </KnsButton>
         )}
-        {children && (
+        {children && !flug && (
           <KnsButton aria-pressed={reisen} onClick={() => setReisen((r) => !r)} aria-label="Schnellreise" data-karte="reisen">
             Reisen
           </KnsButton>
@@ -356,9 +404,9 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
           ref={flaeche}
           className="hud-fullmap-surface"
           role="application"
-          aria-label={`Karte, Norden oben. Du bist hier: ${ortsName(lage.eigen[0], lage.eigen[1])}. Pfeiltasten verschieben, Plus und Minus zoomen, Enter setzt in der Mitte eine Marke.`}
+          aria-label={`Karte, Norden oben. Du bist hier: ${ortsName(lage.eigen[0], lage.eigen[1])}. Pfeiltasten verschieben, Plus und Minus zoomen, ${flug ? 'Enter fliegt zum Horst in der Mitte.' : 'Enter setzt in der Mitte eine Marke.'}`}
           tabIndex={0}
-          data-bub-autofocus=""
+          {...(flug ? {} : { 'data-bub-autofocus': '' })}
           data-karte="flaeche"
           onPointerDown={runter}
           onPointerMove={ziehe}
@@ -370,14 +418,14 @@ export function Landkarte({ welt, lage, onMarke, onClose, children }: LandkarteP
         >
           <canvas ref={canvasRef} aria-hidden="true" />
         </div>
-        {reisen && (
+        {(reisen || flug) && (
           <div ref={liste} className="hud-fullmap-panel" data-scroll-container data-karte="reiseliste">
             {children}
           </div>
         )}
       </div>
       <p className="hud-fullmap-status" role="status">
-        {status || (marke ? `Marke: ${marke.name}, ${entfernung(Math.hypot(marke.x - lage.eigen[0], marke.z - lage.eigen[1]))} entfernt.` : (mitPad ? PAD_HILFE : 'Tippe auf die Karte, um dir ein Ziel zu markieren.'))}
+        {flug ? status || flug.hinweis : status || (marke ? `Marke: ${marke.name}, ${entfernung(Math.hypot(marke.x - lage.eigen[0], marke.z - lage.eigen[1]))} entfernt.` : (mitPad ? PAD_HILFE : 'Tippe auf die Karte, um dir ein Ziel zu markieren.'))}
       </p>
     </KnsDialog>
   );
