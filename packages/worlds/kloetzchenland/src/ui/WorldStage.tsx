@@ -1125,7 +1125,7 @@ function KloetzchenSceneController({
       viewYaw,
       dt,
       grid.blockQuery(),
-      { ...(selfId ? { selfId, neighbors: neighborsRef.current } : {}), ...(rideConfig ? { config: rideConfig } : {}) },
+      { ...(selfId ? { selfId, neighbors: neighborsRef.current } : {}), ...(rideConfig ? { config: rideConfig } : { paraglider: true }) },
     );
     stepAccRef.current = frame.accumulator;
     if (frame.steps > 0) pendingEdgesRef.current = { jump: false, action: false };
