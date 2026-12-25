@@ -9,6 +9,7 @@ import { ALLE_BIOME, landschaftWelt } from '../biome/index';
 import { REGENBRUECKEN } from '../regenwald';
 import { BRUECKE_HALB, BRUECKE_LANG, BRUECKE_Z } from '../bruecke';
 import { gasthof } from '../gasthof';
+import { muehle, RAD_R } from '../muehle';
 import { FELDFLUR, freieParzellen } from '../feldflur';
 import { LAGEN, rectWelt, type Lage } from '../lage';
 import { CELL } from '../spec';
@@ -64,6 +65,11 @@ export class KartenObjekte {
     for (const t of [...orte.gross, ...echazAuen(welt).teile]) this.lege(ausTeil(t as BiomTeil));
     this.lege({ art: 'bretter', x0: -BRUECKE_HALB, z0: BRUECKE_Z - BRUECKE_LANG, x1: BRUECKE_HALB, z1: BRUECKE_Z + BRUECKE_LANG });
     for (const t of gasthof(welt)?.teile ?? []) if (/^roof/.test(t.model)) this.lege({ art: 'dach', x0: t.pos[0]! - 1.2, z0: t.pos[2]! - 1.2, x1: t.pos[0]! + 1.2, z1: t.pos[2]! + 1.2 });
+    const m = muehle(welt);
+    if (m) {
+      for (const b of m.blocker.slice(0, 1)) this.lege({ art: 'dach', x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 });
+      this.lege({ art: 'bretter', x0: m.rad.x - RAD_R, z0: m.rad.z - 0.85, x1: m.rad.x + RAD_R, z1: m.rad.z + 0.85 });
+    }
     // Feldflur: die abgesteckten Parzellen; Turmplatz: Sockel und Tafel.
     for (const p of freieParzellen(welt)) this.lege({ art: 'parzelle', x0: p.x - FELDFLUR.breite / 2 + 0.7, z0: p.z - FELDFLUR.tiefe / 2 + 0.7, x1: p.x + FELDFLUR.breite / 2 - 0.7, z1: p.z + FELDFLUR.tiefe / 2 - 0.7 });
     for (const [x, z] of SOCKEL) this.lege({ art: 'mauer', x0: x - BLOCK_B / 2, z0: z - BLOCK_B / 2, x1: x + BLOCK_B / 2, z1: z + BLOCK_B / 2 });

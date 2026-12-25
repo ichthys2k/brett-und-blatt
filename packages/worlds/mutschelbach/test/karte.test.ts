@@ -74,6 +74,9 @@ describe('Karte von Mutschelbach', () => {
     expect(kartenEintraege(welt).map((e) => e.name)).toContain('Turmplatz');
     const vorDemSuedtor = new KartenObjekte(welt).in({ x0: -60, z0: 70, x1: 60, z1: 170 });
     expect(vorDemSuedtor.some((d) => d.art === 'parzelle')).toBe(true);
+    const muehlhaus = kartenEintraege(welt).find((e) => e.name === 'Wassermühle')!;
+    const beiDerMuehle = new KartenObjekte(welt).in({ x0: muehlhaus.x - 5, z0: muehlhaus.z - 5, x1: muehlhaus.x + 5, z1: muehlhaus.z + 5 });
+    expect(beiDerMuehle.some((d) => d.art === 'dach')).toBe(true);
     expect([entfernung(42), entfernung(1300)]).toEqual(['40 m', '1,3 km']);
   });
 });
