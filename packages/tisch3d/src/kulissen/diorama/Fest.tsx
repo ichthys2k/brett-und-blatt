@@ -47,7 +47,9 @@ export async function festeNetze(liste: readonly KenneyPlacement[]): Promise<Mes
   return [...stapel.values()].map((s) => {
     const geo = mergeGeometries(s.teile)!;
     s.teile.forEach((t) => t.dispose());
-    return new Mesh(geo, new MeshLambertMaterial(s.map ? { map: s.map } : { vertexColors: true }));
+    const netz = new Mesh(geo, new MeshLambertMaterial(s.map ? { map: s.map } : { vertexColors: true }));
+    netz.castShadow = netz.receiveShadow = true;
+    return netz;
   });
 }
 

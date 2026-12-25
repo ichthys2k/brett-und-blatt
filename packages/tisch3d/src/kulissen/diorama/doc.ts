@@ -123,45 +123,55 @@ export interface Netz {
   positions: Float32Array;
   /** sRGB je Eckpunkt, 0 … 1. */
   farben: Float32Array;
+  normalen: Float32Array;
 }
 
-/** Facettiertes Geländenetz (jedes Dreieck eine Farbe), Kante `zelle` Meter. */
-export function gelaendeNetz(doc: KulisseDoc, zelle = 2): Netz {
+/** Weiches Geländenetz: Farbe und Normale je Gitterpunkt, damit keine einzelnen Dreiecke zu sehen sind. Kante `zelle` Meter. */
+export function gelaendeNetz(doc: KulisseDoc, zelle = 1.25): Netz {
   const halb = doc.gelaende.halb;
   const n = Math.ceil((halb * 2) / zelle);
-  const rnd = zufall(7);
-  const pos: number[] = [];
-  const col: number[] = [];
-  const ecke = (i: number, j: number): [number, number, number] => {
-    // Leicht verschobene Eckpunkte brechen das Raster auf.
-    const r = zufall(i * 7919 + j * 104729);
-    const x = -halb + i * zelle + (r() - 0.5) * zelle * 0.5;
-    const z = -halb + j * zelle + (r() - 0.5) * zelle * 0.5;
-    return [x, hoehe(doc, x, z), z];
-  };
-  const dreieck = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => {
-    const x = (a[0] + b[0] + c[0]) / 3;
-    const z = (a[2] + b[2] + c[2]) / 3;
-    if (Math.hypot(x, z) > halb) return;
-    const hex = doc.gelaende.farben[bodenArt(doc, x, z)];
-    // Um das Brett ruhig, außen etwas lebhafter.
-    const k = 1 + (rnd() - 0.5) * (Math.hypot(x, z) < doc.gelaende.frei ? 0.04 : 0.12);
-    for (const p of [a, b, c]) {
-      pos.push(...p);
-      for (let o = 1; o < 6; o += 2) col.push(Math.min(1, (parseInt(hex.slice(o, o + 2), 16) / 255) * k));
-    }
-  };
-  for (let i = 0; i < n; i += 1) {
-    for (let j = 0; j < n; j += 1) {
-      const a = ecke(i, j);
-      const b = ecke(i + 1, j);
-      const c = ecke(i + 1, j + 1);
-      const d = ecke(i, j + 1);
-      dreieck(a, c, b);
-      dreieck(a, d, c);
+  interface Ecke {
+    p: [number, number, number];
+    f: [number, number, number];
+    n: [number, number, number];
+  }
+  const ecken: Ecke[] = [];
+  const e = zelle / 2;
+  for (let i = 0; i <= n; i += 1) {
+    for (let j = 0; j <= n; j += 1) {
+      // Leicht verschobene Eckpunkte brechen das Raster auf.
+      const r = zufall(i * 7919 + j * 104729);
+      const x = -halb + i * zelle + (r() - 0.5) * zelle * 0.5;
+      const z = -halb + j * zelle + (r() - 0.5) * zelle * 0.5;
+      const hex = doc.gelaende.farben[bodenArt(doc, x, z)];
+      // Um das Brett ruhig, außen etwas lebhafter.
+      const k = 1 + (r() - 0.5) * (Math.hypot(x, z) < doc.gelaende.frei ? 0.04 : 0.1);
+      const f = [1, 3, 5].map((o) => Math.min(1, (parseInt(hex.slice(o, o + 2), 16) / 255) * k)) as [number, number, number];
+      const nx = hoehe(doc, x - e, z) - hoehe(doc, x + e, z);
+      const nz = hoehe(doc, x, z - e) - hoehe(doc, x, z + e);
+      const l = Math.hypot(nx, 2 * e, nz);
+      ecken.push({ p: [x, hoehe(doc, x, z), z], f, n: [nx / l, (2 * e) / l, nz / l] });
     }
   }
-  return { positions: new Float32Array(pos), farben: new Float32Array(col) };
+  const pos: number[] = [];
+  const col: number[] = [];
+  const nor: number[] = [];
+  const dreieck = (a: Ecke, b: Ecke, c: Ecke) => {
+    if (Math.hypot((a.p[0] + b.p[0] + c.p[0]) / 3, (a.p[2] + b.p[2] + c.p[2]) / 3) > halb) return;
+    for (const v of [a, b, c]) {
+      pos.push(...v.p);
+      col.push(...v.f);
+      nor.push(...v.n);
+    }
+  };
+  const ecke = (i: number, j: number): Ecke => ecken[i * (n + 1) + j]!;
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      dreieck(ecke(i, j), ecke(i + 1, j + 1), ecke(i + 1, j));
+      dreieck(ecke(i, j), ecke(i, j + 1), ecke(i + 1, j + 1));
+    }
+  }
+  return { positions: new Float32Array(pos), farben: new Float32Array(col), normalen: new Float32Array(nor) };
 }
 
 const teil = (name: string): { kit: string; model: string } => {
