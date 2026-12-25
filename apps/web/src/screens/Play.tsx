@@ -1360,7 +1360,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         ) : (
         <ui.Board
           view={session.view(viewer)}
-          legalMoves={legalMoves}
+          // Mit den Zügen außer der Reihe (`offTurnMoves`, etwa Dazwischenlegen).
+          legalMoves={table3DMoves}
           onMove={(move) => playMove(moveSeat, move)}
           events={eventsRef.current}
           clock={session.timed && current[0] !== undefined ? session.clock(current[0]) : null}

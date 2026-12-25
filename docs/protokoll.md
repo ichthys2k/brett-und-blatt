@@ -86,7 +86,7 @@ In der Partie schickt der Server nach jeder Änderung eine `game`-Nachricht (`Ga
 | `version` | zählt jede Änderung; ein Zug nennt die Version, die der Client zuletzt gesehen hat |
 | `yourSeat` | eigener Platz (0, 1, …) oder `null` als Zuschauer |
 | `view` | die eigene Sicht, je Spiel verschieden (siehe unten) |
-| `legalMoves` | die Züge, die der eigene Platz **jetzt** machen darf; leer, wenn er nicht dran ist |
+| `legalMoves` | die Züge, die der eigene Platz **jetzt** machen darf; leer, wenn er nichts tun darf. Bei Eins! kann hier ein `jumpIn` stehen, obwohl der Platz nicht in `current` steht (Dazwischenlegen) |
 | `moveLabels` | kurze deutsche Texte zu `legalMoves` in derselben Reihenfolge, etwa „Kreuz auf Mitte“; nur bei Spielen mit Zugtexten und nur, wenn es Züge gibt |
 | `figureTexts` | Beschreibung je Zeichnung der Sicht (`figur:…` → Text), für Clients, die nicht zeichnen; nur wenn die Sicht Zeichnungen enthält (#2216) |
 | `systemDue` | bis wann die Spielleitung wartet (Serverzeit, wie `serverNow`), etwa die Planungszeit der Tafelrunde; nur bei Spielen, die diese Frist nicht geheim halten |

@@ -1,4 +1,4 @@
-import { encodeLearnOption, resolveOptions, Rng, settleSystemMoves, type ChoiceItem, type Options } from '@brett-und-blatt/engine';
+import { encodeLearnOption, optionsForLog, resolveOptions, Rng, settleSystemMoves, type ChoiceItem, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
@@ -19,7 +19,10 @@ import {
   type TowerState,
 } from '../src';
 
-const start = (options: Options = {}, seats = 2, seed = 'turm') => gameModule.setup(seats, resolveOptions(gameModule, options), seed);
+/** Frisch aufgebaut: Der Countdown läuft noch, nur die Spielleitung ist am Zug. */
+const fresh = (options: Options = {}, seats = 2, seed = 'turm') => gameModule.setup(seats, resolveOptions(gameModule, options), seed);
+/** Nach dem Startschuss der Spielleitung. */
+const start = (options: Options = {}, seats = 2, seed = 'turm') => gameModule.applyMove(fresh(options, seats, seed), 'system', { type: 'tick' }).state;
 const move = (s: TowerState, seat: number | 'system', m: TowerMove) => gameModule.applyMove(s, seat, m);
 
 /** Wählt die Stufe und beantwortet die Frage richtig oder falsch. */
@@ -242,5 +245,27 @@ describe('Stausee', () => {
   it('nennt 32 Plätze', () => {
     expect(gameModule.info.players.max).toBe(32);
     expect(start({ mode: 'lake' }, 32).climbers).toHaveLength(32);
+  });
+});
+
+describe('Startschuss', () => {
+  it('nimmt während des Countdowns weder Stufenwahl noch Antwort an', () => {
+    const s = fresh();
+    expect(gameModule.currentPlayers(s)).toEqual(['system']);
+    expect(gameModule.legalMoves(s, 0)).toEqual([]);
+    expect(() => move(s, 0, { type: 'pick', stage: 1 })).toThrow();
+    const open = move(s, 'system', { type: 'tick' }).state;
+    expect(open.ticks).toBe(1);
+    expect(gameModule.currentPlayers(open)).toEqual([0, 1, 'system']);
+    expect(move(open, 0, { type: 'pick', stage: 1 }).state.climbers[0]!.question).not.toBeNull();
+  });
+
+  it('Optionen ohne das neue Feld in einer begonnenen Partie: gleich spielbar wie bisher', () => {
+    const { startGate: _gate, ...saved } = resolveOptions(gameModule, {});
+    const s = gameModule.setup(2, optionsForLog(gameModule, saved, 1), 'turm');
+    expect(s.startGate).toBeUndefined();
+    expect(gameModule.currentPlayers(s)).toEqual([0, 1, 'system']);
+    expect(move(s, 0, { type: 'pick', stage: 1 }).state.climbers[0]!.question).not.toBeNull();
+    expect(optionsForLog(gameModule, saved, 0).startGate).toBe('on');
   });
 });
