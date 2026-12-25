@@ -5675,4 +5675,6 @@
   text-align: left;
   justify-content: flex-start;
   height: auto;
+  /* Brüche sind höher als eine Zeile: Luft oben und unten, damit sie im Knopf bleiben. */
+  padding-block: calc(2 * var(--kns-u));
 }
