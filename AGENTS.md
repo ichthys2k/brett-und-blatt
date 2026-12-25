@@ -90,3 +90,5 @@ Neue Spielordner findet ein laufender Dev-Server erst nach einem Neustart. Mehrs
 ## Zum Abschluss einer Aufgabe
 
 Wenn sich am Stand etwas ändert, die Chronik (als Einzeldatei in `docs/chronik/`, nicht in `docs/CHRONIK.md`; neuer Stand gehört in die Chronik, nicht nach `CLAUDE.md`) und den Plan des Spiels in `docs/spiele/` nachtragen – mit auf dem Arbeitszweig, damit es im PR sichtbar ist.
+
+Was man beim Spielen bemerkt, bekommt zusätzlich einen Schülertext unter `content/neuigkeiten/` (Seite „Was ist neu?“, Format in `content/neuigkeiten/README.md`).

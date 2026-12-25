@@ -1,4 +1,4 @@
-import { AmbientSchedule, MusicPlayer, placeTracks } from '@brett-und-blatt/ui';
+import { AmbientSchedule, MusicPlayer, placeTracks, playLoop } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { useMusicPrefs } from './music';
 import { getSoundSettings, sound, subscribeSoundSettings, useSoundSettings } from './sound';
@@ -11,6 +11,8 @@ import { getSoundSettings, sound, subscribeSoundSettings, useSoundSettings } fro
 
 /** Anteil an der gewöhnlichen Musik-Lautstärke. */
 export const WORLD_MUSIC_LEVEL = 0.4;
+const PREFS = { starred: [], excluded: [], onlyStars: false };
+const FLIGHT = 'greif';
 
 const player = new MusicPlayer(`${import.meta.env.BASE_URL}klaenge/musik/`, () => sound.audioContext());
 
@@ -33,7 +35,7 @@ export function useWorldMusic(place: string | null, muted: boolean): void {
       play: (at) => {
         const tracks = placeTracks(at);
         if (tracks.length === 0) return false;
-        player.playOnce(tracks, { starred: [], excluded: [], onlyStars: false }, () => next.ended());
+        player.playOnce(tracks, PREFS, () => next.ended());
         return true;
       },
       stop: () => player.stop(4),
@@ -42,6 +44,15 @@ export function useWorldMusic(place: string | null, muted: boolean): void {
     return () => next.dispose();
   }, []);
   const off = muted || !prefs.world || settings.musicOff || settings.music <= 0;
-  useEffect(() => schedule?.setMuted(off), [schedule, off]);
-  useEffect(() => schedule?.setPlace(place), [schedule, place]);
+  const flying = place === FLIGHT;
+  useEffect(() => schedule?.setMuted(off || flying), [schedule, off, flying]);
+  // Während des Flugs bleibt der letzte Ort stehen, damit die Landung nicht als Ortswechsel zählt.
+  useEffect(() => {
+    if (!flying) schedule?.setPlace(place);
+  }, [schedule, place, flying]);
+  // Auf dem Greif läuft die Flugmusik sofort und bis zur Landung (nach dem Ende gleich das nächste Stück).
+  useEffect(() => {
+    if (!flying || off || placeTracks(FLIGHT).length === 0) return;
+    return playLoop((onEnd) => player.playOnce(placeTracks(FLIGHT), PREFS, onEnd), () => player.stop(3));
+  }, [flying, off]);
 }

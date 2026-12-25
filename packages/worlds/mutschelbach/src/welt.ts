@@ -1,3 +1,4 @@
+import { auskunftStand } from './auskunft';
 import type { Stimmung, WeltAuftrag, Wesen, Wirkung } from '@brett-und-blatt/weltbau';
 import { Bau } from './bau';
 import { brueckenHoehe, standHoehe } from './bruecke';
@@ -26,6 +27,8 @@ export interface Welt {
   gehe(x: number, z: number, dx: number, dz: number, radius: number): [number, number];
   /** Bretter und Pfosten der Wegweiser (nur in der gespielten Welt). */
   wegweiser?: readonly Schild[];
+  /** Platz der Figur an der Auskunft (nur in der gespielten Welt). */
+  auskunft?: readonly [number, number] | null;
   haeuser: number;
   baeume: number;
   /** Tageszeit und Wetter der Stadt aus dem Welt-Editor. */
@@ -203,6 +206,13 @@ export function holeSpielWelt(seed = WELT_SEED, radius = WELT_R): Welt {
 function mitWegweisern(w: Welt): Welt {
   const { schilder, blocker } = baueWegweiser(w, (x, z) => w.relief.y(x, z));
   const alle = [...w.blocker, ...blocker];
-  const kollision = new Kollision(alle);
-  return { ...w, blocker: alle, kollision, gehe: baueGehe(kollision, w.relief), wegweiser: schilder };
+  let kollision = new Kollision(alle);
+  const stand = auskunftStand({ ...w, kollision }, (x, z) => w.relief.y(x, z));
+  if (stand) {
+    const [x, z] = stand;
+    schilder.push({ id: 'auskunft', text: 'Auskunft', sub: 'Wo ist …?', x, y: 2.35, z, drehung: 0, breite: 2, hoehe: 0.7, stil: '#2f6c8a' });
+    alle.push({ x0: x - 0.3, z0: z - 0.3, x1: x + 0.3, z1: z + 0.3, y1: 1.6, from: 'wegweiser' });
+    kollision = new Kollision(alle);
+  }
+  return { ...w, blocker: alle, kollision, gehe: baueGehe(kollision, w.relief), wegweiser: schilder, auskunft: stand };
 }

@@ -160,7 +160,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, handOnly, 
 
 export const gameUi: GameUi<KniffelView, KniffelMove> = {
   SetupExtra: ({ options, setOption }) =>
-    options.aufgaben === 'an' ? <LearnPicker options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
+    options.aufgaben === 'an' ? <LearnPicker classRiddles="auto" options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
   learning: {
     report: (view, seat) => (view.charge?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })),
   },

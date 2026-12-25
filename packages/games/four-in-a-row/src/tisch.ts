@@ -6,10 +6,10 @@ import type { PieceLook, TableAction, TableObject, TableSpec, Zone } from '@bret
 import { cellIndex, columnHeight, type FourInARowMove, type FourInARowState } from './rules';
 
 const CELL = 0.055;
-const look = (seat: number): PieceLook => ({ shape: 'disc', color: seat === 0 ? 'red' : 'yellow' });
+const look = (seat: number): PieceLook => ({ shape: 'disc', turned: 'gloss', color: seat === 0 ? 'red' : 'yellow' });
 
 export function table(view: FourInARowState, moves: readonly FourInARowMove[], seat: number | null): TableSpec {
-  const zones: Zone[] = [{ kind: 'rack', id: 'gestell', cols: view.cols, rows: view.rows, cell: CELL }];
+  const zones: Zone[] = [{ kind: 'rack', id: 'gestell', cols: view.cols, rows: view.rows, cell: CELL, finish: {} }];
   const win = new Set(view.winLines.flat());
   // Zuletzt eingeworfen liegt oben in seiner Spalte; nach PopOut ist keine einzelne Scheibe „neu“.
   const last = view.lastMove?.type === 'drop' ? cellIndex(view, view.lastMove.column, columnHeight(view, view.lastMove.column) - 1) : null;
