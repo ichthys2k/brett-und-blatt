@@ -1,4 +1,4 @@
-import { FullscreenIcon, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
+import { ChessFrame, FullscreenIcon, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useGloss, useSquareWood, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -266,9 +266,28 @@ interface Actor {
   base?: { node: THREE.Object3D; restY: number };
 }
 
+const SHADOW_Y = 0.004;
+
+/** Runder, nach außen verlaufender Schatten. */
+function shadowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  const fade = g.createRadialGradient(64, 64, 20, 64, 64, 63);
+  fade.addColorStop(0, 'rgba(20,8,0,0.9)');
+  fade.addColorStop(1, 'rgba(20,8,0,0)');
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(canvas);
+}
+
 /** Hebt eine Figur an; ein eigener Sockel bleibt dabei am Boden stehen. */
 function liftActor(actor: Actor, y: number) {
   actor.group.position.y = y;
+  const shadow = actor.group.getObjectByName('kontaktschatten');
+  if (shadow) shadow.position.y = SHADOW_Y - y;
   const base = actor.base;
   if (!base) return;
   const parent = base.node.parent;
@@ -618,10 +637,10 @@ function Scene(props: SceneProps) {
     [],
   );
 
-  // --- Brett (Ahorn, Nussbaum und Stein aus MaterialCraft, #1557)
-  const maple = useSurfaceMaps('ahorn');
-  const walnut = useSurfaceMaps('nussbaum');
-  const frameStone = useSurfaceMaps('stein', 4);
+  // --- Brett: lackierte Felder mit Maserung, Nussbaumrahmen mit Koordinaten (#2498)
+  const maple = useSquareWood(5, '#eadfca');
+  const walnut = useSquareWood(17, '#8c735c');
+  const gloss = useGloss();
   const squares = useMemo(() => [squareGeometries(1, 0.1, 1), squareGeometries(1, 0.1, 1, true)], []);
   useEffect(() => () => squares.flat().forEach((geometry) => geometry.dispose()), [squares]);
   const occupied = useMemo(() => parsePlacement(props.fen), [props.fen]);
@@ -700,10 +719,7 @@ function Scene(props: SceneProps) {
       <Controls />
       {props.overlay && <OverlayAnchor square={props.overlay.square} flipped={props.flipped} target={props.overlayRef} />}
       <group ref={root} rotation-y={props.flipped ? Math.PI : 0}>
-        <mesh position={[0, -0.2, 0]} receiveShadow>
-          <boxGeometry args={[9, 0.3, 9]} />
-          <meshStandardMaterial {...frameStone} color="#66554a" roughness={0.7} />
-        </mesh>
+        <ChessFrame />
         {/* Klassische 3D-Schachuhr hinter dem Brett (Zierde mit laufenden Zeigern und Druckknöpfen, #1460); seitlich liegen die Ablagebretter */}
         <ChessClock3D turn={props.fen.split(' ')[1] === 'b' ? 'b' : 'w'} running={!props.winner} />
         {Array.from({ length: 64 }, (_, index) => {
@@ -717,7 +733,7 @@ function Scene(props: SceneProps) {
           return (
             <group key={index} position={pos}>
               <mesh position={[0, -0.05, 0]} receiveShadow userData={{ square: index }} {...pointer(index)} geometry={squares[light ? 0 : 1]![(index * 5) % SQUARE_VARIANTS]}>
-                <meshStandardMaterial {...(light ? maple : walnut)} color={color} roughness={0.6} />
+                <meshStandardMaterial map={light ? maple : walnut} color={color} roughness={0.34} envMap={gloss} envMapIntensity={0.14} />
               </mesh>
               {piece && (
                 // Grobe Hülle um die Figur; ob der Zeiger sie wirklich trifft, entscheidet ihr Modell (#2218).
@@ -866,6 +882,8 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
   };
   const puffMaterial = new THREE.MeshBasicMaterial({ color: '#f4efe6', transparent: true, opacity: 0.85 });
   const ballGeometry = new THREE.SphereGeometry(0.12, 12, 8);
+  const shadowGeometry = new THREE.PlaneGeometry(0.92, 0.92);
+  const shadowMaterial = new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, opacity: 0.6 });
 
   const makeHat = (type: PieceType, white: boolean): THREE.Group => {
     const hat = new THREE.Group();
@@ -935,6 +953,13 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
     model.position.y = -baseY * scale;
     const group = new THREE.Group();
     group.add(model);
+    // Weicher Schatten dort, wo die Figur steht; er bleibt beim Springen am Boden (`liftActor`).
+    const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+    shadow.name = 'kontaktschatten';
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = SHADOW_Y;
+    shadow.raycast = () => {};
+    group.add(shadow);
 
     // Sockel in der Farbe der Seite – damit beide Seiten auch von oben klar zu trennen sind. Bringt das Modell
     // einen eigenen, gemalten Sockel mit, trägt der die Farbe und die Scheibe entfällt.
@@ -985,7 +1010,7 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
       const point = new THREE.Vector3();
       actor.group.traverse((object) => {
         const mesh = object as THREE.Mesh;
-        const count = mesh.isMesh ? (mesh.geometry.getAttribute('position')?.count ?? 0) : 0;
+        const count = mesh.isMesh && mesh.name !== 'kontaktschatten' ? (mesh.geometry.getAttribute('position')?.count ?? 0) : 0;
         const step = Math.max(1, Math.floor(count / 1500));
         for (let i = 0; i < count; i += step) {
           mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);

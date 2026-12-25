@@ -50,7 +50,7 @@ export function table(view: LudoView, moves: readonly LudoMove[], seat: number |
     if (p.area === 'goal') return goalAt(s, p.index);
     return homeAt(s, k);
   };
-  const objects: TableObject[] = view.pieces.flatMap((pieces, s) => pieces.map((_, k) => ({ id: `ludo-${s}-${k}`, shape: 'peg' as const, turned: true, color: COLORS[colorIndex(s, view.seats)] ?? 'grey', spot: { zone: 'brett', at: where(s, k) } })));
+  const objects: TableObject[] = view.pieces.flatMap((pieces, s) => pieces.map((_, k) => ({ id: `ludo-${s}-${k}`, shape: 'peg' as const, turned: 'gloss' as const, color: COLORS[colorIndex(s, view.seats)] ?? 'grey', spot: { zone: 'brett', at: where(s, k) } })));
   // Beim letzten Fehlversuch (z. B. 3. Wurf ohne 6) setzt rules.ts `dice` schon auf null und merkt den Wurf
   // in `lastRoll` – den 3D-Würfel trotzdem zeigen und neu rollen lassen (#1476).
   const shownDice = view.dice ?? view.lastRoll?.dice ?? null;

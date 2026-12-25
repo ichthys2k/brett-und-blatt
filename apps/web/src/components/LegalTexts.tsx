@@ -381,8 +381,9 @@ export function PrivacyText() {
       <p>
         <strong>Turniere:</strong> Wenn du ein Turnier anlegst, dich einschreibst oder die Turnierseite öffnest, speichert der Spieleserver in der EU den
         Namen des Turniers, deine Geräte-Kennung, deinen Spitznamen und dein Emoji-Bild sowie Paarungen und Ergebnisse. Alle Eingeschriebenen sehen
-        Spitznamen, Bilder und Ergebnisse, die Geräte-Kennung sieht niemand. Das Turnier wird 30 Tage nach seinem Ende gelöscht, ein nicht beendetes 30 Tage
-        nach der letzten Aktivität. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+        Spitznamen, Bilder und Ergebnisse, die Geräte-Kennung sieht niemand. Ein Turnier, in dem nie gespielt wurde oder das nicht beendet und nicht
+        weitergeführt wird, wird nach 7 Tagen gelöscht (bei längeren Rundenfristen nach einer Rundenfrist). Ein beendetes Turnier mit Ergebnissen wird
+        30 Tage nach seinem Ende gelöscht, eine Liga mit Ergebnissen oder ein auf Wunsch länger aufbewahrtes Turnier nach einem Jahr. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>
         <strong>Serien:</strong> Legt die Leitung eine Serie an und ordnet ihr Turniere zu, speichert der Spieleserver in der EU den Namen der Serie, die
