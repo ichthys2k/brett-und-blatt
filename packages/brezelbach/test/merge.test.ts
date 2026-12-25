@@ -154,3 +154,21 @@ describe('sanitizeMutschelbach: Obergrenzen (PKG-12)', () => {
     expect(ok.devices.g1).toMatchObject({ earned: 123456789.5, clicks: 4242, bought: { 'dough-bowl': 300 } });
   });
 });
+
+describe('Zwei Geräte geben denselben Vorrat aus', () => {
+  const rich = (): BrezelbachState => ({ ...createBrezelbach(), devices: { a: { earned: 1000, spent: 0, clicks: 0, bought: {}, lastTick: 1, days: {} } } });
+
+  it('führt ohne Abgleich ins Minus, behält beide Käufe und sperrt weitere', () => {
+    const merged = mergeBrezelbach(buy(rich(), 'a', 'oven', 6), buy(rich(), 'b', 'oven', 6));
+    expect(balance(merged)).toBeLessThan(0);
+    expect(owned(merged, 'oven')).toBe(12);
+    expect(buy(merged, 'a', 'oven')).toBe(merged);
+  });
+
+  it('bleibt nicht unter null, wenn vor dem Kauf abgeglichen wurde', () => {
+    const synced = mergeBrezelbach(buy(rich(), 'a', 'oven', 6), rich());
+    const after = buy(synced, 'b', 'oven', 6);
+    expect(after).toBe(synced);
+    expect(balance(after)).toBeGreaterThanOrEqual(0);
+  });
+});
