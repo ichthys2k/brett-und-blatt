@@ -17,10 +17,10 @@ import { PHRASES, REACTIONS, type ClientMessage, type GameMessage, type LobbySea
 import { useEffect, useState } from 'react';
 import { GAME_CHOICES, gameChoicesFor, LEVEL_TEXT, PHRASE_TEXT, gameName, isBoardGame } from '../catalog';
 import { TABLE_CENTER } from './Tavern';
-import { WOOD_DARK } from './text';
+import { WOOD_DARK, wrapForWidth } from './text';
 import { Button3D, Sign } from './ui3d';
 import { knockStore } from '../knock';
-import { HEAD_PAD, ROW_GAP, ROW_STEP, BUTTON_H, headHeight, liftAboveTable, seatPageRange } from './panel-layout';
+import { HEAD_FONT_RATIO, HEAD_PAD, HEAD_PX, LINE_H, ROW_GAP, ROW_STEP, BUTTON_H, headHeight, liftAboveTable, seatPageRange } from './panel-layout';
 import { isCardGame } from './cards';
 import { onVibrationChange, pulse, setVibration, vibrationEnabled } from '../haptics';
 import { fanMode, onFanModeChange, setFanMode } from '../hand-fan';
@@ -35,13 +35,13 @@ import { knockRows } from './knock-rows';
 const PAGE = 6;
 // Neben einem 3D-Brett schräg links hinter dem Tisch, dem eigenen Platz zugewandt; ohne Brett
 // (Lobby und Spiele ohne 3D-Figuren) mittig über dem Tisch.
-const SIDE_POS: [number, number, number] = [TABLE_CENTER[0] - 0.68, 1.22, TABLE_CENTER[2] - 0.62];
-const SIDE_ROT: [number, number, number] = [0, Math.atan2(0.68, 0.62 - TABLE_CENTER[2]), 0];
+const SIDE_POS: [number, number, number] = [TABLE_CENTER[0] - 0.73, 1.22, TABLE_CENTER[2] - 0.62];
+const SIDE_ROT: [number, number, number] = [0, Math.atan2(0.73, 0.62 - TABLE_CENTER[2]), 0];
 const CENTER_POS: [number, number, number] = [TABLE_CENTER[0], 1.25, TABLE_CENTER[2] - 0.3];
 const CENTER_ROT: [number, number, number] = [0, 0, 0];
-const WIDTH = 0.62;
+const WIDTH = 0.72;
 /** Breite der Spalte neben dem Fenster. */
-const SIDE_WIDTH = 0.17;
+const SIDE_WIDTH = 0.2;
 
 type BotLevel = Extract<LobbySeat, { kind: 'bot' }>['level'];
 
@@ -463,12 +463,15 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     rows.unshift(knock.buttons);
   }
 
-  const height = headHeight(lines.length);
+  // Lange Zeilen umbrechen; das Kopfschild wächst mit der Zeilenzahl.
+  const headFont = Math.round(((HEAD_PX * LINE_H) / WIDTH) * HEAD_FONT_RATIO);
+  const head = wrapForWidth(lines, HEAD_PX, headFont);
+  const height = headHeight(head.length);
   // Reicht das Fenster nach unten bis unter die Tischplatte, rückt es als Ganzes nach oben (#364).
-  const lift = liftAboveTable(position[1], lines.length, Math.max(rows.length, column.length), TABLE_CENTER[1]);
+  const lift = liftAboveTable(position[1], head.length, Math.max(rows.length, column.length), TABLE_CENTER[1]);
   return (
     <group position={[position[0], position[1] + lift, position[2]]} rotation={rotation}>
-      <Sign lines={lines} position={[0, 0, 0]} width={WIDTH} height={height} background={WOOD_DARK} overlay />
+      <Sign lines={head} position={[0, 0, 0]} width={WIDTH} height={height} pixelsW={HEAD_PX} font={headFont} background={WOOD_DARK} overlay />
       {/* QR-Code zum Beitreten für Handy-Spieler im selben Raum (#394) */}
       {mode === 'main' && (room.phase === 'lobby' || !game) && <QrPlate code={room.code} invite={room.invite} position={[WIDTH / 2 + 0.13, 0, 0]} />}
       {column.map((b, r) => (
