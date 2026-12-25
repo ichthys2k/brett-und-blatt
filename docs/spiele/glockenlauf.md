@@ -1,6 +1,6 @@
 # Glockenlauf – Parcours in der Lobbystadt Mutschelbach
 
-Stand: 23.12.2026 · im Kirchviertel von `#/welt/mutschelbach`, Menü → Schnellreise → „Glockenlauf (Parcours)“
+Stand: 25.12.2026 (Umbau in Kenney-Optik) · im Kirchviertel von `#/welt/mutschelbach`, Menü → Schnellreise → „Glockenlauf (Parcours)“
 
 ## Idee
 
@@ -11,13 +11,22 @@ Kein Schaden, kein Ausscheiden; beim Lauf setzt eine Landung auf dem Boden an de
 ## Strecke (Runde um die Marienkirche)
 
 1. Stufen und zwei Lücken, 2. Bröckelplatten, 3. Drehbalken (Südbahn, nach Osten).
-4. Eis, Mühlenband mit Hürde, Kriechtunnel, Trampolin (Ostbahn, nach Norden).
+4. Eis und Förderband mit zwei rollenden Fässerreihen, Kriechtunnel (Ducken, mit Rennen eine Rolle), Trampolin (Ostbahn, nach Norden).
 5. Fahrende Karren, Klopfergasse (Nordbahn auf 3,5 m Höhe, nach Westen).
 6. Glockengerüst: Kante greifen, Sprungfeder, Leiter. Oben ist das Ziel; von dort gleitet man zurück (Sprung halten).
 
 Vier Rastplätze, eigene Bestzeit, Geist des eigenen besten Laufs, drei Sterne ab 60 s Richtzeit. Acht versteckte Mutscheln:
 Wandsprung-Kamin, Wasserbecken, Wandlauf-Wand, Ausguck über dem Aufwind, Hecht-Sims und drei Verstecke. An der oberen Ecke
 führt eine Leiter zum Üben direkt hinauf.
+
+## Umbau am 25.12.2026
+
+- **Optik:** alles aus den Kenney-Paketen (`src/parcoursKenney.ts`, auf die Kollisionsboxen gestreckt, ein `KenneyMerged`-Netz).
+- **Ducken:** Taste Z, Controller B, am Finger der Knopf „Ducken“. Im Gebiet des Laufs gilt der HUD-Modus `parcours`: „Ducken“
+  ersetzt dort den Daumenknopf „Benutzen“, und die Tastenleiste nennt die Taste. In der Brille B am rechten Controller.
+- Aus dem Rumpelpfad: kein sicherer Streifen (Fässer über die ganze Breite), Staub, Funken, Konfetti, Rütteln und Klänge.
+- Neue Bestzeit (`mutschelbach-glockenlauf-2`) und neuer Geist; die alten bleiben auf dem Gerät liegen. Gefundene Mutscheln
+  bleiben. Grundriss und geschützte Flächen (`bausperren.ts`) sind unverändert.
 
 Nicht enthalten: Doppelsprung (er ist eine Fähigkeit der ganzen Welt und würde die Stadt verändern), Gegner und Schalterrätsel.
 

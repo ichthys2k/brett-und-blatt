@@ -1,0 +1,1 @@
+**25.12.2026 – Glockenlauf in Mutschelbach umgebaut.** Kenney-Optik (`packages/worlds/mutschelbach/src/parcoursKenney.ts`), rollende Fässer statt der Hürde, Effekte und Klänge, Ducken mit Daumenknopf, Tastenhinweis und in VR mit B (HUD-Modus `parcours`), neue Bestzeit `mutschelbach-glockenlauf-2`. Plan: `docs/spiele/glockenlauf.md`.
