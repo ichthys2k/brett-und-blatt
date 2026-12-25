@@ -19,6 +19,7 @@ import { sceneryOf } from './scenery';
 import { LandSession } from './session';
 import { useTips } from './tips';
 import './farbenland.css';
+import { announce } from '@brett-und-blatt/ui/announcer';
 
 export interface FarbenlandViewProps extends WorldRunHooks {
   code?: string;
@@ -205,6 +206,7 @@ export function FarbenlandView(props: FarbenlandViewProps) {
       case LAND_NEWS.minute:
       case LAND_NEWS.vorsprung:
         sound('zeit-knapp', 0.5);
+        announce(row[1] === LAND_NEWS.minute ? 'minute' : 'flaecheFast');
         break;
       case LAND_NEWS.vorrat:
       case LAND_NEWS.plaetze:
@@ -271,6 +273,7 @@ export function FarbenlandView(props: FarbenlandViewProps) {
     setAlerts([]);
     session.api.current?.focus(0, 0, { dist: 46, glide: true });
     sound(over.winner === 0 ? 'unentschieden' : over.winner === session.team ? 'sieg' : 'niederlage', 0.7);
+    announce(over.winner === 0 ? 'unentschieden' : over.winner === session.team ? 'gewonnen' : 'verloren');
     onGameEvent?.('runde');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over !== null]);

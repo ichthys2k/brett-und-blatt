@@ -122,6 +122,7 @@ import { RumpelEffekte, RumpelErlebnis } from './RumpelErlebnis';
 import { RumpelHindernisse, type RumpelUhr } from './RumpelHindernisse';
 import { RumpelMenge } from './RumpelMenge';
 import { RUMPEL_HORIZON, RumpelHimmel, RumpelLandschaft, RumpelStrecke, Zielbogen } from './RumpelWelt';
+import { announce } from '@brett-und-blatt/ui/announcer';
 
 export interface RumpelHud {
   physicsReady: boolean;
@@ -978,6 +979,8 @@ export function RumpelStage({
       finishedMsRef.current = info.raceMs;
       effekte.ziel();
       if (addFinish(boardRef.current, { by, ms: info.raceMs })) snapshotRevRef.current += 1;
+      // „Erster Platz“ nur, wenn andere Menschen mitlaufen.
+      announce(transport && transport.peers.length > 0 && boardRef.current.finishes[0]?.by === by ? 'ersterPlatz' : 'duImZiel');
       transport?.sendEvent({ type: 'round-report', report: { by, ms: Math.round(info.raceMs), points: 0, round: info.round, stage: 'lauf' } });
     },
     [clock, effekte, startAt],

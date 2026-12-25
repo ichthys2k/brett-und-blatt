@@ -10,6 +10,7 @@ import { TURM_GEMEINSAM_STANDARD, type TurmGemeinsamWahl, type TurmOnline, type 
 import { TURM_PLAETZE } from '../turm/platz';
 import { turmBestLesen, turmBestMerken, turmSitzung, type TurmSitzung, type TurmWahl } from '../turm/lauf';
 import { turmFarbe } from './Turm';
+import { announce } from '@brett-und-blatt/ui/announcer';
 
 const THEMEN: readonly [TurmWahl['topic'], string][] = [
   ['plus20', 'Plus und Minus bis 20'],
@@ -304,6 +305,13 @@ function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde, k
     tafel.querySelector<HTMLButtonElement>('button[data-stage]:not(:disabled), button.tc-answer:not(:disabled)')?.focus({ preventScroll: true });
   }, [schritt]);
   const flut = view.flood;
+  const hochwasser = Boolean(flut);
+  // Der Ansager: beim Start gegen das Hochwasser und zum Ende.
+  useEffect(() => {
+    if (vorbei === 'flooded') announce('verloren');
+    else if (vorbei === 'goal' || vorbei === 'summit') announce('gipfel');
+    else if (!vorbei && hochwasser) announce('wasserSteigt');
+  }, [vorbei, hochwasser]);
   const stockwerke = flut ? towerFloors(flut) : (me?.height ?? 0);
   const rest = Math.ceil((ticksLeft(view) * TICK_MS) / 1000);
   const liste = (
