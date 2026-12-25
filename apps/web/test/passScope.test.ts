@@ -29,7 +29,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Prüf- und Rückschalter': ['angeln', 'bauen', 'bauwerkzeuge', 'beute', 'formen', 'gross', 'katalog', 'kenneybrezelbach', 'kenneydorf', 'kenneyklotz', 'kenneykulisse', 'kreislauf', 'landschaften', 'licht', 'orte', 'parcours', 'platz', 'tag', 'tiere', 'tische', 'ueberleben', 'umgebung', 'wasser', 'weltklaenge', 'werkzeug', 'wetter', 'zaehmen'],
   'Klassenstufe der eingebauten Rätsel: bewusst nur auf dem Gerät gemerkt, nicht im Pass': ['klassenstufe'],
   'Früherer Schlüssel, wird beim Start gelöscht': ['oberflaeche', 'oberflaeche-hinweis'],
-  'Kein Speicherschlüssel, sondern Vorspann einer Unterschrift': ['backzeit:', 'lob:', 'quest:', 'wertmarke:'],
+  'Kein Speicherschlüssel, sondern Vorspann einer Unterschrift': ['backzeit:', 'lob:', 'quest:', 'wertmarke:', 'sitzung:'],
 };
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
