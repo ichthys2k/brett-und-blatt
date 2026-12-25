@@ -76,6 +76,9 @@ const rock: FzBox[] = [
   box('rand', [-23, -22, -35, 24], -5, -2.8, SMOOTH),
   box('rand', [22, 23, -35, 24], -5, -2.8, SMOOTH),
   box('rand', [-22, 22, -35, -34], -5, -2.8, SMOOTH),
+  // Rückwände der beiden Leitern, die frei im Gang stehen: Von hinten ginge es sonst unter die Decke.
+  box('holz', [14.4, 14.6, -7.3, -6.3], -4, -1, SMOOTH),
+  box('holz', [-5.9, -4.9, -25.8, -25.6], -4, -1, SMOOTH),
 ];
 
 /** Zinnen auf einer Mauerkrone entlang x oder z. */

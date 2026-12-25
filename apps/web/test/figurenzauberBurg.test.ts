@@ -135,12 +135,20 @@ describe('Burg Lichtenstein: Wege', () => {
     const down = await run([-10.5, 11.4, -3], [{ to: [-10.5, -45], glide: true, sec: 8 }]);
     expect(down.pos[1], down.pos.join()).toBeLessThan(-2.5);
     expect(down.pos[2]).toBeLessThan(-30);
-    const landed = await run([-10.5, -4, -32.5], [{ to: [-5.4, -32] }, { to: [-5.4, -23] }, { to: [-5.4, -27], climb: true, y: 0 }]);
-    expect(landed.done, landed.pos.join()).toBe(3);
+    const landed = await run([-10.5, -4, -32.5], [{ to: [-5.4, -32] }, { to: [-6.45, -26.4] }, { to: [-6.45, -23] }, { to: [-5.4, -23] }, { to: [-5.4, -27], climb: true, y: 0 }]);
+    expect(landed.done, landed.pos.join()).toBe(5);
   });
 
   it('Schacht hinter dem Altar führt in die Kasematten und zurück', () =>
-    reaches([16, -4, -6.5], [{ to: [13.4, -6.8] }, { to: [15, -6.8], climb: true, y: 0 }], [14.8, 0, -6.8], 0.6));
+    reaches([16, -4, -6.5], [{ to: [15, -7.65] }, { to: [13.4, -7.65] }, { to: [13.4, -6.8] }, { to: [15, -6.8], climb: true, y: 0 }], [14.8, 0, -6.8], 0.6));
+
+  it('Die Leitern im Gang halten niemanden auf, der von hinten kommt', async () => {
+    // „Stick vor“ greift jede Leiter: Ohne Rückwand stieg man von hinten unter die Decke und hing dort fest.
+    await reaches([16.5, -4, -6.8], [{ to: [15, -7.65], climb: true }, { to: [11, -7.65], climb: true }], [11, -4, -7.65], 0.6);
+    await reaches([-5.4, -4, -30], [{ to: [-6.45, -26.4], climb: true }, { to: [-6.45, -22], climb: true }], [-6.45, -4, -22], 0.6);
+    const head = await run([-5.4, -4, -30], [{ to: [-5.4, -23], climb: true, sec: 4 }]);
+    expect(head.pos[1], head.pos.join()).toBeLessThan(-3.5);
+  });
 
   it('Winde auf der Bastion: Kantengriff oder über die Ringmauer', async () => {
     await reaches([9, 0, 16], [{ to: [13.6, 15.6], jump: true, y: 2.8 }, { to: [14.8, 15] }], winch('bastion'), 1);

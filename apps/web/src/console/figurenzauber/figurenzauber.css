@@ -131,3 +131,10 @@
 .fzb-stage[data-ghost='1'] canvas {
   filter: saturate(0.6) brightness(1.08);
 }
+
+/* Fünf Tasten brauchen in der schmalen Zone drei Zeilen und deckten „Siegel nehmen“ darüber zu: breiter, höchstens zwei Zeilen. */
+.fzb-shell .hud-zone-keyLegend .hud-legend {
+  flex: none;
+  width: max-content;
+  max-width: min(36rem, 55vw);
+}
