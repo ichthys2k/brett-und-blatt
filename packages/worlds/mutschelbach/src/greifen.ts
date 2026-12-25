@@ -6,6 +6,7 @@
  */
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { standHoehe } from './bruecke';
+import { LAGEN, toWelt, type LandId } from './lage';
 import { BOXEN } from './parcours';
 import type { Welt } from './welt';
 
@@ -19,6 +20,9 @@ export interface GreifStation {
   plaetze: readonly Punkt[];
 }
 
+/** Ein Punkt in den Koordinaten eines fernen Landes (`lage.ts`). */
+const ort = (land: LandId, x: number, z: number): Punkt => toWelt(LAGEN[land], x, z);
+
 export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'stadt', name: 'Stadt', farbe: '#e0684b', plaetze: [[-28, 33], [-30, 36], [-27, 32]] },
   { id: 'echaz-auen', name: 'Echaz-Auen', farbe: '#4fa8d6', plaetze: [[14, 230.5], [17.5, 228.5], [20.5, 230.5]] },
@@ -26,10 +30,10 @@ export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'sonnensteine', name: 'Sonnensteine', farbe: '#d9822b', plaetze: [[-217, 139], [-220, 142], [-215, 135.5]] },
   { id: 'streuobstwiese', name: 'Streuobstwiese', farbe: '#8fbf3f', plaetze: [[124.5, 92], [121, 96], [117.5, 94]] },
   { id: 'achalm', name: 'Achalm', farbe: '#8a6fb3', plaetze: [[440, 500], [446, 500], [437, 505]] },
-  { id: 'savanne', name: 'Savanne', farbe: '#d9b462', plaetze: [[-166, 2124], [-160, 2124], [-169, 2129]] },
-  { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [[-850, 2430], [-844, 2430], [-847, 2435]] },
-  { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [[532, 2405], [530, 2398], [526.5, 2396.5]] },
-  { id: 'wueste', name: 'Wüste', farbe: '#e09a55', plaetze: [[1439, 2511], [1438, 2506], [1434, 2509.5]] },
+  { id: 'savanne', name: 'Savanne', farbe: '#d9b462', plaetze: [ort('savanne', -166, 2124), ort('savanne', -160, 2124), ort('savanne', -169, 2129)] },
+  { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [ort('bambus', -850, 2430), ort('bambus', -844, 2430), ort('bambus', -847, 2435)] },
+  { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [ort('regen', 532, 2405), ort('regen', 530, 2398), ort('regen', 526.5, 2396.5)] },
+  { id: 'wueste', name: 'Wüste', farbe: '#e09a55', plaetze: [ort('wueste', 1439, 2511), ort('wueste', 1438, 2506), ort('wueste', 1434, 2509.5)] },
 ];
 
 export interface GreifVerbindung {
@@ -49,10 +53,13 @@ export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
   { von: 'buchenwald', nach: 'sonnensteine', ueber: [[-270, -20]] },
   { von: 'sonnensteine', nach: 'echaz-auen', ueber: [[-110, 205]] },
   // Die Alb hinauf und durch den Sattel, dem Albweg nach.
-  { von: 'echaz-auen', nach: 'savanne', ueber: [[-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-203, 1300], [-200, 1590], [-200, 1880]] },
-  { von: 'savanne', nach: 'bambusberge', ueber: [[-350, 2300], [-540, 2420], [-690, 2414]] },
-  { von: 'savanne', nach: 'regenwald', ueber: [[0, 2320], [150, 2420], [340, 2420]] },
-  { von: 'regenwald', nach: 'wueste', ueber: [[750, 2330], [966, 2270], [1000, 2390], [1200, 2500]] },
+  { von: 'echaz-auen', nach: 'savanne', ueber: [[-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-200, 1190], [-200, 1480]] },
+  // Durch die Pässe zu den Ländern im Westen, Norden und Osten, den Wegen nach (`kranz.ts`).
+  { von: 'buchenwald', nach: 'bambusberge', ueber: [[-320, -262], [-420, -345], [-600, -300], [-790, -250], [-960, -240]] },
+  { von: 'stadt', nach: 'regenwald', ueber: [[0, -430], [34, -760], [40, -1000]] },
+  // Vom Buchenwald im Bogen nach Norden: sonst müsste der Greif über der Stadt scharf kehrtmachen.
+  { von: 'buchenwald', nach: 'regenwald', ueber: [[-140, -200], [-50, -300], [0, -440], [34, -760], [40, -1000]] },
+  { von: 'streuobstwiese', nach: 'wueste', ueber: [[450, -60], [800, -220], [1010, -250]] },
 ];
 
 export const greifStation = (id: string): GreifStation | undefined => GREIF_STATIONEN.find((s) => s.id === id);

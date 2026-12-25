@@ -10,7 +10,7 @@ import type { Welt } from '../welt';
  * Dauer. Alles sind normale Knöpfe: Finger, Maus, Tastatur und Controller.
  */
 
-const GRENZEN = { minX: -1030, maxX: 1600, minZ: -330, maxZ: 2660 };
+const GRENZEN = { minX: -1900, maxX: 1800, minZ: -1500, maxZ: 2300 };
 
 /** Die Linien des Netzes als kurze Rechtecke (die Karte kennt nur Flächen). */
 const NETZ: readonly MinimapArea[] = greifLinien().flatMap((linie) =>

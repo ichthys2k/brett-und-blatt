@@ -72,9 +72,9 @@ function gelaendeVon(welt: Welt, doc: WeltBau): { feld: GelaendeFeld; relief: We
 
 /** Die Welt mit den gespeicherten Änderungen (Teile, Blocker und Kollision neu gerechnet). */
 export function bearbeiteteWelt(welt: Welt, doc: WeltBau): Welt {
-  if (istLeer(doc) && !doc.alt?.length) return welt;
+  if (istLeer(doc) && !doc.alt?.length && !doc.altKranz?.length) return welt;
   // Zuerst der Boden mit Bestandsschutz (#2249), darauf Gelände und Teile des Dokuments.
-  const auf = weltAufGrund(welt, doc.alt);
+  const auf = weltAufGrund(welt, doc.alt, doc.altKranz);
   const { feld, relief } = gelaendeVon(auf, doc);
   const r = anwenden(auf.teile, auf.blocker, doc, relief.y);
   // Bäume wachsen mit dem Gelände; Stadt, Bauten und eigene Teile bleiben, wo sie sind.
