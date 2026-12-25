@@ -22,14 +22,14 @@ import { Button3D, Sign } from './ui3d';
 import { knockStore } from '../knock';
 import { HEAD_FONT_RATIO, HEAD_PAD, HEAD_PX, LINE_H, ROW_GAP, ROW_STEP, BUTTON_H, headHeight, liftAboveTable, seatPageRange } from './panel-layout';
 import { isCardGame } from './cards';
-import { onVibrationChange, pulse, setVibration, vibrationEnabled } from '../haptics';
-import { fanMode, onFanModeChange, setFanMode } from '../hand-fan';
-import { gesturesEnabled, onGesturesChange, setGesturesEnabled } from '../gestures';
-import { onTableLockedChange, setTableLocked, tableLocked } from '../table-grab';
 import { QrPlate } from './QrPlate';
-import { getHandedness, getPosture, isCollapsed, getMoveMode, getTurnMode, goHome, isAmbienceOn, isAutoTidy, isTableTalk, isPerfShown, isVignetteOn, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setAmbience, setAutoTidy, setMoveMode, setPerfShown, setPosture, setTableTalk, setTurnMode, setVignette, setWristMenu } from '../ui-state';
-import { getVolume, onVolumeChange, setVolume } from '../sound';
-import { toyStore } from '../toys';
+import { isCollapsed, isTableTalk, onPanelCommand, onUiStateChange, setCollapsed, setTableTalk } from '../ui-state';
+import { onVibrationChange, pulse } from '../haptics';
+import { onFanModeChange } from '../hand-fan';
+import { onGesturesChange } from '../gestures';
+import { onTableLockedChange } from '../table-grab';
+import { onVolumeChange } from '../sound';
+import { settingsBlock, type SettingsTab, type ViewAdjust, type ViewPlacement } from './settings-tabs';
 import { knockRows } from './knock-rows';
 
 const PAGE = 6;
@@ -70,28 +70,6 @@ export interface VoiceControls {
   mutedMembers: { id: string; name: string }[];
   report: (member: string) => void;
   release: (member: string) => void;
-}
-
-/** Mixed Reality (#370): Tisch auf eine Fläche legen und verkleinern; nur in einer Mixed-Reality-Sitzung vorhanden. */
-export interface ViewPlacement {
-  placing: boolean;
-  placed: boolean;
-  percent: number;
-  start: () => void;
-  cancel: () => void;
-  release: () => void;
-  bigger: () => void;
-  smaller: () => void;
-}
-
-export interface ViewAdjust {
-  up: () => void;
-  down: () => void;
-  closer: () => void;
-  farther: () => void;
-  reset: () => void;
-  turnLeft: () => void;
-  turnRight: () => void;
 }
 
 interface PanelProps {
@@ -157,6 +135,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   const [page, setPage] = useState(0);
   const [seatPage, setSeatPage] = useState(0);
   const [mode, setMode] = useState<Mode>('main');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('table');
   const [confirmResign, setConfirmResign] = useState(false);
   const [confirmReport, setConfirmReport] = useState<string | null>(null);
   const [guestPage, setGuestPage] = useState(0);
@@ -261,69 +240,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     }
     rows.push([back]);
   } else if (mode === 'view') {
-    lines.push('Tisch einstellen');
-    rows.push([
-      { label: 'Tisch höher ▲', press: adjust.up },
-      { label: 'Tisch tiefer ▼', press: adjust.down },
-    ]);
-    rows.push([
-      { label: '↺ Tisch drehen', press: adjust.turnLeft },
-      { label: 'Tisch drehen ↻', press: adjust.turnRight },
-    ]);
-    rows.push([
-      { label: 'Tisch näher', press: adjust.closer },
-      { label: 'Tisch weiter weg', press: adjust.farther },
-    ]);
-    rows.push([
-      { label: tableLocked() ? '🔒 Tisch fest' : '✋ Tisch greifbar', press: () => setTableLocked(!tableLocked()), active: !tableLocked() },
-      { label: 'Zurücksetzen', press: adjust.reset },
-    ]);
-    if (placement) {
-      if (placement.placing) lines.push('Blick auf eine Fläche, Abzug oder Tippen legt den Tisch ab.');
-      rows.push([
-        placement.placing ? { label: 'Abbrechen', press: placement.cancel } : { label: 'Auf Fläche legen', press: placement.start, active: placement.placed },
-        { label: 'Schweben', press: placement.release, disabled: !placement.placed },
-      ]);
-      rows.push([
-        { label: 'Tisch kleiner', press: placement.smaller },
-        { label: `Größe ${placement.percent} %`, press: () => {}, disabled: true },
-        { label: 'Tisch größer', press: placement.bigger },
-      ]);
-    }
-    const volume = getVolume();
-    rows.push([
-      { label: '🔈 leiser', press: () => setVolume(volume - 0.1) },
-      { label: volume > 0 ? `Ton ${Math.round(volume * 100)} %` : 'Ton aus', press: () => setVolume(volume > 0 ? 0 : 0.7), active: volume > 0 },
-      { label: '🔊 lauter', press: () => setVolume(volume + 0.1) },
-    ]);
-    rows.push([
-      { label: vibrationEnabled() ? '📳 Vibration an' : 'Vibration aus', press: () => setVibration(!vibrationEnabled()), active: vibrationEnabled() },
-      { label: isPerfShown() ? '📊 Leistung an' : 'Leistung aus', press: () => setPerfShown(!isPerfShown()), active: isPerfShown() },
-      { label: isAmbienceOn() ? '🔥 Raumklang an' : 'Raumklang aus', press: () => setAmbience(!isAmbienceOn()), active: isAmbienceOn() },
-    ]);
-    rows.push([
-      { label: getHandedness() === 'right' ? '🤚 Rechtshänder' : '🤚 Linkshänder', press: () => setHandedness(getHandedness() === 'right' ? 'left' : 'right') },
-      { label: getPosture() === 'sitting' ? '🪑 Sitzen' : '🧍 Stehen', press: () => setPosture(getPosture() === 'sitting' ? 'standing' : 'sitting') },
-      { label: '↩ zum Platz', press: () => goHome() },
-    ]);
-    // Umwerfen und Aufräumen (T7, #914)
-    rows.push([
-      { label: '👊 Hauen', press: () => knockStore.bump() },
-      { label: '🧹 Aufräumen', press: () => { knockStore.tidy(); toyStore.tidy(); } },
-      { label: isAutoTidy() ? '🧹 von selbst' : 'nur per Knopf', press: () => setAutoTidy(!isAutoTidy()), active: isAutoTidy() },
-    ]);
-    // Bewegen (T2, #909): Teleport oder stufenlos, Drehen in Schritten oder stufenlos, Vignette, zurück zum Platz.
-    rows.push([
-      { label: getMoveMode() === 'teleport' ? '🚶 Teleport' : '🚶 Stufenlos', press: () => setMoveMode(getMoveMode() === 'teleport' ? 'smooth' : 'teleport') },
-      { label: getTurnMode() === 'snap' ? '↻ in Schritten' : '↻ stufenlos', press: () => setTurnMode(getTurnMode() === 'snap' ? 'smooth' : 'snap') },
-      { label: isVignetteOn() ? '◐ Vignette' : 'ohne Vignette', press: () => setVignette(!isVignetteOn()), active: isVignetteOn() },
-    ]);
-    rows.push([
-      { label: gesturesEnabled() ? '👍 Gesten an' : 'Gesten aus', press: () => setGesturesEnabled(!gesturesEnabled()), active: gesturesEnabled() },
-      { label: isWristMenuOn() ? '⌚ Handgelenk-Menü an' : 'Handgelenk-Menü aus', press: () => setWristMenu(!isWristMenuOn()), active: isWristMenuOn() },
-      { label: fanMode() === 'hand' ? '🃏 Fächer an der Hand' : '🃏 Fächer am Tisch', press: () => setFanMode(fanMode() === 'hand' ? 'table' : 'hand'), active: fanMode() === 'hand' },
-    ]);
-    lines.push('Neu ausrichten: Meta-Taste gedrückt halten.');
+    add(settingsBlock(settingsTab, setSettingsTab, { adjust, placement }));
     rows.push([back]);
   } else if (room.phase === 'lobby' || !game) {
     const lobby = room.lobby;
