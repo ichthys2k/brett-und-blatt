@@ -15,7 +15,7 @@ export const meta: WorldInfo = {
   vrCamera: 'vrDiorama',
   howToPlay: [
     'Wähle in der Bauansicht (Vogelperspektive) ein Gebäude oder einen Weg aus der Palette und tippe auf ein freies Inselfeld.',
-    'Nutze die Werkzeuge Bauen, Drehen (Q/E in 90°-Schritten), Versetzen und Abreißen.',
+    'Nutze die Werkzeuge Bauen, Drehen (Q in 90°-Schritten), Versetzen und Abreißen.',
     'Schalte jederzeit in den 3D-Spaziergang, um als eigene Figur samt Passtier durch dein Dorf zu laufen, oder ins VR-Diorama.',
     'Im Kreativ-Modus baust du frei; im Baukasse-Modus sammelst du Sterne durch Dorfaufgaben und 2D-Mutschelland-Freischaltungen.',
     'Im Online-Tisch kann die Tischleitung entscheiden, ob Gäste mitbauen dürfen – der komplette Dorfstand wird live synchronisiert.',

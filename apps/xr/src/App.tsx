@@ -406,7 +406,7 @@ export function App() {
             Tisch verlassen
           </button>
         </header>
-        <p className="xr-help xr-help-maus">Laufen: WASD oder Pfeiltasten · Umsehen: rechte Maustaste halten · Drehen: Q/E · Hingehen: Boden anklicken · Zurück zum Platz: R · Gesten: G · mit Gamepad: linker Stick gehen, rechter umsehen.</p>
+        <p className="xr-help xr-help-maus">Laufen: WASD oder Pfeiltasten · Umsehen: rechte Maustaste halten · Drehen: ← → · Hingehen: Boden anklicken · Zurück zum Platz: R · Gesten: G · mit Gamepad: linker Stick gehen, rechter umsehen.</p>
         <p className="xr-help xr-help-finger">Linker Kreis: gehen · rechter Kreis: umsehen · Boden antippen: hingehen · 🙂 unten: Gesten.</p>
         {room.error && <p role="alert">{room.error}</p>}
         {tavern && (
