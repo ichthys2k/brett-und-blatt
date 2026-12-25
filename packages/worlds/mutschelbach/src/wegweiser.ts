@@ -4,9 +4,14 @@ import type { Kollision } from './kollision';
 import { kartenEintraege } from './karte/namen';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import type { Schild } from './schilder';
-import { STADT_R, type Blocker, type WeltTeil } from './spec';
+import { entfernung } from './karte/ansicht';
+import { fusswegFest } from './fuehrung';
+import { zeigtAuf } from './route';
+import type { Blocker, WeltTeil } from './spec';
 import { STADTTEILE } from './stadtteile';
 import type { Welt } from './welt';
+
+export { zeigtAuf } from './route';
 
 /*
  * Wegweiser der Stadt (Etappe 1 des Wegweiser-Plans): Pfosten mit zugespitzten Brettern, die in Richtung Ziel zeigen.
@@ -89,16 +94,6 @@ export const PFOSTEN: readonly Pfosten[] = [
 ];
 
 export const SUCHE = 6;
-/** Die drei Stadttore: Von drinnen nach draußen zeigt ein Brett zum passenden Tor, nicht durch die Mauer. */
-const TORE: readonly (readonly [number, number])[] = [[0, -STADT_R], [0, STADT_R], [STADT_R, 0]];
-const drinnen = (x: number, z: number) => Math.abs(x) < STADT_R && Math.abs(z) < STADT_R;
-
-/** Punkt, auf den ein Brett an `(x, z)` zeigt. */
-export function zeigtAuf(x: number, z: number, ziel: { x: number; z: number }): readonly [number, number] {
-  if (!drinnen(x, z) || drinnen(ziel.x, ziel.z)) return [ziel.x, ziel.z];
-  return TORE.reduce((a, b) => (Math.hypot(a[0] - x, a[1] - z) + Math.hypot(a[0] - ziel.x, a[1] - ziel.z) <= Math.hypot(b[0] - x, b[1] - z) + Math.hypot(b[0] - ziel.x, b[1] - ziel.z) ? a : b));
-}
-
 /** Laternen und Bäume ragen in die Bretter: Sie brauchen mehr Abstand als der Pfosten selbst. */
 const HOHES = /lantern|tree|banner|stall-(red|green)|pillar/;
 
@@ -172,6 +167,7 @@ export function baueWegweiser(welt: Welt, hoeheAn: (x: number, z: number) => num
         hoehe: BRETT.hoch,
         stil: ziel.farbe,
         pfeil: ziel.zeichen,
+        weit: entfernung(fusswegFest(welt, [x, z], [ziel.x, ziel.z])),
         boden,
       });
     });
@@ -181,8 +177,7 @@ export function baueWegweiser(welt: Welt, hoeheAn: (x: number, z: number) => num
   return { schilder, blocker };
 }
 
-/** So nah am Pfosten darf man ihn benutzen. */
-export const PFOSTEN_NAH = 2.6;
+/** So nah am Pfosten darf man ihn benutzen. */export const PFOSTEN_NAH = 2.6;
 
 /** Der Wegweiser in Reichweite, oder `null`. */
 export function pfostenBei(welt: Pick<Welt, 'wegweiser'>, x: number, z: number): Pfosten | null {

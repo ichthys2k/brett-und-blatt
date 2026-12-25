@@ -1454,7 +1454,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={Boolean(kontur)} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
         <ZeigeMarken marks={sozial.marks} />
-        <ZielMarke marke={marke} figur={state} hoehe={boden} onDa={onDa} />
+        <ZielMarke welt={welt} marke={marke} figur={state} hoehe={boden} onDa={onDa} />
         {!neben && <AuskunftFigur welt={welt} figur={state} />}
         {fuehrt && marke && <Lotse welt={welt} spec={spec} marke={marke} figur={state} outline={Boolean(kontur)} />}
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />

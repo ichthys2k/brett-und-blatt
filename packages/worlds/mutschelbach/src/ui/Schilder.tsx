@@ -140,7 +140,7 @@ function fahne(g: CanvasRenderingContext2D, w: number, h: number, farbe: string,
 const SPITZE = 0.12;
 
 /** Wegweiser-Brett: zugespitzt, Zeichen an der Spitze, dahinter groß der Name. `links`: Wohin die Spitze zeigt. */
-function pfeilBrett(g: CanvasRenderingContext2D, w: number, h: number, farbe: string, text: string, zeichen: MapIconId, links: boolean): void {
+function pfeilBrett(g: CanvasRenderingContext2D, w: number, h: number, farbe: string, text: string, zeichen: MapIconId, links: boolean, weit?: string): void {
   const s = w * SPITZE;
   const sticker = stickerLook();
   g.save();
@@ -176,8 +176,19 @@ function pfeilBrett(g: CanvasRenderingContext2D, w: number, h: number, farbe: st
   g.fillStyle = sticker ? '#26211c' : '#fff4d8';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  anpassen(g, text, bis - von, h * 0.58);
-  g.fillText(text, (von + bis) / 2, h * 0.53);
+  if (!weit) {
+    anpassen(g, text, bis - von, h * 0.58);
+    g.fillText(text, (von + bis) / 2, h * 0.53);
+    return;
+  }
+  // Die Entfernung steht am stumpfen Ende, dem Zeichen gegenüber.
+  const platz = (bis - von) * 0.27;
+  const mitteWeit = links ? bis - platz / 2 : von + platz / 2;
+  anpassen(g, weit, platz, h * 0.42);
+  g.fillText(weit, mitteWeit, h * 0.55);
+  const [a, b] = links ? [von, bis - platz - h * 0.15] : [von + platz + h * 0.15, bis];
+  anpassen(g, text, b - a, h * 0.58);
+  g.fillText(text, (a + b) / 2, h * 0.53);
 }
 
 function pfosten(g: CanvasRenderingContext2D, w: number, h: number): void {
@@ -191,7 +202,7 @@ function pfosten(g: CanvasRenderingContext2D, w: number, h: number): void {
 function zeichnerFuer(s: Schild): Zeichner {
   if (s.stil === 'pfosten') return pfosten;
   const zeichen = s.pfeil;
-  if (zeichen) return (g, w, h, text, sub) => pfeilBrett(g, w, h, s.stil, text, zeichen, sub !== 'rechts');
+  if (zeichen) return (g, w, h, text, sub) => pfeilBrett(g, w, h, s.stil, text, zeichen, sub !== 'rechts', s.weit);
   if (s.stil === 'banner') return (g, w, h) => fahne(g, w, h, s.sub ?? '#888', s.zeichen);
   const rand = s.stil === 'holz' ? '#e8c27a' : s.stil;
   return (g, w, h, text, sub) => brett(g, w, h, rand, text, sub);
@@ -206,7 +217,7 @@ interface Quelle {
 }
 
 function schlussel(s: Schild, text: string): string {
-  return `${s.stil}|${text}|${s.sub ?? ''}|${s.zeichen ?? ''}|${s.pfeil ?? ''}|${s.breite}|${s.hoehe}`;
+  return `${s.stil}|${text}|${s.sub ?? ''}|${s.zeichen ?? ''}|${s.pfeil ?? ''}|${s.weit ?? ''}|${s.breite}|${s.hoehe}`;
 }
 
 function tischSchilder(tische: readonly { o: Ort; name: string }[]): Schild[] {

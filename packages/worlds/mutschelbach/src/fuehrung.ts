@@ -5,13 +5,11 @@
  */
 import { createFlatNavGrid, findPath } from '@brett-und-blatt/welt3d/light';
 import { standHoehe } from './bruecke';
-import { ALBWEG } from './ferne';
 import { MAX_STEIGUNG } from './relief';
-import { STADT_R } from './spec';
-import { zeigtAuf } from './wegweiser';
+import { weglaenge, zwischenziel, type Punkt } from './route';
 import type { Welt } from './welt';
 
-export type Punkt = readonly [number, number];
+export { LANDWEGE, zwischenziel, type Punkt } from './route';
 
 /** So weit läuft der Begleiter höchstens voraus, dann wartet er. */
 export const WARTE_AB = 9;
@@ -21,37 +19,12 @@ export const WEITER_AB = 6;
 export const ABGEHAENGT = 16;
 /** So nah am Ziel ist er angekommen. */
 export const AM_ZIEL = 4;
+const abstand = (a: Punkt, b: Punkt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const ZELLE = 1.5;
 /** Halbe Breite des Planungsausschnitts in Feldern (rund 40 m). */
 const HALB = 27;
 /** So weit voraus liegt das Teilziel einer Planung. */
 const VORAUS = 34;
-
-/** Lange Wege zu Ländern hinter den Bergen; jeder beginnt in Stadtnähe. */
-export const LANDWEGE: readonly (readonly Punkt[])[] = [ALBWEG];
-
-const abstand = (a: Punkt, b: Punkt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const drinnen = (p: Punkt) => Math.abs(p[0]) < STADT_R && Math.abs(p[1]) < STADT_R;
-
-/** Nächstes Zwischenziel auf dem Weg von `von` nach `ziel`: Stadttor, Punkt eines Landwegs oder das Ziel selbst. */
-export function zwischenziel(von: Punkt, ziel: Punkt, wege: readonly (readonly Punkt[])[] = LANDWEGE): Punkt {
-  if (drinnen(von) && !drinnen(ziel)) {
-    const tor = zeigtAuf(von[0], von[1], { x: ziel[0], z: ziel[1] });
-    // Ein Stück vor dem Tor hinaus, damit er nicht in der Mauer stehen bleibt.
-    const l = Math.hypot(tor[0], tor[1]) || 1;
-    return [tor[0] + (tor[0] / l) * 6, tor[1] + (tor[1] / l) * 6];
-  }
-  for (const weg of wege) {
-    const ende = weg[weg.length - 1]!;
-    if (abstand(von, ziel) < 250 || abstand(ende, ziel) > abstand(von, ziel) * 0.6) continue;
-    let naechster = 0;
-    for (let i = 1; i < weg.length; i += 1) if (abstand(von, weg[i]!) < abstand(von, weg[naechster]!)) naechster = i;
-    if (abstand(von, weg[naechster]!) > 250) return weg[0]!;
-    const i = abstand(von, weg[naechster]!) < 14 ? naechster + 1 : naechster;
-    if (i < weg.length) return weg[i]!;
-  }
-  return ziel;
-}
 
 /** Wegpunkte von `von` in Richtung `nach`, um Hindernisse und steile Hänge herum. Leer, wenn er eingeschlossen ist. */
 export function planeStrecke(welt: Welt, von: Punkt, nach: Punkt): Punkt[] {
@@ -130,4 +103,35 @@ export function schritt(welt: Welt, f: Fuehrung, figur: Punkt, ziel: Punkt, dt: 
     }
   }
   return { pos: [x, z], yaw, strecke, wartet: false, da: false };
+}
+
+/** Bis zu dieser Länge wird der Fußweg um Häuser herum ausgemessen; weiter draußen reichen die Zwischenziele. */
+const GENAU_BIS = 200;
+
+/** Fußweg in Metern, wie ihn der Begleiter gehen würde. */
+export function fussweg(welt: Welt, von: Punkt, ziel: Punkt): number {
+  const grob = weglaenge(von, ziel);
+  if (grob > GENAU_BIS) return grob;
+  let hier = von;
+  let summe = 0;
+  for (let i = 0; i < 20 && abstand(hier, ziel) > AM_ZIEL; i += 1) {
+    const strecke = planeStrecke(welt, hier, zwischenziel(hier, ziel));
+    if (strecke.length === 0) break;
+    for (const p of strecke) {
+      summe += abstand(hier, p);
+      hier = p;
+    }
+  }
+  // Der Rest bis zum Ziel: das letzte Stück oder, wenn der Weg nicht durchkommt, die Zwischenziele.
+  return Math.max(grob, summe + weglaenge(hier, ziel));
+}
+
+const gemessen = new Map<string, number>();
+
+/** `fussweg` für feste Punkte (Wegweiser), einmal je Paar gemessen. */
+export function fusswegFest(welt: Welt, von: Punkt, ziel: Punkt): number {
+  const k = `${von[0]},${von[1]}>${ziel[0]},${ziel[1]}`;
+  let m = gemessen.get(k);
+  if (m === undefined) gemessen.set(k, (m = fussweg(welt, von, ziel)));
+  return m;
 }
