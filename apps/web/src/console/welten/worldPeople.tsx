@@ -113,10 +113,8 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
     },
     [onToggleHidden],
   );
-  const onReport = useCallback(
-    async (id: string) => {
-      const person = people.find((p) => p.id === id);
-      if (!person || !(await askConfirm(t('voice.reportConfirm', { name: person.name })))) return;
+  const report = useCallback(
+    (id: string) => {
       if (id.startsWith(PARTY)) party.report(id.slice(PARTY.length));
       else if (id.startsWith(ROOM)) {
         const member = id.slice(ROOM.length);
@@ -127,7 +125,14 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
         if (!hidden?.has(member)) onToggleHidden?.(member);
       }
     },
-    [people, connection, voiceControl?.voice, hidden, onToggleHidden],
+    [connection, voiceControl?.voice, hidden, onToggleHidden],
+  );
+  const onReport = useCallback(
+    async (id: string) => {
+      const person = people.find((p) => p.id === id);
+      if (person && (await askConfirm(t('voice.reportConfirm', { name: person.name })))) report(id);
+    },
+    [people, report],
   );
   const invite = useMemo(() => (onInvite ? (id: string) => onInvite(id.slice(ROOM.length)) : undefined), [onInvite]);
   const avatarOf = useCallback((p: PeoplePerson) => {
@@ -140,5 +145,5 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
     [inParty, actions],
   );
 
-  return { people, avatarOf, onMute, onHide, onReport: (id) => void onReport(id), ...(invite ? { onInvite: invite } : {}), actions: allActions, tools };
+  return { people, avatarOf, onMute, onHide, onReport: (id) => void onReport(id), onReportConfirmed: report, ...(invite ? { onInvite: invite } : {}), actions: allActions, tools };
 }

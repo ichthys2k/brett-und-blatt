@@ -255,7 +255,6 @@ export function Play(p: PlayProps) {
     setDismissed(true);
     if (view?.phase === 'over') setClosed(true);
   };
-  const result = view && (showResult || view.phase === 'over') ? resultOf(view, me, p.roster) : null;
   const ring = view && me ? ringOf(view, me) : null;
   const xrHud: SnowXrHud = {
     spec: SNOW_HUD,
@@ -272,19 +271,7 @@ export function Play(p: PlayProps) {
       notes: me?.state === 'ship' || (help && me?.state === 'up') ? VR_HELP : [...(me?.clothing ? [`Kleidung fängt noch ${me.clothing} ab`] : []), ...(view?.arena ? [] : mates).map((m) => `${mateName(m, p.roster)}: ${mateText(m, false)}`)],
       feed: lines,
     },
-    bag: result
-      ? {
-          title: result.title,
-          hint: [...result.rows.map((r) => `${r.label}: ${r.value}`), ...(result.note ? [result.note] : [])].join(' · '),
-          tiles: [...(p.isHost ? [{ id: 'again', label: 'Neue Runde' }] : []), ...(view?.phase !== 'over' ? [{ id: 'watch', label: 'Zuschauen' }] : []), { id: 'leave', label: 'VR verlassen' }],
-          onPick: (id) => {
-            if (id === 'leave') return exitWorldVr(p.vr);
-            setBagOpen(false);
-            if (id === 'again') p.onAgain();
-            else watch();
-          },
-        }
-      : me && {
+    bag: me && {
           title: 'Beutel',
           hint: `Schneebälle: ${me.balls} von ${T.BAG_MAX}. Mützen: ${me.caps.length}.`,
           tiles: me.bar.map((s, i) => ({ id: String(i), label: s ? ITEMS[s.type].name : 'leer', count: s?.count ?? null, color: s ? ITEM_COLORS[s.type] : null, disabled: !s, active: i === selected })),
@@ -294,7 +281,7 @@ export function Play(p: PlayProps) {
           },
         },
     reactions: { label: 'Sätze', tiles: PHRASES.map((label, i) => ({ id: String(i), label })), onPick: (id) => { controller.say(Number(id)); setWheelOpen(false); } },
-    open: showResult || bagOpen ? 'bag' : wheelOpen ? 'radial' : null,
+    open: bagOpen ? 'bag' : wheelOpen ? 'radial' : null,
     onOpen: (next) => {
       if (showResult) return watch();
       setBagOpen(next === 'bag');
@@ -521,6 +508,8 @@ function Result({ view, me, roster, isHost, onAgain, onWatch, onLobby, onBack }:
       onAgain={isHost ? onAgain : onWatch}
       backLabel={isHost ? 'Zur Aufstellung' : 'Zurück'}
       onBack={isHost ? onLobby : onBack}
+      // In der Brille führt das Menü hinaus; „Zurück“ würde die Sitzung mitten im Spiel beenden.
+      xrHideBack
       extra={!view.team && view.phase !== 'over' && isHost && team ? [{ id: 'watch', label: 'Zuschauen', onPress: onWatch }] : []}
     />
   );

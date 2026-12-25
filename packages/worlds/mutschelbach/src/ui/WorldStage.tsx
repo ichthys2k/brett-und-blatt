@@ -47,6 +47,7 @@ import {
   clipForMotion,
   createWorldVrStore,
   exitWorldVr,
+  XrBubbles,
   prefersReducedMotion,
   useVrLocomotionSettings,
   useWorldVrPresenting,
@@ -1597,6 +1598,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         {!neben && <AuskunftFigur welt={welt} figur={state} />}
         {fuehrt && marke && <Lotse welt={welt} spec={spec} marke={marke} figur={state} outline={Boolean(kontur)} />}
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />
+        <XrBubbles bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} />
         <MitspielerNamen
           members={remotes.map((r) => ({ id: r.id, name: sozial.namesRef.current.get(r.id) ?? '' }))}
           getPoseRef={(id) => poseRefs.current.get(id) ?? { current: null }}
@@ -2872,7 +2874,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const vrWahl = (id: string) => {
     if (id === 'zu') setVrTafel(null);
     else if (id === 'zurueck') setVrTafel('main');
-    else if (id === 'verlassen') exitWorldVr(vrStore);
     else if (id === 'gesten' || id === 'mehr' || id === 'reise' || id === 'reise-land') setVrTafel(id);
     else if (id.startsWith('reise:')) {
       setVrTafel(null);

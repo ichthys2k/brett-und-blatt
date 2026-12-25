@@ -135,6 +135,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
   WorldVrButton,
+  XrBubbles,
   WorldVrReturn,
   useWorldVrWindowGuard,
   WorldVrWalkScene,
@@ -1853,6 +1854,7 @@ function VoxelSceneContent({
       <GroupBandLayer {...bandLayer} />
 
       <group ref={dioramaGroupRef}>
+        <XrBubbles bubbles={bubbleLayer.bubbles} poseOf={bubbleLayer.poseOf} ownId={bubbleLayer.ownId} hiddenRef={bubbleLayer.hiddenRef} calmRef={bubbleLayer.calmRef} />
         <group ref={chunkGroupRef}>
           {chunkMeshes.map((mesh) => (
             <ChunkMesh key={chunkKey(mesh.coord)} meshData={mesh} materials={materials} />
