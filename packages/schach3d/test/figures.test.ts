@@ -34,6 +34,21 @@ describe('Fabeltiere (#1425)', () => {
     expect(FABLE_SET.ownBase).toBe('Sockel');
     expect(figureSetById('fabel')).toBe(FABLE_SET);
     expect(figureSetById('gibt-es-nicht')).toBe(FABLE_SET);
-    expect(Object.keys(FIGURE_SETS)).toEqual(['fabel']);
+    expect(Object.keys(FIGURE_SETS)).toEqual(['fabel', 'sticker']);
+  });
+});
+
+describe('Sticker-Bande', () => {
+  it('baut jede Figur für beide Seiten mit allen Bewegungen, die der Satz nennt', async () => {
+    const { STICKER_SET } = await import('../src/figures');
+    for (const type of ['k', 'q', 'r', 'b', 'n', 'p'] as const) {
+      for (const white of [true, false]) {
+        const { scene, animations } = STICKER_SET.build!(type, white);
+        const names = animations.map((clip) => clip.name);
+        for (const clip of [...Object.values(STICKER_SET.clips), ...Object.values(STICKER_SET.attackFor!)]) expect(names).toContain(clip);
+        // Jede Spur trifft einen Knoten der Figur.
+        for (const clip of animations) for (const track of clip.tracks) expect(scene.getObjectByName(track.name.split('.')[0]!), track.name).toBeDefined();
+      }
+    }
   });
 });
