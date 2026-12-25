@@ -1,5 +1,6 @@
 import { collectionFromStored, dueRowIds, encodePairsOption, livePacks, packProblem, packsOf, sanitizeLearnBook, type UserPack } from '@brett-und-blatt/engine';
 import { useEffect, useState } from 'react';
+import { OwnContentNote, useOwnContentLocked } from './ownContent';
 
 /** Wo die Bibliothek eines Passes liegt (Pass-Block `bibliothek`, je Pass getrennt). */
 export const LIBRARY_KEY = 'brett-und-blatt:bibliothek';
@@ -56,12 +57,17 @@ interface Choice {
 /** Name im Spiel: Stapel eines importierten Pakets mit dem Paketnamen davor (wie beim Übernehmen nach „Eigene Paare“). */
 export const importedDeckName = (pkg: string, deck: string): string => (deck.includes(pkg) ? deck : `${pkg}: ${deck}`);
 
+/** Auswahl eines eigenen Pakets; an öffentlichen Tischen steht dort nur ein Hinweis. */
+export function PackPicker(props: Parameters<typeof PackPickerForm>[0]) {
+  return useOwnContentLocked() ? <OwnContentNote title="Eigenes Paket" /> : <PackPickerForm {...props} />;
+}
+
 /**
  * Auswahl eines eigenen Pakets in der Einrichtung (#101): trägt eine zufällige Auswahl der Paare als Wert der verborgenen Option ein.
  * Zur Wahl stehen die Pakete der eigenen Bibliothek und (#581) die Stapel importierter Anki-Pakete, jeweils nur mit genug Paaren;
  * „Fällige Karten bevorzugen“ nutzt den Lernstand der jeweiligen Quelle. „Pakete verwalten“ führt in die Bibliothek.
  */
-export function PackPicker({ options, setOption, optionId = 'pack' }: { options: Record<string, string>; setOption: (id: string, value: string) => void; optionId?: string }) {
+function PackPickerForm({ options, setOption, optionId = 'pack' }: { options: Record<string, string>; setOption: (id: string, value: string) => void; optionId?: string }) {
   const [own] = useState<Choice[]>(() => {
     const { col, packs } = loadLibrary();
     return livePacks(packs)

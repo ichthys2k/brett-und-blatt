@@ -36,7 +36,7 @@ if (res.status !== 201) {
   console.error(`Raum anlegen fehlgeschlagen: ${res.status} ${await res.text()}`);
   process.exit(2);
 }
-const { code } = await res.json();
+const { code, invite } = await res.json();
 console.log(`Welt-Raum ${code}, ${players} Spieler, ${seconds} s, ${hz} Hz, Feld ${area} m`);
 
 const round3 = (n) => Math.round(n * 1000) / 1000;
@@ -71,7 +71,7 @@ class Bot {
       this.ws = ws;
       ws.onerror = () => reject(new Error(`Spieler ${this.i}: Verbindung fehlgeschlagen`));
       ws.onopen = () => {
-        this.send({ type: 'hello', protocol: PROTOCOL, token: `last-${this.i}-0123456789abcdef`, name: `Last ${this.i}`, avatar: '🦊' });
+        this.send({ type: 'hello', protocol: PROTOCOL, token: `last-${this.i}-0123456789abcdef`, name: `Last ${this.i}`, avatar: '🦊', invite });
         this.send({ type: 'world', on: true });
       };
       ws.onmessage = (ev) => {

@@ -76,7 +76,8 @@ Entschieden: (1) Name bleibt „Der Hof“. (2) Keine eigene Bibliotheks-Kachel,
 Vor dem Südtor der Stadt liegt die Feldflur mit 64 Parzellen (2 × 4 × 8, beiderseits der Südstraße). Konzept mit Recherche: <https://claude.ai/artifact/5oFVShusttmvXJacDvp9Xc>; Entscheidung Cornelius per Karte: Parzellen nebeneinander.
 
 - **Etappe 1 (umgesetzt):** Die erste freie Parzelle am Tor ist die eigene. Ihre Beete sind die des Hofs: säen, gießen und ernten in 3D, gleicher Stand wie `#/hof`; das Schild führt zum Hof (Kreuzen, Stationen, Rezepte). Lage an einer Stelle: `FELDFLUR` in `packages/worlds/mutschelbach/src/feldflur.ts`, Zeichnung `ui/Feldflur.tsx`, Anbindung `apps/web/src/console/welten/useFeldflur.ts`. Kein neuer Speicher, nichts geht an andere. In VR ohne die Pflöcke (Dreiecksgrenze).
-- **Offen:** Parzellen der anderen sichtbar (nur flüchtig über den Raum), Schmuck und Helfen auf Einladung; mehr Sorten, Ausbau, Tiere, Bestellungen; Außenfelder in den Landschaften. Feste Parzellen in der Klassenstadt nur mit Freigabe (Server-Speicher).
+- **Etappe 2 (umgesetzt 25.12.):** In privaten Räumen und in der Klassenstadt sieht man die Felder der anderen (Schild, Beete, Wuchsstand; beim Davorstehen Name und wie viel reif ist). Die Parzellen gehen in der Reihenfolge der Mitgliederliste an alle. Übertragen werden je Beet nur Stufe und Fruchtfarbe als Zahl (`{ type: 'feld' }`), nichts wird gespeichert; in der öffentlichen Stadt sendet niemand, und der Server verwirft es dort.
+- **Offen:** Schmuck und Helfen auf Einladung; mehr Sorten, Ausbau, Tiere, Bestellungen; Außenfelder in den Landschaften. Feste Parzellen in der Klassenstadt nur mit Freigabe (Server-Speicher).
 
 ## Maibaum-Girlanden (Anbindung)
 

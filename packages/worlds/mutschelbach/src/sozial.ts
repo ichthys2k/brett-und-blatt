@@ -1,4 +1,5 @@
 import { isPhraseId } from '@brett-und-blatt/online';
+import { istFeldEreignis, type FeldEreignis } from './feldflur';
 import { istGolfEreignis, type GolfEreignis } from './golf/runde';
 import { isEmoteId } from '@brett-und-blatt/welt3d/sozial/emotes';
 import { bubbleOpacity, inBubble } from '@brett-und-blatt/welt3d/sozial/schutzblase';
@@ -10,7 +11,7 @@ import { bubbleOpacity, inBubble } from '@brett-und-blatt/welt3d/sozial/schutzbl
  */
 
 /** Ereignisse, die Mutschelbach sendet und liest. */
-export type MutschelEvent = { type: 'emote'; id: string; by: string } | { type: 'phrase'; id: number; by: string } | GolfEreignis;
+export type MutschelEvent = { type: 'emote'; id: string; by: string } | { type: 'phrase'; id: number; by: string } | GolfEreignis | FeldEreignis;
 
 export const emoteEvent = (id: string, by: string): MutschelEvent => ({ type: 'emote', id, by });
 export const phraseEvent = (id: number, by: string): MutschelEvent => ({ type: 'phrase', id, by });
@@ -23,6 +24,7 @@ export function isValidMutschelEvent(ev: unknown, from: string): ev is MutschelE
   if (e.type === 'emote') return isEmoteId(e.id);
   if (e.type === 'phrase') return isPhraseId(e.id);
   if (e.type === 'golf' || e.type === 'golfkarte') return istGolfEreignis(ev);
+  if (e.type === 'feld') return istFeldEreignis(ev);
   return false;
 }
 

@@ -11,6 +11,8 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: true,
   ruleVersion: 1,
+  // Getipptes sehen auch die anderen: nur an privaten Tischen.
+  freeText: true,
   // Eigener Lernstoff über die Option `lern` (#1138).
   learn: { kinds: ['term', 'pair'], min: 3 },
   howToPlay: [

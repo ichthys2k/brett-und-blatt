@@ -12,7 +12,9 @@ const errors = [];
 const xr = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 xr.on('pageerror', (e) => errors.push(`XR: ${e}`));
 await xr.goto('http://localhost:4175/?server=http://127.0.0.1:8787');
+const opened = xr.waitForResponse((r) => r.url().endsWith('/rooms') && r.request().method() === 'POST');
 await xr.getByRole('button', { name: 'Neuen Tisch eröffnen' }).click();
+const { invite } = await (await opened).json();
 await xr.getByText('Lobby').waitFor();
 const code = decodeURIComponent(new URL(xr.url()).hash.slice(1));
 await xr.getByRole('combobox').selectOption(game);
@@ -26,7 +28,7 @@ await xr.waitForTimeout(400);
 
 const phone = await browser.newPage({ ...devices['Pixel 7'] });
 phone.on('pageerror', (e) => errors.push(`Handy: ${e}`));
-await phone.goto(`http://localhost:4173/#/raum/${encodeURIComponent(code)}`);
+await phone.goto(`http://localhost:4173/#/raum/${encodeURIComponent(code)}?einladung=${invite}`);
 await phone.getByPlaceholder('z. B. Anna').fill('Handy');
 await phone.getByRole('button', { name: 'Beitreten' }).click();
 await phone.getByRole('button', { name: 'Hier sitzen' }).first().click();

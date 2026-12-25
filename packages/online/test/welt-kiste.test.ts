@@ -167,7 +167,7 @@ describe('Welt-Raum mit Kreiskiste', () => {
     const client = (id: string) => {
       room.connect(id);
       const send = (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m));
-      send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' });
+      send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined });
       send({ type: 'world', on: true });
       send({ type: 'worldPose', packet: pose(0, 0) });
       const chest = () => (inbox.get(id) ?? []).filter((m): m is Extract<ServerMessage, { type: 'worldChest' }> => m.type === 'worldChest');

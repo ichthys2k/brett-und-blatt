@@ -620,8 +620,6 @@ export interface KloetzchenStageProps {
   actionTriggerRef: RefObject<KloetzchenActions | null>;
   /** Bietet die Welt gerade eine Kontexthandlung an? Dann ist LT „Benutzen“ und setzt nicht (#1964, `WorldInputManagerOptions.padContext`). */
   padContextRef?: RefObject<boolean>;
-  /** Tasten, die das HUD belegt und die die Figur nicht drehen (`E` = Beutel, #2211). */
-  ignoreKeys?: readonly string[];
   /** Portale (D3 #1897, nur mit `variant.portalSites`): Ziele in der Reihenfolge der Torbögen; fehlen sie, sind die Bögen nur Kulisse. */
   portals?: readonly DorfPortal[];
   /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
@@ -724,7 +722,7 @@ export interface KloetzchenActions {
     inviteGroup: (id: string) => void;
     acceptGroup: (id: string) => void;
     leaveGroup: () => void;
-    offerRoom: (code: string) => void;
+    offerRoom: (code: string, key?: string) => void;
   };
   /** Mitnehmen an der Hand (#2064): nur in privaten Räumen; Gründe erscheinen als feste Hinweise. */
   grab: {
@@ -809,7 +807,6 @@ const TOUCH_ACTIONS_BAUEN = [
 ];
 
 /** Controller in Klötzchenland (H2 #1805): RT/LT bauen ab und setzen, L3 sprintet, das Steuerkreuz gehört dem HUD. */
-const NO_KEYS: readonly string[] = [];
 const PAD_LAYOUT = { hud: true, dpad: 'hud' as const };
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen (Leitplanke 10). */
@@ -2112,7 +2109,6 @@ export function KloetzchenStage({
   forceTouch,
   selectedSlot,
   slotCount,
-  ignoreKeys = NO_KEYS,
   placeBlockId,
   placeItem,
   buildMode = false,
@@ -2819,7 +2815,6 @@ export function KloetzchenStage({
     () =>
       new WorldInputManager({
         padLayout: PAD_LAYOUT,
-        ignoreKeys,
         ...(padContextRef ? { padContext: () => padContextRef.current } : {}),
         onToolStep: (dir) => {
           const n = Math.max(1, slotCountRef.current);
@@ -2830,7 +2825,7 @@ export function KloetzchenStage({
           charStateRef.current = createVoxelCharacterState([spawn[0], spawn[1], spawn[2]]);
         },
       }),
-    [onSelectSlot, home, padContextRef, ignoreKeys],
+    [onSelectSlot, home, padContextRef],
   );
 
   // „Zurück an meinen Platz“ (D2 #1896): Knopf im Dorf (Touch, Maus, Controller) setzt die eigene Figur an den Startpunkt.
@@ -3212,7 +3207,7 @@ export function KloetzchenStage({
       inviteGroup: (id) => socialInvite((z, c) => z.inviteGroup(id, c)),
       acceptGroup: (id) => runSocial(zusammenRef.current.acceptGroup(id, socialCtx())),
       leaveGroup: () => runSocial(zusammenRef.current.leaveGroup(socialCtx())),
-      offerRoom: (code) => runSocial(zusammenRef.current.offerRoom(code, socialCtx())),
+      offerRoom: (code, key) => runSocial(zusammenRef.current.offerRoom(code, socialCtx(), key)),
     }),
     [runSocial, socialCtx, socialInvite],
   );
@@ -4395,9 +4390,9 @@ export interface KloetzchenWorldViewProps {
    * Gruppen-Raum (#1871): legt einen privaten Welt-Raum an und gibt seinen Code zurück, ohne ihn zu betreten
    * (`null` bei Fehlern). Fehlt die Funktion (kein Server), gibt es den Knopf „Eigenen Raum öffnen“ nicht.
    */
-  onCreateGroupRoom?: () => Promise<string | null>;
+  onCreateGroupRoom?: () => Promise<{ code: string; key?: string } | null>;
   /** Betritt den Raum mit diesem Code (für die Gruppe); der Code erscheint nie auf dem Bildschirm. */
-  onEnterRoom?: (code: string) => void;
+  onEnterRoom?: (code: string, key?: string) => void;
   /**
    * Sprache im Raum (#1873): nur gesetzt, wenn die Web-App Sprache anbietet (Schalter, privater Raum, Elternschalter). Die Personenkarte
    * zeigt dann „Stumm“; Ausblenden und Melden schalten die Person auch für mich stumm.
@@ -4497,7 +4492,6 @@ export function KloetzchenWorldView({
   const variant = variantProp ?? KLOETZCHEN_VARIANT;
   // HUD-Belegung: eine Ausprägung (z. B. das Dorf, G2 #1967) bringt ihre eigene mit; sonst die von Klötzchenland.
   // Im Überlebensmodus (#2230) kommen Mut und Hunger dazu (`KLOETZCHEN_HUD_UEBERLEBEN`, dieselben Tasten).
-  const ignoreKeys = useMemo(() => ((variant.hud ?? KLOETZCHEN_HUD).bindings.some((b) => b.action === 'bag' && b.input === 'key:KeyE') ? ['KeyE'] : []), [variant]);
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
     code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild, roomState?.room?.worldGen === 3 ? 3 : freshGenOf(variant)) : loadStoredKloetzchenDoc(variant, newWorldGenOf(variant)),
   );
@@ -5043,11 +5037,11 @@ export function KloetzchenWorldView({
       ...(onCreateGroupRoom && onEnterRoom
         ? {
             openGroupRoom: () => {
-              void onCreateGroupRoom().then((roomCode) => {
-                if (!roomCode) return;
+              void onCreateGroupRoom().then((opened) => {
+                if (!opened) return;
                 // Der Code geht nur gerichtet an die anderen Mitglieder; danach tritt die Leitung des Angebots selbst bei.
-                act()?.offerRoom(roomCode);
-                window.setTimeout(() => onEnterRoom(roomCode), 700);
+                act()?.offerRoom(opened.code, opened.key);
+                window.setTimeout(() => onEnterRoom(opened.code), 700);
               });
             },
           }
@@ -5057,7 +5051,7 @@ export function KloetzchenWorldView({
         if (!offer || !onEnterRoom) return;
         zusammen.clearRoomOffer();
         onSocialChange();
-        onEnterRoom(offer.code);
+        onEnterRoom(offer.code, offer.key);
       },
       dismissGroupRoom: () => {
         zusammen.clearRoomOffer();
@@ -5067,6 +5061,8 @@ export function KloetzchenWorldView({
   }, [onCreateGroupRoom, onEnterRoom, onSocialChange, zusammen, grabOn]);
 
   const isHost = !code || youId === hostId;
+  // Öffentliche Welt: Niemand setzt sie zurück oder ändert das Baurecht (der Server weist beides ab).
+  const leaderless = Boolean(code) && (roomState?.room?.lobby.isPublic === true || roomState?.room?.dorf === true || roomState?.room?.tavern === true);
   // Start: `?start=x,z` für Rundgänge und Messungen (auch im Klötzchenland), sonst der Ort vor dem Tisch (Rückkehr, D2 #1896), sonst der Startpunkt der Karte.
   const startXZ = useMemo(() => (variant.lobby ? startFromSearch() ?? (variant.tableRooms ? peekReturnSpot(variant.id) : null) : startFromSearch()) ?? variant.spawn, [variant]);
   useEffect(() => {
@@ -5168,6 +5164,7 @@ export function KloetzchenWorldView({
   }, [code, connection, handleDocumentChanged, worldMode]);
 
   const handleResetWorld = useCallback(async () => {
+    if (leaderless) return;
     if (code && !isHost) {
       showNotice('Nur die Tischleitung kann die Welt zurücksetzen.');
       return;
@@ -5191,10 +5188,10 @@ export function KloetzchenWorldView({
     if (!code) rememberRoomOfWorld(variant, null);
     handleDocumentChanged(fresh, resetEventOf(fresh, youId));
     showNotice('Startlandschaft wiederhergestellt.');
-  }, [code, freshGen, handleDocumentChanged, isHost, karte.reset, kreislaufBridge, showNotice, youId]);
+  }, [code, freshGen, handleDocumentChanged, isHost, leaderless, karte.reset, kreislaufBridge, showNotice, youId]);
 
   const handleToggleGuestRights = useCallback(() => {
-    if (!isHost) return;
+    if (!isHost || leaderless) return;
     // Drei Stufen mit Bauwerkzeugen (3.E): nur schauen → bauen → Bauwerkzeuge; ohne Schalter nur schauen ⇄ bauen.
     const level = nextBuildLevel(buildLevelOf(docRef.current), bauOn && !variant.lobby);
     const rights = rightsOfLevel(level);
@@ -5213,7 +5210,7 @@ export function KloetzchenWorldView({
       by: youId,
     });
     showNotice(BUILD_LEVEL_NOTICES[level]);
-  }, [bauOn, handleDocumentChanged, isHost, showNotice, variant.lobby, youId]);
+  }, [bauOn, handleDocumentChanged, isHost, leaderless, showNotice, variant.lobby, youId]);
 
   // --- HUD (H1 #1804): Leiste, Beutel, Modus, Ziel, Fadenkreuz und Ereignisband aus `@brett-und-blatt/hud` ---
   const placeItem: ItemKey | null = leiste[selectedSlot] ?? null;
@@ -6285,7 +6282,7 @@ export function KloetzchenWorldView({
       ]
     : [
         { id: 'room-code', label: 'Tischcode', value: code },
-        ...(isHost ? [{ id: 'guest-build', label: 'Mitbauen der Gäste', value: BUILD_LEVEL_LABELS[buildLevelOf(doc)], onSelect: handleToggleGuestRights, stay: true, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
+        ...(isHost && !leaderless ? [{ id: 'guest-build', label: 'Mitbauen der Gäste', value: BUILD_LEVEL_LABELS[buildLevelOf(doc)], onSelect: handleToggleGuestRights, stay: true, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
         ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
         ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
@@ -6354,7 +6351,7 @@ export function KloetzchenWorldView({
   const menuSections: WorldMenuSection[] = [
     { id: 'view', items: [...viewItems, namenItem, ...karte.menuItems] },
     { id: 'room', items: roomItems },
-    { id: 'restart', items: [{ id: 'reset-world', label: 'Zurücksetzen', hint: 'Die Welt auf den Anfang stellen', danger: true, onSelect: () => void handleResetWorld(), attrs: { 'data-action': 'reset-world' } }] },
+    ...(leaderless ? [] : [{ id: 'restart', items: [{ id: 'reset-world', label: 'Zurücksetzen', hint: 'Die Welt auf den Anfang stellen', danger: true, onSelect: () => void handleResetWorld(), attrs: { 'data-action': 'reset-world' } }] }]),
     { id: 'world', items: worldItems },
   ];
   // Umwelt im Leuteband (G1 #1966): Tageszeit, Ort und das Band der eigenen Gruppe.
@@ -6435,7 +6432,6 @@ export function KloetzchenWorldView({
           onWorkbench={openWorkbench}
           actionTriggerRef={actionTriggerRef}
           padContextRef={padContextRef}
-          ignoreKeys={ignoreKeys}
           reaction={reaction}
           daySync={daySync}
           wetterAnzeigeRef={wetterRef}

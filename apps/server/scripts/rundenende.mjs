@@ -12,7 +12,7 @@ function check(ok, text) {
   if (!ok) failures++;
 }
 
-async function client(code, name) {
+async function client(code, name, invite) {
   const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/rooms/${encodeURIComponent(code)}`, { headers: { Origin: origin } });
   const messages = [];
   const waiting = [];
@@ -41,7 +41,7 @@ async function client(code, name) {
     close: () => ws.close(),
   };
   const welcome = c.next((m) => m.type === 'welcome');
-  c.send({ type: 'hello', protocol: 1, token: `${name}-${crypto.randomUUID()}`, name, avatar: '🦊' });
+  c.send({ type: 'hello', protocol: 1, token: `${name}-${crypto.randomUUID()}`, name, avatar: '🦊', ...(invite ? { invite } : {}) });
   c.you = (await welcome).you;
   return c;
 }
@@ -49,10 +49,10 @@ async function client(code, name) {
 /** Anna und Ben spielen Tic-Tac-Toe, Zoe schaut zu; Anna gibt auf, damit die Runde zu Ende ist. */
 async function finishedRound() {
   const created = await fetch(`${base}/rooms`, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ isPublic: false }) });
-  const { code } = await created.json();
-  const anna = await client(code, 'Anna');
-  const ben = await client(code, 'Ben');
-  const zoe = await client(code, 'Zoe');
+  const { code, invite } = await created.json();
+  const anna = await client(code, 'Anna', invite);
+  const ben = await client(code, 'Ben', invite);
+  const zoe = await client(code, 'Zoe', invite);
   anna.send({ type: 'setGame', gameId: 'tic-tac-toe' });
   await anna.next((m) => m.type === 'room' && m.lobby.gameId === 'tic-tac-toe' && m.lobby.seats.length === 2);
   anna.send({ type: 'takeSeat', index: 0 });

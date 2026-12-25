@@ -61,6 +61,9 @@ import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useWeltPlaetze } from './WeltPlaetze';
 import { party } from '../../lib/party';
+import { inviteFor, rememberInvite, rememberInviteFromText, withInvite } from '../../lib/roomInvite';
+import { klasseDerStadt } from '../../lib/klassenstadt';
+import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { hasOwnRoute, partyHref } from '../../lib/partyFollow';
 import { useBringParty, wantBringParty } from '../../lib/partyBring';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
@@ -342,7 +345,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         try {
           const at = amTisch ? stadtTische.current.seatOf(amTisch) : null;
           if (amTisch && stadtTische.current.isClass) {
-            target = await createRoom({ isPublic: false, classTable: true });
+            const classCode = code ? await klasseDerStadt(code).catch(() => null) : null;
+            target = await createRoom({ isPublic: false, classTable: true, ...(classCode ? { classCode } : {}) });
             await stadtTische.current.announce(amTisch, target, gameId);
           } else {
             target = await createRoom({ isPublic: true, table: true, ...(at ? { tableAt: at } : {}) });
@@ -362,7 +366,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
       connection?.leave();
       navigate(paths.room(target));
     },
-    [connection, openRooms, lobby, worldId],
+    [connection, openRooms, lobby, worldId, code],
   );
   const tableStatusFor = useCallback(
     (gameId: string, ortId?: string) => {
@@ -439,7 +443,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         try {
           // Minigolf wie in `ConsoleGolf` ohne Hub und ohne Sprache; das Dorf bleibt ein schlichter Welt-Raum.
           const plain = ziel.id === 'dorf' || ziel.id === 'minigolf';
-          const nextCode = await createRoom(plain ? { isPublic: false, world: true } : { isPublic: false, world: true, hub: ziel.hub!, voice: true });
+          const nextCode = await createRoom({ isPublic: false, world: true, ...(plain ? {} : { hub: ziel.hub!, voice: true }), ...party.roomOption() });
           party.announce(nextCode, ziel.id);
           stadtRueckwegMerken(`portal-${ziel.id}`);
           connection?.leave();
@@ -639,7 +643,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
       // Öffentlich ist nur die Stadt (Instanzen „Mutschelbach 1–7“, automatisch beim Öffnen); „Raum öffnen“ bleibt für eigene Runden.
       const isDorf = worldId === 'dorf';
       const isPublic = isDorf ? false : await askRoomPublic();
-      const nextCode = await createRoom(isDorf ? { isPublic: false, world: true } : { isPublic, world: true, hub: worldId, voice: !isPublic });
+      const nextCode = await createRoom(isDorf ? { isPublic: false, world: true, ...party.roomOption() } : { isPublic, world: true, hub: worldId, voice: !isPublic, ...(isPublic ? {} : party.roomOption()) });
       // Die Party (#1879) geht mit, aber nur in einen privaten Raum.
       if (!isPublic && party.leads()) party.announce(nextCode, worldId);
       navigate(paths.worldRoom(worldId, nextCode, roomOptions));
@@ -654,10 +658,12 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   }, [roomOptions, roomBusy, worldId]);
 
   /** Gruppen-Raum (L4 #1871): privater Welt-Raum ohne Sprachchat; der Code geht nur an die Gruppe (gerichtetes Ereignis). */
-  const handleCreateGroupRoom = useCallback(async (): Promise<string | null> => {
+  const handleCreateGroupRoom = useCallback(async (): Promise<{ code: string; key?: string } | null> => {
     if (!GAME_SERVER) return null;
     try {
-      return await createRoom({ isPublic: false, world: true, hub: worldId });
+      const opened = await createRoom({ isPublic: false, world: true, hub: worldId });
+      const key = inviteFor(opened);
+      return { code: opened, ...(key ? { key } : {}) };
     } catch {
       await askAlert({
         title: 'Online-Tisch nicht erreichbar',
@@ -668,8 +674,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   }, [worldId]);
 
   const handleEnterRoom = useCallback(
-    (roomCode: string) => {
+    (roomCode: string, key?: string) => {
       const parsed = parseRoomCode(roomCode);
+      if (parsed) rememberInvite(parsed, key);
       if (parsed) navigate(paths.worldRoom(worldId, parsed, roomOptions));
     },
     [roomOptions, worldId],
@@ -693,13 +700,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
       });
       return;
     }
+    rememberInviteFromText(answer);
     wantBringParty(parsed);
     navigate(paths.worldRoom(worldId, parsed, roomOptions));
   }, [roomOptions, info?.name, worldId]);
 
   const handleCopyRoom = useCallback(() => {
     if (!code) return;
-    const url = pageAddress(window.location, paths.worldRoom(worldId, code));
+    const url = pageAddress(window.location, withInvite(paths.worldRoom(worldId, code), code));
     void navigator.clipboard?.writeText(url).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
@@ -760,6 +768,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
       </ConsoleFrame>
     );
   }
+  if (knockText(rawRoomState?.status)) return <KnockPage title={info.name} status={rawRoomState?.status} onBack={handleLeaveRoom} />;
   if (stadt && rawRoomState?.status === 'kicked' && rawRoomState.error === KLASSENSTADT_FREMD) {
     return (
       <ConsoleFrame tab={null}>
@@ -851,6 +860,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         />
       )}
       {klassenDorf.window}
+      <KnockRequests room={rawRoomState?.room} you={rawRoomState?.you} connection={connection} />
       {muehle.fenster && (
         <MuehleFenster station={muehle.fenster.station} step={muehle.fenster.step} onClose={muehle.schliessen} />
       )}

@@ -296,6 +296,8 @@ function StepWho({ d }: { d: TournamentDraft }) {
           <KnsToggleRow label={`📴 ${t('tournament.offline')}`} hint={t('tournament.offlineHint')} checked={d.offline} onChange={d.setOffline} />
           <KnsToggleRow label={t('tournament.spectators')} hint={t('tournament.spectatorPrivacy')} checked={d.spectators} onChange={d.setSpectators} />
         </>
+      ) : d.needsPrivate ? (
+        <KnsInfoRow label={t('tournament.public')} hint="Spiele mit eigenen Texten und getippte Antworten gehen nur in Turnieren, denen man mit dem Code beitritt." value="Nur mit Code" />
       ) : (
         <KnsToggleRow label={t('tournament.public')} checked={d.isPublic} onChange={d.setIsPublic} />
       )}

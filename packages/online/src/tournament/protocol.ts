@@ -244,6 +244,11 @@ function parseSettingsBase(body: unknown, findGame: (id: string) => { info: Game
       options[id] = value as string;
     }
   }
+  // Öffentlich ausgeschrieben treten Fremde gegeneinander an: keine Spiele mit Freitext, keine getippten Antworten, die andere sehen.
+  if (body.isPublic !== false) {
+    if ((disciplines ?? [gameId]).some((id) => findGame(id)?.info.freeText)) return null;
+    if (game.options.some((o) => o.privateOnly && options[o.id] !== undefined && options[o.id] !== o.default)) return null;
+  }
   // Teamspiele, die nur mit einer Option Teams haben (Kreuzbinokel), spielen im Turnier immer so.
   const teamWhen = teamSize !== undefined ? game.info.teams?.when : undefined;
   if (teamWhen) options[teamWhen.option] = teamWhen.value;

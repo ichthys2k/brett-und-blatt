@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Matrix4, MeshStandardMaterial, Object3D, SphereGeometry, Vector3, type Group } from 'three';
-import { BEET_KANTE, FELDFLUR, beetPlatz, feldHoehe, schildPlatz, type FeldBeet, type Parzelle } from '../feldflur';
+import { BEET_KANTE, FELDFLUR, beetPlatz, beeteAusCodes, feldHoehe, schildPlatz, type FeldBeet, type Nachbarfeld, type Parzelle } from '../feldflur';
 import type { Welt } from '../welt';
 import { netz, type Teil } from './netz';
 
@@ -90,6 +90,22 @@ function eigeneGeo(welt: Welt, eigene: Parzelle, beete: readonly FeldBeet[]): Bu
   return netz(teile);
 }
 
+/** Die Felder der anderen: Schild und Beete aller Nachbarn in einem einzigen Netz. */
+function nachbarGeo(welt: Welt, nachbarn: readonly Nachbarfeld[]): BufferGeometry {
+  const teile: Teil[] = [];
+  for (const n of nachbarn) {
+    const [sx, sz] = schildPlatz(n.parzelle);
+    teile.push(...versetzt(schildTeile(), sx, feldHoehe(welt, sx, sz), sz));
+    beeteAusCodes(n.codes).forEach((beet, i) => {
+      const [x, z] = beetPlatz(n.parzelle, i);
+      const y = feldHoehe(welt, x, z);
+      teile.push(...versetzt(beetTeile(beet.stufe > 0), x, y, z));
+      if (beet.stufe > 0) teile.push(...versetzt(pflanzenTeile(beet.stufe as 1 | 2 | 3, beet.farbe), x, y, z));
+    });
+  }
+  return netz(teile);
+}
+
 /** Über dem Beet: Stern bei Reife, blauer Tropfen bei Durst. */
 function BeetZeichen({ stand, x, y, z }: { stand: FeldBeet['stand']; x: number; y: number; z: number }) {
   const zeichen = useRef<Group>(null);
@@ -109,18 +125,24 @@ function BeetZeichen({ stand, x, y, z }: { stand: FeldBeet['stand']; x: number; 
 }
 
 /** `zaeune`: die Pflöcke aller Parzellen; in VR bleiben sie weg (Dreiecksgrenze der Stadt). */
-export function Feldflur({ welt, parzellen, eigene, beete, zaeune }: { welt: Welt; parzellen: readonly Parzelle[]; eigene: Parzelle | null; beete: readonly FeldBeet[]; zaeune: boolean }) {
+export function Feldflur({ welt, parzellen, eigene, beete, nachbarn, zaeune }: { welt: Welt; parzellen: readonly Parzelle[]; eigene: Parzelle | null; beete: readonly FeldBeet[]; nachbarn: readonly Nachbarfeld[]; zaeune: boolean }) {
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
   const zaun = useMemo(() => zaunGeo(welt, parzellen), [welt, parzellen]);
   // `beete` kommt je Zeichnung als neues Feld; neu gebaut wird nur, wenn sich sichtbar etwas ändert.
   const kennung = beete.map((b) => `${b.stufe}:${b.stand === 'durstig'}:${b.farbe}`).join();
   const eigen = useMemo(() => (eigene ? eigeneGeo(welt, eigene, beete) : null), [welt, eigene, kennung]);
+  // In VR nur die ersten Nachbarn (Dreiecksgrenze).
+  const sichtbar = zaeune ? nachbarn : nachbarn.slice(0, 6);
+  const fremdKennung = sichtbar.map((n) => `${n.parzelle.nr}:${n.codes.join()}`).join(';');
+  const fremd = useMemo(() => (sichtbar.length ? nachbarGeo(welt, sichtbar) : null), [welt, fremdKennung]);
+  useEffect(() => () => fremd?.dispose(), [fremd]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => () => zaun.dispose(), [zaun]);
   useEffect(() => () => eigen?.dispose(), [eigen]);
   return (
     <>
       {zaeune && <mesh geometry={zaun} material={material} />}
+      {fremd && <mesh geometry={fremd} material={material} />}
       {eigen && <mesh geometry={eigen} material={material} />}
       {eigene &&
         beete.map((beet, i) => {

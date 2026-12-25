@@ -15,6 +15,7 @@ import { computeFigureScale, FigureModel } from './figures/FigureModel';
 import { PetPiece, PieceWalkContext, type PieceWalkState } from './figures/PetPiece';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import { mergeStaticMeshes } from './merge';
+import { FinishedBoard, TurnedPiece } from './boards';
 import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, samplePieceMotion, type PieceMotionStyle } from './motion';
 import { SignMesh, TileMesh, benchSlot, LastMark } from './tiles';
@@ -325,7 +326,7 @@ function DepartingPiece({ entry, figureSet, onDone }: { entry: DepartingEntry; f
   );
 }
 
-export function PieceMesh({ look, size, glow = false, win = false, figureSet }: { look: PieceLook; size: number; glow?: boolean; win?: boolean; figureSet?: TableFigureSetId }) {
+export function PieceMesh({ look, size, glow = false, win = false, figureSet, seed = '' }: { look: PieceLook; size: number; glow?: boolean; win?: boolean; figureSet?: TableFigureSetId; seed?: string }) {
   const color = PALETTE[look.color];
   const fallback = (() => {
     switch (look.shape) {
@@ -409,6 +410,11 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
     }
   })();
 
+  if (look.turned && (look.shape === 'stone' || look.shape === 'peg')) {
+    const wood = look.shape === 'stone' && (look.color === 'light' || look.color === 'dark') ? look.color : null;
+    // `size` eines Steins ist sein Halbmesser-Maß (0,43 des Feldes), die Scheibe braucht den Durchmesser.
+    return <TurnedPiece profile={look.shape === 'peg' ? 'pawn' : 'disc'} color={color} wood={wood} size={look.shape === 'stone' ? size * 1.9 : size} glow={glow || win} seed={seed} />;
+  }
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
   const rim = (top: number, radius: number) =>
     look.rim && look.shape === 'checker' ? (
@@ -769,6 +775,7 @@ function ZoneFrame({ zone }: { zone: Zone }) {
     );
   }
   if (zone.kind === 'points') {
+    if (zone.finish && zone.plate[0] > 0) return <FinishedBoard zone={zone} />;
     return (
       <group>
         {zone.plate[0] <= 0 ? null : zone.shape === 'hex' || zone.shape === 'round' ? (
@@ -1197,7 +1204,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
         {o.mark === 'last' && !extra?.inRack && <LastMark size={o.shape === 'stone' ? size * 1.9 : size} />}
         <host.Knock id={o.id} impact={impactKindOf(o.shape)}>
         <Flip token={o.color}>
-          {pet ? <PetWithRing spec={pet} size={size} color={PALETTE[o.color]} glow={glow} /> : <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} />}
+          {pet ? <PetWithRing spec={pet} size={size} color={PALETTE[o.color]} glow={glow} /> : <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} seed={String(o.id)} />}
         </Flip>
         </host.Knock>
       </>

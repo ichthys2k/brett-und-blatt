@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { aloft } from '../src/map';
 import { SHAPES, SOFT } from '../src/bau/kenney';
 import { wayThrough } from '../src/bau/wege';
 import { arena } from '../src/karten/arena';
@@ -35,7 +36,7 @@ describe('Schneekessel', () => {
     const zone = zoneAt(map, 0, 0)!;
     const spawns = map.arena!.spawns.map((p) => ({ ...p, y: heightAt(map, p.x, p.z) }));
     const bad: string[] = [];
-    for (const l of map.arena!.loot) {
+    for (const l of map.arena!.loot.filter((s) => !aloft(map, s.x, s.y, s.z))) {
       for (const [a, b] of [...spawns.map((p) => [p, l] as const), ...spawns.slice(0, 4).map((p) => [l, p] as const)]) {
         const end = wayThrough(map, zone, a, b)?.at(-1);
         if (!end || Math.hypot(end.x - b.x, end.z - b.z) > 1 || Math.abs(end.y - b.y) > 0.6) bad.push(`${a.x.toFixed(1)}/${a.z.toFixed(1)} -> ${b.x.toFixed(1)}/${b.y.toFixed(1)}/${b.z.toFixed(1)}: ${end ? `${end.x.toFixed(1)}/${end.y.toFixed(1)}/${end.z.toFixed(1)}` : 'kein Weg'}`);

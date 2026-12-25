@@ -130,7 +130,7 @@ import { FIGUR_REICHWEITE, figurUnter, type FigurAufSchirm } from './figurWahl';
 import { AuskunftFigur, Lotse } from './Lotse';
 import { panelLage } from './panelLage';
 import { TISCH_SPIELE } from '@brett-und-blatt/world-dorf/tische';
-import { FELDFLUR, PARZELLEN, feldNah, freieParzellen, imFeld, type FeldNah, type FeldflurBindung, type Parzelle } from '../feldflur';
+import { FELDFLUR, PARZELLEN, feldCodes, feldNah, feldSatz, freieParzellen, imFeld, nachbarNah, parzellenVerteilung, type FeldNah, type FeldflurBindung, type Nachbarfeld, type Parzelle } from '../feldflur';
 import { Feldflur } from './Feldflur';
 import { ORTE, ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
 import { TISCH_HOEHE } from '../tischSitze';
@@ -386,7 +386,7 @@ interface SceneProps {
   mitmachen: MitmachSzene;
   /** Die Mühle an der Echaz (#2452), ihre Geschichte und die Stelle in Reichweite. */
   muehle: { bau: Muehle | null; story: MuehleGeschichte | undefined; onStelle: (stelle: MuehleStation | null) => void };
-  feld: { parzellen: readonly Parzelle[]; eigene: Parzelle | null; beete: FeldflurBindung['beete']; onNah: (nah: FeldNah) => void };
+  feld: { parzellen: readonly Parzelle[]; eigene: Parzelle | null; beete: FeldflurBindung['beete']; nachbarn: readonly Nachbarfeld[]; onNah: (nah: FeldNah) => void; onNachbar: (id: string | null) => void };
   /** Die Figur hat die Szene gewechselt (`null`: Stadt). */
   onNeben: (id: NebenweltId | null) => void;
 }
@@ -515,6 +515,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const boote = useRef(new Map<string, BootLage>());
   const mitKennung = useRef('');
   const feldKennung = useRef('');
+  const nachbarKennung = useRef<string | null>(null);
   // Fliegende Greife: der eigene („ich“) und die der anderen.
   const flieger = useRef(new Map<string, GreifLage>());
   const sitze = useRef(new Map<string, ReitSitz>());
@@ -1120,6 +1121,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       feldKennung.current = feldJetzt;
       feld.onNah(amFeld);
     }
+    const beimNachbarn = frei ? nachbarNah(feld.nachbarn, s.pos[0], s.pos[2]) : null;
+    if (beimNachbarn !== nachbarKennung.current) {
+      nachbarKennung.current = beimNachbarn;
+      feld.onNachbar(beimNachbarn);
+    }
     const stelle = frei ? stempelAn(mitmachen.stellen, s.pos[0], s.pos[2]) : null;
     const gast = frei ? gasthofAn(mitmachen.gasthof, s.pos[0], s.pos[2]) : null;
     const boot = frei && xrSession === null && amBoot(mitmachen.runde, s.pos[0], s.pos[2]);
@@ -1430,7 +1436,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       />
       {!neben && <Greife horste={greif.horste} flieger={flieger} sitze={sitze} boden={(x, z) => standHoehe(welt.relief, x, z)} spieler={() => state.current.pos} schlicht={vr.presenting || wenig} />}
       {!neben && !vr.presenting && !prefersReducedMotion() && <Fahrtwind flieger={flieger} />}
-      {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} zaeune={!vr.presenting} />}
+      {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
       {!neben && <Boote runde={mitmachen.runde} boote={boote} />}
       {!neben && <Stempelstellen stellen={mitmachen.stellen} gesammelt={mitmachen.gesammelt} weit={vr.presenting ? 22 : undefined} />}
       <WorldPhysics paused={greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
@@ -1708,7 +1714,28 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const gastAus = useMemo(() => baueGasthof(welt), [welt]);
   const stellen = useMemo(() => stempelStellen(welt), [welt]);
   const parzellen = useMemo(() => freieParzellen(welt), [welt]);
-  const eigeneParzelle = feld ? (parzellen[0] ?? null) : null;
+  // Felder der anderen nur in geschlossenen Runden (privater Raum, Klassenstadt), nie in der öffentlichen Stadt.
+  const feldRunde = Boolean(feld && roomState?.room && !roomState.room.dorf && !roomState.room.tavern && roomState.room.voiceOff !== 'public');
+  // Aus der ungefilterten Liste, damit „Ausblenden“ die Verteilung nicht verschiebt.
+  const feldMitglieder = feldRunde ? (connection?.getState().room?.members ?? []).map((m) => m.id) : [];
+  const verteilung = parzellenVerteilung(parzellen, feldMitglieder, roomState?.you ?? null);
+  const eigeneParzelle = feld ? verteilung.eigene : null;
+  const [fremdeFelder, setFremdeFelder] = useState<ReadonlyMap<string, readonly number[]>>(new Map());
+  const nachbarn: Nachbarfeld[] = !feldRunde
+    ? []
+    : (roomState?.room?.members ?? []).flatMap((m) => {
+        const parzelle = verteilung.von.get(m.id);
+        const codes = fremdeFelder.get(m.id);
+        return m.id !== roomState?.you && m.connected && parzelle && codes ? [{ id: m.id, name: m.name, parzelle, codes }] : [];
+      });
+  const [beiNachbar, setBeiNachbar] = useState<string | null>(null);
+  // Zurück vom Hof in einer Runde: Die eigene Parzelle steht erst fest, wenn der Raum da ist. Dann einmal dorthin.
+  const beimEigenen = useRef(false);
+  useEffect(() => {
+    if (arrival !== 'feldflur' || beimEigenen.current || !feldRunde || !eigeneParzelle || !warpRef.current) return;
+    beimEigenen.current = true;
+    if (eigeneParzelle.nr !== PARZELLEN[0]!.nr) warpRef.current(eigeneParzelle.x, eigeneParzelle.z - FELDFLUR.tiefe / 2 + 0.5, Math.PI);
+  });
   const runde = useMemo(() => bootsRunde(welt, auenOrte(welt).orte.some((o) => o.id === 'entensteg')), [welt]);
   const muehlenBau = useMemo(() => baueMuehle(welt), [welt]);
   // --- Gasthof, Boot und Stempelrundgang (#2426): gemerkt werden nur die Stempel, nur auf diesem Gerät. ---
@@ -2022,7 +2049,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const beet = feld.beete[feldAn.index];
     return beet ? { titel: beet.titel, text: beet.text, buttons: beet.knoepfe.map((k) => ({ ...k, bleibt: true })) } : null;
   })();
-  const panel = flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? turmPanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? muehlenPanel ?? feldPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
+  const nachbar = nachbarn.find((n) => n.id === beiNachbar);
+  const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
+  const panel = flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? turmPanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? muehlenPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
   /** Nur der Knopf, ohne Tafel: Flug, Bootsfahrt und Spiel am Ball sollen zu sehen bleiben. */
   const schlank = panel === flugPanel || panel === fahrtPanel || (golfSpielt && panel === golfPanel);
   // Feier am Gasthof: endet von selbst.
@@ -2385,6 +2414,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       };
       const offEvent = transport.onEvent((from, ev) => {
         // Minigolf: nur Zahlen. Bälle sieht, wer in der Nähe steht; die Karte zählt nur unter Bekannten.
+        if (ev.type === 'feld') {
+          if (namesRef.current.has(from)) setFremdeFelder((alt) => (alt.get(from)?.join() === ev.b.join() ? alt : new Map(alt).set(from, ev.b)));
+          return;
+        }
         if (ev.type === 'golf') {
           if (namesRef.current.has(from)) golfApi.current.fremd?.(from, ev.s);
           return;
@@ -2457,6 +2490,20 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       cleanup?.();
     };
   }, [connection, you, iceServerUrl, forceFallback, push, remoteEmotes, bubbles, marks, ownPos]);
+
+  // Das eigene Feld an die Runde: bei jeder Änderung, wenn jemand dazukommt, und zur Sicherheit alle paar Sekunden.
+  const feldStand = feldRunde && feld ? feldCodes(feld.beete).join() : '';
+  const rundeGroesse = remotes.length;
+  useEffect(() => {
+    if (!feldStand || !you || rundeGroesse === 0) return;
+    const senden = () => transportRef.current?.sendEvent({ type: 'feld', by: you, b: feldStand.split(',').map(Number) });
+    const bald = window.setTimeout(senden, 800);
+    const oft = window.setInterval(senden, 10_000);
+    return () => {
+      window.clearTimeout(bald);
+      window.clearInterval(oft);
+    };
+  }, [feldStand, you, rundeGroesse]);
 
   // --- Tasten und Controller des HUD ---
   const onHudAction = useCallback(
@@ -2726,7 +2773,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           }}
           turm={{ lageRef: turmLage, aktiv: turmLaeuft, onNah: setTurmNah, onAbbruch: turmAbbruch }}
           greif={{ horste, flugRef, fliegt: flug !== null, onHorst: setHorst, onEnde: flugEnde }}
-          feld={{ parzellen, eigene: eigeneParzelle, beete: feld?.beete ?? [], onNah: setFeldAn }}
+          feld={{ parzellen, eigene: eigeneParzelle, beete: feld?.beete ?? [], nachbarn, onNah: setFeldAn, onNachbar: setBeiNachbar }}
           muehle={{ bau: muehlenBau, story, onStelle: setMuehlenStelle }}
           mitmachen={{ gasthof: gastAus, stellen, gesammelt, runde, fahrtRef, faehrt, fest, onStempel: setStempel, onGast: setGast, onAmBoot: setBeimBoot, onFahrtEnde: fahrtEnde }}
           onNeben={setNebenId}

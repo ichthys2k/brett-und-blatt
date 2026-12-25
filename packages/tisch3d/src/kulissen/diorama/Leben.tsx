@@ -7,7 +7,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimationMixer, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, LoadingManager, Matrix4, MeshBasicMaterial, MeshLambertMaterial, Quaternion, Vector3, Euler, type AnimationAction, type AnimationClip } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { hoehe, inEllipse, bodenArt, zufall, type KulisseDoc } from './doc';
+import { hoehe, inEllipse, bodenArt, nass, zufall, type KulisseDoc } from './doc';
 
 interface Modell {
   scene: Group;
@@ -181,7 +181,7 @@ export function Gras({ doc, ruhig }: { doc: KulisseDoc; ruhig: boolean }) {
       const x = Math.cos(w) * d;
       const z = Math.sin(w) * d;
       const art = bodenArt(doc, x, z);
-      if ((art !== 'wiese' && art !== 'weide') || (doc.teich && inEllipse(doc.teich, x, z, 0.5))) continue;
+      if ((art !== 'wiese' && art !== 'weide') || nass(doc, x, z) || (doc.teich && inEllipse(doc.teich, x, z, 0.5))) continue;
       const s = 0.7 + rnd() * 0.9;
       q.setFromEuler(new Euler(0, rnd() * Math.PI, 0));
       im.setMatrixAt(n, m.compose(new Vector3(x, hoehe(doc, x, z), z), q, new Vector3(s, s, s)));
