@@ -14,6 +14,13 @@ export function newToken() {
   return `cli-${crypto.randomUUID()}`;
 }
 
+/** Einladungsschlüssel privater Räume (nur im Speicher): damit kommt man ohne Anklopfen herein. */
+const invites = new Map();
+export function rememberInvite(code, invite) {
+  if (typeof invite === 'string' && invite) invites.set(code, invite);
+}
+export const inviteFor = (code) => invites.get(code);
+
 /** Legt einen Raum an und gibt seinen Code zurück (vier Emoji). */
 export async function createRoom(server, { isPublic = false, client = CLIENT_ID } = {}) {
   const response = await fetch(`${server}/rooms?client=${client}`, {
@@ -22,7 +29,8 @@ export async function createRoom(server, { isPublic = false, client = CLIENT_ID 
     body: JSON.stringify({ isPublic }),
   });
   if (response.status !== 201) throw new Error(`Raum anlegen ging nicht (HTTP ${response.status}): ${await response.text()}`);
-  const { code } = await response.json();
+  const { code, invite } = await response.json();
+  rememberInvite(code, invite);
   return code;
 }
 
@@ -45,6 +53,7 @@ export class Connection {
     this.url = `${server.replace(/^http/, 'ws')}/rooms/${encodeURIComponent(code)}?client=${client}`;
     // `avatar` ist Pflicht; ein Bild außerhalb der Liste AVATARS ersetzt der Server durch das erste.
     this.hello = { type: 'hello', protocol: PROTOCOL, token, name, avatar: avatar ?? '🦉' };
+    this.code = code;
     this.maxRetries = maxRetries;
     this.handlers = new Map();
     this.retries = 0;
@@ -66,13 +75,14 @@ export class Connection {
     for (const fn of this.handlers.get(type) ?? []) fn(value);
   }
 
-  /** Verbindet und meldet sich an; löst auf, sobald `welcome` da ist. */
+  /** Verbindet und meldet sich an; löst auf, sobald `welcome` da ist (beim Anklopfen erst, wenn die Raumleitung hereinlässt). */
   connect() {
     return new Promise((resolve, reject) => {
       const ws = new WebSocket(this.url);
       this.ws = ws;
       let welcomed = false;
-      ws.addEventListener('open', () => ws.send(JSON.stringify(this.hello)));
+      const invite = inviteFor(this.code);
+      ws.addEventListener('open', () => ws.send(JSON.stringify({ ...this.hello, ...(invite ? { invite } : {}) })));
       ws.addEventListener('message', (event) => {
         this.lastHeard = Date.now();
         let message;
@@ -87,6 +97,10 @@ export class Connection {
           this.you = message.you;
           this.startHeartbeat();
           resolve(message);
+        } else if (message.type === 'room') {
+          rememberInvite(this.code, message.invite);
+        } else if (message.type === 'knock' && message.state !== 'waiting') {
+          reject(new Error(message.state === 'denied' ? 'Die Raumleitung hat dich nicht hereingelassen.' : 'Niemand hat auf das Anklopfen geantwortet.'));
         } else if (message.type === 'error' && !welcomed) {
           reject(new Error(`Anmeldung abgelehnt: ${message.code} – ${message.message}`));
         }

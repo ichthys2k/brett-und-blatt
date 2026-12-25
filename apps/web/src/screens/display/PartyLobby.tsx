@@ -8,6 +8,7 @@ import { avatarLargeUrl } from '../../lib/avatarArt';
 import { botAvatar, botName, botPortraitUrl } from '../../lib/botPortraits';
 import { PARTY_TEAM_ICONS, allSeated, countdownLeft, lobbyFacts, partyColumns, seatOfMember, waitingMembers, wanderPath } from '../../lib/partyLobby';
 import type { LoadedGame } from '../../lib/registry';
+import { withInvite } from '../../lib/roomInvite';
 import { paths } from '../../lib/router';
 import { useLobbyMusic } from '../../lib/music';
 import { sound } from '../../lib/sound';
@@ -67,7 +68,7 @@ interface Props {
 export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
   const { lobby } = room;
   useLobbyMusic();
-  const link = `${window.location.origin}${window.location.pathname}${paths.room(room.code)}`;
+  const link = `${window.location.origin}${window.location.pathname}${withInvite(paths.room(room.code), room.code, room.invite ?? null)}`;
   const teams = game ? teamsFor(game.info, lobby.options, lobby.seats.length) : undefined;
   const teamCount = teams?.count ?? 0;
   // Der Leitungsplatz (#2297) gehört zu keinem Team und steht nicht bei den Sitzschildern.

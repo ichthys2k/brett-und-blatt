@@ -14,7 +14,7 @@ Aus dem einzelnen Spieltisch ist eine begehbare Taverne geworden. Die Taverne gi
 | Was | Wie | Seit |
 | --- | --- | --- |
 | Raum | Schankraum mit Kamin, Fenstern, Wanduhr, drei Nebentischen, Sesseln, Bänken und Regal; gebackenes Licht, flackerndes Feuer, Raumklang | T0, T1 |
-| Bewegen | Brille: gehen und Teleport; Rechner: WASD, Maus, Q/E; Handy: zwei Kreise; Boden antippen = hingehen; R = zurück an den Platz | T2 |
+| Bewegen | Brille: gehen und Teleport; Rechner: WASD, Maus, ←/→; Handy: zwei Kreise; Boden antippen = hingehen; R = zurück an den Platz | T2 |
 | Sitzen | jeder Stuhl, Hocker, Sessel und jede Bank; am Spieltisch = Platz in der Lobby | T3 |
 | Körper | Figuren mit Skelett (Kenney, CC0), laufen, sitzen, schauen, Namensschild | T4 |
 | Hände | Finger mit Controller oder Handtracking, Gesten (👍 👏 👋), Gestenrad mit G oder 🙂 | T5 |
@@ -100,7 +100,7 @@ Ohne Brille läuft dieselbe Seite im Browser: Klick auf die Ziele im Bild oder a
 
 **Bewegen auf allen Plattformen (VR-Taverne T2, #909, 28.11.2026):** Man kann durch die Taverne gehen – in der Brille, am Rechner und am Handy.
 - **Brille:** echtes Herumgehen; linker Stick nach vorn = Teleport-Bogen mit Zielring (grün erlaubt, rot nicht: Möbel, Wand, über 6 m), loslassen springt; oder stufenlos gehen in Blickrichtung. Rechter Stick dreht in 30°-Schritten oder stufenlos, immer um den Kopf. Beim stufenlosen Bewegen dunkelt eine Vignette den Rand ab (Übelkeit), steckt der Kopf in Wand oder Möbel, blendet das Bild ab. Einstellungen unter „↕ Tisch“: „🚶 Teleport/Stufenlos“, „↻ in Schritten/stufenlos“, „◐ Vignette“, „↩ zum Platz“ (gemerkt). Neu ausrichten (Meta-Taste) und Sitzungsende führen zurück an den Platz. In Mixed Reality kein Stick-Gehen (man geht im echten Raum).
-- **Rechner:** Ich-Sicht ab dem eigenen Platz (gleicher Blick wie bisher); WASD bzw. Pfeiltasten gehen, Q/E drehen, rechte Maustaste halten zum Umsehen, Boden anklicken = hingehen (nur wenn der Boden das vorderste Ding ist, Klicks aufs Brett bleiben Züge), R oder „🪑 Zurück zum Platz“ in der Leiste. Beim Gehen steigt die Augenhöhe von 1,32 m (sitzend) auf 1,60 m. Gamepad: linker Stick gehen, rechter umsehen.
+- **Rechner:** Ich-Sicht ab dem eigenen Platz (gleicher Blick wie bisher); WASD bzw. Pfeiltasten gehen, ←/→ drehen, rechte Maustaste halten zum Umsehen, Boden anklicken = hingehen (nur wenn der Boden das vorderste Ding ist, Klicks aufs Brett bleiben Züge), R oder „🪑 Zurück zum Platz“ in der Leiste. Beim Gehen steigt die Augenhöhe von 1,32 m (sitzend) auf 1,60 m. Gamepad: linker Stick gehen, rechter umsehen.
 - **Handy/Tablet:** zwei Kreise unten (`TouchSticks.tsx`, nur bei Fingerbedienung): links gehen, rechts umsehen; Boden antippen = hingehen.
 - **Rechnung** in `apps/xr/src/locomotion.ts` (Hindernisse aus dem Raumplan, Kollision als Kreis mit Gleiten an Kanten und Ringsuche, wenn man eingeklemmt ist; Schritt, Totzone, Drehen um den Kopf, Teleport-Bogen und Zielprüfung), Test `tests/xr-bewegen.test.ts`. Bewusst ohne Physik-Engine: läuft auch auf schwachen Handys. Steuerung `scene/Locomotion.tsx` (`XRLocomotion`, `DesktopLocomotion`, `ComfortShade`), Bildschirm-Sticks über `virtual-input.ts`.
 - **Standpunkt der Brille:** `apps/xr/src/xr-origin.ts` (`originToWorld`, `originDirToWorld`, `worldToOrigin`, `originQuaternion`). Controller-, Hand- und Gelenklagen kommen aus dem Raum der Brille; seit man sich drehen kann, rechnen Fächer-Anker, Tischgriff, Handgelenk-Menü, Treffpunkt und Tisch-Platzierung nur noch darüber um – **neuer Code nie mehr „+ origin“**.

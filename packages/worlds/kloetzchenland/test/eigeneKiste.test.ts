@@ -57,3 +57,14 @@ describe('Eigene Kiste', () => {
     expect(hudContractChecks(KLOETZCHEN_HUD).length).toBeGreaterThan(0);
   });
 });
+
+describe('Eigene Kiste: alle 18 Plätze bleiben erhalten', () => {
+  it('was hinter Platz 9 liegt, geht beim Umlagern nicht verloren', () => {
+    const slots = [...Array.from({ length: 12 }, () => null), { item: 'holz', count: 4 }];
+    const r = applyEigeneKiste(slots, { stein: 1 }, { type: 'quick', from: { container: BEUTEL_ID, index: 0 } });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.slots[12]).toEqual({ item: 'holz', count: 4 });
+    expect(r.slots[0]).toEqual({ item: 'stein', count: 1 });
+  });
+});

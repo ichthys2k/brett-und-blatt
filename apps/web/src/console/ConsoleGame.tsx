@@ -1,5 +1,5 @@
 import { Icon, KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
-import { baseGameId, dailyDate, type BotLevel } from '@brett-und-blatt/engine';
+import { baseGameId, dailyDate, isQuizHullId, type BotLevel } from '@brett-und-blatt/engine';
 import { useEffect, useRef, useState } from 'react';
 import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
 import { ConsoleSetupForm } from './ConsoleSetupForm';
@@ -280,8 +280,8 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             </KnsBanner>
           )}
 
-          {/* Spiele mit Leitungsplatz gibt es nur an privaten Tischen (#2297). */}
-          {canOnline && !info.hostSeat && (
+          {/* Spiele mit Leitungsplatz (#2297), mit Freitext und mit eigenem Lernstoff gibt es nur an privaten Tischen. */}
+          {canOnline && !info.hostSeat && !info.freeText && !isQuizHullId(info.id) && (
             <button type="button" className="kns-action kns-action-primary" data-kns-id="online-others" disabled={onlineBusy} onClick={() => void playWithOthers()}>
               <span className="kns-action-label">
                 <Icon name="globus" size={22} /> {t('console.game.others')}

@@ -41,7 +41,7 @@ const check = (ok, text) => {
 
 const res = await fetch(`${server}/rooms`, { method: 'POST', headers: { Origin: web, 'Content-Type': 'application/json' }, body: JSON.stringify({ isPublic: false, world: true }) });
 if (res.status !== 201) throw new Error(`Raum anlegen: ${res.status} ${await res.text()}`);
-const { code } = await res.json();
+const { code, invite } = await res.json();
 
 /** Statist: angemeldet und in der Welt, ohne WebRTC; zählt Rahmen und Fehler. */
 class Extra {
@@ -55,7 +55,7 @@ class Extra {
     this.ready = new Promise((resolve, reject) => {
       this.ws.onerror = () => reject(new Error('Statist kommt nicht in den Raum'));
       this.ws.onopen = () => {
-        this.ws.send(JSON.stringify({ type: 'hello', protocol: 2, token: `statist-${i}-${Math.random().toString(36).slice(2)}-0123456789`, name: `Statist ${i}`, avatar: '🦊' }));
+        this.ws.send(JSON.stringify({ type: 'hello', protocol: 2, token: `statist-${i}-${Math.random().toString(36).slice(2)}-0123456789`, name: `Statist ${i}`, avatar: '🦊', invite }));
         this.ws.send(JSON.stringify({ type: 'world', on: true }));
         resolve();
       };
@@ -83,7 +83,7 @@ async function lightScript() {
   const source = `
     import { MeshHostTransport } from '${root}packages/welt3d/src/net/MeshHostTransport.ts';
     import { FrameReader, acceptWire } from '${root}packages/worlds/schneegestoeber/src/net.ts';
-    window.startLight = (count, url, server) => {
+    window.startLight = (count, url, server, invite) => {
       window.light = Array.from({ length: count }, (_, i) => {
         const g = { frames: 0, bytes: 0, tick: 0, bad: 0, me: -1, state: '', id: '' };
         const on = { rtc: new Set(), worldPose: new Set(), worldEvent: new Set() };
@@ -92,7 +92,7 @@ async function lightScript() {
         const reader = new FrameReader();
         let round = -1;
         const hear = (kind) => (h) => (on[kind].add(h), () => on[kind].delete(h));
-        ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: 2, token: 'leicht-' + i + '-' + crypto.randomUUID(), name: 'Leicht ' + i, avatar: 'A' }));
+        ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: 2, token: 'leicht-' + i + '-' + crypto.randomUUID(), name: 'Leicht ' + i, avatar: 'A', invite }));
         ws.onmessage = (e) => {
           const m = JSON.parse(e.data);
           if (m.type === 'welcome') g.id = m.you ?? m.memberId;
@@ -183,7 +183,7 @@ try {
     crowd.on('pageerror', (e) => errors.push(`leicht: ${e.message}`));
     await crowd.goto(`${web}/404.html`);
     await crowd.evaluate(await lightScript());
-    await crowd.evaluate(([n, url, s]) => window.startLight(n, url, s), [light, `${server.replace(/^http/, 'ws')}/rooms/${encodeURIComponent(code)}`, server]);
+    await crowd.evaluate(([n, url, s, i]) => window.startLight(n, url, s, i), [light, `${server.replace(/^http/, 'ws')}/rooms/${encodeURIComponent(code)}`, server, invite]);
   }
   await host.waitForFunction((n) => document.querySelectorAll('.sng-roster li').length === n, all, { timeout: 60_000 });
   const pick = (label) => host.getByRole('radio', { name: label, exact: true }).or(host.getByRole('button', { name: label, exact: true })).first().click();

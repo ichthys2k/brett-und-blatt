@@ -11,6 +11,8 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: true,
   ruleVersion: 1,
+  // Getipptes sehen auch die anderen: nur an privaten Tischen.
+  freeText: true,
   teams: { count: 2, names: ['Team Sonne', 'Team Mond'] },
   // Eigener Lernstoff über die Option `lern` (#795).
   learn: { kinds: ['term'], min: 8 },

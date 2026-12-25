@@ -688,6 +688,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           colliders: [{ kind: 'cuboid' as const, id: 'neben-boden', position: [mx, -1, mz] as [number, number, number], half: [neben.halb + 10, 1, neben.halb + 10] as [number, number, number] }, ...blockColliders({ relief: { y: FLACH } as unknown as Welt['relief'], blocker: neben.blocker }, 'neben')],
           selfId: 'ich',
           character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
+          paraglider: true,
         };
       }
       // Nach einem Umbau bleibt man, wo man steht; steckt man in etwas Neuem, geht es daneben weiter.
@@ -703,6 +704,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
+      paraglider: true,
       };
     },
     // Start und Welt gelten für die ganze Sitzung; ein Teleport läuft über `warp`.

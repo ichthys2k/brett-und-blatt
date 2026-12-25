@@ -159,6 +159,10 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
     [],
   );
   const gewaehlt = spiel || wahl[0]?.value || '';
+  const gewaehltesSpiel = games.find((g) => g.id === gewaehlt);
+  // Spiele mit Freitext oder Leitungsplatz gibt es nur an privaten Tischen.
+  const nurPrivat = Boolean(gewaehltesSpiel?.freeText || gewaehltesSpiel?.hostSeat);
+  const alsOeffentlich = oeffentlich === 'ja' && !nurPrivat;
   const profile = storage.loadProfile();
   if (!GAME_SERVER) return <KnsEmpty title="Online nicht verfügbar" text="Ohne Spieleserver gibt es keine Online-Tische." />;
   const ankunft = stadtFensterAnkunft('rathaus');
@@ -172,11 +176,11 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
     setBusy(true);
     onWeg(ankunft);
     try {
-      if (oeffentlich === 'nein' && party.leads()) {
+      if (!alsOeffentlich && party.leads()) {
         // Die Party geht mit: privater Raum, die anderen bekommen das Angebot „Mitkommen“.
         await party.go(gewaehlt);
       } else {
-        const code = await createRoom({ isPublic: oeffentlich === 'ja' });
+        const code = await createRoom({ isPublic: alsOeffentlich });
         setPendingRoomGame(code, gewaehlt);
         window.location.hash = paths.room(code);
       }
@@ -228,7 +232,7 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
         ) : (
           <>
             <KnsChoiceRow label="Spiel" value={gewaehlt} choices={wahl} onChange={setSpiel} search="Spiel suchen" />
-            <KnsChoiceRow
+            {nurPrivat ? <KnsInfoRow label="Wer darf mit?" hint="Dieses Spiel gibt es nur an privaten Tischen." value="Nur mit Code (privat)" /> : <KnsChoiceRow
               label="Wer darf mit?"
               value={oeffentlich}
               choices={[
@@ -236,7 +240,7 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
                 { value: 'nein', label: 'Nur mit Code (privat)' },
               ]}
               onChange={setOeffentlich}
-            />
+            />}
             <KnsActionRow label="Tisch eröffnen" action={busy ? 'Einen Moment' : 'Eröffnen'} variant="primary" disabled={busy || !gewaehlt} onAction={() => void eroeffnen()} />
           </>
         )}

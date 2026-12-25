@@ -11,7 +11,7 @@ import {
 import { inventoryWritable } from '@brett-und-blatt/hud/store';
 import { BEUTEL_ID, EIGENE_KISTE_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from './hud';
 import type { Beutel } from './kreislauf';
-import { slotsOfContainer, type KisteSlot, type KisteSlots } from './kisten';
+import type { KisteSlot, KisteSlots } from './kisten';
 
 /*
  * Eigene Kiste (Item-System A2, #2039): ein persönlicher Behälter des Spielers, den nur er öffnet. Er wandert mit dem
@@ -31,6 +31,13 @@ export function containerOfEigene(slots: KisteSlots | null | undefined): Contain
     if (s && s.count > 0) c.slots[i] = { item: s.item, count: s.count };
   });
   return c;
+}
+
+/** Inhalt ohne leere Plätze am Ende; alle 18 Plätze zählen (nicht nur die neun einer Kiste als Block). */
+function slotsOfEigene(c: Container): (KisteSlot | null)[] {
+  const out = c.slots.slice(0, EIGENE_KISTE_SLOTS).map((s) => (s ? { item: s.item, count: s.count } : null));
+  while (out.length > 0 && out[out.length - 1] === null) out.pop();
+  return out;
 }
 
 function slotOf(raw: unknown): KisteSlot | null | undefined {
@@ -85,7 +92,7 @@ export function applyEigeneKiste(slots: KisteSlots, beutel: Beutel, intent: HudI
   if (!result.ok) return { ok: false, reason: result.reason };
   return {
     ok: true,
-    slots: slotsOfContainer(result.containers[EIGENE_KISTE_ID]!),
+    slots: slotsOfEigene(result.containers[EIGENE_KISTE_ID]!),
     beutel: containerToBeutel(result.containers[BEUTEL_ID]!, beutel) as Beutel,
   };
 }

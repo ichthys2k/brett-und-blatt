@@ -376,7 +376,7 @@ export const worldModule: WorldModule<KloetzchenState, KloetzchenNetEvent, Kloet
       let character = prevP.character;
       for (let k = 0; k < subSteps; k += 1) {
         const stepInput = k === 0 ? rawIn : { ...rawIn, jumpPressed: false, actionPressed: false };
-        character = stepVoxelMotion(character, stepInput, yaw, safeDt / subSteps, getBlock).state;
+        character = stepVoxelMotion(character, stepInput, yaw, safeDt / subSteps, getBlock, { paraglider: true }).state;
       }
 
       let action: string | null = null;

@@ -16,7 +16,7 @@ import {
   proposeEncounter,
   type EncounterState,
   publicOptions,
-  hasPrivateOptions,
+  needsPrivateTable,
   withoutPrivateOptions,
   sameValue,
   resolveOptions,
@@ -34,7 +34,7 @@ import {
   figureAlt,
 } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanPersonName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
-import { logCode, parseRoomCode } from './codes';
+import { isRoomInvite, logCode, parseRoomCode } from './codes';
 import { DORF_CAPACITY } from './dorf';
 import { CHAT_TEXT_KEEP_MS, checkChatText } from './chatFilter';
 import { CHAT_HISTORY_MAX, chatEventValid, chatTake, pushChatEntry, type ClassChatEntry } from './chatBlocks';
@@ -198,6 +198,16 @@ export const WORLD_KISTEN_MAX = 256;
 /** Behälter-Kennung der Kiste als Block (`KISTENBLOCK_ID` im Klötzchenland). */
 const WORLD_KISTE_CONTAINER = 'kistenblock';
 
+/** Statt der Raumleitung in Räumen unter Fremden: keine Mitgliedskennung, also darf niemand senden, was der Leitung vorbehalten ist. */
+export const NO_WORLD_LEADER = '';
+/** Längste freie Zeichenkette in einem Welt-Ereignis der Leitung (Startwert der Welt, Kennungen). */
+export const WORLD_LEAD_TEXT_MAX = 64;
+/**
+ * 3D-Spiele in Runden: `reset` beginnt dort nur die nächste Runde, und Sprungziele gehören zur Strecke. Gebaut oder
+ * gespeichert wird nichts, darum gilt das auch in öffentlichen Runden.
+ */
+const ROUND_HUBS: ReadonlySet<string> = new Set(['sammelfieber', 'gipfelhuepfer']);
+
 /** Ort einer Kiste: drei ganze Zahlen im Weltraum (waagerecht ±1024, Höhe 0..64). */
 function worldKistePos(v: unknown): string | null {
   const int = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
@@ -236,6 +246,7 @@ export function worldKisteContainer(state: unknown): { id: string; form: 'grid';
  * Prüft ein Bau-Ereignis einer Welt (Klötzchenland-Format `{k:'e', p:{type, by, …}}`) für den Absender.
  * `allowGuests` ist der zuletzt vom Raumleiter gemeldete Stand. Liefert `false`, wenn der Server es verwerfen soll.
  * Unbekannte Nachrichtenarten bleiben erlaubt (die Clients prüfen selbst); geprüft wird nur, was Bauen betrifft.
+ * `hostId` = `NO_WORLD_LEADER`: Räume unter Fremden, dort leitet niemand und kein Ereignis der Leitung kommt durch.
  */
 export function worldEventAllowed(
   payload: string,
@@ -243,6 +254,8 @@ export function worldEventAllowed(
   hostId: string | null,
   allowGuests: boolean,
   directed = true,
+  /** Öffentliche Welt: Niemand setzt sie zurück, ändert das Baurecht oder meldet Sprungziele, auch nicht die Raumleitung. */
+  leaderless = false,
 ): boolean {
   let wire: unknown;
   try {
@@ -271,6 +284,11 @@ export function worldEventAllowed(
     );
   }
   if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
+  if (e.type === 'reset' || e.type === 'setRights' || e.type === 'checkpoints' || e.type === 'welt') {
+    if (leaderless && e.type !== 'welt') return false;
+    // Freie Angaben der Leitung (Startwert, Kennungen) bleiben kurz.
+    for (const value of Object.values(e)) if (typeof value === 'string' && value.length > WORLD_LEAD_TEXT_MAX) return false;
+  }
   // Kisten als Blöcke (#1843): Absender stimmt, Ort im Weltraum. Den Stand schickt nur die Raumleitung (nur der Behälter
   // `kistenblock`, höchstens 9 Plätze, je Platz höchstens 99); ein Gast schickt seinen Zug gerichtet an die Raumleitung.
   if ((e.type === 'kiste' || e.type === 'kiste-zug') && e.pos !== undefined) {
@@ -321,7 +339,7 @@ const WORLD_SOCIAL_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'group-invite': ['type', 'to', 'by'],
   'group-ja': ['type', 'to', 'by'],
   'group-leave': ['type', 'to', 'by'],
-  'group-room': ['type', 'to', 'by', 'code'],
+  'group-room': ['type', 'to', 'by', 'code', 'key'],
   group: ['type', 'to', 'by', 'color', 'symbol', 'members'],
 };
 
@@ -449,7 +467,12 @@ export interface MatchRoomConfig {
   bestOf?: number;
   /** Teamspiel: Team (0 oder 1) je Kennung. Der Raum gibt es dem Spiel als Option `teams` mit. */
   teams?: number[];
+  /** Turnier nur mit Code: Einstellungen, die an private Tische gehören (`OptionSpec.privateOnly`), bleiben erhalten. */
+  privateTournament?: true;
 }
+
+/** Einstellungen eines Spiels, die an private Tische gehören (`docs/jugendschutz.md`). */
+const PRIVATE_TEXTS = 'Eigene Texte und getippte Antworten gehen nur an privaten Tischen.';
 
 /** Was der Raum dem Turnier meldet. */
 export interface MatchRoomReport {
@@ -615,6 +638,8 @@ export interface RoomSnapshot {
   dorf?: true;
   /** Tisch-Raum am Dorf (D2 #1896): öffentlicher Spielraum. */
   table?: true;
+  /** Gruppe vom Schwarzen Brett: Hier spielen Fremde miteinander, auch wenn der Raum nicht öffentlich steht. */
+  openGroup?: true;
   /** Tischrunde einer Klassenstadt. */
   classTable?: true;
   /** Tisch in Mutschelbach, an dem der Tisch-Raum sitzt. */
@@ -623,6 +648,12 @@ export interface RoomSnapshot {
   tables?: Record<string, { code: string; gameId: string }>;
   /** Party, aus der der Raum angelegt wurde (#1971). */
   party?: string;
+  /** Einladungsschlüssel für den Link; fehlt in älteren Ständen, dann entsteht ein neuer. */
+  invite?: string;
+  /** Gerätekennungen, die ohne Anklopfen erwartet werden (Gruppe vom Schwarzen Brett). */
+  expected?: string[];
+  /** Wer gerade anklopft: übersteht so das Schlafen des Raums. */
+  knocks?: { id: string; connectionId: string; message: KnockMessage; name: string; avatar: string; at: number }[];
   /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse; Leitung behält die Raumleitung, Ruhe und Schließen. */
   klassendorf?: { quiet?: true; closed?: true };
   /** Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung. */
@@ -672,6 +703,16 @@ function figureTextsOf(view: unknown): { figureTexts?: Record<string, string> } 
 export const KNOCK_TTL_MS = 2 * 60 * 1000;
 /** So viele dürfen gleichzeitig anklopfen. */
 export const MAX_KNOCKS = 5;
+/** Davon höchstens so viele Tisch-Bildschirme. */
+export const MAX_DISPLAY_KNOCKS = 2;
+
+/** Anmeldung, die auf die Raumleitung wartet: eine Person oder ein Tisch-Bildschirm. */
+type KnockMessage = Extract<ClientMessage, { type: 'hello' | 'display' }>;
+
+/** Neuer Einladungsschlüssel (`isRoomInvite`). */
+function newRoomInvite(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => (b % 32).toString(32)).join('');
+}
 
 export class Room {
   private members = new Map<string, Member>();
@@ -745,8 +786,14 @@ export class Room {
   /** Rundenserie (#2358); null bei einer einzelnen Partie. */
   private tally: RoomTally | null = null;
   private nextMember = 1;
-  /** Wer gerade anklopft (#1120): Kennung → Verbindung, Anmeldung und Zeitpunkt. Nur im Speicher. */
-  private knocks = new Map<string, { connectionId: string; hello: Extract<ClientMessage, { type: 'hello' }>; name: string; avatar: string; at: number }>();
+  /** Wer gerade anklopft (#1120): Kennung → Verbindung, Anmeldung und Zeitpunkt. */
+  private knocks = new Map<string, { connectionId: string; message: KnockMessage; name: string; avatar: string; at: number }>();
+  /** Einladungsschlüssel: Wer ihn mitbringt (Einladungslink), kommt ohne Anklopfen herein. */
+  private invite = newRoomInvite();
+  /** Gerätekennungen, die ohne Anklopfen erwartet werden. */
+  private expected = new Set<string>();
+  /** Verbindungen, deren Zugehörigkeit (Party, Klasse, Verein) der Adapter geprüft hat. */
+  private admitted = new Set<string>();
   private nextKnock = 1;
   private lastVersion = 0;
   /** Wie viele Partien in diesem Raum schon begonnen haben. */
@@ -780,6 +827,8 @@ export class Room {
   private villageClosed = false;
   /** Tisch-Raum am Dorf (D2 #1896): ein gewöhnlicher öffentlicher Spielraum (Raumleitung, Spiel, Bots), aber mit Fantasienamen wie im Dorf. */
   private tableRoom = false;
+  /** Raum einer Gruppe vom Schwarzen Brett (`preset`): nicht öffentlich, aber unter Fremden. */
+  private openGroup = false;
   private classTable = false;
   /** Tisch in Mutschelbach, an dem der Tisch-Raum sitzt. */
   private tableSeat: TableSeat | null = null;
@@ -830,6 +879,12 @@ export class Room {
   /** Schaltet den Sprachchat von Anfang an frei (private 3D-Räume); die Raumleitung kann ihn wieder abschalten. */
   allowVoice(): void {
     if (!this.lobby.isPublic) this.lobby.voice = true;
+  }
+
+  /** Raum einer Gruppe, die sich über das Schwarze Brett gefunden hat: dauerhaft ohne Sprache und ohne eigene Texte; bleibt beim Speichern erhalten. */
+  makeOpenGroup(): void {
+    this.openGroup = true;
+    this.lobby.voice = false;
   }
 
   /** Meldet den Raum als offene Runde eines 3D-Spiels (Welt, Rumpelpfad, Spielwiese); bleibt beim Speichern erhalten. */
@@ -990,6 +1045,41 @@ export class Room {
     return this.tavern || this.dorf;
   }
 
+  /**
+   * Keine eigenen Texte und keine getippten Antworten, die andere sehen (`docs/jugendschutz.md`): `always` unter Fremden (Taverne,
+   * Dorf, Tisch in der Stadt, öffentliche Welt, Gruppe vom Schwarzen Brett), `public` an einem öffentlichen Tisch, den die
+   * Leitung privat stellen kann.
+   */
+  private get noOwnTexts(): 'public' | 'always' | null {
+    if (this.strangers || this.openGroup || (this.lobby.isPublic && (this.tableRoom || this.worldRoom || this.hub !== null))) return 'always';
+    return this.lobby.isPublic ? 'public' : null;
+  }
+
+  /** Steht in der Lobby etwas, das an einen privaten Tisch gehört? */
+  private lobbyNeedsPrivate(): boolean {
+    const catalog = this.lobby.options.customCardCatalog;
+    return needsPrivateTable(this.lobbyModule(), this.lobby.options) || (typeof catalog === 'string' && catalog !== '');
+  }
+
+  /**
+   * Räume aus älteren Ständen: Steht in einer offenen Lobby etwas, das an einen privaten Tisch gehört, wird der Tisch privat; wo das
+   * nicht geht, fällt die Einstellung weg. Eine laufende Partie bleibt unberührt.
+   */
+  private settleOwnTexts(): void {
+    const reason = this.noOwnTexts;
+    if (!reason || this.match || !this.lobbyNeedsPrivate()) return;
+    if (reason === 'public') {
+      this.lobby.isPublic = false;
+      return;
+    }
+    const module = this.lobbyModule();
+    if (!module || module.info.freeText) this.lobby = { ...this.lobby, gameId: null, options: {}, seats: [] };
+    else {
+      const { customCardCatalog: _catalog, cardCatalogChecksum: _checksum, ...rest } = withoutPrivateOptions(module, this.lobby.options);
+      this.lobby.options = resolveOptions(module, rest);
+    }
+  }
+
   /** Räume, in denen getrennte Mitglieder ohne Platz nach kurzer Zeit gehen: unter Fremden und in öffentlichen Welten. */
   private get dropsAbsent(): boolean {
     return this.strangers || (this.worldRoom && this.lobby.isPublic);
@@ -1067,8 +1157,9 @@ export class Room {
   setupMatch(config: MatchRoomConfig): boolean {
     const module = this.deps.findGame(config.gameId);
     if (!module) return false;
+    const options = (config.teams ? { ...config.options, [TEAM_OPTION_ID]: config.teams.join(',') } : config.options) ?? {};
     this.match = { config, noShow: null, reported: false, ...(config.bestOf && config.bestOf > 1 && config.tokens.length === 2 ? { series: newSeries(config.bestOf) } : {}) };
-    this.lobby = { gameId: config.gameId, options: resolveOptions(module, withoutPrivateOptions(module, (config.teams ? { ...config.options, [TEAM_OPTION_ID]: config.teams.join(',') } : config.options) ?? {})), time: config.time, seats: config.tokens.map((_, i) => ({ kind: 'human' as const, memberId: null, ...(config.teams ? { team: config.teams[i] } : {}) })), isPublic: false };
+    this.lobby = { gameId: config.gameId, options: resolveOptions(module, config.privateTournament ? options : withoutPrivateOptions(module, options)), time: config.time, seats: config.tokens.map((_, i) => ({ kind: 'human' as const, memberId: null, ...(config.teams ? { team: config.teams[i] } : {}) })), isPublic: false };
     return true;
   }
 
@@ -1161,6 +1252,35 @@ export class Room {
     this.touch();
   }
 
+  /**
+   * Müsste diese Anmeldung anklopfen? Dann lohnt es sich für den Adapter, die Zugehörigkeit zu Party, Klasse oder Verein
+   * nachzusehen (`admit`).
+   */
+  wouldKnock(message: ClientMessage): boolean {
+    if (message.type !== 'hello' && message.type !== 'display') return false;
+    return this.mustKnock(message.type === 'display') && !this.hasProof(message);
+  }
+
+  /** Der Adapter hat geprüft, dass diese Verbindung zu dem Kreis gehört, für den der Raum angelegt wurde. */
+  admit(connectionId: string): void {
+    if (this.connections.has(connectionId)) this.admitted.add(connectionId);
+  }
+
+  /** Code der Party, für die der Raum angelegt wurde. */
+  get partyOfRoom(): string | null {
+    return this.partyCode;
+  }
+
+  /** Einladungsschlüssel, solange er in diesem Raum etwas bewirkt. */
+  get inviteKey(): string | null {
+    return this.mustKnock(true) ? this.invite : null;
+  }
+
+  /** Diese Geräte werden erwartet und klopfen nicht an (Gruppe vom Schwarzen Brett). */
+  expect(tokens: readonly string[]): void {
+    this.expected = new Set(tokens);
+  }
+
   /** Gehört das Token zu einem Mitglied (also zu jemandem, der sich mit `hello` angemeldet hat)? Für die TURN-Ausgabe (Audit SRV-B-09). */
   hasMemberToken(token: string): boolean {
     return this.tokens.has(token);
@@ -1185,7 +1305,11 @@ export class Room {
   disconnect(connectionId: string): void {
     this.protocols.delete(connectionId);
     this.connectionSources.delete(connectionId);
-    if (this.dropKnocksOf(connectionId)) this.broadcastRoom();
+    this.admitted.delete(connectionId);
+    if (this.dropKnocksOf(connectionId)) {
+      this.broadcastRoom();
+      this.deps.changed?.();
+    }
     if (this.displays.delete(connectionId)) {
       this.displayLeaders.delete(connectionId);
       this.connections.delete(connectionId);
@@ -1442,7 +1566,9 @@ export class Room {
   preset(gameId: string, hostToken: string | null): boolean {
     const module = this.deps.findGame(gameId);
     if (!module || this.match) return false;
-    this.applyGame(module);
+    this.openGroup = true;
+    // Spiele mit Freitext gibt es unter Fremden nicht: Dann steht der Raum ohne Spiel, die Leitung wählt ein anderes.
+    if (!module.info.freeText) this.applyGame(module);
     this.reservedHost = hostToken;
     return true;
   }
@@ -1458,7 +1584,7 @@ export class Room {
     if (!this.lobby.gameId) return null;
     const module = this.deps.findGame(this.lobby.gameId);
     if (!module) return null;
-    if (hasPrivateOptions(module, this.lobby.options)) return null;
+    if (this.lobbyNeedsPrivate()) return null;
     const playingJoinable = this.phase === 'playing' && Boolean(module.info.joinMidGame) && Boolean(this.game && !this.game.session.result);
     // Läuft die Partie schon, aber Zuschauer dürfen anfragen (#299): „läuft – Anfrage möglich“.
     // Öffentliche Tischrunden sind immer zum Zuschauen gelistet, auch mit fester Spielerzahl (Mutschelbach, Zuschauen am Tisch).
@@ -1545,11 +1671,15 @@ export class Room {
       ...(this.dorf ? { dorf: true as const } : {}),
       ...(this.partyCode ? { party: this.partyCode } : {}),
       ...(this.tableRoom ? { table: true as const } : {}),
+      ...(this.openGroup ? { openGroup: true as const } : {}),
       ...(this.classTable ? { classTable: true as const } : {}),
       ...(this.tableSeat ? { tableAt: { ...this.tableSeat } } : {}),
       ...(this.tables.size > 0 ? { tables: structuredClone(Object.fromEntries(this.tables)) } : {}),
       ...(this.partyName !== null ? { partyName: this.partyName } : {}),
       ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}),
+      invite: this.invite,
+      ...(this.expected.size > 0 ? { expected: [...this.expected] } : {}),
+      ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, ...k })) } : {}),
       ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.worldMode && (this.worldMode.mode !== 'friedlich' || this.worldMode.ballot || this.worldMode.pausedUntil > this.deps.now()) ? { worldMode: structuredClone(this.worldMode) } : {}),
@@ -1580,6 +1710,12 @@ export class Room {
     const room = new Room(snapshot.code, deps, isPublic);
     room.hostId = snapshot.hostId;
     room.reservedHost = snapshot.reservedHost ?? null;
+    if (isRoomInvite(snapshot.invite)) room.invite = snapshot.invite;
+    room.expected = new Set(snapshot.expected ?? []);
+    for (const { id, ...knock } of snapshot.knocks ?? []) {
+      room.knocks.set(id, knock);
+      room.nextKnock = Math.max(room.nextKnock, Number(id.slice(1)) + 1 || 1);
+    }
     room.phase = snapshot.phase;
     room.lobby = { ...snapshot.lobby, isPublic };
     room.kicked = new Set(snapshot.kicked);
@@ -1593,6 +1729,7 @@ export class Room {
     room.tavern = snapshot.tavern === true;
     room.dorf = snapshot.dorf === true;
     room.tableRoom = snapshot.table === true;
+    room.openGroup = snapshot.openGroup === true;
     room.classTable = snapshot.classTable === true && !isPublic;
     room.tableSeat = room.tableRoom ? parseTableSeat(snapshot.tableAt) : null;
     room.partyName = !isPublic && typeof snapshot.partyName === 'string' ? cleanPersonName(snapshot.partyName) : null;
@@ -1649,6 +1786,7 @@ export class Room {
       room.phase = 'lobby';
     }
     if (snapshot.tally && room.game) room.tally = structuredClone(snapshot.tally);
+    if (room.phase === 'lobby') room.settleOwnTexts();
     if (snapshot.after && room.phase === 'finished' && room.game?.round === snapshot.after.round) room.after = structuredClone(snapshot.after);
     return room;
   }
@@ -1662,7 +1800,7 @@ export class Room {
   }
 
   /** Ein Tisch-Bildschirm meldet sich an: kein Mitglied, keine Raumleitung, nur Zuschauen. */
-  private attachDisplay(connectionId: string, message: Extract<ClientMessage, { type: 'display' }>): void {
+  private attachDisplay(connectionId: string, message: Extract<ClientMessage, { type: 'display' }>, answered = false): void {
     if (!protocolSupported(message.protocol)) {
       this.error(connectionId, 'protocol', 'Bitte die Seite neu laden – es gibt eine neue Version.');
       return this.deps.close(connectionId);
@@ -1675,6 +1813,10 @@ export class Room {
     }
     // Mit dem Token eines Mitglieds (Beamer-Fenster aus demselben Browser) darf der Bildschirm für es Lobby-Arbeit tun.
     const leader = message.token ? this.tokens.get(message.token) : undefined;
+    // Privater Raum: Namen und Zuschauersicht gibt es nur mit Einladungslink, als Gerät eines Mitglieds oder nach dem Anklopfen.
+    if (!answered && !this.displays.has(connectionId) && this.mustKnock(true) && !this.admitted.has(connectionId) && !this.hasProof(message)) {
+      return this.addKnock(connectionId, message, 'Tisch-Bildschirm');
+    }
     if (!this.displays.has(connectionId) && this.displays.size >= this.maxDisplays()) {
       // Das Fenster eines Mitglieds geht vor: Fremde Bildschirme ohne Kennung sollen den Beamer nicht aussperren (SRV-B-04).
       const anonymous = leader ? [...this.displays].find((id) => !this.displayLeaders.has(id)) : undefined;
@@ -1697,7 +1839,7 @@ export class Room {
     this.deps.changed?.();
   }
 
-  private hello(connectionId: string, message: Extract<ClientMessage, { type: 'hello' }>): void {
+  private hello(connectionId: string, message: Extract<ClientMessage, { type: 'hello' }>, answered = false): void {
     if (!protocolSupported(message.protocol)) {
       this.error(connectionId, 'protocol', 'Bitte die Seite neu laden – es gibt eine neue Version.');
       return this.deps.close(connectionId);
@@ -1717,8 +1859,11 @@ export class Room {
       return this.deps.close(connectionId);
     }
 
-    // Anklopfen (#1120): Neue in privaten Räumen warten auf die Raumleitung; Bekannte kommen direkt wieder herein.
-    if (message.knock && !this.tokens.has(message.token) && this.mustKnock()) return this.addKnock(connectionId, message, name);
+    // Anklopfen (#1120): Neue in privaten Räumen warten auf die Raumleitung; Bekannte kommen direkt wieder herein. Ob jemand
+    // anklopfen muss, entscheidet der Raum; `knock` heißt nur, dass jemand mit Einladung trotzdem anklopfen möchte.
+    if (!answered && !this.tokens.has(message.token) && this.mustKnock() && (message.knock || !(this.admitted.has(connectionId) || this.hasProof(message)))) {
+      return this.addKnock(connectionId, message, name);
+    }
 
     if (previous) this.members.get(previous)?.connections.delete(connectionId);
 
@@ -1984,7 +2129,10 @@ export class Room {
       case 'setGame': {
         const module = this.deps.findGame(message.gameId);
         if (!isHost || this.phase !== 'lobby' || !module) return deny();
+        const privateGame = module.info.hostSeat === true || module.info.freeText === true;
+        if (privateGame && this.noOwnTexts === 'always') return this.reject(connectionId, 'notAllowed', 'Dieses Spiel gibt es nur an privaten Tischen.');
         this.applyGame(module);
+        if (module.info.freeText) this.lobby.isPublic = false;
         if (module.info.hostSeat) {
           this.lobby.isPublic = false;
           this.pinHostSeat();
@@ -1997,9 +2145,9 @@ export class Room {
       }
       case 'setPublic':
         if (!isHost || this.phase !== 'lobby') return deny();
-        // Eigene Wörter (#2346, Jugendschutz): Der Raum darf nicht nachträglich öffentlich werden.
-        if (message.isPublic && hasPrivateOptions(this.lobbyModule(), this.lobby.options)) {
-          return this.error(connectionId, 'notAllowed', 'Ein Tisch mit eigenen Wörtern bleibt privat. Lösche zuerst die eigenen Wörter.');
+        // Eigene Texte und getippte Antworten (#2346, Jugendschutz): Der Raum darf nicht nachträglich öffentlich werden.
+        if (message.isPublic && this.lobbyNeedsPrivate()) {
+          return this.reject(connectionId, 'notAllowed', this.lobbyModule()?.info.freeText ? 'Dieses Spiel gibt es nur an privaten Tischen.' : `${PRIVATE_TEXTS} Nimm sie zuerst heraus, dann kann der Tisch öffentlich werden.`);
         }
         this.lobby.isPublic = message.isPublic;
         // Öffentliche Räume ohne Sprachchat (#352).
@@ -2014,8 +2162,8 @@ export class Room {
         const fits = spec && (spec.choices.some((c) => c.value === message.value) || (spec.hidden && resolveOptions(module!, { [spec.id]: message.value })[spec.id] === message.value));
         // Freigabe-Optionen setzt nur der Server beim Start.
         if (!isHost || this.phase !== 'lobby' || !fits || module!.featureOptions?.[message.id] !== undefined) return deny();
-        if (spec!.privateOnly && message.value !== spec!.default && (this.lobby.isPublic || this.strangers || this.match)) {
-          return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur an privaten Tischen. Stelle den Tisch zuerst auf privat.');
+        if (spec!.privateOnly && message.value !== spec!.default && (this.noOwnTexts !== null || this.match)) {
+          return this.reject(connectionId, 'notAllowed', this.noOwnTexts === 'public' ? `${PRIVATE_TEXTS} Stelle den Tisch zuerst auf privat.` : PRIVATE_TEXTS);
         }
         this.lobby.options = { ...this.lobby.options, [message.id]: message.value };
         this.applyTeams();
@@ -2023,6 +2171,9 @@ export class Room {
       }
       case 'setCustomCardCatalog': {
         if (!isHost || this.phase !== 'lobby') return deny();
+        if (message.catalog && (this.noOwnTexts !== null || this.match)) {
+          return this.reject(connectionId, 'notAllowed', this.noOwnTexts === 'public' ? 'Eigene Karten gehen nur an privaten Tischen. Stelle den Tisch zuerst auf privat.' : 'Eigene Karten gehen nur an privaten Tischen.');
+        }
         if (message.catalog) {
           this.lobby.options = {
             ...this.lobby.options,
@@ -2195,6 +2346,9 @@ export class Room {
           this.displayLeaders.delete(connection);
           this.connections.delete(connection);
         }
+        // Der bisherige Einladungslink gilt nicht mehr: Wer entfernt wurde, soll damit nicht wieder hereinkommen.
+        this.invite = newRoomInvite();
+        this.expected.delete(target.token);
         return this.removeMember(target);
       }
       case 'start': {
@@ -2239,8 +2393,12 @@ export class Room {
         const knock = this.knocks.get(message.id);
         if (!isHost || !knock) return deny();
         this.knocks.delete(message.id);
-        if (message.ok) this.hello(knock.connectionId, { ...knock.hello, knock: undefined });
-        else {
+        this.deps.changed?.();
+        if (!this.connections.has(knock.connectionId)) return this.broadcastRoom(); // inzwischen gegangen
+        if (message.ok) {
+          if (knock.message.type === 'hello') this.hello(knock.connectionId, knock.message, true);
+          else this.attachDisplay(knock.connectionId, knock.message, true);
+        } else {
           this.deps.send(knock.connectionId, { type: 'knock', state: 'denied' });
           this.deps.close(knock.connectionId);
         }
@@ -2418,9 +2576,9 @@ export class Room {
     if (occupied.filter((s) => s.kind === 'human').length < (module.info.minHumans ?? 1)) {
       return this.error(connectionId, 'notAllowed', `Dieses Spiel braucht mindestens ${module.info.minHumans} Menschen.`);
     }
-    // Zur Sicherheit auch beim Start: eigene Wörter nie unter Fremden (#2346).
-    if ((this.lobby.isPublic || this.strangers) && hasPrivateOptions(module, this.lobby.options)) {
-      return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur an privaten Tischen.');
+    // Zur Sicherheit auch beim Start: eigene Texte und getippte Antworten nie unter Fremden (#2346).
+    if (this.noOwnTexts !== null && this.lobbyNeedsPrivate()) {
+      return this.error(connectionId, 'notAllowed', PRIVATE_TEXTS);
     }
     const seats = module.info.joinMidGame ? this.lobby.seats : occupied;
     const lobbyIndex = module.info.joinMidGame
@@ -2588,6 +2746,7 @@ export class Room {
     this.game = null;
     this.tally = null;
     this.phase = 'lobby';
+    this.settleOwnTexts();
   }
 
   private sessionDeps() {
@@ -2900,6 +3059,8 @@ export class Room {
   private afterCandidateOk(gameId: string): boolean {
     const module = this.deps.findGame(gameId);
     if (!module || module.info.draft || gameId === this.game?.module.info.id) return false;
+    // Spiele, die einen privaten Tisch brauchen, stehen in offenen Räumen nicht zur Wahl.
+    if ((module.info.freeText || module.info.hostSeat) && this.noOwnTexts !== null) return false;
     const occupied = this.lobby.seats.filter((s) => s.kind === 'bot' || s.memberId !== null);
     const queued = this.queuedCount();
     const humans = occupied.filter((s) => s.kind === 'human').length + queued;
@@ -2946,6 +3107,11 @@ export class Room {
     // Gleichstand: Nochmal (die kleinste Änderung).
     if (other > again && this.resolveOtherGame(after, voted)) return;
     this.clearAfter();
+    if (this.noOwnTexts !== null && this.lobbyNeedsPrivate()) {
+      // Partie aus einem älteren Stand, die so nicht neu beginnen darf: zurück in die Lobby.
+      this.endGame();
+      return this.broadcastRoom();
+    }
     this.rotateStart();
     this.start('');
   }
@@ -3137,23 +3303,35 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.noOwnTexts && !this.match ? { noOwnTexts: this.noOwnTexts } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar, ...(k.message.type === 'display' ? { display: true as const } : {}) })) } : {}), ...(this.inviteKey !== null ? { invite: this.inviteKey } : {}) };
   }
 
-  /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
-  private mustKnock(): boolean {
-    return !this.lobby.isPublic && !this.tavern && !this.match && this.hostId !== null;
+  /**
+   * Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen, nicht in Taverne und Turnierpartien; in der Klassenstadt prüft der
+   * Adapter die Mitgliedschaft. Wer als Erster kommt, wird Raumleitung; ein Tisch-Bildschirm wartet auch dann auf sie.
+   */
+  private mustKnock(display = false): boolean {
+    return !this.lobby.isPublic && !this.strangers && !this.match && !this.klassenstadt && (display || this.hostId !== null);
   }
 
-  private addKnock(connectionId: string, hello: Extract<ClientMessage, { type: 'hello' }>, name: string): void {
+  /** Bringt die Anmeldung selbst einen Nachweis mit: Gerät eines Mitglieds, erwartetes Gerät oder gültige Einladung? */
+  private hasProof(message: KnockMessage): boolean {
+    if (message.token !== undefined && (this.tokens.has(message.token) || this.expected.has(message.token) || message.token === this.reservedHost)) return true;
+    return message.invite === this.invite;
+  }
+
+  private addKnock(connectionId: string, message: KnockMessage, name: string): void {
     this.dropKnocksOf(connectionId);
-    for (const [id, k] of this.knocks) if (k.hello.token === hello.token) this.knocks.delete(id);
-    if (this.knocks.size >= MAX_KNOCKS) {
+    const display = message.type === 'display';
+    if (!display) for (const [id, k] of this.knocks) if (k.message.type === 'hello' && k.message.token === message.token) this.knocks.delete(id);
+    if (this.knocks.size >= MAX_KNOCKS || (display && [...this.knocks.values()].filter((k) => k.message.type === 'display').length >= MAX_DISPLAY_KNOCKS)) {
       this.deps.send(connectionId, { type: 'knock', state: 'denied' });
       return this.deps.close(connectionId);
     }
     const id = `k${this.nextKnock++}`;
-    this.knocks.set(id, { connectionId, hello, name, avatar: cleanAvatar(hello.avatar), at: this.deps.now() });
+    // Den Party-Nachweis braucht nur der Adapter, er wird nicht aufgehoben.
+    const kept: KnockMessage = display ? message : { ...message, party: undefined };
+    this.knocks.set(id, { connectionId, message: kept, name, avatar: message.type === 'display' ? '📺' : cleanAvatar(message.avatar), at: this.deps.now() });
     this.deps.send(connectionId, { type: 'knock', state: 'waiting' });
     this.broadcastRoom();
     this.deps.changed?.();
@@ -3530,7 +3708,7 @@ export class Room {
 
   /** Warum der Sprachchat gerade nicht geht – oder null. */
   private voiceOff(): 'public' | 'closed' | 'reported' | 'feature' | null {
-    if (this.lobby.isPublic) return 'public';
+    if (this.lobby.isPublic || this.strangers || this.openGroup) return 'public';
     if (this.klassendorf) return 'closed';
     if (this.worldRoom && this.deps.worldVoice !== true) return 'feature';
     if (!this.lobby.voice) return 'closed';
@@ -3748,10 +3926,10 @@ export class Room {
     }
     // Auch in gewöhnlichen Räumen mit eingeschalteter Welt: Form, Zurücksetzen und Bauen prüfen (SRV-B-19).
     if (!this.worldRoom && this.deps.worldChecks !== false) {
-      if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
+      if (!this.worldEventOk(message, member.id)) return;
     }
     if (this.worldRoom && this.deps.worldChecks !== false) {
-      if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
+      if (!this.worldEventOk(message, member.id)) return;
       // Tiefe Welt (#2230): Wer sie nicht kennt, würde an falschen Stellen bauen oder sie zurücksetzen.
       if (this.worldGen === 3 && worldEventOutdated(message.payload)) return;
       // Felder der anderen sieht man nur in geschlossenen Runden.
@@ -3836,6 +4014,24 @@ export class Room {
   /** Öffentliche Welt (Dorf, Taverne, offene Runde): hier kennt der Raum keinen gemeinsamen Kreis und Dritte dürfen spät mitnehmen. */
   private get publicWorld(): boolean {
     return this.lobby.isPublic || this.strangers || this.tableRoom;
+  }
+
+  /** Öffentliche Welt ohne Leitung: Zurücksetzen, Baurecht und Sprungziele sind für alle zu. Rundenspiele dürfen weiter neue Runden beginnen. */
+  private get worldLeaderless(): boolean {
+    return this.publicWorld && (this.strangers || this.hub === null || !ROUND_HUBS.has(this.hub));
+  }
+
+  /**
+   * Wer Welt-Ereignisse der Leitung senden darf. Unter Fremden niemand. In einer selbst geöffneten öffentlichen Welt rechnet das
+   * Gerät der Raumleitung weiter Kisten und Tiere; Rechte hat es damit keine (`worldLeaderless`).
+   */
+  private get worldLeader(): string | null {
+    return this.strangers ? NO_WORLD_LEADER : this.hostId;
+  }
+
+  /** Welt-Ereignis prüfen, mit den Regeln dieses Raums. Unter Fremden gilt ein früher gesetztes Baurecht nicht mehr. */
+  private worldEventOk(message: Extract<ClientMessage, { type: 'worldEvent' }>, senderId: string): boolean {
+    return worldEventAllowed(message.payload, senderId, this.worldLeader, this.worldAllowGuests || this.strangers, message.to !== undefined, this.worldLeaderless);
   }
 
   /** Spielmodus und Klötzchen-Wesen (#2230): hier erlaubt? */
@@ -4199,14 +4395,14 @@ export class Room {
   private noteDeepWorld(payload: string, senderId: string): void {
     // Raum aus der eigenen tiefen Welt heraus (#2230): Ohne `reset` erführe der Raum die Version sonst nie, und wer später kommt,
     // finge flach an. Nur die Raumleitung, nur solange nichts anderes festliegt; weitergereicht wird es nicht.
-    if (this.deps.worldState === false || senderId !== this.hostId || this.worldGen !== null || this.worldSeed !== null || this.worldFlat) return;
+    if (this.deps.worldState === false || senderId !== this.worldLeader || this.worldGen !== null || this.worldSeed !== null || this.worldFlat) return;
     let p: { gen?: unknown; seed?: unknown } | undefined;
     try {
       p = (JSON.parse(payload) as { p?: typeof p } | null)?.p;
     } catch {
       return;
     }
-    if (p?.gen !== 3 || typeof p.seed !== 'string' || p.seed.length === 0 || p.seed.length > 100) return;
+    if (p?.gen !== 3 || typeof p.seed !== 'string' || p.seed.length === 0 || p.seed.length > WORLD_LEAD_TEXT_MAX) return;
     this.worldGen = 3;
     this.worldSeed = p.seed;
     this.broadcastRoom();
@@ -4279,7 +4475,7 @@ export class Room {
       this.deps.send(connectionId, { type: 'worldEvent', from: hostId, payload: JSON.stringify({ k: 'e', s: seq++, p }) });
     // Landschaften (3.F): mit Generator-Version und Blockformat 3, damit ältere Stände neu laden statt abzuweichen.
     if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId, ...(this.worldGen === 3 ? { gen: 3, v: 5 } : this.worldGen === 2 ? { gen: 2, v: 3 } : {}) });
-    if (!this.worldAllowGuests) send({ type: 'setRights', allowGuestsBuild: false, by: hostId });
+    if (!this.worldAllowGuests && !this.strangers) send({ type: 'setRights', allowGuestsBuild: false, by: hostId });
     // Alte Stapel für Clients ohne Chunk-Anfrage, die nächsten Änderungen zuerst; neue Clients fragen je Chunk (WA-I1).
     const all = this.worldChunks.nearestDeltas(this.worldPositions.get(member.id) ?? null, WORLD_STATE_MAX_DELTAS);
     for (let i = 0; i < all.length; i += WORLD_STATE_BATCH) send({ type: 'deltas', deltas: all.slice(i, i + WORLD_STATE_BATCH), by: hostId });
@@ -4332,7 +4528,7 @@ export class Room {
   /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */
   /** Sprungziele (#1940): Nur die Raumleitung meldet sie (`{k:'e', p:{type:'checkpoints', list:[[x,y,z],…]}}`), eine neue Liste ersetzt die alte. */
   private noteWorldTargets(payload: string, senderId: string): void {
-    if (senderId !== this.hostId || !payload.includes('checkpoints')) return;
+    if (senderId !== this.worldLeader || this.worldLeaderless || !payload.includes('checkpoints')) return;
     try {
       const p = (JSON.parse(payload) as { p?: { type?: unknown; list?: unknown } }).p;
       if (p?.type === 'checkpoints') this.worldTargets = parseWorldTargets(p.list);
@@ -4342,7 +4538,7 @@ export class Room {
   }
 
   private noteWorldRights(payload: string, senderId: string): void {
-    if (senderId !== this.hostId || !payload.includes('setRights')) return;
+    if (senderId !== this.worldLeader || this.worldLeaderless || !payload.includes('setRights')) return;
     try {
       const p = (JSON.parse(payload) as { p?: { type?: unknown; allowGuestsBuild?: unknown } }).p;
       if (p?.type === 'setRights' && typeof p.allowGuestsBuild === 'boolean') this.worldAllowGuests = p.allowGuestsBuild;

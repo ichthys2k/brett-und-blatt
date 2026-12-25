@@ -24,7 +24,7 @@ function setup(configure: (room: Room) => void = () => {}, isPublic = false) {
     }
     const send = (message: ClientMessage) => room.receive(connection, JSON.stringify(message));
     const all = () => inbox.get(connection)!;
-    send({ type: 'hello', protocol: PROTOCOL_VERSION, token, name, avatar: '🦊' });
+    send({ type: 'hello', protocol: PROTOCOL_VERSION, token, name, avatar: '🦊', invite: room.inviteKey ?? undefined });
     return {
       send,
       last: <T extends ServerMessage['type']>(type: T) => all().filter((m) => m.type === type).at(-1) as Extract<ServerMessage, { type: T }> | undefined,

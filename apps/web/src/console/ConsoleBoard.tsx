@@ -240,7 +240,7 @@ function MyNote({ note, now, actions }: { note: SeekNoteView; now: number; actio
   const votes = Object.values(note.votes).reduce((sum, n) => sum + n, 0);
   const status =
     note.party !== undefined
-      ? 'Wer Lust hat, tritt mit „Party beitreten“ deiner Party bei. Die Sprache bleibt im Ruhemodus, bis du ihn in der Party aufhebst.'
+      ? 'Wer Lust hat, tritt mit „Party beitreten“ deiner Party bei. Die Party bleibt ohne Sprache, auch nach dem Gesuch.'
       : note.room !== undefined
       ? 'Wer Lust hat, kommt mit „Mitspielen“ direkt an deinen Tisch. Das Gesuch verschwindet, sobald der Tisch voll ist oder die Partie startet.'
       : votes === 0

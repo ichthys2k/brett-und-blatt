@@ -8,7 +8,9 @@ import { saveVoiceAllowed, useVoiceAllowed } from '../../lib/voiceAllowed';
  * (Standard: aus). Erscheint nur, solange der Freigabe-Schalter `weltsprache` an ist; sonst gibt es nichts zu entscheiden.
  */
 export function PassVoice() {
-  const feature = useFeature('weltsprache');
+  const wide = useFeature('weltsprache');
+  const town = useFeature('klassenstadt-sprache');
+  const feature = wide || town;
   const allowed = useVoiceAllowed();
   if (!feature) return null;
   return (
