@@ -22,7 +22,7 @@ export const meta: WorldInfo = {
     'Werfen: Linksklick, F oder RT. Der Bogen am Boden zeigt, wohin der Ball fliegt. Fangen: R, Rechtsklick oder X im richtigen Augenblick, wenn ein Ball auf dich zufliegt.',
     'Schneeball formen: T oder der Knopf in der Leiste; dabei bleibst du stehen. Aufheben, Auftauen und Mütze einlösen: H oder LT.',
     'Funde in der Leiste benutzt du mit den Tasten 1 bis 6 oder durch Antippen: Schleuder, Kakao, Suppe, Regenschirm und mehr. Y oder die Taste B öffnet den Beutel.',
-    'Bergauf bist du langsamer, auf Wegen schneller; an Felswänden rutschst du ab. Mit dem Gleitschirm springst du von einer Kante ins Tal: hinstellen, hinunterschauen, benutzen.',
+    'Bergauf bist du langsamer, auf Wegen schneller; an Felswänden rutschst du ab. Mit dem Gleitschirm springst du von einer Kante ins Tal: hinstellen, hinunterschauen, benutzen. Fällst du hoch über dem Boden, halte die Sprungtaste: Dann öffnet sich ein Notschirm; loslassen klappt ihn ein.',
     'Schlitten stehen an Orten und Wegen: H oder LT steigt auf und wieder ab. Lenke mit den Lauftasten oder dem Stick, nach hinten bremst. Bergab bist du viel schneller als zu Fuß, bergauf bleibt der Schlitten stehen. Andere hören ihn. Auf dem Hörnerschlitten ist Platz für zwei: Wer hinten sitzt, kann werfen.',
     'Der Sturm zieht sich in Kreisen zusammen. Die Karte zeigt den Kreis und den nächsten. Draußen wird dir kalt.',
     'Zeigen: V setzt eine Marke, die nur dein Squad sieht (gemeinsam gegen Bots euer ganzes Team). G öffnet feste Sätze wie „Hierhin!“. Freitext gibt es nicht.',

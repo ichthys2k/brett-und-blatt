@@ -787,13 +787,14 @@ function keepK(state: CharacterMotionState, slide: boolean): Kletter | undefined
   if (state.ledge && (state.ledge.mode !== 'none' || state.ledge.cooldownMs > 0)) k.ledge = state.ledge;
   if (state.ladder && (state.ladder.active || state.ladder.cooldownMs > 0)) k.ladder = state.ladder;
   if (state.crouch) k.crouch = state.crouch;
+  if (state.glide) k.glide = state.glide;
   if (slide) k.slide = true;
   return Object.keys(k).length > 0 ? k : undefined;
 }
 
 /** Haltung und Trefferfläche aus den Teilzuständen: Hecht, Rolle und Rutschen machen klein wie Ducken. */
 function setPose(f: Figure, k: Kletter | undefined, ducking: boolean): void {
-  const pose: Figure['pose'] = k?.ledge?.mode === 'hang' ? 'hang' : k?.ledge?.mode === 'mantle' ? 'mantle' : k?.ladder?.active ? 'ladder' : k?.dive && k.dive.activeMs > 0 ? 'dive' : (k?.crouch?.rollMs ?? 0) > 0 ? 'roll' : k?.slide ? 'slide' : undefined;
+  const pose: Figure['pose'] = k?.ledge?.mode === 'hang' ? 'hang' : k?.ledge?.mode === 'mantle' ? 'mantle' : k?.ladder?.active ? 'ladder' : k?.dive && k.dive.activeMs > 0 ? 'dive' : (k?.crouch?.rollMs ?? 0) > 0 ? 'roll' : k?.slide ? 'slide' : k?.glide?.chute ? 'chute' : undefined;
   if (pose) f.pose = pose;
   else delete f.pose;
   if (ducking || pose === 'dive' || pose === 'roll' || pose === 'slide') f.duck = true;
@@ -927,6 +928,7 @@ function move(s: MoveWorld, f: Figure, input: FigureInput): { moved: boolean; ri
     ...(held?.ledge ? { ledge: held.ledge } : {}),
     ...(held?.ladder ? { ladder: held.ladder } : {}),
     ...(crouch ? { crouch } : {}),
+    ...(held?.glide ? { glide: held.glide } : {}),
   };
   const run: CharacterMoveInput = {
     moveX: wants ? v!.x : 0,
@@ -952,6 +954,8 @@ function move(s: MoveWorld, f: Figure, input: FigureInput): { moved: boolean; ri
       const n = state.ledge?.mode === 'hang' ? state.ledge.normal : null;
       if (n || (!state.grounded && state.vel[1] <= 0.5)) env.ledge = ledgeContact(s.map, s.walls, px, py, pz, n ? -n[0] : aheadX, n ? -n[2] : aheadZ);
     }
+    // Notfall-Gleitschirm (wie in den 3D-Welten): In der Luft mit gehaltener Sprungtaste zählt die Höhe über dem Boden darunter.
+    if (!snowed && f.springT <= 1e-9 && run.jumpHeld && !state.grounded) env.paraglider = py - floorUnder(s, px, pz, py);
     // An der Leiter heißt „hin zur Wand“ hinauf.
     const n = state.ladder?.active ? state.ladder.normal : ladder?.normal;
     const climbAxis = n && wants ? -((v!.x * n[0] + v!.z * n[2]) / Math.max(1, len)) : 0;
@@ -1100,6 +1104,12 @@ function fall(s: MoveWorld, f: Figure, rise: Rise): void {
     delete state.coyote;
     delete state.cut;
     state.vy = 0;
+    // Am Boden ist der Gleitschirm zu.
+    if (state.k?.glide) {
+      const { glide: _glide, ...k } = state.k;
+      state.k = k;
+      if (f.pose === 'chute') delete f.pose;
+    }
   }
   // In den Hang hinein geht es nie.
   f.y = Math.max(y, heightAt(s.map, f.x, f.z));
