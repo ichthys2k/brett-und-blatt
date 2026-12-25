@@ -123,6 +123,8 @@ export const HOST_HANDOVER_MS = 60_000;
 export const STRANGERS_AWAY_MS = 2 * 60_000;
 /** Ein Raum ohne jede Aktivität wird nach dieser Zeit gelöscht. */
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+/** So lange wartet ein Tisch, an den noch niemand dazugekommen ist; danach wird er entfernt, auch wenn er offen im Browser liegt. */
+export const LONELY_TABLE_TTL_MS = 24 * 60 * 60 * 1000;
 /** Für Fernpartien über Tage (asynchrone Züge): 30 Tage Lebensdauer. */
 export const CORRESPONDENCE_ROOM_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Mindestabstand zwischen zwei Signalen (Emoji, Schnellnachricht) eines Mitglieds. */
@@ -623,6 +625,8 @@ export interface RoomSnapshot {
   rounds: number;
   createdAt?: number;
   lastActivity: number;
+  /** Wann zuletzt jemand Neues dazukam; fehlt bei alten Schnappschüssen. */
+  joinedLastAt?: number;
   after?: AfterGameState;
   game: { session: SessionSnapshot; seatMembers: (string | null)[]; seatTokens?: (string | null)[]; seats: PublicSeat[]; lobbyIndex?: number[]; time: LobbySettings['time']; version: number; round: number; takeBack?: TakeBackState } | null;
   match?: { config: MatchRoomConfig; noShow: RoomReport | null; reported: boolean; series?: SeriesState };
@@ -800,6 +804,8 @@ export class Room {
   private rounds = 0;
   private createdAt: number;
   private lastActivity: number;
+  /** Wann zuletzt jemand Neues dazukam (sonst: wann der Tisch aufgemacht wurde). */
+  private joinedLastAt: number;
   /** Nur bei Turnierpartien. */
   private match: { config: MatchRoomConfig; noShow: RoomReport | null; reported: boolean; series?: SeriesState } | null = null;
   /** Mehrere Schritte der Spielleitung hintereinander (Zurücknehmen): erst am Ende eine Nachricht an alle. */
@@ -869,6 +875,7 @@ export class Room {
     this.lobby = { gameId: null, options: {}, time: 'relaxed', seats: [], isPublic };
     this.createdAt = deps.now();
     this.lastActivity = deps.now();
+    this.joinedLastAt = this.createdAt;
   }
 
   /** Kennzeichnet den Raum als Welt-Raum (#1669): Platz für bis zu `MAX_WORLD_MEMBERS`. Bleibt beim Speichern erhalten. */
@@ -1544,7 +1551,22 @@ export class Room {
 
   /** Ab wann der Raum gelöscht werden darf (bei Fernpartien 30 Tage statt 24 h). */
   expiresAt(): number {
-    return this.lastActivity + (this.isCorrespondence() ? CORRESPONDENCE_ROOM_TTL_MS : ROOM_TTL_MS);
+    const idle = this.lastActivity + (this.isCorrespondence() ? CORRESPONDENCE_ROOM_TTL_MS : ROOM_TTL_MS);
+    return this.isLonelyTable() ? Math.min(idle, this.joinedLastAt + LONELY_TABLE_TTL_MS) : idle;
+  }
+
+  /** Verwaister Tisch: seit einem Tag niemand dazugekommen und nie gespielt. Er verschwindet auch mit offener Verbindung. */
+  abandoned(): boolean {
+    return this.isLonelyTable() && this.deps.now() >= this.joinedLastAt + LONELY_TABLE_TTL_MS;
+  }
+
+  /**
+   * Ein Spieltisch, der noch auf die zweite Person wartet: höchstens ein Mitglied und noch keine Partie. Welten,
+   * Taverne, Dorf, Klassenräume und Turnierpartien sind keine Tische in diesem Sinn.
+   */
+  private isLonelyTable(): boolean {
+    if (this.phase !== 'lobby' || this.rounds > 0 || this.members.size > 1) return false;
+    return !(this.match || this.worldRoom || this.hub || this.tavern || this.dorf || this.klassendorf || this.klassenstadt);
   }
 
   get connectionCount(): number {
@@ -1659,6 +1681,7 @@ export class Room {
       rounds: this.rounds,
       createdAt: this.createdAt,
       lastActivity: this.lastActivity,
+      joinedLastAt: this.joinedLastAt,
       game: game
         ? { session: game.session.snapshot(), seatMembers: [...game.seatMembers], ...(game.seatTokens ? { seatTokens: [...game.seatTokens] } : {}), seats: game.seats, ...(game.lobbyIndex ? { lobbyIndex: game.lobbyIndex } : {}), time: game.time, version: this.gameVersion(), round: game.round, ...(game.takeBack ? { takeBack: structuredClone(game.takeBack) } : {}) }
         : null,
@@ -1724,6 +1747,7 @@ export class Room {
     room.rounds = snapshot.rounds;
     room.createdAt = snapshot.createdAt ?? snapshot.lastActivity;
     room.lastActivity = snapshot.lastActivity;
+    room.joinedLastAt = snapshot.joinedLastAt ?? room.createdAt;
     room.match = snapshot.match ?? null;
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
@@ -1875,6 +1899,7 @@ export class Room {
         return this.deps.close(connectionId);
       }
       const id = `m${this.nextMember++}`;
+      this.joinedLastAt = this.deps.now();
       member = {
         id,
         token: message.token,

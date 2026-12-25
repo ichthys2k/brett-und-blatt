@@ -37,6 +37,25 @@ export async function missingTournaments(known: readonly KnownTournament[]): Pro
   return missing;
 }
 
+/**
+ * Turniere, die der Server inzwischen gelöscht hat (verwaist nach einer Woche), ohne Zutun aus der Liste nehmen. Gefragt
+ * wird nur nach Einträgen, die älter als eine Woche sind, und höchstens so lange, bis `MAX_GONE` fehlen: Jeder Fehlgriff
+ * zählt bei der Bremse gegen Durchprobieren.
+ */
+export async function pruneGoneTournaments(known: readonly KnownTournament[], now = Date.now()): Promise<string[]> {
+  const gone: string[] = [];
+  for (const item of known) {
+    if (isOfflineCode(item.code) || now - (item.at ?? 0) < 7 * 24 * 60 * 60 * 1000) continue;
+    const exists = await tournamentExists(item.code);
+    if (exists === null) break;
+    if (!exists) gone.push(item.code);
+    if (gone.length >= MAX_GONE) break;
+  }
+  forgetTournaments(gone);
+  return gone;
+}
+const MAX_GONE = 5;
+
 /** Gemerkte Turniere aus der Liste dieses Geräts nehmen. */
 export function forgetTournaments(codes: readonly string[]): void {
   for (const code of codes) storage.forgetTournament(code);
