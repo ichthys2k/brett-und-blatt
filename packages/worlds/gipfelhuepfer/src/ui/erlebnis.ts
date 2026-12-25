@@ -4,6 +4,7 @@
  */
 import type { SoundName } from '@brett-und-blatt/ui';
 import { EffektVorrat, ruettle, type EffektPunkt } from '@brett-und-blatt/welt3d/effekte';
+import { announce } from '@brett-und-blatt/ui/announcer';
 
 export type SoundSink = (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
 
@@ -35,6 +36,7 @@ export class Erlebnis {
 
   checkpoint(at: EffektPunkt): void {
     this.sound?.('stein-heraus');
+    announce('rastplatz');
     this.vorrat.konfetti([at[0], at[1] + 1.6, at[2]], 34);
     ruettle('tipp');
   }
@@ -83,6 +85,7 @@ export class Erlebnis {
 
   fall(at: EffektPunkt, water: boolean): void {
     this.sound?.(water ? 'wasser-platschen' : 'leben-weg');
+    announce('abgestuerzt');
     if (water) this.vorrat.spritzer(at);
     else this.vorrat.staub(at, { staerke: 1.6 });
     ruettle('stoss');

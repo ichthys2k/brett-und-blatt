@@ -24,6 +24,7 @@ import { ladeKraft, type GolfApi, type GolfKlang, type GolfPhase, type GolfRueck
 import { GolfSchmuck } from './GolfSchmuck';
 import { GOLFER_ABSTAND, Golfer, golferWeg, type GolferLage } from './Golfer';
 import { schilderBauen } from './Parcours';
+import { announce } from '@brett-und-blatt/ui/announcer';
 
 const OHNE_DEKO: ParkDeko = { teile: [], lichter: [], ketten: [] };
 const SICHTWEITE = 130;
@@ -449,6 +450,7 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
             if (nass) vorrat.spritzer(wo);
             else vorrat.staub(wo, { farbe: 0x8cc06a });
             onSound?.(nass ? 'wasser-platschen' : 'kenney-hud-geht-nicht', { volume: 0.4 });
+            if (nass) announce('platsch');
             z.phase = 'aus';
             ball.weg = true;
             golfer.current = { art: 'aerger', ...daneben([wo[0], wo[1] + 0, wo[2]], f.yaw), kraft: 0, seit: jetzt };

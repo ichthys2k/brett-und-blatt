@@ -17,6 +17,7 @@ import { AugmentIcon, BondIcon, CoachArt, Coin, FigureArt, ItemIcon, Stars } fro
 import { COST_COLOR, SEAT_COLOR, SEAT_NAME } from './look';
 import { BondStrip, Ranking, Scout, SeatBadge, Standings } from './Panels';
 import { bondLines, reasons } from './report';
+import { announce } from '@brett-und-blatt/ui/announcer';
 import './styles.css';
 
 type Props = BoardProps<TafelrundeView, TafelrundeMove>;
@@ -841,6 +842,18 @@ function Fight({ view, legalMoves, onMove, seatNames, size }: Props & { size: { 
 
 // ---------------------------------------------------------------- Rahmen
 
+/** Was der Ansager zu den Ereignissen eines Zugs sagt (für den eigenen Platz). */
+function announceEvents(events: Props['events'], view: TafelrundeView): void {
+  if (view.seat === null) return;
+  for (const event of events) {
+    const mine = event.seat === view.seat;
+    if (event.type === 'fightStart') announce('kampf');
+    else if (event.type === 'fightEnd' && mine) announce(event.won ? 'rundeGewonnen' : 'rundeVerloren');
+    else if (event.type === 'eliminated' && mine && view.phase !== 'finished') announce('ausgeschieden');
+    else if (event.type === 'gameOver') announce(view.players[view.seat]!.place === 1 ? 'gewonnen' : 'verloren');
+  }
+}
+
 function Table(props: Props) {
   const { view, seatNames } = props;
   const [ref, size] = useElementSize<HTMLDivElement>();
@@ -849,6 +862,8 @@ function Table(props: Props) {
   const wide = size.width >= 820 && size.height >= 430;
   const out = view.seat !== null && view.players[view.seat]!.place !== null;
   const toggle = (seat: SeatId) => setScout((s) => (s === seat ? null : seat));
+  const { events } = props;
+  useEffect(() => announceEvents(events, view), [events]); // eslint-disable-line react-hooks/exhaustive-deps
   // Der Platz für die Rangfolge geht von der Höhe ab.
   const inner = { width: size.width - (wide && view.phase !== 'pick' ? 220 : 0), height: size.height - (wide || view.phase === 'pick' ? 0 : 52) };
   return (

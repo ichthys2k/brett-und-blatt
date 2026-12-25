@@ -14,6 +14,7 @@ import { ICON } from './icons';
 import { ArenaBook, OwnMotion } from './predict';
 import type { ArenaSettings } from './settings';
 import { canThrowAt, friendNear, nearestTarget } from './targets';
+import { announce, announceTimeLeft } from '@brett-und-blatt/ui/announcer';
 
 /*
  * Laufzeit einer Runde außerhalb von React: Rahmen entgegennehmen, Bühne füttern, Kamera, Zielen, Befehle und Klänge.
@@ -231,6 +232,7 @@ export class ArenaSession {
         this.sound('wasser-platschen', 0.9, 200);
         this.cancelAim();
         this.hooks.did('nass');
+        announce('klatschnass');
       }
       if (b.own.wet <= 0 && a.own.wet > 0) {
         this.sound('los-pfiff', 0.35, 400);
@@ -246,11 +248,13 @@ export class ArenaSession {
       if (old && old[4] !== 2 && h[4] === 2 && v) fx?.fx({ kind: 'float', x: v.x, z: v.z, text: 'Klatschnass!', color: '#9fe0ff' });
     }
     const left = Math.ceil(b.len - b.t);
+    if (!b.over) announceTimeLeft(Math.ceil(a.len - a.t), left);
     if (left <= 10 && left > 0 && left !== this.tickSecond && !b.over) {
       this.tickSecond = left;
       this.sound('countdown-tick', 0.4, 500);
     }
     if (b.over && !a.over) this.sound(b.over.winner === 0 ? 'unentschieden' : b.over.winner === b.team ? 'sieg' : 'niederlage', 0.7, 0);
+    if (b.over && !a.over) announce(b.over.winner === 0 ? 'unentschieden' : b.over.winner === b.team ? 'gewonnen' : 'verloren');
   }
 
   private news(row: readonly number[], f: ArenaFrame): void {
@@ -264,6 +268,9 @@ export class ArenaSession {
     // Für die eigene Figur steht es groß in der Mitte.
     if (kind === 'heldNass' && (row[3] === own || team !== f.team)) return;
     if (kind === 'stufe') return;
+    if (kind === 'schneemann') announce('schneemann');
+    else if (kind === 'tauwetter') announce('tauwetter');
+    else if (kind === 'teamfahneOffen') announce('fahneOffen');
     const ball = kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'kugelTrifft';
     const good = kind === 'kugelTrifft' ? team === f.team : kind === 'lager' || kind === 'teamfahneOffen' || kind === 'schneemann' ? team !== f.team : false;
     const at: readonly [number, number] | undefined = kind === 'schneemann' ? [map.snowmen[row[3] ?? 0]?.x ?? 0, map.snowmen[row[3] ?? 0]?.z ?? 0] : kind === 'teamfahneOffen' && (team === 1 || team === 2) ? map.flags[team - 1] : kind === 'kugelKommt' || kind === 'kugelLos' ? [0, 0] : undefined;

@@ -11,6 +11,7 @@ import { sound } from '../../lib/sound';
 import { ballsAt, type RumpelHit } from './kugelbahn';
 import type { RumpelUhr } from './RumpelHindernisse';
 import { RUMPEL_BALL_ROADS, RUMPEL_GOAL_X, RUMPEL_GOAL_Y, RUMPEL_HALF_WIDTH, RUMPEL_WATER_Y, roundAt, surfaceAt } from './rumpelCourse';
+import { announce } from '@brett-und-blatt/ui/announcer';
 
 /** Rollen der Kugeln: Dauerklang, lauter je näher die nächste ist. */
 const ROLL_LOOP = 'sg-schlitten-fahrt';
@@ -45,6 +46,7 @@ export class RumpelEffekte {
     this.vorrat.spritzer([x, RUMPEL_WATER_Y + 0.2, z]);
     this.vorrat.spritzer([x, RUMPEL_WATER_Y + 0.2, z], 0xffffff);
     sound.play('wasser-platschen');
+    announce('platsch');
     ruettle('stoss');
   }
 
@@ -52,6 +54,7 @@ export class RumpelEffekte {
     const y = surfaceAt(x) ?? 0;
     for (const side of [-1, 1]) this.vorrat.konfetti([x, y + 1.5, side * (RUMPEL_HALF_WIDTH - 0.5)], 24);
     ruettle('tipp');
+    announce('rastplatz');
   }
 
   ziel(): void {
@@ -81,6 +84,7 @@ export function RumpelErlebnis({ effekte, clock, poseRef, vr }: { effekte: Rumpe
     const sec = info.phase === 'countdown' ? Math.ceil(info.remainingMs / 1000) : 0;
     if (sec !== m.sekunde) {
       if (sec > 0 && sec <= 3) sound.play('countdown-tick');
+      if (sec === 3) announce('countdown');
       m.sekunde = sec;
     }
     if (info.phase !== m.phase) {

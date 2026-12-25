@@ -172,6 +172,7 @@ import { Kulisse, waterLevel } from './Kulisse';
 import { Kurskarte } from './Kurskarte';
 import { Fahnen, Feder, FesteStrecke, KachelQuader, Kugeln, ObstacleProxy, Rad, Schaukel, SternBild, Ziel } from './Strecke';
 import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
+import { announce } from '@brett-und-blatt/ui/announcer';
 import './gipfelhuepfer.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -1885,6 +1886,8 @@ export function GipfelStage({
       // Den Zielklang spielt die Ergebniskarte (`ResultCard`: Ziel- bzw. Bestzeit-Jingle über die HUD-Klangsenke).
       onGameEvent?.('goal');
       erlebnis.goal(course.goalPos);
+      const geist = runCtl.current.ghostOn ? runCtl.current.ghostMs : null;
+      announce(geist !== null && durationMs < geist ? 'geist' : 'imZiel');
       finishesRef.current = [
         ...finishesRef.current.filter((f) => f.by !== actor),
         { by: actor, timeMs: durationMs, stars },
