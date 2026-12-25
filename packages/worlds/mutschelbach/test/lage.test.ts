@@ -9,6 +9,7 @@ import { SAVANNE } from '../src/biome/savanne';
 import { WUESTE } from '../src/biome/wueste';
 import { HEIM_R } from '../src/kranz';
 import { LAGEN, rectWelt, toLokal, toWelt, type LandId } from '../src/lage';
+import { landColliders } from '../src/lande';
 import { buildRelief } from '../src/relief';
 import { urwaldWegDistance } from '../src/regenwald';
 import { seedNumber } from '../src/rng';
@@ -98,6 +99,16 @@ describe('Lage der Länder', () => {
       const [x, z] = mitte(id);
       expect(x * dx + z * dz, id).toBeGreaterThan(HEIM_R);
       expect(Math.abs(x * dz - z * dx), id).toBeLessThan(x * dx + z * dz);
+    }
+  });
+});
+
+describe('Brücken der Länder', () => {
+  it('liegen außerhalb der Reichweite des Welt-Editors (1400 m), dort kann nichts gebaut sein', () => {
+    // Sie sind fest und weichen keinem Bau; deshalb dürfen sie nicht in den Baubereich rücken.
+    for (const c of landColliders()) {
+      if (c.kind !== 'cuboid') continue;
+      expect(Math.hypot(c.position[0], c.position[2])).toBeGreaterThan(1400);
     }
   });
 });

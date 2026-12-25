@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BRETT, PFOSTEN, holeSpielWelt, pfostenBei, wegZiele, zeigtAuf } from '../src';
+import { Kollision } from '../src/kollision';
+import { freierStand } from '../src/wegweiser';
 
 const welt = holeSpielWelt();
 
@@ -36,6 +38,18 @@ describe('Wegweiser', () => {
   it('bleibt unter dem Dreiecksbudget der VR', () => {
     const dreiecke = welt.wegweiser!.reduce((n, s) => n + (s.pfeil ? 6 : 2), 0);
     expect(dreiecke).toBeLessThanOrEqual(1000);
+  });
+});
+
+describe('Wegweiser und Bauten', () => {
+  it('weicht einem Bau am Wunschort aus, statt darin zu stehen', () => {
+    for (const p of PFOSTEN) {
+      const vorher = freierStand(welt, p)!;
+      // Ein Haus von 4 × 4 m genau auf dem bisherigen Stand.
+      const bau = { x0: vorher[0] - 2, z0: vorher[1] - 2, x1: vorher[0] + 2, z1: vorher[1] + 2, from: 'bau' };
+      const stand = freierStand({ teile: welt.teile, kollision: new Kollision([...welt.blocker, bau]) }, p);
+      if (stand) expect(stand[0] > bau.x0 - 1 && stand[0] < bau.x1 + 1 && stand[1] > bau.z0 - 1 && stand[1] < bau.z1 + 1, p.id).toBe(false);
+    }
   });
 });
 
