@@ -118,3 +118,24 @@ describe('Turnier beenden', () => {
     expect(t.view(LEADER).matches.find((m) => m.id === b!.id)?.outcome).toBeNull();
   });
 });
+
+describe('Turnier beenden im Bundesliga-Modus ohne Turnierabend', () => {
+  it('zählt alle gespielten Partien, auch wenn kein Spieltag vollständig ist', () => {
+    const clock = { now: 1_000_000 };
+    const t = Tournament.create('ABCD2345', 'seed-1', { name: 'Familie', gameId: 'chess', format: 'league', time: 'relaxed', days: 7, thirdPlace: false }, { token: LEADER, name: 'Leitung' }, { now: () => clock.now, randomClaim: () => 'NEUCODE1' });
+    for (let i = 0; i < 6; i++) expect(t.join(token(i), `Spieler${i}`, '🦊')).toBeNull();
+    expect(t.start(LEADER)).toBeNull();
+    // Freie Reihenfolge: eine Partie vom letzten und eine vom dritten Spieltag.
+    for (const m of [stageMatches(t, 4)[0]!, stageMatches(t, 2)[0]!]) {
+      const [a, b] = m.slots.map((slot) => Number(slot.player!.slice(1)) - 1);
+      expect(t.ready(token(a!), m.id, true)).toBeNull();
+      expect(t.ready(token(b!), m.id, true)).toBeNull();
+      finish(t, m);
+    }
+    expect(t.endTournament(LEADER)).toBeNull();
+    const view = t.view(LEADER);
+    expect(view.ended).toMatchObject({ byLeader: true, all: true });
+    expect(view.table.reduce((sum, row) => sum + row.played, 0)).toBe(4);
+    expect(view.table.reduce((sum, row) => sum + row.wins, 0)).toBe(2);
+  });
+});
