@@ -282,6 +282,8 @@ export function worldEventAllowed(
   }
   // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
+  // Feldflur (Etappe 2): je Beet eine kleine Zahl aus Stufe und Farbe, sonst keine Felder; der Absender muss stimmen.
+  if (e.type === 'feld') return e.by === senderId && Object.keys(e).length === 3 && Array.isArray(e.b) && e.b.length <= 4 && e.b.every((c) => Number.isInteger(c) && (c as number) >= 0 && (c as number) < 20);
   // Werkzeug in der Hand: nur eine kurze Kennung wie `axt-stein` oder leer, sonst keine Felder; der Absender muss stimmen.
   if (e.type === 'hand') return e.by === senderId && typeof e.i === 'string' && /^([a-z]{1,16}-[a-z]{1,8})?$/.test(e.i) && Object.keys(e).length === 3;
   // Schnellsätze (#1867): nur die Nummer eines Satzes aus der festen Liste, an alle in der Nähe, nie gerichtet.
@@ -3752,6 +3754,8 @@ export class Room {
       if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
       // Tiefe Welt (#2230): Wer sie nicht kennt, würde an falschen Stellen bauen oder sie zurücksetzen.
       if (this.worldGen === 3 && worldEventOutdated(message.payload)) return;
+      // Felder der anderen sieht man nur in geschlossenen Runden.
+      if (this.lobby.isPublic && /"type":"feld"/.test(message.payload)) return;
       // „Ruhe bitte“ (Klassendorf D5 #1906): Schnellsätze, Emotes und Gesten der anderen entfallen, nur die Leitung bleibt hörbar.
       if (this.quiet && !this.quietExempt(member) && (/"type":"(phrase|emote)"/.test(message.payload) || socialKindOf(message.payload))) return;
       if (message.payload.includes('"push"') && /"t":"push"/.test(message.payload)) {

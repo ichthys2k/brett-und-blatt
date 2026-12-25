@@ -97,3 +97,59 @@ export interface FeldflurBindung {
   wasser: number;
   hofOeffnen: () => void;
 }
+
+/*
+ * Farmen der anderen (Etappe 2): nur in geschlossenen Runden (privater Raum, Klassenstadt), nur flüchtig über die
+ * Welt-Ereignisse. Übertragen werden je Beet Wuchsstufe und Fruchtfarbe als kleine Zahl, sonst nichts.
+ */
+
+/** Feste Fruchtfarben; übertragen wird die Stelle in der Liste. */
+export const FRUCHT_FARBEN = ['#e8c33a', '#ffd34d', '#9fe0b0', '#d9453a', '#ee8a2a'] as const;
+export const FELD_BEETE_MAX = 4;
+
+export type FeldEreignis = { type: 'feld'; by: string; b: number[] };
+
+/** Je Beet `stufe + 4 × Farbe`. */
+export const feldCodes = (beete: readonly Pick<FeldBeet, 'stufe' | 'farbe'>[]): number[] =>
+  beete.slice(0, FELD_BEETE_MAX).map((b) => b.stufe + 4 * (b.stufe ? Math.max(0, FRUCHT_FARBEN.indexOf(b.farbe as (typeof FRUCHT_FARBEN)[number])) : 0));
+
+export const beeteAusCodes = (codes: readonly number[]): { stufe: FeldBeet['stufe']; farbe: string }[] =>
+  codes.map((c) => ({ stufe: (c % 4) as FeldBeet['stufe'], farbe: FRUCHT_FARBEN[Math.floor(c / 4)] ?? FRUCHT_FARBEN[0] }));
+
+export function istFeldEreignis(ev: unknown): ev is FeldEreignis {
+  const e = ev as Partial<FeldEreignis> | null;
+  return !!e && e.type === 'feld' && typeof e.by === 'string' && Array.isArray(e.b) && e.b.length <= FELD_BEETE_MAX && e.b.every((c) => Number.isInteger(c) && c >= 0 && c < 4 * FRUCHT_FARBEN.length);
+}
+
+export interface Nachbarfeld {
+  id: string;
+  name: string;
+  parzelle: Parzelle;
+  codes: readonly number[];
+}
+
+/**
+ * Wem gehört welche Parzelle? Alle in der Runde bekommen sie in der Reihenfolge der Mitgliederliste, so rechnet jedes
+ * Gerät dasselbe aus. Außerhalb geschlossener Runden (`mitglieder` leer) ist die erste die eigene.
+ */
+export function parzellenVerteilung(frei: readonly Parzelle[], mitglieder: readonly string[], ich: string | null): { eigene: Parzelle | null; von: ReadonlyMap<string, Parzelle> } {
+  const von = new Map<string, Parzelle>();
+  mitglieder.forEach((id, i) => {
+    const p = frei[i];
+    if (p) von.set(id, p);
+  });
+  return { eigene: (ich !== null && mitglieder.length > 0 ? von.get(ich) : frei[0]) ?? null, von };
+}
+
+/** Steht man an einem Beet oder Schild eines Nachbarfelds? Liefert dessen Besitzer. */
+export const nachbarNah = (nachbarn: readonly Nachbarfeld[], x: number, z: number): string | null =>
+  nachbarn.find((n) => Math.abs(x - n.parzelle.x) < FELDFLUR.breite / 2 && Math.abs(z - n.parzelle.z) < FELDFLUR.tiefe / 2 && feldNah(n.parzelle, n.codes.length, x, z) !== null)?.id ?? null;
+
+/** Ein Satz über ein fremdes Feld. */
+export function feldSatz(codes: readonly number[]): string {
+  const stufen = codes.map((c) => c % 4);
+  const reif = stufen.filter((s) => s === 3).length;
+  const waechst = stufen.filter((s) => s === 1 || s === 2).length;
+  if (!reif && !waechst) return 'Hier ist noch nichts gesät.';
+  return [reif ? `${reif} ${reif === 1 ? 'Beet ist' : 'Beete sind'} reif` : '', waechst ? `${waechst} ${waechst === 1 ? 'wächst' : 'wachsen'}` : ''].filter(Boolean).join(', ') + '.';
+}
