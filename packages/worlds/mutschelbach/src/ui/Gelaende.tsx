@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
+import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { KACHEL, baueKachel, kachelStufe, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
@@ -40,7 +41,8 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
   const gruppe = useRef<Group>(null);
   const kacheln = useRef(new Map<string, Eintrag>());
   const seed = useMemo(() => seedNumber(WELT_SEED), []);
-  const material = useMemo(() => gelaendeStoff(detail), [detail]);
+  const fein = !useSchlichterBoden();
+  const material = useMemo(() => gelaendeStoff(detail, fein), [detail, fein]);
   const pruefAb = useRef(0);
   const warteschlange = useRef<{ cx: number; cz: number; stufe: Stufe; dist: number }[]>([]);
 
