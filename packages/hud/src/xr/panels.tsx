@@ -7,6 +7,7 @@ import type { XrKnocker } from '../knocks';
 import type { HudPanel3D as HudPanel3DSpec } from '../light/layout';
 import type { FeedLine, GoalLine, StatusBar } from '../Widgets';
 import { HudPanel3D } from './HudPanel3D';
+import { useXrImages } from './images';
 import { XR_COLORS, fitText, font, roundRect, type Region } from './surface';
 
 export interface XrInfo {
@@ -113,8 +114,10 @@ export interface XrTile {
   label: string;
   /** Anzahl am Feld (Beutel). */
   count?: number | null;
-  /** Farbfeld des Gegenstands. */
+  /** Farbfeld des Gegenstands (solange kein Bild da ist). */
   color?: string | null;
+  /** Bild des Gegenstands (Bildadresse); geht dem Farbfeld vor. */
+  image?: string | null;
   disabled?: boolean;
   /** Gewählt (Rahmen). */
   active?: boolean;
@@ -174,7 +177,8 @@ export function WindowPanel3D({
   const lines = hint ? hintLines(hint, width - gap * 2, panel.slotSize * 0.3) : 0;
   const head = panel.slotSize * (hint ? 1.7 + (lines - 1) * 0.4 : 1);
   const height = head + rows * slot + (rows + 1) * gap + foot;
-  const version = JSON.stringify([title, hint, tiles]);
+  const images = useXrImages(tiles.map((t) => t.image));
+  const version = JSON.stringify([title, hint, tiles, images.loaded]);
   return (
     <HudPanel3D
       panel={panel}
@@ -211,17 +215,20 @@ export function WindowPanel3D({
           ctx.lineWidth = Math.max(2, s * (t.active ? 0.07 : 0.03));
           ctx.strokeStyle = t.active ? XR_COLORS.selected : hot ? XR_COLORS.text : XR_COLORS.border;
           ctx.stroke();
-          if (t.color) {
+          const image = images.get(t.image);
+          const pictured = Boolean(image || t.color);
+          ctx.globalAlpha = t.disabled ? 0.55 : 1;
+          if (image) ctx.drawImage(image, x + s * 0.23, y + s * 0.05, s * 0.54, s * 0.54);
+          else if (t.color) {
             ctx.fillStyle = t.color;
             roundRect(ctx, x + s * 0.3, y + s * 0.14, s * 0.4, s * 0.4, s * 0.06);
             ctx.fill();
           }
-          ctx.globalAlpha = t.disabled ? 0.55 : 1;
           ctx.fillStyle = t.disabled ? XR_COLORS.disabledText : XR_COLORS.text;
           ctx.textAlign = 'center';
           ctx.font = font(s * 0.18, true);
-          const parts = wrapText((l) => ctx.measureText(l).width, t.label, s * 0.92, t.color ? 1 : 3);
-          parts.forEach((l, n) => drawFitted(ctx, l, x + s / 2, t.color ? y + s * 0.7 : y + s * (0.45 + (n - (parts.length - 1) / 2) * 0.21), s * 0.92, s * 0.18, true));
+          const parts = wrapText((l) => ctx.measureText(l).width, t.label, s * 0.92, pictured ? 1 : 3);
+          parts.forEach((l, n) => drawFitted(ctx, l, x + s / 2, pictured ? y + s * 0.7 : y + s * (0.45 + (n - (parts.length - 1) / 2) * 0.21), s * 0.92, s * 0.18, true));
           if (t.count !== undefined && t.count !== null) {
             ctx.font = font(s * 0.16);
             ctx.fillStyle = XR_COLORS.muted;
