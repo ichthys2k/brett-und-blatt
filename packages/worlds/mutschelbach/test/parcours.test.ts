@@ -18,6 +18,8 @@ import {
   parcoursTreffer,
   type Lauf,
 } from '../src/parcours';
+import { aufbautenColliders, dachColliders, dingColliders } from '../src/festigkeit';
+import { holeSpielWelt } from '../src/welt';
 import { parcoursTeile } from '../src/parcoursKenney';
 
 const DT = 1 / 60;
@@ -27,10 +29,14 @@ beforeAll(async () => {
   sim.dispose();
 });
 
+// Die festen Dächer, Säulen und Dinge der Stadt stehen mit in der Bahn.
+const welt = holeSpielWelt();
+const STADT = [...dachColliders(welt.teile), ...dingColliders(welt.teile, welt.blocker), ...aufbautenColliders(welt)];
+
 async function neueSim(spawn: [number, number, number]) {
   return WorldPhysicsSimulation.create({
     spawn,
-    colliders: [{ kind: 'cuboid', id: 'boden', position: [33, -1, -33], half: [60, 1, 60] }, ...parcoursColliders()],
+    colliders: [{ kind: 'cuboid', id: 'boden', position: [33, -1, -33], half: [60, 1, 60] }, ...STADT, ...parcoursColliders()],
     platforms: PLATTFORMEN,
     sensors: SENSOREN,
     character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
