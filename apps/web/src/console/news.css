@@ -1,0 +1,70 @@
+/* „Was ist neu?“ und der Punkt „Neu“. */
+:root[data-shell='console'] .kns-news-card {
+  display: grid;
+  gap: var(--kns-gap);
+  padding: calc(3 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  overflow-wrap: anywhere;
+}
+:root[data-shell='console'] .kns-news-card h3 {
+  margin: 0;
+  font-size: var(--kns-text-l);
+}
+:root[data-shell='console'] .kns-news-card p,
+:root[data-shell='console'] .kns-news-card ul {
+  margin: 0;
+}
+:root[data-shell='console'] .kns-news-card ul {
+  padding-inline-start: 1.2em;
+  list-style: disc;
+}
+:root[data-shell='console'] .kns-news-card li a {
+  display: inline-block;
+  min-height: var(--kns-target);
+  align-content: center;
+  color: inherit;
+}
+:root[data-shell='console'] .kns-news-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kns-gap);
+}
+:root[data-shell='console'] .kns-news-task p {
+  flex: 1 1 14em;
+}
+:root[data-shell='console'] .kns-news-note {
+  font-size: var(--kns-text-s);
+}
+:root[data-shell='console'] .kns-news-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--kns-gap);
+  min-height: var(--kns-target);
+  margin-block-end: var(--kns-gap);
+  padding-inline: calc(3 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  text-decoration: none;
+}
+:root[data-shell='console'] .kns-news-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-weight: 700;
+}
+:root[data-shell='console'] .kns-news-dot::before {
+  content: '';
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  background: #e5484d;
+}
