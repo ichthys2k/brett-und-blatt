@@ -1,3 +1,4 @@
+import type { GameInfo } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanPersonName } from './names';
 import { PARTY_KEY_PATTERN } from './party';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
@@ -45,6 +46,12 @@ export interface SeekGame {
   min: number;
   max: number;
 }
+
+/**
+ * Darf ein Spiel aufs Brett? Es braucht mindestens zwei Plätze; Spiele mit Freitext (`GameInfo.freeText`, auch in der Fassung „Mit Fragen“)
+ * gibt es nur an privaten Tischen, eine Gruppe vom Brett spielt unter Fremden (docs/jugendschutz.md).
+ */
+export const boardEligible = (info: Pick<GameInfo, 'players' | 'freeText'>): boolean => info.players.max >= 2 && !info.freeText;
 
 export interface SeekDeps {
   now(): number;
@@ -178,12 +185,26 @@ export class SeekingBoard {
 
   constructor(private readonly deps: SeekDeps, saved?: SeekSaved) {
     if (saved) {
-      this.notes = saved.notes;
+      this.notes = saved.notes.filter((note) => this.settleGames(note));
       this.nextId = saved.nextId;
       // Alte Speicherstände tragen Namen ohne Zettel (SRV-C-2): nur behalten, wer noch vorkommt.
       this.names = saved.names ?? {};
       this.pruneNames();
     }
+  }
+
+  /**
+   * Zettel aus älteren Ständen: Spiele, die es am Brett nicht (mehr) gibt, fallen samt Zustimmungen und Vorschlag weg. false, wenn dem
+   * Zettel damit kein Spiel bleibt.
+   */
+  private settleGames(note: Note): boolean {
+    if (note.room !== undefined || note.party !== undefined) return true;
+    const known = (id: string) => id === SEEK_ANY || this.deps.game(id) !== undefined;
+    if (note.games.every(known) && (!note.proposal || known(note.proposal.gameId))) return true;
+    note.games = note.games.filter(known);
+    note.votes = Object.fromEntries(Object.entries(note.votes).filter(([id]) => known(id)));
+    if (note.proposal && !known(note.proposal.gameId)) note.proposal = null;
+    return note.games.length > 0;
   }
 
   get size(): number {

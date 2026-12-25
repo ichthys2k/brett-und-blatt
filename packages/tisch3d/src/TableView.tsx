@@ -15,7 +15,7 @@ import { computeFigureScale, FigureModel } from './figures/FigureModel';
 import { PetPiece, PieceWalkContext, type PieceWalkState } from './figures/PetPiece';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import { mergeStaticMeshes } from './merge';
-import { FinishedBoard, TurnedPiece } from './boards';
+import { FinishedBoard, FinishedRack, TurnedPiece } from './boards';
 import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, samplePieceMotion, type PieceMotionStyle } from './motion';
 import { SignMesh, TileMesh, benchSlot, LastMark } from './tiles';
@@ -410,10 +410,42 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
     }
   })();
 
-  if (look.turned && (look.shape === 'stone' || look.shape === 'peg')) {
-    const wood = look.shape === 'stone' && (look.color === 'light' || look.color === 'dark') ? look.color : null;
-    // `size` eines Steins ist sein Halbmesser-Maß (0,43 des Feldes), die Scheibe braucht den Durchmesser.
-    return <TurnedPiece profile={look.shape === 'peg' ? 'pawn' : 'disc'} color={color} wood={wood} size={look.shape === 'stone' ? size * 1.9 : size} glow={glow || win} seed={seed} />;
+  if (look.turned) {
+    const wood = look.turned === 'wood' && (look.color === 'light' || look.color === 'dark') ? look.color : null;
+    const common = { color, wood, glow: glow || win, seed };
+    if (look.turned === 'lens') return <TurnedPiece {...common} profile="lens" radius={size * 1.08} />;
+    switch (look.shape) {
+      case 'peg':
+        return <TurnedPiece {...common} profile="pawn" radius={(size / 0.03) * 0.0117} />;
+      case 'marble':
+        return <TurnedPiece {...common} profile="ball" radius={size * 0.36} />;
+      case 'disc':
+        return <TurnedPiece {...common} profile="disc" radius={size * 0.42} upright />;
+      case 'checker':
+        return (
+          <group>
+            <TurnedPiece {...common} profile="disc" radius={size * 0.41} />
+            {look.crowned && (
+              <group position={[0, size * 0.23, 0]}>
+                <TurnedPiece {...common} profile="disc" radius={size * 0.36} />
+                <mesh position={[0, size * 0.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                  <torusGeometry args={[size * 0.19, size * 0.035, 8, 32]} />
+                  <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+                </mesh>
+              </group>
+            )}
+            {look.rim && (
+              <mesh position={[0, size * (look.crowned ? 0.45 : 0.22), 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[size * 0.33, size * 0.022, 8, 40]} />
+                <meshStandardMaterial color={RIM} roughness={0.35} metalness={0.3} />
+              </mesh>
+            )}
+          </group>
+        );
+      default:
+        // Flacher Stein: `size` ist hier das Halbmesser-Maß der Zone (0,43 des Felds bzw. 18 mm).
+        return <TurnedPiece {...common} profile="disc" radius={size * 0.82} />;
+    }
   }
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
   const rim = (top: number, radius: number) =>
@@ -574,7 +606,7 @@ function HoverMark({ position, area }: { position: Vec3; area: HitArea }) {
   );
 }
 
-function Target({ position, size, onPress, label, hover, onPoint, area, strong = false, color = GOLD }: { position: Vec3; size: number; onPress: () => void; label?: string; hover?: () => void; onPoint?: (on: boolean) => void; area?: HitArea; strong?: boolean; color?: string }) {
+function Target({ position, size, onPress, label, hover, onPoint, area, strong = false, faint = false, color = GOLD }: { position: Vec3; size: number; onPress: () => void; label?: string; hover?: () => void; onPoint?: (on: boolean) => void; area?: HitArea; strong?: boolean; faint?: boolean; color?: string }) {
   const [on, setOn] = useState(false);
   return (
     <group
@@ -599,7 +631,7 @@ function Target({ position, size, onPress, label, hover, onPoint, area, strong =
     >
       <mesh>
         <circleGeometry args={[size, 32]} />
-        <meshBasicMaterial color={color} transparent opacity={strong ? (on ? 0.95 : 0.6) : on ? 0.85 : 0.45} toneMapped={false} />
+        <meshBasicMaterial color={color} transparent opacity={on ? (strong ? 0.95 : 0.85) : faint ? 0.14 : strong ? 0.6 : 0.45} toneMapped={false} />
       </mesh>
       {/* Größere, unsichtbare Trefferfläche für kleine Ziele (#585) */}
       {area && <mesh visible={false}>{'cell' in area ? <planeGeometry args={[area.cell, area.cell]} /> : <circleGeometry args={[area.radius, 24]} />}</mesh>}
@@ -704,6 +736,13 @@ function HexSpots({ zone }: { zone: Extract<Zone, { kind: 'points' }> }) {
 }
 
 function ZoneFrame({ zone }: { zone: Zone }) {
+  if (zone.kind === 'grid' && zone.finish && zone.plate[0] > 0) {
+    return (
+      <group position={[zone.at?.[0] ?? 0, 0, zone.at?.[1] ?? 0]}>
+        <FinishedBoard zone={zone} />
+      </group>
+    );
+  }
   if (zone.kind === 'grid') {
     const lines: ReactNode[] = [];
     const color = zone.lineColor ?? LINE;
@@ -814,6 +853,13 @@ function ZoneFrame({ zone }: { zone: Zone }) {
             </mesh>
           );
         })}
+      </group>
+    );
+  }
+  if (zone.kind === 'rack' && zone.finish) {
+    return (
+      <group position={[0, 0, RACK_Z]}>
+        <FinishedRack zone={zone} />
       </group>
     );
   }
@@ -1649,7 +1695,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
           const p = arenaSlot(zone, s.at, spec);
           return <Target key={spotKey(s)} position={[p[0], p[1] + 0.002, p[2]]} size={0.03} onPress={() => tap(s)} label={label} hover={host.hover} />;
         }
-        if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} />;
+        if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} faint={!!zone.finish && lit.length > 30} />;
         if (zone.kind === 'points') {
           const [x, , z] = spotPosition(zone, s.at);
           return <Target key={spotKey(s)} position={[x, 0.019, z]} size={host.screenPointer ? Math.min(0.018, (spacings.get(zone.id) ?? 0.06) * 0.49) : 0.018} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} strong color={zone.spots?.[s.at]?.hex ? HEX_TARGET : undefined} />;

@@ -54,6 +54,12 @@ export const DEFAULT_PANELS: readonly HudPanel3D[] = [
   { widget: 'selection', mount: 'diorama-edge', distance: 0.85, below: 24, side: -30, slotSize: 0.045, view: 'diorama', trigger: 'always', tilt: 35 },
 ];
 
+/**
+ * Tafel „Jemand klopft an“ (#2467): kein Baustein der `HudSpec`, sondern von `XrHud` in jeder Welt gezeigt, solange die
+ * Raumleitung noch nicht geantwortet hat. Links vom Behälterfenster, mit dem Strahl zu bedienen.
+ */
+export const XR_KNOCK_PANEL: HudPanel3D = { widget: 'feed', mount: 'body', distance: 1.2, below: 20, side: -30, slotSize: 0.075, gap: 0.02, trigger: 'always' };
+
 const key = (p: HudPanel3D) => `${p.widget}|${p.mount}`;
 
 /** Wirksame Tafeln einer Ansicht: Grundaufstellung, ersetzt durch die Abweichungen der Welt (gleicher Baustein und gleiche Befestigung). */

@@ -307,6 +307,8 @@ export function isValidSharedState(spec: Pick<HudSpec, 'containers' | 'items'>, 
 export interface PendingIntent {
   msg: PeerIntent;
   sentAt: number;
+  /** Die Raumleitung hat ihn einmal als zu schnell abgelehnt (noch nicht angewendet). */
+  busy?: boolean;
 }
 
 /** Sicht eines Gasts: bestätigter Stand der Raumleitung plus eigene offene Umschläge (für die Vorhersage). */
@@ -406,10 +408,12 @@ export function receiveShared(client: SharedClient, sync: SharedSync, me: string
     }
     if (p.msg.env.seq <= seen && !ack) {
       // Gesehen, aber der Bescheid ist überschrieben (spätere Nummer): Wirkung steckt schon im Stand, nichts zurück.
+      // War er zuvor zu schnell, hat ihn ein späterer Zug überholt: Er wirkt nie mehr, das Mitgebrachte kommt zurück.
+      if (p.busy) acks.push({ by: me, seq: p.msg.env.seq, ok: false, reason: 'busy', give: (p.msg.carry ?? []).map((c) => cloneStack(c)) });
       continue;
     }
     // Zu schnell abgelehnt: gilt als nicht gesehen und geht beim nächsten `resendShared` erneut hinaus.
-    pending.push(ack?.reason === 'busy' ? { ...p, sentAt: 0 } : p);
+    pending.push(ack?.reason === 'busy' ? { ...p, sentAt: 0, busy: true } : p);
   }
   return { client: { ...client, confirmed: sync.state, pending, seq: Math.max(client.seq, seen) }, acks };
 }

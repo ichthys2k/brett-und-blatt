@@ -1,4 +1,4 @@
-import { baseGameId, isQuizHullId, needsPrivateTable, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId, ownWordsCount, ruleBadges } from '@brett-und-blatt/engine';
+import { baseGameId, needsPrivateTable, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId, ownWordsCount, ruleBadges } from '@brett-und-blatt/engine';
 import { MAX_SEATS, type RoomMessage } from '@brett-und-blatt/online';
 import {
   KnsActionRow,
@@ -91,9 +91,9 @@ export function ConsoleLobby({
     onInviteShown?.();
   }, [inviteOpen, onInviteShown]);
   const crest = game ? tileArtUrl(look, game.info.id) : undefined;
-  // Eigene Texte, getippte Antworten und eigener Lernstoff gehen nur an privaten Tischen; der Server sagt, ob das hier so ist.
+  // Eigene Texte, getippte Antworten und eigener Lernstoff gehen nur an privaten Tischen (mitgelieferter Stoff überall); der Server sagt, ob das hier so ist.
   const noOwnTexts = room.noOwnTexts;
-  const needsPrivate = game !== null && game !== undefined && (needsPrivateTable(game.module, lobby.options) || Boolean(l.checksum));
+  const needsPrivate = game !== null && game !== undefined && (needsPrivateTable(game.module, lobby.options, room.officialLearn) || Boolean(l.checksum));
   const gameChoices = noOwnTexts === 'always' ? onlineGames.filter((info) => !info.freeText && !info.hostSeat) : onlineGames;
   const choiceMeta = (info: (typeof onlineGames)[number]) => (lobby.isPublic && (info.freeText || info.hostSeat) ? `${playerCountText(info)} · nur privat` : playerCountText(info));
   const seatRange = game ? { min: game.info.players.min, max: Math.min(game.info.players.max, MAX_SEATS) } : null;
@@ -218,7 +218,7 @@ export function ConsoleLobby({
 
         {game && (visibleOptions.length > 0 || isHost) && (
           <KnsSection title={t('setup.rules')}>
-            {isHost && lobby.gameId && (!noOwnTexts || isQuizHullId(lobby.gameId)) && <QuizToggle gameId={lobby.gameId} onSwitch={(gameId) => send({ type: 'setGame', gameId })} />}
+            {isHost && lobby.gameId && <QuizToggle gameId={lobby.gameId} onSwitch={(gameId) => send({ type: 'setGame', gameId })} />}
             {isHost && <RulePackRow module={game.module} options={lobby.options} onApply={(changes) => Object.entries(changes).forEach(([id, value]) => send({ type: 'setOption', id, value }))} />}
             <RuleBadges badges={ruleBadges(game.module, lobby.options)} />
             {visibleOptions.map((spec) => {

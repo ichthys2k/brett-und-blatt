@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { CanvasTexture, Group, PerspectiveCamera, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { entfernung, type Marke } from '../karte/ansicht';
 import { nebenweltAn } from '../nebenwelt/index';
+import { fussweg } from '../fuehrung';
+import type { Welt } from '../welt';
 
 /*
  * Das selbst gewählte Ziel als Marke über der Welt (Etappe 2 des Wegweiser-Plans): Flagge mit Entfernung, nie verdeckt.
@@ -75,13 +77,14 @@ function malePfeil(canvas: HTMLCanvasElement): void {
 }
 
 export interface ZielMarkeProps {
+  welt: Welt;
   marke: Marke | null;
   figur: RefObject<{ pos: readonly [number, number, number] | [number, number, number] }>;
   hoehe: (x: number, z: number) => number;
   onDa: (name: string) => void;
 }
 
-export function ZielMarke({ marke, figur, hoehe, onDa }: ZielMarkeProps) {
+export function ZielMarke({ welt, marke, figur, hoehe, onDa }: ZielMarkeProps) {
   const gl = useThree((s) => s.gl);
   const teile = useMemo(() => {
     const zeichen = flaeche(160, 144);
@@ -112,6 +115,7 @@ export function ZielMarke({ marke, figur, hoehe, onDa }: ZielMarkeProps) {
 
   const text = useRef('');
   const gemeldet = useRef<Marke | null>(null);
+  const gemessen = useRef<{ marke: Marke | null; zeit: number; m: number }>({ marke: null, zeit: 0, m: 0 });
   const v = useMemo(() => ({ ziel: new Vector3(), kamera: new Vector3(), sicht: new Vector3(), ort: new Vector3() }), []);
 
   useFrame((state) => {
@@ -131,7 +135,11 @@ export function ZielMarke({ marke, figur, hoehe, onDa }: ZielMarkeProps) {
       return;
     }
     teile.group.visible = true;
-    const schrift = entfernung(weit);
+    // Die Zahl ist der Fußweg wie auf den Wegweisern.
+    // Ausmessen kostet etwas: zweimal je Sekunde reicht.
+    const jetzt = state.clock.elapsedTime;
+    if (gemessen.current.marke !== marke || jetzt - gemessen.current.zeit > 0.5) gemessen.current = { marke, zeit: jetzt, m: fussweg(welt, [pos[0], pos[2]], [marke.x, marke.z]) };
+    const schrift = entfernung(gemessen.current.m);
     if (schrift !== text.current) {
       text.current = schrift;
       maleMarke(teile.zeichen.canvas, schrift);

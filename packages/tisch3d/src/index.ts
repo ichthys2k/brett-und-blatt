@@ -9,3 +9,5 @@ export { FIGURE_CATALOG, TABLE_FIGURE_SETS, gameHasFigureModels, getFigureModel,
 export * from './kulissen';
 export { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps, type SurfaceId } from './kulissen/bausteine/platten';
 export { FullscreenIcon, canUseNativeFullscreen, currentFullscreenElement, useFullscreen3D, type Fullscreen3DHandle } from './fullscreen';
+export { ChessFrame, useSquareWood } from './chessboard';
+export { ContactShadow, useGloss } from './boards';

@@ -1379,7 +1379,8 @@ function encodeEntry(item: LearnItem): unknown[] {
     if (f === 'values') return (v as ProfileValue[]).map((p) => [p.label, p.value, p.unit, p.higherWins ? 1 : 0]);
     if (f === 'strict') return v ? 1 : null;
     if (f === 'long') return item.kind === 'choice' && isSentenceAnswer(item) ? 1 : null;
-    return v === undefined ? null : v;
+    // Leere Texte (Schätzfrage ohne Einheit, Bildfrage ohne Text) stehen als fehlend: Als leerer Text verwürfe `decodeEntry` den ganzen Eintrag.
+    return v === undefined || v === '' ? null : v;
   });
   while (values.length && values[values.length - 1] === null) values.pop();
   return [item.id, ...values];
@@ -1580,8 +1581,9 @@ export function learnOptionSummary(value: unknown): { name: string; kind: LearnK
 /**
  * Die verborgene Option `lern` für den Steckbrief eines Spiels (`GameModule.options`). Die Oberfläche füllt sie (`GameUi.prepareOptions`),
  * `validate` lässt nur Werte durch, die `decodeLearnOption` mit mindestens `min` Einträgen der Lernart `kinds` liest – im Browser wie
- * auf dem Server. Der Wert trägt den ganzen Text und verrät nicht prüfbar, ob er aus einem mitgelieferten Paket stammt; er geht
- * deshalb nur an privaten Tischen (`privateOnly`, `docs/jugendschutz.md`).
+ * auf dem Server. Der Wert trägt den ganzen Text und verrät nicht prüfbar, ob er aus einem mitgelieferten Paket stammt; vom Browser
+ * nimmt ihn der Server deshalb nur an privaten Tischen (`privateOnly`, `docs/jugendschutz.md`). Mitgelieferter Stoff geht auch
+ * öffentlich: Der Browser schickt dann nur einen Verweis (`learnRef.ts`), den Text setzt der Server ein (`officialLearn`).
  */
 export function learnOptionSpec(kinds: readonly LearnKind[], min = 1): OptionSpec {
   return {
@@ -1589,6 +1591,7 @@ export function learnOptionSpec(kinds: readonly LearnKind[], min = 1): OptionSpe
     label: 'Eigener Lernstoff',
     hidden: true,
     privateOnly: true,
+    officialLearn: true,
     pattern: '[\\s\\S]*',
     maxLength: LEARN_OPTION_MAX,
     validate: (value) => {
