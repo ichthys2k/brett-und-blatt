@@ -1,6 +1,7 @@
 import { KnsButton, KnsEmpty } from '@brett-und-blatt/ui';
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { t } from '../i18n';
+import { reportError } from '../lib/errorReport';
 import { navigate, paths, useRoute } from '../lib/router';
 import { ConsoleFrame } from './ConsoleFrame';
 import { placeForRoute } from './consoleTabs';
@@ -76,6 +77,7 @@ export class ConsoleErrorBoundary extends Component<{ children: ReactNode }, { f
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Konsolen-Seite fehlgeschlagen', error, info.componentStack);
+    reportError(error);
   }
 
   override render() {

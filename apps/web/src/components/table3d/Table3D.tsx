@@ -10,11 +10,13 @@
 import { sameValue, baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
+import { GrafikRegler, grafikStand, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { math, QuestionBody, QuizDock, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
+import { reportError } from '../../lib/errorReport';
 import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
@@ -31,7 +33,8 @@ class PhysicsErrorBoundary extends Component<{ onError: () => void; children: Re
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  override componentDidCatch() {
+  override componentDidCatch(error: unknown) {
+    reportError(error);
     this.props.onError();
   }
   override render() {
@@ -594,6 +597,9 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const [kulissenOffen, setKulissenOffen] = useState(false);
   const backdrop = useBackdrop(gameId, spec, { choice: backdropChoice ?? backdropFromUrl() ?? eigeneWahl });
   const root = useRef<HTMLDivElement>(null);
+  // Detailstufe wie in den 3D-Welten; Schatten legt der Start fest, ein Wechsel mitten in der Partie würde alles neu übersetzen.
+  const dpr = useGrafikDpr();
+  const [schatten] = useState(() => grafikStand().stufe >= 2);
   const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
   const [tableFocus, setTableFocus] = useState<TableFocus | null>(null);
@@ -618,7 +624,8 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   return (
     <div ref={root} className="bub-3d-table" data-physics={physicsOn ? 'on' : 'off'} data-ready={viewReady ? '1' : '0'} data-backdrop={backdrop?.backdrop.id} data-fullscreen={fullscreen.active ? '1' : undefined} tabIndex={0} aria-label="Spielfeld in 3D. Pfeiltasten wählen ein Ziel, Eingabe setzt.">
       {spec ? (
-        <Canvas className="bub-3d-canvas" camera={{ fov: 40, near: 0.02, far: 20 }} dpr={[1, 2]}>
+        <Canvas className="bub-3d-canvas" camera={{ fov: 40, near: 0.02, far: 20 }} dpr={dpr} shadows={schatten}>
+          <GrafikRegler />
           {backdrop && (
             <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} onInteract={() => sound.play('stein-setzen')} />
           )}

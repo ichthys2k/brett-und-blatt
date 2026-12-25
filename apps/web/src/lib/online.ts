@@ -12,6 +12,7 @@ import { t } from '../i18n';
 import { frameForRoom } from './avatarFrameStore';
 import { crestForRoom } from './crestText';
 import { figureForRoom } from './figureStore';
+import { keepNamesOut } from './errorReport';
 import { GAME_SERVER } from './server';
 import { inviteFor, partyProof, rememberInvite } from './roomInvite';
 import { sound } from './sound';
@@ -311,6 +312,17 @@ export class RoomConnection {
     return () => this.worldItemListeners.delete(listener);
   };
 
+  private worldOfenListeners = new Set<(message: Extract<ServerMessage, { type: 'worldOfen' }>) => void>();
+  /** Letzter Stand der Öfen: Wer später zuhört, bekommt ihn gleich (ohne nachzufragen, ältere Server kennen die Nachricht nicht). */
+  private lastWorldOfen: Extract<ServerMessage, { type: 'worldOfen' }> | null = null;
+
+  /** Öfen und Werkbankstufen (#1802): Nachrichten `worldOfen` abonnieren. */
+  onWorldOfen = (listener: (message: Extract<ServerMessage, { type: 'worldOfen' }>) => void): (() => void) => {
+    this.worldOfenListeners.add(listener);
+    if (this.lastWorldOfen) listener(this.lastWorldOfen);
+    return () => this.worldOfenListeners.delete(listener);
+  };
+
   /** Kreiskiste (#2040): Nachrichten `worldChest` abonnieren. */
   onWorldChest = (listener: (message: Extract<ServerMessage, { type: 'worldChest' }>) => void): (() => void) => {
     this.worldChestListeners.add(listener);
@@ -434,6 +446,7 @@ export class RoomConnection {
         return this.set({ status: 'open', you: message.you, leader: message.leader ?? null, serverOffset: message.serverNow - Date.now() });
       case 'room':
         rememberInvite(this.code, message.invite);
+        keepNamesOut(message.members);
         // In der Lobby gibt es keine laufende Partie mehr – auch keine, die gerade noch lädt.
         if (message.phase === 'lobby') this.pendingGame = null;
         return this.set(message.phase === 'lobby' ? { room: message, game: null, after: null } : { room: message });
@@ -535,6 +548,10 @@ export class RoomConnection {
         return;
       case 'worldItems':
         for (const listener of this.worldItemListeners) listener(message);
+        return;
+      case 'worldOfen':
+        if (message.view) this.lastWorldOfen = { type: 'worldOfen', view: message.view, ...(message.grants ? { grants: message.grants } : {}) };
+        for (const listener of this.worldOfenListeners) listener(message);
         return;
       case 'worldChest':
         for (const listener of this.worldChestListeners) listener(message);

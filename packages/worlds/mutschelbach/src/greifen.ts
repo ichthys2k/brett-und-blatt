@@ -60,6 +60,13 @@ export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
   // Vom Buchenwald im Bogen nach Norden: sonst müsste der Greif über der Stadt scharf kehrtmachen.
   { von: 'buchenwald', nach: 'regenwald', ueber: [[-140, -200], [-50, -300], [0, -440], [34, -760], [40, -1000]] },
   { von: 'streuobstwiese', nach: 'wueste', ueber: [[450, -60], [800, -220], [1010, -250]] },
+  // Rundflug von Land zu Nachbarland, je durch den Sattel im Grat dazwischen (`kranz.ts`).
+  { von: 'regenwald', nach: 'wueste', ueber: [[400, -1370], [800, -1340], [1040, -1240], [1174, -1174], [1310, -980], [1410, -700], [1440, -420]] },
+  { von: 'wueste', nach: 'savanne', ueber: [[1450, 200], [1410, 600], [1310, 940], [1174, 1174], [950, 1380], [600, 1550], [200, 1660]] },
+  { von: 'savanne', nach: 'bambusberge', ueber: [[-500, 1690], [-800, 1560], [-1030, 1350], [-1174, 1174], [-1300, 900], [-1370, 550], [-1360, 150]] },
+  { von: 'bambusberge', nach: 'regenwald', ueber: [[-1330, -550], [-1270, -900], [-1174, -1174], [-1000, -1300], [-750, -1380], [-380, -1400]] },
+  // Südlich der Stadt.
+  { von: 'echaz-auen', nach: 'streuobstwiese', ueber: [[75, 170]] },
 ];
 
 export const greifStation = (id: string): GreifStation | undefined => GREIF_STATIONEN.find((s) => s.id === id);

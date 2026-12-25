@@ -1,4 +1,4 @@
-import { inlineBotRunner, LocalSession, type CardId } from '@brett-und-blatt/engine';
+import { inlineBotRunner, LocalSession, optionsForLog, resolveOptions, type CardId, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { soundCatalog, soundsForEvents } from '@brett-und-blatt/ui';
 import { describe, expect, test } from 'vitest';
@@ -22,6 +22,7 @@ import {
   STRAIGHT_FLUSH,
   TRIPS,
   TWO_PAIR,
+  type PokerMove,
   type PokerState,
   type PokerView,
 } from '../src';
@@ -253,6 +254,55 @@ describe('Poker – Aufstehen außer der Reihe', () => {
     const actor = state.actor!;
     const next = gameModule.applyMove(state, actor, { type: 'leaveSeat', seat: actor }).state;
     expect(next.actor).toBe((actor + 1) % 4);
+  });
+});
+
+describe('Poker – Grenze der Erhöhungen', () => {
+  /** Setzt bzw. erhöht `times`-mal um den Mindestbetrag. */
+  const raiseMin = (state: PokerState, times: number): PokerState => {
+    let next = state;
+    for (let i = 0; i < times; i++) {
+      const move = gameModule.legalMoves(next, next.actor!).find((m) => m.type === 'raise' || m.type === 'bet');
+      expect(move, `Erhöhung ${i + 1}`).toBeDefined();
+      next = gameModule.applyMove(next, next.actor!, move!).state;
+    }
+    return next;
+  };
+  const start = (options: Options) => gameModule.setup(2, resolveOptions(gameModule, options), 'alt');
+  const kinds = (state: PokerState) => gameModule.legalMoves(state, state.actor!).map((m) => m.type);
+
+  test('No Limit und Pot Limit: beliebig viele Erhöhungen, All-in auch nach der vierten', () => {
+    const nl = raiseMin(start({ structure: 'nl' }), 6);
+    expect(nl.raisesInStreet).toBe(6);
+    expect(kinds(nl)).toContain('allIn');
+    expect(isLegal(nl, nl.actor!, { type: 'allIn' })).toBe(true);
+    const after = gameModule.applyMove(nl, nl.actor!, { type: 'allIn' }).state;
+    expect(kinds(after)).toEqual(['fold', 'allIn']);
+    expect(raiseMin(start({ structure: 'pl' }), 6).raisesInStreet).toBe(6);
+  });
+
+  test('Fixed Limit: nach vier Erhöhungen bleiben nur Passen und Mitgehen', () => {
+    const state = raiseMin(start({ structure: 'fl' }), 4);
+    expect(kinds(state)).toEqual(['fold', 'call']);
+    expect(isLegal(state, state.actor!, { type: 'allIn' })).toBe(false);
+  });
+
+  test('eine vorher begonnene Partie behält die Grenze und geht mit ihrer Zugliste auf', () => {
+    // Aufgezeichnet mit dem Stand vor der Option `raiseCap`.
+    const saved: Options = { structure: 'nl', mode: 'hands20', stack: '100', speed: 'normal', ante: 'level4', theme: 'chips', deckStyle: 'four-color', aid: 'name', emptySeats: '', leaveTurn: 'keep' };
+    const moves: [number, PokerMove][] = [[0, { type: 'raise', to: 40 }], [1, { type: 'raise', to: 60 }], [0, { type: 'raise', to: 80 }], [1, { type: 'raise', to: 100 }], [0, { type: 'call' }], [1, { type: 'check' }], [0, { type: 'check' }]];
+    const options = optionsForLog(gameModule, saved, moves.length);
+    expect(options).toMatchObject({ raiseCap: 'all', leaveTurn: 'keep' });
+    let state = gameModule.setup(2, options, 'alt');
+    moves.forEach(([seat, move], i) => {
+      if (i === 4) expect(gameModule.legalMoves(state, seat)).toEqual([{ type: 'fold' }, { type: 'call' }]);
+      expect(state.actor).toBe(seat);
+      state = gameModule.applyMove(state, seat, move).state;
+    });
+    expect(state.street).toBe('turn');
+    expect(state.board).toEqual(['D2.1', 'C4.1', 'S7.1', 'C13.1']);
+    expect(state.seats.map((s) => s.chips)).toEqual([1900, 1900]);
+    expect(optionsForLog(gameModule, saved, 0).raiseCap).toBe('fixed');
   });
 });
 

@@ -1,4 +1,4 @@
-import { LocalSession, computeBotMove, inlineBotRunner, pairsPackFromText, resolveOptions, type BotLevel, type Options, type SeatId } from '@brett-und-blatt/engine';
+import { LocalSession, computeBotMove, inlineBotRunner, optionsForLog, pairsPackFromText, resolveOptions, type BotLevel, type Options, type SeatId } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { CALLER, PACKS, callOf, columnOf, drawnIds, faceOf, gameModule, missing, type BingoMove, type BingoState } from '../src';
@@ -299,6 +299,51 @@ describe('Eigenes Paket (#101)', () => {
     const twice = JSON.stringify({ n: 'Doppelt', p: [...pairs, ['Noch eine', 'L0'], ['Und', 'L1']] });
     const state = start(2, { pack: twice });
     expect(state.custom).toHaveLength(12);
+  });
+});
+
+/** Partie mit sechs Lösungen, gespielt mit dem Stand vor der Mindestgröße (Startwert „alt“). */
+const LEGACY: { cards: (number | null)[][]; order: number[]; moves: [SeatId, BingoMove][]; result: unknown } = {
+  cards: [[2, 0, 4, 5, null, 3, 1, null, null], [5, 0, 1, 3, null, 2, 4, null, null]],
+  order: [1, 3, 0, 5, 4, 2],
+  moves: [[0, { type: 'draw' }], [1, { type: 'mark', cell: 2 }], [0, { type: 'mark', cell: 6 }], [0, { type: 'bingo' }]],
+  result: { kind: 'win', winners: [0], reason: 'bingo' },
+};
+
+describe('Mindestgröße eigener Pakete', () => {
+  const packOf = (n: number) => JSON.stringify({ n: 'Klein', p: Array.from({ length: n }, (_, i) => [`Aufgabe ${i}`, `L${i}`]) });
+  /** Jedes Feld außer der freien Mitte trägt einen Eintrag. */
+  const filled = (state: BingoState) => state.cards.every((card) => card.every((id, i) => (state.size % 2 === 1 && i === (card.length - 1) / 2 ? id === null : typeof id === 'number')));
+
+  it('unter 8 Lösungen gilt der gewählte Inhalt, ab 8 sind alle Felder belegt', () => {
+    for (const n of [6, 7]) {
+      expect(start(2, { pack: packOf(n) }).content).toBe('zahlen');
+      expect(start(2, { pack: packOf(n), content: 'tiere' }).content).toBe('tiere');
+    }
+    for (let n = 8; n <= 18; n++)
+      for (const size of ['3', '4', '5']) {
+        const state = start(3, { pack: packOf(n), size });
+        expect(state.content).toBe('eigen');
+        expect(state.size).toBe(size !== '3' && n >= 16 ? 4 : 3);
+        expect(filled(state), `${n} Lösungen, ${size}`).toBe(true);
+      }
+  });
+
+  it('doppelte Lösungen zählen nur einmal', () => {
+    const twice = JSON.stringify({ n: 'Doppelt', p: Array.from({ length: 10 }, (_, i) => [`Aufgabe ${i}`, `L${i % 7}`]) });
+    expect(start(2, { pack: twice }).content).toBe('zahlen');
+  });
+
+  it('vorher begonnene Partien mit 6 Lösungen laufen mit ihren freien Feldern weiter', () => {
+    const options = optionsForLog(gameModule, { content: 'zahlen', pack: packOf(6), size: '3', goal: 'line', marking: 'self', falseCall: 'pause', caller: 'plays' }, 5);
+    expect(options.packMin).toBe('6');
+    let state = gameModule.setup(2, options, 'alt');
+    expect(state.content).toBe('eigen');
+    // Als JSON verglichen, so wie der Stand gespeichert wird.
+    expect(JSON.parse(JSON.stringify(state.cards))).toEqual(LEGACY.cards);
+    expect(state.order).toEqual(LEGACY.order);
+    for (const [seat, move] of LEGACY.moves) state = apply(state, seat, move).state;
+    expect(gameModule.result(state)).toEqual(LEGACY.result);
   });
 });
 

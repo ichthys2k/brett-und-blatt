@@ -38,6 +38,8 @@ export interface StoryTask {
   wrong?: Record<string, string>;
   /** Antwort-Werkzeug der Engine, z. B. `zahlenstrahl(einordnen; 0; 100; 25; 75; 5)`; sonst wird getippt. */
   tool?: string;
+  /** Auswahlantworten zum Antippen (Leseaufgaben); `answer` und die Schlüssel von `wrong` sind dann `value`s. */
+  options?: readonly { value: string; label: string }[];
 }
 
 export interface StoryStep {
@@ -206,7 +208,7 @@ export function completeStep(chapter: StoryChapter, state: StoryFacts, stepId: s
 }
 
 /** Einheit am Ende der Eingabe weglassen („1/4 m“ → „1/4“). */
-export const stripUnit = (input: string): string => input.trim().replace(/\s*(cm|m|l|liter|meter|bretter|brett|schaufeln|zähne|zähnen)\.?$/i, '').trim();
+export const stripUnit = (input: string): string => input.trim().replace(/\s*(cm|m|l|liter|meter|bretter|brett|schaufeln|zähne|zähnen|kg|g|ct|cent|euro|€|flaschen|flasche)\.?$/i, '').trim();
 
 const normalized = (text: string): string => text.replace(/\s+/g, '').toLowerCase();
 export type StoryMatch = (input: string, answer: string) => boolean;
@@ -220,9 +222,11 @@ export function solveStoryTask(chapter: StoryChapter, state: StoryFacts, stepId:
   const step = stepOf(chapter, stepId);
   const task = step?.tasks?.find((t) => t.id === taskId);
   if (!step || !task || stepStatus(chapter, state, step, now) !== 'open') return { correct: false, state };
-  const given = stripUnit(input);
-  if (!match(given, task.answer)) {
-    const own = Object.entries(task.wrong ?? {}).find(([value]) => match(given, value));
+  // Eine Auswahl wird genau verglichen; nur Getipptes geht durch die Antwortprüfung.
+  const given = task.options ? input : stripUnit(input);
+  const equals: StoryMatch = task.options ? (a, b) => a === b : match;
+  if (!equals(given, task.answer)) {
+    const own = Object.entries(task.wrong ?? {}).find(([value]) => equals(given, value));
     return { correct: false, state, hint: own ? own[1] : task.hint };
   }
   let next = add(state, taskFact(chapter.id, stepId, taskId), now);
@@ -287,7 +291,7 @@ function storyTexts(chapter: StoryChapter): string[] {
       s.waiting ?? '',
       ...[...s.lines, ...(s.outro ?? [])].map((l) => l.text),
       ...(s.choice ? [s.choice.question, ...s.choice.options.flatMap((o) => [o.label, o.reply])] : []),
-      ...(s.tasks ?? []).flatMap((t) => [t.prompt, t.hint, ...Object.values(t.wrong ?? {})]),
+      ...(s.tasks ?? []).flatMap((t) => [t.prompt, t.hint, ...Object.values(t.wrong ?? {}), ...(t.options ?? []).map((o) => o.label)]),
     ]),
   ];
 }
@@ -325,7 +329,14 @@ export function storyContractChecks(chapters: readonly StoryChapter[], deps: { m
         if (s.daysAfter !== undefined && (s.kind !== 'revisit' || s.daysAfter < 1 || !s.waiting)) fail(`${where}: Wartezeit nur beim Besuch, mit Text`);
         for (const t of s.tasks ?? []) {
           if (!t.hint.trim()) fail(`${where}/${t.id}: ohne Hinweis`);
-          const match = deps.match ?? sameText;
+          if (t.options) {
+            const values = t.options.map((o) => o.value);
+            if (values.length < 2 || new Set(values).size !== values.length || values.some((v) => !PART_ID.test(v))) fail(`${where}/${t.id}: Auswahl braucht mindestens zwei eigene Kennungen`);
+            if (new Set(t.options.map((o) => o.label)).size !== values.length || t.options.some((o) => !o.label.trim())) fail(`${where}/${t.id}: Auswahltexte leer oder doppelt`);
+            if (!values.includes(t.answer) || Object.keys(t.wrong ?? {}).some((w) => !values.includes(w))) fail(`${where}/${t.id}: Lösung oder Fehler nicht in der Auswahl`);
+            if (t.tool !== undefined) fail(`${where}/${t.id}: Auswahl und Werkzeug zugleich`);
+          }
+          const match = t.options ? sameText : (deps.match ?? sameText);
           if (!match(t.answer, t.answer)) fail(`${where}/${t.id}: die Lösung besteht die Prüfung nicht`);
           for (const wrong of Object.keys(t.wrong ?? {})) if (match(wrong, t.answer)) fail(`${where}/${t.id}: „${wrong}“ ist richtig und steht bei den Fehlern`);
           if (t.tool !== undefined && deps.toolResult && deps.toolResult(t.tool) !== t.answer) fail(`${where}/${t.id}: Werkzeug ergibt nicht die Lösung`);

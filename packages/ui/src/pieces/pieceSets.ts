@@ -5,7 +5,7 @@ import { BOARD_3D_DEFAULT_ON, setBoard3D } from './board3d';
  * Figurensätze der Brettspiele (#325): „classic“ ist der Standardsatz (Zeichen bzw. Neo-SVG bei Schach),
  * „wood“, „metal“ und „fable“ sind gemalte Bilder,
  * „paper“ sind gezeichnete Aufkleber (`scripts/grafik/papierfiguren.mjs`, Pilot mit Schach, Dame und Ludo), „sticker“
- * die lebenden Aufkleber-Figuren des Schachs (auch in 3D). Die Wahl gilt je Spiel und Gerät.
+ * die lebenden Aufkleber-Figuren des Schachs (auch in 3D). Die Wahl gilt je Spiel und Spielerpass.
  */
 export type PieceSetId = 'classic' | 'wood' | 'metal' | 'fable' | 'paper' | 'sticker';
 

@@ -9,9 +9,9 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import type { WebGLRenderer } from 'three';
 import type { TeleportAim, VrRigOffset } from '../light/vrLocomotion';
-import { createWorldVrStore, type WorldVrStore } from '../light/vrStore';
+import { createWorldVrStore, dismissVrReturn, suspendWorldVr, vrReturnVisible, type WorldVrStore } from '../light/vrStore';
 
-export { createWorldVrStore, type WorldVrStore };
+export { createWorldVrStore, suspendWorldVr, type WorldVrStore };
 
 function emit(store: WorldVrStore): void {
   for (const fn of store.listeners) fn();
@@ -26,6 +26,7 @@ export function WorldVrBridge({ store }: { store: WorldVrStore }) {
     const start = () => {
       store.baseSpace = (gl.xr.getReferenceSpace() as XRReferenceSpace | null) ?? null;
       store.presenting = true;
+      store.returnOffer = false;
       emit(store);
     };
     const end = () => {
@@ -122,6 +123,59 @@ export function WorldVrButton({ store, className, onEnter, onError }: WorldVrBut
     <button type="button" className={className} data-world-vr={presenting ? 'aktiv' : 'bereit'} aria-pressed={presenting} onClick={toggle}>
       {presenting ? 'VR verlassen' : 'In VR betreten'}
     </button>
+  );
+}
+
+/**
+ * Für Welten: Geht während der Sitzung ein Fenster am Bildschirm auf (`windowOpen`), endet die Sitzung sauber, denn
+ * in der Brille sieht man es nicht. Beim Verlassen der Welt endet sie ebenfalls. Fenster, die es als VR-Tafel gibt,
+ * gehören nicht in `windowOpen`.
+ */
+export function useWorldVrWindowGuard(store: WorldVrStore, windowOpen: boolean): void {
+  const presenting = useWorldVrPresenting(store);
+  useEffect(() => {
+    if (presenting && windowOpen) suspendWorldVr(store);
+  }, [presenting, windowOpen, store]);
+  useEffect(() => () => exitWorldVr(store), [store]);
+}
+
+export interface WorldVrReturnProps {
+  store: WorldVrStore;
+  /** Ein Fenster ist noch offen: Der Knopf wartet. */
+  blocked?: boolean;
+  /** Wie beim `WorldVrButton`: Kamera umschalten, offene Menüs schließen. */
+  onEnter?: () => void;
+  onError?: (message: string) => void;
+}
+
+/** Großer Knopf „Zurück in die Brille“, nachdem ein Fenster die Sitzung beendet hat (WebXR verlangt einen Klick). */
+export function WorldVrReturn({ store, blocked = false, onEnter, onError }: WorldVrReturnProps) {
+  const visible = useSyncExternalStore(
+    (fn) => {
+      store.listeners.add(fn);
+      return () => void store.listeners.delete(fn);
+    },
+    () => vrReturnVisible(store, blocked),
+    () => false,
+  );
+  if (!visible) return null;
+  return (
+    <div data-world-vr-return="" style={{ position: 'fixed', left: '50%', bottom: '18%', transform: 'translateX(-50%)', zIndex: 60, display: 'flex', gap: 8, whiteSpace: 'nowrap' }}>
+      <button
+        type="button"
+        className="bub-game-button bub-game-button-primary"
+        style={{ minHeight: 56, padding: '0 28px', fontSize: '1.15rem' }}
+        onClick={() => {
+          onEnter?.();
+          enterWorldVr(store).catch((e: unknown) => onError?.(e instanceof Error ? e.message : 'VR ließ sich nicht starten.'));
+        }}
+      >
+        Zurück in die Brille
+      </button>
+      <button type="button" className="bub-game-button" style={{ minWidth: 56, minHeight: 56 }} aria-label="Hinweis schließen" onClick={() => dismissVrReturn(store)}>
+        ✕
+      </button>
+    </div>
   );
 }
 

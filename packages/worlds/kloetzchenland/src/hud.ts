@@ -1,6 +1,6 @@
 import { DEFAULT_LAYOUTS, type HudLayout, type HudSpec, type ItemDef, type RecipeDef, TERRAIN_CAPTION_HEIGHT } from '@brett-und-blatt/hud/light';
 import { VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
-import { GEAR_KINDS, STATION_WERKBANK, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, gearName, toolName, type GearKey, type GearKind, type ToolKey, type ToolKind, type ToolTier } from './werkzeug';
+import { GEAR_KINDS, STATION_WERKBANK, STATION_WERKBANK_2, STATION_WERKBANK_3, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, gearName, toolName, type GearKey, type GearKind, type ToolKey, type ToolKind, type ToolTier } from './werkzeug';
 
 /*
  * HUD von Klötzchenland als Daten (HUD-Vorhaben #1802, H0 #1803; Spezifikation docs/spiele/hud-inventar.md, 6 und 7.1).
@@ -43,6 +43,8 @@ export type ItemKey =
   | 'eimer'
   | 'eimer-wasser'
   | 'brezel'
+  | 'brennofen'
+  | 'backofen'
   | FormItemKey;
 
 /** Nur im Überlebensmodus zu finden oder zu basteln (#2230, Etappe 2): Pfeile und Essen. */
@@ -182,11 +184,13 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('tuer-holz', 'Tür', 'gebaut', 'Zwei Blöcke hoch. Mit „Benutzen“ auf und zu; offen geht man einfach hindurch.'),
   item('falltuer-holz', 'Falltür', 'gebaut', 'Eine Klappe im Boden oder an der Decke. Mit „Benutzen“ auf und zu.'),
   item('kiste', 'Kiste', 'gebaut', 'Mit „Benutzen“ öffnest du sie: neun Plätze zum Aufbewahren. Abbauen geht erst, wenn sie leer ist.', '#7a5230'),
+  item('brennofen', 'Brennofen', 'gebaut', 'Mit „Benutzen“ brennst du Stein, Glas und Backstein. Er arbeitet weiter, auch wenn du weggehst; nichts verbrennt.', '#6f6660'),
+  item('backofen', 'Backofen', 'gebaut', 'Mit „Benutzen“ backst du Mutscheln. Er arbeitet weiter, auch wenn du weggehst; nichts verbrennt.', '#c9784a'),
   item('kaktus', 'Kaktus', 'natur', 'Wächst in der Wüste. Pikst nicht, sieht nur so aus.', '#5f9e4a'),
   item('kerze', 'Kerzenblock', 'gebaut', 'Spendet warmes, mildes Licht. Gebastelt aus Schnee und einem Zweig als Docht.', '#f1dc9a'),
   item('schild', 'Schild', 'gebaut', 'Mit „Benutzen“ wählst du einen Text aus einer festen Liste: Wege, Orte, Hinweise, Grüße. Freies Schreiben gibt es nicht.', '#b07a43'),
   // Belohnung der Rätsel-Truhe im Dorf (`orte.ts`): ein Erinnerungsstück, kein Block.
-  item('brezel', 'Mutschel', 'gebaut', 'Frisch aus der Backstube, ein Dank für gelöste Schlösser. Zum Behalten und Zeigen.', '#c98a3c'),
+  item('brezel', 'Mutschel', 'gebaut', 'Frisch aus dem Backofen oder als Dank für gelöste Schlösser. Zum Behalten und Zeigen.', '#c98a3c'),
   ...TOOL_ITEMS,
   ...BUCKET_ITEM_DEFS,
   // Überlebensmodus (#2230): immer bekannt, damit gespeicherte Stücke bleiben; ohne Schalter weder zu basteln noch zu finden.
@@ -259,6 +263,21 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'kerze', name: 'Kerzenblock', needs: [{ item: 'schnee', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'kerze', count: 2 }] },
   { id: 'schild', name: 'Schild', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'schild', count: 2 }] },
   { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
+  // Öfen (#1802)
+  { id: 'brennofen', name: 'Brennofen', needs: [{ item: 'pflaster', count: 8 }], makes: [{ item: 'brennofen', count: 1 }] },
+  { id: 'backofen', name: 'Backofen', needs: [{ item: 'backstein', count: 6 }, { item: 'planken', count: 2 }], makes: [{ item: 'backofen', count: 1 }] },
+  // Geschenkte Baupläne (#1802): erst nach dem Fund, siehe `bauplaene.ts`.
+  { id: 'schnee-schaben', name: 'Schnee aus Eis', needs: [{ item: 'eis', count: 1 }], makes: [{ item: 'schnee', count: 1 }] },
+  { id: 'komposterde', name: 'Komposterde', needs: [{ item: 'laub', count: 3 }], makes: [{ item: 'erde', count: 1 }] },
+  { id: 'kaktus-ziehen', name: 'Kaktus ziehen', needs: [{ item: 'laub', count: 2 }, { item: 'sand', count: 2 }], makes: [{ item: 'kaktus', count: 1 }] },
+  // Ausgebaute Werkbank (#1802): nur zusätzliche Rezepte, alles Frühere bleibt wie bisher.
+  { id: 'planken-serie', name: 'Planken in Serie', needs: [{ item: 'holz', count: 4 }], makes: [{ item: 'planken', count: 10 }], station: STATION_WERKBANK_2 },
+  { id: 'fachwerk-serie', name: 'Fachwerk in Serie', needs: [{ item: 'holz', count: 4 }, { item: 'pflaster', count: 4 }], makes: [{ item: 'fachwerk', count: 10 }], station: STATION_WERKBANK_2 },
+  { id: 'glas-fein', name: 'Feines Glas', needs: [{ item: 'sand', count: 6 }], makes: [{ item: 'glas', count: 5 }], station: STATION_WERKBANK_2 },
+  { id: 'zweige', name: 'Zweige schnitzen', needs: [{ item: 'holz', count: 1 }], makes: [{ item: 'zweig', count: 4 }], station: STATION_WERKBANK_2 },
+  { id: 'dach-serie', name: 'Dach in Serie', needs: [{ item: 'erde', count: 6 }, { item: 'zweig', count: 2 }], makes: [{ item: 'dachziegel', count: 8 }], station: STATION_WERKBANK_3 },
+  { id: 'leuchtstein-fein', name: 'Feiner Leuchtstein', needs: [{ item: 'erz', count: 2 }, { item: 'glas', count: 2 }], makes: [{ item: 'leuchtstein', count: 5 }], station: STATION_WERKBANK_3 },
+  { id: 'sand-mahlen', name: 'Sand mahlen', needs: [{ item: 'pflaster', count: 2 }], makes: [{ item: 'sand', count: 2 }], station: STATION_WERKBANK_3 },
   // Überlebensmodus (#2230); die Oberfläche zeigt sie nur, solange er läuft.
   ...GEAR_RECIPES,
   { id: 'pfeil', name: 'Pfeile', needs: [{ item: 'zweig', count: 1 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'pfeil', count: 4 }] },
@@ -322,7 +341,11 @@ export const KLOETZCHEN_HUD: HudSpec = {
     },
   ],
   recipes: KLOETZCHEN_RECIPES,
-  stations: [{ id: STATION_WERKBANK, label: 'Werkbank' }],
+  stations: [
+    { id: STATION_WERKBANK, label: 'Werkbank' },
+    { id: STATION_WERKBANK_2, label: 'Werkbank Stufe 2' },
+    { id: STATION_WERKBANK_3, label: 'Werkbank Stufe 3' },
+  ],
   actions: [
     { id: 'use', label: 'Abbauen', verb: 'Abbauen', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'use', worldInput: 'primary', hold: true },
     { id: 'secondary', label: 'Setzen', verb: 'Setzen', icon: { kind: 'glyph', name: 'mauer' }, group: 'build', worldInput: 'secondary' },

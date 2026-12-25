@@ -1,11 +1,13 @@
 /**
- * Turmbau (#1364): Klassenspiel mit Lernstoff in zwei Spielarten.
+ * Turmbau (#1364): Klassenspiel mit Lernstoff in drei Spielarten.
  *
  * - Hochwasser (`flood`): Alle bauen gemeinsam einen Turm. Richtig setzt so viele Steine wie die gewählte Stufe,
  *   falsch lässt einen Stein des unfertigen Stockwerks bröckeln. Das Wasser steigt im Takt, erst langsam, dann
  *   schneller; die Runde endet, wenn es die Spitze erreicht (oder das Ziel geschafft ist).
  * - Wettklettern (`climb`): Jeder klettert am eigenen Turm. Richtig bringt so viele Stockwerke wie die Stufe,
  *   falsch heißt Sturz zum letzten Lager (alle fünf Stockwerke). Ende nach Zeit oder am Gipfel.
+ * - Stausee (`lake`): Jeder baut am eigenen Turm auf dem Grund des leeren Beckens, das Wasser läuft für alle voll.
+ *   Wen es erreicht, der ist raus; wer die Dammkrone (24 Stockwerke) erreicht, ist gerettet.
  *
  * Vor jeder Frage wählt man die Stufe (Wagnis). Die Regeln kennen keine Uhr: Alles Zeitliche läuft über den
  * Systemzug `tick` im festen Takt (`systemDelayMs`).
@@ -43,7 +45,7 @@ import {
   itemsForAnswerMode,
 } from '@brett-und-blatt/engine';
 
-export type TowerMode = 'flood' | 'climb';
+export type TowerMode = 'flood' | 'climb' | 'lake';
 export type Stage = 1 | 2 | 3;
 export type MathTopic = 'plus20' | 'plus100' | 'times' | 'mix';
 export type Tempo = 'slow' | 'normal' | 'fast';
@@ -65,6 +67,16 @@ export const SURGE = 500;
 export const MAX_SURGES = 3;
 /** Wettklettern: alle so viele Stockwerke ein Lager. */
 export const CAMP_EVERY = 5;
+/** Stausee: Höhe der Dammkrone in Stockwerken; wer sie erreicht, ist gerettet. */
+export const LAKE_CREST = 24;
+/** Stausee: Eine richtige Antwort bringt je Stufe ein halbes Stockwerk. */
+export const LAKE_STEP = 0.5;
+/** Stausee: Zu Beginn liegt der Beckengrund trocken, das Wasser steht drei Stockwerke „darunter“ im Zulauf. */
+export const LAKE_START = -3_000;
+/** Stausee: Nach einem Fehler so viele Takte Pause. */
+export const LAKE_BLOCK_TICKS = 3;
+/** Stausee: Nach so vielen Takten (10 Sekunden) beginnt das Pumpen. */
+export const LAKE_PUMP_TICKS = 5;
 /** Eigener Lernstoff braucht so viele Auswahlfragen. */
 export const TOWER_LEARN_MIN = 12;
 export const learnOption = learnOptionSpec(['choice'], TOWER_LEARN_MIN);
@@ -116,6 +128,9 @@ export interface Climber {
   camp: number;
   falls: number;
   best: number;
+  /** Stausee: Takt, in dem das Wasser den Platz erreicht hat bzw. er oben war. */
+  out?: number;
+  safe?: number;
   /** Nach der Antwort: richtig?, und welche Antwort richtig war (nur in der eigenen Sicht). */
   last: { ok: boolean; correct: string; stage: Stage; led?: true } | null;
 }
@@ -142,6 +157,16 @@ export interface ClimbState {
   endTick: number;
 }
 
+export interface LakeState {
+  /** Wasserstand in Tausendsteln Stockwerk über dem Beckengrund. */
+  water: number;
+  riseTicks: number;
+  tempo: Tempo;
+  pausedUntil: number;
+  pauses: number;
+  surges: number;
+}
+
 export interface TowerState {
   mode: TowerMode;
   seats: number;
@@ -149,10 +174,11 @@ export interface TowerState {
   topic: MathTopic;
   ticks: number;
   /** Ende erreicht (Grund), sonst null. */
-  over: null | 'flooded' | 'goal' | 'time' | 'summit';
+  over: null | 'flooded' | 'goal' | 'time' | 'summit' | 'lake';
   climbers: Climber[];
   flood: FloodState | null;
   climb: ClimbState | null;
+  lake?: LakeState;
   /** Eigener Lernstoff: Name. */
   own?: string;
   /** Alle Fragen des Stoffs (in der Sicht leer). */
@@ -175,7 +201,7 @@ export type TowerMove =
   | { type: 'typed'; text: string }
   /** Bots kennen die Lösung nicht; die Regeln würfeln je Stufe, ob sie sie wissen. */
   | { type: 'quizBot'; level: BotLevel }
-  /** Nur die Spielleitung, nur Hochwasser. */
+  /** Nur die Spielleitung, Hochwasser und Stausee. */
   | { type: 'pause' }
   | { type: 'surge' }
   /** Systemzug: ein Takt vergeht. */
@@ -302,7 +328,7 @@ function nextQuestion(state: TowerState, climber: Climber, stage: Stage): TowerQ
 // ---------------------------------------------------------------- Aufbau
 
 export function setup(seats: number, options: Options, seed: string): TowerState {
-  const mode = pickOf(options.mode, ['flood', 'climb'] as const, 'flood');
+  const mode = pickOf(options.mode, ['flood', 'climb', 'lake'] as const, 'flood');
   const topic = pickOf(options.topic, ['plus20', 'plus100', 'times', 'mix'] as const, 'plus100');
   const hostPlays = seats === 1 || options.host !== 'leads';
   const decoded = decodeLearnOption(options.lern, TOWER_LEARN_MIN);
@@ -356,6 +382,7 @@ export function setup(seats: number, options: Options, seed: string): TowerState
             endTick: Math.round((Number(pickOf(options.time, ['3', '5', '8'] as const, '5')) * 60_000) / TICK_MS),
           }
         : null,
+    ...(mode === 'lake' ? { lake: { water: LAKE_START, riseTicks: 0, tempo: pickOf(options.tempo, ['slow', 'normal', 'fast'] as const, 'normal'), pausedUntil: 0, pauses: 0, surges: 0 } } : {}),
     ...(own !== undefined ? { own } : {}),
     ...(setting.typed ? { ...setting, pace: own !== undefined ? poolTimeFactor(items.map((i) => stemFromChoice(i).tool), true) : poolTimeFactor([], true) } : {}),
     pool: own !== undefined ? items : [],
@@ -371,21 +398,24 @@ export const towerHeight = (flood: FloodState): number => Math.floor((flood.ston
 /** Fertige Stockwerke im Hochwasser. */
 export const towerFloors = (flood: FloodState): number => Math.floor(flood.stones / flood.perFloor);
 /** Wie sehr das Wasser gerade steigt (Tausendstel je Takt). */
-export function waterRate(flood: FloodState): number {
+export function waterRate(flood: Pick<FloodState, 'tempo' | 'riseTicks'>): number {
   const curve = WATER_CURVE[flood.tempo];
   return curve.base + Math.floor((flood.riseTicks * curve.accel) / 100);
 }
-export const isPaused = (state: TowerState): boolean => (state.flood ? state.flood.pausedUntil > state.ticks : false);
+export const isPaused = (state: TowerState): boolean => ((state.flood ?? state.lake)?.pausedUntil ?? 0) > state.ticks;
+/** Stausee: Ist der Platz noch im Rennen (weder nass noch gerettet)? */
+export const stillClimbing = (c: Climber): boolean => c.plays && c.out === undefined && c.safe === undefined;
 /** Verbleibende Takte im Wettklettern. */
 export const ticksLeft = (state: TowerState): number => (state.climb ? Math.max(0, state.climb.endTick - state.ticks) : 0);
 
-const canAct = (state: TowerState, c: Climber): boolean => c.plays && c.blockedUntil <= state.ticks;
+const canAct = (state: TowerState, c: Climber): boolean => c.plays && c.out === undefined && c.safe === undefined && c.blockedUntil <= state.ticks;
 
 function hostMoves(state: TowerState, seat: SeatId): TowerMove[] {
-  if (seat !== state.host || !state.flood) return [];
+  const water = state.flood ?? state.lake;
+  if (seat !== state.host || !water) return [];
   const moves: TowerMove[] = [];
-  if (state.flood.pauses < MAX_PAUSES && !isPaused(state)) moves.push({ type: 'pause' });
-  if (state.flood.surges < MAX_SURGES) moves.push({ type: 'surge' });
+  if (water.pauses < MAX_PAUSES && !isPaused(state)) moves.push({ type: 'pause' });
+  if (water.surges < MAX_SURGES) moves.push({ type: 'surge' });
   return moves;
 }
 
@@ -397,6 +427,10 @@ export function result(state: TowerState): Result | null {
     // Gemeinsam gebaut: Bei offenem Ziel gewinnen alle zusammen; mit Ziel nur, wenn es geschafft ist.
     if (state.over === 'goal' || state.flood.goal === 0) return { kind: 'win', winners: players, reason: `${floors} Stockwerke` };
     return { kind: 'loss', reason: `${floors} von ${state.flood.goal} Stockwerken` };
+  }
+  if (state.lake) {
+    const saved = state.climbers.filter((c) => c.safe !== undefined).map((c) => c.seat);
+    return saved.length > 0 ? { kind: 'win', winners: saved, reason: 'auf die Dammkrone gerettet' } : { kind: 'loss', reason: 'Das Wasser war schneller' };
   }
   const ranked = rankClimbers(state);
   const top = ranked[0];
@@ -419,7 +453,7 @@ export function currentPlayers(state: TowerState): Actor[] {
 /** Erster Takt nach dem Countdown, danach im festen Takt. */
 export function systemDelayMs(state: TowerState): number {
   // Beim Tippen steigt das Wasser langsamer; im Wettklettern bleibt die Spielzeit, wie sie eingestellt ist.
-  const tick = state.flood ? TICK_MS * (state.pace ?? 1) : TICK_MS;
+  const tick = !state.climb ? TICK_MS * (state.pace ?? 1) : TICK_MS;
   return state.ticks === 0 ? COUNTDOWN_MS + tick : tick;
 }
 
@@ -499,6 +533,12 @@ export function applyMove(state: TowerState, actor: Actor, move: TowerMove): Mov
   if (move.type === 'solve' || move.type === 'skip' || move.type === 'extend') return leadMove(state, move);
   if (actor === 'system') return tick(state);
   const flood = state.flood;
+  if (move.type === 'pause' && state.lake) {
+    return { state: { ...state, lake: { ...state.lake, pauses: state.lake.pauses + 1, pausedUntil: state.ticks + PAUSE_TICKS } }, events: [{ type: 'pause' }] };
+  }
+  if (move.type === 'surge' && state.lake) {
+    return checkDrowned({ ...state, lake: { ...state.lake, surges: state.lake.surges + 1, water: state.lake.water + SURGE } }, [{ type: 'surge' }]);
+  }
   if (move.type === 'pause' && flood) {
     return { state: { ...state, flood: { ...flood, pauses: flood.pauses + 1, pausedUntil: state.ticks + PAUSE_TICKS } }, events: [{ type: 'pause' }] };
   }
@@ -559,6 +599,14 @@ export function applyMove(state: TowerState, actor: Actor, move: TowerMove): Mov
     if (nextFlood.goal > 0 && floorsAfter >= nextFlood.goal) return { state: { ...next, over: 'goal' }, events: [...events, { type: 'goal' }] };
     return checkFlooded(next, events);
   }
+  if (state.lake) {
+    const height = ok ? Math.min(LAKE_CREST, c.height + stage * LAKE_STEP) : c.height;
+    const saved = height >= LAKE_CREST;
+    const climber: Climber = { ...base, height, best: Math.max(c.best, height), blockedUntil: ok ? c.blockedUntil : state.ticks + LAKE_BLOCK_TICKS, ...(saved ? { safe: state.ticks } : {}) };
+    if (ok) events.push({ type: 'climb', seat: actor, height });
+    if (saved) events.push({ type: 'rescued', seat: actor });
+    return endLake({ ...withClimber(state, climber), learned, history }, events);
+  }
   const climb = state.climb!;
   let climber: Climber;
   if (ok) {
@@ -588,9 +636,31 @@ function checkFlooded(state: TowerState, events: GameEvent[]): MoveResult<TowerS
   return { state, events };
 }
 
+/** Stausee: Ist niemand mehr im Rennen, ist die Runde vorbei. */
+function endLake(state: TowerState, events: GameEvent[]): MoveResult<TowerState> {
+  return { state: state.climbers.some(stillClimbing) ? state : { ...state, over: 'lake' }, events };
+}
+
+/** Stausee: Wen das Wasser erreicht, der ist raus. */
+function checkDrowned(state: TowerState, events: GameEvent[]): MoveResult<TowerState> {
+  const water = state.lake!.water;
+  const drowned: GameEvent[] = [];
+  const climbers = state.climbers.map((c): Climber => {
+    if (!stillClimbing(c) || water < c.height * FLOOR) return c;
+    drowned.push({ type: 'drowned', seat: c.seat });
+    return { ...c, out: state.ticks, phase: 'pick', stage: null, question: null };
+  });
+  return endLake({ ...state, climbers }, [...events, ...drowned]);
+}
+
 /** Ein Takt: Im Hochwasser steigt das Wasser (außer angehalten), im Wettklettern läuft die Zeit. */
 function tick(state: TowerState): MoveResult<TowerState> {
   const ticks = state.ticks + 1;
+  if (state.lake) {
+    const lake = state.lake;
+    if (ticks <= LAKE_PUMP_TICKS || lake.pausedUntil > state.ticks) return { state: { ...state, ticks }, events: ticks === LAKE_PUMP_TICKS ? [{ type: 'pumping' }] : [] };
+    return checkDrowned({ ...state, ticks, lake: { ...lake, water: lake.water + waterRate(lake), riseTicks: lake.riseTicks + 1 } }, []);
+  }
   if (state.flood) {
     const flood = state.flood;
     const paused = flood.pausedUntil > state.ticks;

@@ -10,6 +10,8 @@ import {
   BLOCK_SNOW,
   BLOCK_STONE,
   BLOCK_WERKBANK,
+  BLOCK_BRENNOFEN,
+  BLOCK_BACKOFEN,
   BLOCK_WOOD,
   BLOCK_HALBSTUFE_PLANKEN,
   BLOCK_TREPPE_PLANKEN,
@@ -51,6 +53,9 @@ export const TOOL_TIER_COLORS: Readonly<Record<ToolTier, string>> = { holz: '#b9
 
 /** Kennung der Werkbank als Station im Rezept (`RecipeDef.station`) und Reichweite in Blöcken. */
 export const STATION_WERKBANK = 'werkbank';
+/** Ausgebaute Werkbank (#1802): zusätzliche Stationen für neue Rezepte. */
+export const STATION_WERKBANK_2 = 'werkbank-2';
+export const STATION_WERKBANK_3 = 'werkbank-3';
 export const STATION_RADIUS = 3;
 
 const GROUPS: Readonly<Record<number, ToolKind>> = {
@@ -62,6 +67,8 @@ const GROUPS: Readonly<Record<number, ToolKind>> = {
   [BLOCK_PLANKS]: 'axt',
   [BLOCK_HALF_TIMBER]: 'axt',
   [BLOCK_WERKBANK]: 'axt',
+  [BLOCK_BRENNOFEN]: 'spitzhacke',
+  [BLOCK_BACKOFEN]: 'spitzhacke',
   // Formblöcke (#1843) nach Material
   [BLOCK_HALBSTUFE_PFLASTER]: 'spitzhacke',
   [BLOCK_TREPPE_PFLASTER]: 'spitzhacke',
@@ -207,19 +214,23 @@ export function needsRepair(wear: WearMap, beutel: Readonly<Partial<Record<strin
   return ([...TOOL_KEYS, ...GEAR_KEYS, 'eimer'] as const).some((k) => wearOwned(k, beutel) && (wear[k] ?? 0) > 0);
 }
 
-/** Stationen in Reichweite: sucht in einem Würfel um die Füße nach einer Werkbank (Abstand höchstens `STATION_RADIUS`). */
-export function stationsAround(getBlock: (x: number, y: number, z: number) => number, pos: readonly [number, number, number]): string[] {
+/**
+ * Stationen in Reichweite: sucht in einem Würfel um die Füße nach Werkbänken (Abstand höchstens `STATION_RADIUS`). Die höchste
+ * Stufe in der Nähe zählt (`werkbaenke` nach Ort, #1802).
+ */
+export function stationsAround(getBlock: (x: number, y: number, z: number) => number, pos: readonly [number, number, number], werkbaenke: Readonly<Record<string, number>> = {}): string[] {
   const r = STATION_RADIUS;
   const cx = Math.floor(pos[0]);
   const cy = Math.floor(pos[1]);
   const cz = Math.floor(pos[2]);
+  let level = 0;
   for (let dx = -r; dx <= r; dx += 1) {
     for (let dy = -r; dy <= r; dy += 1) {
       for (let dz = -r; dz <= r; dz += 1) {
         if (dx * dx + dy * dy + dz * dz > r * r) continue;
-        if (getBlock(cx + dx, cy + dy, cz + dz) === BLOCK_WERKBANK) return [STATION_WERKBANK];
+        if (getBlock(cx + dx, cy + dy, cz + dz) === BLOCK_WERKBANK) level = Math.max(level, werkbaenke[`${cx + dx},${cy + dy},${cz + dz}`] ?? 1);
       }
     }
   }
-  return [];
+  return [STATION_WERKBANK, STATION_WERKBANK_2, STATION_WERKBANK_3].slice(0, level);
 }

@@ -7,9 +7,9 @@ import type { GameInfo } from '@brett-und-blatt/engine';
 export const meta: GameInfo = {
   id: 'tower-climb',
   name: 'Turmbau',
-  description: 'Klassenspiel mit Lernstoff: gemeinsam einen Turm gegen das steigende Hochwasser bauen oder um die Wette klettern – mit Wagnis bei jeder Frage.',
+  description: 'Klassenspiel mit Lernstoff: gemeinsam einen Turm gegen das steigende Hochwasser bauen, um die Wette klettern oder sich aus dem volllaufenden Stausee retten – mit Wagnis bei jeder Frage.',
   emoji: '🏰',
-  players: { min: 1, max: 30 },
+  players: { min: 1, max: 32 },
   modes: ['solo', 'hotseat', 'online'],
   patterns: ['simultaneous', 'parallel', 'cooperative'],
   hiddenInformation: true,
@@ -25,6 +25,7 @@ export const meta: GameInfo = {
     'Die Spielleitung (Platz 1) kann das Wasser dreimal für 30 Sekunden anhalten und dreimal anheben.',
     'Wettklettern: Jeder klettert am eigenen Turm. Richtig bringt dich nach oben, falsch heißt Sturz bis zum letzten Lager. Lager gibt es alle fünf Stockwerke.',
     'Wer am Ende am höchsten ist (bei Gleichstand mit weniger Stürzen), gewinnt; wer den Gipfel erreicht, beendet die Runde sofort.',
+    'Stausee: Alle stehen auf dem Grund des leeren Beckens, jeder baut am eigenen Turm (je Stufe ein halbes Stockwerk). Nach 10 Sekunden wird Wasser hineingepumpt. Wen es erreicht, der ist raus; wer 24 Stockwerke schafft, ist auf der Dammkrone und gerettet.',
     'Nach einer falschen Antwort gibt es eine kurze Pause. Ohne eigenen Lernstoff gibt es Kopfrechenaufgaben.',
   ],
 };

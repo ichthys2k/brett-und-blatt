@@ -624,3 +624,8 @@
     display: none;
   }
 }
+
+/* Stausee: Wer nass geworden ist, verblasst. */
+.tc-climber[data-out] {
+  opacity: 0.35;
+}

@@ -7,7 +7,7 @@
  * Ausscheiden: Wer beim Lauf auf dem Boden landet, steht wieder am letzten Rastplatz, die Uhr läuft weiter.
  */
 import { ICE_FRICTION, type SurfaceProps, type WallTags, type WorldPlatformSpec, type WorldSensorSpec, type WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
-import { pistonHit, sweeperHit, tileState, type ObstacleHit, type Piston, type Sweeper, type Tile, type Vec3 } from '@brett-und-blatt/welt3d/light';
+import { PISTON_PUSH_STRENGTH, pistonHit, sweeperHit, tileState, type ObstacleHit, type Piston, type Sweeper, type Tile, type Vec3 } from '@brett-und-blatt/welt3d/light';
 
 export interface ParcoursBox {
   id: string;
@@ -68,7 +68,7 @@ export const BAHN_Z = -21;
 const O: readonly [number, number] = [49.5, 54.5];
 /** Nordbahn: läuft nach Westen. */
 const N: readonly [number, number] = [-52.5, -46.5];
-const NZ = -49.5;
+export const NZ = -49.5;
 
 /** Die Startlinie: Wer sie ostwärts überquert, dessen Uhr läuft. */
 export const START_X = 19.5;
@@ -84,10 +84,9 @@ export const BOXEN: readonly ParcoursBox[] = [
   box('rast-1', [40, 42.5], [0, H], S, STEIN),
   box('balken-deck', [42.5, 48.5], [0, H], S, HOLZ),
   box('ecke-so', [48.5, 55], [0, H], S, STEIN),
-  // 4. Eis, Mühlenband mit Hürde, Kriechtunnel, Trampolin.
+  // 4. Eis, Mühlenband mit rollenden Fässern (`WALZEN`), Kriechtunnel, Trampolin.
   box('eis', O, [0, H], [-31, -24.5], EIS, { surface: { friction: ICE_FRICTION } }),
   box('band', O, [0, H], [-36, -31], BAND, { surface: { conveyor: [0, 2.5] } }),
-  box('huerde', O, [H, H + 0.55], [-33.8, -33.4], GELB),
   box('tunnel-boden', O, [0, H], [-42, -36], HOLZ),
   box('tunnel-decke', O, [H + 0.95, H + 3.4], [-40.5, -37], ZIEGEL, { wall: { noJump: true, noLedge: true } }),
   box('trampolin', O, [0, H], [-45, -42], FEDER, { surface: { bounce: 13 } }),
@@ -142,6 +141,34 @@ export const KLOPFER: readonly Piston[] = [
   { id: 'pk-klopfer-1', x: 30.4, y: H2 + 0.5, z0: NZ, half: [0.5, 0.5, 0.6], amplitude: 2.2, periodMs: 3800, offsetMs: 0, color: '#d9694a' },
   { id: 'pk-klopfer-2', x: 27.8, y: H2 + 0.5, z0: NZ, half: [0.5, 0.5, 0.6], amplitude: 2.2, periodMs: 3800, offsetMs: 1900, color: '#d9694a' },
 ];
+
+/** Fässerwalze: liegt quer über die ganze Ostbahn, rollt dem Läufer entgegen (nach Süden, +z) und beginnt dann wieder oben. */
+export interface Walze {
+  id: string;
+  radius: number;
+  vonZ: number;
+  bisZ: number;
+  /** Meter je Sekunde. */
+  tempo: number;
+  /** Versatz in Metern entlang des Wegs. */
+  versatz: number;
+}
+
+export const WALZEN: readonly Walze[] = [
+  { id: 'pk-walze-1', radius: 0.24, vonZ: -35.2, bisZ: -24.8, tempo: 2.2, versatz: 0 },
+  { id: 'pk-walze-2', radius: 0.24, vonZ: -35.2, bisZ: -24.8, tempo: 2.2, versatz: 5.2 },
+];
+
+export function walzeZ(w: Walze, jetzt: number): number {
+  const weg = w.bisZ - w.vonZ;
+  return w.vonZ + ((((jetzt / 1000) * w.tempo + w.versatz) % weg) + weg) % weg;
+}
+
+function walzeHit(w: Walze, jetzt: number, pos: Vec3): ObstacleHit | null {
+  if (pos[0] < O[0] - 0.3 || pos[0] > O[1] + 0.3 || pos[1] >= H + 2 * w.radius - 0.08 || pos[1] + 0.8 <= H) return null;
+  if (Math.abs(pos[2] - walzeZ(w, jetzt)) > w.radius + 0.25) return null;
+  return { dir: [0, 1], strength: PISTON_PUSH_STRENGTH, by: w.id };
+}
 
 export const PLATTFORMEN: readonly WorldPlatformSpec[] = [
   { id: 'pk-karren-1', size: [3, 0.4, 3], start: [46, H2 - 0.2, NZ], end: [43, H2 - 0.2, NZ], speed: 2, pauseSec: 0.8 },
@@ -215,6 +242,7 @@ export function parcoursTreffer(pos: Vec3, jetzt: number): ObstacleHit | null {
   let hit: ObstacleHit | null = null;
   for (const sw of DREHBALKEN) hit ??= sweeperHit(sw, jetzt, pos);
   for (const p of KLOPFER) hit ??= pistonHit(p, jetzt, pos);
+  for (const w of WALZEN) hit ??= walzeHit(w, jetzt, pos);
   return hit ? { ...hit, strength: hit.strength * STOSS_FAKTOR } : null;
 }
 
@@ -241,7 +269,8 @@ export function mutschelnSchreiben(ids: ReadonlySet<string>): void {
 
 /* ---- Ablauf eines Laufs ---- */
 
-export const BESTZEIT_KEY = 'mutschelbach-glockenlauf';
+// Seit dem Umbau am 25.12.2026 eine eigene Bestzeit; die der alten Strecke bleibt unter `mutschelbach-glockenlauf` liegen.
+export const BESTZEIT_KEY = 'mutschelbach-glockenlauf-2';
 /** Richtzeit für drei Sterne. */
 export const RICHTZEIT_MS = 60_000;
 export const MAX_LAUF_MS = 600_000;
