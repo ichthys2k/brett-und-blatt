@@ -216,18 +216,19 @@ export function lesen(daten: unknown, welt: string, basis: string, hatModell: (k
   const g = gelaendeLesen(o.gelaende, LIMITS.radius);
   if (g.doc) doc.gelaende = g.doc;
   verworfen += g.verworfen;
-  if (o.grund === 2) {
-    const alt = new Map<string, [number, number]>();
-    for (const c of Array.isArray(o.alt) ? o.alt.slice(0, ALT_MAX) : []) {
-      if (Array.isArray(c) && c.length === 2 && c.every((n) => Number.isInteger(n) && Math.abs(n as number) <= 999)) alt.set(String(c), [c[0] as number, c[1] as number]);
+  const zellPaare = (raw: unknown): [number, number][] => {
+    const m = new Map<string, [number, number]>();
+    for (const c of Array.isArray(raw) ? raw.slice(0, ALT_MAX) : []) {
+      if (Array.isArray(c) && c.length === 2 && c.every((n) => Number.isInteger(n) && Math.abs(n as number) <= 999)) m.set(String(c), [c[0] as number, c[1] as number]);
       else verworfen += 1;
     }
-    if (alt.size > 0) doc.alt = [...alt.values()];
-  } else if (welt === 'mutschelbach') {
-    // Älteres Dokument: einmal festhalten, wo der alte Boden bleiben muss.
-    const alt = altBauZellen(doc, WELT_SEED);
-    if (alt.length > 0) doc.alt = alt;
-  }
+    return [...m.values()];
+  };
+  // Älteres Dokument: einmal festhalten, wo der alte Boden bleiben muss (erst die Echaz, dann der Klimakranz).
+  const alt = o.grund === 2 ? zellPaare(o.alt) : welt === 'mutschelbach' ? altBauZellen(doc, WELT_SEED) : [];
+  if (alt.length > 0) doc.alt = alt;
+  const kranz = o.kranz === 1 ? zellPaare(o.altKranz) : welt === 'mutschelbach' ? altBauZellen(doc, WELT_SEED, 'kranz') : [];
+  if (kranz.length > 0) doc.altKranz = kranz;
   return { doc, verworfen };
 }
 
@@ -236,12 +237,12 @@ export function lesen(daten: unknown, welt: string, basis: string, hatModell: (k
  * `grund`) zählt nicht mit, damit ein volles älteres Dokument speicherbar bleibt.
  */
 export function schreiben(doc: WeltBau): string | null {
-  const { alt: _alt, grund: _grund, ...rest } = doc;
+  const { alt: _alt, grund: _grund, altKranz: _altKranz, kranz: _kranz, ...rest } = doc;
   return JSON.stringify(rest).length <= LIMITS.zeichen ? JSON.stringify(doc) : null;
 }
 
 export function lesenAusText(textInhalt: string, welt: string, basis: string): Gelesen {
-  if (textInhalt.length > LIMITS.zeichen + LIMITS.altZeichen) return { doc: leeresBau(welt, basis), verworfen: 0 };
+  if (textInhalt.length > LIMITS.zeichen + 2 * LIMITS.altZeichen) return { doc: leeresBau(welt, basis), verworfen: 0 };
   try {
     return lesen(JSON.parse(textInhalt) as unknown, welt, basis);
   } catch {

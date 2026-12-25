@@ -10,7 +10,7 @@ import type { Figure, RoundState, SledKind, Vec2 } from './types';
  * Proben und Bildschirmfotos nicht auf den Zufall warten müssen. Nur über `window.__schneegestoeber.lage(…)` und in Tests.
  */
 
-export const LAGEN = ['fangen', 'treffer', 'bergab', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld', 'schlitten', 'fahrt', 'zuzweit', 'rempler', 'gipfel', 'aussicht', 'burg', 'gasthof', 'hof', 'ortsrand', 'pferch', 'schloss', 'schlosshof', 'schlossturm', 'altan', 'honau', 'altburg', 'olgahoehle', 'quelle', 'traifelberg'] as const;
+export const LAGEN = ['fangen', 'treffer', 'bergab', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld', 'schlitten', 'fahrt', 'zuzweit', 'rempler', 'gipfel', 'aussicht', 'burg', 'gasthof', 'hof', 'ortsrand', 'pferch', 'schloss', 'schlosshof', 'schlossturm', 'altan', 'honau', 'altburg', 'olgahoehle', 'quelle', 'traifelberg', 'geruest', 'sprungturm'] as const;
 export type Lage = (typeof LAGEN)[number];
 
 /**
@@ -46,6 +46,9 @@ const SCENES: Partial<Record<Lage, { place: string; kit: KitId; x: number; z: nu
   olgahoehle: { place: 'olgahoehle', kit: 'hoehle', x: -0.6, z: -1.4 },
   quelle: { place: 'echazquelle', kit: 'quelle', x: 1, z: 9 },
   traifelberg: { place: 'traifelberg', kit: 'gasthof', x: 3, z: 14 },
+  // Parcours auf dem Uracher Kessel: vor den Stufen und vor Sprungfeder und Laufwand.
+  geruest: { place: 'bad-urach', kit: 'geruest', x: 2, z: 9 },
+  sprungturm: { place: 'talmuehle', kit: 'sprungturm', x: -0.5, z: 9 },
 };
 
 /** Stelle auf einem Weg, von der es möglichst lange bergab geht, samt Richtung. */

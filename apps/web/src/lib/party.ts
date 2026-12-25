@@ -362,6 +362,10 @@ class PartyService {
   release(member: string): void {
     this.send({ type: 'releaseVoice', member });
   }
+  /** Eigener Schlüssel in der Party: weist dem Schwarzen Brett nach, dass man sie leitet. */
+  memberKey(): string {
+    return partyKey();
+  }
   /** Nur die Leitung: Ruhemodus ein oder aus (#1880). */
   setQuiet(on: boolean): void {
     this.send({ type: 'quiet', on });
@@ -391,12 +395,17 @@ class PartyService {
     const view = this.state.view;
     if (!view || view.you !== view.leader) return;
     // Partys haben keinen eigenen Namen; der Beamer nennt sie nach der Leitung (#1971).
-    const room = await createRoom({ isPublic: false, partyName: view.members.find((m) => m.id === view.leader || m.leader)?.name, ...(this.state.code ? { party: this.state.code } : {}) });
+    const room = await createRoom({ isPublic: false, partyName: view.members.find((m) => m.id === view.leader || m.leader)?.name, ...this.roomOption() });
     // Das gewählte Spiel (Bühne) ist im Raum schon eingestellt; dort ändern kann es die Leitung weiter.
     const game = gameOverride ?? view.game;
     if (game) setPendingRoomGame(room, game);
     this.send({ type: 'go', room });
     navigate(paths.room(room));
+  }
+
+  /** Angabe für `createRoom`: Leitet man gerade eine Party, gehört der private Raum zu ihr, und ihre Mitglieder klopfen nicht an. */
+  roomOption(): { party?: string } {
+    return this.state.code && this.leads() ? { party: this.state.code } : {};
   }
 
   /**
@@ -429,6 +438,11 @@ export function usePartyState(): PartyState {
 
 export const PARTY_SIZE = PARTY_MAX_MEMBERS;
 export type { PartyMember };
+
+/** Ist das der Raum, in dem die eigene, dauerhaft stille Party spielt? Dann bietet auch er keine Sprache an. */
+export function silentPartyRoom(state: PartyState, code: string | null, party?: string): boolean {
+  return state.view?.silent === true && code !== null && (state.view.room === code || (party !== undefined && party === state.code));
+}
 
 /**
  * Reicht der Party-Sprachchat für diesen Raum? Ja, wenn es der Raum der eigenen Party ist, das Party-Mikrofon an ist

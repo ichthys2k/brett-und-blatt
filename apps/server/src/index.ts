@@ -1041,8 +1041,9 @@ export default {
       let classTable = false;
       let partyName: string | undefined;
       let party: string | undefined;
+      let circle: RoomCircle | undefined;
       try {
-        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: unknown };
+        const body = (await request.json()) as { classCode?: unknown; orgCode?: unknown; isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: unknown };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
@@ -1056,6 +1057,12 @@ export default {
         if (body?.classTable === true && !isPublic) classTable = true;
         // Party-Raum (#1971): nur privat; der Party-Code (Emoji) erscheint am Beamer.
         if (typeof body?.party === 'string' && !isPublic) party = parseRoomCode(body.party) ?? undefined;
+        // Raum für eine Klasse oder einen Verein: Deren Mitglieder kommen ohne Anklopfen herein.
+        if (!isPublic) {
+          const classCode = typeof body?.classCode === 'string' ? parseClassCode(body.classCode) : null;
+          const orgCode = typeof body?.orgCode === 'string' ? parseOrgCode(body.orgCode) : null;
+          if (classCode || orgCode) circle = { ...(classCode ? { class: classCode } : {}), ...(orgCode ? { org: orgCode } : {}) };
+        }
         // Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat und ohne offene Liste; wer hineinkommt, bestimmt der geheime Raumcode in der Klasse.
         // Party-Name (#1971): nur private Räume; gesäubert wird im Raum.
         if (typeof body?.partyName === 'string' && !isPublic) partyName = body.partyName.slice(0, 64);
@@ -1067,12 +1074,18 @@ export default {
       } catch {
         // Leerer Body: Standard beibehalten
       }
+      // Raum einer Party vom Schwarzen Brett: bleibt wie die Party ohne Sprache und ohne eigene Texte.
+      const openGroup = party ? await partyStub(env, party).isSilent().catch(() => false) : false;
       // Ein freier Code ist fast immer der erste; zur Sicherheit ein paar Versuche.
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isReservedRoomCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table, klassendorf, partyName, party, tableAt, classTable)) return json({ code }, 201, cors);
+        const stub = roomStub(env, code);
+        if (await stub.create(code, isPublic, world, hub, voice, table, klassendorf, partyName, party, tableAt, classTable, circle, openGroup)) {
+          const invite = isPublic ? null : await stub.inviteKey();
+          return json({ code, ...(invite ? { invite } : {}) }, 201, invite ? { ...cors, 'Cache-Control': 'no-store' } : cors);
+        }
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -2206,6 +2219,12 @@ export default {
 /** Hinweis an Fremde; die Web-App erkennt ihn am Wortlaut (`KLASSENSTADT_FREMD` in `apps/web/src/lib/online.ts`). */
 const KLASSENSTADT_FREMD = 'Das ist nicht deine Klassenstadt.';
 
+/** Klasse und/oder Verein, für die ein privater Raum angelegt wurde. */
+interface RoomCircle {
+  class?: string;
+  org?: string;
+}
+
 export class GameRoom extends DurableObject<Env> {
   private room: Room | null = null;
   private sockets = new Map<string, WebSocket>();
@@ -2218,6 +2237,8 @@ export class GameRoom extends DurableObject<Env> {
   private pushSenderCache: PushSender | null = null;
   /** Klassenstadt: Code der Klasse, deren Mitglieder allein hinein dürfen (eigener Speicherschlüssel `klasse`). */
   private klassenCode: string | null = null;
+  /** Kreis, für den der Raum angelegt wurde (eigener Speicherschlüssel `kreis`): Seine Mitglieder klopfen nicht an. */
+  private circle: RoomCircle | null = null;
   /** Verbindungen der Klassenstadt, deren Gerät schon als Mitglied bestätigt ist (nur im Speicher; nach dem Aufwachen zählt `memberId`). */
   private klasseGeprueft = new Set<string>();
 
@@ -2227,6 +2248,7 @@ export class GameRoom extends DurableObject<Env> {
     ladeKataloge();
     ctx.blockConcurrencyWhile(async () => {
       this.klassenCode = (await ctx.storage.get<string>('klasse')) ?? null;
+      this.circle = (await ctx.storage.get<RoomCircle>('kreis')) ?? null;
       const snapshot = await ctx.storage.get<RoomSnapshot>('room');
       if (!snapshot) return;
       this.room = Room.restore(snapshot, this.deps());
@@ -2242,12 +2264,18 @@ export class GameRoom extends DurableObject<Env> {
           this.room.restoreFlags(attachment.id, { xr: attachment.xr, voice: attachment.voice, world: attachment.world });
         }
       }
+      // Älterer Stand ohne Einladungsschlüssel: den neuen gleich festhalten, damit verschickte Links das Schlafen überstehen.
+      if (snapshot.invite === undefined) await ctx.storage.put('room', this.room.snapshot());
     });
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false, partyName?: string, party?: string, tableAt?: TableSeat, classTable = false): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false, partyName?: string, party?: string, tableAt?: TableSeat, classTable = false, circle?: RoomCircle, openGroup = false): Promise<boolean> {
     if (this.room) return false;
+    if (circle) {
+      this.circle = circle;
+      await this.ctx.storage.put('kreis', circle);
+    }
     this.room = new Room(code, this.deps(), isPublic);
     if (world) this.room.makeWorld();
     if (hub) this.room.makeHub(hub);
@@ -2257,8 +2285,14 @@ export class GameRoom extends DurableObject<Env> {
     if (klassendorf) this.room.makeKlassendorf();
     if (partyName !== undefined) this.room.setPartyName(partyName);
     if (party) this.room.setParty(party);
+    if (openGroup) this.room.makeOpenGroup();
     await this.persist();
     return true;
+  }
+
+  /** Einladungsschlüssel des frisch angelegten Raums, nur für die Antwort an die Person, die ihn anlegt. */
+  async inviteKey(): Promise<string | null> {
+    return this.room?.inviteKey ?? null;
   }
 
   /** Öffentliche Taverne (#916): legt sie bei Bedarf an und meldet, wie viele gerade da sind. Ein normaler Raum mit diesem Code gilt als voll. */
@@ -2305,10 +2339,11 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum für eine Gruppe vom Schwarzen Brett an: Spiel gewählt, die Verfasserin wird Raumleitung (#65). */
-  async createSeeking(code: string, gameId: string, hostToken: string | null): Promise<boolean> {
+  async createSeeking(code: string, gameId: string, hostToken: string | null, tokens: string[] = []): Promise<boolean> {
     if (this.room) return false;
     const room = new Room(code, this.deps(), false);
     if (!room.preset(gameId, hostToken)) return false;
+    room.expect(tokens);
     this.room = room;
     await this.persist();
     return true;
@@ -2371,7 +2406,28 @@ export class GameRoom extends DurableObject<Env> {
     }
     // Hinweise aufs Gerät (#242) gehören nicht in die Spielleitung: Abos bleiben im Adapter.
     if (message.includes('"push') && (await this.handlePush(this.idOf(ws), message))) return;
+    await this.vouch(this.idOf(ws), message);
     this.room?.receive(this.idOf(ws), message);
+  }
+
+  /**
+   * Anmeldung, die sonst anklopfen müsste: Gehört das Gerät zu der Party, der Klasse oder dem Verein, für die der Raum angelegt
+   * wurde? Maßgeblich ist die Zuordnung des Raums, nicht die Angabe der Person. Antwortet die Gegenstelle nicht, wird angeklopft.
+   */
+  private async vouch(id: string, message: string): Promise<void> {
+    const room = this.room;
+    if (!room || (!this.circle && !room.partyOfRoom)) return;
+    if (!message.includes('"hello"') && !message.includes('"display"')) return;
+    const hello = parseClientMessage(message);
+    if (!hello || (hello.type !== 'hello' && hello.type !== 'display') || !room.wouldKnock(hello)) return;
+    const { token } = hello;
+    const proof = hello.type === 'hello' ? hello.party : undefined;
+    const checks: Promise<boolean>[] = [];
+    if (proof && proof.code === room.partyOfRoom) checks.push(partyStub(this.env, proof.code).hasMember(proof.key));
+    if (token && this.circle?.class) checks.push(classStub(this.env, this.circle.class).isMember(token));
+    if (token && this.circle?.org) checks.push(orgStub(this.env, this.circle.org).isMember(token));
+    const answers = await Promise.all(checks.map((check) => check.catch(() => false)));
+    if (answers.includes(true)) room.admit(id);
   }
 
   /**
@@ -2577,7 +2633,10 @@ export class GameRoom extends DurableObject<Env> {
       worldTrade: featureOn(this.env, 'welten-tausch'),
       // Sprache in Welt-Räumen nur mit Freigabe (#1873); Produktion: aus.
       // In der Klassenstadt gilt der Schalter auch über die Testliste der Klasse.
-      worldVoice: featureOn(this.env, 'weltsprache', this.klassenCode ?? undefined),
+      // Die Klassenstadt hat dafür zusätzlich den engeren Schalter `klassenstadt-sprache` (Freigabe 25.12.2026), der nur dort wirkt.
+      worldVoice:
+        featureOn(this.env, 'weltsprache', this.klassenCode ?? undefined) ||
+        (this.klassenCode !== null && featureOn(this.env, 'klassenstadt-sprache', this.klassenCode)),
       // Freitext im Klassenchat der Klassenstadt (#1874): nur dort, nur mit Freigabe; Produktion: aus.
       chatFreitext: this.klassenCode !== null && featureOn(this.env, 'klassenstadt-freitext', this.klassenCode),
       // Freigabe-Optionen der Spiele (`GameModule.featureOptions`, z. B. getippte Antworten an der Wand in „Der große Preis“).
@@ -2763,17 +2822,24 @@ export class PartyRoom extends DurableObject<Env> {
       const snapshot = await ctx.storage.get<PartySnapshot>('party');
       if (!snapshot) return;
       this.party = Party.restore(snapshot, this.deps());
+      // Schnappschuss ohne das Feld `silent`: Hängt die Party gerade am Schwarzen Brett, bleibt sie ab jetzt still.
+      // Antwortet das Brett nicht, gilt der Schutz.
+      const silence = snapshot.silent === undefined && (await registryStub(env).hasPartyNote(snapshot.code).catch(() => true));
       for (const ws of ctx.getWebSockets()) {
         const attachment = ws.deserializeAttachment() as { id: string; memberId: string | null; voice?: boolean };
         this.party.reattach(attachment.id, attachment.memberId);
         if (attachment.memberId && attachment.voice) this.party.restoreVoice(attachment.memberId, true);
       }
+      if (silence) this.party.silence();
+      if (snapshot.silent === undefined) await ctx.storage.put('party', this.party.snapshot());
     });
   }
 
-  async create(code: string): Promise<boolean> {
+  /** `silent`: für eine Gruppe vom Schwarzen Brett, dauerhaft ohne Sprache. */
+  async create(code: string, silent = false): Promise<boolean> {
     if (this.party) return false;
     this.party = new Party(code, this.deps());
+    if (silent) this.party.silence();
     // Eine Party, der niemand beitritt, räumt der Wecker bald weg.
     await this.ctx.storage.put('party', this.party.snapshot());
     await this.ctx.storage.setAlarm(Date.now() + PARTY_IDLE_MS);
@@ -2784,16 +2850,21 @@ export class PartyRoom extends DurableObject<Env> {
     return this.party !== null;
   }
 
+  /** Ist die Party dauerhaft ohne Sprache (Gruppe vom Schwarzen Brett)? Ihr Raum bleibt dann ebenfalls still. */
+  async isSilent(): Promise<boolean> {
+    return this.party?.isSilent ?? false;
+  }
+
   /** Gehört der Gerätschlüssel zu einem Mitglied der Party? Grundlage für die TURN-Ausgabe (Audit SRV-B-09). */
   async hasMember(key: string): Promise<boolean> {
     return this.party?.hasMemberKey(key) ?? false;
   }
 
-  /** Das Schwarze Brett schreibt die Party aus: Ruhemodus an, Plätze zählen (`null`: gibt es nicht oder voll). */
-  async advertise(): Promise<{ free: number } | null> {
-    const result = this.party?.advertise() ?? null;
+  /** Das Schwarze Brett schreibt die Party aus: dauerhaft still, Plätze zählen (`null`: gibt es nicht, voll oder `key` gehört nicht der Leitung). */
+  async advertise(key: string): Promise<{ free: number } | null> {
+    const result = this.party?.advertise(key) ?? null;
     if (result) await this.save();
-    return result ? { free: result.free } : null;
+    return result;
   }
 
   override async fetch(): Promise<Response> {
@@ -2999,9 +3070,12 @@ export class LobbyRegistry extends DurableObject<Env> {
         result = this.board.postRoom(owner, msg, attachment.source);
         break;
       case 'postParty': {
+        const { key, ...note } = msg;
         const partyCode = parseRoomCode(msg.code);
-        const open = partyCode ? await partyStub(this.env, partyCode).advertise() : null;
-        result = partyCode && open ? this.board.postParty(owner, { ...msg, party: partyCode }, attachment.source) : { ok: false, error: 'party' as const, matches: [] };
+        // Erst den Zettel prüfen: Still wird die Party nur, wenn er auch aufgehängt werden kann.
+        const refused = this.board.partyNoteError(owner, note);
+        const open = !refused && partyCode && key ? await partyStub(this.env, partyCode).advertise(key) : null;
+        result = refused || (partyCode && open) ? this.board.postParty(owner, { ...note, party: partyCode ?? '' }, attachment.source) : { ok: false, error: 'party' as const, matches: [] };
         break;
       }
       case 'withdraw':
@@ -3120,6 +3194,11 @@ export class LobbyRegistry extends DurableObject<Env> {
     return this.board.liveCount();
   }
 
+  /** Hängt gerade ein Zettel „Party sucht Mitglieder“ für diese Party? */
+  async hasPartyNote(party: string): Promise<boolean> {
+    return this.board.hasPartyNote(party);
+  }
+
   /** Das Brett hat sich geändert: Treffer zu Räumen machen, speichern, Wecker stellen und allen die neue Sicht schicken. */
   private async boardChanged(matches: SeekMatch[] = [], before: Map<string, BoardSignature> = new Map()): Promise<void> {
     const opened: { owners: string[]; code: string }[] = [];
@@ -3148,10 +3227,11 @@ export class LobbyRegistry extends DurableObject<Env> {
   private async openMatchedRoom(match: SeekMatch): Promise<string | null> {
     const sockets = this.ctx.getWebSockets().filter((ws) => boardAttachment(ws)?.owner && match.owners.includes(boardAttachment(ws)!.owner!));
     const hostToken = sockets.map((ws) => boardAttachment(ws)!).find((a) => a.owner === match.host)?.token ?? null;
+    const tokens = sockets.flatMap((ws) => boardAttachment(ws)!.token ?? []);
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = randomRoomCode(randomInt);
       if (isReservedRoomCode(code)) continue;
-      if (await roomStub(this.env, code).createSeeking(code, match.gameId, hostToken)) {
+      if (await roomStub(this.env, code).createSeeking(code, match.gameId, hostToken, tokens)) {
         const party = await this.openMatchedParty(match.owners.length);
         for (const ws of sockets) this.sendTo(ws, JSON.stringify({ type: 'matched', code, gameId: match.gameId, ...(party ? { party } : {}) } satisfies BoardServerMessage));
         return code;
@@ -3163,7 +3243,7 @@ export class LobbyRegistry extends DurableObject<Env> {
 
   /**
    * „Zusammenbleiben?“: Für eine Gruppe vom Brett legt der Server zugleich eine leere Party an. Der Code geht nur an
-   * die Gruppe; wer nicht beitritt, hat keine Party, die Sprache bleibt aus (der Party-Raum startet stumm).
+   * die Gruppe; wer nicht beitritt, hat keine Party. Die Party bleibt dauerhaft ohne Sprache.
    */
   private async openMatchedParty(size: number): Promise<string | null> {
     if (size < 2 || size > PARTY_MAX_MEMBERS) return null;
@@ -3171,7 +3251,7 @@ export class LobbyRegistry extends DurableObject<Env> {
       const code = randomRoomCode(randomInt);
       if (isReservedRoomCode(code)) continue;
       try {
-        if (await partyStub(this.env, code).create(code)) return code;
+        if (await partyStub(this.env, code).create(code, true)) return code;
       } catch {
         return null;
       }
@@ -4130,6 +4210,12 @@ export class OrgRoom extends DurableObject<Env> {
   async dropClass(classCode: string): Promise<void> {
     const state = await this.ctx.storage.get<OrgState>('org');
     if (state && dropClass(state, classCode)) await this.save(state);
+  }
+
+  /** Ist `token` Mitglied dieser (nicht gesperrten) Organisation? */
+  async isMember(token: string): Promise<boolean> {
+    const state = await this.ctx.storage.get<OrgState>('org');
+    return Boolean(state && !isOrgExpired(state, Date.now()) && state.status === 'active' && ownEntry(state.members, token));
   }
 
   /** Rollen eines Geräts in dieser Organisation (für Turniere, #230); leer in gesperrten, unbekannten und für Fremde. */
@@ -5105,7 +5191,7 @@ export class TournamentRoom extends DurableObject<Env> {
       if (this.creatingRooms.has(request.match)) continue;
       this.creatingRooms.add(request.match);
       try {
-        const code = await this.createMatchRoom({ tournament: t.snapshot().code, match: request.match, gameId: request.gameId, time: request.time, options: request.options, tokens: request.tokens, label: request.label, ...(request.bestOf ? { bestOf: request.bestOf } : {}), ...(request.teams ? { teams: request.teams } : {}) });
+        const code = await this.createMatchRoom({ tournament: t.snapshot().code, match: request.match, gameId: request.gameId, time: request.time, options: request.options, tokens: request.tokens, label: request.label, ...(request.privateTournament ? { privateTournament: true as const } : {}), ...(request.bestOf ? { bestOf: request.bestOf } : {}), ...(request.teams ? { teams: request.teams } : {}) });
         if (code) {
           t.roomCreated(request.match, code);
           dirty = true;

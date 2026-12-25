@@ -1,3 +1,4 @@
+import type { CharacterMotionState } from '@brett-und-blatt/physik3d/character';
 import type { RngState } from '@brett-und-blatt/engine';
 import type { Area, Box, MapSpec } from './map';
 import type { ItemType, Rarity } from './items';
@@ -38,6 +39,8 @@ export interface FigureInput {
   duck?: boolean;
   /** Zähler der Sprünge: Jeder neue Wert ist ein Tastendruck (bleibt stehen, damit auch eine verlorene Nachricht ihn nicht verschluckt). */
   hop?: number;
+  /** Zähler der Hechtsprünge, wie `hop`; beim Hängen und auf der Leiter lässt er los. */
+  dive?: number;
   /** Sprungtaste noch gehalten: Wer früh loslässt, springt flacher. */
   jumpHeld?: boolean;
   look?: number;
@@ -78,7 +81,16 @@ export interface Motion {
   buffer?: number;
   /** Sprung schon abgekürzt (Taste losgelassen). */
   cut?: boolean;
+  /** Kante, Leiter, Hecht, Rolle und Bauchrutschen; fehlt, solange nichts davon läuft. */
+  k?: Kletter;
 }
+
+/** Teilzustände des Bewegungskerns, die von Schritt zu Schritt gelten. */
+export type Kletter = Pick<CharacterMotionState, 'dive' | 'ledge' | 'ladder' | 'crouch' | 'wall'> & { slide?: boolean };
+
+/** Sichtbare Haltung, die die übrigen Geräte sehen müssen; die Reihenfolge ist Teil des Netzformats. */
+export const POSES = ['hang', 'mantle', 'ladder', 'dive', 'roll', 'slide'] as const;
+export type Pose = (typeof POSES)[number];
 
 export interface Figure {
   id: number;
@@ -92,6 +104,9 @@ export interface Figure {
   yaw: number;
   motion?: Motion;
   duck?: boolean;
+  pose?: Pose;
+  /** Zuletzt verbrauchter Hechtzähler (`FigureInput.dive`). */
+  dived?: number;
   /** Zuletzt verbrauchter Sprungzähler (`FigureInput.hop`). */
   hop?: number;
   warmth: number;

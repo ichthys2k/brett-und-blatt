@@ -100,6 +100,14 @@ export const STORM_SNOWED_FACTOR = 2;
 export const WALK_SPEED = 5.5;
 export const SPRINT_SPEED = 9.5;
 export const DUCK_SPEED = 2;
+/** Bauchrutschen (Ducken beim Rennen): ab diesem Tempo, Reibung und Hangabtrieb (m/s², je Steigung 1), bis das Tempo unter das Ende fällt. */
+export const BELLY_MIN_SPEED = 6;
+export const BELLY_END_SPEED = 3;
+export const BELLY_MAX_SPEED = 12;
+export const BELLY_FRICTION = 4;
+export const BELLY_GRAVITY = 14;
+/** So schnell (Bogenmaß je Sekunde) lenkt man beim Rutschen. */
+export const BELLY_TURN = 1.5;
 /** Bewegungsschritte je Rechenschritt: 60 je Sekunde wie in den 3D-Welten. */
 export const MOVE_SUBSTEPS = 3;
 /** Geduckt: Oberkante der Trefferkapsel, Wurf- und Augenhöhe. */

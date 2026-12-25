@@ -162,6 +162,10 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
   const [error, setError] = useState<string | null>(null);
 
   const local = mode === 'local';
+  /** Freitext-Spiele und getippte Antworten gibt es nur in Turnieren mit Code, nie öffentlich ausgeschrieben. */
+  const needsPrivate =
+    !local &&
+    (format === 'league' && multi ? picked.some((id) => findGameInfo(id)?.freeText) : Boolean(findGameInfo(gameId)?.freeText) || visible.some((spec) => spec.privateOnly && valueOf(spec) !== spec.default));
   const localDisciplineCount = new Set(localDisciplines.split('\n').map((line) => line.trim()).filter(Boolean)).size;
   /** Vor Ort gespieltes Brett-&-Blatt-Spiel (Stufe 3); leer bei einer Sportart. */
   const localGame = sportPreset.startsWith('game:') ? sportPreset.slice(5) : '';
@@ -202,7 +206,7 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
       const localList = localDisciplines.split('\n').map((line) => line.trim()).filter(Boolean);
       const settings = local
         ? { ...common, gameId: many ? '' : localGame, time: 'normal' as const, days: 1, isPublic: false, mode, sport: many ? t('tournament.multiSport') : sport.trim(), ...(many ? { disciplines: localList } : {}), result, draws, fieldLabel: fieldLabel.trim() || 'Tisch', spectators, fields, points, ...(format === 'world' && groupCount ? { groupCount } : {}), ...(format === 'world' && bestThirds && (BEST_THIRD_GROUPS as readonly number[]).includes(groupCount) ? { bestThirds: true } : {}), ...(seeded && (format === 'knockout' || format === 'double' || format === 'world') ? { seeded: true } : {}) }
-        : { ...common, ...(teamGame ? { teamSize: teamChoices.includes(teamSize) ? teamSize : teamChoices[0] } : {}), gameId: many ? picked[0]! : gameId, time, isPublic, options: many ? {} : chosen, ...(many ? { disciplines: picked, ...(pairChoice ? { pairChoice: true } : { wishes }), ...(Object.keys(gamesBestOf).length > 0 ? { bestOfGames: gamesBestOf } : {}) } : {}), ...(pace.startsWith('m') ? { days: 1, minutes: Number(pace.slice(1)), ...(endMinutes > 0 ? { endMinutes } : {}) } : { days: Number(pace.slice(1)) }) };
+        : { ...common, ...(teamGame ? { teamSize: teamChoices.includes(teamSize) ? teamSize : teamChoices[0] } : {}), gameId: many ? picked[0]! : gameId, time, isPublic: isPublic && !needsPrivate, options: many ? {} : chosen, ...(many ? { disciplines: picked, ...(pairChoice ? { pairChoice: true } : { wishes }), ...(Object.keys(gamesBestOf).length > 0 ? { bestOfGames: gamesBestOf } : {}) } : {}), ...(pace.startsWith('m') ? { days: 1, minutes: Number(pace.slice(1)), ...(endMinutes > 0 ? { endMinutes } : {}) } : { days: Number(pace.slice(1)) }) };
       let code: string;
       if (local && offline) {
         // Ohne Netz: derselbe Turnierkern im Browser, geprüft wie auf dem Server.
@@ -314,6 +318,7 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
     placements,
     setPlacements,
     isPublic,
+    needsPrivate,
     setIsPublic,
     specs,
     setSpecs,

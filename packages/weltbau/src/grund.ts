@@ -4,7 +4,7 @@
  * ältere Dokumente berechnet, einmal, und steht dann in `WeltBau.alt`. Rein, ohne DOM.
  */
 import { hasKenneyModel, placementBox, type KenneyPlacement, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
-import { ALT_ZELLE, BRUECKE_Z, alteBrueckenTeile, bodenGeaendert, buildUmland } from '@brett-und-blatt/world-mutschelbach/grund';
+import { ALT_ZELLE, BRUECKE_Z, KRANZ_ZELLE, alteBrueckenTeile, bodenGeaendert, buildUmland, kranzGeaendert } from '@brett-und-blatt/world-mutschelbach/grund';
 import { FLAECHE_ZELLE } from './flaechen';
 import { blockAusPunkten, blockPunkte, G_BLOCK, G_ZELLE, type GelaendeBlockDoc } from './gelaende';
 import { basisKennungen } from './kennung';
@@ -35,15 +35,26 @@ function erzeugteTeile(seed: string): Map<string, BasisTeil> {
   return m;
 }
 
-export function altBauZellen(doc: WeltBau, seed: string): [number, number][] {
+/** Welche Änderung am Boden geschützt wird: `echaz` (schwimmbare Echaz) oder `kranz` (Umbau Klimakranz). */
+export type Stufe = 'echaz' | 'kranz';
+
+export function altBauZellen(doc: WeltBau, seed: string, stufe: Stufe = 'echaz'): [number, number][] {
+  const zelle = stufe === 'echaz' ? ALT_ZELLE : KRANZ_ZELLE;
+  const geaendert = stufe === 'echaz' ? bodenGeaendert : kranzGeaendert;
   const zellen = new Map<string, [number, number]>();
+  /** Schon geprüfte Zellen ohne Änderung (nur beim Klimakranz: Dort wird je Zelle einmal in der Mitte geprüft). */
+  const frei = new Set<string>();
   const merke = (i: number, j: number) => {
     if (zellen.size < ALT_MAX) zellen.set(`${i},${j}`, [i, j]);
   };
   const punkt = (x: number, z: number) => {
-    const i = Math.floor(x / ALT_ZELLE);
-    const j = Math.floor(z / ALT_ZELLE);
-    if (!zellen.has(`${i},${j}`) && bodenGeaendert(x, z, seed)) merke(i, j);
+    const i = Math.floor(x / zelle);
+    const j = Math.floor(z / zelle);
+    const k = `${i},${j}`;
+    if (zellen.has(k) || frei.has(k)) return;
+    const mitte = stufe === 'kranz';
+    if (geaendert(mitte ? (i + 0.5) * zelle : x, mitte ? (j + 0.5) * zelle : z, seed)) merke(i, j);
+    else if (mitte) frei.add(k);
   };
   const rechteck = (x0: number, z0: number, x1: number, z1: number) => {
     const nx = Math.max(1, Math.ceil((x1 - x0) / 2));
@@ -68,7 +79,7 @@ export function altBauZellen(doc: WeltBau, seed: string): [number, number][] {
   }
   // Wer an der alten Brücke etwas geändert hat, behält sie.
   const bruecke = new Set(basisKennungen(alteBrueckenTeile()));
-  if (doc.weg.some((id) => bruecke.has(id)) || doc.bewegt.some((b) => bruecke.has(b.id))) merke(0, Math.floor(BRUECKE_Z / ALT_ZELLE));
+  if (stufe === 'echaz' && (doc.weg.some((id) => bruecke.has(id)) || doc.bewegt.some((b) => bruecke.has(b.id)))) merke(0, Math.floor(BRUECKE_Z / ALT_ZELLE));
 
   for (const block of doc.gelaende?.bloecke ?? []) {
     const { h, b } = blockPunkte(block);
@@ -100,13 +111,13 @@ function nurGeaendert(s: Schritt): GelaendeBlockDoc | null {
 }
 
 /** Wie `altBauZellen`, aber nur für das, was diese Schritte auf dem alten Boden neu hinstellen oder zurückholen. */
-export function altZellenAusSchritten(schritte: readonly Schritt[], seed: string): [number, number][] {
+export function altZellenAusSchritten(schritte: readonly Schritt[], seed: string, stufe: Stufe = 'echaz'): [number, number][] {
   const stand = new Map<string, Eintrag>();
   for (const s of schritte) {
-    if (s.k.startsWith('h:')) continue;
+    if (s.k.startsWith('h:') || s.k.startsWith('k:')) continue;
     const v = s.k.startsWith('c:') ? nurGeaendert(s) : s.v;
     if (v !== null) stand.set(s.k, v);
   }
   // Ein entferntes Teil (`w:`) zählt wie im Dokument (alte Brücke).
-  return altBauZellen(zusammensetzen(stand, 'mutschelbach', ''), seed);
+  return altBauZellen(zusammensetzen(stand, 'mutschelbach', ''), seed, stufe);
 }

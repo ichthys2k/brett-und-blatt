@@ -39,14 +39,18 @@ export function table(view: LudoView, moves: readonly LudoMove[], seat: number |
       points.push(point(R - 0.03 * (k + 1), angle(startTrackIndex(s, view.seats, board) - 1)));
       spots.push({ color: CSS[colorIndex(s, view.seats)]!, ring: true });
     }
-  const zones: Zone[] = [{ kind: 'points', id: 'brett', points, lines: [], plate: [0.62, 0.62], shape: 'round', color: '#efe3c8', spots, cell: 0.03 }];
+  const zones: Zone[] = [{ kind: 'points', id: 'brett', points, lines: [], plate: [0.62, 0.62], shape: 'round', color: '#efe3c8', spots, cell: 0.03, finish: {
+    rose: true,
+    track: R,
+    patches: Array.from({ length: view.seats }, (_, s) => ({ at: point(R + 0.06, angle(startTrackIndex(s, view.seats, board)) - 0.105), radius: 0.036, color: CSS[colorIndex(s, view.seats)]! })),
+  } }];
   const where = (s: number, k: number): number => {
     const p = view.pieces[s]![k]!;
     if (p.area === 'track') return (startTrackIndex(s, view.seats, board) + p.index) % length;
     if (p.area === 'goal') return goalAt(s, p.index);
     return homeAt(s, k);
   };
-  const objects: TableObject[] = view.pieces.flatMap((pieces, s) => pieces.map((_, k) => ({ id: `ludo-${s}-${k}`, shape: 'peg' as const, model: 'ludo.kegel', color: COLORS[colorIndex(s, view.seats)] ?? 'grey', spot: { zone: 'brett', at: where(s, k) } })));
+  const objects: TableObject[] = view.pieces.flatMap((pieces, s) => pieces.map((_, k) => ({ id: `ludo-${s}-${k}`, shape: 'peg' as const, turned: true, color: COLORS[colorIndex(s, view.seats)] ?? 'grey', spot: { zone: 'brett', at: where(s, k) } })));
   // Beim letzten Fehlversuch (z. B. 3. Wurf ohne 6) setzt rules.ts `dice` schon auf null und merkt den Wurf
   // in `lastRoll` – den 3D-Würfel trotzdem zeigen und neu rollen lassen (#1476).
   const shownDice = view.dice ?? view.lastRoll?.dice ?? null;

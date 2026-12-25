@@ -35,6 +35,8 @@ const FELS: readonly (readonly [dx: number, dz: number, halb: number, hoch: numb
 ];
 
 export const SAVANNE: Biom = {
+  land: 'savanne',
+  saum: true,
   landschaft: {
     id: 'savanne',
     name: 'Savanne',

@@ -20,7 +20,10 @@ export interface WorldVoiceControl {
 }
 
 export function useWorldVoice(connection: RoomConnection | null, state: RoomState | null): WorldVoiceControl {
-  const feature = useFeature('weltsprache');
+  // Ob im Raum wirklich Sprache geht, sagt der Server (`voiceOff`); der engere Schalter gilt nur in der Klassenstadt.
+  const wide = useFeature('weltsprache');
+  const town = useFeature('klassenstadt-sprache');
+  const feature = wide || town;
   const allowed = useVoiceAllowed();
   const room = state?.status === 'open' || state?.status === 'reconnecting' ? state.room : null;
   const offered = feature && Boolean(GAME_SERVER) && room !== null && room !== undefined && room.voiceOff !== 'public' && room.voiceOff !== 'feature';

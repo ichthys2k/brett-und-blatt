@@ -82,6 +82,18 @@ export interface PointsZone {
   holes?: boolean;
   /** Abstand der Punkte (m): Figuren werden danach bemessen (sonst Mühle-Steine). */
   cell?: number;
+  /** Wertiges Holzbrett im 3D-Tisch: gemalte Oberseite mit Intarsien, gefaste Kanten, Schatten. */
+  finish?: BoardFinish;
+}
+
+/** Verzierungen eines wertigen Bretts; Maße in Metern, [x, z] ab der Brettmitte. */
+export interface BoardFinish {
+  /** Kompassstern in der Mitte. */
+  rose?: boolean;
+  /** Radius einer runden Laufbahn unter den Feldern. */
+  track?: number;
+  /** Farbige Höfe unter Feldgruppen (Häuser). */
+  patches?: { at: [number, number]; radius: number; color: string }[];
 }
 
 /**
@@ -363,6 +375,8 @@ export interface PieceLook {
   color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'teal' | 'turquoise' | 'grey';
   /** Damestein als Dame (Krone obenauf). */
   crowned?: boolean;
+  /** Gedrechselter, lackierter Stein mit Kontaktschatten (bei `stone` eine flache Scheibe, bei `peg` ein Kegel); `light`/`dark` aus Holz. */
+  turned?: boolean;
   /** Heller Ring obenauf, damit sich ein dunkler Damestein vom dunklen Feld abhebt. Nur bei `checker`. */
   rim?: boolean;
   /** Optionaler Schlüssel im 3D-Figurenkatalog (z. B. `ludo.kegel`, #1458). Ohne Eintrag oder beim Laden: Grundkörper. */

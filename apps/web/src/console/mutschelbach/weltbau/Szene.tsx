@@ -15,8 +15,8 @@ import type { Aktionen, EditorZustand } from './typen';
 import { gerastet, grundHoehe, vorschauFuer, type Vorschau } from './werkzeuge';
 
 /*
- * 3D-Fläche des Welt-Editors (#2116): Kamera von oben (rechte Maustaste dreht, mittlere schiebt, Rad zoomt, WASD/Pfeile
- * schieben, Q/E drehen), Zeiger → Boden bzw. Teil, Vorschau des Werkzeugs und Auswahl als Kantenlinien. Gezeichnet wird je
+ * 3D-Fläche des Welt-Editors (#2116): Kamera von oben (rechte Maustaste dreht, mittlere schiebt, Rad zoomt, Pfeile
+ * schieben, Komma/Punkt drehen), Zeiger → Boden bzw. Teil, Vorschau des Werkzeugs und Auswahl als Kantenlinien. Gezeichnet wird je
  * Rasterzelle ein `KenneyMerged`; eine Änderung baut nur die Zellen neu, deren Inhalt sich geändert hat.
  */
 

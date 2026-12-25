@@ -453,7 +453,7 @@ const PAD_ROW_ORDER = ['pad:a', 'pad:b', 'pad:x', 'pad:y', 'pad:lt', 'pad:rt', '
  * Zeilen der Seite „Tasten“ im Weltmenü: die wirksame Controller-Belegung des Modus aus der `HudSpec` (Gesichtstasten,
  * Schultertasten, Steuerkreuz, Select, Start) plus Sticks, Sprint, Ducken, Zeiger. Gleiche Tastennamen wie die Hinweise im Spiel.
  */
-export function padKeyRows(spec: Pick<HudSpec, 'actions' | 'bindings' | 'modes'> & Partial<Pick<HudSpec, 'widgets' | 'crouch'>>, mode: string): PadRow[] {
+export function padKeyRows(spec: Pick<HudSpec, 'actions' | 'bindings' | 'modes'> & Partial<Pick<HudSpec, 'widgets' | 'crouch' | 'dive'>>, mode: string): PadRow[] {
   const modeDef = spec.modes.find((m) => m.id === mode) ?? spec.modes[0];
   const id = modeDef?.id ?? mode;
   const rows = new Map<string, string>();
@@ -466,6 +466,8 @@ export function padKeyRows(spec: Pick<HudSpec, 'actions' | 'bindings' | 'modes'>
     rows.set('pad:lb', 'Vorheriger Platz');
     rows.set('pad:rb', 'Nächster Platz');
   }
+  else if (modeDef?.hotbar && !rows.has('pad:lb')) rows.set('pad:lb', 'Nächster Platz');
+  if (spec.dive && !rows.has('pad:x')) rows.set('pad:x', 'Hechtsprung');
   if (!rows.has('pad:b')) rows.set('pad:b', spec.crouch ? 'Ducken (in Fenstern: Zurück)' : 'Zurück (in Fenstern)');
   if (!rows.has('pad:l3')) rows.set('pad:l3', 'Sprinten');
   rows.set('pad:r3', 'Zeiger ein und aus');

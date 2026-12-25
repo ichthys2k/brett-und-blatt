@@ -18,6 +18,7 @@ export const gameModule: GameModule<QuartettState, QuartettMove> = {
       id: 'customCardCatalog',
       label: 'Eigenes Kartenset',
       hidden: true,
+      privateOnly: true,
       pattern: '\\{[\\s\\S]*\\}',
       maxLength: 14000,
       choices: [{ value: '', label: 'Standardkarten' }],

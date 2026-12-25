@@ -25,7 +25,7 @@ function setup(isPublic = true) {
     room.connect(connection);
     const c = {
       send: (message: ClientMessage) => room.receive(connection, JSON.stringify(message)),
-      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${connection}-0123456789`, name: connection, avatar: '🦊' }),
+      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${connection}-0123456789`, name: connection, avatar: '🦊', invite: room.inviteKey ?? undefined }),
       all: () => inbox.get(connection) ?? [],
       room: () => [...c.all()].reverse().find((m) => m.type === 'room') as RoomMessage,
       error: () => [...c.all()].reverse().find((m) => m.type === 'error') as Extract<ServerMessage, { type: 'error' }> | undefined,

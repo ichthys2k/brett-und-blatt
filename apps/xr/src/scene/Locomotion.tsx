@@ -3,7 +3,7 @@
  * - Brille: linker Stick Teleport (Bogen, Zielring) oder stufenlos gehen, rechter Stick drehen
  *   (30°-Schritte oder stufenlos, immer um den Kopf), echtes Herumgehen; Vignette beim stufenlosen
  *   Bewegen, Abblenden, wenn der Kopf in einer Wand oder einem Möbel steckt. Nicht in Mixed Reality.
- * - Browser: Ich-Sicht; WASD/Pfeiltasten, Q/E drehen, rechte Maustaste halten zum Umsehen,
+ * - Browser: Ich-Sicht; WASD/Pfeiltasten, ←/→ drehen, rechte Maustaste halten zum Umsehen,
  *   R = zurück zum Platz, Klick bzw. Tippen auf den Boden = hingehen; Gamepad (linker Stick gehen,
  *   rechter umsehen); Handy über die Bildschirm-Sticks (`virtualInput`).
  * Rechnung in `locomotion.ts`, Standpunkt der Brille in `xr-origin.ts`.
@@ -359,7 +359,7 @@ export function DesktopLocomotion() {
     const t = Math.min(dt, 0.1);
     let forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     let side = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
-    let turn = (k.has('KeyQ') || k.has('ArrowLeft') ? 1 : 0) - (k.has('KeyE') || k.has('ArrowRight') ? 1 : 0);
+    let turn = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);
     let lookY = 0;
     // Bildschirm-Sticks (Handy)
     forward += -virtualInput.move.y;

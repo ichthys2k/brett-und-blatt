@@ -2,7 +2,7 @@
  * Ablauf des Kommandozeilen-Clients (#336): Raum betreten, Lobby einrichten, Züge aus der
  * Liste wählen. Getrennt von main.mjs, damit Tests ihn ohne Tastatur steuern können.
  */
-import { Connection, createRoom } from './connection.mjs';
+import { Connection, createRoom, inviteFor, rememberInvite } from './connection.mjs';
 import { HELP, askedQuestion, formatGame, formatMoves, formatQuestion, formatResult, formatRoom, isTypedMove, moveText } from './format.mjs';
 
 const LEVEL_WORDS = { leicht: 'easy', mittel: 'medium', schwer: 'hard', easy: 'easy', medium: 'medium', hard: 'hard' };
@@ -11,6 +11,7 @@ const LEVEL_WORDS = { leicht: 'easy', mittel: 'medium', schwer: 'hard', easy: 'e
  * @param {object} options
  * @param {string} options.server   z. B. https://brett-und-blatt.lipponer.workers.dev
  * @param {string | null} options.code  Raumcode; null legt einen neuen Raum an
+ * @param {string} [options.invite] Einladungsschlüssel aus dem Link: ohne ihn klopft man in privaten Räumen an
  * @param {string} options.token    geheime Gerätekennung (Wiedereinstieg)
  * @param {string} options.name
  * @param {string} [options.game]   Spiel-id, die die Leitung gleich wählt
@@ -24,7 +25,11 @@ const LEVEL_WORDS = { leicht: 'easy', mittel: 'medium', schwer: 'hard', easy: 'e
  */
 export async function startClient(options, io) {
   const code = options.code ?? (await createRoom(options.server));
-  if (!options.code) io.print(`Neuer Raum: ${code}  (andere treten mit diesem Code bei)`);
+  if (options.invite) rememberInvite(code, options.invite);
+  if (!options.code) {
+    io.print(`Neuer Raum: ${code}  (wer nur den Code eintippt, klopft an)`);
+    if (inviteFor(code)) io.print(`Einladung ohne Anklopfen: https://spiele.lipponer.de/#/raum/${encodeURIComponent(code)}?einladung=${inviteFor(code)}`);
+  }
   const connection = new Connection({ server: options.server, code, token: options.token, name: options.name });
 
   let room = null;
@@ -59,6 +64,17 @@ export async function startClient(options, io) {
     }
     const full = lobby.gameId && lobby.seats.every((s) => s.kind === 'bot' || s.memberId);
     if (isHost() && options.start && full && mySeat() >= 0) once(`start:${game?.round ?? 0}`, { type: 'start' });
+  }
+
+  /** Wer anklopft, erscheint einmal; „herein“ bzw. „abweisen“ antwortet dem Ersten. */
+  const shownKnocks = new Set();
+  function announceKnocks() {
+    if (!isHost()) return;
+    for (const knock of room.knocks ?? []) {
+      if (shownKnocks.has(knock.id)) continue;
+      shownKnocks.add(knock.id);
+      io.print(`🚪 ${knock.name} klopft an – „herein“ oder „abweisen“.`);
+    }
   }
 
   function showGame(next) {
@@ -118,9 +134,13 @@ export async function startClient(options, io) {
     .on('room', (message) => {
       const before = room;
       room = message;
+      announceKnocks();
       if (!before || before.phase !== room.phase || before.lobby.gameId !== room.lobby.gameId) io.print(formatRoom(room, connection.you));
       if (room.phase === 'lobby') game = null;
       setUp();
+    })
+    .on('knock', (message) => {
+      if (message.state === 'waiting') io.print('🚪 Angeklopft – warte, bis die Raumleitung dich hereinlässt …');
     })
     .on('game', (message) => {
       game = message;
@@ -159,6 +179,12 @@ export async function startClient(options, io) {
         return;
       case 'antwort':
         return answer(rest.join(' '));
+      case 'herein':
+      case 'abweisen': {
+        const knock = isHost() ? room?.knocks?.[0] : undefined;
+        if (!knock) return io.print('Gerade klopft niemand an.');
+        return connection.send({ type: 'answerKnock', id: knock.id, ok: word.toLowerCase() === 'herein' });
+      }
       case 'hilfe':
       case '?':
         return io.print(HELP);

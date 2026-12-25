@@ -86,7 +86,7 @@ function setup(kind: Kind, count: number) {
   const send = (id: string, m: object) => room.receive(id, JSON.stringify(m));
   for (let i = 0; i < count; i += 1) {
     room.connect(`c${i}`);
-    send(`c${i}`, { type: 'hello', protocol: PROTOCOL_VERSION, token: `token-c${i}-0123456789abcdef`, name: `Name ${i}`, avatar: '🦊' });
+    send(`c${i}`, { type: 'hello', protocol: PROTOCOL_VERSION, token: `token-c${i}-0123456789abcdef`, name: `Name ${i}`, avatar: '🦊', invite: room.inviteKey ?? undefined });
     send(`c${i}`, { type: 'world', on: true });
   }
   const last = (id: string) => [...inbox.get(id)!].reverse().find((m) => m.type === 'room') as Extract<ServerMessage, { type: 'room' }>;
@@ -232,7 +232,7 @@ describe('Spielmodus: Raum', () => {
     const snap = JSON.parse(JSON.stringify(e.room.snapshot())) as ReturnType<Room['snapshot']>;
     const hello = (room: Room, id: string) => {
       room.connect(id);
-      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined }));
       room.receive(id, JSON.stringify({ type: 'world', on: true }));
     };
     hello(Room.restore(snap, e.deps), 'neu');
@@ -342,7 +342,7 @@ describe('Welt-Mobs im Raum', () => {
     for (let i = 1; i < 17; i += 1) e.vote(`c${i}`, true);
     expect(e.last('c0').worldMode?.mode).toBe('ueberleben');
     e.room.connect('neu');
-    e.send('neu', { type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-neu-0123456789abcdef', name: 'Neu', avatar: '🦊' });
+    e.send('neu', { type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-neu-0123456789abcdef', name: 'Neu', avatar: '🦊', invite: e.room.inviteKey ?? undefined });
     e.send('neu', { type: 'world', on: true });
     expect(e.last('c0').members.filter((m) => m.world)).toHaveLength(33);
     expect(e.last('c0').worldMode).toBeUndefined();

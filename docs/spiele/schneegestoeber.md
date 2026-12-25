@@ -87,7 +87,7 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 85 Bauten aus sieben Bausätzen (`src/bau/saetze.ts`), alle frei erfunden und im Code erzeugt, ohne fremde Modelle oder Texturen: 30 Hütten, 27 Fachwerkhäuser (zwei Geschosse, zwei Türen), 18 Scheunen (zwei Tore, Heuboden), 6 Türme (drei Geschosse und Plattform), dazu Ruine, zwei Höhlen und Wasserfall.
 
 - **Eine Datenquelle:** Ein Bau ist eine Liste von Quadern und Keilen (Rampen, Dächer) mit absoluter Höhe. Regeln, Sicht, Wegsuche der Bots, Minikarte und 3D-Bild (`src/ui/Bauten.tsx`) lesen dieselbe Liste (`buildingsOf` in `src/map.ts`). Wie der Wald entsteht sie auf jedem Gerät aus Kartenkennung und Höhenfeld (`src/bau/orte.ts`, etwa 20–30 ms) und steht weder im Spielstand noch im Rahmen. Nur Zierrat (Balken, Rahmen, Laternen, Fahnen) kennen die Regeln nicht.
-- **Regeln:** Wände halten Figuren, Bälle und Blicke auf; durch Türen geht, wirft und sieht man, durch Fenster (Brüstung ab 1 m) wirft und sieht man nur. Bälle **zerplatzen** an der Wand wie an Kästen und Hängen, sie springen nicht zurück. Stufen bis 0,5 m steigt man, darüber braucht es eine Rampe; Leitern gibt es nicht. Von Kanten fällt man ohne Schaden. Der Sturm wirkt drinnen wie draußen, auch in Höhlen. Vom Luftschiff und mit dem Gleitschirm landet man seit 23.12.2026 auch auf Dächern, Türmen, Wehrgang und Bergfried (`perchAt` in `src/map.ts`), nicht auf Zinnen, Kanten und Felsbauten. Herunter kommt man von jedem Dach (`test/landen.test.ts`).
+- **Regeln:** Wände halten Figuren, Bälle und Blicke auf; durch Türen geht, wirft und sieht man, durch Fenster (Brüstung ab 1 m) wirft und sieht man nur. Bälle **zerplatzen** an der Wand wie an Kästen und Hängen, sie springen nicht zurück. Stufen bis 0,5 m steigt man, darüber braucht es eine Rampe, einen Sprung an die Kante oder eine Leiter. Von Kanten fällt man ohne Schaden. Der Sturm wirkt drinnen wie draußen, auch in Höhlen. Vom Luftschiff und mit dem Gleitschirm landet man seit 23.12.2026 auch auf Dächern, Türmen, Wehrgang und Bergfried (`perchAt` in `src/map.ts`), nicht auf Zinnen, Kanten und Felsbauten. Herunter kommt man von jedem Dach (`test/landen.test.ts`).
 - **Funde:** An jedem Ort liegen bis zu 65 % in den Bauten (`LOOT_INDOORS`), auf jedem Fundplatz höchstens einer. Türme, Ruine, Höhlen und Wasserfall haben bessere Seltenheit (`RARITY_WEIGHTS.fine`). Aufheben geht nur auf demselben Geschoss. Ein Fund liegt nie, wo ihn niemand erreicht: Ein Fundplatz in einer Mauer bekommt nichts (`openSpot`), lose Funde und der Ballon weichen auf freien Boden aus; `test/funde.test.ts` läuft dafür alle vier Karten ab.
 - **Ruine Hohenurach:** 28 × 56 m, Mauerring mit fünf Breschen und Tor im Süden, Hof mit abgedecktem Brunnen und Mauerstümpfen, Bergfried mit drei Geschossen und Plattform, dachlose Halle, Wehrgang mit Rampe. Der Grundriss ist erfunden, nicht der echte.
 - **Höhlen** (Grotte und Höhle am Talschluss): Felsbauten **auf** dem Hang mit zwei Eingängen, Knick und Kammer. Das Höhenfeld kennt keine Hohlräume; in den Berg hinein führt nichts.
@@ -396,31 +396,40 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 
 | Handlung | Tastatur und Maus | Controller | Finger |
 |---|---|---|---|
-| Laufen, Umsehen | W A S D; rechte Taste ziehen oder Zeiger fangen, Q/E | linker, rechter Stick | Stick, Wischen |
+| Laufen, Umsehen | W A S D; rechte Taste ziehen oder Zeiger fangen, Komma/Punkt | linker, rechter Stick | Stick, Wischen |
 | Kamera näher, weiter, Ich-Ansicht | Mausrad | – | zwei Finger |
 | Rennen | Umschalt | L3 | Stick ganz drücken |
 | Springen | Leertaste | A | Springen-Knopf |
 | Ducken | Z | B | – |
+| Bauchrutschen | beim Rennen Z drücken | beim Rennen B drücken | – |
+| Hechtsprung | X | X | – |
+| Kante greifen, hochziehen | im Sprung gegen die Wand; hochziehen geht von selbst oder mit Leertaste | dasselbe mit A | im Sprung gegen die Wand, Hochziehen von selbst |
+| Kante oder Leiter loslassen | X oder Z, Stick zurück | X oder B | Stick zurück (Kante) |
+| Leiter hinauf, hinunter | zur Wand hin, von ihr weg | Stick | Stick |
 | Werfen | Linksklick, F | RT | Werfen-Knopf |
-| Fangen | R, Rechtsklick | X | Fangen-Knopf |
+| Fangen | R, Rechtsklick | RB, oder LT, wenn nichts zu benutzen ist | Fangen-Knopf |
 | Aufheben, Auftauen, Mütze einlösen | H | LT | Knopf in der Meldung |
 | Auf den Schlitten, wieder herunter | H | LT | Knopf in der Meldung (beim Fahren auch Benutzen-Knopf) |
 | Schlitten lenken (nach hinten bremst) | W A S D | linker Stick | Stick |
 | Schneeball formen | T, Leistenplatz | Steuerkreuz hoch | Leistenplatz, Beutel |
-| Platz der Leiste benutzen | 1–6 | LB und RB blättern, Steuerkreuz rechts nimmt den Platz | Platz antippen |
+| Platz der Leiste benutzen | 1–6 | LB blättert, Steuerkreuz rechts nimmt den Platz | Platz antippen |
 | Zeigen | V, Leistenplatz | Steuerkreuz links | Beutel bzw. Karte antippen |
 | Feste Sätze, Beutel, Karte | G, B, M | Steuerkreuz runter, Y, Select | Knöpfe |
 | Absprung, Lenken | Leertaste, Lauftasten | A, linker Stick | Knopf in der Meldung oder Karte, Stick |
 | Ziel oder Marke auf der großen Karte | anklicken | rechter Stick führt ein Fadenkreuz, A bestätigt | antippen |
 | Als Eule das Mitglied wechseln | H | LT | Knopf in der Meldung, Benutzen-Knopf |
 
-**Bewegung wie in den Welten (seit 24.12.2026, Etappe 1):** siehe die Zeile „Bewegung“ in den Regeln. Noch nicht: Kanten, Leitern, Hecht, Rolle, Bauchrutscher (Etappe 2); ein Ducken-Knopf für Finger.
+**Bewegung wie in den Welten (seit 24.12.2026, Etappe 1):** siehe die Zeile „Bewegung“ in den Regeln. Noch nicht: ein Ducken- und ein Hecht-Knopf für Finger (drei Daumenknöpfe sind das Höchste).
+
+**Klettern, Hecht, Rutschen (seit 25.12.2026, Etappe 2):** Der Bewegungskern (`physik3d/character`) rechnet Hängen, Hangeln, Hochziehen, Leitern und Hecht; `src/klettern.ts` sagt ihm, wo Kanten und Leitern sind. Greifbar ist jede Oberkante 0,55 bis 1,3 m über den Füßen, wenn oben Platz zum Stehen ist, also mit Sprung bis etwa 3 m: Kisten, Wälle, niedrige Mauern, Dachkanten. Leitern stehen am Heuboden der Scheune und außen an der Rückwand des Turms bis auf die Plattform (`ladders` in `src/bau/saetze.ts`). Wer beim Rennen duckt, rutscht auf dem Bauch (bergab schneller, bis 12 m/s); wer aus der Luft mit gedrückter Duck-Taste landet, rollt. Beim Hängen, Klettern, Hechten und Rutschen wirft niemand, beim Hängen und Klettern ist auch Fangen, Aufheben und Benutzen gesperrt; ein Treffer lässt fallen. Hecht, Rolle und Rutschen machen klein wie Ducken. Eingeschneite können nichts davon. Bots klettern noch nicht (Etappe 4).
+
+**Parcours (seit 25.12.2026, Etappe 3):** Jeder Ort der vier großen Karten hat, wo ebener Platz ist, einen Parcours, abwechselnd **Gerüst** und **Sprungturm** (`geruest`, `sprungturm` in `src/bau/saetze.ts`, gesetzt in einem zweiten Durchgang in `src/bau/orte.ts`, damit die übrigen Bauten bleiben, wo sie waren); im Schneekessel stehen je einer im Osten und im Westen. Das Gerüst hat drei Stufen (1,2 m, 2,8 m, 4,6 m: springen, dann Kante greifen), an der Rückseite eine Leiter und oben einen Balken zum Ausguck. Beim Sprungturm wirft eine Sprungfeder auf ein 3,4 m hohes Podest; daneben steht eine 4,4 m hohe Laufwand, an der man hinaufläuft (`run`) oder von der man sich abstößt. Oben liegen die besseren Funde. Sprungfeder, Laufwand, Kanten und Leitern wirken nur auf Menschen; Bots laufen außen vorbei, lassen Funde dort oben liegen (`aloft`) und niemand landet aus der Luft auf einem Parcours. Regeln, Sicht, Karte und 3D lesen dieselben Bauteile; `test/parcours.test.ts` geht jeden Weg mit den Schritten der Regeln. Die Graukarte hat nur Parcours, keine Häuser.
 
 **Bergab werfen (seit 24.12.2026):** Man schaut bis −68° hinunter (`LOOK_DOWN` in `src/ui/controller.ts`), der Wurf geht immer 10° höher hinaus als der Blick, also bis −57°. Vorher begrenzte der Wurf-Baustein jeden Wurf auf waagerecht oder höher. Im gemeinsamen Baustein (`welt3d/light/throwable.ts`) ist die Untergrenze jetzt ein Wert (`ThrowParams.minPitch`, sonst weiter 0), den nur das Schneegestöber setzt. Beim Blick nach unten steigt die Kamera bis 77° über die Figur, damit man an ihr vorbei den Hang darunter sieht; unter einem Dach bleibt sie bei höchstens 52°. Runde und Bahnvorschau rechnen den Abwurf mit derselben Funktion (`launchFrom` in `src/sim.ts`), auch mit einem Eisball in der Hand; die Vorschau reicht jetzt bis zum Ende des längsten Flugs.
 
 Gelenkt wird wie gelaufen, also in Blickrichtung; die Kamera steht beim Fahren weiter weg und dreht weich in Fahrtrichtung mit, außer man sieht sich gerade um. „Benutzen“ nimmt das Nähere von Fund und Schlitten, Helfen geht vor.
 
-Am Controller zeigt der Rahmen der Leiste den Zeiger; was in der Hand ist, steht im Namen darüber. Leere Plätze werden übersprungen. Die ganze Runde mit dem Controller prüft `node scripts/schneegestoeber-controller-probe.mjs` nach dem Bauen (`PROBE_URL` nimmt einen laufenden Dev-Server, `--bilder <Ordner>` legt Bilder ab): Aufstellung, Karte, Absprung, Gleiten, Laufen, Werfen, Fangen, Formen und Aufheben im Spiel; Leiste, von einer Kante jemanden rund 10 m tiefer treffen (Testlage `bergab`), Auftauen, Eule und Rundenende mit gestellten Lagen. Sie läuft nicht in der CI.
+Am Controller zeigt der Rahmen der Leiste den Zeiger; was in der Hand ist, steht im Namen darüber. Leere Plätze werden übersprungen. Die ganze Runde mit dem Controller prüft `node scripts/schneegestoeber-controller-probe.mjs` nach dem Bauen (`PROBE_URL` nimmt einen laufenden Dev-Server, `--bilder <Ordner>` legt Bilder ab): Aufstellung, Karte, Absprung, Gleiten, Laufen, Werfen, Fangen, Hechten, Formen und Aufheben im Spiel; Leiste, von einer Kante jemanden rund 10 m tiefer treffen (Testlage `bergab`), Auftauen, Eule und Rundenende mit gestellten Lagen. Sie läuft nicht in der CI.
 
 ## Jugendschutz: Prüfliste
 

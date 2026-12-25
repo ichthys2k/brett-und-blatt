@@ -82,10 +82,10 @@ export const PFOSTEN: readonly Pfosten[] = [
   { id: 'nord', x: 2.8, z: -34, ziele: ['viertel-brettgasse', 'viertel-kirche', 'viertel-markt', 'minigolf', 'land-buchenwald'] },
   { id: 'sued', x: -2.8, z: 30, ziele: ['viertel-abenteuer', 'viertel-gelehrte', 'viertel-markt', 'portal-bibliothek', 'land-echaz-auen'] },
   { id: 'ost', x: 30, z: 2.8, ziele: ['viertel-abenteuer', 'viertel-kirche', 'viertel-markt', 'ort-laden', 'land-streuobstwiese'] },
-  { id: 'west', x: -30, z: -2.8, ziele: ['viertel-brettgasse', 'viertel-gelehrte', 'viertel-markt', 'land-sonnensteine'] },
-  { id: 'nordtor', x: 4.8, z: -65, ziele: ['viertel-markt', 'minigolf', 'land-buchenwald', 'land-achalm'] },
+  { id: 'west', x: -30, z: -2.8, ziele: ['viertel-brettgasse', 'viertel-gelehrte', 'viertel-markt', 'land-sonnensteine', 'land-bambusberge'] },
+  { id: 'nordtor', x: 4.8, z: -65, ziele: ['viertel-markt', 'minigolf', 'land-buchenwald', 'land-achalm', 'land-regenwald'] },
   { id: 'suedtor', x: -4.8, z: 65, ziele: ['viertel-markt', 'feldflur', 'land-echaz-auen', 'land-sonnensteine', 'land-savanne'] },
-  { id: 'gartentor', x: 65, z: 4.8, ziele: ['viertel-markt', 'turmplatz', 'land-streuobstwiese', 'land-achalm'] },
+  { id: 'gartentor', x: 65, z: 4.8, ziele: ['viertel-markt', 'turmplatz', 'land-streuobstwiese', 'land-achalm', 'land-wueste'] },
 ];
 
 export const SUCHE = 6;

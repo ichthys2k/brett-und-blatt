@@ -619,7 +619,27 @@
             "knock": {
               "type": "boolean",
               "const": true,
-              "description": "Anklopfen (#1120): Wer neu in einen privaten Raum kommt, wartet, bis die Raumleitung ihn hereinlässt (`knock`, dann `answerKnock`). Öffentliche Räume, Taverne, Turnierpartien und Bekannte kommen direkt hinein."
+              "description": "Anklopfen (#1120): Wer neu in einen privaten Raum kommt, wartet, bis die Raumleitung ihn hereinlässt (`knock`, dann `answerKnock`). Öffentliche Räume, Taverne, Turnierpartien und Bekannte kommen direkt hinein. Ob angeklopft werden muss, entscheidet der Server; das Feld heißt nur „ich klopfe an, auch wenn ich nicht müsste“."
+            },
+            "invite": {
+              "type": "string",
+              "description": "Einladungsschlüssel des Raums (`RoomMessage.invite`, steht im Einladungslink): damit kommt man ohne Anklopfen herein."
+            },
+            "party": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "key"
+              ],
+              "description": "Zugehörigkeit zu der Party, die den Raum angelegt hat (Party-Code und eigener Party-Schlüssel); geprüft wird sie bei der Party."
             }
           },
           "required": [
@@ -641,6 +661,9 @@
               "type": "number"
             },
             "token": {
+              "type": "string"
+            },
+            "invite": {
               "type": "string"
             }
           },
@@ -3032,6 +3055,14 @@
           "const": true,
           "description": "Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN)."
         },
+        "noOwnTexts": {
+          "type": "string",
+          "enum": [
+            "public",
+            "always"
+          ],
+          "description": "Keine eigenen Texte und keine getippten Antworten, die andere sehen (`GameInfo.freeText`, `OptionSpec.privateOnly`): `public`, solange der Tisch öffentlich ist, `always`, wenn sich hier Fremde begegnen. Fehlt an privaten Tischen. Solche Wünsche lehnt der Server ab."
+        },
         "freitext": {
           "type": "boolean",
           "const": true,
@@ -3130,6 +3161,10 @@
               },
               "avatar": {
                 "type": "string"
+              },
+              "display": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -3139,6 +3174,10 @@
             ]
           },
           "description": "Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht."
+        },
+        "invite": {
+          "type": "string",
+          "description": "Einladungsschlüssel für den Link zu diesem Raum; nur in privaten Räumen, in denen Neue sonst anklopfen. Ein neuer gilt, sobald jemand entfernt wurde."
         },
         "match": {
           "type": "object",

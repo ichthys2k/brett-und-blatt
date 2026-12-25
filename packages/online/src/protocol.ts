@@ -1,5 +1,5 @@
 import { isSeriesRounds, type SeriesTally } from '@brett-und-blatt/engine';
-import { parseRoomCode } from './codes';
+import { isRoomInvite, parseRoomCode } from './codes';
 import { MUTSCHELBACH_COUNT } from './mutschelbach';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
@@ -221,8 +221,13 @@ export type ClientMessage =
       /**
        * Anklopfen (#1120): Wer neu in einen privaten Raum kommt, wartet, bis die Raumleitung ihn hereinlässt
        * (`knock`, dann `answerKnock`). Öffentliche Räume, Taverne, Turnierpartien und Bekannte kommen direkt hinein.
+       * Ob angeklopft werden muss, entscheidet der Server; das Feld heißt nur „ich klopfe an, auch wenn ich nicht müsste“.
        */
       knock?: true;
+      /** Einladungsschlüssel des Raums (`RoomMessage.invite`, steht im Einladungslink): damit kommt man ohne Anklopfen herein. */
+      invite?: string;
+      /** Zugehörigkeit zu der Party, die den Raum angelegt hat (Party-Code und eigener Party-Schlüssel); geprüft wird sie bei der Party. */
+      party?: { code: string; key: string };
     }
   /**
    * Erste Nachricht eines Tisch-Bildschirms (Fernseher, Beamer, Tablet auf dem Tisch, #100): Er ist kein Mitglied,
@@ -230,8 +235,9 @@ export type ClientMessage =
    * Mit `token` eines Mitglieds (Beamer-Fenster der Raumleitung, #1399) darf er zusätzlich in der Lobby Plätze und
    * Teams verteilen und starten (`DISPLAY_LEADER_MESSAGES`) – nur solange dieses Mitglied die Raumleitung ist; er
    * bleibt Nicht-Mitglied und sieht in der Partie nie mehr als die Zuschauersicht.
+   * In einem privaten Raum braucht er den Einladungsschlüssel (`invite`) oder das `token` eines Mitglieds; sonst klopft er an.
    */
-  | { type: 'display'; protocol: number; token?: string }
+  | { type: 'display'; protocol: number; token?: string; invite?: string }
   | { type: 'setName'; name: string; avatar: string; crest?: string; frame?: string; figure?: string }
   // Lobby (nur die Raumleitung, außer takeSeat/leaveSeat)
   | { type: 'setGame'; gameId: string }
@@ -491,6 +497,11 @@ export interface RoomMessage {
   voiceOff?: 'public' | 'closed' | 'reported' | 'feature';
   /** Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
   tavern?: true;
+  /**
+   * Keine eigenen Texte und keine getippten Antworten, die andere sehen (`GameInfo.freeText`, `OptionSpec.privateOnly`): `public`, solange
+   * der Tisch öffentlich ist, `always`, wenn sich hier Fremde begegnen. Fehlt an privaten Tischen. Solche Wünsche lehnt der Server ab.
+   */
+  noOwnTexts?: 'public' | 'always';
   /** Klassenstadt: Freitext im Klassenchat ist erlaubt (Schalter `klassenstadt-freitext` an, geschlossener Raum). Fehlt sonst. */
   freitext?: true;
   /** Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung (Schnellsätze, Emotes, Gesten und Chat der anderen entfallen). */
@@ -516,7 +527,9 @@ export interface RoomMessage {
   /** Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen. */
   party?: string;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */
-  knocks?: { id: string; name: string; avatar: string }[];
+  knocks?: { id: string; name: string; avatar: string; /** Ein Tisch-Bildschirm, keine Person. */ display?: true }[];
+  /** Einladungsschlüssel für den Link zu diesem Raum; nur in privaten Räumen, in denen Neue sonst anklopfen. Ein neuer gilt, sobald jemand entfernt wurde. */
+  invite?: string;
   /** Nur bei Turnierpartien: zu welchem Turnier der Raum gehört. */
   match?: { tournament: string; label: string; noShow: boolean; series?: { bestOf: number; score: [number, number]; next: number | null; done: boolean } };
 }
@@ -700,6 +713,13 @@ const isString = (v: unknown, max = 200): v is string => typeof v === 'string' &
 const isInt = (v: unknown, min = 0, max = 1_000_000): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const isLevel = (v: unknown): v is BotLevel => v === 'easy' || v === 'medium' || v === 'hard';
 const isBotId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v);
+const inviteField = (v: unknown): { invite?: string } => (isRoomInvite(v) ? { invite: v } : {});
+function partyProofField(v: unknown): { party?: { code: string; key: string } } {
+  if (!v || typeof v !== 'object') return {};
+  const { code, key } = v as { code?: unknown; key?: unknown };
+  const party = typeof code === 'string' && code.length <= 100 ? parseRoomCode(code) : null;
+  return party && typeof key === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(key) ? { party: { code: party, key } } : {};
+}
 const isTime = (v: unknown): v is TimePresetId => v === 'relaxed' || v === 'normal' || v === 'fast';
 
 /**
@@ -719,12 +739,12 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
   switch (m.type) {
     case 'hello':
       return isInt(m.protocol) && isString(m.token, 100) && m.token.length >= 16 && isString(m.name) && isString(m.avatar, 20)
-        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}) }
+        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}), ...inviteField(m.invite), ...partyProofField(m.party) }
         : null;
     case 'display':
       if (!isInt(m.protocol)) return null;
-      if (m.token === undefined) return { type: 'display', protocol: m.protocol };
-      return isString(m.token, 100) && m.token.length >= 16 ? { type: 'display', protocol: m.protocol, token: m.token } : null;
+      if (m.token === undefined) return { type: 'display', protocol: m.protocol, ...inviteField(m.invite) };
+      return isString(m.token, 100) && m.token.length >= 16 ? { type: 'display', protocol: m.protocol, token: m.token, ...inviteField(m.invite) } : null;
     case 'setName':
       return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}) } : null;
     case 'setGame':

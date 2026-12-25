@@ -19,6 +19,7 @@ export const ERRORS: Record<string, string> = {
   games: 'Dieses Spiel ist hier nicht möglich.',
   gone: 'Das Gesuch gibt es nicht mehr.',
   own: 'Deinem eigenen Gesuch kannst du nicht zustimmen.',
+  party: 'Das geht nur, wenn du die Party leitest und noch Plätze frei sind.',
   unknown: 'Das hat nicht geklappt.',
   hello: 'Die Verbindung steht noch nicht.',
   message: 'Das hat nicht geklappt.',
