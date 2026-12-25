@@ -176,6 +176,12 @@ export function createKisteNet(options: KisteNetOptions = {}): KisteNet {
   const becomeHost = () => {
     // Neue Raumleitung: der zuletzt bestätigte Stand gilt (bei der ersten Raumleitung der gespeicherte).
     const base = client?.confirmed ?? parseStoredKiste(options.load?.() ?? null, cid);
+    // Überholte, als zu schnell abgelehnte Züge wirken nicht mehr: Mitgebrachtes zuerst zurückgeben.
+    if (client && transport) {
+      const settled = receiveShared(client, { state: base }, transport.localMemberId);
+      client = settled.client;
+      for (const ack of settled.acks) if (ack.give.length > 0) net.onGive?.(ack.give, ack.ok, ack.reason);
+    }
     const pending = client?.pending ?? [];
     host = base;
     client = null;

@@ -69,7 +69,7 @@ Der Server schickt nach jeder Änderung die ganze `room`-Nachricht: Phase, Mitgl
 | `{ "type": "setCustomCardCatalog", "catalog": { "checksum": "…", "combatCards": {}, "courtCards": {}, "quartettCards": {} } }` | Raumleitung | Eigenes Kartenset für Drachenspiel, Narrenhof oder Quartett (#270), `null` nimmt es zurück. Der Server übernimmt nur Werte und Darstellung in festen Grenzen (`sanitizeCustomCardCatalog`), nie Effekte. Nur an privaten Tischen, sonst Fehler `notAllowed` |
 | `{ "type": "setSeat", "index": 1, "seat": { "bot": "easy" } }` | Raumleitung | Platz mit einem Bot (`easy`, `medium`, `hard`) oder `"open"` besetzen; optional `"botId"` für einen wählbaren Bot des Spiels (z. B. `"mst-wolf"` im Poker, `"stockfish"` im Schach). Unbekannte Kennungen werden zum Standard-Bot; der Platz erscheint dann in `lobby.seats` und `game.seats` mit `botId` und dem Namen des Bots |
 | `{ "type": "takeSeat", "index": 0 }` / `{ "type": "leaveSeat" }` | alle | sich setzen oder aufstehen; `takeSeat` auf den Platz, auf dem man schon sitzt, ist kein Fehler |
-| `{ "type": "setOption", "id": "…", "value": "…" }`, `setTime`, `setSeatCount` | Raumleitung | Einstellungen. Eigene Texte, eigener Lernstoff (`lern`, `pack`) und getippte Antworten gehen nur an privaten Tischen, sonst Fehler `notAllowed` |
+| `{ "type": "setOption", "id": "…", "value": "…" }`, `setTime`, `setSeatCount` | Raumleitung | Einstellungen. Eigene Texte, eigener Lernstoff (`lern`, `pack`) und getippte Antworten gehen nur an privaten Tischen, sonst Fehler `notAllowed`. Mitgelieferter Lernstoff geht überall: als Wert der Lernstoff-Option (`lern`, `stoff`, `fragen`) ein Verweis `{"thema":"<key aus inhalte/themen.json>","k":"<Lernart>","b":2}` (`b`: 1 = Zeichnungen, 2 = auch Bilddateien, sonst weglassen; `m`: 1 = Emoji). Der Server lädt den Stoff und antwortet mit `room`, sonst mit `error`; bis dahin lehnt er `start` ab |
 | `{ "type": "setRounds", "rounds": 3 }` | Raumleitung | Rundenserie mit 1, 3 oder 5 Runden (#2358, `lobby.rounds`); wirkt nur bei Spielen, die das anbieten. `start` mit `rotate: true` (bzw. „Nochmal“ in der Abstimmung) beginnt nach einer beendeten Runde die nächste, die Plätze rücken um eins weiter; `toLobby` beendet die Serie |
 | `{ "type": "start" }` | Raumleitung | Partie beginnen |
 
@@ -214,6 +214,7 @@ Nur in **privaten Räumen** und nur, wenn die Raumleitung ihn erlaubt hat (`room
 | `{ "type": "releaseVoice", "member": "<id>" }` | Nur die Raumleitung: Die gemeldete Person darf wieder mitsprechen. |
 | `{ "type": "reportVoice" }` | Ohne `member` (ältere Clients): Der Raum beendet den Sprachchat für alle und lässt ihn bis zur nächsten Partie nicht mehr zu. |
 | `room.noOwnTexts` | Eigene Texte, getippte Antworten und eigener Lernstoff gehen hier nicht: `"public"` (öffentlicher Tisch; die Raumleitung kann ihn privat stellen) oder `"always"` (unter Fremden, etwa an Tischen der Stadt). Fehlt das Feld, gehen sie. |
+| `room.officialLearn` | Optionen, deren Lernstoff der Server selbst aus mitgelieferten Paketen eingesetzt hat, z. B. `["lern"]`. Sie hindern den Tisch nicht daran, öffentlich zu sein. Fehlt ohne solchen Stoff. |
 | `room.voiceOff` | `"public"` (öffentlicher Raum), `"closed"` (von der Raumleitung nicht erlaubt) oder `"reported"` (ohne Person gemeldet). Fehlt das Feld, kann man mitsprechen, außer man ist selbst `voiceMuted`. Clients sollten unbekannte Werte wie „aus“ behandeln. |
 
 - Ein Client schickt seine Tonspur nur an andere Mitglieder mit `voice` und spielt nur deren Ton ab.
@@ -321,6 +322,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 23.12.2026 | 2 | „Wer beitritt, sitzt sofort“: Der Server besetzt in der Lobby freie Plätze selbst; `takeSeat` auf den eigenen Platz ist kein Fehler (keine neuen Felder) |
 | 24.12.2026 | 2 | Einladung in die Party: optionale Nachricht `partyInvite` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 | 25.12.2026 | 2 | Freitext-Spiele, getippte Antworten, eigener Lernstoff und eigene Karten nur an privaten Tischen: optionales Feld `RoomMessage.noOwnTexts`; `setPublic`, `setOption`, `setCustomCardCatalog` und `setGame` antworten sonst mit `notAllowed` |
+| 25.12.2026 | 2 | Mitgelieferter Lernstoff auch an öffentlichen Tischen: `setOption` nimmt für Lernstoff einen Verweis auf ein Thema an; optionales Feld `RoomMessage.officialLearn` |
 | 25.12.2026 | 2 | Der Server entscheidet über das Anklopfen (**Verhalten geändert**): In privaten Räumen klopft jedes neue Gerät ohne Nachweis an, auch Tisch-Bildschirme. Neue optionale Felder `hello.invite`, `hello.party`, `display.invite`, `RoomMessage.invite`, `knocks[].display`; `POST /rooms` nimmt `classCode` und `orgCode` an und nennt `invite` |
 | 25.12.2026 | 2 | Öffentliche Welten ohne Leitung (**Verhalten geändert**): `reset`, `setRights` und `checkpoints` werden dort verworfen |
 

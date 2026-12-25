@@ -3,6 +3,7 @@
  * Fenster-Tafel (Beutel, Reaktionen) als Raster großer Felder mit „Schließen“. Gezeichnet mit Canvas-Text; Farbe ist nie
  * das einzige Merkmal (Anzahl und Name stehen am Feld).
  */
+import type { XrKnocker } from '../knocks';
 import type { HudPanel3D as HudPanel3DSpec } from '../light/layout';
 import type { FeedLine, GoalLine, StatusBar } from '../Widgets';
 import { HudPanel3D } from './HudPanel3D';
@@ -247,6 +248,63 @@ export function WindowPanel3D({
         ctx.fillText('Schließen', bx + bw / 2, by + bh / 2);
         ctx.textAlign = 'left';
         regions.push({ id: XR_CLOSE, x: bx, y: by, w: bw, h: bh });
+        return regions;
+      }}
+    />
+  );
+}
+
+const KNOCK_W = 0.48;
+
+/** Tafel „Jemand klopft an“ mit zwei Knöpfen; weitere Wartende kommen nacheinander. */
+export function KnockPanel3D({ panel, knocker, more, onAnswer }: { panel: HudPanel3DSpec; knocker: XrKnocker; more: number; onAnswer: (id: string, ok: boolean) => void }) {
+  const row = panel.slotSize;
+  const gap = panel.gap ?? 0.02;
+  const height = row * (more > 0 ? 2.6 : 2.1) + gap * 2;
+  const title = knocker.display ? 'Ein Tisch-Bildschirm möchte zuschauen.' : `${knocker.name} klopft an.`;
+  return (
+    <HudPanel3D
+      panel={panel}
+      width={KNOCK_W}
+      height={height}
+      version={JSON.stringify([knocker, more])}
+      renderOrder={26}
+      // Die Kennung steckt im Bereich: Ein zweiter Druck vor dem Neuzeichnen trifft nie die nächste Person.
+      onPress={(region) => onAnswer(region.slice(region.indexOf(':') + 1), region.startsWith('ja:'))}
+      draw={(ctx, w, h, hovered) => {
+        const k = w / KNOCK_W;
+        const g = gap * k;
+        const rh = row * k;
+        ctx.fillStyle = XR_COLORS.panel;
+        roundRect(ctx, 0, 0, w, h, rh * 0.3);
+        ctx.fill();
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = XR_COLORS.text;
+        drawFitted(ctx, title, w / 2, g + rh * 0.5, w - g * 2, rh * 0.45, true);
+        if (more > 0) {
+          ctx.fillStyle = XR_COLORS.muted;
+          drawFitted(ctx, more === 1 ? 'Noch jemand wartet.' : `Noch ${more} warten.`, w / 2, g + rh * 1.2, w - g * 2, rh * 0.36);
+        }
+        const bw = (w - g * 3) / 2;
+        const by = h - g - rh;
+        const buttons = [
+          { id: `ja:${knocker.id}`, label: 'Hereinlassen', x: g },
+          { id: `nein:${knocker.id}`, label: 'Nicht jetzt', x: g * 2 + bw },
+        ];
+        const regions = buttons.map(({ id, label, x }) => {
+          const hot = hovered === id;
+          ctx.fillStyle = hot ? XR_COLORS.slotHover : XR_COLORS.slot;
+          roundRect(ctx, x, by, bw, rh, rh * 0.25);
+          ctx.fill();
+          ctx.strokeStyle = hot ? XR_COLORS.selected : XR_COLORS.border;
+          ctx.lineWidth = Math.max(2, rh * 0.05);
+          ctx.stroke();
+          ctx.fillStyle = XR_COLORS.text;
+          drawFitted(ctx, label, x + bw / 2, by + rh / 2, bw - g, rh * 0.34, true);
+          return { id, x, y: by, w: bw, h: rh };
+        });
+        ctx.textAlign = 'left';
         return regions;
       }}
     />
