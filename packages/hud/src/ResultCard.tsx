@@ -2,6 +2,7 @@ import { useInputIntent } from '@brett-und-blatt/ui';
 import { useEffect, useRef, type RefObject } from 'react';
 import { formatRunClock, playHudSound, resultCardSpeech, type ResultCardData } from './light';
 import { modalOpen } from './useHudPad';
+import { useXrPublish, xrResultSlot } from './xrMenuStore';
 
 /*
  * Ergebniskarte (G3 #1968): erscheint am Ende eines Laufs. Eigene Zeit, Sterne, eigene Bestzeit, bei Gruppen die Teamsumme
@@ -14,8 +15,10 @@ export interface ResultCardProps extends ResultCardData {
   onBack: () => void;
   againLabel?: string;
   backLabel?: string;
+  /** „Zurück“ nicht auf der VR-Tafel zeigen (dort gibt es „VR verlassen“ im Menü). */
+  xrHideBack?: boolean;
   /** Weitere Knöpfe (z. B. „Nächster Kurs“) zwischen Nochmal und Zurück. */
-  extra?: readonly { id: string; label: string; onPress: () => void; primary?: boolean }[];
+  extra?: readonly { id: string; label: string; onPress: () => void; primary?: boolean; screenOnly?: boolean }[];
 }
 
 /** So lange (ms) muss die Richtung nach dem Erscheinen ruhen: Wer mit gehaltenem Stick einläuft, verstellt die Wahl nicht. */
@@ -56,12 +59,41 @@ function useCardPad(card: RefObject<HTMLElement | null>, onAgain: () => void, on
   }, 25);
 }
 
+/** Die Zeilen der Karte als Text (VR-Tafel). */
+export function xrResultLines({ timeMs, rows = [], bestText, bestMs, newBest, stars, note, team }: ResultCardData): string[] {
+  const out: string[] = [];
+  if (timeMs !== null) out.push(`Deine Zeit: ${formatRunClock(timeMs)}`);
+  for (const r of rows) out.push(`${r.label}: ${r.value}`);
+  if (bestText || (bestMs !== undefined && timeMs !== null)) out.push(`${newBest ? (bestText ? 'Neue Bestmarke' : 'Neue Bestzeit') : bestText ? 'Deine Bestmarke' : 'Deine Bestzeit'}: ${bestText ?? (bestMs !== null && bestMs !== undefined ? formatRunClock(bestMs) : '–')}`);
+  if (stars && stars.total > 0) out.push(`Sterne: ${stars.have} von ${stars.total}`);
+  if (team) {
+    out.push(`Team: ${team.total.sumMs === null ? `${team.total.finished} von ${team.total.members} im Ziel` : formatRunClock(team.total.sumMs)}`);
+    for (const m of team.members.slice(0, 6)) out.push(`${m.name}: ${m.timeMs === null ? 'läuft noch' : formatRunClock(m.timeMs)}`);
+  }
+  if (note) out.push(note);
+  return out;
+}
+
 export function ResultCard(props: ResultCardProps) {
   const { title, timeMs, rows = [], bestText, bestMs, newBest, stars, note, team, onAgain, onBack, againLabel = 'Nochmal', backLabel = 'Zurück', extra = [] } = props;
   const speech = resultCardSpeech(props);
   const first = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   useCardPad(card, onAgain, onBack);
+  // VR: dieselbe Karte als Tafel (`XrHud`); Knöpfe, die ein Fenster am Bildschirm öffnen (`screenOnly`), fehlen dort.
+  const calls = useRef(props);
+  calls.current = props;
+  const lines = xrResultLines(props);
+  const extras = extra.filter((e) => !e.screenOnly);
+  useXrPublish(xrResultSlot, JSON.stringify([title, lines, againLabel, backLabel, extras.map((e) => [e.id, e.label])]), () => ({
+    title,
+    lines,
+    actions: [
+      { id: 'again', label: againLabel, primary: true, run: () => calls.current.onAgain() },
+      ...extras.map((e) => ({ id: e.id, label: e.label, run: () => calls.current.extra?.find((x) => x.id === e.id)?.onPress() })),
+      ...(props.xrHideBack ? [] : [{ id: 'back', label: backLabel, run: () => calls.current.onBack() }]),
+    ],
+  }));
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
     // Klang beim Erscheinen: Bestzeit-Jingle, sonst Ziel-Jingle.

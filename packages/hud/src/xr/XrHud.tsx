@@ -9,6 +9,9 @@ import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, type Group, type Mesh, type Object3D, type Scene, type Sprite, type WebGLRenderer } from 'three';
 import { subscribeXrKnocks, xrKnocks } from '../knocks';
+import { xrKeyLines, xrMenuTafel, xrResultTafel, xrOthers, XR_PEOPLE_PER_PAGE, type XrMenuPage } from '../light/xrMenu';
+import { xrComfortSlot, xrPeopleSlot, xrResultSlot } from '../xrMenuStore';
+import { MenuKnob } from './MenuKnob';
 import { bindingsFor, type ResolvedSlot } from '../light/actions';
 import type { ForearmAnchor } from '../light/handFan';
 import type { HudPanel3D as HudPanel3DSpec, HudSpec, XrView } from '../light/layout';
@@ -175,6 +178,82 @@ function useXrButtons(gl: WebGLRenderer, spec: HudSpec, mode: string, handle: (a
   });
 }
 
+const MAP_STORE = 'brett-und-blatt:vr-karte';
+
+function readMapShown(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(MAP_STORE) !== 'aus';
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Gemeinsames VR-Menü (alle Welten): Zustand und Tafeln. Die Inhalte melden Weltmenü, Leuteband und Ergebniskarte über
+ * `xrMenuStore`; die Welten verdrahten nichts.
+ */
+function useXrMenu(gl: WebGLRenderer, spec: HudSpec, mode: string, view: XrView, hasMap: boolean) {
+  const comfort = useSyncExternalStore(xrComfortSlot.subscribe, xrComfortSlot.get, xrComfortSlot.get);
+  const people = useSyncExternalStore(xrPeopleSlot.subscribe, xrPeopleSlot.get, xrPeopleSlot.get);
+  const result = useSyncExternalStore(xrResultSlot.subscribe, xrResultSlot.get, xrResultSlot.get);
+  const [at, setAt] = useState<XrMenuPage | null>(null);
+  const [mapShown, setMapShown] = useState(readMapShown);
+  const [dismissed, setDismissed] = useState(0);
+  const offsetOf = (p: XrMenuPage | null) => (p && 'offset' in p ? p.offset : 0);
+
+  const press = (id: string) => {
+    const colon = id.indexOf(':');
+    const [kind, arg] = [id.slice(0, colon), id.slice(colon + 1)];
+    const who = people?.value;
+    const person = who?.people.find((p) => p.id === arg);
+    if (id === 'menu:close') setAt(null);
+    else if (id === 'menu:main') setAt({ page: 'main' });
+    else if (id === 'menu:keys') setAt({ page: 'keys' });
+    else if (id === 'menu:people') setAt({ page: 'people', offset: offsetOf(at) });
+    else if (id === 'menu:leave') void gl.xr.getSession()?.end();
+    else if (id === 'menu:map') {
+      setMapShown(!mapShown);
+      try {
+        globalThis.localStorage?.setItem(MAP_STORE, mapShown ? 'aus' : 'an');
+      } catch {
+        // Speicher gesperrt: gilt nur für diese Sitzung.
+      }
+    } else if (id === 'people:prev') setAt({ page: 'people', offset: Math.max(0, offsetOf(at) - 1) });
+    else if (id === 'people:next') {
+      const pages = Math.ceil(xrOthers(who?.people ?? []).length / XR_PEOPLE_PER_PAGE);
+      setAt({ page: 'people', offset: Math.min(Math.max(0, pages - 1), offsetOf(at) + 1) });
+    } else if (id === 'report:yes' && at?.page === 'report') {
+      who?.report?.(at.id);
+      setAt({ page: 'people', offset: at.offset });
+    } else if (kind === 'set') comfort?.value.find((c) => c.id === arg)?.toggle();
+    else if (kind === 'mute' && person) who?.mute?.(arg, !person.muted);
+    else if (kind === 'hide' && person) who?.hide?.(arg, !person.hidden);
+    else if (kind === 'report') setAt({ page: 'report', id: arg, offset: offsetOf(at) });
+    else if (kind === 'result' && result) {
+      setDismissed(result.serial);
+      result.value.actions.find((a) => a.id === arg)?.run();
+    }
+  };
+
+  let tafel: OrtTafelProps | null = null;
+  if (at) {
+    const who = people?.value;
+    tafel = {
+      model: xrMenuTafel(at, {
+        comfort: comfort?.value ?? [],
+        people: who?.people ?? null,
+        can: { mute: Boolean(who?.mute), hide: Boolean(who?.hide), report: Boolean(who?.report) },
+        map: hasMap ? mapShown : null,
+        keys: xrKeyLines(bindingsFor(spec, mode, 'xr-controller'), spec.actions, view === 'ego'),
+      }),
+      onPress: press,
+    };
+  } else if (result && result.serial !== dismissed) {
+    tafel = { model: xrResultTafel(result.value), onPress: press };
+  }
+  return { tafel, menuOpen: at !== null, mapShown, openMenu: () => setAt({ page: 'main' }) };
+}
+
 /** HUD einer Welt in VR. */
 export function XrHud(props: XrHudProps) {
   const { spec, mode, view, hotbar, info, map, mapPanel, carrier = null, bag, reactions, open, onOpen, onAction, onToolStep, onCapture, onFeedback, marker, leftHanded, tafel, forearms } = props;
@@ -240,7 +319,11 @@ export function XrHud(props: XrHudProps) {
   const windowPanel = panelOf('containerWindow');
   const mapSpec = panelOf('minimap');
   // Die Klopf-Tafel nimmt den Platz der Karte (ohne Karte den der Anzeige-Tafel), damit das HUD im Budget bleibt.
-  const knockOverMap = Boolean(knocker && mapSpec && (map || mapPanel));
+  const menu = useXrMenu(gl, spec, mode, view, Boolean(mapSpec && (map || mapPanel)));
+  // Menü und Ergebnis liegen allein vor dem Körper (Budget); Anklopfen bleibt sichtbar.
+  const covered = menu.tafel !== null;
+  const mapOn = menu.mapShown && !covered;
+  const knockOverMap = Boolean(knocker && mapSpec && (map || mapPanel) && mapOn);
   const knockOverInfo = Boolean(knocker && !knockOverMap);
   const buttons: HandBarButton[] = [];
   if (bag && has('bag')) buttons.push({ id: 'bag', label: 'Beutel', active: open === 'bag' });
@@ -253,7 +336,7 @@ export function XrHud(props: XrHudProps) {
       <Rays hub={hub} />
       {ready && (
         <group userData={{ hud: 'root' }}>
-          {hotbar && hotbarHand && (
+          {hotbar && hotbarHand && !covered && (
             <HandBar
               slots={hotbar.slots}
               selected={hotbar.selected}
@@ -268,7 +351,7 @@ export function XrHud(props: XrHudProps) {
               {...(hotbar.hideCounts ? { hideCounts: true } : {})}
             />
           )}
-          {infoPanel && !tafel && !knockOverInfo && (
+          {infoPanel && !tafel && !knockOverInfo && !covered && (
             <InfoPanel3D
               panel={infoPanel}
               info={{
@@ -278,12 +361,15 @@ export function XrHud(props: XrHudProps) {
               }}
             />
           )}
-          {windowPanel && open === 'bag' && bag && <WindowPanel3D panel={windowPanel} title={bag.title} {...(bag.hint ? { hint: bag.hint } : {})} tiles={bag.tiles} onPick={bag.onPick} onClose={() => onOpen(null)} />}
-          {map && mapSpec && !tafel && !knockOverMap && <MapPanel3D panel={mapSpec} map={map} />}
-          {mapPanel && !map && mapSpec && !tafel && !knockOverMap && mapPanel(mapSpec)}
-          {tafel && <OrtTafel3D {...tafel} />}
+          {windowPanel && open === 'bag' && bag && !covered && <WindowPanel3D panel={windowPanel} title={bag.title} {...(bag.hint ? { hint: bag.hint } : {})} tiles={bag.tiles} onPick={bag.onPick} onClose={() => onOpen(null)} />}
+          {map && mapSpec && !tafel && !knockOverMap && mapOn && <MapPanel3D panel={mapSpec} map={map} />}
+          {mapPanel && !map && mapSpec && !tafel && !knockOverMap && mapOn && mapPanel(mapSpec)}
+          {tafel && !covered && <OrtTafel3D {...tafel} />}
+          {menu.tafel && <OrtTafel3D key={menu.tafel.model.id} {...menu.tafel} />}
+          {/* Mit Zielrahmen und offenem Fenster wäre das Budget voll: dann erst das Fenster schließen. */}
+          {!menu.menuOpen && !(open !== null && marker?.parent) && <MenuKnob holdHand={leftHanded ? 'right' : 'left'} onPress={menu.openMenu} />}
           {knocking && knocker && <KnockPanel3D panel={XR_KNOCK_PANEL} knocker={knocker} more={knocking.knocks.length - 1} onAnswer={knocking.answer} />}
-          {windowPanel && open === 'radial' && reactions && <WindowPanel3D panel={windowPanel} title={reactions.label ?? 'Reaktionen'} tiles={reactions.tiles} onPick={reactions.onPick} onClose={() => onOpen(null)} />}
+          {windowPanel && open === 'radial' && reactions && !covered && <WindowPanel3D panel={windowPanel} title={reactions.label ?? 'Reaktionen'} tiles={reactions.tiles} onPick={reactions.onPick} onClose={() => onOpen(null)} />}
         </group>
       )}
       {marker?.parent && createPortal(<TargetMarker ref={marker.ref} label={marker.label} size={marker.size ?? 1} />, marker.parent)}

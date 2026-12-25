@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useHud } from './HudRoot';
 import { portalTarget } from './WorldMenu';
 import { PEOPLE_UPDATE_MS, orderPeople, peopleSummary, personStatus, type PeoplePerson } from './light';
+import { useXrPublish, xrPeopleSlot } from './xrMenuStore';
 
 /*
  * Leuteband (Vorhaben #1964, G1 #1966): oben rechts in jeder Welt, am selben Platz. Zeigt die Party zuerst, dann die
@@ -26,6 +27,8 @@ export interface PeopleBandProps {
   onMute?: (id: string, mute: boolean) => void;
   onHide?: (id: string, hide: boolean) => void;
   onReport?: (id: string) => void;
+  /** Melden ohne Rückfrage: Die VR-Tafel fragt selbst nach (die Rückfrage am Bildschirm sieht man in der Brille nicht). */
+  onReportConfirmed?: (id: string) => void;
   /** „In meine Party einladen“ (nur, wo die App es anbietet). */
   onInvite?: (id: string) => void;
   /** Weitere Einträge in der Liste (z. B. „Party öffnen“, „Sagen und Leute“). */
@@ -91,7 +94,16 @@ function Face({ person, avatarOf }: { person: PeoplePerson; avatarOf?: (person: 
   );
 }
 
-export function PeopleBand({ people, avatarOf, onMute, onHide, onReport, onInvite, actions = [], tools, env, maxFaces = 4, fixed = false, className = '' }: PeopleBandProps) {
+export function PeopleBand({ people, avatarOf, onMute, onHide, onReport, onReportConfirmed, onInvite, actions = [], tools, env, maxFaces = 4, fixed = false, className = '' }: PeopleBandProps) {
+  // VR-Menü (`XrHud`): dieselben Personen und Rückrufe.
+  const calls = useRef({ onMute, onHide, onReportConfirmed });
+  calls.current = { onMute, onHide, onReportConfirmed };
+  useXrPublish(xrPeopleSlot, JSON.stringify([people, Boolean(onMute), Boolean(onHide), Boolean(onReportConfirmed)]), () => ({
+    people,
+    ...(calls.current.onMute ? { mute: (id: string, mute: boolean) => calls.current.onMute?.(id, mute) } : {}),
+    ...(calls.current.onHide ? { hide: (id: string, hide: boolean) => calls.current.onHide?.(id, hide) } : {}),
+    ...(calls.current.onReportConfirmed ? { report: (id: string) => calls.current.onReportConfirmed?.(id) } : {}),
+  }));
   const key = JSON.stringify(people);
   const shown = useThrottledValue(people, PEOPLE_UPDATE_MS, key);
   const [open, setOpen] = useState(false);

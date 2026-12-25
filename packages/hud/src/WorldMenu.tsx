@@ -6,6 +6,7 @@ import { WORLD_MENU_TITLES, padKeyRows, playHudSound, sortMenuSections, type Pad
 import { useHud } from './HudRoot';
 import { useHudPrefs } from './prefsStore';
 import { modalOpen } from './useHudPad';
+import { useXrPublish, xrComfortSlot } from './xrMenuStore';
 import { WorldMenuApp } from './worldMenuApp';
 
 /*
@@ -108,6 +109,22 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
   }, []);
   useWorldIntentGuard();
   const hud = useHud();
+  // VR-Menü (`XrHud`): die Komfort-Schalter (`vrLocomotionToggles`, Kennungen `vr-…`) auch in der Brille.
+  const comfort = sections.flatMap((s) => s.items).filter((i) => i.id.startsWith('vr-') && i.onToggle);
+  const comfortRef = useRef(comfort);
+  comfortRef.current = comfort;
+  useXrPublish(xrComfortSlot, JSON.stringify(comfort.map((i) => [i.id, i.label, i.checked, i.disabled])), () =>
+    comfortRef.current.map((i) => ({
+      id: i.id,
+      label: i.label,
+      checked: Boolean(i.checked),
+      ...(i.disabled ? { disabled: true } : {}),
+      toggle: () => {
+        const now = comfortRef.current.find((x) => x.id === i.id);
+        now?.onToggle?.(!now.checked);
+      },
+    })),
+  );
   const { Settings } = useContext(WorldMenuApp);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // In der HUD-Zone entscheidet die Form (Handy: nur Symbole), sonst die Fensterbreite.
