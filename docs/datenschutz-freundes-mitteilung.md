@@ -1,6 +1,6 @@
 # Entwurf: Datenschutztext „Mitteilung bei Einladung von Freunden“ (#2383)
 
-Stand 24.12.2026. **Wortlaut von Cornelius am 24.12.2026 freigegeben**, Zustimmung der Eltern ebenfalls entschieden: Einschalten am Gerät reicht, keine Elternfreigabe (rechtlich nicht geprüft). Der Schalter `freunde-mitteilung` ist in Produktion weiter aus; der Text kommt erst in `LegalTexts.tsx`, wenn Cornelius das Einschalten erlaubt.
+Stand 24.12.2026. **Wortlaut von Cornelius am 24.12.2026 freigegeben**, Zustimmung der Eltern ebenfalls entschieden: Einschalten am Gerät reicht, keine Elternfreigabe (rechtlich nicht geprüft). Am 25.12.2026 hat Cornelius den Schalter `freunde-mitteilung` für alle eingeschaltet; der Text steht in `LegalTexts.tsx`.
 
 ## Vorschlag für die Datenschutzseite
 
