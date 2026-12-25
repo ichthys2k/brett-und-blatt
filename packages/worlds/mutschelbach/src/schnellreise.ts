@@ -12,7 +12,9 @@ import { BAMBUS_WELT, REGEN_WELT, WUESTE_WELT } from './lande';
 import { LANDSCHAFTEN } from './landschaften';
 import { nebenweltAn, type NebenTor, type Nebenwelt, type NebenweltId } from './nebenwelt/index';
 import { ORTE } from './orte';
-import { LANDSCHAFTSZIELE } from './reiseziele';
+import { LANDSCHAFTSZIELE, landzielAnkunft } from './reiseziele';
+import { TURM_START } from './turm/platz';
+import type { Welt } from './welt';
 import { STADT_R } from './spec';
 import { STADTTEILE, type Stadtteil, type StadtteilId } from './stadtteile';
 import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, WUESTENWEGE } from './wueste';
@@ -312,4 +314,15 @@ export function karteBauen(eigen: readonly [number, number], andere: readonly (r
     // Auf einem anderen Blatt als dem eigenen steht man nicht (sonst klebte das Zeichen am Rand).
     ...(drauf(eigen) ? [{ id: 'self', kind: 'self' as const, x: eigen[0], z: eigen[1] }] : []),
   ];
+}
+
+/**
+ * Ankunft aus einem Link (`#/welt/mutschelbach?ziel=…`): `turmplatz` oder `reise-<Kennung>` mit der Kennung eines Stadtteils,
+ * einer Landschaft oder eines Tors. `null` bei allem anderen; dann gelten die übrigen Ankunftsorte der Bühne.
+ */
+export function linkAnkunft(welt: Welt, ziel: string): { x: number; z: number; yaw: number } | null {
+  if (ziel === 'turmplatz') return { x: TURM_START.x, z: TURM_START.z, yaw: TURM_START.yaw };
+  if (!ziel.startsWith('reise-')) return null;
+  const id = ziel.slice('reise-'.length);
+  return schnellreiseZiel(id) ?? landzielAnkunft(welt, id);
 }

@@ -9,6 +9,7 @@ import {
   AWAY_AFTER_DISCONNECT_MS,
   CLOCK_GRACE_MS,
   CORRESPONDENCE_ROOM_TTL_MS,
+  LONELY_TABLE_TTL_MS,
   COUNTDOWN_MS,
   DISPLAY_MEMBER,
   HOST_HANDOVER_MS,
@@ -2508,5 +2509,29 @@ describe('Geheime eigene Tafel („Der große Preis“, #2297)', () => {
     expect(JSON.stringify(lead.game())).toContain('Dackel');
     expect(JSON.stringify(child.all())).not.toContain('Dackel');
     modules.delete(grosserPreis.info.id);
+  });
+});
+
+describe('Verwaister Tisch', () => {
+  it('ohne zweite Person läuft er nach 24 Stunden ab, auch wenn die erste verbunden bleibt', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    anna.hello();
+    env.advance(LONELY_TABLE_TTL_MS - 1000);
+    anna.send({ type: 'ping' });
+    expect(env.room.abandoned()).toBe(false);
+    env.advance(1000);
+    expect(env.room.abandoned()).toBe(true);
+    expect(env.room.expiresAt()).toBeLessThanOrEqual(env.now);
+  });
+
+  it('wer dazukommt, hält den Tisch; die Frist überlebt das Speichern', () => {
+    const env = setup();
+    env.client('anna').hello();
+    env.advance(LONELY_TABLE_TTL_MS - 1000);
+    env.client('ben').hello();
+    env.advance(2000);
+    expect(env.room.abandoned()).toBe(false);
+    expect(env.room.snapshot().joinedLastAt).toBe(env.now - 2000);
   });
 });

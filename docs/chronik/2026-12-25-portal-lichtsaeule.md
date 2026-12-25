@@ -1,0 +1,1 @@
+**25.12.2026 – Klötzchenland-Portal ohne Lichtsäule.** Die 36 m hohe violette Lichtsäule über dem Klötzchenland-Portal in Mutschelbach ist entfernt; das Portal leuchtet nur noch in seinem Rahmen (`packages/worlds/mutschelbach/src/ui/Orte.tsx`). Die anderen Portale hatten keine solche Säule.

@@ -23,7 +23,7 @@ import { useFeldflur } from './useFeldflur';
 import { useStadtTische } from '../stadt/useStadtTische';
 import { useTurmRunde } from './useTurmRunde';
 import { StadtChat } from './StadtChat';
-import { loadSources } from '../../lib/learnSources';
+import { loadLocalSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, KLASSENSTADT_FREMD, createRoom, onlineErrorKey, roomExists, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
 // Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
@@ -82,6 +82,8 @@ const ConsoleFigure = lazy(() => import('../pass/ConsoleFigure').then((m) => ({ 
  */
 
 export interface ConsoleWorldProps {
+  /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`). */
+  ziel?: string;
   worldId: string;
   code?: string;
   forceFallback?: boolean;
@@ -91,6 +93,7 @@ export interface ConsoleWorldProps {
   einstieg?: WeltEinstieg;
 }
 
+/** Nur eigener Lernstoff (Sammlung, importierte Pakete); ohne ihn fragen die Welten nach der Klassenstufe. */
 async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   const mappings = loadLearnMappings();
   const collected: LearnItem[] = [];
@@ -100,18 +103,18 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
     // eigene Sammlung optional
   }
   try {
-    const sources = await loadSources();
+    const sources = await loadLocalSources();
     for (const s of sources.slice(0, 8)) {
       collected.push(...learnItemsOf(s.col, undefined, mappings));
       if (collected.length >= 60) break;
     }
   } catch {
-    // offizielle Pakete optional
+    // importierte Pakete optional
   }
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false, mode, einstieg }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel, einstieg }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}) }), [forceFallback, mode]);
   useHudSounds();
@@ -164,9 +167,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, einst
   const [arrival, setArrival] = useState<string | null>(null);
   useEffect(() => {
     if (worldId !== LOBBY_WORLD_ID) return;
-    const ort = ankunftNehmen();
+    const ort = ankunftNehmen() ?? ziel;
     if (ort) setArrival(ort);
-  }, [worldId]);
+  }, [worldId, ziel]);
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
@@ -801,7 +804,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, einst
         people={people}
         {...(worldId === LOBBY_WORLD_ID ? { onPlaceMusic: setMusicPlace } : {})}
         {...(stadt || weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
-          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Leise Stücke, nur ab und zu', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
+          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Ab und zu leise Stücke, auf dem Greif immer', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
           : {})}
         {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}

@@ -2562,8 +2562,17 @@ export class GameRoom extends DurableObject<Env> {
     const room = this.room;
     if (!room) return;
     // Lange niemand da: Raum samt allen Daten löschen.
-    if (Date.now() >= room.expiresAt() && room.connectionCount === 0) {
+    // Ein Tisch, an den einen Tag lang niemand dazukam, geht auch dann, wenn er noch offen im Browser liegt.
+    if (Date.now() >= room.expiresAt() && (room.connectionCount === 0 || room.abandoned())) {
       const code = room.code;
+      for (const ws of this.sockets.values()) {
+        try {
+          ws.close(1000, 'Tisch entfernt');
+        } catch {
+          // Schon geschlossen.
+        }
+      }
+      this.sockets.clear();
       this.room = null;
       this.klassenCode = null;
       this.klasseGeprueft.clear();

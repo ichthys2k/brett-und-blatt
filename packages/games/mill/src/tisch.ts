@@ -37,7 +37,7 @@ function millLines(): [number, number][] {
 }
 
 // Gedrechselte Scheiben aus hellem und dunklem Holz.
-const look = (seat: number): PieceLook => ({ shape: 'stone', turned: true, color: seat === 0 ? 'light' : 'dark' });
+const look = (seat: number): PieceLook => ({ shape: 'stone', turned: 'wood', color: seat === 0 ? 'light' : 'dark' });
 const supplyId = (seat: number) => `vorrat-${seat}`;
 
 export function table(view: MillState, moves: readonly MillMove[], seat: number | null): TableSpec {
