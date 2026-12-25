@@ -130,6 +130,7 @@ export * from './mutschelbach';
 export * from './ai-quota';
 export * from './features';
 export * from './redeem';
+export * from './sitzung';
 export * from './mailbox';
 export * from './mailboxQuest';
 export {

@@ -86,6 +86,8 @@ Einreichungen prüfen unter `#/betreiber` → „Öffentliche Bibliothek“ → 
 
 - Schlüssel der Gutscheine aus den Hausaufträgen (64 Hex-Zeichen, dieselben Bytes wie in Home Assistant): `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put BACKZEIT_KEY`. Ohne Secret gibt es `POST /einloesen` nicht (`404`). Erzeugen, Ablage in Home Assistant und Migration v17: [`docs/spiele/hausauftraege-backzeit.md`](spiele/hausauftraege-backzeit.md), Abschnitt 6. Nie ins Repo oder in einen Chat. Derselbe Schlüssel schaltet den Backzeit-Briefkasten frei (`POST /briefkasten/<Kennung>/…`, Briefkästen im Durable Object `RedeemLedger`, keine eigene Migration; Abschnitt 9).
 
+- Dieselbe Schlüssel-Datei unterschreibt auch die **bezahlte Spielzeit-Sitzung** (`POST /sitzung`, Link `?sitzung=<bis>.<Unterschrift>`, Domäne `brett-und-blatt:sitzung:`). Es braucht dafür kein weiteres Secret; ohne `BACKZEIT_KEY` antwortet der Endpunkt mit `404`.
+
 ## Sicherheits-Kopfzeilen der Web-App (Audit OPS-8, #1917)
 
 GitHub Pages erlaubt keine eigenen Kopfzeilen; die CSP steht deshalb nur als `<meta>` (ohne `frame-ancestors`). Der Build schreibt darum eine `_headers`-Datei (`apps/web/csp.ts`) mit derselben CSP als echter Kopfzeile sowie `X-Content-Type-Options`, `Referrer-Policy` und `Permissions-Policy`. Sie wirkt erst, wenn die Web-App bei Cloudflare liegt (Ablauf unten unter „Web-App zu Cloudflare Pages umziehen“). **Offen:** `frame-ancestors` kann erst gesetzt werden, wenn die Turnier-, Serien- und Beamer-Einbettungen unter eigenen Pfaden statt als Hash-Routen laufen; bis dahin schützt nur `frameGuard.ts` (JavaScript).

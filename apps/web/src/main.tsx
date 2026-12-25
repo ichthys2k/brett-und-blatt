@@ -4,6 +4,7 @@ import { runMapPurge } from '@brett-und-blatt/hud/map-data';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { Sitzungswaechter } from './components/Sitzungswaechter';
 import { runMediaPurge } from '../../../packages/games/grosser-preis/src/mediaStore';
 import { startAppUpdates } from './lib/appUpdate';
 import './lib/look';
@@ -63,3 +64,10 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
+// Bezahlte Spielzeit-Sitzung von der Startseite (`?sitzung=…`): eigene Wurzel neben der App, damit sie sie sperren kann.
+if (new URLSearchParams(window.location.search).has('sitzung')) {
+  const wache = document.createElement('div');
+  document.body.append(wache);
+  createRoot(wache).render(<Sitzungswaechter />);
+}
