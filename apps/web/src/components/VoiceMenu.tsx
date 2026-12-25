@@ -26,6 +26,9 @@ export function VoiceMenu({
   inBar,
   onJoin,
   pushToTalk,
+  classRoom,
+  pausedUntil,
+  onEndPause,
 }: {
   voice: VoiceChat | null;
   state: VoiceState;
@@ -41,6 +44,12 @@ export function VoiceMenu({
   onJoin?: () => void;
   /** Sprechtaste statt Stumm-Schalter (Welten, #1873): `held` solange gesprochen wird, `set` drückt und löst. */
   pushToTalk?: { held: boolean; set: (on: boolean) => void; keyLabel: string };
+  /** Klassenstadt: Texte nennen die Klassenleitung statt der Tischleitung. */
+  classRoom?: boolean;
+  /** Welten: Pause nach einer Meldung bis zu dieser Zeit (Uhr des Geräts). */
+  pausedUntil?: number | null;
+  /** Klassenleitung: die Pause vorzeitig beenden. */
+  onEndPause?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -78,7 +87,7 @@ export function VoiceMenu({
               <input type="checkbox" checked={off !== 'closed'} onChange={(e) => onAllow(e.target.checked)} className="mt-1 h-4 w-4 rounded accent-accent" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{t('voice.allow')}</span>
-                <span className="block text-xs text-muted">{t('voice.allowHint')}</span>
+                <span className="block text-xs text-muted">{t(classRoom ? 'voice.allowHintClass' : 'voice.allowHint')}</span>
               </span>
             </label>
           )}
@@ -102,10 +111,18 @@ export function VoiceMenu({
           {off === 'closed' ? (
             <p className="text-sm text-muted">{t('voice.closed')}</p>
           ) : off === 'reported' ? (
-            <p className="text-sm">{t('voice.reported')}</p>
+            <>
+              <p className="text-sm">{pausedUntil ? t('voice.paused', { time: new Date(pausedUntil).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) }) : t('voice.reported')}</p>
+              {pausedUntil && classRoom && !isHost && <p className="text-xs text-muted">{t('voice.pausedClass')}</p>}
+              {pausedUntil && isHost && onEndPause && (
+                <Button className="w-full" onClick={onEndPause}>
+                  {t('voice.endPause')}
+                </Button>
+              )}
+            </>
           ) : mutedYou ? (
             <p role="status" className="text-sm">
-              {t('voice.mutedYou')}
+              {t(classRoom ? 'voice.mutedYouClass' : 'voice.mutedYou')}
             </p>
           ) : !state.joined ? (
             <>
@@ -169,7 +186,7 @@ export function VoiceMenu({
                             className="px-2 py-1 text-xs text-danger"
                             aria-label={t('voice.reportOne', { name: m.name })}
                             onClick={() => {
-                              void askConfirm(t('voice.reportConfirm', { name: m.name })).then((ok) => ok && onReport(m.id));
+                              void askConfirm(t(classRoom ? 'voice.reportConfirmClass' : 'voice.reportConfirm', { name: m.name })).then((ok) => ok && onReport(m.id));
                             }}
                           >
                             {t('voice.report')}

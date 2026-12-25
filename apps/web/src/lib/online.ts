@@ -12,6 +12,7 @@ import { t } from '../i18n';
 import { frameForRoom } from './avatarFrameStore';
 import { crestForRoom } from './crestText';
 import { figureForRoom } from './figureStore';
+import { keepNamesOut } from './errorReport';
 import { GAME_SERVER } from './server';
 import { inviteFor, partyProof, rememberInvite } from './roomInvite';
 import { sound } from './sound';
@@ -445,6 +446,7 @@ export class RoomConnection {
         return this.set({ status: 'open', you: message.you, leader: message.leader ?? null, serverOffset: message.serverNow - Date.now() });
       case 'room':
         rememberInvite(this.code, message.invite);
+        keepNamesOut(message.members);
         // In der Lobby gibt es keine laufende Partie mehr – auch keine, die gerade noch lädt.
         if (message.phase === 'lobby') this.pendingGame = null;
         return this.set(message.phase === 'lobby' ? { room: message, game: null, after: null } : { room: message });

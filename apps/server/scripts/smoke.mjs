@@ -5,8 +5,13 @@
 // Herkunftsprüfung, Bot-Antwortzeit, Zeitablauf mit Bot-Zug und Emoji-Reaktion,
 // dazu einen fremden Client ohne Webseite (#334): Kennung, Partie gegen einen Bot, Ratenbegrenzung,
 // und die Welt-Plätze (#1850): mit Schalter `welten-speichern` Hin und zurück, ohne Schalter 403.
+//
+// Mit `--kurz` nur die Probe nach dem Veröffentlichen (CI): Startseite, `/freigaben` gegen wrangler.jsonc, ein privater Raum mit
+// Beitritt über das offene Protokoll. Er steht in keiner Liste, wird gleich wieder verlassen und läuft von selbst ab.
+import { readFileSync } from 'node:fs';
 
-const base = process.argv[2] ?? 'http://127.0.0.1:8787';
+const short = process.argv.includes('--kurz');
+const base = (process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:8787').replace(/\/$/, '');
 const origin = 'http://localhost:5173';
 let failures = 0;
 
@@ -66,6 +71,53 @@ async function client(code, name, token = `${name}-${crypto.randomUUID()}`, { cl
   if (knocks) return c;
   c.you = (await welcome).you;
   return c;
+}
+
+/** Kurze Probe gegen den veröffentlichten Server; wirft beim ersten Fehler. */
+async function shortProbe() {
+  const get = async (path, init) => {
+    const response = await fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) throw new Error(`${path} antwortet mit ${response.status}`);
+    return response;
+  };
+  if (!(await (await get('/')).text()).includes('Spieleserver')) throw new Error('Startseite: „Spieleserver“ fehlt');
+
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const wanted = (/^\s*"FREIGABEN":\s*"([^"]*)"/m.exec(config)?.[1] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  // `/freigaben` liest nur die eigene Web-App: ihre Adresse, beim lokalen Server die des Dev-Servers.
+  const site = /^http:\/\/(127\.0\.0\.1|localhost)/.test(base) ? origin : 'https://spiele.lipponer.de';
+  const { on } = await (await get('/freigaben', { headers: { Origin: site } })).json();
+  const missing = Array.isArray(on) ? wanted.filter((name) => name !== 'alle' && !on.includes(name)) : ['Liste unlesbar'];
+  if (missing.length) throw new Error(`/freigaben: ${missing.join(', ')} fehlt`);
+
+  const cli = 'veroeffentlichung-probe';
+  const made = await (await get(`/rooms?client=${cli}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isPublic: false }) })).json();
+  if (typeof made.code !== 'string') throw new Error('Raum: kein Code in der Antwort');
+  const guest = await client(made.code, 'Probe', undefined, { cli });
+  try {
+    if (!guest.you) throw new Error('Raum: keine Begrüßung');
+    const open = await (await get(`/rooms/open?client=${cli}`)).json();
+    if (open.some((room) => room.code === made.code)) throw new Error('Raum: ein privater Raum steht in der öffentlichen Liste');
+    guest.send({ type: 'leave' });
+  } finally {
+    guest.close();
+  }
+  return wanted.length;
+}
+
+if (short) {
+  // Direkt nach dem Veröffentlichen antwortet kurz noch der alte Stand, und offene Verbindungen brechen ab: bis zu fünf Versuche.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const count = await shortProbe();
+      console.log(`✓ Spieleserver antwortet, ${count} Freigaben wie eingetragen, privater Raum angelegt und betreten (Versuch ${attempt}).`);
+      process.exit(0);
+    } catch (error) {
+      console.log(`Versuch ${attempt}: ${error?.message ?? 'Verbindung gescheitert'}`);
+      if (attempt >= 5) process.exit(1);
+      await new Promise((resolve) => setTimeout(resolve, 10_000));
+    }
+  }
 }
 
 const preflight = await fetch(`${base}/rooms`, {

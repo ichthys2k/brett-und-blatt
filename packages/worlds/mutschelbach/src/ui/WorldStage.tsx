@@ -127,6 +127,8 @@ import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
 import { BOOT_SITZ_Y, amBoot, bootsLage, bootsRunde, bootsSchritt, imBoot, type BootsRunde, type Fahrt } from '../boot';
+import { imRathausSaal, RATHAUS_DECKE, rathausDeckeCollider } from '../rathaus';
+import { RathausInnen } from './RathausInnen';
 import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, gasthofAn, type Gasthof, type GastForm } from '../gasthof';
 import { STEMPEL_ABSCHNITT, STEMPEL_LAENDER, STEMPEL_WELT, alleStempel, stempelAn, stempelBuch, stempelStellen, stempelZahl, type Stempelstelle } from '../stempel';
 import { Boote, Gaeste, Konfetti, Stempelstellen, type BootLage } from './Rundgang';
@@ -792,6 +794,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         ...dachColliders([...welt.teile, ...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? []), ...(muehlenBau?.teile ?? [])]),
         ...dingColliders([...welt.teile, ...pfosten([...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])])], [...welt.blocker, ...biome.blocker]),
         ...aufbautenColliders(welt),
+        rathausDeckeCollider(),
       ]),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',
@@ -1323,7 +1326,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         blocked: (x, z, y) =>
           dort
             ? nebenKollision!.blockedAt(x, z, 0.2, y) || (dort.decke !== undefined && y > dort.decke - KAMERA_UNTER_DECKE)
-            : welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y) || imTor(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
+            : (imRathausSaal(s.pos[0], s.pos[2]) && y > RATHAUS_DECKE - 0.4) || welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y) || imTor(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
         // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
         ground: (x, z) => {
           if (dort) return 0;
@@ -1525,6 +1528,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} schilder={schilder} />
+        <RathausInnen />
         {mitmachen.gasthof && (
           <>
             <KenneyMerged placements={vrGasthof} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />

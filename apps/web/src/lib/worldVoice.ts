@@ -17,6 +17,8 @@ export interface WorldVoiceControl {
   allowed: boolean;
   voice: VoiceChat | null;
   voiceState: VoiceState;
+  /** Pause nach einer Meldung: wann Sprache wieder geht (Uhr dieses Geräts), sonst `null`. */
+  pausedUntil: number | null;
 }
 
 export function useWorldVoice(connection: RoomConnection | null, state: RoomState | null): WorldVoiceControl {
@@ -28,5 +30,6 @@ export function useWorldVoice(connection: RoomConnection | null, state: RoomStat
   const room = state?.status === 'open' || state?.status === 'reconnecting' ? state.room : null;
   const offered = feature && Boolean(GAME_SERVER) && room !== null && room !== undefined && room.voiceOff !== 'public' && room.voiceOff !== 'feature';
   const { voice, voiceState } = useVoice(connection, offered && allowed ? state : null);
-  return { offered, allowed, voice, voiceState };
+  const pausedUntil = room?.voiceOff === 'reported' && room.voiceOffUntil !== undefined ? room.voiceOffUntil - (state?.serverOffset ?? 0) : null;
+  return { offered, allowed, voice, voiceState, pausedUntil };
 }

@@ -2,6 +2,7 @@ import { KnsButton, KnsEmpty } from '@brett-und-blatt/ui';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { ConsoleStatePage } from '../console/ConsoleState';
 import { discardGame } from '../lib/activeGame';
+import { reportError } from '../lib/errorReport';
 import { navigate, paths, type Route } from '../lib/router';
 import { hasSavedGame, setAsideSavedGame } from '../lib/setAsideGame';
 
@@ -34,6 +35,7 @@ export class TableErrorBoundary extends Component<Props, State> {
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Seite fehlgeschlagen', error, info.componentStack);
+    reportError(error);
   }
 
   override render() {

@@ -23,7 +23,7 @@ import { pollWhileVisible } from './pollVisible';
 
 export const FRIENDS_KEY = 'brett-und-blatt:freunde';
 export const PRESENCE_KEY = 'brett-und-blatt:anwesenheit';
-/** Verschickte Einladungen (Freundes-Kennung → Einladung), nur auf diesem Gerät. */
+/** Verschickte Einladungen (Freundes-Kennung → Einladung), je Pass, nur auf diesem Gerät. */
 export const INVITES_KEY = 'brett-und-blatt:einladungen';
 
 const listeners = new Set<() => void>();

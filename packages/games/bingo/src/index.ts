@@ -33,6 +33,18 @@ export const gameModule: GameModule<BingoState, BingoMove> = {
       default: '',
     },
     {
+      // Unsichtbar: Vorher begonnene Partien spielen auch mit Paketen aus sechs oder sieben Lösungen weiter (siehe `savedOptions`).
+      id: 'packMin',
+      label: 'Mindestgröße eigener Pakete',
+      hidden: true,
+      once: true,
+      choices: [
+        { value: '8', label: '8 Lösungen' },
+        { value: '6', label: '6 Lösungen' },
+      ],
+      default: '8',
+    },
+    {
       id: 'size',
       label: 'Kartengröße',
       choices: [
@@ -87,6 +99,7 @@ export const gameModule: GameModule<BingoState, BingoMove> = {
     // Schnelleingabe (#2346): Die Wörter stehen auf den Karten und werden angesagt.
     ownWordsOptionSpec({ min: BINGO_OWN_MIN, hint: `Ein Wort je Zeile, mindestens ${BINGO_OWN_MIN}.` }),
   ],
+  savedOptions: { packMin: '6' },
   // Kein Takt und keine Zug-Uhr: Die Spielleitung zieht per Knopf, wer nicht markiert, verpasst nur etwas.
   timePresets: {
     relaxed: { kind: 'none' },

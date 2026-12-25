@@ -6,6 +6,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MessageBudget, senderKey } from '@brett-und-blatt/online';
 import { buildSiteAccepts } from './attachments';
+import { rewindLook, rewindPrepare, type RewindPoint } from './rewind';
 import { BAUSTELLE_PLAETZE, BAUSTELLE_WELT, Baustelle, lesenAusText, sichererName, sichererZeiger, type Ablage, type AnBauer, type Mitbauer, type VomBauer, type Zeiger } from '@brett-und-blatt/weltbau';
 import { bauSperren } from '@brett-und-blatt/world-mutschelbach/bausperren';
 
@@ -180,6 +181,28 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
     } catch {
       /* schon zu */
     }
+  }
+
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    // Offene Seiten zeigen den alten Stand; sie verbinden sich neu und laden dann den zurückgespulten.
+    for (const ws of this.ctx.getWebSockets()) ws.close(1012, 'Neustart');
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const found = (await this.ctx.storage.list({ limit: 1 })).size > 0;
+    if (found) await this.plane();
+    return found;
   }
 
   /** Betreiber-Aufrufe; der Schlüssel ist schon geprüft. */
