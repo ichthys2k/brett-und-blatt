@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ankunftMerken } from '../../lib/mutschelbachPortale';
+import { MINIGOLF_EINSTIEG } from '../../lib/weltEinstieg';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 
 /*
@@ -9,7 +10,12 @@ import { ConsoleWorld } from '../welten/ConsoleWorld';
  * `packages/worlds/mutschelbach` (`src/golf`, `src/ui/Golf.tsx`).
  */
 export function ConsoleGolf({ code }: { code?: string }) {
+  // Je Adresse neu: Auch wer aus dem Park heraus einen Raum öffnet, steht danach wieder am ersten Abschlag.
+  return <GolfWelt key={code ?? 'allein'} {...(code ? { code } : {})} />;
+}
+
+function GolfWelt({ code }: { code?: string }) {
   // Vor dem ersten Zeichnen der Welt: Sie liest den Merkzettel beim Betreten.
   useState(() => ankunftMerken('golf-1'));
-  return <ConsoleWorld key={code ?? 'allein'} worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} />;
+  return <ConsoleWorld worldId={LOBBY_WORLD_ID} einstieg={MINIGOLF_EINSTIEG} {...(code ? { code } : {})} />;
 }

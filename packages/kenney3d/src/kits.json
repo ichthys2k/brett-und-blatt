@@ -4056,6 +4056,71 @@
         }
       }
     },
+    "graveyard-kit": {
+      "name": "Graveyard Kit",
+      "version": "5.0",
+      "source": "https://kenney.nl/assets/graveyard-kit",
+      "license": "CC0-1.0",
+      "author": "Kenney (www.kenney.nl)",
+      "retrieved": "2026-12-20",
+      "textures": [
+        "Textures/colormap.png"
+      ],
+      "models": {
+        "border-pillar": {
+          "min": [
+            -0.1108,
+            0,
+            -0.1108
+          ],
+          "max": [
+            0.1108,
+            0.76,
+            0.1108
+          ],
+          "bytes": 11292
+        },
+        "hay-bale": {
+          "min": [
+            -0.3033,
+            0.0129,
+            -0.201
+          ],
+          "max": [
+            0.3033,
+            0.367,
+            0.201
+          ],
+          "bytes": 17828
+        },
+        "hay-bale-bundled": {
+          "min": [
+            -0.3033,
+            0,
+            -0.2156
+          ],
+          "max": [
+            0.3033,
+            0.3798,
+            0.2156
+          ],
+          "bytes": 35088
+        },
+        "stone-wall": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.725,
+            -0.3
+          ],
+          "bytes": 6944
+        }
+      }
+    },
     "hexagon-kit": {
       "name": "Hexagon Kit",
       "source": "https://kenney.nl/assets/hexagon-kit",
@@ -5511,6 +5576,84 @@
         }
       }
     },
+    "mini-arena": {
+      "name": "Mini Arena",
+      "version": "1.1",
+      "source": "https://kenney.nl/assets/mini-arena",
+      "license": "CC0-1.0",
+      "author": "Kenney (www.kenney.nl)",
+      "retrieved": "2026-12-20",
+      "textures": [
+        "Textures/colormap.png"
+      ],
+      "models": {
+        "banner": {
+          "min": [
+            -0.3,
+            0,
+            -0.1
+          ],
+          "max": [
+            0.3,
+            1.025,
+            0.125
+          ],
+          "bytes": 22124
+        },
+        "statue": {
+          "min": [
+            -0.35,
+            0,
+            -0.35
+          ],
+          "max": [
+            0.35,
+            1.3363,
+            0.35
+          ],
+          "bytes": 51032
+        },
+        "trophy": {
+          "min": [
+            -0.2847,
+            0,
+            -0.2258
+          ],
+          "max": [
+            0.2847,
+            0.4774,
+            0.2258
+          ],
+          "bytes": 23768
+        },
+        "weapon-rack": {
+          "min": [
+            -0.36,
+            0,
+            -0.15
+          ],
+          "max": [
+            0.36,
+            0.4667,
+            0.15
+          ],
+          "bytes": 20072
+        },
+        "weapon-spear": {
+          "min": [
+            -0.0731,
+            0,
+            -0.0595
+          ],
+          "max": [
+            0.0731,
+            0.7,
+            0.0595
+          ],
+          "bytes": 7168
+        }
+      }
+    },
     "mini-characters": {
       "name": "Mini Characters",
       "source": "https://kenney.nl/assets/mini-characters",
@@ -5726,6 +5869,71 @@
             0.2664
           ],
           "bytes": 102828
+        }
+      }
+    },
+    "mini-dungeon": {
+      "name": "Mini Dungeon",
+      "version": "2.0",
+      "source": "https://kenney.nl/assets/mini-dungeon",
+      "license": "CC0-1.0",
+      "author": "Kenney (www.kenney.nl)",
+      "retrieved": "2026-12-20",
+      "textures": [
+        "Textures/colormap.png"
+      ],
+      "models": {
+        "shield-round": {
+          "min": [
+            -0.1898,
+            -0.1898,
+            -0.0532
+          ],
+          "max": [
+            0.1898,
+            0.1898,
+            0.0532
+          ],
+          "bytes": 15512
+        }
+      }
+    },
+    "mini-forest": {
+      "name": "Mini Forest",
+      "version": "1.0",
+      "source": "https://kenney.nl/assets/mini-forest",
+      "license": "CC0-1.0",
+      "author": "Kenney (www.kenney.nl)",
+      "retrieved": "2026-12-20",
+      "textures": [
+        "Textures/colormap.png"
+      ],
+      "models": {
+        "target": {
+          "min": [
+            -0.275,
+            0,
+            -0.284
+          ],
+          "max": [
+            0.275,
+            0.5806,
+            0.1871
+          ],
+          "bytes": 17696
+        },
+        "tent": {
+          "min": [
+            -0.631,
+            0,
+            -0.5374
+          ],
+          "max": [
+            0.631,
+            1,
+            0.5374
+          ],
+          "bytes": 77896
         }
       }
     },
@@ -6232,6 +6440,32 @@
             0.4999
           ],
           "bytes": 16760
+        },
+        "club-blue": {
+          "min": [
+            -0.0369,
+            -0.7687,
+            -0.1175
+          ],
+          "max": [
+            0.0369,
+            0.2818,
+            0.0927
+          ],
+          "bytes": 11680
+        },
+        "club-green": {
+          "min": [
+            -0.0369,
+            -0.7687,
+            -0.1175
+          ],
+          "max": [
+            0.0369,
+            0.2818,
+            0.0927
+          ],
+          "bytes": 11344
         },
         "club-red": {
           "min": [
@@ -11821,6 +12055,32 @@
           ],
           "bytes": 7816
         },
+        "campfire-pit": {
+          "min": [
+            -0.1389,
+            0,
+            -0.1346
+          ],
+          "max": [
+            0.1389,
+            0.1091,
+            0.1346
+          ],
+          "bytes": 26468
+        },
+        "campfire-stand": {
+          "min": [
+            -0.205,
+            0,
+            -0.0622
+          ],
+          "max": [
+            0.205,
+            0.281,
+            0.0622
+          ],
+          "bytes": 8320
+        },
         "chest": {
           "min": [
             -0.1302,
@@ -11833,6 +12093,58 @@
             0.1302
           ],
           "bytes": 35172
+        },
+        "fence-doorway": {
+          "min": [
+            -0.25,
+            0,
+            -0.2527
+          ],
+          "max": [
+            0.25,
+            0.5175,
+            -0.2045
+          ],
+          "bytes": 13588
+        },
+        "fence-fortified": {
+          "min": [
+            -0.25,
+            0,
+            -0.25
+          ],
+          "max": [
+            0.25,
+            0.5175,
+            -0.197
+          ],
+          "bytes": 13592
+        },
+        "fish": {
+          "min": [
+            -0.1024,
+            0,
+            -0.0326
+          ],
+          "max": [
+            0.1024,
+            0.1063,
+            0.0326
+          ],
+          "bytes": 31688
+        },
+        "resource-planks": {
+          "min": [
+            -0.1865,
+            0,
+            -0.313
+          ],
+          "max": [
+            0.1865,
+            0.0936,
+            0.313
+          ],
+          "bytes": 8884
         },
         "signpost": {
           "min": [
@@ -11859,6 +12171,19 @@
             0.286
           ],
           "bytes": 16864
+        },
+        "workbench-anvil": {
+          "min": [
+            -0.1478,
+            0,
+            -0.1478
+          ],
+          "max": [
+            0.1748,
+            0.3357,
+            0.1478
+          ],
+          "bytes": 30084
         }
       }
     },
