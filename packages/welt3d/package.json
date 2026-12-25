@@ -17,6 +17,8 @@
     "./sozial/personen": "./src/sozial/personen.ts",
     "./sozial/namen": "./src/sozial/namen.ts",
     "./sozial/namensschilder": "./src/sozial/namensschilder.tsx",
+    "./grafik": "./src/grafik/index.ts",
+    "./grafik/stufen": "./src/grafik/stufen.ts",
     "./atmosphaere": "./src/atmosphaere/Atmosphaere.tsx",
     "./himmel": "./src/atmosphaere/Himmel.tsx",
     "./effekte": "./src/effekte/Effekte.tsx",

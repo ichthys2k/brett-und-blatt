@@ -110,6 +110,7 @@ import {
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { DEFAULT_VR_LOCOMOTION, ownReactionClip, vrArmLook, vrLocomotionToggles, vrMoveWorld, type VrLocomotionSettings, type WorldReaction, type WorldReactionChoice, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -2010,6 +2011,7 @@ export function GipfelStage({
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
   const showGhost = Boolean(bestRun) && ghostOn && remoteMembers.length === 0 && !connection;
 
+  const dpr = useGrafikDpr();
   return (
     <div
       ref={stageHostRef}
@@ -2020,10 +2022,11 @@ export function GipfelStage({
       aria-label={`3D-Welt ${meta.name}: ${course.name}`}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{ position: [course.spawn[0], course.spawn[1] + 3.2, course.spawn[2] + 9.2], fov: 54, near: 0.1, far: 280 }}
         gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
+        <GrafikRegler />
         <color attach="background" args={[course.skyColor]} />
         <fog attach="fog" args={[course.fogColor, 48, 165]} />
         {course.id !== 'fluchtraum' && <Himmel lies={tagesHimmel(course.fogColor)} />}
@@ -2733,11 +2736,12 @@ export function GipfelWorldView({
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
   const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
+  const grafikMenue = useGrafikMenue();
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
       id: 'view',
-      items: [
+      items: [...grafikMenue, 
         namenItem,
         ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
         { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="gpf-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> },

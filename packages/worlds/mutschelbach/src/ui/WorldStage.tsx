@@ -156,8 +156,8 @@ import { Gelaende } from './Gelaende';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, REGEN_GELAENDE, handyTeile } from '../sicht';
-import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, naechsteWahl, neuerZaehler, zaehleBild } from '../grafik';
-import { darfSelbstSchalten, meldeRuckeln, setzeGrafikWahl, useGrafik } from './grafikStore';
+import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
+import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { SICHT, SICHT_FERN, ortTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen. */
@@ -576,15 +576,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Am Handy (Finger statt Maus) kürzere Sichten (`../sicht.ts`); in VR und am Rechner nicht.
   const [amFinger] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
   const amHandy = amFinger && !vr.presenting;
-  // Grafikstufe (`../grafik.ts`): „sparsam“ nimmt die Schichten des Handys und dazu kürzere Sichten.
+  // Grafikstufe (`../grafik.ts`): „sparsam“ nimmt die Schichten des Handys und dazu kürzere Sichten, hohe Stufen sehen weiter.
   const grafik = useGrafik();
   const sparsam = grafik.sparsam && !vr.presenting;
   const wenig = amHandy || sparsam;
-  const bildzaehler = useRef(neuerZaehler());
-  useFrame((_, dt) => {
-    if (grafik.wahl !== 'auto' || grafik.ruckelt || vr.presenting || !darfSelbstSchalten()) return;
-    if (zaehleBild(bildzaehler.current, dt)) meldeRuckeln();
-  });
+  const weiter = vr.presenting ? 1 : grafik.weite;
   const landschaften = useMemo(() => landschaftenFuer(window.location.hash, amHandy), [amHandy]);
   // „Wenn geschafft, dann …“: Wirkungen, die nur diese Person sieht, bis sie die Stadt verlässt.
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
@@ -650,7 +646,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const lastSent = useRef(0);
   const lastClip = useRef('');
   const warInVr = useRef(false);
-  const sicht = vr.presenting ? SICHT.vr : sparsam ? SPARSAM_SICHT : SICHT.bildschirm;
+  const sicht = useMemo(() => (vr.presenting ? SICHT.vr : sparsam ? SPARSAM_SICHT : weiterSehen(SICHT.bildschirm, weiter)), [vr.presenting, sparsam, weiter]);
   const vrGasthof = useMemo(() => {
     const teile = mitmachen.gasthof?.teile ?? [];
     return vr.presenting ? vrTeile(teile, sicht.jederBaum) : teile;
@@ -659,17 +655,18 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const vrNah = useMemo(() => (vr.presenting ? [...vrTeile(nah, sicht.jederBaum), ...(muehlenBau && story ? muehlenBau.teile : [])] : nah), [nah, vr.presenting, sicht.jederBaum, muehlenBau, Boolean(story)]);
   // Am Handy steht Gepflanztes in eigenen Schichten mit kürzerer Sicht.
   const handy = useMemo(() => (wenig ? handyTeile([...nah, ...biome.gross]) : null), [wenig, nah, biome]);
-  const klein = sparsam ? SPARSAM_KLEIN : HANDY_SICHT;
+  const klein = sparsam ? SPARSAM_KLEIN : { klein: HANDY_SICHT.klein * weiter, baum: HANDY_SICHT.baum * weiter };
   // Aussehen „Sticker“: Häuser und Dinge wie beim Bastelbogen mit Tuschekontur (nicht in VR, dort zählt jeder Zeichenaufruf).
   const kontur = !vr.presenting && !sparsam && document.documentElement.dataset.look === 'sticker' ? KONTUR : undefined;
-  const fernWeite = sparsam ? SPARSAM_FERN : amHandy ? HANDY_FERN : vr.presenting ? SICHT_FERN.vr : SICHT_FERN.bildschirm;
+  const fern0 = sparsam ? SPARSAM_FERN : amHandy ? HANDY_FERN : vr.presenting ? SICHT_FERN.vr : SICHT_FERN.bildschirm;
+  const fernWeite = { gross: fern0.gross * weiter, klein: fern0.klein * weiter };
   const gelaendeWeite = useCallback(
     (x: number, z: number) => {
-      if (wenig && z > HANDY_FERN.abZ) return Math.min(sicht.gelaende, HANDY_FERN.gelaende);
+      if (wenig && z > HANDY_FERN.abZ) return Math.min(sicht.gelaende, HANDY_FERN.gelaende * weiter);
       // Im Becken des Regenwalds hinter den Hängen.
       return x > REGEN_WELT.x0 + 100 && x < REGEN_WELT.x1 - 100 && z > REGEN_WELT.z0 + 100 && z < REGEN_WELT.z1 - 100 ? Math.min(sicht.gelaende, REGEN_GELAENDE) : sicht.gelaende;
     },
-    [wenig, sicht.gelaende],
+    [wenig, weiter, sicht.gelaende],
   );
   const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
   const naeheAt = useRef(0);
@@ -2530,20 +2527,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (z) warpRef.current?.(z.x, z.z, z.yaw);
     else push('Dort ist gerade alles verbaut.', 'warning');
   };
-  const grafik = useGrafik();
+  const grafikMenue = useGrafikMenue();
+  const dpr = useGrafikDpr();
   const menuSections: WorldMenuSection[] = [
     {
       id: 'view',
       items: [
         ...immersionMenuItems(vm, 'Blick mit der Maus, Mausrad zoomt, Klick benutzt'),
-        {
-          id: 'grafik',
-          label: `Grafik: ${{ auto: 'Automatisch', sparsam: 'Sparsam', voll: 'Voll' }[grafik.wahl]}`,
-          hint: grafik.wahl === 'auto' ? (grafik.ruckelt ? 'Gerade sparsam, weil das Bild geruckelt hat' : 'Wird sparsam, wenn das Bild dauerhaft ruckelt') : grafik.wahl === 'sparsam' ? 'Kürzere Sicht und weniger Bewuchs, für einfache Geräte' : 'Alles in voller Sichtweite',
-          onSelect: () => setzeGrafikWahl(naechsteWahl(grafik.wahl)),
-          stay: true,
-          attrs: { 'data-option': 'grafik' },
-        },
+        ...grafikMenue,
         { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
         { id: 'karte', label: 'Karte', hint: 'Mit Schnellreise; Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
         { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
@@ -2696,7 +2687,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
 
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ background: '#bfe3f2' }}>
-      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={[1, typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? (grafik.sparsam ? 1 : 1.5) : grafik.sparsam ? 1 : 2]} gl={{ antialias: true }}>
+      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={{ antialias: true }}>
+        <GrafikRegler />
         <Szene
           marke={marke}
           onDa={zielErreicht}
