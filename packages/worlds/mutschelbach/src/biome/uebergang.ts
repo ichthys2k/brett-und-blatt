@@ -1,0 +1,134 @@
+/*
+ * Bepflanzung zwischen Heimat, Ländern und Küste (Klimakranz): Jede Richtung setzt ihr Land über dessen Rechteck hinaus
+ * fort, in den Diagonalen stehen Übergänge (Nebelwald, Felsgrat, Steppe, Seenhügel). Eine Streuung in Weltkoordinaten, die
+ * nur außerhalb der Gebiete der Länder pflanzt und in deren Saum mit ihnen verzahnt. Lockerer als in den Ländern und mit
+ * wenigen Modellen je Gegend, damit eine Ansicht nicht mehr kostet als dort.
+ */
+import type { Biom, Pflanze } from '../biome';
+import { HEIM_R, richtung, type Richtung } from '../kranz';
+import { valueNoise } from '../rng';
+import { ALBPASS } from './albpass';
+import { BAMBUSBERGE } from './bambusberge';
+import { REGENWALD } from './regenwald';
+import { SAVANNE } from './savanne';
+import { WUESTE } from './wueste';
+import { LAGEN, rectWelt } from '../lage';
+import { seedNumber } from '../rng';
+import { WELT_SEED } from '../spec';
+
+const LAENDER = [ALBPASS, SAVANNE, BAMBUSBERGE, REGENWALD, WUESTE].map((b) => rectWelt(LAGEN[b.land!], b.landschaft.gebiet));
+
+/** So weit vor dem Rand eines Landes endet dessen eigener Saum: Dort pflanzt der Übergang mit. */
+const VERZAHNT = 45;
+
+/** Liegt `(x, z)` frei von Heimat und Ländern? */
+function zwischen(x: number, z: number): boolean {
+  if (Math.hypot(x, z) < HEIM_R + 30) return false;
+  const saum = VERZAHNT * valueNoise(77, x, z, 60);
+  return !LAENDER.some((r) => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z) > saum);
+}
+
+/** Südlich davon liegt Savanne, davor das grüne Albhochland. */
+const SAVANNE_AB = 1600;
+
+type Gegend = Richtung | 'hochland';
+
+export function gegend(x: number, z: number): Gegend {
+  const r = richtung(seedNumber(WELT_SEED), x, z);
+  return r === 'sued' && z < SAVANNE_AB + 120 * (valueNoise(78, x, z, 130) - 0.5) ? 'hochland' : r;
+}
+
+type Wahl = (w: (k: number) => number) => Pflanze;
+
+/** Ein Eintrag: kumulierter Anteil und was dort wächst. */
+type Liste = readonly (readonly [bis: number, wahl: Wahl])[];
+
+const eins = (liste: Liste, anteil: number, w: (k: number) => number): Pflanze | null => liste.find(([bis]) => anteil < bis)?.[1](w) ?? null;
+
+const baum = (model: string, s: number, stamm = 0.4): Wahl => (w) => {
+  const g = s * (0.8 + w(6) * 0.45);
+  return { model, scale: g, kern: [stamm, 4] };
+};
+const fels = (model: string, s: number, farbe?: readonly [number, number, number]): Wahl => (w) => {
+  const g = s * (0.75 + w(6) * 0.6);
+  return { model, scale: g, kern: [g * 0.25, g * 0.4], ...(farbe ? { farbe } : {}) };
+};
+const kraut = (model: string, s: number, farbe?: readonly [number, number, number]): Wahl => (w) => ({ model, scale: s * (0.8 + w(5) * 0.6), ...(farbe ? { farbe } : {}) });
+
+const DUERR = [206, 176, 104] as const;
+const GOLD = [222, 188, 96] as const;
+const KAKTUS = [96, 138, 78] as const;
+const SANDSTEIN = [206, 160, 112] as const;
+const GRAU = [150, 144, 132] as const;
+
+/** Bäume und Felsen: Anteile am Raster von 22 m. */
+const GROSS: Readonly<Record<Gegend, Liste>> = {
+  nord: [[0.3, baum('tree_default_dark', 9, 0.6)], [0.48, baum('tree_palmDetailedTall', 6)]],
+  // Nebelwald.
+  nordwest: [[0.28, baum('tree_pineTallA', 6.5)], [0.46, baum('tree_default_dark', 8, 0.6)]],
+  // Trockener Felsgrat im Regenschatten.
+  nordost: [[0.14, fels('rock_tallA', 6, GRAU)], [0.24, fels('rock_largeA', 5, GRAU)], [0.28, baum('stump_old', 4, 0.5)]],
+  ost: [[0.07, (w) => ({ model: 'cactus_tall', scale: 5 + w(6) * 3, farbe: KAKTUS, kern: [0.7, 3] })], [0.13, fels('rock_largeB', 5, SANDSTEIN)]],
+  // Steppe.
+  suedost: [[0.07, baum('tree_plateau', 7)], [0.11, fels('rock_largeC', 4, SANDSTEIN)]],
+  sued: [[0.16, (w) => {
+    const g = 0.75 + w(6) * 0.45;
+    return { model: 'tree_plateau', scale: [10 * g, 7 * g, 10 * g], kern: [0.45, 5] };
+  }], [0.2, fels('rock_largeC', 4.5)]],
+  hochland: [[0.14, baum('tree_pineRoundA', 4.5)], [0.2, baum('tree_fat', 5, 0.7)], [0.23, fels('rock_largeB', 4)]],
+  // Seenhügel.
+  suedwest: [[0.2, baum('tree_oak', 7, 0.6)], [0.32, baum('tree_default', 6)]],
+  west: [[0.2, (w) => {
+    const g = 0.7 + w(6) * 0.45;
+    return { model: 'crops_bambooStageA', scale: [8 * g, 12 * g, 8 * g], farbe: [124, 170, 72] };
+  }], [0.34, baum('tree_pineRoundA', 5)]],
+};
+
+/** Gras und Kleinzeug: Anteile am Raster von 9 m. */
+const KLEIN: Readonly<Record<Gegend, Liste>> = {
+  nord: [[0.3, kraut('grass_large', 4, [86, 144, 72])], [0.4, kraut('plant_bushDetailed', 4)]],
+  nordwest: [[0.2, kraut('grass_leafs', 4)], [0.3, kraut('plant_bushSmall', 4)]],
+  nordost: [[0.12, kraut('stone_smallFlatA', 3.5, GRAU)], [0.18, kraut('grass', 3, DUERR)]],
+  ost: [[0.07, kraut('grass', 3, DUERR)], [0.1, kraut('stone_smallFlatA', 3, SANDSTEIN)]],
+  suedost: [[0.32, kraut('grass_large', 3.5, DUERR)], [0.36, kraut('plant_bushSmall', 3, DUERR)]],
+  sued: [[0.32, kraut('grass_large', 4, GOLD)], [0.36, kraut('plant_bushSmall', 3.5)]],
+  hochland: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_purpleA', 3)], [0.31, kraut('stone_smallFlatA', 3)]],
+  suedwest: [[0.2, kraut('grass_leafs', 3.5)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('flower_purpleA', 3)]],
+  west: [[0.22, kraut('grass_leafs', 3.5)], [0.28, kraut('crops_bambooStageB', 5, [124, 170, 72])]],
+};
+
+export const UEBERGANG: Biom = {
+  landschaft: { id: 'uebergang', name: 'Übergänge', gebiet: { x0: -2700, z0: -2700, x1: 2700, z1: 2950 }, rand: 0 },
+  // Die Bodenfarbe kommt aus dem Kranz (`kranz.ts`).
+  boden: { farbe: [0, 0, 0], staerke: 0 },
+  schichten: [
+    {
+      raster: 22,
+      abstand: 2.6,
+      gross: true,
+      waehle: (w, x, z) => {
+        // In lockeren Hainen: dazwischen bleibt freies Land.
+        const anteil = w(4) * (valueNoise(79, x, z, 120) > 0.5 ? 0.7 : 1.9);
+        return anteil < 0.5 && zwischen(x, z) ? eins(GROSS[gegend(x, z)], anteil, w) : null;
+      },
+    },
+    {
+      raster: 9,
+      abstand: 1.2,
+      waehle: (w, x, z) => (w(4) < 0.42 && zwischen(x, z) ? eins(KLEIN[gegend(x, z)], w(4), w) : null),
+    },
+  ],
+  orte: [],
+  schilder: [],
+  wirkungen: [],
+  // Sparsam: je ein kleines Revier, weit auseinander.
+  wesen: [
+    { id: 'uebergang-nebelwald', a: 'reh', x: -1180, z: -1140, r: 14, n: 2 },
+    { id: 'uebergang-felsgrat', a: 'bergvogel', x: 1150, z: -1180, r: 12, n: 2 },
+    { id: 'uebergang-steppe', a: 'warzenschwein', x: 1180, z: 1120, r: 14, n: 3 },
+    { id: 'uebergang-seenhuegel', a: 'reh', x: -1070, z: 1010, r: 14, n: 2 },
+    { id: 'uebergang-hochland', a: 'hase', x: 260, z: 1400, r: 12, n: 2 },
+    { id: 'uebergang-savanne-west', a: 'giraffe', x: -1000, z: 2000, r: 18, n: 2 },
+    { id: 'uebergang-savanne-ost', a: 'elefant', x: 650, z: 1960, r: 18, n: 2 },
+  ],
+};

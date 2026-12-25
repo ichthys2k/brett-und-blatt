@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { BRUECKE_DICKE, BRUECKE_OBEN, BRUECKE_Z, brueckenStuecke, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../src/bruecke';
 import { ECHAZ, echazDistance } from '../src/geografie';
 import { MUTSCHEL_HUD } from '../src/hud';
-import { weltColliders } from '../src/physik';
+import { dauerColliders, weltAbschnitte, weltColliders } from '../src/physik';
 import { BETT_Y, MAX_STEIGUNG, WASSER_Y, buildRelief } from '../src/relief';
-import { WELT_R, WELT_SEED } from '../src/spec';
+import { WELT_ALT, WELT_SEED } from '../src/spec';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt(WELT_SEED);
@@ -15,7 +15,10 @@ const colliders = weltColliders(welt);
 const ruhe: CharacterMoveInput = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, climbAxis: 0 };
 const DT = 1 / 60;
 
-/** Stellen auf der Flusslinie (alle `abstand` m) mit der Querrichtung, innerhalb der begehbaren Welt. */
+/** Bis hierher fließt die Echaz durchs Land; weiter außen mündet sie ins Meer. */
+const FLUSS_ENDE = 1950;
+
+/** Stellen auf der Flusslinie (alle `abstand` m) mit der Querrichtung, diesseits der Küste. */
 function flussStellen(abstand: number): { x: number; z: number; nx: number; nz: number }[] {
   const out: { x: number; z: number; nx: number; nz: number }[] = [];
   for (let i = 0; i + 1 < ECHAZ.length; i += 1) {
@@ -25,14 +28,16 @@ function flussStellen(abstand: number): { x: number; z: number; nx: number; nz: 
     for (let s = abstand / 2; s < len; s += abstand) {
       const x = ax + ((bx - ax) * s) / len;
       const z = az + ((bz - az) * s) / len;
-      if (Math.hypot(x, z) < WELT_R - 40) out.push({ x, z, nx: -(bz - az) / len, nz: (bx - ax) / len });
+      if (Math.hypot(x, z) < FLUSS_ENDE) out.push({ x, z, nx: -(bz - az) / len, nz: (bx - ax) / len });
     }
   }
   return out;
 }
 
+/** Weiter außen als das feste Höhenfeld kommt der Boden wie im Spiel aus den Abschnitten. */
 async function figur(x: number, y: number, z: number) {
-  const sim = await WorldPhysicsSimulation.create({ spawn: [x, y, z], colliders, sensors: wasserSensoren(), character: { walkSpeed: 5.5, sprintSpeed: 9.5 } });
+  const boden = Math.hypot(x, z) > WELT_ALT - 100 ? { colliders: dauerColliders(welt), sections: weltAbschnitte(welt) } : { colliders };
+  const sim = await WorldPhysicsSimulation.create({ spawn: [x, y, z], ...boden, sensors: wasserSensoren(), character: { walkSpeed: 5.5, sprintSpeed: 9.5 } });
   let state = sim.getState();
   return {
     sim,
@@ -47,7 +52,6 @@ describe('Schwimmbare Echaz (#2249)', () => {
   it('ist entlang der ganzen Flusslinie tief genug zum Tauchen und bleibt schmal', () => {
     const r = buildRelief(WELT_SEED);
     for (const { x, z, nx, nz } of flussStellen(20)) {
-      if (Math.hypot(x, z) > WELT_R - 150) continue;
       expect(WASSER_Y - r.y(x, z)).toBeGreaterThan(2);
       // 12 m neben der Linie ist man an Land.
       for (const s of [-1, 1]) expect(r.y(x + nx * 12 * s, z + nz * 12 * s)).toBeGreaterThan(WASSER_Y);
@@ -173,10 +177,10 @@ describe('Schwimmbare Echaz (#2249)', () => {
 
   it('kommt an beiden Ufern wieder an Land, entlang des ganzen Flusses', async () => {
     const haengt: string[] = [];
-    // Weiter außen läuft die Echaz in den abfallenden Rand der Welt, der ganz unter Wasser liegt.
+    // Weiter außen läuft die Echaz ins Meer (`FLUSS_ENDE`).
     // Direkt unter dem Steg ist kein Platz zum Aussteigen; dort schwimmt man erst darunter hervor (Stellen daneben: x = ±8).
     const neben = [-8, 8].map((x) => ({ x, z: 280 + 0.1 * x, nx: -0.0995, nz: 0.995 }));
-    const stellen = [...flussStellen(45).filter((p) => Math.hypot(p.x, p.z) < WELT_R - 180 && Math.abs(p.x) >= 8), ...neben];
+    const stellen = [...flussStellen(45).filter((p) => Math.abs(p.x) >= 8), ...neben];
     for (const { x, z, nx, nz } of stellen) {
       for (const seite of [-1, 1]) {
         const f = await figur(x, WASSER_Y - 1, z);
@@ -193,7 +197,7 @@ describe('Schwimmbare Echaz (#2249)', () => {
       }
     }
     expect(haengt).toEqual([]);
-  }, 120_000);
+  }, 240_000);
 
   it('hält die Ufer flach genug auch für das einfache Gehen', () => {
     const r = buildRelief(WELT_SEED);

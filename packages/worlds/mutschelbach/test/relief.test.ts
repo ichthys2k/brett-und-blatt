@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { gratHoehe } from '../src/kranz';
+import { seedNumber } from '../src/rng';
 import { ACHALM, echazDistance, traufZ } from '../src/geografie';
 import { ACHALM_KUPPE, BETT_Y, MAX_STEIGUNG, WASSER_Y, buildRelief } from '../src/relief';
 import { STADT_R, WELT_R, WELT_SEED } from '../src/spec';
@@ -32,7 +34,8 @@ describe('Relief (Gelände, glatt)', () => {
     expect(echazDistance(0, 280)).toBeLessThan(1);
     expect(r.y(0, 280)).toBeCloseTo(BETT_Y, 6);
     expect(r.y(0, traufZ(0) + 200)).toBeGreaterThan(50);
-    expect(r.y(0, WELT_R)).toBeLessThan(r.y(0, WELT_R - 400) + 80);
+    // Am Südrand steht keine Wand.
+    expect(r.y(0, WELT_R)).toBeLessThan(r.y(0, WELT_R - 400) + 100);
   });
 
   it('hat überwiegend begehbare Hänge', () => {
@@ -41,6 +44,8 @@ describe('Relief (Gelände, glatt)', () => {
     let max = 0;
     for (let x = -1200; x <= 1200; x += 24) {
       for (let z = -1200; z <= 1200; z += 24) {
+        // Die Grate zwischen den Ländern sind mit Absicht steil (nur die Pässe führen hindurch).
+        if (gratHoehe(seedNumber(WELT_SEED), x, z, Infinity) > 0) continue;
         n += 1;
         const s = r.steigung(x, z);
         max = Math.max(max, s);

@@ -1,9 +1,8 @@
 import { BRUECKE_LANG, BRUECKE_Z, brueckenTeile } from './bruecke';
 import { landstrasseAbstand, burgwegDistance, ACHALM, LANDSTRASSE_HALB } from './geografie';
-import { bambusWegDistance } from './bambus';
 import { albwegDistance } from './ferne';
-import { urwaldWegDistance } from './regenwald';
-import { wuestenWegDistance } from './wueste';
+import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from './lande';
+import { HEIM_R, landwegDistance } from './kranz';
 import { altesRelief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
@@ -52,14 +51,14 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   let weg = Math.min(pfad(landstrasseAbstand(x, z), LANDSTRASSE_HALB), flach(0.6));
   // Albweg zum Pass und in die Savanne: nur Farbe, das Gelände bleibt.
   weg = Math.max(weg, Math.min(pfad(albwegDistance(x, z), ALBWEG_HALB), flach(1), ueberWasser));
-  if (z > 2000) {
-    const abstand = Math.min(bambusWegDistance(x, z), urwaldWegDistance(x, z), wuestenWegDistance(x, z));
-    weg = Math.max(weg, Math.min(pfad(abstand, PFAD_HALB), flach(1)));
-  }
+  const abstand = Math.min(bambusWegWelt(x, z), urwaldWegWelt(x, z), wuestenWegWelt(x, z), landwegDistance(x, z));
+  if (abstand < Infinity) weg = Math.max(weg, Math.min(pfad(abstand, PFAD_HALB), flach(1)));
   // Burgweg: gestampfter Pfad bis zum Tor der Burg; in steilem und hohem Fels endet er.
   weg = Math.max(weg, Math.min(pfad(burgwegDistance(x, z), BURGWEG_HALB), flach(0.65), ueberWasser, (70 - h) / 4));
   // Fels: steil, hoch oder der nackte Gipfel der Achalm rund um die Burg.
-  const fels = Math.max((steigung - 0.65) / 0.09, (h - 70) / 4, (55 - Math.hypot(x - ACHALM.x, z - ACHALM.z)) / 4);
+  // Jenseits der Heimat trägt die Albhochfläche im Süden Wiese: Fels nur, wo es steil ist oder die Gipfel aufragen.
+  const felsAb = z > 850 ? 70 + 42 * Math.min(1, Math.max(0, (Math.hypot(x, z) - HEIM_R) / 90)) : 70;
+  const fels = Math.max((steigung - 0.65) / 0.09, (h - felsAb) / 4, (55 - Math.hypot(x - ACHALM.x, z - ACHALM.z)) / 4);
   const sand = (-0.2 - h) / 0.3;
   const acker = Math.min((valueNoise(seed + 31, x, z, 180) - 0.55) / 0.03, (520 - Math.hypot(x, z)) / 8, (4 - h) / 0.5, (0.15 - steigung) / 0.05);
   return [feld(acker), feld(sand), feld(fels), feld(weg)];

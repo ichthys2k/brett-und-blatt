@@ -10,6 +10,7 @@ import { FELDFLUR } from '../feldflur';
 import { AFFENFELSEN, WASSERLOCH } from '../ferne';
 import { ACHALM, traufZ } from '../geografie';
 import { LANDSCHAFTEN } from '../landschaften';
+import { LAGEN, toWelt, type Lage } from '../lage';
 import { muehle } from '../muehle';
 import { STADT_R } from '../spec';
 import { gasthof, GASTHOF_NAME } from '../gasthof';
@@ -55,6 +56,9 @@ const punkt = (id: string, name: string, x: number, z: number, zeichen: MapIconI
   ...rest,
 });
 
+/** Ein Ort aus den lokalen Koordinaten eines Landes (`lage.ts`), in der Welt. */
+const imLand = (lage: Lage, id: string, name: string, o: { x: number; z: number }, zeichen: MapIconId, farbe: string): KartenEintrag => punkt(id, name, ...toWelt(lage, o.x, o.z), zeichen, farbe, { bis: 4 });
+
 /** Namen der Länder aus den Weltdaten: jede Landschaft in der Mitte ihres Gebiets, dazu Stadt und Albtrauf. */
 export function laenderNamen(): KartenEintrag[] {
   return [
@@ -93,15 +97,15 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     punkt('minigolf', 'Minigolf-Park', EINGANG.x, EINGANG.z, 'flagge', '#2f8a4c', { bis: 2, rang: 3 }),
     punkt('boot', 'Bootsanleger', BOOT_PLATZ[0], BOOT_PLATZ[1], 'tropfen', '#2b7bbd', { bis: 1.2 }),
     punkt('burg', 'Burg Achalm', ACHALM.x, ACHALM.z + 12, 'dungeon', '#7a6a58', { bis: 3 }),
-    punkt('wasserloch', 'Wasserloch', WASSERLOCH.x, WASSERLOCH.z, 'tropfen', '#2b7bbd', { bis: 4 }),
-    punkt('affenfelsen', 'Affenfelsen', AFFENFELSEN.x, AFFENFELSEN.z, 'berg', '#7a6a58', { bis: 4 }),
-    punkt('teehaus', 'Teehaus', TEEHAUS.x, TEEHAUS.z, 'haus', '#a0522d', { bis: 4 }),
-    punkt('aussicht', 'Aussicht', AUSSICHT.x, AUSSICHT.z, 'berg', '#7a6a58', { bis: 4 }),
-    punkt('forscherlager', 'Forscherlager', LAGER_REGEN.x, LAGER_REGEN.z, 'haus', '#a0522d', { bis: 4 }),
-    punkt('tigerlichtung', 'Tigerlichtung', TIGERLICHTUNG.x, TIGERLICHTUNG.z, 'tier', '#c2741a', { bis: 4 }),
-    punkt('karawanserei', 'Karawanserei', KARAWANSEREI.x, KARAWANSEREI.z, 'haus', '#a0522d', { bis: 4 }),
-    punkt('oase', 'Oase', OASEN[0].x, OASEN[0].z, 'tropfen', '#2b7bbd', { bis: 4 }),
-    punkt('tafelfels', 'Tafelfels', TAFELFELS.x, TAFELFELS.z, 'berg', '#a8542f', { bis: 4 }),
+    imLand(LAGEN.savanne, 'wasserloch', 'Wasserloch', WASSERLOCH, 'tropfen', '#2b7bbd'),
+    imLand(LAGEN.savanne, 'affenfelsen', 'Affenfelsen', AFFENFELSEN, 'berg', '#7a6a58'),
+    imLand(LAGEN.bambus, 'teehaus', 'Teehaus', TEEHAUS, 'haus', '#a0522d'),
+    imLand(LAGEN.bambus, 'aussicht', 'Aussicht', AUSSICHT, 'berg', '#7a6a58'),
+    imLand(LAGEN.regen, 'forscherlager', 'Forscherlager', LAGER_REGEN, 'haus', '#a0522d'),
+    imLand(LAGEN.regen, 'tigerlichtung', 'Tigerlichtung', TIGERLICHTUNG, 'tier', '#c2741a'),
+    imLand(LAGEN.wueste, 'karawanserei', 'Karawanserei', KARAWANSEREI, 'haus', '#a0522d'),
+    imLand(LAGEN.wueste, 'oase', 'Oase', OASEN[0], 'tropfen', '#2b7bbd'),
+    imLand(LAGEN.wueste, 'tafelfels', 'Tafelfels', TAFELFELS, 'berg', '#a8542f'),
   ];
 }
 

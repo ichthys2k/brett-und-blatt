@@ -10,6 +10,7 @@ import { ALB_SCHICHTEN, STEINMAENNCHEN, albhuette, kalkfels } from './albBauten'
 const RAST = { x: -172, z: 1622 } as const;
 
 export const ALBPASS: Biom = {
+  land: 'savanne',
   landschaft: {
     id: 'albpass',
     name: 'Albpass',
@@ -67,7 +68,7 @@ export const ALBPASS: Biom = {
     kalkfels('fels-tal-ost', -156, 1694, 7, 11),
   ],
   schilder: [
-    namensSchild('albhuette', 'Albhütte', 'Rast am Pass', -209, 1510, 90),
+    namensSchild('albhuette', 'Albhütte', 'Rast am Pass', -214, 1510, 90),
     namensSchild('albpass', 'Albpass', 'Dahinter beginnt die Savanne', -191, 1496, 180),
     namensSchild('savanne-tal', 'Savanne', 'Dem Weg hinunter folgen', -200 + 14, 1660, 180),
   ],

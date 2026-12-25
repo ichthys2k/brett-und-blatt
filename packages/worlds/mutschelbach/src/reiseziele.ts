@@ -1,4 +1,5 @@
 import { standHoehe } from './bruecke';
+import { LAGEN, toWelt, type LandId } from './lage';
 import { LANDSCHAFTEN } from './landschaften';
 import { baueNebenTore, nebenweltAn, type NebenTor, type NebenweltId } from './nebenwelt/index';
 import type { Welt } from './welt';
@@ -39,14 +40,11 @@ const FARBEN: Record<string, string> = {
   wueste: '#e09a55',
 };
 
-const landschaft = (id: string, blatt: ZielBlatt, blick: readonly [number, number], plaetze: Landziel['plaetze']): Landziel => ({
-  id,
-  name: LANDSCHAFTEN.find((l) => l.id === id)!.name,
-  farbe: FARBEN[id]!,
-  blatt,
-  plaetze,
-  blick,
-});
+const landschaft = (id: string, blatt: ZielBlatt, blick: readonly [number, number], plaetze: Landziel['plaetze'], land?: LandId): Landziel => {
+  // Angaben eines fernen Landes sind lokal (`lage.ts`).
+  const welt = (p: readonly [number, number]) => (land ? toWelt(LAGEN[land], p[0], p[1]) : p);
+  return { id, name: LANDSCHAFTEN.find((l) => l.id === id)!.name, farbe: FARBEN[id]!, blatt, plaetze: plaetze.map(welt), blick: welt(blick) };
+};
 
 /** Die Landschaften in der Reihenfolge der Knöpfe. */
 export const LANDSCHAFTSZIELE: readonly Landziel[] = [
@@ -60,15 +58,15 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   landschaft('streuobstwiese', 'umland', [140, 76], [[132, 80], [112, 84], [148, 72]]),
   // Am Fuß des Bergs beim Schild.
   landschaft('achalm', 'umland', [470, 640], [[430, 512], [452, 516], [414, 516]]),
-  // Ferne: Südlich von 1488 m kann nicht gebaut werden, ein Platz genügt.
-  landschaft('albpass', 'fern', [-200, 1780], [[-192, 1612]]),
-  landschaft('savanne', 'fern', [-168, 2112], [[-178, 2118]]),
+  // Ferne: ein Platz je Land.
+  landschaft('albpass', 'fern', [-200, 1780], [[-192, 1612]], 'savanne'),
+  landschaft('savanne', 'fern', [-168, 2112], [[-178, 2118]], 'savanne'),
   // Beim Rastplatz oberhalb der Westschlucht, Blick in die Berge.
-  landschaft('bambusberge', 'bambus', [-920, 2370], [[-852, 2420]]),
+  landschaft('bambusberge', 'bambus', [-920, 2370], [[-852, 2420]], 'bambus'),
   // Am Forscherlager, Blick zur ersten Hängebrücke.
-  landschaft('regenwald', 'regenwald', [616, 2420], [[524, 2416]]),
+  landschaft('regenwald', 'regenwald', [616, 2420], [[524, 2416]], 'regen'),
   // Vor dem Westtor der Karawanserei, Blick in den Hof.
-  landschaft('wueste', 'wueste', [1482, 2500], [[1448, 2498]]),
+  landschaft('wueste', 'wueste', [1482, 2500], [[1448, 2498]], 'wueste'),
 ];
 
 const TORE: Record<NebenweltId, { name: string; farbe: string }> = {

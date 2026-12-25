@@ -543,6 +543,7 @@ export interface ReliefBasis {
   steigung(x: number, z: number): number;
   stand?(x0: number, z0: number, x1: number, z1: number): number;
   ohneBruecke?: boolean;
+  geschuetzt?(x: number, z: number): boolean;
 }
 
 export interface ReliefMitFeld extends ReliefBasis {
@@ -565,6 +566,7 @@ export function reliefMitFeld(relief: ReliefBasis, feld: GelaendeFeld): ReliefMi
     bearbeitet: (x0, z0, x1, z1) => feld.veraendert(x0, z0, x1, z1),
     stand: (x0, z0, x1, z1) => feld.stand(x0, z0, x1, z1) + (relief.stand?.(x0, z0, x1, z1) ?? 0),
     ohneBruecke: relief.ohneBruecke ?? false,
+    ...(relief.geschuetzt ? { geschuetzt: relief.geschuetzt.bind(relief) } : {}),
     get version() {
       return feld.version;
     },

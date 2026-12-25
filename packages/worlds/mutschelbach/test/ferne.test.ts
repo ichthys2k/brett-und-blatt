@@ -1,17 +1,19 @@
 import { hasKenneyModel } from '@brett-und-blatt/kenney3d/light';
 import { WORLD_NET_RADIUS, WorldMotionTracker } from '@brett-und-blatt/online';
 import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
-import { LIMITS, PINSEL_RADIUS_MAX, tierInfo } from '@brett-und-blatt/weltbau';
+import { tierInfo } from '@brett-und-blatt/weltbau';
 import { describe, expect, it } from 'vitest';
 import { baueBiome } from '../src/biome';
-import { FERNE_BIOME } from '../src/biome/index';
+import { FERNE_BIOME, UEBERGANG } from '../src/biome/index';
 import { wasserSensoren } from '../src/bruecke';
-import { ALBWEG, ALT_GRENZE, FERN_AB, FERN_GEBIET, AFFENFELSEN, WASSERLOCH, albwegDistance, begrenze } from '../src/ferne';
+import { HEIM_R } from '../src/kranz';
+import { FERN_GEBIETE } from '../src/lande';
+import { ALBWEG, FERN_AB, FERN_GEBIET, WELT_GRENZE, AFFENFELSEN, WASSERLOCH, albwegDistance, begrenze } from '../src/ferne';
+import { LAGEN, toWelt } from '../src/lage';
 import { FernKacheln, KACHELN_MAX, fernOrte, kachelnUm } from '../src/fernKacheln';
 import { landschaftAn, landschaftenFuer } from '../src/landschaften';
 import { ABSCHNITT, dauerColliders, weltAbschnitte } from '../src/physik';
-import { WASSER_Y, altesRelief, buildRelief } from '../src/relief';
-import { seedNumber } from '../src/rng';
+import { WASSER_Y, buildRelief } from '../src/relief';
 import { FERNPLAN, STADTPLAN, blattFuer, karteBauen } from '../src/schnellreise';
 import { sitzplaetze } from '../src/sitzen';
 import { buildWelt } from '../src/welt';
@@ -20,36 +22,14 @@ const welt = buildWelt();
 const relief = buildRelief();
 const orte = fernOrte(welt);
 
-/** Prüfsummen der Höhen (Millimeter, alle 20 m) von vor dem fernen Land, je Streifen von 370 m. Nie anpassen: Gebautes würde verrutschen. */
-const HOEHEN_VORHER: readonly (readonly [number, number])[] = [
-  [-1480, 613139895],
-  [-1110, 244134374],
-  [-740, 3802837783],
-  [-370, 949030074],
-  [0, 3598214094],
-  [370, 2258202604],
-  [740, 3458550637],
-  [1110, 3675844005],
-];
-
-describe('Bestandsschutz: innerhalb der alten Welt ändert sich keine Höhe (#2257)', () => {
-  it('beginnt erst dort, wo weder Bauen noch der größte Pinsel hinreicht', () => {
-    expect(FERN_AB).toBeGreaterThan(LIMITS.radius + PINSEL_RADIUS_MAX + 2);
-    expect(FERN_AB).toBeGreaterThan(ALT_GRENZE);
+describe('Übergang ins ferne Land (#2257)', () => {
+  it('beginnt hinter der Heimat', () => {
+    // Die Savanne ist an die Stadt gerückt: Albpass und Albhochland liegen in Reichweite des Welt-Editors, aber hinter der Heimat.
+    expect(FERN_AB).toBeGreaterThan(HEIM_R);
   });
 
-  it('hat dieselben Höhen wie vorher', () => {
-    for (const [z0, summe] of HOEHEN_VORHER) {
-      const t: string[] = [];
-      for (let x = -1480; x <= 1480; x += 20) for (let z = z0; z < z0 + 370; z += 20) t.push(relief.y(x, z).toFixed(3));
-      expect(seedNumber(t.join(';')), `ab z = ${z0}`).toBe(summe);
-    }
-  });
-
-  it('gleicht abseits des Flusses überall dem alten Relief', () => {
-    // `altesRelief` ist eingefroren; ab 200 m neben der Echaz sind beide Formeln gleich.
-    const alt = altesRelief();
-    for (let x = -1480; x <= 1480; x += 13) for (let z = 620; z <= FERN_AB; z += 13) if (relief.y(x, z) !== alt.y(x, z)) throw new Error(`Höhe geändert bei ${x}, ${z}`);
+  // Die Höhen der Heimat (bis 950 m) und die Kerne der Länder hält `lage.test.ts` mit Prüfsummen fest.
+  it('geht ohne Sprung in der Höhe in das ferne Land über', () => {
     for (let x = -1200; x <= 800; x += 40) expect(Math.abs(relief.y(x, FERN_AB + 0.01) - relief.y(x, FERN_AB))).toBeLessThan(0.05);
   });
 });
@@ -72,37 +52,31 @@ describe('Weg, Pass und Savanne', () => {
       }
     }
     // Der Sattel liegt tiefer als die Gipfel daneben, die Savanne tief im Kessel.
-    expect(relief.y(-304, 1592)).toBeGreaterThan(relief.y(-200, 1592) + 35);
-    expect(relief.y(-200, 2100)).toBeLessThan(10);
-    expect(relief.y(WASSERLOCH.x, WASSERLOCH.z)).toBeLessThan(WASSER_Y - 0.8);
+    expect(relief.y(-304, 1192)).toBeGreaterThan(relief.y(-200, 1192) + 35);
+    expect(relief.y(-200, 1700)).toBeLessThan(10);
+    expect(relief.y(...toWelt(LAGEN.savanne, WASSERLOCH.x, WASSERLOCH.z))).toBeLessThan(WASSER_Y - 0.8);
   });
 
   it('hält alles in der Reichweite, die Raum und alte Clients annehmen', () => {
     for (const v of Object.values(FERN_GEBIET)) expect(Math.abs(v)).toBeLessThan(WORLD_NET_RADIUS);
-    expect(FERN_GEBIET.z1).toBeGreaterThan(2800);
+    expect(FERN_GEBIET.z1).toBeGreaterThan(2400);
   });
 
-  it('begrenzt auf altes Quadrat und fernes Land', () => {
-    expect(begrenze(100, 200)).toEqual([100, 200]);
-    expect(begrenze(-200, 2000)).toEqual([-200, 2000]);
-    expect(begrenze(2000, 0)).toEqual([ALT_GRENZE, 0]);
-    expect(begrenze(900, 1500)).toEqual([900, ALT_GRENZE]);
-    expect(begrenze(-200, 4000)).toEqual([-200, FERN_GEBIET.z1]);
-    // Westlich der Savanne liegen die Bambusberge (#2385, `bambus.test.ts`); daneben geht es zum nächsten Gebiet zurück.
-    expect(begrenze(-900, 2500)).toEqual([-900, 2500]);
-    expect(begrenze(-900, 2900)).toEqual([-900, 2860]);
-    expect(begrenze(-760, 2920)).toEqual([FERN_GEBIET.x0, 2920]);
+  it('begrenzt auf das Quadrat der Welt', () => {
+    for (const [x, z] of [[100, 200], [-200, 2000], [2000, 0], [900, 1500], [-900, 2900], [-2000, -240]] as const) expect(begrenze(x, z)).toEqual([x, z]);
+    expect(begrenze(-200, 4000)).toEqual([-200, WELT_GRENZE]);
+    expect(begrenze(-4000, -4000)).toEqual([-WELT_GRENZE, -WELT_GRENZE]);
   });
 
   it('hat Namen, Schilder, eine Karte und am Handy dichteren Nebel', () => {
-    expect(landschaftAn(-200, 1600)?.name).toBe('Albpass');
-    expect(landschaftAn(-200, 2400)?.name).toBe('Savanne');
+    expect(landschaftAn(-200, 1200)?.name).toBe('Albpass');
+    expect(landschaftAn(-200, 2000)?.name).toBe('Savanne');
     expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albhütte', 'Albpass', 'Alte Säulen', 'Aussichtsbaum', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Baumdorf', 'Farnschlucht', 'Felsentor', 'Flussschlucht', 'Flussschlucht', 'Karawanserei', 'Lehmdorf', 'Nebelschlucht', 'Nebelschlucht', 'Palmenoase', 'Regenwald', 'Regenwald', 'Regenwald', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sichelbogen', 'Sprungfelsen', 'Stille Quelle', 'Tafelfels', 'Teehaus', 'Tigerlichtung', 'Wasserloch', 'Wüste', 'Wüste', 'Wüste']);
     expect(blattFuer(0, 0)).toBe(STADTPLAN);
-    expect(blattFuer(-200, 2400)).toBe(FERNPLAN);
-    const punkte = karteBauen([-200, 2400], [[0, 0], [-100, 2300]]);
+    expect(blattFuer(-200, 2000)).toBe(FERNPLAN);
+    const punkte = karteBauen([-200, 2000], [[0, 0], [-100, 1900]]);
     expect(punkte.filter((p) => p.kind === 'player')).toHaveLength(1);
-    expect(punkte.at(-1)).toMatchObject({ id: 'self', x: -200, z: 2400 });
+    expect(punkte.at(-1)).toMatchObject({ id: 'self', x: -200, z: 2000 });
     const sicht = (handy: boolean) => landschaftenFuer('', handy).find((l) => l.id === 'savanne')!.sicht!;
     expect(sicht(true)).toBeLessThan(sicht(false) * 0.6);
   });
@@ -111,7 +85,7 @@ describe('Weg, Pass und Savanne', () => {
     for (const t of orte.gross) expect(hasKenneyModel(t), t.model).toBe(true);
     expect(new Set(orte.gross.map((t) => t.id)).size).toBe(orte.gross.length);
     for (const b of FERNE_BIOME) for (const o of b.orte) expect(orte.gross.filter((t) => t.id.startsWith(`biom-${b.landschaft.id}-${o.id}-`))).toHaveLength(o.teile.length);
-    expect(orte.wesen).toHaveLength(FERNE_BIOME.reduce((n, b) => n + b.wesen.length, 0));
+    expect(orte.wesen).toHaveLength([...FERNE_BIOME, UEBERGANG].reduce((n, b) => n + b.wesen.length, 0));
     for (const w of orte.wesen) {
       expect(relief.y(w.p[0], w.p[2]), w.id).toBeGreaterThan(WASSER_Y);
       expect(tierInfo(w.a as 'reh')).toBeDefined();
@@ -125,7 +99,15 @@ describe('Kacheln des fernen Landes', () => {
   it('ergeben zusammen genau die ganze Streuung, jede Pflanze einmal', () => {
     const k = new FernKacheln(welt);
     const ids: string[] = [];
-    for (let ix = -12; ix <= 16; ix += 1) for (let iz = 10; iz <= 23; iz += 1) {
+    const kacheln = new Set<string>();
+    for (const g of FERN_GEBIETE) {
+      for (let ix = Math.floor(g.x0 / ABSCHNITT) - 1; ix <= Math.floor(g.x1 / ABSCHNITT) + 1; ix += 1) {
+        for (let iz = Math.floor(g.z0 / ABSCHNITT) - 1; iz <= Math.floor(g.z1 / ABSCHNITT) + 1; iz += 1) kacheln.add(`${ix},${iz}`);
+      }
+    }
+    for (const key of kacheln) {
+      const [ix, iz] = key.split(',').map(Number) as [number, number];
+      // Jedes Mal neu rechnen lassen reicht: Dieselbe Kachel ergibt immer dieselben Teile.
       const kachel = k.at(ix, iz);
       for (const t of [...(kachel?.gross ?? []), ...(kachel?.klein ?? [])]) {
         ids.push(t.id);
@@ -150,7 +132,14 @@ describe('Kacheln des fernen Landes', () => {
     expect(kachelnUm(0, 5, 420)).toEqual([]);
     // So viele werden am Rechner höchstens zugleich gebraucht: weniger, als behalten werden.
     let meiste = 0;
-    for (let z = 1500; z < 2900; z += 60) for (let x = -1500; x < 2100; x += 60) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => a.at(ix, iz)).length);
+    // Ob eine Kachel Inhalt hat, je Kachel nur einmal rechnen: Seit den Übergängen ist fast überall etwas.
+    const inhalt = new Map<string, boolean>();
+    const hat = (ix: number, iz: number) => {
+      let v = inhalt.get(`${ix},${iz}`);
+      if (v === undefined) inhalt.set(`${ix},${iz}`, (v = a.at(ix, iz) !== null));
+      return v;
+    };
+    for (let z = -2100; z < 2900; z += 90) for (let x = -2000; x < 2100; x += 90) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => hat(ix, iz)).length);
     expect(meiste).toBeLessThanOrEqual(KACHELN_MAX);
   }, 30_000);
 });
@@ -188,17 +177,17 @@ describe('Zu Fuß in die Savanne', () => {
       if (i > 60) expect(Math.abs(s.pos[1] - relief.y(s.pos[0], s.pos[2])), s.pos.map(Math.round).join(' ')).toBeLessThan(1.5);
     }
     expect(ziel, s.pos.map(Math.round).join(' ')).toBe(ALBWEG.length);
-    // Vom Fluss etwa dreieinhalb Minuten; mit dem Weg vom Markt und quer durch die Savanne gut fünf.
-    expect(i / 60).toBeGreaterThan(180);
+    // Vom Fluss knapp drei Minuten (die Savanne ist 400 m näher gerückt); mit dem Weg vom Markt und quer durch sie gut vier.
+    expect(i / 60).toBeGreaterThan(150);
     expect(i / 60).toBeLessThan(280);
     expect(hoechstens).toBeLessThanOrEqual(16);
     sim.dispose();
   }, 120_000);
 
   for (const [name, x, z, dx, dz] of [
-    ['Westen', -640, 2400, -1, 0],
-    ['Osten', 250, 2400, 1, 0],
-    ['Süden', -200, 2820, 0, 1],
+    ['Westen', -640, 2000, -1, 0],
+    ['Osten', 250, 2000, 1, 0],
+    ['Süden', -200, 2420, 0, 1],
   ] as const) {
     it(`kommt nach ${name} niemand aus dem Kessel in die Tiefe`, async () => {
       const sim = await figur(x, z);
@@ -212,23 +201,41 @@ describe('Zu Fuß in die Savanne', () => {
   }
 
   it('steigt man über die Stufen auf den Affenfelsen', async () => {
-    const sim = await figur(AFFENFELSEN.x - 3, AFFENFELSEN.z + 8.4);
+    const fels = toWelt(LAGEN.savanne, AFFENFELSEN.x, AFFENFELSEN.z);
+    const sim = await figur(fels[0] - 3, fels[1] + 8.4);
     const stufen = [[0.4, 8.4], [4.2, 8], [7.4, 5], [6, 1], [0, 0]] as const;
     let s = sim.getState();
     for (const [dx, dz] of stufen) {
       for (let i = 0; i < 60 * 5; i += 1) {
-        const [wx, wz] = [AFFENFELSEN.x + dx - s.pos[0], AFFENFELSEN.z + dz - s.pos[2]];
+        const [wx, wz] = [fels[0] + dx - s.pos[0], fels[1] + dz - s.pos[2]];
         const d = Math.hypot(wx, wz);
         if (d < 0.6 && s.grounded) break;
         const k = Math.min(1, d);
         s = sim.step({ moveX: (wx / (d || 1)) * k, moveZ: (wz / (d || 1)) * k, jumpHeld: i % 70 > 8 && i % 70 < 40, jumpPressed: i % 70 === 9 }, 1 / 60).state;
       }
     }
-    expect(s.pos[1]).toBeGreaterThan(relief.y(AFFENFELSEN.x, AFFENFELSEN.z) + 4);
+    expect(s.pos[1]).toBeGreaterThan(relief.y(...fels) + 4);
     sim.dispose();
   }, 60_000);
 });
 
 it('Abschnitte und Kacheln haben dieselbe Größe', () => {
   expect(ABSCHNITT % 64).toBe(0);
+});
+
+describe('Wiese vor dem Nordwestgrat', () => {
+  const teile = [...orte.gross, ...orte.klein].filter((t) => t.id.startsWith('biom-nordwestwiese-'));
+
+  it('ist sparsam bepflanzt und bleibt im Nordwesten zwischen Waldrand und Grat', () => {
+    expect(teile.length).toBeGreaterThan(80);
+    expect(teile.length).toBeLessThan(900);
+    for (const t of teile) {
+      const [x, , z] = t.pos;
+      expect(x, t.id).toBeLessThan(0);
+      expect(z, t.id).toBeLessThan(0);
+      expect(Math.hypot(x, z), t.id).toBeGreaterThan(500);
+      expect(Math.hypot(x, z), t.id).toBeLessThan(HEIM_R + 50);
+      expect(hasKenneyModel(t), t.model).toBe(true);
+    }
+  });
 });
