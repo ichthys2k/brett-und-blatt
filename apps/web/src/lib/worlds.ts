@@ -1,4 +1,4 @@
-import type { FeldflurBindung } from '@brett-und-blatt/world-mutschelbach';
+import type { FeldflurBindung, TurmOnline } from '@brett-und-blatt/world-mutschelbach';
 import type { ComponentType, ReactNode } from 'react';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import type { QuestChipData } from '@brett-und-blatt/hud/light';
@@ -102,6 +102,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   arrival?: string | null;
   /** Mutschelbach, Feldflur vor dem Südtor: die Beete des Hofs und ihre Knöpfe. */
   feld?: FeldflurBindung;
+  /** Turmbau zu mehreren am Turmplatz (Mutschelbach, nur mit Spieleserver). */
+  turmOnline?: TurmOnline;
   /** Dorf, Portale (D3 #1897): Ziele der Torbögen und „Hindurchgehen“ (die Web-App navigiert und merkt den Rückweg). */
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;
