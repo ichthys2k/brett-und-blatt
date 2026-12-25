@@ -135,6 +135,8 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
   WorldVrButton,
+  WorldVrReturn,
+  useWorldVrWindowGuard,
   WorldVrWalkScene,
   createWorldVrStore,
   useVrLocomotionSettings,
@@ -210,6 +212,9 @@ import { pinText, readPin, writePin } from './anheften';
 import { BEUTEL_ID, EIGENE_KISTE_ID, KISTE_ID, KISTENBLOCK_ID, KREIS_KISTE_ID, KLOETZCHEN_HUD, KLOETZCHEN_HUD_UEBERLEBEN, KLOETZCHEN_ITEMS, isSurvivalItem } from '../hud';
 import { SAMMELBUCH_TIERE, SAMMELBUCH_WORLD, gesehenTierarten, kloetzchenSammelbuch } from '../sammelbuch';
 import { GEAR_KEYS, STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, gearName, isGearKey, needsRepair, toolName, type WearKey } from '../werkzeug';
+import { OfenClient, OFEN_NOTICE_FULL, OFEN_REFUSALS, WERKBANK_NOTICE_FULL, debitOfen, ofenArtOfBlock, ofenLocal, ofenOpId, type OfenMessage } from '../ofen';
+import { WERKBANK_MAX_STUFE, WERKBANK_UPGRADES, emptyOfenStand, ofenCost, type OfenAction, type OfenArt, type OfenStand, type WerkbankStufe, type Werkbaenke } from '@brett-und-blatt/online';
+import { OfenPanel } from './OfenPanel';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf, type KisteSlots } from '../kisten';
 import { applyEigeneKiste, containerOfEigene, loadEigeneKiste, saveEigeneKiste } from '../eigeneKiste';
@@ -250,7 +255,7 @@ import { ModusLeiste } from './ModusLeiste';
 import { HitBudget, MOB_HANDOVER_MS, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_SYNC_MS } from '../mobs';
 import { emptyHand, handParts, itemInHand, type HandKey, type HeldState } from '../hand';
 import { HAENDE_SWITCH, HaendeNetz } from '../haendeNetz';
-import { switchEnabled } from '../beute';
+import { NUR_IM_BEUTEL, switchEnabled } from '../beute';
 import { WorldHaende } from './WorldHaende';
 import { WorldMitspielerHaende } from './WorldMitspielerHaende';
 import { NightHandReader, NightMouse, type NightBridge } from './nachtSteuerung';
@@ -402,6 +407,8 @@ import {
   rememberRoomOfWorld,
   isRoomOfWorld,
   withKisteInDoc,
+  withOfenInDoc,
+  ofenStandOfDoc,
   type KloetzchenDocument,
 } from '../storage';
 import {
@@ -463,6 +470,9 @@ function neighborSlicesOf(grid: VoxelWorldGrid, coord: ChunkCoord): ChunkNeighbo
     nz: grid.getChunk([cx, cy, cz - 1])?.blocks ?? null,
   };
 }
+
+/** Blöcke, die etwas halten können (Kiste, Ofen, Werkbank): vor dem Abbauen prüfen, „Benutzen“ öffnet sie. */
+const canKeepContent = (block: number): boolean => block === BLOCK_KISTE || block === BLOCK_WERKBANK || ofenArtOfBlock(block) !== null;
 
 /** Reichweite für „Benutzen“ (Blöcke ab Augenhöhe, #1843). */
 const USE_REACH = 4;
@@ -526,6 +536,7 @@ export interface KloetzchenRoomConnection {
   /** Weltgegenstände (#2039); fehlt bei Verbindungen ohne Item-System. */
   onWorldItems?(listener: (message: WorldItemsMessage) => void): () => void;
   /** Kreiskiste (#2040); fehlt bei Verbindungen ohne Item-System. */
+  onWorldOfen?(listener: (message: OfenMessage) => void): () => void;
   onWorldChest?(listener: (message: ChestMessage) => void): () => void;
   /** Tauschfenster (#2041); fehlt bei Verbindungen ohne Item-System. */
   onWorldTrade?(listener: (message: TradeMessage) => void): () => void;
@@ -617,7 +628,7 @@ export interface KloetzchenStageProps {
   onGameEvent?: (name: string) => void;
   onSelectSlot: (slot: number) => void;
   /** „Benutzen“ an der Werkbank; `false`, wenn es hier nichts zu basteln gibt. */
-  onWorkbench: () => boolean;
+  onWorkbench: (key?: string) => boolean;
   onNotice: (text: string, tone?: FeedTone) => void;
   actionTriggerRef: RefObject<KloetzchenActions | null>;
   /** Bietet die Welt gerade eine Kontexthandlung an? Dann ist LT „Benutzen“ und setzt nicht (#1964, `WorldInputManagerOptions.padContext`). */
@@ -777,6 +788,8 @@ export interface KreislaufBridge {
   onToolNotice: (text: string) => void;
   /** Stationen (Werkbank) in Reichweite des Spielers; die Bühne setzt das, die Beutelansicht liest es. */
   getStations: () => string[];
+  /** Stufen der Werkbänke nach Ort (#1802); die Ansicht setzt das, `getStations` liest es. */
+  benches: () => Werkbaenke;
   /** Von diesen Kisten-Orten die, die in Reichweite stehen (Basteln aus Kisten). */
   getChestsAround: (keys: readonly string[]) => string[];
   /** Liegende Beute (Item-System A2 #2039, `beuteBridge.ts`); ohne sie wandert Abgebautes direkt in den Beutel. */
@@ -1302,7 +1315,7 @@ function KloetzchenSceneController({
       grid.blockQuery(),
       false,
     );
-    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId) || isSignBlock(hit.blockId) || hit.blockId === BLOCK_WERKBANK));
+    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId) || isSignBlock(hit.blockId) || canKeepContent(hit.blockId)));
 
     const hl = targetHighlightRef.current;
     const marker = vrMarkerRef.current;
@@ -1321,14 +1334,15 @@ function KloetzchenSceneController({
     }
 
     if (kreislauf) {
-      // Eine Kiste mit Inhalt lässt sich nicht abbauen („Erst ausräumen“, 3.C): gar nicht erst schlagen.
-      const fullKiste = Boolean(hit && hit.blockId === BLOCK_KISTE && kistenRef.current?.hasContent(kistenKeyOf(hit.blockPos)));
+      // Kiste oder Ofen mit Inhalt und ausgebaute Werkbank lassen sich nicht abbauen (3.C, #1802): gar nicht erst schlagen.
+      const fullNotice = hit && canKeepContent(hit.blockId) ? (kistenRef.current?.fullNotice(kistenKeyOf(hit.blockPos), hit.blockId) ?? null) : null;
+      const fullKiste = fullNotice !== null;
       // Mauern eines Dungeons halten bis zum Sieg (#2230, Etappe 6).
       const fest = Boolean(hit && dungeonGeschuetzt(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2]));
       const mineTarget =
         hit && canBuildHereRef.current && !fullKiste && !fest ? { key: targetKey(hit.blockPos), blockId: hit.blockId } : null;
       const tap = kreislauf.tapRef.current || (sample.input.primaryPressed && !nightTook);
-      if (fullKiste && tap && canBuildHereRef.current) kreislauf.onToolNotice(KISTE_NOTICE_FULL);
+      if (fullNotice && tap && canBuildHereRef.current) kreislauf.onToolNotice(fullNotice);
       else if (fest && tap && canBuildHereRef.current) kreislauf.onToolNotice(DUNGEON_SCHUTZ);
       kreislauf.tapRef.current = false;
       const held = sample.edge.primaryHeld && !nightTook;
@@ -2917,8 +2931,8 @@ export function KloetzchenStage({
       const actor = youIdRef.current;
       const ev: KloetzchenNetEvent =
         deltas.length === 1
-          ? { type: 'delta', delta: deltas[0]!, by: actor, requiresBuildRight: true, v: blockFormatOf(docRef.current) }
-          : { type: 'bau', deltas, by: actor, v: blockFormatOf(docRef.current) };
+          ? { type: 'delta', delta: deltas[0]!, by: actor, requiresBuildRight: true, v: blockFormatOf(docRef.current, deltas) }
+          : { type: 'bau', deltas, by: actor, v: blockFormatOf(docRef.current, deltas) };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
       return deltas;
@@ -2976,7 +2990,12 @@ export function KloetzchenStage({
       kistenRef.current?.open(kistenKeyOf(hit.blockPos));
       return true;
     }
-    if (hit && hit.blockId === BLOCK_WERKBANK && onWorkbench()) return true;
+    const oven = hit ? ofenArtOfBlock(hit.blockId) : null;
+    if (hit && oven) {
+      kistenRef.current?.openOven(kistenKeyOf(hit.blockPos), oven);
+      return true;
+    }
+    if (hit && hit.blockId === BLOCK_WERKBANK && onWorkbench(kistenKeyOf(hit.blockPos))) return true;
     if (!hit || !(isUsableBlock(hit.blockId) || isSignBlock(hit.blockId))) return false;
     if (isSignBlock(hit.blockId) && dungeonGeschuetzt(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2])) {
       const plan = dungeonZelle(hit.blockPos[0], hit.blockPos[1], hit.blockPos[2], hashVoxelSeed(grid.seed))?.plan;
@@ -3075,8 +3094,9 @@ export function KloetzchenStage({
           return;
         }
         const [bx, by, bz] = hit.blockPos;
-        if (hit.blockId === BLOCK_KISTE && kistenRef.current?.hasContent(kistenKeyOf(hit.blockPos))) {
-          onNotice(KISTE_NOTICE_FULL, 'warning');
+        const fullNotice = canKeepContent(hit.blockId) ? (kistenRef.current?.fullNotice(kistenKeyOf(hit.blockPos), hit.blockId) ?? null) : null;
+        if (fullNotice) {
+          onNotice(fullNotice, 'warning');
           return;
         }
         // Eine Tür geht ganz: die zweite Hälfte wird mit Luft (ein Fund für die ganze Tür, #1843).
@@ -3086,7 +3106,8 @@ export function KloetzchenStage({
         if (kreislauf) {
           const drops = dropsOf(hit.blockId, hit.blockPos, survivalRef.current);
           if (drops.length > 0) {
-            if (kreislauf.items) {
+            // Öfen (#1802) gehen immer direkt in den Beutel (`NUR_IM_BEUTEL`).
+            if (kreislauf.items && !drops.some((d) => NUR_IM_BEUTEL.includes(d.item))) {
               // Die Beute fällt zu Boden; gemeldet wird sie beim Aufheben.
               kreislauf.items.drop(drops, [bx + 0.5, by + 0.5, bz + 0.5]);
             } else {
@@ -3693,7 +3714,7 @@ export function KloetzchenStage({
       stempelLastBauRef.current = now;
       meshAfterDeltas(dirtyAll, batch);
       chunkFetchRef.current?.noteLocal(batch);
-      const ev: KloetzchenNetEvent = { type: 'bau', deltas: batch, by: youIdRef.current, v: blockFormatOf(docRef.current) };
+      const ev: KloetzchenNetEvent = { type: 'bau', deltas: batch, by: youIdRef.current, v: blockFormatOf(docRef.current, batch) };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
     }
@@ -4150,7 +4171,7 @@ export function KloetzchenStage({
     if (!kreislauf) return undefined;
     kreislauf.onHeldTool = setHeldToolKey;
     kreislauf.onToolNotice = (text) => onNoticeRef.current(text, 'info');
-    kreislauf.getStations = () => stationsAround((x, y, z) => gridRef.current.getBlock(x, y, z), charStateRef.current.pos);
+    kreislauf.getStations = () => stationsAround((x, y, z) => gridRef.current.getBlock(x, y, z), charStateRef.current.pos, kreislauf.benches());
     kreislauf.getChestsAround = (keys) => chestsAround((x, y, z) => gridRef.current.getBlock(x, y, z), charStateRef.current.pos, keys);
     return () => {
       kreislauf.onHeldTool = () => undefined;
@@ -4389,6 +4410,8 @@ export interface KloetzchenWorldViewProps {
   truhe?: TruhenZustand;
   /** Ein Fenster der Web-App liegt über der Welt (Rätsel, Kasse): Steuerung ruht, Mausfang gelöst, Controller-Fokus im Fenster. */
   overlayOpen?: boolean;
+  /** Das Fenster gibt es in der Brille als Tafel (`ortTafel`): Die VR-Sitzung bleibt. */
+  overlayInVr?: boolean;
   /** Tafel des offenen Ortes für die VR-Sitzung (Zahlenschloss, Kasse; Refs #1770, #1769): beschrieben von der App, gezeichnet raumfest in Richtung des Ortes. */
   ortTafel?: { model: TafelModel; onPress: (id: string) => void } | null;
   /** Meldet, ob gerade eine VR-Sitzung läuft (dann zeigt die App das Fenster nicht am Bildschirm). */
@@ -4491,6 +4514,7 @@ export function KloetzchenWorldView({
   onPlaceAction,
   truhe,
   overlayOpen = false,
+  overlayInVr = false,
   ortTafel = null,
   onVrPresentingChange,
   reaction = null,
@@ -4615,8 +4639,12 @@ export function KloetzchenWorldView({
   const [bagOpen, setBagOpen] = useState(false);
   // An der Werkbank geöffnet: gleich beim Basteln und nur mit ihren Rezepten.
   const [atWorkbench, setAtWorkbench] = useState(false);
+  const [benchKey, setBenchKey] = useState<string | null>(null);
   useEffect(() => {
-    if (!bagOpen) setAtWorkbench(false);
+    if (!bagOpen) {
+      setAtWorkbench(false);
+      setBenchKey(null);
+    }
   }, [bagOpen]);
   // Sammelbuch (G5 #1970): Fenster aus dem Weltmenü; gesehene Tierarten kommen aus der Merkliste dieses Geräts.
   const [bookOpen, setBookOpen] = useState(false);
@@ -4806,6 +4834,7 @@ export function KloetzchenWorldView({
       onHeldTool: () => undefined,
       onToolNotice: () => undefined,
       getStations: () => [],
+      benches: () => ({}),
       getChestsAround: () => [],
     };
     // Die Brücke wird einmal angelegt; Zustand wandert über `stateRef`.
@@ -5423,6 +5452,99 @@ export function KloetzchenWorldView({
     },
     [kisteNet, kreislaufBridge, kisteRefusal],
   );
+  // --- Öfen und Werkbankstufen (#1802): allein im Dokument, im Raum bucht der Server ---
+  const [ofenOpen, setOfenOpen] = useState<{ key: string; art: OfenArt } | null>(null);
+  const ofenRef = useRef<OfenClient | null>(null);
+  const [ofenRoom, setOfenRoom] = useState<{ stand: OfenStand; seeded: boolean } | null>(null);
+  const creditRef = useRef<(stacks: readonly { item: string; count: number }[]) => boolean>(() => false);
+  creditRef.current = (stacks) => {
+    if (!kreislaufBridge) return false;
+    kreislaufBridge.onChange(receiveIntoBeutel(kreislaufBridge.stateRef.current, stacks));
+    return true;
+  };
+  useEffect(() => {
+    if (!connection?.onWorldOfen) return undefined;
+    const client = new OfenClient({
+      send: (m) => connection.send(m),
+      credit: (stacks) => creditRef.current(stacks),
+      notice: (text) => showNotice(text, 'info'),
+      grantLog: localStorageGrantLog('brett-und-blatt:welt:kloetzchenland:ofen-anteile'),
+    });
+    ofenRef.current = client;
+    const stop = connection.onWorldOfen((m) => {
+      client.receive(m);
+      if (client.stand) setOfenRoom({ stand: client.stand, seeded: client.seeded });
+    });
+    const timer = window.setInterval(() => client.tick(), 500);
+    return () => {
+      stop();
+      window.clearInterval(timer);
+      client.dispose();
+      ofenRef.current = null;
+      setOfenRoom(null);
+      setOfenOpen(null);
+    };
+  }, [connection, showNotice]);
+  /** Maßgeblicher Stand: allein das Dokument, im Raum der Server (vor seinem ersten Stand: leer und gesperrt). */
+  const ofenStand = useMemo<OfenStand>(
+    () => (connection ? (ofenRoom?.seeded ? ofenRoom.stand : emptyOfenStand()) : ofenStandOfDoc(doc)),
+    [connection, ofenRoom, doc],
+  );
+  const ofenStandRef = useRef(ofenStand);
+  ofenStandRef.current = ofenStand;
+  if (kreislaufBridge) kreislaufBridge.benches = () => ofenStandRef.current.werkbaenke;
+  // Raumleitung: den Stand der mitgebrachten Welt einmal melden; danach gilt der Server, das Dokument folgt ihm.
+  const seedAsked = useRef(false);
+  useEffect(() => {
+    if (!ofenRoom) {
+      seedAsked.current = false;
+      return;
+    }
+    if (!ofenRoom.seeded) {
+      if (seedAsked.current || !entryHost || entryRef.current.code !== code || !ofenRef.current) return;
+      seedAsked.current = true;
+      ofenRef.current.seed(entryRef.current.carried ? ofenStandOfDoc(docRef.current) : emptyOfenStand());
+      return;
+    }
+    const before = JSON.stringify(ofenStandOfDoc(docRef.current));
+    const stand = ofenRoom.stand;
+    // Zeitpunkte verschieben sich beim Umrechnen um Millisekunden: erst ab einer Sekunde Unterschied neu speichern.
+    const rough = (s: string) => s.replace(/"ready":(\d+)/g, (_, n: string) => `"ready":${Math.round(Number(n) / 2000)}`);
+    if (rough(before) === rough(JSON.stringify(stand))) return;
+    const next = withOfenInDoc(docRef.current, stand);
+    docRef.current = next;
+    handleDocumentChanged(next);
+  }, [ofenRoom, entryHost, code, handleDocumentChanged]);
+  const ofenLocked = connection ? (ofenRoom?.seeded ? null : 'Gemeinsame Öfen sind an diesem Tisch gerade nicht bereit.') : null;
+  const runOfen = useCallback(
+    (action: OfenAction) => {
+      if (!kreislaufBridge) return;
+      const state = kreislaufBridge.stateRef.current;
+      if (connection) {
+        const client = ofenRef.current;
+        if (!client || !client.seeded) return;
+        const paid = client.canSubmit() ? debitOfen(state, ofenCost(action)) : null;
+        if (!paid) {
+          showNotice(client.canSubmit() ? 'Dafür fehlen noch Zutaten.' : OFEN_REFUSALS.tooFast, 'warning');
+          return;
+        }
+        kreislaufBridge.onChange(paid);
+        client.submit(action);
+        return;
+      }
+      const r = ofenLocal(ofenStandOfDoc(docRef.current), state, action, ofenOpId(), Date.now());
+      if (!r.ok) {
+        showNotice(r.why === 'missing' ? 'Dafür fehlen noch Zutaten.' : OFEN_REFUSALS[r.why], 'warning');
+        return;
+      }
+      kreislaufBridge.onChange(r.state);
+      const next = withOfenInDoc(docRef.current, r.stand);
+      docRef.current = next;
+      handleDocumentChanged(next);
+      if (action.act === 'collect') onSound?.('basteln-fertig');
+    },
+    [kreislaufBridge, connection, showNotice, handleDocumentChanged, onSound],
+  );
   // --- Kisten als Blöcke (3.C, #1843): Inhalt im Dokument (`kisten`), im Raum entscheidet die Raumleitung ---
   const [kisteOpenKey, setKisteOpenKey] = useState<string | null>(null);
   const kistenNet = useMemo(() => {
@@ -5447,7 +5569,23 @@ export function KloetzchenWorldView({
   const kistenAccess = useMemo<KistenAccess>(
     () => ({
       net: kistenNet,
-      hasContent: (key) => (kistenNet ? kistenNet.hasContent(key) : Object.hasOwn(docRef.current.kisten ?? {}, key)),
+      hasContent: (key) => {
+        if (ofenStandRef.current.oefen[key] || ofenStandRef.current.werkbaenke[key]) return true;
+        return kistenNet ? kistenNet.hasContent(key) : Object.hasOwn(docRef.current.kisten ?? {}, key);
+      },
+      fullNotice: (key, block) => {
+        if (block === BLOCK_WERKBANK) return ofenStandRef.current.werkbaenke[key] ? WERKBANK_NOTICE_FULL : null;
+        if (ofenArtOfBlock(block)) return ofenStandRef.current.oefen[key] ? OFEN_NOTICE_FULL : null;
+        const full = kistenNet ? kistenNet.hasContent(key) : Object.hasOwn(docRef.current.kisten ?? {}, key);
+        return block === BLOCK_KISTE && full ? KISTE_NOTICE_FULL : null;
+      },
+      openOven: (key, art) => {
+        if (!kreislaufBridge) {
+          showNotice('Den Ofen öffnest du im Spielmodus mit Beutel.', 'info');
+          return;
+        }
+        setOfenOpen({ key, art });
+      },
       open: (key) => {
         if (!kreislaufBridge) {
           showNotice('Die Kiste öffnest du im Spielmodus mit Beutel.', 'info');
@@ -5517,13 +5655,15 @@ export function KloetzchenWorldView({
       const state = kreislaufBridge.stateRef.current;
       const r = applyEigeneKiste(eigeneRef.current, state.beutel, intent);
       if (!r.ok) {
-        if (r.reason !== 'empty') kisteRefusal(r.reason);
+        // `filter` gibt es hier nur für die Öfen (`NUR_IM_BEUTEL`).
+        if (r.reason === 'filter') showNotice('Öfen bleiben in deinem Beutel.', 'info');
+        else if (r.reason !== 'empty') kisteRefusal(r.reason);
         return;
       }
       kreislaufBridge.onChange(withBeutel(state, r.beutel));
       storeEigene(r.slots);
     },
-    [kreislaufBridge, kisteRefusal, storeEigene],
+    [kreislaufBridge, kisteRefusal, storeEigene, showNotice],
   );
   // --- Ablegen und Kreiskiste (Item-System B, #2040): nur im geschlossenen Kreis (privater Raum, Party, Klasse) ---
   const roomForCircle = roomState?.room ?? null;
@@ -5814,8 +5954,9 @@ export function KloetzchenWorldView({
   const craftStock = useMemo(() => withStock(kreislaufState.beutel, storedStock), [kreislaufState.beutel, storedStock]);
   const haveForCraft = useCallback((item: string) => countOf(craftStock, item as ItemKey), [craftStock]);
   const haveInChest = useCallback((item: string) => countOf(storedStock, item as ItemKey), [storedStock]);
-  const openWorkbench = useCallback((): boolean => {
+  const openWorkbench = useCallback((key?: string): boolean => {
     if (!kreislaufBridge) return false;
+    setBenchKey(key ?? null);
     setAtWorkbench(true);
     setBagOpen(true);
     return true;
@@ -5823,11 +5964,15 @@ export function KloetzchenWorldView({
   const pinRecipeDef = pinned && kreislaufBridge ? (hudSpec.recipes ?? []).find((r) => r.id === pinned) : undefined;
   const pinNote = pinRecipeDef ? pinText(pinRecipeDef, hudSpec.items, haveForCraft) : null;
 
+  const vrStoreRef = useRef<WorldVrStore | null>(null);
   const hasReactions = (reactionChoices.length > 0 && Boolean(onReactionPick)) || Boolean(connection);
   const onHudAction = useCallback(
     (id: string) => {
       if (id === 'bag') setBagOpen((open) => !open);
-      else if (id === 'map') setMapOpen((open) => !open);
+      // In der Brille hängt die Geländekarte schon als Tafel im Raum; nur ohne sie öffnet das Fenster.
+      else if (id === 'map') {
+        if (!(karte.active && vrStoreRef.current?.presenting)) setMapOpen((open) => !open);
+      }
       else if (id === 'radial') {
         if (hasReactions) setRadialOpen((open) => !open);
       } else if (id === 'menu') setMenuOpen((open) => !open);
@@ -5863,9 +6008,9 @@ export function KloetzchenWorldView({
         else actionTriggerRef.current?.sitzen.umschalten();
       }
     },
-    [toggleMode, hasReactions, rememberSpot],
+    [toggleMode, hasReactions, rememberSpot, karte.active],
   );
-  const windowOpen = tauschOpen || kreisOpen || eigeneOpen || bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
+  const windowOpen = tauschOpen || kreisOpen || eigeneOpen || bagOpen || mapOpen || radialOpen || menuOpen || social !== null || ofenOpen !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
   useHudKeys({
     spec: hudSpec,
     mode: hudMode,
@@ -5918,6 +6063,7 @@ export function KloetzchenWorldView({
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  vrStoreRef.current = vrStore;
   const vrOn = useWorldVrPresenting(vrStore);
   useEffect(() => {
     onVrPresentingChange?.(vrOn);
@@ -6319,13 +6465,37 @@ export function KloetzchenWorldView({
     );
   }, [bauChanged, bauSitzung, bauTick, bauVerlauf, device, hudMode, inRoom, pin]);
 
+  // In der Brille sieht man keine Fenster: beim Öffnen endet die Sitzung, vor dem Start schließt alles. Beutel,
+  // Reaktionen, Geländekarte und die Orte (Rätseltruhe, Stand: `ortTafel`) gibt es als VR-Tafel; die Werkbank
+  // (Rezepte) nur am Bildschirm.
+  const vrWindowOpen =
+    tauschOpen || kreisOpen || eigeneOpen || kisteOpenKey !== null || bauRadOpen || menuOpen || social !== null || (overlayOpen && !overlayInVr) || bookOpen || katalogOffen ||
+    (mapOpen && !karte.active) || (bagOpen && atWorkbench) || (radialOpen && reactionChoices.length === 0);
+  useWorldVrWindowGuard(vrStore, vrWindowOpen);
+  const enterVr = () => {
+    setMenuOpen(false);
+    setSocial(null);
+    setMapOpen(false);
+    setBagOpen(false);
+    setRadialOpen(false);
+    setBauRadOpen(false);
+    setKisteOpenKey(null);
+    setTauschOpen(false);
+    setKreisOpen(false);
+    setEigeneOpen(false);
+    setBookOpen(false);
+    setKatalogOffen(false);
+    setCameraMode('vrDiorama');
+    setVrEgoComfort(vrLoco.view === 'ego');
+  };
+
   // Weltmenü (G1 #1966): die früheren Kopfzeilen (Ansicht, Maus, Kamera, VR-Komfort, Zurücksetzen, Raum, Bauen, Sagen
   // und Leute, Ruhemodus, Gruppe, Emotes) und die früheren Einstellungen (Wetter, Nacht heller) mit gleichen Funktionen.
   const viewItems: WorldMenuItem[] = [
     { id: 'cam-first', label: 'Ego', hint: 'Durch die Augen der Figur', pressed: cameraMode === 'first', onSelect: () => setCameraMode('first'), attrs: { 'data-camera': 'first' } },
     { id: 'cam-third', label: '3rd-Person', hint: 'Kamera hinter der Figur', pressed: cameraMode === 'third', onSelect: () => setCameraMode('third'), attrs: { 'data-camera': 'third' } },
     { id: 'cam-vr', label: 'VR-Tisch', hint: 'Die Welt als Modell auf dem Tisch', pressed: cameraMode === 'vrDiorama', onSelect: () => setCameraMode('vrDiorama'), attrs: { 'data-camera': 'vrDiorama' } },
-    { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="kzl-btn" onEnter={() => { setCameraMode('vrDiorama'); setVrEgoComfort(vrLoco.view === 'ego'); }} onError={(m) => showNotice(m, 'warning')} /> },
+    { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="kzl-btn" onEnter={enterVr} onError={(m) => showNotice(m, 'warning')} /> },
     ...(cameraMode === 'vrDiorama'
       ? [
           { id: 'diorama-spin', label: 'Tisch drehen', onSelect: () => setDioramaSpin((n) => (n + 1) % 4), stay: true, attrs: { 'data-action': 'diorama-spin' } },
@@ -6446,7 +6616,7 @@ export function KloetzchenWorldView({
       data-camera-mode={cameraMode}
       data-fullscreen={vm.rueckfall ? '1' : undefined}
     >
-
+      <WorldVrReturn store={vrStore} blocked={vrWindowOpen} onEnter={enterVr} onError={(m) => showNotice(m, 'warning')} />
       <div className="kzl-buehne">
         <KloetzchenStage
           lichtsaeule={lichtsaeule}
@@ -6663,6 +6833,20 @@ export function KloetzchenWorldView({
             />
           )}
           {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} grab={grabOn ? grab : undefined} own={roomState?.you ?? null} />}
+          {ofenOpen && kreislaufBridge && (
+            <OfenPanel
+              art={ofenOpen.art}
+              jobs={ofenStand.oefen[ofenOpen.key] ?? []}
+              items={hudSpec.items}
+              have={(item) => countOf(kreislaufState.beutel, item as ItemKey)}
+              survival={survivalActive}
+              locked={ofenLocked}
+              onAdd={(r, n) => runOfen({ act: 'add', pos: ofenOpen.key, r, n })}
+              onCancel={(job) => runOfen({ act: 'cancel', pos: ofenOpen.key, job })}
+              onCollect={() => runOfen({ act: 'collect', pos: ofenOpen.key })}
+              onClose={() => setOfenOpen(null)}
+            />
+          )}
           {kisteOpenKey && kisteBlockView && kreislaufBridge && (
             <ContainerWindow
               title="Kiste"
@@ -6796,7 +6980,7 @@ export function KloetzchenWorldView({
                         <>
                   <RecipeBook
                     title={atWorkbench ? 'Werkbank' : 'Basteln'}
-                    recipes={(hudSpec.recipes ?? []).filter((r) => (!atWorkbench || r.station === STATION_WERKBANK) && !r.makes.some((m) => (!survivalActive && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
+                    recipes={(hudSpec.recipes ?? []).filter((r) => (!atWorkbench || Boolean(r.station?.startsWith(STATION_WERKBANK))) && !r.makes.some((m) => (!survivalActive && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
                     items={hudSpec.items}
                     have={haveForCraft}
                     inChest={haveInChest}
@@ -6811,6 +6995,29 @@ export function KloetzchenWorldView({
                     pinned={pinned}
                     onPin={pinRecipe}
                   />
+                  {atWorkbench && benchKey && (() => {
+                    const level = ofenStand.werkbaenke[benchKey] ?? 1;
+                    const to = level < WERKBANK_MAX_STUFE ? ((level + 1) as WerkbankStufe) : null;
+                    const cost = to ? WERKBANK_UPGRADES[to] : [];
+                    const lack = cost.filter((c) => countOf(kreislaufState.beutel, c.item as ItemKey) < c.count);
+                    const list = (stacks: readonly { item: string; count: number }[]) => stacks.map((c) => `${c.count} ${ITEM_NAMES[c.item as ItemKey]}`).join(', ');
+                    return (
+                      <div role="group" aria-label="Ausbau der Werkbank" data-kloetzchen-ausbau={level}>
+                        <p className="hud-recipe-detail-text">Diese Werkbank hat Stufe {level}. Ein Ausbau bringt neue Rezepte dazu; alles bisherige bleibt.</p>
+                        {ofenLocked && <p className="hud-recipe-detail-text">{ofenLocked}</p>}
+                        {to && (
+                          <KnsButton disabled={Boolean(ofenLocked) || lack.length > 0} onClick={() => runOfen({ act: 'up', pos: benchKey, to })}>
+                            Auf Stufe {to} ausbauen ({list(cost)})
+                          </KnsButton>
+                        )}
+                        {level > 1 && (
+                          <KnsButton variant="quiet" disabled={Boolean(ofenLocked)} onClick={() => runOfen({ act: 'down', pos: benchKey })}>
+                            Ausbau zurücknehmen ({list(WERKBANK_UPGRADES[level as WerkbankStufe])} zurück)
+                          </KnsButton>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {needsRepair(kreislaufState.abnutzung, kreislaufState.beutel) && (
                     <KnsButton className="kzl-pflege" disabled={!stations.includes(STATION_WERKBANK)} onClick={handleRepair}>
                       Werkzeuge pflegen{stations.includes(STATION_WERKBANK) ? '' : ' – Du brauchst: eine Werkbank in der Nähe'}

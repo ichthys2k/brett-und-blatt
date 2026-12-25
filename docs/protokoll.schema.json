@@ -1732,6 +1732,9 @@
             },
             "on": {
               "type": "boolean"
+            },
+            "bau": {
+              "type": "number"
             }
           },
           "required": [
@@ -1850,6 +1853,26 @@
             },
             "action": {
               "$ref": "#/definitions/ChestClientAction"
+            }
+          },
+          "required": [
+            "type",
+            "op",
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldOfen"
+            },
+            "op": {
+              "type": "string"
+            },
+            "action": {
+              "$ref": "#/definitions/OfenClientAction"
             }
           },
           "required": [
@@ -2645,6 +2668,284 @@
         "connected"
       ],
       "description": "Ein Mitglied des Raums, wie es alle sehen. Die geheime Kennung steht nie darin."
+    },
+    "OefenWire": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/OfenJobWire"
+        }
+      }
+    },
+    "OfenAction": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "add"
+            },
+            "pos": {
+              "type": "string"
+            },
+            "r": {
+              "type": "string"
+            },
+            "n": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "act",
+            "pos",
+            "r",
+            "n"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "cancel"
+            },
+            "pos": {
+              "type": "string"
+            },
+            "job": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "pos",
+            "job"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "collect"
+            },
+            "pos": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "pos"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "up"
+            },
+            "pos": {
+              "type": "string"
+            },
+            "to": {
+              "$ref": "#/definitions/WerkbankStufe"
+            }
+          },
+          "required": [
+            "act",
+            "pos",
+            "to"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "down"
+            },
+            "pos": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "pos"
+          ]
+        }
+      ]
+    },
+    "OfenClientAction": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/OfenAction"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "seed"
+            },
+            "oefen": {
+              "$ref": "#/definitions/OefenWire"
+            },
+            "werkbaenke": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/definitions/WerkbankStufe"
+              }
+            }
+          },
+          "required": [
+            "act",
+            "oefen",
+            "werkbaenke"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "sync"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "ack"
+            },
+            "grant": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "grant"
+          ]
+        }
+      ]
+    },
+    "OfenGrant": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string"
+        },
+        "stacks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OfenStack"
+          }
+        }
+      },
+      "required": [
+        "op",
+        "stacks"
+      ]
+    },
+    "OfenJobWire": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "r": {
+          "type": "string"
+        },
+        "n": {
+          "type": "number"
+        },
+        "left": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "r",
+        "n",
+        "left"
+      ],
+      "description": "Auftrag, wie er über die Leitung geht: Restzeit statt Uhrzeit."
+    },
+    "OfenResult": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "why": {
+          "$ref": "#/definitions/OfenWhy"
+        }
+      },
+      "required": [
+        "op",
+        "ok"
+      ]
+    },
+    "OfenStack": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "count": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "item",
+        "count"
+      ]
+    },
+    "OfenView": {
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Hat die Leitung den Stand ihrer Welt schon gemeldet? Vorher ist der Stand des Servers nicht maßgeblich."
+        },
+        "oefen": {
+          "$ref": "#/definitions/OefenWire"
+        },
+        "werkbaenke": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/WerkbankStufe"
+          }
+        }
+      },
+      "required": [
+        "seeded",
+        "oefen",
+        "werkbaenke"
+      ]
+    },
+    "OfenWhy": {
+      "type": "string",
+      "enum": [
+        "full",
+        "missing",
+        "done",
+        "empty",
+        "notReady",
+        "forbidden",
+        "tooFast",
+        "seeded"
+      ]
     },
     "Options": {
       "type": "object",
@@ -3684,6 +3985,30 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "worldOfen"
+            },
+            "view": {
+              "$ref": "#/definitions/OfenView"
+            },
+            "result": {
+              "$ref": "#/definitions/OfenResult"
+            },
+            "grants": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/OfenGrant"
+              }
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "worldTrade"
             },
             "now": {
@@ -4333,6 +4658,14 @@
         "dayLimit",
         "empty"
       ]
+    },
+    "WerkbankStufe": {
+      "type": "number",
+      "enum": [
+        2,
+        3
+      ],
+      "description": "Stufen einer Werkbank: ohne Eintrag Stufe 1; `WERKBANK_UPGRADES[n]` kostet der Ausbau von n − 1 auf n."
     },
     "WorldItem": {
       "type": "object",

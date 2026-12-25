@@ -51,12 +51,12 @@ function Boden({ doc }: { doc: KulisseDoc }) {
     const linear = netz.farben.slice();
     for (let i = 0; i < linear.length; i += 3) farbe.setRGB(linear[i]!, linear[i + 1]!, linear[i + 2]!, 'srgb').toArray(linear, i);
     g.setAttribute('color', new Float32BufferAttribute(linear, 3));
-    g.computeVertexNormals();
+    g.setAttribute('normal', new Float32BufferAttribute(netz.normalen, 3));
     return g;
   }, [doc]);
   useEffect(() => () => geo.dispose(), [geo]);
   return (
-    <mesh geometry={geo}>
+    <mesh geometry={geo} receiveShadow>
       <meshLambertMaterial vertexColors />
     </mesh>
   );
@@ -133,6 +133,8 @@ function useAnlass(spec: BackdropProps['spec']): Anlass {
 export function Diorama({ doc, spec, footprint, worldScale = 1, yOffset = 0 }: BackdropProps & { doc: KulisseDoc }) {
   const s = Math.max(0.1, worldScale);
   const k = s * dioramaMass(doc, footprint);
+  // Schatten nur im näheren Umkreis: dort sind sie scharf, weiter weg verschluckt sie der Dunst.
+  const schattenWeit = 45 * k * WELT_M;
   const teile = useMemo(() => platzierungen(doc), [doc]);
   const ruhig = reducedMotion();
   const anlass = useAnlass(spec);
@@ -141,7 +143,22 @@ export function Diorama({ doc, spec, footprint, worldScale = 1, yOffset = 0 }: B
       <color attach="background" args={[doc.himmel.horizont]} />
       <fog attach="fog" args={[doc.himmel.horizont, 2.1 * k, 4.6 * k]} />
       <hemisphereLight args={['#eaf4ff', '#8c9a62', 1.5]} />
-      <directionalLight position={[2 * s, 3 * s, 1.2 * s]} intensity={1.9} color="#fff0d0" />
+      <directionalLight
+        position={[2 * s, 3 * s, 1.2 * s]}
+        intensity={1.9}
+        color="#fff0d0"
+        castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-left={-schattenWeit}
+        shadow-camera-right={schattenWeit}
+        shadow-camera-top={schattenWeit}
+        shadow-camera-bottom={-schattenWeit}
+        shadow-camera-near={0.5 * s}
+        shadow-camera-far={8 * s}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.006}
+      />
       <Himmel oben={doc.himmel.oben} horizont={doc.himmel.horizont} radius={8 * s} />
       {/* Knapp unter der Tischfläche, damit nichts mit dem Brett flimmert. */}
       <group position={[0, yOffset - 0.012 * s, 0]} scale={k * WELT_M}>

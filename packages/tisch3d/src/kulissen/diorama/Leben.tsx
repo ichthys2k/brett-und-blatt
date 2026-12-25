@@ -48,7 +48,13 @@ function useModell(kit: string, model: string): Modell | null {
 
 function Tier({ doc, art, x, z, r, groesse, tempo, saat, ruhig, anlass }: { doc: KulisseDoc; art: string; x: number; z: number; r: number; groesse: number; tempo: number; saat: number; ruhig: boolean; anlass: Anlass }) {
   const modell = useModell('cube-pets', art);
-  const figur = useMemo(() => modell?.scene.clone(true) ?? null, [modell]);
+  const figur = useMemo(() => {
+    const kopie = modell?.scene.clone(true) ?? null;
+    kopie?.traverse((o) => {
+      o.castShadow = true;
+    });
+    return kopie;
+  }, [modell]);
   const gruppe = useRef<Group>(null);
   const zustand = useRef<{ mixer?: AnimationMixer; laeufe: Record<string, AnimationAction>; ziel: [number, number]; pos: [number, number]; warten: number; rnd: () => number; lauf: string } | null>(null);
   useEffect(() => {

@@ -121,7 +121,7 @@ export const FEATURES = {
   },
   'freunde-mitteilung': {
     label: 'Mitteilung bei Einladung von Freunden',
-    detail: 'Wer es am eigenen Gerät einschaltet, bekommt eine Mitteilung mit festem Text, wenn jemand aus den Freunden an einen Tisch einlädt, auch bei geschlossener App. Gespeichert wird je Freundschaft nur das Push-Abo unter einer nur den beiden bekannten Kennung, 30 Tage nach dem letzten Öffnen der App gelöscht. Entwurf: `docs/datenschutz-freundes-mitteilung.md`, Freigabe ausstehend.',
+    detail: 'Wer es am eigenen Gerät einschaltet, bekommt eine Mitteilung mit festem Text, wenn jemand aus den Freunden an einen Tisch einlädt, auch bei geschlossener App. Gespeichert wird je Freundschaft nur das Push-Abo unter einer nur den beiden bekannten Kennung, 30 Tage nach dem letzten Öffnen der App gelöscht. Datenschutztext (`docs/datenschutz-freundes-mitteilung.md`) freigegeben am 24.12.2026, für alle eingeschaltet am 25.12.2026.',
     issues: [2383],
   },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;

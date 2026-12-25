@@ -139,6 +139,7 @@ export function PushPrivacy() {
 /** Der Text der Datenschutzerklärung; eine Quelle für die klassische Seite und die Konsole (#652). */
 export function PrivacyText() {
   const pushHints = useFeature('push-hinweise');
+  const friendPush = useFeature('freunde-mitteilung');
   return (
     <>
       <p className="rounded-xl border border-line bg-surface p-4">
@@ -212,6 +213,17 @@ export function PrivacyText() {
         Tischcode, Spiel und Zeit. Die Einladung gilt 15 Minuten, eigenen Text kannst du nicht mitschicken. Notizen, die 120 Tage lang niemand ändert, werden
         gelöscht.
       </p>
+      {friendPush && (
+        <p>
+          <strong>Mitteilung bei Einladungen von Freunden.</strong> Wenn du das an deinem Gerät einschaltest (Standard aus), kann dir dein Gerät auch bei
+          geschlossener App melden: „Jemand aus deinen Freunden lädt dich an einen Tisch ein“. Dafür legt dein Browser ein Push-Abo an (eine Adresse bei
+          seinem Anbieter, z. B. Google, Mozilla, Apple oder Microsoft, und zwei Schlüssel). Der Spieleserver in der EU speichert dieses Abo je Freundschaft
+          unter einer zufällig wirkenden Kennung, die nur dein Gerät und das deines Freundes ableiten können, dazu den Zeitpunkt. Namen, Bild, Tisch oder
+          Spiel speichert er dafür nicht, und die Mitteilung enthält sie nicht. Schaltest du es aus oder entfernst du den Freund, wird das Abo gelöscht;
+          sonst spätestens rund 30 Tage, nachdem du die App zuletzt geöffnet hast. Die Mitteilung läuft über den Push-Dienst deines Browsers, auch
+          außerhalb der EU.
+        </p>
+      )}
       <p>
         <strong>Pass teilen:</strong> Wenn du „Link erstellen“ wählst, verschlüsselt dein Browser einen Schnappschuss (Spitzname, Bild und die Teile, die du ankreuzt) mit einem Zufallsschlüssel,
         der nur im Link hinter dem „#“ steht und nie an den Server geht. Der Spieleserver in der EU speichert nur die verschlüsselten Daten unter einer aus dem Schlüssel abgeleiteten Kennung und den

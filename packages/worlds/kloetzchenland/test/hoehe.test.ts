@@ -90,7 +90,10 @@ describe('Welthöhe 48 (3.W2)', () => {
   it('Welten bis Version 2 bleiben beim Blockformat 4, ein Gerät mit älterem Stand sieht „Bitte neu laden“ statt stiller Abweichung', () => {
     expect(blockFormatOf({})).toBe(4);
     expect(blockFormatOf({ gen: 2 })).toBe(4);
-    expect(KLOETZCHEN_BLOCK_FORMAT).toBe(5);
+    expect(KLOETZCHEN_BLOCK_FORMAT).toBe(6);
+    // Öfen (Blöcke 58/59, #1802): nur Ereignisse, die sie setzen, tragen die neue Fassung.
+    expect(blockFormatOf({}, [[0, 2, 0, 5, 58]])).toBe(6);
+    expect(blockFormatOf({}, [[0, 2, 0, 5, 3]])).toBe(4);
     const ev = { type: 'delta' as const, delta: [0, 2, 0, 5, 3] as VoxelDeltaTuple, by: 'host', v: 4 };
     expect(isValidKloetzchenEvent(ev, 'host', 'host', true)).toBe(true);
   });

@@ -148,8 +148,12 @@ export function createKistenNet(options: KistenNetOptions): KistenNet {
 /** Was die Bühne von der Ansicht braucht: Netz (nur im Raum), Abfrage „hat Inhalt?“ und Öffnen des Fensters. */
 export interface KistenAccess {
   net: KistenNet | null;
-  /** Hat die Kiste an diesem Ort Inhalt? (Dokument allein, Netz im Raum.) */
+  /** Hält der Block an diesem Ort etwas (Kiste, Ofen, Ausbau)? (Dokument allein, Netz bzw. Server im Raum.) */
   hasContent(key: string): boolean;
+  /** Warum der Block an diesem Ort stehen bleiben muss; `null`, wenn er abgebaut werden darf. */
+  fullNotice(key: string, block: number): string | null;
+  /** Öffnet das Fenster des Ofens an diesem Ort (#1802). */
+  openOven(key: string, art: 'brennofen' | 'backofen'): void;
   /** Öffnet das Kistenfenster für diesen Ort. */
   open(key: string): void;
 }

@@ -105,6 +105,9 @@ export const BLOCK_KERZE = 56;
  * nie Freitext. Die Liste liegt in der Welt (Klötzchenland: `schilder.ts`), hier steht nur der Block.
  */
 export const BLOCK_SCHILD = 57;
+/** Öfen (#1802): Brennofen und Backofen; Aufträge hält die Welt außerhalb der Chunks, kein Zustand im `meta`. */
+export const BLOCK_BRENNOFEN = 58;
+export const BLOCK_BACKOFEN = 59;
 
 /** Block-Kennung (0 = Luft); gültig sind die Einträge von `VOXEL_BLOCK_DEFS`. */
 export type VoxelBlockId = number;
@@ -772,6 +775,34 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     opaque: true,
     placeable: true,
     sign: true,
+  },
+  {
+    // Brennofen (#1802): dunkel getöntes Pflaster, keine neue Kachel.
+    id: BLOCK_BRENNOFEN,
+    key: 'brennofen',
+    name: 'Brennofen',
+    tile: 'pflaster',
+    tint: [0.62, 0.58, 0.6],
+    topTint: [0.45, 0.42, 0.44],
+    handColor: '#6f6660',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    // Backofen (#1802): warm getönter Backstein, keine neue Kachel.
+    id: BLOCK_BACKOFEN,
+    key: 'backofen',
+    name: 'Backofen',
+    tile: 'backstein',
+    tint: [1, 0.86, 0.66],
+    topTint: [0.86, 0.66, 0.5],
+    handColor: '#c9784a',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
   },
 ];
 

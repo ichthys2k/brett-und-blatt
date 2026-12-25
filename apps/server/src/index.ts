@@ -53,6 +53,7 @@ import {
   WORLD_SLOTS_PER_PASS,
   classWorldDenied,
   isWorldSlotAction,
+  WORLD_BAU_STAND,
   worldSlotAct,
   type WorldSlotStorage,
   CLASS_TTL_MS,
@@ -458,6 +459,7 @@ interface Attachment {
   xr?: boolean;
   voice?: boolean;
   world?: boolean;
+  bau?: boolean;
 }
 
 /** Kopf, mit dem der Worker dem Raum die geprüfte Client-Kennung weiterreicht (nie vom Client übernommen). */
@@ -2358,7 +2360,7 @@ export class GameRoom extends DurableObject<Env> {
         if (attachment.memberId) this.room.reattach(attachment.id, attachment.memberId);
         else this.room.connect(attachment.id);
         if (attachment.xr || attachment.voice || attachment.world) {
-          this.room.restoreFlags(attachment.id, { xr: attachment.xr, voice: attachment.voice, world: attachment.world });
+          this.room.restoreFlags(attachment.id, { xr: attachment.xr, voice: attachment.voice, world: attachment.world, bau: attachment.bau });
         }
       }
       // Älterer Stand ohne Einladungsschlüssel: den neuen gleich festhalten, damit verschickte Links das Schlafen überstehen.
@@ -2749,6 +2751,7 @@ export class GameRoom extends DurableObject<Env> {
       // Freigabe-Optionen der Spiele (`GameModule.featureOptions`, z. B. getippte Antworten an der Wand in „Der große Preis“).
       featureOn: (feature) => featureOn(this.env, feature, this.klassenCode ?? undefined),
       worldChunksApart: true,
+      worldBauMin: WORLD_BAU_STAND,
       // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {
         const ws = this.sockets.get(id);
@@ -2759,6 +2762,7 @@ export class GameRoom extends DurableObject<Env> {
           xr: flags.xr || undefined,
           voice: flags.voice || undefined,
           world: flags.world || undefined,
+          bau: flags.bau || undefined,
         } satisfies Attachment);
       },
       notifyTurn: (tokens) => {
@@ -3670,7 +3674,7 @@ export class WorldVault extends DurableObject<Env> {
       await this.ctx.storage.deleteAll();
       return { status: 200, body: JSON.stringify({ deleted: 'all' }) };
     }
-    const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_PASS, Date.now());
+    const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_PASS, Date.now(), WORLD_BAU_STAND);
     if (await this.exists()) await this.ctx.storage.setAlarm(Date.now() + WORLD_BOX_TTL_MS);
     else await this.ctx.storage.deleteAll();
     return { status: done.status, body: JSON.stringify(done.value) };
@@ -4023,7 +4027,7 @@ export class ClassRoom extends DurableObject<Env> {
       case 'worldDelete': {
         const denied = classWorldDenied(state, token, body.action);
         if (denied) return reply(denied.status, { error: denied.error });
-        const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_CLASS, now);
+        const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_CLASS, now, WORLD_BAU_STAND);
         return reply(done.status, done.value);
       }
       case 'dueCards': {

@@ -9,7 +9,7 @@
  * - Die Umgebung wächst mit der Grundfläche des Spiels (`marketSpread`), Podest und Ablagen nicht.
  * - Nutzt übernommene 3D-Props aus dem Katalog (`arena.*`) und fällt bis zur Übernahme auf Grundformen zurück.
  */
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CanvasTexture,
@@ -951,9 +951,10 @@ export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale
 
   const s = Math.max(0.1, worldScale);
   const env = s * spread;
+  // Mit Schatten (Detailstufe) kommt ein warmes Führungslicht dazu: das Mondlicht allein ist zu schwach, um sichtbar zu werfen.
+  const schatten = useThree((t) => t.gl.shadowMap.enabled) && !vr;
   const tavernLight = scalePointLight(0.25, 0.58, env);
-  const boardLight = scalePointLight(0.22 * boardBrightness, 0.68, env);
-  const shadowExtent = 0.55 * env;
+  const boardLight = scalePointLight((schatten ? 0.05 : 0.22) * boardBrightness, 0.68, env);
   // Podest in Brettgröße (bei Dame 0,5 × 0,5 m wie bisher).
   const podW = footprint.halfWidth * 2 + 0.05;
   const podD = footprint.halfDepth * 2 + 0.05;
@@ -986,14 +987,25 @@ export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale
               position={[0.6, 1.35, 0.8]}
               intensity={0.26 * boardBrightness}
               color="#96b6ec"
-              castShadow
-              shadow-mapSize-width={1024}
-              shadow-mapSize-height={1024}
-              shadow-camera-left={-shadowExtent}
-              shadow-camera-right={shadowExtent}
-              shadow-camera-top={shadowExtent}
-              shadow-camera-bottom={-shadowExtent}
             />
+            {schatten && (
+              <directionalLight
+                position={[-0.7, 1.1, 0.45]}
+                intensity={2 * boardBrightness}
+                color="#ffc27a"
+                castShadow
+                shadow-mapSize-width={2048}
+                shadow-mapSize-height={2048}
+                shadow-camera-left={-0.8 * env}
+                shadow-camera-right={0.8 * env}
+                shadow-camera-top={0.8 * env}
+                shadow-camera-bottom={-0.8 * env}
+                shadow-camera-near={0.3 * s}
+                shadow-camera-far={3.5 * env}
+                shadow-bias={-0.0004}
+                shadow-normalBias={0.004}
+              />
+            )}
             <pointLight position={[0, 0.22, -0.38]} color="#ff922b" intensity={tavernLight.intensity} distance={tavernLight.distance} decay={2} />
             <pointLight position={[0, 0.36, 0.04]} color="#ffe0b8" intensity={boardLight.intensity} distance={boardLight.distance} decay={2} />
           </>

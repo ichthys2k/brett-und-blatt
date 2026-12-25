@@ -1,12 +1,14 @@
 /*
  * Zeichnet den „Glockenlauf“ (`../parcours.ts`) und führt den Lauf: Uhr, Rastplätze, Stöße, Bröckelplatten, versteckte
- * Mutscheln und den Geist des eigenen besten Laufs. Feste Bausteine, Platten und Mutscheln sind je ein InstancedMesh, alle
- * Schilder eine gemeinsame Textur; in der Brille entfallen Schilder und Geist. Weiter weg als `SICHTWEITE` wird nichts gezeichnet.
+ * Mutscheln und den Geist des eigenen besten Laufs. Die Optik kommt aus den Kenney-Paketen (`../parcoursKenney.ts`): alles
+ * Feste als ein `KenneyMerged`-Netz, die Bröckelplatten als InstancedMesh, alle Schilder eine gemeinsame Textur; in der Brille
+ * entfallen Schilder und Geist. Weiter weg als `SICHTWEITE` wird nichts gezeichnet.
  */
+import { KenneyMerged, KenneyParts, loadKenneyModel, placementMatrix, type KenneyMeshPart } from '@brett-und-blatt/kenney3d';
+import { EffektSchicht, EffektVorrat, ruettle } from '@brett-und-blatt/welt3d/effekte';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
-  BoxGeometry,
   BufferGeometry,
   CanvasTexture,
   CapsuleGeometry,
@@ -32,7 +34,6 @@ import { pistonZ, sweeperAngle, tileState } from '@brett-und-blatt/welt3d/light'
 import {
   BAHN_Z,
   BECKEN,
-  BOXEN,
   DREHBALKEN,
   GEBIET,
   GLOCKE,
@@ -40,6 +41,9 @@ import {
   H2,
   KLOPFER,
   MUTSCHELN,
+  NZ,
+  RASTPLAETZE,
+  WALZEN,
   PLATTEN,
   PLATTFORMEN,
   START_X,
@@ -48,9 +52,11 @@ import {
   laufSchritt,
   neuerLauf,
   parcoursTreffer,
+  walzeZ,
   type Lauf,
   type LaufEreignis,
 } from '../parcours';
+import { fuell, parcoursTeile } from '../parcoursKenney';
 
 const SICHTWEITE = 90;
 /** In der Brille wird erst näher am Parcours gezeichnet (Budget an Zeichenaufrufen, #1806). */
@@ -59,7 +65,7 @@ const SICHTWEITE_VR = 25;
 const BEWEGLICH_VR = 15;
 /** Abstand der Geisterspur in Millisekunden. */
 const GEIST_TAKT = 200;
-const GEIST_SPEICHER = 'brett-und-blatt:glockenlauf-geist';
+const GEIST_SPEICHER = 'brett-und-blatt:glockenlauf-geist-2';
 
 type Spur = readonly (readonly [number, number, number])[];
 
@@ -136,15 +142,14 @@ export interface Schild {
 const WEST = -Math.PI / 2;
 const OST = Math.PI / 2;
 const SUED = 0;
-const NZ = -49.5;
-
 const SCHILDER: readonly Schild[] = [
   { text: 'Glockenlauf', pos: [START_X, 3.9, BAHN_Z], dreh: WEST },
   { text: 'Stufen & Lücken', pos: [23, H + 3, BAHN_Z], dreh: WEST },
   { text: 'Bröckelplatten', pos: [34, H + 3, BAHN_Z], dreh: WEST },
   { text: 'Drehbalken: hüpfen!', pos: [42.5, H + 3, BAHN_Z], dreh: WEST },
-  { text: 'Eis & Mühlenband', pos: [52, H + 3, -25], dreh: SUED },
-  { text: 'Ducken!', pos: [52, H + 3.9, -36.9], dreh: SUED },
+  { text: 'Fässer: drüberhüpfen!', pos: [52, H + 3, -25], dreh: SUED },
+  { text: 'Ducken: Z, B oder Knopf', pos: [52, H + 3.9, -36.9], dreh: SUED },
+  { text: 'Rennen + Ducken: Rolle', pos: [52, H + 3.35, -36.9], dreh: SUED },
   { text: 'Trampolin: Sprung halten', pos: [52, H2 + 2.6, -43.5], dreh: SUED },
   { text: 'Fahrende Karren', pos: [48.6, H2 + 3, NZ], dreh: OST },
   { text: 'Klopfergasse', pos: [32, H2 + 3, NZ], dreh: OST },
@@ -201,37 +206,56 @@ export function schilderBauen(schilder: readonly Schild[] = SCHILDER): { geo: Bu
   return { geo, tex };
 }
 
-/** Feste Schmuckteile ohne Kollision: Startbogen, Leitersprossen, Glockengestell, Rastplatz-Marken. */
-const ZIERDE: readonly (readonly [number, number, number, number, number, number, string])[] = [
-  // Startbogen (Mitte x, y, z, Maße, Farbe).
-  [START_X, 1.75, BAHN_Z - 3.6, 0.35, 3.5, 0.35, '#8a2f24'],
-  [START_X, 1.75, BAHN_Z + 3.6, 0.35, 3.5, 0.35, '#8a2f24'],
-  [START_X, 3.45, BAHN_Z, 0.3, 0.25, 7.5, '#8a2f24'],
-  [START_X, 0.02, BAHN_Z, 0.35, 0.04, 7, '#fff4d8'],
-  // Leitersprossen am Gerüst und an der Übungsecke.
-  ...Array.from({ length: 10 }, (_, i) => [19.56, 9.35 + i * 0.34, -49.5, 0.1, 0.07, 0.9, '#5d3b1e'] as const),
-  ...Array.from({ length: 10 }, (_, i) => [55.06, 0.3 + i * 0.34, -49.5, 0.1, 0.07, 0.9, '#5d3b1e'] as const),
-  // Glockengestell.
-  [GLOCKE[0], GLOCKE[1] + 1.1, GLOCKE[2] - 0.9, 0.18, 2.2, 0.18, '#5d3b1e'],
-  [GLOCKE[0], GLOCKE[1] + 1.1, GLOCKE[2] + 0.9, 0.18, 2.2, 0.18, '#5d3b1e'],
-  [GLOCKE[0], GLOCKE[1] + 2.2, GLOCKE[2], 0.2, 0.18, 2.1, '#5d3b1e'],
-  // Sprungfeder.
-  [22.8, 5.76, -49.5, 1, 0.12, 3, '#e0558a'],
-  // Rastplätze.
-  [41.2, H + 0.02, BAHN_Z, 1.2, 0.04, 1.2, '#fff4d8'],
-  [52, H + 0.02, BAHN_Z, 1.2, 0.04, 1.2, '#fff4d8'],
-  [52, H2 + 0.02, -49.5, 1.2, 0.04, 1.2, '#fff4d8'],
-  [25.2, H2 + 0.02, -49.5, 1.2, 0.04, 1.2, '#fff4d8'],
-];
+/* Bewegte Teile: je einmal als Platzierungen um den eigenen Ursprung, bewegt wird die Gruppe darum. */
+const TEILE = parcoursTeile();
+const mitte = (model: string, w: number, h: number, d: number) => [fuell(model, [-w / 2, w / 2], [-h / 2, h / 2], [-d / 2, d / 2])];
+const KARREN = PLATTFORMEN.map((p) => mitte('block-moving-large', p.size[0], p.size[1], p.size[2]));
+const BALKEN = DREHBALKEN.map((sw) => mitte('platform-fortified', sw.length, sw.height * 0.8, sw.thickness));
+const NABE = mitte('barrel', 0.8, 0.9, 0.8);
+const KLOPFER_TEILE = KLOPFER.map((p) => mitte('crate-strong', p.half[0] * 2, p.half[1] * 2, p.half[2] * 2));
+/** Eine Walze: vier liegende Fässer nebeneinander quer über die 5 m breite Bahn (Achse = x nach der Drehung um z). */
+const WALZE = [-1.875, -0.625, 0.625, 1.875].map((x) => fuell('barrel', [-0.24, 0.24], [x - 0.62, x + 0.62], [-0.24, 0.24]));
+const WALZEN_X = 52;
+
+/** Die Bröckelplatten als InstancedMesh aus dem Kenney-Steg (Lage je Bild, Warnfarbe je Platte). */
+function usePlatten(): InstancedMesh[] {
+  const [meshes, setMeshes] = useState<InstancedMesh[]>([]);
+  useEffect(() => {
+    let lebt = true;
+    let gebaut: InstancedMesh[] = [];
+    loadKenneyModel({ kit: 'platformer-kit', model: 'platform-fortified' }).then(
+      (d) => {
+        if (!lebt) return;
+        gebaut = d.parts.map((part) => {
+          const mesh = new InstancedMesh(part.geometry, part.material, PLATTEN.length);
+          mesh.userData.part = part;
+          mesh.frustumCulled = false;
+          mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+          return mesh;
+        });
+        setMeshes(gebaut);
+      },
+      (err: unknown) => console.warn('Kenney-Modell fehlt', err),
+    );
+    return () => {
+      lebt = false;
+      for (const m of gebaut) m.dispose();
+    };
+  }, []);
+  return meshes;
+}
 
 export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel, onPlatten, onStand, onEreignis }: Props) {
   const wurzel = useRef<Group>(null);
   const beweglich = useRef<import('three').Group>(null);
-  const platten = useRef<InstancedMesh>(null);
+  const platten = usePlatten();
+  const walzen = useRef<(Group | null)[]>([]);
+  const effekte = useMemo(() => new EffektVorrat({ ruhig: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches }), []);
+  const flug = useRef(0);
   const mutscheln = useRef<InstancedMesh>(null);
-  const karren = useRef<(Mesh | null)[]>([]);
+  const karren = useRef<(Group | null)[]>([]);
   const balken = useRef<(Group | null)[]>([]);
-  const klopfer = useRef<(Mesh | null)[]>([]);
+  const klopfer = useRef<(Group | null)[]>([]);
   const glocke = useRef<Group>(null);
   const luft = useRef<(Mesh | null)[]>([]);
   const geist = useRef<Mesh>(null);
@@ -244,18 +268,13 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
   const seq = useRef(0);
   const laeutet = useRef(0);
 
-  const box = useMemo(() => new BoxGeometry(1, 1, 1), []);
   const stern = useMemo(mutschelGeometrie, []);
   const glockeGeo = useMemo(() => new CylinderGeometry(0.28, 0.62, 0.9, 16), []);
   const geistGeo = useMemo(() => new CapsuleGeometry(0.28, 0.8, 4, 8), []);
   const ringGeo = useMemo(() => new CylinderGeometry(0.9, 0.9, 0.12, 20, 1, true), []);
   const mats = useMemo(
     () => ({
-      bau: new MeshLambertMaterial({ color: '#ffffff' }),
       gold: new MeshLambertMaterial({ color: '#e8b923', emissive: '#5a4200' }),
-      arm: new MeshLambertMaterial({ color: '#e0a23a' }),
-      klopfer: new MeshLambertMaterial({ color: '#d9694a' }),
-      karren: new MeshLambertMaterial({ color: '#8f6239' }),
       wasser: new MeshBasicMaterial({ color: '#4fa8d6', transparent: true, opacity: 0.6, depthWrite: false }),
       geist: new MeshBasicMaterial({ color: '#bfe8ff', transparent: true, opacity: 0.35, depthWrite: false }),
       luft: new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, depthWrite: false }),
@@ -268,36 +287,13 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
   }, []);
   useEffect(
     () => () => {
-      for (const g of [box, stern, glockeGeo, geistGeo, ringGeo, schilder.geo]) g.dispose();
+      for (const g of [stern, glockeGeo, geistGeo, ringGeo, schilder.geo]) g.dispose();
       for (const m of Object.values(mats)) m.dispose();
       schilder.tex.dispose();
       schilder.mat.dispose();
     },
-    [box, stern, glockeGeo, geistGeo, ringGeo, schilder, mats],
+    [stern, glockeGeo, geistGeo, ringGeo, schilder, mats],
   );
-
-  // Feste Bausteine: Körper, darüber eine helle Deckplatte, damit man die Trittflächen erkennt, dazu die Zierde.
-  const fest = useMemo(() => {
-    const teile: { p: [number, number, number]; s: [number, number, number]; c: Color }[] = [];
-    for (const b of BOXEN) {
-      const w = b.x1 - b.x0;
-      const d = b.z1 - b.z0;
-      const mitte: [number, number] = [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2];
-      teile.push({ p: [mitte[0], (b.y0 + b.y1) / 2 - 0.04, mitte[1]], s: [w, b.y1 - b.y0 - 0.08, d], c: new Color(b.farbe).multiplyScalar(0.82) });
-      teile.push({ p: [mitte[0], b.y1 - 0.04, mitte[1]], s: [w + 0.06, 0.08, d + 0.06], c: new Color(b.farbe).lerp(new Color('#ffffff'), 0.18) });
-    }
-    for (const [x, y, z, w, h, d, farbe] of ZIERDE) teile.push({ p: [x, y, z], s: [w, h, d], c: new Color(farbe) });
-    const mesh = new InstancedMesh(box, mats.bau, teile.length);
-    const m = new Matrix4();
-    teile.forEach((t, i) => {
-      m.makeScale(...t.s).setPosition(...t.p);
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, t.c);
-    });
-    mesh.computeBoundingSphere();
-    return mesh;
-  }, [box, mats]);
-  useEffect(() => () => void fest.dispose(), [fest]);
 
   useEffect(() => {
     apiRef.current = {
@@ -311,7 +307,8 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
   }, [apiRef]);
 
   const hilfe = useMemo(() => new Object3D(), []);
-  const farben = useMemo(() => ({ fest: new Color('#d9b77e'), warn: new Color('#e0684b') }), []);
+  const farben = useMemo(() => ({ fest: new Color('#ffffff'), warn: new Color('#ff8a6a') }), []);
+  const matrix = useMemo(() => ({ welt: new Matrix4(), teil: new Matrix4() }), []);
 
   useFrame(({ clock }) => {
     const jetzt = Date.now();
@@ -338,17 +335,34 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
         if (hit) {
           trefferBis.current = jetzt + TREFFER_PAUSE_MS;
           seq.current += 1;
+          effekte.funken([pos[0], pos[1] + 0.8, pos[2]], { staerke: 1, weg: [hit.dir[0], 0, hit.dir[1]] });
+          effekte.staub(pos, { staerke: 1, groesse: 0.16 });
+          ruettle('stoss');
           pushRef.current.push({ fromId: 'parcours', toId: 'ich', dir: hit.dir, strength: hit.strength, seq: seq.current });
         }
       }
       const r = laufSchritt(lauf.current, { pos, grounded: s.grounded, jetzt });
       lauf.current = r.lauf;
+      // Staub beim Landen nach einem richtigen Sprung.
+      if (s.grounded) {
+        if (flug.current > 5) effekte.staub(pos, { staerke: Math.min(1.6, flug.current / 9), groesse: 0.12 });
+        flug.current = 0;
+      } else flug.current = Math.max(flug.current, -s.vel[1]);
       for (const e of r.ereignisse) {
         if (e.art === 'start') {
           spur.current = [];
           besteSpur.current = spurLesen();
         }
-        if (e.art === 'ziel') laeutet.current = jetzt + 4000;
+        if (e.art === 'ziel') {
+          laeutet.current = jetzt + 4000;
+          for (const dz of [-2, 0, 2]) effekte.konfetti([GLOCKE[0], GLOCKE[1] + 2.5, GLOCKE[2] + dz], 60);
+          ruettle('jubel');
+        }
+        if (e.art === 'rast') {
+          const rast = RASTPLAETZE[e.index]!.pos;
+          effekte.konfetti([rast[0], rast[1] + 1.8, rast[2]], 30);
+          ruettle('tipp');
+        }
         onEreignis(e, spur.current);
       }
       if (lauf.current.phase === 'running') {
@@ -366,21 +380,28 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
     if (!nah) return;
 
     const t = clock.elapsedTime;
-    if (platten.current) {
-      PLATTEN.forEach((p, i) => {
-        const zustand = tileState(p, jetzt);
-        hilfe.position.set(p.center[0], p.center[1], p.center[2]);
-        if (zustand === 'warn') hilfe.position.x += Math.sin(t * 45 + i) * 0.03;
-        hilfe.rotation.set(0, 0, 0);
-        hilfe.scale.set(p.size[0], p.size[1], p.size[2]);
-        if (zustand === 'gone') hilfe.scale.set(0, 0, 0);
-        hilfe.updateMatrix();
-        platten.current!.setMatrixAt(i, hilfe.matrix);
-        platten.current!.setColorAt(i, zustand === 'warn' ? farben.warn : farben.fest);
-      });
-      platten.current.instanceMatrix.needsUpdate = true;
-      if (platten.current.instanceColor) platten.current.instanceColor.needsUpdate = true;
+    PLATTEN.forEach((p, i) => {
+      const zustand = tileState(p, jetzt);
+      const x = p.center[0] + (zustand === 'warn' ? Math.sin(t * 45 + i) * 0.03 : 0);
+      const [w, h, d] = zustand === 'gone' ? [0, 0, 0] : p.size;
+      const teil = fuell('platform-fortified', [x - w / 2, x + w / 2], [p.center[1] - h / 2, p.center[1] + h / 2], [p.center[2] - d / 2, p.center[2] + d / 2]);
+      placementMatrix(teil, matrix.welt);
+      for (const mesh of platten) {
+        mesh.setMatrixAt(i, matrix.teil.multiplyMatrices(matrix.welt, (mesh.userData.part as KenneyMeshPart).matrix));
+        mesh.setColorAt(i, zustand === 'warn' ? farben.warn : farben.fest);
+      }
+    });
+    for (const mesh of platten) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
+    WALZEN.forEach((w, i) => {
+      const g = walzen.current[i];
+      if (!g) return;
+      const z = walzeZ(w, jetzt);
+      g.position.z = z;
+      g.rotation.x = (z - w.vonZ) / w.radius;
+    });
     if (mutscheln.current) {
       MUTSCHELN.forEach((m, i) => {
         hilfe.position.set(m.pos[0], m.pos[1] + Math.sin(t * 2 + i) * 0.08, m.pos[2]);
@@ -424,16 +445,12 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
 
   return (
     <group ref={wurzel}>
-      <primitive object={fest} />
+      <KenneyMerged placements={TEILE} cellSize={64} />
+      <EffektSchicht vorrat={effekte} />
       <group ref={beweglich}>
-      <instancedMesh
-        ref={(m) => {
-          platten.current = m;
-          setzeNutzung(m);
-        }}
-        args={[box, mats.bau, PLATTEN.length]}
-        frustumCulled={false}
-      />
+      {platten.map((m) => (
+        <primitive key={m.uuid} object={m} />
+      ))}
       <instancedMesh
         ref={(m) => {
           mutscheln.current = m;
@@ -443,17 +460,29 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
         frustumCulled={false}
       />
       {PLATTFORMEN.map((p, i) => (
-        <mesh key={p.id} ref={(m) => void (karren.current[i] = m)} geometry={box} material={mats.karren} scale={[p.size[0], p.size[1], p.size[2]]} />
+        <group key={p.id} ref={(m) => void (karren.current[i] = m)}>
+          <KenneyParts placements={KARREN[i]!} />
+        </group>
       ))}
       {DREHBALKEN.map((sw, i) => (
         <group key={sw.id} position={[sw.x, sw.bottom + sw.height / 2, sw.z]}>
+          <KenneyParts placements={NABE} />
           <group ref={(g) => void (balken.current[i] = g)}>
-            <mesh geometry={box} material={mats.arm} scale={[sw.length, sw.height * 0.8, sw.thickness]} />
+            <KenneyParts placements={BALKEN[i]!} />
           </group>
         </group>
       ))}
       {KLOPFER.map((p, i) => (
-        <mesh key={p.id} ref={(m) => void (klopfer.current[i] = m)} geometry={box} material={mats.klopfer} position={[p.x, p.y, p.z0]} scale={[p.half[0] * 2, p.half[1] * 2, p.half[2] * 2]} />
+        <group key={p.id} ref={(m) => void (klopfer.current[i] = m)} position={[p.x, p.y, p.z0]}>
+          <KenneyParts placements={KLOPFER_TEILE[i]!} />
+        </group>
+      ))}
+      {WALZEN.map((w, i) => (
+        <group key={w.id} ref={(g) => void (walzen.current[i] = g)} position={[WALZEN_X, H + w.radius, w.vonZ]}>
+          <group rotation={[0, 0, Math.PI / 2]}>
+            <KenneyParts placements={WALZE} />
+          </group>
+        </group>
       ))}
       <group ref={glocke} position={[GLOCKE[0], GLOCKE[1] + 2.15, GLOCKE[2]]}>
         <mesh geometry={glockeGeo} material={mats.gold} position={[0, -0.55, 0]} />

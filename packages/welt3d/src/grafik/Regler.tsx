@@ -70,7 +70,8 @@ export function GrafikRegler() {
       if (!m) return;
       for (const material of Array.isArray(m) ? m : [m])
         for (const tex of texturenVon(material))
-          if (tex.image && MIT_MIPMAPS.has(tex.minFilter) && tex.anisotropy !== aniso) {
+          // Gerenderte Texturen (Spiegelungen) nie neu hochladen: ohne Bilddaten bricht das Zeichnen ab.
+          if (tex.image && !tex.isRenderTargetTexture && !(tex as { isCubeTexture?: boolean }).isCubeTexture && MIT_MIPMAPS.has(tex.minFilter) && tex.anisotropy !== aniso) {
             tex.anisotropy = aniso;
             tex.needsUpdate = true;
           }

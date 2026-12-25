@@ -120,7 +120,8 @@ describe('Funde, Basteln, Ziel', () => {
     // Dazu die Kiste (3.C): 8 Planken.
     // Dazu Eimer, Kerzenblock und Schild (3.W2).
     // Dazu 15 Stücke Ausrüstung, Pfeile und Beerengebäck des Überlebensmodus (#2230).
-    expect(RECIPES.length).toBe(38 + 17);
+    // Dazu 2 Öfen und 7 Rezepte der Werkbankstufen (#1802).
+    expect(RECIPES.length).toBe(38 + 17 + 9);
   });
 
   it('Setzen braucht einen Fund im Beutel', () => {
@@ -152,7 +153,7 @@ describe('Funde, Basteln, Ziel', () => {
     const s = collectDrops(createKreislaufState(), [{ item: 'holz', count: 4 }]);
     expect(parseKreislauf(serializeKreislauf(s)).beutel.holz).toBe(4);
     expect(parseKreislauf('{kaputt').beutel).toEqual({});
-    expect(parseKreislauf('{"v":1,"beutel":{"holz":-3,"x":9,"stein":"a"}}').beutel).toEqual({});
+    expect(parseKreislauf('{"v":1,"beutel":{"holz":-3,"X 9":9,"stein":"a"}}').beutel).toEqual({});
   });
 
   it('Kreislauf ist an, außer ?kreislauf=0 oder gespeichert 0', () => {

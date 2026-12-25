@@ -4,6 +4,7 @@ import { AUSSICHT, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT, schluchtX } from '.
 import { TEEHAUS } from './biome/bambusberge';
 import { LAGER_REGEN, TIGERLICHTUNG } from './biome/regenwald';
 import { GOLFPARK } from './golf/sperre';
+import { RUEBENACKER } from './ruebenacker/sperre';
 import { FARNSCHLUCHT, FLUSS, REGENBRUECKEN, URWALDWEGE, farnX, flussX } from './regenwald';
 import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
 import { LAGEN, rectWelt, toWelt, type Lage } from './lage';
@@ -12,6 +13,7 @@ import { LANDSCHAFTEN } from './landschaften';
 import { nebenweltAn, type NebenTor, type Nebenwelt, type NebenweltId } from './nebenwelt/index';
 import { ORTE } from './orte';
 import { LANDSCHAFTSZIELE, landzielAnkunft } from './reiseziele';
+import { ACKER_ANKUNFT } from './ruebenacker/huegel';
 import { TURM_START } from './turm/platz';
 import type { Welt } from './welt';
 import { STADT_R } from './spec';
@@ -252,7 +254,7 @@ export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] =
     id: 'umland',
     titel: 'Rund um die Stadt',
     kurz: 'Umland',
-    hinweis: 'Grau: Stadt, hellgrün darüber: Minigolf-Park. Die Landschaften haben die Farben ihrer Knöpfe. Quadrat: Tor, Stern: deine Party.',
+    hinweis: 'Grau: Stadt, hellgrün darüber: Minigolf-Park, braun im Südosten: Königsgarten. Die Landschaften haben die Farben ihrer Knöpfe. Quadrat: Tor, Stern: deine Party.',
     grenzen: UMLAND_GRENZEN,
     gebiete: [
       ...LANDSCHAFTEN.flatMap((l) => {
@@ -261,6 +263,7 @@ export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] =
       }),
       { x0: -STADT_R, z0: -STADT_R, x1: STADT_R, z1: STADT_R, color: '#6f6a62', name: 'Stadt' },
       { x0: GOLFPARK.x0, z0: GOLFPARK.z0, x1: GOLFPARK.x1, z1: GOLFPARK.z1, color: '#7ccf8e', name: 'Minigolf-Park' },
+      { x0: RUEBENACKER.x0, z0: RUEBENACKER.z0, x1: RUEBENACKER.x1, z1: RUEBENACKER.z1, color: '#c99a5b', name: 'Königsgarten' },
     ],
     orte: tore.map((t) => ({ id: `tor-${t.welt}`, kind: 'goal' as const, x: t.x, z: t.z })),
   };
@@ -315,11 +318,12 @@ export function karteBauen(eigen: readonly [number, number], andere: readonly (r
 }
 
 /**
- * Ankunft aus einem Link (`#/welt/mutschelbach?ziel=…`): `turmplatz` oder `reise-<Kennung>` mit der Kennung eines Stadtteils,
+ * Ankunft aus einem Link (`#/welt/mutschelbach?ziel=…`): `turmplatz`, `ruebenacker` oder `reise-<Kennung>` mit der Kennung eines Stadtteils,
  * einer Landschaft oder eines Tors. `null` bei allem anderen; dann gelten die übrigen Ankunftsorte der Bühne.
  */
 export function linkAnkunft(welt: Welt, ziel: string): { x: number; z: number; yaw: number } | null {
   if (ziel === 'turmplatz') return { x: TURM_START.x, z: TURM_START.z, yaw: TURM_START.yaw };
+  if (ziel === 'ruebenacker') return { ...ACKER_ANKUNFT };
   if (!ziel.startsWith('reise-')) return null;
   const id = ziel.slice('reise-'.length);
   return schnellreiseZiel(id) ?? landzielAnkunft(welt, id);
