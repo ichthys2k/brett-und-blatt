@@ -9,7 +9,13 @@ import { FZ_CARD, FZ_EYE, FZ_LANTERN, FZ_REACH, FZ_TOUCH, distance, sightClear, 
 export const center = (b: FzBox): Vec3 => [b.x, b.y + b.h / 2, b.z];
 
 export function staticColliders(map: FzMap): WorldStaticColliderSpec[] {
-  return map.solids.map((b, i) => ({ kind: 'cuboid', id: `s${i}`, position: center(b), half: [b.w / 2, b.h / 2, b.d / 2] }));
+  return [...map.solids, ...(map.barriers ?? [])].map((b, i) => ({
+    kind: 'cuboid',
+    id: `s${i}`,
+    position: center(b),
+    half: [b.w / 2, b.h / 2, b.d / 2],
+    ...(b.wall ? { wall: b.wall } : {}),
+  }));
 }
 
 /** Waagerechte Richtung von der Wand hinter der Leiter weg (zur nächstliegenden Kastenfläche hin gerechnet). */
@@ -27,22 +33,26 @@ export function ladderNormal(map: FzMap, ladder: FzBox): Vec3 {
 }
 
 export function sensors(map: FzMap): WorldSensorSpec[] {
-  return (map.ladders ?? []).map((b, i) => ({ id: `leiter-${i}`, kind: 'ladder', position: center(b), half: [b.w / 2, b.h / 2, b.d / 2], normal: ladderNormal(map, b) }));
+  return (map.ladders ?? []).map((b, i) => ({ id: `leiter-${i}`, kind: 'ladder', position: center(b), half: [b.w / 2, b.h / 2, b.d / 2], normal: b.n ?? ladderNormal(map, b) }));
 }
 
 export interface GateMover {
   id: string;
   box: FzBox;
+  lift?: boolean;
 }
 
 /** Alles, was auf- und zugeht: Türen der Karte und das Ausgangstor. */
-export const movers = (map: FzMap): GateMover[] => [...(map.doors ?? []).map((d) => ({ id: d.id, box: d.box })), { id: 'ausgang', box: map.exit.gate }];
+export const movers = (map: FzMap): GateMover[] => [
+  ...(map.doors ?? []).map((d) => ({ id: d.id, box: d.box, ...(d.lift ? { lift: true } : {}) })),
+  { id: 'ausgang', box: map.exit.gate, ...(map.exit.lift ? { lift: true } : {}) },
+];
 
-/** Jedes Tor fährt nach unten; sein Schalter wird aus dem Stand des Servers (bzw. dem Zeittakt) gedrückt und gelöst. */
+/** Jedes Tor fährt nach unten (Fallgatter nach oben); sein Schalter wird aus dem Stand des Servers (bzw. dem Zeittakt) gedrückt und gelöst. */
 export function mechanismSpec(map: FzMap): MechanismSpec {
   return {
     switches: movers(map).map((m) => ({ id: m.id, pos: [m.box.x, 0, m.box.z], half: [0, 0, 0], mode: 'hold', holdSec: 0 })),
-    movers: movers(map).map((m) => ({ id: m.id, kind: 'door', size: [m.box.w, m.box.h, m.box.d], closed: center(m.box), open: [m.box.x, m.box.y - m.box.h / 2 - 0.05, m.box.z], moveSec: 0.45, switches: [m.id] })),
+    movers: movers(map).map((m) => ({ id: m.id, kind: 'door', size: [m.box.w, m.box.h, m.box.d], closed: center(m.box), open: [m.box.x, m.lift ? m.box.y + m.box.h * 1.4 : m.box.y - m.box.h / 2 - 0.05, m.box.z], moveSec: 0.45, switches: [m.id] })),
   };
 }
 
@@ -110,3 +120,34 @@ export function usable(map: FzMap, view: FzView, me: Vec3, boxes: readonly FzBox
   const seal = map.seals.find((s) => !view.seals.includes(s.id) && near(s.pos, FZ_REACH));
   return seal ? { act: 'seal', seal: seal.id } : null;
 }
+
+/**
+ * Wie weit die Kamera von `from` aus Richtung `to` darf, ohne in einer Wand zu stecken: Anteil der Strecke (0..1) bis
+ * zum ersten Kasten, der nicht schon um `from` liegt.
+ */
+export function clearFraction(from: Vec3, to: Vec3, boxes: readonly FzBox[], pad = 0.12): number {
+  let best = 1;
+  for (const b of boxes) {
+    const lo = [b.x - b.w / 2 - pad, b.y - pad, b.z - b.d / 2 - pad];
+    const hi = [b.x + b.w / 2 + pad, b.y + b.h + pad, b.z + b.d / 2 + pad];
+    let t0 = 0;
+    let t1 = 1;
+    for (let k = 0; k < 3 && t0 <= t1; k += 1) {
+      const d = to[k]! - from[k]!;
+      if (Math.abs(d) < 1e-9) {
+        if (from[k]! < lo[k]! || from[k]! > hi[k]!) t1 = -1;
+        continue;
+      }
+      const p = (lo[k]! - from[k]!) / d;
+      const q = (hi[k]! - from[k]!) / d;
+      t0 = Math.max(t0, Math.min(p, q));
+      t1 = Math.min(t1, Math.max(p, q));
+    }
+    if (t0 <= t1 && t0 > 0 && t0 < best) best = t0;
+  }
+  return best;
+}
+
+/** Steht der Fußpunkt in einem Kriechgang (oder kurz davor)? */
+export const inCrawl = (map: FzMap, p: Vec3): boolean =>
+  (map.crawls ?? []).some((b) => Math.abs(p[0] - b.x) <= b.w / 2 && Math.abs(p[2] - b.z) <= b.d / 2 && Math.abs(p[1] - b.y) < 0.6);

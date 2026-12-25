@@ -2532,6 +2532,10 @@
     "FzView": {
       "type": "object",
       "properties": {
+        "map": {
+          "type": "string",
+          "description": "Kennung der Karte (`mapById`)."
+        },
         "phase": {
           "$ref": "#/definitions/FzPhase"
         },
@@ -2601,6 +2605,13 @@
             "cardAt": {
               "type": "number"
             },
+            "allies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Nur Verwandler: die anderen Verwandler."
+            },
             "lantern": {
               "type": "object",
               "properties": {
@@ -2669,6 +2680,29 @@
         "gateOpen": {
           "type": "boolean"
         },
+        "winches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "held": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "held"
+            ]
+          },
+          "description": "Winden der Karte; `held` erst, wenn alle Siegel da sind."
+        },
+        "winchLatches": {
+          "type": "boolean",
+          "description": "Wenige leben noch: Eine einmal besetzte Winde rastet ein."
+        },
         "doors": {
           "type": "array",
           "items": {
@@ -2681,6 +2715,7 @@
         }
       },
       "required": [
+        "map",
         "phase",
         "round",
         "until",
@@ -2693,6 +2728,8 @@
         "lanterns",
         "seals",
         "gateOpen",
+        "winches",
+        "winchLatches",
         "doors"
       ],
       "description": "Die Sicht eines Mitglieds. Alles außer `you` und `revealed` ist für alle gleich."

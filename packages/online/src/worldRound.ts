@@ -5,11 +5,11 @@
 import {
   FZ_MIN_PLAYERS,
   FZ_TEST_MIN_PLAYERS,
-  TEST_MAP,
   act,
   applyPose,
   createState,
   forgetPoseTimes,
+  mapById,
   nextDeadline,
   removePlayer,
   setRunning,
@@ -38,6 +38,7 @@ const BLOCKED: ReadonlySet<ClientMessage['type']> = new Set([
 export interface FigurSnapshot {
   state: FzState;
   entered: string[];
+  map: string;
 }
 
 /** Was der Raum dazu beisteuert. */
@@ -52,18 +53,20 @@ export class FigurRound {
   private state: FzState;
   private entered = new Set<string>();
   private poseAt = new Map<string, number>();
-  private readonly map: FzMap = TEST_MAP;
+  private readonly map: FzMap;
 
   constructor(
     private host: FigurHost,
     seed: string,
     private testMode = false,
+    mapId = 'burg',
   ) {
+    this.map = mapById(mapId);
     this.state = createState(seed);
   }
 
   static restore(snapshot: FigurSnapshot, host: FigurHost, testMode = false): FigurRound {
-    const round = new FigurRound(host, '', testMode);
+    const round = new FigurRound(host, '', testMode, snapshot.map);
     round.state = structuredClone(snapshot.state);
     forgetPoseTimes(round.state);
     round.entered = new Set(snapshot.entered);
@@ -71,7 +74,7 @@ export class FigurRound {
   }
 
   snapshot(): FigurSnapshot {
-    return { state: structuredClone(this.state), entered: [...this.entered] };
+    return { state: structuredClone(this.state), entered: [...this.entered], map: this.map.id };
   }
 
   nextDeadline(): number | null {

@@ -26,6 +26,10 @@ export const FZ_LANTERN = { range: 14, cooldownMs: 25_000 } as const;
 export const FZ_REACH = 2.2;
 export const FZ_WITNESS_RANGE = 30;
 export const FZ_EYE = 1.5;
+/** So lange bleibt das Tor offen, nachdem eine Winde losgelassen wurde. */
+export const FZ_GATE_HOLD_MS = 8_000;
+/** Leben höchstens so viele, rastet jede besetzte Winde ein (kleine Gruppen). */
+export const FZ_LATCH_UP_TO = 3;
 const BODY = 1;
 /** Nachsicht für Laufzeit: Die Posen hinken dem Bild etwas hinterher. */
 const SLACK = 0.4;
@@ -62,11 +66,14 @@ export interface FzState {
   drought: Record<string, number>;
   lanterns: { holder: string | null; pos: Vec3 | null; readyAt: number }[];
   seals: string[];
+  /** Eingerastete Winden und bis wann das Tor durch die Winden offen ist (0: zu). */
+  latched: string[];
+  gateUntil: number;
   ending: { winner: FzWinner; reason: FzReason; revealAt: number; revealed: boolean } | null;
 }
 
 export function createState(seed: string): FzState {
-  return { rng: Rng.fromSeed(seed, 'figurenzauber').state, running: false, phase: 'waiting', round: 0, until: null, players: {}, drought: {}, lanterns: [], seals: [], ending: null };
+  return { rng: Rng.fromSeed(seed, 'figurenzauber').state, running: false, phase: 'waiting', round: 0, until: null, players: {}, drought: {}, lanterns: [], seals: [], latched: [], gateUntil: 0, ending: null };
 }
 
 const own = <T>(record: Record<string, T>, key: string): T | undefined => (Object.hasOwn(record, key) ? record[key] : undefined);
@@ -90,12 +97,38 @@ export function openDoors(state: FzState, map: FzMap, now: number): string[] {
     .map((d) => d.id);
 }
 
-export const gateOpen = (state: FzState, map: FzMap): boolean => state.phase !== 'waiting' && map.seals.every((s) => state.seals.includes(s.id));
+const allSealed = (state: FzState, map: FzMap): boolean => state.phase !== 'waiting' && map.seals.every((s) => state.seals.includes(s.id));
+
+export const gateOpen = (state: FzState, map: FzMap, now: number): boolean => allSealed(state, map) && (!map.winches?.length || now < state.gateUntil);
+
+/** Zählt nur die Lebenden – das ist öffentlich und verrät keine Rolle. */
+const latches = (state: FzState): boolean => Object.values(state.players).filter((p) => p.state === 'alive').length <= FZ_LATCH_UP_TO;
+
+/** Jede lebende Figur zählt, auch ein Verwandler: Eine Platte, die nicht reagiert, würde die Rolle verraten. */
+function manned(state: FzState, spot: { pos: Vec3; radius: number }): boolean {
+  return Object.values(state.players).some(
+    (p) => p.state === 'alive' && Math.hypot(p.pos[0] - spot.pos[0], p.pos[2] - spot.pos[2]) <= spot.radius && Math.abs(p.pos[1] - spot.pos[1]) <= 1,
+  );
+}
+
+const winchHeld = (state: FzState, winch: { id: string; pos: Vec3; radius: number }): boolean => state.latched.includes(winch.id) || manned(state, winch);
+
+/** Nach jeder Änderung an Figuren oder Siegeln: Winden einrasten und das Tor offen halten. */
+function updateWinches(state: FzState, map: FzMap, now: number): void {
+  const winches = map.winches ?? [];
+  if (state.phase !== 'play' || !winches.length || !allSealed(state, map)) return;
+  if (latches(state)) for (const w of winches) if (!state.latched.includes(w.id) && manned(state, w)) state.latched.push(w.id);
+  if (winches.every((w) => winchHeld(state, w))) state.gateUntil = now + FZ_GATE_HOLD_MS;
+}
+
+/** Alles Bewegliche der Karte als Kennung: Ändert sie sich, brauchen alle eine neue Sicht. */
+const mechanics = (state: FzState, map: FzMap, now: number): string =>
+  [openDoors(state, map, now), gateOpen(state, map, now), allSealed(state, map) ? (map.winches ?? []).map((w) => winchHeld(state, w)) : []].join('|');
 
 /** Alles, was gerade die Sicht versperrt. */
 function walls(state: FzState, map: FzMap, now: number): FzBox[] {
   const open = openDoors(state, map, now);
-  return [...map.solids, ...(map.doors ?? []).filter((d) => !open.includes(d.id)).map((d) => d.box), ...(gateOpen(state, map) ? [] : [map.exit.gate])];
+  return [...map.solids, ...(map.doors ?? []).filter((d) => !open.includes(d.id)).map((d) => d.box), ...(gateOpen(state, map, now) ? [] : [map.exit.gate])];
 }
 
 const eye = (p: Vec3): Vec3 => [p[0], p[1] + FZ_EYE, p[2]];
@@ -133,6 +166,8 @@ function startRound(state: FzState, map: FzMap, present: readonly string[], now:
   });
   state.lanterns = keepers.map((id) => ({ holder: id, pos: null, readyAt: 0 }));
   state.seals = [];
+  state.latched = [];
+  state.gateUntil = 0;
   state.ending = null;
   state.rng = rng.state;
   state.round += 1;
@@ -146,6 +181,8 @@ function toWaiting(state: FzState): void {
   state.players = {};
   state.lanterns = [];
   state.seals = [];
+  state.latched = [];
+  state.gateUntil = 0;
   state.ending = null;
 }
 
@@ -202,9 +239,16 @@ export function tick(state: FzState, map: FzMap, present: readonly string[], now
     }
   }
   if (changed) checkEnd(state, now);
+  if (state.phase === 'play') {
+    const expired = state.gateUntil > 0 && now >= state.gateUntil;
+    if (expired) state.gateUntil = 0;
+    const was = state.gateUntil > 0;
+    updateWinches(state, map, now);
+    if (expired || was !== state.gateUntil > 0) changed = true;
+  }
   if (state.phase === 'head' && now >= state.until!) {
     state.phase = 'play';
-    state.until = state.until! + FZ_PLAY_MS;
+    state.until = state.until! + (map.playMs ?? FZ_PLAY_MS);
     changed = true;
   }
   if (state.phase === 'play' && now >= state.until!) {
@@ -232,6 +276,7 @@ export function tick(state: FzState, map: FzMap, present: readonly string[], now
 export function nextDeadline(state: FzState): number | null {
   if (state.phase === 'waiting') return null;
   const times = [state.until!];
+  if (state.phase === 'play' && state.gateUntil > 0) times.push(state.gateUntil);
   if (state.ending && !state.ending.revealed) times.push(state.ending.revealAt);
   if (living(state)) for (const p of Object.values(state.players)) if (p.state === 'alive' && p.absentSince !== null) times.push(p.absentSince + FZ_AWAY_MS);
   return Math.min(...times);
@@ -265,12 +310,13 @@ export function applyPose(state: FzState, map: FzMap, id: string, round: number,
   const have = { h: 0, up: 0, down: 0 };
   for (const k of ['h', 'up', 'down'] as const) have[k] = Math.min(SPEED[k] * CREDIT_S + 1, p.credit[k] + dt * SPEED[k]);
   if (need.h > have.h || need.up > have.up || need.down > have.down) return { relay: false, correct: p.pos };
-  const before = openDoors(state, map, now).join();
+  const before = mechanics(state, map, now);
   p.credit = { h: have.h - need.h, up: have.up - need.up, down: have.down - need.down };
   p.poseAt = now;
   p.pos = [...pos];
   p.yaw = yaw;
-  return { relay: true, doors: before !== openDoors(state, map, now).join() };
+  updateWinches(state, map, now);
+  return { relay: true, doors: before !== mechanics(state, map, now) };
 }
 
 export interface ActOutcome {
@@ -339,10 +385,11 @@ export function act(state: FzState, map: FzMap, id: string, action: FzAction, no
     if (distance(p.pos, seal.pos) > FZ_REACH + SLACK) return fail('range');
     if (!sees(p.pos, seal.pos, boxes)) return fail('sight');
     state.seals.push(seal.id);
+    updateWinches(state, map, now);
     return {};
   }
   if (action.act === 'escape') {
-    if (!gateOpen(state, map)) return fail('closed');
+    if (!gateOpen(state, map, now)) return fail('closed');
     if (distance(p.pos, map.exit.pos) > map.exit.radius + SLACK) return fail('range');
     if (!sees(p.pos, map.exit.pos, boxes)) return fail('sight');
     finish(state, 'gaeste', 'escaped', now);
@@ -363,6 +410,7 @@ export function viewFor(state: FzState, map: FzMap, id: string, present: number,
   }
   const lantern = state.lanterns.find((l) => l.holder === id);
   return {
+    map: map.id,
     phase: state.phase,
     round: state.round,
     until: state.until,
@@ -384,7 +432,9 @@ export function viewFor(state: FzState, map: FzMap, id: string, present: number,
     revealed,
     lanterns: state.lanterns.flatMap((l, i) => (l.pos ? [{ id: i, pos: l.pos }] : [])),
     seals: [...state.seals],
-    gateOpen: gateOpen(state, map),
+    gateOpen: gateOpen(state, map, now),
+    winches: (map.winches ?? []).map((w) => ({ id: w.id, held: allSealed(state, map) && winchHeld(state, w) })),
+    winchLatches: state.phase !== 'waiting' && latches(state),
     doors: openDoors(state, map, now),
     ...(state.ending
       ? {

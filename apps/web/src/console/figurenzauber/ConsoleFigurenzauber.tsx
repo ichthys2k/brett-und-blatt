@@ -8,7 +8,7 @@ import { Crosshair, EventFeed, GoalChip } from '@brett-und-blatt/hud';
 import { legendEntries } from '@brett-und-blatt/hud/light';
 import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
 import { KnsButton, KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
-import type { FzView } from '@brett-und-blatt/world-figurenzauber';
+import { mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { useFigure } from '../../lib/figureStore';
@@ -260,6 +260,7 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
   ];
 
   const targetId = aim.touch ?? aim.card ?? aim.lantern;
+  const sealCount = view ? mapById(view.map).seals.length : 0;
   const goal = !view
     ? { title: 'Verbinde …', note: undefined }
     : phase === 'waiting'
@@ -277,9 +278,19 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
                     ? `Laterne ${lanternReady ? 'bereit' : clock(view.you.lantern.readyAt - now)}`
                     : view.gateOpen
                       ? 'Das Tor ist offen.'
-                      : 'Sammelt die Siegel.',
+                      : view.seals.length < sealCount
+                        ? 'Sammelt die Siegel.'
+                        : view.winchLatches
+                          ? 'Besetzt beide Winden, sie rasten ein.'
+                          : 'Haltet beide Winden gleichzeitig!',
         };
-  const sealLine = view && phase !== 'waiting' ? [{ label: 'Siegel', have: view.seals.length, need: 3 }] : [];
+  const sealLine =
+    view && phase !== 'waiting'
+      ? [
+          { label: 'Siegel', have: view.seals.length, need: sealCount },
+          ...(view.seals.length === sealCount && view.winches.length ? [{ label: 'Winden', have: view.winches.filter((w) => w.held).length, need: view.winches.length }] : []),
+        ]
+      : [];
 
   return (
     <ConsoleFrame tab={null}>

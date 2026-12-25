@@ -5,7 +5,7 @@ export const ROLE_NAME: Record<FzRole, string> = { verwandler: 'Verwandler', wae
 export const ROLE_TEXT: Record<FzRole, string> = {
   verwandler: 'Verzaubere unbemerkt alle anderen in Holzfiguren: durch Berühren oder mit einer geworfenen Karte.',
   waechter: 'Du trägst die Laterne. Leuchte den Verwandler an, um ihn zu enttarnen. Triffst du jemand anderen, wirst du selbst zur Holzfigur.',
-  gast: 'Sammelt die drei Siegel, öffnet das Tor und entkommt. Liegt eine Laterne, darfst du sie aufheben.',
+  gast: 'Sammelt alle Siegel. Dann haltet beide Winden besetzt und entkommt durchs Tor. Liegt eine Laterne, darfst du sie aufheben.',
 };
 
 export const REJECT_TEXT: Record<FzReject, string> = {

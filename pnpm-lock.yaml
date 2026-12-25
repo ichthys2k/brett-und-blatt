@@ -2362,6 +2362,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../engine
+      '@brett-und-blatt/kenney3d':
+        specifier: workspace:*
+        version: link:../../kenney3d
 
   packages/worlds/gipfelhuepfer:
     dependencies:

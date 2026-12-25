@@ -24,7 +24,7 @@ function setup(n: number, seed = 'saat', enter = true) {
     close: () => {},
   };
   room = new Room(code, deps, false);
-  room.makeFigurenzauber();
+  room.makeFigurenzauber('testkarte');
   const send = (c: string, message: ClientMessage) => room.receive(c, JSON.stringify(message));
   const join = (c: string) => {
     room.connect(c);

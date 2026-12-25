@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   FZ_HEAD_MS,
   FZ_PLAY_MS,
+  FZ_GATE_HOLD_MS,
+  BURG_LICHTENSTEIN,
   TEST_MAP,
   act,
   applyPose,
@@ -179,5 +181,63 @@ describe('Aktionen', () => {
   it('nimmt nur bekannte Aktionen an', () => {
     expect(cleanAction({ act: 'touch', target: 'm2', extra: 'x' })).toEqual({ act: 'touch', target: 'm2' });
     for (const bad of [null, { act: 'touch' }, { act: 'chat' }, { act: 'guess', targets: ['Hallo du'] }]) expect(cleanAction(bad)).toBeNull();
+  });
+});
+
+describe('Ausgangstor mit Winden (Burg)', () => {
+  const map = BURG_LICHTENSTEIN;
+  const [west, ost] = map.winches!;
+
+  function sealed(n: number) {
+    const state = createState('winde');
+    setRunning(state, true);
+    tick(state, map, ids(n), 1000, 2);
+    const now = 1000 + FZ_HEAD_MS;
+    tick(state, map, ids(n), now, 2);
+    state.seals = map.seals.map((s) => s.id);
+    const all = ids(n);
+    /** Stellt jemanden um und meldet die Pose, wie es der Client täte. */
+    const stand = (id: string, pos: Vec3, at: number) => {
+      state.players[id]!.pos = [...pos];
+      state.players[id]!.poseAt = 0;
+      applyPose(state, map, id, state.round, pos, 0, at);
+    };
+    const open = (at: number) => viewFor(state, map, all[0]!, n, 2, at).gateOpen;
+    return { state, now, stand, open, all };
+  }
+
+  it('ab vier Lebenden: nur beide Winden zugleich öffnen, danach kurz nachlaufend', () => {
+    const g = sealed(5);
+    g.stand('m1', west!.pos, g.now);
+    expect(g.open(g.now)).toBe(false);
+    g.stand('m1', [0, 0, 0], g.now + 100);
+    g.stand('m2', ost!.pos, g.now + 200);
+    expect(g.open(g.now + 200)).toBe(false);
+    g.stand('m1', west!.pos, g.now + 300);
+    expect(g.open(g.now + 300)).toBe(true);
+    g.stand('m1', [0, 0, 0], g.now + 400);
+    g.stand('m2', [3, 0, 0], g.now + 500);
+    expect(g.open(g.now + 500)).toBe(true);
+    const later = g.now + 300 + FZ_GATE_HOLD_MS + 500;
+    tick(g.state, map, g.all, later, 2);
+    expect(g.open(later)).toBe(false);
+    expect(viewFor(g.state, map, 'm1', 5, 2, later).winchLatches).toBe(false);
+  });
+
+  it('zu zweit rastet die erste Winde ein, eine Person schafft beide nacheinander', () => {
+    const g = sealed(2);
+    g.stand('m1', west!.pos, g.now);
+    g.stand('m1', ost!.pos, g.now + 5000);
+    expect(g.open(g.now + 5000)).toBe(true);
+    expect(viewFor(g.state, map, 'm1', 2, 2, g.now + 5000).winches.map((w) => w.held)).toEqual([true, true]);
+  });
+
+  it('ohne alle Siegel tut sich an den Winden nichts', () => {
+    const g = sealed(2);
+    g.state.seals = [];
+    g.stand('m1', west!.pos, g.now);
+    g.stand('m2', ost!.pos, g.now + 100);
+    expect(g.open(g.now + 100)).toBe(false);
+    expect(viewFor(g.state, map, 'm1', 2, 2, g.now + 100).winches.every((w) => !w.held)).toBe(true);
   });
 });

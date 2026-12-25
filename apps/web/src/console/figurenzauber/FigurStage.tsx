@@ -17,21 +17,23 @@ import {
   type AvatarPoseRefState,
   type WorldCameraTarget,
 } from '@brett-und-blatt/welt3d';
-import { TEST_MAP, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
+import { distance, mapById, type FzBox, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Group, Mesh } from 'three';
+import { sound } from '../../lib/sound';
 import type { RoomConnection } from '../../lib/online';
 import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
 import { approachAngle, resolveRemoteFigureSpec } from '../spielwiese/PlaygroundStage';
+import { BurgKarte, Gatter } from './BurgKarte';
 import { HolzFigur, Laterne, Name, Siegel, TestKarte, Wirkungen, type LiveEffect } from './FigurProps';
 import { FIGUR_HUD } from './hud';
-import { mechanismSpec, movers, openNow, pickTarget, sensors, staticColliders, syncMechanism, usable, walls, type Use } from './logic';
+import { clearFraction, inCrawl, mechanismSpec, movers, openNow, pickTarget, sensors, staticColliders, syncMechanism, usable, walls, type Use } from './logic';
 
-const MAP = TEST_MAP;
 /** Schwebetempo der Geister (m/s). */
 const GHOST_SPEED = 7;
-const CAMERA = { thirdMinDistance: 0.6, thirdCollisionMargin: 0.25 };
+/** Kamera: nah genug für Gänge; die Höhe des Blickpunkts sinkt beim Ducken. */
+const CAMERA = { thirdMinDistance: 0.6, thirdHeight: 1.45 };
 
 /** Was gerade ginge (nur Anzeige und Zielwahl; der Server entscheidet). */
 export interface FigurAim {
@@ -87,7 +89,41 @@ function remoteOf(map: Map<string, Remote>, id: string, pos: Vec3, yaw = 0): Rem
 
 const ghostly = (view: FzView | null): boolean => !!view && view.phase !== 'waiting' && view.you.state !== 'alive';
 
+/**
+ * Zieht die Kamera vor die erste Wand zwischen Kopf und Kamera (läuft nach dem Kamera-Rig). Eigene Rechnung gegen die
+ * Kästen der Karte statt Strahlen gegen die Netze, und auch beim weichen Nachziehen nie dahinter.
+ */
+function CameraGuard({ targetRef, boxesRef, physicsRef, off }: { targetRef: RefObject<WorldCameraTarget>; boxesRef: RefObject<readonly FzBox[]>; physicsRef: RefObject<CharacterMotionState | null>; off: boolean }) {
+  useFrame(({ camera }) => {
+    const low = physicsRef.current?.crouch?.ducking === true;
+    CAMERA.thirdHeight = low ? 0.7 : 1.45;
+    if (off) return;
+    const [x, y, z] = targetRef.current.pos;
+    const boxes = boxesRef.current;
+    const head: Vec3 = [x, y + (low ? 0.65 : 1.5), z];
+    // Im Kriechgang flach hinterher: Von schräg oben stünde sofort die Decke im Weg.
+    const want: Vec3 = [camera.position.x, low ? head[1] + 0.15 : camera.position.y, camera.position.z];
+    const toward = (to: Vec3, f: number): Vec3 => [head[0] + (to[0] - head[0]) * f, head[1] + (to[1] - head[1]) * f, head[2] + (to[2] - head[2]) * f];
+    const f = clearFraction(head, want, boxes);
+    if (f >= 1 && !low) return;
+    let pos = toward(want, Math.max(0.05, Math.min(1, f)));
+    const dist = distance(head, pos);
+    // Wand im Rücken: höher gehen und von oben schauen, statt in den Hinterkopf zu kriechen.
+    if (!low && dist < 2.6) {
+      const up: Vec3 = [pos[0], pos[1] + (2.6 - dist) * 0.9, pos[2]];
+      pos = toward(up, clearFraction(head, up, boxes));
+    }
+    camera.position.set(...pos);
+    camera.lookAt(x, y + (low ? 0.55 : 1.1), z);
+  });
+  return null;
+}
+
 interface LoopProps extends Pick<FigurStageProps, 'connection' | 'offsetRef' | 'onMain' | 'onSecondary' | 'onAim'> {
+  map: FzMap;
+  /** Wird mit dem Finger gespielt? */
+  touch: boolean;
+  boxesRef: RefObject<readonly FzBox[]>;
   view: RefObject<FzView | null>;
   manager: WorldInputManager;
   inputRef: RefObject<CharacterMoveInput>;
@@ -109,7 +145,8 @@ function Loop(props: LoopProps) {
   const { view, manager, inputRef, physicsRef, viewPosRef, teleportRef, poseRef, clipRef, cameraRef, ghostRef, remotes, log, doorRefs, markerRef, lampRef } = props;
   const latest = useRef(props);
   latest.current = props;
-  const spec = useMemo(() => mechanismSpec(MAP), []);
+  const { map: MAP } = props;
+  const spec = useMemo(() => mechanismSpec(MAP), [MAP]);
   const opened = useRef(new Set<string>());
   const latched = useRef({ jump: false, action: false, state: null as CharacterMotionState | null });
   const sent = useRef({ at: 0, key: '' });
@@ -139,7 +176,8 @@ function Loop(props: LoopProps) {
       jumpHeld: sample.input.jumpHeld,
       jumpPressed: l.jump,
       sprintHeld: sample.input.sprintHeld,
-      crouchHeld: sample.input.crouchHeld === true,
+      // Mit dem Finger geht Ducken im Kriechgang von selbst (dafür fehlt der Platz für einen Knopf in jeder Rolle).
+      crouchHeld: sample.input.crouchHeld === true || (latest.current.touch && inCrawl(MAP, physicsRef.current?.pos ?? [0, -99, 0])),
       actionPressed: l.action,
       climbAxis: sample.input.move[1],
     };
@@ -147,6 +185,7 @@ function Loop(props: LoopProps) {
     // Tore fahren nach dem Stand des Servers.
     const open = openNow(MAP, cur, now);
     syncMechanism(log, MAP, opened.current, open, now);
+    latest.current.boxesRef.current = walls(MAP, open);
     for (const mover of spec.movers) doorRefs.current.get(mover.id)?.position.set(...moverPositionAt(spec, mover, log, now / 1000));
 
     // Eigene Figur
@@ -157,7 +196,7 @@ function Loop(props: LoopProps) {
       const up = (sample.input.jumpHeld ? 1 : 0) - (sample.input.crouchHeld ? 1 : 0);
       const { min, max } = MAP.bounds;
       g[0] = Math.max(min[0], Math.min(max[0], g[0] + move.x * GHOST_SPEED * dt));
-      g[1] = Math.max(0, Math.min(max[1], g[1] + up * GHOST_SPEED * 0.7 * dt));
+      g[1] = Math.max(min[1], Math.min(max[1], g[1] + up * GHOST_SPEED * 0.7 * dt));
       g[2] = Math.max(min[2], Math.min(max[2], g[2] + move.z * GHOST_SPEED * dt));
       pose.pos = [g[0], g[1], g[2]];
       pose.vel = [move.x * GHOST_SPEED, 0, move.z * GHOST_SPEED];
@@ -204,7 +243,7 @@ function Loop(props: LoopProps) {
     // Ziele und „Benutzen“
     const aim: FigurAim = { ...NO_AIM };
     if (cur && !ghost && cur.phase === 'play') {
-      const boxes = walls(MAP, open);
+      const boxes = latest.current.boxesRef.current;
       const allies = new Set(cur.you.allies ?? []);
       const others = cur.players.filter((o) => o.state === 'alive' && o.id !== cur.you.id && !allies.has(o.id)).map((o) => ({ id: o.id, pos: remotes.current.get(o.id)?.target ?? o.pos! }));
       const me: Vec3 = [pose.pos[0], pose.pos[1], pose.pos[2]];
@@ -241,6 +280,9 @@ function Loop(props: LoopProps) {
 
 export function FigurStage(props: FigurStageProps) {
   const { connection, view, you, members, playerFigure, suspended, forceTouch, modeId, touchPlacement } = props;
+  const MAP = useMemo(() => mapById(view?.map ?? ''), [view?.map]);
+  const castle = MAP.id !== 'testkarte';
+  const boxesRef = useRef<readonly FzBox[]>(MAP.solids);
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -262,11 +304,6 @@ export function FigurStage(props: FigurStageProps) {
   const doorRefs = useRef(new Map<string, Group>());
   const markerRef = useRef<Mesh>(null);
   const lampRef = useRef<Group>(null);
-  // Als Ref-Rückruf: Die Szene entsteht erst nach den Effekten dieser Komponente.
-  const setTerrain = useCallback((group: Group | null) => {
-    obstaclesRef.current = group ? [group] : null;
-  }, []);
-  const obstaclesRef = useRef<readonly Group[] | null>(null);
   /** Wer schon eine Pose geschickt hat (im Warteraum gibt es keine Sicht mit Plätzen). */
   const [seen, setSeen] = useState<readonly string[]>([]);
   const log = useMemo(() => new MechanismLog(), []);
@@ -333,13 +370,23 @@ export function FigurStage(props: FigurStageProps) {
 
   const physicsOptions = useMemo<WorldPhysicsOptions>(() => {
     const spec = mechanismSpec(MAP);
-    return { spawn: [...spawn], colliders: staticColliders(MAP), platforms: spec.movers.map((m) => moverToPlatform(spec, m, log)), sensors: sensors(MAP) };
-  }, [spawn, log]);
+    return { spawn: [...spawn], colliders: staticColliders(MAP), platforms: spec.movers.map((m) => moverToPlatform(spec, m, log)), sensors: sensors(MAP), paraglider: true };
+  }, [MAP, spawn, log]);
+
+  // Kurze Klänge aus dem Katalog: ein Siegel ist weg, das Tor geht auf.
+  const heard = useRef({ seals: 0, gate: false });
+  useEffect(() => {
+    const seals = view?.seals.length ?? 0;
+    const gate = view?.gateOpen ?? false;
+    if (seals > heard.current.seals) sound.play('punkte-sammeln');
+    if (gate && !heard.current.gate) sound.play('tuer-auf');
+    heard.current = { seals, gate };
+  }, [view?.seals.length, view?.gateOpen]);
   const platformClockRef = useRef<(() => number | undefined) | null>(() => (Date.now() + props.offsetRef.current) / 1000);
 
   const pressThumb = useCallback(
     (action: ActionDef, down: boolean) => {
-      if (action.id === 'sinken') manager.setTouchButton('crouch', down);
+      if (action.id === 'sinken' || action.id === 'ducken') manager.setTouchButton('crouch', down);
       else if (action.worldInput) manager.setTouchButton(action.worldInput, down);
     },
     [manager],
@@ -360,13 +407,16 @@ export function FigurStage(props: FigurStageProps) {
 
   return (
     <div ref={hostRef} className="fzb-stage" tabIndex={0} aria-label="Figurenzauber, 3D-Spielfeld" data-ghost={ghost ? '1' : undefined}>
-      <Canvas dpr={[1, 2]} camera={{ position: [0, 3, 14], fov: 58, near: 0.1, far: 200 }}>
-        <color attach="background" args={['#c4ccd6']} />
-        <fog attach="fog" args={['#c4ccd6', 45, 110]} />
+      <Canvas dpr={[1, 2]} camera={{ position: [0, 3, 14], fov: 58, near: 0.1, far: 400 }}>
+        <color attach="background" args={[castle ? '#bfe0f5' : '#c4ccd6']} />
+        <fog attach="fog" args={castle ? ['#bfe0f5', 60, 230] : ['#c4ccd6', 45, 110]} />
         <ambientLight intensity={0.7} />
         <hemisphereLight args={['#ffffff', '#7d8070', 0.8]} />
         <directionalLight position={[-12, 20, 10]} intensity={1.4} />
         <Loop
+          map={MAP}
+          touch={forceTouch || matchMedia('(pointer: coarse)').matches}
+          boxesRef={boxesRef}
           view={viewRef}
           connection={connection}
           offsetRef={props.offsetRef}
@@ -397,27 +447,29 @@ export function FigurStage(props: FigurStageProps) {
           platformClockRef={platformClockRef}
           paused={ghost}
         />
-        {/* Kleiner Mindestabstand: Wände sind nur 0,5 m dick, sonst landet die Kamera dahinter. */}
-        <WorldCameraRig mode="third" targetRef={cameraRef} obstaclesRef={obstaclesRef} config={CAMERA} />
+        <WorldCameraRig mode="third" targetRef={cameraRef} config={CAMERA} />
+        <CameraGuard targetRef={cameraRef} boxesRef={boxesRef} physicsRef={physicsRef} off={ghost} />
 
-        <group ref={setTerrain}>
-          <TestKarte map={MAP} />
-          {movers(MAP).map((m) => (
-            <group
-              key={m.id}
-              position={[m.box.x, m.box.y + m.box.h / 2, m.box.z]}
-              ref={(g) => {
-                if (g) doorRefs.current.set(m.id, g);
-                else doorRefs.current.delete(m.id);
-              }}
-            >
+        {castle && view ? <BurgKarte map={MAP} view={view} /> : <TestKarte map={MAP} />}
+        {movers(MAP).map((m) => (
+          <group
+            key={m.id}
+            position={[m.box.x, m.box.y + m.box.h / 2, m.box.z]}
+            ref={(g) => {
+              if (g) doorRefs.current.set(m.id, g);
+              else doorRefs.current.delete(m.id);
+            }}
+          >
+            {castle ? (
+              <Gatter box={m.box} />
+            ) : (
               <mesh>
                 <boxGeometry args={[m.box.w, m.box.h, m.box.d]} />
                 <meshToonMaterial color={m.id === 'ausgang' ? '#5b4a8a' : m.id === 'zeittor' ? '#3f7f8c' : '#b0762f'} />
               </mesh>
-            </group>
-          ))}
-        </group>
+            )}
+          </group>
+        ))}
         {view?.gateOpen && (
           <mesh position={[MAP.exit.pos[0], 0.03, MAP.exit.pos[2]]} rotation-x={-Math.PI / 2}>
             <ringGeometry args={[MAP.exit.radius - 0.25, MAP.exit.radius, 32]} />

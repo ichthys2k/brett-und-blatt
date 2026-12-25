@@ -59,6 +59,8 @@ export interface FzEnding {
 
 /** Die Sicht eines Mitglieds. Alles außer `you` und `revealed` ist für alle gleich. */
 export interface FzView {
+  /** Kennung der Karte (`mapById`). */
+  map: string;
   phase: FzPhase;
   round: number;
   /** Ende der laufenden Phase (Serverzeit, ms); null beim Warten. */
@@ -92,6 +94,10 @@ export interface FzView {
   /** Eingesammelte Siegel. */
   seals: string[];
   gateOpen: boolean;
+  /** Winden der Karte; `held` erst, wenn alle Siegel da sind. */
+  winches: { id: string; held: boolean }[];
+  /** Wenige leben noch: Eine einmal besetzte Winde rastet ein. */
+  winchLatches: boolean;
   /** Offene Türen und Tore der Karte. */
   doors: string[];
   ending?: FzEnding;

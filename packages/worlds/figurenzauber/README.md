@@ -1,12 +1,13 @@
 # Figurenzauber
 
 Verdeckte Rollen in 3D, gewaltfrei: Verwandler verzaubern zu Holzfiguren, Wächter enttarnen sie mit der Laterne, Gäste
-sammeln Siegel und öffnen das Tor. Stand: Schritt 2 von 3 (Regeln, Server und 3D-Client auf der grauen Testkarte unter `#/figurenzauber`, nur per Direktlink).
-Es folgt die Karte „Burg Lichtenstein“. Noch nicht in Bibliothek oder Portalen.
+sammeln Siegel und öffnen das Tor. Spielbar unter `#/figurenzauber` (nur per Direktlink, noch nicht in Bibliothek oder Portalen)
+auf der Karte „Burg Lichtenstein“. Regeln, Karte und Offenes: `docs/spiele/figurenzauber.md`.
 
 ## Aufbau
 
-- `src/round.ts`: reine Rundenlogik (Zustand ist JSON), `src/map.ts`: Kartentyp, `src/testmap.ts`: Testkarte,
+- `src/round.ts`: reine Rundenlogik (Zustand ist JSON), `src/map.ts`: Kartentyp, `src/burg/`: Burg (`map.ts` Kästen und Auslöser,
+  `decor.ts` Kenney-Teile, Export `./burg-decor`), `src/testmap.ts`: graue Testkarte für Tests, `src/maps.ts`: `mapById`,
   `src/geometry.ts`: Sicht und Abstand in 3D, `src/types.ts`: Sichten und Aktionen.
 - Client: `apps/web/src/console/figurenzauber/` (Bühne, HUD als `hud.ts`, reine Hilfen in `logic.ts`); Tore fahren mit
   `physik3d/mechanism`, gedrückt aus dem Stand des Servers.
@@ -30,9 +31,10 @@ Vom Server:
   zu Rundenbeginn (neue `view.round`) die eigene Figur nach `view.you.pos` setzen. Bei `correct` dorthin zurück.
 - `{ type: 'figurPose', from, p, yaw, a? }`: nur lebende Figuren. Verwandelte stehen laut `view.players`.
 
-Kollision, Leitern und Bewegung rechnet der Client mit `TEST_MAP` (`solids`, `ladders`, `doors`, `exit.gate`); ein Tor
+Kollision, Leitern und Bewegung rechnet der Client mit `mapById(view.map)` (`solids`, `barriers`, `ladders`, `doors`,
+`exit.gate`, `winches`); ein Tor
 oder eine Tür ist offen, wenn die Kennung in `view.doors` steht bzw. (Zeittor) `now % (open + closed) < open`, das Ausgangstor
-bei `view.gateOpen`.
+bei `view.gateOpen` (Burg: nach allen Siegeln und solange beide Winden besetzt sind, `view.winches`).
 
 ## Entscheidungen
 

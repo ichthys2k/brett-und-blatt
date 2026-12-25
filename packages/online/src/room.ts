@@ -940,11 +940,11 @@ export class Room {
     this.hub = hub;
   }
 
-  /** Macht den privaten Raum zum Figurenzauber-Raum; bleibt beim Speichern erhalten. */
-  makeFigurenzauber(): void {
+  /** Macht den privaten Raum zum Figurenzauber-Raum; bleibt beim Speichern erhalten. `mapId`: für Tests die Testkarte. */
+  makeFigurenzauber(mapId?: string): void {
     if (this.lobby.isPublic || this.openGroup || this.worldRoom || this.hub !== null) return;
     delete this.lobby.voice;
-    this.figur = new FigurRound(this.figurHost(), this.deps.randomSeed(), this.deps.figurTestMode === true);
+    this.figur = new FigurRound(this.figurHost(), this.deps.randomSeed(), this.deps.figurTestMode === true, mapId);
   }
 
   private figurHost(): FigurHost {
