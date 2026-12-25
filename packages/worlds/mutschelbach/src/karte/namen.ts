@@ -11,6 +11,7 @@ import { AFFENFELSEN, WASSERLOCH } from '../ferne';
 import { ACHALM, traufZ } from '../geografie';
 import { LANDSCHAFTEN } from '../landschaften';
 import { LAGEN, toWelt, type Lage } from '../lage';
+import { markt } from '../markt';
 import { muehle } from '../muehle';
 import { STADT_R } from '../spec';
 import { gasthof, GASTHOF_NAME } from '../gasthof';
@@ -83,6 +84,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
   const tore = baueNebenTore(welt).tore.map((t) => punkt(`tor-${t.welt}`, t.welt === 'hoehlen' ? 'Albhöhlen' : 'Schrumpftor', t.x, t.z, 'hoehle', '#5d5348', { bis: 6, rang: 2 }));
   const haus = gasthof(welt);
   const muehlhaus = muehle(welt);
+  const stand = markt(welt)?.stationen.gans;
   return [
     ...laenderNamen(),
     ...viertel,
@@ -92,6 +94,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     ...tore,
     ...(haus ? [punkt('gasthof', GASTHOF_NAME, haus.x, haus.z, 'haus', '#a0522d', { bis: 1.2, rang: 3 })] : []),
     ...(muehlhaus ? [punkt('muehle', 'Wassermühle', muehlhaus.x, muehlhaus.z, 'haus', '#a0522d', { bis: 4, rang: 3 })] : []),
+    ...(stand ? [punkt('markttag', 'Marktstand der Bäckerin Gans', stand.x, stand.z, 'haus', '#c0392b', { bis: 0.6, rang: 4 })] : []),
     punkt('feldflur', 'Feldflur', FELDFLUR.x, FELDFLUR.z + (FELDFLUR.reihen * FELDFLUR.tiefe) / 2, 'baum', '#8a6b2f', { bis: 3, rang: 3 }),
     punkt('turmplatz', 'Turmplatz', TURM_ORT.x, TURM_ORT.z, 'flagge', '#8a4b9e', { bis: 3, rang: 3 }),
     punkt('minigolf', 'Minigolf-Park', EINGANG.x, EINGANG.z, 'flagge', '#2f8a4c', { bis: 2, rang: 3 }),

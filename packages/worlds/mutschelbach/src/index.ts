@@ -21,6 +21,8 @@ export * from './boot';
 export * from './stempel';
 export * from './gasthof';
 export * from './rathaus';
+export * from './geschichtsort';
+export * from './markt';
 export * from './muehle';
 export * from './sozial';
 export { MUTSCHEL_HUD } from './hud';

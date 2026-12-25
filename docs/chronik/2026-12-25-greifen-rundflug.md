@@ -1,0 +1,1 @@
+**25.12.2026 – Greifenrouten zwischen Nachbarländern.** Regenwald, Wüste, Savanne und Bambusberge sind jetzt ringsum direkt verbunden (durch die Sättel in den Graten), dazu Echaz-Auen und Streuobstwiese (`packages/worlds/mutschelbach/src/greifen.ts`, `MUTSCHELBACH_FLIGHT_PATHS` in `packages/online/src/mutschelbach.ts`; der Spieleserver muss mit veröffentlicht werden).
