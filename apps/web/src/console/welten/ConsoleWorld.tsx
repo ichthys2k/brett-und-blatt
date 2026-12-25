@@ -17,6 +17,8 @@ import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
 import MuehleFenster from './MuehleFenster';
 import { useMuehle } from './useMuehle';
+import { useWorldMusic } from '../../lib/worldMusic';
+import { setMusicPrefs, useMusicPrefs } from '../../lib/music';
 import { useFeldflur } from './useFeldflur';
 import { useStadtTische } from '../stadt/useStadtTische';
 import { StadtChat } from './StadtChat';
@@ -65,26 +67,12 @@ import { inviteFor, rememberInvite, rememberInviteFromText, withInvite } from '.
 import { klasseDerStadt } from '../../lib/klassenstadt';
 import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { hasOwnRoute, partyHref } from '../../lib/partyFollow';
+import { einstiegAusLink, istEigeneAdresse, parseWorldRoomInput, weltRaumAdresse, type WeltEinstieg } from '../../lib/weltEinstieg';
 import { useBringParty, wantBringParty } from '../../lib/partyBring';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
 
 const WeltOrtFenster = lazy(() => import('./WeltOrtFenster').then((m) => ({ default: m.WeltOrtFenster })));
 const ConsoleFigure = lazy(() => import('../pass/ConsoleFigure').then((m) => ({ default: m.ConsoleFigure })));
-
-function parseWorldRoomInput(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  const direct = parseRoomCode(trimmed);
-  if (direct) return direct;
-  try {
-    const hash = trimmed.includes('#') ? trimmed.slice(trimmed.indexOf('#') + 1) : trimmed;
-    const segments = (hash.split('?')[0] ?? '').split('/').filter(Boolean);
-    const tail = segments[segments.length - 1];
-    return tail ? parseRoomCode(decodeURIComponent(tail)) : null;
-  } catch {
-    return null;
-  }
-}
 
 /*
  * Generischer Lazy-Container für Echtzeit-Welten unter `#/welt/<worldId>[/<code>]` (#1611, W6 #1618).
@@ -98,6 +86,8 @@ export interface ConsoleWorldProps {
   forceFallback?: boolean;
   /** Vorgewählte Spielart der Welt aus dem Link (`?spielart=…`). */
   mode?: string | undefined;
+  /** Ziel in dieser Welt mit eigener Adresse (Minigolf-Park): Räume und Links bleiben unter ihr. */
+  einstieg?: WeltEinstieg;
 }
 
 async function fetchWorldLearnItems(): Promise<LearnItem[]> {
@@ -120,7 +110,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode, einstieg }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}) }), [forceFallback, mode]);
   useHudSounds();
@@ -130,6 +120,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   const questChip = useWorldQuestChip(worldId);
   // Die Mühle an der Echaz (#2452): Geschichte in der Stadt.
   const muehle = useMuehle(worldId === LOBBY_WORLD_ID);
+  const [musicPlace, setMusicPlace] = useState<string | null>(null);
+  const worldMusicOn = useMusicPrefs().world;
   const brezelbachBuildings = useMemo(() => {
     try {
       const state = loadBrezelbach();
@@ -193,7 +185,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   }, [code]);
 
   const [rawRoomState, connection] = useRoomConnection(code ?? '', profile);
-  useBringParty(code, rawRoomState, worldId);
+  useBringParty(code, rawRoomState, einstieg?.id ?? worldId);
   // Öffentliches Dorf (#1837): lokal ausgeblendete Leute zählen für die Bühne als ausgeblendet.
   const [hiddenPeers, setHiddenPeers] = useState<ReadonlySet<string>>(new Set());
   const publicDorf = rawRoomState?.room?.dorf === true;
@@ -229,6 +221,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
   const voiceControl = useWorldVoice(connection, roomState);
   // Sprachknopf und Leute stehen im Leuteband oben rechts (G1 #1966), nicht mehr als eigener Knopf über der Bühne.
   const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
+  // Still beim Sprechen und bei den Aufgaben der Mühle.
+  useWorldMusic(musicPlace, voiceControl.voiceState.joined || muehle.fenster !== null);
   const toggleHidden = useCallback((id: string) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id]))), []);
 
   // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
@@ -262,9 +256,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
     connection?.leave();
     // Nie auf die eigene Welt zurück (liegt der Zettel noch von einem Ausflug aus dieser Welt, ginge „Zurück“ sonst im Kreis).
     const ziel = worldReturnOr(paths.menu);
-    const eigene = paths.world(worldId);
-    navigate(ziel === eigene || ziel.startsWith(`${eigene}/`) ? paths.menu : ziel);
-  }, [connection, worldId]);
+    navigate(istEigeneAdresse(ziel, worldId, einstieg) ? paths.menu : ziel);
+  }, [connection, worldId, einstieg]);
 
   /** Treffpunkt-Tafel (L5 #1872): nur die festen Ziele; der Rückweg in die Welt bleibt gemerkt, der Raum wird verlassen. */
   const handleOpenPortal = useCallback(
@@ -645,8 +638,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
       const isPublic = isDorf ? false : await askRoomPublic();
       const nextCode = await createRoom(isDorf ? { isPublic: false, world: true, ...party.roomOption() } : { isPublic, world: true, hub: worldId, voice: !isPublic, ...(isPublic ? {} : party.roomOption()) });
       // Die Party (#1879) geht mit, aber nur in einen privaten Raum.
-      if (!isPublic && party.leads()) party.announce(nextCode, worldId);
-      navigate(paths.worldRoom(worldId, nextCode, roomOptions));
+      if (!isPublic && party.leads()) party.announce(nextCode, einstieg?.id ?? worldId);
+      navigate(weltRaumAdresse(worldId, nextCode, einstieg, roomOptions));
     } catch {
       await askAlert({
         title: 'Online-Tisch nicht erreichbar',
@@ -655,7 +648,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
     } finally {
       setRoomBusy(false);
     }
-  }, [roomOptions, roomBusy, worldId]);
+  }, [roomOptions, roomBusy, worldId, einstieg]);
 
   /** Gruppen-Raum (L4 #1871): privater Welt-Raum ohne Sprachchat; der Code geht nur an die Gruppe (gerichtetes Ereignis). */
   const handleCreateGroupRoom = useCallback(async (): Promise<{ code: string; key?: string } | null> => {
@@ -677,9 +670,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
     (roomCode: string, key?: string) => {
       const parsed = parseRoomCode(roomCode);
       if (parsed) rememberInvite(parsed, key);
-      if (parsed) navigate(paths.worldRoom(worldId, parsed, roomOptions));
+      if (parsed) navigate(weltRaumAdresse(worldId, parsed, einstieg, roomOptions));
     },
-    [roomOptions, worldId],
+    [roomOptions, worldId, einstieg],
   );
 
   const handleJoinRoom = useCallback(async () => {
@@ -702,22 +695,22 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
     }
     rememberInviteFromText(answer);
     wantBringParty(parsed);
-    navigate(paths.worldRoom(worldId, parsed, roomOptions));
-  }, [roomOptions, info?.name, worldId]);
+    navigate(weltRaumAdresse(worldId, parsed, worldId === LOBBY_WORLD_ID ? einstiegAusLink(answer, einstieg) : einstieg, roomOptions));
+  }, [roomOptions, info?.name, worldId, einstieg]);
 
   const handleCopyRoom = useCallback(() => {
     if (!code) return;
-    const url = pageAddress(window.location, withInvite(paths.worldRoom(worldId, code), code));
+    const url = pageAddress(window.location, withInvite(weltRaumAdresse(worldId, code, einstieg), code));
     void navigator.clipboard?.writeText(url).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     });
-  }, [code, worldId]);
+  }, [code, worldId, einstieg]);
 
   const handleLeaveRoom = useCallback(() => {
     connection?.leave();
-    navigate(paths.world(worldId));
-  }, [connection, worldId]);
+    navigate(einstieg?.allein ?? paths.world(worldId));
+  }, [connection, worldId, einstieg]);
 
   if (!info) {
     return (
@@ -802,8 +795,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode }: Con
         {...(mode ? { mode } : {})}
         onBack={handleBack}
         people={people}
-        {...(weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
-          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : [])] }
+        {...(worldId === LOBBY_WORLD_ID ? { onPlaceMusic: setMusicPlace } : {})}
+        {...(stadt || weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
+          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Leise Stücke, nur ab und zu', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
           : {})}
         {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}

@@ -77,6 +77,7 @@ import { MUTSCHEL_HUD } from '../hud';
 import { Golf } from './Golf';
 import { GolfKarte, GolfLeiste } from './GolfHud';
 import { bahn as golfBahn } from '../golf/bahnen';
+import { parkDeko, sichtBloecke } from '../golf/deko';
 import { PARK_START, abschlagPlatz, bahnAn, imPark, imTor, parkColliders, parkLage } from '../golf/park';
 import { abschlagen, bestwertLesen, bestwertMerken, ergebnisWort, naechsteBahn, neueRunde, parText, rundeFertig, summe, type Ausgang, type Runde } from '../golf/runde';
 import type { Schlag } from '../golf/schlag';
@@ -226,6 +227,8 @@ export interface MuehleGeschichte {
 export interface MutschelbachWorldViewProps {
   playerFigure: FigureSpec;
   muehle?: MuehleGeschichte;
+  /** Ort für die Ambiente-Musik (`stadt`, Kennung der Landschaft) oder `null`. */
+  onPlaceMusic?: (ort: string | null) => void;
   roomState?: RoomStateLike | null;
   connection?: ConnectionLike | null;
   iceServerUrl?: string | null;
@@ -345,6 +348,7 @@ interface SceneProps {
   sitzRef: RefObject<Sitzplatz | null>;
   onAufstehen: () => void;
   onDistrict: (name: string) => void;
+  onMusikOrt: (ort: string | null) => void;
   /** Die Figur schwimmt oder taucht (mit kurzem Nachlauf nach dem Herausspringen). */
   onWasser: (imWasser: boolean) => void;
   /** Die Kamera ist unter dem Wasserspiegel (blauer Schleier). */
@@ -501,10 +505,12 @@ const SCHRITT_STRECKE = 1.7;
 /** So viel Platz braucht unten die Leiste der Controller-Hinweise, damit sie keine Knöpfe der Tafel verdeckt. */
 const HINWEISLEISTE = 68;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, turm, feld, marke, onDa, muehle: { bau: muehlenBau, story, onStelle } }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, turm, feld, marke, onDa, muehle: { bau: muehlenBau, story, onStelle } }: SceneProps) {
   const stelleRef = useRef<MuehleStation | null>(null);
   const turmNah = useRef(false);
   const golfLage = useMemo(() => parkLage(welt.relief.y), [welt]);
+  const golfDeko = useMemo(() => parkDeko(welt.relief.y), [welt]);
+  const golfVerstellt = useMemo(() => sichtBloecke(golfDeko), [golfDeko]);
   const golfNah = useRef<number | null>(null);
   /** Diesen Sprung hat das Spiel am Ball selbst ausgelöst: Es geht danach weiter. */
   const golfSprung = useRef(false);
@@ -533,6 +539,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   tablesRef.current = tables;
   const nearId = useRef<string | null>(null);
   const districtId = useRef('');
+  const klangOrtId = useRef<string | null>(null);
   const wasser = useRef({ drin: false, zuletzt: 0, platsch: 0, unter: false });
   const tag = Math.floor(Date.now() / 86_400_000);
   const schritt = useRef({ strecke: 0, letzterMs: 0 });
@@ -691,6 +698,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           colliders: [{ kind: 'cuboid' as const, id: 'neben-boden', position: [mx, -1, mz] as [number, number, number], half: [neben.halb + 10, 1, neben.halb + 10] as [number, number, number] }, ...blockColliders({ relief: { y: FLACH } as unknown as Welt['relief'], blocker: neben.blocker }, 'neben')],
           selfId: 'ich',
           character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
+          paraglider: true,
         };
       }
       // Nach einem Umbau bleibt man, wo man steht; steckt man in etwas Neuem, geht es daneben weiter.
@@ -699,13 +707,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
       return {
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
-      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y)],
+      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko)],
       platforms: PLATTFORMEN,
       sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker] }, undefined, (ix, iz) => fernKacheln.at(ix, iz)?.blocker ?? []),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
+      paraglider: true,
       };
     },
     // Start und Welt gelten für die ganze Sitzung; ein Teleport läuft über `warp`.
@@ -719,7 +728,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const [plattenWeg, setPlattenWeg] = useState<readonly string[]>([]);
   const uhrRef = useRef<() => number>(() => Date.now() / 1000);
   // Bänke der gerade gültigen Welt (auch nach Änderungen aus dem Welt-Editor).
-  const baenke = useMemo(() => sitzplaetze([...welt.teile, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])]), [welt, plaetze, biome, mitmachen.gasthof]);
+  const baenke = useMemo(() => sitzplaetze([...welt.teile, ...plaetze.teile, ...biome.gross, ...golfDeko.teile, ...(mitmachen.gasthof?.teile ?? [])]), [welt, plaetze, biome, golfDeko, mitmachen.gasthof]);
   const bankId = useRef('');
   const bankAt = useRef(0);
   useEffect(() => {
@@ -1060,6 +1069,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       torKennung.current = torJetzt;
       onTor(tor);
     }
+    // Ort für die Ambiente-Musik: die Stadt samt Turmplatz oder die Landschaft, sonst keiner (auch nicht beim Minigolf).
+    const klangOrt = dort || imPark(s.pos[0], s.pos[2]) ? null : amTurmplatz(s.pos[0], s.pos[2]) || stadtteilAt(s.pos[0], s.pos[2]) ? 'stadt' : landschaftAn(s.pos[0], s.pos[2])?.id ?? null;
+    if (klangOrt !== klangOrtId.current) {
+      klangOrtId.current = klangOrt;
+      onMusikOrt(klangOrt);
+    }
     if (teil !== districtId.current) {
       districtId.current = teil;
       onDistrict(teil);
@@ -1183,7 +1198,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         blocked: (x, z, y) =>
           dort
             ? nebenKollision!.blockedAt(x, z, 0.2, y) || (dort.decke !== undefined && y > dort.decke - KAMERA_UNTER_DECKE)
-            : welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y) || imTor(x, z, y) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
+            : welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y) || imTor(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
         // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
         ground: (x, z) => {
           if (dort) return 0;
@@ -1358,6 +1373,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         <Golf
           apiRef={golf.apiRef}
           lage={golfLage}
+          deko={golfDeko}
           hoehe={welt.relief.y}
           figur={state}
           zoomRef={zoomRef}
@@ -1585,7 +1601,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, onPlaceMusic }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -1594,6 +1610,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const useKey = useRef<(() => void) | null>(null);
   const zoomRef = useRef(ORBIT_DEFAULT);
   const [district, setDistrict] = useState('Markt');
+  const [klangOrt, setKlangOrt] = useState<string | null>(null);
   const [imWasser, setImWasser] = useState(false);
   const [unterWasser, setUnterWasser] = useState(false);
   const [golfSpielt, setGolfSpielt] = useState(false);
@@ -2093,6 +2110,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [menuOffen, setMenuOffen] = useState(false);
   // --- Glockenlauf: Stand, Bestzeit, Mutscheln, Ergebnis ---
   const [laufStand, setLaufStand] = useState<ParcoursStand>({ lauf: neuerLauf(), zeitMs: 0, imGebiet: false });
+  // Ambiente-Musik: In den Minispielen (Turm, Glockenlauf) bleibt es still.
+  const musikOrt = turmLaeuft || laufStand.lauf.phase === 'running' ? null : klangOrt;
+  useEffect(() => onPlaceMusic?.(musikOrt), [musikOrt, onPlaceMusic]);
   const [ergebnis, setErgebnis] = useState<{ ms: number; stars: number; newBest: boolean; stuerze: number } | null>(null);
   const [gefunden, setGefunden] = useState<ReadonlySet<string>>(mutschelnLesen);
   const { best, record } = useBestTime(BESTZEIT_KEY);
@@ -2691,6 +2711,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           sitzRef={sitzRef}
           onAufstehen={aufstehen}
           onDistrict={setDistrict}
+          onMusikOrt={setKlangOrt}
           onWasser={setImWasser}
           onUnterWasser={setUnterWasser}
           overlayRef={overlayRef}

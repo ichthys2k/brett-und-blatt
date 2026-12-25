@@ -1,0 +1,1 @@
+**25.12.2026 – Eigene Kiste verliert nichts mehr (Refs #2039).** Die „Eigene Kiste“ im Klötzchenland hat 18 Plätze, beim Umlagern wurden aber nur die ersten neun gespeichert (`applyEigeneKiste` nutzte die Zuschneidung der Kiste als Block); was auf Platz 10 bis 18 landete, war weg. Jetzt werden alle 18 Plätze gespeichert (`packages/worlds/kloetzchenland/src/eigeneKiste.ts`).

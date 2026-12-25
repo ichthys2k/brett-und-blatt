@@ -620,8 +620,6 @@ export interface KloetzchenStageProps {
   actionTriggerRef: RefObject<KloetzchenActions | null>;
   /** Bietet die Welt gerade eine Kontexthandlung an? Dann ist LT „Benutzen“ und setzt nicht (#1964, `WorldInputManagerOptions.padContext`). */
   padContextRef?: RefObject<boolean>;
-  /** Tasten, die das HUD belegt und die die Figur nicht drehen (`E` = Beutel, #2211). */
-  ignoreKeys?: readonly string[];
   /** Portale (D3 #1897, nur mit `variant.portalSites`): Ziele in der Reihenfolge der Torbögen; fehlen sie, sind die Bögen nur Kulisse. */
   portals?: readonly DorfPortal[];
   /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
@@ -809,7 +807,6 @@ const TOUCH_ACTIONS_BAUEN = [
 ];
 
 /** Controller in Klötzchenland (H2 #1805): RT/LT bauen ab und setzen, L3 sprintet, das Steuerkreuz gehört dem HUD. */
-const NO_KEYS: readonly string[] = [];
 const PAD_LAYOUT = { hud: true, dpad: 'hud' as const };
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen (Leitplanke 10). */
@@ -1128,7 +1125,7 @@ function KloetzchenSceneController({
       viewYaw,
       dt,
       grid.blockQuery(),
-      { ...(selfId ? { selfId, neighbors: neighborsRef.current } : {}), ...(rideConfig ? { config: rideConfig } : {}) },
+      { ...(selfId ? { selfId, neighbors: neighborsRef.current } : {}), ...(rideConfig ? { config: rideConfig } : { paraglider: true }) },
     );
     stepAccRef.current = frame.accumulator;
     if (frame.steps > 0) pendingEdgesRef.current = { jump: false, action: false };
@@ -2112,7 +2109,6 @@ export function KloetzchenStage({
   forceTouch,
   selectedSlot,
   slotCount,
-  ignoreKeys = NO_KEYS,
   placeBlockId,
   placeItem,
   buildMode = false,
@@ -2819,7 +2815,6 @@ export function KloetzchenStage({
     () =>
       new WorldInputManager({
         padLayout: PAD_LAYOUT,
-        ignoreKeys,
         ...(padContextRef ? { padContext: () => padContextRef.current } : {}),
         onToolStep: (dir) => {
           const n = Math.max(1, slotCountRef.current);
@@ -2830,7 +2825,7 @@ export function KloetzchenStage({
           charStateRef.current = createVoxelCharacterState([spawn[0], spawn[1], spawn[2]]);
         },
       }),
-    [onSelectSlot, home, padContextRef, ignoreKeys],
+    [onSelectSlot, home, padContextRef],
   );
 
   // „Zurück an meinen Platz“ (D2 #1896): Knopf im Dorf (Touch, Maus, Controller) setzt die eigene Figur an den Startpunkt.
@@ -4497,7 +4492,6 @@ export function KloetzchenWorldView({
   const variant = variantProp ?? KLOETZCHEN_VARIANT;
   // HUD-Belegung: eine Ausprägung (z. B. das Dorf, G2 #1967) bringt ihre eigene mit; sonst die von Klötzchenland.
   // Im Überlebensmodus (#2230) kommen Mut und Hunger dazu (`KLOETZCHEN_HUD_UEBERLEBEN`, dieselben Tasten).
-  const ignoreKeys = useMemo(() => ((variant.hud ?? KLOETZCHEN_HUD).bindings.some((b) => b.action === 'bag' && b.input === 'key:KeyE') ? ['KeyE'] : []), [variant]);
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
     code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild, roomState?.room?.worldGen === 3 ? 3 : freshGenOf(variant)) : loadStoredKloetzchenDoc(variant, newWorldGenOf(variant)),
   );
@@ -6438,7 +6432,6 @@ export function KloetzchenWorldView({
           onWorkbench={openWorkbench}
           actionTriggerRef={actionTriggerRef}
           padContextRef={padContextRef}
-          ignoreKeys={ignoreKeys}
           reaction={reaction}
           daySync={daySync}
           wetterAnzeigeRef={wetterRef}

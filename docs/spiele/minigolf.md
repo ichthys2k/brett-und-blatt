@@ -30,6 +30,12 @@ Effekte (`@brett-und-blatt/welt3d/effekte`): Staub, Funken, Spritzer, Konfetti, 
 - Der Park ist nur dazugestellt: Er ändert kein Gelände und keinen gespeicherten Eintrag. `bauSperren()` hält die Fläche mit `ganz: true` frei: keine Teile (auch lose), Gelände, Flächen, Wirkungen, Lebewesen oder Aufträge. Wegnehmen geht immer. Stünde dort beim Veröffentlichen doch schon etwas, bliebe es stehen.
 - Gezeichnet wird der Park erst ab 130 m Nähe, in der Brille ab 14 m. In VR kann man herumgehen und zuschauen, nicht spielen.
 
+## Schmuck (seit 25.12.2026)
+
+`golf/deko.ts` beschreibt den mittelalterlichen Festplatz als Daten: Zeile für Zeile Modell, Mitte des Grundrisses, Größe und Drehung, gegliedert nach Rand, Eingang, Festplatz und je Bahn einer Szene. `fest` hält die Figur auf, `ZAEUNE` sind die Riegel am Rand. Am Bildschirm steckt alles in denselben Netzen wie die Bahnen; Flammen und Wimpelketten (`ui/GolfSchmuck.tsx`) kosten zwei Zeichenaufrufe. In der Brille zeigt `dekoFuerBrille` weniger, und nur, solange man im Park steht. Neue Teile dürfen Bahnen, Wege, Abschläge und Schilder nicht berühren (`test/golf.test.ts`, „Schmuck des Parks“). `sichtBloecke` hält Kamera und Ballkamera aus Türmen und Häusern.
+
+Räume, die man im Park anlegt, behalten die Adresse `#/minigolf/<Code>` (`apps/web/src/lib/weltEinstieg.ts`), damit alle am ersten Abschlag ankommen.
+
 ## Netz und Schutz
 
 Ereignisse `golf` (Schlag) und `golfkarte` (Schläge je Bahn), nur ganze Zahlen in festen Grenzen, geprüft in `sozial.ts`. In der öffentlichen Stadt zeigt die Karte nur die eigene Party, in privaten Räumen alle; siehe [`docs/jugendschutz.md`](../jugendschutz.md).
