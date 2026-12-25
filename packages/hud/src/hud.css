@@ -3520,3 +3520,10 @@ div.hud-terrain {
     overflow-x: auto;
   }
 }
+
+@media (max-height: 500px) {
+  .hud-bulk .kns-button {
+    padding-inline: var(--kns-u, 8px);
+    font-size: 0.9em;
+  }
+}
