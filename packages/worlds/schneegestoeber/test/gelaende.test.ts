@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { WALK_SPEED } from '../src/tuning';
+import { PATH_HALF, WALK_SPEED } from '../src/tuning';
 
 import {
   DT, GLIDER_COOLDOWN, HEIGHT_SCALE, MAX_SLOPE, SECTION_PLACES, SECTION_PLACES_LARGE, SECTION_SIZE, SECTION_SIZE_LARGE, STORM_STEPS, TICK_HZ, TILE_SIZES, URACHER_KESSEL,
@@ -251,6 +251,23 @@ describe('Ausschnitt', () => {
 });
 
 describe('Geländenetz', () => {
+  it('liefert für den scharfen Boden dieselben Höhen und den Abstand zum Wegrand statt fertiger Wegfarben', () => {
+    const [ax, az] = [map.paths![0]![0]!, map.paths![0]![1]!];
+    const [x0, z0] = [Math.floor(ax / 50) * 50, Math.floor(az / 50) * 50];
+    const [plain, sharp] = [buildTile(map, x0, z0, 50), buildTile(map, x0, z0, 50, true)];
+    expect(plain.layers).toBeUndefined();
+    expect(sharp.positions).toEqual(plain.positions);
+    let inside = 0;
+    for (let i = 0; i < 441; i += 1) {
+      const path = nearPath(map, sharp.positions[i * 3]!, sharp.positions[i * 3 + 2]!);
+      const edge = sharp.layers![i * 2 + 1]!;
+      expect(edge).toBeCloseTo(path ? Math.max(-12, PATH_HALF - path.d) : -12, 4);
+      if (edge > 0) inside += 1;
+      expect(Math.floor(sharp.layers![i * 2]!)).toBeLessThanOrEqual(64);
+    }
+    expect(inside).toBeGreaterThan(0);
+  });
+
   it('Kacheln liegen auf dem Gelände; geteilt wird nur lückenlos', () => {
     const tile = buildTile(map, 400, -200, 50);
     for (let i = 0; i < 441; i += 40) expect(tile.positions[i * 3 + 1]).toBeCloseTo(heightAt(map, tile.positions[i * 3]!, tile.positions[i * 3 + 2]!), 3);

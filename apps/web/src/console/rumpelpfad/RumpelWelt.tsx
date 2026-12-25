@@ -3,6 +3,8 @@
  * Wasser), die Landschaft mit See und Kenney-Zierde, Himmel und Zielbogen. Kein Netz hier bewegt sich.
  */
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
+import { landStoff, mitBodenKachel, useSchlichterBoden, wasserStoff } from '@brett-und-blatt/welt3d/boden';
 import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
@@ -154,16 +156,15 @@ function buildCourse(): BufferGeometry[] {
 }
 
 /** Strecke; ihre Netze sind zugleich die Hindernisse der Kamera. */
-export function RumpelStrecke() {
-  const material = useMemo(() => new MeshLambertMaterial({ vertexColors: true }), []);
+export function RumpelStrecke({ vr = false }: { vr?: boolean }) {
+  const plain = useSchlichterBoden(vr);
+  const material = useMemo(() => {
+    const m = new MeshLambertMaterial({ vertexColors: true });
+    return plain ? m : mitBodenKachel(m);
+  }, [plain]);
   const chunks = useMemo(buildCourse, []);
-  useEffect(
-    () => () => {
-      material.dispose();
-      chunks.forEach((g) => g.dispose());
-    },
-    [material, chunks],
-  );
+  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => () => chunks.forEach((g) => g.dispose()), [chunks]);
   return (
     <>
       {chunks.map((geometry, i) => (
@@ -173,6 +174,8 @@ export function RumpelStrecke() {
   );
 }
 
+const LAND_TONES = { ground: '#6fa8b5', sand: '#ead9a6', grass: '#9ccf6b', high: '#6fae58' } as const;
+
 function buildLand(): BufferGeometry {
   const { x0, x1, z0, z1, step } = LAND;
   const nx = (x1 - x0) / step;
@@ -181,7 +184,7 @@ function buildLand(): BufferGeometry {
   const col = new Float32Array(pos.length);
   const index: number[] = [];
   const c = new Color();
-  const tones = { ground: new Color('#6fa8b5'), sand: new Color('#ead9a6'), grass: new Color('#9ccf6b'), high: new Color('#6fae58') };
+  const tones = { ground: new Color(LAND_TONES.ground), sand: new Color(LAND_TONES.sand), grass: new Color(LAND_TONES.grass), high: new Color(LAND_TONES.high) };
   for (let i = 0; i <= nx; i += 1)
     for (let k = 0; k <= nz; k += 1) {
       const n = i * (nz + 1) + k;
@@ -207,26 +210,39 @@ function buildLand(): BufferGeometry {
 }
 
 /** See, Ufer, Zierde und Himmel; `focusRef` ist die Kameramitte für die Sichtweite der Zierde. */
-export function RumpelLandschaft({ focusRef, far }: { focusRef: RefObject<{ pos: readonly [number, number, number] } | null>; far: number }) {
+export function RumpelLandschaft({ focusRef, far, vr = false }: { vr?: boolean; focusRef: RefObject<{ pos: readonly [number, number, number] } | null>; far: number }) {
   const land = useMemo(buildLand, []);
-  const material = useMemo(() => new MeshLambertMaterial({ vertexColors: true }), []);
+  // Scharfe Ufer, Halme und Wellen; auf Handys und „Sparsam“ die schlichten Eckfarben und glattes Wasser.
+  const plain = useSchlichterBoden(vr);
+  const time = useMemo(() => ({ value: 0 }), []);
+  const stoff = useMemo(
+    () =>
+      plain
+        ? { land: new MeshLambertMaterial({ vertexColors: true }), water: new MeshLambertMaterial({ color: '#5fb7dc', transparent: true, opacity: 0.86 }) }
+        : {
+            land: landStoff({ basis: RUMPEL_WATER_Y, wiese: LAND_TONES.grass, hoch: LAND_TONES.high, hochAb: 22, ufer: { grund: LAND_TONES.ground, sand: LAND_TONES.sand, bis: 1.3 } }),
+            water: wasserStoff('#5fb7dc', 0.86, time),
+          },
+    [plain, time],
+  );
+  useEffect(() => () => land.dispose(), [land]);
   useEffect(
     () => () => {
-      land.dispose();
-      material.dispose();
+      stoff.land.dispose();
+      stoff.water.dispose();
     },
-    [land, material],
+    [stoff],
   );
   const water = useRef<Mesh>(null);
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
+    if (!prefersReducedMotion()) time.value += Math.min(dt, 0.1);
     if (water.current) water.current.position.y = RUMPEL_WATER_Y + Math.sin(clock.elapsedTime * 0.8) * 0.06;
   });
   return (
     <group name="rmp-landschaft">
-      <mesh geometry={land} material={material} />
-      <mesh ref={water} position={[RUMPEL_END_X / 2, RUMPEL_WATER_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh geometry={land} material={stoff.land} />
+      <mesh ref={water} position={[RUMPEL_END_X / 2, RUMPEL_WATER_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} material={stoff.water}>
         <planeGeometry args={[LAND.x1 - LAND.x0, 90]} />
-        <meshLambertMaterial color="#5fb7dc" transparent opacity={0.86} />
       </mesh>
       <KenneyMerged placements={RUMPEL_DECOR} cellSize={64} focusRef={focusRef} maxDistance={far} />
     </group>

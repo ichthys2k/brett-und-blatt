@@ -67,13 +67,14 @@ const FRAGMENT = /* glsl */ `#include <color_fragment>
   }
 }`;
 
-/** Hängt die Bodenstruktur an ein Material und gibt es zurück. */
-export function mitBodenDetail<M extends MeshStandardMaterial>(material: M): M {
+/** Hängt die Bodenstruktur an ein Material und gibt es zurück; ohne `struktur` nur Ort, Normale und `bodenRauschen` für eigene Shader. */
+export function mitBodenDetail<M extends MeshStandardMaterial>(material: M, struktur = true): M {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uBodenWeite = BODEN_WEITE;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', VERTEX_KOPF).replace('#include <begin_vertex>', VERTEX);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', FRAGMENT_KOPF).replace('#include <color_fragment>', FRAGMENT);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', FRAGMENT_KOPF);
+    if (struktur) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', FRAGMENT);
   };
-  material.customProgramCacheKey = () => 'boden-detail';
+  material.customProgramCacheKey = () => (struktur ? 'boden-detail' : 'boden-ort');
   return material;
 }

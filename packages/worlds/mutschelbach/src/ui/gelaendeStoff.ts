@@ -1,6 +1,7 @@
 import { Color, DoubleSide, MeshStandardMaterial, ShaderChunk } from 'three';
 import { mitBodenDetail } from '@brett-und-blatt/kenney3d';
 import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
+import { BODEN_KACHEL_GLSL, bodenKachel } from '@brett-und-blatt/welt3d/boden';
 import { SAND_FARBE, WEG_FARBE } from '../gelaende';
 
 /*
@@ -47,15 +48,31 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
   }
 }`;
 
+/** Halme, Schollen, Körner und Kiesel aus der gemeinsamen Kachel, je Bodenart gemischt; tritt an die Stelle von `mitBodenDetail`. */
+const KACHEL = /* glsl */ `
+  vec4 fein = kachelFein(ort);
+  vec4 grob = kachelGrob(ort);
+  float halme = (fein.r - 0.5) * 0.95 + (grob.r - 0.5) * 0.3;
+  float struktur = mix(halme, (fein.g - 0.5) * 0.9 + (grob.r - 0.5) * 0.3, anteil.x);
+  struktur = mix(struktur, (fein.b - 0.5) * 0.45 + (fein.g - 0.5) * 0.15, anteil.y);
+  struktur = mix(struktur, (fein.g - 0.5) * 0.8 + (grob.g - 0.5) * 0.7, anteil.z);
+  struktur = mix(struktur, (fein.g - 0.5) * 0.75, anteil.w);
+  c *= 1.0 + struktur + (grob.a - 0.5) * 0.14;
+`;
+/** Auch die Schneedecke bekommt Körner, Rippeln und verwehte Platten. */
+const SCHNEE = /* glsl */ `vec3(0.84, 0.87, 0.93) * (1.0 + (fein.b - 0.5) * 0.45 + (fein.a - kachelFein(ort + vec2(0.09, 0.08)).a) * 0.7 + 0.07 * (kante(grob.a - 0.5 + (fein.a - 0.5) * 0.3) - 0.5))`;
+const MISCHUNG_FEIN = MISCHUNG.replace('  float flecken =', `${KACHEL}  float flecken =`).replace('vec3(0.84, 0.87, 0.93)', SCHNEE);
+
 /*
  * Das Gelände wird doppelseitig gezeichnet (Röckchen). three kippt dabei die Normale der Rückseite; die Normalen gehören
  * hier aber zum Gelände, gekippt würde das Röckchen dunkel und zeichnete Striche an die Kachelgrenzen.
  */
 const NORMALE_OHNE_KIPPEN = ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0');
 
-export function gelaendeStoff(detail: boolean): MeshStandardMaterial {
+/** `fein`: scharfe Struktur aus der Kachel (Rechner); sonst das bisherige Rauschen (Handy, „Sparsam“). */
+export function gelaendeStoff(detail: boolean, fein = false): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: DoubleSide });
-  if (detail) mitBodenDetail(material);
+  if (detail) mitBodenDetail(material, !fein);
   const vorher = material.onBeforeCompile.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     vorher(shader, renderer);
@@ -68,8 +85,11 @@ export function gelaendeStoff(detail: boolean): MeshStandardMaterial {
     // Vor der Bodenstruktur, die auf der gemischten Farbe Gras und Steine erkennt.
     shader.fragmentShader =
       'uniform vec3 uSand;\nuniform vec3 uWeg;\nvarying vec3 vWiese;\nvarying vec3 vAcker;\nvarying vec3 vFels;\nvarying vec4 vFelder;\nvarying float vFlach;\nuniform float uNass;\nuniform float uSchneeDecke;\nuniform float uWolkenSchatten;\nuniform float uBodenZeit;\n' +
-      shader.fragmentShader.replace('#include <color_fragment>', MISCHUNG);
+      (fein
+        ? shader.fragmentShader.replace('#include <common>', `#include <common>\n${BODEN_KACHEL_GLSL}`).replace('#include <color_fragment>', MISCHUNG_FEIN)
+        : shader.fragmentShader.replace('#include <color_fragment>', MISCHUNG));
+    if (fein) shader.uniforms.uKachel = { value: bodenKachel() };
   };
-  material.customProgramCacheKey = () => (detail ? 'gelaende-detail' : 'gelaende');
+  material.customProgramCacheKey = () => (detail ? (fein ? 'gelaende-fein' : 'gelaende-detail') : 'gelaende');
   return material;
 }

@@ -84,6 +84,7 @@ import {
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { mitBodenKachel, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
@@ -430,10 +431,11 @@ function saveStoredVillage(doc: VillageDocument): void {
   }
 }
 
-function IslandTerrainMesh({ kenney = false }: { kenney?: boolean }) {
+function IslandTerrainMesh({ kenney = false, vr = false }: { kenney?: boolean; vr?: boolean }) {
+  const plain = useSchlichterBoden(vr);
   const built = useMemo<BuiltVoxelObject>(
-    () => buildVoxelBoxes('b3d-island-terrain', buildIslandTerrainBoxes(kenney), { mode: 'merged', outline: false }),
-    [kenney],
+    () => buildVoxelBoxes('b3d-island-terrain', buildIslandTerrainBoxes(kenney), { mode: 'merged', outline: false, ...(!plain && { finish: mitBodenKachel }) }),
+    [kenney, plain],
   );
   useEffect(() => () => built.dispose(), [built]);
   return <primitive object={built.group} />;
@@ -1403,7 +1405,7 @@ export function Brezel3dStage({
         <group ref={dioramaGroupRef}>
           <group rotation={[0, cameraMode === 'vrDiorama' ? (dioramaSpin * Math.PI) / 2 : 0, 0]}>
             <group ref={groundGroupRef} name="b3d-ground">
-              <IslandTerrainMesh kenney={kenneyOn} />
+              <IslandTerrainMesh kenney={kenneyOn} vr={vrPresenting} />
               <ErlebnisStatics />
             </group>
             <ErlebnisSigns />
