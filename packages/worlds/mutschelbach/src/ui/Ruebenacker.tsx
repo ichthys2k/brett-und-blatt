@@ -62,7 +62,12 @@ function festes(y: (x: number, z: number) => number, basis: number): THREE.Buffe
   // Der Weg: ein Band durch alle Felder, vom Kartentisch bis zur Rübe.
   const punkte: [number, number][] = [[TISCH.x + 2, TISCH.z - 1.5], ...Array.from({ length: TRACK_LENGTH }, (_, i) => feldXZ(i + 1))];
   const kurve = new THREE.CatmullRomCurve3(punkte.map(([x, z]) => new THREE.Vector3(x, 0, z)));
-  const boden = (x: number, z: number) => Math.max(y(x, z), huegelY(basis, x, z)) + 0.12;
+  // Am Rand läuft der Hügel als flache Böschung aus; der Weg folgt ihr.
+  const boeschung = (x: number, z: number) => {
+    const u = (Math.hypot(x - MITTE.x, z - MITTE.z) - FUSS_R) / 1.6;
+    return u >= 0 && u <= 1 ? basis - 0.55 * u : -Infinity;
+  };
+  const boden = (x: number, z: number) => Math.max(y(x, z), huegelY(basis, x, z), boeschung(x, z)) + 0.12;
   const band: number[] = [];
   const n = 600;
   let vorher: [number, number, number][] | null = null;

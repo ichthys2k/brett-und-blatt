@@ -57,7 +57,8 @@ export function useRuebenacker() {
     const karte = partie.stand.card;
     const text = `${partie.meldung} ${amZug ? (karte ? `${wer === 'Du' ? 'Du hast' : `${wer} hat`} eine ${karte} gezogen. Welcher Hase?` : `${wer === 'Du' ? 'Du bist' : `${wer} ist`} dran.`) : ''}`.trim();
     const buttons = !amZug
-      ? []
+      ? // Solange andere ziehen, liegt auf E und A nichts Folgenreiches: „Aufhören“ steht an zweiter Stelle.
+        [knopf('Warten …', () => {})]
       : zuege(partie)
           .map((m) => {
             if (m.type === 'draw') return { fern: 0, ...knopf('Karte ziehen', () => zieh(m)) };
