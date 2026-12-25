@@ -131,9 +131,12 @@ try {
   await press(RT);
   await until('Wurf mit RT', `({ me }) => me.balls < ${balls}`);
   await done('Werfen (RT)', 'werfen');
+  await press(RB);
+  await until('Fangen mit RB', '({ me }) => me.catchT > 0 || me.catchCooldown > 0', 6000);
+  await done('Fangen (RB)');
   await press(X);
-  await until('Fangen mit X', '({ me }) => me.catchT > 0 || me.catchCooldown > 0', 6000);
-  await done('Fangen (X)');
+  await until('Hechtsprung mit X', '({ me }) => me.dived > 0', 6000);
+  await done('Hechtsprung (X)');
   await press(UP);
   await until('Formen mit Steuerkreuz hoch', '({ g }) => g.controller.packing', 6000);
   await until('Schneeball geformt', `({ me }) => me.balls >= ${balls}`, 20_000);
@@ -188,13 +191,13 @@ try {
     f.bar[2] = { type: 'ice', rarity: 1, count: 3 };
   });
   await until('Fundstücke in der Leiste', '({ me }) => me.bar[2]?.type === "ice"');
-  for (let i = 0; i < 6 && (await read('({ g }) => g.controller.cursor')) !== 2; i += 1) await press(RB);
-  if ((await read('({ g }) => g.controller.cursor')) !== 2) throw new Error('RB erreicht Platz 3 nicht');
+  for (let i = 0; i < 6 && (await read('({ g }) => g.controller.cursor')) !== 2; i += 1) await press(LB);
+  if ((await read('({ g }) => g.controller.cursor')) !== 2) throw new Error('LB erreicht Platz 3 nicht');
   await press(RIGHT);
   await until('Platz benutzen mit Steuerkreuz rechts', '({ me }) => me.ammo === 2');
   await press(LB);
   if ((await read('({ g }) => g.controller.cursor')) === 2) throw new Error('LB wechselt den Platz nicht');
-  await done('Leiste (LB, RB, Steuerkreuz rechts)', 'leiste');
+  await done('Leiste (LB, Steuerkreuz rechts)', 'leiste');
 
   step = 'Bergab';
   // Von einer Kante auf jemanden rund 10 m tiefer: mit dem rechten Stick hinunterschauen, bis die Bahn passt, dann werfen.

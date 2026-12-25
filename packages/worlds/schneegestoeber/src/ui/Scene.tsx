@@ -1,3 +1,4 @@
+import type { Pose } from '../types';
 import { figureBlocks, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import { AvatarRig3D, ComfortShade, WorldVrBridge, useWorldVrPresenting, useWorldVrWalk, type AvatarPoseRefState, type WorldVrStore, type WorldVrWalkApi } from '@brett-und-blatt/welt3d';
 import { SNOWBALL, THROW_DT, decayVrPulse, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
@@ -17,6 +18,8 @@ import { BALL, LIFT, itemHeight, launchFrom } from '../sim';
 import * as T from '../tuning';
 import { Arena } from './Arena';
 import { Bauten } from './Bauten';
+import { isParcours } from '../bau/saetze';
+import type { Building } from '../bau/orte';
 import type { VrProps, VrRig } from './Brille';
 import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
@@ -25,6 +28,8 @@ import { barOf, returnMarks } from './progress';
 import { SEAT_HEIGHT, Schlitten, lieOn } from './Schlitten';
 import { PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
+
+const courseOnly = (b: Building): boolean => isParcours(b.kit);
 
 /*
  * Die Winterkarte aus Grundkörpern: Gelände (`Terrain.tsx`), Häuserklötze mit Schneehaube, Orte mit Namensschild, Lagerfeuer, Funde nach
@@ -371,6 +376,15 @@ function spotOf(store: ClientStore, id: number): { x: number; y: number; z: numb
 /** Höhe der Hüfte im Sitzen über den Füßen der stehenden Figur. */
 const HIP = 0.42;
 
+/** Haltung beim Klettern, Hechten, Rollen und Rutschen für die Bewegungsclips der Figur. */
+function poseMotion(pose: Pose, vel: AvatarPoseRefState['vel'], vy: number): NonNullable<AvatarPoseRefState['motion']> {
+  if (pose === 'hang' || pose === 'mantle') return { vel: [0, 0, 0], grounded: false, ledge: { mode: pose } };
+  if (pose === 'ladder') return { vel: [0, vy, 0], grounded: false, ladder: { active: true } };
+  if (pose === 'roll') return { vel, grounded: true, crouch: { ducking: true, rollMs: 300 } };
+  // Bauchrutschen nutzt die gestreckte Haltung des Hechts.
+  return { vel, grounded: false, dive: { active: true } };
+}
+
 /** Die ausführliche Figur; sichtbar nur, solange sie zu den nächsten gehört. */
 const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id: number; spec: FigureSpec; store: ClientStore; map: MapSpec; near: RefObject<Set<number>> }) {
   const root = useRef<THREE.Group>(null);
@@ -396,7 +410,8 @@ const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id
     p.vel = at!.aboard || sled ? [0, 0, 0] : [a!.vx, air ? a!.vy : 0, a!.vz];
     p.yaw = Math.PI - a!.yaw;
     p.grounded = a!.state !== 'gliding' && !air;
-    p.motion = a!.duck && !air ? { vel: p.vel, grounded: true, crouch: { ducking: true } } : null;
+    p.motion = a!.pose ? poseMotion(a!.pose, p.vel, a!.vy) : a!.duck && !air ? { vel: p.vel, grounded: true, crouch: { ducking: true } } : null;
+    if (a!.pose && a!.pose !== 'roll' && a!.pose !== 'slide') p.grounded = false;
     // Werfen geht vor; Helfen, Einlösen und Formen reiben die Hände (Clips in `FIGURE_WORLD_CLIPS`).
     p.action = a!.throwT > 0 ? 'schneewurf' : sled ? 'sitzen' : (a!.busy === 1 || a!.busy === 2) && a!.state === 'up' ? 'warmreiben' : null;
   });
@@ -1063,7 +1078,7 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
       <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
       <ComfortShade levelRef={shade} />
       <Terrain map={map} store={props.store} />
-      {map.arena ? <Arena material={cut.material} /> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
+      {map.arena ? <><Arena material={cut.material} /><Bauten map={map} area={area} material={cut.material} only={courseOnly} /></> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />
       <Things store={props.store} map={map} />

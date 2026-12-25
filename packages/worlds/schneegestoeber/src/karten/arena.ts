@@ -1,7 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
 import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { CELL, FLOOR, KenneyBau, deck, house, wall } from '../bau/kenney';
-import type { Building } from '../bau/orte';
+import { erect, type Building } from '../bau/orte';
 import { setBuildings, type MapSpec, type Tree } from '../map';
 import { sampleField, setRelief, type HeightField } from '../relief';
 
@@ -267,7 +267,7 @@ const RUNS: readonly (readonly [model: 'fence' | 'hedge', x: number, z: number, 
 /** Bäume im Kessel: Lage und Größe. */
 const TREES: readonly (readonly [number, number, number])[] = [
   [-13.4, -20.4, 2.7], [-34.6, -14.6, 3], [-31, -27, 2.8], [-15.6, -32.4, 3], [14.6, -34, 2.9], [35.6, -13, 2.8], [18.8, -8.6, 2.5], [37.6, 14.8, 2.9],
-  [30.6, 30.4, 3], [16.4, 33.8, 2.6], [17.6, 17.2, 2.7], [-30.6, 29, 3], [-13.4, 36.2, 2.8], [-29.4, 12.2, 2.6], [-37.4, 11, 2.9], [-9.6, 19.8, 2.5], [-18.4, -9.8, 2.5], [9.8, 21.6, 2.5],
+  [30.6, 30.4, 3], [16.4, 33.8, 2.6], [17.6, 17.2, 2.7], [-30.6, 29, 3], [-13.4, 36.2, 2.8], [-23.6, 17.4, 2.6], [-37.4, 11, 2.9], [-9.6, 19.8, 2.5], [-18.4, -9.8, 2.5], [9.8, 21.6, 2.5],
 ];
 const TREE_MODELS = ['tree-snow-a', 'tree-snow-b', 'tree-snow-c'] as const;
 /** Radius des Stamms samt unteren Ästen je Größe 1. */
@@ -289,6 +289,9 @@ const LOOT: readonly { at: Pad | null; x: number; z: number; y: number; fine?: t
 
 /** Drehung in Vierteln: Blockhaus und Fachwerkhaus zeigen mit ihrer Vorderseite zum Markt. */
 const TURNS = new Map<Pad, number>([[LODGE, 3], [TIMBER, 1]]);
+
+/** Die beiden Parcours auf den freien Flächen im Osten und Westen, mit den Bauteilen der großen Karten (`bau/saetze.ts`). */
+const COURSES = [['geruest', 29, -10, 0], ['sprungturm', -31, 10, 1]] as const;
 
 let built: ArenaBuilt | null = null;
 
@@ -332,6 +335,9 @@ export function arena(): ArenaBuilt {
     }
   }
 
+  const courses = COURSES.map(([kit, x, z, turn]) => erect(kit, 'parcours', x, z, turn, ground));
+  buildings.push(...courses);
+
   const rng = Rng.fromSeed(ARENA_ID, 'baeume');
   const trees: Tree[] = [];
   const treePlacements: KenneyPlacement[] = [];
@@ -369,10 +375,10 @@ export function arena(): ArenaBuilt {
     rules: { slots: [8, 16] },
     arena: {
       spawns: SPAWNS.map(([x, z]) => ({ x, z })),
-      loot: LOOT.map(({ at, x, z, y, fine }) => {
+      loot: [...courses.flatMap((c) => c.loot.map((l) => ({ ...l, fine: true }))), ...LOOT.map(({ at, x, z, y, fine }) => {
         const p = at ? new KenneyBau(at.x, at.z, 0, TURNS.get(at) ?? 0).at(x, z) : { x, z };
         return { ...p, y: at ? BASE + at.y + y : ground(x, z), ...(fine ? { fine } : {}) };
-      }),
+      })],
     },
   };
   setBuildings(map, buildings, SIZE / 2);
