@@ -3,7 +3,7 @@ import { SharedGoalBar, type BoardProps, type GameUi, math, PackPicker } from '@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { renderSVG } from 'uqr';
 import { LETTERS, NUMBERS, callOf, columnOf, entryIds, faceOf } from '../content';
-import { classProgress, drawLimit, learningReport, result, CALLER, canCall, drawnIds, hasCard, isPlaying, missing, type BingoMove, type BingoState } from '../rules';
+import { classProgress, drawLimit, learningReport, result, BINGO_OWN_MIN, CALLER, canCall, drawnIds, hasCard, isPlaying, missing, type BingoMove, type BingoState } from '../rules';
 import './styles.css';
 import { mathToPlain } from '@brett-und-blatt/engine';
 
@@ -404,7 +404,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 }
 
 function BingoSetup({ options, setOption }: { options: Record<string, string>; setOption: (id: string, value: string) => void }) {
-  return <PackPicker options={options} setOption={setOption} />;
+  return <PackPicker options={options} setOption={setOption} minAnswers={BINGO_OWN_MIN} />;
 }
 
 export const gameUi: GameUi<BingoState, BingoMove> = {

@@ -55,7 +55,7 @@ const options: OptionSpec[] = [
     id: 'fall',
     label: 'Wer ins Loch fällt …',
     choices: [
-      { value: 'fence', label: '… muss zurück zum letzten Zaunpfahl' },
+      { value: 'fence', label: '… muss zurück zum letzten freien Zaunpfahl' },
       { value: 'start', label: '… muss zurück auf die Wiese (streng)' },
     ],
     default: 'fence',
@@ -70,11 +70,24 @@ const options: OptionSpec[] = [
     ],
     default: 'first',
   },
+  // Unsichtbar: In vorher begonnenen Partien fällt ein Hase auch auf einen besetzten Zaunpfahl (siehe `savedOptions`).
+  {
+    id: 'fencePost',
+    label: 'Besetzter Zaunpfahl',
+    hidden: true,
+    once: true,
+    choices: [
+      { value: 'free', label: 'weiter zum Pfahl davor' },
+      { value: 'shared', label: 'teilen' },
+    ],
+    default: 'free',
+  },
 ];
 
 export const gameModule: GameModule<TurnipState, TurnipMove> = {
   info: meta,
   options,
+  savedOptions: { fencePost: 'shared' },
   timePresets: {
     relaxed: { kind: 'none' },
     normal: { kind: 'perMove', moveMs: 30_000 },

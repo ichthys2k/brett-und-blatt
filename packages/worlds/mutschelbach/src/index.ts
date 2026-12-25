@@ -20,6 +20,7 @@ export * from './greifen';
 export * from './boot';
 export * from './stempel';
 export * from './gasthof';
+export * from './rathaus';
 export * from './geschichtsort';
 export * from './glocke';
 export * from './markt';

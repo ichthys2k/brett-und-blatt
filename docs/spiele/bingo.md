@@ -136,6 +136,8 @@ Lern-Bingo nutzt die vorhandenen Paare-Pakete unter `content/paare/`: `a` ist di
 
 ## Lernpakete (Anki, #101)
 
+**Mindestgröße (seit 25.12.2026):** Ein eigenes Paket braucht 8 verschiedene Lösungen (kleinste Karte 3 × 3 mit freier Mitte), für 4 × 4 sind es 16; reicht es nicht, nimmt das Spiel die nächstkleinere Karte, unter 8 den Inhalt der Option „Inhalt“ (Standard Zahlen-Bingo). Die Paketauswahl bietet kleinere Pakete nicht an (`minAnswers` in `packages/ui/src/packs/PackPicker.tsx`). Vorher begonnene Partien mit 6 oder 7 Lösungen behalten ihre freien Felder (verborgene Option `packMin`).
+
 Auch hier kommt das Paket aus der Sammlung im Pass („Paket = Stapel“, Option `pack`). Mit „Fällige Karten bevorzugen“ zieht das Spiel zuerst Karten, die der Karteikasten fällig hat. Bingo meldet **keine** Ergebnisse ans Lernbuch zurück (das macht nur Paare finden). Siehe #101, L6 (#223).
 
 ## Tests

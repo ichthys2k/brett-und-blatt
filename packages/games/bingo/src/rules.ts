@@ -2,8 +2,10 @@ import { OWN_WORDS_OPTION_ID, parseOwnWords, sharedResult, sharedTargetOf, Rng, 
 import { decodePairsOption } from '@brett-und-blatt/engine';
 import { NUMBERS, PACKS, entryIds } from './content';
 
-/** So viele eigene Wörter braucht eine Karte mindestens (3 × 3 mit freier Mitte). */
+/** So viele verschiedene Einträge braucht die kleinste Karte (3 × 3 mit freier Mitte): eigene Wörter wie Lösungen eines eigenen Pakets. */
 export const BINGO_OWN_MIN = 8;
+/** Ab so vielen Lösungen spielten vorher begonnene Partien mit dem eigenen Paket; fehlende Felder blieben frei (Option `packMin`). */
+const LEGACY_PACK_MIN = 6;
 
 /** Platz 1 ist die Spielleitung: Sie zieht die Zahlen – und spielt je nach Option mit. */
 export const CALLER: SeatId = 0;
@@ -91,9 +93,10 @@ export function setup(seats: number, options: Options, seed: string): BingoState
   const decoded = decodePairsOption(options.pack);
   // Auf der Karte steht `b`: Doppelte Lösungen würden Felder mehrdeutig machen, darum bleibt je Lösung nur der erste Eintrag.
   const unique = decoded ? decoded.pairs.filter((pair, i, all) => all.findIndex((q) => q.b === pair.b) === i) : [];
+  const packMin = options.packMin === '6' ? LEGACY_PACK_MIN : BINGO_OWN_MIN;
   const typed = parseOwnWords(options[OWN_WORDS_OPTION_ID]);
   // Eigene Wörter (#2346): angesagt und auf der Karte steht dasselbe Wort.
-  const custom = typed.length >= BINGO_OWN_MIN ? typed.map((word) => ({ a: word, b: word })) : decoded && unique.length >= 6 ? unique : undefined;
+  const custom = typed.length >= BINGO_OWN_MIN ? typed.map((word) => ({ a: word, b: word })) : decoded && unique.length >= packMin ? unique : undefined;
   const content = custom ? 'eigen' : options.content && PACKS[options.content] ? options.content : NUMBERS;
   let size = content === NUMBERS ? 5 : [3, 4, 5].includes(Number(options.size)) ? Number(options.size) : 4;
   // Ein eigenes Paket muss die Felder der Karte füllen können (ohne freies Mittelfeld bei gerader Kantenlänge).
