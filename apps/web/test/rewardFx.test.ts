@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { announceReward, heldPretzels, onRewardQueue, queuedRewards, releaseAllPretzels, releasePretzels, takeReward } from '../src/lib/rewardFx';
+import { announceReward, heldPretzels, onRewardQueue, queuedRewards, quietRewards, releaseAllPretzels, releasePretzels, takeReward } from '../src/lib/rewardFx';
 
 afterEach(() => releaseAllPretzels());
 
@@ -49,5 +49,18 @@ describe('Belohnungs-Effekt (Speicher)', () => {
     releaseAllPretzels();
     expect(heldPretzels()).toBe(0);
     expect(queuedRewards()).toBe(0);
+  });
+
+  it('in 3D erscheint keine Mutschel-Karte; der Zähler hält nichts zurück, ein Lob wartet', () => {
+    announceReward({ kind: 'bake', pretzels: 100, title: 'vorher' });
+    const end = quietRewards();
+    announceReward({ kind: 'quest', pretzels: 50, title: 'während' });
+    announceReward({ kind: 'praise', pretzels: 0, title: 'Lob' });
+    expect(heldPretzels()).toBe(0);
+    expect(takeReward()).toBeUndefined();
+    end();
+    end();
+    expect(takeReward()?.title).toBe('Lob');
+    expect(takeReward()).toBeUndefined();
   });
 });

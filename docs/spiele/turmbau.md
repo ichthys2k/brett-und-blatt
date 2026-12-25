@@ -55,6 +55,10 @@ Das Wettklettern gibt es auch in Mutschelbach: östlich vor dem Gartentor, allei
 
 Am Turmplatz wählt man „Zusammen mit anderen“: **Hochwasser** (ein gemeinsamer Turm in der Mitte, Wasser steigt im Becken, bis 30) oder **um die Wette** (ein Turm je Person, bis 6). Gerechnet wird in einem gewöhnlichen, **privaten** Turmbau-Raum auf dem Spieleserver neben dem Stadt-Raum (`apps/web/src/console/welten/useTurmRunde.tsx`, Vertrag `packages/worlds/mutschelbach/src/turm/gemeinsam.ts`); Server und Protokoll sind unverändert. Hinein kommt nur, wer den Emoji-Code hat. In der Klassenstadt kann die Klassenleitung die Runde **für die Klasse** eröffnen: Sie steht dann wie eine Tischrunde in `room.tables` (`tisch-turm-1`), Kinder sehen „Bei der Klasse mitbauen“, die Lehrkraft kann mitbauen oder nur leiten (Wasser anhalten und anheben). Zwischen den Mitspielern gibt es nur Namen und Höhen, keinen Freitext; neue Daten werden nicht gespeichert. Die anderen oben auf dem Hochwasser-Turm sind Platzhalter-Figuren, nicht ihre Spielfiguren. Zuschauen ohne Platz geht nur, wenn man in eine schon laufende Runde kommt.
 
+## Stausee Glems (25.12.2026)
+
+Spielart `lake`: 24 Stockwerke bis zur Dammkrone, das Wasser beginnt unter dem Grund und steigt in Stufen wie im Hochwasser-Tempo (`LAKE_*` in `rules.ts`). Jeder Platz baut den eigenen Turm; wer nass wird, scheidet aus, wer oben ankommt, ist gerettet, Gewinner sind alle Geretteten. Bis 32 Plätze. In der Stadtwelt: `packages/worlds/mutschelbach/src/stausee/` (Form, Turmplätze, Runde gegen Bots), gemeinsame Runden über `useTurmRunde` wie am Turmplatz. Vorbild: Ringdamm bis 19,5 m, Pegel 738,35 bis 755 m ü. NN, 900 000 m³.
+
 ## Offen
 
 - Eigene Klänge (derzeit vorhandene: `mauer-stein`, `stein-fallen`, `wasser` …).

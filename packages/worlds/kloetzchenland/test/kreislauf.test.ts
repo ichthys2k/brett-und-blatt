@@ -121,7 +121,8 @@ describe('Funde, Basteln, Ziel', () => {
     // Dazu Eimer, Kerzenblock und Schild (3.W2).
     // Dazu 15 Stücke Ausrüstung, Pfeile und Beerengebäck des Überlebensmodus (#2230).
     // Dazu 2 Öfen und 7 Rezepte der Werkbankstufen (#1802).
-    expect(RECIPES.length).toBe(38 + 17 + 9);
+    // Dazu 3 geschenkte Baupläne (#1802, `bauplaene.test.ts`).
+    expect(RECIPES.length).toBe(38 + 17 + 9 + 3);
   });
 
   it('Setzen braucht einen Fund im Beutel', () => {

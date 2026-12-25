@@ -37,6 +37,7 @@ import { PLAYER_CODE_GONE, playerCodeAccepted } from './playerCodeSunset';
 import { syncClassesOnStart, updateClassesAfterProfileChange } from './classes';
 import { GAME_SERVER } from './online';
 import { passBook, PassStorageError } from './passes';
+import { announcePassLeft } from './passLeave';
 import { storage, type Profile } from './storage';
 
 /** Spielerausweis dieses Geräts (W-052); die Logik liegt in `@brett-und-blatt/ui/sync`. */
@@ -252,7 +253,9 @@ export function syncPassEntry(): void {
 
 /** Wechselt zu einem anderen Pass des Geräts; die Seite lädt danach neu und spielt als dieser Pass. */
 export function switchPass(id: string): void {
+  const guest = passBook.activeIsGuest() && passBook.activeId() !== id;
   if (!leaveFor(() => passBook.switchTo(id, currentPassInfo()))) return;
+  announcePassLeft(guest);
   window.location.hash = '#/';
   window.location.reload();
 }
@@ -280,7 +283,9 @@ function leaveFor<T>(change: () => T): T | null {
 
 /** Legt einen neuen, leeren Pass (oder einen Gast) an und wechselt dorthin. */
 export function newPass(options: { guest?: boolean } = {}): void {
+  const guest = passBook.activeIsGuest();
   if (!leaveFor(() => passBook.createNew(currentPassInfo(), options))) return;
+  announcePassLeft(guest);
   window.location.hash = options.guest ? '#/' : '#/online';
   window.location.reload();
 }
@@ -291,6 +296,7 @@ export function removePass(id: string): void {
   if (wasActive) passLeaving = true;
   passBook.remove(id);
   if (wasActive) {
+    announcePassLeft(true);
     window.location.hash = '#/';
     window.location.reload();
   }

@@ -32,7 +32,9 @@ export type BrakeKind =
   /** Neue Welt-Kisten (`/welten/…`, bis 3 MB je Kennung): groß und lange haltbar, deshalb knapper als `upload`. */
   | 'worldBox'
   /** Neue PIN-Schlösser (`/schloss/…/anlegen`). */
-  | 'lock';
+  | 'lock'
+  /** Technische Fehlermeldungen der App (`POST /fehler`); jedes Gerät schickt von sich aus höchstens fünf je Stunde. */
+  | 'error';
 
 export interface BrakeRule {
   /** Höchstens so viele je Minute. */
@@ -70,6 +72,8 @@ export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
   worldBox: { perMinute: 60, perHour: 150 },
   // Klassenausweise legen bis zu 40 Schlösser auf einmal an, eine Klasse mit eigenen Pässen eines je Kind.
   lock: { perMinute: 120, perHour: 400 },
+  // Stürzt die App in einer ganzen Klasse zugleich ab, reichen die ersten Meldungen, um den Fehler zu finden.
+  error: { perMinute: 30, perHour: 150 },
 };
 
 /**
@@ -84,6 +88,7 @@ export const BRAKE_GLOBAL_RULES: Readonly<Partial<Record<BrakeKind, BrakeRule>>>
   uploadPackage: { perMinute: 30, perHour: 300 },
   worldBox: { perMinute: 300, perHour: 1500 },
   lock: { perMinute: 600, perHour: 4000 },
+  error: { perMinute: 120, perHour: 2000 },
 };
 
 /**

@@ -1,4 +1,5 @@
 import type { Bau } from './bau';
+import { imRathausSaal } from './rathaus';
 import { CELL } from './spec';
 import type { StadtteilId } from './stadtteile';
 import { STADTTEILE } from './stadtteile';
@@ -51,7 +52,8 @@ function berechne(): Fahne[] {
   return out;
 }
 
-export const FAHNEN: readonly Fahne[] = berechne();
+// Wo die Weststraße ins Rathaus läuft, stehen keine Masten im Saal.
+export const FAHNEN: readonly Fahne[] = berechne().filter((f) => !imRathausSaal(f.mx, f.mz));
 
 export function baueFahnenmasten(b: Bau): void {
   b.from = 'fahnenmasten';
