@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AM_ZIEL, WARTE_AB, schritt, starte, zwischenziel, type Fuehrung, type Punkt } from '../src/fuehrung';
+import { AM_ZIEL, WARTE_AB, schritt, planeStrecke, starte, zwischenziel, type Fuehrung, type Punkt } from '../src/fuehrung';
 import { kartenEintraege } from '../src/karte/namen';
 import { STADT_R } from '../src/spec';
 import { wegZiele } from '../src/wegweiser';
@@ -35,6 +35,17 @@ describe('Führung', () => {
     const ziel = ziele.get(id)!;
     const { f } = geheNach([0, -9], ziel, 200);
     expect(abstand(f.pos, ziel)).toBeLessThanOrEqual(AM_ZIEL + 2);
+  });
+
+  it.each(['land-savanne', 'land-regenwald', 'land-wueste'])('führt durch den Pass bis %s', (id) => {
+    const ziel = ziele.get(id)!;
+    let hier: Punkt = [0, -9];
+    for (let i = 0; i < 300 && abstand(hier, ziel) > AM_ZIEL; i += 1) {
+      const strecke = planeStrecke(welt, hier, zwischenziel(hier, ziel));
+      expect(strecke.length, `${id} bei ${hier.map(Math.round).join(',')}`).toBeGreaterThan(0);
+      hier = strecke[strecke.length - 1]!;
+    }
+    expect(abstand(hier, ziel)).toBeLessThanOrEqual(AM_ZIEL);
   });
 
   it('geht von drinnen durch ein Tor hinaus', () => {

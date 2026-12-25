@@ -42,7 +42,7 @@ export function AuskunftFigur({ welt, figur }: { welt: Welt; figur: Figur }) {
   if (!stand) return null;
   return (
     <group ref={gruppe}>
-      <AvatarRig3D spec={spec} poseRef={pose} quality="einfach" showPet={false} />
+      <AvatarRig3D spec={spec} poseRef={pose} quality="einfach" showPet={false} outline={false} />
     </group>
   );
 }
