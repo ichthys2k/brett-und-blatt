@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { echazAuen } from '../src/auen';
 import { bauSperren } from '../src/bausperren';
+import { baueBiome } from '../src/biome';
+import { BIOME } from '../src/biome/index';
 import { TRACK_LENGTH } from '@brett-und-blatt/game-turnip-patch';
 import { botZug, neuePartie, vorbei, ziehe } from '../src/ruebenacker/partie';
 import { FUSS_R, HOEHE, MITTE, RUEBENACKER, TISCH, basisHoehe, feldXZ, huegelColliders, huegelNetz, huegelY, imAcker } from '../src/ruebenacker/huegel';
@@ -12,6 +15,9 @@ describe('Rübenhügel', () => {
     const trifft = (b: { x0: number; z0: number; x1: number; z1: number }) => b.x0 < RUEBENACKER.x1 && b.x1 > RUEBENACKER.x0 && b.z0 < RUEBENACKER.z1 && b.z1 > RUEBENACKER.z0;
     expect(welt.teile.filter((t) => imAcker(t.pos[0], t.pos[2]))).toEqual([]);
     expect(welt.blocker.filter(trifft)).toEqual([]);
+    // Bewuchs der Landschaften steckt nicht in `welt.teile`.
+    const bewuchs = [...echazAuen(welt).teile, ...baueBiome(welt, BIOME).gross, ...baueBiome(welt, BIOME).klein];
+    expect(bewuchs.filter((b) => imAcker(b.pos[0], b.pos[2]))).toEqual([]);
     for (const s of bauSperren().filter((r) => r.name !== 'Rübenhügel')) expect(trifft(s), s.name).toBe(false);
     expect(bauSperren().find((s) => s.name === 'Rübenhügel')?.ganz).toBe(true);
   });

@@ -15,8 +15,8 @@ const SICHT = 130;
 const SICHT_VR = 14;
 const HASEN_MAX = 18;
 const UP = new THREE.Vector3(0, 1, 0);
-/** Holztor zum Königsgarten, an der Seite zum Nordtor (Osten). */
-const TOR = [TISCH.x + 5.5, TISCH.z + 3] as const;
+/** Holztor zum Königsgarten, an der Seite zur Stadt. */
+const TOR = [TISCH.x - 5.5, TISCH.z - 3] as const;
 
 function teil(g: THREE.BufferGeometry, farbe: string, pos: [number, number, number] = [0, 0, 0], dreh: [number, number, number] = [0, 0, 0], mass: [number, number, number] = [1, 1, 1]): THREE.BufferGeometry {
   const out = g.index ? g.toNonIndexed() : g;

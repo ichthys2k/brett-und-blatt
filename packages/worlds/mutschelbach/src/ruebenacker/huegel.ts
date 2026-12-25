@@ -1,5 +1,5 @@
 /*
- * Der Rübenhügel vor dem Nordtor: das Brett von Rübenacker lebensgroß. Die Felder kommen aus `board.ts` des Spiels,
+ * Der Rübenhügel bei der Streuobstwiese: das Brett von Rübenacker lebensgroß. Die Felder kommen aus `board.ts` des Spiels,
  * der Hügel ist nur dazugestellt – Gelände und gespeicherte Einträge der Baustelle bleiben, wie sie sind.
  * Reine Geometrie, ohne three und DOM.
  */
@@ -10,17 +10,19 @@ import { RUEBENACKER } from './sperre';
 export { RUEBENACKER };
 
 /** Mitte des Hügels in der Welt. */
-export const MITTE = { x: -86, z: -74 } as const;
+export const MITTE = { x: 212, z: 208 } as const;
 /** Radius am Fuß, Radius der Kuppe und Höhe in Metern. */
 export const FUSS_R = 19;
 export const KUPPE_R = 5.5;
 export const HOEHE = 4.5;
 /** Meter je Bildpunkt des Spielbretts. */
 const MASS = 17 / 300;
-/** Winkel zur Startwiese: südöstlich, zur Stadt und zum Nordtor hin. */
-export const WIESE_W = 0.9;
+/** Winkel zur Startwiese: nordwestlich, zur Stadt hin. */
+export const WIESE_W = -2.36;
 /** Kartentisch auf der Wiese. */
 export const TISCH = { x: MITTE.x + Math.cos(WIESE_W) * (FUSS_R + 4.5), z: MITTE.z + Math.sin(WIESE_W) * (FUSS_R + 4.5) } as const;
+/** Ankunft bei der Schnellreise: vor dem Tisch, Blick auf den Hügel. */
+export const ACKER_ANKUNFT = { x: TISCH.x - 1.8, z: TISCH.z - 1.8, yaw: (-3 * Math.PI) / 4 } as const;
 
 type Hoehe = (x: number, z: number) => number;
 

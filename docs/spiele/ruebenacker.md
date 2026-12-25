@@ -51,7 +51,7 @@ Kartenstapel hüpft, wenn man ziehen muss; die gezogene Karte dreht sich auf. Da
 
 ## In der Welt (Königsgarten in Mutschelbach)
 
-Vor der Nordwestecke der Stadt, westlich des Minigolf-Parks: der Hügel lebensgroß mit denselben 26 Feldern (`board.ts`), Falltüren über den
+Südöstlich der Stadt bei der Streuobstwiese (Schnellreise „Königsgarten“): der Hügel lebensgroß mit denselben 26 Feldern (`board.ts`), Falltüren über den
 offenen Löchern, Riesenrübe, die sich mit der Scheibe dreht, und Hasen mit Halstuch in der Platzfarbe. Am Kartentisch:
 gegen zwei Bots, zu zweit an einem Gerät oder mit Maulwurf; ziehen über die Knöpfe oder durch Antippen des Hasen. Wer 25 m
 wegläuft, beendet die Partie. Code: `packages/worlds/mutschelbach/src/ruebenacker/` (Lage, Netz, Partie),

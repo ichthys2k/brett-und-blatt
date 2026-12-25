@@ -13,6 +13,7 @@ import { LANDSCHAFTEN } from './landschaften';
 import { nebenweltAn, type NebenTor, type Nebenwelt, type NebenweltId } from './nebenwelt/index';
 import { ORTE } from './orte';
 import { LANDSCHAFTSZIELE, landzielAnkunft } from './reiseziele';
+import { ACKER_ANKUNFT } from './ruebenacker/huegel';
 import { TURM_START } from './turm/platz';
 import type { Welt } from './welt';
 import { STADT_R } from './spec';
@@ -253,7 +254,7 @@ export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] =
     id: 'umland',
     titel: 'Rund um die Stadt',
     kurz: 'Umland',
-    hinweis: 'Grau: Stadt, hellgrün darüber: Minigolf-Park, braun daneben: Königsgarten. Die Landschaften haben die Farben ihrer Knöpfe. Quadrat: Tor, Stern: deine Party.',
+    hinweis: 'Grau: Stadt, hellgrün darüber: Minigolf-Park, braun im Südosten: Königsgarten. Die Landschaften haben die Farben ihrer Knöpfe. Quadrat: Tor, Stern: deine Party.',
     grenzen: UMLAND_GRENZEN,
     gebiete: [
       ...LANDSCHAFTEN.flatMap((l) => {
@@ -317,11 +318,12 @@ export function karteBauen(eigen: readonly [number, number], andere: readonly (r
 }
 
 /**
- * Ankunft aus einem Link (`#/welt/mutschelbach?ziel=…`): `turmplatz` oder `reise-<Kennung>` mit der Kennung eines Stadtteils,
+ * Ankunft aus einem Link (`#/welt/mutschelbach?ziel=…`): `turmplatz`, `ruebenacker` oder `reise-<Kennung>` mit der Kennung eines Stadtteils,
  * einer Landschaft oder eines Tors. `null` bei allem anderen; dann gelten die übrigen Ankunftsorte der Bühne.
  */
 export function linkAnkunft(welt: Welt, ziel: string): { x: number; z: number; yaw: number } | null {
   if (ziel === 'turmplatz') return { x: TURM_START.x, z: TURM_START.z, yaw: TURM_START.yaw };
+  if (ziel === 'ruebenacker') return { ...ACKER_ANKUNFT };
   if (!ziel.startsWith('reise-')) return null;
   const id = ziel.slice('reise-'.length);
   return schnellreiseZiel(id) ?? landzielAnkunft(welt, id);
