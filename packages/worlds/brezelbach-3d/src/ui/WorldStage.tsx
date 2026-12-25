@@ -83,6 +83,7 @@ import {
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -1312,6 +1313,7 @@ export function Brezel3dStage({
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
   const showBuildGrid = (cameraMode === 'topdown' || tool === 'build' || tool === 'move') && cameraMode !== 'vrDiorama';
 
+  const dpr = useGrafikDpr();
   return (
     <div
       ref={stageHostRef}
@@ -1321,10 +1323,11 @@ export function Brezel3dStage({
       aria-label={`3D-Welt ${meta.name}`}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{ position: [0, 18, 12], fov: 48, near: 0.1, far: 180 }}
         gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
+        <GrafikRegler />
         <color attach="background" args={['#b8ddf0']} />
         <fog attach="fog" args={['#cfe8f5', 42, 115]} />
         <Himmel lies={tagesHimmel('#cfe8f5')} />
@@ -2036,11 +2039,12 @@ export function Brezel3dWorldView({
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
   const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
+  const grafikMenue = useGrafikMenue();
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
       id: 'view',
-      items: [namenItem, 
+      items: [...grafikMenue, namenItem, 
         ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
         ...(cameraMode === 'topdown'
           ? [
