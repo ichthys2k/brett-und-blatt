@@ -15,6 +15,7 @@ import { math, QuestionBody, QuizDock, setTable3DFigureSet, useInputIntent, useP
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
+import { reportError } from '../../lib/errorReport';
 import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
@@ -31,7 +32,8 @@ class PhysicsErrorBoundary extends Component<{ onError: () => void; children: Re
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  override componentDidCatch() {
+  override componentDidCatch(error: unknown) {
+    reportError(error);
     this.props.onError();
   }
   override render() {

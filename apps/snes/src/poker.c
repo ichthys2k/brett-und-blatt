@@ -673,7 +673,7 @@ static RaiseBounds raise_bounds(const Poker *p, u8 seat) {
   RaiseBounds b;
   const PokerSeat *me = &p->seats[seat];
   u16 to_call;
-  u8 s, others_can_act = 0;
+  u8 s, others_can_act = 0, capped = 0;
 
   b.can_raise = 0;
   b.min_to = 0;
@@ -685,7 +685,12 @@ static RaiseBounds raise_bounds(const Poker *p, u8 seat) {
   to_call = p->current_bet > me->street_bet ? (p->current_bet - me->street_bet) : 0;
   b.max_by_stack = me->street_bet + me->chips;
 
-  if (me->chips <= to_call || p->raises_in_street >= 4) {
+  /* Die Grenze von vier Erhöhungen je Setzrunde gilt nur bei Fixed Limit. */
+  if (p->structure == 2) {
+    if (p->raises_in_street >= 4) capped = 1;
+  }
+
+  if (me->chips <= to_call || capped) {
     b.min_to = b.max_by_stack;
     b.max_to = b.max_by_stack;
     return b;
@@ -1065,10 +1070,16 @@ static void poker_bot(const u8 *stand, u8 stufe, Zufall *z, Zug *zug) {
 
   /* Stufe Mittel und Schwer: Überlegte Auswahl */
   {
+    u8 erhoehen = 1;
     const Poker *p = (const Poker *)stand;
     u8 actor = poker_am_zug(stand);
     const PokerSeat *me = &p->seats[actor];
     u16 to_call = p->current_bet > me->street_bet ? (p->current_bet - me->street_bet) : 0;
+
+    /* Nach vier Erhöhungen geht der Bot nur noch mit, sonst schaukeln sich zwei Bots in kleinsten Schritten hoch. */
+    if (p->raises_in_street >= 4) {
+      if (me->chips > to_call) erhoehen = 0;
+    }
 
     if (p->board_count == 0) {
       /* Preflop */
@@ -1077,7 +1088,7 @@ static void poker_bot(const u8 *stand, u8 stufe, Zufall *z, Zug *zug) {
       s16 chen = chen_score(me->hole_cards[0], me->hole_cards[1]);
       if (r0 == r1 || r0 >= 14 || r1 >= 14 || chen >= 6) {
         /* Pocket Pair, Ass auf der Hand oder starke Karten: Erhöhen / Setzen */
-        for (i = 0; i < n; i++) {
+        for (i = 0; erhoehen && i < n; i++) {
           if (zugliste[i].b[1] == MOVE_RAISE || zugliste[i].b[1] == MOVE_BET || zugliste[i].b[1] == MOVE_ALLIN) {
             *zug = zugliste[i];
             return;
@@ -1119,7 +1130,7 @@ static void poker_bot(const u8 *stand, u8 stufe, Zufall *z, Zug *zug) {
 
       if (category >= 1) {
         /* Paar oder besser: Setzen / Erhöhen / Allin */
-        for (i = 0; i < n; i++) {
+        for (i = 0; erhoehen && i < n; i++) {
           if (zugliste[i].b[1] == MOVE_RAISE || zugliste[i].b[1] == MOVE_BET || zugliste[i].b[1] == MOVE_ALLIN) {
             *zug = zugliste[i];
             return;

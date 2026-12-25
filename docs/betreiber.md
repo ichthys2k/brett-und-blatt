@@ -1,16 +1,84 @@
 # Betreiber-Schlüssel
 
-Für den Betreiber (Cornelius) gibt es kein Konto, sondern einen **Schlüssel**: ein langes Geheimwort, das als Secret im Spieleserver liegt. Er erlaubt zwei Aufräumbefehle per Kommandozeile und sonst nichts.
+Für den Betreiber (Cornelius) gibt es kein Konto, sondern einen **Schlüssel**: ein langes Geheimwort, das als Secret im Spieleserver liegt. Er erlaubt Aufräumbefehle und das Zurückspulen einzelner Objekte (Abschnitt „Wiederherstellen“), sonst nichts.
 
 - **Einrichten (einmal):** `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put OPERATOR_KEY` und ein langes Zufallswort (mindestens 16 Zeichen, besser 40) eingeben – oder in Cloudflare unter Workers → Einstellungen → Variablen und Secrets. Lokal in `apps/server/.dev.vars`. **Nie** ins Repo, in einen Chat oder in einen Commit. Ohne das Secret gibt es die Endpunkte nicht (`404`).
 - **Im Browser (9.11.2026):** Seite `https://spiele.lipponer.de/#/betreiber` (nirgends verlinkt). Schlüssel eingeben, „Anmelden und Turniere laden“ zeigt alle öffentlichen Turniere mit 🗑️ Löschen; darunter „Per Code löschen“ für Turniere (auch nicht öffentliche) und Klassen. Der Schlüssel bleibt nur im Speicher der Seite. Der Server liefert die Liste unter `GET /betreiber/liste`.
 - **Turnier löschen (Kommandozeile):** `OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs https://brett-und-blatt.lipponer.workers.dev turnier <Code>` (der Code steht in der Adresse der Turnierseite `#/turnier/<Code>`). Das Turnier verschwindet auch aus „Offene Runden“.
 - **Klasse auflösen:** dasselbe mit `klasse` und dem Klassencode (sechs Emoji).
 - **Standardstadt von Mutschelbach (21.12.2026, #2116):** Im Welt-Editor (`#/mutschelbach/bauen`, nur Desktop) veröffentlichen „Für alle veröffentlichen“ und „Veröffentlichung zurückziehen“ den Bau als Klartext-Datei auf dem Server (`PUT`/`DELETE /welt-standard/mutschelbach`, Header `Authorization: Bearer <OPERATOR_KEY>`, R2 `PACKAGES`, Schlüssel `welt-standard/mutschelbach.json`, höchstens 600 000 Zeichen); der Editor fragt den Schlüssel bei jedem Mal verdeckt ab und speichert ihn nie. Lesen (`GET`) darf jede Seite der eigenen Web-App; die Mehrspieler-Welt lädt den Stand beim Öffnen und zeigt ihn allen (ohne Stand gelten die lokalen Änderungen des Geräts). Keine Personendaten, nur Bauteile.
-- **Was er nicht kann:** Ausweise, Sicherungen, Schlösser, geteilte Pässe oder Partien lesen oder ändern.
+- **Was er nicht kann:** Ausweise, Sicherungen, Schlösser, geteilte Pässe oder Partien lesen. Eine Pass-Sicherung kann er nur ungelesen auf einen früheren Stand zurückspulen.
 - **Schutz:** Falsche Schlüssel zählt der Server wie Fehlversuche beim Spielercode (gemeinsame Bremse je Absender, `packages/online/src/brake.ts`, #321). Erreicht das Anlegen von Räumen, Turnieren, Klassen oder Serien die Obergrenze für alle zusammen, steht `{"bremse":"global",…}` im Protokoll des Workers; die Grenzen stehen in `BRAKE_GLOBAL_RULES`. Jeder Löschbefehl steht ohne den Schlüssel im Protokoll des Workers (Art, Ziel, Zeit).
 - **Protokolle (seit 25.12.2026):** `observability` in `apps/server/wrangler.jsonc` schreibt die Meldungen des Workers (`console.*`, Fehler) dauerhaft mit; ansehen im Cloudflare-Dashboard unter Workers → Spieleserver → Logs. Aufruf-Protokolle (`invocation_logs`) sind aus, damit keine Adressen einzelner Anfragen gespeichert werden; Meldungen enthalten keine Namen, Codes nur gekürzt.
 - **Schlüssel getauscht oder verloren:** neues Secret setzen, der alte gilt sofort nicht mehr.
+
+## Geheimnisse des Servers
+
+Nur Namen, Zweck und Ort; die Werte stehen nirgends im Repo. **Cloudflare zeigt ein gesetztes Secret nicht mehr an:** Wer es nur dort hat, kann es bei einem Verlust des Kontos nicht zurückholen. Deshalb gehört jedes Secret, das sich nicht neu erzeugen lässt, zusätzlich in den Passwortspeicher des Betreibers. Was gesetzt ist, zeigt `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret list` (nur Namen).
+
+**Wrangler-Secrets am Worker** (setzen mit `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put <NAME>`, lokal in `apps/server/.dev.vars`; Deploys lassen sie stehen):
+
+| Name | Zweck | Ohne ihn |
+|---|---|---|
+| `PASS_PEPPER` | Pfeffer der Ausweis-Schlösser. **Nie ändern, unbedingt aufbewahren:** Mit einem anderen Wert sind alle vorhandenen Schlösser unbrauchbar | Schloss-Endpunkte antworten 503, der Rest läuft |
+| `OPERATOR_KEY` | Betreiber-Routen (Löschen, Anträge, Bibliothek, Baustelle, Zurückspulen); würzt auch die Absender-Hashes der Organisations-Anträge | alle Betreiber-Routen 404; neu setzen genügt |
+| `BACKZEIT_KEY` | Prüft Backzeit-Gutscheine und den Briefkasten; dieselben Bytes liegen in Home Assistant | `/einloesen` und `/briefkasten` 404; bei neuem Wert auch Home Assistant ändern |
+| `VAPID_PRIVATE_KEY` | Web Push, Gegenstück zu `VAPID_PUBLIC_KEY` | keine Hinweise aufs Gerät; mit neuem Paar müssen alle Geräte neu zustimmen |
+| `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Umweg-Server (Cloudflare Realtime) für Sprache und VR | nur STUN: Sprache scheitert in manchen Netzen, die öffentliche Taverne bleibt zu |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` | Anmeldung mit Google und Microsoft | der jeweilige Anbieter fehlt |
+| `ANTHROPIC_API_KEY` | Plattform-KI | Plattform-KI fehlt, eigener Schlüssel im Browser geht |
+| `AI_ALLOWED_ORGS` | Plattform-KI nur für genannte Schulen und Klassen | **keine Eingrenzung**: gilt für alle, für die der Schalter an ist |
+| `FREIGABEN_TEST`, `FREIGABEN_TEST_MITTEILUNG` | Testlisten für Schalter | nur `FREIGABEN` gilt |
+
+**Variablen am Worker** (`vars` in `apps/server/wrangler.jsonc`, nicht geheim): `ALLOWED_ORIGINS` (erlaubte Seiten; ohne sie kommt keine Seite herein), `ROOM_JURISDICTION` (`eu`; **nie ändern**, sonst sucht der Server alle Daten an einem anderen Ort), `INHALTE_URL` (mitgelieferter Lernstoff an öffentlichen Tischen), `FREIGABEN` (freigegebene Schalter). Aus GitHub-Variablen setzt die CI `VAPID_PUBLIC_KEY` und `VAPID_SUBJECT`. Freiwillig, mit Vorgabe im Code: `AI_BUDGET_USD_CENTS`, `AI_TEACHER_MONTHLY`, die Rückschalter `WELT_PRUEFUNG`, `WELT_STAND`, `WELT_BEUTE` (`0` = aus). Nur lokal: `TAVERN_WITHOUT_TURN`, `ANTHROPIC_BASE_URL`.
+
+**GitHub** (Repo → Settings → Secrets and variables → Actions):
+
+| Name | Art | Zweck | Ohne ihn |
+|---|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Secret | Veröffentlichen von Spieleserver, VR-App und Web-App bei Cloudflare | keine Veröffentlichung |
+| `KLAENGE_DEPLOY_KEY` | Secret | Lesezugriff auf das private Klang-Repo | Build ohne Klänge, Musik und neue Vorleser-Dateien |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Secret | Vorleser-Dateien nach R2 laden | neue Texte werden nicht vorgelesen |
+| `PROJECT_TOKEN` | Secret | Abgleich der Issue-Labels mit dem GitHub-Projekt | Projekt und Labels laufen auseinander |
+| `GITHUB_TOKEN` | von GitHub gestellt | Zugriff der Actions auf das Repo | nichts zu tun |
+| `GAME_SERVER` | Variable | Adresse des Spieleservers für Web-App, VR-App und Probeaufruf | Web-App ohne Online-Spiele, keine Probe nach dem Deploy |
+| `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` | Variable | öffentlicher Teil von Web Push (Web-App und Server) | kein Web Push; ohne `VAPID_SUBJECT` gilt die Adresse der Seite |
+| `WEB_CLOUDFLARE` | Variable | `1`: Web-App auch bei Cloudflare Pages veröffentlichen | nur GitHub Pages |
+| `PROJECT_NUMBER` | Variable | Nummer des GitHub-Projekts | kein Abgleich mit dem Projekt |
+
+## Wiederherstellen
+
+Cloudflare hält für jedes gespeicherte Objekt (eine Klasse, eine Schule, eine Pass-Sicherung, die Welt-Plätze eines Passes, die Baustelle) **30 Tage Verlauf** vor. Der Betreiber kann ein einzelnes Objekt auf einen Zeitpunkt darin zurückspulen. Alles, was danach in **diesem** Objekt gespeichert wurde, verschwindet; andere Objekte bleiben unberührt.
+
+```bash
+export OPERATOR_KEY=…   # nicht in der Befehlszeile der Aufrufe selbst
+S=https://brett-und-blatt.lipponer.workers.dev
+node apps/server/scripts/betreiber.mjs $S zeitpunkt klasse <Code> 2026-12-24T10:00       # nur nachsehen, ändert nichts
+node apps/server/scripts/betreiber.mjs $S zuruecksetzen klasse <Code> 2026-12-24T10:00   # mit Rückfrage
+node apps/server/scripts/betreiber.mjs $S zuruecksetzen klasse <Code> <lesezeichenDavor> # rückgängig
+```
+
+- **Arten:** `klasse` und `org` (sechs Emoji), `sicherung` und `welt` (32 Zeichen, die Kennung aus der Adresse `/sicherung/…` bzw. `/welten/…`; die App zeigt sie nicht an, sie steht nur in den Entwicklerwerkzeugen des Browsers der betroffenen Person unter „Netzwerk“), `baustelle mutschelbach`.
+- **Zeit:** ohne Zeitzone gilt die Uhr des eigenen Rechners. Lieber etwas zu früh als zu spät wählen.
+- **Antwort:** `lesezeichenDavor` **sofort notieren**, es ist der einzige Rückweg (es steht auch im Protokoll des Workers: `"betreiber":"zuruecksetzen"`). `vorhanden: false` heißt: Zu dem Zeitpunkt gab es das Objekt noch nicht oder nicht mehr; dann mit `lesezeichenDavor` zurück und eine andere Zeit nehmen.
+- **Routen:** `GET /betreiber/zeitpunkt/<Art>/<Kennung>?zeit=<ISO mit Zeitzone>` und `POST /betreiber/zuruecksetzen/<Art>/<Kennung>` mit `{"zeit":"…","bestaetigt":"<Kennung>"}` (oder `lesezeichen` statt `zeit`); Code in `apps/server/src/rewind.ts`.
+- **Datenschutz:** Zurückspulen bringt auch zurück, was jemand seither **bewusst gelöscht** hat (ausgetretene Mitglieder, zurückgezogene Abgaben, eine gesperrte Sicherung). Nur auf Wunsch der Betroffenen bzw. der Klassenleitung zurückspulen und danach prüfen, was erneut zu löschen ist.
+
+**(a) Ein Objekt enthält falsche Daten** (z. B. eine Klasse nach einem Fehler): 1. Zeitpunkt bestimmen, zu dem noch alles stimmte. 2. `zeitpunkt` aufrufen. 3. Betroffene bitten, die Seite zu schließen. 4. `zuruecksetzen`, `lesezeichenDavor` notieren. 5. Ergebnis ansehen lassen. Bei einer Pass-Sicherung führen die Geräte ihren eigenen Stand beim nächsten Abgleich wieder mit der Sicherung zusammen; sitzt der Fehler auch auf dem Gerät, kommt er von dort zurück. Für die Baustelle zuerst die eigenen Sicherungen nutzen (Welt-Editor → „Baustelle leiten“).
+
+**(b) Eine Veröffentlichung ist fehlerhaft:** 1. Vorige Fassung zurückholen: Cloudflare → Workers → Spieleserver → Deployments → „Rollback“ oder `corepack pnpm --filter @brett-und-blatt/server exec wrangler rollback`. Daten ändert das nicht. Es geht **nicht**, wenn die neue Fassung eine neue Klasse mitgebracht hat (Migration); dann den Fehler im Code zurücknehmen und neu veröffentlichen. 2. Den Fehler auf `main` beheben, sonst bringt ihn der nächste Termin wieder. 3. Hat die fehlerhafte Fassung Daten verdorben, die betroffenen Objekte einzeln nach (a) zurückspulen. Eine Liste aller Objekte oder ein Zurückspulen für alle zusammen gibt es nicht.
+
+**(c) Eine Klasse wurde versehentlich aufgelöst:** 1. Den Klassencode besorgen (Lehrkraft, Aushang, Gerät eines Kindes). 2. Klären, wann sie aufgelöst wurde; die Klasse **nicht** neu anlegen. 3. `zuruecksetzen klasse <Code>` auf eine Zeit kurz davor. 4. Bei `vorhanden: true` sind Mitglieder, Einstellungen und Klassenwelten wieder da. Eine Zuordnung zur Schule muss die Schule neu bestätigen, weil sie die Klasse beim Auflösen aus ihrer eigenen Liste genommen hat. Nach 30 Tagen ist nichts mehr zu holen.
+
+**Wovor das nicht schützt:**
+
+- **Löschen einer ganzen Datenart** (`deleted_classes`, umbenannte Klasse, entferntes Binding in `wrangler.jsonc`): endgültig, mit allem Verlauf. Davor schützt nur der Test `apps/server/test/wrangler-schutz.test.ts`, der solche Änderungen in der CI ablehnt.
+- **Verlust des Cloudflare-Kontos** (Zugang, Sperre, Kündigung): alles weg. Zwei-Faktor-Anmeldung einschalten, Wiederherstellungscodes und die Geheimnisse oben getrennt aufbewahren.
+- **Dateien in R2** (`anki-brett-blatt`: geteilte Pakete, öffentliche Bibliothek, Standardstadt; `vorleser-brett-und-blatt`: Vorleser-MP3s): R2 kennt keinen Verlauf und **keine Objekt-Versionierung** (Stand 25.12.2026, `PutBucketVersioning` wird nicht unterstützt). Handgriff für den Betreiber: Sperrregeln (Cloudflare → R2 → Bucket → Settings → „Bucket lock rules“) verhindern Löschen und Überschreiben für eine Frist. Sinnvoll nur für `vorleser-brett-und-blatt`; in `anki-brett-blatt` würden sie das vorgeschriebene Löschen von Paketen und das Neuveröffentlichen der Stadt blockieren. Vorleser-Dateien lassen sich auch aus dem Klang-Repo neu hochladen.
+- **Alles, was älter als 30 Tage ist.**
+- **Eine zweite Kopie** der Serverdaten an einem anderen Ort ist bewusst (noch) nicht gebaut (Entscheidung vom 25.12.2026).
+
+**Geprüft und ungeprüft:** Der lokale Server (`wrangler dev`) kennt den Verlauf nicht; beide Routen antworten dort mit `501` und `"error":"verlauf"`, geändert wird nichts. Lokal geprüft sind Schlüssel, Bestätigung, Zeitangaben, Rückfrage im Skript und der Neustart eines Objekts. **Nur in Produktion prüfbar** ist das Zurückspulen selbst. Einmal nach dem Deploy durchspielen: eine Testklasse anlegen, eine Minute warten, umbenennen, auf die Zeit davor zurücksetzen (alter Name), mit `lesezeichenDavor` wieder vor (neuer Name), dann auflösen und noch einmal zurückholen.
 
 ## Freigabepflichtige Schulfunktionen (#1359)
 
@@ -84,8 +152,16 @@ Eine weitere Webseite kommt nur durch einen Eintrag in `ALLOWED_ORIGINS` dazu, a
 
 - **Termine 2, 8 und 16 Uhr (Europe/Berlin):** `.github/workflows/veroeffentlichen-termin.yml` läuft halbstündlich und startet „Prüfungen“ mit `veroeffentlichen` und `voll`, wenn seit der letzten erfolgreichen Pages-Veröffentlichung ein Termin verstrichen ist und `main` sich seither geändert hat (`scripts/veroeffentlichen-faellig.mjs`). GitHub startet geplante Läufe teils Stunden zu spät; die Veröffentlichung folgt dann beim nächsten Lauf. Läuft schon eine, wartet der Termin; nach drei Fehlschlägen für denselben Stand erst wieder zum nächsten Termin.
 - **Sofort:** Actions → „Prüfungen“ → „Run workflow“ auf `main` mit Haken `veroeffentlichen`.
-- **Ablauf im Server-Job:** Vorleser-Dateien, `wrangler deploy`, Probeaufruf der Startseite (`GAME_SERVER`). Scheitert einer, bleiben Web-App und VR-App auf dem alten Stand.
+- **Ablauf im Server-Job:** Vorleser-Dateien, `wrangler deploy`, Probe am veröffentlichten Server (`GAME_SERVER`, siehe „Fehler bemerken“). Scheitert einer, bleiben Web-App und VR-App auf dem alten Stand.
 - **Roter Nachtlauf:** Die CI legt das Issue „Technik: Nächtlicher Prüflauf ist rot“ an (`fehler`, `status: Idee`) bzw. kommentiert das offene. Nach der Behebung schließen.
+
+## Fehler bemerken
+
+- **Gescheiterte Veröffentlichung:** Die CI legt das Issue „Veröffentlichung gescheitert“ an oder kommentiert das offene, mit den gescheiterten Jobs und dem Link zum Lauf. Nach der nächsten Veröffentlichung, die ganz durchläuft, schließt sie es selbst (Job `veroeffentlichung-meldung` in `.github/workflows/ci.yml`). Auch ein von Hand abgebrochener Lauf zählt.
+- **Probe nach dem Veröffentlichen:** Server: Startseite, `/freigaben` enthält alles, was in `wrangler.jsonc` steht, und ein privater Raum lässt sich anlegen und betreten (steht in keiner Liste, läuft von selbst ab); von Hand `node apps/server/scripts/smoke.mjs <Server> --kurz`. Web-App: `version.json` und Startseite nennen den Commit des Laufs, das Startskript lädt; von Hand `node scripts/web-probe.mjs https://spiele.lipponer.de <Commit>`. Scheitert nur die Probe der Web-App, gilt der Stand trotzdem als veröffentlicht: Der nächste Termin versucht es erst bei neuem Stand wieder, sonst „Run workflow“ mit Haken `veroeffentlichen`.
+- **Fehlerzähler der App:** Bei einem Absturz schickt die App eine anonyme Meldung an `POST /fehler` (Art, bereinigter Text, Datei, Seite ohne Code, Version, Geräteart; Einzelheiten in `docs/datenschutz-fehlermeldungen.md`). Der Server zählt je Tag und Fehler, 30 Tage lang, und schreibt neue Fehler sowie den 10., 100. und 1000. am Tag als Zeile `{"fehler":…}` ins Protokoll.
+- **Zähler ansehen:** `curl -H "Authorization: Bearer $OPERATOR_KEY" "https://brett-und-blatt.lipponer.workers.dev/betreiber/fehler?stunden=72"` (1 bis 720 Stunden) gibt JSON: je Fehler `count`, `isNew`, `days`, `routes`, `devices`, `version`.
+- **Leseschlüssel (freiwillig):** `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put FEHLER_KEY` hinterlegt einen zweiten Schlüssel, der nur die Fehlerzähler lesen darf (statt `OPERATOR_KEY` im Aufruf oben). Eine Liste der Fehler bei GitHub gibt es bewusst nicht (Entscheidung vom 25.12.2026): Issues sind öffentlich, die Zähler bleiben im Server.
 
 ## Öffentliche Lernpakete-Bibliothek (#1144)
 

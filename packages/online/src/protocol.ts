@@ -327,13 +327,16 @@ export type ClientMessage =
   /**
    * Sprachchat melden. Mit `member`: Diese Person ist für alle stumm, bis die Raumleitung sie freigibt
    * (`releaseVoice`); melden kann nur, wer selbst mitspricht. Ohne `member` (ältere Clients): Der
-   * Sprachchat ist für alle bis zur nächsten Partie aus.
+   * Sprachchat ist für alle bis zur nächsten Partie aus, in Welt-Räumen für 15 Minuten (`RoomMessage.voiceOffUntil`).
    */
   | { type: 'reportVoice'; member?: string }
   /** Nur die Raumleitung: Sprachchat für ihren privaten Raum erlauben oder abschalten (Standard: aus). */
   | { type: 'setVoice'; allowed: boolean }
-  /** Nur die Raumleitung: ein gemeldetes Mitglied darf wieder mitsprechen. */
-  | { type: 'releaseVoice'; member: string }
+  /**
+   * Nur die Raumleitung (Klassenstadt: nur die Klassenleitung): ein gemeldetes Mitglied darf wieder mitsprechen. Ohne `member`
+   * (nur Klassenstadt): Die Pause nach einer Meldung endet sofort.
+   */
+  | { type: 'releaseVoice'; member?: string }
   /** Öffentliche Taverne (#916): ein Mitglied melden; nach zwei Meldenden ist es für alle 10 Minuten ausgeblendet. */
   | { type: 'reportMember'; member: string }
   /**
@@ -495,6 +498,8 @@ export interface RoomMessage {
    * zeigt dann nichts). Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`).
    */
   voiceOff?: 'public' | 'closed' | 'reported' | 'feature';
+  /** Welt-Räume bei `voiceOff: 'reported'`: Serverzeit, zu der der Sprachchat von selbst wieder geht. */
+  voiceOffUntil?: number;
   /** Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
   tavern?: true;
   /**
@@ -859,6 +864,7 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     case 'setVoice':
       return typeof m.allowed === 'boolean' ? { type: 'setVoice', allowed: m.allowed } : null;
     case 'releaseVoice':
+      if (m.member === undefined) return { type: 'releaseVoice' };
       return isString(m.member, 20) ? { type: 'releaseVoice', member: m.member } : null;
     case 'setQuiet':
       return typeof m.on === 'boolean' ? { type: 'setQuiet', on: m.on } : null;

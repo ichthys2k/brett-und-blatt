@@ -4,6 +4,7 @@ import { queueMapPurge } from '@brett-und-blatt/hud/map-data';
 import { MEDIA_BOOK_KEY, queueMediaPurge } from '../../../../packages/games/grosser-preis/src/mediaStore';
 import { parseStored } from './damagedBackup';
 import { cleanPinLock, type PinLock } from './passLock';
+import { sanitizeItems, SYNCED_KEYS } from './settingsBlock';
 
 /*
  * Mehrere Pässe an einem Gerät (Vorhaben #135, Schritt #139).
@@ -13,7 +14,8 @@ import { cleanPinLock, type PinLock } from './passLock';
  * den gewohnten Schlüsseln – der übrige Code ändert sich nicht. Die Daten der anderen Pässe liegen beiseite unter
  * `brett-und-blatt:pass:<Kennung>:<Schlüssel>`. Ein Wechsel räumt den aktiven Pass beiseite, holt den gewählten
  * hervor und lädt die Seite neu; das trennt von selbst alle Online-Verbindungen und Zwischenspeicher.
- * Gerätedaten (Lautstärke, Aussehen, Kartenbild, Geräte-Zähler) bleiben unberührt.
+ * Gerätedaten (Lautstärke, Grafikstufe, Geräte-Zähler) bleiben unberührt. Welche Schlüssel zum Gerät gehören und warum, steht in
+ * `apps/web/test/passScope.test.ts`; ein neuer Schlüssel muss dort oder in `SCOPED_KEYS` stehen.
  */
 
 export interface Store {
@@ -37,6 +39,8 @@ export interface PassEntry {
   lock?: PinLock;
   /** Wann dieser Pass zuletzt auf diesem Gerät benutzt wurde (ms, nur lokal); die Stillarbeits-Wiese zeigt die Begleittiere der zuletzt benutzten zuerst. */
   usedAt?: number;
+  /** Fassung von `SCOPED_KEYS`, mit der dieser Pass abgelegt ist (`PASS_SCOPE`); fehlt sie, stammt die Ablage von vor dem 25.12.2026. */
+  scope?: number;
 }
 
 /** Ein Pass zum Übertragen auf ein anderes Gerät (#732): Anzeigedaten und alle Werte, die zum Pass gehören. */
@@ -63,6 +67,38 @@ export const PASSES_KEY = 'brett-und-blatt:paesse';
 export const ACTIVE_PASS_KEY = 'brett-und-blatt:pass-aktiv';
 const STASH_PREFIX = 'brett-und-blatt:pass:';
 const MAX_PASSES = 12;
+/** Stand der Einstellungen beim letzten Abgleich (`passBlocks.ts`), je Pass. */
+const KNOWN_SETTINGS_KEY = 'brett-und-blatt:einstellungen-staende';
+
+/**
+ * Schlüssel, die bis zum 25.12.2026 nur einmal je Gerät lagen und seither zum Pass gehören. Der vorhandene Wert bleibt beim
+ * aktiven Pass; für beiseite liegende Pässe siehe `adoptScope`.
+ */
+export const LATE_SCOPED_KEYS = [
+  // Aussehen der Person; reist im Block `einstellungen` (`SYNCED_KEYS`).
+  'brett-und-blatt:rahmen',
+  'brett-und-blatt:figuren',
+  'brett-und-blatt:kulissen',
+  // Klassendaten je Kind: Strichbuch, Fehlerarten, Haken, noch nicht gesendete Beiträge und Schilder, Einwilligung, gemeinsame Quests.
+  'brett-und-blatt:aufgaben-zaehler',
+  'brett-und-blatt:klassenfehler',
+  'brett-und-blatt:aufgaben-erledigt',
+  'brett-und-blatt:klassen-beitrag',
+  'brett-und-blatt:klassen-maibaum-schild',
+  'brett-und-blatt:klassenfaellig',
+  'brett-und-blatt:klassen-koop',
+  // Party: Code und eigener Schlüssel darin.
+  'brett-und-blatt:party',
+  'brett-und-blatt:party-schluessel',
+  // Merklisten der Person.
+  'brett-und-blatt:turniere-entfernt',
+  'brett-und-blatt:meine-raeume',
+  'brett-und-blatt:einladungen',
+  'brett-und-blatt:startname',
+] as const;
+const PARTY_KEYS: readonly string[] = ['brett-und-blatt:party', 'brett-und-blatt:party-schluessel'];
+/** Fassung von `SCOPED_KEYS`; 1 = mit `LATE_SCOPED_KEYS`. */
+const PASS_SCOPE = 1;
 
 /** Schlüssel, die zu einem Pass gehören und beim Wechsel mitwandern. */
 export const SCOPED_KEYS = [
@@ -180,9 +216,10 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:blatt-links',
   // Einwilligung je Klasse, Antworten abzugeben (#2247, Weg C); die Abgaben selbst liegen nicht auf dem Gerät.
   'brett-und-blatt:blatt-abgabe',
+  ...LATE_SCOPED_KEYS,
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien'];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {
@@ -194,12 +231,12 @@ function sanitizeList(value: unknown): PassEntry[] {
   const seen = new Set<string>();
   const out: PassEntry[] = [];
   for (const item of value) {
-    const { id, name, avatar, hasCode, guest, crest, lock, usedAt } = (item ?? {}) as Record<string, unknown>;
+    const { id, name, avatar, hasCode, guest, crest, lock, usedAt, scope } = (item ?? {}) as Record<string, unknown>;
     const cleanedCrest = cleanCrest(crest);
     const cleanedLock = guest === true ? undefined : cleanPinLock(lock);
     if (typeof id !== 'string' || !/^[0-9a-f]{12}$/.test(id) || seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, name: typeof name === 'string' ? name.slice(0, 40) : '', avatar: typeof avatar === 'string' ? avatar.slice(0, 20) : '', hasCode: hasCode === true, ...(cleanedCrest ? { crest: cleanedCrest } : {}), ...(guest === true ? { guest: true } : {}), ...(cleanedLock ? { lock: cleanedLock } : {}), ...(typeof usedAt === 'number' && Number.isFinite(usedAt) && usedAt > 0 ? { usedAt: Math.floor(usedAt) } : {}) });
+    out.push({ id, name: typeof name === 'string' ? name.slice(0, 40) : '', avatar: typeof avatar === 'string' ? avatar.slice(0, 20) : '', hasCode: hasCode === true, ...(cleanedCrest ? { crest: cleanedCrest } : {}), ...(guest === true ? { guest: true } : {}), ...(cleanedLock ? { lock: cleanedLock } : {}), ...(typeof usedAt === 'number' && Number.isFinite(usedAt) && usedAt > 0 ? { usedAt: Math.floor(usedAt) } : {}), ...(typeof scope === 'number' && Number.isInteger(scope) && scope > 0 ? { scope } : {}) });
   }
   return out.slice(0, MAX_PASSES);
 }
@@ -269,6 +306,56 @@ export function createPassBook(store: Store) {
     const prefix = `${STASH_PREFIX}${id}:`;
     return moveAll(store.keys().filter((k) => k.startsWith(prefix)).map((key) => [key, key.slice(prefix.length)] as const));
   }
+  /** Werte, die der Abgleich eines Passes zuletzt kannte (`known`), für Schlüssel, die in seiner Ablage noch fehlen. */
+  function lateSettings(known: string | null): [key: string, value: string][] {
+    if (known === null) return [];
+    try {
+      const items = sanitizeItems({ items: JSON.parse(known) });
+      return Object.entries(SYNCED_KEYS).flatMap(([name, key]) => {
+        const value = items[name]?.v;
+        return (LATE_SCOPED_KEYS as readonly string[]).includes(key) && typeof value === 'string' ? [[key, value] as [string, string]] : [];
+      });
+    } catch {
+      return [];
+    }
+  }
+  /**
+   * Ergänzt die Ablage eines Passes um seine zuletzt abgeglichenen Werte. Ohne sie hielte der nächste Abgleich das Fehlen für eine
+   * Löschung und trüge sie in die Sicherung. true: Alles liegt bereit.
+   */
+  function restoreLateSettings(id: string): boolean {
+    const prefix = `${STASH_PREFIX}${id}:`;
+    return lateSettings(store.get(`${prefix}${KNOWN_SETTINGS_KEY}`))
+      .filter(([key]) => store.get(`${prefix}${key}`) === null)
+      .every(([key, value]) => setChecked(`${prefix}${key}`, value));
+  }
+
+  /** Bevor ein Pass hervorgeholt wird: Ist er noch nicht übernommen (`adoptScope` scheiterte am Platz), jetzt nachholen. */
+  function restoreLateSettingsIfOld(id: string): boolean {
+    return list().some((entry) => entry.id === id && entry.scope === PASS_SCOPE) || restoreLateSettings(id);
+  }
+
+  /**
+   * Übergang für Pässe aus der Zeit, als `LATE_SCOPED_KEYS` noch zum Gerät gehörten (einmal je Pass, wiederholbar): Der aktive Pass
+   * behält, was da ist. Beiseite liegende bekommen ihre zuletzt abgeglichenen Einstellungen, alles Übrige beginnt bei ihnen leer.
+   * Ist gerade ein Gast aktiv, gehören die Werte dem zuletzt benutzten Pass und kommen in dessen Ablage – ein Gast hinterlässt nichts,
+   * sie verschwänden sonst mit ihm. Nur die Party bleibt beim Gast, er kann sie selbst begonnen haben.
+   */
+  function adoptScope(): void {
+    const entries = list();
+    if (entries.every((entry) => entry.scope === PASS_SCOPE)) return;
+    const active = activeId();
+    const ready = new Set(entries.filter((entry) => entry.scope !== PASS_SCOPE && (entry.id === active || restoreLateSettings(entry.id))).map((entry) => entry.id));
+    if (active && ready.has(active) && entries.some((entry) => entry.id === active && entry.guest)) {
+      const owner = entries.filter((entry) => !entry.guest).sort((a, b) => (b.usedAt ?? 0) - (a.usedAt ?? 0))[0];
+      if (owner) {
+        const moves = LATE_SCOPED_KEYS.filter((key) => !PARTY_KEYS.includes(key) && store.get(key) !== null).map((key) => [key, `${STASH_PREFIX}${owner.id}:${key}`] as const);
+        if (!moveAll(moves.filter(([, to]) => store.get(to) === null))) ready.delete(active);
+      }
+    }
+    if (ready.size > 0) saveList(entries.map((entry) => (ready.has(entry.id) ? { ...entry, scope: PASS_SCOPE } : entry)));
+  }
+
   function purgeStashed(id: string): void {
     const prefix = `${STASH_PREFIX}${id}:`;
     // Die erkundeten Kacheln liegen in IndexedDB: Kennung vormerken, bevor der Schlüssel verschwindet.
@@ -288,12 +375,13 @@ export function createPassBook(store: Store) {
    * Kennung) und frische Anzeigedaten. Ohne Profil und ohne bisherige Pässe gibt es noch nichts einzutragen.
    */
   function touch(info: { name: string; avatar: string; hasCode: boolean; crest?: string }): string | null {
+    adoptScope();
     const entries = list();
     let id = activeId();
     if (!id) {
       if (!info.name && !info.avatar && !info.hasCode) return null;
       id = randomId();
-      entries.push({ id, name: '', avatar: '', hasCode: false });
+      entries.push({ id, name: '', avatar: '', hasCode: false, scope: PASS_SCOPE });
       store.set(ACTIVE_PASS_KEY, id);
     }
     saveList(entries.map((entry) => (entry.id === id ? { ...entry, name: info.name || entry.name, avatar: info.avatar || entry.avatar, hasCode: info.hasCode, usedAt: Date.now(), ...(info.crest ? { crest: info.crest } : {}) } : entry)));
@@ -309,6 +397,8 @@ export function createPassBook(store: Store) {
     if (!id) return null;
     const entry = list().find((e) => e.id === id);
     if (!entry || store.get(ACTIVE_PASS_KEY) !== id) throw new PassStorageError();
+    // Bei einem Gast liegen noch Werte des vorigen Passes, die `adoptScope` nicht umlegen konnte: Sie dürfen nicht mit ihm verschwinden.
+    if (entry.guest && entry.scope !== PASS_SCOPE) throw new PassStorageError();
     return entry;
   }
 
@@ -320,6 +410,7 @@ export function createPassBook(store: Store) {
     if (!list().some((entry) => entry.id === targetId)) return false;
     const leaving = leavingPass(current);
     if (leaving?.id === targetId) return true;
+    if (!restoreLateSettingsIfOld(targetId)) throw new PassStorageError();
     let stashed: Move[] = [];
     if (leaving && !leaving.guest) {
       const moved = stash(leaving.id);
@@ -347,7 +438,7 @@ export function createPassBook(store: Store) {
     const id = randomId();
     const before = list();
     // Erst der Eintrag: Ohne ihn gälte der neue Pass nach dem Wechsel als unbekannt.
-    saveList([...before, { id, name: '', avatar: '', hasCode: false, usedAt: Date.now(), ...(options.guest ? { guest: true, name: 'Gast', avatar: '👤' } : {}) }]);
+    saveList([...before, { id, name: '', avatar: '', hasCode: false, usedAt: Date.now(), scope: PASS_SCOPE, ...(options.guest ? { guest: true, name: 'Gast', avatar: '👤' } : {}) }]);
     if (!list().some((entry) => entry.id === id)) throw new PassStorageError();
     let stashed: Move[] = [];
     if (leaving && !leaving.guest) {
@@ -374,13 +465,14 @@ export function createPassBook(store: Store) {
 
   /** Pass von diesem Gerät entfernen. Ist es der aktive, geht das Gerät auf einen anderen oder auf „leer“. Danach neu laden. */
   function remove(id: string): void {
+    adoptScope();
     const entries = list();
     if (activeId() === id) {
       purgeActiveData();
       const next = entries.find((entry) => entry.id !== id);
       saveList(entries.filter((entry) => entry.id !== id));
       // Lässt sich der nächste Pass nicht hervorholen (Speicher voll), bleibt er unversehrt beiseite liegen und das Gerät ohne aktiven Pass.
-      const fetched = next ? unstash(next.id) : null;
+      const fetched = next && restoreLateSettingsIfOld(next.id) ? unstash(next.id) : null;
       if (next && fetched && setChecked(ACTIVE_PASS_KEY, next.id)) return;
       if (fetched) undoMoves(fetched);
       store.remove(ACTIVE_PASS_KEY);
@@ -429,6 +521,7 @@ export function createPassBook(store: Store) {
 
   /** Alle Daten eines Passes (aktiv oder beiseite gelegt) zum Übertragen auf ein anderes Gerät (#732). Gäste gibt es nicht. */
   function exportPass(id: string): TransferPass | null {
+    adoptScope();
     const entry = list().find((e) => e.id === id);
     if (!entry || entry.guest) return null;
     const data: Record<string, string> = {};
@@ -461,7 +554,10 @@ export function createPassBook(store: Store) {
    * noch keinen aktiven Pass, wird er gleich aktiv (dann neu laden). Ergebnis: Kennung, ob es ihn schon gab, ob er aktiv wurde.
    */
   function importPass(item: TransferPass): { id: string; existed: boolean; activated: boolean } | null {
+    adoptScope();
     const data = cleanTransferData(item.data);
+    // Von einem Gerät mit älterer Fassung fehlen die Werte von `LATE_SCOPED_KEYS`: aus dem letzten Abgleich ergänzen.
+    if (item.entry.scope !== PASS_SCOPE) for (const [key, value] of lateSettings(data[KNOWN_SETTINGS_KEY] ?? null)) data[key] ??= value;
     const token = data[DEVICE_TOKEN_KEY] ?? null;
     const entries = list();
     const existing = token ? entries.find((e) => tokenOf(e.id) === token) : undefined;
@@ -481,7 +577,7 @@ export function createPassBook(store: Store) {
     const id = randomId();
     const lock = cleanPinLock(item.entry.lock);
     const crest = cleanCrest(item.entry.crest);
-    const entry: PassEntry = { id, name: String(item.entry.name ?? '').slice(0, 40), avatar: String(item.entry.avatar ?? '').slice(0, 20), hasCode: item.entry.hasCode === true, ...(crest ? { crest } : {}), ...(lock ? { lock } : {}) };
+    const entry: PassEntry = { id, name: String(item.entry.name ?? '').slice(0, 40), avatar: String(item.entry.avatar ?? '').slice(0, 20), hasCode: item.entry.hasCode === true, scope: PASS_SCOPE, ...(crest ? { crest } : {}), ...(lock ? { lock } : {}) };
     if (activeId() === null) {
       // Noch kein Pass auf diesem Gerät: Was hier ohne Pass lag (z. B. eine frische Kennung), weicht dem übertragenen Pass.
       purgeActiveData();

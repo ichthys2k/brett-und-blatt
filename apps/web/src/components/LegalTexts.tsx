@@ -506,6 +506,26 @@ export function PrivacyText() {
         Impressum genannte Person.
       </p>
 
+      {/* Von Cornelius am 25.12.2026 freigegeben (ohne öffentliche Fehlerliste); derselbe Wortlaut in docs/datenschutz-fehlermeldungen.md. */}
+      <h2>Technische Fehlermeldungen</h2>
+      <p>
+        Stürzt in der App etwas ab, schickt sie eine kurze Meldung an den Spieleserver, damit der Fehler behoben werden kann. Die Meldung enthält nur: die Art
+        des Fehlers und den technischen Fehlertext (höchstens 200 Zeichen), den Namen der betroffenen Programmdatei, die Art der Seite (zum Beispiel „Raum“ oder
+        „Partie“), die Version der App und die grobe Geräteart (Handy, Tablet, Rechner, Fernseher oder VR-Brille).
+      </p>
+      <p>
+        Nicht enthalten sind dein Name, dein Pass, eine Geräte-Kennung, Codes von Räumen, Klassen oder Pässen, Spielstände und Eingaben. Bevor die Meldung dein
+        Gerät verlässt, entfernt die App aus dem Fehlertext alles, was wie ein Name, ein Code, eine E-Mail- oder Internetadresse oder eine längere Nummer
+        aussieht; der Server prüft das noch einmal.
+      </p>
+      <p>
+        Der Spieleserver zählt nur, wie oft ein Fehler vorkommt, und löscht diese Zähler nach 30 Tagen. Deine IP-Adresse wird dabei nicht zusammen mit der
+        Meldung gespeichert; sie dient wie bei allen Anfragen nur kurz dazu, zu viele Meldungen von einem Anschluss zu bremsen. Neue und häufige Fehler stehen
+        mit dem bereinigten Text zusätzlich im technischen Protokoll des Servers, ohne Bezug zu dir; veröffentlicht werden sie nicht.
+        Damit dein Gerät denselben Fehler nicht mehrfach meldet, merkt es sich die letzten Meldungen, bis du den Tab schließt. Rechtsgrundlage ist das
+        berechtigte Interesse, Fehler zu finden und die App stabil zu halten (Art. 6 Abs. 1 lit. f DSGVO).
+      </p>
+
       <h2>Speicherung auf deinem Gerät</h2>
       <p>Damit du eine Partie fortsetzen kannst, speichert die App im Speicher deines Browsers (Local Storage):</p>
       <ul>

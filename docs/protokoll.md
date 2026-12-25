@@ -209,10 +209,10 @@ Nur in **privaten Räumen** und nur, wenn die Raumleitung ihn erlaubt hat (`room
 | --- | --- |
 | `{ "type": "voice", "on": true }` | Mitsprechen. In `room.members` steht danach `"voice": true`. Zwischen allen mit `voice` oder `xr` reicht der Raum `rtc` weiter. |
 | `{ "type": "voice", "on": false }` | Aussteigen. |
-| `{ "type": "setVoice", "allowed": true }` | Nur die Raumleitung: Sprachchat erlauben oder abschalten. Abschalten beendet ihn für alle und hebt alle Stummschaltungen auf. |
-| `{ "type": "reportVoice", "member": "<id>" }` | Eine Person melden: Sie ist für alle stumm (`"voiceMuted": true` in `room.members`, `voice` entfällt), bis die Raumleitung sie freigibt. Melden kann nur, wer selbst mitspricht; das Ziel muss ebenfalls mitsprechen. Der Raum merkt sich nur, wer stumm ist. |
-| `{ "type": "releaseVoice", "member": "<id>" }` | Nur die Raumleitung: Die gemeldete Person darf wieder mitsprechen. |
-| `{ "type": "reportVoice" }` | Ohne `member` (ältere Clients): Der Raum beendet den Sprachchat für alle und lässt ihn bis zur nächsten Partie nicht mehr zu. |
+| `{ "type": "setVoice", "allowed": true }` | Nur die Raumleitung, in der Klassenstadt nur die Klassenleitung: Sprachchat erlauben oder abschalten. Abschalten beendet ihn für alle und hebt alle Stummschaltungen auf. |
+| `{ "type": "reportVoice", "member": "<id>" }` | Eine Person melden: Sie ist für alle stumm (`"voiceMuted": true` in `room.members`, `voice` entfällt), bis die Raumleitung (Klassenstadt: die Klassenleitung) sie freigibt. Melden kann nur, wer selbst mitspricht; das Ziel muss ebenfalls mitsprechen. Der Raum merkt sich nur, wer stumm ist. |
+| `{ "type": "releaseVoice", "member": "<id>" }` | Nur die Raumleitung, in der Klassenstadt nur die Klassenleitung: Die gemeldete Person darf wieder mitsprechen. Ohne `member` (nur Klassenstadt) endet die Pause nach einer Meldung sofort. |
+| `{ "type": "reportVoice" }` | Ohne `member` (ältere Clients): Der Raum beendet den Sprachchat für alle und lässt ihn bis zur nächsten Partie nicht mehr zu, in Welt-Räumen 15 Minuten lang (`room.voiceOffUntil`: Serverzeit, zu der er von selbst wieder geht). |
 | `room.noOwnTexts` | Eigene Texte, getippte Antworten und eigener Lernstoff gehen hier nicht: `"public"` (öffentlicher Tisch; die Raumleitung kann ihn privat stellen) oder `"always"` (unter Fremden, etwa an Tischen der Stadt). Fehlt das Feld, gehen sie. |
 | `room.officialLearn` | Optionen, deren Lernstoff der Server selbst aus mitgelieferten Paketen eingesetzt hat, z. B. `["lern"]`. Sie hindern den Tisch nicht daran, öffentlich zu sein. Fehlt ohne solchen Stoff. |
 | `room.voiceOff` | `"public"` (öffentlicher Raum), `"closed"` (von der Raumleitung nicht erlaubt) oder `"reported"` (ohne Person gemeldet). Fehlt das Feld, kann man mitsprechen, außer man ist selbst `voiceMuted`. Clients sollten unbekannte Werte wie „aus“ behandeln. |
@@ -324,6 +324,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 25.12.2026 | 2 | Freitext-Spiele, getippte Antworten, eigener Lernstoff und eigene Karten nur an privaten Tischen: optionales Feld `RoomMessage.noOwnTexts`; `setPublic`, `setOption`, `setCustomCardCatalog` und `setGame` antworten sonst mit `notAllowed` |
 | 25.12.2026 | 2 | Mitgelieferter Lernstoff auch an öffentlichen Tischen: `setOption` nimmt für Lernstoff einen Verweis auf ein Thema an; optionales Feld `RoomMessage.officialLearn` |
 | 25.12.2026 | 2 | Der Server entscheidet über das Anklopfen (**Verhalten geändert**): In privaten Räumen klopft jedes neue Gerät ohne Nachweis an, auch Tisch-Bildschirme. Neue optionale Felder `hello.invite`, `hello.party`, `display.invite`, `RoomMessage.invite`, `knocks[].display`; `POST /rooms` nimmt `classCode` und `orgCode` an und nennt `invite` |
+| 25.12.2026 | 2 | Sprachpause in Welt-Räumen (**Verhalten geändert**): `reportVoice` ohne `member` gilt dort 15 Minuten; optionales Feld `RoomMessage.voiceOffUntil`, `releaseVoice` ohne `member`; in der Klassenstadt entscheidet nur die Klassenleitung über den Sprachchat |
 | 25.12.2026 | 2 | Öffentliche Welten ohne Leitung (**Verhalten geändert**): `reset`, `setRights` und `checkpoints` werden dort verworfen |
 
 ## Lizenz

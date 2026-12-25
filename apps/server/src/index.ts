@@ -202,10 +202,14 @@ import {
   brakeHourCount,
   brakeWait,
   senderKey,
+  ERROR_BODY_MAX,
+  ERROR_KEEP_DAYS,
+  type ErrorReport,
   type BrakeKind,
   type BrakeState,
 } from '@brett-und-blatt/online';
 import { parseIceProof } from './iceProof';
+import { errorOverview, handleErrorReport, recordError, sweepErrors } from './errors';
 import {
   PACKAGE_TTL_MS,
   authorizePackage,
@@ -260,6 +264,7 @@ import { onlineGames } from './games';
 import { officialLearnFor } from './lernpakete';
 import { BuildSite } from './baustelle';
 import { isOperator } from './operator';
+import { BUILD_SITE_ID, rewindLogTarget, rewindLook, rewindOrder, rewindPrepare, rewindTarget, rewindTime, runRewind, type Rewindable, type RewindKind, type RewindPoint } from './rewind';
 
 export { BuildSite };
 import { allowLocalPush, makePushSender, pushConfigured } from './push';
@@ -392,6 +397,8 @@ interface Env {
   BUILD_SITE: DurableObjectNamespace<BuildSite>;
   /** Betreiber-Schlüssel (`wrangler secret put OPERATOR_KEY`): löscht per `DELETE /betreiber/…` Turniere und Klassen. Fehlt er, gibt es die Endpunkte nicht. */
   OPERATOR_KEY?: string;
+  /** Eigener Schlüssel nur zum Lesen der Fehlerzähler (`/betreiber/fehler`); darf sonst nichts. */
+  FEHLER_KEY?: string;
   /** Web Push (#242): privater Schlüssel als Secret (`wrangler secret put VAPID_PRIVATE_KEY`), öffentlicher Schlüssel und Absender als Variablen. Fehlt einer, ignoriert der Server Abos. */
   VAPID_PRIVATE_KEY?: string;
   VAPID_PUBLIC_KEY?: string;
@@ -481,6 +488,12 @@ function partyStub(env: Env, code: string): DurableObjectStub<PartyRoom> {
 function registryStub(env: Env): DurableObjectStub<LobbyRegistry> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.LOBBY_REGISTRY : env.LOBBY_REGISTRY.jurisdiction('eu');
   return namespace.get(namespace.idFromName('global'));
+}
+
+/** Zähler der Fehlermeldungen: ein eigenes Objekt derselben Klasse, damit sie das Verzeichnis der offenen Räume nicht belasten. */
+function errorStub(env: Env): DurableObjectStub<LobbyRegistry> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.LOBBY_REGISTRY : env.LOBBY_REGISTRY.jurisdiction('eu');
+  return namespace.get(namespace.idFromName('fehler'));
 }
 
 function backupStub(env: Env, id: string): DurableObjectStub<BackupVault> {
@@ -754,7 +767,7 @@ async function brakeTake(env: Env, request: Request, kind: CreateBrakeKind, head
   return seconds ? rateLimited(seconds, headers) : null;
 }
 
-type CreateBrakeKind = 'createRoom' | 'create' | 'upload' | 'uploadPackage' | 'ice' | 'worldBox' | 'lock';
+type CreateBrakeKind = 'createRoom' | 'create' | 'upload' | 'uploadPackage' | 'ice' | 'worldBox' | 'lock' | 'error';
 
 /**
  * Wie `brakeTake`, aber nur die Wartezeit in Sekunden (0: es darf weitergehen), etwa für den Briefkasten. Ist die Grenze für
@@ -835,7 +848,23 @@ const WELT_STANDARD_MAX_CHARS = LIMITS.zeichen + LIMITS.altZeichen;
 
 function buildSiteStub(env: Env): DurableObjectStub<BuildSite> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.BUILD_SITE : env.BUILD_SITE.jurisdiction('eu');
-  return namespace.get(namespace.idFromName('mutschelbach'));
+  return namespace.get(namespace.idFromName(BUILD_SITE_ID));
+}
+
+/** Objekt zum Zurückspulen (`rewind.ts`); je Aufruf eine frische Verbindung. */
+function rewindStub(env: Env, kind: RewindKind, target: string): Rewindable {
+  switch (kind) {
+    case 'klasse':
+      return classStub(env, target);
+    case 'org':
+      return orgStub(env, target);
+    case 'sicherung':
+      return backupStub(env, target);
+    case 'welt':
+      return worldVaultStub(env, target);
+    case 'baustelle':
+      return buildSiteStub(env);
+  }
 }
 
 const publicFile = (id: string): string => `bibliothek/${id}.apkg`;
@@ -1245,6 +1274,37 @@ export default {
       return json(featuresAnswer(featuresFromEnv(env.FREIGABEN), testCodes(env), body?.codes), 200, { ...cors, 'Cache-Control': 'no-store' });
     }
 
+    // Technische Fehlermeldungen der App: geprüft, bereinigt und nur gezählt (errors.ts). Der Browser schickt sie als `text/plain`.
+    if (url.pathname === '/fehler' && request.method === 'POST') {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (Number(request.headers.get('Content-Length') ?? 0) > 4 * ERROR_BODY_MAX) return json({ error: 'size' }, 413, noStore);
+      const result = await handleErrorReport(await request.text(), {
+        brake: () => brakeTakeSeconds(env, request, 'error'),
+        record: (id, report) => errorStub(env).noteError(id, JSON.stringify(report)),
+      });
+      if (result.status === 204) return new Response(null, { status: 204, headers: noStore });
+      if (result.status === 429) return rateLimited(result.retryAfter ?? 60, cors);
+      return json({ error: result.status === 413 ? 'size' : 'body' }, result.status, noStore);
+    }
+    // Zähler dazu für den Betreiber: `?stunden=` (1 bis 720, Vorgabe 72).
+    if (url.pathname === '/betreiber/fehler') {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!env.OPERATOR_KEY && !env.FEHLER_KEY) return json({ error: 'aus' }, 404, noStore);
+      if (request.method !== 'GET') return json({ error: 'method' }, 405, noStore);
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      // Lesen dürfen der Betreiber-Schlüssel und der engere `FEHLER_KEY`, der sonst nichts erlaubt.
+      const mayRead = (env.OPERATOR_KEY ? await isOperator(request, env.OPERATOR_KEY) : false) || (env.FEHLER_KEY ? await isOperator(request, env.FEHLER_KEY) : false);
+      if (!mayRead) {
+        await limiter.miss();
+        return json({ error: 'nicht erlaubt' }, 401, noStore);
+      }
+      const hours = Number(url.searchParams.get('stunden') ?? 72);
+      if (!Number.isInteger(hours) || hours < 1 || hours > ERROR_KEEP_DAYS * 24) return json({ error: 'stunden' }, 400, noStore);
+      return new Response(await errorStub(env).errorCounts(hours), { status: 200, headers: { ...noStore, 'Content-Type': 'application/json' } });
+    }
+
     // Öffentliche Rangliste der Tafelrunde: Schalter `tafelrunde-rangliste-offen` (Produktion aus). Austreten geht immer.
     if (url.pathname === '/rangliste/tafelrunde' && request.method === 'POST') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
@@ -1403,6 +1463,39 @@ export default {
       // Klassen- und Schulcodes sind zugleich der Zugang: nur gekürzt ins Protokoll (Audit SRV-A-13).
       console.log(JSON.stringify({ betreiber: operator[1], ziel: operator[1] === 'klasse' || operator[1] === 'org' ? logCode(target) : target, am: new Date().toISOString(), geloescht: done }));
       return json({ ok: done }, done ? 200 : 404, { ...cors, 'Cache-Control': 'no-store' });
+    }
+
+    // Zurückspulen eines einzelnen Objekts (docs/betreiber.md, „Wiederherstellen“): Lesezeichen ansehen oder das Objekt zurücksetzen.
+    const rewind = /^\/betreiber\/(zeitpunkt|zuruecksetzen)\/(klasse|org|sicherung|welt|baustelle)\/([^/]+)$/.exec(url.pathname);
+    if (rewind) {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, noStore);
+      const reset = rewind[1] === 'zuruecksetzen';
+      if (request.method !== (reset ? 'POST' : 'GET')) return json({ error: 'method' }, 405, noStore);
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      if (!(await isOperator(request, env.OPERATOR_KEY))) {
+        await limiter.miss();
+        return json({ error: 'nicht erlaubt' }, 401, noStore);
+      }
+      const kind = rewind[2] as RewindKind;
+      const target = rewindTarget(kind, decodePath(rewind[3]!));
+      if (!target) return json({ error: 'code' }, 400, noStore);
+      const stub = () => rewindStub(env, kind, target);
+      if (!reset) {
+        const at = rewindTime(url.searchParams.get('zeit'), Date.now());
+        if (typeof at !== 'number') return json(at, 400, noStore);
+        const seen = await runRewind(stub, { look: at });
+        return json(seen.body, seen.status, noStore);
+      }
+      const body = await readJson(request, 2048);
+      if (!body) return json({ error: 'body' }, 400, noStore);
+      const order = rewindOrder(kind, target, body, Date.now());
+      if ('error' in order) return json(order, 400, noStore);
+      const done = await runRewind(stub, { reset: order });
+      // Spur ohne Schlüssel und ohne ganzen Code; das Lesezeichen davor ist der Rückweg, falls die Antwort verloren geht.
+      console.log(JSON.stringify({ betreiber: 'zuruecksetzen', art: kind, ziel: rewindLogTarget(kind, target), am: new Date().toISOString(), ok: done.body.ok === true, lesezeichen: done.body.lesezeichen, davor: done.body.lesezeichenDavor }));
+      return json(done.body, done.status, noStore);
     }
 
     // Standardstadt von Mutschelbach (#2116): der vom Betreiber im Welt-Editor veröffentlichte Bau (Klartext, ohne Personenbezug), den alle Spieler
@@ -3194,6 +3287,23 @@ export class LobbyRegistry extends DurableObject<Env> {
     const matches = this.board.tick();
     await this.boardChanged(matches, before);
     await this.scheduleExpiry();
+    // Nur das Objekt mit den Fehlerzählern hat hier etwas: Altes löschen und morgen wieder nachsehen.
+    if (await sweepErrors(this.ctx.storage, Date.now())) await this.wakeForErrors();
+  }
+
+  /** Zählt eine geprüfte Fehlermeldung der App (Objekt `fehler`). */
+  async noteError(id: string, report: string): Promise<void> {
+    await recordError(this.ctx.storage, id, JSON.parse(report) as ErrorReport, Date.now(), (line) => console.log(line));
+    await this.wakeForErrors();
+  }
+
+  /** Fehlerzähler der letzten Stunden als JSON (Objekt `fehler`). */
+  async errorCounts(hours: number): Promise<string> {
+    return JSON.stringify(await errorOverview(this.ctx.storage, hours, Date.now()));
+  }
+
+  private async wakeForErrors(): Promise<void> {
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
   }
 
   /** Zahl der Zettel – für den Hinweis am Brett im Hauptmenü. */
@@ -3331,6 +3441,26 @@ export class BackupVault extends DurableObject<Env> {
       return;
     }
     await this.ctx.storage.setAlarm(stored.at + BACKUP_TTL_MS);
+  }
+
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const stored = await this.ctx.storage.get<StoredBackup>('backup');
+    if (stored) await this.ctx.storage.setAlarm(stored.at + BACKUP_TTL_MS);
+    return stored !== undefined;
   }
 
   private async touch(stored: StoredBackup): Promise<void> {
@@ -3535,6 +3665,26 @@ export class WorldVault extends DurableObject<Env> {
     if (await this.exists()) await this.ctx.storage.setAlarm(Date.now() + WORLD_BOX_TTL_MS);
     else await this.ctx.storage.deleteAll();
     return { status: done.status, body: JSON.stringify(done.value) };
+  }
+
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const found = await this.exists();
+    if (found) await this.ctx.storage.setAlarm(Date.now() + WORLD_BOX_TTL_MS);
+    return found;
   }
 
   override async alarm(): Promise<void> {
@@ -4021,6 +4171,26 @@ export class ClassRoom extends DurableObject<Env> {
     return true;
   }
 
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const state = await this.ctx.storage.get<ClassState>('class');
+    if (state) await this.ctx.storage.setAlarm(Math.min(state.lastActive + CLASS_TTL_MS, nextSheetExpiry(state) ?? Infinity));
+    return state !== undefined;
+  }
+
   override alarm(): Promise<void> {
     return this.inTurn(async () => {
       const state = await this.ctx.storage.get<ClassState>('class');
@@ -4259,6 +4429,26 @@ export class OrgRoom extends DurableObject<Env> {
     if (!(await this.ctx.storage.get('org'))) return false;
     await this.ctx.storage.deleteAll();
     return true;
+  }
+
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const state = await this.ctx.storage.get<OrgState>('org');
+    if (state) await this.ctx.storage.setAlarm(state.lastActive + ORG_TTL_MS);
+    return state !== undefined;
   }
 
   override async alarm(): Promise<void> {
