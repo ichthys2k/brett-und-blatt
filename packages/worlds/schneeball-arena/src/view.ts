@@ -1,6 +1,6 @@
 import { TEAM_INFO, type TeamId } from '@brett-und-blatt/strategie/light';
 import type { ActorKind, AimShape, StageFx } from '@brett-und-blatt/strategie/stage';
-import { LANE_NAMES, SNOWMEN } from './arena';
+import { MARKTPLATZ, type MapSpec } from './maps';
 import { FX, FX_COLORS, NEWS, SPLASH_LOOKS, THROW_LOOKS, WAVE_LOOKS } from './core';
 import { HEROES, HERO_IDS, SLOTS, knightSpots, type AbilityDef } from './heroes';
 import { ARENA_KINDS, AREA_KINDS, WARN_AREAS } from './types';
@@ -109,13 +109,13 @@ export function readArea(row: readonly number[]): ArenaAreaView {
 }
 
 /** Meldung in Worten; `null`, wenn sie dieses Team nicht als Text braucht. `heroes` = `ArenaFrame.heroes`. */
-export function newsText(row: readonly number[], heroes: readonly (readonly number[])[], own: number): string | null {
+export function newsText(row: readonly number[], heroes: readonly (readonly number[])[], own: number, map: MapSpec = MARKTPLATZ): string | null {
   const [, kind = 0, team = 0, a = 0] = row;
   const who = HEROES[HERO_IDS[heroes.find((h) => h[0] === a)?.[1] ?? 0]!].short;
   const name = team === 1 || team === 2 ? TEAM_INFO[team].name : '';
   switch (NEWS[kind]) {
     case 'schneemann':
-      return `Ein Schneemann von ${name} ist geschmolzen (${LANE_NAMES[SNOWMEN[a]?.lane ?? 0]}).`;
+      return `Ein Schneemann von ${name} ist geschmolzen (${map.laneNames[map.snowmen[a]?.lane ?? 0]}).`;
     case 'heldNass':
       return a === own ? 'Du bist nass und läufst zum Ofen.' : `${who} (${name}) ist nass und trocknet am Ofen.`;
     case 'lager':
@@ -126,6 +126,12 @@ export function newsText(row: readonly number[], heroes: readonly (readonly numb
       return a === own ? 'Neue Stufe erreicht!' : null;
     case 'teamfahneOffen':
       return `Der Weg zur Fahne von ${name} ist frei.`;
+    case 'kugelKommt':
+      return 'Die große Schneekugel kommt in die Gasse!';
+    case 'kugelLos':
+      return 'Los! Stellt euch an die Kugel und rollt sie zu den anderen.';
+    case 'kugelTrifft':
+      return a >= 0 ? `Die Kugel von ${name} hat einen Schneemann umgerollt!` : `Die Kugel von ${name} ist an der Fahne angekommen!`;
     default:
       return null;
   }

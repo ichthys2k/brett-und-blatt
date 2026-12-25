@@ -3,7 +3,8 @@ import { FLAG_WET, PING_KINDS, PING_SECONDS, TEAM_INFO, TEAM_PHRASES, unpackActo
 import type { GroundLayer, GroundMark, StageApi, StageLive } from '@brett-und-blatt/strategie/stage';
 import type { SoundName } from '@brett-und-blatt/ui';
 
-import { ARENA_SIZE, BOONS, SNOWMEN, flagOf, stoveOf } from '../arena';
+import { ARENA_SIZE, stoveOf } from '../arena';
+import { MAPS, type MapSpec } from '../maps';
 import { NEWS } from '../core';
 import type { ArenaFrame, ArenaOwn } from '../game';
 import { HEROES, HERO_IDS, SLOTS, type AbilityDef } from '../heroes';
@@ -13,6 +14,7 @@ import { ICON } from './icons';
 import { ArenaBook, OwnMotion } from './predict';
 import type { ArenaSettings } from './settings';
 import { canThrowAt, friendNear, nearestTarget } from './targets';
+import { announce, announceTimeLeft } from '@brett-und-blatt/ui/announcer';
 
 /*
  * Laufzeit einer Runde außerhalb von React: Rahmen entgegennehmen, Bühne füttern, Kamera, Zielen, Befehle und Klänge.
@@ -140,6 +142,11 @@ export class ArenaSession {
     this.listeners.clear();
   }
 
+  /** Karte der laufenden Runde. */
+  get map(): MapSpec {
+    return MAPS[this.frame?.map ?? 'marktplatz'];
+  }
+
   get own(): ArenaOwn | null {
     return this.frame?.own ?? null;
   }
@@ -160,6 +167,8 @@ export class ArenaSession {
     const before = this.frame;
     this.frame = f;
     this.frameMs = now;
+    this.motion.setLayout(this.map.layout);
+    this.motion.ball = f.ball ? { x: f.ball[0]! / 10, z: f.ball[1]! / 10, r: f.ball[2]! / 10 } : null;
     const own = f.own;
     this.book.own = own?.id ?? null;
     this.live.own = own && own.wet <= 0 ? own.id : null;
@@ -225,6 +234,7 @@ export class ArenaSession {
         this.sound('wasser-platschen', 0.9, 200);
         this.cancelAim();
         this.hooks.did('nass');
+        announce('klatschnass');
       }
       if (b.own.wet <= 0 && a.own.wet > 0) {
         this.sound('los-pfiff', 0.35, 400);
@@ -240,16 +250,19 @@ export class ArenaSession {
       if (old && old[4] !== 2 && h[4] === 2 && v) fx?.fx({ kind: 'float', x: v.x, z: v.z, text: 'Klatschnass!', color: '#9fe0ff' });
     }
     const left = Math.ceil(b.len - b.t);
+    if (!b.over) announceTimeLeft(Math.ceil(a.len - a.t), left);
     if (left <= 10 && left > 0 && left !== this.tickSecond && !b.over) {
       this.tickSecond = left;
       this.sound('countdown-tick', 0.4, 500);
     }
     if (b.over && !a.over) this.sound(b.over.winner === 0 ? 'unentschieden' : b.over.winner === b.team ? 'sieg' : 'niederlage', 0.7, 0);
+    if (b.over && !a.over) announce(b.over.winner === 0 ? 'unentschieden' : b.over.winner === b.team ? 'gewonnen' : 'verloren');
   }
 
   private news(row: readonly number[], f: ArenaFrame): void {
     const own = f.own?.id ?? 0;
-    const text = newsText(row, f.heroes, own);
+    const map = this.map;
+    const text = newsText(row, f.heroes, own, map);
     const kind = NEWS[row[1] ?? 0];
     if (!text) return;
     const team = row[2] ?? 0;
@@ -257,11 +270,16 @@ export class ArenaSession {
     // Für die eigene Figur steht es groß in der Mitte.
     if (kind === 'heldNass' && (row[3] === own || team !== f.team)) return;
     if (kind === 'stufe') return;
-    const good = kind === 'lager' || kind === 'teamfahneOffen' ? team !== f.team : kind === 'schneemann' ? team !== f.team : false;
-    const at: readonly [number, number] | undefined = kind === 'schneemann' ? [SNOWMEN[row[3] ?? 0]?.x ?? 0, SNOWMEN[row[3] ?? 0]?.z ?? 0] : kind === 'teamfahneOffen' && (team === 1 || team === 2) ? flagOf(team) : undefined;
-    const icon = kind === 'schneemann' ? ICON.schneemann : kind === 'teamfahneOffen' ? ICON.fahne : kind === 'lager' ? ICON.keks : ICON.nass;
-    this.hooks.note({ id: `n${row[0]}`, text, tone: kind === 'tauwetter' ? 'info' : good || kind === 'lager' ? 'good' : 'warn', icon, ...(at ? { at } : {}) });
+    if (kind === 'schneemann') announce('schneemann');
+    else if (kind === 'tauwetter') announce('tauwetter');
+    else if (kind === 'teamfahneOffen') announce('fahneOffen');
+    const ball = kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'kugelTrifft';
+    const good = kind === 'kugelTrifft' ? team === f.team : kind === 'lager' || kind === 'teamfahneOffen' || kind === 'schneemann' ? team !== f.team : false;
+    const at: readonly [number, number] | undefined = kind === 'schneemann' ? [map.snowmen[row[3] ?? 0]?.x ?? 0, map.snowmen[row[3] ?? 0]?.z ?? 0] : kind === 'teamfahneOffen' && (team === 1 || team === 2) ? map.flags[team - 1] : kind === 'kugelKommt' || kind === 'kugelLos' ? [0, 0] : undefined;
+    const icon = ball ? ICON.ball : kind === 'schneemann' ? ICON.schneemann : kind === 'teamfahneOffen' ? ICON.fahne : kind === 'lager' ? ICON.keks : ICON.nass;
+    this.hooks.note({ id: `n${row[0]}`, text, tone: kind === 'tauwetter' || kind === 'kugelKommt' || kind === 'kugelLos' ? 'info' : good || kind === 'lager' ? 'good' : 'warn', icon, ...(at ? { at } : {}) });
     if (kind === 'schneemann') this.sound(good ? 'runde-gewonnen' : 'stein-fallen', 0.35, 800);
+    else if (kind === 'kugelKommt' || kind === 'kugelLos') this.sound('ansage-glocke', 0.45, 800);
   }
 
   private playFx(row: readonly number[], silent: boolean): void {
@@ -590,7 +608,7 @@ export class ArenaSession {
       const [x, z] = stoveOf(team);
       marks.push({ id: `ofen${team}`, kind: 'thing', look: 'ofen', x, z, yaw: team === 1 ? Math.PI / 2 : -Math.PI / 2 });
     }
-    BOONS.forEach((b, i) => {
+    this.map.boons.forEach((b, i) => {
       if (f.boons[i]) marks.push({ id: `bonus${i}`, kind: 'pickup', x: b.x, z: b.z, look: b.kind });
     });
     for (const c of f.walls) marks.push({ id: `w${c}`, kind: 'thing', look: 'schneemauer', x: (c % ARENA_SIZE) + 0.5 - ARENA_SIZE / 2, z: Math.floor(c / ARENA_SIZE) + 0.5 - ARENA_SIZE / 2 });

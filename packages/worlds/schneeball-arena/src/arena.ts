@@ -24,11 +24,12 @@ const LANE_SHAPE: readonly Point[] = [
 export const LANES: readonly (readonly Point[])[] = [LANE_SHAPE, LANE_SHAPE.map(([x, z]) => [x, -z] as const)];
 const LANE_HALF = 4.5;
 
-export const LANE_LENGTH = LANE_SHAPE.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - LANE_SHAPE[i]![0], p[1] - LANE_SHAPE[i]![1]), 0);
+export const lineLength = (line: readonly Point[]): number => line.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - line[i]![0], p[1] - line[i]![1]), 0);
+export const LANE_LENGTH = lineLength(LANE_SHAPE);
 
 /** Nächster Punkt auf dem Weg: Strecke ab Haus Brett und Abstand zur Wegmitte. */
-export function laneProgress(lane: Lane, x: number, z: number): { s: number; d: number } {
-  const line = LANES[lane]!;
+export function laneProgress(lane: Lane, x: number, z: number, lanes: readonly (readonly Point[])[] = LANES): { s: number; d: number } {
+  const line = lanes[lane]!;
   let done = 0;
   let best = { s: 0, d: Infinity };
   for (let i = 1; i < line.length; i += 1) {
@@ -44,9 +45,9 @@ export function laneProgress(lane: Lane, x: number, z: number): { s: number; d: 
 }
 
 /** Punkt auf der Wegmitte nach `s` Metern ab Haus Brett. */
-export function laneAt(lane: Lane, s: number): Point {
-  const line = LANES[lane]!;
-  let left = Math.max(0, Math.min(LANE_LENGTH, s));
+export function laneAt(lane: Lane, s: number, lanes: readonly (readonly Point[])[] = LANES): Point {
+  const line = lanes[lane]!;
+  let left = Math.max(0, Math.min(lineLength(line), s));
   for (let i = 1; i < line.length; i += 1) {
     const [ax, az] = line[i - 1]!;
     const [bx, bz] = line[i]!;
@@ -180,23 +181,33 @@ function build(): ArenaLayout {
       if (Math.hypot(ax, az - 31) <= 3.6) water[i] = 1;
     }
   }
-  return { size: n, blocked, brush, floor, water, scenery: dress(map, blocked, water, floor) };
+  return { size: n, blocked, brush, floor, water, scenery: dress(map, blocked, water, { snowmen: SNOWMEN, lanes: LANES, half: LANE_HALF, lampSides: [[-1], [1]] }) };
 }
 
 /** Fester Zufall fürs Aufstellen der Landschaft. */
-const hash = (a: number, b: number): number => {
+export const hash = (a: number, b: number): number => {
   const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return v - Math.floor(v);
 };
 
-function dress(map: StratMap, blocked: Uint8Array, water: Uint8Array, floor: Uint8Array): SceneryAnchor[] {
+export interface DressPlan {
+  snowmen: readonly SnowmanSpot[];
+  lanes: readonly (readonly Point[])[];
+  /** Halbe Wegbreite (m). */
+  half: number;
+  /** Je Weg: auf welchen Seiten Laternen stehen (−1 oben, +1 unten). */
+  lampSides: readonly (readonly (1 | -1)[])[];
+}
+
+/** Stellt Bäume, Laternen, Öfen und Buden auf. */
+export function dress(map: StratMap, blocked: Uint8Array, water: Uint8Array, plan: DressPlan): SceneryAnchor[] {
   const n = map.size;
   const out: SceneryAnchor[] = [];
   const add = (what: SceneryKind, x: number, z: number, rot = 0, size = 1): void => {
     out.push({ what, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, rot: Math.round(rot * 100) / 100, size: Math.round(size * 100) / 100 });
   };
   const reserved = (x: number, z: number): boolean =>
-    SNOWMEN.some((s) => Math.hypot(s.x - x, s.z - z) < 1.6) || Math.hypot(Math.abs(x) - 23, z) < 1.6 || ([1, 2] as const).some((t) => Math.hypot(budeOf(t)[0] - x, budeOf(t)[1] - z) < 2.4 || Math.hypot(stoveOf(t)[0] - x, stoveOf(t)[1] - z) < 1.6);
+    plan.snowmen.some((s) => Math.hypot(s.x - x, s.z - z) < 1.6) || Math.hypot(Math.abs(x) - 23, z) < 1.6 || ([1, 2] as const).some((t) => Math.hypot(budeOf(t)[0] - x, budeOf(t)[1] - z) < 2.4 || Math.hypot(stoveOf(t)[0] - x, stoveOf(t)[1] - z) < 1.6);
   // Bäume auf belegten Feldern: am Rand zum Weg dicht, weiter außen locker.
   for (let cz = 0; cz < n; cz += 1) {
     for (let cx = 0; cx < n; cx += 1) {
@@ -216,12 +227,13 @@ function dress(map: StratMap, blocked: Uint8Array, water: Uint8Array, floor: Uin
     }
   }
   // Laternen am Wegrand, Bänke und Marktbuden am Platz.
-  for (const lane of [0, 1] as const) {
-    for (let s = 14; s < LANE_LENGTH - 10; s += 11) {
-      const [x, z] = laneAt(lane, s);
-      add('laterne', x, z + (lane === 0 ? -LANE_HALF - 0.4 : LANE_HALF + 0.4), 0);
+  plan.lanes.forEach((line, i) => {
+    const lane = i as Lane;
+    for (let s = 14; s < lineLength(line) - 10; s += 11) {
+      const [x, z] = laneAt(lane, s, plan.lanes);
+      for (const up of plan.lampSides[i]!) add('laterne', x, z + up * (plan.half + 0.4), 0);
     }
-  }
+  });
   for (const t of [1, 2] as const) {
     const sx = side(t);
     add('ofen', stoveOf(t)[0], stoveOf(t)[1], (-sx * Math.PI) / 2);
@@ -230,13 +242,12 @@ function dress(map: StratMap, blocked: Uint8Array, water: Uint8Array, floor: Uin
     add('bank', sx * 32.6, sx * 4.2, -sx * 1.2);
     add('baumstamm', sx * 4.2, sx * 12.4, 0.5);
   }
-  void floor;
   return out;
 }
 
 /** Unveränderliche Grundkarte (einmal gebaut). */
 export const ARENA: ArenaLayout = build();
 
-export function freshMap(): StratMap {
-  return { size: ARENA_SIZE, cell: 1, blocked: ARENA.blocked.slice(), version: 0 };
+export function freshMap(layout: ArenaLayout = ARENA): StratMap {
+  return { size: ARENA_SIZE, cell: 1, blocked: layout.blocked.slice(), version: 0 };
 }

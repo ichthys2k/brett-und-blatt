@@ -183,6 +183,7 @@ import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../graf
 import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 import { FLUG_VR_TEMPO, REIT_AUGE, flugDrehen, flugVignette } from '../greifVr';
+import { announce } from '@brett-und-blatt/ui/announcer';
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen. */
 const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
@@ -2298,6 +2299,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     setGolfRunde(runde);
     if (ausgang.art === 'aus') pushRef.current('Aus der Bahn: ein Schlag dazu, weiter von der alten Stelle.', 'info');
     if (ausgang.art !== 'loch' && ausgang.art !== 'schluss') return;
+    if (ausgang.art === 'loch') announce(ausgang.schlaege === 1 ? 'ass' : 'eingelocht');
     setGolfSpielt(false);
     setGolfFertig({ nr, schlaege: ausgang.schlaege });
     const par = golfBahn(nr)!.plan.par;
@@ -2606,13 +2608,18 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       } else if (e.art === 'rast') {
         push(`${RASTPLAETZE[e.index]!.name}: ${formatRunClock(e.zeitMs)}`, 'info');
         onSound?.('kenney-jingle-stern', { volume: 0.5 });
-      } else if (e.art === 'sturz') onSound?.('kenney-landen', { volume: 0.6 });
+        announce('rastplatz');
+      } else if (e.art === 'sturz') {
+        onSound?.('kenney-landen', { volume: 0.6 });
+        announce('abgestuerzt');
+      }
       else if (e.art === 'abbruch') push('Glockenlauf abgebrochen.', 'info');
       else if (e.art === 'ziel') {
         const stars = starsForTime(e.zeitMs, RICHTZEIT_MS);
         const update = record(e.zeitMs, stars);
         if (update.newBest) geistSpeichern(spur);
         onSound?.(update.newBest ? 'kenney-jingle-bestzeit' : 'kenney-jingle-ziel', { volume: 0.6 });
+        announce(update.newBest ? 'bestzeit' : 'imZiel');
         setErgebnis({ ms: e.zeitMs, stars, newBest: update.newBest, stuerze: laufStand.lauf.stuerze });
       }
     },

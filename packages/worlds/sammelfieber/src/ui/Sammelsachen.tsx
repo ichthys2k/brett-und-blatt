@@ -11,8 +11,9 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BufferAttribute, Color, ExtrudeGeometry, Group, InstancedMesh, MeshLambertMaterial, Object3D, Quaternion, Shape, SphereGeometry, Vector3, type Mesh } from 'three';
 import { ballHere } from '../ball';
-import { BALL_RADIUS, CARRY_CAP, ITEM_TOTAL, WATER_Y, groundHeightAt, inWater, type Field } from '../field';
-import { basketAt, inRush, isBotId, itemSpot, rainAt, type SammelEvent, type SammelState, type SammelTeam } from '../world';
+import { BALL_RADIUS, CARRY_CAP, ITEM_TOTAL, ROUND_DURATION_MS, WATER_Y, groundHeightAt, inWater, type Field } from '../field';
+import { RUSH_MS, basketAt, inRush, isBotId, itemSpot, rainAt, type SammelEvent, type SammelState, type SammelTeam } from '../world';
+import { announce } from '@brett-und-blatt/ui/announcer';
 
 export const TEAM_NAMES = ['Kirsche', 'Blaubeere'] as const;
 export const TEAM_COLORS = ['#d6304a', '#2f62c9'] as const;
@@ -78,7 +79,7 @@ export class Erlebnis {
   /** Was die Figuren anderer Geräte tragen (aus ihren Ereignissen mitgezählt). */
   readonly carried = new Map<string, string[]>();
   private clock = 0;
-  private last: { grounded: boolean; wet: boolean; vy: number; dust: number; tick: number } | null = null;
+  private last: { grounded: boolean; wet: boolean; vy: number; dust: number; tick: number; restlich: number; vorn: number; phase: string } | null = null;
 
   constructor(private readonly play: PlaySound) {}
 
@@ -133,6 +134,7 @@ export class Erlebnis {
       if (mine) {
         const series = ev.series ?? 1;
         this.play('stapel-fertig', { rate: 1 + Math.min(4, series - 1) * 0.08 });
+        announce(series > 1 ? 'serie' : 'geliefert');
         this.vorrat.konfetti([bx, 1.4, bz], 14 + Math.min(4, series) * 14);
         if (ev.count >= CARRY_CAP) ruettle('stoss');
       } else this.vorrat.funken([bx, 1.4, bz], { staerke: 0.8 });
@@ -148,6 +150,7 @@ export class Erlebnis {
       if (mine) {
         this.vorrat.stoss(0.12);
         this.play('parcours-stups');
+        announce('hoppla');
         ruettle('wumms');
       }
     } else if (ev.type === 'bounce' && mine) {
@@ -190,7 +193,20 @@ export class Erlebnis {
     // Die letzten fünf Sekunden ticken.
     const left = Math.ceil((180_000 - state.elapsedMs) / 1000);
     if (was && left !== was.tick && left <= 5 && left > 0 && state.phase === 'play') this.play('countdown-tick');
-    this.last = { grounded: p.grounded, wet, vy: p.vel[1], dust, tick: left };
+    const restlich = (ROUND_DURATION_MS - state.elapsedMs) / 1000;
+    // Wer im Wettstreit vorn liegt: 1 das eigene Team, -1 das andere, 0 Gleichstand.
+    const vorn = state.mode === 'teams' ? Math.sign(state.scores[p.team]! - state.scores[1 - p.team]!) : 0;
+    if (was && state.phase === 'play') {
+      if (inRush(state.elapsedMs) && was.restlich > RUSH_MS / 1000) announce('goldenerEndspurt');
+      else if (was.restlich > 10 && restlich <= 10) announce('sekunden10');
+      if (vorn > 0 && was.vorn <= 0) announce('fuehrung');
+      else if (vorn < 0 && was.vorn > 0) announce('ueberholt');
+    }
+    if (was?.phase === 'play' && state.phase === 'done') {
+      if (state.mode === 'teams') announce(vorn > 0 ? 'gewonnen' : vorn < 0 ? 'verloren' : 'unentschieden');
+      else announce(state.stars > 0 ? 'gewonnen' : 'verloren');
+    }
+    this.last = { grounded: p.grounded, wet, vy: p.vel[1], dust, tick: left, restlich, vorn, phase: state.phase };
   }
 
   now(): number {

@@ -1,5 +1,7 @@
 import { nextRandom, otherTeam } from '@brett-und-blatt/strategie/light';
-import { BOONS, LANE_LENGTH, SNOWMEN, flagOf, laneAt, laneProgress, spawnOf, type Lane } from './arena';
+import { laneAt, laneProgress, lineLength, spawnOf, type Lane } from './arena';
+import { ballAt, ballTarget } from './ball';
+import { mapOf, type MapSpec } from './maps';
 import { castAbility, castProblem } from './abilities';
 import { atHome, gap, hasBuff, heroDef, moduleOf, isFoe, isOpen, isThaw, isUp, reach, sees } from './core';
 import { SLOTS } from './heroes';
@@ -128,7 +130,9 @@ function useAbilities(s: ArenaState, h: Hero, t: Hero | null, foes: Hero[], pals
 /** Seitlicher Schritt aus der Bahn eines Wurfs oder aus einem angekündigten Kreis. */
 function dodge(s: ArenaState, h: Hero): boolean {
   if (nextRandom(s) > BOT_TUNE[h.bot].dodge) return false;
-  for (const a of s.areas) {
+  // Angekündigten Kreisen weichen Bots nur auf dem Marktplatz aus: Auf der engen Gasse gewann damit messbar öfter Blatt
+  // (etwa 60 zu 40, Ursache offen; docs/spiele/strategie-spiele.md).
+  for (const a of mapOf(s).id === 'marktplatz' ? s.areas : []) {
     if (a.team === h.team || !WARN_AREAS.includes(a.kind)) continue;
     const d = Math.hypot(h.x - a.x, h.z - a.z);
     if (d > a.r + 0.4) continue;
@@ -151,34 +155,38 @@ function dodge(s: ArenaState, h: Hero): boolean {
   return false;
 }
 
+const laneLength = (map: MapSpec, lane: Lane): number => lineLength(map.lanes[lane]!);
 /** Eigener Fortschritt auf dem Weg: Meter ab dem eigenen Haus. */
-const progress = (team: number, lane: Lane, x: number, z: number): number => {
-  const { s } = laneProgress(lane, x, z);
-  return team === 1 ? s : LANE_LENGTH - s;
+const progress = (map: MapSpec, team: number, lane: Lane, x: number, z: number): number => {
+  const { s } = laneProgress(lane, x, z, map.lanes);
+  return team === 1 ? s : laneLength(map, lane) - s;
 };
-const pointAt = (team: number, lane: Lane, p: number): readonly [number, number] => laneAt(lane, team === 1 ? p : LANE_LENGTH - p);
+const pointAt = (map: MapSpec, team: number, lane: Lane, p: number): readonly [number, number] => laneAt(lane, team === 1 ? p : laneLength(map, lane) - p, map.lanes);
 
 /** Nächstes festes Ziel auf einem Weg: äußerer, innerer Schneemann, dann die Teamfahne. */
 function nextSolid(s: ArenaState, team: number, lane: Lane): Fixed {
   const foe = otherTeam(team as 1 | 2) as 1 | 2;
-  const o = (foe - 1) * 4 + lane * 2;
-  if (s.snowmen[o]!.dry > 0) return s.snowmen[o]!;
-  if (s.snowmen[o + 1]!.dry > 0) return s.snowmen[o + 1]!;
-  return s.banners[foe - 1]!;
+  return laneSnowmen(s, foe, lane).find((f) => f.dry > 0) ?? s.banners[foe - 1]!;
 }
+/** Schneemänner eines Teams auf einem Weg, außen zuerst. */
+const laneSnowmen = (s: ArenaState, team: number, lane: Lane): Fixed[] => {
+  const map = mapOf(s);
+  return s.snowmen.filter((f) => f.team === team && map.snowmen[f.spot]!.lane === lane);
+};
 
 /** Weg, auf dem das Team am weitesten ist (für gemeinsames Vorrücken). */
 function bestLane(s: ArenaState, team: number): Lane {
+  const map = mapOf(s);
+  if (map.lanes.length === 1) return 0;
   // Rücken die anderen gemeinsam vor, stellt sich das Team dort entgegen.
   for (const lane of [0, 1] as const) {
     let seen = 0;
-    for (const f of s.heroes) if (f.team !== team && isUp(f) && sees(team, f) && laneProgress(lane, f.x, f.z).d < 6) seen += 1;
+    for (const f of s.heroes) if (f.team !== team && isUp(f) && sees(team, f) && laneProgress(lane, f.x, f.z, map.lanes).d < 6) seen += 1;
     if (seen >= 2) return lane;
   }
   const left = ([0, 1] as const).map((lane) => {
     const foe = otherTeam(team as 1 | 2) as 1 | 2;
-    const o = (foe - 1) * 4 + lane * 2;
-    return s.snowmen[o]!.dry + s.snowmen[o + 1]!.dry;
+    return laneSnowmen(s, foe, lane).reduce((a, f) => a + f.dry, 0);
   });
   if (Math.abs(left[0]! - left[1]!) > 120) return left[0]! < left[1]! ? 0 : 1;
   const mine = s.heroes.filter((h) => h.team === team && h.brain.lane === 0).length;
@@ -188,6 +196,31 @@ function bestLane(s: ArenaState, team: number): Lane {
 /** Steht der Punkt in Reichweite eines Schneemanns der anderen? */
 const covered = (s: ArenaState, team: number, x: number, z: number, extra = 0): Fixed | null => s.snowmen.find((f) => f.team !== team && f.dry > 0 && Math.hypot(f.x - x, f.z - z) - f.r <= TUNE.snowman.range + extra) ?? null;
 
+/**
+ * Die große Kugel: hingehen, hinter ihr (auf der eigenen Seite) aufstellen und dort bleiben. So rollt man sie, hält sie auf
+ * und verteidigt. Leichte Bots lassen eine Figur auf dem Weg.
+ */
+function pushBall(s: ArenaState, h: Hero, foes: Hero[], pals: Hero[]): boolean {
+  const ball = ballAt(s);
+  if (!ball || !s.ball || !s.event || s.event.phase === 0 || (h.bot === 'leicht' && h.slot % 3 === 2)) return false;
+  const map = mapOf(s);
+  const dir = h.team === 1 ? 1 : -1;
+  // In der Unterzahl nicht einzeln hineinlaufen, sondern etwas zurück auf die anderen warten – außer die Kugel ist schon fast da.
+  const mates = s.heroes.filter((f) => f.team === h.team && isUp(f) && gap(f, ball) < 9).length + (gap(h, ball) < 9 ? 0 : 1);
+  const theirs = s.heroes.filter((f) => f.team !== h.team && isUp(f) && sees(h.team, f) && gap(f, ball) < 6).length;
+  const danger = ballTarget(s, h.team === 1 ? 2 : 1);
+  const back = h.bot !== 'leicht' && theirs > mates && Math.abs(danger.x - ball.x) > 4;
+  const off = ((h.slot % 3) - 1) * 1.5;
+  const [x, z] = laneAt(0, s.ball.s - dir * (ball.r + (back ? 7 : 1.1)), map.lanes);
+  const closest = [...foes].sort((p, q) => gap(p, h) - gap(q, h))[0] ?? null;
+  if (closest) useAbilities(s, h, closest, foes, pals, false);
+  if (h.leap) return true;
+  if (Math.hypot(x - h.x, z + off - h.z) <= 0.9) h.order = { k: 'none' };
+  else if (closest && reach(h, closest) <= h.s.range) h.order = { k: 'advance', x, z: z + off };
+  else go(h, x, z + off);
+  return true;
+}
+
 export function think(s: ArenaState, h: Hero): void {
   const b = h.brain;
   if (s.time < b.next) return;
@@ -195,6 +228,7 @@ export function think(s: ArenaState, h: Hero): void {
   b.next = s.time + T.think * (0.8 + 0.4 * nextRandom(s));
   if (h.wet > 0 || h.leap) return;
   const team = h.team;
+  const map = mapOf(s);
   // Wer seine Trockenheit verbirgt, wird wie ganz trocken eingeschätzt.
   const all = s.heroes.filter((f) => f.team !== team && isUp(f) && sees(team, f)).map((f) => (moduleOf(f)?.veiled ? { ...f, dry: f.max } : f));
   const foes = all.filter((f) => gap(f, h) < 11.5);
@@ -243,6 +277,8 @@ export function think(s: ArenaState, h: Hero): void {
     return;
   }
 
+  if (pushBall(s, h, foes, pals)) return;
+
   const under = covered(s, team, h.x, h.z);
   const helpersNear = (x: number, z: number, r: number): number => s.helpers.filter((u) => u.team === team && u.sort === 'helfer' && Math.hypot(u.x - x, u.z - z) <= r).length;
 
@@ -272,7 +308,7 @@ export function think(s: ArenaState, h: Hero): void {
       if (h.leap) return;
       // Schritt zurück Richtung Haus, dabei nicht durch die anderen hindurch.
       const lane = b.lane;
-      const p = pointAt(team, lane, Math.max(0, progress(team, lane, h.x, h.z) - 7));
+      const p = pointAt(map, team, lane, Math.max(0, progress(map, team, lane, h.x, h.z) - 7));
       go(h, p[0], p[1]);
       return;
     }
@@ -295,7 +331,7 @@ export function think(s: ArenaState, h: Hero): void {
     if (guests === 0 && crowdNear < 4) continue;
     const order = [...mates].sort((p, q) => gap(p, f) - gap(q, f)).indexOf(h);
     if (order >= (f.sort === 'fahne' ? 3 : Math.max(1, guests)) || (h.bot === 'leicht' && order > 0) || gap(h, f) < 6 || gap(h, f) > (f.sort === 'fahne' ? 90 : 40)) continue;
-    const [bx, bz] = f.sort === 'fahne' ? flagOf(team) : [f.x, f.z];
+    const [bx, bz] = f.sort === 'fahne' ? map.flags[team - 1]! : [f.x, f.z];
     const k = team === 1 ? -1.6 : 1.6;
     h.order = { k: 'advance', x: bx + k, z: bz + (bz < 0 ? -2 : bz > 0 ? 2 : 0) };
     return;
@@ -307,9 +343,9 @@ export function think(s: ArenaState, h: Hero): void {
   const lane = together ? bestLane(s, team) : b.lane;
 
   const goal = nextSolid(s, team, lane);
-  const goalP = goal.sort === 'fahne' ? LANE_LENGTH - 5 : progress(team, lane, goal.x, goal.z);
+  const goalP = goal.sort === 'fahne' ? laneLength(map, lane) - 5 : progress(map, team, lane, goal.x, goal.z);
   let front = -1;
-  for (const u of s.helpers) if (u.team === team && u.sort === 'helfer' && u.lane === lane) front = Math.max(front, progress(team, lane, u.x, u.z));
+  for (const u of s.helpers) if (u.team === team && u.sort === 'helfer' && u.lane === lane) front = Math.max(front, progress(map, team, lane, u.x, u.z));
   const pack = front >= 0 ? s.helpers.filter((u) => u.team === team && u.sort === 'helfer' && gap(u, goal) < 7.5).length : 0;
   const crew = mates.filter((m) => gap(m, goal) < 11).length;
   const siege = goal.sort === 'fahne' ? pack >= 1 || crew >= 2 || wetFoes >= 2 : pack >= 2 || (pack >= 1 && (isThaw(s) || crew >= 2 || goal.dry < goal.max * 0.2));
@@ -326,7 +362,7 @@ export function think(s: ArenaState, h: Hero): void {
     }
   }
   if (goal.tgt === h.id && goal.sort === 'schneemann' && (h.bot !== 'leicht' || ratio < 0.5)) {
-    const p = pointAt(team, lane, Math.max(0, goalP - 10));
+    const p = pointAt(map, team, lane, Math.max(0, goalP - 10));
     go(h, p[0], p[1]);
     return;
   }
@@ -355,17 +391,18 @@ export function think(s: ArenaState, h: Hero): void {
   // Leerlauf auf dem Weg: Bonus oder Waldlager in der Nähe.
   if (h.bot !== 'leicht' || nextRandom(s) < 0.3 || h.order.k === 'target') {
     const known = s.known[team - 1]!;
-    for (let i = 0; i < BOONS.length; i += 1) {
-      const o = BOONS[i]!;
-      if (known[16 + i] && gap(h, o) < 11 && (o.kind === 'punsch' || ratio < 0.7)) {
+    const fixed = map.snowmen.length + 2;
+    for (let i = 0; i < map.boons.length; i += 1) {
+      const o = map.boons[i]!;
+      if (known[fixed + map.camps.length + i] && gap(h, o) < 11 && (o.kind === 'punsch' || ratio < 0.7)) {
         go(h, o.x, o.z);
         return;
       }
     }
     if (ratio > 0.55 && h.level >= 2 && !together) {
       let camp: Fixed | null = null;
-      for (const c of s.camps) if (known[10 + c.spot] && isFoe(s, team, c) && gap(h, c) < 17 && (!camp || gap(h, c) < gap(h, camp))) camp = c;
-      const busy = front > 0 && s.helpers.some((u) => u.team !== team && u.lane === lane && sees(team, u) && progress(team, lane, u.x, u.z) < front + 9);
+      for (const c of s.camps) if (known[fixed + c.spot] && isFoe(s, team, c) && gap(h, c) < 17 && (!camp || gap(h, c) < gap(h, camp))) camp = c;
+      const busy = front > 0 && s.helpers.some((u) => u.team !== team && u.lane === lane && sees(team, u) && progress(map, team, lane, u.x, u.z) < front + 9);
       if (camp && (!busy || h.order.k === 'target')) {
         at(h, camp);
         return;
@@ -375,10 +412,12 @@ export function think(s: ArenaState, h: Hero): void {
 
   // Hinter der eigenen Welle hergehen; ohne Welle am eigenen Schneemann warten.
   let own = 14;
-  for (const f of s.snowmen) if (f.team === team && f.dry > 0 && SNOWMEN[f.spot]!.lane === lane) own = Math.max(own, progress(team, lane, f.x, f.z) + 2);
+  for (const f of s.snowmen) if (f.team === team && f.dry > 0 && map.snowmen[f.spot]!.lane === lane) own = Math.max(own, progress(map, team, lane, f.x, f.z) + 2);
   let stand = front >= 0 ? Math.max(front - 2 - h.s.range * 0.2, Math.min(own, front + 4)) : own;
   if (goal.sort !== 'fahne' && !siege) stand = Math.min(stand, goalP - TUNE.snowman.range - 2.6);
-  const p = pointAt(team, lane, Math.max(2, stand));
+  const p = pointAt(map, team, lane, Math.max(2, stand));
   const off = ((h.slot % 3) - 1) * 1.3;
-  go(h, p[0] + (Math.abs(p[0]) > 14 ? off : 0), p[1] + (Math.abs(p[0]) > 14 ? 0 : off));
+  // Auf neuen Karten für Team Blatt in x gespiegelt; der Marktplatz spielt wie bisher.
+  const ox = map.id !== 'marktplatz' && team === 2 ? -off : off;
+  go(h, p[0] + (Math.abs(p[0]) > 14 ? ox : 0), p[1] + (Math.abs(p[0]) > 14 ? 0 : off));
 }

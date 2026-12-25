@@ -7,11 +7,12 @@ import { ARENA_SIZE, freshMap } from '../src/arena';
 import { arenaGame, type ArenaFrame, type ArenaOwn } from '../src/game';
 import { HERO_IDS } from '../src/heroes';
 import { ITEMS } from '../src/items';
+import { MAP_IDS } from '../src/maps';
 import { BUFF_KINDS, kindIndex } from '../src/types';
 import { abilityViews, heroLabel, mapPoints, scoreSides, shopItems, teamBoard } from '../src/ui/hudData';
 import { ABILITY_ICONS, BUFF_ICONS, ITEM_ICONS } from '../src/ui/icons';
 import { ArenaBook, OwnMotion, leadFor, stepIntent } from '../src/ui/predict';
-import { ARENA_SCENERY, MAP_TERRAIN } from '../src/ui/scenery';
+import { lookOf } from '../src/ui/scenery';
 import { DEFAULT_SETTINGS, parseSettings, parseTips } from '../src/ui/settings';
 import { KIND, canThrowAt, friendNear, nearestTarget } from '../src/ui/targets';
 import { ARENA_TIPS, nextTip } from '../src/ui/Tips';
@@ -160,8 +161,11 @@ describe('Bilder und Landschaft', () => {
     for (const id of HERO_IDS) expect(ABILITY_ICONS[id]).toHaveLength(4);
     for (const item of ITEMS) expect(ITEM_ICONS[item.id], item.id).toBeDefined();
     expect(BUFF_ICONS).toHaveLength(BUFF_KINDS.length);
-    expect(ARENA_SCENERY.length).toBeGreaterThan(100);
-    expect([...new Set(ARENA_SCENERY.filter((p) => !hasKenneyModel(p)).map((p) => `${p.kit}/${p.model}`))]).toEqual([]);
-    expect(MAP_TERRAIN).toHaveLength(ARENA_SIZE * ARENA_SIZE);
+    for (const id of MAP_IDS) {
+      const { scenery, terrain } = lookOf(id);
+      expect(scenery.length).toBeGreaterThan(100);
+      expect([...new Set(scenery.filter((p) => !hasKenneyModel(p)).map((p) => `${p.kit}/${p.model}`))]).toEqual([]);
+      expect(terrain).toHaveLength(ARENA_SIZE * ARENA_SIZE);
+    }
   });
 });

@@ -2,7 +2,9 @@ import {
   BOT_LEVELS, FLAG_ACTING, FLAG_BUILDING, FLAG_MOVING, FLAG_REMEMBERED, FLAG_SHIELD, FLAG_SLOWED, FLAG_WET, PING_KINDS, PING_LIMIT, PING_WINDOW, TEAM_PHRASES, packActors, packGrid,
   type ActorRow, type RosterEntry, type StratGame,
 } from '@brett-und-blatt/strategie/light';
-import { BOONS, CAMPS, SNOWMEN, budeOf, type Lane } from './arena';
+import { budeOf, type Lane } from './arena';
+import { ballAt } from './ball';
+import { MAPS, isMapId, mapOf, type MapId } from './maps';
 import { castAbility, castProblem } from './abilities';
 import { atHome, bannerOpen, buff, hasBuff, heroDef, inBrush, isFoe, isThaw, moduleOf, refreshStats, runtimeOf, sees, t10 } from './core';
 import { HERO_IDS, LEVEL_XP, MAX_LEVEL, SLOTS } from './heroes';
@@ -82,12 +84,18 @@ export interface ArenaFrame {
   heroes: number[][];
   /** Fahnen je Team. */
   flags: [number, number];
-  /** Schneestand in % laut Wissen des Teams: 8 Schneemänner (`SNOWMEN`), 2 Teamfahnen. */
+  /** Schneestand in % laut Wissen des Teams: die Schneemänner der Karte, dann 2 Teamfahnen. */
   snow: number[];
   /** Teamfahne von Brett/Blatt erreichbar? */
   open: [0 | 1, 0 | 1];
-  /** Boni da? (`BOONS`) */
+  /** Boni da? (Boni der Karte) */
   boons: number[];
+  /** Karte; fehlt: Marktplatz. */
+  map?: MapId;
+  /** Ereignis der Karte: [Phase 0 Pause, 1 angekündigt, 2 läuft, Sekunden bis zum Wechsel]. */
+  event?: number[];
+  /** Große Schneekugel, immer zu sehen: [x·10, z·10, r·10, wer rollt (0 niemand, 1, 2, 3 beide), Lage 0 (Haus Brett) bis 100 (Haus Blatt)]. */
+  ball?: number[];
   /** Flächen: [Nummer in `AREA_KINDS`, x·10, z·10, r·10, Rest·10, Team, x2·10, z2·10] (die letzten beiden nur bei der Eisrutsche). */
   areas: number[][];
   /** Felder mit Schneemauer. */
@@ -112,6 +120,7 @@ const r2 = (v: number): number => Math.round(v * 100) / 100;
 function rows(s: ArenaState, team: 1 | 2): ActorRow[] {
   const out: ActorRow[] = [];
   const known = s.known[team - 1]!;
+  const map = mapOf(s);
   const vision = runtimeOf(s).vision[team - 1]!;
   for (const h of s.heroes) {
     if (!sees(team, h)) {
@@ -135,11 +144,11 @@ function rows(s: ArenaState, team: 1 | 2): ActorRow[] {
   }
   [...s.snowmen, ...s.banners].forEach((f, i) => {
     const seen = f.team === team || sees(team, f);
-    out.push({ id: f.id, kind: f.kind, team: f.team, x: f.x, z: f.z, yaw: f.yaw, dry: known[i]! / 100, flags: FLAG_BUILDING | (seen ? 0 : FLAG_REMEMBERED) | (seen && f.act > 0 ? FLAG_ACTING : 0), extra: f.sort === 'schneemann' ? SNOWMEN[f.spot]!.row : bannerOpen(s, f.team as 1 | 2) ? 1 : 0 });
+    out.push({ id: f.id, kind: f.kind, team: f.team, x: f.x, z: f.z, yaw: f.yaw, dry: known[i]! / 100, flags: FLAG_BUILDING | (seen ? 0 : FLAG_REMEMBERED) | (seen && f.act > 0 ? FLAG_ACTING : 0), extra: f.sort === 'schneemann' ? map.snowmen[f.spot]!.row : bannerOpen(s, f.team as 1 | 2) ? 1 : 0 });
   });
   s.camps.forEach((c, i) => {
     const seen = sees(team, c);
-    if (seen ? c.dry > 0 : known[10 + i]) out.push({ id: c.id, kind: c.kind, team: 0, x: c.x, z: c.z, yaw: c.yaw, dry: seen ? c.dry / c.max : 1, flags: FLAG_BUILDING | (seen ? (c.act > 0 ? FLAG_ACTING : 0) : FLAG_REMEMBERED), extra: i });
+    if (seen ? c.dry > 0 : known[map.snowmen.length + 2 + i]) out.push({ id: c.id, kind: c.kind, team: 0, x: c.x, z: c.z, yaw: c.yaw, dry: seen ? c.dry / c.max : 1, flags: FLAG_BUILDING | (seen ? (c.act > 0 ? FLAG_ACTING : 0) : FLAG_REMEMBERED), extra: i });
   });
   for (const tm of [1, 2] as const) {
     const [x, z] = budeOf(tm);
@@ -159,7 +168,7 @@ export function ownDetails(s: ArenaState, h: Hero): ArenaOwn {
     cd: h.cds.map(r1), cdMax: SLOTS.map((k, i) => r1(def.abilities[k].cooldown[Math.max(0, h.ranks[i]! - 1)]! * (1 - h.s.haste / 100))), ready: SLOTS.map((_, i) => (castProblem(h, i, s) ? 0 : 1)),
     speed: h.wet > 0 ? 7 : h.leap || h.pause > 0 || h.recall > 0 ? 0 : r2(h.s.speed), range: r1(h.s.range), arm: Math.round(h.s.arm), craft: Math.round(h.s.craft), guard: Math.round(h.guard), sight: r1(h.s.sight),
     home: atHome(h) ? 1 : 0, wet: Math.ceil(h.wet), recall: r1(Math.max(0, h.recall)),
-    buffs: [...h.buffs.map((b) => [BUFF_KINDS.indexOf(b.k), Math.min(600, t10(b.t))]), ...(inBrush(h.x, h.z) && h.wet <= 0 && h.reveal <= 0 ? [[BUFF_KINDS.indexOf('versteckt'), 0]] : [])],
+    buffs: [...h.buffs.map((b) => [BUFF_KINDS.indexOf(b.k), Math.min(600, t10(b.t))]), ...(inBrush(mapOf(s).layout, h.x, h.z) && h.wet <= 0 && h.reveal <= 0 ? [[BUFF_KINDS.indexOf('versteckt'), 0]] : [])],
     order: o.k === 'none' ? [0] : o.k === 'target' ? [3, o.id] : [o.k === 'move' ? 1 : 2, r1(o.x), r1(o.z)], target: h.tgt, auto: [h.autoLevel ? 1 : 0, h.autoBuy ? 1 : 0], next: nextBuy(h), made: h.made.map(Math.round),
   };
 }
@@ -177,6 +186,8 @@ export function arenaFrame(s: ArenaState, memberId: string, n: number): ArenaFra
   const own = s.heroes.find((h) => h.by === memberId) ?? null;
   const team: 1 | 2 = own?.team ?? 1;
   const rt = runtimeOf(s);
+  const map = mapOf(s);
+  const fixed = map.snowmen.length + 2;
   const frame: ArenaFrame = {
     n, t: r1(s.time), len: s.len, team, a: packActors(rows(s, team)), own: own ? ownDetails(s, own) : null,
     heroes: s.heroes.map((h) => {
@@ -185,9 +196,9 @@ export function arenaFrame(s: ArenaState, memberId: string, n: number): ArenaFra
       return [h.id, h.hero, h.team, h.level, h.wet > 0 ? 2 : seen ? 1 : 0, seen && (mine || !moduleOf(h)?.veiled) ? Math.ceil((100 * h.dry) / h.max) : -1, mine ? Math.ceil(h.wet) : 0];
     }),
     flags: [flagsOf(s, 1), flagsOf(s, 2)],
-    snow: s.known[team - 1]!.slice(0, 10),
+    snow: s.known[team - 1]!.slice(0, fixed),
     open: [bannerOpen(s, 1) ? 1 : 0, bannerOpen(s, 2) ? 1 : 0],
-    boons: s.known[team - 1]!.slice(16),
+    boons: s.known[team - 1]!.slice(fixed + map.camps.length),
     areas: s.areas
       .filter((a) => a.team === team || areaSeen(rt.vision[team - 1]!, a.x, a.z) || (a.kind === 'rutsche' && areaSeen(rt.vision[team - 1]!, a.x2, a.z2)))
       .slice(-24)
@@ -200,6 +211,14 @@ export function arenaFrame(s: ArenaState, memberId: string, n: number): ArenaFra
     thaw: isThaw(s) ? 1 : 0,
     over: s.over ? { ...s.over, snow: [snowOf(s, 1), snowOf(s, 2)] } : null,
   };
+  if (map.id !== 'marktplatz') frame.map = map.id;
+  if (s.event) frame.event = [s.event.phase, s.event.phase === 2 ? 0 : Math.max(0, Math.ceil(s.event.at - s.time))];
+  const ball = ballAt(s);
+  if (ball && s.ball) {
+    const line = map.lanes[0]!;
+    const from = line[0]![0];
+    frame.ball = [t10(ball.x), t10(ball.z), t10(ball.r), s.ball.push, Math.round((100 * (ball.x - from)) / (line[line.length - 1]![0] - from))];
+  }
   if (n % 3 === 0) frame.fog = packGrid(rt.vision[team - 1]!);
   return frame;
 }
@@ -339,13 +358,14 @@ const s0 = (v: number): number => Math.max(-99, v);
 /** Kompakter Stand; Schneebälle in der Luft, Flächen und Mauern entfallen bei der Übergabe. */
 export function saveArena(s: ArenaState): unknown {
   return {
-    v: 1, k: s.tick, t: r2(s.time), r: s.rng, o: [s.options.minutes, s.options.bots], e: s.over, i: s.nextId, n: s.serial, w: s.waves,
+    v: 1, k: s.tick, t: r2(s.time), r: s.rng, o: [s.options.minutes, s.options.bots, ...(s.options.map ? [s.options.map] : [])], e: s.over, i: s.nextId, n: s.serial, w: s.waves,
     h: s.heroes.map(saveHero),
     b: s.helpers.filter((u) => u.sort === 'helfer' && u.dry > 0).map((u) => [u.id, u.team, u.kind, u.lane, u.wp, r1(u.x), r1(u.z), Math.ceil(u.dry), Math.round(u.max), r1(u.amt), r1(u.cd)]),
     s: [...s.snowmen, ...s.banners].map((f) => Math.ceil(f.dry)),
     c: s.camps.map((c) => [Math.ceil(c.dry), Math.round(c.max), Math.ceil(c.back)]),
     p: s.boons.map(Math.ceil),
     m: s.known,
+    ...(s.event ? { g: [s.event.phase, r2(s.event.at), ...s.event.done, ...(s.ball ? [r2(s.ball.s), r2(s.ball.rolled), s.ball.push] : [])] } : {}),
   };
 }
 
@@ -360,8 +380,8 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
       if (!Array.isArray(v) || v.length !== count) throw new Error('Liste erwartet');
       return v.map(num);
     };
-    const [minutes, bots] = raw.o as [unknown, unknown];
-    const options = { minutes, bots };
+    const [minutes, bots, mapId] = raw.o as [unknown, unknown, unknown];
+    const options = { minutes, bots, ...(mapId === undefined ? {} : { map: mapId }) };
     if (!validOptions(options)) return null;
     const s = createArena(options, [], 'x');
     s.tick = num(raw.k);
@@ -408,17 +428,25 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
       };
       return h;
     });
-    nums(raw.s, 10).forEach((v, i) => {
-      const f = i < 8 ? s.snowmen[i]! : s.banners[i - 8]!;
+    const map = mapOf(s);
+    const solid = [...s.snowmen, ...s.banners];
+    nums(raw.s, solid.length).forEach((v, i) => {
+      const f = solid[i]!;
       f.dry = Math.max(0, Math.min(f.max, v));
     });
-    (raw.c as unknown[]).slice(0, CAMPS.length).forEach((row, i) => {
+    (raw.c as unknown[]).slice(0, map.camps.length).forEach((row, i) => {
       const [dry, max, back] = nums(row, 3) as [number, number, number];
       Object.assign(s.camps[i]!, { dry, max, back });
     });
-    s.boons = nums(raw.p, BOONS.length);
+    s.boons = nums(raw.p, map.boons.length);
     const m = raw.m as unknown[];
-    s.known = [nums(m[0], freshKnown().length), nums(m[1], freshKnown().length)];
+    s.known = [nums(m[0], freshKnown(map).length), nums(m[1], freshKnown(map).length)];
+    if (s.event) {
+      const g = raw.g as unknown[];
+      const [phase, at, one, two, ...ball] = nums(g, g.length === 7 ? 7 : 4) as [number, number, number, number, ...number[]];
+      s.event = { phase: phase === 1 || phase === 2 ? phase : 0, at, done: [one, two] };
+      s.ball = ball.length === 3 ? { s: ball[0]!, rolled: Math.max(0, ball[1]!), push: ([0, 1, 2, 3] as const)[ball[2]!] ?? 0 } : null;
+    }
     applyRoster(s, roster);
     // Der Laufzeit-Speicher aus `createArena` kennt noch die alten Figuren.
     const fresh = { ...s };
@@ -430,7 +458,7 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
 }
 
 export function validOptions(v: unknown): v is ArenaOptions {
-  return isObj(v) && (v.minutes === 5 || v.minutes === 8 || v.minutes === 12) && (BOT_LEVELS as readonly unknown[]).includes(v.bots);
+  return isObj(v) && (v.minutes === 5 || v.minutes === 8 || v.minutes === 12) && (BOT_LEVELS as readonly unknown[]).includes(v.bots) && (v.map === undefined || isMapId(v.map));
 }
 
 const numbers = (v: unknown, max: number): boolean => Array.isArray(v) && v.length <= max && v.every((n) => typeof n === 'number' && Number.isFinite(n));
@@ -445,10 +473,14 @@ function validOwn(v: unknown): boolean {
 }
 
 export function validFrame(v: unknown): v is ArenaFrame {
-  if (!isObj(v)) return false;
+  if (!isObj(v) || (v.map !== undefined && !isMapId(v.map))) return false;
+  const map = MAPS[(v.map as MapId | undefined) ?? 'marktplatz'];
+  const fixed = map.snowmen.length + 2;
+  if (v.event !== undefined && !(numbers(v.event, 2) && (v.event as number[]).length === 2)) return false;
+  if (v.ball !== undefined && !(numbers(v.ball, 5) && (v.ball as number[]).length === 5)) return false;
   return (
     Number.isInteger(v.n) && typeof v.t === 'number' && typeof v.len === 'number' && (v.team === 1 || v.team === 2) && typeof v.a === 'string' && v.a.length < 8000 && validOwn(v.own) && table(v.heroes, 6, 7) && (v.heroes as number[][]).every((h) => h.length === 7 && HERO_IDS[h[1]!] !== undefined) && numbers(v.flags, 2) && (v.flags as number[]).length === 2 &&
-    numbers(v.snow, 10) && (v.snow as number[]).length === 10 && numbers(v.open, 2) && numbers(v.boons, BOONS.length) && table(v.areas, 24, 8) && numbers(v.walls, 200) && table(v.fx, FX_MAX, 12) && table(v.news, 10, 4) && table(v.pings, 6, 5) && table(v.says, 6, 3) && (v.thaw === 0 || v.thaw === 1) &&
+    numbers(v.snow, fixed) && (v.snow as number[]).length === fixed && numbers(v.open, 2) && numbers(v.boons, map.boons.length) && table(v.areas, 24, 8) && numbers(v.walls, 200) && table(v.fx, FX_MAX, 12) && table(v.news, 10, 4) && table(v.pings, 6, 5) && table(v.says, 6, 3) && (v.thaw === 0 || v.thaw === 1) &&
     (v.fog === undefined || (typeof v.fog === 'string' && v.fog.length < 4000)) && (v.over === null || (isObj(v.over) && [0, 1, 2].includes(v.over.winner as number) && typeof v.over.why === 'string' && numbers(v.over.snow, 2)))
   );
 }

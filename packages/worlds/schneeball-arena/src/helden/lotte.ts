@@ -1,5 +1,6 @@
 import { power, skillTargets, startLeap } from '../abilities';
 import { spawnOf } from '../arena';
+import { mapOf } from '../maps';
 import { addBuff, emit, FX, fxSplash, inBrush, landing, skillHit, t10 } from '../core';
 import { kit } from '../heroKit';
 import type { ArenaState, Hero } from '../types';
@@ -47,7 +48,7 @@ export const lotte: HeroModule = {
     '<path d="M3 21L19 5M11 4h9v9M3 13l5-5M11 21l5-5"/>',
   ],
   crowd: 1,
-  blocked: (_s, h, slot) => slot === 2 && !inBrush(h.x, h.z) && !ownSide(h),
+  blocked: (s, h, slot) => slot === 2 && !inBrush(mapOf(s).layout, h.x, h.z) && !ownSide(h),
   quiet: [2],
   cast({ s, h, slot, rank, def, x, z, dx, dz, P, line }) {
     if (slot === 0) {

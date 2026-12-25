@@ -1,5 +1,9 @@
 import { faceTo, lineFree, seedNumber, nextRandom, setBlocked, steerStep, type RosterEntry } from '@brett-und-blatt/strategie/light';
-import { BOONS, CAMPS, LANES, SNOWMEN, flagOf, spawnOf, type Lane } from './arena';
+import { spawnOf, type Lane } from './arena';
+import { BALL_RULES } from './ball';
+import { freshEvent, stepEvent } from './events';
+import { mapOf, type MapSpec } from './maps';
+import { flagsOf, snowOf } from './score';
 import { land, skillTargets } from './abilities';
 import { areaStepOf } from './helden';
 import { think } from './bot';
@@ -66,22 +70,27 @@ export function makeHero(slot: number, id: HeroId, by: string, options: ArenaOpt
   return h;
 }
 
-function makeFixed(options: ArenaOptions): Pick<ArenaState, 'snowmen' | 'banners' | 'camps'> {
+function makeFixed(options: ArenaOptions, map: MapSpec): Pick<ArenaState, 'snowmen' | 'banners' | 'camps'> {
   const T = TUNE;
   const snow = T.pace[options.minutes].snow;
   return {
-    snowmen: SNOWMEN.map((p, i) => ({ ...unit(11 + i, p.team, 'schneemann', 'schneemann', p.x, p.z, 1.1, T.snowman.dry[p.row]! * snow, T.snowman.guard), anchored: true, spot: i, back: 0, hurtAt: -99, mem: 0 })),
-    banners: ([1, 2] as const).map((team) => ({ ...unit(20 + team, team, 'fahne', 'teamfahne', ...flagOf(team), 1.2, T.banner.dry * snow, T.banner.guard), anchored: true, spot: team, back: 0, hurtAt: -99, mem: 0 })),
-    camps: CAMPS.map(([x, z], i) => ({ ...unit(31 + i, 0, 'lager', 'lager', x, z, 1, T.camp.dry, 0), anchored: true, dry: 0, spot: i, back: T.camp.first, hurtAt: -99, mem: 0 })),
+    snowmen: map.snowmen.map((p, i) => ({ ...unit(11 + i, p.team, 'schneemann', 'schneemann', p.x, p.z, 1.1, T.snowman.dry[p.row]! * snow, T.snowman.guard), anchored: true, spot: i, back: 0, hurtAt: -99, mem: 0 })),
+    banners: ([1, 2] as const).map((team) => ({ ...unit(20 + team, team, 'fahne', 'teamfahne', ...map.flags[team - 1]!, 1.2, T.banner.dry * snow, T.banner.guard), anchored: true, spot: team, back: 0, hurtAt: -99, mem: 0 })),
+    camps: map.camps.map(([x, z], i) => ({ ...unit(31 + i, 0, 'lager', 'lager', x, z, 1, T.camp.dry, 0), anchored: true, dry: 0, spot: i, back: T.camp.first, hurtAt: -99, mem: 0 })),
   };
 }
 
 export function createArena(options: ArenaOptions, roster: readonly RosterEntry[], seed: string): ArenaState {
+  const map = mapOf({ options });
   const s: ArenaState = {
-    tick: 0, time: 0, len: options.minutes * 60, rng: seedNumber(seed), options: { minutes: options.minutes, bots: options.bots }, over: null, nextId: 100, serial: 0, waves: 0,
-    heroes: [], helpers: [], ...makeFixed(options), boons: BOONS.map(() => TUNE.boon.first), shots: [], areas: [], walls: [], fx: [], news: [], notes: [], said: {},
-    known: [freshKnown(), freshKnown()],
+    tick: 0, time: 0, len: options.minutes * 60, rng: seedNumber(seed), options: { minutes: options.minutes, bots: options.bots, ...(map.id === 'marktplatz' ? {} : { map: map.id }) }, over: null, nextId: 100, serial: 0, waves: 0,
+    heroes: [], helpers: [], ...makeFixed(options, map), boons: map.boons.map(() => TUNE.boon.first), shots: [], areas: [], walls: [], fx: [], news: [], notes: [], said: {},
+    known: [freshKnown(map), freshKnown(map)],
   };
+  if (map.event) {
+    s.event = freshEvent(map.event.timing[options.minutes]);
+    s.ball = null;
+  }
   const slots: { by: string; pick: HeroId | null }[] = [];
   const perTeam = [1, 2].map((team) => {
     const people = roster.filter((r) => r.team === team).slice(0, 3);
@@ -102,14 +111,15 @@ export function createArena(options: ArenaOptions, roster: readonly RosterEntry[
     const pair: Lane = nextRandom(s) < 0.5 ? 0 : 1;
     const solo = Math.floor(nextRandom(s) * 3);
     s.heroes.forEach((h) => {
-      if (h.team === team) h.brain.lane = h.slot % 3 === solo ? ((1 - pair) as Lane) : pair;
+      if (h.team === team) h.brain.lane = map.lanes.length === 1 ? 0 : h.slot % 3 === solo ? ((1 - pair) as Lane) : pair;
     });
   }
   runtimeOf(s);
   return s;
 }
 
-export const freshKnown = (): number[] => [...Array.from({ length: 10 }, () => 100), ...CAMPS.map(() => 0), ...BOONS.map(() => 0)];
+/** Wissen eines Teams: Schneemänner und zwei Fahnen (Prozent), dann Lager und Boni. */
+export const freshKnown = (map: MapSpec): number[] => [...Array.from({ length: map.snowmen.length + 2 }, () => 100), ...map.camps.map(() => 0), ...map.boons.map(() => 0)];
 
 /** Beitritt und Weggang: Freie Plätze übernimmt der Bot, Neue übernehmen eine Bot-Figur (möglichst die gewünschte). */
 export function applyRoster(s: ArenaState, roster: readonly RosterEntry[]): void {
@@ -151,7 +161,7 @@ export function sendHome(h: Hero): void {
 function heroThrow(s: ArenaState, h: Hero, t: Unit): void {
   const id = heroDef(h).id;
   let amt = h.s.arm;
-  const hidden = hasBuff(h, 'tarnung') || (inBrush(h.x, h.z) && h.reveal <= 0);
+  const hidden = hasBuff(h, 'tarnung') || (inBrush(mapOf(s).layout, h.x, h.z) && h.reveal <= 0);
   if (id === 'joker' && hidden) {
     amt *= 1.6;
     fxSparkle(s, h.x, h.z, 4, h.team);
@@ -347,17 +357,18 @@ const o2 = (s: ArenaState, h: Hero): number => 0.7 * (s.heroes.find((o) => o.tea
 function spawnWave(s: ArenaState): void {
   s.waves += 1;
   const n = s.waves;
+  const map = mapOf(s);
   // Beide Teams und Wege abwechselnd, damit keine Seite in der Reihenfolge vorn liegt.
-  for (const lane of [0, 1] as const) {
+  for (const lane of map.lanes.map((_, i) => i as Lane)) {
     for (const team of n % 2 ? ([1, 2] as const) : ([2, 1] as const)) {
       const sx = team === 1 ? 1 : -1;
-      const line = LANES[lane]!;
+      const line = map.lanes[lane]!;
       const [bx, bz] = team === 1 ? line[0]! : line[line.length - 1]!;
       const zs = lane === 0 ? -1 : 1;
-      const count = n % 3 === 0 ? 4 : 3;
+      const count = (n % 3 === 0 ? 4 : 3) + map.waveExtra;
       for (let i = 0; i < count; i += 1) {
         if (s.helpers.length >= TUNE.maxHelpers) break;
-        const sled = i === 3;
+        const sled = i === 3 && n % 3 === 0;
         const T = sled ? TUNE.sledge : TUNE.helper;
         const x = bx + sx * (1.2 - i * 0.55);
         const z = bz + zs * (3.4 - i * 0.9);
@@ -369,9 +380,10 @@ function spawnWave(s: ArenaState): void {
   }
 }
 
-const wayPoint = (h: Helper): readonly [number, number] => {
-  const line = LANES[h.lane]!;
-  if (h.wp >= line.length - 1) return flagOf(h.team === 1 ? 2 : 1);
+const wayPoint = (s: ArenaState, h: Helper): readonly [number, number] => {
+  const map = mapOf(s);
+  const line = map.lanes[h.lane]!;
+  if (h.wp >= line.length - 1) return map.flags[h.team === 1 ? 1 : 0];
   return line[h.team === 1 ? h.wp : line.length - 1 - h.wp]!;
 };
 
@@ -418,14 +430,14 @@ function helperStep(s: ArenaState, h: Helper, dt: number): void {
         throwBall(s, h, t, h.amt, 11, 0, sled ? 11 : 6);
       }
     } else {
-      h.goal = t.sort === 'held' || t.sort === 'helfer' ? [t.x, t.z] : wayPoint(h);
+      h.goal = t.sort === 'held' || t.sort === 'helfer' ? [t.x, t.z] : wayPoint(s, h);
       h.arrive = 0.5;
     }
     return;
   }
-  const w = wayPoint(h);
+  const w = wayPoint(s, h);
   if (h.wp < 5 && gap(h, { x: w[0], z: w[1] }) < 2.8) h.wp += 1;
-  h.goal = wayPoint(h);
+  h.goal = wayPoint(s, h);
   h.arrive = 0.5;
 }
 
@@ -648,16 +660,18 @@ function fair<T>(s: ArenaState, list: readonly T[], run: (item: T) => void): voi
 
 function remember(s: ArenaState): void {
   const rt = runtimeOf(s);
+  const map = mapOf(s);
+  const fixed = map.snowmen.length + 2;
   for (const team of [1, 2] as const) {
     const k = s.known[team - 1]!;
     [...s.snowmen, ...s.banners].forEach((f, i) => {
       if (f.team === team || sees(team, f) || f.dry <= 0) k[i] = Math.ceil((100 * f.dry) / f.max);
     });
     s.camps.forEach((c, i) => {
-      if (sees(team, c)) k[10 + i] = c.dry > 0 ? 1 : 0;
+      if (sees(team, c)) k[fixed + i] = c.dry > 0 ? 1 : 0;
     });
-    BOONS.forEach((b, i) => {
-      if (rt.vision[team - 1]![(Math.floor(b.z) + 36) * 72 + Math.floor(b.x) + 36] === 2) k[16 + i] = s.boons[i]! <= 0 ? 1 : 0;
+    map.boons.forEach((b, i) => {
+      if (rt.vision[team - 1]![(Math.floor(b.z) + 36) * 72 + Math.floor(b.x) + 36] === 2) k[fixed + map.camps.length + i] = s.boons[i]! <= 0 ? 1 : 0;
     });
   }
 }
@@ -715,6 +729,9 @@ export function tickArena(s: ArenaState, dt: number): void {
   if (s.helpers.some((h) => h.dry <= 0)) s.helpers = s.helpers.filter((h) => h.dry > 0);
 
   steerStep(rt.map, rt.flows, bodies(s), dt, rt.grid);
+  // Nach dem Laufen, damit niemand in der Kugel stecken bleibt.
+  const spec = mapOf(s).event;
+  if (spec && s.event && !s.over) stepEvent(s, s.event, spec.timing[s.options.minutes], BALL_RULES, dt);
 
   s.fx = s.fx.filter((f) => s.time - f.at < 0.8);
   s.news = s.news.filter((f) => s.time - f.at < 3);
@@ -740,7 +757,7 @@ function bodies(s: ArenaState): Unit[] {
 }
 
 function boonStep(s: ArenaState, dt: number): void {
-  BOONS.forEach((b, i) => {
+  mapOf(s).boons.forEach((b, i) => {
     if (s.boons[i]! > 0) {
       s.boons[i] = Math.max(0, s.boons[i]! - dt);
       return;
@@ -767,11 +784,6 @@ function ovenStep(s: ArenaState, dt: number): void {
   }
 }
 
-/** Gewonnene Fahnen: geschmolzene Schneemänner der anderen. */
-export const flagsOf = (s: ArenaState, team: 1 | 2): number => s.snowmen.filter((f) => f.team !== team && f.dry <= 0).length;
-/** Schneekraft: Rest der eigenen Schneemänner und der Teamfahne. */
-export const snowOf = (s: ArenaState, team: 1 | 2): number => Math.round([...s.snowmen, ...s.banners].reduce((a, f) => a + (f.team === team ? f.dry : 0), 0));
-
 function verdict(s: ArenaState): NonNullable<ArenaState['over']> {
   const f = flagsOf(s, 1) - flagsOf(s, 2);
   if (f !== 0) return { winner: f > 0 ? 1 : 2, why: 'fahnen' };
@@ -780,3 +792,5 @@ function verdict(s: ArenaState): NonNullable<ArenaState['over']> {
   return { winner: 0, why: 'gleich' };
 }
 
+
+export { flagsOf, snowOf };

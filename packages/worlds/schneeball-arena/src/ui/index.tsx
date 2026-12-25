@@ -7,7 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { arenaGame } from '../game';
 import { HEROES, HERO_IDS, isHeroId, type HeroId } from '../heroes';
+import { MAPS, MAP_IDS, isMapId, type MapId } from '../maps';
 import { meta } from '../meta';
+import type { ArenaOptions } from '../types';
 import { HeroPicker } from './HeroPicker';
 import { MatchHud } from './MatchHud';
 import { ArenaSession } from './session';
@@ -18,6 +20,8 @@ import './arena.css';
 
 export interface ArenaViewProps {
   code?: string;
+  /** Vorgewählte Karte aus dem Link (`?karte=…`). */
+  karte?: string;
   roomState?: MatchRoomInfo | null;
   connection?: MatchConnection | null;
   iceServerUrl?: string | null;
@@ -35,6 +39,9 @@ export interface ArenaViewProps {
   onGameEvent?: (name: string) => void;
   overlayOpen?: boolean;
 }
+
+/** Der Marktplatz steht nicht in den Optionen: Er gilt, wenn nichts dasteht. */
+const withMap = ({ map: _, ...options }: ArenaOptions, map: MapId): ArenaOptions => (map === 'marktplatz' ? options : { ...options, map });
 
 const BOT_HINTS = { leicht: 'Lassen dir Zeit und werfen gemütlich.', mittel: 'Spielen ordentlich mit und nutzen ihre Fähigkeiten.', schwer: 'Zielen gut, halten zusammen und passen auf sich auf.' } as const;
 const MINUTES = [
@@ -60,6 +67,14 @@ export function ArenaView(props: ArenaViewProps) {
   });
   const { lobby, me, wish, command, setPaused, online } = match;
   session.hooks.command = command;
+  // Die Karte aus dem Link gilt einmal, sobald hier geleitet wird.
+  const { setOptions } = match;
+  const linked = useRef(false);
+  useEffect(() => {
+    if (linked.current || !match.isHost || !match.ready || lobby.phase !== 'lobby' || !isMapId(props.karte)) return;
+    linked.current = true;
+    setOptions(withMap(lobby.options, props.karte));
+  }, [match.isHost, match.ready, lobby.phase, lobby.options, props.karte, setOptions]);
   session.hooks.sound = (name, volume) => onSound?.(name, { volume });
   useEffect(() => () => session.dispose(), [session]);
 
@@ -185,7 +200,7 @@ export function ArenaView(props: ArenaViewProps) {
           </button>
           <MatchLobby
             title="Schneeball-Arena"
-            subtitle="Drei gegen drei auf dem verschneiten Marktplatz. Taut die Schneemänner und die Fahne der anderen auf!"
+            subtitle={MAPS[lobby.options.map ?? 'marktplatz'].intro}
             roster={lobby.roster}
             me={me}
             isHost={match.isHost}
@@ -206,6 +221,7 @@ export function ArenaView(props: ArenaViewProps) {
             lead={<HeroPicker team={team} pick={pick ?? lastPick.current} taken={taken} onPick={(id) => { wish({ pick: id }); onSound?.('stein-setzen', { volume: 0.4 }); }} />}
           >
             <div className="sba-options">
+              <LobbyOption label="Karte" value={lobby.options.map ?? 'marktplatz'} disabled={!match.isHost} choices={MAP_IDS.map((id) => ({ value: id, label: MAPS[id].name, hint: MAPS[id].hint }))} onPick={(id) => match.setOptions(withMap(lobby.options, id))} />
               <LobbyOption label="Bots" value={lobby.options.bots} disabled={!match.isHost} choices={BOT_LEVELS.map((b) => ({ value: b, label: BOT_LEVEL_NAMES[b], hint: BOT_HINTS[b] }))} onPick={(bots) => match.setOptions({ ...lobby.options, bots })} />
               <LobbyOption label="Dauer" value={lobby.options.minutes} disabled={!match.isHost} choices={MINUTES} onPick={(minutes) => match.setOptions({ ...lobby.options, minutes })} />
             </div>

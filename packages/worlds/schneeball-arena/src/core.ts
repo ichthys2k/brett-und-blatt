@@ -1,5 +1,6 @@
 import { FlowCache, NeighborGrid, canSee, createVision, isBlockedAt, nearestFree, nextRandom, setBlocked, updateVision, type Seer, type StratMap } from '@brett-und-blatt/strategie/light';
-import { ARENA, HOME_RADIUS, SNOWMEN, freshMap, spawnOf } from './arena';
+import { HOME_RADIUS, freshMap, spawnOf, type ArenaLayout } from './arena';
+import { mapOf } from './maps';
 import { HERO_MODULES } from './helden';
 import type { HeroModule } from './helden/types';
 import { HEROES, HERO_IDS, LEVEL_XP, MAX_LEVEL, type HeroDef } from './heroes';
@@ -23,7 +24,7 @@ const runtimes = new WeakMap<ArenaState, Runtime>();
 export function runtimeOf(s: ArenaState): Runtime {
   let rt = runtimes.get(s);
   if (!rt) {
-    const map = freshMap();
+    const map = freshMap(mapOf(s).layout);
     for (const w of s.walls) for (const c of w.cells) map.blocked[c] = 1;
     rt = { map, flows: new FlowCache(map, 48), grid: new NeighborGrid<Unit>(2), vision: [createVision(map).fill(1), createVision(map).fill(1)], byId: new Map() };
     runtimes.set(s, rt);
@@ -60,7 +61,7 @@ export function refreshVision(s: ArenaState, rt: Runtime): void {
 const cellOf = (x: number, z: number): number => Math.max(0, Math.min(71, Math.floor(z + 36))) * 72 + Math.max(0, Math.min(71, Math.floor(x + 36)));
 /** Steht der Punkt im Licht einer Laterne dieses Teams? */
 export const inLantern = (s: ArenaState, team: number, x: number, z: number): boolean => s.areas.some((a) => a.kind === 'laterne' && a.team === team && Math.hypot(a.x - x, a.z - z) <= a.r);
-export const inBrush = (x: number, z: number): boolean => ARENA.brush[cellOf(x, z)] === 1;
+export const inBrush = (layout: ArenaLayout, x: number, z: number): boolean => layout.brush[cellOf(x, z)] === 1;
 
 export function buff(u: Unit, k: BuffKind): number {
   for (const b of u.buffs) if (b.k === k) return b.v;
@@ -82,6 +83,7 @@ export function addBuff(u: Unit, k: BuffKind, t: number, v: number): void {
 
 /** Wer sieht was? Feld in Sicht, dazu Gebüsch (nur aus 3 m) und Tarnkarte (nur aus 1,5 m). */
 export function refreshVisible(s: ArenaState, rt: Runtime): void {
+  const layout = mapOf(s).layout;
   const mark = (u: Unit, closer: number): void => {
     let vis = 0;
     for (const team of [1, 2] as const) {
@@ -108,7 +110,7 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
     }
     u.vis = vis;
   };
-  for (const h of s.heroes) mark(h, h.reveal > 0 || h.wet > 0 ? 0 : hasBuff(h, 'tarnung') ? 1.5 : inBrush(h.x, h.z) ? 3 : 0);
+  for (const h of s.heroes) mark(h, h.reveal > 0 || h.wet > 0 ? 0 : hasBuff(h, 'tarnung') ? 1.5 : inBrush(layout, h.x, h.z) ? 3 : 0);
   for (const h of s.helpers) mark(h, 0);
   for (const list of [s.snowmen, s.banners, s.camps]) for (const u of list) mark(u, 0);
 }
@@ -193,14 +195,17 @@ export const isThaw = (s: ArenaState): boolean => s.time >= s.len * TUNE.thawFro
 export function isOpen(s: ArenaState, u: Unit): boolean {
   if (u.sort === 'schneemann') {
     const i = (u as Fixed).spot;
-    return SNOWMEN[i]!.row === 0 || s.snowmen[i - 1]!.dry <= 0;
+    return mapOf(s).snowmen[i]!.row === 0 || s.snowmen[i - 1]!.dry <= 0;
   }
   if (u.sort === 'fahne') return bannerOpen(s, u.team as 1 | 2);
   return true;
 }
 export function bannerOpen(s: ArenaState, team: 1 | 2): boolean {
-  const o = (team - 1) * 4;
-  return (s.snowmen[o]!.dry <= 0 && s.snowmen[o + 1]!.dry <= 0) || (s.snowmen[o + 2]!.dry <= 0 && s.snowmen[o + 3]!.dry <= 0);
+  return mapOf(s).lanes.some((_, lane) => laneDown(s, team, lane));
+}
+/** Sind alle Schneemänner dieses Teams auf dem Weg geschmolzen? */
+function laneDown(s: ArenaState, team: number, lane: number): boolean {
+  return mapOf(s).snowmen.every((p, i) => p.team !== team || p.lane !== lane || s.snowmen[i]!.dry <= 0);
 }
 
 /** Darf `u` diese Figur nass machen? */
@@ -220,7 +225,7 @@ export const SPLASH_LOOKS = ['schnee', 'wasser'] as const;
 export const WAVE_LOOKS = ['wasser', 'eis', 'schnee'] as const;
 /** Farben für Ringe und Funkeln (Nummer im Ereignis). */
 export const FX_COLORS = ['#ffffff', '#ffd76a', '#ff8fa8', '#8fd0ff', '#c79bff', '#8fe0b0'] as const;
-export const NEWS = ['schneemann', 'heldNass', 'lager', 'tauwetter', 'stufe', 'teamfahneOffen', 'welle'] as const;
+export const NEWS = ['schneemann', 'heldNass', 'lager', 'tauwetter', 'stufe', 'teamfahneOffen', 'welle', 'kugelKommt', 'kugelLos', 'kugelTrifft'] as const;
 export type NewsKind = (typeof NEWS)[number];
 
 export const t10 = (v: number): number => Math.round(v * 10);
@@ -320,7 +325,7 @@ export function gainXp(s: ArenaState, h: Hero, amount: number): void {
   }
 }
 
-function gotWet(s: ArenaState, t: Unit, src: Unit | null): void {
+export function gotWet(s: ArenaState, t: Unit, src: Unit | null): void {
   const foes = s.heroes.filter((h) => h.team !== t.team && h.wet <= 0);
   const hero = src && src.sort === 'held' ? (src as Hero) : null;
   fxSplash(s, t.x, t.z, t.sort === 'schneemann' || t.sort === 'fahne' ? 3 : 1, src?.team ?? 0, 0);
@@ -361,9 +366,7 @@ function gotWet(s: ArenaState, t: Unit, src: Unit | null): void {
       gainXp(s, o, TUNE.snowmanReward.xp);
     }
     news(s, 'schneemann', t.team, (t as Fixed).spot);
-    const lane = SNOWMEN[(t as Fixed).spot]!.lane;
-    const o = (t.team - 1) * 4 + lane * 2;
-    if (s.snowmen[o]!.dry <= 0 && s.snowmen[o + 1]!.dry <= 0) news(s, 'teamfahneOffen', t.team);
+    if (laneDown(s, t.team, mapOf(s).snowmen[(t as Fixed).spot]!.lane)) news(s, 'teamfahneOffen', t.team);
   } else if (t.sort === 'lager') {
     const c = t as Fixed;
     c.back = TUNE.camp.back;

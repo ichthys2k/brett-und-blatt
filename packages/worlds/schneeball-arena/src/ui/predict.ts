@@ -1,6 +1,6 @@
 import { ActorBook, FLAG_MOVING, FLAG_WET, FlowCache, flowDirection, isBlockedAt, lineFree, nearestFree, yawOf, type ActorRow, type ActorView, type StratMap } from '@brett-und-blatt/strategie/light';
 
-import { freshMap } from '../arena';
+import { ARENA, freshMap, type ArenaLayout } from '../arena';
 import type { ArenaOwn } from '../game';
 
 /*
@@ -58,6 +58,9 @@ export class OwnMotion {
   readonly map = freshMap();
   private readonly flows = new FlowCache(this.map, 8);
   private walls = '';
+  private layout: ArenaLayout = ARENA;
+  /** Große Schneekugel laut letztem Rahmen: Man läuft nicht hindurch. */
+  ball: { x: number; z: number; r: number } | null = null;
   x = 0;
   z = 0;
   yaw = 0;
@@ -70,6 +73,14 @@ export class OwnMotion {
   /** Rahmen sagt: steht (Wurf, Sprung, Heimweg). */
   private held = false;
   private wet = false;
+
+  setLayout(layout: ArenaLayout): void {
+    if (layout === this.layout) return;
+    this.layout = layout;
+    this.map.blocked.set(layout.blocked);
+    this.map.version += 1;
+    this.walls = '';
+  }
 
   setIntent(intent: MoveIntent, now: number): void {
     this.intent = intent;
@@ -87,7 +98,7 @@ export class OwnMotion {
     if (own.speed > 0 && !this.wet) this.speed = own.speed;
     const key = walls.join();
     if (key !== this.walls) {
-      const base = freshMap().blocked;
+      const base = freshMap(this.layout).blocked;
       this.map.blocked.set(base);
       for (const c of walls) if (c >= 0 && c < this.map.blocked.length) this.map.blocked[c] = 1;
       this.map.version += 1;
@@ -114,6 +125,12 @@ export class OwnMotion {
     this.moving = next !== null;
     if (next) {
       [this.x, this.z] = next;
+      const b = this.ball;
+      const d = b ? Math.hypot(this.x - b.x, this.z - b.z) : Infinity;
+      if (b && d < b.r + 0.45 && d > 0.01) {
+        this.x = b.x + ((this.x - b.x) / d) * (b.r + 0.45);
+        this.z = b.z + ((this.z - b.z) / d) * (b.r + 0.45);
+      }
       this.turn(next[2], dt);
     } else this.turn(syaw, dt);
     const ex = sx - this.x;

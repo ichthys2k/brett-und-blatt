@@ -20,6 +20,7 @@ export const meta: WorldInfo = {
     'Mit jeder Stufe bekommst du einen Punkt für eine Fähigkeit: Tippe auf das Plus darüber oder drücke Umschalt und die Taste.',
     'Tannen und Gebüsch verstecken dich, solange du nicht wirfst. In der Mitte stehen Kinderpunsch (macht flott) und Kakao (trocknet).',
     'Weitere Tasten: Y löst die Kamera von deiner Figur, Leertaste springt zurück, Pfeiltasten schieben, das Mausrad zoomt, Tab zeigt die Teams, G die Zurufe, Alt und Klick setzt ein Zeichen auf die Karte.',
+    'Es gibt zwei Karten. Auf „Die große Kugel“ kommt immer wieder eine Riesen-Schneekugel: Stellt euch daneben und rollt sie zu den anderen. Stehen beide Teams dort, liegt sie still. Kommt sie an, fällt der vorderste Schneemann um.',
     'Online verständigt ihr euch mit festen Zeichen und kurzen Sätzen; freie Plätze übernehmen Bots.',
   ],
 };

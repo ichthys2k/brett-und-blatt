@@ -1,6 +1,8 @@
 import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 
-import { ARENA, CAMPS, budeOf, flagOf, stoveOf, type SceneryAnchor } from '../arena';
+import { budeOf, stoveOf, type SceneryAnchor } from '../arena';
+import type { MapId, MapSpec } from '../maps';
+import { MAPS } from '../maps';
 
 /* Landschaft der Arena: übersetzt die Ankerpunkte der Regeln in verschneite Kenney-Teile, dazu etwas Zierde am Rand. */
 
@@ -51,11 +53,11 @@ function anchor(a: SceneryAnchor): KenneyPlacement[] {
 }
 
 /** Niedrige Büsche auf den Versteck-Feldern: Man soll sehen, wo man sich verbergen kann, und die Figur darin erkennen. */
-function brush(): KenneyPlacement[] {
+function brush(map: MapSpec): KenneyPlacement[] {
   const out: KenneyPlacement[] = [];
-  const n = ARENA.size;
-  for (let i = 0; i < ARENA.brush.length; i += 1) {
-    if (!ARENA.brush[i]) continue;
+  const { size: n, brush: cells } = map.layout;
+  for (let i = 0; i < cells.length; i += 1) {
+    if (!cells[i]) continue;
     const x = (i % n) + 0.5 - n / 2;
     const z = Math.floor(i / n) + 0.5 - n / 2;
     const d = dice(x, z, 2);
@@ -65,7 +67,7 @@ function brush(): KenneyPlacement[] {
 }
 
 /** Geschenke, Zuckerstangen und Schlitten an den Häusern – nur auf belegten oder freien Randfeldern, ohne Wirkung. */
-function festive(): KenneyPlacement[] {
+function festive(map: MapSpec): KenneyPlacement[] {
   const out: KenneyPlacement[] = [];
   for (const t of [1, 2] as const) {
     const s = t === 1 ? -1 : 1;
@@ -75,26 +77,44 @@ function festive(): KenneyPlacement[] {
     out.push(put('holiday-kit', 'present-a-cube', bx + s * 1.7, bz - 0.7, 90, 1.3));
     out.push(put('holiday-kit', 'sled-long', s * 33.2, -s * 4.6, 90, 1.1));
     out.push(put('holiday-kit', 'bench', ox - s * 0.2, oz + 2.4, 0, 1.2));
-    const [fx, fz] = flagOf(t);
+    const [fx, fz] = map.flags[t - 1]!;
     for (const [dx, dz] of [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]] as const) out.push(put('holiday-kit', 'candy-cane-red', fx + dx, fz + dz, 0, 2.4));
   }
-  for (const [x, z] of CAMPS) out.push(put('nature-kit', 'log_stack', x + 1.3, z - 0.9, 90, 1.4));
+  for (const [x, z] of map.camps) out.push(put('nature-kit', 'log_stack', x + 1.3, z - 0.9, 90, 1.4));
   return out;
 }
 
-export const ARENA_SCENERY: readonly KenneyPlacement[] = [...ARENA.scenery.flatMap(anchor), ...brush(), ...festive()];
+export interface ArenaLook {
+  scenery: readonly KenneyPlacement[];
+  /** Warmes Licht um Laternen, Öfen, Buden und Lager. */
+  glows: readonly { x: number; z: number; r: number; color: string; alpha?: number }[];
+  /** Zahlen für die kleine Karte (siehe `MAP_COLORS`). */
+  terrain: Uint8Array;
+}
 
-/** Warmes Licht um Laternen, Öfen, Buden und Lager. */
-export const ARENA_GLOWS: readonly { x: number; z: number; r: number; color: string; alpha?: number }[] = [
-  ...ARENA.scenery.filter((a) => a.what === 'laterne').map((a) => ({ x: a.x, z: a.z + (a.z < 0 ? 0.8 : -0.8), r: 3.4, color: '#ffc46b', alpha: 0.5 })),
-  ...([1, 2] as const).flatMap((t) => [
-    { x: stoveOf(t)[0], z: stoveOf(t)[1], r: 6, color: '#ff9d4a', alpha: 0.5 },
-    { x: budeOf(t)[0], z: budeOf(t)[1] + 1, r: 3.6, color: '#ffc46b', alpha: 0.45 },
-  ]),
-  ...CAMPS.map(([x, z]) => ({ x, z, r: 2.2, color: '#ffb35c', alpha: 0.4 })),
-];
+function build(map: MapSpec): ArenaLook {
+  const { layout } = map;
+  return {
+    scenery: [...layout.scenery.flatMap(anchor), ...brush(map), ...festive(map)],
+    glows: [
+      ...layout.scenery.filter((a) => a.what === 'laterne').map((a) => ({ x: a.x, z: a.z + (a.z < 0 ? 0.8 : -0.8), r: 3.4, color: '#ffc46b', alpha: 0.5 })),
+      ...([1, 2] as const).flatMap((t) => [
+        { x: stoveOf(t)[0], z: stoveOf(t)[1], r: 6, color: '#ff9d4a', alpha: 0.5 },
+        { x: budeOf(t)[0], z: budeOf(t)[1] + 1, r: 3.6, color: '#ffc46b', alpha: 0.45 },
+      ]),
+      ...map.camps.map(([x, z]) => ({ x, z, r: 2.2, color: '#ffb35c', alpha: 0.4 })),
+    ],
+    terrain: Uint8Array.from(layout.floor, (f, i) => (layout.water[i] ? 6 : layout.blocked[i] ? 4 : layout.brush[i] ? 5 : f)),
+  };
+}
+
+const looks = new Map<MapId, ArenaLook>();
+/** Landschaft einer Karte, einmal gebaut (die Bühne baut nur bei anderen Listen neu). */
+export function lookOf(id: MapId): ArenaLook {
+  let look = looks.get(id);
+  if (!look) looks.set(id, (look = build(MAPS[id])));
+  return look;
+}
 
 /** Farben der Karte: 0 Schnee, 1 Weg, 2 Platz, 3 Eis, 4 Wald, 5 Versteck, 6 Wasser. */
 export const MAP_COLORS = ['#e6eef6', '#c9b8a0', '#d8c6ab', '#a9dcf0', '#4d7263', '#8fb39a', '#5aa6cc'] as const;
-export const MAP_TERRAIN: Uint8Array = Uint8Array.from(ARENA.floor, (f, i) => (ARENA.water[i] ? 6 : ARENA.blocked[i] ? 4 : ARENA.brush[i] ? 5 : f));
-

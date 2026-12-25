@@ -10,6 +10,7 @@ import { meta } from '../meta';
 import { sectionOf } from '../map';
 import { SQUAD_CHOICES, coopPeople, fitSlots, mapFor, modeOf, planOf, slotsFor, slotsOf, withMode, type Ack, type RoundSetup } from '../net';
 import { Predictor } from '../predict';
+import { isKessel } from '../modi';
 import { MODES, MODE_IDS, isMode, modeTune, type ModeId } from '../tuning';
 import type { BotLevelId, SquadSize } from '../types';
 import type { SquadView } from '../view';
@@ -153,7 +154,7 @@ export function SnowView(props: SnowViewProps) {
   const set = (patch: Partial<RoundSetup>) => round.setSetup({ ...lobby.setup, ...patch });
   const mode = modeOf(lobby.setup);
   const coop = mode === 'koop';
-  const arena = mode === 'arena';
+  const arena = isKessel(mode);
   const plan = planOf(lobby.setup, lobby.roster.length);
   const squads = Math.ceil(plan.slots / plan.squadSize);
   const teamSquads = Math.ceil(plan.people / plan.squadSize);
@@ -201,13 +202,15 @@ export function SnowView(props: SnowViewProps) {
             }
           >
             <KnsSection title="Worum geht es?">
-              {arena && <p className="sng-text">Schneeballschlacht im Schneekessel: Wer andere einschneit, sammelt Punkte. Eingeschneite stehen nach ein paar Sekunden an einer anderen Stelle wieder auf. In den Häusern, auf der Burg und auf den Hügeln liegt Ausrüstung.</p>}
+              {mode === 'frost' && <p className="sng-text">Zwei Teams im Schneekessel: Wer getroffen wird, bis keine Wärme mehr da ist, wird zum Schneemann und bleibt es, bis jemand aus dem eigenen Team auftaut. Sind alle eines Teams eingeschneit, geht der Durchgang an das andere. Drei Durchgänge gewinnen.</p>}
+              {mode === 'vorrat' && <p className="sng-text">Ein Treffer schneit ein, nach ein paar Sekunden geht es weiter. Du trägst höchstens drei Schneebälle und füllst nur an den Schneehaufen mit den blauen Ringen nach. Wer einen Ball fängt, hat den Beutel wieder voll. Jedes Einschneien ist ein Punkt.</p>}
+              {mode === 'arena' && <p className="sng-text">Schneeballschlacht im Schneekessel: Wer andere einschneit, sammelt Punkte. Eingeschneite stehen nach ein paar Sekunden an einer anderen Stelle wieder auf. In den Häusern, auf der Burg und auf den Hügeln liegt Ausrüstung.</p>}
               {!arena && <p className="sng-text">Aus dem Luftschiff abspringen, Ausrüstung suchen und als letztes Squad warm bleiben. Getroffene Figuren werden zu Schneemännern und können aufgetaut werden. Niemand wird verletzt.</p>}
               <p className="sng-hint">Mit Bots, solange Plätze frei sind. Es wird nichts gespeichert und nirgends festgehalten, wer wen getroffen hat.</p>
             </KnsSection>
             <KnsSection title="Runde">
               <KnsChoiceRow label="Spielart" hint={modeTune(mode).hint} mode="inline" disabled={!round.isHost} value={mode} choices={MODE_IDS.map((id) => ({ value: id, label: MODES[id].name }))} onChange={(v) => round.setSetup(withMode(lobby.setup, v as ModeId))} />
-              {arena && <KnsChoiceRow label="Teams" mode="inline" disabled={!round.isHost} value={lobby.setup.squadSize === 1 ? '1' : '4'} choices={[{ value: '1', label: 'Jeder für sich' }, { value: '4', label: 'Zwei Teams' }]} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
+              {arena && mode !== 'frost' && <KnsChoiceRow label="Teams" mode="inline" disabled={!round.isHost} value={lobby.setup.squadSize === 1 ? '1' : '4'} choices={[{ value: '1', label: 'Jeder für sich' }, { value: '4', label: 'Zwei Teams' }]} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
               {!arena && <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={map.id} choices={MAPS.map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId, slots: fitSlots(mapById(v), lobby.setup.slots) })} />}
               {!coop && !arena && <KnsChoiceRow label="Squad-Größe" mode="inline" disabled={!round.isHost} value={String(lobby.setup.squadSize)} choices={SQUAD_CHOICES.map((n) => ({ value: String(n), label: SQUAD_NAMES[n as keyof typeof SQUAD_NAMES] }))} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
               <KnsChoiceRow label={coop ? 'Bot-Squads' : 'Bots'} mode="inline" disabled={!round.isHost} value={lobby.setup.botLevel} choices={(Object.keys(BOT_NAMES) as BotLevelId[]).map((id) => ({ value: id, label: BOT_NAMES[id] }))} onChange={(botLevel) => set({ botLevel })} />

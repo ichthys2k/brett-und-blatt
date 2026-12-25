@@ -4,7 +4,8 @@
 // steht im anderen Team, A startet, beide bekommen Rahmen, ein Befehl von B wirkt bei A, dann geht A und B leitet die
 // Runde mit dem übergebenen Stand weiter. Startet Spieleserver und Web-App selbst (wie scripts/welt-net-probe.mjs).
 //
-//   node scripts/strategie-probe.mjs [--spiel farbenland|schneeball-arena] [--raum privat|offen] [--bilder <Ordner>]
+//   node scripts/strategie-probe.mjs [--spiel farbenland|schneeball-arena] [--raum privat|offen] [--karte <id>] [--bilder <Ordner>]
+// `--karte` wählt die Karte der Schneeball-Arena (z. B. `kugel`) und prüft, dass auch der Gast sie bekommt.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -19,6 +20,7 @@ const arg = (name) => {
 const games = arg('--spiel') ? [arg('--spiel')] : ['farbenland', 'schneeball-arena'];
 const kinds = arg('--raum') ? [arg('--raum')] : ['privat', 'offen'];
 const pictures = arg('--bilder');
+const map = arg('--karte');
 if (pictures) mkdirSync(pictures, { recursive: true });
 const HOOK = { farbenland: '__farbenland', 'schneeball-arena': '__arena' };
 
@@ -92,7 +94,7 @@ const clock = (page, hook) =>
 async function scenario(game, kind) {
   const hook = HOOK[game];
   const size = { width: 900, height: 600 };
-  const a = await open(`${web}/#/welt/${game}`, `${game}/${kind}/A`, size);
+  const a = await open(`${web}/#/welt/${game}${map ? `?karte=${map}` : ''}`, `${game}/${kind}/A`, size);
   await a.locator('[data-action="create-room"]').first().click({ timeout: 60_000 });
   await a.getByRole('button', { name: kind === 'offen' ? 'Öffentlich' : 'Privat', exact: true }).click({ timeout: 10_000 });
   await a.waitForFunction((g) => location.hash.startsWith(`#/welt/${g}/`), game, { timeout: 30_000 });
@@ -103,6 +105,7 @@ async function scenario(game, kind) {
   await a.locator('[data-action="start-round"]').first().click();
   await Promise.all([a, b].map((p) => p.waitForFunction((h) => Boolean(window[h]) && !document.querySelector('[data-strat-lobby]'), hook, { timeout: 45_000 })));
   await sleep(4000);
+  if (map) assert((await b.evaluate((h) => window[h].session.frame?.map, hook)) === map, 'Gast hat eine andere Karte');
   const t1 = await clock(b, hook);
   await sleep(3000);
   const t2 = await clock(b, hook);
