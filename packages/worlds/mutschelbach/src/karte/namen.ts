@@ -22,6 +22,7 @@ import { STADTTEILE } from '../stadtteile';
 import { KARAWANSEREI, OASEN, TAFELFELS } from '../wueste';
 import { BOOT_PLATZ } from '../boot';
 import { stempelStellen } from '../stempel';
+import { SEE } from '../stausee/form';
 import { TURM_ORT } from '../turm/sperre';
 import type { Welt } from '../welt';
 import type { KartenStil } from './stil';
@@ -93,6 +94,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     ...(haus ? [punkt('gasthof', GASTHOF_NAME, haus.x, haus.z, 'haus', '#a0522d', { bis: 1.2, rang: 3 })] : []),
     ...(muehlhaus ? [punkt('muehle', 'Wassermühle', muehlhaus.x, muehlhaus.z, 'haus', '#a0522d', { bis: 4, rang: 3 })] : []),
     punkt('feldflur', 'Feldflur', FELDFLUR.x, FELDFLUR.z + (FELDFLUR.reihen * FELDFLUR.tiefe) / 2, 'baum', '#8a6b2f', { bis: 3, rang: 3 }),
+    punkt('stausee', 'Stausee Glems', SEE.x, SEE.z, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }),
     punkt('turmplatz', 'Turmplatz', TURM_ORT.x, TURM_ORT.z, 'flagge', '#8a4b9e', { bis: 3, rang: 3 }),
     punkt('minigolf', 'Minigolf-Park', EINGANG.x, EINGANG.z, 'flagge', '#2f8a4c', { bis: 2, rang: 3 }),
     punkt('boot', 'Bootsanleger', BOOT_PLATZ[0], BOOT_PLATZ[1], 'tropfen', '#2b7bbd', { bis: 1.2 }),

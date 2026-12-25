@@ -1,6 +1,7 @@
 import { BRUECKE_LANG, BRUECKE_Z, brueckenTeile } from './bruecke';
 import { landstrasseAbstand, burgwegDistance, ACHALM, LANDSTRASSE_HALB } from './geografie';
 import { albwegDistance } from './ferne';
+import { seewegAbstand } from './stausee/form';
 import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from './lande';
 import { HEIM_R, landwegDistance } from './kranz';
 import { altesRelief } from './relief';
@@ -53,6 +54,8 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   weg = Math.max(weg, Math.min(pfad(albwegDistance(x, z), ALBWEG_HALB), flach(1), ueberWasser));
   const abstand = Math.min(bambusWegWelt(x, z), urwaldWegWelt(x, z), wuestenWegWelt(x, z), landwegDistance(x, z));
   if (abstand < Infinity) weg = Math.max(weg, Math.min(pfad(abstand, PFAD_HALB), flach(1)));
+  // Wanderweg zum Stausee.
+  weg = Math.max(weg, Math.min(pfad(seewegAbstand(x, z), BURGWEG_HALB), flach(0.9), ueberWasser));
   // Burgweg: gestampfter Pfad bis zum Tor der Burg; in steilem und hohem Fels endet er.
   weg = Math.max(weg, Math.min(pfad(burgwegDistance(x, z), BURGWEG_HALB), flach(0.65), ueberWasser, (70 - h) / 4));
   // Fels: steil, hoch oder der nackte Gipfel der Achalm rund um die Burg.

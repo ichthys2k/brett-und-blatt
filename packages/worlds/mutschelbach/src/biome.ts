@@ -5,6 +5,7 @@
  * Vorrang. Dicke Stämme und Felsen haben eigene Blocker für Physik und Tiere. Kennungen folgen aus dem festen Raster.
  * Rein, ohne three und DOM.
  */
+import { imStausee } from './stausee/form';
 import type { KenneyPlacement, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Landschaft, Wirkung, ZierWesen } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
@@ -126,7 +127,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
     const { id, gebiet } = biom.landschaft;
     const seed = seedNumber(id);
     const gebaut = fertig ?? belegt(welt, rectWelt(lage, gebiet));
-    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z) && !relief.geschuetzt?.(x, z);
+    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z) && !relief.geschuetzt?.(x, z) && !imStausee(x, z);
     const block = (lx: number, lz: number, hx: number, hoch: number, hz: number) => {
       const y = relief.y(...toWelt(lage, lx, lz));
       out.blocker.push({ ...rectWelt(lage, { x0: lx - hx, z0: lz - hz, x1: lx + hx, z1: lz + hz }), from: 'biom', y0: y - 0.3, y1: y + hoch });
