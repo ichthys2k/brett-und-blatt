@@ -396,7 +396,7 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 
 | Handlung | Tastatur und Maus | Controller | Finger |
 |---|---|---|---|
-| Laufen, Umsehen | W A S D; rechte Taste ziehen oder Zeiger fangen, Q/E | linker, rechter Stick | Stick, Wischen |
+| Laufen, Umsehen | W A S D; rechte Taste ziehen oder Zeiger fangen, Komma/Punkt | linker, rechter Stick | Stick, Wischen |
 | Kamera näher, weiter, Ich-Ansicht | Mausrad | – | zwei Finger |
 | Rennen | Umschalt | L3 | Stick ganz drücken |
 | Springen | Leertaste | A | Springen-Knopf |
