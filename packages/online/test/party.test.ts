@@ -48,6 +48,16 @@ describe('Party (#1875)', () => {
     expect(t.last('c0').members).toHaveLength(PARTY_MAX_MEMBERS);
   });
 
+  it('eine Verbindung meldet höchstens ein Mitglied an', () => {
+    const t = setup();
+    t.join('a', 1);
+    for (let i = 2; i < 2 + PARTY_MAX_MEMBERS; i++) t.party.receive('a', JSON.stringify({ type: 'hello', key: t.key(i), name: `Person${i}` }));
+    expect(t.last('a').members).toHaveLength(1);
+    t.join('b', 50);
+    expect(t.last('b').members).toHaveLength(2);
+    expect(t.closed).toEqual([]);
+  });
+
   it('dieselbe Kennung ist beim Wiederverbinden dieselbe Person', () => {
     const t = setup();
     t.join('a', 1);

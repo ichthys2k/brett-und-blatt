@@ -32,6 +32,18 @@ describe('Organisationsrollen im Turnier', () => {
     expect(t.view(OP).isLeader).toBe(false);
   });
 
+  it('den Code der Organisation sehen nur Leitung, Helfer und wer dort eine Rolle hat', () => {
+    const t = local(ORG);
+    for (const token of [LEADER, LEAD, OP, REF, REG]) expect(t.view(token).settings.org).toBe(ORG);
+    for (const token of [STRANGER, null]) {
+      const settings = t.view(token).settings;
+      expect('org' in settings).toBe(false);
+      expect(settings.name).toBe('Abend');
+    }
+    // Der gespeicherte Stand behält die Zuordnung.
+    expect(t.snapshot().settings.org).toBe(ORG);
+  });
+
   it('Leitung der Organisation leitet, Betreiber darf auch löschen, die Hauptleitung bleibt', () => {
     const t = local(ORG);
     expect(t.isLeader(LEAD)).toBe(true);

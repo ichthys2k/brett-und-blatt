@@ -347,6 +347,9 @@ export class Party {
   private hello(connection: string, message: Extract<PartyClientMessage, { type: 'hello' }>): void {
     const name = cleanPersonName(message.name, MAX_NAME_LENGTH);
     if (!name) return this.fail(connection, 'Dieser Name geht nicht.');
+    // Eine Verbindung gehört zu höchstens einem Mitglied.
+    const current = this.connections.get(connection);
+    if (current && this.members.get(current)?.key !== message.key) return this.fail(connection, 'Diese Verbindung ist schon angemeldet.');
     let member = [...this.members.values()].find((m) => m.key === message.key);
     if (!member) {
       if (this.members.size >= PARTY_MAX_MEMBERS) {
