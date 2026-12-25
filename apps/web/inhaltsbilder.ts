@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
 
 /*
@@ -41,7 +41,11 @@ export function inhaltsbilder(): Plugin {
             const typ = TYPEN[rest.split('.').pop() ?? ''];
             if (!typ) return next();
             try {
-              const body = readFileSync(resolve(root, o.quelle, rest));
+              const folder = resolve(root, o.quelle);
+              const file = resolve(folder, rest);
+              // Nur Dateien unterhalb des Bilderordners.
+              if (!file.startsWith(folder + sep)) return next();
+              const body = readFileSync(file);
               res.setHeader('Content-Type', typ);
               return res.end(body);
             } catch {

@@ -261,17 +261,17 @@ export function sanitizeCollection(value: unknown): AnkiCollection {
 
 /**
  * Führt zwei Stände zusammen (zwei Geräte, oder Gerät und Sicherung): Je Notiz (über die `guid`), Stapel und Notiztyp gewinnt die jüngere Änderung,
- * bei Gleichstand der lokale Stand. Ein Löschvermerk gilt, solange nach ihm nichts Neueres geändert wurde.
+ * bei Gleichstand entscheidet der Text des Eintrags (auf jedem Gerät gleich). Ein Löschvermerk gilt, solange nach ihm nichts Neueres geändert wurde.
  */
 export function mergeCollections(remote: AnkiCollection, local: AnkiCollection, now = Date.now()): AnkiCollection {
   const graves = pruneGraves([...remote.graves, ...local.graves], now);
   const graveAt = new Map(graves.map((g) => [`${g.kind}:${g.key}`, g.at]));
-  // Bei gleicher Änderungszeit gewinnt der lokale Stand.
+  // Bei gleicher Änderungszeit gewinnt der größere Text, unabhängig davon, welcher Stand lokal ist.
   const youngest = <K, T extends { mod: number }>(remoteItems: Map<K, T>, localItems: Map<K, T>): Map<K, T> => {
     const out = new Map(localItems);
     for (const [key, item] of remoteItems) {
       const mine = out.get(key);
-      if (!mine || item.mod > mine.mod) out.set(key, item);
+      if (!mine || item.mod > mine.mod || (item.mod === mine.mod && JSON.stringify(item) > JSON.stringify(mine))) out.set(key, item);
     }
     return out;
   };

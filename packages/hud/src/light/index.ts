@@ -41,3 +41,4 @@ export * from './strategy';
 export * from './terrainMap';
 export * from './fullMap';
 export * from './caveMap';
+export * from './xrMenu';

@@ -4,6 +4,9 @@
  */
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
+import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
+import { landStoff, useSchlichterBoden, wasserStoff } from '@brett-und-blatt/welt3d/boden';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BufferAttribute, BufferGeometry, Color, MeshLambertMaterial } from 'three';
 import { courseArea, type GipfelCourseSpec } from '../courses';
@@ -46,6 +49,8 @@ function landOf(course: GipfelCourseSpec): Land {
   return { height, away, water: meadow ? null : base, base, area };
 }
 
+const tonesOf = (winter: boolean) => ({ sand: '#ecdcae', bed: '#5d9fae', grass: winter ? '#e9f1f6' : '#8cc765', deep: winter ? '#cfdfe9' : '#5f9f52', rock: '#9aa0a6', snow: '#f6fafc' });
+
 function buildGround(land: Land, winter: boolean): BufferGeometry {
   const x0 = Math.floor((land.area.x0 - REACH) / STEP) * STEP;
   const z0 = Math.floor((land.area.z0 - REACH) / STEP) * STEP;
@@ -54,7 +59,8 @@ function buildGround(land: Land, winter: boolean): BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const index: number[] = [];
-  const tones = { sand: new Color('#ecdcae'), bed: new Color('#5d9fae'), grass: new Color(winter ? '#e9f1f6' : '#8cc765'), deep: new Color(winter ? '#cfdfe9' : '#5f9f52'), rock: new Color('#9aa0a6'), snow: new Color('#f6fafc') };
+  const t = tonesOf(winter);
+  const tones = { sand: new Color(t.sand), bed: new Color(t.bed), grass: new Color(t.grass), deep: new Color(t.deep), rock: new Color(t.rock), snow: new Color(t.snow) };
   const c = new Color();
   for (let i = 0; i <= nx; i += 1) {
     for (let k = 0; k <= nz; k += 1) {
@@ -83,6 +89,21 @@ function buildGround(land: Land, winter: boolean): BufferGeometry {
   geo.setIndex(index);
   geo.computeVertexNormals();
   return geo;
+}
+
+/** Boden: scharf aus der Höhe gemischt oder schlicht (Handy, „Sparsam“) mit den Eckfarben des Netzes. */
+function groundStoff(land: Land, winter: boolean, plain: boolean): MeshLambertMaterial {
+  if (plain) return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const t = tonesOf(winter);
+  return landStoff({
+    basis: land.base,
+    wiese: t.grass,
+    hoch: t.deep,
+    hochAb: 9,
+    ...(land.water !== null && { ufer: { grund: t.bed, sand: t.sand, bis: 1 } }),
+    berg: { fels: t.rock, schnee: t.snow, felsAb: 16, schneeAb: 23 },
+    verschneit: winter,
+  });
 }
 
 const TREES = ['tree', 'tree-pine', 'tree-pine', 'tree-pine-small', 'tree'] as const;
@@ -128,7 +149,14 @@ export function Kulisse({ course }: { course: GipfelCourseSpec }) {
   const land = useMemo(() => landOf(course), [course]);
   const ground = useMemo(() => buildGround(land, winter), [land, winter]);
   const trees = useMemo(() => buildTrees(land, winter), [land, winter]);
-  const material = useMemo(() => new MeshLambertMaterial({ vertexColors: true, flatShading: true }), []);
+  const plain = useSchlichterBoden();
+  const material = useMemo(() => groundStoff(land, winter, plain), [land, winter, plain]);
+  const time = useMemo(() => ({ value: 0 }), []);
+  const water = useMemo(() => (plain ? new MeshLambertMaterial({ color: '#4fb3d9', transparent: true, opacity: 0.8, depthWrite: false }) : wasserStoff('#4fb3d9', 0.8, time)), [plain, time]);
+  useFrame((_, dt) => {
+    if (!prefersReducedMotion()) time.value += Math.min(dt, 0.1);
+  });
+  useEffect(() => () => water.dispose(), [water]);
   useEffect(() => () => ground.dispose(), [ground]);
   useEffect(() => () => material.dispose(), [material]);
   const { x0, x1, z0, z1 } = land.area;
@@ -136,9 +164,8 @@ export function Kulisse({ course }: { course: GipfelCourseSpec }) {
     <group name="gpf-kulisse">
       <mesh geometry={ground} material={material} />
       {land.water !== null && (
-        <mesh position={[(x0 + x1) / 2, land.water, (z0 + z1) / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh position={[(x0 + x1) / 2, land.water, (z0 + z1) / 2]} rotation={[-Math.PI / 2, 0, 0]} material={water}>
           <planeGeometry args={[x1 - x0 + REACH * 1.6, z1 - z0 + REACH * 1.6]} />
-          <meshLambertMaterial color="#4fb3d9" transparent opacity={0.8} depthWrite={false} />
         </mesh>
       )}
       <KenneyMerged placements={trees} cellSize={72} />

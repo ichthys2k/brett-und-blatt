@@ -150,8 +150,8 @@ describe('Gemeinsam gegen Bots', () => {
     leave(friend);
     s.items = [{ id: 900, type: 'cap', rarity: 1, count: 1, x: 0, z: 60, owner: friend.id }, { id: 901, type: 'cap', rarity: 1, count: 1, x: 0.5, z: 60, owner: 12 }];
     put(helper, 0, 60);
-    run(s, DT, { 0: { pickup: true } });
-    run(s, DT, { 0: { pickup: true } });
+    run(s, DT, { 0: {} });
+    run(s, DT, { 0: {} });
     expect(helper.caps).toEqual([friend.id]);
     run(s, 3.2, { 0: { thaw: true } });
     expect(friend.state).toBe('gliding');

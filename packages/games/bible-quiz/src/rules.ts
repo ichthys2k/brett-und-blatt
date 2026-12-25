@@ -434,7 +434,8 @@ export function isLegal(state: BibleQuizState, actor: Actor, move: BibleQuizMove
       return move.type === 'quizBot' && ['easy', 'medium', 'hard'].includes(move.level);
     }
     if (move.type !== 'answer') return false;
-    return Number.isInteger(move.optionIndex) && move.optionIndex >= 0 && move.optionIndex < 4;
+    // -1 heißt „keine Antwort“ (Zeitablauf, siehe `timeoutMove`); es steht nicht in der Zugliste.
+    return Number.isInteger(move.optionIndex) && move.optionIndex >= -1 && move.optionIndex < 4;
   }
 
   return false;
@@ -477,17 +478,18 @@ export function applyMove(
     );
     if (move.type === 'typed') state = { ...state, said: Array.from({ length: state.seats }, (_, s) => (s === actor ? move.text : (state.said?.[s] ?? null))) };
 
+    // Prüfen, ob alle Plätze geantwortet haben
+    const allAnswered = answers.every((a) => a !== null && a.submitted);
     const events: GameEvent[] = [
       {
         type: 'answered',
         seat: actor,
         correct: isCorrect,
         pointsEarned,
+        // Solange noch jemand überlegt, erfahren die anderen nicht, ob es richtig war (`eventView`).
+        ...(allAnswered ? {} : { open: true }),
       },
     ];
-
-    // Prüfen, ob alle Plätze geantwortet haben
-    const allAnswered = answers.every((a) => a !== null && a.submitted);
     if (!allAnswered) {
       return {
         state: { ...state, answers, rng: rngState },
@@ -625,6 +627,12 @@ export function playerView(full: BibleQuizState, viewer: SeatId | 'spectator'): 
   };
 }
 
+/** Vor der Auflösung sieht nur der antwortende Platz, ob seine Antwort richtig war. */
+export function eventView(event: GameEvent, viewer: SeatId | 'spectator'): GameEvent {
+  if (event.type !== 'answered' || !event.open || event.seat === viewer) return event;
+  return { type: 'answered', seat: event.seat };
+}
+
 export function sampleHidden(
   view: BibleQuizState,
   viewer: SeatId,
@@ -687,7 +695,7 @@ export function learningReport(state: BibleQuizState, seat: SeatId): { row: stri
 export function timeoutMove(state: BibleQuizState, seat: SeatId): BibleQuizMove {
   if (state.phase === 'reveal') return { type: 'next' };
   if (state.typed) return { type: 'typed', text: '?' };
-  return { type: 'answer', optionIndex: 0 };
+  return { type: 'answer', optionIndex: -1 };
 }
 
 export function result(state: BibleQuizState): Result | null {

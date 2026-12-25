@@ -49,7 +49,7 @@ function reihen(knoepfe: readonly { id: string; label: string }[], n: number): T
   return out;
 }
 
-/** Tafel „Sagen und Gesten“. Kennungen: `reise`, `g:<Gruppe>`, `p:<Satznummer>`, `e:<Geste>`, `gesten`, `mehr`, `blase`, `ruhe`, `hilfe`, `zurueck`, `zu`, `verlassen`. */
+/** Tafel „Sagen und Gesten“. Kennungen: `reise`, `g:<Gruppe>`, `p:<Satznummer>`, `e:<Geste>`, `gesten`, `mehr`, `blase`, `ruhe`, `hilfe`, `zurueck`, `zu`. „VR verlassen“ steht im gemeinsamen VR-Menü (`XrHud`). */
 export function sagenTafel(ansicht: VrSagenAnsicht, schutz: { blase: boolean; ruhe: boolean }): TafelModel {
   if (ansicht === 'main') {
     return {
@@ -67,7 +67,7 @@ export function sagenTafel(ansicht: VrSagenAnsicht, schutz: { blase: boolean; ru
           3,
         ),
         { kind: 'gap' },
-        ...reihen([{ id: 'zu', label: 'Schließen' }, { id: 'verlassen', label: 'VR verlassen' }], 2),
+        ...reihen([{ id: 'zu', label: 'Schließen' }], 1),
       ],
     };
   }

@@ -338,7 +338,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 async function start(): Promise<void> {
   await chrome.alarms.create('takt', { periodInMinutes: 0.5 });
-  await chrome.alarms.create('abfrage', { periodInMinutes: 1 });
+  await chrome.alarms.create('abfrage', { periodInMinutes: 5 });
   await chrome.alarms.create('abgleich', { periodInMinutes: 5 });
   const s = await load();
   await rebuildMenu(s);

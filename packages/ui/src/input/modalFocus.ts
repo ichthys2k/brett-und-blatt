@@ -21,3 +21,14 @@ export function pickModalEntry(items: readonly { autofocus: boolean; backdrop: b
   if (content !== -1) return content;
   return items.findIndex((item) => !item.backdrop);
 }
+
+/**
+ * Tab im Fenster: Index des Ziels, wenn der Fokus sonst das Fenster verlassen würde (am Anfang, am Ende oder von außen),
+ * sonst `null` (der Browser geht selbst weiter). `current` ist −1, wenn kein Ziel des Fensters den Fokus hat.
+ */
+export function tabWrapTarget(count: number, current: number, backwards: boolean): number | null {
+  if (count === 0) return null;
+  if (current < 0) return backwards ? count - 1 : 0;
+  if (backwards) return current === 0 ? count - 1 : null;
+  return current === count - 1 ? 0 : null;
+}

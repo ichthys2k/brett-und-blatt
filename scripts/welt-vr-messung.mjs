@@ -526,11 +526,9 @@ async function messeSchnee(page, errors) {
   await page.evaluate(() => clearInterval(window.__warm));
   // Rundenende: Ergebnis als Tafel; „Neue Runde“ lässt die Sitzung laufen.
   await page.evaluate(() => window.__schneegestoeber.lage('ende'));
-  await page.waitForFunction(() => window.__hudXr?.open === 'bag', null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__ortTafel?.id === 'vr-ergebnis', null, { timeout: 20_000 });
   await messen('ergebnis');
-  const again = await scanFor(page, (r) => r === 'again');
-  assert(again, 'Schneegestöber: „Neue Runde“ nicht gefunden');
-  await tap(page, 'right', 'trigger');
+  await pressTafel(page, 'result:again');
   await page.waitForFunction(() => window.__schneegestoeber.store.view?.phase !== 'over', null, { timeout: 10_000 });
   await page.waitForTimeout(3000);
   assert(await page.evaluate(() => window.__hudXr?.presenting === true && window.__iwer.activeSession !== undefined), 'Schneegestöber: Sitzung endete mit der neuen Runde');

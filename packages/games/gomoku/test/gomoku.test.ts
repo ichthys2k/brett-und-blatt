@@ -1,3 +1,4 @@
+import { Rng } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { gameModule } from '../src';
@@ -65,5 +66,27 @@ describe('gomoku', () => {
     const { lastMove: _, ...old } = applyMove(setup(), 0, { type: 'place', cell: 112 }).state;
     expect(table(old, [], null).objects.some((o) => o.mark === 'last')).toBe(false);
     expect(applyMove(old, 1, { type: 'place', cell: 113 }).state.lastMove).toBe(113);
+  });
+});
+
+describe('gomoku: Bot „Meister“', () => {
+  const choose = (bot: (typeof gameModule.bots)[number], state: ReturnType<typeof setup>) =>
+    bot.chooseMove({ view: state, seat: state.turn, rng: Rng.fromSeed('g'), level: 'hard', module: gameModule, timeBudgetMs: 800, now: Date.now });
+
+  it('sperrt eine offene Drei an einem Ende', () => {
+    let state = setup();
+    for (const cell of [112, 0, 113, 14, 114]) state = applyMove(state, state.turn, { type: 'place', cell }).state;
+    const hard = gameModule.bots.find((b) => b.id === 'gomoku-hard')!;
+    expect([111, 115]).toContain((choose(hard, state) as { cell: number }).cell);
+  });
+
+  it('gewinnt gegen die mittlere Stufe', () => {
+    const hard = gameModule.bots.find((b) => b.id === 'gomoku-hard')!;
+    const medium = gameModule.bots.find((b) => b.id === 'gomoku-medium')!;
+    for (const hardSeat of [0, 1]) {
+      let state = setup();
+      while (!result(state)) state = applyMove(state, state.turn, choose(state.turn === hardSeat ? hard : medium, state) as never).state;
+      expect(result(state)).toEqual({ kind: 'win', winners: [hardSeat] });
+    }
   });
 });

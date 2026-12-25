@@ -117,6 +117,23 @@ export function setVignette(next: boolean): void {
   notify();
 }
 
+// Einstieg mit den Tasten: beim ersten Betreten der Brille einmal, danach nur noch aus dem Menü.
+const INTRO_KEY = 'brett-und-blatt-xr-einstieg';
+let introSeen = read(INTRO_KEY) === 'gesehen';
+let introOpen = false;
+/** Steht die Tafel mit den Tasten? `inSession`: läuft gerade eine Brillen-Sitzung? */
+export const isIntroShown = (inSession: boolean): boolean => introOpen || (inSession && !introSeen);
+export function openIntro(): void {
+  introOpen = true;
+  notify();
+}
+export function closeIntro(): void {
+  introOpen = false;
+  introSeen = true;
+  write(INTRO_KEY, 'gesehen');
+  notify();
+}
+
 /** Befehl „zurück zum Platz“ (Brille und Browser), von Fenster oder Taste ausgelöst. */
 const homeListeners = new Set<() => void>();
 export const onGoHome = (fn: () => void): (() => void) => {

@@ -213,6 +213,9 @@ export interface RoomState {
 /** Tisch-Bildschirm: gar nicht, ohne Kennung oder mit der Kennung dieses Geräts. */
 export type DisplayMode = boolean | 'leader' | 'member';
 
+const HEARTBEAT_MS = 30_000;
+const HEARTBEAT_TIMEOUT_MS = 10_000;
+
 let botRunner: ReturnType<typeof createBotRunner> | null = null;
 
 /**
@@ -264,6 +267,32 @@ export class RoomConnection {
   }
 
   private stopPushWatch: () => void = () => {};
+  private lastMessageAt = 0;
+  private heartbeat: number | undefined;
+  private pingDeadline: number | undefined;
+
+  /** Lebenszeichen: Kam länger nichts, wird gefragt; bleibt die Antwort aus, ist die Verbindung tot und wird neu aufgebaut. */
+  private checkAlive = (force = false): void => {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN || this.state.status !== 'open' || this.pingDeadline !== undefined) return;
+    // Welten fragen ohnehin laufend nach der Serverzeit; dann bleibt das Lebenszeichen still.
+    if (Date.now() - this.lastMessageAt < (force ? HEARTBEAT_TIMEOUT_MS : HEARTBEAT_MS)) return;
+    ws.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
+    this.pingDeadline = window.setTimeout(() => {
+      this.pingDeadline = undefined;
+      if (this.ws !== ws || this.stopped) return;
+      this.ws = null;
+      ws.close();
+      this.state.game?.session.releaseWait();
+      this.retry();
+    }, HEARTBEAT_TIMEOUT_MS);
+  };
+
+  private stopHeartbeat(): void {
+    window.clearInterval(this.heartbeat);
+    window.clearTimeout(this.pingDeadline);
+    this.pingDeadline = undefined;
+  }
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -366,6 +395,7 @@ export class RoomConnection {
   dispose(): void {
     this.stopped = true;
     window.clearTimeout(this.retryTimer);
+    this.stopHeartbeat();
     document.removeEventListener('visibilitychange', this.onVisible);
     this.stopPushWatch();
     this.ws?.close();
@@ -386,6 +416,9 @@ export class RoomConnection {
     ws.onopen = () => {
       opened = true;
       this.retries = 0;
+      this.lastMessageAt = Date.now();
+      this.stopHeartbeat();
+      this.heartbeat = window.setInterval(() => this.checkAlive(), HEARTBEAT_MS);
       const invite = inviteFor(this.code);
       const proof = partyProof();
       const hello: ClientMessage = this.display
@@ -401,10 +434,14 @@ export class RoomConnection {
       } catch {
         return; // unlesbare Nachricht (z. B. Proxy-Fehlerseite) ignorieren
       }
+      this.lastMessageAt = Date.now();
+      window.clearTimeout(this.pingDeadline);
+      this.pingDeadline = undefined;
       this.receive(message);
     };
     ws.onclose = () => {
       if (this.ws !== ws || this.stopped) return;
+      this.stopHeartbeat();
       this.ws = null;
       if (['kicked', 'outdated', 'left', 'knockDenied', 'knockTimeout'].includes(this.state.status)) return;
       // Kam gar keine Verbindung zustande, gibt es den Raum vielleicht nicht mehr.
@@ -435,7 +472,9 @@ export class RoomConnection {
 
   /** Zurück im Vordergrund (Handy entsperrt): sofort neu verbinden statt zu warten. */
   private onVisible = (): void => {
-    if (document.hidden || this.stopped || this.ws || this.state.status !== 'reconnecting') return;
+    if (document.hidden || this.stopped) return;
+    if (this.ws) return this.checkAlive(true);
+    if (this.state.status !== 'reconnecting') return;
     window.clearTimeout(this.retryTimer);
     this.connect();
   };
@@ -504,7 +543,7 @@ export class RoomConnection {
         // Fremde Klassenstadt: der Server schließt die Verbindung; nicht neu verbinden, die Welt zeigt den Hinweis.
         if (message.code === 'notAllowed' && message.message === KLASSENSTADT_FREMD) return this.set({ status: 'kicked', error: message.message });
         // Kein neuer Spielstand folgt: sonst bliebe der Zug gesperrt (WEB-L-3).
-        if (message.code === 'illegalMove' || message.code === 'tooLate') this.state.game?.session.releaseWait();
+        if (['illegalMove', 'tooLate', 'notAllowed', 'tooFast'].includes(message.code)) this.state.game?.session.releaseWait();
         if (message.code === 'tooLate') {
           this.set({ notice: message.message });
           window.setTimeout(() => this.state.notice === message.message && this.set({ notice: null }), 1500);
@@ -584,8 +623,10 @@ export class RoomConnection {
     loadGame(message.gameId).then((loaded) => {
       if (this.loadingGame === message.gameId) this.loadingGame = null;
       const latest = this.pendingGame;
+      // Wartet inzwischen ein anderes Spiel auf seine Regeln, bleibt dessen Nachricht liegen.
+      if (!latest || latest.gameId !== loaded.info.id) return;
       this.pendingGame = null;
-      if (!latest || latest.gameId !== loaded.info.id || this.stopped) return;
+      if (this.stopped) return;
       botRunner ??= createBotRunner();
       const session = new OnlineSession(latest, { module: loaded.module, roomCode: this.code, send: (m) => this.send(m), botRunner });
       this.set({ game: { session, loaded } });

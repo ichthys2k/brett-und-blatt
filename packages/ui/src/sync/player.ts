@@ -81,10 +81,13 @@ function sanitizeTournaments(value: unknown): KnownTournament[] {
     .map(({ code, name, at }) => ({ code, name: name.slice(0, 40), ...(typeof at === 'number' && Number.isFinite(at) ? { at } : {}) }));
 }
 
-/** Vereinigung zweier Listen; bei beiden gilt der Eintrag aus `first`. */
+/** Vereinigung zweier Listen; bei beiden gilt der Eintrag aus `first`. Sind es zu viele, fallen die ältesten weg. */
 function mergeTournaments(first: KnownTournament[] = [], second: KnownTournament[] = [], removed: readonly RemovedTournament[] = []): KnownTournament[] {
   const seen = new Set(first.map((item) => item.code));
-  return [...first, ...second.filter((item) => !seen.has(item.code))].filter((item) => survivesRemoval(item, removed)).slice(0, MAX_TOURNAMENTS);
+  const all = [...first, ...second.filter((item) => !seen.has(item.code))].filter((item) => survivesRemoval(item, removed));
+  if (all.length <= MAX_TOURNAMENTS) return all;
+  const newest = new Set([...all].sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, MAX_TOURNAMENTS));
+  return all.filter((item) => newest.has(item));
 }
 
 /** Eigenes Salt für das Schloss des Spielercodes, getrennt vom Block der Sicherung. */

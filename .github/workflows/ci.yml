@@ -302,6 +302,14 @@ jobs:
           path: .bildschirmfotos-bestand
           key: bildschirmfotos-${{ github.run_id }}
 
+      # GitHub Pages nimmt höchstens 1 GB je Seite an.
+      - name: Größe der Veröffentlichung prüfen
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
+        run: |
+          mb=$(du -sm apps/web/dist | cut -f1)
+          echo "Größe: ${mb} MB"
+          if [ "$mb" -gt 800 ]; then echo "::warning::Die Veröffentlichung ist ${mb} MB groß, GitHub Pages erlaubt 1024 MB."; fi
+
       - name: Gebaute App für GitHub Pages bereitstellen
         if: needs.umfang.outputs.veroeffentlichen == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

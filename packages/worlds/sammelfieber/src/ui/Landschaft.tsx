@@ -5,7 +5,7 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import type { MinimapArea } from '@brett-und-blatt/hud';
-import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
+import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { createVoxelRng } from '@brett-und-blatt/welt3d/light';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
@@ -28,9 +28,6 @@ function toneAt(field: Field, x: number, z: number, y: number): keyof Tones {
   if (d > 22.6 || y < -0.06) return 'sand';
   return pathDistance(field, x, z) > 0 ? 'path' : 'grass';
 }
-
-/** Handys bekommen den schlichten Boden wie vor der Schärfung (nur Eckfarben, gröberes Netz): Er darf dort nicht langsamer werden. */
-export const plainGround = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** Eckfarben des schlichten Bodens. */
 function paint(field: Field, geo: BufferGeometry): void {
@@ -196,8 +193,7 @@ function plainMaterials(tones: Tones): GroundMaterials {
 
 export function Landschaft({ field, detail }: { field: Field; detail: boolean }) {
   // Handys immer schlicht, Rechner auf der Grafikstufe „Sparsam“ (gewählt oder von „Automatisch“) ebenso.
-  const { sparsam } = useGrafik();
-  const plain = useMemo(plainGround, []) || sparsam;
+  const plain = useSchlichterBoden();
   const terrain = useMemo(() => buildTerrain(field, plain), [field, plain]);
   const stoff = useMemo(() => (plain ? plainMaterials(TONES[field.island]) : groundMaterials(field, TONES[field.island])), [field, plain]);
   const tufts = useMemo(() => (plain ? null : buildTufts(field)), [field, plain]);

@@ -83,12 +83,29 @@ button:disabled {
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 1fr minmax(16rem, 22rem);
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
 }
 
 .xr-canvas {
   position: relative;
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Startseite: Die Szene ist schon da (für „In VR betreten“), aber unsichtbar hinter der Seite. */
+.xr-canvas-idle {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Läuft die Sitzung schon am Eingang, zeigt auch der Bildschirm die Szene. */
+.xr-canvas-full {
+  position: fixed;
+  inset: 0;
 }
 
 .xr-bar {
@@ -142,7 +159,7 @@ button:disabled {
 
 @media (max-width: 700px) {
   .xr-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 55vh 1fr;
   }
 

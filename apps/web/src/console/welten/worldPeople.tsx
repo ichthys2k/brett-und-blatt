@@ -13,7 +13,7 @@ import { openPartyDialog } from '../PartyBar';
 /*
  * Leuteband der Welten (Vorhaben #1964, G1 #1966): baut aus Party (`lib/party.ts`), Raum und Sprache die Daten für
  * `PeopleBand` aus packages/hud. Party-Mitglieder stehen zuerst, dann die übrigen Mitspieler im Raum; wer in beiden steht
- * (gleicher Name), erscheint nur in der Party. Stummschalten, Ausblenden und Melden gehen an Party bzw. Raum. Das Band
+ * (gleicher Name), erscheint in geschlossenen Räumen nur in der Party. Stummschalten, Ausblenden und Melden gehen an Party bzw. Raum. Das Band
  * zeichnet die Welt selbst (Zone `people` im HUD oder fest oben rechts).
  */
 
@@ -79,8 +79,9 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
     for (const m of room?.members ?? []) {
       if (!m.connected) continue;
       const mine = m.id === you;
-      // Wer schon in der Party steht, erscheint nur dort (Party und Raum haben verschiedene Kennungen).
-      if (partyNames.has(m.name)) continue;
+      // Wer schon in der Party steht, erscheint nur dort. Party und Raum haben verschiedene Kennungen, verglichen wird der Name;
+      // unter Fremden bleibt deshalb jede Person auch hier stehen, damit man sie ausblenden und melden kann.
+      if (!oeffentlich && partyNames.has(m.name)) continue;
       avatarMap.set(ROOM + m.id, m.avatar);
       list.push({
         id: ROOM + m.id,
@@ -98,7 +99,7 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
       });
     }
     return { people: list, avatars: avatarMap };
-  }, [inParty, view, partyState.voice, room, you, roomVoice, hidden, reported, voiceControl?.voice, onToggleHidden, onInvite, connection]);
+  }, [inParty, view, oeffentlich, partyState.voice, room, you, roomVoice, hidden, reported, voiceControl?.voice, onToggleHidden, onInvite, connection]);
 
   const onMute = useCallback(
     (id: string, mute: boolean) => {
@@ -113,10 +114,8 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
     },
     [onToggleHidden],
   );
-  const onReport = useCallback(
-    async (id: string) => {
-      const person = people.find((p) => p.id === id);
-      if (!person || !(await askConfirm(t('voice.reportConfirm', { name: person.name })))) return;
+  const report = useCallback(
+    (id: string) => {
       if (id.startsWith(PARTY)) party.report(id.slice(PARTY.length));
       else if (id.startsWith(ROOM)) {
         const member = id.slice(ROOM.length);
@@ -127,7 +126,14 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
         if (!hidden?.has(member)) onToggleHidden?.(member);
       }
     },
-    [people, connection, voiceControl?.voice, hidden, onToggleHidden],
+    [connection, voiceControl?.voice, hidden, onToggleHidden],
+  );
+  const onReport = useCallback(
+    async (id: string) => {
+      const person = people.find((p) => p.id === id);
+      if (person && (await askConfirm(t('voice.reportConfirm', { name: person.name })))) report(id);
+    },
+    [people, report],
   );
   const invite = useMemo(() => (onInvite ? (id: string) => onInvite(id.slice(ROOM.length)) : undefined), [onInvite]);
   const avatarOf = useCallback((p: PeoplePerson) => {
@@ -140,5 +146,5 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
     [inParty, actions],
   );
 
-  return { people, avatarOf, onMute, onHide, onReport: (id) => void onReport(id), ...(invite ? { onInvite: invite } : {}), actions: allActions, tools };
+  return { people, avatarOf, onMute, onHide, onReport: (id) => void onReport(id), onReportConfirmed: report, ...(invite ? { onInvite: invite } : {}), actions: allActions, tools };
 }

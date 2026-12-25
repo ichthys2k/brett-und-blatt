@@ -1,0 +1,9 @@
+/* Bezahlte Sitzung (components/Sitzungswaechter.tsx): kleine Uhr oben rechts und die „Zeit ist um“-Sperre. */
+.bub-sitzung-uhr { position: fixed; top: max(.5rem, env(safe-area-inset-top)); right: max(.5rem, env(safe-area-inset-right)); z-index: 2147483000; padding: .25rem .7rem; border-radius: 999px; background: rgba(20, 24, 40, .85); color: #fff; font: 700 1rem/1.4 system-ui, sans-serif; pointer-events: none; }
+.bub-sitzung-bald { background: #b3261e; }
+.bub-sitzung-sperre { position: fixed; inset: 0; z-index: 2147483001; display: flex; align-items: center; justify-content: center; padding: 1rem; background: #141828; color: #fff; font-family: system-ui, sans-serif; }
+.bub-sitzung-karte { max-width: 26rem; text-align: center; }
+.bub-sitzung-bild { font-size: 4.5rem; line-height: 1.2; }
+.bub-sitzung-karte h1 { margin: .5rem 0; font-size: 1.8rem; }
+.bub-sitzung-karte p { margin: .5rem 0 1rem; font-size: 1.15rem; }
+.bub-sitzung-karte button { min-height: 3rem; padding: .5rem 1.5rem; border: 0; border-radius: .8rem; background: #ffd23f; color: #141828; font: 700 1.1rem system-ui, sans-serif; cursor: pointer; }

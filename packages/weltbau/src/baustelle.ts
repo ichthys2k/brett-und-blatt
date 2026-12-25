@@ -11,7 +11,7 @@ import { blockAusPunkten, blockPunkte, G_BLOCK, G_MAX_BLOECKE, type GelaendeBloc
 import { ALT_MAX } from './grund';
 import { ergebnis, gleich, ruecknahme, type Eintrag, type Schritt, type Stand } from './live';
 import { lesen } from './regeln';
-import { LIMITS, type BasisBlocker, type BauTeil, type BewegtTeil } from './types';
+import { LIMITS, type BasisBlocker, type BauGruppe, type BauTeil, type BewegtTeil } from './types';
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
 import { teilKosten, ZONE_BUDGET, zoneVon } from './zonen';
 
@@ -181,6 +181,13 @@ export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperre
       abgelehnt ??= 'voll';
       continue;
     }
+    // Neue Teile ändert man in ihrem eigenen Eintrag; nur dort greifen Schutzflächen und Budget.
+    if (wert !== null && ((art === 'b' && neu.has(`t:${k.slice(2)}`)) || (art === 't' && jetzt === null && neu.has(`b:${k.slice(2)}`)))) {
+      abgelehnt ??= 'ungueltig';
+      continue;
+    }
+    // Es gibt keinen Freitext: Gruppen heißen im gemeinsamen Stand alle gleich.
+    if (art === 'g' && wert !== null) wert = { ...(wert as BauGruppe), name: 'Gruppe' };
     if (art === 't') {
       const vorher = jetzt as BauTeil | null;
       const nachher = wert as BauTeil | null;

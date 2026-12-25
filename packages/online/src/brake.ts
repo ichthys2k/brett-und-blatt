@@ -77,7 +77,7 @@ export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
 };
 
 /**
- * Obergrenzen für alle Absender zusammen (nur beim Anlegen): Sie schützen das Tageskontingent der Durable
+ * Obergrenzen für alle Absender zusammen (beim Anlegen und bei TURN-Zugangsdaten): Sie schützen das Tageskontingent der Durable
  * Objects, wenn jemand über viele Adressen anlegt. Ist eine erreicht, bleibt der Online-Bereich für laufende
  * Partien heil; nur Neues muss bis zur nächsten Stunde warten.
  */
@@ -86,6 +86,7 @@ export const BRAKE_GLOBAL_RULES: Readonly<Partial<Record<BrakeKind, BrakeRule>>>
   create: { perMinute: 50, perHour: 300 },
   upload: { perMinute: 1200, perHour: 12000 },
   uploadPackage: { perMinute: 30, perHour: 300 },
+  ice: { perMinute: 600, perHour: 4000 },
   worldBox: { perMinute: 300, perHour: 1500 },
   lock: { perMinute: 600, perHour: 4000 },
   error: { perMinute: 120, perHour: 2000 },

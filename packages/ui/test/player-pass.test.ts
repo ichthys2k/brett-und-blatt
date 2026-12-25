@@ -135,6 +135,15 @@ describe('Turnierliste im Ausweis', () => {
     expect(sanitizePlayerPass({ token, tournaments: 'kaputt' })).not.toHaveProperty('tournaments');
   });
 
+  it('behält bei zu vielen gemerkten Turnieren die jüngsten', () => {
+    const list = (prefix: string, at: number) => Array.from({ length: 15 }, (_, n) => ({ code: `${prefix}${String.fromCharCode(65 + n)}22`, name: prefix, at: at + n }));
+    const local: PlayerPass = { token, name: 'A', avatar: '🦊', code: null, tournaments: list('AAAAA', 0) };
+    const block = playerBlock('salz', () => null, { read: () => local, write: () => {} });
+    const merged = block.merge({ ...local, tournaments: list('BBBBB', 1000) }, local);
+    expect(merged.tournaments).toHaveLength(20);
+    expect(merged.tournaments?.filter((t) => t.name === 'BBBBB')).toHaveLength(15);
+  });
+
   it('vereinigt die Listen zweier Geräte', () => {
     const local: PlayerPass = { token, name: 'A', avatar: '🦊', code: null, tournaments: [{ code: 'AAAA2222', name: 'Eins' }] };
     const block = playerBlock('salz', () => null, { read: () => local, write: () => {} });

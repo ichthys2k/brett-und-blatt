@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -43,6 +43,8 @@ export interface VoxelMesherPoolOptions {
 }
 
 interface PendingJob {
+  /** Zum Nachholen im Hauptfaden, falls die Worker ausfallen. */
+  build: () => ChunkMeshData;
   key: string;
   revision: number;
   onComplete: (mesh: ChunkMeshData) => void;
@@ -119,7 +121,17 @@ export class VoxelMesherPool {
       }
     }
     this.workers.length = 0;
+    const open = [...this.pending.entries()];
     this.pending.clear();
+    if (this.disposed) return;
+    for (const [, job] of open) {
+      try {
+        const meshData = job.build();
+        if (job.revision >= (this.latestRevision.get(job.key) ?? job.revision) && !unchangedMesh(meshData, job)) job.onComplete(meshData);
+      } catch (error) {
+        console.error(error);
+      }
+    }
   }
 
   private handleWorkerResult(res: MesherWorkerResponse): void {
@@ -155,6 +167,7 @@ export class VoxelMesherPool {
 
     const jobId = this.nextJobId++;
     this.pending.set(jobId, {
+      build: () => buildLitChunkMeshData(chunk, neighbors, options.region, options.mesh),
       key,
       revision: chunk.revision,
       onComplete,
@@ -193,8 +206,8 @@ export class VoxelMesherPool {
     try {
       worker.postMessage(req);
     } catch {
+      // Holt auch den eben angelegten Auftrag im Hauptfaden nach.
       this.disableWorkers();
-      onComplete(buildLitChunkMeshData(chunk, neighbors, options.region, options.mesh));
     }
   }
 
@@ -562,7 +575,7 @@ export interface ChunkMeshProps {
 }
 
 /** Rendert einen Voxel-Chunk in maximal 1 opaken + 1 Wasser-Draw-Call. */
-export function ChunkMesh({ meshData, materials }: ChunkMeshProps) {
+export const ChunkMesh = memo(function ChunkMesh({ meshData, materials }: ChunkMeshProps) {
   const opaqueGeoRef = useRef<BufferGeometry | null>(null);
   const waterGeoRef = useRef<BufferGeometry | null>(null);
 
@@ -620,4 +633,4 @@ export function ChunkMesh({ meshData, materials }: ChunkMeshProps) {
       )}
     </group>
   );
-}
+});

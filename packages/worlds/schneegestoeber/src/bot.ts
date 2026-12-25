@@ -520,7 +520,6 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const out: FigureInput = {};
   // Bessere Kleidung, Wurfgerät oder Fund direkt vor den Füßen.
   const itemsNear = view.items.filter((i) => wants(me, i) && !aloft(view.map, i.x, itemHeight(view.map, i), i.z)).sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
-  if (itemsNear.some((i) => dist(me, i) <= T.PICKUP_REACH && canReach(view.map, me, i))) out.pickup = true;
 
   if (sled && isDriver(sled, me.id)) return decideRide(view, mind, me, sled, foe, {});
 
@@ -575,7 +574,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const lift = !sled && !foe && view.tick >= mind.rideAgain && (!mind.ride || mind.ride.fetch) ? view.sleds.find((s) => s.riders.length === 1 && s.v <= T.SLED_MOUNT_SPEED && SLEDS[s.kind].seats > 1 && mates.some((m) => m.id === s.riders[0]) && dist(me, s) < 25) : undefined;
   if (lift) {
     mind.ride = null;
-    return dist(me, lift) < T.SLED_REACH - 0.2 ? { ...out, pickup: false, ride: true } : { ...out, move: walk(view, mind, me, lift) };
+    return dist(me, lift) < T.SLED_REACH - 0.2 ? { ...out, ride: true } : { ...out, move: walk(view, mind, me, lift) };
   }
 
   // Werfen mit Vorhalt.
@@ -711,7 +710,7 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
   for (const o of view.others) mind.seen.set(o.id, { x: o.x, z: o.z, tick: view.tick });
   mind.last = { x: me.x, z: me.z };
   // Einmalige Handlungen gelten nur für diesen Schritt.
-  const { throw: _throw, use: _use, catch: _catch, pickup: _pickup, ride: _ride, jump: _jump, ping: _ping, ...held } = input;
+  const { throw: _throw, use: _use, catch: _catch, swap: _swap, drop: _drop, ride: _ride, jump: _jump, ping: _ping, ...held } = input;
   mind.held = held;
   return input;
 }

@@ -15,6 +15,7 @@ import { XR_FOLLOW, needsFollow, panelPose, type HeadPose, type PanelPose } from
 import { headPoseOf, useXrPointerHub } from './HudPanel3D';
 import { PanelSurface, XR_COLORS, fitText, font, roundRect } from './surface';
 import type { XrHand } from './pointer';
+import { useXrImages, xrImageSrc } from './images';
 
 export interface HandBarButton {
   id: string;
@@ -137,7 +138,8 @@ export function HandBar({ slots, selected, onSelect, buttons = [], onButton, han
     [mesh, surface],
   );
 
-  const version = JSON.stringify([slots.map((s) => [s.label, s.count, s.disabled, s.kind]), selected, btns, hovered, hideCounts]);
+  const images = useXrImages(slots.map((s) => xrImageSrc(s.icon)));
+  const version = JSON.stringify([slots.map((s) => [s.item, s.label, s.count, s.disabled, s.kind]), selected, btns, hovered, hideCounts, images.loaded]);
   useEffect(() => {
     surface.draw((ctx) => {
       slots.forEach((s, i) => {
@@ -152,7 +154,9 @@ export function HandBar({ slots, selected, onSelect, buttons = [], onButton, han
         ctx.stroke();
         const color = colorOf?.(s) ?? (s.icon?.kind === 'swatch' ? s.icon.color : s.icon?.kind === 'image' ? (s.icon.color ?? null) : null);
         ctx.globalAlpha = s.disabled && !hideCounts ? 0.5 : 1;
-        if (color) {
+        const image = images.get(xrImageSrc(s.icon));
+        if (image) ctx.drawImage(image, x + CELL * 0.27, CELL * 0.12, CELL * 0.46, CELL * 0.46);
+        else if (color) {
           ctx.fillStyle = color;
           roundRect(ctx, x + CELL * 0.3, CELL * 0.2, CELL * 0.4, CELL * 0.36, 6);
           ctx.fill();

@@ -1069,9 +1069,9 @@ export function RumpelStage({
 
         <group ref={dioramaGroupRef}>
           <group ref={terrainGroupRef} name="rmp-terrain">
-            <RumpelStrecke />
+            <RumpelStrecke vr={vrPresenting} />
           </group>
-          <RumpelLandschaft focusRef={playerPoseRef} far={quality === 'schoen' ? 150 : 110} />
+          <RumpelLandschaft focusRef={playerPoseRef} far={quality === 'schoen' ? 150 : 110} vr={vrPresenting} />
           <RumpelHindernisse clock={clock} focusRef={playerPoseRef} laeufer={laeufer} />
           <Platforms platformRefs={platformRefs} />
           <Zielbogen />

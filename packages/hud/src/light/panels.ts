@@ -140,6 +140,11 @@ export function xrHudDrawEstimate(spec: Pick<HudSpec, 'widgets' | 'containers' |
   }
   calls += 2; // Strahlen beider Controller (Linien)
   if (spec.widgets.includes('crosshair')) calls += 2; // Zielrahmen (Linien) und Name des Ziels
+  // Knopf „Menü“: mit Zielrahmen ist er bei offenem Fenster weg (dann ersetzt ihn die Fenster-Tafel).
+  else {
+    calls += 1;
+    triangles += 2;
+  }
   void view;
   return { calls, triangles };
 }

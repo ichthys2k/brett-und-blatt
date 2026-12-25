@@ -128,6 +128,8 @@ export function pickTrack(candidates: MusicTrack[], prefs: MusicPrefs, avoid: st
 }
 
 const CROSSFADE_S = 2;
+/** So viele Sekunden vor dem Ende wird das nächste Stück geladen. */
+const PREPARE_S = 30;
 
 interface Deck {
   element: HTMLAudioElement;
@@ -138,6 +140,9 @@ interface Deck {
   /** Einmal in einer Berührung abgespielt; erst dann darf iOS ohne Berührung abspielen. */
   unlocked: boolean;
 }
+
+/** So lange bleibt ein nicht ladbares Stück außen vor. */
+const RETRY_MS = 3 * 60_000;
 
 /**
  * Spielt Musik mit Überblenden über zwei Abspieler, die abwechselnd laufen. Der Ton geht
@@ -154,7 +159,8 @@ export class MusicPlayer {
   private selection: { tracks: MusicTrack[]; prefs: MusicPrefs } | null = null;
   /** Zuletzt gespielte Stücke, damit sich nichts direkt wiederholt. */
   private recent: string[] = [];
-  private failed = new Set<string>();
+  /** Stücke, die nicht geladen werden konnten, mit Zeitpunkt: nach einer Weile wird es wieder versucht. */
+  private failed = new Map<string, number>();
   private loads = new Map<string, Promise<string | null>>();
   private upcoming: MusicTrack | null = null;
   /** Nur ein Stück spielen, ohne Überblenden ins nächste und ohne Vorladen; danach der Rückruf. */
@@ -279,7 +285,7 @@ export class MusicPlayer {
 
   private candidates(): MusicTrack[] {
     if (!this.selection) return [];
-    return playableTracks(this.selection.tracks, this.selection.prefs).filter((track) => !this.failed.has(track.file));
+    return playableTracks(this.selection.tracks, this.selection.prefs).filter((track) => Date.now() - (this.failed.get(track.file) ?? -Infinity) >= RETRY_MS);
   }
 
   private canPlay(): boolean {
@@ -303,7 +309,7 @@ export class MusicPlayer {
     if (token !== this.token || !this.canPlay()) return;
     if (!url) {
       // Fehlt die Datei (z. B. ohne Klang-Repo gebaut), das nächste versuchen – bis keins mehr übrig ist.
-      this.failed.add(track.file);
+      this.failed.set(track.file, Date.now());
       return this.advance();
     }
     const context = this.getContext() as AudioContext;
@@ -329,7 +335,6 @@ export class MusicPlayer {
     } catch {
       // Ohne Berührung verweigert – unlock() startet es später.
     }
-    if (!this.once) this.prepareNext();
     this.release();
   }
 
@@ -340,7 +345,7 @@ export class MusicPlayer {
     return pickTrack(candidates, this.selection?.prefs ?? DEFAULT_MUSIC_PREFS, this.recent.slice(0, candidates.length > 2 ? 2 : 1));
   }
 
-  /** Lädt das nächste Stück schon während des laufenden, damit das Überblenden pünktlich klappt. */
+  /** Lädt das nächste Stück kurz vor dem Ende des laufenden, damit das Überblenden pünktlich klappt. */
   private prepareNext(): void {
     const candidates = this.candidates().filter((track) => track.id !== this.current?.id);
     this.upcoming = pickTrack(candidates, this.selection?.prefs ?? DEFAULT_MUSIC_PREFS, this.recent);
@@ -353,7 +358,11 @@ export class MusicPlayer {
       promise = fetch(this.baseUrl + track.file)
         .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(String(response.status)))))
         .then((blob) => URL.createObjectURL(blob))
-        .catch(() => null);
+        .catch(() => {
+          // Nicht merken: der nächste Versuch lädt neu.
+          this.loads.delete(track.file);
+          return null;
+        });
       this.loads.set(track.file, promise);
     }
     return promise;
@@ -409,7 +418,10 @@ export class MusicPlayer {
       const isActive = () => this.decks[this.active] === deck && deck.track !== null;
       element.addEventListener('timeupdate', () => {
         if (this.once || !isActive() || deck.ending || !Number.isFinite(element.duration)) return;
-        if (element.duration - element.currentTime > CROSSFADE_S) return;
+        const left = element.duration - element.currentTime;
+        // Das nächste Stück erst gegen Ende laden: Wer kurz spielt, lädt nur eines.
+        if (left <= PREPARE_S && !this.upcoming) this.prepareNext();
+        if (left > CROSSFADE_S) return;
         deck.ending = true;
         void this.advance();
       });
@@ -420,7 +432,7 @@ export class MusicPlayer {
       });
       element.addEventListener('error', () => {
         if (!isActive() || !deck.track) return;
-        this.failed.add(deck.track.file);
+        this.failed.set(deck.track.file, Date.now());
         void this.advance();
       });
       this.decks.push(deck);

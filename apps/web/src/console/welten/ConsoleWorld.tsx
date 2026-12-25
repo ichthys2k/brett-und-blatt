@@ -26,6 +26,7 @@ import { StadtChat } from './StadtChat';
 import { loadLocalSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, KLASSENSTADT_FREMD, createRoom, onlineErrorKey, roomExists, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
+import { readHiddenPeers, writeHiddenPeers } from '../../lib/hiddenPeers';
 // Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
 import { TISCH_SPIELE, dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
 import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../../lib/dorfTische';
@@ -191,7 +192,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel,
   const [rawRoomState, connection] = useRoomConnection(code ?? '', profile);
   useBringParty(code, rawRoomState, einstieg?.id ?? worldId);
   // Öffentliches Dorf (#1837): lokal ausgeblendete Leute zählen für die Bühne als ausgeblendet.
-  const [hiddenPeers, setHiddenPeers] = useState<ReadonlySet<string>>(new Set());
+  const [hiddenPeers, setHiddenPeers] = useState<ReadonlySet<string>>(() => readHiddenPeers(code));
+  useEffect(() => setHiddenPeers(readHiddenPeers(code)), [code]);
   const publicDorf = rawRoomState?.room?.dorf === true;
   // Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse; Zugang nur für Mitglieder, Werkzeuge nur für die Leitung.
   const klassendorf = rawRoomState?.room?.klassendorf !== undefined;
@@ -227,7 +229,15 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel,
   const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
   // Still beim Sprechen und bei den Aufgaben der Mühle.
   useWorldMusic(musicPlace, voiceControl.voiceState.joined || geschichten.fenster !== null);
-  const toggleHidden = useCallback((id: string) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id]))), []);
+  const toggleHidden = useCallback(
+    (id: string) =>
+      setHiddenPeers((prev) => {
+        const next = prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id]);
+        writeHiddenPeers(code, next);
+        return next;
+      }),
+    [code],
+  );
 
   // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
   const lobby = isLobbyWorld(worldId);

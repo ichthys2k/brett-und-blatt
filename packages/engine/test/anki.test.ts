@@ -154,11 +154,12 @@ describe('Anki: Prüfen und Zusammenführen', () => {
   });
 
   const withNote = (fields: [string, string], mod: number, guid = 'g'): AnkiCollection => ({ ...emptyCollection(), notes: [{ id: 1, guid, mid: STOCK_BASIC_ID, did: DEFAULT_DECK_ID, mod, tags: [], fields }] });
-  it('führt je Notiz die jüngere Änderung zusammen, bei Gleichstand gewinnt der lokale Stand', () => {
+  it('führt je Notiz die jüngere Änderung zusammen, bei Gleichstand dieselbe auf jedem Gerät', () => {
     const remote = withNote(['r', 'x'], 20);
     const local = withNote(['l', 'x'], 10);
     expect(mergeCollections(remote, local, 30_000).notes[0]!.fields[0]).toBe('r');
-    expect(mergeCollections(withNote(['r', 'x'], 10), local, 30_000).notes[0]!.fields[0]).toBe('l');
+    const tied = withNote(['r', 'x'], 10);
+    expect(mergeCollections(tied, local, 30_000).notes).toEqual(mergeCollections(local, tied, 30_000).notes);
   });
   it('Löschvermerk gilt, bis jemand danach etwas ändert', () => {
     const deleted: AnkiCollection = { ...emptyCollection(), graves: [{ kind: 'note', key: 'g', at: 15_000 }] };

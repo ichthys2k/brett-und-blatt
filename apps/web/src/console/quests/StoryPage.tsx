@@ -1,6 +1,7 @@
 import { AnswerInput, KnsBanner, KnsButton, KnsSection, MathText } from '@brett-und-blatt/ui';
 import {
   STORY_CHAPTERS,
+  chapterAtLevel,
   chapterDone,
   chapterProgress,
   chapterStarted,
@@ -17,14 +18,16 @@ import {
   type StoryLine,
   type StoryStep,
 } from '@brett-und-blatt/quests';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { ankunftMerken } from '../../lib/mutschelbachPortale';
 import { navigate, paths } from '../../lib/router';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { passBook } from '../../lib/passes';
 import { loadStory, saveStory, storyMatch, useStory } from '../../lib/questStory';
+import { useStoryLevel } from '../../lib/storyLevel';
 import { LockProgress } from './LockProgress';
+import { StoryLevelChoice } from './StoryLevelChoice';
 
 /**
  * Seite „Geschichten“ im Quest-Buch (#2452): Kapitel als Text spielen, mit Antworten, Entscheidungen und Antwort-Werkzeugen. Der Stand
@@ -95,7 +98,10 @@ function Lines({ lines }: { lines: readonly StoryLine[] }) {
   );
 }
 
-function StoryPlayer({ chapter, state, onBack }: { chapter: StoryChapter; state: StoryFacts; onBack: () => void }) {
+function StoryPlayer({ chapter: base, state, onBack }: { chapter: StoryChapter; state: StoryFacts; onBack: () => void }) {
+  // Die Stufe ändert nur Texte und Aufgaben; Kennungen und Fakten bleiben dieselben.
+  const level = useStoryLevel();
+  const chapter = useMemo(() => chapterAtLevel(base, level), [base, level]);
   /** Der Schritt, den man gerade vor sich hat; er bleibt stehen (mit Antwort bzw. Schluss), bis „Weiter“ gedrückt wird. */
   const [shown, setShown] = useState<string | null>(null);
   const now = Date.now();
@@ -120,6 +126,7 @@ function StoryPlayer({ chapter, state, onBack }: { chapter: StoryChapter; state:
         <p>{progressLabel(chapter, state)}</p>
         <LockProgress total={total} opened={done} label={progressLabel(chapter, state)} />
         {chapterDone(chapter, state) && <p className="kns-story-stamp">🔖 {t('story.stamp', { name: chapter.stamp })}</p>}
+        <StoryLevelChoice chapter={base} />
       </KnsSection>
       <div ref={stage} className="kns-story-stage">
         {step ? (
@@ -159,7 +166,8 @@ function StoryPlayer({ chapter, state, onBack }: { chapter: StoryChapter; state:
 
 export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: StoryChapter; step: StoryStep; state: StoryFacts; onHold: () => void; onNext: () => void }) {
   const [attempt, setAttempt] = useState(0);
-  const [note, setNote] = useState<{ right: boolean; text: string } | null>(null);
+  /** Die Rückmeldung gehört zur Fassung des Kapitels, in der geantwortet wurde: Nach einem Stufenwechsel passt sie nicht mehr. */
+  const [note, setNote] = useState<{ right: boolean; text: string; chapter: StoryChapter } | null>(null);
   const done = state.facts[stepFact(chapter.id, step.id)] !== undefined;
   const task = done ? null : nextTask(chapter, state, step);
   const chosen = step.choice ? chosenOption(chapter, state, step.choice.id) : null;
@@ -187,16 +195,16 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
     const result = solveStoryTask(chapter, loadStory(), step.id, task.id, input, Date.now(), storyMatch);
     setAttempt((n) => n + 1);
     if (result.correct) {
-      setNote({ right: true, text: t('story.right') });
+      setNote({ right: true, text: t('story.right'), chapter });
       saveStory(result.state);
-    } else setNote({ right: false, text: result.hint ?? '' });
+    } else setNote({ right: false, text: result.hint ?? '', chapter });
   };
 
   return (
     <KnsSection className="kns-story-card" title={step.title}>
       <div ref={box} className="kns-story-step">
         <Lines lines={visibleLines(chapter, state, step.lines)} />
-        {note && (
+        {note?.chapter === chapter && (
           <p className="kns-story-note" data-right={note.right} role="status">
             {note.right ? '✓ ' : '💡 '}
             <MathText text={note.text} />
@@ -212,7 +220,8 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
           </>
         ) : task ? (
           // Eine Auswahl bleibt stehen (der Fokus auch), die Eingabe wird nach jeder Antwort neu gebaut.
-          <div className="kns-story-task" key={task.options ? task.id : `${task.id}:${attempt}`}>
+          // Eine andere Stufe baut die Eingabe neu (Zahlenstrahl mit anderen Grenzen); der Fokus wandert dabei nicht.
+          <div className="kns-story-task" key={`${task.prompt}:${task.options ? task.id : attempt}`}>
             <p className="kns-story-prompt" id={`story-prompt-${task.id}`}>
               <MathText text={task.prompt} />
             </p>
@@ -220,12 +229,12 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
               <div className="kns-story-options" role="group" aria-labelledby={`story-prompt-${task.id}`}>
                 {task.options.map((o) => (
                   <KnsButton key={o.value} size="l" onClick={() => answer(o.value)}>
-                    {o.label}
+                    <MathText text={o.label} />
                   </KnsButton>
                 ))}
               </div>
             ) : (
-              <AnswerInput tool={task.tool} numeric onSubmit={answer} />
+              <AnswerInput tool={task.tool} numeric autoFocus={false} onSubmit={answer} />
             )}
           </div>
         ) : step.choice ? (

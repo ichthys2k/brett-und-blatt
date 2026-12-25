@@ -621,6 +621,8 @@ interface Game {
 /** Alles, was ein Raum zum Weiterleben braucht – reines JSON, zum Speichern auf dem Server. */
 /** Wie viele entfernte Kennungen ein Raum höchstens merkt. */
 export const KICKED_MAX = 200;
+/** So viele Melde-Paare merkt sich ein Raum höchstens (die jüngsten). */
+const REPORTED_PAIRS_MAX = 500;
 
 export interface RoomSnapshot {
   version: 1;
@@ -796,7 +798,6 @@ export class Room {
   /** Kisten als Blöcke (#1843): Behälter je Ort „x,y,z“, zuletzt von der Raumleitung gemeldet. */
   private worldKisten = new Map<string, NonNullable<ReturnType<typeof worldKisteContainer>>>();
   private worldSavedAt = 0;
-  private worldDirty = false;
   /** Spielmodus der Welt und Abstimmung (#2230); entsteht erst mit dem ersten Vorschlag, `null` = friedlich. */
   private worldMode: WorldModeState | null = null;
   private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; mobs?: Map<string, number[]>; mobHits?: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; itemSpawns?: { tokens: number; at: number }; chat?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
@@ -1355,8 +1356,8 @@ export class Room {
    */
   connect(connectionId: string, source?: string): void {
     this.connections.set(connectionId, null);
+    // Das Verbinden allein verlängert die Lebenszeit des Raums nicht, erst eine Nachricht eines angemeldeten Mitglieds.
     if (source) this.connectionSources.set(connectionId, source);
-    this.touch();
   }
 
   /**
@@ -1461,10 +1462,10 @@ export class Room {
   private receiveUnsafe(connectionId: string, raw: string): void {
     if (!this.connections.has(connectionId)) return;
     const isDisplay = this.displays.has(connectionId);
-    // Lebenszeichen eines Tisch-Bildschirms halten den Raum nicht am Leben: Er läuft nach 24 h ohne Spielende ab.
-    if (!isDisplay) this.touch();
     const message = parseClientMessage(raw);
     if (!message) return this.error(connectionId, 'badMessage', 'Unbekannte Nachricht.');
+    // Nur Nachrichten angemeldeter Mitglieder halten den Raum am Leben; Lebenszeichen eines Tisch-Bildschirms nicht.
+    if (!isDisplay && this.memberOf(connectionId)) this.touch();
     if (message.type === 'ping') return this.deps.send(connectionId, { type: 'pong', serverNow: this.deps.now() });
     if (message.type === 'xr' || message.type === 'rtc' || message.type === 'pose' || message.type === 'voice' || message.type === 'reportVoice' || message.type === 'setVoice' || message.type === 'releaseVoice') return this.receiveXr(connectionId, message);
     if (message.type === 'world' || message.type === 'worldPose' || message.type === 'worldEvent') return this.receiveWorld(connectionId, message);
@@ -1481,7 +1482,11 @@ export class Room {
       this.handleAndSave(connectionId, leader, message);
       return;
     }
-    if (message.type === 'hello') return this.hello(connectionId, message);
+    if (message.type === 'hello') {
+      this.hello(connectionId, message);
+      if (this.memberOf(connectionId)) this.touch();
+      return;
+    }
     const member = this.memberOf(connectionId);
     if (!member) return this.error(connectionId, 'notReady', 'Erst anmelden.');
     // Zeiger am Spieltisch: flüchtig, ohne Speichern (nicht über `handleAndSave`).
@@ -1523,6 +1528,9 @@ export class Room {
     }
     this.partyInvites.set(member.token, [...sent, now]);
     this.partyInvitePairs.set(pair, now);
+    // Abgelaufene Einträge wirken nicht mehr und fallen weg.
+    for (const [key, at] of this.partyInvitePairs) if (now - at >= PARTY_INVITE_TTL_MS) this.partyInvitePairs.delete(key);
+    for (const [token, times] of this.partyInvites) if (times.every((t) => now - t >= PARTY_INVITE_WINDOW_MS)) this.partyInvites.delete(token);
     if (this.tavernReports.hiddenUntil(member.id, now) !== null || this.reportedBy.has(`${target.token}|${member.token}`)) return;
     const relay: ServerMessage = { type: 'partyInvite', from: member.id, party: message.party, ttlMs: PARTY_INVITE_TTL_MS };
     for (const connection of target.connections) if (this.worldConnections.has(connection)) this.deps.send(connection, relay);
@@ -2123,6 +2131,7 @@ export class Room {
       const target = this.members.get(message.member);
       if (!this.worldRoom || !target || target.id === member.id) return deny();
       this.reportedBy.add(`${member.token}|${target.token}`);
+      while (this.reportedBy.size > REPORTED_PAIRS_MAX) this.reportedBy.delete(this.reportedBy.values().next().value as string);
       if (this.fileReport(member, target)) {
         // Gemeldete Personen sind auch stumm (#1873), bis die Raumleitung sie freigibt (wie `reportVoice`); gespeichert wird nur, wer stumm ist.
         if (this.isVoiceMember(target) && !this.voiceOff()) {
@@ -2166,7 +2175,7 @@ export class Room {
       this.villageClosed = true;
       for (const other of [...this.members.values()]) {
         if (other.id === member.id) continue;
-        this.kicked.add(other.token);
+        this.rememberKicked(other.token);
         for (const connection of other.connections) {
           this.deps.send(connection, { type: 'kicked' });
           this.deps.close(connection);
@@ -2371,7 +2380,8 @@ export class Room {
         const count = this.lobbyTeams()?.count ?? 0;
         const seat = this.lobby.seats[message.index];
         const own = seat?.kind === 'human' && seat.memberId === member.id;
-        if (this.phase !== 'lobby' || !seat || message.team >= count || !(isHost || own)) return deny();
+        // Unter Fremden hat die zuerst Gekommene keine Rechte über die Plätze anderer.
+        if (this.phase !== 'lobby' || !seat || message.team >= count || !((isHost && !this.strangers) || own)) return deny();
         seat.team = message.team;
         return this.broadcastRoom();
       }
@@ -2481,9 +2491,7 @@ export class Room {
       case 'kick': {
         const target = this.members.get(message.memberId);
         if (!isHost || !target || target.id === member.id) return deny();
-        this.kicked.add(target.token);
-        // Die Liste steht im Schnappschuss: nur die jüngsten Entfernten merken (SRV-B-20).
-        while (this.kicked.size > KICKED_MAX) this.kicked.delete(this.kicked.values().next().value as string);
+        this.rememberKicked(target.token);
         for (const connection of target.connections) {
           this.deps.send(connection, { type: 'kicked' });
           this.deps.close(connection);
@@ -3028,6 +3036,12 @@ export class Room {
     this.broadcastGame([]);
   }
 
+  /** Die Liste steht im Schnappschuss: nur die jüngsten Entfernten merken. */
+  private rememberKicked(token: string): void {
+    this.kicked.add(token);
+    while (this.kicked.size > KICKED_MAX) this.kicked.delete(this.kicked.values().next().value as string);
+  }
+
   private removeMember(member: Member): void {
     this.unseat(member.id);
     const seat = this.seatOf(member.id);
@@ -3337,7 +3351,8 @@ export class Room {
   private canTakeBack(seat: SeatId): boolean {
     const game = this.game;
     const takeBack = game?.takeBack;
-    if (!game || !takeBack || !this.takeBackEnabled() || takeBack.pending) return false;
+    // Eine angehaltene Partie bleibt angehalten: Die Abstimmung würde sie sonst danach fortsetzen.
+    if (!game || !takeBack || !this.takeBackEnabled() || takeBack.pending || game.session.paused) return false;
     if ((takeBack.ownMoves[seat] ?? 0) < (takeBack.nextAllowed[seat] ?? 0)) return false;
     return game.session.canUndoSeat(seat);
   }
@@ -3634,9 +3649,11 @@ export class Room {
   private broadcastGame(events: GameEvent[]): void {
     if (!this.game) return;
     const out: [string, GameMessage][] = [];
+    // Gleiche Sicht (Platz, Protokollstand, Leitung) wird je Durchlauf nur einmal gebaut.
+    const built = new Map<string, GameMessage>();
     try {
       for (const connection of this.connections.keys()) {
-        const message = this.gameMessageFor(connection, events);
+        const message = this.gameMessageFor(connection, events, built);
         if (message) out.push([connection, message]);
       }
     } catch (error) {
@@ -3658,12 +3675,21 @@ export class Room {
     if (message) this.deps.send(connectionId, message);
   }
 
-  private gameMessageFor(connectionId: string, events: GameEvent[]): GameMessage | null {
+  private gameMessageFor(connectionId: string, events: GameEvent[], built?: Map<string, GameMessage>): GameMessage | null {
     // Ein Tisch-Bildschirm sieht wie ein Zuschauer nur, was alle sehen.
-    if (this.displays.has(connectionId)) return this.gameMessage(null, events, this.protocols.get(connectionId));
-    const member = this.memberOf(connectionId);
-    if (!member) return null;
-    return this.gameMessage(this.seatOf(member.id), events, this.protocols.get(connectionId), member.id === this.hostId);
+    const display = this.displays.has(connectionId);
+    const member = display ? undefined : this.memberOf(connectionId);
+    if (!display && !member) return null;
+    const seat = member ? this.seatOf(member.id) : null;
+    const hostView = member !== undefined && member.id === this.hostId;
+    const protocol = this.protocols.get(connectionId);
+    const key = `${seat}|${protocol}|${hostView}`;
+    let message = built?.get(key);
+    if (!message) {
+      message = this.gameMessage(seat, events, protocol, hostView);
+      built?.set(key, message);
+    }
+    return message;
   }
 
   /** Vermerkt einen Fehler aus dem Regelwerk: nur Raum, Spiel, Stelle und Art des Fehlers, nie Inhalte der Nachricht. */
@@ -3975,7 +4001,8 @@ export class Room {
       return;
     }
     if (message.type === 'reportVoice') {
-      if (this.voiceOff()) return;
+      // Wie das Melden einer Person: nur, wer selbst mitspricht.
+      if (this.voiceOff() || !this.isVoiceMember(member)) return;
       // Für alle sofort aus: am Spieltisch bis zur nächsten Partie, in Welt-Räumen (ohne Runden) für eine feste Zeit.
       if (this.worldRoom) this.voicePausedUntil = this.deps.now() + VOICE_PAUSE_MS;
       else this.voiceReported = this.rounds;
@@ -4711,10 +4738,8 @@ export class Room {
       const notice = this.worldChunks.apply(p.type === 'bau' ? (p.deltas as number[][]) : [p.delta as number[]]);
       if (notice) notify?.(worldChunkNoticePayload(notice));
     } else if (p.type !== 'setRights') return;
-    this.worldDirty = true;
     if (now - this.worldSavedAt >= WORLD_STATE_SAVE_MS) {
       this.worldSavedAt = now;
-      this.worldDirty = false;
       this.deps.changed?.();
     }
   }

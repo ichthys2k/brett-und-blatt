@@ -2907,7 +2907,7 @@ export function GipfelWorldView({
                 team={team}
                 againLabel="Nochmal laufen"
                 backLabel="Weiter umschauen"
-                extra={[...(courseLocked ? [] : [{ id: 'next', label: 'Nächster Kurs', primary: true, onPress: () => selectCourse(nextCourseId) }]), { id: 'karte', label: 'Kurskarte', onPress: () => setMapOpen(true) }]}
+                extra={[...(courseLocked ? [] : [{ id: 'next', label: 'Nächster Kurs', primary: true, onPress: () => selectCourse(nextCourseId) }]), { id: 'karte', label: 'Kurskarte', onPress: () => setMapOpen(true), screenOnly: true }]}
                 onAgain={handleReset}
                 onBack={() => setShowFinishModal(false)}
               />

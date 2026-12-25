@@ -31,7 +31,7 @@ Gespielt wird weiter auf der Seite – die Erweiterung öffnet nur Tabs.
 - **Verbinden:** Die Seite gibt der Erweiterung über ein kleines Inhaltsskript (`src/bridge.ts`, nur auf spiele.lipponer.de) den Passschlüssel des aktiven Passes, den Leitungsschalter der Klasse und die Lieblingsspiele (`apps/web/src/lib/extensionBridge.ts`). „Trennen“ auf derselben Seite löscht den Schlüssel aus der Erweiterung.
 - **Server:** Schreiben (PUT) schickt `Origin: chrome-extension://cbnfjkinggiijogddkkhieelmklbkegk` mit; diese Herkunft steht in `ALLOWED_ORIGINS` (`apps/server/wrangler.jsonc`). Lesen per GET schickt Chrome aus der Erweiterung ohne `Origin` – deshalb liest sie die Sicherung über einen Schreibversuch mit unmöglichem Stand (`READ_REV`, Antwort 409 mit dem aktuellen Block) und fragt `/rooms/open` und `/brett` mit `?client=brezelbach-erweiterung` (offenes Protokoll, `docs/protokoll.md`).
 - **Feste Kennung:** `key` im Manifest legt die Kennung `cbnfjkinggiijogddkkhieelmklbkegk` fest (für entpackte Installation). Stores vergeben eigene Kennungen; die müssen beim Veröffentlichen zusätzlich in `ALLOWED_ORIGINS`.
-- **Berechtigungen:** `storage`, `alarms` (Plakette alle 30 s, Runden und Brett jede Minute, Abgleich alle 5 min), `contextMenus`, `notifications`; Zugriff nur auf spiele.lipponer.de und den Spieleserver.
+- **Berechtigungen:** `storage`, `alarms` (Plakette alle 30 s, Runden, Brett und Abgleich alle 5 min), `contextMenus`, `notifications`; Zugriff nur auf spiele.lipponer.de und den Spieleserver.
 
 ## Entwickeln und prüfen
 

@@ -349,7 +349,8 @@ export const gameUi: GameUi<BibleQuizState, BibleQuizMove> = {
     return `${score} Pkt.${ans?.submitted ? ' · ✓' : ''}`;
   },
   sounds: {
-    answered: (e) => (e.correct ? 'quiz-richtig' : 'quiz-falsch'),
+    // Online fehlt `correct` bei fremden Antworten vor der Auflösung: dann kein Klang.
+    answered: (e) => (typeof e.correct !== 'boolean' ? null : e.correct ? 'quiz-richtig' : 'quiz-falsch'),
     reveal: 'quiz-aufloesung',
     nextQuestion: 'quiz-seite',
     quizDone: 'sieg',

@@ -135,6 +135,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
   WorldVrButton,
+  XrBubbles,
   WorldVrReturn,
   useWorldVrWindowGuard,
   WorldVrWalkScene,
@@ -355,6 +356,7 @@ import { isSocialType, phraseText, worldModeAllowed } from '@brett-und-blatt/onl
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import {
   STREAM_CHUNKS_PER_FRAME,
+  STREAM_BUDGET_MS,
   STREAM_FOG,
   STREAM_RADIUS,
   STREAM_RADIUS_MAX,
@@ -381,6 +383,7 @@ import {
   KLOETZCHEN_WORLD_BOUNDS,
   applyKloetzchenEvent,
   isNewerKloetzchenEvent,
+  changesFixedGround,
   hasKloetzchenBuildPermission,
   isValidKloetzchenEvent,
   isValidKloetzchenSnapshot,
@@ -623,6 +626,8 @@ export interface KloetzchenStageProps {
   forceFallback?: boolean;
   onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
   onDocumentChanged: (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => void;
+  /** Die Bühne trägt hier ein, wie ein eigenes Ereignis an den Raum geht. */
+  netSendRef: RefObject<((ev: KloetzchenNetEvent) => void) | null>;
   onHostRightsChange: (allow: boolean) => void;
   onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
   /** Meldet echte eigene Aktionen (nicht Fernänderungen, nicht jeden Frame). */
@@ -1854,6 +1859,7 @@ function VoxelSceneContent({
       <GroupBandLayer {...bandLayer} />
 
       <group ref={dioramaGroupRef}>
+        <XrBubbles bubbles={bubbleLayer.bubbles} poseOf={bubbleLayer.poseOf} ownId={bubbleLayer.ownId} hiddenRef={bubbleLayer.hiddenRef} calmRef={bubbleLayer.calmRef} />
         <group ref={chunkGroupRef}>
           {chunkMeshes.map((mesh) => (
             <ChunkMesh key={chunkKey(mesh.coord)} meshData={mesh} materials={materials} />
@@ -2153,6 +2159,7 @@ export function KloetzchenStage({
   forceFallback,
   onHudUpdate,
   onDocumentChanged,
+  netSendRef,
   onHostRightsChange,
   onSound,
   onGameEvent,
@@ -2787,7 +2794,9 @@ export function KloetzchenStage({
         }
       }
       let budget = STREAM_CHUNKS_PER_FRAME;
-      while (budget > 0 && st.queue.length > 0) {
+      // Höchstens so viele Chunks und nur so lange, wie das Bild es verträgt; mindestens einer je Takt.
+      const until = performance.now() + STREAM_BUDGET_MS;
+      while (budget > 0 && st.queue.length > 0 && (budget === STREAM_CHUNKS_PER_FRAME || performance.now() < until)) {
         const c = st.queue.shift()!;
         const key = chunkKey(c);
         if (st.meshed.has(key) || !streamKeeps(c, st.cx, st.cz, viewRadiusRef.current)) continue;
@@ -3790,6 +3799,11 @@ export function KloetzchenStage({
         : null;
       wantLoaded();
 
+      // Treffpunkt ohne Bauen unter Fremden: Das Gelände bleibt das der Ausprägung.
+      const fixedGround = (): boolean => {
+        const room = latestRoomRef.current;
+        return lobbyRef.current && !lobbyBuildEnabled() && (room?.lobby.isPublic === true || room?.dorf === true || room?.tavern === true);
+      };
       const transport = new MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot>({
         bridge,
         localMemberId: you,
@@ -3810,6 +3824,7 @@ export function KloetzchenStage({
             return false;
           }
           if (isOutdatedForDoc(ev, docRef.current)) return false;
+          if (fixedGround() && changesFixedGround(ev)) return false;
           return isValidKloetzchenEvent(ev, from, hostId, docRef.current.allowGuestsBuild);
         },
         snapshotProvider: () => snapshotFromKloetzchenDoc(docRef.current, kisteRef.current?.snapshotState()),
@@ -3950,7 +3965,7 @@ export function KloetzchenStage({
       });
 
       const offSnapshot = transport.onSnapshot((_from, snap) => {
-        if (!isValidKloetzchenSnapshot(snap)) return;
+        if (fixedGround() || !isValidKloetzchenSnapshot(snap)) return;
         // Führt gerade ein älterer Stand den Raum, kennt er die tiefe Welt nicht (#2230): dann gilt der Stand des Servers.
         if (latestRoomRef.current?.worldGen === 3 && snap.gen !== 3) return;
         const nextDoc = mergeKloetzchenSnapshot(docRef.current, snap);
@@ -4154,12 +4169,14 @@ export function KloetzchenStage({
 
   // Reiche ausgehende Events direkt weiter, sobald `onDocumentChanged` mit Event aufgerufen wird
   useEffect(() => {
-    const win = window as unknown as { __kloetzchenSendEvent?: (ev: KloetzchenNetEvent) => void };
-    win.__kloetzchenSendEvent = sendNetEvent;
+    netSendRef.current = sendNetEvent;
     return () => {
-      delete win.__kloetzchenSendEvent;
+      netSendRef.current = null;
     };
-  }, [sendNetEvent]);
+  }, [netSendRef, sendNetEvent]);
+
+  // Der Kontext für Proben bleibt nach dem Verlassen nicht stehen.
+  useEffect(() => () => writeWindowWorldContext(undefined), []);
 
   const chunkList = useMemo(() => Object.values(chunkMeshes), [chunkMeshes]);
   const heldColor = VOXEL_BLOCK_DEFS.find((b) => b.id === placeBlockId)?.handColor ?? '#8a6a48';
@@ -5132,6 +5149,7 @@ export function KloetzchenWorldView({
   const storageFullShownRef = useRef(false);
   const feedRef = useRef(feed);
   feedRef.current = feed;
+  const netSendRef = useRef<((ev: KloetzchenNetEvent) => void) | null>(null);
   const handleDocumentChanged = useCallback(
     (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => {
       if (!nearlyFullShownRef.current && kloetzchenNearlyFull(nextDoc)) {
@@ -5149,10 +5167,7 @@ export function KloetzchenWorldView({
           feedRef.current.push(KLOETZCHEN_STORAGE_FULL_NOTICE, 'info');
         }
       }
-      if (syncEvent) {
-        const win = window as unknown as { __kloetzchenSendEvent?: (ev: KloetzchenNetEvent) => void };
-        win.__kloetzchenSendEvent?.(syncEvent);
-      }
+      if (syncEvent) netSendRef.current?.(syncEvent);
     },
     [code, isHost, variant],
   );
@@ -6094,8 +6109,8 @@ export function KloetzchenWorldView({
         hint: `Wählen legt auf Platz ${selectedSlot + 1}`,
         tiles: bagSource.slots.flatMap((stack) => {
           if (!stack) return [];
-          const def = KLOETZCHEN_ITEMS.find((i) => i.id === stack.item);
-          return [{ id: stack.item, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' || def?.icon.kind === 'image' ? (def.icon.color ?? null) : null, active: leiste[selectedSlot] === stack.item }];
+          const def = hudSpec.items.find((i) => i.id === stack.item);
+          return [{ id: stack.item, image: def?.icon.kind === 'image' ? def.icon.src : null, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' || def?.icon.kind === 'image' ? (def.icon.color ?? null) : null, active: leiste[selectedSlot] === stack.item }];
         }),
         onPick: (item) => assignSlot(selectedSlot, item),
       },
@@ -6670,6 +6685,7 @@ export function KloetzchenWorldView({
           forceFallback={forceFallback}
           onHudUpdate={setHud}
           onDocumentChanged={handleDocumentChanged}
+          netSendRef={netSendRef}
           onHostRightsChange={(allow) => showNotice(allow ? 'Tischleitung erlaubt das Mitbauen.' : 'Tischleitung baut jetzt allein.')}
           onSound={onSound}
           onGameEvent={onGameEvent}

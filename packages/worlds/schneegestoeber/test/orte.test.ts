@@ -88,13 +88,13 @@ describe('Häuser in den Regeln', () => {
     const lay = (s: RoundState): void => void (s.items = [{ id: 900, type: 'scarf', rarity: 1, count: 1, x: 1, z: 2, y }]);
     const below = duel(map, [1, 2, 0.2]);
     lay(below.s);
-    run(below.s, 0.1, { 0: { pickup: true } as FigureInput });
+    run(below.s, 0.1, { 0: {} });
     expect(below.s.items).toHaveLength(1);
     const above = duel(map, [1, 2, 3]);
     lay(above.s);
     const view = new FrameReader().read(new FrameWriter().write(viewFor(above.s, 0), 0), map)!.view;
     expect(view.items[0]!.y).toBeCloseTo(y, 0);
-    run(above.s, 0.1, { 0: { pickup: true } as FigureInput });
+    run(above.s, 0.1, { 0: {} });
     expect(above.s.items).toHaveLength(0);
   });
 });

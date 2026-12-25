@@ -121,7 +121,7 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 | Ballarten | Eisball 25 % schneller, Matschball bremst 3 s, Pulverball lässt 6 s eine Sichtschutzwolke (4 m) zurück. |
 | Wärmen | Kakao +1 (3 s Ruhe), Suppe +2 (4,5 s), Wärmflasche +3 (6 s). |
 | Weiteres | Regenschirm (hält nach vorn 2–5 Treffer ab, nicht gleichzeitig werfen), Schneeschuhe (+10 %), Sprungfeder (kurzer Schub), Schneewall-Bausatz (Deckung 3 m). |
-| Funde | 4 Seltenheitsstufen; 30 / 22 / 12 je Ort (`hot` / `town` / `village`) und 45 lose je km²; bessere Stufen häufiger in `hot`. Leiste 6 Plätze, Aufheben in 2 m; Kleidung wird gleich angezogen. |
+| Funde | 4 Seltenheitsstufen; 30 / 22 / 12 je Ort (`hot` / `town` / `village`) und 45 lose je km²; bessere Stufen häufiger in `hot`. Leiste 6 Plätze, Aufgehoben wird von selbst in 2 m, was Platz hat oder besser ist; Kleidung wird gleich angezogen. Bei vollem Beutel tauscht man den nächsten Fund gegen den einfachsten Gegenstand, der nicht in der Hand liegt (`swapSlot`). |
 | Ballon | 1–2 Abwürfe je Runde zwischen Spielminute 2,5 und 7 im nächsten Kreis, 20 s Sinkzeit, vier Funde der Stufen 3–4. |
 | Sieg | Letztes Squad mit einer warmen Figur. Gleichzeitiges Ausscheiden: Treffer und Hilfen, sonst Los. |
 | Sicht | Eigenes Squad ganz; Fremde bis 250 m ohne Deckung oder Wolke dazwischen (nur Ort, Blick, Zustand, Schirm); Funde in 60 m; Sturm, Ballons und Route immer. Kein Zufallszustand, kein Startwert. |
@@ -407,17 +407,19 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 | Kante oder Leiter loslassen | X oder Z, Stick zurück | X oder B | Stick zurück (Kante) |
 | Leiter hinauf, hinunter | zur Wand hin, von ihr weg | Stick | Stick |
 | Werfen | Linksklick, F | RT | Werfen-Knopf |
-| Fangen | R, Rechtsklick | RB, oder LT, wenn nichts zu benutzen ist | Fangen-Knopf |
-| Aufheben, Auftauen, Mütze einlösen | H | LT | Knopf in der Meldung |
-| Auf den Schlitten, wieder herunter | H | LT | Knopf in der Meldung (beim Fahren auch Benutzen-Knopf) |
+| Fangen | Q, Rechtsklick | RB, oder LT, wenn nichts zu benutzen ist | Fangen-Knopf |
+| Aufheben | von selbst beim Darüberlaufen | von selbst | von selbst |
+| Tauschen (Beutel voll), Auftauen, Mütze einlösen | R, H | LT | Knopf in der Meldung |
+| Auf den Schlitten, wieder herunter | R, H | LT | Knopf in der Meldung (beim Fahren auch Benutzen-Knopf) |
 | Schlitten lenken (nach hinten bremst) | W A S D | linker Stick | Stick |
 | Schneeball formen | T, Leistenplatz | Steuerkreuz hoch | Leistenplatz, Beutel |
-| Platz der Leiste benutzen | 1–6 | LB blättert, Steuerkreuz rechts nimmt den Platz | Platz antippen |
+| Platz ablegen | C, Beutel | Beutel | Beutel |
+| Platz der Leiste benutzen | 1–6 nimmt, noch einmal oder R wendet an | LB blättert, Steuerkreuz rechts nimmt den Platz | Platz antippen |
 | Zeigen | V, Leistenplatz | Steuerkreuz links | Beutel bzw. Karte antippen |
-| Feste Sätze, Beutel, Karte | G, B, M | Steuerkreuz runter, Y, Select | Knöpfe |
+| Feste Sätze, Beutel, Karte | G, E, M | Steuerkreuz runter, Y, Select | Knöpfe |
 | Absprung, Lenken | Leertaste, Lauftasten | A, linker Stick | Knopf in der Meldung oder Karte, Stick |
 | Ziel oder Marke auf der großen Karte | anklicken | rechter Stick führt ein Fadenkreuz, A bestätigt | antippen |
-| Als Eule das Mitglied wechseln | H | LT | Knopf in der Meldung, Benutzen-Knopf |
+| Als Eule das Mitglied wechseln | R, H | LT | Knopf in der Meldung, Benutzen-Knopf |
 
 **Bewegung wie in den Welten (seit 24.12.2026, Etappe 1):** siehe die Zeile „Bewegung“ in den Regeln. Noch nicht: ein Ducken- und ein Hecht-Knopf für Finger (drei Daumenknöpfe sind das Höchste).
 
