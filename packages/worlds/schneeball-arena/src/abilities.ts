@@ -1,22 +1,18 @@
 import { nextRandom, yawOf } from '@brett-und-blatt/strategie/light';
-import { FX, addArea, addBuff, addShot, buildWall, dropBuff, dryUp, emit, fxDice, fxHearts, fxRing, fxSparkle, fxSplash, gap, hasBuff, heroDef, isUp, landing, reach, runtimeOf, sees, skillHit, t10 } from './core';
+import { FX, addArea, addBuff, addShot, buff, buildWall, dropBuff, dryUp, emit, fxDice, fxHearts, fxRing, fxSparkle, fxSplash, gap, hasBuff, heroDef, isUp, landing, moduleOf, reach, runtimeOf, sees, skillHit, t10 } from './core';
+import { LOOK, type CastAim, type LineOptions, type SlotIndex } from './helden/types';
 import { SLOTS, abilityValue, knightSpots, type AbilityDef } from './heroes';
 import { BOT_TUNE } from './tuning';
 import type { ArenaState, Hero, Leap, Unit } from './types';
 
 /* Wirkung der Fähigkeiten. `castAbility` prüft Rang, Abklingzeit, Puste und Reichweite selbst. */
 
-export interface CastAim {
-  x?: number;
-  z?: number;
-  id?: number;
-}
+export type { CastAim } from './helden/types';
 
 export const LEAP_SECONDS = 0.38;
-const LOOK = { schnee: 0, wasser: 1, karte: 2, wuerfel: 3, herz: 4 } as const;
 
 /** Warum eine Fähigkeit gerade nicht geht (`null` = geht). */
-export function castProblem(h: Hero, slot: number): 'rang' | 'nass' | 'wirr' | 'zeit' | 'puste' | null {
+export function castProblem(h: Hero, slot: number, s?: ArenaState): 'rang' | 'nass' | 'wirr' | 'zeit' | 'puste' | 'ort' | null {
   const def = heroDef(h).abilities[SLOTS[slot]!];
   const rank = h.ranks[slot]!;
   if (rank <= 0) return 'rang';
@@ -24,6 +20,7 @@ export function castProblem(h: Hero, slot: number): 'rang' | 'nass' | 'wirr' | '
   if (hasBuff(h, 'wirr') || h.leap) return 'wirr';
   if (h.cds[slot]! > 0) return 'zeit';
   if (h.puste < def.cost[rank - 1]!) return 'puste';
+  if (s && moduleOf(h)?.blocked?.(s, h, slot)) return 'ort';
   return null;
 }
 
@@ -63,7 +60,7 @@ function roll(s: ArenaState): number {
 }
 
 /** Bester Freund für Herzkarte und Rochade: der nasseste in Reichweite. */
-function pickFriend(s: ArenaState, h: Hero, range: number, id: number | undefined): Hero | null {
+export function pickFriend(s: ArenaState, h: Hero, range: number, id: number | undefined): Hero | null {
   const ok = (f: Hero): boolean => f !== h && f.team === h.team && isUp(f) && !f.leap && gap(f, h) <= range + 0.5;
   const wish = s.heroes.find((f) => f.id === id);
   if (wish && ok(wish)) return wish;
@@ -89,19 +86,21 @@ export function knightLeap(s: ArenaState, h: Hero, gx: number, gz: number, slot:
   startLeap(h, landing(s, best[0], best[1]), slot, rank, left, gx, gz);
 }
 
-function startLeap(h: Hero, to: readonly [number, number], slot: Leap['slot'], rank: number, left: number, gx: number, gz: number): void {
-  h.leap = { fx: h.x, fz: h.z, tx: to[0], tz: to[1], t: 0, d: slot === 1 ? 0.2 : LEAP_SECONDS, slot, rank, left, gx, gz };
+export function startLeap(h: Hero, to: readonly [number, number], slot: Leap['slot'], rank: number, left: number, gx: number, gz: number, seconds = slot === 1 ? 0.2 : LEAP_SECONDS): void {
+  h.leap = { fx: h.x, fz: h.z, tx: to[0], tz: to[1], t: 0, d: seconds, slot, rank, left, gx, gz };
   h.yaw = yawOf(to[0] - h.x, to[1] - h.z);
 }
 
 const factor = (h: Hero): number => (h.by ? 1 : BOT_TUNE[h.bot].craft);
 /** Zahl der Fähigkeit mit Geschick; Nässe und Trocknen tragen das Handicap der Bots. */
 export function power(h: Hero, slot: number, key: string, rank = h.ranks[slot]!): number {
-  return abilityValue(heroDef(h).abilities[SLOTS[slot]!], key, rank, h.s.craft) * (key === 'langsam' || key === 'flott' ? 0.01 : key === 'zeit' || key === 'wirr' ? 1 : factor(h));
+  return abilityValue(heroDef(h).abilities[SLOTS[slot]!], key, rank, h.s.craft) * (key === 'langsam' || key === 'flott' || key === 'takt' || key === 'blind' ? 0.01 : key === 'zeit' || key === 'wirr' ? 1 : factor(h));
 }
 
 /** Landung nach einem Sprung: Platscher, Schwung und gegebenenfalls der nächste Sprung. */
 export function land(s: ArenaState, h: Hero, leap: Leap): void {
+  const own = moduleOf(h);
+  if (own) return own.land?.(s, h, leap);
   if (leap.slot === 1) return;
   const slot = leap.slot;
   const def = heroDef(h).abilities[SLOTS[slot]!];
@@ -113,7 +112,7 @@ export function land(s: ArenaState, h: Hero, leap: Leap): void {
 }
 
 export function castAbility(s: ArenaState, h: Hero, slot: number, aim: CastAim): boolean {
-  if (s.over || castProblem(h, slot)) return false;
+  if (s.over || castProblem(h, slot, s)) return false;
   const def = heroDef(h).abilities[SLOTS[slot]!];
   const rank = h.ranks[slot]!;
   const P = (key: string): number => power(h, slot, key, rank);
@@ -139,6 +138,14 @@ export function castAbility(s: ArenaState, h: Hero, slot: number, aim: CastAim):
     x = h.x + dx * def.range;
     z = h.z + dz * def.range;
   }
+  // Geblendet zielt man daneben.
+  if (def.aim !== 'selbst' && def.aim !== 'freund' && hasBuff(h, 'geblendet')) {
+    const turn = (nextRandom(s) < 0.5 ? -1 : 1) * buff(h, 'geblendet') * 0.7;
+    const [rx, rz] = [x - h.x, z - h.z];
+    [x, z] = [h.x + rx * Math.cos(turn) - rz * Math.sin(turn), h.z + rx * Math.sin(turn) + rz * Math.cos(turn)];
+    const l = Math.hypot(rx, rz) || 1;
+    [dx, dz] = [(x - h.x) / l, (z - h.z) / l];
+  }
   x = Math.max(-35.5, Math.min(35.5, x));
   z = Math.max(-35.5, Math.min(35.5, z));
 
@@ -149,25 +156,31 @@ export function castAbility(s: ArenaState, h: Hero, slot: number, aim: CastAim):
   h.pause = Math.max(h.pause, 0.18);
   if (def.aim !== 'selbst') h.yaw = yawOf(dx, dz);
   const id = heroDef(h).id;
+  const own = moduleOf(h);
   const key = `${id}-${def.slot}`;
-  if (key !== 'joker-e') {
+  dropBuff(h, 'pose');
+  if (key !== 'joker-e' && !own?.quiet?.includes(slot as SlotIndex)) {
     dropBuff(h, 'tarnung');
     h.reveal = 1;
   }
-  emit(s, h.team, [[h.x, h.z]], [FX.cast, h.id, slot, t10(x), t10(z)]);
+  // Heimliche Fähigkeiten erfährt nur das eigene Team.
+  emit(s, h.team, own?.secret?.includes(slot as SlotIndex) ? [] : [[h.x, h.z]], [FX.cast, h.id, slot, t10(x), t10(z)]);
 
   /** Wirft etwas geradeaus, dem man ausweichen kann. */
-  const line = (look: number, speed: number, amt: number, over: { pierce?: boolean; push?: number; slow?: number; slowT?: number; yaw?: number; fan?: number; r?: number; size?: number }): void => {
+  const line = (look: number, speed: number, amt: number, over: LineOptions & { fan?: number } = {}) => {
     const yaw = yawOf(dx, dz) + (over.yaw ?? 0);
     const vx = Math.sin(yaw);
     const vz = Math.cos(yaw);
-    const shot = addShot(s, { team: h.team, by: h.id, look, x: h.x, z: h.z, dx: vx, dz: vz, speed, left: def.range, r: over.r ?? def.size / 2, amt, pierce: over.pierce ?? false, fan: over.fan ?? 0, eff: { push: over.push, slow: over.slow, slowT: over.slowT } });
-    const ex = h.x + vx * def.range;
-    const ez = h.z + vz * def.range;
-    if (look === LOOK.wasser) emit(s, h.team, [[h.x, h.z], [(h.x + ex) / 2, (h.z + ez) / 2], [ex, ez]], [FX.wave, 0, t10(h.x), t10(h.z), t10(ex), t10(ez), t10(def.size), Math.round((def.range / speed) * 10)]);
-    else emit(s, h.team, [[h.x, h.z], [(h.x + ex) / 2, (h.z + ez) / 2], [ex, ez]], [FX.throw, look, t10(h.x), t10(h.z), t10(ex), t10(ez), Math.round((def.range / speed) * 100), h.team, over.size ?? 14, shot.id]);
+    const shot = addShot(s, { team: h.team, by: h.id, look, x: h.x, z: h.z, dx: vx, dz: vz, speed, left: over.left ?? def.range, r: over.r ?? def.size / 2, amt, pierce: over.pierce ?? false, fan: over.fan ?? 0, eff: { push: over.push, slow: over.slow, slowT: over.slowT } });
+    const far = over.left ?? def.range;
+    const ex = h.x + vx * far;
+    const ez = h.z + vz * far;
+    if (look === LOOK.wasser) emit(s, h.team, [[h.x, h.z], [(h.x + ex) / 2, (h.z + ez) / 2], [ex, ez]], [FX.wave, 0, t10(h.x), t10(h.z), t10(ex), t10(ez), t10(def.size), Math.round((far / speed) * 10)]);
+    else emit(s, h.team, [[h.x, h.z], [(h.x + ex) / 2, (h.z + ez) / 2], [ex, ez]], [FX.throw, look, t10(h.x), t10(h.z), t10(ex), t10(ez), Math.round((far / speed) * 100), h.team, over.size ?? 14, shot.id]);
+    return shot;
   };
 
+  if (own) own.cast({ s, h, slot: slot as SlotIndex, rank, def, aim, x, z, dx, dz, P, line });
   switch (key) {
     case 'roessel-q':
       knightLeap(s, h, x, z, 0, rank, 0);
@@ -309,6 +322,7 @@ export function castAbility(s: ArenaState, h: Hero, slot: number, aim: CastAim):
     default:
       break;
   }
+  for (const m of s.heroes) if (m.team === h.team && m.wet <= 0) moduleOf(m)?.teamCast?.(s, m, h, slot);
   return true;
 }
 

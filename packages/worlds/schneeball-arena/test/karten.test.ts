@@ -162,6 +162,8 @@ describe('Die große Kugel', () => {
   it('übersteht die Übergabe der Raumleitung', () => {
     const s = arenaGame.create({ minutes: 5, bots: 'schwer', map: 'kugel' }, [], 'übergabe');
     run(s, 100);
+    // Ist die Kugel gerade angekommen, warten wir auf die nächste.
+    for (let i = 0; i < 120 && !s.ball; i += 1) run(s, 1);
     expect(s.ball).toBeTruthy();
     const saved = JSON.parse(JSON.stringify(arenaGame.save(s))) as unknown;
     expect(JSON.stringify(saved).length).toBeLessThan(7000);

@@ -51,10 +51,12 @@ const NOTIFY_MS = 140;
 const PEEK_MS = 1300;
 const STICK_MS = 210;
 const DUCK = HERO_IDS.indexOf('ente');
+const BELL = HERO_IDS.indexOf('klara');
 
 const AREA_COLOR: Readonly<Record<ArenaAreaView['kind'], string>> = {
   platscher: '#4fbdf0', konfetti: '#c77bff', wuerfel: '#59c08f', stampfer: '#9fb4d6', mischen: '#a06be0',
   teppich: '#ff9a62', herzregen: '#ff7fa3', spur: '#aee4fb', rutsche: '#8fdcff', festung: '#f2c14e',
+  laterne: '#ffd76a', ausruf: '#ffd76a', banane: '#f7dc4a', ofentuer: '#ff9a3c', mehlsack: '#f4ead2', mutschel: '#e0a24c', mutscheltag: '#e0a24c', schneewirbel: '#cfe8ff',
 };
 
 /** Warum eine Fähigkeit gerade nicht geht, in Worten; leer, wenn sie geht. */
@@ -308,6 +310,7 @@ export class ArenaSession {
     else if (cue.kind === 'dice') this.sound('wuerfeln', 0.55 * loud(cue.x, cue.z), 300);
     else {
       const hero = this.frame?.heroes.find((h) => h[0] === cue.actor);
+      if (hero?.[1] === BELL) this.sound('ansage-glocke', 0.35 * loud(cue.x, cue.z), 900);
       if (hero?.[1] === DUCK && cue.slot === 3) this.sound('tier-ente', 0.6 * loud(cue.x, cue.z), 900);
       if (cue.actor === this.own?.id) {
         this.sound('stein-setzen', 0.3, 120);
@@ -622,6 +625,12 @@ export class ArenaSession {
         marks.push({ id: key, kind: 'strip', x: a.x, z: a.z, tx: a.x2, tz: a.z2, width: a.r * 2, color });
         return;
       }
+      // Mutschel und Laterne liegen als Ding am Boden.
+      if (a.kind === 'mutschel') {
+        marks.push({ id: key, kind: 'pickup', x: a.x, z: a.z, look: 'keks' });
+        return;
+      }
+      if (a.kind === 'laterne') marks.push({ id: `${key}l`, kind: 'pickup', x: a.x, z: a.z, look: 'stern' });
       marks.push({ id: key, kind: 'zone', x: a.x, z: a.z, r: a.r, color: a.warn && a.team !== f.team ? '#ff6b5e' : color });
       // Ankündigung: Der innere Kreis füllt sich, bis es platscht.
       if (a.warn && span > 0) marks.push({ id: `${key}i`, kind: 'zone', x: a.x, z: a.z, r: Math.max(0.25, a.r * Math.min(1, 1 - Math.max(0, a.left - gone) / span)), color });

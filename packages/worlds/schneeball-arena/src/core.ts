@@ -1,6 +1,8 @@
-import { FlowCache, NeighborGrid, canSee, createVision, isBlockedAt, nearestFree, setBlocked, updateVision, type Seer, type StratMap } from '@brett-und-blatt/strategie/light';
+import { FlowCache, NeighborGrid, canSee, createVision, isBlockedAt, nearestFree, nextRandom, setBlocked, updateVision, type Seer, type StratMap } from '@brett-und-blatt/strategie/light';
 import { HOME_RADIUS, freshMap, spawnOf, type ArenaLayout } from './arena';
 import { mapOf } from './maps';
+import { HERO_MODULES } from './helden';
+import type { HeroModule } from './helden/types';
 import { HEROES, HERO_IDS, LEVEL_XP, MAX_LEVEL, type HeroDef } from './heroes';
 import { ITEMS } from './items';
 import { BOT_TUNE, TUNE } from './tuning';
@@ -49,11 +51,16 @@ export function refreshVision(s: ArenaState, rt: Runtime): void {
     for (const f of s.snowmen) if (f.team === team && f.dry > 0) seers.push({ x: f.x, z: f.z, sight: 10 });
     const [hx, hz] = spawnOf(team);
     seers.push({ x: hx, z: hz, sight: 13 });
+    for (const a of s.areas) if (a.kind === 'laterne' && a.team === team) seers.push({ x: a.x, z: a.z, sight: a.r + 2 });
     updateVision(rt.map, rt.vision[team - 1]!, seers);
+    // „Hört, ihr Leut“: kurz ist der ganze Platz zu sehen.
+    if (s.areas.some((a) => a.kind === 'ausruf' && a.team === team)) rt.vision[team - 1]!.fill(2);
   }
 }
 
 const cellOf = (x: number, z: number): number => Math.max(0, Math.min(71, Math.floor(z + 36))) * 72 + Math.max(0, Math.min(71, Math.floor(x + 36)));
+/** Steht der Punkt im Licht einer Laterne dieses Teams? */
+export const inLantern = (s: ArenaState, team: number, x: number, z: number): boolean => s.areas.some((a) => a.kind === 'laterne' && a.team === team && Math.hypot(a.x - x, a.z - z) <= a.r);
 export const inBrush = (layout: ArenaLayout, x: number, z: number): boolean => layout.brush[cellOf(x, z)] === 1;
 
 export function buff(u: Unit, k: BuffKind): number {
@@ -84,7 +91,14 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
         vis |= team;
         continue;
       }
+      // Im Laternenlicht hilft kein Versteck und keine Verkleidung.
+      if (inLantern(s, team, u.x, u.z)) {
+        vis |= team;
+        continue;
+      }
       if (!canSee(rt.map, rt.vision[team - 1]!, u.x, u.z)) continue;
+      // Wer sich als Schneemann ausgibt, ist für die anderen keine Figur (die Ansicht zeigt die Attrappe).
+      if (hasBuff(u, 'pose')) continue;
       if (closer > 0) {
         let found = false;
         const c2 = closer * closer;
@@ -104,6 +118,10 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
 export const sees = (team: number, u: Unit): boolean => (u.vis & team) !== 0;
 
 export const heroDef = (h: Hero): HeroDef => HEROES[HERO_IDS[h.hero]!];
+/** Datei der Figur (nur Figuren unter `helden/`). */
+export const moduleOf = (h: Hero): HeroModule | undefined => (HERO_MODULES as Partial<Record<string, HeroModule>>)[HERO_IDS[h.hero]!];
+/** Anteil, um den Bremsen und Schieben schwächer wirken. */
+const resistOf = (u: Unit): number => (u.sort === 'held' ? (moduleOf(u as Hero)?.resist?.(u as Hero) ?? 0) : 0);
 
 export function heroStats(h: Hero): HeroStats & { max: number; guard: number } {
   const b = heroDef(h).base;
@@ -140,15 +158,16 @@ export function heroStats(h: Hero): HeroStats & { max: number; guard: number } {
     out.cookies += st.cookies ?? 0;
     rate += st.rate ?? 0;
   }
-  out.every /= 1 + rate / 100;
+  moduleOf(h)?.stats?.(h, out);
+  out.every /= (1 + rate / 100) * (1 + buff(h, 'takt'));
   if (hasBuff(h, 'laune')) {
     out.arm *= 1.12;
     out.craft += 10;
   }
   if (!h.by) out.arm *= BOT_TUNE[h.bot].arm;
-  let v = out.speed * (1 + buff(h, 'flott')) * (1 + buff(h, 'punsch')) * (1 - buff(h, 'langsam'));
+  let v = out.speed * (1 + buff(h, 'flott')) * (1 + buff(h, 'punsch')) * (1 - buff(h, 'langsam') * (1 - resistOf(h)));
   if (hasBuff(h, 'wirr')) v *= 0.6;
-  if (hasBuff(h, 'festung')) v = 0;
+  if (hasBuff(h, 'festung') || hasBuff(h, 'schreck')) v = 0;
   out.speed = v;
   return out;
 }
@@ -266,6 +285,7 @@ export function soak(s: ArenaState, t: Unit, amount: number, src: Unit | null, s
     if (HERO_IDS[h.hero] === 'bruno' && h.dry < h.max * 0.4) amt *= 0.75;
     if (s.areas.some((a) => a.kind === 'festung' && a.team === h.team && Math.hypot(a.x - h.x, a.z - h.z) <= a.r)) amt *= 0.5;
     h.hurtAt = s.time;
+    dropBuff(h, 'pose');
     if (hero) {
       h.hurtBy[hero.slot % 3] = s.time;
       hero.naughty = s.time;
@@ -378,7 +398,8 @@ export function shove(s: ArenaState, t: Unit, dx: number, dz: number, meters: nu
   if (t.sort === 'held' && (hasBuff(t, 'festung') || (t as Hero).leap)) return;
   const { map } = runtimeOf(s);
   const l = Math.hypot(dx, dz) || 1;
-  for (let d = 0; d < meters; d += 0.25) {
+  const far = meters * (1 - resistOf(t));
+  for (let d = 0; d < far; d += 0.25) {
     const nx = t.x + (dx / l) * 0.25;
     const nz = t.z + (dz / l) * 0.25;
     if (isBlockedAt(map, nx, nz)) return;
@@ -413,6 +434,13 @@ export function addArea(s: ArenaState, area: Omit<Area, 'id' | 'x2' | 'z2' | 'am
 /** Schneeball aus freier Hand: fliegt dem Ziel hinterher. */
 export function throwBall(s: ArenaState, u: Unit, t: Unit, amt: number, speed: number, look: number, size: number, splash = 0): void {
   const d = Math.max(0.3, gap(u, t));
+  // Geblendet wirft man manchmal weit daneben.
+  if (hasBuff(u, 'geblendet') && nextRandom(s) < buff(u, 'geblendet')) {
+    const a = nextRandom(s) * Math.PI * 2;
+    const [wx, wz] = [t.x + Math.sin(a) * 2.2, t.z + Math.cos(a) * 2.2];
+    emit(s, u.team, [[u.x, u.z], [wx, wz]], [FX.throw, look, t10(u.x), t10(u.z), t10(wx), t10(wz), Math.round((d / speed) * 100), u.team, size]);
+    return;
+  }
   const shot = addShot(s, { team: u.team, by: u.id, look, x: u.x, z: u.z, dx: 0, dz: 0, speed, left: 30, r: 0.3, amt, home: t.id, skill: false, splash });
   shot.fan = 0;
   emit(s, u.team, [[u.x, u.z], [t.x, t.z]], [FX.throw, look, t10(u.x), t10(u.z), t10(t.x), t10(t.z), Math.round((d / speed) * 100), u.team, size]);

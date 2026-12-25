@@ -10,6 +10,8 @@ import type { AntFigureId, AntStructureId } from './ants';
 
 /** Gezeichnete Figuren (`figures.ts`): aus Grundkörpern im Code gebaut, je Teil eine Farbe oder die Teamfarbe. */
 export type FigureId =
+  // Schneeball-Arena, weitere Figuren (je eine Datei in `heroes/`)
+  | 'lotte' | 'kalle' | 'klara' | 'balduin' | 'nele' | 'poldi'
   // Farbenland
   | 'bauer' | 'laeufer' | 'bube' | 'springer' | 'turmwagen' | 'dame'
   // Schneeball-Arena

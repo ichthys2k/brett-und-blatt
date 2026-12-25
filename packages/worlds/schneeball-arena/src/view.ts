@@ -3,7 +3,7 @@ import type { ActorKind, AimShape, StageFx } from '@brett-und-blatt/strategie/st
 import { MARKTPLATZ, type MapSpec } from './maps';
 import { FX, FX_COLORS, NEWS, SPLASH_LOOKS, THROW_LOOKS, WAVE_LOOKS } from './core';
 import { HEROES, HERO_IDS, SLOTS, knightSpots, type AbilityDef } from './heroes';
-import { ARENA_KINDS, AREA_KINDS } from './types';
+import { ARENA_KINDS, AREA_KINDS, WARN_AREAS } from './types';
 
 /* Übersetzung des Rahmens für die Ansicht: Figuren, Ereignisse, Flächen, Zielhilfen und Meldungen. Reine Funktionen. */
 
@@ -13,7 +13,7 @@ export const ARENA_ACTOR_KINDS: readonly ActorKind[] = ARENA_KINDS.map((k) => ({
   radius: k.radius,
   height: k.height,
   bar: k.bar,
-  look: k.id === 'schneemann' || k.id === 'teamfahne' || k.id === 'bude' || k.id === 'lager' ? { structure: k.id } : { figure: k.id === 'schlitten' ? 'baeuerchen' : k.id },
+  look: k.id === 'attrappe' ? { structure: 'schneemann' } : k.id === 'schneemann' || k.id === 'teamfahne' || k.id === 'bude' || k.id === 'lager' ? { structure: k.id } : { figure: k.id === 'schlitten' ? 'baeuerchen' : k.id },
 }));
 
 /** Was die Bühne selbst nicht zeichnet, aber Ansicht und Klang brauchen. */
@@ -71,6 +71,9 @@ export function readFx(row: readonly number[]): ArenaEffect {
     case FX.cast:
       out.cue = { kind: 'cast', actor: p[0] ?? 0, slot: p[1] ?? 0, x: m(p[2]), z: m(p[3]) };
       break;
+    case FX.float:
+      out.stage.push({ kind: 'float', x: m(p[0]), z: m(p[1]), text: 'Kling!', color: '#ffe27a' });
+      break;
     case FX.stop:
       out.cue = { kind: 'stop', shot: p[0] ?? 0, x: m(p[1]), z: m(p[2]) };
       break;
@@ -102,7 +105,7 @@ export interface ArenaAreaView {
 }
 export function readArea(row: readonly number[]): ArenaAreaView {
   const kind = AREA_KINDS[row[0]!] ?? 'platscher';
-  return { kind, x: m(row[1]), z: m(row[2]), r: m(row[3]), left: m(row[4]), team: row[5] === 2 ? 2 : 1, x2: row.length > 6 ? m(row[6]) : null, z2: row.length > 7 ? m(row[7]) : null, warn: row[0]! < 5 };
+  return { kind, x: m(row[1]), z: m(row[2]), r: m(row[3]), left: m(row[4]), team: row[5] === 2 ? 2 : 1, x2: row.length > 6 ? m(row[6]) : null, z2: row.length > 7 ? m(row[7]) : null, warn: WARN_AREAS.includes(kind) };
 }
 
 /** Meldung in Worten; `null`, wenn sie dieses Team nicht als Text braucht. `heroes` = `ArenaFrame.heroes`. */
