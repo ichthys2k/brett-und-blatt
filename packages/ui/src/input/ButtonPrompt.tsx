@@ -68,6 +68,8 @@ export function ButtonPrompt({ items: itemsProp, className = '', onDismiss }: Bu
   if (ctx?.settings.prompts === false) return null;
   if (inputSource !== 'gamepad' && connectedGamepads === 0) return null;
   if (inputSource !== 'gamepad') return null;
+  // Ein Bildschirm kann mit einer leeren Liste die Leiste ganz abmelden (3D-Welt ohne offenes Fenster).
+  if (items.length === 0) return null;
 
   return (
     <div className={`bub-prompt-bar ${className}`} role="region" aria-label="Controller-Tastenhinweise">

@@ -243,6 +243,22 @@ describe('Aufgeben', () => {
     expect(state.picks[0]).toBeNull();
   });
 
+  it('verfällt eine Wahl in der Nacht, bestätigen alle Lebenden neu, nicht nur die Wölfe', () => {
+    // Die Wölfe (0, 1) wählen Platz 7, alle anderen Platz 3; alle bis auf Platz 7 sind fertig.
+    let state = fixed();
+    for (const seat of [0, 1, 2, 3, 4, 5, 6]) {
+      const target = seat < 2 ? 7 : seat === 3 ? 4 : 3;
+      state = applyMove(state, seat, { type: 'confirm', target, finish: true }).state;
+    }
+    expect(currentPlayers(state)).toEqual([7]);
+    state = applyMove(state, 7, { type: 'leave' }).state;
+    expect(state.phase).toBe('night');
+    expect(currentPlayers(state)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    // Nur die Wölfe wählen neu, die anderen bestätigen bloß.
+    expect(legalMoves(state, 0).every((m) => m.type === 'tap')).toBe(true);
+    expect(legalMoves(state, 4)).toEqual([{ type: 'done' }]);
+  });
+
   it('wer den letzten Wolf gehen lässt, beendet die Partie', () => {
     let state = applyMove(fixed(), 0, { type: 'leave' }).state;
     expect(result(state)).toBeNull();

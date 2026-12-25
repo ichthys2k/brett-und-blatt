@@ -9,6 +9,18 @@ export { kraemerBot } from './bots';
 export { meta } from './meta';
 
 const options: OptionSpec[] = [
+  // Unsichtbar: Partien, die vorher begonnen wurden, lassen den Zug wie bisher beim ausgeschiedenen Platz (siehe `savedOptions`).
+  {
+    id: 'goneTurn',
+    label: 'Zug nach dem Ausscheiden',
+    hidden: true,
+    once: true,
+    choices: [
+      { value: 'skip', label: 'geht weiter' },
+      { value: 'keep', label: 'bleibt' },
+    ],
+    default: 'skip',
+  },
   {
     id: 'years',
     label: 'Spieldauer',
@@ -87,6 +99,7 @@ const options: OptionSpec[] = [
 export const gameModule: GameModule<MarketState, MarketMove, MarketView> = {
   info: meta,
   options,
+  savedOptions: { goneTurn: 'keep' },
   timePresets: {
     relaxed: { kind: 'none' },
     normal: { kind: 'perMove', moveMs: 30_000 },

@@ -90,6 +90,25 @@ describe('Wertung verlorener Spiele (SPL-4-3)', () => {
   });
 });
 
+describe('Verlorenes Spiel am Vierertisch', () => {
+  /** Platz 3 gibt und setzt aus; der Alleinspieler (Platz 0) verliert. */
+  const lostAtFour = (options: Record<string, string> = {}): SkatState => {
+    const flags = setup(4, options, 'vier');
+    return finish({ ...lastTrickState(40, true), playerCount: 4, dealerSeat: 3, activeSeats: [0, 1, 2], scores: { 0: 0, 1: 0, 2: 0, 3: 0 }, dealerShares: flags.dealerShares } as SkatState);
+  };
+
+  it('auch der aussetzende Geber bekommt 30 Punkte', () => {
+    const s = lostAtFour();
+    expect(s.history.at(-1)!.won).toBe(false);
+    expect([s.scores[1], s.scores[2], s.scores[3]]).toEqual([30, 30, 30]);
+  });
+
+  it('vorher begonnene Partien (ohne die verborgene Option) werten wie damals', () => {
+    const s = lostAtFour({ dealerShare: 'off' });
+    expect([s.scores[1], s.scores[2], s.scores[3]]).toEqual([30, 30, 0]);
+  });
+});
+
 describe('Aufgegebene Züge (SPL-4-4)', () => {
   it('concede und claimRest gibt es nicht mehr als Züge', () => {
     const s = lastTrickState(15, true);

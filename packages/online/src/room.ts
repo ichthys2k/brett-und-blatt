@@ -34,7 +34,7 @@ import {
   figureAlt,
 } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanPersonName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
-import { parseRoomCode } from './codes';
+import { logCode, parseRoomCode } from './codes';
 import { DORF_CAPACITY } from './dorf';
 import { CHAT_TEXT_KEEP_MS, checkChatText } from './chatFilter';
 import { CHAT_HISTORY_MAX, chatEventValid, chatTake, pushChatEntry, type ClassChatEntry } from './chatBlocks';
@@ -307,6 +307,48 @@ export function worldEventAllowed(
     return Array.isArray(list) && list.length > 0 && list.length <= WORLD_BAU_MAX_DELTAS && list.every(worldDeltaValid);
   }
   return worldDeltaValid(e.delta);
+}
+
+/** Felder, die Schnellsätze, Emotes und gerichtete soziale Ereignisse tragen dürfen; alles andere reist in öffentlichen Welten nicht mit. */
+const WORLD_SOCIAL_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  emote: ['type', 'id', 'by'],
+  phrase: ['type', 'id', 'by'],
+  hand: ['type', 'i', 'by'],
+  highfive: ['type', 'to', 'by'],
+  'highfive-ja': ['type', 'to', 'by'],
+  'group-invite': ['type', 'to', 'by'],
+  'group-ja': ['type', 'to', 'by'],
+  'group-leave': ['type', 'to', 'by'],
+  'group-room': ['type', 'to', 'by', 'code'],
+  group: ['type', 'to', 'by', 'color', 'symbol', 'members'],
+};
+
+/**
+ * Liest ein Welt-Ereignis genau einmal und gibt es in fester Schreibweise zurück (ohne Leerraum, ohne Umschreibungen,
+ * jeder Schlüssel einmal): Alles Weitere prüft und verteilt genau diesen Text, sodass Prüfung und Empfänger dasselbe lesen.
+ * `trim` (öffentliche Welten): Schnellsätze, Emotes und soziale Ereignisse behalten nur ihre festen Felder.
+ * `null`, wenn der Text kein JSON-Objekt ist.
+ */
+export function normalizeWorldEvent(payload: string, trim = false): string | null {
+  let wire: unknown;
+  try {
+    wire = JSON.parse(payload);
+  } catch {
+    return null;
+  }
+  if (!wire || typeof wire !== 'object' || Array.isArray(wire)) return null;
+  const msg = wire as Record<string, unknown>;
+  const ev = msg.p;
+  if (trim && msg.k === 'e' && ev && typeof ev === 'object' && !Array.isArray(ev)) {
+    const e = ev as Record<string, unknown>;
+    const fields = typeof e.type === 'string' && Object.hasOwn(WORLD_SOCIAL_FIELDS, e.type) ? WORLD_SOCIAL_FIELDS[e.type] : undefined;
+    if (fields) {
+      const kept: Record<string, unknown> = {};
+      for (const field of fields) if (Object.hasOwn(e, field)) kept[field] = e[field];
+      return JSON.stringify({ k: 'e', ...(Object.hasOwn(msg, 's') ? { s: msg.s } : {}), p: kept });
+    }
+  }
+  return JSON.stringify(msg);
 }
 
 /** Ein Block-Delta `[cx, cy, cz, idx, block]` oder mit Zustand `[…, meta]` (5 oder 6 Ganzzahlen, im Wertebereich). */
@@ -609,7 +651,13 @@ function figureTextsOf(view: unknown): { figureTexts?: Record<string, string> } 
   const walk = (value: unknown): void => {
     if (typeof value === 'string') {
       if (value.startsWith('figur:') && !(value in texts)) {
-        const alt = figureAlt(value);
+        // Der Text kann von Mitspielenden stammen: Eine Zeichnung, die sich nicht beschreiben lässt, bleibt ohne Text.
+        let alt: string | null | undefined;
+        try {
+          alt = figureAlt(value);
+        } catch {
+          alt = null;
+        }
         if (alt) texts[value] = alt;
       }
     } else if (value && typeof value === 'object') for (const entry of Object.values(value)) walk(entry);
@@ -758,6 +806,8 @@ export class Room {
   private reportedBy = new Set<string>();
   /** Wurde die gerade bearbeitete Nachricht abgewiesen, ohne etwas zu ändern? (SRV-B-02) */
   private rejected = false;
+  /** Läuft gerade ein abgesicherter Schritt der Partie (`gameStep`)? Dann meldet `broadcastGame` einen Fehler nach oben. */
+  private guarding = false;
   private focusBudgets = new WeakMap<Member, MessageBudget>();
 
   constructor(
@@ -913,6 +963,11 @@ export class Room {
     if (!this.lobby.isPublic) this.classTable = true;
   }
 
+  /** Ist der Raum eine Tischrunde einer Klassenstadt? Nur solche Räume nimmt die Klassenstadt an ihren Tischen an. */
+  isClassTable(): boolean {
+    return this.classTable;
+  }
+
   /** Spiel an einem Tisch der Klasse, damit die Klassenstadt ihn zeigen kann; für alle anderen Räume `null`. */
   classTableGame(): string | null {
     return this.classTable ? (this.lobby.gameId ?? null) : null;
@@ -931,6 +986,11 @@ export class Room {
   /** Raum, in dem sich Fremde begegnen (Taverne, Dorf): gewählte Namen, keine Leitungsrechte, Melden. */
   private get strangers(): boolean {
     return this.tavern || this.dorf;
+  }
+
+  /** Räume, in denen getrennte Mitglieder ohne Platz nach kurzer Zeit gehen: unter Fremden und in öffentlichen Welten. */
+  private get dropsAbsent(): boolean {
+    return this.strangers || (this.worldRoom && this.lobby.isPublic);
   }
 
   /** Klassenchat nur in geschlossenen Welt-Räumen mit Raumcode: nicht öffentlich, nicht Taverne, Dorf oder Tisch-Raum (#1865). */
@@ -1152,6 +1212,19 @@ export class Room {
   }
 
   receive(connectionId: string, raw: string): void {
+    try {
+      this.receiveUnsafe(connectionId, raw);
+    } catch (error) {
+      // Letztes Netz: Keine Nachricht darf den Raum mit einer Ausnahme verlassen. Gespeichert wird dann nichts.
+      this.noteError('Nachricht', error);
+      this.rejected = false;
+      this.guarding = false;
+      this.muted = false;
+      this.error(connectionId, 'notAllowed', 'Das hat nicht geklappt.');
+    }
+  }
+
+  private receiveUnsafe(connectionId: string, raw: string): void {
     if (!this.connections.has(connectionId)) return;
     const isDisplay = this.displays.has(connectionId);
     // Lebenszeichen eines Tisch-Bildschirms halten den Raum nicht am Leben: Er läuft nach 24 h ohne Spielende ab.
@@ -1260,7 +1333,8 @@ export class Room {
     const now = this.deps.now();
     this.expireKnocks(now);
     this.sendItemsGone(this.worldItems.expire(now));
-    this.game?.session.tick();
+    // Ein Zeitablauf, der nicht ausführbar ist, käme mit jedem Wecker wieder: Die Partie endet dann, der Raum bleibt.
+    this.orAbandon('Wecker', () => this.game?.session.tick());
     this.settleTakeBack();
     if (this.after && now >= this.after.deadline) this.settleAfter(true);
     this.applyWorldMode(this.worldMode && settleWorldMode(this.worldMode, this.worldPresent(), now, worldModePause(this.lobby.isPublic)));
@@ -1269,7 +1343,7 @@ export class Room {
       this.deps.changed?.();
       return;
     }
-    if (this.strangers) {
+    if (this.dropsAbsent) {
       for (const member of [...this.members.values()]) {
         if (this.removableAbsent(member) && now - member.disconnectedAt! >= STRANGERS_AWAY_MS) this.removeMember(member);
       }
@@ -1306,7 +1380,12 @@ export class Room {
     const expires = this.expiresAt();
     // Abgelaufen, aber noch jemand verbunden: Der Raum bleibt, später erneut nachsehen.
     const times: number[] = [expires > now ? expires : now + HOST_HANDOVER_MS];
-    const deadline = this.game?.session.nextDeadline();
+    let deadline: number | null | undefined;
+    try {
+      deadline = this.game?.session.nextDeadline();
+    } catch (error) {
+      this.noteError('Frist', error);
+    }
     if (deadline != null) times.push(deadline);
     for (const k of this.knocks.values()) times.push(k.at + KNOCK_TTL_MS);
     const itemExpiry = this.worldItems.nextExpiry();
@@ -1327,7 +1406,7 @@ export class Room {
     const corr = this.isCorrespondence();
     for (const member of this.members.values()) {
       if (member.disconnectedAt === null) continue;
-      if (this.strangers && this.removableAbsent(member)) times.push(member.disconnectedAt + STRANGERS_AWAY_MS);
+      if (this.dropsAbsent && this.removableAbsent(member)) times.push(member.disconnectedAt + STRANGERS_AWAY_MS);
       if (!corr && !member.awayByDisconnect && this.phase === 'playing' && this.seatOf(member.id) !== null) {
         times.push(member.disconnectedAt + AWAY_AFTER_DISCONNECT_MS);
       }
@@ -1625,6 +1704,9 @@ export class Room {
       this.deps.send(connectionId, { type: 'kicked' });
       return this.deps.close(connectionId);
     }
+    // Eine Verbindung gehört zu höchstens einem Mitglied: Wer schon angemeldet ist, meldet sich hier nur mit derselben Kennung erneut an.
+    const previous = this.connections.get(connectionId);
+    if (previous && this.members.get(previous)?.token !== message.token) return this.error(connectionId, 'notAllowed', 'Diese Verbindung ist schon angemeldet.');
     const name = cleanPersonName(message.name);
     if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
     // Klassendorf (D5 #1906): geschlossen, kommt niemand Neues herein.
@@ -1636,7 +1718,6 @@ export class Room {
     // Anklopfen (#1120): Neue in privaten Räumen warten auf die Raumleitung; Bekannte kommen direkt wieder herein.
     if (message.knock && !this.tokens.has(message.token) && this.mustKnock()) return this.addKnock(connectionId, message, name);
 
-    const previous = this.connections.get(connectionId);
     if (previous) this.members.get(previous)?.connections.delete(connectionId);
 
     let member = this.members.get(this.tokens.get(message.token) ?? '');
@@ -1708,7 +1789,7 @@ export class Room {
     const seat = this.seatOf(member.id);
     if (member.awayByDisconnect && seat !== null) {
       member.awayByDisconnect = false;
-      this.game?.session.returnSeat(seat);
+      this.orAbandon('Rückkehr', () => this.game?.session.returnSeat(seat));
     }
     this.broadcastRoom();
     if (this.game) this.sendGame(connectionId, []);
@@ -1730,7 +1811,8 @@ export class Room {
         if (taken?.kind === 'human' && taken.memberId !== null) return deny();
       }
       if (message.type === 'setSeatCount' && this.lobby.seats.slice(message.count).some((s) => s.kind === 'human' && s.memberId !== null && s.memberId !== member.id)) return deny();
-      if (message.type === 'toLobby' && this.phase === 'playing' && (this.game?.seatMembers ?? []).some((id) => id !== null && id !== member.id)) return deny();
+      // Eine laufende Partie anderer wird weder beendet noch durch einen Neustart ersetzt.
+      if ((message.type === 'toLobby' || message.type === 'start') && this.phase === 'playing' && (this.game?.seatMembers ?? []).some((id) => id !== null && id !== member.id)) return deny();
       if (message.type === 'reportMember') {
         const target = this.members.get(message.member);
         if (!target || target.id === member.id) return deny();
@@ -2187,7 +2269,9 @@ export class Room {
           this.reject(connectionId, 'staleMove', 'Der Spielstand hat sich inzwischen geändert.');
           return this.sendGame(connectionId, []);
         }
-        if (!session.submit(seat, message.move)) {
+        const done = this.gameStep('Zug', () => session.submit(seat, message.move));
+        if (!done) return this.reject(connectionId, 'illegalMove', 'Dieser Zug ist nicht möglich.');
+        if (!done.value) {
           // Mit älterer Version angenommen, aber jetzt nicht mehr möglich: Jemand anderes war schneller
           // (z. B. bei Ligretto auf denselben Stapel) – das ist kein Fehler des Spielers.
           if (message.version !== this.gameVersion()) return this.reject(connectionId, 'tooLate', 'Zu spät – jemand war schneller.');
@@ -2200,19 +2284,21 @@ export class Room {
         const session = this.game?.session;
         if (!isHost || this.strangers || this.lobby.isPublic || this.match || this.phase !== 'playing' || !session) return deny();
         // Pause und Weiter melden sich selbst, die Leitungszüge wie jeder Zug.
-        if (!session.lead(message.command)) return deny();
+        if (!this.gameStep('Leitung', () => session.lead(message.command))?.value) return deny();
         return;
       }
       case 'resign': {
         const seat = this.seatOf(member.id);
         if (seat === null || this.phase !== 'playing') return deny();
-        return this.game?.session.resign(seat);
+        if (!this.gameStep('Aufgeben', () => this.game?.session.resign(seat))) return deny();
+        return;
       }
       case 'returnSeat': {
         const seat = this.seatOf(member.id);
         if (seat === null || this.phase !== 'playing') return deny();
         member.awayByDisconnect = false;
-        return this.game?.session.returnSeat(seat);
+        if (!this.gameStep('Rückkehr', () => this.game?.session.returnSeat(seat))) return deny();
+        return;
       }
       case 'react':
       case 'say': {
@@ -2366,7 +2452,17 @@ export class Room {
       seed: this.deps.randomSeed(),
       time: timePresetsOf(module, this.lobby.options)[this.lobby.time],
     };
-    const session = new LocalSession(module, config, this.sessionDeps());
+    let session: LocalSession;
+    try {
+      session = new LocalSession(module, config, this.sessionDeps());
+    } catch (error) {
+      // Der Aufbau ist mit diesen Einstellungen nicht möglich: zurück in die Lobby, statt mit einer halben Partie stehen zu bleiben.
+      this.noteError('Aufbau', error);
+      this.tally = null;
+      this.phase = 'lobby';
+      this.broadcastRoom();
+      return this.error(connectionId, 'notAllowed', 'Das Spiel ließ sich mit diesen Einstellungen nicht starten.');
+    }
     // Die Versionen zählen über Partien hinweg weiter, damit kein alter Zug in eine neue Partie rutscht.
     const versionOffset = this.lastVersion + 1;
     this.rounds++;
@@ -3195,17 +3291,133 @@ export class Room {
     for (const [connection, memberId] of this.connections) if (memberId || this.displays.has(connection)) this.deps.send(connection, message);
   }
 
+  /**
+   * Schickt allen ihre Sicht. Erst werden alle Nachrichten gebaut, dann gesendet: Lässt sich eine Sicht nicht bauen, geht
+   * keine halbe Runde hinaus. In einem abgesicherten Schritt (`gameStep`) wird der Schritt dann zurückgenommen, sonst endet
+   * die Partie und der Raum steht wieder in der Lobby.
+   */
   private broadcastGame(events: GameEvent[]): void {
-    for (const connection of this.connections.keys()) this.sendGame(connection, events);
+    if (!this.game) return;
+    const out: [string, GameMessage][] = [];
+    try {
+      for (const connection of this.connections.keys()) {
+        const message = this.gameMessageFor(connection, events);
+        if (message) out.push([connection, message]);
+      }
+    } catch (error) {
+      if (this.guarding) throw error;
+      return this.abandonGame('Sicht', error);
+    }
+    for (const [connection, message] of out) this.deps.send(connection, message);
   }
 
   private sendGame(connectionId: string, events: GameEvent[]): void {
     if (!this.game) return;
+    let message: GameMessage | null;
+    try {
+      message = this.gameMessageFor(connectionId, events);
+    } catch (error) {
+      if (this.guarding) throw error;
+      return this.abandonGame('Sicht', error);
+    }
+    if (message) this.deps.send(connectionId, message);
+  }
+
+  private gameMessageFor(connectionId: string, events: GameEvent[]): GameMessage | null {
     // Ein Tisch-Bildschirm sieht wie ein Zuschauer nur, was alle sehen.
-    if (this.displays.has(connectionId)) return this.deps.send(connectionId, this.gameMessage(null, events, this.protocols.get(connectionId)));
+    if (this.displays.has(connectionId)) return this.gameMessage(null, events, this.protocols.get(connectionId));
     const member = this.memberOf(connectionId);
-    if (!member) return;
-    this.deps.send(connectionId, this.gameMessage(this.seatOf(member.id), events, this.protocols.get(connectionId), member.id === this.hostId));
+    if (!member) return null;
+    return this.gameMessage(this.seatOf(member.id), events, this.protocols.get(connectionId), member.id === this.hostId);
+  }
+
+  /** Vermerkt einen Fehler aus dem Regelwerk: nur Raum, Spiel, Stelle und Art des Fehlers, nie Inhalte der Nachricht. */
+  private noteError(what: string, error: unknown): void {
+    const kind = error instanceof Error ? `${error.name}: ${error.message.slice(0, 120)}` : 'Fehler';
+    console.error(`Raum ${logCode(this.code)}, Spiel ${this.game?.module.info.id ?? this.lobby.gameId ?? '-'}, ${what}: ${kind}`);
+  }
+
+  /**
+   * Die Partie lässt sich nicht fortsetzen (eine Sicht oder ein fälliger Schritt wirft): Sie endet, der Raum steht wieder
+   * in der Lobby und bleibt benutzbar.
+   */
+  private abandonGame(what: string, error: unknown): void {
+    this.noteError(what, error);
+    if (!this.game) return;
+    this.endGame();
+    this.seatQueued();
+    this.broadcastRoom();
+    this.deps.changed?.();
+  }
+
+  /** Führt einen Schritt aus, der sich nicht zurücknehmen lässt; wirft er, endet die Partie (`abandonGame`). */
+  private orAbandon(what: string, run: () => void): void {
+    try {
+      run();
+    } catch (error) {
+      this.abandonGame(what, error);
+    }
+  }
+
+  /**
+   * Führt einen Schritt an der laufenden Partie aus (Zug, Leitungszug, Aufgeben). Wirft das Regelwerk dabei – beim Zug selbst,
+   * bei einem Systemzug danach oder beim Bauen einer Sicht –, gilt der Schritt als nicht geschehen: Die Partie steht danach
+   * wieder so da wie vorher. Gibt dann `null` zurück.
+   */
+  private gameStep<T>(what: string, run: () => T): { value: T } | null {
+    const game = this.game;
+    if (!game) return null;
+    const session = game.session;
+    const before = {
+      session: session.snapshot(),
+      sessionVersion: session.version,
+      version: this.gameVersion(),
+      phase: this.phase,
+      after: this.after,
+      seatMoved: game.seatMoved ? [...game.seatMoved] : undefined,
+      takeBack: game.takeBack ? structuredClone(game.takeBack) : undefined,
+      series: this.match?.series ? structuredClone(this.match.series) : undefined,
+    };
+    const outer = this.guarding;
+    this.guarding = true;
+    try {
+      return { value: run() };
+    } catch (error) {
+      this.noteError(what, error);
+      this.guarding = false;
+      this.muted = false;
+      // Die Partie wurde inzwischen ersetzt oder beendet: nichts zurückzunehmen.
+      if (this.game !== game || game.session !== session) return null;
+      // Nichts geschehen (die Regeln haben den Zug gar nicht erst angewandt): Der Stand gilt weiter.
+      if (session.version === before.sessionVersion && session.log.length === before.session.log.length) return null;
+      try {
+        const restored = LocalSession.restore(game.module, before.session, this.sessionDeps(), { resumeClocks: true });
+        if (before.takeBack?.pending) restored.pause();
+        game.unsubscribe();
+        session.dispose();
+        game.session = restored;
+        // Über allem, was vom verworfenen Stand schon hinausgegangen sein kann.
+        game.versionOffset = before.version + 2 - restored.version;
+        if (before.seatMoved) game.seatMoved = before.seatMoved;
+        if (before.takeBack) game.takeBack = before.takeBack;
+        if (this.match?.series && before.series) this.match.series = before.series;
+        this.phase = before.phase;
+        if (this.after !== before.after) {
+          this.after = before.after;
+          this.broadcastAfter();
+        }
+        this.turnSeen = restored.currentSeats();
+        game.unsubscribe = restored.subscribe((change) => this.onSessionChange(change));
+        this.broadcastRoom();
+        this.broadcastGame([]);
+        this.deps.changed?.();
+      } catch (again) {
+        this.abandonGame('Wiederaufbau', again);
+      }
+      return null;
+    } finally {
+      this.guarding = outer;
+    }
   }
 
   /** Was ein Platz von der Partie erfährt: nur seine Sicht, seine Züge und gefilterte Ereignisse. */
@@ -3478,6 +3690,13 @@ export class Room {
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
     if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    if (message.type === 'worldEvent') {
+      // Genau einmal lesen: Geprüft und verteilt wird danach derselbe, fest geschriebene Text.
+      const payload = normalizeWorldEvent(message.payload, this.publicWorld);
+      if (payload === null) {
+        if (this.deps.worldChecks !== false) return;
+      } else if (payload !== message.payload) message = { ...message, payload };
+    }
     if (message.type === 'worldEvent' && this.worldRoom && this.answerWorldChunks(connectionId, member, message.payload, now)) return;
     const limits = this.worldLimits.get(member.id) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
     this.worldLimits.set(member.id, limits);

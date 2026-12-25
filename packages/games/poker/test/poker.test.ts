@@ -230,6 +230,32 @@ describe('Poker – Platzwechsel nur für den eigenen Platz (SPL-2-1)', () => {
   });
 });
 
+describe('Poker – Aufstehen außer der Reihe', () => {
+  test('wer am Zug ist, bleibt am Zug, wenn ein anderer Platz aufsteht', () => {
+    const state = gameModule.setup(4, {}, 'platz');
+    const actor = state.actor!;
+    const other = (actor + 2) % 4;
+    const next = gameModule.applyMove(state, other, { type: 'leaveSeat', seat: other }).state;
+    expect(next.handNumber).toBe(state.handNumber);
+    expect(next.actor).toBe(actor);
+  });
+
+  test('vorher begonnene Partien (ohne die verborgene Option) geben das Zugrecht wie bisher weiter', () => {
+    const state = gameModule.setup(4, { ...gameModule.savedOptions }, 'platz');
+    const actor = state.actor!;
+    const other = (actor + 2) % 4;
+    const next = gameModule.applyMove(state, other, { type: 'leaveSeat', seat: other }).state;
+    expect(next.actor).toBe((other + 1) % 4);
+  });
+
+  test('steht der Platz am Zug auf, ist der nächste dran', () => {
+    const state = gameModule.setup(4, {}, 'platz');
+    const actor = state.actor!;
+    const next = gameModule.applyMove(state, actor, { type: 'leaveSeat', seat: actor }).state;
+    expect(next.actor).toBe((actor + 1) % 4);
+  });
+});
+
 describe('Poker – Sound-Effekte & Ereignisse', () => {
   test('ordnet allen Poker-Ereignissen eigene, gültige Katalog-Klänge zu', () => {
     const map = gameUi.sounds!;

@@ -169,6 +169,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames }: BoardProps<Grafs
             <span>
               🏆 Sieger: <strong style={{ color: PLAYER_COLORS[view.winner] }}>{PLAYER_NAMES[view.winner] ?? `Spieler ${view.winner + 1}`}</strong>
             </span>
+          ) : view.market.length === 0 ? (
+            <span>Unentschieden</span>
           ) : (
             <span>
               Am Zug:{' '}

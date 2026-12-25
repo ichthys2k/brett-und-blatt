@@ -82,21 +82,38 @@ function setElements(text: string, requireBraces: boolean): string[] | null {
     .map((p) => p.replace(/^[A-Za-z]\d?\s*=\s*/, ''));
 }
 
-/** Zugeordnet, wenn sich jedes Element von `want` einem eigenen Element von `got` zuordnen lässt (Reihenfolge egal). */
+/** So viele Elemente vergleicht die Prüfung einer Lösungsmenge höchstens; längere Mengen gelten als nicht zugeordnet. */
+const SET_MAX = 60;
+
+/**
+ * Zugeordnet, wenn sich jedes Element von `want` einem eigenen Element von `got` zuordnen lässt (Reihenfolge egal). Jedes Paar wird
+ * höchstens einmal verglichen; die Zuordnung sucht Schritt für Schritt einen freien Partner (erweiternde Wege), statt alle
+ * Reihenfolgen zu probieren.
+ */
 function matchesAll(got: string[], want: string[], ok: (g: string, w: string) => boolean): boolean {
-  if (got.length !== want.length) return false;
-  const used = new Array<boolean>(got.length).fill(false);
-  const place = (w: number): boolean => {
-    if (w === want.length) return true;
+  if (got.length !== want.length || want.length > SET_MAX) return false;
+  const fits = new Map<number, boolean>();
+  const fit = (g: number, w: number): boolean => {
+    const key = w * got.length + g;
+    let known = fits.get(key);
+    if (known === undefined) fits.set(key, (known = ok(got[g]!, want[w]!)));
+    return known;
+  };
+  /** Zu jedem Element von `got` das zugeordnete von `want` (−1: frei). */
+  const partner = new Array<number>(got.length).fill(-1);
+  const place = (w: number, seen: boolean[]): boolean => {
     for (let g = 0; g < got.length; g++) {
-      if (used[g] || !ok(got[g]!, want[w]!)) continue;
-      used[g] = true;
-      if (place(w + 1)) return true;
-      used[g] = false;
+      if (seen[g] || !fit(g, w)) continue;
+      seen[g] = true;
+      if (partner[g] === -1 || place(partner[g]!, seen)) {
+        partner[g] = w;
+        return true;
+      }
     }
     return false;
   };
-  return place(0);
+  for (let w = 0; w < want.length; w++) if (!place(w, new Array<boolean>(got.length).fill(false))) return false;
+  return true;
 }
 
 const isValueText = (s: string): boolean => parseRational(s) !== null || (ROOT.test(s) && parseSurdAnswer(s) !== null) || looksLikeTerm(s);
@@ -118,6 +135,16 @@ function tupleParts(text: string): string[] | null {
  * `textLevel` ist die Stufe der Partie oder die strenge Regel der Karte (`genau`, `akzente`), die allein entscheidet.
  */
 export function checkTypedAnswer(input: string, correctText: string, strict = false, tolerance?: string, textLevel?: TextTolerance | TypingRule, rivals?: readonly string[]): boolean {
+  // Getippter Text kommt ungeprüft an (auch auf dem Server): Was sich nicht auswerten lässt, ist falsch – die Prüfung wirft nie.
+  try {
+    // Zusammengesetzte Zeichen angleichen: „ä“ als ein Zeichen und als „a“ mit Trema (manche Tastaturen, Einfügen) sind dieselbe Antwort.
+    return checkTyped(input.normalize('NFC'), correctText.normalize('NFC'), strict, tolerance, textLevel, rivals?.map((r) => r.normalize('NFC')));
+  } catch {
+    return false;
+  }
+}
+
+function checkTyped(input: string, correctText: string, strict: boolean, tolerance: string | undefined, textLevel: TextTolerance | TypingRule | undefined, rivals: readonly string[] | undefined): boolean {
   // Werkzeug „satz“ (#2006): Seine Abgabe trägt eine Prüfsumme des ganzen Antwortsatzes; Kommas und Endungen zählen genau.
   const sentence = sentenceCodeMatches(input, correctText);
   if (sentence !== null) return sentence;

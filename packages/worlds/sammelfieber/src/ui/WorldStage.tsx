@@ -31,6 +31,7 @@ import {
   useEventFeed,
   useHudKeys,
   useHudPad,
+  modalOpen,
   useInputDevice,
   PeopleBand,
   ResultCard,
@@ -69,7 +70,7 @@ import {
   type SelectionState,
 } from '@brett-und-blatt/hud/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
-import type { SoundName } from '@brett-und-blatt/ui';
+import { useInputIntent, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   MeshHostTransport,
@@ -931,7 +932,10 @@ export function SammelStage({
   botsRef.current = bots;
   if (stateKeyRef.current !== stateKey) {
     stateKeyRef.current = stateKey;
+    const before = stateRef.current;
     stateRef.current = createSammelState(1, optionsNow(simulatedBots()), seed);
+    // Gäste behalten Teams und Besetzung, bis der Host neu verteilt: Seine Meldung kommt oft schon vor diesem Neuaufbau an.
+    if (online && !transportRef.current?.isHost) stateRef.current = withTeams({ ...stateRef.current, crew: before.crew }, before.teams, roomState?.you ?? 'p0');
     loopRef.current = createFixedLoop();
     ghostsRef.current.clear();
   }
@@ -1587,6 +1591,12 @@ export function SammelWorldView({
 
   const remainingMs = Math.max(0, ROUND_DURATION_MS - hud.elapsedMs);
   const done = hud.phase === 'done';
+  // Startkarte am Controller: A ist „Los!“ (vor dem Wächter der Welten); Spielart und Insel stehen im Weltmenü.
+  useInputIntent((intent, source) => {
+    if (intent !== 'confirm' || source !== 'gamepad' || !hud.waiting || done || !canRestart || modalOpen()) return false;
+    apiRef.current?.start();
+    return true;
+  }, 25);
 
   // --- HUD (H5 #1808): Statusleisten, Ereignisband, Minikarte, Auswahl, Befehlskarte, Modus und Reaktionen ---
   const device = useInputDevice();
@@ -2099,7 +2109,7 @@ export function SammelWorldView({
                     )}
                     {canRestart ? (
                       <button type="button" className="bub-game-button bub-game-button-primary" data-action="start-card" onClick={() => apiRef.current?.start()}>
-                        Los!
+                        {device === 'gamepad' ? 'Los! (A)' : 'Los!'}
                       </button>
                     ) : (
                       <span className="hud-result-note">Warte auf den Start …</span>

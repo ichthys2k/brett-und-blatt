@@ -78,6 +78,13 @@ Seit #322 erlaubt der echte Spieleserver nur noch die echten Seiten: `https://sp
 
 Eine weitere Webseite kommt nur durch einen Eintrag in `ALLOWED_ORIGINS` dazu, also per PR und „deploy“.
 
+## Veröffentlichung und Nachtlauf
+
+- **Termine 2, 8 und 16 Uhr (Europe/Berlin):** `.github/workflows/veroeffentlichen-termin.yml` läuft halbstündlich und startet „Prüfungen“ mit `veroeffentlichen` und `voll`, wenn seit der letzten erfolgreichen Pages-Veröffentlichung ein Termin verstrichen ist und `main` sich seither geändert hat (`scripts/veroeffentlichen-faellig.mjs`). GitHub startet geplante Läufe teils Stunden zu spät; die Veröffentlichung folgt dann beim nächsten Lauf. Läuft schon eine, wartet der Termin; nach drei Fehlschlägen für denselben Stand erst wieder zum nächsten Termin.
+- **Sofort:** Actions → „Prüfungen“ → „Run workflow“ auf `main` mit Haken `veroeffentlichen`.
+- **Ablauf im Server-Job:** Vorleser-Dateien, `wrangler deploy`, Probeaufruf der Startseite (`GAME_SERVER`). Scheitert einer, bleiben Web-App und VR-App auf dem alten Stand.
+- **Roter Nachtlauf:** Die CI legt das Issue „Technik: Nächtlicher Prüflauf ist rot“ an (`fehler`, `status: Idee`) bzw. kommentiert das offene. Nach der Behebung schließen.
+
 ## Öffentliche Lernpakete-Bibliothek (#1144)
 
 Einreichungen prüfen unter `#/betreiber` → „Öffentliche Bibliothek“ → „Einreichungen laden“ (braucht `OPERATOR_KEY`). Vor der Freigabe ansehen: keine Namen oder Fotos von Menschen, keine fremden Bilder oder Lehrbuchtexte. Abgelehnte und entfernte Dateien werden gelöscht. Meldungen kommen über die Kontaktadresse im Impressum.

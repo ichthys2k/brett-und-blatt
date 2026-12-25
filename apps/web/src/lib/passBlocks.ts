@@ -29,6 +29,8 @@ import { mergeHof, sameHof, sanitizeHof, type HofState } from '@brett-und-blatt/
 import { loadHof, saveHof } from './hofStore';
 import { loadHomeNotes, mergeHomeNoteLists, sameHomeNoteLists, sanitizeHomeNoteList, saveHomeNotes } from './homeNotes';
 import type { HomeNote } from './mailboxCore';
+import { mergeStoryFacts, sameStoryFacts, sanitizeStoryFacts, type StoryFacts } from '@brett-und-blatt/quests';
+import { loadStory, saveStory } from './questStory';
 import { mergeQuestStatesForSync, sameQuestState, sanitizeQuestState, type QuestState } from '@brett-und-blatt/quests';
 import { loadQuests, saveQuests } from './questStore';
 import { loadLessons, mergeSyncedLessons, receiveLessons, sameLessons, syncedLessons } from './lessonPlanStore';
@@ -335,6 +337,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeQuestState,
     merge: (remote, local) => mergeQuestStatesForSync(sanitizeQuestState(remote), sanitizeQuestState(local)),
     same: (a, b) => sameQuestState(sanitizeQuestState(a), sanitizeQuestState(b)),
+  });
+  // Geschichten (#2452): eigener Block statt eines Felds in `quests`, damit ältere Fassungen nichts davon abschneiden. Fakten wachsen nur.
+  registerPassBlock<StoryFacts>({
+    name: 'geschichten',
+    read: () => loadStory(),
+    write: (state) => saveStory(state, false),
+    sanitize: sanitizeStoryFacts,
+    merge: (remote, local) => mergeStoryFacts(sanitizeStoryFacts(remote), sanitizeStoryFacts(local)),
+    same: (a, b) => sameStoryFacts(sanitizeStoryFacts(a), sanitizeStoryFacts(b)),
   });
   // Arbeitsblätter (#2247): je Blatt gilt der jüngere Stand, Löschmarken wandern mit; bei Platzmangel reisen die zuletzt bearbeiteten.
   registerPassBlock<Worksheet[]>({

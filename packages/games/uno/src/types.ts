@@ -105,6 +105,11 @@ export interface UnoOptions {
   mercyLimit: number;
   /** Mathe-Karten: Zahlenkarten (0–9) zeigen Rechenterme & Brüche statt der Ziffer. */
   mathLabels?: 'off' | 'on';
+  /**
+   * Sind nach Ausscheiden nur noch zwei im Spiel, wirkt der Richtungswechsel wie zu zweit als Aussetzen (verborgene Option
+   * `twoLeft`). Fehlt in Partien, die vorher begonnen wurden.
+   */
+  twoLeft?: 'skip';
 }
 
 export interface UnoState {

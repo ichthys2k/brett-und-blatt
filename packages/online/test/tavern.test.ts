@@ -49,6 +49,23 @@ function setup() {
 }
 
 describe('Öffentliche Taverne (T9)', () => {
+  it('eine Verbindung meldet höchstens ein Mitglied an; ein zweites Anmelden mit anderer Kennung wird abgelehnt', () => {
+    const t = setup();
+    const a = t.client('a');
+    a.hello();
+    for (let i = 0; i < TAVERN_CAPACITY + 2; i++) a.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-weitere-${i}-0123456789abcdef`, name: `Name ${i}`, avatar: '🦊' });
+    expect(a.errors().length).toBe(TAVERN_CAPACITY + 2);
+    expect(a.room().members).toHaveLength(1);
+    expect(t.room.presentCount()).toBe(1);
+    // Dieselbe Kennung darf sich erneut anmelden (neuer Name nach dem Bearbeiten des Profils).
+    a.hello();
+    expect(a.errors().length).toBe(TAVERN_CAPACITY + 2);
+    // Die übrigen Plätze bleiben für andere frei.
+    for (let i = 1; i < TAVERN_CAPACITY; i++) t.client(`p${i}`).hello();
+    expect(t.room.presentCount()).toBe(TAVERN_CAPACITY);
+    expect(t.closed.size).toBe(0);
+  });
+
   it('reservierte Codes: vier gleiche Emojis, Nummern 1 …, zufällige Codes meiden sie', () => {
     expect(TAVERN_CODES[0]).toBe(ROOM_EMOJIS[0]!.repeat(4));
     expect(tavernNumber(TAVERN_CODES[2]!)).toBe(3);

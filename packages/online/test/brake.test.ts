@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAKE_DAY_MS, BRAKE_GLOBAL_RULES, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeRule, type BrakeState } from '../src/brake';
+import { BRAKE_DAY_MS, BRAKE_GLOBAL_FLOOR, BRAKE_GLOBAL_RULES, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeGlobalApplies, brakeHourCount, brakeWait, senderKey, type BrakeRule, type BrakeState } from '../src/brake';
 
 function countTimes(n: number, at: (i: number) => number, start: BrakeState | null = null): BrakeState | null {
   let state = start;
@@ -76,6 +76,28 @@ describe('Gemeinsame Bremse (#321)', () => {
     const rule = BRAKE_RULES.ice;
     expect(brakeWait(countTimes(rule.perMinute - 1, () => 1000), rule, 1000)).toBe(0);
     expect(brakeWait(countTimes(rule.perMinute, () => 1000), rule, 1000)).toBeGreaterThan(0);
+  });
+
+  it('Welt-Kisten und Schlösser haben eigene Grenzen: eine Klasse kommt durch, Masse nicht', () => {
+    expect(BRAKE_RULES.worldBox.perHour).toBeLessThan(BRAKE_RULES.upload.perHour / 10);
+    expect(BRAKE_RULES.worldBox.perMinute).toBeGreaterThanOrEqual(40);
+    expect(BRAKE_GLOBAL_RULES.worldBox).toBeDefined();
+    // 40 Klassenausweise auf einmal, danach jedes Kind ein eigenes Schloss.
+    expect(BRAKE_RULES.lock.perMinute).toBeGreaterThanOrEqual(80);
+    expect(BRAKE_RULES.lock.perHour).toBeLessThanOrEqual(500);
+    expect(BRAKE_GLOBAL_RULES.lock).toBeDefined();
+  });
+
+  it('unter dem Sockel gilt die Grenze für alle zusammen nicht', () => {
+    expect(brakeHourCount(null, 0)).toBe(0);
+    const some = countTimes(BRAKE_GLOBAL_FLOOR, () => 1000);
+    expect(brakeHourCount(some, 2000)).toBe(BRAKE_GLOBAL_FLOOR);
+    // Nach einer Stunde beginnt die Zählung neu.
+    expect(brakeHourCount(some, 1000 + BRAKE_HOUR_MS)).toBe(0);
+    expect(brakeGlobalApplies(BRAKE_GLOBAL_FLOOR)).toBe(false);
+    expect(brakeGlobalApplies(BRAKE_GLOBAL_FLOOR + 1)).toBe(true);
+    // Der Sockel ist klein gegen jede Gesamtgrenze: Viele Absender zusammen bleiben gebremst.
+    for (const rule of Object.values(BRAKE_GLOBAL_RULES)) expect(rule!.perHour).toBeGreaterThanOrEqual(BRAKE_GLOBAL_FLOOR * 50);
   });
 
   it('bremst anonymes Anlegen von Speicher, große Pakete knapper (SRV-A-5)', () => {

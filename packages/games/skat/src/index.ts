@@ -74,7 +74,10 @@ export const gameModule: GameModule<SkatState, SkatMove> = {
       ],
       default: 'false',
     },
+    // Unsichtbar: Partien, die vorher begonnen wurden, werten verlorene Spiele am Vierertisch wie damals (siehe `savedOptions`).
+    { id: 'dealerShare', label: 'Punkte für den Geber', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },
   ],
+  savedOptions: { dealerShare: 'off' },
   timePresets: {
     relaxed: { kind: 'none' },
     normal: { kind: 'perMove', moveMs: 20_000 },

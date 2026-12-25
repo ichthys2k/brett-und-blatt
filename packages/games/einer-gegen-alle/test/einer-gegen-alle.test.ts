@@ -170,6 +170,17 @@ describe('einer-gegen-alle: Sicht und Ergebnis', () => {
     expect(gameModule.playerView(s, 1).classDist).not.toBeNull();
   });
 
+  it('gibt die Erklärung zur Frage erst mit der Auflösung in die Sicht', () => {
+    let s = start();
+    s = { ...s, questions: s.questions.map((q) => (q ? { ...q, info: 'Erklärung zur Lösung' } : q)) };
+    for (const seat of [0, 1, 'spectator'] as const) expect(gameModule.playerView(s, seat).questions[0]!.info).toBe('');
+    s = classAnswers(s, [true, false, true]);
+    expect(s.phase).toBe('challenger');
+    for (const seat of [0, 1, 'spectator'] as const) expect(gameModule.playerView(s, seat).questions[0]!.info).toBe('');
+    s = answer(s, 0, true);
+    expect(gameModule.playerView(s, 1).questions[0]!.info).toBe('Erklärung zur Lösung');
+  });
+
   it('Herausforderer gegen Klasse: Sieg, Sieg, Unentschieden', () => {
     const finish = (classOk: boolean, challengerOk: boolean) => {
       let s = start(2, { count: '5' });
