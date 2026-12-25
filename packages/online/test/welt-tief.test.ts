@@ -19,7 +19,7 @@ function setup() {
   room.makeWorld();
   const join = (r: Room, id: string) => {
     r.connect(id);
-    r.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+    r.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: r.inviteKey ?? undefined }));
     r.receive(id, JSON.stringify({ type: 'world', on: true }));
   };
   const you = (id: string) => (inbox.get(id)!.find((m) => m.type === 'welcome') as Extract<ServerMessage, { type: 'welcome' }>).you;

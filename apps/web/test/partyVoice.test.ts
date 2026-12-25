@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { partyVoiceCovers, type PartyState } from '../src/lib/party';
+import { partyVoiceCovers, silentPartyRoom, type PartyState } from '../src/lib/party';
 
 const state = (joined: boolean, members: number): PartyState => ({
   code: 'ABCD',
@@ -22,5 +22,21 @@ describe('Party-Sprachchat ersetzt den Raum-Sprachchat', () => {
     expect(partyVoiceCovers(state(true, 3), room('WXYZ', 3))).toBe(false);
     expect(partyVoiceCovers(state(true, 3), room(undefined, 3))).toBe(false);
     expect(partyVoiceCovers(state(true, 3), room('ABCD', 4))).toBe(false);
+  });
+});
+
+describe('Stille Party vom Schwarzen Brett', () => {
+  const silent = (view: { silent?: true; room?: string | null }): PartyState => {
+    const base = state(false, 2);
+    return { ...base, view: { ...base.view!, ...view } };
+  };
+  it('bekommt am Tisch der Party keinen Sprachknopf', () => {
+    expect(silentPartyRoom(silent({ silent: true }), 'RAUM', 'ABCD')).toBe(true);
+    expect(silentPartyRoom(silent({ silent: true, room: 'RAUM' }), 'RAUM')).toBe(true);
+  });
+  it('andere Tische und Partys unter Freunden bleiben, wie sie sind', () => {
+    expect(silentPartyRoom(silent({ silent: true }), 'RAUM', 'WXYZ')).toBe(false);
+    expect(silentPartyRoom(silent({ silent: true }), 'RAUM')).toBe(false);
+    expect(silentPartyRoom(silent({ room: 'RAUM' }), 'RAUM', 'ABCD')).toBe(false);
   });
 });

@@ -9,6 +9,7 @@ import {
   AWAY_AFTER_DISCONNECT_MS,
   CLOCK_GRACE_MS,
   CORRESPONDENCE_ROOM_TTL_MS,
+  LONELY_TABLE_TTL_MS,
   COUNTDOWN_MS,
   DISPLAY_MEMBER,
   HOST_HANDOVER_MS,
@@ -200,7 +201,7 @@ function setup() {
     room.connect(connection);
     const c = {
       send: (message: ClientMessage | Record<string, unknown>) => room.receive(connection, JSON.stringify(message)),
-      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token, name, avatar: '🦊' }),
+      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token, name, avatar: '🦊', invite: room.inviteKey ?? undefined }),
       all: () => inbox.get(connection) ?? [],
       last: <T extends ServerMessage['type']>(type: T) => [...c.all()].reverse().find((m) => m.type === type) as Extract<ServerMessage, { type: T }> | undefined,
       game: () => c.last('game') as GameMessage,
@@ -556,6 +557,10 @@ describe('Raum und Lobby', () => {
     anna.hello();
     ben.hello();
     anna.send({ type: 'setGame', gameId: 'black-peter' });
+    // Am öffentlichen Tisch bleibt es beim mitgelieferten Kartenset.
+    anna.send({ type: 'setOption', id: 'pack', value: encodePairsOption({ name: 'X', rows: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ a: `${id}1`, b: `${id}2`, id })) }, () => 0) });
+    expect(anna.room().lobby.options.pack ?? '').toBe('');
+    anna.send({ type: 'setPublic', isPublic: false });
     const pack = encodePairsOption({ name: 'Hauptstädte', rows: [{ a: 'Frankreich', b: 'Paris', id: 'r1' }, { a: 'Italien', b: 'Rom', id: 'r2' }, { a: 'Spanien', b: 'Madrid', id: 'r3' }, { a: 'Polen', b: 'Warschau', id: 'r4' }, { a: 'Ungarn', b: 'Budapest', id: 'r5' }, { a: 'Irland', b: 'Dublin', id: 'r6' }] }, () => 0);
     anna.send({ type: 'setOption', id: 'pack', value: pack });
     expect(anna.room().lobby.options.pack).toBe(pack);
@@ -598,6 +603,9 @@ describe('Raum und Lobby', () => {
     anna.hello();
     ben.hello();
     anna.send({ type: 'setGame', gameId: 'lernspiel' });
+    anna.send({ type: 'setOption', id: 'lern', value: encodeLearnOption({ name: 'X', kind: 'pair', items: [{ kind: 'pair', id: 'n-1', a: 'A', b: 'B' }, { kind: 'pair', id: 'n-2', a: 'C', b: 'D' }] }) });
+    expect(anna.room().lobby.options.lern ?? '').toBe('');
+    anna.send({ type: 'setPublic', isPublic: false });
     const value = encodeLearnOption({ name: 'Hauptstädte', kind: 'pair', items: [{ kind: 'pair', id: 'n-1', a: 'Frankreich', b: 'GEHEIM-Paris' }, { kind: 'pair', id: 'n-2', a: 'Italien', b: 'GEHEIM-Rom' }] });
     anna.send({ type: 'setOption', id: 'lern', value });
     for (const c of [anna, ben]) {
@@ -1262,14 +1270,23 @@ describe('Offene Spiele (publicListing)', () => {
     expect(env.room.publicListing()?.custom).toBe(true);
   });
 
-  it('übernimmt cardCatalogChecksum ins publicListing, wenn Optionen ein Kartenset enthalten', () => {
+  it('eigene Kartensets gehen nur an private Tische und stehen in keiner Liste', () => {
     const env = setup();
     const anna = env.client('anna');
     anna.hello();
     anna.send({ type: 'setGame', gameId: 'tic-tac-toe' });
     anna.send({ type: 'setCustomCardCatalog', catalog: { checksum: 'a1b2c3d4', cards: [] } });
-    const listing = env.room.publicListing();
-    expect(listing?.cardCatalogChecksum).toBe('a1b2c3d4');
+    expect(anna.room().lobby.options.cardCatalogChecksum).toBeUndefined();
+    expect(env.room.publicListing()).not.toBeNull();
+    anna.send({ type: 'setPublic', isPublic: false });
+    anna.send({ type: 'setCustomCardCatalog', catalog: { checksum: 'a1b2c3d4', cards: [] } });
+    expect(anna.room().lobby.options.cardCatalogChecksum).toBe('a1b2c3d4');
+    anna.send({ type: 'setPublic', isPublic: true });
+    expect(anna.room().lobby.isPublic).toBe(false);
+    // Ohne das Set darf der Tisch wieder öffentlich werden.
+    anna.send({ type: 'setCustomCardCatalog', catalog: null });
+    anna.send({ type: 'setPublic', isPublic: true });
+    expect(anna.room().lobby.isPublic).toBe(true);
   });
 
   it('liefert null, sobald das Spiel gestartet wurde oder alle Plätze belegt sind', () => {
@@ -2110,12 +2127,13 @@ describe('Posen nur an Nahe in Welt-Räumen (#1670)', () => {
 
 describe('Bauprüfung in Welt-Räumen (#1671)', () => {
   const delta = (by: string, d: unknown = [0, 1, 0, 5, 3]) => JSON.stringify({ k: 'e', s: 1, p: { type: 'delta', by, delta: d } });
-  const setup2 = (worldChecks?: boolean) => {
+  const setup2 = (worldChecks?: boolean, isPublic = false) => {
     const env = setup();
     if (worldChecks !== undefined) env.deps.worldChecks = worldChecks;
     env.room.makeWorld();
     const [anna, ben] = ['anna', 'ben'].map((n) => env.client(n)) as [Client, Client];
     [anna, ben].forEach((c) => c.hello());
+    if (!isPublic) anna.send({ type: 'setPublic', isPublic: false });
     [anna, ben].forEach((c) => c.send({ type: 'world', on: true }));
     const id = (c: Client, n: string) => c.room().members.find((m) => m.name === n)!.id;
     const count = (c: Client) => c.all().filter((m) => m.type === 'worldEvent').length;
@@ -2180,6 +2198,7 @@ describe('Weltstand im Raum (#1672)', () => {
     env.room.makeWorld();
     const anna = env.client('anna');
     anna.hello();
+    anna.send({ type: 'setPublic', isPublic: false });
     anna.send({ type: 'world', on: true });
     const id = (c: Client, n: string) => c.room().members.find((m) => m.name === n)!.id;
     const events = (c: Client) => c.all().filter((m) => m.type === 'worldEvent') as { type: 'worldEvent'; from: string; payload: string }[];
@@ -2490,5 +2509,29 @@ describe('Geheime eigene Tafel („Der große Preis“, #2297)', () => {
     expect(JSON.stringify(lead.game())).toContain('Dackel');
     expect(JSON.stringify(child.all())).not.toContain('Dackel');
     modules.delete(grosserPreis.info.id);
+  });
+});
+
+describe('Verwaister Tisch', () => {
+  it('ohne zweite Person läuft er nach 24 Stunden ab, auch wenn die erste verbunden bleibt', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    anna.hello();
+    env.advance(LONELY_TABLE_TTL_MS - 1000);
+    anna.send({ type: 'ping' });
+    expect(env.room.abandoned()).toBe(false);
+    env.advance(1000);
+    expect(env.room.abandoned()).toBe(true);
+    expect(env.room.expiresAt()).toBeLessThanOrEqual(env.now);
+  });
+
+  it('wer dazukommt, hält den Tisch; die Frist überlebt das Speichern', () => {
+    const env = setup();
+    env.client('anna').hello();
+    env.advance(LONELY_TABLE_TTL_MS - 1000);
+    env.client('ben').hello();
+    env.advance(2000);
+    expect(env.room.abandoned()).toBe(false);
+    expect(env.room.snapshot().joinedLastAt).toBe(env.now - 2000);
   });
 });

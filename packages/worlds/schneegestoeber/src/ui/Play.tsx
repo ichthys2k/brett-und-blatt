@@ -8,6 +8,7 @@ import { KnsButton, KnsDialog, type SoundName } from '@brett-und-blatt/ui';
 import { WorldTouchControls, WorldVrButton, exitWorldVr, useVrLocomotionSettings, useWorldVrPresenting, useWorldVrSupported, type WorldVrStore } from '@brett-und-blatt/welt3d';
 import { vrArmLook, vrLocomotionToggles } from '@brett-und-blatt/welt3d/light';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 
 import type { ArenaBoardRow } from '../arena';
@@ -182,6 +183,7 @@ export function Play(p: PlayProps) {
 
   const vm = useVollbildMaus(p.shell, { fangErlaubt: true });
   const fullscreen = immersionMenuItems(vm, 'Blick mit der Maus');
+  const grafikMenue = useGrafikMenue();
 
   // Feste Hinweiszeilen mit Knopf, solange der Anlass besteht.
   const mates = view?.own.filter((f) => f.id !== store.me) ?? [];
@@ -234,7 +236,7 @@ export function Play(p: PlayProps) {
   if (!flying && !driving && me?.state === 'up' && (device === 'keyboard' || device === 'mouse' || device === 'gamepad')) legend.splice(2, 0, { action: null, key: 'X', verb: 'Hecht' });
 
   const sections: WorldMenuSection[] = [
-    { id: 'view', title: 'Ansicht', items: [...fullscreen, { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={p.vr} className="bub-game-button" onError={(m) => push(m, 'warning')} /> }, ...(vrReady ? vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, noView: true }) : []), { id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }, { id: 'map', label: 'Große Karte', onSelect: () => setMapOpen(true) }] },
+    { id: 'view', title: 'Ansicht', items: [...fullscreen, ...grafikMenue, { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={p.vr} className="bub-game-button" onError={(m) => push(m, 'warning')} /> }, ...(vrReady ? vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, noView: true }) : []), { id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }, { id: 'map', label: 'Große Karte', onSelect: () => setMapOpen(true) }] },
     { id: 'restart', items: p.isHost ? [{ id: 'restart', label: 'Neue Runde', onSelect: () => { setDismissed(false); p.onAgain(); }, attrs: { 'data-action': 'restart' } }, { id: 'lobby', label: 'Zur Aufstellung', onSelect: p.onLobby, attrs: { 'data-action': 'lobby' } }] : [] },
     { id: 'room', items: [...p.roomItems] },
     { id: 'world', items: [...p.menuExtra] },

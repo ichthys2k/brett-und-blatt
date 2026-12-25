@@ -10,8 +10,9 @@ import { encode } from 'uqr';
 /** Web-App, in der Handys dem Raum beitreten. */
 export const WEB_APP = 'https://spiele.lipponer.de/';
 
-export function joinLink(code: string, base = WEB_APP): string {
-  return `${base}#/raum/${encodeURIComponent(code)}`;
+/** `invite`: Einladungsschlüssel eines privaten Raums, damit niemand anklopfen muss, der den Code am Tisch scannt. */
+export function joinLink(code: string, invite?: string, base = WEB_APP): string {
+  return `${base}#/raum/${encodeURIComponent(code)}${invite ? `?einladung=${invite}` : ''}`;
 }
 
 /** Modul-Matrix des QR-Codes (true = dunkel) mit Ruhezone von zwei Modulen. */
@@ -20,9 +21,9 @@ export function qrMatrix(text: string, border = 2): boolean[][] {
   return data;
 }
 
-export function QrPlate({ code, position, rotation = [0, 0, 0], size = 0.2 }: { code: string; position: [number, number, number]; rotation?: [number, number, number]; size?: number }) {
+export function QrPlate({ code, invite, position, rotation = [0, 0, 0], size = 0.2 }: { code: string; invite?: string; position: [number, number, number]; rotation?: [number, number, number]; size?: number }) {
   const texture = useMemo(() => {
-    const matrix = qrMatrix(joinLink(code));
+    const matrix = qrMatrix(joinLink(code, invite));
     const px = 8;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = matrix.length * px;

@@ -355,10 +355,17 @@ interface Framing {
 
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
+  const framing = baseFraming(spec, camera);
+  // Wertige Bretter etwas näher heran, damit Maserung und Steine zu sehen sind.
+  if (spec.zones.some((z) => (z.kind === 'points' || z.kind === 'grid') && z.finish && !(z.kind === 'points' && z.shape === 'hex')) && !spec.zones.some((z) => z.kind === 'supply' && (z.style === 'bowl' || z.style === 'lid'))) return { ...framing, radius: framing.radius * 0.86, lookZ: (framing.lookZ ?? 0) + 0.02 };
+  return framing;
+}
+
+function baseFraming(spec: TableSpec, camera?: BackdropCamera): Framing {
   // Eigener Blick der Kulisse (#1498), z. B. Tabletop-Perspektive des Marktplatzes (#1482).
   if (camera && !camera.followGame) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
   if (camera) {
-    const own = framingFor(spec);
+    const own = baseFraming(spec);
     return { azimuth: 0, polar: Math.max(own.polar, camera.polar), radius: Math.max(own.radius, camera.radius), lookY: own.lookY, lookZ: own.lookZ ?? camera.lookZ };
   }
   // Kartenspiele: Hände rundum, etwas höher und weiter weg, damit alle Plätze im Bild sind.
@@ -541,7 +548,6 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const physicsActive = usePhysics3DActive();
   const [physicsFailed, setPhysicsFailed] = useState(false);
   const physicsOn = physicsActive && !physicsFailed;
-  const hasFigureModels = gameHasFigureModels(gameId);
   const figureSet: TableFigureSetId = useTable3DFigureSet(gameId);
   const hostValue = useMemo<TableHost>(
     () => ({ ...(physicsOn ? webHostPhysics : webHostStatic), figureSet, onImpact: playImpact }),
@@ -682,7 +688,8 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             </svg>
           </button>
         )}
-        {hasFigureModels && (
+        {/* Gedrechselte Steine kennen keinen zweiten Figurensatz. */}
+        {gameHasFigureModels(gameId) && !spec?.objects.some((o) => 'turned' in o && o.turned) && (
           <button
             type="button"
             className="bub-3d-tool bub-3d-figures"

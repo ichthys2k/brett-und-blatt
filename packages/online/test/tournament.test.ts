@@ -433,7 +433,8 @@ describe('Leitung', () => {
     }
     expect(t.phase).toBe('finished');
     expect(t.view(LEADER).podium).toEqual([]);
-    expect(t.expiresAt()).toBe(clock.now + TOURNAMENT_KEEP_MS);
+    // Niemand hat je gespielt: Die Woche zählt ab dem Start, nicht ab dem automatischen Ende.
+    expect(t.expiresAt()).toBeLessThan(clock.now);
   });
 
   it('Einmalcode: neues Gerät übernimmt, das alte ist draußen, der Code gilt nur einmal', () => {
@@ -598,5 +599,47 @@ describe('Vergessene Ausschreibungen (SRV-C-5)', () => {
     // Neue Aktivität bringt die Ausschreibung zurück.
     expect(t.join(token(9), 'Spieler9', '🦊')).toBeNull();
     expect(t.publicListing()).not.toBeNull();
+  });
+});
+
+describe('Verwaiste Turniere (7 Tage)', () => {
+  const WEEK = 7 * DAY_MS;
+
+  it('nie gespielt: eine Woche nach der letzten Handlung, auch mit beendetem Stand ohne Ergebnisse', () => {
+    const { t, clock } = setup(8);
+    expect(t.expiresAt()).toBe(clock.now + WEEK);
+    t.start(LEADER);
+    const started = clock.now;
+    expect(t.expiresAt()).toBe(started + WEEK);
+    // Fristabläufe treiben nichts voran.
+    for (let i = 0; i < 6 && t.phase === 'running'; i++) {
+      clock.now += 30 * DAY_MS;
+      t.tick();
+    }
+    expect(t.expiresAt()).toBe(started + WEEK);
+  });
+
+  it('gespielt und liegengeblieben: eine Woche nach der letzten Partie; beendet bleibt es 30 Tage', () => {
+    const { t, clock } = setup(8);
+    t.start(LEADER);
+    clock.now += 3 * DAY_MS;
+    play(t, t.view(LEADER).matches.find((m) => m.status === 'open')!, 0);
+    expect(t.expiresAt()).toBe(clock.now + WEEK);
+    for (let i = 0; i < 12 && t.phase === 'running'; i++) playAllOpen(t);
+    expect(t.phase).toBe('finished');
+    expect(t.expiresAt()).toBe(clock.now + TOURNAMENT_KEEP_MS);
+  });
+
+  it('längere Rundenfrist zählt statt der Woche', () => {
+    const { t, clock } = setup(8, 'world', { days: 14 });
+    expect(t.expiresAt()).toBe(clock.now + 14 * DAY_MS);
+  });
+
+  it('gespielter Stand von vor der Regel behält die 30 Tage', () => {
+    const { t, clock } = setup(8);
+    t.start(LEADER);
+    play(t, t.view(LEADER).matches.find((m) => m.status === 'open')!, 0);
+    delete t.snapshot().progressAt;
+    expect(t.expiresAt()).toBe(clock.now + TOURNAMENT_KEEP_MS);
   });
 });

@@ -56,8 +56,6 @@ export interface WorldInputManagerOptions {
   crouchKeys?: readonly string[];
   /** Fußleiste aktiv (Strategie-UI): W A S D und Q E gehören dem Tastenraster, bewegt wird nur mit den Pfeiltasten. */
   gridKeys?: boolean;
-  /** Tasten, die die Welt anders belegt und die hier nicht drehen (z. B. `KeyE` = Beutel im Klötzchenland, #2211). */
-  ignoreKeys?: readonly string[];
 }
 
 interface KeyboardEventLike {
@@ -190,7 +188,6 @@ export class WorldInputManager {
       ...(options.padContext !== undefined ? { padContext: options.padContext } : {}),
       ...(options.hechtKeys !== undefined ? { hechtKeys: options.hechtKeys } : {}),
       ...(options.crouchKeys !== undefined ? { crouchKeys: options.crouchKeys } : {}),
-      ...(options.ignoreKeys !== undefined ? { ignoreKeys: options.ignoreKeys } : {}),
     };
   }
 
@@ -206,7 +203,7 @@ export class WorldInputManager {
 
     const onKeyDown = (ev: unknown) => {
       const e = ev as KeyboardEventLike;
-      if (this.suspended || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey || this.options.ignoreKeys?.includes(e.code)) return;
+      if (this.suspended || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       this.keys.add(e.code);
       if (!e.repeat) {
         if (e.code === 'Space') this.keyQueued.jump = true;
@@ -470,7 +467,8 @@ export class WorldInputManager {
     const grid = this.options.gridKeys === true;
     const kbMoveX = (!grid && k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (!grid && k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
     const kbMoveZ = (!grid && k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (!grid && k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    const kbTurnYaw = grid ? 0 : (k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0);
+    // Umsehen ohne Maus mit Komma und Punkt wie im Welt-Editor; Q und E bleiben frei für Beutel und Handlungen.
+    const kbTurnYaw = grid ? 0 : (k.has('Comma') ? 1 : 0) - (k.has('Period') ? 1 : 0);
 
     let pad = this.suspended
       ? EMPTY_GAMEPAD_READING

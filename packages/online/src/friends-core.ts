@@ -3,7 +3,7 @@
  * zwischen Geräten), Zettel (was ein Freund über sich verrät) und wie die Anwesenheit angezeigt wird.
  * Verschlüsselung in `friends-crypto.ts`; Netz und Speicher je App (Web: `apps/web/src/lib/friends.ts`, VR: `apps/xr/src/vr-friends.ts`), Server in `packages/online/src/friends.ts`.
  */
-import { parseRoomCode } from './codes';
+import { isRoomInvite, parseRoomCode } from './codes';
 import { sanitizeRank, type RankStats } from './rank';
 
 /** Ein Freund auf diesem Pass. `side`: a = hat den Code gezeigt, b = hat ihn eingegeben (bestimmt die Fächer). */
@@ -97,6 +97,8 @@ export interface Invite {
   code: string;
   /** Spiel-id; den Namen schlägt das empfangende Gerät selbst nach. */
   game?: string;
+  /** Einladungsschlüssel des privaten Raums: damit kommt der Freund ohne Anklopfen herein. */
+  key?: string;
   /** Zeitpunkt der Einladung (Gerät). */
   at: number;
 }
@@ -133,7 +135,7 @@ export function sanitizeNote(value: unknown): Note | null {
   if (i && typeof i === 'object' && typeof i.code === 'string' && typeof i.at === 'number' && Number.isFinite(i.at)) {
     const code = parseRoomCode(i.code);
     const game = typeof i.game === 'string' && /^[a-z0-9-]{1,40}$/.test(i.game) ? i.game : undefined;
-    if (code) note.invite = { code, at: i.at, ...(game ? { game } : {}) };
+    if (code) note.invite = { code, at: i.at, ...(game ? { game } : {}), ...(isRoomInvite(i.key) ? { key: i.key } : {}) };
   }
   if (v.rank && typeof v.rank === 'object') {
     const rank = sanitizeRank(v.rank);

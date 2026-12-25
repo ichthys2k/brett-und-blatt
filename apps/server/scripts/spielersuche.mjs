@@ -46,6 +46,13 @@ function socket(url, token, name) {
   return c;
 }
 
+/** Nur Nachrichten nach diesem Absenden zählen (`next` sucht sonst auch in den alten). */
+function sendFresh(c, message, test) {
+  c.messages.length = 0;
+  c.send(message);
+  return c.next(test);
+}
+
 const wsBase = base.replace(/^http/, 'ws');
 const tokenA = 'anna-' + crypto.randomUUID().replaceAll('-', '') + 'xx';
 const tokenB = 'ben-' + crypto.randomUUID().replaceAll('-', '') + 'xx';
@@ -85,6 +92,13 @@ check(a.code === b.code && a.gameId === 'black-peter', `beide bestätigt: Raum $
 check(typeof a.party === 'string' && a.party === b.party, 'beide bekommen denselben Party-Code für „Zusammenbleiben?“');
 const partyExists = await (await fetch(`${base}/parties/${encodeURIComponent(a.party)}`, { headers: { Origin: origin } })).json();
 check(partyExists.exists === true, 'die angebotene Party gibt es');
+const matchedParty = socket(`${wsBase}/parties/${encodeURIComponent(a.party)}`, '', 'Anna in der Party vom Brett');
+await matchedParty.ready;
+await sendFresh(matchedParty, { type: 'hello', key: `anna-${crypto.randomUUID()}`, name: 'Anna' }, (m) => m.type === 'party' && m.silent === true);
+await sendFresh(matchedParty, { type: 'quiet', on: false }, (m) => m.type === 'error');
+await sendFresh(matchedParty, { type: 'voice', on: true }, (m) => m.type === 'error');
+check(true, 'die Party vom Brett bleibt ohne Sprache, auch für die Leitung');
+matchedParty.close();
 
 // Ben tritt zuerst ein, Anna danach: Anna wird trotzdem Raumleitung.
 const roomUrl = `${wsBase}/rooms/${encodeURIComponent(a.code)}`;
@@ -144,13 +158,14 @@ cara.close();
 const stays = await dora.next((m) => m.type === 'board' && m.notes.some((n) => n.room === openCode), 1500).catch(() => null);
 check(Boolean(stays), 'der Zettel bleibt hängen, auch wenn die Verfasserin die Brett-Verbindung schließt');
 
-// Zettel „Party sucht Mitglieder“: Eva leitet eine Party, hängt sie ans Brett; die Party geht in den Ruhemodus.
+// Zettel „Party sucht Mitglieder“: Eva leitet eine Party, hängt sie ans Brett; die Party bleibt danach ohne Sprache.
 const partyKey = (n) => `party-schluessel-${n}-${crypto.randomUUID().replaceAll('-', '')}`.slice(0, 40);
 const createdParty = await fetch(`${base}/parties`, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: '{}' });
 const { code: partyCode } = await createdParty.json();
 const eva = socket(`${wsBase}/parties/${encodeURIComponent(partyCode)}`, '', 'Eva in der Party');
 await eva.ready;
-eva.send({ type: 'hello', key: partyKey('eva'), name: 'Eva' });
+const evaKey = partyKey('eva');
+eva.send({ type: 'hello', key: evaKey, name: 'Eva' });
 await eva.next((m) => m.type === 'party');
 const tokenE = 'eva-' + crypto.randomUUID().replaceAll('-', '') + 'xx';
 const evaBoard = socket(`${wsBase}/brett`, tokenE, 'Eva am Brett');
@@ -159,19 +174,27 @@ await Promise.all([evaBoard.ready, gero.ready]);
 evaBoard.send({ type: 'hello', token: tokenE });
 gero.send({ type: 'hello', token: 'gero-' + crypto.randomUUID().replaceAll('-', '') + 'xx' });
 await evaBoard.next((m) => m.type === 'board' && m.you);
-evaBoard.send({ type: 'postParty', name: 'Eva', avatar: '🦊', code: '🐶🐶🐶🐶', seats: 'any', mood: 'relaxed' });
+evaBoard.send({ type: 'postParty', name: 'Eva', avatar: '🦊', code: '🐶🐶🐶🐶', seats: 'any', mood: 'relaxed', key: evaKey });
 await evaBoard.next((m) => m.type === 'boardError' && m.error === 'party');
 check(true, 'ein Zettel für eine Party, die es nicht gibt, wird abgelehnt');
-await new Promise((r) => setTimeout(r, 11_000));
-evaBoard.send({ type: 'postParty', name: 'Eva', avatar: '🦊', code: partyCode, seats: '3-4', mood: 'kids' });
+const partyPost = { type: 'postParty', name: 'Eva', avatar: '🦊', code: partyCode, seats: '3-4', mood: 'kids' };
+for (const key of [undefined, partyKey('fremd')]) await sendFresh(evaBoard, { ...partyPost, ...(key ? { key } : {}) }, (m) => m.type === 'boardError' && m.error === 'party');
+const stillFree = await sendFresh(eva, { type: 'voice', on: true }, (m) => m.type === 'party');
+check(!stillFree.quiet && stillFree.members.some((x) => x.voice), 'ohne den Schlüssel der Leitung wird die Party weder ausgeschrieben noch still');
+evaBoard.send({ ...partyPost, key: evaKey });
 const partyNote = await gero.next((m) => m.type === 'board' && m.notes.some((n) => n.party === partyCode));
 const pn = partyNote.notes.find((n) => n.party === partyCode);
 check(pn.games.length === 0 && pn.mood === 'kids', 'die Party hängt als Zettel „Party sucht Mitglieder“ am Brett');
-const quietView = await eva.next((m) => m.type === 'party' && m.quiet === true);
-check(Boolean(quietView), 'die Party ist durch das Anheften im Ruhemodus');
+const quietView = await eva.next((m) => m.type === 'party' && m.silent === true);
+check(quietView.quiet === true && !quietView.members.some((x) => x.voice), 'die Party ist durch das Anheften still');
 gero.send({ type: 'join', noteId: pn.id, gameId: 'black-peter', name: 'Gero' });
 await gero.next((m) => m.type === 'boardError' && m.error === 'room');
 check(true, 'auf einem Party-Zettel gibt es kein „Bin dabei“, nur den Beitritt');
+evaBoard.send({ type: 'withdraw' });
+gero.messages.length = 0;
+await gero.next((m) => m.type === 'board' && !m.notes.some((n) => n.party === partyCode));
+await sendFresh(eva, { type: 'quiet', on: false }, (m) => m.type === 'error');
+check(true, 'auch nach dem Abnehmen hebt die Leitung den Ruhemodus nicht auf');
 
 [eva, evaBoard, gero, anna, ben, roomA, roomB, caraRoom, dora].forEach((c) => c.close());
 console.log(failures === 0 ? '\nAlles in Ordnung.' : `\n${failures} Prüfung(en) fehlgeschlagen.`);

@@ -44,3 +44,6 @@ export function turmColliders(y: (x: number, z: number) => number): WorldStaticC
   }));
   return [...sockel, { kind: 'cuboid', id: 'turm-tafel', position: [TAFEL.x, y(TAFEL.x, TAFEL.z) + 1.2, TAFEL.z], half: [0.15, 1.2, 1.3] }];
 }
+
+/** Sockel eines Platzes; im Hochwasser gibt es mehr Plätze als Sockel. */
+export const sockelVon = (platz: number): readonly [number, number] => SOCKEL[platz % SOCKEL.length]!;

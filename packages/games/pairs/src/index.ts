@@ -74,6 +74,7 @@ export const gameModule: GameModule<PairsState, PairsMove> = {
       id: 'pack',
       label: 'Eigenes Paket',
       hidden: true,
+      privateOnly: true,
       pattern: '[\\s\\S]*',
       maxLength: 6000,
       choices: [{ value: '', label: 'keines' }],

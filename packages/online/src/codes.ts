@@ -42,3 +42,6 @@ export function logCode(code: string): string {
   const chars = Array.from(code.normalize('NFC').replace(/[\s\-︎️‍]/g, ''));
   return chars.length <= 2 ? '…' : `${chars.slice(0, 2).join('')}…`;
 }
+
+/** Einladungsschlüssel eines Raums: 16 Zeichen aus Kleinbuchstaben und Ziffern. Ungültiges entfällt, dann klopft man an. */
+export const isRoomInvite = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9]{16}$/.test(v);

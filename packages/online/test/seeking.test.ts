@@ -320,6 +320,31 @@ describe('Zettel „Party sucht Mitglieder“', () => {
     expect(board.postParty('a', post({ name: '  ' })).error).toBe('name');
   });
 
+  it('partyNoteError sagt vorher, ob der Zettel abgelehnt würde, und ändert nichts', () => {
+    const { board, advance } = setup();
+    expect(board.partyNoteError('a', post({ name: '  ' }))).toBe('name');
+    expect(board.partyNoteError('a', post({ mood: 'wild' }))).toBe('mood');
+    expect(board.partyNoteError('a', post({ seats: '99' }))).toBe('seats');
+    expect(board.partyNoteError('a', post())).toBeNull();
+    expect(board.hasPartyNote(party)).toBe(false);
+    expect(board.postParty('a', post()).ok).toBe(true);
+    expect(board.hasPartyNote(party)).toBe(true);
+    expect(board.partyNoteError('a', post())).toBe('rate');
+    advance(SEEK_POST_GAP_MS + 1);
+    expect(board.partyNoteError('a', post())).toBeNull();
+    board.withdraw('a');
+    expect(board.hasPartyNote(party)).toBe(false);
+  });
+
+  it('nimmt den Schlüssel der Party nur in gültiger Form an und speichert ihn nicht im Zettel', () => {
+    const message = { type: 'postParty', name: 'A', avatar: '🦊', code: party, seats: 'any', mood: 'relaxed' };
+    expect(parseBoardMessage(JSON.stringify({ ...message, key: 'schluessel-nummer-0001' }))).toMatchObject({ key: 'schluessel-nummer-0001' });
+    expect(parseBoardMessage(JSON.stringify({ ...message, key: 'kurz' }))).not.toHaveProperty('key');
+    const { board } = setup();
+    board.postParty('a', { ...post(), key: 'schluessel-nummer-0001' } as Parameters<typeof board.postParty>[1]);
+    expect(JSON.stringify(board.toJSON())).not.toContain('schluessel');
+  });
+
   it('liest die Nachricht postParty', () => {
     expect(parseBoardMessage(JSON.stringify({ type: 'postParty', name: 'A', avatar: '🦊', code: party, seats: 'any', mood: 'relaxed' }))).toMatchObject({ type: 'postParty', code: party });
     expect(parseBoardMessage(JSON.stringify({ type: 'postParty', name: 'A' }))).toBeNull();

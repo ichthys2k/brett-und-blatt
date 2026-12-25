@@ -36,7 +36,7 @@ Content-Type: application/json
 
 Für Echtzeit-Welten (Vorhaben #1640) kann ein privater Raum mit `{ "isPublic": false, "world": true }` als Welt-Raum angelegt werden; er fasst bis zu 64 statt 40 Mitglieder (`MAX_WORLD_MEMBERS`). Ohne das Feld bleibt alles wie bisher.
 
-Antwort `201` mit `{ "code": "🐻🦊🌈🚀" }`. Ein Raumcode besteht aus vier Emoji (`ROOM_EMOJIS` in `packages/online/src/codes.ts`) und muss in Adressen URL-kodiert werden.
+Antwort `201` mit `{ "code": "🐻🦊🌈🚀" }`, bei privaten Räumen dazu `invite`, der Einladungsschlüssel (siehe „Anklopfen“). Ein Raumcode besteht aus vier Emoji (`ROOM_EMOJIS` in `packages/online/src/codes.ts`) und muss in Adressen URL-kodiert werden.
 
 - `GET /rooms/<Code>?client=…` ohne WebSocket antwortet mit `{ "exists": true | false }`; bei einem Tisch, der für eine Klasse geöffnet wurde, dazu `gameId`, sobald ein Spiel gewählt ist.
 - `GET /rooms/open?client=…` liefert die öffentlichen offenen Räume (`OpenRoomListing[]`).
@@ -56,7 +56,7 @@ WebSocket auf `wss://…/rooms/<Code>?client=mein-client`. Die erste Nachricht i
 - `figure` (optional, auch in `setName`) ist die Spielfigur des Passes (#1587) als kurze Beschreibung, höchstens 320 Zeichen, z. B. `haut:2;haare:zoepfe.2;…;raum:1` (Aufbau in `packages/engine/src/player-figure.ts`). Der Server nimmt sie nur in Normalform und nur mit `raum:1` an, sonst verwirft er sie stillschweigend; sie steht danach in `MemberInfo.figure`. Clients zeichnen daraus selbst, als 2D-Bild oder 3D-Klötzchen-Figur.
 - `token` ist die **geheime Kennung dieses Geräts** (16 bis 100 Zeichen, zufällig erzeugen und sicher aufbewahren). Wer mit demselben Token wiederkommt, bekommt seinen Platz zurück (Wiedereinstieg). Das Token nie anzeigen oder weitergeben.
 - Antwort: `{ "type": "welcome", "protocol": 2, "you": "m1", "serverNow": … }`, danach sofort eine `room`-Nachricht. Das erste Mitglied leitet den Raum (`hostId`).
-- Ein Tisch-Bildschirm ohne Platz meldet sich stattdessen mit `{ "type": "display", "protocol": 2 }` an und bekommt nur die Zuschauersicht.
+- Ein Tisch-Bildschirm ohne Platz meldet sich stattdessen mit `{ "type": "display", "protocol": 2 }` an und bekommt nur die Zuschauersicht. In einem privaten Raum braucht er den Einladungsschlüssel (`invite`) oder das `token` eines Mitglieds; sonst klopft er an und sieht bis zur Antwort der Raumleitung nichts.
   Mit `token` eines Mitglieds (`{ "type": "display", "protocol": 2, "token": "…" }`, Beamer-Fenster der Raumleitung, #1399) meldet `welcome` zusätzlich `leader`; solange dieses Mitglied die Raumleitung ist, darf der Bildschirm in der Lobby `placeMember`, `unseat`, `setTeam`, `shuffleTeams`, `setSeat`, `setSeatCount`, `fillSeats`, `countdown` und `start` senden. Er bleibt Nicht-Mitglied und sieht in der Partie nur die Zuschauersicht. `countdown` setzt `RoomMessage.startsAt` (Serverzeit des geplanten Starts). Höchstens drei Bildschirme je Raum; ist das voll, verdrängt ein Bildschirm mit Mitglieds-`token` den ältesten ohne. Wird das Mitglied entfernt, schließt der Server auch seine Bildschirme, und mit seinem `token` kommt keiner mehr herein (`kicked`).
 
 ### 3. Lobby
@@ -65,11 +65,11 @@ Der Server schickt nach jeder Änderung die ganze `room`-Nachricht: Phase, Mitgl
 
 | Nachricht | Wer | Wirkung |
 | --- | --- | --- |
-| `{ "type": "setGame", "gameId": "tic-tac-toe" }` | Raumleitung | Spiel wählen; die ids stehen in `packages/games/*/src/meta.ts` |
-| `{ "type": "setCustomCardCatalog", "catalog": { "checksum": "…", "combatCards": {}, "courtCards": {}, "quartettCards": {} } }` | Raumleitung | Eigenes Kartenset für Drachenspiel, Narrenhof oder Quartett (#270), `null` nimmt es zurück. Der Server übernimmt nur Werte und Darstellung in festen Grenzen (`sanitizeCustomCardCatalog`), nie Effekte |
+| `{ "type": "setGame", "gameId": "tic-tac-toe" }` | Raumleitung | Spiel wählen; die ids stehen in `packages/games/*/src/meta.ts`. Ein Spiel mit Freitext (`freeText` im Steckbrief) stellt den Tisch auf privat; meldet der Raum `noOwnTexts: "always"`, lehnt er es ab |
+| `{ "type": "setCustomCardCatalog", "catalog": { "checksum": "…", "combatCards": {}, "courtCards": {}, "quartettCards": {} } }` | Raumleitung | Eigenes Kartenset für Drachenspiel, Narrenhof oder Quartett (#270), `null` nimmt es zurück. Der Server übernimmt nur Werte und Darstellung in festen Grenzen (`sanitizeCustomCardCatalog`), nie Effekte. Nur an privaten Tischen, sonst Fehler `notAllowed` |
 | `{ "type": "setSeat", "index": 1, "seat": { "bot": "easy" } }` | Raumleitung | Platz mit einem Bot (`easy`, `medium`, `hard`) oder `"open"` besetzen; optional `"botId"` für einen wählbaren Bot des Spiels (z. B. `"mst-wolf"` im Poker, `"stockfish"` im Schach). Unbekannte Kennungen werden zum Standard-Bot; der Platz erscheint dann in `lobby.seats` und `game.seats` mit `botId` und dem Namen des Bots |
 | `{ "type": "takeSeat", "index": 0 }` / `{ "type": "leaveSeat" }` | alle | sich setzen oder aufstehen; `takeSeat` auf den Platz, auf dem man schon sitzt, ist kein Fehler |
-| `{ "type": "setOption", "id": "…", "value": "…" }`, `setTime`, `setSeatCount` | Raumleitung | Einstellungen |
+| `{ "type": "setOption", "id": "…", "value": "…" }`, `setTime`, `setSeatCount` | Raumleitung | Einstellungen. Eigene Texte, eigener Lernstoff (`lern`, `pack`) und getippte Antworten gehen nur an privaten Tischen, sonst Fehler `notAllowed` |
 | `{ "type": "setRounds", "rounds": 3 }` | Raumleitung | Rundenserie mit 1, 3 oder 5 Runden (#2358, `lobby.rounds`); wirkt nur bei Spielen, die das anbieten. `start` mit `rotate: true` (bzw. „Nochmal“ in der Abstimmung) beginnt nach einer beendeten Runde die nächste, die Plätze rücken um eins weiter; `toLobby` beendet die Serie |
 | `{ "type": "start" }` | Raumleitung | Partie beginnen |
 
@@ -191,7 +191,15 @@ Ein privater Welt-Raum, den die Web-App für eine Klasse anlegt (`POST /rooms` m
 
 ### Anklopfen (optional, #1120)
 
-Wer `hello` mit `"knock": true` schickt und in einem **privaten** Raum mit Raumleitung noch kein Mitglied ist, wird nicht sofort Mitglied: Er bekommt `{ "type": "knock", "state": "waiting" }` und wartet. Alle Mitglieder sehen ihn in `RoomMessage.knocks` (`id`, `name`, `avatar`). Die Raumleitung antwortet mit `{ "type": "answerKnock", "id": "<id>", "ok": true|false }`: Mit `ok: true` geht es weiter wie nach einem gewöhnlichen `hello` (`welcome`, `room` …), mit `false` kommt `{ "type": "knock", "state": "denied" }` und der Server schließt die Verbindung. Ohne Antwort nach zwei Minuten kommt `state: "timeout"`. Höchstens fünf dürfen gleichzeitig anklopfen. In öffentlichen Räumen, der Taverne, Turnierpartien, leeren Räumen und für frühere Mitglieder gilt `knock` nicht – sie kommen direkt hinein. Ohne `knock` ändert sich nichts.
+Ob jemand anklopfen muss, **entscheidet der Server**. In einem **privaten** Raum mit Raumleitung wartet jedes neue Gerät, das nur den Raumcode kennt: Es bekommt `{ "type": "knock", "state": "waiting" }` und sonst nichts vom Raum. Alle Mitglieder sehen es in `RoomMessage.knocks` (`id`, `name`, `avatar`, bei einem Tisch-Bildschirm `display: true`). Die Raumleitung antwortet mit `{ "type": "answerKnock", "id": "<id>", "ok": true|false }`: Mit `ok: true` geht es weiter wie nach einem gewöhnlichen `hello` (`welcome`, `room` …), mit `false` kommt `{ "type": "knock", "state": "denied" }` und der Server schließt die Verbindung. Ohne Antwort nach zwei Minuten kommt `state: "timeout"`. Höchstens fünf dürfen gleichzeitig anklopfen, darunter höchstens zwei Tisch-Bildschirme; wer abgelehnt wurde, soll nicht von selbst neu verbinden.
+
+Ohne Anklopfen kommt herein:
+
+- wer schon Mitglied war (gleiches `token`), und wer einen leeren Raum als Erster betritt;
+- wer den **Einladungsschlüssel** mitschickt: `hello.invite` bzw. `display.invite`. Der Schlüssel (16 Zeichen `a–z0–9`) steht als `invite` in der Antwort auf `POST /rooms` und in `RoomMessage.invite`, solange Neue sonst anklopfen müssten. Links der Web-App tragen ihn als `#/raum/<Code>?einladung=<Schlüssel>`. Entfernt die Raumleitung jemanden, gilt ein neuer Schlüssel;
+- wer zu dem Kreis gehört, für den der private Raum angelegt wurde: Party (`POST /rooms` mit `party`; Nachweis `hello.party: { "code": "<Party-Code>", "key": "<eigener Party-Schlüssel>" }`), Klasse (`classCode`) oder Verein (`orgCode`; beide prüft der Server am `token`), und die Gruppe eines Treffers vom Schwarzen Brett.
+
+In öffentlichen Räumen, der Taverne, der Stadt, der Klassenstadt (nur Mitglieder der Klasse) und in Turnierpartien klopft niemand an. `"knock": true` in `hello` heißt nur „ich klopfe an, auch wenn ich eine Einladung habe“; Weglassen erspart das Anklopfen nicht.
 
 ### Sprachchat (optional, #352)
 
@@ -205,6 +213,7 @@ Nur in **privaten Räumen** und nur, wenn die Raumleitung ihn erlaubt hat (`room
 | `{ "type": "reportVoice", "member": "<id>" }` | Eine Person melden: Sie ist für alle stumm (`"voiceMuted": true` in `room.members`, `voice` entfällt), bis die Raumleitung sie freigibt. Melden kann nur, wer selbst mitspricht; das Ziel muss ebenfalls mitsprechen. Der Raum merkt sich nur, wer stumm ist. |
 | `{ "type": "releaseVoice", "member": "<id>" }` | Nur die Raumleitung: Die gemeldete Person darf wieder mitsprechen. |
 | `{ "type": "reportVoice" }` | Ohne `member` (ältere Clients): Der Raum beendet den Sprachchat für alle und lässt ihn bis zur nächsten Partie nicht mehr zu. |
+| `room.noOwnTexts` | Eigene Texte, getippte Antworten und eigener Lernstoff gehen hier nicht: `"public"` (öffentlicher Tisch; die Raumleitung kann ihn privat stellen) oder `"always"` (unter Fremden, etwa an Tischen der Stadt). Fehlt das Feld, gehen sie. |
 | `room.voiceOff` | `"public"` (öffentlicher Raum), `"closed"` (von der Raumleitung nicht erlaubt) oder `"reported"` (ohne Person gemeldet). Fehlt das Feld, kann man mitsprechen, außer man ist selbst `voiceMuted`. Clients sollten unbekannte Werte wie „aus“ behandeln. |
 
 - Ein Client schickt seine Tonspur nur an andere Mitglieder mit `voice` und spielt nur deren Ton ab.
@@ -220,7 +229,7 @@ Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im
 | --- | --- |
 | `{ "type": "world", "on": true \| false }` | Teilnahme an der Echtzeit-Welt im Raum an- oder abmelden. |
 | `{ "type": "worldPose", "packet": "<json>" }` | Gedrosselter WebSocket-Rückfall für Spieler-Posen (höchstens 10 Hz / alle 100 ms, bis `WORLD_POSE_MAX = 256` Zeichen); der Server sendet `{ "type": "worldPose", "from": "<id>", "packet": "…" }` an alle anderen `world`-Verbindungen. |
-| `{ "type": "worldEvent", "payload": "<json>", "to"?: "<id>" }` | Gedrosselter WebSocket-Rückfall für verlässliche Welt-Ereignisse und Schnappschüsse (höchstens 10/s, bis `WORLD_EVENT_MAX = 8000` Zeichen); der Server sendet `{ "type": "worldEvent", "from": "<id>", "payload": "…" }` an den Ziel-Peer oder alle anderen `world`-Verbindungen. |
+| `{ "type": "worldEvent", "payload": "<json>", "to"?: "<id>" }` | Gedrosselter WebSocket-Rückfall für verlässliche Welt-Ereignisse und Schnappschüsse (höchstens 10/s, bis `WORLD_EVENT_MAX = 8000` Zeichen); der Server sendet `{ "type": "worldEvent", "from": "<id>", "payload": "…" }` an den Ziel-Peer oder alle anderen `world`-Verbindungen. Zurücksetzen (`reset`), Baurecht (`setRights`) und Sprungziele (`checkpoints`) nimmt er nur in privaten Welten und nur von der Raumleitung an, freie Zeichenketten darin bis 64 Zeichen; öffentliche Welten haben keine Leitung (Ausnahme: Sammelfieber und Gipfelhüpfer beginnen damit die nächste Runde und melden die Strecke). In Stadt und Taverne verwirft er alle Ereignisse der Leitung. |
 | `{ "type": "worldMode", "want": "friedlich" \| "ueberleben" }` | Spielmodus vorschlagen (#2230), nicht in Taverne, Dorf und Tisch-Räumen und nur, wer in der Welt ist. Allein gilt er sofort, sonst beginnt eine Abstimmung (45 s, eigene Stimme = Ja). Gewechselt wird bei mehr als der Hälfte der Anwesenden; bei Gleichstand oder Ablauf bleibt der Modus, danach 30 s Pause (öffentliche Welten: 120 s, nach einem Wechsel 30 s). Eine öffentliche Welt wird friedlich, sobald niemand mehr in ihr ist. Die Leitung einer Klasse stellt mit `friedlich` jederzeit sofort zurück. |
 | `{ "type": "worldModeVote", "yes": true \| false }` | Stimme zur offenen Abstimmung (änderbar, solange sie läuft). |
 | `room.worldMode` `{ mode, ballot?: { want, by, yes, no, of, until } }` | Stand für alle: fehlt = friedlich. `ballot` enthält nur Zahlen, nie wer wie gestimmt hat; `until` in Serverzeit. Das Ereignis `reset` (neue Welt) stellt auf friedlich. |
@@ -238,7 +247,7 @@ Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im
 
 - `{ "type": "error", "code": …, "message": … }`. `code` ist einer von `badMessage`, `protocol`, `notAllowed`, `roomFull`, `badName`, `notReady`, `staleMove`, `illegalMove`, `tooLate` oder `tooFast`; `message` ist ein deutscher Text für Menschen.
 - Bricht die Verbindung ab, bleibt der Platz frei. Nach 20 Sekunden gilt er als abwesend; bei Zeitablauf bekommt der Platz einmal je Partie 10 Sekunden Extrazeit (Ereignis `extraTime`), danach zieht ein Bot. Mit demselben `token` neu verbinden und `hello` schicken.
-- Räume ohne Verbindung werden nach 24 Stunden gelöscht, Fernpartien nach 30 Tagen.
+- Räume ohne Verbindung werden nach 24 Stunden gelöscht, Fernpartien nach 30 Tagen. Ein Tisch, an den 24 Stunden lang niemand dazukommt (höchstens ein Mitglied, noch keine Partie, keine Welt), wird auch bei offener Verbindung entfernt.
 
 ## Runde am Tisch (Mutschelbach)
 
@@ -311,6 +320,9 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 22.12.2026 | 2 | Zeiger am Spieltisch: optionale Nachricht `tableFocus` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 | 23.12.2026 | 2 | „Wer beitritt, sitzt sofort“: Der Server besetzt in der Lobby freie Plätze selbst; `takeSeat` auf den eigenen Platz ist kein Fehler (keine neuen Felder) |
 | 24.12.2026 | 2 | Einladung in die Party: optionale Nachricht `partyInvite` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
+| 25.12.2026 | 2 | Freitext-Spiele, getippte Antworten, eigener Lernstoff und eigene Karten nur an privaten Tischen: optionales Feld `RoomMessage.noOwnTexts`; `setPublic`, `setOption`, `setCustomCardCatalog` und `setGame` antworten sonst mit `notAllowed` |
+| 25.12.2026 | 2 | Der Server entscheidet über das Anklopfen (**Verhalten geändert**): In privaten Räumen klopft jedes neue Gerät ohne Nachweis an, auch Tisch-Bildschirme. Neue optionale Felder `hello.invite`, `hello.party`, `display.invite`, `RoomMessage.invite`, `knocks[].display`; `POST /rooms` nimmt `classCode` und `orgCode` an und nennt `invite` |
+| 25.12.2026 | 2 | Öffentliche Welten ohne Leitung (**Verhalten geändert**): `reset`, `setRights` und `checkpoints` werden dort verworfen |
 
 ## Lizenz
 

@@ -14,12 +14,15 @@ import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { EffektSchicht, EffektVorrat, ruettle } from '@brett-und-blatt/welt3d/effekte';
 import { ALLE_BAHNEN, BALL_R, KIT, bahn, dreh, type Bahn } from '../golf/bahnen';
 import { FLUEGEL_STRECKUNG, HOLZ_STOFF, SCHIEBER, bewegtesTeil, fluegelMitte } from '../golf/netz';
-import { EINGANG, abschlagPlatz, imPark, parkTeile, trittplatten, type ParkLage } from '../golf/park';
+import { dekoFuerBrille, sichtBloecke, type ParkDeko } from '../golf/deko';
+import { EINGANG, abschlagPlatz, imPark, imTor, parkTeile, trittplatten, type ParkLage } from '../golf/park';
 import { nachSchlag } from '../golf/runde';
 import { TAKT_MAX, entrastern, rechneSchlag, richtungVon, type Schlag } from '../golf/schlag';
 import { ladeKraft, type GolfApi, type GolfKlang, type GolfPhase, type GolfRueckrufe } from '../golf/spiel';
+import { GolfSchmuck } from './GolfSchmuck';
 import { schilderBauen } from './Parcours';
 
+const OHNE_DEKO: ParkDeko = { teile: [], lichter: [], ketten: [] };
 const SICHTWEITE = 130;
 /** In der Brille wird erst dicht am Park gezeichnet (Budget an Zeichenaufrufen, #1806). */
 const SICHTWEITE_VR = 14;
@@ -59,6 +62,7 @@ interface Ball {
 interface Props extends GolfRueckrufe {
   apiRef: RefObject<GolfApi>;
   lage: ParkLage;
+  deko: ParkDeko;
   hoehe: (x: number, z: number) => number;
   /** Eigene Figur und Kamerawinkel der Welt (je Bild gelesen und beim Zielen mitgedreht). */
   figur: RefObject<{ pos: [number, number, number]; yaw: number; pitch: number }>;
@@ -72,19 +76,19 @@ interface Props extends GolfRueckrufe {
 
 function schilder(lage: ParkLage, hoehe: Props['hoehe']) {
   const liste = [
-    { text: 'Minigolf-Park', pos: [EINGANG.x + 1.5, hoehe(EINGANG.x, EINGANG.z) + 3.1, EINGANG.z] as const, dreh: Math.PI / 2 },
+    { text: 'Minigolf-Park', pos: [EINGANG.x + 1.5, hoehe(EINGANG.x, EINGANG.z) + 3.1, EINGANG.z] as const, dreh: Math.PI / 2, holz: true },
     ...ALLE_BAHNEN.map((b, i) => {
       const o = lage.bahnen[i]!;
       // Links neben dem Abschlag, der Ankommenden zugewandt.
       const [rx, rz] = dreh(b.plan.blick, SCHILD_SEITE, 0.6);
       const y = abschlagPlatz(b.plan.nr).yaw;
-      return { text: `${b.plan.nr}  ${b.plan.name}  ·  Par ${b.plan.par}`, pos: [o[0] + rx, o[1] + 1.05, o[2] + rz] as const, dreh: y, gross: 0.6 };
+      return { text: `${b.plan.nr}  ${b.plan.name}  ·  Par ${b.plan.par}`, pos: [o[0] + rx, o[1] + 1.05, o[2] + rz] as const, dreh: y, gross: 0.6, holz: true };
     }),
   ];
   return { ...schilderBauen(liste), liste };
 }
 
-export function Golf({ apiRef, lage, hoehe, figur, zoomRef, warp, poseOf, vr, onSound, onStand, onSchlag, onAusgang }: Props) {
+export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, vr, onSound, onStand, onSchlag, onAusgang }: Props) {
   const { camera, gl } = useThree();
   const wurzel = useRef<Group>(null);
   const beweglich = useRef<(Group | null)[]>([]);
@@ -99,7 +103,11 @@ export function Golf({ apiRef, lage, hoehe, figur, zoomRef, warp, poseOf, vr, on
   const schwung = useRef(0);
   const vorrat = useMemo(() => new EffektVorrat({ ruhig: prefersReducedMotion() }), []);
 
-  const teile = useMemo(() => parkTeile(lage, hoehe), [lage, hoehe]);
+  // Am Bildschirm steckt der Schmuck in denselben Netzen wie die Bahnen; in der Brille ist er schlichter und erst im Park zu sehen.
+  const teile = useMemo(() => parkTeile(lage, hoehe, vr ? OHNE_DEKO : deko), [lage, hoehe, deko, vr]);
+  const brillenDeko = useMemo(() => (vr ? dekoFuerBrille(deko) : null), [deko, vr]);
+  const schmuck = useRef<Group>(null);
+  const verstellt = useMemo(() => sichtBloecke(deko), [deko]);
   const schildDaten = useMemo(() => {
     const s = schilder(lage, hoehe);
     return { ...s, mat: new MeshBasicMaterial({ map: s.tex }) };
@@ -297,6 +305,7 @@ export function Golf({ apiRef, lage, hoehe, figur, zoomRef, warp, poseOf, vr, on
     const f = figur.current;
     const nah = api.aktiv || imPark(f.pos[0], f.pos[2], vr ? SICHTWEITE_VR : SICHTWEITE);
     if (wurzel.current) wurzel.current.visible = nah;
+    if (schmuck.current) schmuck.current.visible = !vr || imPark(f.pos[0], f.pos[2], 0.5);
     if (!nah) {
       fremde.current.clear();
       return;
@@ -547,7 +556,7 @@ export function Golf({ apiRef, lage, hoehe, figur, zoomRef, warp, poseOf, vr, on
         f.yaw += Math.atan2(Math.sin(hinter - f.yaw), Math.cos(hinter - f.yaw)) * (1 - Math.exp(-dt * 1.3));
       }
       const weit = Math.max(2.4, Math.min(14, zoomRef.current * 0.42));
-      const cam = orbitCamera({ feet: k.p, yaw: f.yaw, elevation: Math.max(0.12, f.pitch), distance: weit, eye: 0.35, ground: (x, zz) => hoehe(x, zz) });
+      const cam = orbitCamera({ feet: k.p, yaw: f.yaw, elevation: Math.max(0.12, f.pitch), distance: weit, eye: 0.35, blocked: (x, zz, h) => verstellt(x, zz, h) || imTor(x, zz, h), ground: (x, zz) => hoehe(x, zz) });
       const [sx, sy] = vorrat.kameraVersatz(jetzt / 1000);
       camera.position.set(cam.position[0] + sx, cam.position[1] + sy, cam.position[2]);
       camera.lookAt(cam.target[0] + sx, cam.target[1] + sy, cam.target[2]);
@@ -584,6 +593,10 @@ export function Golf({ apiRef, lage, hoehe, figur, zoomRef, warp, poseOf, vr, on
       <primitive object={netze.spuren} />
       <primitive object={netze.punkte} />
       <mesh geometry={schildDaten.geo} material={schildDaten.mat} />
+      <group ref={schmuck}>
+        {brillenDeko && <KenneyMerged placements={brillenDeko} cellSize={45} />}
+        <GolfSchmuck deko={deko} />
+      </group>
       <EffektSchicht vorrat={vorrat} />
     </group>
   );

@@ -1,4 +1,4 @@
-import type { FeldflurBindung } from '@brett-und-blatt/world-mutschelbach';
+import type { FeldflurBindung, TurmOnline } from '@brett-und-blatt/world-mutschelbach';
 import type { ComponentType, ReactNode } from 'react';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import type { QuestChipData } from '@brett-und-blatt/hud/light';
@@ -37,6 +37,8 @@ export interface WorldRoomConnectionLike {
 
 export interface WorldUiComponentProps extends WorldRunHooks {
   playerFigure: FigureSpec;
+  /** Die Welt meldet den Ort für die Ambiente-Musik (`null`: hier keine). */
+  onPlaceMusic?: (place: string | null) => void;
   code?: string;
   roomState?: WorldRoomStateLike | null;
   connection?: WorldRoomConnectionLike | null;
@@ -102,6 +104,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   arrival?: string | null;
   /** Mutschelbach, Feldflur vor dem Südtor: die Beete des Hofs und ihre Knöpfe. */
   feld?: FeldflurBindung;
+  /** Turmbau zu mehreren am Turmplatz (Mutschelbach, nur mit Spieleserver). */
+  turmOnline?: TurmOnline;
   /** Dorf, Portale (D3 #1897): Ziele der Torbögen und „Hindurchgehen“ (die Web-App navigiert und merkt den Rückweg). */
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;
@@ -119,9 +123,9 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   /** Wahl aus dem Radialmenü der Welt; die Web-App setzt daraus `reaction`. */
   onReactionPick?: (id: string) => void;
   /** Gruppen-Raum (L4 #1871): legt einen privaten Welt-Raum an und gibt den Code zurück, ohne ihn zu betreten. */
-  onCreateGroupRoom?: () => Promise<string | null>;
+  onCreateGroupRoom?: () => Promise<{ code: string; key?: string } | null>;
   /** Betritt einen Raum mit Code (für die Gruppe); der Code erscheint nie auf dem Bildschirm. */
-  onEnterRoom?: (code: string) => void;
+  onEnterRoom?: (code: string, key?: string) => void;
   /**
    * Sprache im Raum (#1873): nur gesetzt, wenn Sprache erlaubt ist (Schalter `weltsprache`, privater Raum, Elternschalter). Die Welt zeigt
    * dann „Stumm“ in der Personenkarte; `silenced` sind die für mich stummen Mitglieder.

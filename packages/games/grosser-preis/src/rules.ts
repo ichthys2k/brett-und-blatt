@@ -298,6 +298,7 @@ export const options: OptionSpec[] = [
     id: 'tafel',
     label: 'Eigene Tafel',
     hidden: true,
+    privateOnly: true,
     pattern: '[\\s\\S]*',
     maxLength: BOARD_OPTION_MAX,
     validate: (value) => value === '' || decodeBoard(value) !== null,

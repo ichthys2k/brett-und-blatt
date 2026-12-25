@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { createRoom, onlineErrorKey, partyExists, roomExists, tournamentCodeExists, useOpenRooms, type OpenRoomListing } from './online';
 import { saveOwnProfile } from './playerPass';
 import { findCodeTarget, readCode } from './codeTarget';
+import { rememberInviteFromText } from './roomInvite';
 import { navigate, paths } from './router';
 import { storage, type Profile } from './storage';
 
@@ -37,6 +38,7 @@ export function useOnlineHome() {
   const join = async (input: string) => {
     const read = readCode(input);
     if (!read) return setError(t('online.codeUnknown'));
+    rememberInviteFromText(input);
     setError(null);
     try {
       const target = await findCodeTarget(read, { room: roomExists, party: partyExists, tournament: tournamentCodeExists });

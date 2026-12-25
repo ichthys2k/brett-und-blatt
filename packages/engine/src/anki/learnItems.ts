@@ -1580,13 +1580,15 @@ export function learnOptionSummary(value: unknown): { name: string; kind: LearnK
 /**
  * Die verborgene Option `lern` für den Steckbrief eines Spiels (`GameModule.options`). Die Oberfläche füllt sie (`GameUi.prepareOptions`),
  * `validate` lässt nur Werte durch, die `decodeLearnOption` mit mindestens `min` Einträgen der Lernart `kinds` liest – im Browser wie
- * auf dem Server.
+ * auf dem Server. Der Wert trägt den ganzen Text und verrät nicht prüfbar, ob er aus einem mitgelieferten Paket stammt; er geht
+ * deshalb nur an privaten Tischen (`privateOnly`, `docs/jugendschutz.md`).
  */
 export function learnOptionSpec(kinds: readonly LearnKind[], min = 1): OptionSpec {
   return {
     id: LEARN_OPTION_ID,
     label: 'Eigener Lernstoff',
     hidden: true,
+    privateOnly: true,
     pattern: '[\\s\\S]*',
     maxLength: LEARN_OPTION_MAX,
     validate: (value) => {

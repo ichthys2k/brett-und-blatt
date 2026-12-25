@@ -219,12 +219,15 @@ for (const box of [leader, dora, ...players]) box.close();
 console.log('— Fernpartie —');
 async function newRoom() {
   const response = await fetch(`${base}/rooms`, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ isPublic: false }) });
-  return (await response.json()).code;
+  const { code, invite } = await response.json();
+  invites.set(code, invite);
+  return code;
 }
+const invites = new Map();
 async function member(code, name) {
   const box = await open(`${wsBase}/rooms/${encodeURIComponent(code)}`);
   box.token = `kennung-push-${name}-0123456789`;
-  box.send({ type: 'hello', protocol: 1, token: box.token, name, avatar: '🦊' });
+  box.send({ type: 'hello', protocol: 1, token: box.token, name, avatar: '🦊', invite: invites.get(code) });
   await until('welcome', () => latest(box, 'welcome'));
   return box;
 }

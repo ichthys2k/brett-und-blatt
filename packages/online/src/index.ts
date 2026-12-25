@@ -9,7 +9,7 @@ export * from './chatBlocks';
 export * from './chatFilter';
 export * from './social';
 export * from './grab';
-export { ROOM_CODE_LENGTH, ROOM_EMOJIS, logCode, parseRoomCode, randomRoomCode } from './codes';
+export { ROOM_CODE_LENGTH, ROOM_EMOJIS, isRoomInvite, logCode, parseRoomCode, randomRoomCode } from './codes';
 export { MAX_NAME_LENGTH, cleanAvatar, cleanName, cleanPersonName, NAME_MAX_DIGIT_RUN } from './names';
 export {
   AWAY_AFTER_DISCONNECT_MS,
@@ -25,6 +25,7 @@ export {
   MAX_WORLD_MEMBERS,
   ROOM_TTL_MS,
   CORRESPONDENCE_ROOM_TTL_MS,
+  LONELY_TABLE_TTL_MS,
   Room,
   SIGNAL_INTERVAL_MS,
   SIGNAL_MAX_PER_WINDOW,
@@ -59,6 +60,9 @@ export {
   TAKE_BACK_MS,
   KNOCK_TTL_MS,
   MAX_KNOCKS,
+  MAX_DISPLAY_KNOCKS,
+  WORLD_LEAD_TEXT_MAX,
+  NO_WORLD_LEADER,
   type MatchRoomConfig,
   type MatchRoomReport,
   type RoomDeps,

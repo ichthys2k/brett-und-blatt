@@ -648,7 +648,7 @@ export const gameUi: GameUi<MarketView, MarketMove> = {
     return p.gone ? 'hat aufgegeben' : `${p.cash} ✴${p.jailTurns >= 0 ? ' · Kerker' : ''}`;
   },
   SetupExtra: ({ options, setOption }) =>
-    options.aufgaben === 'an' ? <LearnPicker options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
+    options.aufgaben === 'an' ? <LearnPicker classRiddles="auto" options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
   learning: {
     report: (view, seat) => (view.charge?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })),
   },

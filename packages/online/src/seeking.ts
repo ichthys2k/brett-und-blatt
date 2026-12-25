@@ -1,4 +1,5 @@
 import { cleanAvatar, cleanPersonName } from './names';
+import { PARTY_KEY_PATTERN } from './party';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 
 /**
@@ -280,19 +281,33 @@ export class SeekingBoard {
   }
 
   /**
-   * „Party sucht Mitglieder“: Der Adapter hat vorher geprüft, dass die Party besteht, Plätze frei hat und im Ruhemodus
-   * ist (`freeSeats`). Der Zettel trägt kein Spiel, nur Stimmung und Wunschzahl; wer beitritt, geht in die Party, nicht
+   * Würde `postParty` diesen Zettel ablehnen? Ändert nichts. Der Adapter fragt vorher, damit eine Party nicht dauerhaft
+   * still wird, ohne dass der Zettel überhaupt hängt.
+   */
+  partyNoteError(owner: string, input: { name: string; seats: string; mood: string }): SeekError | null {
+    if (this.deps.now() - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return 'rate';
+    if (!cleanPersonName(input.name)) return 'name';
+    if (!(SEEK_SEATS as readonly string[]).includes(input.seats)) return 'seats';
+    if (!(SEEK_MOODS as readonly string[]).includes(input.mood)) return 'mood';
+    return null;
+  }
+
+  /** Hängt gerade ein Zettel „Party sucht Mitglieder“ für diese Party? */
+  hasPartyNote(party: string): boolean {
+    return this.notes.some((note) => note.party === party);
+  }
+
+  /**
+   * „Party sucht Mitglieder“: Der Adapter hat vorher geprüft, dass die Leitung der Party den Zettel aufhängt und Plätze
+   * frei sind, und die Party dauerhaft still gestellt (`Party.advertise`). Der Zettel trägt kein Spiel, nur Stimmung und Wunschzahl; wer beitritt, geht in die Party, nicht
    * in einen Raum. Er läuft wie jeder Zettel nach 30 Minuten ab.
    */
   postParty(owner: string, input: { name: string; avatar: string; party: string; seats: string; mood: string }, source?: string): SeekResult {
     const now = this.deps.now();
-    const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
-    if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
-    this.rememberPost(owner, now);
+    const error = this.partyNoteError(owner, input);
+    if (error !== 'rate') this.rememberPost(owner, now);
     const name = cleanPersonName(input.name);
-    if (!name) return fail('name');
-    if (!(SEEK_SEATS as readonly string[]).includes(input.seats)) return fail('seats');
-    if (!(SEEK_MOODS as readonly string[]).includes(input.mood)) return fail('mood');
+    if (error || !name) return { ok: false, error: error ?? 'name', matches: [] };
     this.removeNoteOf(owner);
     this.notes.push({
       id: `z${this.nextId++}`,
@@ -598,8 +613,11 @@ export type BoardClientMessage =
   | { type: 'extend' }
   /** „Mitspieler gesucht“ für eine offene Runde (Code des Raums). */
   | { type: 'postRoom'; name: string; avatar: string; code: string; seats: string; mood: string }
-  /** „Party sucht Mitglieder“ (Code der Party): Die Party geht dabei in den Ruhemodus. */
-  | { type: 'postParty'; name: string; avatar: string; code: string; seats: string; mood: string }
+  /**
+   * „Party sucht Mitglieder“ (Code der Party): Die Party bleibt danach dauerhaft ohne Sprache. `key` ist der eigene
+   * Schlüssel aus dem `hello` der Party; ohne ihn oder ohne Leitung kommt der Fehler `party`.
+   */
+  | { type: 'postParty'; name: string; avatar: string; code: string; seats: string; mood: string; key?: string }
   | { type: 'join'; noteId: string; gameId: string; name: string }
   | { type: 'unjoin'; noteId: string }
   | { type: 'confirm'; noteId: string; ok: boolean }
@@ -644,7 +662,7 @@ export function parseBoardMessage(raw: string, push: ParsePushOptions = {}): Boa
         : null;
     case 'postParty':
       return typeof m.name === 'string' && m.name.length <= 100 && isStr(m.avatar, 20) && isStr(m.code, 40) && isStr(m.seats, 10) && isStr(m.mood, 20)
-        ? { type: 'postParty', name: m.name, avatar: m.avatar, code: m.code, seats: m.seats, mood: m.mood }
+        ? { type: 'postParty', name: m.name, avatar: m.avatar, code: m.code, seats: m.seats, mood: m.mood, ...(typeof m.key === 'string' && PARTY_KEY_PATTERN.test(m.key) ? { key: m.key } : {}) }
         : null;
     case 'join':
       return isStr(m.noteId, 20) && isStr(m.gameId, 60) && typeof m.name === 'string' && m.name.length <= 100 ? { type: 'join', noteId: m.noteId, gameId: m.gameId, name: m.name } : null;
