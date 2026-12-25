@@ -5,9 +5,10 @@ import { annehmen, zusammensetzen, type Eintrag, type Schritt } from '@brett-und
 import { bauSperren } from '../src/bausperren';
 import { baueBiome } from '../src/biome';
 import { ALLE_BIOME, BIOME } from '../src/biome/index';
-import { ALLE_BAHNEN, HOECHSTENS, LOECHER, bahn } from '../src/golf/bahnen';
+import { ALLE_BAHNEN, GRUNDRISS, HOECHSTENS, LOECHER, bahn, dreh } from '../src/golf/bahnen';
+import { WALDPFORTE, ZAEUNE, parkDeko, sichtBloecke } from '../src/golf/deko';
 import { bewegtesTeil } from '../src/golf/netz';
-import { EINGANG, GOLFPARK, PARK_START, abschlagPlatz, bahnAn, bahnOrt, imPark, parkColliders, parkLage, parkTeile, trittplatten } from '../src/golf/park';
+import { EINGANG, GOLFPARK, PARK_START, WEGE, abschlagPlatz, bahnAn, bahnOrt, imPark, parkColliders, parkLage, parkTeile, trittplatten } from '../src/golf/park';
 import { abschlagen, istGolfEreignis, kartenZeilen, nachSchlag, naechsteBahn, neueRunde, rundeFertig } from '../src/golf/runde';
 import { TAKT_MAX, istSchlag, rastern, rechneSchlag, type Schlag } from '../src/golf/schlag';
 import { ladeKraft } from '../src/golf/spiel';
@@ -175,6 +176,105 @@ describe('Minigolf-Park in der Stadtwelt', () => {
     // Das Tor ist offen: Die Mitte bleibt frei.
     for (const c of hart) expect(Math.abs(c.position[0] - EINGANG.x) < c.half[0] && Math.abs(c.position[2] - EINGANG.z) < c.half[2] + 0.5, c.id).toBe(false);
     for (const t of trittplatten(welt.relief.y)) expect(t.z).toBeLessThan(-63.6);
+  });
+});
+
+describe('Schmuck des Parks', () => {
+  const y = welt.relief.y;
+  const deko = parkDeko(y);
+  /** Grundflächen aller Bahnteile in der Welt (genauer als die Box der ganzen Bahn). */
+  const kacheln = ALLE_BAHNEN.flatMap((b) => {
+    const [ox, oz] = bahnOrt(b);
+    return b.teile.map((t) => {
+      const g = GRUNDRISS[t.model] ?? [-0.5, -0.5, 0.5, 0.5];
+      const [ax, az] = dreh(t.rot, g[0] * t.scale[0], g[1] * t.scale[2]);
+      const [bx, bz] = dreh(t.rot, g[2] * t.scale[0], g[3] * t.scale[2]);
+      return { nr: b.plan.nr, hoch: t.model.startsWith('spline'), x0: ox + t.pos[0] + Math.min(ax, bx), z0: oz + t.pos[2] + Math.min(az, bz), x1: ox + t.pos[0] + Math.max(ax, bx), z1: oz + t.pos[2] + Math.max(az, bz) };
+    });
+  });
+  const boxen = deko.teile.map((t) => ({ t, b: placementBox(t) }));
+  const abstand = (b: { min: readonly number[]; max: readonly number[] }, x: number, z: number) => Math.hypot(Math.max(b.min[0]! - x, 0, x - b.max[0]!), Math.max(b.min[2]! - z, 0, z - b.max[2]!));
+
+  it('nutzt nur bekannte Modelle und bleibt samt Überhang auf der geschützten Fläche', () => {
+    expect(deko.teile.length).toBeGreaterThan(250);
+    for (const { t, b } of boxen) {
+      expect(hasKenneyModel(t), t.model).toBe(true);
+      expect(b.min[0] >= GOLFPARK.x0 && b.max[0] <= GOLFPARK.x1 && b.min[2] >= GOLFPARK.z0 && b.max[2] <= GOLFPARK.z1, `${t.model} ${t.pos.join()}`).toBe(true);
+    }
+    for (const [x, , z] of [...deko.lichter.map((l) => l.pos), ...deko.ketten.flat()]) expect(imPark(x, z), `${x},${z}`).toBe(true);
+    for (const r of ZAEUNE) expect(imPark(r.x0, r.z0) && imPark(r.x1, r.z1), r.id).toBe(true);
+  });
+
+  it('lässt jede Bahn frei: nichts steht auf ihr, Festes hält Platz zum Gehen', () => {
+    for (const { t, b } of boxen)
+      for (const k of kacheln) {
+        // Unter der Hohen Brücke läuft der Bach durch, Ufersteine und Seerosen bleiben flach.
+        if (k.hoch && b.max[1] < 0.5) continue;
+        const rand = t.fest ? 0.75 : 0.05;
+        expect(b.min[0] < k.x1 + rand && b.max[0] > k.x0 - rand && b.min[2] < k.z1 + rand && b.max[2] > k.z0 - rand, `Bahn ${k.nr}: ${t.model} ${t.pos.map((v) => v.toFixed(1)).join()}`).toBe(false);
+      }
+  });
+
+  it('lässt Wege, Abschläge und Bahnschilder frei', () => {
+    for (const { t, b } of boxen) {
+      if (b.max[1] < 0.45 && !t.fest) continue; // Flaches am Boden (Bach, Steine).
+      if (b.min[1] > 2.2) continue;
+      for (const p of trittplatten(y)) expect(abstand(b, p.x, p.z), `Weg ${p.x.toFixed(1)},${p.z.toFixed(1)}: ${t.model} ${t.pos.map((v) => v.toFixed(1)).join()}`).toBeGreaterThan(t.fest ? 0.85 : 0.55);
+      for (let nr = 1; nr <= LOECHER; nr += 1) {
+        const p = nr === 1 ? PARK_START : abschlagPlatz(nr);
+        expect(abstand(b, p.x, p.z), `Abschlag ${nr}: ${t.model}`).toBeGreaterThan(t.fest ? 1 : 0.6);
+        const g = bahn(nr)!;
+        const [ox, oz] = bahnOrt(g);
+        const [sx, sz] = dreh(g.plan.blick, 2.45, 0.6);
+        // Das Brett ist etwa 2,5 m breit, quer zur Laufrichtung.
+        const [qx, qz] = dreh(g.plan.blick, 1.26, 0);
+        for (const q of [-1, 0, 1]) expect(abstand(b, ox + sx + qx * q, oz + sz + qz * q), `Schild ${nr}: ${t.model} ${t.pos.map((v) => v.toFixed(1)).join()}`).toBeGreaterThan(0.12);
+      }
+    }
+  });
+
+  it('sperrt niemanden ein: vom Tor und von der Waldpforte aus ist jeder Abschlag und jeder Weg zu Fuß erreichbar', () => {
+    const hart = parkColliders(lage, y, deko).flatMap((c) => (c.kind === 'cuboid' ? [c] : []));
+    const S = 0.25;
+    const frei = (x: number, z: number) => {
+      const boden = y(x, z);
+      // Über Bahnen steigt man (Bande 0,3 m); Quader zählen nur in Körperhöhe.
+      return !hart.some((c) => c.position[1] - c.half[1] < boden + 1.5 && c.position[1] + c.half[1] > boden + 0.35 && Math.abs(c.position[0] - x) < c.half[0] + 0.32 && Math.abs(c.position[2] - z) < c.half[2] + 0.32);
+    };
+    const key = (i: number, k: number) => i * 1000 + k;
+    const gesehen = new Set<number>();
+    const [i0, k0] = [Math.round(-4 / S), Math.round(EINGANG.z / S)];
+    const liste: [number, number][] = [[i0, k0]];
+    gesehen.add(key(i0, k0));
+    // Ohne Sprung und nur durch die Öffnungen: Außerhalb des Parks geht die Suche nicht weiter.
+    while (liste.length) {
+      const [i, k] = liste.pop()!;
+      for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const [a, b] = [i + di, k + dk];
+        const [x, z] = [a * S, b * S];
+        if (gesehen.has(key(a, b)) || x > -4 || !(imPark(x, z) || (x > GOLFPARK.x1 - 0.1 && Math.abs(z - EINGANG.z) < 2)) || !frei(x, z)) continue;
+        gesehen.add(key(a, b));
+        liste.push([a, b]);
+      }
+    }
+    const da = (x: number, z: number) => gesehen.has(key(Math.round(x / S), Math.round(z / S)));
+    for (let nr = 1; nr <= LOECHER; nr += 1) {
+      const p = nr === 1 ? PARK_START : abschlagPlatz(nr);
+      expect(da(p.x, p.z), `Abschlag ${nr}`).toBe(true);
+    }
+    expect(da(WALDPFORTE.x, WALDPFORTE.z), 'Waldpforte').toBe(true);
+    for (const weg of WEGE) for (const [x, z] of weg) if (imPark(x, z) && z > -105) expect(da(x, z), `Weg ${x},${z}`).toBe(true);
+  });
+
+  it('nimmt der Kamera nur dort Platz, wo sie sonst in einem Turm oder Haus stünde', () => {
+    const zu = sichtBloecke(deko);
+    expect(zu(-28.7, -73.8, 1.5)).toBe(true);
+    // Hinter jedem Abschlag bleiben der Ballkamera mindestens zwei Meter.
+    for (const b of ALLE_BAHNEN) {
+      const [x, z] = bahnOrt(b);
+      const [dx, dz] = dreh(b.plan.blick, 0, 1);
+      for (let h = 0.5; h <= 2.5; h += 0.5) expect(zu(x - dx * h, z - dz * h, y(x, z) + 0.35 + h * 0.45), `Bahn ${b.plan.nr} bei ${h} m`).toBe(false);
+    }
   });
 });
 
