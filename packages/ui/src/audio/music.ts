@@ -32,6 +32,8 @@ export interface Playlist {
   games: string[];
   /** Saisonmusik (z. B. `weihnacht`): läuft nur in dieser Jahreszeit auf der Seite von Brezelbach, nie in Spielen und nie als Ersatz. */
   season?: string;
+  /** Ambiente-Musik eines Orts der 3D-Welt (z. B. `wueste`): läuft nur dort und selten (`ambience.ts`), nie in Partien. */
+  place?: string;
   /**
    * Musik für einen Zustand eines Spiels (#51), z. B. die dunkle Seite von Eins! im Flip-Modus: läuft, wenn `GameUi.musicVariant`
    * diesen Schlüssel meldet. Ist die Playlist noch leer, bleibt die gewöhnliche Playlist des Spiels.
@@ -42,11 +44,12 @@ export interface Playlist {
 const allPlaylists = catalog.playlists as Playlist[];
 const allTracks = catalog.tracks as MusicTrack[];
 const seasonal = new Set(allPlaylists.filter((list) => list.season).map((list) => list.id));
+const ambient = new Set(allPlaylists.filter((list) => list.place).map((list) => list.id));
 
-/** Playlists für Partien und die Auswahl in den Einstellungen (ohne Saisonmusik). */
-export const playlists: Playlist[] = allPlaylists.filter((list) => !list.season);
+/** Playlists für Partien und die Auswahl in den Einstellungen (ohne Saison- und Ortsmusik). */
+export const playlists: Playlist[] = allPlaylists.filter((list) => !list.season && !list.place);
 /** Stücke für Partien (ohne Saisonmusik, damit sie auch als „alle Stücke“ nie in einer Partie landet). */
-export const musicTracks: MusicTrack[] = allTracks.filter((track) => !seasonal.has(track.playlist));
+export const musicTracks: MusicTrack[] = allTracks.filter((track) => !seasonal.has(track.playlist) && !ambient.has(track.playlist));
 /** Saisonplaylists, z. B. die Weihnachtsbäckerei. */
 export const seasonPlaylists: Playlist[] = allPlaylists.filter((list) => list.season);
 
@@ -56,6 +59,12 @@ export const seasonPlaylists: Playlist[] = allPlaylists.filter((list) => list.se
  */
 export function seasonTracks(playlistId: string): MusicTrack[] {
   return allTracks.filter((track) => track.playlist === playlistId && seasonal.has(playlistId));
+}
+
+/** Die Ambiente-Stücke eines Orts der 3D-Welt, streng: ohne eigene Stücke bleibt es dort still. */
+export function placeTracks(place: string): MusicTrack[] {
+  const ids = new Set(allPlaylists.filter((list) => list.place === place).map((list) => list.id));
+  return allTracks.filter((track) => ids.has(track.playlist));
 }
 
 /** Playlist der Party-Lobby auf dem Beamer (#1399). */
@@ -148,6 +157,8 @@ export class MusicPlayer {
   private failed = new Set<string>();
   private loads = new Map<string, Promise<string | null>>();
   private upcoming: MusicTrack | null = null;
+  /** Nur ein Stück spielen, ohne Überblenden ins nächste und ohne Vorladen; danach der Rückruf. */
+  private once: (() => void) | null = null;
   /** Jeder Wechsel bekommt eine Nummer; ein überholter Ladevorgang verwirft sein Ergebnis. */
   private token = 0;
   private listeners = new Set<() => void>();
@@ -228,12 +239,28 @@ export class MusicPlayer {
 
   /** Musik aus dieser Auswahl. Passt das laufende Stück noch, läuft es weiter. */
   play(tracks: MusicTrack[], prefs: MusicPrefs): void {
+    this.once = null;
     this.selection = { tracks, prefs };
     const candidates = this.candidates();
     if (this.upcoming && !candidates.some((track) => track.id === this.upcoming?.id)) this.upcoming = null;
     const current = this.current;
     if (current && !candidates.some((track) => track.id === current.id)) void this.advance();
     else this.kick();
+  }
+
+  /** Spielt genau ein Stück aus dieser Auswahl und meldet dann `onEnd` (auch wenn sich keines laden lässt). */
+  playOnce(tracks: MusicTrack[], prefs: MusicPrefs, onEnd: () => void): void {
+    this.once = onEnd;
+    this.selection = { tracks, prefs };
+    this.upcoming = null;
+    void this.advance();
+  }
+
+  private finishOnce(): void {
+    const onEnd = this.once;
+    this.once = null;
+    this.stop();
+    onEnd?.();
   }
 
   /** Sofort zum nächsten Stück (oder zu einem bestimmten) überblenden. */
@@ -243,10 +270,11 @@ export class MusicPlayer {
   }
 
   /** Blendet aus und vergisst die Auswahl, z. B. beim Verlassen einer Partie. */
-  stop(): void {
+  stop(fadeSeconds?: number): void {
+    this.once = null;
     this.selection = null;
     this.upcoming = null;
-    this.halt();
+    this.halt(fadeSeconds);
   }
 
   private candidates(): MusicTrack[] {
@@ -270,7 +298,7 @@ export class MusicPlayer {
     if (!this.selection || !this.ensureGraph()) return;
     const token = ++this.token;
     const track = chosen ?? this.choose();
-    if (!track) return this.halt();
+    if (!track) return this.once ? this.finishOnce() : this.halt();
     const url = await this.load(track);
     if (token !== this.token || !this.canPlay()) return;
     if (!url) {
@@ -301,7 +329,7 @@ export class MusicPlayer {
     } catch {
       // Ohne Berührung verweigert – unlock() startet es später.
     }
-    this.prepareNext();
+    if (!this.once) this.prepareNext();
     this.release();
   }
 
@@ -341,9 +369,9 @@ export class MusicPlayer {
     }
   }
 
-  private halt(): void {
+  private halt(fadeSeconds = 0.8): void {
     this.token++;
-    for (const deck of this.decks) if (deck.track) this.fadeOut(deck, 0.8);
+    for (const deck of this.decks) if (deck.track) this.fadeOut(deck, fadeSeconds);
     this.emit();
   }
 
@@ -380,13 +408,15 @@ export class MusicPlayer {
       const deck: Deck = { element, gain, track: null, ending: false, unlocked: false };
       const isActive = () => this.decks[this.active] === deck && deck.track !== null;
       element.addEventListener('timeupdate', () => {
-        if (!isActive() || deck.ending || !Number.isFinite(element.duration)) return;
+        if (this.once || !isActive() || deck.ending || !Number.isFinite(element.duration)) return;
         if (element.duration - element.currentTime > CROSSFADE_S) return;
         deck.ending = true;
         void this.advance();
       });
       element.addEventListener('ended', () => {
-        if (isActive() && !deck.ending) void this.advance();
+        if (!isActive() || deck.ending) return;
+        if (this.once) this.finishOnce();
+        else void this.advance();
       });
       element.addEventListener('error', () => {
         if (!isActive() || !deck.track) return;
