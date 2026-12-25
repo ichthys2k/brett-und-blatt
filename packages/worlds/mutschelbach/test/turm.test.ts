@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildWelt } from '../src/welt';
 import { bauSperren } from '../src/bausperren';
-import { SOCKEL, TAFEL, TURMPLATZ, TURM_PLAETZE, TURM_START, amTurmplatz, anTafel } from '../src/turm/platz';
+import { BLOCK_B, SOCKEL, TAFEL, TURMPLATZ, TURM_PLAETZE, TURM_START, amTurmplatz, anTafel } from '../src/turm/platz';
 import { TURM_STANDARD, turmSitzung } from '../src/turm/lauf';
 
 describe('Turmplatz', () => {
@@ -17,6 +17,12 @@ describe('Turmplatz', () => {
     for (const [x, z] of SOCKEL) expect(amTurmplatz(x, z)).toBe(true);
     expect(anTafel(TURM_START.x, TURM_START.z)).toBe(true);
     expect(bauSperren().some((s) => s.name === 'Turmplatz')).toBe(true);
+  });
+
+  it('deckt alle Sockel ab und lässt die gebaute Mauer im Süden frei', () => {
+    for (const [, z] of SOCKEL) expect(z + BLOCK_B / 2 + 0.15).toBeLessThanOrEqual(TURMPLATZ.z1);
+    // Südlichste freie Kante der in der Baustelle gebauten Mauer (Turmdächer, Stand 25.12.2026).
+    expect(TURMPLATZ.z1).toBeLessThan(9.45);
   });
 
   it('beginnt eine Runde gegen Bots, ohne die Lösung zu verraten', () => {
