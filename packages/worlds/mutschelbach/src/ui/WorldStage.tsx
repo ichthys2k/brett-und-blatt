@@ -2106,8 +2106,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [menuOffen, setMenuOffen] = useState(false);
   // --- Glockenlauf: Stand, Bestzeit, Mutscheln, Ergebnis ---
   const [laufStand, setLaufStand] = useState<ParcoursStand>({ lauf: neuerLauf(), zeitMs: 0, imGebiet: false });
-  // Ambiente-Musik: In den Minispielen (Turm, Glockenlauf) bleibt es still.
-  const musikOrt = turmLaeuft || laufStand.lauf.phase === 'running' ? null : klangOrt;
+  // Ambiente-Musik: Auf dem Greif läuft immer Flugmusik; in den Minispielen (Turm, Glockenlauf) bleibt es still.
+  const musikOrt = flug ? 'greif' : turmLaeuft || laufStand.lauf.phase === 'running' ? null : klangOrt;
   useEffect(() => onPlaceMusic?.(musikOrt), [musikOrt, onPlaceMusic]);
   const [ergebnis, setErgebnis] = useState<{ ms: number; stars: number; newBest: boolean; stuerze: number } | null>(null);
   const [gefunden, setGefunden] = useState<ReadonlySet<string>>(mutschelnLesen);
