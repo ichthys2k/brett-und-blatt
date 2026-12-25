@@ -56,7 +56,7 @@ export function inDerStadt(hash: string, stadtId: string): boolean {
 /** 3D-Spiele, die ihren Raum unter einer anderen Adresse als `#/welt/<Kennung>` führen: Kennung → Adresse und Wortlaut. */
 const OWN_ROUTES: Readonly<Record<string, { href: (room: string) => string; ziel: string }>> = {
   minigolf: { href: paths.minigolfRoom, ziel: 'zum Minigolf' },
-  schneeball: { href: (room) => paths.worldRoom('schneegestoeber', room, { mode: 'arena' }), ziel: 'in die Schneeball-Arena' },
+  schneeball: { href: (room) => paths.worldRoom('schneegestoeber', room, { mode: 'arena' }), ziel: 'in die Arena von Schneeball Royale' },
   rumpelpfad: { href: (room) => paths.obstacleRaceRoom(room), ziel: 'zum Rumpelpfad' },
 };
 
