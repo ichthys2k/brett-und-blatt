@@ -6,6 +6,8 @@ import type { Profile } from '../../lib/storage';
 import { TURM_TISCH, turmOptionen, turmPlaetze, type TurmOnline, type TurmRunde } from '../../../../../packages/worlds/mutschelbach/src/turm/gemeinsam';
 import { GAME_SERVER, createRoom, onlineErrorKey, roomExists, useRoomConnection, type RoomConnection } from '../../lib/online';
 import { t } from '../../i18n';
+import { klasseDerStadt } from '../../lib/klassenstadt';
+import { party } from '../../lib/party';
 import { ConsoleEmojiKeypad } from '../ConsoleCodeEntry';
 
 const SPIEL = 'tower-climb';
@@ -95,7 +97,9 @@ export function useTurmRunde({ aktiv, profile, stadtRoom, lehrkraft, stadt }: {
     klassenrunde: klassenrunde?.gameId === SPIEL && klassenrunde.code !== ziel?.code ? klassenrunde.code : null,
     async eroeffnen(wahl, gemeinsam, klasse) {
       try {
-        const code = await createRoom({ isPublic: false, ...(klasse ? { classTable: true } : {}) });
+        // Die Klasse (bzw. die eigene Party) kommt ohne Anklopfen hinein.
+        const classCode = klasse && stadtRoom ? await klasseDerStadt(stadtRoom.code).catch(() => null) : null;
+        const code = await createRoom({ isPublic: false, ...(klasse ? { classTable: true } : {}), ...(classCode ? { classCode } : {}), ...party.roomOption() });
         if (klasse) stadt?.send({ type: 'tableRound', ort: TURM_TISCH, code, gameId: SPIEL });
         setZiel({ code, klasse, auftrag: { optionen: turmOptionen(wahl, gemeinsam), plaetze: turmPlaetze(gemeinsam.art) } });
         return null;
