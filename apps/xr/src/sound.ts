@@ -68,6 +68,11 @@ function load(file: string): Promise<AudioBuffer | null> {
   return hit;
 }
 
+/** Der gemeinsame AudioContext (Musik läuft darüber); `null` vor der ersten Berührung. */
+export function audioContext(): AudioContext | null {
+  return context;
+}
+
 type Placer = (event: unknown) => [number, number, number] | null;
 let placer: Placer | null = null;
 

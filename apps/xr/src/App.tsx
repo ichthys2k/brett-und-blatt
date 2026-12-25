@@ -26,6 +26,8 @@ import { goHome, isTableTalk, onUiStateChange, setTableTalk } from './ui-state';
 import type { VoiceControls } from './scene/Panel';
 import type { GuestControls } from './scene/panel-extra';
 import { placeOf, play, soundsFor, unlockAudio } from './sound';
+import { music, useXrMusic } from './music';
+import { useXrVorleser } from './vorleser';
 import { PeerMesh } from './peers';
 import { isHidden, visibleMembers } from './tavern-guard';
 import { tavernNumber, type ClientMessage, type RoomMessage } from '@brett-und-blatt/online';
@@ -169,10 +171,18 @@ export function App() {
 
   // Ton erst nach der ersten Berührung (Vorgabe der Browser).
   useEffect(() => {
-    const unlock = () => unlockAudio();
+    const unlock = () => {
+      unlockAudio();
+      music.unlock();
+    };
     window.addEventListener('pointerdown', unlock);
     return () => window.removeEventListener('pointerdown', unlock);
   }, []);
+
+  // Musik und Vorleser nur, solange am Tisch eine Partie liegt; Eingang und Lobby sind still.
+  const atTable = code && room.room && room.room.phase !== 'lobby' ? game : null;
+  useXrMusic(atTable);
+  useXrVorleser(atTable);
 
   // „Zuletzt gespielt“ im Spielregal.
   useEffect(() => {
