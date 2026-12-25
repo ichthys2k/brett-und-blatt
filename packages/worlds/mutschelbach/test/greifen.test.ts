@@ -105,7 +105,8 @@ describe('Greifenreisen (#2409): Stationen und Netz', () => {
       expect(route?.at(-1), `${a} ${b}`).toBe(b);
     }
     expect(greifRoute('stadt', 'wueste')).toEqual(['stadt', 'streuobstwiese', 'wueste']);
-    expect(greifRoute('savanne', 'wueste')).toEqual(['savanne', 'echaz-auen', 'stadt', 'streuobstwiese', 'wueste']);
+    // Die Nachbarländer sind direkt verbunden.
+    for (const [a, b] of [['regenwald', 'wueste'], ['wueste', 'savanne'], ['savanne', 'bambusberge'], ['bambusberge', 'regenwald']] as const) expect(greifRoute(a, b)).toEqual([a, b]);
     expect(greifRoute('stadt', 'stadt')).toBeNull();
     expect(greifRoute('stadt', 'nirgends')).toBeNull();
   });
