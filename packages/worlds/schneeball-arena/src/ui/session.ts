@@ -3,7 +3,8 @@ import { FLAG_WET, PING_KINDS, PING_SECONDS, TEAM_INFO, TEAM_PHRASES, unpackActo
 import type { GroundLayer, GroundMark, StageApi, StageLive } from '@brett-und-blatt/strategie/stage';
 import type { SoundName } from '@brett-und-blatt/ui';
 
-import { ARENA_SIZE, BOONS, SNOWMEN, flagOf, stoveOf } from '../arena';
+import { ARENA_SIZE, stoveOf } from '../arena';
+import { MAPS, type MapSpec } from '../maps';
 import { NEWS } from '../core';
 import type { ArenaFrame, ArenaOwn } from '../game';
 import { HEROES, HERO_IDS, SLOTS, type AbilityDef } from '../heroes';
@@ -138,6 +139,11 @@ export class ArenaSession {
     this.listeners.clear();
   }
 
+  /** Karte der laufenden Runde. */
+  get map(): MapSpec {
+    return MAPS[this.frame?.map ?? 'marktplatz'];
+  }
+
   get own(): ArenaOwn | null {
     return this.frame?.own ?? null;
   }
@@ -158,6 +164,8 @@ export class ArenaSession {
     const before = this.frame;
     this.frame = f;
     this.frameMs = now;
+    this.motion.setLayout(this.map.layout);
+    this.motion.ball = f.ball ? { x: f.ball[0]! / 10, z: f.ball[1]! / 10, r: f.ball[2]! / 10 } : null;
     const own = f.own;
     this.book.own = own?.id ?? null;
     this.live.own = own && own.wet <= 0 ? own.id : null;
@@ -247,7 +255,8 @@ export class ArenaSession {
 
   private news(row: readonly number[], f: ArenaFrame): void {
     const own = f.own?.id ?? 0;
-    const text = newsText(row, f.heroes, own);
+    const map = this.map;
+    const text = newsText(row, f.heroes, own, map);
     const kind = NEWS[row[1] ?? 0];
     if (!text) return;
     const team = row[2] ?? 0;
@@ -255,11 +264,13 @@ export class ArenaSession {
     // Für die eigene Figur steht es groß in der Mitte.
     if (kind === 'heldNass' && (row[3] === own || team !== f.team)) return;
     if (kind === 'stufe') return;
-    const good = kind === 'lager' || kind === 'teamfahneOffen' ? team !== f.team : kind === 'schneemann' ? team !== f.team : false;
-    const at: readonly [number, number] | undefined = kind === 'schneemann' ? [SNOWMEN[row[3] ?? 0]?.x ?? 0, SNOWMEN[row[3] ?? 0]?.z ?? 0] : kind === 'teamfahneOffen' && (team === 1 || team === 2) ? flagOf(team) : undefined;
-    const icon = kind === 'schneemann' ? ICON.schneemann : kind === 'teamfahneOffen' ? ICON.fahne : kind === 'lager' ? ICON.keks : ICON.nass;
-    this.hooks.note({ id: `n${row[0]}`, text, tone: kind === 'tauwetter' ? 'info' : good || kind === 'lager' ? 'good' : 'warn', icon, ...(at ? { at } : {}) });
+    const ball = kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'kugelTrifft';
+    const good = kind === 'kugelTrifft' ? team === f.team : kind === 'lager' || kind === 'teamfahneOffen' || kind === 'schneemann' ? team !== f.team : false;
+    const at: readonly [number, number] | undefined = kind === 'schneemann' ? [map.snowmen[row[3] ?? 0]?.x ?? 0, map.snowmen[row[3] ?? 0]?.z ?? 0] : kind === 'teamfahneOffen' && (team === 1 || team === 2) ? map.flags[team - 1] : kind === 'kugelKommt' || kind === 'kugelLos' ? [0, 0] : undefined;
+    const icon = ball ? ICON.ball : kind === 'schneemann' ? ICON.schneemann : kind === 'teamfahneOffen' ? ICON.fahne : kind === 'lager' ? ICON.keks : ICON.nass;
+    this.hooks.note({ id: `n${row[0]}`, text, tone: kind === 'tauwetter' || kind === 'kugelKommt' || kind === 'kugelLos' ? 'info' : good || kind === 'lager' ? 'good' : 'warn', icon, ...(at ? { at } : {}) });
     if (kind === 'schneemann') this.sound(good ? 'runde-gewonnen' : 'stein-fallen', 0.35, 800);
+    else if (kind === 'kugelKommt' || kind === 'kugelLos') this.sound('ansage-glocke', 0.45, 800);
   }
 
   private playFx(row: readonly number[], silent: boolean): void {
@@ -587,7 +598,7 @@ export class ArenaSession {
       const [x, z] = stoveOf(team);
       marks.push({ id: `ofen${team}`, kind: 'thing', look: 'ofen', x, z, yaw: team === 1 ? Math.PI / 2 : -Math.PI / 2 });
     }
-    BOONS.forEach((b, i) => {
+    this.map.boons.forEach((b, i) => {
       if (f.boons[i]) marks.push({ id: `bonus${i}`, kind: 'pickup', x: b.x, z: b.z, look: b.kind });
     });
     for (const c of f.walls) marks.push({ id: `w${c}`, kind: 'thing', look: 'schneemauer', x: (c % ARENA_SIZE) + 0.5 - ARENA_SIZE / 2, z: Math.floor(c / ARENA_SIZE) + 0.5 - ARENA_SIZE / 2 });

@@ -22,7 +22,8 @@ const TICK = 1 / arenaGame.tickHz;
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 function optionsOf(raw: Record<string, string>): ArenaOptions {
-  const o = { minutes: Number(raw.minutes ?? arenaGame.defaultOptions.minutes), bots: raw.bots ?? arenaGame.defaultOptions.bots };
+  const map = raw.map ?? raw.karte;
+  const o = { minutes: Number(raw.minutes ?? arenaGame.defaultOptions.minutes), bots: raw.bots ?? arenaGame.defaultOptions.bots, ...(map ? { map } : {}) };
   return validOptions(o) ? o : { ...arenaGame.defaultOptions };
 }
 

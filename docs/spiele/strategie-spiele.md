@@ -60,7 +60,7 @@ Eigener Boden macht schneller, fremder langsamer. Fremde Gebäude werden *umgef�
 
 ## Schneeball-Arena
 
-Verschneiter Marktplatz mit zwei Wegen (Kastanienweg, Eisweg) und einem Wäldchen dazwischen. Je Weg stehen zwei Schneemänner pro Team, dahinter die große Teamfahne. Ist ein Schneemann geschmolzen, weht dort die Fahne des anderen Teams. Wer die große Fahne holt, gewinnt; nach 8 Minuten zählen die Fahnen des Teams, bei Gleichstand die Schneekraft.
+Zwei Karten (siehe unten). Die erste: ein verschneiter Marktplatz mit zwei Wegen (Kastanienweg, Eisweg) und einem Wäldchen dazwischen. Je Weg stehen zwei Schneemänner pro Team, dahinter die große Teamfahne. Ist ein Schneemann geschmolzen, weht dort die Fahne des anderen Teams. Wer die große Fahne holt, gewinnt; nach 8 Minuten zählen die Fahnen des Teams, bei Gleichstand die Schneekraft.
 
 | Held | Rolle | Idee |
 |---|---|---|
@@ -72,6 +72,26 @@ Verschneiter Marktplatz mit zwei Wegen (Kastanienweg, Eisweg) und einem Wäldche
 | Erna Ente | Weite | Wasserwellen, Eisrutsche |
 
 Kleine Helfer („Bäuerchen“) laufen in Wellen über die Wege. Erfahrung hebt die Stufe bis 8, Kekse kaufen Ausrüstung an der Bude (sechs Plätze).
+
+### Karten (25.12.2026, #2547)
+
+Karten sind Daten (`src/maps.ts`, `MapSpec`): Landschaft, Wege, Schneemänner, Lager, Boni, Fahnen, Ansichtsteile und höchstens ein Ereignis. Gewählt wird in der Aufstellung oder per Link `#/welt/schneeball-arena?karte=<id>`; die Wahl steht in `ArenaOptions.map`, fehlt sie, gilt der **Marktplatz**. Unbekannte Kennungen lehnt `validOptions` ab. `test/marktplatz-gold.test.ts` hält Bot-Runden vom Stand vor dem Umbau fest: Ändert sich dort ein Wert, spielt sich der Marktplatz anders.
+
+**Ereignisse** (`src/events.ts`): Pause → angekündigt → läuft → Belohnung. Eine neue Art bringt nur ihre `EventRules` mit (und ihre Daten im Stand); gedacht für Zutaten sammeln oder zwei Glocken halten.
+
+**Die große Kugel** (`karte=kugel`, `src/alley.ts`, `src/ball.ts`): eine breite Gasse, zwei Schneemänner je Team, links und rechts gespiegelt. Eine Riesen-Schneekugel erscheint in der Mitte (bei 8 Minuten angekündigt nach 1:45, dann 85 s nach jeder Ankunft wieder, je 15 s Vorwarnung). Wer in ihrer Nähe steht, rollt sie; mehr Figuren rollen schneller, stehen beide Teams dort, liegt sie still. Sie wächst beim Rollen, schiebt zur Seite und macht nass, was im Weg steht. Am vordersten Schneemann der anderen angekommen, wirft sie ihn um; ohne Schneemänner macht sie 45 % der Teamfahne nass. Wer Fahnen zurückliegt, hat eine etwas leichtere Kugel. Zahlen: `TUNE.ball` in `tuning.ts`, Zeiten in `maps.ts`.
+
+Bots stellen sich auf der eigenen Seite hinter die Kugel und warten in Unterzahl; leichte Bots lassen eine Figur auf dem Weg.
+
+| Kugel, Bot-Runden | Anzahl | Brett / Blatt / gleich | Kugel kommt an (je Runde, von erschienenen) |
+|---|---|---|---|
+| 8 min, schwer | 300 | 139 / 142 / 19 | 1,4 von 2,2 |
+| 8 min, mittel | 200 | 92 / 94 / 14 | 1,3 von 2,1 |
+| 8 min, leicht | 200 | 97 / 89 / 14 | 1,0 von 1,8 |
+| 5 min, schwer | 100 | 53 / 41 / 6 | 1,2 von 2,0 |
+| 12 min, schwer | 100 | 47 / 49 / 4 | 2,0 von 2,7 |
+
+**Seitenunterschied:** Solange die Bots auf der Gasse angekündigten Kreisen auswichen, gewann Blatt etwa 60 zu 40 (gepaart gemessen, jede Aufstellung einmal je Seite, auch ohne Kugel). Ohne dieses Ausweichen ist es ausgeglichen; die eigentliche Ursache ist offen. Auf der Gasse weichen Bots deshalb nur fliegenden Würfen aus. Der Marktplatz liegt im selben Versuch bei 198 / 202.
 
 ## Stand (22.12.2026)
 
@@ -91,4 +111,4 @@ Zahlen zum Drehen: `packages/worlds/farbenland/src/data.ts` und `packages/worlds
 
 **Prüfen:** `corepack pnpm exec vitest run packages/strategie packages/worlds/farbenland packages/worlds/schneeball-arena`; `node scripts/strategie-probe.mjs` spielt beide online mit zwei Browsern (privat und offen) samt Wechsel der Raumleitung. Im Browser hängen `window.__farbenland` und `window.__arena` (Stand, Befehle, `demo(sekunden)` für Vorschaubilder).
 
-**Bekannte Grenzen:** Nach einem Wechsel der Raumleitung fehlen Würfe in der Luft, Schneemauern und spätere Glieder einer Befehlskette. Die Bildrate auf echten Handys ist noch nicht gemessen. Eine VR-Ansicht, Portale in Mutschelbach und eigene Musik fehlen. Klänge kommen aus dem vorhandenen Katalog.
+**Bekannte Grenzen:** Die eigene Figur läuft in der Vorhersage nur grob um die große Kugel herum, und Würfe fliegen durch die Kugel hindurch. Nach einem Wechsel der Raumleitung fehlen Würfe in der Luft, Schneemauern und spätere Glieder einer Befehlskette. Die Bildrate auf echten Handys ist noch nicht gemessen. Eine VR-Ansicht, Portale in Mutschelbach und eigene Musik fehlen. Klänge kommen aus dem vorhandenen Katalog.

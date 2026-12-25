@@ -1,7 +1,7 @@
 import type { AbilityView, ScoreSide, ShopItem, StrategyMapPoint, TeamBoardTeam } from '@brett-und-blatt/hud/light';
 import { TEAM_INFO, type ActorView, type RosterEntry } from '@brett-und-blatt/strategie/light';
 
-import { BOONS } from '../arena';
+import { MAPS } from '../maps';
 import type { ArenaFrame, ArenaOwn } from '../game';
 import { HEROES, HERO_IDS, SLOTS, maxRank } from '../heroes';
 import { ITEMS, priceFor } from '../items';
@@ -39,8 +39,10 @@ export function abilityViews(own: ArenaOwn, aiming: number | null, keys: boolean
 
 /** Schneestand beider Teams als halbe Balken; der Text nennt die gesammelten Fahnen. */
 export function scoreSides(f: ArenaFrame): [ScoreSide, ScoreSide] {
-  const strength = (from: number, banner: number): number => (f.snow.slice(from, from + 4).reduce((a, b) => a + b, 0) + f.snow[banner]! * 2) / 600;
-  return ([[1, 0, 8], [2, 4, 9]] as const).map(([team, from, banner]) => ({ ...TEAM_INFO[team], name: TEAM_INFO[team].name, share: strength(from, banner) * 0.5 })) as unknown as [ScoreSide, ScoreSide];
+  const snowmen = f.snow.length - 2;
+  const half = snowmen / 2;
+  const strength = (from: number, banner: number): number => (f.snow.slice(from, from + half).reduce((a, b) => a + b, 0) + f.snow[banner]! * 2) / (half * 100 + 200);
+  return ([[1, 0, snowmen], [2, half, snowmen + 1]] as const).map(([team, from, banner]) => ({ ...TEAM_INFO[team], name: TEAM_INFO[team].name, share: strength(from, banner) * 0.5 })) as unknown as [ScoreSide, ScoreSide];
 }
 
 export function shopItems(own: ArenaOwn): ShopItem[] {
@@ -98,7 +100,7 @@ export function teamBoard(f: ArenaFrame, roster: readonly RosterEntry[], me: str
 /** Zeichen der Karte aus den sichtbaren Figuren. */
 export function mapPoints(list: readonly ActorView[], f: ArenaFrame): StrategyMapPoint[] {
   const out: StrategyMapPoint[] = [];
-  BOONS.forEach((b, i) => {
+  MAPS[f.map ?? 'marktplatz'].boons.forEach((b, i) => {
     if (f.boons[i]) out.push({ id: `b${i}`, x: b.x, z: b.z, shape: 'dot', color: b.kind === 'punsch' ? '#d8344f' : '#8a5230', size: 3 });
   });
   const later: StrategyMapPoint[] = [];
@@ -113,6 +115,11 @@ export function mapPoints(list: readonly ActorView[], f: ArenaFrame): StrategyMa
     else if (isHeroKind(v.kind)) later.push({ ...base, shape: 'dot', size: 6 });
     else out.push({ ...base, shape: 'dot', size: 2.4 });
     if (v.id === f.own?.id) later.push({ ...base, id: 'ich', shape: 'ring', color: '#ffd84a', size: 9 });
+  }
+  if (f.ball) {
+    const [x, z, , push] = f.ball;
+    const color = push === 1 || push === 2 ? TEAM_INFO[push].color : push === 3 ? '#ffd84a' : '#5b6b80';
+    later.push({ id: 'kugel', x: x! / 10, z: z! / 10, shape: 'dot', color: '#ffffff', size: 9 }, { id: 'kugel-rand', x: x! / 10, z: z! / 10, shape: 'ring', color, size: 12 });
   }
   return [...out, ...later];
 }

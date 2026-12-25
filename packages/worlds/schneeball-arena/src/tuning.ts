@@ -32,6 +32,26 @@ export const TUNE = {
   autoLevelAfter: 6,
   /** Radius, in dem Erfahrung ankommt. */
   xpNear: 12,
+  /** Die große Schneekugel (Karte „Die große Kugel“). */
+  ball: {
+    /** Halbmesser am Anfang und höchstens (m), Zuwachs je gerolltem Meter. */
+    rMin: 1.2,
+    rMax: 2.3,
+    grow: 0.06,
+    /** So weit vom Rand entfernt (m) hilft man noch mit. */
+    reach: 2.8,
+    /** m/s mit einer Figur, dazu der Faktor mit 1, 2 und 3 Figuren. */
+    speed: 1.4,
+    helpers: [1, 1.5, 1.9],
+    /** Leichter je Fahne Rückstand (höchstens zwei). */
+    light: 0.1,
+    /** Nässe je Sekunde für alle, die der rollenden Kugel im Weg stehen. */
+    splash: 60,
+    /** Anteil der Teamfahne, den eine Kugel nass macht. */
+    banner: 0.45,
+    /** Kekse für jede Figur des Teams, dessen Kugel ankommt. */
+    cookies: 80,
+  },
 } as const;
 
 /** Handicap und Verhalten der Bots je Stufe. */

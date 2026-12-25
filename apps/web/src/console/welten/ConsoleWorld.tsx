@@ -89,6 +89,8 @@ export interface ConsoleWorldProps {
   forceFallback?: boolean;
   /** Vorgewählte Spielart der Welt aus dem Link (`?spielart=…`). */
   mode?: string | undefined;
+  /** Vorgewählte Karte der Welt aus dem Link (`?karte=…`). */
+  karte?: string | undefined;
   /** Ziel in dieser Welt mit eigener Adresse (Minigolf-Park): Räume und Links bleiben unter ihr. */
   einstieg?: WeltEinstieg;
 }
@@ -114,9 +116,9 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel, einstieg }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
-  const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}) }), [forceFallback, mode]);
+  const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}), ...(karte ? { karte } : {}) }), [forceFallback, mode, karte]);
   useHudSounds();
   const canSaveToServer = useFeature('welten-speichern');
   const tradeOn = useFeature('welten-tausch');
@@ -800,6 +802,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel,
         iceProof={GAME_SERVER && code ? { room: code, token: storage.deviceToken() } : undefined}
         forceFallback={forceFallback}
         {...(mode ? { mode } : {})}
+        {...(karte ? { karte } : {})}
         onBack={handleBack}
         people={people}
         {...(worldId === LOBBY_WORLD_ID ? { onPlaceMusic: setMusicPlace } : {})}
