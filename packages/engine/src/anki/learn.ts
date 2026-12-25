@@ -69,8 +69,17 @@ function schedulerFor(opts: LearnOptions): FSRS {
   return f;
 }
 
-/** Tageszahl für `now` (ms), gezählt ab `crt` (s). */
-export const dayNumber = (crt: number, now: number): number => Math.floor((now / 1000 - crt) / DAY);
+/** Unterschied der Ortszeit zwischen `crt` (s) und `now` (ms) in Sekunden (Sommerzeit). */
+const clockShift = (crt: number, now: number): number => (new Date(crt * 1000).getTimezoneOffset() - new Date(now).getTimezoneOffset()) * 60;
+
+/** Tageszahl für `now` (ms), gezählt ab `crt` (s). Der Tag wechselt das ganze Jahr zur selben Uhrzeit wie bei `crt`, auch über die Zeitumstellung. */
+export const dayNumber = (crt: number, now: number): number => Math.floor((now / 1000 - crt + clockShift(crt, now)) / DAY);
+
+/** Beginn (ms) des Lerntags, in dem `now` liegt. */
+export function dayStart(crt: number, now: number): number {
+  const at = (crt + dayNumber(crt, now) * DAY) * 1000;
+  return at - clockShift(crt, at) * 1000;
+}
 
 interface FsrsData {
   s?: number;
@@ -338,7 +347,7 @@ export interface QueueOptions {
 
 /** Zählt das Protokoll des heutigen Tages: neue Karten, die zum ersten Mal beantwortet wurden, und Wiederholungen. */
 export function todaysCounts(revlog: readonly ApkgRevlog[], crt: number, now: number): { new: number; reviews: number; answered: number } {
-  const start = (crt + dayNumber(crt, now) * DAY) * 1000;
+  const start = dayStart(crt, now);
   let n = 0;
   let r = 0;
   let a = 0;

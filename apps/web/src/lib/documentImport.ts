@@ -1,5 +1,5 @@
 import { DOC_LIMITS, draftDocument, htmlElements, markdownElements, pdfElements, type Draft, type DocElement, type PdfPiece } from '@brett-und-blatt/engine';
-import { unzipSync } from 'fflate';
+import { unzipSync, zipSync } from 'fflate';
 
 /*
  * Word-, Markdown-, Text- und PDF-Dateien im Browser als Entwurf lesen (Lehrerwerkstatt Etappe 3, #2247). Nichts wird hochgeladen.
@@ -25,16 +25,25 @@ export function decodeText(bytes: Uint8Array): string {
   }
 }
 
-/** Entpackt nichts, liest nur das Verzeichnis: schützt vor winzigen Dateien, die riesig auseinandergehen. */
-function checkDocx(bytes: Uint8Array): void {
+/**
+ * Schützt vor winzigen Dateien, die riesig auseinandergehen: Nur die Textteile werden entpackt, höchstens so groß wie im
+ * Verzeichnis angegeben, und daraus entsteht ein neues Archiv für den Leser. Bilder bleiben leer (sie werden nie gelesen).
+ */
+export function checkDocx(bytes: Uint8Array): Uint8Array {
   let xml = 0;
   let document = false;
+  let clean: Record<string, Uint8Array> = {};
+  const other: string[] = [];
   try {
-    unzipSync(bytes, {
+    clean = unzipSync(bytes, {
       filter: (file) => {
-        if (/\.(xml|rels)$/i.test(file.name)) xml += file.originalSize;
         if (file.name === 'word/document.xml') document = true;
-        return false;
+        if (!/\.(xml|rels)$/i.test(file.name)) {
+          other.push(file.name);
+          return false;
+        }
+        xml += file.originalSize;
+        return xml <= DOCUMENT_LIMITS.xmlBytes;
       },
     });
   } catch {
@@ -42,14 +51,16 @@ function checkDocx(bytes: Uint8Array): void {
   }
   if (!document) throw new DocumentError('Das ist keine lesbare Word-Datei (.docx).');
   if (xml > DOCUMENT_LIMITS.xmlBytes) throw new DocumentError('Die Word-Datei ist zu umfangreich. Teile sie in kleinere Dokumente.');
+  for (const name of other) clean[name] = new Uint8Array(0);
+  return zipSync(clean, { level: 0 });
 }
 
 async function docxElements(buffer: ArrayBuffer): Promise<DocElement[]> {
-  checkDocx(new Uint8Array(buffer));
+  const checked = checkDocx(new Uint8Array(buffer));
   const module = await import('mammoth');
   const mammoth = module.default ?? module;
   const { value } = await mammoth.convertToHtml(
-    { arrayBuffer: buffer },
+    { arrayBuffer: checked.slice().buffer },
     {
       // Bilder werden nur gezählt, nie gelesen; verlinkte Dateien bleiben aus (Voreinstellung).
       convertImage: mammoth.images.imgElement(() => Promise.resolve({ src: '' })),

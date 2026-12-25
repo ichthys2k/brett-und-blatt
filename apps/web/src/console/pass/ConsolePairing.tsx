@@ -210,7 +210,15 @@ export function PairingFlow({ session: initial, onRenew, transfer, waiting }: { 
   done.current = finished || gone;
   const current = useRef(session);
   current.current = session;
-  useEffect(() => () => void (done.current ? undefined : cancelPairing(current.current)), []);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      // Erst nachsehen, ob die Seite wirklich weg ist: Im Entwicklungsmodus hängt React sie zur Probe aus und gleich wieder ein.
+      queueMicrotask(() => void (mounted.current || done.current ? undefined : cancelPairing(current.current)));
+    };
+  }, []);
 
   usePairingPoll(
     session,

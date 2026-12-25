@@ -80,7 +80,10 @@ function statTexture(value: number, color: string, hurt = false): CanvasTexture 
   ctx.fillText(String(value), 64, 70);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  if (textures.size > 300) textures.clear();
+  if (textures.size > 300) {
+    for (const old of textures.values()) old.dispose();
+    textures.clear();
+  }
   textures.set(key, texture);
   return texture;
 }

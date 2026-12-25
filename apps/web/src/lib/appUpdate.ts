@@ -166,11 +166,17 @@ export function startAppUpdates(): void {
     event.preventDefault();
     void checkForUpdate().then(reloadForUpdate);
   });
-  // Wer die App wieder öffnet oder online geht, bekommt gleich die neue Version.
+  // Wer die App wieder öffnet oder online geht, bekommt gleich die neue Version (höchstens eine Prüfung je fünf Minuten).
+  let lastAutoCheck = 0;
+  const autoCheck = () => {
+    if (Date.now() - lastAutoCheck < 5 * 60 * 1000) return;
+    lastAutoCheck = Date.now();
+    void checkForUpdate();
+  };
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void checkForUpdate();
+    if (!document.hidden) autoCheck();
   });
-  window.addEventListener('online', () => void checkForUpdate());
+  window.addEventListener('online', autoCheck);
   // Getippte Eingaben merken; Schalter und Regler zählen nicht.
   document.addEventListener(
     'input',

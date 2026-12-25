@@ -188,8 +188,9 @@ export function useRound(input: RoundInput): Round {
             reader.current.reset();
           }
           // Spielfiguren stehen nicht in der Nachricht, der Raum kennt sie. Gleiches nicht neu setzen: Das baute die Szene neu auf.
-          const known = new Map(connection.getState().room?.members.map((m) => [m.id, m.figure]));
-          const next: LobbyState = { ...ev.lobby, roster: ev.lobby.roster.map((r) => ({ ...r, ...figureEntry(known.get(r.id)) })) };
+          // Auch die Namen kommen aus dem Raum, nicht aus der Nachricht der Leitung.
+          const known = new Map(connection.getState().room?.members.map((m) => [m.id, m]));
+          const next: LobbyState = { ...ev.lobby, roster: ev.lobby.roster.map((r) => ({ ...r, name: known.get(r.id)?.name.slice(0, 64) ?? 'Gast', ...figureEntry(known.get(r.id)?.figure) })) };
           if (JSON.stringify(next) !== JSON.stringify(lobbyRef.current)) setLobby(next, false);
           setReady(true);
         } else if (ev.t === 'in') {
@@ -349,7 +350,15 @@ export function useRound(input: RoundInput): Round {
           acc -= dt;
           const { held, one } = takeRef.current();
           host.input(self, held, one);
-          host.step();
+          try {
+            host.step();
+          } catch (error) {
+            // Ein Stand, mit dem sich nicht rechnen lässt, führt zurück in die Aufstellung.
+            console.error(error);
+            hostRef.current = null;
+            setLobby({ ...lobbyRef.current, phase: 'lobby' });
+            return;
+          }
           stepped = true;
         }
       }

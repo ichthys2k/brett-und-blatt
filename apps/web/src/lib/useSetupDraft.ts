@@ -68,7 +68,9 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
         }
       },
       () => !cancelled && setFailed(true),
-    );
+    )
+      // Scheitert der Sofortstart selbst, zeigt die Seite die Fehlermeldung statt ewig „Lädt“.
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };

@@ -128,7 +128,7 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
   useEffect(() => {
     if (mode !== 'local' && format === 'dyp') setFormat('world');
   }, [mode, format]);
-  const gameList = tables ? tableGames : mode === 'local' ? tournamentGames : [...tournamentGames, ...teamGames].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const gameList = tables ? tableGames : mode === 'local' ? tournamentGames : [...new Set([...tournamentGames, ...teamGames])].sort((a, b) => a.name.localeCompare(b.name, 'de'));
   /** Teams: Spieler je Team beim gewählten Teamspiel (nur online). */
   const [teamSize, setTeamSize] = useState(2);
   const teamGame = mode !== 'local' && !tables && !(format === 'league' && multi) ? teamGames.find((g) => g.id === gameId) : undefined;

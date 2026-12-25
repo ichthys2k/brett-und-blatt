@@ -64,6 +64,28 @@ describe('Bibel-Quiz – Regeln', () => {
     expect(res.state.streaks[0]).toBe(1);
   });
 
+  it('wertet den Zeitablauf als keine Antwort', () => {
+    const s = start({ rounds: '5' }, 2, 'zeit');
+    const move = gameModule.timeoutMove!(s, 0);
+    expect(move).toEqual({ type: 'answer', optionIndex: -1 });
+    expect(gameModule.isLegal!(s, 0, move)).toBe(true);
+    expect(gameModule.legalMoves(s, 0)).not.toContainEqual(move);
+    expect(gameModule.describeMove!(gameModule.playerView(s, 0), move)).toBe('Keine Antwort');
+    const next = gameModule.applyMove(s, 0, move).state;
+    expect(next.answers[0]).toMatchObject({ submitted: true, correct: false, pointsEarned: 0 });
+    expect(next.scores[0]).toBe(0);
+  });
+
+  it('meldet anderen erst mit der Auflösung, ob eine Antwort richtig war', () => {
+    const s = start({ rounds: '5' }, 2, 'ereignis');
+    const first = gameModule.applyMove(s, 0, { type: 'answer', optionIndex: s.currentQuestion.correctOptionIndex });
+    const answered = first.events.find((e) => e.type === 'answered')!;
+    expect(gameModule.eventView!(answered, 0)).toMatchObject({ correct: true });
+    for (const viewer of [1, 'spectator'] as const) expect(gameModule.eventView!(answered, viewer)).toEqual({ type: 'answered', seat: 0 });
+    const last = gameModule.applyMove(first.state, 1, { type: 'answer', optionIndex: 0 }).events.find((e) => e.type === 'answered')!;
+    expect(gameModule.eventView!(last, 0)).toEqual(last);
+  });
+
   it('verrät die Lösung erst bei der Auflösung', () => {
     const s = start({ rounds: '5' }, 2, 'secret-test');
     const view = gameModule.playerView(s, 0);

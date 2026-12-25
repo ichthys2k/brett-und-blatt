@@ -70,6 +70,14 @@ describe('Zielzahl – Regeln', () => {
   });
 });
 
+describe('Zielzahl – Rechenzeichen', () => {
+  it('lehnt unbekannte Rechenzeichen ab', () => {
+    for (const ops of ['all', 'addSubMul'] as const) {
+      expect(simulateSteps([3, 4, 5, 6], [{ a: 0, op: 'x' as never, b: 1 }], ops)).toBeNull();
+    }
+  });
+});
+
 describe('Zielzahl – Vertrag', () => {
   for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16 })) {
     test(check.name, check.run, 60_000);

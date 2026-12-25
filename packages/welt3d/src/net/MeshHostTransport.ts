@@ -142,6 +142,8 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private readonly flightPaths: WorldFlightPaths;
 
   private budget: WorldMessageBudget;
+  private readonly wireBudget: WorldMessageBudget;
+  private earlySnapshot: { from: string; raw: string } | null = null;
   private readonly star: boolean;
   private activePeers: string[] = [];
   /** Mit wem es eine direkte Verbindung gibt oder geben soll: im Stern bei Gästen nur die Leitung, sonst alle. */
@@ -203,6 +205,8 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.flightPaths = options.flightPaths ?? [];
     this.localPositionProvider = options.localPositionProvider;
     this.budget = new WorldMessageBudget(options.eventRateLimit ?? 30, 40);
+    // Ereignisse haben ein eigenes, größeres Budget: Posen dürfen schnelles Bauen nicht verdrängen.
+    this.wireBudget = new WorldMessageBudget(60, 120);
     this.registry = new RemotePoseRegistry(options.interpolation);
 
     this.rtc = new RtcMesh((msg) => this.bridge.send(msg), this.localMemberId, {
@@ -365,6 +369,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
       this.lastPoseAtByPeer.delete(id);
       this.lastEventSeqByPeer.delete(id);
       this.budget.forget(id);
+      this.wireBudget.forget(id);
       this.pushGuard?.forget(id);
       this.motionByPeer.delete(id);
       this.registry.remove(id);
@@ -394,6 +399,11 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
       if (transition.becameHost && this.snapshotProvider && nextPeers.length > 0) {
         this.sendSnapshot(this.snapshotProvider());
       }
+    }
+    const early = this.earlySnapshot;
+    if (early && this._hostMemberId !== null) {
+      this.earlySnapshot = null;
+      if (early.from === this._hostMemberId && !this._isHost) this.handleIncomingWire(early.from, early.raw);
     }
 
     if (this.snapshotProvider && this._isHost && joined.length > 0 && this.forceFallback) {
@@ -606,6 +616,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.rtc.close();
     this.registry.clear();
     this.budget.clear();
+    this.wireBudget.clear();
     this.pushGuard?.clear();
     this.motionByPeer.clear();
     this.correctionHandlers.clear();
@@ -706,7 +717,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private handleIncomingWire(from: string, raw: string): void {
     if (this.disposed || from === this.localMemberId || this.blockedIds.has(from)) return;
     const nowMs = this.now();
-    if (!this.budget.take(from, nowMs)) return;
+    if (!this.wireBudget.take(from, nowMs)) return;
 
     const wire = decodeWorldWireMessage<Event, Snapshot>(raw, MAX_EVENT_MESSAGE_BYTES);
     if (!wire) return;
@@ -719,10 +730,15 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     }
 
     if (wire.k === 's') {
-      if (this._hostMemberId !== null && from !== this._hostMemberId) return;
+      // Ohne bekannte Leitung wartet der Schnappschuss, bis der Raum sie nennt.
+      if (this._hostMemberId === null) {
+        this.earlySnapshot = { from, raw };
+        return;
+      }
+      if (from !== this._hostMemberId) return;
       if (this.lastSnapshotRevSeen !== null && wire.r < this.lastSnapshotRevSeen) return;
       const check = validateWorldEvent(from, wire.d, {
-        hostMemberId: this._hostMemberId ?? from,
+        hostMemberId: from,
         isHostOnly: true,
         maxBytes: MAX_EVENT_MESSAGE_BYTES,
       });

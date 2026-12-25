@@ -167,10 +167,28 @@ export function loadRun(data: string | unknown): { ok: true; state: RunState } |
         p.keepsakes.forEach(keepsakeDef);
         return p.hero in HEROES && p.snacks.every((id) => id in SNACKS);
       });
-    return sound ? { ok: true, state } : { ok: false, reason: 'broken' };
+    return sound && playable(state) ? { ok: true, state } : { ok: false, reason: 'broken' };
   } catch {
     return { ok: false, reason: 'broken' };
   }
+}
+
+/** Obergrenzen weit über allem, was ein Lauf erreicht; sie fangen nur Unsinn ab. */
+const MAX_SAVED_COURAGE = 1_000;
+const MAX_SAVED_COINS = 100_000;
+
+const within = (value: unknown, min: number, max: number): boolean => Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+
+/** Lässt sich der Lauf weiterspielen? Zahlen im Rahmen, Standort auf der Karte, und solange er läuft, kann jemand ziehen. */
+function playable(state: RunState): boolean {
+  const running = !state.outcome;
+  if (!state.players.every((p) => within(p.maxCourage, 1, MAX_SAVED_COURAGE) && within(p.courage, 0, p.maxCourage) && within(p.coins, 0, MAX_SAVED_COINS))) return false;
+  // Einzelne dürfen ausgeschieden sein; läuft der Lauf noch, muss aber jemand Mut haben.
+  if (running && !state.players.some((p) => p.courage > 0)) return false;
+  openNodes(state); // wirft bei einem Standort außerhalb der Karte
+  // Sicht und Zugliste werfen bei unbrauchbaren Ständen (der Aufrufer fängt das ab).
+  playerView(state, 0);
+  return !running || currentSeats(state).length > 0;
 }
 
 export function nodeById(map: readonly MapNode[][], id: string): MapNode {

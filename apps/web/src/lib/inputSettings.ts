@@ -50,7 +50,11 @@ export function saveInputSettings(patch: Partial<InputSettings>): void {
     const raw = JSON.stringify(next);
     cachedRaw = raw;
     cachedParsed = next;
-    localStorage.setItem(STORAGE_KEY, raw);
+    try {
+      localStorage.setItem(STORAGE_KEY, raw);
+    } catch {
+      // Voller Speicher oder privater Modus: Die Einstellung gilt bis zum Neuladen.
+    }
   }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(CHANGE_EVENT));

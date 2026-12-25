@@ -163,6 +163,11 @@ interface Loop {
   playing: { source: AudioBufferSourceNode; gain: GainNode } | null;
 }
 
+/** So viele dekodierte Klänge bleiben im Speicher. */
+const MAX_BUFFERS = 96;
+/** Wartezeit nach einem gescheiterten Laden. */
+const RETRY_MS = 30_000;
+
 /** Spielt Klänge über Web Audio ab. Eine Instanz für die ganze App. */
 export class SoundPlayer {
   private static sharedContext: AudioContext | null = null;
@@ -342,11 +347,15 @@ export class SoundPlayer {
 
   private buffer(file: string): Promise<AudioBuffer | null> {
     let promise = this.buffers.get(file);
-    if (!promise) {
+    if (promise) this.buffers.delete(file);
+    else {
       const context = this.ensureContext();
       promise = context ? this.load(file, context) : Promise.resolve(null);
-      this.buffers.set(file, promise);
+      this.forgetOnFailure(this.buffers, file, promise);
     }
+    // Zuletzt benutzt steht hinten; über der Obergrenze fällt der am längsten ungenutzte Klang weg.
+    this.buffers.set(file, promise);
+    while (this.buffers.size > MAX_BUFFERS) this.buffers.delete(this.buffers.keys().next().value!);
     return promise;
   }
 
@@ -361,8 +370,19 @@ export class SoundPlayer {
         return buffer;
       });
       this.loopBuffers.set(file, promise);
+      this.forgetOnFailure(this.loopBuffers, file, promise);
     }
     return promise;
+  }
+
+  /** Ein gescheitertes Laden gilt nur eine Weile; danach wird die Datei neu geholt. */
+  private forgetOnFailure(cache: Map<string, Promise<AudioBuffer | null>>, file: string, promise: Promise<AudioBuffer | null>): void {
+    void promise.then((buffer) => {
+      if (buffer) return;
+      setTimeout(() => {
+        if (cache.get(file) === promise) cache.delete(file);
+      }, RETRY_MS);
+    });
   }
 
   private load(file: string, context: AudioContext): Promise<AudioBuffer | null> {

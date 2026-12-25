@@ -67,6 +67,12 @@ export function validLobby(v: unknown, game: AnyStratGame): v is LobbyState {
   );
 }
 
+/** Angezeigte Namen stammen aus dem Raum, nicht aus der Nachricht der Leitung. */
+export function namesFromRoom<R extends { id: string; name: string }>(roster: readonly R[], members: readonly { id: string; name: string }[]): R[] {
+  const names = new Map(members.map((m) => [m.id, m.name.slice(0, 64)]));
+  return roster.map((r) => ({ ...r, name: names.get(r.id) ?? 'Gast' }));
+}
+
 /** Wer darf was schicken? Aufstellung, Rahmen und Übergabe nur die Raumleitung; Wünsche und Befehle jedes Mitglied für sich. */
 export function acceptMatchWire(game: AnyStratGame, from: string, value: unknown, hostId: string | null): value is MatchWire {
   if (!isObj(value)) return false;

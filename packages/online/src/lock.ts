@@ -27,6 +27,11 @@ export const LOCK_SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export const LOCK_MAX_BYTES = 64 * 1024;
 /** Unbenutzte Schlösser werden nach rund 13 Monaten gelöscht. */
 export const LOCK_TTL_MS = 400 * 24 * 60 * 60 * 1000;
+/** Ein Schloss, in das noch nie etwas geschrieben wurde, verfällt nach einem Tag. */
+export const LOCK_EMPTY_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** Ab wann ein Schloss gelöscht werden darf. */
+export const lockExpiresAt = (record: { data: string; at: number }): number => record.at + (record.data === '' ? LOCK_EMPTY_TTL_MS : LOCK_TTL_MS);
 /** Ab so vielen Fehlern in Folge beginnt die Wartezeit. */
 export const LOCK_FREE_TRIES = 5;
 /** Ab so vielen Fehlern in Folge verdoppelt sich die Wartezeit mit jedem weiteren Fehler (bis `LOCK_MAX_WAIT_MS`). */
