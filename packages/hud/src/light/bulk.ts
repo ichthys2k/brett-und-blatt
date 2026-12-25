@@ -15,18 +15,29 @@ export const BULK_LABELS: Readonly<Record<BulkAction, string>> = { takeAll: 'All
 
 /**
  * Zugvorschläge eines Sammelknopfs. `deposit` legt aus dem Beutel nur Arten ab, die schon in der Kiste liegen und noch
- * hineinpassen. `limit` kürzt auf so viele Vorschläge (Kisten, die nur wenige Schritte auf einmal annehmen).
+ * hineinpassen. `takeAll` nimmt je Art nur so viel, wie der Beutel fasst; der Rest bleibt in der Kiste (die Raumleitung
+ * kennt den Beutel eines Gasts nicht, zu viel Genommenes ginge sonst verloren). `limit` kürzt auf so viele Vorschläge (Kisten, die nur wenige Schritte auf einmal annehmen).
  */
 export function bulkIntents(action: BulkAction, bag: Container, chest: Container, defs: readonly ItemDef[], limit = Number.POSITIVE_INFINITY): HudIntent[] {
   if (action === 'sort') return chest.slots.some((s) => s !== null) ? [{ type: 'sort', container: chest.id }] : [];
   const source = action === 'takeAll' ? chest : bag;
   const kinds = new Set(chest.slots.flatMap((s) => (s ? [s.item] : [])));
   const out: HudIntent[] = [];
+  const room = new Map<string, number>();
   for (let index = source.slots.length - 1; index >= 0 && out.length < limit; index -= 1) {
     const stack = source.slots[index];
     if (!stack) continue;
     if (action === 'deposit' && (!kinds.has(stack.item) || freeSpaceFor(chest, defs, stack.item, stack.state) <= 0)) continue;
-    out.push({ type: 'quick', from: { container: source.id, index } });
+    const from = { container: source.id, index };
+    if (action === 'deposit') {
+      out.push({ type: 'quick', from });
+      continue;
+    }
+    const free = room.get(stack.item) ?? freeSpaceFor(bag, defs, stack.item, stack.state);
+    const count = Math.min(stack.count, free);
+    if (count <= 0) continue;
+    room.set(stack.item, free - count);
+    out.push(count < stack.count ? { type: 'quick', from, count } : { type: 'quick', from });
   }
   return out;
 }

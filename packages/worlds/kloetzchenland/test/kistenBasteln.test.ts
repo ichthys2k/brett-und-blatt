@@ -67,6 +67,14 @@ describe('craftWithChests', () => {
     expect(r.state.gebastelt).toEqual(craft(stateWith({ [item]: n }), recipe.id)!.gebastelt);
   });
 
+  it('voller Beutel: ohne Platz für das Ergebnis bleibt auch die Kiste unberührt', () => {
+    const state = stateWith({ [made]: 9999 });
+    const full = [{ key: 'eigene', slots: [{ item, count: n }] }];
+    expect(craftWithChests(state, full, recipe.id)).toBeNull();
+    expect(full[0]!.slots).toEqual([{ item, count: n }]);
+    expect(state.beutel).toEqual({ [made]: 9999 });
+  });
+
   it('zählt Beutel und Kisten zusammen und findet nur stehende Kisten in der Nähe, die nächste zuerst', () => {
     expect(withStock({ holz: 1 }, chestStock([{ key: 'eigene', slots: [{ item: 'holz', count: 2 }, null] }]))).toEqual({ holz: 3 });
     const blocks = new Set(['2,1,0', '1,1,0', '9,1,0']);
