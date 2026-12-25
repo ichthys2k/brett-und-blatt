@@ -1,6 +1,6 @@
 import { Rng } from '@brett-und-blatt/engine';
 
-import { KITS, type KitId, type KitPart, type Rect } from './saetze';
+import { KITS, PARCOURS, isParcours, type KitId, type KitPart, type Rect } from './saetze';
 import { turned, type Part, type Rise, type Trim } from './teile';
 
 /*
@@ -86,7 +86,7 @@ export function erect(kit: KitId, place: string, x: number, z: number, turn: num
     const base = p.land ? ground((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2) : levelOf(p);
     // Was auf dem Boden steht, reicht am Hang bis unter die tiefste Stelle.
     const y0 = p.y0 <= 0 ? Math.min(base + p.y0, range(ground, r).min - 0.6) : base + p.y0;
-    return { ...r, y0, y1: base + p.y1, skin: p.skin, ...(p.snow ? { snow: true } : {}), ...(p.up === undefined ? {} : { up: ((p.up + turn) % 4) as Rise, lo: base + p.lo! }) };
+    return { ...r, y0, y1: base + p.y1, skin: p.skin, ...(p.snow ? { snow: true } : {}), ...(p.bounce ? { bounce: p.bounce } : {}), ...(p.run ? { run: true } : {}), ...(p.up === undefined ? {} : { up: ((p.up + turn) % 4) as Rise, lo: base + p.lo! }) };
   });
   // Rampen vor den Türen, so lang, wie das Gelände darunter es verlangt.
   for (const d of def.doors) {
@@ -169,10 +169,40 @@ export function settle(world: SiteWorld, plans: Readonly<Record<string, SitePlan
       }
     }
   }
+  return [...out, ...courses(world, plans, out)];
+}
+
+/** Größter Höhenunterschied unter einem Parcours: Seine Höhen sind auf Sprung und Griff abgestimmt. */
+const COURSE_DROP = 0.5;
+
+/**
+ * Ein Parcours je Ort, abwechselnd Gerüst und Sprungturm, in einem zweiten Durchgang mit eigenem Zufall: So bleiben die übrigen
+ * Bauten, wo sie sind. Er steht am Ortsrand oder daneben, auf ebenem Grund, frei von Wegen, Feuern und anderen Bauten.
+ */
+function courses(world: SiteWorld, plans: Readonly<Record<string, SitePlan>>, built: readonly Building[]): Building[] {
+  const rng = Rng.fromSeed(world.id, 'parcours');
+  const out: Building[] = [];
+  for (const [n, p] of world.places.filter((q) => plans[q.id]).entries()) {
+    const kit = PARCOURS[n % PARCOURS.length]!;
+    const def = KITS[kit];
+    for (let i = 0; i < 400; i += 1) {
+      const [a, b, t] = [rng.next() * Math.PI * 2, rng.next(), rng.int(4)];
+      const d = p.r * (0.25 + 1.1 * b);
+      const [x, z] = [Math.round(p.x + Math.cos(a) * d), Math.round(p.z + Math.sin(a) * d)];
+      const r = rectOf({ x0: -def.hw - 0.5, x1: def.hw + 0.5, z0: -def.hd - 0.5, z1: def.hd + 0.5 }, x, z, t);
+      const { min, max } = range(world.ground, r);
+      if (max - min > COURSE_DROP) continue;
+      if (world.pathNear(x, z) < Math.hypot(def.hw, def.hd) + 2) continue;
+      if (world.campfires.some((c) => !apart(r, { x0: c.x, x1: c.x, z0: c.z, z1: c.z }, 5))) continue;
+      if ([...built, ...out].some((o) => !apart(r, o, ZONE * 2 + 1))) continue;
+      out.push(erect(kit, p.id, x, z, t, world.ground));
+      break;
+    }
+  }
   return out;
 }
 
 /** Bauten ohne geschlossenen Grundriss. */
 const OPEN: readonly KitId[] = ['ruine', 'wasserfall', 'burgrest', 'pferch', 'schloss', 'quelle'];
 /** Umrisse für die Karte: ein Haus als ein Rechteck, offene Bauten als ihre Mauern, Felsen und Zäune. */
-export const outlines = (b: Building): readonly Rect[] => (b.kit === 'kenney' ? b.parts.filter((p) => p.up === undefined && p.skin !== 'boden' && p.y1 - p.y0 > 0.8) : OPEN.includes(b.kit) ? b.parts.filter((p) => p.up === undefined && (p.skin === 'stein' || p.skin === 'fels' || (b.kit === 'pferch' && p.skin === 'dunkel') || (b.kit === 'schloss' && p.skin === 'putz'))) : [b]);
+export const outlines = (b: Building): readonly Rect[] => (isParcours(b.kit) ? b.parts.filter((p) => p.y1 - p.y0 > 0.2) : b.kit === 'kenney' ? b.parts.filter((p) => p.up === undefined && p.skin !== 'boden' && p.y1 - p.y0 > 0.8) : OPEN.includes(b.kit) ? b.parts.filter((p) => p.up === undefined && (p.skin === 'stein' || p.skin === 'fels' || (b.kit === 'pferch' && p.skin === 'dunkel') || (b.kit === 'schloss' && p.skin === 'putz'))) : [b]);

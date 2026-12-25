@@ -1,5 +1,5 @@
 import { Rng } from '@brett-und-blatt/engine';
-import type { KitId } from './bau/saetze';
+import { isParcours, type KitId } from './bau/saetze';
 import { ZONE, erect, settle, type Building, type Ladder, type SitePlan } from './bau/orte';
 import { covers, cutPart, topAt, type Part } from './bau/teile';
 import { nearPath, reliefOf, sampleField } from './relief';
@@ -417,6 +417,8 @@ export function perchAt(map: MapSpec, x: number, z: number): number | null {
   for (const b of buildingsNear(map, x, z)) {
     for (const p of b.parts) {
       if (!covers(p, x, z, FIGURE_RADIUS)) continue;
+      // Auf den Parcours landet niemand aus der Luft: Dorthin muss man klettern.
+      if (isParcours(b.kit)) return null;
       near = true;
       if (covers(p, x, z) && (!top || topAt(p, x, z) > topAt(top, x, z))) top = p;
     }
@@ -449,6 +451,10 @@ export function easeOut(map: MapSpec, x: number, z: number, y: number, most: num
 
 /** Leitern der Bauten um den Punkt. */
 export const laddersNear = (map: MapSpec, x: number, z: number): readonly Ladder[] => buildingsNear(map, x, z).flatMap((b) => b.ladders ?? []);
+
+/** Liegt der Punkt oben auf einem Parcours? Dorthin kommt nur, wer klettert; Bots lassen solche Funde liegen. */
+export const aloft = (map: MapSpec, x: number, y: number, z: number): boolean =>
+  y > heightAt(map, x, z) + 0.9 && buildingsOf(map).some((b) => isParcours(b.kit) && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1);
 
 /** Erster Treffer der Strecke auf ein Bauteil (Anteil 0..1) oder `null`; `grow` ist der Radius dessen, was da fliegt. */
 export function firstPart(map: MapSpec, ax: number, ay: number, az: number, bx: number, by: number, bz: number, grow = 0): number | null {
@@ -686,6 +692,8 @@ export const GRAUKARTE_1KM: MapSpec = {
   size: 1000,
   places: PLACES,
   obstacles: greyBoxes(),
+  // Keine Häuser, nur die Parcours (`bau/orte.ts`); wo einer steht, weichen die Kästen.
+  sites: Object.fromEntries(PLACES.map((p) => [p.id, { kits: {} }])),
   campfires: [
     { x: 0, z: 70 },
     { x: -230, z: -40 },

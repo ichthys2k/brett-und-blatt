@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { aloft } from '../src/map';
 import {
   ACHALM, GRAUKARTE_1KM, LICHTENSTEIN, TICK_HZ, URACHER_KESSEL, PICKUP_REACH,
   blockedAt, buildingsOf, canReach, climbable, createRound, heightAt, itemHeight, stepRound, withBuilding, zoneAt,
@@ -78,7 +79,8 @@ describe('Funde liegen nur, wo man sie aufheben kann', () => {
       const ground = walkable(map);
       expect(ground.share).toBeGreaterThan(0.9);
       const spots = buildingsOf(map).flatMap((b) => b.loot);
-      expect(spots.filter((l) => !reachable(map, ground, l)).map(name), 'Fundplätze').toEqual([]);
+      // Was oben auf einem Parcours liegt, holt man nur kletternd (`parcours.test.ts`).
+      expect(spots.filter((l) => !aloft(map, l.x, l.y, l.z) && !reachable(map, ground, l)).map(name), 'Fundplätze').toEqual([]);
       const known = new Set(spots.map(name));
       const bad = new Set<string>();
       let free = 0;

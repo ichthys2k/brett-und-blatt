@@ -4,11 +4,11 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BackSide, BufferGeometry, Color, Float32BufferAttribute, type Mesh } from 'three';
+import { BackSide, BufferGeometry, Color, Float32BufferAttribute, RingGeometry, type Group, type Mesh } from 'three';
 import { TableBursts, boardPieces, detectBursts, type BoardPieces } from '../bausteine/Funken';
 import { reducedMotion } from '../bausteine/licht';
 import type { BackdropProps, Footprint } from '../types';
-import { WELT_M, gelaendeNetz, hoehe, platzierungen, type KulisseDoc } from './doc';
+import { MEER_Y, WELT_M, gelaendeNetz, hoehe, platzierungen, senke, type KulisseDoc } from './doc';
 import { FesteTeile } from './Fest';
 import { Gras, Muehle, Rauch, Schmetterlinge, Tiere, type Anlass } from './Leben';
 import { Himmelsleben } from './Wetter';
@@ -85,6 +85,35 @@ function Teich({ doc, ruhig }: { doc: KulisseDoc; ruhig: boolean }) {
   );
 }
 
+/** Wasser rund um eine Insel: ein Ring, der mit der Ferne wegkippt, mit sanften Schaumkreisen an der Küste. */
+function Meer({ doc, ruhig }: { doc: KulisseDoc; ruhig: boolean }) {
+  const meer = doc.meer!;
+  const geo = useMemo(() => {
+    const g = new RingGeometry(meer.radius - 7, doc.gelaende.halb, 72, 24);
+    g.rotateX(-Math.PI / 2);
+    const pos = g.getAttribute('position');
+    for (let i = 0; i < pos.count; i += 1) pos.setY(i, MEER_Y - senke(doc, pos.getX(i), pos.getZ(i)));
+    g.computeVertexNormals();
+    return g;
+  }, [doc, meer.radius]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const wellen = useRef<Group>(null);
+  const zeit = useRef(0);
+  useFrame((_, dt) => {
+    if (!ruhig) zeit.current += Math.min(dt, 0.05);
+    if (wellen.current) wellen.current.position.y = Math.sin(zeit.current * 0.9) * 0.09;
+  });
+  return (
+    <>
+      <group ref={wellen}>
+        <mesh geometry={geo}>
+          <meshLambertMaterial color={meer.farbe} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
 /** Meldet Züge: bei Schlagen oder Krönen „groß“. */
 function useAnlass(spec: BackdropProps['spec']): Anlass {
   const [anlass, setAnlass] = useState<Anlass>({ nr: 0, gross: false });
@@ -118,6 +147,7 @@ export function Diorama({ doc, spec, footprint, worldScale = 1, yOffset = 0 }: B
       <group position={[0, yOffset - 0.012 * s, 0]} scale={k * WELT_M}>
         <Boden doc={doc} />
         {doc.teich && <Teich doc={doc} ruhig={ruhig} />}
+        {doc.meer && <Meer doc={doc} ruhig={ruhig} />}
         <FesteTeile liste={teile} />
         <Gras doc={doc} ruhig={ruhig} />
         <Tiere doc={doc} ruhig={ruhig} anlass={anlass} />

@@ -6,10 +6,16 @@ import type { Rise, Skin, Trim } from './teile';
  * hindurch, steigt aber nicht ein), Rampen 1,5 m breit.
  */
 
-export type KitId = 'huette' | 'scheune' | 'fachwerk' | 'turm' | 'ruine' | 'hoehle' | 'wasserfall' | 'gasthof' | 'haeusle' | 'burgrest' | 'pferch' | 'schloss' | 'quelle';
+export type KitId = 'huette' | 'scheune' | 'fachwerk' | 'turm' | 'ruine' | 'hoehle' | 'wasserfall' | 'gasthof' | 'haeusle' | 'burgrest' | 'pferch' | 'schloss' | 'quelle' | 'geruest' | 'sprungturm';
+/** Parcours-Bausätze: Wege nach oben, die nur Menschen gehen; Bots laufen außen vorbei. */
+export const PARCOURS = ['geruest', 'sprungturm'] as const;
+export const isParcours = (kit: string): boolean => (PARCOURS as readonly string[]).includes(kit);
 
 /** Bauteil des Bausatzes; `y0 <= 0` reicht am Hang bis unter das Gelände. */
 export interface KitPart {
+  /** Sprungfeder und Laufwand (`teile.ts`). */
+  bounce?: number;
+  run?: boolean;
   x0: number;
   x1: number;
   z0: number;
@@ -706,6 +712,58 @@ function quelle(): Kit {
   };
 }
 
+/* ---------- Parcours: eigene Wege nach oben, mit den besten Funden auf den Spitzen ---------- */
+
+/** Tempo, mit dem eine Sprungfeder abwirft (gut 4 m hoch). */
+const SPRING_SPEED = 14.5;
+
+/** Eckpfosten und Querstreben eines Gerüstblocks (nur Bild). */
+function scaffold(x0: number, x1: number, z0: number, z1: number, h: number): Trim[] {
+  const corners = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as const;
+  return corners.flatMap(([x, z], i) => {
+    const [nx, nz] = corners[(i + 1) % 4]!;
+    return [bar([x, 0, z], [x, h + 0.15, z], 0.16, 'dunkel'), bar([x, h - 0.08, z], [nx, h - 0.08, nz], 0.14, 'dunkel'), bar([x, 0.1, z], [nx, h - 0.1, nz], 0.09, 'dunkel')];
+  });
+}
+
+/** Klettergerüst: drei Stufen (springen, Kante greifen), Leiter an der Rückseite und ein Balken zum Ausguck. */
+function geruest(): Kit {
+  return {
+    id: 'geruest', hw: 4, hd: 4, fine: true,
+    parts: [
+      box(-4, -1.6, 1.6, 4, 0, 1.2, 'holz', { snow: true }), box(-4, -1.6, -0.8, 1.6, 0, 2.8, 'holz', { snow: true }), box(-4, -1.6, -3.4, -0.8, 0, 4.6, 'holz', { snow: true }),
+      box(-1.6, 1.8, -2.4, -1.8, 4.35, 4.6, 'dunkel'), box(1.8, 3.8, -3.1, -1.1, 0, 4.6, 'holz', { snow: true }),
+    ],
+    trims: [
+      ...scaffold(-4, -1.6, 1.6, 4, 1.2), ...scaffold(-4, -1.6, -0.8, 1.6, 2.8), ...scaffold(-4, -1.6, -3.4, -0.8, 4.6), ...scaffold(1.8, 3.8, -3.1, -1.1, 4.6),
+      ...rungs(-2.8, -3.4, 3, 0, 4.6), bar([3.6, 4.6, -2.9], [3.6, 6.6, -2.9], 0.1, 'dunkel'), bar([3.6, 6.3, -2.85], [3.6, 6.3, -1.9], 0.45, 'rot'),
+    ],
+    ladders: [{ x: -2.8, z: -3.4, out: 3, y0: 0, y1: 4.6 }],
+    loot: [{ x: 2.8, z: -2.1, y: 4.6 }, { x: -2.8, z: -2.1, y: 4.6 }],
+    doors: [],
+  };
+}
+
+/** Sprungturm: Sprungfeder auf ein Podest, daneben eine hohe Wand, an der man hinauflaufen kann. */
+function sprungturm(): Kit {
+  return {
+    id: 'sprungturm', hw: 4, hd: 4, fine: true,
+    parts: [
+      box(-3.4, -1.8, 1.4, 3, 0, 0.25, 'rot', { bounce: SPRING_SPEED }), box(-3.8, -1.4, -1.8, 0.6, 0, 3.4, 'holz', { snow: true }),
+      box(0.6, 3.8, -3.8, -1.8, 0, 4.4, 'stein', { run: true, snow: true }),
+    ],
+    trims: [
+      ...scaffold(-3.8, -1.4, -1.8, 0.6, 3.4),
+      // Federrand und Trittspuren an der Laufwand.
+      ...[[-3.4, 1.4, -1.8, 1.4], [-3.4, 3, -1.8, 3], [-3.4, 1.4, -3.4, 3], [-1.8, 1.4, -1.8, 3]].map(([ax, az, bx, bz]) => bar([ax!, 0.27, az!], [bx!, 0.27, bz!], 0.14, 'weiss')),
+      ...[1.1, 2, 2.9, 3.7].flatMap((y, i) => [bar([1.2 + (i % 2) * 0.5, y, -1.77], [1.7 + (i % 2) * 0.5, y, -1.77], 0.14, 'glut'), bar([2.6 + (i % 2) * 0.5, y + 0.45, -1.77], [3.1 + (i % 2) * 0.5, y + 0.45, -1.77], 0.14, 'glut')]),
+      bar([3.6, 4.4, -3.6], [3.6, 6.4, -3.6], 0.1, 'dunkel'), bar([3.6, 6.1, -3.55], [3.6, 6.1, -2.6], 0.45, 'rot'),
+    ],
+    loot: [{ x: 2.2, z: -2.8, y: 4.4 }, { x: -2.6, z: -0.6, y: 3.4 }],
+    doors: [],
+  };
+}
+
 export const KITS: Readonly<Record<KitId, Kit>> = {
-  huette: huette(), scheune: scheune(), fachwerk: fachwerk(), turm: turm(), ruine: ruine(), hoehle: hoehle(), wasserfall: wasserfall(), gasthof: gasthof(), haeusle: haeusle(), burgrest: burgrest(), pferch: pferch(), schloss: schloss(), quelle: quelle(),
+  huette: huette(), scheune: scheune(), fachwerk: fachwerk(), turm: turm(), ruine: ruine(), hoehle: hoehle(), wasserfall: wasserfall(), gasthof: gasthof(), haeusle: haeusle(), burgrest: burgrest(), pferch: pferch(), schloss: schloss(), quelle: quelle(), geruest: geruest(), sprungturm: sprungturm(),
 };

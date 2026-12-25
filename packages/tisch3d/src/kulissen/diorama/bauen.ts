@@ -38,6 +38,9 @@ const TIERE = {
   'animal-chick': { name: 'Küken', groesse: 1, tempo: 1.6, r: 2.5 },
   'animal-dog': { name: 'Hund', groesse: 1.35, tempo: 2.4, r: 3 },
   'animal-bunny': { name: 'Hase', groesse: 1.1, tempo: 1.6, r: 2 },
+  'animal-crab': { name: 'Krabbe', groesse: 1.1, tempo: 1.3, r: 2.5 },
+  'animal-parrot': { name: 'Papagei', groesse: 1.2, tempo: 1.4, r: 2 },
+  'animal-monkey': { name: 'Affe', groesse: 1.5, tempo: 1.6, r: 3 },
 } as const;
 
 const PFLANZEN = {
@@ -72,7 +75,7 @@ export function griffe(doc: KulisseDoc): Griff[] {
   doc.streu.forEach((s, i) => {
     if (s.in) out.push({ ref: { art: 'pflanzen', i }, name: pflanzenName(s.modelle), ...s.in });
   });
-  doc.gruppen.forEach((g, i) => out.push({ ref: { art: 'haus', i }, name: 'Haus', x: g.x, z: g.z, rx: 3.5, rz: 3.5 }));
+  doc.gruppen.forEach((g, i) => out.push({ ref: { art: 'haus', i }, name: g.name ?? 'Haus', x: g.x, z: g.z, rx: 3.5, rz: 3.5 }));
   if (doc.muehle) out.push({ ref: { art: 'muehle', i: 0 }, name: 'Windmühle', x: doc.muehle.x, z: doc.muehle.z, rx: 2.5, rz: 2.5 });
   doc.tiere.forEach((t, i) => out.push({ ref: { art: 'tier', i }, name: TIERE[t.art as keyof typeof TIERE]?.name ?? 'Tier', x: t.x, z: t.z, rx: 1.8, rz: 1.8 }));
   return out;
@@ -234,11 +237,64 @@ function land(name: string, stimmung: string, wald: string[], gras: number): Kul
   return mitStimmung(d, stimmung);
 }
 
+/** Hügel einer Insel: zwei Buckel an Land, ein paar Inselchen draußen. */
+const INSEL_HUEGEL: KulisseDoc['gelaende']['huegel'] = [
+  [-20, -15, 11, 3.2],
+  [21, -10, 9, 2.4],
+  [-42, -40, 13, 7],
+  [36, -48, 15, 9],
+  [52, -6, 9, 5],
+];
+
+/** Die Pirateninsel: Strand rund ums Brett, Palmen, Piratenschiffe, Wachturm und Schatz. */
+function pirateninsel(): KulisseDoc {
+  const d = land('Eigene Kulisse', 'sommer', [], 260);
+  d.himmel = { oben: '#3f9fe0', horizont: '#ffe9c4' };
+  d.gelaende.farben = { wiese: '#ecd292', weide: '#7fb457', acker: '#c79c62', matsch: '#b58a58', hof: '#f6e2ac', weizen: '#dfbb6e' };
+  d.gelaende.huegel = structuredClone(INSEL_HUEGEL);
+  d.gras = { anzahl: 500, bis: 27, farbe: '#8fbf4f' };
+  d.meer = { radius: 26, farbe: '#2ba3c9' };
+  d.flaechen = [
+    { art: 'weide', x: -19, z: -13, rx: 9, rz: 8 },
+    { art: 'weide', x: 19, z: -11, rx: 8, rz: 7 },
+    { art: 'weide', x: -18, z: 13, rx: 6, rz: 5 },
+    { art: 'hof', x: 0, z: 0, rx: 14, rz: 13 },
+  ];
+  const palmen = ['pirate-kit/palm-straight', 'pirate-kit/palm-bend', 'pirate-kit/palm-detailed-straight', 'pirate-kit/palm-detailed-bend'];
+  const gruen = ['pirate-kit/grass-plant', 'nature-kit/plant_bushLarge', 'nature-kit/flower_redA'];
+  d.streu = [
+    { modelle: palmen, anzahl: 7, groesse: [1.3, 1.9], saat: 5, in: { x: -20, z: -13, rx: 7, rz: 6 } },
+    { modelle: palmen, anzahl: 6, groesse: [1.3, 1.8], saat: 9, in: { x: 23, z: -8, rx: 5, rz: 5 } },
+    { modelle: ['pirate-kit/palm-bend', 'pirate-kit/palm-straight'], anzahl: 3, groesse: [1, 1.3], saat: 12, in: { x: -18, z: 14, rx: 4, rz: 3 } },
+    { modelle: gruen, anzahl: 26, groesse: [1, 1.6], saat: 21, ring: [15, 24] },
+    { modelle: ['pirate-kit/rocks-a', 'pirate-kit/rocks-b', 'pirate-kit/rocks-c'], anzahl: 7, groesse: [0.5, 0.9], saat: 33, ring: [17, 25] },
+    { modelle: palmen, anzahl: 5, groesse: [1.4, 1.8], saat: 41, in: { x: -42, z: -40, rx: 6, rz: 6 } },
+    { modelle: palmen, anzahl: 6, groesse: [1.6, 2.1], saat: 43, in: { x: 36, z: -48, rx: 7, rz: 7 } },
+  ];
+  const t = (model: string, x: number, z: number, scale: number, rotY: KenneyPlacement['rotY'] = 0, y = 0): KenneyPlacement => ({ kit: 'pirate-kit', model, pos: [x, y, z], rotY, scale });
+  d.gruppen = [
+    { name: 'Piratenschiff', x: -8, z: -32, teile: [t('ship-pirate-large', 0, 0, 1.25, 90, -0.5)] },
+    { name: 'Schiffswrack', x: 34, z: 8, teile: [t('ship-wreck', 0, 0, 1, 180, -0.9), t('rocks-b', 6, 5, 0.8, 90, -0.8)] },
+    { name: 'Wachturm', x: 14, z: -13, teile: [t('tower-complete-small', 0, 0, 1.3), t('flag-pirate-high', 3, 2, 1.6), t('cannon', -3.5, 3.5, 1.4, 270), t('cannon-ball', -2, 5, 1.2, 0, 0.4)] },
+    { name: 'Schatz', x: -13, z: -9, teile: [t('chest', 0, 0, 1.8, 0), t('tool-shovel', 2.2, 0.6, 1.1), t('barrel', -2.6, -0.8, 1.3), t('barrel', -2.2, 1, 1.1), t('crate', 1.2, -2.4, 1.5, 90)] },
+    { name: 'Steg', x: 25, z: 11, teile: [t('structure-platform-dock', 0, 0, 1.4, 90), t('structure-platform-dock', 3.5, 0, 1.4, 90), t('boat-row-small', 4, 4.5, 1.3, 90, -0.2)] },
+    { name: 'Lagerplatz', x: -14, z: 3, teile: [{ kit: 'nature-kit', model: 'campfire_logs', pos: [0, 0, 0], rotY: 0, scale: 4 }, { kit: 'nature-kit', model: 'campfire_stones', pos: [0, 0, 0], rotY: 0, scale: 4 }, t('bottle-large', 2.4, 1, 1.3), t('boat-row-large', -4, 3, 1.1, 90, 0.05)] },
+  ];
+  d.rauch = [[-14, 1, 3]];
+  return mit(d, [
+    ['animal-crab', -10, 11],
+    ['animal-crab', 14, 6],
+    ['animal-parrot', 10, -12],
+    ['animal-monkey', -15, -14],
+  ]);
+}
+
 function mit(doc: KulisseDoc, liste: [string, number, number][]): KulisseDoc {
   return liste.reduce((d, [w, x, z]) => setze(d, w, x, z).doc, doc);
 }
 
 export const VORLAGEN: readonly { id: string; name: string; doc: () => KulisseDoc }[] = [
+  { id: 'insel', name: 'Pirateninsel', doc: pirateninsel },
   { id: 'bauernhof', name: 'Bauernhof', doc: () => ({ ...structuredClone(BAUERNHOF_DOC), id: 'eigene', name: 'Eigene Kulisse' }) },
   { id: 'wiese', name: 'Leere Wiese', doc: () => land('Eigene Kulisse', 'sommer', ['nature-kit/tree_default', 'nature-kit/tree_oak'], 1600) },
   {
@@ -327,7 +383,13 @@ export function lesen(roh: unknown): KulisseDoc | null {
   d.zaeune = liste(r.zaeune, 6)
     .filter((z) => modellDa(z.modell))
     .map((z) => ({ modell: z.modell as string, laenge: n(z.laenge, 1, 6), hoehe: n(z.hoehe, 0.5, 6), punkte: punkte(z.punkte) }));
-  d.gruppen = liste(r.gruppen, 6).map((gruppe) => ({
+  const meer = obj(r.meer);
+  if (typeof meer.farbe === 'string' && FARBE.test(meer.farbe)) {
+    d.meer = { radius: n(meer.radius, 18, 40, 26), farbe: meer.farbe };
+    d.gelaende.huegel = structuredClone(INSEL_HUEGEL);
+  }
+  d.gruppen = liste(r.gruppen, 8).map((gruppe) => ({
+    ...(typeof gruppe.name === 'string' ? { name: gruppe.name.slice(0, 20) } : {}),
     x: n(gruppe.x, -60, 60),
     z: n(gruppe.z, -60, 60),
     teile: liste(gruppe.teile, 200).flatMap((t): KenneyPlacement[] => {

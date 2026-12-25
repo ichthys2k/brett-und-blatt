@@ -6,6 +6,7 @@
 import type { Ort, OrtTeil, Schicht } from '../biome';
 import { ALBWEG } from '../ferne';
 import { ACHALM } from '../geografie';
+import { LAGEN, toLokal } from '../lage';
 import { hash2, valueNoise } from '../rng';
 import { wand, type Seite } from './wuestenBauten';
 
@@ -66,14 +67,15 @@ export function kalkfels(id: string, x: number, z: number, breit: number, hoch: 
   return { id, flaeche: flaeche(x, z, breit * 1.3 + 2), teile };
 }
 
-/** x des Albwegs auf der Höhe `z`. */
+/** x des Albwegs auf der Höhe `z`, beides lokal wie der Albpass (`lage.ts`; `ALBWEG` steht in Weltkoordinaten). */
 function wegX(z: number): number {
-  for (let i = 1; i < ALBWEG.length; i += 1) {
-    const [ax, az] = ALBWEG[i - 1]!;
-    const [bx, bz] = ALBWEG[i]!;
+  const weg = ALBWEG.map(([x, wz]) => toLokal(LAGEN.savanne, x, wz));
+  for (let i = 1; i < weg.length; i += 1) {
+    const [ax, az] = weg[i - 1]!;
+    const [bx, bz] = weg[i]!;
     if (z >= az && z <= bz) return ax + ((bx - ax) * (z - az)) / (bz - az);
   }
-  return ALBWEG.at(-1)![0];
+  return weg.at(-1)![0];
 }
 
 /** Steinmännchen mit roter Wegmarke, abwechselnd links und rechts des Albwegs; je eines ist ein eigener Ort. */

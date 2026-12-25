@@ -1,7 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { SNOWBALL, THROW_DT, launchThrow, stepThrow, type ThrowBall, type ThrowParams } from '@brett-und-blatt/welt3d/light';
-import { stepCharacterVelocity, type CharacterEnvironment, type CharacterMotionState, type CharacterMoveInput } from '@brett-und-blatt/physik3d/character';
-import { ladderContact, ledgeContact } from './klettern';
+import { createWallMotion, stepCharacterVelocity, type CharacterEnvironment, type CharacterMotionState, type CharacterMoveInput } from '@brett-und-blatt/physik3d/character';
+import { ladderContact, ledgeContact, springUnder, wallContact } from './klettern';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
 import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, sectionOf, slopeAt, slopeFactor, stormTimeOf, treeAt, treesNear, type Area, type Box, type MapSpec, type Place } from './map';
 import { inPart } from './bau/teile';
@@ -779,6 +779,9 @@ export const climbing = (f: { pose?: Figure['pose'] }): boolean => f.pose === 'h
 /** Beim Hängen, Klettern, Hechten und Bauchrutschen wirft niemand. */
 export const noThrow = (f: { pose?: Figure['pose'] }): boolean => f.pose !== undefined && f.pose !== 'roll';
 
+/** Volle Laufwand-Zeit je Sprung. */
+const WALL_BUDGET = createWallMotion().runMs;
+
 /** Trägt die Teilzustände weiter; leere entfallen, damit ruhige Figuren nichts mitschleppen. */
 function keepK(state: CharacterMotionState, slide: boolean): Kletter | undefined {
   const k: Kletter = {};
@@ -788,6 +791,9 @@ function keepK(state: CharacterMotionState, slide: boolean): Kletter | undefined
   if (state.ladder && (state.ladder.active || state.ladder.cooldownMs > 0)) k.ladder = state.ladder;
   if (state.crouch) k.crouch = state.crouch;
   if (state.glide) k.glide = state.glide;
+  // Laufwand-Zeit und Wandsprung-Sperre nur, solange man in der Luft an einer Wand war.
+  const w = state.wall;
+  if (w && !state.grounded && (w.coyoteMs > 0 || w.lockMs > 0 || w.runMs < WALL_BUDGET)) k.wall = w;
   if (slide) k.slide = true;
   return Object.keys(k).length > 0 ? k : undefined;
 }
@@ -927,6 +933,7 @@ function move(s: MoveWorld, f: Figure, input: FigureInput): { moved: boolean; ri
     ...(held?.dive ? { dive: held.dive } : {}),
     ...(held?.ledge ? { ledge: held.ledge } : {}),
     ...(held?.ladder ? { ladder: held.ladder } : {}),
+    ...(held?.wall ? { wall: held.wall } : {}),
     ...(crouch ? { crouch } : {}),
     ...(held?.glide ? { glide: held.glide } : {}),
   };
@@ -951,6 +958,8 @@ function move(s: MoveWorld, f: Figure, input: FigureInput): { moved: boolean; ri
     if (!snowed && f.by && f.springT <= 1e-9) {
       ladder = ladderContact(s.map, px, py, pz);
       if (ladder) env.ladder = ladder;
+      const run = state.grounded ? null : wallContact(s.map, px, py, pz);
+      if (run) env.wall = run;
       const n = state.ledge?.mode === 'hang' ? state.ledge.normal : null;
       if (n || (!state.grounded && state.vel[1] <= 0.5)) env.ledge = ledgeContact(s.map, s.walls, px, py, pz, n ? -n[0] : aheadX, n ? -n[2] : aheadZ);
     }
@@ -968,6 +977,7 @@ function move(s: MoveWorld, f: Figure, input: FigureInput): { moved: boolean; ri
     jumped ||= step.jumped;
     onWall ||= state.ledge?.mode !== undefined && state.ledge.mode !== 'none';
     onWall ||= state.ladder?.active === true;
+    onWall ||= env.wall !== undefined;
   }
   const [vx, vy, vz] = state.vel;
   const k = snowed ? undefined : keepK(state, false);
@@ -1061,7 +1071,10 @@ function settle(s: MoveWorld, f: Figure, hopping: boolean, base: number, rise: R
     const from = under >= base - 1 ? under : base - T.FALL_SPEED * T.DT;
     f.y = Math.max(from, Math.min(Math.max(floor, from + hop), ceilingAt(s.map, f.x, f.z, from) - T.BODY_HEIGHT));
     delete f.motion;
-  } else fall(s, f, rise);
+  } else {
+    fall(s, f, rise);
+    bounce(s, f);
+  }
   if (hopping && f.springT <= 1e-9) unstick(s, f);
   else if (hop <= 0) {
     const free = easeOut(s.map, f.x, f.z, f.y, 0.15);
@@ -1074,6 +1087,15 @@ function settle(s: MoveWorld, f: Figure, hopping: boolean, base: number, rise: R
     // Am Hang gerät man von oben auf einen Holzstapel und dahinter in ihn hinein; dann säße man fest.
     else if (solidFor(s, f, f.x, f.z)) unstick(s, f);
   }
+}
+
+/** Wer auf eine Sprungfeder tritt oder darauf landet, fliegt hinauf; nur Menschen, Bots laufen darüber hinweg. */
+function bounce(s: MoveWorld, f: Figure): void {
+  if (!f.by || f.state !== 'up' || (f.motion?.air && f.motion.vy > 0)) return;
+  const vy = springUnder(s.map, f.x, f.y, f.z);
+  if (vy <= 0) return;
+  // `cut`: Ohne gedrückte Sprungtaste soll der Abwurf nicht gekappt werden.
+  f.motion = { vx: f.motion?.vx ?? 0, vy, vz: f.motion?.vz ?? 0, air: true, cut: true };
 }
 
 /** Senkrecht: stehen bleiben (auch Stufen hinauf und kleine Kanten hinab) oder mit Schwung springen und fallen. */

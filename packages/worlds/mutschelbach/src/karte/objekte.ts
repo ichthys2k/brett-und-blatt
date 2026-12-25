@@ -5,12 +5,13 @@
 import { echazAuen } from '../auen';
 import { HAENGEBRUECKEN, HB, SCHLUCHT } from '../bambus';
 import { baueBiome, type BiomTeil } from '../biome';
-import { ALLE_BIOME } from '../biome/index';
+import { ALLE_BIOME, landschaftWelt } from '../biome/index';
 import { REGENBRUECKEN } from '../regenwald';
 import { BRUECKE_HALB, BRUECKE_LANG, BRUECKE_Z } from '../bruecke';
 import { gasthof } from '../gasthof';
 import { muehle, RAD_R } from '../muehle';
 import { FELDFLUR, freieParzellen } from '../feldflur';
+import { LAGEN, rectWelt, type Lage } from '../lage';
 import { CELL } from '../spec';
 import { BLOCK_B, SOCKEL, TAFEL } from '../turm/platz';
 import type { Welt } from '../welt';
@@ -73,8 +74,9 @@ export class KartenObjekte {
     for (const p of freieParzellen(welt)) this.lege({ art: 'parzelle', x0: p.x - FELDFLUR.breite / 2 + 0.7, z0: p.z - FELDFLUR.tiefe / 2 + 0.7, x1: p.x + FELDFLUR.breite / 2 - 0.7, z1: p.z + FELDFLUR.tiefe / 2 - 0.7 });
     for (const [x, z] of SOCKEL) this.lege({ art: 'mauer', x0: x - BLOCK_B / 2, z0: z - BLOCK_B / 2, x1: x + BLOCK_B / 2, z1: z + BLOCK_B / 2 });
     this.lege({ art: 'bretter', x0: TAFEL.x - 0.4, z0: TAFEL.z - 1.3, x1: TAFEL.x + 0.4, z1: TAFEL.z + 1.3 });
-    for (const z of HAENGEBRUECKEN) this.lege({ art: 'bretter', x0: SCHLUCHT.x - HB.lang, z0: z - 1.6, x1: SCHLUCHT.x + HB.lang, z1: z + 1.6 });
-    for (const b of REGENBRUECKEN) this.lege({ art: 'bretter', x0: b.x - b.lang, z0: b.z - 1.6, x1: b.x + b.lang, z1: b.z + 1.6 });
+    const bruecke = (l: Lage, x: number, z: number, lang: number) => this.lege({ art: 'bretter', ...rectWelt(l, { x0: x - lang, z0: z - 1.6, x1: x + lang, z1: z + 1.6 }) });
+    for (const z of HAENGEBRUECKEN) bruecke(LAGEN.bambus, SCHLUCHT.x, z, HB.lang);
+    for (const b of REGENBRUECKEN) bruecke(LAGEN.regen, b.x, b.z, b.lang);
   }
 
   private lege(d: KartenDing | null): void {
@@ -92,7 +94,10 @@ export class KartenObjekte {
     let da = this.gestreut.get(key);
     if (!da) {
       const ausschnitt = { x0: ix * FELD, z0: iz * FELD, x1: (ix + 1) * FELD, z1: (iz + 1) * FELD };
-      const biome = ALLE_BIOME.filter(({ landschaft: { gebiet: g } }) => g.x0 < ausschnitt.x1 && g.x1 > ausschnitt.x0 && g.z0 < ausschnitt.z1 && g.z1 > ausschnitt.z0);
+      const biome = ALLE_BIOME.filter((b) => {
+        const g = landschaftWelt(b).gebiet;
+        return g.x0 < ausschnitt.x1 && g.x1 > ausschnitt.x0 && g.z0 < ausschnitt.z1 && g.z1 > ausschnitt.z0;
+      });
       const inhalt = biome.length ? baueBiome(this.welt, biome, { ausschnitt, gebaut: this.welt.kollision }) : null;
       da = inhalt ? inhalt.gross.map(ausTeil).filter((d): d is KartenDing => d !== null) : [];
       this.gestreut.set(key, da);

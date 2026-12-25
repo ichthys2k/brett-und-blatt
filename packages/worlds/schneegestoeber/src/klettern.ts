@@ -1,7 +1,7 @@
-import type { LadderContact, LedgeContact } from '@brett-und-blatt/physik3d/character';
+import type { LadderContact, LedgeContact, WallContact } from '@brett-und-blatt/physik3d/character';
 
 import { blockedAt, ceilingAt, footOf, laddersNear, obstaclesNear, partsNear, type Box, type MapSpec } from './map';
-import { topAt } from './bau/teile';
+import { covers, topAt } from './bau/teile';
 import { BODY_HEIGHT, FIGURE_RADIUS } from './tuning';
 
 /*
@@ -66,6 +66,26 @@ export function ledgeContact(map: MapSpec, walls: readonly Box[], x: number, y: 
     best = { normal: [nx, 0, nz], top, dist };
   }
   return best;
+}
+
+/** Laufwand, an der eine Figur anliegt: nur Bauteile mit `run`, damit nicht jede Hauswand zum Abstoßen taugt. */
+export function wallContact(map: MapSpec, x: number, y: number, z: number): WallContact | null {
+  for (const p of partsNear(map, x, z, PROBE)) {
+    if (!p.run || y >= p.y1 - 0.3 || y + BODY_HEIGHT < p.y0) continue;
+    const outX = x - Math.max(p.x0, Math.min(p.x1, x));
+    const outZ = z - Math.max(p.z0, Math.min(p.z1, z));
+    const alongX = Math.abs(outX) >= Math.abs(outZ);
+    const dist = alongX ? Math.abs(outX) : Math.abs(outZ);
+    if (dist < 0.05 || dist > FIGURE_RADIUS + 0.2 || (alongX ? Math.abs(outZ) : Math.abs(outX)) > 0.15) continue;
+    return { normal: alongX ? [Math.sign(outX), 0, 0] : [0, 0, Math.sign(outZ)], run: true };
+  }
+  return null;
+}
+
+/** Sprungfeder unter den Füßen: Tempo nach oben oder 0. */
+export function springUnder(map: MapSpec, x: number, y: number, z: number): number {
+  for (const p of partsNear(map, x, z, 0)) if (p.bounce && covers(p, x, z) && Math.abs(y - p.y1) < 0.05) return p.bounce;
+  return 0;
 }
 
 /** Leiter, an der eine Figur mit Füßen bei `(x, y, z)` steht: `face` ist der Punkt an der Wand, `normal` zeigt von der Wand weg. */
