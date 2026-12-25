@@ -23,8 +23,9 @@ import {
   type MusicTrack,
   inPlaylist,
 } from '@brett-und-blatt/ui';
+import { mouseInverted, setMouseInverted, subscribeMouseInverted } from '@brett-und-blatt/welt3d/immersion';
 import { ITEM_ICON_SETS, itemIconUrl, useItemIconSet, type ItemIconSet } from '@brett-und-blatt/ui/farbig';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BoardStyleRow } from './ConsolePieceSets';
 import { ConsolePush } from './ConsolePush';
 import { t } from '../i18n';
@@ -300,6 +301,7 @@ function PlayCategory() {
 
 function InputCategory() {
   const settings = useInputSettings();
+  const inverted = useSyncExternalStore(subscribeMouseInverted, mouseInverted);
   const { connectedGamepads } = useInputSource();
   const modes: readonly { id: ControlMode; label: string; hint: string }[] = [
     { id: 'standard', label: t('input.mode.standard'), hint: t('input.mode.standard.hint') },
@@ -330,6 +332,7 @@ function InputCategory() {
           onChange={(scanIntervalMs) => saveInputSettings({ scanIntervalMs })}
         />
       )}
+      <KnsToggleRow label={t('input.invertMouse')} hint={t('input.invertMouse.hint')} checked={inverted} onChange={setMouseInverted} />
       <KnsToggleRow label={t('input.prompts')} checked={settings.prompts} onChange={(prompts) => saveInputSettings({ prompts })} />
       {connectedGamepads > 0 && (
         <KnsSliderRow

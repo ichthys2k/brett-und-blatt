@@ -115,7 +115,7 @@ export interface LobbyState {
 }
 
 export type Held = Pick<FigureInput, 'move' | 'look' | 'pack' | 'thaw' | 'sprint' | 'duck' | 'hop' | 'dive' | 'jumpHeld'>;
-export type OneShot = Pick<FigureInput, 'throw' | 'catch' | 'use' | 'pickup' | 'ride' | 'jump' | 'ping' | 'say'>;
+export type OneShot = Pick<FigureInput, 'throw' | 'catch' | 'use' | 'drop' | 'swap' | 'ride' | 'jump' | 'ping' | 'say'>;
 
 export type Ack = readonly [n: number, ticks: number];
 
@@ -191,7 +191,8 @@ export function sanitizeOneShot(v: unknown): OneShot {
     out.throw = { yaw: v.throw.yaw, pitch: Math.max(T.THROW_PITCH_MIN, Math.min(T.THROW_PITCH_MAX, v.throw.pitch)), power: Math.max(0, Math.min(1, v.throw.power)) };
   }
   if (v.catch === true) out.catch = true;
-  if (v.pickup === true) out.pickup = true;
+  if (v.swap === true) out.swap = true;
+  if (num(v.drop) && Number.isInteger(v.drop) && v.drop >= 0 && v.drop < T.BAR_SLOTS) out.drop = v.drop;
   if (v.ride === true) out.ride = true;
   if (num(v.use) && Number.isInteger(v.use) && v.use >= 0 && v.use < T.BAR_SLOTS) out.use = v.use;
   if (isObj(v.jump) && num(v.jump.x) && num(v.jump.z)) out.jump = { x: v.jump.x, z: v.jump.z };
