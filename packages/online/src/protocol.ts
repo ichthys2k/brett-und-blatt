@@ -1,3 +1,4 @@
+import { cleanAction, type FzAction, type FzEffect, type FzResult, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { isSeriesRounds, type SeriesTally } from '@brett-und-blatt/engine';
 import { isRoomInvite, parseRoomCode } from './codes';
 import { MUTSCHELBACH_COUNT } from './mutschelbach';
@@ -403,7 +404,14 @@ export type ClientMessage =
    * genommen bzw. bekommt sie als Anteil zurück), `confirm` (Bereit, danach im Prüffenster endgültig), `cancel`, `ack` (Anteil
    * gutgeschrieben), `sync`. `op` ist die Vorgangs-Kennung (idempotent). Nie Freitext.
    */
-  | { type: 'worldTrade'; op: string; action: TradeClientAction };
+  | { type: 'worldTrade'; op: string; action: TradeClientAction }
+  /**
+   * Figurenzauber (verdeckte Rollen, nur in Räumen mit `RoomMessage.figurenzauber`): Teilnahme, Start und Spielzüge. Der
+   * Server prüft Abstand, Sicht, Abklingzeit und Phase; `packages/worlds/figurenzauber/README.md`.
+   */
+  | { type: 'figur'; action: FzAction }
+  /** Figurenzauber: eigene Lage (Fußpunkt) in Runde `round`, höchstens 10 je Sekunde. `a`: Kennung der Bewegung. */
+  | { type: 'figurPose'; round: number; p: [number, number, number]; yaw: number; a?: string };
 
 export type TradeClientAction =
   | { act: 'invite'; to: string }
@@ -531,6 +539,8 @@ export interface RoomMessage {
   partyInvites?: true;
   /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen. */
   klassendorf?: { quiet?: true; closed?: true };
+  /** Raum für Figurenzauber: nur privat, höchstens 32 Mitglieder, ohne Sprache und Welt-Nachrichten; Positionen nur über den Server. */
+  figurenzauber?: true;
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
   world?: true;
   /** Spielmodus der Welt (#2230) und offene Abstimmung (nur Zahlen, nie wer wie stimmt); fehlt = friedlich ohne Abstimmung. */
@@ -651,6 +661,13 @@ export type ServerMessage =
   /** Echtzeit-Welten (#1616): gedrosselter WebSocket-Rückfall für Posen und Welt-Ereignisse – nur an Welten-Teilnehmer. */
   | { type: 'worldPose'; from: string; packet: string }
   | { type: 'worldEvent'; from: string; payload: string }
+  /**
+   * Figurenzauber, je Empfänger eigens gebaut: `view` (eigene Sicht, nie fremde Rollen vor der Auflösung), `result` (Antwort
+   * auf die eigene Aktion), `effect` (nur an Lebende mit Sicht darauf), `correct` (eigene Pose abgelehnt: dorthin zurück).
+   */
+  | { type: 'figur'; now: number; view?: FzView; result?: FzResult; effect?: FzEffect; correct?: { round: number; p: [number, number, number] } }
+  /** Figurenzauber: Lage einer anderen, lebenden Figur. */
+  | { type: 'figurPose'; from: string; p: [number, number, number]; yaw: number; a?: string }
   /**
    * Weltgegenstände (Item-System A1, #2038), nur an Welten-Teilnehmer in Welt-Räumen. `full`: Anfangsstand, ersetzt die Liste
    * (kann in mehreren Nachrichten kommen, nur die erste trägt `full`). `appear`: neu oder in der Menge geändert (gleiche
@@ -969,6 +986,17 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       else if (a.act === 'accept' || a.act === 'decline' || a.act === 'confirm' || a.act === 'cancel' || a.act === 'sync') action = { act: a.act };
       else if (a.act === 'ack' && isTradeGrantId(a.grant)) action = { act: 'ack', grant: a.grant };
       return action ? { type: 'worldTrade', op: m.op, action } : null;
+    }
+    case 'figur': {
+      const action = cleanAction(m.action);
+      return action ? { type: 'figur', action } : null;
+    }
+    case 'figurPose': {
+      const p = m.p;
+      if (!isInt(m.round, 0, 1_000_000_000) || !Array.isArray(p) || p.length !== 3 || !p.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1000)) return null;
+      if (typeof m.yaw !== 'number' || !Number.isFinite(m.yaw) || Math.abs(m.yaw) > 1000 || (m.a !== undefined && !isClipId(m.a))) return null;
+      const round2 = (n: number) => Math.round(n * 100) / 100;
+      return { type: 'figurPose', round: m.round, p: [round2(p[0] as number), round2(p[1] as number), round2(p[2] as number)], yaw: round2(m.yaw), ...(m.a !== undefined ? { a: m.a as string } : {}) };
     }
     default:
       return null;

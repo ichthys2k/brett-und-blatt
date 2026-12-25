@@ -252,6 +252,10 @@ Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im
 - Bricht die Verbindung ab, bleibt der Platz frei. Nach 20 Sekunden gilt er als abwesend; bei Zeitablauf bekommt der Platz einmal je Partie 10 Sekunden Extrazeit (Ereignis `extraTime`), danach zieht ein Bot. Mit demselben `token` neu verbinden und `hello` schicken.
 - Räume ohne Verbindung werden nach 24 Stunden gelöscht, Fernpartien nach 30 Tagen. Ein Tisch, an den 24 Stunden lang niemand dazukommt (höchstens ein Mitglied, noch keine Partie, keine Welt), wird auch bei offener Verbindung entfernt.
 
+## Figurenzauber (verdeckte Rollen)
+
+Nur in privaten Räumen, angelegt mit `POST /rooms` und `{ "isPublic": false, "figurenzauber": true }` (`RoomMessage.figurenzauber`). Client: `figur` (`action`) und `figurPose` (`round`, `p`, `yaw`, `a?`); Server: `figur` (`view`, `result`, `effect`, `correct`) und `figurPose` (`from`, …). Jedes Mitglied sieht nur die eigene Rolle; Welt-, Sprach- und RTC-Nachrichten werden dort abgelehnt. Felder und Ablauf: `packages/worlds/figurenzauber/README.md`.
+
 ## Runde am Tisch (Mutschelbach)
 
 - **Öffentliche Stadt:** `POST /rooms` mit `{ "table": true, "tableAt": { "stadt": 2, "ort": "tisch-brett-1" } }` legt eine Tischrunde an, die zu diesem Tisch gehört. `stadt` ist die Nummer der Instanz (1 bis 7), `ort` passt auf `^tisch-[a-z]+-\d$`. Ohne `table: true` oder mit ungültigen Werten wird `tableAt` übergangen. Der Eintrag in der offenen Liste (`/rooms/open`) trägt dann `table`.
@@ -315,6 +319,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 2.12.2026 | 1 | Anklopfen (#1120): Feld `knock` in `hello`, Nachrichten `answerKnock` und `knock`, Feld `RoomMessage.knocks` |
 | 20.11.2026 | 1 | Sprachchat (#352): Die Raumleitung muss ihn erlauben (`setVoice`, `LobbySettings.voice`, `voiceOff: "closed"`); `reportVoice` mit `member` schaltet eine Person stumm (`MemberInfo.voiceMuted`), `releaseVoice` gibt sie frei. **Verhalten geändert:** ohne `setVoice` ist der Sprachchat aus |
 | 16.12.2026 | 2 | Echtzeit-Welten `WorldNet` (#1616): optionale Nachrichten `world`, `worldPose`, `worldEvent`, Feld `MemberInfo.world` (WebSocket-Rückfall ≤ 10 Hz neben WebRTC `RtcMesh`) |
+| 25.12.2026 | 2 | Figurenzauber: optionale Nachrichten `figur` und `figurPose`, `RoomMessage.figurenzauber` (keine Versionsänderung) |
 | 19.12.2026 | 2 | Tauschfenster (Item-System C, #2041): optionale Nachrichten `worldTrade` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen)
 | 19.12.2026 | 2 | Kreiskiste (Item-System B, #2040): optionale Nachrichten `worldChest` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 | 25.12.2026 | 2 | Öfen und Werkbankstufen (#1802): optionale Nachrichten `worldOfen` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |

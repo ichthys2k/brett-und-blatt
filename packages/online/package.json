@@ -12,7 +12,8 @@
     "./friends-crypto": "./src/friends-crypto.ts"
   },
   "dependencies": {
-    "@brett-und-blatt/engine": "workspace:*"
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/world-figurenzauber": "workspace:*"
   },
   "devDependencies": {
     "@brett-und-blatt/game-black-peter": "workspace:*",
