@@ -33,6 +33,24 @@ import { WorldMenuApp } from '@brett-und-blatt/hud/menu-app';
 import { worldMenuApp } from './console/worldMenuApp';
 
 export function App() {
+  const route = useRoute();
+  // Nur die Einbettungs-Ansichten dürfen in fremden Rahmen laufen; sonst startet die App gar nicht, es bleibt ein Link ins eigene Fenster.
+  if (blockedInFrame(route.name)) {
+    return (
+      <main style={{ padding: '2rem', textAlign: 'center', fontFamily: 'system-ui, sans-serif' }}>
+        <p>Brett &amp; Blatt läuft nicht in fremden Seiten.</p>
+        <p>
+          <a href={window.location.href} target="_blank" rel="noopener">
+            In neuem Tab öffnen
+          </a>
+        </p>
+      </main>
+    );
+  }
+  return <Shell />;
+}
+
+function Shell() {
   // Eigenen Zettel für Freunde frisch halten (#1120); ohne Freunde geschieht nichts.
   useFriendsPublisher();
   // Backzeit aus den Hausaufträgen: Briefkasten abholen und wartende Gutscheine einlösen, sobald Netz und Tagesration es erlauben.
@@ -78,19 +96,6 @@ function Notices() {
 
 function Screen() {
   const route = useRoute();
-  // Nur die Einbettungs-Ansichten dürfen in fremden Rahmen laufen (WEB-S-8); sonst nur ein Link ins eigene Fenster.
-  if (blockedInFrame(route.name)) {
-    return (
-      <main style={{ padding: '2rem', textAlign: 'center', fontFamily: 'system-ui, sans-serif' }}>
-        <p>Brett &amp; Blatt läuft nicht in fremden Seiten.</p>
-        <p>
-          <a href={window.location.href} target="_blank" rel="noopener">
-            In neuem Tab öffnen
-          </a>
-        </p>
-      </main>
-    );
-  }
   // Konsolen-Oberfläche (#607): eigener Bildschirm, wo es einen gibt; sonst die rahmenlose Seite (Partie, Raum, Tisch …).
   const screen = consoleScreen(route);
   if (screen) return <ConsoleErrorBoundary key={route.name}>{screen}</ConsoleErrorBoundary>;

@@ -4,7 +4,7 @@
 #
 # - Label-Änderungen am Issue lösen sofort einen Lauf für dieses Issue aus.
 # - Änderungen im Projekt meldet GitHub nicht an Actions; sie holt der
-#   Lauf alle 5 Minuten ab (GitHub startet geplante Läufe teils verspätet).
+#   geplante Lauf ab (alle 5 Minuten angesetzt, von GitHub oft erst Stunden später gestartet).
 #
 # Braucht das Secret PROJECT_TOKEN (klassischer Token mit Recht „project“);
 # ohne Secret läuft der Job durch und tut nichts. Labels schreibt der Job mit

@@ -41,6 +41,8 @@ export interface SharedAck {
   reason?: IntentRefusal;
   /** Zurück in die eigenen Behälter des Absenders. */
   give: ItemStack[];
+  /** Der Umschlag war ungültig: Der Absender nimmt sein Mitgebrachtes selbst zurück. */
+  invalid?: true;
 }
 
 /** Geteilter Stand: Behälter der Raumleitung, zuletzt gesehene Nummern, letzte Bescheide je Absender, Warteschlange. */
@@ -59,6 +61,16 @@ function withAck(acks: SharedState['acks'], ack: SharedAck): SharedState['acks']
 
 function ackOf(state: SharedState, by: string, seq: number): SharedAck | null {
   return state.acks[by]?.find((a) => a.seq === seq) ?? null;
+}
+
+/** Schon bearbeitet? Eine Nummer unter der höchsten gesehenen, die nie ankam, zählt nicht dazu. */
+function handled(state: SharedState, by: string, seq: number): boolean {
+  const last = state.seen[by];
+  if (last === undefined || seq > last) return false;
+  const list = state.acks[by];
+  if (!list?.length || list.some((a) => a.seq === seq)) return true;
+  // Ist die Liste voll, sind ältere Bescheide herausgefallen.
+  return list.length >= MAX_PENDING_INTENTS && seq < Math.min(...list.map((a) => a.seq));
 }
 
 /** Was die Raumleitung nach jeder Änderung allen schickt (und im Snapshot für Nachzügler). */
@@ -229,25 +241,29 @@ export function applyPeerIntent(
   const env = message.env;
   // Doppelte Umschläge wirken nie noch einmal: gespeicherter Bescheid bzw. ein leerer, ohne etwas zurückzugeben.
   const last = state.seen[env.by];
-  if (last !== undefined && env.seq <= last) {
+  if (handled(state, env.by, env.seq)) {
     return { state, ack: ackOf(state, env.by, env.seq) ?? { by: env.by, seq: env.seq, ok: false, reason: 'stale', give: [] }, events: [] };
   }
+  const highest = Math.max(last ?? 0, env.seq);
   const refuse = (reason: IntentRefusal): { state: SharedState; ack: SharedAck; events: HudEvent[] } => {
     const ack: SharedAck = { by: env.by, seq: env.seq, ok: false, reason, give: carry.map((s) => cloneStack(s)) };
-    return { state: { ...state, seen: { ...state.seen, [env.by]: env.seq }, acks: withAck(state.acks, ack) }, ack, events: [{ kind: 'refused', reason }] };
+    return { state: { ...state, seen: { ...state.seen, [env.by]: highest }, acks: withAck(state.acks, ack) }, ack, events: [{ kind: 'refused', reason }] };
   };
   // Hände für die eigenen Behälter, die der Vorschlag nennt (beim Schnellverschieben auch die Ziele); das Mitgebrachte liegt in der ersten.
   const hands = touchedContainers(spec, env.intent).filter((id) => locals.has(id));
   const work: Record<ContainerId, Container> = { ...onlyShared(state.containers, shared) };
   hands.forEach((id, i) => (work[id] = handFor(id, i === 0 ? carry : [], defs)));
   if (hands.length === 0 && carry.length > 0) return refuse('forbidden');
-  const session: IntentSession = state.queue ? { containers: work, seen: state.seen, queue: state.queue } : { containers: work, seen: state.seen };
+  // Ein nachgereichter Umschlag darf unter der höchsten Nummer liegen; `handled` hat Doppelte schon abgewiesen.
+  const { [env.by]: _own, ...others } = state.seen;
+  void _own;
+  const session: IntentSession = state.queue ? { containers: work, seen: others, queue: state.queue } : { containers: work, seen: others };
   const { session: next, result } = applyEnvelope(session, defs, spec, env, options);
   if (!result.ok) return refuse(result.reason);
   const ack: SharedAck = { by: env.by, seq: env.seq, ok: true, give: handStacks(next.containers, hands) };
   const out: SharedState = {
     containers: { ...state.containers, ...onlyShared(next.containers, shared) },
-    seen: next.seen,
+    seen: { ...next.seen, [env.by]: highest },
     acks: withAck(state.acks, ack),
     ...(next.queue ? { queue: next.queue } : state.queue ? { queue: state.queue } : {}),
   };
@@ -269,8 +285,12 @@ export function hostReceive(
 ): { state: SharedState; sync: SharedSync | null; events: HudEvent[] } {
   const check = validateIntentFromPeer(spec, message, from);
   if (!check.ok) {
-    // Ohne gültigen Umschlag gibt es keinen Bescheid (Nummer und Mitgebrachtes sind nicht vertrauenswürdig).
-    return { state, sync: null, events: [{ kind: 'refused', reason: check.reason }] };
+    const events: HudEvent[] = [{ kind: 'refused', reason: check.reason }];
+    const env = isObj(message) && isObj(message.env) ? message.env : null;
+    // Ist der Absender mit Nummer lesbar, erfährt er die Ablehnung, sonst wartete er ewig. Sein Mitgebrachtes wird nicht übernommen.
+    if (!env || env.by !== from || !isInt(env.seq, 1, Number.MAX_SAFE_INTEGER) || (options.budget && !options.budget.take(from, options.nowMs ?? Date.now()))) return { state, sync: null, events };
+    const ack: SharedAck = { by: from, seq: env.seq, ok: false, reason: check.reason, give: [], invalid: true };
+    return { state, sync: { state, ack }, events };
   }
   const msg = message as PeerIntent;
   if (options.budget && !options.budget.take(from, options.nowMs ?? Date.now())) {
@@ -300,6 +320,19 @@ export function isValidSharedState(spec: Pick<HudSpec, 'containers' | 'items'>, 
   if (!shared.every((id) => isObj((raw.containers as Record<string, unknown>)[id]))) return false;
   if (!Object.values(raw.seen).every((n) => isInt(n, 0, Number.MAX_SAFE_INTEGER)) || Object.keys(raw.acks).length > 256) return false;
   return Object.values(raw.acks).every((list) => Array.isArray(list) && list.length <= MAX_PENDING_INTENTS && list.every((a) => isObj(a) && isInt(a.seq, 1, Number.MAX_SAFE_INTEGER) && typeof a.ok === 'boolean' && Array.isArray(a.give) && a.give.every((s) => isStack(s, spec))));
+}
+
+/** Form eines Bescheids aus dem Netz. */
+export function isValidSharedAck(spec: Pick<HudSpec, 'items'>, raw: unknown): raw is SharedAck {
+  return (
+    isObj(raw) &&
+    typeof raw.by === 'string' &&
+    isInt(raw.seq, 1, Number.MAX_SAFE_INTEGER) &&
+    typeof raw.ok === 'boolean' &&
+    Array.isArray(raw.give) &&
+    raw.give.length <= 64 &&
+    raw.give.every((s) => isStack(s, spec))
+  );
 }
 
 /* ---------------------------------------------------------------- Gast ---------------------------------------------------------------- */
@@ -398,20 +431,18 @@ export function submitShared(
  */
 export function receiveShared(client: SharedClient, sync: SharedSync, me: string): { client: SharedClient; acks: SharedAck[] } {
   const seen = sync.state.seen[me] ?? 0;
+  const done = (seq: number) => handled(sync.state, me, seq);
   const acks: SharedAck[] = [];
   const pending: PendingIntent[] = [];
   for (const p of client.pending) {
     const ack = sync.ack && sync.ack.by === me && sync.ack.seq === p.msg.env.seq ? sync.ack : ackOf(sync.state, me, p.msg.env.seq);
-    if (ack && !(ack.reason === 'busy' && p.msg.env.seq > seen)) {
-      acks.push(ack);
+    if (ack && !(ack.reason === 'busy' && !done(p.msg.env.seq))) {
+      acks.push(ack.invalid ? { ...ack, give: (p.msg.carry ?? []).map((c) => cloneStack(c)) } : ack);
       continue;
     }
-    if (p.msg.env.seq <= seen && !ack) {
-      // Gesehen, aber der Bescheid ist überschrieben (spätere Nummer): Wirkung steckt schon im Stand, nichts zurück.
-      // War er zuvor zu schnell, hat ihn ein späterer Zug überholt: Er wirkt nie mehr, das Mitgebrachte kommt zurück.
-      if (p.busy) acks.push({ by: me, seq: p.msg.env.seq, ok: false, reason: 'busy', give: (p.msg.carry ?? []).map((c) => cloneStack(c)) });
-      continue;
-    }
+    // Bearbeitet, aber der Bescheid ist überschrieben: Die Wirkung steckt schon im Stand, nichts zurück.
+    // Ein nie angekommener Umschlag bleibt offen und geht erneut hinaus.
+    if (!ack && done(p.msg.env.seq)) continue;
     // Zu schnell abgelehnt: gilt als nicht gesehen und geht beim nächsten `resendShared` erneut hinaus.
     pending.push(ack?.reason === 'busy' ? { ...p, sentAt: 0, busy: true } : p);
   }

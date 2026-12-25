@@ -1986,7 +1986,7 @@ const de = {
   'console.state.failed': 'Das hat nicht geklappt',
   'console.state.failedText': 'Beim Öffnen dieser Seite ist ein Fehler aufgetreten.',
   'console.state.offline': 'Keine Verbindung',
-  'console.state.offlineText': 'Diese Seite braucht eine Internetverbindung. Spiele gegen den Computer gehen weiter.',
+  'console.state.offlineText': 'Diese Seite braucht eine Internetverbindung. Schon geöffnete Spiele gegen den Computer gehen weiter.',
   'console.state.retry': 'Nochmal',
   'console.state.home': 'Zum Start',
   'console.favorite.off': 'Als Lieblingsspiel merken',

@@ -37,8 +37,9 @@ export function cleanPersonName(raw: string, maxLength = MAX_NAME_LENGTH): strin
   const simple = simplifyForFilter(name);
   if (NAME_ONLY_BLOCKED.some((word) => simple.includes(word))) return null;
   // Auch mit Leerzeichen, Punkten oder Strichen zwischen den Ziffern (0 1 7 6 …) zählt die Folge.
-  const digits = name.replace(/[\s.\-/()]+/g, '');
-  return new RegExp(`\\d{${NAME_MAX_DIGIT_RUN},}`, 'u').test(digits) ? null : name;
+  // Geprüft wird auch in anderen Schreibweisen (vollbreit, hochgestellt, andere Schriften).
+  const digits = name.normalize('NFKC').replace(/[\s.\-/()]+/g, '');
+  return new RegExp(`\\p{Nd}{${NAME_MAX_DIGIT_RUN},}`, 'u').test(digits) ? null : name;
 }
 
 export function cleanAvatar(raw: string): string {

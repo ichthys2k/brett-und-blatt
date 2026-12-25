@@ -77,3 +77,18 @@ describe('Lernstoff nach Fach, Klasse und Thema (#1186)', () => {
     expect(topicChoiceItems(topic!, 'pair', Rng.fromSeed('t', 'x')).every((i) => i.id.startsWith('n-'))).toBe(true);
   });
 });
+
+describe('Schlagwörter mit mehreren Klassen und Ebenen', () => {
+  const info = (tags: string[], deck = 'Stoff') => classifyLearnItem({ deck, tags }, 'own');
+
+  it('liest Bereiche, Aufzählungen und verschachtelte Fächer', () => {
+    expect(info(['klasse::5-6']).grade).toBe('5');
+    expect(info(['klasse::5/6']).grade).toBe('5');
+    expect(info(['fach::Mathe::Brüche', 'klasse::6'])).toMatchObject({ subject: 'Mathe', grade: '6' });
+  });
+
+  it('hält eine Zahl ohne „Klasse“ nicht für eine Klassenstufe', () => {
+    expect(info([], '12::Anatomie')).toMatchObject({ grade: '', topic: '12 › Anatomie' });
+    expect(info([], 'Klasse 6::Brüche')).toMatchObject({ grade: '6', topic: 'Brüche' });
+  });
+});

@@ -134,6 +134,16 @@ export function validSetup(v: unknown): v is RoundSetup {
   return isObj(v) && (v.squadSize === 1 || v.squadSize === 2 || v.squadSize === 4) && (v.botLevel === 'leicht' || v.botLevel === 'mittel' || v.botLevel === 'schwer') && SLOT_CHOICES.includes(v.slots as (typeof SLOT_CHOICES)[number]) && MAP_IDS.includes(v.map as MapId) && (v.mode === undefined || T.isMode(v.mode));
 }
 
+const SOUND_PHASES: readonly string[] = ['lobby', 'flight', 'play', 'over'];
+const FIGURE_STATES: readonly string[] = ['ship', 'gliding', 'up', 'snowed', 'out'];
+
+/** Grundform eines übergebenen Standes: Damit rechnet die neue Leitung nur weiter, wenn die Figuren vollständig sind. */
+function soundState(s: RoundState, slots: number): boolean {
+  if (!SOUND_PHASES.includes(s.phase) || !Number.isFinite(s.tick) || !Number.isFinite(s.phaseT) || !isObj(s.ship) || !isObj(s.storm)) return false;
+  if (![s.figures, s.drops, s.walls, s.squads, s.sleds].every(Array.isArray) || s.figures.length !== slots) return false;
+  return s.figures.every((f: unknown) => isObj(f) && FIGURE_STATES.includes(f.state as string) && [f.x, f.y, f.z, f.yaw, f.warmth, f.squad].every((n) => Number.isFinite(n)) && Array.isArray(f.bar) && Array.isArray(f.caps));
+}
+
 export function validLobby(v: unknown): v is LobbyState {
   return (
     isObj(v) &&
@@ -586,6 +596,7 @@ export class RoundHost {
       }
       if (Array.isArray(data.sleds)) s.sleds = data.sleds as Sled[];
       s.items = [...s.items.filter((i) => !gone.has(i.id)), ...data.added];
+      if (!soundState(s, Number(data.slots))) return null;
       return new RoundHost(s, initial);
     } catch {
       return null;

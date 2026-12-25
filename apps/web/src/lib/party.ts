@@ -3,6 +3,7 @@
  * über dem Router (kein React-Bauteil, nur ein Modul mit Zustand), darum bleibt die Stimme bei jedem
  * Seiten- und Spielwechsel bestehen. Spielräume kennen die Party nicht.
  */
+import { parseServerMessage } from './serverMessage';
 import { PARTY_MAX_MEMBERS, type PartyEmote, type PartyMember, type PartyServerMessage, type PartyView } from '@brett-und-blatt/online';
 import { RtcMesh, VoiceChat, peerWishes, type VoiceState } from '@brett-und-blatt/rtc';
 import { useSyncExternalStore } from 'react';
@@ -35,8 +36,8 @@ const CODE_KEY = 'brett-und-blatt:party';
 const KEY_KEY = 'brett-und-blatt:party-schluessel';
 /** Nur für diesen Tab (sessionStorage): Das Mikrofon war in dieser Party an und kommt nach einem Neuladen wieder. */
 const VOICE_KEY = 'brett-und-blatt:party-stimme';
-/** TURN-Zugangsdaten gelten vier Stunden; eine lange Party holt vorher neue. */
-const ICE_REFRESH_MS = 3 * 60 * 60_000;
+/** TURN-Zugangsdaten gelten zwei Stunden; eine lange Party holt vorher neue. */
+const ICE_REFRESH_MS = 90 * 60_000;
 /** Verzögerung, mit der die anderen dem Gehen der Leitung folgen: Die Leitung soll zuerst im Raum sein und dort die Leitung werden. */
 const FOLLOW_DELAY_MS = 1500;
 const NO_VOICE: VoiceState = { joined: false, muted: false, silenced: [], speaking: [], error: null };
@@ -241,7 +242,9 @@ class PartyService {
       ws.send(JSON.stringify({ type: 'hello', key: partyKey(), name: profile?.name || 'Gast', avatar: profile?.avatar ?? '', ...(figureForRoom() ? { figure: figureForRoom() } : {}) }));
     };
     ws.onmessage = (event) => {
-      if (typeof event.data === 'string') this.receive(JSON.parse(event.data) as PartyServerMessage);
+      if (typeof event.data !== 'string') return;
+      const message = parseServerMessage<PartyServerMessage>(event.data);
+      if (message) this.receive(message);
     };
     ws.onclose = () => {
       if (this.ws !== ws) return;

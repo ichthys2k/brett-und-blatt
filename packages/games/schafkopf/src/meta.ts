@@ -15,7 +15,7 @@ export const meta: GameInfo = {
   ruleVersion: 7,
   howToPlay: [
     'Schafkopf wird zu viert mit 32 Karten (langes Blatt) oder 24 Karten (kurzes Blatt) im bayerischen Bild gespielt: Eichel, Gras, Herz und Schellen. Jeder erhält 8 Karten (kurz: 6 Karten).',
-    'Spielansage: Reihum ab Vorhand sagt jeder „weiter“ oder „ich würde spielen“. Wollen mehrere spielen, gilt die Rangfolge Sauspiel < Wenz < Farbsolo < Tout.',
+    'Spielansage: Reihum ab Vorhand sagt jeder „weiter“ oder „ich würde spielen“. Wollen mehrere spielen, gilt die Rangfolge Sauspiel < Wenz < Farbsolo (mit Zusatzspielen: Sauspiel < Bettel < Geier und Wenz < Farbwenz < Farbsolo). Ob es ein Tout wird, sagt erst an, wer den Zuschlag hat; an der Rangfolge ändert das nichts.',
     'Sauspiel (Rufspiel): Der Spieler ruft eine Sau (Eichel, Gras oder Schellen), die er nicht selbst besitzt, aber von deren Farbe er mindestens eine Karte hat. Wer die gerufene Sau hält, ist sein geheimer Partner!',
     'Trumpf: Im Sauspiel und Farbsolo sind die vier Ober (Eichel > Gras > Herz > Schellen), die vier Unter und die Trumpffarbe (im Sauspiel Herz) Trumpf. Im Wenz nur die vier Unter.',
     'Bedienpflicht & Rufsau: Die angespielte Farbe muss bedient werden (Ober und Unter zählen als Trumpf). Wird die Ruffarbe angespielt, muss die Rufsau zugegeben werden. Davonlaufen ist ab 4 Karten der Ruffarbe erlaubt.',

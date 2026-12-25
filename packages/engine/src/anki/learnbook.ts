@@ -111,8 +111,9 @@ export function mergeLearnBooks(a: LearnBook, b: LearnBook): LearnBook {
   const cards: Record<string, StoredCard> = { ...x.cards };
   for (const [id, c] of Object.entries(y.cards)) {
     const mine = cards[id];
-    // je Karte die jüngste Antwort (Feld 8 = Änderungszeit), bei Gleichstand die mit mehr Wiederholungen
-    if (!mine || c[8] > mine[8] || (c[8] === mine[8] && c[5] > mine[5])) cards[id] = c;
+    // je Karte die jüngste Antwort (Feld 8 = Änderungszeit), bei Gleichstand die mit mehr Wiederholungen; danach entscheidet der Text,
+    // damit beide Geräte denselben Eintrag behalten
+    if (!mine || c[8] > mine[8] || (c[8] === mine[8] && (c[5] > mine[5] || (c[5] === mine[5] && JSON.stringify(c) > JSON.stringify(mine))))) cards[id] = c;
   }
   const seen = new Set<number>();
   const log = [...x.log, ...y.log].filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).sort((p, q) => p.id - q.id);

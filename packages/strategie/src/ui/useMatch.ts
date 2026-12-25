@@ -1,7 +1,7 @@
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import { MeshHostTransport, type WorldRoomBridge } from '@brett-und-blatt/welt3d';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { LOCAL_ID, acceptMatchWire, moveToTeam, sameRoster, syncRoster, type LobbyState, type MatchWire, type RosterEntry, type StratGame } from '../light';
+import { LOCAL_ID, acceptMatchWire, moveToTeam, namesFromRoom, sameRoster, syncRoster, type LobbyState, type MatchWire, type RosterEntry, type StratGame } from '../light';
 
 /*
  * Runde der Strategie-Spiele: Aufstellung, Uhr des Hosts und Netz. Allein rechnet das eigene Gerät; online rechnet nur die
@@ -156,7 +156,7 @@ export function useMatch<S, C, F, O>({ game, localName = 'Du', connection = null
           if (transport.isHost) return;
           const before = lobbyRef.current;
           if (ev.lobby.round !== before.round || ev.lobby.phase !== before.phase) lastFrameSeen.current = -1;
-          setLobby(ev.lobby, false);
+          setLobby({ ...ev.lobby, roster: namesFromRoom(ev.lobby.roster, connection.getState().room?.members ?? []) }, false);
           setReady(true);
         } else if (ev.t === 'wunsch') {
           if (transport.isHost) applyWish(from, { ...(ev.team ? { team: ev.team } : {}), ...(ev.pick !== undefined ? { pick: ev.pick } : {}) });
@@ -172,6 +172,9 @@ export function useMatch<S, C, F, O>({ game, localName = 'Du', connection = null
       const offHost = transport.onHostChange((_id, host) => {
         hostRef.current = host;
         setIsHost(host);
+        // Jede Leitung zählt ihre Rahmen für sich: Nach einem Wechsel gilt die Nummer der neuen Leitung.
+        const seen = lastFrameSeen.current;
+        lastFrameSeen.current = -1;
         if (!host) {
           stateRef.current = null;
           return;
@@ -183,7 +186,7 @@ export function useMatch<S, C, F, O>({ game, localName = 'Du', connection = null
           const state = saved && saved.round === cur.round ? game.load(saved.save, cur.roster) : null;
           if (state) {
             stateRef.current = state;
-            frameNo.current = Math.max(frameNo.current, lastFrameSeen.current + 1000);
+            frameNo.current = Math.max(frameNo.current, seen + 1000);
           } else setLobby({ ...cur, phase: 'lobby' }, false);
         }
         refreshRoster();

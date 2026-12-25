@@ -22,7 +22,8 @@ export type OrgStatus = 'pending' | 'active' | 'blocked';
 export const ORG_MAX_MEMBERS: Readonly<Record<OrgKind, number>> = { verein: 200, schule: 200, klasse: 40 };
 /** Eine Einladung gilt 24 Stunden; nach fünf falschen Codes ist das Einlösen zehn Minuten gesperrt. */
 export const ORG_INVITE_TTL_MS = 24 * 60 * 60 * 1000;
-export const ORG_INVITE_ATTEMPTS = 5;
+/** Obergrenze für falsche Codes einer Schule, für alle zusammen; je Absender bremst der Spieleserver (Art `code`). */
+export const ORG_INVITE_ATTEMPTS = 100;
 export const ORG_INVITE_BLOCK_MS = 10 * 60 * 1000;
 export const ORG_MAX_INVITES = 30;
 export const ORG_LOG_MAX = 200;

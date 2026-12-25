@@ -12,7 +12,10 @@ import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll
 import { AI_PLATFORM_MODEL, AI_RESERVE_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import { WORLD_CHUNK_STORAGE_PREFIX } from '@brett-und-blatt/online';
 import { ownEntry } from '@brett-und-blatt/online';
-import { decodePath, tournamentHelloAttachment, type TournamentAttachment } from './attachments';
+import { decodePath, openListAccepts, partyAccepts, tournamentHelloAttachment, type TournamentAttachment } from './attachments';
+import { senderHash, senderSecret } from './senderHash';
+import { catalogResponse } from './catalogResponse';
+import { storePackFile, type UploadResult } from './libraryUpload';
 import {
   FLOW_TTL_MS,
   TICKET_TTL_MS,
@@ -228,6 +231,7 @@ import {
   LOCK_TTL_MS,
   changeLock,
   createLock,
+  lockExpiresAt,
   mayRemoveLock,
   openLock,
   resetLock,
@@ -426,7 +430,7 @@ interface Env {
   ROOM_JURISDICTION: string;
   /**
    * Freigabepflichtige Schulfunktionen (#1359): eingeschaltete Schalter aus `packages/online/src/features.ts`, durch Komma getrennt,
-   * oder `alle`. In `apps/server/wrangler.jsonc` stehen für die Produktion nur freigegebene Schalter (derzeit `briefkasten-pass`, Freigabe am 14.12.2026, #1715); `dev` setzt `alle`.
+   * oder `alle`. In `apps/server/wrangler.jsonc` stehen für die Produktion nur freigegebene Schalter (welche, steht dort); `dev` setzt `alle`.
    */
   FREIGABEN?: string;
   /** Testliste (#1359): Klassen- und Schulcodes, für die alle Schalter an sind. Als Secret setzen (Codes sind Zugänge). */
@@ -696,22 +700,28 @@ function providerCredentials(env: Env, provider: AccountProvider): { clientId: s
   return isPlausibleClientId(provider, clientId) ? { clientId, clientSecret } : null;
 }
 
-/** Absender einer Anfrage für die Bremse (#321): IPv4 einzeln, IPv6 je /64-Netz. */
+/** Absender einer Anfrage für die Bremse (#321): IPv4 einzeln, IPv6 je /56-Netz. */
 function senderOf(request: Request): string {
   return senderKey(request.headers.get('CF-Connecting-IP'));
 }
 
 /**
  * Täglich wechselnder Hash des Absenders für Meldungen und Sperren in öffentlichen Räumen (Audit SRV-B-12): Er bleibt
- * nur im Speicher des Raums, ist an Raum und Tag gebunden und lässt keinen Rückschluss auf die Adresse zu.
+ * nur im Speicher des Raums, ist an Raum und Tag gebunden und wird mit geheimer Zutat gebildet (`senderHash.ts`).
  */
-async function sourceHash(request: Request, code: string): Promise<string | undefined> {
+async function sourceHash(env: Env, request: Request, code: string): Promise<string | undefined> {
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return undefined;
-  const day = new Date().toISOString().slice(0, 10);
-  const data = new TextEncoder().encode(`${day}|${code}|${senderKey(ip)}`);
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-  return [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return senderHash(senderSecret(env.PASS_PEPPER ?? env.OPERATOR_KEY), `raum:${code}`, senderKey(ip), Date.now(), 12);
+}
+
+/** Füllstand der Stadt-Instanzen, je Worker-Instanz für kurze Zeit gemerkt: So weckt nicht jeder Abruf alle Räume. */
+const DORF_COUNTS_MS = 10_000;
+let dorfCounts: { at: number; counts: number[] } | null = null;
+
+async function cachedDorfCounts(load: () => Promise<number[]>, now: number): Promise<number[]> {
+  if (!dorfCounts || now - dorfCounts.at >= DORF_COUNTS_MS) dorfCounts = { at: now, counts: await load() };
+  return dorfCounts.counts;
 }
 
 /** Zähler der Bremse für den Absender einer Anfrage (oder `BRAKE_GLOBAL_SENDER` für alle zusammen). */
@@ -922,15 +932,9 @@ async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: R
       await limiter.miss();
       return json({ error: 'Zu dieser Einreichung kannst du nichts hochladen.' }, 403, noStore);
     }
-    await env.PACKAGES.put(publicFile(id), request.body, { httpMetadata: { contentType: 'application/octet-stream' } });
-    // Nur ZIP-Dateien (ein `.apkg` ist eine) und genau die angekündigte Größe.
-    const head = await env.PACKAGES.get(publicFile(id), { range: { offset: 0, length: 4 } });
-    const magic = head ? new Uint8Array(await head.arrayBuffer()) : new Uint8Array();
-    const stored = await env.PACKAGES.head(publicFile(id));
-    if (magic[0] !== 0x50 || magic[1] !== 0x4b || stored?.size !== length || !(await library.uploaded(id, owner, length))) {
-      await env.PACKAGES.delete(publicFile(id));
-      return json({ error: 'Das ist keine .apkg-Datei.' }, 400, noStore);
-    }
+    const result = await library.storeFile(id, owner, await request.arrayBuffer(), length);
+    if (result === 'invalid') return json({ error: 'Das ist keine .apkg-Datei.' }, 400, noStore);
+    if (result === 'denied') return json({ error: 'Zu dieser Einreichung kannst du nichts hochladen.' }, 403, noStore);
     return json({ ok: true }, 200, noStore);
   }
 
@@ -1019,8 +1023,8 @@ async function personKey(token: string): Promise<string> {
 
 const STUN_SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
-/** Gültigkeit der TURN-Zugangsdaten: wenige Stunden reichen für eine Sitzung (Audit SRV-B-09). */
-const ICE_TTL_SECONDS = 4 * 60 * 60;
+/** Gültigkeit der TURN-Zugangsdaten: reicht für eine Sitzung; lange Sitzungen holen vorher neue (`apps/web`: Party und Sprachchat). */
+const ICE_TTL_SECONDS = 2 * 60 * 60;
 
 /** ICE-Server für WebRTC (#351): immer STUN, dazu TURN von Cloudflare Realtime, wenn der Schlüssel eingerichtet ist. */
 async function iceServers(env: Env): Promise<unknown[]> {
@@ -1057,7 +1061,7 @@ const SERVER_INFO = [
 ].join('\n');
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const cors = corsHeaders(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -1140,7 +1144,9 @@ export default {
     // ersten mit freiem Platz. Ohne Konto und ohne Raumcode; Posen laufen wie in jedem Welt-Raum über den Server, es braucht kein TURN.
     if (url.pathname === '/mutschelbach' && (request.method === 'GET' || request.method === 'POST')) {
       if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
-      const counts = await Promise.all(MUTSCHELBACH_CODES.map((code) => roomStub(env, code).dorfCount(code)));
+      // Nur die Anzeige darf ein paar Sekunden alt sein; die Zuweisung (`POST`) fragt immer frisch.
+      const fresh = () => Promise.all(MUTSCHELBACH_CODES.map((code) => roomStub(env, code).dorfCount(code)));
+      const counts = request.method === 'GET' ? await cachedDorfCounts(fresh, Date.now()) : await fresh();
       if (request.method === 'GET') return json({ instances: mutschelbachInstances(counts), capacity: MUTSCHELBACH_CAPACITY }, 200, cors);
       // Lücken zuerst; ist die Zuweisung inzwischen voll (Wettlauf), die nächste versuchen.
       for (let number = pickMutschelbach(counts); number !== null; number = pickMutschelbach(counts)) {
@@ -1217,7 +1223,7 @@ export default {
     }
 
     // VR-Treffpunkt (#351): Server für den Verbindungsaufbau zwischen Brillen. STUN ist frei; TURN nur mit
-    // eingerichtetem Schlüssel, die Zugangsdaten gelten einen Tag und werden je Abruf neu erzeugt.
+    // eingerichtetem Schlüssel, die Zugangsdaten gelten `ICE_TTL_SECONDS` und werden je Abruf neu erzeugt.
     // TURN kostet Geld (Audit SRV-B-09): Zugangsdaten gibt es nur gegen den Nachweis, in einem Raum angemeldet zu sein
     // (`POST` mit Raumcode und Gerätetoken im Text, einfache Anfrage ohne Vorabprüfung), und nur mit Bremse je Absender.
     // Ein `GET` und jeder Nachweis, der nicht stimmt, bekommen nur die freien STUN-Server.
@@ -1226,10 +1232,12 @@ export default {
       const headers = { ...cors, 'Cache-Control': 'no-store' };
       if (request.method === 'GET') return json({ iceServers: STUN_SERVERS }, 200, headers);
       const proof = parseIceProof(await request.text());
-      const member = proof ? await (proof.party ? partyStub(env, proof.code).hasMember(proof.token) : roomStub(env, proof.code).hasMember(proof.token)) : false;
-      if (!proof || !member) return json({ iceServers: STUN_SERVERS }, 200, headers);
+      if (!proof) return json({ iceServers: STUN_SERVERS }, 200, headers);
+      // Erst die Bremse, dann das Raum- oder Party-Objekt wecken.
       const braked = await brakeTake(env, request, 'ice', cors);
       if (braked) return braked;
+      const member = await (proof.party ? partyStub(env, proof.code).hasMember(proof.token) : roomStub(env, proof.code).hasMember(proof.token));
+      if (!member) return json({ iceServers: STUN_SERVERS }, 200, headers);
       return json({ iceServers: await iceServers(env) }, 200, headers);
     }
 
@@ -1239,32 +1247,39 @@ export default {
     // verlässlichen Origin-Header, und die Dateien sind ohnehin öffentlicher Lernstoff ohne Nutzerbezug.
     const vorleserFile = /^\/vorleser\/([0-9a-f]{16}(?:-[0-9]{1,3})?)\.mp3$/.exec(url.pathname);
     if (vorleserFile && request.method === 'GET') {
+      // Unveränderliche Dateien: aus dem Zwischenspeicher von Cloudflare, sonst aus R2 (ohne ihn, etwa auf workers.dev, immer R2).
+      const cache = typeof caches === 'undefined' ? undefined : (caches as unknown as { default?: Cache }).default;
+      const key = `${url.origin}${url.pathname}`;
+      const hit = await cache?.match(key);
+      if (hit) return hit;
       const object = await env.VORLESER.get(`${vorleserFile[1]}.mp3`);
       if (!object) return json({ error: 'missing' }, 404, cors);
-      return new Response(object.body, { status: 200, headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(object.size), 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' } });
+      const response = new Response(object.body, { status: 200, headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(object.size), 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' } });
+      if (cache && ctx) ctx.waitUntil(cache.put(key, response.clone()));
+      return response;
     }
 
     if (url.pathname === '/bibelquiz/fragen' && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       // Die Fragen ändern sich selten; fünf Minuten frisch genügt und spart Anfragen.
-      return json(bibelQuiz().katalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+      return catalogResponse(request, bibelQuiz().katalog, cors);
     }
 
     if (url.pathname === '/kompendium/fragen' && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
-      return json(kompendium().katalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+      return catalogResponse(request, kompendium().katalog, cors);
     }
 
     const sonderKatalog = url.pathname.startsWith('/kompendium/') ? kompendium().sonderKataloge[url.pathname] : undefined;
     if (sonderKatalog !== undefined && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
-      return json(sonderKatalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+      return catalogResponse(request, sonderKatalog, cors);
     }
 
     const wortspiel = /^\/(wortspiele|klassenspiele)\//.test(url.pathname) ? wortspielKataloge()[url.pathname] : undefined;
     if (wortspiel !== undefined && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
-      return json(wortspiel, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+      return catalogResponse(request, wortspiel as object, cors);
     }
 
     // Freigabepflichtige Schulfunktionen (#1359): welche Schalter an sind; der Browser blendet den Rest aus.
@@ -2140,6 +2155,9 @@ export default {
         const body = await readJson(request, 1024);
         const binding = body?.binding;
         if (typeof binding !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(binding)) return json({ error: 'binding' }, 400, cors);
+        // Jeder Start legt ein neues Vorgangs-Objekt an: Das zählt wie anderes Neuanlegen.
+        const braked = await brakeTake(env, request, 'upload', { ...cors });
+        if (braked) return braked;
         const state = randomToken(24);
         const verifier = randomToken(48);
         const nonce = randomToken(24);
@@ -2152,8 +2170,12 @@ export default {
       if (request.method !== 'GET') return json({ error: 'method' }, 405, cors);
       const state = url.searchParams.get('state') ?? '';
       const code = url.searchParams.get('code') ?? '';
-      if (!/^[A-Za-z0-9_-]{32}$/.test(state)) return new Response('Ungültiger Anmeldevorgang', { status: 400 });
+      // Ohne Code und ohne Fehlermeldung des Anbieters ist es keine Rückkehr; dafür wird kein Objekt geweckt.
+      if (!/^[A-Za-z0-9_-]{32}$/.test(state) || (!code && !url.searchParams.has('error'))) return new Response('Ungültiger Anmeldevorgang', { status: 400 });
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return new Response('Zu viele Versuche. Bitte etwas warten.', { status: 429, headers: { 'Retry-After': String(blockedFor) } }); }
       const taken = await flowStub(env, `flow:${state}`).take();
+      if (!taken) await limiter.miss();
       const flow = taken ? (JSON.parse(taken) as FlowRecord) : null;
       const back = (query: string): Response => Response.redirect(`${flow?.returnTo ?? env.ALLOWED_ORIGINS.split(',')[0]!.trim()}/#/konto?${query}`, 302);
       if (!flow || flow.provider !== provider || Date.now() > flow.at + FLOW_TTL_MS) return back('fehler=abgelaufen');
@@ -2242,8 +2264,8 @@ export default {
         if (braked) return braked;
       }
       const result = (await stub.act(action, body, env.PASS_PEPPER)) as { status: number };
-      // Falsche Beweise und Anfragen an nicht vorhandene Schlösser zählen auch je Absender.
-      if (result.status === 401 || result.status === 404) await limiter.miss();
+      // Falsche Beweise, Anfragen an nicht vorhandene Schlösser und Anlegen an vergebener Stelle zählen auch je Absender.
+      if (result.status === 401 || result.status === 404 || (action === 'anlegen' && result.status === 409)) await limiter.miss();
       return json(result, result.status, noStore);
     }
 
@@ -2462,8 +2484,9 @@ export class GameRoom extends DurableObject<Env> {
     return this.room !== null;
   }
 
-  async isClassTable(): Promise<boolean> {
-    return this.room?.isClassTable() ?? false;
+  /** Klasse, für die eine Tischrunde angelegt wurde; für alle anderen Räume `null`. */
+  async classTableClass(): Promise<string | null> {
+    return this.room?.isClassTable() ? (this.circle?.class ?? null) : null;
   }
 
   async classTableGame(): Promise<string | null> {
@@ -2492,7 +2515,7 @@ export class GameRoom extends DurableObject<Env> {
     const clientId = request.headers.get(CLIENT_HEADER) ?? undefined;
     server.serializeAttachment({ id, memberId: null, ...(clientId ? { client: clientId } : {}) } satisfies Attachment);
     this.sockets.set(id, server);
-    this.room.connect(id, await sourceHash(request, this.room.code));
+    this.room.connect(id, await sourceHash(this.env, request, this.room.code));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -2556,7 +2579,7 @@ export class GameRoom extends DurableObject<Env> {
     return false;
   }
 
-  /** Klassenstadt: An einem Tisch wird nur ein Raum gemeldet, der als Tischrunde einer Klasse angelegt wurde. */
+  /** Klassenstadt: An einem Tisch wird nur ein Raum gemeldet, der als Tischrunde dieser Klasse angelegt wurde. */
   private async tischrundeDarf(message: string): Promise<boolean> {
     let parsed: { type?: unknown; code?: unknown };
     try {
@@ -2567,7 +2590,10 @@ export class GameRoom extends DurableObject<Env> {
     if (!parsed || parsed.type !== 'tableRound' || parsed.code === null) return true;
     const code = typeof parsed.code === 'string' ? parseRoomCode(parsed.code) : null;
     if (!code) return true;
-    return roomStub(this.env, code).isClassTable().catch(() => false);
+    return roomStub(this.env, code)
+      .classTableClass()
+      .then((classCode) => classCode !== null && classCode === this.klassenCode)
+      .catch(() => false);
   }
 
   /** Klassenstadt: Gerät als Klassenleitung vermerken (im Raum und im Speicher, damit es das Schlafen übersteht). */
@@ -2733,7 +2759,9 @@ export class GameRoom extends DurableObject<Env> {
         }
         this.sockets.delete(id);
       },
-      changed: () => void this.persist(),
+      changed: () => {
+        void this.persist().catch((err) => console.error('Raum nicht gespeichert:', this.room?.code, err instanceof Error ? err.name : 'Fehler'));
+      },
       worldChecks: this.env.WELT_PRUEFUNG !== '0',
       worldState: this.env.WELT_STAND !== '0',
       worldItems: this.env.WELT_BEUTE !== '0',
@@ -2884,11 +2912,10 @@ function boardAttachment(ws: WebSocket): BoardAttachment | null {
 }
 
 /** Absenderadresse der Brett-Verbindung als Hash (SRV-B-10): die Adresse selbst wird nie gespeichert. */
-async function boardSourceId(request: Request): Promise<string | undefined> {
+async function boardSourceId(env: Env, request: Request): Promise<string | undefined> {
   const sender = senderOf(request);
   if (!sender || sender === 'unbekannt') return undefined;
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`brett-adresse:${sender}`));
-  return `s${Array.from(new Uint8Array(digest).slice(0, 6), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+  return `s${await senderHash(senderSecret(env.PASS_PEPPER ?? env.OPERATOR_KEY), 'brett', sender, Date.now(), 6)}`;
 }
 
 /** Kurzkennung einer Person am Brett: ein Hash der Geräte-Kennung, nie die Kennung selbst. */
@@ -2929,6 +2956,10 @@ function boardDeps(room: (code: string) => { gameId: string } | undefined, keepA
 export class PartyRoom extends DurableObject<Env> {
   private party: Party | null = null;
   private budgets = new Map<string, MessageBudget>();
+  /** Verbindungen nach Kennung, damit nicht jede Sendung alle Anhänge liest. */
+  private sockets = new Map<string, WebSocket>();
+  /** Zuletzt gespeicherter Schnappschuss als Text: Reine Durchreichungen schreiben nichts. */
+  private saved = '';
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -2936,6 +2967,11 @@ export class PartyRoom extends DurableObject<Env> {
       const snapshot = await ctx.storage.get<PartySnapshot>('party');
       if (!snapshot) return;
       this.party = Party.restore(snapshot, this.deps());
+      this.saved = JSON.stringify(snapshot);
+      for (const ws of ctx.getWebSockets()) {
+        const known = ws.deserializeAttachment() as { id: string } | null;
+        if (known) this.sockets.set(known.id, ws);
+      }
       // Schnappschuss ohne das Feld `silent`: Hängt die Party gerade am Schwarzen Brett, bleibt sie ab jetzt still.
       // Antwortet das Brett nicht, gilt der Schutz.
       const silence = snapshot.silent === undefined && (await registryStub(env).hasPartyNote(snapshot.code).catch(() => true));
@@ -2945,7 +2981,10 @@ export class PartyRoom extends DurableObject<Env> {
         if (attachment.memberId && attachment.voice) this.party.restoreVoice(attachment.memberId, true);
       }
       if (silence) this.party.silence();
-      if (snapshot.silent === undefined) await ctx.storage.put('party', this.party.snapshot());
+      if (snapshot.silent === undefined) {
+        await ctx.storage.put('party', this.party.snapshot());
+        this.saved = JSON.stringify(this.party.snapshot());
+      }
     });
   }
 
@@ -2983,11 +3022,13 @@ export class PartyRoom extends DurableObject<Env> {
 
   override async fetch(): Promise<Response> {
     if (!this.party) return new Response('Diese Party gibt es nicht (mehr).', { status: 404 });
+    if (!partyAccepts(this.ctx.getWebSockets().length, PARTY_MAX_MEMBERS)) return new Response('Zu viele Verbindungen zu dieser Party.', { status: 503, headers: { 'Retry-After': '10' } });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
     const id = crypto.randomUUID();
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id, memberId: null });
+    this.sockets.set(id, server);
     this.party.connect(id);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -3018,6 +3059,7 @@ export class PartyRoom extends DurableObject<Env> {
     const attachment = ws.deserializeAttachment() as { id: string } | null;
     if (!attachment || !this.party) return;
     this.budgets.delete(attachment.id);
+    this.sockets.delete(attachment.id);
     this.party.disconnect(attachment.id);
     await this.save();
   }
@@ -3035,7 +3077,11 @@ export class PartyRoom extends DurableObject<Env> {
 
   private async save(): Promise<void> {
     if (!this.party) return;
-    await this.ctx.storage.put('party', this.party.snapshot());
+    const snapshot = this.party.snapshot();
+    const text = JSON.stringify(snapshot);
+    if (text === this.saved) return;
+    await this.ctx.storage.put('party', snapshot);
+    this.saved = text;
     const expiry = this.party.expiry();
     if (expiry !== null) await this.ctx.storage.setAlarm(Math.max(expiry, Date.now() + 1000));
   }
@@ -3045,29 +3091,17 @@ export class PartyRoom extends DurableObject<Env> {
       now: () => Date.now(),
       randomId: () => crypto.randomUUID().replace(/-/g, '').slice(0, 8),
       send: (connection: string, message: PartyServerMessage) => {
-        for (const ws of this.ctx.getWebSockets()) {
-          const attachment = ws.deserializeAttachment() as { id: string } | null;
-          if (attachment?.id === connection) {
-            try {
-              ws.send(JSON.stringify(message));
-            } catch {
-              // Verbindung schon weg: die Schließmeldung räumt auf.
-            }
-            return;
-          }
+        try {
+          this.sockets.get(connection)?.send(JSON.stringify(message));
+        } catch {
+          // Verbindung schon weg: die Schließmeldung räumt auf.
         }
       },
       close: (connection: string) => {
-        for (const ws of this.ctx.getWebSockets()) {
-          const attachment = ws.deserializeAttachment() as { id: string } | null;
-          if (attachment?.id === connection) {
-            try {
-              ws.close(1000, 'Party');
-            } catch {
-              // schon geschlossen
-            }
-            return;
-          }
+        try {
+          this.sockets.get(connection)?.close(1000, 'Party');
+        } catch {
+          // schon geschlossen
         }
       },
     };
@@ -3122,16 +3156,23 @@ export class LobbyRegistry extends DurableObject<Env> {
   override async fetch(request?: Request): Promise<Response> {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
-    this.ctx.acceptWebSocket(server);
+    // Grenzen werden vor der Annahme geprüft: Abgewiesene Verbindungen hängen nicht im Objekt.
     if (request && new URL(request.url).pathname === '/brett') {
-      const source = await boardSourceId(request);
+      const source = await boardSourceId(this.env, request);
       if (source && this.ctx.getWebSockets().filter((ws) => boardAttachment(ws)?.source === source).length >= BOARD_SOURCE_MAX_SOCKETS) {
         return new Response('Zu viele Verbindungen', { status: 429 });
       }
+      this.ctx.acceptWebSocket(server);
       server.serializeAttachment({ kind: 'board', owner: null, token: null, ...(source ? { source } : {}) } satisfies BoardAttachment);
       this.sendTo(server, this.boardMessage(null));
       return new Response(null, { status: 101, webSocket: client });
     }
+    const source = request ? await boardSourceId(this.env, request) : undefined;
+    const tag = source ? `liste:${source}` : 'liste';
+    if (!openListAccepts(this.ctx.getWebSockets('liste-alle').length, source ? this.ctx.getWebSockets(tag).length : 0)) {
+      return new Response('Zu viele Verbindungen', { status: 429, headers: { 'Retry-After': '30' } });
+    }
+    this.ctx.acceptWebSocket(server, source ? ['liste-alle', tag] : ['liste-alle']);
     await this.prune();
     this.sendTo(server, this.message());
     return new Response(null, { status: 101, webSocket: client });
@@ -3209,7 +3250,8 @@ export class LobbyRegistry extends DurableObject<Env> {
         break;
     }
     if (!result.ok && result.error) this.sendTo(ws, JSON.stringify({ type: 'boardError', error: result.error } satisfies BoardServerMessage));
-    await this.boardChanged(result.matches, before);
+    // Eine abgelehnte Nachricht ändert nichts am Brett: nicht speichern, nicht an alle senden.
+    if (result.ok || result.matches.length > 0) await this.boardChanged(result.matches, before);
   }
 
   // Web Push fürs Brett
@@ -3629,7 +3671,24 @@ export class PublicLibrary extends DurableObject<Env> {
     return mayUploadPublic(await this.load(), id, owner);
   }
 
-  async uploaded(id: string, owner: string, size: number): Promise<boolean> {
+  private uploading = new Set<string>();
+
+  async storeFile(id: string, owner: string, data: ArrayBuffer, announced: number): Promise<UploadResult> {
+    return storePackFile(
+      {
+        mayUpload: () => this.mayUpload(id, owner),
+        put: (bytes) => this.env.PACKAGES.put(publicFile(id), bytes, { httpMetadata: { contentType: 'application/octet-stream' } }),
+        markUploaded: (size) => this.uploaded(id, owner, size),
+        delete: () => this.env.PACKAGES.delete(publicFile(id)),
+      },
+      this.uploading,
+      id,
+      data,
+      announced,
+    );
+  }
+
+  private async uploaded(id: string, owner: string, size: number): Promise<boolean> {
     const state = await this.load();
     const done = markUploaded(state, id, owner, size, Date.now());
     if (done) await this.save(state);
@@ -4519,16 +4578,16 @@ export class PassLock extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     const stored = await this.ctx.storage.get<LockRecord>('lock');
-    if (!stored || Date.now() >= stored.at + LOCK_TTL_MS) {
+    if (!stored || Date.now() >= lockExpiresAt(stored)) {
       await this.ctx.storage.deleteAll();
       return;
     }
-    await this.ctx.storage.setAlarm(stored.at + LOCK_TTL_MS);
+    await this.ctx.storage.setAlarm(lockExpiresAt(stored));
   }
 
   private async put(record: LockRecord): Promise<void> {
     await this.ctx.storage.put('lock', record);
-    await this.ctx.storage.setAlarm(record.at + LOCK_TTL_MS);
+    await this.ctx.storage.setAlarm(lockExpiresAt(record));
   }
 }
 

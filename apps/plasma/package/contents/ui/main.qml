@@ -233,9 +233,9 @@ PlasmoidItem {
     // Zweiter Versuch nach dem Aufwachen und nach einem gescheiterten Abgleich (Netz oft noch nicht da)
     Timer { id: wakeRetry; interval: 20 * 1000; onTriggered: { root.syncNow(); root.pollNow(); } }
     Timer { id: syncRetry; interval: 60 * 1000; onTriggered: root.syncNow() }
-    // Abgleich alle 5 Minuten, Runden und Brett jede Minute
+    // Abgleich, Runden und Brett alle 5 Minuten
     Timer { interval: 5 * 60 * 1000; running: true; repeat: true; onTriggered: root.syncNow() }
-    Timer { interval: 60 * 1000; running: true; repeat: true; onTriggered: root.pollNow() }
+    Timer { interval: 5 * 60 * 1000; running: true; repeat: true; onTriggered: root.pollNow() }
 
     // ------------------------------------------------------------ Menü
 

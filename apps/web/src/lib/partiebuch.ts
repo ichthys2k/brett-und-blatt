@@ -178,7 +178,7 @@ function sanitizeGame(value: unknown): PlayedGame | null {
 }
 
 /** Schlüssel, die nie als Kennung gelten dürfen (Prototype Pollution, WEB-S-1). */
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const UNSAFE_KEYS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype']);
 
 /** Macht aus fremden Daten ein gültiges Buch. */
 export function sanitizeBook(value: unknown): Book {

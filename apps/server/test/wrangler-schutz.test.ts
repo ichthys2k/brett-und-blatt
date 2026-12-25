@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { FEATURES, featuresFromEnv } from '../../../packages/online/src/features';
 
 /*
  * Schutz der gespeicherten Serverdaten: `wrangler deploy` löscht oder verwaist Daten ohne Rückfrage, wenn in `wrangler.jsonc` eine
@@ -127,5 +128,12 @@ describe('wrangler.jsonc: Schutz der gespeicherten Daten', () => {
     expect(changed((c) => c.migrations.pop())).toContain('BuildSite');
     expect(changed((c) => c.r2_buckets.shift())).toContain('PACKAGES');
     expect(changed((c) => (c.r2_buckets[0]!.bucket_name = 'anders'))).toContain('PACKAGES');
+  });
+});
+
+describe('wrangler.jsonc: eingeschaltete Freigaben', () => {
+  it('kein eingeschalteter Schalter ist im Text noch als nicht freigegeben beschrieben', () => {
+    const value = (read(text) as unknown as { vars: { FREIGABEN: string } }).vars.FREIGABEN;
+    for (const name of featuresFromEnv(value)) expect(`${name}: ${FEATURES[name].detail}`).not.toContain('Freigabe ausstehend');
   });
 });

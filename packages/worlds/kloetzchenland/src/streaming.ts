@@ -9,6 +9,8 @@ import { VOXEL_MAX_CY, VOXEL_MIN_CY, type ChunkCoord } from '@brett-und-blatt/we
 export const STREAM_RADIUS = 3;
 /** Chunks pro Bild, die erzeugt und gemeshed werden dürfen (hält die Bildrate ruhig). */
 export const STREAM_CHUNKS_PER_FRAME = 3;
+/** Zeit, nach der in einem Takt kein weiterer Chunk mehr angefangen wird (ms). */
+export const STREAM_BUDGET_MS = 8;
 
 /** Nebel passend zum Streaming-Radius: der Rand der geladenen Welt bleibt unsichtbar. */
 export const STREAM_FOG: readonly [near: number, far: number] = [30, 44];

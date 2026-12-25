@@ -88,6 +88,11 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
       return;
     }
     if (!remembered || !state.you) return;
+    // Eine beendete Turnierpartie ist vorbei und läuft nicht mehr unter „Meine Partien“.
+    if (remembered.match && remembered.phase === 'finished') {
+      forgetRoom(code);
+      return;
+    }
     const info = remembered.lobby.gameId ? findGame(remembered.lobby.gameId) : undefined;
     rememberRoom({
       code,

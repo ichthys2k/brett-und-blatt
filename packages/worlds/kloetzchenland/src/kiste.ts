@@ -9,6 +9,7 @@ import {
   hostOwnIntent,
   hostReceive,
   isValidSharedState,
+  isValidSharedAck,
   predictShared,
   preparePeerIntent,
   receiveShared,
@@ -103,9 +104,11 @@ export function isValidKisteEvent(ev: Record<string, unknown>, senderId: string,
     return typeof ev.msg === 'object' && ev.msg !== null && !Array.isArray(ev.msg);
   }
   if (ev.type === 'kiste') {
-    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    // Den Stand nimmt ein Gast erst an, wenn er die Raumleitung kennt.
+    if (senderId !== hostMemberId) return false;
     const sync = ev.sync as Record<string, unknown> | null;
     if (typeof sync !== 'object' || sync === null || !isValidSharedState(KLOETZCHEN_HUD, sync.state, [id])) return false;
+    if (sync.ack !== undefined && !isValidSharedAck(KLOETZCHEN_HUD, sync.ack)) return false;
     return ev.pos === undefined || kistenStateWithinLimits(sync.state as SharedState);
   }
   return false;

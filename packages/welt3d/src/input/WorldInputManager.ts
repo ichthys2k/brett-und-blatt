@@ -223,6 +223,10 @@ export class WorldInputManager {
       this.keys.clear();
       this.pointerState.draggingRight = false;
       this.pointerState.downButton = -1;
+      // Nach App-Wechsel oder Systemgeste kommt kein „losgelassen“ mehr: Die Figur bleibt stehen.
+      const touch = this.touchState;
+      touch.moveX = touch.moveZ = touch.lookX = touch.lookY = 0;
+      touch.jumpHeld = touch.primaryHeld = touch.secondaryHeld = touch.actionHeld = touch.sprintHeld = touch.crouchHeld = false;
     };
 
     // Die Maus fängt immer die Zeichenfläche; viele Welten hängen die Eingaben aber an die Bühne darum herum.

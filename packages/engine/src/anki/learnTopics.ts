@@ -107,13 +107,30 @@ const TAGGED_FOLDERS = ['mathe', 'physik', 'biologie', 'englisch', 'geschichte',
 const canonicalSubject = (name: string): string | null => SUBJECTS[name.trim().toLocaleLowerCase('de')] ?? null;
 const titleCase = (s: string) => (s ? s[0]!.toLocaleUpperCase('de') + s.slice(1) : s);
 
-/** Wert eines Schlagworts `name::wert` (das erste), sonst null. Groß- und Kleinschreibung des Namens zählen nicht. */
-function tagValue(tags: readonly string[] | undefined, name: string): string | null {
+/** Werte aller Schlagwörter `name::wert`. Groß- und Kleinschreibung des Namens zählen nicht. */
+function tagValues(tags: readonly string[] | undefined, name: string): string[] {
+  const out: string[] = [];
   for (const tag of tags ?? []) {
     const m = /^([^:]+)::(.+)$/.exec(tag);
-    if (m && m[1]!.toLocaleLowerCase('de') === name) return m[2]!.replace(/_/g, ' ').trim();
+    if (m && m[1]!.toLocaleLowerCase('de') === name) out.push(m[2]!.replace(/_/g, ' ').trim());
   }
-  return null;
+  return out;
+}
+
+/** Wert des ersten Schlagworts `name::wert`, sonst null. */
+const tagValue = (tags: readonly string[] | undefined, name: string): string | null => tagValues(tags, name)[0] ?? null;
+
+/** Klassenstufen aus allen `klasse::`-Schlagwörtern, auch Bereiche („5-6“) und Aufzählungen („5/6“), aufsteigend. */
+function tagGrades(tags: readonly string[] | undefined): string[] {
+  const out = new Set<number>();
+  for (const value of tagValues(tags, 'klasse')) {
+    for (const m of value.matchAll(/(\d+)(?:\s*[-–]\s*(\d+))?/g)) {
+      const from = Number(m[1]);
+      const to = m[2] === undefined ? from : Number(m[2]);
+      for (let grade = Math.max(1, from); grade <= Math.min(13, to); grade++) out.add(grade);
+    }
+  }
+  return [...out].sort((a, b) => a - b).map(String);
 }
 
 /** Niveaus eines Eintrags aus `niveau::g|m|e` (auch „G-Niveau“ o. Ä.); leer = für alle. */
@@ -128,20 +145,27 @@ export function levelsOf(item: Pick<LearnItem, 'tags'>): LearnLevel[] {
 
 /** „Mathe 6“, „Mathe Klasse 6“, „Klasse 6“ → Name und Klasse. */
 function splitGrade(seg: string): { name: string; grade: string } | null {
-  const m = /^(.*?)\s*(?:Klasse|Kl\.)?\s*(\d{1,2})$/i.exec(seg.trim());
+  const m = /^(.*?)\s*(?:(Klasse|Kl\.)\s*)?(\d{1,2})$/i.exec(seg.trim());
   if (!m) return null;
-  const grade = Number(m[2]);
+  const grade = Number(m[3]);
+  // Eine Zahl allein („12“) ist noch keine Klassenstufe.
+  if (!m[1]!.trim() && !m[2]) return null;
   return grade >= 1 && grade <= 13 ? { name: m[1]!.trim(), grade: String(grade) } : null;
 }
 
 /** „01 Brüche“ → Nummer und Name. */
 function splitNumber(seg: string): { nr?: string; name: string } {
-  const m = /^(\d{1,3})[\s.)_-]+(.+)$/.exec(seg.trim());
+  const m = /^(\d{1,3})[\s.)_-]+(?!›)(.+)$/.exec(seg.trim());
   return m ? { nr: m[1]!, name: m[2]!.trim() } : { name: seg.trim() };
 }
 
-/** Fach, Klasse und Thema eines Eintrags. `sourceKey` wie in `LearnSource` (`bub:<pfad>` für mitgelieferte Pakete). */
+/** Fach, Klasse und Thema eines Eintrags. `sourceKey` wie in `LearnSource` (`bub:<pfad>` für mitgelieferte Pakete). Bei mehreren Klassen die niedrigste. */
 export function classifyLearnItem(item: Pick<LearnItem, 'deck' | 'tags'>, sourceKey: string): TopicInfo {
+  return classifyLearnItemGrades(item, sourceKey)[0]!;
+}
+
+/** Wie `classifyLearnItem`, mit je einem Eintrag für jede Klassenstufe aus den Schlagwörtern. */
+function classifyLearnItemGrades(item: Pick<LearnItem, 'deck' | 'tags'>, sourceKey: string): TopicInfo[] {
   const segs = (item.deck ?? '')
     .replace(/^Brett & Blatt::/, '')
     .split('::')
@@ -151,9 +175,11 @@ export function classifyLearnItem(item: Pick<LearnItem, 'deck' | 'tags'>, source
   // Schlagwörter des Kompendiums (je Frage) würden es sonst in viele kleine Themen zerlegen, die kein Spiel mehr füllen.
   const official = sourceKey.startsWith('bub:');
   const useTags = !official || TAGGED_FOLDERS.some((folder) => sourceKey.startsWith(`bub:${folder}/`));
-  const tagSubject = useTags ? tagValue(item.tags, 'fach') : null;
+  // Verschachtelte Schlagwörter (`fach::Mathe::Brüche`): das Fach ist der erste Teil.
+  const tagSubject = useTags ? tagValue(item.tags, 'fach')?.split('::')[0]!.trim() : null;
   let subject = tagSubject ? (canonicalSubject(tagSubject) ?? titleCase(tagSubject)) : null;
-  let grade = (useTags ? tagValue(item.tags, 'klasse')?.replace(/\D/g, '') : '') || '';
+  const grades = useTags ? tagGrades(item.tags) : [];
+  let headGrade = '';
   let topicSeg: string | undefined;
   if (official) {
     const path = sourceKey.slice(4);
@@ -169,7 +195,7 @@ export function classifyLearnItem(item: Pick<LearnItem, 'deck' | 'tags'>, source
     const headSubject = canonicalSubject(head ? head.name : segs[0]!);
     if (head && (headSubject || head.name === '')) {
       subject ??= headSubject;
-      grade ||= head.grade;
+      headGrade = head.grade;
       topicSeg = segs[1];
     } else if (headSubject) {
       subject ??= headSubject;
@@ -180,7 +206,7 @@ export function classifyLearnItem(item: Pick<LearnItem, 'deck' | 'tags'>, source
   }
   topicSeg ||= tagValue(item.tags, 'thema') ?? segs[0] ?? 'Ohne Thema';
   const { nr, name } = splitNumber(topicSeg);
-  return { subject: subject ?? NO_SUBJECT, grade, topic: name, ...(nr ? { nr } : {}) };
+  return (grades.length > 0 ? grades : [headGrade]).map((grade) => ({ subject: subject ?? NO_SUBJECT, grade, topic: name, ...(nr ? { nr } : {}) }));
 }
 
 /** Ein Teil eines Themas aus einer Quelle. */
@@ -222,14 +248,15 @@ export function learnTopics(sources: readonly LearnSource[], mappings: LearnMapp
   const byKey = new Map<string, { info: TopicInfo; parts: Map<LearnSource, LearnItem[]> }>();
   for (const source of sources) {
     for (const item of filterLevel(learnItemsOf(source.col, undefined, mappings), level)) {
-      const info = classifyLearnItem(item, source.key);
-      const key = topicKeyOf(info);
-      let entry = byKey.get(key);
-      if (!entry) byKey.set(key, (entry = { info, parts: new Map() }));
-      else if (!entry.info.nr && info.nr) entry.info = { ...entry.info, nr: info.nr };
-      const list = entry.parts.get(source) ?? [];
-      list.push(item);
-      entry.parts.set(source, list);
+      for (const info of classifyLearnItemGrades(item, source.key)) {
+        const key = topicKeyOf(info);
+        let entry = byKey.get(key);
+        if (!entry) byKey.set(key, (entry = { info, parts: new Map() }));
+        else if (!entry.info.nr && info.nr) entry.info = { ...entry.info, nr: info.nr };
+        const list = entry.parts.get(source) ?? [];
+        list.push(item);
+        entry.parts.set(source, list);
+      }
     }
   }
   const rng = Rng.fromSeed('themen', 'lern');

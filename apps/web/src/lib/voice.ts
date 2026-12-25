@@ -23,11 +23,15 @@ export function useVoice(connection: RoomConnection | null, state: RoomState | n
     let voice: VoiceChat | null = null;
     const mesh = new RtcMesh((message) => connection.send(message), you, { onAudio: (from, stream) => voice?.remoteAudio(from, stream) });
     voice = new VoiceChat(mesh, you, (on) => connection.send({ type: 'voice', on }));
-    void mesh.loadIceServers(GAME_SERVER, { room: connection.code, token: storage.deviceToken() });
+    const loadIce = () => void mesh.loadIceServers(GAME_SERVER!, { room: connection.code, token: storage.deviceToken() });
+    loadIce();
+    // TURN-Zugangsdaten gelten zwei Stunden; eine lange Runde holt vorher neue.
+    const iceTimer = window.setInterval(loadIce, 90 * 60_000);
     const off = connection.onRtc((message) => void mesh.handle(message.from, message.signal));
     setParts({ mesh, voice });
     return () => {
       off();
+      window.clearInterval(iceTimer);
       voice?.dispose();
       mesh.close();
       setParts(null);

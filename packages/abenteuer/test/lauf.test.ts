@@ -82,6 +82,22 @@ describe('Lauf', () => {
     }
   });
 
+  it('lehnt gespeicherte Läufe ab, mit denen man nicht weiterspielen könnte', () => {
+    const state = createRun(bears(2), 'kaputt');
+    const player = (change: object) => ({ ...state, players: state.players.map((p) => ({ ...p, ...change })) });
+    for (const data of [
+      player({ courage: 0 }),
+      player({ courage: state.players[0]!.maxCourage + 1 }),
+      player({ coins: -1 }),
+      player({ maxCourage: 'viel' }),
+      { ...state, position: '99-0' },
+      { ...state, phase: { kind: 'over' } },
+      { ...state, phase: { kind: 'unbekannt' } },
+    ]) {
+      expect(loadRun(data)).toEqual({ ok: false, reason: 'broken' });
+    }
+  });
+
   it('verrät weder Zufall noch Ziehfolge, und aus der Sicht entsteht dieselbe Sicht', () => {
     let checked = 0;
     play(2, 'sicht', (state) => {

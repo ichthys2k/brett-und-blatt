@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
+import { lockExpiresAt, LOCK_EMPTY_TTL_MS, LOCK_TTL_MS,
   LOCK_MAX_FAILS,
   LOCK_MAX_WAIT_MS,
   LOCK_MEMORY_MS,
@@ -162,5 +162,12 @@ describe('Schloss des Ausweises (#138)', () => {
   it('Eingaben werden streng geprüft', async () => {
     expect((await createLock({ auth: 'zu kurz', recovery: RECOVERY }, PEPPER, 0)).status).toBe(400);
     expect((await createLock(null, PEPPER, 0)).status).toBe(400);
+  });
+});
+
+describe('Ablauf eines Schlosses', () => {
+  it('ein nie beschriebenes Schloss verfällt nach einem Tag, ein beschriebenes erst nach der langen Frist', () => {
+    expect(lockExpiresAt({ data: '', at: 1000 })).toBe(1000 + LOCK_EMPTY_TTL_MS);
+    expect(lockExpiresAt({ data: 'abc', at: 1000 })).toBe(1000 + LOCK_TTL_MS);
   });
 });

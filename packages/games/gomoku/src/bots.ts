@@ -1,6 +1,7 @@
 import { Rng, type BotContext, type BotDefinition } from '@brett-und-blatt/engine';
 import type { GomokuMove, GomokuState } from './types';
 import { legalMoves, WIN_LENGTH, DIRECTIONS, BOARD_SIZE, findWinLine } from './rules';
+import { searchCell } from './search';
 
 function getLineScore(board: (number | null)[], size: number, seat: number, col: number, row: number, dc: number, dr: number): number {
   let count = 0;
@@ -172,28 +173,8 @@ export const gomokuBotHard: BotDefinition<GomokuState, GomokuMove> = {
       }
     }
 
-    const candidates = moves
-      .map((move: any) => ({ move, score: evaluateMove(s, move, seat as any) }))
-      .filter((c: any) => c.score > 0)
-      .sort((a: any, b: any) => b.score - a.score)
-      .slice(0, 20);
-
-    if (candidates.length === 0) {
-      const center = Math.floor((BOARD_SIZE * BOARD_SIZE) / 2);
-      const move = moves.find((m: any) => m.cell === center) ?? moves[0]!;
-      return move;
-    }
-
-    let bestMove = candidates[0].move;
-    let bestScore = -Infinity;
-    for (const { move } of candidates) {
-      const score = evaluateMove(s, move, seat as any);
-      if (score > bestScore) {
-        bestScore = score;
-        bestMove = move;
-        if (bestScore >= 10000) break;
-      }
-    }
-    return bestMove;
+    const cell = searchCell(s.size, s.board, seat as 0 | 1);
+    // Leeres Brett: die Mitte.
+    return moves.find((move) => move.cell === cell) ?? moves[0]!;
   },
 };
