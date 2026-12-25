@@ -5,7 +5,7 @@ import { Hotbar } from './Hotbar';
 import { useHud } from './HudRoot';
 import { InventoryGrid, type InventoryGridProps } from './InventoryGrid';
 import { useDragItems, type DragTarget } from './useDragItems';
-import { bindingsFor, defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound } from './light';
+import { BULK_LABELS, bindingsFor, bulkIntents, defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound, type BulkAction } from './light';
 
 /*
  * Behälterfenster (Abschnitt 5, `ContainerWindow`): ein oder zwei Behälter mit Reitern (Kategorien) und Suche, darunter die
@@ -42,6 +42,11 @@ export interface ContainerWindowProps {
    * (nur wo `allowed` es für diesen Platz erlaubt). Gleiche Mengenleiste, kein eigener Tastendruck.
    */
   drop?: { label?: string; allowed: (ref: SlotRef) => boolean; run: (ref: SlotRef, count: number) => void };
+  /**
+   * Sammelknöpfe zwischen Beutel und Kiste (Etappe 4). `actions`: nur was diese Kiste kann (Standard: alle drei); `limit`:
+   * höchstens so viele Züge je Knopfdruck. Jeder Zug geht einzeln über `onIntent`.
+   */
+  bulk?: { bag: ContainerId; chest: ContainerId; actions?: readonly BulkAction[]; limit?: number };
   /** Meldet einen Satz für die Ansage (Aufnehmen, Ablegen). */
   announce?: (text: string) => void;
   /** Zustandsbalken in den Plätzen (Abnutzung). */
@@ -75,7 +80,7 @@ function stackAt(containers: ContainerWindowProps['containers'], ref: SlotRef): 
   return containers.find((c) => c.container.id === ref.container)?.container.slots[ref.index] ?? null;
 }
 
-export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, announce, meterOf, side, children }: ContainerWindowProps) {
+export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, bulk, announce, meterOf, side, children }: ContainerWindowProps) {
   const hud = useHud();
   const say = announce ?? hud.announce;
   const [tab, setTab] = useState<string>(ALL);
@@ -143,6 +148,22 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     onIntent(held.count >= from.count ? { type: 'move', from: held.ref, to: ref } : { type: 'move', from: held.ref, to: ref, count: held.count });
     say(`${nameOf(from.item)} abgelegt`);
     setHeld(null);
+  };
+
+  const bulkBag = bulk ? containers.find((c) => c.container.id === bulk.bag)?.container : undefined;
+  const bulkChest = bulk ? containers.find((c) => c.container.id === bulk.chest)?.container : undefined;
+  const bulkButtons =
+    bulk && bulkBag && bulkChest
+      ? (bulk.actions ?? (['takeAll', 'deposit', 'sort'] as const)).map((action) => ({ action, intents: bulkIntents(action, bulkBag, bulkChest, spec.items, bulk.limit) }))
+      : [];
+  const runBulk = (action: BulkAction, intents: readonly HudIntent[]) => {
+    setHeld(null);
+    if (intents.length === 0) {
+      say(`${BULK_LABELS[action]}: gerade nichts zu tun`);
+      return;
+    }
+    for (const intent of intents) onIntent(intent);
+    say(BULK_LABELS[action]);
   };
 
   const onHotbar = (index: number) => {
@@ -285,6 +306,16 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
           </KnsField>
         )}
       </div>
+      {bulkButtons.length > 0 && (
+        <div className="hud-bulk" role="group" aria-label="Kiste">
+          {bulkButtons.map(({ action, intents }) => (
+            // `aria-disabled` statt `disabled`: Der Fokus des Steuerkreuzes bleibt nach dem Leeren auf dem Knopf.
+            <KnsButton key={action} data-hud-bulk={action} aria-disabled={intents.length === 0} onClick={() => runBulk(action, intents)}>
+              {BULK_LABELS[action]}
+            </KnsButton>
+          ))}
+        </div>
+      )}
       <div className={`hud-window-grids${two ? ' hud-window-two' : ''}`}>
         {containers.map(({ container, label, emptyText, hideCounts }, part) => (
           <section key={container.id} className="hud-window-part" aria-label={label} data-hud-part={container.id}>

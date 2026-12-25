@@ -20,6 +20,8 @@ export interface RecipeBookProps {
   items: readonly ItemDef[];
   /** Vorrat je Gegenstand in den Behältern, aus denen hergestellt wird. */
   have: (item: ItemId) => number;
+  /** Anteil von `have`, der in Kisten liegt; solche Zutaten bekommen eine kleine Kiste als Zeichen. */
+  inChest?: (item: ItemId) => number;
   /** Namen der Stationen (`HudSpec.stations`) und welche in Reichweite sind. */
   stations?: readonly { id: string; label: string }[];
   near?: readonly string[];
@@ -86,7 +88,7 @@ function TurningIcon({ icon }: { icon: HudIcon | undefined }) {
 const HOLD_DELAY_MS = 450;
 const HOLD_EVERY_MS = 280;
 
-export function RecipeBook({ recipes, items, have, stations = [], near = [], onCraft, queue, onCancel, title = 'Herstellen', blockerOf, pinned = null, onPin }: RecipeBookProps) {
+export function RecipeBook({ recipes, items, have, inChest, stations = [], near = [], onCraft, queue, onCancel, title = 'Herstellen', blockerOf, pinned = null, onPin }: RecipeBookProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [times, setTimes] = useState(1);
   const [onlyNow, setOnlyNow] = useState(false);
@@ -156,15 +158,28 @@ export function RecipeBook({ recipes, items, have, stations = [], near = [], onC
         <div ref={detail} className="hud-recipe-detail" role="group" aria-label={`${recipe.name} herstellen`} data-hud-recipe={recipe.id}>
           <div className="hud-recipe-flow">
             <ul className="hud-needs" aria-label="Zutaten">
-              {recipe.needs.map((n) => (
-                <li key={n.item} className={`hud-need${have(n.item) >= n.count ? '' : ' hud-need-short'}`} title={nameOf(items, n.item, n.count)}>
-                  <HudIconView key={made} icon={defOf(items, n.item)?.icon} />
-                  <span className="hud-need-count">
-                    {have(n.item)}/{n.count}
-                  </span>
-                  <span className="hud-need-name">{nameOf(items, n.item, n.count)}</span>
-                </li>
-              ))}
+              {recipe.needs.map((n) => {
+                // Der Beutel zählt zuerst: aus der Kiste kommt nur, was dort für die gewählte Menge fehlt.
+                const stored = inChest?.(n.item) ?? 0;
+                const chest = stored > 0 && have(n.item) - stored < n.count * Math.max(1, times);
+                return (
+                  <li key={n.item} className={`hud-need${have(n.item) >= n.count ? '' : ' hud-need-short'}`} title={nameOf(items, n.item, n.count)}>
+                    <HudIconView key={made} icon={defOf(items, n.item)?.icon} />
+                    <span className="hud-need-count">
+                      {have(n.item)}/{n.count}
+                    </span>
+                    <span className="hud-need-name">{nameOf(items, n.item, n.count)}</span>
+                    {chest && (
+                      <span className="hud-need-chest" data-hud-from-chest="">
+                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                          <path d="M2 7V5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2M2 7h12v7H2zM8 6v4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                        </svg>
+                        <span className="hud-need-chest-text">aus der Kiste</span>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             <span className="hud-recipe-arrow" aria-hidden="true">
               →
@@ -213,7 +228,12 @@ export function RecipeBook({ recipes, items, have, stations = [], near = [], onC
         {shown.map((r) => {
           const made1 = r.makes[0];
           const block = reasonOf(r);
-          const needs = r.needs.map((n) => `${n.count} ${nameOf(items, n.item, n.count)} (${have(n.item)} da)`).join(', ');
+          const needs = r.needs
+            .map((n) => {
+              const stored = inChest?.(n.item) ?? 0;
+              return `${n.count} ${nameOf(items, n.item, n.count)} (${have(n.item)} da${stored > 0 ? `, davon ${stored} in der Kiste` : ''})`;
+            })
+            .join(', ');
           return (
             <button
               key={r.id}
