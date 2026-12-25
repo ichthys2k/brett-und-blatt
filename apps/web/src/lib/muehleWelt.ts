@@ -1,14 +1,6 @@
-import {
-  MILL_CHAPTER,
-  chapterDone,
-  chapterProgress,
-  chapterStarted,
-  openSteps,
-  stepStatus,
-  type StoryFacts,
-  type StoryStep,
-} from '@brett-und-blatt/quests';
+import { MILL_CHAPTER, chapterDone, type StoryFacts, type StoryStep } from '@brett-und-blatt/quests';
 import type { MuehleStation } from '@brett-und-blatt/world-mutschelbach';
+import { offenerSchritt, ortZustand, stellenAuskunft, type GeschichtsPlan } from './geschichteWelt';
 
 /*
  * „Die Mühle an der Echaz“ in der Welt (#2452, Etappe 2), reine Logik: Sie verbindet die Schritte der Geschichte mit den fünf
@@ -29,10 +21,15 @@ export const STEP_STATION: Readonly<Record<string, MuehleStation>> = {
   besuch: 'gans',
 };
 
-/** Kurzes Ziel für die Ortsanzeige: Unter dem Ortsnamen ist nur Platz für eine schmale Zeile. */
-const GOAL: Readonly<Record<MuehleStation, string>> = { biber: 'zu Biber', rad: 'zum Rad', pegel: 'zum Pegel', schieber: 'zum Schieber', gans: 'zu Gans' };
-
-const BUTTON: Readonly<Record<StoryStep['kind'], string>> = { talk: 'Reden', explore: 'Ansehen', task: 'Aufgabe ansehen', finale: 'Schieber stellen', revisit: 'Reden' };
+export const MUEHLE_PLAN: GeschichtsPlan<MuehleStation> = {
+  chapter: MILL_CHAPTER,
+  station: STEP_STATION,
+  ziel: { biber: 'zu Biber', rad: 'zum Rad', pegel: 'zum Pegel', schieber: 'zum Schieber', gans: 'zu Gans' },
+  ort: 'Mühle',
+  knopf: { talk: 'Reden', explore: 'Ansehen', task: 'Aufgabe ansehen', finale: 'Schieber stellen', revisit: 'Reden' },
+  fertig: 'Das Rad dreht sich wieder.',
+  still: 'Das Mühlrad steht still.',
+};
 
 export interface MillWorldState {
   /** Das Rad dreht sich (Finale geschafft). */
@@ -43,29 +40,11 @@ export interface MillWorldState {
 }
 
 /** Der offene Schritt an einer Stelle. */
-export function stepAt(state: StoryFacts, station: MuehleStation, now: number): StoryStep | null {
-  return openSteps(MILL_CHAPTER, state, now).find((s) => STEP_STATION[s.id] === station) ?? null;
-}
+export const stepAt = (state: StoryFacts, station: MuehleStation, now: number): StoryStep | null => offenerSchritt(MUEHLE_PLAN, state, station, now);
 
 export function millWorldState(state: StoryFacts, now: number): MillWorldState {
   const offen = chapterDone(MILL_CHAPTER, state);
-  const open = openSteps(MILL_CHAPTER, state, now);
-  const ziele = [...new Set(open.map((s) => STEP_STATION[s.id]!))];
-  const next = open[0];
-  const { done, total } = chapterProgress(MILL_CHAPTER, state);
-  const hinweis = chapterStarted(MILL_CHAPTER, state) && next ? `Mühle: ${GOAL[STEP_STATION[next.id]!]} (${done} von ${total})` : undefined;
-  return { offen, gans: offen, ziele, ...(hinweis ? { hinweis } : {}) };
+  return { offen, gans: offen, ...ortZustand(MUEHLE_PLAN, state, now) };
 }
 
-export function millPlaceInfo(state: StoryFacts, station: MuehleStation, now: number): { text: string; knopf?: string } {
-  const step = stepAt(state, station, now);
-  if (step) return { text: step.title, knopf: BUTTON[step.kind] };
-  if (chapterDone(MILL_CHAPTER, state)) {
-    const waiting = MILL_CHAPTER.steps.find((s) => stepStatus(MILL_CHAPTER, state, s, now) === 'waiting');
-    if (station === 'gans' && waiting?.waiting) return { text: waiting.waiting };
-    return { text: 'Das Rad dreht sich wieder.' };
-  }
-  const next = openSteps(MILL_CHAPTER, state, now)[0];
-  if (next) return { text: `Hier ist gerade nichts zu tun. Als Nächstes: ${next.title}.` };
-  return { text: 'Das Mühlrad steht still.' };
-}
+export const millPlaceInfo = (state: StoryFacts, station: MuehleStation, now: number): { text: string; knopf?: string } => stellenAuskunft(MUEHLE_PLAN, state, station, now);

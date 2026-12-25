@@ -10,6 +10,7 @@ import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/characte
 import { belegt } from './auen';
 import { Bau } from './bau';
 import { standHoehe } from './bruecke';
+import { naechsteStelle, type Stelle } from './geschichtsort';
 import { fachwerkhaus } from './haus';
 import { Kollision } from './kollision';
 import { WASSER_Y } from './relief';
@@ -34,12 +35,6 @@ export const MUEHLE_REICHWEITE = 2.2;
 /** Halbmesser des Rads in Metern (Modell `watermill` mit Skala `RAD_SKALA`). */
 export const RAD_SKALA = 2;
 export const RAD_R = 0.8995 * RAD_SKALA;
-
-export interface Stelle {
-  x: number;
-  y: number;
-  z: number;
-}
 
 export interface Muehle {
   /** Mitte des Hauses. */
@@ -153,12 +148,5 @@ export function muehle(welt: Welt): Muehle | null {
 /** Die Stelle in Reichweite von `(x, z)`, ohne die abwesende Bäckerin. */
 export function muehleStationAn(m: Muehle | null, x: number, z: number, gans: boolean): MuehleStation | null {
   if (!m) return null;
-  let best: MuehleStation | null = null;
-  let d = MUEHLE_REICHWEITE;
-  for (const id of MUEHLE_STATIONEN) {
-    if (id === 'gans' && !gans) continue;
-    const e = Math.hypot(m.stationen[id].x - x, m.stationen[id].z - z);
-    if (e <= d) [best, d] = [id, e];
-  }
-  return best;
+  return naechsteStelle(gans ? MUEHLE_STATIONEN : MUEHLE_STATIONEN.filter((id) => id !== 'gans'), m.stationen, x, z, MUEHLE_REICHWEITE);
 }
