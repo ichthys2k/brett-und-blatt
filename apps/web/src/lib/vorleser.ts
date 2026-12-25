@@ -1,9 +1,11 @@
-import { mathToSpeech, speechBlocks } from '@brett-und-blatt/engine';
 import { registerSpeech, registerSpeechSequence, registerSpeechTask } from '@brett-und-blatt/ui';
 import { GAME_SERVER } from './server';
 import { music } from './music';
 import { getSoundSettings } from './sound';
 import { clearSpokenHighlight, markSpokenHighlight } from './speechHighlight';
+import { recordingIdsIn, speechHashFromSpoken, speechText, VOICE } from './vorleserKeys';
+
+export { speechHash, speechHashFromSpoken, speechText } from './vorleserKeys';
 
 // Zählt jede Hervorhebung; ein Ende räumt nur auf, wenn es zur jüngsten Hervorhebung gehört.
 let highlightRun = 0;
@@ -48,35 +50,10 @@ export function loadVorleser(): Promise<void> {
   return manifestLoad;
 }
 
-const VOICE = 'vorleser-kind';
 // Die MP3s liegen nicht im Browser-Bundle, sondern in R2 (#1444) – sonst würde jeder Deploy mit jedem
 // neuen Sprechtext größer. Ausgeliefert über den Spieleserver, Dateiname = Hash des Sprechtexts.
 // Ohne Server (GAME_SERVER null) bleibt nur die Browserstimme.
 const BASE = GAME_SERVER ? `${GAME_SERVER}/vorleser/` : null;
-
-/** Sprechtext wie ihn Manifest und Render-Skript verwenden. */
-export function speechText(text: string): string {
-  return mathToSpeech(text).replace(/\s+/g, ' ').trim();
-}
-
-/** FNV-1a 64-bit als Hex – stabiler Dateischlüssel (muss zum Render-Skript passen). */
-function fnv1a64(input: string): string {
-  let h = 0xcbf29ce484222325n;
-  const prime = 0x100000001b3n;
-  for (let i = 0; i < input.length; i++) {
-    h ^= BigInt(input.charCodeAt(i));
-    h = (h * prime) & 0xffffffffffffffffn;
-  }
-  return h.toString(16).padStart(16, '0');
-}
-
-export function speechHashFromSpoken(spoken: string, voice = VOICE): string {
-  return fnv1a64(`${voice}\n${spoken}`);
-}
-
-export function speechHash(text: string, voice = VOICE): string {
-  return speechHashFromSpoken(speechText(text), voice);
-}
 
 /** Dateiname (ohne Pfad) für einen Sprechtext, oder null wenn nicht vorgerendert. */
 export function vorleserFile(text: string): string | null {
@@ -86,24 +63,7 @@ export function vorleserFile(text: string): string | null {
   return id ? `${id}.mp3` : null;
 }
 
-/** Dateikennungen der Bausteine eines Textes (Wörter, Zahlgruppen), wenn der Text als Ganzes keine Aufnahme hat. */
-function blockIds(spoken: string): string[] | null {
-  const blocks = speechBlocks(spoken);
-  if (blocks.length < 2) return null;
-  const ids: string[] = [];
-  for (const block of blocks) {
-    const id = FILES[speechHashFromSpoken(block)];
-    if (!id) return null;
-    ids.push(id);
-  }
-  return ids;
-}
-
-/** Kennungen der Aufnahmen für einen Sprechtext: eine Datei für den ganzen Text oder die Bausteine; sonst null. */
-function recordingIds(spoken: string): string[] | null {
-  const id = FILES[speechHashFromSpoken(spoken)] ?? FILES[spoken];
-  return id ? [id] : blockIds(spoken);
-}
+const recordingIds = (spoken: string): string[] | null => recordingIdsIn(FILES, spoken);
 
 /** Gibt es für den Text Aufnahmen (ganz oder aus Bausteinen)? Sonst spräche die Browserstimme. */
 export function vorleserAvailable(text: string): boolean {

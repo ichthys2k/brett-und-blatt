@@ -664,6 +664,9 @@ importers:
       '@brett-und-blatt/game-button-quiz':
         specifier: workspace:*
         version: link:../../packages/games/button-quiz
+      '@brett-und-blatt/game-category-sprint':
+        specifier: workspace:*
+        version: link:../../packages/games/category-sprint
       '@brett-und-blatt/game-checkers':
         specifier: workspace:*
         version: link:../../packages/games/checkers
@@ -694,12 +697,18 @@ importers:
       '@brett-und-blatt/game-dragon-towers':
         specifier: workspace:*
         version: link:../../packages/games/dragon-towers
+      '@brett-und-blatt/game-duck-rally':
+        specifier: workspace:*
+        version: link:../../packages/games/duck-rally
       '@brett-und-blatt/game-einer-gegen-alle':
         specifier: workspace:*
         version: link:../../packages/games/einer-gegen-alle
       '@brett-und-blatt/game-elevens':
         specifier: workspace:*
         version: link:../../packages/games/elevens
+      '@brett-und-blatt/game-estimate':
+        specifier: workspace:*
+        version: link:../../packages/games/estimate
       '@brett-und-blatt/game-factor-grid':
         specifier: workspace:*
         version: link:../../packages/games/factor-grid
@@ -760,9 +769,15 @@ importers:
       '@brett-und-blatt/game-mole-tunnels':
         specifier: workspace:*
         version: link:../../packages/games/mole-tunnels
+      '@brett-und-blatt/game-monastery-garden':
+        specifier: workspace:*
+        version: link:../../packages/games/monastery-garden
       '@brett-und-blatt/game-mutscheltag':
         specifier: workspace:*
         version: link:../../packages/games/mutscheltag
+      '@brett-und-blatt/game-number-wall':
+        specifier: workspace:*
+        version: link:../../packages/games/number-wall
       '@brett-und-blatt/game-pairs':
         specifier: workspace:*
         version: link:../../packages/games/pairs
@@ -796,6 +811,9 @@ importers:
       '@brett-und-blatt/game-symbol-match':
         specifier: workspace:*
         version: link:../../packages/games/symbol-match
+      '@brett-und-blatt/game-target-number':
+        specifier: workspace:*
+        version: link:../../packages/games/target-number
       '@brett-und-blatt/game-team-relay':
         specifier: workspace:*
         version: link:../../packages/games/team-relay
@@ -805,6 +823,12 @@ importers:
       '@brett-und-blatt/game-tic-tac-toe':
         specifier: workspace:*
         version: link:../../packages/games/tic-tac-toe
+      '@brett-und-blatt/game-timeline':
+        specifier: workspace:*
+        version: link:../../packages/games/timeline
+      '@brett-und-blatt/game-tower-climb':
+        specifier: workspace:*
+        version: link:../../packages/games/tower-climb
       '@brett-und-blatt/game-turnip-patch':
         specifier: workspace:*
         version: link:../../packages/games/turnip-patch
@@ -820,9 +844,15 @@ importers:
       '@brett-und-blatt/game-who-am-i':
         specifier: workspace:*
         version: link:../../packages/games/who-am-i
+      '@brett-und-blatt/game-who-has':
+        specifier: workspace:*
+        version: link:../../packages/games/who-has
       '@brett-und-blatt/game-wolves-sheep':
         specifier: workspace:*
         version: link:../../packages/games/wolves-sheep
+      '@brett-und-blatt/game-word-salad':
+        specifier: workspace:*
+        version: link:../../packages/games/word-salad
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../packages/hud
