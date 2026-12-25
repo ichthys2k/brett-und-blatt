@@ -38,3 +38,5 @@ export { SPAWN } from './spec';
 export * from './nebenwelt/index';
 export { auenOrte, dammTeile, type AuenOrt, type AuenOrte, type Rutsche } from './auenOrte';
 export * from './feldflur';
+export * from './auskunft';
+export * from './fuehrung';
