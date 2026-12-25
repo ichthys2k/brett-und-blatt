@@ -20,6 +20,9 @@ import {
   withoutPrivateOptions,
   sameValue,
   resolveOptions,
+  decodeLearnRef,
+  type LearnTopicRef,
+  type OptionSpec,
   type AnyGameModule,
   type BotLevel,
   type BotRunner,
@@ -530,6 +533,11 @@ export interface RoomDeps {
   botPauseMs?: { minMs: number; maxMs: number };
   /** Alle online angebotenen Spiele – für „zufälliges Spiel“ am Rundenende. Fehlt: nur vorgeschlagene Spiele. */
   listGames?(): AnyGameModule[];
+  /**
+   * Mitgelieferter Lernstoff (`createOfficialLearn`): macht aus dem Verweis auf ein Thema den Wert der Option, gelesen aus den eigenen
+   * Paketen. null, wenn es das Thema nicht gibt; wirft, wenn die Pakete gerade nicht zu laden sind. Fehlt: nur eigener Stoff an privaten Tischen.
+   */
+  officialLearn?(ref: LearnTopicRef, seed: string): Promise<string | null>;
   /** Zufallszahl in [0, 1) für Lobby-Dinge wie „Teams mischen“ (Standard: Math.random). */
   random?(): number;
   /**
@@ -650,6 +658,8 @@ export interface RoomSnapshot {
   tableAt?: TableSeat;
   /** Klassenstadt: gemeldete Tischrunden je Ort-Kennung. */
   tables?: Record<string, { code: string; gameId: string }>;
+  /** Optionen, deren Wert der Raum selbst aus mitgeliefertem Lernstoff eingesetzt hat; fehlt in älteren Ständen (dann gilt der Stoff als eigener). */
+  officialLearn?: string[];
   /** Party, aus der der Raum angelegt wurde (#1971). */
   party?: string;
   /** Einladungsschlüssel für den Link; fehlt in älteren Ständen, dann entsteht ein neuer. */
@@ -800,6 +810,11 @@ export class Room {
   private admitted = new Set<string>();
   private nextKnock = 1;
   private lastVersion = 0;
+  /** Optionen, deren Wert der Raum selbst aus mitgeliefertem Lernstoff eingesetzt hat (Option → genau dieser Wert). */
+  private officialLearn = new Map<string, string>();
+  /** Gewählte Themen, die noch geladen werden; je Option zählt die letzte Wahl. */
+  private learnJobs = new Map<string, { connectionId: string; memberId: string; ref: LearnTopicRef }>();
+  private learnBusy = false;
   /** Wie viele Partien in diesem Raum schon begonnen haben. */
   private rounds = 0;
   private createdAt: number;
@@ -1065,7 +1080,72 @@ export class Room {
   /** Steht in der Lobby etwas, das an einen privaten Tisch gehört? */
   private lobbyNeedsPrivate(): boolean {
     const catalog = this.lobby.options.customCardCatalog;
-    return needsPrivateTable(this.lobbyModule(), this.lobby.options) || (typeof catalog === 'string' && catalog !== '');
+    return needsPrivateTable(this.lobbyModule(), this.lobby.options, this.officialLearnIds()) || (typeof catalog === 'string' && catalog !== '');
+  }
+
+  /** Optionen, in denen gerade mitgelieferter Lernstoff steht, den der Raum selbst eingesetzt hat. */
+  private officialLearnIds(): string[] {
+    return [...this.officialLearn].filter(([id, value]) => this.lobby.options[id] === value).map(([id]) => id);
+  }
+
+  /**
+   * Lädt gewählte Themen nacheinander und setzt den Stoff ein. Gilt nur, wenn die Wahl noch aktuell ist: dieselbe Lobby, dasselbe
+   * Spiel, dieselbe Raumleitung.
+   */
+  private async runLearnJobs(): Promise<void> {
+    if (this.learnBusy) return;
+    this.learnBusy = true;
+    try {
+      for (;;) {
+        const next = [...this.learnJobs][0];
+        if (!next) return;
+        const [id, job] = next;
+        let value: string | null = null;
+        let failed = false;
+        try {
+          value = (await this.deps.officialLearn?.(job.ref, this.deps.randomSeed())) ?? null;
+        } catch (error) {
+          failed = true;
+          this.noteError('Lernstoff', error);
+        }
+        // Inzwischen etwas anderes gewählt oder verworfen.
+        if (this.learnJobs.get(id) !== job) continue;
+        this.learnJobs.delete(id);
+        try {
+          this.applyOfficialLearn(id, job, value, failed);
+        } catch (error) {
+          this.noteError('Lernstoff', error);
+        }
+      }
+    } finally {
+      this.learnBusy = false;
+    }
+  }
+
+  private applyOfficialLearn(id: string, job: { connectionId: string; memberId: string }, value: string | null, failed: boolean): void {
+    const module = this.lobbyModule();
+    if (!module || this.phase !== 'lobby' || this.match || job.memberId !== this.hostId) return;
+    if (value === null || resolveOptions(module, { [id]: value })[id] !== value) {
+      return this.error(job.connectionId, 'notAllowed', failed ? 'Der Lernstoff ließ sich gerade nicht laden. Versuche es gleich noch einmal.' : 'Dieses Thema passt nicht zu diesem Spiel.');
+    }
+    this.officialLearn.set(id, value);
+    this.lobby.options = { ...this.lobby.options, [id]: value };
+    this.applyTeams();
+    this.broadcastRoom();
+    this.deps.changed?.();
+  }
+
+  /** Mitgeliefertes Thema gewählt: Der Raum lädt es aus den eigenen Paketen, vom Browser kommt kein Text. */
+  private chooseOfficialLearn(connectionId: string, member: Member, spec: OptionSpec, ref: LearnTopicRef): void {
+    this.rejected = true;
+    this.learnJobs.delete(spec.id);
+    this.learnJobs.set(spec.id, { connectionId, memberId: member.id, ref });
+    void this.runLearnJobs();
+  }
+
+  private dropOfficialLearn(): void {
+    this.officialLearn.clear();
+    this.learnJobs.clear();
   }
 
   /**
@@ -1083,7 +1163,9 @@ export class Room {
     if (!module || module.info.freeText) this.lobby = { ...this.lobby, gameId: null, options: {}, seats: [] };
     else {
       const { customCardCatalog: _catalog, cardCatalogChecksum: _checksum, ...rest } = withoutPrivateOptions(module, this.lobby.options);
-      this.lobby.options = resolveOptions(module, rest);
+      // Mitgelieferter Lernstoff darf bleiben.
+      const kept = Object.fromEntries(this.officialLearnIds().map((id) => [id, this.lobby.options[id]!]));
+      this.lobby.options = resolveOptions(module, { ...rest, ...kept });
     }
   }
 
@@ -1165,6 +1247,7 @@ export class Room {
     const module = this.deps.findGame(config.gameId);
     if (!module) return false;
     const options = (config.teams ? { ...config.options, [TEAM_OPTION_ID]: config.teams.join(',') } : config.options) ?? {};
+    this.dropOfficialLearn();
     this.match = { config, noShow: null, reported: false, ...(config.bestOf && config.bestOf > 1 && config.tokens.length === 2 ? { series: newSeries(config.bestOf) } : {}) };
     this.lobby = { gameId: config.gameId, options: resolveOptions(module, config.privateTournament ? options : withoutPrivateOptions(module, options)), time: config.time, seats: config.tokens.map((_, i) => ({ kind: 'human' as const, memberId: null, ...(config.teams ? { team: config.teams[i] } : {}) })), isPublic: false };
     return true;
@@ -1673,6 +1756,7 @@ export class Room {
       ...(this.reservedHost !== null ? { reservedHost: this.reservedHost } : {}),
       phase: this.phase,
       lobby: structuredClone(this.lobby),
+      ...(this.officialLearnIds().length > 0 ? { officialLearn: this.officialLearnIds() } : {}),
       members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil, joinedAt, stoodUp }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}), ...(joinedAt !== undefined ? { joinedAt } : {}), ...(stoodUp ? { stoodUp } : {}) })),
       ...(this.tavernReports.snapshot(this.deps.now()).length > 0 ? { hiddenUntil: this.tavernReports.snapshot(this.deps.now()) } : {}),
       kicked: [...this.kicked],
@@ -1741,6 +1825,10 @@ export class Room {
     }
     room.phase = snapshot.phase;
     room.lobby = { ...snapshot.lobby, isPublic };
+    for (const id of snapshot.officialLearn ?? []) {
+      const value = room.lobby.options[id];
+      if (value) room.officialLearn.set(id, value);
+    }
     room.kicked = new Set(snapshot.kicked);
     room.nextMember = snapshot.nextMember;
     room.lastVersion = snapshot.lastVersion;
@@ -2183,6 +2271,8 @@ export class Room {
       case 'setOption': {
         const module = this.lobbyModule();
         const spec = module?.options.find((o) => o.id === message.id);
+        const ref = spec?.officialLearn ? decodeLearnRef(message.value) : null;
+        if (ref) return isHost && this.phase === 'lobby' && !this.match && this.deps.officialLearn ? this.chooseOfficialLearn(connectionId, member, spec!, ref) : deny();
         // Auswahl oder – bei verborgenen Optionen wie dem eigenen Paket (#218) – ein Wert, der zum Muster passt.
         const fits = spec && (spec.choices.some((c) => c.value === message.value) || (spec.hidden && resolveOptions(module!, { [spec.id]: message.value })[spec.id] === message.value));
         // Freigabe-Optionen setzt nur der Server beim Start.
@@ -2190,6 +2280,8 @@ export class Room {
         if (spec!.privateOnly && message.value !== spec!.default && (this.noOwnTexts !== null || this.match)) {
           return this.reject(connectionId, 'notAllowed', this.noOwnTexts === 'public' ? `${PRIVATE_TEXTS} Stelle den Tisch zuerst auf privat.` : PRIVATE_TEXTS);
         }
+        this.officialLearn.delete(message.id);
+        this.learnJobs.delete(message.id);
         this.lobby.options = { ...this.lobby.options, [message.id]: message.value };
         this.applyTeams();
         return this.broadcastRoom();
@@ -2601,6 +2693,7 @@ export class Room {
     if (occupied.filter((s) => s.kind === 'human').length < (module.info.minHumans ?? 1)) {
       return this.error(connectionId, 'notAllowed', `Dieses Spiel braucht mindestens ${module.info.minHumans} Menschen.`);
     }
+    if (this.learnJobs.size > 0) return this.error(connectionId, 'notAllowed', 'Der Lernstoff wird noch geladen. Einen Moment, dann kann es losgehen.');
     // Zur Sicherheit auch beim Start: eigene Texte und getippte Antworten nie unter Fremden (#2346).
     if (this.noOwnTexts !== null && this.lobbyNeedsPrivate()) {
       return this.error(connectionId, 'notAllowed', PRIVATE_TEXTS);
@@ -3047,6 +3140,7 @@ export class Room {
     const { min, max } = module.info.players;
     // Bei Klassen-Simultanspielen (Bingo, Zielzahl, Rechenmauer) gleich 30 Plätze öffnen, bei Spielen mit laufendem Einstieg (Poker) 6 Plätze.
     const gameId = module.info.id;
+    this.dropOfficialLearn();
     const isClassGame = gameId === 'bingo' || gameId === 'target-number' || gameId === 'number-wall';
     const defaultSeats = isClassGame ? Math.min(max, MAX_SEATS) : module.info.joinMidGame ? Math.min(max, 6) : min;
     const count = Math.min(Math.min(max, MAX_SEATS), Math.max(defaultSeats, this.lobby.seats.length));
@@ -3328,7 +3422,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.noOwnTexts && !this.match ? { noOwnTexts: this.noOwnTexts } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar, ...(k.message.type === 'display' ? { display: true as const } : {}) })) } : {}), ...(this.inviteKey !== null ? { invite: this.inviteKey } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.noOwnTexts && !this.match ? { noOwnTexts: this.noOwnTexts } : {}), ...(this.officialLearnIds().length > 0 ? { officialLearn: this.officialLearnIds() } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar, ...(k.message.type === 'display' ? { display: true as const } : {}) })) } : {}), ...(this.inviteKey !== null ? { invite: this.inviteKey } : {}) };
   }
 
   /**

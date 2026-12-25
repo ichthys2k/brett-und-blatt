@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { knockRows } from '../apps/xr/src/scene/knock-rows';
 import { MIN_ABOVE_TABLE, SEAT_PAGE, headHeight, liftAboveTable, lowestEdge, seatPageRange } from '../apps/xr/src/scene/panel-layout';
 import { SCALE_MAX, SCALE_MIN, SCALE_STEP, clampScale, placementOrigin, scaleAboutTable } from '../apps/xr/src/scene/Placement';
 import { TABLE_CENTER } from '../apps/xr/src/scene/Tavern';
@@ -67,5 +68,27 @@ describe('Mixed Reality: Tisch auf Fläche (#370)', () => {
     expect(scaleAboutTable([...TABLE_CENTER], 0.5)).toEqual([...TABLE_CENTER]);
     const p = scaleAboutTable([TABLE_CENTER[0] + 0.2, TABLE_CENTER[1], TABLE_CENTER[2]], 0.5);
     expect(p[0]).toBeCloseTo(TABLE_CENTER[0] + 0.4);
+  });
+});
+
+describe('Anklopfen im Raumfenster (#2467)', () => {
+  const room = { hostId: 'host', knocks: [{ id: 'a', name: 'Ada', avatar: '🦊' }, { id: 'b', name: 'Ben', avatar: '🐻' }] };
+
+  it('zeigt der Leitung die erste Bitte mit zwei Knöpfen', () => {
+    const send = vi.fn();
+    const rows = knockRows(room, 'host', send)!;
+    expect(rows.line).toContain('Ada klopft an.');
+    expect(rows.line).toContain('(+1)');
+    expect(rows.buttons.map((b) => b.label)).toEqual(['Hereinlassen', 'Nicht jetzt']);
+    rows.buttons.forEach((b) => b.press());
+    expect(send.mock.calls.map(([m]) => m)).toEqual([
+      { type: 'answerKnock', id: 'a', ok: true },
+      { type: 'answerKnock', id: 'a', ok: false },
+    ]);
+  });
+
+  it('zeigt Gästen und ohne Anklopfende nichts', () => {
+    expect(knockRows(room, 'gast', vi.fn())).toBeNull();
+    expect(knockRows({ hostId: 'host' }, 'host', vi.fn())).toBeNull();
   });
 });

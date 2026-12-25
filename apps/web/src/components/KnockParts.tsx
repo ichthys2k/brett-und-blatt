@@ -1,5 +1,7 @@
+import { publishXrKnocks } from '@brett-und-blatt/hud/knocks';
 import type { RoomMessage } from '@brett-und-blatt/online';
 import { KnsBanner, KnsButton, KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ConsoleFrame } from '../console/ConsoleFrame';
 import { ConsoleLoading } from '../console/ConsoleState';
@@ -16,11 +18,17 @@ export function knockText(status: ConnectionStatus | undefined): string | null {
 
 /** Anklopfende (#1120): Nur die Raumleitung lässt Personen und Tisch-Bildschirme herein oder nicht. */
 export function KnockRequests({ room, you, connection }: { room: RoomMessage | null | undefined; you: string | null | undefined; connection: Pick<RoomConnection, 'send'> | null }) {
-  if (!room?.knocks?.length || !you || room.hostId !== you || !connection) return null;
+  const mine = room?.knocks?.length && you && room.hostId === you && connection ? room.knocks : null;
+  // Dasselbe für die VR-Sitzung einer Welt: Dort ist das Feld unten unsichtbar, `XrHud` zeigt eine Tafel (#2467).
+  useEffect(() => {
+    if (!mine || !connection) return;
+    return publishXrKnocks({ knocks: mine, answer: (id, ok) => connection.send({ type: 'answerKnock', id, ok }) });
+  }, [mine, connection]);
+  if (!mine || !connection) return null;
   // Ans Ende der Seite gehängt: Die 3D-Welten legen ihre Bühne über alles im Rahmen.
   return createPortal(
     <div style={{ zIndex: 45 }} className="bub-room-banner fixed inset-x-3 top-28 mx-auto flex max-w-md flex-col gap-2" role="region" aria-label={t('friends.knock')}>
-      {room.knocks.map((k) => (
+      {mine.map((k) => (
         <KnsBanner
           key={k.id}
           tone="info"
