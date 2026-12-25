@@ -36,13 +36,13 @@ function millLines(): [number, number][] {
   return lines;
 }
 
-// Je Spielerfarbe ein eigenes Modell mit fertiger Holzfarbe (TextureCraft, #1551), nichts wird eingefärbt.
-const look = (seat: number): PieceLook => ({ shape: 'stone', model: seat === 0 ? 'mill.stein-hell' : 'mill.stein-dunkel', color: seat === 0 ? 'light' : 'dark' });
+// Gedrechselte Scheiben aus hellem und dunklem Holz.
+const look = (seat: number): PieceLook => ({ shape: 'stone', turned: true, color: seat === 0 ? 'light' : 'dark' });
 const supplyId = (seat: number) => `vorrat-${seat}`;
 
 export function table(view: MillState, moves: readonly MillMove[], seat: number | null): TableSpec {
   const zones: Zone[] = [
-    { kind: 'points', id: 'brett', points: Array.from({ length: 24 }, (_, p) => millPoint(p)), lines: millLines(), plate: [BOARD + 0.02, BOARD + 0.02], color: '#c49a6c' },
+    { kind: 'points', id: 'brett', points: Array.from({ length: 24 }, (_, p) => millPoint(p)), lines: millLines(), plate: [BOARD + 0.02, BOARD + 0.02], color: '#c49a6c', finish: {} },
     ...[0, 1].map((s): Zone => ({ kind: 'supply', id: supplyId(s), owner: s, at: [(s === 0 ? 1 : -1) * (BOARD / 2 + 0.03), -BOARD / 2 + 0.02], style: 'row', piece: look(s) })),
   ];
   const objects: TableObject[] = [
