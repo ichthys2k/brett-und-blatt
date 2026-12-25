@@ -105,6 +105,7 @@ function TouchStick({
       onPointerMove={update}
       onPointerUp={release}
       onPointerCancel={release}
+      onLostPointerCapture={release}
     >
       <span ref={knobRef} className="w3d-touch-knob" aria-hidden="true" />
     </div>

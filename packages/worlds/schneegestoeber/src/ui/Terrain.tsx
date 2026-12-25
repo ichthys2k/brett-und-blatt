@@ -2,7 +2,8 @@ import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
-import { SICHT, TILE_SIZES, TILE_VERTICES, buildTile, chooseTiles, rootTiles, tileIndex, tileName, tileOutline, woodAround, type TileKey, type TileMesh } from '../gelaende';
+import { BODEN_KACHEL_GLSL, bodenKachel, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
+import { BODEN_TOENE, GRID, SICHT, TILE_SIZES, TILE_VERTICES, buildTile, chooseTiles, rootTiles, tileIndex, tileName, tileOutline, woodAround, type TileKey, type TileMesh } from '../gelaende';
 import { heightAt, type MapSpec, type Tree } from '../map';
 import type { ClientStore } from './store';
 
@@ -20,9 +21,75 @@ const TREES = 1100;
 
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
-/** Bildpunkte je Eckpunkt: (Höhe, Normale) und (Farbe, 1). */
+/** Bildpunkte je Eckpunkt: schlicht (Höhe, Normale) und (Farbe, 1), scharf (Höhe, Normale x und z, Wegrand) und (Schneefarbe, Bodenarten). */
 const TEXELS = 2;
 const ROW = TILE_VERTICES * TEXELS * 4;
+
+const tone = (c: readonly number[]): THREE.Color => new THREE.Color().setRGB(c[0]!, c[1]!, c[2]!, THREE.SRGBColorSpace);
+
+const SHARP_HEAD = /* glsl */ `#include <common>
+varying vec3 sngOrt;
+varying vec3 sngNormal;
+varying vec3 sngArt;
+varying float sngSaum;
+uniform vec3 uWald;
+uniform vec3 uFels;
+uniform vec3 uWeg;
+${BODEN_KACHEL_GLSL}`;
+
+/**
+ * Scharfer Boden: Wald, Fels und Weg haben je Bildpunkt eine ausgefranste Kante statt des Verlaufs über 2,5 m Gitterweite. Die
+ * Struktur kommt aus der gemeinsamen Kachel und läuft in der Ferne über die Mipmaps von selbst in den Grundton aus.
+ */
+const SHARP_GROUND = /* glsl */ `#include <color_fragment>
+{
+  // Haarfeine Splitter des Saums an der Kachelkante weglassen: Sie wären als dunkler Strich zu sehen.
+  if (sngSaum != 0.0 && sngSaum < clamp(fwidth(sngSaum) * 1.5, 0.006, 0.05)) discard;
+  vec2 ort = sngOrt.xz;
+  vec4 fein = kachelFein(ort);
+  vec4 grob = kachelGrob(ort);
+  vec4 weit = kachelWeit(ort);
+  float franse = fein.a - 0.5;
+  float flecken = grob.a - 0.5;
+
+  // Schnee: feste, vom Wind geschliffene Platten mit scharfer Kante (oben Licht, darunter blauer Schatten), dazwischen Rippeln.
+  vec4 krume = kachelFein(vec2(ort.y, -ort.x) * 4.3);
+  float wehe = flecken + (weit.a - 0.5) * 0.7 + franse * 0.24 + (krume.a - 0.5) * 0.05;
+  vec2 lagen = vec2(wehe + 0.1, wehe - 0.09);
+  vec2 oben = vec2(kante(lagen.x), kante(lagen.y));
+  vec2 fuss = smoothstep(vec2(-0.045), vec2(0.0), lagen) * (1.0 - oben);
+  vec2 grat = oben * (1.0 - smoothstep(vec2(0.0), vec2(0.03), lagen));
+  vec3 c = diffuseColor.rgb * mix(vec3(0.86, 0.91, 1.0), vec3(1.03, 1.02, 1.0), (oben.x + oben.y) * 0.5);
+  c *= 1.0 - vec3(0.2, 0.15, 0.08) * (fuss.x + fuss.y) + 0.08 * (grat.x + grat.y);
+  c *= 1.0 + (fein.b - 0.5) * mix(0.62, 0.3, oben.x) + (fein.a - kachelFein(ort + vec2(0.09, 0.08)).a) * 0.7 + (krume.b - 0.5) * 0.34 + (krume.a - kachelFein(vec2(ort.y - 0.02, -ort.x - 0.02) * 4.3).a) * 0.35;
+  // Dürre Halme ragen an wenigen Stellen heraus.
+  c = mix(c, vec3(0.42, 0.34, 0.22), 0.75 * kante(fein.r - 0.7) * smoothstep(0.1, 0.16, grob.g - 0.5 + flecken * 0.6));
+
+  // Waldboden: Nadeln und Zweige, dazwischen bleibt Schnee liegen.
+  float wald = smoothstep(0.25, 0.6, sngArt.y + flecken * 0.9 + franse * 0.7);
+  vec3 nadeln = mix(c, uWald, 0.78) * (1.0 + (fein.r - 0.5) * 1.1 + (grob.r - 0.5) * 0.5);
+  c = mix(c, mix(nadeln, c, 0.6 * kante(franse * 0.7 + flecken * 1.1 + (weit.a - 0.5) * 0.6 - 0.15)), wald);
+
+  // Fels mit Schichten quer zum Hang; auf Vorsprüngen bleibt Schnee.
+  float fels = (sngArt.x - 0.5) * 3.2 + flecken * 0.55 + franse * 0.45;
+  if (fels > -0.2) {
+    vec3 n = abs(sngNormal);
+    vec2 wand = vec2(n.x > n.z ? sngOrt.z : sngOrt.x, sngOrt.y);
+    vec4 korn = kachelFein(wand);
+    float schicht = kachelGrob(vec2(wand.x * 0.35, sngOrt.y * 3.0)).a - 0.5;
+    vec3 stein = uFels * (1.0 + (korn.g - 0.5) * 0.8 + schicht * 0.9 + (korn.a - 0.5) * 0.4);
+    stein = mix(stein, c, kante(schicht * 0.7 + flecken * 0.5 - 0.13));
+    c = mix(c * (1.0 - 0.18 * smoothstep(-0.14, 0.0, fels)), stein, kante(fels));
+  }
+
+  // Weg: festgetretene Erde mit Kieseln und Schneeresten, am Rand ein kleiner Schneewall.
+  float rand = sngArt.z + franse * 1.8 + flecken * 1.2 + (fein.b - 0.5) * 0.3;
+  vec3 erde = uWeg * (0.96 + (fein.g - 0.5) * 0.8 + flecken * 0.35) * (0.86 + 0.14 * smoothstep(0.0, 0.5, rand));
+  erde = mix(erde, c, 0.7 * kante(franse * 1.1 + flecken * 0.8 - 0.24 - 0.05 * min(rand, 3.0)));
+  c *= 1.0 + 0.1 * smoothstep(-0.7, -0.25, rand) * (1.0 - smoothstep(-0.25, -0.05, rand));
+  c = mix(c, erde, kante(rand));
+  diffuseColor.rgb = c;
+}`;
 
 /**
  * Alle Kacheln als Instanzen eines Grundrisses: Höhe, Normale und Farbe je Eckpunkt stehen in einer Textur, eine Zeile je Kachel.
@@ -34,7 +101,7 @@ export class TileSheet {
   private readonly spots = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS * 4), 4);
   private readonly free = Array.from({ length: SLOTS }, (_, i) => SLOTS - 1 - i);
 
-  constructor() {
+  constructor(private readonly sharp = false) {
     this.texture = new THREE.DataTexture(new Float32Array(ROW * SLOTS), TILE_VERTICES * TEXELS, SLOTS, THREE.RGBAFormat, THREE.FloatType);
     this.texture.needsUpdate = true;
     const g = new THREE.InstancedBufferGeometry();
@@ -44,7 +111,20 @@ export class TileSheet {
     g.setAttribute('sngTile', this.spots);
     g.instanceCount = 0;
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-    material.onBeforeCompile = (shader) => {
+    if (sharp) {
+      const own = { sngSheet: { value: this.texture }, uKachel: { value: bodenKachel() }, uWald: { value: tone(BODEN_TOENE.wald) }, uFels: { value: tone(BODEN_TOENE.fels) }, uWeg: { value: tone(BODEN_TOENE.weg) } };
+      material.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, own);
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', SHARP_HEAD).replace('#include <color_fragment>', SHARP_GROUND);
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', `#include <common>\nvarying vec3 sngOrt;\nvarying vec3 sngNormal;\nvarying vec3 sngArt;\nvarying float sngSaum;\nattribute vec4 sngTile;\nuniform highp sampler2D sngSheet;\nvec4 sngTexel(int k) { return texelFetch(sngSheet, ivec2(gl_VertexID * ${TEXELS} + k, int(sngTile.w + 0.5)), 0); }`)
+          .replace('#include <color_vertex>', 'vec4 sngGround = sngTexel(0);\nvec4 sngFarbe = sngTexel(1);\nvColor = vec4(sngFarbe.rgb, 1.0);\nsngArt = vec3(floor(sngFarbe.a) / 64.0, fract(sngFarbe.a), sngGround.w);')
+          .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(sngGround.y, sqrt(max(0.0, 1.0 - dot(sngGround.yz, sngGround.yz))), sngGround.z);\nsngNormal = objectNormal;')
+          // Der Saum neigt sich unter die eigene Kachel und tritt in der Tiefe zurück, damit er von oben nicht zu sehen ist.
+          .replace('#include <begin_vertex>', `vec2 sngEck = mix(position.xz, vec2(0.5), gl_VertexID >= ${(GRID + 1) ** 2} ? 0.02 : 0.0);\nvec3 transformed = vec3(sngTile.x + sngEck.x * sngTile.z, sngGround.x, sngTile.y + sngEck.y * sngTile.z); sngOrt = transformed;\nsngSaum = gl_VertexID >= ${(GRID + 1) ** 2} ? 1.0 : 0.0;`)
+          .replace('#include <project_vertex>', `#include <project_vertex>\nif (gl_VertexID >= ${(GRID + 1) ** 2}) gl_Position.z = mix(gl_Position.z, gl_Position.w, 0.3);`);
+      };
+    } else material.onBeforeCompile = (shader) => {
       shader.uniforms.sngSheet = { value: this.texture };
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
@@ -70,6 +150,7 @@ float sngN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
         .replace('#include <beginnormal_vertex>', 'vec4 sngGround = sngTexel(0);\nvec3 objectNormal = sngGround.yzw;')
         .replace('#include <begin_vertex>', 'vec3 transformed = vec3(sngTile.x + position.x * sngTile.z, sngGround.x, sngTile.y + position.z * sngTile.z); sngOrt = transformed;');
     };
+    material.customProgramCacheKey = () => (sharp ? 'sng-boden-scharf' : 'sng-boden');
     this.mesh = new THREE.Mesh(g, material);
     // Ausgewählt wird je Kachel (`show`), nicht das Netz als Ganzes.
     this.mesh.frustumCulled = false;
@@ -90,6 +171,11 @@ float sngN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
         data[i + 4 + n] = linear(tile.colors[k + n]!);
       }
       data[i + 7] = 1;
+      if (this.sharp && tile.layers) {
+        data[i + 2] = tile.normals[k + 2]!;
+        data[i + 3] = tile.layers[v * 2 + 1]!;
+        data[i + 7] = tile.layers[v * 2]!;
+      }
     }
     this.texture.addUpdateRange(at, ROW);
     this.texture.needsUpdate = true;
@@ -126,15 +212,16 @@ const VR_KEEP = 60;
 const frustum = new THREE.Frustum();
 const seen = new THREE.Matrix4();
 
-export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; store: ClientStore }) {
+export const Terrain = memo(function Terrain({ map, store, vr = false }: { map: MapSpec; store: ClientStore; vr?: boolean }) {
   const group = useRef<THREE.Group>(null);
   const roots = useMemo(() => rootTiles(map), [map]);
   const tiles = useRef(new Map<string, Tile>());
   const sheet = useRef<TileSheet | null>(null);
+  const sharp = !useSchlichterBoden(vr);
 
   // Im Effekt statt in `useMemo`: Beim doppelten Einhängen im Entwicklungsmodus entsteht so ein frischer Satz.
   useEffect(() => {
-    const own = new TileSheet();
+    const own = new TileSheet(sharp);
     sheet.current = own;
     group.current!.add(own.mesh);
     return () => {
@@ -143,14 +230,14 @@ export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; sto
       sheet.current = null;
       tiles.current.clear();
     };
-  }, [map]);
+  }, [map, sharp]);
 
   useFrame(({ camera, gl }) => {
     const [all, own] = [tiles.current, sheet.current];
     if (!own) return;
     const build = (t: TileKey): boolean => {
       const size = TILE_SIZES[t.level]!;
-      const data = buildTile(map, t.x0, t.z0, size);
+      const data = buildTile(map, t.x0, t.z0, size, sharp);
       const slot = own.add(data);
       if (slot === null) return false;
       all.set(tileName(t), { t, size, slot, box: new THREE.Box3(new THREE.Vector3(t.x0, data.minY, t.z0), new THREE.Vector3(t.x0 + size, data.maxY, t.z0 + size)) });

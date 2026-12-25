@@ -3,7 +3,7 @@ import type { RoomMessage } from '@brett-und-blatt/online';
 import type { TowerMove, TowerState } from '@brett-und-blatt/world-mutschelbach';
 import type { Profile } from '../../lib/storage';
 // Reine Datei ohne Abhängigkeiten: die Web-App führt die Welten nicht als Paket.
-import { TURM_TISCH, turmOptionen, turmPlaetze, type TurmOnline, type TurmRunde } from '../../../../../packages/worlds/mutschelbach/src/turm/gemeinsam';
+import { SEE_TISCH, TURM_TISCH, turmOptionen, turmPlaetze, type TurmOnline, type TurmRunde } from '../../../../../packages/worlds/mutschelbach/src/turm/gemeinsam';
 import { GAME_SERVER, createRoom, onlineErrorKey, roomExists, useRoomConnection, type RoomConnection } from '../../lib/online';
 import { t } from '../../i18n';
 import { klasseDerStadt } from '../../lib/klassenstadt';
@@ -17,6 +17,9 @@ interface Ziel {
   /** Selbst eröffnet: Diese Einstellungen bekommt der neue Raum, sobald man darin ist. */
   auftrag?: { optionen: [string, string][]; plaetze: number };
   klasse: boolean;
+  /** Platz der Klassenrunde in der Klassenstadt. */
+  tisch: string;
+  see: boolean;
 }
 
 /**
@@ -60,11 +63,16 @@ export function useTurmRunde({ aktiv, profile, stadtRoom, lehrkraft, stadt }: {
     [session],
   );
 
-  const klassenrunde = stadtRoom?.klassenstadt ? (stadtRoom.tables?.[TURM_TISCH] ?? null) : null;
+  const offen = (tisch: string) => {
+    const r = stadtRoom?.klassenstadt ? (stadtRoom.tables?.[tisch] ?? null) : null;
+    return r?.gameId === SPIEL && r.code !== ziel?.code ? r.code : null;
+  };
+  // Wer per Code kommt, erkennt die Art an den Einstellungen des Raums.
+  const see = Boolean(ziel?.see) || room?.lobby.options.mode === 'lake' || (session?.view() as TowerState | undefined)?.mode === 'lake';
 
   const verlassen = useCallback(() => {
     // Wer die Klassenrunde geöffnet hat und geht, nimmt das Angebot wieder weg.
-    if (ziel?.klasse && ziel.auftrag) stadt?.send({ type: 'tableRound', ort: TURM_TISCH, code: null });
+    if (ziel?.klasse && ziel.auftrag) stadt?.send({ type: 'tableRound', ort: ziel.tisch, code: null });
     connection?.leave();
     setZiel(null);
   }, [ziel, connection, stadt]);
@@ -77,6 +85,7 @@ export function useTurmRunde({ aktiv, profile, stadtRoom, lehrkraft, stadt }: {
   const runde: TurmRunde | null = ziel
     ? {
         code: ziel.code,
+        see,
         status: session ? 'spiel' : state?.status === 'open' && room ? 'lobby' : 'verbinden',
         namen: session ? session.config.seats.map((s) => s.name) : fremd ? [] : (room?.members.filter((m) => m.connected).map((m) => m.name) ?? []),
         leitung,
@@ -94,14 +103,16 @@ export function useTurmRunde({ aktiv, profile, stadtRoom, lehrkraft, stadt }: {
     runde,
     klassenstadt: Boolean(stadtRoom?.klassenstadt),
     lehrkraft,
-    klassenrunde: klassenrunde?.gameId === SPIEL && klassenrunde.code !== ziel?.code ? klassenrunde.code : null,
+    klassenrunde: offen(TURM_TISCH),
+    seeKlassenrunde: offen(SEE_TISCH),
     async eroeffnen(wahl, gemeinsam, klasse) {
+      const tisch = gemeinsam.art === 'lake' ? SEE_TISCH : TURM_TISCH;
       try {
         // Die Klasse (bzw. die eigene Party) kommt ohne Anklopfen hinein.
         const classCode = klasse && stadtRoom ? await klasseDerStadt(stadtRoom.code).catch(() => null) : null;
         const code = await createRoom({ isPublic: false, ...(klasse ? { classTable: true } : {}), ...(classCode ? { classCode } : {}), ...party.roomOption() });
-        if (klasse) stadt?.send({ type: 'tableRound', ort: TURM_TISCH, code, gameId: SPIEL });
-        setZiel({ code, klasse, auftrag: { optionen: turmOptionen(wahl, gemeinsam), plaetze: turmPlaetze(gemeinsam.art) } });
+        if (klasse) stadt?.send({ type: 'tableRound', ort: tisch, code, gameId: SPIEL });
+        setZiel({ code, klasse, tisch, see: gemeinsam.art === 'lake', auftrag: { optionen: turmOptionen(wahl, gemeinsam), plaetze: turmPlaetze(gemeinsam.art) } });
         return null;
       } catch (e) {
         return t(onlineErrorKey(e));
@@ -113,7 +124,7 @@ export function useTurmRunde({ aktiv, profile, stadtRoom, lehrkraft, stadt }: {
       } catch (e) {
         return t(onlineErrorKey(e));
       }
-      setZiel({ code, klasse: false });
+      setZiel({ code, klasse: false, tisch: TURM_TISCH, see: false });
       return null;
     },
     verlassen,

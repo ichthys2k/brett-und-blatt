@@ -4,6 +4,7 @@ import { runMapPurge } from '@brett-und-blatt/hud/map-data';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { Sitzungswaechter } from './components/Sitzungswaechter';
 import { runMediaPurge } from '../../../packages/games/grosser-preis/src/mediaStore';
 import { startAppUpdates } from './lib/appUpdate';
 import './lib/look';
@@ -23,12 +24,15 @@ import { onGameRecorded } from './lib/passRecorder';
 import { passSyncSoon, syncPassEntry } from './lib/playerPass';
 import { disablePinchZoom } from './lib/preventZoom';
 import { disableContextMenu } from './lib/preventContextMenu';
+import { startErrorReports } from './lib/errorReport';
 import { startExtensionBridge } from './lib/extensionBridge';
 import { zeichenflaechePassendHalten } from './lib/webglViewport';
 import './assets/schrift/bub-emoji.css';
 import './assets/schrift/bub-emoji-bilder-sticker.css';
 import './styles.css';
 
+// Zuerst, damit auch Fehler beim Start gezählt werden (anonym, siehe `errorReport.ts`).
+startErrorReports();
 // 3D-Ansichten zeigen das ganze Bild, auch wenn der Browser die Zeichenfläche kleiner anlegt (sehr hohe Auflösungen).
 zeichenflaechePassendHalten();
 // Figurstil dieses Geräts (#1851): Klötzchen oder Kenney, aus `?figurstil=` bzw. Speicher.
@@ -63,3 +67,10 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
+// Bezahlte Spielzeit-Sitzung von der Startseite (`?sitzung=…`): eigene Wurzel neben der App, damit sie sie sperren kann.
+if (new URLSearchParams(window.location.search).has('sitzung')) {
+  const wache = document.createElement('div');
+  document.body.append(wache);
+  createRoot(wache).render(<Sitzungswaechter />);
+}

@@ -172,6 +172,9 @@ export const BALLOON_SPLASH = 2;
 export const BAR_SLOTS = 6;
 export const STACK_MAX = 6;
 export const PICKUP_REACH = 2;
+/** So weit vor die Füße fällt Abgelegtes; so weit über die Griffweite hinaus muss man, damit es wieder von selbst aufgehoben wird. */
+export const DROP_AHEAD = 1.2;
+export const DROP_CLEAR = 0.5;
 export const SPRING_SECONDS = 1.5;
 /** Höhe des Sprungs mit der Sprungfeder; Kästen darunter werden überflogen. */
 export const SPRING_HEIGHT = 3.4;

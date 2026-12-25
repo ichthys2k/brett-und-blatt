@@ -151,3 +151,10 @@ describe('Absender für die Bremse', () => {
     expect(senderKey('1::2::3')).toBe('1::2::3');
   });
 });
+
+describe('TURN-Zugangsdaten', () => {
+  it('haben auch eine Grenze für alle zusammen, weit über der eines Anschlusses', () => {
+    expect(BRAKE_GLOBAL_RULES.ice!.perHour).toBeGreaterThanOrEqual(BRAKE_RULES.ice.perHour * 5);
+    expect(BRAKE_GLOBAL_RULES.ice!.perMinute).toBeGreaterThanOrEqual(BRAKE_RULES.ice.perMinute);
+  });
+});

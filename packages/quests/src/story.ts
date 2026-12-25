@@ -38,6 +38,8 @@ export interface StoryTask {
   wrong?: Record<string, string>;
   /** Antwort-Werkzeug der Engine, z. B. `zahlenstrahl(einordnen; 0; 100; 25; 75; 5)`; sonst wird getippt. */
   tool?: string;
+  /** Auswahlantworten zum Antippen (Leseaufgaben); `answer` und die Schlüssel von `wrong` sind dann `value`s. */
+  options?: readonly { value: string; label: string }[];
 }
 
 export interface StoryStep {
@@ -64,6 +66,22 @@ export interface StoryStep {
   world?: string;
 }
 
+/** Schwierigkeit der Aufgaben. `normal` ist das Kapitel, wie es geschrieben steht; sie ist eine Wahl je Gerät, nie Teil der Fakten. */
+export const STORY_LEVELS = ['leicht', 'normal', 'knifflig'] as const;
+export type StoryLevel = (typeof STORY_LEVELS)[number];
+
+/**
+ * Was eine Stufe an einem Schritt anders macht. Kennungen, Reihenfolge, Verzweigungen und damit alle Fakten bleiben: Ein
+ * Wechsel der Stufe verliert nichts und sperrt nichts wieder. Eine ersetzte Aufgabe gilt ganz (ohne Erbe von `tool`,
+ * `options` oder `wrong`).
+ */
+export interface StoryStepVariant {
+  lines?: StoryLine[];
+  outro?: StoryLine[];
+  /** Aufgaben-Kennung → Aufgabe dieser Stufe. */
+  tasks?: Readonly<Record<string, Omit<StoryTask, 'id'>>>;
+}
+
 export interface StoryChapter {
   /** Muster `/^[a-z0-9-]{1,24}$/`. */
   id: string;
@@ -75,6 +93,32 @@ export interface StoryChapter {
   /** Fester Stempel zum Abschluss (reine Anzeige, abgeleitet). */
   stamp: string;
   steps: StoryStep[];
+  /** Weitere Stufen neben `normal`: Schritt-Kennung → was dort anders ist. */
+  levels?: Readonly<Partial<Record<Exclude<StoryLevel, 'normal'>, Readonly<Record<string, StoryStepVariant>>>>>;
+}
+
+/** Die Stufen, die ein Kapitel anbietet (mindestens `normal`). */
+export function chapterLevels(chapter: StoryChapter): StoryLevel[] {
+  return STORY_LEVELS.filter((level) => level === 'normal' || chapter.levels?.[level] !== undefined);
+}
+
+/** Das Kapitel in einer Stufe. Ohne eigene Fassung dieser Stufe bleibt es, wie es ist. */
+export function chapterAtLevel(chapter: StoryChapter, level: StoryLevel): StoryChapter {
+  const variants = level === 'normal' ? undefined : chapter.levels?.[level];
+  if (!variants) return chapter;
+  return {
+    ...chapter,
+    steps: chapter.steps.map((step) => {
+      const variant = variants[step.id];
+      if (!variant) return step;
+      return {
+        ...step,
+        ...(variant.lines ? { lines: variant.lines } : {}),
+        ...(variant.outro ? { outro: variant.outro } : {}),
+        ...(step.tasks && variant.tasks ? { tasks: step.tasks.map((t) => (variant.tasks![t.id] ? { id: t.id, ...variant.tasks![t.id]! } : t)) } : {}),
+      };
+    }),
+  };
 }
 
 /** Faktenspeicher eines Passes: Fakt → frühester Zeitpunkt. Wächst nur. */
@@ -220,9 +264,11 @@ export function solveStoryTask(chapter: StoryChapter, state: StoryFacts, stepId:
   const step = stepOf(chapter, stepId);
   const task = step?.tasks?.find((t) => t.id === taskId);
   if (!step || !task || stepStatus(chapter, state, step, now) !== 'open') return { correct: false, state };
-  const given = stripUnit(input);
-  if (!match(given, task.answer)) {
-    const own = Object.entries(task.wrong ?? {}).find(([value]) => match(given, value));
+  // Eine Auswahl wird genau verglichen; nur Getipptes geht durch die Antwortprüfung.
+  const given = task.options ? input : stripUnit(input);
+  const equals: StoryMatch = task.options ? (a, b) => a === b : match;
+  if (!equals(given, task.answer)) {
+    const own = Object.entries(task.wrong ?? {}).find(([value]) => equals(given, value));
     return { correct: false, state, hint: own ? own[1] : task.hint };
   }
   let next = add(state, taskFact(chapter.id, stepId, taskId), now);
@@ -287,7 +333,7 @@ function storyTexts(chapter: StoryChapter): string[] {
       s.waiting ?? '',
       ...[...s.lines, ...(s.outro ?? [])].map((l) => l.text),
       ...(s.choice ? [s.choice.question, ...s.choice.options.flatMap((o) => [o.label, o.reply])] : []),
-      ...(s.tasks ?? []).flatMap((t) => [t.prompt, t.hint, ...Object.values(t.wrong ?? {})]),
+      ...(s.tasks ?? []).flatMap((t) => [t.prompt, t.hint, ...Object.values(t.wrong ?? {}), ...(t.options ?? []).map((o) => o.label)]),
     ]),
   ];
 }
@@ -298,8 +344,38 @@ function storyTexts(chapter: StoryChapter): string[] {
  * Ausführen mit `for (const check of storyContractChecks(chapters, deps)) it(check.name, check.run)`.
  */
 export function storyContractChecks(chapters: readonly StoryChapter[], deps: { match?: StoryMatch; toolResult?: (tool: string) => string | null } = {}): { name: string; run: () => void }[] {
-  const each = (name: string, check: (chapter: StoryChapter) => void) => ({ name, run: () => chapters.forEach(check) });
+  // Jede Prüfung läuft für jede Stufe eines Kapitels; die Meldung nennt die Stufe.
+  const each = (name: string, check: (chapter: StoryChapter) => void) => ({
+    name,
+    run: () => {
+      for (const chapter of chapters) {
+        for (const level of chapterLevels(chapter)) {
+          try {
+            check(chapterAtLevel(chapter, level));
+          } catch (error) {
+            throw level === 'normal' ? error : new Error(`Stufe ${level}: ${(error as Error).message}`);
+          }
+        }
+      }
+    },
+  });
   return [
+    {
+      name: 'Stufen nennen nur vorhandene Schritte und Aufgaben',
+      run: () => {
+        for (const c of chapters) {
+          for (const [level, variants] of Object.entries(c.levels ?? {})) {
+            if (!(STORY_LEVELS as readonly string[]).includes(level) || level === 'normal') fail(`${c.id}: unbekannte Stufe „${level}“`);
+            for (const [stepId, variant] of Object.entries(variants)) {
+              const step = stepOf(c, stepId);
+              if (!step) fail(`${c.id} (${level}): unbekannter Schritt „${stepId}“`);
+              const unknown = Object.keys(variant.tasks ?? {}).find((id) => !step.tasks?.some((t) => t.id === id));
+              if (unknown) fail(`${c.id}/${stepId} (${level}): unbekannte Aufgabe „${unknown}“`);
+            }
+          }
+        }
+      },
+    },
     each('Kennungen sind gültig und eindeutig, Verweise stimmen', (c) => {
       if (!CHAPTER_ID.test(c.id) || chapters.filter((x) => x.id === c.id).length > 1) fail(`Kapitel „${c.id}“: Kennung ungültig oder doppelt`);
       const ids = new Set(c.steps.map((s) => s.id));
@@ -325,7 +401,14 @@ export function storyContractChecks(chapters: readonly StoryChapter[], deps: { m
         if (s.daysAfter !== undefined && (s.kind !== 'revisit' || s.daysAfter < 1 || !s.waiting)) fail(`${where}: Wartezeit nur beim Besuch, mit Text`);
         for (const t of s.tasks ?? []) {
           if (!t.hint.trim()) fail(`${where}/${t.id}: ohne Hinweis`);
-          const match = deps.match ?? sameText;
+          if (t.options) {
+            const values = t.options.map((o) => o.value);
+            if (values.length < 2 || new Set(values).size !== values.length || values.some((v) => !PART_ID.test(v))) fail(`${where}/${t.id}: Auswahl braucht mindestens zwei eigene Kennungen`);
+            if (new Set(t.options.map((o) => o.label)).size !== values.length || t.options.some((o) => !o.label.trim())) fail(`${where}/${t.id}: Auswahltexte leer oder doppelt`);
+            if (!values.includes(t.answer) || Object.keys(t.wrong ?? {}).some((w) => !values.includes(w))) fail(`${where}/${t.id}: Lösung oder Fehler nicht in der Auswahl`);
+            if (t.tool !== undefined) fail(`${where}/${t.id}: Auswahl und Werkzeug zugleich`);
+          }
+          const match = t.options ? sameText : (deps.match ?? sameText);
           if (!match(t.answer, t.answer)) fail(`${where}/${t.id}: die Lösung besteht die Prüfung nicht`);
           for (const wrong of Object.keys(t.wrong ?? {})) if (match(wrong, t.answer)) fail(`${where}/${t.id}: „${wrong}“ ist richtig und steht bei den Fehlern`);
           if (t.tool !== undefined && deps.toolResult && deps.toolResult(t.tool) !== t.answer) fail(`${where}/${t.id}: Werkzeug ergibt nicht die Lösung`);

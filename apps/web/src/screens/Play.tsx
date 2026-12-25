@@ -208,6 +208,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const [, setTick] = useState(0);
   const [hint, setHint] = useState<unknown>(null);
   const [hintMissing, setHintMissing] = useState(false);
+  /** Zählt Änderungen der Partie: Ein Tipp, der erst danach fertig wird, gilt nicht mehr. */
+  const changesRef = useRef(0);
   const [showHowTo, setShowHowTo] = useState(false);
   /** Hot-Seat mit Geheimnissen: Wer hat zuletzt seine Sicht aufgedeckt? */
   const [revealedFor, setRevealedFor] = useState<SeatId | null>(null);
@@ -247,6 +249,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           }
         }
         setEvents(change.events);
+        changesRef.current += 1;
         setHint(null);
         setHintMissing(false);
         localRef.current?.onChange();
@@ -428,7 +431,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const askHint = async () => {
     if (actingSeat === undefined) return;
     markAssisted();
+    const before = changesRef.current;
     const move = await session.hint(actingSeat);
+    if (changesRef.current !== before) return;
     setHint(move);
     setHintMissing(move === null);
   };
@@ -908,9 +913,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         type="button"
         className="cursor-pointer font-medium hover:text-ink"
         onClick={() => {
-          navigator.clipboard.writeText(online.invite!.link);
-          setCopiedInvite(true);
-          setTimeout(() => setCopiedInvite(false), 2000);
+          // „Kopiert“ nur, wenn es wirklich geklappt hat.
+          void Promise.resolve(navigator.clipboard?.writeText(online.invite!.link).then(() => {
+            setCopiedInvite(true);
+            setTimeout(() => setCopiedInvite(false), 2000);
+          })).catch(() => {});
         }}
         title={t('online.copyLink')}
       >
@@ -1007,7 +1014,15 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   ) : (
     <>
       <PieceSetQuick gameId={info.id} />
-      <Button data-tile onClick={() => local?.onRestart(false)}>
+      <Button
+        data-tile
+        onClick={() => {
+          if (result) return local?.onRestart(false);
+          void askConfirm({ title: t('play.restartConfirm'), action: t('play.restart') }).then((ok) => {
+            if (ok) local?.onRestart(false);
+          });
+        }}
+      >
         <Icon name="neuladen" size={18} /> {t('play.restart')}
       </Button>
       {canResign && (

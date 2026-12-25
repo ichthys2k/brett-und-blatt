@@ -1082,7 +1082,7 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
       <WorldVrBridge store={vr.store} />
       <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
       <ComfortShade levelRef={shade} />
-      <Terrain map={map} store={props.store} />
+      <Terrain map={map} store={props.store} vr={presenting} />
       {map.arena ? <><Arena material={cut.material} /><Haufen map={map} store={props.store} /><Bauten map={map} area={area} material={cut.material} only={courseOnly} /></> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />

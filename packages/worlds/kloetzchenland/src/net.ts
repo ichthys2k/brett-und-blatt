@@ -188,6 +188,15 @@ export function hasKloetzchenBuildPermission(
   return allowGuestsBuild || actorId === hostMemberId;
 }
 
+const LOBBY_FIXED: readonly string[] = ['reset', 'setRights', 'delta', 'bau', 'deltas'];
+
+/**
+ * Treffpunkte, in denen nicht gebaut wird (Dorf), behalten unter Fremden ihr Gelände: Ereignisse, die es ändern, gelten dort
+ * nicht, auch nicht von der Raumleitung.
+ */
+export const changesFixedGround = (event: unknown): boolean =>
+  Boolean(event) && typeof event === 'object' && LOBBY_FIXED.includes((event as { type?: unknown }).type as string);
+
 /** Ab so vielen Zeichen Änderungen schickt die Raumleitung den Schnappschuss ohne Blöcke (Nachricht höchstens 8 000). */
 export const KLOETZCHEN_SNAPSHOT_DELTA_CHARS = 6_000;
 

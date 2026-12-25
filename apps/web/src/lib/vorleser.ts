@@ -34,6 +34,8 @@ const FILES: Record<string, string> = {};
 
 /** Lädt das Verzeichnis der Aufnahmen einmal. Scheitert das (ohne Netz), versucht es der nächste Aufruf erneut. */
 export function loadVorleser(): Promise<void> {
+  // Früherer Speicher mit undurchsichtigen Antworten: passt nicht zu CORS-Anfragen und wird geräumt.
+  if (typeof caches !== 'undefined') void caches.delete('vorleser').catch(() => {});
   manifestLoad ??= import('./vorleser-manifest.json')
     .then((module) => {
       const manifest = (module.default ?? module) as VorleserManifest;
@@ -261,7 +263,10 @@ function playFilesAsync(ids: string[], volume: number): Promise<'ok' | 'error' |
       if (finished) return;
       const id = ids[index++];
       if (!id) return done('ok');
-      const audio = new Audio(`${BASE}${id}.mp3`);
+      // Mit CORS, damit der Service Worker den Status sieht und keine Fehlerantwort behält.
+      const audio = new Audio();
+      audio.crossOrigin = 'anonymous';
+      audio.src = `${BASE}${id}.mp3`;
       audio.volume = Math.max(0, Math.min(1, volume));
       currentAudio = audio;
       let failed = false;

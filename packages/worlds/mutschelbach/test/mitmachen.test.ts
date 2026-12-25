@@ -1,3 +1,4 @@
+import { stempelBild } from '../src/stempelBilder';
 import { WorldMotionTracker, MUTSCHELBACH_TRAVEL_TARGETS } from '@brett-und-blatt/online';
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
@@ -190,5 +191,15 @@ describe('Boot auf der Echaz', () => {
     const ufer = bootsRunde(welt, false)!;
     expect(ufer.steg[1]).toBeGreaterThan(WASSER_Y + 0.2);
     expect(standHoehe(welt.relief, ufer.steg[0], ufer.steg[2])).toBeCloseTo(ufer.steg[1]);
+  });
+});
+
+describe('Stempelbilder (#1802)', () => {
+  it('jedes Land hat sein eigenes Bild, im Buch erst nach dem Stempeln', () => {
+    const bilder = STEMPEL_LAENDER.map((l) => stempelBild(l.id, l.farbe));
+    expect(bilder.every((b) => b?.startsWith('data:image/svg+xml;utf8,'))).toBe(true);
+    expect(new Set(bilder).size).toBe(STEMPEL_LAENDER.length);
+    const [eins, zwei] = stempelBuch(new Set(['achalm'])).sections[0]!.entries.filter((e) => e.id === 'achalm' || e.id === 'savanne');
+    expect([eins!.icon?.kind, zwei!.icon]).toEqual(['image', null]);
   });
 });

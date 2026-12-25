@@ -38,6 +38,8 @@ export interface TileMesh {
   normals: Float32Array;
   /** Farbe je Eckpunkt in sRGB (0..1). */
   colors: Float32Array;
+  /** Nur für den scharfen Boden (`groundLayers`), dann ist `colors` die Schneefarbe: je Eckpunkt gepackte Bodenarten und Abstand zum Wegrand. */
+  layers?: Float32Array;
   minY: number;
   maxY: number;
 }
@@ -59,8 +61,11 @@ function mix(out: number[], to: readonly number[], k: number): void {
   for (let i = 0; i < 3; i += 1) out[i] = out[i]! + (to[i]! - out[i]!) * k;
 }
 
-/** Winterfarbe des Bodens (sRGB, 0..1). `grain` ist die Gitterweite; ein Weg bleibt auch auf grobem Gitter sichtbar. */
-export function groundColor(map: MapSpec, x: number, z: number, y: number, steep: number, grain = 0): number[] {
+/** Töne für den scharfen Boden: Dort mischt sie der Shader je Bildpunkt (`ui/Terrain.tsx`). */
+export const BODEN_TOENE = { wald: WOOD, fels: ROCK, weg: TRAIL } as const;
+
+/** Schnee ohne Wald, Fels und Weg. */
+function snowColor(map: MapSpec, x: number, z: number, y: number, grain: number): number[] {
   const top = map.relief ? 230 : 1;
   const c = [...VALLEY];
   mix(c, SNOW, step01(0, top * 0.4, map.relief ? y : 1));
@@ -69,15 +74,46 @@ export function groundColor(map: MapSpec, x: number, z: number, y: number, steep
   const n = Math.sin(x * 0.11) * Math.cos(z * 0.093) + Math.sin((x + z) * 0.031);
   // Auf grobem Gitter (Ferne, Karte) würden sie nur flimmern.
   if (grain < 4) mix(c, VALLEY, n > 0.6 ? 0.5 : n < -0.8 ? -0.25 : 0);
-  mix(c, WOOD, woodAt(map, x, z, steep) * 0.7);
-  mix(c, ROCK, step01(0.6, 0.85, steep));
+  return c;
+}
+
+function tintPlaces(map: MapSpec, x: number, z: number, c: number[]): void {
   for (const p of map.places) {
     const d2 = (p.x - x) ** 2 + (p.z - z) ** 2;
     if (d2 < p.r * p.r) mix(c, PLACE[p.class], 0.45 * (1 - step01(0.75, 1, Math.sqrt(d2) / p.r)));
   }
+}
+
+/** Winterfarbe des Bodens (sRGB, 0..1). `grain` ist die Gitterweite; ein Weg bleibt auch auf grobem Gitter sichtbar. */
+export function groundColor(map: MapSpec, x: number, z: number, y: number, steep: number, grain = 0): number[] {
+  const c = snowColor(map, x, z, y, grain);
+  mix(c, WOOD, woodAt(map, x, z, steep) * 0.7);
+  mix(c, ROCK, step01(0.6, 0.85, steep));
+  tintPlaces(map, x, z, c);
   const path = nearPath(map, x, z);
   if (path) mix(c, TRAIL, 0.85 * (1 - step01(PATH_HALF * 0.6, PATH_HALF + 1.5 + grain * 0.5, path.d)));
   return c;
+}
+
+/** Steigung, ab der Fels ansteht. */
+const ROCK_FROM = 0.725;
+/** Weiter weg (m) vom Wegrand zählt nicht. */
+const FAR_OFF = -12;
+
+/**
+ * Bodenarten für den scharfen Boden: Schneefarbe (sRGB), Fels und Wald gepackt (ganze Vierundsechzigstel Fels, dahinter der Waldanteil)
+ * und der Abstand zum Wegrand in Metern, innen positiv. Auf grobem Gitter ist der Weg breiter, damit er nicht zu Perlen zerfällt.
+ */
+export function groundLayers(map: MapSpec, x: number, z: number, y: number, steep: number, grain: number): { snow: number[]; kinds: number; path: number } {
+  // Ohne die Flecken der Eckfarben: Die setzt der Shader, und an Kacheln verschiedener Gitterweite entsteht kein Sprung.
+  const snow = snowColor(map, x, z, y, Infinity);
+  tintPlaces(map, x, z, snow);
+  const path = nearPath(map, x, z);
+  return {
+    snow,
+    kinds: Math.round(Math.max(0, Math.min(1, 0.5 + (steep - ROCK_FROM) / 0.8)) * 64) + Math.min(0.99, woodAt(map, x, z, steep)),
+    path: path ? Math.max(FAR_OFF, PATH_HALF - path.d + Math.max(0, grain - 5) * 0.6) : FAR_OFF,
+  };
 }
 
 /** Licht der Karte: Schummerung für das Reliefbild, von Nordwesten. */
@@ -132,13 +168,14 @@ export function tileOutline(): Float32Array {
   return out;
 }
 
-/** Netz der Kachel mit der Nordwestecke `(x0, z0)`. */
-export function buildTile(map: MapSpec, x0: number, z0: number, size: number): TileMesh {
+/** Netz der Kachel mit der Nordwestecke `(x0, z0)`; `sharp` liefert die Bodenarten getrennt statt fertig gemischter Farben. */
+export function buildTile(map: MapSpec, x0: number, z0: number, size: number, sharp = false): TileMesh {
   const w = GRID + 1;
   const s = size / GRID;
   const positions = new Float32Array(TILE_VERTICES * 3);
   const normals = new Float32Array(TILE_VERTICES * 3);
   const colors = new Float32Array(TILE_VERTICES * 3);
+  const layers = sharp ? new Float32Array(TILE_VERTICES * 2) : undefined;
   // Höhen mit einem Rand, damit Normalen an den Nähten zusammenpassen.
   const p = w + 2;
   const heights = new Float32Array(p * p);
@@ -157,7 +194,11 @@ export function buildTile(map: MapSpec, x0: number, z0: number, size: number): T
       const z = z0 + j * s;
       positions.set([x, y, z], k);
       normals.set([-gx / len, 1 / len, -gz / len], k);
-      colors.set(groundColor(map, x, z, y, Math.hypot(gx, gz), s), k);
+      if (layers) {
+        const l = groundLayers(map, x, z, y, Math.hypot(gx, gz), s);
+        colors.set(l.snow, k);
+        layers.set([l.kinds, l.path], (j * w + i) * 2);
+      } else colors.set(groundColor(map, x, z, y, Math.hypot(gx, gz), s), k);
       minY = Math.min(minY, y);
       maxY = Math.max(maxY, y);
     }
@@ -168,8 +209,9 @@ export function buildTile(map: MapSpec, x0: number, z0: number, size: number): T
     positions.set([positions[v * 3]!, positions[v * 3 + 1]! - drop, positions[v * 3 + 2]!], k);
     normals.set(normals.subarray(v * 3, v * 3 + 3), k);
     colors.set(colors.subarray(v * 3, v * 3 + 3), k);
+    layers?.set(layers.subarray(v * 2, v * 2 + 2), (w * w + n) * 2);
   });
-  return { positions, normals, colors, minY: minY - drop, maxY };
+  return { positions, normals, colors, ...(layers && { layers }), minY: minY - drop, maxY };
 }
 
 export interface TileKey {

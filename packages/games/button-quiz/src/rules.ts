@@ -175,7 +175,8 @@ export const options: OptionSpec[] = [
     id: 'count',
     label: 'Fragen',
     description: 'So viele Fragen werden gestellt.',
-    choices: [10, 15, 25].map((n) => ({ value: String(n), label: String(n) })),
+    // Es gibt mindestens `BUTTON_LEARN_MIN` Fragen: Die Beschriftung nennt, was wirklich gespielt wird.
+    choices: [10, 15, 25].map((n) => ({ value: String(n), label: String(Math.max(BUTTON_LEARN_MIN, n)) })),
     default: String(DEFAULT_COUNT),
   },
   {

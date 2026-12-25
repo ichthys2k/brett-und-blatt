@@ -70,6 +70,7 @@ export {
   type RoomDeps,
   type RoomSnapshot,
   type ConnectionFlags,
+  VOICE_PAUSE_MS,
 } from './room';
 export {
   WORLD_CHUNKS_MAX,
@@ -139,6 +140,8 @@ export * from './mutschelbach';
 export * from './ai-quota';
 export * from './features';
 export * from './redeem';
+export * from './errorReport';
+export * from './sitzung';
 export * from './mailbox';
 export * from './mailboxQuest';
 export {

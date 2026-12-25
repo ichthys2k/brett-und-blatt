@@ -1,4 +1,4 @@
-import { answerCard, buildQueue, clampOptions, dayNumber, deckFamilyIds, emptyCollection, learnCards, recordAnswer, recordPractice, reconcileCards, streakOf, tagNotes, todaysCounts, type AnkiCollection, type ApkgCard, type ApkgRevlog, type LearnBook, type LearnOptions, type QueueCounts, type Answer } from '@brett-und-blatt/engine';
+import { answerCard, buildQueue, clampOptions, dayNumber, dayStart, deckFamilyIds, emptyCollection, learnCards, recordAnswer, recordPractice, reconcileCards, streakOf, tagNotes, todaysCounts, type AnkiCollection, type ApkgCard, type ApkgRevlog, type LearnBook, type LearnOptions, type QueueCounts, type Answer } from '@brett-und-blatt/engine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadPack, savePackAnswer, savePackLearnSettings, updatePackCollection } from './ankiStore';
 import { OWN } from './collectionSource';
@@ -177,7 +177,7 @@ export function dueInfo(learner: Pick<Learner, 'cards' | 'revlog' | 'crt' | 'opt
   const today = todaysCounts(learner.revlog, learner.crt, now);
   if (learner.options.burySiblings) {
     // Geschwisterkarten: Wer heute eine Karte einer Notiz beantwortet hat, sieht deren andere Karten (neu oder Wiederholung) erst morgen.
-    const start = (learner.crt + dayNumber(learner.crt, now) * 86400) * 1000;
+    const start = dayStart(learner.crt, now);
     const answered = new Set(learner.revlog.filter((r) => r.id >= start && r.type !== 3).map((r) => r.cid));
     const nids = new Set(learner.cards.filter((c) => answered.has(c.id)).map((c) => c.nid));
     cards = cards.filter((c) => answered.has(c.id) || c.queue === 1 || !nids.has(c.nid));

@@ -59,21 +59,35 @@ function grundrisse(t: KenneyPlacement): BasisBlocker[] {
   return out;
 }
 
+const SPALTE = 16;
+
 /** Jedes feste Teil hat genau einen Blocker: je entferntem Teil fällt der größte Blocker in seiner Box weg (gleiche Herkunft zuerst). */
 function ohneBlockerVon(blocker: readonly BasisBlocker[], boxen: readonly BasisBlocker[]): BasisBlocker[] {
   const weg = new Set<number>();
   const flaeche = (b: BasisBlocker) => (b.x1 - b.x0) * (b.z1 - b.z0);
+  // Nach der linken Kante vorsortiert, damit je Box nur die Blocker in ihrer Nähe geprüft werden.
+  const spalte = (x: number) => Math.floor(x / SPALTE);
+  const spalten = new Map<number, number[]>();
+  blocker.forEach((bl, i) => {
+    const k = spalte(bl.x0);
+    const liste = spalten.get(k);
+    if (liste) liste.push(i);
+    else spalten.set(k, [i]);
+  });
   for (const box of boxen) {
     let best = -1;
     let bestScore = -1;
-    blocker.forEach((bl, i) => {
-      if (weg.has(i) || !innerhalb(bl, box)) return;
-      const score = flaeche(bl) + (bl.from === box.from ? 1e6 : 0);
-      if (score > bestScore) {
-        best = i;
-        bestScore = score;
+    for (let k = spalte(box.x0 - EPS); k <= spalte(box.x1 + EPS); k += 1) {
+      for (const i of spalten.get(k) ?? []) {
+        const bl = blocker[i]!;
+        if (weg.has(i) || !innerhalb(bl, box)) continue;
+        const score = flaeche(bl) + (bl.from === box.from ? 1e6 : 0);
+        if (score > bestScore || (score === bestScore && i < best)) {
+          best = i;
+          bestScore = score;
+        }
       }
-    });
+    }
     if (best >= 0) weg.add(best);
   }
   return blocker.filter((_, i) => !weg.has(i));

@@ -94,11 +94,25 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## React, Tailwind CSS und Workbox
+
+Die Oberfläche der Web-App (und der VR-App) wird mit diesen Bibliotheken gebaut und ausgeliefert, alle unter der **MIT-Lizenz**:
+
+- **React** und **react-dom** – Copyright (c) Meta Platforms, Inc. and affiliates. – https://github.com/facebook/react
+- **Tailwind CSS** (Grundstile und erzeugte Klassen im ausgelieferten CSS) – Copyright (c) Tailwind Labs, Inc. – https://github.com/tailwindlabs/tailwindcss
+- **workbox-window** (Anmeldung des Service Workers) – Copyright 2018 Google LLC – https://github.com/GoogleChrome/workbox
+
+Der Wortlaut der MIT-Lizenz steht oben bei uqr; er gilt hier mit den genannten Urheberzeilen, ebenso die `LICENSE`-Dateien der Pakete.
+
 ## jsQR
 
 QR-Codes mit der Kamera lesen, wo der Browser keinen eigenen `BarcodeDetector` hat (etwa Chrome am Linux-Desktop oder Firefox), erst bei Bedarf geladen (`apps/web/src/lib/qrScan.ts`, Paket `jsqr` Version 1.4.0). https://github.com/cozmo/jsQR
 
 Copyright 2017 Cosmo Wolfe. Lizenz: **Apache License 2.0**, mit der AGPL-3.0 verträglich. Vollständiger Lizenztext: https://www.apache.org/licenses/LICENSE-2.0 (`LICENSE` im Paket).
+
+## OpenStreetMap (Umriss Stausee Glems)
+
+Der Umriss des Beckens in `packages/worlds/mutschelbach/src/stausee/form.ts` ist aus dem OpenStreetMap-Weg 24469374 abgeleitet (verkleinert und vereinfacht). © OpenStreetMap-Mitwirkende, Open Database License (ODbL), https://www.openstreetmap.org/copyright
 
 ## german-wordlist
 

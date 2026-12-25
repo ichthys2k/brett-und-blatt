@@ -600,7 +600,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
               overlay={promotionMenu && promotion?.[0] ? { square: squareIndex(promotion[0].to), content: promotionMenu } : null}
               squareLabel={(index) => {
                 const piece = board[index];
-                return `${squareName(index)}: ${piece ? `${piece.white ? 'weißer' : 'schwarzer'} ${PIECE_NAMES[piece.type]}` : 'frei'}${targets.has(index) ? ' – Zielfeld' : ''}`;
+                return `${squareName(index)}: ${piece ? `${piece.white ? 'weiße' : 'schwarze'}${piece.type === 'q' ? '' : 'r'} ${PIECE_NAMES[piece.type]}` : 'frei'}${targets.has(index) ? ' – Zielfeld' : ''}`;
               }}
             />
           ) : (
@@ -684,7 +684,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
             cellLabel={(dc, dr) => {
               const index = toBoard(dc, dr);
               const piece = board[index];
-              const where = `${squareName(index)}: ${piece ? `${piece.white ? 'weißer' : 'schwarzer'} ${PIECE_NAMES[piece.type]}` : 'frei'}${index === checkedKing ? ' – steht im Schach' : ''}`;
+              const where = `${squareName(index)}: ${piece ? `${piece.white ? 'weiße' : 'schwarze'}${piece.type === 'q' ? '' : 'r'} ${PIECE_NAMES[piece.type]}` : 'frei'}${index === checkedKing ? ' – steht im Schach' : ''}`;
               // Bei gewählter Figur nennen die Zielfelder den Zug (#335); die Umwandlung folgt im Dialog.
               const toHere = !canPremove && selected !== null && targets.has(index) ? moves.find((m) => m.from === selected && m.to === index) : undefined;
               return toHere ? `${where} – ${describeMove(view, { type: 'move', from: toHere.move.from, to: toHere.move.to })}` : where;

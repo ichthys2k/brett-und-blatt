@@ -6,7 +6,7 @@ import type { Teil } from './netz';
  * Figuren der Geschichten als schlichte Klötze (#2452): Sie kommen in dasselbe Netz wie die Bauten (ein Zeichenaufruf;
  * eine Spielfigur wären rund 50 je Auge). Gebaut mit Blick nach −x, `drehung` dreht sie um die Hochachse.
  */
-export type KlotzFigur = 'biber' | 'gans' | 'emmi' | 'igel';
+export type KlotzFigur = 'biber' | 'gans' | 'emmi' | 'igel' | 'eule' | 'maus';
 
 type Kloetzchen = readonly [w: number, h: number, d: number, farbe: string, x: number, y: number, z: number];
 
@@ -41,6 +41,25 @@ const FIGUREN: Readonly<Record<KlotzFigur, readonly Kloetzchen[]>> = {
     [0.2, 0.9, 0.3, '#d9772c', 0.32, 0.85, 0],
     [0.34, 0.24, 0.3, '#d9772c', 0.22, 1.38, 0],
     [0.28, 0.2, 0.36, '#a8793f', -0.34, 0.5, 0],
+  ],
+  eule: [
+    ...paar(0, 0.08, 0.13, 0.22, 0.16, 0.14, '#e8892b'),
+    [0.55, 0.8, 0.65, '#8b6a4a', 0, 0.56, 0],
+    [0.1, 0.55, 0.4, '#d9c3a0', -0.29, 0.5, 0],
+    [0.55, 0.5, 0.7, '#8b6a4a', 0, 1.2, 0],
+    ...paar(-0.29, 1.27, 0.17, 0.05, 0.22, 0.22, '#f4ead0'),
+    ...paar(-0.32, 1.27, 0.17, 0.04, 0.09, 0.09, '#20140c'),
+    [0.14, 0.12, 0.12, '#e8892b', -0.34, 1.12, 0],
+    ...paar(0, 1.53, 0.25, 0.2, 0.18, 0.12, '#6b4d33'),
+  ],
+  maus: [
+    ...paar(0, 0.05, 0.08, 0.14, 0.1, 0.1, '#e7a6a6'),
+    [0.32, 0.34, 0.34, '#9a9aa2', 0, 0.27, 0],
+    [0.3, 0.26, 0.3, '#9a9aa2', -0.08, 0.57, 0],
+    ...paar(-0.05, 0.75, 0.15, 0.06, 0.18, 0.18, '#e7a6a6'),
+    ...paar(-0.24, 0.6, 0.07, 0.02, 0.05, 0.05, '#20140c'),
+    [0.08, 0.07, 0.08, '#e7a6a6', -0.26, 0.51, 0],
+    [0.45, 0.06, 0.06, '#e7a6a6', 0.36, 0.14, 0],
   ],
   igel: [
     ...paar(0, 0.1, 0.16, 0.26, 0.2, 0.18, '#4a3526'),

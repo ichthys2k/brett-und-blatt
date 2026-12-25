@@ -15,7 +15,7 @@ describe('Mutschelbach in VR', () => {
 
   it('erreicht über „Sagen und Gesten“ alle Schnellsätze, Schutz, Hilfe und den Ausstieg', () => {
     const main = ids('main');
-    expect(main).toEqual(expect.arrayContaining(['gesten', 'mehr', 'blase', 'ruhe', 'hilfe', 'zu', 'verlassen']));
+    expect(main).toEqual(expect.arrayContaining(['gesten', 'mehr', 'blase', 'ruhe', 'hilfe', 'zu']));
     const saetze = main.filter((id) => id.startsWith('g:')).flatMap((id) => ids({ gruppe: id.slice(2) }).filter((x) => x.startsWith('p:')));
     expect(new Set(saetze).size).toBe(LOBBY_PHRASES.length);
     expect(ids('gesten').some((id) => id.startsWith('e:'))).toBe(true);

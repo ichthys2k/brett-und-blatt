@@ -3,6 +3,7 @@
  * Kombiniert WorldInputManager, WorldTouchControls, WorldCameraRig (5 Modi),
  * WorldPhysics (Rapier CharacterController), BoxBuilder-Voxel, AvatarRig3D und `WorldNet` (`MeshHostTransport`).
  */
+import { mitBodenKachel, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { DEFAULT_FIGURE, FIGURE_COLORS, FIGURE_SKIN, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { RoomMessage } from '@brett-und-blatt/online';
@@ -292,10 +293,11 @@ function RampMesh() {
   );
 }
 
-function StaticTerrainMesh() {
+function StaticTerrainMesh({ vr }: { vr: boolean }) {
+  const plain = useSchlichterBoden(vr);
   const built = useMemo<BuiltVoxelObject>(
-    () => buildVoxelBoxes('spw-static-terrain', buildPlaygroundTerrainBoxes(), { mode: 'merged', outline: false }),
-    [],
+    () => buildVoxelBoxes('spw-static-terrain', buildPlaygroundTerrainBoxes(), { mode: 'merged', outline: false, ...(!plain && { finish: mitBodenKachel }) }),
+    [plain],
   );
 
   useEffect(() => () => built.dispose(), [built]);
@@ -1148,7 +1150,7 @@ export function PlaygroundStage({
 
         <group ref={dioramaGroupRef}>
           <group ref={terrainGroupRef} name="spw-terrain">
-            <StaticTerrainMesh />
+            <StaticTerrainMesh vr={vrPresenting} />
             <RampMesh />
           </group>
 

@@ -1,7 +1,7 @@
 /*
  * Freigabepflichtige Schulfunktionen (#1359, Hintergrund #1180): Was für den Schuleinsatz eine Datenschutz-Freigabe braucht,
  * ist fertig gebaut, in Produktion aber ausgeschaltet, bis die Freigabe da ist. Diese Liste ist die einzige Stelle, die die
- * Schalter kennt; der Server liest sie aus der Variablen `FREIGABEN` (`apps/server/wrangler.jsonc`, Produktion nur freigegebene Schalter, derzeit `briefkasten-pass`,
+ * Schalter kennt; der Server liest sie aus der Variablen `FREIGABEN` (`apps/server/wrangler.jsonc`, Produktion nur freigegebene Schalter (welche, steht dort),
  * lokal `alle`), der Browser fragt sie über `GET /freigaben` ab und blendet Ausgeschaltetes aus.
  *
  * Ohne Schalter bleiben: Spiele gegen Bots, Räume mit Fantasienamen, der private Lernen-Hub und Klassen mit Pseudonym-Ausweisen
@@ -91,12 +91,12 @@ export const FEATURES = {
   },
   'stillarbeit-mikrofon': {
     label: 'Mikrofon für die Stillarbeits-Tiere',
-    detail: 'Der Browser misst im Klassenraum die Lautstärke (nur den Pegel, nichts wird aufgenommen, gespeichert oder gesendet); Tiere kommen auf die Wiese, solange es leise ist. Ohne Schalter gibt es nur den Handmodus (Lehrkraft tippt „leise“ oder „laut“). Datenschutztext: Freigabe ausstehend.',
+    detail: 'Der Browser misst im Klassenraum die Lautstärke (nur den Pegel, nichts wird aufgenommen, gespeichert oder gesendet); Tiere kommen auf die Wiese, solange es leise ist. Ohne Schalter gibt es nur den Handmodus (Lehrkraft tippt „leise“ oder „laut“). Freigegeben am 19.12.2026 (#1771), in Produktion an.',
     issues: [1771],
   },
   'stillarbeit-klassentiere': {
     label: 'Passtiere der Klasse auf der Stillarbeits-Wiese',
-    detail: 'Der Server merkt sich je Mitglied das Passtier (Art, Fell, Muster) und den Zeitpunkt der letzten Anmeldung in der Klasse und gibt beides nur der Klassenleitung; die Wiese zeigt damit die Tiere der zuletzt angemeldeten Kinder, ohne Namen. Löschen beim Verlassen und Auflösen. Datenschutztext: Freigabe ausstehend.',
+    detail: 'Der Server merkt sich je Mitglied das Passtier (Art, Fell, Muster) und den Zeitpunkt der letzten Anmeldung in der Klasse und gibt beides nur der Klassenleitung; die Wiese zeigt damit die Tiere der zuletzt angemeldeten Kinder, ohne Namen. Löschen beim Verlassen und Auflösen. Freigegeben am 19.12.2026 (#1771), in Produktion an.',
     issues: [1771],
   },
   'grosser-preis-freitext': {

@@ -1,13 +1,37 @@
 import { useEffect, useRef } from 'react';
 import { useInputContext, useInputIntent } from './InputContext';
 import { collectFocusableCandidates } from './FocusZone';
-import { isCloseLabel, pickModalEntry } from './modalFocus';
+import { isCloseLabel, pickModalEntry, tabWrapTarget } from './modalFocus';
 
 /** Das oberste sichtbare Fenster (`aria-modal="true"`) oder `null`. */
 export function topModal(): HTMLElement | null {
   if (typeof document === 'undefined') return null;
   const all = [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].filter((el) => el.getClientRects().length > 0);
   return all.length > 0 ? all[all.length - 1]! : null;
+}
+
+const TAB_STOPS = 'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable="true"]';
+
+/** Hält Tab und Umschalt+Tab im Fenster, in dem der Fokus steht (sonst im obersten). */
+function keepTabInModal(event: KeyboardEvent): void {
+  if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+  const active = document.activeElement;
+  const modal = (active instanceof Element ? active.closest<HTMLElement>('[aria-modal="true"]') : null) ?? topModal();
+  if (!modal) return;
+  const stops = [...modal.querySelectorAll<HTMLElement>(TAB_STOPS)].filter(
+    (el) => el.tabIndex >= 0 && !el.hasAttribute('disabled') && !el.closest('[inert]') && el.getClientRects().length > 0,
+  );
+  const target = tabWrapTarget(stops.length, active instanceof HTMLElement ? stops.indexOf(active) : -1, event.shiftKey);
+  if (target === null) {
+    // Ein Fenster ohne Ziele behält den Fokus selbst.
+    if (stops.length === 0) {
+      event.preventDefault();
+      modal.focus({ preventScroll: true });
+    }
+    return;
+  }
+  event.preventDefault();
+  stops[target]!.focus();
 }
 
 function focusEntry(modal: HTMLElement): void {
@@ -74,6 +98,12 @@ export function ModalFocusManager() {
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    document.addEventListener('keydown', keepTabInModal, true);
+    return () => document.removeEventListener('keydown', keepTabInModal, true);
   }, []);
 
   // B schließt das oberste Fenster über seinen Schließen-Knopf (vor der B-Sperre am Spieltisch, Priorität −5).

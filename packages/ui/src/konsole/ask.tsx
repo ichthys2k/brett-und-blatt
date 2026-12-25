@@ -99,7 +99,7 @@ function TextAsk({ request }: { request: Extract<Request, { kind: 'text' }> }) {
       onClose={() => done(null)}
       actions={
         <>
-          <KnsButton onClick={() => done(null)}>Abbrechen</KnsButton>
+          <KnsButton onClick={() => done(null)}>{request.options.cancel ?? 'Abbrechen'}</KnsButton>
           <KnsButton variant="primary" onClick={() => done(value)}>
             {request.options.action ?? 'Übernehmen'}
           </KnsButton>

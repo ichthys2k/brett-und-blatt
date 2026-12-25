@@ -33,6 +33,7 @@ export const gameModule: GameModule<TowerState, TowerMove> = {
       choices: [
         { value: 'flood', label: '🌊 Hochwasser (alle zusammen)' },
         { value: 'climb', label: '🧗 Wettklettern (jeder für sich)' },
+        { value: 'lake', label: 'Stausee (rette sich, wer kann)' },
       ],
       default: 'flood',
     },
@@ -57,7 +58,7 @@ export const gameModule: GameModule<TowerState, TowerMove> = {
         { value: 'fast', label: 'Steigt schnell' },
       ],
       default: 'normal',
-      when: { mode: ['flood'] },
+      when: { mode: ['flood', 'lake'] },
     },
     {
       id: 'goal',

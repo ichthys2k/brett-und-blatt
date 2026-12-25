@@ -6,6 +6,7 @@ import { loadBrezelbach } from './brezelbachStore';
 import { frameForRoom, onFrameChanged } from './avatarFrameStore';
 import { currentCrest, hasCrest, onCrestSaved } from './crestStore';
 import { createRoom } from './online';
+import { keepNamesOut } from './errorReport';
 import { rememberVillage } from './klassendorf';
 import { GAME_SERVER } from './server';
 import { buildSnapshot } from './passShare';
@@ -186,6 +187,7 @@ export async function classAct(code: string, action: string, extra: Record<strin
       body: JSON.stringify({ ...(action === 'join' || action === 'update' ? identity() : { token: storage.deviceToken() }), ...extra, action }),
     });
     const data = (await response.json().catch(() => ({}))) as { view?: ClassView; error?: string };
+    if (data.view) keepNamesOut(data.view);
     if (response.ok && data.view) return { ok: true, view: data.view };
     if (response.ok) return { ok: false, status: 200, error: '' };
     return { ok: false, status: response.status, error: data.error === 'rate' ? 'Zu viele Versuche. Bitte später noch einmal.' : (data.error ?? 'Fehler'), ...(data.view ? { view: data.view } : {}) };
@@ -239,6 +241,10 @@ let flagsCheckedAt = 0;
 const GIVE_STEP_SECONDS = 1800;
 let flushing = false;
 
+/** Klassen, die eben erst einen Beitrag abgelehnt haben (kein Ziel): so lange wird nicht erneut angefragt. */
+const refusedGive = new Map<string, number>();
+const GIVE_PAUSE_MS = 5 * 60_000;
+
 /**
  * Sendet die gemerkten Beiträge zum Klassenziel (#857). Eine Klasse ohne Ziel oder ohne Brezelbach lehnt ab (Status 409):
  * der Beitrag wird dann verworfen; ohne Verbindung bleibt er für später.
@@ -249,12 +255,21 @@ export async function flushClassContributions(): Promise<void> {
   try {
     for (const [code, pending] of Object.entries(pendingContributions())) {
       let left = pending;
+      if (Date.now() - (refusedGive.get(code) ?? -Infinity) < GIVE_PAUSE_MS) {
+        settleContribution(code, left);
+        continue;
+      }
       while (left > 0) {
         const step = Math.min(GIVE_STEP_SECONDS, left);
         const reply = await classAct(code, 'give', { seconds: step });
         if (reply.ok || reply.status === 409 || reply.status === 200) {
           settleContribution(code, step);
           left -= step;
+          if (!reply.ok && reply.status === 409) {
+            refusedGive.set(code, Date.now());
+            settleContribution(code, left);
+            left = 0;
+          }
         } else if (reply.status === 404) {
           settleContribution(code, left);
           left = 0;

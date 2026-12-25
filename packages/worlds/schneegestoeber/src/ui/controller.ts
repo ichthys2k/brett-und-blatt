@@ -2,9 +2,10 @@ import { WorldInputManager, type XRSessionLike } from '@brett-und-blatt/welt3d';
 import type { WorldInputSample } from '@brett-und-blatt/welt3d/light';
 
 import { inward } from '../arena';
+import { ITEMS } from '../items';
 import { mayThaw } from '../modi';
 import { sledInReach, sledOf } from '../schlitten';
-import { canReach, gliderFrom, launcherOf, noThrow } from '../sim';
+import { canReach, gliderFrom, launcherOf, noThrow, swapSlot } from '../sim';
 import type { Held, OneShot } from '../net';
 import * as T from '../tuning';
 import type { Figure, GroundItem, PingKind, Sled, Vec2 } from '../types';
@@ -18,7 +19,7 @@ import type { ClientStore } from './store';
 export const forwardOf = (yaw: number): Vec2 => ({ x: Math.sin(yaw), z: -Math.cos(yaw) });
 
 /** Was die Kontexttaste hier tut. */
-export type Context = { kind: 'off'; sled: Sled } | { kind: 'thaw' | 'redeem' } | { kind: 'item'; item: GroundItem } | { kind: 'sled'; sled: Sled } | null;
+export type Context = { kind: 'off'; sled: Sled } | { kind: 'thaw' | 'redeem' } | { kind: 'item'; item: GroundItem; slot: number } | { kind: 'sled'; sled: Sled } | null;
 
 /** Der Wurf geht etwas steiler hinaus, als man schaut: Der Ball fällt unterwegs. */
 const AIM_LIFT = 0.1;
@@ -92,6 +93,7 @@ export class Controller {
       padLayout: { hud: true, dpad: 'hud' },
       padContext: () => true,
       hechtKeys: ['KeyX'],
+      secondaryKeys: ['KeyQ'],
       // LB blättert, RB fängt (nur der Controller ruft das auf; das Rad zoomt).
       onToolStep: (d) => (d < 0 ? this.stepSlot(1) : this.catchBall()),
       onZoom: (steps) => (this.zoom = zoomCamera(this.zoom, steps)),
@@ -203,13 +205,16 @@ export class Controller {
     if (!me || me.state !== 'up') return;
     if (this.store.driving()) return this.store.hooks.note({ text: 'Beim Lenken sind beide Hände am Schlitten.', tone: 'info' });
     this.packing = false;
+    // Sagen, warum nichts fliegt.
+    const cost = launcherOf(me).def.cost;
+    if (me.ammo < 0 && me.balls < cost) this.store.hooks.note({ text: me.balls === 0 ? 'Keine Schneebälle mehr. Bleib stehen und forme welche (T).' : `Die Ballonschleuder braucht ${cost} Schneebälle. Forme noch einen (T).`, tone: 'info' });
     this.queue.throw = aim;
   }
 
   /** Liegt ein Ball wurfbereit in der Hand? */
   ballReady(): boolean {
     const me = this.mine;
-    if (!me || me.state !== 'up' || me.dazeT > 0 || noThrow(me) || me.shield >= 0 || me.cooldown > 0.05 || this.store.driving()) return false;
+    if (!me || me.state !== 'up' || me.dazeT > 0 || noThrow(me) || me.cooldown > 0.05 || this.store.driving()) return false;
     return me.ammo >= 0 || me.balls >= launcherOf(me).def.cost;
   }
 
@@ -233,7 +238,7 @@ export class Controller {
     if (state === 'gliding') this.jump();
   }
 
-  /** Aufheben, auftauen, Mütze einlösen; eingeschneit: Hilfe zeigen; als Eule: zum nächsten Mitglied wechseln. */
+  /** Tauschen, auftauen, Mütze einlösen; eingeschneit: Hilfe zeigen; als Eule: zum nächsten Mitglied wechseln. */
   use(): void {
     const view = this.store.view;
     const me = this.mine;
@@ -253,7 +258,7 @@ export class Controller {
     }
     // Nichts zu tun: Die Taste (am Controller LT) fängt.
     if (!at) this.queue.catch = true;
-    this.queue.pickup = true;
+    if (at === 'item') this.queue.swap = true;
     this.thawing = this.helpAt(me) ? !this.thawing : false;
     this.thawT = 0;
   }
@@ -267,10 +272,11 @@ export class Controller {
     const help = this.helpAt(me);
     if (help) return { kind: help };
     const far = (p: Vec2): number => Math.hypot(p.x - me.x, p.z - me.z);
-    const item = view.items.filter((i) => far(i) <= T.PICKUP_REACH && canReach(view.map, me, i)).sort((a, b) => far(a) - far(b))[0];
+    // Aufgehoben wird von selbst; zu tun bleibt nur der Tausch, wenn der Beutel voll ist.
+    const item = view.items.filter((i) => far(i) <= T.PICKUP_REACH && canReach(view.map, me, i) && swapSlot(me, i) >= 0).sort((a, b) => far(a) - far(b))[0];
     const sled = sledInReach(view.map, view.sleds, me, (id) => ([...view.own, ...view.friends].some((f) => f.id === id) ? me.squad : undefined));
     if (sled && (!item || far(sled) < far(item))) return { kind: 'sled', sled };
-    return item ? { kind: 'item', item } : null;
+    return item ? { kind: 'item', item, slot: swapSlot(me, item) } : null;
   }
 
   /** Wobei die Figur hier helfen kann: ein Mitglied auftauen oder eine Mütze einlösen. */
@@ -322,6 +328,36 @@ export class Controller {
       if (!gliderFrom(this.store.view!.map, me, this.yaw)) return this.store.hooks.note({ text: 'Gleitschirm: Stell dich an eine Kante und schau ins Tal.', tone: 'info' });
     }
     this.queue.use = i;
+  }
+
+  /** Zifferntaste oder Klick mit der Maus: Platz in die Hand nehmen; noch einmal auf denselben wendet ihn an. */
+  pickSlot(i: number): void {
+    const me = this.mine;
+    if (i < 0 || i >= T.BAR_SLOTS || !me) return;
+    const again = this.cursor === i;
+    this.cursor = i;
+    const slot = me.bar[i];
+    if (!slot) return;
+    const category = ITEMS[slot.type].category;
+    // Wurfgerät und Bälle sind gleich in der Hand; alles andere erst beim zweiten Mal (oder mit „Benutzen“).
+    if (again || ((category === 'launcher' || category === 'ball') && me.gear !== i && me.ammo !== i)) this.applySlot(i);
+  }
+
+  /** Den gewählten Platz anwenden, mit einem Wort dazu, wenn gerade nichts passiert. */
+  applySlot(i = this.cursor): void {
+    const me = this.mine;
+    const slot = me?.bar[i];
+    if (!me || !slot) return;
+    if (slot.type === 'snowshoes') return this.store.hooks.note({ text: 'Schneeschuhe wirken von selbst, solange du sie dabeihast.', tone: 'info' });
+    if (ITEMS[slot.type].category === 'warm' && me.warmth >= T.MAX_WARMTH) return this.store.hooks.note({ text: 'Dir ist schon ganz warm. Heb dir das auf.', tone: 'info' });
+    this.useSlot(i);
+  }
+
+  /** Den gewählten Platz auf den Boden legen. */
+  dropSlot(i = this.cursor): void {
+    const me = this.mine;
+    if (!me?.bar[i] || me.state !== 'up') return;
+    this.queue.drop = i;
   }
 
   /** Zeigen: eine fremde Figur oder einen Fund in Blickrichtung, sonst ein Stück voraus. */

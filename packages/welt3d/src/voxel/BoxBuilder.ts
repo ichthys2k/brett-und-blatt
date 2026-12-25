@@ -39,6 +39,8 @@ export interface BoxBuilderOptions {
   outlineColor?: string;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /** Verfeinert das Material der zusammengeführten Kästen, z. B. `mitBodenKachel` aus `welt3d/boden`. */
+  finish?: (material: MeshToonMaterial) => MeshToonMaterial;
 }
 
 export interface BuiltVoxelObject {
@@ -107,7 +109,7 @@ function buildMerged(id: string, boxes: readonly VoxelBox[], opts: Required<BoxB
     const merged = mergeGeometries(parts, false);
     for (const p of parts) p.dispose();
     if (merged) {
-      const mat = new MeshToonMaterial({ vertexColors: true, gradientMap: gradient });
+      const mat = opts.finish(new MeshToonMaterial({ vertexColors: true, gradientMap: gradient }));
       const mesh = new Mesh(merged, mat);
       mesh.name = `${id}.koerper`;
       mesh.castShadow = opts.castShadow;
@@ -267,6 +269,7 @@ export function buildVoxelBoxes(id: string, boxes: readonly VoxelBox[], options:
     outline: options.outline ?? true,
     outlineThickness: options.outlineThickness ?? DEFAULT_VOXEL_OUTLINE_THICKNESS,
     outlineColor: options.outlineColor ?? VOXEL_OUTLINE_COLOR,
+    finish: options.finish ?? ((m) => m),
     castShadow: options.castShadow ?? false,
     receiveShadow: options.receiveShadow ?? true,
   };

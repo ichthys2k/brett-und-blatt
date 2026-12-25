@@ -146,6 +146,8 @@ export function simulateSteps(
     ) {
       return null;
     }
+    // Züge vom Netz sind beliebiges JSON: nur die Rechenzeichen dieser Partie.
+    if (!allowedOpList(allowedOps).includes(step.op)) return null;
     const combined = applySingleStep(items[step.a]!, step.op, items[step.b]!, allowedOps);
     if (!combined) return null;
     const next: EvalItem[] = [];

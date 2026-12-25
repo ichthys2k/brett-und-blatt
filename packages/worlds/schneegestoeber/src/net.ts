@@ -116,7 +116,7 @@ export interface LobbyState {
 }
 
 export type Held = Pick<FigureInput, 'move' | 'look' | 'pack' | 'thaw' | 'sprint' | 'duck' | 'hop' | 'dive' | 'jumpHeld'>;
-export type OneShot = Pick<FigureInput, 'throw' | 'catch' | 'use' | 'pickup' | 'ride' | 'jump' | 'ping' | 'say'>;
+export type OneShot = Pick<FigureInput, 'throw' | 'catch' | 'use' | 'drop' | 'swap' | 'ride' | 'jump' | 'ping' | 'say'>;
 
 export type Ack = readonly [n: number, ticks: number];
 
@@ -133,6 +133,16 @@ const shortText = (v: unknown, max: number): v is string => typeof v === 'string
 
 export function validSetup(v: unknown): v is RoundSetup {
   return isObj(v) && (v.squadSize === 1 || v.squadSize === 2 || v.squadSize === 4) && (v.botLevel === 'leicht' || v.botLevel === 'mittel' || v.botLevel === 'schwer') && SLOT_CHOICES.includes(v.slots as (typeof SLOT_CHOICES)[number]) && MAP_IDS.includes(v.map as MapId) && (v.mode === undefined || T.isMode(v.mode));
+}
+
+const SOUND_PHASES: readonly string[] = ['lobby', 'flight', 'play', 'over'];
+const FIGURE_STATES: readonly string[] = ['ship', 'gliding', 'up', 'snowed', 'out'];
+
+/** Grundform eines übergebenen Standes: Damit rechnet die neue Leitung nur weiter, wenn die Figuren vollständig sind. */
+function soundState(s: RoundState, slots: number): boolean {
+  if (!SOUND_PHASES.includes(s.phase) || !Number.isFinite(s.tick) || !Number.isFinite(s.phaseT) || !isObj(s.ship) || !isObj(s.storm)) return false;
+  if (![s.figures, s.drops, s.walls, s.squads, s.sleds].every(Array.isArray) || s.figures.length !== slots) return false;
+  return s.figures.every((f: unknown) => isObj(f) && FIGURE_STATES.includes(f.state as string) && [f.x, f.y, f.z, f.yaw, f.warmth, f.squad].every((n) => Number.isFinite(n)) && Array.isArray(f.bar) && Array.isArray(f.caps));
 }
 
 export function validLobby(v: unknown): v is LobbyState {
@@ -192,7 +202,8 @@ export function sanitizeOneShot(v: unknown): OneShot {
     out.throw = { yaw: v.throw.yaw, pitch: Math.max(T.THROW_PITCH_MIN, Math.min(T.THROW_PITCH_MAX, v.throw.pitch)), power: Math.max(0, Math.min(1, v.throw.power)) };
   }
   if (v.catch === true) out.catch = true;
-  if (v.pickup === true) out.pickup = true;
+  if (v.swap === true) out.swap = true;
+  if (num(v.drop) && Number.isInteger(v.drop) && v.drop >= 0 && v.drop < T.BAR_SLOTS) out.drop = v.drop;
   if (v.ride === true) out.ride = true;
   if (num(v.use) && Number.isInteger(v.use) && v.use >= 0 && v.use < T.BAR_SLOTS) out.use = v.use;
   if (isObj(v.jump) && num(v.jump.x) && num(v.jump.z)) out.jump = { x: v.jump.x, z: v.jump.z };
@@ -587,6 +598,7 @@ export class RoundHost {
       }
       if (Array.isArray(data.sleds)) s.sleds = data.sleds as Sled[];
       s.items = [...s.items.filter((i) => !gone.has(i.id)), ...data.added];
+      if (!soundState(s, Number(data.slots))) return null;
       return new RoundHost(s, initial);
     } catch {
       return null;

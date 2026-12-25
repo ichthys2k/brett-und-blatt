@@ -5,7 +5,8 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { MessageBudget, senderKey } from '@brett-und-blatt/online';
-import { buildSiteAccepts } from './attachments';
+import { BUILD_SITE_GUEST_MESSAGE_MAX, buildSiteAccepts, buildSiteHello, buildSiteWatcherAccepts } from './attachments';
+import { rewindLook, rewindPrepare, type RewindPoint } from './rewind';
 import { BAUSTELLE_PLAETZE, BAUSTELLE_WELT, Baustelle, lesenAusText, sichererName, sichererZeiger, type Ablage, type AnBauer, type Mitbauer, type VomBauer, type Zeiger } from '@brett-und-blatt/weltbau';
 import { bauSperren } from '@brett-und-blatt/world-mutschelbach/bausperren';
 
@@ -123,7 +124,7 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (typeof message !== 'string' || message.length > NACHRICHT_MAX) return;
+    if (typeof message !== 'string' || message.length > (this.anhang(ws).person ? NACHRICHT_MAX : BUILD_SITE_GUEST_MESSAGE_MAX)) return;
     let budget = this.budgets.get(ws);
     if (!budget) this.budgets.set(ws, (budget = new MessageBudget(Date.now(), 60, 20)));
     if (!budget.take(Date.now())) return;
@@ -141,6 +142,11 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
     if (m.t === 'hallo') {
       await this.site.laden();
       const einladung = await this.site.einladungFuer(m.einladung);
+      if (!buildSiteHello({ greeted: a.da === true, builder: Boolean(a.person) }, einladung !== null)) return;
+      if (!einladung && !a.da && !buildSiteWatcherAccepts(this.ctx.getWebSockets().filter((o) => o !== ws && this.anhang(o).da && !this.anhang(o).person).length, BAUSTELLE_PLAETZE)) {
+        ws.close(1013, 'Gerade sehen zu viele zu.');
+        return;
+      }
       const voll = einladung !== null && this.leute(ws).length >= BAUSTELLE_PLAETZE;
       const person = einladung && !voll ? einladung.id : null;
       const name = sichererName(m.name);
@@ -180,6 +186,28 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
     } catch {
       /* schon zu */
     }
+  }
+
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    // Offene Seiten zeigen den alten Stand; sie verbinden sich neu und laden dann den zurückgespulten.
+    for (const ws of this.ctx.getWebSockets()) ws.close(1012, 'Neustart');
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const found = (await this.ctx.storage.list({ limit: 1 })).size > 0;
+    if (found) await this.plane();
+    return found;
   }
 
   /** Betreiber-Aufrufe; der Schlüssel ist schon geprüft. */

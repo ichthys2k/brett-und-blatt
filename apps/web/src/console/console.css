@@ -3616,6 +3616,11 @@
   z-index: 1200;
   pointer-events: none;
 }
+/* In 3D nie eine Belohnungs-Karte über dem Spiel. */
+.kns-reward-layer[hidden],
+body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
+  display: none;
+}
 .kns-reward-sprites {
   position: fixed;
   inset: 0;
@@ -5661,4 +5666,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--kns-gap, 0.75rem);
+}
+
+/* Auswahlantworten untereinander; lange Sätze brechen um. */
+:root[data-shell='console'] .kns-story-options {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-story-options > button {
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  height: auto;
+  /* Brüche sind höher als eine Zeile: Luft oben und unten, damit sie im Knopf bleiben. */
+  padding-block: calc(2 * var(--kns-u));
 }

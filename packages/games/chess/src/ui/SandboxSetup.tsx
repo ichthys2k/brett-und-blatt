@@ -9,7 +9,7 @@ const GLYPHS: Record<string, string> = { k: '♚︎', q: '♛︎', r: '♜︎', 
 const NAMES: Record<string, string> = { k: 'König', q: 'Dame', r: 'Turm', b: 'Läufer', n: 'Springer', p: 'Bauer' };
 const PALETTE = ['K', 'Q', 'R', 'B', 'N', 'P', 'k', 'q', 'r', 'b', 'n', 'p'];
 
-const pieceLabel = (ch: string) => `${ch === ch.toUpperCase() ? 'weißer' : 'schwarzer'} ${NAMES[ch.toLowerCase()]}`;
+const pieceLabel = (ch: string) => `${ch === ch.toUpperCase() ? 'weiße' : 'schwarze'}${ch.toLowerCase() === 'q' ? '' : 'r'} ${NAMES[ch.toLowerCase()]}`;
 
 function boardFromFen(fen: string): Cell[] {
   const cells: Cell[] = [];

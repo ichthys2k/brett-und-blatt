@@ -13,6 +13,7 @@ import {
   type XrMoveMode,
   type XrTurnMode,
 } from '../light/inputMath';
+import { mouseInverted } from './mouseInvert';
 import { PinchTracker } from './pinch';
 import { EMPTY_GAMEPAD_READING, pollFirstGamepad, type GamepadButtonLike, type GamepadLayout, type GamepadReading } from './GamepadSource';
 
@@ -50,6 +51,8 @@ export interface WorldInputManagerOptions {
    * Sekundär (Setzen); das HUD löst die Handlung aus. Wird je Bild abgefragt.
    */
   padContext?: () => boolean;
+  /** Tasten für die Zweithandlung (Standard `KeyR`); Schneegestöber fängt mit `KeyQ` und braucht `R` für „Benutzen“. */
+  secondaryKeys?: readonly string[];
   /** Tasten für den Hecht (Standard `KeyX` und `KeyC`); eine Welt mit HUD-Modus auf `C` nimmt nur `KeyX` (H5 #1808). */
   hechtKeys?: readonly string[];
   /** Tasten zum Ducken bzw. Tauchen (Standard `KeyZ`); `KeyY` dazu trifft auch die Taste „Z“ deutscher Tastaturen. */
@@ -208,7 +211,7 @@ export class WorldInputManager {
       if (!e.repeat) {
         if (e.code === 'Space') this.keyQueued.jump = true;
         else if (e.code === 'KeyF' || e.code === 'Enter') this.keyQueued.primary = true;
-        else if (e.code === 'KeyR') this.keyQueued.secondary = true;
+        else if ((this.options.secondaryKeys ?? ['KeyR']).includes(e.code)) this.keyQueued.secondary = true;
         else if (this.hechtKeys().includes(e.code)) this.keyQueued.action = true;
         else if (e.code === 'Backspace') this.options.onResetView?.();
       }
@@ -223,6 +226,10 @@ export class WorldInputManager {
       this.keys.clear();
       this.pointerState.draggingRight = false;
       this.pointerState.downButton = -1;
+      // Nach App-Wechsel oder Systemgeste kommt kein „losgelassen“ mehr: Die Figur bleibt stehen.
+      const touch = this.touchState;
+      touch.moveX = touch.moveZ = touch.lookX = touch.lookY = 0;
+      touch.jumpHeld = touch.primaryHeld = touch.secondaryHeld = touch.actionHeld = touch.sprintHeld = touch.crouchHeld = false;
     };
 
     // Die Maus fängt immer die Zeichenfläche; viele Welten hängen die Eingaben aber an die Bühne darum herum.
@@ -271,7 +278,7 @@ export class WorldInputManager {
       this.pointerState.dragDistance += Math.hypot(e.movementX, e.movementY);
       const s = this.options.mouseSensitivity;
       this.pointerState.yawDelta -= e.movementX * s;
-      this.pointerState.pitchDelta -= e.movementY * s;
+      this.pointerState.pitchDelta -= e.movementY * s * (mouseInverted() ? -1 : 1);
     };
 
     const onPointerUp = (ev: unknown) => {
@@ -561,7 +568,7 @@ export class WorldInputManager {
           jumpQueued: this.keyQueued.jump,
           primaryHeld: k.has('KeyF') || k.has('Enter'),
           primaryQueued: this.keyQueued.primary,
-          secondaryHeld: k.has('KeyR'),
+          secondaryHeld: (this.options.secondaryKeys ?? ['KeyR']).some((code) => k.has(code)),
           secondaryQueued: this.keyQueued.secondary,
           sprintHeld: k.has('ShiftLeft') || k.has('ShiftRight'),
           actionHeld: this.hechtKeys().some((code) => k.has(code)),

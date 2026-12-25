@@ -76,6 +76,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Schon die erste Sitzung schreibt in den Speicher; ein Update wartet weiter auf die Bestätigung.
+        clientsClaim: true,
         // Hinweise aufs Gerät (Web Push, #242): kleines Zusatzskript im selben Service Worker, kein Umbau auf injectManifest.
         importScripts: ['push-sw.js'],
         // Vorab nur die Startschale (`precache.ts`): In der Schule teilen sich alle Geräte eine IP-Adresse, das ganze
@@ -100,12 +102,12 @@ export default defineConfig({
         // Die Bildschrift der gemalten Emoji (rund 2 MB) lädt nur bei Bedarf (unicode-range) und kommt beim ersten Gebrauch in einen eigenen Speicher.
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => /\/bub-emoji-bilder-[^/]*\.woff2$/.test(url.pathname),
+            urlPattern: ({ url }) => url.origin === self.location.origin && /\/bub-emoji-bilder-[^/]*\.woff2$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'emoji-bilder', expiration: { maxEntries: 3, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
           },
           {
-            urlPattern: ({ url }) => /\/(?:physik3d-rapier|rapier)[^/]*\.js$/.test(url.pathname),
+            urlPattern: ({ url }) => url.origin === self.location.origin && /\/(?:physik3d-rapier|rapier)[^/]*\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'physik3d',
@@ -115,12 +117,12 @@ export default defineConfig({
           },
           {
             // Fragen-Import (#1767): Leser für Kahoot, Moodle, QTI u. a. samt ZIP-Bibliothek, erst beim ersten Einlesen geladen.
-            urlPattern: ({ url }) => /\/fragenimport[^/]*\.js$/.test(url.pathname),
+            urlPattern: ({ url }) => url.origin === self.location.origin && /\/fragenimport[^/]*\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'fragenimport', expiration: { maxEntries: 4, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
           },
           {
-            urlPattern: ({ url }) => /\/welt3d[^/]*\.js$/.test(url.pathname),
+            urlPattern: ({ url }) => url.origin === self.location.origin && /\/welt3d[^/]*\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'welt3d',
@@ -130,7 +132,7 @@ export default defineConfig({
           },
           {
             // Quartett-Bilder (#319): je Set beim ersten Spielen laden, dann offline da.
-            urlPattern: ({ url }) => url.pathname.includes('/quartett/bilder/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/quartett/bilder/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'quartett-bilder',
@@ -140,7 +142,7 @@ export default defineConfig({
           },
           {
             // Kenney-Modelle (#1851): erst bei Bedarf laden (nicht vorab gespeichert), danach offline da.
-            urlPattern: ({ url }) => url.pathname.includes('/kenney/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/kenney/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'kenney-modelle',
@@ -149,7 +151,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/klaenge/tiere/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/klaenge/tiere/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'tiere',
@@ -158,7 +160,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/klaenge/stammtisch/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/klaenge/stammtisch/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'stammtisch',
@@ -167,7 +169,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/klaenge/avatare/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/klaenge/avatare/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'avatare',
@@ -178,20 +180,20 @@ export default defineConfig({
           {
             // Vorleser (#1444): Kinderstimme für Lernstoff, je Sprechtext eine kurze Datei, beim Vorlesen vom
             // Spieleserver geladen (R2, nicht im Bundle – sonst würde jeder Deploy mit jedem neuen Text größer).
-            urlPattern: ({ url }) => /^\/vorleser\/[0-9a-f]{16}\.mp3$/.test(url.pathname),
+            urlPattern: ({ url }) => /^\/vorleser\/[0-9a-f]{16}(?:-[0-9]{1,3})?\.mp3$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'vorleser',
-              expiration: { maxEntries: 3000, purgeOnQuotaError: true },
-              // <audio> ohne crossorigin lädt „no-cors“: die Antwort ist undurchsichtig (Status 0) und wäre sonst nie gespeichert worden.
-              cacheableResponse: { statuses: [0, 200] },
+              cacheName: 'vorleser-cors',
+              expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 365, purgeOnQuotaError: true },
+              // Die App fragt mit CORS an: nur gelungene Antworten speichern.
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
             // Die Enten-Rallye spielt über <audio>, das in Stücken (Range) anfragt. Gespeichert wird nur die
             // ganze Datei, die das Spiel im Hintergrund vorlädt (`RallyAudio.prefetch`); `rangeRequests`
             // schneidet daraus die angefragten Stücke.
-            urlPattern: ({ url }) => url.pathname.includes('/klaenge/duck-rally/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/klaenge/duck-rally/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'enten-rallye',
@@ -211,11 +213,11 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/klaenge/musik/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/klaenge/musik/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'musik',
-              expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -243,7 +245,7 @@ export default defineConfig({
           },
           {
             // Wörterlisten und Kataloge ohne Prüfsumme: sofort aus dem Speicher, im Hintergrund erneuern.
-            urlPattern: ({ url }) => url.origin === self.location.origin && /\/(?:wortspiele|kompendium|klassenspiele|inhalte|bibelquiz)\//.test(url.pathname),
+            urlPattern: ({ url }) => url.origin === self.location.origin && (/\/(?:wortspiele|kompendium|klassenspiele|inhalte|bibelquiz)\//.test(url.pathname) || url.pathname.endsWith('/bildschirmfotos/index.json')),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'kataloge', expiration: { maxEntries: 300, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
           },

@@ -73,6 +73,11 @@ export function ImprintText() {
         Ein Teil der Quizfragen im Kompendium stammt aus der{' '}
         <ExternalLink href="https://opentdb.com">Open Trivia Database (opentdb.com)</ExternalLink>, Lizenz CC BY-SA 4.0, übersetzt und bearbeitet.
       </p>
+      <p>
+        Der Umriss des Stausees Glems in der 3D-Welt ist aus Kartendaten von{' '}
+        <ExternalLink href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</ExternalLink> abgeleitet, Lizenz Open Database License
+        (ODbL).
+      </p>
       <h2>Hinweise und Fehler</h2>
       <p>Fehler und Ideen kannst du als „Issue“ auf GitHub melden oder per E-Mail schicken (Adresse siehe Impressum).</p>
       <p>
@@ -517,6 +522,26 @@ export function PrivacyText() {
       <p>
         Mitbauen ist freiwillig. Kinder brauchen die Zustimmung ihrer Eltern. Wer nicht mehr mitmachen möchte, wählt „Baustelle verlassen“ und kann verlangen, dass seine Einladung gelöscht und sein Gebautes aus den letzten 30 Tagen entfernt wird. Verantwortlich ist die im
         Impressum genannte Person.
+      </p>
+
+      {/* Von Cornelius am 25.12.2026 freigegeben (ohne öffentliche Fehlerliste); derselbe Wortlaut in docs/datenschutz-fehlermeldungen.md. */}
+      <h2>Technische Fehlermeldungen</h2>
+      <p>
+        Stürzt in der App etwas ab, schickt sie eine kurze Meldung an den Spieleserver, damit der Fehler behoben werden kann. Die Meldung enthält nur: die Art
+        des Fehlers und den technischen Fehlertext (höchstens 200 Zeichen), den Namen der betroffenen Programmdatei, die Art der Seite (zum Beispiel „Raum“ oder
+        „Partie“), die Version der App und die grobe Geräteart (Handy, Tablet, Rechner, Fernseher oder VR-Brille).
+      </p>
+      <p>
+        Nicht enthalten sind dein Name, dein Pass, eine Geräte-Kennung, Codes von Räumen, Klassen oder Pässen, Spielstände und Eingaben. Bevor die Meldung dein
+        Gerät verlässt, entfernt die App aus dem Fehlertext alles, was wie ein Name, ein Code, eine E-Mail- oder Internetadresse oder eine längere Nummer
+        aussieht; der Server prüft das noch einmal.
+      </p>
+      <p>
+        Der Spieleserver zählt nur, wie oft ein Fehler vorkommt, und löscht diese Zähler nach 30 Tagen. Deine IP-Adresse wird dabei nicht zusammen mit der
+        Meldung gespeichert; sie dient wie bei allen Anfragen nur kurz dazu, zu viele Meldungen von einem Anschluss zu bremsen. Neue und häufige Fehler stehen
+        mit dem bereinigten Text zusätzlich im technischen Protokoll des Servers, ohne Bezug zu dir; veröffentlicht werden sie nicht.
+        Damit dein Gerät denselben Fehler nicht mehrfach meldet, merkt es sich die letzten Meldungen, bis du den Tab schließt. Rechtsgrundlage ist das
+        berechtigte Interesse, Fehler zu finden und die App stabil zu halten (Art. 6 Abs. 1 lit. f DSGVO).
       </p>
 
       <h2>Speicherung auf deinem Gerät</h2>

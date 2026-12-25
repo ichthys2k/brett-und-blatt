@@ -52,7 +52,10 @@ function labelTexture(label: string, background: string | null, color: string, p
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  if (textures.size > 300) textures.clear();
+  if (textures.size > 300) {
+    for (const old of textures.values()) old.dispose();
+    textures.clear();
+  }
   textures.set(key, texture);
   return texture;
 }
@@ -285,7 +288,10 @@ export function SignMesh({ lines, position, width = 0.5 }: { lines: readonly str
     });
     const t = new CanvasTexture(canvas);
     t.colorSpace = SRGBColorSpace;
-    if (textures.size > 300) textures.clear();
+    if (textures.size > 300) {
+    for (const old of textures.values()) old.dispose();
+    textures.clear();
+  }
     textures.set(key, t);
     return t;
   })();

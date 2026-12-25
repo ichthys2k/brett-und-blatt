@@ -18,7 +18,7 @@ const STYLE_PROPS = new Set([
   'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-color',
   'border-style', 'border-width', 'border-radius', 'border-collapse', 'width', 'height', 'max-width', 'max-height', 'min-width', 'min-height', 'display', 'vertical-align', 'white-space', 'list-style', 'list-style-type', 'direction', 'opacity',
 ]);
-const BAD_VALUE = /url\s*\(|expression\s*\(|javascript\s*:|vbscript\s*:|@import|behavior\s*:|-moz-binding|[\\<>]/i;
+const BAD_VALUE = /url\s*\(|expression\s*\(|javascript\s*:|vbscript\s*:|@import|behavior\s*:|-moz-binding|image-set\s*\(|[\\<>]/i;
 
 export interface SanitizeOptions {
   /** Macht aus dem Dateinamen eines Mediums eine Adresse zum Anzeigen (z. B. `blob:`); `null`: gibt es nicht, das Element entfällt. */
@@ -214,7 +214,7 @@ function cleanDeclarations(body: string, media: ((name: string) => string | null
       if (!url) bad = true;
       return url ? `url("${escapeAttr(url)}")` : '';
     });
-    if (bad || /expression\s*\(|javascript\s*:|vbscript\s*:|@import|[\\<>]/i.test(value)) continue;
+    if (bad || /expression\s*\(|javascript\s*:|vbscript\s*:|@import|image-set\s*\(|[\\<>]/i.test(value)) continue;
     out.push(`${prop}: ${value}`);
   }
   return out.join('; ');
@@ -238,7 +238,8 @@ export function scopeCss(css: string, scope: string, media?: (name: string) => s
     const selectors = prelude
       .split(',')
       .map((s) => s.trim())
-      .filter((s) => s && !/[\\<>@]/.test(s))
+      // Geschwister der Karte liegen außerhalb: Auswahlen, die von der Karte selbst aus seitwärts gehen, fallen weg.
+      .filter((s) => s && !/[\\<>@]/.test(s) && !/^(?:(?:html|body|:root|\.card)(?![\w-])[^\s>+~]*)?\s*[+~]/i.test(s))
       .map((s) => {
         const self = /^(?:html|body|:root|\.card)(?![\w-])(.*)$/is.exec(s);
         return self ? `${scope}${self[1]}` : `${scope} ${s}`;

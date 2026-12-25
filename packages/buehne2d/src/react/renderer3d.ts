@@ -4,10 +4,12 @@
  */
 import { Scene, WebGLRenderer } from 'three';
 import { buildFigure, figureCamera, figurePose, stageLights, type Figure3d } from '../three';
+import { createLimitedCache } from './modelCache';
 import type { Action, FigureId, FigureStyle, Mood } from '../types';
 
 export const CANVAS_WIDTH = 360;
 export const CANVAS_HEIGHT = 414;
+const MODEL_LIMIT = 24;
 
 export interface FigureSlot {
   figure: FigureId;
@@ -41,14 +43,19 @@ export function figureRenderer(onLost?: () => void): FigureRenderer {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   renderer.setSize(CANVAS_WIDTH, CANVAS_HEIGHT, false);
   renderer.domElement.addEventListener('webglcontextlost', () => {
-    // Beim nächsten Umschalten entsteht ein neuer Zeichner.
+    // Beim nächsten Umschalten entsteht ein neuer Zeichner; dieser gibt Schleife und Modelle frei.
     shared = null;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    entries.clear();
+    models.clear();
     lost?.();
   });
   const camera = figureCamera(CANVAS_WIDTH / CANVAS_HEIGHT);
   const scene = new Scene();
   scene.add(stageLights());
-  const models = new Map<string, Figure3d>();
+  // Höchstens so viele Modelle bleiben im Grafikspeicher; das am längsten ungenutzte wird freigegeben.
+  const models = createLimitedCache<Figure3d>(MODEL_LIMIT, (model) => model.dispose());
   const entries = new Map<Entry, () => void>();
   let frame = 0;
 
@@ -58,11 +65,7 @@ export function figureRenderer(onLost?: () => void): FigureRenderer {
       const { figure, mood, action, style, since, still } = entry.slot();
       const key = `${figure}/${mood}/${style}`;
       if (still && entry.drawn === key) continue;
-      let model = models.get(key);
-      if (!model) {
-        model = buildFigure(figure, mood, { style });
-        models.set(key, model);
-      }
+      const model = models.get(key, () => buildFigure(figure, mood, { style }));
       model.applyPose(figurePose(still ? 'idle' : action, still ? 0 : now - since, mood));
       scene.add(model.group);
       renderer.render(scene, camera);

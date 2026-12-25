@@ -3,45 +3,51 @@
  * - Lobby: Spiel wählen, Platzzahl, Bots, Platz nehmen, Partie beginnen (Raumleitung);
  * - Partie: Züge, die kein 3D-Brett anbietet, als Liste mit Zugtexten, dazu Aufgeben, Remis,
  *   Zurücknehmen und Schnellnachrichten;
- * - Ende: Nochmal oder zurück in die Lobby;
+ * - Lobby: Regeln, Regelpaket und Rundenzahl (Raumleitung);
+ * - Ende: Ergebnis mit Plätzen, Rundenserie, Nochmal, anderes Spiel (Abstimmung) oder zurück in die Lobby;
  * - Anklopfen und Mitspiel-Anfragen, Gäste der Taverne, Regeln des Spiels, Tisch verlassen;
  * - immer: Tisch höher/tiefer, näher/weiter.
  */
-import { baseGameId, isQuizHullId, type TimePresets } from '@brett-und-blatt/engine';
+import { baseGameId, isQuizHullId, type AnyGameModule, type TimePresets } from '@brett-und-blatt/engine';
+import { loadGameModule } from '../game-module';
+import { hasSettings, optionsBlock, settingsSummary } from './lobby-options';
+import { roundEndBlock, seriesLines, type AfterState } from './round-end';
+import { loadMeta } from './Aushang';
 import { REACTION_BAR } from './fan-layout';
 import { loadHowTo } from './Aushang';
+import { GameShelf } from './GameShelf';
 import { bookPages } from '../notices';
 import { TIME_NAME, guestBlock, leaveBlock, nextTime, requestBlock, timeText, type GuestControls, type PanelBlock, type PanelBtn as Btn } from './panel-extra';
 import { loadTimePresets } from './time-presets';
 import { PHRASES, REACTIONS, type ClientMessage, type GameMessage, type LobbySeat, type RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useState } from 'react';
-import { GAME_CHOICES, gameChoicesFor, LEVEL_TEXT, PHRASE_TEXT, gameName, isBoardGame } from '../catalog';
+import { gameChoicesFor, LEVEL_TEXT, PHRASE_TEXT, gameName, isBoardGame } from '../catalog';
 import { TABLE_CENTER } from './Tavern';
-import { WOOD_DARK } from './text';
+import { WOOD_DARK, wrapForWidth } from './text';
 import { Button3D, Sign } from './ui3d';
 import { knockStore } from '../knock';
-import { HEAD_PAD, ROW_GAP, ROW_STEP, BUTTON_H, headHeight, liftAboveTable, seatPageRange } from './panel-layout';
+import { HEAD_FONT_RATIO, HEAD_PAD, HEAD_PX, LINE_H, ROW_GAP, ROW_STEP, BUTTON_H, headHeight, liftAboveTable, seatPageRange } from './panel-layout';
 import { isCardGame } from './cards';
-import { onVibrationChange, pulse, setVibration, vibrationEnabled } from '../haptics';
-import { fanMode, onFanModeChange, setFanMode } from '../hand-fan';
-import { gesturesEnabled, onGesturesChange, setGesturesEnabled } from '../gestures';
-import { onTableLockedChange, setTableLocked, tableLocked } from '../table-grab';
 import { QrPlate } from './QrPlate';
-import { getHandedness, getPosture, isCollapsed, getMoveMode, getTurnMode, goHome, isAmbienceOn, isAutoTidy, isTableTalk, isPerfShown, isVignetteOn, isWristMenuOn, onPanelCommand, onUiStateChange, setCollapsed, setHandedness, setAmbience, setAutoTidy, setMoveMode, setPerfShown, setPosture, setTableTalk, setTurnMode, setVignette, setWristMenu } from '../ui-state';
-import { getVolume, onVolumeChange, setVolume } from '../sound';
-import { toyStore } from '../toys';
+import { isCollapsed, isTableTalk, onPanelCommand, onUiStateChange, setCollapsed, setTableTalk } from '../ui-state';
+import { onVibrationChange, pulse } from '../haptics';
+import { onFanModeChange } from '../hand-fan';
+import { onGesturesChange } from '../gestures';
+import { onTableLockedChange } from '../table-grab';
+import { onVolumeChange } from '../sound';
+import { settingsBlock, type SettingsTab, type ViewAdjust, type ViewPlacement } from './settings-tabs';
 import { knockRows } from './knock-rows';
 
 const PAGE = 6;
 // Neben einem 3D-Brett schräg links hinter dem Tisch, dem eigenen Platz zugewandt; ohne Brett
 // (Lobby und Spiele ohne 3D-Figuren) mittig über dem Tisch.
-const SIDE_POS: [number, number, number] = [TABLE_CENTER[0] - 0.68, 1.22, TABLE_CENTER[2] - 0.62];
-const SIDE_ROT: [number, number, number] = [0, Math.atan2(0.68, 0.62 - TABLE_CENTER[2]), 0];
+const SIDE_POS: [number, number, number] = [TABLE_CENTER[0] - 0.73, 1.22, TABLE_CENTER[2] - 0.62];
+const SIDE_ROT: [number, number, number] = [0, Math.atan2(0.73, 0.62 - TABLE_CENTER[2]), 0];
 const CENTER_POS: [number, number, number] = [TABLE_CENTER[0], 1.25, TABLE_CENTER[2] - 0.3];
 const CENTER_ROT: [number, number, number] = [0, 0, 0];
-const WIDTH = 0.62;
+const WIDTH = 0.72;
 /** Breite der Spalte neben dem Fenster. */
-const SIDE_WIDTH = 0.17;
+const SIDE_WIDTH = 0.2;
 
 type BotLevel = Extract<LobbySeat, { kind: 'bot' }>['level'];
 
@@ -72,28 +78,6 @@ export interface VoiceControls {
   release: (member: string) => void;
 }
 
-/** Mixed Reality (#370): Tisch auf eine Fläche legen und verkleinern; nur in einer Mixed-Reality-Sitzung vorhanden. */
-export interface ViewPlacement {
-  placing: boolean;
-  placed: boolean;
-  percent: number;
-  start: () => void;
-  cancel: () => void;
-  release: () => void;
-  bigger: () => void;
-  smaller: () => void;
-}
-
-export interface ViewAdjust {
-  up: () => void;
-  down: () => void;
-  closer: () => void;
-  farther: () => void;
-  reset: () => void;
-  turnLeft: () => void;
-  turnRight: () => void;
-}
-
 interface PanelProps {
   room: RoomMessage | null;
   game: GameMessage | null;
@@ -107,11 +91,18 @@ interface PanelProps {
   voice: VoiceControls;
   /** Nur in der öffentlichen Taverne: ausblenden und melden. */
   guests?: GuestControls | null;
-  /** Raum verlassen (beendet auch die VR-Sitzung). */
+  /** Raum verlassen; in der Brille geht es zurück zur Tafel am Eingang. */
   onLeave: () => void;
+  /** Solange der Tisch noch nicht da ist: was gerade passiert (Anklopfen, Verbindung). */
+  note?: string | null;
+  /** Abstimmung am Rundenende. */
+  after?: AfterState | null;
 }
 
-type Mode = 'main' | 'phrases' | 'view' | 'voice' | 'guests' | 'leave' | 'rules';
+type Mode = 'main' | 'phrases' | 'view' | 'voice' | 'guests' | 'leave' | 'rules' | 'games' | 'options' | 'propose';
+
+const SHELF_POS: [number, number, number] = [TABLE_CENTER[0], 1.31, TABLE_CENTER[2] - 0.34];
+const SHELF_WIDTH = 1.05;
 
 /** Kurz genug, damit eine Zeile im Kopfschild lesbar bleibt. */
 const RULE_CHARS = 42;
@@ -135,6 +126,39 @@ function useRules(gameId: string | null, open: boolean): string[][] | null {
   return loaded && loaded.id === gameId ? loaded.pages : null;
 }
 
+/** Modul des gewählten Spiels in der Lobby (Optionen, Regelpakete, Rundenserie); `null`, solange es lädt. */
+function useGameModule(gameId: string | null): AnyGameModule | null {
+  const [loaded, setLoaded] = useState<{ id: string; module: AnyGameModule | null } | null>(null);
+  useEffect(() => {
+    if (!gameId) return;
+    let alive = true;
+    void loadGameModule(gameId).then((module) => alive && setLoaded({ id: gameId, module }));
+    return () => {
+      alive = false;
+    };
+  }, [gameId]);
+  return loaded && loaded.id === gameId ? loaded.module : null;
+}
+
+/** Spiele, die als „anderes Spiel“ zu so vielen besetzten Plätzen passen (wie die Web-App). */
+function useProposable(open: boolean, room: RoomMessage | null, current: string | null): ReturnType<typeof gameChoicesFor> {
+  const seatCount = room?.lobby.seats.filter((s) => s.kind === 'bot' || s.memberId !== null).length ?? 0;
+  const noOwnTexts = room?.noOwnTexts;
+  const [list, setList] = useState<ReturnType<typeof gameChoicesFor>>([]);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const choices = gameChoicesFor(noOwnTexts).filter((g) => g.id !== current);
+    void Promise.all(choices.map(async (g) => ({ g, meta: await loadMeta(baseGameId(g.id)) }))).then((all) => {
+      if (alive) setList(all.filter(({ meta }) => meta && meta.players.min >= 2 && meta.players.min <= seatCount && seatCount <= meta.players.max && !(noOwnTexts && (meta.freeText || meta.hostSeat))).map(({ g }) => g));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, noOwnTexts, seatCount, current]);
+  return list;
+}
+
 /** Zeitvorgaben des gewählten Spiels für die Raumleitung in der Lobby; `null`, solange sie laden. */
 function useTimePresets(room: RoomMessage | null, wanted: boolean): TimePresets | null {
   const gameId = wanted ? (room?.lobby.gameId ?? null) : null;
@@ -153,15 +177,30 @@ function useTimePresets(room: RoomMessage | null, wanted: boolean): TimePresets 
   return loaded && loaded.key === key ? loaded.presets : null;
 }
 
-export function Panel({ room, game, you, send, boardMoves, onMove, adjust, placement, voice, guests = null, onLeave }: PanelProps) {
+export function Panel({ room, game, you, send, boardMoves, onMove, adjust, placement, voice, guests = null, onLeave, note = null, after = null }: PanelProps) {
   const [page, setPage] = useState(0);
   const [seatPage, setSeatPage] = useState(0);
   const [mode, setMode] = useState<Mode>('main');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('table');
   const [confirmResign, setConfirmResign] = useState(false);
   const [confirmReport, setConfirmReport] = useState<string | null>(null);
   const [guestPage, setGuestPage] = useState(0);
   const [confirmGuest, setConfirmGuest] = useState<string | null>(null);
   const [rulesPage, setRulesPage] = useState(0);
+  const [optionPage, setOptionPage] = useState(0);
+  // Sekundentakt für die Frist der Abstimmung.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!after) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [after]);
+  // Eine neue Partie oder die Lobby schließt das Vorschlagsregal.
+  const finished = Boolean(game?.result);
+  useEffect(() => {
+    if (!finished) setMode((m) => (m === 'propose' ? 'main' : m));
+  }, [finished]);
   const [, redraw] = useState(0);
   useEffect(() => onVolumeChange(() => redraw((n) => n + 1)), []);
   useEffect(() => onVibrationChange(() => redraw((n) => n + 1)), []);
@@ -183,6 +222,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   );
   const shownGame = room?.phase === 'lobby' || !game ? (room?.lobby.gameId ?? null) : game.gameId;
   const rules = useRules(shownGame, mode === 'rules');
+  const module = useGameModule(room && (room.phase === 'lobby' || !game) ? (room.lobby.gameId ?? null) : null);
+  const proposable = useProposable(mode === 'propose', room, game?.gameId ?? null);
   const times = useTimePresets(room, Boolean(room && room.hostId === you && room.phase === 'lobby'));
   const knock = room ? knockRows(room, you, send) : null;
   const knockerId = knock ? room!.knocks![0]!.id : null;
@@ -193,7 +234,13 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   const beside = Boolean(game && !game.result && !isCardGame(game.gameId));
   const position = beside ? SIDE_POS : CENTER_POS;
   const rotation = beside ? SIDE_ROT : CENTER_ROT;
-  if (!room) return <Sign lines={['Verbinde …']} position={CENTER_POS} rotation={CENTER_ROT} width={0.5} height={0.08} />;
+  if (!room)
+    return (
+      <group position={CENTER_POS} rotation={CENTER_ROT}>
+        <Sign lines={[note ?? 'Verbinde …']} position={[0, 0, 0]} width={0.6} height={0.12} overlay />
+        <Button3D label="◀ Zurück zum Eingang" position={[0, -0.11, 0]} width={0.4} height={BUTTON_H} overlay onPress={onLeave} />
+      </group>
+    );
 
   const host = room.hostId === you;
   const lines: string[] = [];
@@ -206,6 +253,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   // Spalte neben dem Fenster (nur Hauptseite; in der Partie zur Tischmitte hin, in der Lobby links vom QR-Code gegenüber): Regeln, Gäste (nur Taverne), Verlassen. So wird das Fenster nicht höher.
   const side: Btn[] = [
     { label: '📖 Regeln', press: () => (setRulesPage(0), setMode('rules')), disabled: !shownGame },
+    // In der Seitenspalte, damit das Fenster der Lobby nicht höher wird.
+    ...(room.hostId === you && (room.phase === 'lobby' || !game) && module && hasSettings(module, room.lobby.options, Boolean(room.match)) ? [{ label: '⚙ Optionen', press: () => (setOptionPage(0), setMode('options')) }] : []),
     ...(guests ? [{ label: '👥 Gäste', press: () => (setConfirmGuest(null), setMode('guests')) }] : []),
     { label: '🚪 Verlassen', press: () => setMode('leave') },
   ];
@@ -260,95 +309,25 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       }
     }
     rows.push([back]);
+  } else if (mode === 'options' && host && module && (room.phase === 'lobby' || !game)) {
+    add(optionsBlock(module, room, optionPage, setOptionPage, send));
+    rows.push([back]);
   } else if (mode === 'view') {
-    lines.push('Tisch einstellen');
-    rows.push([
-      { label: 'Tisch höher ▲', press: adjust.up },
-      { label: 'Tisch tiefer ▼', press: adjust.down },
-    ]);
-    rows.push([
-      { label: '↺ Tisch drehen', press: adjust.turnLeft },
-      { label: 'Tisch drehen ↻', press: adjust.turnRight },
-    ]);
-    rows.push([
-      { label: 'Tisch näher', press: adjust.closer },
-      { label: 'Tisch weiter weg', press: adjust.farther },
-    ]);
-    rows.push([
-      { label: tableLocked() ? '🔒 Tisch fest' : '✋ Tisch greifbar', press: () => setTableLocked(!tableLocked()), active: !tableLocked() },
-      { label: 'Zurücksetzen', press: adjust.reset },
-    ]);
-    if (placement) {
-      if (placement.placing) lines.push('Blick auf eine Fläche, Abzug oder Tippen legt den Tisch ab.');
-      rows.push([
-        placement.placing ? { label: 'Abbrechen', press: placement.cancel } : { label: 'Auf Fläche legen', press: placement.start, active: placement.placed },
-        { label: 'Schweben', press: placement.release, disabled: !placement.placed },
-      ]);
-      rows.push([
-        { label: 'Tisch kleiner', press: placement.smaller },
-        { label: `Größe ${placement.percent} %`, press: () => {}, disabled: true },
-        { label: 'Tisch größer', press: placement.bigger },
-      ]);
-    }
-    const volume = getVolume();
-    rows.push([
-      { label: '🔈 leiser', press: () => setVolume(volume - 0.1) },
-      { label: volume > 0 ? `Ton ${Math.round(volume * 100)} %` : 'Ton aus', press: () => setVolume(volume > 0 ? 0 : 0.7), active: volume > 0 },
-      { label: '🔊 lauter', press: () => setVolume(volume + 0.1) },
-    ]);
-    rows.push([
-      { label: vibrationEnabled() ? '📳 Vibration an' : 'Vibration aus', press: () => setVibration(!vibrationEnabled()), active: vibrationEnabled() },
-      { label: isPerfShown() ? '📊 Leistung an' : 'Leistung aus', press: () => setPerfShown(!isPerfShown()), active: isPerfShown() },
-      { label: isAmbienceOn() ? '🔥 Raumklang an' : 'Raumklang aus', press: () => setAmbience(!isAmbienceOn()), active: isAmbienceOn() },
-    ]);
-    rows.push([
-      { label: getHandedness() === 'right' ? '🤚 Rechtshänder' : '🤚 Linkshänder', press: () => setHandedness(getHandedness() === 'right' ? 'left' : 'right') },
-      { label: getPosture() === 'sitting' ? '🪑 Sitzen' : '🧍 Stehen', press: () => setPosture(getPosture() === 'sitting' ? 'standing' : 'sitting') },
-      { label: '↩ zum Platz', press: () => goHome() },
-    ]);
-    // Umwerfen und Aufräumen (T7, #914)
-    rows.push([
-      { label: '👊 Hauen', press: () => knockStore.bump() },
-      { label: '🧹 Aufräumen', press: () => { knockStore.tidy(); toyStore.tidy(); } },
-      { label: isAutoTidy() ? '🧹 von selbst' : 'nur per Knopf', press: () => setAutoTidy(!isAutoTidy()), active: isAutoTidy() },
-    ]);
-    // Bewegen (T2, #909): Teleport oder stufenlos, Drehen in Schritten oder stufenlos, Vignette, zurück zum Platz.
-    rows.push([
-      { label: getMoveMode() === 'teleport' ? '🚶 Teleport' : '🚶 Stufenlos', press: () => setMoveMode(getMoveMode() === 'teleport' ? 'smooth' : 'teleport') },
-      { label: getTurnMode() === 'snap' ? '↻ in Schritten' : '↻ stufenlos', press: () => setTurnMode(getTurnMode() === 'snap' ? 'smooth' : 'snap') },
-      { label: isVignetteOn() ? '◐ Vignette' : 'ohne Vignette', press: () => setVignette(!isVignetteOn()), active: isVignetteOn() },
-    ]);
-    rows.push([
-      { label: gesturesEnabled() ? '👍 Gesten an' : 'Gesten aus', press: () => setGesturesEnabled(!gesturesEnabled()), active: gesturesEnabled() },
-      { label: isWristMenuOn() ? '⌚ Handgelenk-Menü an' : 'Handgelenk-Menü aus', press: () => setWristMenu(!isWristMenuOn()), active: isWristMenuOn() },
-      { label: fanMode() === 'hand' ? '🃏 Fächer an der Hand' : '🃏 Fächer am Tisch', press: () => setFanMode(fanMode() === 'hand' ? 'table' : 'hand'), active: fanMode() === 'hand' },
-    ]);
-    lines.push('Neu ausrichten: Meta-Taste gedrückt halten.');
+    add(settingsBlock(settingsTab, setSettingsTab, { adjust, placement }));
     rows.push([back]);
   } else if (room.phase === 'lobby' || !game) {
     const lobby = room.lobby;
     lines.push(`Tisch ${room.code}`);
     if (host) {
-      const choices = gameChoicesFor(room.noOwnTexts);
-      const index = Math.max(0, choices.findIndex((g) => g.id === lobby.gameId));
-      const step = (d: number) => send({ type: 'setGame', gameId: choices[(index + d + choices.length) % choices.length]!.id });
-      rows.push([
-        { label: '◀', press: () => step(-1) },
-        { label: lobby.gameId ? gameName(lobby.gameId) : 'Spiel wählen', press: () => step(lobby.gameId ? 1 : 0), active: true },
-        { label: '▶', press: () => step(1) },
-      ]);
-      // Über 50 Spiele: in Zehnerschritten blättern (#358).
-      rows.push([
-        { label: '⏪ 10 zurück', press: () => step(-10) },
-        { label: GAME_CHOICES.find((g) => g.id === lobby.gameId)?.board ? 'in 3D' : 'mit Spieltafel', press: () => {}, disabled: true },
-        { label: '10 vor ⏩', press: () => step(10) },
-      ]);
+      const in3d = gameChoicesFor(room.noOwnTexts).find((g) => g.id === lobby.gameId)?.board;
+      rows.push([{ label: lobby.gameId ? `🎲 ${gameName(lobby.gameId)} · ${in3d ? 'in 3D' : 'mit Spieltafel'} · ändern` : '🎲 Spiel wählen', press: () => setMode('games'), active: true }]);
       rows.push([
         { label: '− Platz', press: () => send({ type: 'setSeatCount', count: lobby.seats.length - 1 }) },
         { label: `${lobby.seats.length} Plätze`, press: () => {}, disabled: true },
         { label: '+ Platz', press: () => send({ type: 'setSeatCount', count: lobby.seats.length + 1 }) },
       ]);
     } else lines.push(`Spiel: ${gameName(lobby.gameId)}`);
+    lines.push(...settingsSummary(module, room));
     const mine = lobby.seats.findIndex((s) => s.kind === 'human' && s.memberId === you);
     const seatRange = seatPageRange(lobby.seats.length, seatPage);
     lobby.seats.forEach((seat, i) => {
@@ -386,10 +365,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       { label: '↕ Tisch', press: () => setMode('view') },
     ]);
   } else if (game.result) {
-    const r = game.result;
-    const me = game.yourSeat ?? -1;
-    lines.push(r.kind === 'win' ? (r.winners.includes(me) ? 'Gewonnen! 🎉' : `Es gewinnt ${r.winners.map((w) => game.seats[w]?.name ?? `Platz ${w + 1}`).join(' und ')}`) : r.kind === 'draw' ? 'Unentschieden' : 'Niemand gewinnt');
-    rows.push([{ label: 'Nochmal', press: () => send({ type: 'afterVote', choice: 'again' }), active: true }, ...(host ? [{ label: 'Zur Lobby', press: () => send({ type: 'toLobby' }) }] : [])]);
+    add(roundEndBlock({ room, game, you, after, now, send, onChooseGame: () => setMode(after ? 'propose' : 'games'), gameName }));
     rows.push([
       { label: '💬 Nachricht', press: () => setMode('phrases') },
       { label: voice.joined ? (voice.muted ? '🔇 Sprache' : '🎙 Sprache') : '🎙 Sprache', press: () => setMode('voice'), active: voice.joined && !voice.muted },
@@ -399,6 +375,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     const me = game.yourSeat;
     const myTurn = me !== null && game.current.includes(me);
     lines.push(`${gameName(game.gameId)} · ${myTurn ? 'Du bist am Zug' : `Am Zug: ${game.current.map((s) => game.seats[s]?.name ?? s + 1).join(', ')}`}`);
+    lines.push(...seriesLines(game));
     // Bitte ums Zurücknehmen: abstimmen, wenn man gefragt ist.
     const tb = game.takeBack;
     if (tb?.status === 'pending' && me !== null) {
@@ -438,7 +415,26 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     ]);
   }
 
-  const main = mode === 'main' || (mode === 'guests' && !guests);
+  if (mode === 'propose' && game?.result && after) {
+    const close = () => setMode('main');
+    return <GameShelf games={proposable} current={null} position={SHELF_POS} width={SHELF_WIDTH} onClose={close} onPick={(gameId) => (send({ type: 'afterPropose', gameId }), close())} />;
+  }
+
+  // Das Spielregal ersetzt das Fenster; erst die Wahl schickt `setGame`.
+  if (mode === 'games' && host && (room.phase === 'lobby' || !game)) {
+    const close = () => setMode('main');
+    return (
+      <>
+        <GameShelf games={gameChoicesFor(room.noOwnTexts)} current={room.lobby.gameId} position={SHELF_POS} width={SHELF_WIDTH} onClose={close} onPick={(gameId) => (send({ type: 'setGame', gameId }), close())} />
+        {/* Anklopfende auch hier oben. */}
+        {knock?.buttons.map((b, i) => (
+          <Button3D key={b.label} label={i === 0 ? `${knock.line} – ${b.label}` : b.label} position={[SHELF_POS[0] + (i === 0 ? -0.16 : 0.34), SHELF_POS[1] + 0.46, SHELF_POS[2]]} width={i === 0 ? 0.64 : 0.3} height={BUTTON_H} overlay onPress={b.press} />
+        ))}
+      </>
+    );
+  }
+
+  const main = mode === 'main' || mode === 'games' || mode === 'propose' || (mode === 'options' && !(host && module)) || (mode === 'guests' && !guests);
 
   // In der Partie lässt sich das Fenster zu einer schmalen Zeile einklappen (#388); Uhr und „am Zug“ bleiben sichtbar.
   const playing = Boolean(game && !game.result && room.phase !== 'lobby');
@@ -463,12 +459,15 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     rows.unshift(knock.buttons);
   }
 
-  const height = headHeight(lines.length);
+  // Lange Zeilen umbrechen; das Kopfschild wächst mit der Zeilenzahl.
+  const headFont = Math.round(((HEAD_PX * LINE_H) / WIDTH) * HEAD_FONT_RATIO);
+  const head = wrapForWidth(lines, HEAD_PX, headFont);
+  const height = headHeight(head.length);
   // Reicht das Fenster nach unten bis unter die Tischplatte, rückt es als Ganzes nach oben (#364).
-  const lift = liftAboveTable(position[1], lines.length, Math.max(rows.length, column.length), TABLE_CENTER[1]);
+  const lift = liftAboveTable(position[1], head.length, Math.max(rows.length, column.length), TABLE_CENTER[1]);
   return (
     <group position={[position[0], position[1] + lift, position[2]]} rotation={rotation}>
-      <Sign lines={lines} position={[0, 0, 0]} width={WIDTH} height={height} background={WOOD_DARK} overlay />
+      <Sign lines={head} position={[0, 0, 0]} width={WIDTH} height={height} pixelsW={HEAD_PX} font={headFont} background={WOOD_DARK} overlay />
       {/* QR-Code zum Beitreten für Handy-Spieler im selben Raum (#394) */}
       {mode === 'main' && (room.phase === 'lobby' || !game) && <QrPlate code={room.code} invite={room.invite} position={[WIDTH / 2 + 0.13, 0, 0]} />}
       {column.map((b, r) => (

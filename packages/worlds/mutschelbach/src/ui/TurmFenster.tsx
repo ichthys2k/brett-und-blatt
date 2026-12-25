@@ -139,7 +139,7 @@ export function TurmWahlFenster({ wahl, onWahl, onStart, onClose, online }: { wa
 }
 
 /** Die Leitung lässt Anklopfende herein oder nicht. */
-function Anklopfende({ runde }: { runde: TurmRunde }) {
+export function Anklopfende({ runde }: { runde: TurmRunde }) {
   return runde.anklopfende.map((k) => (
     <div key={k.id} className="mutschelturm-leitung" role="group" aria-label={`${k.name} klopft an`}>
       <strong>{k.name} klopft an</strong>
@@ -155,7 +155,7 @@ function Anklopfende({ runde }: { runde: TurmRunde }) {
 export function TurmWarteraum({ runde, onEnde }: { runde: TurmRunde; onEnde: () => void }) {
   return (
     <KnsDialog
-      title="Turmbau zusammen"
+      title={runde.see ? 'Stausee zusammen' : 'Turmbau zusammen'}
       onClose={onEnde}
       className="bub-game-panel mutschelturm-fenster"
       data-turm-warteraum=""
@@ -171,7 +171,7 @@ export function TurmWarteraum({ runde, onEnde }: { runde: TurmRunde; onEnde: () 
       }
     >
       <p>Code zum Weitersagen:</p>
-      <KnsCode value={runde.code} label="Turmbau-Code" />
+      <KnsCode value={runde.code} label={runde.see ? 'Stausee-Code' : 'Turmbau-Code'} />
       <Anklopfende runde={runde} />
       {runde.status === 'verbinden' ? (
         !runde.meldung && <p role="status">Verbinden …</p>

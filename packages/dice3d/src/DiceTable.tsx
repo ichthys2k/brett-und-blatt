@@ -469,6 +469,7 @@ export default function DiceTable({ dice, rollKey, setId, calm, simulateDice, fe
       env.dispose();
       pmrem.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
       world.current = null;
     };

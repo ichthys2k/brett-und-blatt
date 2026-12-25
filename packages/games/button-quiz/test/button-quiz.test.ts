@@ -102,6 +102,11 @@ describe('button-quiz: Regeln', () => {
     expect(gameModule.playerView(s, 1).questions[0]!.info).toBe('Erklärung zur Lösung');
   });
 
+  it('beschriftet die Fragenzahl so, wie sie gespielt wird', () => {
+    const count = gameModule.options.find((o) => o.id === 'count')!;
+    for (const choice of count.choices!) expect(start(2, { count: choice.value }).questions).toHaveLength(Number(choice.label));
+  });
+
   it('nach der letzten Frage gewinnt, wer die meisten Punkte hat', () => {
     let s = start(2, { count: '10' });
     const total = s.questions.length;

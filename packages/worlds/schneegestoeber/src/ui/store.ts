@@ -371,8 +371,8 @@ export class ClientStore {
       } else if (mine && f.sled >= 0 && o.sled < 0) sound('schritt-schnee', 0.5);
       if (mine) {
         const count = (x: typeof f) => x.bar.reduce((n, s) => n + (s ? s.count : 0), 0) + x.clothing;
-        if (count(f) > count(o)) {
-          const got = f.bar.find((s, i) => s && (!o.bar[i] || o.bar[i]!.count < s.count));
+        const got = f.bar.find((s, i) => s && (o.bar[i]?.type !== s.type || o.bar[i]!.count < s.count));
+        if (count(f) > count(o) || (got && !o.bar.some((s) => s?.type === got.type))) {
           note({ text: got ? `Gefunden: ${ITEMS[got.type].name}` : 'Warme Kleidung angezogen.', tone: 'success' });
           sound('stein-setzen', 0.5);
         }
