@@ -2,7 +2,7 @@ import { Rng } from '@brett-und-blatt/engine';
 import { HAND, ITEMS, LAUNCHERS, WARM_ITEMS, clothingHits, type LauncherDef } from './items';
 import { wayThrough, type Point } from './bau/wege';
 import type { Building } from './bau/orte';
-import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, tightFromOf, zoneAt, type ArenaSpots } from './map';
+import { aloft, blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, tightFromOf, zoneAt, type ArenaSpots, type MapSpec } from './map';
 import { findWay, standable, wayOut } from './nav';
 import { SLEDS, headingOf, isDriver, ridePlan, sledOf } from './schlitten';
 import { canReach, gliderFrom, glideRange, itemHeight, stepRound, teamOf } from './sim';
@@ -237,7 +237,7 @@ function coverFrom(view: SquadView, me: Figure, foe: Stranger): Spot | null {
   const spots: Spot[] = [
     ...[...treesNear(map, me.x, me.z, COVER_REACH)].map((t) => behind(t.x, t.z, t.r + 0.8)),
     ...[...obstaclesNear(map, me.x, me.z, COVER_REACH)].map((b) => behind(b.x, b.z, Math.hypot(b.w, b.d) / 2 + 0.6)),
-    ...buildingsOf(map).filter((b) => dist(b, me) < COVER_REACH + 6).flatMap((b) => b.loot),
+    ...buildingsOf(map).filter((b) => dist(b, me) < COVER_REACH + 6).flatMap((b) => b.loot.filter((l) => !aloft(map, l.x, l.y, l.z))),
     // Kleine Hindernisse der Arena: Kisten, Felsen, Buden, Schneewälle.
     ...(map.arena ? buildingsOf(map).filter((b) => dist(b, me) < COVER_REACH && b.x1 - b.x0 < 6 && b.z1 - b.z0 < 6 && b.y1 > me.y + 1.1).map((b) => behind((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, Math.hypot(b.x1 - b.x0, b.z1 - b.z0) / 2 + 0.6)) : []),
   ];
@@ -483,8 +483,8 @@ function strollTo(view: SquadView, mind: BotMind, me: Figure): Vec2 {
 }
 
 /** Streifziel in der Arena: ein Fund- oder Startplatz, meist quer durch die Mitte, damit sich alle begegnen. */
-function patrolTo(arena: ArenaSpots, mind: BotMind, me: Figure): Spot {
-  const spots: readonly Spot[] = [...arena.loot, ...arena.spawns];
+function patrolTo(map: MapSpec, arena: ArenaSpots, mind: BotMind, me: Figure): Spot {
+  const spots: readonly Spot[] = [...arena.loot.filter((l) => !aloft(map, l.x, l.y, l.z)), ...arena.spawns];
   let to = spots[mind.rng.int(spots.length)]!;
   for (let i = 0; i < 4 && (dist(to, me) < 15 || dist(to, me) > 55); i += 1) to = spots[mind.rng.int(spots.length)]!;
   return to;
@@ -519,7 +519,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   const out: FigureInput = {};
   // Bessere Kleidung, Wurfgerät oder Fund direkt vor den Füßen.
-  const itemsNear = view.items.filter((i) => wants(me, i)).sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
+  const itemsNear = view.items.filter((i) => wants(me, i) && !aloft(view.map, i.x, itemHeight(view.map, i), i.z)).sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
   if (itemsNear.some((i) => dist(me, i) <= T.PICKUP_REACH && canReach(view.map, me, i))) out.pickup = true;
 
   if (sled && isDriver(sled, me.id)) return decideRide(view, mind, me, sled, foe, {});
@@ -551,7 +551,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   const returning = view.storm.step < T.modeTune(view.mode).returnSteps;
   const fire = returning && me.caps.length > 0 ? nearestFire(view, me) : undefined;
-  const cap = returning ? view.items.find((i) => i.type === 'cap' && !mind.skip.has(i.id) && dist(me, i) < CAP_REACH && !mustMove(view, i)) : undefined;
+  const cap = returning ? view.items.find((i) => i.type === 'cap' && !aloft(view.map, i.x, itemHeight(view.map, i), i.z) && !mind.skip.has(i.id) && dist(me, i) < CAP_REACH && !mustMove(view, i)) : undefined;
 
   let goal: Spot | null = null;
   if (mustMove(view, me)) mind.zone = view.storm.step;
@@ -635,7 +635,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     else {
       if (!mind.target || mind.targetLeft <= 0 || dist(me, mind.target) < 3 || dist(mind.target, view.storm.next) > view.storm.next.r) {
         let to: Spot;
-        if (arena) to = patrolTo(arena, mind, me);
+        if (arena) to = patrolTo(view.map, arena, mind, me);
         else {
           // Liegt der Punkt in einer Steilwand oder in einem Bauwerk, wird neu gewürfelt.
           to = strollTo(view, mind, me);

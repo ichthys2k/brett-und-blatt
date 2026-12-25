@@ -86,7 +86,7 @@ export interface Motion {
 }
 
 /** Teilzustände des Bewegungskerns, die von Schritt zu Schritt gelten. */
-export type Kletter = Pick<CharacterMotionState, 'dive' | 'ledge' | 'ladder' | 'crouch'> & { slide?: boolean };
+export type Kletter = Pick<CharacterMotionState, 'dive' | 'ledge' | 'ladder' | 'crouch' | 'wall'> & { slide?: boolean };
 
 /** Sichtbare Haltung, die die übrigen Geräte sehen müssen; die Reihenfolge ist Teil des Netzformats. */
 export const POSES = ['hang', 'mantle', 'ladder', 'dive', 'roll', 'slide'] as const;

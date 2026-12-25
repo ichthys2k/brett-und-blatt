@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { isParcours } from '../src/bau/saetze';
 import {
   DEFAULT_SETUP, DT, LAGEN, LICHTENSTEIN as map, MAPS, MAX_SLOPE, MODES, MODE_IDS, RoundHost, TICK_HZ, URACHER_KESSEL,
   areaOf, blockedAt, botFor, botInputs, buildingsOf, chooseArea, createRound, findWay, fitSlots, heightAt, inArea, mapById, planOf, reliefOf, sectionOf, slopeAt, slotsFor, slotsOf,
@@ -48,7 +49,7 @@ describe('Karte „Lichtenstein“: Gelände und Orte', () => {
   });
 
   it('alle geplanten Bauten stehen, nichts steht ineinander, kein Baum im Haus', () => {
-    const all = buildingsOf(map);
+    const all = buildingsOf(map).filter((b) => !isParcours(b.kit));
     const planned = Object.values(map.sites!).reduce((n, s) => n + Object.values(s.kits).reduce((a, b) => a + b, 0) + (s.fixed?.length ?? 0), 0);
     expect(all).toHaveLength(planned);
     expect(all).toHaveLength(59);
@@ -65,7 +66,7 @@ describe('Karte „Lichtenstein“: Gelände und Orte', () => {
   });
 
   it('jeder Fundplatz in den Bauten ist von draußen zu Fuß erreichbar', () => {
-    for (const b of buildingsOf(map)) {
+    for (const b of buildingsOf(map).filter((h) => !isParcours(h.kit))) {
       // Am Schloss von Süden her: Im Norden fällt gleich hinter der Mauer der Fels ab.
       const from = b.kit === 'schloss' ? { x: (b.x0 + b.x1) / 2, z: b.z1 + 3 } : { x: b.x0 - 3, z: b.z0 - 3 };
       for (const l of b.loot) expect(wayThrough(map, b, { ...from, y: heightAt(map, from.x, from.z) }, l), `${b.place}: ${b.kit} ${l.x.toFixed(1)}/${l.z.toFixed(1)}`).not.toBeNull();

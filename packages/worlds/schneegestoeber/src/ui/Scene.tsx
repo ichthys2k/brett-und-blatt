@@ -18,6 +18,8 @@ import { BALL, LIFT, itemHeight, launchFrom } from '../sim';
 import * as T from '../tuning';
 import { Arena } from './Arena';
 import { Bauten } from './Bauten';
+import { isParcours } from '../bau/saetze';
+import type { Building } from '../bau/orte';
 import type { VrProps, VrRig } from './Brille';
 import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
@@ -26,6 +28,8 @@ import { barOf, returnMarks } from './progress';
 import { SEAT_HEIGHT, Schlitten, lieOn } from './Schlitten';
 import { PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
+
+const courseOnly = (b: Building): boolean => isParcours(b.kit);
 
 /*
  * Die Winterkarte aus Grundkörpern: Gelände (`Terrain.tsx`), Häuserklötze mit Schneehaube, Orte mit Namensschild, Lagerfeuer, Funde nach
@@ -1074,7 +1078,7 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
       <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
       <ComfortShade levelRef={shade} />
       <Terrain map={map} store={props.store} />
-      {map.arena ? <Arena material={cut.material} /> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
+      {map.arena ? <><Arena material={cut.material} /><Bauten map={map} area={area} material={cut.material} only={courseOnly} /></> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />
       <Things store={props.store} map={map} />
