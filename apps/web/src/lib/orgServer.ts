@@ -126,7 +126,7 @@ export async function orgAct(code: string, action: string, extra: Record<string,
 export async function openOrgRoom(code: string): Promise<{ room: string; warning?: string } | { error: string }> {
   let room: string;
   try {
-    room = await createRoom({ isPublic: false });
+    room = await createRoom({ isPublic: false, orgCode: code });
   } catch {
     return { error: 'Der Tisch ließ sich nicht eröffnen. Bitte später noch einmal versuchen.' };
   }

@@ -26,6 +26,7 @@ export const gameModule: GameModule<SorterState, SorterMove> = {
       id: 'customCardCatalog',
       label: 'Eigenes Kartenset',
       hidden: true,
+      privateOnly: true,
       pattern: '\\{[\\s\\S]*\\}',
       maxLength: 14000,
       choices: [{ value: '', label: 'Standardkarten' }],

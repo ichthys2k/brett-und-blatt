@@ -10,6 +10,7 @@ import { inviteText } from './FriendInvites';
 import { acceptFriendEnvelope, confirmFriendCode, enterFriendCode, friendCodeCheck, loadFriends, removeFriend, setPresenceOn, startFriendCode, useFriendNotes, useFriends, usePresenceOn, type PairingSession } from '../lib/friends';
 import { formatPairingCode } from '../lib/pairing';
 import { sendVrPass, startVrPass } from '../lib/vrPass';
+import { rememberInvite } from '../lib/roomInvite';
 import { navigate, paths } from '../lib/router';
 import { CheckEmojis, useCountdown, usePairingPoll } from './pass/ConsolePairing';
 
@@ -69,7 +70,10 @@ export function FriendsSection({ code }: { code?: string }) {
                     actions={
                       <>
                         {invite && (
-                          <KnsButton variant="primary" onClick={() => navigate(paths.room(invite.code))}>
+                          <KnsButton variant="primary" onClick={() => {
+                              rememberInvite(invite.code, invite.key);
+                              navigate(paths.room(invite.code));
+                            }}>
                             {t('invite.join')}
                           </KnsButton>
                         )}

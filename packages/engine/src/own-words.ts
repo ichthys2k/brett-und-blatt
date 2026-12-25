@@ -59,7 +59,12 @@ export function hasPrivateOptions(module: AnyGameModule | undefined, options: Op
   return !!module?.options.some((spec) => spec.privateOnly && options[spec.id] !== undefined && options[spec.id] !== spec.default);
 }
 
-/** Die Optionen ohne alles, was nur in private Räume gehört (Turniere). */
+/** Gehört dieses Spiel mit diesen Einstellungen an einen privaten Tisch (`GameInfo.freeText` oder `OptionSpec.privateOnly`)? */
+export function needsPrivateTable(module: AnyGameModule | undefined, options: Options): boolean {
+  return module?.info.freeText === true || hasPrivateOptions(module, options);
+}
+
+/** Die Optionen ohne alles, was nur in private Räume gehört (öffentliche Turniere). */
 export function withoutPrivateOptions(module: AnyGameModule, options: Options): Options {
   return Object.fromEntries(Object.entries(options).filter(([id]) => !module.options.some((spec) => spec.id === id && spec.privateOnly)));
 }

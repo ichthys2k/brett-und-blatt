@@ -9,7 +9,7 @@
 import { REACTION_BAR } from './fan-layout';
 import { PHRASES, REACTIONS, type ClientMessage, type GameMessage, type LobbySeat, type RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useState } from 'react';
-import { GAME_CHOICES, LEVEL_TEXT, PHRASE_TEXT, gameName, isBoardGame } from '../catalog';
+import { GAME_CHOICES, gameChoicesFor, LEVEL_TEXT, PHRASE_TEXT, gameName, isBoardGame } from '../catalog';
 import { TABLE_CENTER } from './Tavern';
 import { WOOD_DARK } from './text';
 import { Button3D, Sign } from './ui3d';
@@ -246,8 +246,9 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     const lobby = room.lobby;
     lines.push(`Tisch ${room.code}`);
     if (host) {
-      const index = Math.max(0, GAME_CHOICES.findIndex((g) => g.id === lobby.gameId));
-      const step = (d: number) => send({ type: 'setGame', gameId: GAME_CHOICES[(index + d + GAME_CHOICES.length) % GAME_CHOICES.length]!.id });
+      const choices = gameChoicesFor(room.noOwnTexts);
+      const index = Math.max(0, choices.findIndex((g) => g.id === lobby.gameId));
+      const step = (d: number) => send({ type: 'setGame', gameId: choices[(index + d + choices.length) % choices.length]!.id });
       rows.push([
         { label: '◀', press: () => step(-1) },
         { label: lobby.gameId ? gameName(lobby.gameId) : 'Spiel wählen', press: () => step(lobby.gameId ? 1 : 0), active: true },
@@ -366,7 +367,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     <group position={[position[0], position[1] + lift, position[2]]} rotation={rotation}>
       <Sign lines={lines} position={[0, 0, 0]} width={WIDTH} height={height} background={WOOD_DARK} overlay />
       {/* QR-Code zum Beitreten für Handy-Spieler im selben Raum (#394) */}
-      {mode === 'main' && (room.phase === 'lobby' || !game) && <QrPlate code={room.code} position={[WIDTH / 2 + 0.13, 0, 0]} />}
+      {mode === 'main' && (room.phase === 'lobby' || !game) && <QrPlate code={room.code} invite={room.invite} position={[WIDTH / 2 + 0.13, 0, 0]} />}
       {rows.map((row, r) => {
         const gap = 0.01;
         const w = (WIDTH - HEAD_PAD - gap * (row.length - 1)) / row.length;

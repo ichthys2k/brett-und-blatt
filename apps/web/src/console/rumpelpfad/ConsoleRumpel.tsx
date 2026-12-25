@@ -17,6 +17,8 @@ import { useWorldPeople } from '../welten/worldPeople';
 import { useWorldVoice } from '../../lib/worldVoice';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { party } from '../../lib/party';
+import { rememberInviteFromText, withInvite } from '../../lib/roomInvite';
+import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { useBringParty, wantBringParty } from '../../lib/partyBring';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
@@ -167,7 +169,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     setRoomBusy(true);
     try {
       const isPublic = await askRoomPublic();
-      const nextCode = await createRoom({ isPublic, world: true, hub: 'rumpelpfad', voice: !isPublic });
+      const nextCode = await createRoom({ isPublic, world: true, hub: 'rumpelpfad', voice: !isPublic, ...(isPublic ? {} : party.roomOption()) });
       // Die Party geht mit, aber nur in einen privaten Raum.
       if (!isPublic && party.leads()) party.announce(nextCode, 'rumpelpfad');
       navigate(paths.obstacleRaceRoom(nextCode, forceFallback ? { fallback: true } : undefined));
@@ -189,13 +191,14 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
       await askAlert({ title: 'Ungültiger Tischcode', text: 'Der Code besteht aus genau vier bekannten Tisch-Bildern oder einem gültigen Rumpelpfad-Link.' });
       return;
     }
+    rememberInviteFromText(answer);
     wantBringParty(parsed);
     navigate(paths.obstacleRaceRoom(parsed, forceFallback ? { fallback: true } : undefined));
   }, [forceFallback]);
 
   const handleCopyLink = useCallback(() => {
     if (!code) return;
-    const url = pageAddress(window.location, paths.obstacleRaceRoom(code));
+    const url = pageAddress(window.location, withInvite(paths.obstacleRaceRoom(code), code));
     void navigator.clipboard?.writeText(url).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
@@ -296,8 +299,11 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     },
   ];
 
+  if (knockText(roomState?.status)) return <KnockPage title="Rumpelpfad" status={roomState?.status} onBack={handleLeaveRoom} />;
+
   return (
     <ConsoleFrame tab={null}>
+      <KnockRequests room={roomState?.room} you={roomState?.you} connection={connection} />
       <div ref={shellRef} className="rmp-shell">
 
         <div className="rmp-viewport">

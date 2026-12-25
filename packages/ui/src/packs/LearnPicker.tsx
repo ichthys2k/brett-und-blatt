@@ -18,6 +18,7 @@ import {
 } from '@brett-und-blatt/engine';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayVariant, learnTopics, topicChoiceItems, topicGroup, topicLabel, type CatalogTopic } from './learnTopics';
+import { OwnContentNote, useOwnContentLocked } from './ownContent';
 import { LIBRARY_KEY } from './PackPicker';
 
 /*
@@ -202,7 +203,12 @@ export function learnSampleNote(total: number | null, used: number): string | nu
   return `Zufällige Auswahl: ${used} von ${total}. Für eine bestimmte Auswahl einen Unterstapel wählen.`;
 }
 
-export function LearnPicker({
+/** Auswahl des Lernstoffs; an öffentlichen Tischen steht dort nur ein Hinweis. */
+export function LearnPicker(props: Parameters<typeof LearnPickerForm>[0]) {
+  return useOwnContentLocked() ? <OwnContentNote title="Lernstoff wählen" /> : <LearnPickerForm {...props} />;
+}
+
+function LearnPickerForm({
   options,
   setOption,
   kind,

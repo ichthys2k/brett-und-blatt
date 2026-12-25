@@ -23,7 +23,7 @@ function setup(opts: { isPublic?: boolean; village?: boolean } = {}) {
     room.connect(id);
     const c = {
       send: (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m)),
-      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: `Name ${id}`, avatar: '🦊' }),
+      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: `Name ${id}`, avatar: '🦊', invite: room.inviteKey ?? undefined }),
       room: () => [...(inbox.get(id) ?? [])].reverse().find((m) => m.type === 'room') as RoomMessage,
       types: () => (inbox.get(id) ?? []).map((m) => m.type),
       events: () => (inbox.get(id) ?? []).filter((m) => m.type === 'worldEvent') as Extract<ServerMessage, { type: 'worldEvent' }>[],

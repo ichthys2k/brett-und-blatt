@@ -19,7 +19,7 @@ function setup(isPublic: boolean) {
   room.makeWorld();
   for (let i = 0; i < 2; i += 1) {
     room.connect(`c${i}`);
-    room.receive(`c${i}`, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${i}-0123456789abcdef`, name: `S${i}`, avatar: '🦊' }));
+    room.receive(`c${i}`, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${i}-0123456789abcdef`, name: `S${i}`, avatar: '🦊', invite: room.inviteKey ?? undefined }));
     room.receive(`c${i}`, JSON.stringify({ type: 'world', on: true }));
   }
   const send = (payload: string, to?: string) => room.receive('c0', JSON.stringify({ type: 'worldEvent', payload, ...(to ? { to } : {}) }));

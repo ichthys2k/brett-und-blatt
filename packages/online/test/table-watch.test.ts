@@ -20,8 +20,8 @@ function setup(kind: 'table' | 'plain' | 'private') {
     const send = (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m));
     return {
       send,
-      hello: () => send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: `Name ${id}`, avatar: '🦊' }),
-      display: () => send({ type: 'display', protocol: PROTOCOL_VERSION }),
+      hello: () => send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: `Name ${id}`, avatar: '🦊', invite: room.inviteKey ?? undefined }),
+      display: () => send({ type: 'display', protocol: PROTOCOL_VERSION, invite: room.inviteKey ?? undefined }),
       errors: () => (inbox.get(id) ?? []).filter((m) => m.type === 'error') as Array<{ code: string }>,
       last: (type: string) => [...(inbox.get(id) ?? [])].reverse().find((m) => m.type === type),
     };

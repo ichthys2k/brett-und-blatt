@@ -156,7 +156,7 @@ export function tableRoomRequest(s: TournamentSnapshot, table: TableGame): Match
   if (table.status !== 'running' || table.roomCode) return null;
   const tokens = table.seats.map((id) => s.players.find((p) => p.id === id)?.token ?? '');
   if (tokens.some((token) => !token)) return null;
-  return { match: table.id, gameId: s.settings.gameId, time: s.settings.time, options: s.settings.options ?? {}, tokens, label: s.settings.name };
+  return { match: table.id, gameId: s.settings.gameId, time: s.settings.time, options: s.settings.options ?? {}, tokens, label: s.settings.name, ...(s.settings.isPublic === false ? { privateTournament: true as const } : {}) };
 }
 
 /** Frist abgelaufen: Wer je bereit war, teilt sich Platz 1, die anderen den letzten. */

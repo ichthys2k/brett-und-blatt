@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { useFriendNotes, useFriends } from '../lib/friends';
 import { inviteOf, type Invite } from '../lib/friendsCore';
 import { games } from '../lib/registry';
+import { rememberInvite } from '../lib/roomInvite';
 import { navigate, paths } from '../lib/router';
 
 /** Weggeklickte Einladungen (bis zum Neuladen). */
@@ -14,7 +15,7 @@ export function inviteText(name: string, invite: Invite): string {
   return game ? t('invite.noticeGame', { name, game }) : t('invite.notice', { name });
 }
 
-function InviteNotice({ text, code, onClose }: { text: string; code: string; onClose: () => void }) {
+function InviteNotice({ text, code, inviteKey, onClose }: { text: string; code: string; inviteKey?: string; onClose: () => void }) {
   const ctx = useInputContext();
   useEffect(() => ctx?.announce(text), [text]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -27,6 +28,7 @@ function InviteNotice({ text, code, onClose }: { text: string; code: string; onC
           variant="primary"
           onClick={() => {
             onClose();
+            rememberInvite(code, inviteKey);
             navigate(paths.room(code));
           }}
         >
@@ -57,6 +59,7 @@ export function FriendInvites() {
         key={key}
         text={inviteText(f.name, invite)}
         code={invite.code}
+        inviteKey={invite.key}
         onClose={() => {
           closed.add(key);
           setTick((n) => n + 1);

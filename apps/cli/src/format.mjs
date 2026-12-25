@@ -141,5 +141,6 @@ export const HELP = `Befehle:
   setzen <platz>      sich auf einen Platz setzen
   aufstehen           Platz verlassen
   start               (Leitung) Partie beginnen
+  herein | abweisen   (Leitung) wer anklopft: hereinlassen oder nicht
   lobby               (Leitung) nach der Partie zurück in die Lobby
   ende                Client beenden (der Platz bleibt reserviert)`;

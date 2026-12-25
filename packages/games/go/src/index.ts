@@ -87,6 +87,7 @@ export const gameModule: GameModule<GoState, GoMove> = {
       id: 'sgf',
       label: 'SGF-Partie',
       hidden: true,
+      privateOnly: true,
       pattern: '[\\s\\S]*',
       maxLength: SGF_MAX_LENGTH,
       choices: [{ value: '', label: 'keine' }],

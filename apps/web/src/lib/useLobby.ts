@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { parseCatalogOption } from '../components/LobbyParts';
 import { announceAvatar } from './avatar-sounds';
 import type { RoomConnection, RoomState } from './online';
+import { withInvite } from './roomInvite';
 import { paths } from './router';
 import { useLoadedGame } from './useLoadedGame';
 
@@ -35,10 +36,10 @@ export function useLobby(room: RoomMessage, state: RoomState, connection: RoomCo
       if (!room.displays) announceAvatar(member.avatar);
     }
   }, [room.members, room.displays]);
-  const link = `${window.location.origin}${window.location.pathname}${paths.room(room.code)}`;
-  const displayLink = `${window.location.origin}${window.location.pathname}${paths.display(room.code)}`;
+  const link = `${window.location.origin}${window.location.pathname}${withInvite(paths.room(room.code), room.code, room.invite ?? null)}`;
+  const displayLink = `${window.location.origin}${window.location.pathname}${withInvite(paths.display(room.code), room.code, room.invite ?? null)}`;
   /** Beamer-Fenster der Raumleitung (#1399): dasselbe Gerät, darum mit Leitungsrechten in der Party-Lobby. */
-  const partyLink = `${displayLink}?leitung=1`;
+  const partyLink = `${displayLink}${displayLink.includes('?') ? '&' : '?'}leitung=1`;
   const memberName = (id: string | null) => room.members.find((m) => m.id === id);
   const send = connection.send.bind(connection);
   const mySeat = lobby.seats.findIndex((seat) => seat.kind === 'human' && seat.memberId === state.you);
