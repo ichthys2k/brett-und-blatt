@@ -49,7 +49,8 @@ import {
 import { GuestsLayer } from './GuestsLayer';
 import { getFigureModel } from '@brett-und-blatt/tisch3d/catalog';
 import { FigureModel } from '@brett-und-blatt/tisch3d/figures';
-import { MathText, QuestionBody, askConfirm, type SoundName } from '@brett-und-blatt/ui';
+import { classLevelName } from '@brett-und-blatt/engine/raetsel/levels';
+import { ClassLevelChooser, MathText, RiddleVoice, QuestionBody, askConfirm, useRiddleStock, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   MeshHostTransport,
@@ -1607,6 +1608,10 @@ export function Brezel3dWorldView({
   const [learnItems, setLearnItems] = useState<LearnItem[]>([]);
   const [taskAttempt, setTaskAttempt] = useState(0);
   const [taskOpen, setTaskOpen] = useState(false);
+  // Ohne eigenen Lernstoff fragt die erste Dorfaufgabe nach der Klassenstufe.
+  const stock = useRiddleStock(learnItems);
+  const [changingLevel, setChangingLevel] = useState(false);
+  const askLevel = stock.needsLevel || (stock.byClass && changingLevel);
   /** Dorfaufgaben tippen statt wählen (#2216). */
   const [typedTasks, setTypedTasks] = useState(false);
   // Sammelbuch (G5 #1970): Bauwerke, die stehen oder einmal gebaut wurden.
@@ -1818,13 +1823,13 @@ export function Brezel3dWorldView({
   }, [code, isHost, commitDoc, showNotice]);
 
   const currentTask = useMemo(
-    () => (taskOpen ? buildTaskQuestion(learnItems, taskAttempt, typedTasks) : null),
-    [taskOpen, learnItems, taskAttempt, typedTasks],
+    () => (taskOpen ? buildTaskQuestion(stock.items, taskAttempt, typedTasks) : null),
+    [taskOpen, stock.items, taskAttempt, typedTasks],
   );
 
   const handleAnswerTask = useCallback(
     (idx: number) => {
-      if (!currentTask) return;
+      if (!currentTask || askLevel || stock.loading) return;
       if (idx === currentTask.correctIndex) {
         onSound?.('paar');
         const nextDoc = grantVillageStars(docRef.current, 6);
@@ -1838,7 +1843,7 @@ export function Brezel3dWorldView({
         setTaskAttempt((a) => a + 1);
       }
     },
-    [currentTask, commitDoc, onSound, showNotice],
+    [askLevel, currentTask, commitDoc, onSound, showNotice, stock.loading],
   );
 
   const handleTypedTask = useCallback(
@@ -2090,6 +2095,7 @@ export function Brezel3dWorldView({
                 onSelect: () => {
                   setTaskAttempt((n) => n + 1);
                   setTaskFeedback(null);
+                  setChangingLevel(false);
                   setTaskOpen(true);
                 },
                 attrs: { 'data-action': 'earn-stars' },
@@ -2254,31 +2260,45 @@ export function Brezel3dWorldView({
               <div className="b3d-modal-head">
                 <h2 className="b3d-modal-title">Dorfaufgabe (+6 Sterne)</h2>
               </div>
-              <div className="b3d-modal-question">
-                <QuestionBody
-                  question={currentTask.question}
-                  image={currentTask.image}
-                  compact
-                  enlarge={false}
-                  typed={typedTasks && !currentTask.choose ? { questionKey: `${currentTask.id}:${taskAttempt}`, tool: currentTask.tool, form: currentTask.form, hint: currentTask.hint, onSubmit: handleTypedTask } : null}
-                />
-              </div>
-              <div className="b3d-task-grid" style={typedTasks && !currentTask.choose ? { display: 'none' } : undefined}>
-                {currentTask.options.map((opt, idx) => (
-                  <button
-                    key={`${currentTask.id}-${idx}`}
-                    type="button"
-                    className="bub-game-button b3d-task-opt"
-                    aria-label={`Antwort ${idx + 1}: ${mathToPlain(opt)}`}
-                    onClick={() => handleAnswerTask(idx)}
-                  >
-                    <span>
-                      <strong>{idx + 1}.</strong> <MathText text={opt} />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {taskFeedback && <p className="b3d-task-hinweis">{taskFeedback}</p>}
+              {askLevel ? (
+                <ClassLevelChooser onPick={() => setChangingLevel(false)} />
+              ) : stock.loading ? (
+                <p className="b3d-modal-question" role="status">Rätsel werden geladen …</p>
+              ) : (
+                <>
+                <div className="b3d-modal-question">
+                  <QuestionBody
+                    question={currentTask.question}
+                    image={currentTask.image}
+                    compact
+                    enlarge={false}
+                    typed={typedTasks && !currentTask.choose ? { questionKey: `${currentTask.id}:${taskAttempt}`, tool: currentTask.tool, form: currentTask.form, hint: currentTask.hint, onSubmit: handleTypedTask } : null}
+                  />
+                </div>
+                <div className="b3d-task-grid" style={typedTasks && !currentTask.choose ? { display: 'none' } : undefined}>
+                  {currentTask.options.map((opt, idx) => (
+                    <button
+                      key={`${currentTask.id}-${idx}`}
+                      type="button"
+                      className="bub-game-button b3d-task-opt"
+                      aria-label={`Antwort ${idx + 1}: ${mathToPlain(opt)}`}
+                      onClick={() => handleAnswerTask(idx)}
+                    >
+                      <span>
+                        <strong>{idx + 1}.</strong> <MathText text={opt} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {taskFeedback && <p className="b3d-task-hinweis">{taskFeedback}</p>}
+                  <RiddleVoice question={currentTask.question} options={currentTask.options} auto={stock.byClass && stock.level === 0} />
+                  {stock.byClass && stock.level !== null && (
+                    <button type="button" className="bub-game-button" data-class-change onClick={() => setChangingLevel(true)}>
+                      {classLevelName(stock.level)} · ändern
+                    </button>
+                  )}
+                </>
+              )}
               <div className="b3d-group" style={{ justifyContent: 'flex-end' }}>
                 <button
                   type="button"
