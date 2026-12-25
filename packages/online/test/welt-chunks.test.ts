@@ -122,7 +122,7 @@ describe('Chunk-Nachrichten', () => {
   });
 });
 
-function setup(extra: Partial<RoomDeps> = {}) {
+function setup(extra: Partial<RoomDeps> = {}, isPublic = true) {
   let time = 1_000_000;
   const inbox = new Map<string, ServerMessage[]>();
   const deps: RoomDeps = {
@@ -134,14 +134,14 @@ function setup(extra: Partial<RoomDeps> = {}) {
     close: () => undefined,
     ...extra,
   };
-  const room = new Room('🦊🍎🚀🎈', deps, true);
+  const room = new Room('🦊🍎🚀🎈', deps, isPublic);
   room.makeWorld();
   let n = 0;
   const client = (name: string, on = true) => {
     const id = `c${n++}`;
     room.connect(id);
     const send = (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m));
-    send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${name}-0123456789abcdef`, name, avatar: '🦊' });
+    send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${name}-0123456789abcdef`, name, avatar: '🦊', invite: room.inviteKey ?? undefined });
     if (on) send({ type: 'world', on: true });
     const me = () => room.snapshot().members.find((m: { name: string }) => m.name === name)!.id as string;
     const events = () => (inbox.get(id) ?? []).filter((m) => m.type === 'worldEvent') as { type: 'worldEvent'; from: string; payload: string }[];
@@ -298,7 +298,7 @@ describe('Welt-Raum: Migration und eigener Speicher', () => {
   });
 
   it('ein Neustart der Welt löscht die gespeicherten Abbilder', () => {
-    const env = setup({ worldChunksApart: true });
+    const env = setup({ worldChunksApart: true }, false);
     const anna = env.client('anna');
     anna.wire({ type: 'delta', by: anna.me(), delta: [0, 1, 0, 1, 3] });
     expect(env.room.takeWorldChunkWrites().get(`${WORLD_CHUNK_STORAGE_PREFIX}0,1,0`)).toBe(JSON.stringify([1, -1, 1, 3]));
@@ -308,7 +308,7 @@ describe('Welt-Raum: Migration und eigener Speicher', () => {
   });
 
   it('hält die Generator-Version aus dem Zurücksetzen (3.F, #1847) und gibt sie Nachzüglern weiter', () => {
-    const env = setup();
+    const env = setup({}, false);
     const anna = env.client('anna');
     anna.wire({ type: 'reset', by: anna.me(), seed: 'land', gen: 2, v: 3 });
     expect(env.room.snapshot().worldState).toMatchObject({ seed: 'land', gen: 2 });

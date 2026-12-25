@@ -10,7 +10,7 @@ Freunde finden sich wieder, ohne Raumcodes austauschen zu müssen: Wer ist gerad
 
 - **Verschlüsselt:** Der Server sieht nur undurchsichtige Fächer und Datensalat, nie Namen, Freundschaften oder Aufenthaltsorte. Passt zum Versprechen des Spielerpasses („Der Server sieht nichts“).
 - **Sichtbarkeit anfangs aus:** Freunde sehen nur Name und Bild, bis man „Freunde sehen, wo ich bin“ selbst einschaltet.
-- **Nachkommen in private Räume nur mit Anfrage an die Raumleitung** (Anklopfen). Öffentliche Räume und die Taverne gehen direkt.
+- **Nachkommen in private Räume nur mit Anfrage an die Raumleitung** (Anklopfen). Seit 25.12.2026 entscheidet der Server, wer anklopfen muss; eine Einladung führt direkt hinein (`docs/protokoll.md`). Öffentliche Räume und die Taverne gehen direkt.
 - Keine öffentliche Personensuche (Kinder spielen mit).
 
 ## Ablauf

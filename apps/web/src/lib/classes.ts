@@ -118,7 +118,7 @@ export function rememberClass(entry: { code: string; name: string }): void {
 export async function openClassRoom(classCode: string): Promise<{ room: string; warning?: string } | { error: string }> {
   let room: string;
   try {
-    room = await createRoom({ isPublic: false, classTable: true });
+    room = await createRoom({ isPublic: false, classTable: true, classCode });
   } catch {
     return { error: 'Der Tisch ließ sich nicht öffnen. Bitte später noch einmal versuchen.' };
   }
@@ -134,7 +134,7 @@ export async function openClassRoom(classCode: string): Promise<{ room: string; 
 export async function openClassVillage(classCode: string): Promise<{ room: string } | { error: string }> {
   let room: string;
   try {
-    room = await createRoom({ isPublic: false, world: true, klassendorf: true });
+    room = await createRoom({ isPublic: false, world: true, klassendorf: true, classCode });
   } catch {
     return { error: 'Das Klassendorf ließ sich nicht öffnen. Bitte später noch einmal versuchen.' };
   }

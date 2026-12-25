@@ -20,7 +20,7 @@ function setup(opts: { world: boolean; voiceFeature?: boolean; isPublic?: boolea
   const ids = ['a', 'b', 'c'];
   for (const id of ids) {
     room.connect(id);
-    room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+    room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined }));
     room.receive(id, JSON.stringify({ type: 'world', on: true }));
   }
   const send = (id: string, m: object) => room.receive(id, JSON.stringify(m));

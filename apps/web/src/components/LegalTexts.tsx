@@ -108,7 +108,8 @@ export function PushPrivacy() {
         Zwei Verbindungen zwischen Schwarzem Brett und Party sind freiwillig: Nach einem Treffer fragt das Brett, ob die Gruppe als Party zusammenbleiben will. Dafür legt
         der Server eine leere Party an und schickt ihren Code nur an die Beteiligten; wer nicht beitritt, hat keine Party und es wird nichts weiter gespeichert, die leere
         Party wird nach kurzer Zeit gelöscht. Hängt die Leitung einer Party sie als Zettel „Party sucht Mitglieder“ an, ist deren Code für alle sichtbar, solange der
-        Zettel hängt (30 Minuten); die Party geht dabei in den Ruhemodus, Fremde sprechen also erst, wenn die Leitung ihn aufhebt. Der Ton läuft nie über den Server.
+        Zettel hängt (30 Minuten); die Party bleibt danach dauerhaft ohne Sprache. Dasselbe gilt für
+        Partys, die das Brett nach einem Treffer anlegt. Bei allen anderen Partys läuft der Ton nie über den Server.
       </p>
       <p>Dafür speichert der Spieleserver beim jeweiligen Turnier oder Raum (Rechenzentren in der EU):</p>
       <ul>
@@ -429,10 +430,11 @@ export function PrivacyText() {
         gesagt wurde, wird weder gespeichert noch weitergegeben. In öffentlichen Räumen gibt es keinen Sprachchat. Rechtsgrundlage ist Art. 6
         Abs. 1 lit. a DSGVO (deine Einwilligung durch das Einschalten des Mikrofons), die du jederzeit durch Aussteigen widerrufen kannst.
       </p>
-      {/* Sprache in Welt-Räumen (#1873, Schalter `weltsprache`) – Entwurf zur Freigabe durch Cornelius; der Schalter ist in Produktion aus. */}
+      {/* Sprache in Welt-Räumen (#1873): in der Klassenstadt seit 25.12.2026 an (Schalter `klassenstadt-sprache`), in den übrigen privaten Welt-Räumen (`weltsprache`) weiter aus. */}
       <p>
-        <strong>Sprache in 3D-Welten (nur nach Freigabe):</strong> In privaten Welt-Räumen (Klötzchenland, Rumpelpfad u. a., nur mit Raumcode) kann die
-        Raumleitung Sprache erlauben, sobald diese Funktion freigeschaltet ist; bis dahin gibt es sie nicht. Du hörst dann nur Figuren in deiner Nähe (etwa 8
+        <strong>Sprache in 3D-Welten:</strong> In der Klassenstadt (dem festen Raum einer Klasse, nur für ihre Mitglieder) gibt es Sprache. In den übrigen
+        privaten Welt-Räumen (Klötzchenland, Rumpelpfad u. a., nur mit Raumcode) kann die Raumleitung Sprache erst erlauben, sobald diese Funktion
+        freigeschaltet ist; bis dahin gibt es sie dort nicht. Du hörst nur Figuren in deiner Nähe (etwa 8
         Blöcke, höchstens 8 Stimmen), und das Mikrofon sendet nur, solange du die Sprechtaste gedrückt hältst. Über dem Kopf der Sprechenden erscheint ein
         Lautsprecher-Zeichen. Die Stimme läuft direkt zwischen den Geräten, wird nirgends aufgezeichnet oder gespeichert und der Spieleserver speichert nichts
         davon. In der Personenkarte kannst du jede Person für dich stumm schalten oder melden (gemeldete Personen sind stumm). In öffentlichen Welten (auch in der
