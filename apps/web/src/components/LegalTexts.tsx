@@ -73,6 +73,11 @@ export function ImprintText() {
         Ein Teil der Quizfragen im Kompendium stammt aus der{' '}
         <ExternalLink href="https://opentdb.com">Open Trivia Database (opentdb.com)</ExternalLink>, Lizenz CC BY-SA 4.0, übersetzt und bearbeitet.
       </p>
+      <p>
+        Der Umriss des Stausees Glems in der 3D-Welt ist aus Kartendaten von{' '}
+        <ExternalLink href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</ExternalLink> abgeleitet, Lizenz Open Database License
+        (ODbL).
+      </p>
       <h2>Hinweise und Fehler</h2>
       <p>Fehler und Ideen kannst du als „Issue“ auf GitHub melden oder per E-Mail schicken (Adresse siehe Impressum).</p>
       <p>
