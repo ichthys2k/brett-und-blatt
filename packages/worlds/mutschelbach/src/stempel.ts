@@ -8,6 +8,7 @@ import type { CollectionData } from '@brett-und-blatt/hud/light';
 import { standHoehe } from './bruecke';
 import { platzFrei } from './greifen';
 import { LAGEN, toWelt, type LandId } from './lage';
+import { stempelBild } from './stempelBilder';
 import type { Welt } from './welt';
 
 type Punkt = readonly [number, number];
@@ -86,7 +87,7 @@ export function stempelBuch(gesammelt: ReadonlySet<string>): CollectionData {
           id: l.id,
           name: l.name,
           found: gesammelt.has(l.id),
-          icon: gesammelt.has(l.id) ? { kind: 'item' as const, name: 'stern' } : null,
+          icon: gesammelt.has(l.id) ? { kind: 'image' as const, src: stempelBild(l.id, l.farbe) ?? '', color: l.farbe } : null,
           text: gesammelt.has(l.id) ? 'Gestempelt' : l.hinweis,
         })),
       },
