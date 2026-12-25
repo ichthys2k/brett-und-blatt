@@ -70,6 +70,8 @@ export interface WorldPhysicsOptions {
   selfId?: string;
   /** Gleiter immer erlaubt (Fähigkeit statt Gleitzone, #1823): mit gehaltener Sprungtaste fallend gleiten. */
   glider?: boolean;
+  /** Gleitschirm: Wer beim Fallen die Sprungtaste hält und hoch genug ist, öffnet ihn (siehe `paragliderMinHeight`). */
+  paraglider?: boolean;
   /** Doppelsprung als Fähigkeit (#1831, Standard aus): ein zweiter Sprung in der Luft je Luftphase. */
   doubleJump?: boolean;
 }
@@ -188,10 +190,12 @@ export class WorldPhysicsSimulation {
   private elapsedSec = 0;
   private disposed = false;
   private readonly glider: boolean;
+  private readonly paraglider: boolean;
   private readonly doubleJump: boolean;
 
   private constructor(options: WorldPhysicsOptions) {
     this.glider = !!options.glider;
+    this.paraglider = !!options.paraglider;
     this.doubleJump = !!options.doubleJump;
     this.config = { ...characterConfigFor(options.profile), ...options.character };
     this.centerOffsetY = this.config.halfHeight + this.config.radius;
@@ -207,11 +211,12 @@ export class WorldPhysicsSimulation {
     this.sections = options.sections ?? null;
     this.streamSections(spawn[0], spawn[2], true);
 
-    // Bewegte Plattformen (kinematisch).
+    // Bewegte Plattformen: feste Körper, die jeder Schritt versetzt. Auf einem kinematischen Körper löst der Charakter-Kontroller
+    // die Gehbewegung fast zu null auf – mitfahren ging, auf der Plattform laufen nicht.
     for (const p of options.platforms ?? []) {
       const startPos = sampleMovingPlatform(p, 0);
       const body = this.world.createRigidBody(
-        RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(startPos[0], startPos[1], startPos[2]),
+        RAPIER.RigidBodyDesc.fixed().setTranslation(startPos[0], startPos[1], startPos[2]),
       );
       const col = this.world.createCollider(
         RAPIER.ColliderDesc.cuboid(Math.max(1e-4, p.size[0] / 2), Math.max(1e-4, p.size[1] / 2), Math.max(1e-4, p.size[2] / 2)),
@@ -390,6 +395,7 @@ export class WorldPhysicsSimulation {
       ladder: this.ladder,
       water: this.water,
       glide: this.glide || this.glider,
+      paraglider: this.paraglider && input.jumpHeld && !this.state.grounded ? this.heightAboveGround() : null,
       fly: this.fly,
       doubleJump: this.doubleJump,
       lowCeiling: this.lowCeiling,
@@ -728,6 +734,21 @@ export class WorldPhysicsSimulation {
     );
     if (up) return null;
     return { normal: [wall.normal[0], 0, wall.normal[2]], top, dist };
+  }
+
+  /** Höhe der Füße über dem nächsten festen Körper darunter; über der Öffnungshöhe wird nicht weiter gesucht. */
+  private heightAboveGround(): number {
+    const at = this.charBody.translation();
+    const reach = this.config.paragliderMinHeight;
+    const hit = this.world.castRay(
+      new RAPIER.Ray({ x: at.x, y: at.y - this.centerOffsetY, z: at.z }, { x: 0, y: -1, z: 0 }),
+      reach,
+      true,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+      undefined,
+      this.charCollider,
+    );
+    return hit ? hit.timeOfImpact : Infinity;
   }
 
   teleport(pos: Vec3): void {

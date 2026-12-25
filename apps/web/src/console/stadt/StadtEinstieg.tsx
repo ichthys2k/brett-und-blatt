@@ -1,4 +1,4 @@
-import { KnsButton } from '@brett-und-blatt/ui';
+import { KnsButton, KnsGrid, KnsTile } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { enterKlassenstadt, klassenFuerStadt } from '../../lib/klassenstadt';
 import { navigate, paths } from '../../lib/router';
@@ -12,7 +12,7 @@ import { LOBBY_WORLD_ID } from '../../lib/worlds';
  */
 /**
  * Klassenstadt: Wer zu einer Klasse gehört, sieht unter dem Einstieg „Zu deiner Klassenstadt“ (immer derselbe Ort, nur für
- * Mitglieder). Mehrere Klassen: ein Knopf je Klasse. Die öffentliche Stadt bleibt daneben wählbar.
+ * Mitglieder). Mehrere Klassen: eine Karte je Klasse, nebeneinander. Die öffentliche Stadt bleibt daneben wählbar.
  */
 export function KlassenstadtKnoepfe({ idPrefix, onError }: { idPrefix: string; onError?: (text: string) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -27,14 +27,30 @@ export function KlassenstadtKnoepfe({ idPrefix, onError }: { idPrefix: string; o
         onError?.(error instanceof Error ? error.message : 'Die Klassenstadt ließ sich nicht öffnen.');
       });
   };
+  if (classes.length === 1) {
+    const only = classes[0];
+    return (
+      <KnsButton data-kns-id={`${idPrefix}:klassenstadt:${only.code}`} disabled={busy !== null} onClick={() => go(only.code)}>
+        Zu deiner Klassenstadt
+      </KnsButton>
+    );
+  }
   return (
-    <>
+    <KnsGrid className="kns-stadt-karten" label="Deine Klassenstädte">
       {classes.map((c) => (
-        <KnsButton key={c.code} data-kns-id={`${idPrefix}:klassenstadt:${c.code}`} disabled={busy !== null} onClick={() => go(c.code)}>
-          {classes.length > 1 ? `Zu deiner Klassenstadt: ${c.name}` : 'Zu deiner Klassenstadt'}
-        </KnsButton>
+        <li key={c.code}>
+          <KnsTile
+            art="🏫"
+            title={c.name}
+            meta="Klassenstadt"
+            aria-label={`Zu deiner Klassenstadt: ${c.name}`}
+            data-kns-id={`${idPrefix}:klassenstadt:${c.code}`}
+            {...{ disabled: busy !== null }}
+            onActivate={() => go(c.code)}
+          />
+        </li>
       ))}
-    </>
+    </KnsGrid>
   );
 }
 

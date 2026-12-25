@@ -11,7 +11,8 @@ export function sameValue(a: unknown, b: unknown): boolean {
 function sortKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortKeys);
   if (value !== null && typeof value === 'object') {
-    const sorted: Record<string, unknown> = {};
+    // Ohne Prototyp: Auch ein eigener Schlüssel „__proto__“ bleibt ein gewöhnlicher Eintrag und geht in den Vergleich ein.
+    const sorted = Object.create(null) as Record<string, unknown>;
     for (const key of Object.keys(value).sort()) {
       const entry = (value as Record<string, unknown>)[key];
       if (entry !== undefined) sorted[key] = sortKeys(entry);

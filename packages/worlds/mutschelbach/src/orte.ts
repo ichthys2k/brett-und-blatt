@@ -1,4 +1,5 @@
 import { tischSlot, tischSpielAm, type TischRubrik } from '@brett-und-blatt/world-dorf/tische';
+import { baueRathausSaal, BIBLIOTHEK_PORTAL, RATHAUS_FLAECHE } from './rathaus';
 import { Bau, platte, satteldach, turm } from './bau';
 import { baueFahnenmasten } from './fahnen';
 import { fachwerkhaus } from './haus';
@@ -6,8 +7,6 @@ import { PORTAL_DEKO, SCHNEEMAENNER } from './portalDeko';
 import { CELL } from './spec';
 import type { Sperre } from './stadt';
 
-/** Standort des Wegweisers am Brunnen (die Schilder stehen in `schilder.ts`). */
-export const WEGWEISER = { x: 7.2, z: 6.2 } as const;
 
 /*
  * Orte der Stadt (Lobby-Umbau, #2161): zwölf Spieltische in der Brettgasse, Portale im Abenteuerviertel, im Forschungslabor
@@ -143,7 +142,6 @@ export const LABORWEG_FLAECHE: Sperre = { x0: -39.6, z0: 3.6, x1: -27.6, z1: 15.
 export const PORTALPLATZ_FLAECHE: Sperre = { x0: 15.6, z0: 15.6, x1: 51.6, z1: 51.6 };
 export const LABOR_FLAECHE: Sperre = { x0: -51.6, z0: 15.6, x1: -15.6, z1: 51.6 };
 export const BIBLIOTHEK_FLAECHE: Sperre = { x0: -15.6, z0: 27.6, x1: -3.6, z1: 39.6 };
-const RATHAUS_FLAECHE: Sperre = { x0: -24.4, z0: -8, x1: -10, z1: 8 };
 const LADENZEILE_FLAECHE: Sperre = { x0: 27.6, z0: -15.6, x1: 51.6, z1: -3.6 };
 
 export const ORTE: readonly Ort[] = [
@@ -165,8 +163,8 @@ export const ORTE: readonly Ort[] = [
   ...LABOR.map((p) =>
     ort({ id: `portal-${p.ziel}`, name: p.name, art: 'portal', ziel: p.ziel, gruppe: 'experiment', stil: p.stil, flaeche: [3.4, 3.4], x: p.x, z: LABOR_Z, drehung: 180 }),
   ),
-  // Die Bibliothek steht als Lerntor im Gelehrtenviertel östlich des Labors, an der Straße.
-  ort({ id: 'portal-bibliothek', name: 'Bibliothek', art: 'portal', ziel: 'bibliothek', gruppe: 'lernen', stil: 'buch', flaeche: [3.4, 4], x: -12, z: 33.6, drehung: 90 }),
+  // Die Bibliothek steht als Lerntor hinten im Saal des Rathauses.
+  ort({ id: 'portal-bibliothek', name: 'Bibliothek', art: 'portal', ziel: 'bibliothek', gruppe: 'lernen', stil: 'buch', flaeche: [3.4, 4], x: BIBLIOTHEK_PORTAL.x, z: BIBLIOTHEK_PORTAL.z, drehung: 90 }),
   ort({ id: 'ort-rathaus', name: 'Rathaus', art: 'ort', ort: 'rathaus', x: -11.4, z: 0, drehung: 90, abstand: 2.4 }),
   ort({ id: 'ort-turniertafel', name: 'Turniertafel', art: 'ort', ort: 'turniertafel', x: 5.2, z: -5.2, drehung: 270 }),
   ort({ id: 'ort-brett', name: 'Schwarzes Brett', art: 'ort', ort: 'brett', x: -5.2, z: -5.2, drehung: 90 }),
@@ -487,6 +485,8 @@ function baueLabor(b: Bau): void {
     b.from = o.id;
     bogen(b, o.x, o.z, true, 3.8, 1.4);
   }
+  // Lesegarten: der frühere Platz der Bibliothek. Die Teile bleiben, wie sie sind (auf der Baustelle umgesetzte Stücke
+  // hängen an ihren Kennungen).
   b.from = 'portal-bibliothek';
   bogen(b, -12, 33.6, false, 4.2, 1.6);
   b.put(TOWN, 'stall-bench', [-9.6, 0, 37.4], 0, CELL * 0.8);
@@ -506,16 +506,15 @@ function baueLabor(b: Bau): void {
 }
 
 function baueMarktOrte(b: Bau): void {
-  // Rathaus: das größte Haus am Markt, steinerner Saalbau mit hohem Dach, Uhrturm vor der Mitte, Türen links und rechts.
+  // Rathaus: das größte Haus am Markt, begehbarer Saalbau mit hohem Dach, Uhrturm vor der Mitte, offene Türen links und rechts.
   b.from = 'rathaus';
   const r = RATHAUS_FLAECHE;
   const hr = 9.6;
-  b.put(TOWN, 'wall-block', [(r.x0 + r.x1 - 2) / 2, 0, 0], 0, [r.x1 - r.x0 - 2.4, hr, 14.4], true);
+  baueRathausSaal(b, hr, r.x1 - 2.4);
   satteldach(b, TOWN, 'roof-high', r.x0 - 0.4 - 2.2, -7.4, r.x1 - 2.4 - 0.1, 7.4, hr, 4.2);
   const top = turm(b, -14, 0, CELL * 1.9, 3);
   b.put(CASTLE, 'flag', [-14, top, 0], 0, CELL * 1.3);
   for (const m of [-4.8, 4.8]) {
-    platte(b, 'wall-doorway-round', 'o', r.x1 - 2.4, m, 2.4, 0, 3);
     platte(b, 'wall-window-shutters', 'o', r.x1 - 2.4, m, 2.4, 3.6, 3);
     platte(b, 'wall-window-shutters', 'o', r.x1 - 2.4, m, 2.4, 6.9, 3);
   }
@@ -525,6 +524,9 @@ function baueMarktOrte(b: Bau): void {
   }
   for (const m of [-6.2, 6.2]) platte(b, 'wall-window-shutters', 'o', r.x1 - 2.4, m, 2.4, 6.9, 3);
   for (const s of [-1, 1]) b.put(TOWN, 'banner-red', [r.x1 - 2.1, 0, s * 8.4], 0, CELL);
+  // Rahmen um das Lernportal.
+  b.from = 'rathaus-bibliothek';
+  bogen(b, BIBLIOTHEK_PORTAL.x, BIBLIOTHEK_PORTAL.z, false, 4.2, 0.8);
 
   // Turniertafel: große Anschlagtafel auf zwei hohen Pfosten mit kleinem Dach.
   b.from = 'turniertafel';
@@ -537,11 +539,6 @@ function baueMarktOrte(b: Bau): void {
   b.from = 'schwarzes-brett';
   for (const s of [-1, 1]) b.put(TOWN, 'pillar-wood', [-5.2, 0, -5.2 + s * 1.2], 0, [CELL * 0.8, CELL * 1.5, CELL * 0.8], true);
   b.put(TOWN, 'wall-wood-block', [-5.2, 1.0, -5.2], 0, [0.3, 1.5, 2.6]);
-
-  // Wegweiser am Brunnen: hoher Pfosten, die vier Arme (Schilder) zeichnet die Bühne.
-  b.from = 'wegweiser';
-  b.put(TOWN, 'pillar-wood', [WEGWEISER.x, 0, WEGWEISER.z], 0, [CELL * 0.7, 4.6, CELL * 0.7], true);
-  b.put('platformer-kit', 'coin-gold', [WEGWEISER.x, 4.6, WEGWEISER.z], 0, 1.3);
 }
 
 function baueKirchviertel(b: Bau): void {

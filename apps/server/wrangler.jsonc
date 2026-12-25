@@ -68,6 +68,9 @@
     { "tag": "v19", "new_sqlite_classes": ["WorldVault"] },
     { "tag": "v20", "new_sqlite_classes": ["BuildSite"] }
   ],
+  // Dauerhafte Protokolle des Workers (Fehler und eigene Meldungen, `console.*`), damit Serverfehler nicht unbemerkt bleiben.
+  // Ohne Aufruf-Protokolle: Adressen und Kopfzeilen einzelner Anfragen werden nicht mitgeschrieben. Siehe docs/betreiber.md.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).
     // Die lokalen Adressen (Vite 5173/4173, VR-App 5175/4175) setzt nur der lokale Server: `dev` in package.json.
@@ -75,10 +78,12 @@
     "ALLOWED_ORIGINS": "https://spiele.lipponer.de,https://vr.spiele.lipponer.de,https://brett-und-blatt-vr.pages.dev,chrome-extension://cbnfjkinggiijogddkkhieelmklbkegk",
     // Räume liegen in der EU. Der lokale Testserver kann das nicht und überschreibt es mit "none".
     "ROOM_JURISDICTION": "eu",
+    // Mitgelieferter Lernstoff für öffentliche Tische: Der Server liest ihn von der Web-App (apps/server/src/lernpakete.ts). Lokal der Dev-Server.
+    "INHALTE_URL": "https://spiele.lipponer.de/inhalte/",
     // Freigabepflichtige Schulfunktionen (#1359, Liste in packages/online/src/features.ts): nur freigegebene Schalter an (derzeit
-    // briefkasten-pass, Freigabe 14.12.2026, #1715; stillarbeit-mikrofon, Freigabe 19.12.2026, #1771; mitleitung, Freigabe 22.12.2026, #743), alles Übrige aus, bis die Datenschutz-Freigabe da ist. Einschalten nur hier (Namen durch Komma, z. B. "auswertung,fotos", oder "alle")
+    // briefkasten-pass, Freigabe 14.12.2026, #1715; stillarbeit-mikrofon, Freigabe 19.12.2026, #1771; mitleitung, Freigabe 22.12.2026, #743; klassenstadt-sprache, Freigabe 25.12.2026; freunde-mitteilung, Freigabe 25.12.2026, #2383), alles Übrige aus, bis die Datenschutz-Freigabe da ist. Einschalten nur hier (Namen durch Komma, z. B. "auswertung,fotos", oder "alle")
     // und per Deploy – Variablen aus dem Dashboard überschreibt jeder Deploy. Der lokale Server (`dev`) setzt "alle".
-    "FREIGABEN": "briefkasten-pass,stillarbeit-mikrofon,welten-speichern,stillarbeit-klassentiere,mitleitung,stadtbau"
+    "FREIGABEN": "briefkasten-pass,stillarbeit-mikrofon,welten-speichern,stillarbeit-klassentiere,mitleitung,stadtbau,klassenstadt-sprache,freunde-mitteilung"
     // Web Push (#242): VAPID_PUBLIC_KEY und VAPID_SUBJECT setzt die CI aus den GitHub-Variablen gleichen Namens, der private
     // Schlüssel VAPID_PRIVATE_KEY ist ein Wrangler-Secret. Fehlt einer, ignoriert der Server Abos. Siehe docs/spiele/web-push.md.
   }

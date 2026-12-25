@@ -58,16 +58,21 @@ export function isSelfCallMove(move: unknown): boolean {
 }
 
 /**
- * Züge, die nur ein Bot schicken darf: `quizBot` (Quiz-Hülle, Turmbau, Enten-Rallye) lässt die Regeln würfeln, ob der Bot
- * die Antwort weiß. Schickte ein Mensch ihn, träfe er ohne Wissen mit 50–90 % (SPL-2-2, PKG-1); `submit` lehnt sie ab.
+ * Züge, die nur ein Bot schicken darf: `quizBot` (Quiz-Hülle, Turmbau, Enten-Rallye), `learnBot` (Drachenspiel) und `chargeBot`
+ * (Auflade-Baustein) lassen die Regeln würfeln, ob der Bot die Antwort weiß; `botClaim` (Wer hat …?) meldet einen Bot für alle Karten
+ * seines Platzes; `botWait` ist sein Wartezug. Von Menschen nimmt `submit` sie nicht an (SPL-2-2, PKG-1).
  * `quizTimeout` und `quizSkip` (Quiz-Hülle, #2216) kommen nur von der Spielleitung bei Zeitablauf, sonst ließe sich die Frage überspringen.
+ * Ein neuer Zug dieser Art gehört hierher (`test/session.test.ts` prüft die Zugtypen der Spiele mit „Bot“ im Namen gegen die Liste).
  */
-export const BOT_ONLY_MOVE_TYPES: readonly string[] = ['quizBot', 'quizTimeout', 'quizSkip', 'botWait'];
+export const BOT_ONLY_MOVE_TYPES: readonly string[] = ['quizBot', 'quizTimeout', 'quizSkip', 'botWait', 'learnBot', 'chargeBot', 'botClaim'];
 
 /** Ist das ein Zug, den nur ein Bot schicken darf (`BOT_ONLY_MOVE_TYPES`)? */
 export function isBotOnlyMove(move: unknown): boolean {
-  const type = (move as { type?: unknown } | null)?.type;
-  return typeof type === 'string' && BOT_ONLY_MOVE_TYPES.includes(type);
+  const { type, move: inner } = (move ?? {}) as { type?: unknown; move?: unknown };
+  const botOnly = (t: unknown): boolean => typeof t === 'string' && BOT_ONLY_MOVE_TYPES.includes(t);
+  // Die Quiz-Hülle packt Züge in `{ type: 'play', move }`: Ein Bot-Zug des Grundspiels bleibt auch verpackt einer.
+  if (type === 'play' && inner !== null && typeof inner === 'object') return botOnly((inner as { type?: unknown }).type);
+  return botOnly(type);
 }
 
 /**

@@ -85,6 +85,17 @@ describe('Galgenmännchen – Regeln & Bot', () => {
     expect(JSON.stringify(gameModule.playerView(state, 'spectator'))).not.toContain(first.word);
     expect(first.events.map((e) => gameModule.eventView!(e, 1)).some((e) => JSON.stringify(e).includes(first.word))).toBe(false);
     expect(first.events.map((e) => gameModule.eventView!(e, 0)).some((e) => JSON.stringify(e).includes(first.word))).toBe(true);
+    // Die geratenen Buchstaben stehen nur im Ereignis für den Ratenden selbst.
+    const guesses = first.events.filter((e) => e.type === 'hit' || e.type === 'miss');
+    expect(guesses.length).toBeGreaterThan(0);
+    for (const viewer of [1, 'spectator'] as const) {
+      for (const e of guesses.map((g) => gameModule.eventView!(g, viewer))) {
+        expect(e).not.toHaveProperty('letter');
+        expect(e).not.toHaveProperty('occurrences');
+        expect(e?.seat).toBe(0);
+      }
+    }
+    expect(guesses.every((g) => typeof gameModule.eventView!(g, 0)?.letter === 'string')).toBe(true);
     // Hat Platz 1 Wort 1 selbst gelöst, sieht er es auch beim anderen; Wort 2 noch nicht.
     solveRound(1);
     expect(gameModule.playerView(state, 1).boards[0]!.lastWord?.displayWord).toBe(first.word);

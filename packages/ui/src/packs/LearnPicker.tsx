@@ -2,6 +2,7 @@ import {
   collectionFromStored,
   deriveItems,
   encodeLearnOption,
+  encodeLearnRef,
   learnItemsOf,
   learnOptionSummary,
   LEARN_KIND_LABELS,
@@ -15,27 +16,24 @@ import {
   type LearnItem,
   type LearnKind,
   type LearnMappings,
+  type LearnSource,
 } from '@brett-und-blatt/engine';
+import { CLASS_LEVELS, classLevelName, type ClassLevel } from '@brett-und-blatt/engine/raetsel/levels';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { loadClassRiddles, setClassLevel, useClassLevel } from '../classLevel';
 import { displayVariant, learnTopics, topicChoiceItems, topicGroup, topicLabel, type CatalogTopic } from './learnTopics';
+import { OfficialOnlyNote, useOwnContentLocked } from './ownContent';
 import { LIBRARY_KEY } from './PackPicker';
 
 /*
  * Auswahl eigenen Lernstoffs in Einrichtung und Lobby (Lernen-Hub #793): ein Stapel aus der eigenen Sammlung, aus einem importierten
  * Anki-Paket oder aus den offiziellen Paketen. Die Lernschicht leitet ihn in die Lernart des Spiels ab (z. B. Paare → Auswahlfragen
  * mit Falschantworten aus dem Stapel), gemischt kommt er als Wert der verborgenen Option `lern` in die Partie. Online geht der Wert an
- * den Server; zurück kommt nur die Kurzform (Name und Anzahl), die hier angezeigt wird.
+ * den Server; zurück kommt nur die Kurzform (Name und Anzahl), die hier angezeigt wird. An öffentlichen Tischen stehen nur die
+ * offiziellen Themen zur Wahl, und es geht nur ein Verweis an den Server (`encodeLearnRef`), der den Stoff selbst einsetzt.
  */
 
-/** Eine Sammlung, aus der Stapel gewählt werden können. */
-export interface LearnSource {
-  key: string;
-  /** Überschrift der Gruppe in der Auswahl, z. B. „Anki-Paket: Vokabeln“. */
-  group: string;
-  col: AnkiCollection;
-  /** Gehört die Sammlung zum eigenen Karteikasten? Dann zählt die Partie für den Lernstand (Kennungen `n-…`). */
-  own?: boolean;
-}
+export type { LearnSource };
 
 let extraSources: (() => Promise<LearnSource[]>) | null = null;
 
@@ -69,6 +67,11 @@ export function setPendingLearnChoice(key: string | null): void {
   } catch {
     // ohne Speicher muss man den Stapel in der Einrichtung selbst wählen
   }
+}
+
+/** Ist vom Hub oder von der Klasse Stoff vorgemerkt? Dann greifen die Rätsel nach Klassenstufe nicht. */
+function takesPending(): boolean {
+  return takePendingLearnChoice() !== null;
 }
 
 function takePendingLearnChoice(): string | null {
@@ -202,7 +205,18 @@ export function learnSampleNote(total: number | null, used: number): string | nu
   return `Zufällige Auswahl: ${used} von ${total}. Für eine bestimmte Auswahl einen Unterstapel wählen.`;
 }
 
-export function LearnPicker({
+/** So lange zeigt die Auswahl höchstens „wird geladen“, wenn der Server das Thema einsetzt. */
+const SERVER_WAIT_MS = 15_000;
+
+/** Auswahl des Lernstoffs; an öffentlichen Tischen nur aus den mitgelieferten Themen. */
+export function LearnPicker(props: Omit<Parameters<typeof LearnPickerForm>[0], 'officialOnly'>) {
+  const officialOnly = useOwnContentLocked();
+  // Beim Wechsel zwischen öffentlich und privat neu aufbauen: andere Quellen, anderer Weg.
+  return <LearnPickerForm key={officialOnly ? 'offiziell' : 'alle'} {...props} officialOnly={officialOnly} />;
+}
+
+function LearnPickerForm({
+  officialOnly,
   options,
   setOption,
   kind,
@@ -211,9 +225,12 @@ export function LearnPicker({
   emojis = false,
   optionId = LEARN_OPTION_ID,
   arrange,
+  classRiddles = 'offer',
 }: {
   /** Ordnet die gemischten Einträge vor dem Kürzen auf die Länge der Option (z. B. volle Kategorien nach vorn). */
   arrange?: (items: LearnItem[]) => LearnItem[];
+  /** Nur mitgelieferte Themen; der Server setzt den Stoff ein. */
+  officialOnly: boolean;
   /** Unter welcher Option der Stoff in die Partie geht (Quiz-Hülle um Spiele mit eigenem `lern`). */
   optionId?: string;
   options: Record<string, string>;
@@ -226,12 +243,17 @@ export function LearnPicker({
    */
   images?: ImageDisplay['images'];
   emojis?: boolean;
+  /**
+   * Rätsel nach Klassenstufe (nur Auswahlfragen): `offer` bietet sie an, `auto` wählt sie ohne eigenen Stoff gleich für die auf dem
+   * Gerät gemerkte Stufe, `off` lässt sie weg (Spiele mit festem Thema).
+   */
+  classRiddles?: 'offer' | 'auto' | 'off';
 }) {
   const kinds: readonly LearnKind[] = typeof kind === 'string' ? [kind] : kind;
   const kindsKey = kinds.join(',');
-  const [sources, setSources] = useState<LearnSource[]>(() => ownSource());
+  const [sources, setSources] = useState<LearnSource[]>(() => (officialOnly ? [] : ownSource()));
   useEffect(() => {
-    if (!extraSources) return;
+    if (!extraSources || officialOnly) return;
     let cancelled = false;
     extraSources().then(
       (list) => !cancelled && setSources((prev) => [...prev.filter((s) => s.own), ...list]),
@@ -240,7 +262,7 @@ export function LearnPicker({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [officialOnly]);
   const [official, setOfficial] = useState<CatalogTopic[]>([]);
   const [officialState, setOfficialState] = useState<'loading' | 'ready' | 'failed'>(() => (catalog ? 'loading' : 'ready'));
   const [round, setRound] = useState(0);
@@ -280,6 +302,14 @@ export function LearnPicker({
   const choose = (choice: Choice) => {
     const mine = ++request.current;
     setFailedTopic(null);
+    if (officialOnly) {
+      // Die Anzahl der Einträge kennt das Verzeichnis; gemischt und gekürzt wird auf dem Server.
+      setChosenTotal({ name: choice.name, total: choice.count });
+      // Dasselbe Thema noch einmal wird nur neu gemischt; daran ändert sich in der Anzeige nichts.
+      setLoadingTopic(summary && choice.name.startsWith(summary.name) ? null : choice.name);
+      setOption(optionId, encodeLearnRef({ topic: choice.key, kind: choice.kind, display: { images, emojis } }));
+      return;
+    }
     if (!choice.packs || !catalog) {
       setLoadingTopic(null);
       use(choice, choice.items);
@@ -301,7 +331,39 @@ export function LearnPicker({
       },
     );
   };
+  // Der Server hat das Thema eingesetzt (oder abgelehnt, dann steht seine Meldung in der Lobby).
+  const current = options[optionId];
+  useEffect(() => {
+    if (officialOnly) setLoadingTopic(null);
+  }, [officialOnly, current]);
+  useEffect(() => {
+    if (!officialOnly || !loadingTopic) return;
+    const timer = window.setTimeout(() => setLoadingTopic(null), SERVER_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [officialOnly, loadingTopic]);
   const sampleNote = summary ? learnSampleNote(chosenTotal && chosenTotal.name.startsWith(summary.name) ? chosenTotal.total : null, summary.count) : null;
+  const gradeable = classRiddles !== 'off' && kinds.includes('choice');
+  const level = useClassLevel();
+  /** „Nicht verwenden“ gilt, solange diese Einrichtung offen ist. */
+  const declined = useRef(false);
+  const pickLevel = (next: ClassLevel) => {
+    const mine = ++request.current;
+    declined.current = false;
+    setClassLevel(next);
+    setFailedTopic(null);
+    setLoadingTopic(null);
+    void loadClassRiddles(next).then((items) => {
+      if (mine !== request.current) return;
+      const name = `Rätsel ${classLevelName(next)}`;
+      const fitted = fitToDisplay(items, { images, emojis });
+      use({ key: `raetsel:${next}`, group: '', label: name, name, items: fitted, kind: 'choice', count: fitted.length }, fitted);
+    });
+  };
+  useEffect(() => {
+    if (!gradeable || classRiddles !== 'auto' || declined.current || level === null || options[optionId] || takesPending()) return;
+    pickLevel(level);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gradeable, classRiddles, level, options[optionId]]);
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
   useEffect(() => {
     const pending = takePendingLearnChoice();
@@ -316,13 +378,19 @@ export function LearnPicker({
   }, [choices, officialState]);
   return (
     <fieldset className="space-y-2 rounded-xl border border-line p-3">
-      <legend className="px-1 text-sm">Eigener Lernstoff</legend>
+      <legend className="px-1 text-sm">{officialOnly ? 'Lernstoff' : 'Eigener Lernstoff'}</legend>
+      {officialOnly && <OfficialOnlyNote />}
       {summary && (
         <p className="flex items-center justify-between gap-2 text-sm">
           <span>
             Es spielt: <strong>{summary.name}</strong> ({summary.count} {summary.count === 1 ? LEARN_KIND_LABELS[summary.kind].one : LEARN_KIND_LABELS[summary.kind].many})
           </span>
-          <button type="button" className="text-muted underline" onClick={() => setOption(optionId, '')}>
+          <button type="button" className="text-muted underline" onClick={() => {
+              declined.current = true;
+              request.current += 1;
+              setOption(optionId, '');
+            }}
+          >
             Nicht verwenden
           </button>
         </p>
@@ -346,10 +414,28 @@ export function LearnPicker({
           </button>
         </p>
       )}
+      {gradeable && (
+        <select
+          className="min-h-11 w-full rounded-xl border border-line bg-surface px-3"
+          aria-label="Rätsel nach Klassenstufe wählen"
+          data-class-select
+          value=""
+          onChange={(event) => {
+            if (event.target.value !== '') pickLevel(Number(event.target.value) as ClassLevel);
+          }}
+        >
+          <option value="">{level === null ? 'In welcher Klasse bist du?' : `Rätsel für eine andere Stufe (gemerkt: ${classLevelName(level)}) …`}</option>
+          {CLASS_LEVELS.map((value) => (
+            <option key={value} value={value}>
+              Rätsel {classLevelName(value)}
+            </option>
+          ))}
+        </select>
+      )}
       {choices.length > 0 ? (
         <select
           className="min-h-11 w-full rounded-xl border border-line bg-surface px-3"
-          aria-label="Thema mit eigenem Lernstoff wählen"
+          aria-label={officialOnly ? 'Mitgeliefertes Thema wählen' : 'Thema mit eigenem Lernstoff wählen'}
           value=""
           onChange={(event) => {
             const choice = choices.find((c) => c.key === event.target.value);

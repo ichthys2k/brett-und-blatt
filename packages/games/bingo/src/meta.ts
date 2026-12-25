@@ -11,7 +11,7 @@ export const meta: GameInfo = {
   // Die Karten sind offen; geheim ist nur die Ziehreihenfolge, und die kennt auch am selben Gerät niemand.
   hiddenInformation: true,
   privateViews: false,
-  ruleVersion: 1,
+  ruleVersion: 2,
   howToPlay: [
     'Platz 1 ist die Spielleitung und zieht mit „Nächste Zahl“ einen Eintrag nach dem anderen.',
     'Steht die gezogene Zahl auf deiner Karte, tippst du sie an. Das Mittelfeld ⭐ ist frei.',

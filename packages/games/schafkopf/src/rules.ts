@@ -97,6 +97,11 @@ export interface SchafkopfState {
   deckStyle: DeckStyle;
   sheet: 'long' | 'short';
   allowExtras: boolean;
+  /**
+   * Regelstand der Partie (verborgene Option `regelstand`): ab 7 wird in der Stoß-Runde auch der Partner gefragt und die
+   * Gegenpartei ist mit 30 Augen schneiderfrei. Fehlt in Partien, die vorher begonnen wurden.
+   */
+  ruleSet?: number;
   doublingEnabled: boolean;
   ifAllPass: 'redeal' | 'ramsch';
 
@@ -204,6 +209,7 @@ export function setup(
     deckStyle,
     sheet,
     allowExtras,
+    ...(options.regelstand !== '6' ? { ruleSet: 7 } : {}),
     doublingEnabled,
     ifAllPass,
 
@@ -260,7 +266,7 @@ export function currentPlayers(state: SchafkopfState): Actor[] {
     // Erst stößt die Gegenpartei, danach darf der Spieler zurückstoßen (Retour).
     if (state.retour) return state.declarerSeat !== null ? [state.declarerSeat] : [];
     const done = state.doublingDone ?? [];
-    return doublingEligible(state).filter((s) => !done.includes(s));
+    return doublingAsked(state).filter((s) => !done.includes(s));
   }
 
   if (state.phase === 'play') {
@@ -274,9 +280,14 @@ export function currentPlayers(state: SchafkopfState): Actor[] {
   return [];
 }
 
-/** Wer in der Stoß-Runde entscheidet: die Gegenpartei (nicht der Spieler, nicht der Partner). */
-function doublingEligible(state: SchafkopfState): number[] {
-  return state.activeSeats.filter((s) => s !== state.declarerSeat && s !== state.partnerSeat);
+/**
+ * Wer in der Stoß-Runde gefragt wird: alle außer dem Spieler. Stoßen darf nur die Gegenpartei; der verdeckte
+ * Partner wird trotzdem gefragt und kann nur ablehnen, damit die Reihenfolge nichts über ihn verrät.
+ */
+function doublingAsked(state: SchafkopfState): number[] {
+  // Vorher begonnene Partien (ohne `ruleSet`) fragen wie bisher nur die Gegenpartei, damit ihre Zugliste aufgeht.
+  if (!state.ruleSet) return state.activeSeats.filter((s) => s !== state.declarerSeat && s !== state.partnerSeat);
+  return state.activeSeats.filter((s) => s !== state.declarerSeat);
 }
 
 /** Rufbare Säue (C, S, D): keine eigene Sau und mindestens eine Farbkarte (kein Ober/Unter) der Farbe. */
@@ -357,6 +368,7 @@ export function legalMoves(state: SchafkopfState, actor: Actor): SchafkopfMove[]
 
   if (state.phase === 'doubling') {
     if (!currentPlayers(state).includes(player)) return [];
+    if (!state.retour && player === state.partnerSeat) return [{ type: 'skipDoubling' }];
     return [{ type: 'double' }, { type: 'skipDoubling' }];
   }
 
@@ -384,6 +396,13 @@ export function legalMoves(state: SchafkopfState, actor: Actor): SchafkopfMove[]
           // Die Rufsau darf nicht in eine andere Farbe geschmiert werden!
           return false;
         }
+      }
+
+      // Eigenes Anspiel der Ruffarbe: Solange sie noch nicht gespielt wurde, muss die Rufsau selbst fallen –
+      // außer beim Davonlaufen (genug Karten der Farbe), dann darf eine kleine Karte der Farbe voraus. Erst ab Regelstand 7.
+      if (state.ruleSet && trick.length === 0 && !state.calledSuitPlayed && c !== calledSau && myHand.includes(calledSau) && contract.effectiveSuit(c) === state.contract.calledSuit) {
+        const cardsOfCalledSuit = myHand.filter((card) => contract.effectiveSuit(card) === state.contract?.calledSuit);
+        return cardsOfCalledSuit.length >= (state.sheet === 'short' ? 3 : 4);
       }
 
       // Rufsau-Pflicht bei Anspiel der Ruffarbe:
@@ -533,7 +552,7 @@ function applySchafkopfMove(state: SchafkopfState, move: SchafkopfMove, player: 
         phase: 'play',
       };
     }
-    if (move.type === 'double') {
+    if (move.type === 'double' && player !== state.partnerSeat) {
       // Gestoßen: die Spielpartei darf zurückstoßen
       return {
         ...state,
@@ -544,7 +563,7 @@ function applySchafkopfMove(state: SchafkopfState, move: SchafkopfMove, player: 
       };
     }
     const done = [...(state.doublingDone ?? []), player];
-    if (doublingEligible(state).every((s) => done.includes(s))) {
+    if (doublingAsked(state).every((s) => done.includes(s))) {
       return { ...state, doublingDone: done, phase: 'play' };
     }
     return { ...state, doublingDone: done };
@@ -718,7 +737,7 @@ function finishGame(state: SchafkopfState): SchafkopfState {
     // beim Tout zählen nur die Laufenden (und das Ganze doppelt).
     laufende = bettel ? 0 : countLaufende(state);
     const partyTricks = state.completedTricks.filter((t) => t.winner === declarer || (partner !== null && t.winner === partner)).length;
-    schneider = !bettel && !tout && (won ? state.opponentEyes <= 30 : state.declarerEyes <= 30);
+    schneider = !bettel && !tout && (won ? (state.ruleSet ? state.opponentEyes < 30 : state.opponentEyes <= 30) : state.declarerEyes <= 30);
     schwarz = !bettel && !tout && (won ? partyTricks === state.completedTricks.length : partyTricks === 0);
     const bonus = 10 * (laufende + Number(schneider) + Number(schwarz));
     gamePoints = (baseVal + bonus) * (tout ? 2 : 1) * state.multiplier;
@@ -838,11 +857,16 @@ export function playerView(state: SchafkopfState, seat: SeatId | 'spectator'): S
     initialHands[s] = s === player || state.phase === 'roundOver' ? [...(state.initialHands[s] || [])] : [];
   }
 
+  // Die Augen der Parteien würden zeigen, wem ein Stich gutgeschrieben wird: im Sauspiel erst, wenn der Partner bekannt ist.
+  const eyesOpen = partnerVisible || state.contract?.gameType !== 'sauspiel';
+
   return {
     ...state,
     hands: maskedHands,
     initialHands,
     partnerSeat: partnerVisible ? state.partnerSeat : null,
+    declarerEyes: eyesOpen ? state.declarerEyes : 0,
+    opponentEyes: eyesOpen ? state.opponentEyes : 0,
     dealRng: [0, 0, 0, 0],
   };
 }
@@ -880,9 +904,22 @@ export function sampleHidden(view: SchafkopfState, seat: SeatId, rng: Rng): Scha
 
   placeCalledSau(view, seat, sampledHands, voids, contract, rng);
 
+  // Verborgene Augen (Sauspiel mit unbekanntem Partner) aus den Stichen nachrechnen: Partner ist, wer die Rufsau hält.
+  let eyes: Partial<Pick<SchafkopfState, 'declarerEyes' | 'opponentEyes'>> = {};
+  const calledSuit = view.contract?.gameType === 'sauspiel' ? view.contract.calledSuit : undefined;
+  if (calledSuit && view.phase === 'play' && !view.partnerRevealed && view.partnerSeat === null) {
+    const partner = [0, 1, 2, 3].find((s) => sampledHands[s]!.includes(cardId(calledSuit, 1)));
+    const own = (winner: number) => winner === view.declarerSeat || winner === partner;
+    eyes = {
+      declarerEyes: view.completedTricks.reduce((sum, t) => sum + (own(t.winner) ? t.points : 0), 0),
+      opponentEyes: view.completedTricks.reduce((sum, t) => sum + (own(t.winner) ? 0 : t.points), 0),
+    };
+  }
+
   return {
     ...view,
     hands: sampledHands,
+    ...eyes,
   };
 }
 

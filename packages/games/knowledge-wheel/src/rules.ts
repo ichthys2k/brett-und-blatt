@@ -197,6 +197,8 @@ export const options: OptionSpec[] = [
   // Antwort tippen (#1129): Antworten bleiben bis zur Auflösung verborgen.
   {
     id: 'antworten',
+    // Getippte Antworten sehen auch die anderen: nur an privaten Tischen.
+    privateOnly: true,
     label: 'Antworten',
     description: 'Tippen: Die Antwort wird eingegeben statt aus vier Möglichkeiten gewählt; gleichwertige Schreibweisen zählen (0,75 = 3/4).',
     default: 'waehlen',

@@ -56,8 +56,6 @@ export interface WorldInputManagerOptions {
   crouchKeys?: readonly string[];
   /** Fußleiste aktiv (Strategie-UI): W A S D und Q E gehören dem Tastenraster, bewegt wird nur mit den Pfeiltasten. */
   gridKeys?: boolean;
-  /** Tasten, die die Welt anders belegt und die hier nicht drehen (z. B. `KeyE` = Beutel im Klötzchenland, #2211). */
-  ignoreKeys?: readonly string[];
 }
 
 interface KeyboardEventLike {
@@ -89,6 +87,7 @@ export interface PointerElementLike extends EventTargetLike {
     pointerLockElement?: unknown;
     defaultView?: EventTargetLike | null;
   } | null;
+  contains?(node: Node | null): boolean;
   setPointerCapture?(pointerId: number): void;
   releasePointerCapture?(pointerId: number): void;
 }
@@ -189,7 +188,6 @@ export class WorldInputManager {
       ...(options.padContext !== undefined ? { padContext: options.padContext } : {}),
       ...(options.hechtKeys !== undefined ? { hechtKeys: options.hechtKeys } : {}),
       ...(options.crouchKeys !== undefined ? { crouchKeys: options.crouchKeys } : {}),
-      ...(options.ignoreKeys !== undefined ? { ignoreKeys: options.ignoreKeys } : {}),
     };
   }
 
@@ -205,7 +203,7 @@ export class WorldInputManager {
 
     const onKeyDown = (ev: unknown) => {
       const e = ev as KeyboardEventLike;
-      if (this.suspended || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey || this.options.ignoreKeys?.includes(e.code)) return;
+      if (this.suspended || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       this.keys.add(e.code);
       if (!e.repeat) {
         if (e.code === 'Space') this.keyQueued.jump = true;
@@ -225,6 +223,12 @@ export class WorldInputManager {
       this.keys.clear();
       this.pointerState.draggingRight = false;
       this.pointerState.downButton = -1;
+    };
+
+    // Die Maus fängt immer die Zeichenfläche; viele Welten hängen die Eingaben aber an die Bühne darum herum.
+    const mausGefangen = (): boolean => {
+      const lock = element.ownerDocument?.pointerLockElement;
+      return Boolean(lock && (lock === element || element.contains?.(lock as Node)));
     };
 
     const onPointerDown = (ev: unknown) => {
@@ -252,7 +256,7 @@ export class WorldInputManager {
         this.zoom(this.pinch.move(e.pointerId, e.clientX, e.clientY));
         return;
       }
-      const locked = Boolean(element.ownerDocument && element.ownerDocument.pointerLockElement === element);
+      const locked = mausGefangen();
       if (!this.pointerState.draggingRight && !locked) {
         if (this.pointerState.downButton >= 0) {
           this.pointerState.dragDistance = Math.max(
@@ -273,10 +277,13 @@ export class WorldInputManager {
     const onPointerUp = (ev: unknown) => {
       const e = ev as PointerEventLike;
       if (e.pointerType === 'touch') this.pinch.up(e.pointerId);
-      const wasDragged = this.pointerState.dragDistance > 6;
-      if (e.button === 0 && !wasDragged) {
+      // Gefangen ist Bewegen Umsehen, kein Ziehen: Ein Klick zählt auch mitten im Schwenk.
+      const wasDragged = !mausGefangen() && this.pointerState.dragDistance > 6;
+      // Ohne gesehenes Drücken kein Klick (der Klick, der die Maus fängt, wird davor abgefangen).
+      const gedrueckt = this.pointerState.downButton === e.button;
+      if (e.button === 0 && gedrueckt && !wasDragged) {
         this.pointerState.primaryQueued = true;
-      } else if (e.button === 2 && !wasDragged) {
+      } else if (e.button === 2 && gedrueckt && !wasDragged) {
         this.pointerState.secondaryQueued = true;
       }
       if (e.button === 2) {
@@ -460,7 +467,8 @@ export class WorldInputManager {
     const grid = this.options.gridKeys === true;
     const kbMoveX = (!grid && k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (!grid && k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
     const kbMoveZ = (!grid && k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (!grid && k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    const kbTurnYaw = grid ? 0 : (k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0);
+    // Umsehen ohne Maus mit Komma und Punkt wie im Welt-Editor; Q und E bleiben frei für Beutel und Handlungen.
+    const kbTurnYaw = grid ? 0 : (k.has('Comma') ? 1 : 0) - (k.has('Period') ? 1 : 0);
 
     let pad = this.suspended
       ? EMPTY_GAMEPAD_READING

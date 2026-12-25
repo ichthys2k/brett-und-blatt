@@ -1,5 +1,5 @@
 import { reportRankedRoom } from '../lib/tafelRankServer';
-import { askConfirm, KnsBanner, KnsButton, KnsEmpty, KnsPage, KnsSeatRow } from '@brett-und-blatt/ui';
+import { askConfirm, KnsButton, KnsEmpty, KnsPage, KnsSeatRow } from '@brett-und-blatt/ui';
 import { TOURNAMENT_CODE_PATTERN, parseRoomCode, roomCapabilities, type Capability, type OnlineSession, type RoomMessage } from '@brett-und-blatt/online';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '../components/controls';
@@ -14,6 +14,7 @@ import { GAME_SERVER, useRoomConnection, type RoomConnection } from '../lib/onli
 import { saveOwnProfile } from '../lib/playerPass';
 import { findGame, games, type LoadedGame } from '../lib/registry';
 import { setOwnPresence } from '../lib/friends';
+import { withInvite } from '../lib/roomInvite';
 import { navigate, paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { GameTable } from './Play';
@@ -23,8 +24,10 @@ import { ConsoleProfileForm } from '../console/ConsoleProfileForm';
 import { ConsoleLoading } from '../console/ConsoleState';
 import { TakeBackBar } from '../components/TakeBackBar';
 import { Avatar } from '../components/Avatar';
+import { KnockRequests } from '../components/KnockParts';
 import { VoiceMenu } from '../components/VoiceMenu';
 import { useVoice } from '../lib/voice';
+import { partyVoiceCovers, silentPartyRoom, usePartyState } from '../lib/party';
 import { worldReturnOr } from '../console/ConsoleFrame';
 import { forgetRoom, rememberRoom } from '../lib/myRooms';
 import { takePendingRoomSetup } from '../lib/pendingRoomGame';
@@ -60,6 +63,14 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
   const [state, connection] = useRoomConnection(code ?? '', code ? profile : null, false, knock);
   // Sprachchat (#352): vor allen frühen Rückgaben, wie es React für Hooks verlangt.
   const { voice, voiceState } = useVoice(connection, state);
+  // Läuft schon der Party-Sprachchat für alle hier, gibt es keinen zweiten im Raum.
+  const partyState = usePartyState();
+  const partyTalk = partyVoiceCovers(partyState, state?.room);
+  // Eine dauerhaft stille Party (Schwarzes Brett) bekommt auch am gemeinsamen Tisch keinen Sprachknopf.
+  const partySilent = silentPartyRoom(partyState, code, state?.room?.party);
+  useEffect(() => {
+    if ((partyTalk || partySilent) && voiceState.joined) voice?.leave();
+  }, [partyTalk, partySilent, voiceState.joined, voice]);
   // Konsolen-Oberfläche (#623): Die Lobby steht im Rahmen der Konsole, die laufende Partie nicht.
 
   // Ranglisten auf dem Server (nur mit Freigabe): nach der Partie den Raum nennen; das Ergebnis liest der Server selbst.
@@ -208,26 +219,8 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
   const encounterBox = state.encounter && encounterFrom && <EncounterRequestBox name={encounterFrom.name} kind={state.encounter.kind} onAnswer={(yes) => connection.encounter(yes ? 'yes' : 'no', state.encounter!.from, state.encounter!.kind)} />;
   const encounterPeers = room.members.filter((m) => m.id !== state.you && m.figure).map((m) => ({ id: m.id, name: m.name }));
   // Anklopfende (#1120): nur die Raumleitung lässt herein oder nicht.
-  const knockBox = isHost && room.knocks && room.knocks.length > 0 && (
-    <div className="bub-room-banner fixed inset-x-3 top-28 z-30 mx-auto flex max-w-md flex-col gap-2" role="region" aria-label={t('friends.knock')}>
-      {room.knocks.map((k) => (
-        <KnsBanner
-          key={k.id}
-          tone="info"
-          title={t('knock.request', { name: `${k.avatar} ${k.name}` })}
-          action={
-            <span className="flex gap-2">
-              <KnsButton variant="primary" onClick={() => connection.send({ type: 'answerKnock', id: k.id, ok: true })}>
-                {t('knock.admit')}
-              </KnsButton>
-              <KnsButton onClick={() => connection.send({ type: 'answerKnock', id: k.id, ok: false })}>{t('knock.deny')}</KnsButton>
-            </span>
-          }
-        />
-      ))}
-    </div>
-  );
-  const voiceMenu = (inBar: boolean) => <VoiceMenu voice={voice} state={voiceState} members={room.members} you={state.you} off={room.voiceOff === 'feature' ? 'public' : room.voiceOff} isHost={isHost} onAllow={(allowed) => connection.send({ type: 'setVoice', allowed })} onReport={(member) => connection.send({ type: 'reportVoice', member })} onRelease={(member) => connection.send({ type: 'releaseVoice', member })} inBar={inBar} />;
+  const knockBox = <KnockRequests room={room} you={state.you} connection={connection} />;
+  const voiceMenu = (inBar: boolean) => partyTalk || partySilent ? null : <VoiceMenu voice={voice} state={voiceState} members={room.members} you={state.you} off={room.voiceOff === 'feature' ? 'public' : room.voiceOff} isHost={isHost} onAllow={(allowed) => connection.send({ type: 'setVoice', allowed })} onReport={(member) => connection.send({ type: 'reportVoice', member })} onRelease={(member) => connection.send({ type: 'releaseVoice', member })} inBar={inBar} />;
   const errorBox = state.error ? (
     <p role="alert" className="bub-room-banner bub-room-danger fixed inset-x-3 top-3 z-30 mx-auto max-w-md rounded-xl bg-danger px-3 py-2 text-center text-sm text-white shadow-md">
       {state.error}
@@ -267,6 +260,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
               ? {
                   after: {
                     info: state.after,
+                    noOwnTexts: Boolean(room.noOwnTexts),
                     seatCount: room.lobby.seats.filter((seat) => seat.kind === 'bot' || seat.memberId !== null).length,
                     onVote: (choice: 'again' | 'other') => connection.send({ type: 'afterVote', choice }),
                     onPropose: (gameId: string) => connection.send({ type: 'afterPropose', gameId }),
@@ -279,7 +273,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
             memberIds: seatMembers.map((m) => m?.id ?? null),
             crests: seatMembers.map((m) => m?.crest ?? null),
             frames: seatMembers.map((m) => m?.frame ?? null),
-            invite: { code: room.code, link: `${window.location.origin}${window.location.pathname}${paths.room(room.code)}` },
+            invite: { code: room.code, link: `${window.location.origin}${window.location.pathname}${withInvite(paths.room(room.code), room.code, room.invite ?? null)}` },
             ...(loaded.info.takeBack ? { bar: <TakeBackBar session={session} /> } : {}),
             chat: (inBar: boolean) => (
               <>

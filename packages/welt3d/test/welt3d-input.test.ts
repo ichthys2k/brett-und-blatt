@@ -225,12 +225,21 @@ describe('welt3d W1: GamepadSource & WorldInputManager', () => {
     expect(resetSpy).not.toHaveBeenCalled();
   });
 
-  it('lässt Tasten ausgeschaltet, die die Welt anders belegt (E = Beutel)', () => {
+  it('dreht mit Komma und Punkt, Q und E bleiben frei', () => {
     const win = new FakeEmitter();
-    const manager = new WorldInputManager({ ignoreKeys: ['KeyE'] });
+    const manager = new WorldInputManager({});
     manager.attach(new FakeEmitter() as unknown as PointerElementLike, win);
-    win.emit('keydown', { code: 'KeyE', target: null, repeat: false });
-    expect(manager.sample(0.5).input.lookYaw).toBe(0);
+    for (const code of ['KeyQ', 'KeyE']) {
+      win.emit('keydown', { code, target: null, repeat: false });
+      expect(manager.sample(0.5).input.lookYaw).toBe(0);
+      win.emit('keyup', { code, target: null });
+    }
+    win.emit('keydown', { code: 'Comma', target: null, repeat: false });
+    const left = manager.sample(0.5).input.lookYaw;
+    expect(left).not.toBe(0);
+    win.emit('keyup', { code: 'Comma', target: null });
+    win.emit('keydown', { code: 'Period', target: null, repeat: false });
+    expect(Math.abs(manager.sample(0.5).input.lookYaw)).toBeLessThan(Math.abs(left));
   });
 
   it('verwirft riesige movementX-Sprünge beim Einrasten des Maus-Fangs', () => {
@@ -248,6 +257,43 @@ describe('welt3d W1: GamepadSource & WorldInputManager', () => {
     expect(manager.sample(1 / 60).input.lookDelta).toEqual([0, 0]);
     elEmitter.emit('pointermove', { button: 0, pointerId: 1, clientX: 0, clientY: 0, movementX: 10, movementY: 0 });
     expect(manager.sample(1 / 60).input.lookDelta[0]).not.toBe(0);
+  });
+});
+
+describe('welt3d: gefangene Maus auf der Zeichenfläche in der Bühne', () => {
+  const setup = () => {
+    const win = new FakeEmitter();
+    const stage = new FakeEmitter();
+    const canvas = {};
+    const doc = { pointerLockElement: canvas as unknown, defaultView: win };
+    const manager = new WorldInputManager({});
+    manager.attach(
+      {
+        addEventListener: stage.addEventListener.bind(stage),
+        removeEventListener: stage.removeEventListener.bind(stage),
+        ownerDocument: doc,
+        contains: (n: unknown) => n === canvas,
+      } as unknown as PointerElementLike,
+      win,
+    );
+    const ev = (button: number, movementX = 0) => ({ button, pointerId: 1, clientX: 0, clientY: 0, movementX, movementY: 0 });
+    return { manager, stage, ev };
+  };
+
+  it('dreht den Blick ohne gedrückte Taste und wirft auch beim Schwenken', () => {
+    const { manager, stage, ev } = setup();
+    stage.emit('pointermove', ev(-1, 30));
+    expect(manager.sample(1 / 60).input.lookDelta[0]).not.toBe(0);
+    stage.emit('pointerdown', ev(0));
+    stage.emit('pointermove', ev(-1, 40));
+    stage.emit('pointerup', ev(0));
+    expect(manager.sample(1 / 60).input.primaryPressed).toBe(true);
+  });
+
+  it('zählt ein Loslassen ohne gesehenes Drücken nicht als Klick', () => {
+    const { manager, stage, ev } = setup();
+    stage.emit('pointerup', ev(0));
+    expect(manager.sample(1 / 60).input.primaryPressed).toBe(false);
   });
 });
 

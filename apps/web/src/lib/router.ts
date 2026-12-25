@@ -76,6 +76,7 @@ export type Route =
   | { name: 'rescueOpen'; code: string }
   | { name: 'imprint' }
   | { name: 'privacy' }
+  | { name: 'news' }
   /** Schauseite der Konsolen-Bausteine (#636), nur für Entwicklung und Abnahme. */
   | { name: 'gallery' }
   /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
@@ -84,6 +85,7 @@ export type Route =
   /** Prüfstand der Spielfiguren (#1579), Unterreiter „Spielfiguren“ im Pass. */
   | { name: 'figures' }
   | { name: 'learnTools' }
+  | { name: 'faltwerkstatt' }
   /** Demo der 3D-Welt-Funktionen (17.12.2026), nur für die Abnahme, unverlinkt. */
   | { name: 'demo' }
   /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
@@ -104,7 +106,7 @@ export type Route =
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
-  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Vorgewählte Spielart (`?spielart=…`), heute nur im Schneegestöber. */ mode?: string }
+  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -210,10 +212,12 @@ export function parseRoute(hash: string): Route {
   }
   if (parts[0] === 'impressum') return { name: 'imprint' };
   if (parts[0] === 'datenschutz') return { name: 'privacy' };
+  if (parts[0] === 'neuigkeiten') return { name: 'news' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'kulissen') return { name: parts[1] === 'bauen' ? 'backdropBuild' : 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'werkzeuge') return { name: 'learnTools' };
+  if (parts[0] === 'faltwerkstatt') return { name: 'faltwerkstatt' };
   if (parts[0] === 'demo') return { name: 'demo' };
   if (parts[0] === 'dorf') return { name: 'dorf' };
   if (parts[0] === 'mutschelbach' && parts[1] === 'bauen') {
@@ -260,6 +264,7 @@ export function parseRoute(hash: string): Route {
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
       ...(params.allein === '1' ? { allein: true as const } : {}),
       ...(params.spielart ? { mode: params.spielart.slice(0, 40) } : {}),
+      ...(params.ziel && /^[a-z0-9-]{1,40}$/.test(params.ziel) ? { ziel: params.ziel } : {}),
     };
   }
   if (parts[0] === 'plattenjahr' && parts[1] === 'k' && trackIdFromPath(parts[2])) return { name: 'recordScanner', track: parts[2] };
@@ -366,6 +371,8 @@ export const paths = {
   schoolClass: (org: string, code: string) => `#/org/${encodeURIComponent(org)}/klasse/${encodeURIComponent(code)}`,
   imprint: '#/impressum',
   privacy: '#/datenschutz',
+  /** „Was ist neu?“ für Spielerinnen und Spieler. */
+  news: '#/neuigkeiten',
   /** Schauseite der Konsolen-Bausteine (#636). */
   gallery: '#/bausteine',
   /** Schauseite der 3D-Kulissen (#1498). */
@@ -375,6 +382,8 @@ export const paths = {
   figures: '#/figuren',
   /** Demoseite der Lernwerkzeuge. */
   learnTools: '#/werkzeuge',
+  /** Lernweg zu Würfel- und Quadernetzen. */
+  faltwerkstatt: '#/faltwerkstatt',
   demo: '#/demo',
   /** Eingang ins öffentliche Dorf (#1837). */
   dorf: '#/dorf',

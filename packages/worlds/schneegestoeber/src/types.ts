@@ -1,3 +1,4 @@
+import type { CharacterMotionState } from '@brett-und-blatt/physik3d/character';
 import type { RngState } from '@brett-und-blatt/engine';
 import type { Area, Box, MapSpec } from './map';
 import type { ItemType, Rarity } from './items';
@@ -32,6 +33,16 @@ export interface ThrowInput {
 /** Eingabe einer Figur für genau einen Schritt. `move`, `pack` und `thaw` gelten, solange sie geschickt werden. */
 export interface FigureInput {
   move?: Vec2;
+  /** Rennen, solange gehalten. */
+  sprint?: boolean;
+  /** Ducken, solange gehalten. */
+  duck?: boolean;
+  /** Zähler der Sprünge: Jeder neue Wert ist ein Tastendruck (bleibt stehen, damit auch eine verlorene Nachricht ihn nicht verschluckt). */
+  hop?: number;
+  /** Zähler der Hechtsprünge, wie `hop`; beim Hängen und auf der Leiter lässt er los. */
+  dive?: number;
+  /** Sprungtaste noch gehalten: Wer früh loslässt, springt flacher. */
+  jumpHeld?: boolean;
   look?: number;
   throw?: ThrowInput;
   catch?: boolean;
@@ -59,6 +70,28 @@ export interface Slot {
   count: number;
 }
 
+/** Laufender Schwung einer Figur (Bewegungskern wie in den 3D-Welten); fehlt, solange sie ruhig steht. */
+export interface Motion {
+  vx: number;
+  vy: number;
+  vz: number;
+  air?: boolean;
+  /** Restzeit in ms, in der ein Sprung trotz verlassener Kante noch zählt bzw. ein zu früher gemerkt bleibt. */
+  coyote?: number;
+  buffer?: number;
+  /** Sprung schon abgekürzt (Taste losgelassen). */
+  cut?: boolean;
+  /** Kante, Leiter, Hecht, Rolle und Bauchrutschen; fehlt, solange nichts davon läuft. */
+  k?: Kletter;
+}
+
+/** Teilzustände des Bewegungskerns, die von Schritt zu Schritt gelten. */
+export type Kletter = Pick<CharacterMotionState, 'dive' | 'ledge' | 'ladder' | 'crouch' | 'wall' | 'glide'> & { slide?: boolean };
+
+/** Sichtbare Haltung, die die übrigen Geräte sehen müssen; die Reihenfolge ist Teil des Netzformats. */
+export const POSES = ['hang', 'mantle', 'ladder', 'dive', 'roll', 'slide', 'chute'] as const;
+export type Pose = (typeof POSES)[number];
+
 export interface Figure {
   id: number;
   /** Kennung des Menschen oder leer (Bot). */
@@ -69,6 +102,13 @@ export interface Figure {
   y: number;
   z: number;
   yaw: number;
+  motion?: Motion;
+  duck?: boolean;
+  pose?: Pose;
+  /** Zuletzt verbrauchter Hechtzähler (`FigureInput.dive`). */
+  dived?: number;
+  /** Zuletzt verbrauchter Sprungzähler (`FigureInput.hop`). */
+  hop?: number;
   warmth: number;
   /** Treffer, die die Kleidung noch abfängt. */
   clothing: number;

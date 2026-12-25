@@ -132,18 +132,21 @@ export {
   playlistTracks,
   variantPlaylist,
   lobbyTracks,
+  placeTracks,
   LOBBY_PLAYLIST,
   inPlaylist,
   type MusicPrefs,
   type MusicTrack,
   type Playlist,
 } from './audio/music';
+export * from './audio/ambience';
 export { DIE_ROLL_MS, Die3D, useRollCounter, type Die3DProps } from './dice/Die3D';
 export { WordInput, type WordInputProps } from './words/WordInput';
 export { ScorePop, useEventCounter, useLatestEvent, type ScorePopProps } from './effects/ScorePop';
 export { PlayerCrest, CREST_ORNAMENT_MIN_SIZE, type PlayerCrestProps } from './crest/PlayerCrest';
 export { PackPicker, LIBRARY_KEY, LEARN_KEY, setImportedPairsSource, importedDeckName, type ImportedPairs } from './packs/PackPicker';
 export { TypedAnswer } from './packs/TypedAnswer';
+export { OwnContentLockContext, useOwnContentLocked } from './packs/ownContent';
 export * from './answerTools';
 export { classifyLearnItem, filterLevel, learnTopics, LEARN_LEVELS, levelsOf, NO_SUBJECT, topicChoiceItems, topicGroup, topicLabel, topicSources, type LearnLevel, type LearnTopic, type TopicInfo, type TopicPart } from './packs/learnTopics';
 export { LearnPicker, setLearnSources, setLearnCatalog, type LearnCatalog, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, pendingChoice, learnSampleNote, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
@@ -241,3 +244,4 @@ export { nextIdleClip, useFigureIdle, type FigureIdleOptions, type FigureIdleSta
 export { useFigureWalk, walkPlan, type FigureWalkOptions, type FigureWalkState, type WalkPlan, type WalkPoint } from './figure/useFigureWalk';
 export { figureSvg, FIGURE_VIEWS, type FigureView, type FigureSvgOptions } from './figure/figureSvg';
 export { buildTopicCatalog, displayVariant, type CatalogTopic, type DisplayVariant } from './packs/learnTopics';
+export { ClassLevelChooser, RiddleVoice, loadClassRiddles, setClassLevel, useClassLevel, useRiddleStock, type RiddleStock } from './classLevel';

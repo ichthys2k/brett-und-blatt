@@ -57,6 +57,16 @@ describe('Wortgitter – Regeln', () => {
     }
   });
 
+  it('nimmt nur ganze Koordinaten im Brett und bekannte Buchstaben an', () => {
+    const board = boardWith(word('HAUS', CENTER, 6));
+    const extra = [0.14, 0.28, 0.42].map((d) => ({ row: CENTER, col: 10 + d, letter: 'E' as Letter }));
+    expect(checkPlay(board, [{ row: CENTER, col: 10, letter: 'E' }, ...extra]).ok).toBe(false);
+    expect(checkPlay(board, [{ row: CENTER, col: 10.5, letter: 'E' }]).ok).toBe(false);
+    expect(checkPlay(board, [{ row: '7', col: 10, letter: 'E' } as unknown as PlacedTile]).ok).toBe(false);
+    expect(checkPlay(board, [{ row: CENTER, col: 10, letter: 'constructor' } as unknown as PlacedTile]).ok).toBe(false);
+    expect(checkPlay(board, [null as unknown as PlacedTile]).ok).toBe(false);
+  });
+
   it('wer alle sieben Steine legt, bekommt 50 Punkte dazu', () => {
     const check = checkPlay(boardWith([]), word('REISEND', CENTER, 4));
     if (check.ok) {

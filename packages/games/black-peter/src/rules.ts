@@ -40,16 +40,23 @@ export function setup(seats: number, options: Options, seed: string): BlackPeter
   const rng = Rng.fromSeed(seed, 'karten');
   const pairCount = Math.min(Number(options.pairs ?? 12), set.pairs.length);
   const chosen = rng.shuffle(set.pairs.map((_, i) => i)).slice(0, pairCount);
-  const deck = rng.shuffle<Card>([...chosen.flatMap((pair): Card[] => [{ pair, side: 'a' }, { pair, side: 'b' }]), { pair: PETER, side: 'a' }]);
+  const cards: Card[] = [...chosen.flatMap((pair): Card[] => [{ pair, side: 'a' }, { pair, side: 'b' }]), { pair: PETER, side: 'a' }];
 
-  const hands: Card[][] = Array.from({ length: seats }, () => []);
-  deck.forEach((card, i) => hands[i % seats]!.push(card));
-  const discarded: BlackPeterState['discarded'] = [];
-  const cleaned = hands.map((hand, seat) => {
-    const { hand: rest, pairs } = removePairs(hand);
-    for (const pair of pairs) discarded.push({ seat, pair });
-    return rest;
-  });
+  let cleaned: Card[][] = [];
+  let discarded: BlackPeterState['discarded'] = [];
+  // Bleibt nach dem Ablegen der Paare nur der Schwarze Peter übrig, gäbe es keinen Zug: Dann wird neu gemischt und ausgeteilt.
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const deck = rng.shuffle<Card>(cards);
+    const hands: Card[][] = Array.from({ length: seats }, () => []);
+    deck.forEach((card, i) => hands[i % seats]!.push(card));
+    discarded = [];
+    cleaned = hands.map((hand, seat) => {
+      const { hand: rest, pairs } = removePairs(hand);
+      for (const pair of pairs) discarded.push({ seat, pair });
+      return rest;
+    });
+    if (cleaned.reduce((sum, hand) => sum + hand.length, 0) > 1) break;
+  }
   const state: BlackPeterState = { set: set.id, ...(custom ? { custom: custom.pairs } : {}), hands: cleaned, discarded, turn: 0, shuffledThisTurn: false, rng: rng.state, loser: null, lastDraw: null };
   return { ...state, turn: nextWithCards(state, seats - 1) ?? 0 };
 }

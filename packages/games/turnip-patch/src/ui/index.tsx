@@ -109,7 +109,7 @@ function cardInspect(card: Card, view: TurnipState) {
     };
   }
   if (card === 'mole') {
-    return { title: 'Maulwurf', image: art ? { src: art } : undefined, emoji: '🕳️', lines: ['Gärtner Maulwurf taucht am Erdhügel auf: Ein Hase dort purzelt ins Loch und muss zurück zum letzten Zaunpfahl.', 'Danach wandert der Maulwurf auf seiner Spur zum nächsten Hügel.'] };
+    return { title: 'Maulwurf', image: art ? { src: art } : undefined, emoji: '🕳️', lines: ['Gärtner Maulwurf taucht am Erdhügel auf: Ein Hase dort purzelt ins Loch und muss zurück zum letzten freien Zaunpfahl.', 'Danach wandert der Maulwurf auf seiner Spur zum nächsten Hügel.'] };
   }
   return { title: `${card} ${card === 1 ? 'Feld' : 'Felder'} vorwärts`, image: art ? { src: art } : undefined, emoji: '🐾', lines: [`Ein Hase deiner Wahl hoppelt ${card} ${card === 1 ? 'Feld' : 'Felder'} vorwärts; besetzte Felder werden übersprungen und nicht mitgezählt.`] };
 }

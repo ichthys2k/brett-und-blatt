@@ -1,5 +1,6 @@
-import { collectionFromStored, dueRowIds, encodePairsOption, livePacks, packProblem, packsOf, sanitizeLearnBook, type UserPack } from '@brett-und-blatt/engine';
+import { collectionFromStored, decodePairsOption, distinctAnswerRows, dueRowIds, encodePairsOption, livePacks, packProblem, packsOf, sanitizeLearnBook, type UserPack } from '@brett-und-blatt/engine';
 import { useEffect, useState } from 'react';
+import { OwnContentNote, useOwnContentLocked } from './ownContent';
 
 /** Wo die Bibliothek eines Passes liegt (Pass-Block `bibliothek`, je Pass getrennt). */
 export const LIBRARY_KEY = 'brett-und-blatt:bibliothek';
@@ -56,12 +57,18 @@ interface Choice {
 /** Name im Spiel: Stapel eines importierten Pakets mit dem Paketnamen davor (wie beim Übernehmen nach „Eigene Paare“). */
 export const importedDeckName = (pkg: string, deck: string): string => (deck.includes(pkg) ? deck : `${pkg}: ${deck}`);
 
+/** Auswahl eines eigenen Pakets; an öffentlichen Tischen steht dort nur ein Hinweis. */
+export function PackPicker(props: Parameters<typeof PackPickerForm>[0]) {
+  return useOwnContentLocked() ? <OwnContentNote title="Eigenes Paket" /> : <PackPickerForm {...props} />;
+}
+
 /**
  * Auswahl eines eigenen Pakets in der Einrichtung (#101): trägt eine zufällige Auswahl der Paare als Wert der verborgenen Option ein.
  * Zur Wahl stehen die Pakete der eigenen Bibliothek und (#581) die Stapel importierter Anki-Pakete, jeweils nur mit genug Paaren;
  * „Fällige Karten bevorzugen“ nutzt den Lernstand der jeweiligen Quelle. „Pakete verwalten“ führt in die Bibliothek.
+ * `minAnswers`: So viele verschiedene Lösungen braucht das Spiel; kleinere Pakete stehen nicht zur Wahl.
  */
-export function PackPicker({ options, setOption, optionId = 'pack' }: { options: Record<string, string>; setOption: (id: string, value: string) => void; optionId?: string }) {
+function PackPickerForm({ options, setOption, optionId = 'pack', minAnswers }: { options: Record<string, string>; setOption: (id: string, value: string) => void; optionId?: string; minAnswers?: number }) {
   const [own] = useState<Choice[]>(() => {
     const { col, packs } = loadLibrary();
     return livePacks(packs)
@@ -98,14 +105,19 @@ export function PackPicker({ options, setOption, optionId = 'pack' }: { options:
       cancelled = true;
     };
   }, []);
-  const all = [...own, ...imported.flatMap((pkg) => pkg.choices)];
+  const bigEnough = (choice: Choice) => minAnswers === undefined || distinctAnswerRows(choice.pack.rows).length >= minAnswers;
+  const ownFit = own.filter(bigEnough);
+  const importedFit = imported.map((pkg) => ({ ...pkg, choices: pkg.choices.filter(bigEnough) })).filter((pkg) => pkg.choices.length > 0);
+  const all = [...ownFit, ...importedFit.flatMap((pkg) => pkg.choices)];
+  const tooSmall = own.length + imported.reduce((sum, pkg) => sum + pkg.choices.length, 0) - all.length;
   const [preferDue, setPreferDue] = useState(true);
   const [chosen, setChosen] = useState('');
   const [dueCount, setDueCount] = useState(0);
   const choose = (choice: Choice, prefer: boolean) => {
     const due = choice.due();
     setDueCount(due.size);
-    setOption(optionId, encodePairsOption(choice.pack, (n) => Math.floor(Math.random() * n), prefer ? due : undefined));
+    const pack = minAnswers === undefined ? choice.pack : { ...choice.pack, rows: distinctAnswerRows(choice.pack.rows, prefer ? due : undefined) };
+    setOption(optionId, encodePairsOption(pack, (n) => Math.floor(Math.random() * n), prefer ? due : undefined));
   };
   const current = options[optionId] ?? '';
   let currentName = '';
@@ -114,6 +126,7 @@ export function PackPicker({ options, setOption, optionId = 'pack' }: { options:
   } catch {
     currentName = '';
   }
+  const currentTooSmall = currentName !== '' && minAnswers !== undefined && distinctAnswerRows(decodePairsOption(current)?.pairs ?? []).length < minAnswers;
   const option = (choice: Choice) => (
     <option key={choice.key} value={choice.key}>
       {choice.label} ({choice.pack.rows.length} Paare)
@@ -125,7 +138,8 @@ export function PackPicker({ options, setOption, optionId = 'pack' }: { options:
       {currentName && (
         <p className="flex items-center justify-between gap-2 text-sm">
           <span>
-            Es spielt: <strong>{currentName}</strong>
+            {currentTooSmall ? 'Zu klein für dieses Spiel: ' : 'Es spielt: '}
+            <strong>{currentName}</strong>
           </span>
           <button type="button" className="text-muted underline" onClick={() => setOption(optionId, '')}>
             Nicht verwenden
@@ -146,12 +160,12 @@ export function PackPicker({ options, setOption, optionId = 'pack' }: { options:
           }}
         >
           <option value="">{currentName ? 'Anderes Paket wählen …' : 'Paket wählen …'}</option>
-          {imported.length === 0 ? (
-            own.map(option)
+          {importedFit.length === 0 ? (
+            ownFit.map(option)
           ) : (
             <>
-              {own.length > 0 && <optgroup label="Eigene Paare">{own.map(option)}</optgroup>}
-              {imported.map((pkg) => (
+              {ownFit.length > 0 && <optgroup label="Eigene Paare">{ownFit.map(option)}</optgroup>}
+              {importedFit.map((pkg) => (
                 <optgroup key={pkg.id} label={`📦 ${pkg.name} (Anki-Paket)`}>
                   {pkg.choices.map(option)}
                 </optgroup>
@@ -160,7 +174,12 @@ export function PackPicker({ options, setOption, optionId = 'pack' }: { options:
           )}
         </select>
       ) : (
-        <p className="text-sm text-muted">Noch kein Paket mit mindestens 6 Paaren.</p>
+        <p className="text-sm text-muted">{minAnswers === undefined ? 'Noch kein Paket mit mindestens 6 Paaren.' : `Noch kein Paket mit mindestens ${minAnswers} verschiedenen Lösungen.`}</p>
+      )}
+      {all.length > 0 && tooSmall > 0 && (
+        <p className="text-sm text-muted">
+          {tooSmall === 1 ? 'Ein Paket fehlt hier' : `${tooSmall} Pakete fehlen hier`}: Dieses Spiel braucht mindestens {minAnswers} verschiedene Lösungen.
+        </p>
       )}
       {all.length > 0 && (
         <label className="flex min-h-11 items-center gap-2 text-sm">

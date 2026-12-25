@@ -55,6 +55,16 @@ describe('Regeln', () => {
     expect(gameModule.playerView(state, seat).terms[seat]).toBe(state.terms[seat]);
   });
 
+  it('Zuschauer sehen einen Begriff erst, wenn er erraten ist', () => {
+    let state = start({ pack: 'bibel', turns: '8' });
+    expect(gameModule.playerView(state, 'spectator').terms.every((t) => t === null)).toBe(true);
+    const seat = state.turn;
+    state = apply(state, seat, { type: 'guess', term: state.terms[seat]! });
+    const terms = gameModule.playerView(state, 'spectator').terms;
+    expect(terms[seat]).toBe(state.terms[seat]);
+    expect(terms.filter((t) => t !== null)).toHaveLength(1);
+  });
+
   it('freier Modus: die anderen stimmen geheim ab, Raten per Eingabe mit Tippfehler', () => {
     let state = start({ pack: 'tiere', mode: 'free' }, 4, 'frei');
     const asker = state.turn;

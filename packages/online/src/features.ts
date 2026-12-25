@@ -69,6 +69,11 @@ export const FEATURES = {
     detail: 'In privaten Räumen mit Raumcode (Klötzchenland, Rumpelpfad u. a.) kann die Raumleitung Sprache erlauben: Stimmen laufen direkt zwischen den Geräten, nur im Nahbereich der Figuren, per Tastendruck zum Sprechen, ohne Aufzeichnung. Unter 14 nur mit Elternschalter am Gerät. Nie in öffentlichen Welten und im Dorf. Datenschutztext: Freigabe ausstehend.',
     issues: [1873, 1865],
   },
+  'klassenstadt-sprache': {
+    label: 'Sprache (Nahsprachchat) in der Klassenstadt',
+    detail: 'Wie `weltsprache`, aber nur im festen Raum einer Klasse in der Stadt (nur Mitglieder der Klasse): Stimmen laufen direkt zwischen den Geräten, nur im Nahbereich der Figuren, per Tastendruck zum Sprechen, ohne Aufzeichnung; die Klassenleitung kann mit „Ruhe bitte“ alle stumm stellen. Auf jedem Gerät nur mit Elternschalter. Von Cornelius am 25.12.2026 für alle Klassen freigegeben.',
+    issues: [1873, 1865],
+  },
   'klassenstadt-freitext': {
     label: 'Freitext im Klassenchat der Klassenstadt',
     detail: 'Mitglieder einer Klasse schreiben in ihrer geschlossenen Klassenstadt kurze Texte (höchstens 140 Zeichen, geprüft auf Links, Kontaktdaten und grobe Schimpfwörter, ohne Direktnachrichten). Der Verlauf liegt nur im Speicher des Raums und verschwindet nach 24 Stunden; Melden und Ausblenden wie im Klassenchat. Datenschutz-Folgenabschätzung: Freigabe ausstehend (#1874).',
@@ -116,7 +121,7 @@ export const FEATURES = {
   },
   'freunde-mitteilung': {
     label: 'Mitteilung bei Einladung von Freunden',
-    detail: 'Wer es am eigenen Gerät einschaltet, bekommt eine Mitteilung mit festem Text, wenn jemand aus den Freunden an einen Tisch einlädt, auch bei geschlossener App. Gespeichert wird je Freundschaft nur das Push-Abo unter einer nur den beiden bekannten Kennung, 30 Tage nach dem letzten Öffnen der App gelöscht. Entwurf: `docs/datenschutz-freundes-mitteilung.md`, Freigabe ausstehend.',
+    detail: 'Wer es am eigenen Gerät einschaltet, bekommt eine Mitteilung mit festem Text, wenn jemand aus den Freunden an einen Tisch einlädt, auch bei geschlossener App. Gespeichert wird je Freundschaft nur das Push-Abo unter einer nur den beiden bekannten Kennung, 30 Tage nach dem letzten Öffnen der App gelöscht. Datenschutztext (`docs/datenschutz-freundes-mitteilung.md`) freigegeben am 24.12.2026, für alle eingeschaltet am 25.12.2026.',
     issues: [2383],
   },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;

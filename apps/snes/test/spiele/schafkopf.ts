@@ -34,18 +34,19 @@ export const schafkopf: SpielAdapter<SchafkopfState, SchafkopfMove> = {
   nr: 26,
   id: 'schafkopf',
   modul: ohneRestAnspruch(gameModule),
+  // Das ROM bildet Regelstand 6 nach (Schneider-Grenze und Stoß-Runde von damals); Regelstand 7 folgt mit dem nächsten ROM-Stand.
   varianten: [
     {
       name: 'Langes Blatt, 4 Runden',
       snes: [0, 0],
-      optionen: { sheet: 'long', rounds: '4', doubling: 'false' },
+      optionen: { sheet: 'long', rounds: '4', doubling: 'false', regelstand: '6' },
       plaetze: 4,
       siege: 2,
     },
     {
       name: 'Kurzes Blatt, 8 Runden',
       snes: [1, 1],
-      optionen: { sheet: 'short', rounds: '8', doubling: 'false' },
+      optionen: { sheet: 'short', rounds: '8', doubling: 'false', regelstand: '6' },
       plaetze: 4,
       siege: 2,
     },

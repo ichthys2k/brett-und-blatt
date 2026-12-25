@@ -2,8 +2,9 @@
  * Was die XR-App über Spiele weiß: nur Namen und welche in 3D erscheinen. Keine Regeln –
  * Spiele ohne eigenen Übersetzer laufen über das 2D-Fenster mit der Zugliste des Servers.
  */
-import { QUIZ_EXCLUDED, quizHullId } from '@brett-und-blatt/engine';
+import { QUIZ_EXCLUDED, baseGameId, quizHullId } from '@brett-und-blatt/engine';
 import { CARD_GAMES } from './scene/card-views';
+import { hasTable } from './tables';
 
 export const BOARD_GAMES = [
   'tic-tac-toe',
@@ -114,15 +115,22 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['target-number', 'Zielzahl'],
 ];
 
-const IN_3D = new Set<string>([...BOARD_GAMES, ...CARD_GAMES]);
+/** Eigener 3D-Tisch: Baukasten (`tables.ts`, auch die Fassungen „Mit Fragen“), Kartentisch oder Brett. */
+const in3d = (id: string): boolean => hasTable(id) || (CARD_GAMES as readonly string[]).includes(id) || isBoardGame(id);
 /** Dazu je passendem Spiel die Fassung „Mit Fragen“ (`quiz-<id>`, #2216; dieselbe Liste wie auf dem Server). */
 const WITH_QUIZ: [id: string, name: string][] = [...ALL_GAMES, ...ALL_GAMES.filter(([id]) => !(id in QUIZ_EXCLUDED)).map(([id, name]): [string, string] => [quizHullId(id), `Quiz: ${name}`])];
 
 /** Auswahl in der Lobby (#358): zuerst die Spiele mit 3D-Tisch, dann die übrigen über das 2D-Fenster. */
 export const GAME_CHOICES: { id: string; name: string; board: boolean }[] = [
-  ...WITH_QUIZ.filter(([id]) => IN_3D.has(id)),
-  ...WITH_QUIZ.filter(([id]) => !IN_3D.has(id)),
-].map(([id, name]) => ({ id, name, board: IN_3D.has(id) }));
+  ...WITH_QUIZ.filter(([id]) => in3d(id)),
+  ...WITH_QUIZ.filter(([id]) => !in3d(id)),
+].map(([id, name]) => ({ id, name, board: in3d(id) }));
+
+/** Spiele nur für private Tische (`freeText`, `hostSeat` im Steckbrief; geprüft von `tests/xr-karten.test.ts`). */
+export const PRIVATE_GAMES: readonly string[] = ['category-sprint', 'describe-duel', 'grosser-preis'];
+
+/** Auswahl an diesem Tisch: Wo eigene Texte nie gehen (`RoomMessage.noOwnTexts` = `always`), fehlen die Spiele nur für private Tische. */
+export const gameChoicesFor = (noOwnTexts: 'public' | 'always' | undefined): typeof GAME_CHOICES => (noOwnTexts === 'always' ? GAME_CHOICES.filter((g) => !PRIVATE_GAMES.includes(baseGameId(g.id))) : GAME_CHOICES);
 
 export function gameName(id: string | null | undefined): string {
   return GAME_CHOICES.find((g) => g.id === id)?.name ?? id ?? '–';

@@ -5,8 +5,13 @@
 // Herkunftsprüfung, Bot-Antwortzeit, Zeitablauf mit Bot-Zug und Emoji-Reaktion,
 // dazu einen fremden Client ohne Webseite (#334): Kennung, Partie gegen einen Bot, Ratenbegrenzung,
 // und die Welt-Plätze (#1850): mit Schalter `welten-speichern` Hin und zurück, ohne Schalter 403.
+//
+// Mit `--kurz` nur die Probe nach dem Veröffentlichen (CI): Startseite, `/freigaben` gegen wrangler.jsonc, ein privater Raum mit
+// Beitritt über das offene Protokoll. Er steht in keiner Liste, wird gleich wieder verlassen und läuft von selbst ab.
+import { readFileSync } from 'node:fs';
 
-const base = process.argv[2] ?? 'http://127.0.0.1:8787';
+const short = process.argv.includes('--kurz');
+const base = (process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:8787').replace(/\/$/, '');
 const origin = 'http://localhost:5173';
 let failures = 0;
 
@@ -16,7 +21,7 @@ function check(ok, text) {
 }
 
 /** Ein nachgebauter Browser mit einer WebSocket-Verbindung. */
-async function client(code, name, token = `${name}-${crypto.randomUUID()}`, { cli } = {}) {
+async function client(code, name, token = `${name}-${crypto.randomUUID()}`, { cli, hello = {}, knocks = false } = {}) {
   // Ein Programm ohne Webseite (#334) schickt keinen Origin, sondern nennt seine Kennung.
   const url = `${base.replace(/^http/, 'ws')}/rooms/${encodeURIComponent(code)}${cli ? `?client=${cli}` : ''}`;
   const ws = new WebSocket(url, cli ? {} : { headers: { Origin: origin } });
@@ -60,10 +65,59 @@ async function client(code, name, token = `${name}-${crypto.randomUUID()}`, { cl
     },
     close: () => ws.close(),
   };
-  const welcome = c.next((m) => m.type === 'welcome');
-  c.send({ type: 'hello', protocol: 1, token, name, avatar: '🦊' });
+  // `knocks`: nur anmelden und nicht auf `welcome` warten (die Raumleitung muss erst antworten).
+  const welcome = knocks ? null : c.next((m) => m.type === 'welcome');
+  c.send({ type: 'hello', protocol: 1, token, name, avatar: '🦊', ...hello });
+  if (knocks) return c;
   c.you = (await welcome).you;
   return c;
+}
+
+/** Kurze Probe gegen den veröffentlichten Server; wirft beim ersten Fehler. */
+async function shortProbe() {
+  const get = async (path, init) => {
+    const response = await fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) throw new Error(`${path} antwortet mit ${response.status}`);
+    return response;
+  };
+  if (!(await (await get('/')).text()).includes('Spieleserver')) throw new Error('Startseite: „Spieleserver“ fehlt');
+
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const wanted = (/^\s*"FREIGABEN":\s*"([^"]*)"/m.exec(config)?.[1] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  // `/freigaben` liest nur die eigene Web-App: ihre Adresse, beim lokalen Server die des Dev-Servers.
+  const site = /^http:\/\/(127\.0\.0\.1|localhost)/.test(base) ? origin : 'https://spiele.lipponer.de';
+  const { on } = await (await get('/freigaben', { headers: { Origin: site } })).json();
+  const missing = Array.isArray(on) ? wanted.filter((name) => name !== 'alle' && !on.includes(name)) : ['Liste unlesbar'];
+  if (missing.length) throw new Error(`/freigaben: ${missing.join(', ')} fehlt`);
+
+  const cli = 'veroeffentlichung-probe';
+  const made = await (await get(`/rooms?client=${cli}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isPublic: false }) })).json();
+  if (typeof made.code !== 'string') throw new Error('Raum: kein Code in der Antwort');
+  const guest = await client(made.code, 'Probe', undefined, { cli });
+  try {
+    if (!guest.you) throw new Error('Raum: keine Begrüßung');
+    const open = await (await get(`/rooms/open?client=${cli}`)).json();
+    if (open.some((room) => room.code === made.code)) throw new Error('Raum: ein privater Raum steht in der öffentlichen Liste');
+    guest.send({ type: 'leave' });
+  } finally {
+    guest.close();
+  }
+  return wanted.length;
+}
+
+if (short) {
+  // Direkt nach dem Veröffentlichen antwortet kurz noch der alte Stand, und offene Verbindungen brechen ab: bis zu fünf Versuche.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const count = await shortProbe();
+      console.log(`✓ Spieleserver antwortet, ${count} Freigaben wie eingetragen, privater Raum angelegt und betreten (Versuch ${attempt}).`);
+      process.exit(0);
+    } catch (error) {
+      console.log(`Versuch ${attempt}: ${error?.message ?? 'Verbindung gescheitert'}`);
+      if (attempt >= 5) process.exit(1);
+      await new Promise((resolve) => setTimeout(resolve, 10_000));
+    }
+  }
 }
 
 const preflight = await fetch(`${base}/rooms`, {
@@ -255,9 +309,9 @@ const worldCreated = await fetch(`${base}/rooms`, {
   headers: { Origin: origin, 'Content-Type': 'application/json' },
   body: JSON.stringify({ isPublic: false, world: true }),
 });
-const { code: worldCode } = await worldCreated.json();
+const { code: worldCode, invite: worldInvite } = await worldCreated.json();
 const builder = await client(worldCode, 'Baumeisterin');
-builder.send({ type: 'world', on: true });
+builder.send({ type: 'world', on: true, bau: 2 });
 const bauStapel = (cx, from) => Array.from({ length: 64 }, (_, i) => [cx, 1, 0, from + i, 3]);
 let bauSeq = 1;
 for (const cx of [5, 0, 2]) {
@@ -266,8 +320,8 @@ for (const cx of [5, 0, 2]) {
   }
 }
 await new Promise((r) => setTimeout(r, 300));
-const visitor = await client(worldCode, 'Gast');
-visitor.send({ type: 'world', on: true });
+const visitor = await client(worldCode, 'Gast', undefined, { hello: { invite: worldInvite } });
+visitor.send({ type: 'world', on: true, bau: 2 });
 const chunkAnswers = [];
 const allChunks = new Promise((resolve) => {
   const started = Date.now();
@@ -288,6 +342,67 @@ check(order.join(',') === '0,2,5' && chunkAnswers.every((m) => m.payload.length 
 builder.close();
 visitor.close();
 
+// Anklopfen (privater Raum): Der Server entscheidet, wer direkt hereinkommt.
+{
+  const headers = { Origin: origin, 'Content-Type': 'application/json' };
+  const privateRoom = async (body) => (await fetch(`${base}/rooms`, { method: 'POST', headers, body: JSON.stringify({ isPublic: false, ...body }) })).json();
+  const knocking = (c) => c.messages.some((m) => m.type === 'knock' && m.state === 'waiting') || c.next((m) => m.type === 'knock' && m.state === 'waiting').then(() => true);
+  const room = await privateRoom({});
+  const lead = await client(room.code, 'Leitung');
+  const guest = await client(room.code, 'Gast', undefined, { knocks: true });
+  check((await knocking(guest)) && !guest.messages.some((m) => m.type === 'room' || m.type === 'welcome'), 'privater Raum: Der bloße Code klopft an und zeigt nichts vom Raum');
+  const asked = lead.messages.findLast((m) => m.type === 'room' && m.knocks) ?? (await lead.next((m) => m.type === 'room' && m.knocks));
+  const admitted = guest.next((m) => m.type === 'welcome');
+  lead.send({ type: 'answerKnock', id: asked.knocks[0].id, ok: true });
+  check(Boolean(await admitted), 'nach dem Ja der Raumleitung ist der Gast drin');
+  const friend = await client(room.code, 'Freundin', undefined, { hello: { invite: room.invite } });
+  check(Boolean(friend.you), 'mit dem Einladungsschlüssel direkt herein');
+  const screen = async (hello) => {
+    const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/rooms/${encodeURIComponent(room.code)}`, { headers: { Origin: origin } });
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Tisch-Bildschirm: Zeitüberschreitung')), 10_000);
+      ws.addEventListener('open', () => ws.send(JSON.stringify({ type: 'display', protocol: 1, ...hello })));
+      ws.addEventListener('message', (event) => {
+        clearTimeout(timer);
+        resolve(JSON.parse(event.data).type);
+        ws.close();
+      }, { once: true });
+    });
+  };
+  check((await screen({})) === 'knock' && (await screen({ invite: room.invite })) === 'welcome', 'Tisch-Bildschirm: ohne Einladung anklopfen, mit Einladung direkt');
+  for (const c of [lead, guest, friend]) c.close();
+
+  // Klasse und Party: Der Raum gehört zum Kreis, seine Mitglieder kommen mit dem bloßen Code herein, andere klopfen an.
+  const teacher = `lehrkraft-${crypto.randomUUID()}`;
+  const child = `kind-${crypto.randomUUID()}`;
+  const klass = await (await fetch(`${base}/klassen`, { method: 'POST', headers, body: JSON.stringify({ className: 'Anklopfen', token: teacher, name: 'Leitung', avatar: '🦊' }) })).json();
+  const klassPath = `${base}/klassen/${encodeURIComponent(klass.code)}`;
+  await fetch(klassPath, { method: 'POST', headers, body: JSON.stringify({ action: 'join', token: child, name: 'Kind', avatar: '🐻' }) });
+  const classRoom = await privateRoom({ classCode: klass.code });
+  const t = await client(classRoom.code, 'Lehrkraft', teacher);
+  const k = await client(classRoom.code, 'Kind', child);
+  const stranger = await client(classRoom.code, 'Fremd', undefined, { knocks: true });
+  check(Boolean(k.you) && (await knocking(stranger)), 'Klassenraum: Mitglied der Klasse direkt, Fremde klopfen an');
+  for (const c of [t, k, stranger]) c.close();
+  await fetch(klassPath, { method: 'POST', headers, body: JSON.stringify({ action: 'dissolve', token: teacher }) });
+
+  const { code: partyCode } = await (await fetch(`${base}/parties`, { method: 'POST', headers, body: '{}' })).json();
+  const keys = [1, 2].map((n) => `partyschluessel-${n}-${crypto.randomUUID()}`);
+  const partySockets = await Promise.all(keys.map(async (key, i) => {
+    const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/parties/${encodeURIComponent(partyCode)}`, { headers: { Origin: origin } });
+    const joined = new Promise((resolve) => ws.addEventListener('message', (e) => JSON.parse(e.data).type === 'party' && resolve()));
+    ws.addEventListener('open', () => ws.send(JSON.stringify({ type: 'hello', key, name: `P${i}`, avatar: '🦊' })));
+    await joined;
+    return ws;
+  }));
+  const partyRoom = await privateRoom({ party: partyCode });
+  const host = await client(partyRoom.code, 'P0', undefined, { hello: { party: { code: partyCode, key: keys[0] } } });
+  const mate = await client(partyRoom.code, 'P1', undefined, { hello: { party: { code: partyCode, key: keys[1] } } });
+  const fake = await client(partyRoom.code, 'Fremd', undefined, { knocks: true, hello: { party: { code: partyCode, key: `partyschluessel-3-${crypto.randomUUID()}` } } });
+  check(Boolean(mate.you) && (await knocking(fake)), 'Party-Raum: Mitglied der Party direkt, falscher Nachweis klopft an');
+  for (const c of [host, mate, fake, ...partySockets]) c.close();
+}
+
 // Welt-Plätze (#1850): je nach Schalter des Servers (lokal `dev`: alle an; mit `--var FREIGABEN:` aus).
 const post = async (path, body) => {
   const r = await fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) });
@@ -295,7 +410,7 @@ const post = async (path, body) => {
 };
 const worldsOn = (await post('/freigaben', { codes: [] })).body.on?.includes('welten-speichern') === true;
 const boxPath = `/welten/${crypto.randomUUID().replace(/-/g, '')}`;
-const slotBody = { world: 'kloetzchenland', seed: 'kloetzchenland-1', gen: 1, chunks: { '0,1,0': [7, -1, 3, 4] }, kisten: { '1,9,1': [{ item: 'holz', count: 3 }] }, name: 'darf nicht hinein' };
+const slotBody = { bau: 2, world: 'kloetzchenland', seed: 'kloetzchenland-1', gen: 1, chunks: { '0,1,0': [7, -1, 3, 4] }, kisten: { '1,9,1': [{ item: 'holz', count: 3 }] }, name: 'darf nicht hinein' };
 if (!worldsOn) {
   const refused = await post(boxPath, { action: 'worldSave', slot: 0, ...slotBody });
   check(refused.status === 403 && refused.body.feature === 'welten-speichern', `Welt-Plätze ohne Schalter abgelehnt (#1850): ${refused.status}`);
@@ -304,9 +419,9 @@ if (!worldsOn) {
 } else {
   const saved = await post(boxPath, { action: 'worldSave', slot: 1, ...slotBody });
   check(saved.status === 200 && saved.body.saved?.chunks === 1, `Welt-Platz des Passes gesichert (#1850): ${saved.status}`);
-  const loaded = await post(boxPath, { action: 'worldLoad', slot: 1 });
+  const loaded = await post(boxPath, { action: 'worldLoad', bau: 2, slot: 1 });
   check(loaded.status === 200 && JSON.stringify(loaded.body.world.chunks) === JSON.stringify(slotBody.chunks) && !JSON.stringify(loaded.body).includes('darf nicht'), 'Welt-Platz kommt unverändert zurück, ohne fremde Felder');
-  check((await post(boxPath, { action: 'worldDelete', slot: 1 })).status === 200 && (await post(boxPath, { action: 'worldLoad', slot: 1 })).status === 404, 'Welt-Platz gelöscht');
+  check((await post(boxPath, { action: 'worldDelete', slot: 1 })).status === 200 && (await post(boxPath, { action: 'worldLoad', bau: 2, slot: 1 })).status === 404, 'Welt-Platz gelöscht');
   const lead = `lead-${crypto.randomUUID()}`;
   const kid = `kid-${crypto.randomUUID()}`;
   const created = await post('/klassen', { className: 'Rauchtest', token: lead, name: 'Leitung', avatar: '🦊' });
@@ -316,7 +431,7 @@ if (!worldsOn) {
   check((await post(cls, { action: 'worldSave', token: kid, slot: 0, ...slotBody })).status === 403, 'Klassenwelt: ein Mitglied darf nicht überschreiben');
   check((await post(cls, { action: 'worldSave', token: lead, slot: 0, ...slotBody })).status === 200, 'Klassenwelt: die Leitung sichert');
   check((await post(cls, { action: 'worldDelete', token: kid, slot: 0 })).status === 403, 'Klassenwelt: löschen darf nur die Leitung');
-  check((await post(cls, { action: 'worldLoad', token: lead, slot: 0 })).status === 200, 'Klassenwelt: die Leitung lädt sie');
+  check((await post(cls, { action: 'worldLoad', bau: 2, token: lead, slot: 0 })).status === 200, 'Klassenwelt: die Leitung lädt sie');
   await post(cls, { action: 'dissolve', token: lead });
   check((await post(cls, { action: 'worldLoad', token: lead, slot: 0 })).status === 404, 'Klasse aufgelöst: die Klassenwelt ist weg');
 }

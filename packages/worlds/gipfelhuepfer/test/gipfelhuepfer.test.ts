@@ -1,9 +1,6 @@
 import { contentPackCollection, learnItemsOf, readContentPack } from '@brett-und-blatt/engine';
 import { ROOM_EMOJIS } from '@brett-und-blatt/online';
-import { buildVoxelBoxes } from '@brett-und-blatt/welt3d';
 import {
-  assertValidVoxelBlueprint,
-  computeVoxelBounds,
   emptyWorldInput,
   worldContractChecks,
   type WorldInput,
@@ -14,13 +11,15 @@ import {
   GIPFEL_COURSE_ORDER,
   appendGhostSample,
   applyGipfelEvent,
-  buildCourseDecoBoxes,
   buildCourseSensors,
   buildCourseStaticColliders,
-  buildCourseTerrainBoxes,
   buildRiddlePool,
   createGipfelSharedProgress,
+  courseBookKey,
   finishGhostRun,
+  finishName,
+  mayApplyGipfelEvent,
+  medalsOf,
   getGipfelCourse,
   isBetterGhostRun,
   isValidGipfelEvent,
@@ -50,51 +49,16 @@ describe('Gipfelhüpfer Vertragsprüfungen (worldContractChecks)', () => {
   }
 });
 
-describe('Gipfelhüpfer Kurse, Voxel-Geometrie & Budget', () => {
-  it('prüft alle 10 Kurse auf z-fighting-freie Baupläne, Sensoren und <= 3 Draw Calls je Mesh-Gruppe', () => {
-    expect(GIPFEL_COURSE_ORDER).toEqual(['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad', 'huepfhain', 'kenneypfad', 'dorfplatz', 'schalterpfad', 'fluchtraum']);
+describe('Gipfelhüpfer Kurse', () => {
+  it('prüft Reihenfolge, Kollisionskörper und Sensoren aller Kurse', () => {
+    expect(GIPFEL_COURSE_ORDER).toEqual(['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad', 'huepfhain', 'kenneypfad', 'dorfplatz', 'schalterpfad', 'fluchtraum', 'muehlental', 'kullerturm', 'gipfelsturm']);
 
     for (const id of GIPFEL_COURSE_ORDER) {
       const course = getGipfelCourse(id);
       expect(course.id).toBe(id);
 
-      const terrainBoxes = buildCourseTerrainBoxes(course);
-      if (course.kenney) {
-        // Kenney-Kurse zeichnen ihre Strecke mit dem Kenney-Baukasten; Voxel-Podeste und -Deko gibt es dort nicht.
-        expect(terrainBoxes).toEqual([]);
-        expect(course.blocks.every((b) => b.hidden)).toBe(true);
-        expect(buildCourseDecoBoxes(course)).toEqual([]);
-      } else {
-        expect(terrainBoxes.length).toBeGreaterThan(0);
-        expect(() =>
-          assertValidVoxelBlueprint({
-            id: `terrain-${id}`,
-            bounds: computeVoxelBounds(terrainBoxes),
-            boxes: terrainBoxes,
-          }),
-        ).not.toThrow();
-
-        const builtTerrain = buildVoxelBoxes(`t-${id}`, terrainBoxes, { mode: 'merged', outline: false });
-        try {
-          expect(builtTerrain.drawCalls).toBe(1);
-          expect(builtTerrain.triangleCount).toBeGreaterThan(0);
-        } finally {
-          builtTerrain.dispose();
-        }
-
-        const decoBoxes = buildCourseDecoBoxes(course);
-        expect(decoBoxes.length).toBeGreaterThan(0);
-        const builtDeco = buildVoxelBoxes(`d-${id}`, decoBoxes, { mode: 'merged', outline: false });
-        try {
-          expect(builtDeco.drawCalls).toBeGreaterThanOrEqual(1);
-          expect(builtDeco.drawCalls).toBeLessThanOrEqual(2);
-        } finally {
-          builtDeco.dispose();
-        }
-      }
-
       const colliders = buildCourseStaticColliders(course);
-      expect(colliders.length).toBe(course.blocks.length + course.bridges.length + (course.ramps?.length ?? 0));
+      expect(colliders.length).toBe(course.blocks.length + course.bridges.length + (course.ramps?.length ?? 0) + (course.extraColliders?.length ?? 0) + (course.spiral ? 1 : 0));
 
       const sensors = buildCourseSensors(course, { riddlesEnabled: true });
       expect(sensors.some((s) => s.kind === 'goal')).toBe(true);
@@ -194,7 +158,7 @@ describe('Gipfelhüpfer Geist-Bestzeit, Rätseltore & WorldNet', () => {
     expect(applyGipfelEvent(progress, { type: 'star', courseId: 'wolkenstiege', starId: 'ws-star-1', by: 'p2' })).toBe(false);
     expect(applyGipfelEvent(progress, { type: 'gate', courseId: 'wolkenstiege', gateId: 'ws-gate-1', by: 'p1' })).toBe(true);
     expect(
-      applyGipfelEvent(progress, { type: 'finish', courseId: 'wolkenstiege', timeMs: 12_500, stars: 4, name: 'Mia', by: 'p1' }),
+      applyGipfelEvent(progress, { type: 'finish', courseId: 'wolkenstiege', timeMs: 12_500, stars: 4, by: 'p1' }),
     ).toBe(true);
 
     const snap = snapshotFromSharedProgress(progress, 3);
@@ -204,11 +168,60 @@ describe('Gipfelhüpfer Geist-Bestzeit, Rätseltore & WorldNet', () => {
     expect(mergeGipfelSnapshot(peer, snap)).toBe(true);
     expect(peer.courseId).toBe('wolkenstiege');
     expect(peer.unlockedGates.has('ws-gate-1')).toBe(true);
-    expect(peer.finishes[0]!.name).toBe('Mia');
+    expect(peer.finishes).toEqual([{ by: 'p1', timeMs: 12_500, stars: 4 }]);
 
     const sampleCode = ROOM_EMOJIS.slice(0, 4).join('');
     expect(parseWorldRoomInput(`#/welt/gipfelhuepfer/${sampleCode}?fallback=1`)).toBe(sampleCode);
     expect(parseWorldRoomInput('ABCD')).toBeNull();
+  });
+
+  it('nimmt Meldungen nur vom Absender selbst an, Kurswechsel und Neubeginn nur von der Raumleitung', () => {
+    const finish = { type: 'finish', courseId: 'wiesenpfad', timeMs: 9_000, stars: 2, by: 'm1' } as const;
+    expect(mayApplyGipfelEvent('m1', finish, 'host')).toBe(true);
+    expect(mayApplyGipfelEvent('m2', finish, 'host')).toBe(false);
+    expect(mayApplyGipfelEvent('m2', { type: 'star', courseId: 'wiesenpfad', starId: 'wp-star-1', by: 'm1' }, 'host')).toBe(false);
+    for (const type of ['course', 'reset'] as const) {
+      expect(mayApplyGipfelEvent('host', { type, courseId: 'dorfplatz', by: 'host' }, 'host'), type).toBe(true);
+      expect(mayApplyGipfelEvent('m1', { type, courseId: 'dorfplatz', by: 'm1' }, 'host'), type).toBe(false);
+      expect(mayApplyGipfelEvent('m1', { type, courseId: 'dorfplatz', by: 'host' }, 'host'), type).toBe(false);
+      expect(mayApplyGipfelEvent('m1', { type, courseId: 'dorfplatz', by: 'm1' }, null), type).toBe(false);
+    }
+    expect(mayApplyGipfelEvent('m1', null, 'host')).toBe(false);
+  });
+
+  it('übernimmt nie einen mitgeschickten Namen: Angezeigt wird der aus der Mitgliederliste', () => {
+    const progress = createGipfelSharedProgress('wiesenpfad');
+    // Ältere Fassungen schicken noch `name`: Der Zieleinlauf gilt, der Name fällt weg.
+    const old = { type: 'finish', courseId: 'wiesenpfad', timeMs: 9_000, stars: 2, by: 'm1', name: { boese: true } };
+    expect(isValidGipfelEvent(old)).toBe(true);
+    if (isValidGipfelEvent(old)) applyGipfelEvent(progress, old);
+    expect(progress.finishes).toEqual([{ by: 'm1', timeMs: 9_000, stars: 2 }]);
+    const snap = { ...snapshotFromSharedProgress(progress, 1), finishes: [{ by: 'm1', timeMs: 9_000, stars: 2, name: 'Freitext' }] };
+    expect(isValidGipfelSnapshot(snap)).toBe(true);
+    const peer = createGipfelSharedProgress('wiesenpfad');
+    mergeGipfelSnapshot(peer, snap);
+    expect(peer.finishes).toEqual([{ by: 'm1', timeMs: 9_000, stars: 2 }]);
+    expect(finishName('m1', [{ id: 'm1', name: 'Mia' }])).toBe('Mia');
+    expect(finishName('weg', [{ id: 'm1', name: 'Mia' }])).toBe('Hüpfer');
+    expect(finishName('m1', undefined)).toBe('Hüpfer');
+  });
+
+  it('lehnt unmögliche Zieleinläufe im Abgleich ab', () => {
+    const base = snapshotFromSharedProgress(createGipfelSharedProgress('wiesenpfad'), 1);
+    const run = { by: 'm1', timeMs: 9_000, stars: 2 };
+    expect(isValidGipfelSnapshot({ ...base, finishes: [run] })).toBe(true);
+    for (const bad of [{ ...run, timeMs: 3_600_001 }, { ...run, timeMs: -1 }, { ...run, stars: 99 }, { ...run, stars: 1.5 }, { ...run, by: 7 }]) {
+      expect(isValidGipfelSnapshot({ ...base, finishes: [bad] })).toBe(false);
+    }
+    expect(isValidGipfelSnapshot({ ...base, finishes: [run, { ...run, timeMs: 8_000 }] })).toBe(false);
+  });
+
+  it('Medaillen: im Ziel, alle Sterne, unter der Richtzeit', () => {
+    const c = GIPFEL_COURSES.wiesenpfad;
+    expect(medalsOf(c, { ms: null, stars: 5 })).toEqual({ goal: false, stars: false, time: false });
+    expect(medalsOf(c, { ms: c.parMs + 1, stars: c.stars.length })).toEqual({ goal: true, stars: true, time: false });
+    expect(medalsOf(c, { ms: c.parMs, stars: 0 })).toEqual({ goal: true, stars: false, time: true });
+    expect(courseBookKey(c)).toBe('gipfel-wiesenpfad');
   });
 
   it('simuliert Bewegung, Sprung, Kinder-Rücksprung ohne Schaden und remote Events deterministisch', () => {

@@ -417,6 +417,7 @@ export const PAD_EXCEPTIONS: readonly PadException[] = [
   { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:select', action: 'wiederholen', why: BUILD_MODE },
   { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:b', action: 'aufheben', why: BUILD_MODE },
   { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:dpad-down', action: 'werkzeug', why: BUILD_MODE },
+  { world: 'mutschelbach', mode: 'parcours', input: 'pad:b', action: 'ducken', why: 'B ist Ducken; im Glockenlauf steht das so in der Tastenleiste.' },
   { world: 'mutschelbach', mode: 'schwimmen', input: 'pad:b', action: 'tauchen', why: 'B ist Ducken; im Wasser taucht man damit ab und der Knopf heißt darum „Tauchen“.' },
   { world: 'brezelbach-3d', mode: 'bauen', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
   { world: 'brezelbach-3d', mode: 'spazieren', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
@@ -453,7 +454,7 @@ const PAD_ROW_ORDER = ['pad:a', 'pad:b', 'pad:x', 'pad:y', 'pad:lt', 'pad:rt', '
  * Zeilen der Seite „Tasten“ im Weltmenü: die wirksame Controller-Belegung des Modus aus der `HudSpec` (Gesichtstasten,
  * Schultertasten, Steuerkreuz, Select, Start) plus Sticks, Sprint, Ducken, Zeiger. Gleiche Tastennamen wie die Hinweise im Spiel.
  */
-export function padKeyRows(spec: Pick<HudSpec, 'actions' | 'bindings' | 'modes'> & Partial<Pick<HudSpec, 'widgets' | 'crouch'>>, mode: string): PadRow[] {
+export function padKeyRows(spec: Pick<HudSpec, 'actions' | 'bindings' | 'modes'> & Partial<Pick<HudSpec, 'widgets' | 'crouch' | 'dive'>>, mode: string): PadRow[] {
   const modeDef = spec.modes.find((m) => m.id === mode) ?? spec.modes[0];
   const id = modeDef?.id ?? mode;
   const rows = new Map<string, string>();
@@ -466,6 +467,8 @@ export function padKeyRows(spec: Pick<HudSpec, 'actions' | 'bindings' | 'modes'>
     rows.set('pad:lb', 'Vorheriger Platz');
     rows.set('pad:rb', 'Nächster Platz');
   }
+  else if (modeDef?.hotbar && !rows.has('pad:lb')) rows.set('pad:lb', 'Nächster Platz');
+  if (spec.dive && !rows.has('pad:x')) rows.set('pad:x', 'Hechtsprung');
   if (!rows.has('pad:b')) rows.set('pad:b', spec.crouch ? 'Ducken (in Fenstern: Zurück)' : 'Zurück (in Fenstern)');
   if (!rows.has('pad:l3')) rows.set('pad:l3', 'Sprinten');
   rows.set('pad:r3', 'Zeiger ein und aus');

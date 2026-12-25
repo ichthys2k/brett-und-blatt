@@ -22,8 +22,10 @@ permissions:
   contents: read
   issues: write
 
+# Je Issue eine eigene Gruppe: GitHub hält je Gruppe nur einen wartenden Lauf, ein gemeinsamer würde die
+# Änderungen anderer Issues verdrängen. Der jüngste Lauf eines Issues sieht ohnehin dessen aktuellen Stand.
 concurrency:
-  group: projekt-abgleich
+  group: projekt-abgleich-${{ github.event.issue.number || 'alle' }}
   cancel-in-progress: false
 
 jobs:

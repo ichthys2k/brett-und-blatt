@@ -1,14 +1,16 @@
 name: Prüfungen
+# Am Namen erkennt scripts/veroeffentlichen-faellig.mjs Veröffentlichungsläufe; leer heißt: GitHubs Standardname.
+run-name: ${{ (github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen) && 'Veröffentlichung von main' || '' }}
 
 # Geprüft wird nur, was eine Änderung betreffen kann (#1117): scripts/ci-umfang.mjs leitet aus den
 # geänderten Dateien ab, welche Tests, welche Spiele im Rauchtest, ob die Konsolen-Proben und ob das
 # SNES-ROM dran sind. Auf main wird ein Stand, der im PR schon grün war (gleicher Baum), nicht noch
 # einmal geprüft. Jede Nacht und über „Run workflow“ läuft alles; in PRs und auf main läuft nur der schlanke Umfang (Stichprobe im Rauchtest, Konsolen-Proben nur bei Änderungen an der Konsole).
 #
-# Veröffentlicht wird nicht mehr bei jedem Push auf main, sondern gebündelt: jede Nacht um 2 Uhr sowie um 8 und
-# 16 Uhr (Europe/Berlin), jeweils nur, wenn sich main seit dem letzten Veröffentlichen geändert hat. Läuft gerade
-# schon ein Veröffentlichungslauf, wartet der nächste (Gruppe „deploy-main“). Sofort geht über „Run workflow“
-# mit dem Haken „veroeffentlichen“. Ein Push auf main prüft und baut nur noch.
+# Veröffentlicht wird nicht bei jedem Push auf main, sondern gebündelt um 2, 8 und 16 Uhr (Europe/Berlin), wenn
+# sich main seit dem letzten Veröffentlichen geändert hat: veroeffentlichen-termin.yml startet dann diesen Workflow
+# mit „veroeffentlichen“. Veröffentlichungsläufe warten aufeinander (Gruppe „deploy-main“). Sofort geht über
+# „Run workflow“ mit dem Haken „veroeffentlichen“. Ein Push auf main prüft und baut nur.
 
 on:
   push:
@@ -17,11 +19,6 @@ on:
   schedule:
     # Jede Nacht (0 bzw. 1 Uhr Berlin): alles prüfen als Sicherheitsnetz für den schlanken Umfang in PRs und auf main (ohne Veröffentlichung).
     - cron: '17 23 * * *'
-    # Veröffentlichungstermine 2, 8 und 16 Uhr deutscher Zeit. GitHub kennt nur UTC: Beide möglichen UTC-Stunden
-    # (Winter- und Sommerzeit) stehen hier, der Schritt „Veröffentlichungstermin“ lässt nur die passende durch.
-    - cron: '5 0,1 * * *'
-    - cron: '5 6,7 * * *'
-    - cron: '5 14,15 * * *'
   workflow_dispatch:
     inputs:
       voll:
@@ -40,10 +37,11 @@ on:
 permissions:
   contents: read
 
-# Ein neuer Push auf denselben PR bricht dessen alten Lauf ab; auf main läuft jeder Lauf zu Ende.
+# Ein neuer Push auf denselben PR bricht dessen alten Lauf ab. Push-Läufe auf main haben je Commit eine eigene Gruppe:
+# GitHub hält je Gruppe nur einen wartenden Lauf, so bleibt kein Stand ungeprüft.
 # Veröffentlichungsläufe (Termin oder Knopf) teilen sich eine Gruppe und laufen nacheinander, nie gleichzeitig.
 concurrency:
-  group: ${{ ((github.event_name == 'schedule' && github.event.schedule != '17 23 * * *') || (github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen)) && 'deploy-main' || format('pruefungen-{0}-{1}', github.event_name, github.ref) }}
+  group: ${{ (github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen) && 'deploy-main' || format('pruefungen-{0}-{1}', github.event_name, github.event_name == 'push' && github.sha || github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -53,7 +51,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      deployments: read
     outputs:
       pruefen: ${{ steps.umfang.outputs.pruefen }}
       voll: ${{ steps.umfang.outputs.voll }}
@@ -67,9 +64,7 @@ jobs:
       xr: ${{ steps.umfang.outputs.xr }}
       snes: ${{ steps.umfang.outputs.snes }}
       snes_spiele: ${{ steps.umfang.outputs.snes_spiele }}
-      veroeffentlichen: ${{ steps.termin.outputs.veroeffentlichen }}
-      # „aus“: Veröffentlichungstermin ohne Neues bzw. zur falschen Sommerzeit-Stunde, nichts zu tun.
-      ueberspringen: ${{ steps.termin.outputs.ueberspringen }}
+      veroeffentlichen: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,46 +100,14 @@ jobs:
           echo "Kein grüner PR-Lauf mit demselben Stand – geprüft wird, was sich geändert hat."
           echo "geprueft=false" >> "$GITHUB_OUTPUT"
 
-      # Termin-Läufe (2, 8, 16 Uhr Berlin): richtige Stunde? Und hat sich main seit dem letzten Veröffentlichen
-      # geändert (Stand der jüngsten erfolgreichen github-pages-Veröffentlichung)? Sonst bleibt alles aus.
-      - name: Veröffentlichungstermin
-        id: termin
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EREIGNIS: ${{ github.event_name }}
-          PLAN: ${{ github.event.schedule }}
-          KNOPF: ${{ inputs.veroeffentlichen }}
-        run: |
-          veroeffentlichen=false
-          ueberspringen=false
-          if [ "$GITHUB_REF" = refs/heads/main ]; then
-            if [ "$EREIGNIS" = schedule ] && [ "$PLAN" != '17 23 * * *' ]; then
-              stunde=$(TZ=Europe/Berlin date +%-H)
-              case "$stunde" in 2|8|16) ;; *) echo "Berlin: $stunde Uhr, kein Termin."; ueberspringen=true ;; esac
-              if [ "$ueberspringen" = false ]; then
-                letzter=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=20" --jq '.[0].sha' || true)
-                if [ "$letzter" = "$GITHUB_SHA" ]; then
-                  echo "Stand ${GITHUB_SHA:0:7} ist schon veröffentlicht."; ueberspringen=true
-                else
-                  veroeffentlichen=true
-                fi
-              fi
-            elif [ "$EREIGNIS" = workflow_dispatch ] && [ "$KNOPF" = true ]; then
-              veroeffentlichen=true
-            fi
-          fi
-          echo "veroeffentlichen=$veroeffentlichen" >> "$GITHUB_OUTPUT"
-          echo "ueberspringen=$ueberspringen" >> "$GITHUB_OUTPUT"
-
       - name: Prüfumfang
         id: umfang
         run: node scripts/ci-umfang.mjs
         env:
           CI_BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           CI_SCHLANK: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-          CI_VOLL: ${{ (github.event_name == 'schedule' && github.event.schedule == '17 23 * * *') || (github.event_name == 'workflow_dispatch' && inputs.voll) }}
-          # Veröffentlichungstermine prüfen nichts neu: Der Stand auf main war schon in seinem PR geprüft.
-          CI_GEPRUEFT: ${{ steps.pr.outputs.geprueft || (github.event_name == 'schedule' && github.event.schedule != '17 23 * * *') }}
+          CI_VOLL: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.voll) }}
+          CI_GEPRUEFT: ${{ steps.pr.outputs.geprueft }}
 
   # Typprüfung und Tests; bei voller Prüfung auf drei Läufer verteilt (vitest --shard).
   pruefen:
@@ -206,7 +169,6 @@ jobs:
   bauen:
     name: Web-App bauen
     needs: umfang
-    if: needs.umfang.outputs.ueberspringen != 'true'
     runs-on: ubuntu-latest
     env:
       KENNEY_DIR: ${{ github.workspace }}/kenney-repo
@@ -557,22 +519,6 @@ jobs:
       - name: Abhängigkeiten installieren
         run: pnpm install --frozen-lockfile
 
-      # Web Push (#242): Öffentlicher Schlüssel und Absender kommen aus den GitHub-Variablen VAPID_PUBLIC_KEY und VAPID_SUBJECT,
-      # der private Schlüssel liegt als Wrangler-Secret VAPID_PRIVATE_KEY auf dem Server. Ist die Variable leer, fehlt der Schlüssel
-      # auf dem Server, und er ignoriert Abos (derselbe Schalter wie im Build der Web-App).
-      - name: Worker veröffentlichen
-        run: |
-          args=()
-          if [ -n "$VAPID_PUBLIC_KEY" ]; then
-            args+=(--var "VAPID_PUBLIC_KEY:$VAPID_PUBLIC_KEY" --var "VAPID_SUBJECT:${VAPID_SUBJECT:-https://spiele.lipponer.de}")
-          fi
-          pnpm --filter @brett-und-blatt/server exec wrangler deploy "${args[@]}"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
-          VAPID_SUBJECT: ${{ vars.VAPID_SUBJECT }}
-          WRANGLER_SEND_METRICS: 'false'
-
       # Vorleser (#1444): neue MP3s aus dem privaten Klänge-Repo zu R2 hochladen (inkrementell, nur fehlende
       # Dateien). Ohne die Secrets KLAENGE_DEPLOY_KEY/R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY
       # bleibt dieser Schritt aus – dann liefert der Server weiterhin die zuletzt hochgeladenen Dateien.
@@ -613,6 +559,33 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # Die Vorleser-Schritte stehen davor: Scheitern sie, bleiben Spieleserver und Web-App gemeinsam auf dem alten Stand.
+      # Web Push (#242): Öffentlicher Schlüssel und Absender kommen aus den GitHub-Variablen VAPID_PUBLIC_KEY und VAPID_SUBJECT,
+      # der private Schlüssel liegt als Wrangler-Secret VAPID_PRIVATE_KEY auf dem Server. Ist die Variable leer, fehlt der Schlüssel
+      # auf dem Server, und er ignoriert Abos (derselbe Schalter wie im Build der Web-App).
+      - name: Worker veröffentlichen
+        run: |
+          args=()
+          if [ -n "$VAPID_PUBLIC_KEY" ]; then
+            args+=(--var "VAPID_PUBLIC_KEY:$VAPID_PUBLIC_KEY" --var "VAPID_SUBJECT:${VAPID_SUBJECT:-https://spiele.lipponer.de}")
+          fi
+          pnpm --filter @brett-und-blatt/server exec wrangler deploy "${args[@]}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+          VAPID_SUBJECT: ${{ vars.VAPID_SUBJECT }}
+          WRANGLER_SEND_METRICS: 'false'
+
+      # Probe am veröffentlichten Server: Startseite, eingetragene Freigaben, ein privater Raum mit Beitritt (steht in keiner
+      # Liste und läuft von selbst ab). Scheitert sie, bleiben VR-App und Web-App auf dem alten Stand.
+      # Ohne die Variable GAME_SERVER entfällt sie.
+      - name: Probe am Spieleserver
+        if: vars.GAME_SERVER != ''
+        timeout-minutes: 8
+        run: node apps/server/scripts/smoke.mjs "$GAME_SERVER" --kurz
+        env:
+          GAME_SERVER: ${{ vars.GAME_SERVER }}
 
   # VR-App (#339): statische Dateien bei Cloudflare Pages (Projekt brett-und-blatt-vr), eigene
   # Unterdomain vr.spiele.lipponer.de per CNAME bei Strato. Läuft nach dem Spieleserver, blockiert
@@ -733,3 +706,79 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Liefert die Seite wirklich den Stand dieses Laufs aus? (`version.json`, Startseite, Startskript; nur lesend.)
+  # Wartet auch auf Cloudflare, weil das DNS entscheidet, von wo spiele.lipponer.de kommt.
+  web-probe:
+    name: Probe der veröffentlichten Web-App
+    needs: [deploy, deploy-web-cloudflare]
+    if: always() && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/web-probe.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Ausgelieferten Stand prüfen
+        run: node scripts/web-probe.mjs https://spiele.lipponer.de "$GITHUB_SHA"
+
+  # Eine gescheiterte Veröffentlichung (Termin oder Knopf) hinterlässt ein Issue oder einen Kommentar im offenen;
+  # die nächste, die ganz durchläuft, schließt es.
+  veroeffentlichung-meldung:
+    name: Veröffentlichung melden
+    needs: [umfang, pruefen, bauen, rauchtest, konsole, deploy-server, deploy-xr, deploy-web-cloudflare, deploy, web-probe]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Issue anlegen, kommentieren oder schließen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITEL: Veröffentlichung gescheitert
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          nummer=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label fehler --limit 200 --json number,title --jq "map(select(.title == \"$TITEL\")) | .[0].number // empty")
+          gescheitert=$(jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")' <<< "$JOBS")
+          fertig=$(jq -r '.deploy.result == "success" and .["web-probe"].result == "success"' <<< "$JOBS")
+          if [ -z "$gescheitert" ] && [ "$fertig" = true ]; then
+            [ -n "$nummer" ] || exit 0
+            gh issue comment "$nummer" --repo "$GITHUB_REPOSITORY" --body "Der Stand ${GITHUB_SHA:0:7} ist veröffentlicht und geprüft: $LAUF"
+            gh issue close "$nummer" --repo "$GITHUB_REPOSITORY" --reason completed
+            exit 0
+          fi
+          text="Die Veröffentlichung von ${GITHUB_SHA:0:7} ist gescheitert oder abgebrochen (${gescheitert:-Web-App nicht veröffentlicht}): $LAUF"
+          if [ -n "$nummer" ]; then
+            gh issue comment "$nummer" --repo "$GITHUB_REPOSITORY" --body "$text"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITEL" --body "$text" --label fehler --label 'bereich: Technik' --label 'status: Idee'
+          fi
+
+  # Ein roter Nachtlauf hinterlässt ein Issue (oder einen Kommentar im offenen), damit er nicht untergeht.
+  nachtlauf-meldung:
+    name: Roten Nachtlauf melden
+    needs: [umfang, pruefen, bauen, rauchtest, konsole, snes]
+    if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Issue anlegen oder kommentieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITEL: 'Technik: Nächtlicher Prüflauf ist rot'
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          text="Der nächtliche Prüflauf für ${GITHUB_SHA:0:7} ist fehlgeschlagen: $LAUF"
+          nummer=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label fehler --limit 200 --json number,title --jq "map(select(.title == \"$TITEL\")) | .[0].number // empty")
+          if [ -n "$nummer" ]; then
+            gh issue comment "$nummer" --repo "$GITHUB_REPOSITORY" --body "$text"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITEL" --body "$text" --label fehler --label 'bereich: Technik' --label 'status: Idee'
+          fi

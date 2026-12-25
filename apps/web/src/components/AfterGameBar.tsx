@@ -17,6 +17,8 @@ export interface AfterGameBarProps {
   onLeave(): void;
   /** Statt „Nochmal“, z. B. „Nächste Runde“ in einer Rundenserie (#2358). */
   againLabel?: string;
+  /** Öffentlicher Tisch: Spiele mit Freitext oder Leitungsplatz stehen nicht zur Wahl. */
+  noOwnTexts?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface AfterGameBarProps {
  * Die Mehrheit entscheidet (bei Gleichstand: Nochmal); wer zu „anderes Spiel“ ein Spiel vorschlägt oder
  * wählt, stimmt damit zugleich für den Wechsel. Wer was gewählt hat, steht erst nach der Entscheidung fest.
  */
-export function AfterGameBar({ after, gameId, seatCount, onVote, onPropose, onPick, onLeave, againLabel }: AfterGameBarProps) {
+export function AfterGameBar({ after, gameId, seatCount, onVote, onPropose, onPick, onLeave, againLabel, noOwnTexts = false }: AfterGameBarProps) {
   const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((after.endsAt - Date.now()) / 1000)));
   const [proposal, setProposal] = useState('');
   useEffect(() => {
@@ -35,7 +37,7 @@ export function AfterGameBar({ after, gameId, seatCount, onVote, onPropose, onPi
   }, [after.endsAt]);
 
   const choice = after.you?.choice;
-  const proposable = games.filter((game) => game.id !== gameId && game.players.min >= 2 && game.players.min <= seatCount && seatCount <= game.players.max && !after.candidates.some((c) => c.gameId === game.id));
+  const proposable = games.filter((game) => game.id !== gameId && !(noOwnTexts && (game.freeText || game.hostSeat)) && game.players.min >= 2 && game.players.min <= seatCount && seatCount <= game.players.max && !after.candidates.some((c) => c.gameId === game.id));
   const votesText = (n: number) => (n === 1 ? t('after.vote1') : t('after.votes', { n }));
 
   return (

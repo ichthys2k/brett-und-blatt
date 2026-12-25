@@ -116,6 +116,35 @@ Kein Feld für Serien, Strafen, Verfall von Belohnungen oder Zufall. `questContr
 
 **Offen:** Q2 und Q7 sind umgesetzt (siehe unten); Q6 (Koop-Quests und Editor) ist umgesetzt (siehe unten); Q3 (Familienbildschirm) ist umgesetzt, soweit es Brett & Blatt betrifft (siehe unten; die Gegenstelle in der Startseite steht in `docs/spiele/quests-familie-startseite.md`). Nicht gebaut und bewusst weggelassen: die Erzeugungshilfe mit KI-Sichtung (Q7).
 
+## Geschichten: Questreihen mit Lernstoff (#2452, 24.12.2026)
+
+Etappe 1: Kapitel als Text im Quest-Buch, Seite „Geschichten“ (`?seite=geschichten`). Etappe 2 bringt sie in die 3D-Welt Mutschelbach.
+
+- **Kapitel sind Daten** (`packages/quests/src/story.ts`, Kapitel unter `src/chapters/`): Schritte `talk`, `explore`, `task`, `finale`, `revisit` als Graph (`after` = alle, `afterAny` = einer davon, `when` = Zweig einer Wahl, `daysAfter` = später). Aufgaben werden getippt (`checkTypedAnswer`), nutzen ein Antwort-Werkzeug der Engine oder bieten Auswahlantworten (`options`, für Leseaufgaben; genau verglichen, Lösung und typische Fehler sind Kennungen der Auswahl); falsche Antworten bekommen einen Hinweis, nichts wird gezählt. `storyContractChecks` prüft Erreichbarkeit, Abschließbarkeit auf jedem Wahlweg, Sackgassen, Drucktexte; Belohnung ist nur ein fester Stempel (abgeleitet, auf „Stempel und Pokale“).
+- **Fakten statt Stand:** je Pass ein flacher Speicher `brett-und-blatt:geschichten` (Fakt → frühester Zeitpunkt), wächst nur, Zusammenführen ist die Vereinigung. Haben zwei Geräte verschieden gewählt, gilt die frühere Wahl.
+- **Eigener Pass-Block `geschichten`**, nicht im Block `quests`: `sanitizeQuestState` verwirft unbekannte Felder, eine ältere Fassung hätte den Stand beim Abgleich abgeschnitten. Unbekannte Blöcke fasst sie dagegen nicht an (der Server sieht nur verschlüsselte Ablagen, ohne Namensliste). Neues kommt nur als weiterer Fakt dazu, nie als neues Feld.
+- **Gäste** spielen alles, gespeichert wird nichts.
+- **Erstes Kapitel** „Die Mühle an der Echaz“ (Mathe 5/6, Niveau M): Brüche ergänzen und addieren; Wahl zwischen Schaufeln (Bretter) und Zahnrädern (gemeinsames Vielfaches); eine Woche später fragt Bäckerin Gans nach der halben Menge. Niveaus G und E fehlen noch.
+- **Schnittstelle:** `openSteps`, `stepStatus`, `completeStep`, `solveStoryTask`, `visibleLines`, `nextTask`; in der Web-App `useStory`, `saveStory`, `storyMatch`, `reportStoryWorldEvent` (`apps/web/src/lib/questStory.ts`).
+
+### Etappe 2: die Mühle in Mutschelbach
+
+- **Ort:** Wassermühle am Nordufer der Echaz, Haus um x 118 / z 279, Wasserlinie z 283 (`packages/worlds/mutschelbach/src/muehle.ts`, `MUEHLE_PLAETZE`: Ausweichplätze x 134 und -175). Die Mühle steht nicht in `welt.teile` und wird nie gespeichert: Ist der Platz bebaut oder umgeformt (Bauwerke, Blocker, Wesen, Terraforming aus `WeltBau`), rückt sie zum nächsten Platz oder fehlt. Pflanzen der Aue in ihrer Fläche werden nur nicht gezeichnet.
+- **Fünf Stellen** (Baumeister Biber, Mühlrad, Pegel, Schieber, Bäckerin Gans nach dem Finale): in der Nähe ein Band mit Knopf (`E`, Controller, Finger), das dieselbe Schritt-Ansicht (`StepStage`) als Fenster über der Welt öffnet. Ansehen und Ansprechen melden `muehle:biber`, `muehle:rad`, `muehle:pegel`, `muehle:schieber`.
+- **Wegweiser:** gelbe Zeichen über den Stellen mit offenem Schritt, Zielpunkte auf der Minikarte, nächster Schritt unter der Ortsanzeige, Schnellreise „Mühle an der Echaz“. Bei ausgeblendetem Quest-Buch entfallen Zeichen und Zeile.
+- **Folge:** Das Rad steht bis zum Finale still und dreht sich danach, mit Festwimpeln; nur für die eigene Person, nichts davon geht an Server oder Raum. Bei „Bewegung reduzieren“ steht das Rad.
+- **VR:** Das Haus läuft in den Zellen der Stadt mit, Biber und Gans sind Klotzfiguren im Netz der Bauten (eine Spielfigur wären rund 50 Zeichenaufrufe je Auge), es schwebt nur ein Zeichen. Gemessen 24.12.2026 an neun Stellen um die Mühle: höchstens 77 Aufrufe und 58 000 Dreiecke je Auge (ohne Mühle 73 und 55 000; mit Spielfiguren waren es bis 204). Ein Knopf an der Mühle beendet wie an anderen Orten die VR-Sitzung und öffnet das Fenster.
+- **Trennung:** Das Welt-Paket kennt kein Quest-Paket; `apps/web/src/lib/geschichteWelt.ts` (gemeinsame Logik), `muehleWelt.ts` und `marktWelt.ts` (Schritt → Stelle), `console/welten/useGeschichten.ts` und `GeschichteFenster.tsx` verbinden beides. Einstieg aus dem Quest-Buch mit „Zur Welt ›“.
+- **Offen:** Quest-Anzeige im HUD (`QuestChip`) fehlt, weil sie im HUD von Mutschelbach im Querformat am Handy keinen Platz hat (HUD 8). VR ist nur im Quest-3-Nachbau gemessen, nicht auf der Brille.
+
+### Zweites Kapitel: „Markttag in Mutschelbach“ (25.12.2026)
+
+- **Stoff:** Mathe Klasse 6, Niveau M: Dezimalzahlen vergleichen, Kassenbon (Addieren, Wechselgeld), Überschlag (falsche Bonsumme erkennen), Malnehmen und Teilen, erste Prozente (10, 25, 50 % über Hundertstel und Anteile). Chapter-id `markttag`, Stempel „Marktstempel“ (`packages/quests/src/chapters/markt.ts`, alle Kapitel in `chapters/all.ts`).
+- **Ablauf:** Bäckerin Gans, Preistafel, Emmi Eichhorn, Teig und Preise ordnen; Wahl zwischen Emmis Kassenbon und Körben für die Schule; dann Herr Igels falscher Bon und die Feierabend-Angebote; nach sieben Tagen die Dreiertüte. 13 Aufgaben je Durchgang, 14 mit Besuch. Die Mühle ist keine Voraussetzung.
+- **In der Welt:** vier Stellen im Süden des Marktplatzes (`packages/worlds/mutschelbach/src/markt.ts`, `MARKT_PLAETZE` mit Ausweichplätzen). Figuren und Tafel sind ein Netz (ein Zeichenaufruf), stehen nicht in `welt.teile` und weichen Gebautem (`bau`, `streu`, Wesen, Wirkungen, Körper, geformter Boden); findet eine Stelle keinen Platz, fehlt der Markttag in der Welt und bleibt im Quest-Buch spielbar. Zeichen, Minikarte, Kartenpunkt, Schnellreise „Markttag am Brunnen“, „Zur Welt ›“ wie bei der Mühle. In der Ortsanzeige steht nur die zuletzt gespielte Geschichte.
+- **VR:** 25.12.2026 im Quest-3-Nachbau am Markt 88 Zeichenaufrufe und 122 000 Dreiecke je Auge (Budget 100 / 150 000).
+- **Offen:** Niveaus G und E; VR nur im Nachbau, nicht auf der Brille.
+
 ## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)
 
 Eigener Nachbau der Idee „digitale Schlösser für Escape-Räume“, kein fremder Code.
@@ -232,3 +261,9 @@ Entscheidungen von Cornelius (19.12.2026): live **ohne Schalter in `FREIGABEN`**
 - **Daten und Datenschutz:** Was an den Briefkasten geht, steht in `docs/datenschutz-quest-familie.md` (Entwurf, von Cornelius freizugeben): von zu Hause Aufgabe, Bestätigung und Schalter; aus der App nur Quest-Kennung und Zähler. Der Briefkasten behält höchstens zehn Angebote und zehn Bestätigungen bis zum Quittieren, den Schalter und die Zahlen bis zur Änderung oder 13 Monate Ruhe.
 - **Dateien:** `packages/quests/src/home.ts`, `custom.ts` (`HOME_TEMPLATES`), `packages/online/src/mailboxQuest.ts`, `mailbox.ts` (`stand`, `settings`), `apps/server/src/mailbox.ts` und `index.ts` (`offer`, `confirm`, `setting`), Web-App `lib/homeQuestStore.ts`, `lib/homeQuests.ts`, `lib/mailbox.ts` (`takeHome`), `lib/mailboxCore.ts`, `console/quests/HomeFirstGate.tsx`, Referenzskript `scripts/hausauftraege/einloese_code.py` (`--quest-angebot`, `--quest-bestaetigen`, `--erst-aufgabe`, Testvektoren in `packages/online/test/mailboxQuest.test.ts`). Tests: `packages/quests/test/home.test.ts`, `packages/online/test/mailboxQuest.test.ts`, `apps/server/test/mailbox.test.ts`, `tests/quest-heim.test.ts`.
 - **Offen:** (1) Die Gegenstelle in der Startseite (Familienrat-Formular, Skripte, Summe über die Kinder) ist noch nicht gebaut. (2) Der Zwischenhalt greift beim Start über die Oberfläche; wer ein Spiel über einen Einladungslink in einen Raum betritt, wird nicht aufgehalten. (3) Ein Kind kann die Verbindung lösen und damit den Schalter beenden (gewollt, siehe Datenschutztext). (4) Die Eltern sehen den Zustand des Schalters über `lesen`, aber nicht, ob das Kind den Zwischenhalt gesehen hat (bewusst nicht gemeldet).
+
+### Drittes Kapitel: „Wer hat die Glocke versteckt?“ (25.12.2026)
+
+- **Stoff:** Deutsch Klasse 6, Niveau M: genau lesen und mit Textstellen belegen, Gesehenes und Vermutetes trennen, widersprüchliche Aussagen, Reihenfolge, Zeit- und Ortsangaben, Vorvergangenheit, Komma beim Relativsatz. Chapter-id `glocke`, Stempel „Glockenstempel“, 14 Aufgaben bis zum Finale (alle mit Auswahl) und eine beim Besuch nach sieben Tagen.
+- **Lösung:** Baumeister Biber hat die Glocke wegen eines Risses im Balken geholt; sein Zettel liegt in Emmis Kobel. Belegt durch Mimis Aussage (braun, breiter flacher Schwanz), dazu je nach Weg Radspuren zum Werkschuppen oder der Zettel.
+- **In der Welt:** sechs Stellen im Kirchviertel (`packages/worlds/mutschelbach/src/glocke.ts`, `GLOCKE_PLAETZE` mit Ausweichplätzen), alle außerhalb der Bahnen des Glockenlaufs; ein Netz und ein Zeichen. Der Werkschuppen erscheint erst, wenn die Geschichte dorthin führt. Kartenpunkt, Schnellreise „Die verschwundene Glocke“, „Zur Welt ›“ wie beim Markttag.

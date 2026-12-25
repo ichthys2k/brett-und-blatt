@@ -145,6 +145,47 @@ describe('Regeln', () => {
     expect(gameModule.result(state)).toEqual({ kind: 'win', winners: [0, 2] });
   });
 
+  describe('Mexican Train: Sperre', () => {
+    /** Bahnhof [6|6], niemand hält eine 6, auch im Vorrat liegt keine. */
+    const stuck = (options: Options = {}): DominoState => ({
+      ...start({ variant: 'mexican', setSize: '6', ...options }, 2, 'mex-sperre'),
+      engineValue: 6,
+      chain: [{ stone: id(6, 6), left: 6, right: 6 }],
+      playerTrains: [[], []],
+      mexicanTrain: [],
+      trainOpen: [false, false],
+      drewThisTurn: false,
+      hands: [[id(1, 2)], [id(2, 3)]],
+      boneyard: [id(0, 1), id(0, 2), id(0, 3)],
+      turn: 0,
+      opening: null,
+      passes: 0,
+    });
+    /** Wer nicht legen kann, zieht einen Stein und passt. */
+    const drawAndPass = (state: DominoState): DominoState => {
+      const seat = state.turn;
+      let next = state;
+      if (gameModule.isLegal!(next, seat, { type: 'draw' })) next = gameModule.applyMove(next, seat, { type: 'draw' }).state;
+      return gameModule.applyMove(next, seat, { type: 'pass' }).state;
+    };
+
+    it('passen reihum alle, geht die Runde weiter, solange im Vorrat Steine liegen', () => {
+      let s = drawAndPass(drawAndPass(stuck()));
+      expect(s.round).toBe(1);
+      expect(s.lastRound).toBeNull();
+      expect(s.boneyard).toHaveLength(1);
+      // Der letzte Stein ist gezogen und passt nicht: Jetzt ist der Vorrat leer und die Runde gesperrt.
+      s = drawAndPass(s);
+      expect(s.lastRound).toMatchObject({ blocked: true });
+    });
+
+    it('vorher begonnene Partien (ohne die verborgene Option) enden wie bisher, wenn reihum alle passen', () => {
+      const saved = resolveOptions(gameModule, { ...gameModule.savedOptions, variant: 'mexican', setSize: '6' });
+      const s = drawAndPass(drawAndPass(stuck(saved)));
+      expect(s.lastRound).toMatchObject({ blocked: true });
+    });
+  });
+
   it('Mexican Train: Bahnhof, eigene Züge, Öffnen bei Passen und Pasch-Zusatzzug', () => {
     const s0 = start({ variant: 'mexican', setSize: '9' }, 3, 'mex-seed');
     expect(s0.variant).toBe('mexican');

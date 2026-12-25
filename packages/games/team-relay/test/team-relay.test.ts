@@ -88,6 +88,30 @@ describe('team-relay: Regeln', () => {
     expect(gameModule.playerView(s, s.groups[1]!.members[0]!).pool.find((x) => x)!.correct).toBe(-1);
   });
 
+  it('gibt die Erklärung zur Frage erst nach der Antwort in die Sicht', () => {
+    let s = solved(6);
+    s = { ...s, pool: s.pool.map((q) => (q ? { ...q, info: 'Erklärung zur Lösung' } : q)) };
+    const seat = s.groups[0]!.members[0]!;
+    expect(gameModule.playerView(s, seat).pool.find((x) => x)!.info).toBe('');
+    s = answer(s, 0, true);
+    expect(gameModule.playerView(s, seat).pool.find((x) => x)!.info).toBe('Erklärung zur Lösung');
+    expect(gameModule.playerView(s, s.groups[1]!.members[0]!).pool.find((x) => x)!.info).toBe('');
+  });
+
+  it('zeigt von fremden Gruppen nur den Fortschritt, nicht Fragenfolge und gewählte Antwort', () => {
+    let s = solved(8);
+    s = answer(s, 0, false);
+    const own = gameModule.playerView(s, s.groups[0]!.members[0]!);
+    expect(own.groups[0]).toEqual(s.groups[0]);
+    for (const viewer of [s.groups[1]!.members[0]!, 'spectator'] as const) {
+      const other = gameModule.playerView(s, viewer).groups[0]!;
+      expect(other.order).toHaveLength(s.groups[0]!.order.length);
+      expect(other.order.every((i) => i === -1)).toBe(true);
+      expect(other.pick).toEqual({ seat: s.groups[0]!.pick!.seat, option: -1, ok: false });
+      expect(other.wrong).toBe(1);
+    }
+  });
+
   it('die Gruppe, die zuerst die Zielserie erreicht, gewinnt mit allen Mitgliedern', () => {
     let s = solved(10, { goal: '8' }, 'win');
     for (let i = 0; i < 8; i++) {

@@ -31,6 +31,8 @@ export interface KulisseDoc {
   flaechen: (Ellipse & { art: FlaechenArt })[];
   wege: { breite: number; punkte: Punkt[] }[];
   teich?: Ellipse;
+  /** Insel im Meer: Küste bei etwa `radius` Metern, dahinter Wasser. Hügel weiter draußen werden zu Inselchen. */
+  meer?: { radius: number; farbe: string };
   /** Zufällig verteilte Teile in einem Ring oder einer Ellipse, mit fester Saat. */
   streu: { modelle: string[]; anzahl: number; groesse: [number, number]; saat: number; ring?: [number, number]; in?: Ellipse }[];
   /** Feldfrüchte in Reihen. */
@@ -38,7 +40,7 @@ export interface KulisseDoc {
   /** Zäune entlang einer Linie (`laenge` = Meter je Zaunstück). */
   zaeune: { modell: string; laenge: number; hoehe: number; punkte: Punkt[] }[];
   /** Zusammengehörige Teile (Haus, Scheune): y relativ zum Boden an (x, z). */
-  gruppen: { x: number; z: number; teile: KenneyPlacement[] }[];
+  gruppen: { name?: string; x: number; z: number; teile: KenneyPlacement[] }[];
   tiere: { art: string; x: number; z: number; r: number; groesse: number; tempo: number; anzahl: number }[];
   muehle?: { x: number; z: number; hoehe: number };
   rauch: [number, number, number][];
@@ -78,6 +80,21 @@ export function wegAbstand(punkte: readonly Punkt[], x: number, z: number): numb
   return best;
 }
 
+/** Wasserspiegel einer Insel (Weltmeter, vor dem Wegkippen der Ferne). */
+export const MEER_Y = -0.7;
+
+/** Küstenlinie: leicht gebuchtet statt kreisrund. */
+export const kueste = (radius: number, x: number, z: number): number => {
+  const w = Math.atan2(z, x);
+  return radius + 2.4 * Math.sin(w * 3 + 0.6) + 1.3 * Math.sin(w * 5 + 2);
+};
+
+/** So weit kippt die Ferne an dieser Stelle weg. */
+export const senke = (doc: KulisseDoc, x: number, z: number): number => doc.gelaende.kruemmung * Math.max(0, Math.hypot(x, z) - doc.gelaende.kruemmungAb) ** 2;
+
+/** Liegt die Stelle unter Wasser (oder an der Wasserkante)? */
+export const nass = (doc: KulisseDoc, x: number, z: number): boolean => !!doc.meer && hoehe(doc, x, z) + senke(doc, x, z) < MEER_Y + 0.25;
+
 /** Bodenhöhe: eben um das Brett, Hügel außen, Teich vertieft, die Ferne kippt weg. */
 export function hoehe(doc: KulisseDoc, x: number, z: number): number {
   const g = doc.gelaende;
@@ -88,12 +105,12 @@ export function hoehe(doc: KulisseDoc, x: number, z: number): number {
     if (t > 0) h += hh * glatt(t);
   }
   h *= glatt((d - g.frei) / 8);
+  if (doc.meer) h -= 2 * glatt((d - kueste(doc.meer.radius, x, z) + 3) / 6);
   if (doc.teich) {
     const e = Math.hypot((x - doc.teich.x) / doc.teich.rx, (z - doc.teich.z) / doc.teich.rz);
     h -= 1.1 * glatt((1.25 - e) / 0.5);
   }
-  const fern = Math.max(0, d - g.kruemmungAb);
-  return h - g.kruemmung * fern * fern;
+  return h - senke(doc, x, z);
 }
 
 export function bodenArt(doc: KulisseDoc, x: number, z: number): FlaechenArt {
@@ -106,45 +123,55 @@ export interface Netz {
   positions: Float32Array;
   /** sRGB je Eckpunkt, 0 … 1. */
   farben: Float32Array;
+  normalen: Float32Array;
 }
 
-/** Facettiertes Geländenetz (jedes Dreieck eine Farbe), Kante `zelle` Meter. */
-export function gelaendeNetz(doc: KulisseDoc, zelle = 2): Netz {
+/** Weiches Geländenetz: Farbe und Normale je Gitterpunkt, damit keine einzelnen Dreiecke zu sehen sind. Kante `zelle` Meter. */
+export function gelaendeNetz(doc: KulisseDoc, zelle = 1.25): Netz {
   const halb = doc.gelaende.halb;
   const n = Math.ceil((halb * 2) / zelle);
-  const rnd = zufall(7);
-  const pos: number[] = [];
-  const col: number[] = [];
-  const ecke = (i: number, j: number): [number, number, number] => {
-    // Leicht verschobene Eckpunkte brechen das Raster auf.
-    const r = zufall(i * 7919 + j * 104729);
-    const x = -halb + i * zelle + (r() - 0.5) * zelle * 0.5;
-    const z = -halb + j * zelle + (r() - 0.5) * zelle * 0.5;
-    return [x, hoehe(doc, x, z), z];
-  };
-  const dreieck = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => {
-    const x = (a[0] + b[0] + c[0]) / 3;
-    const z = (a[2] + b[2] + c[2]) / 3;
-    if (Math.hypot(x, z) > halb) return;
-    const hex = doc.gelaende.farben[bodenArt(doc, x, z)];
-    // Um das Brett ruhig, außen etwas lebhafter.
-    const k = 1 + (rnd() - 0.5) * (Math.hypot(x, z) < doc.gelaende.frei ? 0.04 : 0.12);
-    for (const p of [a, b, c]) {
-      pos.push(...p);
-      for (let o = 1; o < 6; o += 2) col.push(Math.min(1, (parseInt(hex.slice(o, o + 2), 16) / 255) * k));
-    }
-  };
-  for (let i = 0; i < n; i += 1) {
-    for (let j = 0; j < n; j += 1) {
-      const a = ecke(i, j);
-      const b = ecke(i + 1, j);
-      const c = ecke(i + 1, j + 1);
-      const d = ecke(i, j + 1);
-      dreieck(a, c, b);
-      dreieck(a, d, c);
+  interface Ecke {
+    p: [number, number, number];
+    f: [number, number, number];
+    n: [number, number, number];
+  }
+  const ecken: Ecke[] = [];
+  const e = zelle / 2;
+  for (let i = 0; i <= n; i += 1) {
+    for (let j = 0; j <= n; j += 1) {
+      // Leicht verschobene Eckpunkte brechen das Raster auf.
+      const r = zufall(i * 7919 + j * 104729);
+      const x = -halb + i * zelle + (r() - 0.5) * zelle * 0.5;
+      const z = -halb + j * zelle + (r() - 0.5) * zelle * 0.5;
+      const hex = doc.gelaende.farben[bodenArt(doc, x, z)];
+      // Um das Brett ruhig, außen etwas lebhafter.
+      const k = 1 + (r() - 0.5) * (Math.hypot(x, z) < doc.gelaende.frei ? 0.04 : 0.1);
+      const f = [1, 3, 5].map((o) => Math.min(1, (parseInt(hex.slice(o, o + 2), 16) / 255) * k)) as [number, number, number];
+      const nx = hoehe(doc, x - e, z) - hoehe(doc, x + e, z);
+      const nz = hoehe(doc, x, z - e) - hoehe(doc, x, z + e);
+      const l = Math.hypot(nx, 2 * e, nz);
+      ecken.push({ p: [x, hoehe(doc, x, z), z], f, n: [nx / l, (2 * e) / l, nz / l] });
     }
   }
-  return { positions: new Float32Array(pos), farben: new Float32Array(col) };
+  const pos: number[] = [];
+  const col: number[] = [];
+  const nor: number[] = [];
+  const dreieck = (a: Ecke, b: Ecke, c: Ecke) => {
+    if (Math.hypot((a.p[0] + b.p[0] + c.p[0]) / 3, (a.p[2] + b.p[2] + c.p[2]) / 3) > halb) return;
+    for (const v of [a, b, c]) {
+      pos.push(...v.p);
+      col.push(...v.f);
+      nor.push(...v.n);
+    }
+  };
+  const ecke = (i: number, j: number): Ecke => ecken[i * (n + 1) + j]!;
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      dreieck(ecke(i, j), ecke(i + 1, j + 1), ecke(i + 1, j));
+      dreieck(ecke(i, j), ecke(i, j + 1), ecke(i + 1, j + 1));
+    }
+  }
+  return { positions: new Float32Array(pos), farben: new Float32Array(col), normalen: new Float32Array(nor) };
 }
 
 const teil = (name: string): { kit: string; model: string } => {
@@ -156,6 +183,7 @@ const teil = (name: string): { kit: string; model: string } => {
 function frei(doc: KulisseDoc, x: number, z: number): boolean {
   if (Math.hypot(x, z) < doc.gelaende.frei) return false;
   if (doc.teich && inEllipse(doc.teich, x, z, 1)) return false;
+  if (nass(doc, x, z)) return false;
   return bodenArt(doc, x, z) === 'wiese' || bodenArt(doc, x, z) === 'weide';
 }
 
@@ -224,7 +252,8 @@ export function platzierungen(doc: KulisseDoc): KenneyPlacement[] {
     }
   }
   for (const g of doc.gruppen) {
-    const y = hoehe(doc, g.x, g.z);
+    // Schiffe und Stege schwimmen: über Wasser zählt der Wasserspiegel statt des Grunds.
+    const y = doc.meer ? Math.max(hoehe(doc, g.x, g.z), MEER_Y - senke(doc, g.x, g.z)) : hoehe(doc, g.x, g.z);
     for (const t of g.teile) out.push({ ...t, pos: [g.x + t.pos[0], y + t.pos[1], g.z + t.pos[2]] });
   }
   return out.filter(hasKenneyModel);

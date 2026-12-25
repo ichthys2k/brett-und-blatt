@@ -171,7 +171,7 @@ function parseVariable(line: string): VarSpec {
   const m = choice ?? calc;
   if (!m) throw new MathError(`Variable ohne „:“ oder „=“: ${line}`);
   const name = m[1]!.trim();
-  if (!NAME.test(name)) throw new MathError(`Ungültiger Variablenname „${name}“`);
+  if (!NAME.test(name) || name === '__proto__') throw new MathError(`Ungültiger Variablenname „${name}“`);
   if (!choice) return { name, kind: 'calc', expr: parseExpr(m[2]!) };
   const body = m[2]!.trim();
   const chem = chemVariable(body);
@@ -360,8 +360,9 @@ export function texifyFractions(text: string): string {
 }
 
 /** Eine Aufgabe aus der Vorlage; null, wenn in `tries` Versuchen keine Belegung alle Bedingungen erfüllt. */
-export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): TaskInstance | null {
+export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200, used?: { attempts: number }): TaskInstance | null {
   for (let attempt = 0; attempt < tries; attempt++) {
+    if (used) used.attempts++;
     const scope: Record<string, Rational> = {};
     try {
       for (const v of template.vars) scope[v.name] = sampleVar(v, rng, scope);
@@ -496,11 +497,33 @@ export function instantiateMany(template: CompiledTemplate, rng: Rng, count: num
   return out;
 }
 
-/** Prüft eine Vorlage: null, wenn sie Aufgaben liefert, sonst die Meldung. */
-export function templateProblem(source: TaskTemplateSource, rng: Rng): string | null {
+/**
+ * Gemeinsames Rechenbudget, wenn viele mitgeschickte Vorlagen auf einmal geprüft werden (Option `lern`): `work` ist, was alle Vorlagen
+ * zusammen noch rechnen dürfen, gezählt in Versuchen mal Textlänge der Vorlage (lange Vorlagen rechnen je Versuch mehr). Jede Vorlage
+ * bekommt mindestens `TEMPLATE_CHECK_MIN_TRIES` und höchstens die üblichen `TEMPLATE_CHECK_TRIES` Versuche; brauchbare Vorlagen finden
+ * ihre Belegung in wenigen Versuchen und zehren das Budget kaum an. Das Budget zählt nur Rechenschritte, keine Uhrzeit: Dieselbe
+ * Eingabe wird auf jedem Gerät gleich beurteilt.
+ */
+export interface TemplateBudget {
+  work: number;
+}
+export const TEMPLATE_CHECK_TRIES = 500;
+export const TEMPLATE_CHECK_MIN_TRIES = 10;
+/** Budget für einen ganzen Stapel mitgeschickter Vorlagen. */
+export const templateBudget = (): TemplateBudget => ({ work: 250_000 });
+
+const sourceSize = (source: TaskTemplateSource): number => Math.max(40, [source.prompt, source.variables, source.solution, source.conditions, source.errors, source.figure, source.tool].reduce((sum, field) => sum + (field?.length ?? 0), 0));
+
+/** Prüft eine Vorlage: null, wenn sie Aufgaben liefert, sonst die Meldung. Mit `budget` zählt die Prüfung gegen ein gemeinsames Budget. */
+export function templateProblem(source: TaskTemplateSource, rng: Rng, budget?: TemplateBudget): string | null {
   try {
     const compiled = compileTemplate(source);
-    return instantiate(compiled, rng, 500) ? null : 'Keine Belegung erfüllt alle Bedingungen.';
+    const used = { attempts: 0 };
+    const size = sourceSize(source);
+    const tries = budget ? Math.max(TEMPLATE_CHECK_MIN_TRIES, Math.min(TEMPLATE_CHECK_TRIES, Math.floor(budget.work / size))) : TEMPLATE_CHECK_TRIES;
+    const task = instantiate(compiled, rng, tries, used);
+    if (budget) budget.work = Math.max(0, budget.work - used.attempts * size);
+    return task ? null : 'Keine Belegung erfüllt alle Bedingungen.';
   } catch (e) {
     if (e instanceof MathError) return e.message;
     throw e;

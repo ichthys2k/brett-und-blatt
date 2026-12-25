@@ -4,6 +4,7 @@
  * WorldPhysics (Rapier auf der 32×32 m-Insel), AvatarRig3D (Figur + Passtier), tisch3d-GLB-Gebäude,
  * W5-Voxel-Module, lokale Persistenz und WorldNet mit Live-Baurechten.
  */
+import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import { DEFAULT_FIGURE, Rng, deriveItems, figureFromSeed, mathToPlain, parsePlayerFigure, type FigureSpec, type LearnItem, checkTypedChoice, isSentenceAnswer, stemFromChoice, typedFieldsOf, type TypedFields } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
@@ -48,7 +49,8 @@ import {
 import { GuestsLayer } from './GuestsLayer';
 import { getFigureModel } from '@brett-und-blatt/tisch3d/catalog';
 import { FigureModel } from '@brett-und-blatt/tisch3d/figures';
-import { MathText, QuestionBody, askConfirm, type SoundName } from '@brett-und-blatt/ui';
+import { classLevelName } from '@brett-und-blatt/engine/raetsel/levels';
+import { ClassLevelChooser, MathText, RiddleVoice, QuestionBody, askConfirm, useRiddleStock, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   MeshHostTransport,
@@ -77,11 +79,14 @@ import {
   VoiceMarks,
   WorldVrBridge,
   WorldVrButton,
+  WorldVrReturn,
+  useWorldVrWindowGuard,
   createWorldVrStore,
   useWorldVrPresenting,
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -511,6 +516,8 @@ function BuildGhostPreview({ typeId, gx, gz, rot, valid }: BuildGhostPreviewProp
 }
 
 interface ControllerProps {
+  /** Vierteldrehungen des Tischmodells: der Stick folgt dem Blick, nicht der Welt. */
+  dioramaSpin: number;
   docRef: RefObject<VillageDocument>;
   manager: WorldInputManager;
   cameraMode: WorldCameraMode;
@@ -554,6 +561,7 @@ function Brezel3dController({
   onPrimaryAction,
   onSecondaryAction,
   onCameraChange,
+  dioramaSpin,
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const reactionRef = useRef(reaction);
@@ -598,7 +606,9 @@ function Brezel3dController({
       latchedActionRef.current = false;
     }
 
-    const sample = manager.sample(dt);
+    // VR (#1806): Quest-Controller nur mit der Sitzung lesen; im Tischmodell geht der linke Stick fließend.
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const sample = manager.sample(dt, xrSession as never);
     if (!paused) {
       // Am Gamepad teilen sich „Primär“ und „Aktion“ die Taste X: dann gilt nur der Hecht, nicht auch noch Bauen.
       if (sample.input.primaryPressed && !sample.input.actionPressed) {
@@ -607,7 +617,8 @@ function Brezel3dController({
       }
       if (sample.input.secondaryPressed) {
         // Bauansicht: Drehen (wie bisher); im Spaziergang und im Diorama schaltet derselbe Knopf die Kamera weiter.
-        if (cameraMode === 'topdown') onSecondaryAction();
+        // In der Brille bleibt die Tischkamera: der Knopf dreht dort wie in der Bauansicht.
+        if (cameraMode === 'topdown' || xrSession) onSecondaryAction();
         else onCameraChange(meta.cameras[(meta.cameras.indexOf(cameraMode) + 1) % meta.cameras.length] ?? 'topdown');
       }
     }
@@ -617,7 +628,7 @@ function Brezel3dController({
     } else {
       if (sample.input.jumpPressed) latchedJumpRef.current = true;
       if (sample.input.actionPressed) latchedActionRef.current = true;
-      const worldMove = projectBrezel3dMove(sample.input.move, cameraMode, sample.input.lookYaw);
+      const worldMove = projectBrezel3dMove(sample.input.move, cameraMode, sample.input.lookYaw, dioramaSpin);
       inputRef.current = {
         moveX: worldMove.x,
         moveZ: worldMove.z,
@@ -1070,7 +1081,8 @@ export function Brezel3dStage({
         // Stöße (Hecht gegen Mitspieler, gewaltfrei) prüft der Transport selbst; hier nur durchlassen.
         pushGuard: new WorldPushGuard(),
         localPositionProvider: () => playerPoseRef.current.pos,
-        eventFilter: (from, ev, hostId) => isPushPayload(ev) || isValidBrezel3dEvent(ev, from, hostId, docRef.current.allowGuestsBuild),
+        // Öffentliche Welt ohne Leitung: Zurücksetzen und Baurecht gelten auch über direkte Verbindungen nicht.
+        eventFilter: (from, ev, hostId) => isPushPayload(ev) || (!((ev.type === 'reset' || ev.type === 'setRights') && latestRoomRef.current?.lobby.isPublic === true) && isValidBrezel3dEvent(ev, from, hostId, docRef.current.allowGuestsBuild)),
         snapshotProvider: () => snapshotFromVillage(docRef.current),
       });
       transportRef.current = transport;
@@ -1157,7 +1169,7 @@ export function Brezel3dStage({
 
   const toolStepRef = useRef(onToolStep);
   toolStepRef.current = onToolStep;
-  const manager = useMemo(() => new WorldInputManager({ padLayout: PAD_LAYOUT, onToolStep: (delta) => toolStepRef.current?.(delta) }), []);
+  const manager = useMemo(() => new WorldInputManager({ padLayout: PAD_LAYOUT, xrMoveMode: 'smooth', onToolStep: (delta) => toolStepRef.current?.(delta) }), []);
   const pressThumb = useCallback(
     (action: ActionDef, down: boolean) => {
       if (action.worldInput) manager.setTouchButton(action.worldInput, down);
@@ -1263,6 +1275,7 @@ export function Brezel3dStage({
       ],
       // Bewegungsprofil ausdrücklich „präzise“: sofortiges Anlaufen und Bremsen, volle Luftkontrolle (wie im Bewegungslabor).
       profile: 'precise',
+      paraglider: true,
       // Kennung für Stöße (Hecht gegen Mitspieler); ohne Raum bleibt sie weg, dann gibt es nichts zu schubsen.
       ...(you ? { selfId: you } : {}),
     };
@@ -1311,6 +1324,7 @@ export function Brezel3dStage({
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
   const showBuildGrid = (cameraMode === 'topdown' || tool === 'build' || tool === 'move') && cameraMode !== 'vrDiorama';
 
+  const dpr = useGrafikDpr();
   return (
     <div
       ref={stageHostRef}
@@ -1320,12 +1334,14 @@ export function Brezel3dStage({
       aria-label={`3D-Welt ${meta.name}`}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{ position: [0, 18, 12], fov: 48, near: 0.1, far: 180 }}
         gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
+        <GrafikRegler />
         <color attach="background" args={['#b8ddf0']} />
         <fog attach="fog" args={['#cfe8f5', 42, 115]} />
+        <Himmel lies={tagesHimmel('#cfe8f5')} />
 
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.7} />
@@ -1352,6 +1368,7 @@ export function Brezel3dStage({
           onPrimaryAction={triggerAtPlayer}
           onSecondaryAction={onRotateAction}
           onCameraChange={onCameraChange}
+          dioramaSpin={dioramaSpin}
         />
 
         <WorldPhysics
@@ -1572,6 +1589,7 @@ export function Brezel3dWorldView({
 
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>(meta.cameras[0] ?? 'topdown');
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [forceTouch, setForceTouch] = useState(false);
   // Kenney-Optik (K5 #1851): Standard aus (original), `?kenneybrezelbach=1` bzw. gespeichert, im Weltmenü umschaltbar.
@@ -1605,6 +1623,10 @@ export function Brezel3dWorldView({
   const [learnItems, setLearnItems] = useState<LearnItem[]>([]);
   const [taskAttempt, setTaskAttempt] = useState(0);
   const [taskOpen, setTaskOpen] = useState(false);
+  // Ohne eigenen Lernstoff fragt die erste Dorfaufgabe nach der Klassenstufe.
+  const stock = useRiddleStock(learnItems);
+  const [changingLevel, setChangingLevel] = useState(false);
+  const askLevel = stock.needsLevel || (stock.byClass && changingLevel);
   /** Dorfaufgaben tippen statt wählen (#2216). */
   const [typedTasks, setTypedTasks] = useState(false);
   // Sammelbuch (G5 #1970): Bauwerke, die stehen oder einmal gebaut wurden.
@@ -1650,6 +1672,8 @@ export function Brezel3dWorldView({
   const youId = roomState?.you ?? 'lokal';
   const hostId = roomState?.room?.hostId ?? (code ? null : 'lokal');
   const isHost = !code || (Boolean(roomState?.you) && roomState?.you === roomState?.room?.hostId);
+  // Öffentliche Welt: Niemand setzt sie zurück oder ändert das Baurecht (der Server weist beides ab).
+  const leaderless = Boolean(code) && roomState?.room?.lobby?.isPublic === true;
   const canBuildHere = !code || hasBuildPermission(doc, youId, hostId);
 
   const commitDoc = useCallback(
@@ -1773,6 +1797,7 @@ export function Brezel3dWorldView({
   }, []);
 
   const handleResetVillage = useCallback(async () => {
+    if (leaderless) return;
     if (code && !isHost) {
       showNotice('Nur die Tischleitung kann das Dorf zurücksetzen.');
       return;
@@ -1789,10 +1814,10 @@ export function Brezel3dWorldView({
     setMovingItemId(null);
     commitDoc(fresh, { type: 'reset', mode: fresh.mode, by: youId });
     showNotice('Startdorf wiederhergestellt.');
-  }, [code, isHost, youId, commitDoc, showNotice]);
+  }, [code, isHost, leaderless, youId, commitDoc, showNotice]);
 
   const handleToggleGuestRights = useCallback(() => {
-    if (!isHost) return;
+    if (!isHost || leaderless) return;
     const nextAllow = !docRef.current.allowGuestsBuild;
     const nextDoc: VillageDocument = {
       ...docRef.current,
@@ -1801,7 +1826,7 @@ export function Brezel3dWorldView({
     };
     commitDoc(nextDoc, { type: 'setRights', allowGuestsBuild: nextAllow, by: youId });
     showNotice(nextAllow ? 'Gäste dürfen jetzt mitbauen.' : 'Nur Tischleitung darf jetzt bauen.');
-  }, [isHost, youId, commitDoc, showNotice]);
+  }, [isHost, leaderless, youId, commitDoc, showNotice]);
 
   const handleToggleMode = useCallback(() => {
     if (code && !isHost) return;
@@ -1816,13 +1841,13 @@ export function Brezel3dWorldView({
   }, [code, isHost, commitDoc, showNotice]);
 
   const currentTask = useMemo(
-    () => (taskOpen ? buildTaskQuestion(learnItems, taskAttempt, typedTasks) : null),
-    [taskOpen, learnItems, taskAttempt, typedTasks],
+    () => (taskOpen ? buildTaskQuestion(stock.items, taskAttempt, typedTasks) : null),
+    [taskOpen, stock.items, taskAttempt, typedTasks],
   );
 
   const handleAnswerTask = useCallback(
     (idx: number) => {
-      if (!currentTask) return;
+      if (!currentTask || askLevel || stock.loading) return;
       if (idx === currentTask.correctIndex) {
         onSound?.('paar');
         const nextDoc = grantVillageStars(docRef.current, 6);
@@ -1836,7 +1861,7 @@ export function Brezel3dWorldView({
         setTaskAttempt((a) => a + 1);
       }
     },
-    [currentTask, commitDoc, onSound, showNotice],
+    [askLevel, currentTask, commitDoc, onSound, showNotice, stock.loading],
   );
 
   const handleTypedTask = useCallback(
@@ -2034,11 +2059,22 @@ export function Brezel3dWorldView({
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
   const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
+  // In der Brille sieht man keine Fenster: beim Öffnen endet die Sitzung, vor dem Start schließt alles.
+  const vrWindowOpen = menuOpen || taskOpen || bookOpen || mapOpen;
+  useWorldVrWindowGuard(vrStore, vrWindowOpen);
+  const enterVr = () => {
+    setMenuOpen(false);
+    setBookOpen(false);
+    setMapOpen(false);
+    setCameraMode('vrDiorama');
+  };
+
+  const grafikMenue = useGrafikMenue();
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
       id: 'view',
-      items: [namenItem, 
+      items: [...grafikMenue, namenItem, 
         ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
         ...(cameraMode === 'topdown'
           ? [
@@ -2049,7 +2085,7 @@ export function Brezel3dWorldView({
         ...(cameraMode === 'vrDiorama' ? [{ id: 'diorama-spin', label: 'Tisch drehen', stay: true, onSelect: () => setDioramaSpin((n) => (n + 1) % 4) }] : []),
       ],
     },
-    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="b3d-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
+    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="b3d-btn" onEnter={enterVr} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'kenney', items: [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Markt, Bäume, Wiese und Strand als runde Modelle. Aus (Standard): bisherige Modelle und Klötzchen.', checked: kenneyOn, onToggle: setKenneyOn, attrs: { 'data-action': 'kenney-optik' } }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
@@ -2062,12 +2098,12 @@ export function Brezel3dWorldView({
           ]
         : [
             { id: 'room-code', label: 'Tischcode', value: code },
-            ...(isHost ? [{ id: 'guest-build', label: doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen', pressed: doc.allowGuestsBuild, onSelect: handleToggleGuestRights, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
+            ...(isHost && !leaderless ? [{ id: 'guest-build', label: doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen', pressed: doc.allowGuestsBuild, onSelect: handleToggleGuestRights, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
             ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true }] : []),
             ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom }] : []),
           ],
     },
-    { id: 'restart', items: [{ id: 'reset-village', label: 'Zurücksetzen', hint: 'Das Dorf auf den Anfang stellen', danger: true, onSelect: () => void handleResetVillage(), attrs: { 'data-action': 'reset-village' } }] },
+    ...(leaderless ? [] : [{ id: 'restart', items: [{ id: 'reset-village', label: 'Zurücksetzen', hint: 'Das Dorf auf den Anfang stellen', danger: true, onSelect: () => void handleResetVillage(), attrs: { 'data-action': 'reset-village' } }] }]),
     {
       id: 'world',
       title: 'Bauen und Lieferlauf',
@@ -2088,6 +2124,7 @@ export function Brezel3dWorldView({
                 onSelect: () => {
                   setTaskAttempt((n) => n + 1);
                   setTaskFeedback(null);
+                  setChangingLevel(false);
                   setTaskOpen(true);
                 },
                 attrs: { 'data-action': 'earn-stars' },
@@ -2100,6 +2137,7 @@ export function Brezel3dWorldView({
 
   return (
     <div ref={shellRef} className="b3d-shell">
+      <WorldVrReturn store={vrStore} blocked={vrWindowOpen} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
 
       <div className="b3d-viewport">
         <Brezel3dStage
@@ -2176,7 +2214,7 @@ export function Brezel3dWorldView({
           onPlaced={setPlacement}
           widgets={{
             goal: quest ? <QuestChip quest={quest} /> : null,
-            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} />,
+            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             commandCard: (
               <CommandCard
@@ -2252,31 +2290,45 @@ export function Brezel3dWorldView({
               <div className="b3d-modal-head">
                 <h2 className="b3d-modal-title">Dorfaufgabe (+6 Sterne)</h2>
               </div>
-              <div className="b3d-modal-question">
-                <QuestionBody
-                  question={currentTask.question}
-                  image={currentTask.image}
-                  compact
-                  enlarge={false}
-                  typed={typedTasks && !currentTask.choose ? { questionKey: `${currentTask.id}:${taskAttempt}`, tool: currentTask.tool, form: currentTask.form, hint: currentTask.hint, onSubmit: handleTypedTask } : null}
-                />
-              </div>
-              <div className="b3d-task-grid" style={typedTasks && !currentTask.choose ? { display: 'none' } : undefined}>
-                {currentTask.options.map((opt, idx) => (
-                  <button
-                    key={`${currentTask.id}-${idx}`}
-                    type="button"
-                    className="bub-game-button b3d-task-opt"
-                    aria-label={`Antwort ${idx + 1}: ${mathToPlain(opt)}`}
-                    onClick={() => handleAnswerTask(idx)}
-                  >
-                    <span>
-                      <strong>{idx + 1}.</strong> <MathText text={opt} />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {taskFeedback && <p className="b3d-task-hinweis">{taskFeedback}</p>}
+              {askLevel ? (
+                <ClassLevelChooser onPick={() => setChangingLevel(false)} />
+              ) : stock.loading ? (
+                <p className="b3d-modal-question" role="status">Rätsel werden geladen …</p>
+              ) : (
+                <>
+                <div className="b3d-modal-question">
+                  <QuestionBody
+                    question={currentTask.question}
+                    image={currentTask.image}
+                    compact
+                    enlarge={false}
+                    typed={typedTasks && !currentTask.choose ? { questionKey: `${currentTask.id}:${taskAttempt}`, tool: currentTask.tool, form: currentTask.form, hint: currentTask.hint, onSubmit: handleTypedTask } : null}
+                  />
+                </div>
+                <div className="b3d-task-grid" style={typedTasks && !currentTask.choose ? { display: 'none' } : undefined}>
+                  {currentTask.options.map((opt, idx) => (
+                    <button
+                      key={`${currentTask.id}-${idx}`}
+                      type="button"
+                      className="bub-game-button b3d-task-opt"
+                      aria-label={`Antwort ${idx + 1}: ${mathToPlain(opt)}`}
+                      onClick={() => handleAnswerTask(idx)}
+                    >
+                      <span>
+                        <strong>{idx + 1}.</strong> <MathText text={opt} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {taskFeedback && <p className="b3d-task-hinweis">{taskFeedback}</p>}
+                  <RiddleVoice question={currentTask.question} options={currentTask.options} auto={stock.byClass && stock.level === 0} />
+                  {stock.byClass && stock.level !== null && (
+                    <button type="button" className="bub-game-button" data-class-change onClick={() => setChangingLevel(true)}>
+                      {classLevelName(stock.level)} · ändern
+                    </button>
+                  )}
+                </>
+              )}
               <div className="b3d-group" style={{ justifyContent: 'flex-end' }}>
                 <button
                   type="button"

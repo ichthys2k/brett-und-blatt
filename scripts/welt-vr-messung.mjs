@@ -13,7 +13,7 @@
 // offener Tafel „Sagen und Gesten“, Gehen mit dem linken Stick und „Benutzen“ am Spiegel (beendet die Sitzung).
 //
 // `schneegestoeber` (#2204) startet allein eine Runde und bedient sie ganz mit den Controllern: Deck, Absprung, Gleiten, Landen, Laufen,
-// Wurf aus dem Schwung und mit dem Strahl, Karte, Beutel, Sätze, neue Runde, Ende der Sitzung; gemessen wird an mehreren Orten.
+// Wurf aus dem Schwung und mit dem Strahl (auch bergab), Karte, Beutel, Sätze, neue Runde, Ende der Sitzung; gemessen wird an mehreren Orten.
 //
 // Mit `--kurs` misst Gipfelhüpfer diesen Kurs statt des ersten (z. B. `--kurs dorfplatz`, #1851).
 //
@@ -169,7 +169,7 @@ function checkBudget(label, sum) {
 }
 
 /** Stadt Mutschelbach (#2161): Stellen (x, z, Kameradrehung), an denen die Welt gemessen wird. */
-const STADT_STELLEN = { start: null, markt: [0, 6], glockenlauf: [17, -21], brettgasse: [-27, -27], portalplatz: [33, 33], mauer: [0, 70], umland: [0, 200], bruecke: [0, 258], bucht: [-55, 255], biber: [-95, 243], wiese: [45, 312], brueckenhaus: [-14, 248], rutsche: [-58, 254], seerosen: [-34, 262], steg: [40, 270], buche: [-222, -170], koehler: [-318, -240], sonne: [-232, 140], obst: [182, 104], horst: [426, 696], abflug: [415, 628], alb: [-234, 1060], pass: [-200, 1590], passhang: [-200, 1690], savanne: [-190, 1880], lager: [-168, 2100], wasserloch: [-118, 2210], elefanten: [-52, 2208], giraffen: [-262, 2210], affenfelsen: [-352, 2396], loewen: [-196, 2440], savanneost: [36, 2408], savannesued: [-100, 2676], hoehlentor: [-78, 506], schrumpftor: [152, 118], hoehle: [3600, 14], hoehlendom: [3597, -6], grotte: [3618, -18], hoehlensee: [3581, -17], miniatur: [3600, 618], miniaturmitte: [3600, 600], miniaturteich: [3608, 592] };
+const STADT_STELLEN = { start: null, markt: [0, 6], glockenlauf: [17, -21], minigolf: [-24, -78], golftor: [-11.3, -69], nordtor: [0, -66], nordstrasse: [0, -52], brettgasse: [-27, -27], portalplatz: [33, 33], mauer: [0, 70], umland: [0, 200], bruecke: [0, 258], bucht: [-55, 255], biber: [-95, 243], wiese: [45, 312], brueckenhaus: [-14, 248], rutsche: [-58, 254], seerosen: [-34, 262], steg: [40, 270], buche: [-222, -170], koehler: [-318, -240], sonne: [-232, 140], obst: [182, 104], horst: [426, 696], abflug: [415, 628], alb: [-234, 1060], pass: [-200, 1190], passhang: [-200, 1290], savanne: [-190, 1480], lager: [-168, 1700], wasserloch: [-118, 1810], elefanten: [-52, 1808], giraffen: [-262, 1810], affenfelsen: [-352, 1996], loewen: [-196, 2040], savanneost: [36, 2008], savannesued: [-100, 2276], nordpass: [20, -880], regenbruecke: [40, -1420], westschlucht: [-960, -245], bambus: [-1300, -266], ostschlucht: [1020, -250], wueste: [1400, -228], gratnw: [-800, -800], teiche: [-1150, 900], steppe: [1100, 1000], hoehlentor: [-78, 506], schrumpftor: [152, 118], hoehle: [3600, 14], hoehlendom: [3597, -6], grotte: [3618, -18], hoehlensee: [3581, -17], miniatur: [3600, 618], miniaturmitte: [3600, 600], miniaturteich: [3608, 592] };
 
 /** Kopf um die Hochachse drehen (Grad). */
 async function turnHead(page, deg) {
@@ -241,6 +241,38 @@ async function messeStadt(page, errors) {
   const nachher = await lage();
   result.gegangenMeter = Math.round(Math.hypot(nachher[0] - vorher[0], nachher[2] - vorher[2]) * 10) / 10;
   assert(result.gegangenMeter > 1, `Mutschelbach: die Figur ist mit dem Stick nicht gegangen (${result.gegangenMeter} m)`);
+  // Greifenflug: am Horst öffnet der Abzug die Flugziele, der Greif trägt durch die Luft; die Schnellreise bricht ab.
+  await page.evaluate(() => window.__mutschelWarp(-26, 33, 0));
+  await page.waitForSelector('.mutschelbach-panel[aria-label^="Greifenhorst"]', { state: 'attached', timeout: 20_000 });
+  await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);
+  await page.waitForTimeout(800);
+  await tap(page, 'right', 'trigger');
+  await page.waitForFunction(() => window.__ortTafel?.id === 'greif-stadt', null, { timeout: 10_000 });
+  await page.waitForTimeout(800);
+  await shot(page, 'mutschelbach-greif-ziele');
+  await pressTafel(page, 'flug:wueste');
+  const start = await lage();
+  result.flug = [];
+  for (let i = 0; i < 3; i += 1) {
+    await page.waitForTimeout(5000);
+    result.flug.push(summarize(await sample(page, 2, 400)));
+    await shot(page, `mutschelbach-greif-flug-${i + 1}`);
+  }
+  const oben = await lage();
+  assert(Math.hypot(oben[0] - start[0], oben[2] - start[2]) > 30 && oben[1] > start[1] + 5, `Mutschelbach: der Greif fliegt nicht (${start} → ${oben})`);
+  await tap(page, 'left', 'thumbstick');
+  await page.waitForFunction(() => window.__ortTafel?.id === 'sagen', null, { timeout: 10_000 });
+  // Die Tafel reist mit: Sie ist auch nach zwei Sekunden Flug noch mit dem Strahl zu treffen.
+  await page.waitForTimeout(2000);
+  await shot(page, 'mutschelbach-greif-tafel');
+  await pressTafel(page, 'reise');
+  await page.waitForFunction(() => window.__ortTafel?.id === 'reise-stadt', null, { timeout: 10_000 });
+  await page.waitForTimeout(800);
+  await shot(page, 'mutschelbach-reise');
+  await pressTafel(page, 'reise:markt');
+  await page.waitForTimeout(2000);
+  const gereist = await lage();
+  assert(gereist[1] < 5 && Math.hypot(gereist[0], gereist[2]) < 40, `Mutschelbach: Schnellreise zum Markt aus dem Flug ging nicht (${gereist})`);
   // Benutzen am Spiegel (Kirchviertel): die Sitzung endet, dann öffnet sich dasselbe Fenster wie am Bildschirm.
   await page.evaluate(() => window.__mutschelWarp(33, -7, 0));
   await page.waitForSelector('.mutschelbach-panel', { state: 'attached', timeout: 20_000 });
@@ -410,6 +442,19 @@ async function messeSchnee(page, errors) {
   });
   assert(differenz(strahl) < 0.2 && strahl.power === 1, `Schneegestöber: Strahlwurf falsch (${JSON.stringify(strahl)})`);
 
+  // Bergab: dieselben zwei Würfe nach unten (Hand 45° geneigt).
+  const runter = await wurf('griff-hinunter', () => wirf([0, -3.6, -3.6], 'squeeze'));
+  assert(runter.pitch < -0.6, `Schneegestöber: Schwung nach unten wirft nicht nach unten (${JSON.stringify(runter)})`);
+  await pose(page, 'right', [0.2, 1.3, -0.3], [-Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8)]);
+  const steil = await wurf('strahl-hinunter', async () => {
+    await page.evaluate(() => window.__iwer.controllers.right.updateButtonValue('trigger', 1));
+    await page.waitForTimeout(900);
+    await shot(page, 'schneegestoeber-bergab.jpg');
+    await page.evaluate(() => window.__iwer.controllers.right.updateButtonValue('trigger', 0));
+    await page.waitForTimeout(500);
+  });
+  assert(steil.pitch < -0.5 && steil.pitch > -0.9, `Schneegestöber: Strahl nach unten falsch (${JSON.stringify(steil)})`);
+
   // Tafeln: Karte mit dem Strahl, Beutel (Y), Sätze (Stick links drücken).
   await schau(0);
   await page.evaluate(() => {
@@ -537,10 +582,12 @@ async function cellPoint(page, id) {
   const cp = Math.cos(t.pose.pitch), sp = Math.sin(t.pose.pitch), cy = Math.cos(t.pose.yaw), sy = Math.sin(t.pose.yaw);
   // Rx(pitch) auf (lx, ly, 0), dann Ry(yaw)
   const x1 = lx, y1 = ly * cp, z1 = ly * sp;
-  // Die Tafel liegt im Szenenraum, der Strahl im Tracking-Raum: Versatz = Kopf im Szenenraum minus Kopf im Tracking-Raum (Tischansicht ohne Drehung).
+  // Die Tafel liegt im Szenenraum, der Strahl im Tracking-Raum: Kopf abziehen und um die Körperdrehung beim Legen zurückdrehen
+  // (der Nachbau schaut geradeaus; im Greifenflug ist der Körper in Flugrichtung gedreht).
   const hv = await page.evaluate(() => [0, 1, 2].map((i) => window.__iwer.position.vec3[i]));
-  const off = [t.head.x - hv[0], t.head.y - hv[1], t.head.z - hv[2]];
-  return [t.pose.position[0] + x1 * cy + z1 * sy - off[0], t.pose.position[1] + y1 - off[1], t.pose.position[2] - x1 * sy + z1 * cy - off[2]];
+  const d = [t.pose.position[0] + x1 * cy + z1 * sy - t.head.x, t.pose.position[1] + y1 - t.head.y, t.pose.position[2] - x1 * sy + z1 * cy - t.head.z];
+  const [ch, sh] = [Math.cos(t.head.yaw), Math.sin(t.head.yaw)];
+  return [hv[0] + d[0] * ch - d[2] * sh, hv[1] + d[1], hv[2] + d[0] * sh + d[2] * ch];
 }
 
 /** Ein Feld der Ort-Tafel mit dem Strahl anwählen und den Abzug drücken; wirft, wenn der Strahl es nicht trifft. */
@@ -595,6 +642,9 @@ async function orteInVr(browser, base, ego) {
     device.installRuntime();
     window.__iwer = device;
   });
+  // Seit #1974 beginnt die Sitzung in der Ich-Ansicht; das Diorama (Tisch) wählt die Geräte-Einstellung vorab. Das
+  // Weltmenü ist in der Sitzung zu (sein Öffnen beendete sie, in der Brille sieht man es nicht).
+  if (!ego) await page.addInitScript(() => window.localStorage.setItem('brett-und-blatt:welt-vr-gehen', JSON.stringify({ view: 'diorama' })));
   const out = { ego, errors };
   const open = async (start, aktionPattern) => {
     await page.goto(`${base}#/welt/kloetzchenland?start=${start}`);
@@ -605,8 +655,6 @@ async function orteInVr(browser, base, ego) {
     await page.locator('[data-hud-world-menu-open]').first().click();
     await page.locator('[data-world-vr="bereit"]').click();
     await page.waitForFunction(() => window.__hudXr?.presenting === true, null, { timeout: 30_000 });
-    // Seit #1974 beginnt die Sitzung in der Ich-Ansicht; das Diorama (Tisch) schaltet der Knopf „VR-Ego: Komfort“ ein.
-    if (!ego) await page.locator('[data-action="vr-ego-comfort"]').dispatchEvent('click');
     await page.waitForFunction((want) => window.__hudXr?.view === want, ego ? 'ego' : 'diorama', { timeout: 5_000 });
     await pose(page, 'left', [-0.2, 0.8, -0.2], [0, 0, 0, 1]);
     await page.waitForTimeout(2500);
@@ -663,6 +711,8 @@ async function standInVr(browser, base) {
     device.installRuntime();
     window.__iwer = device;
   });
+  // Bedient wird am Tisch (Diorama), wie bei den Orten.
+  await page.addInitScript(() => window.localStorage.setItem('brett-und-blatt:welt-vr-gehen', JSON.stringify({ view: 'diorama' })));
   const out = { errors };
   try {
     await page.goto(`${base}#/welt/kloetzchenland?start=17,13`);
@@ -782,6 +832,8 @@ try {
     await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);
     if (stadt) {
       const result = await messeStadt(page, errors);
+      // Erst alle Werte zeigen, dann prüfen: Sonst verdeckt die erste Überschreitung den Rest.
+      for (const [name, sum] of Object.entries(result.stellen)) console.log(`mutschelbach (${name}): ${sum.weltAufrufeJeAuge} Aufrufe, ${sum.weltDreieckeJeAuge} Dreiecke je Auge`);
       for (const [name, sum] of Object.entries(result.stellen)) checkBudget(`mutschelbach (${name})`, sum);
       checkBudget('mutschelbach (Tafel offen)', result.mitTafel);
       assert(errors.length === 0, `${world}: Fehler ${errors.join(' | ')}`);

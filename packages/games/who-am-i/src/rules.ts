@@ -521,7 +521,8 @@ export function playerView(state: WhoState, viewer: SeatId | 'spectator'): WhoSt
   const hideOwn = typeof viewer === 'number' && state.phase !== 'done' && !state.solved[viewer];
   const view: WhoState = {
     ...state,
-    terms: hideOwn ? state.terms.map((t, s) => (s === viewer ? null : t)) : state.terms,
+    // Zuschauer sehen die Begriffe erst, wenn sie erraten sind: Sonst läse man den eigenen über ein zweites Fenster mit.
+    terms: hideOwn ? state.terms.map((t, s) => (s === viewer ? null : t)) : viewer === 'spectator' && state.phase !== 'done' ? state.terms.map((t, s) => (state.solved[s] ? t : null)) : state.terms,
     pending: state.pending ? { ...state.pending, vote: voteView(state.pending.vote, viewer) } : null,
     ...(state.time ? { time: { ...state.time, deck: state.time.deck.slice(0, state.time.pos) } } : {}),
   };

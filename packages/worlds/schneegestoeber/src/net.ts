@@ -1,3 +1,4 @@
+import { POSES } from './types';
 /*
  * Netz und Raumleitung ohne React, three und DOM: Aufstellung, Nachrichten, gepackte Rahmen je Squad, Übergabe an die
  * nächste Raumleitung und die Runde selbst (`RoundHost`). Wie bei den Strategie-Spielen rechnet nur die Leitung
@@ -14,7 +15,7 @@ import { SLED_KINDS } from './schlitten';
 import { allied, createRound, stepRound, type RoundOptions } from './sim';
 import { viewFor, type Friend, type SeenBall, type SquadView, type Stranger } from './view';
 import * as T from './tuning';
-import type { BotLevelId, Figure, FigureInput, FigureState, GroundItem, Inputs, Phase, RoundState, Sled, SquadSize } from './types';
+import type { BotLevelId, Figure, FigureInput, FigureState, GroundItem, Inputs, Phase, RoundState, Sled, SquadSize, Kletter } from './types';
 
 /** Höchstens so viele Plätze online und in der Aufstellung (Regeln erlauben mehr). */
 export const NET_SLOTS = T.MAX_SLOTS;
@@ -113,7 +114,7 @@ export interface LobbyState {
   roster: RosterEntry[];
 }
 
-export type Held = Pick<FigureInput, 'move' | 'look' | 'pack' | 'thaw'>;
+export type Held = Pick<FigureInput, 'move' | 'look' | 'pack' | 'thaw' | 'sprint' | 'duck' | 'hop' | 'dive' | 'jumpHeld'>;
 export type OneShot = Pick<FigureInput, 'throw' | 'catch' | 'use' | 'pickup' | 'ride' | 'jump' | 'ping' | 'say'>;
 
 export type Ack = readonly [n: number, ticks: number];
@@ -175,13 +176,20 @@ export function sanitizeHeld(v: unknown): Held {
   if (num(v.look)) out.look = v.look;
   if (v.pack === true) out.pack = true;
   if (v.thaw === true) out.thaw = true;
+  if (v.sprint === true) out.sprint = true;
+  if (v.duck === true) out.duck = true;
+  if (v.jumpHeld === true) out.jumpHeld = true;
+  if (num(v.hop) && Number.isInteger(v.hop) && v.hop >= 0) out.hop = v.hop;
+  if (num(v.dive) && Number.isInteger(v.dive) && v.dive >= 0) out.dive = v.dive;
   return out;
 }
 
 export function sanitizeOneShot(v: unknown): OneShot {
   const out: OneShot = {};
   if (!isObj(v)) return out;
-  if (isObj(v.throw) && num(v.throw.yaw) && num(v.throw.pitch) && num(v.throw.power)) out.throw = { yaw: v.throw.yaw, pitch: v.throw.pitch, power: v.throw.power };
+  if (isObj(v.throw) && num(v.throw.yaw) && num(v.throw.pitch) && num(v.throw.power)) {
+    out.throw = { yaw: v.throw.yaw, pitch: Math.max(T.THROW_PITCH_MIN, Math.min(T.THROW_PITCH_MAX, v.throw.pitch)), power: Math.max(0, Math.min(1, v.throw.power)) };
+  }
   if (v.catch === true) out.catch = true;
   if (v.pickup === true) out.pickup = true;
   if (v.ride === true) out.ride = true;
@@ -234,10 +242,28 @@ const merged = (before: Fields, patch: Fields): Fields => {
   return out;
 };
 
+/*
+ * Schwung, Ducken und Haltung eigener Figuren. Die Unterschieds-Rahmen kennen kein „Feld entfällt“, darum steht immer ein Wert da: der Schwung
+ * als Liste (wird als Ganzes verglichen) oder `null`. Nur die eigene Figur braucht den Schwung, für die Vorhersage.
+ */
+const packOwn = (f: Figure, me: number) => ({
+  ...f,
+  duck: f.duck === true,
+  pose: f.pose ?? null,
+  motion: f.id === me && f.motion ? [f.motion.vx, f.motion.vy, f.motion.vz, f.motion.air ? 1 : 0, f.motion.coyote ?? 0, f.motion.buffer ?? 0, f.motion.cut ? 1 : 0, f.motion.k ?? null] : null,
+});
+function readOwn(packed: Figure): Figure {
+  const { motion, duck, pose, ...rest } = packed as Omit<Figure, 'motion'> & { motion?: unknown[] | null };
+  const f = { ...rest, ...(pose ? { pose } : {}) };
+  if (!Array.isArray(motion)) return { ...f, ...(duck ? { duck } : {}) };
+  const [vx = 0, vy = 0, vz = 0, air, coyote, buffer, cut, k] = motion as [number?, number?, number?, number?, number?, number?, number?, Kletter?];
+  return { ...f, ...(duck ? { duck } : {}), motion: { vx, vy, vz, ...(air ? { air: true } : {}), ...(coyote ? { coyote } : {}), ...(buffer ? { buffer } : {}), ...(cut ? { cut: true } : {}), ...(k ? { k } : {}) } };
+}
+
 /** Verbündete: wie Fremde, dazu Wärme, Restzeit im Schnee (auf 0,1 s) und Auftauen. Wer dahinter steckt, steht in `crew`. */
 const packFriend = (o: Friend): number[] => [...packStranger(o), o.warmth, d(o.snowT), ...(o.thaw ? [o.thaw.by, d(o.thaw.t)] : [])];
-const packStranger = (o: Stranger): number[] => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), o.umbrella ? 1 : 0, o.busy];
-const readStranger = (o: readonly number[]): Stranger => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1, busy: o[8] === 1 ? 1 : o[8] === 2 ? 2 : o[8] === 3 ? 3 : 0 });
+const packStranger = (o: Stranger): number[] => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), (o.umbrella ? 1 : 0) + (o.duck ? 2 : 0) + (o.pose ? (POSES.indexOf(o.pose) + 1) * 4 : 0), o.busy];
+const readStranger = (o: readonly number[]): Stranger => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: (o[7]! & 1) === 1, ...((o[7]! & 2) === 2 ? { duck: true } : {}), ...(o[7]! >> 2 ? { pose: POSES[(o[7]! >> 2) - 1]! } : {}), busy: o[8] === 1 ? 1 : o[8] === 2 ? 2 : o[8] === 3 ? 3 : 0 });
 /*
  * Schlitten in drei Listen, damit ein fahrender nicht alle stehenden mitschickt: vom eigenen Squad besetzte genau (für die Vorhersage),
  * fremde fahrende und stehende grob. Die Höhe fehlt, denn Schlitten stehen immer auf dem Gelände.
@@ -300,7 +326,7 @@ export class FrameWriter {
       ...(mode === 'klassisch' ? {} : { mode }),
       ...(allies > 0 ? { allies, team, crew: Object.fromEntries(friends.filter((f) => f.by).map((f) => [f.id, f.by])), pals: friends.filter((f) => !isFar(f)).map(packFriend), palsFar: this.far.pals } : {}),
       me,
-      own: Object.fromEntries(own.map((f) => [f.id, f])),
+      own: Object.fromEntries(own.map((f) => [f.id, packOwn(f, me)])),
       near: others.filter((o) => !isFar(o)).map(packStranger),
       far: this.far.list,
       rides: sleds.filter((s) => ours.has(s.id)).map((s) => packSled(s, 100)),
@@ -340,7 +366,7 @@ export class FrameReader {
       const balls: SeenBall[] = packedBalls.map((b) => ({ id: b[0]!, kind: BALL_KINDS[b[1]!] ?? 'snow', own: b[2] === 1, x: b[3]! / 10, y: b[4]! / 10, z: b[5]! / 10, vx: b[6]! / 10, vy: b[7]! / 10, vz: b[8]! / 10 }));
       const sleds = [...(rides ?? []).map((s) => readSled(map, s, 100)), ...[...(runs ?? []), ...(parked ?? [])].map((s) => readSled(map, s, 10))].sort((a, b) => a.id - b.id);
       this.last = all;
-      return { me, view: { ...(rest as unknown as Omit<SquadView, 'map' | 'own' | 'friends' | 'others' | 'mode' | 'allies' | 'team' | 'items' | 'balls' | 'sleds'>), map, mode: T.isMode(mode) ? mode : 'klassisch', allies: Number.isInteger(allies) ? (allies as number) : 0, team: isObj(team) ? (team as SquadView['team']) : null, own: Object.values(own), friends, others, items, balls, sleds } };
+      return { me, view: { ...(rest as unknown as Omit<SquadView, 'map' | 'own' | 'friends' | 'others' | 'mode' | 'allies' | 'team' | 'items' | 'balls' | 'sleds'>), map, mode: T.isMode(mode) ? mode : 'klassisch', allies: Number.isInteger(allies) ? (allies as number) : 0, team: isObj(team) ? (team as SquadView['team']) : null, own: Object.values(own).map(readOwn), friends, others, items, balls, sleds } };
     } catch {
       return null;
     }

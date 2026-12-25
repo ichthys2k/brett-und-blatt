@@ -6,6 +6,7 @@
  */
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { standHoehe } from './bruecke';
+import { LAGEN, toWelt, type LandId } from './lage';
 import { BOXEN } from './parcours';
 import type { Welt } from './welt';
 
@@ -19,6 +20,9 @@ export interface GreifStation {
   plaetze: readonly Punkt[];
 }
 
+/** Ein Punkt in den Koordinaten eines fernen Landes (`lage.ts`). */
+const ort = (land: LandId, x: number, z: number): Punkt => toWelt(LAGEN[land], x, z);
+
 export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'stadt', name: 'Stadt', farbe: '#e0684b', plaetze: [[-28, 33], [-30, 36], [-27, 32]] },
   { id: 'echaz-auen', name: 'Echaz-Auen', farbe: '#4fa8d6', plaetze: [[14, 230.5], [17.5, 228.5], [20.5, 230.5]] },
@@ -26,10 +30,10 @@ export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'sonnensteine', name: 'Sonnensteine', farbe: '#d9822b', plaetze: [[-217, 139], [-220, 142], [-215, 135.5]] },
   { id: 'streuobstwiese', name: 'Streuobstwiese', farbe: '#8fbf3f', plaetze: [[124.5, 92], [121, 96], [117.5, 94]] },
   { id: 'achalm', name: 'Achalm', farbe: '#8a6fb3', plaetze: [[440, 500], [446, 500], [437, 505]] },
-  { id: 'savanne', name: 'Savanne', farbe: '#d9b462', plaetze: [[-166, 2124], [-160, 2124], [-169, 2129]] },
-  { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [[-850, 2430], [-844, 2430], [-847, 2435]] },
-  { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [[532, 2405], [530, 2398], [526.5, 2396.5]] },
-  { id: 'wueste', name: 'Wüste', farbe: '#e09a55', plaetze: [[1439, 2511], [1438, 2506], [1434, 2509.5]] },
+  { id: 'savanne', name: 'Savanne', farbe: '#d9b462', plaetze: [ort('savanne', -166, 2124), ort('savanne', -160, 2124), ort('savanne', -169, 2129)] },
+  { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [ort('bambus', -850, 2430), ort('bambus', -844, 2430), ort('bambus', -847, 2435)] },
+  { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [ort('regen', 532, 2405), ort('regen', 530, 2398), ort('regen', 526.5, 2396.5)] },
+  { id: 'wueste', name: 'Wüste', farbe: '#e09a55', plaetze: [ort('wueste', 1439, 2511), ort('wueste', 1438, 2506), ort('wueste', 1434, 2509.5)] },
 ];
 
 export interface GreifVerbindung {
@@ -49,10 +53,20 @@ export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
   { von: 'buchenwald', nach: 'sonnensteine', ueber: [[-270, -20]] },
   { von: 'sonnensteine', nach: 'echaz-auen', ueber: [[-110, 205]] },
   // Die Alb hinauf und durch den Sattel, dem Albweg nach.
-  { von: 'echaz-auen', nach: 'savanne', ueber: [[-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-203, 1300], [-200, 1590], [-200, 1880]] },
-  { von: 'savanne', nach: 'bambusberge', ueber: [[-350, 2300], [-540, 2420], [-690, 2414]] },
-  { von: 'savanne', nach: 'regenwald', ueber: [[0, 2320], [150, 2420], [340, 2420]] },
-  { von: 'regenwald', nach: 'wueste', ueber: [[750, 2330], [966, 2270], [1000, 2390], [1200, 2500]] },
+  { von: 'echaz-auen', nach: 'savanne', ueber: [[-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-200, 1190], [-200, 1480]] },
+  // Durch die Pässe zu den Ländern im Westen, Norden und Osten, den Wegen nach (`kranz.ts`).
+  { von: 'buchenwald', nach: 'bambusberge', ueber: [[-320, -262], [-420, -345], [-600, -300], [-790, -250], [-960, -240]] },
+  { von: 'stadt', nach: 'regenwald', ueber: [[0, -430], [34, -760], [40, -1000]] },
+  // Vom Buchenwald im Bogen nach Norden: sonst müsste der Greif über der Stadt scharf kehrtmachen.
+  { von: 'buchenwald', nach: 'regenwald', ueber: [[-140, -200], [-50, -300], [0, -440], [34, -760], [40, -1000]] },
+  { von: 'streuobstwiese', nach: 'wueste', ueber: [[450, -60], [800, -220], [1010, -250]] },
+  // Rundflug von Land zu Nachbarland, je durch den Sattel im Grat dazwischen (`kranz.ts`).
+  { von: 'regenwald', nach: 'wueste', ueber: [[400, -1370], [800, -1340], [1040, -1240], [1174, -1174], [1310, -980], [1410, -700], [1440, -420]] },
+  { von: 'wueste', nach: 'savanne', ueber: [[1450, 200], [1410, 600], [1310, 940], [1174, 1174], [950, 1380], [600, 1550], [200, 1660]] },
+  { von: 'savanne', nach: 'bambusberge', ueber: [[-500, 1690], [-800, 1560], [-1030, 1350], [-1174, 1174], [-1300, 900], [-1370, 550], [-1360, 150]] },
+  { von: 'bambusberge', nach: 'regenwald', ueber: [[-1330, -550], [-1270, -900], [-1174, -1174], [-1000, -1300], [-750, -1380], [-380, -1400]] },
+  // Südlich der Stadt.
+  { von: 'echaz-auen', nach: 'streuobstwiese', ueber: [[75, 170]] },
 ];
 
 export const greifStation = (id: string): GreifStation | undefined => GREIF_STATIONEN.find((s) => s.id === id);
@@ -149,9 +163,9 @@ export const HORST_FREI = 2.5;
 /** So nah muss man stehen, um den Greif zu rufen. */
 export const HORST_REICHWEITE = 3.8;
 
-function platzFrei(welt: Welt, x: number, z: number): boolean {
+/** Ist der Boden ringsum frei von Gebautem, Gepflanztem (Stadt und Baustelle) und ungeformt? */
+export function platzFrei(welt: Welt, x: number, z: number, d = HORST_FREI): boolean {
   const y = standHoehe(welt.relief, x, z);
-  const d = HORST_FREI;
   return !welt.relief.boden?.(x, z) && !welt.relief.bearbeitet?.(x - d, z - d, x + d, z + d) && !welt.kollision.blockedAt(x, z, d, y) && dachHoehe(welt, x, z, d) < y + 0.4;
 }
 
@@ -180,13 +194,13 @@ export interface FlugBahn {
   punkte: readonly (readonly [number, number, number])[];
   /** Weg in Metern (räumlich) bis zu jedem Punkt. */
   weg: readonly number[];
-  /** Stationen entlang der FlugBahn mit ihrem Weg; die erste ist der Start. */
-  halte: readonly { id: string; s: number; y: number }[];
+  /** Stationen entlang der FlugBahn mit ihrem Weg; die erste ist der Start. `dx`/`dz` führen von der runden Bahn zum Horst. */
+  halte: readonly { id: string; s: number; y: number; dx: number; dz: number }[];
   laenge: number;
 }
 
 /** Zentripetale Catmull-Rom-Kurve durch die Stützpunkte: ohne Schlaufen und nah an den Geraden. */
-function glaetten(p: readonly Punkt[]): Punkt[] {
+export function glaetten(p: readonly Punkt[], schritt = SCHRITT): Punkt[] {
   const out: Punkt[] = [p[0]!];
   const spiegel = (a: Punkt, b: Punkt): Punkt => [2 * a[0] - b[0], 2 * a[1] - b[1]];
   for (let i = 0; i + 1 < p.length; i += 1) {
@@ -197,7 +211,7 @@ function glaetten(p: readonly Punkt[]): Punkt[] {
     const t1 = knoten(p0, p1);
     const t2 = t1 + knoten(p1, p2);
     const t3 = t2 + knoten(p2, p3);
-    const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / SCHRITT));
+    const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / schritt));
     for (let k = 1; k <= n; k += 1) {
       const t = t1 + ((t2 - t1) * k) / n;
       const misch = (a: Punkt, b: Punkt, ta: number, tb: number): Punkt => {
@@ -213,6 +227,33 @@ function glaetten(p: readonly Punkt[]): Punkt[] {
   return out;
 }
 
+/** Halbe Fensterbreite (Stützpunkte) beim Ausrunden der Kurven; zwei Durchgänge ergeben einen weichen Bogen. */
+const RUNDUNG = 15;
+/** Ab diesem Richtungswechsel (Bogenmaß, rund 80°) wird eine Zwischenstation innen umflogen. */
+const KEHRE = 1.4;
+const ABKUERZUNG = 80;
+
+/**
+ * Rundet die Ecken der Bahn zu weiten Bögen (gleitendes Mittel). Zu den Enden hin wird das Fenster kleiner, sie bleiben
+ * genau an ihrem Platz. Die Bahn schneidet die Kurven damit um höchstens rund 40 m ab (der Raum lässt 45 m zu).
+ */
+export function ausrunden(p: readonly Punkt[]): Punkt[] {
+  let out: Punkt[] = [...p];
+  for (let lauf = 0; lauf < 2; lauf += 1) {
+    const sx = [0];
+    const sz = [0];
+    for (const [x, z] of out) {
+      sx.push(sx[sx.length - 1]! + x);
+      sz.push(sz[sz.length - 1]! + z);
+    }
+    out = out.map((q, i) => {
+      const n = Math.min(RUNDUNG, i, out.length - 1 - i);
+      return n === 0 ? q : [(sx[i + n + 1]! - sx[i - n]!) / (2 * n + 1), (sz[i + n + 1]! - sz[i - n]!) / (2 * n + 1)];
+    });
+  }
+  return out;
+}
+
 /** Die Flugbahn entlang der Route; Start und Ziel liegen am Boden der Horste. */
 export function greifBahn(welt: Welt, route: readonly string[]): FlugBahn {
   const horste = greifHorste(welt);
@@ -220,16 +261,40 @@ export function greifBahn(welt: Welt, route: readonly string[]): FlugBahn {
     const h = horste.find((e) => e.id === id);
     return h ? [h.x, h.z] : greifStation(id)!.plaetze[0]!;
   };
-  const flach: Punkt[] = [];
-  const marken: number[] = [];
+  // Erst alle Stützpunkte zu einer Linie, dann glätten und ausrunden: So gibt es auch beim Umsteigen keinen Knick.
+  const linieRoute: Punkt[] = [ort(route[0]!)];
+  const stationen = [0];
   for (let i = 0; i + 1 < route.length; i += 1) {
     const v = GREIF_VERBINDUNGEN.find((e) => (e.von === route[i] && e.nach === route[i + 1]) || (e.nach === route[i] && e.von === route[i + 1]))!;
-    const ueber = v.von === route[i] ? v.ueber : [...v.ueber].reverse();
-    const teil = glaetten([ort(route[i]!), ...ueber, ort(route[i + 1]!)]);
-    if (i === 0) marken.push(0);
-    flach.push(...(i === 0 ? teil : teil.slice(1)));
-    marken.push(flach.length - 1);
+    linieRoute.push(...(v.von === route[i] ? v.ueber : [...v.ueber].reverse()), ort(route[i + 1]!));
+    stationen.push(linieRoute.length - 1);
   }
+  // Wo die Route an einer Station scharf kehrtmacht, fliegt der Greif innen vorbei, statt eine enge Schleife zu drehen.
+  const kehre = (k: number): boolean => {
+    const [a, b, c] = [linieRoute[k - 1]!, linieRoute[k]!, linieRoute[k + 1]!];
+    const w = Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]);
+    // Nur, wo die Abkürzung nahe an der Station (und damit im Korridor des Raums) bleibt.
+    const [dx, dz] = [c[0] - a[0], c[1] - a[1]];
+    const t = Math.max(0, Math.min(1, ((b[0] - a[0]) * dx + (b[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) > KEHRE && Math.hypot(b[0] - a[0] - t * dx, b[1] - a[1] - t * dz) < ABKUERZUNG;
+  };
+  const ausgelassen = new Set(stationen.slice(1, -1).filter(kehre));
+  const fein = glaetten(linieRoute.filter((_, k) => !ausgelassen.has(k)));
+  // Wo in der feinen Linie liegen die Stationen? Ausgelassene: am nächsten Punkt dahinter.
+  const marken: number[] = [];
+  let ab = 0;
+  for (const k of stationen) {
+    const [x, z] = linieRoute[k]!;
+    const d = (i: number) => Math.hypot(fein[i]![0] - x, fein[i]![1] - z);
+    if (ausgelassen.has(k)) {
+      // Nur bis kurz hinter die Kehre suchen: Weiter hinten kann die Route wieder nahe vorbeikommen.
+      let best = ab;
+      for (let i = ab; i < fein.length && d(i) <= d(best) + 40; i += 1) if (d(i) < d(best)) best = i;
+      ab = best;
+    } else while (d(ab) > 1e-3) ab += 1;
+    marken.push(ab);
+  }
+  const flach = ausrunden(fein);
   const eben = [0];
   for (let i = 1; i < flach.length; i += 1) eben.push(eben[i - 1]! + Math.hypot(flach[i]![0] - flach[i - 1]![0], flach[i]![1] - flach[i - 1]![1]));
   const boden = flach.map(([x, z]) => standHoehe(welt.relief, x, z));
@@ -252,7 +317,11 @@ export function greifBahn(welt: Welt, route: readonly string[]): FlugBahn {
     const [a, b] = [punkte[i - 1]!, punkte[i]!];
     weg.push(weg[i - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
   }
-  return { route, punkte, weg, halte: marken.map((m, i) => ({ id: route[i]!, s: weg[m]!, y: boden[m]! })), laenge: weg[weg.length - 1]! };
+  const halte = marken.map((m, i) => {
+    const [x, z] = linieRoute[stationen[i]!]!;
+    return { id: route[i]!, s: weg[m]!, y: standHoehe(welt.relief, x, z), dx: x - flach[m]![0], dz: z - flach[m]![1] };
+  });
+  return { route, punkte, weg, halte, laenge: weg[weg.length - 1]! };
 }
 
 /** Flugtempo in m/s entlang der FlugBahn: sanft an, sanft ab. */
@@ -260,8 +329,12 @@ export const FLUG_TEMPO = 30;
 const FLUG_START = 3;
 const FLUG_SCHUB = 6;
 
+/** Anflug: die letzten Meter schwebt der Greif ein (Tempo höchstens `LANDE_TEMPO` plus `LANDE_ZUG` je Meter Rest). */
+const LANDE_TEMPO = 1.8;
+const LANDE_ZUG = 0.5;
+
 export function flugTempo(s: number, ende: number): number {
-  return Math.min(FLUG_TEMPO, Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, s)), Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, ende - s)));
+  return Math.min(FLUG_TEMPO, LANDE_TEMPO + LANDE_ZUG * Math.max(0, ende - s), Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, s)), Math.sqrt(FLUG_START ** 2 + 2 * FLUG_SCHUB * Math.max(0, ende - s)));
 }
 
 /** Ein laufender Flug: `ende` ist der Weg, an dem gelandet wird (Ziel oder früherer Halt). */
@@ -288,10 +361,12 @@ export interface FlugLage {
   yaw: number;
 }
 
-/** Lage des Greifs nach `s` Metern; vor einer früheren Landung sinkt er zum Halt. */
-export function flugLage(flug: Flug, s = flug.s): FlugLage {
+/** So lange vor einer früheren Landung schwenkt die runde Bahn zum Horst ein. */
+const EINSCHWENKEN = 90;
+
+/** Ort des Greifs nach `c` Metern. */
+function ortBei(flug: Flug, c: number): [number, number, number] {
   const { punkte, weg, halte } = flug.bahn;
-  const c = Math.max(0, Math.min(flug.ende, s));
   let lo = 0;
   let hi = weg.length - 1;
   while (hi - lo > 1) {
@@ -300,13 +375,23 @@ export function flugLage(flug: Flug, s = flug.s): FlugLage {
     else hi = m;
   }
   const [a, b] = [punkte[lo]!, punkte[hi]!];
-  const len = Math.max(1e-6, weg[hi]! - weg[lo]!);
-  const t = (c - weg[lo]!) / len;
+  const t = (c - weg[lo]!) / Math.max(1e-6, weg[hi]! - weg[lo]!);
   const halt = halte.find((h) => h.s === flug.ende)!;
   const y = Math.min(a[1] + (b[1] - a[1]) * t, halt.y + STEIL * (flug.ende - c));
-  const v = flugTempo(c, flug.ende) / len;
   const boden = Math.min(a[1], b[1]);
-  return { pos: [a[0] + (b[0] - a[0]) * t, Math.max(y, Math.min(boden, halt.y)), a[2] + (b[2] - a[2]) * t], vel: [(b[0] - a[0]) * v, (b[1] - a[1]) * v, (b[2] - a[2]) * v], yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) };
+  const u = Math.max(0, Math.min(1, (c - (flug.ende - EINSCHWENKEN)) / EINSCHWENKEN));
+  const w = u * u * (3 - 2 * u);
+  return [a[0] + (b[0] - a[0]) * t + halt.dx * w, Math.max(y, Math.min(boden, halt.y)), a[2] + (b[2] - a[2]) * t + halt.dz * w];
+}
+
+/** Lage des Greifs nach `s` Metern; vor einer früheren Landung sinkt er zum Halt. */
+export function flugLage(flug: Flug, s = flug.s): FlugLage {
+  const c = Math.max(0, Math.min(flug.ende, s));
+  // Die Richtung über ein paar Meter gemittelt: So dreht der Greif stetig und nicht in Stufen.
+  const [a, b] = [ortBei(flug, Math.max(0, c - 3)), ortBei(flug, Math.min(flug.ende, c + 3))];
+  const len = Math.max(1e-6, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  const v = flugTempo(c, flug.ende) / len;
+  return { pos: ortBei(flug, c), vel: [(b[0] - a[0]) * v, (b[1] - a[1]) * v, (b[2] - a[2]) * v], yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) };
 }
 
 /** Fliegt `dt` Sekunden weiter; `true`, wenn gelandet. */
@@ -335,5 +420,6 @@ export function absteigen(flug: Flug): void {
 
 /** Ungefähre Flugdauer in Sekunden. */
 export function flugDauer(bahn: FlugBahn): number {
-  return bahn.laenge / FLUG_TEMPO + (FLUG_TEMPO - FLUG_START) / FLUG_SCHUB;
+  // Dazu kommt das Einschweben am Ende (rund drei Sekunden).
+  return bahn.laenge / FLUG_TEMPO + (FLUG_TEMPO - FLUG_START) / FLUG_SCHUB + 3;
 }

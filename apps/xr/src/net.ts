@@ -3,7 +3,7 @@
  * Spielregeln: Sie zeigt `view`, bietet `legalMoves` (mit `moveLabels`) an und schickt den
  * gewählten Eintrag unverändert zurück. Typen kommen aus `packages/online`.
  */
-import { AVATARS, PROTOCOL_VERSION, type ClientMessage, type GameMessage, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
+import { AVATARS, PROTOCOL_VERSION, isRoomInvite, type ClientMessage, type GameMessage, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { goHome } from './ui-state';
 
@@ -53,7 +53,18 @@ export function saveProfile(profile: Stored): void {
 export async function createRoom(server: string): Promise<string> {
   const response = await fetch(`${server}/rooms`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isPublic: false }) });
   if (response.status !== 201) throw new Error(`Tisch eröffnen ging nicht (HTTP ${response.status}).`);
-  return ((await response.json()) as { code: string }).code;
+  const created = (await response.json()) as { code: string; invite?: string };
+  rememberInvite(created.code, created.invite);
+  return created.code;
+}
+
+/**
+ * Einladungsschlüssel privater Räume, nur für diese Sitzung: aus dem Link (`#<Code>?einladung=…`), von Freunden oder vom Raum
+ * selbst. Ohne Schlüssel klopft man an.
+ */
+const invites = new Map<string, string>();
+export function rememberInvite(code: string, invite: unknown): void {
+  if (isRoomInvite(invite)) invites.set(code, invite);
 }
 
 /**
@@ -131,7 +142,7 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
       const ws = new WebSocket(url);
       socket.current = ws;
       const knock = knockFor === code;
-      ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: profile.token, name: profile.name, avatar: profile.avatar, ...(knock ? { knock: true as const } : {}) } satisfies ClientMessage));
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: profile.token, name: profile.name, avatar: profile.avatar, ...(knock ? { knock: true as const } : {}), ...(invites.has(code) ? { invite: invites.get(code)! } : {}) } satisfies ClientMessage));
       ws.onmessage = (event) => {
         lastHeard = Date.now();
         const text = String(event.data);
@@ -159,6 +170,7 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
           stopped = true;
           knockFor = null;
         }
+        if (message.type === 'room') rememberInvite(code, message.invite);
         if (message.type === 'welcome') {
           if (knockFor === code) knockFor = null;
           // Die VR-App ist immer eine Brille im Sinne des Treffpunkts (#351).

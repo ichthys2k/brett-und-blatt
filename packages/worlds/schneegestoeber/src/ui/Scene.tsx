@@ -1,20 +1,25 @@
+import type { Pose } from '../types';
 import { figureBlocks, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import { AvatarRig3D, ComfortShade, WorldVrBridge, useWorldVrPresenting, useWorldVrWalk, type AvatarPoseRefState, type WorldVrStore, type WorldVrWalkApi } from '@brett-und-blatt/welt3d';
-import { SNOWBALL, THROW_DT, decayVrPulse, launchThrow, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
+import { SNOWBALL, THROW_DT, decayVrPulse, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Himmel } from '@brett-und-blatt/welt3d/himmel';
+import { Niederschlag } from '@brett-und-blatt/welt3d/niederschlag';
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
-import { ITEM_TYPES, RARITY_BONUS } from '../items';
+import { ITEM_TYPES } from '../items';
 import { SICHT } from '../gelaende';
 import { inPart } from '../bau/teile';
 import { Stand, carriedShade, type StandKind } from '../brille';
-import { areaOf, boxesOf, ceilingAt, firstPart, footOf, heightAt, treeAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
+import { areaOf, boxesOf, ceilingAt, firstPart, floorAt, footOf, heightAt, treeAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
-import { itemHeight } from '../sim';
+import { BALL, LIFT, itemHeight, launchFrom } from '../sim';
 import * as T from '../tuning';
 import { Arena } from './Arena';
 import { Bauten } from './Bauten';
+import { isParcours } from '../bau/saetze';
+import type { Building } from '../bau/orte';
 import type { VrProps, VrRig } from './Brille';
 import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
@@ -23,6 +28,9 @@ import { barOf, returnMarks } from './progress';
 import { SEAT_HEIGHT, Schlitten, lieOn } from './Schlitten';
 import { PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
+import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
+
+const courseOnly = (b: Building): boolean => isParcours(b.kit);
 
 /*
  * Die Winterkarte aus Grundkörpern: Gelände (`Terrain.tsx`), Häuserklötze mit Schneehaube, Orte mit Namensschild, Lagerfeuer, Funde nach
@@ -36,7 +44,8 @@ const MAX_ITEMS = 128;
 const MAX_BALLS = 64;
 const MAX_BOXES = 24;
 const MAX_PUFFS = 160;
-const AIM_DOTS = 28;
+/** Punkte der Bahnvorschau: reichen für den längsten Flug, auch weit ins Tal hinunter. */
+const AIM_DOTS = 90;
 
 export interface SceneProps {
   map: MapSpec;
@@ -368,6 +377,15 @@ function spotOf(store: ClientStore, id: number): { x: number; y: number; z: numb
 /** Höhe der Hüfte im Sitzen über den Füßen der stehenden Figur. */
 const HIP = 0.42;
 
+/** Haltung beim Klettern, Hechten, Rollen und Rutschen für die Bewegungsclips der Figur. */
+function poseMotion(pose: Pose, vel: AvatarPoseRefState['vel'], vy: number): NonNullable<AvatarPoseRefState['motion']> {
+  if (pose === 'hang' || pose === 'mantle') return { vel: [0, 0, 0], grounded: false, ledge: { mode: pose } };
+  if (pose === 'ladder') return { vel: [0, vy, 0], grounded: false, ladder: { active: true } };
+  if (pose === 'roll') return { vel, grounded: true, crouch: { ducking: true, rollMs: 300 } };
+  // Bauchrutschen nutzt die gestreckte Haltung des Hechts.
+  return { vel, grounded: false, dive: { active: true } };
+}
+
 /** Die ausführliche Figur; sichtbar nur, solange sie zu den nächsten gehört. */
 const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id: number; spec: FigureSpec; store: ClientStore; map: MapSpec; near: RefObject<Set<number>> }) {
   const root = useRef<THREE.Group>(null);
@@ -377,7 +395,7 @@ const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id
     const a = store.actors.get(id);
     const at = spotOf(store, id);
     if (!g) return;
-    g.visible = Boolean(a && at) && !(store.inside && id === store.me) && a!.state !== 'snowed' && near.current.has(id);
+    g.visible = Boolean(a && at) && !((store.inside || store.firstPerson) && id === store.me) && a!.state !== 'snowed' && near.current.has(id);
     if (!g.visible) return;
     const sled = a!.ride ? store.sleds.get(a!.ride.sled) : undefined;
     g.position.set(at!.x, at!.y, at!.z);
@@ -388,9 +406,14 @@ const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id
     } else g.quaternion.identity();
     const p = pose.current;
     p.pos = [0, 0, 0];
-    p.vel = at!.aboard || sled ? [0, 0, 0] : [a!.vx, 0, a!.vz];
+    // Im Sprung oder Fall: spürbar senkrecht unterwegs und über dem Boden.
+    const air = !at!.aboard && !sled && a!.state === 'up' && Math.abs(a!.vy) > 1.2 && a!.y - floorAt(map, a!.x, a!.z, a!.y) > 0.2;
+    p.vel = at!.aboard || sled ? [0, 0, 0] : [a!.vx, air ? a!.vy : 0, a!.vz];
     p.yaw = Math.PI - a!.yaw;
-    p.grounded = a!.state !== 'gliding';
+    p.grounded = a!.state !== 'gliding' && !air;
+    // Am Gleitschirm hängt die Figur wie im Gleitflug.
+    p.motion = a!.pose === 'chute' ? null : a!.pose ? poseMotion(a!.pose, p.vel, a!.vy) : a!.duck && !air ? { vel: p.vel, grounded: true, crouch: { ducking: true } } : null;
+    if (a!.pose && a!.pose !== 'roll' && a!.pose !== 'slide') p.grounded = false;
     // Werfen geht vor; Helfen, Einlösen und Formen reiben die Hände (Clips in `FIGURE_WORLD_CLIPS`).
     p.action = a!.throwT > 0 ? 'schneewurf' : sled ? 'sitzen' : (a!.busy === 1 || a!.busy === 2) && a!.state === 'up' ? 'warmreiben' : null;
   });
@@ -476,11 +499,12 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
     let k = 0;
     for (const { a, at } of list) {
       // Mit der Brille steckt man selbst in der Figur; nur der Gleitschirm über einem bleibt.
-      const self = store.inside && a.id === store.me;
+      const self = (store.inside || store.firstPerson) && a.id === store.me;
       world.position.set(at.x, at.y, at.z);
       const sled = a.ride ? store.sleds.get(a.ride.sled) : undefined;
       if (sled) lieOn(map, sled.x, sled.z, sled.yaw, world.quaternion);
       else world.rotation.set(0, Math.PI - a.yaw, 0);
+      world.scale.set(1, a.duck ? DUCK_SCALE : 1, 1);
       world.updateMatrix();
       // Der Ring liegt am Hang schräg auf dem Boden.
       const lean = (a.state === 'up' || a.state === 'snowed') && at.y < heightAt(map, at.x, at.z) + 0.1 ? slopeAt(map, at.x, at.z) : { gx: 0, gz: 0 };
@@ -532,7 +556,7 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
         part(m, p + 3, 0, 1.34 - sink, -0.02, 0.45, 0.12, 0.42);
         for (const c of [tint.legs, tint.torso, tint.head, tint.top]) m.setColorAt(p++, color.set(c));
       }
-      if (a.state === 'gliding') {
+      if (a.state === 'gliding' || (a.pose === 'chute' && a.state === 'up')) {
         part(chutes.current!, c, 0, 3.6, 0);
         for (const [k, x] of [-1, 1].entries()) part(cords.current!, c * 2 + k, x * 0.65, 2.9, 0, self ? 0.001 : 1, 1, 1, 0, x * 0.5);
         c += 1;
@@ -802,30 +826,26 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
     const mesh = dots.current!;
     const me = store.view?.own.find((f) => f.id === store.me);
     const actor = store.actors.get(store.me);
-    const gear = controller.launcher();
     const aim = controller.aim();
-    if (!me || !actor || !gear || !aim || me.state !== 'up' || store.driving() || controller.frozen) return finish(mesh, 0);
-    const lift = 1000;
-    const bonus = 1 + RARITY_BONUS * (gear.rarity - 1);
-    const flight = launchThrow([actor.x, actor.y + T.HAND_HEIGHT + lift, actor.z], { yaw: 0, pitch: aim.pitch, power: 1 }, { ...SNOWBALL, minSpeed: gear.def.minSpeed * bonus, maxSpeed: gear.def.maxSpeed * bonus });
+    if (!me || !actor || !aim || me.state !== 'up' || store.driving() || controller.frozen) return finish(mesh, 0);
+    const flight = launchFrom(me, actor, { ...aim, power: 1 });
     if (!flight) return finish(mesh, 0);
-    const flat = -flight.vz;
-    flight.vx = Math.sin(aim.yaw) * flat;
-    flight.vz = -Math.cos(aim.yaw) * flat;
     let n = 0;
-    const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, top: footOf(map, b) + b.h }));
-    const parts = partsNear(map, actor.x, actor.z, 40);
+    const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, foot: footOf(map, b) }));
+    const parts = partsNear(map, actor.x, actor.z, 60);
     const trees = [...treesNear(map, actor.x, actor.z, 60)].map((t) => ({ ...t, top: heightAt(map, t.x, t.z) + t.h }));
-    for (let i = 0; i < 600 && n < AIM_DOTS; i += 1) {
-      stepThrow(flight, SNOWBALL, () => []);
-      const y = flight.y - lift;
+    for (let i = 0; i < BALL.maxSteps && n < AIM_DOTS; i += 1) {
+      stepThrow(flight, BALL, () => []);
+      const y = flight.y - LIFT;
       const ground = heightAt(map, flight.x, flight.z);
-      const down = y <= ground + 0.12 || parts.some((p) => inPart(p, flight.x, y, flight.z, 0.12)) || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.top) || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + 0.12) ** 2 && y <= t.top);
+      const down = y <= ground + 0.12 || parts.some((p) => inPart(p, flight.x, y, flight.z, 0.12)) || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.foot + b.h && y >= b.foot - 1) || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + 0.12) ** 2 && y <= t.top);
       if (down) {
         place(mesh, n++, flight.x, Math.max(ground + 0.15, y), flight.z, 0.28);
         break;
       }
-      if (i % Math.max(1, Math.round(0.07 / THROW_DT)) === 0 && i > 6) place(mesh, n++, flight.x, y, flight.z, 0.07);
+      // In der Ich-Ansicht füllten die nächsten Punkte das Bild.
+      const close = store.firstPerson && Math.hypot(flight.x - actor.x, flight.z - actor.z) < 4;
+      if (!close && i % Math.max(1, Math.round(0.07 / THROW_DT)) === 0 && i > 6) place(mesh, n++, flight.x, y, flight.z, 0.07);
     }
     finish(mesh, n);
   });
@@ -837,6 +857,8 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
   );
 }
 
+/** Höhe der schlichten Figur beim Ducken. */
+const DUCK_SCALE = 0.65;
 /** Kameraabstand draußen und unter einem Dach. */
 const FAR = 6.5;
 /** So viel weiter weg ist sie auf dem Schlitten, bei vollem Tempo doppelt so viel. */
@@ -844,6 +866,9 @@ const RIDE_BACK = 1.6;
 const NEAR = 4.4;
 /** Hochkant ist das Bild schmal: drinnen etwas mehr Abstand und die Figur näher an der Bildmitte. */
 const NEAR_TALL = 5.4;
+/** Steilster Blick der Kamera auf die Figur (Bogenmaß), draußen und unter einem Dach. */
+const ELEV_MAX = 1.35;
+const ELEV_INSIDE = 0.9;
 /** Decken höher als so weit über der Figur zählen nicht als Innenraum. */
 const CEILING = 5;
 /** So lange (s) bleibt eine Wand nach der letzten Verdeckung ausgeblendet: an Türen und Ecken flackert nichts. */
@@ -922,6 +947,7 @@ function Camera({ store, controller, map, cut, vr, shade }: { store: ClientStore
     if (session) {
       if (!worn.current) lens.near = NEAR_PLANE_VR;
       worn.current = true;
+      store.firstPerson = false;
       // three führt die Kamera sonst erst beim Zeichnen nach; so rechnen Gelände, Schilder und Tafeln schon mit diesem Bild.
       gl.xr.updateCamera(lens);
       headset.frame(dt, session, frame as XRFrame | undefined);
@@ -950,7 +976,21 @@ function Camera({ store, controller, map, cut, vr, shade }: { store: ClientStore
     const flying = view.phase === 'flight' && me.state === 'ship';
     const tall = (camera as THREE.PerspectiveCamera).aspect < 1;
     const target = flying ? { x: store.ship.x, y: view.ship.y + 2, z: store.ship.z } : (followed ?? { x: me.x, y: me.y, z: me.z });
-    const dist = flying ? 26 : me.state === 'gliding' ? 13 : me.state === 'out' ? 11 : FAR + soft.current.ride * RIDE_BACK + ((tall ? NEAR_TALL : NEAR) - FAR) * soft.current.inside;
+    // Ich-Ansicht: ganz herangezoomt, nur zu Fuß.
+    store.firstPerson = controller.zoom <= 0 && !flying && (me.state === 'up' || me.state === 'snowed') && me.sled < 0;
+    if (store.firstPerson) {
+      const eye = target.y + (me.state === 'snowed' ? T.EYE_HEIGHT_DUCK : controller.held().duck ? T.EYE_HEIGHT_DUCK : T.EYE_HEIGHT);
+      const ahead = forwardOf(controller.yaw);
+      const level = Math.cos(controller.pitch);
+      camera.position.set(target.x, eye, target.z);
+      camera.lookAt(target.x + ahead.x * level, eye + Math.sin(controller.pitch), target.z + ahead.z * level);
+      last.current = false;
+      Object.assign(store.eye, { x: target.x, y: eye, z: target.z, cut: 0 });
+      cut.set(0, 0, 0, 0, -1, 0, 1e6);
+      return;
+    }
+    const zoom = flying || me.state === 'gliding' || me.state === 'out' ? 1 : controller.zoom;
+    const dist = flying ? 26 : me.state === 'gliding' ? 13 : me.state === 'out' ? 11 : (FAR + soft.current.ride * RIDE_BACK + ((tall ? NEAR_TALL : NEAR) - FAR) * soft.current.inside) * zoom;
     const roofY = flying ? Infinity : ceilingAt(map, target.x, target.z, target.y);
     const indoors = roofY - target.y < CEILING;
     const s = soft.current;
@@ -958,7 +998,8 @@ function Camera({ store, controller, map, cut, vr, shade }: { store: ClientStore
     s.ride += ((sled ? 1 + Math.min(1, sled.v / T.SLED_TOP) : 0) - s.ride) * Math.min(1, dt * 2);
     if (indoors) s.ceiling = s.inside < 0.05 ? roofY : s.ceiling + (roofY - s.ceiling) * Math.min(1, dt * 6);
     s.inside += ((indoors ? 1 : 0) - s.inside) * Math.min(1, dt * 5);
-    const elev = Math.max(0.02, Math.min(1.2, (flying || me.state === 'gliding' ? 0.5 : 0.24) - controller.pitch));
+    // Beim Blick nach unten steigt sie steil über die Figur, damit man über deren Schultern den Hang darunter sieht; unter einem Dach ist dafür kein Platz.
+    const elev = Math.max(0.02, Math.min(ELEV_MAX - (ELEV_MAX - ELEV_INSIDE) * s.inside, (flying || me.state === 'gliding' ? 0.5 : 0.24) - controller.pitch));
     const f = forwardOf(controller.yaw);
     const side = flying ? 0 : tall ? 0.5 : 0.9;
     const want = dummy.position.set(
@@ -1006,6 +1047,13 @@ export interface SnowSceneProps extends SceneProps {
   sceneRef?: RefObject<HTMLDivElement | null>;
 }
 
+/** Leichter Schneefall um die Kamera (#2438), ein Zeichenaufruf. */
+function Flocken() {
+  const camera = useThree((s) => s.camera);
+  const ort = useMemo(() => new THREE.Vector3(), []);
+  return <Niederschlag art="schnee" staerke={0.55} fokus={() => camera.getWorldPosition(ort).toArray()} />;
+}
+
 export const Scene = memo(function Scene({ version, vr, ...props }: SnowSceneProps) {
   const { map } = props;
   const presenting = useWorldVrPresenting(vr.store);
@@ -1017,19 +1065,24 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
   void version;
   const cut = useMemo(cutMaterial, []);
   useEffect(() => () => cut.material.dispose(), [cut]);
+  cut.muster(!map.arena);
   const seen = props.store.view?.area;
   const area = useMemo<Area>(() => seen ?? areaOf(map), [map, seen?.x, seen?.z, seen?.w, seen?.d]);
+  const dpr = useGrafikDpr();
   return (
-    <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
+    <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={dpr} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
+      <GrafikRegler />
       <color attach="background" args={['#bcd3e6']} />
       <fog attach="fog" args={['#bcd3e6', 90, 420]} />
-      <hemisphereLight args={['#ffffff', '#b4c6d6', 2]} />
-      <directionalLight position={[120, 200, 80]} intensity={1.1} />
+      <hemisphereLight args={['#dceaff', '#8494b0', 1.25]} />
+      <directionalLight position={[120, 110, 80]} intensity={2} color="#ffe9c4" />
+      <Himmel lies={(stand) => stand.horizont.set('#bcd3e6')} />
+      <Flocken />
       <WorldVrBridge store={vr.store} />
       <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
       <ComfortShade levelRef={shade} />
       <Terrain map={map} store={props.store} />
-      {map.arena ? <Arena material={cut.material} /> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
+      {map.arena ? <><Arena material={cut.material} /><Bauten map={map} area={area} material={cut.material} only={courseOnly} /></> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />
       <Things store={props.store} map={map} />

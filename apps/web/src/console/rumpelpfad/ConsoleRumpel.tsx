@@ -10,25 +10,28 @@ import { useFigure } from '../../lib/figureStore';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
 import { askRoomPublic } from '../../lib/dreiD';
 import { HudRoot, PeopleBand, ResultCard, RunTrack, WorldMenu, technikOn, useBestTime, type HudPlacement, type WorldMenuSection } from '@brett-und-blatt/hud';
+import { formatRunClock } from '@brett-und-blatt/hud/light';
 import { starsForTime, teamTotal, type TeamMember } from '@brett-und-blatt/hud/light';
 import { useRoomVoice } from '../../components/RoomVoice';
 import { useWorldPeople } from '../welten/worldPeople';
 import { useWorldVoice } from '../../lib/worldVoice';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { party } from '../../lib/party';
+import { rememberInviteFromText, withInvite } from '../../lib/roomInvite';
+import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { useBringParty, wantBringParty } from '../../lib/partyBring';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
-import { RUMPEL_HUD, RUMPEL_BEST_KEY, RUMPEL_PAR_MS, RUMPEL_STARS } from './hud';
-import { RUMPEL_GOAL_X, RUMPEL_MAX_PLAYERS, RUMPEL_ROUND_PLAN } from './rumpelCourse';
+import { RUMPEL_HUD, RUMPEL_BEST_KEY, RUMPEL_OLD_BEST_KEY, RUMPEL_PAR_MS, RUMPEL_STARS } from './hud';
+import { RUMPEL_CHECKPOINTS, RUMPEL_GOAL_X, RUMPEL_MAX_PLAYERS, RUMPEL_ROUND_PLAN, courseHeightAt } from './rumpelCourse';
 import { addRoundReport, assignTeams, createRoundBoard, teamStageResults } from '@brett-und-blatt/welt3d/light';
 import { useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import type { RumpelHud } from './RumpelStage';
 import './rumpelpfad.css';
 
 /*
- * Hindernisrennen „Rumpelpfad“ unter `#/rumpelpfad[/<code>]`: Testlevel für die 3D-Bausteine mit bis zu 64 Läufern.
+ * Hindernisrennen „Rumpelpfad“ unter `#/rumpelpfad[/<code>]` für bis zu 64 Läufer.
  * Lädt `three`, `welt3d` und `physik3d` erst über `React.lazy`. Werkzeugtexte wie bei der Spielwiese.
  */
 
@@ -59,6 +62,8 @@ const INITIAL_HUD: RumpelHud = {
   grounded: true,
   mode: '',
   toGoal: 0,
+  section: '',
+  rests: 0,
   fps: 0,
   drawCalls: 0,
   triangles: 0,
@@ -72,17 +77,19 @@ function netModeLabel(mode: WorldNetChannelMode | undefined): string {
 }
 
 /** Ansage über der Bühne: Start-Countdown, „Los!“ und Rundenende; Zeit und Meter stehen in der Laufleiste (G3 #1968). */
-function bannerText(hud: RumpelHud): string {
+function bannerText(hud: RumpelHud, ansage: string): string {
   if (!hud.physicsReady) return 'Physik lädt …';
   if (hud.phase === 'countdown') {
     const s = Math.ceil(hud.remainingMs / 1000);
     return s <= 3 ? String(Math.max(1, s)) : `Start in ${s} s`;
   }
-  if (hud.phase === 'race') return hud.raceMs < 1200 ? 'Los!' : '';
+  if (hud.phase === 'race') return hud.raceMs < 1200 ? 'Los!' : ansage;
   return `Runde zu Ende · nächste in ${Math.ceil(hud.remainingMs / 1000)} s`;
 }
 
-/** Strecke in ganzen Metern bis ins Ziel (für die Laufleiste). */
+/** Rastplätze unterwegs (ohne den Start). */
+const REST_COUNT = RUMPEL_CHECKPOINTS.length - 1;
+/** Strecke in ganzen Metern bis ins Ziel (VR-Tafel). */
 const TRACK_METERS = Math.round(RUMPEL_GOAL_X);
 
 export interface ConsoleRumpelProps {
@@ -102,6 +109,12 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     const n = Number(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('geister'));
     const i = GHOST_STEPS.findIndex((g) => g === n);
     return i >= 0 ? i : 0;
+  });
+  // Zum Ausprobieren einzelner Abschnitte: `?technik=1&ab=kugel` beginnt am Rastplatz „kugel“.
+  const [startAt] = useState<[number, number, number] | null>(() => {
+    const ab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('ab');
+    const cp = ab && technikOn() ? RUMPEL_CHECKPOINTS.find((c) => c.tag === ab) : undefined;
+    return cp ? [cp.position[0], courseHeightAt(cp.position[0]) + 0.1, 0] : null;
   });
   const [hud, setHud] = useState<RumpelHud>(INITIAL_HUD);
   // VR (#2063): Laufen, Arme und Palette wie in den anderen Welten; die Einstellungen gelten für alle Welten gemeinsam.
@@ -130,6 +143,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
   const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
   const { best, record } = useBestTime(RUMPEL_BEST_KEY);
+  const { best: oldBest } = useBestTime(RUMPEL_OLD_BEST_KEY);
   const [lastRun, setLastRun] = useState<{ round: number; ms: number; stars: number; newBest: boolean } | null>(null);
   const [dismissedRound, setDismissedRound] = useState(-1);
   const recordedRound = useRef(-1);
@@ -141,12 +155,21 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     setLastRun({ round: hud.round, ms: hud.myMs, stars, newBest: update.newBest });
   }, [hud.myMs, hud.round, record]);
 
+  // Beim Betreten eines neuen Abschnitts steht kurz sein Name da.
+  const [ansage, setAnsage] = useState('');
+  useEffect(() => {
+    if (!hud.section || hud.section === 'Start') return;
+    setAnsage(hud.section);
+    const timer = window.setTimeout(() => setAnsage(''), 1800);
+    return () => window.clearTimeout(timer);
+  }, [hud.section]);
+
   const handleCreateRoom = useCallback(async () => {
     if (!GAME_SERVER || roomBusy) return;
     setRoomBusy(true);
     try {
       const isPublic = await askRoomPublic();
-      const nextCode = await createRoom({ isPublic, world: true, hub: 'rumpelpfad', voice: !isPublic });
+      const nextCode = await createRoom({ isPublic, world: true, hub: 'rumpelpfad', voice: !isPublic, ...(isPublic ? {} : party.roomOption()) });
       // Die Party geht mit, aber nur in einen privaten Raum.
       if (!isPublic && party.leads()) party.announce(nextCode, 'rumpelpfad');
       navigate(paths.obstacleRaceRoom(nextCode, forceFallback ? { fallback: true } : undefined));
@@ -168,13 +191,14 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
       await askAlert({ title: 'Ungültiger Tischcode', text: 'Der Code besteht aus genau vier bekannten Tisch-Bildern oder einem gültigen Rumpelpfad-Link.' });
       return;
     }
+    rememberInviteFromText(answer);
     wantBringParty(parsed);
     navigate(paths.obstacleRaceRoom(parsed, forceFallback ? { fallback: true } : undefined));
   }, [forceFallback]);
 
   const handleCopyLink = useCallback(() => {
     if (!code) return;
-    const url = pageAddress(window.location, paths.obstacleRaceRoom(code));
+    const url = pageAddress(window.location, withInvite(paths.obstacleRaceRoom(code), code));
     void navigator.clipboard?.writeText(url).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
@@ -241,6 +265,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
         ...vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, palette: true }),
       ],
     },
+    ...(oldBest ? [{ id: 'alt', items: [{ id: 'alter-bestwert', label: `Dein alter Bestwert: ${formatRunClock(oldBest.ms)}`, hint: 'Auf der früheren, kürzeren Strecke', onSelect: () => undefined }] }] : []),
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
@@ -274,8 +299,11 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     },
   ];
 
+  if (knockText(roomState?.status)) return <KnockPage title="Rumpelpfad" status={roomState?.status} onBack={handleLeaveRoom} />;
+
   return (
     <ConsoleFrame tab={null}>
+      <KnockRequests room={roomState?.room} you={roomState?.you} connection={connection} />
       <div ref={shellRef} className="rmp-shell">
 
         <div className="rmp-viewport">
@@ -287,6 +315,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
               forceTouch={forceTouch}
               resetNonce={resetNonce}
               restartNonce={restartNonce}
+              startAt={startAt}
               ghosts={ghosts}
               connection={connection}
               roomState={roomState}
@@ -313,9 +342,9 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
               }}
             />
           </Suspense>
-          {bannerText(hud) && (
+          {bannerText(hud, ansage) && (
             <div className="rmp-banner" aria-live="polite" data-phase={hud.phase}>
-              {bannerText(hud)}
+              {bannerText(hud, ansage)}
             </div>
           )}
           <HudRoot
@@ -331,10 +360,10 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
                   phase={runPhase}
                   timeMs={hud.myMs ?? (runPhase === 'running' ? hud.raceMs : null)}
                   label="Rumpelpfad"
-                  progress={{ done: Math.max(0, Math.min(TRACK_METERS, TRACK_METERS - hud.toGoal)), total: TRACK_METERS, noun: 'Meter' }}
+                  progress={{ done: Math.min(REST_COUNT, hud.rests), total: REST_COUNT, noun: 'Rastplätze' }}
                   bestMs={best?.ms ?? null}
                   stars={{ have: lastRun && lastRun.round === hud.round ? lastRun.stars : 0, total: RUMPEL_STARS }}
-                  note={hud.mode || null}
+                  note={hud.mode || (runPhase === 'running' ? `noch ${hud.toGoal} m` : null)}
                 />
               ),
               result: showResult ? (
@@ -344,6 +373,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
                   bestMs={best?.ms ?? lastRun!.ms}
                   newBest={lastRun!.newBest}
                   stars={{ have: lastRun!.stars, total: RUMPEL_STARS }}
+                  rows={oldBest ? [{ label: 'Dein alter Bestwert', value: formatRunClock(oldBest.ms) }] : []}
                   note={`Richtzeit für drei Sterne: ${Math.round(RUMPEL_PAR_MS / 1000)} s`}
                   team={team}
                   againLabel={code ? 'Zurück zum Start' : 'Nochmal laufen'}

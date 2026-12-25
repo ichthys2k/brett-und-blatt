@@ -1,4 +1,4 @@
-import { SEEK_ANY, type SeekMood, type SeekNoteView, type SeekSeats } from '@brett-und-blatt/online';
+import { boardEligible, SEEK_ANY, type SeekMood, type SeekNoteView, type SeekSeats } from '@brett-und-blatt/online';
 import { useEffect, useState } from 'react';
 import { findGame, games } from './registry';
 
@@ -19,13 +19,14 @@ export const ERRORS: Record<string, string> = {
   games: 'Dieses Spiel ist hier nicht möglich.',
   gone: 'Das Gesuch gibt es nicht mehr.',
   own: 'Deinem eigenen Gesuch kannst du nicht zustimmen.',
+  party: 'Das geht nur, wenn du die Party leitest und noch Plätze frei sind.',
   unknown: 'Das hat nicht geklappt.',
   hello: 'Die Verbindung steht noch nicht.',
   message: 'Das hat nicht geklappt.',
 };
 
-/** Spiele, die man zu mehreren online spielen kann (nur sie stehen auf dem Brett zur Wahl). */
-export const BOARD_GAMES = games.filter((game) => game.players.max >= 2).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+/** Spiele, die man zu mehreren online und ohne privaten Tisch spielen kann (nur sie stehen auf dem Brett zur Wahl; dieselbe Regel wie auf dem Server). */
+export const BOARD_GAMES = games.filter(boardEligible).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
 export const gameLabel = (id: string): string => {
   if (id === SEEK_ANY) return 'Egal, überrascht mich';

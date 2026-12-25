@@ -17,8 +17,12 @@ import {
   type RallyTopic,
 } from '../src';
 
-const start = (options: Options = {}, seats = 2, seed = 'test-rally') =>
+/** Frisch aufgebaut: Der Countdown läuft noch, nur die Spielleitung ist am Zug. */
+const fresh = (options: Options = {}, seats = 2, seed = 'test-rally') =>
   gameModule.setup(seats, resolveOptions(gameModule, options), seed);
+/** Nach dem Startschuss der Spielleitung: Das Rennen läuft. */
+const start = (options: Options = {}, seats = 2, seed = 'test-rally') =>
+  gameModule.applyMove(fresh(options, seats, seed), 'system', { type: 'drift' }).state;
 
 describe('Enten-Rallye – Regeln & Aufgaben-Generator', () => {
   it('löst alle generierten Aufgabentypen auch ohne gespeichertes answer-Feld exakt', () => {
@@ -141,9 +145,10 @@ describe('Enten-Rallye – Strömung', () => {
   it('trägt alle Enten langsam weiter, mit Serie schneller', () => {
     let s = start({ target: '10' }, 2, 'drift');
     expect(gameModule.currentPlayers(s)).toEqual([0, 1, 'system']);
-    expect(gameModule.systemDelayMs!(s)).toBe(COUNTDOWN_MS + DRIFT_TICK_MS);
+    expect(gameModule.systemDelayMs!(s)).toBe(DRIFT_TICK_MS);
+    expect(s.racers[1]!.distance).toBe(0);
     s = gameModule.applyMove(s, 'system', { type: 'drift' }).state;
-    expect(s.ticks).toBe(1);
+    expect(s.ticks).toBe(2);
     expect(gameModule.systemDelayMs!(s)).toBe(DRIFT_TICK_MS);
     const slow = s.racers[1]!.distance;
     expect(slow).toBeGreaterThan(0);
@@ -157,6 +162,30 @@ describe('Enten-Rallye – Strömung', () => {
     s = gameModule.applyMove(s, 'system', { type: 'drift' }).state;
     expect(s.racers[0]!.distance - before).toBe(driftOf(s.racers[0]!));
     expect(driftOf(s.racers[0]!)).toBeGreaterThan(driftOf(s.racers[1]!));
+  });
+
+  it('nimmt während des Countdowns keine Antworten an; der erste Zug der Spielleitung gibt das Rennen frei', () => {
+    const s = fresh({ target: '10' }, 2, 'countdown');
+    expect(gameModule.currentPlayers(s)).toEqual(['system']);
+    expect(gameModule.systemDelayMs!(s)).toBe(COUNTDOWN_MS);
+    const answer = { type: 'answer' as const, value: solveMathProblem(s.racers[0]!.currentProblem!) };
+    expect(gameModule.legalMoves(s, 0)).toEqual([]);
+    expect(gameModule.isLegal!(s, 0, answer)).toBe(false);
+    expect(() => gameModule.applyMove(s, 0, answer)).toThrow();
+    const { state, events } = gameModule.applyMove(s, 'system', { type: 'drift' });
+    expect(events).toEqual([{ type: 'started' }]);
+    expect(state.ticks).toBe(1);
+    expect(state.racers.every((r) => r.distance === 0)).toBe(true);
+    expect(gameModule.isLegal!(state, 0, answer)).toBe(true);
+  });
+
+  it('vorher begonnene Partien (ohne die verborgene Option) laufen ohne Startschuss weiter', () => {
+    const s = gameModule.setup(2, resolveOptions(gameModule, { ...gameModule.savedOptions, target: '10' }), 'alt');
+    expect(gameModule.currentPlayers(s)).toEqual([0, 1, 'system']);
+    expect(gameModule.systemDelayMs!(s)).toBe(COUNTDOWN_MS + DRIFT_TICK_MS);
+    expect(gameModule.isLegal!(s, 0, { type: 'answer', value: solveMathProblem(s.racers[0]!.currentProblem!) })).toBe(true);
+    const after = gameModule.applyMove(s, 'system', { type: 'drift' }).state;
+    expect(after.racers[1]!.distance).toBeGreaterThan(0);
   });
 
   it('bringt auch ohne Antworten eine Ente ins Ziel', () => {
@@ -176,21 +205,25 @@ describe('Enten-Rallye – Strömung', () => {
       { gameId: 'duck-rally', seed: 'takt', options: { target: '10' }, seats: [{ kind: 'human', name: 'A' }], time: { kind: 'none' } },
       { botRunner: inlineBotRunner([gameModule]), now: () => now },
     );
-    expect(session.nextDeadline()).toBe(COUNTDOWN_MS + DRIFT_TICK_MS);
+    expect(session.nextDeadline()).toBe(COUNTDOWN_MS);
+    // Vor dem Startschuss zählt keine Antwort.
+    expect(session.submit(0, { type: 'answer', value: solveMathProblem(session.state.racers[0]!.currentProblem!) })).toBe(false);
     now = COUNTDOWN_MS;
+    session.tick();
+    expect(session.state.ticks).toBe(1);
     // Eine Antwort verschiebt den nächsten Takt nicht.
-    session.submit(0, { type: 'answer', value: solveMathProblem(session.state.racers[0]!.currentProblem!) });
+    expect(session.submit(0, { type: 'answer', value: solveMathProblem(session.state.racers[0]!.currentProblem!) })).toBe(true);
     expect(session.nextDeadline()).toBe(COUNTDOWN_MS + DRIFT_TICK_MS);
     now = COUNTDOWN_MS + DRIFT_TICK_MS;
     session.tick();
-    expect(session.state.ticks).toBe(1);
+    expect(session.state.ticks).toBe(2);
     expect(session.nextDeadline()).toBe(COUNTDOWN_MS + 2 * DRIFT_TICK_MS);
     // Pause hält die Strömung an, danach geht es mit einem neuen Takt weiter.
     session.pause();
     expect(session.nextDeadline()).toBeNull();
     now += 10_000;
     session.tick();
-    expect(session.state.ticks).toBe(1);
+    expect(session.state.ticks).toBe(2);
     session.resume();
     expect(session.nextDeadline()).toBe(now + DRIFT_TICK_MS);
     // Der Wecker übersteht einen Schnappschuss (Server schläft zwischendurch).
@@ -299,7 +332,7 @@ describe('Enten-Rallye – eigener Lernstoff (#1139)', () => {
 
 describe('duck-rally: Lernstand je Aufgabenart (#1131)', () => {
   it('ohne eigenen Stoff meldet sie die Aufgabenart als guid-Zeile, Gut nur ohne Fehler', () => {
-    let s = gameModule.setup(1, resolveOptions(gameModule, { topic: 'fractions' }), 'art');
+    let s = start({ topic: 'fractions' }, 1, 'art');
     s = gameModule.applyMove(s, 0, { type: 'answer', ...solveAnswer(s.racers[0]!.currentProblem!) }).state;
     expect(learningReport(s, 0)).toEqual([{ row: 'guid:bub:mathe:art-brueche', sure: true }]);
     s = gameModule.applyMove(s, 0, { type: 'answer', value: 99_999 }).state;

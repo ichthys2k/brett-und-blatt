@@ -8,3 +8,8 @@ export * from './templates';
 export * from './calendar';
 export * from './custom';
 export * from './home';
+export * from './story';
+export * from './chapters/glocke';
+export * from './chapters/muehle';
+export * from './chapters/markt';
+export * from './chapters/all';

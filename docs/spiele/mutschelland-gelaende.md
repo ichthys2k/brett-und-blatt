@@ -47,17 +47,28 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 
 ## Greifenreisen (#2409)
 
-- Zehn Horste mit wartendem Greif (Stadt, Echaz-Auen, Buchenwald, Sonnensteine, Streuobstwiese, Achalm, Savanne, Bambusberge, Regenwald, Wüste), alle von Anfang an offen; die Schnellreise bleibt. Logik in `packages/worlds/mutschelbach/src/greifen.ts` (rein): Stationen, feste Verbindungen mit Zwischenpunkten, kürzeste Route mit Umsteigen ohne Landung, Bahn, Tempo (30 m/s, sanft an und ab), „am nächsten Halt absteigen“.
+- Zehn Horste mit wartendem Greif (Stadt, Echaz-Auen, Buchenwald, Sonnensteine, Streuobstwiese, Achalm, Savanne, Bambusberge, Regenwald, Wüste), alle von Anfang an offen; die Schnellreise bleibt. Logik in `packages/worlds/mutschelbach/src/greifen.ts` (rein): Stationen, feste Verbindungen mit Zwischenpunkten, kürzeste Route mit Umsteigen ohne Landung, ausgerundete Bahn (`ausrunden`), Tempo (30 m/s, sanft an und ab), „am nächsten Halt absteigen“.
 - Die Höhe entsteht je Flug aus der gerade gültigen Welt: Boden und alles darauf (auch Gebautes aus dem Welt-Editor) plus 22 m, Steigung unterwegs höchstens 0,45, beim Abheben und Landen steiler.
-- Horste sind nur Zierde (`ui/Greifen.tsx`, eigenes Modell aus einfachen Formen, alle Horste und Greife zusammen vier instanzierte Netze). Sie haben keinen Körper und ändern kein Gelände; ist ein Platz verbaut oder umgegraben, gilt der nächste der Liste, sonst steht dort kein Horst.
-- Bedienung: am Horst „Benutzen“ → Flugkarte; im Flug ruht die Physik, Umschauen ist frei, Schnellreise bricht den Flug ab. In VR gibt es keine Greifen (dort Schnellreise); wer im Flug die Brille aufsetzt, steigt am nächsten Halt ab. Andere sieht man auch in VR auf dem Greif.
-- Netz: Flug ist das vorhandene Bit `WORLD_POSE_FLAG_RIDE` (das Flag-Feld ist mit acht Bit voll) samt „sitzt“. Nur nahe den Linien aus `MUTSCHELBACH_FLIGHT_PATHS` (packages/online) gilt das höhere Tempo, für Raum und Empfänger (`WorldMotionTracker`); neue Stationen oder Zwischenpunkte dort mit eintragen (`test/greifen.test.ts`). Geräte mit altem Stand sehen Fliegende sitzend und ohne Greif, teils ruckartig.
+- Horste sind nur Zierde (`ui/Greifen.tsx`, ein instanziertes Netz). Sie haben keinen Körper und ändern kein Gelände; ist ein Platz verbaut oder umgegraben, gilt der nächste der Liste, sonst steht dort kein Horst.
+- Der Greif ist ein Gelenkmodell aus Code (`ui/greifModell.ts`, ein Zeichenaufruf, angelegte Flügel als Morph-Form); seine Haltung folgt allein der Flugbewegung (`ui/greifAnim.ts`), gilt also auch für Mitspieler. Figur und Begleittier haben eigene Plätze (`ReitSitz`, `AvatarRig3D`). Die gemeldete Pose bleibt 0,95 m über den Füßen des Greifs.
+- Bedienung: am Horst „Benutzen“ → Flugkarte; im Flug ruht die Physik, Umschauen ist frei, Schnellreise bricht den Flug ab. In VR (25.12.2026) öffnet der Abzug am Horst die Tafel „Flugziele“; man fliegt auf dem Greif mit (`greifVr.ts`: Augen über dem Sattel, der Blick dreht höchstens 34°/s mit, Ränder dunkeln bei Tempo und Kurven ab, abschaltbar mit der VR-Komfortblende; Flug 25 % langsamer). Die Schnellreise steht in der Tafel „Sagen und Gesten“. Wer im Flug die Brille aufsetzt, fliegt weiter.
+- Netz: Flug ist das vorhandene Bit `WORLD_POSE_FLAG_RIDE` (das Flag-Feld ist mit acht Bit voll) samt „sitzt“. Nur höchstens 45 m neben den Linien aus `MUTSCHELBACH_FLIGHT_PATHS` (packages/online) gilt das höhere Tempo, für Raum und Empfänger (`WorldMotionTracker`); neue Stationen oder Zwischenpunkte dort mit eintragen (`test/greifen.test.ts`). Geräte mit altem Stand sehen Fliegende sitzend und ohne Greif, teils ruckartig.
 
 ## Tiere in den Ländern (#2426)
 
 - Zu den Kenney-Tieren (`weltbau/wesen`) kommen eigene Modelle aus einfachen Formen (`ui/Tiere.tsx`): Echaz-Auen Otter, Enten, Frösche, Fische; Buchenwald Eichhörnchen, Eulen; Sonnensteine Eidechsen, Schildkröten, Ringelnattern; Streuobstwiese Schafe, Igel; Achalm Gämsen, Adler; Albpass Gämsen; Savanne Zebras; Regenwald Rotaugenfrösche; Wüste Wüstenfüchse, Eidechsen, Skorpione. Bambusberge haben schon Pandas und Koalas.
 - Wo welches Tier lebt, steht als Daten in `tiere.ts` (`TIER_REVIERE`). Jedes Tier zieht allein nach der Uhr eine kleine Schleife um einen festen Heimatpunkt; die ganze Schleife wird beim Aufstellen geprüft (Bauten, Wege, Horste, Orte, Gebautes und Geformtes, Wasser bzw. Land). Keine Kollision, nichts gespeichert; neue Reviere prüft `test/tiere.test.ts`.
 - Sparsam: je Art ein instanziertes Netz (Nattern zwei), nur Reviere näher als 80 m (Handy 55 m und halb so viele Tiere, Adler 220 m). Gemessen kommen 1 bis 4 Zeichenaufrufe je Bild dazu.
+
+## Orte zum Mitmachen (#2426)
+
+Drei Dinge zum Selbertun, alle nur auf dem Gerät; nichts geht an Server oder Spielerpass. Logik rein in `packages/worlds/mutschelbach/src/` (`gasthof.ts`, `boot.ts`, `stempel.ts`), Anzeige in `ui/Rundgang.tsx`, Tests in `test/mitmachen.test.ts`.
+
+- **Gasthof „Zu den fernen Tieren“** im Gelehrtenviertel beim Stadt-Greifenhorst: Fachwerkhaus aus Kenney-Teilen mit Schild, fünf Gäste (Zebra, Panda, Wüstenfuchs, Frosch, Gämse) mit je festem Satz, an der Tür Hinweis auf Greif und Schnellreise.
+- **Boot auf der Echaz** neben dem Entensteg: „Benutzen“ startet eine feste Rundfahrt (etwa 1 bis 2 Minuten), „Benutzen“ oder „Aussteigen“ bringt jederzeit zum Steg zurück. Mitfahrende werden ohne Protokolländerung erkannt (sitzend, ohne Reit-Bit, auf Bootshöhe auf einer Bootsroute). Nicht in VR.
+- **Stempelrundgang:** neun Stempelstellen beim jeweiligen Greifenhorst, Stempelbuch im Weltmenü (`CollectionBook`, Merkliste `brett-und-blatt:sammelbuch`), mit allen neun eine kleine Feier im Gasthof. Keine Rangliste, kein Zeitdruck.
+
+Alle Plätze haben Ausweichorte und prüfen gegen gebaute Teile, Wege und Bearbeitungen der Baustelle; ist alles verbaut, fehlt der Ort, statt etwas zu überdecken. Kein Gelände geändert. Der Welt-Editor zeigt diese Orte nicht.
 
 ## Offen (T2–T5)
 

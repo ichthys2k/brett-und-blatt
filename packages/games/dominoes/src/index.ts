@@ -81,7 +81,10 @@ export const gameModule: GameModule<DominoState, DominoMove> = {
     },
     // Lern-Domino (#1139): Paare aus eigenem Lernstoff statt Augen; nur Block und Ziehen.
     learnOption,
+    // Unsichtbar: Partien, die vor der Regel „gesperrt erst bei leerem Vorrat“ (Mexican Train) begonnen wurden, behalten die alte (siehe `savedOptions`).
+    { id: 'blockRule', label: 'Sperre', choices: [{ value: 'stock', label: 'erst bei leerem Vorrat' }, { value: 'passes', label: 'wenn reihum alle passen' }], default: 'stock', hidden: true, once: true },
   ],
+  savedOptions: { blockRule: 'passes' },
   timePresets: {
     relaxed: { kind: 'none' },
     normal: { kind: 'perMove', moveMs: 30_000 },

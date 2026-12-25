@@ -18,4 +18,5 @@ function ausVorlage(vorlage: string, id: string, name: string, description: stri
 }
 
 export const oase = ausVorlage('oase', 'oase', 'Wüste mit Oase', 'Sand, Palmen, Kakteen und ein Teich rund um das Brett.');
+export const pirateninsel = ausVorlage('insel', 'pirateninsel', 'Pirateninsel', 'Eine Insel im Meer mit Palmen, Piratenschiff, Wachturm und Schatz.');
 export const winterwald = ausVorlage('winter', 'winterwald', 'Winterwald', 'Verschneites Land mit Tannen, Teich und fallendem Schnee.');

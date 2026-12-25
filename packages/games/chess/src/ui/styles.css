@@ -913,6 +913,11 @@ button.ch-log-cell:hover {
 }
 .ch-wrap-3d .ch-board-area {
   min-height: 0;
+  /* Nach dem Verkleinern darf die große Zeichenfläche den Platz nicht aufspreizen. */
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 .ch-side {
   display: flex;

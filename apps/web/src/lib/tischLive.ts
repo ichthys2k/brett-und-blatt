@@ -36,8 +36,11 @@ export interface TischLive {
   code: string | null;
 }
 
-/** Verbindet sich als Tisch-Bildschirm mit der Runde unter `code` und trennt beim Verschwinden der Komponente wieder. */
-export function useTischLive(code: string | null): TischLive {
+/**
+ * Verbindet sich als Tisch-Bildschirm mit der Runde unter `code` und trennt beim Verschwinden der Komponente wieder.
+ * `member`: Runde einer Klasse; die Gerätekennung geht mit, damit der Server die Mitgliedschaft prüfen kann.
+ */
+export function useTischLive(code: string | null, member = false): TischLive {
   const [token] = useState(() => Symbol('tisch-live'));
   const [held, setHeld] = useState(false);
   const [crowdedFor, setCrowdedFor] = useState<string | null>(null);
@@ -52,9 +55,11 @@ export function useTischLive(code: string | null): TischLive {
   }, [code, token]);
   const crowded = crowdedFor === code && code !== null;
   const active = code !== null && held && !crowded;
-  const [state, connection] = useRoomConnection(active ? code : '', null, active);
+  const [state, connection] = useRoomConnection(active ? code : '', null, active && member ? 'member' : active);
   useEffect(() => {
-    if (code && isCrowdedError(state?.error ?? null)) setCrowdedFor(code);
-  }, [code, state?.error]);
+    // Zuschauen aus der Stadt soll niemanden am Tisch stören: Müsste der Bildschirm anklopfen, bleibt es beim Verzicht.
+    const outside = state?.status === 'knocking' || state?.status === 'knockDenied' || state?.status === 'knockTimeout';
+    if (code && (outside || isCrowdedError(state?.error ?? null))) setCrowdedFor(code);
+  }, [code, state?.error, state?.status]);
   return { state: active ? state : null, connection: active ? connection : null, blocked: code !== null && !held, crowded, code };
 }

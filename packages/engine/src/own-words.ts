@@ -54,12 +54,17 @@ export function ownWordsOptionSpec(spec: { min: number; label?: string; hint: st
   };
 }
 
-/** Sind Angaben gesetzt, die nur in private Räume gehören? */
-export function hasPrivateOptions(module: AnyGameModule | undefined, options: Options): boolean {
-  return !!module?.options.some((spec) => spec.privateOnly && options[spec.id] !== undefined && options[spec.id] !== spec.default);
+/** Sind Angaben gesetzt, die nur in private Räume gehören? `official`: Optionen mit mitgeliefertem Stoff, den der Server selbst eingesetzt hat. */
+export function hasPrivateOptions(module: AnyGameModule | undefined, options: Options, official: readonly string[] = []): boolean {
+  return !!module?.options.some((spec) => spec.privateOnly && !(spec.officialLearn && official.includes(spec.id)) && options[spec.id] !== undefined && options[spec.id] !== spec.default);
 }
 
-/** Die Optionen ohne alles, was nur in private Räume gehört (Turniere). */
+/** Gehört dieses Spiel mit diesen Einstellungen an einen privaten Tisch (`GameInfo.freeText` oder `OptionSpec.privateOnly`)? */
+export function needsPrivateTable(module: AnyGameModule | undefined, options: Options, official: readonly string[] = []): boolean {
+  return module?.info.freeText === true || hasPrivateOptions(module, options, official);
+}
+
+/** Die Optionen ohne alles, was nur in private Räume gehört (öffentliche Turniere). */
 export function withoutPrivateOptions(module: AnyGameModule, options: Options): Options {
   return Object.fromEntries(Object.entries(options).filter(([id]) => !module.options.some((spec) => spec.id === id && spec.privateOnly)));
 }

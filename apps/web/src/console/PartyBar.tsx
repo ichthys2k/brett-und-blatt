@@ -81,6 +81,16 @@ export function PartyBar() {
       )}
       {open && <PartyDialog onClose={() => setOpen(false)} />}
       <PartyMitkommen />
+      {state.voiceResumed && (
+        <KnsBanner
+          floating
+          tone="warning"
+          onClose={() => party.dismissVoiceResumed()}
+          action={<KnsButton onClick={() => party.leaveVoice()}>{t('voice.leave')}</KnsButton>}
+        >
+          <p>{t(state.voice.muted ? 'party.voiceResumedMuted' : 'party.voiceResumed')}</p>
+        </KnsBanner>
+      )}
       {offer && !inParty && (
         <KnsDialog
           title={t('party.offerTitle')}
@@ -172,7 +182,13 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
       {state.status === 'connecting' && <KnsBanner tone="info">{t('party.connecting')}</KnsBanner>}
       {state.error && <KnsBanner tone="warning">{state.error}</KnsBanner>}
       {voice.error && <KnsBanner tone="warning">{voice.error}</KnsBanner>}
-      {view?.quiet && <KnsBanner tone="info">{t('party.quietNow')}</KnsBanner>}
+      {view?.silent ? (
+        <KnsBanner tone="info" title={t('party.silentNow')}>
+          {t('party.silentHint')}
+        </KnsBanner>
+      ) : (
+        view?.quiet && <KnsBanner tone="info">{t('party.quietNow')}</KnsBanner>
+      )}
       <KnsSection>
         <KnsActionRow
           label={t('party.stage')}
@@ -195,16 +211,18 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
           <ConsolePinRoomRow code={state.code} kind="party" />
         </KnsSection>
       )}
-      <KnsSection title={t('party.voice')} hint={t('party.voiceHint')}>
-        {!voice.joined ? (
-          <KnsActionRow label={t('voice.join')} action="→" variant="primary" onAction={() => party.joinVoice()} />
-        ) : (
-          <>
-            <KnsActionRow label={voice.muted ? t('voice.unmute') : t('voice.mute')} action="→" onAction={() => party.setMuted(!voice.muted)} />
-            <KnsActionRow label={t('voice.leave')} action="→" onAction={() => party.leaveVoice()} />
-          </>
-        )}
-      </KnsSection>
+      {!view?.silent && (
+        <KnsSection title={t('party.voice')} hint={t('party.voiceHint')}>
+          {!voice.joined ? (
+            <KnsActionRow label={t('voice.join')} action="→" variant="primary" onAction={() => party.joinVoice()} />
+          ) : (
+            <>
+              <KnsActionRow label={voice.muted ? t('voice.unmute') : t('voice.mute')} action="→" onAction={() => party.setMuted(!voice.muted)} />
+              <KnsActionRow label={t('voice.leave')} action="→" onAction={() => party.leaveVoice()} />
+            </>
+          )}
+        </KnsSection>
+      )}
       {view && (
         <KnsSection title={t('party.members', { n: view.members.length, max: PARTY_MAX_MEMBERS })}>
           <ul className="bub-party-members">
@@ -268,7 +286,7 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
           )}
         </KnsSection>
       )}
-      {amLeader && (
+      {amLeader && !view?.silent && (
         <KnsSection hint={t('party.quietHint')}>
           <KnsActionRow label={view?.quiet ? t('party.quietOff') : t('party.quietOn')} action="→" onAction={() => party.setQuiet(!view?.quiet)} />
         </KnsSection>

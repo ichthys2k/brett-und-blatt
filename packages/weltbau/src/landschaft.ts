@@ -4,11 +4,11 @@
  * (`atmosphaere.ts`, `welt3d/atmosphaere`); hier entsteht kein zweites Licht. Pflanzen, Gelände, Klang und Tiere kommen
  * mit den ersten echten Landschaften dazu. Rein, ohne three und DOM; nichts davon wird gespeichert.
  *
- * Vorrang hat, was Spielende im Welt-Editor setzen: Licht und Himmelsfarbe gelten nur am „Tag“ der Stimmung, und jedes
- * Wetter (der Stadt oder einer Wirkung) drängt die Landschaft in dem Maß zurück, in dem es wirkt. Ein ausdrücklich
- * gewähltes „Tag, klar“ wird nicht gespeichert und gilt deshalb wie „nichts gesetzt“.
+ * Das Licht ändert sich nur bei Tag, die Himmelsfarbe hat je Tageszeit ihren Ton, und jedes Wetter (der Stadt oder einer Wirkung) drängt die
+ * Landschaft in dem Maß zurück, in dem es wirkt.
  */
-import { STIMMUNG_STANDARD, type Himmel, type Stimmung, type WetterStaerke } from './atmosphaere';
+import { type Himmel, type WetterStaerke } from './atmosphaere';
+import type { LandWetter } from './landwetter';
 
 export interface Landschaft {
   id: string;
@@ -17,8 +17,15 @@ export interface Landschaft {
   gebiet: { x0: number; z0: number; x1: number; z1: number };
   /** Breite der Mischzone in Metern, je zur Hälfte innerhalb und außerhalb der Kante. */
   rand: number;
-  /** Himmels- und Nebelfarbe als RGB 0..255. */
+  /** Himmels- und Nebelfarbe als RGB 0..255: am Tag, in Morgen- und Abenddämmerung, in der Nacht. */
   farbe?: readonly [number, number, number];
+  daemmerFarbe?: readonly [number, number, number];
+  nachtFarbe?: readonly [number, number, number];
+  /** Faktoren auf die Wolkenmenge und die Sterne (fehlt = 1). */
+  wolkig?: number;
+  sterne?: number;
+  /** Eigenes Wetter des Landes. */
+  wetter?: LandWetter;
   /** Faktoren auf Himmelslicht, Sonne und Nebelweite (fehlt = 1). */
   hemi?: number;
   sonne?: number;
@@ -37,24 +44,27 @@ export function landschaftsAnteil(l: Landschaft, x: number, z: number): number {
 }
 
 /** Himmel und Licht am Ort mit den Landschaften; ohne Landschaft in der Nähe bleibt `h`, wie es ist. */
-export function mitLandschaften(h: Himmel, landschaften: readonly Landschaft[], x: number, z: number, stimmung: Stimmung | undefined, wetter: WetterStaerke): Himmel {
+export function mitLandschaften(h: Himmel, landschaften: readonly Landschaft[], x: number, z: number, wetter: WetterStaerke): Himmel {
   const frei = 1 - Math.max(wetter.wolken, wetter.regen, wetter.schnee, wetter.nebel);
   if (frei <= 0) return h;
   const teile = landschaften.map((l) => [l, landschaftsAnteil(l, x, z)] as const).filter(([, a]) => a > 0);
   if (teile.length === 0) return h;
   // Überlappen sich Landschaften, teilen sie sich den Platz.
   const teiler = Math.max(1, teile.reduce((s, [, a]) => s + a, 0));
-  const licht = (stimmung ?? STIMMUNG_STANDARD).zeit === 'tag';
   const farbe: Himmel['farbe'] = [...h.farbe];
-  let { hemi, sonne, sicht } = h;
+  let { hemi, sonne, sicht, wolkig, sterne } = h;
+  const daemmer = Math.max(0, 1 - h.tag - h.nacht);
   for (const [l, a] of teile) {
     const w = (a / teiler) * frei;
     const faktor = (v: number | undefined) => ((v ?? 1) - 1) * w;
     sicht += h.sicht * faktor(l.sicht);
-    if (!licht) continue;
-    hemi += h.hemi * faktor(l.hemi);
-    sonne += h.sonne * faktor(l.sonne);
-    if (l.farbe) for (const i of [0, 1, 2] as const) farbe[i] += (l.farbe[i] - h.farbe[i]) * w;
+    wolkig += faktor(l.wolkig);
+    sterne += h.sterne * faktor(l.sterne);
+    // Licht nur bei Tag; die Farbe hat je Tageszeit ihren eigenen Ton.
+    hemi += h.hemi * faktor(l.hemi) * h.tag;
+    sonne += h.sonne * faktor(l.sonne) * h.tag;
+    for (const [ton, anteil] of [[l.farbe, h.tag], [l.daemmerFarbe, daemmer], [l.nachtFarbe, h.nacht]] as const)
+      if (ton) for (const i of [0, 1, 2] as const) farbe[i] += (ton[i] - h.farbe[i]) * w * anteil;
   }
-  return { farbe: farbe.map(Math.round) as Himmel['farbe'], hemi, sonne, sicht };
+  return { ...h, farbe: farbe.map(Math.round) as Himmel['farbe'], hemi, sonne, sicht, wolkig, sterne };
 }

@@ -1,8 +1,9 @@
 import type { Rechteck } from './ferne';
 import { valueNoise } from './rng';
+import { AUSBEULUNG, umriss } from './umriss';
 
 /*
- * Das vierte ferne Land (#2402): die Wüste östlich des Regenwalds. Vom Aussichtsbaum führt ein Weg durch die Sandschlucht zu Fuß
+ * Das vierte ferne Land (#2402): die Wüste, heute östlich der Stadt (`lage.ts`). Ein Weg führt durch die Sandschlucht zu Fuß
  * hinunter in ein Dünenbecken mit zwei Oasen, der Karawanserei, Felsbögen und dem Tafelfels zum Hinaufsteigen. Geändert wird nur
  * das Gelände östlich von x = 1180 und im Einschnitt am Ostrand des Regenwalds (`test/wueste.test.ts` hält den Rest fest).
  * Reine Formeln in Metern (x nach Osten, z nach Süden), ohne three und DOM.
@@ -37,9 +38,6 @@ export const FELSBOEGEN = [
 /** Die Wege: Der erste führt vom Aussichtsbaum durch die Sandschlucht zur Karawanserei und zur großen Oase. */
 export const WUESTENWEGE: readonly (readonly (readonly [number, number])[])[] = [
   [
-    [966, 2270],
-    [972, 2310],
-    [990, 2370],
     [1030, 2410],
     [1080, 2420],
     [1180, 2420],
@@ -107,10 +105,20 @@ function duenig(x: number, z: number): number {
   return u * smooth(30, 60, Math.hypot(x - TAFELFELS.x, z - TAFELFELS.z));
 }
 
+/** Lage auf der Dünenwelle: 0 im Tal, 1 auf dem Kamm. */
+function duenenWelle(seed: number, x: number, z: number): number {
+  return 0.5 + 0.5 * Math.sin((x * 0.9 + z * 0.45 + 46 * valueNoise(seed + 91, x, z, 120)) / 14);
+}
+
+/** Wie sehr `(x, z)` ein Dünenkamm ist (0..1); um Wege und Orte, wo der Sand flach liegt, 0. Für den Bewuchs auf den Kämmen. */
+export function duenenKamm(seed: number, x: number, z: number): number {
+  return duenig(x, z) * duenenWelle(seed, x, z) ** 2;
+}
+
 /** Sandboden mit Dünenkämmen, Oasenmulden und dem Tafelfels. */
 function becken(seed: number, x: number, z: number): number {
   const u = duenig(x, z);
-  const welle = 0.5 + 0.5 * Math.sin((x * 0.9 + z * 0.45 + 46 * valueNoise(seed + 91, x, z, 120)) / 14);
+  const welle = duenenWelle(seed, x, z);
   let y = SANDBODEN + u * welle * welle * (4 + 6 * valueNoise(seed + 92, x, z, 160));
   for (const o of OASEN) {
     const d = Math.hypot(x - o.x, z - o.z);
@@ -129,10 +137,10 @@ function becken(seed: number, x: number, z: number): number {
 
 /** Höhe mit der Wüste aus der Höhe `h` davor. */
 export function wuestenHoehe(seed: number, x: number, z: number, h: number): number {
-  if (x <= 1080) return h;
+  if (x <= WUESTE_GEBIET.x0 - AUSBEULUNG) return h;
   const g = WUESTE_GEBIET;
   let y = h;
-  const innen = Math.min(x - g.x0, g.x1 - x, z - g.z0, g.z1 - z);
+  const innen = umriss(seed, g, x, z);
   if (innen > 0) y += (becken(seed, x, z) - y) * smooth(0, RAND, innen);
   // Sandschlucht: Aus dem Regenwald führt ein Einschnitt durch den Felsrand; er trägt nur ab, nie auf.
   if (x < 1420 && z > 2340 && z < 2500) {

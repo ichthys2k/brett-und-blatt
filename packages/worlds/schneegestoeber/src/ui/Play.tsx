@@ -8,6 +8,7 @@ import { KnsButton, KnsDialog, type SoundName } from '@brett-und-blatt/ui';
 import { WorldTouchControls, WorldVrButton, exitWorldVr, useVrLocomotionSettings, useWorldVrPresenting, useWorldVrSupported, type WorldVrStore } from '@brett-und-blatt/welt3d';
 import { vrArmLook, vrLocomotionToggles } from '@brett-und-blatt/welt3d/light';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 
 import type { ArenaBoardRow } from '../arena';
@@ -34,7 +35,7 @@ const STATE_TEXT: Record<Figure['state'], string> = { ship: 'an Bord', gliding: 
 const clock = (s: number): string => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
 /** Reihenfolge der Tastenhilfe am Boden. */
-const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
+const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.jump, HUD_ACTIONS.sprint, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
 /** Controller-Taste je Hinweisknopf; alles Übrige liegt auf der Kontexttaste LT. */
 const PROMPT_PAD: Readonly<Record<string, string>> = { Absprung: 'A', Karte: 'Select', Fertig: 'Kreuz hoch' };
 /** Dasselbe mit der Brille. */
@@ -90,6 +91,7 @@ export function Play(p: PlayProps) {
   const [closed, setClosed] = useState(false);
   const [forceTouch, setForceTouch] = useState(false);
   const touch = forceTouch || device === 'touch';
+  controller.autoSprint = touch;
   const [hidden, setHidden] = useState(false);
   const worn = useWorldVrPresenting(p.vr);
   const vrReady = useWorldVrSupported();
@@ -165,6 +167,7 @@ export function Play(p: PlayProps) {
   const act = useCallback(
     (action: ActionId) => {
       if (action === HUD_ACTIONS.use) controller.use();
+      else if (action === HUD_ACTIONS.catch) controller.catchBall();
       else if (action === HUD_ACTIONS.pack) controller.togglePack();
       else if (action === HUD_ACTIONS.ping) controller.ping();
       else if (action === HUD_ACTIONS.slot) controller.useSlot(controller.cursor);
@@ -180,6 +183,7 @@ export function Play(p: PlayProps) {
 
   const vm = useVollbildMaus(p.shell, { fangErlaubt: true });
   const fullscreen = immersionMenuItems(vm, 'Blick mit der Maus');
+  const grafikMenue = useGrafikMenue();
 
   // Feste Hinweiszeilen mit Knopf, solange der Anlass besteht.
   const mates = view?.own.filter((f) => f.id !== store.me) ?? [];
@@ -227,10 +231,12 @@ export function Play(p: PlayProps) {
     .sort((a, b) => (a.action ? LEGEND.indexOf(a.action) : -1) - (b.action ? LEGEND.indexOf(b.action) : -1))
     .slice(0, KEY_LEGEND_MAX)
     .map((e) => (driving && e.action === null && e.verb === 'Laufen' ? { ...e, verb: 'Lenken' } : e))
-    .map((e) => (e.action === HUD_ACTIONS.slot ? { ...e, key: `LB/RB, ${e.key}` } : e));
+    .map((e) => (e.action === HUD_ACTIONS.slot ? { ...e, key: `LB, ${e.key}` } : e));
+  // Der Hechtsprung liegt wie in der Lobby auf X (Tastatur und Controller) und hat keine eigene Aktion im HUD.
+  if (!flying && !driving && me?.state === 'up' && (device === 'keyboard' || device === 'mouse' || device === 'gamepad')) legend.splice(2, 0, { action: null, key: 'X', verb: 'Hecht' });
 
   const sections: WorldMenuSection[] = [
-    { id: 'view', title: 'Ansicht', items: [...fullscreen, { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={p.vr} className="bub-game-button" onError={(m) => push(m, 'warning')} /> }, ...(vrReady ? vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, noView: true }) : []), { id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }, { id: 'map', label: 'Große Karte', onSelect: () => setMapOpen(true) }] },
+    { id: 'view', title: 'Ansicht', items: [...fullscreen, ...grafikMenue, { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={p.vr} className="bub-game-button" onError={(m) => push(m, 'warning')} /> }, ...(vrReady ? vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, noView: true }) : []), { id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }, { id: 'map', label: 'Große Karte', onSelect: () => setMapOpen(true) }] },
     { id: 'restart', items: p.isHost ? [{ id: 'restart', label: 'Neue Runde', onSelect: () => { setDismissed(false); p.onAgain(); }, attrs: { 'data-action': 'restart' } }, { id: 'lobby', label: 'Zur Aufstellung', onSelect: p.onLobby, attrs: { 'data-action': 'lobby' } }] : [] },
     { id: 'room', items: [...p.roomItems] },
     { id: 'world', items: [...p.menuExtra] },

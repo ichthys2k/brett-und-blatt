@@ -379,6 +379,37 @@ describe('marketplace: Wertung und Geheimnisse', () => {
     s = applyMove(s, 2, { type: 'resign', seat: 2 }).state;
     expect(result(s)).toEqual({ kind: 'win', winners: [1] });
   });
+
+  it('Aufgeben gilt nur für den eigenen Platz und nur für Plätze im Spiel', () => {
+    const s = table();
+    expect(isLegal(s, 0, { type: 'resign', seat: 0 })).toBe(true);
+    expect(isLegal(s, 2, { type: 'resign', seat: 2 })).toBe(true);
+    expect(isLegal(s, 'system', { type: 'resign', seat: 1 })).toBe(true);
+    expect(isLegal(s, 0, { type: 'resign', seat: 1 })).toBe(false);
+    expect(isLegal(s, 2, { type: 'resign', seat: 1 })).toBe(false);
+    for (const seat of [99, -1, 1.5, '1', null]) {
+      expect(isLegal(s, 'system', { type: 'resign', seat } as unknown as MarketMove)).toBe(false);
+      expect(isLegal(s, 0, { type: 'resign', seat } as unknown as MarketMove)).toBe(false);
+    }
+    expect(() => applyMove(s, 0, { type: 'resign', seat: 1 })).toThrow();
+    const gone = applyMove(s, 1, { type: 'resign', seat: 1 }).state;
+    expect(isLegal(gone, 1, { type: 'resign', seat: 1 })).toBe(false);
+  });
+
+  it('wer während der eigenen Versteigerung aufgibt, ist danach nicht mehr am Zug', () => {
+    for (const auction of ['open', 'sealed']) {
+      let s = roll(at(table({}, 3, { news: 'off', auction }), 0, 0), 1, 2);
+      s = applyMove(s, 0, { type: 'decline' }).state;
+      s = applyMove(s, 0, { type: 'resign', seat: 0 }).state;
+      for (let guard = 0; guard < 10 && (s.phase === 'auction' || s.phase === 'sealed'); guard++) {
+        const seat = currentPlayers(s)[0] as number;
+        s = applyMove(s, seat, s.phase === 'auction' ? { type: 'fold' } : { type: 'sealedBid', amount: 0 }).state;
+      }
+      expect(s.phase).toBe('roll');
+      expect(s.turn).toBe(1);
+      expect(currentPlayers(s)).toEqual([1]);
+    }
+  });
 });
 
 describe('marketplace: Bot', () => {

@@ -431,8 +431,9 @@ export function legalMoves(state: GrafschaftState, actor: Actor): GrafschaftMove
 
 export function isLegal(state: GrafschaftState, actor: Actor, move: GrafschaftMove): boolean {
   if (actor !== state.turn || result(state)) return false;
-  if (move.type !== 'place') return false;
-  if (move.marketIndex < 0 || move.marketIndex >= state.market.length) return false;
+  if (!move || move.type !== 'place') return false;
+  if (!Number.isInteger(move.marketIndex) || move.marketIndex < 0 || move.marketIndex >= state.market.length) return false;
+  if (!Number.isInteger(move.q) || !Number.isInteger(move.r)) return false;
 
   const key = hexKey(move.q, move.r);
   if (state.board[key] !== undefined) return false;
@@ -543,8 +544,9 @@ export function applyMove(state: GrafschaftState, actor: Actor, move: Grafschaft
   if (isOver) {
     let bestScore = -Infinity;
     let bestCompleted = -Infinity;
-    let winningSeat: SeatId = 0;
+    let winningSeat: SeatId | null = null;
 
+    // Wie in `result`: Bei gleichen Punkten und gleich vielen Aufträgen gibt es keinen Sieger.
     for (let s = 0; s < state.seats; s++) {
       const totalScore = scores[s] ?? 0;
       const countCompleted = completedQuests[s]!.length;
@@ -552,6 +554,8 @@ export function applyMove(state: GrafschaftState, actor: Actor, move: Grafschaft
         bestScore = totalScore;
         bestCompleted = countCompleted;
         winningSeat = s as SeatId;
+      } else if (totalScore === bestScore && countCompleted === bestCompleted) {
+        winningSeat = null;
       }
     }
     winner = winningSeat;

@@ -168,6 +168,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   private _paused = false;
   /** Von der Leitung angehalten (`lead`); beim Weiter läuft die Zeit dort weiter, wo sie stand. */
   private leadPause: LeadPause | null = null;
+  /** Gewöhnliche Pause: Restzeit des wartenden Systemzugs, sein Abschnitt und die Länge der Zugliste beim Anhalten. */
+  private heldSystem: { leftMs: number; key: string | null; moves: number } | null = null;
   /** `holdBots`: Bot-Züge bleiben geparkt, bis die Oberfläche sie freigibt. */
   private botsHeld = false;
   private _disposed = false;
@@ -434,6 +436,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     if (this._paused || this.result) return;
     this._paused = true;
     this.clocks.pause(this.now());
+    // Die Restzeit eines wartenden Systemzugs merken: Nach der Pause läuft sie weiter, statt von vorn zu beginnen.
+    this.heldSystem = this.systemDue === null ? null : { leftMs: Math.max(0, this.systemDue - this.now()), key: this.systemKey ?? null, moves: this._log.length };
     this.dropAllBots();
     this.bump();
     this.notify([{ type: 'paused' }], null);
@@ -444,7 +448,9 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     this._paused = false;
     this.clocks.resume(this.now());
     const held = this.leadPause;
+    const system = this.heldSystem;
     this.leadPause = null;
+    this.heldSystem = null;
     this.bump();
     this.advance();
     // Nach einer Pause der Leitung läuft die Restzeit weiter, statt von vorn zu beginnen.
@@ -452,6 +458,14 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       this.systemDue = this.now() + held.leftMs;
       this.armParkTimer();
       this.deadlineChanged?.();
+    } else if (!held && system && this.systemDue !== null && system.key === (this.systemKey ?? null) && system.moves === this._log.length) {
+      // Gewöhnliche Pause ohne Zug dazwischen (kein Zurücknehmen): derselbe Systemzug wartet nur noch seine Restzeit, nie länger als neu gestellt.
+      const due = this.now() + system.leftMs;
+      if (due < this.systemDue) {
+        this.systemDue = due;
+        this.armParkTimer();
+        this.deadlineChanged?.();
+      }
     }
     this.notify([{ type: 'resumed' }], null);
   }

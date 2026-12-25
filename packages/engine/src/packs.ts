@@ -121,6 +121,21 @@ export function packProblem(pack: Pick<UserPack, 'rows'>): string | null {
 }
 
 /**
+ * Zeilen mit verschiedenen Lösungen (Feld B), so verglichen, wie sie im Spiel ankommen (`decodePairsOption`). Bei gleicher Lösung bleibt
+ * eine Zeile aus `prefer`, sonst die erste. Für Spiele, in denen jede Lösung nur einmal vorkommen darf (Bingo).
+ */
+export function distinctAnswerRows<T extends { a: string; b: string; id?: string }>(rows: readonly T[], prefer?: ReadonlySet<string>): T[] {
+  const byAnswer = new Map<string, T>();
+  for (const row of rows) {
+    const answer = cleanEntry(row.b, PACK_FIELD_MAX);
+    if (!answer || !cleanEntry(row.a, PACK_FIELD_MAX)) continue;
+    const kept = byAnswer.get(answer);
+    if (!kept || (row.id && prefer?.has(row.id) && !(kept.id && prefer.has(kept.id)))) byAnswer.set(answer, row);
+  }
+  return [...byAnswer.values()];
+}
+
+/**
  * Wählt für eine Partie bis zu `PACK_PLAY_MAX` Paare und macht daraus den Wert der verborgenen Option `pack`. Die Kennung der Zeile reist mit
  * (`[A, B, Kennung]`), damit das Ergebnis der Partie dem Lernstand zugeordnet werden kann. Mit `prefer` (Kennungen fälliger Karten) kommen
  * diese zuerst in die Auswahl, der Rest wird zufällig aufgefüllt.

@@ -13,6 +13,7 @@ import {
   parsePlayerFigure,
   type FigureSpec,
   type LearnItem, checkTypedChoice } from '@brett-und-blatt/engine';
+import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
@@ -60,13 +61,16 @@ import {
   PeopleBand,
   ResultCard,
   RunTrack,
+  loadBestBook,
+  saveBestTime,
   WorldMenu,
   type HudPlacement,
   type PeopleBandProps,
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { hintFor, legendEntries, teamTotal, type ActionDef, type TeamMember } from '@brett-und-blatt/hud/light';
-import { MathText, QuestionBody, type SoundName } from '@brett-und-blatt/ui';
+import { classLevelName } from '@brett-und-blatt/engine/raetsel/levels';
+import { ClassLevelChooser, MathText, RiddleVoice, QuestionBody, useRiddleStock, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   GroundMarker,
@@ -82,9 +86,7 @@ import {
   WorldInputManager,
   WorldPushGuard,
   WorldTouchControls,
-  buildVoxelBoxes,
   type AvatarPoseRefState,
-  type BuiltVoxelObject,
   type WorldCameraMode,
   type WorldCameraTarget,
   type WorldContext,
@@ -96,6 +98,8 @@ import {
   isPushPayload,
   prefersReducedMotion,
   WorldVrButton,
+  WorldVrReturn,
+  useWorldVrWindowGuard,
   WorldVrFollow,
   WorldVrWalkScene,
   type WorldVrWalkState,
@@ -109,31 +113,27 @@ import {
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { DEFAULT_VR_LOCOMOTION, ownReactionClip, vrArmLook, vrLocomotionToggles, vrMoveWorld, type VrLocomotionSettings, type WorldReaction, type WorldReactionChoice, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
-import { BufferAttribute, BufferGeometry, CanvasTexture, Light, Mesh, SRGBColorSpace, type Group, type Object3D } from 'three';
+import { CanvasTexture, Light, SRGBColorSpace, type Group, type Object3D } from 'three';
 import {
   GIPFEL_COURSE_ORDER,
   GIPFEL_COURSES,
-  buildCourseDecoBoxes,
   buildCourseSensors,
   buildCourseStaticColliders,
-  buildCourseTerrainBoxes,
-  buildRampTrimesh,
   isGipfelCourseId,
   projectGipfelMove,
   type GipfelBarSpec,
   type GipfelCourseId,
   type GipfelCourseSpec,
-  type GipfelRampSpec,
   type GipfelRiddleGateSpec,
 } from '../courses';
 import { GIPFEL_HUD } from '../hud';
 import { discardLegacyGhost, gipfelLevelId, gipfelRunConfig, loadBestRun, saveBestRun } from '../lauf';
 import { BAR_HEIGHT, BAR_WIDTH, gipfelBarAngle, gipfelBarPush } from '../mechanics';
-import { KenneyParts } from '@brett-und-blatt/kenney3d';
 import {
   MechanismLog,
   SwitchTracker,
@@ -149,7 +149,8 @@ import {
   GIPFEL_WORLD_BOUNDS,
   applyGipfelEvent,
   createGipfelSharedProgress,
-  isValidGipfelEvent,
+  mayApplyGipfelEvent,
+  finishName,
   gipfelTeleportTargets,
   isValidGipfelSnapshot,
   mergeGipfelSnapshot,
@@ -162,8 +163,15 @@ import {
   type GipfelRemoteDiagnostics,
   type GipfelSharedProgress,
 } from '../net';
-import { buildRiddlePool, pickRiddle, type GipfelRiddle } from '../riddles';
+import { buildRiddlePool, pickRiddle, riddlesFromLearnItems } from '../riddles';
 import { buildGipfelContext } from '../world';
+import { ballHit } from '../kugeln';
+import { courseBookKey, medalsOf, type CourseBest } from '../medaillen';
+import { Erlebnis, type SoundSink } from './erlebnis';
+import { Kulisse, waterLevel } from './Kulisse';
+import { Kurskarte } from './Kurskarte';
+import { Fahnen, Feder, FesteStrecke, KachelQuader, Kugeln, ObstacleProxy, Rad, Schaukel, SternBild, Ziel } from './Strecke';
+import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
 import './gipfelhuepfer.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -240,7 +248,9 @@ export interface GipfelWorldViewProps {
   onLeaveRoom?: () => void;
   roomBusy?: boolean;
   copied?: boolean;
-  onSound?: (name: SoundName) => void;
+  onSound?: SoundSink;
+  /** Dauerklang mit Lautstärke 0 bis 1 (Rollen der Kugeln). */
+  onSoundLoop?: (name: SoundName, volume: number) => void;
   /** Echte eigene Aktionen (`goal`, `star`, `checkpoint`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
   onGameEvent?: (name: string) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
@@ -280,13 +290,6 @@ const NEUTRAL_CHAR_INPUT: CharacterMoveInput = {
   sprintHeld: false,
   actionPressed: false,
   climbAxis: 0,
-};
-
-const BRIDGE_COLORS: Record<string, string> = {
-  wiese: '#7ea65b',
-  stein: '#9c968d',
-  holz: '#c98644',
-  schnee: '#eef4f8',
 };
 
 function wrapAngle(a: number): number {
@@ -329,44 +332,6 @@ function budgetWarnings(m: WorldContextMetrics): string[] {
   if (m.drawCalls > 100) w.push(`Zu viele Draw Calls: ${m.drawCalls} > 100`);
   if (m.triangles > 150_000) w.push(`Zu viele Dreiecke: ${m.triangles} > 150 000`);
   return w;
-}
-
-function CourseTerrainMesh({ course }: { course: GipfelCourseSpec }) {
-  const built = useMemo<BuiltVoxelObject | null>(() => {
-    const boxes = buildCourseTerrainBoxes(course);
-    // Reine Kenney-Kurse haben keine Voxel-Podeste (alle Blöcke `hidden`).
-    if (boxes.length === 0) return null;
-    return buildVoxelBoxes(`gpf-terrain-${course.id}`, boxes, { mode: 'merged', outline: false });
-  }, [course]);
-  useEffect(() => () => built?.dispose(), [built]);
-  return built ? <primitive object={built.group} /> : null;
-}
-
-function CourseDecoMesh({ course }: { course: GipfelCourseSpec }) {
-  const built = useMemo<BuiltVoxelObject | null>(() => {
-    const boxes = buildCourseDecoBoxes(course);
-    if (boxes.length === 0) return null;
-    return buildVoxelBoxes(`gpf-deco-${course.id}`, boxes, { mode: 'merged', outline: false });
-  }, [course]);
-  useEffect(() => () => built?.dispose(), [built]);
-  return built ? <primitive object={built.group} /> : null;
-}
-
-function RampMesh({ ramp }: { ramp: GipfelRampSpec }) {
-  const geometry = useMemo(() => {
-    const data = buildRampTrimesh(ramp);
-    const geo = new BufferGeometry();
-    geo.setAttribute('position', new BufferAttribute(data.vertices, 3));
-    geo.setIndex(new BufferAttribute(data.indices, 1));
-    geo.computeVertexNormals();
-    return geo;
-  }, [ramp]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return (
-    <mesh geometry={geometry} name={ramp.id}>
-      <meshToonMaterial color={ramp.color} />
-    </mesh>
-  );
 }
 
 /** Hinweisschild über einer Mechanik (Canvas-Textur, ein Zeichenaufruf je Schild). */
@@ -634,9 +599,8 @@ interface ControllerProps {
   barClock: RefObject<TimeSource>;
   enemyDefeatedRef: RefObject<DefeatedMap>;
   bounceRef: RefObject<number | null>;
-  onStomp: () => void;
-  /** Die Figur ist nach einem Sprung oder Fall gelandet (nennenswerte Fallgeschwindigkeit). */
-  onLand?: () => void;
+  erlebnis: Erlebnis;
+  teleportRef: RefObject<[number, number, number] | null>;
   selfId: string;
   neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   incomingPushRef: RefObject<PushEvent[] | null>;
@@ -652,7 +616,7 @@ interface ControllerProps {
   platformRefs: RefObject<Map<string, Object3D>>;
   /** Level-Mechanik (#2109): Protokoll, Spurfolger, Schalterflächen und Uhr; `null` ohne Mechanik im Kurs. */
   mechRef: RefObject<MechRuntime | null>;
-  starMeshesRef: RefObject<Map<string, Mesh>>;
+  starMeshesRef: RefObject<Map<string, Object3D>>;
   collectedRef: RefObject<Set<string>>;
   unlockedGatesRef: RefObject<Set<string>>;
   activeSwitchesRef: RefObject<Map<string, number>>;
@@ -689,8 +653,8 @@ function GipfelController({
   barClock,
   enemyDefeatedRef,
   bounceRef,
-  onStomp,
-  onLand,
+  erlebnis,
+  teleportRef,
   selfId,
   neighborsRef,
   incomingPushRef,
@@ -746,6 +710,9 @@ function GipfelController({
   const barPushSeqRef = useRef(0);
   const barCooldownRef = useRef(0);
   const enemyCooldownRef = useRef(0);
+  const ballCooldownRef = useRef(0);
+  // Kurs um einen Berg: Der Blick dreht mit, wenn die Figur um die Mitte läuft (sonst müsste man ständig nachlenken).
+  const orbitRef = useRef<{ yaw: number; angle: number | null }>({ yaw: 0, angle: null });
 
   useEffect(() => {
     let lights = 0;
@@ -772,6 +739,18 @@ function GipfelController({
     }
 
     const latestPhys = physicsStateRef.current;
+    if (course.spiral && latestPhys) {
+      const [cx, , cz] = course.spiral.center;
+      const rx = latestPhys.pos[0] - cx;
+      const rz = latestPhys.pos[2] - cz;
+      const angle = Math.hypot(rx, rz) > 4 ? Math.atan2(rz, rx) : null;
+      const last = orbitRef.current.angle;
+      if (angle !== null && last !== null && cameraMode === 'third') {
+        const turn = wrapAngle(angle - last);
+        if (Math.abs(turn) < 0.3) orbitRef.current.yaw = wrapAngle(orbitRef.current.yaw - turn);
+      }
+      orbitRef.current.angle = angle;
+    }
     if (latestPhys !== prevPhysicsRef.current) {
       prevPhysicsRef.current = latestPhys;
       latchedJumpRef.current = false;
@@ -780,6 +759,7 @@ function GipfelController({
 
     const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
     const sample = manager.sample(dt, xrSession as never);
+    const lookYaw = sample.input.lookYaw + orbitRef.current.yaw;
     // Ich-Ansicht in VR (#2063): Blickrichtung des Kopfes bestimmt „vorwärts“; der Rig folgt der Figur nach dem Physikschritt.
     const walk = vrWalk.begin({
       active: vrEgo,
@@ -805,7 +785,7 @@ function GipfelController({
       // Der Aktionsknopf ist der Hecht (X/C, Gamepad X, Touch „Hecht“). Das Rätseltor hängt an „Aktion“ (F, Linksklick, Gamepad RT);
       // fällt beides zusammen, gewinnt am Tor das Tor.
       if (sample.input.actionPressed && !(sample.input.primaryPressed && nearGateIdRef.current)) latchedActionRef.current = true;
-      const worldMove = walk.inEgo ? vrMoveWorld(sample.input.move, walk.viewYaw) : projectGipfelMove(sample.input.move, cameraMode, sample.input.lookYaw);
+      const worldMove = walk.inEgo ? vrMoveWorld(sample.input.move, walk.viewYaw) : projectGipfelMove(sample.input.move, cameraMode, lookYaw);
       // Auf die Auflösung der Aufzeichnung gerundet: so rechnet die Physik genau mit dem, was gespeichert wird (Geist, Bestzeit).
       inputRef.current = {
         ...quantizeRunInput({
@@ -864,7 +844,7 @@ function GipfelController({
       const landing = landingRef.current;
       if (!phys.grounded) landing.fall = Math.max(landing.fall, -phys.vel[1]);
       else {
-        if (!landing.grounded && landing.fall > LAND_MIN_FALL_SPEED && !paused) onLand?.();
+        if (!landing.grounded && landing.fall > LAND_MIN_FALL_SPEED && !paused) erlebnis.land(pose.pos, landing.fall);
         landing.fall = 0;
       }
       landing.grounded = phys.grounded;
@@ -875,6 +855,7 @@ function GipfelController({
       });
 
       const speedXZ = Math.hypot(pose.vel[0], pose.vel[2]);
+      if (phys.grounded && speedXZ > 5.2 && !paused) erlebnis.run(pose.pos, speedXZ, dt);
       if (speedXZ > 0.2) {
         pose.yaw = approachAngle(pose.yaw, Math.atan2(pose.vel[0], pose.vel[2]), dt * 12);
       }
@@ -924,6 +905,7 @@ function GipfelController({
         if (hit && !isStaggered(phys) && !isPushImmune(phys)) {
           barPushSeqRef.current += 1;
           barCooldownRef.current = 1;
+          erlebnis.hit([phys.pos[0], phys.pos[1] + 0.6, phys.pos[2]], 'balken');
           incomingPushRef.current?.push({ fromId: `bar:${hit.source}`, toId: selfId, dir: hit.dir, strength: hit.strength, seq: barPushSeqRef.current });
         }
       }
@@ -942,11 +924,37 @@ function GipfelController({
       if (hit?.kind === 'stomp') {
         enemyDefeatedRef.current.set(hit.enemyId, now + DEFAULT_STOMP_CONFIG.respawnMs);
         bounceRef.current = hit.bounce;
-        onStomp();
+        erlebnis.stomp(phys.pos);
       } else if (hit?.kind === 'bump' && enemyCooldownRef.current === 0 && !isStaggered(phys) && !isPushImmune(phys)) {
         barPushSeqRef.current += 1;
         enemyCooldownRef.current = 1;
         incomingPushRef.current?.push({ fromId: `enemy:${hit.enemyId}`, toId: selfId, dir: hit.dir, strength: hit.strength, seq: barPushSeqRef.current });
+      }
+    }
+
+    // Rollende Kugeln: Stoß in Rollrichtung und ein Hüpfer, danach kurz Ruhe.
+    if (phys && !paused && course.balls) {
+      ballCooldownRef.current = Math.max(0, ballCooldownRef.current - dt);
+      if (ballCooldownRef.current === 0 && !isStaggered(phys) && !isPushImmune(phys)) {
+        for (const track of course.balls) {
+          const hit = ballHit(track, barClock.current(), phys.pos);
+          if (!hit) continue;
+          barPushSeqRef.current += 1;
+          ballCooldownRef.current = 1;
+          incomingPushRef.current?.push({ fromId: `ball:${track.id}`, toId: selfId, dir: hit.dir, strength: hit.strength, seq: barPushSeqRef.current });
+          bounceRef.current = hit.lift;
+          erlebnis.hit([(hit.at[0] + phys.pos[0]) / 2, phys.pos[1] + 0.6, (hit.at[2] + phys.pos[2]) / 2], track.look);
+          break;
+        }
+      }
+    }
+
+    // Vom Bergweg gerutscht: sanft zurück an die letzte Fahne.
+    if (phys && !paused && course.fallBelow !== undefined && !teleportRef.current) {
+      const home = course.checkpoints[runCtl.current.run.reached]?.pos ?? course.spawn;
+      if (phys.pos[1] < home[1] - course.fallBelow) {
+        erlebnis.fall(pose.pos, false);
+        teleportRef.current = [home[0], home[1] + 0.05, home[2]];
       }
     }
 
@@ -987,7 +995,7 @@ function GipfelController({
     cameraTargetRef.current = {
       pos: pose.pos,
       vel: pose.vel,
-      yaw: sample.input.lookYaw,
+      yaw: lookYaw,
       pitch: Math.max(-0.9, Math.min(0.85, sample.lookPitch)),
     };
 
@@ -1162,6 +1170,17 @@ function GipfelController({
   return null;
 }
 
+/** Kamerastoß nach der Kamerasteuerung aufschlagen (nie in VR). */
+function Wackeln({ erlebnis }: { erlebnis: Erlebnis }) {
+  useFrame(({ camera, clock }) => {
+    const [x, y] = erlebnis.vorrat.kameraVersatz(clock.elapsedTime);
+    if (x === 0 && y === 0) return;
+    camera.position.x += x;
+    camera.position.y += y;
+  });
+  return null;
+}
+
 /** Ergebnis eines Laufs bis ins Ziel. */
 export interface GipfelRunResult {
   level: string;
@@ -1171,6 +1190,7 @@ export interface GipfelRunResult {
   replay: string;
   ghost: string;
   valid: boolean;
+  stars: number;
 }
 
 export interface GipfelStageProps {
@@ -1205,7 +1225,8 @@ export interface GipfelStageProps {
   /** Die Uhr eines Laufs beginnt (nur für die Klassen-Bestenliste, #1824). */
   onRunStart?: (level: string) => void;
   onHostCourseSwitch: (courseId: GipfelCourseId) => void;
-  onSound?: (name: SoundName) => void;
+  onSound?: SoundSink;
+  onSoundLoop?: (name: SoundName, volume: number) => void;
   /** Echte eigene Aktionen (`goal`, `star`, `checkpoint`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
   onGameEvent?: (name: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
@@ -1250,6 +1271,7 @@ export function GipfelStage({
   onRunStart,
   onHostCourseSwitch,
   onSound,
+  onSoundLoop,
   onGameEvent,
   reaction = null,
   touchPlacement = null,
@@ -1263,9 +1285,13 @@ export function GipfelStage({
   const vrPresenting = useWorldVrPresenting(vr);
   // Laufen in VR (#2063): in der Sitzung als Figur durch den Kurs (Ich-Ansicht), sonst das Tischmodell.
   const vrEgo = vrLoco.view === 'ego';
+  const inVr = vrPresenting || cameraMode === 'vrDiorama';
   const vrWalk = useWorldVrWalk(vr);
   const vrWalkRef = useRef<WorldVrWalkState>({ want: false, rigYaw: 0 });
   const comfortVignetteRef = useRef<number | null>(0);
+  // Kurs, dessen Kenney-Teile fertig geladen sind.
+  const [readyCourse, setReadyCourse] = useState<GipfelCourseId | null>(null);
+  const handleCourseReady = useCallback(() => setReadyCourse(course.id), [course.id]);
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
   const terrainGroupRef = useRef<Group>(null);
@@ -1299,7 +1325,7 @@ export function GipfelStage({
   });
 
   const platformRefs = useRef(new Map<string, Object3D>());
-  const starMeshesRef = useRef(new Map<string, Mesh>());
+  const starMeshesRef = useRef(new Map<string, Object3D>());
   const collectedRef = useRef(new Set<string>());
   const unlockedGatesRef = useRef(new Set<string>(unlockedGateIds));
   const activeSwitchesRef = useRef(new Map<string, number>());
@@ -1331,10 +1357,18 @@ export function GipfelStage({
   }, [course.id, resetNonce]);
   // Level-Mechanik (#2109): Protokoll je Kurs, Uhr wie die der Plattformen (Serverzeit, sonst Gerätezeit).
   const mechLog = useMemo(() => new MechanismLog(), [course.id]);
+  // Die Verbindung überlebt Kurswechsel und liest deshalb immer das Protokoll des aktuellen Kurses.
+  const mechLogRef = useRef(mechLog);
+  mechLogRef.current = mechLog;
   const mechRef = useRef<MechRuntime | null>(null);
   const mechPads = useRef(new Map<string, Object3D>());
-  const handleStomp = useCallback(() => onSound?.('treffer'), [onSound]);
-  const handleLand = useCallback(() => onSound?.('kenney-landen'), [onSound]);
+  const erlebnis = useMemo(() => new Erlebnis(prefersReducedMotion()), []);
+  erlebnis.sound = onSound;
+  const loopRef = useRef(onSoundLoop);
+  loopRef.current = onSoundLoop;
+  useEffect(() => () => loopRef.current?.('sg-schlitten-fahrt', 0), [course.id]);
+  // Je näher die nächste Kugel, desto lauter rollt es.
+  const handleBallNear = useCallback((distance: number) => loopRef.current?.('sg-schlitten-fahrt', distance < 14 ? (1 - distance / 14) * 0.6 : 0), []);
   const serverClockRef = useRef(new ServerClock());
   const hasMechanismRef = useRef(false);
   hasMechanismRef.current = Boolean(course.mechanism);
@@ -1434,14 +1468,19 @@ export function GipfelStage({
     );
   }, [onUnlockStateChange]);
 
+  /** Kurs, für den der Stand zuletzt zurückgesetzt wurde. */
+  const progressCourseRef = useRef<GipfelCourseId | null>(null);
   const resetProgress = useCallback(() => {
+    // „Nochmal laufen“ am Online-Tisch betrifft nur den eigenen Lauf: Die Zieleinläufe der anderen bleiben in der Teamsumme.
+    const me = transportRef.current?.localMemberId;
+    finishesRef.current = me && progressCourseRef.current === course.id ? finishesRef.current.filter((f) => f.by !== me) : [];
+    progressCourseRef.current = course.id;
     collectedRef.current.clear();
     unlockedGatesRef.current.clear();
     activeSwitchesRef.current.clear();
     activatedCheckpointsRef.current.clear();
     setActivatedCheckpoints([]);
     goalReachedRef.current = false;
-    finishesRef.current = [];
     snapshotRevRef.current += 1;
     runCtl.current.run = createRun(course.spawn);
     runCtl.current.lastX = course.spawn[0];
@@ -1468,7 +1507,7 @@ export function GipfelStage({
       action: null,
     };
     pushStateUp();
-  }, [course.spawn, pushStateUp, recorder, ghostRecorder]);
+  }, [course.id, course.spawn, pushStateUp, recorder, ghostRecorder]);
 
   const applyNetEvent = useCallback(
     (ev: GipfelNetEvent) => {
@@ -1483,6 +1522,7 @@ export function GipfelStage({
         return;
       }
       if (ev.type === 'reset') {
+        progressCourseRef.current = null;
         resetProgress();
         return;
       }
@@ -1521,6 +1561,29 @@ export function GipfelStage({
   onHostCourseSwitchRef.current = onHostCourseSwitch;
   const you = roomState?.you ?? null;
 
+  /** Stand der Tischleitung übernehmen (Sterne, Tore, Schalter, Zieleinläufe des aktuellen Kurses). */
+  const applySnapshot = useCallback(
+    (snap: GipfelNetSnapshot) => {
+      for (const e of snap.mech ?? []) mechLogRef.current.add(e);
+      const p = createGipfelSharedProgress(courseIdRef.current);
+      p.collectedStars = new Set(collectedRef.current);
+      p.unlockedGates = new Set(unlockedGatesRef.current);
+      p.activeSwitches = new Set(activeSwitchesRef.current.keys());
+      p.finishes = [...finishesRef.current];
+      if (!mergeGipfelSnapshot(p, snap)) return;
+      collectedRef.current = p.collectedStars;
+      unlockedGatesRef.current = p.unlockedGates;
+      const nowSec = performance.now() / 1000;
+      activeSwitchesRef.current = new Map([...p.activeSwitches].map((id) => [id, nowSec + 12]));
+      finishesRef.current = p.finishes;
+      snapshotRevRef.current = Math.max(snapshotRevRef.current, snap.rev);
+      pushStateUp();
+    },
+    [pushStateUp],
+  );
+  /** Stand für einen anderen Kurs: gilt erst, wenn der Kurs gewechselt und zurückgesetzt ist. */
+  const pendingSnapshotRef = useRef<GipfelNetSnapshot | null>(null);
+
   // WorldNet aufbauen, sobald ein Online-Raum offen ist (bleibt über Kurswechsel hinweg stabil).
   useEffect(() => {
     if (!connection || !you) {
@@ -1554,7 +1617,7 @@ export function GipfelStage({
         // Stöße prüft der Transport selbst (Wächter, Abstand zur eigenen Lage); hier nur durchlassen.
         pushGuard: new WorldPushGuard(),
         localPositionProvider: () => playerPoseRef.current.pos,
-        eventFilter: (_from, event) => isPushPayload(event) || isValidGipfelEvent(event),
+        eventFilter: (from, event, hostId) => isPushPayload(event) || mayApplyGipfelEvent(from, event, hostId),
         snapshotProvider: () => {
           const p: GipfelSharedProgress = {
             courseId: courseIdRef.current,
@@ -1563,7 +1626,7 @@ export function GipfelStage({
             activeSwitches: new Set(activeSwitchesRef.current.keys()),
             finishes: [...finishesRef.current],
           };
-          return { ...snapshotFromSharedProgress(p, snapshotRevRef.current), mech: mechLog.snapshot().slice(-MECH_SNAPSHOT_MAX) };
+          return { ...snapshotFromSharedProgress(p, snapshotRevRef.current), mech: mechLogRef.current.snapshot().slice(-MECH_SNAPSHOT_MAX) };
         },
       });
       transportRef.current = transport;
@@ -1578,7 +1641,7 @@ export function GipfelStage({
           }
           return;
         }
-        if (!isValidGipfelEvent(ev)) return;
+        if (!mayApplyGipfelEvent(from, ev, transport.hostMemberId)) return;
         if (ev.type === 'course') remoteCourseTargetRef.current = ev.courseId;
         applyNetEventRef.current(ev);
       });
@@ -1587,23 +1650,11 @@ export function GipfelStage({
         if (!isValidGipfelSnapshot(snap)) return;
         if (snap.courseId !== courseIdRef.current) {
           remoteCourseTargetRef.current = snap.courseId;
+          pendingSnapshotRef.current = snap;
           onHostCourseSwitchRef.current(snap.courseId);
           return;
         }
-        for (const e of snap.mech ?? []) mechLog.add(e);
-        const p = createGipfelSharedProgress(courseIdRef.current);
-        p.collectedStars = new Set(collectedRef.current);
-        p.unlockedGates = new Set(unlockedGatesRef.current);
-        p.activeSwitches = new Set(activeSwitchesRef.current.keys());
-        p.finishes = [...finishesRef.current];
-        if (!mergeGipfelSnapshot(p, snap)) return;
-        collectedRef.current = p.collectedStars;
-        unlockedGatesRef.current = p.unlockedGates;
-        const nowSec = performance.now() / 1000;
-        activeSwitchesRef.current = new Map([...p.activeSwitches].map((id) => [id, nowSec + 12]));
-        finishesRef.current = p.finishes;
-        snapshotRevRef.current = Math.max(snapshotRevRef.current, snap.rev);
-        pushStateUp();
+        applySnapshot(snap);
       });
 
       // Der Raum meldet eine unplausible eigene Pose: auf die letzte gültige Lage zurück (kein Strafsystem).
@@ -1675,7 +1726,7 @@ export function GipfelStage({
       cleanup?.();
       cleanup = null;
     };
-  }, [connection, you, forceFallback, iceServerUrl, pushStateUp, syncRemoteAvatars]);
+  }, [connection, you, forceFallback, iceServerUrl, applySnapshot, syncRemoteAvatars]);
 
   useEffect(() => {
     const room = roomState?.room ?? null;
@@ -1756,8 +1807,8 @@ export function GipfelStage({
   // Bei Kurswechsel oder Reset alles sauber zurücksetzen
   useEffect(() => {
     resetProgress();
-    manager.setLookAngles(0, 0);
-  }, [course.id, resetNonce, manager, resetProgress]);
+    manager.setLookAngles(course.startYaw ?? 0, 0);
+  }, [course.id, course.startYaw, resetNonce, manager, resetProgress]);
 
   useEffect(
     () => () => {
@@ -1788,6 +1839,13 @@ export function GipfelStage({
     };
   }, [course.mechanism, mechLog, selfId, resetNonce]);
 
+  // Nachzügler: Der Kurs der Tischleitung steht jetzt, nach dem Zurücksetzen oben gilt der mitgeschickte Stand.
+  useEffect(() => {
+    const snap = pendingSnapshotRef.current;
+    pendingSnapshotRef.current = null;
+    if (snap?.courseId === course.id) applySnapshot(snap);
+  }, [course.id, applySnapshot]);
+
   const physicsOptions = useMemo<WorldPhysicsOptions>(
     () => ({
       spawn: [course.spawn[0], course.spawn[1], course.spawn[2]],
@@ -1817,8 +1875,6 @@ export function GipfelStage({
   }, []);
 
   // Ziel erreicht (einmal je Lauf): Zieleinlauf melden, Ton, Quest-Ereignis. `ms` zählt feste Schritte.
-  const roomMembersRef = useRef(roomState?.room?.members);
-  roomMembersRef.current = roomState?.room?.members;
   const completeGoal = useCallback(
     (durationMs: number) => {
       if (goalReachedRef.current) return;
@@ -1828,16 +1884,16 @@ export function GipfelStage({
       const stars = collectedRef.current.size;
       // Den Zielklang spielt die Ergebniskarte (`ResultCard`: Ziel- bzw. Bestzeit-Jingle über die HUD-Klangsenke).
       onGameEvent?.('goal');
-      const myName = roomMembersRef.current?.find((m) => m.id === actor)?.name ?? 'Hüpfer';
+      erlebnis.goal(course.goalPos);
       finishesRef.current = [
         ...finishesRef.current.filter((f) => f.by !== actor),
-        { by: actor, name: myName, timeMs: durationMs, stars },
+        { by: actor, timeMs: durationMs, stars },
       ].sort((a, b) => a.timeMs - b.timeMs || b.stars - a.stars);
       snapshotRevRef.current += 1;
-      transport?.sendEvent({ type: 'finish', courseId: course.id, timeMs: durationMs, stars, name: myName, by: actor });
+      transport?.sendEvent({ type: 'finish', courseId: course.id, timeMs: durationMs, stars, by: actor });
       pushStateUp();
     },
-    [course.id, onGameEvent, pushStateUp],
+    [course.id, course.goalPos, erlebnis, onGameEvent, pushStateUp],
   );
 
   // Zeitnahme: nach jedem festen Schritt aufzeichnen und auswerten (wie im Bewegungslabor).
@@ -1856,7 +1912,7 @@ export function GipfelStage({
       if (touchedGoal && ctl.run.phase !== 'finished' && !goalReachedRef.current) {
         // Ziel berührt, aber Fahnen fehlen: der Kurs gilt als geschafft, die Zeit zählt nicht für die Bestzeit.
         completeGoal(Math.max(100, runStepsToMs(ctl.stepCount)));
-        onFinishRunRef.current({ level, ms: Math.max(100, runStepsToMs(ctl.stepCount)), respawns: ctl.run.respawns, replay: '', ghost: '', valid: false });
+        onFinishRunRef.current({ level, ms: Math.max(100, runStepsToMs(ctl.stepCount)), respawns: ctl.run.respawns, replay: '', ghost: '', valid: false, stars: collectedRef.current.size });
       }
       if (ctl.run.phase === 'finished') {
         completeGoal(Math.max(100, runMs(ctl.run)));
@@ -1867,6 +1923,7 @@ export function GipfelStage({
           replay: recorder.encode({ level, profile: 'precise', lead: ctl.run.lead }),
           ghost: encodeGhost(ghostRecorder.track()),
           valid: true,
+          stars: collectedRef.current.size,
         });
       }
     },
@@ -1900,18 +1957,21 @@ export function GipfelStage({
         if (!activatedCheckpointsRef.current.has(ev.sensorId)) {
           activatedCheckpointsRef.current.add(ev.sensorId);
           setActivatedCheckpoints([...activatedCheckpointsRef.current]);
-          onSound?.('stein-heraus');
+          const flag = course.checkpoints.find((c) => c.id === ev.sensorId);
+          erlebnis.checkpoint(flag?.pos ?? playerPoseRef.current.pos);
           onGameEvent?.('checkpoint');
         }
       } else if (ev.kind === 'spring') {
-        onSound?.('muehle');
+        erlebnis.spring(ev.sensorId, playerPoseRef.current.pos);
       } else if (ev.kind === 'hazard') {
-        onSound?.('leben-weg');
+        const [x, y, z] = playerPoseRef.current.pos;
+        const water = (course.surround ?? 'see') === 'see';
+        erlebnis.fall([x, water ? waterLevel(course) : y, z], water);
       } else if (ev.kind === 'collectible') {
         if (!collectedRef.current.has(ev.sensorId)) {
           collectedRef.current.add(ev.sensorId);
           snapshotRevRef.current += 1;
-          onSound?.('paar');
+          erlebnis.star(course.stars.find((st) => st.id === ev.sensorId)?.pos ?? playerPoseRef.current.pos);
           onGameEvent?.('star');
           transport?.sendEvent({ type: 'star', courseId: course.id, starId: ev.sensorId, by: actor });
         }
@@ -1931,7 +1991,7 @@ export function GipfelStage({
         }
       }
     },
-    [course, onGameEvent, onSound, pushStateUp],
+    [course, erlebnis, onGameEvent, onSound, pushStateUp],
   );
 
   // Wenn im übergeordneten Komponenten-State ein Tor entsperrt wurde, an Transport melden
@@ -1954,6 +2014,7 @@ export function GipfelStage({
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
   const showGhost = Boolean(bestRun) && ghostOn && remoteMembers.length === 0 && !connection;
 
+  const dpr = useGrafikDpr();
   return (
     <div
       ref={stageHostRef}
@@ -1964,12 +2025,14 @@ export function GipfelStage({
       aria-label={`3D-Welt ${meta.name}: ${course.name}`}
     >
       <Canvas
-        dpr={[1, 2]}
-        camera={{ position: [course.spawn[0], course.spawn[1] + 3.2, course.spawn[2] + 9.2], fov: 54, near: 0.1, far: 180 }}
+        dpr={dpr}
+        camera={{ position: [course.spawn[0], course.spawn[1] + 3.2, course.spawn[2] + 9.2], fov: 54, near: 0.1, far: 280 }}
         gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
+        <GrafikRegler />
         <color attach="background" args={[course.skyColor]} />
-        <fog attach="fog" args={[course.fogColor, 36, 105]} />
+        <fog attach="fog" args={[course.fogColor, 48, 165]} />
+        {course.id !== 'fluchtraum' && <Himmel lies={tagesHimmel(course.fogColor)} />}
 
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.68} />
@@ -1989,8 +2052,8 @@ export function GipfelStage({
           barClock={barClock}
           enemyDefeatedRef={enemyDefeatedRef}
           bounceRef={bounceRef}
-          onStomp={handleStomp}
-          onLand={handleLand}
+          erlebnis={erlebnis}
+          teleportRef={teleportRef}
           selfId={selfId}
           neighborsRef={neighborsRef}
           incomingPushRef={incomingPushRef}
@@ -2066,13 +2129,22 @@ export function GipfelStage({
           }}
         />
 
+        {!inVr && <Wackeln erlebnis={erlebnis} />}
+
         <group ref={dioramaGroupRef}>
           <group ref={terrainGroupRef} name={`gpf-terrain-${course.id}`}>
-            <CourseTerrainMesh course={course} />
-            <CourseDecoMesh course={course} />
-            {/* Strecke aus Kenney-Teilen (#1851), gleiche Modelle instanziert */}
-            {course.kenney && <KenneyParts placements={course.kenney} merge />}
+            <ObstacleProxy course={course} loading={readyCourse !== course.id} />
           </group>
+
+          <FesteStrecke key={`strecke-${course.id}`} course={course} detail={!vrPresenting && quality === 'schoen'} onReady={handleCourseReady} />
+          {!inVr && course.surround !== 'keine' && <Kulisse key={`kulisse-${course.id}`} course={course} />}
+          {(course.wheels ?? []).map((w) => (
+            <Rad key={w.id} wheel={w} platformRefs={platformRefs} foot={course.fallY - 1.5} />
+          ))}
+          {(course.pendulums ?? []).map((p) => (
+            <Schaukel key={p.id} pendulum={p} platformRefs={platformRefs} foot={course.fallY - 1.5} />
+          ))}
+          {course.balls && <Kugeln key={course.id} tracks={course.balls} clock={barClock} focusRef={playerPoseRef} onNear={handleBallNear} />}
 
           {/* Bewegte Plattformen */}
           {course.platforms.map((plat) => (
@@ -2084,10 +2156,7 @@ export function GipfelStage({
               }}
               position={[plat.start[0], plat.start[1], plat.start[2]]}
             >
-              <mesh name={plat.id}>
-                <boxGeometry args={[plat.size[0], plat.size[1], plat.size[2]]} />
-                <meshToonMaterial color="#c97d3b" />
-              </mesh>
+              <KachelQuader size={plat.size} look="plattform" />
             </group>
           ))}
 
@@ -2101,10 +2170,7 @@ export function GipfelStage({
               }}
               position={[m.closed[0], m.closed[1], m.closed[2]]}
             >
-              <mesh name={m.id}>
-                <boxGeometry args={[m.size[0], m.size[1], m.size[2]]} />
-                <meshToonMaterial color={m.kind === 'door' ? '#8a5a2b' : '#4f8fbf'} />
-              </mesh>
+              <KachelQuader size={m.size} look={m.kind === 'door' ? 'tuer' : 'aufzug'} />
             </group>
           ))}
           {(course.mechanism?.switches ?? []).map((sw) => (
@@ -2129,22 +2195,17 @@ export function GipfelStage({
           {/* Schaltbare Brücken (Rätseltor & Koop-Schalter) */}
           {course.bridges.map((br) => {
             const isOpen = unlockedSet.has(br.unlockKey) || activeSwitchSet.has(br.unlockKey);
-            return (
+            return isOpen ? (
+              <group key={br.id} position={br.center}>
+                <KachelQuader size={br.size} look="bruecke" />
+              </group>
+            ) : (
               <mesh key={br.id} position={br.center}>
                 <boxGeometry args={br.size} />
-                <meshToonMaterial
-                  color={BRIDGE_COLORS[br.theme] ?? '#c98644'}
-                  transparent={!isOpen}
-                  opacity={isOpen ? 1 : 0.22}
-                />
+                <meshBasicMaterial color="#ffe9a8" transparent opacity={0.3} depthWrite={false} />
               </mesh>
             );
           })}
-
-          {/* Rutschen (Trimesh-Collider, gleiche Form wie im Kern) */}
-          {(course.ramps ?? []).map((r) => (
-            <RampMesh key={r.id} ramp={r} />
-          ))}
 
           {/* Windzonen (Aufwind und Rückenwind): leicht durchscheinende Quader */}
           {(course.windZones ?? []).map((w) => (
@@ -2194,34 +2255,11 @@ export function GipfelStage({
 
           {/* Sprungfedern */}
           {course.springs.map((sp) => (
-            <group key={sp.id} position={sp.pos}>
-              <mesh position={[0, 0.08, 0]}>
-                <cylinderGeometry args={[0.7, 0.8, 0.16, 10]} />
-                <meshToonMaterial color="#7a5430" />
-              </mesh>
-              <mesh position={[0, 0.2, 0]}>
-                <cylinderGeometry args={[0.58, 0.64, 0.12, 10]} />
-                <meshToonMaterial color="#e05b38" />
-              </mesh>
-            </group>
+            <Feder key={sp.id} id={sp.id} pos={sp.pos} erlebnis={erlebnis} />
           ))}
 
-          {/* Checkpoints (Fahne wechselt bei Aktivierung auf Grün) */}
-          {course.checkpoints.map((cp) => {
-            const active = activatedCheckpoints.includes(cp.id);
-            return (
-              <group key={cp.id} position={cp.pos}>
-                <mesh position={[0, 0.72, 0]}>
-                  <cylinderGeometry args={[0.05, 0.06, 1.44, 6]} />
-                  <meshToonMaterial color="#7b5732" />
-                </mesh>
-                <mesh position={[0.26, 1.24, 0]}>
-                  <boxGeometry args={[0.52, 0.34, 0.06]} />
-                  <meshToonMaterial color={active ? '#50a64b' : '#c7a467'} />
-                </mesh>
-              </group>
-            );
-          })}
+          {/* Fahnen der Checkpoints */}
+          <Fahnen key={`fahnen-${course.id}`} course={course} active={activatedCheckpoints} />
 
           {/* Rätseltore (nur wenn aktiviert) */}
           {riddlesEnabled &&
@@ -2268,37 +2306,22 @@ export function GipfelStage({
             );
           })}
 
-          {/* Ziel-Bogen */}
-          <group position={course.goalPos}>
-            <mesh position={[-0.95, 1.1, 0]}>
-              <boxGeometry args={[0.26, 2.2, 0.26]} />
-              <meshToonMaterial color="#d29335" />
-            </mesh>
-            <mesh position={[0.95, 1.1, 0]}>
-              <boxGeometry args={[0.26, 2.2, 0.26]} />
-              <meshToonMaterial color="#d29335" />
-            </mesh>
-            <mesh position={[0, 2.26, 0]}>
-              <boxGeometry args={[2.3, 0.36, 0.34]} />
-              <meshToonMaterial color="#f5c23b" />
-            </mesh>
-          </group>
+          <Ziel pos={course.goalPos} />
 
           {/* Sammelsterne */}
           {course.stars.map((star) => (
-            <mesh
+            <group
               key={star.id}
-              ref={(mesh) => {
-                if (mesh) starMeshesRef.current.set(star.id, mesh);
+              ref={(obj) => {
+                if (obj) starMeshesRef.current.set(star.id, obj);
                 else starMeshesRef.current.delete(star.id);
               }}
               position={star.pos}
-              rotation={[0.4, 0, 0.78]}
             >
-              <octahedronGeometry args={[0.34, 0]} />
-              <meshToonMaterial color="#f5c23b" emissive="#d8961c" emissiveIntensity={0.35} />
-            </mesh>
+              <SternBild />
+            </group>
           ))}
+          <EffektSchicht vorrat={erlebnis.vorrat} />
 
           {/* Eigene Figur + nachlaufendes Passtier */}
           <AvatarRig3D
@@ -2429,6 +2452,7 @@ export function GipfelWorldView({
   roomBusy = false,
   copied = false,
   onSound,
+  onSoundLoop,
   onGameEvent,
   loadLearnItems,
   reaction = null,
@@ -2470,8 +2494,14 @@ export function GipfelWorldView({
   const [activeGate, setActiveGate] = useState<GipfelRiddleGateSpec | null>(null);
   const [riddleAttempt, setRiddleAttempt] = useState(0);
   const [riddleFeedback, setRiddleFeedback] = useState<string | null>(null);
-  const [riddlePool, setRiddlePool] = useState<GipfelRiddle[]>(() => buildRiddlePool([], 'gipfel'));
+  const [ownItems, setOwnItems] = useState<LearnItem[]>([]);
+  const stock = useRiddleStock(ownItems);
+  const riddlePool = useMemo(() => (stock.items.length > 0 ? riddlesFromLearnItems(stock.items, 'gipfel') : buildRiddlePool([], 'gipfel')), [stock.items]);
+  /** Im Rätselfenster „Klasse ändern“ angetippt. */
+  const [changingLevel, setChangingLevel] = useState(false);
+  const askLevel = stock.needsLevel || (stock.byClass && changingLevel);
   const [showFinishModal, setShowFinishModal] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [lastFinishMs, setLastFinishMs] = useState<number | null>(null);
 
@@ -2481,9 +2511,7 @@ export function GipfelWorldView({
     let cancelled = false;
     void loadLearnItems()
       .then((items) => {
-        if (!cancelled && items.length > 0) {
-          setRiddlePool(buildRiddlePool(items, 'gipfel'));
-        }
+        if (!cancelled) setOwnItems(items);
       })
       .catch(() => {
         // Fallback auf eingebaute Rätsel
@@ -2566,6 +2594,8 @@ export function GipfelWorldView({
       } else {
         setIsNewRecord(false);
       }
+      // Sterne und Zeit fürs Bestzeitenbuch (Medaillen der Kurskarte); die Aufzeichnung mit Geist bleibt davon unberührt.
+      if (run.valid && !connection) saveBestTime(courseBookKey(course), run.ms, run.stars);
       setShowFinishModal(true);
       if (run.valid && !connection) {
         onRunFinish?.({ level: run.level, ms: run.ms, respawns: run.respawns, replay: run.replay, checkpoints: gipfelRunConfig(course).checkpoints });
@@ -2577,12 +2607,13 @@ export function GipfelWorldView({
   const handleOpenGatePrompt = useCallback((gate: GipfelRiddleGateSpec) => {
     setRiddleAttempt((a) => a + 1);
     setRiddleFeedback(null);
+    setChangingLevel(false);
     setActiveGate(gate);
   }, []);
 
   const handleAnswerRiddle = useCallback(
     (index: number) => {
-      if (!activeGate || !currentRiddle) return;
+      if (!activeGate || !currentRiddle || askLevel || stock.loading) return;
       if (index === currentRiddle.correctIndex) {
         onSound?.('stapel-fertig');
         setUnlockedGates((prev) => (prev.includes(activeGate.id) ? prev : [...prev, activeGate.id]));
@@ -2595,7 +2626,7 @@ export function GipfelWorldView({
         setRiddleAttempt((a) => a + 1);
       }
     },
-    [activeGate, currentRiddle, onSound],
+    [activeGate, askLevel, currentRiddle, onSound, stock.loading],
   );
 
   const handleTypedRiddle = useCallback(
@@ -2611,7 +2642,8 @@ export function GipfelWorldView({
   useEffect(() => {
     if (!activeGate) return;
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.code === 'Escape') {
+      // `key`: B am Controller schickt ein Escape ohne Tastencode.
+      if (ev.key === 'Escape') {
         setActiveGate(null);
         return;
       }
@@ -2625,6 +2657,23 @@ export function GipfelWorldView({
     return () => window.removeEventListener('keydown', onKey);
   }, [activeGate, handleAnswerRiddle, typedRiddles, currentRiddle]);
 
+  // Stand aller Kurse für Kurskarte und Menü; neu gelesen, sobald die Karte aufgeht oder ein Lauf endet.
+  const courseBest = useMemo(() => {
+    const book = loadBestBook();
+    return Object.fromEntries(
+      GIPFEL_COURSE_ORDER.map((id): [GipfelCourseId, CourseBest] => {
+        const entry = book[courseBookKey(GIPFEL_COURSES[id])];
+        const times = [entry?.ms, loadBestRun(gipfelLevelId(id))?.ms].filter((ms): ms is number => ms !== undefined);
+        return [id, { ms: times.length > 0 ? Math.min(...times) : null, stars: entry?.stars ?? 0 }];
+      }),
+    ) as Record<GipfelCourseId, CourseBest>;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapOpen, showFinishModal, courseId]);
+  const closeMap = useCallback(() => setMapOpen(false), []);
+  const medals = medalsOf(course, courseBest[courseId]);
+
+  /** Am Online-Tisch wählt nur die Tischleitung den Kurs. */
+  const courseLocked = Boolean(connection) && !hud.isHost;
   const nextCourseId = useMemo(() => {
     const idx = GIPFEL_COURSE_ORDER.indexOf(courseId);
     return GIPFEL_COURSE_ORDER[(idx + 1) % GIPFEL_COURSE_ORDER.length]!;
@@ -2645,11 +2694,12 @@ export function GipfelWorldView({
     },
     [hasReactions],
   );
-  useHudKeys({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate });
-  useHudPad({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate });
+  useHudKeys({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate && !mapOpen });
+  useHudPad({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate && !mapOpen });
   const legend = useMemo(() => legendEntries(GIPFEL_HUD, 'laufen', device), [device]);
   // VR (H3 #1806): Anzeige-Tafel an der Tischkante (Ziel, Sterne, Ereignisband mit Knöpfen) und Reaktionen als Fenster-Tafel.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  const [menuOpen, setMenuOpen] = useState(false);
   // Laufen in VR (#2063): gemeinsame Einstellungen aller Welten; Unterarme der eigenen Arme tragen die Palette.
   const [vrLoco, setVrLoco] = useVrLocomotionSettings();
   const vrForearmsRef = useRef<{ left?: VrForearm | null; right?: VrForearm | null }>({});
@@ -2680,10 +2730,10 @@ export function GipfelWorldView({
   const team = useMemo<{ total: ReturnType<typeof teamTotal>; members: TeamMember[] } | null>(() => {
     if (!code || finishes.length === 0) return null;
     const members: TeamMember[] = finishes
-      .map((f) => ({ name: f.name ?? f.by, timeMs: f.timeMs, stars: f.stars }))
+      .map((f) => ({ name: finishName(f.by, roomState?.room?.members), timeMs: f.timeMs, stars: f.stars }))
       .sort((a, b) => a.name.localeCompare(b.name, 'de'));
     return { total: teamTotal(members), members };
-  }, [code, finishes]);
+  }, [code, finishes, roomState?.room?.members]);
   // Hinweis, wenn das Ziel berührt wurde, aber Fahnen auf dem Weg fehlen (Zeitnahme gilt dann nicht).
   useEffect(() => {
     pin('fahnen', hud.goalBlocked && hud.runPhase !== 'finished' ? { text: 'Im Ziel! Für die Zeit fehlen noch Fahnen auf dem Weg.' } : null);
@@ -2694,14 +2744,24 @@ export function GipfelWorldView({
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
   const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
+  // In der Brille sieht man keine Fenster (auch das Rätseltor): beim Öffnen endet die Sitzung, vor dem Start schließt alles.
+  const vrWindowOpen = menuOpen || mapOpen || activeGate !== null;
+  useWorldVrWindowGuard(vrStore, vrWindowOpen);
+  const enterVr = () => {
+    setMenuOpen(false);
+    setMapOpen(false);
+    setCameraMode('vrDiorama');
+  };
+
+  const grafikMenue = useGrafikMenue();
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
       id: 'view',
-      items: [
+      items: [...grafikMenue, 
         namenItem,
         ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
-        { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="gpf-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> },
+        { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="gpf-btn" onEnter={enterVr} onError={(m) => push(m, 'warning')} /> },
         // Ohne Teleport: Läufe mit Zeitnahme werden aufgezeichnet und nachgerechnet.
         ...vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true }),
       ],
@@ -2735,7 +2795,8 @@ export function GipfelWorldView({
       id: 'world',
       title: 'Kurs und Hilfen',
       items: [
-        ...GIPFEL_COURSE_ORDER.map((id) => ({ id: `kurs-${id}`, label: GIPFEL_COURSES[id].name, pressed: courseId === id, onSelect: () => selectCourse(id), attrs: { 'data-course-btn': id } })),
+        { id: 'kurskarte', label: 'Kurskarte', hint: 'Alle Kurse mit Sternen, Bestzeit und Medaillen', onSelect: () => setMapOpen(true), attrs: { 'data-action': 'kurskarte' } },
+        ...GIPFEL_COURSE_ORDER.map((id) => ({ id: `kurs-${id}`, label: GIPFEL_COURSES[id].name, pressed: courseId === id, disabled: courseLocked && courseId !== id, onSelect: () => selectCourse(id), attrs: { 'data-course-btn': id } })),
         { id: 'raetsel', label: 'Rätseltore', hint: course.riddlesRequired ? 'In diesem Kurs Pflicht' : undefined, checked: riddlesEnabled, disabled: Boolean(course.riddlesRequired), onToggle: setRiddlesEnabled },
         { id: 'tippen', label: 'Rätsel tippen', hint: 'Antwort eingeben statt aus vier wählen', checked: typedRiddles, onToggle: setTypedRiddles, attrs: { 'data-option': 'tippen' } },
         { id: 'geist', label: 'Geist', hint: bestRun ? 'Läuft deine Bestzeit mit' : 'Erst nach einem Lauf mit Zeit', checked: ghostOn, disabled: !bestRun, onToggle: setGhostOn, attrs: { 'data-option': 'geist' } },
@@ -2746,6 +2807,7 @@ export function GipfelWorldView({
 
   return (
     <div ref={shellRef} className="gpf-shell">
+      <WorldVrReturn store={vrStore} blocked={vrWindowOpen} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
 
       <div className="gpf-viewport">
         <GipfelStage
@@ -2756,7 +2818,7 @@ export function GipfelWorldView({
           riddlesEnabled={riddlesEnabled}
           forceTouch={forceTouch}
           resetNonce={resetNonce}
-          paused={Boolean(activeGate)}
+          paused={Boolean(activeGate) || (mapOpen && !connection)}
           bestRun={bestRun}
           ghostOn={ghostOn}
           groundMarker={groundMarker}
@@ -2779,10 +2841,11 @@ export function GipfelWorldView({
             if (isGipfelCourseId(id)) selectCourse(id, false);
           }}
           onSound={onSound}
+          onSoundLoop={onSoundLoop}
           {...(onGameEvent ? { onGameEvent } : {})}
           reaction={reaction}
           touchPlacement={placement}
-          inputSuspended={radialOpen}
+          inputSuspended={radialOpen || mapOpen}
           vrStore={vrStore}
           vrLoco={vrLoco}
           xrHud={{
@@ -2819,7 +2882,7 @@ export function GipfelWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
-            menuButton: <WorldMenu title={meta.name} subtitle={course.name} onBack={onBack} sections={menuSections} />,
+            menuButton: <WorldMenu title={meta.name} subtitle={course.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             run: (
               <RunTrack
@@ -2833,18 +2896,18 @@ export function GipfelWorldView({
                 note={hud.mode || null}
               />
             ),
-            result: showFinishModal ? (
+            result: showFinishModal && !mapOpen ? (
               <ResultCard
                 title={`Gipfel erreicht: ${course.name}`}
                 timeMs={lastFinishMs}
                 bestMs={bestRun?.ms ?? null}
                 newBest={isNewRecord}
                 stars={{ have: hud.score, total: hud.totalStars }}
-                note={lastRunValid ? null : 'Für eine Bestzeit fehlen noch Fahnen auf dem Weg.'}
+                note={lastRunValid ? (connection ? null : `Medaillen: ${medals.goal ? 'im Ziel' : ''}${medals.stars ? ', alle Sterne' : ''}${medals.time ? ', Richtzeit' : ` · Richtzeit ${formatRunTime(course.parMs)}`}`) : 'Für eine Bestzeit fehlen noch Fahnen auf dem Weg.'}
                 team={team}
                 againLabel="Nochmal laufen"
                 backLabel="Weiter umschauen"
-                extra={[{ id: 'next', label: `Nächster Kurs: ${GIPFEL_COURSES[nextCourseId].name}`, primary: true, onPress: () => selectCourse(nextCourseId) }]}
+                extra={[...(courseLocked ? [] : [{ id: 'next', label: 'Nächster Kurs', primary: true, onPress: () => selectCourse(nextCourseId) }]), { id: 'karte', label: 'Kurskarte', onPress: () => setMapOpen(true) }]}
                 onAgain={handleReset}
                 onBack={() => setShowFinishModal(false)}
               />
@@ -2869,38 +2932,66 @@ export function GipfelWorldView({
           )}
         </HudRoot>
 
+        {mapOpen && (
+          <Kurskarte
+            current={courseId}
+            best={courseBest}
+            locked={courseLocked}
+            onPick={(id) => {
+              setMapOpen(false);
+              if (id === courseId) handleReset();
+              else selectCourse(id);
+            }}
+            onClose={closeMap}
+          />
+        )}
+
         {activeGate && currentRiddle && (
           <div className="gpf-overlay" role="dialog" aria-modal="true" aria-label={activeGate.label}>
             <div className="bub-game-panel gpf-modal">
               <div className="gpf-modal-head">
                 <h2 className="gpf-modal-title">{activeGate.label}</h2>
-                {currentRiddle.sourceLabel && <span className="gpf-modal-badge">{currentRiddle.sourceLabel}</span>}
+                {!askLevel && currentRiddle.sourceLabel && <span className="gpf-modal-badge">{currentRiddle.sourceLabel}</span>}
               </div>
-              <div className="gpf-modal-question">
-                <QuestionBody
-                  question={currentRiddle.question}
-                  image={currentRiddle.image}
-                  compact
-                  enlarge={false}
-                  typed={typedRiddles && !currentRiddle.choose ? { questionKey: `${currentRiddle.id}:${riddleAttempt}`, tool: currentRiddle.tool, form: currentRiddle.form, hint: currentRiddle.hint, onSubmit: handleTypedRiddle } : null}
-                />
-              </div>
-              <div className="gpf-riddle-grid" style={typedRiddles && !currentRiddle.choose ? { display: 'none' } : undefined}>
-                {currentRiddle.options.map((opt, idx) => (
-                  <button
-                    key={`${currentRiddle.id}-${idx}`}
-                    type="button"
-                    className="bub-game-button gpf-riddle-opt"
-                    aria-label={`Antwort ${idx + 1}: ${mathToPlain(opt)}`}
-                    onClick={() => handleAnswerRiddle(idx)}
-                  >
-                    <span>
-                      <strong>{idx + 1}.</strong> <MathText text={opt} />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {riddleFeedback && <p className="gpf-feedback">{riddleFeedback}</p>}
+              {askLevel ? (
+                <ClassLevelChooser onPick={() => setChangingLevel(false)} />
+              ) : stock.loading ? (
+                <p className="gpf-modal-question" role="status">Rätsel werden geladen …</p>
+              ) : (
+                <>
+                <div className="gpf-modal-question">
+                  <QuestionBody
+                    question={currentRiddle.question}
+                    image={currentRiddle.image}
+                    compact
+                    enlarge={false}
+                    typed={typedRiddles && !currentRiddle.choose ? { questionKey: `${currentRiddle.id}:${riddleAttempt}`, tool: currentRiddle.tool, form: currentRiddle.form, hint: currentRiddle.hint, onSubmit: handleTypedRiddle } : null}
+                  />
+                </div>
+                <div className="gpf-riddle-grid" style={typedRiddles && !currentRiddle.choose ? { display: 'none' } : undefined}>
+                  {currentRiddle.options.map((opt, idx) => (
+                    <button
+                      key={`${currentRiddle.id}-${idx}`}
+                      type="button"
+                      className="bub-game-button gpf-riddle-opt"
+                      aria-label={`Antwort ${idx + 1}: ${mathToPlain(opt)}`}
+                      onClick={() => handleAnswerRiddle(idx)}
+                    >
+                      <span>
+                        <strong>{idx + 1}.</strong> <MathText text={opt} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {riddleFeedback && <p className="gpf-feedback">{riddleFeedback}</p>}
+                  <RiddleVoice question={currentRiddle.question} options={currentRiddle.options} auto={stock.byClass && stock.level === 0} />
+                  {stock.byClass && stock.level !== null && (
+                    <button type="button" className="bub-game-button" data-class-change onClick={() => setChangingLevel(true)}>
+                      {classLevelName(stock.level)} · ändern
+                    </button>
+                  )}
+                </>
+              )}
               <div className="gpf-modal-actions">
                 <button
                   type="button"

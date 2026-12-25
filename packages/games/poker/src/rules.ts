@@ -82,6 +82,10 @@ export interface HandSummary {
 }
 
 export interface PokerState {
+  /** Steht ein Platz außer der Reihe auf, bleibt das Zugrecht, wo es ist. Fehlt in vorher begonnenen Partien (Option `leaveTurn`). */
+  leaveKeepsTurn?: boolean;
+  /** Die Grenze der Erhöhungen je Setzrunde gilt nur bei Fixed Limit. Fehlt in vorher begonnenen Partien (Option `raiseCap`). */
+  capsFixedOnly?: true;
   structure: BettingStructure;
   mode: GameMode;
   maxHands: number;
@@ -115,6 +119,7 @@ export interface PokerState {
 
 export type PokerView = PokerState;
 
+/** So oft darf in einer Setzrunde bei Fixed Limit gesetzt oder erhöht werden. */
 export const MAX_RAISES_PER_STREET = 4;
 
 export interface BlindLevel {
@@ -218,7 +223,34 @@ export const options: OptionSpec[] = [
     choices: [{ value: '', label: 'Keine' }],
     default: '',
   },
+  // Unsichtbar: Partien, die vorher begonnen wurden, geben das Zugrecht beim Aufstehen wie bisher weiter (siehe `savedOptions`).
+  {
+    id: 'leaveTurn',
+    label: 'Zugrecht beim Aufstehen',
+    hidden: true,
+    once: true,
+    choices: [
+      { value: 'keep', label: 'bleibt beim Platz am Zug' },
+      { value: 'next', label: 'geht hinter dem Aufstehenden weiter' },
+    ],
+    default: 'keep',
+  },
+  // Unsichtbar: In vorher begonnenen Partien gilt die Grenze der Erhöhungen auch bei No Limit und Pot Limit (siehe `savedOptions`).
+  {
+    id: 'raiseCap',
+    label: 'Grenze der Erhöhungen',
+    hidden: true,
+    once: true,
+    choices: [
+      { value: 'fixed', label: 'nur bei Fixed Limit' },
+      { value: 'all', label: 'bei jeder Einsatzstruktur' },
+    ],
+    default: 'fixed',
+  },
 ];
+
+/** Für gespeicherte Partien, denen eine später ergänzte Option fehlt. */
+export const savedOptions: Options = { leaveTurn: 'next', raiseCap: 'all' };
 
 export const timePresets: TimePresets = {
   relaxed: { kind: 'none' },
@@ -285,6 +317,8 @@ export function setup(seatCount: number, opts: Options, seed: string): PokerStat
   }));
 
   const state: PokerState = {
+    ...(opts.leaveTurn !== 'next' ? { leaveKeepsTurn: true } : {}),
+    ...(opts.raiseCap !== 'all' ? { capsFixedOnly: true as const } : {}),
     structure,
     mode,
     maxHands,
@@ -693,7 +727,8 @@ export function raiseBounds(state: PokerState, seat: SeatId): { canRaise: boolea
   }
   const toCall = Math.max(0, state.currentBet - me.streetBet);
   const maxByStack = me.streetBet + me.chips;
-  if (me.chips <= toCall || state.raisesInStreet >= MAX_RAISES_PER_STREET) {
+  const capped = (state.structure === 'fl' || !state.capsFixedOnly) && state.raisesInStreet >= MAX_RAISES_PER_STREET;
+  if (me.chips <= toCall || capped) {
     return { canRaise: false, minTo: maxByStack, maxTo: maxByStack, maxByStack };
   }
   const othersCanActOrCall = state.seats.some((s) => s.seat !== seat && s.inHand && !s.folded && !s.allIn);
@@ -927,7 +962,10 @@ export function applyMove(state: PokerState, actor: Actor, move: PokerMove): Mov
     }
 
     if (wasInHand) {
-      advanceIfRoundComplete(next, seat, events);
+      // Wer gerade am Zug ist, bleibt es; nur wenn der Aufstehende selbst am Zug war, geht es hinter ihm weiter.
+      const n = next.seats.length;
+      const from = next.leaveKeepsTurn && next.actor !== null && next.actor !== seat ? (next.actor + n - 1) % n : seat;
+      advanceIfRoundComplete(next, from, events);
     }
     return { state: next, events };
   }

@@ -400,12 +400,13 @@ function applyMove(state: ButtonState, actor: Actor, move: ButtonMove): MoveResu
   return { state: reveal(after, seat, events), events };
 }
 
+/** Die offene Frage steht ohne Lösung und ohne Erklärung (`info`) in der Sicht; beides kommt erst mit der Auflösung. */
 function playerView(state: ButtonState): ButtonState {
   const shown = state.phase === 'reveal' || state.phase === 'finished';
   const { said: _said, history: _history, ...visible } = state;
   return {
     ...visible,
-    questions: state.questions.map((q, i) => (q && i === state.round && state.phase !== 'finished' ? (shown ? q : state.typed ? redactTypedQuestion(q) : { ...q, correct: -1 }) : null)),
+    questions: state.questions.map((q, i) => (q && i === state.round && state.phase !== 'finished' ? (shown ? q : state.typed ? redactTypedQuestion(q) : { ...q, correct: -1, info: '' }) : null)),
     ...(state.typed ? { botSeed: '' } : {}),
   };
 }

@@ -8,8 +8,8 @@ import { CodeKeyboard } from './CodeKeyboard';
 import { codeComplete } from './code-keys';
 import { createXRStore } from '@react-three/xr';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { GAME_CHOICES, LEVEL_TEXT, gameName } from './catalog';
-import { createRoom, knockNext, loadProfile, openTavern, saveProfile, sendMove, serverUrl, useRoom } from './net';
+import { gameChoicesFor, LEVEL_TEXT, gameName } from './catalog';
+import { createRoom, knockNext, loadProfile, openTavern, rememberInvite, saveProfile, sendMove, serverUrl, useRoom } from './net';
 import { PassPanel } from './PassPanel';
 import { loadOwnStube, saveOwnStube, showcaseOf, stubeStore, type Showcase } from './stube';
 import { loadVrPass, subscribeVrPass, type VrPass } from './vr-pass';
@@ -22,6 +22,7 @@ import { presence } from './presence';
 import { knockStore } from './knock';
 import { goHome, isTableTalk, onUiStateChange, setTableTalk } from './ui-state';
 import type { VoiceControls } from './scene/Panel';
+import type { GuestControls } from './scene/panel-extra';
 import { placeOf, play, soundsFor, unlockAudio } from './sound';
 import { PeerMesh } from './peers';
 import { isHidden, visibleMembers } from './tavern-guard';
@@ -44,8 +45,11 @@ const store = createXRStore({
 const AVATAR_CHOICES = AVATARS.slice(0, 16);
 
 function codeFromHash(): string | null {
-  const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
-  return raw ? parseRoomCode(raw) : null;
+  const [path = '', query = ''] = location.hash.replace(/^#\/?/, '').split('?');
+  const code = path ? parseRoomCode(decodeURIComponent(path)) : null;
+  // Einladungslink eines privaten Raums: Der Schlüssel erspart das Anklopfen.
+  if (code) rememberInvite(code, new URLSearchParams(query).get('einladung'));
+  return code;
 }
 
 export function App() {
@@ -360,6 +364,32 @@ export function App() {
     report: (member) => send({ type: 'reportVoice', member }),
     release: (member) => send({ type: 'releaseVoice', member }),
   };
+  const toggleBlocked = (id: string) =>
+    setBlocked((before) => {
+      const next = new Set(before);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const reportGuest = (id: string) => {
+    send({ type: 'reportMember', member: id });
+    setBlocked((before) => new Set(before).add(id));
+  };
+  const guests: GuestControls | null = tavern
+    ? {
+        list: (allMembers ?? [])
+          .filter((m) => m.id !== room.you && m.connected)
+          .map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, blocked: blocked.has(m.id), reported: Boolean(m.hiddenUntil && m.hiddenUntil > clock) })),
+        toggle: toggleBlocked,
+        report: reportGuest,
+      }
+    : null;
+  // Verlassen: In der Brille erst die Sitzung beenden, denn die Startseite hat keine Szene.
+  const leaveRoom = () => {
+    void store.getState().session?.end();
+    location.hash = '';
+    setCode(null);
+  };
   const lobby = room.room?.phase === 'lobby' ? room.room.lobby : null;
   // Zuschauer (#1122): in der laufenden Partie ohne eigenen Platz.
   const watching = Boolean(game && game.yourSeat === null);
@@ -367,7 +397,7 @@ export function App() {
   return (
     <div className="xr-shell">
       <div className="xr-canvas">
-        <Scene store={store} room={room.room} game={game} you={room.you} signals={hidden.size ? room.signals.filter((sig) => !hidden.has(sig.from)) : room.signals} bubble={tavern} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} door={room.room ? door : null} shelf={shelf} />
+        <Scene store={store} room={room.room} game={game} you={room.you} signals={hidden.size ? room.signals.filter((sig) => !hidden.has(sig.from)) : room.signals} bubble={tavern} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} door={room.room ? door : null} shelf={shelf} guests={guests} onLeave={leaveRoom} />
         <TouchSticks />
         <GestureWheel send={send} />
       </div>
@@ -399,11 +429,11 @@ export function App() {
           <button type="button" onClick={() => { knockStore.tidy(); toyStore.tidy(); }}>
             🧹 Aufräumen
           </button>
-          <button type="button" onClick={() => { location.hash = ''; setCode(null); }}>
+          <button type="button" onClick={leaveRoom}>
             Tisch verlassen
           </button>
         </header>
-        <p className="xr-help xr-help-maus">Laufen: WASD oder Pfeiltasten · Umsehen: rechte Maustaste halten · Drehen: Q/E · Hingehen: Boden anklicken · Zurück zum Platz: R · Gesten: G · mit Gamepad: linker Stick gehen, rechter umsehen.</p>
+        <p className="xr-help xr-help-maus">Laufen: WASD oder Pfeiltasten · Umsehen: rechte Maustaste halten · Drehen: ← → · Hingehen: Boden anklicken · Zurück zum Platz: R · Gesten: G · mit Gamepad: linker Stick gehen, rechter umsehen.</p>
         <p className="xr-help xr-help-finger">Linker Kreis: gehen · rechter Kreis: umsehen · Boden antippen: hingehen · 🙂 unten: Gesten.</p>
         {room.error && <p role="alert">{room.error}</p>}
         {tavern && (
@@ -419,26 +449,10 @@ export function App() {
                       {m.avatar} {m.name}
                       {m.hiddenUntil && m.hiddenUntil > clock ? ' (gemeldet, ausgeblendet)' : blocked.has(m.id) ? ' (von dir ausgeblendet)' : ''}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBlocked((before) => {
-                          const next = new Set(before);
-                          if (next.has(m.id)) next.delete(m.id);
-                          else next.add(m.id);
-                          return next;
-                        })
-                      }
-                    >
+                    <button type="button" onClick={() => toggleBlocked(m.id)}>
                       {blocked.has(m.id) ? '👁 wieder zeigen' : '🙈 ausblenden'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        send({ type: 'reportMember', member: m.id });
-                        setBlocked((before) => new Set(before).add(m.id));
-                      }}
-                    >
+                    <button type="button" onClick={() => reportGuest(m.id)}>
                       ⚠ melden
                     </button>
                   </li>
@@ -530,7 +544,7 @@ export function App() {
                   <option value="" disabled>
                     wählen …
                   </option>
-                  {GAME_CHOICES.map((g) => (
+                  {gameChoicesFor(room.room?.noOwnTexts).map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.name}
                       {g.board ? ' (3D)' : ''}
@@ -598,7 +612,7 @@ export function App() {
             {room.room.knocks.map((k) => (
               <div key={k.id} className="xr-watch">
                 <p role="status">
-                  🚪 {k.avatar} {k.name} klopft an.
+                  {k.display ? '📺 Ein Tisch-Bildschirm möchte zuschauen.' : `🚪 ${k.avatar} ${k.name} klopft an.`}
                 </p>
                 <button type="button" className="xr-primary" onClick={() => send({ type: 'answerKnock', id: k.id, ok: true })}>
                   Hereinlassen

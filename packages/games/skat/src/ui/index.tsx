@@ -302,7 +302,7 @@ export function SkatBoard({
         roundChange = lastSummary.opponentScoreDiff;
         detail = `Gegenspieler · ${120 - lastSummary.declarerEyes} Augen`;
       } else {
-        roundChange = 0;
+        roundChange = view.dealerShares ? lastSummary.opponentScoreDiff : 0;
         detail = 'Aussetzer (Geber)';
       }
     }

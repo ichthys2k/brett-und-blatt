@@ -555,6 +555,9 @@ importers:
       '@brett-und-blatt/weltbau':
         specifier: workspace:*
         version: link:../../packages/weltbau
+      '@brett-und-blatt/world-kloetzchenland':
+        specifier: workspace:*
+        version: link:../../packages/worlds/kloetzchenland
       '@brett-und-blatt/world-mutschelbach':
         specifier: workspace:*
         version: link:../../packages/worlds/mutschelbach
@@ -2436,6 +2439,12 @@ importers:
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../figur3d
+      '@brett-und-blatt/game-tower-climb':
+        specifier: workspace:*
+        version: link:../../games/tower-climb
+      '@brett-und-blatt/game-turnip-patch':
+        specifier: workspace:*
+        version: link:../../games/turnip-patch
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud
@@ -2485,6 +2494,9 @@ importers:
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud
+      '@brett-und-blatt/kenney3d':
+        specifier: workspace:*
+        version: link:../../kenney3d
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online
@@ -2565,6 +2577,9 @@ importers:
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online
+      '@brett-und-blatt/physik3d':
+        specifier: workspace:*
+        version: link:../../physik3d
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui

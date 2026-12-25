@@ -7,7 +7,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimationMixer, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, LoadingManager, Matrix4, MeshBasicMaterial, MeshLambertMaterial, Quaternion, Vector3, Euler, type AnimationAction, type AnimationClip } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { hoehe, inEllipse, bodenArt, zufall, type KulisseDoc } from './doc';
+import { hoehe, inEllipse, bodenArt, nass, zufall, type KulisseDoc } from './doc';
 
 interface Modell {
   scene: Group;
@@ -48,7 +48,13 @@ function useModell(kit: string, model: string): Modell | null {
 
 function Tier({ doc, art, x, z, r, groesse, tempo, saat, ruhig, anlass }: { doc: KulisseDoc; art: string; x: number; z: number; r: number; groesse: number; tempo: number; saat: number; ruhig: boolean; anlass: Anlass }) {
   const modell = useModell('cube-pets', art);
-  const figur = useMemo(() => modell?.scene.clone(true) ?? null, [modell]);
+  const figur = useMemo(() => {
+    const kopie = modell?.scene.clone(true) ?? null;
+    kopie?.traverse((o) => {
+      o.castShadow = true;
+    });
+    return kopie;
+  }, [modell]);
   const gruppe = useRef<Group>(null);
   const zustand = useRef<{ mixer?: AnimationMixer; laeufe: Record<string, AnimationAction>; ziel: [number, number]; pos: [number, number]; warten: number; rnd: () => number; lauf: string } | null>(null);
   useEffect(() => {
@@ -181,7 +187,7 @@ export function Gras({ doc, ruhig }: { doc: KulisseDoc; ruhig: boolean }) {
       const x = Math.cos(w) * d;
       const z = Math.sin(w) * d;
       const art = bodenArt(doc, x, z);
-      if ((art !== 'wiese' && art !== 'weide') || (doc.teich && inEllipse(doc.teich, x, z, 0.5))) continue;
+      if ((art !== 'wiese' && art !== 'weide') || nass(doc, x, z) || (doc.teich && inEllipse(doc.teich, x, z, 0.5))) continue;
       const s = 0.7 + rnd() * 0.9;
       q.setFromEuler(new Euler(0, rnd() * Math.PI, 0));
       im.setMatrixAt(n, m.compose(new Vector3(x, hoehe(doc, x, z), z), q, new Vector3(s, s, s)));

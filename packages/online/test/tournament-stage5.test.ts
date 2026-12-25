@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEAGUE_KEEP_MS, LEAGUE_ONLINE_MAX_PLAYERS, TOURNAMENT_KEEP_MS, Tournament, applyTournamentMessage, parseSeed, parseTournamentMessage, parseTournamentSettings, type TournamentSettings } from '../src';
+import { LEAGUE_KEEP_MS, LEAGUE_ONLINE_MAX_PLAYERS, TOURNAMENT_IDLE_MS, Tournament, applyTournamentMessage, parseSeed, parseTournamentMessage, parseTournamentSettings, type TournamentSettings } from '../src';
 
 /** Stufe 5 (#189): Anmeldung mit Freigabe, Check-in, längere Aufbewahrung. */
 
@@ -107,13 +107,14 @@ describe('Check-in', () => {
 describe('Längere Aufbewahrung', () => {
   it('nur die Leitung; ein Jahr statt 30 Tage, auch für ein K.-o.-Turnier', () => {
     const t = online({}, 4);
-    expect(t.expiresAt()).toBe(t.snapshot().lastActivity + TOURNAMENT_KEEP_MS);
+    expect(t.expiresAt()).toBe(t.snapshot().lastActivity + TOURNAMENT_IDLE_MS);
     expect(t.setKeepLong(token(0), true)).toMatch(/Leitung/);
     expect(t.setKeepLong(LEADER, true)).toBeNull();
     expect(t.view(LEADER).keepLong).toBe(true);
     expect(t.expiresAt()).toBe(t.snapshot().lastActivity + LEAGUE_KEEP_MS);
     expect(t.setKeepLong(LEADER, false)).toBeNull();
     expect(t.view(LEADER).keepLong).toBe(false);
+    expect(t.expiresAt()).toBe(t.snapshot().lastActivity + TOURNAMENT_IDLE_MS);
   });
 });
 

@@ -1,5 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
-import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
+import { SNOWBALL, THROW_DT, launchThrow, stepThrow, type ThrowBall, type ThrowParams } from '@brett-und-blatt/welt3d/light';
+import { createWallMotion, stepCharacterVelocity, type CharacterEnvironment, type CharacterMotionState, type CharacterMoveInput } from '@brett-und-blatt/physik3d/character';
+import { ladderContact, ledgeContact, springUnder, wallContact } from './klettern';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
 import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, sectionOf, slopeAt, slopeFactor, stormTimeOf, treeAt, treesNear, type Area, type Box, type MapSpec, type Place } from './map';
 import { inPart } from './bau/teile';
@@ -7,7 +9,7 @@ import { dismount, driveStep, driverOf, isDriver, mount, placeSleds, seatRider, 
 import { arena } from './karten/arena';
 import { arenaStep, guarded, startArena } from './arena';
 import * as T from './tuning';
-import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2 } from './types';
+import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2, type Kletter } from './types';
 
 /*
  * Ablauf einer Runde: Aufbau und ein Rechenschritt. Deterministisch: Zufall nur über den Seed-Rng der Engine (Zustand im
@@ -378,6 +380,9 @@ function eliminate(s: RoundState, f: Figure, cause: 'storm' | 'snow'): void {
   if (f.state === 'out') return;
   leaveSled(s, f);
   f.state = 'out';
+  delete f.motion;
+  delete f.duck;
+  delete f.pose;
   f.thaw = null;
   f.glide = null;
   f.using = null;
@@ -404,6 +409,8 @@ function leaveSled(s: RoundState, f: Figure): void {
 function snowIn(s: RoundState, f: Figure): void {
   leaveSled(s, f);
   f.state = 'snowed';
+  delete f.duck;
+  delete f.pose;
   f.snowT = s.mode === 'arena' ? T.ARENA_BACK_SECONDS : T.SNOWED_SECONDS;
   f.thaw = null;
   f.using = null;
@@ -501,22 +508,37 @@ function clearSlot(f: Figure, i: number): void {
   if (f.shield === i) f.shield = -1;
 }
 
+/** Flug der Bälle in dieser Welt: der Schneeball des Wurf-Bausteins mit flacherem Bogen. */
+export const BALL: ThrowParams = { ...SNOWBALL, gravity: T.BALL_GRAVITY };
+
 /** Der Wurf-Baustein kennt nur einen Boden bei 0; deshalb rechnet er so viel höher, und den echten Boden prüft `flyBall`. */
-const LIFT = 1000;
+export const LIFT = 1000;
+
+/** Abwurf aus der Hand einer Figur, die bei `at` steht, mit dem Ball und dem Gerät, die sie gerade hält. Runde und Bahnvorschau rechnen hiermit; `y` liegt um `LIFT` höher. */
+export function launchFrom(f: Figure, at: { x: number; y: number; z: number }, aim: { yaw: number; pitch: number; power: number }): ThrowBall | null {
+  const { def, rarity } = launcherOf(f);
+  const factor = (1 + RARITY_BONUS * (rarity - 1)) * (f.ammo >= 0 && f.bar[f.ammo]?.type === 'ice' ? T.ICE_SPEED_FACTOR : 1);
+  const flight = launchThrow(
+    [at.x, at.y + (f.duck ? T.HAND_HEIGHT_DUCK : T.HAND_HEIGHT) + LIFT, at.z],
+    { yaw: 0, pitch: aim.pitch, power: aim.power },
+    { ...BALL, minSpeed: def.minSpeed * factor, maxSpeed: def.maxSpeed * factor, minPitch: T.THROW_PITCH_MIN },
+  );
+  if (!flight) return null;
+  // Der Baustein begrenzt den Gierwinkel; hier wird die Bahn in die wahre Richtung gedreht.
+  const flat = -flight.vz;
+  flight.vx = Math.sin(aim.yaw) * flat;
+  flight.vz = -Math.cos(aim.yaw) * flat;
+  return flight;
+}
 
 function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; power: number }): void {
-  if (f.cooldown > 0 || f.dazeT > 1e-9 || f.shield >= 0 || !finite(aim.yaw) || !finite(aim.pitch) || !finite(aim.power)) return;
+  if (noThrow(f) || f.cooldown > 0 || f.dazeT > 1e-9 || f.shield >= 0 || !finite(aim.yaw) || !finite(aim.pitch) || !finite(aim.power)) return;
   const { def, rarity } = launcherOf(f);
   const ammo = f.ammo >= 0 ? f.bar[f.ammo] : null;
   const kind: Ball['kind'] = ammo ? (ammo.type as Ball['kind']) : 'snow';
   if (!ammo && f.balls < def.cost) return;
   const bonus = 1 + RARITY_BONUS * (rarity - 1);
-  const fast = kind === 'ice' ? T.ICE_SPEED_FACTOR : 1;
-  const flight = launchThrow(
-    [f.x, f.y + T.HAND_HEIGHT + LIFT, f.z],
-    { yaw: 0, pitch: aim.pitch, power: aim.power },
-    { ...SNOWBALL, minSpeed: def.minSpeed * bonus * fast, maxSpeed: def.maxSpeed * bonus * fast },
-  );
+  const flight = launchFrom(f, f, aim);
   if (!flight) return;
   if (ammo) {
     ammo.count -= 1;
@@ -527,11 +549,9 @@ function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; 
   f.using = null;
   f.packT = 0;
   if (guarded(f)) f.guardT = 0;
-  // Der Baustein begrenzt den Gierwinkel; hier wird die Bahn in die wahre Richtung gedreht.
-  const flat = -flight.vz;
   s.balls.push({
     id: s.nextId++, squad: f.squad, thrower: f.id, kind, splash: def.splash ? T.BALLOON_SPLASH : 0,
-    x: flight.x, y: flight.y - LIFT, z: flight.z, vx: Math.sin(aim.yaw) * flat, vy: flight.vy, vz: -Math.cos(aim.yaw) * flat, steps: 0,
+    x: flight.x, y: flight.y - LIFT, z: flight.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, steps: 0,
   });
 }
 
@@ -565,9 +585,9 @@ function touch(s: RoundState, ball: Ball, f: Figure): void {
 const targetable = (s: RoundState, f: Figure, ball: Ball): boolean => f.state === 'up' && !allied(s, f.squad, ball.squad);
 
 /** Trifft der Punkt die Kapsel der Figur (mit Zuschlag `extra`)? */
-export function inCapsule(f: { x: number; y: number; z: number }, x: number, y: number, z: number, extra: number): boolean {
+export function inCapsule(f: { x: number; y: number; z: number; duck?: boolean }, x: number, y: number, z: number, extra: number): boolean {
   const reach = T.FIGURE_RADIUS + extra;
-  const dy = y - clamp(y, f.y + T.CAPSULE_LOW, f.y + T.CAPSULE_HIGH);
+  const dy = y - clamp(y, f.y + T.CAPSULE_LOW, f.y + (f.duck ? T.CAPSULE_HIGH_DUCK : T.CAPSULE_HIGH));
   return (x - f.x) ** 2 + (z - f.z) ** 2 + dy * dy <= reach * reach;
 }
 
@@ -587,14 +607,14 @@ function flyBall(s: RoundState, ball: Ball): boolean {
   let done = false;
   let direct: Figure | null = null;
   for (let i = 0; i < sub && !done; i += 1) {
-    stepThrow(flight, SNOWBALL, noTargets);
+    stepThrow(flight, BALL, noTargets);
     const y = flight.y - LIFT;
-    direct = figures.find((f) => inCapsule(f, flight.x, y, flight.z, SNOWBALL.radius)) ?? null;
+    direct = figures.find((f) => inCapsule(f, flight.x, y, flight.z, BALL.radius)) ?? null;
     if (direct) done = true;
-    else if (y <= heightAt(s.map, flight.x, flight.z) + SNOWBALL.radius || flight.steps >= SNOWBALL.maxSteps) done = true;
-    else done = boxes.some((b) => insideBox(b, flight.x, flight.z, SNOWBALL.radius) && y <= footOf(s.map, b) + b.h && y >= footOf(s.map, b) - 1)
-      || parts.some((p) => inPart(p, flight.x, y, flight.z, SNOWBALL.radius))
-      || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + SNOWBALL.radius) ** 2 && y <= heightAt(s.map, t.x, t.z) + t.h);
+    else if (y <= heightAt(s.map, flight.x, flight.z) + BALL.radius || flight.steps >= BALL.maxSteps) done = true;
+    else done = boxes.some((b) => insideBox(b, flight.x, flight.z, BALL.radius) && y <= footOf(s.map, b) + b.h && y >= footOf(s.map, b) - 1)
+      || parts.some((p) => inPart(p, flight.x, y, flight.z, BALL.radius))
+      || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + BALL.radius) ** 2 && y <= heightAt(s.map, t.x, t.z) + t.h);
   }
   Object.assign(ball, { x: flight.x, y: flight.y - LIFT, z: flight.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, steps: flight.steps });
   if (!done) return true;
@@ -727,33 +747,271 @@ function unstick(s: MoveWorld, f: Figure): void {
   }
 }
 
-function move(s: MoveWorld, f: Figure, input: FigureInput): boolean {
-  const v = input.move;
-  if (f.dazeT > 1e-9) return false;
-  if (!v || !finite(v.x) || !finite(v.z)) return false;
-  const len = Math.hypot(v.x, v.z);
-  if (len < 0.05) return false;
-  let speed = T.WALK_SPEED;
-  if (f.state === 'snowed') speed = T.SNOWED_SPEED;
-  else {
-    if (f.slowT > 0) speed *= T.SLUSH_FACTOR;
-    if (f.springT > 0) speed *= T.SPRING_FACTOR;
-    if (f.bar.some((b) => b?.type === 'snowshoes')) speed *= T.SNOWSHOE_FACTOR;
-  }
-  const floor = onParts(s.map, f);
-  if (!isFlat(s.map) && f.springT <= 0 && !floor) {
-    const g = slopeAt(s.map, f.x, f.z);
-    speed *= slopeFactor((g.gx * v.x + g.gz * v.z) / len) * pathFactor(s.map, f.x, f.z);
-  }
-  const step = (speed * T.DT * Math.min(1, len)) / len;
-  const nx = f.x + v.x * step;
-  const nz = f.z + v.z * step;
-  const free = (x: number, z: number): boolean => !solidFor(s, f, x, z) && (floor || climbable(s.map, f.x, f.z, x, z));
+/** Geduckte Figur? Sie ist kleiner, langsamer und schlechter zu sehen. */
+export const eyeOf = (f: { duck?: boolean }): number => (f.duck ? T.EYE_HEIGHT_DUCK : T.EYE_HEIGHT);
+
+/** Boden unter den Füßen: Gelände, Bauteile und Kästen oder Schneewälle, auf die man von oben gekommen ist. */
+function floorUnder(s: MoveWorld, x: number, z: number, y: number): number {
+  let floor = floorAt(s.map, x, z, y);
+  const stand = (b: Box): void => {
+    if (!insideBox(b, x, z, T.FIGURE_RADIUS)) return;
+    const top = footOf(s.map, b) + b.h;
+    if (top > floor && top <= y + T.STEP_HEIGHT) floor = top;
+  };
+  for (const b of obstaclesNear(s.map, x, z, T.FIGURE_RADIUS)) stand(b);
+  for (const b of s.walls) stand(b);
+  return floor;
+}
+
+/** Liegt unter den Füßen mehr als Gelände? Dann gelten Hangneigung und Steigsperre nicht. */
+const onSolid = (s: MoveWorld, f: Figure): boolean => floorUnder(s, f.x, f.z, f.y) > heightAt(s.map, f.x, f.z) + 0.05;
+
+/** Wie weit die Figur in diesem Schritt steigt oder fällt (aus dem Bewegungskern), und ob sie gerade abgesprungen ist. */
+interface Rise {
+  dy: number;
+  jumped: boolean;
+  /** Kante oder Leiter hält die Figur: keine Schwerkraft, kein Boden, kein Hinausschieben. */
+  held?: boolean;
+}
+
+/** Hängt die Figur an einer Kante oder klettert sie? Dann sind die Hände nicht frei. */
+export const climbing = (f: { pose?: Figure['pose'] }): boolean => f.pose === 'hang' || f.pose === 'mantle' || f.pose === 'ladder';
+/** Beim Hängen, Klettern, Hechten und Bauchrutschen wirft niemand. */
+export const noThrow = (f: { pose?: Figure['pose'] }): boolean => f.pose !== undefined && f.pose !== 'roll';
+
+/** Volle Laufwand-Zeit je Sprung. */
+const WALL_BUDGET = createWallMotion().runMs;
+
+/** Trägt die Teilzustände weiter; leere entfallen, damit ruhige Figuren nichts mitschleppen. */
+function keepK(state: CharacterMotionState, slide: boolean): Kletter | undefined {
+  const k: Kletter = {};
+  const d = state.dive;
+  if (d && (d.activeMs > 0 || d.recoverMs > 0 || d.cooldownMs > 0)) k.dive = d;
+  if (state.ledge && (state.ledge.mode !== 'none' || state.ledge.cooldownMs > 0)) k.ledge = state.ledge;
+  if (state.ladder && (state.ladder.active || state.ladder.cooldownMs > 0)) k.ladder = state.ladder;
+  if (state.crouch) k.crouch = state.crouch;
+  if (state.glide) k.glide = state.glide;
+  // Laufwand-Zeit und Wandsprung-Sperre nur, solange man in der Luft an einer Wand war.
+  const w = state.wall;
+  if (w && !state.grounded && (w.coyoteMs > 0 || w.lockMs > 0 || w.runMs < WALL_BUDGET)) k.wall = w;
+  if (slide) k.slide = true;
+  return Object.keys(k).length > 0 ? k : undefined;
+}
+
+/** Haltung und Trefferfläche aus den Teilzuständen: Hecht, Rolle und Rutschen machen klein wie Ducken. */
+function setPose(f: Figure, k: Kletter | undefined, ducking: boolean): void {
+  const pose: Figure['pose'] = k?.ledge?.mode === 'hang' ? 'hang' : k?.ledge?.mode === 'mantle' ? 'mantle' : k?.ladder?.active ? 'ladder' : k?.dive && k.dive.activeMs > 0 ? 'dive' : (k?.crouch?.rollMs ?? 0) > 0 ? 'roll' : k?.slide ? 'slide' : k?.glide?.chute ? 'chute' : undefined;
+  if (pose) f.pose = pose;
+  else delete f.pose;
+  if (ducking || pose === 'dive' || pose === 'roll' || pose === 'slide') f.duck = true;
+  else delete f.duck;
+}
+
+/** Ein Schritt waagerecht mit den Hindernissen der Runde; an ihnen gleitet man entlang. Liefert, ob etwas bremste. */
+function shift(s: MoveWorld, f: Figure, dx: number, dz: number, solid: boolean): boolean {
+  if (dx === 0 && dz === 0) return false;
+  const nx = f.x + dx;
+  const nz = f.z + dz;
+  const free = (x: number, z: number): boolean => !solidFor(s, f, x, z) && (solid || climbable(s.map, f.x, f.z, x, z));
   if (free(nx, nz)) [f.x, f.z] = [nx, nz];
-  else if (slipPast(s.map, f, nx, nz, free)) return true;
-  else if (free(nx, f.z)) f.x = nx;
-  else if (free(f.x, nz)) f.z = nz;
-  return true;
+  else if (slipPast(s.map, f, nx, nz, free)) return false;
+  else if (free(nx, f.z)) {
+    f.x = nx;
+    f.motion!.vz = 0;
+    return true;
+  } else if (free(f.x, nz)) {
+    f.z = nz;
+    f.motion!.vx = 0;
+    return true;
+  } else {
+    f.motion!.vx = f.motion!.vz = 0;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Bauchrutschen: Tempo aus dem Rennen mitnehmen, bergab schneller, bergauf und in der Ebene auslaufen; lenken geht nur wenig.
+ * `null`, sobald es endet (losgelassen, zu langsam, abgehoben).
+ */
+function belly(s: MoveWorld, f: Figure, input: FigureInput, solid: boolean): { moved: boolean; rise: Rise } | null {
+  const m = f.motion!;
+  let speed = Math.hypot(m.vx, m.vz);
+  if (input.duck !== true || m.air || speed < 1e-6) return null;
+  let [dirX, dirZ] = [m.vx / speed, m.vz / speed];
+  const v = input.move;
+  if (v && finite(v.x) && finite(v.z) && Math.hypot(v.x, v.z) >= 0.05) {
+    const turn = Math.atan2(dirX * v.z - dirZ * v.x, dirX * v.x + dirZ * v.z);
+    const a = clamp(turn, -T.BELLY_TURN * T.DT, T.BELLY_TURN * T.DT);
+    [dirX, dirZ] = [dirX * Math.cos(a) - dirZ * Math.sin(a), dirX * Math.sin(a) + dirZ * Math.cos(a)];
+  }
+  let slope = 0;
+  if (!solid && !isFlat(s.map)) {
+    const g = slopeAt(s.map, f.x, f.z);
+    slope = g.gx * dirX + g.gz * dirZ;
+  }
+  speed = Math.min(T.BELLY_MAX_SPEED, speed + (-T.BELLY_FRICTION - T.BELLY_GRAVITY * slope) * T.DT);
+  if (speed < T.BELLY_END_SPEED) return null;
+  f.motion = { ...m, vx: dirX * speed, vy: 0, vz: dirZ * speed, k: { ...m.k, slide: true } };
+  if (shift(s, f, dirX * speed * T.DT, dirZ * speed * T.DT, solid)) delete f.motion.k!.slide;
+  setPose(f, f.motion.k, true);
+  return { moved: true, rise: { dy: 0, jumped: false } };
+}
+
+/**
+ * Laufen, Rennen, Ducken, Springen, Klettern, Hechten und Rutschen mit dem Bewegungskern der 3D-Welten (`stepCharacterVelocity`); die
+ * Kollision stammt aus den Regeln der Runde. Liefert die senkrechte Bewegung, die `settle` anwendet, und ob die Figur sich bewegen will.
+ */
+function move(s: MoveWorld, f: Figure, input: FigureInput): { moved: boolean; rise: Rise } {
+  const still: { moved: boolean; rise: Rise } = { moved: false, rise: { dy: 0, jumped: false } };
+  const before = f.motion;
+  const hop = input.hop !== undefined && input.hop !== (f.hop ?? 0);
+  if (input.hop !== undefined) f.hop = input.hop;
+  const dive = input.dive !== undefined && input.dive !== (f.dived ?? 0);
+  if (input.dive !== undefined) f.dived = input.dive;
+  if (f.dazeT > 1e-9) {
+    // Wer getroffen wird, lässt los und fällt.
+    if (climbing(f)) f.motion = { vx: 0, vy: 0, vz: 0, air: true };
+    else if (before) {
+      f.motion = { ...before, vx: 0, vz: 0 };
+      delete f.motion.k;
+    }
+    delete f.duck;
+    delete f.pose;
+    return still;
+  }
+  const v = input.move;
+  const len = v && finite(v.x) && finite(v.z) ? Math.hypot(v.x, v.z) : 0;
+  const wants = len >= 0.05;
+  const snowed = f.state === 'snowed';
+  const held = snowed ? undefined : before?.k;
+  const air = before?.air === true;
+  const climb = climbing(f) && !snowed;
+  const ducking = input.duck === true && !air && !snowed && !climb;
+  const duckEdge = input.duck === true && !f.duck;
+  const solid = onSolid(s, f);
+  // Am Steilhang stößt sich niemand ab.
+  const steep = !air && !solid && !isFlat(s.map) && f.springT <= 0 && slopeAt(s.map, f.x, f.z).steep > T.MAX_SLOPE;
+  const jump = hop && !snowed && !steep && f.springT <= 1e-9;
+  const diving = dive && !snowed && f.springT <= 1e-9;
+  if (!wants && !jump && !diving && !before) {
+    setPose(f, undefined, ducking);
+    return still;
+  }
+  // Bauchrutschen beginnt, wer beim Rennen die Duck-Taste neu drückt.
+  if (before && !snowed && !air && !steep && (held?.slide || (duckEdge && input.sprint === true && Math.hypot(before.vx, before.vz) >= T.BELLY_MIN_SPEED))) {
+    const gone = belly(s, f, input, solid);
+    if (gone) return gone;
+  }
+
+  let factor = 1;
+  if (!snowed) {
+    if (f.slowT > 0) factor *= T.SLUSH_FACTOR;
+    if (f.springT > 0) factor *= T.SPRING_FACTOR;
+    if (f.bar.some((b) => b?.type === 'snowshoes')) factor *= T.SNOWSHOE_FACTOR;
+  }
+  if (wants && !air && !solid && !isFlat(s.map) && f.springT <= 0) {
+    const g = slopeAt(s.map, f.x, f.z);
+    factor *= slopeFactor((g.gx * v!.x + g.gz * v!.z) / len) * pathFactor(s.map, f.x, f.z);
+  }
+  const config = {
+    walkSpeed: (snowed ? T.SNOWED_SPEED : T.WALK_SPEED) * factor,
+    sprintSpeed: T.SPRINT_SPEED * factor,
+    crouchSpeed: T.DUCK_SPEED * factor,
+  };
+  // Landung aus der Luft mit gedrückter Duck-Taste rollt (Puffer des Kerns); am Boden entscheidet sonst das Ducken.
+  const crouch = held?.crouch ?? (ducking ? { ducking: true, rollMs: 0, rollDir: [0, 1] as [number, number], rollBufferMs: 0 } : undefined);
+  let state: CharacterMotionState = {
+    pos: [f.x, f.y, f.z],
+    vel: [before?.vx ?? 0, before?.vy ?? 0, before?.vz ?? 0],
+    grounded: !air && !climb,
+    coyoteMs: steep ? 0 : (before?.coyote ?? 0),
+    jumpBufferMs: before?.buffer ?? 0,
+    jumpCutApplied: before?.cut ?? false,
+    checkpoint: [0, 0, 0],
+    standingPlatformId: null,
+    ...(held?.dive ? { dive: held.dive } : {}),
+    ...(held?.ledge ? { ledge: held.ledge } : {}),
+    ...(held?.ladder ? { ladder: held.ladder } : {}),
+    ...(held?.wall ? { wall: held.wall } : {}),
+    ...(crouch ? { crouch } : {}),
+    ...(held?.glide ? { glide: held.glide } : {}),
+  };
+  const run: CharacterMoveInput = {
+    moveX: wants ? v!.x : 0,
+    moveZ: wants ? v!.z : 0,
+    jumpHeld: input.jumpHeld === true,
+    jumpPressed: false,
+    sprintHeld: input.sprint === true && !snowed && !ducking,
+    crouchHeld: input.duck === true && !snowed && !climb,
+  };
+  // Richtung für Kanten: die Eingabe, sonst wohin man schaut.
+  const [aheadX, aheadZ] = wants ? [v!.x / len, v!.z / len] : [Math.sin(f.yaw), -Math.cos(f.yaw)];
+  let [dx, dy, dz] = [0, 0, 0];
+  let jumped = false;
+  let onWall = climb;
+  for (let i = 0; i < T.MOVE_SUBSTEPS; i += 1) {
+    const [px, py, pz] = state.pos;
+    const env: CharacterEnvironment = {};
+    let ladder: ReturnType<typeof ladderContact> = null;
+    // Nur Menschen klettern; Bots liefen sonst an jeder Leiter hinauf (Etappe 4).
+    if (!snowed && f.by && f.springT <= 1e-9) {
+      ladder = ladderContact(s.map, px, py, pz);
+      if (ladder) env.ladder = ladder;
+      const run = state.grounded ? null : wallContact(s.map, px, py, pz);
+      if (run) env.wall = run;
+      const n = state.ledge?.mode === 'hang' ? state.ledge.normal : null;
+      if (n || (!state.grounded && state.vel[1] <= 0.5)) env.ledge = ledgeContact(s.map, s.walls, px, py, pz, n ? -n[0] : aheadX, n ? -n[2] : aheadZ);
+    }
+    // Notfall-Gleitschirm (wie in den 3D-Welten): In der Luft mit gehaltener Sprungtaste zählt die Höhe über dem Boden darunter.
+    if (!snowed && f.springT <= 1e-9 && run.jumpHeld && !state.grounded) env.paraglider = py - floorUnder(s, px, pz, py);
+    // An der Leiter heißt „hin zur Wand“ hinauf.
+    const n = state.ladder?.active ? state.ladder.normal : ladder?.normal;
+    const climbAxis = n && wants ? -((v!.x * n[0] + v!.z * n[2]) / Math.max(1, len)) : 0;
+    const on = state.ledge?.mode === 'hang' || state.ladder?.active === true;
+    const step = stepCharacterVelocity(state, { ...run, climbAxis, jumpPressed: jump && i === 0, actionPressed: i === 0 && (on ? diving || duckEdge : diving) }, T.DT / T.MOVE_SUBSTEPS, config, env);
+    state = step.state;
+    const [sx, sy, sz] = step.desiredDelta;
+    [dx, dy, dz] = [dx + sx, dy + sy, dz + sz];
+    state.pos = [px + sx, py + sy, pz + sz];
+    jumped ||= step.jumped;
+    onWall ||= state.ledge?.mode !== undefined && state.ledge.mode !== 'none';
+    onWall ||= state.ladder?.active === true;
+    onWall ||= env.wall !== undefined;
+  }
+  const [vx, vy, vz] = state.vel;
+  const k = snowed ? undefined : keepK(state, false);
+  f.motion = {
+    vx, vy, vz,
+    ...(state.grounded ? {} : { air: true }),
+    ...(state.coyoteMs > 0 && !state.grounded ? { coyote: state.coyoteMs } : {}),
+    ...(state.jumpBufferMs > 0 ? { buffer: state.jumpBufferMs } : {}),
+    ...(state.jumpCutApplied ? { cut: true } : {}),
+    ...(k ? { k } : {}),
+  };
+  setPose(f, k, ducking || state.crouch?.ducking === true);
+
+  const attached = (state.ledge !== undefined && state.ledge.mode !== 'none') || state.ladder?.active === true;
+  if (attached) {
+    // Kante und Leiter führen die Figur selbst, ohne Hindernisse dazwischen.
+    [f.x, f.y, f.z] = state.pos;
+    f.motion.air = true;
+    const n = state.ladder?.active ? state.ladder.normal : state.ledge!.normal;
+    if (n[0] !== 0 || n[2] !== 0) f.yaw = Math.atan2(-n[0], n[2]);
+    if (state.ladder?.active) {
+      // Sachte an die Leiter rücken.
+      const l = ladderContact(s.map, f.x, f.y, f.z);
+      if (l) {
+        const gap = T.FIGURE_RADIUS + 0.1;
+        f.x += clamp(l.face.x + l.normal[0] * gap - f.x, -3 * T.DT, 3 * T.DT);
+        f.z += clamp(l.face.z + l.normal[2] * gap - f.z, -3 * T.DT, 3 * T.DT);
+      }
+    }
+    return { moved: true, rise: { dy: 0, jumped: false, held: true } };
+  }
+  shift(s, f, dx, dz, solid || onWall);
+  // Auch wer noch in der Luft ist, hat die Hände nicht frei.
+  return { moved: wants || jumped || !state.grounded, rise: { dy, jumped } };
 }
 
 /** An einem Baum gleitet man seitlich vorbei: der Schritt läuft am Stamm entlang. */
@@ -778,7 +1036,7 @@ function slipPast(map: MapSpec, f: Figure, nx: number, nz: number, free: (x: num
 
 /** Am Steilhang hält sich niemand: Die Figur rutscht hangabwärts, bis es flacher wird. */
 function slide(s: MoveWorld, f: Figure): void {
-  if (isFlat(s.map) || f.springT > 1e-9 || onParts(s.map, f)) return;
+  if (isFlat(s.map) || f.springT > 1e-9 || f.motion?.air || onSolid(s, f)) return;
   const g = slopeAt(s.map, f.x, f.z);
   if (g.steep <= T.MAX_SLOPE) return;
   const step = (T.SLIDE_SPEED * T.DT) / g.steep;
@@ -787,7 +1045,7 @@ function slide(s: MoveWorld, f: Figure): void {
   if (!solidFor(s, f, nx, nz)) [f.x, f.z] = [nx, nz];
 }
 
-/** Nur die Bewegung eines Schritts für eine Figur am Boden, wie in `stepRound`: Zeiten, Laufen, Rutschen, Höhe. */
+/** Nur die Bewegung eines Schritts für eine Figur am Boden, wie in `stepRound`: Zeiten, Laufen, Springen, Rutschen, Höhe. */
 export function moveStep(s: MoveWorld, f: Figure, input: FigureInput): void {
   const down = (v: number): number => (v > 1e-9 ? v - T.DT : 0);
   const base = f.y - hopHeight(f.springT);
@@ -795,24 +1053,28 @@ export function moveStep(s: MoveWorld, f: Figure, input: FigureInput): void {
   f.springT = down(f.springT);
   f.dazeT = down(f.dazeT);
   const hopping = f.springT > 1e-9;
-  move(s, f, input);
-  settle(s, f, hopping, base);
+  const { rise } = move(s, f, input);
+  settle(s, f, hopping, base, rise);
 }
 
 /**
- * Nach dem Laufen: am Steilhang rutschen und auf den Boden, das Bauteil darunter oder in den Sprung stellen (`base` = Höhe des Absprungs).
- * Von Kanten fällt man herunter, unter Decken endet der Sprung.
+ * Nach dem Laufen: am Steilhang rutschen und auf den Boden, das Bauteil darunter, in den Sprung oder freien Fall stellen (`base` = Höhe
+ * des Absprungs mit der Sprungfeder). Von Kanten fällt man ohne Schaden, unter Decken endet der Sprung.
  */
-function settle(s: MoveWorld, f: Figure, hopping: boolean, base: number): void {
+function settle(s: MoveWorld, f: Figure, hopping: boolean, base: number, rise: Rise = { dy: 0, jumped: false }): void {
+  if (rise.held) return;
   slide(s, f);
-  const drop = T.FALL_SPEED * T.DT;
   const hop = hopHeight(f.springT);
-  const floor = floorAt(s.map, f.x, f.z, f.y);
   if (hopping || hop > 0) {
-    const under = floorAt(s.map, f.x, f.z, base);
-    const from = under >= base - 1 ? under : base - drop;
+    const floor = floorUnder(s, f.x, f.z, f.y);
+    const under = floorUnder(s, f.x, f.z, base);
+    const from = under >= base - 1 ? under : base - T.FALL_SPEED * T.DT;
     f.y = Math.max(from, Math.min(Math.max(floor, from + hop), ceilingAt(s.map, f.x, f.z, from) - T.BODY_HEIGHT));
-  } else f.y = f.y - floor > T.STEP_HEIGHT + 0.1 ? Math.max(floor, f.y - drop) : floor;
+    delete f.motion;
+  } else {
+    fall(s, f, rise);
+    bounce(s, f);
+  }
   if (hopping && f.springT <= 1e-9) unstick(s, f);
   else if (hop <= 0) {
     const free = easeOut(s.map, f.x, f.z, f.y, 0.15);
@@ -825,6 +1087,54 @@ function settle(s: MoveWorld, f: Figure, hopping: boolean, base: number): void {
     // Am Hang gerät man von oben auf einen Holzstapel und dahinter in ihn hinein; dann säße man fest.
     else if (solidFor(s, f, f.x, f.z)) unstick(s, f);
   }
+}
+
+/** Wer auf eine Sprungfeder tritt oder darauf landet, fliegt hinauf; nur Menschen, Bots laufen darüber hinweg. */
+function bounce(s: MoveWorld, f: Figure): void {
+  if (!f.by || f.state !== 'up' || (f.motion?.air && f.motion.vy > 0)) return;
+  const vy = springUnder(s.map, f.x, f.y, f.z);
+  if (vy <= 0) return;
+  // `cut`: Ohne gedrückte Sprungtaste soll der Abwurf nicht gekappt werden.
+  f.motion = { vx: f.motion?.vx ?? 0, vy, vz: f.motion?.vz ?? 0, air: true, cut: true };
+}
+
+/** Senkrecht: stehen bleiben (auch Stufen hinauf und kleine Kanten hinab) oder mit Schwung springen und fallen. */
+function fall(s: MoveWorld, f: Figure, rise: Rise): void {
+  const floor = floorUnder(s, f.x, f.z, f.y);
+  // Nie das alte Objekt ändern: Kopien der Figur (Vorhersage) dürfen es teilen.
+  if (f.motion) f.motion = { ...f.motion };
+  const m = f.motion;
+  if (!rise.jumped && !m?.air && f.y - floor <= T.STEP_HEIGHT + 0.1) {
+    f.y = floor;
+    if (m) {
+      m.vy = 0;
+      if (Math.hypot(m.vx, m.vz) < 0.05 && !m.buffer && !m.k) delete f.motion;
+    }
+    return;
+  }
+  const state = (f.motion ??= { vx: 0, vy: 0, vz: 0 });
+  state.air = true;
+  const ceiling = ceilingAt(s.map, f.x, f.z, f.y);
+  let y = f.y + (rise.dy || -T.FALL_SPEED * T.DT);
+  if (y + T.BODY_HEIGHT > ceiling && y > f.y) {
+    y = Math.max(f.y, ceiling - T.BODY_HEIGHT);
+    state.vy = 0;
+  }
+  if (y <= floor && state.vy <= 0) {
+    y = floor;
+    delete state.air;
+    delete state.coyote;
+    delete state.cut;
+    state.vy = 0;
+    // Am Boden ist der Gleitschirm zu.
+    if (state.k?.glide) {
+      const { glide: _glide, ...k } = state.k;
+      state.k = k;
+      if (f.pose === 'chute') delete f.pose;
+    }
+  }
+  // In den Hang hinein geht es nie.
+  f.y = Math.max(y, heightAt(s.map, f.x, f.z));
 }
 
 function redeem(s: RoundState, f: Figure): void {
@@ -890,14 +1200,11 @@ function sledStep(s: RoundState, inputs: Inputs): void {
   }
 }
 
-function act(s: RoundState, f: Figure, input: FigureInput): void {
+function act(s: RoundState, f: Figure, input: FigureInput): Rise | undefined {
   if (finite(input.look)) f.yaw = input.look;
   signal(s, f, input);
-  if (f.state === 'snowed') {
-    move(s, f, input);
-    return;
-  }
-  if (f.state !== 'up') return;
+  if (f.state === 'snowed') return move(s, f, input).rise;
+  if (f.state !== 'up') return undefined;
   let riding = sledOf(s.sleds, f);
   if (input.ride) {
     if (riding) dismount(s, riding, f);
@@ -912,18 +1219,20 @@ function act(s: RoundState, f: Figure, input: FigureInput): void {
     f.using = null;
     f.packT = f.redeemT = 0;
     f.shield = -1;
-    return;
+    return undefined;
   }
-  if (riding) input = { ...input, move: undefined, pickup: false, thaw: false, use: input.use !== undefined && RIDE_ITEMS.has(f.bar[input.use]?.type ?? '') ? input.use : undefined };
-  if (input.use !== undefined) useSlot(s, f, input.use);
-  if (input.catch && f.catchCooldown <= 0 && f.shield < 0) {
+  // Ein Sprung auf dem Schlitten verfällt, statt beim Absteigen nachzukommen.
+  if (riding && input.hop !== undefined) f.hop = input.hop;
+  if (riding) input = { ...input, move: undefined, hop: undefined, dive: undefined, duck: false, pickup: false, thaw: false, use: input.use !== undefined && RIDE_ITEMS.has(f.bar[input.use]?.type ?? '') ? input.use : undefined };
+  if (input.use !== undefined && !climbing(f)) useSlot(s, f, input.use);
+  if (input.catch && !climbing(f) && f.catchCooldown <= 0 && f.shield < 0) {
     f.catchT = T.CATCH_WINDOW;
     f.catchCooldown = T.CATCH_COOLDOWN;
     f.using = null;
   }
-  const moved = move(s, f, input);
+  const { moved, rise } = riding ? { moved: false, rise: undefined } : move(s, f, input);
   if (input.throw) throwBall(s, f, input.throw);
-  if (input.pickup) pickup(s, f);
+  if (input.pickup && !climbing(f)) pickup(s, f);
 
   if (moved) {
     f.using = null;
@@ -957,6 +1266,7 @@ function act(s: RoundState, f: Figure, input: FigureInput): void {
       if (!mate.thaw) mate.thaw = { by: f.id, t: 0 };
     } else redeem(s, f);
   } else f.redeemT = 0;
+  return rise;
 }
 
 /** Auftauen läuft nur, solange die helfende Figur ununterbrochen dabei ist. */
@@ -1111,10 +1421,15 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
     // Auch ohne Eingabe läuft Begonnenes weiter (Aufwärmen), Gehaltenes (Formen, Einlösen) endet.
     else {
       const hopping = f.springT > 1e-9;
-      act(s, f, inputs[f.id] ?? {});
+      const rise = act(s, f, inputs[f.id] ?? {});
       // Der Gleitschirm kann die Figur gerade in die Luft gebracht haben.
-      if (f.glide || f.sled >= 0) continue;
-      settle(s, f, hopping, base);
+      if (f.glide || f.sled >= 0) {
+        delete f.motion;
+        delete f.duck;
+        delete f.pose;
+        continue;
+      }
+      settle(s, f, hopping, base, rise);
     }
   }
 

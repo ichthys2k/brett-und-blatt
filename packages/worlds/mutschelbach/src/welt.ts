@@ -1,7 +1,9 @@
+import { auskunftStand } from './auskunft';
 import type { Stimmung, WeltAuftrag, Wesen, Wirkung } from '@brett-und-blatt/weltbau';
 import { Bau } from './bau';
 import { brueckenHoehe, standHoehe } from './bruecke';
 import { Kollision } from './kollision';
+import { freieRathausTueren, raeumeRathausSaal } from './rathaus';
 import { geschuetzterGrund, stelleAuf, type AltZelle } from './grund';
 import { MAX_STEIGUNG, type Relief } from './relief';
 import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
@@ -10,6 +12,8 @@ import { baueSchmuck } from './schmuck';
 import { baueFuellung } from './fuellung';
 import { baueHaeuser, baueMarkt, baueMauer, baueStrassen } from './stadt';
 import { buildUmland } from './umland';
+import type { Schild } from './schilder';
+import { baueWegweiser } from './wegweiser';
 import { baueBurg, baueWahrzeichen } from './wahrzeichen';
 
 export interface Welt {
@@ -21,6 +25,10 @@ export interface Welt {
   relief: Relief;
   /** Geht von `(x, z)` um `(dx, dz)`: gleitet an Hindernissen entlang und bleibt vor zu steilen Hängen stehen. */
   gehe(x: number, z: number, dx: number, dz: number, radius: number): [number, number];
+  /** Bretter und Pfosten der Wegweiser (nur in der gespielten Welt). */
+  wegweiser?: readonly Schild[];
+  /** Platz der Figur an der Auskunft (nur in der gespielten Welt). */
+  auskunft?: readonly [number, number] | null;
   haeuser: number;
   baeume: number;
   /** Tageszeit und Wetter der Stadt aus dem Welt-Editor. */
@@ -44,6 +52,7 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   const haeuser = baueHaeuser(b, sperren, seed, orte);
   baueFuellung(b, [markt, wahrzeichen[0]!, ...orte], seed);
   baueSchmuck(b, seed);
+  raeumeRathausSaal(b);
   baueBurg(b);
   const grund = geschuetzterGrund([], seed);
   const u = buildUmland(seed, radius);
@@ -60,8 +69,8 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
  * Die erzeugte Welt auf dem Boden mit Bestandsschutz (`grund.ts`). `teile` enthält auch versunkene Bäume, damit das
  * Dokument des Welt-Editors darauf angewendet werden kann; ohne Dokument gehören sie nicht gezeichnet.
  */
-export function weltAufGrund(welt: Welt, zellen: readonly AltZelle[] | undefined, seed = WELT_SEED, radius = WELT_R): Welt {
-  const grund = geschuetzterGrund(zellen ?? [], seed);
+export function weltAufGrund(welt: Welt, zellen: readonly AltZelle[] | undefined, kranz?: readonly AltZelle[], seed = WELT_SEED, radius = WELT_R): Welt {
+  const grund = geschuetzterGrund(zellen ?? [], seed, kranz ?? []);
   const auf = stelleAuf(welt.basis, welt.blocker, grund, radius);
   const kollision = new Kollision(auf.blocker);
   return { ...welt, teile: auf.basis, blocker: auf.blocker, kollision, relief: grund.relief, gehe: baueGehe(kollision, grund.relief) };
@@ -190,5 +199,22 @@ let erzeugt: { seed: number | string; radius: number; welt: Welt } | null = null
 export function holeSpielWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   if (erzeugt?.seed !== seed || erzeugt.radius !== radius) erzeugt = { seed, radius, welt: buildWelt(seed, radius) };
   const w = erzeugt.welt;
-  return bearbeiter ? bearbeiter(w) : w;
+  const offen = freieRathausTueren(bearbeiter ? bearbeiter(w) : w);
+  // Kollision und Gehen aus den verbliebenen Blöcken.
+  return mitWegweisern(mitBlockern(offen, offen.blocker));
+}
+
+/** Wegweiser erst nach dem Editor: Sie weichen Gebautem aus. Die Pfosten sind fest. */
+function mitWegweisern(w: Welt): Welt {
+  const { schilder, blocker } = baueWegweiser(w, (x, z) => w.relief.y(x, z));
+  const alle = [...w.blocker, ...blocker];
+  let kollision = new Kollision(alle);
+  const stand = auskunftStand({ ...w, kollision }, (x, z) => w.relief.y(x, z));
+  if (stand) {
+    const [x, z] = stand;
+    schilder.push({ id: 'auskunft', text: 'Auskunft', sub: 'Wo ist …?', x, y: 2.35, z, drehung: 0, breite: 2, hoehe: 0.7, stil: '#2f6c8a' });
+    alle.push({ x0: x - 0.3, z0: z - 0.3, x1: x + 0.3, z1: z + 0.3, y1: 1.6, from: 'wegweiser' });
+    kollision = new Kollision(alle);
+  }
+  return { ...w, blocker: alle, kollision, gehe: baueGehe(kollision, w.relief), wegweiser: schilder, auskunft: stand };
 }

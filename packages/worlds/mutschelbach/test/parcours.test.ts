@@ -3,6 +3,7 @@ import { type CharacterMoveInput, type CharacterMotionState } from '@brett-und-b
 import { WorldPhysicsSimulation } from '../../../physik3d/src/WorldPhysics';
 import {
   BAHN_Z,
+  BOXEN,
   H,
   H2,
   MUTSCHELN,
@@ -17,6 +18,9 @@ import {
   parcoursTreffer,
   type Lauf,
 } from '../src/parcours';
+import { aufbautenColliders, dachColliders, dingColliders } from '../src/festigkeit';
+import { holeSpielWelt } from '../src/welt';
+import { parcoursTeile } from '../src/parcoursKenney';
 
 const DT = 1 / 60;
 
@@ -25,10 +29,14 @@ beforeAll(async () => {
   sim.dispose();
 });
 
+// Die festen Dächer, Säulen und Dinge der Stadt stehen mit in der Bahn.
+const welt = holeSpielWelt();
+const STADT = [...dachColliders(welt.teile), ...dingColliders(welt.teile, welt.blocker), ...aufbautenColliders(welt)];
+
 async function neueSim(spawn: [number, number, number]) {
   return WorldPhysicsSimulation.create({
     spawn,
-    colliders: [{ kind: 'cuboid', id: 'boden', position: [33, -1, -33], half: [60, 1, 60] }, ...parcoursColliders()],
+    colliders: [{ kind: 'cuboid', id: 'boden', position: [33, -1, -33], half: [60, 1, 60] }, ...STADT, ...parcoursColliders()],
     platforms: PLATTFORMEN,
     sensors: SENSOREN,
     character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
@@ -123,9 +131,8 @@ describe('Glockenlauf', () => {
     b.zu(48.8, BAHN_Z, { huepfen: true, sek: 10 });
     b.zu(52, BAHN_Z);
     expect(b.lauf.rast).toBe(2);
-    b.zu(52, -32.6);
-    b.zu(52, -35, { sprung: true });
-    b.zu(52, -36.4);
+    // Über die rollenden Fässer: abspringen, kurz bevor eines einen träfe.
+    b.zu(52, -36.4, { huepfen: true, sek: 10 });
     b.zu(52, -41.3, { duck: true, sek: 8 });
     expect(b.y).toBeCloseTo(H, 1);
     b.zu(52, -44);
@@ -167,6 +174,20 @@ describe('Glockenlauf', () => {
     expect(b.lauf.stuerze).toBe(0);
     expect(b.treffer.filter((t) => t !== 'pk-balken')).toEqual([]);
     sim.dispose();
+  });
+
+  it('lässt stehend niemanden durch den Tunnel', async () => {
+    const b = new Bot(await neueSim([52, H + 0.05, -36.6]));
+    for (let i = 0; i < 180; i += 1) b.tick({ moveZ: -1 });
+    expect(b.s.pos[2]).toBeGreaterThan(-37);
+    for (let i = 0; i < 240; i += 1) b.tick({ moveZ: -1, crouchHeld: true });
+    expect(b.s.pos[2]).toBeLessThan(-40.5);
+  });
+
+  it('kleidet jeden Baustein in Kenney-Teile', () => {
+    const teile = parcoursTeile();
+    expect(teile.length).toBeGreaterThan(BOXEN.length);
+    for (const t of teile) expect(t.pos.every(Number.isFinite), t.model).toBe(true);
   });
 
   it('setzt nach einem Sturz an den letzten Rastplatz und bricht außerhalb ab', () => {

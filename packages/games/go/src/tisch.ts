@@ -8,11 +8,11 @@ import { describeMove } from './describe';
 import type { GoMove, GoState } from './rules';
 
 const BOARD = 0.42;
-const look = (color: 1 | 2): PieceLook => ({ shape: 'stone', model: 'go.stein', color: color === 1 ? 'dark' : 'light' });
+const look = (color: 1 | 2): PieceLook => ({ shape: 'stone', turned: 'lens', color: color === 1 ? 'dark' : 'light' });
 
 export function table(view: GoState, moves: readonly GoMove[], seat: number | null): TableSpec {
   const cell = BOARD / view.size;
-  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: view.size, rows: view.size, cell, plate: [BOARD + cell, BOARD + cell], lines: 'points', color: '#d6a861', lineColor: '#4a3020' }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: view.size, rows: view.size, cell, plate: [BOARD + cell, BOARD + cell], lines: 'points', color: '#d6a861', lineColor: '#4a3020', finish: {} }];
   const dead = new Set(view.dead ?? []);
   const objects: TableObject[] = view.board.flatMap((c, i) => {
     if (c !== 1 && c !== 2) return [];

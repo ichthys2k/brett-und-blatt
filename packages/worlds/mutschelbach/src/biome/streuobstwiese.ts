@@ -20,6 +20,7 @@ export const STREUOBSTWIESE: Biom = {
     gebiet: { x0: 100, z0: 50, x1: 280, z1: 180 },
     rand: 60,
     farbe: [214, 232, 236],
+    daemmerFarbe: [242, 178, 140], nachtFarbe: [40, 54, 104], sterne: 1, wetter: { regen: 0.15 }, wolkig: 1.3,
     hemi: 1.1,
     sonne: 1.1,
   },

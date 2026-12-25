@@ -178,6 +178,9 @@ export function mount(sled: Sled, f: Figure): void {
   f.redeemT = 0;
   f.catchT = 0;
   f.shield = -1;
+  delete f.motion;
+  delete f.duck;
+  delete f.pose;
   seatRider(sled, f);
 }
 

@@ -19,7 +19,7 @@ const created = await fetch(`${base}/rooms`, {
   headers: { Origin: origin, 'Content-Type': 'application/json' },
   body: JSON.stringify({ isPublic: false, world: true }),
 });
-const { code } = await created.json();
+const { code, invite } = await created.json();
 check(created.status === 201 && typeof code === 'string', `Welt-Raum erstellt: ${code}`);
 
 async function join(index) {
@@ -43,7 +43,7 @@ async function join(index) {
     ws.addEventListener('open', resolve, { once: true });
     ws.addEventListener('error', reject, { once: true });
   });
-  ws.send(JSON.stringify({ type: 'hello', protocol: 1, token: `last-${index}-${crypto.randomUUID()}`, name: `S${index}`, avatar: '🦊' }));
+  ws.send(JSON.stringify({ type: 'hello', protocol: 1, token: `last-${index}-${crypto.randomUUID()}`, name: `S${index}`, avatar: '🦊', invite }));
   await new Promise((resolve) => {
     const t = setTimeout(resolve, 5000);
     ws.addEventListener('message', function onMsg(e) {
@@ -55,7 +55,7 @@ async function join(index) {
       }
     });
   });
-  if (c.you) ws.send(JSON.stringify({ type: 'world', on: true }));
+  if (c.you) ws.send(JSON.stringify({ type: 'world', on: true, bau: 2 }));
   return c;
 }
 

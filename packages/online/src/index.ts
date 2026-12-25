@@ -2,19 +2,22 @@ export * from './protocol';
 export * from './worldPlausibility';
 export * from './worldItems';
 export * from './worldChest';
+export * from './worldOfen';
 export * from './worldTrade';
 export * from './worldMode';
 export * from './phrases';
+export { createOfficialLearn, OFFICIAL_LEARN_TTL_MS, type OfficialLearnDeps } from './officialLearn';
 export * from './chatBlocks';
 export * from './chatFilter';
 export * from './social';
 export * from './grab';
-export { ROOM_CODE_LENGTH, ROOM_EMOJIS, logCode, parseRoomCode, randomRoomCode } from './codes';
+export { ROOM_CODE_LENGTH, ROOM_EMOJIS, isRoomInvite, logCode, parseRoomCode, randomRoomCode } from './codes';
 export { MAX_NAME_LENGTH, cleanAvatar, cleanName, cleanPersonName, NAME_MAX_DIGIT_RUN } from './names';
 export {
   AWAY_AFTER_DISCONNECT_MS,
   CLOCK_GRACE_MS,
   HOST_HANDOVER_MS,
+  STRANGERS_AWAY_MS,
   MATCH_ARRIVAL_MS,
   MATCH_AWAY_MS,
   MAX_DISPLAYS,
@@ -24,6 +27,7 @@ export {
   MAX_WORLD_MEMBERS,
   ROOM_TTL_MS,
   CORRESPONDENCE_ROOM_TTL_MS,
+  LONELY_TABLE_TTL_MS,
   Room,
   SIGNAL_INTERVAL_MS,
   SIGNAL_MAX_PER_WINDOW,
@@ -44,6 +48,7 @@ export {
   WORLD_STATE_MAX_DELTAS,
   WORLD_FAR_POSE_INTERVAL_MS,
   worldEventAllowed,
+  normalizeWorldEvent,
   worldEventOutdated,
   worldKisteContainer,
   WORLD_KISTE_SLOTS,
@@ -57,11 +62,15 @@ export {
   TAKE_BACK_MS,
   KNOCK_TTL_MS,
   MAX_KNOCKS,
+  MAX_DISPLAY_KNOCKS,
+  WORLD_LEAD_TEXT_MAX,
+  NO_WORLD_LEADER,
   type MatchRoomConfig,
   type MatchRoomReport,
   type RoomDeps,
   type RoomSnapshot,
   type ConnectionFlags,
+  VOICE_PAUSE_MS,
 } from './room';
 export {
   WORLD_CHUNKS_MAX,
@@ -102,11 +111,12 @@ export * from './account';
 export * from './pairing';
 export * from './friends';
 export * from './share';
-export { BRAKE_DAY_MS, BRAKE_GLOBAL_RULES, BRAKE_GLOBAL_SENDER, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeKind, type BrakeRule, type BrakeState } from './brake';
+export { BRAKE_DAY_MS, BRAKE_GLOBAL_FLOOR, BRAKE_GLOBAL_RULES, BRAKE_GLOBAL_SENDER, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeGlobalApplies, brakeHourCount, brakeWait, senderKey, type BrakeKind, type BrakeRule, type BrakeState } from './brake';
 export { LEAD_GRANTABLE, ORG_ROLES, ROLE_CAPABILITIES, canGrantRole, isOrgRole, orgCapabilities, orgRoleOfLegacy, ownFieldsOnly, type LegacyTournamentRole, type OrgRole } from './org-roles';
 export { CAPABILITIES, can, roomCapabilities, tournamentCapabilities, type Capability, type TournamentRole } from './capabilities';
 export * from './classroom';
 export * from './speedrun';
+export * from './own';
 export * from './rank';
 export * from './worldSlots';
 export * from './public-library';
@@ -130,6 +140,7 @@ export * from './mutschelbach';
 export * from './ai-quota';
 export * from './features';
 export * from './redeem';
+export * from './errorReport';
 export * from './sitzung';
 export * from './mailbox';
 export * from './mailboxQuest';

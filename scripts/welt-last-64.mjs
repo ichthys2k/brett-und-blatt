@@ -8,7 +8,7 @@
 //   node scripts/welt-last-64.mjs [--server http://127.0.0.1:8787] [--players 64] [--seconds 30] [--hz 20] [--area 40]
 //
 // `--rennen` bildet stattdessen den Rumpelpfad nach (#1818): alle laufen vom Startgatter (x = -4) mit etwa 6 m/s
-// in +X zum Ziel (x = 230), Stöße nur selten, am Ziel ein Ziel-Ereignis (`finish`) an alle.
+// in +X zum Ziel (x = 355), Stöße nur selten, am Ziel ein Ziel-Ereignis (`finish`) an alle.
 //
 // `--area` ist die Kantenlänge (m) des Spielfelds: 40 = alle nah beieinander (schlimmster Fall), 200 = verteilt.
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -36,7 +36,7 @@ if (res.status !== 201) {
   console.error(`Raum anlegen fehlgeschlagen: ${res.status} ${await res.text()}`);
   process.exit(2);
 }
-const { code } = await res.json();
+const { code, invite } = await res.json();
 console.log(`Welt-Raum ${code}, ${players} Spieler, ${seconds} s, ${hz} Hz, Feld ${area} m`);
 
 const round3 = (n) => Math.round(n * 1000) / 1000;
@@ -71,7 +71,7 @@ class Bot {
       this.ws = ws;
       ws.onerror = () => reject(new Error(`Spieler ${this.i}: Verbindung fehlgeschlagen`));
       ws.onopen = () => {
-        this.send({ type: 'hello', protocol: PROTOCOL, token: `last-${this.i}-0123456789abcdef`, name: `Last ${this.i}`, avatar: '🦊' });
+        this.send({ type: 'hello', protocol: PROTOCOL, token: `last-${this.i}-0123456789abcdef`, name: `Last ${this.i}`, avatar: '🦊', invite });
         this.send({ type: 'world', on: true });
       };
       ws.onmessage = (ev) => {
@@ -149,7 +149,7 @@ class Bot {
     if (this.finished === undefined) {
       this.x += (5 + (this.i % 5)) * dt;
       this.z = Math.sin(this.x / 9 + this.i) * 5;
-      if (this.x >= 230) {
+      if (this.x >= 355) {
         this.finished = true;
         this.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: this.eventSeq++, p: { type: 'finish', by: this.id, ms: Math.round(performance.now() - runStart), round: 0 } }) });
       }

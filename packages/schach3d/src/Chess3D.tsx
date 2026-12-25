@@ -1,4 +1,4 @@
-import { FullscreenIcon, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
+import { ChessFrame, FullscreenIcon, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useGloss, useSquareWood, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -115,7 +115,7 @@ export default function Chess3D(props: Chess3DProps) {
           gl={{ antialias: !software }}
         >
           <Suspense fallback={null}>
-            <Scene {...props} overlayRef={overlayRef} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
+            <Scene key={(props.figureSet ?? figureSetById(props.figureSetId)).id} {...props} overlayRef={overlayRef} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
           </Suspense>
         </Canvas>
         {busy && (
@@ -266,9 +266,28 @@ interface Actor {
   base?: { node: THREE.Object3D; restY: number };
 }
 
+const SHADOW_Y = 0.004;
+
+/** Runder, nach außen verlaufender Schatten. */
+function shadowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  const fade = g.createRadialGradient(64, 64, 20, 64, 64, 63);
+  fade.addColorStop(0, 'rgba(20,8,0,0.9)');
+  fade.addColorStop(1, 'rgba(20,8,0,0)');
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(canvas);
+}
+
 /** Hebt eine Figur an; ein eigener Sockel bleibt dabei am Boden stehen. */
 function liftActor(actor: Actor, y: number) {
   actor.group.position.y = y;
+  const shadow = actor.group.getObjectByName('kontaktschatten');
+  if (shadow) shadow.position.y = SHADOW_Y - y;
   const base = actor.base;
   if (!base) return;
   const parent = base.node.parent;
@@ -320,7 +339,7 @@ const homeAngle = (white: boolean) => (white ? Math.PI : 0);
 
 function Scene(props: SceneProps) {
   const set = props.figureSet ?? figureSetById(props.figureSetId);
-  const urls = PIECE_TYPES.map((type) => (typeof set.model === 'string' ? set.model : set.model[type]));
+  const urls = set.build ? [] : PIECE_TYPES.map((type) => (typeof set.model === 'string' ? set.model : set.model[type]));
   const loaded = useLoader(GLTFLoader, urls) as GLTF[];
   const root = useRef<THREE.Group>(null);
   const actors = useRef(new Map<number, Actor>());
@@ -337,7 +356,7 @@ function Scene(props: SceneProps) {
   latest.current = props;
 
   const stoneMaps = useSurfaceMaps('stein');
-  const kit = useMemo(() => buildKit(Object.fromEntries(PIECE_TYPES.map((type, i) => [type, loaded[i]!])) as Record<PieceType, GLTF>, set, stoneMaps), [loaded, set, stoneMaps]);
+  const kit = useMemo(() => buildKit(modelSource(set, loaded), set, stoneMaps), [loaded, set, stoneMaps]);
 
   // --- Zeitsteuerung: Tweens laufen im Bildtakt; beim Überspringen enden sie sofort.
   const tween = (duration: number, step: (k: number) => void) =>
@@ -383,11 +402,18 @@ function Scene(props: SceneProps) {
     props.onBusy(busy);
   };
 
+  /** Ruhe-Blickrichtung: zum Gegner oder (Sticker-Bande) zum Betrachter, auch bei gedrehtem Brett. */
+  const home = (white: boolean) => (set.facesViewer ? (latest.current.flipped ? Math.PI : 0) : homeAngle(white));
+  useEffect(() => {
+    if (!set.facesViewer || busyRef.current) return;
+    for (const actor of actors.current.values()) actor.group.rotation.y = home(actor.white);
+  }, [props.flipped]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // --- Figuren anlegen und abgleichen
   const addActor = (index: number, type: PieceType, white: boolean) => {
     const actor = kit.makeActor(type, white);
     actor.group.position.copy(squarePos(index));
-    actor.group.rotation.y = homeAngle(white);
+    actor.group.rotation.y = home(white);
     root.current?.add(actor.group);
     actors.current.set(index, actor);
     const idle = play(actor, set.clips.idle);
@@ -446,7 +472,7 @@ function Scene(props: SceneProps) {
       }
       actor.group.position.copy(squarePos(index));
       liftActor(actor, 0);
-      actor.group.rotation.y = homeAngle(actor.white);
+      actor.group.rotation.y = home(actor.white);
       actor.group.scale.setScalar(1);
       play(actor, set.clips.idle);
     }
@@ -556,7 +582,7 @@ function Scene(props: SceneProps) {
     }
     play(mover, set.clips.idle);
     if (rook) play(rook, set.clips.idle);
-    await Promise.all([turnToAngle(mover, homeAngle(mover.white), 0.25), rook ? turnToAngle(rook, homeAngle(rook.white), 0.25) : Promise.resolve()]);
+    await Promise.all([turnToAngle(mover, home(mover.white), 0.25), rook ? turnToAngle(rook, home(rook.white), 0.25) : Promise.resolve()]);
   };
 
   // --- Neue Stellung: Züge als Szene spielen oder springen
@@ -618,10 +644,10 @@ function Scene(props: SceneProps) {
     [],
   );
 
-  // --- Brett (Ahorn, Nussbaum und Stein aus MaterialCraft, #1557)
-  const maple = useSurfaceMaps('ahorn');
-  const walnut = useSurfaceMaps('nussbaum');
-  const frameStone = useSurfaceMaps('stein', 4);
+  // --- Brett: lackierte Felder mit Maserung, Nussbaumrahmen mit Koordinaten (#2498)
+  const maple = useSquareWood(5, '#eadfca');
+  const walnut = useSquareWood(17, '#8c735c');
+  const gloss = useGloss();
   const squares = useMemo(() => [squareGeometries(1, 0.1, 1), squareGeometries(1, 0.1, 1, true)], []);
   useEffect(() => () => squares.flat().forEach((geometry) => geometry.dispose()), [squares]);
   const occupied = useMemo(() => parsePlacement(props.fen), [props.fen]);
@@ -700,10 +726,7 @@ function Scene(props: SceneProps) {
       <Controls />
       {props.overlay && <OverlayAnchor square={props.overlay.square} flipped={props.flipped} target={props.overlayRef} />}
       <group ref={root} rotation-y={props.flipped ? Math.PI : 0}>
-        <mesh position={[0, -0.2, 0]} receiveShadow>
-          <boxGeometry args={[9, 0.3, 9]} />
-          <meshStandardMaterial {...frameStone} color="#66554a" roughness={0.7} />
-        </mesh>
+        <ChessFrame />
         {/* Klassische 3D-Schachuhr hinter dem Brett (Zierde mit laufenden Zeigern und Druckknöpfen, #1460); seitlich liegen die Ablagebretter */}
         <ChessClock3D turn={props.fen.split(' ')[1] === 'b' ? 'b' : 'w'} running={!props.winner} />
         {Array.from({ length: 64 }, (_, index) => {
@@ -717,7 +740,7 @@ function Scene(props: SceneProps) {
           return (
             <group key={index} position={pos}>
               <mesh position={[0, -0.05, 0]} receiveShadow userData={{ square: index }} {...pointer(index)} geometry={squares[light ? 0 : 1]![(index * 5) % SQUARE_VARIANTS]}>
-                <meshStandardMaterial {...(light ? maple : walnut)} color={color} roughness={0.6} />
+                <meshStandardMaterial map={light ? maple : walnut} color={color} roughness={0.34} envMap={gloss} envMapIntensity={0.14} />
               </mesh>
               {piece && (
                 // Grobe Hülle um die Figur; ob der Zeiger sie wirklich trifft, entscheidet ihr Modell (#2218).
@@ -828,9 +851,22 @@ function play(actor: Actor, name: string, once = false): THREE.AnimationAction |
 
 const PIECE_TYPES: PieceType[] = ['k', 'q', 'r', 'b', 'n', 'p'];
 
-function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: ReturnType<typeof useSurfaceMaps>) {
-  const measure = new Map<GLTF, { height: number; bottom: number }>();
-  const sizeOf = (gltf: GLTF) => {
+/** Modell je Figur und Seite: geladen (je Art eines) oder im Code gebaut (je Art und Seite eines). */
+type Model = Pick<GLTF, 'scene' | 'animations'>;
+function modelSource(set: FigureSet, loaded: GLTF[]): (type: PieceType, white: boolean) => Model {
+  if (!set.build) return (type) => loaded[PIECE_TYPES.indexOf(type)]!;
+  const built = new Map<string, Model>();
+  return (type, white) => {
+    const key = `${type}${white}`;
+    let model = built.get(key);
+    if (!model) built.set(key, (model = set.build!(type, white)));
+    return model;
+  };
+}
+
+function buildKit(models: (type: PieceType, white: boolean) => Model, set: FigureSet, stoneMaps: ReturnType<typeof useSurfaceMaps>) {
+  const measure = new Map<Model, { height: number; bottom: number }>();
+  const sizeOf = (gltf: Model) => {
     let size = measure.get(gltf);
     if (!size) {
       gltf.scene.updateMatrixWorld(true);
@@ -866,6 +902,8 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
   };
   const puffMaterial = new THREE.MeshBasicMaterial({ color: '#f4efe6', transparent: true, opacity: 0.85 });
   const ballGeometry = new THREE.SphereGeometry(0.12, 12, 8);
+  const shadowGeometry = new THREE.PlaneGeometry(0.92, 0.92);
+  const shadowMaterial = new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, opacity: 0.6 });
 
   const makeHat = (type: PieceType, white: boolean): THREE.Group => {
     const hat = new THREE.Group();
@@ -913,13 +951,13 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
   };
 
   const makeActor = (type: PieceType, white: boolean): Actor => {
-    const gltf = models[type];
+    const gltf = models(type, white);
     const { height: baseHeight, bottom: baseY } = sizeOf(gltf);
     const model = cloneSkinned(gltf.scene);
     model.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
-      mesh.castShadow = true;
+      mesh.castShadow = mesh.name !== 'kontur';
       mesh.frustumCulled = false;
       // Trefferprüfung (#2218): Die Hülle der Figur prüft `hitFigure`; three merkte sich hier sonst die Maße der ersten Haltung.
       if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) {
@@ -935,6 +973,13 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
     model.position.y = -baseY * scale;
     const group = new THREE.Group();
     group.add(model);
+    // Weicher Schatten dort, wo die Figur steht; er bleibt beim Springen am Boden (`liftActor`).
+    const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+    shadow.name = 'kontaktschatten';
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = SHADOW_Y;
+    shadow.raycast = () => {};
+    group.add(shadow);
 
     // Sockel in der Farbe der Seite – damit beide Seiten auch von oben klar zu trennen sind. Bringt das Modell
     // einen eigenen, gemalten Sockel mit, trägt der die Farbe und die Scheibe entfällt.
@@ -985,7 +1030,7 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
       const point = new THREE.Vector3();
       actor.group.traverse((object) => {
         const mesh = object as THREE.Mesh;
-        const count = mesh.isMesh ? (mesh.geometry.getAttribute('position')?.count ?? 0) : 0;
+        const count = mesh.isMesh && mesh.name !== 'kontaktschatten' ? (mesh.geometry.getAttribute('position')?.count ?? 0) : 0;
         const step = Math.max(1, Math.floor(count / 1500));
         for (let i = 0; i < count; i += step) {
           mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);

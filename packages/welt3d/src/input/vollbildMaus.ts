@@ -37,7 +37,8 @@ function schreibe(key: string, wert: '0' | null): void {
 }
 
 /**
- * Standard beim Start einer 3D-Welt: Vollbild und Maus-Fang, ausgelöst durch die erste Geste (Klick oder Taste).
+ * Standard beim Start einer 3D-Welt: Vollbild auf jedem Gerät (auch Handy und Tablet, Cornelius 24.12.2026), Maus-Fang nur mit
+ * feinem Zeiger. Ausgelöst durch den Klick, der die Ansicht geöffnet hat, sonst durch die erste Geste (Klick, Tipp oder Taste).
  * Aus mit `?vollbild=0` bzw. `?mausfang=0`; wer Vollbild oder Maus über das Weltmenü selbst abschaltet, behält das je Gerät.
  */
 export function vollbildStandard(search: string = typeof location !== 'undefined' ? location.search + location.hash : ''): boolean {
@@ -117,11 +118,15 @@ function vollbildAnfordern(el: WebkitEl): Promise<void> | undefined {
   });
 }
 
-const FENSTER = '[aria-modal="true"]';
-/** Ein sichtbares Fenster (`aria-modal`) liegt über der Welt. */
+/**
+ * Alles, was man mit dem Zeiger bedient und deshalb die Maus braucht: Fenster (`aria-modal`), die Ergebniskarte am Ende einer Runde
+ * oder eines Levels (`data-hud-result`) und eigene Tafeln einer Welt, die sich mit `data-maus-frei` melden.
+ */
+const FENSTER = '[aria-modal="true"], [data-hud-result], [data-maus-frei]';
+/** Ein solches Fenster liegt sichtbar über der Welt. */
 const fensterOffen = (): boolean => [...document.querySelectorAll<HTMLElement>(FENSTER)].some((el) => el.getClientRects().length > 0);
-/** So lange muss die Seite ohne Fenster sein, bevor die Maus zurückkommt (ein Fenster kann das nächste öffnen). */
-const RUECKKEHR_MS = 80;
+/** Takt, in dem Fenster nach Änderungen an der Seite geprüft werden; auch so lange muss sie ohne Fenster sein, bevor die Maus zurückkommt. */
+const PRUEF_MS = 80;
 
 export interface VollbildMaus {
   vollbild: boolean;
@@ -168,20 +173,15 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
   useEffect(() => {
     const unsub = fang.subscribe(() => setTick((t) => t + 1));
     const shell = shellRef.current;
-    // Rückkehr der Maus: nur solange ein Fenster sie hält, wird auf dessen Ende gewartet.
-    let wache: MutationObserver | null = null;
+    // Geht ein Fenster oder eine Ergebniskarte auf, gibt die Welt die Maus frei; ist alles wieder zu, kommt sie zurück.
     let warten: ReturnType<typeof setTimeout> | null = null;
-    const wacheEnde = () => {
-      wache?.disconnect();
-      wache = null;
-      if (warten !== null) clearTimeout(warten);
-      warten = null;
-    };
     const pruefen = () => {
       warten = null;
-      if (!fang.kehrtZurueck) return wacheEnde();
-      if (fensterOffen()) return;
-      wacheEnde();
+      if (fang.zustand === 'gefangen' || fang.zustand === 'angefragt') {
+        if (fensterOffen()) fang.unterbrechen();
+        return;
+      }
+      if (!fang.kehrtZurueck || fensterOffen()) return;
       const a = document.activeElement as HTMLElement | null;
       const tippt = Boolean(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable));
       if (!erlaubtRef.current || tippt || document.hidden || !document.hasFocus()) {
@@ -190,14 +190,14 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
       }
       fang.zurueckholen();
     };
+    const spaeterPruefen = () => {
+      if (warten === null && (fang.zustand === 'gefangen' || fang.zustand === 'angefragt' || fang.kehrtZurueck)) warten = setTimeout(pruefen, PRUEF_MS);
+    };
+    const wache = new MutationObserver(spaeterPruefen);
+    wache.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-modal', 'data-maus-frei'] });
     const onLock = () => {
       fang.lockGeaendert(fensterOffen());
-      if (!fang.kehrtZurueck || wache) return;
-      wache = new MutationObserver(() => {
-        if (warten === null) warten = setTimeout(pruefen, RUECKKEHR_MS);
-      });
-      wache.observe(document.body, { childList: true, subtree: true });
-      warten = setTimeout(pruefen, RUECKKEHR_MS);
+      spaeterPruefen();
     };
     const onError = () => fang.fehlgeschlagen();
     const onFocusIn = (e: Event) => {
@@ -207,22 +207,35 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     const onHidden = () => {
       if (document.hidden) fang.unterbrechen();
     };
-    // Standard (Cornelius 19.12.2026): Die erste Geste in der Welt schaltet Vollbild ein und fängt die Maus.
-    // Nur Geräte mit feinem Zeiger; der erste Klick aufs Spielfeld zählt dann nicht als Abbauen/Setzen.
-    const fein = feinerZeiger();
-    const autoMaus = fein && vollbildMausEnabled() && mausfangStandard();
-    const autoVollbild = fein && vollbildMausEnabled() && vollbildStandard();
+    // Standard (Cornelius 19.12. und 24.12.2026): Die erste Geste in der Welt schaltet Vollbild ein, auf jedem Gerät. Die Maus
+    // wird nur mit feinem Zeiger gefangen; der erste Klick aufs Spielfeld zählt dann nicht als Abbauen/Setzen.
+    const autoMaus = feinerZeiger() && vollbildMausEnabled() && mausfangStandard();
+    const autoVollbild = vollbildMausEnabled() && vollbildStandard();
     if (autoMaus && erlaubtRef.current) fang.bereitStellen();
     // Fang und Vollbild in derselben Geste: erst fangen, dann Vollbild (umgekehrt lehnt Chrome den Fang ab, weil die Geste verbraucht ist).
     const ersteGeste = (): Promise<void> | null => {
       if (startFertig.current) return null;
       startFertig.current = true;
       if (!autoVollbild || !shellRef.current || fsElement()) return null;
+      // Abgelehnt (keine Nutzergeste mehr): die nächste Geste versucht es wieder.
+      const nochmal = () => {
+        startFertig.current = false;
+      };
       try {
-        return Promise.resolve(vollbildAnfordern(seite())).catch(() => undefined);
+        const res = vollbildAnfordern(seite());
+        if (res === undefined) {
+          setRueckfall(true); // ohne Vollbild-API (iPhone): die Welt legt sich über die Seite
+          return null;
+        }
+        return Promise.resolve(res).catch(nochmal);
       } catch {
-        return null; // Browser verweigert: bleibt im Fenster
+        nochmal();
+        return null;
       }
+    };
+    // Finger und Stift zählen dem Browser erst beim Loslassen als Nutzergeste, die Maus schon beim Drücken.
+    const onUp = (e: Event) => {
+      if ((e as PointerEvent).pointerType !== 'mouse') void ersteGeste();
     };
     // Klick aufs Spielfeld nach Verlust fängt neu und zählt nicht als Abbauen/Setzen.
     const onDown = (e: Event) => {
@@ -230,8 +243,8 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
       const zeiger = (e as PointerEvent).pointerType;
       // Wer am Gerät mit Maus und Touchscreen zum Finger wechselt, bekommt die Maus zurück.
       if (zeiger === 'touch') fang.unterbrechen();
-      else if (c && e.target === c && erlaubtRef.current && zeigerDarfFangen(zeiger, feinerZeiger()) && fang.klickAufsFeld()) e.stopPropagation();
-      void ersteGeste();
+      else if (c && e.target === c && erlaubtRef.current && zeigerDarfFangen(zeiger, feinerZeiger()) && !fensterOffen() && fang.klickAufsFeld()) e.stopPropagation();
+      if (!zeiger || zeiger === 'mouse') void ersteGeste();
     };
     // Der angeklickte Knopf behält den Fokus: Leertaste (Springen) würde ihn sonst „drücken“ und die Maus wieder freigeben.
     const onKeyDown = (e: KeyboardEvent) => {
@@ -252,9 +265,13 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     window.addEventListener('blur', onBlur);
     shell?.addEventListener('focusin', onFocusIn);
     shell?.addEventListener('pointerdown', onDown, true);
+    shell?.addEventListener('pointerup', onUp, true);
+    // Der Klick, der die Ansicht geöffnet hat („Spiel starten“, „3D“), gilt meist noch: dann gleich ins Vollbild.
+    if ((navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive) void ersteGeste();
     return () => {
       unsub();
-      wacheEnde();
+      wache.disconnect();
+      if (warten !== null) clearTimeout(warten);
       document.removeEventListener('pointerlockchange', onLock);
       document.removeEventListener('pointerlockerror', onError);
       document.removeEventListener('visibilitychange', onHidden);
@@ -262,6 +279,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
       window.removeEventListener('keydown', onKeyDown, true);
       shell?.removeEventListener('focusin', onFocusIn);
       shell?.removeEventListener('pointerdown', onDown, true);
+      shell?.removeEventListener('pointerup', onUp, true);
       fang.dispose();
     };
   }, [fang, shellRef, canvas]);

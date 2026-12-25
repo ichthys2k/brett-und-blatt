@@ -12,6 +12,8 @@ import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@br
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, ownTestCodesFromEnv, type Feature } from '@brett-und-blatt/online';
 import { AI_PLATFORM_MODEL, AI_RESERVE_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import { WORLD_CHUNK_STORAGE_PREFIX } from '@brett-und-blatt/online';
+import { ownEntry } from '@brett-und-blatt/online';
+import { decodePath, tournamentHelloAttachment, type TournamentAttachment } from './attachments';
 import {
   FLOW_TTL_MS,
   TICKET_TTL_MS,
@@ -52,6 +54,7 @@ import {
   WORLD_SLOTS_PER_PASS,
   classWorldDenied,
   isWorldSlotAction,
+  WORLD_BAU_STAND,
   worldSlotAct,
   type WorldSlotStorage,
   CLASS_TTL_MS,
@@ -109,6 +112,7 @@ import {
   classRoles,
   OpenRoomDirectory,
   SeekingBoard,
+  boardEligible,
   parseBoardMessage,
   type BoardServerMessage,
   type SeekMatch,
@@ -196,12 +200,18 @@ import {
   BRAKE_HOUR_MS,
   BRAKE_RULES,
   brakeCount,
+  brakeGlobalApplies,
+  brakeHourCount,
   brakeWait,
   senderKey,
+  ERROR_BODY_MAX,
+  ERROR_KEEP_DAYS,
+  type ErrorReport,
   type BrakeKind,
   type BrakeState,
 } from '@brett-und-blatt/online';
 import { parseIceProof } from './iceProof';
+import { errorOverview, handleErrorReport, recordError, sweepErrors } from './errors';
 import {
   PACKAGE_TTL_MS,
   authorizePackage,
@@ -253,8 +263,10 @@ import { kompendium } from './kompendium';
 import { ladeKataloge } from './kataloge';
 import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
+import { officialLearnFor } from './lernpakete';
 import { BuildSite } from './baustelle';
 import { isOperator } from './operator';
+import { BUILD_SITE_ID, rewindLogTarget, rewindLook, rewindOrder, rewindPrepare, rewindTarget, rewindTime, runRewind, type Rewindable, type RewindKind, type RewindPoint } from './rewind';
 
 export { BuildSite };
 import { allowLocalPush, makePushSender, pushConfigured } from './push';
@@ -387,6 +399,8 @@ interface Env {
   BUILD_SITE: DurableObjectNamespace<BuildSite>;
   /** Betreiber-Schlüssel (`wrangler secret put OPERATOR_KEY`): löscht per `DELETE /betreiber/…` Turniere und Klassen. Fehlt er, gibt es die Endpunkte nicht. */
   OPERATOR_KEY?: string;
+  /** Eigener Schlüssel nur zum Lesen der Fehlerzähler (`/betreiber/fehler`); darf sonst nichts. */
+  FEHLER_KEY?: string;
   /** Web Push (#242): privater Schlüssel als Secret (`wrangler secret put VAPID_PRIVATE_KEY`), öffentlicher Schlüssel und Absender als Variablen. Fehlt einer, ignoriert der Server Abos. */
   VAPID_PRIVATE_KEY?: string;
   VAPID_PUBLIC_KEY?: string;
@@ -401,6 +415,8 @@ interface Env {
   TURN_KEY_API_TOKEN?: string;
   /** Nur zum Ausprobieren am eigenen Rechner (`wrangler dev --var TAVERN_WITHOUT_TURN:1`): öffentliche Taverne ohne TURN (#916). */
   TAVERN_WITHOUT_TURN?: string;
+  /** Ordner `inhalte/` der Web-App (mit Schrägstrich am Ende): von dort liest der Server mitgelieferten Lernstoff für öffentliche Tische. */
+  INHALTE_URL?: string;
   /** Rückschalter (#1671): "0" schaltet die Bauprüfung in Welt-Räumen ab; sonst gilt sie. */
   WELT_PRUEFUNG?: string;
   /** Rückschalter (#1672): "0" schaltet das Halten und Nachliefern des Weltstands im Raum ab. */
@@ -444,6 +460,7 @@ interface Attachment {
   xr?: boolean;
   voice?: boolean;
   world?: boolean;
+  bau?: boolean;
 }
 
 /** Kopf, mit dem der Worker dem Raum die geprüfte Client-Kennung weiterreicht (nie vom Client übernommen). */
@@ -474,6 +491,12 @@ function partyStub(env: Env, code: string): DurableObjectStub<PartyRoom> {
 function registryStub(env: Env): DurableObjectStub<LobbyRegistry> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.LOBBY_REGISTRY : env.LOBBY_REGISTRY.jurisdiction('eu');
   return namespace.get(namespace.idFromName('global'));
+}
+
+/** Zähler der Fehlermeldungen: ein eigenes Objekt derselben Klasse, damit sie das Verzeichnis der offenen Räume nicht belasten. */
+function errorStub(env: Env): DurableObjectStub<LobbyRegistry> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.LOBBY_REGISTRY : env.LOBBY_REGISTRY.jurisdiction('eu');
+  return namespace.get(namespace.idFromName('fehler'));
 }
 
 function backupStub(env: Env, id: string): DurableObjectStub<BackupVault> {
@@ -747,23 +770,33 @@ async function brakeTake(env: Env, request: Request, kind: CreateBrakeKind, head
   return seconds ? rateLimited(seconds, headers) : null;
 }
 
-type CreateBrakeKind = 'createRoom' | 'create' | 'upload' | 'uploadPackage' | 'ice';
+type CreateBrakeKind = 'createRoom' | 'create' | 'upload' | 'uploadPackage' | 'ice' | 'worldBox' | 'lock' | 'error';
 
-/** Wie `brakeTake`, aber nur die Wartezeit in Sekunden (0: es darf weitergehen), etwa für den Briefkasten. */
+/**
+ * Wie `brakeTake`, aber nur die Wartezeit in Sekunden (0: es darf weitergehen), etwa für den Briefkasten. Ist die Grenze für
+ * alle zusammen erreicht, wartet nur, wer in dieser Stunde schon über dem Sockel liegt (`BRAKE_GLOBAL_FLOOR`).
+ */
 async function brakeTakeSeconds(env: Env, request: Request, kind: CreateBrakeKind): Promise<number> {
   const sender = senderOf(request);
-  const memo = memoWait(kind, sender) || memoWait(kind, BRAKE_GLOBAL_SENDER);
+  const memo = memoWait(kind, sender);
   if (memo) return memo;
-  const own = await attemptStub(env, sender).take(kind, false);
-  if (own) {
-    memoBlock(kind, sender, own);
-    return own;
+  const own = await attemptStub(env, sender).takeCounted(kind);
+  if (own.wait) {
+    memoBlock(kind, sender, own.wait);
+    return own.wait;
   }
   if (BRAKE_GLOBAL_RULES[kind]) {
-    const all = await attemptStub(env, BRAKE_GLOBAL_SENDER).take(kind, true);
-    if (all) {
-      memoBlock(kind, BRAKE_GLOBAL_SENDER, all);
-      console.log(JSON.stringify({ bremse: 'global', art: kind, sekunden: all, am: new Date().toISOString() }));
+    let all = memoWait(kind, BRAKE_GLOBAL_SENDER);
+    if (!all) {
+      all = await attemptStub(env, BRAKE_GLOBAL_SENDER).take(kind, true);
+      if (all) {
+        memoBlock(kind, BRAKE_GLOBAL_SENDER, all);
+        console.log(JSON.stringify({ bremse: 'global', art: kind, sekunden: all, am: new Date().toISOString() }));
+      }
+    }
+    if (all && brakeGlobalApplies(own.hour)) {
+      // Ab jetzt ohne weiteren Aufruf abweisen, bis die Gesamtgrenze wieder frei ist.
+      memoBlock(kind, sender, all);
       return all;
     }
   }
@@ -818,7 +851,23 @@ const WELT_STANDARD_MAX_CHARS = LIMITS.zeichen + LIMITS.altZeichen;
 
 function buildSiteStub(env: Env): DurableObjectStub<BuildSite> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.BUILD_SITE : env.BUILD_SITE.jurisdiction('eu');
-  return namespace.get(namespace.idFromName('mutschelbach'));
+  return namespace.get(namespace.idFromName(BUILD_SITE_ID));
+}
+
+/** Objekt zum Zurückspulen (`rewind.ts`); je Aufruf eine frische Verbindung. */
+function rewindStub(env: Env, kind: RewindKind, target: string): Rewindable {
+  switch (kind) {
+    case 'klasse':
+      return classStub(env, target);
+    case 'org':
+      return orgStub(env, target);
+    case 'sicherung':
+      return backupStub(env, target);
+    case 'welt':
+      return worldVaultStub(env, target);
+    case 'baustelle':
+      return buildSiteStub(env);
+  }
 }
 
 const publicFile = (id: string): string => `bibliothek/${id}.apkg`;
@@ -1028,8 +1077,9 @@ export default {
       let classTable = false;
       let partyName: string | undefined;
       let party: string | undefined;
+      let circle: RoomCircle | undefined;
       try {
-        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: unknown };
+        const body = (await request.json()) as { classCode?: unknown; orgCode?: unknown; isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: unknown };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
@@ -1043,6 +1093,12 @@ export default {
         if (body?.classTable === true && !isPublic) classTable = true;
         // Party-Raum (#1971): nur privat; der Party-Code (Emoji) erscheint am Beamer.
         if (typeof body?.party === 'string' && !isPublic) party = parseRoomCode(body.party) ?? undefined;
+        // Raum für eine Klasse oder einen Verein: Deren Mitglieder kommen ohne Anklopfen herein.
+        if (!isPublic) {
+          const classCode = typeof body?.classCode === 'string' ? parseClassCode(body.classCode) : null;
+          const orgCode = typeof body?.orgCode === 'string' ? parseOrgCode(body.orgCode) : null;
+          if (classCode || orgCode) circle = { ...(classCode ? { class: classCode } : {}), ...(orgCode ? { org: orgCode } : {}) };
+        }
         // Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat und ohne offene Liste; wer hineinkommt, bestimmt der geheime Raumcode in der Klasse.
         // Party-Name (#1971): nur private Räume; gesäubert wird im Raum.
         if (typeof body?.partyName === 'string' && !isPublic) partyName = body.partyName.slice(0, 64);
@@ -1054,12 +1110,18 @@ export default {
       } catch {
         // Leerer Body: Standard beibehalten
       }
+      // Raum einer Party vom Schwarzen Brett: bleibt wie die Party ohne Sprache und ohne eigene Texte.
+      const openGroup = party ? await partyStub(env, party).isSilent().catch(() => false) : false;
       // Ein freier Code ist fast immer der erste; zur Sicherheit ein paar Versuche.
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isReservedRoomCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table, klassendorf, partyName, party, tableAt, classTable)) return json({ code }, 201, cors);
+        const stub = roomStub(env, code);
+        if (await stub.create(code, isPublic, world, hub, voice, table, klassendorf, partyName, party, tableAt, classTable, circle, openGroup)) {
+          const invite = isPublic ? null : await stub.inviteKey();
+          return json({ code, ...(invite ? { invite } : {}) }, 201, invite ? { ...cors, 'Cache-Control': 'no-store' } : cors);
+        }
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -1110,6 +1172,8 @@ export default {
       const klasse = classStub(env, classCode);
       let known = await klasse.stadtCode(token);
       if (known === 'denied') return json({ error: 'notMember', message: 'Du gehörst nicht zu dieser Klasse.' }, 403, noStore);
+      // Was die Klasse zuletzt gemerkt hatte: Nur dagegen wird ein neuer Code eingetragen (der erste gewinnt).
+      let seen = known;
       // Den gemerkten Raum wieder anlegen (er verfällt nach langer Pause) oder, beim ersten Mal und bei einer Kollision, einen neuen Code wählen.
       for (let attempt = 0; attempt < 6; attempt++) {
         let code = known;
@@ -1120,8 +1184,12 @@ export default {
           if (isReservedRoomCode(code)) continue;
         }
         if ((await roomStub(env, code).openKlassenstadt(code, classCode)) === 'ok') {
-          if (code !== known) await klasse.setStadtCode(token, code);
-          return json({ code }, 200, noStore);
+          if (code === known) return json({ code }, 200, noStore);
+          const current = await klasse.setStadtCode(token, code, seen);
+          if (current === null || current === code) return json({ code }, 200, noStore);
+          // Jemand war schneller: Alle gehen in dessen Stadt; der eigene, leere Raum verfällt von selbst.
+          if ((await roomStub(env, current).openKlassenstadt(current, classCode)) === 'ok') return json({ code: current }, 200, noStore);
+          seen = current;
         }
         known = null;
       }
@@ -1207,6 +1275,37 @@ export default {
       // POST mit `codes`: dazu, welche dieser Klassen- und Schulcodes auf der Testliste stehen (nur wer den Code kennt, erfährt es).
       const body = await readJson(request, 4096);
       return json(featuresAnswer(featuresFromEnv(env.FREIGABEN), testCodes(env), body?.codes), 200, { ...cors, 'Cache-Control': 'no-store' });
+    }
+
+    // Technische Fehlermeldungen der App: geprüft, bereinigt und nur gezählt (errors.ts). Der Browser schickt sie als `text/plain`.
+    if (url.pathname === '/fehler' && request.method === 'POST') {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (Number(request.headers.get('Content-Length') ?? 0) > 4 * ERROR_BODY_MAX) return json({ error: 'size' }, 413, noStore);
+      const result = await handleErrorReport(await request.text(), {
+        brake: () => brakeTakeSeconds(env, request, 'error'),
+        record: (id, report) => errorStub(env).noteError(id, JSON.stringify(report)),
+      });
+      if (result.status === 204) return new Response(null, { status: 204, headers: noStore });
+      if (result.status === 429) return rateLimited(result.retryAfter ?? 60, cors);
+      return json({ error: result.status === 413 ? 'size' : 'body' }, result.status, noStore);
+    }
+    // Zähler dazu für den Betreiber: `?stunden=` (1 bis 720, Vorgabe 72).
+    if (url.pathname === '/betreiber/fehler') {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!env.OPERATOR_KEY && !env.FEHLER_KEY) return json({ error: 'aus' }, 404, noStore);
+      if (request.method !== 'GET') return json({ error: 'method' }, 405, noStore);
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      // Lesen dürfen der Betreiber-Schlüssel und der engere `FEHLER_KEY`, der sonst nichts erlaubt.
+      const mayRead = (env.OPERATOR_KEY ? await isOperator(request, env.OPERATOR_KEY) : false) || (env.FEHLER_KEY ? await isOperator(request, env.FEHLER_KEY) : false);
+      if (!mayRead) {
+        await limiter.miss();
+        return json({ error: 'nicht erlaubt' }, 401, noStore);
+      }
+      const hours = Number(url.searchParams.get('stunden') ?? 72);
+      if (!Number.isInteger(hours) || hours < 1 || hours > ERROR_KEEP_DAYS * 24) return json({ error: 'stunden' }, 400, noStore);
+      return new Response(await errorStub(env).errorCounts(hours), { status: 200, headers: { ...noStore, 'Content-Type': 'application/json' } });
     }
 
     // Öffentliche Rangliste der Tafelrunde: Schalter `tafelrunde-rangliste-offen` (Produktion aus). Austreten geht immer.
@@ -1312,7 +1411,7 @@ export default {
         return json({ error: 'body' }, 400, noStore);
       }
       if (operatorDesk[3]) {
-        const code = parseOrgCode(decodeURIComponent(operatorDesk[3]));
+        const code = parseOrgCode(decodePath(operatorDesk[3]));
         if (!code || typeof body.blocked !== 'boolean') return json({ error: 'code' }, 400, noStore);
         const done = await orgStub(env, code).setBlocked(body.blocked);
         console.log(JSON.stringify({ betreiber: 'org-sperre', ziel: logCode(code), gesperrt: body.blocked, am: new Date().toISOString(), ok: done }));
@@ -1354,7 +1453,7 @@ export default {
         return json({ turniere: rooms.filter((room) => room.tournament) }, 200, { ...cors, 'Cache-Control': 'no-store' });
       }
       if (!operator[2]) return json({ error: 'code' }, 400, cors);
-      const target = decodeURIComponent(operator[2]);
+      const target = decodePath(operator[2]);
       let done = false;
       if (operator[1] === 'turnier') {
         if (!TOURNAMENT_CODE_PATTERN.test(target)) return json({ error: 'code' }, 400, cors);
@@ -1375,6 +1474,39 @@ export default {
       // Klassen- und Schulcodes sind zugleich der Zugang: nur gekürzt ins Protokoll (Audit SRV-A-13).
       console.log(JSON.stringify({ betreiber: operator[1], ziel: operator[1] === 'klasse' || operator[1] === 'org' ? logCode(target) : target, am: new Date().toISOString(), geloescht: done }));
       return json({ ok: done }, done ? 200 : 404, { ...cors, 'Cache-Control': 'no-store' });
+    }
+
+    // Zurückspulen eines einzelnen Objekts (docs/betreiber.md, „Wiederherstellen“): Lesezeichen ansehen oder das Objekt zurücksetzen.
+    const rewind = /^\/betreiber\/(zeitpunkt|zuruecksetzen)\/(klasse|org|sicherung|welt|baustelle)\/([^/]+)$/.exec(url.pathname);
+    if (rewind) {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, noStore);
+      const reset = rewind[1] === 'zuruecksetzen';
+      if (request.method !== (reset ? 'POST' : 'GET')) return json({ error: 'method' }, 405, noStore);
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      if (!(await isOperator(request, env.OPERATOR_KEY))) {
+        await limiter.miss();
+        return json({ error: 'nicht erlaubt' }, 401, noStore);
+      }
+      const kind = rewind[2] as RewindKind;
+      const target = rewindTarget(kind, decodePath(rewind[3]!));
+      if (!target) return json({ error: 'code' }, 400, noStore);
+      const stub = () => rewindStub(env, kind, target);
+      if (!reset) {
+        const at = rewindTime(url.searchParams.get('zeit'), Date.now());
+        if (typeof at !== 'number') return json(at, 400, noStore);
+        const seen = await runRewind(stub, { look: at });
+        return json(seen.body, seen.status, noStore);
+      }
+      const body = await readJson(request, 2048);
+      if (!body) return json({ error: 'body' }, 400, noStore);
+      const order = rewindOrder(kind, target, body, Date.now());
+      if ('error' in order) return json(order, 400, noStore);
+      const done = await runRewind(stub, { reset: order });
+      // Spur ohne Schlüssel und ohne ganzen Code; das Lesezeichen davor ist der Rückweg, falls die Antwort verloren geht.
+      console.log(JSON.stringify({ betreiber: 'zuruecksetzen', art: kind, ziel: rewindLogTarget(kind, target), am: new Date().toISOString(), ok: done.body.ok === true, lesezeichen: done.body.lesezeichen, davor: done.body.lesezeichenDavor }));
+      return json(done.body, done.status, noStore);
     }
 
     // Standardstadt von Mutschelbach (#2116): der vom Betreiber im Welt-Editor veröffentlichte Bau (Klartext, ohne Personenbezug), den alle Spieler
@@ -1679,8 +1811,8 @@ export default {
       if (!deleting && !isWorldSlotAction(body.action)) return json({ error: 'action' }, 400, noStore);
       const vault = worldVaultStub(env, id);
       if (body.action === 'worldSave' && !(await vault.exists())) {
-        // Eine neue Welt-Kiste zählt die Bremse fürs Anlegen (wie neue Sicherungen), das Überschreiben nicht.
-        const braked = await brakeTake(env, request, 'upload', noStore);
+        // Eine neue Welt-Kiste zählt eine eigene, knappere Bremse fürs Anlegen, das Überschreiben nicht.
+        const braked = await brakeTake(env, request, 'worldBox', noStore);
         if (braked) return braked;
       }
       const done = await vault.act(JSON.stringify(body));
@@ -1716,7 +1848,7 @@ export default {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const code = parseClassCode(decodeURIComponent(klasse[1]!));
+      const code = parseClassCode(decodePath(klasse[1]!));
       if (!code) return json({ error: 'code' }, 404, noStore);
       let body: Record<string, unknown>;
       try {
@@ -1806,7 +1938,7 @@ export default {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const code = parseOrgCode(decodeURIComponent(org[1]!));
+      const code = parseOrgCode(decodePath(org[1]!));
       if (!code) return json({ error: 'code' }, 404, noStore);
       let body: Record<string, unknown>;
       try {
@@ -1921,7 +2053,7 @@ export default {
     const tool = /^\/werkzeug\/klassen\/([^/]+)(?:\/paket\/([^/]+))?$/.exec(url.pathname);
     if (tool) {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const code = parseClassCode(decodeURIComponent(tool[1]!));
+      const code = parseClassCode(decodePath(tool[1]!));
       if (!code) return json({ error: 'code' }, 404, noStore);
       const secret = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
       const limiter = attemptStub(env, request);
@@ -2113,6 +2245,11 @@ export default {
       } catch {
         return json({ error: 'body' }, 400, noStore);
       }
+      if (action === 'anlegen') {
+        // Neue Schlösser zählen je Absender und für alle zusammen; vorhandene bleiben davon unberührt.
+        const braked = await brakeTake(env, request, 'lock', noStore);
+        if (braked) return braked;
+      }
       const result = (await stub.act(action, body, env.PASS_PEPPER)) as { status: number };
       // Falsche Beweise und Anfragen an nicht vorhandene Schlösser zählen auch je Absender.
       if (result.status === 401 || result.status === 404) await limiter.miss();
@@ -2133,7 +2270,7 @@ export default {
 
     const partyMatch = /^\/parties\/([^/]+)$/.exec(url.pathname);
     if (partyMatch && request.method === 'GET') {
-      const code = parseRoomCode(decodeURIComponent(partyMatch[1]!));
+      const code = parseRoomCode(decodePath(partyMatch[1]!));
       if (!code) return json({ error: 'code' }, 404, cors);
       const access = roomAccess(request, url, env);
       if (request.headers.get('Upgrade') !== 'websocket') {
@@ -2154,7 +2291,7 @@ export default {
 
     const match = /^\/rooms\/([^/]+)$/.exec(url.pathname);
     if (match && request.method === 'GET') {
-      const code = parseRoomCode(decodeURIComponent(match[1]!));
+      const code = parseRoomCode(decodePath(match[1]!));
       if (!code) return json({ error: 'code' }, 404, cors);
       const access = roomAccess(request, url, env);
       // Raumcodes sind kurz (16⁴): Abfrage und Beitritt nur von erlaubten Seiten bzw. benannten Clients, und Codes,
@@ -2190,6 +2327,12 @@ export default {
 /** Hinweis an Fremde; die Web-App erkennt ihn am Wortlaut (`KLASSENSTADT_FREMD` in `apps/web/src/lib/online.ts`). */
 const KLASSENSTADT_FREMD = 'Das ist nicht deine Klassenstadt.';
 
+/** Klasse und/oder Verein, für die ein privater Raum angelegt wurde. */
+interface RoomCircle {
+  class?: string;
+  org?: string;
+}
+
 export class GameRoom extends DurableObject<Env> {
   private room: Room | null = null;
   private sockets = new Map<string, WebSocket>();
@@ -2202,6 +2345,8 @@ export class GameRoom extends DurableObject<Env> {
   private pushSenderCache: PushSender | null = null;
   /** Klassenstadt: Code der Klasse, deren Mitglieder allein hinein dürfen (eigener Speicherschlüssel `klasse`). */
   private klassenCode: string | null = null;
+  /** Kreis, für den der Raum angelegt wurde (eigener Speicherschlüssel `kreis`): Seine Mitglieder klopfen nicht an. */
+  private circle: RoomCircle | null = null;
   /** Verbindungen der Klassenstadt, deren Gerät schon als Mitglied bestätigt ist (nur im Speicher; nach dem Aufwachen zählt `memberId`). */
   private klasseGeprueft = new Set<string>();
 
@@ -2211,6 +2356,7 @@ export class GameRoom extends DurableObject<Env> {
     ladeKataloge();
     ctx.blockConcurrencyWhile(async () => {
       this.klassenCode = (await ctx.storage.get<string>('klasse')) ?? null;
+      this.circle = (await ctx.storage.get<RoomCircle>('kreis')) ?? null;
       const snapshot = await ctx.storage.get<RoomSnapshot>('room');
       if (!snapshot) return;
       this.room = Room.restore(snapshot, this.deps());
@@ -2223,15 +2369,21 @@ export class GameRoom extends DurableObject<Env> {
         if (attachment.memberId) this.room.reattach(attachment.id, attachment.memberId);
         else this.room.connect(attachment.id);
         if (attachment.xr || attachment.voice || attachment.world) {
-          this.room.restoreFlags(attachment.id, { xr: attachment.xr, voice: attachment.voice, world: attachment.world });
+          this.room.restoreFlags(attachment.id, { xr: attachment.xr, voice: attachment.voice, world: attachment.world, bau: attachment.bau });
         }
       }
+      // Älterer Stand ohne Einladungsschlüssel: den neuen gleich festhalten, damit verschickte Links das Schlafen überstehen.
+      if (snapshot.invite === undefined) await ctx.storage.put('room', this.room.snapshot());
     });
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false, partyName?: string, party?: string, tableAt?: TableSeat, classTable = false): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false, partyName?: string, party?: string, tableAt?: TableSeat, classTable = false, circle?: RoomCircle, openGroup = false): Promise<boolean> {
     if (this.room) return false;
+    if (circle) {
+      this.circle = circle;
+      await this.ctx.storage.put('kreis', circle);
+    }
     this.room = new Room(code, this.deps(), isPublic);
     if (world) this.room.makeWorld();
     if (hub) this.room.makeHub(hub);
@@ -2241,8 +2393,14 @@ export class GameRoom extends DurableObject<Env> {
     if (klassendorf) this.room.makeKlassendorf();
     if (partyName !== undefined) this.room.setPartyName(partyName);
     if (party) this.room.setParty(party);
+    if (openGroup) this.room.makeOpenGroup();
     await this.persist();
     return true;
+  }
+
+  /** Einladungsschlüssel des frisch angelegten Raums, nur für die Antwort an die Person, die ihn anlegt. */
+  async inviteKey(): Promise<string | null> {
+    return this.room?.inviteKey ?? null;
   }
 
   /** Öffentliche Taverne (#916): legt sie bei Bedarf an und meldet, wie viele gerade da sind. Ein normaler Raum mit diesem Code gilt als voll. */
@@ -2289,10 +2447,11 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum für eine Gruppe vom Schwarzen Brett an: Spiel gewählt, die Verfasserin wird Raumleitung (#65). */
-  async createSeeking(code: string, gameId: string, hostToken: string | null): Promise<boolean> {
+  async createSeeking(code: string, gameId: string, hostToken: string | null, tokens: string[] = []): Promise<boolean> {
     if (this.room) return false;
     const room = new Room(code, this.deps(), false);
     if (!room.preset(gameId, hostToken)) return false;
+    room.expect(tokens);
     this.room = room;
     await this.persist();
     return true;
@@ -2310,6 +2469,10 @@ export class GameRoom extends DurableObject<Env> {
 
   async exists(): Promise<boolean> {
     return this.room !== null;
+  }
+
+  async isClassTable(): Promise<boolean> {
+    return this.room?.isClassTable() ?? false;
   }
 
   async classTableGame(): Promise<string | null> {
@@ -2346,9 +2509,33 @@ export class GameRoom extends DurableObject<Env> {
     if (typeof message !== 'string') return;
     if (!this.withinBudget(ws)) return;
     if (this.klassenCode && !(await this.klasseDarf(ws, message))) return;
+    if (this.klassenCode && message.includes('"tableRound"') && !(await this.tischrundeDarf(message))) {
+      return this.send(this.idOf(ws), { type: 'error', code: 'notAllowed', message: 'Das ist gerade nicht möglich.' });
+    }
     // Hinweise aufs Gerät (#242) gehören nicht in die Spielleitung: Abos bleiben im Adapter.
     if (message.includes('"push') && (await this.handlePush(this.idOf(ws), message))) return;
+    await this.vouch(this.idOf(ws), message);
     this.room?.receive(this.idOf(ws), message);
+  }
+
+  /**
+   * Anmeldung, die sonst anklopfen müsste: Gehört das Gerät zu der Party, der Klasse oder dem Verein, für die der Raum angelegt
+   * wurde? Maßgeblich ist die Zuordnung des Raums, nicht die Angabe der Person. Antwortet die Gegenstelle nicht, wird angeklopft.
+   */
+  private async vouch(id: string, message: string): Promise<void> {
+    const room = this.room;
+    if (!room || (!this.circle && !room.partyOfRoom)) return;
+    if (!message.includes('"hello"') && !message.includes('"display"')) return;
+    const hello = parseClientMessage(message);
+    if (!hello || (hello.type !== 'hello' && hello.type !== 'display') || !room.wouldKnock(hello)) return;
+    const { token } = hello;
+    const proof = hello.type === 'hello' ? hello.party : undefined;
+    const checks: Promise<boolean>[] = [];
+    if (proof && proof.code === room.partyOfRoom) checks.push(partyStub(this.env, proof.code).hasMember(proof.key));
+    if (token && this.circle?.class) checks.push(classStub(this.env, this.circle.class).isMember(token));
+    if (token && this.circle?.org) checks.push(orgStub(this.env, this.circle.org).isMember(token));
+    const answers = await Promise.all(checks.map((check) => check.catch(() => false)));
+    if (answers.includes(true)) room.admit(id);
   }
 
   /**
@@ -2376,6 +2563,20 @@ export class GameRoom extends DurableObject<Env> {
       ws.close(1008, 'Kein Mitglied');
     }
     return false;
+  }
+
+  /** Klassenstadt: An einem Tisch wird nur ein Raum gemeldet, der als Tischrunde einer Klasse angelegt wurde. */
+  private async tischrundeDarf(message: string): Promise<boolean> {
+    let parsed: { type?: unknown; code?: unknown };
+    try {
+      parsed = JSON.parse(message) as { type?: unknown; code?: unknown };
+    } catch {
+      return true; // unlesbar: Der Raum weist es selbst ab.
+    }
+    if (!parsed || parsed.type !== 'tableRound' || parsed.code === null) return true;
+    const code = typeof parsed.code === 'string' ? parseRoomCode(parsed.code) : null;
+    if (!code) return true;
+    return roomStub(this.env, code).isClassTable().catch(() => false);
   }
 
   /** Klassenstadt: Gerät als Klassenleitung vermerken (im Raum und im Speicher, damit es das Schlafen übersteht). */
@@ -2469,8 +2670,17 @@ export class GameRoom extends DurableObject<Env> {
     const room = this.room;
     if (!room) return;
     // Lange niemand da: Raum samt allen Daten löschen.
-    if (Date.now() >= room.expiresAt() && room.connectionCount === 0) {
+    // Ein Tisch, an den einen Tag lang niemand dazukam, geht auch dann, wenn er noch offen im Browser liegt.
+    if (Date.now() >= room.expiresAt() && (room.connectionCount === 0 || room.abandoned())) {
       const code = room.code;
+      for (const ws of this.sockets.values()) {
+        try {
+          ws.close(1000, 'Tisch entfernt');
+        } catch {
+          // Schon geschlossen.
+        }
+      }
+      this.sockets.clear();
       this.room = null;
       this.klassenCode = null;
       this.klasseGeprueft.clear();
@@ -2522,6 +2732,7 @@ export class GameRoom extends DurableObject<Env> {
       botBudgetMs: BOT_BUDGET_MS,
       botPauseMs: BOT_PAUSE_MS,
       randomSeed,
+      officialLearn: officialLearnFor(this.env.INHALTE_URL),
       send: (id, message) => this.send(id, message),
       close: (id) => {
         try {
@@ -2540,12 +2751,16 @@ export class GameRoom extends DurableObject<Env> {
       worldTrade: featureOn(this.env, 'welten-tausch'),
       // Sprache in Welt-Räumen nur mit Freigabe (#1873); Produktion: aus.
       // In der Klassenstadt gilt der Schalter auch über die Testliste der Klasse.
-      worldVoice: featureOn(this.env, 'weltsprache', this.klassenCode ?? undefined),
+      // Die Klassenstadt hat dafür zusätzlich den engeren Schalter `klassenstadt-sprache` (Freigabe 25.12.2026), der nur dort wirkt.
+      worldVoice:
+        featureOn(this.env, 'weltsprache', this.klassenCode ?? undefined) ||
+        (this.klassenCode !== null && featureOn(this.env, 'klassenstadt-sprache', this.klassenCode)),
       // Freitext im Klassenchat der Klassenstadt (#1874): nur dort, nur mit Freigabe; Produktion: aus.
       chatFreitext: this.klassenCode !== null && featureOn(this.env, 'klassenstadt-freitext', this.klassenCode),
       // Freigabe-Optionen der Spiele (`GameModule.featureOptions`, z. B. getippte Antworten an der Wand in „Der große Preis“).
       featureOn: (feature) => featureOn(this.env, feature, this.klassenCode ?? undefined),
       worldChunksApart: true,
+      worldBauMin: WORLD_BAU_STAND,
       // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {
         const ws = this.sockets.get(id);
@@ -2556,6 +2771,7 @@ export class GameRoom extends DurableObject<Env> {
           xr: flags.xr || undefined,
           voice: flags.voice || undefined,
           world: flags.world || undefined,
+          bau: flags.bau || undefined,
         } satisfies Attachment);
       },
       notifyTurn: (tokens) => {
@@ -2690,14 +2906,17 @@ async function boardOwnerId(token: string): Promise<string> {
   return `b${Array.from(new Uint8Array(digest).slice(0, 6), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Das Brett kennt nur Spiele, die der Server online anbietet und die mindestens zwei spielen können. */
+/**
+ * Das Brett kennt nur Spiele, die der Server online anbietet, die mindestens zwei spielen können und die ohne privaten Tisch gehen
+ * (`boardEligible`): Eine Gruppe vom Brett spielt unter Fremden.
+ */
 function boardDeps(room: (code: string) => { gameId: string } | undefined, keepAway: (owner: string) => boolean) {
   const asGame = (m: (typeof onlineGames)[number]) => ({ id: m.info.id, min: m.info.players.min, max: m.info.players.max });
   // Die Fassungen „Mit Fragen“ sind spielbar, stehen aber nicht eigens in der Auswahl des Bretts.
-  const playable = () => onlineGames.filter((m) => m.info.players.max >= 2 && !m.info.learn?.derived).map(asGame);
+  const playable = () => onlineGames.filter((m) => boardEligible(m.info) && !m.info.learn?.derived).map(asGame);
   return {
     now: () => Date.now(),
-    game: (id: string) => onlineGames.filter((m) => m.info.players.max >= 2 && m.info.id === id).map(asGame)[0],
+    game: (id: string) => onlineGames.filter((m) => boardEligible(m.info) && m.info.id === id).map(asGame)[0],
     games: playable,
     room,
     random: () => Math.random(),
@@ -2726,17 +2945,24 @@ export class PartyRoom extends DurableObject<Env> {
       const snapshot = await ctx.storage.get<PartySnapshot>('party');
       if (!snapshot) return;
       this.party = Party.restore(snapshot, this.deps());
+      // Schnappschuss ohne das Feld `silent`: Hängt die Party gerade am Schwarzen Brett, bleibt sie ab jetzt still.
+      // Antwortet das Brett nicht, gilt der Schutz.
+      const silence = snapshot.silent === undefined && (await registryStub(env).hasPartyNote(snapshot.code).catch(() => true));
       for (const ws of ctx.getWebSockets()) {
         const attachment = ws.deserializeAttachment() as { id: string; memberId: string | null; voice?: boolean };
         this.party.reattach(attachment.id, attachment.memberId);
         if (attachment.memberId && attachment.voice) this.party.restoreVoice(attachment.memberId, true);
       }
+      if (silence) this.party.silence();
+      if (snapshot.silent === undefined) await ctx.storage.put('party', this.party.snapshot());
     });
   }
 
-  async create(code: string): Promise<boolean> {
+  /** `silent`: für eine Gruppe vom Schwarzen Brett, dauerhaft ohne Sprache. */
+  async create(code: string, silent = false): Promise<boolean> {
     if (this.party) return false;
     this.party = new Party(code, this.deps());
+    if (silent) this.party.silence();
     // Eine Party, der niemand beitritt, räumt der Wecker bald weg.
     await this.ctx.storage.put('party', this.party.snapshot());
     await this.ctx.storage.setAlarm(Date.now() + PARTY_IDLE_MS);
@@ -2747,16 +2973,21 @@ export class PartyRoom extends DurableObject<Env> {
     return this.party !== null;
   }
 
+  /** Ist die Party dauerhaft ohne Sprache (Gruppe vom Schwarzen Brett)? Ihr Raum bleibt dann ebenfalls still. */
+  async isSilent(): Promise<boolean> {
+    return this.party?.isSilent ?? false;
+  }
+
   /** Gehört der Gerätschlüssel zu einem Mitglied der Party? Grundlage für die TURN-Ausgabe (Audit SRV-B-09). */
   async hasMember(key: string): Promise<boolean> {
     return this.party?.hasMemberKey(key) ?? false;
   }
 
-  /** Das Schwarze Brett schreibt die Party aus: Ruhemodus an, Plätze zählen (`null`: gibt es nicht oder voll). */
-  async advertise(): Promise<{ free: number } | null> {
-    const result = this.party?.advertise() ?? null;
+  /** Das Schwarze Brett schreibt die Party aus: dauerhaft still, Plätze zählen (`null`: gibt es nicht, voll oder `key` gehört nicht der Leitung). */
+  async advertise(key: string): Promise<{ free: number } | null> {
+    const result = this.party?.advertise(key) ?? null;
     if (result) await this.save();
-    return result ? { free: result.free } : null;
+    return result;
   }
 
   override async fetch(): Promise<Response> {
@@ -2962,9 +3193,12 @@ export class LobbyRegistry extends DurableObject<Env> {
         result = this.board.postRoom(owner, msg, attachment.source);
         break;
       case 'postParty': {
+        const { key, ...note } = msg;
         const partyCode = parseRoomCode(msg.code);
-        const open = partyCode ? await partyStub(this.env, partyCode).advertise() : null;
-        result = partyCode && open ? this.board.postParty(owner, { ...msg, party: partyCode }, attachment.source) : { ok: false, error: 'party' as const, matches: [] };
+        // Erst den Zettel prüfen: Still wird die Party nur, wenn er auch aufgehängt werden kann.
+        const refused = this.board.partyNoteError(owner, note);
+        const open = !refused && partyCode && key ? await partyStub(this.env, partyCode).advertise(key) : null;
+        result = refused || (partyCode && open) ? this.board.postParty(owner, { ...note, party: partyCode ?? '' }, attachment.source) : { ok: false, error: 'party' as const, matches: [] };
         break;
       }
       case 'withdraw':
@@ -3075,12 +3309,34 @@ export class LobbyRegistry extends DurableObject<Env> {
     const matches = this.board.tick();
     await this.boardChanged(matches, before);
     await this.scheduleExpiry();
+    // Nur das Objekt mit den Fehlerzählern hat hier etwas: Altes löschen und morgen wieder nachsehen.
+    if (await sweepErrors(this.ctx.storage, Date.now())) await this.wakeForErrors();
+  }
+
+  /** Zählt eine geprüfte Fehlermeldung der App (Objekt `fehler`). */
+  async noteError(id: string, report: string): Promise<void> {
+    await recordError(this.ctx.storage, id, JSON.parse(report) as ErrorReport, Date.now(), (line) => console.log(line));
+    await this.wakeForErrors();
+  }
+
+  /** Fehlerzähler der letzten Stunden als JSON (Objekt `fehler`). */
+  async errorCounts(hours: number): Promise<string> {
+    return JSON.stringify(await errorOverview(this.ctx.storage, hours, Date.now()));
+  }
+
+  private async wakeForErrors(): Promise<void> {
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
   }
 
   /** Zahl der Zettel – für den Hinweis am Brett im Hauptmenü. */
   async boardCount(): Promise<number> {
     // Nur zählen: `tick()` vollzieht Treffer, und die gehen hier verloren (SRV-C-1). Das erledigt der Wecker.
     return this.board.liveCount();
+  }
+
+  /** Hängt gerade ein Zettel „Party sucht Mitglieder“ für diese Party? */
+  async hasPartyNote(party: string): Promise<boolean> {
+    return this.board.hasPartyNote(party);
   }
 
   /** Das Brett hat sich geändert: Treffer zu Räumen machen, speichern, Wecker stellen und allen die neue Sicht schicken. */
@@ -3111,10 +3367,11 @@ export class LobbyRegistry extends DurableObject<Env> {
   private async openMatchedRoom(match: SeekMatch): Promise<string | null> {
     const sockets = this.ctx.getWebSockets().filter((ws) => boardAttachment(ws)?.owner && match.owners.includes(boardAttachment(ws)!.owner!));
     const hostToken = sockets.map((ws) => boardAttachment(ws)!).find((a) => a.owner === match.host)?.token ?? null;
+    const tokens = sockets.flatMap((ws) => boardAttachment(ws)!.token ?? []);
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = randomRoomCode(randomInt);
       if (isReservedRoomCode(code)) continue;
-      if (await roomStub(this.env, code).createSeeking(code, match.gameId, hostToken)) {
+      if (await roomStub(this.env, code).createSeeking(code, match.gameId, hostToken, tokens)) {
         const party = await this.openMatchedParty(match.owners.length);
         for (const ws of sockets) this.sendTo(ws, JSON.stringify({ type: 'matched', code, gameId: match.gameId, ...(party ? { party } : {}) } satisfies BoardServerMessage));
         return code;
@@ -3126,7 +3383,7 @@ export class LobbyRegistry extends DurableObject<Env> {
 
   /**
    * „Zusammenbleiben?“: Für eine Gruppe vom Brett legt der Server zugleich eine leere Party an. Der Code geht nur an
-   * die Gruppe; wer nicht beitritt, hat keine Party, die Sprache bleibt aus (der Party-Raum startet stumm).
+   * die Gruppe; wer nicht beitritt, hat keine Party. Die Party bleibt dauerhaft ohne Sprache.
    */
   private async openMatchedParty(size: number): Promise<string | null> {
     if (size < 2 || size > PARTY_MAX_MEMBERS) return null;
@@ -3134,7 +3391,7 @@ export class LobbyRegistry extends DurableObject<Env> {
       const code = randomRoomCode(randomInt);
       if (isReservedRoomCode(code)) continue;
       try {
-        if (await partyStub(this.env, code).create(code)) return code;
+        if (await partyStub(this.env, code).create(code, true)) return code;
       } catch {
         return null;
       }
@@ -3206,6 +3463,26 @@ export class BackupVault extends DurableObject<Env> {
       return;
     }
     await this.ctx.storage.setAlarm(stored.at + BACKUP_TTL_MS);
+  }
+
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const stored = await this.ctx.storage.get<StoredBackup>('backup');
+    if (stored) await this.ctx.storage.setAlarm(stored.at + BACKUP_TTL_MS);
+    return stored !== undefined;
   }
 
   private async touch(stored: StoredBackup): Promise<void> {
@@ -3406,10 +3683,30 @@ export class WorldVault extends DurableObject<Env> {
       await this.ctx.storage.deleteAll();
       return { status: 200, body: JSON.stringify({ deleted: 'all' }) };
     }
-    const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_PASS, Date.now());
+    const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_PASS, Date.now(), WORLD_BAU_STAND);
     if (await this.exists()) await this.ctx.storage.setAlarm(Date.now() + WORLD_BOX_TTL_MS);
     else await this.ctx.storage.deleteAll();
     return { status: done.status, body: JSON.stringify(done.value) };
+  }
+
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const found = await this.exists();
+    if (found) await this.ctx.storage.setAlarm(Date.now() + WORLD_BOX_TTL_MS);
+    return found;
   }
 
   override async alarm(): Promise<void> {
@@ -3418,7 +3715,24 @@ export class WorldVault extends DurableObject<Env> {
 }
 
 export class ClassRoom extends DurableObject<Env> {
-  async create(code: string, json: string): Promise<string> {
+  private queue: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Eins nach dem anderen: Jede Änderung lädt den Stand, wartet unter Umständen auf andere Objekte (Schule, Spielraum) und
+   * speichert ihn ganz zurück. Liefen zwei davon verschränkt, überschriebe die zweite, was die erste gespeichert hat.
+   * Reine Abfragen (`roleOf`, `isMember`, `rolesOf` …) stehen nicht in der Reihe.
+   */
+  private inTurn<T>(run: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(run);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  create(code: string, json: string): Promise<string> {
+    return this.inTurn(() => this.createNow(code, json));
+  }
+
+  private async createNow(code: string, json: string): Promise<string> {
     if (await this.ctx.storage.get('class')) return 'taken';
     const body = JSON.parse(json) as Record<string, unknown>;
     const state = createClass(code, body.className, { token: body.token, name: body.name, avatar: body.avatar, crest: body.crest, frame: body.frame }, Date.now());
@@ -3443,24 +3757,32 @@ export class ClassRoom extends DurableObject<Env> {
   }
 
   /** Antrag bei einer Schule vermerken (#741). */
-  async noteSchool(code: string, name: string): Promise<void> {
-    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
-    if (!state) return;
-    noteSchoolRequest(state, { code, name }, Date.now());
-    await this.save(state);
+  noteSchool(code: string, name: string): Promise<void> {
+    return this.inTurn(async () => {
+      const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+      if (!state) return;
+      noteSchoolRequest(state, { code, name }, Date.now());
+      await this.save(state);
+    });
   }
 
   /** Entscheidung der Schule übernehmen (#741): zugeordnet, abgelehnt oder gelöst. `false`: Die Klasse gibt es nicht mehr. */
-  async setSchool(orgCode: string, school: { code: string; name: string } | null): Promise<boolean> {
-    const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
-    if (!state || isClassExpired(state, Date.now())) return false;
-    const applied = applySchool(state, orgCode, school);
-    if (applied) await this.save(state);
-    return applied;
+  setSchool(orgCode: string, school: { code: string; name: string } | null): Promise<boolean> {
+    return this.inTurn(async () => {
+      const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
+      if (!state || isClassExpired(state, Date.now())) return false;
+      const applied = applySchool(state, orgCode, school);
+      if (applied) await this.save(state);
+      return applied;
+    });
   }
 
   /** Nimmt eine Aktion als JSON-Text; Antwort ebenfalls als Text (RPC kennt `unknown` nicht). */
-  async act(json: string): Promise<{ status: number; body: string }> {
+  act(json: string): Promise<{ status: number; body: string }> {
+    return this.inTurn(() => this.actNow(json));
+  }
+
+  private async actNow(json: string): Promise<{ status: number; body: string }> {
     const reply = (status: number, value: Record<string, unknown>) => ({ status, body: JSON.stringify(value) });
     const body = JSON.parse(json) as Record<string, unknown>;
     const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
@@ -3506,7 +3828,7 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       case 'join':
         outcome = joinClass(state, { token, name: body.name, avatar: body.avatar, crest: body.crest, frame: body.frame }, now);
-        if (companions && 'ok' in outcome && state.members[token as string]) markSeen(state, token, body.pet, now);
+        if (companions && 'ok' in outcome && ownEntry(state.members, token)) markSeen(state, token, body.pet, now);
         break;
       case 'seen':
         outcome = markSeen(state, token, body.pet, now);
@@ -3694,14 +4016,14 @@ export class ClassRoom extends DurableObject<Env> {
       // Rangliste der Tafelrunde (Schalter `tafelrunde-rangliste`): Das Gerät nennt nur den Raum, das Ergebnis kommt von dort.
       case 'rankReport':
       case 'rankBoard': {
-        const member = typeof token === 'string' ? state.members[token] : undefined;
+        const member = ownEntry(state.members, token);
         if (!member) return reply(403, { error: 'Du bist nicht in dieser Klasse.' });
         if (state.leaderboard !== true) return reply(403, { error: 'Die Leitung hat Ranglisten nicht eingeschaltet.' });
         const board = (await this.ctx.storage.get<RankBoardState>('rank')) ?? emptyRankBoard();
         if (body.action === 'rankReport') {
           const roomCode = typeof body.roomCode === 'string' ? parseRoomCode(body.roomCode) : null;
           const json = roomCode ? await roomStub(this.env, roomCode).rankReport(token as string) : null;
-          if (json && recordClassRank(board, JSON.parse(json) as RankReport, (t) => Boolean(state.members[t]), now)) await this.ctx.storage.put('rank', board);
+          if (json && recordClassRank(board, JSON.parse(json) as RankReport, (t) => Boolean(ownEntry(state.members, t)), now)) await this.ctx.storage.put('rank', board);
         }
         const rows = Object.entries(state.members).map(([own, m]) => ({ id: m.id, name: m.name, avatar: m.avatar, mine: own === token, stats: board.entries[own]?.stats ?? emptyRank() }));
         return reply(200, { board: sortRanking(rows.filter((row) => row.stats.games > 0)) });
@@ -3714,13 +4036,13 @@ export class ClassRoom extends DurableObject<Env> {
       case 'worldDelete': {
         const denied = classWorldDenied(state, token, body.action);
         if (denied) return reply(denied.status, { error: denied.error });
-        const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_CLASS, now);
+        const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_CLASS, now, WORLD_BAU_STAND);
         return reply(done.status, done.value);
       }
       case 'dueCards': {
         if (!mayDissolve(state, token)) return reply(403, { error: 'Das darf nur die Leitung.' });
         const stored = await this.ctx.storage.list<{ at: number; cards: string[] }>({ prefix: 'due:' });
-        const live = [...stored].filter(([key]) => state.members[key.slice('due:'.length)]).map(([, value]) => value);
+        const live = [...stored].filter(([key]) => ownEntry(state.members, key.slice('due:'.length))).map(([, value]) => value);
         return reply(200, state.dueCards ? { ...aggregateDue(live, now), on: true } : { on: false, reporters: 0, cards: [] });
       }
       case 'getProgress': {
@@ -3728,7 +4050,7 @@ export class ClassRoom extends DurableObject<Env> {
         if (!mayDissolve(state, token)) return reply(403, { error: 'Das darf nur die Leitung.' });
         const stored = await this.ctx.storage.list<{ at: number; blob: string }>({ prefix: 'progress:' });
         const list = [...stored].flatMap(([key, value]) => {
-          const member = state.members[key.slice('progress:'.length)];
+          const member = ownEntry(state.members, key.slice('progress:'.length));
           return member && state.learning ? [{ id: member.id, at: value.at, blob: value.blob }] : [];
         });
         return reply(200, { progress: list });
@@ -3781,7 +4103,11 @@ export class ClassRoom extends DurableObject<Env> {
    * Ein Werkzeug-Zugang (#1145), ausgewiesen durch den Prüfwert seines Geheimnisses: `view`, `addPack`, `packWindow`.
    * 403: Zugang unbekannt oder widerrufen.
    */
-  async tool(hash: string, json: string): Promise<{ status: number; body: string }> {
+  tool(hash: string, json: string): Promise<{ status: number; body: string }> {
+    return this.inTurn(() => this.toolNow(hash, json));
+  }
+
+  private async toolNow(hash: string, json: string): Promise<{ status: number; body: string }> {
     const reply = (status: number, value: Record<string, unknown>) => ({ status, body: JSON.stringify(value) });
     const state = (await this.ctx.storage.get<ClassState>('class')) ?? null;
     const now = Date.now();
@@ -3809,14 +4135,14 @@ export class ClassRoom extends DurableObject<Env> {
   /** Klassenstadt: Rolle von `token` in dieser Klasse (`'lead'`, `'member'`) oder `null`, wenn es kein Mitglied ist. */
   async roleOf(token: string): Promise<'lead' | 'member' | null> {
     const state = await this.ctx.storage.get<ClassState>('class');
-    const member = state && !isClassExpired(state, Date.now()) ? state.members[token] : undefined;
+    const member = state && !isClassExpired(state, Date.now()) ? ownEntry(state.members, token) : undefined;
     return member ? (member.lead ? 'lead' : 'member') : null;
   }
 
   /** Klassenstadt: Ist `token` Mitglied dieser Klasse? */
   async isMember(token: string): Promise<boolean> {
     const state = await this.ctx.storage.get<ClassState>('class');
-    return Boolean(state && !isClassExpired(state, Date.now()) && state.members[token]);
+    return Boolean(state && !isClassExpired(state, Date.now()) && ownEntry(state.members, token));
   }
 
   /** Klassenstadt: gemerkter Raumcode der Stadt (oder `null`, noch keiner); `'denied'`, wenn `token` kein Mitglied ist. */
@@ -3825,11 +4151,20 @@ export class ClassRoom extends DurableObject<Env> {
     return (await this.ctx.storage.get<string>('stadt')) ?? null;
   }
 
-  /** Klassenstadt: Raumcode merken, nur auf Wunsch eines Mitglieds. Der erste gewinnt, damit zwei Kinder nie zwei Städte anlegen. */
-  async setStadtCode(token: string, code: string): Promise<void> {
-    if (!(await this.isMember(token))) return;
-    if (parseRoomCode(code) === null) return;
-    await this.ctx.storage.put('stadt', code);
+  /**
+   * Klassenstadt: Raumcode merken, nur auf Wunsch eines Mitglieds. Der erste gewinnt, damit zwei Kinder nie zwei Städte anlegen:
+   * Eingetragen wird nur, wenn noch gilt, was der Aufrufer gesehen hat (`seen`, `null` = noch keiner). Antwort: der Code, der
+   * danach gilt, oder `null`, wenn nichts eingetragen werden durfte.
+   */
+  async setStadtCode(token: string, code: string, seen: string | null = null): Promise<string | null> {
+    if (!(await this.isMember(token))) return null;
+    if (parseRoomCode(code) === null) return null;
+    return this.inTurn(async () => {
+      const current = (await this.ctx.storage.get<string>('stadt')) ?? null;
+      if (current !== seen) return current;
+      await this.ctx.storage.put('stadt', code);
+      return code;
+    });
   }
 
   /** Rollen eines Geräts in dieser Klasse im Rollenmodell der Organisationen (#232); 'null', wenn es die Klasse nicht gibt. */
@@ -3858,14 +4193,36 @@ export class ClassRoom extends DurableObject<Env> {
     return true;
   }
 
-  override async alarm(): Promise<void> {
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
     const state = await this.ctx.storage.get<ClassState>('class');
-    if (!state || isClassExpired(state, Date.now())) {
-      await this.ctx.storage.deleteAll();
-      return;
-    }
-    await sweepClassSheets(state, this.ctx.storage, Date.now());
-    await this.save(state);
+    if (state) await this.ctx.storage.setAlarm(Math.min(state.lastActive + CLASS_TTL_MS, nextSheetExpiry(state) ?? Infinity));
+    return state !== undefined;
+  }
+
+  override alarm(): Promise<void> {
+    return this.inTurn(async () => {
+      const state = await this.ctx.storage.get<ClassState>('class');
+      if (!state || isClassExpired(state, Date.now())) {
+        await this.ctx.storage.deleteAll();
+        return;
+      }
+      await sweepClassSheets(state, this.ctx.storage, Date.now());
+      await this.save(state);
+    });
   }
 
   private async save(state: ClassState): Promise<void> {
@@ -4055,6 +4412,12 @@ export class OrgRoom extends DurableObject<Env> {
     if (state && dropClass(state, classCode)) await this.save(state);
   }
 
+  /** Ist `token` Mitglied dieser (nicht gesperrten) Organisation? */
+  async isMember(token: string): Promise<boolean> {
+    const state = await this.ctx.storage.get<OrgState>('org');
+    return Boolean(state && !isOrgExpired(state, Date.now()) && state.status === 'active' && ownEntry(state.members, token));
+  }
+
   /** Rollen eines Geräts in dieser Organisation (für Turniere, #230); leer in gesperrten, unbekannten und für Fremde. */
   async rolesOf(token: string): Promise<string> {
     const state = await this.ctx.storage.get<OrgState>('org');
@@ -4088,6 +4451,26 @@ export class OrgRoom extends DurableObject<Env> {
     if (!(await this.ctx.storage.get('org'))) return false;
     await this.ctx.storage.deleteAll();
     return true;
+  }
+
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const state = await this.ctx.storage.get<OrgState>('org');
+    if (state) await this.ctx.storage.setAlarm(state.lastActive + ORG_TTL_MS);
+    return state !== undefined;
   }
 
   override async alarm(): Promise<void> {
@@ -4584,18 +4967,19 @@ export class AttemptLimiter extends DurableObject<Env> {
     return 0;
   }
 
+  /** Wie `take` für den einzelnen Absender, dazu sein Stand in der laufenden Stunde (nach dem Zählen). */
+  async takeCounted(kind: BrakeKind): Promise<{ wait: number; hour: number }> {
+    const now = Date.now();
+    const state = await this.state(kind);
+    const wait = brakeWait(state, BRAKE_RULES[kind], now);
+    if (wait) return { wait, hour: brakeHourCount(state, now) };
+    await this.count(kind, state);
+    return { wait: 0, hour: brakeHourCount(state, now) + 1 };
+  }
+
   override async alarm(): Promise<void> {
     await this.ctx.storage.deleteAll();
   }
-}
-
-/** Was an einer Verbindung der Turnierseite hängt und das Schlafen übersteht. */
-interface TournamentAttachment {
-  token: string | null;
-  name?: string;
-  avatar?: string;
-  /** Absender für die Bremse bei Einmalcodes (SRV-C-6); fehlt bei älteren Verbindungen. */
-  sender?: string;
 }
 
 /** Nachrichten mit Einmalcodes: Fehlversuche zählen je Absender (SRV-C-6). */
@@ -4834,7 +5218,7 @@ export class TournamentRoom extends DurableObject<Env> {
     if (!message) return this.sendTo(ws, { type: 'error', message: 'Unbekannte Nachricht.' });
     if (message.type === 'hello') {
       await this.loadOrgRoles([message.token]);
-      ws.serializeAttachment({ token: message.token, name: message.name, avatar: message.avatar } satisfies TournamentAttachment);
+      ws.serializeAttachment(tournamentHelloAttachment(ws.deserializeAttachment(), message));
       await this.sendPushState(ws, message.token);
       if (t.greet(message.token, message.name, message.avatar)) return this.changed();
       return this.sendView(ws);
@@ -4857,11 +5241,9 @@ export class TournamentRoom extends DurableObject<Env> {
     const result = applyTournamentMessage(t, { token, name: name ?? '', avatar: avatar ?? '' }, message);
     if (result.kind === 'delete') return this.deleteTournament(t);
     if (result.kind === 'error') {
-      if (withCode) {
-        await attemptStub(this.env, sender).miss('code');
-        // Der Zähler der Übergabe steht im Turnierstand; ohne Speichern begänne er nach dem Schlafen von vorn.
-        if (message.type === 'takeLeader') await this.ctx.storage.put('tournament', t.snapshot());
-      }
+      if (withCode) await attemptStub(this.env, sender).miss('code');
+      // Der Zähler der Übergabe steht im Turnierstand; ohne Speichern begänne er nach dem Schlafen von vorn.
+      if (message.type === 'takeLeader') await this.ctx.storage.put('tournament', t.snapshot());
       return this.sendTo(ws, { type: 'error', message: result.message });
     }
     if (result.claim) this.sendTo(ws, { type: 'claimCode', player: result.claim.player, code: result.claim.code });
@@ -5029,7 +5411,7 @@ export class TournamentRoom extends DurableObject<Env> {
       if (this.creatingRooms.has(request.match)) continue;
       this.creatingRooms.add(request.match);
       try {
-        const code = await this.createMatchRoom({ tournament: t.snapshot().code, match: request.match, gameId: request.gameId, time: request.time, options: request.options, tokens: request.tokens, label: request.label, ...(request.bestOf ? { bestOf: request.bestOf } : {}), ...(request.teams ? { teams: request.teams } : {}) });
+        const code = await this.createMatchRoom({ tournament: t.snapshot().code, match: request.match, gameId: request.gameId, time: request.time, options: request.options, tokens: request.tokens, label: request.label, ...(request.privateTournament ? { privateTournament: true as const } : {}), ...(request.bestOf ? { bestOf: request.bestOf } : {}), ...(request.teams ? { teams: request.teams } : {}) });
         if (code) {
           t.roomCreated(request.match, code);
           dirty = true;

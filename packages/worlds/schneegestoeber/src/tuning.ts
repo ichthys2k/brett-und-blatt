@@ -84,12 +84,12 @@ export interface StormStep {
   cold: number;
 }
 export const STORM_STEPS: readonly StormStep[] = [
-  { wait: 120, shrink: 90, diameter: 0.6, cold: 24 },
-  { wait: 80, shrink: 70, diameter: 0.35, cold: 18 },
-  { wait: 70, shrink: 60, diameter: 0.175, cold: 13 },
-  { wait: 60, shrink: 50, diameter: 0.075, cold: 9 },
-  { wait: 45, shrink: 45, diameter: 0.025, cold: 7 },
-  { wait: 30, shrink: 40, diameter: 0, cold: 5 },
+  { wait: 155, shrink: 55, diameter: 0.6, cold: 24 },
+  { wait: 110, shrink: 40, diameter: 0.35, cold: 18 },
+  { wait: 95, shrink: 35, diameter: 0.175, cold: 13 },
+  { wait: 80, shrink: 30, diameter: 0.075, cold: 9 },
+  { wait: 65, shrink: 25, diameter: 0.025, cold: 7 },
+  { wait: 45, shrink: 25, diameter: 0, cold: 5 },
 ];
 /** Radius vor dem ersten Zuziehen (Anteil der Kantenlänge, deckt die Ecken ab). */
 export const STORM_START_SHARE = 0.75;
@@ -97,7 +97,23 @@ export const STORM_START_SHARE = 0.75;
 export const STORM_SNOWED_FACTOR = 2;
 
 /* ---- Figur ---- */
-export const WALK_SPEED = 5;
+export const WALK_SPEED = 5.5;
+export const SPRINT_SPEED = 9.5;
+export const DUCK_SPEED = 2;
+/** Bauchrutschen (Ducken beim Rennen): ab diesem Tempo, Reibung und Hangabtrieb (m/s², je Steigung 1), bis das Tempo unter das Ende fällt. */
+export const BELLY_MIN_SPEED = 6;
+export const BELLY_END_SPEED = 3;
+export const BELLY_MAX_SPEED = 12;
+export const BELLY_FRICTION = 4;
+export const BELLY_GRAVITY = 14;
+/** So schnell (Bogenmaß je Sekunde) lenkt man beim Rutschen. */
+export const BELLY_TURN = 1.5;
+/** Bewegungsschritte je Rechenschritt: 60 je Sekunde wie in den 3D-Welten. */
+export const MOVE_SUBSTEPS = 3;
+/** Geduckt: Oberkante der Trefferkapsel, Wurf- und Augenhöhe. */
+export const CAPSULE_HIGH_DUCK = 0.8;
+export const HAND_HEIGHT_DUCK = 1;
+export const EYE_HEIGHT_DUCK = 0.9;
 export const SNOWED_SPEED = 1.2;
 export const PACKING_SPEED = 0;
 export const FIGURE_RADIUS = 0.35;
@@ -111,6 +127,14 @@ export const BODY_HEIGHT = 1.6;
 export const FALL_SPEED = 9;
 export const HAND_HEIGHT = 1.5;
 export const EYE_HEIGHT = 1.5;
+/** Steigung eines Wurfs (Bogenmaß): bergab bis −57°, bergauf bis 69° (Grenze des Wurf-Bausteins). */
+export const THROW_PITCH_MIN = -1;
+export const THROW_PITCH_MAX = 1.2;
+/**
+ * Schwerkraft auf Schneebälle (m/s²): weniger als die echte, damit der Bogen flacher wird und man auf Sichtweite besser trifft.
+ * Das Tempo der Bälle bleibt, also auch die Zeit zum Ausweichen und Fangen.
+ */
+export const BALL_GRAVITY = 5.6;
 
 export const MAX_WARMTH = 3;
 export const THAW_SECONDS = 5;
@@ -290,12 +314,12 @@ const CLASSIC: ModeTune = {
 
 /** Kurze Runde: Zeiten für eine Schulpause, dafür kleinere Ausschnitte. Die ersten zwei Schritte sind draußen milder, weil im Gelände ein Umweg am Hang mehr Zeit kosten kann, als der Sturm lässt. */
 export const SHORT_STORM: readonly StormStep[] = [
-  { wait: 80, shrink: 60, diameter: 0.65, cold: 36 },
-  { wait: 45, shrink: 45, diameter: 0.35, cold: 24 },
-  { wait: 40, shrink: 35, diameter: 0.16, cold: 13 },
-  { wait: 40, shrink: 30, diameter: 0.07, cold: 9 },
-  { wait: 40, shrink: 30, diameter: 0.03, cold: 7 },
-  { wait: 35, shrink: 40, diameter: 0, cold: 5 },
+  { wait: 105, shrink: 35, diameter: 0.65, cold: 36 },
+  { wait: 65, shrink: 25, diameter: 0.35, cold: 24 },
+  { wait: 55, shrink: 20, diameter: 0.16, cold: 13 },
+  { wait: 50, shrink: 20, diameter: 0.07, cold: 9 },
+  { wait: 50, shrink: 20, diameter: 0.03, cold: 7 },
+  { wait: 50, shrink: 25, diameter: 0, cold: 5 },
 ];
 export const shortSection = (slots: number): Section => (slots <= 16 ? { size: 1100, places: 2 } : { size: 1500, places: 3 });
 

@@ -47,6 +47,9 @@ interface Peer {
   bundling: boolean;
 }
 
+/** So lange (ms) wartet die höfliche Seite beim Erstaufbau einer Tonverbindung auf das Angebot der anderen. */
+export const POLITE_OFFER_MS = 2_000;
+
 /** So lange (ms) wird ein zu früh eingetroffenes Signal aufgehoben. */
 export const EARLY_SIGNAL_MS = 15_000;
 const EARLY_MAX_SENDERS = 8;
@@ -174,7 +177,13 @@ export class RtcMesh {
       // Beim symmetrischen Datenkanal-Erstaufbau startet allein der unhöfliche Peer (`you < id`),
       // damit keine Offer-Kollision samt implizitem Rollback in Chromium entsteht;
       // nach dem Erstaufbau (`pc.remoteDescription !== null`), mit Tonspur oder beim Neuaufbau verhandeln beide.
-      if (peer.polite && peer.wish.data && !peer.audioSender && !pc.remoteDescription && !rebuilding) return;
+      if (peer.polite && !pc.remoteDescription && !rebuilding) {
+        if (peer.wish.data && !peer.audioSender) return;
+        // Auch beim Ton bietet beim Erstaufbau zuerst die unhöfliche Seite an; gleichzeitige Angebote ließen die
+        // Verbindung in Chromium hängen. Bleibt ihr Angebot aus, bietet nach kurzer Zeit doch die höfliche an.
+        await new Promise((resolve) => setTimeout(resolve, POLITE_OFFER_MS));
+        if (this.peers.get(id) !== peer || pc.remoteDescription || pc.signalingState !== 'stable') return;
+      }
       try {
         peer.makingOffer = true;
         await pc.setLocalDescription();

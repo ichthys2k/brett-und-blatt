@@ -3,7 +3,6 @@ import {
   beutelToContainer,
   containerToBeutel,
   createContainer,
-  defOf,
   type Container,
   type HudIntent,
   type IntentRefusal,
@@ -11,7 +10,8 @@ import {
 import { inventoryWritable } from '@brett-und-blatt/hud/store';
 import { BEUTEL_ID, EIGENE_KISTE_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from './hud';
 import type { Beutel } from './kreislauf';
-import { slotsOfContainer, type KisteSlot, type KisteSlots } from './kisten';
+import { NUR_IM_BEUTEL } from './beute';
+import { isKisteItem, type KisteSlot, type KisteSlots } from './kisten';
 
 /*
  * Eigene Kiste (Item-System A2, #2039): ein persönlicher Behälter des Spielers, den nur er öffnet. Er wandert mit dem
@@ -33,11 +33,19 @@ export function containerOfEigene(slots: KisteSlots | null | undefined): Contain
   return c;
 }
 
+/** Inhalt ohne leere Plätze am Ende; alle 18 Plätze zählen (nicht nur die neun einer Kiste als Block). */
+function slotsOfEigene(c: Container): (KisteSlot | null)[] {
+  const out = c.slots.slice(0, EIGENE_KISTE_SLOTS).map((s) => (s ? { item: s.item, count: s.count } : null));
+  while (out.length > 0 && out[out.length - 1] === null) out.pop();
+  return out;
+}
+
 function slotOf(raw: unknown): KisteSlot | null | undefined {
   if (raw === null) return null;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const r = raw as Record<string, unknown>;
-  if (typeof r.item !== 'string' || !defOf(KLOETZCHEN_ITEMS, r.item)) return undefined;
+  // Unbekannte Arten (neuerer Stand) bleiben liegen, statt die ganze Kiste zu verwerfen.
+  if (typeof r.item !== 'string' || !isKisteItem(r.item)) return undefined;
   if (typeof r.count !== 'number' || !Number.isInteger(r.count) || r.count < 1 || r.count > EIGENE_KISTE_STACK_MAX) return undefined;
   return { item: r.item, count: r.count };
 }
@@ -83,9 +91,11 @@ export function applyEigeneKiste(slots: KisteSlots, beutel: Beutel, intent: HudI
   };
   const result = applyIntent(containers, KLOETZCHEN_ITEMS, KLOETZCHEN_HUD, { seq: 0, by: 'ich', base: {}, intent }, { sound: true });
   if (!result.ok) return { ok: false, reason: result.reason };
+  const next = slotsOfEigene(result.containers[EIGENE_KISTE_ID]!);
+  if (next.some((s) => s && NUR_IM_BEUTEL.includes(s.item))) return { ok: false, reason: 'filter' };
   return {
     ok: true,
-    slots: slotsOfContainer(result.containers[EIGENE_KISTE_ID]!),
+    slots: next,
     beutel: containerToBeutel(result.containers[BEUTEL_ID]!, beutel) as Beutel,
   };
 }

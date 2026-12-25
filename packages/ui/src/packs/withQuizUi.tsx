@@ -260,7 +260,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>, { optionId = 'lern' }: { o
         {InnerExtra && <InnerExtra {...props} />}
         {/* Bringt das Spiel eigenen Lernstoff mit, stehen zwei Auswahlen untereinander: sagen, welche für die Fragen ist. */}
         {optionId !== 'lern' && <p className="bub-quiz-picker-label">Lernstoff für die Fragen</p>}
-        <LearnPicker options={props.options} setOption={props.setOption} optionId={optionId} kind="choice" min={4} images="files" />
+        <LearnPicker classRiddles="auto" options={props.options} setOption={props.setOption} optionId={optionId} kind="choice" min={4} images="files" />
       </>
     ),
     // Neben den Fragen zählt, was das Spiel selbst lernen lässt (etwa Domino mit Paaren).

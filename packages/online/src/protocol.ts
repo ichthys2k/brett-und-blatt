@@ -1,8 +1,9 @@
 import { isSeriesRounds, type SeriesTally } from '@brett-und-blatt/engine';
-import { parseRoomCode } from './codes';
+import { isRoomInvite, parseRoomCode } from './codes';
 import { MUTSCHELBACH_COUNT } from './mutschelbach';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
+import { OFEN_OP_PATTERN, cleanOfenAction, type OfenClientAction, type OfenGrant, type OfenResult, type OfenView } from './worldOfen';
 import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestItem, type ChestConfig, type ChestGrant, type ChestLogEntry, type ChestResult, type ChestRole, type ChestSlot } from './worldChest';
 import { isWorldMode, type WorldMode, type WorldModeInfo } from './worldMode';
 import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
@@ -221,8 +222,13 @@ export type ClientMessage =
       /**
        * Anklopfen (#1120): Wer neu in einen privaten Raum kommt, wartet, bis die Raumleitung ihn hereinlässt
        * (`knock`, dann `answerKnock`). Öffentliche Räume, Taverne, Turnierpartien und Bekannte kommen direkt hinein.
+       * Ob angeklopft werden muss, entscheidet der Server; das Feld heißt nur „ich klopfe an, auch wenn ich nicht müsste“.
        */
       knock?: true;
+      /** Einladungsschlüssel des Raums (`RoomMessage.invite`, steht im Einladungslink): damit kommt man ohne Anklopfen herein. */
+      invite?: string;
+      /** Zugehörigkeit zu der Party, die den Raum angelegt hat (Party-Code und eigener Party-Schlüssel); geprüft wird sie bei der Party. */
+      party?: { code: string; key: string };
     }
   /**
    * Erste Nachricht eines Tisch-Bildschirms (Fernseher, Beamer, Tablet auf dem Tisch, #100): Er ist kein Mitglied,
@@ -230,8 +236,9 @@ export type ClientMessage =
    * Mit `token` eines Mitglieds (Beamer-Fenster der Raumleitung, #1399) darf er zusätzlich in der Lobby Plätze und
    * Teams verteilen und starten (`DISPLAY_LEADER_MESSAGES`) – nur solange dieses Mitglied die Raumleitung ist; er
    * bleibt Nicht-Mitglied und sieht in der Partie nie mehr als die Zuschauersicht.
+   * In einem privaten Raum braucht er den Einladungsschlüssel (`invite`) oder das `token` eines Mitglieds; sonst klopft er an.
    */
-  | { type: 'display'; protocol: number; token?: string }
+  | { type: 'display'; protocol: number; token?: string; invite?: string }
   | { type: 'setName'; name: string; avatar: string; crest?: string; frame?: string; figure?: string }
   // Lobby (nur die Raumleitung, außer takeSeat/leaveSeat)
   | { type: 'setGame'; gameId: string }
@@ -321,13 +328,16 @@ export type ClientMessage =
   /**
    * Sprachchat melden. Mit `member`: Diese Person ist für alle stumm, bis die Raumleitung sie freigibt
    * (`releaseVoice`); melden kann nur, wer selbst mitspricht. Ohne `member` (ältere Clients): Der
-   * Sprachchat ist für alle bis zur nächsten Partie aus.
+   * Sprachchat ist für alle bis zur nächsten Partie aus, in Welt-Räumen für 15 Minuten (`RoomMessage.voiceOffUntil`).
    */
   | { type: 'reportVoice'; member?: string }
   /** Nur die Raumleitung: Sprachchat für ihren privaten Raum erlauben oder abschalten (Standard: aus). */
   | { type: 'setVoice'; allowed: boolean }
-  /** Nur die Raumleitung: ein gemeldetes Mitglied darf wieder mitsprechen. */
-  | { type: 'releaseVoice'; member: string }
+  /**
+   * Nur die Raumleitung (Klassenstadt: nur die Klassenleitung): ein gemeldetes Mitglied darf wieder mitsprechen. Ohne `member`
+   * (nur Klassenstadt): Die Pause nach einer Meldung endet sofort.
+   */
+  | { type: 'releaseVoice'; member?: string }
   /** Öffentliche Taverne (#916): ein Mitglied melden; nach zwei Meldenden ist es für alle 10 Minuten ausgeblendet. */
   | { type: 'reportMember'; member: string }
   /**
@@ -362,7 +372,8 @@ export type ClientMessage =
   /** Klassenstadt: Der Tisch ist wieder frei. */
   | { type: 'tableRound'; ort: string; code: null }
   // Echtzeit-Welten (#1616): Teilnahme, gedrosselter WebSocket-Rückfall (<= 10 Hz) neben WebRTC RtcMesh.
-  | { type: 'world'; on: boolean }
+  /** `bau`: Stand der Gegenstände und Blöcke, den der Client versteht (`WORLD_BAU_STAND`); fehlt = 1. */
+  | { type: 'world'; on: boolean; bau?: number }
   | { type: 'worldPose'; packet: string }
   | { type: 'worldEvent'; payload: string; to?: string }
   /**
@@ -380,6 +391,12 @@ export type ClientMessage =
    * `op` ist die Vorgangs-Kennung (Wiederholung bucht nichts doppelt). Nie Freitext.
    */
   | { type: 'worldChest'; op: string; action: ChestClientAction }
+  /**
+   * Öfen und Werkbankstufen (#1802), nur in Welt-Räumen, gebucht vom Server (`worldOfen.ts`). Erst schicken, nachdem der Server
+   * ein `worldOfen` geschickt hat (ältere Server kennen die Nachricht nicht). Zutaten hat der Client schon aus dem Beutel
+   * genommen; `op` ist die Vorgangs-Kennung (Wiederholung bucht nichts doppelt). `seed` schickt nur die Raumleitung.
+   */
+  | { type: 'worldOfen'; op: string; action: OfenClientAction }
   /**
    * Tauschfenster unter Freunden (Item-System C, #2041), nur in geschlossenen Welt-Räumen und nur mit Schalter `welten-tausch`.
    * `invite` (an ein Mitglied in der Nähe), `accept`/`decline`, `offer`/`withdraw` (Menge hat der Client vorher aus dem Beutel
@@ -489,8 +506,17 @@ export interface RoomMessage {
    * zeigt dann nichts). Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`).
    */
   voiceOff?: 'public' | 'closed' | 'reported' | 'feature';
+  /** Welt-Räume bei `voiceOff: 'reported'`: Serverzeit, zu der der Sprachchat von selbst wieder geht. */
+  voiceOffUntil?: number;
   /** Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
   tavern?: true;
+  /**
+   * Keine eigenen Texte und keine getippten Antworten, die andere sehen (`GameInfo.freeText`, `OptionSpec.privateOnly`): `public`, solange
+   * der Tisch öffentlich ist, `always`, wenn sich hier Fremde begegnen. Fehlt an privaten Tischen. Solche Wünsche lehnt der Server ab.
+   */
+  noOwnTexts?: 'public' | 'always';
+  /** Optionen mit mitgeliefertem Lernstoff, den der Server selbst eingesetzt hat; sie gehen auch an öffentlichen Tischen. Fehlt, wenn es keine gibt. */
+  officialLearn?: string[];
   /** Klassenstadt: Freitext im Klassenchat ist erlaubt (Schalter `klassenstadt-freitext` an, geschlossener Raum). Fehlt sonst. */
   freitext?: true;
   /** Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung (Schnellsätze, Emotes, Gesten und Chat der anderen entfallen). */
@@ -516,7 +542,9 @@ export interface RoomMessage {
   /** Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen. */
   party?: string;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */
-  knocks?: { id: string; name: string; avatar: string }[];
+  knocks?: { id: string; name: string; avatar: string; /** Ein Tisch-Bildschirm, keine Person. */ display?: true }[];
+  /** Einladungsschlüssel für den Link zu diesem Raum; nur in privaten Räumen, in denen Neue sonst anklopfen. Ein neuer gilt, sobald jemand entfernt wurde. */
+  invite?: string;
   /** Nur bei Turnierpartien: zu welchem Turnier der Raum gehört. */
   match?: { tournament: string; label: string; noShow: boolean; series?: { bestOf: number; score: [number, number]; next: number | null; done: boolean } };
 }
@@ -639,6 +667,12 @@ export type ServerMessage =
    */
   | { type: 'worldChest'; now: number; view?: ChestView; result?: ChestResult; grants?: ChestGrant[] }
   /**
+   * Öfen und Werkbankstufen (#1802), nur an Welten-Teilnehmer. `view`: Stand der Welt (Restzeiten in ms); `result`: Antwort nur
+   * an den Absender (bei Ablehnung gehen die Zutaten zurück in den Beutel); `grants`: Gutschriften, mit `ack` bestätigen.
+   * Ältere Clients dürfen die Nachricht übergehen.
+   */
+  | { type: 'worldOfen'; view?: OfenView; result?: OfenResult; grants?: OfenGrant[] }
+  /**
    * Tauschfenster (Item-System C, #2041), nur an Welten-Teilnehmer geschlossener Welt-Räume mit Schalter `welten-tausch`.
    * `view`: Stand für den Empfänger (laufender Tausch, Rest des Tageslimits, Verlauf aus festen Bausteinen); `result`: Antwort
    * nur an den Absender; `grants`: Anteile (Rückgabe oder Tauschgut), gutschreiben und mit `ack` bestätigen (genau einmal je Kennung).
@@ -676,6 +710,14 @@ export const DISPLAY_LEADER_MESSAGES = ['placeMember', 'unseat', 'setTeam', 'shu
 /** Wie lange der Countdown der Party-Lobby läuft (#1399). */
 export const COUNTDOWN_MS = 5000;
 
+/**
+ * Stand der Gegenstände und Blöcke in den Welten, den ein Client kennen muss, um eine Welt zu betreten oder einen
+ * Speicherplatz zu lesen und zu schreiben. 2 = Brennofen und Backofen (#1802). Ältere Stände würden Unbekanntes beim
+ * Speichern wegwerfen; sie werden stattdessen zum Neuladen aufgefordert.
+ */
+export const WORLD_BAU_STAND = 2;
+const isBauStand = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 1000;
+
 export type ErrorCode = 'badMessage' | 'protocol' | 'notAllowed' | 'roomFull' | 'badName' | 'notReady' | 'staleMove' | 'illegalMove' | 'tooLate' | 'tooFast';
 
 // ---------------------------------------------------------------------------
@@ -700,6 +742,13 @@ const isString = (v: unknown, max = 200): v is string => typeof v === 'string' &
 const isInt = (v: unknown, min = 0, max = 1_000_000): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const isLevel = (v: unknown): v is BotLevel => v === 'easy' || v === 'medium' || v === 'hard';
 const isBotId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v);
+const inviteField = (v: unknown): { invite?: string } => (isRoomInvite(v) ? { invite: v } : {});
+function partyProofField(v: unknown): { party?: { code: string; key: string } } {
+  if (!v || typeof v !== 'object') return {};
+  const { code, key } = v as { code?: unknown; key?: unknown };
+  const party = typeof code === 'string' && code.length <= 100 ? parseRoomCode(code) : null;
+  return party && typeof key === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(key) ? { party: { code: party, key } } : {};
+}
 const isTime = (v: unknown): v is TimePresetId => v === 'relaxed' || v === 'normal' || v === 'fast';
 
 /**
@@ -719,12 +768,12 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
   switch (m.type) {
     case 'hello':
       return isInt(m.protocol) && isString(m.token, 100) && m.token.length >= 16 && isString(m.name) && isString(m.avatar, 20)
-        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}) }
+        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}), ...inviteField(m.invite), ...partyProofField(m.party) }
         : null;
     case 'display':
       if (!isInt(m.protocol)) return null;
-      if (m.token === undefined) return { type: 'display', protocol: m.protocol };
-      return isString(m.token, 100) && m.token.length >= 16 ? { type: 'display', protocol: m.protocol, token: m.token } : null;
+      if (m.token === undefined) return { type: 'display', protocol: m.protocol, ...inviteField(m.invite) };
+      return isString(m.token, 100) && m.token.length >= 16 ? { type: 'display', protocol: m.protocol, token: m.token, ...inviteField(m.invite) } : null;
     case 'setName':
       return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}) } : null;
     case 'setGame':
@@ -837,6 +886,7 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     case 'setVoice':
       return typeof m.allowed === 'boolean' ? { type: 'setVoice', allowed: m.allowed } : null;
     case 'releaseVoice':
+      if (m.member === undefined) return { type: 'releaseVoice' };
       return isString(m.member, 20) ? { type: 'releaseVoice', member: m.member } : null;
     case 'setQuiet':
       return typeof m.on === 'boolean' ? { type: 'setQuiet', on: m.on } : null;
@@ -869,7 +919,7 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
         ? { type: 'pose', head: m.head.map((n) => Math.round((n as number) * 1000) / 1000) }
         : null;
     case 'world':
-      return typeof m.on === 'boolean' ? { type: 'world', on: m.on } : null;
+      return typeof m.on === 'boolean' ? { type: 'world', on: m.on, ...(isBauStand(m.bau) ? { bau: m.bau } : {}) } : null;
     case 'worldPose':
       return isString(m.packet, WORLD_POSE_MAX) && m.packet.length > 0 ? { type: 'worldPose', packet: m.packet } : null;
     case 'worldEvent':
@@ -904,6 +954,11 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       } else if (a.act === 'sync') action = { act: 'sync' };
       else if (a.act === 'ack' && typeof a.grant === 'string' && /^g[a-z0-9]{1,8}$/.test(a.grant)) action = { act: 'ack', grant: a.grant };
       return action ? { type: 'worldChest', op: m.op, action } : null;
+    }
+    case 'worldOfen': {
+      if (typeof m.op !== 'string' || !OFEN_OP_PATTERN.test(m.op)) return null;
+      const action = cleanOfenAction(m.action);
+      return action ? { type: 'worldOfen', op: m.op, action } : null;
     }
     case 'worldTrade': {
       if (typeof m.op !== 'string' || !TRADE_OP_PATTERN.test(m.op) || !m.action || typeof m.action !== 'object') return null;

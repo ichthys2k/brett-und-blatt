@@ -1,39 +1,51 @@
 import type { RoundPlan } from '@brett-und-blatt/welt3d/light';
-import {
-  ICE_FRICTION,
-  type SurfaceProps,
-  type WorldPlatformSpec,
-} from '@brett-und-blatt/physik3d/character';
+import { ICE_FRICTION, type SurfaceProps, type WorldPlatformSpec } from '@brett-und-blatt/physik3d/character';
 import { platformPositionAt, rotatingBarAngle, squareWave } from '@brett-und-blatt/physik3d/time';
-import {
-  createVoxelRng,
-  voxelPlatform,
-  voxelRock,
-  voxelTree,
-  type VoxelBlueprint,
-  type VoxelBox,
-} from '@brett-und-blatt/welt3d/light';
+import { createVoxelRng, type VoxelBox } from '@brett-und-blatt/welt3d/light';
+import { ISLANDS, type IslandId, type IslandSpec } from './islands';
 
 /*
- * Reines Gelände von „Sammelfieber“ (#1690): Insel, Hindernisse, Sammelplätze und Deko entstehen
- * deterministisch aus dem Seed und den Voxel-Generatoren von `welt3d` (keine Zusatz-Assets).
- * Neu (Bewegungskern M0–M6): Eisfläche, Förderbänder, Sprungfeld, Aufwind, Drehbalken, Schiebetor und
- * ein Aussichtsturm mit Leiter sind reine Leveldaten; Lage und Drehung der Anlage hängen vom Seed ab
- * (vier Drehungen, optional gespiegelt), die Anordnung bleibt gleich. Strikt frei von `three`, React und DOM.
+ * Reines Gelände von „Sammelfieber“ (#1690): drei Inseln mit Hügeln, Bach, Brücken und Anlagen (Eis, Förderbänder,
+ * Sprungfelder, Aufwind, Drehbalken, Schiebetore, Türme mit Leiter) als Daten aus `islands.ts`. Jede Insel ist
+ * punktsymmetrisch (halbe Drehung um die Mitte), damit zwei Teams dieselben Wege haben; Lage und Drehung der Anlage
+ * hängen vom Seed ab. Strikt frei von `three`, React und DOM.
  */
 
-export const ARENA_HALF = 17;
+/** Halbe Kantenlänge der Karte; begehbar ist der Kreis `WALK_RADIUS`, dahinter fällt der Strand ins Meer. */
+export const ARENA_HALF = 25;
+export const WALK_RADIUS = 24.4;
 export const BASE_RADIUS = 3.2;
 export const ROUND_DURATION_MS = 180_000;
 export const CARRY_CAP = 4;
 export const ITEM_PICK_RADIUS = 1.05;
+/** Menschen ziehen Mutscheln aus etwas größerer Entfernung an (Magnet). */
+export const MAGNET_RADIUS = 1.7;
 export const ITEM_RESPAWN_MS = 14_000;
-export const ITEM_COUNT = 24;
+/** Sammelstücke, die von Anfang an liegen und nachwachsen. */
+export const ITEM_COUNT = 40;
+/** Je Mutschelregen fallen so viele Stücke zusätzlich; sie wachsen nicht nach. */
+export const RAIN_COUNT = 12;
+/** Beginn der beiden Mutschelregen (Spielzeit in ms). */
+export const RAIN_STARTS = [45_000, 122_000] as const;
+/** In diesem Abstand (ms) fällt ein Stück nach dem anderen. */
+export const RAIN_GAP_MS = 550;
+export const ITEM_TOTAL = ITEM_COUNT + RAIN_COUNT * RAIN_STARTS.length;
+/** Wartezeit „kommt nicht wieder“ (reines JSON, deshalb keine Unendlichkeit). */
+export const NEVER_MS = 9_000_000;
 export const GOLD_VALUE = 3;
 export const PLAYER_RADIUS = 0.45;
 export const GROUND_Y = 0;
-/** Gewinnstufen für 1, 2 und 3 Sterne bei Rundenende (gemeinsamer Vorrat, Wert in Punkten). */
-export const STAR_THRESHOLDS = [30, 60, 90] as const;
+/** Wasserspiegel von Meer und Bach. */
+export const WATER_Y = -0.35;
+/** Höchste Stufe (m), die eine Figur ohne Sprung nimmt. */
+export const STEP_MAX = 0.5;
+/** Gewinnstufen für 1, 2 und 3 Sterne bei einem Menschen; `starThresholds` rechnet sie auf mehr Leute hoch. */
+export const STAR_THRESHOLDS = [60, 120, 200] as const;
+
+/** Riesen-Teigkugel: Radius (m), Wert beim Abliefern, Ruhezeit bis zur nächsten. */
+export const BALL_RADIUS = 0.95;
+export const BALL_VALUE = 12;
+export const BALL_RESPAWN_MS = 25_000;
 
 /** Drehbalken: Breite und Höhe (m); wer höher als `BAR_HEIGHT` springt, fliegt darüber. */
 export const BAR_WIDTH = 0.35;
@@ -50,8 +62,8 @@ export const LEDGE_REACH_DIST = 0.62;
 export const WALL_CONTACT_DIST = PODIUM_RADIUS + 0.1;
 
 export type FieldItemKind = 'brezel' | 'gold';
-/** Wo ein Sammelstück liegt: Wiese, Eis, Band, im Wirkungskreis von Balken/Tor oder oben auf dem Turm. */
-export type FieldItemSpot = 'wiese' | 'eis' | 'band' | 'balken' | 'tor' | 'turm';
+/** Wo ein Sammelstück liegt: Wiese, Hügel, Bach, Eis, Band, im Wirkungskreis von Balken/Tor, oben auf dem Turm oder aus dem Regen. */
+export type FieldItemSpot = 'wiese' | 'huegel' | 'bach' | 'eis' | 'band' | 'balken' | 'tor' | 'turm' | 'regen';
 
 export interface FieldItem {
   id: string;
@@ -59,9 +71,11 @@ export interface FieldItem {
   value: number;
   x: number;
   z: number;
-  /** Höhe der Standfläche (Turmspitze); fehlt auf dem Boden. */
+  /** Höhe der Standfläche; fehlt auf ebenem Boden (0). */
   y?: number;
   spot: FieldItemSpot;
+  /** Nur im Mutschelregen: Spielzeit (ms), zu der das Stück gelandet ist. */
+  fallsAtMs?: number;
 }
 
 export interface FieldObstacle {
@@ -155,8 +169,33 @@ export interface FieldPodium extends FieldRect {
   ladder: FieldLadder;
 }
 
+/** Hügel: bis `flat` eben auf Höhe `h`, läuft bis `r` weich aus. */
+export interface FieldHill {
+  x: number;
+  z: number;
+  r: number;
+  flat: number;
+  h: number;
+}
+
+/** Brücke über den Bach; die längere Seite ist die Laufrichtung. */
+export interface FieldBridge extends FieldRect {
+  id: string;
+}
+
 export interface Field {
   seed: string;
+  island: IslandId;
+  hills: readonly FieldHill[];
+  /** Bach quer über die Insel (nur manche Inseln). */
+  stream: boolean;
+  bridges: readonly FieldBridge[];
+  /** Körbe der beiden Teams. */
+  bases: readonly (readonly [number, number])[];
+  /** Liegeplätze der Riesen-Teigkugeln. */
+  balls: readonly (readonly [number, number])[];
+  /** Mitte der beiden Mutschelregen. */
+  rains: readonly (readonly [number, number])[];
   /** Drehung (Viertelschritte) und Spiegelung der Anlage, aus dem Seed. */
   rot: number;
   mirror: boolean;
@@ -204,82 +243,126 @@ const rect = (f: Frame, x: number, z: number, hx: number, hz: number): FieldRect
   return { x: px, z: pz, hx: swap ? hz : hx, hz: swap ? hx : hz };
 };
 
-interface Special {
-  kind: FieldItemKind;
-  x: number;
-  z: number;
-  y?: number;
-  spot: FieldItemSpot;
+/** Weltpunkt zurück in die Grundlage (Umkehrung von `point`). */
+function unpoint(f: Frame, x: number, z: number): [number, number] {
+  let px = x;
+  let pz = z;
+  for (let i = 0; i < f.rot; i += 1) {
+    const nx = pz;
+    pz = -px;
+    px = nx;
+  }
+  return [f.mirror ? -px : px, pz];
 }
 
-/** Sammelstücke an den Anlagen (Grundlage); danach füllt der Zufall die Wiese bis `ITEM_COUNT` auf. */
-const SPECIAL_ITEMS: readonly Special[] = [
-  { kind: 'brezel', x: -11.5, z: 6.3, spot: 'eis' },
-  { kind: 'brezel', x: -7.5, z: 6.3, spot: 'eis' },
-  { kind: 'brezel', x: -11.5, z: 8.7, spot: 'eis' },
-  { kind: 'brezel', x: -7.5, z: 8.7, spot: 'eis' },
-  { kind: 'brezel', x: 12.8, z: 0.5, spot: 'band' },
-  { kind: 'brezel', x: 10, z: 0.5, spot: 'band' },
-  { kind: 'brezel', x: 0.5, z: -11.8, spot: 'band' },
-  { kind: 'brezel', x: 0.5, z: -8, spot: 'band' },
-  { kind: 'brezel', x: 5, z: 10, spot: 'band' },
-  { kind: 'brezel', x: -10.8, z: -0.5, spot: 'balken' },
-  { kind: 'brezel', x: -7.2, z: -0.5, spot: 'balken' },
-  { kind: 'gold', x: 13, z: -9, spot: 'balken' },
-  { kind: 'brezel', x: 15.6, z: 8, spot: 'tor' },
-  { kind: 'gold', x: -10.6, z: -9.5, y: 3, spot: 'turm' },
-  { kind: 'gold', x: -9.4, z: -9.5, y: 3, spot: 'turm' },
-];
+/** Baut beide Hälften der Anlage: Die Liste beschreibt eine Hälfte, die andere ist um 180° gedreht. */
+function buildAnlage(f: Frame, spec: IslandSpec) {
+  const ice: FieldIce[] = [];
+  const belts: FieldBelt[] = [];
+  const pads: FieldPad[] = [];
+  const winds: FieldWind[] = [];
+  const bars: FieldBar[] = [];
+  const gates: FieldGate[] = [];
+  const podiums: FieldPodium[] = [];
+  const hills: FieldHill[] = [];
+  const bridges: FieldBridge[] = [];
+  const flip = f.mirror ? -1 : 1;
+  const swap = f.rot % 2 === 1;
+  for (const s of [1, -1] as const) {
+    const k = s === 1 ? 0 : 1;
+    for (const h of spec.hills) {
+      const [x, z] = point(f, h.x * s, h.z * s);
+      hills.push({ x, z, r: h.r, flat: h.flat, h: h.h });
+    }
+    for (const [n, i] of (spec.ice ?? []).entries()) ice.push({ id: `eis${n * 2 + k}`, ...rect(f, i.x * s, i.z * s, i.hx, i.hz) });
+    for (const [n, b] of (spec.belts ?? []).entries()) {
+      const [vx, vz] = vec(f, b.vx * s, b.vz * s);
+      belts.push({ id: `band${n * 2 + k}`, ...rect(f, b.x * s, b.z * s, b.hx, b.hz), vx, vz, ...(b.periodMs ? { periodMs: b.periodMs, offsetMs: 0 } : {}) });
+    }
+    for (const [n, p] of (spec.pads ?? []).entries()) {
+      const [x, z] = point(f, p.x * s, p.z * s);
+      pads.push({ id: `pilz${n * 2 + k}`, x, z, r: p.r ?? 1.3, bounce: p.bounce });
+    }
+    for (const [n, w] of (spec.winds ?? []).entries()) {
+      const [x, z] = point(f, w.x * s, w.z * s);
+      winds.push({ id: `wind${n * 2 + k}`, x, z, r: 1.2, top: 4.8, accel: [0, 33, 0] });
+    }
+    for (const [n, b] of (spec.bars ?? []).entries()) {
+      const [x, z] = point(f, b.x * s, b.z * s);
+      bars.push({ id: `balken${n * 2 + k}`, x, z, half: b.half, periodMs: b.periodMs, offsetMs: 0, dir: flip as 1 | -1 });
+    }
+    for (const [n, g] of (spec.gates ?? []).entries()) {
+      const [ax, az] = point(f, g.x * s, g.z0 * s);
+      const [bx, bz] = point(f, g.x * s, g.z1 * s);
+      const id = `tor${n * 2 + k}`;
+      gates.push({ id, spec: { id, size: [1, GATE_HEIGHT, 2.8], start: [ax, 0, az], end: [bx, 0, bz], speed: 2.5, pauseSec: 0.8 }, hx: swap ? 1.4 : 0.5, hz: swap ? 0.5 : 1.4 });
+    }
+    for (const [n, t] of (spec.towers ?? []).entries()) {
+      const [lx, lz] = point(f, t.x * s, (t.z + 2) * s);
+      const [nx, nz] = vec(f, 0, s);
+      podiums.push({
+        id: `turm${n * 2 + k}`,
+        ...rect(f, t.x * s, t.z * s, 1.6, 1.6),
+        top: PODIUM_TOP,
+        ladder: { x: lx, z: lz, hx: swap ? 0.4 : 0.5, hz: swap ? 0.5 : 0.4, normal: [nx, nz] },
+      });
+    }
+    for (const [n, b] of (spec.bridges ?? []).entries()) bridges.push({ id: `bruecke${n * 2 + k}`, ...rect(f, b.x * s, b.z * s, b.hx, b.hz) });
+  }
+  return { ice, belts, pads, winds, bars, gates, podiums, hills, bridges };
+}
 
 const PODIUM_TOP = 3;
 
-function buildAnlage(f: Frame) {
-  const ice: FieldIce[] = [{ id: 'eis0', ...rect(f, -9.5, 7.5, 4, 3) }];
-  const beltDir = (x: number, z: number): [number, number] => vec(f, x, z);
-  const belts: FieldBelt[] = [
-    { id: 'band0', ...rect(f, 10, 0.5, 3.5, 1.1), ...asVel(beltDir(-3.2, 0)) },
-    { id: 'band1', ...rect(f, 0.5, -10, 1.1, 3.5), ...asVel(beltDir(0, -2.4)) },
-    { id: 'band2', ...rect(f, 5, 10, 3.2, 1.1), ...asVel(beltDir(3, 0)), periodMs: 8000, offsetMs: 0 },
-  ];
-  const [padX, padZ] = point(f, -6.5, -9.5);
-  const pads: FieldPad[] = [{ id: 'pilz0', x: padX, z: padZ, r: 1.3, bounce: 12 }];
-  const [windX, windZ] = point(f, -13.6, -9.5);
-  const winds: FieldWind[] = [{ id: 'wind0', x: windX, z: windZ, r: 1.2, top: 4.8, accel: [0, 33, 0] }];
-  const [bax, baz] = point(f, -9, -0.5);
-  const [bbx, bbz] = point(f, 11.5, -9);
-  const flip = f.mirror ? -1 : 1;
-  const bars: FieldBar[] = [
-    { id: 'balken0', x: bax, z: baz, half: 3.2, periodMs: 7000, offsetMs: 0, dir: (1 * flip) as 1 | -1 },
-    { id: 'balken1', x: bbx, z: bbz, half: 3, periodMs: 5500, offsetMs: 2000, dir: (-1 * flip) as 1 | -1 },
-  ];
-  const [g0x, g0z] = point(f, 14.8, 3.5);
-  const [g1x, g1z] = point(f, 14.8, 12.5);
-  const swap = f.rot % 2 === 1;
-  const gates: FieldGate[] = [
-    {
-      id: 'tor0',
-      spec: { id: 'tor0', size: [1, GATE_HEIGHT, 2.8], start: [g0x, 0, g0z], end: [g1x, 0, g1z], speed: 2.5, pauseSec: 0.8 },
-      hx: swap ? 1.4 : 0.5,
-      hz: swap ? 0.5 : 1.4,
-    },
-  ];
-  const tower = rect(f, -10, -9.5, 1.6, 1.6);
-  const [lx, lz] = point(f, -10, -7.5);
-  const [nx, nz] = vec(f, 0, 1);
-  const swapL = f.rot % 2 === 1;
-  const podiums: FieldPodium[] = [
-    {
-      id: 'turm0',
-      ...tower,
-      top: PODIUM_TOP,
-      ladder: { x: lx, z: lz, hx: swapL ? 0.4 : 0.5, hz: swapL ? 0.5 : 0.4, normal: [nx, nz] },
-    },
-  ];
-  return { ice, belts, pads, winds, bars, gates, podiums };
+// ---------------------------------------------------------------------------
+// Höhenfeld
+
+const smooth = (t: number): number => {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+};
+
+/** Mittellinie des Bachs in der Grundlage: `x` zu `z`. */
+const streamX = (z: number): number => 3 * Math.sin(z / 8);
+
+/** Stelle in der Grundlage der Insel (ohne Drehung und Spiegelung): Der Karrenweg läuft dort längs der x-Achse. */
+export const canonical = (field: Pick<Field, 'rot' | 'mirror'>, x: number, z: number): [number, number] => unpoint(field, x, z);
+
+/** Liegt die Stelle im Bachbett oder an seiner Böschung? Grobe, billige Probe für die Bodenkarte. */
+export function nearStream(f: Pick<Field, 'rot' | 'mirror' | 'stream'>, x: number, z: number): boolean {
+  if (!f.stream) return false;
+  const [cx, cz] = unpoint(f, x, z);
+  return Math.abs(cx - streamX(cz)) < 2.4;
 }
 
-function asVel(v: [number, number]): { vx: number; vz: number } {
-  return { vx: v[0], vz: v[1] };
+/** Wie tief der Bach an einer Stelle eingeschnitten ist (0 bis 1); unter dem Marktplatz läuft er verdeckt. */
+function streamCut(f: Pick<Field, 'rot' | 'mirror'>, x: number, z: number): number {
+  const [cx, cz] = unpoint(f, x, z);
+  const off = Math.abs(cx - streamX(cz));
+  if (off > 2.2) return 0;
+  return smooth((2.2 - off) / 1.4) * smooth((Math.abs(cz) - 4.8) / 1.4);
+}
+
+/** Höhe des gewachsenen Bodens (ohne Brücken und Türme). */
+export function terrainHeight(field: Pick<Field, 'rot' | 'mirror' | 'hills' | 'stream'>, x: number, z: number): number {
+  let y = 0;
+  for (const h of field.hills) {
+    const d = Math.hypot(x - h.x, z - h.z);
+    if (d < h.r) y = Math.max(y, h.h * smooth((h.r - d) / (h.r - h.flat)));
+  }
+  if (field.stream) {
+    const cut = streamCut(field, x, z);
+    if (cut > 0) y = y * (1 - cut) - 0.9 * cut;
+  }
+  const d = Math.hypot(x, z);
+  if (d > 23.6) y -= (d - 23.6) * (d - 23.6) * 0.3;
+  return y;
+}
+
+/** Laufhöhe einer Brücke: leicht gewölbt, an beiden Enden fast bündig mit dem Ufer. */
+export function bridgeHeight(b: FieldBridge, x: number, z: number): number {
+  const u = b.hx >= b.hz ? (x - b.x) / b.hx : (z - b.z) / b.hz;
+  return 0.12 + 0.45 * (1 - u * u);
 }
 
 // ---------------------------------------------------------------------------
@@ -292,7 +375,8 @@ function gateRect(g: FieldGate): FieldRect {
   return { x: (start[0] + end[0]) / 2, z: (start[2] + end[2]) / 2, hx: Math.abs(start[0] - end[0]) / 2 + g.hx, hz: Math.abs(start[2] - end[2]) / 2 + g.hz };
 }
 
-function clearOfAnlage(a: ReturnType<typeof buildAnlage>, x: number, z: number, margin: number): boolean {
+/** Hält eine Stelle `margin` Abstand zu allen Anlagen? */
+export function clearOfAnlage(a: Pick<Field, 'ice' | 'belts' | 'pads' | 'winds' | 'bars' | 'gates' | 'podiums' | 'bridges'>, x: number, z: number, margin: number): boolean {
   for (const r of a.ice) if (rectGap(x, z, r) < margin) return false;
   for (const r of a.belts) if (rectGap(x, z, r) < margin) return false;
   for (const p of a.pads) if (Math.hypot(x - p.x, z - p.z) < p.r + margin) return false;
@@ -303,65 +387,107 @@ function clearOfAnlage(a: ReturnType<typeof buildAnlage>, x: number, z: number, 
     if (rectGap(x, z, p) < margin + 0.5) return false;
     if (rectGap(x, z, p.ladder) < margin) return false;
   }
+  for (const b of a.bridges) if (rectGap(x, z, b) < margin) return false;
   return true;
 }
 
-export function buildField(seed: string): Field {
-  const hit = cache.get(seed);
+export function buildField(seed: string, island: IslandId = 'bach'): Field {
+  const key = `${island}/${seed}`;
+  const hit = cache.get(key);
   if (hit) return hit;
-  const rng = createVoxelRng(`sammelfieber/${seed}`);
-  const limit = ARENA_HALF - 1.4;
+  const spec = ISLANDS[island];
+  const rng = createVoxelRng(`sammelfieber/${key}`);
+  const limit = WALK_RADIUS - 1.6;
   const frame: Frame = { rot: rng.int(0, 3), mirror: rng.int(0, 1) === 1 };
-  const anlage = buildAnlage(frame);
+  const anlage = buildAnlage(frame, spec);
+  const ground = { rot: frame.rot, mirror: frame.mirror, stream: Boolean(spec.stream), hills: anlage.hills };
+  const at = (list: readonly (readonly [number, number])[]) => list.flatMap(([x, z]) => [point(frame, x, z), point(frame, -x, -z)]);
+  const bases = at([[-14, 0]]);
+  const balls = at([spec.ball]);
+  const rains = at([spec.rain]);
+  const inStream = (x: number, z: number) => ground.stream && streamCut(ground, x, z) > 0;
+  /** Freie Stelle: nicht an Marktplatz, Körben, Karrenweg, Anlagen, Kugelplätzen oder Bach. */
+  const free = (x: number, z: number, margin: number): boolean => {
+    if (Math.hypot(x, z) > limit || Math.hypot(x, z) < BASE_RADIUS + 2) return false;
+    if (Math.abs(unpoint(frame, x, z)[1]) < 1.6 + margin) return false;
+    if (bases.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < BASE_RADIUS + margin)) return false;
+    if (balls.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 1.4 + margin)) return false;
+    return !inStream(x, z) && clearOfAnlage(anlage, x, z, margin);
+  };
 
-  const items: FieldItem[] = SPECIAL_ITEMS.map((s, i) => {
-    const [x, z] = point(frame, s.x, s.z);
-    return {
-      id: `i${i}`,
-      kind: s.kind,
-      value: s.kind === 'gold' ? GOLD_VALUE : 1,
-      x,
-      z,
-      ...(s.y ? { y: s.y } : {}),
-      spot: s.spot,
-    };
-  });
-
-  const obstacles: FieldObstacle[] = [];
-  for (let attempt = 0; attempt < 600 && obstacles.length < 10; attempt += 1) {
+  // Kleine Buckel lockern die Wiese auf (beide Hälften gleich).
+  for (let attempt = 0, n = 0; attempt < 300 && n < 5; attempt += 1) {
     const x = r3(rng.range(-limit, limit));
     const z = r3(rng.range(-limit, limit));
-    const kind = obstacles.length % 3 === 2 ? 'rock' : 'tree';
-    const r = kind === 'tree' ? 0.7 : 0.95;
-    if (Math.hypot(x, z) < BASE_RADIUS + 3.5) continue;
-    if (!clearOfAnlage(anlage, x, z, r + 1.2)) continue;
-    if (obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r + 3)) continue;
-    if (items.some((it) => Math.hypot(it.x - x, it.z - z) < r + 1.4)) continue;
-    obstacles.push({ id: `o${obstacles.length}`, kind, x, z, r, seed: rng.int(1, 9999) });
+    const r = r3(rng.range(2.4, 3.6));
+    if (Math.hypot(x, z) < 7 || !free(x, z, r) || anlage.hills.some((h) => Math.hypot(h.x - x, h.z - z) < h.flat + r + 1.5)) continue;
+    if (Math.hypot(x, z) < r) continue;
+    const h = r3(rng.range(0.5, 0.9));
+    anlage.hills.push({ x, z, r, flat: 0, h }, { x: r3(-x), z: r3(-z), r, flat: 0, h });
+    n += 1;
   }
 
-  for (let attempt = 0; attempt < 3000 && items.length < ITEM_COUNT; attempt += 1) {
+  const top = (x: number, z: number): number => {
+    for (const p of anlage.podiums) if (inRect(x, z, p)) return p.top;
+    for (const b of anlage.bridges) if (inRect(x, z, b)) return r3(bridgeHeight(b, x, z));
+    return r3(terrainHeight(ground, x, z));
+  };
+  const items: FieldItem[] = [];
+  const put = (kind: FieldItemKind, x: number, z: number, spot: FieldItemSpot, fallsAtMs?: number): void => {
+    const y = top(x, z);
+    items.push({ id: `i${items.length}`, kind, value: kind === 'gold' ? GOLD_VALUE : 1, x, z, ...(y !== 0 ? { y } : {}), spot, ...(fallsAtMs !== undefined ? { fallsAtMs } : {}) });
+  };
+  for (const s of spec.items) for (const [x, z] of at([[s.x, s.z]])) put(s.gold ? 'gold' : 'brezel', x, z, s.spot);
+
+  const obstacles: FieldObstacle[] = [];
+  for (let attempt = 0; attempt < 900 && obstacles.length < 18; attempt += 1) {
     const x = r3(rng.range(-limit, limit));
     const z = r3(rng.range(-limit, limit));
-    if (Math.hypot(x, z) < BASE_RADIUS + 2) continue;
-    if (!clearOfAnlage(anlage, x, z, 1.2)) continue;
+    const kind = obstacles.length % 6 === 4 ? 'rock' : 'tree';
+    const r = kind === 'tree' ? 0.55 : 0.95;
+    if (!free(x, z, r + 1.2)) continue;
+    if (obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r + 2.4)) continue;
+    if (items.some((it) => Math.hypot(it.x - x, it.z - z) < r + 1.4)) continue;
+    if (Math.hypot(2 * x, 2 * z) < 4) continue;
+    const look = rng.int(1, 9999);
+    obstacles.push({ id: `o${obstacles.length}`, kind, x, z, r, seed: look }, { id: `o${obstacles.length + 1}`, kind, x: r3(-x), z: r3(-z), r, seed: look });
+  }
+
+  for (let attempt = 0; attempt < 5000 && items.length < ITEM_COUNT; attempt += 1) {
+    const x = r3(rng.range(-limit, limit));
+    const z = r3(rng.range(-limit, limit));
+    if (!free(x, z, 0.9)) continue;
     if (obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 1.4)) continue;
-    if (items.some((it) => Math.hypot(it.x - x, it.z - z) < 2.6)) continue;
-    const gold = items.length % 6 === 5;
-    items.push({ id: `i${items.length}`, kind: gold ? 'gold' : 'brezel', value: gold ? GOLD_VALUE : 1, x, z, spot: 'wiese' });
+    if (items.some((it) => Math.hypot(it.x - x, it.z - z) < (attempt < 3000 ? 2.6 : 1.4))) continue;
+    for (const [px, pz] of [[x, z], [r3(-x), r3(-z)]] as const) put('brezel', px, pz, top(px, pz) > 0.4 ? 'huegel' : 'wiese');
+  }
+  for (const [n, start] of RAIN_STARTS.entries()) {
+    const [cx, cz] = rains[n]!;
+    let landed = 0;
+    for (let attempt = 0; attempt < 400 && landed < RAIN_COUNT; attempt += 1) {
+      const a = rng.range(0, Math.PI * 2);
+      const d = rng.range(0.6, 5);
+      const x = r3(cx + Math.cos(a) * d);
+      const z = r3(cz + Math.sin(a) * d);
+      if (attempt < 300 && (Math.hypot(x, z) < BASE_RADIUS + 0.5 || Math.hypot(x, z) > limit)) continue;
+      if (anlage.podiums.some((p) => rectGap(x, z, p) < 0.8) || obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.8)) continue;
+      if (attempt < 300 && items.some((it) => Math.hypot(it.x - x, it.z - z) < 1)) continue;
+      put(landed % 4 === 3 ? 'gold' : 'brezel', x, z, 'regen', start + landed * RAIN_GAP_MS);
+      landed += 1;
+    }
   }
 
   const decor: FieldDecor[] = [];
-  for (let i = 0; i < 16; i += 1) {
+  for (let i = 0; i < 260 && decor.length < 90; i += 1) {
     const x = r3(rng.range(-limit, limit));
     const z = r3(rng.range(-limit, limit));
-    if (Math.hypot(x, z) < BASE_RADIUS + 0.8) continue;
-    if (!clearOfAnlage(anlage, x, z, 0.3)) continue;
+    if (!free(x, z, 0.3)) continue;
+    if (obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.4)) continue;
     decor.push({ id: `d${i}`, x, z, seed: rng.int(1, 9999) });
   }
 
-  const field: Field = { seed, rot: frame.rot, mirror: frame.mirror, obstacles, items, decor, ...anlage };
-  cache.set(seed, field);
+  const field: Field = { seed, island, ...frame, stream: ground.stream, bases, balls, rains, obstacles, items, decor, ...anlage };
+  cache.set(key, field);
   if (cache.size > 24) cache.delete(cache.keys().next().value as string);
   return field;
 }
@@ -385,6 +511,19 @@ export function surfaceAt(field: Field, x: number, z: number, timeMs: number): S
   return null;
 }
 
+/** Steht eine Figur (Füße auf `y`) im Wasser? Dann watet sie langsamer. */
+export const inWater = (y: number): boolean => y < WATER_Y - 0.1;
+
+/** Strömung des Bachs `[vx, vz]` (m/s): von der Mitte der Insel zum Meer; `null` außerhalb. */
+export function currentAt(field: Field, x: number, y: number, z: number): [number, number] | null {
+  if (!field.stream || !inWater(y) || streamCut(field, x, z) < 0.3) return null;
+  const cz = unpoint(field, x, z)[1];
+  const s = cz < 0 ? -1 : 1;
+  const slope = (3 / 8) * Math.cos(cz / 8);
+  const len = Math.hypot(slope, 1);
+  return vec(field, (s * slope * 1.1) / len, (s * 1.1) / len);
+}
+
 /** Summe der Windbeschleunigungen (m/s²) an einer Stelle; `null` ohne Windzone. */
 export function windAt(field: Field, x: number, y: number, z: number): [number, number, number] | null {
   let out: [number, number, number] | null = null;
@@ -395,10 +534,20 @@ export function windAt(field: Field, x: number, y: number, z: number): [number, 
   return out;
 }
 
-/** Höhe der Standfläche an einer Stelle: Podestoberseite oder Boden. */
-export function groundHeightAt(field: Field, x: number, z: number): number {
+export const onBridge = (field: Field, x: number, z: number): boolean => field.bridges.some((b) => inRect(x, z, b));
+
+/**
+ * Höhe der Standfläche an einer Stelle: Podestoberseite, Brücke oder Boden. Mit `y` (Höhe der Füße) zählt eine Brücke nur,
+ * wenn die Figur nicht unter ihr steht.
+ */
+export function groundHeightAt(field: Field, x: number, z: number, y = Infinity): number {
   for (const p of field.podiums) if (inRect(x, z, p)) return p.top;
-  return GROUND_Y;
+  for (const b of field.bridges) {
+    if (!inRect(x, z, b)) continue;
+    const deck = bridgeHeight(b, x, z);
+    if (y > deck - STEP_MAX) return r3(deck);
+  }
+  return r3(terrainHeight(field, x, z));
 }
 
 /** Schiebt einen Punkt (Fußpunkt, Höhe `y`) aus Podestwänden heraus, solange die Füße unter der Oberseite sind. */
@@ -492,6 +641,7 @@ export function hazardPush(
   y: number,
   z: number,
   timeMs: number,
+  radius = PLAYER_RADIUS,
 ): { dir: [number, number]; strength: number; source: string } | null {
   if (y < BAR_HEIGHT) {
     for (const bar of field.bars) {
@@ -501,7 +651,7 @@ export function hazardPush(
       const rx = x - bar.x;
       const rz = z - bar.z;
       const along = Math.max(-bar.half, Math.min(bar.half, rx * c + rz * s));
-      if (Math.hypot(rx - c * along, rz - s * along) > BAR_WIDTH / 2 + PLAYER_RADIUS) continue;
+      if (Math.hypot(rx - c * along, rz - s * along) > BAR_WIDTH / 2 + radius) continue;
       // Bahngeschwindigkeit des Balkenpunkts: wirft die Figur in Drehrichtung weiter.
       const omega = (bar.dir * Math.PI * 2) / bar.periodMs;
       let vx = -rz * omega;
@@ -518,7 +668,7 @@ export function hazardPush(
   if (y < GATE_HEIGHT) {
     for (const gate of field.gates) {
       const [gx, gz] = gatePosition(gate, timeMs);
-      if (Math.abs(x - gx) > gate.hx + PLAYER_RADIUS || Math.abs(z - gz) > gate.hz + PLAYER_RADIUS) continue;
+      if (Math.abs(x - gx) > gate.hx + radius || Math.abs(z - gz) > gate.hz + radius) continue;
       let dx = x - gx;
       let dz = z - gz;
       let len = Math.hypot(dx, dz);
@@ -536,39 +686,6 @@ export function hazardPush(
 // ---------------------------------------------------------------------------
 // Voxel-Geometrie
 
-/** Schiebt alle Boxen eines Blaupausen-Objekts an eine Stelle auf der Insel. */
-function placed(blueprint: VoxelBlueprint, x: number, y: number, z: number): VoxelBox[] {
-  return blueprint.boxes.map((b) => ({ ...b, at: [b.at[0] + x, b.at[1] + y, b.at[2] + z] as const }));
-}
-
-/** Boden der Insel: vier Wiesenplatten, die Oberseite liegt auf `GROUND_Y`. */
-export function buildGroundBoxes(): VoxelBox[] {
-  const half = ARENA_HALF + 1;
-  const w = half;
-  const boxes: VoxelBox[] = [];
-  const height = 0.8;
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const plate = voxelPlatform({ id: `sf-boden-${sx}${sz}`, width: w, depth: w, height, theme: 'wiese', origin: 'bottom' });
-      boxes.push(...placed(plate, (sx * w) / 2, GROUND_Y - height, (sz * w) / 2));
-    }
-  }
-  return boxes;
-}
-
-/** Bäume und Felsen als zusammengeführte Boxen (Hindernisse mit Kollisionskreis). */
-export function buildObstacleBoxes(field: Field): VoxelBox[] {
-  const boxes: VoxelBox[] = [];
-  for (const o of field.obstacles) {
-    const blueprint =
-      o.kind === 'tree'
-        ? voxelTree({ seed: o.seed, id: `sf-baum-${o.id}`, height: 3 })
-        : voxelRock({ seed: o.seed, id: `sf-fels-${o.id}`, size: 1.5 });
-    boxes.push(...placed(blueprint, o.x, GROUND_Y, o.z));
-  }
-  return boxes;
-}
-
 const slab = (x: number, y: number, z: number, sx: number, sy: number, sz: number, color: string): VoxelBox => ({
   at: [x, y, z],
   size: [sx, sy, sz],
@@ -576,7 +693,7 @@ const slab = (x: number, y: number, z: number, sx: number, sy: number, sz: numbe
   outline: false,
 });
 
-/** Feste Teile der Anlagen: Eis, Bandplatten, Sprungfeld, Windring, Balkenpfosten, Torschiene, Turm samt Leiter. */
+/** Feste Teile der Anlagen: Eis, Bandplatten, Windring, Balkenpfosten, Torschiene, Brücken, Turm samt Leiter. */
 export function buildMechanicBoxes(field: Field): VoxelBox[] {
   const boxes: VoxelBox[] = [];
   for (const i of field.ice) {
@@ -591,11 +708,6 @@ export function buildMechanicBoxes(field: Field): VoxelBox[] {
         ? slab(b.x, 0.1, b.z + sign * (b.hz - 0.06), b.hx * 2, 0.14, 0.12, '#e9b92f')
         : slab(b.x + sign * (b.hx - 0.06), 0.1, b.z, 0.12, 0.14, b.hz * 2, '#e9b92f');
     boxes.push(edge(1), edge(-1));
-  }
-  for (const p of field.pads) {
-    boxes.push(slab(p.x, 0.05, p.z, p.r * 2, 0.1, p.r * 2, '#d8433a'));
-    boxes.push(slab(p.x, 0.07, p.z, p.r * 1.4, 0.1, p.r * 1.4, '#fbf5e6'));
-    boxes.push(slab(p.x, 0.09, p.z, p.r * 0.7, 0.1, p.r * 0.7, '#d8433a'));
   }
   for (const w of field.winds) {
     for (let k = 0; k < 8; k += 1) {
@@ -612,10 +724,33 @@ export function buildMechanicBoxes(field: Field): VoxelBox[] {
     const d = Math.abs(start[2] - end[2]) + g.hz * 2;
     boxes.push(slab((start[0] + end[0]) / 2, 0.02, (start[2] + end[2]) / 2, w, 0.04, d, '#9a8f7a'));
   }
+  for (const b of field.bridges) {
+    // Bohlen quer zur Laufrichtung, dazu zwei Geländer
+    const alongX = b.hx >= b.hz;
+    const half = alongX ? b.hx : b.hz;
+    const wide = alongX ? b.hz : b.hx;
+    const n = 12;
+    for (let k = 0; k < n; k += 1) {
+      const u = -half + ((k + 0.5) / n) * half * 2;
+      const x = alongX ? b.x + u : b.x;
+      const z = alongX ? b.z : b.z + u;
+      const y = bridgeHeight(b, x, z);
+      const step = (half * 2) / n - 0.04;
+      boxes.push(slab(x, y - 0.07, z, alongX ? step : wide * 2, 0.14, alongX ? wide * 2 : step, k % 2 ? '#b98a52' : '#a97a45'));
+      if (k % 3 === 1) {
+        for (const s of [-1, 1]) boxes.push(slab(alongX ? x : b.x + s * wide, y + 0.32, alongX ? b.z + s * wide : z, 0.12, 0.7, 0.12, '#7b5130'));
+      }
+      for (const s of [-1, 1]) boxes.push(slab(alongX ? x : b.x + s * wide, y + 0.66, alongX ? b.z + s * wide : z, alongX ? step + 0.06 : 0.1, 0.1, alongX ? 0.1 : step + 0.06, '#8a6a3a'));
+    }
+  }
   for (const p of field.podiums) {
-    boxes.push(slab(p.x, (p.top - 0.1) / 2, p.z, p.hx * 2, p.top - 0.1, p.hz * 2, '#c9a66b'));
+    // Bohlenwand mit dunklen Fugen: Ein einziger glatter Quader sähe aus der Nähe leer aus.
+    const planks = 8;
+    const high = (p.top - 0.1) / planks;
+    boxes.push(slab(p.x, (p.top - 0.1) / 2, p.z, p.hx * 2 - 0.06, p.top - 0.1, p.hz * 2 - 0.06, '#8a6a3a'));
+    for (let k = 0; k < planks; k += 1) boxes.push(slab(p.x, (k + 0.5) * high, p.z, p.hx * 2, high - 0.05, p.hz * 2, ['#c9a66b', '#bf9b60', '#d0ae74'][k % 3]!));
     boxes.push(slab(p.x, p.top - 0.05, p.z, p.hx * 2, 0.1, p.hz * 2, '#8a6a3a'));
-    // Fahne auf der Ecke
+    // Fahne auf der Ecke (die Leiterseite bleibt frei)
     boxes.push(slab(p.x + p.hx - 0.2, p.top + 0.5, p.z + p.hz - 0.2, 0.07, 1, 0.07, '#6d4c2f'));
     boxes.push(slab(p.x + p.hx - 0.2 - 0.25, p.top + 0.85, p.z + p.hz - 0.2, 0.5, 0.3, 0.04, '#d2562f'));
     // Leiter an der Wand: zwei Holme, Sprossen alle 0,4 m
@@ -639,34 +774,15 @@ export function buildMechanicBoxes(field: Field): VoxelBox[] {
   return boxes;
 }
 
-/** Korb-Rand und Wiesendeko (ohne Kollision). */
-export function buildDecorBoxes(field: Field): VoxelBox[] {
-  const boxes: VoxelBox[] = [];
-  for (const d of field.decor) {
-    boxes.push({
-      at: [d.x, GROUND_Y + 0.12, d.z],
-      size: [0.14, 0.24, 0.14],
-      color: d.seed % 2 === 0 ? '#e8c4d8' : '#fff1a8',
-      outline: false,
-    });
-  }
-  const ring = 12;
-  for (let i = 0; i < ring; i += 1) {
-    const a = (i / ring) * Math.PI * 2;
-    boxes.push({
-      at: [Math.cos(a) * BASE_RADIUS, GROUND_Y + 0.14, Math.sin(a) * BASE_RADIUS],
-      size: [0.5, 0.28, 0.5],
-      color: i % 2 === 0 ? '#c98644' : '#a4682f',
-      outline: false,
-    });
-  }
-  return boxes;
-}
-
 /** Schiebt einen Punkt aus Hindernissen heraus und hält ihn auf der Insel (Podeste behandelt `resolvePodiums`). */
 export function resolveObstacles(field: Field, x: number, z: number): [number, number] {
-  let px = Math.max(-ARENA_HALF, Math.min(ARENA_HALF, x));
-  let pz = Math.max(-ARENA_HALF, Math.min(ARENA_HALF, z));
+  let px = x;
+  let pz = z;
+  const far = Math.hypot(px, pz);
+  if (far > WALK_RADIUS) {
+    px *= WALK_RADIUS / far;
+    pz *= WALK_RADIUS / far;
+  }
   for (const o of field.obstacles) {
     const dx = px - o.x;
     const dz = pz - o.z;

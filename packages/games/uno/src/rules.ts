@@ -983,8 +983,8 @@ function applyCard(
         break;
 
       case 'reverse':
-        if (total === 2) {
-          // Zu zweit wirkt Richtungswechsel wie Aussetzen
+        if (total === 2 || (next.options.twoLeft === 'skip' && next.eliminated.filter((e) => !e).length === 2)) {
+          // Zu zweit (auch wenn nur noch zwei im Spiel sind) wirkt Richtungswechsel wie Aussetzen
           stepCount = 2;
         } else {
           next.direction = (next.direction * -1) as 1 | -1;

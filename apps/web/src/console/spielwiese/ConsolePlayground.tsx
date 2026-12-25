@@ -11,6 +11,8 @@ import { useFigure } from '../../lib/figureStore';
 import { useWorldPeople } from '../welten/worldPeople';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
 import { navigate, pageAddress, paths } from '../../lib/router';
+import { rememberInviteFromText, withInvite } from '../../lib/roomInvite';
+import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import {
@@ -122,12 +124,13 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
       });
       return;
     }
+    rememberInviteFromText(answer);
     navigate(paths.playgroundRoom(parsed, forceFallback ? { fallback: true } : undefined));
   }, [forceFallback]);
 
   const handleCopyLink = useCallback(() => {
     if (!code) return;
-    const url = pageAddress(window.location, paths.playgroundRoom(code));
+    const url = pageAddress(window.location, withInvite(paths.playgroundRoom(code), code));
     void navigator.clipboard?.writeText(url).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
@@ -207,8 +210,11 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
     );
   }
 
+  if (knockText(roomState?.status)) return <KnockPage title="Spielwiese" status={roomState?.status} onBack={handleLeaveRoom} />;
+
   return (
     <ConsoleFrame tab={null}>
+      <KnockRequests room={roomState?.room} you={roomState?.you} connection={connection} />
       <div ref={shellRef} className="spw-shell">
 
         <div className="spw-viewport">

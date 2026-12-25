@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEEK_ANY, SEEK_AWAY_MS, SEEK_MAX_NOTES, SEEK_NOTE_MS, SEEK_POST_GAP_MS, SEEK_PROPOSAL_MS, SEEK_VOTES_PER_MINUTE, SeekingBoard, type SeekDeps, type SeekGame } from '../src';
+import { SEEK_ANY, SEEK_AWAY_MS, SEEK_MAX_NOTES, SEEK_NOTE_MS, SEEK_POST_GAP_MS, SEEK_PROPOSAL_MS, SEEK_VOTES_PER_MINUTE, SeekingBoard, boardEligible, type SeekDeps, type SeekGame } from '../src';
 
 const games: SeekGame[] = [
   { id: 'duo', min: 2, max: 2 },
@@ -320,8 +320,57 @@ describe('Zettel „Party sucht Mitglieder“', () => {
     expect(board.postParty('a', post({ name: '  ' })).error).toBe('name');
   });
 
+  it('partyNoteError sagt vorher, ob der Zettel abgelehnt würde, und ändert nichts', () => {
+    const { board, advance } = setup();
+    expect(board.partyNoteError('a', post({ name: '  ' }))).toBe('name');
+    expect(board.partyNoteError('a', post({ mood: 'wild' }))).toBe('mood');
+    expect(board.partyNoteError('a', post({ seats: '99' }))).toBe('seats');
+    expect(board.partyNoteError('a', post())).toBeNull();
+    expect(board.hasPartyNote(party)).toBe(false);
+    expect(board.postParty('a', post()).ok).toBe(true);
+    expect(board.hasPartyNote(party)).toBe(true);
+    expect(board.partyNoteError('a', post())).toBe('rate');
+    advance(SEEK_POST_GAP_MS + 1);
+    expect(board.partyNoteError('a', post())).toBeNull();
+    board.withdraw('a');
+    expect(board.hasPartyNote(party)).toBe(false);
+  });
+
+  it('nimmt den Schlüssel der Party nur in gültiger Form an und speichert ihn nicht im Zettel', () => {
+    const message = { type: 'postParty', name: 'A', avatar: '🦊', code: party, seats: 'any', mood: 'relaxed' };
+    expect(parseBoardMessage(JSON.stringify({ ...message, key: 'schluessel-nummer-0001' }))).toMatchObject({ key: 'schluessel-nummer-0001' });
+    expect(parseBoardMessage(JSON.stringify({ ...message, key: 'kurz' }))).not.toHaveProperty('key');
+    const { board } = setup();
+    board.postParty('a', { ...post(), key: 'schluessel-nummer-0001' } as Parameters<typeof board.postParty>[1]);
+    expect(JSON.stringify(board.toJSON())).not.toContain('schluessel');
+  });
+
   it('liest die Nachricht postParty', () => {
     expect(parseBoardMessage(JSON.stringify({ type: 'postParty', name: 'A', avatar: '🦊', code: party, seats: 'any', mood: 'relaxed' }))).toMatchObject({ type: 'postParty', code: party });
     expect(parseBoardMessage(JSON.stringify({ type: 'postParty', name: 'A' }))).toBeNull();
+  });
+});
+
+describe('Spiele, die es am Brett nicht gibt', () => {
+  it('Freitext-Spiele dürfen nicht aufs Brett, auch nicht „Mit Fragen“', () => {
+    const info = { players: { min: 2, max: 8 } };
+    expect(boardEligible(info)).toBe(true);
+    expect(boardEligible({ ...info, freeText: true })).toBe(false);
+    expect(boardEligible({ players: { min: 1, max: 1 } })).toBe(false);
+  });
+
+  it('alte Zettel verlieren solche Spiele beim Laden; bleibt keins, fällt der Zettel weg', () => {
+    const { board, deps } = setup();
+    board.post('anna', note(['duo', 'skat']));
+    board.join('ben', board.view('ben').notes[0]!.id, 'duo', 'Ben');
+    board.post('cara', { ...note(['duo']), name: 'Cara' });
+    const without: SeekDeps = { ...deps, game: (id) => (id === 'duo' ? undefined : deps.game(id)), games: () => deps.games().filter((g) => g.id !== 'duo') };
+    const later = new SeekingBoard(without, JSON.parse(JSON.stringify(board.toJSON())));
+    const view = later.view('ben');
+    expect(view.notes.map((n) => n.games)).toEqual([['skat']]);
+    expect(view.notes[0]!.votes).toEqual({});
+    expect(view.proposal).toBeNull();
+    expect(later.tick()).toEqual([]);
+    expect(later.post('dora', { ...note(['duo']), name: 'Dora' }).error).toBe('games');
   });
 });

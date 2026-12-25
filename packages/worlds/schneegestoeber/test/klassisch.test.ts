@@ -13,14 +13,16 @@ beforeAll(loadUrach);
  * nicht näher und nehmen jetzt ein neues) und „Graukarte, 32 zu zweit“ (ein Streifziel lag in einem Kasten).
  * Neu seit 24.12.2026: beide Runden im Uracher Kessel, weil ein Fund in der Ruine nicht mehr in der Mauer liegt, sondern daneben. Der
  * Verlauf ist sonst gleich.
+ * Neu seit „bergab werfen“ (24.12.2026): alle drei, weil Bots auch unter die Waagerechte werfen und beim Vorhalt die schräge Strecke zählt.
+ * Neu seit Bewegungskern (24.12.2026): alle drei, weil Laufen mit Anlauf und 5,5 m/s rechnet und Bots außerhalb des Sturmkreises rennen.
  */
 const print = (s: RoundState): string =>
   createHash('sha256').update(JSON.stringify([s.tick, s.rng, s.winner, s.stats, s.squads, s.storm, s.figures, s.items, s.sleds, s.drops, s.area, s.ship])).digest('hex').slice(0, 16);
 
 const CASES: readonly [name: string, map: MapSpec, slots: number, squadSize: SquadSize, tick: number, hash: string][] = [
-  ['Uracher Kessel, 16 allein', URACHER_KESSEL, 16, 1, 13855, '8aafaf532939ab25'],
-  ['Uracher Kessel, 16 zu viert', URACHER_KESSEL, 16, 4, 18281, 'ff8c729e08e2010b'],
-  ['Graukarte, 32 zu zweit', GRAUKARTE_1KM, 32, 2, 16164, 'a033dba5874d2e86'],
+  ['Uracher Kessel, 16 allein', URACHER_KESSEL, 16, 1, 9762, 'ce5c507968a47b47'],
+  ['Uracher Kessel, 16 zu viert', URACHER_KESSEL, 16, 4, 13113, '61f0b17b222f2566'],
+  ['Graukarte, 32 zu zweit', GRAUKARTE_1KM, 32, 2, 16178, '4b5d2f68712fd8ca'],
 ];
 
 describe('Klassische Runde: Zug für Zug wie vor den Spielarten', () => {

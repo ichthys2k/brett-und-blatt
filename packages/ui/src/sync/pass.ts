@@ -1,5 +1,5 @@
 import { deriveKeys, type VaultKeys } from './crypto';
-import { SyncError, syncBlockWithKeys, type SyncBlock } from './vault';
+import { SyncError, SyncTooLargeError, syncBlockWithKeys, type SyncBlock } from './vault';
 
 /**
  * Spielerpass (Vorhaben #135, Schritt #137): ein zufälliger **Passschlüssel** hinter dem Ausweis.
@@ -85,22 +85,62 @@ export interface PassSyncResult {
   synced: string[];
   /** Blockname → Meldung. Ein fehlerhafter Block hält die anderen nicht auf. */
   failed: Record<string, string>;
+  /** Blöcke aus `failed`, die für die Sicherung zu groß sind: Sie bleiben ungesichert, bis sie kleiner werden – ein neuer Versuch hilft nicht. */
+  tooLarge: string[];
+  /** Der Abgleich endete vorzeitig, weil der Pass nicht mehr galt (`stillValid`); die übrigen Blöcke sind unberührt. */
+  aborted: boolean;
 }
 
-async function syncOne<T>(block: PassBlock<T>, passKey: string, serverUrl: () => string | null): Promise<void> {
+export interface PassSyncOptions {
+  /**
+   * Gilt der Pass noch, für den der Abgleich begann? Wechselt die Person währenddessen den Pass (auch in einem anderen
+   * Reiter), liegen unter den gewohnten Schlüsseln die Daten eines anderen Passes: Dann wird nichts mehr gelesen,
+   * geschrieben oder hochgeladen.
+   */
+  stillValid?: () => boolean;
+}
+
+/** Der Pass hat während des Abgleichs gewechselt. */
+class PassChangedError extends SyncError {
+  constructor() {
+    super('Der Pass wurde gewechselt.');
+  }
+}
+
+async function syncOne<T>(block: PassBlock<T>, passKey: string, serverUrl: () => string | null, stillValid: () => boolean): Promise<void> {
   const keys = await deriveBlockKeys(passKey, block.name);
-  await syncBlockWithKeys({ ...block, salt: passBlockSalt(block.name), field: block.name, serverUrl }, keys, false);
+  const check = () => {
+    if (!stillValid()) throw new PassChangedError();
+  };
+  const guarded: PassBlock<T> = {
+    ...block,
+    read: () => (check(), block.read()),
+    write: (value) => (check(), block.write(value)),
+    // Zwischen dem Zusammenführen und dem Hochladen liegt nur noch das Verschlüsseln: `same` läuft direkt davor.
+    same: (a, b) => (check(), block.same(a, b)),
+  };
+  await syncBlockWithKeys({ ...guarded, salt: passBlockSalt(block.name), field: block.name, serverUrl }, keys, false);
 }
 
 /** Gleicht alle angemeldeten Blöcke ab (nacheinander, der Server soll nicht überrannt werden). */
-export async function syncPassBlocks(passKey: string, serverUrl: () => string | null): Promise<PassSyncResult> {
-  const result: PassSyncResult = { synced: [], failed: {} };
+export async function syncPassBlocks(passKey: string, serverUrl: () => string | null, options: PassSyncOptions = {}): Promise<PassSyncResult> {
+  const result: PassSyncResult = { synced: [], failed: {}, tooLarge: [], aborted: false };
+  const stillValid = options.stillValid ?? (() => true);
   for (const [name, block] of registry) {
+    if (!stillValid()) {
+      result.aborted = true;
+      break;
+    }
     try {
-      await syncOne(block, passKey, serverUrl);
+      await syncOne(block, passKey, serverUrl, stillValid);
       result.synced.push(name);
     } catch (error) {
+      if (error instanceof PassChangedError) {
+        result.aborted = true;
+        break;
+      }
       result.failed[name] = error instanceof SyncError ? error.message : 'Das hat nicht geklappt.';
+      if (error instanceof SyncTooLargeError) result.tooLarge.push(name);
     }
   }
   return result;

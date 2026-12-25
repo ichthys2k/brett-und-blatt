@@ -37,9 +37,9 @@ export interface Mitbauer {
 export type VomBauer =
   /**
    * Erste Nachricht; ohne gültige Einladung darf man nur zusehen. `grund: 2`: Der Client zeigt den neuen Boden (#2249);
-   * sonst bekommt, was er baut, Bestandsschutz.
+   * sonst bekommt, was er baut, Bestandsschutz. `kranz: 1`: ebenso für den Umbau Klimakranz.
    */
-  | { t: 'hallo'; einladung?: string; name?: string; grund?: 2 }
+  | { t: 'hallo'; einladung?: string; name?: string; grund?: 2; kranz?: 1 }
   | { t: 'schritte'; nr: number; schritte: Schritt[] }
   | { t: 'zeiger'; zeiger: Zeiger | null };
 
@@ -57,9 +57,12 @@ export type AnBauer =
 export type Ablehnung = 'stopp' | 'budget' | 'voll' | 'ungueltig' | 'sperre';
 
 /** Geschützte Flächen (Startplatz, Portale, Tore): keine festen Teile, kein Geländebau, damit niemand eingesperrt wird. */
-export type Sperre = Pick<BasisBlocker, 'x0' | 'z0' | 'x1' | 'z1'>;
+export type Sperre = Pick<BasisBlocker, 'x0' | 'z0' | 'x1' | 'z1'> & {
+  /** Hier kommt gar nichts dazu, auch keine lose Zierde, gemalte Fläche, Wirkung und kein Lebewesen. Wegnehmen geht immer. */
+  ganz?: boolean;
+};
 
-const SCHLUESSEL = /^(?:[twbgelq]:[A-Za-z0-9:#_-]{1,40}|[cfh]:-?\d{1,3},-?\d{1,3}|a:stadt)$/;
+const SCHLUESSEL = /^(?:[twbgelq]:[A-Za-z0-9:#_-]{1,40}|[cfhk]:-?\d{1,3},-?\d{1,3}|a:stadt)$/;
 
 /** Prüft einen Wert mit denselben Regeln wie ein ganzes Dokument; Unbekanntes wird nie gespeichert. `undefined` = ungültig. */
 export function pruefeWert(k: unknown, v: unknown): Eintrag | null | undefined {
@@ -67,8 +70,8 @@ export function pruefeWert(k: unknown, v: unknown): Eintrag | null | undefined {
   if (v === null) return null;
   const art = k[0]!;
   const id = k.slice(2);
-  const roh: Record<string, unknown> = { v: 1, welt: BAUSTELLE_WELT, grund: 2, neu: [], weg: [], bewegt: [], gruppen: [] };
-  if (art === 'w' || art === 'h') return v === true ? true : undefined;
+  const roh: Record<string, unknown> = { v: 1, welt: BAUSTELLE_WELT, grund: 2, kranz: 1, neu: [], weg: [], bewegt: [], gruppen: [] };
+  if (art === 'w' || art === 'h' || art === 'k') return v === true ? true : undefined;
   if (typeof v !== 'object') return undefined;
   if (art === 't') roh.neu = [v];
   else if (art === 'b') roh.bewegt = [v];
@@ -96,7 +99,10 @@ export function pruefeWert(k: unknown, v: unknown): Eintrag | null | undefined {
   return c && `${c.c[0]},${c.c[1]}` === id ? c : undefined;
 }
 
-const GRENZE: Record<string, number> = { t: LIMITS.neu, w: LIMITS.weg, b: LIMITS.bewegt, g: LIMITS.gruppen, c: G_MAX_BLOECKE, f: LIMITS.flaechen, a: 1, e: WIRKUNGEN_MAX, l: WESEN_MAX, q: AUFTRAEGE_MAX, h: ALT_MAX };
+const GRENZE: Record<string, number> = { t: LIMITS.neu, w: LIMITS.weg, b: LIMITS.bewegt, g: LIMITS.gruppen, c: G_MAX_BLOECKE, f: LIMITS.flaechen, a: 1, e: WIRKUNGEN_MAX, l: WESEN_MAX, q: AUFTRAEGE_MAX, h: ALT_MAX, k: ALT_MAX };
+
+/** Schlüssel des Bestandsschutzes: `h:` (schwimmbare Echaz) und `k:` (Klimakranz). Sie werden nie weggenommen. */
+export const istSchutz = (k: string): boolean => k.startsWith('h:') || k.startsWith('k:');
 
 export interface Angenommen {
   stand: Map<string, Eintrag>;
@@ -117,7 +123,7 @@ export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperre
   const gemacht: Schritt[] = [];
   let abgelehnt: Ablehnung | undefined;
   const liste = Array.isArray(schritte) ? schritte.slice(0, SCHRITTE_JE_NACHRICHT) : [];
-  const anzahl: Record<string, number> = { t: 0, w: 0, b: 0, g: 0, c: 0, f: 0, a: 0, e: 0, l: 0, q: 0, h: 0 };
+  const anzahl: Record<string, number> = { t: 0, w: 0, b: 0, g: 0, c: 0, f: 0, a: 0, e: 0, l: 0, q: 0, h: 0, k: 0 };
   const zonen = new Map<string, number>();
   const buche = (t: BauTeil, vorzeichen: 1 | -1) => {
     const z = zoneVon(t.pos[0], t.pos[2]);
@@ -160,7 +166,7 @@ export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperre
     }
     const art = k[0]!;
     // Bestandsschutz kommt nur dazu (etwa beim Einlesen eines alten Baus); wegnehmen kann ihn niemand beim Bauen.
-    if (art === 'h' && wert === null) continue;
+    if ((art === 'h' || art === 'k') && wert === null) continue;
     if (art === 'c' && sperren.length > 0) {
       const frei = ohneSperrpunkte(k, jetzt, wert, sperren);
       if (!gleich(frei, wert)) abgelehnt ??= 'sperre';
@@ -233,11 +239,24 @@ export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperre
 /** Ein festes oder verschobenes Teil in einer geschützten Fläche? */
 function versperrt(art: string, wert: Eintrag, sperren: readonly Sperre[]): boolean {
   const trifft = (x0: number, z0: number, x1: number, z1: number) => sperren.some((r) => x0 < r.x1 && x1 > r.x0 && z0 < r.z1 && z1 > r.z0);
+  const ganz = sperren.filter((r) => r.ganz);
+  const inGanz = (x0: number, z0: number, x1: number, z1: number) => ganz.some((r) => x0 < r.x1 && x1 > r.x0 && z0 < r.z1 && z1 > r.z0);
   if (art === 't') {
     const t = wert as BauTeil;
-    if (!t.solid || !hasKenneyModel(t)) return false;
+    if (!hasKenneyModel(t)) return false;
     const b = placementBox(t);
-    return trifft(b.min[0], b.min[2], b.max[0], b.max[2]);
+    return (t.solid ? trifft : inGanz)(b.min[0], b.min[2], b.max[0], b.max[2]);
+  }
+  if (ganz.length > 0) {
+    if (art === 'f') {
+      const [x, z] = (wert as Flaeche).c.map((c) => c * FLAECHE_ZELLE) as [number, number];
+      return inGanz(x, z, x + FLAECHE_ZELLE, z + FLAECHE_ZELLE);
+    }
+    if (art === 'e' || art === 'l') {
+      const p = (wert as Wirkung | Wesen).p;
+      return inGanz(p[0], p[2], p[0], p[2]);
+    }
+    if (art === 'q') return (wert as WeltAuftrag).s.some((p) => inGanz(p[0], p[2], p[0], p[2]));
   }
   if (art === 'b') {
     // Ob ein erzeugtes Teil fest ist, weiß der Server nicht: in die Fläche hinein darf keines verschoben werden.
@@ -300,8 +319,8 @@ export function ruecknahmePerson(stand: Stand, verlauf: readonly Verlaufseintrag
     if (!gesehen.has(e.k) && e.alt === null && (e.k.startsWith('t:') || e.k.startsWith('g:') || e.k.startsWith('e:') || e.k.startsWith('l:') || e.k.startsWith('q:'))) neuGebaut.add(e.k);
     gesehen.add(e.k);
   }
-  // Bestandsschutz (`h:`) bleibt.
-  const schritte = ruecknahme(stand, eigene.filter((e) => !neuGebaut.has(e.k) && !e.k.startsWith('h:')));
+  // Bestandsschutz (`h:`, `k:`) bleibt.
+  const schritte = ruecknahme(stand, eigene.filter((e) => !neuGebaut.has(e.k) && !istSchutz(e.k)));
   for (const k of neuGebaut) {
     const alt = stand.get(k);
     if (alt !== undefined) schritte.push({ k, v: null, alt });

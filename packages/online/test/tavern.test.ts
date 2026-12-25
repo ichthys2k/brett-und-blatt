@@ -38,7 +38,7 @@ function setup() {
     room.connect(id);
     const c = {
       send: (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m)),
-      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name, avatar }),
+      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name, avatar, invite: room.inviteKey ?? undefined }),
       room: () => [...(inbox.get(id) ?? [])].reverse().find((m) => m.type === 'room') as RoomMessage,
       errors: () => (inbox.get(id) ?? []).filter((m) => m.type === 'error'),
       me: () => (inbox.get(id) ?? []).find((m) => m.type === 'welcome') as { you: string },
@@ -49,6 +49,23 @@ function setup() {
 }
 
 describe('Öffentliche Taverne (T9)', () => {
+  it('eine Verbindung meldet höchstens ein Mitglied an; ein zweites Anmelden mit anderer Kennung wird abgelehnt', () => {
+    const t = setup();
+    const a = t.client('a');
+    a.hello();
+    for (let i = 0; i < TAVERN_CAPACITY + 2; i++) a.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-weitere-${i}-0123456789abcdef`, name: `Name ${i}`, avatar: '🦊' });
+    expect(a.errors().length).toBe(TAVERN_CAPACITY + 2);
+    expect(a.room().members).toHaveLength(1);
+    expect(t.room.presentCount()).toBe(1);
+    // Dieselbe Kennung darf sich erneut anmelden (neuer Name nach dem Bearbeiten des Profils).
+    a.hello();
+    expect(a.errors().length).toBe(TAVERN_CAPACITY + 2);
+    // Die übrigen Plätze bleiben für andere frei.
+    for (let i = 1; i < TAVERN_CAPACITY; i++) t.client(`p${i}`).hello();
+    expect(t.room.presentCount()).toBe(TAVERN_CAPACITY);
+    expect(t.closed.size).toBe(0);
+  });
+
   it('reservierte Codes: vier gleiche Emojis, Nummern 1 …, zufällige Codes meiden sie', () => {
     expect(TAVERN_CODES[0]).toBe(ROOM_EMOJIS[0]!.repeat(4));
     expect(tavernNumber(TAVERN_CODES[2]!)).toBe(3);
@@ -280,7 +297,7 @@ describe('Öffentliche Taverne (T9)', () => {
     const room = new Room('🦊🍎🚀🎈', deps, false);
     const hello = (id: string) => {
       room.connect(id);
-      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined }));
       room.receive(id, JSON.stringify({ type: 'xr', on: true }));
     };
     hello('p');
@@ -316,7 +333,7 @@ describe('Alle an die Plätze (Klassen-Taverne, #916)', () => {
     const room = new Room('🦊🍎🚀🎈', deps, false);
     const join = (id: string) => {
       room.connect(id);
-      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined }));
       return (m: Record<string, unknown>) => room.receive(id, JSON.stringify(m));
     };
     const gathers = (id: string) => (inbox.get(id) ?? []).filter((m) => m.type === 'gather').length;
@@ -416,7 +433,7 @@ describe('Audit Taverne (#1931)', () => {
     room.makeTavern();
     const join = (id: string, source: string) => {
       room.connect(id, source);
-      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊', invite: room.inviteKey ?? undefined }));
       return (inbox.get(id) ?? []).find((m) => m.type === 'welcome') as { you: string };
     };
     const target = join('ziel', 'quelle-ziel');

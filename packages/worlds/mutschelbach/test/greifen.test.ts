@@ -104,7 +104,9 @@ describe('Greifenreisen (#2409): Stationen und Netz', () => {
       expect(route?.[0], `${a} ${b}`).toBe(a);
       expect(route?.at(-1), `${a} ${b}`).toBe(b);
     }
-    expect(greifRoute('stadt', 'wueste')).toEqual(['stadt', 'echaz-auen', 'savanne', 'regenwald', 'wueste']);
+    expect(greifRoute('stadt', 'wueste')).toEqual(['stadt', 'streuobstwiese', 'wueste']);
+    // Die Nachbarländer sind direkt verbunden.
+    for (const [a, b] of [['regenwald', 'wueste'], ['wueste', 'savanne'], ['savanne', 'bambusberge'], ['bambusberge', 'regenwald']] as const) expect(greifRoute(a, b)).toEqual([a, b]);
     expect(greifRoute('stadt', 'stadt')).toBeNull();
     expect(greifRoute('stadt', 'nirgends')).toBeNull();
   });
@@ -138,6 +140,21 @@ describe('Greifenreisen: Flugbahn', () => {
     }
   });
 
+  it('fliegt in weiten Bögen: auch beim Umsteigen kein Knick', () => {
+    for (const [a, b] of paare) {
+      const flug = flugStart(welt, a, b)!;
+      let alt = flugLage(flug).yaw;
+      let meiste = 0;
+      fliege(flug, (f) => {
+        const { yaw } = flugLage(f);
+        meiste = Math.max(meiste, Math.abs(Math.atan2(Math.sin(yaw - alt), Math.cos(yaw - alt))));
+        alt = yaw;
+      });
+      // Je Zehntelsekunde höchstens rund 6 Grad (ohne Ausrunden waren es über 40).
+      expect(meiste, `${a} → ${b}`).toBeLessThan(0.11);
+    }
+  });
+
   it('bleibt in den Weltgrenzen und nahe den Linien des Raums', () => {
     for (const { name, bahn } of bahnen) {
       for (const p of bahn.punkte) {
@@ -151,7 +168,7 @@ describe('Greifenreisen: Flugbahn', () => {
           if (i === 0) return false;
           const [ax, az] = l[i - 1]!;
           const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
-          return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < WORLD_FLIGHT_CORRIDOR * 0.6;
+          return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < WORLD_FLIGHT_CORRIDOR * 0.85;
         }));
         expect(nah, `${name} ${x.toFixed(0)}/${z.toFixed(0)}`).toBe(true);
       }
@@ -176,7 +193,8 @@ describe('Greifenreisen: Flugbahn', () => {
 
   it('„am nächsten Halt absteigen“ landet dort ohne Sprung', () => {
     for (const zeit of [0.1, 3, 8, 20, 45, 70]) {
-      const flug = flugStart(welt, 'stadt', 'wueste')!;
+      // Von der Savanne zur Wüste: lang genug für alle Zeitpunkte.
+      const flug = flugStart(welt, 'savanne', 'wueste')!;
       let geklickt = false;
       let halt = '';
       const spur = fliege(flug, (f, t) => {

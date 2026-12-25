@@ -21,9 +21,9 @@ export const GIPFEL_WORLD_BOUNDS: WorldBounds = {
   maxZ: 64,
 };
 
+/** Zieleinlauf eines Mitglieds. Der Name steht hier nie: Die Anzeige holt ihn aus der Mitgliederliste des Raums (`finishName`). */
 export interface GipfelFinishRecord {
   by: string;
-  name?: string;
   timeMs: number;
   stars: number;
 }
@@ -34,7 +34,7 @@ export type GipfelNetEvent =
   | { type: 'switch'; courseId: GipfelCourseId; switchId: string; active: boolean; by: string }
   /** Schalter der Level-Mechanik (#2109): Betreten oder Verlassen zur gemeinsamen Zeit `t` (Sekunden). */
   | { type: 'mech'; courseId: GipfelCourseId; switchId: string; t: number; press: boolean; by: string }
-  | { type: 'finish'; courseId: GipfelCourseId; timeMs: number; stars: number; name?: string; by: string }
+  | { type: 'finish'; courseId: GipfelCourseId; timeMs: number; stars: number; by: string }
   | { type: 'course'; courseId: GipfelCourseId; by: string }
   | { type: 'reset'; courseId: GipfelCourseId; by: string }
   /** Sprungziele für die Raumprüfung (#1940): nur der Server liest sie, Mitspieler ignorieren sie (`isValidGipfelEvent` lehnt sie ab). */
@@ -86,6 +86,30 @@ export interface GipfelNetDiagnostics {
 
 const isValidActorId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 48;
 
+/** Längste Zeit, die ein Zieleinlauf melden darf (eine Stunde). */
+const FINISH_MAX_MS = 3_600_000;
+
+function isFinishResult(rec: Record<string, unknown>, starTotal: number): boolean {
+  return (
+    typeof rec.timeMs === 'number' &&
+    Number.isFinite(rec.timeMs) &&
+    rec.timeMs > 0 &&
+    rec.timeMs <= FINISH_MAX_MS &&
+    typeof rec.stars === 'number' &&
+    Number.isInteger(rec.stars) &&
+    rec.stars >= 0 &&
+    rec.stars <= starTotal
+  );
+}
+
+/** Nur die geprüften Felder; alles Übrige (etwa ein mitgeschickter Name älterer Fassungen) fällt weg. */
+const cleanFinish = (f: GipfelFinishRecord): GipfelFinishRecord => ({ by: f.by, timeMs: Math.round(f.timeMs), stars: f.stars });
+
+/** Anzeigename eines Zieleinlaufs aus der Mitgliederliste des Raums; wer schon gegangen ist, heißt „Hüpfer“. */
+export function finishName(by: string, members: readonly { id: string; name: string }[] | null | undefined): string {
+  return members?.find((m) => m.id === by)?.name ?? 'Hüpfer';
+}
+
 export function createGipfelSharedProgress(courseId: GipfelCourseId = 'wiesenpfad'): GipfelSharedProgress {
   return {
     courseId,
@@ -103,7 +127,7 @@ export function snapshotFromSharedProgress(progress: GipfelSharedProgress, rev: 
     collectedStars: [...progress.collectedStars].sort(),
     unlockedGates: [...progress.unlockedGates].sort(),
     activeSwitches: [...progress.activeSwitches].sort(),
-    finishes: progress.finishes.map((f) => ({ ...f })),
+    finishes: progress.finishes.map(cleanFinish),
   };
 }
 
@@ -127,22 +151,22 @@ export function isValidGipfelEvent(event: unknown): event is GipfelNetEvent {
     case 'mech':
       return !!course.mechanism && isValidMechEvent(course.mechanism, { switchId: ev.switchId, t: ev.t, press: ev.press, by: ev.by });
     case 'finish':
-      return (
-        typeof ev.timeMs === 'number' &&
-        Number.isFinite(ev.timeMs) &&
-        ev.timeMs > 0 &&
-        ev.timeMs <= 3_600_000 &&
-        typeof ev.stars === 'number' &&
-        Number.isInteger(ev.stars) &&
-        ev.stars >= 0 &&
-        ev.stars <= course.stars.length
-      );
+      return isFinishResult(ev, course.stars.length);
     case 'course':
     case 'reset':
       return true;
     default:
       return false;
   }
+}
+
+/**
+ * Darf `from` dieses Ereignis schicken? Jede Meldung gilt nur für den Absender selbst (`by`), und Kurswechsel, Neubeginn und
+ * Sprungziele kommen allein von der Raumleitung. Der Absender stammt vom Transport, nicht aus der Nachricht.
+ */
+export function mayApplyGipfelEvent(from: string, event: unknown, hostId: string | null): event is GipfelNetEvent {
+  if (!isValidGipfelEvent(event) || event.by !== from) return false;
+  return event.type === 'course' || event.type === 'reset' ? from === hostId : true;
 }
 
 export function isValidGipfelSnapshot(snapshot: unknown): snapshot is GipfelNetSnapshot {
@@ -165,15 +189,17 @@ export function isValidGipfelSnapshot(snapshot: unknown): snapshot is GipfelNetS
     if (typeof id !== 'string' || !course.coopSwitches.some((s) => s.id === id)) return false;
   }
   if (snap.mech !== undefined) {
-    if (!Array.isArray(snap.mech) || snap.mech.length > MECH_SNAPSHOT_MAX || !course.mechanism) return false;
-    for (const e of snap.mech) if (!isValidMechEvent(course.mechanism, e)) return false;
+    if (!Array.isArray(snap.mech) || snap.mech.length > MECH_SNAPSHOT_MAX) return false;
+    // Kurse ohne Schalter-Mechanik schicken eine leere Liste mit; nur Einträge brauchen eine Mechanik.
+    for (const e of snap.mech) if (!course.mechanism || !isValidMechEvent(course.mechanism, e)) return false;
   }
   if (!Array.isArray(snap.finishes) || snap.finishes.length > 32) return false;
+  const finishers = new Set<string>();
   for (const f of snap.finishes) {
     if (!f || typeof f !== 'object' || Array.isArray(f)) return false;
     const rec = f as Record<string, unknown>;
-    if (!isValidActorId(rec.by) || typeof rec.timeMs !== 'number' || !Number.isFinite(rec.timeMs) || rec.timeMs <= 0) return false;
-    if (typeof rec.stars !== 'number' || !Number.isInteger(rec.stars) || rec.stars < 0) return false;
+    if (!isValidActorId(rec.by) || finishers.has(rec.by) || !isFinishResult(rec, course.stars.length)) return false;
+    finishers.add(rec.by);
   }
   return true;
 }
@@ -222,12 +248,7 @@ export function applyGipfelEvent(progress: GipfelSharedProgress, event: GipfelNe
   }
 
   const existingIdx = progress.finishes.findIndex((f) => f.by === event.by);
-  const nextRec: GipfelFinishRecord = {
-    by: event.by,
-    ...(event.name ? { name: event.name } : {}),
-    timeMs: Math.round(event.timeMs),
-    stars: event.stars,
-  };
+  const nextRec = cleanFinish(event);
   if (existingIdx >= 0) {
     const prev = progress.finishes[existingIdx]!;
     if (prev.timeMs <= nextRec.timeMs && prev.stars >= nextRec.stars) return false;
@@ -246,7 +267,7 @@ export function mergeGipfelSnapshot(progress: GipfelSharedProgress, snapshot: Gi
   progress.collectedStars = new Set(snapshot.collectedStars);
   progress.unlockedGates = new Set(snapshot.unlockedGates);
   progress.activeSwitches = new Set(snapshot.activeSwitches);
-  progress.finishes = snapshot.finishes.map((f) => ({ ...f })).sort((a, b) => a.timeMs - b.timeMs || b.stars - a.stars);
+  progress.finishes = snapshot.finishes.map(cleanFinish).sort((a, b) => a.timeMs - b.timeMs || b.stars - a.stars);
   const after = JSON.stringify(snapshotFromSharedProgress(progress, 0));
   return before !== after;
 }

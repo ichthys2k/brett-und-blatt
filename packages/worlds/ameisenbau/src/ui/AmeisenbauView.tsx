@@ -1,3 +1,4 @@
+import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ResultCard, modalOpen, useStratForm, type PeopleBandProps, type WorldMenuItem, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { dismissAlert, expireAlerts, pushAlert, type AlertTone, type HudAlert } from '@brett-und-blatt/hud/light';
 import { BOT_LEVELS, BOT_LEVEL_NAMES, FOG_VISIBLE, TEAM_INFO } from '@brett-und-blatt/strategie/light';
@@ -45,6 +46,7 @@ function demoOf(seed: string): AntSession {
 export function AmeisenbauView(props: AmeisenbauViewProps) {
   const { onBack, onSound, overlayOpen = false } = props;
   const shell = useRef<HTMLDivElement>(null);
+  useVollbildMaus(shell, { fangErlaubt: false });
   const form = useStratForm(shell);
   const phone = form !== 'desktop';
   const [touch, setTouch] = useState(coarse);

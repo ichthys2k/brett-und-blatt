@@ -92,7 +92,13 @@ for (const [name, fn] of Object.entries(MUSIC_FUNCTIONS))
     min: fn.min,
     max: fn.max,
     run: (args) => {
-      const r = fn.run(args.map((x) => x.n / x.d));
+      let r: [number, number] | null;
+      try {
+        r = fn.run(args.map((x) => x.n / x.d));
+      } catch {
+        // Werte außerhalb des Tonraums: wie „geht hier nicht“, die Vorlage würfelt neu.
+        r = null;
+      }
       if (!r) throw new MathError(`${name}: Mit diesen Werten geht das nicht`);
       return rat(r[0], r[1]);
     },
@@ -263,7 +269,8 @@ export function evalExpr(e: Expr, scope: Scope): Rational {
     case 'num':
       return e.v;
     case 'var': {
-      const v = scope[e.name];
+      // Nur eigene Einträge: Namen aus dem Objekt-Prototyp („toString“) sind keine Variablen.
+      const v = Object.prototype.hasOwnProperty.call(scope, e.name) ? scope[e.name] : undefined;
       if (!v) throw new MathError(`Unbekannte Variable „${e.name}“`);
       return v;
     }
@@ -342,7 +349,9 @@ export interface Condition {
 
 /** Eine Bedingung „Ausdruck Vergleich Ausdruck“, z. B. „a + b < n“ oder „ggT(a, n) = 1“. */
 export function parseCondition(source: string): Condition {
+  if (source.length > MAX_TOKENS * 8) throw new MathError('Bedingung zu lang');
   const tokens = tokenize(source);
+  if (tokens.length > MAX_TOKENS) throw new MathError('Bedingung zu lang');
   let depth = 0;
   let at = -1;
   tokens.forEach((t, i) => {

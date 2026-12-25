@@ -176,7 +176,7 @@ function ClimbScene({ view, seatNames, me, big }: { view: TowerState; seatNames:
 
 // ------------------------------------------------------------------ Steuerung
 
-function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; moves: TowerMove[]; onMove: (m: TowerMove) => void }) {
+export function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; moves: TowerMove[]; onMove: (m: TowerMove) => void }) {
   const picks = moves.filter((m): m is Extract<TowerMove, { type: 'pick' }> => m.type === 'pick');
   const answers = moves.filter((m): m is Extract<TowerMove, { type: 'answer' }> => m.type === 'answer');
   const q = me.question;

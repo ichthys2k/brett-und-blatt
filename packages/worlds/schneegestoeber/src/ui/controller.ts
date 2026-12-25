@@ -3,7 +3,7 @@ import type { WorldInputSample } from '@brett-und-blatt/welt3d/light';
 
 import { inward } from '../arena';
 import { sledInReach, sledOf } from '../schlitten';
-import { canReach, gliderFrom, launcherOf } from '../sim';
+import { canReach, gliderFrom, launcherOf, noThrow } from '../sim';
 import type { Held, OneShot } from '../net';
 import * as T from '../tuning';
 import type { Figure, GroundItem, PingKind, Sled, Vec2 } from '../types';
@@ -19,6 +19,12 @@ export const forwardOf = (yaw: number): Vec2 => ({ x: Math.sin(yaw), z: -Math.co
 /** Was die Kontexttaste hier tut. */
 export type Context = { kind: 'off'; sled: Sled } | { kind: 'thaw' | 'redeem' } | { kind: 'item'; item: GroundItem } | { kind: 'sled'; sled: Sled } | null;
 
+/** Der Wurf geht etwas steiler hinaus, als man schaut: Der Ball fällt unterwegs. */
+const AIM_LIFT = 0.1;
+const AIM_MAX = 0.9;
+/** Blickneigung: nach unten so weit, dass der Wurf seine tiefste Steigung erreicht. */
+export const LOOK_DOWN = T.THROW_PITCH_MIN - AIM_LIFT;
+export const LOOK_UP = 0.8;
 /** Lenkziel des Sticks im Gleitflug: weiter als jede Gleitweite. */
 const GLIDE_AHEAD = 1000;
 /** So lange (s) nach dem letzten Umsehen dreht die Kamera beim Lenken wieder mit dem Schlitten. */
@@ -28,6 +34,20 @@ const LOOK_REST = 0.7;
 export interface Headset {
   session: XRSessionLike;
   look: (sample: WorldInputSample, turn: number) => number;
+}
+
+/** Kamerazoom: Faktor auf den üblichen Abstand; 0 = Ich-Ansicht. */
+export const ZOOM_MAX = 2.2;
+const ZOOM_MIN_THIRD = 0.35;
+/** So weit muss der Stick (Finger oder Brille) gedrückt sein, damit die Figur rennt. */
+const TOUCH_RUN = 0.97;
+
+export function zoomCamera(zoom: number, steps: number): number {
+  if (!Number.isFinite(steps) || steps === 0) return zoom;
+  if (zoom <= 0) return steps > 0 ? ZOOM_MIN_THIRD : 0;
+  const next = zoom * 1.18 ** steps;
+  if (steps < 0 && next < ZOOM_MIN_THIRD) return 0;
+  return Math.max(ZOOM_MIN_THIRD, Math.min(ZOOM_MAX, next));
 }
 
 export class Controller {
@@ -45,7 +65,15 @@ export class Controller {
   /** Läuft eine Sitzung mit der Brille? Dann zielt die Hand (`handAim`, nur solange sie einen Ball hält). */
   headset = false;
   handAim: { yaw: number; pitch: number } | null = null;
+  zoom = 1;
+  /** Am Finger gesteuert: Wer den Stick ganz drückt, rennt. */
+  autoSprint = false;
   private move: Vec2 | null = null;
+  private sprint = false;
+  private duck = false;
+  private jumpHeld = false;
+  private hop = 0;
+  private dive = 0;
   private queue: OneShot = {};
   private thawT = 0;
   private glideT = 0;
@@ -57,7 +85,14 @@ export class Controller {
   private was: Figure['state'] | null = null;
 
   constructor(private readonly store: ClientStore) {
-    this.manager = new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => true, onToolStep: (d) => this.stepSlot(d) });
+    this.manager = new WorldInputManager({
+      padLayout: { hud: true, dpad: 'hud' },
+      padContext: () => true,
+      hechtKeys: ['KeyX'],
+      // LB blättert, RB fängt (nur der Controller ruft das auf; das Rad zoomt).
+      onToolStep: (d) => (d < 0 ? this.stepSlot(1) : this.catchBall()),
+      onZoom: (steps) => (this.zoom = zoomCamera(this.zoom, steps)),
+    });
   }
 
   private get mine(): Figure | null {
@@ -66,7 +101,7 @@ export class Controller {
 
   /** Neigung des Wurfs aus der Blickneigung. */
   aimPitch(): number {
-    return Math.max(-0.2, Math.min(0.9, 0.18 + this.pitch));
+    return Math.max(T.THROW_PITCH_MIN, Math.min(AIM_MAX, AIM_LIFT + this.pitch));
   }
 
   /** Wohin die Bahnvorschau zeigt; `null` = keine. */
@@ -84,6 +119,9 @@ export class Controller {
     if (!view) this.was = null;
     if (this.frozen || !view) {
       this.move = null;
+      this.sprint = this.duck = this.jumpHeld = false;
+      // Neue Runde: der Zähler beginnt von vorn.
+      if (!view) this.hop = this.dive = 0;
       return;
     }
     // `lookYaw` zählt nach links, die Regeln nach rechts.
@@ -97,16 +135,32 @@ export class Controller {
       this.yaw += off;
     }
     this.was = self?.state ?? null;
-    this.pitch = headset ? 0 : Math.max(-0.6, Math.min(0.8, lookPitch));
+    this.pitch = headset ? 0 : Math.max(LOOK_DOWN, Math.min(LOOK_UP, lookPitch));
     const [mx, mz] = input.move;
     const f = forwardOf(this.yaw);
     this.move = Math.hypot(mx, mz) >= 0.05 ? { x: Math.cos(this.yaw) * mx + f.x * mz, z: Math.sin(this.yaw) * mx + f.z * mz } : null;
     const me = this.mine;
     if (!me) return;
-    if (input.jumpPressed) this.jump();
+    // Mit der Brille liegt am Griff links das Zeigen: Dort und am Finger rennt, wer den Stick ganz drückt.
+    this.sprint = (!headset && input.sprintHeld) || ((this.autoSprint || Boolean(headset)) && Math.hypot(mx, mz) >= TOUCH_RUN);
+    this.duck = input.crouchHeld === true;
+    this.jumpHeld = input.jumpHeld;
+    if (me.state === 'ship') this.hop = this.dive = 0;
+    // X-Taste und X am Controller: Hechtsprung; an Kante und Leiter lässt er los.
+    if (input.actionPressed && !headset && me.state === 'up' && me.sled < 0) {
+      this.dive += 1;
+      this.packing = this.thawing = false;
+    }
+    if (input.jumpPressed) {
+      if (me.state === 'ship' || me.state === 'gliding') this.jump();
+      else {
+        this.hop += 1;
+        this.packing = this.thawing = false;
+      }
+    }
     // Mit der Brille wirft die Hand (`Brille.tsx`), und der Griff rechts nimmt einen Ball.
     if (input.primaryPressed && !headset) this.throwBall();
-    if (input.secondaryPressed || (input.actionPressed && !headset)) this.queue.catch = true;
+    if (input.secondaryPressed) this.queue.catch = true;
     if (this.move && me.sled < 0) {
       this.packing = false;
       this.thawing = false;
@@ -149,7 +203,7 @@ export class Controller {
   /** Liegt ein Ball wurfbereit in der Hand? */
   ballReady(): boolean {
     const me = this.mine;
-    if (!me || me.state !== 'up' || me.dazeT > 0 || me.shield >= 0 || me.cooldown > 0.05 || this.store.driving()) return false;
+    if (!me || me.state !== 'up' || me.dazeT > 0 || noThrow(me) || me.shield >= 0 || me.cooldown > 0.05 || this.store.driving()) return false;
     return me.ammo >= 0 || me.balls >= launcherOf(me).def.cost;
   }
 
@@ -191,6 +245,8 @@ export class Controller {
       this.packing = this.thawing = false;
       return;
     }
+    // Nichts zu tun: Die Taste (am Controller LT) fängt.
+    if (!at) this.queue.catch = true;
     this.queue.pickup = true;
     this.thawing = this.helpAt(me) ? !this.thawing : false;
     this.thawT = 0;
@@ -291,15 +347,9 @@ export class Controller {
     this.queue.say = phrase;
   }
 
-  /** Wurfweite des Geräts in der Hand (für die Zielhilfe). */
-  launcher(): ReturnType<typeof launcherOf> | null {
-    const me = this.mine;
-    return me ? launcherOf(me) : null;
-  }
-
   /** Was gerade gedrückt ist (auch für die Vorhersage beim Gast). */
   held(): Held {
-    return { look: this.yaw, ...(this.move ? { move: this.move } : {}), ...(this.packing ? { pack: true } : {}), ...(this.thawing ? { thaw: true } : {}) };
+    return { look: this.yaw, ...(this.move ? { move: this.move } : {}), ...(this.sprint && this.move ? { sprint: true } : {}), ...(this.duck ? { duck: true } : {}), ...(this.hop ? { hop: this.hop } : {}), ...(this.dive ? { dive: this.dive } : {}), ...(this.jumpHeld ? { jumpHeld: true } : {}), ...(this.packing ? { pack: true } : {}), ...(this.thawing ? { thaw: true } : {}) };
   }
 
   take(): { held: Held; one: OneShot | undefined } {

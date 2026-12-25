@@ -34,6 +34,7 @@ import {
   LEADER_TRANSFER_MS,
   LEAGUE_ONLINE_MAX_PLAYERS,
   TOURNAMENT_MAX_PLAYERS,
+  TOURNAMENT_IDLE_MS,
   TOURNAMENT_KEEP_MS,
   TOURNAMENT_LISTING_IDLE_MS,
   type MatchOutcome,
@@ -101,6 +102,13 @@ const TOURNAMENT_REMOVED_MAX = 200;
 
 const TOURNAMENT_OVER = 'Das Turnier ist beendet; offene Partien werden nicht mehr entschieden.';
 
+/** Die Einstellungen ohne den Code der Organisation. */
+function withoutOrg(settings: TournamentSettings): TournamentSettings {
+  if (settings.org === undefined) return settings;
+  const { org: _org, ...rest } = settings;
+  return rest;
+}
+
 export class Tournament {
   private constructor(
     private s: TournamentSnapshot,
@@ -130,6 +138,7 @@ export class Tournament {
         claims: {},
         createdAt: now,
         lastActivity: now,
+        progressAt: now,
         finishedAt: null,
         ...(local ? { fields: Math.max(0, Math.min(TOURNAMENT_MAX_FIELDS, Math.floor(fields))) } : {}),
       },
@@ -575,13 +584,13 @@ export class Tournament {
     const table = this.table(matchId);
     if (table?.status === 'running' && !table.roomCode) {
       table.roomCode = code;
-      this.touch();
+      this.touch(false);
       return;
     }
     const match = this.match(matchId);
     if (match?.status === 'running' && !match.roomCode) {
       match.roomCode = code;
-      this.touch();
+      this.touch(false);
     }
   }
 
@@ -592,7 +601,7 @@ export class Tournament {
       if (this.s.phase !== 'running' || table.status !== 'running' || table.roomCode !== roomCode || report.kind !== 'placed' || report.places.length !== table.seats.length) return false;
       decideTable(this.s, table, rerank(report.places), this.deps.now(), report.walkover ? { walkover: true } : {});
       this.settle();
-      this.touch();
+      this.touch(!report.walkover);
       return true;
     }
     const match = this.match(matchId);
@@ -614,7 +623,7 @@ export class Tournament {
       this.decide(match, { winner: null, draw: true, walkover: false, ...(score ? { score } : {}) });
     }
     this.settle();
-    this.touch();
+    this.touch(report.kind !== 'noShow');
     return true;
   }
 
@@ -906,7 +915,7 @@ export class Tournament {
     const before = JSON.stringify(this.s);
     this.settle();
     const changed = before !== JSON.stringify(this.s);
-    if (changed) this.touch();
+    if (changed) this.touch(false);
     return changed;
   }
 
@@ -948,6 +957,14 @@ export class Tournament {
   expiresAt(): number {
     // Ligen laufen über Monate und bleiben ein Jahr nach der letzten Aktivität; die Leitung kann das für jedes Turnier verlangen.
     if (this.s.keepLong === true) return (this.s.finishedAt ?? this.s.lastActivity) + LEAGUE_KEEP_MS;
+    const played = this.hasResults();
+    // Nie gespielt oder nicht weitergetrieben: eine Woche (oder eine längere Rundenfrist). Gespielte Ligen und
+    // beendete Turniere mit Ergebnissen behalten ihre Fristen; ebenso gespielte Turniere von vor dieser Regel.
+    if (!played || (this.s.progressAt !== undefined && this.s.phase !== 'finished' && this.s.settings.format !== 'league')) {
+      const roundDays = Math.max(this.s.settings.days ?? 0, this.s.settings.leagueDays ?? 0);
+      const since = Math.max(this.s.progressAt ?? this.s.lastActivity, this.s.settings.leagueStart ?? 0);
+      return since + Math.max(TOURNAMENT_IDLE_MS, roundDays * DAY_MS);
+    }
     if (this.s.settings.format === 'league') return this.s.lastActivity + LEAGUE_KEEP_MS;
     return (this.s.finishedAt ?? this.s.lastActivity) + TOURNAMENT_KEEP_MS;
   }
@@ -960,12 +977,14 @@ export class Tournament {
     const planned = s.schedule && s.phase !== 'signup' ? plannedStarts(s, s.schedule) : null;
     const you = token ? ((this.playerByToken(token) ?? this.lateRequest(token))?.id ?? null) : null;
     const leads = token !== null && this.isLeader(token);
+    const sees = leads || (token !== null && (this.helperOf(token) !== undefined || (this.orgRoles.get(token)?.length ?? 0) > 0));
     // Wer nur wegen des offenen Späteinstiegs mitliest, bekommt keine Raumcodes.
     const stranger = s.phase === 'running' && !isLocal(s) && (token === null || (!this.isMember(token) && !leads && this.helperOf(token) === undefined && (this.orgRoles.get(token)?.length ?? 0) === 0));
     const waiting = (s.lateRequests ?? []).filter((p) => leads || p.id === you).map((p) => ({ ...p, pending: true }));
     return {
       code: s.code,
-      settings: s.settings,
+      // Der Code der Schule oder Klasse ist zugleich deren Zugang: Ihn sehen nur Leitung, Helfer und wer dort eine Rolle hat.
+      settings: sees ? s.settings : withoutOrg(s.settings),
       leaderName: s.leaderName,
       phase: s.phase,
       // Wer auf Freigabe wartet, sehen nur die Leitung und er selbst.
@@ -1268,8 +1287,18 @@ export class Tournament {
     return this.s.players.find((p) => p.id === id)?.withdrawn === true;
   }
 
-  private touch(): void {
+  /** `progress`: Ein Mensch hat das Turnier vorangebracht (Gegenteil: Fristablauf, Raumanlage). */
+  private touch(progress = true): void {
     this.s.lastActivity = this.deps.now();
+    if (progress && this.s.progressAt !== undefined) this.s.progressAt = this.s.lastActivity;
+  }
+
+  /** Wurde in diesem Turnier wirklich etwas gespielt? Freilose und Fristabläufe zählen nicht, Einträge der Leitung schon. */
+  private hasResults(): boolean {
+    return (
+      this.s.matches.some((m) => m.outcome && (!m.outcome.walkover || (m.outcome.byLeader === true && m.outcome.winner !== null))) ||
+      (this.s.tables ?? []).some((t) => t.status === 'done' && (!t.walkover || t.byLeader === true))
+    );
   }
 }
 

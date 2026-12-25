@@ -19,7 +19,7 @@ function StarMark() {
 }
 
 export function RunTrack(props: RunTrackProps) {
-  const { phase, timeMs, progress, bestMs, bestText, stars, deltaMs, label, note } = props;
+  const { phase, timeMs, progress, bestMs, bestText, stars, deltaMs, label, note, versus } = props;
   const { form } = useHud();
   // Auf dem Handy eine Zeile (Zeit, Fortschritt, Sterne, Bestzeit kurz); Name und Hinweis stehen dann nur im Vorleser-Text.
   const compact = form === 'phone-portrait' || form === 'phone-landscape';
@@ -47,6 +47,7 @@ export function RunTrack(props: RunTrackProps) {
             {delta}
           </span>
         )}
+        {versus && <span className="hud-run-progress">{versus}</span>}
         {progress && progress.total > 0 && (
           <span className="hud-run-progress">
             {progress.noun} {progress.done}/{progress.total}

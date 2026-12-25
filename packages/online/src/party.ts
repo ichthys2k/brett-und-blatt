@@ -77,6 +77,8 @@ export interface PartyView {
   world?: string;
   /** Ruhemodus: niemand spricht. */
   quiet?: true;
+  /** Dauerhaft ohne Sprache, weil die Party über das Schwarze Brett zustande kam; `quiet` ist dann immer gesetzt. */
+  silent?: true;
   members: PartyMember[];
 }
 
@@ -156,6 +158,8 @@ export interface PartySnapshot {
   room: string | null;
   world?: string | null;
   quiet?: boolean;
+  /** Dauerhaft ohne Sprache; fehlt in Schnappschüssen vor dem 25.12.2026. */
+  silent?: boolean;
   members: Stored[];
   /** Ab diesem Zeitpunkt (ms) darf die Party gelöscht werden; `null`, solange jemand da ist. */
   expiresAt: number | null;
@@ -167,6 +171,8 @@ export interface PartyDeps {
   send(connection: string, message: PartyServerMessage): void;
   close(connection: string): void;
 }
+
+const SILENT_TEXT = 'Diese Party war am Schwarzen Brett und bleibt ohne Sprache.';
 
 export class Party {
   private members = new Map<string, Stored>();
@@ -181,6 +187,7 @@ export class Party {
   private room: string | null = null;
   private world: string | null = null;
   private quiet = false;
+  private silent = false;
   private expiresAt: number | null = null;
 
   constructor(
@@ -195,7 +202,8 @@ export class Party {
     party.game = snapshot.game;
     party.room = snapshot.room;
     party.world = snapshot.world ?? null;
-    party.quiet = snapshot.quiet === true;
+    party.silent = snapshot.silent === true;
+    party.quiet = party.silent || snapshot.quiet === true;
     party.expiresAt = snapshot.expiresAt;
     return party;
   }
@@ -206,23 +214,38 @@ export class Party {
   }
 
   snapshot(): PartySnapshot {
-    return { code: this.code, leader: this.leader, game: this.game, room: this.room, world: this.world, quiet: this.quiet, members: [...this.members.values()], expiresAt: this.expiresAt };
+    return { code: this.code, leader: this.leader, game: this.game, room: this.room, world: this.world, quiet: this.quiet, silent: this.silent, members: [...this.members.values()], expiresAt: this.expiresAt };
+  }
+
+  /** Gehört dieser Schlüssel der Leitung? */
+  isLeaderKey(key: string): boolean {
+    return this.leader !== null && this.hasMemberKey(key) && this.members.get(this.leader)?.key === key;
+  }
+
+  /** Dauerhaft ohne Sprache (Gruppe vom Schwarzen Brett)? */
+  get isSilent(): boolean {
+    return this.silent;
+  }
+
+  /** Macht die Party dauerhaft still: Ruhemodus an, Sprache aus; das nimmt niemand zurück, auch nicht die Leitung. */
+  silence(): void {
+    if (this.silent) return;
+    this.silent = true;
+    this.quiet = true;
+    this.voice.clear();
+    this.broadcast();
   }
 
   /**
-   * Die Party wird am Schwarzen Brett ausgeschrieben („Party sucht Mitglieder“): Sie geht in den Ruhemodus, damit
-   * Fremde nicht sofort mit den Bestehenden sprechen; erst die Leitung hebt ihn auf. Liefert die freien Plätze oder
-   * `null`, wenn sie voll ist.
+   * Die Party wird am Schwarzen Brett ausgeschrieben („Party sucht Mitglieder“). Das darf nur die Leitung, nachgewiesen
+   * mit ihrem Schlüssel. Weil danach Fremde beitreten können, bleibt die Party ab jetzt ohne Sprache, auch wenn der
+   * Zettel wieder abgenommen wird. Liefert die freien Plätze oder `null` (nicht die Leitung oder voll).
    */
-  advertise(): { free: number; quiet: boolean } | null {
-    const free = PARTY_MAX_MEMBERS - this.members.size;
-    if (free <= 0) return null;
-    if (!this.quiet) {
-      this.quiet = true;
-      this.voice.clear();
-      this.broadcast();
-    }
-    return { free, quiet: true };
+  advertise(key: string): { free: number } | null {
+    const free = this.freeSeats();
+    if (free <= 0 || !this.isLeaderKey(key)) return null;
+    this.silence();
+    return { free };
   }
 
   /** Wie viele Plätze noch frei sind. */
@@ -250,7 +273,7 @@ export class Party {
 
   /** Setzt den Sprachchat-Zustand nach dem Aufwachen zurück, soweit er an der Verbindung hing. */
   restoreVoice(memberId: string, on: boolean): void {
-    if (on) this.voice.add(memberId);
+    if (on && !this.quiet) this.voice.add(memberId);
   }
 
   memberOf(connection: string): string | null {
@@ -282,6 +305,7 @@ export class Party {
     const isLeader = id === this.leader;
     switch (message.type) {
       case 'voice':
+        if (message.on && this.silent) return this.fail(connection, SILENT_TEXT);
         if (message.on && this.quiet) return this.fail(connection, 'Die Leitung hat den Ruhemodus eingeschaltet.');
         if (message.on && this.members.get(id)?.voiceMuted) return this.fail(connection, 'Du bist im Sprachchat stumm geschaltet.');
         if (message.on) this.voice.add(id);
@@ -295,6 +319,8 @@ export class Party {
         for (const conn of this.connections.keys()) this.deps.send(conn, { type: 'emote', from: id, emote: message.emote });
         return;
       case 'rtc': {
+        // Die Vermittlung dient nur der Sprache: In einer dauerhaft stillen Party gibt es keine.
+        if (this.silent) return;
         // Nur zwischen Mitgliedern und nur zu verbundenen Geräten.
         const to = this.connectionOf(message.to);
         if (to && message.to !== id) this.deps.send(to, { type: 'rtc', from: id, signal: message.signal });
@@ -320,6 +346,7 @@ export class Party {
         return this.broadcast();
       case 'quiet':
         if (!isLeader) return this.fail(connection, 'Das darf nur die Leitung.');
+        if (this.silent) return message.on ? undefined : this.fail(connection, SILENT_TEXT);
         this.quiet = message.on;
         if (message.on) this.voice.clear();
         return this.broadcast();
@@ -347,6 +374,9 @@ export class Party {
   private hello(connection: string, message: Extract<PartyClientMessage, { type: 'hello' }>): void {
     const name = cleanPersonName(message.name, MAX_NAME_LENGTH);
     if (!name) return this.fail(connection, 'Dieser Name geht nicht.');
+    // Eine Verbindung gehört zu höchstens einem Mitglied.
+    const current = this.connections.get(connection);
+    if (current && this.members.get(current)?.key !== message.key) return this.fail(connection, 'Diese Verbindung ist schon angemeldet.');
     let member = [...this.members.values()].find((m) => m.key === message.key);
     if (!member) {
       if (this.members.size >= PARTY_MAX_MEMBERS) {
@@ -431,7 +461,7 @@ export class Party {
         ...(m.id === this.leader ? { leader: true as const } : {}),
         ...(this.ready.has(m.id) ? { ready: true as const } : {}),
       }));
-    return { code: this.code, you, leader: this.leader ?? '', game: this.game, room: this.room, ...(this.world ? { world: this.world } : {}), ...(this.quiet ? { quiet: true as const } : {}), members };
+    return { code: this.code, you, leader: this.leader ?? '', game: this.game, room: this.room, ...(this.world ? { world: this.world } : {}), ...(this.quiet ? { quiet: true as const } : {}), ...(this.silent ? { silent: true as const } : {}), members };
   }
 
   private broadcast(): void {

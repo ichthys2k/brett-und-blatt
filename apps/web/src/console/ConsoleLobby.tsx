@@ -1,4 +1,4 @@
-import { baseGameId, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId, ownWordsCount, ruleBadges } from '@brett-und-blatt/engine';
+import { baseGameId, needsPrivateTable, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId, ownWordsCount, ruleBadges } from '@brett-und-blatt/engine';
 import { MAX_SEATS, type RoomMessage } from '@brett-und-blatt/online';
 import {
   KnsActionRow,
@@ -14,6 +14,7 @@ import {
   KnsStepperRow,
   KnsTile,
   KnsToggleRow,
+  OwnContentLockContext,
   OwnWordsField,
   RuleBadges,
 } from '@brett-und-blatt/ui';
@@ -90,6 +91,11 @@ export function ConsoleLobby({
     onInviteShown?.();
   }, [inviteOpen, onInviteShown]);
   const crest = game ? tileArtUrl(look, game.info.id) : undefined;
+  // Eigene Texte, getippte Antworten und eigener Lernstoff gehen nur an privaten Tischen (mitgelieferter Stoff überall); der Server sagt, ob das hier so ist.
+  const noOwnTexts = room.noOwnTexts;
+  const needsPrivate = game !== null && game !== undefined && (needsPrivateTable(game.module, lobby.options, room.officialLearn) || Boolean(l.checksum));
+  const gameChoices = noOwnTexts === 'always' ? onlineGames.filter((info) => !info.freeText && !info.hostSeat) : onlineGames;
+  const choiceMeta = (info: (typeof onlineGames)[number]) => (lobby.isPublic && (info.freeText || info.hostSeat) ? `${playerCountText(info)} · nur privat` : playerCountText(info));
   const seatRange = game ? { min: game.info.players.min, max: Math.min(game.info.players.max, MAX_SEATS) } : null;
   const visibleOptions = game
     ? game.module.options
@@ -164,7 +170,7 @@ export function ConsoleLobby({
             <KnsInfoRow label={t('online.game')} value={game ? game.info.name : t('online.noGame')} />
           )}
         </KnsSection>
-        {isHost && lobby.gameId && (
+        {isHost && lobby.gameId && !noOwnTexts && (
           <KnsSection>
             <ConsoleCardSetRow gameId={lobby.gameId} checksum={l.checksum || undefined} onSet={(catalog) => send({ type: 'setCustomCardCatalog', catalog })} />
           </KnsSection>
@@ -217,6 +223,9 @@ export function ConsoleLobby({
             <RuleBadges badges={ruleBadges(game.module, lobby.options)} />
             {visibleOptions.map((spec) => {
               const value = String(lobby.options[spec.id] ?? spec.default);
+              if (isHost && spec.privateOnly && noOwnTexts) {
+                return <KnsInfoRow key={spec.id} label={spec.label} hint="Weitere Auswahl nur an privaten Tischen." value={spec.choices.find((choice) => String(choice.value) === value)?.label ?? value} />;
+              }
               return isHost ? (
                 <KnsChoiceRow
                   key={spec.id}
@@ -231,7 +240,9 @@ export function ConsoleLobby({
             })}
             {isHost && game.ui.SetupExtra && game.module.options.some((spec) => ((spec.id === 'pack' || spec.id === 'lern' || spec.id === 'fragen') && spec.hidden) || spec.customUi) && (
               <div className="kns-lobby-embed">
-                <game.ui.SetupExtra options={withRedacted(game.module, lobby.options)} seats={lobby.seats.length} setOption={(id, value) => send({ type: 'setOption', id, value })} />
+                <OwnContentLockContext.Provider value={Boolean(noOwnTexts)}>
+                  <game.ui.SetupExtra options={withRedacted(game.module, lobby.options)} seats={lobby.seats.length} setOption={(id, value) => send({ type: 'setOption', id, value })} />
+                </OwnContentLockContext.Provider>
               </div>
             )}
             {game.module.options
@@ -239,7 +250,7 @@ export function ConsoleLobby({
               .map((spec) => {
                 const count = ownWordsCount(lobby.options[spec.id], spec.words!);
                 if (!isHost) return count > 0 ? <KnsInfoRow key={spec.id} label={spec.label} value={`${count} von der Tischleitung`} /> : null;
-                if (lobby.isPublic) return <KnsInfoRow key={spec.id} label={spec.label} value="Nur an privaten Tischen" />;
+                if (noOwnTexts) return <KnsInfoRow key={spec.id} label={spec.label} value="Nur an privaten Tischen" />;
                 return <OwnWordsField key={`${lobby.gameId}-${spec.id}`} spec={spec} value={String(lobby.options[spec.id] ?? '')} onChange={(value) => send({ type: 'setOption', id: spec.id, value })} />;
               })}
             {!isHost && typeof lobby.options.pack === 'string' && lobby.options.pack !== '' && <KnsInfoRow label="📚" value="Eigenes Paket der Tischleitung" />}
@@ -264,7 +275,14 @@ export function ConsoleLobby({
 
         {isHost && (
           <KnsSection title={t('console.lobby.room')}>
-            {!game?.info.hostSeat && <KnsToggleRow label={t('online.publicListing')} hint={t('online.publicListingHint')} checked={lobby.isPublic} onChange={(isPublic) => send({ type: 'setPublic', isPublic })} />}
+            {!lobby.isPublic && needsPrivate && !game?.info.hostSeat && (
+              <KnsInfoRow
+                label={t('online.publicListing')}
+                hint={game?.info.freeText ? 'Bei diesem Spiel schreibt ihr eigene Texte, die alle am Tisch lesen. Deshalb bleibt der Tisch privat.' : 'Eigene Texte, eigene Inhalte und getippte Antworten gehen nur an privaten Tischen. Nimm sie heraus, dann kann der Tisch öffentlich werden.'}
+                value="Nur privat"
+              />
+            )}
+            {!game?.info.hostSeat && (lobby.isPublic || !needsPrivate) && <KnsToggleRow label={t('online.publicListing')} hint={t('online.publicListingHint')} checked={lobby.isPublic} onChange={(isPublic) => send({ type: 'setPublic', isPublic })} />}
             <KnsToggleRow label={t('join.allow')} hint={t('join.allowHint')} checked={lobby.acceptRequests ?? lobby.isPublic} onChange={(allowed) => send({ type: 'setAcceptRequests', allowed })} />
             <KnsToggleRow label={t('online.namesLocked')} hint={t('online.namesLockedHint')} checked={lobby.namesLocked ?? false} onChange={(locked) => send({ type: 'setNamesLocked', locked })} />
             {!room.match && <KnsToggleRow label={t('online.takeBack')} hint={t('online.takeBackHint')} checked={lobby.takeBack ?? true} onChange={(allowed) => send({ type: 'setTakeBack', allowed })} />}
@@ -327,7 +345,7 @@ export function ConsoleLobby({
       {dialog === 'game' && (
         <KnsDialog title={t('console.lobby.chooseGame')} size="l" onClose={() => setDialog(null)}>
           <KnsGrid label={t('console.lobby.chooseGame')}>
-            {onlineGames.map((info) => (
+            {gameChoices.map((info) => (
               <li key={info.id}>
                 <KnsTile
                   onActivate={() => {
@@ -336,10 +354,10 @@ export function ConsoleLobby({
                   }}
                   art={tileArtUrl(look, info.id) ? <img src={tileArtUrl(look, info.id)} alt="" loading="lazy" decoding="async" /> : info.emoji}
                   title={info.name}
-                  meta={playerCountText(info)}
+                  meta={choiceMeta(info)}
                   mark={info.id === baseGameId(lobby.gameId ?? '') ? '✓' : undefined}
                   aria-pressed={info.id === baseGameId(lobby.gameId ?? '')}
-                  aria-label={`${info.name}, ${playerCountText(info)}`}
+                  aria-label={`${info.name}, ${choiceMeta(info)}`}
                   data-bub-autofocus={info.id === baseGameId(lobby.gameId ?? '') ? '' : undefined}
                 />
               </li>

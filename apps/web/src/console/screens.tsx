@@ -55,6 +55,7 @@ const ConsoleMutschelbach = lazy(() => import('./mutschelbach/ConsoleMutschelbac
 const ConsoleWeltbau = lazy(() => import('./mutschelbach/weltbau/ConsoleWeltbau').then((m) => ({ default: m.ConsoleWeltbau })));
 const ConsoleDorf = lazy(() => import('./dorf/ConsoleDorf').then((m) => ({ default: m.ConsoleDorf })));
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
+const ConsoleFalten = lazy(() => import('./falten/ConsoleFalten').then((m) => ({ default: m.ConsoleFalten })));
 const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
@@ -68,6 +69,7 @@ import { LOBBY_WORLD_ID } from '../lib/worlds';
 const ConsolePairingJoin = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePairingJoin })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
+const ConsoleNews = lazy(() => import('./ConsoleNews').then((m) => ({ default: m.ConsoleNews })));
 const later = (element: ReactElement) => <Suspense fallback={<ConsoleLoadingPage />}>{element}</Suspense>;
 
 /**
@@ -95,6 +97,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleBackdrops />);
     case 'backdropBuild':
       return later(<ConsoleBackdropBuild />);
+    case 'faltwerkstatt':
+      return later(<ConsoleFalten />);
     case 'learnTools':
       return later(<ConsoleLearnTools />);
     case 'figures':
@@ -120,8 +124,8 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'world':
       return later(
         route.worldId === LOBBY_WORLD_ID && !route.code ? (
-          <StadtEinstieg allein={route.allein === true} forceFallback={route.fallback === true}>
-            <ConsoleWorld key={route.worldId} worldId={route.worldId} forceFallback={route.fallback === true} />
+          <StadtEinstieg ziel={route.ziel} allein={route.allein === true} forceFallback={route.fallback === true}>
+            <ConsoleWorld key={route.worldId} worldId={route.worldId} forceFallback={route.fallback === true} ziel={route.ziel} />
           </StadtEinstieg>
         ) : (
           <ConsoleWorld key={`${route.worldId}:${route.mode ?? ''}`} worldId={route.worldId} code={route.code} mode={route.mode} forceFallback={route.fallback === true} />
@@ -181,6 +185,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleConnect key={route.id} id={route.id} />);
     case 'helpers':
       return later(<ConsoleHelpers key={route.tool ?? ''} tool={route.tool} />);
+    case 'news':
+      return later(<ConsoleNews />);
     case 'imprint':
       return later(<ConsoleLegal page="imprint" />);
     case 'privacy':

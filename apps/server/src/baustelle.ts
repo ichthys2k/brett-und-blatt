@@ -4,7 +4,9 @@
  * wer einen Einladungslink hat. Der Link kommt in der ersten Nachricht, nie in der Adresse.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { MessageBudget } from '@brett-und-blatt/online';
+import { MessageBudget, senderKey } from '@brett-und-blatt/online';
+import { buildSiteAccepts } from './attachments';
+import { rewindLook, rewindPrepare, type RewindPoint } from './rewind';
 import { BAUSTELLE_PLAETZE, BAUSTELLE_WELT, Baustelle, lesenAusText, sichererName, sichererZeiger, type Ablage, type AnBauer, type Mitbauer, type VomBauer, type Zeiger } from '@brett-und-blatt/weltbau';
 import { bauSperren } from '@brett-und-blatt/world-mutschelbach/bausperren';
 
@@ -19,11 +21,10 @@ interface Anhang {
   name?: string;
   /** Zeigt den neuen Boden (`hallo`, #2249). */
   grund?: boolean;
+  kranz?: boolean;
   zeiger?: Zeiger | null;
 }
 
-/** Zuschauende gleichzeitig (Lobby). */
-const ZUSCHAUER_MAX = 400;
 const NACHRICHT_MAX = 900_000;
 const STAPEL = 128;
 const STANDARD_STADT = 'welt-standard/mutschelbach.json';
@@ -78,10 +79,12 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
 
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Nur WebSocket.', { status: 426 });
-    if (this.ctx.getWebSockets().length >= ZUSCHAUER_MAX) return new Response('Zu viele Verbindungen.', { status: 503, headers: { 'Retry-After': '30' } });
+    // Je Absender nur ein Teil der Plätze: Die Marke ist ein Hash, nie die Adresse, und hängt nur an der offenen Verbindung.
+    const source = `von:${(await hex(`baustelle|${senderKey(request.headers.get('CF-Connecting-IP'))}`)).slice(0, 24)}`;
+    if (!buildSiteAccepts(this.ctx.getWebSockets().length, this.ctx.getWebSockets(source).length)) return new Response('Zu viele Verbindungen.', { status: 503, headers: { 'Retry-After': '30' } });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
-    this.ctx.acceptWebSocket(server);
+    this.ctx.acceptWebSocket(server, [source]);
     server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8) } satisfies Anhang);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -142,7 +145,7 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
       const voll = einladung !== null && this.leute(ws).length >= BAUSTELLE_PLAETZE;
       const person = einladung && !voll ? einladung.id : null;
       const name = sichererName(m.name);
-      ws.serializeAttachment({ id: a.id, da: true, person, name, grund: m.grund === 2 } satisfies Anhang);
+      ws.serializeAttachment({ id: a.id, da: true, person, name, grund: m.grund === 2, kranz: m.kranz === 1 } satisfies Anhang);
       this.an(ws, { t: 'hallo', ich: a.id, person, praefix: person ? await this.site.neuePraefix(person) : '', stand: this.site.alles(), leute: person ? this.leute(ws) : [], stopp: this.site.baustopp });
       if (person) this.alle({ t: 'leute', leute: this.leute() }, true);
       return;
@@ -153,7 +156,7 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
       ws.serializeAttachment({ ...a, zeiger } satisfies Anhang);
       this.alle({ t: 'zeiger', von: a.id, zeiger }, true);
     } else if (m.t === 'schritte' && Number.isSafeInteger(m.nr)) {
-      const r = await this.site.baue(a.person, m.schritte, a.grund === true);
+      const r = await this.site.baue(a.person, m.schritte, a.grund === true, a.kranz === true);
       await this.plane();
       const meldung: AnBauer = { t: 'schritte', von: a.id, nr: m.nr, werte: r.werte };
       this.an(ws, r.abgelehnt ? { ...meldung, abgelehnt: r.abgelehnt } : meldung);
@@ -178,6 +181,28 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
     } catch {
       /* schon zu */
     }
+  }
+
+  /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
+  rewindLook(at: number): ReturnType<typeof rewindLook> {
+    return rewindLook(this.ctx.storage, at);
+  }
+
+  rewindPrepare(point: RewindPoint): ReturnType<typeof rewindPrepare> {
+    return rewindPrepare(this.ctx.storage, point);
+  }
+
+  async rewindRestart(): Promise<void> {
+    // Offene Seiten zeigen den alten Stand; sie verbinden sich neu und laden dann den zurückgespulten.
+    for (const ws of this.ctx.getWebSockets()) ws.close(1012, 'Neustart');
+    this.ctx.abort('Zurückgespult durch den Betreiber');
+  }
+
+  /** Nach dem Zurückspulen die Löschfrist wieder stellen; `false`, wenn der Speicher leer ist. */
+  async rewindSettle(): Promise<boolean> {
+    const found = (await this.ctx.storage.list({ limit: 1 })).size > 0;
+    if (found) await this.plane();
+    return found;
   }
 
   /** Betreiber-Aufrufe; der Schlüssel ist schon geprüft. */

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { t } from '../../i18n';
 import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../../lib/activeCardSet';
 import { postPartyNote, postRoomNote } from '../../lib/board';
+import { party as partyService } from '../../lib/party';
 import { botName } from '../../lib/botPortraits';
 import { levelLabel } from '../../lib/format';
 import type { RoomConnection } from '../../lib/online';
@@ -267,7 +268,7 @@ const MOODS: Record<SeekMood, string> = { relaxed: '😌 Locker', serious: '🎯
 const SEATS: Record<SeekSeats, string> = { any: 'egal', '2': 'zu zweit', '3-4': '3 bis 4', '5+': '5 oder mehr' };
 const PIN_ERRORS: Record<string, string> = {
   room: 'Der Tisch steht gerade nicht in „Offene Tische“ – er muss öffentlich sein und freie Plätze haben.',
-  party: 'Die Party gibt es nicht mehr oder sie ist voll.',
+  party: 'Das geht nur, wenn du die Party leitest und noch Plätze frei sind.',
   rate: 'Bitte einen Moment warten und noch einmal versuchen.',
   name: 'Dein Name passt nicht – bitte ändere ihn in deinem Profil.',
   offline: 'Der Spieleserver antwortet gerade nicht.',
@@ -280,12 +281,12 @@ export function ConsolePinRoomRow({ code, kind = 'room' }: { code: string; /** `
   const [mood, setMood] = useState<SeekMood>('relaxed');
   const [seats, setSeats] = useState<SeekSeats>('any');
   const [state, setState] = useState<'idle' | 'busy' | 'done' | string>('idle');
-  if (state === 'done') return <KnsActionRow label={party ? '📌 Gesuch für deine Party aufgegeben – 30 Minuten. Die Sprache bleibt im Ruhemodus, bis du ihn aufhebst.' : '📌 Gesuch aufgegeben – 30 Minuten oder bis der Tisch voll ist.'} action="✓" disabled onAction={() => undefined} />;
+  if (state === 'done') return <KnsActionRow label={party ? '📌 Gesuch für deine Party aufgegeben – 30 Minuten. Die Party bleibt ohne Sprache.' : '📌 Gesuch aufgegeben – 30 Minuten oder bis der Tisch voll ist.'} action="✓" disabled onAction={() => undefined} />;
   return (
     <>
       <KnsActionRow
         label="📌 Gesuch aufgeben"
-        hint={party ? 'Party sucht Mitglieder – für alle sichtbar. Die Party geht in den Ruhemodus: Neue sprechen erst, wenn du ihn aufhebst.' : 'Mitspieler gesucht – für alle sichtbar, bis der Tisch voll ist.'}
+        hint={party ? 'Party sucht Mitglieder – für alle sichtbar. Die Party bleibt danach für immer ohne Sprache.' : 'Mitspieler gesucht – für alle sichtbar, bis der Tisch voll ist.'}
         action="📌"
         onAction={() => setOpen(true)}
       />
@@ -301,7 +302,8 @@ export function ConsolePinRoomRow({ code, kind = 'room' }: { code: string; /** `
               onClick={async () => {
                 setState('busy');
                 const profile = storage.loadProfile();
-                const result = await (party ? postPartyNote : postRoomNote)({ name: profile?.name ?? 'Gast', avatar: profile?.avatar ?? '🦊', code, seats, mood });
+                const note = { name: profile?.name ?? 'Gast', avatar: profile?.avatar ?? '🦊', code, seats, mood };
+                const result = await (party ? postPartyNote({ ...note, key: partyService.memberKey() }) : postRoomNote(note));
                 setState(result === 'ok' ? 'done' : result);
                 if (result === 'ok') setOpen(false);
               }}
@@ -310,6 +312,7 @@ export function ConsolePinRoomRow({ code, kind = 'room' }: { code: string; /** `
             </KnsButton>
           }
         >
+          {party && <KnsBanner tone="warning">Mit dem Anheften wird die Party dauerhaft still: Niemand kann darin mehr sprechen, auch nicht nach dem Abnehmen des Gesuchs.</KnsBanner>}
           <KnsSection>
             <KnsChoiceRow<SeekSeats> label="Wie viele?" value={seats} onChange={setSeats} choices={SEEK_SEATS.map((value) => ({ value, label: SEATS[value] }))} />
             <KnsChoiceRow<SeekMood> label="Stimmung" value={mood} onChange={setMood} choices={SEEK_MOODS.map((value) => ({ value, label: MOODS[value] }))} />

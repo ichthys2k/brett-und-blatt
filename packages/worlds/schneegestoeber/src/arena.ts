@@ -65,6 +65,9 @@ function startSpots(s: RoundState): Spot[] {
 }
 
 function stand(f: Figure, p: Spot, y: number): void {
+  delete f.motion;
+  delete f.duck;
+  delete f.pose;
   Object.assign(f, { state: 'up', x: p.x, y, z: p.z, yaw: inward(p), warmth: T.MAX_WARMTH, balls: Math.max(f.balls, T.ARENA_BALLS), snowT: 0, coldT: 0, slowT: 0, springT: 0, dazeT: 0, thaw: null });
 }
 

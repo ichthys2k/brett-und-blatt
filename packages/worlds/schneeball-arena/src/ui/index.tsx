@@ -1,3 +1,4 @@
+import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import { BOT_LEVEL_NAMES, BOT_LEVELS, TEAM_INFO, busiestSpot } from '@brett-und-blatt/strategie/light';
 import { LobbyOption, MatchLobby, useMatch, type MatchConnection, type MatchRoomInfo } from '@brett-und-blatt/strategie/ui';
@@ -45,6 +46,7 @@ const MINUTES = [
 export function ArenaView(props: ArenaViewProps) {
   const { onBack, connection = null, roomState = null, onSound, onGameEvent } = props;
   const root = useRef<HTMLDivElement>(null);
+  useVollbildMaus(root, { fangErlaubt: false });
   const [settings, setSettings] = useState<ArenaSettings>(loadSettings);
   const session = useMemo(() => new ArenaSession(settings, { command: () => undefined, note: () => undefined, sound: () => undefined, did: () => undefined }), []);
   session.settings = settings;

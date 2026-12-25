@@ -4,7 +4,7 @@ import {
   ARENA_HALF,
   BASE_RADIUS,
   CARRY_CAP,
-  ITEM_COUNT,
+  ITEM_TOTAL,
   ROUND_DURATION_MS,
   adoptBots,
   applyBotWire,
@@ -16,10 +16,8 @@ import {
   isValidBotWire,
   stepBotGhost,
   type BotGhost,
-  buildDecorBoxes,
   buildField,
-  buildGroundBoxes,
-  buildObstacleBoxes,
+  buildMechanicBoxes,
   carriedValue,
   createSammelState,
   isValidSammelEvent,
@@ -69,7 +67,7 @@ describe('Sammelfieber: Steckbrief und Gelände', () => {
     expect(a).toBe(b);
     expect(JSON.stringify(buildField('abc'))).toEqual(JSON.stringify(buildField('abc')));
     expect(JSON.stringify(buildField('abc'))).not.toEqual(JSON.stringify(buildField('xyz')));
-    expect(a.items.length).toBe(ITEM_COUNT);
+    expect(a.items.length).toBe(ITEM_TOTAL);
     expect(a.items.some((i) => i.kind === 'gold')).toBe(true);
   });
 
@@ -79,15 +77,15 @@ describe('Sammelfieber: Steckbrief und Gelände', () => {
       for (const it of f.items) {
         expect(Math.abs(it.x)).toBeLessThanOrEqual(ARENA_HALF);
         expect(Math.abs(it.z)).toBeLessThanOrEqual(ARENA_HALF);
-        expect(Math.hypot(it.x, it.z)).toBeGreaterThan(BASE_RADIUS);
+        if (it.spot !== 'regen') expect(Math.hypot(it.x, it.z)).toBeGreaterThan(BASE_RADIUS);
         for (const o of f.obstacles) expect(Math.hypot(it.x - o.x, it.z - o.z)).toBeGreaterThan(o.r + 0.5);
       }
     }
   });
 
-  it('baut Boden, Hindernisse und Deko aus den Voxel-Generatoren (endliche Boxen)', () => {
+  it('baut die Anlagen aus Boxen (endliche Boxen)', () => {
     const f = buildField('abc');
-    for (const boxes of [buildGroundBoxes(), buildObstacleBoxes(f), buildDecorBoxes(f)]) {
+    for (const boxes of [buildMechanicBoxes(f), buildMechanicBoxes(buildField('abc', 'winter'))]) {
       expect(boxes.length).toBeGreaterThan(0);
       for (const b of boxes) {
         expect([...b.at, ...b.size].every(Number.isFinite)).toBe(true);
@@ -111,7 +109,7 @@ describe('Sammelfieber: Spielablauf', () => {
     const f = buildField('sammeln');
     // Spieler direkt neben das erste Stück stellen und zusätzlich drei weitere ins Revier legen
     const first = f.items[0]!;
-    s = { ...s, players: s.players.map((p) => ({ ...p, pos: [first.x, 0, first.z] as [number, number, number] })) };
+    s = { ...s, players: s.players.map((p) => ({ ...p, pos: [first.x, first.y ?? 0, first.z] as [number, number, number] })) };
     const r = worldModule.step(s, none, 1 / 60);
     expect(r.events.some((e) => e.type === 'pickup' && e.itemId === first.id)).toBe(true);
     expect(r.state.players[0]!.carry).toContain(first.id);
@@ -120,7 +118,7 @@ describe('Sammelfieber: Spielablauf', () => {
     const full = { ...r.state, players: r.state.players.map((p) => ({ ...p, carry: ['i0', 'i1', 'i2', 'i3'].slice(0, CARRY_CAP) })) };
     const near = full.items.find((i) => i.id === 'i4')!;
     const it4 = f.items.find((i) => i.id === near.id)!;
-    const stuffed = { ...full, players: full.players.map((p) => ({ ...p, pos: [it4.x, 0, it4.z] as [number, number, number] })) };
+    const stuffed = { ...full, players: full.players.map((p) => ({ ...p, pos: [it4.x, it4.y ?? 0, it4.z] as [number, number, number] })) };
     const r2 = worldModule.step(stuffed, none, 1 / 60);
     expect(r2.state.players[0]!.carry.length).toBe(CARRY_CAP);
     expect(r2.state.items.find((i) => i.id === 'i4')!.alive).toBe(true);
@@ -128,8 +126,8 @@ describe('Sammelfieber: Spielablauf', () => {
     const atBase = { ...r2.state, players: r2.state.players.map((p) => ({ ...p, pos: [1, 0, 1] as [number, number, number] })) };
     const value = carriedValue(f, atBase.players[0]!);
     const r3 = worldModule.step(atBase, none, 1 / 60);
-    expect(r3.events.some((e) => e.type === 'deliver' && e.value === value)).toBe(true);
-    expect(r3.state.teamScore).toBe(value);
+    expect(r3.events.some((e) => e.type === 'deliver' && e.value === value + 2)).toBe(true);
+    expect(r3.state.teamScore).toBe(value + 2);
     expect(r3.state.players[0]!.carry).toEqual([]);
   });
 
@@ -137,7 +135,7 @@ describe('Sammelfieber: Spielablauf', () => {
     let s = createSammelState(1, {}, 'nach');
     const f = buildField('nach');
     const it = f.items[0]!;
-    s = { ...s, players: s.players.map((p) => ({ ...p, pos: [it.x, 0, it.z] as [number, number, number] })) };
+    s = { ...s, players: s.players.map((p) => ({ ...p, pos: [it.x, it.y ?? 0, it.z] as [number, number, number] })) };
     s = worldModule.step(s, none, 1 / 60).state;
     expect(s.items[0]!.alive).toBe(false);
     s = { ...s, players: s.players.map((p) => ({ ...p, carry: [], pos: [0, 0, 0] as [number, number, number] })) };
@@ -205,7 +203,7 @@ describe('Sammelfieber: Spielablauf', () => {
   });
 
   it('Sterne-Stufen', () => {
-    expect([0, 29, 30, 59, 60, 89, 90, 200].map(starsFor)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+    expect([0, 59, 60, 119, 120, 199, 200, 900].map((n) => starsFor(n))).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
   });
 });
 

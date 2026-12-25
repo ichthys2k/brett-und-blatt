@@ -47,7 +47,7 @@ const camerasToCheck = isPlayground
         ? ['third', 'vrDiorama', 'topdown']
         : ['third', 'vrDiorama', 'side25d'];
 const coursesToCheck = target === 'gipfelhuepfer'
-  ? ['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad', 'kenneypfad', 'dorfplatz']
+  ? ['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad', 'kenneypfad', 'dorfplatz', 'muehlental', 'kullerturm', 'gipfelsturm']
   : [];
 
 function getFreePort() {
@@ -276,6 +276,9 @@ try {
     if (target === 'kloetzchenland') {
       // Schnellleiste aus hud.ts (#1804): Platz 3 ist Fachwerk. Das Dorf hat seit G2 (#1967) keine Leiste.
       await page.locator('[data-hud-slot="3"]').click();
+    } else if (target === 'sammelfieber') {
+      // In der Mitte der Bühne steht vor der Runde die Startkarte (Spielart und Insel).
+      await page.locator('[data-action="start-card"]').click();
     } else {
       await page.locator(stageSelector).click();
     }

@@ -31,11 +31,15 @@ export {
   type TouchZone,
   type WorldTouchControlsProps,
 } from './input/TouchSticks';
+export { BLOCK_ATLAS_URL, renderItemIcon, renderItemTurn } from './items/itemIcon';
 export { WorldItemsFx, ITEMS_DRAW_DISTANCE, ITEMS_MAX_BOXES, ITEMS_MAX_RINGS, type ItemPart, type ItemTileRect, type WorldItemsFxOptions } from './items/WorldItemsFx';
 export { WorldCameraRig, prefersReducedMotion, type WorldCameraRigProps } from './camera/WorldCameraRig';
 export {
   WorldVrBridge,
   WorldVrButton,
+  WorldVrReturn,
+  suspendWorldVr,
+  useWorldVrWindowGuard,
   createWorldVrStore,
   WorldVrTeleportMarker,
   applyVrRigOffset,
@@ -59,6 +63,7 @@ export {
   disposeAvatarRigRuntime,
   stepAvatarRigRuntime,
   type AvatarPoseRefState,
+  type ReitSitz,
   type AvatarRig3DProps,
   type AvatarRigRuntime,
   type AvatarRigRuntimeOptions,

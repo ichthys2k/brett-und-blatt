@@ -619,7 +619,27 @@
             "knock": {
               "type": "boolean",
               "const": true,
-              "description": "Anklopfen (#1120): Wer neu in einen privaten Raum kommt, wartet, bis die Raumleitung ihn hereinlässt (`knock`, dann `answerKnock`). Öffentliche Räume, Taverne, Turnierpartien und Bekannte kommen direkt hinein."
+              "description": "Anklopfen (#1120): Wer neu in einen privaten Raum kommt, wartet, bis die Raumleitung ihn hereinlässt (`knock`, dann `answerKnock`). Öffentliche Räume, Taverne, Turnierpartien und Bekannte kommen direkt hinein. Ob angeklopft werden muss, entscheidet der Server; das Feld heißt nur „ich klopfe an, auch wenn ich nicht müsste“."
+            },
+            "invite": {
+              "type": "string",
+              "description": "Einladungsschlüssel des Raums (`RoomMessage.invite`, steht im Einladungslink): damit kommt man ohne Anklopfen herein."
+            },
+            "party": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "key"
+              ],
+              "description": "Zugehörigkeit zu der Party, die den Raum angelegt hat (Party-Code und eigener Party-Schlüssel); geprüft wird sie bei der Party."
             }
           },
           "required": [
@@ -641,6 +661,9 @@
               "type": "number"
             },
             "token": {
+              "type": "string"
+            },
+            "invite": {
               "type": "string"
             }
           },
@@ -1545,8 +1568,7 @@
             }
           },
           "required": [
-            "type",
-            "member"
+            "type"
           ]
         },
         {
@@ -1710,6 +1732,9 @@
             },
             "on": {
               "type": "boolean"
+            },
+            "bau": {
+              "type": "number"
             }
           },
           "required": [
@@ -1828,6 +1853,26 @@
             },
             "action": {
               "$ref": "#/definitions/ChestClientAction"
+            }
+          },
+          "required": [
+            "type",
+            "op",
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldOfen"
+            },
+            "op": {
+              "type": "string"
+            },
+            "action": {
+              "$ref": "#/definitions/OfenClientAction"
             }
           },
           "required": [
@@ -2624,6 +2669,284 @@
       ],
       "description": "Ein Mitglied des Raums, wie es alle sehen. Die geheime Kennung steht nie darin."
     },
+    "OefenWire": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/OfenJobWire"
+        }
+      }
+    },
+    "OfenAction": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "add"
+            },
+            "pos": {
+              "type": "string"
+            },
+            "r": {
+              "type": "string"
+            },
+            "n": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "act",
+            "pos",
+            "r",
+            "n"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "cancel"
+            },
+            "pos": {
+              "type": "string"
+            },
+            "job": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "pos",
+            "job"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "collect"
+            },
+            "pos": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "pos"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "up"
+            },
+            "pos": {
+              "type": "string"
+            },
+            "to": {
+              "$ref": "#/definitions/WerkbankStufe"
+            }
+          },
+          "required": [
+            "act",
+            "pos",
+            "to"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "down"
+            },
+            "pos": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "pos"
+          ]
+        }
+      ]
+    },
+    "OfenClientAction": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/OfenAction"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "seed"
+            },
+            "oefen": {
+              "$ref": "#/definitions/OefenWire"
+            },
+            "werkbaenke": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/definitions/WerkbankStufe"
+              }
+            }
+          },
+          "required": [
+            "act",
+            "oefen",
+            "werkbaenke"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "sync"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "ack"
+            },
+            "grant": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "grant"
+          ]
+        }
+      ]
+    },
+    "OfenGrant": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string"
+        },
+        "stacks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OfenStack"
+          }
+        }
+      },
+      "required": [
+        "op",
+        "stacks"
+      ]
+    },
+    "OfenJobWire": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "r": {
+          "type": "string"
+        },
+        "n": {
+          "type": "number"
+        },
+        "left": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "r",
+        "n",
+        "left"
+      ],
+      "description": "Auftrag, wie er über die Leitung geht: Restzeit statt Uhrzeit."
+    },
+    "OfenResult": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "why": {
+          "$ref": "#/definitions/OfenWhy"
+        }
+      },
+      "required": [
+        "op",
+        "ok"
+      ]
+    },
+    "OfenStack": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "count": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "item",
+        "count"
+      ]
+    },
+    "OfenView": {
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Hat die Leitung den Stand ihrer Welt schon gemeldet? Vorher ist der Stand des Servers nicht maßgeblich."
+        },
+        "oefen": {
+          "$ref": "#/definitions/OefenWire"
+        },
+        "werkbaenke": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/WerkbankStufe"
+          }
+        }
+      },
+      "required": [
+        "seeded",
+        "oefen",
+        "werkbaenke"
+      ]
+    },
+    "OfenWhy": {
+      "type": "string",
+      "enum": [
+        "full",
+        "missing",
+        "done",
+        "empty",
+        "notReady",
+        "forbidden",
+        "tooFast",
+        "seeded"
+      ]
+    },
     "Options": {
       "type": "object",
       "additionalProperties": {
@@ -3027,10 +3350,29 @@
           ],
           "description": "Sprachchat (#352) nicht möglich: `public` in öffentlichen Räumen, `closed`, solange die Raumleitung ihn nicht erlaubt hat (`LobbySettings.voice`), `reported` nach einer Meldung ohne Person bis zur nächsten Partie, `feature` in Welt-Räumen, solange der Schalter `weltsprache` aus ist (#1873; die Oberfläche zeigt dann nichts). Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`)."
         },
+        "voiceOffUntil": {
+          "type": "number",
+          "description": "Welt-Räume bei `voiceOff: 'reported'`: Serverzeit, zu der der Sprachchat von selbst wieder geht."
+        },
         "tavern": {
           "type": "boolean",
           "const": true,
           "description": "Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN)."
+        },
+        "noOwnTexts": {
+          "type": "string",
+          "enum": [
+            "public",
+            "always"
+          ],
+          "description": "Keine eigenen Texte und keine getippten Antworten, die andere sehen (`GameInfo.freeText`, `OptionSpec.privateOnly`): `public`, solange der Tisch öffentlich ist, `always`, wenn sich hier Fremde begegnen. Fehlt an privaten Tischen. Solche Wünsche lehnt der Server ab."
+        },
+        "officialLearn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optionen mit mitgeliefertem Lernstoff, den der Server selbst eingesetzt hat; sie gehen auch an öffentlichen Tischen. Fehlt, wenn es keine gibt."
         },
         "freitext": {
           "type": "boolean",
@@ -3130,6 +3472,10 @@
               },
               "avatar": {
                 "type": "string"
+              },
+              "display": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -3139,6 +3485,10 @@
             ]
           },
           "description": "Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht."
+        },
+        "invite": {
+          "type": "string",
+          "description": "Einladungsschlüssel für den Link zu diesem Raum; nur in privaten Räumen, in denen Neue sonst anklopfen. Ein neuer gilt, sobald jemand entfernt wurde."
         },
         "match": {
           "type": "object",
@@ -3628,6 +3978,30 @@
           "required": [
             "type",
             "now"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldOfen"
+            },
+            "view": {
+              "$ref": "#/definitions/OfenView"
+            },
+            "result": {
+              "$ref": "#/definitions/OfenResult"
+            },
+            "grants": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/OfenGrant"
+              }
+            }
+          },
+          "required": [
+            "type"
           ]
         },
         {
@@ -4284,6 +4658,14 @@
         "dayLimit",
         "empty"
       ]
+    },
+    "WerkbankStufe": {
+      "type": "number",
+      "enum": [
+        2,
+        3
+      ],
+      "description": "Stufen einer Werkbank: ohne Eintrag Stufe 1; `WERKBANK_UPGRADES[n]` kostet der Ausbau von n − 1 auf n."
     },
     "WorldItem": {
       "type": "object",

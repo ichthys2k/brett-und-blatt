@@ -50,7 +50,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
     icon: '📚',
     path: paths.learn,
     sub: [
-      { id: 'learn', labelKey: 'console.sub.stuff', path: paths.learn, routes: ['learn', 'learning', 'learnHub', 'library', 'collection', 'packView', 'sheetSolve', 'prizeBoards'] },
+      { id: 'learn', labelKey: 'console.sub.stuff', path: paths.learn, routes: ['learn', 'learning', 'learnHub', 'library', 'collection', 'packView', 'sheetSolve', 'prizeBoards', 'faltwerkstatt'] },
       { id: 'quests', labelKey: 'console.sub.quests', path: paths.quests, routes: ['quests'] },
       { id: 'classes', labelKey: 'console.sub.classes', path: paths.classes, routes: ['classes', 'class', 'stillarbeit', 'orgs', 'org', 'schoolClass'] },
     ],
@@ -78,7 +78,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
       { id: 'rank', labelKey: 'console.sub.rank', path: paths.rank, routes: ['rank'] },
       { id: 'account', labelKey: 'console.sub.account', path: paths.account, routes: ['account', 'passFetch', 'passSend', 'pairing', 'classLogin', 'rescueOpen', 'redeem', 'connect'] },
       { id: 'options', labelKey: 'console.sub.options', path: paths.sound, routes: ['sound'] },
-      { id: 'about', labelKey: 'console.sub.about', path: paths.apps, routes: ['apps', 'imprint', 'privacy', 'operator'] },
+      { id: 'about', labelKey: 'console.sub.about', path: paths.apps, routes: ['apps', 'news', 'imprint', 'privacy', 'operator'] },
     ],
     routes: [],
   },

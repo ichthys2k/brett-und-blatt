@@ -1,5 +1,5 @@
 import { withHubNames } from './dreiD';
-import { CHAT_HISTORY_MAX, OnlineSession, PROTOCOL_VERSION, type AfterGameInfo, type ClassChatEntry, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage, type TableSeat } from '@brett-und-blatt/online';
+import { CHAT_HISTORY_MAX, OnlineSession, PROTOCOL_VERSION, isReservedRoomCode, type AfterGameInfo, type ClassChatEntry, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage, type TableSeat } from '@brett-und-blatt/online';
 import { ENCOUNTER_TTL_MS, encounterKind } from '@brett-und-blatt/engine';
 import { figureReduced, type SoundName } from '@brett-und-blatt/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -12,7 +12,9 @@ import { t } from '../i18n';
 import { frameForRoom } from './avatarFrameStore';
 import { crestForRoom } from './crestText';
 import { figureForRoom } from './figureStore';
+import { keepNamesOut } from './errorReport';
 import { GAME_SERVER } from './server';
+import { inviteFor, partyProof, rememberInvite } from './roomInvite';
 import { sound } from './sound';
 import { storage, type Profile } from './storage';
 
@@ -31,16 +33,18 @@ export function onlineErrorKey(error: unknown): 'online.tooMany' | 'online.serve
   return error instanceof TooManyAttemptsError ? 'online.tooMany' : 'online.serverError';
 }
 
-/** `hub`: Kennung eines 3D-Spiels (Welt-Id oder `rumpelpfad`); öffentliche Räume mit Kennung stehen in der Liste offener Runden. `table`: Tisch-Raum am Dorf (öffentlich, Fantasienamen, D2 #1896). `tableAt`: Tisch in Mutschelbach, an dem der Tisch-Raum sitzt. */
-export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: TableSeat }): Promise<string> {
+/** `hub`: Kennung eines 3D-Spiels (Welt-Id oder `rumpelpfad`); öffentliche Räume mit Kennung stehen in der Liste offener Runden. `table`: Tisch-Raum am Dorf (öffentlich, Fantasienamen, D2 #1896). `tableAt`: Tisch in Mutschelbach, an dem der Tisch-Raum sitzt. `classCode`/`orgCode`/`party`: Kreis, dessen Mitglieder in den privaten Raum ohne Anklopfen kommen. */
+export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: TableSeat; classCode?: string; orgCode?: string }): Promise<string> {
   const response = await fetch(`${GAME_SERVER}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}), ...(options?.table ? { table: true } : {}), ...(options?.classTable ? { classTable: true } : {}), ...(options?.tableAt ? { tableAt: options.tableAt } : {}), ...(options?.klassendorf ? { klassendorf: true } : {}), ...(options?.partyName ? { partyName: options.partyName } : {}), ...(options?.party ? { party: options.party } : {}) }),
+    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}), ...(options?.table ? { table: true } : {}), ...(options?.classTable ? { classTable: true } : {}), ...(options?.tableAt ? { tableAt: options.tableAt } : {}), ...(options?.klassendorf ? { klassendorf: true } : {}), ...(options?.partyName ? { partyName: options.partyName } : {}), ...(options?.party ? { party: options.party } : {}), ...(options?.classCode ? { classCode: options.classCode } : {}), ...(options?.orgCode ? { orgCode: options.orgCode } : {}) }),
   });
   if (response.status === 429) throw new TooManyAttemptsError();
   if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);
-  return ((await response.json()) as { code: string }).code;
+  const created = (await response.json()) as { code: string; invite?: string };
+  rememberInvite(created.code, created.invite);
+  return created.code;
 }
 
 export async function roomExists(code: string): Promise<boolean> {
@@ -206,6 +210,9 @@ export interface RoomState {
   classLead?: boolean;
 }
 
+/** Tisch-Bildschirm: gar nicht, ohne Kennung oder mit der Kennung dieses Geräts. */
+export type DisplayMode = boolean | 'leader' | 'member';
+
 let botRunner: ReturnType<typeof createBotRunner> | null = null;
 
 /**
@@ -245,8 +252,8 @@ export class RoomConnection {
   constructor(
     readonly code: string,
     private profile: Profile | null,
-    /** Tisch-Bildschirm (#100): kein Mitglied, nur zuschauen; `leader` meldet sich mit dem Geräte-Token (Beamer-Fenster der Raumleitung, #1399). */
-    private readonly display: boolean | 'leader' = false,
+    /** Tisch-Bildschirm (#100): kein Mitglied, nur zuschauen; `leader` meldet sich mit dem Geräte-Token (Beamer-Fenster der Raumleitung, #1399), `member` ebenso, damit der Server die Zugehörigkeit zur Klasse prüfen kann. */
+    private readonly display: DisplayMode = false,
     /** Anklopfen (#1120): als Neuer in einem privaten Raum auf die Raumleitung warten. */
     private readonly knock = false,
   ) {
@@ -303,6 +310,17 @@ export class RoomConnection {
   onWorldItems = (listener: (message: Extract<ServerMessage, { type: 'worldItems' }>) => void): (() => void) => {
     this.worldItemListeners.add(listener);
     return () => this.worldItemListeners.delete(listener);
+  };
+
+  private worldOfenListeners = new Set<(message: Extract<ServerMessage, { type: 'worldOfen' }>) => void>();
+  /** Letzter Stand der Öfen: Wer später zuhört, bekommt ihn gleich (ohne nachzufragen, ältere Server kennen die Nachricht nicht). */
+  private lastWorldOfen: Extract<ServerMessage, { type: 'worldOfen' }> | null = null;
+
+  /** Öfen und Werkbankstufen (#1802): Nachrichten `worldOfen` abonnieren. */
+  onWorldOfen = (listener: (message: Extract<ServerMessage, { type: 'worldOfen' }>) => void): (() => void) => {
+    this.worldOfenListeners.add(listener);
+    if (this.lastWorldOfen) listener(this.lastWorldOfen);
+    return () => this.worldOfenListeners.delete(listener);
   };
 
   /** Kreiskiste (#2040): Nachrichten `worldChest` abonnieren. */
@@ -368,9 +386,11 @@ export class RoomConnection {
     ws.onopen = () => {
       opened = true;
       this.retries = 0;
+      const invite = inviteFor(this.code);
+      const proof = partyProof();
       const hello: ClientMessage = this.display
-        ? { type: 'display', protocol: PROTOCOL_VERSION, ...(this.display === 'leader' ? { token: storage.deviceToken() } : {}) }
-        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}), ...(figureForRoom() ? { figure: figureForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}) };
+        ? { type: 'display', protocol: PROTOCOL_VERSION, ...(this.display !== true ? { token: storage.deviceToken() } : {}), ...(invite ? { invite } : {}) }
+        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}), ...(figureForRoom() ? { figure: figureForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}), ...(invite ? { invite } : {}), ...(proof && !isReservedRoomCode(this.code) ? { party: proof } : {}) };
       ws.send(JSON.stringify(hello));
     };
     ws.onmessage = (event) => {
@@ -425,6 +445,8 @@ export class RoomConnection {
       case 'welcome':
         return this.set({ status: 'open', you: message.you, leader: message.leader ?? null, serverOffset: message.serverNow - Date.now() });
       case 'room':
+        rememberInvite(this.code, message.invite);
+        keepNamesOut(message.members);
         // In der Lobby gibt es keine laufende Partie mehr – auch keine, die gerade noch lädt.
         if (message.phase === 'lobby') this.pendingGame = null;
         return this.set(message.phase === 'lobby' ? { room: message, game: null, after: null } : { room: message });
@@ -527,6 +549,10 @@ export class RoomConnection {
       case 'worldItems':
         for (const listener of this.worldItemListeners) listener(message);
         return;
+      case 'worldOfen':
+        if (message.view) this.lastWorldOfen = { type: 'worldOfen', view: message.view, ...(message.grants ? { grants: message.grants } : {}) };
+        for (const listener of this.worldOfenListeners) listener(message);
+        return;
       case 'worldChest':
         for (const listener of this.worldChestListeners) listener(message);
         return;
@@ -575,7 +601,7 @@ export class RoomConnection {
 }
 
 /** Verbindung zu einem Raum für die Dauer eines Bildschirms. */
-export function useRoomConnection(code: string, profile: Profile | null, display: boolean | 'leader' = false, knock = false): [RoomState | null, RoomConnection | null] {
+export function useRoomConnection(code: string, profile: Profile | null, display: DisplayMode = false, knock = false): [RoomState | null, RoomConnection | null] {
   const [connection, setConnection] = useState<RoomConnection | null>(null);
   useEffect(() => {
     if (!code || (!profile && !display) || !GAME_SERVER) {

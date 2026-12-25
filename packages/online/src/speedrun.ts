@@ -1,4 +1,5 @@
 import type { ClassState } from './classroom';
+import { ownEntry } from './own';
 
 /*
  * Klassen-Bestenliste für Speedruns (#1765, M6) – Logik ohne Anbieterbindung.
@@ -72,6 +73,11 @@ export const SPEEDRUN_LEVELS: Readonly<Record<string, SpeedrunLevel>> = {
   'gipfel-schalterpfad-precise': gipfel(['sp-cp-1', 'sp-cp-2'], 6_000, 25_000, 10 * 60_000),
   // Fluchtraum (#2113): 130 m Luftlinie bei 12 m/s = 10,8 s; Rätsel, Türen und Aufzug kosten deutlich mehr.
   'gipfel-fluchtraum-precise': gipfel(['fr-cp-1', 'fr-cp-2', 'fr-cp-3', 'fr-cp-4'], 10_000, 60_000, 15 * 60_000),
+  // Mühlental, Kullerturm und Gipfelsturm: `minMs` wie oben aus der (waagerechten) Luftlinie; Räder, Decks und der
+  // Spiralweg kosten deutlich mehr.
+  'gipfel-muehlental-precise': gipfel(['mt-cp-1', 'mt-cp-2', 'mt-cp-3', 'mt-cp-4'], 7_000, 25_000, 10 * 60_000),
+  'gipfel-kullerturm-precise': gipfel(['kt-cp-1', 'kt-cp-2', 'kt-cp-3', 'kt-cp-4'], 1_000, 25_000, 10 * 60_000),
+  'gipfel-gipfelsturm-precise': gipfel(['gs-cp-1', 'gs-cp-2', 'gs-cp-3', 'gs-cp-4', 'gs-cp-5', 'gs-cp-6', 'gs-cp-7'], 2_000, 35_000, 10 * 60_000),
   // Brezel-Lieferlauf in Brezelbach 3D (#1824): drei Haltepunkte, das Ziel stoppt die Uhr; 47 m Weg über die Haltepunkte.
   'brezelbach-3d-lieferlauf': { profile: 'precise', minMs: 3_000, fastMs: 9_000, maxMs: 10 * 60_000, checkpoints: ['cp-liefer-teich', 'cp-liefer-backstube', 'cp-liefer-muehle'] },
 };
@@ -200,7 +206,7 @@ export type RunStore = Record<string, RunEntry>;
 
 /** Darf dieses Gerät Läufe melden und die Liste sehen? Nur Mitglieder, und nur wenn die Leitung Ranglisten eingeschaltet hat. */
 export function mayUseRuns(state: ClassState, token: unknown): { error: string } | { ok: true } {
-  const member = typeof token === 'string' ? state.members[token] : undefined;
+  const member = ownEntry(state.members, token);
   if (!member) return { error: 'Du bist nicht in dieser Klasse.' };
   if (state.leaderboard !== true) return { error: 'Die Leitung hat die Bestenliste nicht eingeschaltet.' };
   return { ok: true };
@@ -238,10 +244,10 @@ export interface RunBoard {
  * Verdächtige Zeiten sehen nur ihr Kind und die Leitung.
  */
 export function runBoard(state: ClassState, store: RunStore, level: string, token: string): RunBoard {
-  const viewer = state.members[token];
+  const viewer = ownEntry(state.members, token);
   const rows = Object.entries(store)
     .flatMap(([key, entry]) => {
-      const member = state.members[key];
+      const member = ownEntry(state.members, key);
       if (!member) return [];
       if (entry.suspicious && key !== token && viewer?.lead !== true) return [];
       return [{ key, member, entry }];

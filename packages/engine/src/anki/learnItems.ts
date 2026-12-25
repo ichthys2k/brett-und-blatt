@@ -1,7 +1,7 @@
 import { findClozes, replaceClozes } from './clozeParse';
 import { mathToPlain } from './math';
 import { fractionToTex } from '../math/rational';
-import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
+import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateBudget, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance, type TemplateBudget } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
 import { figureFromFileName, isMusicFigure } from '../math/figures';
 import { musicAnswerForm } from '../music/formats';
@@ -1379,7 +1379,8 @@ function encodeEntry(item: LearnItem): unknown[] {
     if (f === 'values') return (v as ProfileValue[]).map((p) => [p.label, p.value, p.unit, p.higherWins ? 1 : 0]);
     if (f === 'strict') return v ? 1 : null;
     if (f === 'long') return item.kind === 'choice' && isSentenceAnswer(item) ? 1 : null;
-    return v === undefined ? null : v;
+    // Leere Texte (Schätzfrage ohne Einheit, Bildfrage ohne Text) stehen als fehlend: Als leerer Text verwürfe `decodeEntry` den ganzen Eintrag.
+    return v === undefined || v === '' ? null : v;
   });
   while (values.length && values[values.length - 1] === null) values.pop();
   return [item.id, ...values];
@@ -1418,7 +1419,7 @@ const cleanSpeech = (value: unknown): string | null => {
 };
 const ENTRY_ID = /^[^\s]{1,80}$/;
 
-function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
+function decodeEntry(kind: LearnKind, entry: unknown, budget: TemplateBudget): LearnItem | null {
   if (!Array.isArray(entry) || typeof entry[0] !== 'string' || !ENTRY_ID.test(entry[0])) return null;
   const out: Record<string, unknown> = { kind, id: entry[0] };
   const fields = OPTION_FIELDS[kind];
@@ -1505,7 +1506,7 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
   // Sätze (#2006): nur mit gültiger Auszeichnung.
   if (kind === 'sentence' && sentenceProblem(out as unknown as SentenceItem) !== null) return null;
   // Vorlagen prüft der Server mit demselben Leser wie der Browser: fehlerhafte fallen weg.
-  if (kind === 'task' && templateProblem(out as unknown as TaskItem, Rng.fromSeed(String(out.id), 'vorlage-pruefen')) !== null) return null;
+  if (kind === 'task' && templateProblem(out as unknown as TaskItem, Rng.fromSeed(String(out.id), 'vorlage-pruefen'), budget) !== null) return null;
   return out as unknown as LearnItem;
 }
 
@@ -1546,8 +1547,10 @@ function decodeLearnOptionUncached(text: string, minItems: number): LearnOptionV
   const kind = k as LearnKind;
   const seen = new Set<string>();
   const items: LearnItem[] = [];
+  // Ein Rechenbudget für alle Vorlagen des Werts zusammen: Die Prüfung bleibt auch bei 200 Vorlagen ohne Lösung kurz.
+  const budget = templateBudget();
   for (const entry of e.slice(0, LEARN_ENTRIES_MAX)) {
-    const item = decodeEntry(kind, entry);
+    const item = decodeEntry(kind, entry, budget);
     if (!item || seen.has(item.id)) continue;
     seen.add(item.id);
     items.push(item);
@@ -1578,13 +1581,17 @@ export function learnOptionSummary(value: unknown): { name: string; kind: LearnK
 /**
  * Die verborgene Option `lern` für den Steckbrief eines Spiels (`GameModule.options`). Die Oberfläche füllt sie (`GameUi.prepareOptions`),
  * `validate` lässt nur Werte durch, die `decodeLearnOption` mit mindestens `min` Einträgen der Lernart `kinds` liest – im Browser wie
- * auf dem Server.
+ * auf dem Server. Der Wert trägt den ganzen Text und verrät nicht prüfbar, ob er aus einem mitgelieferten Paket stammt; vom Browser
+ * nimmt ihn der Server deshalb nur an privaten Tischen (`privateOnly`, `docs/jugendschutz.md`). Mitgelieferter Stoff geht auch
+ * öffentlich: Der Browser schickt dann nur einen Verweis (`learnRef.ts`), den Text setzt der Server ein (`officialLearn`).
  */
 export function learnOptionSpec(kinds: readonly LearnKind[], min = 1): OptionSpec {
   return {
     id: LEARN_OPTION_ID,
     label: 'Eigener Lernstoff',
     hidden: true,
+    privateOnly: true,
+    officialLearn: true,
     pattern: '[\\s\\S]*',
     maxLength: LEARN_OPTION_MAX,
     validate: (value) => {

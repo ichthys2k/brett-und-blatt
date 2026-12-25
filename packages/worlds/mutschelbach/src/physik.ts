@@ -1,12 +1,10 @@
 import type { WorldColliderSections } from '@brett-und-blatt/physik3d';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 import { brueckenColliders } from './bruecke';
-import { BAMBUS_GEBIET, haengeColliders } from './bambus';
-import { REGEN_GEBIET, urwaldColliders } from './regenwald';
-import { FERN_GEBIET, FERN_GEBIETE, type Rechteck } from './ferne';
-import { WUESTE_GEBIET } from './wueste';
+import type { Rechteck } from './ferne';
+import { FERN_GEBIETE, landColliders } from './lande';
 import type { Welt } from './welt';
-import { WELT_R, type Blocker } from './spec';
+import { WELT_ALT, WELT_R, type Blocker } from './spec';
 
 /*
  * Boden und feste Körper von Mutschelbach für die Rapier-Physik der Welten (Springen, Ducken, Klettern, Kantengriff).
@@ -20,8 +18,8 @@ export const BODEN_SCHRITT = 4;
 /** Fehlt einem Block die Höhe (reiner Blocker), ragt er so weit über den Boden. */
 const STANDARD_HOEHE = 3;
 
-/** Höhenfeld des Bodens über die ganze alte Welt, ohne das ferne Land (Rand eine Zelle größer als `WELT_R`). */
-export function bodenHoehenfeld(welt: Pick<Welt, 'relief'>, radius = WELT_R): WorldStaticColliderSpec {
+/** Höhenfeld des Bodens um die Stadt, ohne das ferne Land (Rand eine Zelle größer als `WELT_ALT`). */
+export function bodenHoehenfeld(welt: Pick<Welt, 'relief'>, radius = WELT_ALT): WorldStaticColliderSpec {
   const n = Math.ceil((radius * 2) / BODEN_SCHRITT) + 2;
   const x0 = -(n * BODEN_SCHRITT) / 2;
   const heights = new Float32Array((n + 1) * (n + 1));
@@ -51,29 +49,43 @@ export function blockColliders(welt: Pick<Welt, 'relief'> & { blocker: readonly 
   return out;
 }
 
+/** Grundriss `[x0, z0, x1, z1]` eines Quaders oder Netzes. */
+function grundriss(c: WorldStaticColliderSpec): [number, number, number, number] {
+  if (c.kind === 'cuboid') return [c.position[0] - c.half[0], c.position[2] - c.half[2], c.position[0] + c.half[0], c.position[2] + c.half[2]];
+  const r: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+  if (c.kind === 'trimesh') {
+    for (let k = 0; k < c.vertices.length; k += 3) {
+      r[0] = Math.min(r[0], c.vertices[k]!);
+      r[1] = Math.min(r[1], c.vertices[k + 2]!);
+      r[2] = Math.max(r[2], c.vertices[k]!);
+      r[3] = Math.max(r[3], c.vertices[k + 2]!);
+    }
+  }
+  return r;
+}
+
 /** Kantenlänge eines Abschnitts in Metern (Vielfaches von `BODEN_SCHRITT`, damit die Ränder dieselben Messpunkte haben). */
 export const ABSCHNITT = 128;
 
 /**
  * Boden und Blöcke abschnittsweise: Das Höhenfeld eines Abschnitts entsteht erst beim Laden, die Blöcke sind vorab
  * einsortiert (ein Block über eine Grenze steht in beiden Abschnitten). `fern` liefert die Blöcke des fernen Landes, die
- * ebenfalls erst beim Laden entstehen (`fernKacheln.ts`).
+ * ebenfalls erst beim Laden entstehen (`fernKacheln.ts`); die Kacheln entscheiden selbst, wo etwas wächst (auch in den
+ * Übergängen zwischen den Ländern). `weitere` sind fertige Körper wie Dächer (`festigkeit.ts`).
  */
-export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R, fern?: (ix: number, iz: number) => readonly Blocker[]): WorldColliderSections {
+export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R, fern?: (ix: number, iz: number) => readonly Blocker[], weitere: readonly WorldStaticColliderSpec[] = []): WorldColliderSections {
   const bloecke = new Map<string, WorldStaticColliderSpec[]>();
-  blockColliders(welt).forEach((c) => {
-    if (c.kind !== 'cuboid') return;
-    const [x, , z] = c.position;
-    const [hx, , hz] = c.half;
-    for (let ix = Math.floor((x - hx) / ABSCHNITT); ix <= Math.floor((x + hx) / ABSCHNITT); ix += 1) {
-      for (let iz = Math.floor((z - hz) / ABSCHNITT); iz <= Math.floor((z + hz) / ABSCHNITT); iz += 1) {
+  for (const c of [...blockColliders(welt), ...weitere]) {
+    const [x0, z0, x1, z1] = grundriss(c);
+    for (let ix = Math.floor(x0 / ABSCHNITT); ix <= Math.floor(x1 / ABSCHNITT); ix += 1) {
+      for (let iz = Math.floor(z0 / ABSCHNITT); iz <= Math.floor(z1 / ABSCHNITT); iz += 1) {
         const key = `${ix},${iz}`;
         const liste = bloecke.get(key);
         if (liste) liste.push(c);
         else bloecke.set(key, [c]);
       }
     }
-  });
+  }
   const n = ABSCHNITT / BODEN_SCHRITT;
   // Boden nur dort, wo er die Welt berührt.
   const inWelt = (i: number) => i * ABSCHNITT < radius && (i + 1) * ABSCHNITT > -radius;
@@ -86,7 +98,7 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
     at(ix, iz) {
       const nah = bloecke.get(`${ix},${iz}`) ?? [];
       const ferne = FERN_GEBIETE.some((r) => schneidet(r, ix, iz));
-      const weit = ferne ? fern?.(ix, iz) : undefined;
+      const weit = fern?.(ix, iz);
       const fest = weit?.length ? [...nah, ...blockColliders({ relief: welt.relief, blocker: weit }, `fern-${ix},${iz}`)] : nah;
       if (!ferne && (!inWelt(ix) || !inWelt(iz))) return fest;
       const x0 = ix * ABSCHNITT;
@@ -103,7 +115,7 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
 /** Abstand der unsichtbaren Randwände von der Mitte (innere Fläche knapp außerhalb der begehbaren Grenze `WELT_R - 20`). */
 export const RAND = WELT_R - 19.5;
 
-/** Unsichtbare Wände um die Welt, damit niemand über den Rand des Bodens hinaus kommt; im Süden offen zum fernen Land. */
+/** Unsichtbare Wände um die Welt, damit niemand über den Rand des Bodens hinaus kommt. */
 export function randColliders(): WorldStaticColliderSpec[] {
   // Innenfläche der Wand liegt auf der genannten Linie.
   const wand = (id: string, x0: number, z0: number, x1: number, z1: number): WorldStaticColliderSpec => ({
@@ -114,38 +126,12 @@ export function randColliders(): WorldStaticColliderSpec[] {
     wall: { noJump: true, noLedge: true },
   });
   const m = RAND + 4;
-  const f = { x0: FERN_GEBIET.x0 - 0.5, x1: FERN_GEBIET.x1 + 0.5, z1: FERN_GEBIET.z1 + 0.5 };
-  // Die Bambusberge (#2385) schließen westlich an; dort ist die Westwand offen.
-  const bg = { x0: BAMBUS_GEBIET.x0 - 0.5, z0: BAMBUS_GEBIET.z0 - 0.5, z1: BAMBUS_GEBIET.z1 + 0.5 };
-  // Der Regenwald (#2392) schließt östlich an; dort ist die Ostwand offen.
-  const rg = { x1: REGEN_GEBIET.x1 + 0.5, z0: REGEN_GEBIET.z0 - 0.5, z1: REGEN_GEBIET.z1 + 0.5 };
-  // Die Wüste (#2402) schließt östlich an den Regenwald an; dazwischen steht keine Wand.
-  const wg = { x1: WUESTE_GEBIET.x1 + 0.5, z0: WUESTE_GEBIET.z0 - 0.5, z1: WUESTE_GEBIET.z1 + 0.5 };
-  return [
-    wand('rand-o', RAND, -m, m, m),
-    wand('rand-w', -m, -m, -RAND, m),
-    wand('rand-n', -m, -m, m, -RAND),
-    wand('rand-s-west', -m, RAND, f.x0, m),
-    wand('rand-s-ost', f.x1, RAND, m, m),
-    wand('rand-fern-w', f.x0 - 4, RAND, f.x0, bg.z0),
-    wand('rand-fern-w-sued', f.x0 - 4, bg.z1, f.x0, f.z1 + 4),
-    wand('rand-fern-o', f.x1, RAND, f.x1 + 4, rg.z0),
-    wand('rand-fern-o-sued', f.x1, rg.z1, f.x1 + 4, f.z1 + 4),
-    wand('rand-regen-n', f.x1, rg.z0 - 4, rg.x1 + 4, rg.z0),
-    wand('rand-regen-s', f.x1, rg.z1, rg.x1 + 4, rg.z1 + 4),
-    wand('rand-wueste-n', rg.x1, wg.z0 - 4, wg.x1 + 4, wg.z0),
-    wand('rand-wueste-s', rg.x1, wg.z1, wg.x1 + 4, wg.z1 + 4),
-    wand('rand-wueste-o', wg.x1, wg.z0 - 4, wg.x1 + 4, wg.z1 + 4),
-    wand('rand-fern-s', f.x0 - 4, f.z1, f.x1 + 4, f.z1 + 4),
-    wand('rand-bambus-n', bg.x0 - 4, bg.z0 - 4, f.x0, bg.z0),
-    wand('rand-bambus-s', bg.x0 - 4, bg.z1, f.x0, bg.z1 + 4),
-    wand('rand-bambus-w', bg.x0 - 4, bg.z0 - 4, bg.x0, bg.z1 + 4),
-  ];
+  return [wand('rand-o', RAND, -m, m, m), wand('rand-w', -m, -m, -RAND, m), wand('rand-n', -m, -m, m, -RAND), wand('rand-s', -m, RAND, m, m)];
 }
 
 /** Immer geladene Körper neben den Abschnitten: Brücke und Rand. */
 export function dauerColliders(welt: Pick<Welt, 'relief'>): WorldStaticColliderSpec[] {
-  return [...(welt.relief.ohneBruecke ? [] : brueckenColliders()), ...haengeColliders(), ...urwaldColliders(), ...randColliders()];
+  return [...(welt.relief.ohneBruecke ? [] : brueckenColliders()), ...landColliders(), ...randColliders()];
 }
 
 /** Alle statischen Collider der Welt auf einmal (Tests, Vergleich): erst der Boden, dann die Blöcke, die Brücke und zuletzt der Rand. */

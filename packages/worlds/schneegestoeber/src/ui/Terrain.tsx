@@ -46,11 +46,29 @@ export class TileSheet {
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
     material.onBeforeCompile = (shader) => {
       shader.uniforms.sngSheet = { value: this.texture };
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+varying vec3 sngOrt;
+float sngH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float sngN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sngH(i), sngH(i + vec2(1.0, 0.0)), f.x), mix(sngH(i + vec2(0.0, 1.0)), sngH(i + 1.0), f.x), f.y); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{ float nah = 1.0 - smoothstep(25.0, 90.0, length(cameraPosition - sngOrt));
+  float wehe = sngN(sngOrt.xz * vec2(0.09, 0.22));
+  float korn = sngN(sngOrt.xz * 2.2) * 0.6 + sngN(sngOrt.xz * 7.0) * 0.4;
+  // Flache Mulden und Buckel: von der Sonne abgewandte Flanken liegen blau im Schatten.
+  vec2 m = sngOrt.xz * 0.8;
+  float relief = sngN(m) - sngN(m + vec2(0.35, 0.23));
+  diffuseColor.rgb *= 1.0 + vec3(0.42, 0.36, 0.26) * relief * nah;
+  diffuseColor.rgb *= mix(vec3(0.82, 0.88, 1.0), vec3(1.04, 1.02, 1.0), smoothstep(0.3, 0.7, wehe));
+  diffuseColor.rgb *= 1.0 + (korn - 0.5) * 0.36 * nah;
+  // Harte Sprenkel (Steinchen dunkel, Kristalle hell) geben dem Boden nah an der Figur eine scharfe Körnung.
+  float dicht = 1.0 - smoothstep(10.0, 40.0, length(cameraPosition - sngOrt));
+  diffuseColor.rgb *= 1.0 + (0.12 * smoothstep(0.78, 0.82, sngN(sngOrt.xz * 13.0 + 7.0)) - 0.18 * smoothstep(0.78, 0.82, sngN(sngOrt.xz * 9.0))) * dicht; }`);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\nattribute vec4 sngTile;\nuniform highp sampler2D sngSheet;\nvec4 sngTexel(int k) { return texelFetch(sngSheet, ivec2(gl_VertexID * ${TEXELS} + k, int(sngTile.w + 0.5)), 0); }`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 sngOrt;\nattribute vec4 sngTile;\nuniform highp sampler2D sngSheet;\nvec4 sngTexel(int k) { return texelFetch(sngSheet, ivec2(gl_VertexID * ${TEXELS} + k, int(sngTile.w + 0.5)), 0); }`)
         .replace('#include <color_vertex>', 'vColor = sngTexel(1);')
         .replace('#include <beginnormal_vertex>', 'vec4 sngGround = sngTexel(0);\nvec3 objectNormal = sngGround.yzw;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(sngTile.x + position.x * sngTile.z, sngGround.x, sngTile.y + position.z * sngTile.z);');
+        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(sngTile.x + position.x * sngTile.z, sngGround.x, sngTile.y + position.z * sngTile.z); sngOrt = transformed;');
     };
     this.mesh = new THREE.Mesh(g, material);
     // Ausgewählt wird je Kachel (`show`), nicht das Netz als Ganzes.

@@ -38,7 +38,7 @@ const frosch = (haut: string, streifen: string, bein: string, auge = '#ffffff'):
   ]),
 ];
 
-const MODELLE: Record<TierForm, () => Teil[]> = {
+export const MODELLE: Record<TierForm, () => Teil[]> = {
   otter: () => [
     q('#7a5234', [0.46, 0.38, 1.05], [0, 0.34, -0.1]),
     q('#e3cba5', [0.34, 0.1, 0.8], [0, 0.17, 0]),
@@ -223,7 +223,7 @@ const MODELLE: Record<TierForm, () => Teil[]> = {
 };
 
 /** Größer als gemessen, damit man die Kleinen auch von ein paar Schritten erkennt. */
-const GROESSE: Partial<Record<TierForm, number>> = { ente: 1.6, fisch: 1.6, frosch: 1.4, rotaugenfrosch: 1.7, eichhoernchen: 1.4, eule: 1.2, schlange: 1.25, igel: 1.25, fennek: 1.3, adler: 1.8 };
+export const GROESSE: Partial<Record<TierForm, number>> = { ente: 1.6, fisch: 1.6, frosch: 1.4, rotaugenfrosch: 1.7, eichhoernchen: 1.4, eule: 1.2, schlange: 1.25, igel: 1.25, fennek: 1.3, adler: 1.8 };
 
 /** Glied der Ringelnatter. */
 const glied = (): Teil[] => [q('#7f9a3a', [0.18, 0.13, 0.24], [0, 0.095, 0]), q('#2f3a1c', [0.19, 0.05, 0.07], [0, 0.14, 0]), q('#e8e0a0', [0.14, 0.03, 0.22], [0, 0.03, 0])];

@@ -5,7 +5,7 @@
 //   RAUCHTEST_CHROMIUM=/usr/bin/chromium node apps/xr/test/tippen.mjs [Ordner für die Fotos]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
-import { Connection, createRoom, newToken } from '../../cli/src/connection.mjs';
+import { Connection, createRoom, inviteFor, newToken } from '../../cli/src/connection.mjs';
 
 const server = 'http://127.0.0.1:8787';
 const out = process.argv[2] ?? '.';
@@ -25,7 +25,7 @@ const errors = [];
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.addInitScript(() => Object.defineProperty(navigator, 'xr', { value: undefined, writable: true, configurable: true }));
-await page.goto(`http://localhost:5175/?server=${server}#${encodeURIComponent(code)}`);
+await page.goto(`http://localhost:5175/?server=${server}#${encodeURIComponent(code)}?einladung=${inviteFor(code)}`);
 await page.getByText('Lobby').waitFor();
 await page.getByRole('button', { name: 'Hinsetzen' }).first().click();
 await page.waitForTimeout(500);

@@ -28,7 +28,13 @@ export type BrakeKind =
    */
   | 'upload'
   /** Neue geteilte Pakete (`/pakete/…`, bis 52 MB in R2) – deutlich knapper als `upload`. */
-  | 'uploadPackage';
+  | 'uploadPackage'
+  /** Neue Welt-Kisten (`/welten/…`, bis 3 MB je Kennung): groß und lange haltbar, deshalb knapper als `upload`. */
+  | 'worldBox'
+  /** Neue PIN-Schlösser (`/schloss/…/anlegen`). */
+  | 'lock'
+  /** Technische Fehlermeldungen der App (`POST /fehler`); jedes Gerät schickt von sich aus höchstens fünf je Stunde. */
+  | 'error';
 
 export interface BrakeRule {
   /** Höchstens so viele je Minute. */
@@ -62,6 +68,12 @@ export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
   // bei 60 je Minute bekamen die letzten Kinder `429`).
   upload: { perMinute: 300, perHour: 2000 },
   uploadPackage: { perMinute: 5, perHour: 30 },
+  // Eine Klasse speichert ihre erste Welt oft in derselben Stunde hinter einer Adresse; mehr als eine Kiste je Kind braucht sie nicht.
+  worldBox: { perMinute: 60, perHour: 150 },
+  // Klassenausweise legen bis zu 40 Schlösser auf einmal an, eine Klasse mit eigenen Pässen eines je Kind.
+  lock: { perMinute: 120, perHour: 400 },
+  // Stürzt die App in einer ganzen Klasse zugleich ab, reichen die ersten Meldungen, um den Fehler zu finden.
+  error: { perMinute: 30, perHour: 150 },
 };
 
 /**
@@ -74,7 +86,26 @@ export const BRAKE_GLOBAL_RULES: Readonly<Partial<Record<BrakeKind, BrakeRule>>>
   create: { perMinute: 50, perHour: 300 },
   upload: { perMinute: 1200, perHour: 12000 },
   uploadPackage: { perMinute: 30, perHour: 300 },
+  worldBox: { perMinute: 300, perHour: 1500 },
+  lock: { perMinute: 600, perHour: 4000 },
+  error: { perMinute: 120, perHour: 2000 },
 };
+
+/**
+ * Sockel je Absender: So viele in der laufenden Stunde gehen auch dann noch durch, wenn die Grenze für alle zusammen
+ * erreicht ist. Wer nur gelegentlich etwas anlegt, bleibt so arbeitsfähig, während die Gesamtgrenze die Vielnutzer bremst.
+ */
+export const BRAKE_GLOBAL_FLOOR = 5;
+
+/** Wie viel dieser Absender in der laufenden Stunde schon gezählt hat. */
+export function brakeHourCount(state: BrakeState | null, now: number): number {
+  return state && now < state.hourSince + BRAKE_HOUR_MS ? state.hourCount : 0;
+}
+
+/** Gilt die erreichte Gesamtgrenze für einen Absender mit diesem Stundenstand (nach dem Zählen des laufenden Ereignisses)? */
+export function brakeGlobalApplies(ownHourCount: number): boolean {
+  return ownHourCount > BRAKE_GLOBAL_FLOOR;
+}
 
 /** Schlüssel für die gemeinsame Zählung aller Absender. */
 export const BRAKE_GLOBAL_SENDER = '*';

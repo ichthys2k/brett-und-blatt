@@ -10,6 +10,7 @@ import {
   parsePlayerFigure,
   type FigureSpec,
 } from '@brett-und-blatt/engine';
+import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
   CommandDeck,
@@ -30,6 +31,7 @@ import {
   useEventFeed,
   useHudKeys,
   useHudPad,
+  modalOpen,
   useInputDevice,
   PeopleBand,
   ResultCard,
@@ -68,7 +70,7 @@ import {
   type SelectionState,
 } from '@brett-und-blatt/hud/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
-import type { SoundName } from '@brett-und-blatt/ui';
+import { useInputIntent, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   MeshHostTransport,
@@ -99,11 +101,15 @@ import {
   VoiceMarks,
   WorldVrBridge,
   WorldVrButton,
+  WorldVrReturn,
+  useWorldVrWindowGuard,
   createWorldVrStore,
   useWorldVrPresenting,
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -125,15 +131,13 @@ import {
 import { SAMMEL_CIRCLE, SAMMEL_COMMANDS, SAMMEL_DECK, SAMMEL_GROUPS, SAMMEL_HUD } from '../hud';
 import {
   ARENA_HALF,
-  BASE_RADIUS,
   CARRY_CAP,
   ROUND_DURATION_MS,
   STAR_THRESHOLDS,
-  buildDecorBoxes,
   buildField,
-  buildGroundBoxes,
   buildMechanicBoxes,
-  buildObstacleBoxes,
+  groundHeightAt,
+  terrainHeight,
   type Field,
 } from '../field';
 import { meta } from '../meta';
@@ -141,6 +145,7 @@ import {
   BOT_SEND_INTERVAL_MS,
   SAMMEL_WORLD_BOUNDS,
   applyBotWire,
+  ballsToWire,
   botsToWire,
   ghostsToSeeds,
   isAcceptableSammelEvent,
@@ -158,8 +163,16 @@ import {
   applyBotOrders,
   applyIncomingShove,
   applySammelEvent,
+  WANDER,
+  basketAt,
   carriedValue,
+  dealTeams,
   dropBots,
+  inRush,
+  isSammelMode,
+  rainAt,
+  starThresholds,
+  withTeams,
   isBotId,
   createSammelState,
   itemSpot,
@@ -167,10 +180,15 @@ import {
   resetRound,
   worldModule,
   type SammelEvent,
+  type SammelMode as Spielart,
   type SammelState,
+  type SammelTeam,
   starScore,
 } from '../world';
+import { ISLANDS, ISLAND_IDS, type IslandId } from '../islands';
+import { HORIZONT, Landschaft, mapAreas } from './Landschaft';
 import { SammelMechanics } from './Mechanics';
+import { Erlebnis, Sammelsachen, TEAM_NAMES, type FigureView } from './Sammelsachen';
 import './sammelfieber.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -233,6 +251,25 @@ export interface SammelHudSnapshot {
   netMode?: WorldNetChannelMode;
   /** Bots, die gerade zu sehen sind (Solo, als Host oder nach Meldung des Hosts). */
   botCount: number;
+  spielart: Spielart;
+  waiting: boolean;
+  scores: readonly [number, number];
+  team: SammelTeam;
+  crew: number;
+  /** Eigene Lieferungen (Summe) und laufende Serie, für die Meldung am Korb. */
+  delivered: number;
+  series: number;
+  /** Was gerade los ist: Mutschelregen, wandernder Korb, Endspurt. */
+  event: 'regen' | 'wandern' | 'endspurt' | null;
+  /** Steht die eigene Figur an einer Riesen-Teigkugel? */
+  atBall: boolean;
+}
+
+/** Spielart, Insel und ob vor dem Start gewartet wird. */
+export interface SammelSettings {
+  spielart: Spielart;
+  island: IslandId;
+  wait: boolean;
 }
 
 const INITIAL_HUD: SammelHudSnapshot = {
@@ -249,6 +286,15 @@ const INITIAL_HUD: SammelHudSnapshot = {
   lights: 3,
   warnings: [],
   botCount: 0,
+  spielart: 'miteinander',
+  waiting: true,
+  scores: [0, 0],
+  team: 0,
+  crew: 1,
+  delivered: 0,
+  series: 0,
+  event: null,
+  atBall: false,
 };
 
 const CAMERA_LABELS: Readonly<Record<WorldCameraMode, string>> = {
@@ -295,7 +341,7 @@ function neutralPose(x: number, z: number): AvatarPoseRefState {
   return { pos: [x, 0, z], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' };
 }
 
-function VoxelGroup({ id, boxes }: { id: string; boxes: ReturnType<typeof buildGroundBoxes> }) {
+function VoxelGroup({ id, boxes }: { id: string; boxes: ReturnType<typeof buildMechanicBoxes> }) {
   const built = useMemo<BuiltVoxelObject>(() => buildVoxelBoxes(id, boxes, { mode: 'merged', outline: false }), [id, boxes]);
   useEffect(() => () => built.dispose(), [built]);
   return <primitive object={built.group} />;
@@ -312,20 +358,23 @@ interface ControllerProps {
   onBotIds: (ids: readonly string[]) => void;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   cameraTargetRef: RefObject<WorldCameraTarget>;
-  brezelInstRef: RefObject<InstancedMesh | null>;
-  goldInstRef: RefObject<InstancedMesh | null>;
+  erlebnis: Erlebnis;
+  settings: SammelSettings;
+  online: boolean;
+  /** Der Host hat Spielart oder Insel gewechselt: Die Ansicht zieht nach. */
+  onSettings: (next: { spielart: Spielart; island: IslandId }) => void;
   transportRef: RefObject<MeshHostTransport<SammelWireEvent, SammelNetSnapshot> | null>;
   snapshotRevRef: RefObject<number>;
-  field: Field;
   onHudUpdate: (hud: SammelHudSnapshot) => void;
   onCycleCamera: () => void;
   onCameraChange: (mode: WorldCameraMode) => void;
-  onSound?: ((name: SoundName) => void) | undefined;
+  onSound?: ((name: SoundName, opts?: { volume?: number; rate?: number }) => void) | undefined;
   onGameEvent?: ((name: string) => void) | undefined;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Im Befehlen gehört B (am Controller zugleich Sekundär) dem Befehl „Zum Korb“: kein Kamerawechsel über Sekundär. */
   secondaryCamera?: boolean;
+  resetKey: number;
 }
 
 function SammelController({
@@ -340,17 +389,19 @@ function SammelController({
   onBotIds,
   getRemotePoseRef,
   cameraTargetRef,
-  brezelInstRef,
-  goldInstRef,
+  erlebnis,
+  settings,
+  online,
+  onSettings,
   transportRef,
   snapshotRevRef,
-  field,
   onHudUpdate,
   onCycleCamera,
   onCameraChange,
   onSound,
   onGameEvent,
   secondaryCamera = true,
+  resetKey,
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const reactionRef = useRef(reaction);
@@ -366,7 +417,7 @@ function SammelController({
   const lastClipSentRef = useRef('');
   const lastBotSendRef = useRef(-1);
   const botSigRef = useRef('');
-  const dummyRef = useRef(new ThreeObject3D());
+  const setupSigRef = useRef('');
 
   useEffect(() => {
     let lights = 0;
@@ -381,8 +432,10 @@ function SammelController({
     clockRef.current += dt;
     if (gl.xr.isPresenting && cameraMode !== 'vrDiorama') onCameraChange('vrDiorama');
 
-    const sample = manager.sample(dt);
-    if (sample.input.secondaryPressed && secondaryCamera) onCycleCamera();
+    // VR (#1806): Quest-Controller nur mit der Sitzung lesen; in der Brille bleibt die Tischkamera.
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const sample = manager.sample(dt, xrSession as never);
+    if (sample.input.secondaryPressed && secondaryCamera && !xrSession) onCycleCamera();
     if (sample.input.jumpPressed) latchJumpRef.current = true;
     if (sample.input.primaryPressed) latchPrimaryRef.current = true;
     if (sample.input.actionPressed) latchActionRef.current = true;
@@ -391,6 +444,26 @@ function SammelController({
     const actor = transport?.localMemberId ?? 'p0';
     let state = stateRef.current;
     if (state.camera !== cameraMode) state = { ...state, camera: cameraMode };
+    const isHost = transport ? transport.isHost : !online;
+    if (state.host !== isHost) state = { ...state, host: isHost };
+    if (transport?.isHost) {
+      // Der Host vergibt Teams und meldet Spielart, Insel und Besetzung, sobald sich etwas ändert.
+      const humans = [transport.localMemberId, ...transport.peers].slice(0, 8);
+      const bots = state.players.filter((p) => p.bot).map((p) => p.id);
+      const teams = dealTeams(humans, bots, state.teams);
+      const sig = JSON.stringify([state.mode, state.island, teams, resetKey]);
+      if (sig !== setupSigRef.current) {
+        setupSigRef.current = sig;
+        state = withTeams({ ...state, crew: humans.length }, teams, transport.localMemberId);
+        transport.sendEvent({ type: 'setup', by: transport.localMemberId, mode: state.mode, island: state.island, crew: humans.length, teams: Object.entries(teams) });
+      }
+    } else if (transport && (state.mode !== settings.spielart || state.island !== settings.island)) onSettings({ spielart: state.mode, island: state.island });
+    // Allein beginnt die Runde mit dem ersten Schritt, online drückt der Host „Los!“.
+    if (state.waiting && !online && Math.hypot(sample.input.move[0], sample.input.move[1]) > 0.3) {
+      state = { ...state, waiting: false };
+      onSound?.('los-pfiff');
+    }
+    const field = buildField(state.seed, state.island);
 
     // Figuren anderer Geräte: für weiche Kollision und Stöße (Hecht, Anrennen) zählen ihre interpolierten Posen.
     const remoteSamples = transport ? transport.sampleRemotePoses(Date.now()) : null;
@@ -415,12 +488,13 @@ function SammelController({
       latchActionRef.current = false;
       const step = worldModule.step(state, new Map([['p0', input]]), fixedDt);
       state = step.state;
+      const poseOf = (id: string) => state.players.find((p) => p.id === id)?.pos ?? null;
       for (const ev of step.events) {
+        erlebnis.event(ev, field, state, 'p0', poseOf);
         if (ev.type === 'pickup' || ev.type === 'deliver') {
           const mine = ev.by === 'p0';
           const hostedBot = Boolean(transport?.isHost) && isBotId(ev.by);
           if (mine) {
-            onSound?.(ev.type === 'pickup' ? 'punkte-sammeln' : 'stapel-fertig');
             if (ev.type === 'deliver') onGameEvent?.('delivered');
           }
           if (mine && transport) {
@@ -440,6 +514,9 @@ function SammelController({
         } else if (ev.type === 'shove') {
           // Eine Figur eines anderen Geräts getroffen: das Opfer rechnet den Stoß selbst (Raum und Transport prüfen ihn).
           transport?.sendEventTo(ev.to, encodePushPayload({ toId: ev.to, dir: ev.dir, strength: ev.strength, seq: ev.seq }));
+        } else if (ev.type === 'goal') {
+          snapshotRevRef.current += 1;
+          if (transport?.isHost) transport.sendEvent({ ...ev, by: actor });
         } else if (ev.type === 'finish') {
           onSound?.('sieg');
           if (transport?.isHost) transport.sendEvent({ ...ev, by: actor });
@@ -448,6 +525,7 @@ function SammelController({
     });
     loopRef.current = result.loop;
     stateRef.current = state;
+    erlebnis.frame(dt, state);
 
     // Posen für Figuren und Kamera
     const local = state.players.find((p) => p.id === 'p0');
@@ -495,7 +573,7 @@ function SammelController({
         botIds.push(g.id);
         shownBots[g.id] = at;
         getBotPoseRef(g.id).current = {
-          pos: [at.x, 0, at.z],
+          pos: [at.x, groundHeightAt(field, at.x, at.z), at.z],
           vel: [g.vx, 0, g.vz],
           yaw: g.yaw,
           grounded: true,
@@ -509,29 +587,11 @@ function SammelController({
         botSigRef.current = sig;
         onBotIds(botIds);
       }
-      if (transport.isHost && botsSimulated > 0 && clockRef.current - lastBotSendRef.current >= BOT_SEND_INTERVAL_MS / 1000) {
+      if (transport.isHost && state.phase === 'play' && clockRef.current - lastBotSendRef.current >= BOT_SEND_INTERVAL_MS / 1000) {
         lastBotSendRef.current = clockRef.current;
-        transport.sendEvent({ type: 'bots', by: actor, list: botsToWire(state) });
+        transport.sendEvent({ type: 'bots', by: actor, list: botsToWire(state), balls: ballsToWire(state), t: Math.round(state.elapsedMs) });
       }
     }
-
-    // Sammelstücke (je Art ein InstancedMesh): drehen, eingesammelte auf Größe 0 setzen
-    const dummy = dummyRef.current;
-    let bi = 0;
-    let gi = 0;
-    for (const it of field.items) {
-      const st = state.items.find((s) => s.id === it.id);
-      const alive = st?.alive ?? false;
-      const spot = (st && itemSpot(field, st)) ?? { x: it.x, z: it.z, y: it.y ?? 0 };
-      dummy.position.set(spot.x, spot.y + 0.55 + Math.sin(clockRef.current * 3 + it.x) * 0.1, spot.z);
-      dummy.rotation.set(it.kind === 'brezel' ? Math.PI / 2 : 0, clockRef.current * 2.1, 0);
-      dummy.scale.setScalar(alive ? 1 : 0);
-      dummy.updateMatrix();
-      if (it.kind === 'gold') goldInstRef.current?.setMatrixAt(gi++, dummy.matrix);
-      else brezelInstRef.current?.setMatrixAt(bi++, dummy.matrix);
-    }
-    if (brezelInstRef.current) brezelInstRef.current.instanceMatrix.needsUpdate = true;
-    if (goldInstRef.current) goldInstRef.current.instanceMatrix.needsUpdate = true;
 
     // WorldNet: eigene Pose senden, fremde Posen übernehmen
     const remotes: { id: string; pos: readonly [number, number, number]; clip: string }[] = [];
@@ -611,6 +671,15 @@ function SammelController({
         lights: metrics.lights,
         warnings: budgetWarnings(metrics),
         botCount: botIds.length,
+        spielart: state.mode,
+        waiting: state.waiting,
+        scores: [state.scores[0], state.scores[1]],
+        team: local?.team ?? 0,
+        crew: state.crew,
+        delivered: local?.delivered ?? 0,
+        series: local?.series ?? 0,
+        event: state.waiting || state.phase !== 'play' ? null : inRush(state.elapsedMs) ? 'endspurt' : rainAt(field, state.elapsedMs) ? 'regen' : state.mode === 'miteinander' && state.elapsedMs > WANDER[0] && state.elapsedMs < WANDER[1] ? 'wandern' : null,
+        atBall: Boolean(local && state.balls.some((b) => state.elapsedMs >= b.goneUntilMs && Math.hypot(b.p[0] - local.pos[0], b.p[2] - local.pos[2]) < 2.2)),
         ...(transport ? { isHost: transport.isHost, peerCount: transport.peers.length, netMode: transport.getPrimaryMode() } : {}),
       });
     }
@@ -639,6 +708,10 @@ export interface SammelStageApi {
   /** Bodenpunkt unter einem Bildschirmpunkt. */
   groundAt(sx: number, sy: number): [number, number] | null;
   mapPoints(): MinimapPoint[];
+  /** Runde beginnen (allein oder als Host). */
+  start(): void;
+  /** Ins andere Team wechseln (Gäste bitten den Host darum). */
+  switchSide(): void;
   /** Auftrag an Helfer: allein und als Host sofort, als Gast an den Host. */
   command(ids: readonly string[], order: 'auto' | 'sammeln' | 'korb', at?: readonly [number, number]): void;
 }
@@ -664,6 +737,17 @@ function SammelProjector({ projRef }: { projRef: RefObject<{ camera: Camera; wid
   const { camera, size } = useThree();
   useFrame(() => {
     projRef.current = { camera, width: size.width, height: size.height };
+  });
+  return null;
+}
+
+/** Kamerastoß nach der Kamerasteuerung aufschlagen (nie in VR). */
+function Wackeln({ erlebnis }: { erlebnis: Erlebnis }) {
+  useFrame(({ camera, clock }) => {
+    const [x, y] = erlebnis.vorrat.kameraVersatz(clock.elapsedTime);
+    if (x === 0 && y === 0) return;
+    camera.position.x += x;
+    camera.position.y += y;
   });
   return null;
 }
@@ -755,9 +839,11 @@ export interface SammelStageProps {
   forceFallback?: boolean;
   onCameraChange: (mode: WorldCameraMode) => void;
   onCycleCamera: () => void;
+  settings: SammelSettings;
+  onSettings: (next: { spielart: Spielart; island: IslandId; wait?: boolean }) => void;
   onRestart: () => void;
   onHudUpdate: (hud: SammelHudSnapshot) => void;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
   onGameEvent?: (name: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
@@ -774,21 +860,6 @@ export interface SammelStageProps {
   vrStore?: WorldVrStore;
   xrHud?: SammelXrHud | null;
 }
-
-/**
- * Korbplatz (Achteck aus drei flachen Platten, leicht gestaffelt gegen Flimmern), Korb, Pfahl und Fähnchen als Teil des
- * zusammengefassten Geländes (kein eigener Zeichenaufruf statt vier): Eine Figur kostet rund 40 Zeichenaufrufe, mit eigener
- * Figur und einem Bot lag die Bühne je nach Zufallsfeld knapp über dem Budget von 100 (#1808).
- */
-const KORB_R = BASE_RADIUS - 0.2;
-const KORB_BOXES = [
-  { at: [0, 0.015, 0] as [number, number, number], size: [KORB_R * 2, 0.03, KORB_R * 0.82] as [number, number, number], color: '#f3d9a0', outline: false },
-  { at: [0, 0.02, 0] as [number, number, number], size: [KORB_R * 0.82, 0.04, KORB_R * 2] as [number, number, number], color: '#f3d9a0', outline: false },
-  { at: [0, 0.025, 0] as [number, number, number], size: [KORB_R * 1.42, 0.05, KORB_R * 1.42] as [number, number, number], color: '#f3d9a0', outline: false },
-  { at: [0, 0.4, 0] as [number, number, number], size: [1.2, 0.8, 1.2] as [number, number, number], color: '#a4682f', outline: false },
-  { at: [0, 1.1, 0] as [number, number, number], size: [0.08, 1.4, 0.08] as [number, number, number], color: '#6d4c2f', outline: false },
-  { at: [0.28, 1.5, 0] as [number, number, number], size: [0.5, 0.32, 0.05] as [number, number, number], color: '#d2562f', outline: false },
-];
 
 const PAD_LAYOUT_LAUFEN = { hud: true, dpad: 'move' as const };
 const PAD_LAYOUT_BEFEHLEN = { hud: true, dpad: 'hud' as const };
@@ -825,6 +896,8 @@ export function SammelStage({
   forceFallback = false,
   onCameraChange,
   onCycleCamera,
+  settings,
+  onSettings,
   onRestart,
   onHudUpdate,
   onSound,
@@ -847,7 +920,8 @@ export function SammelStage({
   const dioramaGroupRef = useRef<Group>(null);
   const terrainGroupRef = useRef<Group>(null);
   const obstaclesRef = useRef<readonly Object3D[] | null>(null);
-  const field = useMemo(() => buildField(seed), [seed]);
+  const field = useMemo(() => buildField(seed, settings.island), [seed, settings.island]);
+  const optionsNow = (count: number) => ({ bots: count, camera: cameraMode, mode: settings.spielart, island: settings.island, wait: settings.wait, host: !online });
 
   const online = Boolean(connection);
   const transportRef = useRef<MeshHostTransport<SammelWireEvent, SammelNetSnapshot> | null>(null);
@@ -856,17 +930,24 @@ export function SammelStage({
   const stateKeyRef = useRef('');
   /** Bots, die dieses Gerät simuliert: Solo alle, online nur als Host. */
   const simulatedBots = (): number => (!online ? bots : transportRef.current?.isHost ? bots : 0);
-  const stateRef = useRef<SammelState>(createSammelState(1, { bots: simulatedBots(), camera: cameraMode }, seed));
+  const stateRef = useRef<SammelState>(createSammelState(1, optionsNow(simulatedBots()), seed));
   const loopRef = useRef<FixedLoopState>(createFixedLoop());
   const ghostsRef = useRef(new Map<string, BotGhost>());
   const botsRef = useRef(bots);
   botsRef.current = bots;
   if (stateKeyRef.current !== stateKey) {
     stateKeyRef.current = stateKey;
-    stateRef.current = createSammelState(1, { bots: simulatedBots(), camera: cameraMode }, seed);
+    const before = stateRef.current;
+    stateRef.current = createSammelState(1, optionsNow(simulatedBots()), seed);
+    // Gäste behalten Teams und Besetzung, bis der Host neu verteilt: Seine Meldung kommt oft schon vor diesem Neuaufbau an.
+    if (online && !transportRef.current?.isHost) stateRef.current = withTeams({ ...stateRef.current, crew: before.crew }, before.teams, roomState?.you ?? 'p0');
     loopRef.current = createFixedLoop();
     ghostsRef.current.clear();
   }
+  const soundRef = useRef(onSound);
+  soundRef.current = onSound;
+  const erlebnis = useMemo(() => new Erlebnis((name, opts) => soundRef.current?.(name, opts)), []);
+  useEffect(() => erlebnis.reset(), [erlebnis, stateKey]);
   const snapshotRevRef = useRef(0);
 
   const localPoseRef = useRef<AvatarPoseRefState>(neutralPose(0, 0));
@@ -887,11 +968,6 @@ export function SammelStage({
     [botIds, seed],
   );
   const cameraTargetRef = useRef<WorldCameraTarget>({ pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, pitch: 0 });
-  const brezelInstRef = useRef<InstancedMesh | null>(null);
-  const goldInstRef = useRef<InstancedMesh | null>(null);
-  const brezelCount = field.items.filter((i) => i.kind === 'brezel').length;
-  const goldCount = field.items.length - brezelCount;
-
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
   const [remoteMembers, setRemoteMembers] = useState<readonly RemoteMemberAvatar[]>([]);
   const lastRemoteSigRef = useRef('');
@@ -930,6 +1006,8 @@ export function SammelStage({
 
   const onRestartRef = useRef(onRestart);
   onRestartRef.current = onRestart;
+  const onSettingsRef = useRef(onSettings);
+  onSettingsRef.current = onSettings;
 
   // WorldNet aufbauen, sobald ein Online-Raum offen ist.
   useEffect(() => {
@@ -984,20 +1062,32 @@ export function SammelStage({
         if (!isValidSammelEvent(ev)) return;
         if (ev.type === 'reset') {
           ghostsRef.current.clear();
+          onSettingsRef.current({ spielart: ev.mode ?? stateRef.current.mode, island: ev.island ?? stateRef.current.island, wait: true });
           onRestartRef.current();
+          return;
+        }
+        if (ev.type === 'seite') {
+          // Wunsch eines Mitspielers: Der Host tauscht ihn hinüber, die nächste Meldung verteilt es.
+          const team = stateRef.current.teams[ev.by];
+          if (transport.isHost && team !== undefined) stateRef.current = { ...stateRef.current, teams: { ...stateRef.current.teams, [ev.by]: team === 0 ? 1 : 0 } };
           return;
         }
         if (ev.type === 'bots') {
           // Nur Gäste zeigen Geister; der Host simuliert seine Bots selbst.
           if (!transport.isHost) applyBotWire(ghostsRef.current, ev.list, Date.now());
+          if (!transport.isHost) stateRef.current = applySammelEvent(stateRef.current, ev, transport.localMemberId);
           return;
         }
         stateRef.current = applySammelEvent(stateRef.current, ev, transport.localMemberId);
+        const st = stateRef.current;
+        erlebnis.event(ev, buildField(st.seed, st.island), st, 'p0', (id) => (id === 'p0' ? (st.players[0]?.pos ?? null) : isBotId(id) ? (botPoseRefs.current.get(id)?.current.pos ?? null) : (remotePoseRefs.current.get(id)?.current.pos ?? null)));
+        if (ev.type === 'start') soundRef.current?.('los-pfiff');
+        if (ev.type === 'finish') soundRef.current?.('sieg');
         snapshotRevRef.current += 1;
       });
       const offSnapshot = transport.onSnapshot((_from, snap) => {
         if (!isValidSammelSnapshot(snap)) return;
-        stateRef.current = mergeSammelSnapshot(stateRef.current, snap);
+        stateRef.current = mergeSammelSnapshot(stateRef.current, snap, transport.localMemberId);
         snapshotRevRef.current = Math.max(snapshotRevRef.current, snap.rev);
       });
 
@@ -1049,7 +1139,7 @@ export function SammelStage({
       cleanup?.();
       cleanup = null;
     };
-  }, [connection, you, forceFallback, iceServerUrl, syncRemoteAvatars]);
+  }, [connection, you, forceFallback, iceServerUrl, syncRemoteAvatars, erlebnis]);
 
   useEffect(() => {
     const room = roomState?.room ?? null;
@@ -1063,13 +1153,14 @@ export function SammelStage({
     if (firstNonceRef.current === resetNonce) return;
     firstNonceRef.current = resetNonce;
     const t = transportRef.current;
-    if (t?.isHost) t.sendEvent({ type: 'reset', by: t.localMemberId });
+    if (t?.isHost) t.sendEvent({ type: 'reset', by: t.localMemberId, mode: settings.spielart, island: settings.island });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetNonce]);
 
   // Controller mit HUD (H5 #1808): RT/LT benutzen und Kamera, X Hecht, LB Modus; im Befehlen gehört das Steuerkreuz den
   // Befehlen. `C` wechselt den Modus, der Hecht liegt deshalb auf der Tastatur nur auf `X`.
   const manager = useMemo(
-    () => new WorldInputManager({ padLayout: PAD_LAYOUT_LAUFEN, hechtKeys: ['KeyX'], onResetView: () => onRestartRef.current() }),
+    () => new WorldInputManager({ padLayout: PAD_LAYOUT_LAUFEN, xrMoveMode: 'smooth', hechtKeys: ['KeyX'], onResetView: () => onRestartRef.current() }),
     [],
   );
   useEffect(() => {
@@ -1132,7 +1223,7 @@ export function SammelStage({
       toScreen(x, z) {
         const proj = projRef.current;
         if (!proj) return null;
-        v.set(x, 0.6, z).project(proj.camera);
+        v.set(x, terrainHeight(field, x, z) + 0.6, z).project(proj.camera);
         if (v.z > 1 || v.z < -1) return null;
         return { x: ((v.x + 1) / 2) * proj.width, y: ((1 - v.y) / 2) * proj.height };
       },
@@ -1142,13 +1233,24 @@ export function SammelStage({
         ndc.set((sx / proj.width) * 2 - 1, -(sy / proj.height) * 2 + 1);
         ray.setFromCamera(ndc, proj.camera);
         if (!ray.ray.intersectPlane(ground, hit)) return null;
+        // Auf Hügeln trifft der Strahl früher: einmal mit der Höhe dort nachbessern.
+        ground.constant = -terrainHeight(field, hit.x, hit.z);
+        ray.ray.intersectPlane(ground, hit);
+        ground.constant = 0;
         const lim = ARENA_HALF - 0.5;
         return [r2(Math.max(-lim, Math.min(lim, hit.x))), r2(Math.max(-lim, Math.min(lim, hit.z)))];
       },
       mapPoints() {
         const state = stateRef.current;
         const sel = new Set(selectedRef?.current ?? []);
-        const points: MinimapPoint[] = [{ id: 'korb', kind: 'goal', x: 0, z: 0 }];
+        const me0 = state.players.find((p) => p.id === 'p0');
+        const [bx, bz] = basketAt(field, state.mode, me0?.team ?? 0, state.elapsedMs);
+        const points: MinimapPoint[] = [{ id: 'korb', kind: 'goal', x: bx, z: bz }];
+        state.balls.forEach((b, i) => {
+          if (state.elapsedMs >= b.goneUntilMs) points.push({ id: `kugel${i}`, kind: 'selected', x: b.p[0], z: b.p[2] });
+        });
+        const rain = state.waiting ? null : rainAt(field, state.elapsedMs);
+        if (rain) points.push({ id: 'regen', kind: 'target', x: rain[0], z: rain[1] });
         for (const st of state.items) {
           if (!st.alive) continue;
           const spot = itemSpot(field, st);
@@ -1161,6 +1263,22 @@ export function SammelStage({
         const me = self();
         if (me) points.push({ id: 'p0', kind: 'self', x: me.x, z: me.z });
         return points;
+      },
+      start() {
+        const t = transportRef.current;
+        if (!stateRef.current.waiting || (online && !t?.isHost)) return;
+        stateRef.current = { ...stateRef.current, waiting: false };
+        soundRef.current?.('los-pfiff');
+        t?.sendEvent({ type: 'start', by: t.localMemberId });
+      },
+      switchSide() {
+        const t = transportRef.current;
+        const state = stateRef.current;
+        const own = t?.localMemberId ?? 'p0';
+        const side = state.players.find((p) => p.id === 'p0')?.team === 0 ? 1 : 0;
+        if (!t) stateRef.current = withTeams(state, dealTeams(['p0'], state.players.filter((p) => p.bot).map((p) => p.id), { p0: side }));
+        else if (t.isHost) stateRef.current = { ...state, teams: { ...state.teams, [own]: side } };
+        else t.sendEvent({ type: 'seite', by: own });
       },
       command(ids, order, at) {
         if (ids.length === 0) return;
@@ -1177,11 +1295,11 @@ export function SammelStage({
     return () => {
       apiRef.current = null;
     };
-  }, [apiRef, field, markerRef, selectedRef]);
+  }, [apiRef, field, markerRef, online, selectedRef]);
 
   useEffect(() => {
     if (terrainGroupRef.current) obstaclesRef.current = [terrainGroupRef.current];
-  }, [seed]);
+  }, [seed, settings.island]);
 
   useEffect(() => {
     manager.setLookAngles(0, 0);
@@ -1195,11 +1313,27 @@ export function SammelStage({
     [],
   );
 
-  const terrainBoxes = useMemo(
-    () => [...buildGroundBoxes(), ...buildObstacleBoxes(field), ...buildMechanicBoxes(field), ...buildDecorBoxes(field), ...KORB_BOXES],
-    [field],
-  );
+  const terrainBoxes = useMemo(() => buildMechanicBoxes(field), [field]);
 
+  // Alle Figuren dieses Bildes für Stapel auf dem Rücken und Teamringe.
+  const figures = useCallback((): FigureView[] => {
+    const st = stateRef.current;
+    const out: FigureView[] = st.players.map((p) => ({ id: p.id, pos: p.pos, yaw: p.yaw, team: p.team, carry: p.carry }));
+    if (st.players.every((p) => !p.bot)) {
+      for (const g of ghostsRef.current.values()) {
+        const pose = getBotPoseRef(g.id).current;
+        out.push({ id: g.id, pos: pose.pos, yaw: pose.yaw, team: st.teams[g.id] ?? 0, carry: g.carry });
+      }
+    }
+    for (const m of remotePoseRefs.current) out.push({ id: m[0], pos: m[1].current.pos, yaw: m[1].current.yaw, team: st.teams[m[0]] ?? 0, carry: erlebnis.carried.get(m[0]) ?? [] });
+    return out;
+  }, [erlebnis, getBotPoseRef]);
+  const horizon = HORIZONT[settings.island];
+  // Kantenglättung am Computer immer, auf Handys nur auf Wunsch. Gilt ab dem Aufbau der Leinwand (WebGL kann sie nicht umschalten).
+  const [smoothEdges] = useState(() => quality === 'schoen' || !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches));
+  const himmel = useMemo(() => tagesHimmel(horizon), [horizon]);
+
+  const dpr = useGrafikDpr();
   return (
     <div
       ref={stageHostRef}
@@ -1210,12 +1344,14 @@ export function SammelStage({
       aria-label={`3D-Welt ${meta.name}`}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{ position: [0, 16, 12], fov: 50, near: 0.1, far: 160 }}
-        gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
+        gl={{ antialias: smoothEdges, powerPreference: 'high-performance' }}
       >
-        <color attach="background" args={['#bfe3f5']} />
-        <fog attach="fog" args={['#cfe9f5', 40, 110]} />
+        <GrafikRegler />
+        <color key={`bg-${horizon}`} attach="background" args={[horizon]} />
+        <fog key={`fog-${horizon}`} attach="fog" args={[horizon, 46, 120]} />
+        <Himmel key={`himmel-${horizon}`} lies={himmel} />
 
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.7} />
@@ -1234,11 +1370,13 @@ export function SammelStage({
           onBotIds={setNetBotIds}
           getRemotePoseRef={getRemotePoseRef}
           cameraTargetRef={cameraTargetRef}
-          brezelInstRef={brezelInstRef}
-          goldInstRef={goldInstRef}
+          erlebnis={erlebnis}
+          settings={settings}
+          online={online}
+          onSettings={onSettings}
+          resetKey={resetNonce}
           transportRef={transportRef}
           snapshotRevRef={snapshotRevRef}
-          field={field}
           onHudUpdate={onHudUpdate}
           onCycleCamera={onCycleCamera}
           onCameraChange={onCameraChange}
@@ -1258,42 +1396,26 @@ export function SammelStage({
           dioramaGroupRef={dioramaGroupRef}
           dioramaBounds={{ center: [0, 0.5, 0], span: ARENA_HALF * 2 + 4, tableCenter: [0, 0.85, 0], tableWidth: 2.3 }}
           config={{
-            topdownDistance: 22,
-            topdownPitch: -1.0,
-            thirdDistance: 6,
+            // Schräg und nah genug, dass die Figuren groß im Bild stehen; im Befehlen weiter weg für den Überblick.
+            topdownDistance: hudMode === 'befehlen' ? 27 : 15.5,
+            topdownPitch: hudMode === 'befehlen' ? -1.0 : -0.76,
+            thirdDistance: 6.5,
             dioramaCenter: [0, 0.5, 0],
-            dioramaDistance: 30,
+            dioramaDistance: 44,
           }}
         />
 
         <group ref={dioramaGroupRef}>
           <group ref={terrainGroupRef} name="sfv-terrain">
+            <Landschaft key={`${seed}-${settings.island}`} field={field} detail={!vrPresenting} />
             <VoxelGroup id="sfv-gelaende" boxes={terrainBoxes} />
           </group>
 
           {/* Bewegte Teile: Drehbalken, Schiebetor, Bandpfeile, Aufwind */}
           <SammelMechanics field={field} stateRef={stateRef} />
 
-          {/* Korb in der Mitte */}
-          {/* Sammelstücke: zwei Instanz-Gruppen halten die Zeichenaufrufe niedrig */}
-          <instancedMesh
-            key={`brezeln-${seed}`}
-            ref={brezelInstRef}
-            args={[undefined, undefined, brezelCount]}
-            frustumCulled={false}
-          >
-            <torusGeometry args={[0.3, 0.12, 6, 10]} />
-            <meshToonMaterial color="#c98644" emissive="#5a3410" emissiveIntensity={0.2} />
-          </instancedMesh>
-          <instancedMesh
-            key={`gold-${seed}`}
-            ref={goldInstRef}
-            args={[undefined, undefined, goldCount]}
-            frustumCulled={false}
-          >
-            <octahedronGeometry args={[0.42, 0]} />
-            <meshToonMaterial color="#f5c23b" emissive="#d8961c" emissiveIntensity={0.4} />
-          </instancedMesh>
+          <Sammelsachen field={field} mode={settings.spielart} stateRef={stateRef} erlebnis={erlebnis} figures={figures} selfRef={localPoseRef} vr={vrPresenting} />
+          <EffektSchicht vorrat={erlebnis.vorrat} />
 
           <AvatarRig3D spec={playerFigure} poseRef={localPoseRef} quality={quality} showPet outline={false} />
           {botSpecs.map(({ id, spec }) => (
@@ -1322,6 +1444,7 @@ export function SammelStage({
           <VoiceMarks selfPoseRef={localPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
           <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={localPoseRef} />
         </group>
+        {!vrPresenting && <Wackeln erlebnis={erlebnis} />}
         <WorldVrBridge store={vr} />
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
@@ -1375,7 +1498,9 @@ export interface SammelWorldViewProps {
   onLeaveRoom?: () => void;
   roomBusy?: boolean;
   copied?: boolean;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
+  /** Vorgewählte Spielart aus dem Link (`?spielart=teams`). */
+  mode?: string;
   onGameEvent?: (name: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
@@ -1388,10 +1513,16 @@ const BOT_CHOICES = [0, 1, 2, 3, 5, 7] as const;
 type SammelMode = 'laufen' | 'befehlen';
 type Order = 'auto' | 'sammeln' | 'korb';
 
+const SPIELARTEN: readonly { id: Spielart; label: string; hint: string }[] = [
+  { id: 'miteinander', label: 'Miteinander', hint: 'Alle füllen einen Korb und holen Sterne' },
+  { id: 'teams', label: 'Zwei Teams', hint: 'Kirsche gegen Blaubeere, zwei Körbe' },
+];
+const EVENT_TEXT = { regen: 'Mutschelregen! Lauf zum gelben Lichtkegel (Kreuz auf der Karte).', wandern: 'Der Korb wandert! Er fährt den Weg entlang.', endspurt: 'Goldener Endspurt: Alles zählt doppelt!' } as const;
+
 const MODE_ACTION = SAMMEL_HUD.actions.find((a) => a.id === 'mode');
 const RADIAL_ACTION = SAMMEL_HUD.actions.find((a) => a.id === 'radial');
 const NEEDS_SELECTION: ReadonlySet<string> = new Set([SAMMEL_COMMANDS.auto, SAMMEL_COMMANDS.korb, SAMMEL_COMMANDS.hierher]);
-const MAP_NAMES = { unit: 'Helfer', selected: 'ausgewählte Helfer', item: 'Mutscheln', goal: 'Korb', player: 'Mitspieler', target: 'Sammelpunkt' } as const;
+const MAP_NAMES = { unit: 'Helfer', selected: 'Teigkugeln und ausgewählte Helfer', item: 'Mutscheln', goal: 'Korb', player: 'Mitspieler', target: 'Sammelpunkt oder Mutschelregen' } as const;
 
 export function SammelWorldView({
   playerFigure,
@@ -1413,17 +1544,21 @@ export function SammelWorldView({
   reaction = null,
   reactionChoices = [],
   onReactionPick,
+  mode: linkMode,
 }: SammelWorldViewProps) {
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('topdown');
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [botCount, setBotCount] = useState(1);
   const [hud, setHud] = useState<SammelHudSnapshot>(INITIAL_HUD);
   const [dismissedResult, setDismissedResult] = useState(false);
+  const [settings, setSettings] = useState<SammelSettings>(() => ({ spielart: isSammelMode(linkMode) ? linkMode : 'miteinander', island: 'bach', wait: true }));
 
   const online = Boolean(code);
+  const canRestart = !online || hud.isHost === true;
   const bots = botCount;
   const seedRef = useRef(`solo-${Math.floor(Math.random() * 1e6)}`);
   const seed = online ? `raum-${code}` : `${seedRef.current}-${resetNonce}`;
@@ -1438,8 +1573,18 @@ export function SammelWorldView({
 
   const handleRestart = useCallback(() => {
     setResetNonce((n) => n + 1);
-    setHud(INITIAL_HUD);
+    setHud((now) => ({ ...INITIAL_HUD, ...(now.isHost !== undefined ? { isHost: now.isHost } : {}) }));
     setDismissedResult(false);
+  }, []);
+
+  /** Andere Spielart oder Insel: neue Runde, die auf den Start wartet. Als Gast entscheidet der Host. */
+  const choose = (change: Partial<Pick<SammelSettings, 'spielart' | 'island'>>) => {
+    if (!canRestart) return;
+    setSettings((now) => ({ ...now, ...change, wait: true }));
+    handleRestart();
+  };
+  const followHost = useCallback((next: { spielart: Spielart; island: IslandId; wait?: boolean }) => {
+    setSettings((now) => (now.spielart === next.spielart && now.island === next.island && (next.wait ?? now.wait) === now.wait ? now : { ...now, ...next }));
   }, []);
 
   const handleCycleCamera = useCallback(() => {
@@ -1456,7 +1601,12 @@ export function SammelWorldView({
 
   const remainingMs = Math.max(0, ROUND_DURATION_MS - hud.elapsedMs);
   const done = hud.phase === 'done';
-  const canRestart = !online || hud.isHost !== false;
+  // Startkarte am Controller: A ist „Los!“ (vor dem Wächter der Welten); Spielart und Insel stehen im Weltmenü.
+  useInputIntent((intent, source) => {
+    if (intent !== 'confirm' || source !== 'gamepad' || !hud.waiting || done || !canRestart || modalOpen()) return false;
+    apiRef.current?.start();
+    return true;
+  }, 25);
 
   // --- HUD (H5 #1808): Statusleisten, Ereignisband, Minikarte, Auswahl, Befehlskarte, Modus und Reaktionen ---
   const device = useInputDevice();
@@ -1702,15 +1852,26 @@ export function SammelWorldView({
       </>
     ) : null;
 
-  // Meldungen: Abliefern, Sterne, Zeit, keine Helfer.
-  const lastScoreRef = useRef(hud.teamScore);
+  // Meldungen nur, wenn sich für einen selbst etwas ändert: eigene Lieferung, Sterne, Ereignisse, Kugel.
+  const lastDeliveredRef = useRef(hud.delivered);
   const lastStarsRef = useRef(hud.stars);
   useEffect(() => {
-    if (hud.teamScore > lastScoreRef.current) push(`Abgeliefert: +${hud.teamScore - lastScoreRef.current}, Vorrat ${hud.teamScore}`, 'success');
+    if (hud.delivered > lastDeliveredRef.current) push(`Abgeliefert: +${hud.delivered - lastDeliveredRef.current}${hud.series > 1 ? ` · Serie ${hud.series}` : ''}`, 'success');
     if (hud.stars > lastStarsRef.current) push(`Stern geschafft: ${hud.stars} von ${STAR_THRESHOLDS.length}`, 'success');
-    lastScoreRef.current = hud.teamScore;
+    lastDeliveredRef.current = hud.delivered;
     lastStarsRef.current = hud.stars;
-  }, [hud.teamScore, hud.stars, push]);
+  }, [hud.delivered, hud.series, hud.stars, push]);
+  useEffect(() => {
+    pin('ereignis', hud.event ? { text: EVENT_TEXT[hud.event], tone: 'success' } : null);
+    if (hud.event) onSound?.('kenney-jingle-stern');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hud.event, pin]);
+  const ballHintRef = useRef(false);
+  useEffect(() => {
+    if (!hud.atBall || ballHintRef.current || hud.waiting) return;
+    ballHintRef.current = true;
+    push('Riesen-Teigkugel: Schieb sie zum Korb – zu zweit geht es viel schneller!', 'info');
+  }, [hud.atBall, hud.waiting, push]);
   useEffect(() => {
     pin('helfer', mode === 'befehlen' && helpers.length === 0 ? { text: online ? 'Keine Helfer am Tisch: Der Host stellt Bots ein.' : 'Keine Helfer: Oben bei „Bots“ welche dazunehmen.' } : null);
   }, [helpers.length, mode, online, pin]);
@@ -1719,20 +1880,29 @@ export function SammelWorldView({
   }, [hud.warnings, pin]);
 
   // Beste Runde auf diesem Gerät (G3 #1968): nur eigene Sterne, nie eine Liste.
-  const { best: bestRound, record: recordRound } = useBestTime('sammelfieber-runde');
+  const { best: bestRound, record: recordRound } = useBestTime('sammelfieber-2');
+  // Runde nach den früheren Regeln: nur noch lesen und anzeigen.
+  const { best: oldRound } = useBestTime('sammelfieber-runde');
+  const oldRoundText = oldRound ? `${oldRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : null;
   const [roundIsBest, setRoundIsBest] = useState(false);
   useEffect(() => {
     if (!done) {
       setRoundIsBest(false);
       return;
     }
+    if (hud.spielart === 'teams') return;
     const before = bestRound?.stars ?? 0;
     if (hud.stars > 0) recordRound(Math.max(1, Math.round(hud.elapsedMs)), hud.stars);
     setRoundIsBest(hud.stars > before);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
   const starPoints = starScore(hud.teamScore, hud.botScore);
-  const nextStar = STAR_THRESHOLDS.find((t) => t > starPoints) ?? STAR_THRESHOLDS[STAR_THRESHOLDS.length - 1]!;
+  const thresholds = starThresholds(hud.crew);
+  const nextStar = thresholds.find((t) => t > starPoints) ?? thresholds[thresholds.length - 1]!;
+  const teams = hud.spielart === 'teams';
+  const versus = `${TEAM_NAMES[0]} ${hud.scores[0]} : ${hud.scores[1]} ${TEAM_NAMES[1]}`;
+  const lead = hud.scores[0] === hud.scores[1] ? null : hud.scores[0] > hud.scores[1] ? 0 : 1;
+  const areas = useMemo(() => mapAreas(buildField(seed, settings.island)), [seed, settings.island]);
   const bars: StatusBar[] = [
     { id: 'korb', label: hud.carryValue > hud.carryCount ? `Korb, Wert ${hud.carryValue}` : 'Korb', value: hud.carryCount, max: CARRY_CAP, tone: 'neutral' },
   ];
@@ -1764,10 +1934,20 @@ export function SammelWorldView({
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
   const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
+  // In der Brille sieht man keine Fenster: beim Öffnen endet die Sitzung, vor dem Start schließt alles.
+  const vrWindowOpen = menuOpen || mapOpen;
+  useWorldVrWindowGuard(vrStore, vrWindowOpen);
+  const enterVr = () => {
+    setMenuOpen(false);
+    setMapOpen(false);
+    setCameraMode('vrDiorama');
+  };
+
+  const grafikMenue = useGrafikMenue();
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
-    { id: 'view', items: [...meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })), namenItem] },
-    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="sfv-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
+    { id: 'view', items: [...meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })), namenItem, ...grafikMenue] },
+    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="sfv-btn" onEnter={enterVr} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
@@ -1792,6 +1972,16 @@ export function SammelWorldView({
             ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
           ],
     },
+    {
+      id: 'spielart',
+      title: 'Spiel',
+      items: [
+        ...SPIELARTEN.map((a) => ({ id: `art-${a.id}`, label: a.label, hint: a.hint, pressed: settings.spielart === a.id, disabled: !canRestart, onSelect: () => choose({ spielart: a.id }), attrs: { 'data-spielart': a.id } })),
+        ...ISLAND_IDS.map((id) => ({ id: `insel-${id}`, label: ISLANDS[id].name, hint: ISLANDS[id].hint, pressed: settings.island === id, disabled: !canRestart, onSelect: () => choose({ island: id }), attrs: { 'data-insel': id } })),
+        ...(hud.waiting && canRestart ? [{ id: 'start', label: 'Runde starten', onSelect: () => apiRef.current?.start(), attrs: { 'data-action': 'start' } }] : []),
+        ...(teams ? [{ id: 'seite', label: 'Team wechseln', hint: `Du bist in Team ${TEAM_NAMES[hud.team]}`, onSelect: () => apiRef.current?.switchSide(), attrs: { 'data-action': 'seite' } }] : []),
+      ],
+    },
     { id: 'restart', items: canRestart ? [{ id: 'restart', label: 'Neue Runde', onSelect: handleRestart, attrs: { 'data-action': 'restart' } }] : [] },
     {
       id: 'world',
@@ -1809,6 +1999,7 @@ export function SammelWorldView({
 
   return (
     <div ref={shellRef} className="sfv-shell">
+      <WorldVrReturn store={vrStore} blocked={vrWindowOpen} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
 
       <div className="sfv-viewport">
         <SammelStage
@@ -1825,6 +2016,8 @@ export function SammelWorldView({
           forceFallback={forceFallback}
           onCameraChange={setCameraMode}
           onCycleCamera={handleCycleCamera}
+          settings={settings}
+          onSettings={followHost}
           onRestart={handleRestart}
           onHudUpdate={setHud}
           {...(onSound ? { onSound } : {})}
@@ -1843,7 +2036,7 @@ export function SammelWorldView({
             mode,
             view: 'diorama',
             info: {
-              goal: { title: done ? `Runde zu Ende · ${hud.stars} von ${STAR_THRESHOLDS.length} Sternen` : `Zeit ${formatClock(remainingMs)}` },
+              goal: { title: teams ? `${versus} · ${formatClock(remainingMs)}` : done ? `Runde zu Ende · ${hud.stars} von ${STAR_THRESHOLDS.length} Sternen` : `Zeit ${formatClock(remainingMs)}` },
               bars,
               feed: feed.lines,
             },
@@ -1871,41 +2064,84 @@ export function SammelWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
-            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} />,
+            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             run:
               placement?.form === 'phone-landscape' && mode === 'befehlen' ? null : (
               <RunTrack
-                phase={done ? 'finished' : 'running'}
-                timeMs={Math.min(hud.elapsedMs, ROUND_DURATION_MS)}
-                label="Sammelrunde"
-                progress={{ done: starPoints, total: Math.max(nextStar, starPoints), noun: hud.botScore > 0 ? 'Sternpunkte' : 'Vorrat' }}
-                stars={{ have: hud.stars, total: STAR_THRESHOLDS.length }}
-                bestText={bestRound ? `Beste Runde: ${bestRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : 'Beste Runde: noch keine'}
-                note={done ? null : `Rest ${formatClock(remainingMs)}`}
+                phase={done ? 'finished' : hud.waiting ? 'ready' : 'running'}
+                timeMs={remainingMs}
+                countdown
+                label={teams ? `Team ${TEAM_NAMES[hud.team]}` : ISLANDS[settings.island].name}
+                versus={teams ? versus : null}
+                progress={teams ? null : { done: starPoints, total: Math.max(nextStar, starPoints), noun: hud.botScore > 0 ? 'Sternpunkte' : 'Vorrat' }}
+                stars={teams ? null : { have: hud.stars, total: STAR_THRESHOLDS.length }}
+                bestText={teams ? null : bestRound ? `Beste Runde: ${bestRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : null}
+                note={hud.event === 'endspurt' ? 'Alles zählt doppelt' : null}
               />
               ),
             result:
               done && !dismissedResult ? (
                 <ResultCard
-                  title="Runde geschafft!"
+                  title={teams ? (lead === null ? 'Unentschieden!' : `Team ${TEAM_NAMES[lead]} hat den volleren Korb!`) : 'Runde geschafft!'}
                   timeMs={null}
-                  rows={[{ label: 'Vorrat', value: `${hud.teamScore} Punkte` }, ...(hud.botScore > 0 ? [{ label: 'Für Sterne', value: `${starPoints} Punkte` }] : [])]}
-                  stars={{ have: hud.stars, total: STAR_THRESHOLDS.length }}
-                  bestText={bestRound ? `${bestRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : null}
-                  newBest={roundIsBest}
-                  note={`Sterne ab ${STAR_THRESHOLDS.join(', ')} Punkten${hud.botScore > 0 ? '; Bots zählen höchstens wie ihr' : ''}`}
+                  rows={
+                    teams
+                      ? [{ label: TEAM_NAMES[0], value: String(hud.scores[0]) }, { label: TEAM_NAMES[1], value: String(hud.scores[1]) }, { label: 'Von dir', value: String(hud.delivered) }]
+                      : [{ label: 'Vorrat', value: String(hud.teamScore) }, { label: 'Von dir', value: String(hud.delivered) }, ...(hud.botScore > 0 ? [{ label: 'Für Sterne', value: String(starPoints) }] : []), ...(oldRoundText ? [{ label: 'Dein alter Bestwert', value: oldRoundText }] : [])]
+                  }
+                  {...(teams ? {} : { stars: { have: hud.stars, total: STAR_THRESHOLDS.length } })}
+                  bestText={!teams && bestRound ? `${bestRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : null}
+                  newBest={!teams && roundIsBest}
+                  note={teams ? `Zusammen habt ihr ${hud.teamScore} Punkte gesammelt.` : `Sterne ab ${thresholds.join(', ')} Punkten${hud.botScore > 0 ? '; Bots zählen höchstens wie ihr' : ''}`}
                   team={null}
-                  againLabel="Nochmal spielen"
-                  backLabel="Weiter umschauen"
+                  againLabel={canRestart ? 'Nochmal spielen' : 'Weiter'}
+                  backLabel="Umschauen"
+                  {...(canRestart ? { extra: [{ id: 'andere', label: 'Andere Insel', onPress: () => choose({ island: ISLAND_IDS[(ISLAND_IDS.indexOf(settings.island) + 1) % ISLAND_IDS.length]! }) }] } : {})}
                   onAgain={canRestart ? handleRestart : () => setDismissedResult(true)}
                   onBack={() => setDismissedResult(true)}
                 />
+              ) : hud.waiting && !done ? (
+                <div className="hud-result sfv-start" role="group" aria-label="Runde einstellen" data-sfv-start="">
+                  <h2 className="hud-result-title">{teams ? `Du bist in Team ${TEAM_NAMES[hud.team]}` : canRestart ? 'Sammelfieber' : 'Gleich geht es los'}</h2>
+                  <div className="hud-result-rows sfv-start-wahl">
+                    <div className="sfv-start-reihe" role="group" aria-label="Spielart">
+                      {SPIELARTEN.map((a) => (
+                        <button key={a.id} type="button" className="bub-game-button" aria-pressed={settings.spielart === a.id} disabled={!canRestart} data-start-spielart={a.id} onClick={() => settings.spielart !== a.id && choose({ spielart: a.id })}>
+                          {a.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="sfv-start-reihe" role="group" aria-label="Insel">
+                      {ISLAND_IDS.map((id) => (
+                        <button key={id} type="button" className="bub-game-button" aria-pressed={settings.island === id} disabled={!canRestart} data-start-insel={id} onClick={() => settings.island !== id && choose({ island: id })}>
+                          {ISLANDS[id].name}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="hud-result-note">{teams ? 'Bringt mehr in euren Korb als das andere Team!' : 'Sammelt Mutscheln, bringt sie zum Korb und holt gemeinsam drei Sterne!'}</span>
+                    {!teams && oldRoundText && <span className="hud-result-note">Dein alter Bestwert: {oldRoundText}</span>}
+                  </div>
+                  <div className="hud-result-actions">
+                    {teams && (
+                      <button type="button" className="bub-game-button" onClick={() => apiRef.current?.switchSide()}>
+                        Team wechseln
+                      </button>
+                    )}
+                    {canRestart ? (
+                      <button type="button" className="bub-game-button bub-game-button-primary" data-action="start-card" onClick={() => apiRef.current?.start()}>
+                        {device === 'gamepad' ? 'Los! (A)' : 'Los!'}
+                      </button>
+                    ) : (
+                      <span className="hud-result-note">Warte auf den Start …</span>
+                    )}
+                  </div>
+                </div>
               ) : null,
             status: <StatusBars bars={bars} />,
             feed: <EventFeed lines={feed.lines} />,
             // Im Befehlen sitzt die Karte unten links in der Fußleiste, im Laufen steht sie in ihrer Zone.
-            minimap: mode === 'befehlen' ? null : <Minimap points={mapPoints} bounds={MAP_BOUNDS} names={MAP_NAMES} onExpand={() => setMapOpen(true)} />,
+            minimap: mode === 'befehlen' ? null : <Minimap points={mapPoints} bounds={MAP_BOUNDS} areas={areas} names={MAP_NAMES} onExpand={() => setMapOpen(true)} />,
             ...(mode === 'befehlen'
               ? {
                   selection: (
@@ -1927,7 +2163,7 @@ export function SammelWorldView({
                       keysActive={keysOn}
                       map={
                         <div className="sfv-karte" style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
-                          <Minimap points={mapPoints.filter((p) => layers[LAYER_OF_KIND[p.kind]])} bounds={MAP_BOUNDS} names={MAP_NAMES} size={112} onExpand={() => setMapOpen(true)} />
+                          <Minimap points={mapPoints.filter((p) => layers[LAYER_OF_KIND[p.kind]])} bounds={MAP_BOUNDS} areas={areas} names={MAP_NAMES} size={112} onExpand={() => setMapOpen(true)} />
                           <MapLayers defs={SAMMEL_LAYERS} state={layers} onToggle={(id) => setLayers((s) => toggleLayer(s, id))} />
                         </div>
                       }
@@ -1960,7 +2196,7 @@ export function SammelWorldView({
               title="Karte der Insel"
               hint={selection.selected.length > 0 ? 'Tippe auf die Karte: Die ausgewählten Helfer sammeln dort.' : 'Im Befehlen ausgewählte Helfer kannst du hier losschicken.'}
               points={mapPoints}
-              bounds={MAP_BOUNDS}
+              bounds={MAP_BOUNDS} areas={areas}
               names={MAP_NAMES}
               onPick={(x, z) => {
                 if (selection.selected.length === 0) return;

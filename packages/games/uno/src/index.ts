@@ -105,6 +105,8 @@ export const options: OptionSpec[] = [
     ],
     default: defaultOptions.mathLabels ?? 'off',
   },
+  // Unsichtbar: Partien, die vorher begonnen wurden, behalten den Richtungswechsel bei zwei Verbliebenen von damals (siehe `savedOptions`).
+  { id: 'twoLeft', label: 'Richtungswechsel bei zwei Verbliebenen', choices: [{ value: 'skip', label: 'wie Aussetzen' }, { value: 'turn', label: 'nur Richtung' }], default: 'skip', hidden: true, once: true },
 ];
 
 export const gameModule: GameModule<UnoState, UnoMove> = {
@@ -120,6 +122,7 @@ export const gameModule: GameModule<UnoState, UnoMove> = {
   },
   info: meta,
   options,
+  savedOptions: { twoLeft: 'turn' },
   timePresets: {
     relaxed: { kind: 'perMove', moveMs: 60_000 },
     normal: { kind: 'perMove', moveMs: 25_000 },
@@ -137,6 +140,7 @@ export const gameModule: GameModule<UnoState, UnoMove> = {
       drawRule: fromVariant(opts?.drawRule) as UnoOptions['drawRule'] | undefined,
       callUno: (opts?.callUno as UnoOptions['callUno']) ?? defaultOptions.callUno,
       mathLabels: (opts?.mathLabels as UnoOptions['mathLabels']) ?? defaultOptions.mathLabels,
+      ...(opts?.twoLeft !== 'turn' ? { twoLeft: 'skip' as const } : {}),
     };
     return setup(seats, rng, parsedOptions);
   },

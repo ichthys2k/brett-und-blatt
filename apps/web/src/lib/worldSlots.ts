@@ -1,7 +1,9 @@
 import { stampTerrainBook } from '@brett-und-blatt/hud/light';
 import {
+  WORLD_BAU_STAND,
   WORLD_CHUNKS_MAX,
   decodeWorldChunk,
+  hasOfenContent,
   encodeWorldChunk,
   parseWorldChunkKey,
   worldCellValue,
@@ -26,14 +28,29 @@ export const KLOETZCHEN_LOCAL_KEY = 'brett-und-blatt:welt:kloetzchenland:v1';
 /** Tiefe Welten liegen daneben (wie `deepStorageKey` im Weltpaket); es gibt immer nur eine von beiden. */
 export const KLOETZCHEN_DEEP_KEY = `${KLOETZCHEN_LOCAL_KEY}:tief`;
 
+/** Welten mit Öfen liegen für sich (wie `ofenStorageKey` im Weltpaket): ältere App-Fassungen lassen sie in Ruhe. */
+export const KLOETZCHEN_OFEN_KEY = `${KLOETZCHEN_LOCAL_KEY}:ofen`;
+
 /** Text der Klötzchenland-Welt auf diesem Gerät. */
-export const readLocalWorldText = (): string | null => window.localStorage.getItem(KLOETZCHEN_DEEP_KEY) ?? window.localStorage.getItem(KLOETZCHEN_LOCAL_KEY);
+export const readLocalWorldText = (): string | null =>
+  window.localStorage.getItem(KLOETZCHEN_OFEN_KEY) ?? window.localStorage.getItem(KLOETZCHEN_DEEP_KEY) ?? window.localStorage.getItem(KLOETZCHEN_LOCAL_KEY);
+
+const textHasOefen = (text: string): boolean => {
+  try {
+    return hasOfenContent(JSON.parse(text) as Parameters<typeof hasOfenContent>[0]);
+  } catch {
+    return false;
+  }
+};
 
 /** Ersetzt die Klötzchenland-Welt auf diesem Gerät; wirft, wenn der Speicher voll ist (dann bleibt die alte). */
 export function writeLocalWorldText(text: string, gen: WorldSlotData['gen'], slot?: number): void {
   const [own, other] = gen === 3 ? [KLOETZCHEN_DEEP_KEY, KLOETZCHEN_LOCAL_KEY] : [KLOETZCHEN_LOCAL_KEY, KLOETZCHEN_DEEP_KEY];
-  window.localStorage.setItem(own, text);
-  window.localStorage.removeItem(other);
+  if (window.localStorage.getItem(KLOETZCHEN_OFEN_KEY) !== null || textHasOefen(text)) window.localStorage.setItem(KLOETZCHEN_OFEN_KEY, text);
+  else {
+    window.localStorage.setItem(own, text);
+    window.localStorage.removeItem(other);
+  }
   // Merkzettel „Raum aus dieser Welt“ (`roomOfWorldKey` im Weltpaket): gilt für die ersetzte Welt nicht mehr.
   window.localStorage.removeItem(`${KLOETZCHEN_LOCAL_KEY}:raum`);
   // Geländekarte: Die geladene Welt bekommt ihr eigenes Blatt im Kartenbuch, damit sich Welten nicht mischen.
@@ -87,7 +104,7 @@ export async function worldSlotRequest(target: WorldSlotTarget, body: Record<str
     payload = { token: storage.deviceToken(), ...body };
   }
   try {
-    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, bau: WORLD_BAU_STAND }) });
     const value = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     return { ok: response.ok, status: response.status, value };
   } catch {
@@ -134,7 +151,16 @@ export function slotDataFromDocText(raw: string | null): Omit<WorldSlotData, 'wo
   const out: Record<string, number[]> = {};
   for (const [key, cells] of chunks) if (cells.size > 0) out[key] = encodeWorldChunk(cells);
   const kisten = doc.kisten && typeof doc.kisten === 'object' && !Array.isArray(doc.kisten) ? (doc.kisten as WorldSlotData['kisten']) : undefined;
-  return { seed: doc.seed, gen: doc.gen === 2 || doc.gen === 3 ? doc.gen : 1, chunks: out, ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}), ...(doc.modus === 'ueberleben' ? { modus: 'ueberleben' as const } : {}) };
+  return { seed: doc.seed, gen: doc.gen === 2 || doc.gen === 3 ? doc.gen : 1, chunks: out, ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}), ...ofenFields(doc), ...(doc.modus === 'ueberleben' ? { modus: 'ueberleben' as const } : {}) };
+}
+
+/** Öfen und Werkbankstufen (#1802) unverändert mitnehmen; geprüft wird beim Laden und am Server. */
+function ofenFields(from: { oefen?: unknown; werkbaenke?: unknown }): Pick<WorldSlotData, 'oefen' | 'werkbaenke'> {
+  const filled = (v: unknown): boolean => Boolean(v) && typeof v === 'object' && !Array.isArray(v) && Object.keys(v as object).length > 0;
+  return {
+    ...(filled(from.oefen) ? { oefen: from.oefen as WorldSlotData['oefen'] } : {}),
+    ...(filled(from.werkbaenke) ? { werkbaenke: from.werkbaenke as WorldSlotData['werkbaenke'] } : {}),
+  };
 }
 
 /** Text fürs localStorage aus einem geladenen Platz (Dokument v3: alles als Chunk-Abbilder, keine Liste). */
@@ -145,6 +171,7 @@ export function docTextFromSlotData(data: WorldSlotData, allowGuestsBuild = true
     seed: data.seed,
     allowGuestsBuild,
     ...(data.kisten ? { kisten: data.kisten } : {}),
+    ...ofenFields(data),
     ...(data.gen === 2 || data.gen === 3 ? { gen: data.gen } : {}),
     ...(data.modus === 'ueberleben' ? { modus: 'ueberleben' } : {}),
     chunks: data.chunks,

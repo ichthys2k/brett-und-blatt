@@ -1,4 +1,4 @@
-import { computeBotMove, type BotLevel } from '@brett-und-blatt/engine';
+import { computeBotMove, optionsForLog, resolveOptions, Rng, type BotLevel, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
@@ -20,6 +20,7 @@ import {
   type Card,
   type TurnipMove,
   type TurnipState,
+  FENCE_POSTS,
 } from '../src';
 
 function withDeck(state: TurnipState, deck: Card[]): TurnipState {
@@ -167,6 +168,70 @@ describe('Regeln', () => {
     expect(gameModule.legalMoves(state, 0)).toHaveLength(2);
     state = gameModule.applyMove(state, 0, { type: 'hop', hare: 0 }).state;
     expect(gameModule.result(state)).toBeNull();
+  });
+});
+
+describe('Zaunpfähle: ein Hase je Feld', () => {
+  /** Alle Felder des Wegs, auf denen mehr als ein Hase steht. */
+  const shared = (state: TurnipState) => {
+    const fields = state.hares.flat().filter((f) => f > MEADOW && f < TURNIP);
+    return fields.filter((f, i) => fields.indexOf(f) !== i);
+  };
+  const play = (options: Options, seed: string) => {
+    const rng = Rng.fromSeed(seed, 'zuege');
+    let state = gameModule.setup(2 + rng.int(5), options, seed);
+    const moves: { seat: number; move: TurnipMove }[] = [];
+    let doubled = 0;
+    for (; !gameModule.result(state) && moves.length < 3000; ) {
+      const seat = state.turn;
+      const move = rng.pick(gameModule.legalMoves(state, seat));
+      moves.push({ seat, move });
+      state = gameModule.applyMove(state, seat, move).state;
+      if (shared(state).length > 0) doubled++;
+    }
+    return { state, moves, doubled };
+  };
+  const mole = { variant: 'mole', fall: 'fence', hares: '4', goal: 'all' };
+
+  it('besetzter Pfahl: weiter zum Pfahl davor, zuletzt auf die Wiese', () => {
+    const base = gameModule.setup(2, resolveOptions(gameModule, { variant: 'mole' }), 'x');
+    const hole = MOLE_ROUTE[2]; // Feld 15, davor die Pfähle 14 und 8
+    const fall = (hares: number[][]) => gameModule.applyMove(withDeck({ ...base, hill: 2, hares }, ['mole']), 0, { type: 'draw' }).state.hares[0]![0];
+    expect(hole).toBe(15);
+    expect(fall([[15, 0, 0], [0, 0, 0]])).toBe(14);
+    expect(fall([[15, 0, 0], [14, 0, 0]])).toBe(8);
+    expect(fall([[15, 8, 0], [14, 0, 0]])).toBe(MEADOW);
+  });
+
+  it('Zufallspartien im Maulwurf-Spiel: nie zwei Hasen auf einem Feld', () => {
+    for (let g = 0; g < 200; g++) expect(play(resolveOptions(gameModule, mole), `pfahl-${g}`).doubled, `Partie ${g}`).toBe(0);
+  });
+
+  it('vorher begonnene Partien laufen mit dem geteilten Pfahl unverändert weiter', () => {
+    // Stand aus der Zeit vor der Option: Optionen ohne `fencePost`, Zugliste nach der alten Regel.
+    const saved = { variant: 'mole', fall: 'fence', hares: '4', goal: 'all', fallTurn: 'out' };
+    let seen = 0;
+    for (let g = 0; g < 30; g++) {
+      const options = optionsForLog(gameModule, saved, 1);
+      expect(options.fencePost).toBe('shared');
+      const old = play(options, `alt-${g}`);
+      seen += old.doubled;
+      let state = gameModule.setup(old.state.seats, options, `alt-${g}`);
+      expect(state.skipsTakenPost).toBeUndefined();
+      for (const { seat, move } of old.moves) {
+        // Die alte Regel, hier ausgeschrieben: zurück zum letzten Pfahl, ob besetzt oder nicht.
+        const before = state;
+        const step = gameModule.applyMove(state, seat, move);
+        const event = step.events.find((e) => e.type === 'mole') as { fallen: { from: number; to: number }[] } | undefined;
+        for (const f of event?.fallen ?? []) expect(f.to).toBe(Math.max(...FENCE_POSTS.filter((p) => p < f.from)));
+        expect(before.turn).toBe(seat);
+        state = step.state;
+      }
+      expect(state).toEqual(old.state);
+    }
+    expect(seen).toBeGreaterThan(0);
+    // Ohne Züge gilt auch für gespeicherte Einstellungen die neue Regel.
+    expect(optionsForLog(gameModule, saved, 0).fencePost).toBe('free');
   });
 });
 

@@ -16,13 +16,14 @@ import { GAME_SERVER } from './online';
 import { onPushSubscriptionChange } from './push';
 import { joinPairing, openPairingPayload, pollPairing, sendPairingPayload, sessionCheck, startPairing, PairingError, type PairingSession } from './pairing';
 import { passSyncSoon } from './playerPass';
+import { inviteFor } from './roomInvite';
 import { storage } from './storage';
 import { loadRankBook, rankTotal, sharesRankWithFriends } from './tafelRank';
 import { pollWhileVisible } from './pollVisible';
 
 export const FRIENDS_KEY = 'brett-und-blatt:freunde';
 export const PRESENCE_KEY = 'brett-und-blatt:anwesenheit';
-/** Verschickte Einladungen (Freundes-Kennung → Einladung), nur auf diesem Gerät. */
+/** Verschickte Einladungen (Freundes-Kennung → Einladung), je Pass, nur auf diesem Gerät. */
 export const INVITES_KEY = 'brett-und-blatt:einladungen';
 
 const listeners = new Set<() => void>();
@@ -145,7 +146,8 @@ export const isInvited = (friendId: string, code: string): boolean => sentInvite
 
 /** Freund an einen Tisch einladen: kommt nur in den verschlüsselten Zettel an ihn. `false`: nicht angekommen. */
 export async function inviteFriend(friendId: string, code: string, game?: string): Promise<boolean> {
-  write(INVITES_KEY, JSON.stringify({ ...sentInvites(), [friendId]: { code, at: Date.now(), ...(game ? { game } : {}) } satisfies Invite }));
+  const key = inviteFor(code);
+  write(INVITES_KEY, JSON.stringify({ ...sentInvites(), [friendId]: { code, at: Date.now(), ...(game ? { game } : {}), ...(key ? { key } : {}) } satisfies Invite }));
   const sent = await publishNow(true);
   const friend = activeFriends(loadFriends()).find((f) => f.id === friendId);
   if (sent && friend) void ringFriend(friend);

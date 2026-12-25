@@ -19,7 +19,13 @@ export type TermAst =
 
 const SUPERSCRIPT: Record<string, string> = { '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6' };
 
+/** Grenzen des Lesers: Längere oder tiefer verschachtelte Terme gelten als nicht lesbar (`MathError`, nie ein Stapelüberlauf). */
+const MAX_TERM_LENGTH = 2000;
+const MAX_TERM_TOKENS = 600;
+const MAX_TERM_DEPTH = 120;
+
 function tokenize(source: string): Tok[] {
+  if (source.length > MAX_TERM_LENGTH) throw new MathError('Term zu lang');
   const out: Tok[] = [];
   const text = source.replace(/[−–]/g, '-');
   let i = 0;
@@ -63,7 +69,17 @@ function tokenize(source: string): Tok[] {
 
 class TermParser {
   private i = 0;
+  private depth = 0;
   constructor(private readonly tokens: Tok[]) {}
+  /** Zählt die Verschachtelung (Klammern, Vorzeichen, Hochzahlen, Funktionen) und bricht bei zu tiefen Termen ab. */
+  private nested<T>(read: () => T): T {
+    if (++this.depth > MAX_TERM_DEPTH) throw new MathError('Term zu tief verschachtelt');
+    try {
+      return read();
+    } finally {
+      this.depth--;
+    }
+  }
   private peek = (): Tok | undefined => this.tokens[this.i];
   private isOp = (...ops: string[]): boolean => {
     const t = this.peek();
@@ -97,11 +113,11 @@ class TermParser {
   unary(): TermAst {
     if (this.isOp('-')) {
       this.i++;
-      return { t: 'neg', a: this.unary() };
+      return { t: 'neg', a: this.nested(() => this.unary()) };
     }
     if (this.isOp('+')) {
       this.i++;
-      return this.unary();
+      return this.nested(() => this.unary());
     }
     return this.power();
   }
@@ -109,14 +125,14 @@ class TermParser {
     const a = this.atom();
     if (this.isOp('^')) {
       this.i++;
-      return { t: 'bin', op: '^', a, b: this.exponent() };
+      return { t: 'bin', op: '^', a, b: this.nested(() => this.exponent()) };
     }
     return a;
   }
   private exponent(): TermAst {
     if (this.isOp('-')) {
       this.i++;
-      return { t: 'neg', a: this.exponent() };
+      return { t: 'neg', a: this.nested(() => this.exponent()) };
     }
     if (this.isOp('+')) this.i++;
     return this.power();
@@ -129,10 +145,10 @@ class TermParser {
     if (t.t === 'fn') {
       const name = t.v === 'wurzel' ? 'sqrt' : (t.v as 'sqrt' | 'abs' | 'ln');
       // „√2“ ohne Klammer gilt für die nächste Zahl oder den nächsten Buchstaben.
-      return { t: 'fn', name, a: this.atom() };
+      return { t: 'fn', name, a: this.nested(() => this.atom()) };
     }
     if (t.v === '(') {
-      const e = this.expr();
+      const e = this.nested(() => this.expr());
       if (!this.isOp(')')) throw new MathError('„)“ erwartet');
       this.i++;
       return e;
@@ -143,7 +159,9 @@ class TermParser {
 
 /** Liest einen Term; wirft `MathError`. */
 export function parseTerm(source: string): TermAst {
-  const p = new TermParser(tokenize(source));
+  const tokens = tokenize(source);
+  if (tokens.length > MAX_TERM_TOKENS) throw new MathError('Term zu lang');
+  const p = new TermParser(tokens);
   const e = p.expr();
   if (!p.done()) throw new MathError('Term nicht vollständig lesbar');
   return e;
@@ -156,9 +174,28 @@ export type Poly = Map<string, Rational>;
 
 export class NotPolynomial extends MathError {}
 
+/**
+ * Der Term ist zu groß zum Ausmultiplizieren: zu viele Glieder, zu hoher Grad oder zu viele Rechenschritte. Kein `NotPolynomial`:
+ * Ein solcher Term wird nicht ersatzweise an Stichproben verglichen, er gilt als nicht gleichwertig.
+ */
+export class PolyTooLarge extends MathError {}
+
+/**
+ * Rechenbudget fürs Ausmultiplizieren. Terme aus der Schule (Binome, drei Klammern, Hochzahlen bis 12 mit zwei, drei Variablen)
+ * brauchen einen Bruchteil davon; die Grenzen halten die Rechenzeit auch bei eigens gebauten Eingaben bei wenigen Millisekunden.
+ */
+export interface PolyBudget {
+  /** Verbleibende Produkte einzelner Glieder, über alle Terme eines Vergleichs zusammen. */
+  steps: number;
+}
+const POLY_MAX_STEPS = 6000;
+const POLY_MAX_TERMS = 400;
+const POLY_MAX_DEGREE = 60;
+export const polyBudget = (): PolyBudget => ({ steps: POLY_MAX_STEPS });
+
 const CONST = '';
 const monoOf = (m: string): Record<string, number> => {
-  const out: Record<string, number> = {};
+  const out: Record<string, number> = Object.create(null) as Record<string, number>;
   for (const [, v, e] of m.matchAll(/([A-Za-z])(\d+)/g)) out[v!] = Number(e);
   return out;
 };
@@ -179,17 +216,25 @@ function polyAdd(a: Poly, b: Poly, sign: 1 | -1 = 1): Poly {
   return out;
 }
 
-function polyMul(a: Poly, b: Poly): Poly {
+function polyMul(a: Poly, b: Poly, budget: PolyBudget = polyBudget()): Poly {
   const out: Poly = new Map();
+  budget.steps -= a.size * b.size;
+  if (budget.steps < 0) throw new PolyTooLarge('Term zu groß zum Ausmultiplizieren');
+  const right = [...b].map(([kb, cb]) => [Object.entries(monoOf(kb)), cb] as const);
   for (const [ka, ca] of a) {
-    for (const [kb, cb] of b) {
-      const m = monoOf(ka);
-      for (const [v, e] of Object.entries(monoOf(kb))) m[v] = (m[v] ?? 0) + e;
+    const left = monoOf(ka);
+    for (const [mb, cb] of right) {
+      const m = { ...left };
+      let degree = 0;
+      for (const [v, e] of mb) m[v] = (m[v] ?? 0) + e;
+      for (const v in m) degree += m[v]!;
+      if (degree > POLY_MAX_DEGREE) throw new PolyTooLarge('Hochzahlen zu groß');
       const key = monoKey(m);
       const v = add(out.get(key) ?? ZERO, mul(ca, cb));
       if (v.n === 0) out.delete(key);
       else out.set(key, v);
     }
+    if (out.size > POLY_MAX_TERMS) throw new PolyTooLarge('Term hat zu viele Glieder');
   }
   return out;
 }
@@ -198,30 +243,30 @@ const constPoly = (c: Rational): Poly => (c.n === 0 ? new Map() : new Map([[CONS
 const asConstant = (p: Poly): Rational | null => (p.size === 0 ? ZERO : p.size === 1 && p.has(CONST) ? p.get(CONST)! : null);
 
 /** Normalform eines Terms als Polynom; `NotPolynomial`, wenn er keines ist. */
-export function toPoly(e: TermAst): Poly {
+export function toPoly(e: TermAst, budget: PolyBudget = polyBudget()): Poly {
   switch (e.t) {
     case 'num':
       return constPoly(e.v);
     case 'var':
       return new Map([[`${e.n}1`, ONE]]);
     case 'neg':
-      return polyAdd(new Map(), toPoly(e.a), -1);
+      return polyAdd(new Map(), toPoly(e.a, budget), -1);
     case 'fn':
       throw new NotPolynomial('Funktion im Term');
     case 'bin': {
-      if (e.op === '+') return polyAdd(toPoly(e.a), toPoly(e.b));
-      if (e.op === '-') return polyAdd(toPoly(e.a), toPoly(e.b), -1);
-      if (e.op === '*') return polyMul(toPoly(e.a), toPoly(e.b));
+      if (e.op === '+') return polyAdd(toPoly(e.a, budget), toPoly(e.b, budget));
+      if (e.op === '-') return polyAdd(toPoly(e.a, budget), toPoly(e.b, budget), -1);
+      if (e.op === '*') return polyMul(toPoly(e.a, budget), toPoly(e.b, budget), budget);
       if (e.op === '/') {
-        const d = asConstant(toPoly(e.b));
+        const d = asConstant(toPoly(e.b, budget));
         if (!d || d.n === 0) throw new NotPolynomial('Division durch einen Term mit Variablen');
-        return polyMul(toPoly(e.a), constPoly(div(ONE, d)));
+        return polyMul(toPoly(e.a, budget), constPoly(div(ONE, d)), budget);
       }
-      const x = asConstant(toPoly(e.b));
+      const x = asConstant(toPoly(e.b, budget));
       if (!x || x.d !== 1 || x.n < 0 || x.n > 12) throw new NotPolynomial('Hochzahl kein kleiner natürlicher Wert');
       let out: Poly = constPoly(ONE);
-      const base = toPoly(e.a);
-      for (let i = 0; i < x.n; i++) out = polyMul(out, base);
+      const base = toPoly(e.a, budget);
+      for (let i = 0; i < x.n; i++) out = polyMul(out, base, budget);
       return out;
     }
   }
@@ -345,10 +390,13 @@ export function termsEqual(a: string, b: string): boolean {
     throw e;
   }
   try {
-    return polyEq(toPoly(x), toPoly(y));
+    const budget = polyBudget();
+    return polyEq(toPoly(x, budget), toPoly(y, budget));
   } catch (e) {
-    if (!(e instanceof NotPolynomial)) throw e;
-    return sampledEqual(x, y);
+    if (e instanceof NotPolynomial) return sampledEqual(x, y);
+    // Zu groß zum Ausmultiplizieren oder Zahlen außerhalb des Bereichs: nicht gleichwertig.
+    if (e instanceof MathError) return false;
+    throw e;
   }
 }
 
@@ -368,15 +416,16 @@ export function equationsEqual(a: string, b: string, sameForm = false): boolean 
   if (sameForm) return termsEqual(x[0], y[0]) && termsEqual(x[1], y[1]);
   if (termsEqual(x[0], y[0]) && termsEqual(x[1], y[1])) return true;
   try {
-    const pa = polyAdd(toPoly(parseTerm(x[0])), toPoly(parseTerm(x[1])), -1);
-    const pb = polyAdd(toPoly(parseTerm(y[0])), toPoly(parseTerm(y[1])), -1);
+    const budget = polyBudget();
+    const pa = polyAdd(toPoly(parseTerm(x[0]), budget), toPoly(parseTerm(x[1]), budget), -1);
+    const pb = polyAdd(toPoly(parseTerm(y[0]), budget), toPoly(parseTerm(y[1]), budget), -1);
     if (pa.size === 0 || pb.size === 0) return pa.size === pb.size;
     if (pa.size !== pb.size) return false;
     const [k0, c0] = [...pa][0]!;
     const d0 = pb.get(k0);
     if (!d0) return false;
     const factor = div(d0, c0);
-    return polyEq(pb, polyMul(pa, constPoly(factor)));
+    return polyEq(pb, polyMul(pa, constPoly(factor), budget));
   } catch (e) {
     if (e instanceof MathError) return false;
     throw e;

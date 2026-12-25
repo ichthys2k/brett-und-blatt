@@ -87,7 +87,7 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 85 Bauten aus sieben Bausätzen (`src/bau/saetze.ts`), alle frei erfunden und im Code erzeugt, ohne fremde Modelle oder Texturen: 30 Hütten, 27 Fachwerkhäuser (zwei Geschosse, zwei Türen), 18 Scheunen (zwei Tore, Heuboden), 6 Türme (drei Geschosse und Plattform), dazu Ruine, zwei Höhlen und Wasserfall.
 
 - **Eine Datenquelle:** Ein Bau ist eine Liste von Quadern und Keilen (Rampen, Dächer) mit absoluter Höhe. Regeln, Sicht, Wegsuche der Bots, Minikarte und 3D-Bild (`src/ui/Bauten.tsx`) lesen dieselbe Liste (`buildingsOf` in `src/map.ts`). Wie der Wald entsteht sie auf jedem Gerät aus Kartenkennung und Höhenfeld (`src/bau/orte.ts`, etwa 20–30 ms) und steht weder im Spielstand noch im Rahmen. Nur Zierrat (Balken, Rahmen, Laternen, Fahnen) kennen die Regeln nicht.
-- **Regeln:** Wände halten Figuren, Bälle und Blicke auf; durch Türen geht, wirft und sieht man, durch Fenster (Brüstung ab 1 m) wirft und sieht man nur. Bälle **zerplatzen** an der Wand wie an Kästen und Hängen, sie springen nicht zurück. Stufen bis 0,5 m steigt man, darüber braucht es eine Rampe; Leitern gibt es nicht. Von Kanten fällt man ohne Schaden. Der Sturm wirkt drinnen wie draußen, auch in Höhlen. Vom Luftschiff und mit dem Gleitschirm landet man seit 23.12.2026 auch auf Dächern, Türmen, Wehrgang und Bergfried (`perchAt` in `src/map.ts`), nicht auf Zinnen, Kanten und Felsbauten. Herunter kommt man von jedem Dach (`test/landen.test.ts`).
+- **Regeln:** Wände halten Figuren, Bälle und Blicke auf; durch Türen geht, wirft und sieht man, durch Fenster (Brüstung ab 1 m) wirft und sieht man nur. Bälle **zerplatzen** an der Wand wie an Kästen und Hängen, sie springen nicht zurück. Stufen bis 0,5 m steigt man, darüber braucht es eine Rampe, einen Sprung an die Kante oder eine Leiter. Von Kanten fällt man ohne Schaden. Der Sturm wirkt drinnen wie draußen, auch in Höhlen. Vom Luftschiff und mit dem Gleitschirm landet man seit 23.12.2026 auch auf Dächern, Türmen, Wehrgang und Bergfried (`perchAt` in `src/map.ts`), nicht auf Zinnen, Kanten und Felsbauten. Herunter kommt man von jedem Dach (`test/landen.test.ts`).
 - **Funde:** An jedem Ort liegen bis zu 65 % in den Bauten (`LOOT_INDOORS`), auf jedem Fundplatz höchstens einer. Türme, Ruine, Höhlen und Wasserfall haben bessere Seltenheit (`RARITY_WEIGHTS.fine`). Aufheben geht nur auf demselben Geschoss. Ein Fund liegt nie, wo ihn niemand erreicht: Ein Fundplatz in einer Mauer bekommt nichts (`openSpot`), lose Funde und der Ballon weichen auf freien Boden aus; `test/funde.test.ts` läuft dafür alle vier Karten ab.
 - **Ruine Hohenurach:** 28 × 56 m, Mauerring mit fünf Breschen und Tor im Süden, Hof mit abgedecktem Brunnen und Mauerstümpfen, Bergfried mit drei Geschossen und Plattform, dachlose Halle, Wehrgang mit Rampe. Der Grundriss ist erfunden, nicht der echte.
 - **Höhlen** (Grotte und Höhle am Talschluss): Felsbauten **auf** dem Hang mit zwei Eingängen, Knick und Kammer. Das Höhenfeld kennt keine Hohlräume; in den Berg hinein führt nichts.
@@ -104,7 +104,8 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 |---|---|
 | Ablauf | Warten 5 s, Flug 30 s, Spiel, Ende. Feste Schritte zu 50 ms, Zufall nur über den Seed-Rng der Engine. |
 | Absprung | Luftschiff auf zufälliger Geraden; Gleitweite höchstens 600 m und höchstens ein Viertel der Kantenlänge (1 km: 250 m), 25 m/s; am Ende springt jede Figur von selbst. |
-| Sturm | Warten/Zuziehen in s: 120/90, 80/70, 70/60, 60/50, 45/45, 30/40; Durchmesser 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 der Kantenlänge; neuer Kreis zufällig im alten. Außerhalb geht eine Wärmestufe je 24 / 18 / 13 / 9 / 7 / 5 s verloren (Kleidung hilft nicht). Sturm ab Ende des Flugs, ganz zu nach 12 min 40 s. |
+| Sturm | Warten/Zuziehen in s: 155/55, 110/40, 95/35, 80/30, 65/25, 45/25 (seit 24.12.2026 zieht er schneller zu, weil man rennen kann; die Dauer ist gleich); Durchmesser 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 der Kantenlänge; neuer Kreis zufällig im alten. Außerhalb geht eine Wärmestufe je 24 / 18 / 13 / 9 / 7 / 5 s verloren (Kleidung hilft nicht). Sturm ab Ende des Flugs, ganz zu nach 12 min 40 s. |
+| Bewegung | Gehen 5,5 m/s, Rennen 9,5 m/s, geduckt 2 m/s, eingeschneit 1,2 m/s; Anlauf, Sprung (auch kurz nach der Kante oder kurz vor der Landung gedrückt) und Fall rechnet der Bewegungskern der 3D-Welten (`stepCharacterVelocity` in `physik3d/character`) in drei Teilschritten je Rechenschritt, die Kollision die Runde selbst. Auf Kisten, Schneewälle und Mauern bis Sprunghöhe (etwa 1,7 m) kommt man im Sprung und steht oben. Am Steilhang kein Absprung. Geduckt reicht die Trefferfläche nur bis 0,8 m, Augen und Wurfhand liegen tiefer. Eingeschneite können weder rennen noch springen noch ducken. |
 | Gelände | Bergauf langsamer (`1 / (1 + 1,6 s + 6 s²)`), bergab bis 15 % schneller, auf Wegen 25 % schneller. Steiler als 42° (`MAX_SLOPE` 0,9) geht es nicht hinauf; wer dort steht, rutscht ab. Bälle zerplatzen am Hang, Geländerücken verdecken die Sicht. |
 | Gleitflug | Endet auf dem Gelände, einem Dach oder einer Plattform, auch früher, wenn ein Hang im Weg ist. Das Luftschiff fliegt 40 m über dem höchsten Punkt des Ausschnitts; je Meter über 80 m Bodenabstand reicht der Flug 1 m weiter (höchstens 1,6-fach). Lauftasten oder Stick geben nur die Richtung vor (Ziel weit voraus); derselbe Landepunkt beginnt den Flug nicht neu, in den letzten 0,6 s wird nicht mehr gelenkt, und tief über dem Boden reicht das Lenken nur noch 12 m je Meter Höhe (mindestens 10 m). Vorher schwebte, wer die Lauftaste hielt, einen Meter über dem Boden, bis er sie losließ (23.12.2026). |
 | Gleitschirm | Fund, nutzt sich nicht ab: Absprung nur, wenn 20 m voraus der Boden mindestens 7 m tiefer liegt; bis 300 m weit, 14 m/s, danach 25 s Pause. |
@@ -114,9 +115,9 @@ Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussic
 | Rückkehr | Nur in Sturmschritt 1–3 bleibt die Mütze liegen. Ein Mitglied hebt sie auf und hält 3 s am Lagerfeuer „Helfen“; Rückkehr im Gleitflug mit Wärme 2 und 3 Bällen. |
 | Bäume | Deckung wie ein Kasten: Würfe bleiben hängen, die Sicht endet, niemand läuft hindurch; an einem Stamm gleitet man seitlich vorbei. |
 | Schlitten | Rodel (ein Platz) und Hörnerschlitten (zwei), siehe unten. |
-| Bälle | Beutel höchstens 12, Start 3, Formen 1 s je Ball im Stehen. Flug als Bogen mit Flugzeit; Treffer als Kugel gegen Kapsel; Kästen geben Deckung; das eigene Squad wird nie getroffen. |
+| Bälle | Beutel höchstens 12, Start 3, Formen 1 s je Ball im Stehen. Flug als flacher Bogen mit Flugzeit (Schwerkraft auf Bälle `BALL_GRAVITY` 5,6 m/s², seit 24.12.2026; Tempo unverändert); Treffer als Kugel gegen Kapsel; Kästen geben Deckung; das eigene Squad wird nie getroffen. |
 | Fangen | Fenster 0,35 s, Abklingzeit 1,5 s; nur Bälle von vorn (±72°) wandern in den Beutel. |
-| Wurfgeräte | Hand (17 m/s, Pause 1 s), Schleuder (23, 1,1), Wurfarm (27, 0,95), Ballonschleuder (17, 2 s, 2 Bälle, 2 m Fläche). Je Seltenheitsstufe 6 % schneller. |
+| Wurfgeräte | Hand (17 m/s, Pause 1 s), Schleuder (23, 1,1), Wurfarm (27, 0,95), Ballonschleuder (17, 2 s, 2 Bälle, 2 m Fläche). Je Seltenheitsstufe 6 % schneller. Steigung von −57° (`THROW_PITCH_MIN`) bis 69°. |
 | Ballarten | Eisball 25 % schneller, Matschball bremst 3 s, Pulverball lässt 6 s eine Sichtschutzwolke (4 m) zurück. |
 | Wärmen | Kakao +1 (3 s Ruhe), Suppe +2 (4,5 s), Wärmflasche +3 (6 s). |
 | Weiteres | Regenschirm (hält nach vorn 2–5 Treffer ab, nicht gleichzeitig werfen), Schneeschuhe (+10 %), Sprungfeder (kurzer Schub), Schneewall-Bausatz (Deckung 3 m). |
@@ -134,7 +135,7 @@ Gewählt in der Aufstellung (`RoundSetup.mode`), Zahlen als Daten je Spielart in
 | Ziel | letztes Squad | letztes Squad | kein Bot-Squad mehr übrig, mindestens ein Mensch noch dabei |
 | Ausschnitt (Uracher Kessel) | 2 / 2,8 km | 1,1 km mit mindestens 2 Orten, mit 32 Plätzen 1,5 km mit 3 | wie Klassisch |
 | Flug | 30 s | 20 s | 30 s |
-| Sturm, Warten/Zuziehen (s) | 120/90 … 30/40 | 80/60, 45/45, 40/35, 40/30, 40/30, 35/40 | wie Klassisch |
+| Sturm, Warten/Zuziehen (s) | 155/55 … 45/25 | 105/35, 65/25, 55/20, 50/20, 50/20, 50/25 | wie Klassisch |
 | Durchmesser der Kreise | 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 | 0,65 / 0,35 / 0,16 / 0,07 / 0,03 / 0 | wie Klassisch |
 | Wärmestufe im Sturm je | 24 / 18 / 13 / 9 / 7 / 5 s | 36 / 24 / 13 / 9 / 7 / 5 s | wie Klassisch |
 | Funde | – | 1,4-fach je Ort, 2-fach lose | wie Klassisch |
@@ -185,11 +186,13 @@ Geprüft in `test/arena.test.ts`. **Offen:** Abnahme mit echten Geräten und der
 
 ## Bots
 
-Sie sehen nur die Sicht ihres Squads (`SquadView`): an einem erreichbaren Ort landen (bei bis zu vier Squads jedes an einem anderen, notfalls auf freiem Feld an der Route), sammeln, rechtzeitig in die Zone gehen, Bälle formen, mit Vorhalt werfen, fangen oder ausweichen, auftauen, Mützen einlösen. Die Stufen unterscheiden sich in Reaktionszeit, Streuung, Wurfweite und Fang- bzw. Ausweichquote.
+Sie sehen nur die Sicht ihres Squads (`SquadView`): an einem erreichbaren Ort landen (bei bis zu vier Squads jedes an einem anderen, notfalls auf freiem Feld an der Route), sammeln, rechtzeitig in die Zone gehen, Bälle formen, mit Vorhalt werfen, fangen oder ausweichen, auftauen, Mützen einlösen. Steht jemand tiefer, werfen sie nach unten (seit 24.12.2026). Die Stufen unterscheiden sich in Reaktionszeit, Streuung, Wurfweite und Fang- bzw. Ausweichquote.
 
 In und um Bauten (Rand 2,5 m) laufen sie auf einem 0,5-m-Raster mit Geschossen (`src/bau/wege.ts`): durch Türen, Rampen hinauf, zum Fund und wieder hinaus. Einen angesteuerten Fund behalten sie, bis er liegt oder weg ist. Ohne Schneeball und mit einer fremden Figur unter 30 m gehen sie höchstens 3 s hinter einen Baum, einen Kasten oder ins nächste Haus, dann 15 s nicht wieder (`coverFrom`, `mayHide`); Fenster und Türme besetzen sie nicht gezielt.
 
 Auf Karten mit Höhen suchen sie ihren Weg auf einem 20-m-Raster (`src/nav.ts`, A* mit Laufzeit als Kosten): Steilhänge sind gesperrt, Wege günstiger. `welt3d/src/nav` passt dafür nicht, es rechnet mit ganzzahligen Höhenstufen und ohne Steigungskosten. Einen Gleitschirm nutzen sie, wenn er sie ihrem Ziel deutlich näher bringt. Bäume nutzen sie nur als solche kurze Deckung; die Wegsuche kennt sie nicht, weil man an einem Stamm vorbeigleitet.
+
+Außerhalb des nächsten Sturmkreises rennen sie. Springen und ducken tun sie noch nicht.
 
 Damit sie nicht zwischen zwei Zielen hin und her laufen (so sahen die früher „festhängenden“ Figuren aus), gilt: Wer zum nächsten Kreis aufbricht, läuft bis auf 65 % seines Radius; Funde und Mützen, von denen es gleich zurück in die Zone ginge, bleiben liegen; zur Leitfigur schließen sie ab 25 m auf und bleiben bis 12 m dran; 1,5 m vor dem Ziel bleiben sie stehen.
 
@@ -393,23 +396,40 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 
 | Handlung | Tastatur und Maus | Controller | Finger |
 |---|---|---|---|
-| Laufen, Umsehen | W A S D; rechte Taste ziehen oder Zeiger fangen, Q/E | linker, rechter Stick | Stick, Wischen |
+| Laufen, Umsehen | W A S D; rechte Taste ziehen oder Zeiger fangen, Komma/Punkt | linker, rechter Stick | Stick, Wischen |
+| Kamera näher, weiter, Ich-Ansicht | Mausrad | – | zwei Finger |
+| Rennen | Umschalt | L3 | Stick ganz drücken |
+| Springen | Leertaste | A | Springen-Knopf |
+| Ducken | Z | B | – |
+| Bauchrutschen | beim Rennen Z drücken | beim Rennen B drücken | – |
+| Hechtsprung | X | X | – |
+| Kante greifen, hochziehen | im Sprung gegen die Wand; hochziehen geht von selbst oder mit Leertaste | dasselbe mit A | im Sprung gegen die Wand, Hochziehen von selbst |
+| Kante oder Leiter loslassen | X oder Z, Stick zurück | X oder B | Stick zurück (Kante) |
+| Leiter hinauf, hinunter | zur Wand hin, von ihr weg | Stick | Stick |
 | Werfen | Linksklick, F | RT | Werfen-Knopf |
-| Fangen | R, Rechtsklick | X | Fangen-Knopf |
-| Aufheben, Auftauen, Mütze einlösen | H | LT | Benutzen-Knopf, Knopf in der Meldung |
-| Auf den Schlitten, wieder herunter | H | LT | Benutzen-Knopf, Knopf in der Meldung |
+| Fangen | R, Rechtsklick | RB, oder LT, wenn nichts zu benutzen ist | Fangen-Knopf |
+| Aufheben, Auftauen, Mütze einlösen | H | LT | Knopf in der Meldung |
+| Auf den Schlitten, wieder herunter | H | LT | Knopf in der Meldung (beim Fahren auch Benutzen-Knopf) |
 | Schlitten lenken (nach hinten bremst) | W A S D | linker Stick | Stick |
 | Schneeball formen | T, Leistenplatz | Steuerkreuz hoch | Leistenplatz, Beutel |
-| Platz der Leiste benutzen | 1–6 | LB und RB blättern, Steuerkreuz rechts nimmt den Platz | Platz antippen |
+| Platz der Leiste benutzen | 1–6 | LB blättert, Steuerkreuz rechts nimmt den Platz | Platz antippen |
 | Zeigen | V, Leistenplatz | Steuerkreuz links | Beutel bzw. Karte antippen |
 | Feste Sätze, Beutel, Karte | G, B, M | Steuerkreuz runter, Y, Select | Knöpfe |
 | Absprung, Lenken | Leertaste, Lauftasten | A, linker Stick | Knopf in der Meldung oder Karte, Stick |
 | Ziel oder Marke auf der großen Karte | anklicken | rechter Stick führt ein Fadenkreuz, A bestätigt | antippen |
 | Als Eule das Mitglied wechseln | H | LT | Knopf in der Meldung, Benutzen-Knopf |
 
+**Bewegung wie in den Welten (seit 24.12.2026, Etappe 1):** siehe die Zeile „Bewegung“ in den Regeln. Noch nicht: ein Ducken- und ein Hecht-Knopf für Finger (drei Daumenknöpfe sind das Höchste).
+
+**Klettern, Hecht, Rutschen (seit 25.12.2026, Etappe 2):** Der Bewegungskern (`physik3d/character`) rechnet Hängen, Hangeln, Hochziehen, Leitern und Hecht; `src/klettern.ts` sagt ihm, wo Kanten und Leitern sind. Greifbar ist jede Oberkante 0,55 bis 1,3 m über den Füßen, wenn oben Platz zum Stehen ist, also mit Sprung bis etwa 3 m: Kisten, Wälle, niedrige Mauern, Dachkanten. Leitern stehen am Heuboden der Scheune und außen an der Rückwand des Turms bis auf die Plattform (`ladders` in `src/bau/saetze.ts`). Wer beim Rennen duckt, rutscht auf dem Bauch (bergab schneller, bis 12 m/s); wer aus der Luft mit gedrückter Duck-Taste landet, rollt. Beim Hängen, Klettern, Hechten und Rutschen wirft niemand, beim Hängen und Klettern ist auch Fangen, Aufheben und Benutzen gesperrt; ein Treffer lässt fallen. Hecht, Rolle und Rutschen machen klein wie Ducken. Eingeschneite können nichts davon. Bots klettern noch nicht (Etappe 4).
+
+**Parcours (seit 25.12.2026, Etappe 3):** Jeder Ort der vier großen Karten hat, wo ebener Platz ist, einen Parcours, abwechselnd **Gerüst** und **Sprungturm** (`geruest`, `sprungturm` in `src/bau/saetze.ts`, gesetzt in einem zweiten Durchgang in `src/bau/orte.ts`, damit die übrigen Bauten bleiben, wo sie waren); im Schneekessel stehen je einer im Osten und im Westen. Das Gerüst hat drei Stufen (1,2 m, 2,8 m, 4,6 m: springen, dann Kante greifen), an der Rückseite eine Leiter und oben einen Balken zum Ausguck. Beim Sprungturm wirft eine Sprungfeder auf ein 3,4 m hohes Podest; daneben steht eine 4,4 m hohe Laufwand, an der man hinaufläuft (`run`) oder von der man sich abstößt. Oben liegen die besseren Funde. Sprungfeder, Laufwand, Kanten und Leitern wirken nur auf Menschen; Bots laufen außen vorbei, lassen Funde dort oben liegen (`aloft`) und niemand landet aus der Luft auf einem Parcours. Regeln, Sicht, Karte und 3D lesen dieselben Bauteile; `test/parcours.test.ts` geht jeden Weg mit den Schritten der Regeln. Die Graukarte hat nur Parcours, keine Häuser.
+
+**Bergab werfen (seit 24.12.2026):** Man schaut bis −68° hinunter (`LOOK_DOWN` in `src/ui/controller.ts`), der Wurf geht immer 10° höher hinaus als der Blick, also bis −57°. Vorher begrenzte der Wurf-Baustein jeden Wurf auf waagerecht oder höher. Im gemeinsamen Baustein (`welt3d/light/throwable.ts`) ist die Untergrenze jetzt ein Wert (`ThrowParams.minPitch`, sonst weiter 0), den nur das Schneegestöber setzt. Beim Blick nach unten steigt die Kamera bis 77° über die Figur, damit man an ihr vorbei den Hang darunter sieht; unter einem Dach bleibt sie bei höchstens 52°. Runde und Bahnvorschau rechnen den Abwurf mit derselben Funktion (`launchFrom` in `src/sim.ts`), auch mit einem Eisball in der Hand; die Vorschau reicht jetzt bis zum Ende des längsten Flugs.
+
 Gelenkt wird wie gelaufen, also in Blickrichtung; die Kamera steht beim Fahren weiter weg und dreht weich in Fahrtrichtung mit, außer man sieht sich gerade um. „Benutzen“ nimmt das Nähere von Fund und Schlitten, Helfen geht vor.
 
-Am Controller zeigt der Rahmen der Leiste den Zeiger; was in der Hand ist, steht im Namen darüber. Leere Plätze werden übersprungen. Die ganze Runde mit dem Controller prüft `node scripts/schneegestoeber-controller-probe.mjs` nach dem Bauen (`PROBE_URL` nimmt einen laufenden Dev-Server, `--bilder <Ordner>` legt Bilder ab): Aufstellung, Karte, Absprung, Gleiten, Laufen, Werfen, Fangen, Formen und Aufheben im Spiel; Leiste, Auftauen, Eule und Rundenende mit gestellten Lagen. Sie läuft nicht in der CI.
+Am Controller zeigt der Rahmen der Leiste den Zeiger; was in der Hand ist, steht im Namen darüber. Leere Plätze werden übersprungen. Die ganze Runde mit dem Controller prüft `node scripts/schneegestoeber-controller-probe.mjs` nach dem Bauen (`PROBE_URL` nimmt einen laufenden Dev-Server, `--bilder <Ordner>` legt Bilder ab): Aufstellung, Karte, Absprung, Gleiten, Laufen, Werfen, Fangen, Hechten, Formen und Aufheben im Spiel; Leiste, von einer Kante jemanden rund 10 m tiefer treffen (Testlage `bergab`), Auftauen, Eule und Rundenende mit gestellten Lagen. Sie läuft nicht in der CI.
 
 ## Jugendschutz: Prüfliste
 
@@ -433,6 +453,17 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 | Siegquote je Squad nach Landeort (`hot` / `town` / `village`) | 5,8 / 5,9 / 4,9 % |
 
 Damit keine Runde unter 8 Minuten endet, werfen die Bots absichtlich ungenau (Streuung 0,34 im Bogenmaß, erst ab 13 m bei „mittel“); mit genauen Bots waren Runden nach 6–8 Minuten vorbei. Die vorgegebenen Sturmzeiten bleiben. Viele Runden gehen jetzt bis zum Ende des Sturms; das ist mit Menschen neu zu messen. Im Test laufen nur 9 Runden (200 wären für die CI zu langsam).
+
+**Bots werfen auch bergab** (24.12.2026, je 30 Runden, Stufe mittel, 16 Plätze, gleiche Startwerte vorher und nachher; „unterhalb“ = Ziel mindestens 2 m und ein Viertel der Entfernung tiefer):
+
+| | Uracher Kessel | Achalm | Lichtenstein | Arena |
+|---|---|---|---|---|
+| Rundendauer, Mittel aus allein / zu zweit / zu viert (min) | 12,7 / 14,1 / 13,6 → 12,1 / 13,6 / 14,2 | 8,9 / 9,4 / 9,5 → 8,8 / 9,2 / 9,6 | 10,7 / 11,1 / 10,3 → 10,2 / 10,2 / 10,4 | fest 4 |
+| Ausscheiden durch Sturm | 9,8 → 9,0 % | 21,4 → 21,6 % | 7,2 → 5,3 % | – |
+| Würfe auf Ziele unterhalb, die treffen | 0,6 → 8,8 % | 1,1 → 10,7 % | 0,7 → 9,6 % | 1,7 → 11,8 % |
+| Alle Würfe, die treffen | 8,2 → 9,3 % | 9,0 → 9,8 % | 8,2 → 9,6 % | 10,4 → 10,7 % |
+
+Niemand hängt fest. Allein im Uracher Kessel (40 weitere Runden) sank das Mittel von 13,1 auf 12,3 min, die kürzeste Runde von 9,9 auf 6,8 min: Einzelne kurze Runden kommen jetzt häufiger vor.
 
 ### Spielarten
 
@@ -762,16 +793,16 @@ Einstieg: Runde in 2D aufstellen und starten, dann Weltmenü → Ansicht → „
 
 | Controller | Wirkung |
 | --- | --- |
-| Stick links | laufen, im Gleitflug und auf dem Schlitten lenken; drücken: feste Sätze |
+| Stick links | laufen (ganz gedrückt: rennen; ducken gibt es mit der Brille noch nicht), im Gleitflug und auf dem Schlitten lenken; drücken: feste Sätze |
 | Stick rechts | links/rechts drehen (Schritte von 30°, auf Wunsch weich); hoch/runter durch die Leiste blättern, drücken nimmt den Platz |
 | Abzug oder Griff rechts | halten nimmt einen Ball, im Schwung loslassen wirft ihn |
 | Abzug rechts, ruhig losgelassen | gerader Wurf mit voller Kraft entlang des Strahls (die Punkte zeigen die Bahn) |
 | Griff rechts, ruhig losgelassen | Ball zurückstecken |
 | Abzug links | benutzen: aufheben, auftauen, einlösen, auf- und absteigen; als Eule das nächste Mitglied |
 | Griff links | zeigen |
-| A / B / X / Y | Absprung / fangen / formen / Beutel |
+| A / B / X / Y | Absprung und springen / fangen / formen / Beutel |
 
-- **Wurf aus der Hand** (`src/brille.ts`, reine Rechnung mit `test/brille.test.ts`): schnellste Bewegung der Hand in den letzten 0,15 s, gemessen im Raum der Brille, damit Laufen und Drehen nicht mitzählen. Unter 1,5 m/s ist es kein Schwung, ab 6 m/s volle Kraft.
+- **Wurf aus der Hand** (`src/brille.ts`, reine Rechnung mit `test/brille.test.ts`): schnellste Bewegung der Hand in den letzten 0,15 s, gemessen im Raum der Brille, damit Laufen und Drehen nicht mitzählen. Unter 1,5 m/s ist es kein Schwung, ab 6 m/s volle Kraft. Schwung und Strahl werfen auch bergab (bis −57°); fällt die Hand beim Wurf nur leicht ab (bis 9°), bleibt er waagerecht, ab 26° gilt genau die geführte Richtung.
 - **Bequemlichkeit:** Nichts dreht oder kippt den Blick, auch nicht beim Lenken des Schlittens; im Gleitflug und auf dem Schlitten dunkeln die Ränder ab (abschaltbar), weite Sprünge werden kurz überblendet. Als Eule schwebt man 8 m hinter dem Mitglied.
 - **Tafeln** (`SNOW_HUD.panels`): rechts Sturm, Wärme, Bälle, Fortschritt, Squad und Meldungen; links die Karte, eine Stelle mit dem Strahl wählt Absprungziel, Flugrichtung oder Marke; Beutel, Sätze und Ergebnis als Fenster, die Leiste am Unterarm. Nichts ist kopffest; bei schneller Fahrt fahren die Tafeln mit den Füßen mit.
 - **Last im Quest-3-Nachbau** (`node scripts/welt-vr-messung.mjs schneegestoeber`, dazu die Orte von Achalm und Lichtenstein von Hand): je Auge 25 bis 57 Zeichenaufrufe und 48 000 bis 111 000 Dreiecke (höchster Wert im Gleitflug), HUD höchstens 5 Aufrufe und 24 Dreiecke. Die Sichtweiten mussten nicht kleiner werden.
@@ -781,7 +812,7 @@ Grenzen: nicht auf einer echten Brille gespielt; ob Schwung, Kraft und Gleitflug
 ## Offene Punkte nach S2
 
 - Noch nicht mit mehreren Menschen an echten Geräten gespielt; die Online-Probe lief mit zwei Browsern auf einem Rechner (privat und offen, samt Übergabe).
-- Die Vorhersage der Gäste gilt nur fürs Laufen; Würfe, Fangen und Aufheben warten auf die Leitung. Gemessen mit zwei Browsern auf einem Rechner: Die eigene Figur läuft nach rund 10 bis 50 ms los statt nach 110 bis 260 ms.
+- Die Vorhersage der Gäste gilt nur fürs Laufen, Springen und Ducken; Würfe, Fangen und Aufheben warten auf die Leitung. Gemessen mit zwei Browsern auf einem Rechner: Die eigene Figur läuft nach rund 10 bis 50 ms los statt nach 110 bis 260 ms.
 - Wurf- und Helfen-Bewegung zeigen nur die fünf nächsten Figuren; die schlichten Klötzchen dahinter bleiben steif. Wer geworfen hat, leitet die Oberfläche aus der Nähe zum neuen Ball ab.
 - Glöckchen und Sprungfeder haben keinen eigenen Klang.
 - Allein gibt es nach dem Ausscheiden niemanden zum Mitfliegen; die Karte bietet „Neue Runde“ oder „Zur Aufstellung“.
