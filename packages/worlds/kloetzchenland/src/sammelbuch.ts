@@ -62,7 +62,7 @@ const ICON_OF: Readonly<Partial<Record<ItemKey, string>>> = {
   gluehpilz: 'pilz',
 };
 
-const MADE = new Set<string>(KLOETZCHEN_RECIPES.flatMap((r) => r.makes.map((m) => m.item)));
+const MADE = new Set<string>(KLOETZCHEN_RECIPES.filter((r) => !r.station?.startsWith('werkbank-')).flatMap((r) => r.makes.map((m) => m.item)));
 
 function iconFor(id: ItemKey, fallback: HudIcon): HudIcon {
   const name = ICON_OF[id];

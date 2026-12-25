@@ -3,7 +3,6 @@ import {
   beutelToContainer,
   containerToBeutel,
   createContainer,
-  defOf,
   type Container,
   type HudIntent,
   type IntentRefusal,
@@ -11,7 +10,7 @@ import {
 import { inventoryWritable } from '@brett-und-blatt/hud/store';
 import { BEUTEL_ID, EIGENE_KISTE_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from './hud';
 import type { Beutel } from './kreislauf';
-import type { KisteSlot, KisteSlots } from './kisten';
+import { isKisteItem, type KisteSlot, type KisteSlots } from './kisten';
 
 /*
  * Eigene Kiste (Item-System A2, #2039): ein persönlicher Behälter des Spielers, den nur er öffnet. Er wandert mit dem
@@ -44,7 +43,8 @@ function slotOf(raw: unknown): KisteSlot | null | undefined {
   if (raw === null) return null;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const r = raw as Record<string, unknown>;
-  if (typeof r.item !== 'string' || !defOf(KLOETZCHEN_ITEMS, r.item)) return undefined;
+  // Unbekannte Arten (neuerer Stand) bleiben liegen, statt die ganze Kiste zu verwerfen.
+  if (typeof r.item !== 'string' || !isKisteItem(r.item)) return undefined;
   if (typeof r.count !== 'number' || !Number.isInteger(r.count) || r.count < 1 || r.count > EIGENE_KISTE_STACK_MAX) return undefined;
   return { item: r.item, count: r.count };
 }

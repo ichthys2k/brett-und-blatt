@@ -1,4 +1,4 @@
-import type { WorldMode } from '@brett-und-blatt/online';
+import { parseOefen, parseWerkbaenke, type Oefen, type OfenStand, type Werkbaenke, type WorldMode } from '@brett-und-blatt/online';
 import { parseKisten, withKiste, type KistenInhalt, type KisteSlots } from './kisten';
 import { parseTameState, tiereField, type TameState } from './zaehmen';
 import {
@@ -60,6 +60,12 @@ export interface KloetzchenDocument {
   /** Inhalt der gefüllten Kisten, Schlüssel „x,y,z“ der Blockzelle; fehlt, solange keine Kiste Inhalt hat. */
   kisten?: KistenInhalt;
   /**
+   * Öfen und Werkbankstufen (#1802), Schlüssel „x,y,z“; fehlen ohne Einträge. Keine neue Version: Ältere Dokumente laden
+   * unverändert. Im Raum führt der Server den Stand.
+   */
+  oefen?: Oefen;
+  werkbaenke?: Werkbaenke;
+  /**
    * Gezähmte Tiere (3.G, #1846): Besitzer, Folgen/Bleiben, Name aus der festen Liste, Platz. Fehlt ohne gezähmte Tiere;
    * ein älterer Stand liest das Dokument ohne dieses Feld weiter (keine neue Version nötig).
    */
@@ -71,6 +77,24 @@ export interface KloetzchenDocument {
   gen?: 2 | 3;
   /** Spielmodus (#2230): nur „ueberleben“ steht im Dokument; fehlt = friedlich (alle älteren Welten). Im Raum gilt der Stand des Servers. */
   modus?: 'ueberleben';
+}
+
+/** Felder `oefen` und `werkbaenke` übernehmen (fehlen, wenn leer, damit alte Dokumente zeichengleich bleiben). */
+export function ofenFields(doc: { oefen?: Oefen; werkbaenke?: Werkbaenke }): { oefen?: Oefen; werkbaenke?: Werkbaenke } {
+  return {
+    ...(doc.oefen && Object.keys(doc.oefen).length > 0 ? { oefen: doc.oefen } : {}),
+    ...(doc.werkbaenke && Object.keys(doc.werkbaenke).length > 0 ? { werkbaenke: doc.werkbaenke } : {}),
+  };
+}
+
+export const ofenStandOfDoc = (doc: Pick<KloetzchenDocument, 'oefen' | 'werkbaenke'>): OfenStand => ({ oefen: doc.oefen ?? {}, werkbaenke: doc.werkbaenke ?? {} });
+
+/** Dokument mit diesem Stand der Öfen und Werkbänke (`rev` +1). */
+export function withOfenInDoc(doc: KloetzchenDocument, stand: OfenStand): KloetzchenDocument {
+  const { oefen: _o, werkbaenke: _w, ...rest } = doc;
+  void _o;
+  void _w;
+  return { ...rest, rev: doc.rev + 1, ...ofenFields(stand) };
 }
 
 /** Spielmodus eines Dokuments (fehlt oder unbekannt = friedlich). */
@@ -125,6 +149,7 @@ export function createStarterKloetzchenDoc(seed = DEFAULT_KLOETZCHEN_SEED, allow
 export function cloneKloetzchenDoc(doc: KloetzchenDocument): KloetzchenDocument {
   return {
     ...kistenFields(doc.kisten ? structuredClone(doc.kisten) : undefined),
+    ...ofenFields(structuredClone({ oefen: doc.oefen, werkbaenke: doc.werkbaenke })),
     rev: doc.rev,
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
@@ -152,6 +177,7 @@ export function appendDeltaToDoc(
   filtered.push(copyDelta(delta));
   return {
     ...kistenFields(doc.kisten),
+    ...ofenFields(doc),
     rev: doc.rev + 1,
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
@@ -167,7 +193,7 @@ export function appendDeltaToDoc(
 export function appendDeltasToDoc(doc: KloetzchenDocument, deltas: readonly VoxelDeltaTuple[]): KloetzchenDocument {
   if (deltas.length === 0) return doc;
   if (deltas.length === 1) return appendDeltaToDoc(doc, deltas[0]!);
-  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), ...tiereField(doc.tiere), ...genField(doc), ...modusField(doc), deltas: mergeDeltaLists(doc.deltas, deltas) };
+  return { ...kistenFields(doc.kisten), ...ofenFields(doc), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), ...tiereField(doc.tiere), ...genField(doc), ...modusField(doc), deltas: mergeDeltaLists(doc.deltas, deltas) };
 }
 
 /** Ältere und neuere Änderungen zusammenführen; je Zelle gilt die neuere, die Reihenfolge bleibt „älteste zuerst“. */
@@ -214,9 +240,9 @@ function unfoldChunks(raw: unknown, bounds: VoxelWorldBounds): VoxelDeltaTuple[]
  * zusammengefasst als Chunk-Abbilder (`chunks`, dann `v: 3`). Früher fielen die ältesten hier still weg.
  */
 export function serializeKloetzchenDoc(doc: KloetzchenDocument): string {
-  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...tiereField(doc.tiere), ...genField(doc), ...modusField(doc) };
+  const head = { ...kistenFields(doc.kisten), ...ofenFields(doc), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...tiereField(doc.tiere), ...genField(doc), ...modusField(doc) };
   // Kisten und Tiere gehen vor und sparen nichts an den Blöcken ein: ihr Platz kommt zur Grenze hinzu (nichts geht verloren).
-  const limit = MAX_KLOETZCHEN_CHARS + (head.kisten ? JSON.stringify(head.kisten).length : 0) + (head.tiere ? JSON.stringify(head.tiere).length : 0);
+  const limit = MAX_KLOETZCHEN_CHARS + (head.kisten ? JSON.stringify(head.kisten).length : 0) + (head.tiere ? JSON.stringify(head.tiere).length : 0) + JSON.stringify([head.oefen ?? null, head.werkbaenke ?? null]).length;
   let start = Math.max(0, doc.deltas.length - MAX_KLOETZCHEN_DELTAS);
   while (start < doc.deltas.length && JSON.stringify({ ...head, deltas: doc.deltas.slice(start) }).length > limit) {
     start += Math.max(1, Math.floor((doc.deltas.length - start) * 0.25));
@@ -253,11 +279,14 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
     const deltas = older.length > 0 ? mergeDeltaLists(older, recent) : recent;
     // Version 1 kennt keine Kisten; ein v1-Dokument lädt wie bisher, ein v2-Dokument bringt seine Kisten mit.
     const kisten = parseKisten(parsed.kisten);
+    // Öfen und Werkbankstufen (#1802): fehlen in älteren Dokumenten; Zeitpunkte werden an der Uhr des Geräts begrenzt.
+    const oefen = ofenFields({ oefen: parseOefen(parsed.oefen, Date.now()), werkbaenke: parseWerkbaenke(parsed.werkbaenke) });
     // Gezähmte Tiere (3.G): fehlen in älteren Dokumenten; Ungültiges fällt still heraus, die Blöcke laden trotzdem.
     const tiere = parseTameState(parsed.tiere);
     // Generator-Version (3.F): nur 2 und 3 werden übernommen, alles andere (fehlt, unbekannt) bleibt Version 1.
     return {
       ...kistenFields(kisten),
+      ...oefen,
       rev,
       seed,
       allowGuestsBuild,

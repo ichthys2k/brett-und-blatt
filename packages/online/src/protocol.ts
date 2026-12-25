@@ -3,6 +3,7 @@ import { isRoomInvite, parseRoomCode } from './codes';
 import { MUTSCHELBACH_COUNT } from './mutschelbach';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
+import { OFEN_OP_PATTERN, cleanOfenAction, type OfenClientAction, type OfenGrant, type OfenResult, type OfenView } from './worldOfen';
 import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestItem, type ChestConfig, type ChestGrant, type ChestLogEntry, type ChestResult, type ChestRole, type ChestSlot } from './worldChest';
 import { isWorldMode, type WorldMode, type WorldModeInfo } from './worldMode';
 import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
@@ -387,6 +388,12 @@ export type ClientMessage =
    */
   | { type: 'worldChest'; op: string; action: ChestClientAction }
   /**
+   * Öfen und Werkbankstufen (#1802), nur in Welt-Räumen, gebucht vom Server (`worldOfen.ts`). Erst schicken, nachdem der Server
+   * ein `worldOfen` geschickt hat (ältere Server kennen die Nachricht nicht). Zutaten hat der Client schon aus dem Beutel
+   * genommen; `op` ist die Vorgangs-Kennung (Wiederholung bucht nichts doppelt). `seed` schickt nur die Raumleitung.
+   */
+  | { type: 'worldOfen'; op: string; action: OfenClientAction }
+  /**
    * Tauschfenster unter Freunden (Item-System C, #2041), nur in geschlossenen Welt-Räumen und nur mit Schalter `welten-tausch`.
    * `invite` (an ein Mitglied in der Nähe), `accept`/`decline`, `offer`/`withdraw` (Menge hat der Client vorher aus dem Beutel
    * genommen bzw. bekommt sie als Anteil zurück), `confirm` (Bereit, danach im Prüffenster endgültig), `cancel`, `ack` (Anteil
@@ -651,6 +658,12 @@ export type ServerMessage =
    * gutschreiben und mit `ack` bestätigen (genau einmal je Kennung).
    */
   | { type: 'worldChest'; now: number; view?: ChestView; result?: ChestResult; grants?: ChestGrant[] }
+  /**
+   * Öfen und Werkbankstufen (#1802), nur an Welten-Teilnehmer. `view`: Stand der Welt (Restzeiten in ms); `result`: Antwort nur
+   * an den Absender (bei Ablehnung gehen die Zutaten zurück in den Beutel); `grants`: Gutschriften, mit `ack` bestätigen.
+   * Ältere Clients dürfen die Nachricht übergehen.
+   */
+  | { type: 'worldOfen'; view?: OfenView; result?: OfenResult; grants?: OfenGrant[] }
   /**
    * Tauschfenster (Item-System C, #2041), nur an Welten-Teilnehmer geschlossener Welt-Räume mit Schalter `welten-tausch`.
    * `view`: Stand für den Empfänger (laufender Tausch, Rest des Tageslimits, Verlauf aus festen Bausteinen); `result`: Antwort
@@ -924,6 +937,11 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       } else if (a.act === 'sync') action = { act: 'sync' };
       else if (a.act === 'ack' && typeof a.grant === 'string' && /^g[a-z0-9]{1,8}$/.test(a.grant)) action = { act: 'ack', grant: a.grant };
       return action ? { type: 'worldChest', op: m.op, action } : null;
+    }
+    case 'worldOfen': {
+      if (typeof m.op !== 'string' || !OFEN_OP_PATTERN.test(m.op)) return null;
+      const action = cleanOfenAction(m.action);
+      return action ? { type: 'worldOfen', op: m.op, action } : null;
     }
     case 'worldTrade': {
       if (typeof m.op !== 'string' || !TRADE_OP_PATTERN.test(m.op) || !m.action || typeof m.action !== 'object') return null;

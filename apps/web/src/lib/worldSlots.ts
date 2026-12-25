@@ -134,7 +134,16 @@ export function slotDataFromDocText(raw: string | null): Omit<WorldSlotData, 'wo
   const out: Record<string, number[]> = {};
   for (const [key, cells] of chunks) if (cells.size > 0) out[key] = encodeWorldChunk(cells);
   const kisten = doc.kisten && typeof doc.kisten === 'object' && !Array.isArray(doc.kisten) ? (doc.kisten as WorldSlotData['kisten']) : undefined;
-  return { seed: doc.seed, gen: doc.gen === 2 || doc.gen === 3 ? doc.gen : 1, chunks: out, ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}), ...(doc.modus === 'ueberleben' ? { modus: 'ueberleben' as const } : {}) };
+  return { seed: doc.seed, gen: doc.gen === 2 || doc.gen === 3 ? doc.gen : 1, chunks: out, ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}), ...ofenFields(doc), ...(doc.modus === 'ueberleben' ? { modus: 'ueberleben' as const } : {}) };
+}
+
+/** Öfen und Werkbankstufen (#1802) unverändert mitnehmen; geprüft wird beim Laden und am Server. */
+function ofenFields(from: { oefen?: unknown; werkbaenke?: unknown }): Pick<WorldSlotData, 'oefen' | 'werkbaenke'> {
+  const filled = (v: unknown): boolean => Boolean(v) && typeof v === 'object' && !Array.isArray(v) && Object.keys(v as object).length > 0;
+  return {
+    ...(filled(from.oefen) ? { oefen: from.oefen as WorldSlotData['oefen'] } : {}),
+    ...(filled(from.werkbaenke) ? { werkbaenke: from.werkbaenke as WorldSlotData['werkbaenke'] } : {}),
+  };
 }
 
 /** Text fürs localStorage aus einem geladenen Platz (Dokument v3: alles als Chunk-Abbilder, keine Liste). */
@@ -145,6 +154,7 @@ export function docTextFromSlotData(data: WorldSlotData, allowGuestsBuild = true
     seed: data.seed,
     allowGuestsBuild,
     ...(data.kisten ? { kisten: data.kisten } : {}),
+    ...ofenFields(data),
     ...(data.gen === 2 || data.gen === 3 ? { gen: data.gen } : {}),
     ...(data.modus === 'ueberleben' ? { modus: 'ueberleben' } : {}),
     chunks: data.chunks,

@@ -11,6 +11,7 @@ import {
   type VoxelDeltaTuple,
   type WorldBounds,
   type WorldNetChannelMode,
+  BLOCK_BRENNOFEN,
 } from '@brett-und-blatt/welt3d/light';
 import { GRAB_EVENT_TYPE, grabEventValid, isPhraseId, isSocialType, socialEventValid } from '@brett-und-blatt/online';
 import { isValidHandEvent, type HandNetEvent } from './haendeNetz';
@@ -32,6 +33,7 @@ import {
   genField,
   genOfDoc,
   modusField,
+  ofenFields,
   type KloetzchenDocument,
 } from './storage';
 
@@ -69,12 +71,14 @@ export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
  * 4 = Welten-Ausbau 3.W2: Kerzenblock (56), Schild (57, Zustand = Textbaustein) und die Welthöhe 48 (Chunk-Ebene `cy` 2).
  * 5 = Tiefe Welten (#2230): Generator-Version 3, Welthöhe 64 (Chunk-Ebene `cy` 3). Nur Ereignisse solcher Welten tragen 5
  *     (`blockFormatOf`); alle übrigen bleiben bei 4, damit ältere Stände dort weiter mitspielen.
+ * 6 = Öfen (#1802): Brennofen (58) und Backofen (59). Nur Ereignisse, die einen solchen Block setzen, tragen 6.
  * Ein Ereignis mit größerem `v` stammt von einem neueren Stand; der Empfänger zeigt dann
  * `KLOETZCHEN_NEWER_WORLD_NOTICE` statt still abzuweichen.
  */
-export const KLOETZCHEN_BLOCK_FORMAT = 5;
+export const KLOETZCHEN_BLOCK_FORMAT = 6;
 /** Blockformat, das Ereignisse dieser Welt tragen. */
-export const blockFormatOf = (doc: Pick<KloetzchenDocument, 'gen'>): number => (doc.gen === 3 ? 5 : 4);
+export const blockFormatOf = (doc: Pick<KloetzchenDocument, 'gen'>, deltas: readonly VoxelDeltaTuple[] = []): number =>
+  deltas.some((d) => d[4] >= BLOCK_BRENNOFEN) ? 6 : doc.gen === 3 ? 5 : 4;
 /**
  * Bau-Ereignis eines älteren Standes in einer tiefen Welt: Er kennt das Gelände nicht und würde an falschen Stellen bauen.
  * Im Welt-Raum verwirft das schon der Server, in anderen Räumen jedes Gerät.
@@ -413,5 +417,7 @@ export function mergeKloetzchenSnapshot(
     ...genField(incoming),
     // Den Spielmodus führt im Raum der Server (#2230); das eigene Dokument behält seinen.
     ...modusField(current),
+    // Öfen und Werkbankstufen (#1802) führt ebenfalls der Server (`worldOfen`), nie der Schnappschuss.
+    ...ofenFields(current),
   };
 }

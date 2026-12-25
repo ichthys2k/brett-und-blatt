@@ -9,6 +9,7 @@
  * Löschen geht immer, auch wenn der Schalter aus ist.
  */
 import type { ClassState } from './classroom';
+import { parseOefen, parseWerkbaenke, type Oefen, type Werkbaenke } from './worldOfen';
 import { WORLD_CHUNKS_MAX, decodeWorldChunk, parseWorldChunkKey } from './worldChunks';
 
 /** Welt-Plätze je Pass bzw. Klassenwelten je Klasse. */
@@ -47,6 +48,9 @@ export interface WorldSlotData {
   /** Chunk-Abbilder, Schlüssel „cx,cy,cz“. */
   chunks: Record<string, number[]>;
   kisten?: Record<string, WorldKiste>;
+  /** Öfen und Werkbankstufen (#1802); fehlt ohne Einträge. */
+  oefen?: Oefen;
+  werkbaenke?: Werkbaenke;
   /** Spielmodus (#2230); fehlt = friedlich. */
   modus?: 'ueberleben';
 }
@@ -106,11 +110,18 @@ export function parseWorldSlotData(body: Record<string, unknown>): WorldSlotData
   }
   const kisten = parseWorldKisten(body.kisten);
   if (kisten === null) return { error: 'Der Inhalt der Kisten stimmt nicht.' };
-  return { world: body.world, seed: body.seed, gen, chunks, ...(Object.keys(kisten).length > 0 ? { kisten } : {}), ...slotMode(body) };
+  return { world: body.world, seed: body.seed, gen, chunks, ...(Object.keys(kisten).length > 0 ? { kisten } : {}), ...slotOefen(body), ...slotMode(body) };
 }
 
 /** Spielmodus übernehmen (#2230); alles außer „ueberleben“ heißt friedlich und bleibt weg. */
 const slotMode = (from: { modus?: unknown }): { modus?: 'ueberleben' } => (from.modus === 'ueberleben' ? { modus: 'ueberleben' } : {});
+
+/** Öfen und Werkbankstufen übernehmen (bereinigt, leer bleibt weg). */
+function slotOefen(from: { oefen?: unknown; werkbaenke?: unknown }): { oefen?: Oefen; werkbaenke?: Werkbaenke } {
+  const oefen = parseOefen(from.oefen);
+  const werkbaenke = parseWerkbaenke(from.werkbaenke);
+  return { ...(Object.keys(oefen).length > 0 ? { oefen } : {}), ...(Object.keys(werkbaenke).length > 0 ? { werkbaenke } : {}) };
+}
 
 /** Kisteninhalt prüfen (Form wie in Klötzchenland); `null` bei falscher Form, leere Kisten fallen weg. */
 function parseWorldKisten(raw: unknown): Record<string, WorldKiste> | null {
@@ -150,12 +161,12 @@ export async function listWorldSlots(storage: WorldSlotStorage, max: number): Pr
 
 /** Ein Platz ganz oder `null`. */
 export async function loadWorldSlot(storage: WorldSlotStorage, slot: number): Promise<(WorldSlotData & { at: number }) | null> {
-  const meta = await storage.get<WorldSlotMeta & Pick<WorldSlotData, 'kisten' | 'modus'>>(worldSlotMetaKey(slot));
+  const meta = await storage.get<WorldSlotMeta & Pick<WorldSlotData, 'kisten' | 'modus' | 'oefen' | 'werkbaenke'>>(worldSlotMetaKey(slot));
   if (!meta) return null;
   const prefix = worldSlotChunkPrefix(slot);
   const chunks: Record<string, number[]> = {};
   for (const [key, runs] of await storage.list(prefix)) chunks[key.slice(prefix.length)] = runs as number[];
-  return { world: meta.world, seed: meta.seed, gen: meta.gen, chunks, ...(meta.kisten ? { kisten: meta.kisten } : {}), ...slotMode(meta), at: meta.at };
+  return { world: meta.world, seed: meta.seed, gen: meta.gen, chunks, ...(meta.kisten ? { kisten: meta.kisten } : {}), ...slotOefen(meta), ...slotMode(meta), at: meta.at };
 }
 
 /** Löscht einen Platz (Kopf und alle Chunks). */
@@ -175,7 +186,7 @@ export async function saveWorldSlot(storage: WorldSlotStorage, slot: number, dat
   for (let i = 0; i < entries.length; i += 128) await storage.put(Object.fromEntries(entries.slice(i, i + 128)));
   const meta: WorldSlotMeta = { slot, world: data.world, seed: data.seed, gen: data.gen, at: now, chunks: entries.length };
   // Der Kopf kommt zuletzt: Bricht das Sichern ab, gibt es keinen halben Platz in der Liste.
-  await storage.put({ [worldSlotMetaKey(slot)]: { ...meta, ...(data.kisten ? { kisten: data.kisten } : {}), ...slotMode(data) } });
+  await storage.put({ [worldSlotMetaKey(slot)]: { ...meta, ...(data.kisten ? { kisten: data.kisten } : {}), ...slotOefen(data), ...slotMode(data) } });
   return meta;
 }
 
