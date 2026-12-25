@@ -21,6 +21,7 @@ export * from './boot';
 export * from './stempel';
 export * from './gasthof';
 export * from './geschichtsort';
+export * from './glocke';
 export * from './markt';
 export * from './muehle';
 export * from './sozial';

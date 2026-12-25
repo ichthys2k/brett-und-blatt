@@ -164,6 +164,8 @@ import { MUEHLE_ANKUNFT, MUEHLE_NAMEN, muehle as baueMuehle, muehleStationAn, ty
 import { MuehleZeichnung } from './Muehle';
 import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktStationAn, type Markt, type MarktStation } from '../markt';
 import { MarktZeichnung } from './Markt';
+import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt, type GlockeStation, type GlockenOrt } from '../glocke';
+import { GlockeZeichnung } from './Glocke';
 import type { Stelle } from '../geschichtsort';
 import { Gelaende } from './Gelaende';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
@@ -243,9 +245,16 @@ export interface MuehleGeschichte extends OrtGeschichte<MuehleStation> {
 
 export type MarktGeschichte = OrtGeschichte<MarktStation>;
 
+export interface GlockeGeschichte extends OrtGeschichte<GlockeStation> {
+  /** Die Geschichte führt zu Bibers Werkschuppen. */
+  schuppen: boolean;
+  /** Nach dem Finale: Die Glocke steht ohne Tuch da. */
+  gefunden: boolean;
+}
+
 /** Ein Ort mit Geschichte, so wie die Bühne ihn braucht: Stellen, Tafel, Karte und Schnellreise. */
 interface GeschichtsOrt {
-  id: 'muehle' | 'markttag';
+  id: 'muehle' | 'markttag' | 'glocke';
   label: string;
   hint: string;
   ankunft: readonly [number, number, number];
@@ -266,6 +275,8 @@ export interface MutschelbachWorldViewProps {
   muehle?: MuehleGeschichte;
   /** Der Markttag (#2452). */
   markt?: MarktGeschichte;
+  /** Die verschwundene Glocke (#2452). */
+  glocke?: GlockeGeschichte;
   /** Ort für die Ambiente-Musik (`stadt`, Kennung der Landschaft) oder `null`. */
   onPlaceMusic?: (ort: string | null) => void;
   roomState?: RoomStateLike | null;
@@ -433,6 +444,7 @@ interface SceneProps {
   muehle: { bau: Muehle | null; story: MuehleGeschichte | undefined };
   /** Der Markttag (#2452). */
   markt: { bau: Markt | null; story: MarktGeschichte | undefined };
+  glocke: { bau: GlockenOrt | null; story: GlockeGeschichte | undefined };
   /** Alle Geschichtsorte dieser Welt und die Stelle in Reichweite. */
   geschichten: { orte: readonly GeschichtsOrt[]; onStelle: (stelle: OrtStelle | null) => void };
   feld: { parzellen: readonly Parzelle[]; eigene: Parzelle | null; beete: FeldflurBindung['beete']; nachbarn: readonly Nachbarfeld[]; onNah: (nah: FeldNah) => void; onNachbar: (id: string | null) => void };
@@ -559,7 +571,7 @@ const SCHRITT_STRECKE = 1.7;
 /** So viel Platz braucht unten die Leiste der Controller-Hinweise, damit sie keine Knöpfe der Tafel verdeckt. */
 const HINWEISLEISTE = 68;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, geschichten: { orte, onStelle } }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, geschichten: { orte, onStelle } }: SceneProps) {
   const stelleRef = useRef('');
   const turmNah = useRef(false);
   const golfLage = useMemo(() => parkLage(welt.relief.y), [welt]);
@@ -1527,6 +1539,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           </>
         )}
         {marktBau && marktStory && <MarktZeichnung markt={marktBau} ziele={marktStory.ziele} vr={vr.presenting} />}
+        {glockenBau && glockeStory && <GlockeZeichnung ort={glockenBau} ziele={glockeStory.ziele} schuppen={glockeStory.schuppen} gefunden={glockeStory.gefunden} vr={vr.presenting} />}
         {tore.tore.map((t) => (
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
         ))}
@@ -1723,7 +1736,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, onPlaceMusic, turmOnline }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, onPlaceMusic, turmOnline }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -1746,6 +1759,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     // Aus dem Quest-Buch: vor der Mühle ankommen, mit Blick nach Osten auf sie.
     const vorMuehle = arrival === MUEHLE_ANKUNFT ? baueMuehle(holeSpielWelt())?.ankunft : null;
     if (vorMuehle) return { x: vorMuehle[0], z: vorMuehle[1], yaw: -Math.PI / 2 };
+    if (arrival === GLOCKE_ANKUNFT) return { x: GLOCKE_START[0], z: GLOCKE_START[1], yaw: GLOCKE_START[2] };
     if (arrival === MARKT_ANKUNFT) return { x: MARKT_START[0], z: MARKT_START[1], yaw: MARKT_START[2] };
     // Aus einem Link („Hin da“ unter „Was ist neu?“): Turmplatz oder ein Ziel der Schnellreise.
     const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
@@ -1882,6 +1896,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const runde = useMemo(() => bootsRunde(welt, auenOrte(welt).orte.some((o) => o.id === 'entensteg')), [welt]);
   const muehlenBau = useMemo(() => baueMuehle(welt), [welt]);
   const marktBau = useMemo(() => baueMarktOrt(welt), [welt]);
+  const glockenBau = useMemo(() => glockenOrt(welt), [welt]);
   const orte = useMemo<readonly GeschichtsOrt[]>(
     () => [
       ...(story && muehlenBau
@@ -1912,8 +1927,22 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             },
           ]
         : []),
+      ...(glockeStory && glockenBau
+        ? [
+            {
+              id: 'glocke' as const,
+              label: 'Die verschwundene Glocke',
+              hint: 'Zu Küsterin Eule ins Kirchviertel',
+              ankunft: GLOCKE_START,
+              stationen: glockenBau.stationen,
+              namen: GLOCKE_NAMEN,
+              story: glockeStory,
+              stationAn: (x: number, z: number) => glockeStationAn(glockenBau, x, z, glockeStory.schuppen),
+            },
+          ]
+        : []),
     ],
-    [muehlenBau, story, marktBau, marktStory],
+    [muehlenBau, story, marktBau, marktStory, glockenBau, glockeStory],
   );
   // --- Gasthof, Boot und Stempelrundgang (#2426): gemerkt werden nur die Stempel, nur auf diesem Gerät. ---
   const gesammelt = useCollected(STEMPEL_WELT, STEMPEL_ABSCHNITT);
@@ -3002,6 +3031,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           feld={{ parzellen, eigene: eigeneParzelle, beete: feld?.beete ?? [], nachbarn, onNah: setFeldAn, onNachbar: setBeiNachbar }}
           muehle={{ bau: muehlenBau, story }}
           markt={{ bau: marktBau, story: marktStory }}
+          glocke={{ bau: glockenBau, story: glockeStory }}
           geschichten={{ orte, onStelle: setOrtStelle }}
           mitmachen={{ gasthof: gastAus, stellen, gesammelt, runde, fahrtRef, faehrt, fest, onStempel: setStempel, onGast: setGast, onAmBoot: setBeimBoot, onFahrtEnde: fahrtEnde }}
           onNeben={setNebenId}
