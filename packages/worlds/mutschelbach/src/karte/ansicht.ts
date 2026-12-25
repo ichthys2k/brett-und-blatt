@@ -51,6 +51,8 @@ export interface KartenLage {
   andere: readonly (readonly [number, number])[];
   party: readonly (readonly [number, number])[];
   marke: Marke | null;
+  /** Ziele von Geschichten (etwa die Mühle); auf der Minikarte bleiben ferne am Rand stehen. */
+  ziele?: readonly (readonly [number, number])[];
 }
 
 function flagge(ctx: CanvasRenderingContext2D, x: number, y: number): void {
@@ -105,6 +107,10 @@ export function maleKarte(ctx: CanvasRenderingContext2D, kacheln: KartenKacheln,
   for (const [x, z] of lage.party) {
     const p = punkt(x, z);
     drawMapMarker(ctx, 'friend', p.px, p.py, 1.2);
+  }
+  for (const [x, z] of lage.ziele ?? []) {
+    const p = punkt(x, z);
+    drawMapMarker(ctx, 'target', p.px, p.py, 1.2);
   }
   if (lage.marke) {
     const p = punkt(lage.marke.x, lage.marke.z);
