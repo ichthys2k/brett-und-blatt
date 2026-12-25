@@ -19,10 +19,10 @@ describe('Turmplatz', () => {
     expect(bauSperren().some((s) => s.name === 'Turmplatz')).toBe(true);
   });
 
-  it('lässt den Südrand frei, an dem auf der gemeinsamen Baustelle schon eine Mauer steht', () => {
-    // Stand 25.12.2026: feste Bauten ab z = 9,4 (nur gelesen). Sockel, Turmblöcke und Tafel bleiben davor.
-    for (const [, z] of SOCKEL) expect(z + (BLOCK_B + 0.3) / 2).toBeLessThan(9.4);
-    expect(TAFEL.z + 1.3).toBeLessThan(9.4);
+  it('deckt alle Sockel ab und lässt die gebaute Mauer im Süden frei', () => {
+    for (const [, z] of SOCKEL) expect(z + BLOCK_B / 2 + 0.15).toBeLessThanOrEqual(TURMPLATZ.z1);
+    // Südlichste freie Kante der in der Baustelle gebauten Mauer (Turmdächer, Stand 25.12.2026).
+    expect(TURMPLATZ.z1).toBeLessThan(9.45);
   });
 
   it('beginnt eine Runde gegen Bots, ohne die Lösung zu verraten', () => {

@@ -92,7 +92,9 @@ describe('Prüfumfang der CI', () => {
   it('Weltpaket welt3d: welt3d-, Welten- und web-Tests, kein Spiele-Rauchtest und kein SNES', () => {
     const u = umfang('packages/welt3d/src/light/loop.ts');
     expect(u.tests).toEqual(expect.arrayContaining(['apps/web/test', 'packages/welt3d/test', 'packages/worlds/gipfelhuepfer/test']));
-    expect(u.tests.some((t) => t.startsWith('packages/games/'))).toBe(false);
+    // Nur Spiele, deren Tests Teile der Web-App importieren.
+    expect(u.tests.filter((t) => t.startsWith('packages/games/')).length).toBeLessThan(5);
+    expect(u.tests).not.toContain('packages/games/chess/test');
     expect(u.browser).toBe(false);
     expect(u.snes).toBe(false);
   });
@@ -101,9 +103,26 @@ describe('Prüfumfang der CI', () => {
     const u = umfang('packages/hud/src/light/containers.ts');
     expect(u.voll).toBe(false);
     expect(u.tests).toEqual(expect.arrayContaining(['packages/hud/test', 'packages/worlds/kloetzchenland/test', 'apps/web/test']));
-    expect(u.tests.some((t) => t.startsWith('packages/games/'))).toBe(false);
+    // Nur Spiele, deren Tests Teile der Web-App importieren.
+    expect(u.tests.filter((t) => t.startsWith('packages/games/')).length).toBeLessThan(5);
+    expect(u.tests).not.toContain('packages/games/chess/test');
     expect(u.browser).toBe(false);
     expect(u.snes).toBe(false);
+  });
+
+  it('VR-App: ihre eigenen Tests', () => {
+    expect(umfang('apps/xr/src/catalog.ts').tests).toContain('apps/xr/test');
+  });
+
+  it('Importe über Paketgrenzen zählen, auch ohne Eintrag in package.json', () => {
+    // apps/web/test importiert Regeln aus Spielen.
+    expect(umfang('packages/games/skat/src/premoves.ts').tests).toContain('apps/web/test');
+    // apps/plasma/src importiert Quelltext der Erweiterung.
+    expect(umfang('apps/erweiterung/src/webCrypto.ts').tests).toContain('apps/plasma/test');
+    // Nur die Tests von packages/ui importieren packages/online: Sie laufen mit, ziehen aber nicht alle Spiele nach.
+    const online = umfang('packages/online/src/features.ts');
+    expect(online.tests).toContain('packages/ui/test');
+    expect(online.spiele.length).toBeLessThan(12);
   });
 
   it('Lockfile, Skripte, Workflow und Unbekanntes: alles', () => {
