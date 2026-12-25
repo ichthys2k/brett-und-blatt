@@ -106,6 +106,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEve
 import { foundTreasures } from '../../lib/stammtischAlbum';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
+import { watchReturn } from '../../lib/syncOnReturn';
 import { strokesOf, withStrokes } from '../../lib/brezelbachStampBook';
 import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
@@ -308,6 +309,9 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       passSyncSoon();
     };
   }, [device]);
+
+  // Vor dem Einkaufen den Stand der anderen Geräte holen, beim Öffnen und bei jeder Rückkehr zur Seite.
+  useEffect(() => watchReturn(() => passSyncSoon(500)), []);
 
   // Bewohner (#836): Wer neu eingezogen ist, kommt ins Album (Kapitel „brezelbach“) und wird einmal gemeldet.
   const arrived = arrivedResidents(state);
@@ -1163,6 +1167,11 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               <p className="bzb-stock-value" aria-label={say(`${formatPretzels(stock)} Mutscheln`)}>
                 <LiveStockText state={state} device={device} /> <span aria-hidden="true">✴</span>
               </p>
+              {stock < 0 && (
+                <p className="bzb-stock-debt">
+                  {say(`Nach dem Abgleich deiner Geräte ist der Vorrat im Minus, weil derselbe Vorrat zweimal ausgegeben wurde. Alle Gebäude bleiben dir${rate > 0 ? `, die Öfen backen das Minus in etwa ${formatDuration(-stock / rate)} ab` : ''}.`)}
+                </p>
+              )}
               <p className="bzb-stock-oven">
                 <span aria-hidden="true">🔥</span> {ovenText}
               </p>
