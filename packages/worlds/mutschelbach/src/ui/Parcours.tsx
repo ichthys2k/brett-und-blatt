@@ -129,6 +129,8 @@ export interface Schild {
   pos: readonly [number, number, number];
   /** Drehung um die Hochachse: wohin die Schrift schaut. */
   dreh: number;
+  /** Dunkles Holzbrett mit heller Schrift statt des hellen Schilds. */
+  holz?: boolean;
 }
 
 const WEST = -Math.PI / 2;
@@ -164,13 +166,13 @@ export function schilderBauen(schilder: readonly Schild[] = SCHILDER): { geo: Bu
   const uv: number[] = [];
   schilder.forEach((s, i) => {
     if (ctx) {
-      ctx.fillStyle = '#fdf6e3';
+      ctx.fillStyle = s.holz ? '#7b4a28' : '#fdf6e3';
       ctx.fillRect(0, i * SCHILD_H, SCHILD_B, SCHILD_H);
-      ctx.strokeStyle = '#6e4726';
+      ctx.strokeStyle = s.holz ? '#e0b45c' : '#6e4726';
       ctx.lineWidth = 6;
       ctx.strokeRect(3, i * SCHILD_H + 3, SCHILD_B - 6, SCHILD_H - 6);
-      ctx.fillStyle = '#3b2a18';
-      ctx.font = 'bold 36px sans-serif';
+      ctx.fillStyle = s.holz ? '#fff1cf' : '#3b2a18';
+      ctx.font = s.holz ? 'bold 38px Georgia, serif' : 'bold 36px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(s.text, SCHILD_B / 2, i * SCHILD_H + SCHILD_H / 2, SCHILD_B - 24);
