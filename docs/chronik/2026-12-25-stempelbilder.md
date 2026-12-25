@@ -1,0 +1,1 @@
+**25.12.2026 – Stempelbilder und Gegenstandsbilder in VR (Refs #1802).** Je Land ein gezeichnetes Stempelbild im Stempelbuch (`packages/worlds/mutschelbach/src/stempelBilder.ts`); Handfächer und Beutel-Tafel in VR zeigen die 3D-Bilder der Gegenstände statt Farbfelder (`packages/hud/src/xr/images.ts`, `panels.tsx`, `HandBar.tsx`).

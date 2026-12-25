@@ -6,6 +6,8 @@ import {
   FLOOR,
   gameModule,
   itemStage,
+  LAKE_CREST,
+  LAKE_PUMP_TICKS,
   learningReport,
   mathQuestion,
   MAX_PAUSES,
@@ -198,4 +200,47 @@ describe('Vertrag für Spielmodule', () => {
   for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16, maxMoves: 6_000, extraOptionSets: [sampleLearnOptions('choice', 12)] })) {
     test(check.name, check.run, 120_000);
   }
+});
+
+describe('Stausee', () => {
+  const tick = (s: TowerState, n = 1) => {
+    for (let i = 0; i < n && !s.over; i++) s = move(s, 'system', { type: 'tick' }).state;
+    return s;
+  };
+
+  it('beginnt trocken: Erst wird gepumpt, dann steigt das Wasser', () => {
+    let s = start({ mode: 'lake' }, 2);
+    s = tick(s, LAKE_PUMP_TICKS);
+    expect(s.lake!.water).toBeLessThan(0);
+    expect(tick(s).lake!.water).toBeGreaterThan(s.lake!.water);
+  });
+
+  it('wen das Wasser erreicht, der ist raus und darf nicht mehr antworten; ohne Gerettete verlieren alle', () => {
+    let s = start({ mode: 'lake' }, 2);
+    s = answer(s, 1, 3, true).state;
+    for (let i = 0; i < 500 && s.climbers[0]!.out === undefined; i++) s = tick(s);
+    expect(s.climbers[1]!.out).toBeUndefined();
+    expect(gameModule.legalMoves(s, 0).some((m) => m.type === 'pick')).toBe(false);
+    s = tick(s, 500);
+    expect(s.over).toBe('lake');
+    expect(gameModule.result(s)).toMatchObject({ kind: 'loss' });
+  });
+
+  it('wer die Dammkrone erreicht, ist gerettet und gewinnt; falsche Antworten kosten keine Höhe', () => {
+    let s = start({ mode: 'lake' }, 1);
+    s = answer(s, 0, 2, true).state;
+    s = answer(s, 0, 2, false).state;
+    expect(s.climbers[0]!.height).toBe(1);
+    for (let i = 0; i < 40 && !s.over; i++) {
+      s = tick(s, s.climbers[0]!.blockedUntil > s.ticks ? s.climbers[0]!.blockedUntil - s.ticks : 0);
+      s = answer(s, 0, 3, true).state;
+    }
+    expect(s.climbers[0]!.height).toBe(LAKE_CREST);
+    expect(gameModule.result(s)).toMatchObject({ kind: 'win', winners: [0] });
+  });
+
+  it('nennt 32 Plätze', () => {
+    expect(gameModule.info.players.max).toBe(32);
+    expect(start({ mode: 'lake' }, 32).climbers).toHaveLength(32);
+  });
 });

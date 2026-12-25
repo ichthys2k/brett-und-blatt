@@ -35,8 +35,9 @@ const STATE_TEXT: Record<Figure['state'], string> = { ship: 'an Bord', gliding: 
 const clock = (s: number): string => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
 /** Reihenfolge der Tastenhilfe am Boden. */
-const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.jump, HUD_ACTIONS.sprint, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
+const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.jump, HUD_ACTIONS.sprint, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.drop, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
 /** Controller-Taste je Hinweisknopf; alles Übrige liegt auf der Kontexttaste LT. */
+const PROMPT_KEY: Readonly<Record<string, string>> = { Absprung: 'Leertaste', Karte: 'M', Fertig: 'T' };
 const PROMPT_PAD: Readonly<Record<string, string>> = { Absprung: 'A', Karte: 'Select', Fertig: 'Kreuz hoch' };
 /** Dasselbe mit der Brille. */
 const PROMPT_VR: Readonly<Record<string, string>> = { Absprung: 'A', Fertig: 'X' };
@@ -166,7 +167,12 @@ export function Play(p: PlayProps) {
 
   const act = useCallback(
     (action: ActionId) => {
-      if (action === HUD_ACTIONS.use) controller.use();
+      // Am Rechner wendet „Benutzen“ den gewählten Platz an, wenn vor einem nichts zu tun ist.
+      if (action === HUD_ACTIONS.use) {
+        const me = store.view?.own.find((f) => f.id === store.me);
+        if ((device === 'keyboard' || device === 'mouse') && me?.state === 'up' && !controller.contextAt(me) && me.bar[controller.cursor]) controller.applySlot();
+        else controller.use();
+      } else if (action === HUD_ACTIONS.drop) controller.dropSlot();
       else if (action === HUD_ACTIONS.catch) controller.catchBall();
       else if (action === HUD_ACTIONS.pack) controller.togglePack();
       else if (action === HUD_ACTIONS.ping) controller.ping();
@@ -175,11 +181,28 @@ export function Play(p: PlayProps) {
       else if (action === HUD_ACTIONS.bag) setBagOpen((o) => !o);
       else if (action === HUD_ACTIONS.map) setMapOpen((o) => !o);
     },
-    [controller],
+    [controller, store, device],
   );
-  const slot = useCallback((i: number) => (i < T.BAR_SLOTS ? controller.useSlot(i) : i === T.BAR_SLOTS ? controller.togglePack() : controller.ping()), [controller]);
+  // Am Finger wirkt ein Tipp sofort; mit Tasten und Maus wird erst genommen, dann angewendet (wie bei Minecraft).
+  const slot = useCallback((i: number) => (i < T.BAR_SLOTS ? (device === 'touch' ? controller.useSlot(i) : device === 'gamepad' ? controller.applySlot(i) : controller.pickSlot(i)) : i === T.BAR_SLOTS ? controller.togglePack() : controller.ping()), [controller, device]);
   useHudKeys({ spec: SNOW_HUD, mode, onAction: act, onSlot: slot, enabled: !p.overlayOpen && !showResult });
   useHudPad({ spec: SNOW_HUD, mode, onAction: act, enabled: !windowOpen && !showResult && !worn });
+
+  // Im offenen Beutel: wählen, ablegen und mit E wieder zu (die Welt-Tasten ruhen, solange ein Fenster offen ist).
+  useEffect(() => {
+    if (!bagOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const digit = /^Digit([1-6])$/.exec(e.code);
+      if (e.code === 'KeyE') setBagOpen(false);
+      else if (digit) controller.cursor = Number(digit[1]) - 1;
+      else if (e.code === 'KeyC') controller.dropSlot();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [bagOpen, controller]);
 
   const vm = useVollbildMaus(p.shell, { fangErlaubt: true });
   const fullscreen = immersionMenuItems(vm, 'Blick mit der Maus');
@@ -203,13 +226,13 @@ export function Play(p: PlayProps) {
     : here?.kind === 'thaw' ? { text: 'Mitglied helfen', label: 'Auftauen', run: () => controller.use() }
     : here?.kind === 'redeem' ? { text: 'Mütze ans Feuer', label: 'Einlösen', run: () => controller.use() }
     : here?.kind === 'sled' ? { text: here.sled.riders.length ? 'Platz zum Mitfahren' : SLEDS[here.sled.kind].name, label: 'Aufsteigen', run: () => controller.use() }
-    : here?.kind === 'item' ? { text: here.item.type === 'cap' ? 'Squad-Mütze' : `${ITEMS[here.item.type].name} (${RARITY_NAMES[here.item.rarity]})`, label: 'Aufheben', run: () => controller.use() }
+    : here?.kind === 'item' && here.item.type !== 'cap' ? { text: `${ITEMS[here.item.type].name} (${RARITY_NAMES[here.item.rarity]}) statt ${ITEMS[me.bar[here.slot]!.type].name}`, label: 'Tauschen', run: () => controller.use() }
     : null;
   const promptRun = useRef(prompt?.run);
   promptRun.current = prompt?.run;
   useEffect(() => {
-    pin('lage', prompt ? { text: prompt.text, actions: !prompt.label ? [] : [{ label: worn ? `${prompt.label} (${PROMPT_VR[prompt.label] ?? 'Abzug links'})` : pad ? `${prompt.label} (${PROMPT_PAD[prompt.label] ?? 'LT'})` : prompt.label, onPress: () => promptRun.current?.(), data: { 'sng-prompt': prompt.label } }] } : null);
-  }, [prompt?.text, prompt?.label, pad, worn, pin]);
+    pin('lage', prompt ? { text: prompt.text, actions: !prompt.label ? [] : [{ label: worn ? `${prompt.label} (${PROMPT_VR[prompt.label] ?? 'Abzug links'})` : pad ? `${prompt.label} (${PROMPT_PAD[prompt.label] ?? 'LT'})` : device === 'keyboard' || device === 'mouse' ? `${prompt.label} (${PROMPT_KEY[prompt.label] ?? 'R'})` : prompt.label, onPress: () => promptRun.current?.(), data: { 'sng-prompt': prompt.label } }] } : null);
+  }, [prompt?.text, prompt?.label, pad, worn, device, pin]);
 
   const bar = useMemo(() => {
     const c = createContainer(SNOW_HUD.containers[0]!, { kind: 'player', id: 'p0' });
@@ -220,8 +243,8 @@ export function Play(p: PlayProps) {
     return resolveHotbar(SNOW_HUD.hotbars[0]!, { leiste: c }, SNOW_HUD.items, SNOW_HUD.actions).map((s) => (s.kind === 'real' && !s.item ? { ...s, count: null } : s));
   }, [me?.bar]);
   const selected = me ? (me.shield >= 0 ? me.shield : me.gear >= 0 ? me.gear : me.ammo >= 0 ? me.ammo : -1) : -1;
-  // Am Controller zeigt der Rahmen den Zeiger; was in der Hand ist, steht dann im Namen.
-  const slots = pad ? bar.map((s, i) => (i === selected && s.kind === 'real' ? { ...s, label: `${s.label}, in der Hand` } : s)) : bar;
+  // Der Rahmen zeigt den gewählten Platz; was in der Hand ist, steht im Namen.
+  const slots = bar.map((s, i) => (i === selected && s.kind === 'real' ? { ...s, label: `${s.label}, in der Hand` } : s));
   const action = (id: string): ActionDef | undefined => SNOW_HUD.actions.find((a) => a.id === id);
   // Eingeschneit oder als Eule bleibt nur der Hilfsknopf (Hilfe zeigen bzw. wechseln).
   const thumbs = (me && ((me.state !== 'up' && !flying) || driving) ? [HUD_ACTIONS.use] : (SNOW_HUD.modes.find((m) => m.id === mode)?.touchActions ?? [])).map(action).filter((a): a is ActionDef => Boolean(a));
@@ -360,7 +383,7 @@ export function Play(p: PlayProps) {
               <MapCanvas map={p.map} store={store} controller={controller} size={200} label="Karte der Umgebung" />
             </button>
           ),
-          hotbar: <Hotbar slots={slots} selected={pad ? controller.cursor : selected} onSelect={slot} label="Leiste" items={SNOW_HUD.items} categories={SNOW_HUD.categories} />,
+          hotbar: <Hotbar slots={slots} selected={controller.cursor} onSelect={slot} label="Leiste" items={SNOW_HUD.items} categories={SNOW_HUD.categories} />,
           crosshair: (me?.state === 'up' || me?.state === 'snowed') && <Cross store={store} dot={me.state === 'up' && !driving} />,
           bagButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.bag)} onPress={() => setBagOpen(true)}>Beutel</HudActionButton>,
           modeButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.pack)} pressed={controller.packing} onPress={() => controller.togglePack()}>Formen</HudActionButton>,
@@ -380,12 +403,18 @@ export function Play(p: PlayProps) {
             <ul className="sng-bag">
               {me.bar.map((s, i) => (
                 <li key={i}>
-                  <button type="button" className="bub-game-button" disabled={!s} onClick={() => { controller.useSlot(i); setBagOpen(false); }}>
+                  <button type="button" className="bub-game-button" disabled={!s} aria-pressed={controller.cursor === i} onClick={() => { controller.cursor = i; controller.applySlot(i); setBagOpen(false); }}>
                     <b>{i + 1}</b> {s ? `${ITEMS[s.type].name} (${RARITY_NAMES[s.rarity]}) × ${s.count}` : 'leer'}
                   </button>
+                  {s && (
+                    <button type="button" className="bub-game-button" data-sng-drop={i} onClick={() => controller.dropSlot(i)}>
+                      Ablegen<span className="bub-sr-only"> {ITEMS[s.type].name}</span>
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
+            {(device === 'keyboard' || device === 'mouse') && <p className="sng-hint">1 bis 6 wählt, C legt ab, E schließt.</p>}
           </KnsDialog>
         )}
         {wheelOpen && !showResult && !worn && (

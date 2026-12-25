@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BAG_MAX, DT, FLIGHT_SECONDS, GRAUKARTE_1KM, LOBBY_SECONDS, SIGHT_RANGE, STORM_STEPS, THAW_SECONDS, TICK_HZ,
+  BAG_MAX, STACK_MAX, DT, FLIGHT_SECONDS, GRAUKARTE_1KM, LOBBY_SECONDS, SIGHT_RANGE, STORM_STEPS, THAW_SECONDS, TICK_HZ,
   createBots, botInputs, createRound, glideRange, hitFigure, playBotRound, roundResult, stepRound, viewFor,
   type Figure, type FigureInput, type Inputs, type MapSpec, type RoundState, type SquadSize,
 } from '../src';
@@ -218,7 +218,7 @@ describe('Rückkehr am Lagerfeuer', () => {
   it('Mütze aufheben, am Feuer einlösen, mit 2 Wärme zurückgleiten', () => {
     const { s, me, pal } = lose(2);
     put(pal, me.x, me.z);
-    run(s, DT, { [pal.id]: { pickup: true } });
+    run(s, DT, { [pal.id]: {} });
     expect(pal.caps).toEqual([me.id]);
     put(pal, 0, 58);
     run(s, 3.1, { [pal.id]: { thaw: true } });
@@ -286,12 +286,32 @@ describe('Schneebälle, Fangen, Ausrüstung', () => {
   it('Kleidung fängt je nach Stufe 1 bis 3 Treffer ab', () => {
     const { s, me } = duel();
     s.items = [{ id: 900, type: 'jacket', rarity: 4, count: 1, x: 0, z: 0 }];
-    run(s, DT, { [me.id]: { pickup: true } });
+    run(s, DT, { [me.id]: {} });
     expect(me.clothing).toBe(3);
     for (let i = 0; i < 3; i += 1) hitFigure(s, me);
     expect(me.warmth).toBe(3);
     hitFigure(s, me);
     expect(me.warmth).toBe(2);
+  });
+
+  it('von selbst aufheben: ein voller Stapel nimmt nur, was passt', () => {
+    const { s, me } = duel();
+    me.bar[0] = { type: 'soup', rarity: 1, count: STACK_MAX - 1 };
+    s.items = [{ id: 900, type: 'soup', rarity: 1, count: 3, x: 0.5, z: 0 }];
+    run(s, DT, {});
+    expect([me.bar[0]!.count, s.items[0]!.count]).toEqual([STACK_MAX, 2]);
+  });
+
+  it('voller Beutel: nichts geht von selbst, Tauschen legt den einfachsten Gegenstand ab', () => {
+    const { s, me } = duel();
+    me.bar = (['sling', 'soup', 'cocoa', 'bell', 'spring', 'glider'] as const).map((type, i) => ({ type, rarity: i === 2 ? 1 : 3, count: 1 }));
+    me.gear = 0;
+    s.items = [{ id: 900, type: 'umbrella', rarity: 2, count: 3, x: 0.5, z: 0 }];
+    run(s, DT, {});
+    expect(s.items.map((i) => i.id)).toEqual([900]);
+    run(s, DT, { [me.id]: { swap: true } });
+    expect(me.bar[2]).toMatchObject({ type: 'umbrella' });
+    expect(s.items.map((i) => i.type)).toEqual(['cocoa']);
   });
 
   it('Aufheben in Reichweite, nie zweimal derselbe Gegenstand', () => {
@@ -301,9 +321,33 @@ describe('Schneebälle, Fangen, Ausrüstung', () => {
       { id: 900, type: 'sling', rarity: 1, count: 1, x: 0.5, z: 0 },
       { id: 901, type: 'soup', rarity: 1, count: 1, x: 30, z: 0 },
     ];
-    run(s, DT, { [me.id]: { pickup: true }, [other.id]: { pickup: true } });
+    run(s, DT, { [me.id]: {}, [other.id]: {} });
     expect(s.items.map((i) => i.id)).toEqual([901]);
     expect([...me.bar, ...other.bar].filter(Boolean)).toHaveLength(1);
+  });
+
+  it('Ablegen: der Platz liegt vor den Füßen und kommt erst nach dem Weggehen von selbst zurück', () => {
+    const { s, me } = duel();
+    s.items = [];
+    me.bar[0] = { type: 'soup', rarity: 1, count: 2 };
+    run(s, DT, { [me.id]: { drop: 0 } });
+    run(s, 1);
+    expect([me.bar[0], s.items.map((i) => i.type)]).toEqual([null, ['soup']]);
+    const [x, z] = [me.x, me.z];
+    put(me, x + 10, z);
+    run(s, DT, {});
+    put(me, x, z);
+    run(s, DT, {});
+    expect([me.bar[0]?.type, s.items.length]).toEqual(['soup', 0]);
+  });
+
+  it('wer wirft, klappt den Regenschirm ein', () => {
+    const { s, me } = duel();
+    me.bar[0] = { type: 'umbrella', rarity: 1, count: 2 };
+    run(s, DT, { [me.id]: { use: 0 } });
+    expect(me.shield).toBe(0);
+    run(s, DT, { [me.id]: throwEast });
+    expect([me.shield, s.balls.length]).toEqual([-1, 1]);
   });
 
   it('1 bis 2 Ballon-Abwürfe mit besserer Ausrüstung in der Zone', () => {

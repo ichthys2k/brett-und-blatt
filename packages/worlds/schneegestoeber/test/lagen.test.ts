@@ -64,7 +64,6 @@ describe('Schneegestöber: Testlagen spielen die Lage wirklich durch', () => {
   it('muetze und feuer: aufheben, zum markierten Feuer, einlösen bringt das Mitglied zurück', () => {
     const cap = start('muetze');
     expect(returnMarks(cap.view(), cap.me)).toHaveLength(1);
-    cap.host.input('a', {}, { pickup: true });
     cap.host.step();
     expect(cap.mine().caps).toHaveLength(1);
     expect(returnMarks(cap.view(), cap.me)).toEqual([nearestFire(cap.view(), cap.mine())]);

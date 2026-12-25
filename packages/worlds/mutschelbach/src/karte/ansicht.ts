@@ -3,6 +3,7 @@
  * eigene Pfeil. Für Minikarte und große Karte gleich. Dazu die Grenzen fürs Verschieben und Zoomen.
  */
 import { imFeld } from '../feldflur';
+import { imStausee } from '../stausee/form';
 import { amTurmplatz } from '../turm/platz';
 import { maleUnbekanntes, type Erkundung } from './erkundet';
 import { drawMapMarker, drawSelfArrow } from '@brett-und-blatt/hud';
@@ -29,7 +30,7 @@ export const mppGanz = (breite: number, hoehe: number): number =>
 
 /** Wo ist das? Stadtviertel, Landschaft oder „Unterwegs“. */
 export function ortsName(x: number, z: number): string {
-  return stadtteilAt(x, z)?.name ?? (amTurmplatz(x, z) ? 'Turmplatz' : imFeld(x, z) ? 'Feldflur' : undefined) ?? landschaftAn(x, z)?.name ?? 'Mutschelland';
+  return stadtteilAt(x, z)?.name ?? (amTurmplatz(x, z) ? 'Turmplatz' : imStausee(x, z, 0) ? 'Stausee Glems' : imFeld(x, z) ? 'Feldflur' : undefined) ?? landschaftAn(x, z)?.name ?? 'Mutschelland';
 }
 
 export const entfernung = (m: number): string => (m < 1000 ? `${Math.round(m / 5) * 5} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);

@@ -6094,8 +6094,8 @@ export function KloetzchenWorldView({
         hint: `Wählen legt auf Platz ${selectedSlot + 1}`,
         tiles: bagSource.slots.flatMap((stack) => {
           if (!stack) return [];
-          const def = KLOETZCHEN_ITEMS.find((i) => i.id === stack.item);
-          return [{ id: stack.item, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' || def?.icon.kind === 'image' ? (def.icon.color ?? null) : null, active: leiste[selectedSlot] === stack.item }];
+          const def = hudSpec.items.find((i) => i.id === stack.item);
+          return [{ id: stack.item, image: def?.icon.kind === 'image' ? def.icon.src : null, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' || def?.icon.kind === 'image' ? (def.icon.color ?? null) : null, active: leiste[selectedSlot] === stack.item }];
         }),
         onPick: (item) => assignSlot(selectedSlot, item),
       },

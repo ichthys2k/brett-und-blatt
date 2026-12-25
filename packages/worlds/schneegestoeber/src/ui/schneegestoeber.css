@@ -50,7 +50,9 @@
 .sng-cross[data-tone='plain'] { --sng-tone: #ffffff; }
 .sng-cross[data-tone='catch'] { --sng-tone: #f2c14e; }
 .sng-bag { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-.sng-bag button { width: 100%; text-align: left; min-height: 44px; }
+.sng-bag li { display: flex; gap: 0.4rem; }
+.sng-bag button { min-height: 44px; }
+.sng-bag button:first-child { flex: 1; text-align: left; }
 @media (max-width: 600px), (max-height: 500px) { .sng-word { display: none; } }
 @media (max-width: 600px) { .sng-run { flex-wrap: nowrap; padding-inline: 0.4rem; font-size: 0.75rem; gap: 0.4rem; } }
 @media (max-height: 500px) { .sng-run { flex-wrap: nowrap; padding: 0.2rem 0.5rem; font-size: 0.75rem; gap: 0.4rem; } }
