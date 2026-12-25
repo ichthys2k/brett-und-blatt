@@ -9,6 +9,7 @@
  * im Ruhemodus werden Einladungen von Fremden nicht gezeigt. Einladungen laufen von selbst ab.
  */
 import {
+  isRoomInvite,
   GROUP_COLORS,
   GROUP_INVITE_RADIUS,
   GROUP_INVITE_TTL_MS,
@@ -42,7 +43,7 @@ export type SocialEvent =
   | { type: 'group-ja'; to: string; by: string }
   | { type: 'group'; to: string; by: string; color: GroupColor; symbol: GroupSymbol; members: string[] }
   | { type: 'group-leave'; to: string; by: string }
-  | { type: 'group-room'; to: string; by: string; code: string };
+  | { type: 'group-room'; to: string; by: string; code: string; key?: string };
 
 
 export interface Group {
@@ -128,7 +129,7 @@ export class Zusammen {
   /** Zugestimmt, warte auf den Gruppenstand (Leitung → Ablauf). */
   joining = new Map<string, number>();
   /** Raumeinladung der Gruppe (der Code wird nie angezeigt). */
-  roomOffer: { from: string; code: string; until: number } | null = null;
+  roomOffer: { from: string; code: string; key?: string; until: number } | null = null;
 
   private bump(): void {
     this.version += 1;
@@ -266,12 +267,12 @@ export class Zusammen {
   }
 
   /** Raumeinladung an alle anderen Mitglieder; der Code geht nur gerichtet an sie. Ungültige Codes gehen nie raus. */
-  offerRoom(code: string, ctx: SocialCtx): Effect[] {
+  offerRoom(code: string, ctx: SocialCtx, key?: string): Effect[] {
     const clean = parseRoomCode(code);
     if (!this.group || !clean) return [];
     return this.group.members
       .filter((m) => m !== ctx.own && !ctx.hidden(m))
-      .map((m): Effect => ({ kind: 'send', event: { type: 'group-room', to: m, by: ctx.own, code: clean } }));
+      .map((m): Effect => ({ kind: 'send', event: { type: 'group-room', to: m, by: ctx.own, code: clean, ...(isRoomInvite(key) ? { key } : {}) } }));
   }
 
   /** Das Angebot ist angenommen oder weggeklickt. */
@@ -427,7 +428,7 @@ export class Zusammen {
     if (!this.group?.members.includes(from) || ctx.hidden(from)) return [];
     const code = typeof e.code === 'string' ? parseRoomCode(e.code) : null;
     if (!code) return [];
-    this.roomOffer = { from, code, until: ctx.now + ROOM_OFFER_TTL_MS };
+    this.roomOffer = { from, code, ...(isRoomInvite(e.key) ? { key: e.key } : {}), until: ctx.now + ROOM_OFFER_TTL_MS };
     this.bump();
     return [{ kind: 'notice', text: `${ctx.name(from)} hat einen Tisch für die Gruppe eröffnet.` }];
   }

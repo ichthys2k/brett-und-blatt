@@ -1,5 +1,5 @@
 import { PLANTS, harvest, plantById, plotAt, plotCount, plotStatus, sow, unlockedPlants, water, waterBalance, type HofState, type PlantId } from '@brett-und-blatt/hof';
-import type { FeldBeet, FeldflurBindung } from '@brett-und-blatt/world-mutschelbach';
+import { FRUCHT_FARBEN, type FeldBeet, type FeldflurBindung } from '@brett-und-blatt/world-mutschelbach';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { syncHofToBrezelbach } from '../../lib/hofBrezelbach';
 import { loadHof, updateHof, useHof } from '../../lib/hofStore';
@@ -11,8 +11,8 @@ import { sound } from '../../lib/sound';
  * Ernten laufen über die Regeln aus `packages/hof`.
  */
 
-const FARBEN: Partial<Record<PlantId, string>> = { weizen: '#e8c33a', honig: '#ffd34d', salz: '#9fe0b0', aepfel: '#d9453a', kuerbis: '#ee8a2a' };
-const fruchtFarbe = (id: PlantId): string => FARBEN[id] ?? FARBEN[plantById(id)?.parents?.[0] ?? 'weizen'] ?? '#e8c33a';
+const FARBEN: Partial<Record<PlantId, string>> = { weizen: FRUCHT_FARBEN[0], honig: FRUCHT_FARBEN[1], salz: FRUCHT_FARBEN[2], aepfel: FRUCHT_FARBEN[3], kuerbis: FRUCHT_FARBEN[4] };
+const fruchtFarbe = (id: PlantId): string => FARBEN[id] ?? FARBEN[plantById(id)?.parents?.[0] ?? 'weizen'] ?? FRUCHT_FARBEN[0];
 
 const wartezeit = (ms: number): string => {
   const min = Math.ceil(ms / 60_000);

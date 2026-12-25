@@ -27,6 +27,8 @@ export interface MatchRoomRequest {
   gameId: string;
   time: TournamentSettings['time'];
   options: Options;
+  /** Turnier nur mit Code (nicht ausgeschrieben), siehe `MatchRoomConfig.privateTournament`. */
+  privateTournament?: true;
   /** Kennungen in Platzreihenfolge; nach einem Remis im K.-o. getauscht. Tischrunden: einer je Sitz. */
   tokens: string[];
   label: string;
@@ -70,7 +72,7 @@ export function roomRequest(s: TournamentSnapshot, match: TournamentMatch): Matc
   // Spieleabend: das Spiel des Spieltags, mit seinen Standardoptionen.
   const discipline = matchGame(s, match);
   const bestOf = bestOfMatch(s, match);
-  return { match: match.id, gameId: discipline ?? s.settings.gameId, time: match.replays > 0 ? 'fast' : s.settings.time, options: discipline ? {} : (s.settings.options ?? {}), tokens: seats, label: s.settings.name, ...(teamed ? { teams: [...tokensOf(first).map(() => 0), ...tokensOf(second).map(() => 1)] } : bestOf > 1 ? { bestOf } : {}) };
+  return { match: match.id, gameId: discipline ?? s.settings.gameId, time: match.replays > 0 ? 'fast' : s.settings.time, options: discipline ? {} : (s.settings.options ?? {}), tokens: seats, label: s.settings.name, ...(s.settings.isPublic === false ? { privateTournament: true as const } : {}), ...(teamed ? { teams: [...tokensOf(first).map(() => 0), ...tokensOf(second).map(() => 1)] } : bestOf > 1 ? { bestOf } : {}) };
 }
 
 /** Der Raum zählt nach Plätzen; nach einem getauschten Entscheidungsspiel sind das andere Seiten. */

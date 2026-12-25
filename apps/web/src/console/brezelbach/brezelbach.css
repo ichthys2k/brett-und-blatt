@@ -886,6 +886,12 @@
   opacity: 0.85;
 }
 
+:root[data-shell='console'] .bzb-stock-debt {
+  margin: 0;
+  font-size: var(--kns-text-s);
+  font-weight: 700;
+}
+
 :root[data-shell='console'] .bzb-bakery-name {
   position: relative;
   margin: 0;

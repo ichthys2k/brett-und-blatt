@@ -23,6 +23,10 @@ export interface Part {
   skin: Skin;
   /** Schnee auf der Oberseite. */
   snow?: boolean;
+  /** Sprungfeder: Wer die Oberseite betritt, fliegt mit diesem Tempo (m/s) nach oben. */
+  bounce?: number;
+  /** Laufwand: an den Seiten kann man hinauflaufen und sich abstoßen. */
+  run?: boolean;
 }
 
 /** Zierbalken ohne Wirkung in den Regeln (Fachwerk, Rahmen): von `a` nach `b`, quadratischer Querschnitt `w`. */

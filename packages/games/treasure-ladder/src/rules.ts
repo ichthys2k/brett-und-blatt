@@ -241,6 +241,8 @@ export const options: OptionSpec[] = [
   // Antwort tippen (#1129): ohne Joker, die Antworten bleiben bis zur Auflösung verborgen.
   {
     id: 'antworten',
+    // Getippte Antworten sehen auch die anderen: nur an privaten Tischen.
+    privateOnly: true,
     label: 'Antworten',
     description: 'Tippen: Die Antwort wird eingegeben statt aus vier Möglichkeiten gewählt (ohne Joker); gleichwertige Schreibweisen zählen. Im Team zählen gleich geprüfte Antworten als dieselbe Stimme.',
     default: 'waehlen',

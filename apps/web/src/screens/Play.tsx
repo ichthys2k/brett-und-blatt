@@ -155,7 +155,7 @@ export interface OnlineTableProps {
   onLobby(): void;
   onLeave(): void;
   /** Abstimmung am Rundenende (#298): Nochmal, anderes Spiel oder Aussteigen. */
-  after?: { info: AfterState; seatCount: number; onVote(choice: 'again' | 'other'): void; onPropose(gameId: string): void; onPick(gameId: string): void };
+  after?: { info: AfterState; seatCount: number; noOwnTexts?: boolean; onVote(choice: 'again' | 'other'): void; onPropose(gameId: string): void; onPick(gameId: string): void };
   /** Avatare (Emojis) der Plätze in Sitzreihenfolge, falls bekannt. */
   avatars?: (string | null)[];
   /** Spielfiguren der Plätze (Beschreibung, nur wenn die Person sie im Raum zeigt, #1587), für den Begleiter am Tisch (#1600). */
@@ -575,7 +575,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   ) : null;
   const afterBar =
     online?.after?.info.canVote && result ? (
-      <AfterGameBar againLabel={tally && !tally.done ? rematchLabel : undefined} after={online.after.info} gameId={info.id} seatCount={online.after.seatCount} onVote={online.after.onVote} onPropose={online.after.onPropose} onPick={online.after.onPick} onLeave={online.onLeave} />
+      <AfterGameBar againLabel={tally && !tally.done ? rematchLabel : undefined} after={online.after.info} gameId={info.id} seatCount={online.after.seatCount} noOwnTexts={online.after.noOwnTexts} onVote={online.after.onVote} onPropose={online.after.onPropose} onPick={online.after.onPick} onLeave={online.onLeave} />
     ) : null;
   const resultActionsOnline = online ? (
     online.isHost ? (

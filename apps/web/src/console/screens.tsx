@@ -55,6 +55,7 @@ const ConsoleMutschelbach = lazy(() => import('./mutschelbach/ConsoleMutschelbac
 const ConsoleWeltbau = lazy(() => import('./mutschelbach/weltbau/ConsoleWeltbau').then((m) => ({ default: m.ConsoleWeltbau })));
 const ConsoleDorf = lazy(() => import('./dorf/ConsoleDorf').then((m) => ({ default: m.ConsoleDorf })));
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
+const ConsoleFalten = lazy(() => import('./falten/ConsoleFalten').then((m) => ({ default: m.ConsoleFalten })));
 const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
@@ -95,6 +96,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleBackdrops />);
     case 'backdropBuild':
       return later(<ConsoleBackdropBuild />);
+    case 'faltwerkstatt':
+      return later(<ConsoleFalten />);
     case 'learnTools':
       return later(<ConsoleLearnTools />);
     case 'figures':

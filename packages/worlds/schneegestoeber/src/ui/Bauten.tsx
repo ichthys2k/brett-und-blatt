@@ -224,17 +224,18 @@ function Site({ map, list, material }: { map: MapSpec; list: readonly Building[]
   );
 }
 
-export const Bauten = memo(function Bauten({ map, area, material }: { map: MapSpec; area: Area; material: THREE.Material }) {
+/** `only`: nur diese Bauten (in der Arena die Parcours; alles Übrige zeichnet dort der Kenney-Baukasten). */
+export const Bauten = memo(function Bauten({ map, area, material, only }: { map: MapSpec; area: Area; material: THREE.Material; only?: (b: Building) => boolean }) {
   const sites = useMemo(() => {
     const out = new Map<string, Building[]>();
     for (const b of buildingsOf(map)) {
-      if (!inArea(area, b, -400)) continue;
+      if (!inArea(area, b, -400) || (only && !only(b))) continue;
       const list = out.get(b.place);
       if (list) list.push(b);
       else out.set(b.place, [b]);
     }
     return [...out];
-  }, [map, area]);
+  }, [map, area, only]);
   return (
     <>
       {sites.map(([id, list]) => (

@@ -163,4 +163,6 @@ export interface HudSpec {
   menu?: WorldMenuSpec;
   /** Die Welt kennt das Ducken (Taste Z, am Controller B, Knopf „Ducken“); die Seite „Tasten“ im Weltmenü nennt es dann (#1964). */
   crouch?: boolean;
+  /** Die Welt hat den Hechtsprung ohne eigene HUD-Aktion (vom Eingabeverwalter auf X); er steht in der Seite „Tasten“. */
+  dive?: boolean;
 }

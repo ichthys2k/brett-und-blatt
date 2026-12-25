@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { isParcours } from '../src/bau/saetze';
 import {
   ACHALM as map, DT, MAPS, MAX_SLOPE, MODE_IDS, TICK_HZ, URACHER_KESSEL,
   areaOf, blockedAt, botFor, botInputs, buildingsOf, coopPeople, createRound, findWay, fitSlots, heightAt, inArea, mapById, planOf, reliefOf, sectionOf, chooseArea, slotsFor, MODES,
@@ -38,7 +39,7 @@ describe('Karte „Achalm“: Gelände und Orte', () => {
   });
 
   it('20 bis 30 Häuser, dazu Turm, Burgreste und Pferch; nichts steht ineinander, kein Baum im Haus', () => {
-    const all = buildingsOf(map);
+    const all = buildingsOf(map).filter((b) => !isParcours(b.kit));
     const houses = all.filter((b) => !['turm', 'burgrest', 'pferch'].includes(b.kit));
     expect(houses.length).toBeGreaterThanOrEqual(20);
     expect(houses.length).toBeLessThanOrEqual(30);
@@ -56,7 +57,7 @@ describe('Karte „Achalm“: Gelände und Orte', () => {
   });
 
   it('jeder Fundplatz in den Bauten ist von draußen zu Fuß erreichbar', () => {
-    for (const b of buildingsOf(map)) {
+    for (const b of buildingsOf(map).filter((h) => !isParcours(h.kit))) {
       const from = { x: b.x0 - 3, z: b.z0 - 3 };
       for (const l of b.loot) expect(wayThrough(map, b, { ...from, y: heightAt(map, from.x, from.z) }, l), `${b.place}: ${b.kit} ${l.x.toFixed(1)}/${l.z.toFixed(1)}`).not.toBeNull();
     }

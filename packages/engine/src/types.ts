@@ -105,6 +105,11 @@ export interface GameInfo {
    * Raumleitung und diesen Platz nicht weiter, und lässt weder Bots noch die öffentliche Liste zu.
    */
   hostSeat?: boolean;
+  /**
+   * Frei getippter Text eines Platzes erscheint bei anderen (Hinweise, Antworten in der Auswertung). Solche Spiele gibt es nur an
+   * privaten Tischen (`docs/jugendschutz.md`): Der Raum wird mit der Wahl privat, unter Fremden lehnt er sie ab.
+   */
+  freeText?: true;
   /** Kein Nachspielen nach der Partie, weil die Zugliste Eingaben anderer enthält (z. B. getippte Antworten von Kindern). */
   noReplay?: boolean;
   /** Mindestens so viele Menschen braucht eine Partie; ohne Gespräch unter Menschen ist sie sinnlos. Fehlt die Angabe, reicht einer. */
@@ -182,7 +187,10 @@ export interface OptionSpec {
    * statt der Lösungen). Nur der Server kennt den ganzen Wert; die Sichten des Spiels verbergen den Rest wie gewohnt.
    */
   redact?: (value: string) => string;
-  /** Nur in privaten Räumen und auf dem eigenen Gerät (#2346, Freitext): Der Raum lehnt den Wert sonst ab (`own-words.ts`). */
+  /**
+   * Nur in privaten Räumen und auf dem eigenen Gerät (#2346, Freitext): Der Raum lehnt jeden Wert außer `default` sonst ab
+   * (`own-words.ts`). Für eigene Texte und für Einstellungen, mit denen andere getippte Antworten sehen.
+   */
   privateOnly?: true;
   /** Eingabefeld „eines je Zeile“ (`own-words.ts`): Einrichtung und Lobby zeigen dafür ein Textfeld. */
   words?: { min: number; hint: string; count: (value: string) => number };

@@ -308,3 +308,5 @@ export {
   type PracticeTasks,
 } from './practice';
 export { MISCONCEPTIONS, MISCONCEPTION_IDS, misconceptionOf, misconceptionHint, type Misconception } from '../physics/misconceptions';
+export * from './folding';
+export { CUBE_NET_COUNT, cubeNetCells } from './figures';

@@ -5,8 +5,8 @@ import * as T from './tuning';
 
 /*
  * HUD von Schneegestöber als Daten (geprüft von `hudContractChecks`). Belegung wie in allen Welten: RT werfen, LT benutzen
- * (aufheben, auftauen, Mütze einlösen), A springen und abspringen, B ducken, L3 rennen (Tastatur: Leertaste, Z, Umschalt), Y Beutel, Steuerkreuz runter Sätze, Select Karte. X fängt, Steuerkreuz
- * hoch formt, links zeigt; LB und RB blättern durch die Leiste, Steuerkreuz rechts nimmt den gewählten Platz. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“; auf dem Handy hochkant hat „Formen“ einen eigenen
+ * (aufheben, auftauen, Mütze einlösen; ist nichts da, fangen), A springen und abspringen, B ducken (beim Rennen Bauchrutschen), X Hechtsprung, L3 rennen (Tastatur: Leertaste, Z, Umschalt), Y Beutel, Steuerkreuz runter Sätze, Select Karte. Steuerkreuz
+ * hoch formt, links zeigt; RB fängt, LB blättert durch die Leiste, Steuerkreuz rechts nimmt den gewählten Platz. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“; auf dem Handy hochkant hat „Formen“ einen eigenen
  * Knopf, damit alle sechs Plätze in die Breite passen. Am Finger rennt, wer den Stick ganz drückt; „Benutzen“ steht als Knopf im
  * Ereignisband.
  * Mit der VR-Brille wirft die rechte Hand (Abzug oder Griff halten, schwingen, loslassen), B fängt, A springt ab, der Abzug links
@@ -92,7 +92,8 @@ export const SNOW_HUD: HudSpec = {
   ],
   actions: ACTIONS,
   bindings: [
-    { action: HUD_ACTIONS.catch, device: 'gamepad', input: 'pad:x' },
+    // X gehört wie in allen Welten dem Hecht, LT benutzt (fängt, wenn nichts da ist); RB fängt, LB blättert.
+    { action: HUD_ACTIONS.catch, device: 'gamepad', input: 'pad:rb', modes: ['boden'] },
     { action: HUD_ACTIONS.sprint, device: 'keyboard', input: 'key:ShiftLeft' },
     { action: HUD_ACTIONS.sprint, device: 'gamepad', input: 'pad:l3' },
     // Am Finger und mit der Brille rennt, wer den Stick ganz drückt.
@@ -148,6 +149,7 @@ export const SNOW_HUD: HudSpec = {
   ],
   // Ducken liegt auf Z, am Controller auf B (vom Eingabeverwalter, ohne eigene Aktion); am Finger gibt es keinen Knopf dafür.
   crouch: true,
+  dive: true,
   statusBars: STATUS_ROWS,
   // Nur auf dem kleinsten Handy mit doppelter Schrift bleibt kein eigener Platz; dann liegen die Meldungen über den Zonen.
   softWidgets: ['feed'],

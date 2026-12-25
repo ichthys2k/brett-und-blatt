@@ -230,21 +230,98 @@ describe('Party: Bühne (Bereit, Gesten)', () => {
 });
 
 describe('Party am Schwarzen Brett ausschreiben', () => {
-  it('schaltet den Ruhemodus ein und meldet die freien Plätze', () => {
+  const deps = (sent: PartyServerMessage[] = []) => ({ now: () => 0, randomId: () => 'neu00001', send: (_: string, m: PartyServerMessage) => void sent.push(m), close: () => {} });
+
+  it('macht die Party dauerhaft still und meldet die freien Plätze', () => {
     const t = setup();
     t.join('a', 1);
     t.join('b', 2);
-    expect(t.party.advertise()).toEqual({ free: PARTY_MAX_MEMBERS - 2, quiet: true });
-    expect(t.last('a').quiet).toBe(true);
-    // Fremde, die später beitreten, können Sprache erst nutzen, wenn die Leitung den Ruhemodus aufhebt.
+    t.party.receive('b', JSON.stringify({ type: 'voice', on: true }));
+    expect(t.last('a').silent).toBeUndefined();
+    expect(t.party.advertise(t.key(1))).toEqual({ free: PARTY_MAX_MEMBERS - 2 });
+    expect(t.last('a')).toMatchObject({ quiet: true, silent: true });
+    expect(t.last('a').members.some((m) => m.voice)).toBe(false);
+    // Auch die Leitung hebt den Ruhemodus nicht mehr auf.
+    t.party.receive('a', JSON.stringify({ type: 'quiet', on: false }));
+    expect(t.sent.a!.at(-1)).toMatchObject({ type: 'error', message: expect.stringContaining('ohne Sprache') });
     t.join('c', 3);
-    t.party.receive('c', JSON.stringify({ type: 'voice', on: true }));
-    expect(t.last('c').members.find((m) => m.id === t.last('c').you)?.voice).toBeFalsy();
+    for (const c of ['a', 'b', 'c']) {
+      t.party.receive(c, JSON.stringify({ type: 'voice', on: true }));
+      expect(t.sent[c]!.at(-1)).toMatchObject({ type: 'error' });
+      expect(t.party.isVoice(t.last(c).you)).toBe(false);
+    }
+  });
+
+  it('vermittelt in einer stillen Party keine Verbindungen zwischen Geräten', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.advertise(t.key(1));
+    t.party.receive('a', JSON.stringify({ type: 'rtc', to: t.last('b').you, signal: { kind: 'bye' } }));
+    expect(t.sent.b!.some((m) => m.type === 'rtc')).toBe(false);
+  });
+
+  it('nur die Leitung schreibt aus; andere ändern dabei nichts', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    for (const key of [t.key(2), t.key(9), '']) expect(t.party.advertise(key)).toBeNull();
+    expect(t.last('a').quiet).toBeUndefined();
+    t.party.receive('a', JSON.stringify({ type: 'voice', on: true }));
+    expect(t.party.isVoice(t.last('a').you)).toBe(true);
+  });
+
+  it('eine leere Party schreibt niemand aus', () => {
+    expect(setup().party.advertise('schluessel-nummer-0001')).toBeNull();
+  });
+
+  it('bleibt nach Speichern, Laden und Wechsel der Leitung still', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.advertise(t.key(1));
+    const sent: PartyServerMessage[] = [];
+    const again = Party.restore(JSON.parse(JSON.stringify(t.party.snapshot())), deps(sent));
+    const b = t.last('b').you;
+    again.reattach('b', b);
+    again.restoreVoice(b, true);
+    expect(again.isVoice(b)).toBe(false);
+    again.connect('x');
+    again.disconnect('x');
+    again.receive('b', JSON.stringify({ type: 'leave' }));
+    again.connect('a');
+    again.receive('a', JSON.stringify({ type: 'hello', key: t.key(1), name: 'Person1' }));
+    again.receive('a', JSON.stringify({ type: 'quiet', on: false }));
+    expect(again.view('x')).toMatchObject({ quiet: true, silent: true });
+  });
+
+  it('eine Gruppe vom Brett startet in einer stillen Party', () => {
+    const t = setup();
+    t.party.silence();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.receive('a', JSON.stringify({ type: 'quiet', on: false }));
+    t.party.receive('b', JSON.stringify({ type: 'voice', on: true }));
+    expect(t.last('b')).toMatchObject({ quiet: true, silent: true });
+    expect(t.last('b').members.some((m) => m.voice)).toBe(false);
+  });
+
+  it('alte Schnappschüsse ohne das Feld behalten ihr Verhalten', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.party.receive('a', JSON.stringify({ type: 'quiet', on: true }));
+    const { silent: _, ...old } = t.party.snapshot();
+    const again = Party.restore(JSON.parse(JSON.stringify(old)), deps());
+    expect(again.view('x').silent).toBeUndefined();
+    again.reattach('a', t.last('a').you);
+    again.receive('a', JSON.stringify({ type: 'quiet', on: false }));
+    expect(again.view('x').quiet).toBeUndefined();
   });
 
   it('lehnt eine volle Party ab', () => {
     const t = setup();
     for (let i = 0; i < PARTY_MAX_MEMBERS; i++) t.join(`c${i}`, i);
-    expect(t.party.advertise()).toBeNull();
+    expect(t.party.advertise(t.key(0))).toBeNull();
+    expect(t.last('c0').silent).toBeUndefined();
   });
 });

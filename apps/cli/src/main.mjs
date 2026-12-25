@@ -15,7 +15,8 @@ const DEFAULT_SERVER = 'https://brett-und-blatt.lipponer.workers.dev';
 const USAGE = `Brett & Blatt auf der Kommandozeile
 
   node apps/cli/src/main.mjs neu [Optionen]      neuen Raum anlegen und leiten
-  node apps/cli/src/main.mjs <Raumcode> [Optionen] Raum mit Code betreten
+  node apps/cli/src/main.mjs <Raumcode> [Optionen] Raum mit Code betreten (privat: anklopfen)
+  node apps/cli/src/main.mjs '<Einladungslink>'    Raum mit Einladung betreten
 
 Optionen:
   --server <url>   Spieleserver (Standard: ${DEFAULT_SERVER})
@@ -30,6 +31,14 @@ Optionen:
 Beispiel: node apps/cli/src/main.mjs neu --spiel tic-tac-toe --bot leicht --start`;
 
 const LEVELS = { leicht: 'easy', mittel: 'medium', schwer: 'hard', easy: 'easy', medium: 'medium', hard: 'hard' };
+
+/** Raumcode oder ganzer Einladungslink (`…#/raum/<Code>?einladung=<Schlüssel>`). */
+export function readRoom(text) {
+  const link = /#\/raum\/([^/?#\s]+)(?:\?([^\s]*))?/.exec(text);
+  if (!link) return { code: text };
+  const invite = new URLSearchParams(link[2] ?? '').get('einladung');
+  return { code: decodeURIComponent(link[1]), ...(invite ? { invite } : {}) };
+}
 
 /** Liest die Befehlszeile; wirft bei unbekannten Angaben. */
 export function parseArgs(argv) {
@@ -58,7 +67,8 @@ export function parseArgs(argv) {
     else if (arg === '--token') options.token = value();
     else if (arg.startsWith('--')) throw new Error(`Unbekannte Option ${arg}`);
     else if (options.code !== undefined) throw new Error(`Doppelte Angabe: ${arg}`);
-    else options.code = arg === 'neu' ? null : arg;
+    else if (arg === 'neu') options.code = null;
+    else Object.assign(options, readRoom(arg));
   }
   return options;
 }

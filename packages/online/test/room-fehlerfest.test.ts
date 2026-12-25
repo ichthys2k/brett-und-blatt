@@ -54,7 +54,7 @@ function setup() {
     room.connect(connection);
     const c = {
       send: (message: ClientMessage | Record<string, unknown>) => room.receive(connection, JSON.stringify(message)),
-      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token, name: connection, avatar: '🦊' }),
+      hello: () => c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token, name: connection, avatar: '🦊', invite: room.inviteKey ?? undefined }),
       all: () => inbox.get(connection) ?? [],
       last: <T extends ServerMessage['type']>(type: T) => [...c.all()].reverse().find((m) => m.type === type) as Extract<ServerMessage, { type: T }> | undefined,
       game: () => c.last('game') as GameMessage,

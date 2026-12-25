@@ -121,9 +121,9 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   /** Wahl aus dem Radialmenü der Welt; die Web-App setzt daraus `reaction`. */
   onReactionPick?: (id: string) => void;
   /** Gruppen-Raum (L4 #1871): legt einen privaten Welt-Raum an und gibt den Code zurück, ohne ihn zu betreten. */
-  onCreateGroupRoom?: () => Promise<string | null>;
+  onCreateGroupRoom?: () => Promise<{ code: string; key?: string } | null>;
   /** Betritt einen Raum mit Code (für die Gruppe); der Code erscheint nie auf dem Bildschirm. */
-  onEnterRoom?: (code: string) => void;
+  onEnterRoom?: (code: string, key?: string) => void;
   /**
    * Sprache im Raum (#1873): nur gesetzt, wenn Sprache erlaubt ist (Schalter `weltsprache`, privater Raum, Elternschalter). Die Welt zeigt
    * dann „Stumm“ in der Personenkarte; `silenced` sind die für mich stummen Mitglieder.

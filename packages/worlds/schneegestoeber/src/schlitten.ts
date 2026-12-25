@@ -180,6 +180,7 @@ export function mount(sled: Sled, f: Figure): void {
   f.shield = -1;
   delete f.motion;
   delete f.duck;
+  delete f.pose;
   seatRider(sled, f);
 }
 

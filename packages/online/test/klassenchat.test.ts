@@ -127,7 +127,7 @@ function setup(kind: Kind = 'private', count = 3, freitext = false) {
   const send = (id: string, m: object) => room.receive(id, JSON.stringify(m));
   const join = (id: string) => {
     room.connect(id);
-    send(id, { type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: `Name ${id}`, avatar: '🦊' });
+    send(id, { type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: `Name ${id}`, avatar: '🦊', invite: room.inviteKey ?? undefined });
     send(id, { type: 'world', on: true });
   };
   for (let i = 0; i < count; i += 1) join(`c${i}`);
@@ -237,7 +237,7 @@ describe('Klassenchat: Server', () => {
     const env = setup();
     env.say('c0', { by: env.memberId('c0') });
     env.room.connect('plain');
-    env.send('plain', { type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-plain-0123456789abcdef', name: 'Plain', avatar: '🦊' });
+    env.send('plain', { type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-plain-0123456789abcdef', name: 'Plain', avatar: '🦊', invite: env.room.inviteKey ?? undefined });
     expect(env.chats('plain')).toHaveLength(0);
   });
 
@@ -353,7 +353,7 @@ describe('Klassenstadt: Ruhe bitte der Klassenleitung', () => {
     const env = setup('private', 0);
     env.room.makeKlassenstadt();
     env.room.markClassLead('tok-lead-0123456789abcdef0123');
-    const hello = (id: string, token: string) => (env.room.connect(id), env.send(id, { type: 'hello', protocol: PROTOCOL_VERSION, token, name: id, avatar: '🐶' }));
+    const hello = (id: string, token: string) => (env.room.connect(id), env.send(id, { type: 'hello', protocol: PROTOCOL_VERSION, token, name: id, avatar: '🐶', invite: env.room.inviteKey ?? undefined }));
     hello('lead', 'tok-lead-0123456789abcdef0123');
     hello('kid', 'tok-kid-0123456789abcdef01234');
     expect(env.inbox.get('lead')!.some((m) => m.type === 'classRole')).toBe(true);

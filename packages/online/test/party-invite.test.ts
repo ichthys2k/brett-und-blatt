@@ -30,7 +30,7 @@ function setup(opts: { isPublic?: boolean; hub?: string; prepare?: (room: Room) 
       errors: () => (inbox.get(id) ?? []).filter((m) => m.type === 'error') as Extract<ServerMessage, { type: 'error' }>[],
       invite: (to: string) => c.send({ type: 'partyInvite', member: to, party: PARTY }),
     };
-    c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: `Name ${id}`, avatar: '🦊' });
+    c.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: `Name ${id}`, avatar: '🦊', invite: room.inviteKey ?? undefined });
     if (inWorld) c.send({ type: 'world', on: true });
     return c;
   };

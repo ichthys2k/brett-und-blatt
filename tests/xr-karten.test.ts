@@ -8,7 +8,7 @@ import type { AnyGameModule } from '../packages/engine/src';
 import { describeMoves, resolveOptions, settleSystemMoves } from '../packages/engine/src';
 import type { GameMessage } from '../packages/online/src';
 import { onlineGames } from '../apps/server/src/games';
-import { GAME_CHOICES } from '../apps/xr/src/catalog';
+import { gameChoicesFor, GAME_CHOICES, PRIVATE_GAMES } from '../apps/xr/src/catalog';
 import { CARD_GAMES, readCardView } from '../apps/xr/src/scene/card-views';
 import { tableFor } from '../apps/xr/src/tables';
 
@@ -34,6 +34,13 @@ function messageFor(module: AnyGameModule, state: unknown, seat: number, seats: 
 describe('VR-Kartentisch', () => {
   it('jedes Online-Spiel hat Zugtexte (für Fenster, Tafel und Bildschirmleser)', () => {
     expect(onlineGames.filter((m) => !m.describeMove).map((m) => m.info.id)).toEqual([]);
+  });
+
+  it('bietet Spiele nur für private Tische nicht an, wo eigene Texte nie gehen', () => {
+    const isPrivate = (m: AnyGameModule) => Boolean(m.info.freeText || m.info.hostSeat);
+    expect([...PRIVATE_GAMES].sort()).toEqual(onlineGames.filter((m) => isPrivate(m) && !m.info.id.startsWith('quiz-')).map((m) => m.info.id).sort());
+    expect(gameChoicesFor('always').map((g) => g.id).sort()).toEqual(onlineGames.filter((m) => !isPrivate(m)).map((m) => m.info.id).sort());
+    expect(gameChoicesFor(undefined)).toBe(GAME_CHOICES);
   });
 
   it('kennt alle Online-Spiele in der Lobby', () => {
