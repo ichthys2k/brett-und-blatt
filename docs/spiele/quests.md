@@ -134,8 +134,16 @@ Etappe 1: Kapitel als Text im Quest-Buch, Seite „Geschichten“ (`?seite=gesch
 - **Wegweiser:** gelbe Zeichen über den Stellen mit offenem Schritt, Zielpunkte auf der Minikarte, nächster Schritt unter der Ortsanzeige, Schnellreise „Mühle an der Echaz“. Bei ausgeblendetem Quest-Buch entfallen Zeichen und Zeile.
 - **Folge:** Das Rad steht bis zum Finale still und dreht sich danach, mit Festwimpeln; nur für die eigene Person, nichts davon geht an Server oder Raum. Bei „Bewegung reduzieren“ steht das Rad.
 - **VR:** Das Haus läuft in den Zellen der Stadt mit, Biber und Gans sind Klotzfiguren im Netz der Bauten (eine Spielfigur wären rund 50 Zeichenaufrufe je Auge), es schwebt nur ein Zeichen. Gemessen 24.12.2026 an neun Stellen um die Mühle: höchstens 77 Aufrufe und 58 000 Dreiecke je Auge (ohne Mühle 73 und 55 000; mit Spielfiguren waren es bis 204). Ein Knopf an der Mühle beendet wie an anderen Orten die VR-Sitzung und öffnet das Fenster.
-- **Trennung:** Das Welt-Paket kennt kein Quest-Paket; `apps/web/src/lib/muehleWelt.ts` (Schritt → Stelle), `console/welten/useMuehle.ts` und `MuehleFenster.tsx` verbinden beides. Einstieg aus dem Quest-Buch mit „Zur Welt ›“.
+- **Trennung:** Das Welt-Paket kennt kein Quest-Paket; `apps/web/src/lib/geschichteWelt.ts` (gemeinsame Logik), `muehleWelt.ts` und `marktWelt.ts` (Schritt → Stelle), `console/welten/useGeschichten.ts` und `GeschichteFenster.tsx` verbinden beides. Einstieg aus dem Quest-Buch mit „Zur Welt ›“.
 - **Offen:** Quest-Anzeige im HUD (`QuestChip`) fehlt, weil sie im HUD von Mutschelbach im Querformat am Handy keinen Platz hat (HUD 8). VR ist nur im Quest-3-Nachbau gemessen, nicht auf der Brille.
+
+### Zweites Kapitel: „Markttag in Mutschelbach“ (25.12.2026)
+
+- **Stoff:** Mathe Klasse 6, Niveau M: Dezimalzahlen vergleichen, Kassenbon (Addieren, Wechselgeld), Überschlag (falsche Bonsumme erkennen), Malnehmen und Teilen, erste Prozente (10, 25, 50 % über Hundertstel und Anteile). Chapter-id `markttag`, Stempel „Marktstempel“ (`packages/quests/src/chapters/markt.ts`, alle Kapitel in `chapters/all.ts`).
+- **Ablauf:** Bäckerin Gans, Preistafel, Emmi Eichhorn, Teig und Preise ordnen; Wahl zwischen Emmis Kassenbon und Körben für die Schule; dann Herr Igels falscher Bon und die Feierabend-Angebote; nach sieben Tagen die Dreiertüte. 13 Aufgaben je Durchgang, 14 mit Besuch. Die Mühle ist keine Voraussetzung.
+- **In der Welt:** vier Stellen im Süden des Marktplatzes (`packages/worlds/mutschelbach/src/markt.ts`, `MARKT_PLAETZE` mit Ausweichplätzen). Figuren und Tafel sind ein Netz (ein Zeichenaufruf), stehen nicht in `welt.teile` und weichen Gebautem (`bau`, `streu`, Wesen, Wirkungen, Körper, geformter Boden); findet eine Stelle keinen Platz, fehlt der Markttag in der Welt und bleibt im Quest-Buch spielbar. Zeichen, Minikarte, Kartenpunkt, Schnellreise „Markttag am Brunnen“, „Zur Welt ›“ wie bei der Mühle. In der Ortsanzeige steht nur die zuletzt gespielte Geschichte.
+- **VR:** 25.12.2026 im Quest-3-Nachbau am Markt 88 Zeichenaufrufe und 122 000 Dreiecke je Auge (Budget 100 / 150 000).
+- **Offen:** Niveaus G und E; VR nur im Nachbau, nicht auf der Brille.
 
 ## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)
 

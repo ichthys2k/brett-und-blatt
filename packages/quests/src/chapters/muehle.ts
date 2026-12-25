@@ -203,6 +203,3 @@ export const MILL_CHAPTER: StoryChapter = {
     },
   ],
 };
-
-/** Alle mitgelieferten Geschichten. */
-export const STORY_CHAPTERS: readonly StoryChapter[] = [MILL_CHAPTER];
