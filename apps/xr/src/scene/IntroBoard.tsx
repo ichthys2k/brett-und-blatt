@@ -17,7 +17,7 @@ export const INTRO_LINES = [
   '↻ Rechter Stick: drehen',
   '✊ Griff-Taste am Tischrand: Tisch schieben und drehen',
   '⌚ Handfläche zum Gesicht drehen: kleines Menü',
-  '🤏 Ohne Controller: Daumen und Zeigefinger zusammen',
+  '✋ Ohne Controller: Daumen und Zeigefinger zusammen',
   '⭕ Meta-Taste halten: neu ausrichten',
 ];
 
