@@ -10,8 +10,7 @@ import { SchilderZeichnung } from './Schilder';
 
 /*
  * Zeichnung der Orte (Lobby-Umbau, #2161, Feinschliff): alle leuchtenden Flächen (Portale und der Spiegel) in einem Netz mit
- * eigenem Shader, der dunkle Blockrahmen und die Funken des Klötzchenland-Portals, eine Lichtsäule als Wahrzeichen des
- * Abenteuerviertels und der Schilderatlas (`Schilder.tsx`). Wenige Zeichenaufrufe, keine Minecraft-Texturen.
+ * eigenem Shader, der dunkle Blockrahmen und die Funken des Klötzchenland-Portals und der Schilderatlas (`Schilder.tsx`). Wenige Zeichenaufrufe, keine Minecraft-Texturen.
  */
 
 const VERTEX = `
@@ -129,7 +128,7 @@ function Flaechen({ relief }: { relief: Relief }) {
 const FUNKEN_SICHTWEITE = 60;
 const kameraOrt = new THREE.Vector3();
 
-/** Dunkler Blockrahmen (Obsidian-Optik ohne fremde Texturen), Funken und Lichtsäule des Klötzchenland-Portals. */
+/** Dunkler Blockrahmen (Obsidian-Optik ohne fremde Texturen), Funken des Klötzchenland-Portals. */
 function KloetzchenPortal({ ort, y }: { ort: Ort & { art: 'portal' }; y: number }) {
   const { s, spalten, zeilen } = KLOETZ_RAHMEN;
   const inst = useRef<THREE.InstancedMesh>(null);
@@ -206,10 +205,6 @@ function KloetzchenPortal({ ort, y }: { ort: Ort & { art: 'portal' }; y: number 
           fragmentShader={`varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(d)) * vA; gl_FragColor = vec4(0.82, 0.45, 1.0, a); }`}
         />
       </points>
-      <mesh position={[ort.x, y + 18, ort.z]} frustumCulled={false}>
-        <cylinderGeometry args={[1.3, 2.2, 36, 14, 1, true]} />
-        <meshBasicMaterial color="#9b3cff" transparent opacity={0.1} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} fog={false} />
-      </mesh>
     </>
   );
 }

@@ -126,7 +126,7 @@ function SoundCategory({ table, open }: { table?: TableSound; open: (section: Op
           }}
         />
         <VolumeRow label={t('sound.music')} off={settings.musicOff} volume={settings.music} onChange={(musicOff, volume) => setSoundSettings(volume === undefined ? { musicOff } : { musicOff, music: volume })} />
-        <KnsToggleRow label="Musik in der Welt" hint="Leise Stücke in Mutschelbach, nur ab und zu" checked={music.world} disabled={settings.musicOff} onChange={(world) => setMusicPrefs({ world })} />
+        <KnsToggleRow label="Musik in der Welt" hint="Ab und zu leise Stücke in Mutschelbach, auf dem Greif immer" checked={music.world} disabled={settings.musicOff} onChange={(world) => setMusicPrefs({ world })} />
         {table && <TableMusic {...table} />}
         <KnsNavRow label={t('music.all')} onClick={() => open('music')} />
       </KnsSection>

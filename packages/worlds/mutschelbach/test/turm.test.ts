@@ -3,6 +3,9 @@ import { buildWelt } from '../src/welt';
 import { bauSperren } from '../src/bausperren';
 import { BLOCK_B, SOCKEL, TAFEL, TURMPLATZ, TURM_PLAETZE, TURM_START, amTurmplatz, anTafel } from '../src/turm/platz';
 import { TURM_STANDARD, turmSitzung } from '../src/turm/lauf';
+import { TURM_TISCH, turmOptionen, turmPlaetze } from '../src/turm/gemeinsam';
+import { gameModule } from '@brett-und-blatt/game-tower-climb';
+import { isTableOrt } from '../../../online/src/protocol';
 
 describe('Turmplatz', () => {
   it('liegt auf freier, fast ebener Wiese', () => {
@@ -32,5 +35,29 @@ describe('Turmplatz', () => {
     expect(sitzung.submit(0, { type: 'pick', stage: 2 })).toBe(true);
     expect(sitzung.view(0).climbers[0]!.question?.answer).toBeNull();
     sitzung.dispose();
+  });
+});
+
+describe('Turmbau zu mehreren', () => {
+  it('gibt dem Raum die passenden Optionen und Plätze', () => {
+    const hoch = Object.fromEntries(turmOptionen(TURM_STANDARD, { art: 'flood', tempo: 'slow', goal: '15', nurLeiten: true }));
+    expect(hoch).toMatchObject({ mode: 'flood', tempo: 'slow', goal: '15', host: 'leads', topic: 'plus100' });
+    const wette = Object.fromEntries(turmOptionen(TURM_STANDARD, { art: 'climb', tempo: 'slow', goal: '15', nurLeiten: true }));
+    expect(wette).toMatchObject({ mode: 'climb', time: '3', summit: '30', host: 'plays' });
+    expect(turmPlaetze('climb')).toBe(TURM_PLAETZE);
+    expect(turmPlaetze('flood')).toBe(gameModule.info.players.max);
+  });
+
+  it('nennt nur Optionen und Werte, die Turmbau kennt', () => {
+    for (const art of ['flood', 'climb'] as const) {
+      for (const [id, value] of turmOptionen(TURM_STANDARD, { art, tempo: 'fast', goal: '0', nurLeiten: false })) {
+        const option = gameModule.options!.find((o) => o.id === id);
+        expect(option?.choices?.map((c) => c.value), id).toContain(value);
+      }
+    }
+  });
+
+  it('trägt die Klassenrunde unter einer gültigen Tisch-Kennung ein', () => {
+    expect(isTableOrt(TURM_TISCH)).toBe(true);
   });
 });

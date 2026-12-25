@@ -96,3 +96,22 @@ export class AmbientSchedule {
     return (this.host.now ?? Date.now)();
   }
 }
+
+/**
+ * Stück an Stück, bis der Rückgabewert aufgerufen wird (Flug auf dem Greif). Der Neustart kommt mit Abstand,
+ * damit fehlende Dateien keine Endlosschleife ergeben. `once` spielt ein Stück und meldet sein Ende.
+ */
+export function playLoop(once: (onEnd: () => void) => void, stop: () => void, pauseMs = 1500): () => void {
+  let again: ReturnType<typeof setTimeout> | undefined;
+  let done = false;
+  const next = () =>
+    once(() => {
+      if (!done) again = setTimeout(next, pauseMs);
+    });
+  next();
+  return () => {
+    done = true;
+    clearTimeout(again);
+    stop();
+  };
+}

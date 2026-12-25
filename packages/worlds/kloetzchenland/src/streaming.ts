@@ -83,7 +83,7 @@ export function farCenters(own: readonly [number, number], others: readonly (rea
  */
 
 export const STREAM_RADIUS_MIN = 2;
-export const STREAM_RADIUS_MAX = 6;
+export const STREAM_RADIUS_MAX = 8;
 /** Mehr als diese Bildrate (Hz, geglättet) über `VIEW_GROW_AFTER_S` Sekunden erlaubt einen Chunk mehr Sicht. */
 export const VIEW_GROW_FPS = 58;
 /** Weniger als diese Bildrate über `VIEW_SHRINK_AFTER_S` Sekunden nimmt einen Chunk Sicht weg. */
@@ -115,8 +115,14 @@ export const STREAM_RADIUS_VR = 2;
 /**
  * @param maxRadius Obergrenze (z. B. 4 auf dem Handy)
  * @param startRadius Startwert, vorsichtig `STREAM_RADIUS`
+ * @param ziel Bildraten, ab denen die Sicht wächst bzw. schrumpft (je nach Gerät)
  */
-export function createViewDistance(maxRadius = STREAM_RADIUS_MAX, startRadius = STREAM_RADIUS): ViewDistanceController {
+export function createViewDistance(
+  maxRadius = STREAM_RADIUS_MAX,
+  startRadius = STREAM_RADIUS,
+  ziel: { growFps?: number; shrinkFps?: number; growAfterS?: number } = {},
+): ViewDistanceController {
+  const { growFps = VIEW_GROW_FPS, shrinkFps = VIEW_SHRINK_FPS, growAfterS = VIEW_GROW_AFTER_S } = ziel;
   const max = Math.max(STREAM_RADIUS_MIN, Math.min(STREAM_RADIUS_MAX, maxRadius));
   let radius = Math.max(STREAM_RADIUS_MIN, Math.min(max, startRadius));
   let fps = 60;
@@ -143,12 +149,12 @@ export function createViewDistance(maxRadius = STREAM_RADIUS_MAX, startRadius = 
       if (!(dt > 0) || dt > 0.5) return null;
       fps += (1 / dt - fps) * Math.min(1, dt * 2);
       cooldown = Math.max(0, cooldown - dt);
-      good = fps >= VIEW_GROW_FPS ? good + dt : 0;
-      bad = fps < VIEW_SHRINK_FPS ? bad + dt : 0;
+      good = fps >= growFps ? good + dt : 0;
+      bad = fps < shrinkFps ? bad + dt : 0;
       if (cooldown > 0) return null;
       let next = radius;
       if (bad >= VIEW_SHRINK_AFTER_S && radius > STREAM_RADIUS_MIN) next = radius - 1;
-      else if (good >= VIEW_GROW_AFTER_S && radius < (capTo ?? max)) next = radius + 1;
+      else if (good >= growAfterS && radius < (capTo ?? max)) next = radius + 1;
       if (next === radius) return null;
       radius = next;
       good = 0;

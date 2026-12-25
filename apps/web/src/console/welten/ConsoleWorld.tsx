@@ -21,8 +21,9 @@ import { useWorldMusic } from '../../lib/worldMusic';
 import { setMusicPrefs, useMusicPrefs } from '../../lib/music';
 import { useFeldflur } from './useFeldflur';
 import { useStadtTische } from '../stadt/useStadtTische';
+import { useTurmRunde } from './useTurmRunde';
 import { StadtChat } from './StadtChat';
-import { loadSources } from '../../lib/learnSources';
+import { loadLocalSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, KLASSENSTADT_FREMD, createRoom, onlineErrorKey, roomExists, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
 // Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
@@ -90,6 +91,7 @@ export interface ConsoleWorldProps {
   einstieg?: WeltEinstieg;
 }
 
+/** Nur eigener Lernstoff (Sammlung, importierte Pakete); ohne ihn fragen die Welten nach der Klassenstufe. */
 async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   const mappings = loadLearnMappings();
   const collected: LearnItem[] = [];
@@ -99,13 +101,13 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
     // eigene Sammlung optional
   }
   try {
-    const sources = await loadSources();
+    const sources = await loadLocalSources();
     for (const s of sources.slice(0, 8)) {
       collected.push(...learnItemsOf(s.col, undefined, mappings));
       if (collected.length >= 60) break;
     }
   } catch {
-    // offizielle Pakete optional
+    // importierte Pakete optional
   }
   return collected;
 }
@@ -388,6 +390,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, einst
   );
   const stadtTischeJetzt = useStadtTische({ enabled: worldId === LOBBY_WORLD_ID && Boolean(GAME_SERVER), code, room: rawRoomState?.room ?? null, openRooms, connection, onJoin: joinElsewhere });
   stadtTische.current = stadtTischeJetzt;
+  // Turmbau zu mehreren am Turmplatz (nur in der Stadt); geht auch ohne Stadt-Raum, deshalb ein eigenes Profil.
+  const turmProfil = useMemo<Profile>(() => profile ?? storage.loadProfile() ?? { name: 'Gast', avatar: AVATARS[0]! }, [profile]);
+  const turmOnline = useTurmRunde({ aktiv: worldId === LOBBY_WORLD_ID, profile: turmProfil.name.trim() ? turmProfil : null, stadtRoom: rawRoomState?.room ?? null, lehrkraft: rawRoomState?.classLead === true, stadt: connection });
   const sitAtTable = useCallback((gameId: string, ortId?: string) => void handleSitAtTable(gameId, ortId), [handleSitAtTable]);
 
   /** Portale im Dorf (D3 #1897): Ziele wechseln täglich; der Rückweg ins Dorf bleibt gemerkt (`WORLD_RETURN_KEY`). */
@@ -797,7 +802,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, einst
         people={people}
         {...(worldId === LOBBY_WORLD_ID ? { onPlaceMusic: setMusicPlace } : {})}
         {...(stadt || weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
-          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Leise Stücke, nur ab und zu', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
+          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Ab und zu leise Stücke, auf dem Greif immer', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
           : {})}
         {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
@@ -827,6 +832,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, einst
         {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
         {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: muehle.story, overlayOpen: muehle.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
         {...(stadt ? { feld } : {})}
+        {...(stadt && turmOnline ? { turmOnline } : {})}
         {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
