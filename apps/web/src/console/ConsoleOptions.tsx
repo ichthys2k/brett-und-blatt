@@ -49,6 +49,8 @@ import { navigate, paths } from '../lib/router';
 import { setSoundSettings, sound, useSoundSettings } from '../lib/sound';
 import { ConsoleFrame } from './ConsoleFrame';
 import { OPTION_SECTIONS, parentSection, parseOptionSection, type OptionSection } from './optionCategories';
+import { useNewsUnseen } from '../lib/useNewsUnseen';
+import './news.css';
 
 /*
  * Einstellungen (#640, neu geordnet im Dezember 2026): eine Liste mit Symbol und Wort, dahinter Unterseiten. Alle
@@ -354,6 +356,7 @@ function PushCategory() {
 function AppCategory() {
   const [state, setState] = useState<'idle' | 'checking' | 'upToDate' | 'found'>('idle');
   const [confirmReset, setConfirmReset] = useState(false);
+  const newsUnseen = useNewsUnseen();
   const check = async () => {
     setState('checking');
     const found = await checkForUpdate();
@@ -374,6 +377,9 @@ function AppCategory() {
           disabled={state === 'checking' || state === 'found'}
           onAction={() => (state === 'upToDate' ? setConfirmReset(true) : void check())}
         />
+      </KnsSection>
+      <KnsSection>
+        <KnsLinkRow label={t('news.title')} hint={t('news.rowHint')} value={newsUnseen ? <span className="kns-news-dot">{t('news.badge')}</span> : undefined} href={paths.news} />
       </KnsSection>
       <KnsSection>
         <KnsLinkRow label={t('legal.imprint')} href={paths.imprint} />

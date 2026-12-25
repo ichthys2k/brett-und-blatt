@@ -1,3 +1,4 @@
+import { ankunftMerken } from '../../lib/mutschelbachPortale';
 import { useEffect, useState, type ReactNode } from 'react';
 import { enterMutschelbach, mutschelbachOeffentlich } from '../../lib/mutschelbachInstanz';
 import { paths } from '../../lib/router';
@@ -9,7 +10,7 @@ import { ConsoleLoadingPage } from '../ConsoleState';
  * Fehler oder voller Stadt, mit `?allein=1` oder mit abgeschaltetem Schalter `MUTSCHELBACH_PUBLIC` läuft die Stadt
  * allein (`children`). Mit Raumcode ist der Raum privat und dieser Einstieg wird nicht verwendet.
  */
-export function StadtEinstieg({ allein, forceFallback, children }: { allein: boolean; forceFallback: boolean; children: ReactNode }) {
+export function StadtEinstieg({ allein, forceFallback, ziel, children }: { allein: boolean; forceFallback: boolean; ziel?: string; children: ReactNode }) {
   const aktiv = !allein && mutschelbachOeffentlich() && (typeof navigator === 'undefined' || navigator.onLine !== false);
   const [aufgegeben, setAufgegeben] = useState(false);
 
@@ -19,7 +20,10 @@ export function StadtEinstieg({ allein, forceFallback, children }: { allein: boo
     enterMutschelbach()
       .then((entry) => {
         // Ersetzt den Eintrag, damit „Zurück“ nicht wieder hierher führt.
-        if (alive) window.location.replace(paths.worldRoom('mutschelbach', entry.code, forceFallback ? { fallback: true } : undefined));
+        if (!alive) return;
+        // Ankunftsort aus dem Link über die Weiterleitung in die öffentliche Stadt retten.
+        if (ziel) ankunftMerken(ziel);
+        window.location.replace(paths.worldRoom('mutschelbach', entry.code, forceFallback ? { fallback: true } : undefined));
       })
       .catch(() => {
         if (alive) setAufgegeben(true);
@@ -27,7 +31,7 @@ export function StadtEinstieg({ allein, forceFallback, children }: { allein: boo
     return () => {
       alive = false;
     };
-  }, [aktiv, forceFallback]);
+  }, [aktiv, forceFallback, ziel]);
 
   if (!aktiv || aufgegeben) return <>{children}</>;
   return <ConsoleLoadingPage />;

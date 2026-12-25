@@ -14,6 +14,7 @@ Lies vor größeren Arbeiten [`docs/KONZEPT.md`](docs/KONZEPT.md) (Entscheidunge
 
 ## Regeln für die Zusammenarbeit
 
+- **„Was ist neu?“ (seit 25.12.2026):** Jede Änderung, die man beim Spielen bemerkt, bekommt im selben PR einen Text für Schülerinnen und Schüler unter `content/neuigkeiten/<JJJJ-MM-TT>-<name>.md` (Format und Regeln: [`content/neuigkeiten/README.md`](content/neuigkeiten/README.md), mit Testauftrag und Link direkt an die Stelle). Wochen-Zusammenfassungen (`content/neuigkeiten/wochen/`) schreibt montags ein geplanter Lauf.
 - **Sprache:** Bezeichner im Code englisch; Kommentare, Doku, Commit-Nachrichten und UI-Texte deutsch.
 - **Rückfragen an Cornelius** (seit 22.11.2026): Offene Fragen, die Cornelius beantworten soll, immer im Chat als anklickbare Auswahl stellen (Werkzeug für Rückfragen mit Antwortmöglichkeiten), auf Deutsch – nicht als bloßen Fließtext am Ende einer Antwort.
 - **Eigener Zweig – selbstständig; `main` – nur auf „deploy“** (seit 7.11.2026):
