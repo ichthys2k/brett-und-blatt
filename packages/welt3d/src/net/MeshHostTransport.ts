@@ -6,6 +6,7 @@
  */
 import {
   DEFAULT_WORLD_MOVEMENT_LIMITS,
+  WORLD_BAU_STAND,
   WorldMotionTracker,
   type ClientMessage,
   type MemberInfo,
@@ -269,7 +270,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
       }),
     );
 
-    this.bridge.send({ type: 'world', on: true });
+    this.bridge.send({ type: 'world', on: true, bau: WORLD_BAU_STAND });
   }
 
   get isHost(): boolean {

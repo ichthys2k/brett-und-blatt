@@ -3,6 +3,7 @@ import { isRoomInvite, parseRoomCode } from './codes';
 import { MUTSCHELBACH_COUNT } from './mutschelbach';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
+import { OFEN_OP_PATTERN, cleanOfenAction, type OfenClientAction, type OfenGrant, type OfenResult, type OfenView } from './worldOfen';
 import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestItem, type ChestConfig, type ChestGrant, type ChestLogEntry, type ChestResult, type ChestRole, type ChestSlot } from './worldChest';
 import { isWorldMode, type WorldMode, type WorldModeInfo } from './worldMode';
 import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
@@ -368,7 +369,8 @@ export type ClientMessage =
   /** Klassenstadt: Der Tisch ist wieder frei. */
   | { type: 'tableRound'; ort: string; code: null }
   // Echtzeit-Welten (#1616): Teilnahme, gedrosselter WebSocket-Rückfall (<= 10 Hz) neben WebRTC RtcMesh.
-  | { type: 'world'; on: boolean }
+  /** `bau`: Stand der Gegenstände und Blöcke, den der Client versteht (`WORLD_BAU_STAND`); fehlt = 1. */
+  | { type: 'world'; on: boolean; bau?: number }
   | { type: 'worldPose'; packet: string }
   | { type: 'worldEvent'; payload: string; to?: string }
   /**
@@ -386,6 +388,12 @@ export type ClientMessage =
    * `op` ist die Vorgangs-Kennung (Wiederholung bucht nichts doppelt). Nie Freitext.
    */
   | { type: 'worldChest'; op: string; action: ChestClientAction }
+  /**
+   * Öfen und Werkbankstufen (#1802), nur in Welt-Räumen, gebucht vom Server (`worldOfen.ts`). Erst schicken, nachdem der Server
+   * ein `worldOfen` geschickt hat (ältere Server kennen die Nachricht nicht). Zutaten hat der Client schon aus dem Beutel
+   * genommen; `op` ist die Vorgangs-Kennung (Wiederholung bucht nichts doppelt). `seed` schickt nur die Raumleitung.
+   */
+  | { type: 'worldOfen'; op: string; action: OfenClientAction }
   /**
    * Tauschfenster unter Freunden (Item-System C, #2041), nur in geschlossenen Welt-Räumen und nur mit Schalter `welten-tausch`.
    * `invite` (an ein Mitglied in der Nähe), `accept`/`decline`, `offer`/`withdraw` (Menge hat der Client vorher aus dem Beutel
@@ -654,6 +662,12 @@ export type ServerMessage =
    */
   | { type: 'worldChest'; now: number; view?: ChestView; result?: ChestResult; grants?: ChestGrant[] }
   /**
+   * Öfen und Werkbankstufen (#1802), nur an Welten-Teilnehmer. `view`: Stand der Welt (Restzeiten in ms); `result`: Antwort nur
+   * an den Absender (bei Ablehnung gehen die Zutaten zurück in den Beutel); `grants`: Gutschriften, mit `ack` bestätigen.
+   * Ältere Clients dürfen die Nachricht übergehen.
+   */
+  | { type: 'worldOfen'; view?: OfenView; result?: OfenResult; grants?: OfenGrant[] }
+  /**
    * Tauschfenster (Item-System C, #2041), nur an Welten-Teilnehmer geschlossener Welt-Räume mit Schalter `welten-tausch`.
    * `view`: Stand für den Empfänger (laufender Tausch, Rest des Tageslimits, Verlauf aus festen Bausteinen); `result`: Antwort
    * nur an den Absender; `grants`: Anteile (Rückgabe oder Tauschgut), gutschreiben und mit `ack` bestätigen (genau einmal je Kennung).
@@ -690,6 +704,14 @@ export const DISPLAY_LEADER_MESSAGES = ['placeMember', 'unseat', 'setTeam', 'shu
 
 /** Wie lange der Countdown der Party-Lobby läuft (#1399). */
 export const COUNTDOWN_MS = 5000;
+
+/**
+ * Stand der Gegenstände und Blöcke in den Welten, den ein Client kennen muss, um eine Welt zu betreten oder einen
+ * Speicherplatz zu lesen und zu schreiben. 2 = Brennofen und Backofen (#1802). Ältere Stände würden Unbekanntes beim
+ * Speichern wegwerfen; sie werden stattdessen zum Neuladen aufgefordert.
+ */
+export const WORLD_BAU_STAND = 2;
+const isBauStand = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 1000;
 
 export type ErrorCode = 'badMessage' | 'protocol' | 'notAllowed' | 'roomFull' | 'badName' | 'notReady' | 'staleMove' | 'illegalMove' | 'tooLate' | 'tooFast';
 
@@ -891,7 +913,7 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
         ? { type: 'pose', head: m.head.map((n) => Math.round((n as number) * 1000) / 1000) }
         : null;
     case 'world':
-      return typeof m.on === 'boolean' ? { type: 'world', on: m.on } : null;
+      return typeof m.on === 'boolean' ? { type: 'world', on: m.on, ...(isBauStand(m.bau) ? { bau: m.bau } : {}) } : null;
     case 'worldPose':
       return isString(m.packet, WORLD_POSE_MAX) && m.packet.length > 0 ? { type: 'worldPose', packet: m.packet } : null;
     case 'worldEvent':
@@ -926,6 +948,11 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       } else if (a.act === 'sync') action = { act: 'sync' };
       else if (a.act === 'ack' && typeof a.grant === 'string' && /^g[a-z0-9]{1,8}$/.test(a.grant)) action = { act: 'ack', grant: a.grant };
       return action ? { type: 'worldChest', op: m.op, action } : null;
+    }
+    case 'worldOfen': {
+      if (typeof m.op !== 'string' || !OFEN_OP_PATTERN.test(m.op)) return null;
+      const action = cleanOfenAction(m.action);
+      return action ? { type: 'worldOfen', op: m.op, action } : null;
     }
     case 'worldTrade': {
       if (typeof m.op !== 'string' || !TRADE_OP_PATTERN.test(m.op) || !m.action || typeof m.action !== 'object') return null;

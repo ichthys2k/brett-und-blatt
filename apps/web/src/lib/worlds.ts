@@ -29,6 +29,7 @@ export interface WorldRoomConnectionLike {
   /** Weltgegenstände (#2039); fehlt bei Verbindungen ohne Item-System. */
   onWorldItems?(listener: (message: WorldItemsMessage) => void): () => void;
   /** Kreiskiste (#2040); fehlt bei Verbindungen ohne Item-System. */
+  onWorldOfen?(listener: (message: Extract<ServerMessage, { type: 'worldOfen' }>) => void): () => void;
   onWorldChest?(listener: (message: Extract<ServerMessage, { type: 'worldChest' }>) => void): () => void;
   /** Tauschfenster (#2041); fehlt bei Verbindungen ohne Item-System. */
   onWorldTrade?(listener: (message: Extract<ServerMessage, { type: 'worldTrade' }>) => void): () => void;
