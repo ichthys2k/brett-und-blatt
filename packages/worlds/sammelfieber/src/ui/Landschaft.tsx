@@ -11,7 +11,7 @@ import { useEffect, useMemo } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, MeshLambertMaterial, Object3D, ShaderChunk } from 'three';
 import { ARENA_HALF, WATER_Y, clearOfAnlage, terrainHeight, type Field } from '../field';
 import type { IslandId } from '../islands';
-import { groundMaterials, pathDistance, type Tones } from './boden';
+import { groundMaterials, pathDistance, type GroundMaterials, type Tones } from './boden';
 
 const TONES: Readonly<Record<IslandId, Tones>> = {
   bach: { sand: '#f0dfae', grass: '#93cc63', high: '#5fa84f', path: '#e2cf98', bed: '#7fa9a0', water: '#4fb7dc' },
@@ -28,8 +28,35 @@ function toneAt(field: Field, x: number, z: number, y: number): keyof Tones {
   return pathDistance(field, x, z) > 0 ? 'path' : 'grass';
 }
 
-function buildTerrain(field: Field): BufferGeometry {
-  const step = 0.5;
+/** Handys bekommen den schlichten Boden wie vor der Schärfung (nur Eckfarben, gröberes Netz): Er darf dort nicht langsamer werden. */
+export const plainGround = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+/** Eckfarben des schlichten Bodens. */
+function paint(field: Field, geo: BufferGeometry): void {
+  const pos = geo.getAttribute('position');
+  const col = new Float32Array(pos.count * 3);
+  const t = TONES[field.island];
+  const c = new Color();
+  const high = new Color(t.high);
+  const deep = new Color(t.water).multiplyScalar(0.9);
+  for (let at = 0; at < pos.count; at += 1) {
+    const x = pos.getX(at);
+    const z = pos.getZ(at);
+    const y = terrainHeight(field, x, z);
+    const tone = toneAt(field, x, z, y);
+    c.set(t[tone]);
+    if (tone === 'grass') c.lerp(high, Math.min(1, Math.max(0, y) / 3));
+    // Zum offenen Meer hin nimmt der Grund die Wasserfarbe an, damit sein Rand verschwindet.
+    const out = Math.hypot(x, z);
+    if (out > 25) c.lerp(deep, Math.min(1, (out - 25) / 2.2));
+    c.multiplyScalar(1 + (Math.sin(x * 0.7) + Math.sin(z * 0.9 + x * 0.3)) * 0.018);
+    col.set([c.r, c.g, c.b], at * 3);
+  }
+  geo.setAttribute('color', new BufferAttribute(col, 3));
+}
+
+function buildTerrain(field: Field, plain: boolean): BufferGeometry {
+  const step = plain ? 0.7 : 0.5;
   const n = Math.ceil((ARENA_HALF + 3.5) / step);
   const w = n * 2 + 1;
   const pos = new Float32Array(w * w * 3);
@@ -50,6 +77,7 @@ function buildTerrain(field: Field): BufferGeometry {
   geo.setAttribute('position', new BufferAttribute(pos, 3));
   geo.setIndex(index);
   geo.computeVertexNormals();
+  if (plain) paint(field, geo);
   return geo;
 }
 
@@ -150,14 +178,31 @@ export function buildPlacements(field: Field): KenneyPlacement[] {
   return out;
 }
 
+/** Stoffe des schlichten Bodens: keine Kachel, keine Bodenkarte, glattes Wasser. */
+function plainMaterials(tones: Tones): GroundMaterials {
+  const ground = new MeshLambertMaterial({ vertexColors: true, toneMapped: false });
+  const water = new MeshLambertMaterial({ color: tones.water, transparent: true, opacity: 0.82, depthWrite: false, toneMapped: false });
+  return {
+    ground,
+    water,
+    time: { value: 0 },
+    dispose() {
+      ground.dispose();
+      water.dispose();
+    },
+  };
+}
+
 export function Landschaft({ field, detail }: { field: Field; detail: boolean }) {
-  const terrain = useMemo(() => buildTerrain(field), [field]);
-  const stoff = useMemo(() => groundMaterials(field, TONES[field.island]), [field]);
-  const tufts = useMemo(() => buildTufts(field), [field]);
+  const plain = useMemo(plainGround, []);
+  const terrain = useMemo(() => buildTerrain(field, plain), [field, plain]);
+  const stoff = useMemo(() => (plain ? plainMaterials(TONES[field.island]) : groundMaterials(field, TONES[field.island])), [field, plain]);
+  const tufts = useMemo(() => (plain ? null : buildTufts(field)), [field, plain]);
   useEffect(() => () => terrain.dispose(), [terrain]);
   useEffect(() => () => stoff.dispose(), [stoff]);
   useEffect(
     () => () => {
+      if (!tufts) return;
       tufts.geometry.dispose();
       (tufts.material as MeshLambertMaterial).dispose();
       tufts.dispose();
@@ -173,7 +218,7 @@ export function Landschaft({ field, detail }: { field: Field; detail: boolean })
     <>
       <mesh name="sfv-boden" geometry={terrain} material={stoff.ground} />
       {/* In VR bleiben die Büschel weg: Dort zählt jedes Dreieck doppelt. */}
-      {detail && <primitive object={tufts} />}
+      {detail && tufts && <primitive object={tufts} />}
       <mesh name="sfv-wasser" position={[0, WATER_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} material={stoff.water}>
         <circleGeometry args={[90, 40]} />
       </mesh>
