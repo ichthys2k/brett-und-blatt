@@ -486,13 +486,14 @@ export function applyMove(state: ClassState, actor: Actor, move: ClassMove): Mov
   return { state: openClassSeats(after).length === 0 ? closeClass(after, events) : after, events };
 }
 
+/** Die offene Frage steht ohne Lösung und ohne Erklärung (`info`) in der Sicht; beides kommt erst mit der Auflösung. */
 export function playerView(state: ClassState, seat: SeatId | 'spectator'): ClassState {
   const shown = state.phase === 'reveal' || state.phase === 'finished';
   const open = state.phase !== 'finished';
   const { said: _said, judgeBase: _judgeBase, history: _history, ...visible } = state;
   return {
     ...visible,
-    questions: state.questions.map((q, i) => (q && i === state.round && open ? { ...(shown ? q : state.typed ? redactTypedQuestion(q) : { ...q, correct: -1 }), fifty: [] } : null)),
+    questions: state.questions.map((q, i) => (q && i === state.round && open ? { ...(shown ? q : state.typed ? redactTypedQuestion(q) : { ...q, correct: -1, info: '' }), fifty: [] } : null)),
     // Beim Tippen verriete „−1“, dass die eigene Antwort sicher falsch ist: Bis zur Auflösung heißt es nur „abgegeben“.
     answers: state.answers.map((a, i) => (i !== seat || a === null ? null : state.typed && !shown ? -1 : a)),
     ...(state.typed ? { botSeed: '' } : {}),

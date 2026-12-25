@@ -1,4 +1,4 @@
-import { computeBotMove, isLegalMove, type BotLevel } from '@brett-und-blatt/engine';
+import { computeBotMove, isLegalMove, Rng, type BotLevel } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
@@ -98,6 +98,31 @@ describe('Grafschaft – Regeln und Spielmechanik', () => {
     expect(() =>
       gameModule.applyMove(state, 0, { type: 'place', marketIndex: 9, q: 1, r: 0 }),
     ).toThrow();
+  });
+
+  it('nimmt nur ganze Zahlen für Jahrmarkt-Platz und Feld an', () => {
+    const state = gameModule.setup(2, {}, 'test-seed');
+    const ok = gameModule.legalMoves(state, 0)[0]!;
+    expect(isLegalMove(gameModule, state, 0, ok)).toBe(true);
+    for (const patch of [{ marketIndex: '0' }, { marketIndex: 0.5 }, { marketIndex: null }, { marketIndex: [0] }, { marketIndex: undefined }, { q: `${ok.q}` }, { r: ok.r + 0.5 }]) {
+      expect(isLegalMove(gameModule, state, 0, { ...ok, ...patch } as unknown as GrafschaftMove)).toBe(false);
+    }
+  });
+
+  it('nennt bei völligem Gleichstand keinen Sieger, passend zum Ergebnis', () => {
+    let draws = 0;
+    for (let i = 0; i < 400 && draws < 2; i++) {
+      let state = gameModule.setup(2, {}, `gleich-${i}`);
+      const rng = Rng.fromSeed(`zug-${i}`);
+      while (!gameModule.result(state)) {
+        const moves = gameModule.legalMoves(state, state.turn);
+        state = gameModule.applyMove(state, state.turn, moves[rng.int(moves.length)]!).state;
+      }
+      const result = gameModule.result(state)!;
+      if (result.kind === 'draw') draws++;
+      expect(state.winner).toBe(result.kind === 'win' ? result.winners[0] : null);
+    }
+    expect(draws).toBeGreaterThan(0);
   });
 
   it('wechselt die Spielerzüge ab', () => {

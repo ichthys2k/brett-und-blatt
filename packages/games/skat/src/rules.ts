@@ -88,6 +88,11 @@ export interface GameSummary {
 
 export interface SkatState {
   playerCount: number; // 3 oder 4
+  /**
+   * Vierertisch: Bei einem verlorenen Spiel bekommt auch der aussetzende Geber die 30 Punkte (verborgene Option `dealerShare`).
+   * Fehlt in Partien, die vorher begonnen wurden.
+   */
+  dealerShares?: true;
   totalGames: number; // z. B. 12
   gameNumber: number; // 1-basiert
   dealerSeat: number;
@@ -290,6 +295,7 @@ export function setup(
 
   return {
     playerCount: tablePlayers,
+    ...(options.dealerShare !== 'off' ? { dealerShares: true as const } : {}),
     totalGames,
     gameNumber: 1,
     dealerSeat,
@@ -817,7 +823,9 @@ function finishGame(
 
   const nextScores = { ...state.scores };
   nextScores[declarer] = (nextScores[declarer] || 0) + declarerScoreDiff;
-  for (const s of state.activeSeats) {
+  // Am Vierertisch bekommt jeder der drei anderen die Punkte, auch der Geber, der aussetzt.
+  const others = state.dealerShares && state.playerCount === 4 ? [0, 1, 2, 3] : state.activeSeats;
+  for (const s of others) {
     if (s !== declarer) {
       nextScores[s] = (nextScores[s] || 0) + opponentScoreDiff;
     }

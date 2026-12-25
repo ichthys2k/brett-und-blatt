@@ -325,6 +325,18 @@ test('Dreifache Stellungswiederholung: Spielende, +10 für alle', () => {
   for (const c of COLORS) assert.equal(s.scores[c], 10);
 });
 
+test('Der Stellungszähler merkt sich nur Stellungen seit dem letzten Bauernzug oder Schlagen', () => {
+  const s = newGame();
+  assert.ok(move(s, 'r', 'e1', 'd3'));
+  assert.ok(move(s, 'b', 'a5', 'c4'));
+  assert.equal(Object.keys(s.seen).length, 3);
+  assert.ok(move(s, 'y', 'h13', 'h12'));
+  assert.equal(s.clock, 0);
+  assert.equal(Object.keys(s.seen).length, 1);
+  assert.ok(move(s, 'g', 'n5', 'l4'));
+  assert.equal(Object.keys(s.seen).length, s.clock + 1);
+});
+
 for (const mode of ['ffa', 'teams'] as const) {
   test(`Zufallspartien (${mode}) laufen fehlerfrei und lassen sich exakt nachspielen`, () => {
     for (let game = 0; game < 6; game++) {

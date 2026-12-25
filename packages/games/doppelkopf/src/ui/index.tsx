@@ -24,6 +24,7 @@ import { doppelkopfCardDescription } from '../cardDescription.js';
 import {
   getContract,
   owingSolo,
+  partiesPublic,
   type DokoAnnouncement,
   type DokoContract,
   type DokoContractType,
@@ -116,9 +117,13 @@ export function DokoBoard({
           </span>
         )}
         <div className="flex items-center gap-4 text-xs sm:text-sm">
-          <span>
-            Augen: {view.reEyes} (Re) : {view.kontraEyes} (Kontra)
-          </span>
+          {partiesPublic(view) ? (
+            <span>
+              Augen: {view.reEyes} (Re) : {view.kontraEyes} (Kontra)
+            </span>
+          ) : (
+            typeof viewer === 'number' && <span>Deine Stiche: {view.completedTricks.reduce((sum, t) => sum + (t.winner === mySeat ? t.points : 0), 0)} Augen</span>
+          )}
           <span>Geber: {seatNames[view.dealerSeat] ?? `Spieler ${view.dealerSeat + 1}`}</span>
           <LastTrickButton
             plays={view.completedTricks.at(-1)?.cards.map((p) => ({ seat: p.player, cards: [p.card] }))}

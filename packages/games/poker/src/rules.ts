@@ -82,6 +82,8 @@ export interface HandSummary {
 }
 
 export interface PokerState {
+  /** Steht ein Platz außer der Reihe auf, bleibt das Zugrecht, wo es ist. Fehlt in vorher begonnenen Partien (Option `leaveTurn`). */
+  leaveKeepsTurn?: boolean;
   structure: BettingStructure;
   mode: GameMode;
   maxHands: number;
@@ -218,7 +220,22 @@ export const options: OptionSpec[] = [
     choices: [{ value: '', label: 'Keine' }],
     default: '',
   },
+  // Unsichtbar: Partien, die vorher begonnen wurden, geben das Zugrecht beim Aufstehen wie bisher weiter (siehe `savedOptions`).
+  {
+    id: 'leaveTurn',
+    label: 'Zugrecht beim Aufstehen',
+    hidden: true,
+    once: true,
+    choices: [
+      { value: 'keep', label: 'bleibt beim Platz am Zug' },
+      { value: 'next', label: 'geht hinter dem Aufstehenden weiter' },
+    ],
+    default: 'keep',
+  },
 ];
+
+/** Für gespeicherte Partien, denen eine später ergänzte Option fehlt. */
+export const savedOptions: Options = { leaveTurn: 'next' };
 
 export const timePresets: TimePresets = {
   relaxed: { kind: 'none' },
@@ -285,6 +302,7 @@ export function setup(seatCount: number, opts: Options, seed: string): PokerStat
   }));
 
   const state: PokerState = {
+    ...(opts.leaveTurn !== 'next' ? { leaveKeepsTurn: true } : {}),
     structure,
     mode,
     maxHands,
@@ -927,7 +945,10 @@ export function applyMove(state: PokerState, actor: Actor, move: PokerMove): Mov
     }
 
     if (wasInHand) {
-      advanceIfRoundComplete(next, seat, events);
+      // Wer gerade am Zug ist, bleibt es; nur wenn der Aufstehende selbst am Zug war, geht es hinter ihm weiter.
+      const n = next.seats.length;
+      const from = next.leaveKeepsTurn && next.actor !== null && next.actor !== seat ? (next.actor + n - 1) % n : seat;
+      advanceIfRoundComplete(next, from, events);
     }
     return { state: next, events };
   }

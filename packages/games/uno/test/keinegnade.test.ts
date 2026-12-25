@@ -109,4 +109,24 @@ describe('Eins! Keine Gnade (#1040)', () => {
     expect(r.state.stock.length).toBe(stockBefore - 2 + 26);
     expect(r.state.turn).toBe(2);
   });
+
+  it('sind nur noch zwei im Spiel, wirkt der Richtungswechsel wie Aussetzen', () => {
+    const reverse = card('r1', 'red', 'reverse');
+    const s = table([reverse, card('a1', 'red', '1'), card('a2', 'red', '2')], { twoLeft: 'skip' });
+    s.eliminated = [false, true, false];
+    const next = applyMove(s, 0, { type: 'play', cardId: 'r1' }).state;
+    expect(next.turn).toBe(0);
+    // Mit allen drei im Spiel dreht die Karte nur die Richtung.
+    const three = table([reverse, card('a1', 'red', '1'), card('a2', 'red', '2')], { twoLeft: 'skip' });
+    expect(applyMove(three, 0, { type: 'play', cardId: 'r1' }).state.turn).toBe(2);
+  });
+
+  it('neue Partien haben die Regel, vorher begonnene (ohne die verborgene Option) nicht', () => {
+    expect(gameModule.setup(3, { variant: 'no-mercy' }, 'neu').options.twoLeft).toBe('skip');
+    expect(gameModule.setup(3, { variant: 'no-mercy', ...gameModule.savedOptions }, 'alt').options.twoLeft).toBeUndefined();
+    const reverse = card('r1', 'red', 'reverse');
+    const old = table([reverse, card('a1', 'red', '1'), card('a2', 'red', '2')]);
+    old.eliminated = [false, true, false];
+    expect(applyMove(old, 0, { type: 'play', cardId: 'r1' }).state.turn).toBe(2);
+  });
 });

@@ -505,6 +505,8 @@ function applyMove(state: FourChessState, a: Extract<FourChessAction, { t: 'm' }
   state.ep = state.ep.filter((e) => e.color !== color);
   if (m.double) state.ep.push({ target: (m.from + m.to) / 2, pawn: m.to, color });
   state.clock = piece.t === 'P' || victim ? 0 : state.clock + 1;
+  // Nach Bauernzug oder Schlagen kann keine frühere Stellung wiederkehren: Der Zähler beginnt neu.
+  if (state.clock === 0) state.seen = {};
   state.lastMoved[color] = state.ply++;
   state.lastMove = { from: m.from, to: m.to, color };
 

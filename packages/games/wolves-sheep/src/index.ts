@@ -116,6 +116,8 @@ export const gameModule: GameModule<WolvesSheepState, WolvesSheepMove> = {
       ],
       default: '180',
     },
+    // Unsichtbar: Partien, die vorher begonnen wurden, lassen nach einer verfallenen Wahl wie bisher nur die Wölfe neu bestätigen (siehe `savedOptions`).
+    { id: 'reconfirm', label: 'Neu bestätigen', choices: [{ value: 'all', label: 'alle' }, { value: 'wolves', label: 'nur die Wölfe' }], default: 'all', hidden: true, once: true },
   ],
   timePresets: {
     relaxed: { kind: 'none' },
@@ -123,7 +125,7 @@ export const gameModule: GameModule<WolvesSheepState, WolvesSheepMove> = {
     fast: { kind: 'perMove', moveMs: 30_000 },
   },
   // Partien von vor den Geistertipps laufen ohne sie weiter.
-  savedOptions: { ghosts: 'off' },
+  savedOptions: { ghosts: 'off', reconfirm: 'wolves' },
   setup,
   currentPlayers,
   legalMoves,

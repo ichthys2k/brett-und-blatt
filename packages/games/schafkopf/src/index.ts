@@ -93,7 +93,10 @@ export const gameModule: GameModule<SchafkopfState, SchafkopfMove> = {
       ],
       default: 'redeal',
     },
+    // Unsichtbar: Partien, die vor Regelstand 7 begonnen wurden, behalten Stoß-Runde und Schneider-Grenze von damals (siehe `savedOptions`).
+    { id: 'regelstand', label: 'Regelstand', choices: [{ value: '7', label: '7' }, { value: '6', label: '6' }], default: '7', hidden: true, once: true },
   ],
+  savedOptions: { regelstand: '6' },
   timePresets: {
     relaxed: { kind: 'none' },
     normal: { kind: 'perMove', moveMs: 20_000 },

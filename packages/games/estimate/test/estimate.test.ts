@@ -1,7 +1,8 @@
-import { LocalSession, Rng, inlineBotRunner, resolveOptions, roundLearningReport } from '@brett-und-blatt/engine';
+import { LocalSession, Rng, inlineBotRunner, resolveOptions, roundLearningReport, type EstimateItem } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { gameModule, scoreEstimate } from '../src';
+import { estimateQuestionsFromLearn } from '../src/rules';
 
 describe('estimate: allgemeine Prüfungen', () => {
   for (const check of gameContractChecks(gameModule, { randomGames: 8, extraOptionSets: [sampleLearnOptions('estimate', 8)] })) test(check.name, check.run, 120_000);
@@ -118,5 +119,29 @@ describe('Eigener Lernstoff (#793)', () => {
     const report = roundLearningReport(gameModule.playerView(state, 0), 0);
     expect(report).toEqual([{ row: expect.stringMatching(/^n-/), sure: true }]);
     expect(roundLearningReport(gameModule.playerView(state, 1), 1)[0]!.sure).toBe(false);
+  });
+
+  it('ohne vorgegebene Spanne lässt sich aus den Grenzen nicht auf die Lösung zurückrechnen', () => {
+    const items: EstimateItem[] = [61, 1789, 7, 0.75, -40].map((value, i) => ({ id: `e${i}`, kind: 'estimate', question: `Frage ${i}`, value, unit: '' }));
+    const seen = new Map<string, Set<string>>();
+    for (let i = 0; i < 12; i++) {
+      for (const q of estimateQuestionsFromLearn(items, Rng.fromSeed(`spanne-${i}`))) {
+        const v = q.answer!;
+        expect(q.min).toBeLessThanOrEqual(v);
+        expect(q.max).toBeGreaterThanOrEqual(v);
+        // Mindestens der frühere Bereich (bis zum Doppelten bzw. Lösung + 10), damit ältere Antworten gültig bleiben.
+        expect(q.max).toBeGreaterThanOrEqual(Math.max(v * 2, v + 10));
+        expect(q.min).toBeLessThanOrEqual(v < 0 ? v * 2 : 0);
+        if (!seen.has(q.id)) seen.set(q.id, new Set());
+        seen.get(q.id)!.add(`${q.min}:${q.max}`);
+      }
+    }
+    // Dieselbe Lösung ergibt je Partie andere Grenzen.
+    for (const ranges of seen.values()) expect(ranges.size).toBeGreaterThan(3);
+  });
+
+  it('eine vorgegebene Spanne bleibt unverändert', () => {
+    const [q] = estimateQuestionsFromLearn([{ id: 'a', kind: 'estimate', question: 'Wie viele?', value: 12, unit: '', min: 5, max: 50 }], Rng.fromSeed('fest'));
+    expect([q!.min, q!.max]).toEqual([5, 50]);
   });
 });

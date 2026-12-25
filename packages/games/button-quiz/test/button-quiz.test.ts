@@ -92,6 +92,16 @@ describe('button-quiz: Regeln', () => {
     expect(gameModule.playerView(s, 1).questions[0]!.correct).toBe(right(s));
   });
 
+  it('gibt die Erklärung zur Frage erst mit der Auflösung in die Sicht', () => {
+    let s = start();
+    s = { ...s, questions: s.questions.map((q) => (q ? { ...q, info: 'Erklärung zur Lösung' } : q)) };
+    for (const seat of [0, 1, 'spectator'] as const) expect(gameModule.playerView(s, seat).questions[0]!.info).toBe('');
+    s = apply(s, 0, { type: 'buzz' });
+    for (const seat of [0, 1, 'spectator'] as const) expect(gameModule.playerView(s, seat).questions[0]!.info).toBe('');
+    s = apply(s, 0, { type: 'pick', option: right(s) });
+    expect(gameModule.playerView(s, 1).questions[0]!.info).toBe('Erklärung zur Lösung');
+  });
+
   it('nach der letzten Frage gewinnt, wer die meisten Punkte hat', () => {
     let s = start(2, { count: '10' });
     const total = s.questions.length;

@@ -82,6 +82,7 @@ export function SchafkopfBoard({
   });
 
   // Erlaubte Karten heben sich ab; unerlaubte Klicks lehnt die Spielleitung ohnehin ab.
+  const canDouble = legalMoves.some((m) => m.type === 'double');
   const playableCards = new Set(legalMoves.flatMap((m) => (m.type === 'play' ? [m.card] : [])));
 
   // Kopfzeile
@@ -215,7 +216,11 @@ export function SchafkopfBoard({
       {view.phase === 'doubling' && legalMoves.length > 0 && (
         <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 rounded-xl flex items-center justify-between">
           <span className="text-sm font-medium text-rose-900 dark:text-rose-200">
-            {view.retour ? 'Retour: Möchtest du zurückstoßen (Wert noch einmal verdoppeln)?' : 'Möchtest du stoßen (Wert verdoppeln)?'}
+            {!canDouble
+              ? 'Stoßen darf nur die Gegenpartei. Du spielst mit dem Spieler zusammen.'
+              : view.retour
+                ? 'Retour: Möchtest du zurückstoßen (Wert noch einmal verdoppeln)?'
+                : 'Möchtest du stoßen (Wert verdoppeln)?'}
           </span>
           <div className="flex gap-2">
             <button
@@ -223,15 +228,17 @@ export function SchafkopfBoard({
               className={`px-3 py-1.5 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 rounded-lg text-xs font-semibold bub-game-button${tip('skipDoubling')}`}
               onClick={() => onMove({ type: 'skipDoubling' })}
             >
-              Nein
+              {canDouble ? 'Nein' : 'Weiter'}
             </button>
-            <button
-              type="button"
-              className={`px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow bub-game-button${tip('double')}`}
-              onClick={() => onMove({ type: 'double' })}
-            >
-              Stoßen!
-            </button>
+            {canDouble && (
+              <button
+                type="button"
+                className={`px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow bub-game-button${tip('double')}`}
+                onClick={() => onMove({ type: 'double' })}
+              >
+                Stoßen!
+              </button>
+            )}
           </div>
         </div>
       )}

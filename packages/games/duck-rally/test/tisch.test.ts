@@ -16,7 +16,7 @@ describe('Bruchaufgaben (#1024)', () => {
   for (const check of tableContractChecks(gameModule, table as TableOf, { options, seatCounts: [1, 3], randomGames: 3, offTable: (m) => (m as { type: string }).type === 'answer' })) it(`Brüche: ${check.name}`, check.run);
 
   it('zeigt ein Bruchfeld, aus „5/12“ wird ein erlaubter Zug mit Zähler und Nenner', () => {
-    const state = gameModule.setup(1, resolveOptions(gameModule, options), 'bruch');
+    const state = gameModule.applyMove(gameModule.setup(1, resolveOptions(gameModule, options), 'bruch'), 'system', { type: 'drift' }).state;
     const moves = gameModule.legalMoves(state, 0);
     const spec: TableSpec = (table as TableOf)(gameModule.playerView(state, 0), moves, 0);
     expect(spec.hint).toBeUndefined();

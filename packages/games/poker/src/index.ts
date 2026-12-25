@@ -28,6 +28,7 @@ import {
   isLegal,
   legalMoves,
   options,
+  savedOptions,
   playerView,
   raiseBounds,
   resignMove,
@@ -83,6 +84,7 @@ export {
 export const gameModule: GameModule<PokerState, PokerMove, PokerView> = {
   info: meta,
   options,
+  savedOptions,
   timePresets,
   setup,
   currentPlayers,

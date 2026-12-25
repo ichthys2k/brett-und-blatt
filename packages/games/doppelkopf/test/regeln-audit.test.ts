@@ -1,6 +1,7 @@
 import { cardId, type CardId } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
-import { applyMove, playerView, setup, type DokoState } from '../src/rules.js';
+import { Rng } from '@brett-und-blatt/engine';
+import { applyMove, partiesPublic, playerView, sampleHidden, setup, type DokoState } from '../src/rules.js';
 
 const C = (suit: 'C' | 'S' | 'H' | 'D', rank: number, copy = 1): CardId => cardId(suit, rank as never, copy as never);
 
@@ -84,5 +85,55 @@ describe('Alleinspieler im Normalspiel (SPL-3-3)', () => {
     expect(d.won).toBe(false);
     expect(Object.values(d.scorePerPlayer).reduce((a, b) => a + b, 0)).toBe(0);
     expect(d.scorePerPlayer[0]).toBe(-3 * d.points);
+  });
+});
+
+describe('Augen der Parteien in der Sicht', () => {
+  function normalState(patch: Partial<DokoState> = {}): DokoState {
+    const s0 = setup(4, {}, 'x');
+    return {
+      ...s0,
+      phase: 'play',
+      contract: { type: 'normal' },
+      reTeam: [1, 2],
+      revealedRe: [],
+      completedTricks: [
+        { winner: 1, cards: [], points: 10 },
+        { winner: 3, cards: [], points: 25 },
+      ],
+      leaderSeat: 3,
+      currentTrick: [],
+      reEyes: 10,
+      kontraEyes: 25,
+      ...patch,
+    } as DokoState;
+  }
+
+  it('bleiben im Normalspiel verborgen, solange die Parteien nicht für alle feststehen', () => {
+    const s = normalState();
+    expect(partiesPublic(s)).toBe(false);
+    for (const seat of [0, 1, 2, 3, 'spectator'] as const) {
+      const v = playerView(s, seat);
+      expect([v.reEyes, v.kontraEyes]).toEqual([0, 0]);
+    }
+    const one = playerView(normalState({ revealedRe: [1] }), 0);
+    expect([one.reEyes, one.kontraEyes]).toEqual([0, 0]);
+  });
+
+  it('stehen in der Sicht, sobald beide Re-Plätze offen sind, bei Solo und Hochzeit und nach dem Spiel', () => {
+    for (const patch of [{ revealedRe: [1, 2] }, { contract: { type: 'damensolo', soloist: 1 }, reTeam: [1], revealedRe: [1] }, { phase: 'roundOver' }] as Partial<DokoState>[]) {
+      const v = playerView(normalState(patch), 0);
+      expect([v.reEyes, v.kontraEyes]).toEqual([10, 25]);
+    }
+    const said = playerView(normalState({ revealedRe: [1], announcements: [{ seat: 2, team: 're', call: 're' }] }), 0);
+    expect([said.reEyes, said.kontraEyes]).toEqual([10, 25]);
+  });
+
+  it('die Stichprobe rechnet verborgene Augen aus den Stichen nach', () => {
+    const s = setup(4, {}, 'probe');
+    const state = { ...s, phase: 'play', contract: { type: 'normal' } } as DokoState;
+    const sample = sampleHidden(playerView(state, 0), 0, Rng.fromSeed('p'));
+    expect(sample.reEyes + sample.kontraEyes).toBe(0);
+    expect(playerView(sample, 0)).toEqual(playerView(state, 0));
   });
 });

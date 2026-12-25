@@ -115,7 +115,10 @@ export const gameModule: GameModule<DuckRallyState, DuckRallyMove> = {
     learnOption,
     ...answerModeOptions('Nur bei eigenem Lernstoff.'),
     ...sharedGoalOptions('Alle Enten schwimmen bis ins Ziel; gezählt wird, was die Klasse selbst löst (nicht die Strömung).'),
+    // Unsichtbar: Partien, die vor dem Startschuss in den Regeln begonnen wurden, laufen ohne ihn weiter (siehe `savedOptions`).
+    { id: 'startGate', label: 'Startschuss', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },
   ],
+  savedOptions: { startGate: 'off' },
   // Da alle Enten im Wettrennen gleichzeitig um die Wette schwimmen, braucht es keine Zug-Uhr.
   timePresets: {
     relaxed: { kind: 'none' },
