@@ -358,7 +358,7 @@ export function LeaderTools({ view, code, state, send, onBoard }: { view: Tourna
             label={`🏁 ${t('tournament.endNow')}`}
             action="🏁"
             onAction={async () => {
-              if (await askConfirm({ title: t('tournament.endNow'), text: t('tournament.endNowConfirm', { name: view.settings.name }), action: t('tournament.endNow'), danger: true })) send({ type: 'endTournament' });
+              if (await askConfirm({ title: t('tournament.endNow'), text: t(view.settings.format === 'league' && !isEveningView(view) ? 'tournament.endNowConfirmAll' : 'tournament.endNowConfirm', { name: view.settings.name }), action: t('tournament.endNow'), danger: true })) send({ type: 'endTournament' });
             }}
           />
         )}

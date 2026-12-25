@@ -682,6 +682,8 @@ export class Tournament {
   /**
    * Turnier beenden (#1643): Die Leitung beendet es jederzeit. Es gilt die Tabelle nach der letzten vollständig
    * gespielten Runde; angefangene Runden zählen nicht. Laufende Räume werden nicht mehr gewertet.
+   * Ausnahme Bundesliga-Modus ohne Turnierabend: Dort sind alle Spieltage zugleich offen und jeder spielt, gegen wen
+   * er gerade kann – es zählen alle entschiedenen Partien.
    */
   endTournament(token: string): string | null {
     if (!this.isLeader(token)) return 'Das darf nur die Leitung.';
@@ -693,7 +695,8 @@ export class Tournament {
 
   private finishEarly(byLeader: boolean): void {
     const now = this.deps.now();
-    this.s.ended = { at: now, byLeader, stages: completedStages(this.s) };
+    const all = this.s.settings.format === 'league' && !isEvening(this.s);
+    this.s.ended = { at: now, byLeader, stages: all ? this.s.stages.length : completedStages(this.s), ...(all ? { all: true as const } : {}) };
     this.s.phase = 'finished';
     this.s.finishedAt = now;
   }
