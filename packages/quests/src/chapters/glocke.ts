@@ -81,7 +81,7 @@ export const BELL_CHAPTER: StoryChapter = {
             ['nacht', 'zwischen gestern sechs Uhr abends und heute sieben Uhr früh'],
             ['danach', 'erst heute nach sieben Uhr'],
           ],
-          'Lies den ersten Satz von Frau Eule: Wann war die Glocke noch da, und wann war sie schon weg?',
+          'Lies, was Frau Eule sagt: Wann war die Glocke noch da, und wann war sie schon weg?',
         ),
         pick(
           'gesehen',
