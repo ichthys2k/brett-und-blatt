@@ -3,6 +3,7 @@ import { fernHoehe } from './ferne';
 import { seedNumber, valueNoise } from './rng';
 import { mitKueste } from './kranz';
 import { STADT_R, WELT_ALT, WELT_SEED } from './spec';
+import { stauseeHoehe } from './stausee/form';
 
 /*
  * Relief von Mutschelland: eine einzige, reine Höhenfunktion `groundY(x, z)` (Meter, ohne three und DOM). Aus ihr kommen
@@ -123,6 +124,6 @@ export function reliefVorKranz(seedText: string = WELT_SEED): Pick<Relief, 'y' |
 /** Baut das Relief für einen Seed; Ergebnisse sind rein und ohne Zwischenspeicher. */
 export function buildRelief(seedText: string = WELT_SEED): Relief {
   const seed = seedNumber(seedText);
-  const y = (x: number, z: number): number => fernHoehe(seed, x, z, mitKueste(seed, x, z, randUndStadt(x, z, mitEchaz(seed, x, z), 0)));
+  const y = (x: number, z: number): number => stauseeHoehe(x, z, fernHoehe(seed, x, z, mitKueste(seed, x, z, randUndStadt(x, z, mitEchaz(seed, x, z), 0))));
   return { y, steigung: (x, z) => steigungVon(y, x, z) };
 }

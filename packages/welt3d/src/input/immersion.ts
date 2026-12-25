@@ -13,3 +13,4 @@ export {
   type VollbildMaus,
   type VollbildMausOptions,
 } from './vollbildMaus';
+export { mouseInverted, setMouseInverted, subscribeMouseInverted } from './mouseInvert';

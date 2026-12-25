@@ -5,7 +5,7 @@ import * as T from './tuning';
 
 /*
  * HUD von Schneegestöber als Daten (geprüft von `hudContractChecks`). Belegung wie in allen Welten: RT werfen, LT benutzen
- * (aufheben, auftauen, Mütze einlösen; ist nichts da, fangen), A springen und abspringen, B ducken (beim Rennen Bauchrutschen), X Hechtsprung, L3 rennen (Tastatur: Leertaste, Z, Umschalt), Y Beutel, Steuerkreuz runter Sätze, Select Karte. Steuerkreuz
+ * (tauschen, auftauen, Mütze einlösen; aufgehoben wird von selbst; ist nichts da, fangen), A springen und abspringen, B ducken (beim Rennen Bauchrutschen), X Hechtsprung, L3 rennen (Tastatur: Leertaste, Z, Umschalt), Y Beutel, Steuerkreuz runter Sätze, Select Karte. Steuerkreuz
  * hoch formt, links zeigt; RB fängt, LB blättert durch die Leiste, Steuerkreuz rechts nimmt den gewählten Platz. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“; auf dem Handy hochkant hat „Formen“ einen eigenen
  * Knopf, damit alle sechs Plätze in die Breite passen. Am Finger rennt, wer den Stick ganz drückt; „Benutzen“ steht als Knopf im
  * Ereignisband.
@@ -34,13 +34,14 @@ export const HUD_ACTIONS = {
   slot: 'platz',
   radial: 'radial',
   bag: 'bag',
+  drop: 'ablegen',
   map: 'map',
 } as const;
 
 const ACTIONS: ActionDef[] = [
   act(HUD_ACTIONS.throw, 'Schneeball werfen', 'Werfen', 'schneeball', 'use', { worldInput: 'primary' }),
   act(HUD_ACTIONS.catch, 'Schneeball fangen', 'Fangen', 'schild', 'use', { worldInput: 'secondary' }),
-  act(HUD_ACTIONS.use, 'Aufheben, helfen, Schlitten', 'Benutzen', 'teilen', 'use', { prompt: true }),
+  act(HUD_ACTIONS.use, 'Tauschen, helfen, Schlitten', 'Benutzen', 'teilen', 'use', { prompt: true }),
   act(HUD_ACTIONS.jump, 'Springen', 'Springen', 'sprung', 'use', { worldInput: 'jump' }),
   { id: HUD_ACTIONS.sprint, label: 'Rennen', verb: 'Rennen', icon: { kind: 'glyph', name: 'vorspulen' }, group: 'use', worldInput: 'sprint' },
   act(HUD_ACTIONS.pack, 'Schneeball formen', 'Formen', 'hoeher', 'command'),
@@ -48,6 +49,8 @@ const ACTIONS: ActionDef[] = [
   // Am Controller blättern LB und RB durch die Plätze, Steuerkreuz rechts nimmt den gewählten; sonst tippt man den Platz an.
   act(HUD_ACTIONS.slot, 'Gewählten Platz benutzen', 'Nehmen', 'auswaehlen', 'use', { prompt: true }),
   act(HUD_ACTIONS.radial, 'Feste Sätze', 'Sätze', 'sprechblase', 'social'),
+  // Am Finger und Controller legt man im Beutel ab (Knopf je Platz).
+  act(HUD_ACTIONS.drop, 'Gewählten Platz ablegen', 'Ablegen', 'tiefer', 'inventory', { prompt: true }),
   act(HUD_ACTIONS.bag, 'Beutel ansehen', 'Beutel', 'lager', 'inventory'),
   act(HUD_ACTIONS.map, 'Karte', 'Karte', 'karte', 'view'),
 ];
@@ -91,6 +94,7 @@ export const SNOW_HUD: HudSpec = {
     },
   ],
   actions: ACTIONS,
+  withoutDefaults: ['key:KeyR', 'key:KeyB'],
   bindings: [
     // X gehört wie in allen Welten dem Hecht, LT benutzt (fängt, wenn nichts da ist); RB fängt, LB blättert.
     { action: HUD_ACTIONS.catch, device: 'gamepad', input: 'pad:rb', modes: ['boden'] },
@@ -104,7 +108,12 @@ export const SNOW_HUD: HudSpec = {
     { action: HUD_ACTIONS.ping, device: 'keyboard', input: 'key:KeyV' },
     { action: HUD_ACTIONS.ping, device: 'gamepad', input: 'pad:dpad-left', modes: ['boden'] },
     { action: HUD_ACTIONS.slot, device: 'gamepad', input: 'pad:dpad-right', modes: ['boden'] },
+    // E öffnet den Beutel und Q fängt (Cornelius 25.12.2026); benutzt wird mit R, H bleibt für alle, die es so gewohnt sind.
+    { action: HUD_ACTIONS.catch, device: 'keyboard', input: 'key:KeyQ' },
+    { action: HUD_ACTIONS.bag, device: 'keyboard', input: 'key:KeyE' },
+    { action: HUD_ACTIONS.use, device: 'keyboard', input: 'key:KeyR' },
     { action: HUD_ACTIONS.use, device: 'keyboard', input: 'key:KeyH' },
+    { action: HUD_ACTIONS.drop, device: 'keyboard', input: 'key:KeyC', modes: ['boden'] },
     { action: HUD_ACTIONS.throw, device: 'xr-controller', input: 'xr:right-trigger' },
     { action: HUD_ACTIONS.throw, device: 'xr-controller', input: 'xr:right-grip' },
     { action: HUD_ACTIONS.use, device: 'xr-controller', input: 'xr:left-trigger' },

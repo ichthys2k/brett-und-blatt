@@ -4,6 +4,7 @@
  */
 import { WELT_GRENZE } from '../ferne';
 import { bodenFarbe } from '../gelaende';
+import { INNEN, imStausee, seeLage } from '../stausee/form';
 import { hash2, seedNumber, valueNoise } from '../rng';
 import { WASSER_Y, type Relief } from '../relief';
 import { artAus, bodenFelder, type Boden } from '../umland';
@@ -142,6 +143,9 @@ export function* bodenSchritte(relief: Relief, a: Ausschnitt, stil: KartenStil, 
           if (!f) farben.set(key, (f = bodenFarbe(art, x, z, false, y)));
           farbe = f;
         }
+        // Stausee: Asphalt im Becken, helle Krone.
+        const see = imStausee(x, z, 0) ? seeLage(x, z).d : null;
+        if (see !== null) farbe = see < INNEN ? [112, 108, 100] : [196, 190, 176];
         if (art !== 'weg') farbe = [misch(farbe[0], stil.papier[0], stil.papierAnteil), misch(farbe[1], stil.papier[1], stil.papierAnteil), misch(farbe[2], stil.papier[2], stil.papierAnteil)];
       }
       // Licht von Nordwesten.

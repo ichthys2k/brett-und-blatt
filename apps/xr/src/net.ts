@@ -4,6 +4,7 @@
  * gewählten Eintrag unverändert zurück. Typen kommen aus `packages/online`.
  */
 import { AVATARS, PROTOCOL_VERSION, isRoomInvite, type ClientMessage, type GameMessage, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
+import type { AfterState } from './scene/round-end';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { goHome } from './ui-state';
 
@@ -107,9 +108,13 @@ export interface RoomState {
   gameAt: number;
   signals: Signal[];
   error: string | null;
+  /** Laufende Abstimmung am Rundenende (#298). */
+  after: AfterState | null;
   /** Für die Lastmessung (#339): empfangene Nachrichten und Zeichen, gesendete Nachrichten. */
   stats: { received: number; receivedChars: number; sent: number };
 }
+
+const initialRoomState = (): RoomState => ({ status: 'connecting', you: null, room: null, game: null, gameAt: 0, signals: [], error: null, after: null, stats: { received: 0, receivedChars: 0, sent: 0 } });
 
 /**
  * Hält die WebSocket-Verbindung zu einem Raum, meldet sich mit `hello` an und verbindet nach
@@ -117,7 +122,7 @@ export interface RoomState {
  * Funklöcher, die sich sonst nicht melden.
  */
 export function useRoom(server: string, code: string | null, profile: Stored) {
-  const [state, setState] = useState<RoomState>({ status: 'connecting', you: null, room: null, game: null, gameAt: 0, signals: [], error: null, stats: { received: 0, receivedChars: 0, sent: 0 } });
+  const [state, setState] = useState<RoomState>(initialRoomState);
   const socket = useRef<WebSocket | null>(null);
   const xrListeners = useRef(new Set<(message: XrMessage) => void>());
   const stats = useRef({ received: 0, receivedChars: 0, sent: 0 });
@@ -130,6 +135,8 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
   }, []);
 
   useEffect(() => {
+    // Beim Verlassen oder Wechseln des Tisches nichts vom alten stehen lassen (die Szene bleibt bestehen).
+    setState(initialRoomState);
     if (!code) return;
     let stopped = false;
     let retries = 0;
@@ -185,9 +192,12 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
             case 'knock':
               return { ...next, knock: message.state };
             case 'room':
-              return { ...next, room: message, game: message.phase === 'lobby' ? null : s.game };
+              return { ...next, room: message, game: message.phase === 'lobby' ? null : s.game, after: message.phase === 'lobby' ? null : s.after };
             case 'game':
-              return { ...next, game: message, gameAt: Date.now() };
+              // Eine neue Partie beendet die Abstimmung über die alte.
+              return { ...next, game: message, gameAt: Date.now(), after: message.result ? s.after : null };
+            case 'afterGame':
+              return { ...next, after: message.after ? { info: message.after, endsAt: Date.now() + message.after.deadline - message.after.serverNow } : null };
             case 'signal': {
               const now = Date.now();
               const fresh = s.signals.filter((x) => now - x.at < 4000);

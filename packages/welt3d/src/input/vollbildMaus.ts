@@ -2,8 +2,9 @@
  * Vollbild und Maus-Fang (Pointer Lock) für die 3D-Welt (#1676).
  * Rückfall: `?maus=0` (oder gespeichert `0` unter `brett-und-blatt:maus`) blendet beide Knöpfe aus.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { MausFang, type FangZustand } from './mausFang';
+import { mouseInverted, setMouseInverted, subscribeMouseInverted } from './mouseInvert';
 
 export function vollbildMausEnabled(search: string = typeof location !== 'undefined' ? location.search + location.hash : ''): boolean {
   const i = search.lastIndexOf('?');
@@ -387,6 +388,9 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     [],
   );
 
+  // Damit der Haken im Weltmenü nach dem Umschalten stimmt.
+  useSyncExternalStore(subscribeMouseInverted, mouseInverted, () => false);
+
   const mausMoeglich =
     typeof document !== 'undefined' &&
     'pointerLockElement' in document &&
@@ -426,6 +430,7 @@ export function immersionMenuItems(vm: VollbildMaus, mausHinweis = 'Blick mit de
       onSelect: () => vm.toggleMaus(),
       attrs: { 'data-maus-fangen': '', 'data-maus-zustand': vm.mausZustand },
     });
+    items.push({ id: 'maus-umkehren', label: 'Maus umkehren', hint: 'Maus nach vorn schaut nach unten.', checked: mouseInverted(), onToggle: () => setMouseInverted(!mouseInverted()), attrs: { 'data-maus-umkehren': '' } });
   }
   return items;
 }

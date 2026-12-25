@@ -7,7 +7,8 @@ import stickerStarUrl from '../assets/sticker/brezelbach/stern-bethlehem.svg?no-
 import { avatarClipUrls, avatarLargeUrl } from '../lib/avatarArt';
 import { loadBrezelbach, usePastry } from '../lib/brezelbachStore';
 import { pastryUrl } from './brezelbach/art';
-import { announceReward, onRewardQueue, releaseAllPretzels, releasePretzels, takeReward, type RewardCard } from '../lib/rewardFx';
+import { announceReward, onRewardQueue, quietRewards, releaseAllPretzels, releasePretzels, takeReward, type RewardCard } from '../lib/rewardFx';
+import { useRoute, type Route } from '../lib/router';
 import { sound } from '../lib/sound';
 
 /*
@@ -27,6 +28,9 @@ const SPRITES_MAX = 14;
 const FAILSAFE_MS = 9000;
 const CONFETTI = 22;
 const CONFETTI_COLORS = ['#e0a526', '#c8372d', '#3f8f4f', '#f5d36b', '#4a78c2'];
+
+/** Seiten, auf denen eine 3D-Welt läuft. */
+const ROUTES_3D: ReadonlySet<Route['name']> = new Set(['world', 'minigolf', 'obstacleRace', 'playground', 'movementLab', 'dorf', 'mutschelbachKenney', 'mutschelbachBau', 'demo']);
 
 const calm = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -53,6 +57,10 @@ export function RewardFx() {
   const num = useRef<HTMLSpanElement>(null);
   const cardEl = useRef<HTMLDivElement>(null);
   const sprites = useRef<HTMLDivElement>(null);
+  const in3d = ROUTES_3D.has(useRoute().name);
+
+  // In 3D verschwinden auch die gerade sichtbare Karte und ihre fliegenden Brezeln (die Ebene bleibt nur ausgeblendet).
+  useEffect(() => (in3d ? quietRewards() : undefined), [in3d]);
 
   // Karten der Reihe nach abarbeiten.
   useEffect(() => {
@@ -209,7 +217,7 @@ export function RewardFx() {
   ).current;
 
   return (
-    <div className="kns-reward-layer" aria-live="polite">
+    <div className="kns-reward-layer" aria-live="polite" hidden={in3d}>
       {card && (
         <div ref={cardEl} className={`kns-reward-card kns-reward-${card.kind}${out ? ' kns-reward-out' : ''}`} role="status" key={card.id}>
           <span className="kns-reward-rays" aria-hidden="true" />

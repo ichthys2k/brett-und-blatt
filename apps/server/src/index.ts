@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, addRingSub, claimRing, pruneRing, removeRingSub, parsePushSubscription, pushPayload, RING_TTL_S, type Access, type FriendEntry, type RingEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
+import { handleSession } from './sitzung';
 import { classSheetAnswers, classSheetChange, sweepClassSheets } from './classSheets';
 import { handleMailbox, type DepositOutcome } from './mailbox';
 import { ackNotes, ackQuestItems, addNote, addQuestConfirmation, addQuestOffer, applyQuestSetting, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxQuest, type MailboxSettings, type MailboxStand, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
@@ -1346,6 +1347,14 @@ export default {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
       if (!originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
       const result = await handleRedeem(await request.text(), { key: env.BACKZEIT_KEY, ledger: () => redeemStub(env), limiter: () => attemptStub(env, request) });
+      return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
+    }
+
+    // Bezahlte Spielzeit-Sitzung (Startseite → Seiten): Link prüfen, Restzeit nennen.
+    if (url.pathname === '/sitzung' && request.method === 'POST') {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
+      const result = await handleSession(await request.text(), { key: env.BACKZEIT_KEY, limiter: () => attemptStub(env, request) });
       return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
     }
 

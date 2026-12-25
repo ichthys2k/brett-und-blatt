@@ -532,7 +532,7 @@ export function launchFrom(f: Figure, at: { x: number; y: number; z: number }, a
 }
 
 function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; power: number }): void {
-  if (noThrow(f) || f.cooldown > 0 || f.dazeT > 1e-9 || f.shield >= 0 || !finite(aim.yaw) || !finite(aim.pitch) || !finite(aim.power)) return;
+  if (noThrow(f) || f.cooldown > 0 || f.dazeT > 1e-9 || !finite(aim.yaw) || !finite(aim.pitch) || !finite(aim.power)) return;
   const { def, rarity } = launcherOf(f);
   const ammo = f.ammo >= 0 ? f.bar[f.ammo] : null;
   const kind: Ball['kind'] = ammo ? (ammo.type as Ball['kind']) : 'snow';
@@ -540,6 +540,8 @@ function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; 
   const bonus = 1 + RARITY_BONUS * (rarity - 1);
   const flight = launchFrom(f, f, aim);
   if (!flight) return;
+  // Wer wirft, klappt den Regenschirm ein.
+  f.shield = -1;
   if (ammo) {
     ammo.count -= 1;
     if (ammo.count <= 0) clearSlot(f, f.ammo);
@@ -652,9 +654,14 @@ function take(s: RoundState, f: Figure, item: GroundItem): boolean {
       f.bar[same] = { type: item.type, rarity: item.rarity, count: item.count };
       return true;
     }
-    if (have.count >= T.STACK_MAX) return false;
-    have.count = Math.min(T.STACK_MAX, have.count + item.count);
-    return true;
+    // Was nicht mehr in den Stapel passt, bleibt liegen.
+    const added = Math.min(item.count, T.STACK_MAX - have.count);
+    if (added <= 0) return false;
+    have.count += added;
+    item.count -= added;
+    // Neue Nummer für den Rest: Die Übergabe der Leitung merkt sich nur, welche Funde verschwunden oder dazugekommen sind.
+    if (item.count > 0) item.id = s.nextId++;
+    return item.count <= 0;
   }
   const free = f.bar.indexOf(null);
   if (free < 0) return false;
@@ -670,18 +677,54 @@ export function canReach(map: MapSpec, f: { x: number; y: number; z: number }, i
   return Math.abs(y - f.y) < 1.4 && firstPart(map, f.x, f.y + 1, f.z, item.x, y + 1, item.z) === null;
 }
 
-function pickup(s: RoundState, f: Figure): void {
+/** Gegenstände in Griffweite, die nächsten zuerst. */
+function inGrasp(s: RoundState, f: Figure): GroundItem[] {
   const reach = T.PICKUP_REACH ** 2;
-  const near = s.items
-    .map((item) => ({ item, d: dist2(item, f) }))
-    .filter((e) => e.d <= reach && canReach(s.map, f, e.item))
-    .sort((a, b) => a.d - b.d || a.item.id - b.item.id);
-  for (const { item } of near) {
-    if (take(s, f, item)) {
-      s.items.splice(s.items.indexOf(item), 1);
-      return;
-    }
-  }
+  return s.items
+    .filter((item) => dist2(item, f) <= reach && canReach(s.map, f, item))
+    .sort((a, b) => dist2(a, f) - dist2(b, f) || a.id - b.id);
+}
+
+/** Aufheben von selbst: alles in Griffweite, was Platz hat oder besser ist. Was beim Tausch herausfällt, bleibt liegen. */
+function pickup(s: RoundState, f: Figure): void {
+  for (const item of inGrasp(s, f)) if (item.left !== f.id && take(s, f, item)) s.items.splice(s.items.indexOf(item), 1);
+  // Wer weggegangen ist, darf Abgelegtes wieder einsammeln.
+  for (const item of s.items) if (item.left === f.id && dist2(item, f) > (T.PICKUP_REACH + T.DROP_CLEAR) ** 2) delete item.left;
+}
+
+/** Legt einen Platz der Leiste vor die Füße; von selbst kommt er erst zurück, wenn man einmal weggegangen ist. */
+function putDown(s: RoundState, f: Figure, i: number): void {
+  const slot = Number.isInteger(i) ? f.bar[i] : null;
+  if (!slot) return;
+  const at = besides(s, f, Math.sin(f.yaw) * T.DROP_AHEAD, -Math.cos(f.yaw) * T.DROP_AHEAD);
+  s.items.push({ id: s.nextId++, type: slot.type, rarity: slot.rarity, count: slot.count, ...at, left: f.id });
+  clearSlot(f, i);
+  f.using = null;
+}
+
+/**
+ * Voller Beutel: Welcher Platz für diesen Fund weichen würde (-1 = kein Tausch nötig oder möglich). Es weicht der
+ * einfachste Gegenstand, der nicht gerade in der Hand liegt; bei Gleichstand der mit dem kleinsten Stapel.
+ */
+export function swapSlot(f: Pick<Figure, 'bar' | 'gear' | 'ammo' | 'shield'>, item: GroundItem): number {
+  if (item.type === 'cap' || ITEMS[item.type].category === 'clothing') return -1;
+  if (f.bar.some((b) => !b || b.type === item.type)) return -1;
+  const held = [f.gear, f.ammo, f.shield];
+  return (
+    f.bar
+      .map((slot, i) => ({ slot: slot!, i }))
+      .filter((e) => !held.includes(e.i))
+      .sort((a, b) => a.slot.rarity - b.slot.rarity || a.slot.count - b.slot.count || a.i - b.i)[0]?.i ?? -1
+  );
+}
+
+/** Tauscht den nächsten Fund, für den kein Platz ist, gegen den weichenden Gegenstand. */
+function swap(s: RoundState, f: Figure): void {
+  const item = inGrasp(s, f).find((i) => swapSlot(f, i) >= 0);
+  if (!item) return;
+  const i = swapSlot(f, item);
+  putDown(s, f, i);
+  if (take(s, f, item)) s.items.splice(s.items.indexOf(item), 1);
 }
 
 function useSlot(s: RoundState, f: Figure, i: number): void {
@@ -997,7 +1040,7 @@ function move(s: MoveWorld, f: Figure, input: FigureInput): { moved: boolean; ri
     [f.x, f.y, f.z] = state.pos;
     f.motion.air = true;
     const n = state.ladder?.active ? state.ladder.normal : state.ledge!.normal;
-    if (n[0] !== 0 || n[2] !== 0) f.yaw = Math.atan2(-n[0], n[2]);
+    if (n[0] !== 0 || n[2] !== 0) f.yaw = Math.atan2(-n[0], n[2]) + 0;
     if (state.ladder?.active) {
       // Sachte an die Leiter rücken.
       const l = ladderContact(s.map, f.x, f.y, f.z);
@@ -1201,7 +1244,7 @@ function sledStep(s: RoundState, inputs: Inputs): void {
 }
 
 function act(s: RoundState, f: Figure, input: FigureInput): Rise | undefined {
-  if (finite(input.look)) f.yaw = input.look;
+  if (finite(input.look)) f.yaw = input.look + 0; // ohne -0: die Übergabe (JSON) kennt nur 0
   signal(s, f, input);
   if (f.state === 'snowed') return move(s, f, input).rise;
   if (f.state !== 'up') return undefined;
@@ -1223,7 +1266,8 @@ function act(s: RoundState, f: Figure, input: FigureInput): Rise | undefined {
   }
   // Ein Sprung auf dem Schlitten verfällt, statt beim Absteigen nachzukommen.
   if (riding && input.hop !== undefined) f.hop = input.hop;
-  if (riding) input = { ...input, move: undefined, hop: undefined, dive: undefined, duck: false, pickup: false, thaw: false, use: input.use !== undefined && RIDE_ITEMS.has(f.bar[input.use]?.type ?? '') ? input.use : undefined };
+  if (riding) input = { ...input, move: undefined, hop: undefined, dive: undefined, duck: false, swap: false, thaw: false, use: input.use !== undefined && RIDE_ITEMS.has(f.bar[input.use]?.type ?? '') ? input.use : undefined };
+  if (input.drop !== undefined && !climbing(f)) putDown(s, f, input.drop);
   if (input.use !== undefined && !climbing(f)) useSlot(s, f, input.use);
   if (input.catch && !climbing(f) && f.catchCooldown <= 0 && f.shield < 0) {
     f.catchT = T.CATCH_WINDOW;
@@ -1232,7 +1276,11 @@ function act(s: RoundState, f: Figure, input: FigureInput): Rise | undefined {
   }
   const { moved, rise } = riding ? { moved: false, rise: undefined } : move(s, f, input);
   if (input.throw) throwBall(s, f, input.throw);
-  if (input.pickup && !climbing(f)) pickup(s, f);
+  // Wer auf dem Schlitten sitzt, sammelt nicht ein.
+  if (!riding && !climbing(f)) {
+    if (input.swap) swap(s, f);
+    pickup(s, f);
+  }
 
   if (moved) {
     f.using = null;

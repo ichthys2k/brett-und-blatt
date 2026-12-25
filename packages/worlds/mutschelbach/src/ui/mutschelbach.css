@@ -281,6 +281,35 @@
   }
 }
 
+/* Stausee: Pegel oben, Warnung darunter, roter Rand, wenn das Wasser nah ist. */
+.mutschelsee-pegel,
+.mutschelsee-warnung {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 4.2rem;
+  margin: 0;
+  padding: 0.3rem 0.9rem;
+  border-radius: 0.6rem;
+  background: rgb(20 40 56 / 85%);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.mutschelsee-warnung {
+  top: 6.8rem;
+  background: #b23a30;
+  font-weight: 700;
+}
+
+.mutschelturm-lauf[data-gefahr] {
+  box-shadow: inset 0 0 4rem rgb(190 40 30 / 70%);
+}
+
+.mutschelturm-rang li[data-nass] {
+  opacity: 0.5;
+}
+
 .mutschelturm-namen {
   display: flex;
   flex-wrap: wrap;
