@@ -115,7 +115,7 @@ export default function Chess3D(props: Chess3DProps) {
           gl={{ antialias: !software }}
         >
           <Suspense fallback={null}>
-            <Scene {...props} overlayRef={overlayRef} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
+            <Scene key={(props.figureSet ?? figureSetById(props.figureSetId)).id} {...props} overlayRef={overlayRef} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
           </Suspense>
         </Canvas>
         {busy && (
@@ -339,7 +339,7 @@ const homeAngle = (white: boolean) => (white ? Math.PI : 0);
 
 function Scene(props: SceneProps) {
   const set = props.figureSet ?? figureSetById(props.figureSetId);
-  const urls = PIECE_TYPES.map((type) => (typeof set.model === 'string' ? set.model : set.model[type]));
+  const urls = set.build ? [] : PIECE_TYPES.map((type) => (typeof set.model === 'string' ? set.model : set.model[type]));
   const loaded = useLoader(GLTFLoader, urls) as GLTF[];
   const root = useRef<THREE.Group>(null);
   const actors = useRef(new Map<number, Actor>());
@@ -356,7 +356,7 @@ function Scene(props: SceneProps) {
   latest.current = props;
 
   const stoneMaps = useSurfaceMaps('stein');
-  const kit = useMemo(() => buildKit(Object.fromEntries(PIECE_TYPES.map((type, i) => [type, loaded[i]!])) as Record<PieceType, GLTF>, set, stoneMaps), [loaded, set, stoneMaps]);
+  const kit = useMemo(() => buildKit(modelSource(set, loaded), set, stoneMaps), [loaded, set, stoneMaps]);
 
   // --- Zeitsteuerung: Tweens laufen im Bildtakt; beim Überspringen enden sie sofort.
   const tween = (duration: number, step: (k: number) => void) =>
@@ -402,11 +402,18 @@ function Scene(props: SceneProps) {
     props.onBusy(busy);
   };
 
+  /** Ruhe-Blickrichtung: zum Gegner oder (Sticker-Bande) zum Betrachter, auch bei gedrehtem Brett. */
+  const home = (white: boolean) => (set.facesViewer ? (latest.current.flipped ? Math.PI : 0) : homeAngle(white));
+  useEffect(() => {
+    if (!set.facesViewer || busyRef.current) return;
+    for (const actor of actors.current.values()) actor.group.rotation.y = home(actor.white);
+  }, [props.flipped]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // --- Figuren anlegen und abgleichen
   const addActor = (index: number, type: PieceType, white: boolean) => {
     const actor = kit.makeActor(type, white);
     actor.group.position.copy(squarePos(index));
-    actor.group.rotation.y = homeAngle(white);
+    actor.group.rotation.y = home(white);
     root.current?.add(actor.group);
     actors.current.set(index, actor);
     const idle = play(actor, set.clips.idle);
@@ -465,7 +472,7 @@ function Scene(props: SceneProps) {
       }
       actor.group.position.copy(squarePos(index));
       liftActor(actor, 0);
-      actor.group.rotation.y = homeAngle(actor.white);
+      actor.group.rotation.y = home(actor.white);
       actor.group.scale.setScalar(1);
       play(actor, set.clips.idle);
     }
@@ -575,7 +582,7 @@ function Scene(props: SceneProps) {
     }
     play(mover, set.clips.idle);
     if (rook) play(rook, set.clips.idle);
-    await Promise.all([turnToAngle(mover, homeAngle(mover.white), 0.25), rook ? turnToAngle(rook, homeAngle(rook.white), 0.25) : Promise.resolve()]);
+    await Promise.all([turnToAngle(mover, home(mover.white), 0.25), rook ? turnToAngle(rook, home(rook.white), 0.25) : Promise.resolve()]);
   };
 
   // --- Neue Stellung: Züge als Szene spielen oder springen
@@ -844,9 +851,22 @@ function play(actor: Actor, name: string, once = false): THREE.AnimationAction |
 
 const PIECE_TYPES: PieceType[] = ['k', 'q', 'r', 'b', 'n', 'p'];
 
-function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: ReturnType<typeof useSurfaceMaps>) {
-  const measure = new Map<GLTF, { height: number; bottom: number }>();
-  const sizeOf = (gltf: GLTF) => {
+/** Modell je Figur und Seite: geladen (je Art eines) oder im Code gebaut (je Art und Seite eines). */
+type Model = Pick<GLTF, 'scene' | 'animations'>;
+function modelSource(set: FigureSet, loaded: GLTF[]): (type: PieceType, white: boolean) => Model {
+  if (!set.build) return (type) => loaded[PIECE_TYPES.indexOf(type)]!;
+  const built = new Map<string, Model>();
+  return (type, white) => {
+    const key = `${type}${white}`;
+    let model = built.get(key);
+    if (!model) built.set(key, (model = set.build!(type, white)));
+    return model;
+  };
+}
+
+function buildKit(models: (type: PieceType, white: boolean) => Model, set: FigureSet, stoneMaps: ReturnType<typeof useSurfaceMaps>) {
+  const measure = new Map<Model, { height: number; bottom: number }>();
+  const sizeOf = (gltf: Model) => {
     let size = measure.get(gltf);
     if (!size) {
       gltf.scene.updateMatrixWorld(true);
@@ -931,13 +951,13 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
   };
 
   const makeActor = (type: PieceType, white: boolean): Actor => {
-    const gltf = models[type];
+    const gltf = models(type, white);
     const { height: baseHeight, bottom: baseY } = sizeOf(gltf);
     const model = cloneSkinned(gltf.scene);
     model.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
-      mesh.castShadow = true;
+      mesh.castShadow = mesh.name !== 'kontur';
       mesh.frustumCulled = false;
       // Trefferprüfung (#2218): Die Hülle der Figur prüft `hitFigure`; three merkte sich hier sonst die Maße der ersten Haltung.
       if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) {
