@@ -1,4 +1,4 @@
-import type { WeltTeil } from './spec';
+import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 
 /*
  * Sitzen auf den Bänken (#2161), ohne three, React und DOM. Die Plätze kommen aus den Bank-Teilen der gerade gültigen Welt:
@@ -23,7 +23,7 @@ export interface Sitzplatz {
   yaw: number;
 }
 
-export function sitzplaetze(teile: readonly WeltTeil[]): Sitzplatz[] {
+export function sitzplaetze(teile: readonly KenneyPlacement[]): Sitzplatz[] {
   const out: Sitzplatz[] = [];
   for (const t of teile) {
     if (t.kit !== BANK.kit || t.model !== BANK.model) continue;

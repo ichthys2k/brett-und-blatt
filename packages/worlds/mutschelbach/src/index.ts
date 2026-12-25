@@ -42,3 +42,4 @@ export { auenOrte, dammTeile, type AuenOrt, type AuenOrte, type Rutsche } from '
 export * from './feldflur';
 export * from './auskunft';
 export * from './fuehrung';
+export type { TowerMove, TowerState, TurmOnline } from './turm/gemeinsam';
