@@ -14,7 +14,7 @@ import { BOARD_TOP, RACK_BASE, gridCell, spotPosition } from './layout';
 
 /** Spiegelung eines neutralen Raums, einmal je Zeichner berechnet (lackiertes Holz wirkt sonst stumpf). */
 const environments = new WeakMap<WebGLRenderer, Texture>();
-function useGloss(): Texture {
+export function useGloss(): Texture {
   const gl = useThree((s) => s.gl);
   return useMemo(() => {
     let env = environments.get(gl);
@@ -29,7 +29,7 @@ function useGloss(): Texture {
 }
 
 /** Wiederholbarer Zufall, damit jedes Brett und jeder Stein bei jedem Laden gleich aussieht. */
-function random(seed: number): () => number {
+export function random(seed: number): () => number {
   let s = (seed % 2147483646) + 1;
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 }
@@ -37,7 +37,7 @@ function random(seed: number): () => number {
 const hash = (text: string): number => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483646, 7);
 
 /** Holzmaserung: Grundton, viele feine gewellte Fasern, dazu auf Wunsch einige dunkle Adern. */
-function grain(g: CanvasRenderingContext2D, size: number, rnd: () => number, base: string, dark: string, fibres: number, veins: number) {
+export function grain(g: CanvasRenderingContext2D, size: number, rnd: () => number, base: string, dark: string, fibres: number, veins: number) {
   const px = size / 1024;
   g.fillStyle = base;
   g.fillRect(0, 0, size, size);
@@ -57,7 +57,7 @@ function grain(g: CanvasRenderingContext2D, size: number, rnd: () => number, bas
   g.globalAlpha = 1;
 }
 
-function canvasTexture(size: number, paint: (g: CanvasRenderingContext2D) => void): CanvasTexture | null {
+export function canvasTexture(size: number, paint: (g: CanvasRenderingContext2D) => void): CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -71,7 +71,7 @@ function canvasTexture(size: number, paint: (g: CanvasRenderingContext2D) => voi
 }
 
 /** Auf Touch-Geräten die halbe Auflösung: spart Grafikspeicher auf Handys. */
-const faceSize = () => (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 1024 : 2048);
+export const faceSize = () => (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 1024 : 2048);
 
 /** Die Oberseite eines Bretts: Maserung, Rand-Intarsien, gravierte Linien, Mulden bzw. eingelassene Felder. */
 function paintFace(g: CanvasRenderingContext2D, size: number, zone: PointsZone, width: number, depth: number, round: boolean) {
