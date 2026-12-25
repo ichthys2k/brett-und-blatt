@@ -2,11 +2,13 @@
  * Die Einstellungen im Fenster über dem Tisch („↕ Tisch“), in Reiter gegliedert: Tisch, Bewegen,
  * Hände & Spielzeug, Ton. Ohne three.js, Test `tests/xr-einstellungen.test.ts`.
  */
+import { getAudioSettings, nextSpeechMode, setAudioSettings, speechMode } from '../audio-settings';
 import { fanMode, setFanMode } from '../hand-fan';
 import { gesturesEnabled, setGesturesEnabled } from '../gestures';
 import { setVibration, vibrationEnabled } from '../haptics';
 import { knockStore } from '../knock';
 import { getVolume, setVolume } from '../sound';
+import { stopSpeech } from '../vorleser';
 import { setTableLocked, tableLocked } from '../table-grab';
 import { toyStore } from '../toys';
 import { getHandedness, getMoveMode, getPosture, getTurnMode, goHome, isAmbienceOn, isAutoTidy, isPerfShown, isVignetteOn, isWristMenuOn, openIntro, setAmbience, setAutoTidy, setHandedness, setMoveMode, setPerfShown, setPosture, setTurnMode, setVignette, setWristMenu } from '../ui-state';
@@ -119,14 +121,29 @@ function handRows(): PanelBtn[][] {
   ];
 }
 
+const SPEECH_LABEL = { off: '🗣 Vorlesen aus', button: '🗣 Vorlesen: Knopf', auto: '🗣 Vorlesen: von selbst' } as const;
+
+/** Musik lauter oder leiser in Zehnteln; dabei geht sie an. */
+function musicStep(step: number): void {
+  const next = Math.round(Math.min(1, Math.max(0.1, getAudioSettings().music + step)) * 10) / 10;
+  setAudioSettings({ music: next, musicOff: false });
+}
+
 function soundRows(): PanelBtn[][] {
   const volume = getVolume();
+  const { music, musicOff } = getAudioSettings();
   return [
     [
       { label: '🔈 leiser', press: () => setVolume(volume - 0.1) },
       { label: volume > 0 ? `Ton ${Math.round(volume * 100)} %` : 'Ton aus', press: () => setVolume(volume > 0 ? 0 : 0.7), active: volume > 0 },
       { label: '🔊 lauter', press: () => setVolume(volume + 0.1) },
     ],
+    [
+      { label: '🎵 leiser', press: () => musicStep(-0.1) },
+      { label: musicOff ? 'Musik aus' : `Musik ${Math.round(music * 100)} %`, press: () => setAudioSettings({ musicOff: !musicOff }), active: !musicOff },
+      { label: '🎵 lauter', press: () => musicStep(0.1) },
+    ],
+    [{ label: SPEECH_LABEL[speechMode()], press: () => (stopSpeech(), setAudioSettings({ speechMode: nextSpeechMode(speechMode()) })), active: speechMode() !== 'off' }],
     [
       { label: isAmbienceOn() ? '🔥 Raumklang an' : 'Raumklang aus', press: () => setAmbience(!isAmbienceOn()), active: isAmbienceOn() },
       { label: vibrationEnabled() ? '📳 Vibration an' : 'Vibration aus', press: () => setVibration(!vibrationEnabled()), active: vibrationEnabled() },
