@@ -5,6 +5,7 @@
  */
 import { baseGameId, isQuizHullId, quizTable, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
+import { inputPlan } from './scene/input-spec';
 import { table as blackPeter } from '@brett-und-blatt/game-black-peter/tisch';
 import { table as elevens } from '@brett-und-blatt/game-elevens/tisch';
 import { table as fourInARow } from '@brett-und-blatt/game-four-in-a-row/tisch';
@@ -62,6 +63,16 @@ import { table as chineseCheckers } from '@brett-und-blatt/game-chinese-checkers
 import { table as gomoku } from '@brett-und-blatt/game-gomoku/tisch';
 import { table as reversi } from '@brett-und-blatt/game-reversi/tisch';
 import { table as ultimate } from '@brett-und-blatt/game-ultimate-tic-tac-toe/tisch';
+import { table as categorySprint } from '@brett-und-blatt/game-category-sprint/tisch';
+import { table as duckRally } from '@brett-und-blatt/game-duck-rally/tisch';
+import { table as estimate } from '@brett-und-blatt/game-estimate/tisch';
+import { table as monasteryGarden } from '@brett-und-blatt/game-monastery-garden/tisch';
+import { table as numberWall } from '@brett-und-blatt/game-number-wall/tisch';
+import { table as targetNumber } from '@brett-und-blatt/game-target-number/tisch';
+import { table as timeline } from '@brett-und-blatt/game-timeline/tisch';
+import { table as towerClimb } from '@brett-und-blatt/game-tower-climb/tisch';
+import { table as whoHas } from '@brett-und-blatt/game-who-has/tisch';
+import { table as wordSalad } from '@brett-und-blatt/game-word-salad/tisch';
 
 /** Brettspiele und Kampftisch: gezeichnet vom Baukasten (`BaukastenTable`). */
 export const TABLES: Record<string, TableOf> = {
@@ -120,6 +131,17 @@ export const TABLES: Record<string, TableOf> = {
   'majority': majority as TableOf,
   'einer-gegen-alle': einerGegenAlle as TableOf,
   'grosser-preis': grosserPreis as TableOf,
+  // Eingabe- und Quizspiele (#964 S7): Schild und Knöpfe am Tisch, freie Antworten über die Eingabe (`scene/input.tsx`).
+  'category-sprint': categorySprint as TableOf,
+  'duck-rally': duckRally as TableOf,
+  estimate: estimate as TableOf,
+  'number-wall': numberWall as TableOf,
+  'target-number': targetNumber as TableOf,
+  timeline: timeline as TableOf,
+  'tower-climb': towerClimb as TableOf,
+  'who-has': whoHas as TableOf,
+  'word-salad': wordSalad as TableOf,
+  'monastery-garden': monasteryGarden as TableOf,
   // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
   drachenspiel: drachenspiel as TableOf,
 };
@@ -160,4 +182,33 @@ export const hasTable = (gameId: string | null | undefined): boolean => gameId !
 export function tableFor(game: GameMessage): TableSpec | null {
   const of = boardTableOf(game.gameId) ?? CARD_TABLES[game.gameId];
   return of ? of(game.view, game.legalMoves, game.yourSeat) : null;
+}
+
+/**
+ * Spiele, bei denen die Eingabe (`scene/input.tsx`) Frage und Wahl schon zeigt: Am Tisch stünde beides doppelt.
+ * `true`: auch das Schild entfällt, solange die Eingabe es ersetzt (bei Wahlknöpfen bleibt es, etwa Band und Hinweise im Zeitstrahl).
+ */
+const INPUT_COVERS_SIGN: Record<string, boolean> = {
+  'category-sprint': true,
+  'duck-rally': true,
+  estimate: true,
+  'number-wall': true,
+  'target-number': true,
+  timeline: true,
+  'tower-climb': false, // Das Schild nennt Turmstand bzw. Höhe und Lager.
+  'word-salad': true,
+};
+
+/** Was der Baukasten in der VR-App zeichnet: `tableFor` ohne das, was die Eingabe übernimmt. */
+export function drawnTable(game: GameMessage): TableSpec | null {
+  const spec = tableFor(game);
+  if (!spec || !(game.gameId in INPUT_COVERS_SIGN)) return spec;
+  const plan = inputPlan(game);
+  if (!plan) return spec;
+  const sign = INPUT_COVERS_SIGN[game.gameId] && plan.spec.kind !== 'choice';
+  return {
+    ...spec,
+    zones: sign ? spec.zones.filter((z) => z.kind !== 'sign') : spec.zones,
+    actions: spec.actions.filter((a) => a.kind === 'enter' || !plan.hide.includes((game.legalMoves[a.move] as { type?: string }).type ?? '')),
+  };
 }
