@@ -214,6 +214,7 @@ import {
   type BrakeState,
 } from '@brett-und-blatt/online';
 import { parseIceProof } from './iceProof';
+import { runWecker } from './wecker';
 import { errorOverview, handleErrorReport, recordError, sweepErrors } from './errors';
 import {
   PACKAGE_TTL_MS,
@@ -421,6 +422,10 @@ interface Env {
   TAVERN_WITHOUT_TURN?: string;
   /** Ordner `inhalte/` der Web-App (mit Schrägstrich am Ende): von dort liest der Server mitgelieferten Lernstoff für öffentliche Tische. */
   INHALTE_URL?: string;
+  /** Wecker für die Veröffentlichungstermine (`wecker.ts`): Token als Secret, Ziel und Pause als Variablen. */
+  GITHUB_WECKER_TOKEN?: string;
+  WECKER_REPO?: string;
+  WECKER_PAUSE_BIS?: string;
   /** Rückschalter (#1671): "0" schaltet die Bauprüfung in Welt-Räumen ab; sonst gilt sie. */
   WELT_PRUEFUNG?: string;
   /** Rückschalter (#1672): "0" schaltet das Halten und Nachliefern des Weltstands im Raum ab. */
@@ -1062,6 +1067,12 @@ const SERVER_INFO = [
 ].join('\n');
 
 export default {
+  /** Zeitplan aus `wrangler.jsonc` (`triggers.crons`): stößt den Workflow „Veröffentlichungstermin“ an. */
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    const result = await runWecker(env, Date.now()).catch(() => 'fehler 0');
+    if (result.startsWith('fehler')) console.log(JSON.stringify({ wecker: result }));
+  },
+
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const cors = corsHeaders(request, env);

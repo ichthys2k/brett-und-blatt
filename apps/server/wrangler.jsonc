@@ -71,6 +71,8 @@
   // Dauerhafte Protokolle des Workers (Fehler und eigene Meldungen, `console.*`), damit Serverfehler nicht unbemerkt bleiben.
   // Ohne Aufruf-Protokolle: Adressen und Kopfzeilen einzelner Anfragen werden nicht mitgeschrieben. Siehe docs/betreiber.md.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  // Halbstündlich: der Wecker in src/wecker.ts (ohne Secret GITHUB_WECKER_TOKEN geschieht nichts).
+  "triggers": { "crons": ["7,37 * * * *"] },
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).
     // Die lokalen Adressen (Vite 5173/4173, VR-App 5175/4175) setzt nur der lokale Server: `dev` in package.json.
@@ -80,6 +82,10 @@
     "ROOM_JURISDICTION": "eu",
     // Mitgelieferter Lernstoff für öffentliche Tische: Der Server liest ihn von der Web-App (apps/server/src/lernpakete.ts). Lokal der Dev-Server.
     "INHALTE_URL": "https://spiele.lipponer.de/inhalte/",
+    // Wecker für die Veröffentlichungstermine (src/wecker.ts): Ziel-Repo und Pause. Das Token ist ein Secret (GITHUB_WECKER_TOKEN).
+    // Pause: bis zu diesem Zeitpunkt stößt der Wecker nichts an (leer = keine Pause).
+    "WECKER_REPO": "ichthys2k/brett-und-blatt",
+    "WECKER_PAUSE_BIS": "2026-12-27T02:00:00+01:00",
     // Freigabepflichtige Schulfunktionen (#1359, Liste in packages/online/src/features.ts mit Freigabestand je Schalter): nur
     // freigegebene Schalter an, alles Übrige aus, bis die Datenschutz-Freigabe da ist. Einschalten nur hier (Namen durch Komma,
     // z. B. "auswertung,fotos", oder "alle") und per Deploy – Variablen aus dem Dashboard überschreibt jeder Deploy. Der lokale
