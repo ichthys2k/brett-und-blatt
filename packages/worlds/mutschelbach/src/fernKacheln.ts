@@ -2,6 +2,7 @@ import { LIMITS } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
 import { baueBiome, namensSchild, type BiomInhalt, type BiomTeil } from './biome';
 import { FERNE_BIOME, UEBERGANG, landschaftWelt } from './biome/index';
+import { NORDWESTWIESE } from './biome/wiese';
 import type { Rechteck } from './ferne';
 import { Kollision } from './kollision';
 import { HEIM_R } from './kranz';
@@ -42,12 +43,12 @@ const WEGWEISER: readonly Schild[] = [
 /** Gebautes in Reichweite des Welt-Editors. */
 const gebautBis = (welt: AuenWelt): Kollision => belegt(welt, { x0: -LIMITS.radius, z0: -LIMITS.radius, x1: LIMITS.radius, z1: LIMITS.radius });
 
-/** Orte, Schilder, Wirkungen und Tiere des fernen Landes samt Wegweisern. */
+/** Orte, Schilder, Wirkungen und Tiere des fernen Landes samt Wegweisern und der Wiese vor dem Nordwestgrat. */
 export function fernOrte(welt: AuenWelt): BiomInhalt {
   const orte = baueBiome(welt, [...FERNE_BIOME, UEBERGANG], { ohneStreuung: true, gebaut: gebautBis(welt) });
   const gebiet = { x0: -910, z0: -940, x1: 910, z1: 1050 };
-  const weg = baueBiome(welt, [{ landschaft: { id: 'albweg', name: 'Wege', gebiet, rand: 0 }, boden: { farbe: [0, 0, 0], staerke: 0 }, schichten: [], orte: [], schilder: WEGWEISER, wirkungen: [], wesen: [] }]);
-  return { gross: [...orte.gross, ...weg.gross], klein: orte.klein, blocker: [...orte.blocker, ...weg.blocker], wirkungen: orte.wirkungen, wesen: orte.wesen, schilder: [...orte.schilder, ...weg.schilder] };
+  const weg = baueBiome(welt, [{ landschaft: { id: 'albweg', name: 'Wege', gebiet, rand: 0 }, boden: { farbe: [0, 0, 0], staerke: 0 }, schichten: [], orte: [], schilder: WEGWEISER, wirkungen: [], wesen: [] }, NORDWESTWIESE]);
+  return { gross: [...orte.gross, ...weg.gross], klein: [...orte.klein, ...weg.klein], blocker: [...orte.blocker, ...weg.blocker], wirkungen: orte.wirkungen, wesen: orte.wesen, schilder: [...orte.schilder, ...weg.schilder] };
 }
 
 const schneidet = (a: Rechteck, b: Rechteck): boolean => a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;

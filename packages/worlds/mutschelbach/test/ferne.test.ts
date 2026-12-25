@@ -222,3 +222,20 @@ describe('Zu Fuß in die Savanne', () => {
 it('Abschnitte und Kacheln haben dieselbe Größe', () => {
   expect(ABSCHNITT % 64).toBe(0);
 });
+
+describe('Wiese vor dem Nordwestgrat', () => {
+  const teile = [...orte.gross, ...orte.klein].filter((t) => t.id.startsWith('biom-nordwestwiese-'));
+
+  it('ist sparsam bepflanzt und bleibt im Nordwesten zwischen Waldrand und Grat', () => {
+    expect(teile.length).toBeGreaterThan(80);
+    expect(teile.length).toBeLessThan(900);
+    for (const t of teile) {
+      const [x, , z] = t.pos;
+      expect(x, t.id).toBeLessThan(0);
+      expect(z, t.id).toBeLessThan(0);
+      expect(Math.hypot(x, z), t.id).toBeGreaterThan(500);
+      expect(Math.hypot(x, z), t.id).toBeLessThan(HEIM_R + 50);
+      expect(hasKenneyModel(t), t.model).toBe(true);
+    }
+  });
+});
