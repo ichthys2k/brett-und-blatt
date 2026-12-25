@@ -152,19 +152,14 @@ try {
   let target = null;
   let last = null;
   let slow = 0;
-  let got = false;
-  while (!got) {
+  // Aufgehoben wird von selbst: nur hinlaufen.
+  for (;;) {
     if (Date.now() > giveUp) throw new Error('Kein Fund erreicht');
-    const s = await read(`({ view, me, g }) => ({ x: me.x, z: me.z, y: me.y, state: me.state, yaw: g.controller.yaw, near: document.querySelector('[data-sng-prompt="Aufheben"]') !== null, items: view.items.map((i) => ({ id: i.id, x: i.x, z: i.z, d: Math.hypot(i.x - me.x, i.z - me.z) })).sort((a, b) => a.d - b.d).slice(0, 12) })`);
+    if ((await read(carried)) !== had) break;
+    const s = await read(`({ view, me, g }) => ({ x: me.x, z: me.z, y: me.y, state: me.state, yaw: g.controller.yaw, items: view.items.map((i) => ({ id: i.id, x: i.x, z: i.z, d: Math.hypot(i.x - me.x, i.z - me.z) })).sort((a, b) => a.d - b.d).slice(0, 12) })`);
     if (s.state !== 'up') throw new Error(`Figur ist ${s.state}`);
-    if (s.near) {
-      await stick();
-      await press(LT);
-      got = await until('Aufheben', `(o) => (${carried})(o) !== ${had}`, 1500).catch(() => false);
-      if (got) break;
-      if (s.items[0]) skip.push(s.items[0].id);
-      target = null;
-    }
+    // Liegt ein Fund noch da, obwohl man drauf steht, nützt er nichts: nicht wieder anlaufen.
+    for (const i of s.items) if (i.d < 1.2 && !skip.includes(i.id)) skip.push(i.id);
     const goal = s.items.find((i) => i.id === target) ?? s.items.find((i) => !skip.includes(i.id));
     // Nichts in Sicht: geradeaus weiter.
     const dir = goal ? Math.atan2(goal.x - s.x, -(goal.z - s.z)) : s.yaw;
@@ -180,7 +175,7 @@ try {
     await page.waitForTimeout(slow >= 2 ? 500 : Math.min(400, goal ? 60 + goal.d * 40 : 400));
   }
   await stick();
-  await done('Aufheben (LT)', 'aufheben');
+  await done('Aufheben von selbst', 'aufheben');
 
   step = 'Leiste';
   // Für die Leiste zwei weitere Fundstücke dazulegen, damit es etwas zu blättern gibt.

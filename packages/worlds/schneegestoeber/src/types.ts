@@ -49,7 +49,10 @@ export interface FigureInput {
   pack?: boolean;
   /** Platz der Leiste (0–5). */
   use?: number;
-  pickup?: boolean;
+  /** Diesen Platz der Leiste (0–5) auf den Boden legen. */
+  drop?: number;
+  /** Voller Beutel: den Fund in Griffweite gegen den einfachsten Gegenstand tauschen. Aufheben selbst geht von allein. */
+  swap?: boolean;
   /** Helfen: eingeschneites Mitglied auftauen oder am Lagerfeuer eine Mütze einlösen. */
   thaw?: boolean;
   /** Auf den Schlitten in Reichweite steigen oder von ihm herunter. */
@@ -181,6 +184,8 @@ export interface GroundItem {
   z: number;
   /** Höhe, wenn der Gegenstand nicht auf dem Gelände liegt (im Haus, auf dem Turm). */
   y?: number;
+  /** Abgelegt von dieser Figur und noch in ihrer Nähe: Sie hebt es nicht von selbst wieder auf. */
+  left?: number;
   /** Nur bei Mützen: Figur, der sie gehört. */
   owner?: number;
 }
