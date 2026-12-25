@@ -8,7 +8,6 @@ import { Niederschlag } from '@brett-und-blatt/welt3d/niederschlag';
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
-import { ITEM_TYPES } from '../items';
 import { SICHT } from '../gelaende';
 import { inPart } from '../bau/teile';
 import { Stand, carriedShade, type StandKind } from '../brille';
@@ -19,10 +18,10 @@ import * as T from '../tuning';
 import { Arena } from './Arena';
 import { Haufen } from './Haufen';
 import { Bauten } from './Bauten';
+import { Funde, stickerCell } from './Funde';
 import { isParcours } from '../bau/saetze';
 import type { Building } from '../bau/orte';
 import type { VrProps, VrRig } from './Brille';
-import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
 import { cutMaterial, type Cut } from './schnitt';
 import { barOf, returnMarks } from './progress';
@@ -42,6 +41,8 @@ export const RARITY_COLORS = ['#8a96a3', '#3f9d55', '#2f6fd0', '#e08a1e'] as con
 const SQUAD_OWN = '#2f8f4f';
 const SQUAD_OTHER = '#c2562f';
 const MAX_ITEMS = 128;
+/** Aufkleber-Instanzen: die Funde und dazu die liegenden Mützen. */
+const MAX_STICKERS = MAX_ITEMS + 16;
 const MAX_BALLS = 64;
 const MAX_BOXES = 24;
 const MAX_PUFFS = 160;
@@ -220,7 +221,6 @@ const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
 /** Funde, Mützen, Bälle, Puffs, gebaute Wälle, Wolken, Ballons, Marken und Glöckchen: je ein fester Vorrat an Instanzen. */
 function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
   const items = useRef<THREE.InstancedMesh>(null);
-  const hats = useRef<THREE.InstancedMesh>(null);
   const balls = useRef<THREE.InstancedMesh>(null);
   const puffs = useRef<THREE.InstancedMesh>(null);
   const blocks = useRef<THREE.InstancedMesh>(null);
@@ -234,21 +234,25 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
     const t = clock.elapsedTime;
     let n = 0;
     let h = 0;
+    let r = 0;
+    const cells = items.current!.geometry.getAttribute('cell') as THREE.InstancedBufferAttribute;
     for (const item of view.items) {
+      const cap = item.type === 'cap';
+      if (stickerCell(item.type) < 0 || (cap ? h >= 16 : n - h >= MAX_ITEMS)) continue;
       const y = itemHeight(map, item);
-      if (item.type === 'cap') {
-        if (h < 16) place(hats.current!, h++, item.x, y + 0.45, item.z);
+      // Dicker Aufkleber, der sich dreht und leicht schwebt; aus der Ferne an Form und Farbe zu erkennen.
+      place(items.current!, n, item.x, y + 0.85 + Math.sin(t * 2 + item.id) * 0.08, item.z, 1, 1, 1, t * 1.5 + item.id);
+      cells.setX(n, stickerCell(item.type));
+      n += 1;
+      if (cap) {
+        h += 1;
         continue;
       }
-      if (n >= MAX_ITEMS || ITEM_TYPES.indexOf(item.type) < 0) continue;
-      place(items.current!, n, item.x, y + 0.6 + Math.sin(t * 2 + item.id) * 0.1, item.z, 0.34, 0.34, 0.34, t + item.id);
-      items.current!.setColorAt(n, color.set(ITEM_COLORS[item.type]));
       // Seltenheit: ein Lichtring am Boden in der Seltenheitsfarbe.
-      place(rings.current!, n, item.x, y + 0.09, item.z, 0.55 + item.rarity * 0.08, 1, 0.55 + item.rarity * 0.08);
-      rings.current!.setColorAt(n, color.set(RARITY_COLORS[item.rarity - 1]!));
-      n += 1;
+      place(rings.current!, r, item.x, y + 0.09, item.z, 0.55 + item.rarity * 0.08, 1, 0.55 + item.rarity * 0.08);
+      rings.current!.setColorAt(r++, color.set(RARITY_COLORS[item.rarity - 1]!));
     }
-    let r = n;
+    cells.needsUpdate = true;
     for (const bell of view.bells) {
       if (r >= MAX_ITEMS + 8) break;
       const s = 1 + ((t * 2) % 3);
@@ -257,7 +261,6 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
       r += 1;
     }
     finish(items.current!, n);
-    finish(hats.current!, h);
     finish(rings.current!, r);
 
     const age = Math.min(0.2, (performance.now() - store.at) / 1000);
@@ -317,16 +320,9 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
   useEffect(() => () => lying.dispose(), [lying]);
   return (
     <>
-      <instancedMesh ref={items} args={[undefined, undefined, MAX_ITEMS]} frustumCulled={false}>
-        <octahedronGeometry />
-        <meshLambertMaterial />
-      </instancedMesh>
+      <Funde ref={items} max={MAX_STICKERS} />
       <instancedMesh ref={rings} args={[lying, undefined, cap]} frustumCulled={false}>
         <meshBasicMaterial />
-      </instancedMesh>
-      <instancedMesh ref={hats} args={[undefined, undefined, 16]} frustumCulled={false}>
-        <coneGeometry args={[0.35, 0.6, 10]} />
-        <meshLambertMaterial color="#d8432f" />
       </instancedMesh>
       <instancedMesh ref={balls} args={[undefined, undefined, MAX_BALLS]} frustumCulled={false}>
         <sphereGeometry args={[1, 10, 8]} />
