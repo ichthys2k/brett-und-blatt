@@ -60,6 +60,8 @@ const weich = (v: number): number => {
 const ABFANG_HOEHE = 13;
 /** So weit (Bogenmaß) bäumt sich der Greif beim Landen auf. */
 const BAEUMEN = 0.72;
+/** In der Brille nur angedeutet: Hals und Kopf schwängen sonst durch die Augen des Reiters. */
+export const BAEUMEN_BRILLE = 0.12;
 /** So lange bleiben die Schwingen nach dem Aufsetzen offen (s). */
 const NACHSCHWINGEN = 1.1;
 
@@ -75,7 +77,7 @@ export function abheben(z: Zustand): void {
 }
 
 /** Schreitet den Zustand um `dt` fort. `hoehe` ist der Abstand zum Boden, `nah` ein Zuschauer beim wartenden Greif. */
-export function schritt(z: Zustand, lage: GreifLage, dt: number, hoehe: number, nah = false): void {
+export function schritt(z: Zustand, lage: GreifLage, dt: number, hoehe: number, nah = false, baeumen = BAEUMEN): void {
   z.t += dt;
   const l = z.letzte;
   if (l && dt > 1e-4) {
@@ -110,7 +112,7 @@ export function schritt(z: Zustand, lage: GreifLage, dt: number, hoehe: number, 
   z.rolle = zu(z.rolle, fliegt ? klemm(-Math.atan((z.tempo * z.dreh) / 24), -0.75, 0.75) * (1 - z.abfangen) : 0, 2.4, dt);
   // Beim Abfangen ersetzt das Aufbäumen die Neigung der Bahn (die zeigte steil nach unten).
   // Abwärts senkt er die Nase nur halb so tief wie die Bahn: Er sinkt auf offenen Schwingen, statt zu stürzen.
-  z.neigung = zu(z.neigung, fliegt ? (lage.neigung < 0 ? lage.neigung * 0.5 : lage.neigung) * (1 - z.abfangen) + z.baeumen * BAEUMEN : 0, 5, dt);
+  z.neigung = zu(z.neigung, fliegt ? (lage.neigung < 0 ? lage.neigung * 0.5 : lage.neigung) * (1 - z.abfangen) + z.baeumen * baeumen : 0, 5, dt);
   z.neugier = zu(z.neugier, !fliegt && nah ? 1 : 0, 3, dt);
 }
 

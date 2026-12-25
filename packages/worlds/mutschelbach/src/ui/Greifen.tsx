@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments, MeshStandardMaterial, Object3D, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import type { ReitSitz } from '@brett-und-blatt/welt3d';
 import { GREIF_STATIONEN, type Horst } from '../greifen';
-import { abheben, aufsetzen, haltung, neuerZustand, schritt, type GreifLage, type Zustand } from './greifAnim';
+import { abheben, aufsetzen, BAEUMEN_BRILLE, haltung, neuerZustand, schritt, type GreifLage, type Zustand } from './greifAnim';
 import { amRumpf, GELENK_NAMEN, greifGeometrie, greifKoerper, SITZ, TIERSITZ, type GreifKoerper } from './greifModell';
 import { netz } from './netz';
 
@@ -50,6 +50,7 @@ export function Greife({
   boden,
   spieler,
   schlicht,
+  brille = false,
 }: {
   horste: readonly Horst[];
   flieger: RefObject<Map<string, GreifLage>>;
@@ -60,6 +61,8 @@ export function Greife({
   spieler: () => readonly [number, number, number];
   /** VR und kleine Geräte: weniger Federn, kürzere Sicht. */
   schlicht: boolean;
+  /** Die eigene Figur reitet in der VR-Brille: ihr Greif bäumt sich kaum auf. */
+  brille?: boolean;
 }) {
   const horstGeo = useMemo(horst, []);
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: DoubleSide }), []);
@@ -118,9 +121,9 @@ export function Greife({
       wurzel.add(t.koerper.mesh);
       return t;
     };
-    const stelle = (t: Tier, lage: GreifLage, hoehe: number, nah: boolean) => {
+    const stelle = (t: Tier, lage: GreifLage, hoehe: number, nah: boolean, baeumen?: number) => {
       const { mesh, gelenke } = t.koerper;
-      schritt(t.zustand, lage, dt, hoehe, nah);
+      schritt(t.zustand, lage, dt, hoehe, nah, baeumen);
       const h = haltung(t.zustand);
       mesh.position.set(lage.x, lage.y + h.heben, lage.z);
       mesh.rotation.set(-t.zustand.neigung, lage.yaw, t.zustand.rolle, 'YXZ');
@@ -188,7 +191,7 @@ export function Greife({
       }
       const hoehe = f.y - boden(f.x, f.z);
       const t = tier(`flug-${id}`, '#b23a48', n * 1.7, true);
-      stelle(t, lage, hoehe, false);
+      stelle(t, lage, hoehe, false, brille && id === 'ich' ? BAEUMEN_BRILLE : undefined);
       const { mesh, gelenke } = t.koerper;
       mesh.updateMatrixWorld(true);
       let sitz = sitze.current?.get(id);
