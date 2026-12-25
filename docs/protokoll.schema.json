@@ -3361,6 +3361,13 @@
           ],
           "description": "Keine eigenen Texte und keine getippten Antworten, die andere sehen (`GameInfo.freeText`, `OptionSpec.privateOnly`): `public`, solange der Tisch öffentlich ist, `always`, wenn sich hier Fremde begegnen. Fehlt an privaten Tischen. Solche Wünsche lehnt der Server ab."
         },
+        "officialLearn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optionen mit mitgeliefertem Lernstoff, den der Server selbst eingesetzt hat; sie gehen auch an öffentlichen Tischen. Fehlt, wenn es keine gibt."
+        },
         "freitext": {
           "type": "boolean",
           "const": true,

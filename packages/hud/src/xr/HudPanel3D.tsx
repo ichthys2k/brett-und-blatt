@@ -16,9 +16,11 @@ export const XrHudContext = createContext<XrPointerHub | null>(null);
 /**
  * Fußpunkt des Bezugsraums, wie er im laufenden Bild gezeichnet wird. Welten, die die Figur schnell tragen (Gleitflug, Schlitten),
  * reichen ihn herein: Die Tafeln fahren dann mit dem Körper mit, statt der Bewegung hinterherzulaufen; der Drehung und dem Kopf
- * folgen sie weiter nur träge. Ohne Angabe liegen sie wie bisher fest im Raum.
+ * folgen sie weiter nur träge. Ohne Angabe liegen sie wie bisher fest im Raum. Ein vierter Wert ist die Drehung, um die der Träger
+ * den Körper inzwischen gedreht hat (Greifenflug): Fest gelegte Tafeln drehen sich dann mit. Ein solcher Träger mit vier Werten ist
+ * schon vor dem Bild-Schritt des HUD gesetzt; die Tafeln ziehen dann vor dem Zeigestrahl nach, damit er sie auch in voller Fahrt trifft.
  */
-export type XrCarrier = RefObject<readonly [number, number, number] | null>;
+export type XrCarrier = RefObject<readonly [number, number, number, number?] | null>;
 export const XrCarrierContext = createContext<XrCarrier | null>(null);
 
 export function useXrPointerHub(): XrPointerHub | null {
@@ -27,6 +29,9 @@ export function useXrPointerHub(): XrPointerHub | null {
 
 const tmpDir = new Vector3();
 const tmpPos = new Vector3();
+
+/** Bild-Schritt der Tafeln: mit vierwertigem Träger vor dem Zeigestrahl (nach der Welt, −1), sonst wie alle. */
+const vorDemStrahl = (carrier: XrCarrier | null): number => (carrier?.current?.length === 4 ? -0.5 : 0);
 
 /** Kopflage aus der Kamera (in VR führt three sie aus der Brille nach). */
 export function headPoseOf(camera: Camera): HeadPose {
@@ -71,7 +76,8 @@ export function usePanelPose(panel: HudPanel3DSpec, ref: RefObject<Group | null>
     at.z += (t.position[2] - at.z) * k;
     g.position.set(at.x + cx, at.y + cy, at.z + cz);
     g.rotation.set(t.pitch, t.yaw, 0, 'YXZ');
-  });
+    g.updateMatrixWorld(true);
+  }, vorDemStrahl(carrier));
 }
 
 export interface HudPanel3DProps {
@@ -139,12 +145,35 @@ export function HudPanel3D({ panel, width, height, draw, version, onPress, shown
     });
   }, [hub, mesh, surface, panel, width, height]);
   usePanelPose(panel, group, shown && !fixedPose);
+  const carrier = useContext(XrCarrierContext);
+  const camera = useThree((s) => s.camera);
+  /** Träger und Kopf beim Legen der festen Tafel. */
+  const gelegt = useRef<{ traeger: readonly [number, number, number, number?]; kopf: HeadPose } | null>(null);
   useLayoutEffect(() => {
     const g = group.current;
     if (!g || !fixedPose) return;
     g.position.set(...fixedPose.position);
     g.rotation.set(fixedPose.pitch, fixedPose.yaw, 0, 'YXZ');
-  }, [fixedPose]);
+    const t = carrier?.current;
+    gelegt.current = t ? { traeger: [...t], kopf: headPoseOf(camera) } : null;
+  }, [fixedPose, carrier, camera]);
+  useFrame(() => {
+    const g = group.current;
+    const t = carrier?.current;
+    const von = gelegt.current;
+    if (!g || !fixedPose || !t || !von) return;
+    const dreh = (t[3] ?? 0) - (von.traeger[3] ?? 0);
+    const [c, s] = [Math.cos(dreh), Math.sin(dreh)];
+    const [x, y, z] = fixedPose.position;
+    const [rx, rz] = [x - von.kopf.x, z - von.kopf.z];
+    g.position.set(
+      von.kopf.x + rx * c + rz * s + t[0] - von.traeger[0],
+      y + t[1] - von.traeger[1],
+      von.kopf.z - rx * s + rz * c + t[2] - von.traeger[2],
+    );
+    g.rotation.set(fixedPose.pitch, fixedPose.yaw + dreh, 0, 'YXZ');
+    g.updateMatrixWorld(true);
+  }, vorDemStrahl(carrier));
   return (
     <group ref={group} visible={shown} userData={{ hud: 'root' }}>
       <primitive object={mesh} />
