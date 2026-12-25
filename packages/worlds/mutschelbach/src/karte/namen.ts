@@ -16,6 +16,7 @@ import { muehle } from '../muehle';
 import { STADT_R } from '../spec';
 import { gasthof, GASTHOF_NAME } from '../gasthof';
 import { EINGANG } from '../golf/park';
+import { TISCH } from '../ruebenacker/huegel';
 import { greifHorste, greifStation } from '../greifen';
 import { baueNebenTore } from '../nebenwelt/index';
 import { ORTE } from '../orte';
@@ -98,6 +99,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     punkt('feldflur', 'Feldflur', FELDFLUR.x, FELDFLUR.z + (FELDFLUR.reihen * FELDFLUR.tiefe) / 2, 'baum', '#8a6b2f', { bis: 3, rang: 3 }),
     punkt('turmplatz', 'Turmplatz', TURM_ORT.x, TURM_ORT.z, 'flagge', '#8a4b9e', { bis: 3, rang: 3 }),
     punkt('minigolf', 'Minigolf-Park', EINGANG.x, EINGANG.z, 'flagge', '#2f8a4c', { bis: 2, rang: 3 }),
+    punkt('ruebenacker', 'Rübenacker', TISCH.x, TISCH.z, 'flagge', '#9a4f86', { bis: 2, rang: 3 }),
     punkt('boot', 'Bootsanleger', BOOT_PLATZ[0], BOOT_PLATZ[1], 'tropfen', '#2b7bbd', { bis: 1.2 }),
     punkt('burg', 'Burg Achalm', ACHALM.x, ACHALM.z + 12, 'dungeon', '#7a6a58', { bis: 3 }),
     imLand(LAGEN.savanne, 'wasserloch', 'Wasserloch', WASSERLOCH, 'tropfen', '#2b7bbd'),
