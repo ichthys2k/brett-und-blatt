@@ -303,7 +303,24 @@ export function Avatar({
 }
 
 /** Sitzende Figur an einem festen Platz (Bots am Spieltisch: der Roboter). */
-export function SeatedFigure({ figure, at, yaw }: { figure: FigureId; at: [number, number, number]; yaw: number }) {
+export function SeatedFigure({ figure, at, yaw, cheer = false }: { figure: FigureId; at: [number, number, number]; yaw: number; cheer?: boolean }) {
   const input = useMemo<AvatarInput>(() => ({ head: new Vector3(at[0], 1.2, at[2]), headQuat: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw), left: null, right: null, seated: true }), [at, yaw]);
-  return <KenneyAvatar figure={figure} input={() => input} />;
+  const hop = useRef<Group>(null);
+  const hands = useMemo(() => [new Vector3(), new Vector3()] as const, []);
+  // Siegerjubel: Arme hoch, winken und am Platz hüpfen (die Sitz-Bewegung bleibt, sonst stünde die Figur auf).
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime * 6;
+    if (hop.current) hop.current.position.y = cheer ? Math.abs(Math.sin(t)) * 0.07 : 0;
+    if (cheer) {
+      const side = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      hands.forEach((hand, i) => hand.copy(input.head).addScaledVector(side, (i === 0 ? -1 : 1) * (0.26 + Math.sin(t) * 0.05)).setY(1.32 + Math.sin(t + i) * 0.05));
+    }
+    input.left = cheer ? hands[0] : null;
+    input.right = cheer ? hands[1] : null;
+  });
+  return (
+    <group ref={hop}>
+      <KenneyAvatar figure={figure} input={() => input} />
+    </group>
+  );
 }

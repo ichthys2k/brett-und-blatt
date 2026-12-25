@@ -87,7 +87,7 @@ export function NoticeBoard({ ownCode }: { ownCode: string | null }) {
 }
 
 /** Kurzanleitungen aller Online-Spiele, je Spiel ein eigenes Stück (erst beim Aufschlagen geladen). */
-const METAS = import.meta.glob<{ howToPlay?: string[]; name: string; emoji: string; players: { min: number; max: number } }>(['../../../../packages/games/*/src/meta.ts', '!../../../../packages/games/quiz-*/src/meta.ts'], { import: 'meta' });
+const METAS = import.meta.glob<{ howToPlay?: string[]; name: string; emoji: string; players: { min: number; max: number }; freeText?: boolean; hostSeat?: boolean }>(['../../../../packages/games/*/src/meta.ts', '!../../../../packages/games/quiz-*/src/meta.ts'], { import: 'meta' });
 
 export function loadMeta(id: string) {
   const load = METAS[`../../../../packages/games/${id}/src/meta.ts`];

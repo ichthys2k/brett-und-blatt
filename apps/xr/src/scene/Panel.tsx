@@ -3,11 +3,16 @@
  * - Lobby: Spiel wählen, Platzzahl, Bots, Platz nehmen, Partie beginnen (Raumleitung);
  * - Partie: Züge, die kein 3D-Brett anbietet, als Liste mit Zugtexten, dazu Aufgeben, Remis,
  *   Zurücknehmen und Schnellnachrichten;
- * - Ende: Nochmal oder zurück in die Lobby;
+ * - Lobby: Regeln, Regelpaket und Rundenzahl (Raumleitung);
+ * - Ende: Ergebnis mit Plätzen, Rundenserie, Nochmal, anderes Spiel (Abstimmung) oder zurück in die Lobby;
  * - Anklopfen und Mitspiel-Anfragen, Gäste der Taverne, Regeln des Spiels, Tisch verlassen;
  * - immer: Tisch höher/tiefer, näher/weiter.
  */
-import { baseGameId, isQuizHullId, type TimePresets } from '@brett-und-blatt/engine';
+import { baseGameId, isQuizHullId, type AnyGameModule, type TimePresets } from '@brett-und-blatt/engine';
+import { loadGameModule } from '../game-module';
+import { hasSettings, optionsBlock, settingsSummary } from './lobby-options';
+import { roundEndBlock, seriesLines, type AfterState } from './round-end';
+import { loadMeta } from './Aushang';
 import { REACTION_BAR } from './fan-layout';
 import { loadHowTo } from './Aushang';
 import { GameShelf } from './GameShelf';
@@ -90,9 +95,11 @@ interface PanelProps {
   onLeave: () => void;
   /** Solange der Tisch noch nicht da ist: was gerade passiert (Anklopfen, Verbindung). */
   note?: string | null;
+  /** Abstimmung am Rundenende. */
+  after?: AfterState | null;
 }
 
-type Mode = 'main' | 'phrases' | 'view' | 'voice' | 'guests' | 'leave' | 'rules' | 'games';
+type Mode = 'main' | 'phrases' | 'view' | 'voice' | 'guests' | 'leave' | 'rules' | 'games' | 'options' | 'propose';
 
 const SHELF_POS: [number, number, number] = [TABLE_CENTER[0], 1.31, TABLE_CENTER[2] - 0.34];
 const SHELF_WIDTH = 1.05;
@@ -119,6 +126,39 @@ function useRules(gameId: string | null, open: boolean): string[][] | null {
   return loaded && loaded.id === gameId ? loaded.pages : null;
 }
 
+/** Modul des gewählten Spiels in der Lobby (Optionen, Regelpakete, Rundenserie); `null`, solange es lädt. */
+function useGameModule(gameId: string | null): AnyGameModule | null {
+  const [loaded, setLoaded] = useState<{ id: string; module: AnyGameModule | null } | null>(null);
+  useEffect(() => {
+    if (!gameId) return;
+    let alive = true;
+    void loadGameModule(gameId).then((module) => alive && setLoaded({ id: gameId, module }));
+    return () => {
+      alive = false;
+    };
+  }, [gameId]);
+  return loaded && loaded.id === gameId ? loaded.module : null;
+}
+
+/** Spiele, die als „anderes Spiel“ zu so vielen besetzten Plätzen passen (wie die Web-App). */
+function useProposable(open: boolean, room: RoomMessage | null, current: string | null): ReturnType<typeof gameChoicesFor> {
+  const seatCount = room?.lobby.seats.filter((s) => s.kind === 'bot' || s.memberId !== null).length ?? 0;
+  const noOwnTexts = room?.noOwnTexts;
+  const [list, setList] = useState<ReturnType<typeof gameChoicesFor>>([]);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const choices = gameChoicesFor(noOwnTexts).filter((g) => g.id !== current);
+    void Promise.all(choices.map(async (g) => ({ g, meta: await loadMeta(baseGameId(g.id)) }))).then((all) => {
+      if (alive) setList(all.filter(({ meta }) => meta && meta.players.min >= 2 && meta.players.min <= seatCount && seatCount <= meta.players.max && !(noOwnTexts && (meta.freeText || meta.hostSeat))).map(({ g }) => g));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, noOwnTexts, seatCount, current]);
+  return list;
+}
+
 /** Zeitvorgaben des gewählten Spiels für die Raumleitung in der Lobby; `null`, solange sie laden. */
 function useTimePresets(room: RoomMessage | null, wanted: boolean): TimePresets | null {
   const gameId = wanted ? (room?.lobby.gameId ?? null) : null;
@@ -137,7 +177,7 @@ function useTimePresets(room: RoomMessage | null, wanted: boolean): TimePresets 
   return loaded && loaded.key === key ? loaded.presets : null;
 }
 
-export function Panel({ room, game, you, send, boardMoves, onMove, adjust, placement, voice, guests = null, onLeave, note = null }: PanelProps) {
+export function Panel({ room, game, you, send, boardMoves, onMove, adjust, placement, voice, guests = null, onLeave, note = null, after = null }: PanelProps) {
   const [page, setPage] = useState(0);
   const [seatPage, setSeatPage] = useState(0);
   const [mode, setMode] = useState<Mode>('main');
@@ -147,6 +187,20 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   const [guestPage, setGuestPage] = useState(0);
   const [confirmGuest, setConfirmGuest] = useState<string | null>(null);
   const [rulesPage, setRulesPage] = useState(0);
+  const [optionPage, setOptionPage] = useState(0);
+  // Sekundentakt für die Frist der Abstimmung.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!after) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [after]);
+  // Eine neue Partie oder die Lobby schließt das Vorschlagsregal.
+  const finished = Boolean(game?.result);
+  useEffect(() => {
+    if (!finished) setMode((m) => (m === 'propose' ? 'main' : m));
+  }, [finished]);
   const [, redraw] = useState(0);
   useEffect(() => onVolumeChange(() => redraw((n) => n + 1)), []);
   useEffect(() => onVibrationChange(() => redraw((n) => n + 1)), []);
@@ -168,6 +222,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   );
   const shownGame = room?.phase === 'lobby' || !game ? (room?.lobby.gameId ?? null) : game.gameId;
   const rules = useRules(shownGame, mode === 'rules');
+  const module = useGameModule(room && (room.phase === 'lobby' || !game) ? (room.lobby.gameId ?? null) : null);
+  const proposable = useProposable(mode === 'propose', room, game?.gameId ?? null);
   const times = useTimePresets(room, Boolean(room && room.hostId === you && room.phase === 'lobby'));
   const knock = room ? knockRows(room, you, send) : null;
   const knockerId = knock ? room!.knocks![0]!.id : null;
@@ -197,6 +253,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   // Spalte neben dem Fenster (nur Hauptseite; in der Partie zur Tischmitte hin, in der Lobby links vom QR-Code gegenüber): Regeln, Gäste (nur Taverne), Verlassen. So wird das Fenster nicht höher.
   const side: Btn[] = [
     { label: '📖 Regeln', press: () => (setRulesPage(0), setMode('rules')), disabled: !shownGame },
+    // In der Seitenspalte, damit das Fenster der Lobby nicht höher wird.
+    ...(room.hostId === you && (room.phase === 'lobby' || !game) && module && hasSettings(module, room.lobby.options, Boolean(room.match)) ? [{ label: '⚙ Optionen', press: () => (setOptionPage(0), setMode('options')) }] : []),
     ...(guests ? [{ label: '👥 Gäste', press: () => (setConfirmGuest(null), setMode('guests')) }] : []),
     { label: '🚪 Verlassen', press: () => setMode('leave') },
   ];
@@ -251,6 +309,9 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       }
     }
     rows.push([back]);
+  } else if (mode === 'options' && host && module && (room.phase === 'lobby' || !game)) {
+    add(optionsBlock(module, room, optionPage, setOptionPage, send));
+    rows.push([back]);
   } else if (mode === 'view') {
     add(settingsBlock(settingsTab, setSettingsTab, { adjust, placement }));
     rows.push([back]);
@@ -266,6 +327,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
         { label: '+ Platz', press: () => send({ type: 'setSeatCount', count: lobby.seats.length + 1 }) },
       ]);
     } else lines.push(`Spiel: ${gameName(lobby.gameId)}`);
+    lines.push(...settingsSummary(module, room));
     const mine = lobby.seats.findIndex((s) => s.kind === 'human' && s.memberId === you);
     const seatRange = seatPageRange(lobby.seats.length, seatPage);
     lobby.seats.forEach((seat, i) => {
@@ -303,10 +365,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       { label: '↕ Tisch', press: () => setMode('view') },
     ]);
   } else if (game.result) {
-    const r = game.result;
-    const me = game.yourSeat ?? -1;
-    lines.push(r.kind === 'win' ? (r.winners.includes(me) ? 'Gewonnen! 🎉' : `Es gewinnt ${r.winners.map((w) => game.seats[w]?.name ?? `Platz ${w + 1}`).join(' und ')}`) : r.kind === 'draw' ? 'Unentschieden' : 'Niemand gewinnt');
-    rows.push([{ label: 'Nochmal', press: () => send({ type: 'afterVote', choice: 'again' }), active: true }, ...(host ? [{ label: 'Zur Lobby', press: () => send({ type: 'toLobby' }) }] : [])]);
+    add(roundEndBlock({ room, game, you, after, now, send, onChooseGame: () => setMode(after ? 'propose' : 'games'), gameName }));
     rows.push([
       { label: '💬 Nachricht', press: () => setMode('phrases') },
       { label: voice.joined ? (voice.muted ? '🔇 Sprache' : '🎙 Sprache') : '🎙 Sprache', press: () => setMode('voice'), active: voice.joined && !voice.muted },
@@ -316,6 +375,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     const me = game.yourSeat;
     const myTurn = me !== null && game.current.includes(me);
     lines.push(`${gameName(game.gameId)} · ${myTurn ? 'Du bist am Zug' : `Am Zug: ${game.current.map((s) => game.seats[s]?.name ?? s + 1).join(', ')}`}`);
+    lines.push(...seriesLines(game));
     // Bitte ums Zurücknehmen: abstimmen, wenn man gefragt ist.
     const tb = game.takeBack;
     if (tb?.status === 'pending' && me !== null) {
@@ -355,6 +415,11 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     ]);
   }
 
+  if (mode === 'propose' && game?.result && after) {
+    const close = () => setMode('main');
+    return <GameShelf games={proposable} current={null} position={SHELF_POS} width={SHELF_WIDTH} onClose={close} onPick={(gameId) => (send({ type: 'afterPropose', gameId }), close())} />;
+  }
+
   // Das Spielregal ersetzt das Fenster; erst die Wahl schickt `setGame`.
   if (mode === 'games' && host && (room.phase === 'lobby' || !game)) {
     const close = () => setMode('main');
@@ -369,7 +434,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     );
   }
 
-  const main = mode === 'main' || mode === 'games' || (mode === 'guests' && !guests);
+  const main = mode === 'main' || mode === 'games' || mode === 'propose' || (mode === 'options' && !(host && module)) || (mode === 'guests' && !guests);
 
   // In der Partie lässt sich das Fenster zu einer schmalen Zeile einklappen (#388); Uhr und „am Zug“ bleiben sichtbar.
   const playing = Boolean(game && !game.result && room.phase !== 'lobby');

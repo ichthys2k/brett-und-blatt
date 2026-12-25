@@ -11,6 +11,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { gameChoicesFor, LEVEL_TEXT, gameName } from './catalog';
 import { createRoom, knockNext, loadProfile, openTavern, rememberInvite, saveProfile, sendMove, serverUrl, useRoom } from './net';
 import { PassPanel } from './PassPanel';
+import { LobbySettingsBar, ResultBar } from './BarBlocks';
+import { seriesLines } from './scene/round-end';
 import { loadOwnStube, saveOwnStube, showcaseOf, stubeStore, type Showcase } from './stube';
 import { loadVrPass, subscribeVrPass, type VrPass } from './vr-pass';
 import { listedMoveIndexes } from './scene/input-spec';
@@ -201,10 +203,10 @@ export function App() {
   const inSession = useSyncExternalStore(store.subscribe, () => Boolean(store.getState().session));
 
   // Klänge zu den Ereignissen jeder neuen game-Nachricht, dazu „Du bist dran“ und Sieg.
-  const heard = useRef<{ round: number; version: number; myTurn: boolean }>({ round: -1, version: -1, myTurn: false });
+  const heard = useRef<{ round: number; version: number; myTurn: boolean; over: boolean }>({ round: -1, version: -1, myTurn: false, over: false });
   useEffect(() => {
     if (!game) {
-      heard.current = { round: -1, version: -1, myTurn: false };
+      heard.current = { round: -1, version: -1, myTurn: false, over: false };
       return;
     }
     const last = heard.current;
@@ -216,9 +218,16 @@ export function App() {
       for (const event of game.events) for (const name of soundsFor(game.gameId, event)) if (!names.has(name)) names.set(name, event);
       for (const [name, event] of names) play(name, placeOf(event));
       if (myTurn && !last.myTurn && game.seats.length > 1) play('dein-zug');
-      if (game.result?.kind === 'win' && game.yourSeat !== null && game.result.winners.includes(game.yourSeat)) play('sieg');
+      // Rundenende: Fanfare, dazu Jubel für die eigenen Siege.
+      if (game.result && !last.over) {
+        if (game.result.kind === 'win') {
+          const won = game.yourSeat !== null && game.result.winners.includes(game.yourSeat);
+          play(won ? 'sieg' : 'nh-hofnarr');
+          play(won ? 'nh-jubel' : 'nh-applaus');
+        } else play('nh-applaus');
+      }
     }
-    heard.current = { round: game.round, version: game.version, myTurn };
+    heard.current = { round: game.round, version: game.version, myTurn, over: Boolean(game.result) };
   }, [game]);
   const host = room.room?.hostId === room.you;
   const onMove = (index: number) => {
@@ -378,7 +387,7 @@ export function App() {
       {/* Die Leinwand bleibt beim Wechsel zwischen Eingang und Tisch dieselbe, sonst endete die VR-Sitzung. */}
       {showScene && (
         <div key="canvas" className={code ? 'xr-canvas' : inSession ? 'xr-canvas-full' : 'xr-canvas-idle'}>
-          <Scene store={store} room={room.room} game={game} you={room.you} signals={hidden.size ? room.signals.filter((sig) => !hidden.has(sig.from)) : room.signals} bubble={tavern} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} door={room.room ? door : null} shelf={shelf} guests={guests} onLeave={leaveRoom} start={start} note={note} idle={!code && !inSession} />
+          <Scene store={store} room={room.room} game={game} you={room.you} signals={hidden.size ? room.signals.filter((sig) => !hidden.has(sig.from)) : room.signals} bubble={tavern} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} door={room.room ? door : null} shelf={shelf} guests={guests} onLeave={leaveRoom} start={start} note={note} after={room.after} idle={!code && !inSession} />
           {code && <TouchSticks />}
           {code && <GestureWheel send={send} />}
         </div>
@@ -628,6 +637,7 @@ export function App() {
                 </button>
               </p>
             )}
+            <LobbySettingsBar room={room.room} host={host} send={send} />
             <ol className="xr-seats">
               {lobby.seats.map((seat, i) => {
                 const member = seat.kind === 'human' ? room.room!.members.find((m) => m.id === seat.memberId) : undefined;
@@ -690,18 +700,9 @@ export function App() {
           <section>
             <h2>{gameName(game.gameId)}</h2>
             {watching && <SpectatorNote room={room.room} you={room.you} send={send} />}
-            {game.result ? (
-              <>
-                <p role="status">{game.result.kind === 'win' ? `Es gewinnt ${game.result.winners.map((w) => game.seats[w]?.name).join(' und ')}` : game.result.kind === 'draw' ? 'Unentschieden' : 'Niemand gewinnt'}</p>
-                <button type="button" onClick={() => send({ type: 'afterVote', choice: 'again' })}>
-                  Nochmal
-                </button>
-                {host && (
-                  <button type="button" onClick={() => send({ type: 'toLobby' })}>
-                    Zur Lobby
-                  </button>
-                )}
-              </>
+            {game.tally && !game.result && <p>{seriesLines(game)[0]}</p>}
+            {game.result && room.room ? (
+              <ResultBar room={room.room} game={game} you={room.you} after={room.after} send={send} />
             ) : game.legalMoves.length > 0 ? (
               <>
                 <p role="status">Du bist am Zug.</p>
