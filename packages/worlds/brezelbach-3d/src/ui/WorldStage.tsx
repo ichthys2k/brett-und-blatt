@@ -1265,6 +1265,7 @@ export function Brezel3dStage({
       ],
       // Bewegungsprofil ausdrücklich „präzise“: sofortiges Anlaufen und Bremsen, volle Luftkontrolle (wie im Bewegungslabor).
       profile: 'precise',
+      paraglider: true,
       // Kennung für Stöße (Hecht gegen Mitspieler); ohne Raum bleibt sie weg, dann gibt es nichts zu schubsen.
       ...(you ? { selfId: you } : {}),
     };

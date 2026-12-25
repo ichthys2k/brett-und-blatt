@@ -243,16 +243,18 @@ const merged = (before: Fields, patch: Fields): Fields => {
 };
 
 /*
- * Schwung und Ducken eigener Figuren. Die Unterschieds-Rahmen kennen kein „Feld entfällt“, darum steht immer ein Wert da: der Schwung
+ * Schwung, Ducken und Haltung eigener Figuren. Die Unterschieds-Rahmen kennen kein „Feld entfällt“, darum steht immer ein Wert da: der Schwung
  * als Liste (wird als Ganzes verglichen) oder `null`. Nur die eigene Figur braucht den Schwung, für die Vorhersage.
  */
 const packOwn = (f: Figure, me: number) => ({
   ...f,
   duck: f.duck === true,
+  pose: f.pose ?? null,
   motion: f.id === me && f.motion ? [f.motion.vx, f.motion.vy, f.motion.vz, f.motion.air ? 1 : 0, f.motion.coyote ?? 0, f.motion.buffer ?? 0, f.motion.cut ? 1 : 0, f.motion.k ?? null] : null,
 });
 function readOwn(packed: Figure): Figure {
-  const { motion, duck, ...f } = packed as Omit<Figure, 'motion'> & { motion?: unknown[] | null };
+  const { motion, duck, pose, ...rest } = packed as Omit<Figure, 'motion'> & { motion?: unknown[] | null };
+  const f = { ...rest, ...(pose ? { pose } : {}) };
   if (!Array.isArray(motion)) return { ...f, ...(duck ? { duck } : {}) };
   const [vx = 0, vy = 0, vz = 0, air, coyote, buffer, cut, k] = motion as [number?, number?, number?, number?, number?, number?, number?, Kletter?];
   return { ...f, ...(duck ? { duck } : {}), motion: { vx, vy, vz, ...(air ? { air: true } : {}), ...(coyote ? { coyote } : {}), ...(buffer ? { buffer } : {}), ...(cut ? { cut: true } : {}), ...(k ? { k } : {}) } };

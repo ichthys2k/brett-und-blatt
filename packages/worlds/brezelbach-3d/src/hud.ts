@@ -6,8 +6,8 @@ import { BREZEL3D_CATALOG, CATEGORY_LABELS, type VillageCategory } from './catal
  * Kein Inventar: Die 19 Bauwerke sind Befehle (`ActionDef` der Gruppe `build`) auf einer Befehlskarte mit einer Seite je
  * Kategorie aus `catalog.ts` und einer Werkzeug-Seite (Drehen, Versetzen, Abreißen, Ausrichtung, Ansicht). Ziffern 1–9 wählen
  * Plätze der aktuellen Seite, am Controller wandert die Auswahl mit LB/RB über alle Seiten. Die Kamera liegt auf `V` (vorher
- * zusätzlich auf 1/2/3), die Ausrichtung auf `Q` – nur im Modus `bauen`, weil `Q` im Spaziergang die Figur dreht
- * (`WorldInputManager`). Die Sterne der Baukasse und die Zahl der Bauwerke zeigen die Statusleisten, Meldungen und die
+ * zusätzlich auf 1/2/3), die Ausrichtung auf `Q` – nur im Modus `bauen`.
+ * Die Sterne der Baukasse und die Zahl der Bauwerke zeigen die Statusleisten, Meldungen und die
  * gewählte Bauweise das Ereignisband. Die Aufgabenkarte für Sterne bleibt ein eigenes Fenster der Welt.
  */
 

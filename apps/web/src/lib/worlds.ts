@@ -37,6 +37,8 @@ export interface WorldRoomConnectionLike {
 
 export interface WorldUiComponentProps extends WorldRunHooks {
   playerFigure: FigureSpec;
+  /** Die Welt meldet den Ort für die Ambiente-Musik (`null`: hier keine). */
+  onPlaceMusic?: (place: string | null) => void;
   code?: string;
   roomState?: WorldRoomStateLike | null;
   connection?: WorldRoomConnectionLike | null;
