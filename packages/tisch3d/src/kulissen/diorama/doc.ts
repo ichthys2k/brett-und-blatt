@@ -31,6 +31,8 @@ export interface KulisseDoc {
   flaechen: (Ellipse & { art: FlaechenArt })[];
   wege: { breite: number; punkte: Punkt[] }[];
   teich?: Ellipse;
+  /** Insel im Meer: Küste bei etwa `radius` Metern, dahinter Wasser. Hügel weiter draußen werden zu Inselchen. */
+  meer?: { radius: number; farbe: string };
   /** Zufällig verteilte Teile in einem Ring oder einer Ellipse, mit fester Saat. */
   streu: { modelle: string[]; anzahl: number; groesse: [number, number]; saat: number; ring?: [number, number]; in?: Ellipse }[];
   /** Feldfrüchte in Reihen. */
@@ -38,7 +40,7 @@ export interface KulisseDoc {
   /** Zäune entlang einer Linie (`laenge` = Meter je Zaunstück). */
   zaeune: { modell: string; laenge: number; hoehe: number; punkte: Punkt[] }[];
   /** Zusammengehörige Teile (Haus, Scheune): y relativ zum Boden an (x, z). */
-  gruppen: { x: number; z: number; teile: KenneyPlacement[] }[];
+  gruppen: { name?: string; x: number; z: number; teile: KenneyPlacement[] }[];
   tiere: { art: string; x: number; z: number; r: number; groesse: number; tempo: number; anzahl: number }[];
   muehle?: { x: number; z: number; hoehe: number };
   rauch: [number, number, number][];
@@ -78,6 +80,21 @@ export function wegAbstand(punkte: readonly Punkt[], x: number, z: number): numb
   return best;
 }
 
+/** Wasserspiegel einer Insel (Weltmeter, vor dem Wegkippen der Ferne). */
+export const MEER_Y = -0.7;
+
+/** Küstenlinie: leicht gebuchtet statt kreisrund. */
+export const kueste = (radius: number, x: number, z: number): number => {
+  const w = Math.atan2(z, x);
+  return radius + 2.4 * Math.sin(w * 3 + 0.6) + 1.3 * Math.sin(w * 5 + 2);
+};
+
+/** So weit kippt die Ferne an dieser Stelle weg. */
+export const senke = (doc: KulisseDoc, x: number, z: number): number => doc.gelaende.kruemmung * Math.max(0, Math.hypot(x, z) - doc.gelaende.kruemmungAb) ** 2;
+
+/** Liegt die Stelle unter Wasser (oder an der Wasserkante)? */
+export const nass = (doc: KulisseDoc, x: number, z: number): boolean => !!doc.meer && hoehe(doc, x, z) + senke(doc, x, z) < MEER_Y + 0.25;
+
 /** Bodenhöhe: eben um das Brett, Hügel außen, Teich vertieft, die Ferne kippt weg. */
 export function hoehe(doc: KulisseDoc, x: number, z: number): number {
   const g = doc.gelaende;
@@ -88,12 +105,12 @@ export function hoehe(doc: KulisseDoc, x: number, z: number): number {
     if (t > 0) h += hh * glatt(t);
   }
   h *= glatt((d - g.frei) / 8);
+  if (doc.meer) h -= 2 * glatt((d - kueste(doc.meer.radius, x, z) + 3) / 6);
   if (doc.teich) {
     const e = Math.hypot((x - doc.teich.x) / doc.teich.rx, (z - doc.teich.z) / doc.teich.rz);
     h -= 1.1 * glatt((1.25 - e) / 0.5);
   }
-  const fern = Math.max(0, d - g.kruemmungAb);
-  return h - g.kruemmung * fern * fern;
+  return h - senke(doc, x, z);
 }
 
 export function bodenArt(doc: KulisseDoc, x: number, z: number): FlaechenArt {
@@ -156,6 +173,7 @@ const teil = (name: string): { kit: string; model: string } => {
 function frei(doc: KulisseDoc, x: number, z: number): boolean {
   if (Math.hypot(x, z) < doc.gelaende.frei) return false;
   if (doc.teich && inEllipse(doc.teich, x, z, 1)) return false;
+  if (nass(doc, x, z)) return false;
   return bodenArt(doc, x, z) === 'wiese' || bodenArt(doc, x, z) === 'weide';
 }
 
@@ -224,7 +242,8 @@ export function platzierungen(doc: KulisseDoc): KenneyPlacement[] {
     }
   }
   for (const g of doc.gruppen) {
-    const y = hoehe(doc, g.x, g.z);
+    // Schiffe und Stege schwimmen: über Wasser zählt der Wasserspiegel statt des Grunds.
+    const y = doc.meer ? Math.max(hoehe(doc, g.x, g.z), MEER_Y - senke(doc, g.x, g.z)) : hoehe(doc, g.x, g.z);
     for (const t of g.teile) out.push({ ...t, pos: [g.x + t.pos[0], y + t.pos[1], g.z + t.pos[2]] });
   }
   return out.filter(hasKenneyModel);
