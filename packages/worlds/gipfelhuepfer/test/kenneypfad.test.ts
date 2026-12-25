@@ -14,7 +14,6 @@ import {
   KP_LEVEL,
   buildCourseSensors,
   buildCourseStaticColliders,
-  buildCourseTerrainBoxes,
 } from '../src/index';
 
 const C = KENNEYPFAD;
@@ -34,7 +33,7 @@ describe('Bunter Pfad: Daten', () => {
     expect(C.difficulty).toBe('leicht');
     expect(C.kenney!.length).toBeGreaterThan(30);
     for (const p of C.kenney!) expect(hasKenneyModel(p), `${p.kit}/${p.model}`).toBe(true);
-    expect(buildCourseTerrainBoxes(C)).toEqual([]);
+    expect(C.blocks.every((b) => b.hidden)).toBe(true);
     expect(C.deco).toEqual([]);
   });
 

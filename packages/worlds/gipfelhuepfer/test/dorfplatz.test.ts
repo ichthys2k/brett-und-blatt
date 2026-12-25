@@ -16,7 +16,6 @@ import {
   GIPFEL_COURSE_ORDER,
   buildCourseSensors,
   buildCourseStaticColliders,
-  buildCourseTerrainBoxes,
   courseCheckpointOrder,
   gipfelLevelId,
 } from '../src/index';
@@ -29,7 +28,7 @@ describe('Dorfplatz: Daten', () => {
     expect(GIPFEL_COURSE_ORDER[7]).toBe('dorfplatz');
     expect(GIPFEL_COURSES.dorfplatz).toBe(C);
     expect(C.defaultCamera).toBe('third');
-    expect(buildCourseTerrainBoxes(C)).toEqual([]);
+    expect(C.blocks.every((b) => b.hidden)).toBe(true);
     expect(C.deco).toEqual([]);
     for (const p of C.kenney!) expect(hasKenneyModel(p), `${p.kit}/${p.model}`).toBe(true);
     const kits = new Set(C.kenney!.map((p) => p.kit));

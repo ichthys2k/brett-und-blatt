@@ -107,6 +107,13 @@ export function syncAvailable(block: { serverUrl: Server }): boolean {
 
 export class SyncError extends Error {}
 
+/** Der Block passt nicht mehr in die Sicherung: Er bleibt auf dem Gerät, wird aber nicht gesichert, bis er wieder kleiner ist. */
+export class SyncTooLargeError extends SyncError {
+  constructor() {
+    super('Diese Daten sind für die Sicherung zu groß geworden.');
+  }
+}
+
 const OFFLINE = 'Keine Verbindung zum Spieleserver. Später noch einmal versuchen.';
 
 // ---------------------------------------------------------------- Server
@@ -245,7 +252,7 @@ export async function syncBlockWithKeys<T>(block: SyncBlock<T>, keys: VaultKeys,
   let first: Remote | null | undefined;
   if (!missingIsError && !known().has(keys.id)) {
     const sealed = await seal(keys, { v: 1, [block.field]: block.read() });
-    if (sealed.length > SYNC_BLOCK_MAX_BYTES) throw new SyncError('Diese Daten sind für die Sicherung zu groß geworden.');
+    if (sealed.length > SYNC_BLOCK_MAX_BYTES) throw new SyncTooLargeError();
     const tried = await putOrConflict(block.serverUrl, keys.id, sealed, 0);
     markKnown(keys.id, true);
     if (tried.ok) return;
@@ -259,7 +266,7 @@ export async function syncBlockWithKeys<T>(block: SyncBlock<T>, keys: VaultKeys,
     block.write(merged);
     if (remoteValue && block.same(merged, remoteValue)) return;
     const sealed = await seal(keys, { v: 1, [block.field]: merged });
-    if (sealed.length > SYNC_BLOCK_MAX_BYTES) throw new SyncError('Diese Daten sind für die Sicherung zu groß geworden.');
+    if (sealed.length > SYNC_BLOCK_MAX_BYTES) throw new SyncTooLargeError();
     if (await putRemote(block.serverUrl, keys.id, sealed, remote?.rev ?? 0)) return;
   }
   throw new SyncError('Andere Geräte schreiben gerade gleichzeitig. Gleich noch einmal versuchen.');

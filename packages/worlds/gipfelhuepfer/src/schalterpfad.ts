@@ -1,5 +1,5 @@
 import type { MechanismSpec } from '@brett-und-blatt/physik3d/mechanism';
-import { voxelCloud, voxelFence, voxelFlower, voxelHouse, voxelRock, voxelTree, type VoxelPlatformTheme } from '@brett-und-blatt/welt3d/light';
+import { type VoxelPlatformTheme } from '@brett-und-blatt/welt3d/light';
 import type { GipfelCourseSpec, GipfelStaticBlock } from './courses';
 
 /*
@@ -46,6 +46,7 @@ const blocks: GipfelStaticBlock[] = [
 
 export const SCHALTERPFAD: GipfelCourseSpec = {
   id: 'schalterpfad',
+  parMs: 50_000,
   name: 'Schalterpfad',
   subtitle: 'Hebel, Knopf und Druckplatte öffnen Türen und rufen den Aufzug',
   difficulty: 'leicht',
@@ -82,14 +83,12 @@ export const SCHALTERPFAD: GipfelCourseSpec = {
   ],
   checkpointMaxSkip: 0,
   deco: [
-    { id: 'sp-tree-1', pos: [-15.5, 0, -1.6], blueprint: voxelTree({ style: 'obst', seed: 901, height: 2.8 }) },
-    { id: 'sp-flower-1', pos: [-9, 0, 1.4], blueprint: voxelFlower({ seed: 902, cluster: 4 }) },
-    { id: 'sp-fence-1', pos: [-12, 0, -1.9], blueprint: voxelFence({ style: 'holz', segments: 3, segmentLength: 1.1, seed: 903 }) },
-    { id: 'sp-rock-1', pos: [6, 0, -1.7], blueprint: voxelRock({ style: 'rund', mossy: true, seed: 904, size: 1.0 }) },
-    { id: 'sp-flower-2', pos: [31, SP_UPPER, 1.4], blueprint: voxelFlower({ seed: 905, cluster: 4, color: '#f2c144' }) },
-    { id: 'sp-tree-2', pos: [56, SP_UPPER, -1.6], blueprint: voxelTree({ style: 'tanne', seed: 906, height: 2.7 }) },
-    { id: 'sp-house', pos: [67, SP_UPPER, -1.1], yaw: Math.PI, blueprint: voxelHouse({ floors: 1, width: 3.0, depth: 2.2, warmWindows: true, chimney: true, seed: 907 }) },
-    { id: 'sp-cloud-1', pos: [8, 8, -5.5], blueprint: voxelCloud({ seed: 908, width: 3.6 }) },
-    { id: 'sp-cloud-2', pos: [46, 13, -5.8], blueprint: voxelCloud({ seed: 909, width: 3.9 }) },
+    { id: 'sp-tree-1', pos: [-15.5, 0, -1.6], kind: 'laubbaum' },
+    { id: 'sp-flower-1', pos: [-9, 0, 1.4], kind: 'blumen' },
+    { id: 'sp-fence-1', pos: [-12, 0, -1.9], kind: 'zaun' },
+    { id: 'sp-rock-1', pos: [6, 0, -1.7], kind: 'fels' },
+    { id: 'sp-flower-2', pos: [31, SP_UPPER, 1.4], kind: 'blumen' },
+    { id: 'sp-tree-2', pos: [56, SP_UPPER, -1.6], kind: 'tanne' },
+    { id: 'sp-house', pos: [67, SP_UPPER, -1.1], yaw: Math.PI, kind: 'haus' },
   ],
 };

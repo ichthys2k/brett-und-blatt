@@ -10,6 +10,7 @@ import { useFigure } from '../../lib/figureStore';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
 import { askRoomPublic } from '../../lib/dreiD';
 import { HudRoot, PeopleBand, ResultCard, RunTrack, WorldMenu, technikOn, useBestTime, type HudPlacement, type WorldMenuSection } from '@brett-und-blatt/hud';
+import { formatRunClock } from '@brett-und-blatt/hud/light';
 import { starsForTime, teamTotal, type TeamMember } from '@brett-und-blatt/hud/light';
 import { useRoomVoice } from '../../components/RoomVoice';
 import { useWorldPeople } from '../welten/worldPeople';
@@ -20,7 +21,7 @@ import { useBringParty, wantBringParty } from '../../lib/partyBring';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
-import { RUMPEL_HUD, RUMPEL_BEST_KEY, RUMPEL_PAR_MS, RUMPEL_STARS } from './hud';
+import { RUMPEL_HUD, RUMPEL_BEST_KEY, RUMPEL_OLD_BEST_KEY, RUMPEL_PAR_MS, RUMPEL_STARS } from './hud';
 import { RUMPEL_CHECKPOINTS, RUMPEL_GOAL_X, RUMPEL_MAX_PLAYERS, RUMPEL_ROUND_PLAN, courseHeightAt } from './rumpelCourse';
 import { addRoundReport, assignTeams, createRoundBoard, teamStageResults } from '@brett-und-blatt/welt3d/light';
 import { useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
@@ -140,6 +141,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
   const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
   const { best, record } = useBestTime(RUMPEL_BEST_KEY);
+  const { best: oldBest } = useBestTime(RUMPEL_OLD_BEST_KEY);
   const [lastRun, setLastRun] = useState<{ round: number; ms: number; stars: number; newBest: boolean } | null>(null);
   const [dismissedRound, setDismissedRound] = useState(-1);
   const recordedRound = useRef(-1);
@@ -260,6 +262,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
         ...vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, palette: true }),
       ],
     },
+    ...(oldBest ? [{ id: 'alt', items: [{ id: 'alter-bestwert', label: `Dein alter Bestwert: ${formatRunClock(oldBest.ms)}`, hint: 'Auf der früheren, kürzeren Strecke', onSelect: () => undefined }] }] : []),
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
@@ -364,6 +367,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
                   bestMs={best?.ms ?? lastRun!.ms}
                   newBest={lastRun!.newBest}
                   stars={{ have: lastRun!.stars, total: RUMPEL_STARS }}
+                  rows={oldBest ? [{ label: 'Dein alter Bestwert', value: formatRunClock(oldBest.ms) }] : []}
                   note={`Richtzeit für drei Sterne: ${Math.round(RUMPEL_PAR_MS / 1000)} s`}
                   team={team}
                   againLabel={code ? 'Zurück zum Start' : 'Nochmal laufen'}

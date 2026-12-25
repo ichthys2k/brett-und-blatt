@@ -152,6 +152,8 @@ import { Gelaende } from './Gelaende';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, REGEN_GELAENDE, handyTeile } from '../sicht';
+import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, naechsteWahl, neuerZaehler, zaehleBild } from '../grafik';
+import { darfSelbstSchalten, meldeRuckeln, setzeGrafikWahl, useGrafik } from './grafikStore';
 import { SICHT, SICHT_FERN, ortTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen. */
@@ -538,6 +540,15 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Am Handy (Finger statt Maus) kürzere Sichten (`../sicht.ts`); in VR und am Rechner nicht.
   const [amFinger] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
   const amHandy = amFinger && !vr.presenting;
+  // Grafikstufe (`../grafik.ts`): „sparsam“ nimmt die Schichten des Handys und dazu kürzere Sichten.
+  const grafik = useGrafik();
+  const sparsam = grafik.sparsam && !vr.presenting;
+  const wenig = amHandy || sparsam;
+  const bildzaehler = useRef(neuerZaehler());
+  useFrame((_, dt) => {
+    if (grafik.wahl !== 'auto' || grafik.ruckelt || vr.presenting || !darfSelbstSchalten()) return;
+    if (zaehleBild(bildzaehler.current, dt)) meldeRuckeln();
+  });
   const landschaften = useMemo(() => landschaftenFuer(window.location.hash, amHandy), [amHandy]);
   // „Wenn geschafft, dann …“: Wirkungen, die nur diese Person sieht, bis sie die Stadt verlässt.
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
@@ -598,24 +609,25 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const lastSent = useRef(0);
   const lastClip = useRef('');
   const warInVr = useRef(false);
-  const sicht = vr.presenting ? SICHT.vr : SICHT.bildschirm;
+  const sicht = vr.presenting ? SICHT.vr : sparsam ? SPARSAM_SICHT : SICHT.bildschirm;
   const vrGasthof = useMemo(() => {
     const teile = mitmachen.gasthof?.teile ?? [];
     return vr.presenting ? vrTeile(teile, sicht.jederBaum) : teile;
   }, [mitmachen.gasthof, vr.presenting, sicht.jederBaum]);
   const vrNah = useMemo(() => (vr.presenting ? vrTeile(nah, sicht.jederBaum) : nah), [nah, vr.presenting, sicht.jederBaum]);
   // Am Handy steht Gepflanztes in eigenen Schichten mit kürzerer Sicht.
-  const handy = useMemo(() => (amHandy ? handyTeile([...nah, ...biome.gross]) : null), [amHandy, nah, biome]);
+  const handy = useMemo(() => (wenig ? handyTeile([...nah, ...biome.gross]) : null), [wenig, nah, biome]);
+  const klein = sparsam ? SPARSAM_KLEIN : HANDY_SICHT;
   // Aussehen „Sticker“: Häuser und Dinge wie beim Bastelbogen mit Tuschekontur (nicht in VR, dort zählt jeder Zeichenaufruf).
-  const kontur = !vr.presenting && document.documentElement.dataset.look === 'sticker' ? KONTUR : undefined;
-  const fernWeite = amHandy ? HANDY_FERN : vr.presenting ? SICHT_FERN.vr : SICHT_FERN.bildschirm;
+  const kontur = !vr.presenting && !sparsam && document.documentElement.dataset.look === 'sticker' ? KONTUR : undefined;
+  const fernWeite = sparsam ? SPARSAM_FERN : amHandy ? HANDY_FERN : vr.presenting ? SICHT_FERN.vr : SICHT_FERN.bildschirm;
   const gelaendeWeite = useCallback(
     (x: number, z: number) => {
-      if (amHandy && z > HANDY_FERN.abZ) return HANDY_FERN.gelaende;
+      if (wenig && z > HANDY_FERN.abZ) return Math.min(sicht.gelaende, HANDY_FERN.gelaende);
       // Im Becken des Regenwalds hinter den Hängen.
       return x > REGEN_WELT.x0 + 100 && x < REGEN_WELT.x1 - 100 && z > REGEN_WELT.z0 + 100 && z < REGEN_WELT.z1 - 100 ? Math.min(sicht.gelaende, REGEN_GELAENDE) : sicht.gelaende;
     },
-    [amHandy, sicht.gelaende],
+    [wenig, sicht.gelaende],
   );
   const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
   const naeheAt = useRef(0);
@@ -1276,7 +1288,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         />
       )}
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
-      <Tiere raum={tiere} fokus={atmoFokus} handy={amHandy} />
+      <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[7000, 7000]} />
         {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
@@ -1335,8 +1347,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} />
         {handy && (
           <>
-            <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={HANDY_SICHT.klein} />
-            <KenneyMerged placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={stadtFokus} maxDistance={HANDY_SICHT.baum} />
+            <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={klein.klein} />
+            <KenneyMerged placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={stadtFokus} maxDistance={klein.baum} />
             <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} />
           </>
         )}
@@ -1344,12 +1356,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         {!handy && <KenneyMerged placements={biome.gross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
         {/* Eigene Grenze: Lädt hier ein neues Modell, blinkt die Stadt nicht weg. */}
         <Suspense fallback={null}>
-          <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={amHandy ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={amHandy} />
+          <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={wenig ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={wenig} />
         </Suspense>
         <KenneyMerged placements={HAENGE_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <KenneyMerged placements={URWALD_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <Nebelschwaden />
-        <Flugsand fokus={atmoFokus} anzahl={amHandy ? 60 : 160} />
+        <Flugsand fokus={atmoFokus} anzahl={wenig ? 60 : 160} />
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
@@ -1358,7 +1370,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       <Atmosphaere
         stimmung={neben ? STIMMUNG_TAG : welt.stimmung}
         wirkungen={neben ? neben.wirkungen : schauer ? [...(wirkungen ?? []), SCHAUER] : festWirkungen}
-        niederschlag={schauer ? (amHandy ? 0.25 : 0.45) : 1}
+        niederschlag={schauer ? (wenig ? 0.25 : 0.45) : 1}
         zierde={neben ? undefined : zierWirkungen}
         landschaften={neben ? nebenLandschaft : landschaften}
         fokus={atmoFokus}
@@ -1367,7 +1379,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         grundWetter={neben ? undefined : STADT_WETTER}
         onKlang={onKlang}
       />
-      {!neben && <Greife horste={greif.horste} flieger={flieger} sitze={sitze} boden={(x, z) => standHoehe(welt.relief, x, z)} spieler={() => state.current.pos} schlicht={vr.presenting || amHandy} />}
+      {!neben && <Greife horste={greif.horste} flieger={flieger} sitze={sitze} boden={(x, z) => standHoehe(welt.relief, x, z)} spieler={() => state.current.pos} schlicht={vr.presenting || wenig} />}
       {!neben && !vr.presenting && !prefersReducedMotion() && <Fahrtwind flieger={flieger} />}
       {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} zaeune={!vr.presenting} />}
       {!neben && <Boote runde={mitmachen.runde} boote={boote} />}
@@ -2388,11 +2400,20 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (z) warpRef.current?.(z.x, z.z, z.yaw);
     else push('Dort ist gerade alles verbaut.', 'warning');
   };
+  const grafik = useGrafik();
   const menuSections: WorldMenuSection[] = [
     {
       id: 'view',
       items: [
         ...immersionMenuItems(vm, 'Blick mit der Maus, Mausrad zoomt, Klick benutzt'),
+        {
+          id: 'grafik',
+          label: `Grafik: ${{ auto: 'Automatisch', sparsam: 'Sparsam', voll: 'Voll' }[grafik.wahl]}`,
+          hint: grafik.wahl === 'auto' ? (grafik.ruckelt ? 'Gerade sparsam, weil das Bild geruckelt hat' : 'Wird sparsam, wenn das Bild dauerhaft ruckelt') : grafik.wahl === 'sparsam' ? 'Kürzere Sicht und weniger Bewuchs, für einfache Geräte' : 'Alles in voller Sichtweite',
+          onSelect: () => setzeGrafikWahl(naechsteWahl(grafik.wahl)),
+          stay: true,
+          attrs: { 'data-option': 'grafik' },
+        },
         { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
         { id: 'karte', label: 'Karte', hint: 'Mit Schnellreise; Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
         { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
@@ -2542,7 +2563,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
 
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ background: '#bfe3f2' }}>
-      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={[1, typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 1.5 : 2]} gl={{ antialias: true }}>
+      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={[1, typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? (grafik.sparsam ? 1 : 1.5) : grafik.sparsam ? 1 : 2]} gl={{ antialias: true }}>
         <Szene
           marke={marke}
           onDa={zielErreicht}
