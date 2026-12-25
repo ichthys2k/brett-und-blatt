@@ -608,6 +608,9 @@ async function orteInVr(browser, base, ego) {
     device.installRuntime();
     window.__iwer = device;
   });
+  // Seit #1974 beginnt die Sitzung in der Ich-Ansicht; das Diorama (Tisch) wählt die Geräte-Einstellung vorab. Das
+  // Weltmenü ist in der Sitzung zu (sein Öffnen beendete sie, in der Brille sieht man es nicht).
+  if (!ego) await page.addInitScript(() => window.localStorage.setItem('brett-und-blatt:welt-vr-gehen', JSON.stringify({ view: 'diorama' })));
   const out = { ego, errors };
   const open = async (start, aktionPattern) => {
     await page.goto(`${base}#/welt/kloetzchenland?start=${start}`);
@@ -618,8 +621,6 @@ async function orteInVr(browser, base, ego) {
     await page.locator('[data-hud-world-menu-open]').first().click();
     await page.locator('[data-world-vr="bereit"]').click();
     await page.waitForFunction(() => window.__hudXr?.presenting === true, null, { timeout: 30_000 });
-    // Seit #1974 beginnt die Sitzung in der Ich-Ansicht; das Diorama (Tisch) schaltet der Knopf „VR-Ego: Komfort“ ein.
-    if (!ego) await page.locator('[data-action="vr-ego-comfort"]').dispatchEvent('click');
     await page.waitForFunction((want) => window.__hudXr?.view === want, ego ? 'ego' : 'diorama', { timeout: 5_000 });
     await pose(page, 'left', [-0.2, 0.8, -0.2], [0, 0, 0, 1]);
     await page.waitForTimeout(2500);
@@ -676,6 +677,8 @@ async function standInVr(browser, base) {
     device.installRuntime();
     window.__iwer = device;
   });
+  // Bedient wird am Tisch (Diorama), wie bei den Orten.
+  await page.addInitScript(() => window.localStorage.setItem('brett-und-blatt:welt-vr-gehen', JSON.stringify({ view: 'diorama' })));
   const out = { errors };
   try {
     await page.goto(`${base}#/welt/kloetzchenland?start=17,13`);

@@ -114,6 +114,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   truhe?: 'zu' | 'offen' | 'leer';
   /** Ein Fenster der Web-App liegt über der Welt: Steuerung ruht, Mausfang wird gelöst. */
   overlayOpen?: boolean;
+  /** Klötzchenland: Dieses Fenster gibt es in VR als Tafel (`ortTafel`), es beendet die Sitzung nicht. */
+  overlayInVr?: boolean;
   /** Eigene Figuren-Reaktion (#1585): Die Bühne spielt sie bei der eigenen Figur; die Welt sendet den Clip an alle. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für Welten mit HUD (`WorldInfo.hud`): die Welt zeigt sie im Radialmenü (H2 #1805). */

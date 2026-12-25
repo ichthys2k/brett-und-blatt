@@ -134,6 +134,8 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
   WorldVrButton,
+  WorldVrReturn,
+  useWorldVrWindowGuard,
   WorldVrWalkScene,
   createWorldVrStore,
   useVrLocomotionSettings,
@@ -4377,6 +4379,8 @@ export interface KloetzchenWorldViewProps {
   truhe?: TruhenZustand;
   /** Ein Fenster der Web-App liegt über der Welt (Rätsel, Kasse): Steuerung ruht, Mausfang gelöst, Controller-Fokus im Fenster. */
   overlayOpen?: boolean;
+  /** Das Fenster gibt es in der Brille als Tafel (`ortTafel`): Die VR-Sitzung bleibt. */
+  overlayInVr?: boolean;
   /** Tafel des offenen Ortes für die VR-Sitzung (Zahlenschloss, Kasse; Refs #1770, #1769): beschrieben von der App, gezeichnet raumfest in Richtung des Ortes. */
   ortTafel?: { model: TafelModel; onPress: (id: string) => void } | null;
   /** Meldet, ob gerade eine VR-Sitzung läuft (dann zeigt die App das Fenster nicht am Bildschirm). */
@@ -4479,6 +4483,7 @@ export function KloetzchenWorldView({
   onPlaceAction,
   truhe,
   overlayOpen = false,
+  overlayInVr = false,
   ortTafel = null,
   onVrPresentingChange,
   reaction = null,
@@ -5758,11 +5763,15 @@ export function KloetzchenWorldView({
   const pinRecipeDef = pinned && kreislaufBridge ? (hudSpec.recipes ?? []).find((r) => r.id === pinned) : undefined;
   const pinNote = pinRecipeDef ? pinText(pinRecipeDef, hudSpec.items, haveInBeutel) : null;
 
+  const vrStoreRef = useRef<WorldVrStore | null>(null);
   const hasReactions = (reactionChoices.length > 0 && Boolean(onReactionPick)) || Boolean(connection);
   const onHudAction = useCallback(
     (id: string) => {
       if (id === 'bag') setBagOpen((open) => !open);
-      else if (id === 'map') setMapOpen((open) => !open);
+      // In der Brille hängt die Geländekarte schon als Tafel im Raum; nur ohne sie öffnet das Fenster.
+      else if (id === 'map') {
+        if (!(karte.active && vrStoreRef.current?.presenting)) setMapOpen((open) => !open);
+      }
       else if (id === 'radial') {
         if (hasReactions) setRadialOpen((open) => !open);
       } else if (id === 'menu') setMenuOpen((open) => !open);
@@ -5798,7 +5807,7 @@ export function KloetzchenWorldView({
         else actionTriggerRef.current?.sitzen.umschalten();
       }
     },
-    [toggleMode, hasReactions, rememberSpot],
+    [toggleMode, hasReactions, rememberSpot, karte.active],
   );
   const windowOpen = tauschOpen || kreisOpen || eigeneOpen || bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
   useHudKeys({
@@ -5853,6 +5862,7 @@ export function KloetzchenWorldView({
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  vrStoreRef.current = vrStore;
   const vrOn = useWorldVrPresenting(vrStore);
   useEffect(() => {
     onVrPresentingChange?.(vrOn);
@@ -6254,13 +6264,37 @@ export function KloetzchenWorldView({
     );
   }, [bauChanged, bauSitzung, bauTick, bauVerlauf, device, hudMode, inRoom, pin]);
 
+  // In der Brille sieht man keine Fenster: beim Öffnen endet die Sitzung, vor dem Start schließt alles. Beutel,
+  // Reaktionen, Geländekarte und die Orte (Rätseltruhe, Stand: `ortTafel`) gibt es als VR-Tafel; die Werkbank
+  // (Rezepte) nur am Bildschirm.
+  const vrWindowOpen =
+    tauschOpen || kreisOpen || eigeneOpen || kisteOpenKey !== null || bauRadOpen || menuOpen || social !== null || (overlayOpen && !overlayInVr) || bookOpen || katalogOffen ||
+    (mapOpen && !karte.active) || (bagOpen && atWorkbench) || (radialOpen && reactionChoices.length === 0);
+  useWorldVrWindowGuard(vrStore, vrWindowOpen);
+  const enterVr = () => {
+    setMenuOpen(false);
+    setSocial(null);
+    setMapOpen(false);
+    setBagOpen(false);
+    setRadialOpen(false);
+    setBauRadOpen(false);
+    setKisteOpenKey(null);
+    setTauschOpen(false);
+    setKreisOpen(false);
+    setEigeneOpen(false);
+    setBookOpen(false);
+    setKatalogOffen(false);
+    setCameraMode('vrDiorama');
+    setVrEgoComfort(vrLoco.view === 'ego');
+  };
+
   // Weltmenü (G1 #1966): die früheren Kopfzeilen (Ansicht, Maus, Kamera, VR-Komfort, Zurücksetzen, Raum, Bauen, Sagen
   // und Leute, Ruhemodus, Gruppe, Emotes) und die früheren Einstellungen (Wetter, Nacht heller) mit gleichen Funktionen.
   const viewItems: WorldMenuItem[] = [
     { id: 'cam-first', label: 'Ego', hint: 'Durch die Augen der Figur', pressed: cameraMode === 'first', onSelect: () => setCameraMode('first'), attrs: { 'data-camera': 'first' } },
     { id: 'cam-third', label: '3rd-Person', hint: 'Kamera hinter der Figur', pressed: cameraMode === 'third', onSelect: () => setCameraMode('third'), attrs: { 'data-camera': 'third' } },
     { id: 'cam-vr', label: 'VR-Tisch', hint: 'Die Welt als Modell auf dem Tisch', pressed: cameraMode === 'vrDiorama', onSelect: () => setCameraMode('vrDiorama'), attrs: { 'data-camera': 'vrDiorama' } },
-    { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="kzl-btn" onEnter={() => { setCameraMode('vrDiorama'); setVrEgoComfort(vrLoco.view === 'ego'); }} onError={(m) => showNotice(m, 'warning')} /> },
+    { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="kzl-btn" onEnter={enterVr} onError={(m) => showNotice(m, 'warning')} /> },
     ...(cameraMode === 'vrDiorama'
       ? [
           { id: 'diorama-spin', label: 'Tisch drehen', onSelect: () => setDioramaSpin((n) => (n + 1) % 4), stay: true, attrs: { 'data-action': 'diorama-spin' } },
@@ -6380,7 +6414,7 @@ export function KloetzchenWorldView({
       data-camera-mode={cameraMode}
       data-fullscreen={vm.rueckfall ? '1' : undefined}
     >
-
+      <WorldVrReturn store={vrStore} blocked={vrWindowOpen} onEnter={enterVr} onError={(m) => showNotice(m, 'warning')} />
       <div className="kzl-buehne">
         <KloetzchenStage
           lichtsaeule={lichtsaeule}

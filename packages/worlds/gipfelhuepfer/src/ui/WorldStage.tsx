@@ -97,6 +97,8 @@ import {
   isPushPayload,
   prefersReducedMotion,
   WorldVrButton,
+  WorldVrReturn,
+  useWorldVrWindowGuard,
   WorldVrFollow,
   WorldVrWalkScene,
   type WorldVrWalkState,
@@ -2689,6 +2691,7 @@ export function GipfelWorldView({
   const legend = useMemo(() => legendEntries(GIPFEL_HUD, 'laufen', device), [device]);
   // VR (H3 #1806): Anzeige-Tafel an der Tischkante (Ziel, Sterne, Ereignisband mit Knöpfen) und Reaktionen als Fenster-Tafel.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  const [menuOpen, setMenuOpen] = useState(false);
   // Laufen in VR (#2063): gemeinsame Einstellungen aller Welten; Unterarme der eigenen Arme tragen die Palette.
   const [vrLoco, setVrLoco] = useVrLocomotionSettings();
   const vrForearmsRef = useRef<{ left?: VrForearm | null; right?: VrForearm | null }>({});
@@ -2733,6 +2736,15 @@ export function GipfelWorldView({
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
   const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
+  // In der Brille sieht man keine Fenster (auch das Rätseltor): beim Öffnen endet die Sitzung, vor dem Start schließt alles.
+  const vrWindowOpen = menuOpen || mapOpen || activeGate !== null;
+  useWorldVrWindowGuard(vrStore, vrWindowOpen);
+  const enterVr = () => {
+    setMenuOpen(false);
+    setMapOpen(false);
+    setCameraMode('vrDiorama');
+  };
+
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
@@ -2740,7 +2752,7 @@ export function GipfelWorldView({
       items: [
         namenItem,
         ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
-        { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="gpf-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> },
+        { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="gpf-btn" onEnter={enterVr} onError={(m) => push(m, 'warning')} /> },
         // Ohne Teleport: Läufe mit Zeitnahme werden aufgezeichnet und nachgerechnet.
         ...vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true }),
       ],
@@ -2786,6 +2798,7 @@ export function GipfelWorldView({
 
   return (
     <div ref={shellRef} className="gpf-shell">
+      <WorldVrReturn store={vrStore} blocked={vrWindowOpen} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
 
       <div className="gpf-viewport">
         <GipfelStage
@@ -2860,7 +2873,7 @@ export function GipfelWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
-            menuButton: <WorldMenu title={meta.name} subtitle={course.name} onBack={onBack} sections={menuSections} />,
+            menuButton: <WorldMenu title={meta.name} subtitle={course.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             run: (
               <RunTrack

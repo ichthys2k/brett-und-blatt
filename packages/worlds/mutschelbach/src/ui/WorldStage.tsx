@@ -41,6 +41,8 @@ import {
   WorldInputManager,
   WorldTouchControls,
   WorldVrButton,
+  WorldVrReturn,
+  suspendWorldVr,
   WorldVrWalkScene,
   clipForMotion,
   createWorldVrStore,
@@ -2046,18 +2048,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     setVrTafelState(next);
   }, []);
   /** Fenster und Seiten sind DOM: erst die Sitzung sauber beenden, dann dieselbe Aktion wie am Bildschirm. */
-  const nachVr = useCallback(
-    (tu: () => void) => {
-      const session = vrStore.gl?.xr.getSession();
-      if (!session) {
-        tu();
-        return;
-      }
-      const weiter = () => window.setTimeout(tu, 0);
-      void session.end().then(weiter, weiter);
-    },
-    [vrStore],
-  );
+  const nachVr = useCallback((tu: () => void) => suspendWorldVr(vrStore, tu), [vrStore]);
   const act = () => {
     if (overlayRef.current) return;
     const knopf = panel?.buttons[0];
@@ -2074,7 +2065,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   };
   // Öffnet die Web-App von sich aus ein Fenster, wäre es in der Brille unsichtbar.
   useEffect(() => {
-    if (overlayOpen) exitWorldVr(vrStore);
+    if (overlayOpen) suspendWorldVr(vrStore);
   }, [overlayOpen, vrStore]);
   useEffect(() => {
     if (!vrPresenting) setVrTafelState(null);
@@ -2527,6 +2518,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     else push('Dort ist gerade alles verbaut.', 'warning');
   };
   const grafik = useGrafik();
+  /** Vor dem Start der Sitzung schließt, was am Bildschirm offen ist. */
+  const enterVr = () => {
+    setMenuOffen(false);
+    setAnsicht(null);
+    setKarteOffen(false);
+    setHilfeOffen(false);
+  };
+
   const menuSections: WorldMenuSection[] = [
     {
       id: 'view',
@@ -2556,12 +2555,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                   <WorldVrButton
                     store={vrStore}
                     className="bub-game-button"
-                    onEnter={() => {
-                      setMenuOffen(false);
-                      setAnsicht(null);
-                      setKarteOffen(false);
-                      setHilfeOffen(false);
-                    }}
+                    onEnter={enterVr}
                     onError={(m) => push(m, 'warning')}
                   />
                 ),
@@ -2692,6 +2686,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
 
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ background: '#bfe3f2' }}>
+      <WorldVrReturn store={vrStore} blocked={fensterOffen || Boolean(overlayOpen)} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={[1, typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? (grafik.sparsam ? 1 : 1.5) : grafik.sparsam ? 1 : 2]} gl={{ antialias: true }}>
         <Szene
           marke={marke}

@@ -78,6 +78,8 @@ import {
   VoiceMarks,
   WorldVrBridge,
   WorldVrButton,
+  WorldVrReturn,
+  useWorldVrWindowGuard,
   createWorldVrStore,
   useWorldVrPresenting,
   type WorldVrStore,
@@ -512,6 +514,8 @@ function BuildGhostPreview({ typeId, gx, gz, rot, valid }: BuildGhostPreviewProp
 }
 
 interface ControllerProps {
+  /** Vierteldrehungen des Tischmodells: der Stick folgt dem Blick, nicht der Welt. */
+  dioramaSpin: number;
   docRef: RefObject<VillageDocument>;
   manager: WorldInputManager;
   cameraMode: WorldCameraMode;
@@ -555,6 +559,7 @@ function Brezel3dController({
   onPrimaryAction,
   onSecondaryAction,
   onCameraChange,
+  dioramaSpin,
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const reactionRef = useRef(reaction);
@@ -599,7 +604,9 @@ function Brezel3dController({
       latchedActionRef.current = false;
     }
 
-    const sample = manager.sample(dt);
+    // VR (#1806): Quest-Controller nur mit der Sitzung lesen; im Tischmodell geht der linke Stick fließend.
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const sample = manager.sample(dt, xrSession as never);
     if (!paused) {
       // Am Gamepad teilen sich „Primär“ und „Aktion“ die Taste X: dann gilt nur der Hecht, nicht auch noch Bauen.
       if (sample.input.primaryPressed && !sample.input.actionPressed) {
@@ -608,7 +615,8 @@ function Brezel3dController({
       }
       if (sample.input.secondaryPressed) {
         // Bauansicht: Drehen (wie bisher); im Spaziergang und im Diorama schaltet derselbe Knopf die Kamera weiter.
-        if (cameraMode === 'topdown') onSecondaryAction();
+        // In der Brille bleibt die Tischkamera: der Knopf dreht dort wie in der Bauansicht.
+        if (cameraMode === 'topdown' || xrSession) onSecondaryAction();
         else onCameraChange(meta.cameras[(meta.cameras.indexOf(cameraMode) + 1) % meta.cameras.length] ?? 'topdown');
       }
     }
@@ -618,7 +626,7 @@ function Brezel3dController({
     } else {
       if (sample.input.jumpPressed) latchedJumpRef.current = true;
       if (sample.input.actionPressed) latchedActionRef.current = true;
-      const worldMove = projectBrezel3dMove(sample.input.move, cameraMode, sample.input.lookYaw);
+      const worldMove = projectBrezel3dMove(sample.input.move, cameraMode, sample.input.lookYaw, dioramaSpin);
       inputRef.current = {
         moveX: worldMove.x,
         moveZ: worldMove.z,
@@ -1159,7 +1167,7 @@ export function Brezel3dStage({
 
   const toolStepRef = useRef(onToolStep);
   toolStepRef.current = onToolStep;
-  const manager = useMemo(() => new WorldInputManager({ padLayout: PAD_LAYOUT, onToolStep: (delta) => toolStepRef.current?.(delta) }), []);
+  const manager = useMemo(() => new WorldInputManager({ padLayout: PAD_LAYOUT, xrMoveMode: 'smooth', onToolStep: (delta) => toolStepRef.current?.(delta) }), []);
   const pressThumb = useCallback(
     (action: ActionDef, down: boolean) => {
       if (action.worldInput) manager.setTouchButton(action.worldInput, down);
@@ -1356,6 +1364,7 @@ export function Brezel3dStage({
           onPrimaryAction={triggerAtPlayer}
           onSecondaryAction={onRotateAction}
           onCameraChange={onCameraChange}
+          dioramaSpin={dioramaSpin}
         />
 
         <WorldPhysics
@@ -1576,6 +1585,7 @@ export function Brezel3dWorldView({
 
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>(meta.cameras[0] ?? 'topdown');
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [forceTouch, setForceTouch] = useState(false);
   // Kenney-Optik (K5 #1851): Standard aus (original), `?kenneybrezelbach=1` bzw. gespeichert, im Weltmenü umschaltbar.
@@ -2041,6 +2051,16 @@ export function Brezel3dWorldView({
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
   const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
+  // In der Brille sieht man keine Fenster: beim Öffnen endet die Sitzung, vor dem Start schließt alles.
+  const vrWindowOpen = menuOpen || taskOpen || bookOpen || mapOpen;
+  useWorldVrWindowGuard(vrStore, vrWindowOpen);
+  const enterVr = () => {
+    setMenuOpen(false);
+    setBookOpen(false);
+    setMapOpen(false);
+    setCameraMode('vrDiorama');
+  };
+
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
@@ -2056,7 +2076,7 @@ export function Brezel3dWorldView({
         ...(cameraMode === 'vrDiorama' ? [{ id: 'diorama-spin', label: 'Tisch drehen', stay: true, onSelect: () => setDioramaSpin((n) => (n + 1) % 4) }] : []),
       ],
     },
-    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="b3d-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
+    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="b3d-btn" onEnter={enterVr} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'kenney', items: [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Markt, Bäume, Wiese und Strand als runde Modelle. Aus (Standard): bisherige Modelle und Klötzchen.', checked: kenneyOn, onToggle: setKenneyOn, attrs: { 'data-action': 'kenney-optik' } }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
@@ -2107,6 +2127,7 @@ export function Brezel3dWorldView({
 
   return (
     <div ref={shellRef} className="b3d-shell">
+      <WorldVrReturn store={vrStore} blocked={vrWindowOpen} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
 
       <div className="b3d-viewport">
         <Brezel3dStage
@@ -2183,7 +2204,7 @@ export function Brezel3dWorldView({
           onPlaced={setPlacement}
           widgets={{
             goal: quest ? <QuestChip quest={quest} /> : null,
-            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} />,
+            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             commandCard: (
               <CommandCard

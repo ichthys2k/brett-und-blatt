@@ -4,9 +4,15 @@
  * - Partie: Züge, die kein 3D-Brett anbietet, als Liste mit Zugtexten, dazu Aufgeben, Remis,
  *   Zurücknehmen und Schnellnachrichten;
  * - Ende: Nochmal oder zurück in die Lobby;
+ * - Anklopfen und Mitspiel-Anfragen, Gäste der Taverne, Regeln des Spiels, Tisch verlassen;
  * - immer: Tisch höher/tiefer, näher/weiter.
  */
+import { baseGameId, isQuizHullId, type TimePresets } from '@brett-und-blatt/engine';
 import { REACTION_BAR } from './fan-layout';
+import { loadHowTo } from './Aushang';
+import { bookPages } from '../notices';
+import { TIME_NAME, guestBlock, leaveBlock, nextTime, requestBlock, timeText, type GuestControls, type PanelBlock, type PanelBtn as Btn } from './panel-extra';
+import { loadTimePresets } from './time-presets';
 import { PHRASES, REACTIONS, type ClientMessage, type GameMessage, type LobbySeat, type RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useState } from 'react';
 import { GAME_CHOICES, gameChoicesFor, LEVEL_TEXT, PHRASE_TEXT, gameName, isBoardGame } from '../catalog';
@@ -33,6 +39,8 @@ const SIDE_ROT: [number, number, number] = [0, Math.atan2(0.68, 0.62 - TABLE_CEN
 const CENTER_POS: [number, number, number] = [TABLE_CENTER[0], 1.25, TABLE_CENTER[2] - 0.3];
 const CENTER_ROT: [number, number, number] = [0, 0, 0];
 const WIDTH = 0.62;
+/** Breite der Spalte neben dem Fenster. */
+const SIDE_WIDTH = 0.17;
 
 type BotLevel = Extract<LobbySeat, { kind: 'bot' }>['level'];
 
@@ -96,23 +104,63 @@ interface PanelProps {
   adjust: ViewAdjust;
   placement?: ViewPlacement;
   voice: VoiceControls;
+  /** Nur in der öffentlichen Taverne: ausblenden und melden. */
+  guests?: GuestControls | null;
+  /** Raum verlassen (beendet auch die VR-Sitzung). */
+  onLeave: () => void;
 }
 
-interface Btn {
-  label: string;
-  press: () => void;
-  active?: boolean;
-  disabled?: boolean;
+type Mode = 'main' | 'phrases' | 'view' | 'voice' | 'guests' | 'leave' | 'rules';
+
+/** Kurz genug, damit eine Zeile im Kopfschild lesbar bleibt. */
+const RULE_CHARS = 42;
+const RULE_ROWS = 7;
+const QUIZ_RULE = 'Mit Fragen: Vor deinem Zug kommt eine Frage. Nur wer richtig antwortet, zieht.';
+
+/** Kurzanleitung (`howToPlay`) in Seiten; `null`, solange sie lädt. */
+function useRules(gameId: string | null, open: boolean): string[][] | null {
+  const [loaded, setLoaded] = useState<{ id: string; pages: string[][] } | null>(null);
+  useEffect(() => {
+    if (!open || !gameId) return;
+    let alive = true;
+    void loadHowTo(baseGameId(gameId)).then((text) => {
+      const all = text ? [...(isQuizHullId(gameId) ? [QUIZ_RULE] : []), ...text] : ['Für dieses Spiel gibt es hier keine Anleitung.'];
+      if (alive) setLoaded({ id: gameId, pages: bookPages(all, RULE_CHARS, RULE_ROWS) });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [gameId, open]);
+  return loaded && loaded.id === gameId ? loaded.pages : null;
 }
 
-type Mode = 'main' | 'phrases' | 'view' | 'voice';
+/** Zeitvorgaben des gewählten Spiels für die Raumleitung in der Lobby; `null`, solange sie laden. */
+function useTimePresets(room: RoomMessage | null, wanted: boolean): TimePresets | null {
+  const gameId = wanted ? (room?.lobby.gameId ?? null) : null;
+  const options = room?.lobby.options;
+  const key = gameId ? `${gameId} ${JSON.stringify(options)}` : null;
+  const [loaded, setLoaded] = useState<{ key: string; presets: TimePresets | null } | null>(null);
+  useEffect(() => {
+    if (!gameId || !key) return;
+    let alive = true;
+    void loadTimePresets(gameId, options ?? {}).then((presets) => alive && setLoaded({ key, presets }));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return loaded && loaded.key === key ? loaded.presets : null;
+}
 
-export function Panel({ room, game, you, send, boardMoves, onMove, adjust, placement, voice }: PanelProps) {
+export function Panel({ room, game, you, send, boardMoves, onMove, adjust, placement, voice, guests = null, onLeave }: PanelProps) {
   const [page, setPage] = useState(0);
   const [seatPage, setSeatPage] = useState(0);
   const [mode, setMode] = useState<Mode>('main');
   const [confirmResign, setConfirmResign] = useState(false);
   const [confirmReport, setConfirmReport] = useState<string | null>(null);
+  const [guestPage, setGuestPage] = useState(0);
+  const [confirmGuest, setConfirmGuest] = useState<string | null>(null);
+  const [rulesPage, setRulesPage] = useState(0);
   const [, redraw] = useState(0);
   useEffect(() => onVolumeChange(() => redraw((n) => n + 1)), []);
   useEffect(() => onVibrationChange(() => redraw((n) => n + 1)), []);
@@ -132,6 +180,9 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       }),
     [],
   );
+  const shownGame = room?.phase === 'lobby' || !game ? (room?.lobby.gameId ?? null) : game.gameId;
+  const rules = useRules(shownGame, mode === 'rules');
+  const times = useTimePresets(room, Boolean(room && room.hostId === you && room.phase === 'lobby'));
   // Während der Partie rückt das Fenster zur Seite, damit Brett oder Spieltafel frei bleiben (#358); nur beim Kartentisch bleibt es mittig.
   const beside = Boolean(game && !game.result && !isCardGame(game.gameId));
   const position = beside ? SIDE_POS : CENTER_POS;
@@ -142,8 +193,34 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
   const lines: string[] = [];
   const rows: Btn[][] = [];
   const back: Btn = { label: '◀ Zurück', press: () => setMode('main') };
+  const add = (block: PanelBlock) => {
+    lines.push(...block.lines);
+    rows.push(...block.rows);
+  };
+  // Spalte neben dem Fenster (nur Hauptseite; in der Partie zur Tischmitte hin, in der Lobby links vom QR-Code gegenüber): Regeln, Gäste (nur Taverne), Verlassen. So wird das Fenster nicht höher.
+  const side: Btn[] = [
+    { label: '📖 Regeln', press: () => (setRulesPage(0), setMode('rules')), disabled: !shownGame },
+    ...(guests ? [{ label: '👥 Gäste', press: () => (setConfirmGuest(null), setMode('guests')) }] : []),
+    { label: '🚪 Verlassen', press: () => setMode('leave') },
+  ];
 
-  if (mode === 'phrases') {
+  if (mode === 'leave') {
+    add(leaveBlock(onLeave, () => setMode('main')));
+  } else if (mode === 'guests' && guests) {
+    add(guestBlock(guests, guestPage, confirmGuest, setGuestPage, setConfirmGuest));
+    rows.push([back]);
+  } else if (mode === 'rules') {
+    const pages = rules ?? [['Blättere …']];
+    const current = Math.min(rulesPage, pages.length - 1);
+    lines.push(`📖 ${gameName(shownGame)}  (${current + 1}/${pages.length})`, ...pages[current]!);
+    if (pages.length > 1) {
+      rows.push([
+        { label: '‹ Seite', press: () => setRulesPage(current - 1), disabled: current === 0 },
+        { label: 'Seite ›', press: () => setRulesPage(current + 1), disabled: current >= pages.length - 1 },
+      ]);
+    }
+    rows.push([back]);
+  } else if (mode === 'phrases') {
     lines.push('Schnellnachricht an den Tisch');
     for (let i = 0; i < PHRASES.length; i += 2) {
       rows.push(PHRASES.slice(i, i + 2).map((p) => ({ label: PHRASE_TEXT[p] ?? p, press: () => (send({ type: 'say', phrase: p }), setMode('main')) })));
@@ -290,8 +367,13 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
         { label: 'danach ▼', press: () => setSeatPage((seatRange.current + 1) % seatRange.pages) },
       ]);
     }
-    if (host) rows.push([{ label: 'Partie beginnen', press: () => send({ type: 'start' }), active: true, disabled: !lobby.gameId }]);
-    else lines.push('Die Tischleitung beginnt die Partie.');
+    if (host) {
+      const control = times?.[lobby.time];
+      rows.push([
+        { label: `⏱ ${TIME_NAME[lobby.time]}${control ? ` · ${timeText(control)}` : ''}`, press: () => send({ type: 'setTime', time: nextTime(lobby.time) }), disabled: !lobby.gameId },
+        { label: 'Partie beginnen', press: () => send({ type: 'start' }), active: true, disabled: !lobby.gameId },
+      ]);
+    } else lines.push(`Zeit: ${TIME_NAME[lobby.time]}`, 'Die Tischleitung beginnt die Partie.');
     rows.push([
       { label: '💬 Nachricht', press: () => setMode('phrases') },
       { label: voice.joined ? (voice.muted ? '🔇 Sprache' : '🎙 Sprache') : '🎙 Sprache', press: () => setMode('voice'), active: voice.joined && !voice.muted },
@@ -350,6 +432,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     ]);
   }
 
+  const main = mode === 'main' || (mode === 'guests' && !guests);
+
   // In der Partie lässt sich das Fenster zu einer schmalen Zeile einklappen (#388); Uhr und „am Zug“ bleiben sichtbar.
   const playing = Boolean(game && !game.result && room.phase !== 'lobby');
   if (playing && mode === 'main') {
@@ -359,15 +443,25 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       rows.push([{ label: '▸ Menü aufklappen', press: () => setCollapsed(false) }]);
     } else rows.push([{ label: '▴ Einklappen', press: () => setCollapsed(true) }]);
   }
+  const column = main && !(playing && isCollapsed()) ? side : [];
+  // Anklopfen und Anfragen stehen oben, auch im eingeklappten Fenster.
+  if (main) {
+    const requests = requestBlock(room, room.phase === 'lobby' ? null : game, you, send);
+    lines.splice(1, 0, ...requests.lines);
+    rows.unshift(...requests.rows);
+  }
 
   const height = headHeight(lines.length);
   // Reicht das Fenster nach unten bis unter die Tischplatte, rückt es als Ganzes nach oben (#364).
-  const lift = liftAboveTable(position[1], lines.length, rows.length, TABLE_CENTER[1]);
+  const lift = liftAboveTable(position[1], lines.length, Math.max(rows.length, column.length), TABLE_CENTER[1]);
   return (
     <group position={[position[0], position[1] + lift, position[2]]} rotation={rotation}>
       <Sign lines={lines} position={[0, 0, 0]} width={WIDTH} height={height} background={WOOD_DARK} overlay />
       {/* QR-Code zum Beitreten für Handy-Spieler im selben Raum (#394) */}
       {mode === 'main' && (room.phase === 'lobby' || !game) && <QrPlate code={room.code} invite={room.invite} position={[WIDTH / 2 + 0.13, 0, 0]} />}
+      {column.map((b, r) => (
+        <Button3D key={b.label} label={b.label} position={[(beside ? 1 : -1) * (WIDTH / 2 + SIDE_WIDTH / 2 + 0.01), -height / 2 - ROW_GAP - r * ROW_STEP, 0]} width={SIDE_WIDTH} height={BUTTON_H} overlay onPress={b.press} disabled={b.disabled} />
+      ))}
       {rows.map((row, r) => {
         const gap = 0.01;
         const w = (WIDTH - HEAD_PAD - gap * (row.length - 1)) / row.length;

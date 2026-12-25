@@ -8,6 +8,7 @@ import { XR, XROrigin, useXR, type XRStore } from '@react-three/xr';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Vector3, type Group } from 'three';
 import { isBoardGame } from '../catalog';
+import type { GuestControls } from './panel-extra';
 import type { Signal } from '../net';
 import { BaukastenTable } from './BaukastenTable';
 import { hasTable, tableFor } from '../tables';
@@ -85,6 +86,9 @@ interface SceneProps {
   voiceChat?: VoiceChat | null;
   /** Letzte Fehlermeldung des Raums (abgelehnte Eingabe), löst einen Fehlerimpuls aus. */
   error?: string | null;
+  /** Öffentliche Taverne: Gäste ausblenden und melden (Fenster über dem Tisch). */
+  guests?: GuestControls | null;
+  onLeave: () => void;
 }
 
 const VIEW_KEY = 'brett-und-blatt-xr-tisch';
@@ -548,7 +552,7 @@ function seatInfos(room: RoomMessage | null, game: GameMessage | null, you: stri
   });
 }
 
-export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, bubble = false, voice, speaking, voiceChat = null, error = null, door = null, shelf = null }: SceneProps) {
+export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, bubble = false, voice, speaking, voiceChat = null, error = null, door = null, shelf = null, guests = null, onLeave }: SceneProps) {
   const [now, setNow] = useState(() => Date.now());
   const ticking = Boolean(game && !game.result && game.clocks.some((c) => c?.running));
   useEffect(() => {
@@ -777,7 +781,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <Panel room={room} game={game} you={you} send={send} boardMoves={playing ? boardMoves : new Set()} onMove={(index) => {
           pulse('move');
           onMove(index);
-        }} adjust={viewAdjust} placement={placement} voice={voice} />
+        }} adjust={viewAdjust} placement={placement} voice={voice} guests={guests} onLeave={onLeave} />
         {room && <ReactionBar send={send} />}
       </XR>
     </Canvas>
