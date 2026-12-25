@@ -99,7 +99,7 @@ export function guestBlock(guests: GuestControls, page: number, confirm: string 
 /** Rückfrage vor dem Verlassen. */
 export function leaveBlock(leave: () => void, stay: () => void): PanelBlock {
   return {
-    lines: ['Tisch wirklich verlassen?', 'Die Brille kehrt zur Startseite zurück.'],
+    lines: ['Tisch wirklich verlassen?', 'Du kommst zurück zum Eingang.'],
     rows: [
       [
         { label: '🚪 Ja, verlassen', press: leave },

@@ -15,7 +15,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Verwaltung der Pässe selbst': ['paesse', 'pass-aktiv', 'pass:', 'pass:*:*', 'pass-pin-versuche', 'passwahl-start', 'passwahl-gefragt', 'sicherung-bekannt', 'karte-loeschen', 'preis-medien-loeschen'],
   'Kennung des Geräts in Zählern, die nur wachsen: muss für alle Pässe gleich bleiben': ['zaehler-geraet', 'farbensortierer:geraet', 'rechnen-kennung'],
   'Ton, Bild und Leistung dieses Geräts': ['ton', 'vibration', 'helligkeit', 'grafik', 'grafik-stufe', 'grafik-bildrate', 'vollbild', 'nacht-heller', 'brett-3d:*', 'brett-3d-ausgefallen:*', 'tisch-3d-figuren:*', 'tafelrunde-3d', 'buehne-darstellung', 'figurenstil', 'figurstil', 'icon-satz', 'brettstil', 'brezelbach-goldton'],
-  'Eingabe und Anordnung auf diesem Bildschirm': ['eingabe', 'maus', 'mausfang', 'zeiger', 'hud-layout', 'welt-vr-gehen', 'handansicht', 'brett-ausblenden', 'zug-bestaetigen', 'einziger-zug', 'vormerken', 'antwortwerkzeug', 'maulwurf-leuchtfelder', '*-sortierung', 'color-and-shape-sortierung', 'dominoes-sortierung', 'market-stalls-sortierung', 'mau-mau-sortierung', 'ten-stages-sortierung', 'uno-sortierung', 'karte-ansicht', 'karte-filter', 'kloetzchenland:anheften', 'kloetzchenland:leiste', 'farbenland-rand', 'arena-einstellungen', 'wettschlingen-modus', 'brezelbach-menge', 'lernfilter', 'lernzuordnung', 'helfer:*'],
+  'Eingabe und Anordnung auf diesem Bildschirm': ['eingabe', 'maus', 'maus-umkehren', 'mausfang', 'zeiger', 'hud-layout', 'welt-vr-gehen', 'handansicht', 'brett-ausblenden', 'zug-bestaetigen', 'einziger-zug', 'vormerken', 'antwortwerkzeug', 'maulwurf-leuchtfelder', '*-sortierung', 'color-and-shape-sortierung', 'dominoes-sortierung', 'market-stalls-sortierung', 'mau-mau-sortierung', 'ten-stages-sortierung', 'uno-sortierung', 'karte-ansicht', 'karte-filter', 'kloetzchenland:anheften', 'kloetzchenland:leiste', 'farbenland-rand', 'arena-einstellungen', 'wettschlingen-modus', 'brezelbach-menge', 'lernfilter', 'lernzuordnung', 'helfer:*'],
   'Kulisse und Schmuck dieses Geräts': ['party-kulisse', 'kulisse-wahl', 'kulisse-wahl-spiele', 'kulisse-entwurf', 'schach-zeitreise', 'feste-aus', 'begleiter-am-tisch'],
   'Schutz und Mitteilungen: gelten für das Gerät, egal wer spielt': ['sprache-erlaubt', 'ruhemodus', 'dorf:schutzblase', 'welt:namen', 'push'],
   'Schon gezeigte Hinweise': ['neuigkeiten-gesehen', 'arena-tipps', 'farbenland-tipps', 'tafelrunde-einstieg', 'brezelbach-ausrufe', 'stammtisch-faeden'],
@@ -30,7 +30,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Klassenstufe der eingebauten Rätsel: bewusst nur auf dem Gerät gemerkt, nicht im Pass': ['klassenstufe'],
   'Stufe der Aufgaben in den Geschichten: Einstellung dieses Geräts, nicht im Pass und nie verschickt': ['geschichten-stufe'],
   'Früherer Schlüssel, wird beim Start gelöscht': ['oberflaeche', 'oberflaeche-hinweis'],
-  'Kein Speicherschlüssel, sondern Vorspann einer Unterschrift': ['backzeit:', 'lob:', 'quest:', 'wertmarke:'],
+  'Kein Speicherschlüssel, sondern Vorspann einer Unterschrift': ['backzeit:', 'lob:', 'quest:', 'wertmarke:', 'sitzung:'],
 };
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');

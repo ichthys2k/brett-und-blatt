@@ -5,17 +5,21 @@
  */
 
 /** Höhe einer Textzeile im Kopfschild, Rand dazu. */
-export const LINE_H = 0.045;
+export const LINE_H = 0.05;
 export const HEAD_PAD = 0.04;
 /** Abstand der Knopfreihen. */
-export const ROW_STEP = 0.05;
-export const BUTTON_H = 0.042;
+export const ROW_STEP = 0.062;
+export const BUTTON_H = 0.054;
 /** Lücke zwischen Kopfschild und erster Reihe (Mitte der Reihe unter der Unterkante). */
-export const ROW_GAP = 0.035;
+export const ROW_GAP = 0.042;
 /** So hoch über der Tischplatte darf die Unterkante des Fensters frühestens liegen. */
 export const MIN_ABOVE_TABLE = 0.15;
 /** Lobby: so viele Platzzeilen je Seite. */
 export const SEAT_PAGE = 4;
+
+/** Kopfschild: Breite der Schrift-Leinwand und Schriftgröße im Verhältnis zur Zeilenhöhe (wie `Sign`). */
+export const HEAD_PX = 640;
+export const HEAD_FONT_RATIO = 0.62;
 
 export function headHeight(lineCount: number): number {
   return lineCount * LINE_H + HEAD_PAD;

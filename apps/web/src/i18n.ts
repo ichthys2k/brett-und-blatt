@@ -2073,6 +2073,8 @@ const de = {
   'input.scanSpeed': 'Scan-Geschwindigkeit ({ms} ms)',
   'input.deadzone': 'Stick-Totzone ({pct} %)',
   'input.haptics': 'Controller-Vibration bei Zügen',
+  'input.invertMouse': 'Maus umkehren (3D-Welten)',
+  'input.invertMouse.hint': 'Maus nach vorn schaut nach unten.',
   'input.prompts': 'Tastenhinweise am Bildschirmrand einblenden',
   'input.prompts.dismiss': 'Tastenhinweise dauerhaft ausblenden',
   'input.hotSeat': 'Mehrere am Gerät (Hot-Seat)',

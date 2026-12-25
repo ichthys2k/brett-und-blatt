@@ -22,6 +22,11 @@ import { CAPTURED_GAMES, CapturedTray } from './Captured';
 import { hiddenMoveIndexes, inputPlan } from './input-spec';
 import { CardTable, isCardGame } from './cards';
 import { Panel, ReactionBar, type VoiceControls } from './Panel';
+import { Ceremony } from './Ceremony';
+import { TurnBanner } from './TurnBanner';
+import type { AfterState } from './round-end';
+import { StartBoard, type StartControls } from './StartBoard';
+import { IntroGate } from './IntroBoard';
 import { Seats, seatAngle, type SeatInfo } from './Seats';
 import { GameTable, TABLE_CENTER, TavernRoom } from './Tavern';
 import { FIRE_POSITION, beforeFireplace } from '../world';
@@ -89,6 +94,14 @@ interface SceneProps {
   /** Öffentliche Taverne: Gäste ausblenden und melden (Fenster über dem Tisch). */
   guests?: GuestControls | null;
   onLeave: () => void;
+  /** Tafel am Eingang, solange kein Tisch gewählt ist. */
+  start?: StartControls | null;
+  /** Hinweis, solange der Tisch noch nicht da ist. */
+  note?: string | null;
+  /** Abstimmung am Rundenende. */
+  after?: AfterState | null;
+  /** Ohne Brille und ohne sichtbare Szene nur bei Bedarf zeichnen. */
+  idle?: boolean;
 }
 
 const VIEW_KEY = 'brett-und-blatt-xr-tisch';
@@ -552,7 +565,7 @@ function seatInfos(room: RoomMessage | null, game: GameMessage | null, you: stri
   });
 }
 
-export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, bubble = false, voice, speaking, voiceChat = null, error = null, door = null, shelf = null, guests = null, onLeave }: SceneProps) {
+export function Scene({ store, room, game, you, signals, send, onMove, gameAt, mesh, xrMembers, bubble = false, voice, speaking, voiceChat = null, error = null, door = null, shelf = null, guests = null, onLeave, start = null, note = null, after = null, idle = false }: SceneProps) {
   const [now, setNow] = useState(() => Date.now());
   const ticking = Boolean(game && !game.result && game.clocks.some((c) => c?.running));
   useEffect(() => {
@@ -698,7 +711,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
   };
   const shown = game ?? null;
   return (
-    <Canvas camera={{ fov: 60, near: 0.02, far: 40 }} dpr={[1, 2]}>
+    <Canvas camera={{ fov: 60, near: 0.02, far: 40 }} dpr={[1, 2]} frameloop={idle ? 'demand' : 'always'}>
       <XR store={store}>
         <Backdrop />
         <HapticsBridge />
@@ -706,7 +719,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <GestureWatcher send={send} />
         <HandProbe />
         {!mixed && <OwnArms />}
-        <WristMenu origin={origin} canResign={Boolean(game?.canResign && !game.result)} send={send} />
+        {room && <WristMenu origin={origin} canResign={Boolean(game?.canResign && !game.result)} send={send} />}
         <TableGrab origin={origin} yaw={tableYaw} onYaw={setTableYaw} onSaveYaw={saveYaw} mixed={mixed} offset={offset} onOffset={live} onSaveOffset={saveOffset} tableScale={tableScale} onScale={setTableScale} onSaveScale={saveScale} />
         <SpatialAudio seats={seats} scale={scale} voice={voiceChat} />
         <ModeProbe onMixed={setMixed} />
@@ -745,7 +758,7 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
               const at = chairPosition(GAME_TABLE_SPOT, s.angle);
               return (
                 <Suspense key={`bot-${s.index}`} fallback={null}>
-                  <SeatedFigure figure={BOT_FIGURE} at={at} yaw={yawTowards(at, GAME_TABLE_SPOT.center)} />
+                  <SeatedFigure figure={BOT_FIGURE} at={at} yaw={yawTowards(at, GAME_TABLE_SPOT.center)} cheer={s.winner} />
                 </Suspense>
               );
             })}
@@ -764,6 +777,8 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <Seats seats={seats} signals={signals} memberAvatar={(id) => room?.members.find((m) => m.id === id)?.avatar ?? null} figures={figures} />
         {mesh && <PoseSender mesh={mesh} xrMembers={xrMembers} sendRoomPose={(head) => send({ type: 'pose', head })} origin={origin} scale={scale} />}
         {mesh && <Figures mesh={mesh} members={figures} seatOf={seatOf} mySeatBase={myBase} count={seatCount} infos={seats} signals={signals} bubble={bubble} voiceLevel={(id) => voiceChat?.level(id) ?? 0} />}
+        {playing && <TurnBanner game={playing} gameAt={gameAt} />}
+        {shown?.result?.kind === 'win' && <Ceremony key={shown.round} winners={seats.filter((s) => s.winner && !s.mine).map((s) => s.angle)} />}
         {shown && (CAPTURED_GAMES as readonly string[]).includes(shown.gameId) && <CapturedTray game={shown} />}
         {/* Tisch-Baukasten (S1, #964): Tic-Tac-Toe, Vier in einer Reihe, Mühle */}
         {shown && hasTable(shown.gameId) && <BaukastenTable key={`${shown.gameId}-${shown.round}`} game={shown} onMove={moveByValue} />}
@@ -778,10 +793,16 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {shown && isCardGame(shown.gameId) && <CardTable key={`${shown.round}-${shown.version}`} game={shown} onMove={moveByValue} />}
         </group>
         </group>
-        <Panel room={room} game={game} you={you} send={send} boardMoves={playing ? boardMoves : new Set()} onMove={(index) => {
-          pulse('move');
-          onMove(index);
-        }} adjust={viewAdjust} placement={placement} voice={voice} guests={guests} onLeave={onLeave} />
+        <IntroGate>
+          {start ? (
+            <StartBoard start={start} />
+          ) : (
+            <Panel key={room?.code ?? 'neu'} room={room} game={game} you={you} send={send} boardMoves={playing ? boardMoves : new Set()} onMove={(index) => {
+              pulse('move');
+              onMove(index);
+            }} adjust={viewAdjust} placement={placement} voice={voice} guests={guests} onLeave={onLeave} note={note} after={after} />
+          )}
+        </IntroGate>
         {room && <ReactionBar send={send} />}
       </XR>
     </Canvas>

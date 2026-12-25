@@ -11,6 +11,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { gameChoicesFor, LEVEL_TEXT, gameName } from './catalog';
 import { createRoom, knockNext, loadProfile, openTavern, rememberInvite, saveProfile, sendMove, serverUrl, useRoom } from './net';
 import { PassPanel } from './PassPanel';
+import { LobbySettingsBar, ResultBar } from './BarBlocks';
+import { seriesLines } from './scene/round-end';
 import { loadOwnStube, saveOwnStube, showcaseOf, stubeStore, type Showcase } from './stube';
 import { loadVrPass, subscribeVrPass, type VrPass } from './vr-pass';
 import { listedMoveIndexes } from './scene/input-spec';
@@ -30,6 +32,9 @@ import { tavernNumber, type ClientMessage, type RoomMessage } from '@brett-und-b
 import { VoiceChat, type VoiceState } from '@brett-und-blatt/rtc';
 import type { XrSoundName } from './sound-names';
 import { toyStore } from './toys';
+import { addRecent } from './game-shelf';
+import { forgetLastRoom, loadLastRoom, roomExists, saveLastRoom } from './last-room';
+import type { StartControls } from './scene/StartBoard';
 
 const noSubscribe = () => () => {};
 const NO_VOICE: VoiceState = { joined: false, muted: false, silenced: [], speaking: [], error: null };
@@ -169,10 +174,41 @@ export function App() {
     return () => window.removeEventListener('pointerdown', unlock);
   }, []);
 
-  // Klänge zu den Ereignissen jeder neuen game-Nachricht, dazu „Du bist dran“ und Sieg.
-  const heard = useRef<{ round: number; version: number; myTurn: boolean }>({ round: -1, version: -1, myTurn: false });
+  // „Zuletzt gespielt“ im Spielregal.
   useEffect(() => {
-    if (!game) return;
+    if (game?.gameId && game.yourSeat !== null) addRecent(game.gameId);
+  }, [game?.gameId, game?.round, game?.yourSeat]);
+
+  // „Weiterspielen“ am Eingang: den Tisch merken und prüfen, ob es ihn noch gibt.
+  const joined = room.you && room.room && !room.room.tavern ? code : null;
+  useEffect(() => {
+    if (joined) saveLastRoom(joined);
+  }, [joined]);
+  const [lastRoom, setLastRoom] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (code) return setLastRoom(null);
+    const last = loadLastRoom();
+    if (!last) return;
+    let alive = true;
+    void roomExists(server, last).then((exists) => {
+      if (!alive) return;
+      if (exists) setLastRoom(last);
+      else forgetLastRoom();
+    });
+    return () => {
+      alive = false;
+    };
+  }, [code, server]);
+  const inSession = useSyncExternalStore(store.subscribe, () => Boolean(store.getState().session));
+
+  // Klänge zu den Ereignissen jeder neuen game-Nachricht, dazu „Du bist dran“ und Sieg.
+  const heard = useRef<{ round: number; version: number; myTurn: boolean; over: boolean }>({ round: -1, version: -1, myTurn: false, over: false });
+  useEffect(() => {
+    if (!game) {
+      heard.current = { round: -1, version: -1, myTurn: false, over: false };
+      return;
+    }
     const last = heard.current;
     const fresh = game.round !== last.round || game.version > last.version;
     const myTurn = game.yourSeat !== null && !game.result && game.current.includes(game.yourSeat) && game.legalMoves.length > 0;
@@ -182,9 +218,16 @@ export function App() {
       for (const event of game.events) for (const name of soundsFor(game.gameId, event)) if (!names.has(name)) names.set(name, event);
       for (const [name, event] of names) play(name, placeOf(event));
       if (myTurn && !last.myTurn && game.seats.length > 1) play('dein-zug');
-      if (game.result?.kind === 'win' && game.yourSeat !== null && game.result.winners.includes(game.yourSeat)) play('sieg');
+      // Rundenende: Fanfare, dazu Jubel für die eigenen Siege.
+      if (game.result && !last.over) {
+        if (game.result.kind === 'win') {
+          const won = game.yourSeat !== null && game.result.winners.includes(game.yourSeat);
+          play(won ? 'sieg' : 'nh-hofnarr');
+          play(won ? 'nh-jubel' : 'nh-applaus');
+        } else play('nh-applaus');
+      }
     }
-    heard.current = { round: game.round, version: game.version, myTurn };
+    heard.current = { round: game.round, version: game.version, myTurn, over: Boolean(game.result) };
   }, [game]);
   const host = room.room?.hostId === room.you;
   const onMove = (index: number) => {
@@ -192,9 +235,25 @@ export function App() {
   };
 
   const enter = (next: string) => {
+    setProblem(null);
     location.hash = encodeURIComponent(next);
     setCode(next);
   };
+
+  const open = async (target: () => Promise<string>) => {
+    saveProfile(profile);
+    setProblem(null);
+    setBusy(true);
+    try {
+      enter(await target());
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const openNewTable = () => void open(() => createRoom(server));
+  const openPublicTavern = () => void open(async () => (await openTavern(server)).code);
 
   // Pass aus der Web-App (#1123): Name und Bild übernehmen.
   const pass = useSyncExternalStore(subscribeVrPass, loadVrPass);
@@ -254,95 +313,6 @@ export function App() {
   (window as unknown as { __xrStube?: unknown }).__xrStube = { go: () => void goStube(), back: leaveStube, inOwn: inOwnStube, shelf };
   const door = inOwnStube ? { label: '🚪 Zurück in die Taverne', onPress: leaveStube } : { label: '🚪 Meine Stube', onPress: () => void goStube() };
 
-  if (!code) {
-    return (
-      <main className="xr-start">
-        <h1>Brett &amp; Blatt am Tavernentisch</h1>
-        <p>Spiele mit der Meta Quest oder im Browser gegen Freunde am Handy oder gegen Bots – mit denselben Tischcodes wie auf spiele.lipponer.de.</p>
-        <label>
-          Dein Name
-          <input value={profile.name} maxLength={16} onChange={(e) => setProfile({ ...profile, name: e.target.value })} onBlur={() => saveProfile(profile)} />
-        </label>
-        <fieldset className="xr-avatars">
-          <legend>Dein Bild</legend>
-          {AVATAR_CHOICES.map((a) => (
-            <button key={a} type="button" aria-pressed={profile.avatar === a} onClick={() => { const p = { ...profile, avatar: a }; setProfile(p); saveProfile(p); }}>
-              {a}
-            </button>
-          ))}
-        </fieldset>
-        <fieldset className="xr-figures">
-          <legend>Deine Figur in der Taverne</legend>
-          <button
-            type="button"
-            className="xr-figure-pass"
-            aria-pressed={myFigure === PASS_FIGURE_ID}
-            aria-label="Pass-Figur (3D)"
-            title="Eigene Klötzchen-Figur (Pass)"
-            onClick={() => {
-              const p = { ...profile, figure: PASS_FIGURE_ID };
-              setProfile(p);
-              saveProfile(p);
-            }}
-          >
-            Pass 3D
-          </button>
-          {FIGURES.map((f) => (
-            <button key={f.id} type="button" aria-pressed={myFigure === f.id} aria-label={f.label} title={f.label} onClick={() => { const p = { ...profile, figure: f.id }; setProfile(p); saveProfile(p); }}>
-              <img src={figurePreview(f.id)} alt="" width={56} height={56} />
-            </button>
-          ))}
-        </fieldset>
-        <button
-          type="button"
-          className="xr-primary"
-          onClick={async () => {
-            saveProfile(profile);
-            try {
-              enter(await createRoom(server));
-            } catch (error) {
-              setProblem(error instanceof Error ? error.message : String(error));
-            }
-          }}
-        >
-          Neuen Tisch eröffnen
-        </button>
-        <button
-          type="button"
-          onClick={async () => {
-            saveProfile(profile);
-            try {
-              enter((await openTavern(server)).code);
-            } catch (error) {
-              setProblem(error instanceof Error ? error.message : String(error));
-            }
-          }}
-        >
-          🏰 Öffentliche Taverne betreten
-        </button>
-        <p className="xr-help">In der öffentlichen Taverne triffst du Fremde: ohne Sprachchat, höchstens 16 Gäste. Wer stört, kannst du ausblenden oder melden.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const parsed = parseRoomCode(joining);
-            if (!parsed) return setProblem('Der Tischcode besteht aus vier Emoji.');
-            saveProfile(profile);
-            enter(parsed);
-          }}
-        >
-          <label>
-            Tischcode
-            <input value={joining} onChange={(e) => setJoining(e.target.value)} placeholder="🐻🦊🌈🚀" />
-          </label>
-          <CodeKeyboard value={joining} onChange={setJoining} />
-          <button type="submit" disabled={!codeComplete(joining) && !parseRoomCode(joining)}>Beitreten</button>
-        </form>
-        <PassPanel server={server} room={null} gameName={null} onEnter={follow} onLinked={onLinked} />
-        {problem && <p role="alert">{problem}</p>}
-      </main>
-    );
-  }
-
   // `feature` (Welt-Sprache ohne Freigabe, #1873) zeigt auch hier nichts an wie `public`.
   const voiceOff = (room.room?.voiceOff === 'feature' ? 'public' : room.room?.voiceOff) ?? null;
   const voiceHost = room.room?.hostId === room.you;
@@ -384,9 +354,9 @@ export function App() {
         report: reportGuest,
       }
     : null;
-  // Verlassen: In der Brille erst die Sitzung beenden, denn die Startseite hat keine Szene.
+  // Verlassen: Die Szene bleibt bestehen, in der Brille geht es zurück zur Tafel am Eingang.
   const leaveRoom = () => {
-    void store.getState().session?.end();
+    setProblem(null);
     location.hash = '';
     setCode(null);
   };
@@ -394,14 +364,115 @@ export function App() {
   // Zuschauer (#1122): in der laufenden Partie ohne eigenen Platz.
   const watching = Boolean(game && game.yourSeat === null);
   const mySeat = lobby?.seats.findIndex((s) => s.kind === 'human' && s.memberId === room.you) ?? -1;
+  // Tafel am Eingang in der Brille: dasselbe wie die Startseite, ohne die Sitzung zu verlassen.
+  const start: StartControls | null = code
+    ? null
+    : {
+        name: profile.name,
+        avatar: profile.avatar,
+        lastRoom,
+        busy,
+        problem,
+        enter,
+        create: openNewTable,
+        tavern: openPublicTavern,
+        exit: inSession ? () => void store.getState().session?.end() : null,
+      };
+  // Ohne Brille braucht die Startseite keine Szene.
+  const showScene = Boolean(code) || vrSupported || arSupported || inSession;
+  const note = room.knock === 'waiting' ? '🚪 Angeklopft – warte auf die Tischleitung.' : room.knock === 'denied' ? 'Die Tischleitung hat dich nicht hereingelassen.' : room.knock === 'timeout' ? 'Niemand hat geantwortet.' : room.status === 'closed' ? 'Verbindung verloren.' : null;
+
   return (
-    <div className="xr-shell">
-      <div className="xr-canvas">
-        <Scene store={store} room={room.room} game={game} you={room.you} signals={hidden.size ? room.signals.filter((sig) => !hidden.has(sig.from)) : room.signals} bubble={tavern} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} door={room.room ? door : null} shelf={shelf} guests={guests} onLeave={leaveRoom} />
-        <TouchSticks />
-        <GestureWheel send={send} />
-      </div>
-      <aside className="xr-bar" aria-label="Tisch und Züge">
+    <div className={code ? 'xr-shell' : 'xr-root'}>
+      {/* Die Leinwand bleibt beim Wechsel zwischen Eingang und Tisch dieselbe, sonst endete die VR-Sitzung. */}
+      {showScene && (
+        <div key="canvas" className={code ? 'xr-canvas' : inSession ? 'xr-canvas-full' : 'xr-canvas-idle'}>
+          <Scene store={store} room={room.room} game={game} you={room.you} signals={hidden.size ? room.signals.filter((sig) => !hidden.has(sig.from)) : room.signals} bubble={tavern} send={send} onMove={onMove} gameAt={room.gameAt} mesh={mesh} xrMembers={xrMembers} voice={voiceControls} speaking={voiceState.speaking} voiceChat={voice} error={room.error} door={room.room ? door : null} shelf={shelf} guests={guests} onLeave={leaveRoom} start={start} note={note} after={room.after} idle={!code && !inSession} />
+          {code && <TouchSticks />}
+          {code && <GestureWheel send={send} />}
+        </div>
+      )}
+      {!code ? (
+        <main key="start" className="xr-start">
+        <h1>Brett &amp; Blatt am Tavernentisch</h1>
+        <p>Spiele mit der Meta Quest oder im Browser gegen Freunde am Handy oder gegen Bots – mit denselben Tischcodes wie auf spiele.lipponer.de.</p>
+        <label>
+          Dein Name
+          <input value={profile.name} maxLength={16} onChange={(e) => setProfile({ ...profile, name: e.target.value })} onBlur={() => saveProfile(profile)} />
+        </label>
+        <fieldset className="xr-avatars">
+          <legend>Dein Bild</legend>
+          {AVATAR_CHOICES.map((a) => (
+            <button key={a} type="button" aria-pressed={profile.avatar === a} onClick={() => { const p = { ...profile, avatar: a }; setProfile(p); saveProfile(p); }}>
+              {a}
+            </button>
+          ))}
+        </fieldset>
+        <fieldset className="xr-figures">
+          <legend>Deine Figur in der Taverne</legend>
+          <button
+            type="button"
+            className="xr-figure-pass"
+            aria-pressed={myFigure === PASS_FIGURE_ID}
+            aria-label="Pass-Figur (3D)"
+            title="Eigene Klötzchen-Figur (Pass)"
+            onClick={() => {
+              const p = { ...profile, figure: PASS_FIGURE_ID };
+              setProfile(p);
+              saveProfile(p);
+            }}
+          >
+            Pass 3D
+          </button>
+          {FIGURES.map((f) => (
+            <button key={f.id} type="button" aria-pressed={myFigure === f.id} aria-label={f.label} title={f.label} onClick={() => { const p = { ...profile, figure: f.id }; setProfile(p); saveProfile(p); }}>
+              <img src={figurePreview(f.id)} alt="" width={56} height={56} />
+            </button>
+          ))}
+        </fieldset>
+        {vrSupported && (
+          <button type="button" className="xr-primary" onClick={() => void store.enterVR()}>
+            In VR betreten
+          </button>
+        )}
+        {arSupported && (
+          <button type="button" className="xr-primary" onClick={() => void store.enterAR()}>
+            In Mixed Reality betreten
+          </button>
+        )}
+        <button type="button" className="xr-primary" disabled={busy} onClick={openNewTable}>
+          Neuen Tisch eröffnen
+        </button>
+        {lastRoom && (
+          <button type="button" onClick={() => enter(lastRoom)}>
+            ▶ Weiterspielen (Tisch {lastRoom})
+          </button>
+        )}
+        <button type="button" disabled={busy} onClick={openPublicTavern}>
+          🏰 Öffentliche Taverne betreten
+        </button>
+        <p className="xr-help">In der öffentlichen Taverne triffst du Fremde: ohne Sprachchat, höchstens 16 Gäste. Wer stört, kannst du ausblenden oder melden.</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const parsed = parseRoomCode(joining);
+            if (!parsed) return setProblem('Der Tischcode besteht aus vier Emoji.');
+            saveProfile(profile);
+            enter(parsed);
+          }}
+        >
+          <label>
+            Tischcode
+            <input value={joining} onChange={(e) => setJoining(e.target.value)} placeholder="🐻🦊🌈🚀" />
+          </label>
+          <CodeKeyboard value={joining} onChange={setJoining} />
+          <button type="submit" disabled={!codeComplete(joining) && !parseRoomCode(joining)}>Beitreten</button>
+        </form>
+        <PassPanel server={server} room={null} gameName={null} onEnter={follow} onLinked={onLinked} />
+        {problem && <p role="alert">{problem}</p>}
+      </main>
+      ) : (
+      <aside key="bar" className="xr-bar" aria-label="Tisch und Züge">
         <header>
           <strong>{tavern ? `🏰 Öffentliche Taverne ${tavernNumber(code ?? '') ?? ''}` : `Tisch ${code}`}</strong>
           <span className="xr-status">{room.status === 'open' ? '' : room.status === 'reconnecting' ? 'verbinde neu …' : room.status === 'closed' ? 'Verbindung verloren' : 'verbinde …'}</span>
@@ -566,6 +637,7 @@ export function App() {
                 </button>
               </p>
             )}
+            <LobbySettingsBar room={room.room} host={host} send={send} />
             <ol className="xr-seats">
               {lobby.seats.map((seat, i) => {
                 const member = seat.kind === 'human' ? room.room!.members.find((m) => m.id === seat.memberId) : undefined;
@@ -628,18 +700,9 @@ export function App() {
           <section>
             <h2>{gameName(game.gameId)}</h2>
             {watching && <SpectatorNote room={room.room} you={room.you} send={send} />}
-            {game.result ? (
-              <>
-                <p role="status">{game.result.kind === 'win' ? `Es gewinnt ${game.result.winners.map((w) => game.seats[w]?.name).join(' und ')}` : game.result.kind === 'draw' ? 'Unentschieden' : 'Niemand gewinnt'}</p>
-                <button type="button" onClick={() => send({ type: 'afterVote', choice: 'again' })}>
-                  Nochmal
-                </button>
-                {host && (
-                  <button type="button" onClick={() => send({ type: 'toLobby' })}>
-                    Zur Lobby
-                  </button>
-                )}
-              </>
+            {game.tally && !game.result && <p>{seriesLines(game)[0]}</p>}
+            {game.result && room.room ? (
+              <ResultBar room={room.room} game={game} you={room.you} after={room.after} send={send} />
             ) : game.legalMoves.length > 0 ? (
               <>
                 <p role="status">Du bist am Zug.</p>
@@ -659,6 +722,7 @@ export function App() {
           </section>
         )}
       </aside>
+      )}
     </div>
   );
 }

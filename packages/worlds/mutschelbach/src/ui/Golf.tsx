@@ -5,7 +5,8 @@
  * Vorschau und Trittplatten je ein InstancedMesh. Weit weg wird nichts gezeichnet.
  */
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import type { FigureSpec } from '@brett-und-blatt/engine';
 import { BoxGeometry, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry } from 'three';
 import { KenneyMerged, KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
 import { ROLL_HZ, moverPose, rollAt, type RollRun, type RollVec } from '@brett-und-blatt/physik3d/roll';
@@ -17,9 +18,11 @@ import { FLUEGEL_STRECKUNG, HOLZ_STOFF, SCHIEBER, bewegtesTeil, fluegelMitte } f
 import { dekoFuerBrille, sichtBloecke, type ParkDeko } from '../golf/deko';
 import { EINGANG, abschlagPlatz, imPark, imTor, parkTeile, trittplatten, type ParkLage } from '../golf/park';
 import { nachSchlag } from '../golf/runde';
-import { TAKT_MAX, entrastern, rechneSchlag, richtungVon, type Schlag } from '../golf/schlag';
+import { RICHTUNGEN, TAKT_MAX, entrastern, rechneSchlag, richtungVon, type Schlag } from '../golf/schlag';
+import { NACHSCHAUEN_MS, TREFF_MS } from '../golf/schwung';
 import { ladeKraft, type GolfApi, type GolfKlang, type GolfPhase, type GolfRueckrufe } from '../golf/spiel';
 import { GolfSchmuck } from './GolfSchmuck';
+import { GOLFER_ABSTAND, Golfer, golferWeg, type GolferLage } from './Golfer';
 import { schilderBauen } from './Parcours';
 
 const OHNE_DEKO: ParkDeko = { teile: [], lichter: [], ketten: [] };
@@ -57,6 +60,8 @@ interface Ball {
   /** Zuletzt bewegt (ms). */
   zuletzt: number;
   weg: boolean;
+  /** Kraft des Schlags, dessen Treffmoment noch aussteht. */
+  anschlag?: number;
 }
 
 interface Props extends GolfRueckrufe {
@@ -71,6 +76,13 @@ interface Props extends GolfRueckrufe {
   /** Lage einer anderen Person; `null`, wenn sie weg ist. */
   poseOf: (id: string) => readonly [number, number, number] | null;
   vr: boolean;
+  /** Eigene Figur, für den Abschlag. */
+  spec: FigureSpec;
+  outline: boolean;
+  /** Figur einer anderen Person, für deren Abschlag. */
+  specOf: (id: string) => FigureSpec | null;
+  /** Die Figur dieser Person (leer = die eigene) steht gerade am Ball und wird von der Welt nicht gezeichnet. */
+  onSteht: (id: string, steht: boolean) => void;
   onSound?: (name: GolfKlang, opts?: { volume?: number }) => void;
 }
 
@@ -88,11 +100,20 @@ function schilder(lage: ParkLage, hoehe: Props['hoehe']) {
   return { ...schilderBauen(liste), liste };
 }
 
-export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, vr, onSound, onStand, onSchlag, onAusgang }: Props) {
+export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, vr, spec, outline, specOf, onSteht, onSound, onStand, onSchlag, onAusgang }: Props) {
   const { camera, gl } = useThree();
   const wurzel = useRef<Group>(null);
   const beweglich = useRef<(Group | null)[]>([]);
-  const schlaeger = useRef<Group>(null);
+  const golfer = useRef<GolferLage>(golferWeg());
+  /** Die eigene Figur ist am Ball angekommen. */
+  const steht = useRef(false);
+  const verborgen = useRef(false);
+  /** Andere, die gerade abschlagen. */
+  const gaeste = useRef(new Map<string, { spec: FigureSpec; lage: { current: GolferLage } }>());
+  const [gastIds, setGastIds] = useState<readonly string[]>([]);
+  const schwenk = useRef(0);
+  /** Näher heran (1 = gewählter Abstand), solange ausgeholt und geschlagen wird. */
+  const heran = useRef(1);
   const fremde = useRef(new Map<string, Ball>());
   const eigen = useRef<Ball | null>(null);
   const zustand = useRef<{ phase: GolfPhase | 'jubel' | 'aus'; seit: number; gesperrt: boolean; kraft: number; gemeldet: string }>({ phase: 'zielen', seit: 0, gesperrt: true, kraft: 0, gemeldet: '' });
@@ -100,7 +121,6 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
   const vorschau = useRef({ key: '', at: 0, n: 0 });
   const kamera = useRef<{ p: RollVec | null; frei: number; vorher: RollVec }>({ p: null, frei: 0, vorher: [0, 0, 0] });
   const gang = useRef({ seit: 0, d: Infinity });
-  const schwung = useRef(0);
   const vorrat = useMemo(() => new EffektVorrat({ ruhig: prefersReducedMotion() }), []);
 
   // Am Bildschirm steckt der Schmuck in denselben Netzen wie die Bahnen; in der Brille ist er schlichter und erst im Park zu sehen.
@@ -252,7 +272,7 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     api.fremd = (by, s) => {
       const jetzt = Date.now();
       const da = fremde.current.get(by);
-      if (da && jetzt - da.start < 300) return;
+      if (da && jetzt - da.start < 300 - TREFF_MS) return;
       const f = figur.current.pos;
       if (!imPark(f[0], f[2], FREMD_NAH)) return;
       const lauf = rechneSchlag(s);
@@ -261,20 +281,45 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
         const alt = [...fremde.current.entries()].sort((a, b) => a[1].zuletzt - b[1].zuletzt)[0];
         if (alt) fremde.current.delete(alt[0]);
       }
-      fremde.current.set(by, { nr: s.bahn, lauf, start: jetzt, stoss: 0, p: entrastern(s.von), farbe: farbeVon(by), zuletzt: jetzt, weg: false });
+      fremde.current.set(by, { nr: s.bahn, lauf, start: jetzt + TREFF_MS, anschlag: s.kraft, stoss: 0, p: entrastern(s.von), farbe: farbeVon(by), zuletzt: jetzt, weg: false });
       const o = lage.bahnen[s.bahn - 1]!;
-      if (Math.hypot(f[0] - o[0], f[2] - o[2]) < 25) onSound?.('kenney-aufprall-weich', { volume: 0.2 });
+      const seine = vr ? null : specOf(by);
+      if (!seine) return;
+      const [x, y, z] = entrastern(s.von);
+      const yaw = (s.richtung / RICHTUNGEN) * 2 * Math.PI + Math.PI;
+      gaeste.current.set(by, { spec: seine, lage: { current: { art: 'schwung', x: o[0] + x, y: o[1] + y, z: o[2] + z, yaw, kraft: s.kraft, seit: jetzt } } });
+      setGastIds([...gaeste.current.keys()]);
+      onSteht(by, true);
     };
     return () => {
       api.fremd = null;
     };
-  }, [apiRef, figur, lage, onSound]);
+  }, [apiRef, figur, lage, onSound, onSteht, specOf, vr]);
+
+  // Wer den Park verlässt, steht danach wieder ganz normal in der Welt.
+  useEffect(() => {
+    const andere = gaeste.current;
+    return () => {
+      for (const id of andere.keys()) onSteht(id, false);
+      onSteht('', false);
+    };
+  }, [onSteht]);
 
   /** Spielt den Ball bis jetzt weiter; meldet Bandenstöße als Funken und Klang. */
   const spiele = (b: Ball, jetzt: number, ich: boolean): boolean => {
     if (!b.lauf) return false;
     const t = (jetzt - b.start) / 1000;
     const o = lage.bahnen[b.nr - 1]!;
+    if (b.anschlag !== undefined && jetzt >= b.start) {
+      const kraft = b.anschlag;
+      b.anschlag = undefined;
+      const weit = Math.hypot(figur.current.pos[0] - o[0], figur.current.pos[2] - o[2]) >= 25;
+      if (ich) {
+        onSound?.('kenney-aufprall-weich', { volume: 0.25 + kraft / 250 });
+        ruettle(kraft > 70 ? 'stoss' : 'tipp');
+      } else if (!weit) onSound?.('kenney-aufprall-weich', { volume: 0.2 });
+      if (kraft > 55) vorrat.staub([o[0] + b.p[0], o[1] + b.p[1] - BALL_R, o[2] + b.p[2]], { groesse: 0.05 });
+    }
     rollAt(b.lauf, t, b.p);
     b.zuletzt = jetzt;
     while (b.stoss < b.lauf.hits.length && b.lauf.hits[b.stoss]!.tick <= t * ROLL_HZ) {
@@ -327,6 +372,8 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
       z.phase = 'zielen';
       z.gesperrt = true;
       kamera.current.p = null;
+      steht.current = false;
+      golfer.current.art = 'weg';
       api.steuer = null;
       api.blick = null;
     } else {
@@ -336,6 +383,8 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
         eigen.current = { nr, lauf: null, start: 0, stoss: 0, p: entrastern(api.runde.ball), farbe: FARBEN[0], zuletzt: jetzt, weg: false };
         z.phase = 'zielen';
         z.gesperrt = true;
+        steht.current = false;
+        golfer.current.art = 'weg';
       }
       const ball = eigen.current;
       const o = ball ? lage.bahnen[ball.nr - 1]! : null;
@@ -370,17 +419,18 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
               z.gesperrt = true;
             } else if (!druck || vorgabe) {
               api.vorgabe = null;
-              const s: Schlag = { bahn: ball.nr, von: api.runde.ball, richtung: vorgabe ? vorgabe.richtung : richtungVon(-Math.sin(f.yaw), -Math.cos(f.yaw)), kraft: z.kraft, takt: Math.floor(takt(jetzt)) };
+              const s: Schlag = { bahn: ball.nr, von: api.runde.ball, richtung: vorgabe ? vorgabe.richtung : richtungVon(-Math.sin(f.yaw), -Math.cos(f.yaw)), kraft: z.kraft, takt: Math.floor(takt(jetzt + TREFF_MS)) };
               ball.lauf = rechneSchlag(s);
-              ball.start = jetzt;
+              // Der Ball rollt erst los, wenn der Schläger ihn trifft.
+              ball.start = jetzt + TREFF_MS;
+              ball.anschlag = z.kraft;
               ball.stoss = 0;
               z.phase = 'rollt';
-              schwung.current = 1;
+              const [bx, by, bz] = [o[0] + ball.p[0], o[1] + ball.p[1], o[2] + ball.p[2]];
+              golfer.current = { art: 'schwung', x: bx, y: by, z: bz, yaw: (s.richtung / RICHTUNGEN) * 2 * Math.PI + Math.PI, kraft: z.kraft, seit: jetzt };
+              steht.current = false;
               kamera.current.frei = 0;
               onSchlag(s);
-              onSound?.('kenney-aufprall-weich', { volume: 0.25 + z.kraft / 250 });
-              ruettle(z.kraft > 70 ? 'stoss' : 'tipp');
-              if (z.kraft > 80) vorrat.staub([o[0] + ball.p[0], o[1] + ball.p[1] - BALL_R, o[2] + ball.p[2]], { groesse: 0.05 });
             }
           }
           if (z.phase !== 'rollt') ziel = { von: ball.p, o, b: eb };
@@ -393,6 +443,7 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
             ruettle('jubel');
             z.phase = 'jubel';
             ball.weg = true;
+            golfer.current = { art: 'jubel', ...daneben([wo[0], wo[1] + 0.05, wo[2]], f.yaw), kraft: 0, seit: jetzt };
           } else if (ball.lauf.end === 'out') {
             const nass = eb.teiche.some((t) => Math.abs(ball.p[0] - t.pos[0]) < t.breite && Math.abs(ball.p[2] - t.pos[2]) < t.laenge);
             if (nass) vorrat.spritzer(wo);
@@ -400,6 +451,7 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
             onSound?.(nass ? 'wasser-platschen' : 'kenney-hud-geht-nicht', { volume: 0.4 });
             z.phase = 'aus';
             ball.weg = true;
+            golfer.current = { art: 'aerger', ...daneben([wo[0], wo[1] + 0, wo[2]], f.yaw), kraft: 0, seit: jetzt };
           } else z.phase = 'aus';
           z.seit = jetzt;
         }
@@ -423,18 +475,22 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
       }
     }
 
-    // --- Figur am Ball und Schläger ---
+    // --- Figur am Ball ---
     const ball = eigen.current;
+    const g = golfer.current;
+    if (g.art === 'schwung' && jetzt - g.seit > NACHSCHAUEN_MS) g.art = 'weg';
     if (api.aktiv && ball) {
       const o = lage.bahnen[ball.nr - 1]!;
       const [dx, dz] = [-Math.sin(f.yaw), -Math.cos(f.yaw)];
       const rollt = z.phase === 'rollt' || z.phase === 'aus' || z.phase === 'jubel';
-      const seit = rollt ? 1.5 : 0.62;
+      const seit = rollt ? 1.5 : GOLFER_ABSTAND;
       const [wx, wz] = [o[0] + ball.p[0] - dz * seit, o[2] + ball.p[2] + dx * seit];
       const [ex, ez] = [wx - f.pos[0], wz - f.pos[2]];
       const d = Math.hypot(ex, ez);
       const los = rollt ? 3 : 0.25;
-      if (d > los) {
+      // Solange die Figur abschlägt, jubelt oder sich ärgert, bleibt sie stehen.
+      const gebannt = rollt && g.art !== 'weg';
+      if (!gebannt && !steht.current && d > los) {
         api.steuer = { x: ex / d, z: ez / d, rennen: d > 3.5 };
         if (d < gang.current.d - 0.15) gang.current = { seit: jetzt, d };
         // Kommt die Figur nicht hin (Brücke, Windmühle), steht sie gleich am Ball.
@@ -445,26 +501,38 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
       } else {
         api.steuer = { x: 0, z: 0, rennen: false };
         gang.current = { seit: jetzt, d: Infinity };
+        if (!rollt) steht.current = true;
       }
       api.blick = Math.atan2(o[0] + ball.p[0] - f.pos[0], o[2] + ball.p[2] - f.pos[2]);
-      schwung.current = Math.max(0, schwung.current - dt * 3);
-      const s = schlaeger.current;
-      if (s) {
-        s.visible = !rollt || (schwung.current > 0 && z.phase === 'rollt');
-        if (s.visible && !rollt) s.position.set(o[0] + ball.p[0] - dx * 0.16 - dz * 0.3, o[1] + ball.p[1] + 0.7, o[2] + ball.p[2] - dz * 0.16 + dx * 0.3);
-        const holt = z.phase === 'laden' ? -(z.kraft / 100) * 0.9 : schwung.current > 0 ? Math.sin((1 - schwung.current) * Math.PI) * 1.1 : 0;
-        s.rotation.set(0, f.yaw + Math.PI, 0);
-        s.rotateX(-holt);
-        s.rotateZ(-0.42);
-      }
-    } else if (schlaeger.current) schlaeger.current.visible = false;
+      if (!rollt) {
+        if (steht.current) {
+          g.art = z.phase === 'laden' ? 'laden' : 'ansprechen';
+          g.x = o[0] + ball.p[0];
+          g.y = o[1] + ball.p[1];
+          g.z = o[2] + ball.p[2];
+          g.yaw = f.yaw;
+          g.kraft = z.kraft;
+        } else g.art = 'weg';
+      } else if (g.art === 'ansprechen' || g.art === 'laden') g.art = 'weg';
+    } else g.art = 'weg';
+    const da = golfer.current.art !== 'weg' && !vr;
+    if (da !== verborgen.current) {
+      verborgen.current = da;
+      onSteht('', da);
+    }
+    for (const [id, gast] of gaeste.current) {
+      if (jetzt - gast.lage.current.seit <= NACHSCHAUEN_MS) continue;
+      gaeste.current.delete(id);
+      setGastIds([...gaeste.current.keys()]);
+      onSteht(id, false);
+    }
 
     // --- Vorschau: dieselbe Rechnung wie der Schlag, bis zur zweiten Bande ---
     const { punkte, o: hilfe, c: farbe } = netze;
     if (ziel) {
       const kraft = z.phase === 'laden' ? z.kraft : 45;
       const richtung = richtungVon(-Math.sin(f.yaw), -Math.cos(f.yaw));
-      const t = Math.floor(takt(jetzt) / 16) * 16;
+      const t = Math.floor(takt(jetzt + TREFF_MS) / 16) * 16;
       const key = `${ziel.b.plan.nr}:${api.runde.ball.join()}:${richtung}:${Math.round(kraft / 3)}:${ziel.b.bewegt.length ? t : 0}`;
       if (key !== vorschau.current.key && jetzt - vorschau.current.at > 60) {
         const lauf = rechneSchlag({ bahn: ziel.b.plan.nr, von: api.runde.ball, richtung, kraft, takt: t }, { limit: Math.round(ROLL_HZ * 0.9), maxHits: 2 });
@@ -546,17 +614,23 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
       const p: RollVec = [o[0] + ball.p[0], o[1] + ball.p[1], o[2] + ball.p[2]];
       if (!k.p || Math.hypot(k.p[0] - p[0], k.p[2] - p[2]) > 25) k.p = [...p];
       const [ax, , az] = k.p;
-      const weich = 1 - Math.exp(-dt * 9);
+      // Beim Abschlag bleibt die Kamera kurz stehen, damit man den Schwung sieht, und zieht dann dem Ball nach.
+      const imSchwung = golfer.current.art === 'schwung' && jetzt - golfer.current.seit < 850;
+      const weich = imSchwung ? 0 : 1 - Math.exp(-dt * 9);
       for (let i = 0; i < 3; i += 1) k.p[i]! += (p[i]! - k.p[i]!) * weich;
       if (api.eingabe.schauen) k.frei = jetzt;
       const tempo = Math.hypot(k.p[0] - ax, k.p[2] - az) / Math.max(dt, 0.001);
       // Die Kamera dreht dem Ball nach, außer man schaut sich gerade selbst um.
-      if (z.phase === 'rollt' && tempo > 1.2 && jetzt - k.frei > 1200 && Math.abs(p[1] - k.p[1]) < 0.4) {
+      if (z.phase === 'rollt' && !imSchwung && tempo > 1.2 && jetzt - k.frei > 1200 && Math.abs(p[1] - k.p[1]) < 0.4) {
         const hinter = Math.atan2(ax - k.p[0], az - k.p[2]);
         f.yaw += Math.atan2(Math.sin(hinter - f.yaw), Math.cos(hinter - f.yaw)) * (1 - Math.exp(-dt * 1.3));
       }
       const weit = Math.max(2.4, Math.min(14, zoomRef.current * 0.42));
-      const cam = orbitCamera({ feet: k.p, yaw: f.yaw, elevation: Math.max(0.12, f.pitch), distance: weit, eye: 0.35, blocked: (x, zz, h) => verstellt(x, zz, h) || imTor(x, zz, h), ground: (x, zz) => hoehe(x, zz) });
+      // Leicht (beim Ausholen weiter) zur Seite, der Figur gegenüber: So sind Figur, Schläger und Ball zu sehen.
+      const seitlich = z.phase === 'laden' || imSchwung ? -1.1 : z.phase === 'zielen' ? -0.3 : 0;
+      schwenk.current += (seitlich - schwenk.current) * (1 - Math.exp(-dt * 4));
+      heran.current += ((z.phase === 'laden' || imSchwung ? Math.min(1, 3.3 / weit) : 1) - heran.current) * (1 - Math.exp(-dt * 4));
+      const cam = orbitCamera({ feet: k.p, yaw: f.yaw + schwenk.current, elevation: Math.max(0.12, f.pitch), distance: weit * heran.current, eye: 0.35, blocked: (x, zz, h) => verstellt(x, zz, h) || imTor(x, zz, h), ground: (x, zz) => hoehe(x, zz) });
       const [sx, sy] = vorrat.kameraVersatz(jetzt / 1000);
       camera.position.set(cam.position[0] + sx, cam.position[1] + sy, cam.position[2]);
       camera.lookAt(cam.target[0] + sx, cam.target[1] + sy, cam.target[2]);
@@ -578,9 +652,11 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
           <KenneyParts placements={p} merge={p[0]!.farbe ? 64 : false} />
         </group>
       ))}
-      <group ref={schlaeger} visible={false}>
-        <KenneyParts placements={SCHLAEGER} />
-      </group>
+      <Golfer lageRef={golfer} spec={spec} outline={outline} ohneFigur={vr} />
+      {gastIds.map((id) => {
+        const gast = gaeste.current.get(id);
+        return gast ? <Golfer key={id} lageRef={gast.lage} spec={gast.spec} outline={outline} /> : null;
+      })}
       {ALLE_BAHNEN.flatMap((b, i) =>
         b.teiche.map((t, k) => {
           const o = lage.bahnen[i]!;
@@ -602,7 +678,10 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
   );
 }
 
-const SCHLAEGER: KenneyPlacement[] = [{ kit: KIT, model: 'club-red', pos: [0, 0, 0], scale: 1.05 }];
+/** Platz neben dem Ball, der Kamera zugewandt: Dort jubelt oder ärgert sich die Figur gut sichtbar. */
+function daneben(ball: RollVec, yaw: number): { x: number; y: number; z: number; yaw: number } {
+  return { x: ball[0] + Math.cos(yaw) * 0.75, y: ball[1] - BALL_R, z: ball[2] - Math.sin(yaw) * 0.75, yaw };
+}
 
 /** Nächster Punkt der Mittellinie vor dem Ball: dorthin zeigt die Kamera zuerst. */
 function zielpunkt(b: Bahn, p: RollVec): RollVec {

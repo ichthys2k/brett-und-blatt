@@ -34,17 +34,50 @@ const queueListeners = new Set<() => void>();
 /** Brezeln, die der Zähler in der Kopfzeile noch nicht zeigt (sie sind gebucht, aber noch „unterwegs“). */
 export const heldPretzels = (): number => held;
 
+/*
+ * In 3D erscheint nie eine Karte (Cornelius, 25.12.2026): Sie verdeckt das ganze Spielfeld. Gutgeschrieben wird trotzdem;
+ * Karten mit Mutscheln fallen ersatzlos weg (der Zähler zeigt sie sofort), ein Lob von zu Hause wartet, bis 3D vorbei ist.
+ */
+let quiet = 0;
+
+/** Die 3D-Bretter in der Partie (Tisch-Baukasten und Schach); die 3D-Welten melden sich über `quietRewards`. */
+const BOARDS_3D = '.bub-3d-table, .ch-3d-board';
+
+export const rewardsQuiet = (): boolean => quiet > 0 || (typeof document !== 'undefined' && document.querySelector(BOARDS_3D) !== null);
+
+const notify = (): void => {
+  for (const listener of queueListeners) listener();
+};
+
+/** Schaltet die Karten stumm, bis die zurückgegebene Funktion läuft; wartende Mutschel-Karten fallen sofort weg. */
+export function quietRewards(): () => void {
+  quiet += 1;
+  const waiting = queue.filter((card) => card.kind === 'praise');
+  queue.length = 0;
+  queue.push(...waiting);
+  held = 0;
+  notify();
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    quiet -= 1;
+    notify();
+  };
+}
+
 /** Legt eine Karte in die Warteschlange und hält ihre Brezeln im Zähler zurück; Karten ohne Brezeln fallen weg (außer Lob). */
 export function announceReward(card: Omit<RewardCard, 'id'>): void {
   if (!Number.isFinite(card.pretzels) || card.pretzels < 0) return;
   if (card.pretzels === 0 && card.kind !== 'praise') return;
+  if (card.kind !== 'praise' && rewardsQuiet()) return;
   held += card.pretzels;
   queue.push({ ...card, id: (seq += 1) });
-  for (const listener of queueListeners) listener();
+  notify();
 }
 
 /** Die nächste Karte (und nimmt sie aus der Warteschlange). */
-export const takeReward = (): RewardCard | undefined => queue.shift();
+export const takeReward = (): RewardCard | undefined => (rewardsQuiet() ? undefined : queue.shift());
 
 /** Gibt Brezeln im Zähler frei (sie sind angekommen); nie unter 0. */
 export function releasePretzels(count: number): void {

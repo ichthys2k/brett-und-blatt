@@ -74,16 +74,16 @@ export function WristMenu({ origin, canResign, send }: { origin: [number, number
   };
   return (
     <group ref={group} visible={false}>
-      <Sign lines={['Menü']} position={[0, 0.05, 0]} width={0.18} height={0.03} overlay />
-      <Button3D label="💬 Nachricht" position={[-0.05, 0.012, 0]} width={0.095} height={0.032} overlay onPress={() => open('phrases')} />
-      <Button3D label="🎙 Sprache" position={[0.05, 0.012, 0]} width={0.095} height={0.032} overlay onPress={() => open('voice')} />
-      <Button3D label="↕ Tisch" position={[-0.05, -0.026, 0]} width={0.095} height={0.032} overlay onPress={() => open('view')} />
+      <Sign lines={['Menü']} position={[0, 0.064, 0]} width={0.23} height={0.036} overlay />
+      <Button3D label="💬 Nachricht" position={[-0.064, 0.02, 0]} width={0.122} height={0.044} overlay onPress={() => open('phrases')} />
+      <Button3D label="🎙 Sprache" position={[0.064, 0.02, 0]} width={0.122} height={0.044} overlay onPress={() => open('voice')} />
+      <Button3D label="↕ Tisch" position={[-0.064, -0.028, 0]} width={0.122} height={0.044} overlay onPress={() => open('view')} />
       {canResign && (
         <Button3D
           label={confirm ? 'Wirklich?' : 'Aufgeben'}
-          position={[0.05, -0.026, 0]}
-          width={0.095}
-          height={0.032}
+          position={[0.064, -0.028, 0]}
+          width={0.122}
+          height={0.044}
           overlay
           active={confirm}
           onPress={() => {

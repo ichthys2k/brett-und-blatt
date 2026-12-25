@@ -4,6 +4,7 @@
  */
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { mathToPlain } from '@brett-und-blatt/engine';
+import { fitText, wrapLines } from './text-fit';
 
 export const INK = '#f6ead2';
 export const WOOD = '#5a3b22';
@@ -24,6 +25,19 @@ export interface LabelStyle {
 }
 
 const cache = new Map<string, CanvasTexture>();
+
+export const fontOf = (size: number): string => `600 ${size}px system-ui, "Noto Color Emoji", "Apple Color Emoji", sans-serif`;
+
+let measureContext: CanvasRenderingContext2D | null = null;
+/** Breite eines Texts in der Schrift der Schilder. */
+export function textWidth(text: string, size: number): number {
+  measureContext ??= document.createElement('canvas').getContext('2d')!;
+  measureContext.font = fontOf(size);
+  return measureContext.measureText(text).width;
+}
+
+/** Zeilen vorab umbrechen, für Fenster, deren Höhe mit der Zeilenzahl wächst. */
+export const wrapForWidth = (lines: readonly string[], width: number, size: number): string[] => wrapLines(lines.map(mathToPlain), width - 40, size, textWidth);
 
 /** Eine Textur mit einer oder mehreren Zeilen; gleiche Inhalte teilen sich eine Textur. */
 export function labelTexture(lines: string[], style: LabelStyle = {}): CanvasTexture {
@@ -49,19 +63,12 @@ export function labelTexture(lines: string[], style: LabelStyle = {}): CanvasTex
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
-  const lineHeight = height / Math.max(lines.length, 1);
-  // Formeln aus Lernstoff als lesbarer Text (#1181)
-  lines.map(mathToPlain).forEach((line, i) => {
-    let size = font;
-    ctx.font = `600 ${size}px system-ui, "Noto Color Emoji", "Apple Color Emoji", sans-serif`;
-    // Zu lange Zeilen verkleinern statt abschneiden.
-    while (ctx.measureText(line).width > width - 40 && size > 14) {
-      size -= 2;
-      ctx.font = `600 ${size}px system-ui, "Noto Color Emoji", "Apple Color Emoji", sans-serif`;
-    }
-    const x = align === 'left' ? 24 : align === 'right' ? width - 24 : width / 2;
-    ctx.fillText(line, x, lineHeight * (i + 0.5));
-  });
+  // Formeln aus Lernstoff als lesbarer Text (#1181). Lange Zeilen umbrechen statt immer kleiner zu werden.
+  const fit = fitText(lines.map(mathToPlain), { width: width - 40, height: height - 8, size: font }, textWidth);
+  const lineHeight = height / Math.max(fit.lines.length, 1);
+  ctx.font = fontOf(fit.size);
+  const x = align === 'left' ? 24 : align === 'right' ? width - 24 : width / 2;
+  fit.lines.forEach((line, i) => ctx.fillText(line, x, lineHeight * (i + 0.5)));
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
