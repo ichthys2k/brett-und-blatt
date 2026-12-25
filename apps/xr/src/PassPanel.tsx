@@ -7,6 +7,7 @@ import { followMode, presenceText } from '@brett-und-blatt/online/friends-core';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useVrFriends, vrPresence } from './vr-friends';
 import { linkVrPass, loadVrPass, saveVrPass, subscribeVrPass, type VrPass } from './vr-pass';
+import { clearVrGames, sendVrGames, subscribeVrGames, vrGamesCount } from './vr-games';
 
 export function PassPanel({ server, room, gameName, onEnter, onLinked }: { server: string; room: RoomMessage | null; gameName: string | null; onEnter: (code: string, knock: boolean) => void; onLinked: (pass: VrPass) => void }) {
   const pass = useSyncExternalStore(subscribeVrPass, loadVrPass);
@@ -17,6 +18,30 @@ export function PassPanel({ server, room, gameName, onEnter, onLinked }: { serve
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
+  // Rückfragen im Panel selbst (die Brille zeigt keine Systemfenster mitten in der Ansicht).
+  const [question, setQuestion] = useState<{ text: string; yes: string; answer: (ok: boolean) => void } | null>(null);
+  const ask = (text: string, yes: string) =>
+    new Promise<boolean>((resolve) =>
+      setQuestion({
+        text,
+        yes,
+        answer: (ok) => {
+          setQuestion(null);
+          resolve(ok);
+        },
+      }),
+    );
+  const questionBox = question && (
+    <div className="xr-watch" role="alertdialog" aria-label={question.text}>
+      <p>{question.text}</p>
+      <button type="button" onClick={() => question.answer(true)}>
+        {question.yes}
+      </button>
+      <button type="button" onClick={() => question.answer(false)}>
+        Abbrechen
+      </button>
+    </div>
+  );
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => {
@@ -30,7 +55,7 @@ export function PassPanel({ server, room, gameName, onEnter, onLinked }: { serve
     setBusy(true);
     setCheck(null);
     abort.current = new AbortController();
-    linkVrPass(server, code, setCheck, abort.current.signal).then(
+    linkVrPass(server, code, setCheck, abort.current.signal, (n) => ask(`Hier warten noch ${n} Partien für einen anderen Pass. Verwerfen und neu verbinden?`, 'Verwerfen')).then(
       (next) => {
         setBusy(false);
         setCheck(null);
@@ -83,6 +108,7 @@ export function PassPanel({ server, room, gameName, onEnter, onLinked }: { serve
             </button>
           </div>
         )}
+        {questionBox}
         {problem && <p role="alert">{problem}</p>}
       </section>
     );
@@ -117,9 +143,95 @@ export function PassPanel({ server, room, gameName, onEnter, onLinked }: { serve
         </ul>
       )}
       <p className="xr-help">{pass.presence ? 'Deine Freunde sehen, wo du bist.' : 'Deine Freunde sehen nur deinen Namen (in der Web-App einschaltbar).'}</p>
-      <button type="button" onClick={() => saveVrPass(null)}>
+      <VrGamesSection server={server} link={pass.link ?? null} />
+      {questionBox}
+      <button
+        type="button"
+        onClick={() => {
+          const waiting = vrGamesCount();
+          void (waiting ? ask(`Dabei gehen ${waiting} noch nicht abgeholte Partien verloren.`, 'Trotzdem entfernen') : Promise.resolve(true)).then((ok) => {
+            if (!ok) return;
+            clearVrGames();
+            saveVrPass(null);
+          });
+        }}
+      >
         Pass von dieser Brille entfernen
       </button>
     </section>
+  );
+}
+
+/** Gespielte Partien an die Web-App geben, die sie in den Spielerpass bucht. */
+function VrGamesSection({ server, link }: { server: string; link: string | null }) {
+  const count = useSyncExternalStore(subscribeVrGames, vrGamesCount);
+  const [code, setCode] = useState('');
+  const [check, setCheck] = useState<{ emojis: string[]; answer: (ok: boolean) => void } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
+  if (!link)
+    return (
+      <p className="xr-help">
+        Damit deine Partien hier in deinen Spielerpass zählen, verbinde den Pass neu: erst „Pass von dieser Brille entfernen“, dann in der Web-App „Pass in die VR-Brille“.
+      </p>
+    );
+  const send = () => {
+    setBusy(true);
+    setNote(null);
+    abort.current = new AbortController();
+    sendVrGames(server, code, link, (emojis) => new Promise((resolve) => setCheck({ emojis, answer: resolve })), abort.current.signal).then(
+      (n) => {
+        setBusy(false);
+        setCheck(null);
+        setCode('');
+        setNote(`${n} Partien geschickt. Tippe in der Web-App auf „Übernehmen“. Sie bleiben hier sieben Tage, gebucht werden sie nur einmal.`);
+      },
+      (error) => {
+        setBusy(false);
+        setCheck(null);
+        setNote(error instanceof Error ? error.message : String(error));
+      },
+    );
+  };
+  return (
+    <div>
+      <h3>Partien für deinen Pass: {count}</h3>
+      {count === 0 ? (
+        <p className="xr-help">Beendete Online-Partien mit eigenem Platz werden hier gesammelt.</p>
+      ) : !busy ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+        >
+          <label>
+            Code aus „Partien aus der Brille holen“
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABC-DEF" maxLength={12} autoComplete="off" />
+          </label>
+          <button type="submit" disabled={code.replace(/[\s-]/g, '').length !== 6}>
+            Schicken
+          </button>
+        </form>
+      ) : check ? (
+        <div className="xr-watch">
+          <p>Siehst du in der Web-App dieselben Bilder?</p>
+          <p className="xr-check" role="img" aria-label={`Prüfbild ${check.emojis.join(' ')}`}>
+            {check.emojis.join(' ')}
+          </p>
+          <button type="button" onClick={() => (check.answer(true), setCheck(null))}>
+            Ja, schicken
+          </button>
+          <button type="button" onClick={() => (check.answer(false), setCheck(null))}>
+            Nein
+          </button>
+        </div>
+      ) : (
+        <p role="status">Verbinde …</p>
+      )}
+      {note && <p role="status">{note}</p>}
+    </div>
   );
 }

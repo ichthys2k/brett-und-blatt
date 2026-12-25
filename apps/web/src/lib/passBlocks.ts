@@ -39,6 +39,7 @@ import { sanitizeLessonPlans, sanitizeWorksheets, type LessonPlan, type Workshee
 import { mergeInventoryBooks, sameInventoryBook, sanitizeInventoryBook, type InventoryBook } from '@brett-und-blatt/hud/light';
 import { loadInventoryBook, onInventoryBookChange, saveInventoryBook, setInventoryWritable } from '@brett-und-blatt/hud/store';
 import { passBook } from './passes';
+import { loadVrBooked, mergeVrBooked, sanitizeVrBooked, saveVrBooked, type VrBooked } from './vrBooked';
 import { AI_KEYS_KEY, aiBlockOf, applyAiBlock, loadAiSettings, mergeAiBlocks, onAiSettingsChange, saveAiSettings, sameAiBlocks, sanitizeAiBlock, type AiPassBlock } from './ai/aiKeys';
 
 
@@ -364,6 +365,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeLessonPlans,
     merge: mergeSyncedLessons,
     same: sameLessons,
+  });
+  // Aus der VR-Brille übernommene Partien: verhindert, dass ein zweites Gerät dieselbe noch einmal bucht. Nur wachsend.
+  registerPassBlock<VrBooked[]>({
+    name: 'vr-partien',
+    read: () => loadVrBooked(),
+    write: saveVrBooked,
+    sanitize: sanitizeVrBooked,
+    merge: (remote, local) => mergeVrBooked(sanitizeVrBooked(remote), sanitizeVrBooked(local)),
+    same: (a, b) => JSON.stringify(sanitizeVrBooked(a)) === JSON.stringify(sanitizeVrBooked(b)),
   });
   // Inventar der Welten (HUD H0, #1803): je Bereich und Gerät nur wachsende Zähler, je Zähler gilt das Maximum; nichts geht verloren.
   // Bleibt beim Pass (verschlüsselt), geht weder an Lehrkraft noch an Familie.
