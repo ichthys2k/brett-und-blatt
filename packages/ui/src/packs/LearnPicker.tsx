@@ -16,7 +16,9 @@ import {
   type LearnKind,
   type LearnMappings,
 } from '@brett-und-blatt/engine';
+import { CLASS_LEVELS, classLevelName, type ClassLevel } from '@brett-und-blatt/engine/raetsel/levels';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { loadClassRiddles, setClassLevel, useClassLevel } from '../classLevel';
 import { displayVariant, learnTopics, topicChoiceItems, topicGroup, topicLabel, type CatalogTopic } from './learnTopics';
 import { OwnContentNote, useOwnContentLocked } from './ownContent';
 import { LIBRARY_KEY } from './PackPicker';
@@ -70,6 +72,11 @@ export function setPendingLearnChoice(key: string | null): void {
   } catch {
     // ohne Speicher muss man den Stapel in der Einrichtung selbst wählen
   }
+}
+
+/** Ist vom Hub oder von der Klasse Stoff vorgemerkt? Dann greifen die Rätsel nach Klassenstufe nicht. */
+function takesPending(): boolean {
+  return takePendingLearnChoice() !== null;
 }
 
 function takePendingLearnChoice(): string | null {
@@ -217,6 +224,7 @@ function LearnPickerForm({
   emojis = false,
   optionId = LEARN_OPTION_ID,
   arrange,
+  classRiddles = 'offer',
 }: {
   /** Ordnet die gemischten Einträge vor dem Kürzen auf die Länge der Option (z. B. volle Kategorien nach vorn). */
   arrange?: (items: LearnItem[]) => LearnItem[];
@@ -232,6 +240,11 @@ function LearnPickerForm({
    */
   images?: ImageDisplay['images'];
   emojis?: boolean;
+  /**
+   * Rätsel nach Klassenstufe (nur Auswahlfragen): `offer` bietet sie an, `auto` wählt sie ohne eigenen Stoff gleich für die auf dem
+   * Gerät gemerkte Stufe, `off` lässt sie weg (Spiele mit festem Thema).
+   */
+  classRiddles?: 'offer' | 'auto' | 'off';
 }) {
   const kinds: readonly LearnKind[] = typeof kind === 'string' ? [kind] : kind;
   const kindsKey = kinds.join(',');
@@ -308,6 +321,28 @@ function LearnPickerForm({
     );
   };
   const sampleNote = summary ? learnSampleNote(chosenTotal && chosenTotal.name.startsWith(summary.name) ? chosenTotal.total : null, summary.count) : null;
+  const gradeable = classRiddles !== 'off' && kinds.includes('choice');
+  const level = useClassLevel();
+  /** „Nicht verwenden“ gilt, solange diese Einrichtung offen ist. */
+  const declined = useRef(false);
+  const pickLevel = (next: ClassLevel) => {
+    const mine = ++request.current;
+    declined.current = false;
+    setClassLevel(next);
+    setFailedTopic(null);
+    setLoadingTopic(null);
+    void loadClassRiddles(next).then((items) => {
+      if (mine !== request.current) return;
+      const name = `Rätsel ${classLevelName(next)}`;
+      const fitted = fitToDisplay(items, { images, emojis });
+      use({ key: `raetsel:${next}`, group: '', label: name, name, items: fitted, kind: 'choice', count: fitted.length }, fitted);
+    });
+  };
+  useEffect(() => {
+    if (!gradeable || classRiddles !== 'auto' || declined.current || level === null || options[optionId] || takesPending()) return;
+    pickLevel(level);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gradeable, classRiddles, level, options[optionId]]);
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
   useEffect(() => {
     const pending = takePendingLearnChoice();
@@ -328,7 +363,12 @@ function LearnPickerForm({
           <span>
             Es spielt: <strong>{summary.name}</strong> ({summary.count} {summary.count === 1 ? LEARN_KIND_LABELS[summary.kind].one : LEARN_KIND_LABELS[summary.kind].many})
           </span>
-          <button type="button" className="text-muted underline" onClick={() => setOption(optionId, '')}>
+          <button type="button" className="text-muted underline" onClick={() => {
+              declined.current = true;
+              request.current += 1;
+              setOption(optionId, '');
+            }}
+          >
             Nicht verwenden
           </button>
         </p>
@@ -351,6 +391,24 @@ function LearnPickerForm({
             Erneut versuchen
           </button>
         </p>
+      )}
+      {gradeable && (
+        <select
+          className="min-h-11 w-full rounded-xl border border-line bg-surface px-3"
+          aria-label="Rätsel nach Klassenstufe wählen"
+          data-class-select
+          value=""
+          onChange={(event) => {
+            if (event.target.value !== '') pickLevel(Number(event.target.value) as ClassLevel);
+          }}
+        >
+          <option value="">{level === null ? 'In welcher Klasse bist du?' : `Rätsel für eine andere Stufe (gemerkt: ${classLevelName(level)}) …`}</option>
+          {CLASS_LEVELS.map((value) => (
+            <option key={value} value={value}>
+              Rätsel {classLevelName(value)}
+            </option>
+          ))}
+        </select>
       )}
       {choices.length > 0 ? (
         <select

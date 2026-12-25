@@ -226,7 +226,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 
 export const gameUi: GameUi<MutschelView, MutschelMove> = {
   SetupExtra: ({ options, setOption }) =>
-    options.aufgaben === 'an' ? <LearnPicker options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
+    options.aufgaben === 'an' ? <LearnPicker classRiddles="auto" options={options} setOption={setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" /> : null,
   learning: {
     report: (view, seat) => (view.charge?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })),
   },

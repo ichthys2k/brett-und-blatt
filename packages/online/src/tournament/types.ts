@@ -22,6 +22,8 @@ export const MATCH_MIN_TIME_MS = 24 * 60 * 60 * 1000;
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /** Nach dem Ende bleibt das Turnier so lange sichtbar, dann wird es gelöscht. */
 export const TOURNAMENT_KEEP_MS = 30 * DAY_MS;
+/** Ein Turnier, das nie gespielt wurde oder nicht weitergetrieben wird, verschwindet nach dieser Zeit. */
+export const TOURNAMENT_IDLE_MS = 7 * DAY_MS;
 /** So lange ohne Aktivität steht eine Ausschreibung in „Offene Runden“ (SRV-C-5); das Turnier selbst bleibt länger. */
 export const TOURNAMENT_LISTING_IDLE_MS = 7 * DAY_MS;
 /** Ligen laufen über Monate: ein Jahr nach der letzten Aktivität. */
@@ -276,6 +278,11 @@ export interface TournamentSnapshot {
   claims: Record<string, string>;
   createdAt: number;
   lastActivity: number;
+  /**
+   * Wann zuletzt ein Mensch das Turnier vorangebracht hat (Fristabläufe und Raumanlage zählen nicht).
+   * Fehlt bei Turnieren von vor dem 25.12.2026: Dort bleiben gespielte Stände bei den alten Fristen.
+   */
+  progressAt?: number;
   finishedAt: number | null;
   /** Regelstand des Spiels beim Turnierstart. */
   ruleVersion?: number;

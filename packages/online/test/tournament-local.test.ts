@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LEAGUE_KEEP_MS,
+  DAY_MS, LEAGUE_KEEP_MS,
   Tournament,
   assignFields,
   outcomeFromEntry,
@@ -135,6 +135,9 @@ describe('Bundesliga-Modus', () => {
   it('Ligen bleiben ein Jahr nach der letzten Aktivität', () => {
     const { t, clock } = local(3, 'league');
     expect(t.start(LEADER)).toBeNull();
+    // Ohne eine gespielte Partie ist sie verwaist.
+    expect(t.expiresAt()).toBe(clock.now + 7 * DAY_MS);
+    expect(t.enterResult(LEADER, t.view(LEADER).matches[0]!.id, { score: [2, 0] })).toBeNull();
     expect(t.expiresAt()).toBe(clock.now + LEAGUE_KEEP_MS);
     expect(t.nextWakeup()).toBe(t.expiresAt());
   });

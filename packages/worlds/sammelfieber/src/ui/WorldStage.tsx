@@ -1325,6 +1325,8 @@ export function SammelStage({
     return out;
   }, [erlebnis, getBotPoseRef]);
   const horizon = HORIZONT[settings.island];
+  // Kantenglättung am Computer immer, auf Handys nur auf Wunsch. Gilt ab dem Aufbau der Leinwand (WebGL kann sie nicht umschalten).
+  const [smoothEdges] = useState(() => quality === 'schoen' || !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches));
   const himmel = useMemo(() => tagesHimmel(horizon), [horizon]);
 
   const dpr = useGrafikDpr();
@@ -1340,7 +1342,7 @@ export function SammelStage({
       <Canvas
         dpr={dpr}
         camera={{ position: [0, 16, 12], fov: 50, near: 0.1, far: 160 }}
-        gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
+        gl={{ antialias: smoothEdges, powerPreference: 'high-performance' }}
       >
         <GrafikRegler />
         <color key={`bg-${horizon}`} attach="background" args={[horizon]} />
