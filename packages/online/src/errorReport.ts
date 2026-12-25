@@ -19,7 +19,7 @@ export const ERROR_ROUTES = [
   'start', 'andere',
   '3d', 'anmelden', 'apps', 'bausteine', 'betreiber', 'bewegungslabor', 'bibliothek', 'blatt', 'brett', 'brezelbach', 'datenschutz', 'demo', 'dorf',
   'einloesen', 'einzelspieler', 'faltwerkstatt', 'figuren', 'freunde', 'helfer', 'hof', 'impressum', 'klasse', 'klassen', 'konto', 'koppeln', 'kulissen',
-  'lernen', 'lernstoff', 'mehrspieler', 'minigolf', 'mutschelbach', 'neu', 'online', 'org', 'organisationen', 'paket', 'partie', 'party', 'pass',
+  'lernen', 'lernstoff', 'mehrspieler', 'minigolf', 'mutschelbach', 'neu', 'neuigkeiten', 'online', 'org', 'organisationen', 'paket', 'partie', 'party', 'pass',
   'plattenjahr', 'questbuch', 'rangliste', 'raum', 'rettung', 'rumpelpfad', 'sammlung', 'schneeball', 'serie', 'spielersuche', 'spielwiese',
   'stillarbeit', 'tafeln', 'tisch', 'ton', 'turnier', 'turniere', 'verbinden', 'welt', 'werkzeuge',
 ] as const;

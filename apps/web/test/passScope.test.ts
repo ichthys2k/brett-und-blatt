@@ -18,7 +18,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Eingabe und Anordnung auf diesem Bildschirm': ['eingabe', 'maus', 'mausfang', 'zeiger', 'hud-layout', 'welt-vr-gehen', 'handansicht', 'brett-ausblenden', 'zug-bestaetigen', 'einziger-zug', 'vormerken', 'antwortwerkzeug', 'maulwurf-leuchtfelder', '*-sortierung', 'color-and-shape-sortierung', 'dominoes-sortierung', 'market-stalls-sortierung', 'mau-mau-sortierung', 'ten-stages-sortierung', 'uno-sortierung', 'karte-ansicht', 'karte-filter', 'kloetzchenland:anheften', 'kloetzchenland:leiste', 'farbenland-rand', 'arena-einstellungen', 'wettschlingen-modus', 'brezelbach-menge', 'lernfilter', 'lernzuordnung', 'helfer:*'],
   'Kulisse und Schmuck dieses Geräts': ['party-kulisse', 'kulisse-wahl', 'kulisse-wahl-spiele', 'kulisse-entwurf', 'schach-zeitreise', 'feste-aus', 'begleiter-am-tisch'],
   'Schutz und Mitteilungen: gelten für das Gerät, egal wer spielt': ['sprache-erlaubt', 'ruhemodus', 'dorf:schutzblase', 'welt:namen', 'push'],
-  'Schon gezeigte Hinweise': ['arena-tipps', 'farbenland-tipps', 'tafelrunde-einstieg', 'brezelbach-ausrufe', 'stammtisch-faeden'],
+  'Schon gezeigte Hinweise': ['neuigkeiten-gesehen', 'arena-tipps', 'farbenland-tipps', 'tafelrunde-einstieg', 'brezelbach-ausrufe', 'stammtisch-faeden'],
   'Klassen: Was die Leitung für eine Klasse festlegt (nach Klassencode, gilt nur für Pässe in dieser Klasse) und Klassen dieses Geräts': ['klassen-schalter', 'klassen-jahreszeiten', 'klassen-weihnachtsgeschichte', 'klassen-figurenladen', 'klassen-subtraktion', 'klassen-maibaum', 'geraet-klassen', 'klasse-in-kinderpaessen', 'stillarbeit'],
   'Archiv gemeinsamer Quests: zeigt nur, was der aktive Pass selbst geschafft hat': ['klassen-koop-alt'],
   'Laufende Partien an diesem Gerät (auch mehrere Pässe an einem Tisch), nach Kennung der Partie': ['laufende-partie', 'aufgegeben', 'verbucht', 'notizen'],
@@ -27,6 +27,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Selbst Angelegtes und Merklisten, die immer je Gerät galten: Nach einem Umzug fände der andere Pass sein Eigenes nicht mehr': ['eigene-quests', 'offline-turniere', 'turniervorlagen', 'serien', 'org-antraege', 'org-antraege-gesehen', 'rechnen-entwurf', 'ausgeblendet', 'bilder-zuletzt', 'zettel'],
   'Nur diese Sitzung (sessionStorage)': ['party-stimme', 'raum-einladungen', 'raum-spiel', 'klassendorf-offen', 'konto-vorgang', 'nachladefehler', 'lernhub-stapel', 'lernwahl', 'preis-tafelwahl', 'stadt-ankunft', 'welt-rueckweg', 'hinweise-gesperrt', 'fehlermeldungen'],
   'Prüf- und Rückschalter': ['angeln', 'bauen', 'bauwerkzeuge', 'beute', 'formen', 'gross', 'katalog', 'kenneybrezelbach', 'kenneydorf', 'kenneyklotz', 'kenneykulisse', 'kreislauf', 'landschaften', 'licht', 'orte', 'parcours', 'platz', 'tag', 'tiere', 'tische', 'ueberleben', 'umgebung', 'wasser', 'weltklaenge', 'werkzeug', 'wetter', 'zaehmen'],
+  'Klassenstufe der eingebauten Rätsel: bewusst nur auf dem Gerät gemerkt, nicht im Pass': ['klassenstufe'],
   'Früherer Schlüssel, wird beim Start gelöscht': ['oberflaeche', 'oberflaeche-hinweis'],
   'Kein Speicherschlüssel, sondern Vorspann einer Unterschrift': ['backzeit:', 'lob:', 'quest:', 'wertmarke:'],
 };
