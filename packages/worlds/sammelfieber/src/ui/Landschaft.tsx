@@ -1,23 +1,18 @@
 /*
- * Feste Landschaft der drei Inseln: Gelände mit Hügeln, Strand und Bachbett als ein Netz mit Vertexfarben, eine Wasserfläche
- * für Meer und Bach und die Kenney-Zierde (Bäume, Felsen, Blumen, Boote) als zusammengefasste Netze. Nichts davon bewegt sich.
+ * Feste Landschaft der drei Inseln: Gelände mit Hügeln, Strand und Bachbett als ein Netz, eine Wasserfläche
+ * für Meer und Bach (Stoffe beider in `boden.ts`), Grasbüschel und die Kenney-Zierde (Bäume, Felsen, Blumen, Boote) als zusammengefasste Netze. Nichts davon bewegt sich.
  */
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import type { MinimapArea } from '@brett-und-blatt/hud';
+import { createVoxelRng } from '@brett-und-blatt/welt3d/light';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { BufferAttribute, BufferGeometry, Color, MeshLambertMaterial } from 'three';
-import { ARENA_HALF, BASE_RADIUS, WATER_Y, canonical, terrainHeight, type Field } from '../field';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, MeshLambertMaterial, Object3D, ShaderChunk } from 'three';
+import { ARENA_HALF, WATER_Y, clearOfAnlage, terrainHeight, type Field } from '../field';
 import type { IslandId } from '../islands';
+import { groundMaterials, pathDistance, type Tones } from './boden';
 
-interface Tones {
-  sand: string;
-  grass: string;
-  high: string;
-  path: string;
-  bed: string;
-  water: string;
-}
 const TONES: Readonly<Record<IslandId, Tones>> = {
   bach: { sand: '#f0dfae', grass: '#93cc63', high: '#5fa84f', path: '#e2cf98', bed: '#7fa9a0', water: '#4fb7dc' },
   fels: { sand: '#e8d2a0', grass: '#d9c566', high: '#d08a45', path: '#dcc08a', bed: '#8d9a8e', water: '#3f9cc4' },
@@ -25,52 +20,89 @@ const TONES: Readonly<Record<IslandId, Tones>> = {
 };
 export const HORIZONT: Readonly<Record<IslandId, string>> = { bach: '#cfe9f5', fels: '#f1dfc4', winter: '#dfeaf3' };
 
-/** Farbton des Bodens an einer Stelle (auch für die Minikarte). */
+/** Farbton des Bodens an einer Stelle für die Minikarte; das Gelände selbst mischt der Shader aus `boden.ts`. */
 function toneAt(field: Field, x: number, z: number, y: number): keyof Tones {
   const d = Math.hypot(x, z);
   if (y < WATER_Y + 0.02) return 'bed';
   if (d > 22.6 || y < -0.06) return 'sand';
-  if (d < BASE_RADIUS || field.bases.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < BASE_RADIUS)) return 'path';
-  const [cx, cz] = canonical(field, x, z);
-  return Math.abs(cz + Math.sin(cx * 0.8) * 0.25) < 1.1 && Math.abs(cx) < 14 ? 'path' : 'grass';
+  return pathDistance(field, x, z) > 0 ? 'path' : 'grass';
 }
 
 function buildTerrain(field: Field): BufferGeometry {
-  const step = 0.7;
+  const step = 0.5;
   const n = Math.ceil((ARENA_HALF + 3.5) / step);
   const w = n * 2 + 1;
   const pos = new Float32Array(w * w * 3);
-  const col = new Float32Array(w * w * 3);
   const index: number[] = [];
-  const t = TONES[field.island];
-  const c = new Color();
-  const high = new Color(t.high);
-  const deep = new Color(t.water).multiplyScalar(0.9);
   for (let i = 0; i < w; i += 1) {
     for (let k = 0; k < w; k += 1) {
       const at = i * w + k;
       const x = (i - n) * step;
       const z = (k - n) * step;
       const y = terrainHeight(field, x, z);
-      pos.set([x, Math.max(-4, y), z], at * 3);
-      const tone = toneAt(field, x, z, y);
-      c.set(t[tone]);
-      if (tone === 'grass') c.lerp(high, Math.min(1, Math.max(0, y) / 3));
-      // Zum offenen Meer hin nimmt der Grund die Wasserfarbe an, damit sein Rand verschwindet.
-      const out = Math.hypot(x, z);
-      if (out > 25) c.lerp(deep, Math.min(1, (out - 25) / 2.2));
-      // Leicht gescheckt und in sanften Bahnen, damit die Wiese nicht wie Plastik wirkt.
-      c.multiplyScalar(1 + ((i * 7 + k * 13) % 5) * 0.016 + (Math.sin(x * 0.7) + Math.sin(z * 0.9 + x * 0.3)) * 0.018);
-      col.set([c.r, c.g, c.b], at * 3);
+      // Am Ufer liegt das Netz etwas tiefer: Die Wasserlinie zieht dann der Wasser-Shader und nicht die Kante der Dreiecke.
+      const sink = Math.max(0, Math.min(1, (WATER_Y + 0.15 - y) / 0.15)) * 0.07;
+      pos.set([x, Math.max(-4, y - sink), z], at * 3);
       if (i < w - 1 && k < w - 1 && Math.hypot(x, z) < ARENA_HALF + 3.6) index.push(at, at + 1, at + w + 1, at, at + w + 1, at + w);
     }
   }
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(pos, 3));
-  geo.setAttribute('color', new BufferAttribute(col, 3));
   geo.setIndex(index);
   geo.computeVertexNormals();
   return geo;
+}
+
+const TUFTS: Readonly<Record<IslandId, { count: number; colors: readonly string[] }>> = {
+  bach: { count: 1500, colors: ['#7cbb4c', '#8fce5c', '#6aa943', '#a4d76c', '#86c455', '#74b148', '#d9e39a', '#f2d466'] },
+  fels: { count: 1100, colors: ['#c9a445', '#dcb850', '#b88636', '#d3943f', '#c77a35', '#e2c766'] },
+  winter: { count: 260, colors: ['#b9a98c', '#a8977a', '#c9d9e4', '#8d9a80'] },
+};
+
+/** Grasbüschel aus je fünf Halmen: ein Zeichenaufruf für die ganze Insel, nur Zierde (eigener Zufall, keine Regeln). */
+function buildTufts(field: Field): InstancedMesh {
+  const { count, colors } = TUFTS[field.island];
+  const pos: number[] = [];
+  const nor: number[] = [];
+  for (let b = 0; b < 5; b += 1) {
+    const a = b * 2.51;
+    const [dx, dz] = [Math.cos(a), Math.sin(a)];
+    const [r, h, half] = [0.05, 0.2 + (b % 3) * 0.05, 0.032];
+    pos.push(dx * r - dz * half, 0, dz * r + dx * half, dx * r + dz * half, 0, dz * r - dx * half, dx * (r + 0.1), h, dz * (r + 0.1));
+    // Normalen nach oben: Büschel sind so hell wie die Wiese, auf der sie stehen.
+    for (let v = 0; v < 3; v += 1) nor.push(0, 1, 0);
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+  const material = new MeshLambertMaterial({ side: DoubleSide, toneMapped: false });
+  // three kippt die Normale auf Rückseiten; hier soll sie auf beiden Seiten nach oben zeigen, sonst ist jeder zweite Halm schwarz.
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+  };
+  material.customProgramCacheKey = () => 'sfv-halme';
+  const mesh = new InstancedMesh(geo, material, count);
+  mesh.name = 'sfv-halme';
+  const rng = createVoxelRng(`sammelfieber/halme/${field.seed}`);
+  const o = new Object3D();
+  const c = new Color();
+  let n = 0;
+  for (let attempt = 0; attempt < count * 4 && n < count; attempt += 1) {
+    const x = rng.range(-22, 22);
+    const z = rng.range(-22, 22);
+    const y = terrainHeight(field, x, z);
+    if (Math.hypot(x, z) > 22 || y < -0.04 || pathDistance(field, x, z) > -0.3 || !clearOfAnlage(field, x, z, 0.3)) continue;
+    o.position.set(x, y - 0.02, z);
+    o.rotation.set(0, rng.range(0, 6.28), 0);
+    o.scale.setScalar(rng.range(0.7, 1.35));
+    o.updateMatrix();
+    mesh.setMatrixAt(n, o.matrix);
+    mesh.setColorAt(n, c.set(colors[rng.int(0, colors.length - 1)]!));
+    n += 1;
+  }
+  mesh.count = n;
+  mesh.computeBoundingSphere();
+  return mesh;
 }
 
 const pick = <T,>(list: readonly T[], seed: number): T => list[seed % list.length]!;
@@ -102,6 +134,8 @@ export function buildPlacements(field: Field): KenneyPlacement[] {
     const look = pick(DECOR[field.island], d.seed);
     put(look, d.x, d.z, terrainHeight(field, d.x, d.z) - 0.02, d.seed);
     if (field.island === 'fels' && /bush|leafs/.test(look[1])) out[out.length - 1]!.farbe = d.seed % 2 ? [214, 122, 48] : [196, 78, 44];
+    // Das Gras der Baukästen ist bläulich; auf der Wiese soll es zum Boden passen.
+    if (field.island === 'bach' && /grass|bush/.test(look[1])) out[out.length - 1]!.farbe = d.seed % 2 ? [108, 176, 66] : [92, 158, 58];
   }
   // Rund um die Insel: Felsen in der Brandung, Bojen und Boote (alle außerhalb der begehbaren Fläche).
   for (let i = 0; i < 14; i += 1) {
@@ -118,16 +152,30 @@ export function buildPlacements(field: Field): KenneyPlacement[] {
 
 export function Landschaft({ field, detail }: { field: Field; detail: boolean }) {
   const terrain = useMemo(() => buildTerrain(field), [field]);
-  const material = useMemo(() => new MeshLambertMaterial({ vertexColors: true, toneMapped: false }), []);
+  const stoff = useMemo(() => groundMaterials(field, TONES[field.island]), [field]);
+  const tufts = useMemo(() => buildTufts(field), [field]);
   useEffect(() => () => terrain.dispose(), [terrain]);
-  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => () => stoff.dispose(), [stoff]);
+  useEffect(
+    () => () => {
+      tufts.geometry.dispose();
+      (tufts.material as MeshLambertMaterial).dispose();
+      tufts.dispose();
+    },
+    [tufts],
+  );
+  const calm = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  useFrame((_, dt) => {
+    if (!calm) stoff.time.value += Math.min(dt, 0.1);
+  });
   const placements = useMemo(() => buildPlacements(field), [field]);
   return (
     <>
-      <mesh name="sfv-boden" geometry={terrain} material={material} />
-      <mesh name="sfv-wasser" position={[0, WATER_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh name="sfv-boden" geometry={terrain} material={stoff.ground} />
+      {/* In VR bleiben die Büschel weg: Dort zählt jedes Dreieck doppelt. */}
+      {detail && <primitive object={tufts} />}
+      <mesh name="sfv-wasser" position={[0, WATER_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} material={stoff.water}>
         <circleGeometry args={[90, 40]} />
-        <meshLambertMaterial color={TONES[field.island].water} transparent opacity={0.82} depthWrite={false} toneMapped={false} />
       </mesh>
       {/* Dunkler Grund unter dem Wasser: So sieht man nirgends das Ende des Geländes. */}
       <mesh name="sfv-grund" position={[0, -1.3, 0]} rotation={[-Math.PI / 2, 0, 0]}>
