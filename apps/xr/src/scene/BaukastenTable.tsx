@@ -9,7 +9,7 @@ import { simulateDiceThrow } from '@brett-und-blatt/physik3d/dice';
 import { TableHostProvider, TableView, useBackdrop, type DiceRollRequest, type DiceSimulator, type GrabOptions, type TableHost } from '@brett-und-blatt/tisch3d';
 import { useMemo } from 'react';
 import { pulse } from '../haptics';
-import { tableFor } from '../tables';
+import { drawnTable } from '../tables';
 import { Bowl, useGrab } from './grab';
 import { Knockable } from './Knockable';
 import { TABLE_CENTER } from './Tavern';
@@ -45,7 +45,7 @@ const host: TableHost = {
 const TOP = TABLE_CENTER[1] + 0.002;
 
 export function BaukastenTable({ game, onMove }: { game: GameMessage; onMove: (move: unknown) => void }) {
-  const spec = useMemo(() => tableFor(game), [game]);
+  const spec = useMemo(() => drawnTable(game), [game]);
   // Kulisse (#1498) über die Zuordnung; in VR nur, wenn sie auf den Tavernentisch passt.
   const backdrop = useBackdrop(game.gameId, spec, { vr: true });
   if (!spec) return null;

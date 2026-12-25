@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./rules": "./src/rules.ts",
+    "./tisch": "./src/tisch.ts",
     "./ui": "./src/ui/index.tsx"
   },
   "dependencies": {
