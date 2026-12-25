@@ -836,7 +836,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, ziel,
         {...(stadt ? { feld } : {})}
         {...(stadt && turmOnline ? { turmOnline } : {})}
         {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
-        {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
+        {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, overlayInVr: true, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
         {...(tradeOn ? { tradeOn: true } : {})}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
