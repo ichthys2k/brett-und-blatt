@@ -123,6 +123,8 @@ export const CLOCK_GRACE_MS = 1000;
 export const AWAY_AFTER_DISCONNECT_MS = 20_000;
 /** So lange wartet der Raum auf die Raumleitung, bevor ein anderes Mitglied sie übernimmt. */
 export const HOST_HANDOVER_MS = 60_000;
+/** Welt-Räume: So lange ist der Sprachchat nach einer Meldung ohne Person für alle aus. */
+export const VOICE_PAUSE_MS = 15 * 60_000;
 /** Taverne und Dorf: Getrennte Mitglieder ohne Platz räumt `tick` nach so langer Zeit ab (Audit SRV-B-03). */
 export const STRANGERS_AWAY_MS = 2 * 60_000;
 /** Ein Raum ohne jede Aktivität wird nach dieser Zeit gelöscht. */
@@ -647,6 +649,8 @@ export interface RoomSnapshot {
   tally?: RoomTally;
   /** Sprachchat gemeldet in Runde … (#352). */
   voiceReported?: number;
+  /** Welt-Räume: Sprachpause nach einer Meldung ohne Person bis zu dieser Serverzeit (`VOICE_PAUSE_MS`). */
+  voicePausedUntil?: number;
   /** Im Sprachchat gemeldete Mitglieder, stumm bis zur Freigabe durch die Raumleitung (#352). */
   voiceMuted?: string[];
   /** Öffentliche Taverne (#916). */
@@ -757,6 +761,8 @@ export class Room {
   private worldConnections = new Set<string>();
   /** Sprachchat gemeldet in dieser Runde (`rounds` beim Melden); mit der nächsten Partie wieder frei. */
   private voiceReported: number | null = null;
+  /** Welt-Räume haben keine Runden: Dort endet die Pause nach einer Meldung zu dieser Zeit (oder früher durch die Klassenleitung). */
+  private voicePausedUntil: number | null = null;
   /** Gemeldete Mitglieder: für alle stumm, bis die Raumleitung sie freigibt. Nur diese Liste, kein Grund, kein Melder. */
   private voiceMuted = new Set<string>();
   /** VR-Treffpunkt: wann je Verbindung zuletzt ein Rückfall-Kopf weitergereicht wurde und wie viele Vermittlungen zuletzt kamen. */
@@ -1566,6 +1572,10 @@ export class Room {
     this.orAbandon('Wecker', () => this.game?.session.tick());
     this.settleTakeBack();
     if (this.after && now >= this.after.deadline) this.settleAfter(true);
+    if (this.voicePausedUntil !== null && now >= this.voicePausedUntil) {
+      this.voicePausedUntil = null;
+      this.broadcastRoom();
+    }
     this.applyWorldMode(this.worldMode && settleWorldMode(this.worldMode, this.worldPresent(), now, worldModePause(this.lobby.isPublic)));
     if (this.match) {
       this.tickMatch(now);
@@ -1623,6 +1633,7 @@ export class Room {
     if (takeBack) times.push(takeBack.deadline);
     if (this.after) times.push(this.after.deadline);
     if (this.worldMode?.ballot) times.push(this.worldMode.ballot.until);
+    if (this.voicePausedUntil !== null) times.push(this.voicePausedUntil);
     if (this.match) {
       if (this.phase === 'lobby' && !this.match.noShow) times.push(this.createdAt + MATCH_ARRIVAL_MS);
       if (this.match.series?.nextAt != null) times.push(this.match.series.nextAt);
@@ -1786,6 +1797,7 @@ export class Room {
       ...(this.tally ? { tally: structuredClone(this.tally) } : {}),
       ...(this.match ? { match: structuredClone(this.match) } : {}),
       ...(this.voiceReported !== null ? { voiceReported: this.voiceReported } : {}),
+      ...(this.voicePausedUntil !== null ? { voicePausedUntil: this.voicePausedUntil } : {}),
       ...(this.worldBauNeu ? { worldBau: true } : {}),
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
@@ -1872,6 +1884,12 @@ export class Room {
     room.worldRoom = snapshot.world === true;
     room.worldBauNeu = snapshot.worldBau === true;
     room.hub = snapshot.hub ?? null;
+    if (typeof snapshot.voicePausedUntil === 'number') room.voicePausedUntil = snapshot.voicePausedUntil;
+    else if (room.worldRoom && room.voiceReported === room.rounds) {
+      // Ältere Schnappschüsse kennen in Welt-Räumen nur die Runde der Meldung: Die Pause zählt dann ab der letzten Aktivität.
+      room.voicePausedUntil = snapshot.lastActivity + VOICE_PAUSE_MS;
+    }
+    if (room.worldRoom) room.voiceReported = null;
     if (snapshot.worldMode) room.worldMode = restoreWorldMode(snapshot.worldMode);
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
@@ -3440,7 +3458,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.noOwnTexts && !this.match ? { noOwnTexts: this.noOwnTexts } : {}), ...(this.officialLearnIds().length > 0 ? { officialLearn: this.officialLearnIds() } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar, ...(k.message.type === 'display' ? { display: true as const } : {}) })) } : {}), ...(this.inviteKey !== null ? { invite: this.inviteKey } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.voiceOff() === 'reported' && this.voicePausedUntil !== null ? { voiceOffUntil: this.voicePausedUntil } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.noOwnTexts && !this.match ? { noOwnTexts: this.noOwnTexts } : {}), ...(this.officialLearnIds().length > 0 ? { officialLearn: this.officialLearnIds() } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar, ...(k.message.type === 'display' ? { display: true as const } : {}) })) } : {}), ...(this.inviteKey !== null ? { invite: this.inviteKey } : {}) };
   }
 
   /**
@@ -3849,7 +3867,17 @@ export class Room {
     if (this.klassendorf) return 'closed';
     if (this.worldRoom && this.deps.worldVoice !== true) return 'feature';
     if (!this.lobby.voice) return 'closed';
+    if (this.worldRoom) return this.voicePausedUntil !== null && this.voicePausedUntil > this.deps.now() ? 'reported' : null;
     return this.voiceReported === this.rounds ? 'reported' : null;
+  }
+
+  /** Wer über den Sprachchat entscheidet: die Raumleitung, in der Klassenstadt nur die Klassenleitung (die Raumleitung ist dort, wer zuerst kam). */
+  private leadsVoice(member: Member): boolean {
+    return this.klassenstadt ? this.classLeads.has(member.token) : member.id === this.hostId;
+  }
+
+  private voiceLeadOnly(connectionId: string): void {
+    this.error(connectionId, 'notAllowed', this.klassenstadt ? 'Das darf nur die Klassenleitung.' : 'Das darf nur die Tischleitung.');
   }
 
   /** Nach einem Neustart des Servers: Merkmale einer Verbindung zurückholen (siehe `RoomDeps.flagsChanged`). */
@@ -3892,10 +3920,10 @@ export class Room {
       const set = message.type === 'xr' ? this.xrConnections : this.voiceConnections;
       if (message.type === 'voice' && message.on && this.voiceOff()) {
         const why = this.voiceOff();
-        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur an privaten Tischen.' : why === 'feature' ? 'Sprache in Welten ist noch nicht freigeschaltet.' : why === 'closed' ? 'Die Tischleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.');
+        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur an privaten Tischen.' : why === 'feature' ? 'Sprache in Welten ist noch nicht freigeschaltet.' : why === 'closed' ? 'Die Tischleitung hat den Sprachchat nicht eingeschaltet.' : this.voicePausedUntil !== null ? `Nach einer Meldung macht der Sprachchat Pause. Er geht in etwa ${Math.max(1, Math.ceil((this.voicePausedUntil - this.deps.now()) / 60_000))} Min. wieder.` : 'Der Sprachchat ist für diese Runde abgeschaltet.');
       }
       if (message.type === 'voice' && message.on && this.voiceMuted.has(member.id)) {
-        return this.error(connectionId, 'notAllowed', 'Du wurdest gemeldet und bist stumm, bis die Tischleitung dich freigibt.');
+        return this.error(connectionId, 'notAllowed', `Du wurdest gemeldet und bist stumm, bis die ${this.klassenstadt ? 'Klassenleitung' : 'Tischleitung'} dich freigibt.`);
       }
       const before = message.type === 'xr' ? this.isXrMember(member) : this.isVoiceMember(member);
       if (message.on) set.add(connectionId);
@@ -3908,7 +3936,8 @@ export class Room {
     if (message.type === 'setVoice') {
       if (this.klassendorf) return this.error(connectionId, 'notAllowed', 'Im Klassendorf gibt es keinen Sprachchat.');
       // Nur die Raumleitung erlaubt Sprache für ihren privaten Raum (Entscheidung vom 16.11.2026, keine Altersabfrage).
-      if (member.id !== this.hostId) return this.error(connectionId, 'notAllowed', 'Das darf nur die Tischleitung.');
+      // In der Klassenstadt entscheidet die Klassenleitung.
+      if (!this.leadsVoice(member)) return this.voiceLeadOnly(connectionId);
       if (message.allowed && this.lobby.isPublic) return this.error(connectionId, 'notAllowed', 'Sprachchat gibt es nur an privaten Tischen.');
       if (message.allowed && this.voiceOff() === 'feature') return this.error(connectionId, 'notAllowed', 'Sprache in Welten ist noch nicht freigeschaltet.');
       if ((this.lobby.voice ?? false) === message.allowed) return;
@@ -3923,8 +3952,13 @@ export class Room {
       return;
     }
     if (message.type === 'releaseVoice') {
-      if (member.id !== this.hostId) return this.error(connectionId, 'notAllowed', 'Das darf nur die Tischleitung.');
-      if (!this.voiceMuted.delete(message.member)) return;
+      if (!this.leadsVoice(member)) return this.voiceLeadOnly(connectionId);
+      if (message.member === undefined) {
+        // Pause nach einer Meldung vorzeitig beenden: nur in der Klassenstadt, sonst läuft sie von selbst ab.
+        if (!this.klassenstadt) return this.error(connectionId, 'notAllowed', 'Der Sprachchat geht nach der Pause von selbst wieder.');
+        if (this.voicePausedUntil === null) return;
+        this.voicePausedUntil = null;
+      } else if (!this.voiceMuted.delete(message.member)) return;
       this.broadcastRoom();
       this.deps.changed?.();
       return;
@@ -3942,7 +3976,9 @@ export class Room {
     }
     if (message.type === 'reportVoice') {
       if (this.voiceOff()) return;
-      this.voiceReported = this.rounds;
+      // Für alle sofort aus: am Spieltisch bis zur nächsten Partie, in Welt-Räumen (ohne Runden) für eine feste Zeit.
+      if (this.worldRoom) this.voicePausedUntil = this.deps.now() + VOICE_PAUSE_MS;
+      else this.voiceReported = this.rounds;
       this.dropVoice();
       this.broadcastRoom();
       this.deps.changed?.();

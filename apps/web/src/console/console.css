@@ -5662,3 +5662,17 @@
   flex-wrap: wrap;
   gap: var(--kns-gap, 0.75rem);
 }
+
+/* Auswahlantworten untereinander; lange Sätze brechen um. */
+:root[data-shell='console'] .kns-story-options {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-story-options > button {
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  height: auto;
+}

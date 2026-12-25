@@ -218,6 +218,7 @@ import { OfenPanel } from './OfenPanel';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf, type KisteSlots } from '../kisten';
 import { applyEigeneKiste, containerOfEigene, loadEigeneKiste, saveEigeneKiste } from '../eigeneKiste';
+import { bauplanName, bauplanReason, neueBauplaene } from '../bauplaene';
 import { chestsAround, chestStock, craftWithChests, EIGENE_SOURCE, withStock, type ChestSource } from '../kistenBasteln';
 import { KreisKisteClient, containerOfKreis, debitBeutel, kreisStepOf, localStorageGrantLog, type ChestMessage } from '../kreisKiste';
 import { KreisKistePanel } from './KreisKistePanel';
@@ -5283,6 +5284,13 @@ export function KloetzchenWorldView({
     () => (heldView ? { label: isToolKey(heldView.tool) ? toolName(heldView.tool) : isGearKey(heldView.tool) ? gearName(heldView.tool) : ITEM_NAMES[heldView.tool], icon: hudSpec.items.find((i) => i.id === heldView.tool)?.icon ?? null, meter: wearMeter(heldView.stage, WEAR_LABELS) } : null),
     [heldView, hudSpec.items],
   );
+  // Geschenkte Baupläne (#1802): ein ruhiger Hinweis, sobald ein Fund einen neu freischaltet (nicht beim Laden).
+  const seenFindsRef = useRef(kreislaufState.gesammelt);
+  useEffect(() => {
+    const before = seenFindsRef.current;
+    seenFindsRef.current = kreislaufState.gesammelt;
+    for (const plan of neueBauplaene(before, kreislaufState.gesammelt)) showNotice(`Neuer Bauplan: ${bauplanName(plan)}`, 'success');
+  }, [kreislaufState.gesammelt, showNotice]);
   const goal = kreislaufBridge ? goalOf(kreislaufState) : null;
   const sammelbuch = useMemo(
     () => (kreislaufBridge && bookOpen ? kloetzchenSammelbuch({ gesammelt: kreislaufState.gesammelt, gebastelt: kreislaufState.gebastelt, tiere: animalsOn ? seenAnimals : null, ueberleben: survivalActive }) : null),
@@ -5360,7 +5368,8 @@ export function KloetzchenWorldView({
       // Kisten frisch lesen (Halten bastelt mehrmals hintereinander). Beutel zuerst, nur der Rest kommt aus den Kisten.
       const result = craftWithChests(kreislaufBridge.stateRef.current, chestSources(), recipeId, kreislaufBridge.getStations(), times);
       if (!result || !recipe) {
-        showNotice('Dafür fehlen noch Zutaten.', 'warning');
+        const locked = bauplanReason(kreislaufBridge.stateRef.current.gesammelt, recipeId);
+        showNotice(locked ? `${locked}.` : 'Dafür fehlen noch Zutaten.', 'warning');
         return;
       }
       const next = result.state;
@@ -5962,7 +5971,8 @@ export function KloetzchenWorldView({
     return true;
   }, [kreislaufBridge]);
   const pinRecipeDef = pinned && kreislaufBridge ? (hudSpec.recipes ?? []).find((r) => r.id === pinned) : undefined;
-  const pinNote = pinRecipeDef ? pinText(pinRecipeDef, hudSpec.items, haveForCraft) : null;
+  const pinLocked = pinRecipeDef ? bauplanReason(kreislaufState.gesammelt, pinRecipeDef.id) : null;
+  const pinNote = pinRecipeDef ? (pinLocked ? `${pinRecipeDef.name}: ${pinLocked}` : pinText(pinRecipeDef, hudSpec.items, haveForCraft)) : null;
 
   const vrStoreRef = useRef<WorldVrStore | null>(null);
   const hasReactions = (reactionChoices.length > 0 && Boolean(onReactionPick)) || Boolean(connection);
@@ -6987,6 +6997,8 @@ export function KloetzchenWorldView({
                     stations={hudSpec.stations}
                     near={stations}
                     blockerOf={(r) => {
+                      const locked = bauplanReason(kreislaufState.gesammelt, r.id);
+                      if (locked) return locked;
                       const rec = RECIPES.find((x) => x.id === r.id);
                       const missing = rec ? missingOf(withBeutel(kreislaufState, craftStock), rec, stations) : [];
                       return missing.length > 0 ? `Du brauchst: ${missing.join(', ')}` : null;

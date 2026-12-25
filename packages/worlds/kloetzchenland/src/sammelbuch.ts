@@ -1,4 +1,5 @@
 import type { CollectionData, CollectionEntry, HudIcon } from '@brett-und-blatt/hud/light';
+import { BAUPLAENE, bauplanFindName, bauplanName, bauplanOf, recipeUnlocked } from './bauplaene';
 import { ANIMAL_KINDS } from './tiere';
 import { KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, isSurvivalItem, type ItemKey } from './hud';
 import { isToolKey } from './werkzeug';
@@ -62,7 +63,8 @@ const ICON_OF: Readonly<Partial<Record<ItemKey, string>>> = {
   gluehpilz: 'pilz',
 };
 
-const MADE = new Set<string>(KLOETZCHEN_RECIPES.filter((r) => !r.station?.startsWith('werkbank-')).flatMap((r) => r.makes.map((m) => m.item)));
+/** Geschenkte Baupläne zählen nicht mit: Schnee, Erde und Kaktus bleiben Funde. */
+const MADE = new Set<string>(KLOETZCHEN_RECIPES.filter((r) => !r.station?.startsWith('werkbank-') && !bauplanOf(r.id)).flatMap((r) => r.makes.map((m) => m.item)));
 
 function iconFor(id: ItemKey, fallback: HudIcon): HudIcon {
   const name = ICON_OF[id];
@@ -96,11 +98,22 @@ function bastelEntries(stand: SammelbuchStand): CollectionEntry[] {
   });
 }
 
-/** Das Sammelbuch aus dem Stand: Funde, Gebasteltes und – wenn es Tiere gibt – Tiere. */
+function bauplanEntries(stand: SammelbuchStand): CollectionEntry[] {
+  return BAUPLAENE.map((plan) => {
+    const found = recipeUnlocked(stand.gesammelt, plan.recipe);
+    const made = KLOETZCHEN_RECIPES.find((r) => r.id === plan.recipe)!.makes[0]!.item as ItemKey;
+    const def = KLOETZCHEN_ITEMS.find((i) => i.id === made)!;
+    const find = bauplanFindName(plan);
+    return { id: plan.recipe, name: bauplanName(plan), found, text: found ? `Geschenkt von deinem Fund: ${find}` : `Finde einmal ${find}`, icon: iconFor(made, def.icon) };
+  });
+}
+
+/** Das Sammelbuch aus dem Stand: Funde, Gebasteltes, Baupläne und – wenn es Tiere gibt – Tiere. */
 export function kloetzchenSammelbuch(stand: SammelbuchStand): CollectionData {
   const sections: CollectionData['sections'][number][] = [
     { id: 'funde', title: 'Funde', noun: 'Funde', entries: fundEntries(stand) },
     { id: 'gebastelt', title: 'Gebastelt', noun: 'Gebasteltes', entries: bastelEntries(stand) },
+    { id: 'bauplaene', title: 'Baupläne', noun: 'Baupläne', entries: bauplanEntries(stand) },
   ];
   if (stand.tiere) {
     sections.push({
