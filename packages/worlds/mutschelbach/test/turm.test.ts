@@ -3,7 +3,7 @@ import { buildWelt } from '../src/welt';
 import { bauSperren } from '../src/bausperren';
 import { BLOCK_B, SOCKEL, TAFEL, TURMPLATZ, TURM_PLAETZE, TURM_START, amTurmplatz, anTafel } from '../src/turm/platz';
 import { TURM_STANDARD, turmSitzung } from '../src/turm/lauf';
-import { TURM_TISCH, turmOptionen, turmPlaetze } from '../src/turm/gemeinsam';
+import { SEE_TISCH, TURM_TISCH, turmOptionen, turmPlaetze } from '../src/turm/gemeinsam';
 import { gameModule } from '@brett-und-blatt/game-tower-climb';
 import { isTableOrt } from '../../../online/src/protocol';
 
@@ -46,10 +46,11 @@ describe('Turmbau zu mehreren', () => {
     expect(wette).toMatchObject({ mode: 'climb', time: '3', summit: '30', host: 'plays' });
     expect(turmPlaetze('climb')).toBe(TURM_PLAETZE);
     expect(turmPlaetze('flood')).toBe(gameModule.info.players.max);
+    expect(turmPlaetze('lake')).toBe(gameModule.info.players.max);
   });
 
   it('nennt nur Optionen und Werte, die Turmbau kennt', () => {
-    for (const art of ['flood', 'climb'] as const) {
+    for (const art of ['flood', 'climb', 'lake'] as const) {
       for (const [id, value] of turmOptionen(TURM_STANDARD, { art, tempo: 'fast', goal: '0', nurLeiten: false })) {
         const option = gameModule.options!.find((o) => o.id === id);
         expect(option?.choices?.map((c) => c.value), id).toContain(value);
@@ -59,5 +60,6 @@ describe('Turmbau zu mehreren', () => {
 
   it('trägt die Klassenrunde unter einer gültigen Tisch-Kennung ein', () => {
     expect(isTableOrt(TURM_TISCH)).toBe(true);
+    expect(isTableOrt(SEE_TISCH)).toBe(true);
   });
 });

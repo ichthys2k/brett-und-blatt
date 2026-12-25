@@ -88,7 +88,7 @@ import { GRUND_Y, imStausee } from '../stausee/form';
 import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, STOCK_H, anSeeTafel, seeColliders } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
 import { Stausee, neueSeeLage, type SeeLage } from './Stausee';
-import { SeeSpiel, SeeWahlFenster, type SeeStand } from './StauseeFenster';
+import { SeeGemeinsamSpiel, SeeSpiel, SeeWahlFenster, type SeeStand } from './StauseeFenster';
 import { OBEN, Turm, mitteOben, neueTurmLage, type TurmLage } from './Turm';
 import { TurmGemeinsamSpiel, TurmSpiel, TurmWahlFenster, TurmWarteraum, type TurmStand } from './TurmFenster';
 import type { TurmOnline } from '../turm/gemeinsam';
@@ -989,8 +989,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       }
     } else if (see.lageRef.current.reitet) {
       // Stausee: Die Figur steht oben auf ihrem Turm, die Physik ruht.
-      const [x, z] = SEE_SOCKEL[0]!;
-      s.pos = [x, GRUND_Y + (see.lageRef.current.ist[0] ?? 0) * STOCK_H, z];
+      const platz = see.lageRef.current.ich ?? 0;
+      const [x, z] = SEE_SOCKEL[platz]!;
+      s.pos = [x, GRUND_Y + (see.lageRef.current.ist[platz] ?? 0) * STOCK_H, z];
       pose.current.motion = undefined;
       pose.current.yaw = Math.PI;
       clip = 'stehen';
@@ -1938,7 +1939,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   };
   // Zu mehreren: Läuft die Partie, stehen wir am Turm; vorher und danach wartet der Warteraum.
   const gemeinsam = turmOnline?.runde ?? null;
-  const gemeinsamSpiel = gemeinsam?.status === 'spiel' && gemeinsam.sitzung !== null;
+  const gemeinsamSpiel = gemeinsam?.status === 'spiel' && gemeinsam.sitzung !== null && !gemeinsam.see;
+  const seeSpielt = gemeinsam?.status === 'spiel' && gemeinsam.sitzung !== null && gemeinsam.see;
   const gemeinsamIch = gemeinsamSpiel ? gemeinsam.ich : null;
   useEffect(() => {
     if (!gemeinsamSpiel) return;
@@ -1977,6 +1979,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     lage.ziel = stand.hoehen;
     lage.nass = stand.nass;
     lage.wasser = stand.wasser;
+    lage.ich = stand.ich;
     // Nass oder gerettet: hinauf auf den Damm und von dort zuschauen.
     if (lage.reitet && !stand.reitet) {
       lage.reitet = false;
@@ -2008,6 +2011,34 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (ritt) warpRef.current?.(SEE_RAUS.x, SEE_RAUS.z, SEE_RAUS.yaw);
   };
   const seeLaeuft = seeRunde !== null;
+  // Zusammen im Stausee: Läuft die Partie, steht die eigene Figur auf ihrem Turm; wer leitet oder zuschaut, auf der Krone.
+  const seeIch = seeSpielt ? gemeinsam.ich : null;
+  const seeLeitet = seeSpielt && seeIch !== null && gemeinsam.sitzung!.view(seeIch).climbers[seeIch]?.plays === false;
+  useEffect(() => {
+    if (!seeSpielt) return;
+    parcoursApi.current?.abbrechen();
+    golfEnde();
+    aufstehen();
+    setBlick(null);
+    Object.assign(seeLage.current, neueSeeLage());
+    const platz = seeLeitet ? null : seeIch;
+    if (platz !== null) {
+      const [x, z] = SEE_SOCKEL[platz]!;
+      warpRef.current?.(x, z, 0);
+      zoomRef.current = 9;
+    } else {
+      warpRef.current?.(SEE_START.x, SEE_START.z, SEE_START.yaw);
+    }
+    Object.assign(seeLage.current, { aktiv: true, ich: platz, reitet: platz !== null });
+    return () => {
+      const ritt = seeLage.current.reitet;
+      Object.assign(seeLage.current, neueSeeLage());
+      zoomRef.current = ORBIT_DEFAULT;
+      if (ritt) warpRef.current?.(SEE_RAUS.x, SEE_RAUS.z, SEE_RAUS.yaw);
+    };
+    // Nur beim Beginn und Ende einer Partie; alles andere sind stabile Verweise.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seeSpielt, seeIch]);
   // --- Minigolf-Park (#2112): Runde, Ball und Karte; gespeichert wird nur die eigene beste Runde auf diesem Gerät. ---
   const golfApi = useRef<GolfApi>(null as unknown as GolfApi);
   golfApi.current ??= neueGolfApi(neueRunde());
@@ -2106,10 +2137,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         }
       : null;
   const seePanel: PanelModell | null =
-    seeNahDran && !seeLaeuft
+    seeNahDran && !seeLaeuft && !gemeinsam
       ? {
           titel: 'Stausee Glems',
-          text: 'Das Becken läuft voll: Rechne dich auf deinem Turm nach oben.',
+          text: turmOnline ? 'Das Becken läuft voll: Rechne dich nach oben, allein oder zusammen.' : 'Das Becken läuft voll: Rechne dich auf deinem Turm nach oben.',
           buttons: [{ label: 'Ins Becken', run: () => setSeeWahlOffen(true), bleibt: true }],
         }
       : null;
@@ -3013,10 +3044,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           />
         )}
         {turmWahlOffen && <TurmWahlFenster wahl={turmWahl} onWahl={setTurmWahl} onStart={turmStart} onClose={() => setTurmWahlOffen(false)} online={turmOnline} />}
-        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} />}
+        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} />}
         {seeRunde !== null && <SeeSpiel key={seeRunde} wahl={seeWahl} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={seeBeginn} onEnde={seeEnde} />}
         {turmRunde !== null && <TurmSpiel key={turmRunde} wahl={turmWahl} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={turmNochmal} onEnde={turmEnde} />}
-        {gemeinsam && !gemeinsamSpiel && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} />}
+        {gemeinsam && !gemeinsamSpiel && !seeSpielt && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} />}
+        {gemeinsam && seeSpielt && <SeeGemeinsamSpiel runde={gemeinsam} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onEnde={() => turmOnline?.verlassen()} />}
         {gemeinsam && gemeinsamSpiel && <TurmGemeinsamSpiel runde={gemeinsam} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onEnde={() => turmOnline?.verlassen()} />}
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
         {chatSlot}

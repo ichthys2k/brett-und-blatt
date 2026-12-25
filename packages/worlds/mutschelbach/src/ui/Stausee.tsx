@@ -18,6 +18,8 @@ const BAEUME = 700;
 
 export interface SeeLage {
   aktiv: boolean;
+  /** Eigener Platz; `null`: nur zuschauen. */
+  ich: number | null;
   /** Steht die eigene Figur noch auf ihrem Turm (nicht nass, nicht gerettet)? */
   reitet: boolean;
   ziel: number[];
@@ -29,7 +31,7 @@ export interface SeeLage {
   wasserIst: number;
 }
 
-export const neueSeeLage = (): SeeLage => ({ aktiv: false, reitet: false, ziel: [], ist: [], nass: [], wasser: -3, wasserIst: -3 });
+export const neueSeeLage = (): SeeLage => ({ aktiv: false, ich: 0, reitet: false, ziel: [], ist: [], nass: [], wasser: -3, wasserIst: -3 });
 
 export const seeFarbe = (platz: number): string => `hsl(${Math.round((platz * 137.508 + 20) % 360)}, 70%, 48%)`;
 
@@ -246,8 +248,8 @@ export function Stausee({ y, lageRef }: { y: (x: number, z: number) => number; l
         bloecke.setColorAt(n, farben[p]![i % 2]!);
         n += 1;
       }
-      // Die eigene Figur (Platz 0) zeichnet die Welt selbst; wer nass ist, verschwindet vom Turm.
-      if (da && p > 0 && !lage.nass[p]) {
+      // Die eigene Figur zeichnet die Welt selbst; wer nass ist, verschwindet vom Turm.
+      if (da && p !== lage.ich && !lage.nass[p]) {
         hilfe.position.set(x, GRUND_Y + hoch * STOCK_H, z);
         hilfe.updateMatrix();
         figuren.setMatrixAt(koepfe, hilfe.matrix);
