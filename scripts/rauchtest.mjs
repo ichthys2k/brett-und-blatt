@@ -458,8 +458,11 @@ try {
       }
       // Obstglocke: Ein Zugfenster kommt nur alle 10 bis 20 s und bleibt kurz offen – bis zu 60 s darauf warten.
       if (id === 'fruit-bell' && before.length === 0) {
-        await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 60_000, polling: 'raf' }).catch(() => {});
-        before = await moves.allTextContents();
+        // Warten und Lesen in einem Schritt: Das Fenster kann zwischen zwei Abfragen schon wieder zu sein.
+        const offen = await page3d
+          .waitForFunction(() => { const texte = [...document.querySelectorAll('.bub-3d-moves button')].map((b) => b.textContent ?? ''); return texte.length > 0 ? texte : null; }, null, { timeout: 60_000, polling: 'raf' })
+          .catch(() => null);
+        before = offen ? await offen.jsonValue() : await moves.allTextContents();
       }
       const pageBefore = await page3d.locator('body').innerText();
       // Zähler der angenommenen eigenen Züge am Spielfeld (#608).
