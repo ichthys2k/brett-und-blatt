@@ -15,6 +15,7 @@ import { GelaendeDekor, KLOTZ_STIL_SWITCH_KEY, klotzStilEnabled } from '../kenne
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Himmel } from '@brett-und-blatt/welt3d/himmel';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { GrafikRegler, useGrafikDpr, useGrafik, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
 import { VorlagenKatalog } from './VorlagenKatalog';
 import {
@@ -1704,10 +1705,14 @@ function VoxelSceneContent({
   const sunRef = useRef<DirectionalLight>(null);
   const skyColor = useMemo(() => new Color('#cde9fb'), []);
   // Dynamische Sichtweite: wächst bei Bildrate-Reserve, schrumpft bei Einbruch (Handy: höchstens 4 Chunks).
-  const viewDistance = useMemo(
-    () => createViewDistance(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 4 : 6),
-    [],
-  );
+  // Ziel 60 Bilder am Rechner (dort weiter und früher), 30 am Handy.
+  const viewDistance = useMemo(() => {
+    const handy = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    return handy
+      ? createViewDistance(4, STREAM_RADIUS, { growFps: 45, shrinkFps: 27 })
+      : createViewDistance(STREAM_RADIUS_MAX, STREAM_RADIUS, { growFps: 57, shrinkFps: 50, growAfterS: 3 });
+  }, []);
+  const sparsam = useGrafik().sparsam;
   // Der Nebel gleitet zum Ziel: bei mehr Sicht zieht er sich langsam zurück (Chunks laden sofort dahinter),
   // bei weniger Sicht rückt er erst heran, dann werden die äußeren Chunks entladen.
   const fogNow = useRef<readonly [number, number]>(fogForRadius(STREAM_RADIUS));
@@ -1716,7 +1721,7 @@ function VoxelSceneContent({
   useFrame((state, delta) => {
     if (!streaming) return;
     // In der Brille höchstens `STREAM_RADIUS_VR` Chunks weit (Zeichenaufrufe je Auge, #2111).
-    const capped = viewDistance.cap(state.gl.xr.isPresenting ? STREAM_RADIUS_VR : null);
+    const capped = viewDistance.cap(state.gl.xr.isPresenting ? STREAM_RADIUS_VR : sparsam ? STREAM_RADIUS : null);
     const next = capped ?? viewDistance.frame(delta);
     if (next !== null) {
       const t = fogForRadius(next);
@@ -4151,12 +4156,14 @@ export function KloetzchenStage({
   }, [kreislauf]);
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
 
+  const dpr = useGrafikDpr();
   return (
     <div className="kzl-viewport">
       <Canvas
         camera={{ fov: 70, near: 0.1, far: 180, position: [8.5, 13, 14] }}
-        dpr={[1, 2]}
+        dpr={dpr}
       >
+        <GrafikRegler />
         <VoxelSceneContent
           chunkMeshes={chunkList}
           decor={decor}
@@ -6348,8 +6355,9 @@ export function KloetzchenWorldView({
     ...(kreislaufBridge ? [{ id: 'sammelbuch', label: 'Sammelbuch', hint: 'Funde, Gebasteltes und Tiere, die du schon kennst', onSelect: () => setBookOpen(true), attrs: { 'data-action': 'sammelbuch' } }] : []),
     ...(menuExtra ?? []),
   ];
+  const grafikMenue = useGrafikMenue();
   const menuSections: WorldMenuSection[] = [
-    { id: 'view', items: [...viewItems, namenItem, ...karte.menuItems] },
+    { id: 'view', items: [...viewItems, namenItem, ...karte.menuItems, ...grafikMenue] },
     { id: 'room', items: roomItems },
     ...(leaderless ? [] : [{ id: 'restart', items: [{ id: 'reset-world', label: 'Zurücksetzen', hint: 'Die Welt auf den Anfang stellen', danger: true, onSelect: () => void handleResetWorld(), attrs: { 'data-action': 'reset-world' } }] }]),
     { id: 'world', items: worldItems },

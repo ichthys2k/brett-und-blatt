@@ -14,3 +14,4 @@ export {
 export { KenneyMerged, type KenneyMergedProps, type KenneyOutline } from './KenneyMerged';
 export { mitBodenDetail } from './bodenDetail';
 export { kenneyBase, kenneyKitUrls, type KenneyKitUrls } from './urls';
+export { BODEN_WEITE, setzeBodenWeite } from './bodenDetail';
