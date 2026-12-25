@@ -241,6 +241,38 @@ async function messeStadt(page, errors) {
   const nachher = await lage();
   result.gegangenMeter = Math.round(Math.hypot(nachher[0] - vorher[0], nachher[2] - vorher[2]) * 10) / 10;
   assert(result.gegangenMeter > 1, `Mutschelbach: die Figur ist mit dem Stick nicht gegangen (${result.gegangenMeter} m)`);
+  // Greifenflug: am Horst öffnet der Abzug die Flugziele, der Greif trägt durch die Luft; die Schnellreise bricht ab.
+  await page.evaluate(() => window.__mutschelWarp(-26, 33, 0));
+  await page.waitForSelector('.mutschelbach-panel[aria-label^="Greifenhorst"]', { state: 'attached', timeout: 20_000 });
+  await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);
+  await page.waitForTimeout(800);
+  await tap(page, 'right', 'trigger');
+  await page.waitForFunction(() => window.__ortTafel?.id === 'greif-stadt', null, { timeout: 10_000 });
+  await page.waitForTimeout(800);
+  await shot(page, 'mutschelbach-greif-ziele');
+  await pressTafel(page, 'flug:wueste');
+  const start = await lage();
+  result.flug = [];
+  for (let i = 0; i < 3; i += 1) {
+    await page.waitForTimeout(5000);
+    result.flug.push(summarize(await sample(page, 2, 400)));
+    await shot(page, `mutschelbach-greif-flug-${i + 1}`);
+  }
+  const oben = await lage();
+  assert(Math.hypot(oben[0] - start[0], oben[2] - start[2]) > 30 && oben[1] > start[1] + 5, `Mutschelbach: der Greif fliegt nicht (${start} → ${oben})`);
+  await tap(page, 'left', 'thumbstick');
+  await page.waitForFunction(() => window.__ortTafel?.id === 'sagen', null, { timeout: 10_000 });
+  // Die Tafel reist mit: Sie ist auch nach zwei Sekunden Flug noch mit dem Strahl zu treffen.
+  await page.waitForTimeout(2000);
+  await shot(page, 'mutschelbach-greif-tafel');
+  await pressTafel(page, 'reise');
+  await page.waitForFunction(() => window.__ortTafel?.id === 'reise-stadt', null, { timeout: 10_000 });
+  await page.waitForTimeout(800);
+  await shot(page, 'mutschelbach-reise');
+  await pressTafel(page, 'reise:markt');
+  await page.waitForTimeout(2000);
+  const gereist = await lage();
+  assert(gereist[1] < 5 && Math.hypot(gereist[0], gereist[2]) < 40, `Mutschelbach: Schnellreise zum Markt aus dem Flug ging nicht (${gereist})`);
   // Benutzen am Spiegel (Kirchviertel): die Sitzung endet, dann öffnet sich dasselbe Fenster wie am Bildschirm.
   await page.evaluate(() => window.__mutschelWarp(33, -7, 0));
   await page.waitForSelector('.mutschelbach-panel', { state: 'attached', timeout: 20_000 });
@@ -550,10 +582,12 @@ async function cellPoint(page, id) {
   const cp = Math.cos(t.pose.pitch), sp = Math.sin(t.pose.pitch), cy = Math.cos(t.pose.yaw), sy = Math.sin(t.pose.yaw);
   // Rx(pitch) auf (lx, ly, 0), dann Ry(yaw)
   const x1 = lx, y1 = ly * cp, z1 = ly * sp;
-  // Die Tafel liegt im Szenenraum, der Strahl im Tracking-Raum: Versatz = Kopf im Szenenraum minus Kopf im Tracking-Raum (Tischansicht ohne Drehung).
+  // Die Tafel liegt im Szenenraum, der Strahl im Tracking-Raum: Kopf abziehen und um die Körperdrehung beim Legen zurückdrehen
+  // (der Nachbau schaut geradeaus; im Greifenflug ist der Körper in Flugrichtung gedreht).
   const hv = await page.evaluate(() => [0, 1, 2].map((i) => window.__iwer.position.vec3[i]));
-  const off = [t.head.x - hv[0], t.head.y - hv[1], t.head.z - hv[2]];
-  return [t.pose.position[0] + x1 * cy + z1 * sy - off[0], t.pose.position[1] + y1 - off[1], t.pose.position[2] - x1 * sy + z1 * cy - off[2]];
+  const d = [t.pose.position[0] + x1 * cy + z1 * sy - t.head.x, t.pose.position[1] + y1 - t.head.y, t.pose.position[2] - x1 * sy + z1 * cy - t.head.z];
+  const [ch, sh] = [Math.cos(t.head.yaw), Math.sin(t.head.yaw)];
+  return [hv[0] + d[0] * ch - d[2] * sh, hv[1] + d[1], hv[2] + d[0] * sh + d[2] * ch];
 }
 
 /** Ein Feld der Ort-Tafel mit dem Strahl anwählen und den Abzug drücken; wirft, wenn der Strahl es nicht trifft. */
