@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AmbientSchedule } from '../src/audio/ambience';
+import { AmbientSchedule, playLoop } from '../src/audio/ambience';
 import { musicTracks, placeTracks, playlists } from '../src/audio/music';
 
 const s = (seconds: number) => vi.advanceTimersByTime(seconds * 1000);
@@ -66,8 +66,23 @@ describe('Ambiente-Musik der Welt', () => {
     expect(log).toEqual(['stadt', 'stop']);
   });
 
+  it('spielt im Flug Stück an Stück, bis zur Landung', () => {
+    const ends: (() => void)[] = [];
+    let stops = 0;
+    const land = playLoop((onEnd) => ends.push(onEnd), () => stops++);
+    expect(ends).toHaveLength(1);
+    ends[0]!();
+    s(2);
+    expect(ends).toHaveLength(2);
+    land();
+    ends[1]!();
+    s(10);
+    expect(ends).toHaveLength(2);
+    expect(stops).toBe(1);
+  });
+
   it('die Ortsstücke laufen nie in Partien', () => {
-    for (const place of ['stadt', 'echaz-auen', 'wueste']) {
+    for (const place of ['stadt', 'echaz-auen', 'wueste', 'greif']) {
       const tracks = placeTracks(place);
       expect(tracks.length, place).toBeGreaterThan(0);
       for (const track of tracks) expect(musicTracks).not.toContain(track);
