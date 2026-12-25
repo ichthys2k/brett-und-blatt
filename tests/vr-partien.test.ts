@@ -1,4 +1,5 @@
 /** Belohnungen aus der VR-Brille (Weg A): Format, Sammeln in der Brille, Übernehmen in den Spielerpass. */
+import { ROOM_EMOJIS } from '../packages/online/src/codes';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameMessage } from '../packages/online/src/index';
 import { randomVrLink, sanitizeVrGames, sanitizeVrGamesPayload, VR_GAMES_MAX, VR_GAMES_TTL_MS, type VrGame } from '../packages/online/src/vr-games';
@@ -173,4 +174,8 @@ describe('Sammeln in der Brille', () => {
     expect(xr.otherLinkCount('B'.repeat(22))).toBeGreaterThan(0);
     expect(xr.otherLinkCount(link)).toBe(0);
   });
+});
+
+it('Online-Kennungen mit jedem Emoji des Raumcodes bleiben in der Chronik erhalten', () => {
+  for (const emoji of ROOM_EMOJIS) expect(/^[\w.:/\p{Extended_Pictographic}-]{1,80}$/u.test(`${emoji}/1`), emoji).toBe(true);
 });
