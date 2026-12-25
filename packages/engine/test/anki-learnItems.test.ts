@@ -308,6 +308,13 @@ describe('Option lern', () => {
     }
   });
 
+  it('behält Schätzfragen ohne Einheit und Bildfragen ohne Text', () => {
+    const estimate = { kind: 'estimate' as const, id: 's1', question: 'In welchem Jahr?', value: 1492, unit: '' };
+    expect(decodeLearnOption(encodeLearnOption({ name: 'S', kind: 'estimate', items: [estimate] }))!.items).toEqual([estimate]);
+    const picture = { kind: 'choice' as const, id: 'b1', question: '', correct: 'Rhein', wrong: ['Elbe'], image: 'fluss.webp' };
+    expect(decodeLearnOption(encodeLearnOption({ name: 'B', kind: 'choice', items: [picture] }))!.items).toEqual([picture]);
+  });
+
   it('liefert bei wiederholtem Dekodieren gleiche, aber unabhängige Werte (Zwischenspeicher, PKG-4)', () => {
     const text = encodeLearnOption({ name: 'Paare', kind: 'pair', items: [{ kind: 'pair', id: 'p1', a: 'A', b: 'B' }] });
     const first = decodeLearnOption(text)!;

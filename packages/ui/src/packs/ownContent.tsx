@@ -8,6 +8,11 @@ export const OwnContentLockContext = createContext(false);
 
 export const useOwnContentLocked = (): boolean => useContext(OwnContentLockContext);
 
+/** Steht über der Stoffauswahl an öffentlichen Tischen: Dort gibt es nur die mitgelieferten Themen. */
+export function OfficialOnlyNote() {
+  return <p className="text-sm text-muted">An diesem Tisch gibt es nur die mitgelieferten Themen. Eigene Stapel und Anki-Pakete gehen nur an privaten Tischen, weil hier auch Fremde mitspielen.</p>;
+}
+
 /** Steht statt der Auswahl, wenn sie an diesem Tisch entfällt. */
 export function OwnContentNote({ title }: { title: string }) {
   return (
