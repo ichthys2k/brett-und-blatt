@@ -683,8 +683,8 @@ export interface RoomSnapshot {
   expected?: string[];
   /** Wer gerade anklopft: übersteht so das Schlafen des Raums. */
   knocks?: { id: string; connectionId: string; message: KnockMessage; name: string; avatar: string; at: number }[];
-  /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse; Leitung behält die Raumleitung, Ruhe und Schließen. */
-  klassendorf?: { quiet?: true; closed?: true };
+  /** Früheres Klassendorf (bis 26.12.2026): Der Raum nimmt niemanden mehr auf und läuft ab. */
+  klassendorf?: object;
   /** Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung. */
   klassenstadt?: { quiet?: true };
   /** Name der Party, aus der der Raum gestartet wurde (#1971). */
@@ -853,8 +853,8 @@ export class Room {
   private tavern = false;
   /** Öffentliches Dorf (#1837): wie die Taverne Fantasienamen und Melden statt Leitungsrechte, dazu Welt-Raum mit 32 Plätzen. */
   private dorf = false;
-  /** Klassendorf (D5 #1906): privater Welt-Raum einer Klasse. Die Raumleitung wird nie automatisch weitergegeben; kein Sprachchat. */
-  private klassendorf = false;
+  /** Früheres Klassendorf: abgeschaltet, niemand kommt mehr herein. */
+  private retired = false;
   /** Code der Party, aus der der Raum angelegt wurde (#1971); nur private Räume. */
   private partyCode: string | null = null;
   /**
@@ -864,12 +864,10 @@ export class Room {
   private klassenstadt = false;
   /** Klassenstadt: Gerätekennungen der Klassenleitungen (vom Adapter geprüft, nicht im Schnappschuss). */
   private classLeads = new Set<string>();
-  /** Klassendorf und Klassenstadt: „Ruhe bitte“ – Schnellsätze, Emotes und Gesten der anderen entfallen (die Raumleitung bleibt hörbar). */
+  /** Klassenstadt: „Ruhe bitte“ – Schnellsätze, Emotes und Gesten der anderen entfallen (die Klassenleitung bleibt hörbar). */
   private quiet = false;
   /** Verlauf des Klassenchats (#1865): nur im Speicher, nie im Schnappschuss, nie an `deps.changed`. */
   private classChatLog: ClassChatEntry[] = [];
-  /** Klassendorf: die Leitung hat das Dorf geschlossen; niemand Neues kommt herein. */
-  private villageClosed = false;
   /** Tisch-Raum am Dorf (D2 #1896): ein gewöhnlicher öffentlicher Spielraum (Raumleitung, Spiel, Bots), aber mit Fantasienamen wie im Dorf. */
   private tableRoom = false;
   /** Raum einer Gruppe vom Schwarzen Brett (`preset`): nicht öffentlich, aber unter Fremden. */
@@ -1004,22 +1002,14 @@ export class Room {
     return this.klassenstadt;
   }
 
-  /** Bei „Ruhe bitte“ weiter hörbar: die Raumleitung im Klassendorf, die Klassenleitung in der Klassenstadt. */
+  /** Bei „Ruhe bitte“ weiter hörbar: die Klassenleitung. */
   private quietExempt(member: Member): boolean {
-    return this.klassenstadt ? this.classLeads.has(member.token) : member.id === this.hostId;
+    return this.classLeads.has(member.token);
   }
 
-  /** Macht den Raum zum Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat. Bleibt beim Speichern erhalten. */
-  makeKlassendorf(): void {
-    if (this.lobby.isPublic) return;
-    this.klassendorf = true;
-    this.worldRoom = true;
-    delete this.lobby.voice;
-  }
-
-  /** Leitung einer Klasse in ihrem Klassenraum: in der Klassenstadt vom Adapter geprüft, im Klassendorf die Raumleitung. */
+  /** Leitung einer Klasse in ihrer Klassenstadt (vom Adapter geprüft). */
   private isClassLead(member: Member): boolean {
-    return this.klassenstadt ? this.classLeads.has(member.token) : this.klassendorf && member.id === this.hostId;
+    return this.klassenstadt && this.classLeads.has(member.token);
   }
 
   /** Wer gerade in der Welt ist und mitstimmen darf (Spielmodus, #2230). */
@@ -1069,10 +1059,6 @@ export class Room {
   setParty(code: string): void {
     if (this.lobby.isPublic) return;
     this.partyCode = parseRoomCode(code);
-  }
-
-  isKlassendorf(): boolean {
-    return this.klassendorf;
   }
 
   /** Merkt den Namen der Party (#1971): nur private Räume, gesäubert wie ein Spitzname; ohne brauchbaren Namen bleibt es leer. */
@@ -1544,7 +1530,6 @@ export class Room {
       dorf: this.dorf,
       tavern: this.tavern,
       classTable: this.classTable,
-      ...(this.klassendorf ? { klassendorf: {} } : {}),
       ...(this.klassenstadt ? { klassenstadt: {} } : {}),
     });
   }
@@ -1646,8 +1631,7 @@ export class Room {
       }
     }
     const host = this.hostId ? this.members.get(this.hostId) : undefined;
-    // Klassendorf: die Leitung bleibt Leitung (kein Übergang an ein Mitglied), bis sie selbst wiederkommt.
-    if (!this.klassendorf && !this.hostSeatGame() && host?.disconnectedAt != null && now - host.disconnectedAt >= HOST_HANDOVER_MS) {
+    if (!this.hostSeatGame() && host?.disconnectedAt != null && now - host.disconnectedAt >= HOST_HANDOVER_MS) {
       const successor = [...this.members.values()].find((m) => m.disconnectedAt === null);
       if (successor) {
         this.hostId = successor.id;
@@ -1733,7 +1717,7 @@ export class Room {
    */
   private isLonelyTable(): boolean {
     if (this.phase !== 'lobby' || this.rounds > 0 || this.members.size > 1) return false;
-    return !(this.match || this.worldRoom || this.hub || this.tavern || this.dorf || this.klassendorf || this.klassenstadt);
+    return !(this.match || this.worldRoom || this.hub || this.tavern || this.dorf || this.klassenstadt);
   }
 
   get connectionCount(): number {
@@ -1869,7 +1853,7 @@ export class Room {
       ...(this.tableSeat ? { tableAt: { ...this.tableSeat } } : {}),
       ...(this.tables.size > 0 ? { tables: structuredClone(Object.fromEntries(this.tables)) } : {}),
       ...(this.partyName !== null ? { partyName: this.partyName } : {}),
-      ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}),
+      ...(this.retired ? { klassendorf: {} } : {}),
       invite: this.invite,
       ...(this.expected.size > 0 ? { expected: [...this.expected] } : {}),
       ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, ...k })) } : {}),
@@ -1934,9 +1918,7 @@ export class Room {
     room.tableSeat = room.tableRoom ? parseTableSeat(snapshot.tableAt) : null;
     room.partyName = !isPublic && typeof snapshot.partyName === 'string' ? cleanPersonName(snapshot.partyName) : null;
     room.partyCode = !isPublic && typeof snapshot.party === 'string' ? parseRoomCode(snapshot.party) : null;
-    room.klassendorf = snapshot.klassendorf !== undefined && !isPublic;
-    room.quiet = room.klassendorf && snapshot.klassendorf?.quiet === true;
-    room.villageClosed = room.klassendorf && snapshot.klassendorf?.closed === true;
+    room.retired = snapshot.klassendorf !== undefined;
     room.klassenstadt = snapshot.klassenstadt !== undefined && !isPublic;
     if (room.klassenstadt) {
       room.quiet = snapshot.klassenstadt?.quiet === true;
@@ -2062,9 +2044,9 @@ export class Room {
     if (previous && this.members.get(previous)?.token !== message.token) return this.error(connectionId, 'notAllowed', 'Diese Verbindung ist schon angemeldet.');
     const name = cleanPersonName(message.name);
     if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
-    // Klassendorf (D5 #1906): geschlossen, kommt niemand Neues herein.
-    if (this.villageClosed && !this.tokens.has(message.token)) {
-      this.error(connectionId, 'notAllowed', 'Das Klassendorf ist geschlossen.');
+    // Das Klassendorf ist abgeschafft: Gespeicherte Räume davon nehmen niemanden mehr auf, auch keine Bekannten.
+    if (this.retired) {
+      this.error(connectionId, 'notAllowed', 'Das Klassendorf gibt es nicht mehr.');
       return this.deps.close(connectionId);
     }
 
@@ -2216,28 +2198,11 @@ export class Room {
       this.applyWorldMode(next);
       return;
     }
-    if (message.type === 'setQuiet' || message.type === 'closeVillage') {
-      // Klassendorf (D5 #1906): nur die Raumleitung (die Lehrkraft, die das Dorf geöffnet hat). Klassenstadt: nur die Klassenleitung (`classLeads`).
-      const stadtLead = this.klassenstadt && message.type === 'setQuiet' && this.classLeads.has(member.token);
-      if (!stadtLead && (!this.klassendorf || !isHost)) return deny();
-      if (message.type === 'setQuiet') {
-        if (this.quiet === message.on) return;
-        this.quiet = message.on;
-        this.broadcastRoom();
-        this.deps.changed?.();
-        return;
-      }
-      this.villageClosed = true;
-      for (const other of [...this.members.values()]) {
-        if (other.id === member.id) continue;
-        this.rememberKicked(other.token);
-        for (const connection of other.connections) {
-          this.deps.send(connection, { type: 'kicked' });
-          this.deps.close(connection);
-          this.connections.delete(connection);
-        }
-        this.removeMember(other);
-      }
+    if (message.type === 'setQuiet') {
+      // „Ruhe bitte“: nur in der Klassenstadt und nur die Klassenleitung (`classLeads`).
+      if (!this.klassenstadt || !this.classLeads.has(member.token)) return deny();
+      if (this.quiet === message.on) return;
+      this.quiet = message.on;
       this.broadcastRoom();
       this.deps.changed?.();
       return;
@@ -3529,7 +3494,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.voiceOff() === 'reported' && this.voicePausedUntil !== null ? { voiceOffUntil: this.voicePausedUntil } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.figur ? { figurenzauber: true as const } : {}), ...(this.noOwnTexts && !this.match ? { noOwnTexts: this.noOwnTexts } : {}), ...(this.officialLearnIds().length > 0 ? { officialLearn: this.officialLearnIds() } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar, ...(k.message.type === 'display' ? { display: true as const } : {}) })) } : {}), ...(this.inviteKey !== null ? { invite: this.inviteKey } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.voiceOff() === 'reported' && this.voicePausedUntil !== null ? { voiceOffUntil: this.voicePausedUntil } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.figur ? { figurenzauber: true as const } : {}), ...(this.noOwnTexts && !this.match ? { noOwnTexts: this.noOwnTexts } : {}), ...(this.officialLearnIds().length > 0 ? { officialLearn: this.officialLearnIds() } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar, ...(k.message.type === 'display' ? { display: true as const } : {}) })) } : {}), ...(this.inviteKey !== null ? { invite: this.inviteKey } : {}) };
   }
 
   /**
@@ -3664,7 +3629,7 @@ export class Room {
 
   /**
    * „Wer einem Tisch beitritt, sitzt sofort“: nur in der Lobby gewöhnlicher Spielräume mit gewähltem Spiel. Nicht in
-   * Turnier- und Serienpartien (feste Plätze), Welten (auch Klassendorf und Klassenstadt), 3D-Runden, Taverne und Dorf.
+   * Turnier- und Serienpartien (feste Plätze), Welten (auch die Klassenstadt), 3D-Runden, Taverne und Dorf.
    * Räume, die eine Party startet, zählen als gewöhnliche Tische: Wer mitkommt, sitzt. Leitungsplatz-Spiele setzen ihre Leute selbst (`seatNewcomer`, `fillOpenSeats`).
    */
   private seatsAtOnce(): boolean {
@@ -3946,7 +3911,6 @@ export class Room {
   /** Warum der Sprachchat gerade nicht geht – oder null. */
   private voiceOff(): 'public' | 'closed' | 'reported' | 'feature' | null {
     if (this.lobby.isPublic || this.strangers || this.openGroup) return 'public';
-    if (this.klassendorf) return 'closed';
     if (this.worldRoom && this.deps.worldVoice !== true) return 'feature';
     if (!this.lobby.voice) return 'closed';
     if (this.worldRoom) return this.voicePausedUntil !== null && this.voicePausedUntil > this.deps.now() ? 'reported' : null;
@@ -4016,7 +3980,6 @@ export class Room {
       return;
     }
     if (message.type === 'setVoice') {
-      if (this.klassendorf) return this.error(connectionId, 'notAllowed', 'Im Klassendorf gibt es keinen Sprachchat.');
       // Nur die Raumleitung erlaubt Sprache für ihren privaten Raum (Entscheidung vom 16.11.2026, keine Altersabfrage).
       // In der Klassenstadt entscheidet die Klassenleitung.
       if (!this.leadsVoice(member)) return this.voiceLeadOnly(connectionId);
@@ -4222,7 +4185,7 @@ export class Room {
       if (this.worldGen === 3 && worldEventOutdated(message.payload)) return;
       // Felder der anderen sieht man nur in geschlossenen Runden.
       if (this.lobby.isPublic && /"type":"feld"/.test(message.payload)) return;
-      // „Ruhe bitte“ (Klassendorf D5 #1906): Schnellsätze, Emotes und Gesten der anderen entfallen, nur die Leitung bleibt hörbar.
+      // „Ruhe bitte“ (Klassenstadt): Schnellsätze, Emotes und Gesten der anderen entfallen, nur die Leitung bleibt hörbar.
       if (this.quiet && !this.quietExempt(member) && (/"type":"(phrase|emote)"/.test(message.payload) || socialKindOf(message.payload))) return;
       if (message.payload.includes('"push"') && /"t":"push"/.test(message.payload)) {
         if (limits.pushAt !== undefined && now - limits.pushAt < WORLD_PUSH_MIN_INTERVAL_MS) return;

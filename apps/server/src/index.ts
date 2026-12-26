@@ -1090,14 +1090,13 @@ export default {
       let voice = false;
       let table = false;
       let tableAt: TableSeat | undefined;
-      let klassendorf = false;
       let classTable = false;
       let figurenzauber = false;
       let partyName: string | undefined;
       let party: string | undefined;
       let circle: RoomCircle | undefined;
       try {
-        const body = (await request.json()) as { classCode?: unknown; orgCode?: unknown; isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: unknown; figurenzauber?: boolean };
+        const body = (await request.json()) as { classCode?: unknown; orgCode?: unknown; isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; partyName?: string; party?: string; tableAt?: unknown; figurenzauber?: boolean };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
@@ -1118,15 +1117,9 @@ export default {
           if (classCode || orgCode) circle = { ...(classCode ? { class: classCode } : {}), ...(orgCode ? { org: orgCode } : {}) };
         }
         // Figurenzauber (verdeckte Rollen): nur privat und ohne Welt oder 3D-Kennung.
-        if (body?.figurenzauber === true && !isPublic && !hub && !world && body?.klassendorf !== true) figurenzauber = true;
-        // Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat und ohne offene Liste; wer hineinkommt, bestimmt der geheime Raumcode in der Klasse.
+        if (body?.figurenzauber === true && !isPublic && !hub && !world) figurenzauber = true;
         // Party-Name (#1971): nur private Räume; gesäubert wird im Raum.
         if (typeof body?.partyName === 'string' && !isPublic) partyName = body.partyName.slice(0, 64);
-        if (body?.klassendorf === true && !isPublic && !hub) {
-          klassendorf = true;
-          world = true;
-          voice = false;
-        }
       } catch {
         // Leerer Body: Standard beibehalten
       }
@@ -1138,7 +1131,7 @@ export default {
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isReservedRoomCode(code)) continue;
         const stub = roomStub(env, code);
-        if (await stub.create(code, isPublic, world, hub, voice, table, klassendorf, partyName, party, tableAt, classTable, circle, openGroup, figurenzauber)) {
+        if (await stub.create(code, isPublic, world, hub, voice, table, partyName, party, tableAt, classTable, circle, openGroup, figurenzauber)) {
           const invite = isPublic ? null : await stub.inviteKey();
           return json({ code, ...(invite ? { invite } : {}) }, 201, invite ? { ...cors, 'Cache-Control': 'no-store' } : cors);
         }
@@ -2416,7 +2409,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false, partyName?: string, party?: string, tableAt?: TableSeat, classTable = false, circle?: RoomCircle, openGroup = false, figurenzauber = false): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, partyName?: string, party?: string, tableAt?: TableSeat, classTable = false, circle?: RoomCircle, openGroup = false, figurenzauber = false): Promise<boolean> {
     if (this.room) return false;
     if (circle) {
       this.circle = circle;
@@ -2428,7 +2421,6 @@ export class GameRoom extends DurableObject<Env> {
     if (voice) this.room.allowVoice();
     if (table) this.room.makeTable(tableAt);
     if (classTable) this.room.makeClassTable();
-    if (klassendorf) this.room.makeKlassendorf();
     if (partyName !== undefined) this.room.setPartyName(partyName);
     if (party) this.room.setParty(party);
     if (openGroup) this.room.makeOpenGroup();
@@ -3985,7 +3977,7 @@ export class ClassRoom extends DurableObject<Env> {
         if ('ok' in outcome && body.dueCards === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'due:' })).keys()]);
         break;
       case 'announceRoom':
-        outcome = announceClassRoom(state, token, body.room, now, body.dorf === true);
+        outcome = announceClassRoom(state, token, body.room, now);
         break;
       // Klassenziel von Brezelbach (#857): die Leitung wählt es, Mitglieder tragen Backzeit bei.
       case 'goal':

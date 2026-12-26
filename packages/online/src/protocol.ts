@@ -352,7 +352,7 @@ export type ClientMessage =
    */
   | { type: 'partyInvite'; member: string; party: string }
   /**
-   * Klassendorf (D5 #1906), nur die Raumleitung: „Ruhe bitte“ ein- oder ausschalten. Solange sie an ist, entfallen
+   * Klassenstadt, nur die Klassenleitung: „Ruhe bitte“ ein- oder ausschalten. Solange sie an ist, entfallen
    * Schnellsätze, Emotes und Gesten der anderen (der Server verwirft sie); Standard aus.
    */
   | { type: 'setQuiet'; on: boolean }
@@ -363,8 +363,6 @@ export type ClientMessage =
   | { type: 'worldMode'; want: WorldMode }
   /** Stimme zur offenen Abstimmung über den Spielmodus; lässt sich ändern, solange sie läuft. */
   | { type: 'worldModeVote'; yes: boolean }
-  /** Klassendorf (D5 #1906), nur die Raumleitung: Dorf schließen – alle anderen verlassen es, Neue kommen nicht mehr herein. */
-  | { type: 'closeVillage' }
   /**
    * Klassenstadt, jedes angemeldete Mitglied: An diesem Tisch läuft die private Runde mit diesem Raumcode (sie steht nie in
    * der offenen Liste). Höchstens `MAX_TABLE_ROUNDS` Tische; alle sehen `RoomMessage.tables`. Anderswo abgelehnt.
@@ -537,8 +535,6 @@ export interface RoomMessage {
   partyName?: string;
   /** Hier gibt es Einladungen in die Party (`partyInvite`): privater Raum der Stadt, keine Klasse. */
   partyInvites?: true;
-  /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen. */
-  klassendorf?: { quiet?: true; closed?: true };
   /** Raum für Figurenzauber: nur privat, höchstens 32 Mitglieder, ohne Sprache und Welt-Nachrichten; Positionen nur über den Server. */
   figurenzauber?: true;
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
@@ -911,8 +907,6 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return isWorldMode(m.want) ? { type: 'worldMode', want: m.want } : null;
     case 'worldModeVote':
       return typeof m.yes === 'boolean' ? { type: 'worldModeVote', yes: m.yes } : null;
-    case 'closeVillage':
-      return { type: 'closeVillage' };
     case 'tableRound': {
       if (!isTableOrt(m.ort)) return null;
       if (m.code === null) return { type: 'tableRound', ort: m.ort, code: null };
