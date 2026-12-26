@@ -81,6 +81,14 @@ async function sichern(): Promise<void> {
   }
 }
 
+/** Nach einem Umbau: neues Bild und sichern, oder der Grund, warum er nicht ging. */
+function umgebaut(grund: string | null | undefined): void {
+  if (grund === undefined) return;
+  if (grund !== null) return scope.postMessage({ art: 'abgelehnt', grund });
+  schickeBau();
+  void sichern();
+}
+
 function weiter(): void {
   const jetzt = performance.now();
   const vergangen = jetzt - zuletzt;
@@ -110,15 +118,12 @@ scope.onmessage = ({ data }) => {
     case 'sicht':
       sicht = new Set(data.stuecke);
       return schickeLauf();
-    case 'dazu':
-      if (!ort) return;
-      if (!ort.baueDazu()) return scope.postMessage({ art: 'hinweis', hinweis: 'voll' });
-      schickeBau();
-      return void sichern();
+    case 'baue':
+      return umgebaut(ort?.baue(data.zug));
     case 'zurueck':
-      if (!ort?.nimmZurueck()) return;
-      schickeBau();
-      return void sichern();
+      return umgebaut(ort?.nimmZurueck());
+    case 'vor':
+      return umgebaut(ort?.wiederhole());
     case 'sichern':
       return void sichern();
     case 'ruhe':

@@ -1,10 +1,12 @@
-import { WORK_SITES, siteFingerprint } from '@brett-und-blatt/fabrik';
+import { BUILDING, WORK_SITES, createFactory, createSite, siteFingerprint, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { ORTSCHAFTEN, TRASSEN, TRASSE_STREIFEN } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
+import { Bauer } from '../src/console/echazwerk/bauer';
 import { FLAECHE, ZU_FUSS } from '../src/console/echazwerk/flaeche';
 import { hausGeometrie } from '../src/console/echazwerk/haeuser';
 import { Ort, neueFabrik, stueckVon } from '../src/console/echazwerk/ort';
 import { kurve, punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../src/console/echazwerk/stufen';
+import { SPEC, bauplatz } from '../src/console/echazwerk/zug';
 import { parseRoute } from '../src/lib/router';
 
 const alleStuecke = new Set(Array.from({ length: 64 }, (_, i) => i));
@@ -68,24 +70,132 @@ describe('Echazwerk: Werkort im Arbeitsfaden', () => {
     expect(einStueck).toBeLessThan(ort.puls().waren);
     expect(ort.lauf(new Set()).zeilen).toHaveLength(0);
   });
+});
 
-  it('baut eine Kette dazu und nimmt sie zurück', () => {
-    const ort = new Ort(neueFabrik('echazwerk'));
-    const vorher = ort.bau();
-    expect(ort.nimmZurueck()).toBe(false);
-    expect(ort.baueDazu()).toBe(true);
-    expect(ort.bau().gebaeude).toHaveLength(vorher.gebaeude.length + 9);
-    expect(ort.nimmZurueck()).toBe(true);
-    const nachher = ort.bau();
-    expect(nachher.spuren).toEqual(vorher.spuren);
-    expect(nachher.gebaeude).toHaveLength(vorher.gebaeude.length);
-    expect(nachher.fassung).toBeGreaterThan(vorher.fassung);
+describe('Echazwerk: Bauen', () => {
+  const feld = (x: number, y: number): number => y * SPEC.width + x;
+  /** Bauansicht und Arbeitsfaden im Kleinen: Was die Hand schickt, baut der Ort sofort. */
+  const werkstatt = () => {
+    const ort = new Ort(createFactory([createSite(SPEC)]));
+    const gruende: string[] = [];
+    const bauer = new Bauer((zug) => {
+      const grund = ort.baue(zug);
+      if (grund) gruende.push(grund);
+      neu();
+    });
+    const neu = (): void => bauer.setzePlot(bauplatz(ort.bau(), SPEC));
+    neu();
+    const zieh = (...ecken: [number, number][]): void => {
+      bauer.druecke(feld(...ecken[0]!));
+      for (const [x, y] of ecken) bauer.ziehe(feld(x, y), x + 0.5, y + 0.5);
+      bauer.lasseLos(feld(...ecken.at(-1)!));
+    };
+    const haus = (key: BuildingKey, x: number, y: number, ware = -1): void => {
+      bauer.nimm({ art: 'haus', type: BUILDING[key], ware });
+      bauer.tippe(feld(x, y));
+    };
+    return { ort, bauer, gruende, zieh, haus, neu };
+  };
+
+  it('baut von Hand eine Kette, die liefert, und nimmt alles zurück und wieder vor', () => {
+    const { ort, bauer, zieh, haus, neu, gruende } = werkstatt();
+    haus('field', 2, 2);
+    haus('mill', 8, 2);
+    haus('target', 14, 2);
+    bauer.nimm({ art: 'bahn' });
+    zieh([3, 2], [8, 2]);
+    // Mit Antippen von Anfang und Ende, der Weg findet sich selbst.
+    bauer.tippe(feld(9, 2));
+    bauer.tippe(feld(14, 3));
+    expect(bauer.text).toMatch(/noch einmal/);
+    bauer.tippe(feld(14, 3));
+    expect(ort.bau().gebaeude).toHaveLength(3);
+    ort.rechne(ort.site.tick + 2400, Infinity);
+    expect(ort.puls().geliefert).toBeGreaterThan(3);
+    expect(ort.puls().zurueck).toBe(5);
+    const fertig = ort.bau();
+    for (let i = 0; i < 5; i++) expect(ort.nimmZurueck()).toBeNull();
+    expect(ort.nimmZurueck()).toMatch(/nichts/);
+    expect(ort.bau().gebaeude).toHaveLength(0);
+    for (let i = 0; i < 5; i++) expect(ort.wiederhole()).toBeNull();
+    expect(ort.bau().spuren).toEqual(fertig.spuren);
+    expect(ort.bau().gebaeude).toEqual(fertig.gebaeude);
+    neu();
+    expect(gruende).toEqual([]);
   });
 
-  it('meldet, wenn auf der vollen Fläche nichts mehr passt', () => {
-    const ort = new Ort(neueFabrik('gross'));
-    expect(ort.site.machines).toBe(600);
-    expect(ort.baueDazu()).toBe(false);
+  it('zeigt das Geisterbild und nennt den Grund, wenn etwas nicht geht', () => {
+    const { ort, bauer, haus, zieh } = werkstatt();
+    haus('mill', 4, 4);
+    bauer.nimm({ art: 'haus', type: BUILDING.oven, ware: -1 });
+    bauer.setzeZeiger(feld(20, 20));
+    expect(bauer.vorschau.haeuser).toEqual([{ type: BUILDING.oven, at: feld(20, 20), geht: true }]);
+    // Es rückt zur Seite, solange es das Feld noch bedeckt; mitten auf der Mühle geht es nicht.
+    bauer.setzeZeiger(feld(4, 4));
+    expect(bauer.vorschau.haeuser[0]).toMatchObject({ geht: false });
+    expect(bauer.tippe(feld(4, 4))).toBe(false);
+    expect(bauer.text).toMatch(/kein Platz/);
+    bauer.setzeZeiger(feld(127, 127));
+    expect(bauer.vorschau.haeuser[0]).toEqual({ type: BUILDING.oven, at: feld(126, 126), geht: true });
+
+    bauer.nimm({ art: 'bahn' });
+    zieh([1, 4], [3, 4], [3, 1]);
+    haus('field', 10, 4);
+    bauer.nimm({ art: 'bahn' });
+    zieh([8, 4], [11, 4]);
+    expect(bauer.text).toBe('Eine Quelle nimmt nichts an.');
+    expect(bauer.vorschau.bahn).toHaveLength(2);
+    expect(bauer.vorschau.falsch).toEqual([]);
+    const vorher = ort.bau().spuren.filter(Boolean).length;
+    bauer.baueEntwurf();
+    expect(ort.bau().spuren.filter(Boolean).length).toBe(vorher + 2);
+  });
+
+  it('dreht Bahnfelder, kehrt Brücken um und reißt Gewischtes in einem Zug ab', () => {
+    const { ort, bauer, haus, zieh } = werkstatt();
+    bauer.nimm({ art: 'bahn' });
+    zieh([2, 5], [6, 5]);
+    zieh([4, 3], [4, 7]);
+    const spur = (x: number, y: number, oben = 0): number => ort.site.lanes[feld(x, y) * 2 + oben]!;
+    expect(spur(4, 5, 1)).toBe(2);
+    bauer.nimm({ art: 'drehen' });
+    bauer.tippe(feld(2, 5));
+    expect(spur(2, 5)).toBe(2);
+    bauer.tippe(feld(4, 5));
+    expect([spur(4, 5), spur(4, 5, 1)]).toEqual([1, 4]);
+    haus('mill', 10, 5);
+    bauer.nimm({ art: 'drehen' });
+    expect(bauer.tippe(feld(10, 5))).toBe(false);
+    expect(bauer.text).toMatch(/jeder Seite/);
+    const vorher = ort.puls().zurueck;
+    bauer.nimm({ art: 'abreissen' });
+    zieh([2, 5], [3, 5], [4, 5], [5, 5], [6, 5], [10, 5]);
+    expect(ort.bau().gebaeude).toHaveLength(0);
+    expect(ort.puls().zurueck).toBe(vorher + 1);
+    expect(bauer.tippe(feld(50, 50))).toBe(false);
+  });
+
+  it('verwirft mit dem zweiten Finger, ohne zu bauen', () => {
+    const { ort, bauer } = werkstatt();
+    bauer.nimm({ art: 'bahn' });
+    bauer.druecke(feld(2, 2));
+    bauer.ziehe(feld(5, 2), 5.5, 2.5);
+    expect(bauer.vorschau.bahn).toHaveLength(4);
+    expect(bauer.verwirf()).toBe(true);
+    bauer.lasseLos(feld(5, 2));
+    expect(ort.site.belts).toBe(0);
+    expect(bauer.verwirf()).toBe(false);
+  });
+
+  it('plant auf der vollen Fläche schnell genug für den Finger', () => {
+    const plot = bauplatz(new Ort(neueFabrik('gross')).bau(), SPEC);
+    const bauer = new Bauer(() => {});
+    bauer.setzePlot(plot);
+    bauer.nimm({ art: 'bahn' });
+    bauer.druecke(feld(0, 126));
+    const start = performance.now();
+    for (let x = 1; x < 60; x++) bauer.ziehe(feld(x, 126), x + 0.5, 126.5);
+    expect((performance.now() - start) / 60).toBeLessThan(16);
   });
 });
 

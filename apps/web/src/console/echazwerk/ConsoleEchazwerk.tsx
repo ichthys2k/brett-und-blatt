@@ -1,7 +1,7 @@
 /*
- * Echazwerk, Etappe A1 (#2577): Bauansicht der Baufläche in Pfullingen, unverlinkt unter `#/echazwerk`. Eine Probe: Zu sehen
- * ist eine laufende Beispielfabrik; die richtige Bauoberfläche kommt mit A3. Prüf-Parameter: `fabrik=gross` (voller Werkort,
- * nie gesichert), `technik=1` (Messwerte).
+ * Echazwerk (#2577): Bauansicht der Baufläche in Pfullingen, unverlinkt unter `#/echazwerk`. Eine Probe mit laufender
+ * Beispielfabrik, in der man baut (Bedienung als Daten in `bedienung.ts`). Prüf-Parameter: `fabrik=gross` (voller Werkort, nie
+ * gesichert), `technik=1` (Messwerte).
  */
 import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -10,12 +10,18 @@ import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { BauZeiger, type LupenOrt } from './BauZeiger';
+import { Bauleiste } from './Bauleiste';
+import { Bauer } from './bauer';
+import { ZEIGER } from './bedienung';
 import { FabrikInWelt } from './FabrikInWelt';
 import { FLAECHE } from './flaeche';
+import { Lupe } from './Lupe';
 import type { Hinweis } from './protokoll';
 import type { FabrikSzene } from './szene';
 import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
 import { holeWerk, type Werk } from './werk';
+import { SPEC, bauplatz } from './zug';
 import './echazwerk.css';
 
 const FOV = 45;
@@ -28,15 +34,20 @@ const HINWEISE: Record<Hinweis, string> = {
   neuer: 'Dein Stand stammt aus einer neueren Fassung. Er bleibt erhalten, hier läuft nur ein Beispiel.',
   kaputt: 'Dein Stand lässt sich nicht lesen. Er bleibt liegen, hier läuft nur ein Beispiel.',
   speicher: 'Dieses Gerät speichert gerade nicht. Das Echazwerk läuft trotzdem.',
-  voll: 'Auf der Baufläche ist kein Platz mehr für eine ganze Kette.',
 };
 
 function parameter(): URLSearchParams {
   return new URLSearchParams(window.location.hash.split('?')[1] ?? '');
 }
 
-/** Ein Finger oder linke Maustaste schiebt, zwei Finger drehen und zoomen, Pfeiltasten schieben. */
-function BauKamera() {
+/** Was Leiste und Tasten von der Kamera brauchen. */
+export interface KameraGriff {
+  /** Kleiner als 1 geht näher heran. */
+  zoome: (faktor: number) => void;
+}
+
+/** Schiebt, dreht und zoomt; mit einem Werkzeug in der Hand gehören Finger und linke Maustaste dem Bauen (`ZEIGER`). */
+function BauKamera({ bauen, griff }: { bauen: boolean; griff: React.RefObject<KameraGriff | null> }) {
   const { camera, gl } = useThree();
   const steuer = useRef<MapControls | null>(null);
   useEffect(() => {
@@ -58,6 +69,12 @@ function BauKamera() {
     c.listenToKeyEvents(window);
     c.update();
     steuer.current = c;
+    griff.current = {
+      zoome: (faktor) => {
+        const weg = cam.position.clone().sub(c.target);
+        cam.position.copy(c.target).add(weg.setLength(MathUtils.clamp(weg.length() * faktor, c.minDistance, c.maxDistance)));
+      },
+    };
     // Prüfhaken für Bilder und Messungen: Ziel auf der Fläche, Abstand, Neigung und Drehung in Grad.
     const w = window as unknown as { __echazwerkBlick?: (x: number, z: number, abstand: number, neigung: number, dreh?: number) => void };
     w.__echazwerkBlick = (x, z, a, n, d = -24) => {
@@ -70,8 +87,16 @@ function BauKamera() {
       delete w.__echazwerkBlick;
       c.dispose();
       steuer.current = null;
+      griff.current = null;
     };
-  }, [camera, gl]);
+  }, [camera, gl, griff]);
+  useEffect(() => {
+    const c = steuer.current;
+    if (!c) return;
+    const { mouseButtons, touches } = ZEIGER[bauen ? 'bauen' : 'schauen'];
+    c.mouseButtons = { ...mouseButtons };
+    c.touches = { ...touches };
+  }, [bauen, camera, gl]);
   useFrame(() => {
     const c = steuer.current;
     if (!c) return;
@@ -128,6 +153,17 @@ export function ConsoleEchazwerk() {
   const szene = useRef<FabrikSzene | null>(null);
   const merkeSzene = useCallback((s: FabrikSzene | null) => void (szene.current = s), []);
   const feld = useRef<HTMLPreElement>(null);
+  const griff = useRef<KameraGriff | null>(null);
+  const zoome = useCallback((faktor: number) => griff.current?.zoome(faktor), []);
+  const bauer = useMemo(() => new Bauer((zug) => werk.baue(zug)), [werk]);
+  useSyncExternalStore(bauer.abonniere, () => bauer.stand);
+  useEffect(() => {
+    if (stand.bau) bauer.setzePlot(bauplatz(stand.bau, SPEC));
+  }, [bauer, stand.bau]);
+  useEffect(() => {
+    if (stand.abgelehnt) bauer.melde(stand.abgelehnt.grund);
+  }, [bauer, stand.abgelehnt]);
+  const [lupe, setLupe] = useState<LupenOrt | null>(null);
   const [umgebung, setUmgebung] = useState<Umgebung | null>(null);
   useEffect(() => {
     // Erst die Fabrik zeigen, dann die Landschaft bauen.
@@ -151,27 +187,23 @@ export function ConsoleEchazwerk() {
           <fog attach="fog" args={[HIMMEL, WEIT * 0.6, WEIT * 1.15]} />
           <hemisphereLight args={['#ffffff', '#7d8a5c', 2]} />
           <directionalLight position={[-60, 90, 40]} intensity={2.1} color="#fff1d6" />
-          <BauKamera />
+          <BauKamera bauen={bauer.werkzeug.art !== 'schauen'} griff={griff} />
           {umgebung && <primitive object={umgebung.root} />}
           <FabrikInWelt werk={werk} onSzene={merkeSzene} />
+          <BauZeiger bauer={bauer} werk={werk} onLupe={setLupe} />
           {technik && <Messung werk={werk} szene={szene} feld={feld} />}
         </Canvas>
         <div className="ezw-oben">
           <button type="button" className="ezw-knopf" onClick={() => navigate(paths.menu)}>← Menü</button>
           <span className="ezw-schild" role="status">
-            {stand.hinweis ? HINWEISE[stand.hinweis] : stand.bau ? `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert` : 'Die Fabrik wird geladen …'}
+            {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
           </span>
         </div>
         {technik && <pre ref={feld} className="ezw-technik" data-testid="echazwerk-technik" />}
-        <div className="ezw-unten">
-          {platz === 'echazwerk' && (
-            <>
-              <button type="button" className="ezw-knopf" disabled={!stand.bau} onClick={() => werk.dazu()}>Kette dazu</button>
-              <button type="button" className="ezw-knopf" disabled={!stand.puls?.zurueck} onClick={() => werk.zurueck()}>Zurück</button>
-              <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>
-            </>
-          )}
-        </div>
+        {lupe && stand.bau && <Lupe ort={lupe} bau={stand.bau} vorschau={bauer.vorschau} breite={window.innerWidth} />}
+        <Bauleiste bauer={bauer} werk={werk} zoome={zoome}>
+          {platz === 'echazwerk' && <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>}
+        </Bauleiste>
       </div>
     </ConsoleFrame>
   );

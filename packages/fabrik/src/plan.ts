@@ -1,0 +1,309 @@
+/**
+ * Vom Weg eines Fingers zur Änderung am Bau, ohne Oberfläche; gemeinsam für Tüftelwerkstatt und
+ * Echazwerk. Ein Weg ist die Folge der überstrichenen Felder samt Anfang und Ende, auch wenn dort ein
+ * Gebäude oder eine Bahn liegt. `planBelt` macht daraus Bahn, Brücken, Weiche und Zusammenführung
+ * oder sagt, warum es nicht geht. Liest nur den Bau, nie Stränge und Waren.
+ */
+import { BUILDING, BUILDINGS, RECIPES } from './catalog';
+import { checkEdit } from './commands';
+import type { Edit, Plot, Refusal } from './commands';
+import { laneDir, laneValue, neighbour, opposite } from './grid';
+import type { BuildingNode } from './site';
+import { feeder, footprint, nextLane } from './topology';
+import type { Ground } from './topology';
+import type { CellKey, Dir, LaneKey } from './types';
+
+export type { Plot } from './commands';
+
+export interface PlanCell {
+  at: CellKey;
+  dir: Dir;
+  /** Obere Bahn einer Brücke. */
+  bridge?: true;
+}
+/** Weiche oder Zusammenführung, die ein liegendes Bahnfeld ersetzt. */
+export interface PlanRouter {
+  at: CellKey;
+  part: 'splitter' | 'merger';
+}
+export interface BeltParts {
+  cells: PlanCell[];
+  routers: PlanRouter[];
+}
+export interface BeltPlan {
+  /** Bau für den gültigen Teil des Wegs, null wenn es nichts zu bauen gibt. */
+  belt: BeltParts | null;
+  /** So viele Felder des Wegs sind gültig. */
+  valid: number;
+  /** Warum der Rest nicht geht, null wenn der ganze Weg passt. */
+  reason: string | null;
+}
+
+/** Der Bau, auf dem geplant wird. */
+export type PlanGround = Omit<Ground, 'buildings'> & Pick<Plot, 'blocked' | 'buildings'>;
+export interface PlanRules {
+  /** Gibt es das Teil hier? */
+  allowed: (part: PlanRouter['part']) => boolean;
+  /** Der Bau danach, null wenn er nicht erlaubt ist. */
+  build: (belt: BeltParts) => PlanGround | null;
+}
+
+type Placed = Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'>;
+const ownerOf = (site: PlanGround, cell: number): Placed | undefined => site.buildings.get(site.owner[cell]!);
+const dirBetween = (from: number, to: number, width: number, height: number): Dir | -1 =>
+  ([0, 1, 2, 3] as const).find((dir) => neighbour(from, dir, width, height) === to) ?? -1;
+
+/** Spur, aus der diese gespeist wird, oder das Gebäude, dazu die Richtung, in der die Ware hereinkommt. */
+export function feedOf(site: Ground, lane: LaneKey): { lane: LaneKey; building: number; dir: Dir } | null {
+  if (!site.lanes[lane]) return null;
+  const from = feeder(site, lane);
+  return from.lane >= 0 || from.building ? { lane: from.lane, building: from.building, dir: from.side as Dir } : null;
+}
+
+/** Gebäude, in das die Spur führt, oder 0. */
+function leadsInto(site: Ground, lane: LaneKey): number {
+  if (nextLane(site, lane) >= 0) return 0;
+  const ahead = neighbour(lane >> 1, laneDir(site.lanes[lane]!), site.width, site.height);
+  return ahead < 0 ? 0 : site.owner[ahead]!;
+}
+
+/** Führt die Spur ins Leere? */
+const isLooseEnd = (site: Ground, lane: LaneKey): boolean => nextLane(site, lane) < 0 && !leadsInto(site, lane);
+
+/** Bahnen, die in das Feld eines Gebäudes hinein- und aus ihm herausführen. */
+function portsAt(site: Ground, cell: number): { ins: number; outs: number } {
+  const id = site.owner[cell]!;
+  let [ins, outs] = [0, 0];
+  for (const dir of [0, 1, 2, 3]) {
+    const near = neighbour(cell, dir, site.width, site.height);
+    if (near < 0) continue;
+    for (const lane of [near * 2, near * 2 + 1]) {
+      if (!site.lanes[lane]) continue;
+      if (laneDir(site.lanes[lane]!) === opposite(dir) && leadsInto(site, lane) === id) ins++;
+      const feed = feedOf(site, lane);
+      if (feed?.building === id && feed.dir === dir) outs++;
+    }
+  }
+  return { ins, outs };
+}
+
+/** Lässt sich die Bahn auf `cell` in Richtung `dir` überbrücken? Unter einer Brücke geht es nur geradeaus. */
+function canBridge(site: Ground, cell: number, dir: Dir): boolean {
+  const ground = site.lanes[cell * 2]!;
+  if (!ground || site.lanes[cell * 2 + 1] || laneDir(ground) % 2 === dir % 2) return false;
+  const feed = feedOf(site, cell * 2);
+  return !feed || feed.dir % 2 !== dir % 2;
+}
+
+type Strict = { belt: BeltParts } | { failedAt: number; reason: string } | null;
+
+/** Prüft den ganzen Weg. `null`: Er ist noch zu kurz, um etwas zu sagen. */
+function planWhole(site: PlanGround, rules: PlanRules, path: readonly number[]): Strict {
+  const between = (from: number, to: number): Dir | -1 => dirBetween(from, to, site.width, site.height);
+  const fail = (failedAt: number, reason: string): Strict => ({ failedAt, reason });
+  let first = 0;
+  while (first + 1 < path.length && site.owner[path[first]!] && site.owner[path[first]!] === site.owner[path[first + 1]!]) first++;
+  const start = path[first]!;
+  const startBuilding = ownerOf(site, start);
+  const routers: PlanRouter[] = [];
+  const cells: PlanCell[] = [];
+  const startLane = site.lanes[start * 2]!;
+  if (site.blocked[start]) return fail(0, 'Hier kann nichts gebaut werden.');
+  if (startBuilding?.type.kind === 'target') return fail(0, 'Ein Ziel gibt nichts ab. Fang bei einer Quelle oder Werkstatt an.');
+  if (site.lanes[start * 2 + 1]) return fail(0, 'Auf einer Brücke kann keine Bahn anfangen.');
+  if (startLane && !isLooseEnd(site, start * 2)) {
+    if (!rules.allowed('splitter')) return fail(0, 'Mitten auf einer Bahn geht es nur mit einer Weiche weiter. Die gibt es hier nicht.');
+    routers.push({ at: start, part: 'splitter' });
+  }
+  if (first + 1 >= path.length) return null;
+
+  const startDir = between(start, path[first + 1]!);
+  if (startDir < 0) return fail(first + 1, 'Hier geht es nicht weiter.');
+  if (!startBuilding && routers.length === 0) cells.push({ at: start, dir: startDir as Dir });
+  let endBuilding: Placed | undefined;
+  let joined = -1;
+  for (let i = first + 1; i < path.length; i++) {
+    const cell = path[i]!;
+    const dir = between(path[i - 1]!, cell);
+    if (dir === -1) return fail(i, 'Hier geht es nicht weiter.');
+    const onward = i + 1 < path.length ? between(cell, path[i + 1]!) : dir;
+    const building = ownerOf(site, cell);
+    if (building) {
+      if (building === startBuilding) return fail(i, 'Die Bahn endet da, wo sie anfängt.');
+      if (building.type.kind === 'machine' && building.recipe!.inputs.length === 0) return fail(i, 'Eine Quelle nimmt nichts an.');
+      const leaves = path.findIndex((other, j) => j > i && site.owner[other] !== building.id);
+      if (leaves >= 0) return fail(leaves, 'Am Gebäude ist die Bahn zu Ende.');
+      endBuilding = building;
+      break;
+    }
+    if (site.blocked[cell]) return fail(i, 'Hier kann nichts gebaut werden.');
+    if (site.lanes[cell * 2] || site.lanes[cell * 2 + 1]) {
+      if (i + 1 < path.length) {
+        if (onward !== dir || !canBridge(site, cell, dir)) return fail(i, 'Eine Brücke geht nur gerade über eine gerade Bahn.');
+        cells.push({ at: cell, dir, bridge: true });
+        continue;
+      }
+      if (site.lanes[cell * 2 + 1]) return fail(i, 'Auf einer Brücke kann keine Bahn enden.');
+      if (feedOf(site, cell * 2) || laneDir(site.lanes[cell * 2]!) === opposite(dir)) {
+        if (!rules.allowed('merger')) return fail(i, 'Auf einer Bahn endet man nur mit einer Zusammenführung. Die gibt es hier nicht.');
+        routers.push({ at: cell, part: 'merger' });
+      } else joined = cell * 2;
+      break;
+    }
+    cells.push({ at: cell, dir: (onward < 0 ? dir : onward) as Dir });
+  }
+  if (cells.length === 0) return fail(path.length - 1, 'Dazwischen muss mindestens ein Feld frei sein.');
+
+  const belt: BeltParts = { cells, routers };
+  const built = rules.build(belt);
+  if (!built) return fail(path.length - 1, 'Das geht hier nicht.');
+
+  // Hängt am Ende wirklich alles so zusammen, wie der Weg es zeigt?
+  for (const { at, part } of routers) {
+    const { ins, outs } = portsAt(built, at);
+    if (ins < (part === 'merger' ? 2 : 1) || outs < (part === 'splitter' ? 2 : 1)) {
+      return fail(part === 'splitter' ? 0 : path.length - 1, `Eine ${part === 'splitter' ? 'Weiche' : 'Zusammenführung'} braucht davor und danach ein Stück Bahn.`);
+    }
+  }
+  const lanes = cells.map((c) => c.at * 2 + (c.bridge ? 1 : 0));
+  if (joined >= 0) lanes.push(joined);
+  const wrongStart = startBuilding && feedOf(built, lanes[0]!)?.building !== startBuilding.id;
+  const loose = wrongStart ? 0 : lanes.findIndex((lane, i) => i > 0 && feedOf(built, lane)?.lane !== lanes[i - 1]);
+  if (wrongStart || loose > 0) return fail(first + 1 + Math.max(0, loose), 'Hier hängt schon etwas anderes dran. Geh ein Feld weiter außen herum.');
+  if (endBuilding && leadsInto(built, lanes.at(-1)!) !== endBuilding.id) return fail(path.length - 1, 'Das geht hier nicht.');
+  return { belt };
+}
+
+/** Der Bau zum Weg. Geht nicht alles, bleibt der gültige Teil samt Grund. */
+export function planBelt(site: PlanGround, rules: PlanRules, path: readonly number[]): BeltPlan {
+  const whole = planWhole(site, rules, path);
+  if (!whole) return { belt: null, valid: path.length, reason: null };
+  if ('belt' in whole) return { belt: whole.belt, valid: path.length, reason: null };
+  for (let end = Math.min(whole.failedAt, path.length - 1); end > 0; end--) {
+    const last = path[end - 1]!;
+    // Der gekürzte Weg soll nicht unversehens in eine Bahn münden, die er nur überqueren wollte.
+    if (end > 1 && site.lanes[last * 2]) continue;
+    const part = planWhole(site, rules, path.slice(0, end));
+    if (!part) return { belt: null, valid: end, reason: whole.reason };
+    if ('belt' in part) return { belt: part.belt, valid: end, reason: whole.reason };
+  }
+  return { belt: null, valid: 0, reason: whole.reason };
+}
+
+/** Nimmt ein Nachbarfeld dazu. Liegt es schon auf dem Weg, wird bis dorthin zurückgenommen. */
+export function extendPath(path: readonly number[], cell: number): number[] {
+  const index = path.indexOf(cell);
+  return index >= 0 ? path.slice(0, index + 1) : [...path, cell];
+}
+
+/**
+ * Führt den Weg dem Finger nach. `x` und `y` stehen in Feldern. Geradeaus zählt ein Feld ab seinem Rand,
+ * eine neue Richtung erst deutlich dahinter, damit ein zittriger Finger keine Zacken macht.
+ */
+export function dragPath(path: readonly number[], x: number, y: number, width: number, height: number): readonly number[] {
+  const px = Math.min(width - 0.01, Math.max(0, x));
+  const py = Math.min(height - 0.01, Math.max(0, y));
+  for (let steps = 0; steps < width * height; steps++) {
+    const last = path[path.length - 1]!;
+    const dir = path.length > 1 ? dirBetween(path[path.length - 2]!, last, width, height) : -1;
+    const dx = px - (last % width) - 0.5;
+    const dy = py - Math.floor(last / width) - 0.5;
+    const goX = Math.abs(dx) > (dir >= 0 && dir % 2 === 1 ? 0.8 : 0.5);
+    const goY = Math.abs(dy) > (dir >= 0 && dir % 2 === 0 ? 0.8 : 0.5);
+    if (!goX && !goY) break;
+    const alongX = goX && (!goY || Math.abs(dx) >= Math.abs(dy));
+    path = extendPath(path, neighbour(last, alongX ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3, width, height));
+  }
+  return path;
+}
+
+/** Kürzester freier Weg zwischen zwei Feldern, bei Gleichstand mit wenigen Brücken und Kurven. */
+export function shortestPath(site: PlanGround, from: number, to: number): number[] | null {
+  const { width, height } = site;
+  const same = (a: number, b: number): boolean => a === b || (site.owner[a] !== 0 && site.owner[a] === site.owner[b]);
+  if (same(from, to)) return null;
+  interface Step { cell: number; dir: number; back: Step | null }
+  // Je Kosten eine Schlange. Jeder Schritt kostet mindestens 10, die laufende wächst also nie.
+  const open: Step[][] = [[]];
+  for (let cell = 0; cell < width * height; cell++) if (same(cell, from)) open[0]!.push({ cell, dir: -1, back: null });
+  const done = new Set<number>();
+  for (let cost = 0; cost < open.length; cost++) {
+    for (const step of open[cost] ?? []) {
+      if (step.back && same(step.cell, to)) {
+        const path: number[] = [];
+        for (let s: Step | null = step; s; s = s.back) path.unshift(s.cell);
+        return path;
+      }
+      const key = step.cell * 5 + step.dir + 1;
+      if (done.has(key)) continue;
+      done.add(key);
+      const overBridge = step.back !== null && site.lanes[step.cell * 2] !== 0;
+      for (const dir of [0, 1, 2, 3] as const) {
+        const cell = neighbour(step.cell, dir, width, height);
+        if (cell < 0 || same(cell, from) || (step.dir >= 0 && dir === opposite(step.dir)) || (overBridge && dir !== step.dir)) continue;
+        const free = !site.owner[cell] && !site.blocked[cell] && !site.lanes[cell * 2] && !site.lanes[cell * 2 + 1];
+        if (!free && !same(cell, to) && !canBridge(site, cell, dir)) continue;
+        // Eine Überquerung belegt kein neues Feld, kostet hier aber etwas, damit sie nicht grundlos entsteht.
+        const next = cost + 10 + (step.dir >= 0 && dir !== step.dir ? 1 : 0) + (free ? 0 : 3);
+        (open[next] ??= []).push({ cell, dir, back: step });
+      }
+    }
+    open[cost] = [];
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- Änderungen am Ort
+
+const routerEdit = (plot: Plot, routers: readonly { at: number; part: 'splitter' | 'merger' | 'sorter'; filter?: number }[], lanes: [LaneKey, number][]): Edit => ({
+  lanes: [...lanes, ...routers.filter((r) => plot.lanes[r.at * 2]).map((r): [LaneKey, number] => [r.at * 2, 0])],
+  addBuildings: routers.map((r, i) => ({ id: plot.nextBuilding + i, type: BUILDING[r.part], at: r.at, recipe: -1, filter: r.filter ?? -1 })),
+});
+
+/** Bahn samt Weichen und Zusammenführungen als eine Änderung. */
+export const beltEdit = (plot: Plot, { cells, routers }: BeltParts): Edit =>
+  routerEdit(plot, routers, cells.map((c) => [c.at * 2 + (c.bridge ? 1 : 0), laneValue(c.dir, 1)]));
+
+/**
+ * Setzt ein Gebäude so, dass es `cell` bedeckt. Weichen ersetzen dabei ein Bahnfeld. Passt es
+ * nirgends, bleibt es mit der Ecke auf `cell` und nennt den Grund.
+ */
+export function placeEdit(plot: Plot, type: number, cell: CellKey, recipe: number, filter = -1): { at: CellKey; edit: Edit | null; reason: Refusal | null } {
+  const { width, height, kind, key } = BUILDINGS[type]!;
+  const onBelt = (kind === 'router' || kind === 'sorter') && plot.lanes[cell * 2] && !plot.lanes[cell * 2 + 1];
+  let reason: Refusal | null = null;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (cell % plot.width < x || Math.floor(cell / plot.width) < y) continue;
+      const at = cell - y * plot.width - x;
+      const edit = onBelt
+        ? routerEdit(plot, [{ at, part: key as 'splitter' | 'merger' | 'sorter', filter }], [])
+        : { addBuildings: [{ id: plot.nextBuilding, type, at, recipe, filter }] };
+      const why = checkEdit(plot, edit);
+      if (!why) return { at, edit, reason: null };
+      reason ??= why;
+    }
+  }
+  return { at: cell, edit: null, reason };
+}
+
+/** Der Bau nach der Änderung, nur zum Nachsehen: Felder und Gebäude stimmen, die Zähler nicht. Sonst der Grund. */
+export function plotAfter(plot: Plot, edit: Edit): Plot | Refusal {
+  const reason = checkEdit(plot, edit);
+  if (reason) return reason;
+  const lanes = plot.lanes.slice();
+  const owner = plot.owner.slice();
+  const buildings = new Map(plot.buildings);
+  for (const id of edit.removeBuildings ?? []) {
+    const b = buildings.get(id)!;
+    for (const cell of footprint(plot, b.at, b.type)!) owner[cell] = 0;
+    buildings.delete(id);
+  }
+  for (const [lane, value] of edit.lanes ?? []) lanes[lane] = value;
+  for (const b of edit.addBuildings ?? []) {
+    const type = BUILDINGS[b.type]!;
+    for (const cell of footprint(plot, b.at, type)!) owner[cell] = b.id;
+    buildings.set(b.id, { id: b.id, type, at: b.at, recipe: RECIPES[b.recipe] ?? null });
+  }
+  return { ...plot, lanes, owner, buildings };
+}

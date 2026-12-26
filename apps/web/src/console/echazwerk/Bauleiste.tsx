@@ -1,0 +1,165 @@
+/* Werkzeuge der Bauansicht: Leiste, Häuserauswahl und die Handlungen aus `bedienung.ts`. */
+import { BUILDINGS, RECIPES, WARES, defaultRecipe } from '@brett-und-blatt/fabrik';
+import { KnsDialog, topModal } from '@brett-und-blatt/ui';
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { hausName, type Bauer, type Werkzeug } from './bauer';
+import { TASTEN, type Handlung } from './bedienung';
+import type { Werk } from './werk';
+import { WARENFARBE } from './haeuser';
+import { wasEsTut } from './zug';
+
+type Art = Werkzeug['art'];
+const LEISTE: readonly { art: Art; name: string; bild: string }[] = [
+  { art: 'schauen', name: 'Schauen', bild: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5' },
+  { art: 'bahn', name: 'Bahn', bild: 'M3 8h18M3 16h18M9 9.5 12 12l-3 2.5M14 9.5 17 12l-3 2.5' },
+  { art: 'haus', name: 'Häuser', bild: 'M4 20V11l8-7 8 7v9ZM10 20v-5h4v5' },
+  { art: 'drehen', name: 'Drehen', bild: 'M19 12a7 7 0 1 1-2.5-5.4M17 2.5v4.6h-4.6' },
+  { art: 'abreissen', name: 'Abreißen', bild: 'M5 5l14 14M19 5 5 19' },
+];
+
+const GRUPPEN: readonly { name: string; passt: (type: number) => boolean }[] = [
+  { name: 'Quellen', passt: (t) => BUILDINGS[t]!.kind === 'machine' && RECIPES[defaultRecipe(t)]!.inputs.length === 0 },
+  { name: 'Werkstätten', passt: (t) => BUILDINGS[t]!.kind === 'machine' && RECIPES[defaultRecipe(t)]!.inputs.length > 0 },
+  { name: 'Bahnteile, Lager und Ziel', passt: (t) => BUILDINGS[t]!.kind !== 'machine' },
+];
+/** Bei diesen Häusern fragt die Auswahl nach einer Ware. */
+const WARE_FRAGE: Partial<Record<string, string>> = { sorter: 'Welche Ware fährt geradeaus?', yard: 'Welche Ware soll der Werkhof ausgeben?' };
+
+/** Führt aus, was Tasten und Controller wollen. */
+export type Tue = (h: Handlung) => void;
+
+export function useTue(bauer: Bauer, werk: Werk, zoome: (faktor: number) => void, waehle: (art: Art) => void): Tue {
+  return useCallback((h) => {
+    const mit = (art: 'drehen' | 'abreissen'): void => {
+      if (bauer.zeiger === null) return;
+      const vorher = bauer.werkzeug;
+      bauer.nimm({ art });
+      const grund = bauer.tippe(bauer.zeiger) ? null : bauer.text;
+      bauer.nimm(vorher);
+      if (grund) bauer.melde(grund);
+    };
+    switch (h.art) {
+      case 'abbrechen':
+        if (!bauer.verwirf()) bauer.nimm({ art: 'schauen' });
+        return;
+      case 'drehen':
+      case 'abreissen':
+        return mit(h.art);
+      case 'zurueck':
+        bauer.verwirf();
+        return werk.zurueck();
+      case 'vor':
+        bauer.verwirf();
+        return werk.vor();
+      case 'zoom':
+        return zoome(h.faktor);
+      case 'werkzeug':
+        return waehle(LEISTE[h.nummer]!.art);
+    }
+  }, [bauer, werk, zoome, waehle]);
+}
+
+function useTasten(tue: Tue): void {
+  useEffect(() => {
+    const taste = (e: KeyboardEvent): void => {
+      if (topModal() || e.altKey) return;
+      const t = TASTEN.find((x) => x.taste.toLowerCase() === e.key.toLowerCase() && Boolean(x.strg) === (e.ctrlKey || e.metaKey));
+      if (!t) return;
+      e.preventDefault();
+      tue(t.handlung);
+    };
+    window.addEventListener('keydown', taste);
+    return () => window.removeEventListener('keydown', taste);
+  }, [tue]);
+}
+
+export function Bauleiste({ bauer, werk, zoome, children }: { bauer: Bauer; werk: Werk; zoome: (faktor: number) => void; children?: ReactNode }) {
+  useSyncExternalStore(bauer.abonniere, () => bauer.stand);
+  const { puls } = useSyncExternalStore(werk.abonniere, () => werk.stand);
+  const [wahl, setWahl] = useState(false);
+  const { werkzeug, entwurf, zieht } = bauer;
+
+  const waehle = useCallback((art: Art): void => {
+    if (art === 'haus') {
+      bauer.verwirf();
+      setWahl(true);
+    } else bauer.nimm({ art });
+  }, [bauer]);
+  const tue = useTue(bauer, werk, zoome, waehle);
+  useTasten(tue);
+
+  return (
+    <div className="ezw-unten">
+      {entwurf && entwurf.length > 1 && !zieht && (
+        <div className="ezw-reihe">
+          <button type="button" className="ezw-knopf" data-haupt="" disabled={bauer.vorschau.bahn.length === 0} onClick={() => bauer.baueEntwurf()}>Bauen</button>
+          <button type="button" className="ezw-knopf" onClick={() => bauer.verwirf()}>Verwerfen</button>
+        </div>
+      )}
+      <div className="ezw-reihe" role="group" aria-label="Werkzeuge">
+        {LEISTE.map(({ art, name, bild }) => (
+          <button key={art} type="button" className="ezw-knopf ezw-werkzeug" aria-pressed={werkzeug.art === art} data-werkzeug={art} onClick={() => waehle(art)}>
+            <svg viewBox="0 0 24 24" width={22} height={22} aria-hidden="true"><path d={bild} /></svg>
+            <span>{name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="ezw-reihe">
+        <button type="button" className="ezw-knopf" disabled={!puls?.zurueck} onClick={() => tue({ art: 'zurueck' })}>Zurück</button>
+        <button type="button" className="ezw-knopf" disabled={!puls?.vor} onClick={() => tue({ art: 'vor' })}>Vor</button>
+        {children}
+      </div>
+      {wahl && createPortal(
+        <Haeuserwahl
+          onZu={() => setWahl(false)}
+          onWahl={(type, ware) => {
+            bauer.nimm({ art: 'haus', type, ware });
+            setWahl(false);
+          }}
+        />,
+        document.body,
+      )}
+    </div>
+  );
+}
+
+function Haeuserwahl({ onWahl, onZu }: { onWahl: (type: number, ware: number) => void; onZu: () => void }) {
+  const [type, setType] = useState<number | null>(null);
+  const frage = type === null ? undefined : WARE_FRAGE[BUILDINGS[type]!.kind];
+  if (type !== null && frage) {
+    return (
+      <KnsDialog key="ware" title={frage} onClose={onZu}>
+        <div className="ezw-wahl">
+          {WARES.map((w) => (
+            <button key={w.id} type="button" className="ezw-haus" onClick={() => onWahl(type, w.id)}>
+              <i style={{ background: WARENFARBE[w.id] }} aria-hidden="true" />
+              <b>{w.name}</b>
+            </button>
+          ))}
+        </div>
+      </KnsDialog>
+    );
+  }
+  return (
+    <KnsDialog key="haus" title="Was möchtest du bauen?" onClose={onZu} size="l">
+      {GRUPPEN.map((g) => (
+        <section key={g.name}>
+          <h3 className="ezw-gruppe">{g.name}</h3>
+          <div className="ezw-wahl">
+            {BUILDINGS.filter((b) => g.passt(b.id)).map((b) => (
+              <button key={b.id} type="button" className="ezw-haus" onClick={() => (WARE_FRAGE[b.kind] ? setType(b.id) : onWahl(b.id, -1))}>
+                <i style={{ background: WARENFARBE[RECIPES[defaultRecipe(b.id)]?.outputs[0]?.[0] ?? -1] ?? '#8b5e34' }} aria-hidden="true" />
+                <b>{b.name}</b>
+                <small>{wasEsTut(b.id)}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+    </KnsDialog>
+  );
+}
+
+/** Name des Werkzeugs für die Statuszeile. */
+export const werkzeugName = (w: Werkzeug): string => (w.art === 'haus' ? hausName(w) : LEISTE.find((l) => l.art === w.art)!.name);

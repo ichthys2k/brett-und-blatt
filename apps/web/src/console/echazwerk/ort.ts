@@ -2,14 +2,14 @@
  * Der Werkort Pfullingen im Arbeitsfaden: rechnet in kleinen Blöcken und packt, was die Bühne zeichnet. Ohne Worker- und
  * DOM-Aufrufe, damit die Tests denselben Weg gehen.
  */
-import { WORK_SITES, advanceFactory, applyCommand, createFactory, createSite, loadFactory, saveFactory, type Factory, type SavedFactory, type Site, type Strand } from '@brett-und-blatt/fabrik';
+import { advanceFactory, applyCommand, createFactory, createSite, loadFactory, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type Strand } from '@brett-und-blatt/fabrik';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain, buildRing } from '@brett-und-blatt/fabrik/testing';
 import { STAU, STUECK, type Bau, type Lauf, type Platz, type Puls } from './protokoll';
+import { GRUENDE, SPEC, aenderungFuer, type Zug } from './zug';
 
-/** Kosten und Freischaltung kommen mit der Bauoberfläche (A3); bis dahin baut die Probe ohne Material. */
-const SPEC = { ...WORK_SITES[0]!, charged: false };
+/** So viele Umbauten lassen sich zurücknehmen. */
+const MERKEN = 200;
 const SPALTEN = Math.floor(SPEC.width / CHAIN_WIDTH);
-const ZEILEN = Math.floor(SPEC.height / CHAIN_HEIGHT);
 
 /** Die Beispielfabrik: Spalte und Zeile im Raster der Ketten, `r` = Ringbahn mit Weichen, Brücke und Lagern. */
 const BEISPIEL: readonly (readonly [number, number, ('r' | 's')?])[] = [
@@ -42,8 +42,9 @@ export class Ort {
   private straenge: Strand[] = [];
   /** Stücke, die ein Strang berührt. */
   private beruehrt: number[][] = [];
-  /** Zuletzt dazugebaute Ketten als Feld ihrer Ecke. Gilt nur bis zum Neuladen. */
-  private dazu: number[] = [];
+  /** Gegenänderungen, jüngste zuletzt. Gelten nur bis zum Neuladen. */
+  private zurueck: Edit[] = [];
+  private vor: Edit[] = [];
   private gerechnet = { ms: 0, takte: 0, laengster: 0 };
 
   constructor(readonly factory: Factory) {
@@ -90,7 +91,7 @@ export class Ort {
       hoehe: site.height,
       spuren: site.lanes.slice(),
       straenge: this.straenge.map((s) => ({ taktJeFeld: s.ticksPerCell, eintritt: eintrittVon(site, s), spuren: [...s.lanes] })),
-      gebaeude: [...site.buildings.values()].map((b) => ({ id: b.id, type: b.type.id, at: b.at })),
+      gebaeude: [...site.buildings.values()].map((b) => ({ id: b.id, type: b.type.id, at: b.at, filter: b.filter })),
     };
   }
 
@@ -124,7 +125,8 @@ export class Ort {
       straenge,
       waren,
       geliefert: site.delivered.reduce((a, b) => a + b, 0),
-      zurueck: this.dazu.length,
+      zurueck: this.zurueck.length,
+      vor: this.vor.length,
       msJeSekunde: g.takte > 0 ? (g.ms / g.takte) * 20 : 0,
       laengster: g.laengster,
     };
@@ -132,37 +134,37 @@ export class Ort {
     return puls;
   }
 
-  /** Nur zum Ausprobieren, bis es die Bauoberfläche gibt: eine Mutschelkette auf den nächsten freien Platz. */
-  baueDazu(): boolean {
-    const { site } = this;
-    // Acht Quellen und Werkstätten und 105 Bahnfelder je Kette.
-    if (site.machines + 8 > SPEC.maxMachines || site.belts + 105 > SPEC.maxBelts) return false;
-    // Vom Rand am Ort Pfullingen aus, Mitte zuerst: Dort kommt man zu Fuß an.
-    const spalten = Array.from({ length: SPALTEN }, (_, i) => i).sort((a, b) => Math.abs(a - 3.5) - Math.abs(b - 3.5));
-    for (let y = 0; y < ZEILEN; y++) {
-      for (const x of spalten) {
-        const ecke = y * CHAIN_HEIGHT * site.width + x * CHAIN_WIDTH;
-        if (!felderAb(site, ecke).every((c) => !site.owner[c] && !site.lanes[c * 2] && !site.lanes[c * 2 + 1] && !site.blocked[c])) continue;
-        buildChain(site, x * CHAIN_WIDTH, y * CHAIN_HEIGHT);
-        this.dazu.push(ecke);
-        this.ordne();
-        return true;
-      }
-    }
-    return false;
+  /** Baut und merkt sich die Gegenänderung. Zurück kommt `null` oder der Grund, warum es nicht geht. */
+  baue(zug: Zug): string | null {
+    const { edit, grund } = aenderungFuer(this.site, zug);
+    if (!edit) return grund;
+    const r = applyCommand(this.site, { kind: 'edit', edit });
+    if (!r.ok) return GRUENDE[r.reason];
+    this.zurueck = [...this.zurueck.slice(1 - MERKEN), r.undo];
+    this.vor = [];
+    this.ordne();
+    return null;
   }
 
-  nimmZurueck(): boolean {
-    const ecke = this.dazu.pop();
-    if (ecke === undefined) return false;
-    const r = applyCommand(this.site, { kind: 'remove', cells: felderAb(this.site, ecke) });
+  nimmZurueck(): string | null {
+    return this.wende(this.zurueck, this.vor, 'Es gibt nichts zurückzunehmen.');
+  }
+
+  wiederhole(): string | null {
+    return this.wende(this.vor, this.zurueck, 'Es gibt nichts zu wiederholen.');
+  }
+
+  /** Nimmt die jüngste Änderung von `von`, die Gegenänderung kommt auf `nach`. */
+  private wende(von: Edit[], nach: Edit[], leer: string): string | null {
+    const edit = von.pop();
+    if (!edit) return leer;
+    const r = applyCommand(this.site, { kind: 'edit', edit });
+    if (!r.ok) return GRUENDE[r.reason];
+    nach.push(r.undo);
     this.ordne();
-    return r.ok;
+    return null;
   }
 }
-
-const felderAb = (site: Site, ecke: number): number[] =>
-  Array.from({ length: CHAIN_WIDTH * CHAIN_HEIGHT }, (_, i) => ecke + (i % CHAIN_WIDTH) + Math.floor(i / CHAIN_WIDTH) * site.width);
 
 /** Nummer des Stücks, in dem ein Feld liegt. */
 export const stueckVon = (feld: number, breite: number): number =>

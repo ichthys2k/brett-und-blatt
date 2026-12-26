@@ -3,6 +3,8 @@
  * Der Bau reist nur nach einem Umbau, die Waren höchstens zehnmal je Sekunde und nur für sichtbare Stücke.
  */
 
+import type { Zug } from './zug';
+
 /** Kantenlänge eines Stücks in Feldern, wie im Speicherformat des Kerns. */
 export const STUECK = 16;
 
@@ -14,6 +16,8 @@ export interface GebaeudeBau {
   type: number;
   /** Feld oben links. */
   at: number;
+  /** Gewählte Ware, sonst -1. */
+  filter: number;
 }
 
 export interface StrangBau {
@@ -48,8 +52,9 @@ export interface Puls {
   straenge: Uint8Array;
   waren: number;
   geliefert: number;
-  /** Gebaute Ketten, die sich noch zurücknehmen lassen. */
+  /** So viele Umbauten lassen sich zurücknehmen und wiederholen. Gilt nur, bis die Seite neu lädt. */
   zurueck: number;
+  vor: number;
   /** Rechenzeit je Spielsekunde und längster Block in Millisekunden, seit dem letzten Puls. */
   msJeSekunde: number;
   laengster: number;
@@ -59,18 +64,21 @@ export const STAU = 128;
 export type AnWerk =
   | { art: 'start'; platz: Platz }
   | { art: 'sicht'; stuecke: number[] }
-  | { art: 'dazu' }
+  | { art: 'baue'; zug: Zug }
   | { art: 'zurueck' }
+  | { art: 'vor' }
   | { art: 'sichern' }
   | { art: 'ruhe'; an: boolean };
 
 /** `fremd`: Ein anderes Fenster hat die Fabrik offen. `neuer`/`kaputt`: Der Stand ließ sich nicht lesen und bleibt unberührt. */
-export type Hinweis = 'fremd' | 'neuer' | 'kaputt' | 'voll' | 'speicher';
+export type Hinweis = 'fremd' | 'neuer' | 'kaputt' | 'speicher';
 
 export type VomWerk =
   | { art: 'bau'; bau: Bau }
   | { art: 'lauf'; lauf: Lauf }
   | { art: 'uhr'; takt: number }
   | { art: 'puls'; puls: Puls }
+  /** Der letzte Umbau ging nicht, mit Grund für die Anzeige. */
+  | { art: 'abgelehnt'; grund: string }
   | { art: 'gesichert'; takt: number }
   | { art: 'hinweis'; hinweis: Hinweis };

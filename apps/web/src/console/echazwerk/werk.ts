@@ -4,6 +4,7 @@
  */
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
 import type { AnWerk, Bau, Hinweis, Lauf, Platz, Puls, VomWerk } from './protokoll';
+import type { Zug } from './zug';
 
 /** So weit bleibt das Bild hinter der Rechnung, damit zwischen zwei Nachrichten nichts fehlt. */
 const RUECKSTAND = 2;
@@ -12,6 +13,8 @@ export interface WerkStand {
   bau: Bau | null;
   puls: Puls | null;
   hinweis: Hinweis | null;
+  /** Warum der letzte Umbau nicht ging; je Ablehnung ein neues Ding. */
+  abgelehnt: { grund: string } | null;
   /** Takt der letzten Sicherung. */
   gesichert: number | null;
   /** Millisekunden vom letzten Umbau-Knopf bis zum neuen Bau. */
@@ -19,7 +22,7 @@ export interface WerkStand {
 }
 
 export class Werk {
-  stand: WerkStand = { bau: null, puls: null, hinweis: null, gesichert: null, umbauMs: null };
+  stand: WerkStand = { bau: null, puls: null, hinweis: null, abgelehnt: null, gesichert: null, umbauMs: null };
   lauf: Lauf | null = null;
   private readonly faden: Worker;
   private readonly hoerer = new Set<() => void>();
@@ -62,10 +65,12 @@ export class Werk {
         return this.stelle(m.takt);
       case 'puls':
         return setze({ puls: m.puls });
+      case 'abgelehnt':
+        this.umbauAb = 0;
+        return setze({ abgelehnt: { grund: m.grund } });
       case 'gesichert':
         return setze({ gesichert: m.takt });
       case 'hinweis':
-        this.umbauAb = 0;
         return setze({ hinweis: m.hinweis });
     }
   }
@@ -95,14 +100,21 @@ export class Werk {
     this.sende({ art: 'sicht', stuecke });
   }
 
-  dazu(): void {
-    this.umbauAb = performance.now();
-    this.sende({ art: 'dazu' });
+  baue(zug: Zug): void {
+    this.umbau({ art: 'baue', zug });
   }
 
   zurueck(): void {
+    this.umbau({ art: 'zurueck' });
+  }
+
+  vor(): void {
+    this.umbau({ art: 'vor' });
+  }
+
+  private umbau(m: AnWerk): void {
     this.umbauAb = performance.now();
-    this.sende({ art: 'zurueck' });
+    this.sende(m);
   }
 
   abonniere = (h: () => void): (() => void) => {

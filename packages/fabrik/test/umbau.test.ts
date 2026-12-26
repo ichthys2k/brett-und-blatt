@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING, WARE, advanceFactory, advanceSite, applyCommand, applyFactoryCommand, createFactory, createSite,
+  BUILDING, BUILDINGS, WARE, advanceFactory, advanceSite, applyCommand, applyFactoryCommand, createFactory, createSite, defaultRecipe,
   factoryFingerprint, loadFactory, readTimetable, saveFactory, siteFingerprint, siteImage, wagonAt,
 } from '../src';
 import type { Factory, FactoryCommand, SavedFactory, Site } from '../src';
+import { feedOf, placeEdit, plotAfter } from '../src/plan';
 import { strandItems } from '../src/topology';
 import {
   buildChain, countGoods, largeFactory, must, randomCommand, randomSite, smallFactory, testSite, wildFactory,
@@ -223,5 +224,39 @@ describe('K3: Fahrplan', () => {
     expect(wagonAt(wagon, 1501)).toEqual(wagonAt(later, 1501));
     expect(wagonAt(wagon, 2101)).toMatchObject({ phase: 'out', loaded: true });
     expect(readTimetable('kaputt')).toBeNull();
+  });
+});
+
+describe('Planen ohne Stränge', () => {
+  it('kennt dieselben Anschlüsse wie die Stränge des Kerns', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const { site } = randomSite(seed, 80);
+      site.lanes.forEach((value, lane) => {
+        const strand = site.laneStrand[lane];
+        if (!value || !strand) return;
+        const i = strand.lanes.indexOf(lane);
+        const before = i > 0 ? strand.lanes[i - 1] : strand.from?.kind === 'joint' ? strand.from.ins[0]?.lanes.at(-1) : undefined;
+        const building = i === 0 && strand.from?.kind === 'building' ? strand.from.key : 0;
+        const feed = feedOf(site, lane);
+        expect([feed?.lane ?? -1, feed?.building ?? 0], `Ort ${seed}, Spur ${lane}`).toEqual([before ?? -1, building]);
+      });
+    }
+  });
+
+  it('sagt den Bau nach einer Änderung richtig voraus', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { site, random } = randomSite(seed, 40);
+      for (let i = 0; i < 40; i++) {
+        const type = random(BUILDINGS.length);
+        const { edit, reason } = placeEdit(site, type, random(site.width * site.height), defaultRecipe(type));
+        expect(edit === null).toBe(reason !== null);
+        if (!edit) continue;
+        const after = plotAfter(site, edit);
+        if (typeof after === 'string') throw new Error(after);
+        must(site, { kind: 'edit', edit });
+        expect(after.lanes).toEqual(site.lanes);
+        expect(after.owner).toEqual(site.owner);
+      }
+    }
   });
 });
