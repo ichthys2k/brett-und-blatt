@@ -32,7 +32,7 @@ describe('VR: Musik', () => {
     rows()[2]![1]!.press();
     expect(getAudioSettings().musicOff).toBe(true);
     rows()[2]![2]!.press();
-    expect(getAudioSettings()).toMatchObject({ musicOff: false, music: 0.5 });
+    expect(getAudioSettings()).toMatchObject({ musicOff: false, music: 0.35 });
     expect(nextSpeechMode('off')).toBe('button');
     rows()[3]![0]!.press();
     expect(getAudioSettings().speechMode).toBe('auto');

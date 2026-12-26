@@ -68,7 +68,7 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 - Im flachen Querformat ist nur das Bild gespiegelt (`Geometry` in `src/ui/Scene.tsx`), nie der Spielstand.
 - Abweichung vom Plan: X am Controller bleibt die Großansicht der Plattform, abgerissen wird mit dem Werkzeug „Abreißen“. Pipette und „Vor“ fehlen noch.
 - Abspielen (`src/playback.ts`) rechnet mit demselben Kern wie `run`; `test/lauf.test.ts` vergleicht es Takt für Takt mit der Vergleichsrechnung. Abweichung vom Plan: Die Waren liegen als SVG über dem Brett, nicht auf einem Canvas (höchstens 80 Felder).
-- Aufträge stehen in `src/puzzles.ts`, Lösungen in `src/solutions.ts`, Lektionen in `src/lessons.ts`. Hilfestufen: Satz („?“), dann Tipp und „Tipp bauen“ der App; dazu Finger beim ersten Auftrag, Bilder fehlender Zutaten und ein halbfertiges Brett in 3.1. Kapitel 3 bis 6 öffnen nach vier Aufträgen des vorigen (`src/unlock.ts`); die Schwierigkeit ist nicht mit Kindern erprobt.
+- Aufträge stehen in `src/puzzles.ts`, Lösungen in `src/solutions.ts`, Lektionen in `src/lessons.ts`. Hilfestufen: Satz („?“), dann Tipp und „Tipp bauen“ der App; dazu Finger beim ersten Auftrag, Bilder fehlender Zutaten und ein halbfertiges Brett in 3.1. Die Aufträge laufen als Kurs streng nacheinander (`src/course.ts`, Überspringen nach drei erfolglosen Läufen), ohne Kapitelsperre und ohne Auftragsliste; die Schwierigkeit ist nicht mit Kindern erprobt.
 
 ## Kapitel 4 bis 6 (C5)
 

@@ -1,4 +1,4 @@
-import { Icon, KnsBanner, KnsButton, KnsDialog, SpeakButton, speakUiSequence, useInputIntent } from '@brett-und-blatt/ui';
+import { askConfirm, Icon, KnsBanner, KnsButton, KnsDialog, SpeakButton, speakUiSequence, useInputIntent } from '@brett-und-blatt/ui';
 import { baseGameId, dailyDate, isQuizHullId, type BotLevel } from '@brett-und-blatt/engine';
 import { useEffect, useRef, useState } from 'react';
 import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
@@ -20,6 +20,7 @@ import { GRADE_BADGE, playerCountText, tileArtUrl } from './GameTile';
 import { GameRunning } from './GameRunning';
 import { GameShots } from './GameShots';
 import { LinkDialog } from './LinkDialog';
+import { launchGame } from '../lib/setupDraft';
 import { loadClasses, openClassRoom } from '../lib/classes';
 import { loadMyClubs, loadOrgs, openOrgRoom } from '../lib/orgServer';
 import { roomOptions } from '../lib/roomOptions';
@@ -62,6 +63,8 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const tournamentRef = useRef<HTMLButtonElement>(null);
   const groupRef = useRef<HTMLButtonElement>(null);
     const [hintClosed, setHintClosed] = useState(false);
+  /** Nach „Von vorn“ den Kursstand neu lesen. */
+  const [, setCourseRound] = useState(0);
   // Vereine (#756; vor den frühen returns, sonst ändert sich die Hook-Reihenfolge): ob das Gerät Mitglied ist, weiß nur der Server; die Liste kommt beim Öffnen des Schritts.
   const [clubs, setClubs] = useState<{ code: string; name: string }[] | null>(null);
   useEffect(() => {
@@ -158,6 +161,17 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
     : '';
   const startDaily = async () => {
     if (daily && (await startSheet(game, daily.options, daily.seed))) navigate(paths.play);
+  };
+  // Kurs (#2606): statt „Spielen“ und freier Einrichtung geht es beim nächsten Schritt weiter.
+  const course = game.ui.course?.();
+  const startStep = async (options: Record<string, string>) => {
+    await launchGame(game, { ...draft, options: { ...draft.options, ...options } });
+    navigate(paths.play);
+  };
+  const restartCourse = async () => {
+    if (!course?.restart || !(await askConfirm({ title: course.restart.label, text: course.restart.question, action: course.restart.label }))) return;
+    course.restart.run();
+    setCourseRound((n) => n + 1);
   };
   // Übungslink & QR-Code für Tafel und Arbeitsblatt: genau diese Einstellung, wahlweise mit Direktstart.
   const publicOptions: Record<string, string> = {};
@@ -257,14 +271,41 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
         </section>
 
         <div className="kns-actions">
-          <button type="button" className="kns-action kns-action-primary" data-kns-autofocus data-kns-id="play" disabled={missing > 0} onClick={() => void state.start()}>
-            <span className="kns-action-label">
-              <Icon name="abspielen" size={22} /> {t('console.play')}
-            </span>
-            <span className="kns-action-sub">
-              {summary} · {t('console.time')}: {t(`time.${draft.time}` as Parameters<typeof t>[0])}
-            </span>
-          </button>
+          {course ? (
+            <>
+              {course.next ? (
+                <button type="button" className="kns-action kns-action-primary" data-kns-autofocus data-kns-id="play" onClick={() => void startStep(course.next!)}>
+                  <span className="kns-action-label">
+                    <Icon name="abspielen" size={22} /> {course.label}
+                  </span>
+                  <span className="kns-action-sub">{course.sub}</span>
+                </button>
+              ) : (
+                <KnsBanner tone="info">{course.sub}</KnsBanner>
+              )}
+              {course.more.map((entry) => (
+                <button key={entry.label} type="button" className="kns-action" data-kns-id="course-more" onClick={() => void startStep(entry.options)}>
+                  <span className="kns-action-label">
+                    <Icon name="abspielen" size={22} /> {entry.label}
+                  </span>
+                </button>
+              ))}
+              {course.restart && (
+                <button type="button" className="kns-action" data-kns-id="course-restart" onClick={() => void restartCourse()}>
+                  <span className="kns-action-label">{course.restart.label}</span>
+                </button>
+              )}
+            </>
+          ) : (
+            <button type="button" className="kns-action kns-action-primary" data-kns-autofocus data-kns-id="play" disabled={missing > 0} onClick={() => void state.start()}>
+              <span className="kns-action-label">
+                <Icon name="abspielen" size={22} /> {t('console.play')}
+              </span>
+              <span className="kns-action-sub">
+                {summary} · {t('console.time')}: {t(`time.${draft.time}` as Parameters<typeof t>[0])}
+              </span>
+            </button>
+          )}
           {missing > 0 && <p className="kns-game-meta">{t('setup.needHumans', { n: info.minHumans ?? 1 })}</p>}
           {botHint && (
             <KnsBanner
@@ -299,15 +340,19 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             </button>
           )}
 
-          <button ref={configureRef} type="button" className="kns-action" data-kns-id="configure" aria-expanded={panel === 'configure'} onClick={() => open('configure')}>
-            <span className="kns-action-label">
-              <Icon name="zahnrad" size={22} /> {t('console.configure')}
-            </span>
-          </button>
-          {panel === 'configure' && (
-            <div ref={panelRef} className="kns-panel">
-              <ConsoleSetupForm state={state as ReadySetupState} gameId={gameId} />
-            </div>
+          {!course && (
+            <>
+            <button ref={configureRef} type="button" className="kns-action" data-kns-id="configure" aria-expanded={panel === 'configure'} onClick={() => open('configure')}>
+              <span className="kns-action-label">
+                <Icon name="zahnrad" size={22} /> {t('console.configure')}
+              </span>
+            </button>
+            {panel === 'configure' && (
+              <div ref={panelRef} className="kns-panel">
+                <ConsoleSetupForm state={state as ReadySetupState} gameId={gameId} />
+              </div>
+            )}
+            </>
           )}
 
           {canOnline && (

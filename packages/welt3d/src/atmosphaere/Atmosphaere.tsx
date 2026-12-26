@@ -21,6 +21,7 @@ import {
   type HemisphereLight,
   type Points,
 } from 'three';
+import { useGrafik } from '../grafik';
 import { Himmel } from './Himmel';
 import { Niederschlag } from './Niederschlag';
 import { Sonnenschatten } from './Sonnenschatten';
@@ -184,8 +185,18 @@ function Schein({ x, y, z, r, stark }: { x: number; y: number; z: number; r: num
   );
 }
 
+/** Bringt eine Lichtfarbe auf die Helligkeit von Weiß, ohne ihren Ton zu ändern. */
+function gleichHell(c: Color): void {
+  c.multiplyScalar(1 / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
+}
+
 export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true, grundWetter, schatten = false }: AtmosphaereProps) {
   const scene = useThree((s) => s.scene);
+  const grafik = useGrafik();
+  const tonOben = useMemo(() => new Color(), []);
+  const tonUnten = useMemo(() => new Color(), []);
+  const tonSonne = useMemo(() => new Color(), []);
+  const bogen = useRef(0);
   const hemi = useRef<HemisphereLight>(null);
   const sonne = useRef<DirectionalLight>(null);
   const lichtTraeger = useRef<Group>(null);
@@ -230,6 +241,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const regenDa = Math.max(wetter.regen, land?.regen ?? 0);
     const schneeDa = Math.max(wetter.schnee, land?.schnee ?? 0);
     const sandDa = land?.sand ?? 0;
+    const grauDa = Math.min(1, Math.max(wetter.wolken, land?.wolken ?? 0, wetter.nebel, sandDa));
     // Weich überblenden, damit beim Betreten eines Regengebiets nichts springt.
     bild.current = h;
     // Boden: wird rasch nass und trocknet langsam; Schnee bleibt etwas liegen.
@@ -249,8 +261,29 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     fog.color.copy(farbe);
     fog.near += (nebel[0] * h.sicht * h.sicht - fog.near) * k;
     fog.far += (nebel[1] * h.sicht - fog.far) * k;
-    if (hemi.current) hemi.current.intensity += (h.hemi - hemi.current.intensity) * k;
-    if (sonne.current) sonne.current.intensity += (h.sonne - sonne.current.intensity) * k;
+    // Lichtfarben folgen der Tageszeit: mittags wie gehabt, morgens und abends golden, nachts bläulich.
+    const nachtAnteil = Math.min(1, h.nacht);
+    const daemmer = Math.max(0, 1 - h.tag - nachtAnteil) * (1 - grauDa);
+    tonSonne.set('#ffffff').lerp(ziel.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb'), daemmer * 0.6).lerp(ziel.set('#9db4ff'), nachtAnteil);
+    tonOben.set('#ffffff').lerp(ziel.set('#d8ccf4'), daemmer).lerp(ziel.set('#8fa0e0'), nachtAnteil);
+    // Nur der Farbton ändert sich, nicht die Helligkeit: Abend und Nacht bleiben so lesbar wie bisher.
+    gleichHell(tonSonne);
+    gleichHell(tonOben);
+    tonUnten.set('#8fa77a').lerp(ziel.set('#a8836a'), daemmer).lerp(ziel.set('#3a4468'), nachtAnteil);
+    if (hemi.current) {
+      hemi.current.intensity += (h.hemi - hemi.current.intensity) * k;
+      hemi.current.color.lerp(tonOben, k);
+      hemi.current.groundColor.lerp(tonUnten, k);
+    }
+    if (sonne.current) {
+      sonne.current.intensity += (h.sonne * (1 + 0.15 * daemmer) - sonne.current.intensity) * k;
+      sonne.current.color.lerp(tonSonne, k);
+      // Die Schatten an den Flächen wandern mit Sonne und Mond.
+      const [sx, sy, sz] = h.sonnenOrt[1] > 0 ? h.sonnenOrt : h.mondOrt;
+      sonne.current.position.set(sx * 250, Math.max(1.2, sy) * 250, sz * 250);
+    }
+    const bogenZiel = h.sonnenOrt[1] > 0.05 && regenDa < 0.5 ? Math.min(1, BODEN_WETTER.uNass.value * 2) * (1 - grauDa) : 0;
+    bogen.current += (bogenZiel - bogen.current) * k;
 
     if (onKlang) for (const ruf of plan.step(jetzt, x, z, regenDa > 0.5 ? { ...s, wetter: 'regen' } : s, zierde ? [...(wirkungen ?? []), ...zierde] : wirkungen, Math.random)) onKlang(ruf);
 
@@ -297,6 +330,8 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
           // Nachts nur dünne Wolken, damit die Sterne zu sehen sind.
           stand.wolken = 1 - 0.55 * Math.min(1, h.sterne);
           stand.dichte = h.wolkig;
+          stand.voll = grafik.stufe >= 3;
+          stand.bogen = bogen.current;
         }}
       />
       {nah.map((w) => (

@@ -2,10 +2,12 @@
 import { WARES } from '@brett-und-blatt/fabrik';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { advancePlayback, createPlayback, wareDots, type Playback } from '../playback';
-import { needOf, puzzleOf } from '../puzzles';
+import { stepText } from '../course';
+import { needOf, PUZZLES, puzzleOf } from '../puzzles';
 import { solutionMarks, usedCells, type TinkerState } from '../rules';
 import { WareIcon } from './icons';
 import { spotOf, type Geometry } from './Scene';
+import { courseDone } from './course';
 import { readTries, type Try } from './tries';
 
 export type Speed = 1 | 4;
@@ -100,9 +102,11 @@ interface ResultProps {
   onClose: () => void;
   onReplay: () => void;
   onShow?: () => void;
+  /** Erst nach mehreren erfolglosen Läufen. */
+  onSkip?: () => void;
 }
 
-export function ResultCard({ state, problem, canFinish, onFinish, onClose, onReplay, onShow }: ResultProps) {
+export function ResultCard({ state, problem, canFinish, onFinish, onClose, onReplay, onShow, onSkip }: ResultProps) {
   const run = state.run!;
   const solved = run.solved;
   const cells = usedCells(state);
@@ -112,11 +116,14 @@ export function ResultCard({ state, problem, canFinish, onFinish, onClose, onRep
   useEffect(() => primary.current?.focus({ preventScroll: true }), []);
   const goals = puzzleOf(state.puzzle).goals;
   const last = run.minutes[run.minutes.length - 1]!;
+  // Die eigene Lösung ist hier schon gemerkt.
+  const all = solved && PUZZLES.every((p) => courseDone().has(p.id));
 
   return (
     <div className="tuw-result" role="dialog" aria-label="Ergebnis">
       <div className="tuw-card">
         <h2>{solved ? 'Geschafft!' : 'Noch nicht geschafft'}</h2>
+        <p>{all ? `Alle ${PUZZLES.length} Aufträge geschafft. Du bist jetzt Werkmeister!` : stepText(state.puzzle)}</p>
         {solved ? (
           <table>
             <thead>
@@ -143,10 +150,11 @@ export function ResultCard({ state, problem, canFinish, onFinish, onClose, onRep
           </>
         )}
         <div className="tuw-card-buttons">
-          {solved && canFinish && <button ref={primary} type="button" className="bub-game-button bub-game-button-primary" onClick={onFinish}>Fertig</button>}
+          {solved && canFinish && <button ref={primary} type="button" className="bub-game-button bub-game-button-primary tuw-next" onClick={onFinish}>Weiter</button>}
           {!solved && onShow && <button type="button" className="bub-game-button" onClick={onShow}>Wo ist es eng?</button>}
-          <button ref={solved && canFinish ? undefined : primary} type="button" className="bub-game-button" onClick={onClose}>Weiter bauen</button>
+          <button ref={solved && canFinish ? undefined : primary} type="button" className="bub-game-button" onClick={onClose}>{solved ? 'Sparsamer bauen' : 'Weiter bauen'}</button>
           <button type="button" className="bub-game-button" onClick={onReplay}>Nochmal ansehen</button>
+          {!solved && onSkip && <button type="button" className="bub-game-button" onClick={onSkip}>Auftrag überspringen</button>}
         </div>
       </div>
     </div>

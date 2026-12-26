@@ -2,6 +2,19 @@ import type { ClockReading, CompanionReaction, FigureSpec, GameEvent, LessonSet,
 import type { ComponentType, ReactNode } from 'react';
 import type { HapticMap, SoundMap } from './audio/sound';
 
+/** Stand eines Kurses auf der Spielseite (`GameUi.course`). */
+export interface CourseView {
+  /** Beschriftung des großen Knopfs und Zeile darunter. */
+  label: string;
+  sub: string;
+  /** Optionen des nächsten Schritts; `null`: Kurs abgeschlossen, dann steht `sub` als Abschlusstext da. */
+  next: Options | null;
+  /** Weitere Einstiege, etwa Übersprungenes nachholen. */
+  more: { label: string; options: Options }[];
+  /** „Von vorn“ mit Rückfrage; fehlt, solange es nichts zurückzusetzen gibt. */
+  restart?: { label: string; question: string; run: () => void };
+}
+
 export interface BoardProps<V, M> {
   view: V;
   /** Erlaubte Züge des Menschen, der gerade am Gerät dran ist – leer, wenn niemand eingreifen darf. */
@@ -260,6 +273,11 @@ export interface GameUi<V = unknown, M = unknown> {
    * eingefügte Partie. `options` ist nur zum Lesen; Werte setzt der Abschnitt über `setOption`.
    */
   SetupExtra?: ComponentType<{ options: Options; seats: number; setOption: (id: string, value: string) => void }>;
+  /**
+   * Kurs statt freier Auswahl (#2606): Die Spielseite zeigt statt „Spielen“ und der Einrichtung einen Startknopf,
+   * der beim nächsten Schritt weitermacht. Wird beim Zeichnen vom Gerät gelesen.
+   */
+  course?: () => CourseView;
   /** Geführter Einstieg mit vorbereiteten Stellungen (#2384); je Eintrag ein Knopf auf der Spielseite. */
   lessons?: readonly LessonSet[];
 }
