@@ -20,7 +20,7 @@ export function StadtChat({ state, connection, hidden }: { state: RoomState | nu
         entries={state.classChat ?? []}
         own={state.you}
         isHost={room.hostId === state.you || state.classLead === true}
-        quiet={room.klassendorf?.quiet === true || room.klassenstadt?.quiet === true}
+        quiet={room.klassenstadt?.quiet === true}
         hidden={hidden}
         onSend={(id, sym) => send({ id, ...(sym ? { sym } : {}) })}
         freitext={room.freitext === true}
