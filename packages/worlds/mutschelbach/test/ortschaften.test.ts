@@ -1,3 +1,5 @@
+import { BRUECKEN } from '../src/brueckenOrte';
+import { EBEN_OBEN, FLUSSBRUECKE_HERKUNFT, brueckenHoehe, standHoehe } from '../src/bruecke';
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
 import { ALBTRAUF_HOEHE, AUFSTIEG, felsKante } from '../src/albtrauf';
@@ -141,5 +143,42 @@ describe('Albtrauf beim Schlösschen Lichtenstein', () => {
       expect(Math.hypot(zx - x, zz - z), `${zx}/${zz}: ${x.toFixed(1)}/${z.toFixed(1)} ${relief.y(x, z).toFixed(1)}`).toBeLessThanOrEqual(1);
     }
     expect(relief.y(x, z)).toBeCloseTo(ALBTRAUF_HOEHE, 0);
+  });
+});
+
+describe('Bahnbrücken', () => {
+  const bahn = BRUECKEN.filter((b) => b.eben);
+
+  it('tragen jeden Flussübergang der Bahnstreifen', () => {
+    for (const t of TRASSEN) {
+      for (let i = 0; i + 1 < t.punkte.length; i += 1) {
+        const [ax, az] = t.punkte[i]!;
+        const [bx, bz] = t.punkte[i + 1]!;
+        const lang = Math.hypot(bx - ax, bz - az);
+        for (let d = 0; d < lang; d += 1) {
+          const [x, z] = [ax + ((bx - ax) * d) / lang, az + ((bz - az) * d) / lang];
+          if (relief.y(x, z) < -0.3) expect(brueckenHoehe(x, z), `${t.id} ${Math.round(x)}/${Math.round(z)}`).toBe(EBEN_OBEN);
+        }
+      }
+    }
+  });
+
+  it('sind eben, ohne Gleise, zu Fuß zu überqueren und im Editor fest', () => {
+    expect(bahn).toHaveLength(5);
+    for (const b of bahn) {
+      const ort = (l: number): [number, number] => (b.achse === 'z' ? [b.x, l] : [l, b.z]);
+      const mitte = b.achse === 'z' ? b.z : b.x;
+      for (const s of [-1, 1]) expect(relief.y(...ort(mitte + s * b.mitteHalb)), b.id).toBeCloseTo(0, 1);
+      let [x, z] = ort(mitte - b.mitteHalb - 3);
+      const [zx, zz] = ort(mitte + b.mitteHalb + 3);
+      for (let n = 0; n < 400 && Math.hypot(zx - x, zz - z) > 0.5; n += 1) {
+        const d = Math.hypot(zx - x, zz - z);
+        [x, z] = welt.gehe(x, z, ((zx - x) / d) * 0.4, ((zz - z) / d) * 0.4, 0.4);
+        expect(standHoehe(relief, x, z), b.id).toBeGreaterThan(-0.15);
+      }
+      expect(Math.hypot(zx - x, zz - z), b.id).toBeLessThanOrEqual(0.5);
+    }
+    const teile = welt.teile.filter((t) => t.from === FLUSSBRUECKE_HERKUNFT);
+    expect(teile.length).toBeGreaterThan(20);
   });
 });

@@ -140,6 +140,8 @@ function mitFluessen(seed: number, x: number, z: number): number {
   let h = huegel(seed, x, z);
   // An den Brücken liegen die Zufahrten eben auf Höhe 0.
   for (const b of BRUECKEN) {
+    // Die Bahnbrücken liegen auf den ohnehin ebenen Streifen.
+    if (b.eben) continue;
     const quer = Math.abs(b.achse === 'z' ? x - b.x : z - b.z);
     if (quer >= 26) continue;
     const d = b.fluss === 'echaz' ? echazDistance(x, z) : neckarDistance(x, z) - NECKAR_BREITER;

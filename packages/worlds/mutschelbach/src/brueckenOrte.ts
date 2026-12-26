@@ -1,6 +1,8 @@
 /** Wo die Brücken stehen (rein, ohne weitere Abhängigkeiten: auch das Relief liest sie für die Zufahrten). */
 export interface BrueckenOrt {
-  id: 'echaz' | 'neckar' | 'west' | 'betzingen';
+  id: 'echaz' | 'neckar' | 'west' | 'betzingen' | 'bahn-echaz' | 'bahn-goenningen' | 'bahn-neckaralb' | 'bahn-oferdingen' | 'bahn-altenburg';
+  /** Bahnbrücke auf einem freigehaltenen Streifen (`trassen.ts`): ganz eben auf Höhe 0, ohne Stufen und ohne Gleise. */
+  eben?: boolean;
   fluss: 'echaz' | 'neckar';
   /** Mitte. */
   x: number;
@@ -22,4 +24,10 @@ export const BRUECKEN: readonly BrueckenOrt[] = [
   { id: 'west', fluss: 'echaz', x: -547.4, z: -316, achse: 'x', mitteHalb: 9, zufahrt: 60 },
   // In Betzingen über die Echaz.
   { id: 'betzingen', fluss: 'echaz', x: -362.5, z: -105, achse: 'x', mitteHalb: 9, zufahrt: 30 },
+  // Die Bahnbrücken: so lang, dass beide Enden auf ebenem Land liegen.
+  { id: 'bahn-echaz', fluss: 'echaz', x: 80, z: 288, achse: 'z', mitteHalb: 18, zufahrt: 0, eben: true },
+  { id: 'bahn-goenningen', fluss: 'echaz', x: -252, z: 24, achse: 'x', mitteHalb: 20, zufahrt: 0, eben: true },
+  { id: 'bahn-neckaralb', fluss: 'echaz', x: -372, z: -116, achse: 'x', mitteHalb: 22, zufahrt: 0, eben: true },
+  { id: 'bahn-oferdingen', fluss: 'neckar', x: -75, z: -690, achse: 'z', mitteHalb: 23, zufahrt: 0, eben: true },
+  { id: 'bahn-altenburg', fluss: 'neckar', x: -200, z: -690, achse: 'z', mitteHalb: 23, zufahrt: 0, eben: true },
 ];

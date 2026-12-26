@@ -42,7 +42,8 @@ const ausgenommen: Partial<Record<LandId, (x: number, z: number) => boolean>> = 
  * Die Werte der Heimat sind mit dem Umbau nach der echten Reutlinger Lage (Achalm im Osten, neue Echaz, Neckar,
  * Georgenberg, Roßberg, Stausee) bewusst neu ermittelt: Er ändert die Heimat absichtlich. `altesRelief` und
  * `reliefVorKranz` bleiben eingefroren (`altGeografie.ts`). Für Gebautes im neu geformten Gelände gibt es noch keine
- * eigene Schutzstufe.
+ * eigene Schutzstufe. Zuletzt geändert mit den Bahnbrücken: Die Streifen queren die Flüsse rechtwinklig, die Meterspur
+ * nach Altenburg läuft über Oferdingen.
  */
 const KERNE: readonly { land: LandId; biom: Biom; kern: readonly [number, number, number, number]; hoehen: number; pflanzen: readonly [number, number] }[] = [
   { land: 'savanne', biom: SAVANNE, kern: [-590, 2010, 190, 2790], hoehen: 1820251699, pflanzen: [12168, 443367547] },
@@ -73,7 +74,7 @@ describe('Bestandsschutz: Die Heimat bleibt', () => {
   it('hat bis 950 m um die Stadt dieselben Höhen wie zuletzt (mit Kleinstädten, Dörfern und Trassen)', () => {
     const h: string[] = [];
     for (let x = -950; x <= 950; x += 10) for (let z = -950; z <= 950; z += 10) if (Math.hypot(x, z) <= 950) h.push(relief.y(x, z).toFixed(3));
-    expect([h.length, seedNumber(h.join(';'))]).toEqual([28345, 343206565]);
+    expect([h.length, seedNumber(h.join(';'))]).toEqual([28345, 353864290]);
   });
 
   it('hat dort dieselben Teile wie vorher', () => {
@@ -81,7 +82,7 @@ describe('Bestandsschutz: Die Heimat bleibt', () => {
     const t = [...welt.teile, ...g.gross, ...g.klein, ...echazAuen(welt).teile]
       .filter((p) => Math.hypot(p.pos[0]!, p.pos[2]!) <= 950)
       .map((p) => `${p.model}:${p.pos.map((v) => v.toFixed(2))}`);
-    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([11511, 2876738524]);
+    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([11676, 3118018755]);
   });
 });
 

@@ -23,10 +23,14 @@ export const BRUECKE_HALB = 3;
 /** Oberkante der ebenen Mitte und Dicke des Stegs; darunter bleibt Platz für Schwimmer. */
 export const BRUECKE_OBEN = 0.75;
 export const BRUECKE_DICKE = 0.3;
+/** Oberkante der Bahnbrücken: knapp über dem Boden, damit an den Enden nichts flimmert. */
+export const EBEN_OBEN = 0.05;
 /** Zahl der Stufen (je 1 m) an jedem Ende. */
 const STUFEN = 6;
 /** Halbe Länge einer ganzen Brücke. */
-export const halbeLaenge = (b: BrueckenOrt): number => b.mitteHalb + STUFEN;
+export const halbeLaenge = (b: BrueckenOrt): number => b.mitteHalb + (b.eben ? 0 : STUFEN);
+/** Oberkante der ebenen Mitte einer Brücke. */
+const obenVon = (b: BrueckenOrt): number => (b.eben ? EBEN_OBEN : BRUECKE_OBEN);
 /** Halbe Länge der Brücke am Burgweg. */
 export const BRUECKE_LANG = halbeLaenge(HAUPT);
 
@@ -40,6 +44,7 @@ interface Stueck {
 /** Die Bohlenstücke einer Brücke, der Achse nach. */
 export function brueckenStuecke(b: BrueckenOrt = HAUPT): Stueck[] {
   const m = b.achse === 'z' ? b.z : b.x;
+  if (b.eben) return [{ z: m, lang: b.mitteHalb * 2, oben: EBEN_OBEN }];
   const stufen = Array.from({ length: STUFEN }, (_, i) => ({ abstand: b.mitteHalb + i + 0.5, oben: (BRUECKE_OBEN * (STUFEN - i)) / (STUFEN + 1) }));
   return [
     ...stufen.map((s) => ({ z: m - s.abstand, lang: 1, oben: s.oben })).reverse(),
@@ -96,9 +101,9 @@ export function brueckenTeile(): WeltTeil[] {
     for (const seite of [-1, 1]) {
       const q = seite * GELAENDER_X;
       for (let d = -b.mitteHalb; d <= b.mitteHalb; d += 3) {
-        teile.push({ kit, model: 'pillar-wood', pos: ort(q, BRUECKE_OBEN, mitte(b) + d), scale: [1, GELAENDER, 1], from, solid: false });
+        teile.push({ kit, model: 'pillar-wood', pos: ort(q, obenVon(b), mitte(b) + d), scale: [1, GELAENDER, 1], from, solid: false });
       }
-      bohle(q, BRUECKE_OBEN + GELAENDER - 0.1, mitte(b), 0.16, 0.1, b.mitteHalb * 2);
+      bohle(q, obenVon(b) + GELAENDER - 0.1, mitte(b), 0.16, 0.1, b.mitteHalb * 2);
     }
   }
   return teile;
@@ -118,7 +123,7 @@ export function brueckenColliders(ohneHaupt = false): WorldStaticColliderSpec[] 
     const halb = (q: number, y: number, l: number): [number, number, number] => (b.achse === 'z' ? [q, y, l] : [l, y, q]);
     brueckenStuecke(b).forEach((s, i) => out.push({ kind: 'cuboid', id: `${id}-${i}`, position: ort(0, s.oben - BRUECKE_DICKE / 2, s.z), half: halb(BRUECKE_HALB, BRUECKE_DICKE / 2, s.lang / 2) }));
     for (const seite of [-1, 1]) {
-      out.push({ kind: 'cuboid', id: `${id}-gelaender${seite}`, position: ort(seite * GELAENDER_X, BRUECKE_OBEN + GELAENDER / 2, mitte(b)), half: halb(0.08, GELAENDER / 2, b.mitteHalb) });
+      out.push({ kind: 'cuboid', id: `${id}-gelaender${seite}`, position: ort(seite * GELAENDER_X, obenVon(b) + GELAENDER / 2, mitte(b)), half: halb(0.08, GELAENDER / 2, b.mitteHalb) });
     }
   }
   return out;
@@ -149,7 +154,8 @@ export function wasserSensoren(): WorldSensorSpec[] {
  */
 export function kameraHoehe(taucht: boolean, x: number, z: number): number | null {
   if (taucht) return WASSER_Y - 0.25;
-  return BRUECKEN.some((b) => quer(b, x, z) < BRUECKE_HALB + 12 && Math.abs(laengs(b, x, z) - mitte(b)) < 10) ? BRUECKE_OBEN - BRUECKE_DICKE - 0.25 : null;
+  const nahe = BRUECKEN.find((b) => quer(b, x, z) < BRUECKE_HALB + 12 && Math.abs(laengs(b, x, z) - mitte(b)) < 10);
+  return nahe ? obenVon(nahe) - BRUECKE_DICKE - 0.25 : null;
 }
 
 /** Kamera höchstens auf `hoehe` und so weit zur Figur hin, bis unter ihr freier Raum ist (nicht im Ufer). */

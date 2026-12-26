@@ -1,6 +1,6 @@
 /*
  * Historische Bahntrassen rund um Reutlingen als ebene, baumfreie Streifen (ohne Gleise): Platz, falls später Züge kommen.
- * `ortschaften.ts` ebnet sie und hält die Pflanzen fern. Über die Flüsse führt noch keine Brücke. Rein, ohne three und DOM.
+ * `ortschaften.ts` ebnet sie und hält die Pflanzen fern. Über die Flüsse führen ebene Brücken ohne Gleise (`brueckenOrte.ts`); dort laufen die Streifen rechtwinklig zur Himmelsrichtung. Rein, ohne three und DOM.
  */
 
 /** Breite des freien Streifens in Metern. */
@@ -13,10 +13,10 @@ export interface Trasse {
 }
 
 export const TRASSEN: readonly Trasse[] = [
-  { id: 'echazbahn', name: 'Echazbahn', punkte: [[44, 76], [68, 150], [74, 240], [84, 310], [68, 380], [68, 580], [130, 705], [190, 830], [232, 940]] },
-  { id: 'goenningen', name: 'Gönninger Bahn', punkte: [[-64, 24], [-130, 40], [-240, 30], [-330, -10], [-420, 2], [-462, 60], [-520, 118], [-556, 150], [-560, 300], [-600, 518], [-545, 640], [-501, 700]] },
-  { id: 'neckaralb', name: 'Neckar-Alb-Bahn', punkte: [[595, -534], [540, -545], [300, -470], [190, -430], [105, -350], [40, -215], [20, -135], [-80, -130], [-180, -115], [-300, -86], [-400, -128], [-520, -170], [-570, -230], [-575, -290], [-640, -335]] },
+  { id: 'echazbahn', name: 'Echazbahn', punkte: [[44, 76], [68, 150], [74, 240], [80, 264], [80, 312], [68, 380], [68, 580], [130, 705], [190, 830], [232, 940]] },
+  { id: 'goenningen', name: 'Gönninger Bahn', punkte: [[-64, 24], [-130, 40], [-225, 24], [-282, 24], [-330, -10], [-420, 2], [-462, 60], [-520, 118], [-556, 150], [-560, 300], [-600, 518], [-545, 640], [-501, 700]] },
+  { id: 'neckaralb', name: 'Neckar-Alb-Bahn', punkte: [[595, -534], [540, -545], [300, -470], [190, -430], [105, -350], [40, -215], [20, -135], [-80, -130], [-180, -115], [-300, -86], [-340, -116], [-405, -116], [-520, -170], [-570, -230], [-575, -290], [-640, -335]] },
   { id: 'meter-eningen', name: 'Meterspur nach Eningen', punkte: [[64, 30], [110, 42], [250, 96], [340, 112], [480, 108]] },
-  { id: 'meter-altenburg', name: 'Meterspur nach Altenburg', punkte: [[20, -135], [-30, -300], [-45, -420], [-55, -520], [-60, -625], [-130, -648], [-230, -640], [-290, -650]] },
+  { id: 'meter-altenburg', name: 'Meterspur nach Altenburg', punkte: [[20, -135], [-30, -300], [-45, -420], [-55, -520], [-75, -625], [-75, -722], [-200, -722], [-200, -655], [-290, -650]] },
   { id: 'meter-orschel', name: 'Meterspur nach Orschel-Hagen', punkte: [[-30, -300], [-89, -408]] },
 ];
