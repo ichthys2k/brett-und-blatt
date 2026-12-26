@@ -32,7 +32,7 @@ const slabs = new Map<string, RoundedBoxGeometry>();
 function slab(width: number, height: number, depth: number): RoundedBoxGeometry {
   const key = `${width}:${height}:${depth}`;
   let geometry = slabs.get(key);
-  if (!geometry) slabs.set(key, (geometry = new RoundedBoxGeometry(width, height, depth, 3, height * 0.3)));
+  if (!geometry) slabs.set(key, (geometry = new RoundedBoxGeometry(width, height, depth, 3, Math.min(width, height, depth) * 0.3)));
   return geometry;
 }
 
@@ -308,12 +308,22 @@ export function SignMesh({ lines, position, width = 0.5 }: { lines: readonly str
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#3f2a18';
+    // Pergament mit dunkleren Rändern und feinen Fasern.
+    ctx.fillStyle = '#f2e3bf';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(4, 4, w - 8, h - 8);
-    ctx.fillStyle = '#fbf5e6';
+    const age = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.2, w / 2, h / 2, w * 0.62);
+    age.addColorStop(0, 'rgba(255,252,235,0.55)');
+    age.addColorStop(1, 'rgba(150,100,40,0.3)');
+    ctx.fillStyle = age;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(120,80,30,0.09)' : 'rgba(255,255,255,0.14)';
+      ctx.fillRect((i * 97) % w, (i * 53) % h, 6, 1);
+    }
+    ctx.strokeStyle = 'rgba(122,82,32,0.7)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(9, 9, w - 18, h - 18);
+    ctx.fillStyle = '#2b1b0c';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const size = Math.min(44, Math.floor((h / rows) * 0.7));
@@ -336,10 +346,34 @@ export function SignMesh({ lines, position, width = 0.5 }: { lines: readonly str
     textures.set(key, t);
     return t;
   })();
+  const frame = 0.012;
   return (
-    <mesh position={[position[0], position[1] + height / 2, position[2]]} rotation={[-0.2, 0, 0]}>
-      <planeGeometry args={[width, height]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
-    </mesh>
+    <group position={[position[0], position[1], position[2]]}>
+      <ContactShadow radius={width * 0.55} opacity={0.4} />
+      {/* Zwei Standfüße */}
+      {[-0.38, 0.38].map((x) => (
+        <mesh key={x} position={[x * width, 0.012, -0.008]} geometry={slab(0.022, 0.024, 0.05)}>
+          <meshStandardMaterial color="#5a3720" roughness={0.45} />
+        </mesh>
+      ))}
+      <group position={[0, 0.02 + height / 2, 0]} rotation={[-0.2, 0, 0]}>
+        <mesh position={[0, 0, -0.007]} geometry={slab(width + 2 * frame, height + 2 * frame, 0.012)}>
+          <meshStandardMaterial color="#6b4226" roughness={0.4} />
+        </mesh>
+        <mesh>
+          <planeGeometry args={[width, height]} />
+          <meshBasicMaterial map={texture} toneMapped={false} />
+        </mesh>
+        {/* Messingnägel in den Ecken */}
+        {[-1, 1].flatMap((x) =>
+          [-1, 1].map((y) => (
+            <mesh key={`${x}${y}`} position={[x * (width / 2 + frame / 2), y * (height / 2 + frame / 2), -0.0006]}>
+              <sphereGeometry args={[0.004, 10, 8]} />
+              <meshStandardMaterial color="#d8ac52" metalness={0.8} roughness={0.3} />
+            </mesh>
+          )),
+        )}
+      </group>
+    </group>
   );
 }
