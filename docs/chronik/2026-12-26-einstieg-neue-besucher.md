@@ -1,3 +1,1 @@
-# Leichter Einstieg für neue Besucher (26.12.2026)
-
-Erster Besuch am Handy: „Sofort losspielen“ auf dem Start (vier Spiele, ein Tipp, Computer leicht), Vorschaubild beim Teilen. Plan und Regeln: [`docs/spiele/einstieg-neue-besucher.md`](../spiele/einstieg-neue-besucher.md). Code: `apps/web/src/lib/newcomer.ts`, `apps/web/src/console/ConsoleHome.tsx`.
+**26.12.2026 – Leichter Einstieg für neue Besucher.** Auf einem neuen Gerät (`apps/web/src/lib/newcomer.ts`) zeigt der Start oben „Sofort losspielen“: vier Spiele, ein Tipp, Computer auf leicht (`apps/web/src/console/ConsoleHome.tsx`, `apps/web/src/lib/useSetupDraft.ts`). Neuigkeiten, Ausrufer und Party-Knopf erscheinen erst später, geteilte Links haben ein Vorschaubild (`apps/web/public/og.png`). Plan: `docs/spiele/einstieg-neue-besucher.md`.
