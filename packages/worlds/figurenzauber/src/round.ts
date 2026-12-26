@@ -135,7 +135,7 @@ const eye = (p: Vec3): Vec3 => [p[0], p[1] + FZ_EYE, p[2]];
 const body = (p: Vec3): Vec3 => [p[0], p[1] + BODY, p[2]];
 
 /** Freie Sicht vom Auge zum Körper oder Kopf des Ziels. */
-const sees = (from: Vec3, to: Vec3, boxes: readonly FzBox[]): boolean => sightClear(eye(from), body(to), boxes) || sightClear(eye(from), eye(to), boxes);
+export const sees = (from: Vec3, to: Vec3, boxes: readonly FzBox[]): boolean => sightClear(eye(from), body(to), boxes) || sightClear(eye(from), eye(to), boxes);
 
 /** Zieht `count` Kennungen, gewichtet nach Wartezeit auf eine Sonderrolle. */
 function draw(state: FzState, rng: Rng, pool: string[], count: number): string[] {

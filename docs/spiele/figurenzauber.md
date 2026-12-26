@@ -15,6 +15,33 @@ Figuren. Stand 25.12.2026: spielbar nur über den Direktlink `#/figurenzauber`, 
   höchstens drei, rastet jede einmal besetzte Winde ein. An den Winden zählt jede lebende Figur, auch ein Verwandler –
   eine Platte, die nicht reagiert, würde die Rolle verraten.
 
+## Computerspieler
+
+Damit ein Tisch auch mit weniger als vier Menschen (auch allein) spielt: Die Raumleitung holt im Warteraum über
+„🤖 Computer dazu“ Bots in drei Stufen und entfernt sie wieder (`figur`-Aktionen `addBot`, `removeBot`; nur solange keine
+Runde läuft). Sie stehen als „Computer n 🤖“ in der Sicht (`view.bots`), nicht unter den Mitgliedern des Raums.
+
+- **Fair:** Ein Bot bekommt nur seine eigene Sicht (`viewFor`) und die Zauber, die er selbst gesehen hat
+  (`src/bot.ts`). Andere nimmt er nur in Sichtweite und ohne Wand dazwischen wahr, handelt erst nach einer
+  Reaktionszeit und bewegt sich langsamer als Menschen. Ob ein Zug gilt, prüft `act` wie bei Menschen.
+
+| Stufe | Tempo | Sicht | Reaktion | Kartenwurf bis | Pause nach einem Zauber |
+| --- | --- | --- | --- | --- | --- |
+| Leicht | 3,6 m/s | 22 m | 2,2 s | 8 m | 34 s |
+| Mittel | 4,3 m/s | 28 m | 1,4 s | 12 m | 22 s |
+| Schwer | 5,0 m/s | 32 m | 0,9 s | 16 m | 14 s |
+
+- **Gäste:** teilen sich auf die Siegel auf, heben Laternen auf, besetzen freie Winden, gehen durchs Tor und weichen
+  einem beobachteten Verwandler aus. **Wächter:** dasselbe, leuchtet aber nur auf jemanden, den er beim Zaubern gesehen
+  hat (ohne Beweis nie). **Verwandler:** sucht einzelne Lebende, zaubert nicht vor Zeugen (außer in der letzten Minute),
+  zuerst auf den Laternenträger, wenn er ihn kennt. **Verwandelte Bots** raten am Ende.
+- **Wege:** Wegpunktnetz je Karte (`src/nav.ts`), jede Kante frei von Wänden (`test/nav.test.ts`); Leitern, Kanten und
+  Zeittor ja, Parkour-Abkürzungen nein. Der Felssporn außerhalb (Stollen, Felsband im Norden) ist nicht im Netz: Dort
+  finden Bots niemanden, der sich versteckt, erreichen ihn aber mit der Karte, wenn sie ihn sehen.
+- **Server:** Takt 250 ms (beim Raten 1 s) über den Wecker des Raums, nur solange ein Mensch verbunden ist. Ein reiner
+  Bot-Schritt speichert nichts (`Room.botStep`); gespeichert wird bei Ereignissen, samt Gedächtnis der Bots.
+- **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, keine Absprachen, kein Bluffen.
+
 ## Karte „Burg Lichtenstein“
 
 Eigene, vereinfachte Klötzchen-Fassung in Kenney-Optik (`packages/worlds/figurenzauber/src/burg/`): `map.ts` (Kästen,
@@ -43,9 +70,10 @@ Leitern, Winden, Fallgatter, Kriechgänge, Grenzen; ohne Grafik, später auch f�
 
 ## Offen
 
+- Bots mit Menschen ausprobieren (Stärke, Tempo, Pausen).
 - Mit vier und mehr echten Menschen ausprobieren: Rundendauer, Wege, Zahl der Siegel und Winden (nicht nach Gruppengröße
   gestaffelt).
 - Der Server hat keine Physik: Er prüft Tempo und Kartengrenzen, nicht ob jemand durch Wände läuft.
-- Bots, Geisterfunken, VR, eigene Klänge, feste Sätze und Gesten; Controller und echtes Handy noch nicht in der Hand gehabt.
+- Geisterfunken, VR, eigene Klänge, feste Sätze und Gesten; Controller und echtes Handy noch nicht in der Hand gehabt.
 - Aufnahme in Bibliothek und Portale, dann auch Text unter `content/neuigkeiten/`.
 - Schneegestöber könnte die Burg übernehmen (dort steht bisher der erfundene Bausatz `schloss`).

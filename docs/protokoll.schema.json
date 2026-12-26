@@ -2248,6 +2248,38 @@
           "properties": {
             "act": {
               "type": "string",
+              "const": "addBot"
+            },
+            "level": {
+              "$ref": "#/definitions/BotLevel"
+            }
+          },
+          "required": [
+            "act",
+            "level"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "removeBot"
+            },
+            "bot": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "bot"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
               "const": "touch"
             },
             "target": {
@@ -2352,6 +2384,21 @@
         }
       ],
       "description": "Was ein Mitglied tun kann. `enter`/`quit`: am Spiel teilnehmen; `start`/`stop`: nur die Raumleitung."
+    },
+    "FzBot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "level": {
+          "$ref": "#/definitions/BotLevel"
+        }
+      },
+      "required": [
+        "id",
+        "level"
+      ]
     },
     "FzEffect": {
       "type": "object",
@@ -2500,6 +2547,8 @@
             "quit",
             "start",
             "stop",
+            "addBot",
+            "removeBot",
             "touch",
             "card",
             "lantern",
@@ -2643,6 +2692,13 @@
           "items": {
             "$ref": "#/definitions/FzPublicPlayer"
           }
+        },
+        "bots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FzBot"
+          },
+          "description": "Computerspieler am Tisch (sie stehen nicht unter den Mitgliedern des Raums)."
         },
         "revealed": {
           "type": "object",
@@ -5343,8 +5399,7 @@
         "type": "number"
       },
       "minItems": 3,
-      "maxItems": 3,
-      "description": "Gemeinsame Typen von Figurenzauber: Regeln, Sichten und Nachrichten."
+      "maxItems": 3
     },
     "WerkbankStufe": {
       "type": "number",

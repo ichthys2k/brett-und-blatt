@@ -18,6 +18,10 @@ export function cleanAction(raw: unknown): FzAction | null {
     case 'card':
     case 'lantern':
       return id(a.target) ? { act: a.act, target: a.target } : null;
+    case 'addBot':
+      return a.level === 'easy' || a.level === 'medium' || a.level === 'hard' ? { act: 'addBot', level: a.level } : null;
+    case 'removeBot':
+      return id(a.bot) ? { act: 'removeBot', bot: a.bot } : null;
     case 'seal':
       return id(a.seal) ? { act: 'seal', seal: a.seal } : null;
     case 'guess':
