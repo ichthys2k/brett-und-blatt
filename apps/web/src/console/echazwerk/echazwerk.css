@@ -69,7 +69,7 @@
 }
 .ezw-wahl {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
   gap: 8px;
 }
 .ezw-haus {
@@ -85,6 +85,8 @@
   color: var(--color-ink);
   font: inherit;
   text-align: left;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   cursor: pointer;
 }
 .ezw-haus i {
@@ -160,4 +162,19 @@
   right: max(10px, env(safe-area-inset-right));
   bottom: auto;
   left: auto;
+}
+/* Mit Controller liegt darunter die Tastenleiste, auf schmalen Bildschirmen in mehreren Zeilen. */
+:root[data-shell='console']:has(.ezw) .bub-prompt-bar {
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  border-radius: 24px;
+}
+html[data-input-mode='gamepad'] .ezw-unten {
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 60px);
+}
+@media (max-width: 760px) {
+  html[data-input-mode='gamepad'] .ezw-unten {
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 136px);
+  }
 }

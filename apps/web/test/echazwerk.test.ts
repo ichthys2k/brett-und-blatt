@@ -2,6 +2,7 @@ import { BUILDING, BUILDINGS, WORK_SITES, createFactory, createSite, siteFingerp
 import { ORTSCHAFTEN, TRASSEN, TRASSE_STREIFEN } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
 import { Bauer } from '../src/console/echazwerk/bauer';
+import { ABSICHTEN, HINWEISE_CONTROLLER } from '../src/console/echazwerk/bedienung';
 import { FLAECHE, ZU_FUSS } from '../src/console/echazwerk/flaeche';
 import { hausGeometrie } from '../src/console/echazwerk/haeuser';
 import { koerperVon } from '../src/console/echazwerk/koerper';
@@ -252,6 +253,38 @@ describe('Echazwerk: Bild', () => {
     punktAufStrang(s, spuren, 3, 1, p);
     expect([p[0], p[2]].map((v) => Math.round(v * 100) / 100)).toEqual([2, 1.5]);
     expect([kurve(0, 0), kurve(3, 0), kurve(1, 0)]).toEqual([0, 1, -1]);
+  });
+
+  it('baut mit Steuerkreuz und A dasselbe wie mit dem Finger', () => {
+    const ort = new Ort(createFactory([createSite(SPEC)]));
+    const bauer = new Bauer((zug) => {
+      expect(ort.baue(zug)).toBeNull();
+      bauer.setzePlot(bauplatz(ort.bau(), SPEC));
+    });
+    const plot = bauplatz(ort.bau(), SPEC);
+    bauer.setzePlot(plot);
+    bauer.setzeQuelle('gamepad');
+    bauer.nimm({ art: 'bahn' });
+    // Freier Streifen am Südrand der Fläche.
+    const start = 120 * plot.width + 60;
+    bauer.setzeZeiger(start);
+    expect(bauer.tippe(start)).toBe(true);
+    for (const intent of ['right', 'right', 'down', 'up', 'down'] as const) {
+      const h = ABSICHTEN[intent]!;
+      if (h.art === 'schritt') bauer.schritt(h.dir);
+    }
+    // Ein Schritt zurück nimmt das letzte Feld wieder weg.
+    expect(bauer.entwurf).toEqual([start, start + 1, start + 2, start + 2 + plot.width]);
+    expect(bauer.text).toContain('Mit A bauen');
+    expect(bauer.tippe(bauer.zeiger!)).toBe(true);
+    expect(bauer.entwurf).toBeNull();
+    const { lanes } = bauplatz(ort.bau(), SPEC);
+    for (const f of [start, start + 1, start + 2, start + 2 + plot.width]) expect(lanes[f * 2]).not.toBe(0);
+  });
+
+  it('hat für jede Taste des Controllers eine Handlung und nennt sie in der Tastenleiste', () => {
+    for (const i of ['up', 'down', 'left', 'right', 'confirm', 'cancel', 'inspect', 'secondary', 'zonePrev', 'zoneNext', 'scrollUp', 'scrollDown'] as const) expect(ABSICHTEN[i], i).toBeDefined();
+    expect(HINWEISE_CONTROLLER.map((h) => h.key).join('/')).toBe('A/B/X/Y/LB/RB/LT/RT');
   });
 
   it('lässt wartende Waren mit einem Feld Abstand stehen', () => {

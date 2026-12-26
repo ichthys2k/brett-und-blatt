@@ -1,10 +1,11 @@
 /* Werkzeuge der Bauansicht: Leiste, Häuserauswahl und die Handlungen aus `bedienung.ts`. */
 import { BUILDINGS, RECIPES, WARES, defaultRecipe } from '@brett-und-blatt/fabrik';
 import { KnsDialog, topModal } from '@brett-und-blatt/ui';
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { hausName, type Bauer, type Werkzeug } from './bauer';
 import { TASTEN, type Handlung } from './bedienung';
+import { useSteuerung, type KameraGriff } from './steuerung';
 import type { Werk } from './werk';
 import { WARENFARBE } from './haeuser';
 import { wasEsTut } from './zug';
@@ -40,6 +41,10 @@ export function useTue(bauer: Bauer, werk: Werk, zoome: (faktor: number) => void
       if (grund) bauer.melde(grund);
     };
     switch (h.art) {
+      case 'schritt':
+      case 'benutzen':
+        // Braucht den Zeiger und die Blickrichtung, siehe `steuerung.ts`.
+        return;
       case 'abbrechen':
         if (!bauer.verwirf()) bauer.nimm({ art: 'schauen' });
         return;
@@ -74,20 +79,24 @@ function useTasten(tue: Tue): void {
   }, [tue]);
 }
 
-export function Bauleiste({ bauer, werk, zoome, children }: { bauer: Bauer; werk: Werk; zoome: (faktor: number) => void; children?: ReactNode }) {
+export function Bauleiste({ bauer, werk, griff, children }: { bauer: Bauer; werk: Werk; griff: RefObject<KameraGriff | null>; children?: ReactNode }) {
   useSyncExternalStore(bauer.abonniere, () => bauer.stand);
   const { puls } = useSyncExternalStore(werk.abonniere, () => werk.stand);
   const [wahl, setWahl] = useState(false);
   const { werkzeug, entwurf, zieht } = bauer;
 
   const waehle = useCallback((art: Art): void => {
+    // Nach der Wahl geht es auf dem Feld weiter, auch für Controller und Tastatur.
+    (document.activeElement as HTMLElement | null)?.blur();
     if (art === 'haus') {
       bauer.verwirf();
       setWahl(true);
     } else bauer.nimm({ art });
   }, [bauer]);
+  const zoome = useCallback((faktor: number) => griff.current?.zoome(faktor), [griff]);
   const tue = useTue(bauer, werk, zoome, waehle);
   useTasten(tue);
+  useSteuerung(bauer, tue, griff);
 
   return (
     <div className="ezw-unten">

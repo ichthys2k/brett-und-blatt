@@ -110,7 +110,7 @@ function bahnStoff(): MeshLambertMaterial {
         if (abs(quer) > 0.48) discard;
         float lauf = vZustand.a > 1.5 ? 0.0 : uTakt * vForm.y;
         vec3 belag = vForm.y > 0.15 ? vec3(0.32, 0.12, 0.07) : vec3(0.19, 0.13, 0.085);
-        float pfeil = fract((weg - lauf) * 2.0 - abs(quer) * 1.2);
+        float pfeil = fract((weg - lauf) * 2.0 + abs(quer) * 1.2);
         float weich = fwidth(weg) * 3.0 + 0.02;
         float staerke = (1.0 - smoothstep(0.32 - weich, 0.32 + weich, abs(pfeil - 0.5) * 2.0)) * step(abs(quer), 0.34);
         vec3 farbe = mix(belag, belag * 2.1, staerke * clamp(1.0 - weich * 1.5, 0.25, 1.0));

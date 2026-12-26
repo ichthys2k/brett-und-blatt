@@ -4,6 +4,8 @@
  */
 import { BUILDINGS, WARES, neighbour, type Dir, type Plot } from '@brett-und-blatt/fabrik';
 import { dragPath, extendPath, planBelt, plotAfter, shortestPath, beltEdit, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
+import type { InputSourceMode } from '@brett-und-blatt/ui';
+import { HILFE } from './bedienung';
 import { aenderungFuer, wasEsTut, type Zug } from './zug';
 
 export type Werkzeug =
@@ -41,6 +43,7 @@ export class Bauer {
   zieht = false;
   /** Zählt mit, wenn sich etwas Sichtbares ändert. */
   stand = 0;
+  private quelle: InputSourceMode = 'pointer';
   private plot: Plot | null = null;
   private plan: BeltPlan | null = null;
   private meldung: string | null = null;
@@ -60,6 +63,13 @@ export class Bauer {
   setzePlot(plot: Plot): void {
     if (plot === this.plot) return;
     this.plot = plot;
+    this.neu();
+  }
+
+  /** Womit gerade gespielt wird; danach richten sich die Hilfesätze. */
+  setzeQuelle(quelle: InputSourceMode): void {
+    if (quelle === this.quelle) return;
+    this.quelle = quelle;
     this.neu();
   }
 
@@ -213,6 +223,7 @@ export class Bauer {
     if (plan.belt && !plan.reason) return this.schicke({ art: 'bahn', teile: plan.belt });
     // Der gültige Teil bleibt als Geisterbild stehen.
     this.entwurf = plan.belt ? weg.slice(0, plan.valid) : null;
+    if (this.entwurf) this.zeiger = this.entwurf[this.entwurf.length - 1]!;
     this.melde(plan.reason);
   }
 
@@ -283,15 +294,16 @@ export class Bauer {
 
   private hilfe(): string | null {
     const { entwurf, werkzeug: w, zieht } = this;
+    const hilfe = HILFE[this.quelle];
     if (entwurf) {
-      if (entwurf.length === 1) return 'Der Anfang steht. Wohin soll die Bahn?';
-      return this.plan?.reason ?? (zieht ? 'Loslassen baut.' : 'So bauen? Tippe noch einmal auf das Ende.');
+      if (entwurf.length === 1) return hilfe.weiter;
+      return this.plan?.reason ?? (zieht ? 'Loslassen baut.' : hilfe.ende);
     }
     switch (w.art) {
       case 'schauen': return null;
-      case 'bahn': return 'Zieh eine Bahn oder tippe Anfang und Ende an.';
-      case 'drehen': return 'Tippe auf ein Bahnfeld, es dreht sich ein Stück weiter.';
-      case 'abreissen': return 'Tippe an oder wische über alles, was weg soll.';
+      case 'bahn': return hilfe.bahn;
+      case 'drehen': return hilfe.drehen;
+      case 'abreissen': return hilfe.abreissen;
       case 'haus': return this.hausGrund ?? `${hausName(w)}: ${wasEsTut(w.type)}. Wohin damit?`;
     }
   }

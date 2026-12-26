@@ -13,13 +13,14 @@ import { ConsoleFrame } from '../ConsoleFrame';
 import { BauZeiger, type LupenOrt } from './BauZeiger';
 import { Bauleiste } from './Bauleiste';
 import { Bauer } from './bauer';
-import { ZEIGER } from './bedienung';
+import { HINWEISE_CONTROLLER, ZEIGER } from './bedienung';
 import { FabrikInWelt } from './FabrikInWelt';
 import { FLAECHE } from './flaeche';
 import { Lupe } from './Lupe';
 import type { Hinweis } from './protokoll';
 import type { FabrikSzene } from './szene';
 import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
+import type { KameraGriff } from './steuerung';
 import { holeWerk, type Werk } from './werk';
 import { SPEC, bauplatz } from './zug';
 import './echazwerk.css';
@@ -40,16 +41,13 @@ function parameter(): URLSearchParams {
   return new URLSearchParams(window.location.hash.split('?')[1] ?? '');
 }
 
-/** Was Leiste und Tasten von der Kamera brauchen. */
-export interface KameraGriff {
-  /** Kleiner als 1 geht näher heran. */
-  zoome: (faktor: number) => void;
-}
-
 /** Schiebt, dreht und zoomt; mit einem Werkzeug in der Hand gehören Finger und linke Maustaste dem Bauen (`ZEIGER`). */
 function BauKamera({ bauen, griff }: { bauen: boolean; griff: React.RefObject<KameraGriff | null> }) {
   const { camera, gl } = useThree();
   const steuer = useRef<MapControls | null>(null);
+  /** Punkt, der im Bild bleiben soll, und Ausschlag des rechten Sticks. */
+  const folgt = useRef<Vector3 | null>(null);
+  const stick = useRef({ x: 0, y: 0 });
   useEffect(() => {
     const cam = camera as PerspectiveCamera;
     const hoch = cam.aspect < 1;
@@ -65,14 +63,19 @@ function BauKamera({ bauen, griff }: { bauen: boolean; griff: React.RefObject<Ka
     c.maxDistance = hoch ? 330 : 190;
     c.minPolarAngle = MathUtils.degToRad(12);
     c.maxPolarAngle = MathUtils.degToRad(72);
-    c.keyPanSpeed = 28;
-    c.listenToKeyEvents(window);
     c.update();
     steuer.current = c;
     griff.current = {
       zoome: (faktor) => {
         const weg = cam.position.clone().sub(c.target);
         cam.position.copy(c.target).add(weg.setLength(MathUtils.clamp(weg.length() * faktor, c.minDistance, c.maxDistance)));
+      },
+      mitte: () => [c.target.x - FLAECHE.x0, c.target.z - FLAECHE.z0],
+      viertel: () => Math.round(c.getAzimuthalAngle() / (Math.PI / 2)),
+      folge: (x, y) => void (folgt.current = new Vector3(FLAECHE.x0 + x, 0, FLAECHE.z0 + y)),
+      schiebe: (x, y) => {
+        stick.current = { x, y };
+        if (x || y) folgt.current = null;
       },
     };
     // Prüfhaken für Bilder und Messungen: Ziel auf der Fläche, Abstand, Neigung und Drehung in Grad.
@@ -97,9 +100,30 @@ function BauKamera({ bauen, griff }: { bauen: boolean; griff: React.RefObject<Ka
     c.mouseButtons = { ...mouseButtons };
     c.touches = { ...touches };
   }, [bauen, camera, gl]);
-  useFrame(() => {
+  useFrame((_, dt) => {
     const c = steuer.current;
     if (!c) return;
+    // Rechter Stick: in Blickrichtung schieben, aus der Ferne schneller.
+    const { x: sx, y: sy } = stick.current;
+    if (sx || sy) {
+      const w = c.getAzimuthalAngle();
+      const weit = c.getDistance() * Math.min(dt, 0.1);
+      c.target.x += (sx * Math.cos(w) + sy * Math.sin(w)) * weit;
+      c.target.z += (sy * Math.cos(w) - sx * Math.sin(w)) * weit;
+      camera.position.x += (sx * Math.cos(w) + sy * Math.sin(w)) * weit;
+      camera.position.z += (sy * Math.cos(w) - sx * Math.sin(w)) * weit;
+    }
+    // Der Zeiger von Controller und Pfeiltasten bleibt im mittleren Teil des Bilds, über der Werkzeugleiste.
+    if (folgt.current) {
+      const n = folgt.current.clone().project(camera);
+      if (Math.abs(n.x) > 0.6 || n.y > 0.6 || n.y < -0.35) {
+        const anteil = Math.min(1, dt * 5);
+        const [dx, dz] = [(folgt.current.x - c.target.x) * anteil, (folgt.current.z - c.target.z) * anteil];
+        c.target.set(c.target.x + dx, 0, c.target.z + dz);
+        camera.position.x += dx;
+        camera.position.z += dz;
+      }
+    }
     c.update();
     // Die Ansicht bleibt über der Fläche; die Kamera wandert um dasselbe Stück mit.
     const [x, z] = [MathUtils.clamp(c.target.x, FLAECHE.x0, FLAECHE.x1), MathUtils.clamp(c.target.z, FLAECHE.z0, FLAECHE.z1)];
@@ -154,7 +178,6 @@ export function ConsoleEchazwerk() {
   const merkeSzene = useCallback((s: FabrikSzene | null) => void (szene.current = s), []);
   const feld = useRef<HTMLPreElement>(null);
   const griff = useRef<KameraGriff | null>(null);
-  const zoome = useCallback((faktor: number) => griff.current?.zoome(faktor), []);
   const bauer = useMemo(() => new Bauer((zug) => werk.baue(zug)), [werk]);
   useSyncExternalStore(bauer.abonniere, () => bauer.stand);
   useEffect(() => {
@@ -179,7 +202,7 @@ export function ConsoleEchazwerk() {
   }, []);
 
   return (
-    <ConsoleFrame tab={null}>
+    <ConsoleFrame tab={null} prompts={HINWEISE_CONTROLLER}>
       <div className="ezw" data-echazwerk={stand.bau ? 'laeuft' : 'laedt'}>
         <Canvas camera={{ fov: FOV, near: 0.5, far: 1400 }} dpr={dpr} gl={{ antialias: true, powerPreference: 'high-performance' }}>
           <GrafikRegler />
@@ -201,7 +224,7 @@ export function ConsoleEchazwerk() {
         </div>
         {technik && <pre ref={feld} className="ezw-technik" data-testid="echazwerk-technik" />}
         {lupe && stand.bau && <Lupe ort={lupe} bau={stand.bau} vorschau={bauer.vorschau} breite={window.innerWidth} />}
-        <Bauleiste bauer={bauer} werk={werk} zoome={zoome}>
+        <Bauleiste bauer={bauer} werk={werk} griff={griff}>
           {platz === 'echazwerk' && <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>}
         </Bauleiste>
       </div>
