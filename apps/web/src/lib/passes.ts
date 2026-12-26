@@ -234,6 +234,42 @@ export const SCOPED_KEYS = [
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
 export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:vr-verbindung', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
+/**
+ * Was eine Person nach außen ausweist: Kennung, Schlüssel zu Sicherung und Ausweis, Freundschaften, Verbindungen nach Hause und
+ * Schlüssel der Leitung. Wer beim Trennen verschmolzener Pässe eine eigene Kennung bekommt, nimmt nichts davon mit.
+ */
+export const IDENTITY_KEYS: readonly string[] = [
+  'brett-und-blatt:geraet',
+  'brett-und-blatt:passschluessel',
+  'brett-und-blatt:farbensortierer:sicherung',
+  'brett-und-blatt:spielercode',
+  'brett-und-blatt:schloss',
+  'brett-und-blatt:konten',
+  'brett-und-blatt:rettung',
+  'brett-und-blatt:pass-teilweise',
+  'brett-und-blatt:zweites-geraet',
+  'brett-und-blatt:konto-angebot',
+  'brett-und-blatt:einstellungen-staende',
+  'brett-und-blatt:freunde',
+  'brett-und-blatt:freunde-mitteilung',
+  'brett-und-blatt:anwesenheit',
+  'brett-und-blatt:party',
+  'brett-und-blatt:party-schluessel',
+  'brett-und-blatt:tafelrunde-freunde',
+  'brett-und-blatt:tafelrunde-oeffentlich',
+  'brett-und-blatt:briefkasten',
+  'brett-und-blatt:briefkasten-karte',
+  'brett-und-blatt:briefkasten-meldung',
+  'brett-und-blatt:welten-plaetze',
+  'brett-und-blatt:vr-verbindung',
+  'brett-und-blatt:pass-loeschen',
+  'brett-und-blatt:klassenschluessel',
+  'brett-und-blatt:klassenausweise',
+  'brett-und-blatt:ki-schluessel',
+];
+/** Was `separate` einem Eintrag abgenommen hat, je neuer Kennung: nichts davon wird gelöscht. */
+const BEFORE_SPLIT_PREFIX = 'brett-und-blatt:vor-trennung:';
+
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {
@@ -376,6 +412,7 @@ export function createPassBook(store: Store) {
     queueMapPurge(store, `${prefix}${TERRAIN_BOOK_KEY}`);
     queueMediaPurge(store, `${prefix}${MEDIA_BOOK_KEY}`);
     for (const key of store.keys().filter((k) => k.startsWith(prefix))) store.remove(key);
+    store.remove(`${BEFORE_SPLIT_PREFIX}${id}`);
   }
   /** Daten des aktiven Passes endgültig löschen. */
   function purgeActiveData(): void {
@@ -613,7 +650,66 @@ export function createPassBook(store: Store) {
     return out;
   }
 
-  return { list, activeId, activeIsGuest, setLock, touch, switchTo, createNew, remove, updateStored, readStored, exportPass, importPass };
+  /** Einträge, die sich ihre Kennung mit einem anderen an diesem Gerät teilen: ein sicheres Zeichen, dass zwei verschmolzen sind. */
+  function sharingIdentity(): PassEntry[] {
+    const entries = list().filter((entry) => !entry.guest);
+    const tokens = entries.map((entry) => tokenOf(entry.id));
+    return entries.filter((_, i) => tokens[i] !== null && tokens.indexOf(tokens[i]!) !== tokens.lastIndexOf(tokens[i]!));
+  }
+
+  /**
+   * Gibt einem Eintrag, der sich die Kennung mit einem anderen teilt, eine eigene. Stempel und Stände bleiben bei ihm; was ihn als
+   * die andere Person auswiese (`IDENTITY_KEYS`), wird beiseitegelegt. Der Eintrag bekommt auch eine neue Nummer in der Liste, damit
+   * andere Fenster den Wechsel bemerken (`passGuard.ts`). Ist er der aktive, muss die Seite danach neu geladen werden.
+   */
+  function separate(id: string, name: string, token: string): boolean {
+    const entry = sharingIdentity().find((e) => e.id === id);
+    if (!entry) return false;
+    const active = id === activeId();
+    const next = randomId();
+    const at = (key: string) => (active ? key : `${STASH_PREFIX}${id}:${key}`);
+    const aside: Record<string, string> = {};
+    for (const key of IDENTITY_KEYS) {
+      const value = store.get(at(key));
+      if (value !== null) aside[key] = value;
+    }
+    if (!setChecked(`${BEFORE_SPLIT_PREFIX}${next}`, JSON.stringify(aside))) throw new PassStorageError();
+    for (const key of IDENTITY_KEYS) store.remove(at(key));
+    if (!active) {
+      for (const key of store.keys().filter((k) => k.startsWith(`${STASH_PREFIX}${id}:`))) {
+        if (!moveKey([key, `${STASH_PREFIX}${next}:${key.slice(`${STASH_PREFIX}${id}:`.length)}`])) throw new PassStorageError();
+      }
+    }
+    const to = (key: string) => (active ? key : `${STASH_PREFIX}${next}:${key}`);
+    store.set(to(DEVICE_TOKEN_KEY), JSON.stringify(token));
+    store.set(to('brett-und-blatt:profil'), JSON.stringify({ name, avatar: entry.avatar, at: Date.now() }));
+    saveList(list().map((e) => (e.id === id ? { ...e, id: next, name, hasCode: false } : e)));
+    if (active) store.set(ACTIVE_PASS_KEY, next);
+    return true;
+  }
+
+  /**
+   * Zwei Personen in einem einzigen Pass: Der bisherige bleibt, wie er ist (für die andere). Daneben entsteht ein Pass mit eigener
+   * Kennung und einer Kopie der Stempel und Stände. Er wird noch nicht aktiv. null: Die Höchstzahl ist erreicht.
+   */
+  function copyBeside(current: { name: string; avatar: string; hasCode: boolean; crest?: string }, name: string, token: string): string | null {
+    const source = leavingPass(current);
+    if (!source || source.guest) return null;
+    const before = list();
+    if (before.length >= MAX_PASSES) return null;
+    const id = randomId();
+    const data = store.keys().filter((key) => isScoped(key) && !IDENTITY_KEYS.includes(key)).map((key) => [key, store.get(key)!] as const);
+    data.push([DEVICE_TOKEN_KEY, JSON.stringify(token)], ['brett-und-blatt:profil', JSON.stringify({ name, avatar: source.avatar, at: Date.now() })]);
+    saveList([...before, { id, name, avatar: source.avatar, hasCode: false, scope: PASS_SCOPE, ...(source.crest ? { crest: source.crest } : {}) }]);
+    if (!list().some((entry) => entry.id === id) || !data.every(([key, value]) => setChecked(`${STASH_PREFIX}${id}:${key}`, value))) {
+      for (const [key] of data) store.remove(`${STASH_PREFIX}${id}:${key}`);
+      saveList(before);
+      throw new PassStorageError();
+    }
+    return id;
+  }
+
+  return { sharingIdentity, separate, copyBeside, list, activeId, activeIsGuest, setLock, touch, switchTo, createNew, remove, updateStored, readStored, exportPass, importPass };
 }
 
 // ---------------------------------------------------------------- Browser
