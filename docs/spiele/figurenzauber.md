@@ -1,7 +1,8 @@
 # Figurenzauber
 
 Verdeckte Rollen in 3D, gewaltfrei, Vorbild ist die Familie der Rollenspiele à la „Murder Mystery“: eigene Regeln, eigene
-Figuren. Stand 25.12.2026: spielbar nur über den Direktlink `#/figurenzauber`, noch nicht in Bibliothek oder Portalen.
+Figuren. Stand 26.12.2026: spielbar nur über den Direktlink `#/figurenzauber`, noch nicht in Bibliothek oder Portalen. Zwei Karten: „Burg Lichtenstein“ (Standard)
+und „Schule“; die Raumleitung wählt im Warteraum (`figur`-Aktion `map`, nur zwischen den Runden).
 
 ## Regeln
 
@@ -40,7 +41,7 @@ Runde läuft). Sie stehen als „Computer n 🤖“ in der Sicht (`view.bots`), 
   finden Bots niemanden, der sich versteckt, erreichen ihn aber mit der Karte, wenn sie ihn sehen.
 - **Server:** Takt 250 ms (beim Raten 1 s) über den Wecker des Raums, nur solange ein Mensch verbunden ist. Ein reiner
   Bot-Schritt speichert nichts (`Room.botStep`); gespeichert wird bei Ereignissen, samt Gedächtnis der Bots.
-- **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, keine Absprachen, kein Bluffen (die festen Sätze sind keine Absprachen).
+- **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, in der Schule auch kein Stromschalter, Aufzug oder Gittertor, keine Absprachen, kein Bluffen (die festen Sätze sind keine Absprachen).
 
 ## Steuerung
 
@@ -56,7 +57,7 @@ Ergebnis und Weltmenü geben sie frei und holen sie nach dem Schließen zurück.
 | Sätze und Gesten (Rad) | G | Steuerkreuz runter (das Steuerkreuz läuft darum nicht) | Knopf, „Leute“ oder Weltmenü |
 | Berühren bzw. Laterne | Linksklick oder F | RT | Daumenknopf |
 | Zauberkarte | Rechtsklick oder R | LT | Daumenknopf |
-| Siegel, Laterne aufheben, Entkommen | E | LT | Knopf im Ereignisband |
+| Siegel, Laterne aufheben, Entkommen, Stromschalter, Geheimweg | E | LT (Verwandler: ohne Kartenziel) | Knopf im Ereignisband |
 | weggelegten Warteraum bzw. Ergebnis zeigen | T oder Weltmenü | Weltmenü | Knopf bzw. Weltmenü |
 | Rollenkarte weglegen | Linksklick oder F | RT | „Verstanden“ |
 
@@ -97,6 +98,9 @@ laut).
 | Gleitschirm (eigener als Dauerklang, andere beim Öffnen) | `umgebung-wind-wueste` |
 | Siegel genommen | `punkte-sammeln` |
 | Winde besetzt | `kenney-aufprall-metall` |
+| Schule: Licht aus / wieder an | `tuer-zu` mit `kenney-aufprall-metall` / `kenney-aufprall-metall` |
+| Schule: Aufzug fährt an, Scheppern im Schacht | `kenney-aufprall-metall` |
+| Schule: Trampolin / Dachziegel / Geheimweg | `kenney-landen` / `kenney-aufprall-stein` / `kenney-abbauen-holz` |
 | Tor auf / zu | `tuer-auf` / `tuer-zu` |
 | Neue Runde / Los | `ansage` / `los-pfiff` |
 | 30 s / letzte 10 s | `zeit-knapp` / `countdown-tick` |
@@ -138,7 +142,38 @@ Leitern, Winden, Fallgatter, Kriechgänge, Grenzen; ohne Grafik, später auch f�
 - Kamera: eigene Rechnung gegen die Kästen (`clearFraction`), bei Wand im Rücken von oben, im Kriechgang flach.
 - Mit dem Finger duckt sich die Figur im Kriechgang von selbst (bei Wächter und Verwandler ist kein Daumenplatz frei).
 
+## Karte „Schule“
+
+Schulhaus mit zwei Stockwerken und begehbarem Dach, Turnhalle mit Empore, Keller und Pausenhof
+(`packages/worlds/figurenzauber/src/schule/`: `map.ts` nur Daten, `decor.ts` Kenney-Teile, Möbel aus dem Furniture Kit
+genau in ihren Sicht-Kästen; `SchuleKarte.tsx`). Runde 4 Minuten, bis 32 Startplätze auf dem Hof.
+
+| Ziel | Weg 1 | Weg 2 |
+| --- | --- | --- |
+| Siegel Dach | Feuerleiter außen | Dachluke aus dem Flur oben |
+| Siegel Empore | Leiter in der Turnhalle | Trampolin |
+| Siegel Keller | Leiter im Klassenraum A (Kohlenschacht), dann geduckt durch den Schacht | Luke im Treppenhaus |
+| Siegel Musikraum | Treppe (oder Aufzug) | Balkonleiter von Norden |
+| Hofmauer | Kriechloch oder Leitern | Gittertor mit Zeitschalter (Platte, 6 s offen) |
+| Winde Kletterturm | Wandlauf an der Westseite | Leiter von Osten |
+
+Winde zwei steht im Fahrradschuppen. Der Geräteraum der Halle öffnet nur, solange jemand auf der Trittplatte steht, hinten
+hat er eine Klappe zum Durchkriechen.
+
+- **Stromschalter** (Eingangshalle, jede lebende Figur): Licht aus, dafür fährt der Aufzug bis aufs Dach; 25 s, dann 35 s
+  Pause. Zurücklegen geht nach 3 s (Konter). Es wird dämmrig, nicht schwarz; alle hören und sehen es, die Restzeit steht
+  beim Ziel. Namen sieht man nur bis 6 m, Computerspieler sehen weniger weit.
+- **Laternen leuchten im Dunkeln:** Wer eine trägt, ist von weitem zu sehen (`view.glowing`), damit ist der Wächter in
+  dieser Zeit erkennbar. Das ist Absicht.
+- **Geheimwege des Verwandlers** (nur er, alle 15 s): Schrank in Klassenraum B in den Heizungskeller, lose Bretter in der
+  Turnhalle auf den Hof. Lose Dielen verraten die Stelle, beim Benutzen knarrt es an beiden Enden.
+- **Spuren:** Schacht, Kriechloch und Klappe scheppern, Trampolin und Dachziegel sind zu hören (je Figur höchstens alle 3 s).
+- Die Wege sind mit der echten Bewegung getestet (`apps/web/test/figurenzauberSchule.test.ts`), Bots spielen die Karte zu
+  Ende (`packages/online/test/figurenzauberBots.test.ts`).
+
 ## Offen
+
+- Schule mit Menschen ausprobieren: Dauer der Dunkelheit, ob der Aufzug genutzt wird, Größe der Karte bei wenigen.
 
 - Bots mit Menschen ausprobieren (Stärke, Tempo, Pausen).
 - Mit vier und mehr echten Menschen ausprobieren: Rundendauer, Wege, Zahl der Siegel und Winden (nicht nach Gruppengröße

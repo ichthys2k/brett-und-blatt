@@ -40,7 +40,7 @@ export const FIGUR_HUD: HudSpec = {
     { action: 'ducken', device: 'gamepad', input: 'pad:b', modes: ['warten', 'gast', 'waechter', 'verwandler'] },
     // Holt den weggelegten Warteraum bzw. das Ergebnis zurück: Die Knöpfe dafür erreicht eine gefangene Maus nicht.
     { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
-    { action: 'benutzen', device: 'keyboard', input: 'key:KeyE', modes: ['gast', 'waechter'] },
+    { action: 'benutzen', device: 'keyboard', input: 'key:KeyE', modes: ['gast', 'waechter', 'verwandler'] },
     { action: 'sinken', device: 'keyboard', input: 'key:KeyZ', modes: ['geist'] },
     { action: 'sinken', device: 'gamepad', input: 'pad:b', modes: ['geist'] },
   ],

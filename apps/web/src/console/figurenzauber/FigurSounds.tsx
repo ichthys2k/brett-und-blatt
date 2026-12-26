@@ -4,7 +4,7 @@
  * alles, bei verborgenem Reiter auch.
  */
 import type { CharacterMotionState } from '@brett-und-blatt/physik3d';
-import type { FzMap, FzView, Vec3 } from '@brett-und-blatt/world-figurenzauber';
+import { liftUp, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { RoomConnection } from '../../lib/online';
 import { sound } from '../../lib/sound';
@@ -111,6 +111,7 @@ export function useFigurSounds(props: FigurSoundsProps): Hint[] {
   useEffect(() => {
     const walkers = new Map<string, Walker>();
     let left: number | null = null;
+    const lifts = new Map<string, boolean>();
     const timer = window.setInterval(() => {
       const { view: v, remotes, poseRef, physicsRef, offsetRef } = latest.current;
       const now = Date.now();
@@ -121,6 +122,13 @@ export function useFigurSounds(props: FigurSoundsProps): Hint[] {
       const warning = next === null ? null : timeEvent(left, next);
       left = next;
       if (warning) play(warning);
+
+      // Der Aufzug ist beim Anfahren zu hören.
+      for (const l of latest.current.map.lifts ?? []) {
+        const up = liftUp(l.periodMs, v?.dark, now + offsetRef.current);
+        if (lifts.get(l.id) !== undefined && lifts.get(l.id) !== up) play({ kind: 'lift', at: [l.box.x, l.box.y, l.box.z] });
+        lifts.set(l.id, up);
+      }
 
       const glide = physicsRef.current?.glide;
       const flying = !document.hidden && glide?.mode === 'glide' && !(running && v.you.state !== 'alive');

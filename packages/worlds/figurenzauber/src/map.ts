@@ -12,6 +12,8 @@ export interface FzBox {
   look?: string;
   /** Wandverhalten der Bewegung (nur Client): Wandlauf, kein Wandsprung, keine Kante. */
   wall?: { run?: boolean; noJump?: boolean; noLedge?: boolean };
+  /** Trampolin: Absprunggeschwindigkeit (m/s), sobald man daraufsteigt (nur Client). */
+  bounce?: number;
 }
 
 /** Leiter; `n` zeigt waagerecht von der Leiterwand weg (fehlt: aus dem anliegenden Kasten gerechnet). */
@@ -30,6 +32,10 @@ export interface FzDoor {
   box: FzBox;
   /** Offen, solange eine lebende Figur auf der Platte steht. */
   plate?: FzSpot;
+  /** Zweite Platte auf der anderen Seite, wirkt wie `plate`. */
+  back?: FzSpot;
+  /** Zeitschalter: Nach dem Verlassen der Platte bleibt die Tür noch so lange offen. */
+  holdMs?: number;
   /** Geht im Takt auf und zu, gerechnet ab Serverzeit 0. */
   timer?: { openMs: number; closedMs: number };
   /** Fährt beim Öffnen nach oben (Fallgatter) statt in den Boden. */
@@ -40,6 +46,38 @@ export interface FzDoor {
 export interface FzWinch extends FzSpot {
   id: string;
   name: string;
+}
+
+/** Stromschalter: legt den Strom vom Licht auf den Aufzug (dämmrig, zeitlich begrenzt) und wieder zurück. */
+export interface FzPower extends FzSpot {
+  darkMs: number;
+  /** Pause, bevor der Schalter nach dem Zurückspringen wieder greift. */
+  cooldownMs: number;
+}
+
+/** Aufzug: eine Plattform, die nur bei umgelegtem Schalter zwischen `box` (unten) und `top` (Unterkante oben) pendelt. */
+export interface FzLift {
+  id: string;
+  box: FzBox;
+  top: number;
+  /** Ein Umlauf: halb oben, halb unten. */
+  periodMs: number;
+}
+
+/** Geheimweg nur für Verwandler: von einem Ende zum anderen, an beiden Enden hörbar. */
+export interface FzSecret {
+  id: string;
+  a: Vec3;
+  b: Vec3;
+}
+
+export type FzNoise = 'duct' | 'spring' | 'tiles' | 'secret';
+
+/** Bereich, dessen Betreten man hört (Spur). */
+export interface FzTrace {
+  id: string;
+  box: FzBox;
+  noise: FzNoise;
 }
 
 export interface FzMap {
@@ -61,4 +99,8 @@ export interface FzMap {
   /** Rundendauer, falls länger als üblich. */
   playMs?: number;
   doors?: readonly FzDoor[];
+  power?: FzPower;
+  lifts?: readonly FzLift[];
+  secrets?: readonly FzSecret[];
+  traces?: readonly FzTrace[];
 }

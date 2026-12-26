@@ -23,15 +23,17 @@ import { BUBBLE_MAX, PhraseBubbles } from '@brett-und-blatt/welt3d/sozial/phrase
 import { distance, fzSayText, fzSaying, mapById, sees, type FzBox, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Group, Mesh } from 'three';
+import { Group, Mesh, PointLight } from 'three';
 import type { RoomConnection } from '../../lib/online';
 import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
 import { approachAngle, resolveRemoteFigureSpec } from '../spielwiese/PlaygroundStage';
-import { BurgKarte, Gatter } from './BurgKarte';
+import { BurgKarte } from './BurgKarte';
+import { Gatter } from './kartenTeile';
+import { SchuleKarte } from './SchuleKarte';
 import { Hinweise, useFigurSounds } from './FigurSounds';
 import { HolzFigur, Laterne, Name, Siegel, TestKarte, Wirkungen, type LiveEffect } from './FigurProps';
 import { FIGUR_HUD } from './hud';
-import { clearFraction, inCrawl, mechanismSpec, movers, openNow, pickTarget, sensors, staticColliders, syncMechanism, usable, walls, type Use } from './logic';
+import { clearFraction, inCrawl, liftClear, mechanismSpec, movers, openNow, pickTarget, sensors, staticColliders, syncMechanism, usable, walls, type Use } from './logic';
 
 /** Schwebetempo der Geister (m/s). */
 const GHOST_SPEED = 7;
@@ -154,6 +156,65 @@ interface LoopProps extends Pick<FigurStageProps, 'connection' | 'offsetRef' | '
   you: string;
 }
 
+/** Der Aufzug: eine Plattform mit niedrigem Rand. */
+function Plattform({ box }: { box: FzBox }) {
+  return (
+    <>
+      <mesh>
+        <boxGeometry args={[box.w, box.h, box.d]} />
+        <meshToonMaterial color="#5b6472" />
+      </mesh>
+      <mesh position={[0, box.h / 2 + 0.01, 0]} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[0.55, 0.75, 4]} />
+        <meshBasicMaterial color="#e9b52c" />
+      </mesh>
+    </>
+  );
+}
+
+/**
+ * Im Dunkeln leuchten nur die Laternen: je getragener ein warmes Licht samt Laterne, dazu ein schwacher Schein um die
+ * eigene Figur. Die Zahl der Lichter bleibt fest, damit beim Umschalten nichts neu übersetzt werden muss.
+ */
+function Lampen({ view, poseRef, remotes, you }: { view: RefObject<FzView | null>; poseRef: RefObject<AvatarPoseRefState>; remotes: RefObject<Map<string, Remote>>; you: string }) {
+  const lights = useRef<(PointLight | null)[]>([]);
+  const lamps = useRef<(Group | null)[]>([]);
+  const own = useRef<PointLight>(null);
+  useFrame(() => {
+    const v = view.current;
+    const dark = Boolean(v?.dark);
+    const ids = v?.glowing ?? [];
+    [0, 1].forEach((i) => {
+      const id = ids[i];
+      const pos = id === you ? poseRef.current.pos : id ? remotes.current.get(id)?.ref.current.pos : undefined;
+      const light = lights.current[i];
+      if (light) light.intensity = dark && pos ? 14 : 0;
+      if (pos) light?.position.set(pos[0]!, pos[1]! + 1.3, pos[2]!);
+      const lamp = lamps.current[i];
+      if (!lamp) return;
+      lamp.visible = Boolean(dark && pos && id !== you);
+      if (pos) lamp.position.set(pos[0]! + 0.4, pos[1]! + 0.55, pos[2]!);
+    });
+    if (own.current) {
+      own.current.intensity = dark ? 3 : 0;
+      own.current.position.set(poseRef.current.pos[0]!, poseRef.current.pos[1]! + 2, poseRef.current.pos[2]!);
+    }
+  });
+  return (
+    <>
+      {[0, 1].map((i) => (
+        <group key={i}>
+          <pointLight ref={(l) => void (lights.current[i] = l)} color="#ffc95e" intensity={0} distance={11} decay={1.6} />
+          <group ref={(g) => void (lamps.current[i] = g)} visible={false}>
+            <Laterne scale={0.8} />
+          </group>
+        </group>
+      ))}
+      <pointLight ref={own} color="#cdd8ff" intensity={0} distance={7} decay={1.6} />
+    </>
+  );
+}
+
 function Loop(props: LoopProps) {
   const { view, manager, inputRef, physicsRef, viewPosRef, teleportRef, poseRef, clipRef, cameraRef, ghostRef, remotes, log, doorRefs, markerRef, lampRef } = props;
   const latest = useRef(props);
@@ -199,7 +260,11 @@ function Loop(props: LoopProps) {
     const open = openNow(MAP, cur, now);
     syncMechanism(log, MAP, opened.current, open, now);
     latest.current.boxesRef.current = walls(MAP, open);
-    for (const mover of spec.movers) doorRefs.current.get(mover.id)?.position.set(...moverPositionAt(spec, mover, log, now / 1000));
+    for (const mover of spec.movers) {
+      const at = moverPositionAt(spec, mover, log, now / 1000);
+      const lift = MAP.lifts?.find((l) => l.id === mover.id);
+      doorRefs.current.get(mover.id)?.position.set(...(lift ? liftClear(lift.box, at, poseRef.current.pos as Vec3) : at));
+    }
 
     // Eigene Figur
     const pose = poseRef.current;
@@ -297,7 +362,8 @@ function Loop(props: LoopProps) {
 export function FigurStage(props: FigurStageProps) {
   const { connection, view, you, members, playerFigure, suspended, forceTouch, modeId, touchPlacement } = props;
   const MAP = useMemo(() => mapById(view?.map ?? ''), [view?.map]);
-  const castle = MAP.id !== 'testkarte';
+  const grey = MAP.id === 'testkarte';
+  const dark = Boolean(view?.dark);
   const boxesRef = useRef<readonly FzBox[]>(MAP.solids);
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef(view);
@@ -405,7 +471,13 @@ export function FigurStage(props: FigurStageProps) {
 
   const physicsOptions = useMemo<WorldPhysicsOptions>(() => {
     const spec = mechanismSpec(MAP);
-    return { spawn: [...spawn], colliders: staticColliders(MAP), platforms: spec.movers.map((m) => moverToPlatform(spec, m, log)), sensors: sensors(MAP), paraglider: true };
+    const platforms = spec.movers.map((m) => {
+      const platform = moverToPlatform(spec, m, log);
+      const lift = MAP.lifts?.find((l) => l.id === m.id);
+      // Der Aufzug drückt die eigene Figur nie in den Boden.
+      return lift ? { ...platform, positionAt: (sec: number) => liftClear(lift.box, moverPositionAt(spec, m, log, sec), physicsRef.current?.pos ?? spawn) } : platform;
+    });
+    return { spawn: [...spawn], colliders: staticColliders(MAP), platforms, sensors: sensors(MAP), paraglider: true };
   }, [MAP, spawn, log]);
 
   const hints = useFigurSounds({ connection, view, map: MAP, offsetRef: props.offsetRef, poseRef, cameraRef, physicsRef, remotes, onNotice: props.onNotice });
@@ -435,11 +507,13 @@ export function FigurStage(props: FigurStageProps) {
   return (
     <div ref={hostRef} className="fzb-stage" tabIndex={0} aria-label="Figurenzauber, 3D-Spielfeld" data-ghost={ghost ? '1' : undefined}>
       <Canvas dpr={[1, 2]} camera={{ position: [0, 3, 14], fov: 58, near: 0.1, far: 400 }}>
-        <color attach="background" args={[castle ? '#bfe0f5' : '#c4ccd6']} />
-        <fog attach="fog" args={castle ? ['#bfe0f5', 60, 230] : ['#c4ccd6', 45, 110]} />
-        <ambientLight intensity={0.7} />
-        <hemisphereLight args={['#ffffff', '#7d8070', 0.8]} />
-        <directionalLight position={[-12, 20, 10]} intensity={1.4} />
+        {/* Strom beim Aufzug: dämmrig, nicht schwarz – Wege und Figuren bleiben erkennbar. */}
+        <color attach="background" args={[dark ? '#33415f' : grey ? '#c4ccd6' : '#bfe0f5']} />
+        <fog attach="fog" args={dark ? ['#33415f', 14, 70] : grey ? ['#c4ccd6', 45, 110] : ['#bfe0f5', 60, 230]} />
+        <ambientLight color={dark ? '#aebbe8' : '#ffffff'} intensity={dark ? 0.45 : 0.7} />
+        <hemisphereLight args={['#ffffff', '#7d8070', 0.8]} intensity={dark ? 0.3 : 0.8} />
+        <directionalLight position={[-12, 20, 10]} intensity={dark ? 0.25 : 1.4} />
+        <Lampen view={viewRef} poseRef={poseRef} remotes={remotes} you={you} />
         <Loop
           map={MAP}
           touch={forceTouch || matchMedia('(pointer: coarse)').matches}
@@ -479,7 +553,7 @@ export function FigurStage(props: FigurStageProps) {
         <WorldCameraRig mode="third" targetRef={cameraRef} config={CAMERA} />
         <CameraGuard targetRef={cameraRef} boxesRef={boxesRef} physicsRef={physicsRef} off={ghost} />
 
-        {castle && view ? <BurgKarte map={MAP} view={view} /> : <TestKarte map={MAP} />}
+        {!view || grey ? <TestKarte map={MAP} /> : MAP.id === 'schule' ? <SchuleKarte map={MAP} view={view} /> : <BurgKarte map={MAP} view={view} />}
         {movers(MAP).map((m) => (
           <group
             key={m.id}
@@ -489,7 +563,9 @@ export function FigurStage(props: FigurStageProps) {
               else doorRefs.current.delete(m.id);
             }}
           >
-            {castle ? (
+            {m.open ? (
+              <Plattform box={m.box} />
+            ) : !grey ? (
               <Gatter box={m.box} />
             ) : (
               <mesh>
@@ -530,6 +606,7 @@ export function FigurStage(props: FigurStageProps) {
               name={m?.name ?? '?'}
               spec={resolveRemoteFigureSpec(m?.figure, m?.name ?? '', id)}
               ally={allies.has(id)}
+              hidden={() => dark && !view?.glowing?.includes(id) && distance(poseRef.current.pos as Vec3, remoteOf(remotes.current, id, start).ref.current.pos as Vec3) > DARK_NAME_RANGE}
             />
           );
         })}
@@ -573,9 +650,16 @@ export function FigurStage(props: FigurStageProps) {
   );
 }
 
-function Mitspieler({ remote, name, spec, ally }: { remote: Remote; name: string; spec: FigureSpec; ally: boolean }) {
+/** Im Dunkeln liest man Namen nur aus der Nähe (Schilder würden sonst leuchten). */
+const DARK_NAME_RANGE = 6;
+
+function Mitspieler({ remote, name, spec, ally, hidden }: { remote: Remote; name: string; spec: FigureSpec; ally: boolean; hidden: () => boolean }) {
   const label = useRef<Group>(null);
-  useFrame(() => label.current?.position.set(...remote.ref.current.pos));
+  useFrame(() => {
+    if (!label.current) return;
+    label.current.position.set(...remote.ref.current.pos);
+    label.current.visible = !hidden();
+  });
   return (
     <>
       <AvatarRig3D spec={spec} poseRef={remote.ref} showPet={false} outline={false} />
