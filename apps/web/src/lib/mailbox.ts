@@ -322,7 +322,7 @@ export async function disconnectMailbox(): Promise<'done' | 'offline'> {
     return 'done';
   }
   const answer = await askMailbox(GAME_SERVER, link.id, 'loesen', link.key, (...args) => fetch(...args));
-  if (answer.kind === 'ok' || answer.kind === 'none' || answer.kind === 'key') {
+  if (answer.kind === 'ok' || answer.kind === 'none' || answer.kind === 'key' || answer.kind === 'off') {
     saveMailboxLink(null);
     clearHomeSettings();
     return 'done';
