@@ -433,9 +433,9 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 | Tauschen (Beutel voll), Auftauen, Mütze einlösen | R, H | LT | Knopf in der Meldung |
 | Auf den Schlitten, wieder herunter | R, H | LT | Knopf in der Meldung (beim Fahren auch Benutzen-Knopf) |
 | Schlitten lenken (nach hinten bremst) | W A S D | linker Stick | Stick |
-| Schneeball formen | T, Leistenplatz | Steuerkreuz hoch | Leistenplatz, Beutel |
+| Schneeball formen | R, T, Leistenplatz | Steuerkreuz hoch | Leistenplatz, Beutel |
 | Platz ablegen | C, Beutel | Beutel | Beutel |
-| Platz der Leiste benutzen | 1–6 nimmt, noch einmal oder R wendet an | LB blättert, Steuerkreuz rechts nimmt den Platz | Platz antippen |
+| Platz der Leiste benutzen | 1–6 nimmt, noch einmal wendet an | LB blättert, Steuerkreuz rechts nimmt den Platz | Platz antippen |
 | Zeigen | V, Leistenplatz | Steuerkreuz links | Beutel bzw. Karte antippen |
 | Feste Sätze, Beutel, Karte | G, E, M | Steuerkreuz runter, Y, Select | Knöpfe |
 | Absprung, Lenken | Leertaste, Lauftasten | A, linker Stick | Knopf in der Meldung oder Karte, Stick |

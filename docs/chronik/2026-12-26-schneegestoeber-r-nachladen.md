@@ -1,0 +1,1 @@
+**26.12.2026 – Schneegestöber: R holt neue Schneebälle.** Ist am Rechner nichts zu benutzen, startet bzw. beendet R das Formen (`src/ui/Play.tsx`, `togglePack` in `src/ui/controller.ts`, mit Meldung bei voller Tasche oder beim Laufen). Den gewählten Platz wendet man durch nochmaliges Drücken seiner Zahl an.

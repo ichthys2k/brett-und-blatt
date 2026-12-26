@@ -17,8 +17,8 @@ export function wantBringParty(code: string): void {
 }
 
 /** Ob ein Raum die Party mitnehmen darf: nur ein privater Kreis, in den auch Außenstehende der Klasse dürfen. */
-export function mayBringParty(room: Pick<RoomMessage, 'lobby' | 'dorf' | 'tavern' | 'klassendorf' | 'klassenstadt'>): boolean {
-  return !room.lobby.isPublic && !room.dorf && !room.tavern && !room.klassendorf && !room.klassenstadt;
+export function mayBringParty(room: Pick<RoomMessage, 'lobby' | 'dorf' | 'tavern' | 'klassenstadt'>): boolean {
+  return !room.lobby.isPublic && !room.dorf && !room.tavern && !room.klassenstadt;
 }
 
 /** Löst den gemerkten Wunsch ein, sobald man im Raum ist. `world` ist die Kennung der Welt bzw. des 3D-Spiels. */

@@ -92,7 +92,7 @@ export const SCHWARZES_BRETT = { box: [18, -11, 20, -11] as Box, unten: 12, oben
 /** Spiegel („Garderobe“, D4 #1905): Rahmen mit Glas, Vorderseite nach Süden; öffnet nur lokal die eigene Figur. */
 export const SPIEGEL = { box: [-8, -3, -6, -3] as Box, unten: 10, oben: 12 } as const;
 
-/** Turnierbühne (D5 #1906): niedrige Bühne an der Ostseite des Marktplatzes mit Pult; hier öffnet die Klassenleitung den Turnier- und Spieleabend-Modus. */
+/** Turnierbühne (D5 #1906): niedrige Bühne an der Ostseite des Marktplatzes mit Pult; heute nur noch Kulisse mit Hinweis aufs Rathaus der Stadt. */
 export const TURNIERBUEHNE = { box: [20, 4, 24, 6] as Box, hoehe: 1, pult: [22, 4] as readonly [number, number] } as const;
 
 /* ---------------------------------------------------------------------------------------------- */
