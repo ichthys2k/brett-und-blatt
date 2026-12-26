@@ -30,7 +30,7 @@ function shadeHex(hex: string, amount: number): string {
   return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
 }
 
-export type FigureView = 'all' | 'person' | 'pet' | 'head' | 'body' | 'feet' | 'petHead' | 'square';
+export type FigureView = 'all' | 'person' | 'pet' | 'head' | 'body' | 'feet' | 'petHead' | 'petPortrait' | 'square';
 /** Bildausschnitte (viewBox) für Vorschau-Kacheln und Anzeigen; alle außer `all` und `person` sind quadratisch. */
 export const FIGURE_VIEWS: Readonly<Record<FigureView, string>> = {
   all: '-14 -38 310 308',
@@ -41,6 +41,8 @@ export const FIGURE_VIEWS: Readonly<Record<FigureView, string>> = {
   body: '22 118 156 156',
   feet: '60 190 80 80',
   petHead: '189 141 78 78',
+  // Rundes Profilbild: Kopf samt Ohren mit Rand für den Kreis.
+  petPortrait: '177 122 102 102',
 };
 
 // ---------------------------------------------------------------- Kind

@@ -1,4 +1,4 @@
-import { askConfirm, KnsBanner, KnsEmpty, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askConfirm, KnsBanner, KnsEmpty, KnsLinkRow, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { claimQuest, payClaimed, type QuestPayout } from '../../lib/questRewards';
@@ -9,22 +9,21 @@ import { setQuestsHidden, useQuests } from '../../lib/questStore';
 import { passBook } from '../../lib/passes';
 import { paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
-import { ConsoleStamps, ConsoleTrophies } from '../pass/PassRewards';
 import { QUEST_PAGES, backzeitNote, doneEntries, parseQuestPage, plainOpenEntries, rewardLabel, todayEntries, type QuestPage } from './questBook';
 import { QuestDoneList, QuestOpenList } from './QuestLists';
 import { QuestSeasons, QuestToday } from './QuestTimed';
 import { CustomQuestPage } from './CustomQuestPage';
 import { RiddlePage } from './RiddlePage';
-import { StoryPage, StoryStamps } from './StoryPage';
+import { StoryPage } from './StoryPage';
 import { StandPlayer } from './StandPlayer';
 
 type MessageKey = Parameters<typeof t>[0];
 
-const ICONS: Record<QuestPage, string> = { open: '📜', geschichten: '📚', raetsel: '🔑', stand: '✴', eigene: '✏️', stamps: '🔖', done: '✅' };
+const ICONS: Record<QuestPage, string> = { open: '📜', geschichten: '📚', raetsel: '🔑', stand: '✴', eigene: '✏️', done: '✅' };
 
 /**
- * Quest-Buch (#1652, Vorhaben #1648): ein Buch mit den Seiten Offen, Geschichten (#2452), Stempel und Pokale und Geschafft. Die Seite
- * „Stempel und Pokale“ zeigt die vorhandenen Anzeigen des Passes. Ist das Buch ausgeblendet (Einstellung des Passes),
+ * Quest-Buch (#1652, Vorhaben #1648): ein Buch mit den Seiten Offen, Geschichten (#2452) und Geschafft. Stempel und
+ * Pokale stehen im Stickerbuch des Passes (Link oben). Ist das Buch ausgeblendet (Einstellung des Passes),
  * steht hier nur der Schalter zum Einblenden. Nichts verfällt und nichts zählt herunter.
  */
 export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: string; quest?: string }) {
@@ -71,6 +70,10 @@ export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: 
       setNotice(t(`quests.backzeit.${note.key}` as MessageKey, { minutes: note.minutes }));
     } else setNotice(null);
   };
+  // Frühere Seite „Stempel und Pokale“ (alte Links): sie ist jetzt das Stickerbuch.
+  useEffect(() => {
+    if (tab === 'stamps') window.location.replace(`${paths.pass}?reiter=stickers`);
+  }, [tab]);
   const hidden = state.hidden === true;
   const now = Date.now();
   const open = plainOpenEntries(entries);
@@ -95,6 +98,7 @@ export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: 
         ) : (
           <KnsSplit label={t('quests.tabs')} nav={QUEST_PAGES.map((id) => ({ id, icon: ICONS[id], label: t(`quests.tab.${id}` as MessageKey) }))} current={current} onSelect={select}>
             <div className="kns-pass">
+              <KnsLinkRow label={`📖 ${t('quests.stickerbook')}`} hint={t('quests.stickerbookHint')} href={`${paths.pass}?reiter=stickers`} />
               {passBook.activeIsGuest() && <KnsBanner tone="info" title={t('quests.guest')} />}
               <div ref={messages} className="kns-quest-messages">
                 {problem && <KnsBanner tone="info" title={problem} onClose={() => setProblem(null)} />}
@@ -112,13 +116,6 @@ export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: 
               {current === 'raetsel' && <RiddlePage chain={chain} />}
               {current === 'stand' && <StandPlayer />}
               {current === 'eigene' && <CustomQuestPage quest={quest} />}
-              {current === 'stamps' && (
-                <>
-                  <StoryStamps />
-                  <ConsoleStamps />
-                  <ConsoleTrophies />
-                </>
-              )}
               {current === 'done' && <QuestDoneList entries={done} done={state.done} claimed={state.claimed} onChoose={(entry, index) => void choose(entry, index)} onCollect={(entry) => void collect(entry)} onProblem={setProblem} />}
             </div>
           </KnsSplit>

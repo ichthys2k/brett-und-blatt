@@ -1,4 +1,3 @@
-import { parseCrest } from '@brett-und-blatt/engine';
 import type { MemberInfo } from '@brett-und-blatt/online';
 import { avatarUrl } from './avatarArt';
 import map from './avatarMap.json';
@@ -59,24 +58,6 @@ export function defaultAvatar(index: number): string {
   return DEFAULT_AVATARS[i]!;
 }
 
-/** Acht kontrastreiche Farbkombinationen aus `crest-colors.ts` für das Standardschild (#492). */
-export const DEFAULT_CREST_COLORS = [
-  'rot-gold',
-  'blau-silber',
-  'gruen-gold',
-  'schwarz-gold',
-  'purpur-silber',
-  'orange-blau',
-  'land-se',
-  'land-dk',
-] as const;
-
-/** Standardschild als Beschreibungstext nach Platz (modulo Länge). */
-export function defaultCrest(index: number): string {
-  const i = ((index % DEFAULT_CREST_COLORS.length) + DEFAULT_CREST_COLORS.length) % DEFAULT_CREST_COLORS.length;
-  return `schild:klassisch;teilung:quer;farben:${DEFAULT_CREST_COLORS[i]};raum:1`;
-}
-
 /** Liefert das zugehörige Raum-Mitglied für einen Sitz oder `null`. */
 export function seatMember(
   seat: { kind: string; memberId?: string | null },
@@ -88,14 +69,11 @@ export function seatMember(
 
 export interface SeatIdentity {
   avatar: string;
-  crest: string;
-  /** Avatar-Rahmen (#598), nur wenn der Platz einen trägt. */
-  frame?: string;
 }
 
 /**
- * Ermittelt Avatar und Wappenschild für jeden Platz (#492).
- * Menschen ohne Avatar/Wappen erhalten feste Standardwerte je Platz; Bots ihr gemaltes Porträt und ein Standardschild.
+ * Ermittelt das Bild je Platz (#492).
+ * Menschen ohne Avatar erhalten einen festen Standardwert je Platz; Bots ihr gemaltes Porträt.
  */
 export function seatIdentity(input: {
   index: number;
@@ -104,23 +82,9 @@ export function seatIdentity(input: {
   seatAvatar?: string | null;      // aus der Sitzkonfiguration
   botId?: string;                  // Bots: welcher Bot (Figuren des Märchenstammtischs haben eigene Porträts)
   memberAvatar?: string | null;    // online: Avatar des Mitglieds
-  memberCrest?: string | null;     // online: Wappen des Mitglieds
-  memberFrame?: string | null;     // online: Avatar-Rahmen des Mitglieds (#598)
-  own?: { avatar?: string | null; crest?: string | null; frame?: string | null } | null; // lokal: eigenes Profil, nur wenn es eindeutig zu diesem Platz gehört
+  own?: { avatar?: string | null } | null; // lokal: eigenes Profil, nur wenn es eindeutig zu diesem Platz gehört
 }): SeatIdentity {
-  if (input.kind === 'bot') {
-    return {
-      avatar: input.botId?.startsWith('mst-') ? `bot:${input.botId}` : botAvatar(input.gameId),
-      crest: defaultCrest(input.index),
-    };
-  }
-
-  const candidateAvatar = input.seatAvatar ?? input.memberAvatar ?? input.own?.avatar ?? null;
-  const avatar = candidateAvatar && avatarUrl(candidateAvatar) ? candidateAvatar : defaultAvatar(input.index);
-
-  const candidateCrest = input.memberCrest ?? input.own?.crest ?? null;
-  const crest = candidateCrest && parseCrest(candidateCrest) ? candidateCrest : defaultCrest(input.index);
-
-  const frame = input.memberFrame ?? input.own?.frame ?? null;
-  return { avatar, crest, ...(frame ? { frame } : {}) };
+  if (input.kind === 'bot') return { avatar: input.botId?.startsWith('mst-') ? `bot:${input.botId}` : botAvatar(input.gameId) };
+  const candidate = input.seatAvatar ?? input.memberAvatar ?? input.own?.avatar ?? null;
+  return { avatar: candidate && avatarUrl(candidate) ? candidate : defaultAvatar(input.index) };
 }

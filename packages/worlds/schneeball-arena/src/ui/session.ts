@@ -3,7 +3,8 @@ import { FLAG_WET, PING_KINDS, PING_SECONDS, TEAM_INFO, TEAM_PHRASES, unpackActo
 import type { GroundLayer, GroundMark, StageApi, StageLive } from '@brett-und-blatt/strategie/stage';
 import type { SoundName } from '@brett-und-blatt/ui';
 
-import { ARENA_SIZE, stoveOf } from '../arena';
+import { ARENA_SIZE, spawnOf, stoveOf } from '../arena';
+import { BELL_SPOTS } from '../yards';
 import { MAPS, type MapSpec } from '../maps';
 import { NEWS } from '../core';
 import type { ArenaFrame, ArenaOwn } from '../game';
@@ -241,6 +242,16 @@ export class ArenaSession {
         this.sound('los-pfiff', 0.35, 400);
         this.hooks.did('trocken');
       }
+      const slot = b.heroes.findIndex((h) => h[0] === b.own!.id);
+      const had = a.carry?.[slot] ?? 0;
+      const has = b.carry?.[slot] ?? 0;
+      if (has > had) {
+        fx?.fx({ kind: 'float', x, z, text: `${has} ${has === 1 ? 'Zutat' : 'Zutaten'}`, color: '#ffd23f' });
+        this.sound('punkte-sammeln', 0.45, 150);
+      } else if (has < had && b.own.wet <= 0) {
+        fx?.fx({ kind: 'float', x, z, text: 'Abgeliefert!', color: '#a8f0b4' });
+        this.sound('ansage-glocke', 0.35, 400);
+      }
       if (b.own.items.some((v, i) => v !== a.own!.items[i])) this.hooks.did('kauf');
       if (b.own.ranks.some((v, i) => v > a.own!.ranks[i]!)) this.hooks.did('stufe');
     }
@@ -275,12 +286,14 @@ export class ArenaSession {
     else if (kind === 'tauwetter') announce('tauwetter');
     else if (kind === 'teamfahneOffen') announce('fahneOffen');
     const ball = kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'kugelTrifft';
-    const good = kind === 'kugelTrifft' ? team === f.team : kind === 'lager' || kind === 'teamfahneOffen' || kind === 'schneemann' ? team !== f.team : false;
-    const at: readonly [number, number] | undefined = kind === 'schneemann' ? [map.snowmen[row[3] ?? 0]?.x ?? 0, map.snowmen[row[3] ?? 0]?.z ?? 0] : kind === 'teamfahneOffen' && (team === 1 || team === 2) ? map.flags[team - 1] : kind === 'kugelKommt' || kind === 'kugelLos' ? [0, 0] : undefined;
-    const icon = ball ? ICON.ball : kind === 'schneemann' ? ICON.schneemann : kind === 'teamfahneOffen' ? ICON.fahne : kind === 'lager' ? ICON.keks : ICON.nass;
-    this.hooks.note({ id: `n${row[0]}`, text, tone: kind === 'tauwetter' || kind === 'kugelKommt' || kind === 'kugelLos' ? 'info' : good || kind === 'lager' ? 'good' : 'warn', icon, ...(at ? { at } : {}) });
+    const mechanic = kind === 'riese' || kind === 'glockenKommen' || kind === 'glockenLos' || kind === 'glocke' || kind === 'lawine';
+    const good = kind === 'kugelTrifft' || kind === 'riese' || kind === 'glocke' || kind === 'lawine' ? team === f.team : kind === 'lager' || kind === 'teamfahneOffen' || kind === 'schneemann' ? team !== f.team : false;
+    const at: readonly [number, number] | undefined = kind === 'schneemann' ? [map.snowmen[row[3] ?? 0]?.x ?? 0, map.snowmen[row[3] ?? 0]?.z ?? 0] : kind === 'teamfahneOffen' && (team === 1 || team === 2) ? map.flags[team - 1] : kind === 'kugelKommt' || kind === 'kugelLos' ? [0, 0] : kind === 'riese' && (team === 1 || team === 2) ? spawnOf(team) : kind === 'glocke' ? BELL_SPOTS[row[3] ?? 0] : undefined;
+    const icon = kind === 'riese' ? ICON.keks : mechanic ? ICON.ruf : ball ? ICON.ball : kind === 'schneemann' ? ICON.schneemann : kind === 'teamfahneOffen' ? ICON.fahne : kind === 'lager' ? ICON.keks : ICON.nass;
+    this.hooks.note({ id: `n${row[0]}`, text, tone: kind === 'tauwetter' || kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'glockenKommen' || kind === 'glockenLos' ? 'info' : good || kind === 'lager' ? 'good' : 'warn', icon, ...(at ? { at } : {}) });
     if (kind === 'schneemann') this.sound(good ? 'runde-gewonnen' : 'stein-fallen', 0.35, 800);
-    else if (kind === 'kugelKommt' || kind === 'kugelLos') this.sound('ansage-glocke', 0.45, 800);
+    else if (kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'riese' || kind === 'glockenKommen' || kind === 'glockenLos') this.sound('ansage-glocke', 0.45, 800);
+    else if (kind === 'lawine') this.sound('wasser', 0.6, 800);
   }
 
   private playFx(row: readonly number[], silent: boolean): void {

@@ -9,6 +9,8 @@ import { ALBUM_KEY, mergeAlbum, sameAlbum, sanitizeAlbum, type Album } from './a
 import { BOOK_KEY, onGameRecorded, TROPHIES_KEY } from './passRecorder';
 import { mergeTrophies, sameTrophies, sanitizeTrophies, type Trophy } from './pokale';
 import { emptyBook, mergeBooks, sameBooks, sanitizeBook, type Book } from './partiebuch';
+import { mergeStickerStates, sameStickerState, sanitizeStickerState, type StickerState } from './stickerbook/state';
+import { loadStickerState, saveStickerState } from './stickerbook/store';
 import { CHILD_PASSES_KEY } from './classPasses';
 import { LIBRARY_KEY } from './library';
 import { LEARN_KEY } from './learnStore';
@@ -287,6 +289,16 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeTrophies,
     merge: mergeTrophies,
     same: sameTrophies,
+  });
+  // Stickerbuch: eingeklebte Sticker (Vereinigung) und Ziele (je Ziel die jüngere Änderung). Die Sticker selbst
+  // stehen nicht darin, sie ergeben sich aus den übrigen Blöcken.
+  registerPassBlock<StickerState>({
+    name: 'stickerbuch',
+    read: () => loadStickerState(),
+    write: (state) => saveStickerState(state, false),
+    sanitize: sanitizeStickerState,
+    merge: mergeStickerStates,
+    same: sameStickerState,
   });
   // Sammelalbum (#148): Funde je Kapitel mit dem Zeitpunkt des ersten Fundes; die früheste Zeit gewinnt.
   registerPassBlock<Album>({

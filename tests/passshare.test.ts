@@ -74,7 +74,6 @@ describe('buildSnapshot mit Stufe (#573)', () => {
     currentProgress: () => ({ rated: 40, ratedGames: 8, beatMediumGames: 1, beatHardGames: 0, categoriesComplete: 0, humanRated: 5, learnDays: 0 }),
   }));
   vi.doMock('../apps/web/src/lib/chronikStore', () => ({ loadBook: () => ({ counts: {} }) }));
-  vi.doMock('../apps/web/src/lib/crestStore', () => ({ currentCrest: () => ({}), hasCrest: () => false, onCrestSaved: () => undefined }));
   vi.doMock('../apps/web/src/lib/stamps', () => ({ stampsFor: () => [], STAMP_KINDS: ['first', 'win'] }));
   vi.doMock('../apps/web/src/lib/server', () => ({ GAME_SERVER: '' }));
   const load = async () => (await import('../apps/web/src/lib/passShare')).buildSnapshot;

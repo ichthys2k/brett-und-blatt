@@ -3271,7 +3271,7 @@
         },
         "figure": {
           "type": "string",
-          "description": "Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will."
+          "description": "Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will oder als Profilbild gewählt hat (`bild:figur`)."
         },
         "connected": {
           "type": "boolean"

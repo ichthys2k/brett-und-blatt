@@ -1,6 +1,8 @@
 import { faceTo, lineFree, seedNumber, nextRandom, setBlocked, steerStep, type RosterEntry } from '@brett-und-blatt/strategie/light';
 import { spawnOf, type Lane } from './arena';
 import { BALL_RULES } from './ball';
+import { freshBakery, isGiant, stepBakery } from './bakery';
+import { BELL_RULES, freshBells, stepSlides } from './bells';
 import { freshEvent, stepEvent } from './events';
 import { mapOf, type MapSpec } from './maps';
 import { flagsOf, snowOf } from './score';
@@ -90,8 +92,10 @@ export function createArena(options: ArenaOptions, roster: readonly RosterEntry[
   };
   if (map.event) {
     s.event = freshEvent(map.event.timing[options.minutes]);
-    s.ball = null;
+    if (map.event.kind === 'kugel') s.ball = null;
+    else s.bells = freshBells();
   }
+  if (map.bakery) s.bakery = freshBakery();
   const slots: { by: string; pick: HeroId | null }[] = [];
   const perTeam = [1, 2].map((team) => {
     const people = roster.filter((r) => r.team === team).slice(0, 3);
@@ -405,7 +409,17 @@ function helperStep(s: ArenaState, h: Helper, dt: number): void {
   }
   const rt = runtimeOf(s);
   const sled = h.kind === 1;
-  const T = sled ? TUNE.sledge : TUNE.helper;
+  // Der Riesen-Mutschelmann kümmert sich nur um Schneemänner und Fahne und zerbröselt mit der Zeit.
+  const giant = isGiant(h);
+  const T = giant ? TUNE.bakery.giant : sled ? TUNE.sledge : TUNE.helper;
+  if (giant) {
+    h.life -= dt;
+    if (h.life <= 0) {
+      h.dry = 0;
+      fxSparkle(s, h.x, h.z, 1, h.team);
+      return;
+    }
+  }
   const slow = buff(h, 'langsam');
   h.speed = hasBuff(h, 'schreck') || hasBuff(h, 'fest') ? 0 : T.speed * (1 - slow) * (1 + buff(h, 'flott')) * (hasBuff(h, 'wirr') ? 0.5 : 1);
   h.cd = Math.max(0, h.cd - dt);
@@ -422,10 +436,10 @@ function helperStep(s: ArenaState, h: Helper, dt: number): void {
         best = u;
       }
     };
-    for (const u of s.helpers) look(u, sled ? 1.5 : 0);
+    if (!giant) for (const u of s.helpers) look(u, sled ? 1.5 : 0);
     for (const u of s.snowmen) look(u, sled ? 0 : 0.5);
     for (const u of s.banners) look(u, 0);
-    for (const u of s.heroes) look(u, 1.4);
+    if (!giant) for (const u of s.heroes) look(u, 1.4);
     t = best ?? t;
   }
   h.tgt = t?.id ?? 0;
@@ -435,7 +449,7 @@ function helperStep(s: ArenaState, h: Helper, dt: number): void {
       if (h.cd <= 0 && !hasBuff(h, 'wirr') && !hasBuff(h, 'schreck') && !inSafe(s, h)) {
         h.cd = T.every;
         h.act = 0.3;
-        throwBall(s, h, t, h.amt, 11, 0, sled ? 11 : 6);
+        throwBall(s, h, t, h.amt, 11, giant ? 5 : 0, giant ? 18 : sled ? 11 : 6);
       }
     } else {
       h.goal = t.sort === 'held' || t.sort === 'helfer' ? [t.x, t.z] : wayPoint(s, h);
@@ -741,7 +755,9 @@ export function tickArena(s: ArenaState, dt: number): void {
   if (s.things) stepThings(s, dt);
   // Nach dem Laufen, damit niemand in der Kugel stecken bleibt.
   const spec = mapOf(s).event;
-  if (spec && s.event && !s.over) stepEvent(s, s.event, spec.timing[s.options.minutes], BALL_RULES, dt);
+  if (spec && s.event && !s.over) stepEvent(s, s.event, spec.timing[s.options.minutes], spec.kind === 'kugel' ? BALL_RULES : BELL_RULES, dt);
+  if (s.bells && !s.over) stepSlides(s, dt);
+  if (s.bakery && !s.over) stepBakery(s, dt);
 
   s.fx = s.fx.filter((f) => s.time - f.at < 0.8);
   s.news = s.news.filter((f) => s.time - f.at < 3);

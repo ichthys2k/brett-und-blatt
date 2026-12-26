@@ -20,7 +20,6 @@ export function resolveSharedCardBack(options: SharedCardBackOptions = {}): Card
 
   return {
     design,
-    crest: undefined,
     customImageUrl: undefined,
     label: options.label ?? 'Verdeckte Karte',
   };

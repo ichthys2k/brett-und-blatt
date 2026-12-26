@@ -106,7 +106,7 @@ export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; ga
                   const entry = passes.find((p) => p.id === id);
                   updateSeat(index, { passId: entry?.id, name: entry ? entry.name : seat.name });
                 }}
-                choices={[{ value: '', label: t('passes.seatOwn') }, ...passes.map((entry) => ({ value: entry.id, label: `${entry.avatar} ${entry.name || t('passes.noName')}`.trim() }))]}
+                choices={[{ value: '', label: t('passes.seatOwn') }, ...passes.map((entry) => ({ value: entry.id, label: entry.name || t('passes.noName') }))]}
               />
             )}
             {seat.kind === 'human' && !seat.passId && (

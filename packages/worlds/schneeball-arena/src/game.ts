@@ -4,6 +4,8 @@ import {
 } from '@brett-und-blatt/strategie/light';
 import { budeOf, type Lane } from './arena';
 import { ballAt } from './ball';
+import { MUTSCHELMANN, needOf, type Bakery } from './bakery';
+import { slideAt, slideRadius, type Bells } from './bells';
 import { MAPS, isMapId, mapOf, type MapId } from './maps';
 import { castAbility, castProblem } from './abilities';
 import { atHome, bannerOpen, buff, hasBuff, heroDef, inBrush, isFoe, isThaw, landing, moduleOf, refreshStats, runtimeOf, sees, t10 } from './core';
@@ -98,6 +100,16 @@ export interface ArenaFrame {
   event?: number[];
   /** Große Schneekugel, immer zu sehen: [x·10, z·10, r·10, wer rollt (0 niemand, 1, 2, 3 beide), Lage 0 (Haus Brett) bis 100 (Haus Blatt)]. */
   ball?: number[];
+  /** Winterbäckerei: Zutaten am Boden [x·10, z·10]; für alle zu sehen. */
+  items?: number[][];
+  /** Winterbäckerei: [im Ofen Brett, nötig Brett, im Ofen Blatt, nötig Blatt]. */
+  stock?: number[];
+  /** Winterbäckerei: getragene Zutaten in der Reihenfolge von `heroes` (nicht zu sehen: 0). */
+  carry?: number[];
+  /** Lawinenglocken: [Besitz Glocke 1, Besitz Glocke 2, Übernahme 1 (−100 bis 100), Übernahme 2, Balken Brett %, Balken Blatt %]. */
+  bells?: number[];
+  /** Rollende Lawinen: [Team, x·10, z·10, Halbmesser·10, Richtung in Grad, rollt schon]. */
+  slides?: number[][];
   /** Flächen: [Nummer in `AREA_KINDS`, x·10, z·10, r·10, Rest·10, Team, x2·10, z2·10] (die letzten beiden nur bei der Eisrutsche). */
   areas: number[][];
   /** Felder mit Schneemauer. */
@@ -228,6 +240,20 @@ export function arenaFrame(s: ArenaState, memberId: string, n: number): ArenaFra
     const line = map.lanes[0]!;
     const from = line[0]![0];
     frame.ball = [t10(ball.x), t10(ball.z), t10(ball.r), s.ball.push, Math.round((100 * (ball.x - from)) / (line[line.length - 1]![0] - from))];
+  }
+  if (s.bakery) {
+    const b = s.bakery;
+    frame.items = b.items.map((i) => [t10(i.x), t10(i.z)]);
+    frame.stock = [b.stock[0], needOf(b, 1), b.stock[1], needOf(b, 2)];
+    frame.carry = s.heroes.map((h) => (h.team === team || sees(team, h) ? b.carry[h.slot]! : 0));
+  }
+  if (s.bells) {
+    const b = s.bells;
+    frame.bells = [b.owner[0], b.owner[1], Math.round(b.pull[0] * 100), Math.round(b.pull[1] * 100), Math.min(100, Math.floor(b.fill[0])), Math.min(100, Math.floor(b.fill[1]))];
+    frame.slides = b.slides.slice(0, 4).map((slide) => {
+      const at = slideAt(s, slide);
+      return [slide.team, t10(at.x), t10(at.z), t10(slideRadius(slide.k)), Math.round((Math.atan2(at.dx, at.dz) * 180) / Math.PI), slide.wait > 0 ? 0 : 1];
+    });
   }
   if (n % 3 === 0) frame.fog = packGrid(rt.vision[team - 1]!);
   return frame;
@@ -371,18 +397,44 @@ const MAX_THINGS = 120;
 /** So viele Zahlen hat ein Verlauf höchstens (siehe Zenzi). */
 const PAST_MAX = 12;
 
+/** [Ofen Brett, Ofen Blatt, Riesen Brett, Riesen Blatt, 6 × getragen, je Zutat Kennung, x, z, Rest]. */
+const saveBakery = (b: Bakery): number[] => [...b.stock, ...b.done, ...b.carry, ...b.items.flatMap((i) => [i.id, r1(i.x), r1(i.z), r1(i.t)])];
+/** [Besitz 2, Übernahme 2, Balken 2, je Lawine Team, Weg, Meter, Ende, Anteil, Vorwarnung]. */
+const saveBells = (b: Bells): number[] => [...b.owner, ...b.pull.map(r2), ...b.fill.map(r2), ...b.slides.flatMap((l) => [l.team, l.lane, r2(l.p), r2(l.end), r2(l.k), r2(l.wait)])];
+/** Höchstens so viele Riesen stehen über der Helfergrenze im Stand. */
+const MAX_GIANTS = 12;
+
+function loadBakery(raw: unknown): Bakery {
+  if (!Array.isArray(raw) || raw.length < 10 || (raw.length - 10) % 4 || raw.length > 10 + 4 * TUNE.bakery.max || !raw.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error('Liste erwartet');
+  const n = raw as number[];
+  const items = [];
+  for (let i = 10; i < n.length; i += 4) items.push({ id: n[i]!, x: n[i + 1]!, z: n[i + 2]!, t: n[i + 3]! });
+  return { stock: [n[0]!, n[1]!], done: [n[2]!, n[3]!], carry: n.slice(4, 10).map((v) => Math.max(0, Math.min(TUNE.bakery.carry, v))), items };
+}
+
+function loadBells(raw: unknown): Bells {
+  if (!Array.isArray(raw) || raw.length < 6 || (raw.length - 6) % 6 || raw.length > 6 + 6 * 8 || !raw.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error('Liste erwartet');
+  const n = raw as number[];
+  const owner = (v: number): 0 | 1 | 2 => (v === 1 || v === 2 ? v : 0);
+  const slides = [];
+  for (let i = 6; i < n.length; i += 6) slides.push({ team: (n[i] === 2 ? 2 : 1) as 1 | 2, lane: (n[i + 1] ? 1 : 0) as Lane, p: n[i + 2]!, end: n[i + 3]!, k: Math.max(0, Math.min(1, n[i + 4]!)), wait: n[i + 5]!, hits: [] });
+  return { owner: [owner(n[0]!), owner(n[1]!)], pull: [n[2]!, n[3]!], fill: [n[4]!, n[5]!], slides };
+}
+
 /** Kompakter Stand; Schneebälle in der Luft, Flächen und Mauern entfallen bei der Übergabe. */
 export function saveArena(s: ArenaState): unknown {
   return {
     v: 1, k: s.tick, t: r2(s.time), r: s.rng, o: [s.options.minutes, s.options.bots, ...(s.options.map ? [s.options.map] : [])], e: s.over, i: s.nextId, n: s.serial, w: s.waves,
     h: s.heroes.map(saveHero),
-    b: s.helpers.filter((u) => u.sort === 'helfer' && u.dry > 0).map((u) => [u.id, u.team, u.kind, u.lane, u.wp, r1(u.x), r1(u.z), Math.ceil(u.dry), Math.round(u.max), r1(u.amt), r1(u.cd), ...((u as Helper).by ? [(u as Helper).by] : [])]),
+    b: s.helpers.filter((u) => u.sort === 'helfer' && u.dry > 0).map((u) => [u.id, u.team, u.kind, u.lane, u.wp, r1(u.x), r1(u.z), Math.ceil(u.dry), Math.round(u.max), r1(u.amt), r1(u.cd), ...((u as Helper).kind === MUTSCHELMANN() ? [0, r1((u as Helper).life)] : (u as Helper).by ? [(u as Helper).by] : [])]),
     s: [...s.snowmen, ...s.banners].map((f) => Math.ceil(f.dry)),
     c: s.camps.map((c) => [Math.ceil(c.dry), Math.round(c.max), Math.ceil(c.back)]),
     p: s.boons.map(Math.ceil),
     m: s.known,
     ...(s.things?.length ? { q: s.things.map(saveThing) } : {}),
     ...(s.past ? { u: s.past.map((p) => p.map(r1)) } : {}),
+    ...(s.bakery ? { x: saveBakery(s.bakery) } : {}),
+    ...(s.bells ? { y: saveBells(s.bells) } : {}),
     ...(s.event ? { g: [s.event.phase, r2(s.event.at), ...s.event.done, ...(s.ball ? [r2(s.ball.s), r2(s.ball.rolled), s.ball.push] : [])] } : {}),
   };
 }
@@ -437,13 +489,14 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
       if (a[23] !== undefined) h.hs = nums(a[23], 4) as Hero['hs'];
       return h;
     });
-    s.helpers = (raw.b as unknown[]).slice(0, TUNE.maxHelpers).map((row) => {
-      const [id, team, kind, lane, wp, x, z, dry, max, amt, cd, by = 0] = nums(row, Array.isArray(row) && row.length === 12 ? 12 : 11) as [number, number, number, number, number, number, number, number, number, number, number, number?];
+    s.helpers = (raw.b as unknown[]).slice(0, TUNE.maxHelpers + MAX_GIANTS).map((row) => {
+      const [id, team, kind, lane, wp, x, z, dry, max, amt, cd, by = 0, life = 0] = nums(row, Array.isArray(row) && (row.length === 12 || row.length === 13) ? row.length : 11) as [number, number, number, number, number, number, number, number, number, number, number, number?, number?];
       const sled = kind === 1;
       const giant = kind === kindIndex('riese');
+      const big = kind === MUTSCHELMANN();
       const h: Helper = {
-        id, team: team === 2 ? 2 : 1, sort: 'helfer', kind: sled ? 1 : giant ? kind : 0, x, z, yaw: team === 2 ? -Math.PI / 2 : Math.PI / 2, r: sled ? 0.5 : giant ? 0.75 : 0.35, speed: sled ? TUNE.sledge.speed : TUNE.helper.speed, goal: null, arrive: 0.5, moving: false,
-        dry, max, guard: 0, cd, tgt: 0, act: 0, buffs: [], vis: 3, lane: lane ? 1 : 0, wp: Math.max(1, Math.min(5, wp)), life: 0, amt, by,
+        id, team: team === 2 ? 2 : 1, sort: 'helfer', kind: sled ? 1 : giant || big ? kind : 0, x, z, yaw: team === 2 ? -Math.PI / 2 : Math.PI / 2, r: sled ? 0.5 : big ? 1 : giant ? 0.75 : 0.35, speed: sled ? TUNE.sledge.speed : big ? TUNE.bakery.giant.speed : TUNE.helper.speed, goal: null, arrive: 0.5, moving: false,
+        dry, max, guard: 0, cd, tgt: 0, act: 0, buffs: [], vis: 3, lane: lane ? 1 : 0, wp: Math.max(1, Math.min(5, wp)), life: big ? life : 0, amt, by,
       };
       return h;
     });
@@ -466,6 +519,8 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
       s.event = { phase: phase === 1 || phase === 2 ? phase : 0, at, done: [one, two] };
       s.ball = ball.length === 3 ? { s: ball[0]!, rolled: Math.max(0, ball[1]!), push: ([0, 1, 2, 3] as const)[ball[2]!] ?? 0 } : null;
     }
+    if (s.bakery) s.bakery = loadBakery(raw.x);
+    if (s.bells) s.bells = loadBells(raw.y);
     if (raw.q !== undefined) {
       if (!Array.isArray(raw.q) || raw.q.length > MAX_THINGS) return null;
       s.things = raw.q.map((row) => {
@@ -516,6 +571,11 @@ export function validFrame(v: unknown): v is ArenaFrame {
   const fixed = map.snowmen.length + 2;
   if (v.event !== undefined && !(numbers(v.event, 2) && (v.event as number[]).length === 2)) return false;
   if (v.ball !== undefined && !(numbers(v.ball, 5) && (v.ball as number[]).length === 5)) return false;
+  if (v.items !== undefined && !table(v.items, TUNE.bakery.max, 2)) return false;
+  if (v.stock !== undefined && !(numbers(v.stock, 4) && (v.stock as number[]).length === 4)) return false;
+  if (v.carry !== undefined && !(numbers(v.carry, 6) && (v.carry as number[]).length === 6)) return false;
+  if (v.bells !== undefined && !(numbers(v.bells, 6) && (v.bells as number[]).length === 6)) return false;
+  if (v.slides !== undefined && !(table(v.slides, 4, 6) && (v.slides as number[][]).every((r) => r.length === 6))) return false;
   return (
     Number.isInteger(v.n) && typeof v.t === 'number' && typeof v.len === 'number' && (v.team === 1 || v.team === 2) && typeof v.a === 'string' && v.a.length < 8000 && validOwn(v.own) && table(v.heroes, 6, 7) && (v.heroes as number[][]).every((h) => h.length === 7 && HERO_IDS[h[1]!] !== undefined) && numbers(v.flags, 2) && (v.flags as number[]).length === 2 &&
     numbers(v.snow, fixed) && (v.snow as number[]).length === fixed && numbers(v.open, 2) && numbers(v.boons, map.boons.length) && table(v.areas, 24, 8) && numbers(v.walls, 200) && table(v.fx, FX_MAX, 12) && table(v.news, 10, 4) && table(v.pings, 6, 5) && table(v.says, 6, 3) && (v.thaw === 0 || v.thaw === 1) &&

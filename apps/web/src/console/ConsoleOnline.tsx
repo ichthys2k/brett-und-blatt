@@ -99,7 +99,7 @@ export function ConsoleOnline({ section }: { section?: 'seek' }) {
               hint={t('console.online.profile')}
               value={
                 <span className="kns-online-avatar" aria-hidden="true">
-                  <Avatar value={profile.avatar} />
+                  <Avatar value={profile.avatar} own />
                 </span>
               }
             />

@@ -132,6 +132,16 @@ export function newsText(row: readonly number[], heroes: readonly (readonly numb
       return 'Los! Stellt euch an die Kugel und rollt sie zu den anderen.';
     case 'kugelTrifft':
       return a >= 0 ? `Die Kugel von ${name} hat einen Schneemann umgerollt!` : `Die Kugel von ${name} ist an der Fahne angekommen!`;
+    case 'riese':
+      return `${name} hat gebacken: Riesen-Mutschelmänner laufen los!`;
+    case 'glockenKommen':
+      return 'Gleich läuten die beiden Glocken!';
+    case 'glockenLos':
+      return 'Die Glocken läuten! Holt euch beide.';
+    case 'glocke':
+      return `${name} läutet die ${a === 0 ? 'obere' : 'untere'} Glocke.`;
+    case 'lawine':
+      return 'Die Glocken sind verklungen: Schneelawinen rollen los!';
     default:
       return null;
   }

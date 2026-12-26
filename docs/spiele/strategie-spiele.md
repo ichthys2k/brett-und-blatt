@@ -101,7 +101,7 @@ Kleine Helfer („Bäuerchen“) laufen in Wellen über die Wege. Erfahrung hebt
 
 Karten sind Daten (`src/maps.ts`, `MapSpec`): Landschaft, Wege, Schneemänner, Lager, Boni, Fahnen, Ansichtsteile und höchstens ein Ereignis. Gewählt wird in der Aufstellung oder per Link `#/welt/schneeball-arena?karte=<id>`; die Wahl steht in `ArenaOptions.map`, fehlt sie, gilt der **Marktplatz**. Unbekannte Kennungen lehnt `validOptions` ab. `test/marktplatz-gold.test.ts` hält Bot-Runden vom Stand vor dem Umbau fest: Ändert sich dort ein Wert, spielt sich der Marktplatz anders.
 
-**Ereignisse** (`src/events.ts`): Pause → angekündigt → läuft → Belohnung. Eine neue Art bringt nur ihre `EventRules` mit (und ihre Daten im Stand); gedacht für Zutaten sammeln oder zwei Glocken halten.
+**Ereignisse** (`src/events.ts`): Pause → angekündigt → läuft → Belohnung. Eine neue Art bringt nur ihre `EventRules` mit (und ihre Daten im Stand); Neben der großen Kugel nutzen das die Lawinenglocken; die Winterbäckerei hat keine festen Zeiten und läuft ohne Ereignis.
 
 **Die große Kugel** (`karte=kugel`, `src/alley.ts`, `src/ball.ts`): eine breite Gasse, zwei Schneemänner je Team, links und rechts gespiegelt. Eine Riesen-Schneekugel erscheint in der Mitte (bei 8 Minuten angekündigt nach 1:45, dann 85 s nach jeder Ankunft wieder, je 15 s Vorwarnung). Wer in ihrer Nähe steht, rollt sie; mehr Figuren rollen schneller, stehen beide Teams dort, liegt sie still. Sie wächst beim Rollen, schiebt zur Seite und macht nass, was im Weg steht. Am vordersten Schneemann der anderen angekommen, wirft sie ihn um; ohne Schneemänner macht sie 45 % der Teamfahne nass. Wer Fahnen zurückliegt, hat eine etwas leichtere Kugel. Zahlen: `TUNE.ball` in `tuning.ts`, Zeiten in `maps.ts`.
 
@@ -116,6 +116,23 @@ Bots stellen sich auf der eigenen Seite hinter die Kugel und warten in Unterzahl
 | 12 min, schwer | 100 | 47 / 49 / 4 | 2,0 von 2,7 |
 
 **Seitenunterschied:** Solange die Bots auf der Gasse angekündigten Kreisen auswichen, gewann Blatt etwa 60 zu 40 (gepaart gemessen, jede Aufstellung einmal je Seite, auch ohne Kugel). Ohne dieses Ausweichen ist es ausgeglichen; die eigentliche Ursache ist offen. Auf der Gasse weichen Bots deshalb nur fliegenden Würfen aus. Der Marktplatz liegt im selben Versuch bei 198 / 202.
+
+### Winterbäckerei und Lawinenglocken (26.12.2026, #2579)
+
+Beide Karten haben die Wege, Schneemänner, Lager und Häuser des Marktplatzes (so bleibt keine Seite bevorzugt), aber einen eigenen Innenhof (`src/yards.ts`, `buildYard` in `arena.ts`). Sonst gelten dieselben Regeln; Zahlen stehen in `TUNE.bakery` und `TUNE.bells`.
+
+**Winterbäckerei** (`karte=baeckerei`, `src/bakery.ts`): Nasse Helfer verlieren manchmal (Schlitten immer) eine Zutat, ein Waldlager zwei. Zutaten liegen 45 s, sind für alle auf der Karte zu sehen und werden im Vorbeilaufen aufgehoben (höchstens fünf je Figur, Zahl über der Figur, Stapel auf dem Rücken). Abgeliefert wird im Umkreis des eigenen Ofens; wer nass wird, verliert alles an Ort und Stelle. Mit 20 Zutaten läuft auf jedem Weg ein Riesen-Mutschelmann los (er beachtet nur Schneemänner und Fahne, ist aufzuhalten wie ein großer Helfer und zerbröselt nach 70 s); danach braucht dasselbe Team je 12 mehr. Bots sammeln, liefern ab drei Zutaten ab, halten den Riesen der anderen auf und begleiten den eigenen.
+
+**Lawinenglocken** (`karte=glocken`, `src/bells.ts`): Zwei Glocken mitten auf den beiden Wegen. Bei 8 Minuten angekündigt nach 1:45 (12 s Vorwarnung), dann 80 s nach jeder Lawine wieder. Wer allein von seinem Team in der Nähe steht, übernimmt eine Glocke (3 s, zu mehreren schneller); sie bleibt bei dem Team, bis die anderen sie holen. Der Balken ist gemeinsam: beide Glocken 5 % je Sekunde, eine allein 2 %, je eine 1,2 % je Team. Ist er voll, rollt auf jedem Weg je Team eine Lawine, so groß wie sein Anteil (auch das andere Team bekommt also seine). Lawinen schieben, bremsen und machen nass und brechen am vordersten Schneemann der anderen (höchstens 40 % von ihm, an der Fahne 15 %). Bots teilen sich auf die Glocken auf und weichen Lawinen aus (nicht auf „leicht“).
+
+| Bot-Runden | Anzahl | Brett / Blatt | Belohnungen je Runde (beide Teams zusammen) |
+|---|---|---|---|
+| Bäckerei, 8 min, schwer | 200 | 107 / 93 | 2,3 Riesen-Bäckereien |
+| Bäckerei, 8 min, leicht | 150 | 72 / 78 | 1,9 |
+| Bäckerei, 5 / 12 min, schwer | je 80 | 45 / 35, 51 / 29 | 1,9 / 3,5 |
+| Glocken, 8 min, schwer | 200 | 97 / 103 | 2,8 Lawinen |
+| Glocken, 8 min, mittel | 150 | 70 / 80 | 2,8 |
+| Glocken, 5 / 12 min, schwer | je 80 | 42 / 38, 39 / 41 | 2,1 / 3,5 |
 
 ## Stand (22.12.2026)
 
