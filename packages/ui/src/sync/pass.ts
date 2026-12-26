@@ -63,7 +63,7 @@ export interface PassBlock<T> extends Omit<SyncBlock<T>, 'salt' | 'field' | 'ser
 export const ALL_PASS_BLOCK_NAMES: readonly string[] = [
   'album', 'arbeitsblaetter', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
   'geschichten', 'gruppenliste', 'hof', 'inventar', 'ki', 'klassen', 'klassenliste', 'klassenpakete', 'klassenschluessel', 'lernen',
-  'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stunden', 'tafelrunde-rang', 'vr-partien',
+  'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien',
 ];
 
 const registry = new Map<string, PassBlock<never>>();

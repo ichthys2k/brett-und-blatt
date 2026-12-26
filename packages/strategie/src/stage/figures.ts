@@ -22,7 +22,7 @@ import { gretel } from './heroes/gretel';
 import { memo } from './heroes/memo';
 import { vera } from './heroes/vera';
 import { zenzi } from './heroes/zenzi';
-import { doppelsechs, fass, huegel, loch, riese, schaf, stein } from './heroes/things';
+import { doppelsechs, fass, huegel, loch, mutschelmann, riese, schaf, stein } from './heroes/things';
 import { BLUSH, CREAM, GOLD, INK, RED, SKIN, STRAW, WOOD, WOOD_DARK, bobbleHat, brush, chessBase, crown, face, feet, hand, scarf } from './kit';
 import type { FigureId } from './types';
 
@@ -37,7 +37,7 @@ const NEW_HERO_FIGURES = ['lotte', 'kalle', 'klara', 'balduin', 'nele', 'poldi',
 /** Figuren in anderer Gestalt: auf dem Turm, auf der Kugel. */
 const HERO_SHAPES = ['bennoturm', 'konradoben'] as const;
 /** Aufgestellte Dinge und der Riese der Schneeball-Arena. */
-const ARENA_THINGS = ['schaf', 'fass', 'stein', 'doppelsechs', 'riese', 'huegel', 'loch', 'klotz', 'schneeburg', 'rampe', 'stab', 'schubkugel'] as const;
+const ARENA_THINGS = ['schaf', 'fass', 'stein', 'doppelsechs', 'riese', 'huegel', 'loch', 'klotz', 'schneeburg', 'rampe', 'stab', 'schubkugel', 'mutschelmann'] as const;
 
 export const FIGURE_IDS: readonly FigureId[] = [
   'bauer', 'laeufer', 'bube', 'springer', 'turmwagen', 'dame',
@@ -114,6 +114,7 @@ const DRAW: Readonly<Record<FigureId, Draw>> = {
   stein,
   doppelsechs,
   riese,
+  mutschelmann,
   // Bauer: runder Schachbauer mit Strohhut und Korb.
   bauer(b) {
     feet(b, 0.17, 0.15, WOOD_DARK);
@@ -440,7 +441,7 @@ const DRAW: Readonly<Record<FigureId, Draw>> = {
 };
 
 /** Rundungen: Heldinnen und Helden sind größer und seltener, sie bekommen mehr Dreiecke. */
-const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1, ameise: 0.84, waechterin: 0.84, lotte: 0.95, kalle: 0.95, klara: 0.9, balduin: 0.92, nele: 0.92, poldi: 0.92, kunibert: 0.9, frieda: 0.9, meta: 0.9, dora: 0.92, schaf: 0.82, fass: 0.8, stein: 0.9, doppelsechs: 0.9, riese: 0.85, molli: 0.85, benno: 0.9, minna: 0.9, mika: 0.9, konrad: 0.9, bennoturm: 0.75, konradoben: 0.72, huegel: 0.85, loch: 0.85, klotz: 0.85, schneeburg: 0.85, rampe: 0.9, stab: 0.9, schubkugel: 0.85 };
+const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1, ameise: 0.84, waechterin: 0.84, lotte: 0.95, kalle: 0.95, klara: 0.9, balduin: 0.92, nele: 0.92, poldi: 0.92, kunibert: 0.9, frieda: 0.9, meta: 0.9, dora: 0.92, schaf: 0.82, fass: 0.8, stein: 0.9, doppelsechs: 0.9, riese: 0.85, molli: 0.85, benno: 0.9, minna: 0.9, mika: 0.9, konrad: 0.9, bennoturm: 0.75, konradoben: 0.72, huegel: 0.85, loch: 0.85, klotz: 0.85, schneeburg: 0.85, rampe: 0.9, stab: 0.9, schubkugel: 0.85, mutschelmann: 0.7 };
 
 export function buildFigure(id: FigureId): BufferGeometry {
   const b = new GeoBuilder(DETAIL[id] ?? 0.86);

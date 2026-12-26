@@ -103,6 +103,8 @@ export interface FigureSpec {
   pet: FigurePet;
   /** Soll die Figur im Spieleraum neben dem Namen erscheinen? Vorgabe aus. */
   inRoom: boolean;
+  /** Die Person hat „Meine Figur“ als Profilbild gewählt: andere sehen sie als Figur. Steht nur im Text, wenn gesetzt. */
+  asPicture?: boolean;
 }
 
 export const DEFAULT_FIGURE: FigureSpec = {
@@ -177,7 +179,8 @@ const PART_SLOTS: readonly PartSlot[] = [
   part('thals', FIGURE_NECKS, FIGURE_COLORS.length, (s) => s.pet.neck, (s, p) => (s.pet.neck = p as FigurePet['neck'])),
 ];
 
-const MAX_TEXT = 320;
+/** Höchstlänge einer Beschreibung; die längstmögliche Figur liegt bei knapp 360 Zeichen. */
+export const MAX_FIGURE_TEXT = 400;
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | null => (typeof value === 'string' && (list as readonly string[]).includes(value) ? (value as T) : null);
 const index = (value: unknown, size: number, min = 0): number | null => {
   if (typeof value !== 'string' || !/^-?\d{1,2}$/.test(value)) return null;
@@ -192,7 +195,7 @@ const cloneSpec = (spec: FigureSpec): FigureSpec => ({
 
 /** Liest eine Beschreibung. Fehlendes und Ungültiges fällt auf die Vorgabe zurück; `null`, wenn gar nichts Brauchbares da ist. */
 export function parsePlayerFigure(text: unknown): FigureSpec | null {
-  if (typeof text !== 'string' || text.length === 0 || text.length > MAX_TEXT) return null;
+  if (typeof text !== 'string' || text.length === 0 || text.length > MAX_FIGURE_TEXT) return null;
   const parts = new Map<string, string>();
   for (const piece of text.split(';')) {
     const at = piece.indexOf(':');
@@ -217,6 +220,7 @@ export function parsePlayerFigure(text: unknown): FigureSpec | null {
   spec.pet.fur = index(parts.get('fell'), FIGURE_FUR.length, -1) ?? spec.pet.fur;
   spec.pet.pattern = oneOf(FIGURE_PATTERNS, parts.get('muster')) ?? spec.pet.pattern;
   spec.inRoom = parts.get('raum') === '1';
+  if (parts.get('bild') === 'figur') spec.asPicture = true;
   return spec;
 }
 
@@ -229,7 +233,7 @@ export function serializePlayerFigure(spec: FigureSpec): string {
 function rawText(spec: FigureSpec): string {
   const p = (slot: PartSlot) => `${slot.key}:${slot.get(spec).form}.${slot.get(spec).color}`;
   const [hair, glasses, hat, top, bottom, shoes, extra, petHat, petGlasses, petNeck] = PART_SLOTS.map(p);
-  return [`haut:${spec.skin}`, hair, `augen:${spec.eyes}`, `mund:${spec.mouth}`, glasses, hat, top, bottom, shoes, extra, `tier:${spec.pet.kind}`, `fell:${spec.pet.fur}`, `muster:${spec.pet.pattern}`, petHat, petGlasses, petNeck, `raum:${spec.inRoom ? 1 : 0}`, `brauen:${spec.brows}`, `statur:${spec.build}`, `ohren:${spec.ears}`].join(';');
+  return [`haut:${spec.skin}`, hair, `augen:${spec.eyes}`, `mund:${spec.mouth}`, glasses, hat, top, bottom, shoes, extra, `tier:${spec.pet.kind}`, `fell:${spec.pet.fur}`, `muster:${spec.pet.pattern}`, petHat, petGlasses, petNeck, `raum:${spec.inRoom ? 1 : 0}`, `brauen:${spec.brows}`, `statur:${spec.build}`, `ohren:${spec.ears}`, ...(spec.asPicture ? ['bild:figur'] : [])].join(';');
 }
 
 /** Für Raum, Briefkasten und Ausweise: gültige Beschreibung in Normalform, sonst `undefined`. */

@@ -203,19 +203,66 @@ button.bub-cell:focus-visible {
   -webkit-box-orient: vertical;
 }
 
-.bub-shield {
+.bub-portrait {
   position: relative;
   flex: none;
-  display: block;
-}
-
-.bub-shield-badge {
-  position: absolute;
-  right: 0;
-  bottom: 14%;
   display: grid;
   place-items: center;
-  /* Innenabstand setzt PlayerShield in px (Prozent bezöge sich auf das Wappen, #605). */
+}
+
+.bub-portrait-img,
+.bub-portrait-emoji {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  border-radius: 50%;
+}
+
+.bub-portrait-emoji {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  background: #f1e8d4;
+}
+
+.bub-portrait-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bub-portrait-track,
+.bub-portrait-bar {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 4;
+}
+
+.bub-portrait-bar {
+  stroke: var(--color-accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.25s linear;
+}
+
+.bub-portrait[data-tone='warning'] .bub-portrait-bar {
+  stroke: var(--color-warning);
+}
+
+.bub-portrait[data-tone='danger'] .bub-portrait-bar {
+  stroke: var(--color-danger);
+}
+
+.bub-portrait-badge {
+  position: absolute;
+  right: -4%;
+  bottom: -4%;
+  display: grid;
+  place-items: center;
+  /* Innenabstand setzt PlayerPortrait in px (Prozent bezöge sich auf das Bild, #605). */
   box-sizing: border-box;
   border-radius: 50%;
   background: #e9e4d8;
@@ -223,22 +270,14 @@ button.bub-cell:focus-visible {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
 }
 
-.bub-shield-badge > * {
+.bub-portrait-badge > * {
   width: 100%;
   height: 100%;
 }
 
-.bub-crest-portrait {
-  display: none;
-}
-
-.bub-crest-ring {
-  transition: stroke-dashoffset 0.25s linear;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .bub-chip,
-  .bub-crest-ring,
+  .bub-portrait-bar,
   .bub-ring-bar {
     transition: none;
   }
@@ -2877,18 +2916,6 @@ body:has(.bub-dragging) .bub-inspect-float {
   display: inline-block;
   vertical-align: middle;
   line-height: 1;
-}
-
-/* Avatar-Rahmen (#598): im kleinen Chip liegt das Rahmenbild über dem Zeichen, das Loch umschließt es. */
-.bub-chip-framed {
-  position: relative;
-  display: inline-block;
-  line-height: 1;
-}
-.bub-chip-frame {
-  position: absolute;
-  max-width: none;
-  pointer-events: none;
 }
 
 /* Erzeugte Bilder in Aufgaben (#1190): passt sich der Breite an, bleibt lesbar groß. */

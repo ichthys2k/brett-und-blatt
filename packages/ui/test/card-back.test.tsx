@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   CardBack,
   CardCosmeticsProvider,
-  DEFAULT_CREST_SPEC,
   type CardBackId,
   type CardSize,
 } from '../src';
@@ -22,7 +21,7 @@ describe('CardBack', () => {
     expect(html).toContain('aria-label="Geheime Karte des Königs"');
   });
 
-  it('renders all 6 built-in themes plus royal-crest and custom-media', () => {
+  it('renders all 6 built-in themes plus custom-media', () => {
     const designs: CardBackId[] = [
       'classic-red',
       'classic-blue',
@@ -30,7 +29,6 @@ describe('CardBack', () => {
       'bavarian-gold',
       'jester-velvet',
       'dragon-scale',
-      'royal-crest',
       'custom-media',
     ];
 
@@ -40,28 +38,6 @@ describe('CardBack', () => {
       );
       expect(html).toContain(`bub-card-back--${design}`);
     }
-  });
-
-  it('renders royal-crest with PlayerCrest and crest data', () => {
-    const customCrest = {
-      animal: '🦅',
-      colors: 'blau-silber' as const,
-      division: 'geteilt' as const,
-      shield: 'spitz' as const,
-      ornaments: ['krone' as const],
-      inRoom: true,
-    };
-
-    const html = renderToStaticMarkup(<CardBack design="royal-crest" crest={customCrest} />);
-    expect(html).toContain('bub-card-back--royal-crest');
-    expect(html).toContain('bub-card-back-crest');
-    expect(html).toContain('🦅');
-  });
-
-  it('renders royal-crest with default crest if none is specified', () => {
-    const html = renderToStaticMarkup(<CardBack design="royal-crest" />);
-    expect(html).toContain('bub-card-back--royal-crest');
-    expect(html).toContain(DEFAULT_CREST_SPEC.animal);
   });
 
   it('renders custom-media with image when customImageUrl is given', () => {

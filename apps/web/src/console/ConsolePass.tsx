@@ -1,10 +1,7 @@
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { withPassPet } from '@brett-und-blatt/engine';
-import { PlayerFigure } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
-import { useFigure } from '../lib/figureStore';
 import { ConsolePassSwitch } from './pass/ConsolePassSwitch';
 import { useActiveLook } from '../lib/look';
 import { ConsoleFigure } from './pass/ConsoleFigure';
@@ -22,14 +19,15 @@ import { findGame } from '../lib/registry';
 import { paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { OUTCOME_ICON, describe } from '../lib/passText';
-import { ConsoleAlbum, ConsoleBotRating, ConsoleCardBacks, ConsoleStamps, ConsoleTrophies } from './pass/PassRewards';
+import { ConsoleBotRating } from './pass/PassRewards';
+import { StickerBook } from './stickerbook/StickerBook';
 import { ConsolePartialPass, ConsoleShare } from './pass/PassShare';
 import { ConsoleFrame } from './ConsoleFrame';
 import { PASS_TABS, parsePassTab, type PassTab } from './passTabs';
 
 type MessageKey = Parameters<typeof t>[0];
 
-const ICONS: Record<PassTab, string> = { overview: '🪪', stamps: '🔖', trophies: '🏆', album: '🖼️', stats: '📊' };
+const ICONS: Record<PassTab, string> = { overview: '🪪', stickers: '📖', stats: '📊' };
 
 /**
  * Profil-Kopf: Passbild und Spielfigur mit Begleiter, Name und „Name und Begleiter“ (bzw. das Formular, solange es
@@ -39,7 +37,6 @@ const ICONS: Record<PassTab, string> = { overview: '🪪', stamps: '🔖', troph
 function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (profile: Profile) => void }) {
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
-  const figure = useFigure();
   if (editing) {
     return (
       <ConsoleProfileForm
@@ -58,10 +55,7 @@ function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (
       {profile ? (
         <button type="button" className="kns-pass-me" aria-label={t('figure.companion')} title={t('figure.companion')} onClick={() => setPicking(true)}>
           <span className="kns-pass-avatar" aria-hidden="true">
-            <Avatar value={profile.avatar} />
-          </span>
-          <span className="kns-pass-me-figure" aria-hidden="true">
-            <PlayerFigure spec={withPassPet(figure, profile.avatar)} view="all" size="100%" clip="stehen" idle />
+            <Avatar value={profile.avatar} own large />
           </span>
         </button>
       ) : (
@@ -159,8 +153,8 @@ function Chronik() {
 }
 
 /**
- * Pass der Konsole (#644, U9), Muster „Profil“: Kopf mit Avatar und Name, darunter Kategorien Übersicht, Stempel,
- * Pokale, Album und Statistik. Stempel, Pokale, Album, Kartenrücken, Bot-Wertung, Teilen und Rettungskarte sind
+ * Pass der Konsole (#644, U9), Muster „Profil“: Kopf mit Avatar und Name, darunter Kategorien Übersicht, Stickerbuch
+ * und Statistik. Stickerbuch (mit Album und Kartenrücken), Bot-Wertung, Teilen und Rettungskarte sind
  * seit dem Neubau Konsolen-Teile (`console/pass/`); die Chronik ist eine `KnsList`.
  */
 export function ConsolePass({ tab }: { tab?: string }) {
@@ -194,18 +188,7 @@ export function ConsolePass({ tab }: { tab?: string }) {
                 <ConsolePassData />
               </>
             )}
-            {current === 'stamps' && (
-              <ConsoleStamps />
-            )}
-            {current === 'trophies' && (
-              <ConsoleTrophies />
-            )}
-            {current === 'album' && (
-              <>
-                <ConsoleAlbum />
-                <ConsoleCardBacks />
-              </>
-            )}
+            {current === 'stickers' && <StickerBook start={tab === 'album' ? 'collections' : undefined} />}
             {current === 'stats' && (
               <>
                 <Chronik />

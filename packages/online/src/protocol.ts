@@ -9,7 +9,7 @@ import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestI
 import { isWorldMode, type WorldMode, type WorldModeInfo } from './worldMode';
 import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
 import { isWorldItemCount, isWorldItemKind, cleanWorldItemPos, WORLD_ITEM_OP_PATTERN, WORLD_ITEM_SOURCES, isWorldItemId, type WorldItem, type WorldItemGone, type WorldItemResult, type WorldItemSource } from './worldItems';
-import { TABLE_AT_MAX, TABLE_ZONE_PATTERN, sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
+import { MAX_FIGURE_TEXT, TABLE_AT_MAX, TABLE_ZONE_PATTERN, sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
 import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, LeadCommand, LeadState, ReviewItem, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
 
 /**
@@ -151,7 +151,7 @@ export interface MemberInfo {
   crest?: string;
   /** Kennung des Avatar-Rahmens (`^[a-z0-9-]{1,20}$`, #572); fehlt er, zeigt der Client den Avatar ohne Rahmen. Nie Stufe oder Titel. */
   frame?: string;
-  /** Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will. */
+  /** Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will oder als Profilbild gewählt hat (`bild:figur`). */
   figure?: string;
   connected: boolean;
   /** Name und Bild hat die Raumleitung festgelegt – das Mitglied kann sie nicht mehr ändern. */
@@ -785,14 +785,14 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
   switch (m.type) {
     case 'hello':
       return isInt(m.protocol) && isString(m.token, 100) && m.token.length >= 16 && isString(m.name) && isString(m.avatar, 20)
-        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}), ...inviteField(m.invite), ...partyProofField(m.party) }
+        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= MAX_FIGURE_TEXT ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}), ...inviteField(m.invite), ...partyProofField(m.party) }
         : null;
     case 'display':
       if (!isInt(m.protocol)) return null;
       if (m.token === undefined) return { type: 'display', protocol: m.protocol, ...inviteField(m.invite) };
       return isString(m.token, 100) && m.token.length >= 16 ? { type: 'display', protocol: m.protocol, token: m.token, ...inviteField(m.invite) } : null;
     case 'setName':
-      return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}) } : null;
+      return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= MAX_FIGURE_TEXT ? { figure: m.figure } : {}) } : null;
     case 'setGame':
       return isString(m.gameId, 60) ? { type: 'setGame', gameId: m.gameId } : null;
     case 'setOption':

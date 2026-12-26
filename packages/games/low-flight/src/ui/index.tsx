@@ -72,7 +72,7 @@ export function Card({
   return (
     <GameCard
       faceDown={isHidden}
-      cardBackProps={{ design: cosmetics.cardBack, crest: cosmetics.crest }}
+      cardBackProps={{ design: cosmetics.cardBack }}
       frameAsset={frameAsset}
       className={`lf-card ${isHidden ? 'lf-card-hidden' : toneClass} ${className} lf-gamecard`}
       label={text}

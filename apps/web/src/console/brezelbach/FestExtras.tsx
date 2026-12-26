@@ -64,6 +64,7 @@ import { stock as hofStock } from '@brett-und-blatt/hof';
 import { useHof } from '../../lib/hofStore';
 import { loadClasses } from '../../lib/classes';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
+import { Avatar } from '../../components/Avatar';
 
 /** Was der Ausrufer zu einem Wunsch nennt: den Namen des Spiels bzw. der Zunft. */
 function wishTarget(index: number, target: string): string {
@@ -300,7 +301,7 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
                   }}
                   aria-label={`Martinsmutschel mit ${p.name} teilen`}
                 >
-                  {p.avatar} mit {p.name} teilen
+                  <span aria-hidden="true"><Avatar value={p.avatar} /></span> mit {p.name} teilen
                 </KnsButton>
               ))}
             </div>
@@ -440,7 +441,7 @@ function ClassMaibaum() {
                 return (
                   <li key={g}>
                     {on ? '✅' : '⬜'} {FEST_GUILD_NAMES[g]}
-                    {on ? (hanger ? ` – ${hanger.avatar ? `${hanger.avatar} ` : ''}${hanger.name}` : ' – ein früheres Mitglied') : ''}
+                    {on ? (hanger ? ` – ${hanger.name}` : ' – ein früheres Mitglied') : ''}
                   </li>
                 );
               })}

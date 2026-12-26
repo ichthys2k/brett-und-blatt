@@ -32,7 +32,7 @@ export function KnockRequests({ room, you, connection }: { room: RoomMessage | n
         <KnsBanner
           key={k.id}
           tone="info"
-          title={k.display ? t('knock.requestDisplay') : t('knock.request', { name: `${k.avatar} ${k.name}` })}
+          title={k.display ? t('knock.requestDisplay') : t('knock.request', { name: k.name })}
           action={
             <span className="flex gap-2">
               <KnsButton variant="primary" onClick={() => connection.send({ type: 'answerKnock', id: k.id, ok: true })}>

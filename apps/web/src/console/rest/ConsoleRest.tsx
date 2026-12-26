@@ -1,6 +1,5 @@
 import { parseClassCode, parseOrgCode, type OrgRequestListing } from '@brett-und-blatt/online';
-import { parseCrest } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
@@ -184,7 +183,6 @@ export function ConsolePassView({ passKey }: { passKey: string }) {
     };
   }, [passKey]);
   const snap = typeof state === 'object' ? state : null;
-  const crest = snap?.crest ? parseCrest(snap.crest) : null;
   return (
     <ConsoleFrame tab="me">
       <KnsPage title="Spielerpass" subtitle="Von jemandem geteilt – ein Schnappschuss.">
@@ -194,7 +192,7 @@ export function ConsolePassView({ passKey }: { passKey: string }) {
         {snap && (
           <>
             <section className="kns-pass-cover">
-              {crest ? <PlayerCrest spec={crest} size={96} label={`Wappen von ${snap.name}`} /> : <span className="kns-tool-big">{snap.avatar}</span>}
+              <span className="kns-tool-big" aria-hidden="true"><Avatar value={snap.avatar} /></span>
               <div className="kns-pass-cover-text">
                 <h2 className="kns-title">{snap.name}</h2>
                 {snap.level !== undefined && LEVELS[snap.level] && <p className="kns-pass-cover-level">Stufe {snap.level}: {LEVELS[snap.level]!.title}</p>}

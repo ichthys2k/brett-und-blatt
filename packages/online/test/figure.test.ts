@@ -28,7 +28,7 @@ function env() {
 }
 
 describe('Spielfigur im Raum (#1587)', () => {
-  it('die Nachricht darf eine Figur tragen, aber höchstens 320 Zeichen', () => {
+  it('die Nachricht darf eine Figur tragen, aber höchstens 400 Zeichen', () => {
     const ok = parseClientMessage(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-0123456789-abc', name: 'A', avatar: '🦊', figure: GOOD }));
     expect(ok).toMatchObject({ type: 'hello', figure: GOOD });
     const long = parseClientMessage(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-0123456789-abc', name: 'A', avatar: '🦊', figure: 'x'.repeat(500) }));
@@ -47,6 +47,15 @@ describe('Spielfigur im Raum (#1587)', () => {
     expect(anna).toContain('hut:krone.12');
     expect(anna).toContain('raum:1');
     for (const name of ['ben', 'cleo', 'dora']) expect(members.find((m) => m.name === name)).not.toHaveProperty('figure');
+  });
+
+  it('wer „Meine Figur“ als Profilbild wählt, wird auch ohne „im Raum zeigen“ weitergegeben', () => {
+    const e = env();
+    const picture = serializePlayerFigure({ ...DEFAULT_FIGURE, inRoom: false, asPicture: true });
+    e.join('anna', { figure: picture });
+    expect(e.members().find((m) => m.name === 'anna')!.figure).toBe(picture);
+    e.room.receive('anna', JSON.stringify({ type: 'setName', name: 'anna', avatar: '🦊', figure: HIDDEN }));
+    expect(e.members().find((m) => m.name === 'anna')).not.toHaveProperty('figure');
   });
 
   it('setName ändert oder entfernt die Figur, der Speicherstand behält sie', () => {

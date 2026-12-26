@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { QrCode } from '../../components/OnlineParts';
 import { t } from '../../i18n';
 import { announceAvatar } from '../../lib/avatar-sounds';
-import { avatarLargeUrl } from '../../lib/avatarArt';
+import { memberPictureUrl } from '../../lib/profilePicture';
 import { botAvatar, botName, botPortraitUrl } from '../../lib/botPortraits';
 import { PARTY_TEAM_ICONS, allSeated, countdownLeft, lobbyFacts, partyColumns, seatOfMember, waitingMembers, wanderPath } from '../../lib/partyLobby';
 import type { LoadedGame } from '../../lib/registry';
@@ -34,8 +34,8 @@ function dropAt(x: number, y: number): Drop | null {
   return value === 'wait' ? 'wait' : { seat: Number(value) };
 }
 
-function Portrait({ avatar, className = '' }: { avatar: string; className?: string }) {
-  const url = avatar.startsWith('bot:') ? botPortraitUrl(avatar) : avatarLargeUrl(avatar);
+function Portrait({ avatar, figure, className = '' }: { avatar: string; figure?: string | undefined; className?: string }) {
+  const url = avatar.startsWith('bot:') ? botPortraitUrl(avatar) : memberPictureUrl(avatar, figure);
   return (
     <span className={`bub-plobby-portrait ${className}`} aria-hidden="true">
       {url ? <img src={url} alt="" draggable={false} /> : <span className="bub-plobby-emoji">{avatar.startsWith('bot:') ? '🤖' : avatar}</span>}
@@ -241,7 +241,7 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
         </>
       ) : m ? (
         <>
-          <Portrait avatar={m.avatar} className={m.connected ? '' : 'bub-plobby-away'} />
+          <Portrait avatar={m.avatar} figure={m.figure} className={m.connected ? '' : 'bub-plobby-away'} />
           <span className="bub-plobby-name">{m.name}</span>
         </>
       ) : (
@@ -333,7 +333,7 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
             const className = `bub-plobby-walker ${fresh.has(m.id) ? 'bub-plobby-fresh' : ''} ${picked === m.id ? 'bub-plobby-picked' : ''}`;
             const inner = (
               <span className="bub-plobby-hopper">
-                <Portrait avatar={m.avatar} />
+                <Portrait avatar={m.avatar} figure={m.figure} />
                 <span className="bub-plobby-name">{m.name}</span>
               </span>
             );
@@ -387,7 +387,7 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
 
       {drag && (
         <span className="bub-plobby-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
-          <Portrait avatar={drag.avatar} />
+          <Portrait avatar={drag.avatar} figure={member(drag.id)?.figure} />
         </span>
       )}
       <Confetti burst={burst} />

@@ -360,7 +360,7 @@ export function SignalToasts({ signals, members }: { signals: Signal[]; members:
         const member = members.find((m) => m.id === signal.from);
         return (
           <div key={signal.id} className="bub-signal flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 shadow-md">
-            <span aria-hidden="true">{member?.avatar ? <Avatar value={member.avatar} /> : null}</span>
+            <span aria-hidden="true">{member?.avatar ? <Avatar value={member.avatar} figure={member.figure} /> : null}</span>
             <span className="text-sm font-medium">{member?.name}</span>
             <span className={signal.kind === 'react' ? 'text-2xl' : 'text-sm'}>
               {signal.kind === 'react' ? (

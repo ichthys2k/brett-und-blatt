@@ -111,7 +111,7 @@ function ClassFaces({ code }: { code: string }) {
 
   if (chosen && asking)
     return (
-      <KnsPage title={`${chosen.avatar} ${chosen.name}`} subtitle={t('teacherConfirm.waitSub')}>
+      <KnsPage title={chosen.name} subtitle={t('teacherConfirm.waitSub')}>
         <PairingFlow session={asking} waiting={t('teacherConfirm.waiting')} />
         <KnsSection>
           <KnsActionRow label={t('classLogin.notMe')} action="↩" onAction={() => (setAsking(null), setChosen(null))} />
@@ -121,7 +121,7 @@ function ClassFaces({ code }: { code: string }) {
 
   if (chosen)
     return (
-      <KnsPage title={`${chosen.avatar} ${chosen.name}`} subtitle={t('classLogin.typeEmoji')}>
+      <KnsPage title={chosen.name} subtitle={t('classLogin.typeEmoji')}>
         <KnsSection>
           <ConsoleEmojiKeypad key={round} length={4} emojis={LOGIN_EMOJIS} onComplete={(emoji) => void open(emoji)} />
           {busy && <KnsBanner>{t('classLogin.opening')}</KnsBanner>}
@@ -254,7 +254,7 @@ export function ConsoleRescueOpen({ code: raw }: { code: string }) {
         {!found && !error && <KnsEmpty icon="⏳" title={t('classLogin.loading')} />}
         {error && <KnsBanner tone="danger">{error}</KnsBanner>}
         {found && (
-          <KnsSection title={`${found.pass.avatar} ${found.pass.name || t('passes.noName')}`} hint={t('rescueLogin.confirm')}>
+          <KnsSection title={found.pass.name || t('passes.noName')} hint={t('rescueLogin.confirm')}>
             <KnsActionRow
               label={t('rescueLogin.openHere')}
               action="🔓"

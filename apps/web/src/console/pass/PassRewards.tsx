@@ -1,38 +1,18 @@
 import type { AlbumItem } from '@brett-und-blatt/ui';
-import { GameCard, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
+import { GameCard, KnsBanner, KnsButton, KnsDialog, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
-import { useLevelTitle } from '../../components/LevelPanel';
 import { t } from '../../i18n';
 import { ALBUM_GAMES, ALBUM_KEY, foundCount, sanitizeAlbum, type Album } from '../../lib/album';
 import { formKey, formOf, formPointsText, levelStats, ratingOf, winRate } from '../../lib/botRating';
 import { CARD_BACK_CATALOG, currentUnlockState, setActiveCardBack, useActiveCardBack } from '../../lib/cardBacks';
-import { printCertificate } from '../../lib/certificate';
 import { loadBook } from '../../lib/chronikStore';
-import { crestUrl } from '../../lib/crest';
-import { useActiveLook } from '../../lib/look';
-import { useCrest } from '../../lib/crestStore';
 import { levelLabel } from '../../lib/format';
-import { loadLearnBook } from '../../lib/learnStore';
 import { totals } from '../../lib/partiebuch';
 import { passBook } from '../../lib/passes';
-import { TROPHIES_KEY } from '../../lib/passRecorder';
-import { sanitizeTrophies, shelves } from '../../lib/pokale';
 import { findGame, games, loadGame } from '../../lib/registry';
 import { currentProgress, setRewardsHidden, useRewardsHidden } from '../../lib/rewards';
-import { tileArtUrl } from '../GameTile';
-import { categoryStamp, learnStampDescription, learnStamps, STAMP_ICON, stampCount, stampDescription, stampsFor } from '../../lib/stamps';
-import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
-import { CategoryIcon } from '../../components/CategoryIcon';
-import { CATEGORIES } from '../../lib/rubriken';
-import { ConsoleCrest } from './ConsoleCrest';
-import { ConsoleFigure } from './ConsoleFigure';
-import { hasFigure, useFigure } from '../../lib/figureStore';
-import { PlayerFigure } from '@brett-und-blatt/ui';
-import { ACHIEVEMENTS, CRIB_FIGURES, RESIDENTS, TREATS, stampOverview } from '@brett-und-blatt/brezelbach';
-import { loadBrezelbach } from '../../lib/brezelbachStore';
-import { useHomeNotes } from '../../lib/homeNotes';
-import { NOTE_STAMP_ICON, type NoteStamp } from '@brett-und-blatt/online';
+import { CRIB_FIGURES, RESIDENTS, TREATS } from '@brett-und-blatt/brezelbach';
 import { festAlbumItems } from '../../lib/brezelbachAlbum';
 import { stammtischAlbumItems } from '../../lib/stammtischAlbum';
 import { ALBUM_CHAPTER_STAMMTISCH } from '@brett-und-blatt/ui';
@@ -42,159 +22,14 @@ const BREZELBACH_CHAPTER = 'brezelbach';
 import { ConsoleLoading } from '../ConsoleState';
 
 /*
- * Belohnungen des Passes in der Konsole (#644, Nachbau nach „kompletter Neubau“): Deckblatt mit Wappen, Stufe,
- * Stempel, Pokale, Album, Kartenrücken und Bot-Wertung aus `Kns…`-Teilen statt `StampBook`, `LevelPanel`,
- * `TrophyCabinet`, `AlbumBook`, `CardBackPicker` und `BotRating` der klassischen Seite. Die Daten kommen aus
- * denselben `lib/`-Modulen.
+ * Belohnungen des Passes in der Konsole (#644): Stufe, Album, Kartenrücken und Bot-Wertung aus `Kns…`-Teilen.
+ * Stempel und Pokale zeigt das Stickerbuch (`console/stickerbook/`).
  */
 
 const day = (at: number | null) => (at ? new Date(at).toLocaleDateString('de-DE', { dateStyle: 'medium' }) : null);
 
-/** Lob von zu Hause (#1578): Stempel und Worte aus dem Familienrat, die der Briefkasten gebracht hat. Ohne Lob unsichtbar. */
-function HomeNotesSection({ onExplain }: { onExplain: (e: { title: string; text: string }) => void }) {
-  const notes = useHomeNotes();
-  if (notes.length === 0) return null;
-  const stamped = notes.filter((n) => n.stamp);
-  const words = notes.filter((n) => n.text);
-  return (
-    <KnsSection title="💌 Lob von zu Hause" hint={`${notes.length} ${notes.length === 1 ? 'Lob' : 'Lobe'} aus dem Familienrat`}>
-      {stamped.length > 0 && (
-        <div className="kns-stamp-row">
-          {stamped.map((n) => {
-            const text = `${n.text || 'Ein Stempel von zu Hause'} (${day(n.at) ?? 'ohne Datum'})`;
-            return (
-              <button key={n.id} type="button" className="kns-stamp kns-stamp-l" aria-pressed={true} aria-label={text} onClick={() => onExplain({ title: '💌 Lob von zu Hause', text })}>
-                <span aria-hidden="true">{NOTE_STAMP_ICON[n.stamp as NoteStamp] ?? '💌'}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {words.length > 0 && (
-        <KnsList>
-          {words.slice(0, 30).map((n) => (
-            <KnsListItem key={n.id} title={`„${n.text}“`} trailing={day(n.at) ?? ''} label={`Lob: ${n.text}, ${day(n.at) ?? ''}`} />
-          ))}
-        </KnsList>
-      )}
-    </KnsSection>
-  );
-}
-
-/** Deckblatt, Stufe, Lernstempel und Stempelseiten je Rubrik. */
-export function ConsoleStamps() {
-  const look = useActiveLook();
-  const crest = useCrest();
-  const [designing, setDesigning] = useState(false);
-  const [previewing, setPreviewing] = useState(false);
-  const figure = useFigure();
-  const [explained, setExplained] = useState<{ title: string; text: string } | null>(null);
-  const book = loadBook();
-  const profile = storage.loadProfile();
-  const name = profile?.name || t('pass.cover.noName');
-  const known = new Map(games.map((game) => [game.id, game]));
-  const pages = CATEGORIES.map((category) => ({ category, list: category.gameIds.flatMap((id) => known.get(id) ?? []) }));
-  const allIds = pages.flatMap((page) => page.list.map((game) => game.id));
-  const sum = totals(book);
-  const learn = learnStamps(loadLearnBook().days);
-  const levelTitle = useLevelTitle();
-  return (
-    <>
-      <section className="kns-pass-cover" aria-label={t('pass.cover.title')}>
-        <PlayerCrest spec={crest} size={112} label={t('crest.of', { name })} />
-        {hasFigure() && <PlayerFigure spec={figure} view="all" size={112} clip="stehen" idle label={t('figure.of', { name })} />}
-        <div className="kns-pass-cover-text">
-          <h2 className="kns-title">{name}</h2>
-          {levelTitle && <p className="kns-pass-cover-level">{levelTitle}</p>}
-          <p className="kns-row-hint">{t('pass.cover.numbers', { stamps: stampCount(book, allIds), played: sum.played, won: sum.won })}</p>
-          <KnsButton onClick={() => setDesigning(!designing)} aria-expanded={designing}>
-            🛡️ {t('crest.change')}
-          </KnsButton>
-          <KnsButton onClick={() => setPreviewing(!previewing)} aria-expanded={previewing}>🧊 {t('figure.showroom')}</KnsButton>
-        </div>
-      </section>
-      {designing && <ConsoleCrest name={name} onClose={() => setDesigning(false)} />}
-      {previewing && <ConsoleFigure name={name} onClose={() => setPreviewing(false)} />}
-      <ConsoleLevel />
-      <KnsSection title={`📚 ${t('console.pass.learnStamps')}`} hint={t('console.pass.learnStampsHint')}>
-        <div className="kns-stamp-row">
-          {learn.map((stamp) => (
-            <button key={stamp.days} type="button" className="kns-stamp kns-stamp-l" aria-pressed={stamp.earned} aria-label={learnStampDescription(stamp)} onClick={() => setExplained({ title: '📚', text: learnStampDescription(stamp) })}>
-              <span aria-hidden="true">{stamp.icon}</span>
-            </button>
-          ))}
-        </div>
-      </KnsSection>
-      {/* Brezelbach (#837): Erfolge als Stempel neben denen der Spiele. */}
-      {(() => {
-        const village = loadBrezelbach();
-        const overview = stampOverview(village);
-        const got = overview.groups.reduce((n, g) => n + g.earned.length, 0);
-        const shown = overview.groups.flatMap((g) => [...g.earned.map((a) => ({ a, earned: true })), ...g.open.map((a) => ({ a, earned: false }))]);
-        return (
-          <KnsSection title="✴ Mutschelland" hint={`${got} von ${ACHIEVEMENTS.length} Stempeln`}>
-            <div className="kns-stamp-row">
-              {shown.map(({ a, earned }) => {
-                const text = `${a.name}: ${a.text}${earned ? '' : ' (noch offen)'}`;
-                return (
-                  <button key={a.id} type="button" className="kns-stamp kns-stamp-l" aria-pressed={earned} aria-label={text} onClick={() => setExplained({ title: '✴ Mutschelland', text })}>
-                    <span aria-hidden="true">{earned ? a.icon : '?'}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {overview.hiddenCount > 0 && <p className="kns-row-hint">Noch {overview.hiddenCount} weitere Stempel warten.</p>}
-          </KnsSection>
-        );
-      })()}
-      <HomeNotesSection onExplain={setExplained} />
-      {pages.map(({ category, list }) => {
-        const banner = categoryStamp(book, list.map((game) => game.id));
-        return (
-          <KnsSection
-            key={category.id}
-            title={<><CategoryIcon id={category.id} icon={category.icon} /> {category.title}</>}
-            hint={banner.earned ? `✅ ${t('pass.stamps.categoryDone')}${banner.at ? ` · ${day(banner.at)}` : ''}` : t('pass.stamps.categoryProgress', { played: banner.played, total: banner.total })}
-          >
-            {list.map((game) => {
-              const stamps = stampsFor(book, game.id);
-              const earned = stamps.filter((stamp) => stamp.earned).length;
-              const art = tileArtUrl(look, game.id) ?? crestUrl(game.id);
-              return (
-                <div key={game.id} className="kns-row kns-stamp-game">
-                  <span className={`kns-stamp-crest${earned === 0 ? ' kns-stamp-none' : ''}`} aria-hidden="true">
-                    {art ? <img src={art} alt="" loading="lazy" /> : game.emoji}
-                  </span>
-                  <span className="kns-row-text">
-                    <span className="kns-row-label">{game.name}</span>
-                  </span>
-                  <span className="kns-row-control kns-stamp-row">
-                    {stamps.map((stamp) => {
-                      const text = stampDescription(stamp, day(stamp.at), t('pass.stamps.open'));
-                      return (
-                        <button key={stamp.kind} type="button" className="kns-stamp" aria-pressed={stamp.earned} aria-label={`${game.name}: ${text}`} onClick={() => setExplained({ title: game.name, text })}>
-                          <span aria-hidden="true">{STAMP_ICON[stamp.kind]}</span>
-                        </button>
-                      );
-                    })}
-                  </span>
-                </div>
-              );
-            })}
-          </KnsSection>
-        );
-      })}
-      {explained && (
-        <KnsDialog title={explained.title} size="s" onClose={() => setExplained(null)}>
-          <p className="kns-online-text">{explained.text}</p>
-        </KnsDialog>
-      )}
-    </>
-  );
-}
-
 /** Stufe und Titel; was bis zur nächsten Stufe fehlt; „Belohnungen nicht anzeigen“. */
-function ConsoleLevel() {
+export function ConsoleLevel() {
   const hidden = useRewardsHidden();
   if (passBook.activeIsGuest()) return <KnsSection title={t('pass.level.title')} hint={t('pass.level.guest')}>{null}</KnsSection>;
   const progress = currentProgress();
@@ -222,64 +57,6 @@ function ConsoleLevel() {
           </div>
         ))}
       <KnsToggleRow label={t('pass.level.hide')} checked={hidden} onChange={setRewardsHidden} />
-    </KnsSection>
-  );
-}
-
-function loadTrophies() {
-  try {
-    return sanitizeTrophies(JSON.parse(window.localStorage.getItem(TROPHIES_KEY) ?? 'null'));
-  } catch {
-    return [];
-  }
-}
-
-/** Pokalschrank: je Spiel ein Fach; A öffnet die letzten Pokale mit Urkunden. */
-export function ConsoleTrophies() {
-  const look = useActiveLook();
-  const [open, setOpen] = useState<string | null>(null);
-  const list = shelves(loadBook(), loadTrophies());
-  const total = list.reduce((sum, shelf) => sum + shelf.wins, 0);
-  const player = storage.loadProfile()?.name ?? '';
-  const shelf = list.find((entry) => entry.gameId === open);
-  const shelfName = (gameId: string) => findGame(gameId)?.name ?? gameId;
-  return (
-    <KnsSection title={`🏆 ${t('pass.trophy.title')}`} hint={list.length === 0 ? t('pass.trophy.intro') : `${t('pass.trophy.intro')} ${t('pass.trophy.total', { n: total })}`}>
-      {list.length === 0 ? (
-        <KnsEmpty icon="🏆" title={t('pass.trophy.empty')} />
-      ) : (
-        <div className="kns-tournament-list">
-          <KnsList>
-            {list.map((entry) => {
-              const art = tileArtUrl(look, entry.gameId) ?? crestUrl(entry.gameId);
-              return (
-                <KnsListItem
-                  key={entry.gameId}
-                  leading={art ? <img className="kns-shelf-crest" src={art} alt="" loading="lazy" /> : (findGame(entry.gameId)?.emoji ?? '🎲')}
-                  title={shelfName(entry.gameId)}
-                  trailing={`🏆 × ${entry.wins}`}
-                  label={`${shelfName(entry.gameId)}: ${t('pass.trophy.total', { n: entry.wins })}`}
-                  onActivate={() => setOpen(entry.gameId)}
-                />
-              );
-            })}
-          </KnsList>
-        </div>
-      )}
-      {shelf && (
-        <KnsDialog title={`🏆 ${shelfName(shelf.gameId)}`} size="m" onClose={() => setOpen(null)}>
-          <KnsSection hint={shelf.wins > shelf.trophies.length ? t('pass.trophy.older') : undefined}>
-            {shelf.trophies.map((trophy) => {
-              const text = [day(trophy.at), t(`pass.chronik.mode.${trophy.mode}`), trophy.level ? levelLabel(trophy.level) : '', trophy.opponents.length > 0 ? t('pass.trophy.against', { names: trophy.opponents.join(', ') }) : ''].filter(Boolean).join(' · ');
-              return trophy.cert ? (
-                <KnsActionRow key={trophy.id} label={text} action={`📜 ${t('pass.trophy.certificate')}`} onAction={() => printCertificate(trophy, shelfName(shelf.gameId), player)} />
-              ) : (
-                <KnsInfoRow key={trophy.id} label={text} value="🏆" />
-              );
-            })}
-          </KnsSection>
-        </KnsDialog>
-      )}
     </KnsSection>
   );
 }
@@ -322,7 +99,7 @@ export function ConsoleAlbum() {
   );
 }
 
-function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album; onClose: () => void }) {
+export function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album; onClose: () => void }) {
   const [items, setItems] = useState<AlbumItem[] | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -377,7 +154,6 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
 /** Kartenrücken: Vorschau (A dreht um), Auswählen; gesperrte sagen, was fehlt. */
 export function ConsoleCardBacks() {
   const active = useActiveCardBack();
-  const crest = useCrest();
   const unlockState = currentUnlockState();
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   return (
@@ -389,7 +165,7 @@ export function ConsoleCardBacks() {
         return (
           <div key={entry.id} className={`kns-row kns-cardback${selected ? ' kns-match-mine' : ''}${unlocked ? '' : ' kns-cardback-locked'}`}>
             <button type="button" className="kns-cardback-preview" aria-label={`${entry.name}: umdrehen`} onClick={() => setFlipped((prev) => ({ ...prev, [entry.id]: !faceDown }))}>
-              <GameCard size="sm" faceDown={faceDown} title={entry.name} cardBackProps={{ design: entry.id, crest }} illustration={<span>✨</span>} bodyText={<span>{entry.name}</span>} />
+              <GameCard size="sm" faceDown={faceDown} title={entry.name} cardBackProps={{ design: entry.id }} illustration={<span>✨</span>} bodyText={<span>{entry.name}</span>} />
             </button>
             <span className="kns-row-text">
               <span className="kns-row-label">
