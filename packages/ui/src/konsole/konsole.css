@@ -1226,38 +1226,38 @@
 
 /* ---------- Tabelle (#645) ---------- */
 
-:root[data-shell='console'] .kns-table {
+:root[data-shell='console'] table.kns-table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
-:root[data-shell='console'] .kns-table :is(th, td) {
+:root[data-shell='console'] table.kns-table :is(th, td) {
   padding: calc(1 * var(--kns-u)) calc(1.5 * var(--kns-u));
   text-align: left;
 }
 
-:root[data-shell='console'] .kns-table th {
+:root[data-shell='console'] table.kns-table th {
   color: var(--color-muted);
   font-size: var(--kns-text-s);
   font-weight: 600;
 }
 
-:root[data-shell='console'] .kns-table tbody tr {
+:root[data-shell='console'] table.kns-table tbody tr {
   border-top: 1px solid var(--color-line);
 }
 
-:root[data-shell='console'] .kns-table tbody tr[aria-current='true'] {
+:root[data-shell='console'] table.kns-table tbody tr[aria-current='true'] {
   background: var(--color-surface-2);
   font-weight: 700;
 }
 
-:root[data-shell='console'] .kns-table td.kns-table-up {
+:root[data-shell='console'] table.kns-table td.kns-table-up {
   color: var(--color-accent);
   font-weight: 700;
 }
 
-:root[data-shell='console'] .kns-table tr.kns-table-out {
+:root[data-shell='console'] table.kns-table tr.kns-table-out {
   color: var(--color-muted);
   text-decoration: line-through;
 }

@@ -26,6 +26,7 @@ import { binokelContract, SUIT_NAMES, SUITS } from '../cards';
 import { findMelds, meldPoints } from '../melds';
 import { activeSeats, seatCount, teamOf, type BinokelMove, type BinokelState } from '../rules';
 import { binokelBreakdown } from '../breakdown';
+import './styles.css';
 
 const panel = 'rounded-xl border border-line bg-surface p-3 shadow-sm';
 const button = 'rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40';
@@ -96,7 +97,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
 
   // Kopfzeile
   const header = (
-      <div className={`${panel} flex flex-wrap items-center justify-between gap-2 text-sm`}>
+      <div className={`binokel-head ${panel} flex flex-wrap items-center justify-between gap-2 text-sm`}>
         <span className="font-semibold">Spiel {view.gameNumber}</span>
         {view.declarer !== null ? (
           <span>
@@ -202,7 +203,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
 
       {/* Meldungen */}
       {view.phase === 'play' && !view.durch && (
-        <div className={`${panel} space-y-1 py-2 text-xs`}>
+        <div className={`binokel-melds ${panel} space-y-1 py-2 text-xs`}>
           {playing.map((seat) => (
             <div key={seat} className="flex gap-2">
               <span className="w-24 flex-none truncate font-semibold">{name(seat)}</span>
@@ -221,7 +222,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
   );
 
   const trick = (
-      <div className="flex min-h-[90px] flex-1 flex-col">
+      <div className="binokel-trick flex min-h-[90px] flex-1 flex-col">
         <TrickTable slots={slots} bottomSeat={mySeat} deckStyle={view.deckStyle} cardWidth={72} collecting={display.collecting} />
       </div>
 
@@ -229,7 +230,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
 
   // Eigene Hand
   const handFan = viewer !== 'spectator' && (
-      <div ref={handOrder.container} className="flex w-full flex-none flex-col items-center gap-1">
+      <div ref={handOrder.container} className="binokel-hand flex w-full flex-none flex-col items-center gap-1">
         <TrickHandSortBar order={handOrder} />
         <CardFan
           className="w-full flex-none pb-1"
@@ -324,7 +325,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
 
 
   return (
-    <div className={`flex h-full flex-col w-full mx-auto p-1 gap-2 sm:p-2 flat:p-0 text-ink ${table ? '' : 'max-w-4xl'}`}>
+    <div className={`binokel-root flex h-full flex-col w-full mx-auto p-1 gap-2 sm:p-2 flat:p-0 text-ink ${table ? '' : 'max-w-4xl'}`}>
       {header}
       {table ? (
         <SeatRing

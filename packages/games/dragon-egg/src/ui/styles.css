@@ -197,3 +197,10 @@ button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
   white-space: nowrap;
 }
 
+
+/* Handy quer: Die Handkarten ganz zeigen (schmaler statt unten abgeschnitten). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .degg-root > .bn2-hand .bn2-card.bn2-card-face { flex-basis: 92px; width: 92px; height: auto; }
+  :root .degg-root > .bn2-hand .bn2-card .bub-combat-media { flex-basis: 34%; }
+  :root .degg-root > .bn2-hand .bn2-card .bub-combat-body { font-size: 11.5cqw; line-height: 1.1; }
+}

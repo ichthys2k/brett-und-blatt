@@ -4,7 +4,7 @@
  * Lichter einer Szene. Weltunabhängig; die Regeln stehen in `weltbau/atmosphaere`. Sparsam für Handys: nur Punkte,
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
-import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, landschaftsAnteil, wetterleuchten, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, dunst, landschaftsAnteil, wetterleuchten, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
 import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -15,6 +15,7 @@ import {
   CanvasTexture,
   Color,
   Fog,
+  NeutralToneMapping,
   NormalBlending,
   PointsMaterial,
   Vector2,
@@ -26,6 +27,7 @@ import {
 import { useGrafik } from '../grafik';
 import { Himmel } from './Himmel';
 import { Lichtbahnen } from './Lichtbahnen';
+import { nachtlicht } from './nachtlicht';
 import { Niederschlag, treibgutFarbe } from './Niederschlag';
 import { Sonnenschatten } from './Sonnenschatten';
 
@@ -52,6 +54,9 @@ export interface AtmosphaereProps {
   /** Echte Sonnenschatten um den Fokus (nur hohe Grafikstufen). */
   schatten?: boolean;
 }
+
+/** Dunst am Blickpunkt (0…1) für Bodennebel und Nebelmeer; `Atmosphaere` schreibt ihn. */
+export const DUNST = { uDunst: { value: 0 } };
 
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
 const SICHTBAR_MAX = 14;
@@ -219,6 +224,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
       scene.fog = alterNebel;
       BODEN_WETTER.uNass.value = BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWolkenSchatten.value = 0;
       KENNEY_WIND.uWind.value.set(0, 0);
+      DUNST.uDunst.value = 0;
     };
   }, [scene, farbe, fog]);
 
@@ -294,13 +300,14 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     gleichHell(tonSonne);
     gleichHell(tonOben);
     tonUnten.set('#8fa77a').lerp(ziel.set('#a8836a'), daemmer).lerp(ziel.set('#3a4468'), nachtAnteil);
+    const mondschein = gl.toneMapping === NeutralToneMapping ? nachtlicht(nachtAnteil, tonSonne, tonOben, tonUnten) : 1;
     if (hemi.current) {
-      hemi.current.intensity += (h.hemi - hemi.current.intensity) * k;
+      hemi.current.intensity += (h.hemi * mondschein - hemi.current.intensity) * k;
       hemi.current.color.lerp(tonOben, k);
       hemi.current.groundColor.lerp(tonUnten, k);
     }
     if (sonne.current) {
-      sonne.current.intensity += (h.sonne * (1 + 0.15 * daemmer) - sonne.current.intensity) * k;
+      sonne.current.intensity += (h.sonne * (1 + 0.15 * daemmer) * mondschein - sonne.current.intensity) * k;
       sonne.current.color.lerp(tonSonne, k);
       // Die Schatten an den Flächen wandern mit Sonne und Mond.
       const [sx, sy, sz] = h.sonnenOrt[1] > 0 ? h.sonnenOrt : h.mondOrt;
@@ -310,6 +317,10 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const [wx, wy, wz] = h.sonnenOrt;
     wald.current.staerke = imWald * h.tag * (1 - grauDa) * (wy > 0.1 ? 1 : 0);
     wald.current.sonne = [wx, Math.max(0.5, wy), wz];
+    // Dunst: Länder mit trockenem Sandwetter bleiben klar.
+    const trocken = (landschaften ?? []).reduce((m, l) => (l.wetter?.sand ? Math.max(m, landschaftsAnteil(l, x, z)) : m), 0);
+    const duenst = wolken ? dunst({ nebel: Math.max(wetter.nebel, land?.nebel ?? 0), daemmer, nacht: nachtAnteil, nass: BODEN_WETTER.uNass.value, sand: Math.max(sandDa, trocken), schnee: schneeDa }) : 0;
+    DUNST.uDunst.value += (duenst - DUNST.uDunst.value) * k;
     const bogenZiel = h.sonnenOrt[1] > 0.05 && regenDa < 0.5 ? Math.min(1, BODEN_WETTER.uNass.value * 2) * (1 - grauDa) : 0;
     bogen.current += (bogenZiel - bogen.current) * k;
 

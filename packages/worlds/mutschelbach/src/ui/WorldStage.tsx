@@ -133,6 +133,7 @@ import { begrenze } from '../ferne';
 import { Flugsand } from './Flugsand';
 import { FernLand } from './FernLand';
 import { Nebelschwaden } from './Nebelschwaden';
+import { Bodennebel } from './Bodennebel';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
@@ -1690,6 +1691,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         <KenneyMerged placements={FELS_HAENGE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <KenneyMerged placements={FELS_URWALD} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <Nebelschwaden />
+        {!neben && !vr.presenting && !sparsam && <Bodennebel relief={welt.relief} fokus={atmoFokus} schwaden={amHandy ? 9 : 28} />}
         <Flugsand fokus={atmoFokus} anzahl={wenig ? 60 : 160} />
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}

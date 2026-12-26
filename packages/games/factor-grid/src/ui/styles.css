@@ -169,9 +169,10 @@
   font-size: 0.65rem;
   color: var(--color-muted);
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Die Teiler braucht man zur Zugwahl: umbrechen statt abschneiden. */
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .fg-cell-badge {

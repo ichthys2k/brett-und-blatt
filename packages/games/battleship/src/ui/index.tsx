@@ -183,7 +183,7 @@ function FleetBar({ view, owner, label }: { view: BattleshipState; owner: SeatId
 }
 
 /** Aufstellen: Schiff aus der Leiste wählen, Feld antippen; ein gesetztes Schiff antippen hebt es auf, noch einmal dreht es. */
-function Placement({ view, size, onDone, hint }: { view: BattleshipState; size: number; onDone: (ships: number[][]) => void; hint: BattleshipMove | null }) {
+function Placement({ view, size, side, onDone, hint }: { view: BattleshipState; size: number; side: boolean; onDone: (ships: number[][]) => void; hint: BattleshipMove | null }) {
   const sizes = FLEETS[view.fleetKind];
   const [ships, setShips] = useState<(number[] | null)[]>(() => sizes.map(() => null));
   const [selected, setSelected] = useState<number | null>(0);
@@ -252,38 +252,40 @@ function Placement({ view, size, onDone, hint }: { view: BattleshipState; size: 
   };
 
   return (
-    <div className="bs-placement">
+    <div className={`bs-placement${side ? ' bs-placement-side' : ''}`}>
       <Sea size={size} coords={view.coords} label="Dein Meer – Schiffe aufstellen" look={look} active={() => true} onCell={place} onHover={setHover} />
-      <div className="bs-shipyard" role="group" aria-label="Deine Schiffe">
-        {sizes.map((length, i) => (
-          <button
-            key={i}
-            type="button"
-            className={`bs-yard-ship ${ships[i] ? 'bs-done' : ''} ${selected === i ? 'bs-selected' : ''} ${bad.has(i) ? 'bs-bad' : ''}`}
-            aria-pressed={selected === i}
-            aria-label={`${SHIP_NAMES[length]} (${length} Felder)${ships[i] ? ', gesetzt' : ''}`}
-            onClick={() => setSelected(selected === i ? null : i)}
-          >
-            {Array.from({ length }, (_, k) => (
-              <span key={k} />
-            ))}
+      <div className="bs-place-panel">
+        <div className="bs-shipyard" role="group" aria-label="Deine Schiffe">
+          {sizes.map((length, i) => (
+            <button
+              key={i}
+              type="button"
+              className={`bs-yard-ship ${ships[i] ? 'bs-done' : ''} ${selected === i ? 'bs-selected' : ''} ${bad.has(i) ? 'bs-bad' : ''}`}
+              aria-pressed={selected === i}
+              aria-label={`${SHIP_NAMES[length]} (${length} Felder)${ships[i] ? ', gesetzt' : ''}`}
+              onClick={() => setSelected(selected === i ? null : i)}
+            >
+              {Array.from({ length }, (_, k) => (
+                <span key={k} />
+              ))}
+            </button>
+          ))}
+        </div>
+        <p className="bs-help">
+          {selected !== null ? `${SHIP_NAMES[sizes[selected]!]} (${sizes[selected]}): Feld antippen.` : complete ? (valid ? 'Alles gesetzt.' : 'Rot markierte Schiffe liegen zu nah beieinander.') : 'Schiff wählen.'}{' '}
+          {view.noTouch ? 'Schiffe dürfen sich nicht berühren, auch nicht über Eck.' : ''}
+        </p>
+        <div className="bs-actions">
+          <button type="button" className="bs-button bub-game-button" onClick={() => setVertical(!vertical)} aria-pressed={vertical}>
+            ↻ {vertical ? 'senkrecht' : 'waagerecht'}
           </button>
-        ))}
-      </div>
-      <p className="bs-help">
-        {selected !== null ? `${SHIP_NAMES[sizes[selected]!]} (${sizes[selected]}): Feld antippen.` : complete ? (valid ? 'Alles gesetzt.' : 'Rot markierte Schiffe liegen zu nah beieinander.') : 'Schiff unten wählen.'}{' '}
-        {view.noTouch ? 'Schiffe dürfen sich nicht berühren, auch nicht über Eck.' : ''}
-      </p>
-      <div className="bs-actions">
-        <button type="button" className="bs-button bub-game-button" onClick={() => setVertical(!vertical)} aria-pressed={vertical}>
-          ↻ {vertical ? 'senkrecht' : 'waagerecht'}
-        </button>
-        <button type="button" className="bs-button bub-game-button" onClick={random}>
-          🎲 Zufällig
-        </button>
-        <button type="button" className="bs-button bs-primary bub-game-button bub-game-primary" disabled={!valid} onClick={() => onDone(ships as number[][])}>
-          ✓ Fertig
-        </button>
+          <button type="button" className="bs-button bub-game-button" onClick={random}>
+            🎲 Zufällig
+          </button>
+          <button type="button" className="bs-button bs-primary bub-game-button bub-game-primary" disabled={!valid} onClick={() => onDone(ships as number[][])}>
+            ✓ Fertig
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -306,10 +308,12 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, hint }: Bo
   const name = (seat: SeatId) => seatNames[seat] ?? `Platz ${seat + 1}`;
 
   if (viewer !== 'spectator' && placing) {
-    const size = Math.max(160, Math.min(width - 8, height - 190));
+    // Flach und breit (Handy quer): Meer in voller Höhe, Schiffe und Knöpfe daneben.
+    const side = width > height * 1.4 && height < 520;
+    const size = Math.max(160, side ? Math.min(height - 16, width - 260) : Math.min(width - 8, height - 190));
     return (
       <div ref={ref} className="bs-table">
-        <Placement key={view.fleetKind} view={view} size={size} hint={hint} onDone={(ships) => onMove({ type: 'placeFleet', ships })} />
+        <Placement key={view.fleetKind} view={view} size={size} side={side} hint={hint} onDone={(ships) => onMove({ type: 'placeFleet', ships })} />
       </div>
     );
   }

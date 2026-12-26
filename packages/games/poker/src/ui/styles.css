@@ -1107,3 +1107,35 @@
 .poker-undealt > :not(span) {
   width: 2.25rem;
 }
+
+/* Handy im Querformat: alles knapper, damit Figuren, Pot, Gemeinschaftskarten und Knöpfe zugleich zu sehen sind. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .poker-quiet-top { padding: 0.4rem 0.6rem 0.15rem; font-size: 0.75rem; }
+  .poker-quiet-top .poker-quiet-icon { min-height: 2rem; min-width: 2rem; }
+  .poker-quiet-host { min-height: 0; padding-top: 0.1rem; font-size: 0.7rem; line-height: 1.2; }
+  .poker-quiet-table { padding: 0.15rem 0.6rem 0.2rem; }
+  .poker-quiet-arc { padding-top: 0; }
+  .poker-quiet-pos-start, .poker-quiet-pos-end { transform: none; }
+  .poker-quiet-portrait { width: min(100%, 4rem); }
+  .poker-quiet-card-small { width: 1.2rem; }
+  .poker-quiet-tag { margin-top: 0.4rem; padding: 0 0.4rem; font-size: 0.68rem; }
+  .poker-quiet-bet { margin-top: 0.1rem; font-size: 0.65rem; }
+  .poker-quiet-figure > .poker-chipstack { display: none; }
+  /* Die Sprechblase legt sich über die Figur, oberhalb wäre sie abgeschnitten. */
+  .poker-quiet-bubble { bottom: auto; top: 0; font-size: 0.72rem; }
+  .poker-quiet-bubble::after { display: none; }
+  .poker-quiet-felt { margin-top: 0.15rem; min-height: 0; gap: 0.15rem; padding: 0.2rem 1rem; border-width: 0.3rem; }
+  .poker-quiet-pot { padding: 0 0.6rem; font-size: 0.8rem; }
+  .poker-quiet-board-slot { width: 2.2rem; }
+  .poker-quiet-talon { top: 0.2rem; width: 1.6rem; }
+  .poker-quiet-rail { gap: 0.6rem; padding: 0.25rem 0.6rem calc(0.4rem + env(safe-area-inset-bottom, 0px)); }
+  .poker-quiet-mycard { width: 2.5rem; }
+  .poker-quiet-me { font-size: 0.72rem; }
+  .poker-quiet-me .poker-chipstack { display: none; }
+  .poker-quiet-actions { gap: 0.4rem; }
+  .poker-quiet-btn { min-height: 2.75rem; min-width: 5.5rem; padding: 0 0.7rem; font-size: 0.9rem; }
+  .poker-quiet-slider { flex-wrap: nowrap; gap: 0.3rem; }
+  .poker-quiet-chip { min-height: 2.2rem; padding: 0 0.5rem; font-size: 0.75rem; }
+  .poker-quiet-range { flex-basis: 3rem; min-width: 0; min-height: 1.5rem; }
+  .poker-quiet-amount { min-width: 2.5em; font-size: 0.95rem; }
+}
