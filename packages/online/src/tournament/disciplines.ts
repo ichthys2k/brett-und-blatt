@@ -9,7 +9,8 @@ import type { TournamentMatch, TournamentSnapshot } from './types';
  */
 
 export const DISCIPLINES_MIN = 2;
-export const DISCIPLINES_MAX = 10;
+/** Praktisch ohne Grenze (mehr Spiele gibt es nicht); der Wert schützt nur vor übergroßen Nachrichten. */
+export const DISCIPLINES_MAX = 200;
 
 export function hasDisciplines(s: TournamentSnapshot): boolean {
   return (s.settings.disciplines?.length ?? 0) >= DISCIPLINES_MIN;

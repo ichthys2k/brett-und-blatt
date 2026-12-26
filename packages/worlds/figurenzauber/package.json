@@ -1,0 +1,16 @@
+{
+  "name": "@brett-und-blatt/world-figurenzauber",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Figurenzauber: verdeckte Rollen in 3D. Reine Rundenlogik und Kartenbeschreibung, gerechnet nur auf dem Server.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./burg-decor": "./src/burg/decor.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/kenney3d": "workspace:*"
+  }
+}

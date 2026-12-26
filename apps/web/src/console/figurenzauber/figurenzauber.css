@@ -1,0 +1,140 @@
+/* Figurenzauber `#/figurenzauber`: Präfix `fzb-`, nutzt die Konsolen-Farbvariablen und füllt den verfügbaren Bereich. */
+
+:root[data-shell='console'] .kns-main:has(> .fzb-shell) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.fzb-shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+.fzb-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.fzb-stage {
+  position: absolute;
+  inset: 0;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.fzb-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+/* Fenster über der Bühne: Warteraum, Ergebnis. Liegt über HUD und Touch-Steuerung. */
+.fzb-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  background: rgb(20 16 10 / 0.35);
+  overflow: auto;
+}
+
+.fzb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(30rem, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.35);
+}
+
+.fzb-panel h2,
+.fzb-panel h3,
+.fzb-panel p {
+  margin: 0;
+}
+
+.fzb-code {
+  font-size: 2rem;
+  letter-spacing: 0.3rem;
+  text-align: center;
+}
+
+.fzb-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fzb-list li {
+  padding: 0.25rem 0.6rem;
+  border-radius: 1rem;
+  border: 1px solid currentcolor;
+}
+
+.fzb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fzb-actions button {
+  min-height: 44px;
+}
+
+/* Rollenkarte zu Rundenbeginn: nur Hinweis, die Figur läuft weiter. */
+.fzb-role {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  z-index: 30;
+  width: min(22rem, 88%);
+  transform: translateX(-50%);
+  text-align: center;
+  padding: 0.8rem 1rem;
+  border-radius: 0.75rem;
+  border: 3px solid #6e4726;
+  background: #fffaeb;
+  color: #2a2016;
+}
+
+.fzb-role strong {
+  display: block;
+  font-size: 1.5rem;
+}
+
+.fzb-role button {
+  min-height: 44px;
+  margin-top: 0.4rem;
+}
+
+.fzb-stage[data-ghost='1'] canvas {
+  filter: saturate(0.6) brightness(1.08);
+}
+
+/* Fünf Tasten brauchen in der schmalen Zone drei Zeilen und deckten „Siegel nehmen“ darüber zu: breiter, höchstens zwei Zeilen. */
+.fzb-shell .hud-zone-keyLegend .hud-legend {
+  flex: none;
+  width: max-content;
+  max-width: min(36rem, 55vw);
+}

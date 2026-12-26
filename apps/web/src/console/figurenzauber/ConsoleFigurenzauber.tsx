@@ -1,0 +1,452 @@
+/*
+ * Figurenzauber unter `#/figurenzauber[/<code>]`: verdeckte Rollen in 3D. Unverlinkt, bis es ausprobiert ist. Kein Freitext,
+ * keine Sprache. Die Bühne (three, Rapier) lädt erst im Raum.
+ */
+import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
+import { HudRoot, KeyLegend, PeopleBand, WorldMenu, useEventFeed, useHudKeys, useHudPad, useInputDevice, type HudPlacement, type WorldMenuSection } from '@brett-und-blatt/hud';
+import { Crosshair, EventFeed, GoalChip } from '@brett-und-blatt/hud';
+import { legendEntries } from '@brett-und-blatt/hud/light';
+import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
+import { KnsButton, KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
+import { mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
+import { useFigure } from '../../lib/figureStore';
+import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection } from '../../lib/online';
+import { navigate, pageAddress, paths } from '../../lib/router';
+import { rememberInviteFromText, withInvite } from '../../lib/roomInvite';
+import { storage, type Profile } from '../../lib/storage';
+import { t } from '../../i18n';
+import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
+import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
+import { NO_AIM, type FigurAim } from './FigurStage';
+import { FIGUR_HUD } from './hud';
+import { DONE_TEXT, REJECT_TEXT, ROLE_NAME, ROLE_TEXT, clock, endText } from './texts';
+import './figurenzauber.css';
+
+const LazyStage = lazy(() => import('./FigurStage').then((m) => ({ default: m.FigurStage })));
+
+const TITLE = 'Figurenzauber';
+const INTRO = 'Verdeckte Rollen in 3D: Verwandler verzaubern zu Holzfiguren, Wächter enttarnen sie mit der Laterne, Gäste sammeln Siegel und entkommen.';
+
+export function ConsoleFigurenzauber({ code }: { code?: string }) {
+  const [webgl] = useState(() => canUseWebGL());
+  if (!webgl || !GAME_SERVER) {
+    return (
+      <ConsoleFrame tab={null}>
+        <KnsPage title={TITLE}>
+          <KnsEmpty title={webgl ? 'Kein Spieleserver' : 'WebGL nicht verfügbar'} text={webgl ? 'Figurenzauber braucht eine Verbindung zum Spieleserver.' : 'In diesem Browser steht keine 3D-Grafik bereit.'} />
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
+  return code ? <Tisch code={code} /> : <Eingang />;
+}
+
+/** Ohne Tischcode: anlegen oder beitreten. */
+function Eingang() {
+  const [busy, setBusy] = useState(false);
+  const create = async () => {
+    setBusy(true);
+    try {
+      const code = await createRoom({ figurenzauber: true });
+      navigate(paths.figurenzauberRoom(code));
+    } catch (error) {
+      await askAlert({ title: 'Online-Tisch nicht erreichbar', text: t(onlineErrorKey(error)) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const join = async () => {
+    const answer = await askText({ title: 'Tisch beitreten', text: 'Gib den 4-Emoji-Tischcode oder den Einladungs-Link ein.', action: 'Beitreten' }, '');
+    if (!answer) return;
+    const code = parsePlaygroundRoomInput(answer) ?? parseRoomCode(answer);
+    if (!code) return void (await askAlert({ title: 'Ungültiger Tischcode', text: 'Der Code besteht aus vier Tisch-Bildern oder einem Einladungs-Link.' }));
+    rememberInviteFromText(answer);
+    navigate(paths.figurenzauberRoom(code));
+  };
+  return (
+    <ConsoleFrame tab={null}>
+      <KnsPage title={TITLE} subtitle={INTRO}>
+        <div className="fzb-actions">
+          <KnsButton variant="primary" disabled={busy} onClick={() => void create()} data-action="create-room">
+            {busy ? 'Tisch wird angelegt …' : 'Online-Tisch anlegen'}
+          </KnsButton>
+          <KnsButton onClick={() => void join()} data-action="join-room">
+            Beitreten
+          </KnsButton>
+        </div>
+      </KnsPage>
+    </ConsoleFrame>
+  );
+}
+
+function Tisch({ code }: { code: string }) {
+  const playerFigure = useFigure();
+  const profile = useMemo<Profile>(() => {
+    const saved = storage.loadProfile();
+    return saved && saved.name.trim() ? saved : { name: 'Gast', avatar: AVATARS[0]! };
+  }, []);
+  const [roomState, connection] = useRoomConnection(code, profile);
+  const [view, setView] = useState<FzView | null>(null);
+  const offsetRef = useRef(0);
+  const feed = useEventFeed();
+
+  useEffect(() => {
+    if (!connection) return;
+    return connection.onFigur((m) => {
+      offsetRef.current = m.now - Date.now();
+      if (m.view) setView(m.view);
+      if (m.result && !m.result.ok) feed.push(REJECT_TEXT[m.result.why ?? 'forbidden'], 'warning');
+      else if (m.result && DONE_TEXT[m.result.act]) feed.push(DONE_TEXT[m.result.act]!, 'success');
+    });
+  }, [connection, feed.push]);
+
+  // Teilnehmen, auch wieder nach einem Verbindungsabbruch.
+  const open = roomState?.status === 'open';
+  useEffect(() => {
+    if (open) connection?.send({ type: 'figur', action: { act: 'enter' } });
+  }, [open, connection]);
+
+  const leave = useCallback(() => {
+    connection?.send({ type: 'figur', action: { act: 'quit' } });
+    connection?.leave();
+    navigate(paths.figurenzauber);
+  }, [connection]);
+
+  if (knockText(roomState?.status)) return <KnockPage title={TITLE} status={roomState?.status} onBack={leave} />;
+  if (roomState?.status === 'gone' || roomState?.status === 'kicked') {
+    return (
+      <ConsoleFrame tab={null}>
+        <KnsPage title={TITLE}>
+          <KnsEmpty title={roomState.status === 'gone' ? 'Tisch nicht gefunden' : 'Du bist nicht mehr am Tisch'} text="Lege einen neuen Tisch an oder lass dir den Link noch einmal schicken." />
+          <KnsButton onClick={() => navigate(paths.figurenzauber)}>Zurück</KnsButton>
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
+  return <Spiel code={code} roomState={roomState} connection={connection} view={view} offsetRef={offsetRef} feed={feed} playerFigure={playerFigure} onLeave={leave} />;
+}
+
+interface SpielProps {
+  code: string;
+  roomState: ReturnType<typeof useRoomConnection>[0];
+  connection: ReturnType<typeof useRoomConnection>[1];
+  view: FzView | null;
+  offsetRef: React.RefObject<number>;
+  feed: ReturnType<typeof useEventFeed>;
+  playerFigure: ReturnType<typeof useFigure>;
+  onLeave: () => void;
+}
+
+function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigure, onLeave }: SpielProps) {
+  const room = roomState?.room ?? null;
+  const you = roomState?.you ?? null;
+  const members = useMemo(() => (room?.members ?? []).filter((m) => m.connected), [room]);
+  const isHost = Boolean(you && room?.hostId === you);
+  const nameOf = (id: string) => (id === you ? 'Du' : (room?.members.find((m) => m.id === id)?.name ?? '?'));
+
+  const [aim, setAim] = useState<FigurAim>(NO_AIM);
+  const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  const [forceTouch, setForceTouch] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [lobbyHidden, setLobbyHidden] = useState(false);
+  const [endHidden, setEndHidden] = useState(0);
+  const [roleSeen, setRoleSeen] = useState(0);
+  const [picks, setPicks] = useState<readonly string[]>([]);
+  const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+
+  // Sekundentakt für die Anzeige der Restzeit.
+  const [, setBeat] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setBeat((n) => n + 1), 500);
+    return () => window.clearInterval(timer);
+  }, []);
+  const now = Date.now() + offsetRef.current;
+  const left = view?.until ? view.until - now : 0;
+
+  const phase = view?.phase ?? 'waiting';
+  const role = view?.you.role ?? null;
+  const ghost = phase !== 'waiting' && view?.you.state !== 'alive';
+  const modeId = phase === 'waiting' || !view ? 'warten' : ghost ? 'geist' : (role ?? 'warten');
+  const lanternReady = view?.you.lantern ? view.you.lantern.readyAt <= now : false;
+
+  useEffect(() => {
+    if (phase === 'head') {
+      setPicks([]);
+      setLobbyHidden(false);
+    }
+  }, [phase, view?.round]);
+  // Die Rollenkarte verschwindet von selbst.
+  const showRole = Boolean(view && role && phase === 'head' && roleSeen !== view.round);
+  useEffect(() => {
+    if (!showRole || !view) return;
+    const timer = window.setTimeout(() => setRoleSeen(view.round), 9000);
+    return () => window.clearTimeout(timer);
+  }, [showRole, view?.round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const send = useCallback((action: Extract<Parameters<NonNullable<SpielProps['connection']>['send']>[0], { type: 'figur' }>['action']) => connection?.send({ type: 'figur', action }), [connection]);
+
+  const latest = useRef({ view, aim, modeId });
+  latest.current = { view, aim, modeId };
+  const onAction = useCallback(
+    (id: string) => {
+      const { view: v, aim: a } = latest.current;
+      if (!v || v.phase !== 'play') return;
+      if (id === 'verzaubern' || id === 'karte' || id === 'laterne') {
+        const target = id === 'verzaubern' ? a.touch : id === 'karte' ? a.card : a.lantern;
+        if (!target) return feed.push(id === 'verzaubern' ? 'Niemand nah genug.' : 'Niemand im Blick.', 'warning', 1500);
+        send({ act: id === 'verzaubern' ? 'touch' : id === 'karte' ? 'card' : 'lantern', target });
+      } else if (id === 'benutzen') {
+        if (a.use === 'seal' && a.seal) send({ act: 'seal', seal: a.seal });
+        else if (a.use === 'pickup' || a.use === 'escape') send({ act: a.use });
+      }
+    },
+    [send, feed.push],
+  );
+  const onMain = useCallback(() => {
+    const m = latest.current.modeId;
+    if (m === 'verwandler') onAction('verzaubern');
+    else if (latest.current.view?.you.lantern) onAction('laterne');
+  }, [onAction]);
+  const onSecondary = useCallback(() => {
+    if (latest.current.modeId === 'verwandler') onAction('karte');
+  }, [onAction]);
+
+  // „Benutzen“ steht als Knopf im Ereignisband, solange es etwas zu benutzen gibt.
+  useEffect(() => {
+    const label = aim.use === 'seal' ? 'Siegel nehmen' : aim.use === 'pickup' ? 'Laterne aufheben' : aim.use === 'escape' ? 'Entkommen' : null;
+    feed.pin('benutzen', label ? { text: 'Hier kannst du etwas tun.', actions: [{ label, onPress: () => onAction('benutzen'), data: { fzb: 'benutzen' } }] } : null);
+  }, [aim.use, feed.pin, onAction]);
+  const showLobby = phase === 'waiting' && Boolean(view);
+  useEffect(() => {
+    feed.pin('tisch', showLobby && lobbyHidden ? { text: 'Die Runde hat noch nicht begonnen.', actions: [{ label: 'Tisch zeigen', onPress: () => setLobbyHidden(false) }] } : null);
+  }, [showLobby, lobbyHidden, feed.pin]);
+
+  const lobbyOpen = showLobby && !lobbyHidden;
+  // Das Ergebnis erscheint einen Augenblick später, damit man den letzten Zauber noch sieht.
+  const [endShown, setEndShown] = useState(false);
+  useEffect(() => {
+    if (phase !== 'end') return setEndShown(false);
+    const timer = window.setTimeout(() => setEndShown(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+  const endOpen = Boolean(endShown && view && phase === 'end' && view.ending && endHidden !== view.round);
+  const suspended = lobbyOpen || endOpen;
+
+  useHudKeys({ spec: FIGUR_HUD, mode: modeId, onAction, enabled: !suspended });
+  useHudPad({ spec: FIGUR_HUD, mode: modeId, onAction, enabled: !suspended });
+  const device = useInputDevice();
+
+  const link = () => pageAddress(window.location, withInvite(paths.figurenzauberRoom(code), code));
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(link()).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    });
+  };
+
+  const menuSections: WorldMenuSection[] = [
+    { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
+    {
+      id: 'room',
+      items: [
+        { id: 'room-code', label: 'Tischcode', value: code },
+        { id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', stay: true, onSelect: copyLink, attrs: { 'data-action': 'copy-room' } },
+        ...(isHost && view?.running ? [{ id: 'stop', label: 'Runde abbrechen', onSelect: () => send({ act: 'stop' }) }] : []),
+        { id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeave, attrs: { 'data-action': 'leave-room' } },
+      ],
+    },
+  ];
+
+  const targetId = aim.touch ?? aim.card ?? aim.lantern;
+  const sealCount = view ? mapById(view.map).seals.length : 0;
+  const goal = !view
+    ? { title: 'Verbinde …', note: undefined }
+    : phase === 'waiting'
+      ? { title: 'Warteraum', note: `${view.present} am Tisch` }
+      : {
+          title: `${role ? ROLE_NAME[role] : 'Zuschauer'}${ghost ? ' (Geist)' : ''} · ${clock(left)}`,
+          note:
+            phase === 'head'
+              ? 'Verteilt euch!'
+              : phase === 'end'
+                ? 'Runde zu Ende'
+                : role === 'verwandler'
+                  ? `Zauber ${(view.you.touchAt ?? 0) <= now ? 'bereit' : clock(view.you.touchAt! - now)} · Karte ${(view.you.cardAt ?? 0) <= now ? 'bereit' : clock(view.you.cardAt! - now)}`
+                  : view.you.lantern
+                    ? `Laterne ${lanternReady ? 'bereit' : clock(view.you.lantern.readyAt - now)}`
+                    : view.gateOpen
+                      ? 'Das Tor ist offen.'
+                      : view.seals.length < sealCount
+                        ? 'Sammelt die Siegel.'
+                        : view.winchLatches
+                          ? 'Besetzt beide Winden, sie rasten ein.'
+                          : 'Haltet beide Winden gleichzeitig!',
+        };
+  const sealLine =
+    view && phase !== 'waiting'
+      ? [
+          { label: 'Siegel', have: view.seals.length, need: sealCount },
+          ...(view.seals.length === sealCount && view.winches.length ? [{ label: 'Winden', have: view.winches.filter((w) => w.held).length, need: view.winches.length }] : []),
+        ]
+      : [];
+
+  return (
+    <ConsoleFrame tab={null}>
+      <KnockRequests room={roomState?.room} you={you} connection={connection} />
+      <div className="fzb-shell" data-fzb-phase={phase} data-fzb-role={role ?? ''} data-fzb-state={view?.you.state ?? ''}>
+        <div className="fzb-viewport">
+          {connection && you && view ? (
+            <Suspense fallback={<div className="fzb-loading">Karte wird geladen …</div>}>
+              <LazyStage
+                connection={connection}
+                view={view}
+                offsetRef={offsetRef}
+                you={you}
+                members={members}
+                playerFigure={playerFigure}
+                suspended={suspended}
+                forceTouch={forceTouch}
+                modeId={modeId}
+                touchPlacement={placement}
+                onMain={onMain}
+                onSecondary={onSecondary}
+                onAim={setAim}
+              />
+            </Suspense>
+          ) : (
+            <div className="fzb-loading">Verbinde …</div>
+          )}
+          <HudRoot
+            spec={FIGUR_HUD}
+            mode={modeId}
+            touch={touchShown}
+            onPlaced={setPlacement}
+            widgets={{
+              menuButton: <WorldMenu title={TITLE} onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} />,
+              people: <PeopleBand people={members.map((m) => ({ id: m.id, name: m.name, ...(m.id === you ? { you: true } : {}) }))} />,
+              goal: <GoalChip title={goal.title} lines={sealLine} {...(goal.note ? { note: goal.note } : {})} />,
+              feed: <EventFeed lines={feed.lines} />,
+              crosshair: ghost || phase !== 'play' ? null : <Crosshair kind="target" active={Boolean(targetId)} label={targetId ? nameOf(targetId) : null} />,
+              keyLegend: <KeyLegend entries={legendEntries(FIGUR_HUD, modeId, device)} />,
+            }}
+          />
+
+          {showRole && view && role && (
+            <div className="fzb-role" role="status" data-fzb-reveal={role}>
+              Deine Rolle
+              <strong>{ROLE_NAME[role]}</strong>
+              <p>{ROLE_TEXT[role]}</p>
+              {view.you.allies && view.you.allies.length > 0 && <p>Mit dir verwandelt: {view.you.allies.map(nameOf).join(', ')}</p>}
+              <button type="button" className="bub-game-button" onClick={() => setRoleSeen(view.round)}>
+                Verstanden
+              </button>
+            </div>
+          )}
+
+          {lobbyOpen && view && (
+            <div className="fzb-overlay">
+              <div className="fzb-panel bub-game-panel" role="dialog" aria-modal="true" aria-label="Warteraum">
+                <h2>Warteraum</h2>
+                <p>{INTRO}</p>
+                <p className="fzb-code" data-fzb-code="">
+                  {code}
+                </p>
+                <ul className="fzb-list" aria-label="Am Tisch">
+                  {members.map((m) => (
+                    <li key={m.id}>
+                      {m.name}
+                      {m.id === you ? ' (du)' : ''}
+                      {m.id === room?.hostId ? ' · Leitung' : ''}
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  {view.present < view.minPlayers
+                    ? `Es spielen mindestens ${view.minPlayers} mit, jetzt sind es ${view.present}.`
+                    : view.running
+                      ? 'Gleich beginnt die nächste Runde.'
+                      : isHost
+                        ? 'Alle da? Dann starte.'
+                        : 'Die Leitung startet die Runde.'}
+                </p>
+                <div className="fzb-actions">
+                  {isHost && !view.running && (
+                    <KnsButton variant="primary" disabled={view.present < view.minPlayers} onClick={() => send({ act: 'start' })} data-action="start">
+                      Runde starten
+                    </KnsButton>
+                  )}
+                  <KnsButton onClick={copyLink} data-action="copy-link">
+                    {copied ? 'Kopiert!' : 'Einladungslink kopieren'}
+                  </KnsButton>
+                  <KnsButton onClick={() => setLobbyHidden(true)} data-action="look-around">
+                    Umschauen
+                  </KnsButton>
+                  <KnsButton onClick={onLeave}>Tisch verlassen</KnsButton>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {endOpen && view?.ending && (
+            <div className="fzb-overlay">
+              <div className="fzb-panel bub-game-panel" role="dialog" aria-modal="true" aria-label="Ergebnis" data-fzb-end={view.ending.winner}>
+                <h2>{endText(view.ending).title}</h2>
+                <p>{endText(view.ending).text}</p>
+                {Object.keys(view.revealed).length === view.players.length ? (
+                  <>
+                    <ul className="fzb-list" aria-label="Rollen">
+                      {view.players.map((p) => (
+                        <li key={p.id}>
+                          {nameOf(p.id)}: {ROLE_NAME[view.revealed[p.id]!]}
+                        </li>
+                      ))}
+                    </ul>
+                    {view.ending.guesses?.map((g) => (
+                      <p key={g.id}>
+                        {g.id === you ? 'Du hast' : `${nameOf(g.id)} hat`} auf {g.targets.map(nameOf).join(' und ')} getippt: {g.hits > 0 ? 'richtig' : 'daneben'}.
+                      </p>
+                    ))}
+                  </>
+                ) : view.you.state === 'figure' && role !== 'verwandler' ? (
+                  <>
+                    <p>Wer war es? Tippe, bevor aufgelöst wird ({clock(view.ending.revealAt - now)}).</p>
+                    <div className="fzb-actions">
+                      {view.players
+                        .filter((p) => p.id !== you)
+                        .map((p) => (
+                          <KnsButton
+                            key={p.id}
+                            variant={(view.you.guess ?? picks).includes(p.id) ? 'primary' : 'secondary'}
+                            disabled={Boolean(view.you.guess)}
+                            onClick={() => {
+                              const specials = members.length >= 13 ? 2 : 1;
+                              const next = picks.includes(p.id) ? picks.filter((x) => x !== p.id) : [...picks, p.id].slice(-specials);
+                              setPicks(next);
+                              if (next.length === specials) send({ act: 'guess', targets: next });
+                            }}
+                          >
+                            {nameOf(p.id)}
+                          </KnsButton>
+                        ))}
+                    </div>
+                  </>
+                ) : (
+                  <p>Gleich werden die Rollen aufgedeckt.</p>
+                )}
+                <p>Weiter in {clock(left)}.</p>
+                <div className="fzb-actions">
+                  <KnsButton onClick={() => setEndHidden(view.round)} data-action="close-result">
+                    Umschauen
+                  </KnsButton>
+                  {isHost && view.running && <KnsButton onClick={() => send({ act: 'stop' })}>Keine weitere Runde</KnsButton>}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </ConsoleFrame>
+  );
+}

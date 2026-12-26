@@ -60,6 +60,7 @@ const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools')
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
 const ConsoleGolf = lazy(() => import('./minigolf/ConsoleGolf').then((m) => ({ default: m.ConsoleGolf })));
+const ConsoleFigurenzauber = lazy(() => import('./figurenzauber/ConsoleFigurenzauber').then((m) => ({ default: m.ConsoleFigurenzauber })));
 const ConsoleRumpel = lazy(() => import('./rumpelpfad/ConsoleRumpel').then((m) => ({ default: m.ConsoleRumpel })));
 const ConsoleLabor = lazy(() => import('./bewegungslabor/ConsoleLabor').then((m) => ({ default: m.ConsoleLabor })));
 const ConsolePlayground = lazy(() => import('./spielwiese/ConsolePlayground').then((m) => ({ default: m.ConsolePlayground })));
@@ -117,6 +118,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleLabor />);
     case 'minigolf':
       return later(<ConsoleGolf code={route.code} />);
+    case 'figurenzauber':
+      return later(<ConsoleFigurenzauber key={route.code ?? ''} code={route.code} />);
     case 'obstacleRace':
       return later(<ConsoleRumpel code={route.code} forceFallback={route.fallback === true} />);
     case 'playground':

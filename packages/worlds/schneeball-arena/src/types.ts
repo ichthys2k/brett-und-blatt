@@ -14,6 +14,11 @@ export interface ArenaOptions {
   map?: MapId;
 }
 
+/** So viele Figuren mit eigener Datei standen vor den aufgestellten Dingen in `ARENA_KINDS`. */
+const HEROES_BEFORE_THINGS = 10;
+function heroKind(id: (typeof NEW_HERO_IDS)[number]) {
+  return { id, radius: 0.5, height: 1.9, bar: 'always' } as const;
+}
 /** Arten der Figuren; der Index ist `ActorRow.kind`. */
 export const ARENA_KINDS = [
   { id: 'baeuerchen', radius: 0.4, height: 1.1, bar: 'always' },
@@ -31,12 +36,19 @@ export const ARENA_KINDS = [
   // Verkleidung (Pokerface): So sieht das andere Team eine Figur, die sich als Schneemann ausgibt.
   { id: 'attrappe', radius: 0.6, height: 2, bar: 'never' },
   // Figuren mit eigener Datei (`helden/`): nur hinten anhängen, die Nummer geht übers Netz.
-  ...NEW_HERO_IDS.map((id) => ({ id, radius: 0.5, height: 1.9, bar: 'always' }) as const),
+  ...NEW_HERO_IDS.slice(0, HEROES_BEFORE_THINGS).map(heroKind),
+  // Aufgestellte Dinge (`things.ts`) und der gekrönte Riese (Helfer). Spätere Figuren stehen dahinter.
+  { id: 'schaf', radius: 0.45, height: 0.9, bar: 'never' },
+  { id: 'fass', radius: 0.5, height: 1.1, bar: 'never' },
+  { id: 'stein', radius: 0.3, height: 1, bar: 'never' },
+  { id: 'doppelsechs', radius: 0.45, height: 1.4, bar: 'never' },
+  { id: 'riese', radius: 0.75, height: 2.6, bar: 'always' },
+  ...NEW_HERO_IDS.slice(HEROES_BEFORE_THINGS).map(heroKind),
 ] as const satisfies readonly { id: string; radius: number; height: number; bar: 'always' | 'hurt' | 'never' }[];
 export type ArenaKindId = (typeof ARENA_KINDS)[number]['id'];
 export const kindIndex = (id: ArenaKindId): number => ARENA_KINDS.findIndex((k) => k.id === id);
 
-export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt', 'schreck', 'takt', 'fruechte', 'geblendet', 'leise', 'pose'] as const;
+export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt', 'schreck', 'takt', 'fruechte', 'geblendet', 'leise', 'pose', 'fest', 'sitzt'] as const;
 export type BuffKind = (typeof BUFF_KINDS)[number];
 /** Texte der Zustände fürs HUD. */
 export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
@@ -57,6 +69,8 @@ export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
   geblendet: 'Geblendet: wirft ungenau',
   leise: 'Leise Sohlen',
   pose: 'Pokerface: Schneemann',
+  fest: 'Festgehalten: steht',
+  sitzt: 'Thronpause',
 };
 
 export interface Buff {
@@ -89,6 +103,37 @@ export interface Unit extends SteerBody {
   vis: number;
   moving: boolean;
   goal: readonly [number, number] | null;
+}
+
+/** Arten aufgestellter Dinge (Namen wie in `ARENA_KINDS`). */
+export const THING_KINDS = ['schaf', 'fass', 'stein', 'doppelsechs'] as const;
+export type ThingKind = (typeof THING_KINDS)[number];
+
+/** Schaf, Schneefass oder Dominostein: kein Ziel, nur etwas, das seine Figur aufgestellt hat. */
+export interface Thing {
+  id: number;
+  kind: ThingKind;
+  team: 1 | 2;
+  /** Kennung der Figur, der es gehört. */
+  by: number;
+  x: number;
+  z: number;
+  yaw: number;
+  /** Rest der Lebenszeit (s). */
+  t: number;
+  /** Was es gerade tut; die Bedeutung legt die Datei der Figur fest. */
+  mode: number;
+  /** Ziel bzw. Richtung. */
+  tx: number;
+  tz: number;
+  /** Zeitgeber (Wurf, Umfallen, Warten). */
+  fuse: number;
+  /** Zähler, etwa die Stelle in einer Kette. */
+  n: number;
+  /** Bit 1/2: Team Brett/Blatt sieht es gerade. */
+  vis: number;
+  /** Wen es schon getroffen hat. */
+  hits: number[];
 }
 
 export interface Helper extends Unit {
@@ -215,6 +260,7 @@ export interface HitEffect {
   slowT?: number;
   wirr?: number;
   push?: number;
+  fest?: number;
 }
 
 export interface Shot {
@@ -241,7 +287,7 @@ export interface Shot {
   eff: HitEffect;
 }
 
-export const AREA_KINDS = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'teppich', 'herzregen', 'spur', 'rutsche', 'festung', 'laterne', 'ausruf', 'banane', 'ofentuer', 'mehlsack', 'mutschel', 'mutscheltag', 'schneewirbel'] as const;
+export const AREA_KINDS = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'teppich', 'herzregen', 'spur', 'rutsche', 'festung', 'laterne', 'ausruf', 'banane', 'ofentuer', 'mehlsack', 'mutschel', 'mutscheltag', 'schneewirbel', 'mehlstaub'] as const;
 export type AreaKind = (typeof AREA_KINDS)[number];
 
 /** Angekündigte Flächen, denen man noch ausweichen kann. */
@@ -324,6 +370,8 @@ export interface ArenaState {
   shots: Shot[];
   areas: Area[];
   walls: SnowWall[];
+  /** Aufgestellte Dinge; fehlt, solange niemand etwas aufgestellt hat. */
+  things?: Thing[];
   fx: FxEvent[];
   news: FxEvent[];
   notes: TeamNote[];

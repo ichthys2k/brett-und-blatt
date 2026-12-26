@@ -419,6 +419,8 @@ export const PAD_EXCEPTIONS: readonly PadException[] = [
   { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:dpad-down', action: 'werkzeug', why: BUILD_MODE },
   { world: 'mutschelbach', mode: 'parcours', input: 'pad:b', action: 'ducken', why: 'B ist Ducken; im Glockenlauf steht das so in der Tastenleiste.' },
   { world: 'mutschelbach', mode: 'schwimmen', input: 'pad:b', action: 'tauchen', why: 'B ist Ducken; im Wasser taucht man damit ab und der Knopf heißt darum „Tauchen“.' },
+  { world: 'figurenzauber', mode: 'geist', input: 'pad:b', action: 'sinken', why: 'B ist Ducken; als schwebender Geist geht es damit abwärts und der Knopf heißt darum „Tiefer“.' },
+  ...['warten', 'gast', 'waechter', 'verwandler'].map((mode) => ({ world: 'figurenzauber', mode, input: 'pad:b', action: 'ducken', why: 'B ist Ducken; die Burg hat Kriechgänge und der Knopf heißt darum „Ducken“.' })),
   { world: 'brezelbach-3d', mode: 'bauen', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
   { world: 'brezelbach-3d', mode: 'spazieren', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
   { world: 'gipfelhuepfer', mode: 'laufen', input: 'pad:y', action: 'radial', why: MOVING_DPAD },

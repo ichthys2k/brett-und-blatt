@@ -30,7 +30,7 @@ const CONFETTI = 22;
 const CONFETTI_COLORS = ['#e0a526', '#c8372d', '#3f8f4f', '#f5d36b', '#4a78c2'];
 
 /** Seiten, auf denen eine 3D-Welt läuft. */
-const ROUTES_3D: ReadonlySet<Route['name']> = new Set(['world', 'minigolf', 'obstacleRace', 'playground', 'movementLab', 'dorf', 'mutschelbachKenney', 'mutschelbachBau', 'demo']);
+const ROUTES_3D: ReadonlySet<Route['name']> = new Set(['world', 'minigolf', 'obstacleRace', 'figurenzauber', 'playground', 'movementLab', 'dorf', 'mutschelbachKenney', 'mutschelbachBau', 'demo']);
 
 const calm = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));

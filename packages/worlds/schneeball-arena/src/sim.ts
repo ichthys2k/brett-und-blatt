@@ -13,6 +13,7 @@ import {
 } from './core';
 import { HEROES, HERO_IDS, isHeroId, type HeroId, type HeroRole } from './heroes';
 import { buyAuto, spendAuto } from './shop';
+import { stepThings } from './things';
 import { TUNE } from './tuning';
 import { WARN_AREAS, kindIndex, type Area, type ArenaKindId, type ArenaOptions, type ArenaState, type Fixed, type Helper, type Hero, type Shot, type Unit, type UnitSort } from './types';
 
@@ -27,7 +28,7 @@ function unit<S extends UnitSort>(id: number, team: 0 | 1 | 2, sort: S, kind: Ar
 /* ---------- Aufbau ---------- */
 
 /** Jedes Team soll gemischt sein: fehlende Aufgaben zuerst. */
-const WANT: readonly (readonly HeroRole[])[] = [['Schutz', 'Flink'], ['Hilfe', 'Weite', 'Tempo'], ['Flink', 'Glück', 'Weite', 'Schabernack', 'Späher']];
+const WANT: readonly (readonly HeroRole[])[] = [['Schutz', 'Flink', 'Anführer'], ['Hilfe', 'Weite', 'Tempo'], ['Flink', 'Glück', 'Weite', 'Schabernack', 'Späher', 'Aufbau', 'Falle']];
 
 export function fillPicks(taken: readonly HeroId[], count: number, holder: { rng: number }): HeroId[] {
   const team = [...taken];
@@ -399,7 +400,7 @@ function helperStep(s: ArenaState, h: Helper, dt: number): void {
   const sled = h.kind === 1;
   const T = sled ? TUNE.sledge : TUNE.helper;
   const slow = buff(h, 'langsam');
-  h.speed = hasBuff(h, 'schreck') ? 0 : T.speed * (1 - slow) * (1 + buff(h, 'flott')) * (hasBuff(h, 'wirr') ? 0.5 : 1);
+  h.speed = hasBuff(h, 'schreck') || hasBuff(h, 'fest') ? 0 : T.speed * (1 - slow) * (1 + buff(h, 'flott')) * (hasBuff(h, 'wirr') ? 0.5 : 1);
   h.cd = Math.max(0, h.cd - dt);
   let t = h.tgt ? rt.byId.get(h.tgt) : undefined;
   if (t && (!isFoe(s, h.team, t) || !sees(h.team, t) || reach(h, t) > T.range + 2)) t = undefined;
@@ -729,6 +730,7 @@ export function tickArena(s: ArenaState, dt: number): void {
   if (s.helpers.some((h) => h.dry <= 0)) s.helpers = s.helpers.filter((h) => h.dry > 0);
 
   steerStep(rt.map, rt.flows, bodies(s), dt, rt.grid);
+  if (s.things) stepThings(s, dt);
   // Nach dem Laufen, damit niemand in der Kugel stecken bleibt.
   const spec = mapOf(s).event;
   if (spec && s.event && !s.over) stepEvent(s, s.event, spec.timing[s.options.minutes], BALL_RULES, dt);
