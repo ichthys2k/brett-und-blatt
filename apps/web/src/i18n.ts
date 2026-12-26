@@ -205,8 +205,6 @@ const de = {
   'home.openGames.justNow': 'gerade eben',
   'home.openGames.minAgo': 'vor {n} Min.',
   'home.openGames.hoursAgo': 'vor {n} Std.',
-  'home.openGames.yesterday': 'vor 1 Tag',
-  'home.openGames.daysAgo': 'vor {n} Tagen',
   'online.title': 'Online spielen',
   'tournament.title': 'Turniere',
   'tournament.hint': 'Partien nach und nach über Tage oder Wochen. Alle Eingeschriebenen sehen Tabellen und Turnierbaum.',

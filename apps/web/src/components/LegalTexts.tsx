@@ -442,9 +442,7 @@ export function PrivacyText() {
         Namen des Turniers, deine Geräte-Kennung, deinen Spitznamen und dein Emoji-Bild sowie Paarungen und Ergebnisse. Alle Eingeschriebenen sehen
         Spitznamen, Bilder und Ergebnisse, die Geräte-Kennung sieht niemand. Ein Turnier, in dem nie gespielt wurde oder das nicht beendet und nicht
         weitergeführt wird, wird nach 7 Tagen gelöscht (bei längeren Rundenfristen nach einer Rundenfrist). Ein beendetes Turnier mit Ergebnissen wird
-        30 Tage nach seinem Ende gelöscht, eine Liga mit Ergebnissen oder ein auf Wunsch länger aufbewahrtes Turnier nach einem Jahr. Zum Aufräumen führt
-        der Server eine Liste aller Turniere (Name, Spitzname der Leitung, Zahl der Teilnehmer, Zeitpunkt), auch der nicht öffentlichen, die nur der Betreiber
-        einsehen kann; mit dem Turnier verschwindet auch der Eintrag. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+        30 Tage nach seinem Ende gelöscht, eine Liga mit Ergebnissen oder ein auf Wunsch länger aufbewahrtes Turnier nach einem Jahr. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>
         <strong>Serien:</strong> Legt die Leitung eine Serie an und ordnet ihr Turniere zu, speichert der Spieleserver in der EU den Namen der Serie, die

@@ -417,19 +417,6 @@ export interface PublicPlayer {
   members?: string[];
 }
 
-/** Eintrag der Betreiber-Liste (`/betreiber/liste`): nur für den Betreiber-Schlüssel, ohne Kennungen und Codes anderer. */
-export interface TournamentOperatorEntry {
-  code: string;
-  name: string;
-  leaderName: string;
-  phase: 'signup' | 'running' | 'finished';
-  players: number;
-  createdAt: number;
-  isPublic: boolean;
-  /** Turnier vor Ort (an echten Tischen). */
-  local: boolean;
-}
-
 /** Was ein Eingeschriebener sieht. Enthält weder Kennungen noch Partie-Geheimnisse. */
 export interface TournamentView {
   code: string;

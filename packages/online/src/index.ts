@@ -103,7 +103,6 @@ export {
   OPEN_ROOM_REFRESH_MS,
   OpenRoomDirectory,
   listingNeedsSync,
-  listingTime,
   type OpenRoomsMessage,
 } from './lobby';
 export * from './tournament';
