@@ -97,9 +97,17 @@ export function earnsNothing(input: RecordInput, index: number, rated: boolean):
   return !rated && (Boolean(input.online) || forfeited || (input.resigned ?? []).length > 0);
 }
 
+/**
+ * Spiele, die nur festhalten, wer gewonnen hat (Tischpartie): Ein Sieg ist dort gemeldet, gelost oder verschenkt und ließe
+ * sich beliebig oft holen. Sie zählen deshalb für nichts Eigenes: kein Partiebuch, keine Backzeit, kein Pokal, kein Stempel,
+ * kein Quest-Fortschritt. Die Turniertabelle zählt der Server, unabhängig davon.
+ */
+export const UNREWARDED_GAMES: readonly string[] = ['table-match'];
+
 /** Welche Zeilen entstehen aus einem Partieende? Rein, ohne Speicher. */
 export function rowsFor(input: RecordInput): RecordRow[] {
   const { seats, result } = input;
+  if (UNREWARDED_GAMES.includes(input.gameId)) return [];
   const mode: Mode = input.online ? (input.online.tournament ? 'tournament' : 'online') : localMode(seats);
   const humansSeats = seats.map((seat, index) => ({ seat, index })).filter(({ seat }) => seat.kind === 'human');
   const mine = input.online ? (input.online.yourSeat === null ? [] : humansSeats.filter(({ index }) => index === input.online!.yourSeat).map((entry) => ({ ...entry, passId: null as string | null }))) : [];
