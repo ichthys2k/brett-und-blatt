@@ -1903,6 +1903,9 @@
 }
 
 :root[data-shell='console'] .bzb-up {
+  /* Langes Drücken zeigt die Infos, nicht das Menü des Browsers. */
+  user-select: none;
+  -webkit-touch-callout: none;
   display: grid;
   flex: none;
   place-items: center;
@@ -1931,24 +1934,6 @@
 
 :root[data-shell='console'] .bzb-up.bzb-up-ready > * {
   opacity: 1;
-}
-
-:root[data-shell='console'] .bzb-up[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
-}
-
-:root[data-shell='console'] .bzb-up-detail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--kns-u);
-  padding: var(--kns-u) calc(0.75 * var(--kns-u));
-}
-
-:root[data-shell='console'] .bzb-up-detail p {
-  display: grid;
-  margin: 0;
 }
 
 :root[data-shell='console'] .bzb-nav {
