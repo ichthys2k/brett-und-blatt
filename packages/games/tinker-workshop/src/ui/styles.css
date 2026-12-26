@@ -28,6 +28,20 @@
   text-wrap: balance;
 }
 
+.tuw-step {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.6rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.tuw-step b {
+  font-size: 0.85rem;
+}
+
 .tuw-stage {
   grid-area: stage;
   display: flex;
@@ -342,6 +356,16 @@
   opacity: 0.75;
 }
 
+/* „Weiter“ ist der große Knopf nach dem Lösen. */
+.tuw-wrap .tuw-card .bub-game-button.tuw-next {
+  flex: 1 0 100%;
+  min-height: 56px;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 1.25rem;
+}
+
 .tuw-card-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -486,14 +510,6 @@
   stroke: #b3301f;
   stroke-width: 1.1;
   stroke-linecap: round;
-}
-
-/* ---------- Einrichtung ---------- */
-
-.tuw-lock {
-  margin: 0;
-  font-size: 0.9rem;
-  text-align: center;
 }
 
 /* Ab sieben Teilen (Sortieren) zwei Reihen bzw. Spalten. */
