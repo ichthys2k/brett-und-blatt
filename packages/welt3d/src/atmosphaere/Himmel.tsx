@@ -149,7 +149,12 @@ void main() {
 #ifndef SPARSAM
   if (uWolken > 0.0 && uVoll > 0.5) farbe = wolkenRaum(v, farbe);
 #endif
+  // Am Handy (SPARSAM) gibt es keine räumlichen Wolken: dort gelten immer die einfachen, auch auf hoher Stufe.
+#ifdef SPARSAM
+  if (uWolken > 0.0 && v.y > 0.0) {
+#else
   if (uWolken > 0.0 && v.y > 0.0 && uVoll < 0.5) {
+#endif
     vec2 p = v.xz / (v.y + 0.18) * 1.7 + vec2(uZeit * 0.012, uZeit * 0.005);
 #ifdef SPARSAM
     float c = rauschen(p) * 0.65 + rauschen(p * 2.2) * 0.35;
