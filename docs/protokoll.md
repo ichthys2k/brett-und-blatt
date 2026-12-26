@@ -254,7 +254,7 @@ Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im
 
 ## Figurenzauber (verdeckte Rollen)
 
-Nur in privaten Räumen, angelegt mit `POST /rooms` und `{ "isPublic": false, "figurenzauber": true }` (`RoomMessage.figurenzauber`). Client: `figur` (`action`) und `figurPose` (`round`, `p`, `yaw`, `a?`); Server: `figur` (`view`, `result`, `effect`, `correct`) und `figurPose` (`from`, …). Jedes Mitglied sieht nur die eigene Rolle; Welt-, Sprach- und RTC-Nachrichten werden dort abgelehnt. Felder und Ablauf: `packages/worlds/figurenzauber/README.md`.
+Nur in privaten Räumen, angelegt mit `POST /rooms` und `{ "isPublic": false, "figurenzauber": true }` (`RoomMessage.figurenzauber`). Client: `figur` (`action`) und `figurPose` (`round`, `p`, `yaw`, `a?`); Server: `figur` (`view`, `result`, `effect`, `cue`, `said`, `correct`) und `figurPose` (`from`, …). Jedes Mitglied sieht nur die eigene Rolle; Welt-, Sprach- und RTC-Nachrichten werden dort abgelehnt. Feste Sätze und Gesten: `figur` mit `{ "act": "say", "say": <Nummer aus FZ_SAYINGS> }`; der Server schickt `said` (`from`, `say`) nur an Figuren in 16 m Umkreis mit freier Sicht, in einer Runde nur unter Lebenden, höchstens ein Satz je 1,5 s und 8 je 30 s; `{ "act": "quiet", "on": true }` (Raumleitung) schaltet sie aus. Felder und Ablauf: `packages/worlds/figurenzauber/README.md`.
 
 ## Runde am Tisch (Mutschelbach)
 
@@ -320,6 +320,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 20.11.2026 | 1 | Sprachchat (#352): Die Raumleitung muss ihn erlauben (`setVoice`, `LobbySettings.voice`, `voiceOff: "closed"`); `reportVoice` mit `member` schaltet eine Person stumm (`MemberInfo.voiceMuted`), `releaseVoice` gibt sie frei. **Verhalten geändert:** ohne `setVoice` ist der Sprachchat aus |
 | 16.12.2026 | 2 | Echtzeit-Welten `WorldNet` (#1616): optionale Nachrichten `world`, `worldPose`, `worldEvent`, Feld `MemberInfo.world` (WebSocket-Rückfall ≤ 10 Hz neben WebRTC `RtcMesh`) |
 | 25.12.2026 | 2 | Figurenzauber: optionale Nachrichten `figur` und `figurPose`, `RoomMessage.figurenzauber` (keine Versionsänderung) |
+| 26.12.2026 | 2 | Figurenzauber: neue Aktionen `say` und `quiet`, neues optionales Feld `said` und `view.quiet` (keine Versionsänderung) |
 | 19.12.2026 | 2 | Tauschfenster (Item-System C, #2041): optionale Nachrichten `worldTrade` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen)
 | 19.12.2026 | 2 | Kreiskiste (Item-System B, #2040): optionale Nachrichten `worldChest` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 | 25.12.2026 | 2 | Öfen und Werkbankstufen (#1802): optionale Nachrichten `worldOfen` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |

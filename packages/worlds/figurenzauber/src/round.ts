@@ -28,6 +28,8 @@ export const FZ_WITNESS_RANGE = 30;
 export const FZ_EYE = 1.5;
 /** So weit hört man Zauber und Laterne, auch ohne sie zu sehen. */
 export const FZ_HEAR_RANGE = 24;
+/** So weit kommen Sätze und Gesten an, und nur bei freier Sicht. */
+export const FZ_SAY_RANGE = 16;
 /** Auf dieses Raster (m) wird der Ort eines nur gehörten Ereignisses gerundet. */
 export const FZ_CUE_GRID = 4;
 /** So lange bleibt das Tor offen, nachdem eine Winde losgelassen wurde. */
@@ -350,7 +352,21 @@ function witnesses(state: FzState, from: Vec3, boxes: readonly FzBox[], actor: s
     .map(([id]) => id);
 }
 
-/** Spielzug eines Mitglieds (ohne `enter`, `quit`, `start`, `stop`, die der Raum regelt). Prüft alles selbst. */
+/**
+ * Wer einen Satz oder eine Geste von `from` wahrnimmt (samt `from`); null, wenn `from` sich gerade nicht äußern darf.
+ * In der Runde sprechen und hören nur Lebende, mit ihren Lagen aus dem Stand. Beim Warten gibt es dort keine: `waiting`
+ * sind die zuletzt gemeldeten Lagen. Immer nur in der Nähe und mit freier Sicht; Rollen spielen keine Rolle.
+ */
+export function sayAudience(state: FzState, map: FzMap, from: string, waiting: ReadonlyMap<string, Vec3>, now: number): string[] | null {
+  const spots: ReadonlyMap<string, Vec3> =
+    state.phase === 'waiting' ? waiting : new Map(Object.entries(state.players).flatMap(([id, p]) => (p.state === 'alive' ? [[id, p.pos] as const] : [])));
+  const at = spots.get(from);
+  if (!at) return state.phase === 'waiting' ? [from] : null;
+  const boxes = walls(state, map, now);
+  return [...spots].filter(([id, pos]) => id === from || (distance(pos, at) <= FZ_SAY_RANGE && sees(pos, at, boxes))).map(([id]) => id);
+}
+
+/** Spielzug eines Mitglieds (ohne `enter`, `quit`, `start`, `stop`, `say`, `quiet`, die der Raum regelt). Prüft alles selbst. */
 export function act(state: FzState, map: FzMap, id: string, action: FzAction, now: number): ActOutcome {
   const p = playerOf(state, id);
   if (action.act === 'guess') {
