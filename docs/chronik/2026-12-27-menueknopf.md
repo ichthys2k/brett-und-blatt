@@ -1,0 +1,1 @@
+**27.12.2026 – „⋯“ in der Seitenleiste.** In der Partie war am PC der Knopf für das Systemmenü abgeschnitten; in der Seitenleiste entfällt dafür die Gebäck-Taste der Backzeit-Leiste (`apps/web/src/console/console.css`), die Zahl daneben führt weiter in die Mutschelstube.

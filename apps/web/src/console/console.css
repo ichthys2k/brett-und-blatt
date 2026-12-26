@@ -2901,6 +2901,12 @@
   font-weight: 700;
 }
 
+/* Seitenleiste: 320–352 px reichen nicht für alle Knöpfe der Kopfzeile, „⋯“ war abgeschnitten. Wie in der
+   schmalen Handy-Leiste weicht die Gebäck-Taste; die Mutschelstube bleibt über die Zahl daneben erreichbar. */
+:root[data-shell='console'] .kns-table .bub-play-side:not([data-drawer]) .bub-play-head .kns-status-pretzel {
+  display: none;
+}
+
 /* Knöpfe des Tischs wie `KnsButton`; Knöpfe nur mit Zeichen (Name im aria-label) rund wie `KnsIconButton`. */
 :root[data-shell='console'] .kns-table :is(.bub-play-side, .bub-play-bar) .bub-button {
   min-height: var(--kns-target);
