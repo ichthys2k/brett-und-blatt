@@ -554,37 +554,49 @@ export function deletePasskeyBackup(serverUrl: Server): Promise<boolean> {
   });
 }
 
+async function passkeyCode<T>(block: SyncBlock<T>): Promise<{ code: string; rawId: ArrayBuffer | null }> {
+  const salt = await prfSalt();
+  let secret: Uint8Array | null = null;
+  let rawId: ArrayBuffer | null = null;
+  try {
+    const assertion = (await navigator.credentials.get({
+      publicKey: {
+        challenge: random(32),
+        userVerification: 'required',
+        extensions: { prf: { eval: { first: salt } } } as AuthenticationExtensionsClientInputs,
+      },
+    })) as PublicKeyCredential | null;
+    secret = prfBytes((assertion?.getClientExtensionResults() as { prf?: PrfOutputs } | undefined)?.prf);
+    rawId = assertion?.rawId ?? null;
+  } catch (error) {
+    passkeyError(error);
+  }
+  if (!secret) throw new SyncError(NO_PRF);
+  const keys = await deriveKeys(secret, 'passkey');
+  const remote = await fetchRemote(block.serverUrl, keys.id);
+  if (!remote) throw new SyncError('Zu diesem Passkey gibt es keine Sicherung.');
+  let code: string | null = null;
+  try {
+    const value = (await open(keys, remote.data)) as { code?: unknown };
+    code = typeof value?.code === 'string' ? parseCode(value.code) : null;
+  } catch {
+    code = null;
+  }
+  if (!code) throw new SyncError('Die Sicherung zu diesem Passkey lässt sich nicht öffnen.');
+  return { code, rawId };
+}
+
+/** Nur den Rettungscode hinter einem Passkey holen, ohne etwas zu verbinden; `null`, wenn es nicht klappt (Meldung im Zustand). */
+export async function openPasskey<T>(block: SyncBlock<T>): Promise<string | null> {
+  let code: string | null = null;
+  await run(async () => void (code = (await passkeyCode(block)).code));
+  return code;
+}
+
 /** Holt mit einem Passkey den Rettungscode und verbindet dieses Gerät. */
 export function connectWithPasskey<T>(block: SyncBlock<T>): Promise<boolean> {
   return run(async () => {
-    const salt = await prfSalt();
-    let secret: Uint8Array | null = null;
-    let rawId: ArrayBuffer | null = null;
-    try {
-      const assertion = (await navigator.credentials.get({
-        publicKey: {
-          challenge: random(32),
-          userVerification: 'required',
-          extensions: { prf: { eval: { first: salt } } } as AuthenticationExtensionsClientInputs,
-        },
-      })) as PublicKeyCredential | null;
-      secret = prfBytes((assertion?.getClientExtensionResults() as { prf?: PrfOutputs } | undefined)?.prf);
-      rawId = assertion?.rawId ?? null;
-    } catch (error) {
-      passkeyError(error);
-    }
-    if (!secret) throw new SyncError(NO_PRF);
-    const keys = await deriveKeys(secret, 'passkey');
-    const remote = await fetchRemote(block.serverUrl, keys.id);
-    if (!remote) throw new SyncError('Zu diesem Passkey gibt es keine Sicherung.');
-    let code: string | null = null;
-    try {
-      const value = (await open(keys, remote.data)) as { code?: unknown };
-      code = typeof value?.code === 'string' ? parseCode(value.code) : null;
-    } catch {
-      code = null;
-    }
-    if (!code) throw new SyncError('Die Sicherung zu diesem Passkey lässt sich nicht öffnen.');
+    const { code, rawId } = await passkeyCode(block);
     await syncWith(block, code, true);
     setState({ code, passkeys: rawId ? rememberPasskey([], rawId) : [] });
   });

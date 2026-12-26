@@ -54,6 +54,8 @@ const PASS_KEY_KEY = 'brett-und-blatt:passschluessel';
 export interface Profile {
   name: string;
   avatar: string;
+  /** Wann Name oder Bild zuletzt selbst geändert wurden (ms); der jüngere Stand gilt auf allen Geräten. */
+  at?: number;
 }
 
 /** Ersatz, falls der Speicher gesperrt ist: gilt dann nur, bis die Seite neu lädt. */
