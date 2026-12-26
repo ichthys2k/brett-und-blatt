@@ -54,6 +54,9 @@ export const currentPackLink = (packId: string): string | null => {
   return entry && KEY_PATTERN.test(entry.key) ? packLink(entry.key) : null;
 };
 
+/** Alle gerade geteilten Pakete (Kennungen). */
+export const sharedPackIds = (): string[] => Object.keys(load());
+
 /** Legt das Paket ab (oder ersetzt den Stand) und gibt den Link zurück; der Link bleibt bei erneutem Teilen gleich. */
 export async function publishPack(pack: UserPack): Promise<string> {
   if (!GAME_SERVER) throw new Error('server');

@@ -11,6 +11,7 @@ import { ConsoleFigure } from './pass/ConsoleFigure';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { ConsoleAccountOffer, ConsolePlayerPass } from './pass/PassAccount';
 import { ConsoleSecurity, securityGaps } from './pass/PassSecurity';
+import { ConsolePassData } from './pass/PassData';
 import { t } from '../i18n';
 import { pinnedList } from '../lib/chronik';
 import { hasReplay, loadBookRecent, loadChronik, pinGame, unpinGame } from '../lib/chronikStore';
@@ -190,6 +191,7 @@ export function ConsolePass({ tab }: { tab?: string }) {
                   <QuestBookSwitch />
                   {GAME_SERVER && <KnsLinkRow label={t('console.pass.account')} hint={securityGaps() > 0 ? t('security.gaps', { n: securityGaps() }) : t('console.pass.accountHint')} href={paths.account} />}
                 </KnsSection>
+                <ConsolePassData />
               </>
             )}
             {current === 'stamps' && (
