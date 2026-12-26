@@ -18,7 +18,7 @@ import { CLASS_PACKS_KEY, LEAD_KEYS_KEY, mergeClassPackLinks, sameClassPackLinks
 import { ARCHIVE_SHARES_KEY, mergeArchiveShares, sameArchiveShares, sanitizeArchiveShares, type Shares as ArchiveShares } from './archiveShare';
 import { PACK_SHARES_KEY, mergePackShares, samePackShares, sanitizePackShares, type Shares as PackShares } from './packShare';
 import type { LeadKeyPair } from './classCrypto';
-import { collectionFromStored, compactCollection, compactLearnBook, emptyCollection, emptyLearnBook, learnBookEntries, learnBookFromEntries, learnBookToStored, mergeCollections, mergeLearnBooks, sameCollection, sameLearnBook, sanitizeCollection, sanitizeLearnBook, type AnkiCollection, type LearnBook } from '@brett-und-blatt/engine';
+import { collectionEntries, collectionFromEntries, collectionFromStored, compactCollection, compactLearnBook, emptyCollection, emptyLearnBook, learnBookEntries, learnBookFromEntries, learnBookToStored, mergeCollections, mergeLearnBooks, sameCollection, sameLearnBook, sanitizeCollection, sanitizeLearnBook, type AnkiCollection, type LearnBook } from '@brett-und-blatt/engine';
 import { mergeChildPasses, sameChildPasses, sanitizeChildPasses, type ChildPasses } from './classPassesCore';
 import { applyItems, collectItems, mergeItems, sameItems, sanitizeItems, syncedNames, type Items } from './settingsBlock';
 import { ORGS_KEY, loadAllOrgEntries } from './orgServer';
@@ -166,6 +166,7 @@ export function registerWebPassBlocks(): void {
     sanitize: (value) => compactCollection(collectionFromStored(value)),
     merge: (remote, local) => compactCollection(mergeCollections(sanitizeCollection(remote), sanitizeCollection(local))),
     same: (a, b) => sameCollection(sanitizeCollection(a), sanitizeCollection(b)),
+    parts: { toEntries: collectionEntries, fromEntries: collectionFromEntries },
   });
   // Lernbuch (#101, L5): Lernstand der eigenen Sammlung; je Karte gilt die jüngste Antwort, das Protokoll vereint sich (30 Tage). Wird es zu groß
   // für einen Block, verteilt der Abgleich es auf Teile (`parts`).
