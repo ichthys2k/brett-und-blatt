@@ -4,7 +4,7 @@
  */
 import { Rng, type RngState } from '@brett-und-blatt/engine';
 import { distance, groundBelow, sightClear } from './geometry';
-import type { FzBox, FzMap } from './map';
+import type { FzBox, FzDoor, FzMap } from './map';
 import type { FzAction, FzCue, FzEffect, FzPhase, FzPlayerState, FzPublicPlayer, FzReason, FzReject, FzRole, FzView, FzWinner, Vec3 } from './types';
 
 export const FZ_MIN_PLAYERS = 4;
@@ -24,6 +24,11 @@ export const FZ_CARD = { range: 18, cooldownMs: 8_000 } as const;
 export const FZ_LANTERN = { range: 14, cooldownMs: 25_000 } as const;
 /** Reichweite für Siegel und liegende Laternen. */
 export const FZ_REACH = 2.2;
+/** So kurz nach dem Umlegen lässt sich der Stromschalter nicht zurücklegen. */
+export const FZ_POWER_HOLD_MS = 3_000;
+export const FZ_SNEAK_COOLDOWN_MS = 15_000;
+/** Ein Geräusch je Figur höchstens so oft. */
+export const FZ_NOISE_GAP_MS = 3_000;
 export const FZ_WITNESS_RANGE = 30;
 export const FZ_EYE = 1.5;
 /** So weit hört man Zauber und Laterne, auch ohne sie zu sehen. */
@@ -59,6 +64,11 @@ export interface FzPlayer {
   poseAt: number;
   credit: { h: number; up: number; down: number };
   guess: string[] | null;
+  /** Folgende Felder fehlen in älteren Ständen. */
+  sneakAt?: number;
+  /** In welchem Spurbereich die Figur gerade steht, und wann sie zuletzt zu hören war. */
+  zone?: string | null;
+  noiseAt?: number;
 }
 
 export interface FzState {
@@ -76,6 +86,11 @@ export interface FzState {
   latched: string[];
   gateUntil: number;
   ending: { winner: FzWinner; reason: FzReason; revealAt: number; revealed: boolean } | null;
+  /** Licht aus bzw. Aufzug an (fehlt in älteren Ständen). */
+  dark?: { from: number; until: number } | null;
+  powerAt?: number;
+  /** Zeitschalter: Tür-Kennung → bis wann offen. */
+  doorUntil?: Record<string, number>;
 }
 
 export function createState(seed: string): FzState {
@@ -93,15 +108,32 @@ export const silenced = (state: FzState, id: string): boolean => secretRunning(s
 
 const living = (state: FzState): boolean => state.phase === 'head' || state.phase === 'play';
 
+const platesOf = (door: FzDoor) => [door.plate, door.back].filter((p) => p !== undefined);
+
+/** Steht eine lebende Figur auf einer Platte der Tür? */
+const onPlate = (state: FzState, door: FzDoor): boolean =>
+  platesOf(door).some((plate) => Object.values(state.players).some((p) => p.state === 'alive' && distance(p.pos, plate.pos) <= plate.radius));
+
 export function openDoors(state: FzState, map: FzMap, now: number): string[] {
   return (map.doors ?? [])
     .filter((door) => {
       if (door.timer && now % (door.timer.openMs + door.timer.closedMs) < door.timer.openMs) return true;
-      const plate = door.plate;
-      return !!plate && Object.values(state.players).some((p) => p.state === 'alive' && distance(p.pos, plate.pos) <= plate.radius);
+      return onPlate(state, door) || now < (state.doorUntil?.[door.id] ?? 0);
     })
     .map((d) => d.id);
 }
+
+/** Zeitschalter nachziehen: Solange jemand auf der Platte steht, läuft die Frist neu. */
+function updatePlates(state: FzState, map: FzMap, now: number): void {
+  for (const door of map.doors ?? []) if (door.holdMs && onPlate(state, door)) (state.doorUntil ??= {})[door.id] = now + door.holdMs;
+}
+
+/** Liegt der Strom gerade beim Aufzug? */
+export const darkNow = (state: FzState, now: number): boolean => !!state.dark && now < state.dark.until;
+
+/** Fährt der Aufzug gerade nach oben (bzw. steht er oben)? Rechnen Server und Clients gleich. */
+export const liftUp = (periodMs: number, dark: { from: number; until: number } | null | undefined, now: number): boolean =>
+  !!dark && now >= dark.from && now < dark.until && (now - dark.from) % periodMs < periodMs / 2;
 
 const allSealed = (state: FzState, map: FzMap): boolean => state.phase !== 'waiting' && map.seals.every((s) => state.seals.includes(s.id));
 
@@ -175,10 +207,17 @@ function startRound(state: FzState, map: FzMap, present: readonly string[], now:
   state.latched = [];
   state.gateUntil = 0;
   state.ending = null;
+  resetPower(state);
   state.rng = rng.state;
   state.round += 1;
   state.phase = 'head';
   state.until = now + FZ_HEAD_MS;
+}
+
+function resetPower(state: FzState): void {
+  state.dark = null;
+  state.powerAt = 0;
+  state.doorUntil = {};
 }
 
 function toWaiting(state: FzState): void {
@@ -190,6 +229,7 @@ function toWaiting(state: FzState): void {
   state.latched = [];
   state.gateUntil = 0;
   state.ending = null;
+  resetPower(state);
 }
 
 const guessers = (state: FzState): FzPlayer[] => Object.values(state.players).filter((p) => p.state === 'figure' && p.role !== 'verwandler' && p.absentSince === null);
@@ -252,6 +292,15 @@ export function tick(state: FzState, map: FzMap, present: readonly string[], now
     updateWinches(state, map, now);
     if (expired || was !== state.gateUntil > 0) changed = true;
   }
+  if (state.dark && now >= state.dark.until) {
+    state.dark = null;
+    changed = true;
+  }
+  for (const [door, until] of Object.entries(state.doorUntil ?? {})) {
+    if (now < until) continue;
+    delete state.doorUntil![door];
+    changed = true;
+  }
   if (state.phase === 'head' && now >= state.until!) {
     state.phase = 'play';
     state.until = state.until! + (map.playMs ?? FZ_PLAY_MS);
@@ -283,6 +332,8 @@ export function nextDeadline(state: FzState): number | null {
   if (state.phase === 'waiting') return null;
   const times = [state.until!];
   if (state.phase === 'play' && state.gateUntil > 0) times.push(state.gateUntil);
+  if (state.dark) times.push(state.dark.until);
+  times.push(...Object.values(state.doorUntil ?? {}));
   if (state.ending && !state.ending.revealed) times.push(state.ending.revealAt);
   if (living(state)) for (const p of Object.values(state.players)) if (p.state === 'alive' && p.absentSince !== null) times.push(p.absentSince + FZ_AWAY_MS);
   return Math.min(...times);
@@ -300,7 +351,30 @@ export interface PoseOutcome {
   correct?: Vec3;
   /** Türen haben sich dadurch geändert. */
   doors?: boolean;
+  /** Spur: Das hören die anderen in der Nähe. */
+  noise?: FzSound;
 }
+
+/** Etwas Hörbares und wer es hört. */
+export interface FzSound {
+  cue: FzCue;
+  hearers: string[];
+}
+
+const inBox = (p: Vec3, b: FzBox): boolean => Math.abs(p[0] - b.x) <= b.w / 2 && Math.abs(p[2] - b.z) <= b.d / 2 && p[1] >= b.y && p[1] <= b.y + b.h;
+
+/** Beim Betreten eines Spurbereichs ist man zu hören (auch man selbst hört es). */
+function trace(state: FzState, map: FzMap, p: FzPlayer, now: number): FzSound | null {
+  if (state.phase !== 'play') return null;
+  const zone = map.traces?.find((t) => inBox(p.pos, t.box)) ?? null;
+  const entered = zone !== null && p.zone !== zone.id;
+  p.zone = zone?.id ?? null;
+  if (!entered || now - (p.noiseAt ?? -Infinity) < FZ_NOISE_GAP_MS) return null;
+  p.noiseAt = now;
+  return noiseAt(state, p.pos, zone.noise);
+}
+
+const noiseAt = (state: FzState, from: Vec3, noise: NonNullable<FzCue['noise']>): FzSound => ({ cue: { kind: 'noise', noise, at: coarse(from) }, hearers: hearers(state, from, []) });
 
 export function applyPose(state: FzState, map: FzMap, id: string, round: number, pos: Vec3, yaw: number, now: number): PoseOutcome {
   const { min, max } = map.bounds;
@@ -321,8 +395,10 @@ export function applyPose(state: FzState, map: FzMap, id: string, round: number,
   p.poseAt = now;
   p.pos = [...pos];
   p.yaw = yaw;
+  updatePlates(state, map, now);
   updateWinches(state, map, now);
-  return { relay: true, doors: before !== mechanics(state, map, now) };
+  const noise = trace(state, map, p, now);
+  return { relay: true, doors: before !== mechanics(state, map, now), ...(noise ? { noise } : {}) };
 }
 
 export interface ActOutcome {
@@ -333,6 +409,10 @@ export interface ActOutcome {
   /** Was die anderen in Hörweite davon mitbekommen. */
   cue?: FzCue;
   hearers?: string[];
+  /** Weitere Geräusche (Geheimweg: an beiden Enden). */
+  sounds?: FzSound[];
+  /** Hierhin ist die Figur versetzt worden. */
+  moved?: Vec3;
 }
 
 /** Lebende in Hörweite, die die Wirkung nicht ohnehin sehen. */
@@ -413,6 +493,39 @@ export function act(state: FzState, map: FzMap, id: string, action: FzAction, no
     Object.assign(lantern, { holder: id, pos: null });
     return {};
   }
+  if (action.act === 'power') {
+    const power = map.power;
+    if (!power) return fail('forbidden');
+    if (distance(p.pos, power.pos) > power.radius + SLACK) return fail('range');
+    if (!sees(p.pos, power.pos, boxes)) return fail('sight');
+    if (state.dark && darkNow(state, now)) {
+      // Zurücklegen: der Konter gegen die Dunkelheit.
+      if (now < state.dark.from + FZ_POWER_HOLD_MS) return fail('cooldown');
+      state.dark = null;
+      state.powerAt = now + power.cooldownMs;
+    } else {
+      if (now < (state.powerAt ?? 0)) return fail('cooldown');
+      state.dark = { from: now, until: now + power.darkMs };
+      state.powerAt = state.dark.until + power.cooldownMs;
+    }
+    return {};
+  }
+  if (action.act === 'sneak') {
+    if (p.role !== 'verwandler') return fail('role');
+    const near = (e: Vec3) => distance(p.pos, e) <= FZ_REACH + SLACK && sees(p.pos, e, boxes);
+    const secret = map.secrets?.find((s) => near(s.a) || near(s.b));
+    if (!secret) return fail('range');
+    if (now < (p.sneakAt ?? 0)) return fail('cooldown');
+    const [from, to] = near(secret.a) ? [secret.a, secret.b] : [secret.b, secret.a];
+    const before = noiseAt(state, from, 'secret');
+    p.sneakAt = now + FZ_SNEAK_COOLDOWN_MS;
+    p.pos = [...to];
+    p.poseAt = now;
+    p.zone = null;
+    updatePlates(state, map, now);
+    updateWinches(state, map, now);
+    return { moved: [...to], sounds: [before, noiseAt(state, to, 'secret')] };
+  }
   if (p.role === 'verwandler') return fail('role');
   if (action.act === 'seal') {
     const seal = map.seals.find((s) => s.id === action.seal);
@@ -458,7 +571,7 @@ export function viewFor(state: FzState, map: FzMap, id: string, present: number,
       role: me?.role ?? null,
       pos: me?.pos ?? null,
       ...(me?.role === 'verwandler'
-        ? { touchAt: me.touchAt, cardAt: me.cardAt, allies: Object.entries(state.players).flatMap(([key, p]) => (key !== id && p.role === 'verwandler' ? [key] : [])) }
+        ? { touchAt: me.touchAt, cardAt: me.cardAt, ...(map.secrets ? { sneakAt: me.sneakAt ?? 0 } : {}), allies: Object.entries(state.players).flatMap(([key, p]) => (key !== id && p.role === 'verwandler' ? [key] : [])) }
         : {}),
       ...(lantern ? { lantern: { readyAt: lantern.readyAt } } : {}),
       ...(me?.guess ? { guess: me.guess } : {}),
@@ -471,6 +584,10 @@ export function viewFor(state: FzState, map: FzMap, id: string, present: number,
     winches: (map.winches ?? []).map((w) => ({ id: w.id, held: allSealed(state, map) && winchHeld(state, w) })),
     winchLatches: state.phase !== 'waiting' && latches(state),
     doors: openDoors(state, map, now),
+    ...(map.power ? { powerAt: state.powerAt ?? 0 } : {}),
+    ...(state.dark && darkNow(state, now)
+      ? { dark: { ...state.dark }, glowing: state.lanterns.flatMap((l) => (l.holder && state.players[l.holder]?.state === 'alive' ? [l.holder] : [])) }
+      : {}),
     ...(state.ending
       ? {
           ending: {

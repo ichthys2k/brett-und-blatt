@@ -2356,6 +2356,46 @@
           "properties": {
             "act": {
               "type": "string",
+              "const": "power"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "sneak"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "map"
+            },
+            "map": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "map"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
               "const": "say"
             },
             "say": {
@@ -2427,11 +2467,22 @@
           "type": "string",
           "enum": [
             "spell",
-            "lantern"
+            "lantern",
+            "noise"
           ]
         },
         "at": {
           "$ref": "#/definitions/Vec3"
+        },
+        "noise": {
+          "type": "string",
+          "enum": [
+            "duct",
+            "spring",
+            "tiles",
+            "secret"
+          ],
+          "description": "Nur `noise`: was zu hören ist (Schacht, Trampolin, Dach, Geheimweg)."
         }
       },
       "required": [
@@ -2595,6 +2646,9 @@
             "pickup",
             "seal",
             "escape",
+            "power",
+            "sneak",
+            "map",
             "say",
             "quiet",
             "guess"
@@ -2720,6 +2774,10 @@
               ],
               "description": "Nur wer die Laterne trägt: ab wann sie wieder leuchtet."
             },
+            "sneakAt": {
+              "type": "number",
+              "description": "Nur Verwandler auf Karten mit Geheimwegen: ab wann er wieder hindurch kann."
+            },
             "guess": {
               "type": "array",
               "items": {
@@ -2815,6 +2873,33 @@
         },
         "ending": {
           "$ref": "#/definitions/FzEnding"
+        },
+        "dark": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number"
+            },
+            "until": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "from",
+            "until"
+          ],
+          "description": "Der Strom liegt beim Aufzug: Das Licht ist aus (Serverzeit, ms)."
+        },
+        "powerAt": {
+          "type": "number",
+          "description": "Ab wann der Stromschalter wieder greift (nur Karten mit Schalter)."
+        },
+        "glowing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Nur im Dunkeln: wessen getragene Laterne man leuchten sieht."
         }
       },
       "required": [

@@ -28,10 +28,17 @@ export const SOUNDS = {
   figure: { sounds: ['kenney-aufprall-holz'], text: 'Verwandlung', range: 30 },
   seal: { sounds: ['punkte-sammeln'], text: 'Siegel genommen', range: 60, floor: 0.3 },
   winch: { sounds: ['kenney-aufprall-metall'], text: 'Winde besetzt', range: 60, floor: 0.3 },
-  gateOpen: { sounds: ['tuer-auf'], text: 'Das Tor geht auf', range: 60, floor: 0.45 },
-  gateClose: { sounds: ['tuer-zu'], text: 'Das Tor fällt zu', range: 60, floor: 0.3 },
+  gateOpen: { sounds: ['tuer-auf'], text: 'Ein Tor geht auf', range: 60, floor: 0.45 },
+  gateClose: { sounds: ['tuer-zu'], text: 'Ein Tor fällt zu', range: 60, floor: 0.3 },
   step: { sounds: ['schritt-stein'], text: 'Schritte', range: 12, level: 0.35 },
   glide: { sounds: ['umgebung-wind-wueste'], text: 'Gleitschirm', range: 20, level: 0.45 },
+  dark: { sounds: ['tuer-zu', 'kenney-aufprall-metall'], text: 'Strom umgeschaltet: Licht aus, der Aufzug läuft!' },
+  light: { sounds: ['kenney-aufprall-metall'], text: 'Das Licht ist wieder an.' },
+  lift: { sounds: ['kenney-aufprall-metall'], text: 'Aufzug', range: 30, level: 0.6 },
+  duct: { sounds: ['kenney-aufprall-metall'], text: 'Es scheppert im Schacht', range: 24 },
+  spring: { sounds: ['kenney-landen'], text: 'Trampolin', range: 24 },
+  tiles: { sounds: ['kenney-aufprall-stein'], text: 'Dachziegel klappern', range: 24 },
+  secret: { sounds: ['kenney-abbauen-holz'], text: 'Etwas knarrt', range: 24 },
   unmasked: { sounds: ['stapel-fertig'], text: 'Ein Verwandler ist enttarnt!' },
   self: { sounds: ['leben-weg'], text: 'Du bist jetzt eine Holzfigur.' },
   head: { sounds: ['ansage'], text: 'Neue Runde: Verteilt euch!' },
@@ -103,7 +110,7 @@ export const distanceName = (dist: number): string => (dist < 8 ? 'nah' : dist <
 
 /** Gesehene Wirkung bzw. nur Gehörtes. Die Verwandlung selbst folgt aus der Sicht (`viewEvents`). */
 export const effectEvent = (e: FzEffect): FigurEvent => ({ kind: e.kind, at: e.from });
-export const cueEvent = (c: FzCue): FigurEvent => ({ kind: c.kind, at: c.at });
+export const cueEvent = (c: FzCue): FigurEvent => ({ kind: c.kind === 'noise' ? (c.noise ?? 'duct') : c.kind, at: c.at });
 
 const allRevealed = (v: FzView): boolean => v.players.length > 0 && Object.keys(v.revealed).length === v.players.length;
 
@@ -113,6 +120,12 @@ export function viewEvents(prev: FzView | null, next: FzView, map: FzMap): Figur
   if (prev.round !== next.round || prev.phase === 'waiting') return next.phase === 'head' ? [{ kind: 'head' }] : [];
   const out: FigurEvent[] = [];
   if (prev.phase === 'head' && next.phase === 'play') out.push({ kind: 'play' });
+  if (next.phase === 'play' && !prev.dark !== !next.dark) out.push({ kind: next.dark ? 'dark' : 'light' });
+  // Zeitschalter und Trittplatten: hörbar an der Tür.
+  for (const d of map.doors ?? []) {
+    const open = next.doors.includes(d.id);
+    if (!d.timer && next.phase === 'play' && open !== prev.doors.includes(d.id)) out.push({ kind: open ? 'gateOpen' : 'gateClose', at: [d.box.x, d.box.y, d.box.z] });
+  }
   const before = new Map(prev.players.map((p) => [p.id, p.state]));
   for (const p of next.players) {
     if (before.get(p.id) !== 'alive') continue;

@@ -208,6 +208,11 @@ export function ortswegAbstand(x: number, z: number): number {
 }
 
 /** Ebnet Orte, Bauflächen, Wege und Trassen auf Höhe 0 (vor den Flussbetten, die bleiben). */
+/** Am Zaun südwestlich der Stadt (auf der gemeinsamen Baustelle gebaut) ist die Böschung der Echazbahn kürzer, damit der Boden dort seine Höhe behält. */
+const ZAUN: OrtsFlaeche = { x0: -150, z0: 64, x1: -124, z1: 72 };
+const BOESCHUNG_AM_ZAUN = 23;
+const amZaun = (x: number, z: number): number => Math.max(0, 1 - rechteckAbstand(ZAUN, x, z) / 14);
+
 export function ebneOrtschaften(x: number, z: number, h: number): number {
   // Grob außerhalb aller Flächen: nichts zu tun.
   if (rechteckAbstand(RAHMEN, x, z) >= BOESCHUNG) return h;
@@ -215,8 +220,9 @@ export function ebneOrtschaften(x: number, z: number, h: number): number {
   for (const f of FLAECHEN) d = Math.min(d, rechteckAbstand(f, x, z));
   for (const s of EBEN) d = Math.min(d, Math.max(0, nah(s, x, z, BOESCHUNG + s.halb) - s.halb));
   d = Math.min(d, Math.max(0, nah(KANAL, x, z, BOESCHUNG + 9) - 9));
-  if (d >= BOESCHUNG) return h;
-  const t = d / BOESCHUNG;
+  const breit = BOESCHUNG - (BOESCHUNG - BOESCHUNG_AM_ZAUN) * amZaun(x, z);
+  if (d >= breit) return h;
+  const t = d / breit;
   return h * t * t * (3 - 2 * t);
 }
 

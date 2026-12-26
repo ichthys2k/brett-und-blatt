@@ -25,6 +25,12 @@ export type FzAction =
   | { act: 'pickup' }
   | { act: 'seal'; seal: string }
   | { act: 'escape' }
+  /** Stromschalter der Karte umlegen (oder zurücklegen). */
+  | { act: 'power' }
+  /** Nur Verwandler: durch den Geheimweg, an dessen Ende man steht. */
+  | { act: 'sneak' }
+  /** Nur die Raumleitung, zwischen den Runden: Karte wählen. */
+  | { act: 'map'; map: string }
   /** Fester Satz oder Geste (Nummer in `FZ_SAYINGS`), nur an Figuren in der Nähe mit Sicht. */
   | { act: 'say'; say: number }
   /** Nur die Raumleitung: Sätze und Gesten am Tisch aus- bzw. wieder einschalten. */
@@ -53,8 +59,10 @@ export interface FzEffect {
  * Karte klingen gleich.
  */
 export interface FzCue {
-  kind: 'spell' | 'lantern';
+  kind: 'spell' | 'lantern' | 'noise';
   at: Vec3;
+  /** Nur `noise`: was zu hören ist (Schacht, Trampolin, Dach, Geheimweg). */
+  noise?: 'duct' | 'spring' | 'tiles' | 'secret';
 }
 
 export interface FzPublicPlayer {
@@ -108,6 +116,8 @@ export interface FzView {
     allies?: string[];
     /** Nur wer die Laterne trägt: ab wann sie wieder leuchtet. */
     lantern?: { readyAt: number };
+    /** Nur Verwandler auf Karten mit Geheimwegen: ab wann er wieder hindurch kann. */
+    sneakAt?: number;
     guess?: string[];
   };
   players: FzPublicPlayer[];
@@ -127,4 +137,10 @@ export interface FzView {
   /** Offene Türen und Tore der Karte. */
   doors: string[];
   ending?: FzEnding;
+  /** Der Strom liegt beim Aufzug: Das Licht ist aus (Serverzeit, ms). */
+  dark?: { from: number; until: number };
+  /** Ab wann der Stromschalter wieder greift (nur Karten mit Schalter). */
+  powerAt?: number;
+  /** Nur im Dunkeln: wessen getragene Laterne man leuchten sieht. */
+  glowing?: string[];
 }

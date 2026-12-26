@@ -28,6 +28,7 @@ import {
   type FzBotMind,
   type FzMap,
   type FzResult,
+  type FzSound,
   type FzState,
   type FzView,
   type Vec3,
@@ -79,7 +80,7 @@ export class FigurRound {
   private state: FzState;
   private entered = new Set<string>();
   private poseAt = new Map<string, number>();
-  private readonly map: FzMap;
+  private map: FzMap;
   private bots = new Map<string, FzBot & { mind: FzBotMind }>();
   private botRng: Rng;
   private nextBot = 1;
@@ -230,6 +231,11 @@ export class FigurRound {
     if (cue) for (const id of outcome.hearers ?? []) if (this.entered.has(id)) this.host.send(id, { type: 'figur', now, cue });
   }
 
+  /** Geräusche ohne Wirkung (Spuren, Geheimwege) an alle Menschen in Hörweite. */
+  private sound(sounds: readonly (FzSound | undefined)[], now: number): void {
+    for (const s of sounds) if (s) for (const id of s.hearers) if (this.entered.has(id)) this.host.send(id, { type: 'figur', now, cue: s.cue });
+  }
+
   /** Satz oder Geste an alle, die sie wahrnehmen; liefert, warum nicht. */
   private say(from: string, say: number): FzResult['why'] {
     if (this.quiet) return 'closed';
@@ -310,6 +316,14 @@ export class FigurRound {
       reply();
       return this.update(true);
     }
+    if (action.act === 'map') {
+      if (!isHost) return reply('forbidden');
+      if (this.state.phase !== 'waiting') return reply('phase');
+      this.map = mapById(action.map);
+      this.waitingAt.clear();
+      reply();
+      return this.update(true);
+    }
     if (action.act === 'start' || action.act === 'stop') {
       if (!isHost) return reply('forbidden');
       if (action.act === 'start' && this.present().length < this.minPlayers) return reply('players');
@@ -328,6 +342,9 @@ export class FigurRound {
     reply(outcome.why);
     if (outcome.why) return;
     this.show(outcome, now);
+    // Geheimweg: Der Server hat die Figur versetzt.
+    if (outcome.moved) this.host.send(memberId, { type: 'figur', now, correct: { round: this.state.round, p: outcome.moved } });
+    this.sound(outcome.sounds ?? [], now);
     this.update(true);
   }
 
@@ -343,6 +360,7 @@ export class FigurRound {
     if (this.state.phase === 'waiting') this.waitingAt.set(memberId, message.p);
     const relay: ServerMessage = { type: 'figurPose', from: memberId, p: message.p, yaw: message.yaw, ...(message.a ? { a: message.a } : {}) };
     for (const id of this.humans()) if (id !== memberId) this.host.send(id, relay);
+    this.sound([outcome.noise], now);
     // Trittplatten: nur bei einem Wechsel neue Sichten.
     if (outcome.doors) this.broadcast();
   }

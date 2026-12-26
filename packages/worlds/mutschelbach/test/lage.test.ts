@@ -74,7 +74,7 @@ describe('Bestandsschutz: Die Heimat bleibt', () => {
   it('hat bis 950 m um die Stadt dieselben Höhen wie zuletzt (mit Kleinstädten, Dörfern und Trassen)', () => {
     const h: string[] = [];
     for (let x = -950; x <= 950; x += 10) for (let z = -950; z <= 950; z += 10) if (Math.hypot(x, z) <= 950) h.push(relief.y(x, z).toFixed(3));
-    expect([h.length, seedNumber(h.join(';'))]).toEqual([28345, 3547099600]);
+    expect([h.length, seedNumber(h.join(';'))]).toEqual([28345, 1311182785]);
   });
 
   it('hat dort dieselben Teile wie vorher', () => {
@@ -82,7 +82,7 @@ describe('Bestandsschutz: Die Heimat bleibt', () => {
     const t = [...welt.teile, ...g.gross, ...g.klein, ...echazAuen(welt).teile]
       .filter((p) => Math.hypot(p.pos[0]!, p.pos[2]!) <= 950)
       .map((p) => `${p.model}:${p.pos.map((v) => v.toFixed(2))}`);
-    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([12342, 2355731158]);
+    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([12342, 2894819747]);
   });
 });
 
