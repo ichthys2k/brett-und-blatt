@@ -25,6 +25,7 @@ import {
 } from 'three';
 import { useGrafik } from '../grafik';
 import { Himmel } from './Himmel';
+import { Lichtbahnen } from './Lichtbahnen';
 import { Niederschlag, treibgutFarbe } from './Niederschlag';
 import { Sonnenschatten } from './Sonnenschatten';
 
@@ -199,6 +200,10 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
   const tonUnten = useMemo(() => new Color(), []);
   const tonSonne = useMemo(() => new Color(), []);
   const bogen = useRef(0);
+  const gl = useThree((s) => s.gl);
+  // Am Handy auch auf hoher Stufe keine Lichtbahnen: viele durchsichtige Flächen kosten dort zu viel.
+  const amFinger = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, []);
+  const wald = useRef({ staerke: 0, sonne: [0, 1, 0] as [number, number, number] });
   const ruhig = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const hemi = useRef<HemisphereLight>(null);
   const sonne = useRef<DirectionalLight>(null);
@@ -301,6 +306,10 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
       const [sx, sy, sz] = h.sonnenOrt[1] > 0 ? h.sonnenOrt : h.mondOrt;
       sonne.current.position.set(sx * 250, Math.max(1.2, sy) * 250, sz * 250);
     }
+    const imWald = (landschaften ?? []).reduce((m, l) => (l.lichtbahnen ? Math.max(m, landschaftsAnteil(l, x, z)) : m), 0);
+    const [wx, wy, wz] = h.sonnenOrt;
+    wald.current.staerke = imWald * h.tag * (1 - grauDa) * (wy > 0.1 ? 1 : 0);
+    wald.current.sonne = [wx, Math.max(0.5, wy), wz];
     const bogenZiel = h.sonnenOrt[1] > 0.05 && regenDa < 0.5 ? Math.min(1, BODEN_WETTER.uNass.value * 2) * (1 - grauDa) : 0;
     bogen.current += (bogenZiel - bogen.current) * k;
 
@@ -335,6 +344,15 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
         <directionalLight ref={sonne} position={[120, 220, 80]} intensity={1.9} />
       </group>
       {schatten && <Sonnenschatten sonne={sonne} traeger={lichtTraeger} fokus={fokus} />}
+      {wolken && grafik.stufe >= 3 && !amFinger && (
+        <Lichtbahnen
+          fokus={fokus}
+          lies={(s) => {
+            s.set(...wald.current.sonne).normalize();
+            return gl.xr.isPresenting ? 0 : wald.current.staerke;
+          }}
+        />
+      )}
       <Himmel
         lies={(stand) => {
           stand.horizont.copy(farbe);
@@ -351,6 +369,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
           stand.wolken = 1 - 0.55 * Math.min(1, h.sterne);
           stand.dichte = h.wolkig;
           stand.voll = grafik.stufe >= 3;
+          stand.fein = grafik.stufe >= 4;
           stand.bogen = bogen.current;
           stand.front = fern.current.front;
           stand.leuchten = fern.current.leuchten;

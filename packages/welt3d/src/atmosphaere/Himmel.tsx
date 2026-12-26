@@ -28,6 +28,8 @@ export interface HimmelStand {
   mond: Vector3;
   /** Räumliche Wolken mit Licht und Schatten (starke Grafikkarten). */
   voll?: boolean;
+  /** Höchste Stufe: feinere räumliche Wolken. */
+  fein?: boolean;
   /** Regenbogen 0..1 (nach Regen bei tiefer Sonne). */
   bogen?: number;
   /** Sternschnuppen (0 = keine). */
@@ -56,6 +58,7 @@ uniform float uWolken;
 uniform float uZeit;
 uniform vec2 uZug;
 uniform float uSchnuppen;
+uniform float uSchritte;
 uniform vec2 uFern;
 uniform float uLeuchten;
 uniform vec2 uFront;
@@ -100,7 +103,7 @@ vec3 wolkenRaum(vec3 v, vec3 himmel) {
   if (v.y < 0.015) return himmel;
   float deckung = mix(0.47, 0.7, uGrau) + (uDichte - 1.0) * 0.14 - (1.0 - uWolken) * 0.2;
   float von = 1.0 / (v.y + 0.04), bis = 1.55 / (v.y + 0.04);
-  float schritt = (bis - von) / 14.0;
+  float schritt = (bis - von) / uSchritte;
   float t = von + schritt * zufall(gl_FragCoord.xy);
   vec3 licht = uSonne.y > -0.05 ? uSonne : uMond;
   float hell = dot(uHorizont, vec3(0.3, 0.6, 0.1));
@@ -110,7 +113,8 @@ vec3 wolkenRaum(vec3 v, vec3 himmel) {
   float gegen = pow(max(dot(v, licht), 0.0), 6.0);
   float durch = 1.0;
   vec3 summe = vec3(0.0);
-  for (int i = 0; i < 14; i++) {
+  for (int i = 0; i < 24; i++) {
+    if (float(i) >= uSchritte) break;
     vec3 p = v * t;
     float d = wolkenDichte(p, deckung);
     if (d > 0.01) {
@@ -228,7 +232,7 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
   const material = useMemo(
     () =>
       new ShaderMaterial({
-        uniforms: { uHorizont: { value: stand.horizont }, uGrau: { value: 0 }, uWolken: { value: 1 }, uZeit: { value: 0 }, uDichte: { value: 1 }, uZenit: { value: stand.zenit }, uSchein: { value: stand.schein }, uSterne: { value: 0 }, uSonne: { value: stand.sonne }, uMond: { value: stand.mond }, uVoll: { value: 0 }, uBogen: { value: 0 }, uZug: { value: new Vector2() }, uSchnuppen: { value: 0 }, uFern: { value: new Vector2(1, 0) }, uLeuchten: { value: 0 }, uFront: { value: new Vector2() } },
+        uniforms: { uHorizont: { value: stand.horizont }, uGrau: { value: 0 }, uWolken: { value: 1 }, uZeit: { value: 0 }, uDichte: { value: 1 }, uZenit: { value: stand.zenit }, uSchein: { value: stand.schein }, uSterne: { value: 0 }, uSonne: { value: stand.sonne }, uMond: { value: stand.mond }, uVoll: { value: 0 }, uBogen: { value: 0 }, uZug: { value: new Vector2() }, uSchnuppen: { value: 0 }, uSchritte: { value: 14 }, uFern: { value: new Vector2(1, 0) }, uLeuchten: { value: 0 }, uFront: { value: new Vector2() } },
         defines: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { SPARSAM: '' } : {},
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
@@ -251,6 +255,7 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
     material.uniforms.uBogen!.value = stand.bogen ?? 0;
     material.uniforms.uZeit!.value = ruhig ? 0 : clock.elapsedTime;
     if (stand.zug) material.uniforms.uZug!.value.set(...stand.zug);
+    material.uniforms.uSchritte!.value = stand.fein ? 22 : 14;
     material.uniforms.uSchnuppen!.value = ruhig ? 0 : (stand.schnuppen ?? 0);
     const [lx, lz, hell] = stand.leuchten ?? [1, 0, 0];
     material.uniforms.uFern!.value.set(lx, lz);
