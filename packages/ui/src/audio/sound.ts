@@ -102,6 +102,8 @@ export interface SoundSettings {
   effects: number;
   /** Lautstärke der Musik, 0 bis 1 (spielt der MusicPlayer). */
   music: number;
+  /** Merkt, dass `music` schon zum Grundwert 25 % passt; ohne ihn gilt ein gespeicherter alter Grundwert (40 %) nicht als eigene Wahl. */
+  musicBase?: typeof MUSIC_BASE;
   /** Ob in Online-Partien auch als Mitspieler (nicht Raumleitung) Musik laufen soll. */
   clientMusic?: boolean;
   /** Wie viel die Figuren des Märchenstammtischs reden (#1069). */
@@ -122,16 +124,23 @@ export interface SoundSettings {
   announcerStyle?: 'normal' | 'frech';
 }
 
-export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: 0.4, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false, speechMode: 'button', speechVolume: 0.9, announcerOff: false, announcerVolume: 1, announcerStyle: 'normal' };
+/** Grundwert der Musik in Prozent: Lauter wird sie nur, wenn man den Regler selbst verstellt. */
+export const MUSIC_BASE = 25;
+/** Früherer Grundwert; er wurde beim Ändern anderer Ton-Einstellungen mitgespeichert. */
+const OLD_DEFAULT_MUSIC = 0.4;
+
+export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: MUSIC_BASE / 100, musicBase: MUSIC_BASE, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false, speechMode: 'button', speechVolume: 0.9, announcerOff: false, announcerVolume: 1, announcerStyle: 'normal' };
 
 /** Liest gespeicherte Einstellungen; das frühere gemeinsame `muted` schaltet beides aus. */
 export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unknown }): SoundSettings {
   const wasMuted = saved.muted === true;
+  const untouched = saved.musicBase !== MUSIC_BASE && saved.music === OLD_DEFAULT_MUSIC;
   return {
     effectsOff: typeof saved.effectsOff === 'boolean' ? saved.effectsOff : wasMuted,
     musicOff: typeof saved.musicOff === 'boolean' ? saved.musicOff : wasMuted,
     effects: typeof saved.effects === 'number' ? saved.effects : DEFAULT_SOUND_SETTINGS.effects,
-    music: typeof saved.music === 'number' ? saved.music : DEFAULT_SOUND_SETTINGS.music,
+    music: typeof saved.music === 'number' && !untouched ? saved.music : DEFAULT_SOUND_SETTINGS.music,
+    musicBase: MUSIC_BASE,
     clientMusic: typeof saved.clientMusic === 'boolean' ? saved.clientMusic : (DEFAULT_SOUND_SETTINGS.clientMusic ?? false),
     chatterVoices: typeof saved.chatterVoices === 'boolean' ? saved.chatterVoices : true,
     chatterAutoDeal: typeof saved.chatterAutoDeal === 'boolean' ? saved.chatterAutoDeal : false,
