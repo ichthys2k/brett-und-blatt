@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { istPowerVr } from '../src/grafik/schatten';
 import { ANLAUF_S, FENSTER_S, dprFuer, liesWahl, naechsteWahl, neuerRegler, zaehleBild, zielFuer, type Regler } from '../src/grafik/stufen';
 
 const rechner = zielFuer({ handy: false, schwach: false });
@@ -56,5 +57,12 @@ describe('Grafikstufen', () => {
     const r = neuerRegler(handy, 1);
     expect(r.stufe).toBe(1);
     for (let i = 0; i < 100; i += 1) expect(zaehleBild(r, handy, 3)).toBe(false);
+  });
+});
+
+describe('Schatten auf PowerVR', () => {
+  it('erkennt die Grafik des Pixel 10', () => {
+    expect(istPowerVr('ANGLE (Imagination Technologies, PowerVR D-Series DXT-48-1536, OpenGL ES 3.2)')).toBe(true);
+    expect(istPowerVr('ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)')).toBe(false);
   });
 });

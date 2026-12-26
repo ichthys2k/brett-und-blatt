@@ -1,3 +1,4 @@
+import { FZ_PLAYABLE } from './maps';
 import { fzSaying } from './sayings';
 import type { FzAction } from './types';
 
@@ -14,11 +15,15 @@ export function cleanAction(raw: unknown): FzAction | null {
     case 'stop':
     case 'pickup':
     case 'escape':
+    case 'power':
+    case 'sneak':
       return { act: a.act };
     case 'touch':
     case 'card':
     case 'lantern':
       return id(a.target) ? { act: a.act, target: a.target } : null;
+    case 'map':
+      return FZ_PLAYABLE.some((m) => m.id === a.map) ? { act: 'map', map: a.map as string } : null;
     case 'addBot':
       return a.level === 'easy' || a.level === 'medium' || a.level === 'hard' ? { act: 'addBot', level: a.level } : null;
     case 'removeBot':

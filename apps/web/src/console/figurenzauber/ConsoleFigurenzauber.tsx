@@ -11,7 +11,7 @@ import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { KnsActionRow, KnsButton, KnsDialog, KnsEmpty, KnsPage, KnsSection, askAlert, askConfirm, askText } from '@brett-und-blatt/ui';
 import { readCalmMode, writeCalmMode } from '@brett-und-blatt/welt3d/sozial/phrasen';
-import { FZ_MAX_PLAYERS, fzSaying, mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
+import { FZ_MAX_PLAYERS, FZ_PLAYABLE, fzSaying, mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { useFigure } from '../../lib/figureStore';
@@ -33,6 +33,7 @@ import './figurenzauber.css';
 /** Mit „Sagen“ braucht die Tastenleiste einen Platz mehr, sonst fiele „Karte“ weg. */
 const LEGEND_MAX = 7;
 const QUIET_TEXT = 'Die Tischleitung hat Sätze und Gesten ausgeschaltet.';
+const USE_LABEL = { seal: 'Siegel nehmen', pickup: 'Laterne aufheben', escape: 'Entkommen', sneak: 'Durch den Geheimweg' } as const;
 const LazyStage = lazy(() => import('./FigurStage').then((m) => ({ default: m.FigurStage })));
 
 const TITLE = 'Figurenzauber';
@@ -260,7 +261,7 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
         send({ act: id === 'verzaubern' ? 'touch' : id === 'karte' ? 'card' : 'lantern', target });
       } else if (id === 'benutzen') {
         if (a.use === 'seal' && a.seal) send({ act: 'seal', seal: a.seal });
-        else if (a.use === 'pickup' || a.use === 'escape') send({ act: a.use });
+        else if (a.use && a.use !== 'seal') send({ act: a.use });
       }
     },
     [send, feed.push],
@@ -273,7 +274,10 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
     else if (latest.current.view?.you.lantern) onAction('laterne');
   }, [onAction]);
   const onSecondary = useCallback(() => {
-    if (latest.current.modeId === 'verwandler') onAction('karte');
+    if (latest.current.modeId !== 'verwandler') return;
+    // LT bzw. Rechtsklick: ohne Ziel für die Karte gehen Stromschalter und Geheimweg.
+    const { aim: a } = latest.current;
+    onAction(!a.card && a.use ? 'benutzen' : 'karte');
   }, [onAction]);
 
   const device = useInputDevice();
@@ -281,9 +285,9 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
 
   // „Benutzen“ steht als Knopf im Ereignisband, solange es etwas zu benutzen gibt.
   useEffect(() => {
-    const label = aim.use === 'seal' ? 'Siegel nehmen' : aim.use === 'pickup' ? 'Laterne aufheben' : aim.use === 'escape' ? 'Entkommen' : null;
+    const label = aim.use ? (aim.use === 'power' ? (view?.dark ? 'Licht wieder an' : 'Strom auf den Aufzug') : USE_LABEL[aim.use]) : null;
     feed.pin('benutzen', label ? { text: keys ? 'Hier kannst du etwas tun (Taste E).' : 'Hier kannst du etwas tun.', actions: [{ label, onPress: () => onAction('benutzen'), data: { fzb: 'benutzen' } }] } : null);
-  }, [aim.use, keys, feed.pin, onAction]);
+  }, [aim.use, view?.dark, keys, feed.pin, onAction]);
   const showLobby = phase === 'waiting' && Boolean(view);
   const lobbyOpen = showLobby && !lobbyHidden;
   // Das Ergebnis erscheint einen Augenblick später, damit man den letzten Zauber noch sieht.
@@ -373,6 +377,7 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
 
   const targetId = aim.touch ?? aim.card ?? aim.lantern;
   const sealCount = view ? mapById(view.map).seals.length : 0;
+  const darkLeft = view?.dark ? view.dark.until - now : 0;
   const goal = !view
     ? { title: 'Verbinde …', note: undefined }
     : phase === 'waiting'
@@ -386,7 +391,9 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
                 ? 'Runde zu Ende'
                 : role === 'verwandler'
                   ? `Zauber ${(view.you.touchAt ?? 0) <= now ? 'bereit' : clock(view.you.touchAt! - now)} · Karte ${(view.you.cardAt ?? 0) <= now ? 'bereit' : clock(view.you.cardAt! - now)}`
-                  : view.you.lantern
+                  : darkLeft > 0 && !view.you.lantern
+                    ? `Licht aus, Aufzug läuft: ${clock(darkLeft)}`
+                    : view.you.lantern
                     ? `Laterne ${lanternReady ? 'bereit' : clock(view.you.lantern.readyAt - now)}`
                     : view.gateOpen
                       ? 'Das Tor ist offen.'
@@ -412,6 +419,8 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
           {connection && you && view ? (
             <Suspense fallback={<div className="fzb-loading">Karte wird geladen …</div>}>
               <LazyStage
+                // Andere Karte: Bühne und Physik neu aufbauen.
+                key={view.map}
                 connection={connection}
                 view={view}
                 offsetRef={offsetRef}
@@ -484,6 +493,18 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
               <div className="fzb-panel bub-game-panel" role="dialog" aria-modal="true" aria-label="Warteraum">
                 <h2>Warteraum</h2>
                 <p>{INTRO}</p>
+                <p className="fzb-map" data-fzb-map={view.map}>
+                  Karte: <strong>{mapById(view.map).name}</strong>
+                </p>
+                {isHost && (
+                  <div className="fzb-actions" role="group" aria-label="Karte wählen">
+                    {FZ_PLAYABLE.map((m) => (
+                      <KnsButton key={m.id} variant={m.id === view.map ? 'primary' : 'secondary'} aria-pressed={m.id === view.map} onClick={() => send({ act: 'map', map: m.id })} data-action={`map-${m.id}`}>
+                        {m.name}
+                      </KnsButton>
+                    ))}
+                  </div>
+                )}
                 <p className="fzb-code" data-fzb-code="">
                   {code}
                 </p>
