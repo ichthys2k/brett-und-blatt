@@ -1,16 +1,15 @@
 import type { AccountSession } from '@brett-und-blatt/ui/sync';
 import { useEffect, useRef, useState } from 'react';
 import { accountLabel, clearPendingAccount, linkWithAccount, openWithAccount, pinFor, returnedAccount, unlinkWithAccount, type ReturnedAccount } from './accountLogin';
-import { adoptAccountPass, isPassError, passForAccount } from './playerPass';
+import { isPassError, passForAccount } from './playerPass';
+import { takeOverAccountPass } from './passTakeOver';
 import { accountErrorText } from './accountErrors';
-import { storage } from './storage';
 
 /**
  * Rückkehr vom Anbieter (`#/konto?ticket=…`, #154): Ticket einlösen, dann verknüpfen, öffnen oder lösen. Aus
- * `screens/Account.tsx` herausgelöst (#652); die Rückfrage beim Ersetzen eines Passes stellt die Oberfläche
- * (`confirmReplace`).
+ * `screens/Account.tsx` herausgelöst (#652);.
  */
-export function useAccountReturn(ticket: string | undefined, error: string | undefined, reason: string | undefined, confirmReplace: (text: string) => Promise<boolean>) {
+export function useAccountReturn(ticket: string | undefined, error: string | undefined, reason: string | undefined) {
   const [state, setState] = useState<ReturnedAccount | null>(null);
   const [message, setMessage] = useState<string | null>(() => accountErrorText(error, reason));
   const [busy, setBusy] = useState(!!ticket && !error);
@@ -75,9 +74,7 @@ export function useAccountReturn(ticket: string | undefined, error: string | und
     run(async (session) => {
       try {
         const pass = await openWithAccount(session, state?.pin ? await secretsFor(session) : undefined);
-        const own = storage.loadProfile();
-        if (own?.name && storage.loadPlayerCode() && storage.loadPlayerCode() !== pass.code && !(await confirmReplace(`Dieses Gerät hat schon den Pass „${own.name}“. Er wird durch den Pass „${pass.name || 'ohne Namen'}“ ersetzt. Fortfahren?`))) return;
-        adoptAccountPass(pass);
+        if (!(await takeOverAccountPass(pass))) return;
         finish(`Angemeldet als ${pass.name || 'dein Pass'}.`);
       } catch (failure) {
         if (needPin(failure)) setMessage('PIN: sechs Ziffern. Passwort: mindestens 8 Zeichen.');

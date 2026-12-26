@@ -1,4 +1,4 @@
-import { Icon, KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
+import { Icon, KnsBanner, KnsButton, KnsDialog, SpeakButton, speakUiSequence, useInputIntent } from '@brett-und-blatt/ui';
 import { baseGameId, dailyDate, isQuizHullId, type BotLevel } from '@brett-und-blatt/engine';
 import { useEffect, useRef, useState } from 'react';
 import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
@@ -371,6 +371,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
           </button>
           {panel === 'howto' && (
             <div ref={panelRef} className="kns-panel" tabIndex={-1}>
+              <SpeakButton speak={() => speakUiSequence([...info.howToPlay], { force: true })} label="Anleitung vorlesen" />
               <ul className="kns-howto">
                 {info.howToPlay.map((line) => (
                   <li key={line}>{line}</li>

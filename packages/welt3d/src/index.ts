@@ -50,6 +50,7 @@ export {
   exitWorldVr,
   useWorldVrPresenting,
   useWorldVrSupported,
+  readVrWorldRay,
   type WorldVrButtonProps,
   type WorldVrStore,
 } from './xr/WorldVr';

@@ -4,7 +4,8 @@ import type { ClassView } from '@brett-und-blatt/online';
 import { importApkg } from './ankiPackage';
 import { savePack } from './ankiStore';
 import { addPackToClass } from './classLearning';
-import { loadAllOfficial } from './learnSources';
+import { loadOfficialPacks, officialCatalog } from './learnSources';
+import { officialPaths, topicList, type TopicSummary } from './topicList';
 
 /*
  * Ein offizielles Thema direkt in die Klasse legen, ohne Herunterladen und Einlesen: Die App holt die `.apkg` der Dateien, in denen das
@@ -12,12 +13,11 @@ import { loadAllOfficial } from './learnSources';
  * dem Themennamen in die Klasse.
  */
 
-/** Themen der offiziellen Pakete, nach Fach, Klasse und Kapitel. */
-export async function officialTopics(): Promise<LearnTopic[]> {
-  const { sources, missing } = await loadAllOfficial();
-  // Lieber eine Fehlermeldung als eine Liste, in der still Themen fehlen.
-  if (missing !== 0) throw new Error('Pakete fehlen');
-  return learnTopics(sources, loadLearnMappings(), null, { counts: false }).filter((t) => !t.calm);
+/** Themen der offiziellen Pakete aus dem Verzeichnis, nach Fach, Klasse und Kapitel; die Pakete lädt erst das Hinzufügen. */
+export async function officialTopics(): Promise<TopicSummary[]> {
+  const catalog = await officialCatalog();
+  if (!catalog) throw new Error('Themenverzeichnis fehlt');
+  return topicList(catalog, [], loadLearnMappings()).filter((t) => !t.calm);
 }
 
 /** Die Kennungen (guid) der Notizen des Themas, auf Wunsch nur eines Niveaus. */
@@ -42,11 +42,13 @@ export function topicPack(datas: readonly ApkgData[], guids: ReadonlySet<string>
   return withoutScheduling({ ...first, collection: { ...collection, notes: collection.notes.filter((n) => guids.has(n.guid)) }, media, cards: [], revlog: [] });
 }
 
-export async function addTopicToClass(code: string, topic: LearnTopic, level: LearnLevel | null): Promise<{ ok: true; view: ClassView } | { ok: false; error: string }> {
-  const guids = topicGuids(topic, level);
-  if (guids.size === 0) return { ok: false, error: 'Zu diesem Niveau gibt es in dem Thema nichts.' };
+export async function addTopicToClass(code: string, summary: TopicSummary, level: LearnLevel | null): Promise<{ ok: true; view: ClassView } | { ok: false; error: string }> {
   const datas: ApkgData[] = [];
   try {
+    const topic = learnTopics(await loadOfficialPacks(officialPaths(summary)), loadLearnMappings(), null, { counts: false }).find((t) => t.key === summary.key);
+    if (!topic) throw new Error('fehlt');
+    const guids = topicGuids(topic, level);
+    if (guids.size === 0) return { ok: false, error: 'Zu diesem Niveau gibt es in dem Thema nichts.' };
     for (const { source } of topic.parts) {
       const response = await fetch(`${import.meta.env.BASE_URL}inhalte/${source.key.replace(/^bub:/, '')}.apkg`);
       if (!response.ok) throw new Error('fehlt');
