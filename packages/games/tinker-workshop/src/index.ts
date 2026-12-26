@@ -10,9 +10,10 @@ import {
 export { nextSolutionMove } from './bots';
 export { cellName, describeMove } from './describe';
 export { cellAt, HEIGHT, PUZZLES, puzzleOf, WIDTH, type Goal, type Puzzle } from './puzzles';
+export { dragPath, extendPath, placeAt, planBelt, shortestPath, type BeltPlan } from './path';
 export {
   createRunSite, MAX_BUILD_MOVES, MAX_MINUTES, simulate, STREAK, tryMove, usedCells,
-  type BuildMove, type MoveCell, type RunResult, type TinkerMove, type TinkerState,
+  type BuildMove, type MoveCell, type MoveRouter, type RunResult, type TinkerMove, type TinkerState,
 } from './rules';
 
 export const gameModule: GameModule<TinkerState, TinkerMove> = {

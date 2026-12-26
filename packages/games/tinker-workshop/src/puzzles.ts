@@ -68,7 +68,7 @@ export const PUZZLES: readonly Puzzle[] = [
     fixed: [source('woodlot', 0, 0), source('field', 6, 0), target('grain', 0, 8), target('board', 6, 8), target('wood', 6, 4)],
     // Vom Holzplatz führt nur eine Bahn weg. Sonst ginge es mit zwei Bahnen auch ohne Weiche.
     blocked: [cellAt(2, 0), cellAt(2, 1), cellAt(0, 2)],
-    parts: ['sawmill', 'splitter'],
+    parts: ['sawmill', 'splitter', 'merger'],
     goals: [
       { target: 3, ware: WARE.grain, perMinute: 30 },
       { target: 4, ware: WARE.board, perMinute: 12 },

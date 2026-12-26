@@ -24,8 +24,15 @@ export interface MoveCell {
   bridge?: true;
 }
 
+/** Weiche oder Zusammenführung, die ein liegendes Bahnfeld ersetzt. */
+export interface MoveRouter {
+  at: number;
+  part: 'splitter' | 'merger';
+}
+
 export type BuildMove =
-  | { type: 'belt'; cells: MoveCell[] }
+  /** `routers`: Wo die Bahn von einer anderen abzweigt oder in sie mündet, alles in einem Zug. */
+  | { type: 'belt'; cells: MoveCell[]; routers?: MoveRouter[] }
   | { type: 'place'; part: BuildingKey; at: number; recipe?: number; filter?: number }
   | { type: 'remove'; cells: number[] }
   | { type: 'configure'; id: number; recipe?: number; filter?: number | null };
@@ -131,15 +138,34 @@ const optionalId = (n: unknown): boolean => n === undefined || Number.isInteger(
 const isCellList = <T>(list: T[], cell: (item: T) => unknown): boolean =>
   Array.isArray(list) && list.length > 0 && list.length <= MAX_CELLS && list.every((item) => isCell(cell(item)));
 
+const ROUTERS: readonly BuildingKey[] = ['splitter', 'merger'];
+
+/** Setzt Weichen und Zusammenführungen anstelle liegender Bahnfelder. Auf einer Kreuzung geht das nicht. */
+function routerEdit(site: Site, routers: readonly MoveRouter[], lanes: BeltRow[]): Command | null {
+  if (routers.some((r) => site.lanes[r.at * 2 + 1])) return null;
+  return {
+    kind: 'edit',
+    edit: {
+      lanes: [...lanes, ...routers.filter((r) => site.lanes[r.at * 2]).map((r): BeltRow => [r.at * 2, 0])],
+      addBuildings: routers.map((r, i) => ({ id: site.nextBuilding + i, type: BUILDING[r.part], at: r.at, recipe: -1, filter: -1 })),
+    },
+  };
+}
+
 /** Übersetzt einen Bauzug in einen Befehl des Kerns, null bei unerlaubter Form oder festen Teilen. */
-function commandFor(puzzle: Puzzle, move: BuildMove): Command | null {
+function commandFor(puzzle: Puzzle, site: Site, move: BuildMove): Command | null {
   const fixed = puzzle.fixed.length;
   switch (move.type) {
     case 'belt':
       if (!isCellList(move.cells, (c) => c?.at) || !move.cells.every((c) => [0, 1, 2, 3].includes(c.dir))) return null;
-      return { kind: 'belt', cells: move.cells.map((c) => ({ at: c.at, dir: c.dir, tier: 1, ...(c.bridge ? { bridge: true as const } : {}) })) };
+      if (move.routers === undefined) return { kind: 'belt', cells: move.cells.map((c) => ({ at: c.at, dir: c.dir, tier: 1, ...(c.bridge ? { bridge: true as const } : {}) })) };
+      if (!isCellList(move.routers, (r) => r?.at) || !move.routers.every((r) => ROUTERS.includes(r.part) && puzzle.parts.includes(r.part))) return null;
+      return routerEdit(site, move.routers, move.cells.map((c) => [c.at * 2 + (c.bridge ? 1 : 0), moveValue(c)]));
     case 'place':
       if (!puzzle.parts.includes(move.part) || !isCell(move.at) || !optionalId(move.recipe) || !optionalId(move.filter)) return null;
+      if (ROUTERS.includes(move.part) && site.lanes[move.at * 2]) {
+        return move.recipe === undefined && move.filter === undefined ? routerEdit(site, [{ at: move.at, part: move.part as MoveRouter['part'] }], []) : null;
+      }
       return { kind: 'place', type: BUILDING[move.part], at: move.at, recipe: move.recipe, filter: move.filter };
     case 'remove':
       return isCellList(move.cells, (c) => c) ? { kind: 'remove', cells: move.cells } : null;
@@ -161,13 +187,13 @@ export function tryMove(state: TinkerState, actor: Actor, move: TinkerMove): Mov
   }
   if (state.moves >= MAX_BUILD_MOVES) return null;
   const puzzle = puzzleOf(state.puzzle);
+  const site = createRunSite(state);
   let command: Command | null;
   if (move.type === 'undo') {
     const edit = state.history[state.history.length - 1];
     command = edit ? { kind: 'edit', edit } : null;
-  } else command = commandFor(puzzle, move);
+  } else command = commandFor(puzzle, site, move);
   if (!command) return null;
-  const site = createRunSite(state);
   const result = applyCommand(site, command);
   if (!result.ok) return null;
   // Feste Gebäude bleiben stehen.
