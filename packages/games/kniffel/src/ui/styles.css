@@ -242,13 +242,14 @@
   .kniffel-dice {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.4rem;
-    width: auto;
+    gap: 0.8rem 0.6rem;
+    justify-items: center;
     padding: 0;
   }
 
   .kniffel-die {
-    max-width: 44px;
+    width: 100%;
+    max-width: 50px;
   }
 
   .kniffel-roll {

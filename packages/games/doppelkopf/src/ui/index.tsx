@@ -92,7 +92,7 @@ export function DokoBoard({
 
   // Kopfzeile
   const header = (
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2 flat:py-1 bg-stone-100 dark:bg-stone-800 rounded-xl text-sm">
+      <div className="doko-head flex flex-wrap items-center justify-between gap-2 p-2 flat:py-1 bg-stone-100 dark:bg-stone-800 rounded-xl text-sm">
         <div className="flex items-center gap-3">
           <span className="font-semibold text-indigo-600 dark:text-indigo-400">
             {view.gameNumber > view.totalGames ? `Nachspiel (${view.totalGames} Spiele gespielt)` : `Spiel ${view.gameNumber} von ${view.totalGames}`}
@@ -228,7 +228,7 @@ export function DokoBoard({
 
       {/* Ansage-Knöpfe im Kartenspiel */}
       {view.phase === 'play' && announcementMoves.length > 0 && (
-        <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-xl flex items-center justify-between">
+        <div className="doko-calls p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-xl flex items-center justify-between">
           <span className="text-sm font-medium text-amber-900 dark:text-amber-200">
             Mögliche Ansage für dein Team:
           </span>
@@ -252,7 +252,7 @@ export function DokoBoard({
 
   // Stich-Tisch in der Mitte
   const trick = (
-      <div className="flex min-h-[90px] flex-1 flex-col">
+      <div className="doko-trick flex min-h-[90px] flex-1 flex-col">
         <TrickTable
           slots={trickSlots}
           bottomSeat={mySeat}
@@ -266,7 +266,7 @@ export function DokoBoard({
 
   // Eigene Handkarten (12 Karten)
   const hand = (
-      <div ref={handOrder.container} className="flex w-full flex-col items-center gap-2 mt-auto">
+      <div ref={handOrder.container} className="doko-hand flex w-full flex-col items-center gap-2 mt-auto">
         <div className="text-xs font-medium text-stone-500 dark:text-stone-400 flat:hidden">
           Deine Hand ({myHand.filter((c: CardId) => c !== 'back').length} Karten)
         </div>
@@ -376,7 +376,7 @@ export function DokoBoard({
 
 
   return (
-    <div className={`flex h-full flex-col w-full mx-auto p-1 gap-2 sm:p-2 flat:p-0 ${table ? '' : 'max-w-4xl'}`}>
+    <div className={`doko-root flex h-full flex-col w-full mx-auto p-1 gap-2 sm:p-2 flat:p-0 ${table ? '' : 'max-w-4xl'}`}>
       {header}
       {table ? (
         <SeatRing

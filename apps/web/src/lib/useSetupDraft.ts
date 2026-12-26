@@ -53,7 +53,8 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
           // Ein vorgegebener Solo-Kampf ändert nicht, was hier fürs nächste Mal gespeichert ist.
           const demo = params.zuschauen === '1';
           if (!demo) ensureStartProfile();
-          if (params.gegner === 'bot') restored.seats = [{ kind: 'human', name: restored.seats[0]?.name ?? '', level: 'medium' }, { kind: 'bot', name: '', level: 'medium' }];
+          // Braucht das Spiel mehr als zwei Plätze, füllen weitere Bots bis zur Mindestzahl auf.
+          if (params.gegner === 'bot') restored.seats = [{ kind: 'human', name: restored.seats[0]?.name ?? '', level: 'medium' }, ...Array.from({ length: Math.max(1, loaded.info.players.min - 1) }, () => ({ kind: 'bot' as const, name: '', level: 'medium' as const }))];
           // Zuschauen (#720): alle Plätze mit Bots besetzen; das bleibt wie der Solo-Kampf ungespeichert.
           else if (demo) restored.seats = restored.seats.map((seat) => ({ ...seat, kind: 'bot', level: 'easy' }));
           else storage.saveSetup(loaded.info.id, withoutHidden(loaded.module, restored));

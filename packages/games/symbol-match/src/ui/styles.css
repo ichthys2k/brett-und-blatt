@@ -382,3 +382,40 @@ button.sm-symbol:focus-visible {
   border-radius: 50%;
   box-shadow: 0 0 0 0.12em #fff, 0 0.05em 0.25em rgba(0, 0, 0, 0.35);
 }
+
+/* Handy quer, ein Platz am Gerät (Turm-Modi): Mittelkarte und eigene Karte nebeneinander, damit beide groß sind. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .sm-table[data-zones='1']:not([data-mode='gift'], [data-mode='hotPotato']) {
+    --d: min(40cqi, 100cqh - 7.5rem);
+    --dz: var(--d);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    justify-items: center;
+    align-items: center;
+    gap: 0.2rem 0.6rem;
+  }
+
+  .sm-table[data-zones='1']:not([data-mode='gift'], [data-mode='hotPotato']) > :is(.sm-bar, .sm-note) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .sm-table[data-zones='1']:not([data-mode='gift'], [data-mode='hotPotato']) > .sm-center {
+    grid-area: 3 / 1;
+  }
+
+  .sm-table[data-zones='1']:not([data-mode='gift'], [data-mode='hotPotato']) > .sm-zone {
+    grid-area: 3 / 2;
+  }
+
+  .sm-table[data-zones='1']:not([data-mode='gift'], [data-mode='hotPotato']) > .sm-round-banner {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .sm-table[data-zones='1']:not([data-mode='gift'], [data-mode='hotPotato']) > .sm-status {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+}

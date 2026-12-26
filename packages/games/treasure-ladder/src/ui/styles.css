@@ -562,3 +562,69 @@
 .sl-progress { position: relative; height: 1.8rem; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent); }
 .sl-progress-fill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, gold 70%, transparent); transition: width 0.3s; }
 .sl-progress-text { position: relative; display: block; text-align: center; line-height: 1.8rem; font-weight: 600; }
+
+/* Handy quer: Frage, Joker und alle vier Antworten ohne Scrollen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sl-root:not([data-display]) .sl-layout {
+    padding: 0.2rem;
+  }
+
+  .sl-root:not([data-display]) .sl-main {
+    gap: 0.35rem;
+  }
+
+  .sl-root:not([data-display]) .sl-pill {
+    padding-block: 0;
+  }
+
+  .sl-root:not([data-display]) .sl-question {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 0.2rem 0.6rem;
+    padding: 0.3rem 0.6rem;
+  }
+
+  .sl-root:not([data-display]) .sl-category {
+    display: none;
+  }
+
+  .sl-root:not([data-display]) .sl-prompt {
+    flex: 1 1 60%;
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  .sl-root:not([data-display]) .sl-emojis {
+    margin: 0;
+    font-size: 1.9rem;
+  }
+
+  .sl-root:not([data-display]) .sl-q-image {
+    max-height: 80px;
+  }
+
+  .sl-root:not([data-display]) .sl-options {
+    gap: 0.35rem;
+  }
+
+  .sl-root:not([data-display]) .sl-option {
+    min-height: 2.75rem;
+    padding-block: 0.2rem;
+  }
+
+  .sl-root:not([data-display]) .sl-reveal {
+    gap: 0.25rem;
+    padding: 0.4rem 0.7rem;
+  }
+
+  .sl-root:not([data-display]) .sl-ladder {
+    gap: 0;
+    padding: 0.2rem;
+  }
+
+  .sl-root:not([data-display]) .sl-rung {
+    padding-block: 0;
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+}

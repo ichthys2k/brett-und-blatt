@@ -566,9 +566,30 @@ button.cs-tile {
   font-weight: 700;
 }
 
+@media (max-width: 520px) {
+  .cs-levels table {
+    font-size: 0.72rem;
+  }
+
+  .cs-levels table th,
+  .cs-levels table td {
+    padding: 0.25rem 0.1rem;
+  }
+
+  .cs-levels table thead th {
+    font-size: 0.6rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .cs-levels table .cs-points {
+    font-size: 0.9rem;
+  }
+}
+
 .cs-bigmode .cs-levels {
   inset: 1rem auto auto 50%;
-  width: min(46rem, calc(100% - 2rem));
+  width: min(52rem, calc(100% - 2rem));
   max-height: calc(100% - 2rem);
   padding: 0.8rem 1.1rem;
   transform: translateX(-50%);
@@ -2285,20 +2306,17 @@ button.cs-tile {
 }
 
 .cs-deskmode .cs-actions > .cs-btn {
-  min-width: 9rem;
+  min-width: 7rem;
 }
 
-.cs-actions .cs-looklink,
+/* Kombis und Kartenbild stehen außen in der Zeile und brechen um, statt die Knöpfe zu verdecken. */
 .cs-actions .cs-kombilink {
-  position: absolute;
+  order: -1;
+  margin-right: auto;
 }
 
 .cs-actions .cs-looklink {
-  right: 0;
-}
-
-.cs-actions .cs-kombilink {
-  left: 0;
+  margin-left: auto;
 }
 
 .cs-sort {

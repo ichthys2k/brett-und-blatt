@@ -579,3 +579,27 @@
   object-fit: contain;
   vertical-align: middle;
 }
+
+/* Quer am Handy: eigene Auslage rechts, Mitspieler und Stapel links – untereinander passt das nicht in die Höhe. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .lf-table:not([data-crowded]):not([data-hand]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    align-content: safe center;
+    column-gap: 0.75rem;
+    --lf-card: clamp(40px, min(8cqi, 12cqh), 84px);
+  }
+
+  .lf-table:not([data-crowded]):not([data-hand]) > .lf-others,
+  .lf-table:not([data-crowded]):not([data-hand]) > .lf-center,
+  .lf-table:not([data-crowded]):not([data-hand]) > .lf-status {
+    grid-column: 1;
+  }
+
+  .lf-table:not([data-crowded]):not([data-hand]) > .lf-mine {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+}

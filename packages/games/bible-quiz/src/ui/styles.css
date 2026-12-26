@@ -534,3 +534,66 @@
     max-width: 68ch;
   }
 }
+
+/* Handy quer: Auflösung samt „Nächste Frage“ und Bibel-Link ohne Scrollen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bq-feedback-card {
+    gap: 0.25rem;
+    padding: 0.35rem 0.7rem;
+  }
+
+  .bq-feedback-title {
+    font-size: 1.05rem;
+  }
+
+  .bq-feedback-praise {
+    font-size: 0.9rem;
+  }
+
+  .bq-info-text {
+    font-size: 0.85rem;
+    line-height: 1.3;
+  }
+
+  .bq-feedback-actions {
+    gap: 0.4rem;
+    margin-top: 0;
+    padding-top: 0.25rem;
+  }
+
+  .bq-bible-link,
+  .bq-next-btn {
+    padding-block: 0.3rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* Handy hoch: Nach der Antwort rückt alles zusammen, damit „Nächste Frage“ zu sehen ist. */
+@media (orientation: portrait) and (max-width: 500px) {
+  .bq-layout:has(.bq-feedback-card) {
+    gap: 0.45rem;
+  }
+
+  .bq-layout:has(.bq-feedback-card) .bq-emoji-card {
+    flex: none;
+    min-height: 0;
+    padding: 0.3rem;
+  }
+
+  .bq-layout:has(.bq-feedback-card) .bq-options-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .bq-layout:has(.bq-feedback-card) .bq-option-btn {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  .bq-layout:has(.bq-feedback-card) .bq-feedback-card {
+    gap: 0.4rem;
+    padding: 0.7rem 0.8rem;
+  }
+}
