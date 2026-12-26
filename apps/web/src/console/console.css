@@ -1200,6 +1200,205 @@
   font-size: var(--kns-title);
 }
 
+/* Siegerehrung eines Turniers (console/tournament/TournamentHonors.tsx): Bühne für Fernseher und Laptop. */
+:root[data-shell='console'] .kns-honors {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+  padding: max(env(safe-area-inset-top), calc(2 * var(--kns-u))) calc(2 * var(--kns-u)) max(env(safe-area-inset-bottom), calc(2 * var(--kns-u)));
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, #ffd54a 28%, transparent), transparent 60%),
+    var(--color-bg);
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-honors-head {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-honors-head h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--kns-title);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-shell='console'] .kns-honors-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: clamp(1rem, 1.6vw + 0.6rem, 1.8rem);
+}
+
+:root[data-shell='console'] .kns-honors-stage h2 {
+  margin: 0;
+  font-size: 1.7em;
+}
+
+:root[data-shell='console'] .kns-honors-stage p {
+  margin: 0;
+}
+
+:root[data-shell='console'] .kns-honors-card,
+:root[data-shell='console'] .kns-honors-all {
+  margin: auto;
+}
+
+:root[data-shell='console'] .kns-honors-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  max-width: 100%;
+  animation: bub-ceremony-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+:root[data-shell='console'] .kns-honors-card .bub-art-img {
+  width: min(9rem, 20vh);
+  height: min(9rem, 20vh);
+}
+
+:root[data-shell='console'] .kns-honors-avatar {
+  line-height: 1;
+}
+
+:root[data-shell='console'] .kns-honors-avatar-big {
+  font-size: min(9rem, 22vh);
+}
+
+:root[data-shell='console'] .kns-honors-avatar-small {
+  font-size: 2.6em;
+}
+
+:root[data-shell='console'] .kns-honors-avatar .bub-av-img {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+:root[data-shell='console'] .kns-honors-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 1.25em;
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-honors-note {
+  color: var(--color-muted);
+  font-size: 0.75em;
+}
+
+:root[data-shell='console'] .kns-honors-all {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+  /* Nach der Höhe bemessen, damit alles auf einen Fernseher passt. */
+  font-size: clamp(14px, min(2.2vh, 1.4vw), 24px);
+}
+
+:root[data-shell='console'] .kns-honors-podium,
+:root[data-shell='console'] .kns-honors-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-honors-podium > li,
+:root[data-shell='console'] .kns-honors-grid > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+  padding: 0.5em;
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .kns-honors-podium > li {
+  width: min(14rem, 30%);
+}
+
+:root[data-shell='console'] .kns-honors-podium > li[data-place='1'] {
+  box-shadow: inset 0 0 0 3px #e6b422;
+}
+
+:root[data-shell='console'] .kns-honors-all h2 {
+  font-size: 1.5em;
+}
+
+:root[data-shell='console'] .kns-honors-podium > li {
+  gap: 0;
+  padding-block: 0.3em;
+}
+
+:root[data-shell='console'] .kns-honors-podium .kns-honors-avatar {
+  font-size: 2em;
+}
+
+:root[data-shell='console'] .kns-honors-podium .kns-honors-name {
+  font-size: 1.1em;
+  line-height: 1.2;
+}
+
+/* Alle übrigen kompakt nebeneinander, damit auch 18 Personen ohne Rollen auf den Fernseher passen. */
+:root[data-shell='console'] .kns-honors-grid > li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.4em;
+  width: min(14em, 46%);
+  padding: 0.3em 0.5em;
+  text-align: left;
+}
+
+:root[data-shell='console'] .kns-honors-grid .kns-honors-avatar {
+  grid-row: span 3;
+  align-self: center;
+  font-size: 2em;
+}
+
+:root[data-shell='console'] .kns-honors-grid .kns-honors-name {
+  font-size: 1em;
+  line-height: 1.2;
+}
+
+:root[data-shell='console'] .kns-honors-grid .kns-honors-note {
+  display: none;
+}
+
+:root[data-shell='console'] .kns-honors-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-honors > .bub-ceremony-confetti {
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .kns-honors-card {
+    animation: none;
+  }
+}
+
 :root[data-shell='console'] .kns-tournament-list {
   padding: calc(1 * var(--kns-u));
 }
