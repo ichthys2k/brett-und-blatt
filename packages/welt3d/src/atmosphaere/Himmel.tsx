@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BackSide, Color, ShaderMaterial, Vector3, type Mesh } from 'three';
+import { BackSide, Color, ShaderMaterial, Vector3, type Mesh, Vector2 } from 'three';
 
 /*
  * Himmel mit Verlauf, Sonne, Mond, Sternen und ziehenden Wolken: eine Kuppel um die Kamera, ein Zeichenaufruf, keine
@@ -30,6 +30,8 @@ export interface HimmelStand {
   voll?: boolean;
   /** Regenbogen 0..1 (nach Regen bei tiefer Sonne). */
   bogen?: number;
+  /** Zurückgelegter Weg des Winds (Stärke mal Sekunden): Die Wolken ziehen mit. */
+  zug?: readonly [number, number];
 }
 
 const VERTEX = /* glsl */ `
@@ -46,6 +48,7 @@ uniform vec3 uHorizont;
 uniform float uGrau;
 uniform float uWolken;
 uniform float uZeit;
+uniform vec2 uZug;
 uniform float uDichte;
 uniform vec3 uZenit;
 uniform vec3 uSchein;
@@ -78,7 +81,7 @@ float rauschen3(vec3 p) {
 }
 float wolkenDichte(vec3 p, float deckung) {
   float hoehe = (p.y - 1.0) / 0.55;
-  vec3 q = p * 1.5 + vec3(uZeit * 0.018, 0.0, uZeit * 0.007);
+  vec3 q = p * 1.5 - vec3(uZug.x, 0.0, uZug.y) * 0.065;
   float n = rauschen3(q) * 0.55 + rauschen3(q * 2.3) * 0.27 + rauschen3(q * 5.1) * 0.13 + rauschen3(q * 11.0) * 0.05;
   float form = smoothstep(0.0, 0.18, hoehe) * (1.0 - smoothstep(0.35, 1.0, hoehe));
   return clamp((n - (1.0 - deckung)) * 4.0, 0.0, 1.0) * form;
@@ -155,7 +158,7 @@ void main() {
 #else
   if (uWolken > 0.0 && v.y > 0.0 && uVoll < 0.5) {
 #endif
-    vec2 p = v.xz / (v.y + 0.18) * 1.7 + vec2(uZeit * 0.012, uZeit * 0.005);
+    vec2 p = v.xz / (v.y + 0.18) * 1.7 - uZug * 0.045;
 #ifdef SPARSAM
     float c = rauschen(p) * 0.65 + rauschen(p * 2.2) * 0.35;
 #else
@@ -182,7 +185,7 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
   const material = useMemo(
     () =>
       new ShaderMaterial({
-        uniforms: { uHorizont: { value: stand.horizont }, uGrau: { value: 0 }, uWolken: { value: 1 }, uZeit: { value: 0 }, uDichte: { value: 1 }, uZenit: { value: stand.zenit }, uSchein: { value: stand.schein }, uSterne: { value: 0 }, uSonne: { value: stand.sonne }, uMond: { value: stand.mond }, uVoll: { value: 0 }, uBogen: { value: 0 } },
+        uniforms: { uHorizont: { value: stand.horizont }, uGrau: { value: 0 }, uWolken: { value: 1 }, uZeit: { value: 0 }, uDichte: { value: 1 }, uZenit: { value: stand.zenit }, uSchein: { value: stand.schein }, uSterne: { value: 0 }, uSonne: { value: stand.sonne }, uMond: { value: stand.mond }, uVoll: { value: 0 }, uBogen: { value: 0 }, uZug: { value: new Vector2() } },
         defines: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { SPARSAM: '' } : {},
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
@@ -204,6 +207,7 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
     material.uniforms.uVoll!.value = stand.voll ? 1 : 0;
     material.uniforms.uBogen!.value = stand.bogen ?? 0;
     material.uniforms.uZeit!.value = ruhig ? 0 : clock.elapsedTime;
+    if (stand.zug) material.uniforms.uZug!.value.set(...stand.zug);
   });
   return (
     <mesh ref={kuppel} material={material} renderOrder={10} frustumCulled={false}>

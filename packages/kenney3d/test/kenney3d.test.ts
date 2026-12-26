@@ -2,6 +2,7 @@
  * Kenney-Baukasten (#1851): Manifest gegen Dateien (nur CC0, nichts über 1 MB, keine fehlenden oder überzähligen Modelle,
  * erzeugte URL-Liste aktuell) und die reine Box-Rechnung für Kollision.
  */
+import { wiegenVon } from '../src/wind';
 import { describe, expect, it } from 'vitest';
 import {
   KENNEY_MANIFEST,
@@ -165,5 +166,14 @@ describe('Rasterzellen für den zusammengefassten Renderer (K4)', () => {
     const cells = groupPlacementsByCell([p(1, 1), p(31.9, 0), p(32, 0), p(-0.1, 5)], 32);
     const keys = cells.map((c) => `${c.key}:${c.list.length}`).sort();
     expect(keys).toEqual(['-1,0:1', '0,0:2', '1,0:1']);
+  });
+});
+
+describe('Wind', () => {
+  it('wiegt Pflanzen und Fahnen, keine Stämme und Blöcke', () => {
+    expect(wiegenVon('tree_oak')?.tuch).toBeFalsy();
+    expect(wiegenVon('flag-red')?.tuch).toBe(true);
+    for (const m of ['grass_large', 'flower_redA', 'crops_wheatStageA', 'plant_bush', 'palm-bend']) expect(wiegenVon(m), m).not.toBeNull();
+    for (const m of ['tree-log', 'tree-trunk', 'block-grass', 'crops_dirtRow', 'wall-window-small', 'road-straight']) expect(wiegenVon(m), m).toBeNull();
   });
 });

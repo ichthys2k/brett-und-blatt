@@ -44,7 +44,7 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.87, 0.93), decke * 0.85);
   }
   if (uWolkenSchatten > 0.0) {
-    vec2 zieht = ort * 0.018 + vec2(uBodenZeit * 0.035, uBodenZeit * 0.014);
+    vec2 zieht = ort * 0.018 - uWolkenZug * 0.12;
     diffuseColor.rgb *= 1.0 - uWolkenSchatten * 0.2 * smoothstep(0.52, 0.72, bodenRauschen(zieht) * 0.7 + bodenRauschen(zieht * 2.7) * 0.3);
   }
 }`;
@@ -85,7 +85,7 @@ export function gelaendeStoff(detail: boolean, fein = false): MeshStandardMateri
     shader.vertexShader = VERTEX_KOPF + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWiese = aWiese;\nvAcker = aAcker;\nvFels = aFels;\nvFelder = aFelder;\nvFlach = normal.y;');
     // Vor der Bodenstruktur, die auf der gemischten Farbe Gras und Steine erkennt.
     shader.fragmentShader =
-      'uniform vec3 uSand;\nuniform vec3 uWeg;\nvarying vec3 vWiese;\nvarying vec3 vAcker;\nvarying vec3 vFels;\nvarying vec4 vFelder;\nvarying float vFlach;\nuniform float uNass;\nuniform float uSchneeDecke;\nuniform float uWolkenSchatten;\nuniform float uBodenZeit;\n' +
+      'uniform vec3 uSand;\nuniform vec3 uWeg;\nvarying vec3 vWiese;\nvarying vec3 vAcker;\nvarying vec3 vFels;\nvarying vec4 vFelder;\nvarying float vFlach;\nuniform float uNass;\nuniform float uSchneeDecke;\nuniform float uWolkenSchatten;\nuniform vec2 uWolkenZug;\n' +
       (fein
         ? shader.fragmentShader.replace('#include <common>', `#include <common>\n${BODEN_KACHEL_GLSL}`).replace('#include <color_fragment>', MISCHUNG_FEIN)
         : shader.fragmentShader.replace('#include <color_fragment>', MISCHUNG));
