@@ -1,4 +1,5 @@
 import { deriveKeys, type VaultKeys } from './crypto';
+import type { BlockParts } from './parts';
 import { SyncError, SyncTooLargeError, syncBlockWithKeys, type SyncBlock } from './vault';
 
 /**
@@ -51,10 +52,15 @@ export function deriveBlockKeys(passKey: string, name: string): Promise<VaultKey
 }
 
 /** Was ein Block des Passes beisteuert; Kennung und Schlüssel ergeben sich aus dem Namen. */
-export interface PassBlock<T> extends Omit<SyncBlock<T>, 'salt' | 'field' | 'serverUrl'> {
+export interface PassBlock<T> extends Omit<SyncBlock<T>, 'salt' | 'field' | 'serverUrl' | 'parts'> {
   /** Kleinbuchstaben, Ziffern und Bindestrich, z. B. `einstellungen`. */
   name: string;
+  /** Darf der Block über die Grenze des Servers hinauswachsen? Dann sagt er, wie er sich in Einträge zerlegen lässt (`parts.ts`). */
+  parts?: BlockParts<T>;
 }
+
+/** Name eines Teilblocks, aus dem sich seine Kennung ableitet. */
+export const passPartName = (name: string, index: number): string => `${name}-teil-${index}`;
 
 const registry = new Map<string, PassBlock<never>>();
 
@@ -119,7 +125,8 @@ async function syncOne<T>(block: PassBlock<T>, passKey: string, serverUrl: () =>
     // Zwischen dem Zusammenführen und dem Hochladen liegt nur noch das Verschlüsseln: `same` läuft direkt davor.
     same: (a, b) => (check(), block.same(a, b)),
   };
-  await syncBlockWithKeys({ ...guarded, salt: passBlockSalt(block.name), field: block.name, serverUrl }, keys, false);
+  const parts = block.parts ? { ...block.parts, keys: (index: number) => (check(), deriveBlockKeys(passKey, passPartName(block.name, index))) } : undefined;
+  await syncBlockWithKeys({ ...guarded, salt: passBlockSalt(block.name), field: block.name, serverUrl, parts }, keys, false);
 }
 
 /** Gleicht alle angemeldeten Blöcke ab (nacheinander, der Server soll nicht überrannt werden). */
