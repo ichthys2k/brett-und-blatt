@@ -1,0 +1,1 @@
+**26.12.2026 – Tischpartie ohne Belohnungen.** Tischpartien bringen nichts Eigenes: kein Eintrag im Partiebuch und damit keine Backzeit, Pokale, Stempel, Quest-Fortschritte oder Stufen, weil sich gemeldete, geloste oder verschenkte Siege ausnutzen ließen (`UNREWARDED_GAMES` in `apps/web/src/lib/passRecorder.ts`). Bereits Erhaltenes bleibt, die Turniertabelle zählt weiter.
