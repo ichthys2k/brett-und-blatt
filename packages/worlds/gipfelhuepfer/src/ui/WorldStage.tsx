@@ -4,6 +4,7 @@
  * WorldPhysics (Rapier + schaltbare Brücken), W5-Voxel-Deko, AvatarRig3D (Figur + Bestzeit-Geist)
  * und WorldNet (`MeshHostTransport` für 2–8 Spieler).
  */
+import { Sonne } from '@brett-und-blatt/welt3d/sonne';
 import {
   DEFAULT_FIGURE,
   FIGURE_COLORS,
@@ -113,7 +114,7 @@ import {
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
-import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { FARBKURVE, GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { DEFAULT_VR_LOCOMOTION, ownReactionClip, vrArmLook, vrLocomotionToggles, vrMoveWorld, type VrLocomotionSettings, type WorldReaction, type WorldReactionChoice, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -2030,7 +2031,7 @@ export function GipfelStage({
       <Canvas
         dpr={dpr}
         camera={{ position: [course.spawn[0], course.spawn[1] + 3.2, course.spawn[2] + 9.2], fov: 54, near: 0.1, far: 280 }}
-        gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
+        gl={{ ...FARBKURVE, antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
         <GrafikRegler />
         <color attach="background" args={[course.skyColor]} />
@@ -2040,7 +2041,7 @@ export function GipfelStage({
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.68} />
         <hemisphereLight args={['#fff7e4', '#6d7a55', 0.65]} />
-        <directionalLight position={[12, 20, 12]} intensity={1.05} />
+        <Sonne richtung={[12, 20, 12]} intensity={1.05} />
 
         <GipfelController
           key={`${course.id}-${resetNonce}`}

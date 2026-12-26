@@ -4,6 +4,7 @@
  * WorldInputManager, WorldTouchControls, WorldCameraRig, AvatarRig3D, W5-Voxel-Gelände und
  * WorldNet (`MeshHostTransport`, 2–8 Spieler). Kein Rapier nötig: Bewegung und Hüpfen sind reine Logik.
  */
+import { Sonne } from '@brett-und-blatt/welt3d/sonne';
 import {
   DEFAULT_FIGURE,
   figureFromSeed,
@@ -108,7 +109,7 @@ import {
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
-import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { FARBKURVE, GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -1346,7 +1347,7 @@ export function SammelStage({
       <Canvas
         dpr={dpr}
         camera={{ position: [0, 16, 12], fov: 50, near: 0.1, far: 160 }}
-        gl={{ antialias: smoothEdges, powerPreference: 'high-performance' }}
+        gl={{ ...FARBKURVE, antialias: smoothEdges, powerPreference: 'high-performance' }}
       >
         <GrafikRegler />
         <color key={`bg-${horizon}`} attach="background" args={[horizon]} />
@@ -1356,7 +1357,7 @@ export function SammelStage({
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.7} />
         <hemisphereLight args={['#fff7e4', '#6d7a55', 0.65]} />
-        <directionalLight position={[10, 18, 8]} intensity={1.0} />
+        <Sonne richtung={[10, 18, 8]} intensity={1.0} />
 
         <SammelController
           key={stateKey}
