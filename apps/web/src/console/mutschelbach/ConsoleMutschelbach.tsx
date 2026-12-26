@@ -186,7 +186,7 @@ export function ConsoleMutschelbach() {
             ← Zurück zum Editor
           </button>
           <span style={{ padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }}>
-            {touch ? 'Ziehen dreht die Ansicht, links der Stick läuft.' : 'Klicken, dann mit der Maus umschauen. WASD oder Pfeile laufen, Umschalt rennt, Mausrad zoomt, Esc gibt die Maus frei.'}
+            {touch ? 'Ziehen dreht die Ansicht, links der Stick läuft.' : 'Klicken, dann mit der Maus umschauen. WASD oder Pfeile laufen, Umschalt rennt, Num läuft von selbst, Mausrad zoomt, Esc gibt die Maus frei.'}
           </span>
           {technik && (
             <span data-testid="mutschelbach-stats" style={{ padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }}>

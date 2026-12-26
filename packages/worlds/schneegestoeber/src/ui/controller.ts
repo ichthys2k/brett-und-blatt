@@ -126,7 +126,10 @@ export class Controller {
       this.move = null;
       this.sprint = this.duck = this.jumpHeld = false;
       // Neue Runde: der Zähler beginnt von vorn.
-      if (!view) this.hop = this.dive = 0;
+      if (!view) {
+        this.hop = this.dive = 0;
+        this.manager.stopAutoRun();
+      }
       return;
     }
     // `lookYaw` zählt nach links, die Regeln nach rechts.
@@ -141,6 +144,7 @@ export class Controller {
       this.yaw += off;
     }
     this.was = self?.state ?? null;
+    if (self?.state === 'snowed' || self?.state === 'out') this.manager.stopAutoRun();
     this.wasRound = durchgang;
     this.pitch = headset ? 0 : Math.max(LOOK_DOWN, Math.min(LOOK_UP, lookPitch));
     const [mx, mz] = input.move;
