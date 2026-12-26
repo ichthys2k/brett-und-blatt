@@ -1536,7 +1536,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[7000, 7000]} />
         {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
-        <meshStandardMaterial color="#4fa8d6" roughness={0.35} transparent opacity={0.72} side={DoubleSide} depthWrite={false} forceSinglePass />
+        {/* In der Tiefe nach hinten gerückt: Sonst flimmert es in der Ferne blau über flaches Land (Tiefenpuffer). */}
+        <meshStandardMaterial color="#4fa8d6" roughness={0.35} transparent opacity={0.72} side={DoubleSide} depthWrite={false} forceSinglePass polygonOffset polygonOffsetFactor={0} polygonOffsetUnits={1} />
       </mesh>
       <Parcours
         physikRef={physikRef}

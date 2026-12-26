@@ -2,10 +2,11 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
-import { KACHEL, baueKachel, kachelStufe, type Stufe } from '../gelaende';
+import { KACHEL, STUFEN_BIS, baueKachel, kachelStufe, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
 import { gelaendeStoff } from './gelaendeStoff';
+import { useKulisse } from './Kulisse';
 import { FERN_SAUM } from '../ferne';
 import { FERN_GEBIETE } from '../lande';
 import { WELT_R, WELT_SEED } from '../spec';
@@ -32,6 +33,15 @@ export interface GelaendeProps {
 
 const BAU_BUDGET_MS = 5;
 
+/** `rang` 0: die Kachel fehlt ganz, 1: sie wird nur verfeinert oder erneuert. */
+interface Auftrag {
+  cx: number;
+  cz: number;
+  stufe: Stufe;
+  dist: number;
+  rang: 0 | 1;
+}
+
 /** Stand der Kachel: ändert er sich, ist sie veraltet. */
 function standVon(relief: Relief, cx: number, cz: number): number {
   return relief.stand?.(cx * KACHEL, cz * KACHEL, (cx + 1) * KACHEL, (cz + 1) * KACHEL) ?? relief.version ?? 0;
@@ -44,7 +54,8 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
   const fein = !useSchlichterBoden();
   const material = useMemo(() => gelaendeStoff(detail, fein), [detail, fein]);
   const pruefAb = useRef(0);
-  const warteschlange = useRef<{ cx: number; cz: number; stufe: Stufe; dist: number }[]>([]);
+  const warteschlange = useRef<Auftrag[]>([]);
+  const radius = useRef(0);
 
   useEffect(() => {
     const map = kacheln.current;
@@ -58,6 +69,9 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
     };
   }, [material]);
 
+  // Grobes Land hinter den Kacheln (nicht in VR, dort endet die Sicht im Nebel davor).
+  const kulisse = useKulisse(relief, seed, detail);
+
   useFrame((_, dt) => {
     const g = gruppe.current;
     if (!g) return;
@@ -69,9 +83,10 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
       // Baut der Editor um, zählt `relief.version`; schon während einer Mal-Bewegung wird öfter geprüft.
       if (relief.version !== undefined) pruefAb.current = 0.08;
       const rad = (typeof weite === 'function' ? weite(fx, fz) : weite) + KACHEL;
+      radius.current = rad;
       const lim = WELT_R + 200;
       const gebraucht = new Set<string>();
-      const queue: { cx: number; cz: number; stufe: Stufe; dist: number }[] = [];
+      const queue: Auftrag[] = [];
       for (let cx = Math.floor((fx - rad) / KACHEL); cx <= Math.floor((fx + rad) / KACHEL); cx += 1) {
         for (let cz = Math.floor((fz - rad) / KACHEL); cz <= Math.floor((fz + rad) / KACHEL); cz += 1) {
           const mx = (cx + 0.5) * KACHEL;
@@ -84,7 +99,11 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
           gebraucht.add(key);
           const stufe = kachelStufe(relief, cx, cz, dist);
           const alt = kacheln.current.get(key);
-          if (alt?.stufe !== stufe || alt.version !== standVon(relief, cx, cz)) queue.push({ cx, cz, stufe, dist });
+          if (alt?.stufe !== stufe || alt.version !== standVon(relief, cx, cz)) {
+            // Fehlende ferne Kacheln zuerst grob (schnell gebaut), damit kein Loch klafft; verfeinert wird danach.
+            const grob = !alt && dist >= STUFEN_BIS[0]!;
+            queue.push({ cx, cz, stufe: grob ? 16 : stufe, dist, rang: alt ? 1 : 0 });
+          }
         }
       }
       for (const [key, e] of kacheln.current) {
@@ -93,11 +112,14 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
         g.remove(e.mesh);
         kacheln.current.delete(key);
       }
-      queue.sort((a, b) => a.dist - b.dist);
+      queue.sort((a, b) => a.rang - b.rang || a.dist - b.dist);
       warteschlange.current = queue;
     }
     const start = performance.now();
     const queue = warteschlange.current;
+    // Bis hierher liegen Kacheln; dahinter (und in noch offene Stellen) scheint die Kulisse.
+    const offen = queue[0]?.rang === 0 ? queue[0].dist : radius.current;
+    kulisse.zeige(fx, fz, Math.max(0, offen - KACHEL));
     while (queue.length > 0 && performance.now() - start < BAU_BUDGET_MS) {
       const { cx, cz, stufe } = queue.shift()!;
       const netz = baueKachel(relief, seed, cx, cz, stufe);
@@ -127,5 +149,10 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
     }
   });
 
-  return <group ref={gruppe} />;
+  return (
+    <>
+      <group ref={gruppe} />
+      {kulisse.mesh && <primitive object={kulisse.mesh} />}
+    </>
+  );
 }
