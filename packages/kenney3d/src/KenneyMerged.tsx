@@ -21,7 +21,9 @@ import {
   Vector3,
   type Material,
   type Texture,
+  Vector2,
 } from 'three';
+import { BLENDE_BREITE, mitBlende } from './blende';
 import { mitBodenDetail } from './bodenDetail';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
@@ -240,15 +242,25 @@ export interface KenneyMergedProps {
   outline?: KenneyOutline;
   /** Pflaster, Gras und Korn auf den Flächen (`mitBodenDetail`); in VR weglassen. */
   detail?: boolean;
+  /** An `maxDistance` weich im Raster ausblenden (`blende.ts`), statt ganze Zellen hart wegzuschalten. */
+  blenden?: boolean;
 }
 
 /** Zeichnet viele feste Kenney-Teile, je Rasterzelle ein Netz mit einem gemeinsamen Material. */
-export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline, detail = false }: KenneyMergedProps) {
+export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline, detail = false, blenden = false }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => {
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
     return detail ? mitBodenDetail(m) : m;
   }, [detail]);
+  // Nur Zellen am Rand bekommen das Material mit Raster: In der Nähe bleibt alles wie ohne.
+  const rand = useMemo(() => {
+    if (!blenden) return null;
+    const blende = { fokus: { value: new Vector2() }, grenze: { value: 0 } };
+    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+    return { blende, material: mitBlende(detail ? mitBodenDetail(m) : m, blende) };
+  }, [blenden, detail]);
+  useEffect(() => () => rand?.material.dispose(), [rand]);
   // Fertige Netze je Zelle: ändert sich nur wenig (gemeinsames Bauen), werden nur die betroffenen Zellen neu gebaut.
   const netze = useRef(new Map<string, { sig: string; geo: NonNullable<ReturnType<typeof mergeCell>> }>());
   useEffect(
@@ -332,12 +344,18 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
   useFrame(() => {
     if (!group || !focusRef?.current || maxDistance === undefined) return;
     const [fx, , fz] = focusRef.current.pos;
-    const reach = (typeof maxDistance === 'function' ? maxDistance() : maxDistance) + cellSize * 0.71;
+    const grenze = typeof maxDistance === 'function' ? maxDistance() : maxDistance;
+    const reach = grenze + cellSize * 0.71;
     const reach2 = reach * reach;
+    rand?.blende.fokus.value.set(fx, fz);
+    if (rand) rand.blende.grenze.value = grenze;
+    const innen = Math.max(0, grenze - BLENDE_BREITE - cellSize * 0.71);
     for (const child of group.children) {
       const [cx, cz] = child.userData.cellCenter as [number, number];
       const limit = child.userData.outline && outline ? Math.min(reach2, (outline.maxDistance + cellSize * 0.71) ** 2) : reach2;
-      child.visible = (cx - fx) ** 2 + (cz - fz) ** 2 <= limit;
+      const d2 = (cx - fx) ** 2 + (cz - fz) ** 2;
+      child.visible = d2 <= limit;
+      if (rand && !child.userData.outline) (child as Mesh).material = d2 > innen * innen ? rand.material : material;
     }
   });
 

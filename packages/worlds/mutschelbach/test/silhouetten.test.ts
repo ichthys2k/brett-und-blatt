@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fernDreiecke, fernStuecke } from '../src/silhouetten';
+import { fernDreiecke, fernFenster } from '../src/silhouetten';
 import { ORTSCHAFTEN } from '../src/ortschaften';
-import { istOrtsTeil } from '../src/sicht';
 import { WELT_SEED } from '../src/spec';
 import { buildWelt } from '../src/welt';
 
@@ -15,14 +14,10 @@ describe('Fernsilhouetten', () => {
     }
   });
 
-  it('bleibt klein: unter 25.000 Dreiecke für Stadt und Orte zusammen', () => {
-    const stuecke = fernStuecke([
-      { teile: teile.filter((t) => !istOrtsTeil(t.from)), zelle: 64, sicht: 380 },
-      { teile: teile.filter((t) => istOrtsTeil(t.from)), zelle: 96, sicht: 220 },
-    ]);
-    const n = stuecke.reduce((s, x) => s + x.dreiecke.length, 0);
-    console.log('Silhouetten-Dreiecke', n);
-    expect(n).toBeGreaterThan(1000);
-    expect(n).toBeLessThan(25_000);
+  it('bleibt klein: unter 25.000 Dreiecke und 2.000 Lichter für Stadt und Orte zusammen', () => {
+    expect(fernDreiecke(teile).length).toBeGreaterThan(1000);
+    expect(fernDreiecke(teile).length).toBeLessThan(25_000);
+    expect(fernFenster(teile).length).toBeGreaterThan(100);
+    expect(fernFenster(teile).length).toBeLessThan(2000);
   });
 });

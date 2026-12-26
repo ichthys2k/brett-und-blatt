@@ -1,0 +1,1 @@
+**26.12.2026 – Fernsicht: Überblenden und Nachtlichter.** An der Sichtgrenze blenden echte Häuser und Silhouetten im Bildraster ineinander (`packages/kenney3d/src/blende.ts`, nur Zellen am Rand); nachts leuchtet jedes vierte Fenster als Punkt (`packages/worlds/mutschelbach/src/ui/Silhouetten.tsx`); unter dem Lichtenstein steht in der Ferne ein Felsklotz.
