@@ -17,6 +17,7 @@ import {
   type StoryFacts,
   type StoryLine,
   type StoryStep,
+  type StoryTable,
 } from '@brett-und-blatt/quests';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
@@ -47,7 +48,7 @@ export function StoryPage() {
 }
 
 /** Kapitel mit einem Ort in Mutschelbach → Ankunfts-Kennung der Bühne. */
-const ANKUNFT: Readonly<Record<string, string>> = { muehle: 'muehle', markttag: 'markt', glocke: 'glocke' };
+const ANKUNFT: Readonly<Record<string, string>> = { muehle: 'muehle', markttag: 'markt', glocke: 'glocke', auen: 'auen' };
 
 /** „Zur Welt ›“: Die Geschichte spielt auch in Mutschelbach; man kommt direkt davor an. */
 function WorldLink({ chapter }: { chapter: StoryChapter }) {
@@ -95,6 +96,38 @@ function Lines({ lines }: { lines: readonly StoryLine[] }) {
         </p>
       ))}
     </div>
+  );
+}
+
+/** Datentabelle eines Schritts: eine echte Tabelle; die Balken sind nur Zierde, die Zahl steht immer daneben. */
+function DataTable({ table }: { table: StoryTable }) {
+  const max = Math.max(1, ...table.rows.flatMap((r) => r.slice(1).map((c) => Number(c) || 0)));
+  return (
+    <table className="kns-story-table">
+      <caption>{table.caption}</caption>
+      <thead>
+        <tr>
+          {table.head.map((h) => (
+            <th key={h} scope="col">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((row) => (
+          <tr key={row[0]}>
+            <th scope="row">{row[0]}</th>
+            {row.slice(1).map((cell, i) => (
+              <td key={i}>
+                {cell}
+                {table.bars && <span className="kns-story-mark" aria-hidden="true" style={{ width: `${(100 * (Number(cell) || 0)) / max}%` }} />}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -210,6 +243,7 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
             <MathText text={note.text} />
           </p>
         )}
+        {step.table && <DataTable table={step.table} />}
         {done ? (
           <>
             {reply && <Lines lines={[{ speaker: chapter.giver, text: reply }]} />}

@@ -5997,6 +5997,35 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   gap: var(--kns-gap, 0.75rem);
 }
 
+/* Datentabelle eines Schritts: schmal genug fürs Handy, die Balken sind nur Zierde neben der Zahl. */
+:root[data-shell='console'] .kns-story-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-story-table caption {
+  text-align: left;
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-story-table th,
+:root[data-shell='console'] .kns-story-table td {
+  padding: var(--kns-u);
+  border-bottom: 1px solid currentColor;
+  text-align: left;
+  vertical-align: top;
+  hyphens: auto;
+}
+
+:root[data-shell='console'] .kns-story-mark {
+  display: block;
+  height: calc(1.5 * var(--kns-u));
+  background: currentColor;
+  opacity: 0.55;
+}
+
 /* Auswahlantworten untereinander; lange Sätze brechen um. */
 :root[data-shell='console'] .kns-story-options {
   display: flex;
