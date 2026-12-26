@@ -215,7 +215,7 @@ export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück'
   const padRows = spec && mode !== undefined ? padKeyRows(spec, mode) : [];
   const all: WorldMenuSection[] = [
     ...sections.filter((s) => s.id !== 'back' && (s.items.length > 0 || s.id === 'layout')),
-    ...(padRows.length > 0 && !sections.some((s) => s.id === 'keys') ? [{ id: 'keys', items: [{ id: 'keys', label: 'Tasten', content: <PadKeysList rows={padRows} /> }] }] : []),
+    ...(padRows.length > 0 && !sections.some((s) => s.id === 'keys') ? [{ id: 'keys', items: [{ id: 'keys', label: 'Tasten', content: <><PadKeysList rows={padRows} /><p className="hud-menu-info">Tastatur: Die Num-Taste schaltet den Dauerlauf ein und aus.</p></> }] }] : []),
   ];
   if (layout && !all.some((s) => s.id === 'layout')) all.push({ id: 'layout', items: [] });
   const ordered = sortMenuSections(all);

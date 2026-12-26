@@ -3381,6 +3381,7 @@ export function KloetzchenStage({
         const s = naechster(pos[0], pos[2]);
         const y = s ? sitzKarteRef.current.hoehe.get(s.id) : undefined;
         if (!s || y === undefined) return;
+        manager.stopAutoRun();
         sitRef.current = { id: s.id, x: s.x, y, z: s.z, yaw: s.yaw, angekommen: false };
         onSitChangeRef.current?.(true);
       },
@@ -3447,6 +3448,7 @@ export function KloetzchenStage({
         const st = naechste(pos[0], pos[2]);
         const stand = st ? angelKarteRef.current.stand.get(st.id) : undefined;
         if (!st || stand === undefined) return false;
+        manager.stopAutoRun();
         sitRef.current = { id: st.id, x: st.x, y: stand, z: st.z, yaw: st.yaw, angekommen: false, angeln: true };
         angelRef.current = angelnStart(st.id);
         onAngelChangeRef.current?.('bereit', st.id);
