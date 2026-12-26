@@ -4153,6 +4153,43 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   font-size: var(--kns-text-s);
 }
 
+:root[data-shell='console'] .kns-herald-news {
+  margin-top: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-herald-news-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-herald-news ul {
+  display: grid;
+  gap: var(--kns-u);
+  margin: var(--kns-u) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-herald-news li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-herald-news li > span {
+  min-width: 0;
+}
+
+:root[data-shell='console'] .kns-herald-news-task {
+  display: block;
+  font-size: var(--kns-text-s);
+}
+
+:root[data-shell='console'] .kns-herald-news li > button {
+  flex: none;
+}
+
 /* Schauseite der 3D-Kulissen (#1498 K3): Probetisch in fester Höhe. */
 :root[data-shell='console'] .kns-backdrops-stage {
   height: min(70vh, 720px);

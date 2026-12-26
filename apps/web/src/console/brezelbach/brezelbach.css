@@ -1423,9 +1423,6 @@
   opacity: 0.75;
 }
 
-:root[data-shell='console'] .bzb-tabs {
-  margin-block-start: var(--kns-gap, 1rem);
-}
 
 /* Sauerteig-Topf und Stufen-Abzeichen (#959) */
 :root[data-shell='console'] .bzb-jar-img {
@@ -1583,4 +1580,496 @@
 :root[data-shell='console'] .kns-choice:disabled .bzb-pastry-img {
   filter: grayscale(1);
   opacity: 0.55;
+}
+
+/*
+ * Ein Bildschirm (26.12.2026): Bühne, Laden und eine einzige Leiste. Im Fenster über der Partie (`bzb-embedded`) steht
+ * alles untereinander; auf der Seite füllt das Raster die Höhe, und nur der Laden rollt.
+ */
+:root[data-shell='console'] .bzb-game {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .kns-main {
+  display: flex;
+  overflow: hidden;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .kns-bar {
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .kns-status {
+  margin-left: 0;
+}
+
+/* Die Party-Kapsel läge auf dem Laden; wer in einer Party ist, behält sie. */
+:root[data-shell='console']:has(.kns-frame[data-game]) .bub-party-pill:not([data-in-party]) {
+  display: none;
+}
+
+:root[data-shell='console'] .kns-game-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-width: var(--kns-target);
+  min-height: var(--kns-target);
+  padding: 0 calc(1.5 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+:root[data-shell='console'] .kns-game-center {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-game-center .bzb-stock p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-shell='console'] .kns-game-center .bzb-stock-value {
+  font-size: var(--kns-text-l);
+}
+
+:root[data-shell='console'] .bzb-stock {
+  text-align: center;
+}
+
+:root[data-shell='console'] .bzb-stock p {
+  margin: 0;
+  line-height: 1.2;
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-game {
+  display: grid;
+  flex: 1;
+  grid-template:
+    'stage' minmax(0, 2fr)
+    'panel' minmax(0, 3fr)
+    'nav' auto / minmax(0, 1fr);
+  gap: 0;
+  min-height: 0;
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-game:not([data-tab='backstube']) {
+  grid-template:
+    'panel' minmax(0, 1fr)
+    'nav' auto / minmax(0, 1fr);
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-game:not([data-tab='backstube']) .bzb-bakery {
+  display: none;
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-bakery {
+  grid-area: stage;
+  align-content: center;
+  min-height: 0;
+  margin: 0;
+  padding: var(--kns-u);
+  /* Platz für den Namen der Backstube, sonst liegt die Mutschel auf kleinen Handys darüber. */
+  padding-top: calc(var(--kns-u) + 1.6 * var(--kns-text-s));
+  border: 0;
+  border-bottom: 2px solid var(--color-line);
+  border-radius: 0;
+  container-type: size;
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-knead {
+  gap: 0;
+  padding: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-knead-art {
+  width: min(56cqh, 52cqw, calc(44 * var(--kns-u)));
+  font-size: min(40cqh, 36cqw);
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-bakery-name {
+  position: absolute;
+  top: var(--kns-u);
+  left: 22%;
+  right: 22%;
+  overflow: hidden;
+  font-size: var(--kns-text-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-shell='console'] .bzb-knead-value {
+  padding: 0 calc(1.5 * var(--kns-u));
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .bzb-side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-bakery > .bzb-side {
+  position: absolute;
+  top: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-bakery > .bzb-side-left {
+  left: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-bakery > .bzb-side-right {
+  right: var(--kns-u);
+}
+
+:root[data-shell='console'] .bzb-embedded .bzb-side {
+  flex-direction: row;
+}
+
+:root[data-shell='console'] .bzb-round {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: max(var(--kns-target), calc(7.5 * var(--kns-u)));
+  height: max(var(--kns-target), calc(7.5 * var(--kns-u)));
+  padding: 0;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .bzb-round-art {
+  display: grid;
+  place-items: center;
+  width: 70%;
+  height: 70%;
+  overflow: hidden;
+  font-size: var(--kns-text-l);
+  line-height: 1;
+}
+
+:root[data-shell='console'] .bzb-round-art :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .bzb-round-label {
+  position: absolute;
+  bottom: -0.5rem;
+  padding: 0 0.3rem;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+:root[data-shell='console'] .bzb-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-stage-foot {
+  position: absolute;
+  inset-inline: var(--kns-u);
+  bottom: var(--kns-u);
+}
+
+:root[data-shell='console'] .bzb-stage-foot .bzb-away {
+  margin: 0;
+}
+
+/* Die goldene Mutschel liegt über den runden Knöpfen und etwas weiter innen. */
+:root[data-shell='console'] .kns-frame[data-game] .bzb-bakery > .bzb-golden {
+  z-index: 2;
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-golden-slot-0,
+:root[data-shell='console'] .kns-frame[data-game] .bzb-golden-slot-2 {
+  left: 22%;
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-golden-slot-1,
+:root[data-shell='console'] .kns-frame[data-game] .bzb-golden-slot-3 {
+  right: 22%;
+}
+
+:root[data-shell='console'] .bzb-middle {
+  display: none;
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-panel {
+  grid-area: panel;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--kns-u) max(var(--kns-u), 0.5rem) calc(var(--kns-legend) + var(--kns-u));
+  scroll-padding-block: calc(2 * var(--kns-u));
+}
+
+/* Im Laden: Überschrift und Kaufmenge in einer Zeile, ohne Rahmen um die Zeilen. */
+:root[data-shell='console'] .bzb-shop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--kns-u);
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-shop .kns-section-body {
+  display: contents;
+}
+
+:root[data-shell='console'] .bzb-shop .kns-section-title {
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-shop .bzb-bulk {
+  justify-content: end;
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-shop .kns-list,
+:root[data-shell='console'] .bzb-shop .bzb-hidden {
+  grid-column: 1 / -1;
+}
+
+:root[data-shell='console'] .bzb-shop .kns-list {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-shell='console'] .bzb-note {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--kns-u));
+  width: 100%;
+  min-height: var(--kns-target);
+  margin-bottom: var(--kns-u);
+  padding: 0 calc(1.5 * var(--kns-u));
+  border: 1px solid var(--color-accent);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .bzb-note-count {
+  flex: none;
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .bzb-note-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-shell='console'] .bzb-up-strip {
+  display: flex;
+  gap: var(--kns-u);
+  overflow-x: auto;
+  padding: calc(0.75 * var(--kns-u));
+  scrollbar-width: none;
+}
+
+:root[data-shell='console'] .bzb-up {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: max(var(--kns-target), calc(6.5 * var(--kns-u)));
+  height: max(var(--kns-target), calc(6.5 * var(--kns-u)));
+  padding: 2px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .bzb-up:not(.bzb-up-more) > * {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.45;
+}
+
+:root[data-shell='console'] .bzb-up-ready {
+  border-color: var(--color-accent);
+}
+
+:root[data-shell='console'] .bzb-up.bzb-up-ready > * {
+  opacity: 1;
+}
+
+:root[data-shell='console'] .bzb-up[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
+}
+
+:root[data-shell='console'] .bzb-up-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kns-u);
+  padding: var(--kns-u) calc(0.75 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bzb-up-detail p {
+  display: grid;
+  margin: 0;
+}
+
+:root[data-shell='console'] .bzb-nav {
+  display: flex;
+  justify-content: center;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-frame[data-game] .bzb-nav {
+  grid-area: nav;
+  padding: 0 0 env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .bzb-nav-tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--kns-target);
+  min-height: var(--kns-target);
+  padding: var(--kns-u);
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .bzb-nav-tab[aria-current='true'] {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-ink);
+}
+
+/* Quer (Handy quer, Tablet, Rechner): Bühne links, Laden rechts, die Leiste oben. */
+@media (orientation: landscape) and (min-width: 40rem) {
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-game,
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-game:not([data-tab='backstube']) {
+    grid-template:
+      'nav nav' auto
+      'stage panel' minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-game:not([data-tab='backstube']) .bzb-bakery {
+    display: grid;
+  }
+
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-bakery {
+    border-bottom: 0;
+    border-right: 2px solid var(--color-line);
+  }
+
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-nav {
+    border-top: 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-nav-tab {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 0.4em;
+    padding-inline: calc(3 * var(--kns-u));
+  }
+}
+
+/* Breit: drei Spalten, in der Mitte das Dorf. */
+@media (orientation: landscape) and (min-width: 68rem) {
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-game {
+    grid-template:
+      'nav nav nav' auto
+      'stage panel panel' minmax(0, 1fr) / minmax(0, 25rem) minmax(0, 1fr) minmax(0, 26rem);
+  }
+
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-game[data-tab='backstube'][data-village] {
+    grid-template:
+      'nav nav nav' auto
+      'stage middle panel' minmax(0, 1fr) / minmax(0, 25rem) minmax(0, 1fr) minmax(0, 26rem);
+  }
+
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-game[data-tab='backstube']:not([data-village]) {
+    grid-template:
+      'nav nav' auto
+      'stage panel' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 26rem);
+  }
+
+  :root[data-shell='console'] .kns-frame[data-game] .bzb-middle {
+    display: grid;
+    grid-area: middle;
+    align-content: center;
+    min-height: 0;
+    overflow-y: auto;
+    padding: calc(2 * var(--kns-u));
+    border-right: 2px solid var(--color-line);
+  }
+}
+
+:root[data-shell='console'] .bzb-shop .bzb-bulk {
+  flex-wrap: nowrap;
+  gap: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .bzb-shop .bzb-bulk-button {
+  flex: 0 1 auto;
+  min-width: var(--kns-target);
+  padding-inline: var(--kns-u);
+}
+
+/* Im Fenster sagt schon der Titel, worum es geht. */
+:root[data-shell='console'] .bzb-sheet .kns-section-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Die Schichten des Dorfbilds bleiben in ihrer Spalte, sonst liegen Gebäude über den Fenstern. */
+:root[data-shell='console'] .kns-frame[data-game] :is(.bzb-middle, .bzb-bakery) {
+  isolation: isolate;
 }
