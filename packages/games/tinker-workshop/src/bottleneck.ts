@@ -6,7 +6,7 @@ import {
   advanceSite, BUILDINGS, TICKS_PER_MINUTE, WARES, type BuildingNode, type Node, type Site, type Strand,
 } from '@brett-und-blatt/fabrik';
 import { puzzleOf, type Goal } from './puzzles';
-import { createRunSite, type TinkerState } from './rules';
+import { closeMinute, createRunSite, newTally, type TinkerState } from './rules';
 
 export type BottleneckKind =
   /** An `building` kommt gar keine Bahn an. */
@@ -58,7 +58,7 @@ function producers(b: BuildingNode, ware: number): BuildingNode[] {
 /** Je Werkstatt und Ziel die Waren, für die keine Bahn von einer passenden Stelle ankommt. */
 export function missingInputs(site: Site): { at: number; wares: number[] }[] {
   return [...site.buildings.values()].flatMap((b) => {
-    const needs = b.type.kind === 'target' ? [b.filter] : b.type.kind === 'machine' ? b.recipe!.inputs.map(([ware]) => ware) : [];
+    const needs = b.type.kind === 'target' || b.type.kind === 'store' ? [b.filter] : b.type.kind === 'machine' ? b.recipe!.inputs.map(([ware]) => ware) : [];
     const wares = needs.filter((ware) => producers(b, ware).length === 0);
     return wares.length > 0 ? [{ at: b.at, wares }] : [];
   });
@@ -92,10 +92,20 @@ function measure(site: Site, end: number): Map<number, Share> {
 
 /** Rechnet `site` (Takt 0) bis `end` und nennt die engste Stelle, null wenn jedes Ziel genug bekommt. */
 export function findBottleneck(site: Site, goals: readonly Goal[], end: number): Bottleneck | null {
-  advanceSite(site, end - TICKS_PER_MINUTE);
-  const before = goals.map((goal) => site.buildings.get(goal.target)!.total);
+  const tally = newTally(goals);
+  for (let minute = 1; minute * TICKS_PER_MINUTE < end; minute++) {
+    advanceSite(site, minute * TICKS_PER_MINUTE);
+    closeMinute(site, goals, minute, tally);
+  }
+  /** Was bis jetzt am Ziel angekommen ist, beim Lager sein Inhalt. */
+  const arrived = (goal: Goal): number => {
+    const b = site.buildings.get(goal.target)!;
+    return goal.wagon ? b.input[goal.ware]! : b.total;
+  };
+  const before = goals.map(arrived);
   const shares = measure(site, end);
-  const rates = goals.map((goal, i) => (site.buildings.get(goal.target)!.total - before[i]!) / goal.perMinute);
+  // Ein Wagen, der zuletzt voll war, ist zufrieden, auch wenn das Lager gerade voll steht.
+  const rates = goals.map((goal, i) => (goal.wagon && tally.loads[i]! >= goal.wagon.amount ? 1 : (arrived(goal) - before[i]!) / goal.perMinute));
   const worst = rates.reduce((best, rate, i) => (rate < 1 && (best < 0 || rate < rates[best]!) ? i : best), -1);
   if (worst < 0) return null;
 
@@ -103,7 +113,7 @@ export function findBottleneck(site: Site, goals: readonly Goal[], end: number):
   const visit = (b: BuildingNode, ware: number): Bottleneck => {
     seen.add(b.id);
     if (b.ins.length === 0) return { kind: 'no-belt', building: b.id, ware };
-    const accepts = (w: number): boolean => (b.type.kind === 'target' ? w === b.filter : b.recipe!.inputs.some(([input]) => input === w));
+    const accepts = (w: number): boolean => (b.type.kind !== 'machine' ? w === b.filter : b.recipe!.inputs.some(([input]) => input === w));
     const stuck = b.ins.find((s) => s.count > 0 && !accepts(s.ware[s.head]!));
     if (stuck) return { kind: 'clogged', building: b.id, ware: stuck.ware[stuck.head]! };
     const from = producers(b, ware);
@@ -130,6 +140,7 @@ export function findBottleneck(site: Site, goals: readonly Goal[], end: number):
 const ARTICLE: Record<string, 'der' | 'die' | 'das'> = {
   field: 'der', well: 'der', woodlot: 'der', 'clay-pit': 'die', 'rag-collector': 'der', mill: 'die', 'kneading-room': 'die',
   oven: 'der', sawmill: 'das', pottery: 'die', kiln: 'der', 'paper-mill': 'die', brickworks: 'die',
+  pasture: 'die', 'spinning-room': 'die', loom: 'der',
 };
 
 export function bottleneckText(site: Site, { kind, building, ware }: Bottleneck): string {
@@ -137,14 +148,15 @@ export function bottleneckText(site: Site, { kind, building, ware }: Bottleneck)
   const { key, name } = BUILDINGS[b.type.id]!;
   const article = ARTICLE[key] ?? 'die';
   const good = WARES[ware]!.name;
-  const target = b.type.kind === 'target';
-  const subject = target ? `das Ziel für ${WARES[b.filter]!.name}` : `${article} ${name}`;
+  const target = b.type.kind === 'target' || b.type.kind === 'store';
+  const end = b.type.kind === 'store' ? 'Lager' : 'Ziel';
+  const subject = target ? `das ${end} für ${WARES[b.filter]!.name}` : `${article} ${name}`;
   const Subject = subject[0]!.toUpperCase() + subject.slice(1);
-  const dative = target ? `zum Ziel für ${WARES[b.filter]!.name}` : `${article === 'die' ? 'zur' : 'zum'} ${name}`;
+  const dative = target ? `zum ${end} für ${WARES[b.filter]!.name}` : `${article === 'die' ? 'zur' : 'zum'} ${name}`;
   switch (kind) {
     case 'no-belt': return `${Subject} ist leer: Hier kommt keine Bahn an.`;
     case 'missing': return `Für ${good} führt keine Bahn ${dative}.`;
-    case 'clogged': return `Vor ${target ? 'dem Ziel' : article === 'die' ? `der ${name}` : `dem ${name}`} liegt ${good} und verstopft die Bahn.`;
+    case 'clogged': return `Vor ${target ? `dem ${end}` : article === 'die' ? `der ${name}` : `dem ${name}`} liegt ${good} und verstopft die Bahn.`;
     case 'busy': return `${Subject} arbeitet ohne Pause. ${article === 'der' ? 'Ein zweiter' : article === 'das' ? 'Ein zweites' : 'Eine zweite'} würde helfen.`;
     case 'jammed': return `${Subject} wird ${article === 'die' ? 'ihre' : 'seine'} Ware nicht los. Die Bahn bringt nicht alles weiter.`;
   }

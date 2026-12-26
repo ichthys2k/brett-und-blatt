@@ -18,7 +18,10 @@ export function describeMove(view: TinkerState, move: TinkerMove): string {
       const routers = (move.routers ?? []).map((r) => ` mit ${BUILDINGS[BUILDING[r.part]]!.name} auf ${cellName(r.at)}`).join('');
       return `${what} ab ${cellName(first.at)} ${DIRECTIONS[first.dir]}${end}${routers}`;
     }
-    case 'place': return `${BUILDINGS[BUILDING[move.part]]!.name} auf ${cellName(move.at)} setzen`;
+    case 'place': {
+      const sorts = move.part === 'sorter' && move.filter !== undefined ? ` für ${WARES[move.filter]?.name ?? ''}` : '';
+      return `${BUILDINGS[BUILDING[move.part]]!.name}${sorts} auf ${cellName(move.at)} setzen`;
+    }
     case 'remove': return `Abreißen ab ${cellName(move.cells[0]!)}`;
     case 'configure': {
       const building = view.buildings.find(([id]) => id === move.id);

@@ -4,15 +4,15 @@
  */
 import { advanceSite, TICKS_PER_MINUTE, warePosition, type Site } from '@brett-und-blatt/fabrik';
 import { puzzleOf, WIDTH, type Goal } from './puzzles';
-import { createRunSite, type TinkerState } from './rules';
+import { closeMinute, createRunSite, newTally, type Tally, type TinkerState } from './rules';
 
 export interface Playback {
   site: Site;
   goals: readonly Goal[];
   /** Letzter Takt des Laufs. */
   end: number;
-  /** Am Ziel angekommen bis zum Beginn der laufenden Minute. */
-  base: number[];
+  /** Am Ziel angekommen bis zum Beginn der laufenden Minute, dazu die letzten Wagenladungen. */
+  tally: Tally;
   /** Je abgeschlossener Minute die Menge je Ziel, wie `RunResult.minutes`. */
   minutes: number[][];
 }
@@ -23,7 +23,7 @@ export function createPlayback(state: TinkerState): Playback {
     site: createRunSite(state),
     goals,
     end: (state.run?.minutes.length ?? 0) * TICKS_PER_MINUTE,
-    base: goals.map(() => 0),
+    tally: newTally(goals),
     minutes: [],
   };
 }
@@ -35,16 +35,14 @@ export function advancePlayback(p: Playback, to: number): void {
     const boundary = (p.minutes.length + 1) * TICKS_PER_MINUTE;
     advanceSite(p.site, Math.min(target, boundary));
     if (p.site.tick !== boundary) continue;
-    const totals = p.goals.map((goal) => p.site.buildings.get(goal.target)!.total);
-    p.minutes.push(totals.map((n, i) => n - p.base[i]!));
-    p.base = totals;
+    p.minutes.push(closeMinute(p.site, p.goals, p.minutes.length + 1, p.tally));
   }
 }
 
 /** In der laufenden Minute je Ziel angekommen; nach dem Ende die letzte Minute. */
 export function currentCounts(p: Playback): number[] {
   if (p.site.tick >= p.end && p.minutes.length > 0) return p.minutes[p.minutes.length - 1]!;
-  return p.goals.map((goal, i) => p.site.buildings.get(goal.target)!.total - p.base[i]!);
+  return p.goals.map((goal, i) => (goal.wagon ? p.tally.loads[i]! : p.site.buildings.get(goal.target)!.total - p.tally.base[i]!));
 }
 
 export interface WareDot {

@@ -17,7 +17,10 @@ import { RouterIcon, WareIcon } from './icons';
 import { countText, ResultCard, useRunning, Wares } from './run';
 import { addTry, solvedPuzzles } from './tries';
 
-type Tool = 'belt' | 'remove' | BuildingKey;
+/** `sorter:<Ware>`: Sortierweiche, die diese Ware geradeaus fahren lässt. */
+type Tool = 'belt' | 'remove' | BuildingKey | `sorter:${number}`;
+const partOf = (tool: Exclude<Tool, 'belt' | 'remove'>): BuildingKey => (tool.startsWith('sorter:') ? 'sorter' : tool as BuildingKey);
+const sortOf = (tool: Tool): number | undefined => (tool.startsWith('sorter:') ? Number(tool.slice(7)) : undefined);
 interface Drag { id: number; moved: boolean; path: readonly number[]; cells: Set<number> }
 interface Loupe { cell: number; x: number; y: number }
 
@@ -93,7 +96,7 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
 
   const plan = useMemo(() => (draft && draft.length > 1 ? planBelt(view, draft) : null), [view, draft]);
   const placing = tool !== 'belt' && tool !== 'remove';
-  const shownMove = plan?.move ?? (placing && cursor !== null && active ? placeAt(view, tool, cursor) : null);
+  const shownMove = plan?.move ?? (placing && cursor !== null && active ? placeAt(view, partOf(tool), cursor, sortOf(tool)) : null);
   const buildHint = hint && (hint.type === 'belt' || hint.type === 'place' || hint.type === 'remove') ? hint : null;
 
   const missing = useMemo(() => missingInputs(site).filter(({ at }) => site.owner[at]! > puzzle.fixed.length), [site, puzzle]);
@@ -136,9 +139,9 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
     if (!active) return;
     if (tool === 'remove') return remove(cell);
     if (placing) {
-      const move = placeAt(view, tool, cell);
+      const move = placeAt(view, partOf(tool), cell, sortOf(tool));
       if (move) send(move);
-      else setMessage(`Hier ist kein Platz: ${BUILDINGS[BUILDING[tool]]!.name}.`);
+      else setMessage(`Hier ist kein Platz: ${BUILDINGS[BUILDING[partOf(tool)]]!.name}.`);
       return;
     }
     if (!draft) {
@@ -288,9 +291,12 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
       send({ type: 'finish' });
     }
   };
-  const tools: { id: Tool; label: string }[] = [
+  const tools: { id: Tool; label: string; name?: string }[] = [
     { id: 'belt', label: 'Bahn' },
-    ...puzzle.parts.map((part) => ({ id: part, label: part === 'merger' ? 'Zusammen' : BUILDINGS[BUILDING[part]]!.name })),
+    ...puzzle.parts.flatMap((part): { id: Tool; label: string; name?: string }[] => {
+      if (part === 'sorter') return puzzle.sorts!.map((ware) => ({ id: `sorter:${ware}`, label: `${WARES[ware]!.name} →`, name: `Sortierweiche: ${WARES[ware]!.name} fährt geradeaus` }));
+      return [part === 'merger' ? { id: part, label: 'Zusammen', name: 'Zusammenführung' } : { id: part, label: BUILDINGS[BUILDING[part]]!.name }];
+    }),
     // Im Einstieg wird nichts abgerissen.
     ...(practice ? [] : [{ id: 'remove' as const, label: 'Abreißen' }]),
   ];
@@ -391,14 +397,14 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
         </>
       ) : (
         <>
-        <div className="tuw-tools" role="group" aria-label="Werkzeuge">
-          {tools.map(({ id, label }) => (
+        <div className="tuw-tools" role="group" aria-label="Werkzeuge" data-many={tools.length > 6 || undefined}>
+          {tools.map(({ id, label, name }) => (
             <button
               key={id}
               type="button"
               className="bub-game-button tuw-tool"
               aria-pressed={tool === id}
-              aria-label={id === 'merger' ? 'Zusammenführung' : label}
+              aria-label={name ?? label}
               disabled={!active}
               onClick={() => { reset(); setTool(id); }}
             >
@@ -445,7 +451,7 @@ function loupePlace({ x, y }: Loupe, width: number): { left: number; top: number
 }
 
 function ToolIcon({ tool }: { tool: Tool }) {
-  const output = tool === 'belt' || tool === 'remove' ? undefined : RECIPES[defaultRecipe(BUILDING[tool])]?.outputs[0]?.[0];
+  const output = tool === 'belt' || tool === 'remove' ? undefined : sortOf(tool) ?? RECIPES[defaultRecipe(BUILDING[partOf(tool)])]?.outputs[0]?.[0];
   return (
     <svg viewBox="-5 -5 10 10" width={20} height={20} aria-hidden="true">
       {tool === 'belt' && <path className="tuw-tool-line" d="M-4 0H4M1.4-2.6 4 0 1.4 2.6" />}

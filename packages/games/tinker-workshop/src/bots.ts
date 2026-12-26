@@ -43,11 +43,20 @@ export function nextSolutionMove(view: TinkerState): TinkerMove {
   }
   const wrong = view.belts.find(([lane, value]) => !want.has(`${lane}:${value}`));
   if (wrong) return { type: 'remove', cells: [wrong[0] >> 1] };
-  const missing = goal.moves.find((move) =>
-    move.type === 'belt'
-      ? move.cells.some((c) => !own.has(`${c.at * 2 + (c.bridge ? 1 : 0)}:${moveValue(c)}`))
-      : move.type === 'place' && !view.buildings.some(([, type, at]) => type === BUILDING[move.part] && at === move.at));
-  if (missing) return missing;
+  const has = new Set(view.buildings.map(([, type, at]) => `${type}@${at}`));
+  for (const move of goal.moves) {
+    if (move.type === 'place') {
+      if (!has.has(`${BUILDING[move.part]}@${move.at}`)) return move;
+    } else if (move.type === 'belt') {
+      // Nur was noch fehlt: Felder, an deren Stelle schon die Weiche steht, gehören nicht mehr dazu.
+      const cells = move.cells.filter((c) => {
+        const key = `${c.at * 2 + (c.bridge ? 1 : 0)}:${moveValue(c)}`;
+        return want.has(key) && !own.has(key);
+      });
+      const routers = (move.routers ?? []).filter((r) => !has.has(`${BUILDING[r.part]}@${r.at}`));
+      if (cells.length > 0) return { type: 'belt', cells, ...(routers.length > 0 ? { routers } : {}) };
+    }
+  }
   // Abgerissene Teile des halbfertigen Bretts, die in keinem Zug der Lösung stecken.
   const rest = (start ?? [])
     .flatMap((move) => (move.type === 'belt' ? move.cells : []))

@@ -495,3 +495,138 @@
   font-size: 0.9rem;
   text-align: center;
 }
+
+/* Ab sieben Teilen (Sortieren) zwei Reihen bzw. Spalten. */
+.tuw-wrap:not([data-wide]) .tuw-tools[data-many] {
+  flex-wrap: wrap;
+}
+
+.tuw-wrap:not([data-wide]) .tuw-tools[data-many] .tuw-tool.bub-game-button {
+  flex: 1 1 calc(20% - 4px);
+}
+
+.tuw-wrap[data-wide] .tuw-tools[data-many] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  overflow-y: auto;
+}
+
+.tuw-sorter-ware circle {
+  fill: #f6ead2;
+}
+
+.tuw-scene .tuw-note {
+  font-size: 2.6px;
+}
+
+.tuw-sorter rect {
+  fill: #7a4b8c;
+  stroke: #512e60;
+}
+
+.tuw-store rect {
+  fill: #f3e2c0;
+  stroke: #8a5528;
+}
+
+.tuw-wrap[data-wide]:has(.tuw-tools[data-many]) {
+  grid-template-columns: 7.5rem minmax(0, 1fr) 7.5rem;
+}
+
+.tuw-wrap[data-wide] .tuw-tools[data-many] .tuw-tool.bub-game-button {
+  font-size: 0.6rem;
+}
+
+/*
+ * Querformat am Handy: Acht Zeilen zu 44 px brauchen 440 px Brettbreite, die Spalten daneben geben nach.
+ * In der Lektion steht alles Geschriebene links, das Brett nutzt die ganze Höhe.
+ */
+@media (orientation: landscape) and (max-height: 519px) {
+  .tuw-wrap[data-wide] {
+    gap: 4px;
+  }
+
+  .tuw-wrap[data-wide]:has(.tuw-tools[data-many]) {
+    grid-template-columns: 7.25rem minmax(0, 1fr) 7.5rem;
+  }
+
+  .tuw-wrap[data-wide] .tuw-info {
+    justify-content: safe center;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .tuw-wrap[data-wide][data-practice] {
+    grid-template: 'info stage' auto 'tools stage' minmax(0, 1fr) 'actions stage' auto / 6rem minmax(0, 1fr);
+  }
+
+  .tuw-wrap[data-wide][data-practice]:has(.tuw-tools[data-many]) {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+
+  .tuw-wrap[data-wide][data-practice] .tuw-tools[data-many] {
+    display: flex;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) {
+    display: grid;
+    grid-template:
+      'head board' auto
+      'text board' auto
+      'feedback board' minmax(0, 1fr)
+      'foot board' auto / 12rem minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-head {
+    grid-area: head;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 4px 6px 0;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-title {
+    order: 1;
+    flex-basis: 100%;
+    font-size: 0.9rem;
+    line-height: 1.2;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) :is(.kns-lesson-text, .kns-lesson-feedback) {
+    padding: 4px 6px 0;
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-text {
+    grid-area: text;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-feedback {
+    grid-area: feedback;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-board {
+    grid-area: board;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-foot {
+    grid-area: foot;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-foot > * {
+    flex: 1 1 5rem;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 0.25rem;
+    font-size: 0.8rem;
+  }
+}

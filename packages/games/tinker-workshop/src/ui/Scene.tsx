@@ -57,25 +57,32 @@ function Belts({ g, site }: { g: Geometry; site: Site }) {
   return <>{level(0)}{level(1)}</>;
 }
 
-function Building({ g, type, at, recipe, filter }: { g: Geometry; type: number; at: number; recipe: number; filter: number }) {
+function Building({ g, type, at, recipe, filter, note }: { g: Geometry; type: number; at: number; recipe: number; filter: number; note?: string }) {
   const { name, kind, key, width, height } = BUILDINGS[type]!;
   const [col, row] = spotOf(g, at);
   const w = (g.turned ? height : width) * 10;
   const h = (g.turned ? width : height) * 10;
   const { inputs = [], outputs = [] } = RECIPES[recipe] ?? {};
-  const title = kind === 'target' ? `Ziel: ${WARES[filter]?.name ?? ''}` : name;
+  const goods = kind === 'target' || kind === 'store';
+  const title = goods ? `${name}: ${WARES[filter]?.name ?? ''}` : name;
   const look = kind === 'machine' && inputs.length === 0 ? 'source' : kind;
   return (
     <g transform={`translate(${col * 10} ${row * 10})`} className={`tuw-building tuw-${look}`}>
-      <rect x={0.6} y={0.6} width={w - 1.2} height={h - 1.2} rx={kind === 'router' ? 4.4 : 2} />
+      <rect x={0.6} y={0.6} width={w - 1.2} height={h - 1.2} rx={kind === 'router' || kind === 'sorter' ? 4.4 : 2} />
       {kind === 'router' ? (
         <g transform="translate(5 5)"><RouterIcon merge={key === 'merger'} /></g>
+      ) : kind === 'sorter' ? (
+        <g className="tuw-sorter-ware">
+          <circle cx={5} cy={5} r={3.4} />
+          <WareIcon ware={filter} x={5} y={5} size={5} />
+        </g>
       ) : (
         <>
           {inputs.map(([ware], i) => <WareIcon key={ware} ware={ware} x={4.6} y={inputs.length === 1 ? 7.4 : 4.8 + i * 5.4} size={4.6} />)}
           {inputs.length > 0 && <path className="tuw-chevron" d="M8 6.2 9.4 7.4 8 8.6" />}
           {outputs.map(([ware]) => <WareIcon key={ware} ware={ware} x={inputs.length > 0 ? 14.2 : 10} y={7.4} size={8} />)}
-          {kind === 'target' && filter >= 0 && <WareIcon ware={filter} x={10} y={7.4} size={8} />}
+          {goods && filter >= 0 && <WareIcon ware={filter} x={10} y={note ? 8.4 : 7.4} size={note ? 6.6 : 8} />}
+          {note && <text className="tuw-note" x={w / 2} y={3.9} textAnchor="middle">{note}</text>}
           <text className={title.length > 12 ? 'tuw-long' : undefined} x={w / 2} y={h - 3} textAnchor="middle">{title}</text>
         </>
       )}
@@ -95,7 +102,10 @@ export function Scene({ g, site, view, puzzle }: { g: Geometry; site: Site; view
         return <path key={cell} className="tuw-rock" transform={`translate(${x} ${y})`} d="M-4 3.4-3.2-1.4-.6-3.6 2.6-2.4 4 1 3.6 3.4ZM-.6-3.6 0 0-3.2-1.4M0 0 4 1" />;
       })}
       <Belts g={g} site={site} />
-      {view.buildings.map(([id, type, at, recipe, filter]) => <Building key={id} g={g} type={type} at={at} recipe={recipe} filter={filter} />)}
+      {view.buildings.map(([id, type, at, recipe, filter]) => {
+        const wagon = puzzle.goals.find((goal) => goal.target === id)?.wagon;
+        return <Building key={id} g={g} type={type} at={at} recipe={recipe} filter={filter} note={wagon && `${wagon.amount} in ${wagon.every} min`} />;
+      })}
     </>
   );
 }
@@ -133,7 +143,7 @@ export function Finger({ g, move }: { g: Geometry; move: TinkerMove }) {
 export function Ghost({ g, move }: { g: Geometry; move: TinkerMove }) {
   if (move.type === 'remove') return <>{move.cells.map((cell) => <Mark key={cell} g={g} cell={cell} kind="remove" />)}</>;
   if (move.type === 'place') {
-    return <g className="tuw-ghost"><Building g={g} type={BUILDING[move.part]} at={move.at} recipe={defaultRecipe(BUILDING[move.part])} filter={-1} /></g>;
+    return <g className="tuw-ghost"><Building g={g} type={BUILDING[move.part]} at={move.at} recipe={defaultRecipe(BUILDING[move.part])} filter={move.filter ?? -1} /></g>;
   }
   if (move.type !== 'belt') return null;
   return (

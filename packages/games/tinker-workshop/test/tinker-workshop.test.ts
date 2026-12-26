@@ -22,9 +22,33 @@ function botPlays(state: TinkerState): TinkerState {
 }
 
 describe('Aufträge', () => {
-  it('drei Kapitel mit je sechs Aufträgen', () => {
-    expect(PUZZLES.map((p) => p.chapter)).toEqual([1, 2, 3].flatMap((c) => Array<number>(6).fill(c)));
-    expect(new Set(PUZZLES.map((p) => p.id)).size).toBe(18);
+  it('sechs Kapitel mit je sechs Aufträgen', () => {
+    expect(PUZZLES.map((p) => p.chapter)).toEqual([1, 2, 3, 4, 5, 6].flatMap((c) => Array<number>(6).fill(c)));
+    expect(new Set(PUZZLES.map((p) => p.id)).size).toBe(36);
+  });
+
+  it('Kapitel 4: jede Lösung braucht eine Werkstatt zweimal', () => {
+    for (const puzzle of PUZZLES.filter((p) => p.chapter === 4)) {
+      for (const solution of puzzle.solutions) {
+        const all = [...(puzzle.start ?? []), ...solution].flatMap((m) => (m.type === 'place' ? [m.part] : []));
+        expect(all.length, puzzle.id).toBeGreaterThan(new Set(all).size);
+      }
+    }
+  });
+
+  it('Kapitel 5: ohne Lager gäbe es nichts abzuholen, jedes Ziel ist ein Wagen', () => {
+    for (const puzzle of PUZZLES.filter((p) => p.chapter === 5)) {
+      expect(puzzle.goals.every((g) => g.wagon && puzzle.fixed[g.target - 1]!.part === 'store'), puzzle.id).toBe(true);
+    }
+  });
+
+  it('Kapitel 6: nur eine Lücke in der Mauer, jede Lösung sortiert', () => {
+    for (const puzzle of PUZZLES.filter((p) => p.chapter === 6)) {
+      const rows = puzzle.blocked.map((cell) => Math.floor(cell / 8));
+      expect(new Set(rows).size, puzzle.id).toBe(1);
+      expect(puzzle.blocked).toHaveLength(7);
+      for (const solution of puzzle.solutions) expect(solution.some((m) => m.type === 'place' && m.part === 'sorter'), puzzle.id).toBe(true);
+    }
   });
 
   it('wo eine Weiche oder Zusammenführung verlangt ist, geht es ohne nicht', () => {

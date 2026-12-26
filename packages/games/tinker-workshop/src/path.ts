@@ -208,12 +208,12 @@ export function shortestPath(state: TinkerState, from: number, to: number): numb
 }
 
 /** Zug, der ein Teil so setzt, dass es das angetippte Feld bedeckt, oder null. */
-export function placeAt(state: TinkerState, part: BuildingKey, cell: number): Extract<BuildMove, { type: 'place' }> | null {
+export function placeAt(state: TinkerState, part: BuildingKey, cell: number, filter?: number): Extract<BuildMove, { type: 'place' }> | null {
   const { width, height } = BUILDINGS[BUILDING[part]]!;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       if ((cell % WIDTH) < x || Math.floor(cell / WIDTH) < y) continue;
-      const move = { type: 'place', part, at: cell - y * WIDTH - x } as const;
+      const move = { type: 'place', part, at: cell - y * WIDTH - x, ...(filter === undefined ? {} : { filter }) } as const;
       if (tryMove(state, 0, move)) return move;
     }
   }
