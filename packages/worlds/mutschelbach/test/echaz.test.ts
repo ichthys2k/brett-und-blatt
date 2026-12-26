@@ -3,7 +3,8 @@ import type { CharacterMoveInput } from '@brett-und-blatt/physik3d/light';
 import { hudContractChecks } from '@brett-und-blatt/hud/light';
 import { describe, expect, it } from 'vitest';
 import { BRUECKE_DICKE, BRUECKE_OBEN, BRUECKE_Z, brueckenStuecke, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../src/bruecke';
-import { ECHAZ, echazDistance } from '../src/geografie';
+import { BRUECKEN } from '../src/brueckenOrte';
+import { ACHALM, ECHAZ, echazDistance, neckarDistance } from '../src/geografie';
 import { MUTSCHEL_HUD } from '../src/hud';
 import { dauerColliders, weltAbschnitte, weltColliders } from '../src/physik';
 import { BETT_Y, MAX_STEIGUNG, WASSER_Y, buildRelief } from '../src/relief';
@@ -53,6 +54,8 @@ describe('Schwimmbare Echaz (#2249)', () => {
     const r = buildRelief(WELT_SEED);
     for (const { x, z, nx, nz } of flussStellen(20)) {
       expect(WASSER_Y - r.y(x, z)).toBeGreaterThan(2);
+      // An der Mündung liegt neben der Echaz der Neckar.
+      if (neckarDistance(x, z) < 25) continue;
       // 12 m neben der Linie ist man an Land.
       for (const s of [-1, 1]) expect(r.y(x + nx * 12 * s, z + nz * 12 * s)).toBeGreaterThan(WASSER_Y);
     }
@@ -60,8 +63,8 @@ describe('Schwimmbare Echaz (#2249)', () => {
 
   it('ändert das Gelände abseits des Flusses nicht (Stadt, Umland, Burgweg, Kuppe)', () => {
     const r = buildRelief(WELT_SEED);
-    // Höhen von vor #2249.
-    for (const [x, z, y] of [[0, 0, 0], [0, 260, 4.6347], [0, 300, 3.7287], [300, 200, 1.1569], [-500, 400, 1.2051], [470, 640, 49.6]] as const) expect(r.y(x, z)).toBeCloseTo(y, 3);
+    // Höhen abseits der Flüsse (Achalm seit dem Umzug nach Osten an ihrer neuen Stelle).
+    for (const [x, z, y] of [[0, 0, 0], [0, 260, 4.6347], [0, 300, 3.7287], [300, 200, 1.1569], [-500, 400, 1.2051], [ACHALM.x, ACHALM.z, 49.6]] as const) expect(r.y(x, z)).toBeCloseTo(y, 3);
     expect(echazDistance(0, BRUECKE_Z)).toBeLessThan(1);
     expect(r.y(0, BRUECKE_Z)).toBeCloseTo(BETT_Y, 6);
   });
@@ -180,7 +183,9 @@ describe('Schwimmbare Echaz (#2249)', () => {
     // Weiter außen läuft die Echaz ins Meer (`FLUSS_ENDE`).
     // Direkt unter dem Steg ist kein Platz zum Aussteigen; dort schwimmt man erst darunter hervor (Stellen daneben: x = ±8).
     const neben = [-8, 8].map((x) => ({ x, z: 280 + 0.1 * x, nx: -0.0995, nz: 0.995 }));
-    const stellen = [...flussStellen(45).filter((p) => Math.abs(p.x) >= 8), ...neben];
+    // Ebenso bei den anderen Brücken.
+    const frei = (p: { x: number; z: number }) => BRUECKEN.every((b) => b.id === 'echaz' || Math.hypot(p.x - b.x, p.z - b.z) >= 8);
+    const stellen = [...flussStellen(45).filter((p) => Math.abs(p.x) >= 8 && frei(p)), ...neben];
     for (const { x, z, nx, nz } of stellen) {
       for (const seite of [-1, 1]) {
         const f = await figur(x, WASSER_Y - 1, z);

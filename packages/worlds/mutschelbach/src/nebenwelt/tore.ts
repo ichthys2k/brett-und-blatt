@@ -25,8 +25,8 @@ export { torFront };
 
 export const TOR_PLAETZE: Record<NebenweltId, readonly Platz[]> = {
   hoehlen: [
-    [-70, 506, 270],
-    [-88, 530, 270],
+    [-70, 566, 270],
+    [-88, 590, 270],
     [-217, 718, 90],
   ],
   miniatur: [

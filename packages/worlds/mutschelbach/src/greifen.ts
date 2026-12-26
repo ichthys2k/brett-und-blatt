@@ -4,6 +4,7 @@
  * Stationen und Zwischenpunkte stehen auch in `MUTSCHELBACH_FLIGHT_PATHS` (packages/online): Nur nahe dieser Linien lässt
  * der Raum das Flugtempo zu (Test `greifen.test.ts`). Reine Rechnung ohne three, React und DOM.
  */
+import { amBerg } from './geografie';
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { standHoehe } from './bruecke';
 import { LAGEN, toWelt, type LandId } from './lage';
@@ -29,7 +30,7 @@ export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'buchenwald', name: 'Buchenwald', farbe: '#2f7d46', plaetze: [[-222, -165], [-230.5, -168], [-213, -144]] },
   { id: 'sonnensteine', name: 'Sonnensteine', farbe: '#d9822b', plaetze: [[-217, 139], [-220, 142], [-215, 135.5]] },
   { id: 'streuobstwiese', name: 'Streuobstwiese', farbe: '#8fbf3f', plaetze: [[124.5, 92], [121, 96], [117.5, 94]] },
-  { id: 'achalm', name: 'Achalm', farbe: '#8a6fb3', plaetze: [[440, 500], [446, 500], [437, 505]] },
+  { id: 'achalm', name: 'Achalm', farbe: '#8a6fb3', plaetze: [amBerg(-30, -140), amBerg(-24, -140), amBerg(-33, -135)] },
   { id: 'savanne', name: 'Savanne', farbe: '#d9b462', plaetze: [ort('savanne', -166, 2124), ort('savanne', -160, 2124), ort('savanne', -169, 2129)] },
   { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [ort('bambus', -850, 2430), ort('bambus', -844, 2430), ort('bambus', -847, 2435)] },
   { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [ort('regen', 532, 2405), ort('regen', 530, 2398), ort('regen', 526.5, 2396.5)] },
@@ -48,18 +49,19 @@ export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
   { von: 'stadt', nach: 'buchenwald', ueber: [[-110, -70]] },
   { von: 'stadt', nach: 'sonnensteine', ueber: [[-120, 75]] },
   { von: 'stadt', nach: 'streuobstwiese', ueber: [[55, 60]] },
-  { von: 'streuobstwiese', nach: 'achalm', ueber: [[260, 240], [380, 390]] },
-  { von: 'echaz-auen', nach: 'achalm', ueber: [[150, 330], [320, 450]] },
+  { von: 'streuobstwiese', nach: 'achalm', ueber: [[230, 30], [300, -100]] },
+  { von: 'echaz-auen', nach: 'achalm', ueber: [[120, 100], [260, -90]] },
   { von: 'buchenwald', nach: 'sonnensteine', ueber: [[-270, -20]] },
   { von: 'sonnensteine', nach: 'echaz-auen', ueber: [[-110, 205]] },
   // Die Alb hinauf und durch den Sattel, dem Albweg nach.
   { von: 'echaz-auen', nach: 'savanne', ueber: [[-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-200, 1190], [-200, 1480]] },
   // Durch die Pässe zu den Ländern im Westen, Norden und Osten, den Wegen nach (`kranz.ts`).
   { von: 'buchenwald', nach: 'bambusberge', ueber: [[-320, -262], [-420, -345], [-600, -300], [-790, -250], [-960, -240]] },
-  { von: 'stadt', nach: 'regenwald', ueber: [[0, -430], [34, -760], [40, -1000]] },
+  { von: 'stadt', nach: 'regenwald', ueber: [[0, -430], [-110, -690], [40, -1000]] },
   // Vom Buchenwald im Bogen nach Norden: sonst müsste der Greif über der Stadt scharf kehrtmachen.
-  { von: 'buchenwald', nach: 'regenwald', ueber: [[-140, -200], [-50, -300], [0, -440], [34, -760], [40, -1000]] },
-  { von: 'streuobstwiese', nach: 'wueste', ueber: [[450, -60], [800, -220], [1010, -250]] },
+  { von: 'buchenwald', nach: 'regenwald', ueber: [[-140, -200], [-50, -300], [0, -440], [-110, -690], [40, -1000]] },
+  { von: 'streuobstwiese', nach: 'wueste', ueber: [[280, -20], [700, -290], [1010, -250]] },
+  { von: 'achalm', nach: 'wueste', ueber: [[470, -230], [700, -290], [1010, -250]] },
   // Rundflug von Land zu Nachbarland, je durch den Sattel im Grat dazwischen (`kranz.ts`).
   { von: 'regenwald', nach: 'wueste', ueber: [[400, -1370], [800, -1340], [1040, -1240], [1174, -1174], [1310, -980], [1410, -700], [1440, -420]] },
   { von: 'wueste', nach: 'savanne', ueber: [[1450, 200], [1410, 600], [1310, 940], [1174, 1174], [950, 1380], [600, 1550], [200, 1660]] },

@@ -11,7 +11,7 @@ const EPS = 0.05;
  * löschen oder verschieben, stünden die Körper unsichtbar weiter. Das Dokument bleibt unverändert, der Eintrag wirkt nur nicht.
  */
 export function istGesperrt(teil: Pick<BasisTeil, 'from'>): boolean {
-  return teil.from === 'bruecke';
+  return teil.from === 'bruecke' || teil.from === 'flussbruecke';
 }
 
 /** Box eines Teils im Grundriss; unbekannte Modelle haben keine Box. */

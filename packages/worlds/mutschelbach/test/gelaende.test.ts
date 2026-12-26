@@ -60,7 +60,7 @@ describe('Gelände-Netz', () => {
 
   it('Echaz ist schmal: wenige Meter Wasser breit', () => {
     let breite = 0;
-    for (let x = -5; x <= 5; x += 0.5) if (relief.y(300 + x * 0, 316 + x) < -0.45) breite += 0.5;
+    for (let x = -5; x <= 5; x += 0.5) if (relief.y(60, 286 + x) < -0.45) breite += 0.5;
     expect(breite).toBeLessThan(14);
     expect(breite).toBeGreaterThan(3);
   });

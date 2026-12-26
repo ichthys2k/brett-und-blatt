@@ -6,7 +6,9 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshLambertMaterial, Object3D, SRGBColorSpace } from 'three';
-import { AUSSEN, FUSS, GRUND_Y, INNEN, KRONE_Y, RAMPE, SEE, rampenY, seePunkt } from '../stausee/form';
+import { AUSSEN, FUSS, GRUND_Y, INNEN, KRONE_Y, RAMPE, SEE, rampenY, seePunkt, seewegAbstand } from '../stausee/form';
+import { ACHALM } from '../geografie';
+import { landwegDistance } from '../kranz';
 import { BRUECKE, EINLAUF, MAST, SEE_PLAETZE, SEE_SOCKEL, SEE_TAFEL, STOCK_H } from '../stausee/platz';
 import { netz, type Teil } from './netz';
 
@@ -154,6 +156,8 @@ export function Stausee({ y, lageRef }: { y: (x: number, z: number) => number; l
       const [x, z] = seePunkt(w, AUSSEN + 34 + zufall() * 90);
       // Nach Norden zum Weg bleibt eine Schneise.
       if (Math.abs(x - SEE.x) < 14 && z < SEE.z) continue;
+      // Oststraße, Wanderweg und Achalm bleiben frei.
+      if (landwegDistance(x, z) < 7 || seewegAbstand(x, z) < 5 || Math.hypot(x - ACHALM.x, z - ACHALM.z) < 130) continue;
       const s = 0.6 + zufall() * 0.8;
       o.position.set(x, y(x, z) + 4 * s - 0.3, z);
       o.scale.setScalar(s);

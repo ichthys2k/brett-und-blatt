@@ -12,7 +12,7 @@ import { belegt, type AuenWelt } from './auen';
 import { albwegDistance } from './ferne';
 import { HIER, LAGEN, dreheGrad, rectLokal, rectWelt, toWelt, type LandId } from './lage';
 import { bambusWegWelt, brueckeNah, urwaldWegWelt, wuestenWegWelt } from './lande';
-import { ACHALM, aufLandstrasse, burgwegDistance, echazDistance } from './geografie';
+import { ACHALM, aufLandstrasse, burgwegDistance, flussDistance } from './geografie';
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber, valueNoise } from './rng';
 import { HEIM_R, landwegDistance } from './kranz';
@@ -100,7 +100,7 @@ export interface BiomInhalt {
 /** Liegt `(x, z)` auf etwas, das frei bleiben muss: Stadt, Wege, Wasser, Burg? */
 export function gesperrt(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
-  if (echazDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
+  if (flussDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
   // In der Heimat bleibt jede Pflanze, auch wo ein neuer Weg vorbeiführt.
   if (Math.hypot(x, z) > HEIM_R && landwegDistance(x, z) < 5) return true;
   if (bambusWegWelt(x, z) < 4 || urwaldWegWelt(x, z) < 4 || wuestenWegWelt(x, z) < 4 || brueckeNah(x, z)) return true;

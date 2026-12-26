@@ -37,8 +37,12 @@ const ausgenommen: Partial<Record<LandId, (x: number, z: number) => boolean>> = 
  * Prüfsummen der Kerne: Savanne und Wüste noch wie vor dem Umbau „Klimakranz“, nur umgezogen. Bambusberge und Regenwald
  * sind neu gerechnet, seit sich ihre Schluchten schlängeln und die Stufenkanten weit ausschwingen. Die Höhen der
  * Heimat unten nie anpassen: Dort würde Gebautes verrutschen. Die Pflanzen der Savanne und die Teile der Heimat kamen
- * mit dem Feinschliff (#2426: Bewuchs und Orte an Achalm und Savanne) dazu; beide Werte stammen aus `origin/main`
- * (69d9cef8), dort mit derselben Rechnung ermittelt.
+ * mit dem Feinschliff (#2426: Bewuchs und Orte an Achalm und Savanne) dazu.
+ *
+ * Die Werte der Heimat sind mit dem Umbau nach der echten Reutlinger Lage (Achalm im Osten, neue Echaz, Neckar,
+ * Georgenberg, Roßberg, Stausee) bewusst neu ermittelt: Er ändert die Heimat absichtlich. `altesRelief` und
+ * `reliefVorKranz` bleiben eingefroren (`altGeografie.ts`). Für Gebautes im neu geformten Gelände gibt es noch keine
+ * eigene Schutzstufe.
  */
 const KERNE: readonly { land: LandId; biom: Biom; kern: readonly [number, number, number, number]; hoehen: number; pflanzen: readonly [number, number] }[] = [
   { land: 'savanne', biom: SAVANNE, kern: [-590, 2010, 190, 2790], hoehen: 1820251699, pflanzen: [12168, 443367547] },
@@ -69,7 +73,7 @@ describe('Bestandsschutz: Die Heimat bleibt', () => {
   it('hat bis 950 m um die Stadt dieselben Höhen wie vorher', () => {
     const h: string[] = [];
     for (let x = -950; x <= 950; x += 10) for (let z = -950; z <= 950; z += 10) if (Math.hypot(x, z) <= 950) h.push(relief.y(x, z).toFixed(3));
-    expect([h.length, seedNumber(h.join(';'))]).toEqual([28345, 4221668773]);
+    expect([h.length, seedNumber(h.join(';'))]).toEqual([28345, 3705840974]);
   });
 
   it('hat dort dieselben Teile wie vorher', () => {
@@ -77,7 +81,7 @@ describe('Bestandsschutz: Die Heimat bleibt', () => {
     const t = [...welt.teile, ...g.gross, ...g.klein, ...echazAuen(welt).teile]
       .filter((p) => Math.hypot(p.pos[0]!, p.pos[2]!) <= 950)
       .map((p) => `${p.model}:${p.pos.map((v) => v.toFixed(2))}`);
-    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([10488, 1726938936]);
+    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([9086, 3999103605]);
   });
 });
 

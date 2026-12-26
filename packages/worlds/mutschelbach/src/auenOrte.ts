@@ -45,7 +45,7 @@ const RUTSCHE = { x: -62, breit: 2.4, z0: 256, z1: 268 } as const;
 const SEEROSEN = { x: -34, z0: 266, z1: 290, schritt: 2.6 } as const;
 const STEG = { x: 40, z0: 274, z1: 283, halb: 1.6, oben: 0.4 } as const;
 export const DAMM = { x: -95, z0: 262 } as const;
-const STAPEL = { x: -104, z: 255 } as const;
+const STAPEL = { x: -90, z: 250 } as const;
 
 /**
  * Höhe des Bodens, wie ihn die Physik sieht: Ihr Höhenfeld misst nur alle `BODEN_SCHRITT` Meter und weicht am Steilufer

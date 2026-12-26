@@ -1,3 +1,4 @@
+import { amBerg } from './geografie';
 import { standHoehe } from './bruecke';
 import { LAGEN, toWelt, type LandId } from './lage';
 import { LANDSCHAFTEN } from './landschaften';
@@ -57,7 +58,7 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   // Beim Vesperplatz.
   landschaft('streuobstwiese', 'umland', [140, 76], [[132, 80], [112, 84], [148, 72]]),
   // Am Fuß des Bergs beim Schild.
-  landschaft('achalm', 'umland', [470, 640], [[430, 512], [452, 516], [414, 516]]),
+  landschaft('achalm', 'umland', amBerg(0, 0), [amBerg(-40, -128), amBerg(-18, -124), amBerg(-56, -124)]),
   // Ferne: ein Platz je Land.
   landschaft('albpass', 'fern', [-200, 1780], [[-192, 1612]], 'savanne'),
   landschaft('savanne', 'fern', [-168, 2112], [[-178, 2118]], 'savanne'),

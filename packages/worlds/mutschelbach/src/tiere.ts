@@ -10,7 +10,7 @@ import { belegt, type AuenWelt } from './auen';
 import { ALLE_BIOME } from './biome/index';
 import { BRUECKE_LANG, BRUECKE_Z } from './bruecke';
 import { albwegDistance } from './ferne';
-import { aufLandstrasse, burgwegDistance } from './geografie';
+import { aufLandstrasse, burgwegDistance, amBerg } from './geografie';
 import { greifHorste } from './greifen';
 import { Kollision } from './kollision';
 import { LAGEN, rectWelt, toWelt, type LandId } from './lage';
@@ -83,13 +83,13 @@ const revier = (land: string, form: TierForm, x: number, z: number, r: number, n
 
 export const TIER_REVIERE: readonly TierRevier[] = [
   revier('echaz-auen', 'otter', 100, 272, 7, 3),
-  revier('echaz-auen', 'otter', -135, 260, 6, 2, 2),
+  revier('echaz-auen', 'otter', -105, 243, 6, 2, 2),
   revier('echaz-auen', 'ente', 60, 287, 7, 5),
   revier('echaz-auen', 'ente', -72, 274, 6, 4, 2),
   revier('echaz-auen', 'ente', 20, 283, 5, 3, 3),
   revier('echaz-auen', 'frosch', 100, 280, 4, 4),
   revier('echaz-auen', 'frosch', 160, 284, 4, 3, 2),
-  revier('echaz-auen', 'fisch', -105, 273, 6, 4),
+  revier('echaz-auen', 'fisch', -108, 265, 6, 4),
   revier('echaz-auen', 'fisch', 62, 288, 8, 4, 2),
   revier('buchenwald', 'eichhoernchen', -224, -163, 8, 3),
   revier('buchenwald', 'eichhoernchen', -306, -244, 8, 2, 2),
@@ -97,17 +97,17 @@ export const TIER_REVIERE: readonly TierRevier[] = [
   revier('buchenwald', 'eule', -250, -196, 8, 1, 2),
   revier('sonnensteine', 'eidechse', -229, 138, 7, 4),
   revier('sonnensteine', 'eidechse', -266, 118, 8, 3, 2),
-  revier('sonnensteine', 'schildkroete', -218, 124, 7, 3),
+  revier('sonnensteine', 'schildkroete', -228, 116, 7, 3),
   revier('sonnensteine', 'schlange', -215, 145, 7, 2),
   revier('sonnensteine', 'schlange', -245, 120, 8, 1, 2),
   revier('streuobstwiese', 'schaf', 150, 90, 9, 4),
   revier('streuobstwiese', 'schaf', 205, 128, 10, 3, 2),
   revier('streuobstwiese', 'igel', 132, 70, 6, 2),
   revier('streuobstwiese', 'igel', 178, 118, 6, 2, 2),
-  revier('achalm', 'ziege', 430, 530, 9, 3),
-  revier('achalm', 'ziege', 424, 668, 10, 2, 2),
-  { ...revier('achalm', 'adler', 470, 600, 12, 2), hoehe: 26 },
-  { ...revier('achalm', 'adler', 450, 530, 10, 1, 2), hoehe: 32 },
+  revier('achalm', 'ziege', ...amBerg(-40, -110), 9, 3),
+  revier('achalm', 'ziege', ...amBerg(-46, 28), 10, 2, 2),
+  { ...revier('achalm', 'adler', ...amBerg(0, -40), 12, 2), hoehe: 26 },
+  { ...revier('achalm', 'adler', ...amBerg(-20, -110), 10, 1, 2), hoehe: 32 },
   revier('albpass', 'ziege', -215, 1625, 9, 3),
   revier('savanne', 'zebra', -158, 2150, 11, 4),
   revier('savanne', 'zebra', -135, 2290, 12, 3, 2),
@@ -124,7 +124,7 @@ const FREI_HALTEN: readonly (readonly [x0: number, z0: number, x1: number, z1: n
   [-65, 252, -59, 269], // Otterrutsche
   [-37, 264, -31, 292], // Seerosen
   [37, 271, 43, 284], // Entensteg
-  [-108, 252, -91, 275], // Biberdamm und Holzstapel
+  [-99, 246, -86, 275], // Biberdamm und Holzstapel
 ];
 
 function aufWeg(x: number, z: number): boolean {

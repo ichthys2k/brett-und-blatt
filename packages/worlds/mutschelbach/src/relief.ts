@@ -1,4 +1,6 @@
-import { ACHALM, ACHALM_TOP, echazDistance, traufZ } from './geografie';
+import { ALT_ACHALM, altEchazDistance } from './altGeografie';
+import { BRUECKEN } from './brueckenOrte';
+import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance, traufZ } from './geografie';
 import { fernHoehe } from './ferne';
 import { seedNumber, valueNoise } from './rng';
 import { mitKueste } from './kranz';
@@ -11,7 +13,7 @@ import { stauseeHoehe } from './stausee/form';
  * Sie hängt nur vom Seed ab und ist auf allen Geräten gleich; übertragen wird nichts.
  *
  * Aufbau: sanfte Hügel im Umland, Planierung unter der Stadt (Höhe 0), Achalm als Kegel mit ebener Kuppe für die Burg,
- * Albtrauf als Bergkette im Süden, die Echaz als schwimmbar tiefes Flussbett (bei x = 0 überspannt sie die Brücke aus `bruecke.ts`),
+ * Georgenberg und Roßberg, Albtrauf als Bergkette im Süden, Echaz und Neckar als schwimmbar tiefe Flussbetten (Brücken aus `bruecke.ts`),
  * verrauschte Küste. Außerhalb der Heimat liegen die fernen Länder und die Grate dazwischen (`ferne.ts`, `kranz.ts`).
  */
 
@@ -19,7 +21,9 @@ import { stauseeHoehe } from './stausee/form';
 export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
 /** Halbe Breite der Kuppe, Radius des ganzen Kegels. */
 const KUPPE_R = 24;
-const KEGEL_R = 170;
+const KEGEL_R = 150;
+/** Radius des früheren Kegels (Bestandsschutz). */
+const ALT_KEGEL_R = 170;
 /** Größte begehbare Steigung (Höhe je Meter Weg, 1 = 45°). */
 export const MAX_STEIGUNG = 1;
 /** Wasserspiegel der Echaz. */
@@ -53,18 +57,34 @@ export interface Relief {
   ohneBruecke?: boolean;
 }
 
-/** Hügel, Albtrauf und Achalm, noch ohne Echaz, Stadt und Rand. */
-function huegel(seed: number, x: number, z: number): number {
-  // Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Echaz).
+/** Sanfte Hügel samt Albtrauf, noch ohne Einzelberge. */
+function grundHuegel(seed: number, x: number, z: number): number {
+  // Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Flüsse).
   let h = 18 * smooth(0.45, 0.85, valueNoise(seed + 21, x, z, 260)) + (valueNoise(seed + 22, x, z, 70) - 0.5) * 2 + 0.9;
   // Albtrauf: Anstieg nach Süden mit rauer Kante.
   const t = traufZ(x);
   const s = smooth(t - 120, t + 100, z);
   h += s * (90 + (valueNoise(seed + 23, x, z, 60) - 0.5) * 24);
-  // Achalm: Kegel mit ebener Kuppe.
-  const dA = Math.hypot(x - ACHALM.x, z - ACHALM.z);
-  const aw = 1 - smooth(KUPPE_R, KEGEL_R, dA);
-  return h * (1 - aw) + ACHALM_KUPPE * aw;
+  return h;
+}
+
+/** Mischt in `h` einen Kegel mit ebener Kuppe der Höhe `hoehe`. */
+function kegel(h: number, d: number, kuppe: number, radius: number, hoehe: number): number {
+  const w = 1 - smooth(kuppe, radius, d);
+  return h * (1 - w) + hoehe * w;
+}
+
+/** Hügel, Albtrauf und Berge, noch ohne Flüsse, Stadt und Rand. */
+function huegel(seed: number, x: number, z: number): number {
+  let h = grundHuegel(seed, x, z);
+  // Georgenberg und Roßberg heben nur an (am Albtrauf kann der Boden schon höher sein).
+  for (const b of BERGE) h = Math.max(h, kegel(h, Math.hypot(x - b.x, z - b.z), b.kuppe, b.r, b.hoehe));
+  return kegel(h, Math.hypot(x - ACHALM.x, z - ACHALM.z), KUPPE_R, KEGEL_R, ACHALM_KUPPE);
+}
+
+/** Wie `huegel` vor dem Umbau der Geografie (Bestandsschutz, nicht ändern). */
+function altHuegel(seed: number, x: number, z: number): number {
+  return kegel(grundHuegel(seed, x, z), Math.hypot(x - ALT_ACHALM.x, z - ALT_ACHALM.z), KUPPE_R, ALT_KEGEL_R, ACHALM_KUPPE);
 }
 
 /** `rand`: wie stark der Boden am Rand der früheren Welt absinkt (1 wie früher, heute 0: Das Land geht weiter bis zur Küste). */
@@ -82,8 +102,8 @@ function randUndStadt(x: number, z: number, h0: number, rand = 1): number {
 export function altesRelief(seedText: string = WELT_SEED): Pick<Relief, 'y' | 'steigung'> {
   const seed = seedNumber(seedText);
   const y = (x: number, z: number): number => {
-    let h = huegel(seed, x, z);
-    const d = echazDistance(x, z);
+    let h = altHuegel(seed, x, z);
+    const d = altEchazDistance(x, z);
     h = UFER_Y + (h - UFER_Y) * smooth(3, 15, d);
     h *= 1 - (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
     return randUndStadt(x, z, h);
@@ -96,18 +116,34 @@ function steigungVon(y: (x: number, z: number) => number, x: number, z: number):
   return Math.hypot((y(x + e, z) - y(x - e, z)) / (2 * e), (y(x, z + e) - y(x, z - e)) / (2 * e));
 }
 
-/** Hügel samt Zufahrten und Echaz, noch ohne Stadt, Rand, Küste und Länder. */
-function mitEchaz(seed: number, x: number, z: number): number {
-  let h = huegel(seed, x, z);
-  // An der Brücke bei x = 0 liegen die Zufahrten eben auf Höhe 0.
-  const d = echazDistance(x, z);
-  const zufahrt = (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
-  h *= 1 - zufahrt;
-  // Echaz: weiche Ufer und darin die tiefe Rinne. Die Rinne wirkt nur bis 8,5 m neben der Flusslinie.
-  h = UFER_Y + (h - UFER_Y) * smooth(3, 15, d);
+/** Weiche Ufer und darin die tiefe Rinne im Abstand `d` von der Flusslinie. */
+function flussbett(h0: number, d: number): number {
+  let h = UFER_Y + (h0 - UFER_Y) * smooth(3, 15, d);
+  // Die Rinne wirkt nur bis 8,5 m neben der Flusslinie.
   h -= (UFER_Y - BETT_Y) * (1 - smooth(3.5, 8.5, d));
   // Wo Hügel an den Fluss stoßen, bleibt ein begehbarer Hang (rund 35°), damit man überall wieder an Land kommt.
   return Math.min(h, Math.max(BETT_Y, 0.2 + 0.7 * (d - 9)));
+}
+
+/** Die frühere Fassung mit alter Echaz und Damm bei x = 0 (Bestandsschutz, nicht ändern). */
+function altMitEchaz(seed: number, x: number, z: number): number {
+  let h = altHuegel(seed, x, z);
+  const d = altEchazDistance(x, z);
+  h *= 1 - (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
+  return flussbett(h, d);
+}
+
+/** Hügel samt Zufahrten und Flüssen, noch ohne Stadt, Rand, Küste und Länder. */
+function mitFluessen(seed: number, x: number, z: number): number {
+  let h = huegel(seed, x, z);
+  // An den Brücken liegen die Zufahrten eben auf Höhe 0.
+  for (const b of BRUECKEN) {
+    const quer = Math.abs(b.achse === 'z' ? x - b.x : z - b.z);
+    if (quer >= 26) continue;
+    const d = b.fluss === 'echaz' ? echazDistance(x, z) : neckarDistance(x, z) - NECKAR_BREITER;
+    h *= 1 - (1 - smooth(14, 26, quer)) * (1 - smooth(14, b.zufahrt, d));
+  }
+  return flussbett(h, flussDistance(x, z));
 }
 
 /**
@@ -117,13 +153,13 @@ function mitEchaz(seed: number, x: number, z: number): number {
  */
 export function reliefVorKranz(seedText: string = WELT_SEED): Pick<Relief, 'y' | 'steigung'> {
   const seed = seedNumber(seedText);
-  const y = (x: number, z: number): number => randUndStadt(x, z, mitEchaz(seed, x, z));
+  const y = (x: number, z: number): number => randUndStadt(x, z, altMitEchaz(seed, x, z));
   return { y, steigung: (x, z) => steigungVon(y, x, z) };
 }
 
 /** Baut das Relief für einen Seed; Ergebnisse sind rein und ohne Zwischenspeicher. */
 export function buildRelief(seedText: string = WELT_SEED): Relief {
   const seed = seedNumber(seedText);
-  const y = (x: number, z: number): number => stauseeHoehe(x, z, fernHoehe(seed, x, z, mitKueste(seed, x, z, randUndStadt(x, z, mitEchaz(seed, x, z), 0))));
+  const y = (x: number, z: number): number => stauseeHoehe(x, z, fernHoehe(seed, x, z, mitKueste(seed, x, z, randUndStadt(x, z, mitFluessen(seed, x, z), 0))));
   return { y, steigung: (x, z) => steigungVon(y, x, z) };
 }
