@@ -15,6 +15,7 @@ const OWN = 'fragt selbst schon bei jedem Zug';
 
 export const QUIZ_EXCLUDED: Readonly<Record<string, string>> = {
   'button-quiz': REALTIME,
+  'table-match': 'Gespielt wird am echten Tisch; hier wird nur das Ergebnis festgehalten.',
   'duck-rally': REALTIME,
   'einer-gegen-alle': REALTIME,
   estimate: REALTIME,

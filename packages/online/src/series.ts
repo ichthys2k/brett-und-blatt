@@ -1,4 +1,5 @@
 import { csvSafe } from '@brett-und-blatt/engine';
+import { DELETED_PASS_NAME } from './names';
 /*
  * Serien (W-058 Stufe 5, #189; auf dem Server seit #205): mehrere abgeschlossene Turniere mit gemeinsamer Rangliste, z. B. ein
  * Kicker-Monatsturnier oder ein Schuljahr. Wer in mehreren Turnieren mitspielt, wird online über eine Kennung (Kurzform
@@ -52,10 +53,11 @@ export function seriesStandings(tournaments: readonly SeriesTournament[], scheme
     if (id) r.name = name.trim();
     return r;
   };
-  for (const tournament of tournaments) {
+  for (const [index, tournament] of tournaments.entries()) {
     const singles = tournament.players.filter((p) => !p.pair);
     const names = new Map(singles.map((p) => [p.id, p.name]));
-    const keys = new Map(singles.map((p) => [p.id, p.key]));
+    // „Gelöschter Pass“ ohne Kennung ist in jedem Turnier jemand anderes: nie über den Namen zusammenlegen.
+    const keys = new Map(singles.map((p) => [p.id, p.key ?? (p.name === DELETED_PASS_NAME ? `weg:${index}:${p.id}` : undefined)]));
     const useTies = tournament.ties?.length === tournament.ranking.length;
     const ranked = tournament.ranking.map((id, i) => ({ id, tie: useTies ? tournament.ties![i]! : i })).filter((e) => names.has(e.id));
     ranked.forEach((entry, i) => {

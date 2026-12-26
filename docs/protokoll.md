@@ -250,7 +250,9 @@ Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im
 
 - `{ "type": "error", "code": …, "message": … }`. `code` ist einer von `badMessage`, `protocol`, `notAllowed`, `roomFull`, `badName`, `notReady`, `staleMove`, `illegalMove`, `tooLate` oder `tooFast`; `message` ist ein deutscher Text für Menschen.
 - Bricht die Verbindung ab, bleibt der Platz frei. Nach 20 Sekunden gilt er als abwesend; bei Zeitablauf bekommt der Platz einmal je Partie 10 Sekunden Extrazeit (Ereignis `extraTime`), danach zieht ein Bot. Mit demselben `token` neu verbinden und `hello` schicken.
-- Räume ohne Verbindung werden nach 24 Stunden gelöscht, Fernpartien nach 30 Tagen. Ein Tisch, an den 24 Stunden lang niemand dazukommt (höchstens ein Mitglied, noch keine Partie, keine Welt), wird auch bei offener Verbindung entfernt.
+- Räume ohne Verbindung werden nach 24 Stunden gelöscht, Fernpartien (ab 12 Stunden Zugzeit oder Option `correspondence`) nach 3 Tagen. Ein Tisch, an den 24 Stunden lang niemand dazukommt (höchstens ein Mitglied, noch keine Partie, keine Welt), wird auch bei offener Verbindung entfernt.
+
+Nicht Teil des offenen Protokolls, sondern nur für die eigene Web-App: das Löschen eines Passes (Turnier-Nachricht `forgetMe`, Serien-Aktion `forgetMe`, Anträge `withdraw`, Sicherungen als leerer Vermerk mit Antwort `410 deleted`), siehe [`loeschkonzept.md`](loeschkonzept.md).
 
 ## Figurenzauber (verdeckte Rollen)
 

@@ -48,6 +48,16 @@ export async function loadMyOrgRequests(): Promise<OrgRequestMine[]> {
   }
 }
 
+/** Zieht alle eigenen Anträge zurück („Pass überall löschen“, #2574). `false`: nicht angekommen. */
+export async function withdrawOrgRequests(): Promise<boolean> {
+  if (!GAME_SERVER) return true;
+  try {
+    return (await callDesk({ action: 'withdraw', token: storage.deviceToken() })).status === 200;
+  } catch {
+    return false;
+  }
+}
+
 /*
  * Meine Organisationen (Merkliste dieses Geräts) und Aktionen in einer Organisation (#229).
  */

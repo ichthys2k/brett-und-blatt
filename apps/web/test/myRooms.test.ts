@@ -17,9 +17,9 @@ describe('Meine Partien (#687)', () => {
     expect(forgetMyRoom([room('A', 0), room('B', 0)], 'A').map((r) => r.code)).toEqual(['B']);
   });
 
-  it('gewöhnliche Räume nach einem Tag weg, Fernpartien nach zwei Wochen', () => {
+  it('gewöhnliche Räume nach einem Tag weg, Fernpartien nach drei Tagen', () => {
     const now = 30 * 24 * H;
-    const list = cleanMyRooms([room('alt', now - 25 * H), room('neu', now - 2 * H), room('fern', now - 10 * 24 * H, { correspondence: true }), room('uralt', now - 15 * 24 * H, { correspondence: true })], now);
+    const list = cleanMyRooms([room('alt', now - 25 * H), room('neu', now - 2 * H), room('fern', now - 2 * 24 * H, { correspondence: true }), room('uralt', now - 4 * 24 * H, { correspondence: true })], now);
     expect(list.map((r) => r.code)).toEqual(['neu', 'fern']);
   });
 

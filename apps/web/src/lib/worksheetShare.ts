@@ -48,6 +48,9 @@ export const sheetLink = (key: string, version: 'A' | 'B' = 'A'): string => `${w
 /** Der Schlüssel, wenn dieses Blatt gerade weitergegeben ist. */
 export const sharedSheetKey = (sheetId: string): string | null => load()[sheetId]?.key ?? null;
 
+/** Alle gerade weitergegebenen Blätter (Kennungen), für „Pass überall löschen“ und den Datenexport. */
+export const sharedSheetIds = (): string[] => Object.keys(load());
+
 /** Legt das Blatt ab oder ersetzt den Stand (der Link bleibt gleich) und gibt den Schlüssel zurück. */
 export async function shareWorksheet(sheet: Worksheet): Promise<string> {
   if (!GAME_SERVER) throw new Error('server');

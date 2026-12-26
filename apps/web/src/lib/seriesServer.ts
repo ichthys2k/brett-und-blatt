@@ -110,3 +110,14 @@ export async function takeSeriesLeadership(code: string, transferCode: string): 
     return 'Keine Verbindung zum Server.';
   }
 }
+
+/** „Pass überall löschen“ (#2574): den eigenen Namen in den gemeldeten Turnieren der Serie ersetzen. `true`: erledigt. */
+export async function forgetMeInSeries(code: string): Promise<boolean> {
+  if (!GAME_SERVER) return false;
+  try {
+    const response = await fetch(`${GAME_SERVER}/serien/${encodeURIComponent(code)}`, { method: 'POST', headers: headers(), body: JSON.stringify({ action: 'forgetMe' }) });
+    return response.ok || response.status === 404;
+  } catch {
+    return false;
+  }
+}

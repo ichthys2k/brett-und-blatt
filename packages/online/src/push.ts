@@ -188,6 +188,11 @@ export class PushLimiter {
     return true;
   }
 
+  /** Verwirft alle Einträge dieser Kennung. */
+  remove(token: string): void {
+    for (const key of this.last.keys()) if (key.startsWith(`${token}|`)) this.last.delete(key);
+  }
+
   /** Verwirft Einträge, deren Frist abgelaufen ist. */
   forget(now: number): void {
     for (const [key, at] of this.last) {
