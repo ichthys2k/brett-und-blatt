@@ -3,6 +3,7 @@ import { mitBodenDetail } from '@brett-und-blatt/kenney3d';
 import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
 import { BODEN_KACHEL_GLSL, bodenKachel } from '@brett-und-blatt/welt3d/boden';
 import { SAND_FARBE, WEG_FARBE } from '../gelaende';
+import { mitFernDunst } from './fernDunst';
 
 /*
  * Material des Geländes. Mit `detail` mischt der Shader die Bodenarten je Bildpunkt aus den Feldern des Netzes und
@@ -91,5 +92,5 @@ export function gelaendeStoff(detail: boolean, fein = false): MeshStandardMateri
     if (fein) shader.uniforms.uKachel = { value: bodenKachel() };
   };
   material.customProgramCacheKey = () => (detail ? (fein ? 'gelaende-fein' : 'gelaende-detail') : 'gelaende');
-  return material;
+  return mitFernDunst(material);
 }
