@@ -8,11 +8,13 @@ import {
 } from './rules';
 
 export { nextSolutionMove } from './bots';
+export { bottleneckText, diagnose, findBottleneck, type Bottleneck, type BottleneckKind } from './bottleneck';
+export { advancePlayback, createPlayback, currentCounts, wareDots, type Playback } from './playback';
 export { cellName, describeMove } from './describe';
 export { cellAt, HEIGHT, PUZZLES, puzzleOf, WIDTH, type Goal, type Puzzle } from './puzzles';
 export { dragPath, extendPath, placeAt, planBelt, shortestPath, type BeltPlan } from './path';
 export {
-  createRunSite, MAX_BUILD_MOVES, MAX_MINUTES, simulate, STREAK, tryMove, usedCells,
+  createRunSite, MAX_BUILD_MOVES, MAX_MINUTES, simulate, solutionMarks, STREAK, tryMove, usedCells,
   type BuildMove, type MoveCell, type MoveRouter, type RunResult, type TinkerMove, type TinkerState,
 } from './rules';
 

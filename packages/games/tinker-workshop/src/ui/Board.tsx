@@ -4,13 +4,17 @@
  */
 import { BUILDING, BUILDINGS, defaultRecipe, laneDir, neighbour, RECIPES, WARES, type BuildingKey, type Dir } from '@brett-und-blatt/fabrik';
 import { askConfirm, FitBox, GridBoard, useElementSize, useInputIntent, useInputSource, type BoardProps } from '@brett-und-blatt/ui';
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { diagnose } from '../bottleneck';
 import { cellName, describeMove, DIRECTIONS } from '../describe';
 import { dragPath, extendPath, placeAt, planBelt, shortestPath } from '../path';
+import { currentCounts } from '../playback';
 import { HEIGHT, puzzleOf, WIDTH } from '../puzzles';
 import { createRunSite, usedCells, type TinkerMove, type TinkerState } from '../rules';
 import { cellOf, geometry, Ghost, Mark, Scene, spotOf, turnDir } from './Scene';
 import { RouterIcon, WareIcon } from './icons';
+import { countText, ResultCard, useRunning, Wares } from './run';
+import { addTry } from './tries';
 
 type Tool = 'belt' | 'remove' | BuildingKey;
 interface Drag { id: number; moved: boolean; path: readonly number[]; cells: Set<number> }
@@ -26,19 +30,16 @@ const INTENT_DIR: Partial<Record<string, Dir>> = { right: 0, down: 1, left: 2, u
 function runText(view: TinkerState): string | null {
   if (!view.run) return null;
   if (view.run.solved) return `Geschafft mit ${usedCells(view)} Feldern! Tippe auf „Fertig“ oder baue noch sparsamer.`;
-  const last = view.run.minutes[view.run.minutes.length - 1]!;
-  const missing = puzzleOf(view.puzzle).goals.flatMap((goal, i) =>
-    last[i]! < goal.perMinute ? [`${WARES[goal.ware]!.name} ${last[i]} von ${goal.perMinute}`] : []);
-  return `Noch nicht geschafft. Je Minute kommt an: ${missing.join(', ') || 'zu unregelmäßig'}.`;
+  return `Noch nicht geschafft. Je Minute kommt an: ${countText(view, view.run.minutes[view.run.minutes.length - 1]!)}.`;
 }
 
-export function Board({ view, legalMoves, onMove, hint }: BoardProps<TinkerState, TinkerMove>) {
+export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<TinkerState, TinkerMove>) {
   const puzzle = puzzleOf(view.puzzle);
   const [sizeRef, size] = useElementSize<HTMLDivElement>();
   const wide = size.width > size.height;
   const g = geometry(wide && size.height < 520);
   const site = useMemo(() => createRunSite(view), [view]);
-  const active = legalMoves.length > 0;
+  const playable = legalMoves.length > 0;
   const { inputSource } = useInputSource();
 
   const [tool, setTool] = useState<Tool>('belt');
@@ -54,6 +55,35 @@ export function Board({ view, legalMoves, onMove, hint }: BoardProps<TinkerState
   /** Nach dem Ziehen kommt noch ein Klick, der nichts auslösen darf. */
   const skipClick = useRef(false);
   const sceneId = useId();
+
+  // ---------------------------------------------------------------- Lauf und Ergebnis
+  const [phase, setPhase] = useState<'build' | 'run' | 'result'>('build');
+  const active = playable && phase === 'build';
+  const [showProblem, setShowProblem] = useState(false);
+  /** Nach „Laufen lassen“ kommt das Ergebnis mit der nächsten Sicht. */
+  const wanted = useRef(false);
+  const problem = useMemo(() => diagnose(view), [view]);
+  const running = useRunning(view, phase === 'run', () => {
+    setPhase('result');
+    if (view.run?.solved && !practice) addTry(view.puzzle, { cells: usedCells(view), minutes: view.run.minutes.length });
+  }, () => setPhase('build'));
+  useEffect(() => {
+    setShowProblem(false);
+    if (!view.run) setPhase('build');
+    else if (wanted.current) {
+      wanted.current = false;
+      setPhase('run');
+    }
+  }, [view]);
+  const startRun = (): void => {
+    reset();
+    setShowProblem(false);
+    if (view.run) setPhase('run');
+    else {
+      wanted.current = true;
+      onMove({ type: 'run' });
+    }
+  };
 
   const plan = useMemo(() => (draft && draft.length > 1 ? planBelt(view, draft) : null), [view, draft]);
   const placing = tool !== 'belt' && tool !== 'remove';
@@ -190,6 +220,10 @@ export function Board({ view, legalMoves, onMove, hint }: BoardProps<TinkerState
   // ---------------------------------------------------------------- Steuerkreuz und Tasten
 
   useInputIntent((intent) => {
+    if (intent === 'cancel' && phase !== 'build') {
+      setPhase('build');
+      return true;
+    }
     const focused = document.activeElement;
     if (!active || !board.current?.contains(focused)) return false;
     if (intent === 'cancel' && (draft || drag.current)) {
@@ -232,7 +266,10 @@ export function Board({ view, legalMoves, onMove, hint }: BoardProps<TinkerState
       ? 'Der Anfang steht. Wohin soll die Bahn?'
       : plan?.reason ?? (dragging ? 'Loslassen baut.' : BUILD_HOW[inputSource])
     : null;
-  const text = message ?? draftText ?? (hint ? `Tipp: ${describeMove(view, hint)}.` : null) ?? runText(view) ?? puzzle.task;
+  const text = running
+    ? `Minute ${Math.min(view.run!.minutes.length, running.play.minutes.length + 1)}: ${countText(view, currentCounts(running.play))}`
+    : message ?? draftText ?? (hint ? `Tipp: ${describeMove(view, hint)}.` : null)
+      ?? (showProblem ? problem?.text : null) ?? runText(view) ?? puzzle.task;
 
   const finish = async (): Promise<void> => {
     if (view.run?.solved || await askConfirm({ title: 'Schon aufhören?', text: 'Der Auftrag ist noch nicht geschafft.', action: 'Aufhören', cancel: 'Weiter tüfteln' })) {
@@ -250,7 +287,7 @@ export function Board({ view, legalMoves, onMove, hint }: BoardProps<TinkerState
   return (
     <div className="tuw-wrap" ref={sizeRef} data-wide={wide || undefined}>
       <div className="tuw-info">
-        <p role="status">{text}</p>
+        <p role={running ? undefined : 'status'}>{text}</p>
         {draft && draft.length > 1 && !dragging && plan?.move && (
           <button type="button" className="bub-game-button bub-game-button-primary" onClick={() => (plan.reason ? send(plan.move!) : build(draft))}>Bauen</button>
         )}
@@ -291,10 +328,12 @@ export function Board({ view, legalMoves, onMove, hint }: BoardProps<TinkerState
                 {!draft && buildHint && <Ghost g={g} move={buildHint} />}
                 {shownMove && <Ghost g={g} move={shownMove} />}
                 {draft && <Mark g={g} cell={draft[0]!} kind="anchor" />}
+                {showProblem && problem && <Mark g={g} cell={problem.at} kind="wrong" />}
                 {wrong.map((cell) => <Mark key={cell} g={g} cell={cell} kind="wrong" />)}
                 {sweep.map((cell) => <Mark key={cell} g={g} cell={cell} kind="remove" />)}
               </g>
             </svg>
+            {running && <Wares g={g} running={running} />}
             <GridBoard
               cols={g.cols}
               rows={g.rows}
@@ -320,27 +359,54 @@ export function Board({ view, legalMoves, onMove, hint }: BoardProps<TinkerState
           </div>
         </FitBox>
       </div>
-      <div className="tuw-tools" role="group" aria-label="Werkzeuge">
-        {tools.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            className="bub-game-button tuw-tool"
-            aria-pressed={tool === id}
-            aria-label={id === 'merger' ? 'Zusammenführung' : label}
-            disabled={!active}
-            onClick={() => { reset(); setTool(id); }}
-          >
-            <ToolIcon tool={id} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
-      <div className="tuw-actions">
-        <button type="button" className="bub-game-button" disabled={!active || view.history.length === 0} onClick={() => send({ type: 'undo' })}>Zurück</button>
-        <button type="button" className="bub-game-button bub-game-button-primary" disabled={!active} onClick={() => send({ type: 'run' })}>Laufen lassen</button>
-        <button type="button" className="bub-game-button" disabled={!active} onClick={() => void finish()}>Fertig</button>
-      </div>
+      {running ? (
+        <>
+          <div className="tuw-tools" role="group" aria-label="Tempo">
+            {([1, 4] as const).map((speed) => (
+              <button key={speed} type="button" className="bub-game-button" aria-pressed={running.speed === speed} onClick={() => running.setSpeed(speed)}>{speed}×</button>
+            ))}
+            <button type="button" className="bub-game-button" onClick={running.skip}>Sofort</button>
+          </div>
+          <div className="tuw-actions">
+            <button type="button" className="bub-game-button" onClick={running.stop}>Weiter bauen</button>
+          </div>
+        </>
+      ) : (
+        <>
+        <div className="tuw-tools" role="group" aria-label="Werkzeuge">
+          {tools.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              className="bub-game-button tuw-tool"
+              aria-pressed={tool === id}
+              aria-label={id === 'merger' ? 'Zusammenführung' : label}
+              disabled={!active}
+              onClick={() => { reset(); setTool(id); }}
+            >
+              <ToolIcon tool={id} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="tuw-actions">
+          <button type="button" className="bub-game-button" disabled={!active || view.history.length === 0} onClick={() => send({ type: 'undo' })}>Zurück</button>
+          <button type="button" className="bub-game-button bub-game-button-primary" disabled={!active} onClick={startRun}>Laufen lassen</button>
+          <button type="button" className="bub-game-button" disabled={!active} onClick={() => void finish()}>Fertig</button>
+        </div>
+        </>
+      )}
+      {phase === 'result' && view.run && (
+        <ResultCard
+          state={view}
+          problem={problem?.text ?? null}
+          canFinish={playable}
+          onFinish={() => { setPhase('build'); send({ type: 'finish' }); }}
+          onClose={() => setPhase('build')}
+          onReplay={() => setPhase('run')}
+          onShow={problem ? () => { setShowProblem(true); setPhase('build'); } : undefined}
+        />
+      )}
     </div>
   );
 }

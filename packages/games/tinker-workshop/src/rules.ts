@@ -266,5 +266,21 @@ export function result(state: TinkerState): Result | null {
 export const dailyScore = (state: TinkerState, seat: SeatId): number | null =>
   seat === 0 && state.done && state.run?.solved ? usedCells(state) : null;
 
+const marks = new Map<string, { cells: number; minutes: number }[]>();
+
+/** Belegte Felder und Spielminuten der Musterlösungen, für die Ergebniskarte. */
+export function solutionMarks(puzzleId: string): { cells: number; minutes: number }[] {
+  const puzzle = puzzleOf(puzzleId);
+  let list = marks.get(puzzle.id);
+  if (!list) {
+    list = puzzle.solutions.map((solution) => {
+      const state = solution.reduce((s: TinkerState, move) => applyMove(s, 0, move).state, setup(puzzle.id));
+      return { cells: usedCells(state), minutes: simulate(state).minutes.length };
+    });
+    marks.set(puzzle.id, list);
+  }
+  return list;
+}
+
 /** Wert einer Spur für den Vergleich mit einem Zug. */
 export const moveValue = (cell: MoveCell): number => laneValue(cell.dir, 1);

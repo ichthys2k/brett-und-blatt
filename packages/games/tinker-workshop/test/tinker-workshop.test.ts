@@ -2,7 +2,7 @@ import { computeBotMove, isLegalMove, resolveOptions } from '@brett-und-blatt/en
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
-  cellAt, gameModule, MAX_BUILD_MOVES, nextSolutionMove, PUZZLES, simulate, usedCells, type TinkerMove, type TinkerState,
+  cellAt, diagnose, gameModule, MAX_BUILD_MOVES, nextSolutionMove, PUZZLES, simulate, usedCells, type TinkerMove, type TinkerState,
 } from '../src';
 
 const start = (puzzle = PUZZLES[0]!.id): TinkerState => gameModule.setup(1, resolveOptions(gameModule, { puzzle }), 'test');
@@ -23,12 +23,18 @@ function botPlays(state: TinkerState): TinkerState {
 
 describe('Aufträge', () => {
   for (const puzzle of PUZZLES) {
-    it(`${puzzle.id}: ohne Bau nicht geschafft, mit der Musterlösung schon`, () => {
+    it(`${puzzle.id}: ohne Bau nicht geschafft, mit jeder der drei Musterlösungen schon`, () => {
       const fresh = start(puzzle.id);
       expect(simulate(fresh).solved).toBe(false);
-      expect(usedCells(fresh)).toBe(0);
-      const solved = puzzle.solution.reduce(apply, fresh);
-      expect(simulate(solved).solved).toBe(true);
+      const cells = puzzle.solutions.map((solution) => {
+        const solved = solution.reduce(apply, fresh);
+        expect(simulate(solved).solved).toBe(true);
+        expect(diagnose({ ...solved, run: simulate(solved) })).toBeNull();
+        return usedCells(solved);
+      });
+      expect(cells).toHaveLength(3);
+      expect(cells[0]).toBeGreaterThan(cells[1]!);
+      expect(cells[1]).toBeGreaterThan(cells[2]!);
     });
 
     it(`${puzzle.id}: der Bot löst ihn, run bleibt unter 50 ms`, () => {
@@ -72,7 +78,7 @@ describe('Teilen und Kreuzen', () => {
 describe('Tipp', () => {
   it('reißt eine eigene Lösung nicht ab, nur weil sie anders aussieht', () => {
     // Ein Feld mehr als nötig: eine lose Bahn, die in der Musterlösung fehlt.
-    const own = apply(PUZZLES[0]!.solution.reduce(apply, start()), { type: 'belt', cells: [{ at: cellAt(7, 0), dir: 0 }] });
+    const own = apply(PUZZLES[0]!.solutions[0]!.reduce(apply, start()), { type: 'belt', cells: [{ at: cellAt(7, 0), dir: 0 }] });
     expect(nextSolutionMove(own)).toEqual({ type: 'run' });
     expect(nextSolutionMove(apply(own, { type: 'run' }))).toEqual({ type: 'finish' });
   });
@@ -82,7 +88,7 @@ describe('Züge', () => {
   const belt: TinkerMove = { type: 'belt', cells: [{ at: cellAt(3, 4), dir: 0 }] };
 
   it('Zurücknehmen stellt den Bau wieder her, auch nach dem Abreißen', () => {
-    let state = PUZZLES[1]!.solution.reduce(apply, start('first-mutschel'));
+    let state = PUZZLES[1]!.solutions[0]!.reduce(apply, start('first-mutschel'));
     const { belts, buildings } = state;
     const mill = buildings[PUZZLES[1]!.fixed.length]!;
     state = apply(state, { type: 'remove', cells: [mill[2]] });

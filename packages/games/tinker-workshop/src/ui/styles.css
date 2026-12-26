@@ -1,5 +1,6 @@
 /* Das Brett ist in Hell und Dunkel dasselbe Holzspielzeug, nur die Umgebung folgt dem Aussehen. */
 .tuw-wrap {
+  position: relative;
   display: grid;
   grid-template: 'info' 2.75rem 'stage' minmax(0, 1fr) 'tools' auto 'actions' auto / minmax(0, 1fr);
   gap: 4px;
@@ -186,6 +187,92 @@
     min-height: 56px;
     font-size: 0.85rem;
   }
+}
+
+/* ---------- Lauf und Ergebnis ---------- */
+
+.tuw-wares {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tuw-wares circle {
+  fill: #fffaf0;
+  stroke: #5a4327;
+  stroke-width: 0.35;
+}
+
+.tuw-result {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  overflow: auto;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.tuw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(22rem, 94%);
+  margin: auto;
+  padding: 12px;
+  border: 2px solid #a8743a;
+  border-radius: 12px;
+  background: #fbf3e2;
+  color: #33261a;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.tuw-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.tuw-card :is(p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tuw-card table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tuw-card :is(th, td) {
+  padding: 2px 4px;
+  border-bottom: 1px solid #d9c49c;
+  text-align: right;
+}
+
+.tuw-card tbody th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.tuw-card .tuw-own :is(th, td) {
+  font-weight: 700;
+}
+
+.tuw-old {
+  opacity: 0.75;
+}
+
+.tuw-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
 }
 
 /* ---------- Zeichnung ---------- */

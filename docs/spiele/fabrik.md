@@ -14,9 +14,10 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | K4 | Messseite `#/fabrik-messung` auf Handy, Schul-iPad und Rechner | Seite gebaut 26.12.2026, Messwerte der Geräte offen |
 | C1 | Spielmodul `packages/games/tinker-workshop` mit drei Aufträgen (Entwurf) | gebaut 26.12.2026 |
 | C2 | Brett: Ziehen, Lupe, Tippen, Steuerkreuz | gebaut 26.12.2026 |
-| C3 und folgende | Lauf und Ergebnis, Kapitel, Welt | offen |
+| C3 | Lauf in 1×, 4×, sofort, Engpass, Ergebniskarte mit drei Musterlösungen | gebaut 26.12.2026 |
+| C4 und folgende | Kapitel, Welt | offen |
 
-Die Tüftelwerkstatt zeigt nach „Laufen lassen“ bis C3 nur einen Satz, die Waren fahren noch nicht. Wasserkraft, Falten, Nachholen nach Abwesenheit und die Engpass-Anzeige fehlen im Kern noch. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
+Wasserkraft, Falten und Nachholen nach Abwesenheit fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
 ## Paket `packages/fabrik`
 
@@ -64,3 +65,4 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 - Weiche und Zusammenführung brauchen davor und danach ein Bahnfeld, direkt am Gebäude geht es nicht.
 - Im flachen Querformat ist nur das Bild gespiegelt (`Geometry` in `src/ui/Scene.tsx`), nie der Spielstand.
 - Abweichung vom Plan: X am Controller bleibt die Großansicht der Plattform, abgerissen wird mit dem Werkzeug „Abreißen“. Pipette und „Vor“ fehlen noch.
+- Abspielen (`src/playback.ts`) rechnet mit demselben Kern wie `run`; `test/lauf.test.ts` vergleicht es Takt für Takt mit der Vergleichsrechnung. Abweichung vom Plan: Die Waren liegen als SVG über dem Brett, nicht auf einem Canvas (höchstens 80 Felder).

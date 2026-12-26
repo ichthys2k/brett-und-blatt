@@ -1,36 +1,51 @@
 import type { BotDefinition } from '@brett-und-blatt/engine';
-import { BUILDING, BUILDINGS, defaultRecipe } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS } from '@brett-und-blatt/fabrik';
 import { puzzleOf, WIDTH } from './puzzles';
-import { MAX_BUILD_MOVES, moveValue, simulate, type BeltRow, type TinkerMove, type TinkerState } from './rules';
+import { applyMove, MAX_BUILD_MOVES, moveValue, setup, simulate, type BuildMove, type TinkerMove, type TinkerState } from './rules';
 
-/** Baut die Musterlösung Zug für Zug und räumt vorher weg, was nicht dazugehört. Zugleich der Tipp. */
+const cellsOf = (state: TinkerState): Set<string> =>
+  new Set([...state.belts.map(([lane, value]) => `${lane}:${value}`), ...state.buildings.map(([, type, at, recipe, filter]) => `${type}@${at}:${recipe}:${filter}`)]);
+
+const targets = new Map<string, { state: TinkerState; moves: readonly BuildMove[] }[]>();
+
+/** Die fertigen Bauten der Musterlösungen. */
+function targetsOf(puzzleId: string): { state: TinkerState; moves: readonly BuildMove[] }[] {
+  let list = targets.get(puzzleId);
+  if (!list) {
+    list = puzzleOf(puzzleId).solutions.map((moves) => ({ moves, state: moves.reduce((s: TinkerState, move) => applyMove(s, 0, move).state, setup(puzzleId)) }));
+    targets.set(puzzleId, list);
+  }
+  return list;
+}
+
+/**
+ * Baut eine Musterlösung Zug für Zug und räumt vorher weg, was nicht dazugehört. Zugleich der Tipp.
+ * Genommen wird die, die dem eigenen Bau am nächsten ist, sonst die einfache.
+ */
 export function nextSolutionMove(view: TinkerState): TinkerMove {
   if (view.run?.solved) return { type: 'finish' };
   const fallback: TinkerMove = view.run ? { type: 'finish' } : { type: 'run' };
   if (view.moves >= MAX_BUILD_MOVES) return fallback;
-  // Ein eigener Bau, der schon reicht, bleibt stehen, auch wenn er von der Musterlösung abweicht.
+  // Ein eigener Bau, der schon reicht, bleibt stehen, auch wenn er von den Musterlösungen abweicht.
   if (!view.run && simulate(view).solved) return fallback;
-  const { fixed, solution } = puzzleOf(view.puzzle);
-  const lanes = new Map<number, number>();
-  const buildings = new Map<string, number>();
-  for (const move of solution) {
-    if (move.type === 'belt') for (const c of move.cells) lanes.set(c.at * 2 + (c.bridge ? 1 : 0), moveValue(c));
-    if (move.type === 'place') {
-      const type = BUILDING[move.part];
-      buildings.set(`${type},${move.at},${move.recipe ?? defaultRecipe(type)},${move.filter ?? -1}`, type);
-    }
-  }
-  for (const [, type, at, recipe, filter] of view.buildings.slice(fixed.length)) {
-    if (buildings.has(`${type},${at},${recipe},${filter}`)) continue;
+  const own = cellsOf(view);
+  const fit = (state: TinkerState): number => {
+    const want = cellsOf(state);
+    return [...own].reduce((sum, key) => sum + (want.has(key) ? 1 : -1), 0);
+  };
+  const goal = targetsOf(view.puzzle).reduce((best, next) => (fit(next.state) > fit(best.state) ? next : best));
+  const want = cellsOf(goal.state);
+  const fixed = puzzleOf(view.puzzle).fixed.length;
+  for (const [, type, at, recipe, filter] of view.buildings.slice(fixed)) {
+    if (want.has(`${type}@${at}:${recipe}:${filter}`)) continue;
     const { width, height } = BUILDINGS[type]!;
     return { type: 'remove', cells: Array.from({ length: width * height }, (_, i) => at + Math.floor(i / width) * WIDTH + (i % width)) };
   }
-  const wrong = view.belts.find(([lane, value]: BeltRow) => lanes.get(lane) !== value);
+  const wrong = view.belts.find(([lane, value]) => !want.has(`${lane}:${value}`));
   if (wrong) return { type: 'remove', cells: [wrong[0] >> 1] };
-  const built = new Map(view.belts);
-  const missing = solution.find((move) =>
+  const missing = goal.moves.find((move) =>
     move.type === 'belt'
-      ? move.cells.some((c) => built.get(c.at * 2 + (c.bridge ? 1 : 0)) !== moveValue(c))
+      ? move.cells.some((c) => !own.has(`${c.at * 2 + (c.bridge ? 1 : 0)}:${moveValue(c)}`))
       : move.type === 'place' && !view.buildings.some(([, type, at]) => type === BUILDING[move.part] && at === move.at));
   return missing ?? fallback;
 }

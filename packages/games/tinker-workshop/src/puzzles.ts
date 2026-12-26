@@ -1,6 +1,6 @@
 /**
  * Die Aufträge als Daten. Nummern der festen Gebäude: 1, 2, … in der Reihenfolge von `fixed`.
- * `solution` ist die Musterlösung, die der Bot Zug für Zug nachbaut.
+ * `solutions` sind die Musterlösungen der Ergebniskarte; der Bot baut eine davon Zug für Zug nach.
  */
 import { WARE, type BuildingKey, type WareKey } from '@brett-und-blatt/fabrik';
 import type { BuildMove } from './rules';
@@ -33,7 +33,8 @@ export interface Puzzle {
   /** Was man selbst setzen darf (Bahnen und Brücken gehen immer). */
   parts: readonly BuildingKey[];
   goals: readonly Goal[];
-  solution: readonly BuildMove[];
+  /** Drei geprüfte Musterlösungen: einfach, gut, sehr knapp. */
+  solutions: readonly (readonly BuildMove[])[];
 }
 
 const source = (part: BuildingKey, x: number, y: number): FixedBuilding => ({ part, at: cellAt(x, y) });
@@ -49,7 +50,7 @@ export const PUZZLES: readonly Puzzle[] = [
     blocked: [...row(3, 0, 4), ...row(6, 3, 7)],
     parts: [],
     goals: [{ target: 2, ware: WARE.grain, perMinute: 30 }],
-    solution: SOLUTIONS['first-belt'],
+    solutions: SOLUTIONS['first-belt'],
   },
   {
     id: 'first-mutschel',
@@ -59,7 +60,7 @@ export const PUZZLES: readonly Puzzle[] = [
     blocked: [],
     parts: ['mill', 'kneading-room', 'oven'],
     goals: [{ target: 4, ware: WARE.mutschel, perMinute: 6 }],
-    solution: SOLUTIONS['first-mutschel'],
+    solutions: SOLUTIONS['first-mutschel'],
   },
   {
     id: 'split-and-cross',
@@ -74,7 +75,7 @@ export const PUZZLES: readonly Puzzle[] = [
       { target: 4, ware: WARE.board, perMinute: 12 },
       { target: 5, ware: WARE.wood, perMinute: 6 },
     ],
-    solution: SOLUTIONS['split-and-cross'],
+    solutions: SOLUTIONS['split-and-cross'],
   },
 ];
 
