@@ -11,6 +11,7 @@ import { BRUECKE_LANG, BRUECKE_Z } from './bruecke';
 import { albwegDistance } from './ferne';
 import { burgwegDistance, echazDistance, aufLandstrasse } from './geografie';
 import { Kollision } from './kollision';
+import { inOrtschaft } from './ortschaften';
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber } from './rng';
 import type { Blocker, WeltTeil } from './spec';
@@ -63,7 +64,7 @@ export function echazAuen(welt: AuenWelt, seedText = 'echaz-auen'): Auen {
   const gebaut = belegt(welt);
   /** Vom Welt-Editor geformter oder bemalter Boden. */
   const bearbeitet = (x: number, z: number) => Boolean(relief.boden?.(x, z)) || Boolean(relief.bearbeitet?.(x - 2, z - 2, x + 2, z + 2));
-  const frei = (x: number, z: number) => !gebaut.blocked(x, z, ABSTAND) && !bearbeitet(x, z);
+  const frei = (x: number, z: number) => !gebaut.blocked(x, z, ABSTAND) && !bearbeitet(x, z) && !inOrtschaft(x, z, 1);
 
   const teile: AuenTeil[] = [];
   const { x0, z0, x1, z1 } = AUE_GEBIET;

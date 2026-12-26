@@ -10,7 +10,7 @@ import { portalSpielende } from './dorfPortale';
  * (Experimente) und Lernen.
  */
 
-export type StadtPortalGruppe = 'abenteuer' | 'labor' | 'lernen';
+export type StadtPortalGruppe = 'abenteuer' | 'labor' | 'lernen' | 'ortschaft';
 
 export interface StadtPortal {
   id: string;
@@ -47,6 +47,9 @@ export const STADT_PORTALE: readonly StadtPortal[] = [
   { id: 'spielwiese', name: 'Spielwiese', symbol: '🕹', href: paths.playground, gruppe: 'labor', art: '3D-Spielwiese', experiment: true },
   { id: 'bewegungslabor', name: 'Bewegungslabor', symbol: '🎮', href: paths.movementLab, gruppe: 'labor', art: '3D-Parcours', experiment: true },
   { id: 'vr-app', name: 'VR-App', symbol: '🥽', href: VR_APP_URL, gruppe: 'labor', art: 'App für die VR-Brille', experiment: true, extern: true },
+  { id: 'pairs', name: 'Paare finden', symbol: '👘', href: paths.setup('pairs'), gruppe: 'ortschaft', art: 'Betzingen: Trachten-Paare merken' },
+  { id: 'whisper-wood', name: 'Flüsterwald', symbol: '🌲', href: paths.setup('whisper-wood'), gruppe: 'ortschaft', art: 'Pfullingen: Kartenspiel im Wald' },
+  { id: 'color-and-shape', name: 'Farbe & Form', symbol: '🔷', href: paths.setup('color-and-shape'), gruppe: 'ortschaft', art: 'Metzingen: Legespiel' },
   { id: 'bibliothek', name: 'Bibliothek', symbol: '☰', href: paths.library, gruppe: 'lernen', art: 'Alle Spiele und Lernstoffe' },
 ];
 

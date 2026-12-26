@@ -4,6 +4,7 @@ import { albwegDistance } from './ferne';
 import { imStausee, seewegAbstand } from './stausee/form';
 import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from './lande';
 import { HEIM_R, landwegDistance } from './kranz';
+import { inOrtschaft, ortsPflaster } from './ortschaften';
 import { altesRelief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
@@ -58,6 +59,8 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   weg = Math.max(weg, Math.min(pfad(seewegAbstand(x, z), BURGWEG_HALB), flach(0.9), ueberWasser));
   // Burgweg: gestampfter Pfad bis zum Tor der Burg; in steilem und hohem Fels endet er.
   weg = Math.max(weg, Math.min(pfad(burgwegDistance(x, z), BURGWEG_HALB), flach(0.65), ueberWasser, (70 - h) / 4));
+  // Die Orte der Umgebung: gepflasterter Platz und Weg dorthin.
+  weg = Math.max(weg, Math.min(ortsPflaster(x, z, zelle * 0.75), ueberWasser));
   // Fels: steil, hoch oder der nackte Gipfel der Achalm rund um die Burg.
   // Jenseits der Heimat trägt die Albhochfläche im Süden Wiese: Fels nur, wo es steil ist oder die Gipfel aufragen.
   const felsAb = z > 850 ? 70 + 42 * Math.min(1, Math.max(0, (Math.hypot(x, z) - HEIM_R) / 90)) : 70;
@@ -66,7 +69,7 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   const fels = Math.max((steigung - (bewachsen ? 0.92 : 0.65)) / 0.09, (h - felsAb) / 4, (55 - Math.hypot(x - ACHALM.x, z - ACHALM.z)) / 4);
   const sand = (-0.2 - h) / 0.3;
   const acker = Math.min((valueNoise(seed + 31, x, z, 180) - 0.55) / 0.03, (520 - Math.hypot(x, z)) / 8, (4 - h) / 0.5, (0.15 - steigung) / 0.05);
-  return [feld(acker), feld(sand), feld(fels), feld(weg)];
+  return [feld(inOrtschaft(x, z) ? -1 : acker), feld(sand), feld(fels), feld(weg)];
 }
 
 /** Die Bodenart, die nach den Feldern gilt: Weg vor Fels vor Sand vor Acker, sonst Wiese. */
@@ -128,6 +131,7 @@ export function buildUmland(seedText: string, radius = WELT_R): Umland {
         const bz = z + (hash2(seed + 2, col, row * 31 + i) - 0.5) * HEX_W * 0.7;
         const y = relief.y(bx, bz);
         if (y < -0.2 || relief.steigung(bx, bz) > 0.65 || burgwegDistance(bx, bz) < 4) continue;
+        if (inOrtschaft(bx, bz, 3)) continue;
         // Die Burg und der Stausee bleiben baumfrei.
         if (Math.hypot(bx - ACHALM.x, bz - ACHALM.z) < 22 || imStausee(bx, bz, 4)) continue;
         // Ebenso Landstraßen, Wanderwege und die Plätze am Berg.

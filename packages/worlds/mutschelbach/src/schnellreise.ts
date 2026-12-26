@@ -11,6 +11,7 @@ import { LAGEN, rectWelt, toWelt, type Lage } from './lage';
 import { BAMBUS_WELT, REGEN_WELT, WUESTE_WELT } from './lande';
 import { LANDSCHAFTEN } from './landschaften';
 import { nebenweltAn, type NebenTor, type Nebenwelt, type NebenweltId } from './nebenwelt/index';
+import { ORTSCHAFTEN, ORT_HALB } from './ortschaften';
 import { ORTE } from './orte';
 import { LANDSCHAFTSZIELE, landzielAnkunft } from './reiseziele';
 import { ACKER_ANKUNFT } from './ruebenacker/huegel';
@@ -63,7 +64,7 @@ export const KARTE_GEBIETE: readonly MinimapArea[] = [...STADTTEILE]
   .map((s) => ({ x0: s.x0, z0: s.z0, x1: s.x1, z1: s.z1, color: s.farbe, name: s.name }));
 
 /** Feste Punkte der Karte: Tische (Raute), Portale (Quadrat) und Plätze (Kreuz). */
-export const KARTE_ORTE: readonly MinimapPoint[] = ORTE.map((o) => ({
+export const KARTE_ORTE: readonly MinimapPoint[] = ORTE.filter((o) => o.art !== 'portal' || o.gruppe !== 'ortschaft').map((o) => ({
   id: o.id,
   kind: o.art === 'tisch' ? 'item' : o.art === 'portal' ? 'goal' : 'target',
   x: o.x,
@@ -246,7 +247,7 @@ const fernBlatt = (x: number, z: number): 'fern' | 'bambus' | 'regenwald' | 'wue
 };
 
 /** Ausschnitt des Umlands: von der alten Buche bis zur Achalm. */
-const UMLAND_GRENZEN: MinimapBounds = { minX: -500, maxX: 660, minZ: -370, maxZ: 790 };
+const UMLAND_GRENZEN: MinimapBounds = { minX: -500, maxX: 660, minZ: -670, maxZ: 790 };
 
 /** Karte des Lands um die Stadt (#2366): die Landschaften als Farbflächen, die Stadt grau, die Tore als Quadrate. */
 export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt {
@@ -261,6 +262,7 @@ export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] =
         const ziel = LANDSCHAFTSZIELE.find((z) => z.id === l.id && z.blatt === 'umland');
         return ziel ? [{ ...l.gebiet, color: ziel.farbe, name: l.name }] : [];
       }),
+      ...ORTSCHAFTEN.map((o) => ({ x0: o.x - ORT_HALB, z0: o.z - ORT_HALB, x1: o.x + ORT_HALB, z1: o.z + ORT_HALB, color: o.farbe, name: o.name })),
       { x0: -STADT_R, z0: -STADT_R, x1: STADT_R, z1: STADT_R, color: '#6f6a62', name: 'Stadt' },
       { x0: GOLFPARK.x0, z0: GOLFPARK.z0, x1: GOLFPARK.x1, z1: GOLFPARK.z1, color: '#7ccf8e', name: 'Minigolf-Park' },
       { x0: RUEBENACKER.x0, z0: RUEBENACKER.z0, x1: RUEBENACKER.x1, z1: RUEBENACKER.z1, color: '#c99a5b', name: 'Königsgarten' },

@@ -12,6 +12,7 @@ import { belegt, type AuenWelt } from './auen';
 import { albwegDistance } from './ferne';
 import { HIER, LAGEN, dreheGrad, rectLokal, rectWelt, toWelt, type LandId } from './lage';
 import { bambusWegWelt, brueckeNah, urwaldWegWelt, wuestenWegWelt } from './lande';
+import { inOrtschaft } from './ortschaften';
 import { ACHALM, aufLandstrasse, burgwegDistance, flussDistance } from './geografie';
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber, valueNoise } from './rng';
@@ -127,7 +128,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
     const { id, gebiet } = biom.landschaft;
     const seed = seedNumber(id);
     const gebaut = fertig ?? belegt(welt, rectWelt(lage, gebiet));
-    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z) && !relief.geschuetzt?.(x, z) && !imStausee(x, z);
+    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z) && !relief.geschuetzt?.(x, z) && !imStausee(x, z) && !inOrtschaft(x, z, abstand);
     const block = (lx: number, lz: number, hx: number, hoch: number, hz: number) => {
       const y = relief.y(...toWelt(lage, lx, lz));
       out.blocker.push({ ...rectWelt(lage, { x0: lx - hx, z0: lz - hz, x1: lx + hx, z1: lz + hz }), from: 'biom', y0: y - 0.3, y1: y + hoch });

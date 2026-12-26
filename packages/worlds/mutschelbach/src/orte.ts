@@ -3,6 +3,7 @@ import { baueRathausSaal, BIBLIOTHEK_PORTAL, RATHAUS_FLAECHE } from './rathaus';
 import { Bau, platte, satteldach, turm } from './bau';
 import { baueFahnenmasten } from './fahnen';
 import { fachwerkhaus } from './haus';
+import { ortschaft, type OrtschaftId } from './ortschaften';
 import { PORTAL_DEKO, SCHNEEMAENNER } from './portalDeko';
 import { CELL } from './spec';
 import type { Sperre } from './stadt';
@@ -15,7 +16,7 @@ import type { Sperre } from './stadt';
  * Ort (`onSitAtTable`, `onUsePortal`, `onPlaceAction`). Die Portal-Kennungen (`ziel`) sind ein fester Vertrag mit der Web-App.
  */
 
-export type PortalGruppe = 'abenteuer' | 'experiment' | 'lernen';
+export type PortalGruppe = 'abenteuer' | 'experiment' | 'lernen' | 'ortschaft';
 export type OrtName = 'rathaus' | 'turniertafel' | 'brett' | 'spiegel' | 'laden';
 
 export type OrtArt =
@@ -131,6 +132,15 @@ const LABOR: readonly { ziel: string; name: string; x: number; stil: string }[] 
   { ziel: 'vr-app', name: 'VR-App', x: -20.8, stil: 'exp-vr' },
 ];
 
+/* Die Kleinstädte: je ein Portal am Nordrand des Platzes; die Kennung ist die Spiel-Kennung. */
+const ORTSPORTALE: readonly { ziel: string; name: string; stil: string; ort: OrtschaftId }[] = [
+  { ziel: 'pairs', name: 'Paare finden', stil: 'tracht', ort: 'betzingen' },
+  { ziel: 'whisper-wood', name: 'Flüsterwald', stil: 'fluester', ort: 'pfullingen' },
+  { ziel: 'color-and-shape', name: 'Farbe & Form', stil: 'farbform', ort: 'metzingen' },
+];
+/** Abstand des Portals nördlich der Platzmitte. */
+const PORTAL_NORD = 14;
+
 /** Die Flächen der Viertel, die der Hausgenerator freihalten muss (auf den Grundstücksraster ausgerichtet). */
 /** Rahmen des Klötzchenland-Portals aus dunklen Blöcken (Kantenlänge, Spalten, Zeilen); die Bühne zeichnet ihn. */
 export const KLOETZ_RAHMEN = { s: 1.25, spalten: 6, zeilen: 8 } as const;
@@ -163,6 +173,10 @@ export const ORTE: readonly Ort[] = [
   ...LABOR.map((p) =>
     ort({ id: `portal-${p.ziel}`, name: p.name, art: 'portal', ziel: p.ziel, gruppe: 'experiment', stil: p.stil, flaeche: [3.4, 3.4], x: p.x, z: LABOR_Z, drehung: 180 }),
   ),
+  ...ORTSPORTALE.map((p) => {
+    const o = ortschaft(p.ort);
+    return ort({ id: `portal-${p.ziel}`, name: p.name, art: 'portal', ziel: p.ziel, gruppe: 'ortschaft', stil: p.stil, flaeche: [3.4, 4], x: o.x, z: o.z - PORTAL_NORD, drehung: 0 });
+  }),
   // Die Bibliothek steht als Lerntor hinten im Saal des Rathauses.
   ort({ id: 'portal-bibliothek', name: 'Bibliothek', art: 'portal', ziel: 'bibliothek', gruppe: 'lernen', stil: 'buch', flaeche: [3.4, 4], x: BIBLIOTHEK_PORTAL.x, z: BIBLIOTHEK_PORTAL.z, drehung: 90 }),
   ort({ id: 'ort-rathaus', name: 'Rathaus', art: 'ort', ort: 'rathaus', x: -11.4, z: 0, drehung: 90, abstand: 2.4 }),
@@ -331,6 +345,25 @@ function portalKenney(b: Bau, o: Ort & { art: 'portal' }): void {
       }
       put(CASTLE, 'wall', 0, 3.6, 0, [4.2, 0.9, 0.9], false, 0);
       for (const [a, d] of SCHNEEMAENNER) put('holiday-kit', 'snowman', a, 0.16, d, 1.6, true);
+      break;
+    case 'pairs':
+      // Trachtenfiguren beiderseits des Tors.
+      bogen(b, o.x, o.z, laengsX, 4.2);
+      for (const sg of [-1, 1]) {
+        put('mini-shop', 'mannequin', sg * 3.4, 0, 0.6, 2.4, true);
+        put(TOWN, 'banner-red', sg * 2.4, 0.2, 0.4, CELL, false, lang);
+      }
+      break;
+    case 'whisper-wood':
+      bogen(b, o.x, o.z, laengsX, 4.2);
+      for (const sg of [-1, 1]) {
+        put('nature-kit', 'tree_pineRoundA', sg * 3.9, 0, -0.4, 4.5, true);
+        put('nature-kit', 'mushroom_redGroup', sg * 2.9, 0, 0.8, 4);
+      }
+      break;
+    case 'color-and-shape':
+      bogen(b, o.x, o.z, laengsX, 4.2);
+      for (const [a, m] of [[-4.4, 'stall-red'], [4.4, 'stall-green']] as const) put(TOWN, m, a, 0, 0, CELL, true, 90);
       break;
     default:
       bogen(b, o.x, o.z, laengsX, 4.2);
@@ -572,5 +605,10 @@ export function baueOrte(b: Bau): Sperre[] {
   baueMarktOrte(b);
   baueKirchviertel(b);
   baueFahnenmasten(b);
+  for (const o of ORTE) {
+    if (o.art !== 'portal' || o.gruppe !== 'ortschaft') continue;
+    b.from = o.id;
+    portalKenney(b, o);
+  }
   return [BRETTGASSE_FLAECHE, PORTALPLATZ_FLAECHE, LABOR_FLAECHE, BIBLIOTHEK_FLAECHE, RATHAUS_FLAECHE, LADENZEILE_FLAECHE, ALLEE_FLAECHE, LABORWEG_FLAECHE];
 }

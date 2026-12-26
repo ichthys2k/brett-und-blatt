@@ -1,4 +1,6 @@
 export * from './spec';
+export * from './ortschaften';
+export * from './ortschaftenBau';
 export * from './umland';
 export * from './stadt';
 export * from './wahrzeichen';

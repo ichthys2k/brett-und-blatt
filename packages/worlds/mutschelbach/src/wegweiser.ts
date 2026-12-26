@@ -55,6 +55,9 @@ const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
   turmplatz: ['flagge', '#8a4b9e'],
   minigolf: ['flagge'],
   feldflur: ['baum', '#8a6b2f'],
+  'dorf-betzingen': ['haus'],
+  'dorf-pfullingen': ['haus'],
+  'dorf-metzingen': ['haus'],
 };
 
 const landFarbe = (id: string): string | undefined => LANDSCHAFTSZIELE.find((l) => `land-${l.id}` === id)?.farbe;
@@ -91,6 +94,13 @@ export const PFOSTEN: readonly Pfosten[] = [
   { id: 'nordtor', x: 4.8, z: -65, ziele: ['viertel-markt', 'minigolf', 'land-buchenwald', 'land-achalm', 'land-regenwald'] },
   { id: 'suedtor', x: -4.8, z: 65, ziele: ['viertel-markt', 'feldflur', 'land-echaz-auen', 'land-sonnensteine', 'land-savanne'] },
   { id: 'gartentor', x: 65, z: 4.8, ziele: ['viertel-markt', 'turmplatz', 'land-streuobstwiese', 'land-achalm', 'land-wueste'] },
+  // Abzweige zu den Kleinstädten und je ein Pfosten an ihrem Platz.
+  { id: 'weg-betzingen', x: 5, z: -160, ziele: ['dorf-betzingen', 'viertel-markt', 'land-buchenwald'] },
+  { id: 'weg-pfullingen', x: 6, z: 303, ziele: ['dorf-pfullingen', 'viertel-markt', 'land-echaz-auen'] },
+  { id: 'weg-metzingen', x: 556, z: -296, ziele: ['dorf-metzingen', 'viertel-markt', 'land-achalm'] },
+  { id: 'betzingen', x: -408, z: -64, ziele: ['viertel-markt', 'dorf-pfullingen', 'dorf-metzingen'] },
+  { id: 'pfullingen', x: 158, z: 381, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-metzingen'] },
+  { id: 'metzingen', x: 607, z: -566, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-pfullingen'] },
 ];
 
 export const SUCHE = 6;

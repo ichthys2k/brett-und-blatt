@@ -21,6 +21,7 @@ import { TISCH } from '../ruebenacker/huegel';
 import { greifHorste, greifStation } from '../greifen';
 import { baueNebenTore } from '../nebenwelt/index';
 import { ORTE } from '../orte';
+import { ORTSCHAFTEN, ortschaft } from '../ortschaften';
 import { STADTTEILE } from '../stadtteile';
 import { KARAWANSEREI, OASEN, TAFELFELS } from '../wueste';
 import { BOOT_PLATZ } from '../boot';
@@ -94,6 +95,10 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     ...viertel,
     ...orte,
     ...horste,
+    ...ORTSCHAFTEN.map((o) => punkt(`dorf-${o.id}`, o.name, o.x, o.z, 'haus', o.farbe, { bis: 13, rang: 1 })),
+    punkt('zehntscheuer', 'Zehntscheuer', ortschaft('betzingen').x, ortschaft('betzingen').z - 36, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
+    punkt('trachtenmuseum', 'Trachtenmuseum', ortschaft('pfullingen').x, ortschaft('pfullingen').z - 37, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
+    punkt('keltern', 'Kelternplatz', ortschaft('metzingen').x, ortschaft('metzingen').z, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
     ...stempel,
     ...tore,
     ...(haus ? [punkt('gasthof', GASTHOF_NAME, haus.x, haus.z, 'haus', '#a0522d', { bis: 1.2, rang: 3 })] : []),

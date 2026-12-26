@@ -56,6 +56,8 @@ describe('Schwimmbare Echaz (#2249)', () => {
       expect(WASSER_Y - r.y(x, z)).toBeGreaterThan(2);
       // An der Mündung liegt neben der Echaz der Neckar.
       if (neckarDistance(x, z) < 25) continue;
+      // In Betzingen zweigt der Mühlkanal ab (`ortschaften.ts`).
+      if (Math.abs(x + 340) < 45 && Math.abs(z + 56) < 40) continue;
       // 12 m neben der Linie ist man an Land.
       for (const s of [-1, 1]) expect(r.y(x + nx * 12 * s, z + nz * 12 * s)).toBeGreaterThan(WASSER_Y);
     }

@@ -74,6 +74,16 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [36, 10, -1344],
   // Wüste (#2402) im Osten: vor dem Westtor der Karawanserei.
   [1428, 4, -162],
+  // Die Kleinstädte Betzingen, Pfullingen und Metzingen (`ortschaften.ts` der Welt), je mit Ausweichplätzen.
+  [-420, 0, -64],
+  [-426, 0, -67],
+  [-414, 0, -67],
+  [170, 0, 381],
+  [164, 0, 378],
+  [176, 0, 378],
+  [595, 0, -566],
+  [589, 0, -569],
+  [601, 0, -569],
 ];
 
 /**

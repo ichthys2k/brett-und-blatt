@@ -2,6 +2,7 @@ import { ALT_ACHALM, altEchazDistance } from './altGeografie';
 import { BRUECKEN } from './brueckenOrte';
 import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance, traufZ } from './geografie';
 import { fernHoehe } from './ferne';
+import { ebneOrtschaften, mitMuehlkanal } from './ortschaften';
 import { seedNumber, valueNoise } from './rng';
 import { mitKueste } from './kranz';
 import { STADT_R, WELT_ALT, WELT_SEED } from './spec';
@@ -143,7 +144,7 @@ function mitFluessen(seed: number, x: number, z: number): number {
     const d = b.fluss === 'echaz' ? echazDistance(x, z) : neckarDistance(x, z) - NECKAR_BREITER;
     h *= 1 - (1 - smooth(14, 26, quer)) * (1 - smooth(14, b.zufahrt, d));
   }
-  return flussbett(h, flussDistance(x, z));
+  return mitMuehlkanal(x, z, flussbett(ebneOrtschaften(x, z, h), flussDistance(x, z)));
 }
 
 /**

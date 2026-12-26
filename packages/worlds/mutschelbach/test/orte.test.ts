@@ -4,16 +4,16 @@ import { ankunftVon, buildWelt, naechsterOrt, ORTE, SPAWN, STADT_R, stadtteilAt,
 const PORTALE = [
   'kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer',
   'farbenland', 'schneeball-arena',
-  'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek',
+  'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek', 'pairs', 'whisper-wood', 'color-and-shape',
 ];
 
 describe('Orte der Stadt', () => {
   const welt = buildWelt();
-  it('hat alle vierzehn Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
+  it('hat alle siebzehn Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
     const portale = ORTE.filter((o) => o.art === 'portal');
     expect(portale.map((o) => (o.art === 'portal' ? o.ziel : '')).sort()).toEqual([...PORTALE].sort());
     const gruppe = (g: string) => portale.filter((o) => o.art === 'portal' && o.gruppe === g).length;
-    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen')]).toEqual([8, 5, 1]);
+    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen'), gruppe('ortschaft')]).toEqual([8, 5, 1, 3]);
   });
 
   it('hat eindeutige Kennungen und zwölf Tische, vier je Rubrik', () => {
@@ -29,7 +29,7 @@ describe('Orte der Stadt', () => {
   });
 
   it('liegt jeder Ort in einem Stadtteil innerhalb der Mauer', () => {
-    for (const o of ORTE) {
+    for (const o of ORTE.filter((x) => x.art !== 'portal' || x.gruppe !== 'ortschaft')) {
       expect(Math.abs(o.x) < STADT_R && Math.abs(o.z) < STADT_R, o.id).toBe(true);
       expect(stadtteilAt(o.x, o.z), o.id).not.toBeNull();
     }
@@ -89,7 +89,7 @@ describe('Wege und Schilder (Feinschliff)', () => {
 
   it('erreicht jeden Ort vom Spawn aus', () => {
     const da = erreichbar(0.4);
-    for (const o of ORTE) expect(da(o.ankunft[0], o.ankunft[1]), o.id).toBe(true);
+    for (const o of ORTE.filter((x) => x.art !== 'portal' || x.gruppe !== 'ortschaft')) expect(da(o.ankunft[0], o.ankunft[1]), o.id).toBe(true);
   });
 
   it('hält die Wege zu den Vierteln mindestens 3 m breit', () => {

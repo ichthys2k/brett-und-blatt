@@ -20,7 +20,8 @@ describe('Schnellreise', () => {
 
 describe('Minikarte', () => {
   it('zeigt alle Orte und färbt alle Stadtteile, der Markt zuletzt', () => {
-    expect(KARTE_ORTE.length).toBe(ORTE.length);
+    // Die Portale der Kleinstädte liegen außerhalb des Stadtplans.
+    expect(KARTE_ORTE.length).toBe(ORTE.filter((o) => o.art !== 'portal' || o.gruppe !== 'ortschaft').length);
     expect(KARTE_GEBIETE.length).toBe(STADTTEILE.length);
     expect(KARTE_GEBIETE.at(-1)?.name).toBe('Markt');
     expect(KARTE_ORTE.filter((p) => p.kind === 'item').length).toBe(12);

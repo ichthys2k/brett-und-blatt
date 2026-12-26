@@ -8,6 +8,7 @@ import { geschuetzterGrund, stelleAuf, type AltZelle } from './grund';
 import { MAX_STEIGUNG, type Relief } from './relief';
 import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
 import { baueOrte } from './orte';
+import { baueOrtschaften } from './ortschaftenBau';
 import { baueSchmuck } from './schmuck';
 import { baueFuellung } from './fuellung';
 import { baueHaeuser, baueMarkt, baueMauer, baueStrassen } from './stadt';
@@ -54,6 +55,7 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   baueSchmuck(b, seed);
   raeumeRathausSaal(b);
   baueBurg(b);
+  baueOrtschaften(b);
   const grund = geschuetzterGrund([], seed);
   const u = buildUmland(seed, radius);
   const basis = [...b.teile, ...u.teile];
