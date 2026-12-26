@@ -1,12 +1,12 @@
-import { FZ_SAYINGS, TEST_MAP, fzSayId, type FzAction, type FzRole, type FzView } from '@brett-und-blatt/world-figurenzauber';
+import { FZ_SAYINGS, SCHULE, TEST_MAP, fzSayId, type FzAction, type FzRole, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION, ROOM_EMOJIS, Room, type ClientMessage, type RoomDeps, type ServerMessage } from '../src';
 
 const code = ROOM_EMOJIS.slice(0, 4).join('');
 type Entry = { to: string; message: ServerMessage; publiclyUnmasked: string[]; revealedAll: boolean; roles: Record<string, FzRole> };
 
-/** Raum mit `n` Mitgliedern; jede verschickte Nachricht wird mit dem Stand beim Versand festgehalten. */
-function setup(n: number, seed = 'saat', enter = true) {
+/** Raum mit `n` Mitgliedern (Testkarte, `map` für andere); jede verschickte Nachricht wird mit dem Stand beim Versand festgehalten. */
+function setup(n: number, seed = 'saat', enter = true, map = 'testkarte') {
   let now = 1_000_000;
   const log: Entry[] = [];
   let room: Room;
@@ -24,7 +24,7 @@ function setup(n: number, seed = 'saat', enter = true) {
     close: () => {},
   };
   room = new Room(code, deps, false);
-  room.makeFigurenzauber('testkarte');
+  room.makeFigurenzauber(map);
   const send = (c: string, message: ClientMessage) => room.receive(c, JSON.stringify(message));
   const join = (c: string) => {
     room.connect(c);
@@ -41,6 +41,7 @@ function setup(n: number, seed = 'saat', enter = true) {
     now += ms;
     room.tick();
   };
+  const pass = (ms: number) => void (now += ms);
   const view = (c: string): FzView => log.filter((e) => e.to === c && e.message.type === 'figur' && e.message.view).map((e) => (e.message as { view: FzView }).view).at(-1)!;
   const players = () => state()!.players;
   const of = (r: FzRole) => Object.keys(players()).filter((id) => players()[id]!.role === r);
@@ -55,7 +56,7 @@ function setup(n: number, seed = 'saat', enter = true) {
       if (k === 1) return;
     }
   };
-  return { room: () => room, deps, log, send, join, fz, advance, view, of, walk, players, state, conns };
+  return { room: () => room, deps, log, send, join, fz, advance, pass, view, of, walk, players, state, conns };
 }
 
 /** Kein Rollenwort außerhalb der eigenen Rolle und der öffentlich bekannten. */
@@ -287,5 +288,127 @@ describe('Figurenzauber: feste Sätze und Gesten', () => {
     g.log.length = 0;
     for (const bad of [-1, FZ_SAYINGS.length, 1.5, 'Hallo']) g.send('m1', { type: 'figur', action: { act: 'say', say: bad as number } });
     expect(g.log.every((e) => e.message.type === 'error')).toBe(true);
+  });
+});
+
+describe('Figurenzauber: die Schule', () => {
+  /** Runde läuft; `put` setzt eine Figur ohne Laufweg an eine Stelle (über den gespeicherten Stand). */
+  function school() {
+    const g = setup(6, 'schule', true, 'schule');
+    g.fz('m1', { act: 'start' });
+    g.advance(16_000);
+    let room = g.room();
+    const put = (id: string, pos: [number, number, number]) => {
+      const snapshot = JSON.parse(JSON.stringify(room.snapshot()));
+      Object.assign(snapshot.figur.state.players[id], { pos });
+      room = Room.restore(snapshot, g.deps);
+      for (const c of g.conns) {
+        room.connect(c);
+        room.receive(c, JSON.stringify({ type: 'hello', token: `token-${c}-0123456789`, name: `Kind ${c}`, avatar: '🦊', protocol: PROTOCOL_VERSION }));
+      }
+    };
+    const fz = (c: string, action: FzAction) => room.receive(c, JSON.stringify({ type: 'figur', action }));
+    const tick = (ms: number) => {
+      g.advance(0);
+      for (let t = 0; t < ms; t += 500) {
+        g.pass(500);
+        room.tick();
+      }
+    };
+    return { g, put, fz, tick, state: () => room.snapshot().figur!.state, room: () => room };
+  }
+  const cuesSince = (g: ReturnType<typeof setup>, from: number) =>
+    g.log.slice(from).flatMap((e) => (e.message.type === 'figur' && e.message.cue ? [{ to: e.to, cue: e.message.cue }] : []));
+  const lastView = (g: ReturnType<typeof setup>, c: string) => g.view(c);
+
+  it('nur die Raumleitung wählt die Karte, nur zwischen den Runden', () => {
+    const g = setup(4);
+    g.fz('m2', { act: 'map', map: 'schule' });
+    expect(g.log.at(-1)!.message).toMatchObject({ result: { ok: false, why: 'forbidden' } });
+    g.fz('m1', { act: 'map', map: 'schule' });
+    expect(g.view('m2').map).toBe('schule');
+    expect(Room.restore(JSON.parse(JSON.stringify(g.room().snapshot())), g.deps).snapshot().figur!.map).toBe('schule');
+    g.fz('m1', { act: 'start' });
+    g.fz('m1', { act: 'map', map: 'burg' });
+    expect(g.log.at(-1)!.message).toMatchObject({ result: { ok: false, why: 'phase' } });
+    expect(g.view('m1').map).toBe('schule');
+    g.send('m1', { type: 'figur', action: { act: 'map', map: 'testkarte' } });
+    expect(g.log.at(-1)!.message).toMatchObject({ type: 'error' });
+  });
+
+  it('der Stromschalter: für alle dämmrig und befristet, Laternen leuchten, Zurücklegen ist der Konter', () => {
+    const s = school();
+    const gast = s.g.of('gast')[0]!;
+    s.put(gast, SCHULE.power!.pos);
+    s.fz(gast, { act: 'power' });
+    const dark = s.state().dark!;
+    expect(dark.until - dark.from).toBe(SCHULE.power!.darkMs);
+    for (const c of s.g.conns) {
+      expect(lastView(s.g, c).dark).toEqual(dark);
+      expect(lastView(s.g, c).glowing).toEqual(s.g.of('waechter'));
+    }
+    s.fz(gast, { act: 'power' });
+    expect(s.g.log.at(-1)!.message).toMatchObject({ result: { ok: false, why: 'cooldown' } });
+    s.tick(4000);
+    s.fz(gast, { act: 'power' });
+    expect(s.state().dark).toBeNull();
+    s.fz(gast, { act: 'power' });
+    expect(s.g.log.at(-1)!.message).toMatchObject({ result: { ok: false, why: 'cooldown' } });
+    s.tick(SCHULE.power!.cooldownMs);
+    s.fz(gast, { act: 'power' });
+    expect(s.state().dark).not.toBeNull();
+    s.tick(SCHULE.power!.darkMs + 500);
+    expect(s.state().dark).toBeNull();
+    expect(lastView(s.g, gast).dark).toBeUndefined();
+  });
+
+  it('der Zeitschalter hält das Gitter kurz offen, die Trittplatte nur, solange jemand steht', () => {
+    const s = school();
+    const gast = s.g.of('gast')[0]!;
+    const [gitter, geraete] = SCHULE.doors!;
+    const pose = (p: readonly number[]) => s.room().receive(gast, JSON.stringify({ type: 'figurPose', round: s.state().round, p, yaw: 0 }));
+    s.put(gast, [...geraete!.plate!.pos]);
+    pose(geraete!.plate!.pos);
+    expect(lastView(s.g, gast).doors).not.toContain('gittertor');
+    s.put(gast, [...gitter!.plate!.pos]);
+    pose(gitter!.plate!.pos);
+    expect(lastView(s.g, gast).doors).toContain('gittertor');
+    s.put(gast, [0, 0, 1]);
+    s.tick(2000);
+    expect(lastView(s.g, gast).doors).toContain('gittertor');
+    s.tick(5000);
+    expect(lastView(s.g, gast).doors).not.toContain('gittertor');
+  });
+
+  it('der Geheimweg: nur für Verwandler, an beiden Enden zu hören, ohne wer', () => {
+    const s = school();
+    const v = s.g.of('verwandler')[0]!;
+    const [gast, far] = s.g.of('gast');
+    const secret = SCHULE.secrets![0]!;
+    s.put(gast!, [...secret.a]);
+    s.fz(gast!, { act: 'sneak' });
+    expect(s.g.log.at(-1)!.message).toMatchObject({ result: { ok: false, why: 'role' } });
+    s.put(far!, [20, 0, 22]);
+    s.put(v, [...secret.a]);
+    const before = s.g.log.length;
+    s.fz(v, { act: 'sneak' });
+    expect(s.state().players[v]!.pos).toEqual(secret.b);
+    expect(s.g.log.slice(before).filter((e) => e.message.type === 'figur' && e.message.correct).map((e) => e.to)).toEqual([v]);
+    const cues = cuesSince(s.g, before);
+    expect(cues.map((c) => c.to)).toContain(gast);
+    expect(cues.map((c) => c.to)).not.toContain(far);
+    for (const c of cues) expect(Object.keys(c.cue).sort()).toEqual(['at', 'kind', 'noise']);
+    s.fz(v, { act: 'sneak' });
+    expect(s.g.log.at(-1)!.message).toMatchObject({ result: { ok: false, why: 'cooldown' } });
+  });
+
+  it('wer in den Schacht kriecht, ist zu hören', () => {
+    const s = school();
+    const gast = s.g.of('gast')[0]!;
+    s.put(gast, [-3.8, -3.6, -16.9]);
+    const before = s.g.log.length;
+    s.tick(500);
+    s.room().receive(gast, JSON.stringify({ type: 'figurPose', round: s.state().round, p: [-4.8, -3.6, -16.9], yaw: 0 }));
+    expect(cuesSince(s.g, before).map((c) => c.cue.noise)).toContain('duct');
   });
 });

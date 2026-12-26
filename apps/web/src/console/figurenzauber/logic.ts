@@ -4,7 +4,7 @@
  */
 import { MechanismLog, type MechanismSpec } from '@brett-und-blatt/physik3d/mechanism';
 import type { WorldSensorSpec, WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
-import { FZ_CARD, FZ_EYE, FZ_LANTERN, FZ_REACH, FZ_TOUCH, distance, sightClear, type FzBox, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
+import { FZ_CARD, FZ_EYE, FZ_LANTERN, FZ_REACH, FZ_TOUCH, distance, liftUp, sightClear, type FzBox, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
 
 export const center = (b: FzBox): Vec3 => [b.x, b.y + b.h / 2, b.z];
 
@@ -33,36 +33,57 @@ export function ladderNormal(map: FzMap, ladder: FzBox): Vec3 {
 }
 
 export function sensors(map: FzMap): WorldSensorSpec[] {
-  return (map.ladders ?? []).map((b, i) => ({ id: `leiter-${i}`, kind: 'ladder', position: center(b), half: [b.w / 2, b.h / 2, b.d / 2], normal: b.n ?? ladderNormal(map, b) }));
+  return [
+    ...(map.ladders ?? []).map((b, i): WorldSensorSpec => ({ id: `leiter-${i}`, kind: 'ladder', position: center(b), half: [b.w / 2, b.h / 2, b.d / 2], normal: b.n ?? ladderNormal(map, b) })),
+    // Trampoline: eine flache Zone über der Matte federt hoch.
+    ...map.solids.flatMap((b, i): WorldSensorSpec[] => (b.bounce ? [{ id: `feder-${i}`, kind: 'spring', boost: b.bounce, position: [b.x, b.y + b.h + 0.2, b.z], half: [b.w / 2 - 0.1, 0.2, b.d / 2 - 0.1] }] : [])),
+  ];
 }
 
 export interface GateMover {
   id: string;
   box: FzBox;
   lift?: boolean;
+  /** Aufzug: Mittelpunkt oben und Fahrzeit (s). */
+  open?: Vec3;
+  moveSec?: number;
 }
 
-/** Alles, was auf- und zugeht: Türen der Karte und das Ausgangstor. */
+/** Platz, den eine stehende Figur braucht (m). */
+const HEADROOM = 1.6;
+
+/**
+ * Lichtschranke des Aufzugs: Steht die eigene Figur unter der Plattform, hält diese über ihrem Kopf an, statt sie in den
+ * Boden zu drücken. `center`: Mitte der Plattform laut Takt; rechnet nur für die eigene Physik.
+ */
+export function liftClear(box: FzBox, center: Vec3, feet: Vec3): Vec3 {
+  const under = Math.abs(feet[0] - box.x) < box.w / 2 + 0.28 && Math.abs(feet[2] - box.z) < box.d / 2 + 0.28 && feet[1] < center[1] - box.h / 2 - 0.05 && feet[1] > box.y - 1;
+  return under ? [center[0], Math.max(center[1], feet[1] + HEADROOM + box.h / 2), center[2]] : center;
+}
+
+/** Alles, was auf- und zugeht: Türen der Karte, das Ausgangstor und die Aufzüge. */
 export const movers = (map: FzMap): GateMover[] => [
   ...(map.doors ?? []).map((d) => ({ id: d.id, box: d.box, ...(d.lift ? { lift: true } : {}) })),
   { id: 'ausgang', box: map.exit.gate, ...(map.exit.lift ? { lift: true } : {}) },
+  ...(map.lifts ?? []).map((l) => ({ id: l.id, box: l.box, open: [l.box.x, l.top + l.box.h / 2, l.box.z] as Vec3, moveSec: 3 })),
 ];
 
 /** Jedes Tor fährt nach unten (Fallgatter nach oben); sein Schalter wird aus dem Stand des Servers (bzw. dem Zeittakt) gedrückt und gelöst. */
 export function mechanismSpec(map: FzMap): MechanismSpec {
   return {
     switches: movers(map).map((m) => ({ id: m.id, pos: [m.box.x, 0, m.box.z], half: [0, 0, 0], mode: 'hold', holdSec: 0 })),
-    movers: movers(map).map((m) => ({ id: m.id, kind: 'door', size: [m.box.w, m.box.h, m.box.d], closed: center(m.box), open: [m.box.x, m.lift ? m.box.y + m.box.h * 1.4 : m.box.y - m.box.h / 2 - 0.05, m.box.z], moveSec: 0.45, switches: [m.id] })),
+    movers: movers(map).map((m) => ({ id: m.id, kind: 'door', size: [m.box.w, m.box.h, m.box.d], closed: center(m.box), open: m.open ?? [m.box.x, m.lift ? m.box.y + m.box.h * 1.4 : m.box.y - m.box.h / 2 - 0.05, m.box.z], moveSec: m.moveSec ?? 0.45, switches: [m.id] })),
   };
 }
 
-/** Offene Türen zur Serverzeit: Zeittore aus dem Takt, alle anderen laut Server; das Ausgangstor laut `gateOpen`. */
-export function openNow(map: FzMap, view: Pick<FzView, 'doors' | 'gateOpen'> | null, now: number): Set<string> {
+/** Offene Türen zur Serverzeit: Zeittore aus dem Takt, alle anderen laut Server; das Ausgangstor laut `gateOpen`, Aufzüge aus der Dunkelphase. */
+export function openNow(map: FzMap, view: Pick<FzView, 'doors' | 'gateOpen' | 'dark'> | null, now: number): Set<string> {
   const open = new Set<string>();
   for (const d of map.doors ?? []) {
     if (d.timer ? now % (d.timer.openMs + d.timer.closedMs) < d.timer.openMs : view?.doors.includes(d.id)) open.add(d.id);
   }
   if (view?.gateOpen) open.add('ausgang');
+  for (const l of map.lifts ?? []) if (liftUp(l.periodMs, view?.dark, now)) open.add(l.id);
   return open;
 }
 
@@ -109,16 +130,19 @@ export function pickTarget(spell: Spell, me: Vec3, lookYaw: number, others: read
   return best?.id ?? null;
 }
 
-export type Use = { act: 'pickup' } | { act: 'seal'; seal: string } | { act: 'escape' };
+export type Use = { act: 'pickup' } | { act: 'seal'; seal: string } | { act: 'escape' } | { act: 'power' } | { act: 'sneak' };
 
 /** Was „Benutzen“ gerade täte – nur für lebende Gäste und Wächter in der laufenden Runde. */
 export function usable(map: FzMap, view: FzView, me: Vec3, boxes: readonly FzBox[]): Use | null {
-  if (view.phase !== 'play' || view.you.state !== 'alive' || view.you.role === 'verwandler') return null;
+  if (view.phase !== 'play' || view.you.state !== 'alive') return null;
   const near = (p: Vec3, r: number) => distance(me, p) <= r && sees(me, p, boxes);
+  // Der Stromschalter geht für alle: Wer ihn umlegt, verrät keine Rolle.
+  const power: Use | null = map.power && near(map.power.pos, map.power.radius) ? { act: 'power' } : null;
+  if (view.you.role === 'verwandler') return map.secrets?.some((s) => near(s.a, FZ_REACH) || near(s.b, FZ_REACH)) ? { act: 'sneak' } : power;
   if (view.gateOpen && distance(me, map.exit.pos) <= map.exit.radius) return { act: 'escape' };
   if (view.you.role === 'gast' && !view.you.lantern && view.lanterns.some((l) => near(l.pos, FZ_REACH))) return { act: 'pickup' };
   const seal = map.seals.find((s) => !view.seals.includes(s.id) && near(s.pos, FZ_REACH));
-  return seal ? { act: 'seal', seal: seal.id } : null;
+  return seal ? { act: 'seal', seal: seal.id } : power;
 }
 
 /**
