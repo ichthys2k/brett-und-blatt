@@ -1,3 +1,4 @@
+import { mitAlbtrauf } from './albtrauf';
 import { ALT_ACHALM, altEchazDistance } from './altGeografie';
 import { BRUECKEN } from './brueckenOrte';
 import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance, traufZ } from './geografie';
@@ -144,7 +145,7 @@ function mitFluessen(seed: number, x: number, z: number): number {
     const d = b.fluss === 'echaz' ? echazDistance(x, z) : neckarDistance(x, z) - NECKAR_BREITER;
     h *= 1 - (1 - smooth(14, 26, quer)) * (1 - smooth(14, b.zufahrt, d));
   }
-  return mitMuehlkanal(x, z, flussbett(ebneOrtschaften(x, z, h), flussDistance(x, z)));
+  return mitMuehlkanal(x, z, flussbett(mitAlbtrauf(x, z, ebneOrtschaften(x, z, h)), flussDistance(x, z)));
 }
 
 /**

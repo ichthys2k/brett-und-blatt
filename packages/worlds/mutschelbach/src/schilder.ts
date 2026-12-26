@@ -1,3 +1,4 @@
+import { LICHTENSTEIN_TAFEL } from './doerferBau';
 import { FAHNEN } from './fahnen';
 import { ORTSCHAFTEN, ortschaft, type DorfId } from './ortschaften';
 import { RATHAUS_TUEREN } from './rathaus';
@@ -95,7 +96,7 @@ function ortsSchilder(): Schild[] {
     dorfTafel('goenningen', 'Samenhändler', 'Tulpen und Samen für die ganze Welt'),
     dorfTafel('altenburg', 'Römisches Landgut', 'Römer lebten am Neckar'),
     dorfTafel('mittelstadt', 'Neckaranleger', 'Mittelstadt hatte keine Bahn'),
-    dorfTafel('lichtenstein', 'Schlösschen', 'Hoch auf dem Albtrauf'),
+    { ...dorfTafel('lichtenstein', 'Schlösschen', 'Hier geht es den Albtrauf hinauf'), x: LICHTENSTEIN_TAFEL.x, y: 2.6, z: LICHTENSTEIN_TAFEL.z, drehung: 180 },
     dorfTafel('hohbuch', 'Campus Hohbuch', 'Hier wird studiert'),
     tafel('zehntscheuer', 'Zehntscheuer', 'Hier wurde der Zehnte gelagert', b.x, 5.4, b.z - 31.2, b.farbe),
     tafel('trachtenmuseum', 'Trachtenmuseum', 'Kleider von früher', p.x, 3.4, p.z - 32.4, p.farbe),

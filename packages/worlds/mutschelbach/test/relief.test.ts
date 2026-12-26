@@ -1,3 +1,4 @@
+import { aufAlbtrauf, aufstiegAbstand } from '../src/albtrauf';
 import { describe, expect, it } from 'vitest';
 import { gratHoehe } from '../src/kranz';
 import { seedNumber } from '../src/rng';
@@ -46,6 +47,8 @@ describe('Relief (Gelände, glatt)', () => {
       for (let z = -1200; z <= 1200; z += 24) {
         // Die Grate zwischen den Ländern sind mit Absicht steil (nur die Pässe führen hindurch).
         if (gratHoehe(seedNumber(WELT_SEED), x, z, Infinity) > 0) continue;
+        // Ebenso die Felswand unter dem Schlösschen Lichtenstein.
+        if (aufAlbtrauf(x, z) || aufstiegAbstand(x, z) < 12) continue;
         n += 1;
         const s = r.steigung(x, z);
         max = Math.max(max, s);

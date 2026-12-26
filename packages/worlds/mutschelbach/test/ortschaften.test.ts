@@ -1,5 +1,6 @@
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
+import { ALBTRAUF_HOEHE, AUFSTIEG, felsKante } from '../src/albtrauf';
 import { dorfHausFlaechen } from '../src/doerferBau';
 import { BAUFLAECHEN, ORTSCHAFTEN, inOrtschaft, ortschaft, type DorfId } from '../src/ortschaften';
 import { HAEUSER_JE_ORT, hausFlaechen } from '../src/ortschaftenBau';
@@ -116,5 +117,29 @@ describe('Kleinstädte', () => {
       }
     }
     for (const t of welt.teile) if (t.from === 'wald' || t.from === 'streu') for (const s of TRASSEN) expect(linienAbstand(t.pos[0], t.pos[2], s.punkte), `${s.id} ${t.model} ${t.pos[0]}/${t.pos[2]}`).toBeGreaterThan(5);
+  });
+});
+
+describe('Albtrauf beim Schlösschen Lichtenstein', () => {
+  it('fällt an der Kante steil ab, oben liegt eine Hochfläche', () => {
+    for (const x of [270, 290, 310, 330]) {
+      const kante = felsKante(x);
+      expect(relief.y(x, kante - 8), `${x}`).toBeLessThan(10);
+      expect(relief.y(x, kante + 4), `${x}`).toBeCloseTo(ALBTRAUF_HOEHE, 0);
+      expect(relief.steigung(x, kante - 2), `${x}`).toBeGreaterThan(2);
+    }
+    expect(welt.teile.some((t) => t.from === 'lichtenstein-wahrzeichen' && t.model === 'flag' && t.pos[1] > ALBTRAUF_HOEHE)).toBe(true);
+  });
+
+  it('lässt sich über den Aufstieg zu Fuß ersteigen', () => {
+    let [x, z] = AUFSTIEG[0]!;
+    for (const [zx, zz] of AUFSTIEG.slice(1)) {
+      for (let n = 0; n < 2000 && Math.hypot(zx - x, zz - z) > 1; n += 1) {
+        const d = Math.hypot(zx - x, zz - z);
+        [x, z] = welt.gehe(x, z, ((zx - x) / d) * 0.4, ((zz - z) / d) * 0.4, 0.4);
+      }
+      expect(Math.hypot(zx - x, zz - z), `${zx}/${zz}: ${x.toFixed(1)}/${z.toFixed(1)} ${relief.y(x, z).toFixed(1)}`).toBeLessThanOrEqual(1);
+    }
+    expect(relief.y(x, z)).toBeCloseTo(ALBTRAUF_HOEHE, 0);
   });
 });
