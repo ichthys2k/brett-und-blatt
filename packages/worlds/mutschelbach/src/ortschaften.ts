@@ -125,6 +125,11 @@ export const ORTSCHAFTEN: readonly Ortschaft[] = [
 
 export const ortschaft = (id: OrtschaftId): Ortschaft => ORTSCHAFTEN.find((o) => o.id === id)!;
 
+/** Der Ort, auf dessen ebener Fläche der Punkt liegt (für die Ortsanzeige). */
+export function ortschaftAn(x: number, z: number): Ortschaft | null {
+  return ORTSCHAFTEN.find((o) => Math.abs(x - o.x) <= o.halb && Math.abs(z - o.z) <= o.halb) ?? null;
+}
+
 /** Freie, ebene Wiesen für spätere Bauten (nichts darauf festgelegt): groß bei Betzingen, Pfullingen, Eningen, Mittelstadt und Lichtenstein, sonst 24 × 24 m. */
 export const BAUFLAECHEN: Readonly<Record<Exclude<OrtschaftId, 'metzingen' | WeilerId>, OrtsFlaeche>> = {
   betzingen: { x0: -600, z0: -70, x1: -472, z1: 58 },
