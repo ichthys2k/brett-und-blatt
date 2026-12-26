@@ -1,5 +1,5 @@
 import { useSyncState, deletePasskeyBackup } from '@brett-und-blatt/ui/sync';
-import { askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../../i18n';
 import { accountLabel, accountProviders, linkedAccounts, startAccount } from '../../lib/accountLogin';
@@ -23,7 +23,10 @@ async function pinAllowed(): Promise<boolean> {
   const lock = activeEntry()?.lock;
   if (!lock) return true;
   const pin = await askText({ title: 'PIN dieses Passes', text: 'Gib die Geräte-PIN dieses Passes ein.', secret: true });
-  return pin !== null && (await checkPin(lock, pin));
+  if (pin === null) return false;
+  if (await checkPin(lock, pin)) return true;
+  await askAlert('Die PIN stimmt nicht. Es wurde nichts gelöscht.');
+  return false;
 }
 
 /** Knopf und Stand des Datenexports. */
@@ -189,6 +192,7 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
           </KnsSection>
           <KnsSection title="Das lässt sich nicht zurückholen">
             <KnsInfoRow label="Was andere schon haben" hint="Heruntergeladenes, Kopien, Fotos und Ausdrucke bleiben bei ihnen." value="" />
+            <KnsInfoRow label="Einträge bei Freunden" hint="Dein Name und Bild bleiben in ihrer Freundesliste, bis sie den Eintrag dort entfernen." value="" />
             <KnsInfoRow label="Offene Online-Tische" hint="Sie verfallen nach spätestens drei Tagen." value="" />
           </KnsSection>
           <KnsSection title="Vorher mitnehmen" hint="Auch deine eigenen Lernpakete sind darin.">
