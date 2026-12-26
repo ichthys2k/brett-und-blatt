@@ -30,6 +30,12 @@ export interface HimmelStand {
   voll?: boolean;
   /** Regenbogen 0..1 (nach Regen bei tiefer Sonne). */
   bogen?: number;
+  /** Sternschnuppen (0 = keine). */
+  schnuppen?: number;
+  /** Fernes Wetterleuchten: Richtung in x-z und Helligkeit. */
+  leuchten?: readonly [number, number, number];
+  /** Heranziehende Regenfront: Richtung mal Stärke in x-z. */
+  front?: readonly [number, number];
   /** Zurückgelegter Weg des Winds (Stärke mal Sekunden): Die Wolken ziehen mit. */
   zug?: readonly [number, number];
 }
@@ -49,6 +55,10 @@ uniform float uGrau;
 uniform float uWolken;
 uniform float uZeit;
 uniform vec2 uZug;
+uniform float uSchnuppen;
+uniform vec2 uFern;
+uniform float uLeuchten;
+uniform vec2 uFront;
 uniform float uDichte;
 uniform vec3 uZenit;
 uniform vec3 uSchein;
@@ -175,6 +185,39 @@ void main() {
     wolke = mix(wolke, uHorizont * 1.7, min(uSterne, 1.0));
     farbe = mix(farbe, wolke, dicht);
   }
+  float naht = length(uFront);
+  if (naht > 0.01 && v.y < 0.4) {
+    // Eine Regenfront von der Windseite: dunkle Bank mit Regenschleiern bis zum Horizont.
+    vec2 n = normalize(v.xz + 0.0001);
+    float da = smoothstep(0.25, 0.9, dot(n, uFront / naht));
+    float rand = 0.16 + rauschen(n * 6.0) * 0.12;
+    float bank = da * smoothstep(rand + 0.08, rand - 0.05, v.y);
+    float streifen = rauschen(vec2(atan(n.y, n.x) * 45.0 + v.y * 14.0, v.y * 3.0 - uZeit * 0.05));
+    farbe = mix(farbe, uHorizont * (0.55 + 0.18 * streifen), bank * min(naht * 1.4, 1.0) * 0.85);
+  }
+  if (uLeuchten > 0.0 && v.y < 0.3) {
+    // Wetterleuchten: nur ein weiches Aufhellen tief am Horizont in einer Richtung.
+    float da = smoothstep(0.75, 1.0, dot(normalize(v.xz + 0.0001), uFern));
+    float wolkig = 0.4 + 0.6 * rauschen(v.xz * 11.0 + v.y * 9.0);
+    farbe += vec3(0.55, 0.6, 0.85) * uLeuchten * da * wolkig * smoothstep(0.3, 0.02, v.y) * 0.45;
+  }
+  if (uSchnuppen > 0.0 && v.y > 0.15) {
+    // Alle paar Sekunden vielleicht eine Sternschnuppe: ein kurzer Strich, dessen Schweif verblasst.
+    float fenster = floor(uZeit / 9.0);
+    float lauf = fract(uZeit / 9.0) * 9.0 / 0.9;
+    float w1 = fract(sin(fenster * 91.7) * 43758.5453);
+    if (lauf < 1.0 && w1 < 0.7) {
+      float w2 = fract(sin(fenster * 47.3) * 24634.6345);
+      float w3 = w1 / 0.7;
+      vec3 start = normalize(vec3(cos(w2 * 6.2832), 0.45 + w3 * 0.6, sin(w2 * 6.2832)));
+      vec3 bahn = normalize(cross(start, vec3(0.0, 1.0, 0.0)) * (w3 < 0.5 ? 1.0 : -1.0) - vec3(0.0, 0.45, 0.0)) * 0.3;
+      vec3 rel = v - start;
+      float t = clamp(dot(rel, bahn) / dot(bahn, bahn), 0.0, 1.0);
+      float quer = length(rel - bahn * t);
+      float schweif = smoothstep(lauf - 0.45, lauf, t) * step(t, lauf);
+      farbe += vec3(1.0, 0.97, 0.9) * smoothstep(0.0035, 0.0, quer) * schweif * sin(lauf * 3.14159) * uSchnuppen;
+    }
+  }
   gl_FragColor = vec4(farbe, 1.0);
   #include <colorspace_fragment>
 }
@@ -185,7 +228,7 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
   const material = useMemo(
     () =>
       new ShaderMaterial({
-        uniforms: { uHorizont: { value: stand.horizont }, uGrau: { value: 0 }, uWolken: { value: 1 }, uZeit: { value: 0 }, uDichte: { value: 1 }, uZenit: { value: stand.zenit }, uSchein: { value: stand.schein }, uSterne: { value: 0 }, uSonne: { value: stand.sonne }, uMond: { value: stand.mond }, uVoll: { value: 0 }, uBogen: { value: 0 }, uZug: { value: new Vector2() } },
+        uniforms: { uHorizont: { value: stand.horizont }, uGrau: { value: 0 }, uWolken: { value: 1 }, uZeit: { value: 0 }, uDichte: { value: 1 }, uZenit: { value: stand.zenit }, uSchein: { value: stand.schein }, uSterne: { value: 0 }, uSonne: { value: stand.sonne }, uMond: { value: stand.mond }, uVoll: { value: 0 }, uBogen: { value: 0 }, uZug: { value: new Vector2() }, uSchnuppen: { value: 0 }, uFern: { value: new Vector2(1, 0) }, uLeuchten: { value: 0 }, uFront: { value: new Vector2() } },
         defines: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { SPARSAM: '' } : {},
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
@@ -208,6 +251,11 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
     material.uniforms.uBogen!.value = stand.bogen ?? 0;
     material.uniforms.uZeit!.value = ruhig ? 0 : clock.elapsedTime;
     if (stand.zug) material.uniforms.uZug!.value.set(...stand.zug);
+    material.uniforms.uSchnuppen!.value = ruhig ? 0 : (stand.schnuppen ?? 0);
+    const [lx, lz, hell] = stand.leuchten ?? [1, 0, 0];
+    material.uniforms.uFern!.value.set(lx, lz);
+    material.uniforms.uLeuchten!.value = ruhig ? 0 : hell;
+    material.uniforms.uFront!.value.set(...(stand.front ?? [0, 0]));
   });
   return (
     <mesh ref={kuppel} material={material} renderOrder={10} frustumCulled={false}>

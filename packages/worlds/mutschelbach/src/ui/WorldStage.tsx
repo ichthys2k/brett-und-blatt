@@ -72,7 +72,7 @@ import { bubbleDistance, getBubblePref, setBubblePref, subscribeBubblePref } fro
 import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeigen';
 import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { NeutralToneMapping, PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
@@ -184,6 +184,8 @@ import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn,
 import { FroschZeichnung } from './Froschort';
 import type { Stelle } from '../geschichtsort';
 import { Gelaende } from './Gelaende';
+import { Grasnarbe } from './Grasnarbe';
+import { belegteFlaechen } from '../grasnarbe';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, ORTS_ZELLE, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
@@ -604,6 +606,9 @@ const SCHRITT_STRECKE = 1.7;
 /** So viel Platz braucht unten die Leiste der Controller-Hinweise, damit sie keine Knöpfe der Tafel verdeckt. */
 const HINWEISLEISTE = 68;
 
+// Neutrale Farbkurve statt der filmischen Voreinstellung: Dächer, Wiesen und Wasser bleiben kräftig.
+const FARBEN_GL = { antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 };
+
 function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, geschichten: { orte, onStelle } }: SceneProps) {
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -710,6 +715,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const sparsam = grafik.sparsam && !vr.presenting;
   const wenig = amHandy || sparsam;
   const weiter = vr.presenting ? 1 : grafik.weite;
+  // Schatten und Gras kosten Zeichenzeit: nur die oberen Grafikstufen am Rechner, weder Handy noch VR.
+  const zierat = !amHandy && !vr.presenting && grafik.stufe >= 3;
   const landschaften = useMemo(() => landschaftenFuer(window.location.hash, amHandy), [amHandy]);
   // „Wenn geschafft, dann …“: Wirkungen, die nur diese Person sieht, bis sie die Stadt verlässt.
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
@@ -755,6 +762,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     const panda = vr.presenting ? undefined : mitmachen.gasthof?.gaeste.find((g) => g.id === 'panda');
     return [...auen.wesen, ...biome.wesen, ...(panda ? [{ id: 'gasthof-panda', a: 'panda' as const, p: [panda.x, panda.y, panda.z] as [number, number, number], r: 1, n: 1 }] : [])];
   }, [auen, biome, mitmachen.gasthof, vr.presenting]);
+  // Kein Gras, wo etwas steht oder liegt.
+  const grasBelegt = useMemo(
+    () => belegteFlaechen(welt.teile, biome.gross, aueTeile, mitmachen.gasthof?.teile ?? [], muehlenBau?.teile ?? []),
+    [welt, biome, aueTeile, mitmachen.gasthof, muehlenBau],
+  );
   const zierWirkungen = useMemo(() => [...auen.wirkungen, ...biome.wirkungen], [auen, biome]);
   // Gelegentlicher Schauer über dem Regenwald (#2392): nur dort, nur zum Sehen und Hören, nach der gemeinsamen Uhr.
   const [schauer, setSchauer] = useState(false);
@@ -1636,6 +1648,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       <Turm y={welt.relief.y} lageRef={turm.lageRef} />
       <Stausee y={welt.relief.y} lageRef={see.lageRef} nebelEnde={sicht.nebel[1]} />
       <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
+      {zierat && <Grasnarbe relief={welt.relief} focusRef={stadtFokus} belegt={grasBelegt} weite={grafik.stufe >= 4 ? 48 : 34} />}
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} schilder={schilder} />
         <RathausInnen />
@@ -1685,6 +1698,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       </Suspense>
       </group>
       <Atmosphaere
+        schatten={zierat}
         stimmung={neben ? STIMMUNG_TAG : welt.stimmung}
         wirkungen={neben ? neben.wirkungen : schauer ? [...(wirkungen ?? []), SCHAUER] : festWirkungen}
         niederschlag={schauer ? (wenig ? 0.25 : 0.45) : 1}
@@ -3238,7 +3252,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ background: '#bfe3f2' }}>
       <WorldVrReturn store={vrStore} blocked={fensterOffen || Boolean(overlayOpen)} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
-      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={{ antialias: true }}>
+      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={FARBEN_GL}>
         <GrafikRegler />
         <Szene
           marke={marke}

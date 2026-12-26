@@ -51,4 +51,15 @@ describe('Felsen der Lobbywelt', () => {
       expect(gesperrt(ort.teile[0]!.x, ort.teile[0]!.z), ort.id).toBe(false);
     }
   });
+
+  it('weichen allem, was jemand in ihren Umriss gebaut hat, auch neben der Fläche', () => {
+    // Ein Weg ohne Kollision vor dem Fuß des ersten Pfeilers, außerhalb der Ortsfläche.
+    const ort = FELSKRANZ[1]!;
+    const fuss = ort.teile[2]!;
+    expect(fuss.z).toBeLessThan(ort.flaeche[1]);
+    const bau = { id: 'n1', kit: 'nature-kit', model: 'fence_simple', pos: [fuss.x, welt.relief.y(fuss.x, fuss.z), fuss.z] as [number, number, number], scale: 1, from: 'bau' };
+    const teile = fernOrte({ ...welt, teile: [...welt.teile, bau] }).gross;
+    expect(teile.some((t) => t.id.startsWith(`biom-albweg-${ort.id}-`))).toBe(false);
+    expect(teile.some((t) => t.id.startsWith(`biom-albweg-${FELSKRANZ[5]!.id}-`))).toBe(true);
+  });
 });

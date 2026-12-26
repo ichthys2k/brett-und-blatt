@@ -44,7 +44,7 @@ export const MASSIVE: readonly Ort[] = PLAETZE.map(([land, x, z, h, turm], i): O
         { model: 'rock_largeB', x: x + 0.6, z: z - 0.4, basis, dy: h * 0.3, rotY: (dreh + 110) % 360, scale: [b * 0.6, h, b * 0.55] },
       ];
   teile.push({ model: 'rock_largeC', x: x - b * 0.55, z: z + b * 0.3, basis, dy: -0.4, rotY: (dreh + 200) % 360, scale: b * 0.35 });
-  return { id: `${land}${i}`, flaeche: [x - b * 0.6, z - b * 0.6, x + b * 0.6, z + b * 0.6], teile };
+  return { id: `${land}${i}`, flaeche: [x - b * 0.6, z - b * 0.6, x + b * 0.6, z + b * 0.6], teile, weichtGanz: true };
 });
 
 /**
@@ -65,5 +65,5 @@ export const FELSKRANZ: readonly Ort[] = [282, 291, 300, 309, 318, 327, 336, 345
     { model: 'rock_largeC', x: x + 2, z: kante - 7.5, basis, dy: -0.4, rotY: (i * 47) % 360, scale: 4.5, kern: [1.6, 1, 1.6] },
     { model: 'rock_smallA', x: x - 3, z: kante - 9, basis, dy: -0.2, rotY: (i * 83) % 360, scale: 5 },
   ];
-  return { id: `felskranz${i}`, flaeche: [x - 2, kante - 4, x + 2, kante - 1], teile };
+  return { id: `felskranz${i}`, flaeche: [x - 2, kante - 4, x + 2, kante - 1], teile, weichtGanz: true };
 });
