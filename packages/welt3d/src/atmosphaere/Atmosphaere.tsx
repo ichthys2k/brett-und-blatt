@@ -267,7 +267,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
       sonne.current.color.lerp(tonSonne, k);
       // Die Schatten an den Flächen wandern mit Sonne und Mond.
       const [sx, sy, sz] = h.sonnenOrt[1] > 0 ? h.sonnenOrt : h.mondOrt;
-      sonne.current.position.set(sx * 250, Math.max(0.4, sy) * 250, sz * 250);
+      sonne.current.position.set(sx * 250, Math.max(0.85, sy) * 250, sz * 250);
     }
     const bogenZiel = h.sonnenOrt[1] > 0.05 && regenDa < 0.5 ? Math.min(1, BODEN_WETTER.uNass.value * 2) * (1 - grauDa) : 0;
     bogen.current += (bogenZiel - bogen.current) * k;
