@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OpenRoomDirectory, listingNeedsSync, type OpenRoomListing } from '../src';
+import { OpenRoomDirectory, listingNeedsSync, listingTime, type OpenRoomListing } from '../src';
 
 const listing = (code: string, updatedAt: number, filledSeats = 1): OpenRoomListing => ({
   code,
@@ -60,5 +60,21 @@ describe('OpenRoomDirectory', () => {
     const dir = new OpenRoomDirectory();
     dir.update(listing('a', 1));
     expect(new OpenRoomDirectory(dir.toJSON()).list()).toEqual(dir.list());
+  });
+});
+
+describe('Ausschreibungen in der Liste', () => {
+  const signup = (code: string, createdAt: number, updatedAt: number): OpenRoomListing => ({ ...listing(code, updatedAt), createdAt, tournament: true });
+
+  it('nennt den Zeitpunkt der Ausschreibung, nicht den der letzten Meldung', () => {
+    expect(listingTime(signup('a', 10, 900))).toBe(10);
+    expect(listingTime(listing('b', 900))).toBe(900);
+  });
+
+  it('rückt durch eine neue Meldung nicht nach oben', () => {
+    const directory = new OpenRoomDirectory();
+    directory.update(signup('alt', 10, 900));
+    directory.update(signup('neu', 50, 60));
+    expect(directory.list().map((room) => room.code)).toEqual(['neu', 'alt']);
   });
 });
