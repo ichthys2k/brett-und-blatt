@@ -2,7 +2,7 @@
  * Fernsilhouetten (Probe): Aus den Häuserteilen wird ein grober Klotz-Nachbau (Wände als Quader, Dächer und Turmhelme),
  * der dort steht, wo die echten Häuser ausgeblendet sind. Rein, ohne three und DOM.
  */
-import { groupPlacementsByCell, placementBox, type KenneyBox } from '@brett-und-blatt/kenney3d/light';
+import { placementBox, type KenneyBox } from '@brett-und-blatt/kenney3d/light';
 import type { WeltTeil } from './spec';
 
 export type FernFarbe = 'putz' | 'holz' | 'dach' | 'stein' | 'helm';
@@ -110,25 +110,21 @@ export function fernDreiecke(teile: readonly WeltTeil[]): FernDreieck[] {
   return out;
 }
 
-/** Eine Schicht Häuser, so wie die Bühne sie zeichnet: Zellgröße und Sichtweite. */
+/** Eine Schicht Häuser, so wie die Bühne sie zeichnet: ihre Sichtweite. */
 export interface FernSchicht {
   teile: readonly WeltTeil[];
-  zelle: number;
   sicht: number;
 }
 
-export interface FernStueck {
-  /** Mitte der Zelle und ihre Reichweite wie in `KenneyMerged`: innerhalb stehen die echten Häuser. */
-  mitteX: number;
-  mitteZ: number;
-  reichweite: number;
-  dreiecke: FernDreieck[];
-}
+/** Jedes wievielte Fenster nachts leuchtet. */
+const JEDES_FENSTER = 4;
 
-export function fernStuecke(schichten: readonly FernSchicht[]): FernStueck[] {
-  return schichten.flatMap(({ teile, zelle, sicht }) =>
-    groupPlacementsByCell(teile, zelle)
-      .map((c) => ({ mitteX: (c.cx + 0.5) * zelle, mitteZ: (c.cz + 0.5) * zelle, reichweite: sicht + zelle * 0.71, dreiecke: fernDreiecke(c.list) }))
-      .filter((s) => s.dreiecke.length > 0),
-  );
+/** Orte der nachts leuchtenden Fenster. */
+export function fernFenster(teile: readonly WeltTeil[]): V[] {
+  let n = 0;
+  return teile.flatMap((t) => {
+    if (!t.model.includes('window') || n++ % JEDES_FENSTER !== 0) return [];
+    const { min, max } = placementBox(t);
+    return [[(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2] as V];
+  });
 }

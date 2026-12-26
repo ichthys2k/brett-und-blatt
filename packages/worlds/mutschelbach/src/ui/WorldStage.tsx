@@ -778,8 +778,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Hinter der Sichtweite der Häuser stehen ihre Silhouetten (nicht in VR).
   const orteSicht = wenig ? Math.min(ORTS_SICHT_HANDY, sicht.nah) : sicht.nah;
   const fernSchichten = useMemo(
-    () => [{ teile: stadtTeile, zelle: sicht.zelleNah, sicht: sicht.nah }, { teile: orteTeile, zelle: ORTS_ZELLE, sicht: orteSicht }],
-    [stadtTeile, orteTeile, sicht.zelleNah, sicht.nah, orteSicht],
+    () => [{ teile: stadtTeile, sicht: sicht.nah }, { teile: orteTeile, sicht: orteSicht }],
+    [stadtTeile, orteTeile, sicht.nah, orteSicht],
   );
   const klein = sparsam ? SPARSAM_KLEIN : { klein: HANDY_SICHT.klein * weiter, baum: HANDY_SICHT.baum * weiter };
   // Aussehen „Sticker“: Häuser und Dinge wie beim Bastelbogen mit Tuschekontur (nicht in VR, dort zählt jeder Zeichenaufruf).
@@ -1640,9 +1640,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
         ))}
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
-        <KenneyMerged placements={handy?.rest ?? (vr.presenting ? vrNah : stadtTeile)} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} />
-        {!vr.presenting && <KenneyMerged placements={orteTeile} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} outline={kontur} detail />}
-        {FERNSICHT && !vr.presenting && <Silhouetten schichten={fernSchichten} focusRef={stadtFokus} />}
+        <KenneyMerged placements={handy?.rest ?? (vr.presenting ? vrNah : stadtTeile)} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} />
+        {!vr.presenting && <KenneyMerged placements={orteTeile} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} outline={kontur} detail blenden={FERNSICHT} />}
+        {FERNSICHT && !vr.presenting && <Silhouetten schichten={fernSchichten} focusRef={stadtFokus} stimmung={welt.stimmung} />}
         {handy && (
           <>
             <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={klein.klein} />
