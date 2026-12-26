@@ -11,7 +11,7 @@ import { SCHEDULE_MAX_MINUTES, assignFields, isLocal, outcomeFromEntry, plannedS
 import type { PointRules } from './tournament/protocol';
 import { deadlineOutcome, dueAt, roomRequest, setReady, sideOfSeat, type MatchRoomRequest, type RoomReport } from './tournament/online-play';
 import { TABLE_SIZE_MAX, TABLE_SIZE_MIN, autoStartTables, decideTable, isTables, rerank, setTableReady, tableDeadlinePlaces, tableRoomRequest, tableSizes, tableStandings, validPlaces, placesFromScores } from './tournament/table-rounds';
-import { chooseDisciplines, hasDisciplines, matchGame, pickGame, setWishes, wishCounts } from './tournament/disciplines';
+import { chooseDisciplines, hasDisciplines, matchGame, needsPick, pickGame, setWishes, wishCounts } from './tournament/disciplines';
 import { bestOfStage, checkSeriesScore } from './tournament/best-of';
 import { autoStart, completedStages, isEvening, isHeld, roundInProgress, scoredView, startStage, startableStage, timeIsUp } from './tournament/evening';
 import { seededShuffle } from './tournament/pairing';
@@ -705,6 +705,69 @@ export class Tournament {
     return null;
   }
 
+  /** „Am Tisch spielen“ ein- oder ausschalten (Leitung), auch während das Turnier läuft. */
+  setTablePlay(token: string, on: boolean): string | null {
+    if (!this.isLeader(token)) return 'Das darf nur die Leitung.';
+    if (this.s.phase === 'finished') return 'Das Turnier ist beendet.';
+    if (this.s.settings.format !== 'league' || isLocal(this.s)) return '„Am Tisch spielen“ gibt es nur im Bundesliga-Modus online.';
+    if (on) this.s.settings.tablePlay = true;
+    else {
+      delete this.s.settings.tablePlay;
+      for (const match of this.s.matches) delete match.tableReport;
+    }
+    this.touch();
+    return null;
+  }
+
+  private tableSide(token: string, matchId: string): { match: TournamentMatch; side: MatchSide } | string {
+    const match = this.match(matchId);
+    const side = match?.slots.findIndex((slot) => slot.player === this.playerByToken(token)?.id) ?? -1;
+    if (!match || side < 0) return 'Das ist nicht deine Partie.';
+    if (!this.s.settings.tablePlay) return 'In diesem Turnier wird nur in der App gespielt.';
+    if (this.s.phase !== 'running' || (match.status !== 'open' && match.status !== 'running')) return 'Diese Partie ist gerade nicht spielbar.';
+    if (isHeld(this.s, match)) return 'Die Runde hat noch nicht begonnen.';
+    return { match, side: side as MatchSide };
+  }
+
+  /** Am Tisch gespielt: Eine Seite meldet das Ergebnis; es zählt erst mit `answerTable` der anderen. */
+  reportTable(token: string, matchId: string, winner: MatchSide | 'draw' | null, game?: string): string | null {
+    const found = this.tableSide(token, matchId);
+    if (typeof found === 'string') return found;
+    const { match, side } = found;
+    if (match.tableReport && match.tableReport.side !== side) return 'Dein Gegenüber hat schon gemeldet. Bitte erst darauf antworten.';
+    if (winner === null) {
+      delete match.tableReport;
+      this.touch();
+      return null;
+    }
+    if (winner === 'draw' && this.needsWinner(match)) return 'Im K.-o.-Spiel braucht es einen Sieger.';
+    if (needsPick(this.s, match) && !this.s.settings.disciplines?.includes(game ?? '')) return 'Bitte wähle, was ihr gespielt habt.';
+    match.tableReport = { side, winner, ...(needsPick(this.s, match) ? { game: game! } : {}) };
+    this.touch();
+    return null;
+  }
+
+  answerTable(token: string, matchId: string, ok: boolean): string | null {
+    const found = this.tableSide(token, matchId);
+    if (typeof found === 'string') return found;
+    const { match, side } = found;
+    const report = match.tableReport;
+    if (!report || report.side === side) return 'Hier gibt es nichts zu bestätigen.';
+    if (!ok) {
+      delete match.tableReport;
+      this.touch();
+      return null;
+    }
+    if (report.game !== undefined && match.gameId === undefined) match.gameId = report.game;
+    // Ein schon geöffneter Spielraum wird damit gegenstandslos; seine Meldung zählt nicht mehr.
+    match.roomCode = null;
+    this.decide(match, { winner: report.winner === 'draw' ? null : report.winner, draw: report.winner === 'draw', walkover: false });
+    this.settle();
+    this.reportSeriesAgain();
+    this.touch();
+    return null;
+  }
+
   /** Stichtage verschieben; am Turnierabend nur die laufende Runde, um Minuten. */
   extend(token: string, days: number, minutes?: number): string | null {
     if (!this.isLeader(token)) return 'Das darf nur die Leitung.';
@@ -1217,6 +1280,7 @@ export class Tournament {
   }
 
   private decide(match: TournamentMatch, outcome: MatchOutcome): void {
+    delete match.tableReport;
     match.outcome = outcome;
     match.status = 'done';
     match.finishedAt = this.deps.now();

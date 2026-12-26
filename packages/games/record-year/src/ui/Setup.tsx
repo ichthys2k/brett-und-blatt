@@ -1,5 +1,5 @@
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { MAX_YEAR, MIN_YEAR, parseDeck, serializeDeck, DEMO_DECK, type DeckSong } from '../deck';
 import { editionYear, withEditionYears } from '../edition';
 import { cardsHtml, clampOffset, MAX_OFFSET_MM, PER_SHEET, rulesAndTokensHtml, testSheetHtml, type PrintOffset } from '../print';
@@ -56,7 +56,57 @@ const suspicious = (song: DeckSong) => /remaster|best of|greatest|hits|collectio
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export function RecordYearSetup({ options, setOption }: { options: Record<string, string>; setOption: (id: string, value: string) => void }) {
+/** Zustimmung zum Hinweis „Plattenjahr mit Spotify“, je Gerät. */
+const CONSENT_KEY = 'bub-plattenjahr:hinweis';
+/** Fassung des Hinweises: Ändert sich der Wortlaut in der Sache, wird neu gefragt. */
+export const CONSENT_VERSION = 1;
+
+export const consentGiven = (): boolean => load<number>(CONSENT_KEY, 0) === CONSENT_VERSION;
+
+/** Hinweis beim ersten Öffnen: Erst nach ausdrücklicher Zustimmung erscheint die Einrichtung mit Spotify. */
+function SpotifyNotice({ onAgree }: { onAgree: () => void }) {
+  return (
+    <KnsSection title="Bevor es mit Plattenjahr losgeht">
+      <KnsBanner tone="info" title="Plattenjahr mit Spotify">
+        <p>
+          Das Spiel „Plattenjahr“ kann Musik über dein eigenes Spotify-Konto abspielen. Das geschieht nur, wenn du es selbst einrichtest und dich bei
+          Spotify anmeldest. Dein Browser lädt dann ein Abspielprogramm von Spotify und tauscht sich direkt mit Spotify aus. Spotify erfährt dabei wie
+          bei jeder Nutzung deine IP-Adresse, dein Konto und welche Stücke gespielt werden. Brett &amp; Blatt bekommt davon nichts und speichert nichts
+          auf dem Server. Die Anmeldung liegt nur auf deinem Gerät. Du entfernst sie mit „Abmelden“ im Spiel oder indem du die Daten der Seite im
+          Browser löschst. Für die Verarbeitung bei Spotify gilt die Datenschutzerklärung von Spotify (Spotify AB, Stockholm).
+        </p>
+      </KnsBanner>
+      <KnsBanner tone="warning" title="Auf eigenes Risiko">
+        <p>
+          Ein Quiz-Spiel ist von den Nutzungsbedingungen von Spotify nicht abgedeckt. Spotify kann dein Konto deshalb einschränken oder sperren. Dieses
+          Risiko trägst du selbst.
+        </p>
+      </KnsBanner>
+      <KnsActionRow label="Ich habe den Hinweis gelesen und stimme zu" hint="Erst danach geht es weiter." action="Zustimmen" variant="primary" onAction={onAgree} />
+    </KnsSection>
+  );
+}
+
+/** Zustimmung dieses Geräts; solange sie fehlt, steht `notice` an der Stelle von Einrichtung oder Spielfeld. */
+export function useSpotifyConsent(): { agreed: boolean; notice: ReactElement } {
+  const [agreed, setAgreed] = useState(consentGiven);
+  const notice = (
+    <SpotifyNotice
+      onAgree={() => {
+        store(CONSENT_KEY, CONSENT_VERSION);
+        setAgreed(true);
+      }}
+    />
+  );
+  return { agreed, notice };
+}
+
+export function RecordYearSetup(props: { options: Record<string, string>; setOption: (id: string, value: string) => void }) {
+  const consent = useSpotifyConsent();
+  return consent.agreed ? <RecordYearSpotifySetup {...props} /> : consent.notice;
+}
+
+function RecordYearSpotifySetup({ options, setOption }: { options: Record<string, string>; setOption: (id: string, value: string) => void }) {
   const [clientInput, setClientInput] = useState(storedClientId);
   const [client, setClient] = useState(storedClientId);
   const [loggedIn, setLoggedIn] = useState(hasToken);

@@ -36,7 +36,7 @@ export const kunibert: HeroModule = {
     ease: 1,
     color: '#b8862b',
     passive: { name: 'Für den König', text: 'Bäuerchen seines Teams in seiner Nähe werfen deutlich schneller.' },
-    base: { dry: 660, dryUp: 72, puste: 120, pusteUp: 10, pusteRegen: 3.6, arm: 40, armUp: 4.4, guard: 18, guardUp: 2.6, speed: 3.8, range: 5, every: 1.15, regen: 2.2 },
+    base: { dry: 660, dryUp: 72, puste: 120, pusteUp: 10, pusteRegen: 3.6, arm: 41.5, armUp: 4.4, guard: 18, guardUp: 2.6, speed: 3.8, range: 5, every: 1.15, regen: 2.2 },
     abilities: kit(
       { name: 'Vorwärts!', aim: 'selbst', range: 0, size: 8, cost: [30, 33, 36], cooldown: [11, 10, 9], v: { flott: [50, 65, 80], schild: [40, 65, 90] }, craft: { schild: 0.4 }, say: (n) => `Bäuerchen in der Nähe stürmen ${n('flott')} % schneller vor, mit ${n('schild')} Schirm.` },
       { name: 'Hofstaat', aim: 'selbst', range: 0, size: 3, cost: [34, 37, 40], cooldown: [22, 20, 18], v: { extra: [0, 40, 80] }, craft: { extra: 0.4 }, say: (n) => `Ruft zwei Bäuerchen als Hofstaat, je ${n('extra')} trockener als sonst. Höchstens zwei zugleich.` },

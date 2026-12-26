@@ -111,6 +111,8 @@ describe('Bilder überstehen Einrichten und Sicht', () => {
 
     it(`tower-climb: ${image}`, () => {
       let state = tower.setup(1, lern(image), 'bild');
+      // Erst der Startschuss nach dem Countdown gibt die Stufenwahl frei.
+      state = tower.applyMove(state, 'system', { type: 'tick' }).state;
       const pick = tower.legalMoves(state, 0).find((m) => m.type === 'pick')!;
       state = tower.applyMove(state, 0, pick).state;
       expect(tower.playerView(state, 0).climbers[0]!.question?.image).toBe(image);

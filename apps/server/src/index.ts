@@ -2765,6 +2765,12 @@ export class GameRoom extends DurableObject<Env> {
       await registryStub(this.env).removeRoom(code);
       return;
     }
+    // Figurenzauber-Bots laufen mehrmals je Sekunde: dafür nur den Wecker neu stellen (Änderungen speichert `changed`).
+    if (room.botStep()) {
+      const wake = room.nextWakeup();
+      if (wake !== null) await this.ctx.storage.setAlarm(Math.max(wake, Date.now() + 50));
+      return;
+    }
     // tick() meldet die Änderung selbst (changed → persist); ein zweites Speichern wäre doppelt.
     room.tick();
   }

@@ -6,7 +6,9 @@ import { rallyProgress,
   DISTANCE_PER_TASK,
   DUCK_LEARN_MIN,
   learningReport,
+  finishPlace,
   rankRacers,
+  sharedFinish,
   result,
   type DuckRallyMove,
   type DuckRallyState,
@@ -598,11 +600,14 @@ function VictoryPodium({
 
   const nameOf = (seat: SeatId) => seatNames?.[seat] ?? `Ente ${seat + 1}`;
 
-  const podiumCols = [
-    { item: ranked[1], medal: '🥈', height: '74%', bg: 'linear-gradient(to top, #94a3b8, #e2e8f0)', duckSize: 56 },
-    { item: ranked[0], medal: '🥇', height: '100%', bg: 'linear-gradient(to top, #f59e0b, #fde047)', duckSize: 68 },
-    { item: ranked[2], medal: '🥉', height: '62%', bg: 'linear-gradient(to top, #d97706, #fdba74)', duckSize: 48 },
+  // Höhe, Farbe und Medaille folgen dem Platz: Gleichauf ins Ziel heißt gleiches Treppchen.
+  const steps = [
+    { medal: '🥇', height: '100%', bg: 'linear-gradient(to top, #f59e0b, #fde047)', duckSize: 68 },
+    { medal: '🥈', height: '74%', bg: 'linear-gradient(to top, #94a3b8, #e2e8f0)', duckSize: 56 },
+    { medal: '🥉', height: '62%', bg: 'linear-gradient(to top, #d97706, #fdba74)', duckSize: 48 },
   ];
+  const podiumCols = [ranked[1], ranked[0], ranked[2]].map((item) => ({ item, ...steps[item ? finishPlace(view, item.seat) - 1 : 2]! }));
+  const winners = ranked[0] ? sharedFinish(view, ranked[0].seat) : [];
 
   return (
     <div
@@ -618,7 +623,9 @@ function VictoryPodium({
         </h2>
         {ranked[0] && (
           <p className="text-xs font-semibold text-muted sm:text-sm">
-            {view.shared === undefined ? (
+            {view.shared === undefined && winners.length > 1 ? (
+              `${winners.map(nameOf).join(' und ')} gewinnen gemeinsam.`
+            ) : view.shared === undefined ? (
               <>
                 {nameOf(ranked[0].seat)} gewinnt mit {ranked[0].solvedCount} gelösten Aufgaben (
                 {ranked[0].mistakes === 0 ? 'fehlerfrei!' : `${ranked[0].mistakes} Fehler`})
@@ -664,7 +671,7 @@ function VictoryPodium({
               key={r.seat}
               className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-0.5 text-xs font-semibold"
             >
-              <span className="text-muted">#{i + 4}</span>
+              <span className="text-muted">#{finishPlace(view, r.seat)}</span>
               <span style={{ color: duckColorOf(r.seat) }}>{nameOf(r.seat)}</span>
               <span className="text-muted">({Math.floor(progressOf(r, view.target))} %)</span>
             </span>

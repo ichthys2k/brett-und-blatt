@@ -1,7 +1,7 @@
 import { Rng, type GameModule, type OptionSpec } from '@brett-und-blatt/engine';
 import { unoBot } from './bots';
 import { meta } from './meta';
-import { applyMove, currentPlayers, defaultOptions, isLegal, legalMoves, mathCardLabel, playerView, result, sampleHidden, setup, UNO_MATH_POOL } from './rules';
+import { applyMove, currentPlayers, defaultOptions, isLegal, legalMoves, mathCardLabel, offTurnMoves, playerView, result, sampleHidden, setup, UNO_MATH_POOL } from './rules';
 import type { UnoMove, UnoOptions, UnoState } from './types';
 import { describeMove } from './describe';
 
@@ -145,6 +145,7 @@ export const gameModule: GameModule<UnoState, UnoMove> = {
     return setup(seats, rng, parsedOptions);
   },
   currentPlayers,
+  offTurnMoves,
   legalMoves,
   isLegal,
   applyMove,

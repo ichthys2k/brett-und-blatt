@@ -7,7 +7,7 @@ import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
 import { CodeKeyboard } from './CodeKeyboard';
 import { codeComplete } from './code-keys';
 import { createXRStore } from '@react-three/xr';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { gameChoicesFor, LEVEL_TEXT, gameName } from './catalog';
 import { createRoom, knockNext, loadProfile, openTavern, rememberInvite, saveProfile, sendMove, serverUrl, useRoom } from './net';
 import { PassPanel } from './PassPanel';
@@ -15,6 +15,7 @@ import { LobbySettingsBar, ResultBar } from './BarBlocks';
 import { seriesLines } from './scene/round-end';
 import { loadOwnStube, saveOwnStube, showcaseOf, stubeStore, type Showcase } from './stube';
 import { loadVrPass, subscribeVrPass, type VrPass } from './vr-pass';
+import { markVrResigned, recordVrGame, vrSessionId, watchGame, type GameWatch } from './vr-games';
 import { listedMoveIndexes } from './scene/input-spec';
 import { Scene } from './scene/Scene';
 import { TouchSticks } from './TouchSticks';
@@ -113,7 +114,27 @@ export function App() {
   }, [server]);
 
   const room = useRoom(server, code, profile);
-  const { send, game } = room;
+  const { game } = room;
+  // Partien für den Spielerpass (vr-games.ts): Aufgeben wird hier bemerkt, das Partieende weiter unten.
+  const roomSend = room.send;
+  const roomState = useRef({ code: room.room?.code, round: game?.round });
+  roomState.current = { code: room.room?.code, round: game?.round };
+  const send = useCallback(
+    (message: ClientMessage) => {
+      const { code: table, round } = roomState.current;
+      if (message.type === 'resign' && table && round !== undefined) markVrResigned(vrSessionId(table, round));
+      roomSend(message);
+    },
+    [roomSend],
+  );
+  const watch = useRef<GameWatch | null>(null);
+  useEffect(() => {
+    if (!game || !room.room) return;
+    const next = watchGame(watch.current, room.room.code, game, Boolean(room.room.match));
+    watch.current = next.watch;
+    const link = loadVrPass()?.link;
+    if (next.entry && link) recordVrGame(link, next.entry);
+  }, [game, room.room]);
 
   // VR-Treffpunkt (#351) und Sprachchat (#352): direkte Verbindungen zu den anderen Geräten im Raum.
   const [mesh, setMesh] = useState<PeerMesh | null>(null);

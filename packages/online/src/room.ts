@@ -1659,8 +1659,18 @@ export class Room {
     this.deps.changed?.();
   }
 
-  /** Wann `tick()` das nächste Mal fällig ist – für den Wecker des Adapters. */
-  nextWakeup(): number | null {
+  /**
+   * Figurenzauber mit Computerspielern: Ist nur deren nächster Schritt fällig, wird nur dieser getan – ohne den Raum zu
+   * speichern (mehrmals je Sekunde). true: erledigt, der Adapter stellt nur den Wecker neu; sonst `tick()`.
+   */
+  botStep(): boolean {
+    if (!this.figur?.onlyBotsDue() || (this.nextWakeup(false) ?? Infinity) <= this.deps.now()) return false;
+    this.figur.update();
+    return true;
+  }
+
+  /** Wann `tick()` das nächste Mal fällig ist – für den Wecker des Adapters. `withFigur`: samt Figurenzauber. */
+  nextWakeup(withFigur = true): number | null {
     // Nur Zeitpunkte, an denen `tick()` wirklich etwas ändern kann. Ein Zeitpunkt in der
     // Vergangenheit, der nichts bewirkt, ließe den Adapter den Raum im Dauertakt wecken.
     const now = this.deps.now();
@@ -1677,7 +1687,7 @@ export class Room {
     for (const k of this.knocks.values()) times.push(k.at + KNOCK_TTL_MS);
     const itemExpiry = this.worldItems.nextExpiry();
     if (itemExpiry !== null) times.push(itemExpiry);
-    const figur = this.figur?.nextDeadline() ?? null;
+    const figur = (withFigur ? this.figur?.nextDeadline() : null) ?? null;
     if (figur !== null) times.push(Math.max(figur, now));
     const takeBack = this.game?.takeBack?.pending;
     if (takeBack) times.push(takeBack.deadline);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DEMO_DECK, parseDeck, type DeckSong } from '../deck';
 import { activeParty, BUY_COST, describeGap, namingTask, type BandCard, type CurrentSong, type Phase, type RecordMove, type RecordView } from '../rules';
 import { chosenDevice, showsTitle } from './devices';
-import { RecordYearSetup } from './Setup';
+import { RecordYearSetup, useSpotifyConsent } from './Setup';
 import { onSpotifyEvent, pause, play, resume, setVolume } from './spotify';
 import './styles.css';
 
@@ -339,8 +339,14 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, audio 
   );
 }
 
+/** Das Spielfeld erscheint erst nach der Zustimmung zum Hinweis „Plattenjahr mit Spotify“. */
+function ConsentBoard(props: BoardProps<RecordView, RecordMove>) {
+  const consent = useSpotifyConsent();
+  return consent.agreed ? <Board {...props} /> : consent.notice;
+}
+
 export const gameUi: GameUi<RecordView, RecordMove> = {
-  Board,
+  Board: ConsentBoard,
   SetupExtra: RecordYearSetup,
   prepareOptions,
   SeatSymbol: ({ className = '' }) => <span className={className}>💿</span>,

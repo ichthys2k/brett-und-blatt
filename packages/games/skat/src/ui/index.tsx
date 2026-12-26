@@ -29,6 +29,7 @@ import './styles.css';
 import { skatCardDescription } from '../cardDescription.js';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BidControl, DeclareControl, formatDeclaration } from './controls.js';
+import { seriesRoundsDone } from '../series';
 import {
   getContract,
   type SkatMove,
@@ -638,10 +639,7 @@ export const gameUi: GameUi<SkatState, SkatMove> = {
   Board,
   seatsAround: true,
   // Serie (#560): Aufgeben vor Ende der ersten Runde zählt im Partiebuch nicht.
-  seriesRoundsDone: (view) => {
-    const finished = view.phase === 'roundOver' || view.phase === 'passedOut' ? 1 : 0;
-    return Math.max(0, Math.min(view.totalGames, view.gameNumber - 1 + finished));
-  },
+  seriesRoundsDone,
   sounds: {
     cardPlayed: 'karte-legen',
     trickTaken: 'stich-einsammeln',

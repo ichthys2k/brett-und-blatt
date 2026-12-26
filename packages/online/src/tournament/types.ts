@@ -107,6 +107,8 @@ export interface TournamentSettings {
   rounds?: number;
   /** Tischrunden vor Ort: Punkte im Spiel zählen niedrig (z. B. Strafpunkte); sonst hoch. */
   lowWins?: boolean;
+  /** Partien dürfen auch in echt gespielt und hier gemeldet werden (Bundesliga-Modus). */
+  tablePlay?: boolean;
   /** Späteinstieg (Schweizer System, Bundesliga-Modus, Spieleabend): Auch nach dem Start kann man noch dazukommen. */
   lateJoin?: boolean;
   /** Anmeldung nur mit Freigabe durch die Leitung (Stufe 5, nur online). */
@@ -165,8 +167,17 @@ export interface MatchOutcome {
   score?: MatchScore;
 }
 
+/** „Am Tisch gespielt“: Meldung einer Seite, die erst mit der Bestätigung der anderen zählt. */
+export interface TableReport {
+  side: MatchSide;
+  winner: MatchSide | 'draw';
+  /** Gespielte Disziplin, wenn die Partie noch kein festes Spiel hat. */
+  game?: string;
+}
+
 export interface TournamentMatch {
   id: string;
+  tableReport?: TableReport;
   /** Phase, zu deren Stichtag die Partie gehört. */
   stage: number;
   group: number | null;

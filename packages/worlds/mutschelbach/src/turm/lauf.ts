@@ -25,7 +25,8 @@ export function turmConfig(wahl: TurmWahl, seed: string): SessionConfig {
   return {
     gameId: gameModule.info.id,
     seats: [{ kind: 'human', name: 'Du' }, ...Array.from({ length: bots }, (_, i) => ({ kind: 'bot' as const, name: `Bot ${i + 1}`, level: wahl.level }))],
-    options: { mode: 'climb', topic: wahl.topic, time: wahl.time, summit: wahl.summit, host: 'plays', ...(wahl.lern ? { lern: wahl.lern } : {}) },
+    // Allein gegen Bots beginnt die Runde in der Welt sofort, ohne Startschuss.
+    options: { mode: 'climb', topic: wahl.topic, time: wahl.time, summit: wahl.summit, host: 'plays', startGate: 'off', ...(wahl.lern ? { lern: wahl.lern } : {}) },
     seed,
     time: { kind: 'none' },
   };

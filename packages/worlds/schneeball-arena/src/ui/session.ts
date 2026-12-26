@@ -8,7 +8,7 @@ import { MAPS, type MapSpec } from '../maps';
 import { NEWS } from '../core';
 import type { ArenaFrame, ArenaOwn } from '../game';
 import { HEROES, HERO_IDS, SLOTS, type AbilityDef } from '../heroes';
-import type { ArenaCommand } from '../types';
+import { BUFF_KINDS, type ArenaCommand } from '../types';
 import { abilitiesOf, aimShapes, freshRows, newsText, readArea, readFx, type ArenaAreaView } from '../view';
 import { ICON } from './icons';
 import { ArenaBook, OwnMotion } from './predict';
@@ -56,7 +56,7 @@ const BELL = HERO_IDS.indexOf('klara');
 const AREA_COLOR: Readonly<Record<ArenaAreaView['kind'], string>> = {
   platscher: '#4fbdf0', konfetti: '#c77bff', wuerfel: '#59c08f', stampfer: '#9fb4d6', mischen: '#a06be0',
   teppich: '#ff9a62', herzregen: '#ff7fa3', spur: '#aee4fb', rutsche: '#8fdcff', festung: '#f2c14e',
-  laterne: '#ffd76a', ausruf: '#ffd76a', banane: '#f7dc4a', ofentuer: '#ff9a3c', mehlsack: '#f4ead2', mutschel: '#e0a24c', mutscheltag: '#e0a24c', schneewirbel: '#cfe8ff', mehlstaub: '#f4ead2',
+  laterne: '#ffd76a', ausruf: '#ffd76a', banane: '#f7dc4a', ofentuer: '#ff9a3c', mehlsack: '#f4ead2', mutschel: '#e0a24c', mutscheltag: '#e0a24c', schneewirbel: '#cfe8ff', mehlstaub: '#f4ead2', erdbeben: '#a87b4a', sicher: '#7ee08a', wende: '#c9a2ff', matsch: '#8fb0c8',
 };
 
 /** Warum eine Fähigkeit gerade nicht geht, in Worten; leer, wenn sie geht. */
@@ -65,6 +65,7 @@ export function whyNot(own: ArenaOwn, slot: number): string {
   if (own.ranks[slot]! <= 0) return slot === 3 ? 'Ab Stufe 4' : 'Noch nicht gelernt';
   if (own.wet > 0) return 'Erst wieder trocken werden';
   if (own.cd[slot]! > 0) return `Bereit in ${Math.ceil(own.cd[slot]!)} s`;
+  if (own.buffs.some(([k]) => BUFF_KINDS[k!] === 'aussetzen')) return 'Du setzt gerade aus';
   if (own.puste < (def.cost[own.ranks[slot]! - 1] ?? 0)) return 'Zu wenig Puste';
   return own.ready[slot] ? '' : 'Gerade nicht möglich';
 }

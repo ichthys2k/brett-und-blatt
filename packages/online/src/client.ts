@@ -211,7 +211,8 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
 
   humanSeatsToAct(): SeatId[] {
     const seat = this.message.yourSeat;
-    return seat !== null && !this.waiting && this.legalMoves(seat).length > 0 ? [seat] : [];
+    // Züge außer der Reihe (`offTurnMoves`) machen den Platz nicht zum Platz am Zug.
+    return seat !== null && !this.waiting && this.currentSeats().includes(seat) && this.legalMoves(seat).length > 0 ? [seat] : [];
   }
 
   legalMoves(seat: SeatId): M[] {

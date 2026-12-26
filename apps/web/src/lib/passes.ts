@@ -220,10 +220,13 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:blatt-abgabe',
   // Offene Schritte von „Pass überall löschen“ (#2574), nur auf diesem Gerät.
   'brett-und-blatt:pass-loeschen',
+  // Partien aus der VR-Brille: Verbindungsnummer (nur auf diesem Gerät) und die schon übernommenen Partien (reist als Pass-Block `vr-partien`).
+  'brett-und-blatt:vr-verbindung',
+  'brett-und-blatt:vr-uebernommen',
   ...LATE_SCOPED_KEYS,
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:vr-verbindung', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {

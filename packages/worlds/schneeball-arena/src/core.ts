@@ -91,8 +91,8 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
         vis |= team;
         continue;
       }
-      // Im Laternenlicht hilft kein Versteck und keine Verkleidung.
-      if (inLantern(s, team, u.x, u.z)) {
+      // Im Laternenlicht und vor einer feinen Nase hilft kein Versteck und keine Verkleidung.
+      if (inLantern(s, team, u.x, u.z) || sensed(s, team, u)) {
         vis |= team;
         continue;
       }
@@ -117,6 +117,12 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
   for (const t of s.things ?? []) t.vis = t.team | (canSee(rt.map, rt.vision[t.team === 1 ? 1 : 0]!, t.x, t.z) ? 3 - t.team : 0);
 }
 
+/** Spürt jemand aus dem Team diese Figur (nur Figuren und Helfer)? */
+const sensed = (s: ArenaState, team: number, u: Unit): boolean =>
+  (u.sort === 'held' || u.sort === 'helfer') && s.heroes.some((h) => {
+    const r = h.team === team && h.wet <= 0 ? moduleOf(h)?.senses : undefined;
+    return r !== undefined && (h.x - u.x) ** 2 + (h.z - u.z) ** 2 <= r * r;
+  });
 /** Steht die Figur in der Mehlwolke ihres eigenen Teams? */
 const inDust = (s: ArenaState, u: Unit): boolean => s.areas.some((a) => a.kind === 'mehlstaub' && a.team === u.team && Math.hypot(a.x - u.x, a.z - u.z) <= a.r);
 export const sees = (team: number, u: { vis: number }): boolean => (u.vis & team) !== 0;
@@ -163,6 +169,11 @@ export function heroStats(h: Hero): HeroStats & { max: number; guard: number } {
     rate += st.rate ?? 0;
   }
   moduleOf(h)?.stats?.(h, out);
+  // Schneeburg (Benno): weiter werfen und trockener bleiben, für alle im Team.
+  if (hasBuff(h, 'burg')) {
+    out.range += 2;
+    out.guard += buff(h, 'burg');
+  }
   out.every /= (1 + rate / 100) * (1 + buff(h, 'takt'));
   if (hasBuff(h, 'laune')) {
     out.arm *= 1.12;
@@ -171,7 +182,7 @@ export function heroStats(h: Hero): HeroStats & { max: number; guard: number } {
   if (!h.by) out.arm *= BOT_TUNE[h.bot].arm;
   let v = out.speed * (1 + buff(h, 'flott')) * (1 + buff(h, 'punsch')) * (1 - buff(h, 'langsam') * (1 - resistOf(h)));
   if (hasBuff(h, 'wirr')) v *= 0.6;
-  if (hasBuff(h, 'festung') || hasBuff(h, 'schreck') || hasBuff(h, 'fest') || hasBuff(h, 'sitzt')) v = 0;
+  if (hasBuff(h, 'festung') || hasBuff(h, 'schreck') || hasBuff(h, 'fest') || hasBuff(h, 'sitzt') || hasBuff(h, 'aussetzen')) v = 0;
   out.speed = v;
   return out;
 }
@@ -268,10 +279,14 @@ export function dryUp(s: ArenaState, u: Unit, amount: number, by: Hero | null): 
   return got;
 }
 
+/** Steht die Figur auf einem „Sicheren Feld“? Dort wird niemand nass, und niemand wirft von dort. */
+export const inSafe = (s: ArenaState, u: Unit): boolean => (u.sort === 'held' || u.sort === 'helfer' || u.sort === 'doppel' || u.sort === 'lager') && s.areas.some((a) => a.kind === 'sicher' && Math.hypot(a.x - u.x, a.z - u.z) <= a.r);
+
 /** Macht nass. `skill`: Fähigkeiten wirken nicht auf Schneemänner und Teamfahne. */
-export function soak(s: ArenaState, t: Unit, amount: number, src: Unit | null, skill: boolean): void {
+export function soak(s: ArenaState, t: Unit, amount: number, src: Unit | null, skill: boolean, mirrored = false): void {
   if (!isUp(t) || s.over) return;
   if (src && !isFoe(s, src.team, t)) return;
+  if (inSafe(s, t) || (src && inSafe(s, src))) return;
   const solid = t.sort === 'schneemann' || t.sort === 'fahne';
   if (solid && skill) return;
   const hero = src && src.sort === 'held' ? (src as Hero) : null;
@@ -282,12 +297,16 @@ export function soak(s: ArenaState, t: Unit, amount: number, src: Unit | null, s
     if (src && src.kind === 1) amt *= TUNE.sledgeVsSnow;
     // Am Schneemann helfen auch leichte Bots mit voller Kraft, sonst bliebe die Runde stehen.
     if (hero && !hero.by) amt /= BOT_TUNE[hero.bot].arm;
+    // Vom großen Niesen aufgeweicht.
+    const mush = s.areas.find((a) => a.kind === 'matsch' && a.team !== t.team && Math.hypot(a.x - t.x, a.z - t.z) < 0.5);
+    if (mush) amt *= 1 + mush.v;
     (t as Fixed).hurtAt = s.time;
   }
   if (t.sort === 'held') {
     const h = t as Hero;
     if (HERO_IDS[h.hero] === 'bruno' && h.dry < h.max * 0.4) amt *= 0.75;
     if (s.areas.some((a) => a.kind === 'festung' && a.team === h.team && Math.hypot(a.x - h.x, a.z - h.z) <= a.r)) amt *= 0.5;
+    if (src) amt *= moduleOf(h)?.guardFrom?.(s, h, src) ?? 1;
     h.hurtAt = s.time;
     dropBuff(h, 'pose');
     if (hero) {
@@ -299,6 +318,15 @@ export function soak(s: ArenaState, t: Unit, amount: number, src: Unit | null, s
   if (t.sort === 'lager') {
     (t as Fixed).hurtAt = s.time;
     if (src) (t as Fixed).mem = src.id;
+  }
+  amt *= 1 + buff(t, 'weich');
+  if (hero && t.sort === 'held' && !mirrored) amt *= moduleOf(hero)?.dealt?.(s, hero, t as Hero) ?? 1;
+  // Pärchen: Wer verbunden ist, wird mit nass (einmal, nicht hin und her).
+  const pair = mirrored ? 0 : buff(t, 'paar');
+  if (pair > 0) {
+    const other = runtimeOf(s).byId.get(Math.floor(pair));
+    if (other && other !== t && other.team === t.team && hasBuff(other, 'paar')) soak(s, other, amount * (pair % 1), src, skill, true);
+    if (s.over) return;
   }
   const shield = t.buffs.find((b) => b.k === 'schild');
   if (shield) {
@@ -346,6 +374,8 @@ export function gotWet(s: ArenaState, t: Unit, src: Unit | null): void {
     }
   } else if (t.sort === 'held') {
     const h = t as Hero;
+    // Mitten im Flug über einer Hecke nass geworden: Er landet erst, damit niemand darin stecken bleibt.
+    if (h.leap && isBlockedAt(runtimeOf(s).map, h.x, h.z)) [h.x, h.z] = landing(s, h.x, h.z);
     h.wet = Math.min(TUNE.wet.max, TUNE.wet.base + TUNE.wet.perLevel * h.level + (TUNE.wet.perMinute * s.time) / 60);
     h.buffs = [];
     h.order = { k: 'none' };
@@ -395,6 +425,7 @@ export function skillHit(s: ArenaState, t: Unit, amount: number, eff: HitEffect,
   if (eff.slow) addBuff(t, 'langsam', eff.slowT ?? 1.5, eff.slow);
   if (eff.wirr) addBuff(t, 'wirr', eff.wirr, 1);
   if (eff.fest) addBuff(t, 'fest', eff.fest, 1);
+  if (eff.weich) addBuff(t, 'weich', 5, eff.weich);
   if (eff.push && t.sort !== 'lager') shove(s, t, dx, dz, eff.push);
   // Fähigkeiten wirken auf Helfer etwas stärker, damit Wellen zügig weiterlaufen.
   if (amount > 0) soak(s, t, t.sort === 'helfer' ? amount * 1.1 : amount, src, true);
@@ -418,7 +449,41 @@ export function shove(s: ArenaState, t: Unit, dx: number, dz: number, meters: nu
 export function landing(s: ArenaState, x: number, z: number): [number, number] {
   const cx = Math.max(-35, Math.min(35, x));
   const cz = Math.max(-35, Math.min(35, z));
-  return nearestFree(runtimeOf(s).map, cx, cz) ?? [cx, cz];
+  // Auf der Kugel sind die Ränder breit versperrt: notfalls über die ganze Karte suchen.
+  return nearestFree(runtimeOf(s).map, cx, cz, 72) ?? [cx, cz];
+}
+
+/** Lässt sich die Figur gerade versetzen? Wer fest steht oder schon fliegt, bleibt. */
+export const canMove = (u: Unit): boolean => !(u.sort === 'held' && (u as Hero).leap) && !['festung', 'turm', 'wackelfrei', 'obenauf', 'sitzt'].some((k) => hasBuff(u, k as BuffKind));
+
+/** Dreht einen fliegenden Ball um: Er gehört jetzt `h` und fliegt zurück (ohne Werfer verpufft er). */
+export function reflectShot(s: ArenaState, p: Shot, h: Hero): void {
+  if (p.team === h.team || !s.shots.includes(p)) return;
+  emit(s, p.team, [[p.x, p.z]], [FX.stop, p.id, t10(p.x), t10(p.z)]);
+  let tx: number;
+  let tz: number;
+  if (p.home) {
+    const from = runtimeOf(s).byId.get(p.by);
+    if (!from || !isUp(from) || (from.sort !== 'held' && from.sort !== 'helfer')) {
+      s.shots = s.shots.filter((o) => o !== p);
+      fxSplash(s, p.x, p.z, 0.5, h.team, 0);
+      return;
+    }
+    p.home = from.id;
+    p.left = 20;
+    [tx, tz] = [from.x, from.z];
+  } else {
+    [p.dx, p.dz] = [-p.dx, -p.dz];
+    p.left = 9;
+    p.hits = [];
+    p.fan = 0;
+    p.bounce = 0;
+    [tx, tz] = [p.x + p.dx * p.left, p.z + p.dz * p.left];
+  }
+  p.team = h.team;
+  p.by = h.id;
+  const d = Math.hypot(tx - p.x, tz - p.z);
+  emit(s, h.team, [[p.x, p.z], [tx, tz]], [FX.throw, p.look, t10(p.x), t10(p.z), t10(tx), t10(tz), Math.round((d / p.speed) * 100), h.team, 12, ...(p.home ? [] : [p.id])]);
 }
 
 export const nextId = (s: ArenaState): number => {
