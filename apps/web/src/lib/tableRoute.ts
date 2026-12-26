@@ -2,7 +2,7 @@
  * Seiten, auf denen etwas läuft: Partie, Raum, Tisch und Turnier (#175), dazu Welten, Bauen, Stillarbeit,
  * Lernrunden, Arbeitsblatt, Serie, Helfer (Uhren), Party und das Vorführen.
  */
-const BUSY_PAGES = /^#\/?(partie|raum|tisch|turnier|serie|welt|schneeball|dorf|mutschelbach|rumpelpfad|spielwiese|bewegungslabor|minigolf|stillarbeit|blatt|helfer|party)(\/|\?|$)/;
+const BUSY_PAGES = /^#\/?(partie|raum|tisch|turnier|serie|welt|schneeball|dorf|mutschelbach|rumpelpfad|spielwiese|bewegungslabor|minigolf|fabrik-messung|stillarbeit|blatt|helfer|party)(\/|\?|$)/;
 const BUSY_LEARNING = /^#\/?(lernen\/[^?]|lernstoff\/rechnen(\?|$)|lernstoff\/blaetter\?(.*&)?(vorfuehren=1|ansicht=vorfuehren)(&|$))/;
 
 /** Routen, in denen ein stilles Neuladen stören würde. */

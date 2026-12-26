@@ -59,6 +59,7 @@ const ConsoleFalten = lazy(() => import('./falten/ConsoleFalten').then((m) => ({
 const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
+const ConsoleFabrikMeasure = lazy(() => import('./fabrikMessung/ConsoleFabrikMeasure').then((m) => ({ default: m.ConsoleFabrikMeasure })));
 const ConsoleGolf = lazy(() => import('./minigolf/ConsoleGolf').then((m) => ({ default: m.ConsoleGolf })));
 const ConsoleFigurenzauber = lazy(() => import('./figurenzauber/ConsoleFigurenzauber').then((m) => ({ default: m.ConsoleFigurenzauber })));
 const ConsoleRumpel = lazy(() => import('./rumpelpfad/ConsoleRumpel').then((m) => ({ default: m.ConsoleRumpel })));
@@ -94,6 +95,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <ConsoleLibrary initialFilter={route.filter} initialPlayers={route.players} />;
     case 'gallery':
       return <Gallery />;
+    case 'fabrikMessung':
+      return later(<ConsoleFabrikMeasure />);
     case 'backdrops':
       return later(<ConsoleBackdrops />);
     case 'backdropBuild':

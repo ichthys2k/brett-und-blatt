@@ -1,0 +1,194 @@
+/**
+ * Abbild eines Orts als reine Zahlenlisten in fester Ordnung. Speichern, Fingerabdruck und die
+ * Vergleichsrechnung der Tests nutzen dasselbe Abbild. Laufzeiten stehen relativ zum Takt des Orts
+ * und werden gekappt, sobald sie nichts mehr bewirken. Gleiche Zustände ergeben so gleiche Zahlen.
+ */
+import { BUILDINGS, RECIPES, WARES } from './catalog';
+import { captureState, createBuilding, describe, fits, register } from './commands';
+import { createSite, slotOf, wake } from './site';
+import type { Site, Strand } from './site';
+import { armStrand, machineStatus } from './step';
+import { footprint, rebuild } from './topology';
+import { openRoute, receive, validRoute } from './traffic';
+import type { SiteSpec, TrainMessage } from './types';
+
+/** `[Kennung, Art, Feld, Rezept, Ware]`, -1 = ohne. */
+export type BuildingRow = [id: number, type: number, at: number, recipe: number, filter: number];
+/** `[erstes Feld, Takte seit dem letzten Austritt, Ware, Alter, Ware, Alter, …]`, vorn beginnend. */
+export type StrandRow = number[];
+export type MachineRow = [
+  id: number, remaining: number, turnIn: number, turnOut: number,
+  total: number, worked: number, starved: number, blocked: number,
+  /** Abwechselnd Ware und Menge. */
+  input: number[], output: number[],
+];
+export type RouteRow = [
+  id: number, to: number, ware: number, capacity: number, travelTicks: number,
+  closed: number, docked: number, lastDepart: number, round: number,
+];
+
+/** Was gebaut wurde. */
+export interface BuildImage {
+  /** Spur und Wert, nach Spur geordnet. */
+  belts: [lane: number, value: number][];
+  buildings: BuildingRow[];
+}
+/** Der laufende Zustand auf der Fläche. */
+export interface RunImage {
+  strands: StrandRow[];
+  machines: MachineRow[];
+}
+export interface TrafficImage {
+  routes: RouteRow[];
+  waiting: TrainMessage[];
+  inbox: TrainMessage[];
+}
+export interface SiteImage extends BuildImage, RunImage, TrafficImage {
+  tick: number;
+  nextBuilding: number;
+  nextRoute: number;
+  stock: number[];
+  delivered: number[];
+  produced: number[];
+  consumed: number[];
+}
+
+export function siteImage(site: Site): SiteImage {
+  const belts: [number, number][] = [];
+  site.lanes.forEach((value, lane) => value && belts.push([lane, value]));
+  const buildings = [...site.buildings.values()].sort((a, b) => a.id - b.id);
+  return {
+    tick: site.tick, nextBuilding: site.nextBuilding, nextRoute: site.nextRoute,
+    stock: [...site.stock], delivered: [...site.delivered], produced: [...site.produced], consumed: [...site.consumed],
+    belts,
+    buildings: buildings.map((b) => {
+      const { id, type, at, recipe, filter } = describe(b);
+      return [id, type, at, recipe, filter];
+    }),
+    strands: [...site.strands.values()].sort((a, b) => a.first - b.first).map((s) => strandRow(site, s))
+      .filter((row) => row.length > 2 || row[1]! >= 0),
+    machines: buildings.map((b) => {
+      const s = captureState(site, b);
+      return [b.id, s.remaining, s.turnIn, s.turnOut, ...s.counters, s.input.flat(), s.output.flat()];
+    }),
+    routes: [...site.routes.values()].map((r) => [
+      r.id, r.to, r.ware, r.capacity, r.travelTicks, Number(r.closed), Number(r.docked), r.lastDepart, r.round,
+    ]),
+    waiting: site.waiting.map((m) => ({ ...m })),
+    inbox: site.inbox.map((m) => ({ ...m })),
+  };
+}
+
+function strandRow(site: Site, s: Strand): StrandRow {
+  const rested = site.tick - s.lastOut;
+  // -1: Der letzte Austritt wirkt nicht mehr nach.
+  const row = [s.first, rested >= s.ticksPerCell ? -1 : rested];
+  for (let j = 0; j < s.count; j++) {
+    const slot = slotOf(s, j);
+    row.push(s.ware[slot]!, Math.min(site.tick - s.entered[slot]!, s.lanes.length * s.ticksPerCell));
+  }
+  return row;
+}
+
+/**
+ * Baut einen Ort aus seinem Abbild. Passt der Bau nicht zur Fläche, ist das Ergebnis `null`.
+ * Passt nur der laufende Zustand nicht, beginnt der Ort mit leeren Bahnen und `runLost` ist gesetzt.
+ */
+export function siteFromImage(spec: SiteSpec, image: SiteImage): { site: Site; runLost: boolean } | null {
+  const site = buildSite(spec, image);
+  if (!site) return null;
+  if (fillRun(site, image)) return { site, runLost: false };
+  return { site: buildSite(spec, image)!, runLost: true };
+}
+
+const isCount = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
+
+function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
+  const goods = [image.stock, image.delivered, image.produced, image.consumed];
+  if (!isCount(image.tick) || goods.some((list) => !Array.isArray(list) || !list.every(Number.isInteger))) return null;
+  const site = createSite(spec, {}, image.tick);
+  // Neue Waren im Katalog kommen hinten dazu.
+  const fill = (list: number[]): number[] => WARES.map((_, i) => list[i] ?? 0);
+  site.stock = fill(image.stock);
+  site.delivered = fill(image.delivered);
+  site.produced = fill(image.produced);
+  site.consumed = fill(image.consumed);
+  const cells = new Set<number>();
+  for (const [lane, value] of image.belts) {
+    const cell = lane >> 1;
+    if (!isCount(lane) || lane >= site.lanes.length || !isCount(value) || value < 1 || value > 8 || site.blocked[cell]) return null;
+    site.lanes[lane] = value;
+    site.belts++;
+    cells.add(cell);
+  }
+  for (const [id, type, at, recipe, filter] of image.buildings) {
+    const kind = BUILDINGS[type];
+    const area = kind && isCount(at) ? footprint(site, at, kind) : null;
+    if (!kind || !isCount(id) || id < 1 || site.buildings.has(id) || !area) return null;
+    if (kind.kind === 'machine' && RECIPES[recipe]?.building !== type) return null;
+    if (area.some((cell) => site.blocked[cell] || site.owner[cell] || cells.has(cell))) return null;
+    for (const cell of area) site.owner[cell] = id;
+    register(site, createBuilding(site, { id, type, at, recipe, filter }), 1);
+  }
+  site.nextBuilding = Math.max(site.nextBuilding, image.nextBuilding);
+  for (const cell of site.owner.keys()) if (site.owner[cell]) cells.add(cell);
+  rebuild(site, cells, new Set(), []);
+  site.nextRoute = Math.max(1, image.nextRoute);
+  for (const [id, to, ware, capacity, travelTicks, closed, docked, lastDepart, round] of image.routes) {
+    const route = openRoute(id, { to, ware, capacity, travelTicks });
+    if (!validRoute(site, route)) return null;
+    site.routes.set(id, { ...route, closed: closed === 1, docked: docked === 1, lastDepart, round });
+  }
+  site.waiting = image.waiting.map((m) => ({ ...m }));
+  for (const message of image.inbox) {
+    if (message.arrive <= site.tick) return null;
+    receive(site, { ...message });
+  }
+  wake(site, site.traffic);
+  return site;
+}
+
+function fillRun(site: Site, image: RunImage): boolean {
+  for (const [first, rested, ...goods] of image.strands) {
+    const s = site.strands.get(first!);
+    const count = goods.length / 2;
+    if (!s || !Number.isInteger(count) || count > s.lanes.length || !Number.isInteger(rested)) return false;
+    let previous = Infinity;
+    for (let j = 0; j < count; j++) {
+      const ware = goods[2 * j]!;
+      const age = goods[2 * j + 1]!;
+      if (!WARES[ware] || !isCount(age) || age > previous) return false;
+      previous = age;
+      s.ware[j] = ware;
+      s.entered[j] = site.tick - age;
+    }
+    s.head = 0;
+    s.count = count;
+    s.lastOut = site.tick - (rested! < 0 ? s.ticksPerCell : rested!);
+    if (s.loop) s.loop.free -= count;
+    armStrand(site, s);
+  }
+  if (image.machines.length !== site.buildings.size) return false;
+  for (const [id, remaining, turnIn, turnOut, total, worked, starved, blocked, input, output] of image.machines) {
+    const b = site.buildings.get(id);
+    if (!b) return false;
+    const fill = (list: number[], wares: readonly (readonly [number, number])[] | null, target: number[]): boolean => {
+      for (let i = 0; i < list.length; i += 2) {
+        const place = wares ? wares.findIndex(([ware]) => ware === list[i]) : list[i]!;
+        if (target[place] === undefined) return false;
+        target[place] = list[i + 1]!;
+      }
+      return true;
+    };
+    if (!fill(input, b.recipe?.inputs ?? null, b.input) || !fill(output, b.recipe?.outputs ?? null, b.output)) return false;
+    if (!fits(b, b.input, b.output, remaining)) return false;
+    Object.assign(b, { turnIn, turnOut, total, worked, starved, blocked });
+    if (remaining >= 0) {
+      if (!b.recipe) return false;
+      b.busyUntil = site.tick + remaining;
+      if (remaining > 0) site.clock.add(site.tick, b.busyUntil, b);
+    }
+    if (b.recipe) b.status = machineStatus(b);
+  }
+  return true;
+}

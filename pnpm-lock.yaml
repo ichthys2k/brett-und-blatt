@@ -522,6 +522,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@brett-und-blatt/fabrik':
+        specifier: workspace:*
+        version: link:../../packages/fabrik
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../packages/figur3d
@@ -954,6 +957,8 @@ importers:
       ts-fsrs:
         specifier: 6.0.1
         version: 6.0.1
+
+  packages/fabrik: {}
 
   packages/figur3d:
     dependencies:

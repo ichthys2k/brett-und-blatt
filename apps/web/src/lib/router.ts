@@ -79,6 +79,8 @@ export type Route =
   | { name: 'news' }
   /** Schauseite der Konsolen-Bausteine (#636), nur für Entwicklung und Abnahme. */
   | { name: 'gallery' }
+  /** Messseite der Fabrik (#2577, K4), unverlinkt über #/fabrik-messung. */
+  | { name: 'fabrikMessung' }
   /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
   | { name: 'backdrops' }
   | { name: 'backdropBuild' }
@@ -216,6 +218,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'datenschutz') return { name: 'privacy' };
   if (parts[0] === 'neuigkeiten') return { name: 'news' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
+  if (parts[0] === 'fabrik-messung') return { name: 'fabrikMessung' };
   if (parts[0] === 'kulissen') return { name: parts[1] === 'bauen' ? 'backdropBuild' : 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'werkzeuge') return { name: 'learnTools' };
@@ -379,6 +382,8 @@ export const paths = {
   news: '#/neuigkeiten',
   /** Schauseite der Konsolen-Bausteine (#636). */
   gallery: '#/bausteine',
+  /** Messseite der Fabrik (#2577). */
+  fabrikMeasure: '#/fabrik-messung',
   /** Schauseite der 3D-Kulissen (#1498). */
   backdrops: '#/kulissen',
   backdropBuild: '#/kulissen/bauen',
