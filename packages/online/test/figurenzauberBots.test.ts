@@ -1,4 +1,4 @@
-import { BURG_LICHTENSTEIN, TEST_MAP, segmentHitsBox, type FzAction, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
+import { BURG_LICHTENSTEIN, FZ_BOT_SAY_GAP_MS, TEST_MAP, fzSaying, segmentHitsBox, type FzAction, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
 import { describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION, ROOM_EMOJIS, Room, type ClientMessage, type RoomDeps, type ServerMessage } from '../src';
 
@@ -154,4 +154,28 @@ describe('Figurenzauber mit Computerspielern', () => {
     expect(Object.keys(tally).some((k) => k.includes('escaped') || k.includes('unmasked'))).toBe(true);
   });
 
+});
+
+describe('Figurenzauber: Computerspieler sagen sparsam etwas', () => {
+  it('nur feste Sätze, nur wer sie sieht, je Figur mit Abstand', () => {
+    const times = new Map<string, number[]>();
+    let total = 0;
+    for (const seed of ['a', 'b', 'c']) {
+      const g = setup(5, seed);
+      g.fz('m1', { act: 'start' });
+      g.run(() => {
+        for (const e of g.log.splice(0)) {
+          const said = e.message.type === 'figur' ? e.message.said : undefined;
+          if (!said) continue;
+          total += 1;
+          const list = times.get(seed + said.from) ?? [];
+          list.push(g.now());
+          times.set(seed + said.from, list);
+          expect(fzSaying(said.say)).not.toBeNull();
+        }
+      });
+    }
+    expect(total).toBeGreaterThan(0);
+    for (const list of times.values()) for (let i = 1; i < list.length; i += 1) expect(list[i]! - list[i - 1]!).toBeGreaterThanOrEqual(FZ_BOT_SAY_GAP_MS);
+  });
 });

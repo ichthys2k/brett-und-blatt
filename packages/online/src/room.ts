@@ -955,6 +955,10 @@ export class Room {
         for (const connection of this.members.get(id)?.connections ?? []) this.deps.send(connection, message);
       },
       changed: () => this.deps.changed?.(),
+      muted: (from, to) => {
+        const [a, b] = [this.members.get(from), this.members.get(to)];
+        return this.tavernReports.hiddenUntil(from, this.deps.now()) !== null || (!!a && !!b && this.reportedBy.has(`${b.token}|${a.token}`));
+      },
     };
   }
 
@@ -2136,7 +2140,7 @@ export class Room {
     if (source) {
       this.memberSources.set(member.id, source);
       const until = this.hiddenSources.get(source);
-      if (until !== undefined && until > this.deps.now() && this.moderated()) this.tavernReports.hide(member.id, until);
+      if (until !== undefined && until > this.deps.now() && (this.moderated() || this.figur)) this.tavernReports.hide(member.id, until);
       else if (until !== undefined && until <= this.deps.now()) this.hiddenSources.delete(source);
     }
 
@@ -2184,10 +2188,12 @@ export class Room {
     } else if (message.type === 'reportMember') {
       // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
       const target = this.members.get(message.member);
-      if (!this.worldRoom || !target || target.id === member.id) return deny();
+      // Figurenzauber: gemeldete Sätze und Gesten kommen nicht mehr an; die Sperre wird niemandem gezeigt, sonst könnten
+      // Verwandelte darüber Zeichen geben.
+      if ((!this.worldRoom && !this.figur) || !target || target.id === member.id) return deny();
       this.reportedBy.add(`${member.token}|${target.token}`);
       while (this.reportedBy.size > REPORTED_PAIRS_MAX) this.reportedBy.delete(this.reportedBy.values().next().value as string);
-      if (this.fileReport(member, target)) {
+      if (this.fileReport(member, target) && !this.figur) {
         // Gemeldete Personen sind auch stumm (#1873), bis die Raumleitung sie freigibt (wie `reportVoice`); gespeichert wird nur, wer stumm ist.
         if (this.isVoiceMember(target) && !this.voiceOff()) {
           this.voiceMuted.add(target.id);

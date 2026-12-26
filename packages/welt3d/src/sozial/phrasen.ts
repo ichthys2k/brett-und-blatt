@@ -3,7 +3,7 @@
  * Reine Logik ohne three, React und DOM. Im Netz geht nur die Satz-Nummer (`packages/online/src/phrases.ts`); angezeigt
  * wird ausschließlich Text aus diesem Katalog, nie eine fremde Zeichenkette (Jugendschutz, `docs/jugendschutz.md`).
  */
-import { LOBBY_PHRASES, LOBBY_PHRASE_GROUPS, PHRASE_MIN_INTERVAL_MS, isPhraseId, phraseText, type PhraseGroup } from '@brett-und-blatt/online';
+import { LOBBY_PHRASES, LOBBY_PHRASE_GROUPS, PHRASE_MIN_INTERVAL_MS, phraseText, type PhraseGroup } from '@brett-und-blatt/online';
 
 /** So lange bleibt eine Blase sichtbar (Millisekunden). */
 export const BUBBLE_SHOW_MS = 3500;
@@ -62,9 +62,12 @@ export interface VisibleOptions {
 export class PhraseBubbles {
   private list: Bubble[] = [];
 
+  /** `textOf`: Katalog, aus dem die Nummern stammen (Standard: Schnellsätze der Lobby). */
+  constructor(private textOf: (id: number) => string | null = phraseText) {}
+
   /** Ein Satz beginnt; falsche Nummern werden ignoriert. */
   add(memberId: string, phrase: unknown, now: number): boolean {
-    if (!isPhraseId(phrase) || memberId.length === 0) return false;
+    if (typeof phrase !== 'number' || this.textOf(phrase) === null || memberId.length === 0) return false;
     this.list = this.list.filter((b) => b.memberId !== memberId);
     this.list.push({ memberId, phrase, at: now });
     return true;
@@ -90,7 +93,7 @@ export class PhraseBubbles {
     for (const b of this.list) {
       const mine = b.memberId === opts.own;
       if (!mine && (opts.calm || opts.hidden.has(b.memberId))) continue;
-      const text = phraseText(b.phrase);
+      const text = this.textOf(b.phrase);
       const at = opts.pos(b.memberId);
       if (text === null || !at) continue;
       const dist = mine ? -1 : Math.hypot(at[0] - opts.from[0], at[1] - opts.from[1]);

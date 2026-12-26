@@ -3,6 +3,7 @@ import type { HudSpec, InputBinding } from '@brett-und-blatt/hud/light';
 /*
  * HUD von Figurenzauber als Daten: kein Inventar. Je Rolle ein Modus mit eigenen Daumenknöpfen; die Haupthandlung liegt
  * wie überall auf RT, Linksklick und F, die Karte auf LT, Rechtsklick und R, „Benutzen“ auf LT und E, „Tisch zeigen“ auf T.
+ * Sätze und Gesten wie in den anderen Welten: G, Steuerkreuz runter oder der Knopf (das Steuerkreuz läuft darum nicht).
  */
 
 const main = (action: string): InputBinding[] => [
@@ -25,6 +26,7 @@ export const FIGUR_HUD: HudSpec = {
     { id: 'laterne', label: 'Laterne', verb: 'Leuchten', icon: { kind: 'glyph', name: 'leuchtstern' }, group: 'use', worldInput: 'primary' },
     { id: 'benutzen', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'haken-einfach' }, group: 'use', prompt: true },
     { id: 'tisch', label: 'Tisch oder Ergebnis zeigen', verb: 'Tisch', icon: { kind: 'glyph', name: 'karte' }, group: 'use', prompt: true },
+    { id: 'radial', label: 'Sagen', verb: 'Sagen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
     { id: 'ducken', label: 'Ducken', verb: 'Ducken', icon: { kind: 'glyph', name: 'pfeil-runter' }, group: 'use' },
     { id: 'sinken', label: 'Tiefer', verb: 'Tiefer', icon: { kind: 'glyph', name: 'pfeil-runter' }, group: 'use' },
   ],
@@ -43,13 +45,13 @@ export const FIGUR_HUD: HudSpec = {
     { action: 'sinken', device: 'gamepad', input: 'pad:b', modes: ['geist'] },
   ],
   modes: [
-    { id: 'warten', label: 'Warten', touchActions: ['jump', 'ducken', 'hecht'], pointer: 'free', crosshair: 'none', dpad: 'move' },
-    { id: 'gast', label: 'Gast', touchActions: ['jump', 'ducken', 'hecht'], pointer: 'free', crosshair: 'dot', dpad: 'move' },
-    { id: 'waechter', label: 'Wächter', touchActions: ['jump', 'laterne', 'hecht'], pointer: 'free', crosshair: 'target', dpad: 'move' },
-    { id: 'verwandler', label: 'Verwandler', touchActions: ['jump', 'verzaubern', 'karte'], pointer: 'free', crosshair: 'target', dpad: 'move' },
-    { id: 'geist', label: 'Geist', touchActions: ['jump', 'sinken'], pointer: 'free', crosshair: 'none', dpad: 'move' },
+    { id: 'warten', label: 'Warten', touchActions: ['jump', 'ducken', 'hecht'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
+    { id: 'gast', label: 'Gast', touchActions: ['jump', 'ducken', 'hecht'], pointer: 'free', crosshair: 'dot', dpad: 'hud' },
+    { id: 'waechter', label: 'Wächter', touchActions: ['jump', 'laterne', 'hecht'], pointer: 'free', crosshair: 'target', dpad: 'hud' },
+    { id: 'verwandler', label: 'Verwandler', touchActions: ['jump', 'verzaubern', 'karte'], pointer: 'free', crosshair: 'target', dpad: 'hud' },
+    { id: 'geist', label: 'Geist', touchActions: ['jump', 'sinken'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
   ],
-  widgets: ['goal', 'feed', 'crosshair', 'touchMove', 'touchLook', 'touchActions', 'keyLegend', 'menuButton', 'people'],
+  widgets: ['goal', 'feed', 'radialButton', 'crosshair', 'touchMove', 'touchLook', 'touchActions', 'keyLegend', 'menuButton', 'people'],
   menu: { sections: ['back', 'view', 'touch', 'layout', 'room'] },
   crouch: true,
   transfer: [],

@@ -40,7 +40,7 @@ Runde läuft). Sie stehen als „Computer n 🤖“ in der Sicht (`view.bots`), 
   finden Bots niemanden, der sich versteckt, erreichen ihn aber mit der Karte, wenn sie ihn sehen.
 - **Server:** Takt 250 ms (beim Raten 1 s) über den Wecker des Raums, nur solange ein Mensch verbunden ist. Ein reiner
   Bot-Schritt speichert nichts (`Room.botStep`); gespeichert wird bei Ereignissen, samt Gedächtnis der Bots.
-- **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, keine Absprachen, kein Bluffen.
+- **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, keine Absprachen, kein Bluffen (die festen Sätze sind keine Absprachen).
 
 ## Steuerung
 
@@ -53,6 +53,7 @@ Ergebnis und Weltmenü geben sie frei und holen sie nach dem Schließen zurück.
 | --- | --- | --- | --- |
 | Umsehen / Laufen | Maus / WASD | Sticks | Wischen bzw. Stick |
 | Springen, Hecht, Ducken (Geist: tiefer) | Leertaste, X, Z | A, X, B | Daumenknöpfe |
+| Sätze und Gesten (Rad) | G | Steuerkreuz runter (das Steuerkreuz läuft darum nicht) | Knopf, „Leute“ oder Weltmenü |
 | Berühren bzw. Laterne | Linksklick oder F | RT | Daumenknopf |
 | Zauberkarte | Rechtsklick oder R | LT | Daumenknopf |
 | Siegel, Laterne aufheben, Entkommen | E | LT | Knopf im Ereignisband |
@@ -61,6 +62,20 @@ Ergebnis und Weltmenü geben sie frei und holen sie nach dem Schließen zurück.
 
 Esc schließt Warteraum bzw. Ergebnis (wie „Umschauen“) und öffnet sonst das Weltmenü; ohne Vollbild gibt das erste Esc nur
 die Maus frei (Browser-Regel). Im Vollbild beendet es erst langes Drücken. Raten geht im Ergebnisfenster.
+
+## Sätze und Gesten
+
+Nur feste Bausteine, kein Freitext und keine Sprache (`packages/worlds/figurenzauber/src/sayings.ts`: 19 Sätze wie „Komm
+mit!“ oder „Hilf mir an der Winde!“, 7 Gesten aus den Emotes der Welten). Ins Netz geht nur die Nummer (`figur`-Aktion `say`).
+
+- **Wer es wahrnimmt:** Figuren im Umkreis von 16 m mit freier Sicht (Server, `sayAudience`). In einer Runde sprechen und
+  hören nur Lebende; Verwandelte, Enttarnte und Zuschauer bleiben still, auch im Ratefenster. Rollen spielen keine Rolle.
+- **Anzeige:** Sprechblase über der Figur (nur, solange man sie sieht), Zeile im Ereignisband, Gesten als Bewegung.
+- **Bremse:** höchstens ein Satz je 1,5 s und 8 je 30 s (wie in den Welten).
+- **Abschalten:** Ruhemodus je Gerät (derselbe wie in den Welten); die Raumleitung schaltet Sätze für den Tisch aus;
+  „Leute“ oben rechts blendet einzelne aus oder meldet sie. „Hilfe“ nennt die Anlaufstellen.
+- **Computerspieler:** höchstens alle 20 s, jeder Satz einmal je Runde, nur aus eigener Sicht und wenn jemand in der Nähe
+  zu sehen ist; für alle Rollen gleich.
 
 ## Klänge und Hinweise
 
@@ -130,6 +145,6 @@ Leitern, Winden, Fallgatter, Kriechgänge, Grenzen; ohne Grafik, später auch f�
   gestaffelt).
 - Der Server hat keine Physik: Er prüft Tempo und Kartengrenzen, nicht ob jemand durch Wände läuft.
 - Klänge mit Menschen abhören (Lautstärke, Hörradius, ob die Schritte stören).
-- Geisterfunken, VR, eigene Klänge, feste Sätze und Gesten; Controller und echtes Handy noch nicht in der Hand gehabt (auch nicht mit Vollbild und gefangener Maus).
+- Geisterfunken, VR, eigene Klänge; Gesten mit mehreren Menschen und Sprechblasen auf echtem Handy ausprobieren; Controller und echtes Handy noch nicht in der Hand gehabt (auch nicht mit Vollbild und gefangener Maus).
 - Aufnahme in Bibliothek und Portale, dann auch Text unter `content/neuigkeiten/`.
 - Schneegestöber könnte die Burg übernehmen (dort steht bisher der erfundene Bausatz `schloss`).

@@ -227,3 +227,11 @@ Schalter `freunde-mitteilung` (Produktion aus).
 - [x] Melden, Ausblenden, Hilfe? Wie bei den Freunden bisher (Entfernen).
 - [x] Ratenbegrenzung? **Ja:** höchstens eine Mitteilung je Freundschaft und Richtung in 5 Minuten.
 - [x] Personenbezogenes gespeichert? **Ja:** Push-Abos, siehe `docs/datenschutz-freundes-mitteilung.md`.
+
+## Geprüft: Sätze und Gesten in Figurenzauber (26.12.2026)
+Verdeckte Rollen in privaten Räumen (`#/figurenzauber`): 19 feste Sätze und 7 Gesten an Figuren in der Nähe mit Sicht.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Ins Netz geht nur die Nummer aus der festen Liste (`sayings.ts`); der Server verwirft alles andere. Keine Sprache, keine Verbindungen zwischen Geräten.
+- [x] Abschaltbar? **Je Raum** durch die Raumleitung (Weltmenü „Sätze und Gesten am Tisch“, der Server lehnt dann ab). **Je Person** „Ausblenden“ im Leuteband und der Ruhemodus des Geräts.
+- [x] Melden, Ausblenden, Hilfe? Leuteband wie in den Welten, auch für Verwandelte und Zuschauer: Wer meldet, bekommt von der Person nichts mehr; zwei Meldende halten sie zehn Minuten für alle zurück. Die Sperre wird niemandem angezeigt, damit Verwandelte darüber keine Zeichen geben können. „Hilfe“ im Leuteband und Weltmenü.
+- [x] Ratenbegrenzung und Umkreis? **Ja:** 1,5 s Abstand, 8 je 30 s je Figur; 16 m und freie Sicht, gerechnet vom Server.
+- [x] Personenbezogenes gespeichert? **Nein.** Nur im Arbeitsspeicher des Raums (Zeitpunkte, Lagen im Warteraum, Meldepaare); im Schnappschuss nur „Sätze aus“.
