@@ -1167,6 +1167,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             <span aria-hidden="true">☰</span>
             {yourMove && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full border border-surface bg-accent" aria-hidden="true" />}
           </button>
+          {/* Direkt neben dem Menü, damit er auch auf schmalen Handys nie aus dem Bild rutscht. */}
+          {view3DSwitch}
           {collapsedTop && (
             <p className={`text-center text-sm font-medium ${yourMove ? 'bub-turn-compact flex-auto shrink-0 whitespace-nowrap' : 'min-w-0 flex-1 truncate'}`} aria-live="polite">
               {statusContent}
@@ -1189,13 +1191,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
                   {turnClock && <span className="text-center text-[0.7rem] font-semibold leading-tight tabular-nums">{turnClock}</span>}
                 </div>
               )}
-              {view3DSwitch}
               {!online?.display && <BrezelbachBar inGame stacked />}
               {online?.chat && <div className="relative mt-auto flex flex-none">{online.chat(false)}</div>}
             </>
           )}
           {collapsedTop && !online?.display && <BrezelbachBar inGame />}
-          {collapsedTop && view3DSwitch}
           {collapsedTop && barAction}
           {collapsedTop && online?.chat && <div className="relative flex flex-none">{online.chat(true)}</div>}
         </div>
