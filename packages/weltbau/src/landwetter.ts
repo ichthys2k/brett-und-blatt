@@ -89,3 +89,11 @@ export function wetterleuchten(ms: number): { staerke: number; richtung: number 
   const puls = (start: number, dauer: number) => (t > start && t < start + dauer ? Math.sin(((t - start) / dauer) * Math.PI) ** 2 : 0);
   return { staerke: Math.max(puls(0, 0.9), 0.6 * puls(1.3, 1.1)), richtung };
 }
+
+/**
+ * Wie dunstig es ist (0…1): am stärksten bei Nebelwetter und in der Dämmerung, etwas nachts und nach Regen, nie bei
+ * Sandsturm oder Schneefall. `daemmer` und `nacht` sind Anteile der Tageszeit, `nass` die Bodenfeuchte. Rein.
+ */
+export function dunst({ nebel, daemmer, nacht, nass, sand, schnee }: { nebel: number; daemmer: number; nacht: number; nass: number; sand: number; schnee: number }): number {
+  return Math.min(1, Math.max(nebel, daemmer * 0.85, nacht * 0.4, nass * 0.45)) * (1 - Math.max(sand, schnee * 0.7));
+}
