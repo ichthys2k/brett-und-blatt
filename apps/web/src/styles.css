@@ -1020,8 +1020,8 @@ body {
 }
 .bub-3d-switch {
   flex: none;
-  min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 0.6rem;
   border: 2px solid var(--color-accent, #8a2f23);
   border-radius: 999px;
