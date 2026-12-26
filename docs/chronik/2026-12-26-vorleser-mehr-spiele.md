@@ -1,5 +1,1 @@
-# Vorlesen in weiteren Spielen (26.12.2026)
-
-- Enten-Rallye (`packages/games/duck-rally`): Lautsprecher je Cockpit, Antworten mit der Nummer ihres Knopfs; von selbst nur bei einem Cockpit, im geteilten Bildschirm auf Knopfdruck. Solange vorgelesen wird, ist die Rennmusik leise und Zwischenansagen entfallen (`onSpeechActive` in `packages/ui/src/speech.ts`).
-- Großer Preis (Frage, Antworten, Auflösung), Turm im Drachenei, Fragekarte der 3D-Tische, Schublade zum Tippen (`AnswerPad`) und „So wird gespielt“ (Spielseite und Fenster in der Partie).
-- Offen: Die eingebauten Rätsel (`packages/engine/src/raetsel`) und die Anleitungen haben noch keine Aufnahmen und kommen über die Browserstimme.
+**26.12.2026 – Vorlesen in weiteren Spielen (Refs #1508).** Die Enten-Rallye (`packages/games/duck-rally`) hat je Cockpit einen Lautsprecher, der die Antworten mit der Nummer ihres Knopfs nennt; von selbst liest sie nur bei einem Cockpit, und währenddessen ist die Rennmusik leise (`onSpeechActive` in `packages/ui/src/speech.ts`). Vorgelesen werden jetzt auch Frage, Antworten und Auflösung im Großen Preis, die Aufgaben im Turm des Drachenei, die Fragekarte der 3D-Tische, die Schublade zum Tippen (`AnswerPad`) und „So wird gespielt“. Offen: Die eingebauten Rätsel (`packages/engine/src/raetsel`) und die Anleitungen haben noch keine Aufnahmen und kommen über die Browserstimme.
