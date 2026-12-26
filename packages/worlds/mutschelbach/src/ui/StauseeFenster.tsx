@@ -9,9 +9,7 @@ import { KnsButton, KnsDialog, LearnPicker } from '@brett-und-blatt/ui';
 import { SEE_PLAETZE, STOCK_H } from '../stausee/platz';
 import { seeSitzung, type SeeSitzung, type SeeWahl } from '../stausee/lauf';
 import { TURM_GEMEINSAM_STANDARD, type TurmGemeinsamWahl, type TurmOnline, type TurmRunde, type TurmSitzungLike } from '../turm/gemeinsam';
-import { Anklopfende, VR_STUFEN_BOT, VR_THEMEN, vrFragen, vrZug } from './TurmFenster';
-import { useVrTafel } from './useVrTafel';
-import { endeTafel, laufTafel, wahlTafel, type VrBruecke, type VrWahlGruppe } from '../vrTurm';
+import { Anklopfende } from './TurmFenster';
 import { seeFarbe } from './Stausee';
 
 const THEMEN: readonly [SeeWahl['topic'], string][] = [
@@ -37,7 +35,7 @@ function Wahl<T extends string | number>({ titel, werte, wert, onWert }: { titel
   );
 }
 
-export function SeeWahlFenster({ wahl, onWahl, onStart, onClose, online, vr }: { wahl: SeeWahl; onWahl: (w: SeeWahl) => void; onStart: () => void; onClose: () => void; online?: TurmOnline | undefined; vr?: VrBruecke | undefined }) {
+export function SeeWahlFenster({ wahl, onWahl, onStart, onClose, online }: { wahl: SeeWahl; onWahl: (w: SeeWahl) => void; onStart: () => void; onClose: () => void; online?: TurmOnline | undefined }) {
   const [zusammen, setZusammen] = useState(false);
   const [g, setG] = useState<TurmGemeinsamWahl>({ ...TURM_GEMEINSAM_STANDARD, art: 'lake', tempo: 'normal' });
   const [fehler, setFehler] = useState<string | null>(null);
@@ -54,67 +52,6 @@ export function SeeWahlFenster({ wahl, onWahl, onStart, onClose, online, vr }: {
   };
   // Die Aufgabenwahl ist dieselbe wie am Turmplatz; was dort nur das Wettklettern braucht, zählt hier nicht.
   const aufgaben = { bots: 0, level: wahl.level, time: '5' as const, summit: '30' as const, topic: wahl.topic, ...(wahl.lern ? { lern: wahl.lern } : {}) };
-  // Dieselbe Wahl als Tafel in der Brille; Lernstoff und Codes wählt man am Bildschirm.
-  const gruppen: VrWahlGruppe[] = [
-    ...(online ? [{ key: 'wer', werte: [['allein', 'Allein gegen Bots'], ['zusammen', 'Zusammen']], wert: zusammen ? 'zusammen' : 'allein' } as const] : []),
-    ...(zusammen ? [{ key: 'du', werte: [['mit', 'Ich spiele mit'], ['leiten', 'Ich leite nur']], wert: g.nurLeiten ? 'leiten' : 'mit' } as const] : []),
-    { key: 'thema', werte: VR_THEMEN, wert: wahl.lern ? '' : wahl.topic },
-    ...(!zusammen
-      ? [
-          { key: 'bots', werte: [0, 1, 3, 5, 11, SEE_PLAETZE - 1].map((i) => [String(i), i === 0 ? 'Keine Bots' : i === 1 ? '1 Bot' : `${i} Bots`] as const), wert: String(wahl.bots) },
-          { key: 'level', werte: VR_STUFEN_BOT, wert: wahl.level },
-        ]
-      : []),
-    { key: 'tempo', werte: [['slow', 'Wasser langsam'], ['normal', 'Wasser normal'], ['fast', 'Wasser schnell']], wert: zusammen ? g.tempo : wahl.tempo },
-  ];
-  useVrTafel(
-    vr,
-    wahlTafel({
-      id: 'see-wahl',
-      titel: 'Stausee Glems',
-      text: [
-        `Rechne dich auf deinem Turm nach oben: Wer ${LAKE_CREST} Stockwerke schafft, ist gerettet.`,
-        ...(wahl.lern ? ['Es gilt dein Lernstoff vom Bildschirm. Ein Thema hier wechselt zum Kopfrechnen.'] : []),
-      ],
-      gruppen,
-      meldung: fehler,
-      knoepfe: [
-        { id: 'zurueck', label: 'Zurück' },
-        ...(zusammen && online
-          ? [
-              { id: 'eroeffnen', label: 'Runde eröffnen', tone: 'primary' as const, disabled: laeuft },
-              ...(online.klassenstadt && online.lehrkraft ? [{ id: 'klasse', label: 'Für die Klasse', disabled: laeuft }] : []),
-              { id: 'code', label: 'Code eingeben' },
-            ]
-          : [{ id: 'start', label: 'Ins Becken', tone: 'primary' as const }]),
-        ...(online?.seeKlassenrunde ? [{ id: 'klassenrunde', label: 'Bei der Klasse', disabled: laeuft }] : []),
-      ],
-    }),
-    (id) => {
-      const [key, w = ''] = id.split(':');
-      const ohneLern = (): SeeWahl => {
-        const { lern: _alt, ...rest } = wahl;
-        return rest;
-      };
-      if (key === 'zurueck') onClose();
-      else if (key === 'start') onStart();
-      else if (key === 'wer') setZusammen(w === 'zusammen');
-      else if (key === 'du') setG({ ...g, nurLeiten: w === 'leiten' });
-      else if (key === 'thema') onWahl({ ...ohneLern(), topic: w as SeeWahl['topic'] });
-      else if (key === 'bots') onWahl({ ...wahl, bots: Number(w) });
-      else if (key === 'level') onWahl({ ...wahl, level: w as SeeWahl['level'] });
-      else if (key === 'tempo') {
-        if (zusammen) setG({ ...g, tempo: w as SeeWahl['tempo'] });
-        else onWahl({ ...wahl, tempo: w as SeeWahl['tempo'] });
-      } else if (key === 'eroeffnen' && online) void tue(() => online.eroeffnen(aufgaben, g, false));
-      else if (key === 'klasse' && online) void tue(() => online.eroeffnen(aufgaben, g, true));
-      else if (key === 'klassenrunde' && online?.seeKlassenrunde) void tue(() => online.beitreten(online.seeKlassenrunde!));
-      else if (key === 'code') {
-        setCodeOffen(true);
-        vr?.amBildschirm();
-      }
-    },
-  );
   return (
     <KnsDialog
       title="Stausee Glems"
@@ -255,11 +192,10 @@ export interface SeeSpielProps {
   onKlang: Klang;
   onNochmal: () => void;
   onEnde: () => void;
-  vr?: VrBruecke | undefined;
 }
 
 /** Eine Runde gegen Bots, ganz auf diesem Gerät. */
-export function SeeSpiel({ wahl, onStand, onKlang, onNochmal, onEnde, vr }: SeeSpielProps) {
+export function SeeSpiel({ wahl, onStand, onKlang, onNochmal, onEnde }: SeeSpielProps) {
   const [sitzung, setSitzung] = useState<SeeSitzung | null>(null);
   useEffect(() => {
     const s = seeSitzung(wahl, crypto.randomUUID());
@@ -274,11 +210,11 @@ export function SeeSpiel({ wahl, onStand, onKlang, onNochmal, onEnde, vr }: SeeS
   }, []);
   const view = useSeeSicht(sitzung, 0, onStand, onKlang);
   if (!sitzung || !view) return null;
-  return <SeeAnsicht sitzung={sitzung} view={view} ich={0} name={(seat) => (seat === 0 ? 'Du' : `Bot ${seat}`)} onNochmal={onNochmal} onEnde={onEnde} vr={vr} />;
+  return <SeeAnsicht sitzung={sitzung} view={view} ich={0} name={(seat) => (seat === 0 ? 'Du' : `Bot ${seat}`)} onNochmal={onNochmal} onEnde={onEnde} />;
 }
 
 /** Eine Runde zu mehreren: dieselbe Fragetafel, die Züge gehen an den Spieleserver. */
-export function SeeGemeinsamSpiel({ runde, onStand, onKlang, onEnde, vr }: { runde: TurmRunde; onStand: (s: SeeStand) => void; onKlang: Klang; onEnde: () => void; vr?: VrBruecke | undefined }) {
+export function SeeGemeinsamSpiel({ runde, onStand, onKlang, onEnde }: { runde: TurmRunde; onStand: (s: SeeStand) => void; onKlang: Klang; onEnde: () => void }) {
   const view = useSeeSicht(runde.sitzung, runde.ich, onStand, onKlang);
   const namen = runde.namen;
   if (!runde.sitzung || !view) return null;
@@ -291,14 +227,11 @@ export function SeeGemeinsamSpiel({ runde, onStand, onKlang, onEnde, vr }: { run
       kopf={<Anklopfende runde={runde} />}
       {...(runde.leitung ? { onNochmal: runde.nochmal } : {})}
       onEnde={onEnde}
-      anklopfend={runde.anklopfende[0] ?? null}
-      onEinlassen={(id, ja) => runde.einlassen(id, ja)}
-      vr={vr}
     />
   );
 }
 
-function SeeAnsicht({ sitzung, view, ich, name, onNochmal, onEnde, kopf, anklopfend, onEinlassen, vr }: { sitzung: TurmSitzungLike; view: TowerState; ich: number | null; name: (seat: number) => string; onNochmal?: () => void; onEnde: () => void; kopf?: ReactNode; anklopfend?: { id: string; name: string } | null; onEinlassen?: (id: string, ja: boolean) => void; vr?: VrBruecke | undefined }) {
+function SeeAnsicht({ sitzung, view, ich, name, onNochmal, onEnde, kopf }: { sitzung: TurmSitzungLike; view: TowerState; ich: number | null; name: (seat: number) => string; onNochmal?: () => void; onEnde: () => void; kopf?: ReactNode }) {
   const me = ich === null || !view.climbers[ich]?.plays ? null : view.climbers[ich]!;
   // Controller und Tastatur: Nach jedem Wechsel liegt der Fokus wieder auf der ersten Antwort bzw. Stufe.
   const fragen = useRef<HTMLDivElement>(null);
@@ -328,43 +261,10 @@ function SeeAnsicht({ sitzung, view, ich, name, onNochmal, onEnde, kopf, anklopf
         ))}
     </ol>
   );
-  const mit = me !== null && stillClimbing(me);
-  const gefahr = mit && wasser > -0.5 && abstand < 2;
-  const titel = me ? (me.safe !== undefined ? 'Gerettet!' : 'Das Wasser war schneller') : 'Die Runde ist vorbei';
-  const bilanz = `${me ? `${me.height} Stockwerke hoch, ${me.correct} richtig und ${me.wrong} falsch. ` : ''}Gerettet: ${gerettet.length} von ${spielende.length}.`;
-  const rang = [...spielende]
-    .sort((a, b) => Number(a.out !== undefined) - Number(b.out !== undefined) || b.height - a.height || a.seat - b.seat)
-    .slice(0, 6)
-    .map((c) => `${name(c.seat)} ${c.out !== undefined ? 'nass' : c.safe !== undefined ? 'gerettet' : c.height}`)
-    .join(' · ');
-  const lage = view.ticks === 0 ? '3, 2, 1, los!' : view.ticks < 5 ? 'Gleich wird gepumpt' : `${drin} noch im Becken`;
-  // Dieselbe Runde als Tafel in der Brille.
-  useVrTafel(
-    vr,
-    view.over
-      ? endeTafel('see-ende', titel, [bilanz, rang], 'Zurück auf den Damm', Boolean(onNochmal))
-      : laufTafel({
-          id: 'see-lauf',
-          titel: 'Stausee',
-          stand: `${me ? `${me.height} / ${LAKE_CREST} Stockwerke · ` : ''}Pegel ${pegel(wasser)} m · ${lage}`,
-          rang,
-          warnung: gefahr ? `Das Wasser ist ${Math.max(0, abstand * STOCK_H).toFixed(1).replace('.', ',')} m unter dir!` : null,
-          ...(mit ? vrFragen(view, me, zuege) : { leitung: vrFragen(view, null, zuege).leitung!, hinweis: me ? (me.safe !== undefined ? 'Du bist gerettet und schaust zu.' : 'Du bist nass und schaust zu.') : 'Du schaust zu.' }),
-          anklopfend,
-        }),
-    (id) => {
-      const [key, w = ''] = id.split(':');
-      if (key === 'ende') onEnde();
-      else if (key === 'nochmal') onNochmal?.();
-      else if (key === 'bildschirm') vr?.amBildschirm();
-      else if (key === 'ein' || key === 'nicht') onEinlassen?.(w, key === 'ein');
-      else vrZug(sitzung, ich, zuege, id);
-    },
-  );
   if (view.over) {
     return (
       <KnsDialog
-        title={titel}
+        title={me ? (me.safe !== undefined ? 'Gerettet!' : 'Das Wasser war schneller') : 'Die Runde ist vorbei'}
         onClose={onEnde}
         className="bub-game-panel mutschelturm-fenster"
         data-see-ergebnis=""
@@ -382,6 +282,8 @@ function SeeAnsicht({ sitzung, view, ich, name, onNochmal, onEnde, kopf, anklopf
       </KnsDialog>
     );
   }
+  const mit = me !== null && stillClimbing(me);
+  const gefahr = mit && wasser > -0.5 && abstand < 2;
   return (
     <div className="mutschelturm-lauf" role="dialog" aria-modal="true" aria-label="Stausee" tabIndex={-1} data-gefahr={gefahr || undefined}>
       <div className="mutschelsee-pegel" role="status">

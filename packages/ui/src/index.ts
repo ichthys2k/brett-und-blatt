@@ -6,7 +6,7 @@ export { FitBox } from './FitBox';
 export { RoundClock } from './RoundClock';
 export { SharedGoalBar } from './SharedGoalBar';
 export { loadKatex, math, MathText, renderTex, useKatex, type MathTextProps } from './math/MathText';
-export { registerSpeech, registerSpeechSequence, registerSpeechTask, speakUiSequence, speakUiTask, speakUiText, speechMode, type SpeakFn, type SpeakSequenceFn, type SpeakTaskFn, onSpeechActive, reportSpeechActive } from './speech';
+export { registerSpeech, registerSpeechSequence, registerSpeechTask, speakUiSequence, speakUiTask, speakUiText, speechMode, type SpeakFn, type SpeakSequenceFn, type SpeakTaskFn } from './speech';
 export { SpeakButton, answerPartKind, answerSpeechParts, optionOfPart, questionSpeechParts, useSpokenParts } from './SpeakButton';
 export { isMathFigure, LearnFigure, type LearnFigureProps } from './math/LearnFigure';
 export { QuestionMedia, QuestionStem, type QuestionMediaProps, type QuestionStemProps } from './QuestionStem';
@@ -139,7 +139,7 @@ export { PackPicker, LIBRARY_KEY, LEARN_KEY, setImportedPairsSource, importedDec
 export { TypedAnswer } from './packs/TypedAnswer';
 export { OwnContentLockContext, useOwnContentLocked } from './packs/ownContent';
 export * from './answerTools';
-export { classifyLearnItem, compareTopics, filterLevel, learnTopics, LEARN_LEVELS, levelsOf, NO_SUBJECT, topicChoiceItems, topicGroup, topicLabel, topicSources, type LearnLevel, type LearnTopic, type TopicInfo, type TopicPart } from './packs/learnTopics';
+export { classifyLearnItem, filterLevel, learnTopics, LEARN_LEVELS, levelsOf, NO_SUBJECT, topicChoiceItems, topicGroup, topicLabel, topicSources, type LearnLevel, type LearnTopic, type TopicInfo, type TopicPart } from './packs/learnTopics';
 export { LearnPicker, setLearnSources, setLearnCatalog, type LearnCatalog, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, pendingChoice, learnSampleNote, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
 export {
   RoundSummary,

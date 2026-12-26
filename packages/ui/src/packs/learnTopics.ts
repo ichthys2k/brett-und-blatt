@@ -2,7 +2,6 @@
 export {
   buildTopicCatalog,
   classifyLearnItem,
-  compareTopics,
   DISPLAY_VARIANTS,
   displayVariant,
   filterLevel,

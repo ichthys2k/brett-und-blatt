@@ -24,14 +24,13 @@ export interface TopicFilter {
 
 export const NO_FILTER: TopicFilter = { subject: '', grade: '', level: '', query: '' };
 
-/** `contentHits`: Themen, deren Pakete geladen und in deren Einträgen die Suche schon gefunden wurde. */
-export function filterTopics<T extends Pick<TopicEntry, 'key' | 'subject' | 'grade' | 'topic' | 'nr' | 'parts'>>(topics: readonly T[], filter: TopicFilter, contentHits?: ReadonlySet<string>): T[] {
+export function filterTopics(topics: readonly TopicEntry[], filter: TopicFilter): TopicEntry[] {
   const needle = filter.query.trim().toLocaleLowerCase('de');
   return topics.filter(
     (t) =>
       (!filter.subject || t.subject === filter.subject) &&
       (!filter.grade || (filter.grade === '-' ? !t.grade : t.grade === filter.grade)) &&
-      (!needle || contentHits?.has(t.key) || `${t.subject} ${t.topic} ${t.nr ?? ''}`.toLocaleLowerCase('de').includes(needle) || t.parts.some((p) => p.items.some((i) => JSON.stringify(i).toLocaleLowerCase('de').includes(needle)))),
+      (!needle || `${t.subject} ${t.topic} ${t.nr ?? ''}`.toLocaleLowerCase('de').includes(needle) || t.parts.some((p) => p.items.some((i) => JSON.stringify(i).toLocaleLowerCase('de').includes(needle)))),
   );
 }
 

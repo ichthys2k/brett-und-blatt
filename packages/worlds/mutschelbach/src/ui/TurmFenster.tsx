@@ -4,15 +4,12 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Controls } from '@brett-und-blatt/game-tower-climb/ui';
-import { LAKE_STEP, TICK_MS, TOWER_LEARN_MIN, rankClimbers, ticksLeft, towerFloors, towerHeight, type Climber, type TowerMove, type TowerState } from '@brett-und-blatt/game-tower-climb';
-import { mathToPlain } from '@brett-und-blatt/engine';
+import { TICK_MS, TOWER_LEARN_MIN, rankClimbers, ticksLeft, towerFloors, towerHeight, type Climber, type TowerState } from '@brett-und-blatt/game-tower-climb';
 import { KnsButton, KnsCode, KnsDialog, LearnPicker } from '@brett-und-blatt/ui';
 import { TURM_GEMEINSAM_STANDARD, type TurmGemeinsamWahl, type TurmOnline, type TurmRunde, type TurmSitzungLike } from '../turm/gemeinsam';
 import { TURM_PLAETZE } from '../turm/platz';
 import { turmBestLesen, turmBestMerken, turmSitzung, type TurmSitzung, type TurmWahl } from '../turm/lauf';
 import { turmFarbe } from './Turm';
-import { useVrTafel } from './useVrTafel';
-import { endeTafel, laufTafel, wahlTafel, type VrBruecke, type VrWahlGruppe } from '../vrTurm';
 import { announce } from '@brett-und-blatt/ui/announcer';
 
 const THEMEN: readonly [TurmWahl['topic'], string][] = [
@@ -21,15 +18,6 @@ const THEMEN: readonly [TurmWahl['topic'], string][] = [
   ['times', 'Einmaleins und Teilen'],
   ['mix', 'Alle vier Rechenarten'],
 ];
-
-/** Kurze Themen für die Knöpfe in der Brille. */
-export const VR_THEMEN: VrWahlGruppe['werte'] = [
-  ['plus20', 'Bis 20'],
-  ['plus100', 'Bis 100'],
-  ['times', 'Einmaleins'],
-  ['mix', 'Alles gemischt'],
-];
-export const VR_STUFEN_BOT: VrWahlGruppe['werte'] = [['easy', 'Bots leicht'], ['medium', 'Bots mittel'], ['hard', 'Bots schwer']];
 
 function Wahl<T extends string | number>({ titel, werte, wert, onWert }: { titel: string; werte: readonly (readonly [T, string])[]; wert: T; onWert: (w: T) => void }) {
   return (
@@ -44,7 +32,7 @@ function Wahl<T extends string | number>({ titel, werte, wert, onWert }: { titel
   );
 }
 
-export function TurmWahlFenster({ wahl, onWahl, onStart, onClose, online, vr }: { wahl: TurmWahl; onWahl: (w: TurmWahl) => void; onStart: () => void; onClose: () => void; online?: TurmOnline | undefined; vr?: VrBruecke | undefined }) {
+export function TurmWahlFenster({ wahl, onWahl, onStart, onClose, online }: { wahl: TurmWahl; onWahl: (w: TurmWahl) => void; onStart: () => void; onClose: () => void; online?: TurmOnline | undefined }) {
   const best = turmBestLesen();
   const [zusammen, setZusammen] = useState(false);
   const [g, setG] = useState<TurmGemeinsamWahl>(TURM_GEMEINSAM_STANDARD);
@@ -61,78 +49,6 @@ export function TurmWahlFenster({ wahl, onWahl, onStart, onClose, online, vr }: 
     else onClose();
   };
   const flut = zusammen && g.art === 'flood';
-  // Dieselbe Wahl als Tafel in der Brille; Lernstoff und Codes wählt man am Bildschirm.
-  const gruppen: VrWahlGruppe[] = [
-    ...(online ? [{ key: 'wer', werte: [['allein', 'Allein gegen Bots'], ['zusammen', 'Zusammen']], wert: zusammen ? 'zusammen' : 'allein' } as const] : []),
-    ...(zusammen ? [{ key: 'art', werte: [['flood', 'Hochwasser'], ['climb', 'Um die Wette']], wert: g.art } as const] : []),
-    ...(flut
-      ? [
-          { key: 'tempo', werte: [['slow', 'Langsam'], ['normal', 'Normal'], ['fast', 'Schnell']], wert: g.tempo } as const,
-          { key: 'goal', werte: [['15', 'Ziel 15'], ['25', 'Ziel 25'], ['40', 'Ziel 40'], ['0', 'Ohne Ziel']], wert: g.goal } as const,
-          { key: 'du', werte: [['mit', 'Ich baue mit'], ['leiten', 'Ich leite nur']], wert: g.nurLeiten ? 'leiten' : 'mit' } as const,
-        ]
-      : []),
-    { key: 'thema', werte: VR_THEMEN, wert: wahl.lern ? '' : wahl.topic },
-    ...(!zusammen
-      ? [
-          { key: 'bots', werte: Array.from({ length: TURM_PLAETZE }, (_, i) => [String(i), i === 0 ? 'Keine Bots' : i === 1 ? '1 Bot' : `${i} Bots`] as const), wert: String(wahl.bots) },
-          { key: 'level', werte: VR_STUFEN_BOT, wert: wahl.level },
-        ]
-      : []),
-    ...(!zusammen || g.art === 'climb'
-      ? [
-          { key: 'time', werte: [['3', '3 Minuten'], ['5', '5 Minuten'], ['8', '8 Minuten']], wert: wahl.time } as const,
-          { key: 'summit', werte: [['30', 'Gipfel 30'], ['50', 'Gipfel 50']], wert: wahl.summit } as const,
-        ]
-      : []),
-  ];
-  useVrTafel(
-    vr,
-    wahlTafel({
-      id: 'turm-wahl',
-      titel: 'Turmbau',
-      text: wahl.lern ? ['Es gilt dein Lernstoff vom Bildschirm. Ein Thema hier wechselt zum Kopfrechnen.'] : [],
-      gruppen,
-      meldung: fehler,
-      knoepfe: [
-        { id: 'zurueck', label: 'Zurück' },
-        ...(zusammen && online
-          ? [
-              { id: 'eroeffnen', label: 'Runde eröffnen', tone: 'primary' as const, disabled: laeuft },
-              ...(online.klassenstadt && online.lehrkraft ? [{ id: 'klasse', label: 'Für die Klasse', disabled: laeuft }] : []),
-              { id: 'code', label: 'Code eingeben' },
-            ]
-          : [{ id: 'start', label: 'Turm bauen', tone: 'primary' as const }]),
-        ...(online?.klassenrunde ? [{ id: 'klassenrunde', label: 'Bei der Klasse', disabled: laeuft }] : []),
-      ],
-    }),
-    (id) => {
-      const [key, w = ''] = id.split(':');
-      const ohneLern = (): TurmWahl => {
-        const { lern: _alt, ...rest } = wahl;
-        return rest;
-      };
-      if (key === 'zurueck') onClose();
-      else if (key === 'start') onStart();
-      else if (key === 'wer') setZusammen(w === 'zusammen');
-      else if (key === 'art') setG({ ...g, art: w as TurmGemeinsamWahl['art'] });
-      else if (key === 'tempo') setG({ ...g, tempo: w as TurmGemeinsamWahl['tempo'] });
-      else if (key === 'goal') setG({ ...g, goal: w as TurmGemeinsamWahl['goal'] });
-      else if (key === 'du') setG({ ...g, nurLeiten: w === 'leiten' });
-      else if (key === 'thema') onWahl({ ...ohneLern(), topic: w as TurmWahl['topic'] });
-      else if (key === 'bots') onWahl({ ...wahl, bots: Number(w) });
-      else if (key === 'level') onWahl({ ...wahl, level: w as TurmWahl['level'] });
-      else if (key === 'time') onWahl({ ...wahl, time: w as TurmWahl['time'] });
-      else if (key === 'summit') onWahl({ ...wahl, summit: w as TurmWahl['summit'] });
-      else if (key === 'eroeffnen' && online) void tue(() => online.eroeffnen(wahl, g, false));
-      else if (key === 'klasse' && online) void tue(() => online.eroeffnen(wahl, g, true));
-      else if (key === 'klassenrunde' && online?.klassenrunde) void tue(() => online.beitreten(online.klassenrunde!));
-      else if (key === 'code') {
-        setCodeOffen(true);
-        vr?.amBildschirm();
-      }
-    },
-  );
   return (
     <KnsDialog
       title="Turmbau"
@@ -237,32 +153,7 @@ export function Anklopfende({ runde }: { runde: TurmRunde }) {
 }
 
 /** Warteraum am Turmplatz: Code zum Weitersagen, wer da ist, Start durch die Leitung. */
-export function TurmWarteraum({ runde, onEnde, vr }: { runde: TurmRunde; onEnde: () => void; vr?: VrBruecke | undefined }) {
-  const klopft = runde.anklopfende[0];
-  useVrTafel(
-    vr,
-    wahlTafel({
-      id: 'turm-warten',
-      titel: runde.see ? 'Stausee zusammen' : 'Turmbau zusammen',
-      text: [
-        `Code zum Weitersagen: ${runde.code}`,
-        runde.status === 'verbinden' ? 'Verbinden …' : `${runde.namen.length === 1 ? 'Eine Person ist da' : `${runde.namen.length} sind da`}: ${runde.namen.join(', ')}`,
-        ...(klopft ? [`${klopft.name} klopft an.`] : []),
-      ],
-      gruppen: [],
-      meldung: runde.meldung,
-      knoepfe: [
-        { id: 'ende', label: 'Verlassen' },
-        ...(klopft ? [{ id: 'ein', label: 'Hereinlassen' }, { id: 'nicht', label: 'Nicht jetzt' }] : []),
-        ...(runde.leitung ? [{ id: 'los', label: "Los geht's", tone: 'primary' as const, disabled: runde.status !== 'lobby' || runde.namen.length === 0 }] : []),
-      ],
-    }),
-    (id) => {
-      if (id === 'ende') onEnde();
-      else if (id === 'los') runde.start();
-      else if (klopft) runde.einlassen(klopft.id, id === 'ein');
-    },
-  );
+export function TurmWarteraum({ runde, onEnde }: { runde: TurmRunde; onEnde: () => void }) {
   return (
     <KnsDialog
       title={runde.see ? 'Stausee zusammen' : 'Turmbau zusammen'}
@@ -300,30 +191,6 @@ export function TurmWarteraum({ runde, onEnde, vr }: { runde: TurmRunde; onEnde:
   );
 }
 
-/** Stufen, Frage, Rückmeldung und Leitung für die Tafel in der Brille: dieselben Züge wie in `Controls`. */
-export function vrFragen(view: TowerState, me: Climber | null, zuege: readonly TowerMove[]): Partial<Parameters<typeof laufTafel>[0]> {
-  const blocked = Boolean(me?.plays && me.blockedUntil > view.ticks);
-  const lohn = (s: number) => (view.flood ? `+${s} ${s === 1 ? 'Stein' : 'Steine'}` : view.lake ? `+${String(s * LAKE_STEP).replace('.', ',')} Stockwerke` : `+${s} Stockwerke`);
-  const namen = ['Feldstein', 'Ziegel', 'Marmor'];
-  const letzte = me?.phase === 'pick' ? me.last : null;
-  return {
-    stufen: blocked ? [] : zuege.flatMap((m) => (m.type === 'pick' ? [{ stufe: m.stage, name: namen[m.stage - 1]!, lohn: lohn(m.stage) }] : [])),
-    frage: me?.plays && me.phase === 'answer' && me.question ? { prompt: me.question.prompt, choices: me.question.choices, image: me.question.image, tippen: Boolean(view.typed) } : null,
-    rueckmeldung: letzte ? { gut: letzte.ok, text: letzte.ok ? `Richtig! ${lohn(letzte.stage)}` : `${letzte.led ? 'Die Leitung hat aufgelöst.' : 'Leider falsch.'} Richtig war: ${mathToPlain(letzte.correct)}` } : null,
-    hinweis: blocked ? 'Kurz verschnaufen …' : null,
-    leitung: { pause: zuege.some((m) => m.type === 'pause'), anheben: zuege.some((m) => m.type === 'surge') },
-  };
-}
-
-/** Führt den Zug zu einem Feld der Tafel aus. */
-export function vrZug(sitzung: TurmSitzungLike, ich: number | null, zuege: readonly TowerMove[], id: string): void {
-  if (ich === null) return;
-  const zug = zuege.find((m) =>
-    m.type === 'pick' ? id === `stufe:${m.stage}` : m.type === 'answer' ? id === `antwort:${m.index}` : m.type === 'pause' ? id === 'pause' : m.type === 'surge' && id === 'anheben',
-  );
-  if (zug) sitzung.submit(ich, zug);
-}
-
 export interface TurmStand {
   /** Eigener Platz; `null`: nur zuschauen. */
   ich: number | null;
@@ -351,7 +218,6 @@ export interface TurmSpielProps {
   onKlang: Klang;
   onNochmal: () => void;
   onEnde: () => void;
-  vr?: VrBruecke | undefined;
 }
 
 /** Folgt einer Sitzung: Sicht, Klänge und Stand für die Welt. */
@@ -380,7 +246,7 @@ function useTurmSicht(sitzung: TurmSitzungLike | null, ich: number | null, onSta
   return view;
 }
 
-export function TurmSpiel({ wahl, onStand, onKlang, onNochmal, onEnde, vr }: TurmSpielProps) {
+export function TurmSpiel({ wahl, onStand, onKlang, onNochmal, onEnde }: TurmSpielProps) {
   const [sitzung, setSitzung] = useState<TurmSitzung | null>(null);
   useEffect(() => {
     const s = turmSitzung(wahl, crypto.randomUUID());
@@ -403,11 +269,11 @@ export function TurmSpiel({ wahl, onStand, onKlang, onNochmal, onEnde, vr }: Tur
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vorbei]);
   if (!sitzung || !view) return null;
-  return <TurmRundenAnsicht sitzung={sitzung} view={view} ich={0} name={(seat) => (seat === 0 ? 'Du' : `Bot ${seat}`)} neu={neu} onNochmal={onNochmal} onEnde={onEnde} vr={vr} />;
+  return <TurmRundenAnsicht sitzung={sitzung} view={view} ich={0} name={(seat) => (seat === 0 ? 'Du' : `Bot ${seat}`)} neu={neu} onNochmal={onNochmal} onEnde={onEnde} />;
 }
 
 /** Eine Runde zu mehreren: dieselbe Fragetafel, die Züge gehen an den Spieleserver. */
-export function TurmGemeinsamSpiel({ runde, onStand, onKlang, onEnde, vr }: { runde: TurmRunde; onStand: (s: TurmStand) => void; onKlang: Klang; onEnde: () => void; vr?: VrBruecke | undefined }) {
+export function TurmGemeinsamSpiel({ runde, onStand, onKlang, onEnde }: { runde: TurmRunde; onStand: (s: TurmStand) => void; onKlang: Klang; onEnde: () => void }) {
   const view = useTurmSicht(runde.sitzung, runde.ich, onStand, onKlang);
   const namen = runde.namen;
   if (!runde.sitzung || !view) return null;
@@ -421,14 +287,11 @@ export function TurmGemeinsamSpiel({ runde, onStand, onKlang, onEnde, vr }: { ru
       kopf={<Anklopfende runde={runde} />}
       {...(runde.leitung ? { onNochmal: runde.nochmal } : {})}
       onEnde={onEnde}
-      anklopfend={runde.anklopfende[0] ?? null}
-      onEinlassen={(id, ja) => runde.einlassen(id, ja)}
-      vr={vr}
     />
   );
 }
 
-function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde, kopf, anklopfend, onEinlassen, vr }: { sitzung: TurmSitzungLike; view: TowerState; ich: number | null; name: (seat: number) => string; neu: boolean; onNochmal?: () => void; onEnde: () => void; kopf?: ReactNode; anklopfend?: { id: string; name: string } | null; onEinlassen?: (id: string, ja: boolean) => void; vr?: VrBruecke | undefined }) {
+function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde, kopf }: { sitzung: TurmSitzungLike; view: TowerState; ich: number | null; name: (seat: number) => string; neu: boolean; onNochmal?: () => void; onEnde: () => void; kopf?: ReactNode }) {
   const me: Climber | null = ich === null ? null : (view.climbers[ich] ?? null);
   const vorbei = view.over;
   // Controller und Tastatur: Nach jedem Wechsel liegt der Fokus wieder auf der ersten Antwort bzw. Stufe (auch nach der
@@ -461,35 +324,9 @@ function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde, k
       ))}
     </ol>
   );
-  const titel =
-    vorbei === 'flooded' ? 'Das Wasser hat euch eingeholt' : vorbei === 'goal' ? 'Geschafft!' : vorbei === 'summit' ? (me && me.height >= view.climb!.summit ? 'Du bist oben!' : 'Gipfel erreicht') : 'Die Zeit ist um';
-  const bilanz = flut
-    ? `Zusammen ${stockwerke} Stockwerke hoch${flut.goal > 0 ? ` (Ziel ${flut.goal})` : ''}.${me?.plays ? ` Du: ${me.correct} richtig und ${me.wrong} falsch.` : ''}`
-    : me
-      ? `${me.best} Stockwerke hoch, ${me.correct} richtig und ${me.wrong} falsch.${neu ? ' Neuer höchster Turm auf diesem Gerät!' : ''}`
-      : '';
-  const rang = (flut ? view.climbers.filter((c) => c.plays).sort((a, b) => b.stones - a.stones) : rankClimbers(view))
-    .slice(0, 6)
-    .map((c) => `${name(c.seat)} ${flut ? c.stones : c.height}`)
-    .join(' · ');
-  const zuege = ich === null || vorbei ? [] : sitzung.legalMoves(ich);
-  const stand = `${flut ? `${stockwerke}${flut.goal > 0 ? ` / ${flut.goal}` : ''}` : `${stockwerke} / ${view.climb!.summit}`} Stockwerke${view.ticks === 0 ? ' · 3, 2, 1, los!' : flut ? ` · Wasser bei ${Math.max(0, flut.water / 1000).toFixed(1).replace('.', ',')}` : ` · ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`}`;
-  // Dieselbe Runde als Tafel in der Brille.
-  useVrTafel(
-    vr,
-    vorbei
-      ? endeTafel('turm-ende', titel, [bilanz, rang], 'Zurück auf den Boden', Boolean(onNochmal))
-      : laufTafel({ id: 'turm-lauf', titel: 'Turmbau', stand: ich === null ? `${stand} · Du schaust zu.` : stand, rang, ...vrFragen(view, me, zuege), anklopfend }),
-    (id) => {
-      const [key, w = ''] = id.split(':');
-      if (key === 'ende') onEnde();
-      else if (key === 'nochmal') onNochmal?.();
-      else if (key === 'bildschirm') vr?.amBildschirm();
-      else if (key === 'ein' || key === 'nicht') onEinlassen?.(w, key === 'ein');
-      else vrZug(sitzung, ich, zuege, id);
-    },
-  );
   if (vorbei) {
+    const titel =
+      vorbei === 'flooded' ? 'Das Wasser hat euch eingeholt' : vorbei === 'goal' ? 'Geschafft!' : vorbei === 'summit' ? (me && me.height >= view.climb!.summit ? 'Du bist oben!' : 'Gipfel erreicht') : 'Die Zeit ist um';
     return (
       <KnsDialog
         title={titel}
@@ -518,6 +355,7 @@ function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde, k
       </KnsDialog>
     );
   }
+  const zuege = ich === null ? [] : sitzung.legalMoves(ich);
   return (
     // Als Fenster ausgezeichnet: Nur so gehören Steuerkreuz, Pfeiltasten und A in der Welt der Fragetafel.
     <div className="mutschelturm-lauf" role="dialog" aria-modal="true" aria-label="Turmbau" tabIndex={-1}>

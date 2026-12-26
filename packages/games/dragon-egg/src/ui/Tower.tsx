@@ -22,7 +22,7 @@ import {
 import { DimensionToggle, Hand, Stage, StyleSelect, useReducedMotion, useStageDimension, type HandCard, type StageUnit } from '@brett-und-blatt/buehne2d/react';
 import type { FigureId } from '@brett-und-blatt/buehne2d';
 import type { SeatId } from '@brett-und-blatt/engine';
-import { SpeakButton, TypedAnswer, useSpokenParts, type BoardProps } from '@brett-und-blatt/ui';
+import { TypedAnswer, type BoardProps } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { useEndRound } from './turnEnd';
 
@@ -196,8 +196,6 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
     return hasEquations(me!.grade) ? step.question : `${step.question} = ?`;
   })();
 
-  const speech = useSpokenParts(question === null ? null : [question], question ?? '');
-
   const answer = (text: string) => {
     if (!pick) return;
     if (pick.feather) act({ type: 'feather', foe: pick.foe!, amount: pick.amount!, answer: text });
@@ -305,7 +303,6 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
       {switcher}
       {question !== null ? (
         <div className="degg-calc">
-          <SpeakButton speak={speech.speak} label="Aufgabe vorlesen" />
           <TypedAnswer key={question} numeric label={question} maxLength={12} onSubmit={answer} />
           <button type="button" className="bub-game-button degg-end" onClick={() => setPicked(null)}>
             Zurück

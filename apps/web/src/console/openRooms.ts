@@ -1,4 +1,4 @@
-import { listingTime, type MutschelbachInstance, type OpenRoomListing, type SeekNoteView } from '@brett-und-blatt/online';
+import type { MutschelbachInstance, OpenRoomListing, SeekNoteView } from '@brett-und-blatt/online';
 import { paths } from '../lib/router';
 
 /* Reine Hilfen für die offenen Runden (#679), ohne Browser-Abhängigkeiten testbar. */
@@ -12,7 +12,7 @@ export function openRoomHref(room: OpenRoomListing): string {
 /** Reihenfolge im Regal: erst Runden, die Mitspieler suchen, dann laufende Partien, zuletzt Turniere; sonst die jüngste zuerst. */
 export function sortOpenRooms(rooms: readonly OpenRoomListing[]): OpenRoomListing[] {
   const rank = (room: OpenRoomListing) => (room.tournament ? 2 : room.running ? 1 : 0);
-  return [...rooms].sort((a, b) => rank(a) - rank(b) || listingTime(b) - listingTime(a));
+  return [...rooms].sort((a, b) => rank(a) - rank(b) || b.updatedAt - a.updatedAt);
 }
 
 /** Eine Zeile der gemeinsamen Liste auf „Jetzt“: ein offener Tisch oder ein Gesuch. */

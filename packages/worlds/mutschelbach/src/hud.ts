@@ -48,8 +48,6 @@ export const MUTSCHEL_HUD: HudSpec = {
     { action: 'schlag', device: 'keyboard', input: 'key:Space', modes: ['golf'] },
     { action: 'schlag', device: 'mouse', input: 'mouse:left', modes: ['golf'] },
     { action: 'schlag', device: 'gamepad', input: 'pad:rt', modes: ['golf'] },
-    // In der Brille schlägt auch der Schwung mit dem Schläger in der Hand.
-    { action: 'schlag', device: 'xr-controller', input: 'xr:right-trigger', modes: ['golf'] },
   ],
   modes: [
     { id: 'laufen', label: 'Laufen', touchActions: ['jump', 'sprint', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' },

@@ -388,11 +388,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
           <Tischplatte radius={tableR} cloth={dark ? '#1f6a43' : '#2f8a5b'} />
         ) : (
           // Würfeltisch: weinrotes Tuch in der Mitte, Holz ringsum.
-          <>
-            <Tischplatte radius={tableR} cloth="#94433a" clothRadius={tableR * 0.68} />
-            {/* Eigene Lampe über dem Würfeltisch, damit die Augen gut zu erkennen sind. */}
-            <pointLight position={[0, 0.55, 0.15]} color="#ffe6c2" intensity={0.7} distance={1.8} decay={2} />
-          </>
+          <Tischplatte radius={tableR} cloth="#6e2f2a" clothRadius={tableR * 0.68} />
         )}
         {/* Mittelfuß bis zum Boden */}
         <mesh position={[0, (FLOOR * k) / 2, 0]} castShadow>

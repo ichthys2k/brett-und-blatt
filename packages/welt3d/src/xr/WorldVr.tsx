@@ -304,22 +304,3 @@ export function readVrAimRay(store: WorldVrStore, frame: XRFrame | null | undefi
   ];
   return { pos: [p.x, p.y, p.z], dir };
 }
-
-/**
- * Zeigestrahl einer Hand in den Koordinaten der Szene (aktueller, verschobener Bezugsraum) aus dem Bild der Sitzung – zum
- * Zielen in der Welt (Bauen in VR); null, wenn die Hand keinen Strahl meldet. Richtung ist auf Länge 1.
- */
-export function readVrWorldRay(
-  xr: { getSession(): XRSession | null; getReferenceSpace(): XRReferenceSpace | null },
-  frame: XRFrame | null | undefined,
-  hand: 'left' | 'right' = 'right',
-): VrHeadPose | null {
-  const session = xr.getSession();
-  const space = xr.getReferenceSpace();
-  if (!session || !space || !frame) return null;
-  const source = [...session.inputSources].find((s) => s.handedness === hand && s.targetRaySpace);
-  const pose = source ? frame.getPose(source.targetRaySpace, space) : undefined;
-  if (!pose) return null;
-  const m = pose.transform.matrix;
-  return { pos: [m[12]!, m[13]!, m[14]!], dir: [-m[8]!, -m[9]!, -m[10]!] };
-}

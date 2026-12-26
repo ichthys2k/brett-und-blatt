@@ -1,4 +1,3 @@
-import '../../lib/kulissenBoden';
 import { PLAN_HALB, STIMMUNGEN, VORLAGEN, WETTER, WETTER_NAMEN, mitWetter, WERKZEUGE, entferne, griffe, lesen, mitStimmung, setze, skaliere, stimmungVon, vergroesserbar, verschiebe, type Griff, type GriffRef, type KulisseDoc } from '@brett-und-blatt/tisch3d';
 import { KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsPage, KnsSection, askConfirm } from '@brett-und-blatt/ui';
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';

@@ -294,24 +294,10 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
   );
 }
 
-/** Bricht eine Schildzeile an Wortgrenzen um (etwa 34 Zeichen je Zeile). */
-export function wrapSignLine(line: string, max = 34): string[] {
-  const out: string[] = [];
-  for (const word of line.split(' ')) {
-    const last = out[out.length - 1];
-    if (last !== undefined && [...last].length + 1 + [...word].length <= max) out[out.length - 1] = `${last} ${word}`;
-    else out.push(word);
-  }
-  return out;
-}
-
 /** Schild mit Text (Frage, Wort, Hinweis): aufrechte Holztafel, Zeilen in gleicher Größe. */
-export function SignMesh({ lines: raw, position, width = 0.5 }: { lines: readonly string[]; position: Vec3; width?: number }) {
-  // Lange Zeilen werden umbrochen statt winzig geschrieben oder abgeschnitten.
-  const lines = raw.flatMap((line) => wrapSignLine(mathToPlain(line)));
+export function SignMesh({ lines, position, width = 0.5 }: { lines: readonly string[]; position: Vec3; width?: number }) {
   const rows = Math.max(1, lines.length);
-  // Rand über und unter dem Text, damit der Holzrahmen nichts verdeckt.
-  const height = 0.048 + rows * 0.034;
+  const height = 0.02 + rows * 0.034;
   const texture = (() => {
     const key = `schild:${lines.join('\n')}`;
     const hit = textures.get(key);
@@ -340,17 +326,15 @@ export function SignMesh({ lines: raw, position, width = 0.5 }: { lines: readonl
     ctx.fillStyle = '#2b1b0c';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const pad = (h * 0.018) / height;
-    const rowH = (h - 2 * pad) / rows;
-    const size = Math.min(44, Math.floor(rowH * 0.74));
+    const size = Math.min(44, Math.floor((h / rows) * 0.7));
     ctx.font = `600 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     lines.forEach((line, i) => {
       let fit = size;
-      while (ctx.measureText(line).width > w - 30 && fit > 14) {
+      while (ctx.measureText(mathToPlain(line)).width > w - 30 && fit > 14) {
         fit -= 2;
         ctx.font = `600 ${fit}px system-ui, "Noto Color Emoji", sans-serif`;
       }
-      ctx.fillText(line, w / 2, pad + (i + 0.5) * rowH);
+      ctx.fillText(mathToPlain(line), w / 2, ((i + 0.5) * h) / rows);
       ctx.font = `600 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     });
     const t = new CanvasTexture(canvas);

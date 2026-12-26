@@ -1,5 +1,5 @@
 import { orderAnswer, orderOfSubmission } from '@brett-und-blatt/engine';
-import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionBody, questionSpeechParts, QuestionStem, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionBody, QuestionStem } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { arrangeForBoard, LEARN_MIN } from '../questions';
 import { cellSuffix, currentQuestion, LEADER, leadingTeams, modeName, numberOf, openCell, orderPartsOf, playerSeats, REVEAL_MS, royaleOver, royaleWinners, share, survivors, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
@@ -249,7 +249,6 @@ function Released({ view }: { view: PrizeState }) {
 /** Frage, Lösung oder Joker – der gemeinsame Teil aller Ansichten. */
 function Question({ view, sorting = false, leader = false }: { view: PrizeState; sorting?: boolean; leader?: boolean }) {
   const q = currentQuestion(view);
-  const speech = useSpokenParts(q && view.phase !== 'joker' ? spokenParts(view, q) : null, `${q?.id}:${view.phase === 'solution'}:${view.ask?.mode}`, { auto: !q?.media });
   if (view.phase === 'joker' || !q) {
     const cell = openCell(view)!;
     return (
@@ -264,7 +263,7 @@ function Question({ view, sorting = false, leader = false }: { view: PrizeState;
   const parts = orderPartsOf(q);
   return (
     <>
-      <QuestionStem question={q.question} image={q.image} textClassName="gp-question" wrapClassName="gp-media" speakButton={<SpeakButton speak={speech.speak} label={view.phase === 'solution' ? 'Auflösung vorlesen' : 'Frage vorlesen'} />} />
+      <QuestionStem question={q.question} image={q.image} textClassName="gp-question" wrapClassName="gp-media" />
       {q.media && <BoardMedia key={q.media} id={q.media} solved={view.phase === 'solution'} leader={leader} />}
       {parts && !sorting && view.phase !== 'solution' && <Parts parts={parts} />}
       {view.phase === 'solution' && (
@@ -284,14 +283,6 @@ function Question({ view, sorting = false, leader = false }: { view: PrizeState;
       )}
     </>
   );
-}
-
-/** Vorlesefolge: Frage mit Antworten bzw. Teilen, in der Auflösung die Lösung mit Erklärung. */
-function spokenParts(view: PrizeState, q: NonNullable<ReturnType<typeof currentQuestion>>): string[] {
-  const parts = orderPartsOf(q);
-  if (view.phase === 'solution') return [...(parts ? q.answer.split(' → ') : [q.answer]), ...(q.info ? [q.info] : [])];
-  if (parts) return [q.question, ...parts];
-  return view.ask?.mode === 'choice' && q.options ? questionSpeechParts(q.question, q.options) : [q.question];
 }
 
 const headline = (view: PrizeState): string => `${view.categories[view.open!.column]!.name} · ${openCell(view)!.value} Punkte · ${teamName(view.turn)} ist dran`;

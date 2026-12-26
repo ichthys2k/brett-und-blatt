@@ -13,8 +13,8 @@ import {
 } from '@brett-und-blatt/engine';
 import { KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsStepperRow, KnsToggleRow, loadLearnMappings, math, topicGroup, topicLabel } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
-import type { TopicEntry } from '../../lib/learnHub';
-import { useFullTopic, useLocalSources, useTopicList } from './useLearnSources';
+import { topicEntries, type TopicEntry } from '../../lib/learnHub';
+import { useSources } from './useLearnSources';
 
 /* Aufgaben aus einem Thema auf das Arbeitsblatt holen (#2247): Thema, Übungsform (nur mögliche), Anzahl oder einzelne Aufgaben. */
 
@@ -42,17 +42,14 @@ export function itemPreview(item: LearnItem): string {
 }
 
 export function WorksheetExerciseDialog({ onAdd, onClose }: { onAdd: (block: Omit<ExerciseBlock, 'id'>, topic: TopicEntry) => void; onClose: () => void }) {
-  const { local } = useLocalSources();
-  const [mappings] = useState(loadLearnMappings);
-  const list = useTopicList(local, mappings);
-  const entries = useMemo(() => list.topics ?? [], [list.topics]);
+  const { sources } = useSources();
+  const entries = useMemo(() => (sources ? topicEntries(sources, loadLearnMappings()) : []), [sources]);
   const [topicKey, setTopicKey] = useState('');
   const [wanted, setWanted] = useState<ExerciseForm>('task');
   const [picked, setPicked] = useState<{ key: string; ids: ReadonlySet<string> } | null>(null);
   const [wantedPerItem, setPerItem] = useState<number | null>(null);
   const [points, setPoints] = useState(1);
-  const full = useFullTopic(entries.find((e) => e.key === topicKey), mappings);
-  const entry = full.entry;
+  const entry = entries.find((e) => e.key === topicKey);
   const items = useMemo(() => entry?.parts.flatMap((p) => p.items) ?? [], [entry]);
   const forms = useMemo(() => exerciseForms(items), [items]);
   const form = forms.includes(wanted) ? wanted : forms[0];
@@ -86,13 +83,7 @@ export function WorksheetExerciseDialog({ onAdd, onClose }: { onAdd: (block: Omi
         </>
       }
     >
-      {full.loading && <KnsBanner title="Lädt …">Das Thema wird geholt.</KnsBanner>}
-      {(full.failed || list.failed) && (
-        <KnsBanner tone="warning" title="Nicht geladen" action={<KnsButton onClick={full.failed ? full.retry : list.reload}>Erneut versuchen</KnsButton>}>
-          Offizielle Lernpakete ließen sich nicht laden.
-        </KnsBanner>
-      )}
-      {list.topics === null ? (
+      {sources === null ? (
         <KnsBanner title="Lädt …">Die Lernpakete werden geholt.</KnsBanner>
       ) : (
         <KnsChoiceRow label="Thema" value={entry ? topicKey : ''} choices={[{ value: '', label: 'Bitte wählen …' }, ...choices]} onChange={setTopicKey} mode="dialog" search="Thema suchen" />

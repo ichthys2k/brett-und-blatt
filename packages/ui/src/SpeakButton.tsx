@@ -31,13 +31,12 @@ export function answerPartKind(part: number | null, right: boolean, hasInfo: boo
  * Spricht `parts`, sobald sich `key` ändert (nur in der Einstellung „automatisch“; `null` spricht nichts).
  * `part` ist der Index des gerade gesprochenen Teils (oder `null`), damit die Oberfläche das passende Element
  * hervorhebt – wer nicht lesen kann, ordnet so Ton und Element zu. `speak` ist für den Lautsprecher-Knopf.
- * `auto: false` liest nur auf Knopfdruck, etwa wenn mehrere Kinder an einem Gerät eigene Fragen haben.
  */
-export function useSpokenParts(parts: string[] | null, key: string, { auto = true }: { auto?: boolean } = {}): { part: number | null; speak: () => void } {
+export function useSpokenParts(parts: string[] | null, key: string): { part: number | null; speak: () => void } {
   const [part, setPart] = useState<number | null>(null);
   useEffect(() => {
     setPart(null);
-    if (auto && parts && speechMode() === 'auto') speakUiSequence(parts, { force: false, onPart: setPart });
+    if (parts && speechMode() === 'auto') speakUiSequence(parts, { force: false, onPart: setPart });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return { part, speak: () => parts && speakUiSequence(parts, { force: true, onPart: setPart }) };

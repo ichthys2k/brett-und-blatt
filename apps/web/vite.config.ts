@@ -244,12 +244,6 @@ export default defineConfig({
             },
           },
           {
-            // Bündel je Fach (Suche, „Fach offline speichern“): eigener Speicher, damit die vielen einzelnen Pakete sie nicht verdrängen.
-            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/inhalte/buendel/'),
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'lernbuendel', expiration: { maxEntries: 40, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
-          },
-          {
             // Wörterlisten und Kataloge ohne Prüfsumme: sofort aus dem Speicher, im Hintergrund erneuern.
             urlPattern: ({ url }) => url.origin === self.location.origin && (/\/(?:wortspiele|kompendium|klassenspiele|inhalte|bibelquiz)\//.test(url.pathname) || url.pathname.endsWith('/bildschirmfotos/index.json')),
             handler: 'StaleWhileRevalidate',

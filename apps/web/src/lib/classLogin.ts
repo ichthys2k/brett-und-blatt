@@ -118,15 +118,13 @@ export function rescueLink(syncCode: string): string {
   return `${window.location.origin}${window.location.pathname}#/rettung/${encodeURIComponent(syncCode)}`;
 }
 
-export class NoRescuePassError extends SyncError {}
-
 /** Öffnet den Ausweis hinter einem Rettungscode, ohne ihn schon auf das Gerät zu legen. */
 export async function openRescue(input: string): Promise<{ code: string; pass: PlayerPass }> {
   const code = parseCode(input);
   if (!code) throw new SyncError('Das ist kein Rettungscode.');
   const keys = await keysFromCode(code, PLAYER_SALT);
   const remote = await fetchRemote(passServer, keys.id);
-  if (!remote) throw new NoRescuePassError('Zu diesem Rettungscode gibt es keinen Pass.');
+  if (!remote) throw new SyncError('Zu diesem Rettungscode gibt es keinen Pass.');
   let value: unknown;
   try {
     value = await open(keys, remote.data);

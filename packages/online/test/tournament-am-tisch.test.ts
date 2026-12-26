@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
-import { Tournament, parseTournamentMessage, parseTournamentSettings } from '../src';
+import { Tournament, parseTournamentMessage } from '../src';
 
 /** „Am Tisch gespielt“ im Bundesliga-Modus: melden, bestätigen, ablehnen. */
 
@@ -84,12 +83,5 @@ describe('Am Tisch gespielt', () => {
     expect(parseTournamentMessage(JSON.stringify({ type: 'reportTable', match: id, winner: 2 }))).toBeNull();
     expect(parseTournamentMessage(JSON.stringify({ type: 'answerTable', match: id, ok: true }))).toEqual({ type: 'answerTable', match: id, ok: true });
     expect(parseTournamentMessage(JSON.stringify({ type: 'tablePlay', on: true }))).toEqual({ type: 'tablePlay', on: true });
-  });
-
-  it('bleibt beim Kopieren und in Vorlagen erhalten, außerhalb der Bundesliga nicht', () => {
-    const body = { name: 'Kopie', gameId: 'tic-tac-toe', format: 'league', time: 'fast', days: 1, thirdPlace: false, isPublic: false, tablePlay: true };
-    const find = () => ticTacToe;
-    expect(parseTournamentSettings(body, find)).toMatchObject({ tablePlay: true });
-    expect(parseTournamentSettings({ ...body, format: 'knockout' }, find)).not.toHaveProperty('tablePlay');
   });
 });

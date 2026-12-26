@@ -9,8 +9,7 @@ import { useFigure } from '../lib/figureStore';
 import { passBook } from '../lib/passes';
 import { saveProfileKind, useProfileKind } from '../lib/profilePicture';
 import { ConsoleFigure } from './pass/ConsoleFigure';
-import { newPass } from '../lib/playerPass';
-import { storage, type Profile } from '../lib/storage';
+import type { Profile } from '../lib/storage';
 
 /**
  * Spitzname und Bild in der Konsole (#646): Ersatz für das klassische `ProfileForm`. Name als Zeile, Bild über die
@@ -27,12 +26,9 @@ export function ConsoleProfileForm({ initial, onSave, submitLabel, other = false
   const [error, setError] = useState(false);
   const [building, setBuilding] = useState(false);
   const figure = withPassPet(useFigure(), avatar);
-  /** Ein vergebener Name wird geändert: erst klären, ob es noch dieselbe Person ist. */
-  const [asking, setAsking] = useState(false);
   const submit = () => {
     const trimmed = name.trim();
     if (!trimmed) return setError(true);
-    if (!asking && initial?.name && trimmed !== initial.name && initial.name !== storage.loadStartName()) return setAsking(true);
     onSave({ name: trimmed, avatar });
   };
   return (
@@ -83,16 +79,9 @@ export function ConsoleProfileForm({ initial, onSave, submitLabel, other = false
       </KnsSection>
       {building && <ConsoleFigure name={name.trim() || t('online.namePlaceholder')} avatar={avatar} start="tier" onAvatar={setAvatar} onClose={() => setBuilding(false)} />}
       {error && <KnsBanner tone="danger">{t('online.badName')}</KnsBanner>}
-      {asking ? (
-        <KnsSection hint={t('profile.renameAsk', { name: initial!.name })}>
-          <KnsActionRow label={t('profile.renameSame')} action="✏️" onAction={submit} />
-          <KnsActionRow label={t('profile.renameOther')} action="➕" variant="primary" onAction={() => newPass({ profile: { name: name.trim(), avatar } })} />
-        </KnsSection>
-      ) : (
-        <KnsButton variant="primary" size="l" className="kns-profile-submit" onClick={submit}>
-          {submitLabel}
-        </KnsButton>
-      )}
+      <KnsButton variant="primary" size="l" className="kns-profile-submit" onClick={submit}>
+        {submitLabel}
+      </KnsButton>
     </div>
   );
 }

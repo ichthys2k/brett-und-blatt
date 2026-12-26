@@ -28,7 +28,7 @@ export function table(view: LigrettoView, moves: readonly LigrettoMove[], seat: 
     mine.row.forEach((c, i) => c && objects.push({ kind: 'card', id: `reihe-${i}-${c.id}`, spot: { zone: 'reihe', at: i }, face: face(c), card: c.id }));
     zones.push({ kind: 'pile', id: 'talon', shared: { zone: 'hand' }, at: [0.2, 0.2], count: mine.talonCount });
     if (mine.talonTop) objects.push({ kind: 'card', id: `talon-${mine.talonTop.id}`, spot: { zone: 'talon', at: 0 }, face: face(mine.talonTop), card: mine.talonTop.id });
-    zones.push({ kind: 'stock', id: 'hand', takeLabel: 'Aufdecken', shared: { zone: 'hand' }, at: [0.28, 0.2], count: mine.handCount });
+    zones.push({ kind: 'stock', id: 'hand', shared: { zone: 'hand' }, at: [0.28, 0.2], count: mine.handCount });
   }
   const actions: TableAction[] = [];
   const buttons: string[] = [];

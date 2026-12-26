@@ -1,1 +1,0 @@
-**26.12.2026 – Turnier-Vorlagen behalten „Am Tisch spielen“.** `parseTournamentSettings` (`packages/online/src/tournament/protocol.ts`) übernimmt `tablePlay` in der Bundesliga, damit „Noch einmal anlegen“ und Vorlagen die Einstellung behalten (braucht den Spieleserver).

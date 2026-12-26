@@ -6,16 +6,14 @@ import type { AnkiCollection } from './types';
 /*
  * Lernbuch (#101, L5): der Lernstand der eigenen Sammlung. Er liegt im Pass-Block `lernen` und wird mit anderen Geräten zusammengeführt:
  * je Karte gilt die jüngste Antwort, das Protokoll vereinigt sich (nach Kennung), Lerntage vereinigen sich. Platz sparen: je Karte ein
- * Zahlenfeld statt Objekt, Protokoll nur 30 Tage (Älteres als Zähler), höchstens 400 Lerntage. Die Zahl der Karten ist nicht begrenzt:
- * Passt das Lernbuch nicht mehr in einen Block der Sicherung, verteilt sie es auf Teile (`learnBookEntries`). Karten importierter
- * Pakete liegen nicht hier, sondern bei den Paketen.
+ * Zahlenfeld statt Objekt, Protokoll nur 30 Tage (Älteres als Zähler), höchstens 400 Lerntage, Block höchstens 60 000 Zeichen (Grenze der
+ * Sicherung ist 64 KB, verschlüsselt kommt etwas dazu). Karten importierter Pakete liegen nicht hier, sondern bei den Paketen.
  */
 
 const DAY = 86400;
 export const LEARN_LOG_DAYS = 30;
 export const LEARN_MAX_DAYS = 400;
-/** So viele Antworten bleiben einzeln im Protokoll (gut 600 am Tag); Älteres zählt nur noch als Summe. Schont den Gerätespeicher. */
-export const LEARN_MAX_LOG = 20_000;
+export const LEARN_MAX_CHARS = 60_000;
 
 /** `[type, queue, due, ivl, factor, reps, lapses, left, mod, s, d, lrt]` */
 export type StoredCard = [number, number, number, number, number, number, number, number, number, number, number, number];
@@ -69,7 +67,7 @@ export function learnBookToStored(book: LearnBook): unknown {
   return { v: 1, crt: book.crt, cards: book.cards, log: book.log.map((e) => [e.id, e.cid, e.ease, e.ivl, e.lastIvl, e.time, e.type]), older: book.older, days: book.days, options: book.options, optionsAt: book.optionsAt };
 }
 
-/** Kürzt auf die Zeitfenster und die Länge des Protokolls; mit Sammlung fallen Karten gelöschter Notizen weg. */
+/** Kürzt auf die Fenster und die Größengrenze; mit Sammlung fallen Karten gelöschter Notizen weg. */
 export function compactLearnBook(book: LearnBook, now: number, col?: AnkiCollection): LearnBook {
   let log = book.log;
   let older = book.older;
@@ -87,11 +85,13 @@ export function compactLearnBook(book: LearnBook, now: number, col?: AnkiCollect
     }
     cards = Object.fromEntries(Object.entries(cards).filter(([id]) => alive.has(id)));
   }
-  if (log.length > LEARN_MAX_LOG) {
-    older += log.length - LEARN_MAX_LOG;
-    log = log.slice(-LEARN_MAX_LOG);
+  let next: LearnBook = { ...book, cards, log, older, days: book.days.slice(-LEARN_MAX_DAYS) };
+  // Zu groß: das älteste Protokoll opfern (der Lernstand der Karten bleibt immer erhalten).
+  while (next.log.length > 0 && JSON.stringify(learnBookToStored(next)).length > LEARN_MAX_CHARS) {
+    const drop = Math.max(1, Math.floor(next.log.length / 5));
+    next = { ...next, log: next.log.slice(drop), older: next.older + drop };
   }
-  return { ...book, cards, log, older, days: book.days.slice(-LEARN_MAX_DAYS) };
+  return next;
 }
 
 /** Schiebt Fälligkeitstage von Wiederholungskarten, wenn ein anderes Gerät einen anderen Tag 0 hat. */
@@ -123,35 +123,6 @@ export function mergeLearnBooks(a: LearnBook, b: LearnBook): LearnBook {
 
 export function sameLearnBook(a: LearnBook, b: LearnBook): boolean {
   return JSON.stringify(learnBookToStored(a)) === JSON.stringify(learnBookToStored(b));
-}
-
-/*
- * Das Lernbuch als einzelne Einträge für eine Sicherung in Teilen: `<Karte>` mit dem Stand der Karte, `<Karte>/<Kennung>` je Antwort
- * (eine Antwort ändert so nur einen Teil) und `buch` für alles Übrige. Jede Karte trägt ihren eigenen Tag 0 mit, weil die Teile
- * nacheinander geschrieben werden: So stimmt die Fälligkeit auch dann, wenn ein anderer Teil schon einen anderen Tag 0 nennt.
- */
-export function learnBookEntries(book: LearnBook): Record<string, unknown> {
-  const { cards, log, ...rest } = learnBookToStored(book) as { cards: Record<string, StoredCard>; log: number[][] } & Record<string, unknown>;
-  const out: Record<string, unknown> = { buch: rest };
-  for (const [id, card] of Object.entries(cards)) out[id] = [...card, book.crt];
-  for (const entry of log) out[`${entry[1]}/${entry[0]}`] = entry;
-  return out;
-}
-
-/** Umkehrung von `learnBookEntries`; das Ergebnis läuft noch durch `sanitizeLearnBook`. */
-export function learnBookFromEntries(entries: Record<string, unknown>): unknown {
-  const rest = (entries.buch && typeof entries.buch === 'object' ? entries.buch : {}) as Record<string, unknown>;
-  const rows = Object.entries(entries).filter((e): e is [string, number[]] => Array.isArray(e[1]));
-  const cardRows = rows.filter(([key, row]) => !key.includes('/') && row.length === 13);
-  const crt = finite(rest.crt) || cardRows[0]?.[1][12] || 0;
-  const cards: Record<string, number[]> = {};
-  for (const [id, row] of cardRows) {
-    const card = row.slice(0, 12);
-    // Fälligkeit von Wiederholungskarten zählt in Tagen ab Tag 0
-    if (card[1] === 2 || card[1] === 3) card[2]! += Math.round((row[12]! - crt) / DAY);
-    cards[id] = card;
-  }
-  return { ...rest, crt, cards, log: rows.filter(([key]) => key.includes('/')).map(([, row]) => row) };
 }
 
 // ---------------------------------------------------------------- Karten

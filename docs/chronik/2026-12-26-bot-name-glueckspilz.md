@@ -1,1 +1,0 @@
-**26.12.2026 – Name des allgemeinen Computergegners.** Spiele ohne eigene Bot-Figur (etwa die Tischpartie) zeigten als Gegner „allgemeine Bots der Engine“; er heißt jetzt „Glückspilz“ (`apps/web/src/lib/botPortraits.ts`).

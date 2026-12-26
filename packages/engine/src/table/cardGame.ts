@@ -58,7 +58,7 @@ export function cardGameTable<M>(input: CardGameInput<M>): TableSpec {
     zones.push({ kind: 'pile', id, at: [0.05 + (i - (piles.length - 1) / 2) * 0.09, PILES_Z], count: pile.count });
     if (pile.top) objects.push({ kind: 'card', id: `${id}-${pile.top.id}`, card: pile.top.id, spot: { zone: id, at: 0 }, face: pile.top.face });
   });
-  if (input.stock !== undefined) zones.push({ kind: 'stock', id: 'stapel', at: [piles.length ? -0.1 - (piles.length - 1) * 0.045 : -0.05, PILES_Z], count: input.stock, ...(input.isDraw ? { takeLabel: 'Ziehen' } : {}) });
+  if (input.stock !== undefined) zones.push({ kind: 'stock', id: 'stapel', at: [piles.length ? -0.1 - (piles.length - 1) * 0.045 : -0.05, PILES_Z], count: input.stock });
   if (input.trick?.length) {
     zones.push({ kind: 'trick', id: 'stich' });
     input.trick.forEach((t, i) => objects.push({ kind: 'card', id: `stich-${t.card.id}`, card: t.card.id, spot: { zone: 'stich', at: i }, face: t.card.face, from: t.seat }));

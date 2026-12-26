@@ -29,8 +29,6 @@ export interface GolfApi {
   eingabe: { schlag: boolean; abbruch: boolean; seite: number; fein: boolean; schauen: boolean };
   /** Schlag einer anderen Person; `null`, solange die Szene nicht steht. */
   fremd: ((by: string, s: Schlag) => void) | null;
-  /** In der Brille ist eine Tafel offen: Der Schwung zählt nicht. */
-  vrRuht?: boolean;
   /** Vor dem ersten Schlag: Kamera hinter den Ball drehen. */
   ausrichten: boolean;
   /** Nur für Proben (`window.__mutschelGolf`): Der nächste Schlag geht genau so los. */

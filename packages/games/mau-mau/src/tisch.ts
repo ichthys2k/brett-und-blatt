@@ -24,7 +24,7 @@ export function table(view: MauMauState, moves: readonly MauMauMove[], seat: num
   };
   const zones: Zone[] = [
     { kind: 'pile', id: 'ablage', at: [0.05, -0.04], count: view.discard.length },
-    { kind: 'stock', id: 'stapel', at: [-0.08, -0.04], count: view.stock.length, takeLabel: 'Ziehen' },
+    { kind: 'stock', id: 'stapel', at: [-0.08, -0.04], count: view.stock.length },
   ];
   const objects: CardObject[] = [];
   const top = view.discard[view.discard.length - 1];

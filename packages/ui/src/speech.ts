@@ -29,21 +29,6 @@ let sequenceHandler: SpeakSequenceFn | null = null;
 let taskHandler: SpeakTaskFn | null = null;
 let modeGetter: (() => 'off' | 'button' | 'auto') | null = null;
 
-const activeListeners = new Set<(active: boolean) => void>();
-
-/** Meldet, ob gerade vorgelesen wird – für Spiele mit eigenem Ton, die dann leiser werden (Enten-Rallye). */
-export function onSpeechActive(listener: (active: boolean) => void): () => void {
-  activeListeners.add(listener);
-  return () => {
-    activeListeners.delete(listener);
-  };
-}
-
-/** Vom Vorleser der App aufgerufen, wenn er zu sprechen beginnt bzw. fertig ist. */
-export function reportSpeechActive(active: boolean): void {
-  for (const listener of activeListeners) listener(active);
-}
-
 export function registerSpeech(fn: SpeakFn, getMode: () => 'off' | 'button' | 'auto'): void {
   handler = fn;
   modeGetter = getMode;

@@ -1,6 +1,6 @@
 import type { SeatId } from '@brett-und-blatt/engine';
 import { toolDrawsImage } from '@brett-und-blatt/engine';
-import { SharedGoalBar, paperDuck, paperSvg, paperUri, useBoardStyle, AnswerPad, type BoardProps, type GameUi, LearnPicker, math, QuestionStem, onSpeechActive, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { SharedGoalBar, paperDuck, paperSvg, paperUri, useBoardStyle, AnswerPad, type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { rallyProgress,
   DISTANCE_PER_TASK,
@@ -297,10 +297,6 @@ function RacerCockpit({
   }, [problem?.id, racer.solvedCount, racer.mistakes, racer.lastResult]);
 
   const isFraction = problem?.kind === 'fraction';
-  // Vorlesen (auch für Kinder, die noch nicht lesen): von selbst nur, wenn ein Cockpit zu sehen ist –
-  // im geteilten Bildschirm würden sich die Aufgaben übertönen, dort hat jedes Cockpit seinen Knopf.
-  const readable = canPlay && !isFinished && problem ? problem : null;
-  const speech = useSpokenParts(readable ? spokenProblem(readable, typed) : null, readable?.id ?? '', { auto: !shared });
 
   const handleDigit = (digit: string) => {
     if (!canPlay || isFinished || !problem || problem.kind === 'prime' || problem.kind === 'quiz') return;
@@ -395,7 +391,6 @@ function RacerCockpit({
           <div
             className={`dr-problem-box ${flashWrong ? 'dr-problem-box-wrong' : ''} ${flashCorrect ? 'dr-problem-box-correct' : ''}`}
           >
-            <SpeakButton speak={speech.speak} label="Aufgabe vorlesen" className="dr-speak" />
             <div className={`text-center font-extrabold tracking-tight ${compact ? 'text-base' : 'text-lg sm:text-xl'}`}>
               {problem.kind === 'quiz' ? <QuestionStem question={problem.prompt} image={typed && toolDrawsImage(problem.tool) ? undefined : problem.image} compact wrapClassName={compact ? 'dr-quiz-media' : undefined} /> : <ProblemPrompt problem={problem} />}
             </div>
@@ -580,13 +575,6 @@ function FractionText({ text }: { text: string }) {
   );
 }
 
-/** Was der Vorleser liest: die Aufgabe und bei Auswahl die Antworten mit der Nummer ihres Knopfs. */
-function spokenProblem(problem: MathProblem, typed?: boolean): string[] {
-  if (problem.kind === 'quiz' && !typed && problem.choices) return [problem.prompt, ...problem.choices.flatMap((text, i) => [String(i + 1), text])];
-  if (problem.kind === 'prime' && problem.options) return [problem.prompt, ...problem.options.map(String)];
-  return [problem.prompt];
-}
-
 /** Aufgabenstellung; Bruch-Aufgaben mit gestapelten Brüchen. */
 function ProblemPrompt({ problem }: { problem: MathProblem }) {
   if (problem.kind !== 'fraction') return <>{math(problem.prompt)}</>;
@@ -734,7 +722,6 @@ function Board({
   if (audioRef.current === null && typeof window !== 'undefined') audioRef.current = new RallyAudio();
   // Beim Verlassen des Spiels verstummt alles – auch die Siegesmusik.
   useEffect(() => () => audioRef.current?.dispose(), []);
-  useEffect(() => onSpeechActive((active) => audioRef.current?.setReading(active)), []);
   useEffect(() => {
     audioRef.current?.setVolumes(audio ?? { muted: false, music: 0.4, effects: 0.7 });
   }, [audio?.muted, audio?.music, audio?.effects]);

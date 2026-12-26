@@ -172,19 +172,3 @@ describe('Turnierliste im Ausweis', () => {
     expect(sanitizePlayerPass({ token, removed: [{ code: 'ABCD2345', at: 5 }, { code: 'x', at: 5 }, { code: 'ABCD2345' }] })?.removed).toEqual([{ code: 'ABCD2345', at: 5 }]);
   });
 });
-
-describe('Name auf mehreren Geräten', () => {
-  const block = () => playerBlock('salz', () => null, { read: () => null as never, write: () => undefined });
-  const pass = (name: string, namedAt?: number) => ({ token: 't'.repeat(32), name, avatar: '🦊', code: null, ...(namedAt ? { namedAt } : {}) });
-
-  it('die jüngste Umbenennung gilt, egal welches Gerät abgleicht', () => {
-    expect(block().merge(pass('Neu', 200), pass('Alt'))).toMatchObject({ name: 'Neu', namedAt: 200 });
-    expect(block().merge(pass('Alt', 100), pass('Neu', 200))).toMatchObject({ name: 'Neu', namedAt: 200 });
-    expect(block().same(pass('Neu', 200), pass('Neu'))).toBe(false);
-  });
-
-  it('ohne Zeitpunkt bleibt wie bisher der eigene Name', () => {
-    expect(block().merge(pass('Server'), pass('Hier'))).toMatchObject({ name: 'Hier' });
-    expect(block().merge(pass('Server'), pass(''))).toMatchObject({ name: 'Server' });
-  });
-});

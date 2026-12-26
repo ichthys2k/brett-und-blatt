@@ -3,8 +3,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AnswerInput } from './answerTools/AnswerInput';
 import { KnsSheet } from './konsole';
 import { math } from './math/MathText';
-import { SpeakButton } from './SpeakButton';
-import { speakUiSequence } from './speech';
 import { QuestionMedia, QuestionStem, type QuestionStemProps } from './QuestionStem';
 
 /*
@@ -72,11 +70,7 @@ export function AnswerPad({ compact = false, giveUp = true, disabled = false, on
       </button>
       {open && !disabled && (
         <KnsSheet title="Deine Antwort" onClose={() => setOpen(false)} className="bub-answer-sheet">
-          {question.question && (
-            <p className="bub-answer-sheet-question">
-              {math(question.question)} <SpeakButton speak={() => speakUiSequence([question.question], { force: true })} label="Frage vorlesen" />
-            </p>
-          )}
+          {question.question && <p className="bub-answer-sheet-question">{math(question.question)}</p>}
           {!toolDrawsImage(question.tool) && <QuestionMedia image={question.image} alt={question.question} compact enlarge={false} />}
           {input}
         </KnsSheet>

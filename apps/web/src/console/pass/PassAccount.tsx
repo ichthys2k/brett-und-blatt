@@ -1,5 +1,5 @@
 import type { AccountProvider } from '@brett-und-blatt/ui/sync';
-import { clearSyncError, createPasskey, createSync, formatCode, passkeySupport, PLAYER_EMOJIS, syncNow, useSyncState } from '@brett-und-blatt/ui/sync';
+import { clearSyncError, connectWithPasskey, createPasskey, createSync, formatCode, passkeySupport, PLAYER_EMOJIS, syncNow, useSyncState } from '@brett-und-blatt/ui/sync';
 import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsInfoRow, KnsLinkRow, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { QrCode } from '../../components/OnlineParts';
@@ -7,8 +7,7 @@ import { t } from '../../i18n';
 import { accountLabel, accountProviders, linkedAccounts, startAccount, type AccountIntent } from '../../lib/accountLogin';
 import { later, never, offerDue, parseOffer, type AccountOffer } from '../../lib/accountOffer';
 import { printEmergencyCard } from '../../lib/emergencyCard';
-import { changeSecret, createPlayerCode, emergencyCard, emergencyLink, hasLock, isPartialPass, isPassError, leavePass, passBlock, passServer, playerLink, renewPlayerCode, resetSecret, setSecret, takeLinkedCode } from '../../lib/playerPass';
-import { takeOverCode, takeOverLocked, takeOverPasskey } from '../../lib/passTakeOver';
+import { adoptCode, adoptLocked, changeSecret, createPlayerCode, emergencyCard, emergencyLink, hasLock, isPartialPass, isPassError, leavePass, passBlock, passServer, playerLink, renewPlayerCode, resetSecret, setSecret, takeLinkedCode } from '../../lib/playerPass';
 import { passBook } from '../../lib/passes';
 import { paths } from '../../lib/router';
 import { startNameOpen } from '../../lib/startProfile';
@@ -64,7 +63,7 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
   };
   const adopt = (text: string) =>
     run(async () => {
-      const ok = await takeOverCode(text);
+      const ok = await adoptCode(text);
       if (ok === 'secret') {
         setPendingCode(text);
         return false;
@@ -121,7 +120,7 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
             disabled={busy || !secret}
             onAction={() =>
               void run(async () => {
-                await takeOverLocked(pendingCode, secret);
+                await adoptLocked(pendingCode, secret);
                 setPendingCode(null);
                 setSecretText('');
                 setInput('');
@@ -183,7 +182,7 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
 
       {!sync.code && passkey && (
         <KnsSection title={t('security.passkeyLogin')}>
-          <KnsActionRow label={t('pass.passkeyUse')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => takeOverPasskey(), t('pass.adopted'))} />
+          <KnsActionRow label={t('pass.passkeyUse')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => connectWithPasskey(passBlock), t('pass.adopted'))} />
         </KnsSection>
       )}
 

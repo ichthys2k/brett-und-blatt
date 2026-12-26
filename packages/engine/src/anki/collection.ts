@@ -31,29 +31,6 @@ export function compactCollection(col: AnkiCollection): AnkiCollection {
   return { ...col, notetypes: col.notetypes.filter((nt) => stock.get(nt.id) !== JSON.stringify(nt)), decks: col.decks.filter((d) => JSON.stringify(d) !== plainDeck) };
 }
 
-/*
- * Die Sammlung als einzelne Einträge für eine Sicherung in Teilen: je Notiztyp, Stapel, Notiz und Löschvermerk einer. Kennungen werden
- * ohne `/` geschrieben, denn was davor steht, bestimmt den Teil – sonst landeten Notizen mit gleich beginnender `guid` alle im selben.
- */
-export function collectionEntries(col: AnkiCollection): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const nt of col.notetypes) out[`notetype:${nt.id}`] = nt;
-  for (const deck of col.decks) out[`deck:${deck.id}`] = deck;
-  for (const note of col.notes) out[`note:${encodeURIComponent(note.guid)}`] = note;
-  for (const grave of col.graves) {
-    const key = `grave:${grave.kind}:${encodeURIComponent(grave.key)}`;
-    if (!out[key] || (out[key] as AnkiGrave).at < grave.at) out[key] = grave;
-  }
-  return out;
-}
-
-/** Umkehrung von `collectionEntries` (Reihenfolge nach Kennung, also nach dem Anlegen); das Ergebnis läuft noch durch `sanitizeCollection`. */
-export function collectionFromEntries(entries: Record<string, unknown>): unknown {
-  const of = <T>(prefix: string): T[] => Object.keys(entries).filter((key) => key.startsWith(prefix)).map((key) => entries[key] as T);
-  const byId = <T extends { id: number }>(prefix: string): T[] => of<T>(prefix).sort((a, b) => a.id - b.id);
-  return { v: 2, notetypes: byId('notetype:'), decks: byId('deck:'), notes: byId('note:'), graves: of('grave:') };
-}
-
 export const notetypeOf = (col: AnkiCollection, id: number): AnkiNotetype | undefined => col.notetypes.find((nt) => nt.id === id);
 export const deckOf = (col: AnkiCollection, id: number): AnkiDeck | undefined => col.decks.find((deck) => deck.id === id);
 

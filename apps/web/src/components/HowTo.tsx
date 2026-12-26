@@ -1,6 +1,6 @@
 import type { GameInfo } from '@brett-und-blatt/engine';
 import { t } from '../i18n';
-import { KnsButton, KnsDialog, SpeakButton, speakUiSequence } from '@brett-und-blatt/ui';
+import { KnsButton, KnsDialog } from '@brett-und-blatt/ui';
 
 /** Anleitung als Einblendung über dem Spielfeld (Knopf „?“ im Spiel). */
 export function HowToOverlay({ info, keys, actions, onClose }: { info: GameInfo; keys?: readonly { keys: string; label: string }[]; actions?: readonly { label: string; run: () => void }[]; onClose: () => void }) {
@@ -29,7 +29,6 @@ export function HowToOverlay({ info, keys, actions, onClose }: { info: GameInfo;
         </>
       }
     >
-      <SpeakButton speak={() => speakUiSequence([...info.howToPlay], { force: true })} label="Anleitung vorlesen" />
       <ul className="kns-howto">
         {info.howToPlay.map((line) => (
           <li key={line}>{line}</li>

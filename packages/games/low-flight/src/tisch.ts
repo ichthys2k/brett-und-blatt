@@ -34,7 +34,7 @@ export function table(view: LowFlightView, moves: readonly LowFlightMove[], seat
   });
   // Mitte: Nachziehstapel, Ablage, gezogene Karte.
   const top = view.discard[view.discard.length - 1];
-  zones.push({ kind: 'points', id: 'mitte', takeLabel: 'Ziehen', points: [[-0.07, -0.02], [0.03, -0.02], [0.14, 0.0]], lines: [], plate: [0, 0], cell: 0.06 });
+  zones.push({ kind: 'points', id: 'mitte', points: [[-0.07, -0.02], [0.03, -0.02], [0.14, 0.0]], lines: [], plate: [0, 0], cell: 0.06 });
   objects.push({ kind: 'tile', id: 'stapel', spot: { zone: 'mitte', at: 0 }, label: '', background: '#7a1f1a' });
   if (top !== undefined) objects.push({ kind: 'tile', id: `ablage-${top}`, spot: { zone: 'mitte', at: 1 }, label: String(top), background: tone(top), color: '#fbf5e6' });
   if (view.drawn) objects.push({ kind: 'tile', id: `gezogen-${view.drawn.value}`, spot: { zone: 'mitte', at: 2 }, label: String(view.drawn.value), background: tone(view.drawn.value), color: '#fbf5e6', mark: 'last' });

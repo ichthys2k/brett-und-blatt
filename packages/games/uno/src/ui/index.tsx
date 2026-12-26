@@ -652,7 +652,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
             label={canDraw && isActor ? drawLabel : `Nachziehstapel, ${state.stock.length} Karten`}
             className={`hover:scale-105 transition-transform cursor-pointer ${mustDraw ? 'uno-must-draw' : ''}`}
           />
-          <span className={mustDraw ? 'uno-must-draw-text' : canDraw && isActor ? 'uno-draw-hint' : 'text-xs font-semibold text-zinc-400'}>
+          <span className={mustDraw ? 'uno-must-draw-text' : 'text-xs font-semibold text-zinc-400'}>
             {mustDraw
               ? state.pendingDraw > 0
                 ? `+${state.pendingDraw} ziehen!`

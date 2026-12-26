@@ -18,10 +18,6 @@ export const BLOCK_NAMES = [
   'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien',
 ];
 
-/** Blöcke, deren Stand in Teilblöcke `<Name>-teil-<Nummer>` wachsen darf (`packages/ui/src/sync/parts.ts`). */
-export const PART_BLOCK_NAMES = ['bibliothek', 'lernen'];
-const PARTS_MAX = 1024;
-
 /** Spielercode: vier Emoji oder ein früherer Code aus vier Wörtern; sonst null. */
 export function parsePlayerCode(input) {
   const text = String(input ?? '').trim().normalize('NFC');
@@ -53,35 +49,16 @@ export const rescueKeys = (code, salt) => derive(enc.encode(code), salt);
 
 export const passBlockId = async (passKey, name) => (await derive(Uint8Array.from(Buffer.from(passKey, 'base64url')), `brett-und-blatt/pass/${name}/v1`)).id;
 
-/** Zustand einer Sicherung über einen Schreibkonflikt (PUT mit unmöglichem Stand): Inhalt, `gone` (schon gelöscht) oder `null` (nie angelegt). */
-async function peek(server, id, send) {
-  const res = await send(`${server}/sicherung/${id}?client=betreiber`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: 'AAAA', rev: Number.MAX_SAFE_INTEGER }) });
-  if (res.status === 410) return 'gone';
-  if (res.status !== 409) throw new Error(String(res.status));
-  const { data } = await res.json();
-  return typeof data === 'string' ? data : null;
-}
-
-/** Kennungen der vorhandenen Teile eines Blocks; sie sind lückenlos nummeriert, schon gelöschte zählen mit. */
-async function partIds(server, passKey, name, send) {
-  const ids = [];
-  for (let i = 0; i < PARTS_MAX; i++) {
-    const id = await passBlockId(passKey, `${name}-teil-${i}`);
-    const found = await peek(server, id, send);
-    if (found === null) break;
-    if (found !== 'gone') ids.push(id);
-  }
-  return ids;
-}
-
 /**
  * Passschlüssel und Spielercode aus dem Ausweis-Block. Gelesen wird wie in der Erweiterung über einen Schreibkonflikt
  * (PUT mit unmöglichem Stand, `?client=`), weil GET nur Webseiten dürfen. `null`: kein lesbarer Ausweis.
  */
 async function readPass(server, rescue, send) {
   const keys = await rescueKeys(rescue, RESCUE_SALTS.ausweis);
-  const data = await peek(server, keys.id, send).catch(() => null);
-  if (data === null || data === 'gone') return null;
+  const res = await send(`${server}/sicherung/${keys.id}?client=betreiber`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: 'AAAA', rev: Number.MAX_SAFE_INTEGER }) });
+  if (res.status !== 409) return null;
+  const { data } = await res.json();
+  if (typeof data !== 'string') return null;
   try {
     const bytes = Buffer.from(data, 'base64');
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: enc.encode(keys.id) }, keys.key, bytes.subarray(12));
@@ -108,16 +85,6 @@ export async function deletePass({ server, key, playerCode, rescueCode, send = f
   }
   if (rescueCode) for (const [name, salt] of Object.entries(RESCUE_SALTS)) targets.push(['sicherung', (await rescueKeys(rescueCode, salt)).id, name]);
   const result = { deleted: 0, empty: 0, failed: [], readPass: Boolean(found) };
-  if (found?.passKey) {
-    for (const name of PART_BLOCK_NAMES) {
-      try {
-        // Vor dem Ausweis, der am Ende der Liste steht.
-        targets.unshift(...(await partIds(base, found.passKey, name, send)).map((id) => ['sicherung', id, `${name} (Teil)`]));
-      } catch (error) {
-        result.failed.push(`${name}: Teile nicht gefunden (${error instanceof Error ? error.message : error})`);
-      }
-    }
-  }
   for (const [kind, id, name] of targets) {
     if (name === 'ausweis' && result.failed.length > 0) {
       result.failed.push('ausweis (bleibt für den nächsten Lauf)');

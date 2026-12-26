@@ -1,6 +1,5 @@
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsSection, topicGroup, topicLabel } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsSection, topicGroup, topicLabel, type LearnTopic } from '@brett-und-blatt/ui';
 import { useState } from 'react';
-import type { TopicSummary } from '../../lib/topicList';
 import type { ClassApply } from '../../lib/useClass';
 
 /*
@@ -10,7 +9,7 @@ import type { ClassApply } from '../../lib/useClass';
 
 export function ConsoleClassOfficialTopic({ code, apply }: { code: string; apply: ClassApply }) {
   const [open, setOpen] = useState(false);
-  const [topics, setTopics] = useState<TopicSummary[] | null>(null);
+  const [topics, setTopics] = useState<LearnTopic[] | null>(null);
   const [group, setGroup] = useState('');
   const [key, setKey] = useState('');
   const [level, setLevel] = useState<'' | 'g' | 'm' | 'e'>('');

@@ -20,8 +20,6 @@ const STEG_OBEN = 0.4;
 /** Höhe der Figur (Fußpunkt) im Boot. */
 export const BOOT_SITZ_Y = WASSER_Y - 0.12;
 export const BOOT_TEMPO = 2.4;
-/** In der Brille: Augenhöhe über dem Sitz (man sitzt, auch wenn man in Wirklichkeit steht). */
-export const BOOT_AUGE = 1.2;
 export const BOOT_REICHWEITE = 3;
 
 /** Die Runden in Wunschreihenfolge: ganz, nur flussab, nur zur Brücke. */

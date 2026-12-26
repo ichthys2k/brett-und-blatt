@@ -1,4 +1,4 @@
-import { registerSpeech, registerSpeechSequence, registerSpeechTask, reportSpeechActive } from '@brett-und-blatt/ui';
+import { registerSpeech, registerSpeechSequence, registerSpeechTask } from '@brett-und-blatt/ui';
 import { GAME_SERVER } from './server';
 import { music } from './music';
 import { getSoundSettings } from './sound';
@@ -76,12 +76,8 @@ let duckRelease: ReturnType<typeof setTimeout> | null = null;
 function duckMusic(on: boolean): void {
   if (duckRelease) clearTimeout(duckRelease);
   duckRelease = null;
-  const apply = (active: boolean) => {
-    music.setDucked(active);
-    reportSpeechActive(active);
-  };
-  if (on) apply(true);
-  else duckRelease = setTimeout(() => apply(false), 500);
+  if (on) music.setDucked(true);
+  else duckRelease = setTimeout(() => music.setDucked(false), 500);
 }
 
 let currentAudio: HTMLAudioElement | null = null;
