@@ -18,6 +18,7 @@ export {
   setAvatarImageResolver,
   setAvatarRenderer,
 } from './avatarRenderer';
+export { stickerBody } from './icons/stickerLook';
 export { paperChess, paperDuck, paperHare, paperMarble, paperMole, paperTurnip, paperPawn, paperSvg, paperUri, type PaperChessType } from './pieces/paper';
 export { TintFilter, TintFilters, tintFilter, tintId } from './pieces/tint';
 export {

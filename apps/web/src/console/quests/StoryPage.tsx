@@ -257,21 +257,3 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
     </KnsSection>
   );
 }
-
-/** Stempel der geschafften Geschichten (Seite „Stempel und Pokale“), abgeleitet aus den Fakten. Ohne Stempel unsichtbar. */
-export function StoryStamps() {
-  const state = useStory();
-  const done = STORY_CHAPTERS.filter((c) => chapterDone(c, state));
-  if (done.length === 0) return null;
-  return (
-    <KnsSection title={`📖 ${t('story.stamps')}`}>
-      <ul className="kns-story-log">
-        {done.map((c) => (
-          <li key={c.id}>
-            🔖 {c.stamp}: {c.title}
-          </li>
-        ))}
-      </ul>
-    </KnsSection>
-  );
-}

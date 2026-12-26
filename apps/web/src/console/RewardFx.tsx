@@ -2,6 +2,7 @@ import { isStickerLook } from '@brett-und-blatt/ui';
 import { formatPretzels, activePastry, pastryText } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
 import heraldUrl from '../../../../packages/games/marketplace/src/ui/figures/herald.webp';
+import stickerWreathUrl from '../assets/sticker/ehrung/kranz.svg?no-inline';
 import paintedStarUrl from '../assets/brezelbach/stern-bethlehem.webp';
 import stickerStarUrl from '../assets/sticker/brezelbach/stern-bethlehem.svg?no-inline';
 import { Avatar } from '../components/Avatar';
@@ -19,7 +20,7 @@ import { sound } from '../lib/sound';
  * danach auf einmal. Zeichnen: CSS-Bewegung und Web Animations; ein Notausgang gibt die Brezeln immer wieder frei.
  */
 
-const SHOW_MS = { bake: 1900, quest: 3000, praise: 3600 } as const;
+const SHOW_MS = { bake: 1900, quest: 3000, praise: 3600, sticker: 2800 } as const;
 /** Mit Bote bleibt die Karte etwas länger, damit das Passtier ankommen kann. */
 const MESSENGER_EXTRA_MS = 700;
 const COUNT_MS = 900;
@@ -204,7 +205,7 @@ export function RewardFx() {
   }, []);
 
   // Nur die Währung im Detail anpassen: Namen von Fundstücken und Worte der Familie bleiben, wie sie sind.
-  const detailText = card && card.kind !== 'praise' ? card.detail?.replaceAll('Backzeit als Festmutscheln', pastryText('Backzeit als Festmutscheln', pastry)) : card?.detail;
+  const detailText = card && card.kind !== 'praise' && card.kind !== 'sticker' ? card.detail?.replaceAll('Backzeit als Festmutscheln', pastryText('Backzeit als Festmutscheln', pastry)) : card?.detail;
 
   const confetti = useRef(
     Array.from({ length: CONFETTI }, (_, i) => ({
@@ -228,7 +229,9 @@ export function RewardFx() {
               ))}
             </span>
           )}
-          {card.kind === 'praise' ? (
+          {card.kind === 'sticker' ? (
+            <img className="kns-reward-icon" src={stickerWreathUrl} alt="" draggable={false} />
+          ) : card.kind === 'praise' ? (
             <span className="kns-reward-icon kns-reward-stamp" aria-hidden="true">
               {card.stamp ?? '💌'}
             </span>
@@ -236,7 +239,7 @@ export function RewardFx() {
             <img className={`kns-reward-icon${card.icon === 'gold' ? ' kns-reward-icon-gold' : ''}`} src={card.kind === 'quest' ? heraldUrl : card.icon === 'star' ? (isStickerLook() ? stickerStarUrl : paintedStarUrl) : pastryUrl(pastry)} alt="" draggable={false} />
           )}
           {card.messenger && <Messenger emoji={card.messenger} />}
-          <p className="kns-reward-title">{card.kind === 'praise' ? card.title : pastryText(card.title, pastry)}</p>
+          <p className="kns-reward-title">{card.kind === 'praise' || card.kind === 'sticker' ? card.title : pastryText(card.title, pastry)}</p>
           {card.quest && <p className="kns-reward-task">„{card.quest}“</p>}
           {card.pretzels > 0 && (
             <p className="kns-reward-count">
@@ -248,7 +251,7 @@ export function RewardFx() {
           )}
           {card.detail && <p className={`kns-reward-detail${card.kind === 'praise' ? ' kns-reward-note' : ''}`}>{card.kind === 'praise' ? `„${card.detail}“` : detailText}</p>}
           <span className="kns-reward-sr">
-            {card.kind === 'praise' ? card.title : pastryText(card.title, pastry)} {card.quest ?? ''} {card.pretzels > 0 ? pastryText(`Plus ${formatPretzels(card.pretzels)} ${card.kind === 'quest' ? 'Festmutscheln' : 'Mutscheln'}.`, pastry) : ''} {detailText ?? ''}
+            {card.kind === 'praise' || card.kind === 'sticker' ? card.title : pastryText(card.title, pastry)} {card.quest ?? ''} {card.pretzels > 0 ? pastryText(`Plus ${formatPretzels(card.pretzels)} ${card.kind === 'quest' ? 'Festmutscheln' : 'Mutscheln'}.`, pastry) : ''} {detailText ?? ''}
           </span>
         </div>
       )}

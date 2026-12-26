@@ -643,15 +643,15 @@ try {
     if (blocked === 0) problems.push('CSP: der Versuch wurde nicht als Verletzung gemeldet');
     await page.close();
   }
-  // Pass-Seite (#145, #644): im Handy-Hochformat rollt nichts waagerecht, es gibt keine Fehler; Stufenkarte unter „Stempel“, Teilen-Dialog in der Übersicht.
+  // Pass-Seite (#145, #644): im Handy-Hochformat rollt nichts waagerecht, es gibt keine Fehler; Stufenkarte im „Stickerbuch“, Teilen-Dialog in der Übersicht.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(`${base}#/pass?reiter=stamps`);
+    await page.goto(`${base}#/pass?reiter=stickers`);
     await page.locator('.kns-pass').waitFor({ timeout: 10_000 });
-    if ((await page.getByRole('heading', { name: 'Stufe' }).count()) === 0) problems.push('Pass (Konsole): Stufenkarte fehlt unter „Stempel“');
+    if ((await page.getByRole('heading', { name: 'Stufe' }).count()) === 0) problems.push('Pass (Konsole): Stufenkarte fehlt im „Stickerbuch“');
     await page.goto(`${base}#/pass?reiter=overview`);
     await page.getByRole('button', { name: /Pass teilen/ }).click();
     const share = page.getByRole('dialog', { name: 'Pass teilen' });
