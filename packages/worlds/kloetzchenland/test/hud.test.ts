@@ -1,6 +1,6 @@
 import { applyIntent, beutelToContainer, bindingsFor, hintFor, legendEntries, hudContractChecks, resolveHotbar } from '@brett-und-blatt/hud/light';
 import { describe, expect, it } from 'vitest';
-import { BEUTEL_ID, KISTE_ID, KISTENBLOCK_ID, KISTE_SIZE, KLOETZCHEN_HUD } from '../src/hud';
+import { BEUTEL_ID, KISTE_ID, KISTENBLOCK_ID, KISTE_SIZE, KLOETZCHEN_HUD, mitSetzen } from '../src/hud';
 import { ITEM_KEYS, ITEM_NAMES, RECIPES } from '../src/kreislauf';
 
 describe('HUD-Vertrag von Klötzchenland (#1803)', () => {
@@ -75,6 +75,8 @@ describe('HudSpec von Klötzchenland', () => {
   it('Daumenknöpfe je Modus: Laufen Sprung, Hecht, Abbauen; Bauen Sprung, Setzen, Abbauen (#1822)', () => {
     expect(KLOETZCHEN_HUD.modes.find((m) => m.id === 'laufen')?.touchActions).toEqual(['jump', 'hecht', 'use']);
     expect(KLOETZCHEN_HUD.modes.find((m) => m.id === 'bauen')?.touchActions).toEqual(['jump', 'secondary', 'use']);
+    // Mit einem Block in der Hand auch beim Laufen (am Finger fehlt die rechte Maustaste).
+    expect(mitSetzen(['jump', 'hecht', 'use'])).toEqual(['jump', 'secondary', 'use']);
   });
 
   it('die Leiste zählt aus dem Beutel und sagt jeden Platz an', () => {
