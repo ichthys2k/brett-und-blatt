@@ -1,9 +1,10 @@
-import { BUILDING, WORK_SITES, createFactory, createSite, siteFingerprint, type BuildingKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, WORK_SITES, createFactory, createSite, siteFingerprint, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { ORTSCHAFTEN, TRASSEN, TRASSE_STREIFEN } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
 import { Bauer } from '../src/console/echazwerk/bauer';
 import { FLAECHE, ZU_FUSS } from '../src/console/echazwerk/flaeche';
 import { hausGeometrie } from '../src/console/echazwerk/haeuser';
+import { koerperVon } from '../src/console/echazwerk/koerper';
 import { Ort, neueFabrik, stueckVon } from '../src/console/echazwerk/ort';
 import { kurve, punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../src/console/echazwerk/stufen';
 import { SPEC, bauplatz } from '../src/console/echazwerk/zug';
@@ -196,6 +197,27 @@ describe('Echazwerk: Bauen', () => {
     const start = performance.now();
     for (let x = 1; x < 60; x++) bauer.ziehe(feld(x, 126), x + 0.5, 126.5);
     expect((performance.now() - start) / 60).toBeLessThan(16);
+  });
+});
+
+describe('Echazwerk: Zu Fuß', () => {
+  it('stellt jedes Haus an seinen Platz, lässt freie Felder und Bahnen offen', () => {
+    const bau = new Ort(neueFabrik('echazwerk')).bau();
+    const koerper = koerperVon(bau);
+    expect(koerper.length).toBeGreaterThan(80);
+    const belegt = new Set(bau.gebaeude.flatMap(({ type, at }) => {
+      const { width, height } = BUILDINGS[type]!;
+      return Array.from({ length: width * height }, (_, i) => at + (i % width) + Math.floor(i / width) * bau.breite);
+    }));
+    for (const k of koerper) {
+      expect(k.y1).toBeGreaterThan(0.45);
+      expect(belegt.has(Math.floor((k.z0 + k.z1) / 2 - FLAECHE.z0) * bau.breite + Math.floor((k.x0 + k.x1) / 2 - FLAECHE.x0))).toBe(true);
+      for (let x = Math.floor(k.x0 - FLAECHE.x0 + 1e-6); x < k.x1 - FLAECHE.x0 - 1e-6; x++) {
+        for (let z = Math.floor(k.z0 - FLAECHE.z0 + 1e-6); z < k.z1 - FLAECHE.z0 - 1e-6; z++) expect(belegt.has(z * bau.breite + x)).toBe(true);
+      }
+    }
+    // Am Startpunkt steht nichts im Weg.
+    expect(koerper.some((k) => ZU_FUSS.x > k.x0 - 1 && ZU_FUSS.x < k.x1 + 1 && ZU_FUSS.z > k.z0 - 1 && ZU_FUSS.z < k.z1 + 1)).toBe(false);
   });
 });
 

@@ -2,18 +2,22 @@
  * Das Echazwerk zu Fuß: die offene Welt, allein und nur über `#/welt/mutschelbach?echazwerk=1`. Die Fabrik steht hier als Zutat
  * auf der Baufläche; ohne diesen Link ändert sich in der Stadt nichts, und nichts davon geht ins Netz.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { FabrikInWelt } from './FabrikInWelt';
 import { ZU_FUSS } from './flaeche';
+import { koerperVon } from './koerper';
 import { holeWerk } from './werk';
 import './echazwerk.css';
 
 export function EchazwerkWelt() {
   const [nah, setNah] = useState(false);
-  const werk = useMemo(() => ({ start: ZU_FUSS, inhalt: <FabrikInWelt werk={holeWerk('echazwerk')} onNah={setNah} /> }), []);
+  const fabrik = useMemo(() => holeWerk('echazwerk'), []);
+  // Zu Fuß baut niemand; der Bau kommt also einmal, sobald der Arbeitsfaden ihn hat.
+  const { bau } = useSyncExternalStore(fabrik.abonniere, () => fabrik.stand);
+  const werk = useMemo(() => ({ start: ZU_FUSS, inhalt: <FabrikInWelt werk={fabrik} onNah={setNah} />, ...(bau ? { blocker: koerperVon(bau) } : {}) }), [fabrik, bau]);
   return (
     <>
       <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} />

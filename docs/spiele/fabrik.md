@@ -19,7 +19,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | C5 | Kapitel 4 bis 6 (18 Aufträge), Marktwagen, Sortierweiche, zwei Lektionen | gebaut 26.12.2026 |
 | C6 und folgende | Tagesaufgabe, Welt | offen |
 | A1 | Echazwerk: Baufläche Pfullingen, Arbeitsfaden, drei Detailstufen, Bauansicht und Fußweg | Probe gebaut 26.12.2026, unverlinkt; Bildraten auf echten Geräten offen |
-| A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen |
+| A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen; Häuser halten zu Fuß auf |
 
 Wasserkraft, Falten und Nachholen nach Abwesenheit fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
@@ -90,4 +90,5 @@ Adressen: `#/echazwerk` (Bauansicht), `#/welt/mutschelbach?allein=1&echazwerk=1`
 - **Bauen:** `bauer.ts` hält Werkzeug, angefangene Bahn, Geisterbild und Meldung, ohne DOM und three; `zug.ts` macht aus jedem Zug eine Änderung (`Edit`) samt Grund, wenn sie nicht geht. Die Bauansicht prüft damit das Geisterbild, der Arbeitsfaden baut nach denselben Regeln. Der Weg vom Finger zur Bahn (`planBelt`, `dragPath`, `shortestPath`) liegt für beide Spiele in `packages/fabrik/src/plan.ts`. Zurück und Vor gelten bis zu 200 Schritte und nur bis zum Neuladen.
 - **Bedienung ändern:** Tasten, Maus und Finger stehen als Daten in `bedienung.ts`.
 - **Drehen** gilt für Bahnfelder. Häuser haben im Kern keine Richtung, Bahnen schließen an jeder Seite an.
-- **Grenzen der Probe:** kein Baumaterial (`charged: false`), Gebäude halten die Figur nicht auf, Engpässe sieht man nur an stehenden Bahnen, die Bauansicht kennt noch keinen Controller. Die Beispielfabrik nutzt die Prüfketten aus `@brett-und-blatt/fabrik/testing`.
+- **Zu Fuß:** Häuser halten Figur und Kamera auf (`koerper.ts`, so groß wie gezeichnet), über Bahnen läuft man hinweg. Die Stadt bekommt die Körper nur mit der Eigenschaft `werk`, also nur unter `?echazwerk=1`. Gemessen im Handyformat (390 × 844): am Rand der Fläche 178.477 Dreiecke, ohne Fabrik 162.555; mitten darin 59.304 statt 43.956.
+- **Grenzen der Probe:** kein Baumaterial (`charged: false`), Engpässe sieht man nur an stehenden Bahnen, die Bauansicht kennt noch keinen Controller. Die Beispielfabrik nutzt die Prüfketten aus `@brett-und-blatt/fabrik/testing`.
