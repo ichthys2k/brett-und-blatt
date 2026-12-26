@@ -120,6 +120,7 @@ import { useSeasonMusic } from '../../lib/music';
 import { announceReward } from '../../lib/rewardFx';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, residentArt } from './art';
+import { HeraldNewsList, useHeraldNews } from '../HeraldNews';
 import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
@@ -240,6 +241,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Lieblingsstücke vom Märchenstammtisch (#1069, F6) stehen im Dorf.
   const keepsakes = useMemo(() => foundTreasures(), []);
   const state = useBrezelbach();
+  const heraldNews = useHeraldNews(!embedded);
   // Gewähltes Klickgebäck (#2215): `say` passt die für die Mutschel geschriebenen Sätze an.
   const pastry = activePastry(state);
   const say = (text: string) => pastryText(text, pastry);
@@ -999,6 +1001,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 </p>
               </div>
             </div>
+            <HeraldNewsList news={heraldNews} id="bzb-herald-news" />
           </KnsSection>
         )}
 
