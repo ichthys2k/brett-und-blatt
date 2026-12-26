@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, Color, DataTexture, LinearFilter, Mesh
 import { KULISSE, kulissenPunkt } from '../gelaende';
 import { ECHAZ, NECKAR, NECKAR_BREITER } from '../geografie';
 import { WASSER_Y, type Relief } from '../relief';
+import { mitFernDunst } from './fernDunst';
 
 /*
  * Die grobe Kulisse hinter den Gelände-Kacheln: ein einziges Netz (ein Zeichenaufruf) über die ganze Welt, das innerhalb
@@ -68,7 +69,7 @@ if (distance(vKulisse, uOrt.xy) < uOrt.z) discard;
 if (texture2D(uFluss, (vKulisse + ${KULISSE.halb.toFixed(1)}) / ${(2 * KULISSE.halb).toFixed(1)}).r > 0.5) diffuseColor.rgb = uWasser;`,
 )}`;
   };
-  return material;
+  return mitFernDunst(material);
 }
 
 /** `zeige(x, z, r)`: Im Umkreis `r` um `(x, z)` liegen Kacheln, dort bleibt die Kulisse weg. */

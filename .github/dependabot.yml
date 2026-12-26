@@ -16,6 +16,11 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: 'Abhängigkeiten'
+    ignore:
+      # Rapier ab 0.20 ändert das Verhalten der Figuren (Eis, Trampolin, Abschnittsgrenzen): 5 Physik-Tests
+      # scheitern (PR 2561). Nur von Hand und mit neu abgestimmter Physik anheben.
+      - dependency-name: '@dimforge/rapier3d-compat'
+        versions: ['>=0.20']
     groups:
       npm-minor-patch:
         update-types:
