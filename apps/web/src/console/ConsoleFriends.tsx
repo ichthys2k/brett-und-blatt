@@ -10,6 +10,9 @@ import { inviteText } from './FriendInvites';
 import { acceptFriendEnvelope, confirmFriendCode, enterFriendCode, friendCodeCheck, loadFriends, removeFriend, setPresenceOn, startFriendCode, useFriendNotes, useFriends, usePresenceOn, type PairingSession } from '../lib/friends';
 import { formatPairingCode } from '../lib/pairing';
 import { sendVrPass, startVrPass } from '../lib/vrPass';
+import { currentVrLink } from '../lib/vrLink';
+import { passBook } from '../lib/passes';
+import { VrGamesDialog } from './ConsoleVrGames';
 import { rememberInvite } from '../lib/roomInvite';
 import { navigate, paths } from '../lib/router';
 import { CheckEmojis, useCountdown, usePairingPoll } from './pass/ConsolePairing';
@@ -31,7 +34,7 @@ export function FriendsSection({ code }: { code?: string }) {
   };
   const { notes, refresh } = useFriendNotes();
   const [now, setNow] = useState(() => Date.now());
-  const [flow, setFlow] = useState<'show' | 'enter' | 'vr' | null>(code ? 'enter' : null);
+  const [flow, setFlow] = useState<'show' | 'enter' | 'vr' | 'vrGames' | null>(code ? 'enter' : null);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 15_000);
@@ -117,6 +120,15 @@ export function FriendsSection({ code }: { code?: string }) {
         <KnsSection title={t('vrPass.title')} hint={t('vrPass.hint')}>
           <div className="kns-friends-actions">
             <KnsButton onClick={() => setFlow('vr')}>🥽 {t('vrPass.show')}</KnsButton>
+            <KnsButton
+              onClick={() => {
+                const problem = passBook.activeIsGuest() ? 'vrGames.guest' : currentVrLink() ? null : 'vrGames.unlinked';
+                if (problem) setNotice(t(problem));
+                else setFlow('vrGames');
+              }}
+            >
+              🏅 {t('vrGames.show')}
+            </KnsButton>
           </div>
         </KnsSection>
         {flow === 'vr' && (
@@ -129,6 +141,15 @@ export function FriendsSection({ code }: { code?: string }) {
             onDone={() => {
               setFlow(null);
               setNotice(t('vrPass.done'));
+            }}
+          />
+        )}
+        {flow === 'vrGames' && (
+          <VrGamesDialog
+            onClose={() => setFlow(null)}
+            onDone={(count) => {
+              setFlow(null);
+              setNotice(t('vrGames.done', { count }));
             }}
           />
         )}
