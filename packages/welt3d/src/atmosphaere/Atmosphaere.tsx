@@ -4,7 +4,7 @@
  * Lichter einer Szene. Weltunabhängig; die Regeln stehen in `weltbau/atmosphaere`. Sparsam für Handys: nur Punkte,
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
-import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, landschaftsAnteil, wetterleuchten, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, dunst, landschaftsAnteil, wetterleuchten, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
 import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -52,6 +52,9 @@ export interface AtmosphaereProps {
   /** Echte Sonnenschatten um den Fokus (nur hohe Grafikstufen). */
   schatten?: boolean;
 }
+
+/** Dunst am Blickpunkt (0…1) für Bodennebel und Nebelmeer; `Atmosphaere` schreibt ihn. */
+export const DUNST = { uDunst: { value: 0 } };
 
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
 const SICHTBAR_MAX = 14;
@@ -219,6 +222,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
       scene.fog = alterNebel;
       BODEN_WETTER.uNass.value = BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWolkenSchatten.value = 0;
       KENNEY_WIND.uWind.value.set(0, 0);
+      DUNST.uDunst.value = 0;
     };
   }, [scene, farbe, fog]);
 
@@ -310,6 +314,10 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const [wx, wy, wz] = h.sonnenOrt;
     wald.current.staerke = imWald * h.tag * (1 - grauDa) * (wy > 0.1 ? 1 : 0);
     wald.current.sonne = [wx, Math.max(0.5, wy), wz];
+    // Dunst: Länder mit trockenem Sandwetter bleiben klar.
+    const trocken = (landschaften ?? []).reduce((m, l) => (l.wetter?.sand ? Math.max(m, landschaftsAnteil(l, x, z)) : m), 0);
+    const duenst = wolken ? dunst({ nebel: Math.max(wetter.nebel, land?.nebel ?? 0), daemmer, nacht: nachtAnteil, nass: BODEN_WETTER.uNass.value, sand: Math.max(sandDa, trocken), schnee: schneeDa }) : 0;
+    DUNST.uDunst.value += (duenst - DUNST.uDunst.value) * k;
     const bogenZiel = h.sonnenOrt[1] > 0.05 && regenDa < 0.5 ? Math.min(1, BODEN_WETTER.uNass.value * 2) * (1 - grauDa) : 0;
     bogen.current += (bogenZiel - bogen.current) * k;
 

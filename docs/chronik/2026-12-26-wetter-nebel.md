@@ -1,0 +1,1 @@
+**26.12.2026 – Bodennebel und Nebelmeer in Mutschelbach.** In der Dämmerung, nachts, bei Nebel und nach Regen liegen Schwaden über den Wiesen; wer hoch steht, sieht eine Nebeldecke unter sich (`packages/worlds/mutschelbach/src/ui/Bodennebel.tsx`, Stärke `dunst` in `packages/weltbau/src/landwetter.ts`). Am Handy weniger Schwaden, auf „Sparsam“ und in VR aus.
