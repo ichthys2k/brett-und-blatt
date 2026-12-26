@@ -1,5 +1,5 @@
 import { type LearnMappings } from '@brett-und-blatt/engine';
-import { compareTopics, learnTopics, type CatalogTopic, type LearnLevel, type LearnSource, type LearnTopic } from '@brett-und-blatt/ui';
+import { compareTopics, learnTopics, withoutOfficialCopies, type CatalogTopic, type LearnLevel, type LearnSource, type LearnTopic } from '@brett-und-blatt/ui';
 
 /*
  * Themenliste ohne Pakete: Die offiziellen Themen kommen aus dem vorab gebauten Verzeichnis (`inhalte/themen.json`), Stoff auf dem
@@ -28,6 +28,8 @@ export function topicList(catalog: readonly CatalogTopic[], local: readonly Lear
     const { levels, direct, notes, calm } = stats;
     byKey.set(key, { key, subject, grade, topic: topic.topic, ...(nr ? { nr } : {}), levels, direct, notes, calm, own: false, parts: packs.map(officialPart) });
   }
+  // Neben dem offiziellen Thema zählen übernommene Karten nicht noch einmal.
+  const added = new Map(learnTopics(local.map(withoutOfficialCopies), mappings, level, { counts: false }).map((t) => [t.key, t]));
   for (const mine of learnTopics(local, mappings, level, { counts: false })) {
     const { derived: _derived, ...summary } = mine;
     const other = byKey.get(mine.key);
@@ -35,14 +37,15 @@ export function topicList(catalog: readonly CatalogTopic[], local: readonly Lear
       byKey.set(mine.key, summary);
       continue;
     }
+    const extra = added.get(mine.key);
     const direct = { ...other.direct };
-    for (const [kind, n] of Object.entries(mine.direct) as [keyof typeof direct, number][]) direct[kind] = (direct[kind] ?? 0) + n;
+    for (const [kind, n] of Object.entries(extra?.direct ?? {}) as [keyof typeof direct, number][]) direct[kind] = (direct[kind] ?? 0) + n;
     byKey.set(mine.key, {
       ...other,
       ...(!other.nr && mine.nr ? { nr: mine.nr } : {}),
       levels: (['g', 'm', 'e'] as const).filter((l) => other.levels.includes(l) || mine.levels.includes(l)),
       direct,
-      notes: other.notes + mine.notes,
+      notes: other.notes + (extra?.notes ?? 0),
       calm: other.calm && mine.calm,
       own: mine.own,
       parts: [...mine.parts, ...other.parts],
