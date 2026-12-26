@@ -243,10 +243,22 @@ export function filterLevel(items: readonly LearnItem[], level: LearnLevel | nul
   });
 }
 
+/** Kennung einer Notiz aus einem mitgelieferten Paket; sie bleibt beim Übernehmen in den Karteikasten erhalten. */
+const isOfficialGuid = (guid: string | undefined): guid is string => guid?.startsWith('bub:') === true;
+
+/**
+ * Die Quelle ohne übernommene Karten aus mitgelieferten Paketen, zum Zählen neben dem Themenverzeichnis: Dort sind sie schon
+ * enthalten. Die gespeicherte Sammlung bleibt, wie sie ist.
+ */
+export const withoutOfficialCopies = (source: LearnSource): LearnSource => ({ ...source, col: { ...source.col, notes: source.col.notes.filter((n) => !isOfficialGuid(n.guid)) } });
+
 /** Alle Themen aller Quellen, sortiert nach Fach, Klasse, Kapitelnummer und Name. */
 export function learnTopics(sources: readonly LearnSource[], mappings: LearnMappings, level: LearnLevel | null = null, { counts = true }: { counts?: boolean } = {}): LearnTopic[] {
   const byKey = new Map<string, { info: TopicInfo; parts: Map<LearnSource, LearnItem[]> }>();
+  // Übernommene Karten liegen doppelt vor (Karteikasten und Paket): Je Thema zählt die erste Quelle, der Karteikasten steht vorn.
+  const firstSource = new Map<string, LearnSource>();
   for (const source of sources) {
+    const guids = new Map(source.col.notes.map((n) => [n.id, n.guid]));
     for (const item of filterLevel(learnItemsOf(source.col, undefined, mappings), level)) {
       for (const info of classifyLearnItemGrades(item, source.key)) {
         const key = topicKeyOf(info);
@@ -254,8 +266,16 @@ export function learnTopics(sources: readonly LearnSource[], mappings: LearnMapp
         if (!entry) byKey.set(key, (entry = { info, parts: new Map() }));
         else if (!entry.info.nr && info.nr) entry.info = { ...entry.info, nr: info.nr };
         const list = entry.parts.get(source) ?? [];
-        list.push(item);
+        // Die Quelle bleibt auch ohne eigene Einträge genannt (Herkunft, Verweise).
         entry.parts.set(source, list);
+        const guid = item.noteId === undefined ? undefined : guids.get(item.noteId);
+        if (isOfficialGuid(guid)) {
+          const copy = `${key} ${guid}`;
+          const first = firstSource.get(copy);
+          if (first && first !== source) continue;
+          firstSource.set(copy, source);
+        }
+        list.push(item);
       }
     }
   }
