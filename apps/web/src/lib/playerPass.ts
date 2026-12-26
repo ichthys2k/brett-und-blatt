@@ -327,6 +327,29 @@ export function newPass(options: { guest?: boolean; profile?: Profile } = {}): v
   window.location.reload();
 }
 
+const freshToken = (): string => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Verschmolzene Pässe trennen (nur auf bewussten Wunsch): Dieser Eintrag teilt sich die Kennung mit einem anderen und bekommt eine eigene. */
+export function separatePass(id: string, name: string): void {
+  const wasActive = passBook.activeId() === id;
+  if (!leaveFor(() => passBook.separate(id, name, freshToken()))) return;
+  if (!wasActive) {
+    passLeaving = false;
+    return;
+  }
+  announcePassLeft(true);
+  window.location.reload();
+}
+
+/** Zwei Personen in einem Pass: Der bisherige bleibt für die andere, diese bekommt daneben einen eigenen mit Kopie der Stände. */
+export function splitOffPass(name: string): boolean {
+  const id = leaveFor(() => passBook.copyBeside(currentPassInfo(), name, freshToken()));
+  if (!id) return false;
+  passLeaving = false;
+  switchPass(id);
+  return true;
+}
+
 /** Entfernt einen Pass von diesem Gerät. */
 export function removePass(id: string): void {
   const wasActive = passBook.activeId() === id;
