@@ -60,3 +60,17 @@ export function landWetterAm(landschaften: readonly Landschaft[], grund: LandWet
   if (grund && summe < 1) dazu(landWetter('grund', grund, ms), 1 - summe);
   return aus;
 }
+
+/** Wind am Ort: Richtung (Bogenmaß in der x-z-Ebene) und Stärke 0…1 mit Böen. */
+export interface Wind {
+  richtung: number;
+  staerke: number;
+}
+
+/** Wind aus Uhr und Wetter, auf allen Geräten gleich: Nebel ist fast still, Regen und Sand treiben kräftig. Rein. */
+export function windAm(w: WetterStaerke, ms: number): Wind {
+  const s = ms / 1000;
+  const boee = Math.max(0, Math.sin(s * 0.23) + Math.sin(s * 0.101 + 1.7) + Math.sin(s * 0.057 + 4.1) - 0.6) / 2.4;
+  const grund = 0.22 + 0.25 * w.wolken + 0.3 * w.regen + 0.5 * w.sand - 0.1 * w.schnee - 0.18 * w.nebel;
+  return { richtung: 0.6 + 0.7 * Math.sin(s / 137) + 0.25 * Math.sin(s / 41), staerke: Math.min(1, Math.max(0.05, grund) * (0.65 + 1.4 * boee)) };
+}

@@ -606,6 +606,16 @@ describe('Dauerlauf auf der Num-Taste', () => {
     expect(t.vor()).toBe(0);
   });
 
+  it('rennt dabei, ohne dass Umschalt gehalten wird', () => {
+    const t = aufbau();
+    const rennt = () => t.manager.sample(0.016).input.sprintHeld;
+    expect(rennt()).toBe(false);
+    t.press('NumLock');
+    expect(rennt()).toBe(true);
+    t.press('NumLock');
+    expect(rennt()).toBe(false);
+  });
+
   it('übernimmt eine gehaltene Vorwärtstaste und endet erst bei neuem Druck', () => {
     const t = aufbau();
     t.press('KeyW');

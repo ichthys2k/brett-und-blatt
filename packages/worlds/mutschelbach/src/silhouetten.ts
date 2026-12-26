@@ -2,10 +2,11 @@
  * Fernsilhouetten (Probe): Aus den Häuserteilen wird ein grober Klotz-Nachbau (Wände als Quader, Dächer und Turmhelme),
  * der dort steht, wo die echten Häuser ausgeblendet sind. Rein, ohne three und DOM.
  */
-import { groupPlacementsByCell, placementBox, type KenneyBox } from '@brett-und-blatt/kenney3d/light';
+import { placementBox, type KenneyBox } from '@brett-und-blatt/kenney3d/light';
+import { ALBTRAUF_HOEHE } from './albtrauf';
 import type { WeltTeil } from './spec';
 
-export type FernFarbe = 'putz' | 'holz' | 'dach' | 'stein' | 'helm';
+export type FernFarbe = 'putz' | 'holz' | 'dach' | 'stein' | 'helm' | 'fels';
 type V = [number, number, number];
 
 /** Eine Fläche der Silhouette: Dreieck mit Farbe. */
@@ -107,28 +108,38 @@ export function fernDreiecke(teile: readonly WeltTeil[]): FernDreieck[] {
     }
   }
   offen();
+  if (teile.some((t) => t.from === 'lichtenstein-wahrzeichen')) felsnase(out);
   return out;
 }
 
-/** Eine Schicht Häuser, so wie die Bühne sie zeichnet: Zellgröße und Sichtweite. */
+/**
+ * Der schmale Albtrauf unter dem Lichtenstein fehlt der groben Kulisse: ein Felsklotz knapp innerhalb der echten Hochfläche,
+ * damit das Schlösschen aus der Ferne nicht in der Luft hängt. Mit echtem Gelände steckt er darin.
+ */
+function felsnase(out: FernDreieck[]): void {
+  const oben = ALBTRAUF_HOEHE - 2;
+  const u: V[] = [[226, 0, 1130], [390, 0, 1130], [380, 0, 1006], [236, 0, 1006]];
+  const o: V[] = [[268, oben, 1090], [340, oben, 1090], [336, oben, 1012], [270, oben, 1012]];
+  const viereck = (a: V, b: V, c: V, d: V) => out.push({ a, b, c, farbe: 'fels' }, { a, b: c, c: d, farbe: 'fels' });
+  u.forEach((p, i) => viereck(p, u[(i + 1) % 4]!, o[(i + 1) % 4]!, o[i]!));
+  viereck(o[0]!, o[1]!, o[2]!, o[3]!);
+}
+
+/** Eine Schicht Häuser, so wie die Bühne sie zeichnet: ihre Sichtweite. */
 export interface FernSchicht {
   teile: readonly WeltTeil[];
-  zelle: number;
   sicht: number;
 }
 
-export interface FernStueck {
-  /** Mitte der Zelle und ihre Reichweite wie in `KenneyMerged`: innerhalb stehen die echten Häuser. */
-  mitteX: number;
-  mitteZ: number;
-  reichweite: number;
-  dreiecke: FernDreieck[];
-}
+/** Jedes wievielte Fenster nachts leuchtet. */
+const JEDES_FENSTER = 4;
 
-export function fernStuecke(schichten: readonly FernSchicht[]): FernStueck[] {
-  return schichten.flatMap(({ teile, zelle, sicht }) =>
-    groupPlacementsByCell(teile, zelle)
-      .map((c) => ({ mitteX: (c.cx + 0.5) * zelle, mitteZ: (c.cz + 0.5) * zelle, reichweite: sicht + zelle * 0.71, dreiecke: fernDreiecke(c.list) }))
-      .filter((s) => s.dreiecke.length > 0),
-  );
+/** Orte der nachts leuchtenden Fenster. */
+export function fernFenster(teile: readonly WeltTeil[]): V[] {
+  let n = 0;
+  return teile.flatMap((t) => {
+    if (!t.model.includes('window') || n++ % JEDES_FENSTER !== 0) return [];
+    const { min, max } = placementBox(t);
+    return [[(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2] as V];
+  });
 }
