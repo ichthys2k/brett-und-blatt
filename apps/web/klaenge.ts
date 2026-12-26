@@ -9,7 +9,7 @@ import music from '../../packages/ui/src/audio/music.json' with { type: 'json' }
  * diesem Repo, sondern im privaten Repo brett-und-blatt-klaenge (Lizenz von ElevenLabs:
  * keine Weitergabe der Effekte als Einzeldateien; die Musik liegt der Einfachheit halber
  * daneben). Gesucht wird in KLAENGE_DIR oder neben diesem Repo in ../brett-und-blatt-klaenge,
- * jeweils in den Ordnern effekte/, tiere/, duck-rally/, avatare/, stammtisch/, ansager/ und musik/. Fehlen sie,
+ * jeweils in den Ordnern effekte/, tiere/, duck-rally/, avatare/, stammtisch/, ansager/, ansager-frech/ und musik/. Fehlen sie,
  * bleibt die App stumm.
  * Übernommen werden nur die Dateien, die die Kataloge brauchen, plus tiere/ (Drachenspiel),
  * duck-rally/ (Enten-Rallye) und avatare/ (Tierstimmen beim Beitritt) – diese ganz, sie
@@ -27,6 +27,8 @@ const MAX_TRACK_BYTES = 8 * 1024 * 1024;
 const ON_DEMAND: { folder: string; maxBytes: number }[] = [
   /** Ansager der 3D-Spiele, je Satz eine kurze Datei, nur beim Ansagen geladen. */
   { folder: 'ansager', maxBytes: 5 * 1024 * 1024 },
+  /** Freche Fassung derselben Ansagen (gleiche Dateinamen, Einstellungen → Ton). */
+  { folder: 'ansager-frech', maxBytes: 8 * 1024 * 1024 },
   { folder: 'tiere', maxBytes: 20 * 1024 * 1024 },
   { folder: 'duck-rally', maxBytes: 20 * 1024 * 1024 },
   /** Tierlaut und Ansage je Avatar: 76 Avatare, zusammen gut 5 MB. */
