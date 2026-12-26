@@ -736,7 +736,7 @@ function Board({
   useEffect(() => () => audioRef.current?.dispose(), []);
   useEffect(() => onSpeechActive((active) => audioRef.current?.setReading(active)), []);
   useEffect(() => {
-    audioRef.current?.setVolumes(audio ?? { muted: false, music: 0.4, effects: 0.7 });
+    audioRef.current?.setVolumes(audio ?? { muted: false, music: 0.25, effects: 0.7 });
   }, [audio?.muted, audio?.music, audio?.effects]);
   // Bei eingeschaltetem Ton alle Dateien einmal vorladen – dann klingt das Spiel auch offline.
   useEffect(() => {

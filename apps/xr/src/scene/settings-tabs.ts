@@ -123,9 +123,9 @@ function handRows(): PanelBtn[][] {
 
 const SPEECH_LABEL = { off: '🗣 Vorlesen aus', button: '🗣 Vorlesen: Knopf', auto: '🗣 Vorlesen: von selbst' } as const;
 
-/** Musik lauter oder leiser in Zehnteln; dabei geht sie an. */
+/** Musik lauter oder leiser in Schritten von 10 %; dabei geht sie an. */
 function musicStep(step: number): void {
-  const next = Math.round(Math.min(1, Math.max(0.1, getAudioSettings().music + step)) * 10) / 10;
+  const next = Math.round(Math.min(1, Math.max(0.1, getAudioSettings().music + step)) * 20) / 20;
   setAudioSettings({ music: next, musicOff: false });
 }
 

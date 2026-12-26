@@ -31,7 +31,7 @@ export class RallyAudio {
   private victory: HTMLAudioElement | null = null;
   private playing = new Set<HTMLAudioElement>();
   private speaking = 0;
-  private volumes: RallyVolumes = { muted: false, music: 0.4, effects: 0.7 };
+  private volumes: RallyVolumes = { muted: false, music: 0.25, effects: 0.7 };
   private disposed = false;
   private reading = false;
   private lastQuack = 0;
