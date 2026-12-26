@@ -250,7 +250,19 @@
   }
 }
 
+/* Lautsprecher in der Ecke der Aufgabe; die Aufgabe lässt ihm rechts und links gleich viel Platz. */
+.dr-problem-box .dr-speak {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+}
+
+.dr-problem-box:has(> .dr-speak) {
+  padding-inline: 3.25rem;
+}
+
 .dr-problem-box {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;

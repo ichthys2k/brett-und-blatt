@@ -1,7 +1,8 @@
-import { buildExam, type Exam, type ExamVersion } from '@brett-und-blatt/engine';
+import { buildExam, type Exam, type ExamVersion, type LearnMappings } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsSection, KnsStepperRow, LearnFigure, math, topicGroup, topicLabel } from '@brett-und-blatt/ui';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { TopicEntry } from '../../lib/learnHub';
+import type { TopicSummary } from '../../lib/topicList';
+import { useFullTopic } from './useLearnSources';
 import { PrintLayer } from './PrintSheets';
 
 /*
@@ -14,7 +15,7 @@ const VERSIONS = [
   { value: 'eins', label: 'Nur eine Fassung' },
 ] as const;
 
-export function ExamSection({ entries }: { entries: readonly TopicEntry[] }) {
+export function ExamSection({ entries, mappings }: { entries: readonly TopicSummary[]; mappings: LearnMappings }) {
   const [deckKey, setDeckKey] = useState('');
   const [count, setCount] = useState(8);
   const [points, setPoints] = useState(3);
@@ -22,14 +23,15 @@ export function ExamSection({ entries }: { entries: readonly TopicEntry[] }) {
   const [open, setOpen] = useState<ReactNode>(null);
   const [problem, setProblem] = useState<string | null>(null);
   // Nur Themen mit Aufgabenvorlagen kommen in Frage.
-  const usable = useMemo(() => entries.filter((e) => e.parts.some((p) => p.items.some((i) => i.kind === 'task'))), [entries]);
+  const usable = useMemo(() => entries.filter((e) => (e.direct.task ?? 0) > 0), [entries]);
   const entry = usable.find((e) => e.key === deckKey) ?? usable[0];
+  const full = useFullTopic(entry, mappings);
   const choices = useMemo(() => usable.map((e) => ({ value: e.key, label: `${topicGroup(e)}: ${topicLabel(e)}`, searchText: `${e.subject} ${e.grade} ${e.topic}` })), [usable]);
 
   const create = () => {
-    if (!entry) return;
+    if (!entry || !full.entry) return;
     const exam = buildExam(
-      entry.parts.flatMap((p) => p.items),
+      full.entry.parts.flatMap((p) => p.items),
       { count, points, versions: versions === 'eins' ? 1 : 2, seed: `${entry.key}:${Date.now()}` },
     );
     if (!exam) return setProblem('Dieses Thema hat keine Aufgabenvorlagen.');
@@ -53,7 +55,7 @@ export function ExamSection({ entries }: { entries: readonly TopicEntry[] }) {
           <KnsStepperRow label="Punkte je Aufgabe" value={points} min={1} max={10} onChange={setPoints} />
           <KnsChoiceRow label="Fassungen" hint="Fassung B hat dieselben Aufgaben mit anderen Zahlen (gegen Abschreiben)." value={versions} choices={VERSIONS} onChange={setVersions} />
           {problem && <KnsBanner title="Nicht möglich">{problem}</KnsBanner>}
-          <KnsActionRow label="🖨️ Vorschau und drucken" action="Öffnen" onAction={create} />
+          <KnsActionRow label="🖨️ Vorschau und drucken" hint={full.failed ? 'Das Thema ließ sich nicht laden.' : undefined} action={full.failed ? 'Erneut' : full.loading ? '…' : 'Öffnen'} disabled={full.loading} onAction={full.failed ? full.retry : create} />
         </>
       )}
       {open}
