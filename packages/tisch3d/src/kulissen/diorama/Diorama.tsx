@@ -3,11 +3,13 @@
  * direkt am Brett und kippt in der Ferne weg. Ein Sonnenlicht, keine Schattenkarten, keine Nachbearbeitung.
  */
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { BackSide, BufferGeometry, Color, Float32BufferAttribute, RingGeometry, type Group, type Mesh } from 'three';
+import { useBodenkachel } from '../bausteine/bodenkachel';
 import { TableBursts, boardPieces, detectBursts, type BoardPieces } from '../bausteine/Funken';
 import { reducedMotion } from '../bausteine/licht';
 import type { BackdropProps, Footprint } from '../types';
+import { kulissenKarte, kulissenStoff } from './bodenstoff';
 import { MEER_Y, WELT_M, gelaendeNetz, hoehe, platzierungen, senke, type KulisseDoc } from './doc';
 import { FesteTeile } from './Fest';
 import { Gras, Muehle, Rauch, Schmetterlinge, Tiere, type Anlass } from './Leben';
@@ -55,11 +57,16 @@ function Boden({ doc }: { doc: KulisseDoc }) {
     return g;
   }, [doc]);
   useEffect(() => () => geo.dispose(), [geo]);
-  return (
-    <mesh geometry={geo} receiveShadow>
-      <meshLambertMaterial vertexColors />
-    </mesh>
-  );
+  // Beim Ziehen im Kulissenmodus darf die Karte hinterherhinken, statt die Maus zu bremsen.
+  const spaeter = useDeferredValue(doc);
+  const karte = useMemo(() => kulissenKarte(spaeter), [spaeter]);
+  useEffect(() => () => karte.dispose(), [karte]);
+  const halter = useMemo(() => ({ value: null as typeof karte | null }), []);
+  halter.value = karte;
+  const kachel = useBodenkachel();
+  const stoff = useMemo(() => kulissenStoff(halter, kachel), [halter, kachel]);
+  useEffect(() => () => stoff.dispose(), [stoff]);
+  return <mesh geometry={geo} material={stoff} receiveShadow />;
 }
 
 function Teich({ doc, ruhig }: { doc: KulisseDoc; ruhig: boolean }) {

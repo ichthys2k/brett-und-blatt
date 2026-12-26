@@ -24,14 +24,14 @@ import {
   templateProblem,
   Rng,
 } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, type LearnSource, LearnFigure, loadLearnMappings, math, saveLearnMappings, setPendingLearnChoice, topicGroup, topicLabel, topicSources } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, type LearnSource, LearnFigure, loadLearnMappings, math, saveLearnMappings, setPendingLearnChoice, topicGroup, topicLabel, topicSources, useClassLevel } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { CardPreview } from '../../components/CardPreview';
 import { AI_LEARN_PROMPTS } from '../../lib/aiPrompt';
 import { exportApkg } from '../../lib/ankiPackage';
 import { downloadFile } from '../../lib/download';
-import { filterTopics, fitText, gameFit, kindBadges, NO_FILTER, topicEntries, type TopicEntry, type TopicFilter } from '../../lib/learnHub';
-import { loadOfficialPack, missingOfficialPacks, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
+import { filterTopics, fitText, gameFit, kindBadges, NO_FILTER, type TopicFilter } from '../../lib/learnHub';
+import { loadOfficialPack, officialPackIndex, saveForOffline, type OfficialPackEntry } from '../../lib/learnSources';
 import { loadLearnBook, loadTraps } from '../../lib/learnStore';
 import { MATH_ARTS_PACK, MATH_TOPICS } from '../../lib/mathTopics';
 import { serloLinkForSources } from '../../lib/serlo';
@@ -52,7 +52,8 @@ import { PracticePart } from './PracticePart';
 import { PracticePlay } from './PracticePlay';
 import { ExamSection } from './ExamPrint';
 import { PrintSection } from './PrintSheets';
-import { useSources } from './useLearnSources';
+import { useFullTopic, useFullTopics, useLocalSources, useTopicList } from './useLearnSources';
+import { officialPaths, type TopicSummary } from '../../lib/topicList';
 import { WorksheetPart } from './Worksheets';
 
 /*
@@ -103,9 +104,11 @@ export function ConsoleLearnHub({ part, practice, sheet, stuff, show, present, l
 
 /** Gemerkte Filter der Stoffe (#1186), auf diesem Gerät. */
 const FILTER_KEY = 'brett-und-blatt:lernfilter';
-const loadFilter = (): TopicFilter => {
+/** Ohne gemerkten Filter ist die auf diesem Gerät gemerkte Klassenstufe vorgewählt. */
+const loadFilter = (classLevel: number | null): TopicFilter => {
   try {
     const value = JSON.parse(window.localStorage.getItem(FILTER_KEY) ?? 'null') as Partial<TopicFilter> | null;
+    if (!value && classLevel) return { ...NO_FILTER, grade: String(classLevel) };
     return { ...NO_FILTER, ...(value && typeof value === 'object' ? value : {}), query: '' };
   } catch {
     return NO_FILTER;
@@ -140,37 +143,54 @@ const learnGamesList = () =>
 
 /** Stoffe (#1186): eine Zeile je Thema, gefiltert nach Fach, Klasse und Niveau; das gewählte Thema mit Zahlen, Quellen und Spielen. */
 function StuffPart() {
-  const { sources, reload } = useSources();
+  const { local, reload } = useLocalSources();
   const [mappings, setMappings] = useState<LearnMappings>(loadLearnMappings);
   const [mappingFor, setMappingFor] = useState<{ source: LearnSource; nt: AnkiNotetype } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [filter, setFilterState] = useState<TopicFilter>(loadFilter);
+  const classLevel = useClassLevel();
+  const [filter, setFilterState] = useState<TopicFilter>(() => loadFilter(classLevel));
+  const [offline, setOffline] = useState<{ subject: string; state: 'busy' | 'done' | 'failed' } | null>(null);
   const [selected, setSelected] = useState<string>(rememberedDeck);
   const [dialogOpen, setDialogOpen] = useState(false);
   const wide = useWide(SIDE_DETAIL_QUERY);
   const setFilter = (patch: Partial<TopicFilter>) => {
     const next = { ...filter, ...patch };
-    // Ein anderes Fach hat andere Klassen: die Klasse zurücksetzen.
-    if (patch.subject !== undefined && patch.subject !== filter.subject) next.grade = '';
+    // Ein anderes Fach hat andere Klassen: die Klasse nur behalten, wenn es sie dort gibt.
+    if (patch.subject !== undefined && patch.subject !== filter.subject && !all.some((t) => (!patch.subject || t.subject === patch.subject) && t.grade === next.grade)) next.grade = '';
     setFilterState(next);
     saveFilter(next);
   };
-  const all = useMemo(() => (sources ? topicEntries(sources, mappings, filter.level || null) : []), [sources, mappings, filter.level]);
+  const level = filter.level || null;
+  const list = useTopicList(local, mappings, level);
+  const all = useMemo(() => list.topics ?? [], [list.topics]);
   const subjects = [...new Set(all.map((t) => t.subject))];
   const inSubject = all.filter((t) => !filter.subject || t.subject === filter.subject);
   const grades = [...new Set(inSubject.map((t) => t.grade).filter(Boolean))].sort((a, b) => Number(a) - Number(b));
-  const shown = filterTopics(all, filter);
+  // Eine gemerkte Klasse, die es (im Fach) nicht gibt, filtert nicht alles weg.
+  const grade = list.topics === null || filter.grade === '-' || grades.includes(filter.grade) ? filter.grade : '';
+  const effective = { ...filter, grade };
+  // Titel durchsucht die Liste sofort; die Einträge erst, wenn ein Fach gewählt ist (nur dessen Pakete werden geladen).
+  const searching = filter.query.trim() !== '';
+  const content = useFullTopics(searching && filter.subject ? inSubject : null, mappings, level, false);
+  const hits = useMemo(() => (content.full && searching ? new Set(filterTopics(content.full, { ...NO_FILTER, query: filter.query }).map((t) => t.key)) : undefined), [content.full, searching, filter.query]);
+  const shown = filterTopics(all, effective, hits);
   const groups = [...new Set(shown.map(topicGroup))];
   const topic = shown.find((t) => t.key === selected) ?? (wide ? shown[0] : undefined);
+  const subjectPaths = filter.subject ? inSubject.flatMap(officialPaths) : [];
+  const keepOffline = async () => {
+    const subject = filter.subject;
+    setOffline({ subject, state: 'busy' });
+    setOffline({ subject, state: (await saveForOffline(subjectPaths)) ? 'done' : 'failed' });
+  };
+  const offlineState = offline?.subject === filter.subject ? offline.state : null;
   const foreignTypes = (source: LearnSource) => {
     const used = new Set(source.col.notes.map((n) => n.mid));
     return source.col.notetypes.filter((nt) => used.has(nt.id) && !BUB_LEARN_NOTETYPES.some((b) => b.id === nt.id) && !nt.name.startsWith('Brett & Blatt:'));
   };
-  const adopt = async (entry: TopicEntry) => {
+  const adopt = async (entry: TopicSummary) => {
     let added = 0;
     let updated = 0;
-    for (const part of entry.parts.filter((p) => p.source.key.startsWith('bub:'))) {
-      const pfad = part.source.key.replace(/^bub:/, '');
+    for (const pfad of officialPaths(entry)) {
       const loaded = await loadOfficialPack(pfad);
       if (!loaded) return setNotice('Das Paket ließ sich nicht laden.');
       const { col, log } = adoptContentPack(loadCollection(), readContentPack(loaded.text, pfad));
@@ -181,12 +201,12 @@ function StuffPart() {
     setNotice(`In den Karteikasten übernommen: ${added} neu, ${updated} aktualisiert.`);
     reload();
   };
-  const pick = (entry: TopicEntry) => {
+  const pick = (entry: TopicSummary) => {
     setSelected(entry.key);
     rememberDeck(entry.key);
     if (!wide) setDialogOpen(true);
   };
-  const detail = topic ? <TopicDetail topic={topic} onAdopt={() => void adopt(topic)} /> : null;
+  const detail = topic ? <TopicDetail key={topic.key} topic={topic} mappings={mappings} level={level} onAdopt={() => void adopt(topic)} /> : null;
   return (
     <>
       {notice && (
@@ -204,20 +224,37 @@ function StuffPart() {
         />
         <KnsChoiceRow
           label="Klasse"
-          value={filter.grade}
+          value={grade}
           choices={[{ value: '', label: 'Alle' }, ...grades.map((g) => ({ value: g, label: g })), ...(inSubject.some((t) => !t.grade) ? [{ value: '-', label: 'ohne Angabe' }] : [])]}
           onChange={(grade) => setFilter({ grade })}
         />
         <KnsChoiceRow label="Niveau" hint="Einträge ohne Niveau gelten für alle." value={filter.level} choices={(['', 'g', 'm', 'e'] as const).map((l) => ({ value: l, label: LEVEL_NAMES[l]! }))} onChange={(level) => setFilter({ level })} mode="inline" />
-        <KnsTextRow label="Suchen" value={filter.query} onChange={(query) => setFilterState((f) => ({ ...f, query }))} placeholder="Thema oder Begriff" type="search" />
+        <KnsTextRow
+          label="Suchen"
+          hint={filter.subject ? 'Sucht in Titeln und Einträgen.' : 'Sucht in Titeln. Für die Suche in den Einträgen zuerst ein Fach wählen.'}
+          value={filter.query}
+          onChange={(query) => setFilterState((f) => ({ ...f, query }))}
+          placeholder="Thema oder Begriff"
+          type="search"
+        />
+        {subjectPaths.length > 0 && (
+          <KnsActionRow
+            label={`${filter.subject} ohne Netz`}
+            hint={offlineState === 'done' ? 'Gespeichert.' : offlineState === 'failed' ? 'Das hat nicht geklappt.' : 'Alle Themen dieses Fachs auf dem Gerät speichern.'}
+            action={offlineState === 'busy' ? '…' : '📥 Speichern'}
+            disabled={offlineState === 'busy'}
+            onAction={() => void keepOffline()}
+          />
+        )}
       </KnsSection>
-      {sources === null && <KnsEmpty icon="⏳" title="Lädt …" />}
-      {missingOfficialPacks() !== 0 && (
+      {list.topics === null && <KnsEmpty icon="⏳" title="Lädt …" />}
+      {content.loading && <KnsEmpty icon="⏳" title="Die Einträge werden durchsucht …" />}
+      {(list.failed || content.failed) && (
         <p role="alert">
-          Offizielle Lernpakete fehlen, sie ließen sich nicht laden. <KnsButton onClick={reload}>Erneut versuchen</KnsButton>
+          Offizielle Lernpakete fehlen, sie ließen sich nicht laden. <KnsButton onClick={list.failed ? list.reload : content.retry}>Erneut versuchen</KnsButton>
         </p>
       )}
-      {sources !== null && all.length === 0 && <KnsEmpty icon="📚" title="Noch kein Lernstoff." text="Unter „Erstellen“ legst du Fragen an oder liest ein Anki-Paket ein." />}
+      {list.topics !== null && all.length === 0 && <KnsEmpty icon="📚" title="Noch kein Lernstoff." text="Unter „Erstellen“ legst du Fragen an oder liest ein Anki-Paket ein." />}
       {all.length > 0 && shown.length === 0 && (
         <KnsEmpty icon="🔎" title="Kein Thema passt zum Filter." text="Fach und Klasse kommen aus den Schlagwörtern fach:: und klasse:: oder aus dem Stapelnamen, z. B. „Religion 5::Advent“." />
       )}
@@ -257,7 +294,7 @@ function StuffPart() {
           {detail}
         </KnsDialog>
       )}
-      {sources
+      {local
         ?.filter((source) => !source.key.startsWith('bub:') && foreignTypes(source).length > 0)
         .map((source) => (
           <KnsSection key={source.key} title={`Was ist was? ${source.group}`} hint="Fremde Notiztypen einer Lernart zuordnen, damit die Spiele sie verstehen.">
@@ -287,10 +324,14 @@ function StuffPart() {
 }
 
 /** Das gewählte Thema: Einträge je Lernart, Quellen, passende Spiele und der Weg in die Runde. */
-function TopicDetail({ topic, onAdopt }: { topic: TopicEntry; onAdopt: () => void }) {
-  const fitting = learnGamesList()
-    .map((game) => ({ game, fit: gameFit(game.learn, topic.derived) }))
-    .filter(({ fit }) => fit.fits);
+function TopicDetail({ topic, mappings, level, onAdopt }: { topic: TopicSummary; mappings: LearnMappings; level: TopicFilter['level'] | null; onAdopt: () => void }) {
+  const full = useFullTopic(topic, mappings, level || null);
+  const derived = full.entry?.derived;
+  const fitting = derived
+    ? learnGamesList()
+        .map((game) => ({ game, fit: gameFit(game.learn, derived) }))
+        .filter(({ fit }) => fit.fits)
+    : [];
   const start = (game: GameInfo) => {
     setPendingLearnChoice(topic.key);
     navigate(paths.setup(game.id, { einrichten: '1' }));
@@ -315,7 +356,13 @@ function TopicDetail({ topic, onAdopt }: { topic: TopicEntry; onAdopt: () => voi
           <KnsListItem key={game.id} leading={<span aria-hidden="true">{game.emoji}</span>} title={game.name} meta={fitText(fit)} onActivate={() => start(game)} label={`${game.name} mit ${topic.topic}: ${fitText(fit)}`} />
         ))}
       </KnsList>
-      {fitting.length === 0 &&
+      {full.loading && <KnsEmpty icon="⏳" title="Passende Spiele werden gesucht …" />}
+      {full.failed && (
+        <p role="alert">
+          Das Thema ließ sich nicht laden. <KnsButton onClick={full.retry}>Erneut versuchen</KnsButton>
+        </p>
+      )}
+      {derived && fitting.length === 0 &&
         (topic.calm ? (
           <KnsEmpty icon="🕯️" title="Nur zum ruhigen Lernen." text="Dieses Thema gibt es im Karteikasten, nicht in Wettspielen mit Punkten." />
         ) : (
@@ -558,10 +605,14 @@ function CreatePart() {
 const PAIR_GAMES = ['pairs', 'bingo', 'black-peter'];
 
 function PlayPart() {
-  const { sources } = useSources();
-  const entries = useMemo(() => (sources ? topicEntries(sources, loadLearnMappings()) : []), [sources]);
+  const { local } = useLocalSources();
+  const [mappings] = useState<LearnMappings>(loadLearnMappings);
+  const list = useTopicList(local, mappings);
+  const entries = list.topics ?? [];
   const [key, setKey] = useState(rememberedDeck);
   const entry = entries.find((e) => e.key === key);
+  const full = useFullTopic(entry, mappings);
+  const derived = full.entry?.derived;
   // Spiele mit Lernstoff aus der Bibliothek und die Quiz-Hüllen (#796), die nur hier erscheinen.
   const learnGames = learnGamesList();
   const pairGames = games.filter((g) => PAIR_GAMES.includes(g.id));
@@ -586,15 +637,21 @@ function PlayPart() {
             search="Thema suchen"
           />
         ) : (
-          <KnsEmpty icon="⏳" title={sources === null ? 'Lädt …' : 'Noch kein Lernstoff.'} />
+          <KnsEmpty icon="⏳" title={list.topics === null ? 'Lädt …' : 'Noch kein Lernstoff.'} />
         )}
         {entry && <KnsInfoRow label="Enthält" value={kindBadges(entry.direct)} />}
       </KnsSection>
       {entry && (
         <KnsSection title="2. Spiel" hint="Lernarten werden passend umgewandelt, z. B. Paare in Auswahlfragen mit Falschantworten aus dem Stapel.">
+          {full.loading && <KnsEmpty icon="⏳" title="Thema wird geladen …" />}
+          {full.failed && (
+            <p role="alert">
+              Das Thema ließ sich nicht laden. <KnsButton onClick={full.retry}>Erneut versuchen</KnsButton>
+            </p>
+          )}
           <KnsList>
-            {learnGames.map((game) => {
-              const fit = gameFit(game.learn, entry.derived);
+            {(derived ? learnGames : []).map((game) => {
+              const fit = gameFit(game.learn, derived!);
               return (
                 <KnsListItem
                   key={game.id}
@@ -750,9 +807,9 @@ function ExportPart() {
   const [dialog, setDialog] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { sources } = useSources();
+  const { local } = useLocalSources();
   const [mappings] = useState<LearnMappings>(loadLearnMappings);
-  const entries = useMemo(() => (sources ? topicEntries(sources, mappings) : []), [sources, mappings]);
+  const entries = useTopicList(local, mappings).topics ?? [];
   useEffect(() => {
     let cancelled = false;
     officialPackIndex().then((list) => !cancelled && setOfficial(list), () => !cancelled && setOfficial([]));
@@ -791,8 +848,8 @@ function ExportPart() {
           official.map((o) => <KnsLinkRow key={o.pfad} label={o.stapel.replace(/^Brett & Blatt::/, '')} hint={`${o.notizen} Notizen · ${o.notiztyp}`} href={`${base}${o.pfad}.apkg`} value=".apkg" external />)
         )}
       </KnsSection>
-      <PrintSection entries={entries} />
-      <ExamSection entries={entries} />
+      <PrintSection entries={entries} mappings={mappings} />
+      <ExamSection entries={entries} mappings={mappings} />
       {dialog && <ConsoleTextExport onClose={() => setDialog(false)} />}
       {exportOpen && <ConsoleLearnExport onClose={() => setExportOpen(false)} />}
     </>

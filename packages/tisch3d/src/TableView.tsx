@@ -21,7 +21,7 @@ import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces,
 import { SignMesh, TileMesh, benchSlot, LastMark } from './tiles';
 import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
-import { CARD_H, CardMesh, deckEdgeTexture, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
+import { CARD_H, CardMesh, DrawMark, deckEdgeTexture, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { CardFlights, useCardFlights } from './flights';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, pointSpacing, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
@@ -955,6 +955,11 @@ function Merged({ version, children }: { version: string; children: ReactNode })
 /** Zonen, deren Netze sich nie von selbst bewegen. */
 const CARD_KINDS = new Set<Zone['kind']>(['hand', 'pile', 'stock', 'row', 'trick', 'seat-hand', 'chips']);
 
+/** Tisch, auf dem außer einer Tafel nur Knöpfe und Eingaben liegen (Quiz- und Wortspiele). */
+export function signOnly(spec: TableSpec): boolean {
+  return spec.zones.some((z) => z.kind === 'sign') && spec.zones.every((z) => z.kind === 'sign' || z.kind === 'entry' || z.kind === 'buttons');
+}
+
 export function TableView({ onFocus, markers, spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false, events, hideOwnHand = false }: TableViewProps) {
   const cardFlights = useCardFlights(spec, events, passive);
   const host = useHost();
@@ -1504,7 +1509,13 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
         ];
       }
       case 'sign':
-        return [<SignMesh key={z.id} lines={z.lines} position={[z.at?.[0] ?? 0, 0.02, z.at?.[1] ?? -0.3]} width={Math.min(0.9, 0.3 + Math.max(...z.lines.map((l) => [...l].length), 8) * 0.014)} />];
+      {
+        // Im Web steht die Tafel auf sonst leeren Tischen weiter vorn und größer.
+        const alone = !floatingButtons && signOnly(spec);
+        const chars = Math.min(34, Math.max(...z.lines.map((l) => [...l].length), 8));
+        const width = Math.min(0.9, 0.3 + chars * 0.014) * (alone ? 1.15 : 1);
+        return [<SignMesh key={z.id} lines={z.lines} position={[z.at?.[0] ?? 0, 0.02, alone ? -0.08 : floatingButtons ? (z.at?.[1] ?? -0.3) : Math.max(-0.38, z.at?.[1] ?? -0.3)]} width={width} />];
+      }
       case 'bell': {
         const spot = { zone: z.id, at: 0 };
         const active = litKeys.has(spotKey(spot));
@@ -1522,6 +1533,15 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
   const frames = zones.map((z) => <ZoneFrame key={z.id} zone={z} />);
   return (
     <group>
+      {!passive &&
+        zones.map((z) => {
+          // Nachziehstapel beschriften; er leuchtet, wenn man ziehen darf oder muss.
+          if ((z.kind !== 'stock' && z.kind !== 'points') || !z.takeLabel || (z.kind === 'stock' && z.count === 0)) return null;
+          const at = z.kind === 'stock' ? z.at : z.points[0]!;
+          const spot = { zone: z.id, at: 0 };
+          const active = spec.actions.some((a) => a.kind === 'take' && spotKey(a.path[0]!) === spotKey(spot));
+          return <DrawMark key={`${z.id}-ziehen`} at={at} label={z.takeLabel} active={active} onPress={active ? () => tap(spot) : undefined} />;
+        })}
       {passive ? <Merged version={JSON.stringify(zones.filter((z) => z.kind === 'grid' || z.kind === 'points'))}>{frames}</Merged> : frames}
       {/* Karten (S4) */}
       {passive ? (

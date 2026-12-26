@@ -267,6 +267,84 @@ export function deckEdgeTexture(): CanvasTexture | null {
 
 const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const drawTextures = new Map<string, CanvasTexture>();
+
+/** Weicher goldener Schein unter einem Stapel. */
+function glowTexture(): CanvasTexture {
+  const hit = drawTextures.get('schein');
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(64, 64, 20, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,214,90,1)');
+  g.addColorStop(0.65, 'rgba(255,205,80,0.75)');
+  g.addColorStop(1, 'rgba(255,200,70,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
+  drawTextures.set('schein', t);
+  return t;
+}
+
+/** Schildchen „Ziehen“: golden, wenn man ziehen darf, sonst gedeckt. */
+function drawLabelTexture(text: string, active: boolean): CanvasTexture {
+  const key = `${text}:${active}`;
+  const hit = drawTextures.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 88;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = active ? '#ffd45e' : '#2b1b0c';
+  ctx.beginPath();
+  ctx.roundRect(4, 4, 248, 80, 40);
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = active ? '#5a3720' : '#c9a15a';
+  ctx.stroke();
+  ctx.fillStyle = active ? '#24140a' : '#f4e6c4';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${text.length > 7 ? 40 : 48}px system-ui, sans-serif`;
+  ctx.fillText(text, 128, 47);
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
+  drawTextures.set(key, t);
+  return t;
+}
+
+/** Kennzeichnet den Nachziehstapel: Schild davor, Schein darunter, solange man ziehen darf. */
+export function DrawMark({ at, label, active, onPress }: { at: readonly [number, number]; label: string; active: boolean; onPress?: () => void }) {
+  return (
+    <group position={[at[0], 0, at[1]]} userData={{ label }}>
+      {active && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0012, 0]} raycast={() => null}>
+          <planeGeometry args={[CARD_W * 2.3, CARD_H * 1.9]} />
+          <meshBasicMaterial map={glowTexture()} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+      )}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        // Nah am vorderen Tischrand steht das Schild hinter dem Stapel, sonst fiele es aus dem Bild.
+        position={[0, at[1] > 0.12 ? 0.03 : 0.004, at[1] > 0.12 ? -CARD_H / 2 - 0.034 : CARD_H / 2 + 0.038]}
+        onClick={
+          onPress
+            ? (e) => {
+                e.stopPropagation();
+                onPress();
+              }
+            : undefined
+        }
+      >
+        <planeGeometry args={[0.135, 0.046]} />
+        <meshBasicMaterial map={drawLabelTexture(label, active)} transparent depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 /** Eine Karte: Vorderseite oben (bzw. zum Betrachter), Rückseite auf der anderen Seite. */
 export function CardMesh({ face, position, rotation, lit = false, selected = false, onPress, hover }: { face: CardFace | null; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);

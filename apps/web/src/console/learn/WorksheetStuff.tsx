@@ -18,16 +18,18 @@ import { KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, Kn
 import { useDeferredValue, useMemo, useState } from 'react';
 import { classPackLinks } from '../../lib/classLearning';
 import { loadClasses } from '../../lib/classes';
-import { kindBadges, topicEntries, type TopicEntry } from '../../lib/learnHub';
+import { kindBadges, type TopicEntry } from '../../lib/learnHub';
+import { officialPaths } from '../../lib/topicList';
 import { navigate, paths } from '../../lib/router';
-import { ORIGIN_LABELS, originOf, searchItems, sheetsOfItems, sheetsOfTopic, sheetUsage, type Hit, type Origin } from '../../lib/worksheetOverview';
+import { ORIGIN_LABELS, originOf, searchItems, sheetsOfItems, sheetsOfSummary, sheetUsage, type Hit, type Origin } from '../../lib/worksheetOverview';
 import { addWorksheet, liveWorksheets, randomWorksheetId, saveWorksheet, useWorksheets } from '../../lib/worksheetStore';
-import { useSources } from './useLearnSources';
+import { useFullTopic, useFullTopics, useLocalSources, useTopicList } from './useLearnSources';
 import { itemPreview } from './WorksheetExerciseDialog';
 
 /*
  * Werkstatt-Überblick (#2247, `#/lernstoff/blaetter?ansicht=stoff`): alle Stoffe nach Thema, mit den Blättern, die sie benutzen, und eine
- * Volltextsuche über die Aufgaben selbst. Ein Treffer lässt sich ansehen und auf ein Blatt legen. Die Pakete werden erst hier geladen.
+ * Volltextsuche über die Aufgaben selbst. Ein Treffer lässt sich ansehen und auf ein Blatt legen. Geladen werden nur die Pakete des
+ * angetippten Themas, für die Suche die des gewählten Fachs.
  */
 
 /** So viele Zeilen kommen je Schritt in die Liste. */
@@ -39,7 +41,8 @@ const sheetName = (sheet: Worksheet) => sheet.title || 'Arbeitsblatt';
 const sheetNames = (sheets: readonly Worksheet[]) => [...new Set(sheets.map(sheetName))].join(', ');
 
 export function WorksheetStuff() {
-  const { sources, loading } = useSources();
+  const { local } = useLocalSources();
+  const [mappings] = useState(loadLearnMappings);
   const stored = useWorksheets();
   const sheets = useMemo(() => liveWorksheets(stored), [stored]);
   const usage = useMemo(() => sheetUsage(sheets), [sheets]);
@@ -57,11 +60,10 @@ export function WorksheetStuff() {
   const [classPacks] = useState(() => new Set(loadClasses().flatMap((c) => Object.values(classPackLinks(c.code)))));
   const search = useDeferredValue(query.trim());
 
-  const origins = useMemo(() => [...new Set((sources ?? []).filter((s) => s.col.notes.length > 0).map((s) => originOf(s, classPacks)))], [sources, classPacks]);
-  const all = useMemo(
-    () => (sources ? topicEntries(origin ? sources.filter((s) => originOf(s, classPacks) === origin) : sources, loadLearnMappings(), level || null) : []),
-    [sources, origin, level, classPacks],
-  );
+  const origins = useMemo(() => [...new Set([...(local ?? []).filter((s) => s.col.notes.length > 0).map((s) => originOf(s, classPacks)), 'official' as const])], [local, classPacks]);
+  const shownLocal = useMemo(() => (origin && local ? local.filter((s) => originOf(s, classPacks) === origin) : local), [local, origin, classPacks]);
+  const list = useTopicList(shownLocal, mappings, level || null, !origin || origin === 'official');
+  const all = useMemo(() => list.topics ?? [], [list.topics]);
   const subjects = [...new Set(all.map((t) => t.subject))];
   const inSubject = all.filter((t) => !subject || t.subject === subject);
   const grades = [...new Set(inSubject.map((t) => t.grade).filter(Boolean))].sort((a, b) => Number(a) - Number(b));
@@ -69,7 +71,14 @@ export function WorksheetStuff() {
   const topics = inSubject.filter((t) => (!grade || (grade === '-' ? !t.grade : t.grade === grade)) && (!kind || t.direct[kind]));
   const chosen = only ? topics.find((t) => t.key === only) : undefined;
   const searching = search !== '' || chosen !== undefined;
-  const hits = searching ? searchItems(chosen ? [chosen] : topics, search, kind) : [];
+  // Ohne Fach sucht die Volltextsuche nur im Stoff auf dem Gerät, sonst müssten alle Pakete geladen werden.
+  const searchScope = subject ? topics : topics.filter((t) => officialPaths(t).length === 0);
+  const chosenFull = useFullTopic(chosen, mappings, level || null);
+  const textFull = useFullTopics(search !== '' && !chosen ? searchScope : null, mappings, level || null, false);
+  const loading = list.topics === null || (chosen ? chosenFull.loading : textFull.loading);
+  const failed = list.failed ? list.reload : chosenFull.failed ? chosenFull.retry : textFull.failed ? textFull.retry : null;
+  const hits = !searching ? [] : searchItems(chosen ? (chosenFull.entry ? [chosenFull.entry] : []) : (textFull.full ?? []), search, kind);
+  const hintSubject = search !== '' && !chosen && !subject && searchScope.length < topics.length;
   const groups = [...new Set(topics.slice(0, limit).map(topicGroup))];
   const filter = <T,>(set: (value: T) => void) => (value: T) => {
     set(value);
@@ -107,6 +116,12 @@ export function WorksheetStuff() {
         <KnsChoiceRow label="Lernart" value={kind} choices={[{ value: '' as const, label: 'Alle' }, ...kinds.map((k) => ({ value: k, label: LEARN_KIND_LABELS[k].many }))]} onChange={filter(setKind)} mode="dialog" />
       </KnsSection>
       {loading && <KnsEmpty icon="⏳" title="Die Lernpakete werden geholt …" />}
+      {failed && (
+        <KnsBanner tone="warning" title="Nicht geladen" action={<KnsButton onClick={failed}>Erneut versuchen</KnsButton>}>
+          Offizielle Lernpakete ließen sich nicht laden.
+        </KnsBanner>
+      )}
+      {hintSubject && <KnsBanner title="Wähle ein Fach">Dann werden auch die Aufgaben der offiziellen Pakete durchsucht.</KnsBanner>}
       {!loading && chosen && (
         <KnsSection title={topicLabel(chosen)} hint={`${topicGroup(chosen)} · ${topicSources(chosen).join(' + ')}`}>
           <div className="kns-ws-add">
@@ -119,7 +134,7 @@ export function WorksheetStuff() {
               ‹ Alle Themen
             </KnsButton>
           </div>
-          {sheetsOfTopic(chosen, usage).map((sheet) => (
+          {sheetsOfSummary(chosen, sheets, usage).map((sheet) => (
             <KnsLinkRow key={sheet.id} label={`📄 ${sheetName(sheet)}`} hint="Benutzt dieses Thema." href={paths.worksheet(sheet.id)} />
           ))}
         </KnsSection>
@@ -160,7 +175,7 @@ export function WorksheetStuff() {
                   .slice(0, limit)
                   .filter((t) => topicGroup(t) === group)
                   .map((topic) => {
-                    const on = sheetsOfTopic(topic, usage);
+                    const on = sheetsOfSummary(topic, sheets, usage);
                     const meta = [`${topic.notes} ${topic.notes === 1 ? 'Eintrag' : 'Einträge'}`, kindBadges(topic.direct), topicSources(topic).join(' + ')].join(' · ');
                     return (
                       <KnsListItem

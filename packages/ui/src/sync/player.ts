@@ -18,6 +18,8 @@ export interface PlayerPass {
   token: string;
   name: string;
   avatar: string;
+  /** Wann Name oder Bild zuletzt selbst geändert wurden (ms). */
+  namedAt?: number;
   /** Spielercode, damit er auch über Rettungscode oder Passkey auf ein neues Gerät kommt. */
   code: string | null;
   /** Turniere, die dieser Spieler kennt; so findet ein neues Gerät sie ohne Link wieder. */
@@ -149,7 +151,7 @@ export function parsePlayerCode(input: string): string | null {
 /** Macht aus fremden Daten einen gültigen Ausweis oder nichts. */
 export function sanitizePlayerPass(value: unknown): PlayerPass | null {
   if (!value || typeof value !== 'object') return null;
-  const { token, name, avatar, code, tournaments, removed: removedRaw, passKey } = value as Record<string, unknown>;
+  const { token, name, avatar, namedAt, code, tournaments, removed: removedRaw, passKey } = value as Record<string, unknown>;
   const key = parsePassKey(passKey);
   const removed = sanitizeRemoved(removedRaw);
   const known = sanitizeTournaments(tournaments).filter((item) => survivesRemoval(item, removed));
@@ -159,12 +161,14 @@ export function sanitizePlayerPass(value: unknown): PlayerPass | null {
     name: typeof name === 'string' ? name.slice(0, 40) : '',
     avatar: typeof avatar === 'string' ? avatar.slice(0, 20) : '',
     code: typeof code === 'string' ? parsePlayerCode(code) : null,
+    ...withNamedAt(typeof namedAt === 'number' && namedAt > 0 ? namedAt : undefined),
     ...(known.length > 0 ? { tournaments: known } : {}),
     ...(removed.length > 0 ? { removed } : {}),
     ...(key ? { passKey: key } : {}),
   };
 }
 
+const withNamedAt = (namedAt: number | undefined) => (namedAt ? { namedAt } : {});
 const withTournaments = (tournaments: KnownTournament[]) => (tournaments.length > 0 ? { tournaments } : {});
 const withRemoved = (removed: RemovedTournament[]) => (removed.length > 0 ? { removed } : {});
 const withPassKey = (passKey: string | undefined) => (passKey ? { passKey } : {});
@@ -180,17 +184,23 @@ export function playerBlock(salt: string, serverUrl: () => string | null, store:
     read: store.read,
     write: store.write,
     sanitize: (value) => sanitizePlayerPass(value) ?? store.read(),
-    merge: (remote, local) => ({
+    // Name und Bild: Wer sie zuletzt geändert hat, gilt auf allen Geräten; ohne Zeitpunkt bleibt der eigene.
+    merge: (remote, local) => {
+      const renamedElsewhere = !!remote.name && (remote.namedAt ?? 0) > (local.namedAt ?? 0);
+      const named = renamedElsewhere || !local.name ? remote : local;
+      return {
       token: remote.token,
-      name: local.name || remote.name,
-      avatar: local.name ? local.avatar : remote.avatar,
+      name: named.name,
+      avatar: named.avatar,
+      ...withNamedAt(named.namedAt),
       code: remote.code ?? local.code,
       ...withTournaments(mergeTournaments(local.tournaments, remote.tournaments, mergeRemoved(local.removed, remote.removed))),
       ...withRemoved(mergeRemoved(local.removed, remote.removed)),
       // Der Schlüssel, den der Server kennt, gilt: Hat ein zweites Gerät unabhängig einen eigenen erzeugt, übernimmt es den gemeinsamen.
       ...withPassKey(remote.passKey ?? local.passKey),
-    }),
-    same: (a, b) => a.token === b.token && a.name === b.name && a.avatar === b.avatar && a.code === b.code && a.passKey === b.passKey && JSON.stringify(sortedCodes(a)) === JSON.stringify(sortedCodes(b)) && JSON.stringify(sortedRemoved(a)) === JSON.stringify(sortedRemoved(b)),
+      };
+    },
+    same: (a, b) => a.token === b.token && a.name === b.name && a.avatar === b.avatar && a.namedAt === b.namedAt && a.code === b.code && a.passKey === b.passKey && JSON.stringify(sortedCodes(a)) === JSON.stringify(sortedCodes(b)) && JSON.stringify(sortedRemoved(a)) === JSON.stringify(sortedRemoved(b)),
   };
 }
 
