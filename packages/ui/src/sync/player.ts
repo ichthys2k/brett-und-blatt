@@ -1,6 +1,6 @@
 import { deriveKeys, open, seal, type VaultKeys } from './crypto';
 import { parsePassKey } from './pass';
-import { fetchRemote, putRemote, SyncError, type SyncBlock } from './vault';
+import { fetchRemote, putRemote, SyncError, type SyncBlock, SyncDeletedError, deleteRemote } from './vault';
 
 /**
  * Spielerausweis (W-052): macht die geheime Kennung, an der ein Online-Raum seine Mitglieder
@@ -200,6 +200,11 @@ function withoutPassKey(pass: PlayerPass): PlayerPass {
   return rest;
 }
 
+/** Löscht das Schloss eines Spielercodes („Pass überall löschen“): nur noch der leere Vermerk bleibt. */
+export async function deletePlayerLock(serverUrl: () => string | null, code: string): Promise<void> {
+  await deleteRemote(serverUrl, (await lockKeys(code)).id);
+}
+
 function lockKeys(code: string): Promise<VaultKeys> {
   return deriveKeys(new TextEncoder().encode(code), 'code', CODE_LOCK_SALT);
 }
@@ -210,7 +215,12 @@ export async function createPlayerLock(serverUrl: () => string | null, pass: Pla
     const code = randomPlayerCode();
     const keys = await lockKeys(code);
     // Kein Nachsehen vorher (jedes „gibt es nicht“ zählt beim Server als Fehlversuch): Schreiben mit Stand 0 scheitert mit 409, wenn der Code vergeben ist.
-    if (await putRemote(serverUrl, keys.id, await seal(keys, { v: 1, player: withoutPassKey({ ...pass, code }) }), 0)) return code;
+    try {
+      if (await putRemote(serverUrl, keys.id, await seal(keys, { v: 1, player: withoutPassKey({ ...pass, code }) }), 0)) return code;
+    } catch (error) {
+      // Ein gelöschter Pass hält seinen Code besetzt: den nächsten nehmen.
+      if (!(error instanceof SyncDeletedError)) throw error;
+    }
   }
   throw new SyncError('Kein freier Code gefunden. Noch einmal versuchen.');
 }

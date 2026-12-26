@@ -38,7 +38,7 @@ Der Briefkasten ist ein kleines Postfach auf dem Spieleserver von Brett & Blatt,
 - **Schalter aufheben:** im Familienrat „Erst die Aufgabe, dann das Spiel“ ausschalten. Er gilt dann beim nächsten Abholen (wenige Minuten bei offener App) nicht mehr.
 - **Verbindung lösen:** Löst euer Kind (oder ihr) in Brett & Blatt die Verbindung („Gutschein einlösen“ → „Verbindung lösen“), ist der Schalter sofort aus, und es werden keine Zahlen mehr gemeldet. Der Briefkasten mit seinen Inhalten wird dabei gelöscht (bei der Rettungskarte: ihr schaltet ihn im Familienrat ab).
 - **Eine Aufgabe zurücknehmen:** Bestätigte oder geschaffte Aufgaben bleiben im Buch (nichts wird abgezogen); eine noch nicht abgeholte Aufgabe könnt ihr durch Lösen der Verbindung loswerden.
-- **Alles löschen:** Den Pass auf dem Gerät löschen, oder den Briefkasten (13 Monate Ruhe) – dann ist auch auf dem Server nichts mehr da.
+- **Alles löschen:** „Nur von diesem Gerät entfernen“ löscht den Pass samt Aufgaben und Schalter nur auf diesem Gerät; der Briefkasten auf dem Server bleibt. Ihn löschen „Verbindung lösen“, „Pass überall löschen“ (auch den Briefkasten über die Rettungskarte) oder, nach 13 Monaten ohne Zugriff, der Server selbst. Cloudflare hält für die Datenspeicher des Servers 30 Tage Verlauf vor.
 
 ## Wer kann etwas sehen oder setzen
 

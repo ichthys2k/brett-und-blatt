@@ -1,6 +1,6 @@
 import type { ClassView } from '@brett-und-blatt/online';
 import { MAX_PASS_LEADS, PASSES_INFO, openProgress, sealProgress } from './classCrypto';
-import { loadChildPasses, mergeChildPasses, saveChildPasses, sanitizeChildPasses } from './classPasses';
+import { loadAllChildPasses, mergeChildPasses, saveChildPasses, sanitizeChildPasses } from './classPasses';
 import { sameChildPasses } from './classPassesCore';
 import { classAct, classData } from './classes';
 import { ensureLeadKeys } from './classLearning';
@@ -37,9 +37,9 @@ export async function syncClassPasses(code: string, startView: ClassView): Promi
     }
     const fetched = await classData<{ blob: string | null; v: number }>(code, 'passes');
     if (!fetched) return { status: 'problem', text: 'Die Ausweise der Klasse konnten nicht geholt werden.' };
-    const local = loadChildPasses();
+    const local = loadAllChildPasses();
     const mine = local.filter((c) => c.classCode === code);
-    let remote = [] as ReturnType<typeof loadChildPasses>;
+    let remote = [] as ReturnType<typeof loadAllChildPasses>;
     if (fetched.blob) {
       const opened = (await openProgress(fetched.blob, me, keys.priv, PASSES_INFO)) as { v?: number; passes?: unknown } | null;
       // Noch nicht eingepackt: Eine andere Leitung legt den Block beim nächsten Öffnen der Klasse für mich neu ab.
