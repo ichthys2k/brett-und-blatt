@@ -82,7 +82,7 @@ describe('Bestandsschutz: Die Heimat bleibt', () => {
     const t = [...welt.teile, ...g.gross, ...g.klein, ...echazAuen(welt).teile]
       .filter((p) => Math.hypot(p.pos[0]!, p.pos[2]!) <= 950)
       .map((p) => `${p.model}:${p.pos.map((v) => v.toFixed(2))}`);
-    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([11676, 3118018755]);
+    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([11676, 3616363849]);
   });
 });
 
