@@ -10,6 +10,7 @@
 import { sameValue, baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
+import '../../lib/kulissenBoden';
 import { GrafikRegler, grafikStand, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { math, QuestionBody, QuizDock, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
