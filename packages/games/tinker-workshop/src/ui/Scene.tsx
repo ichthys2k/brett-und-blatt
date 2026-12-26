@@ -100,6 +100,35 @@ export function Scene({ g, site, view, puzzle }: { g: Geometry; site: Site; view
   );
 }
 
+/** Was einer Werkstatt noch fehlt, als Bild über ihrer oberen rechten Ecke. */
+export function Missing({ g, at, wares }: { g: Geometry; at: number; wares: readonly number[] }) {
+  const [col, row] = spotOf(g, at);
+  return (
+    <g className="tuw-missing">
+      {wares.map((ware, i) => (
+        <g key={ware} transform={`translate(${col * 10 + 17.4 - i * 5.4} ${row * 10 + 2.6})`}>
+          <circle r={2.6} />
+          <WareIcon ware={ware} x={0} y={0} size={3.6} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Zeigt den ersten Zug: ein Finger fährt den Weg entlang. */
+export function Finger({ g, move }: { g: Geometry; move: TinkerMove }) {
+  if (move.type !== 'belt') return null;
+  const path = move.cells.map((c, i) => `${i === 0 ? 'M' : 'L'}${middle(g, c.at).join(' ')}`).join('');
+  return (
+    <g className="tuw-finger">
+      <path d={path} />
+      <circle r={3.2}>
+        <animateMotion dur={`${Math.max(2, move.cells.length / 4)}s`} repeatCount="indefinite" path={path} />
+      </circle>
+    </g>
+  );
+}
+
 /** Geisterbild eines Zugs, der noch nicht gebaut ist. */
 export function Ghost({ g, move }: { g: Geometry; move: TinkerMove }) {
   if (move.type === 'remove') return <>{move.cells.map((cell) => <Mark key={cell} g={g} cell={cell} kind="remove" />)}</>;

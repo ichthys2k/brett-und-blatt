@@ -2,7 +2,7 @@ import { computeBotMove, isLegalMove, resolveOptions } from '@brett-und-blatt/en
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
-  cellAt, diagnose, gameModule, MAX_BUILD_MOVES, nextSolutionMove, PUZZLES, simulate, usedCells, type TinkerMove, type TinkerState,
+  cellAt, diagnose, gameModule, MAX_BUILD_MOVES, nextSolutionMove, PUZZLES, puzzleOf, simulate, usedCells, type TinkerMove, type TinkerState,
 } from '../src';
 
 const start = (puzzle = PUZZLES[0]!.id): TinkerState => gameModule.setup(1, resolveOptions(gameModule, { puzzle }), 'test');
@@ -22,6 +22,20 @@ function botPlays(state: TinkerState): TinkerState {
 }
 
 describe('Aufträge', () => {
+  it('drei Kapitel mit je sechs Aufträgen', () => {
+    expect(PUZZLES.map((p) => p.chapter)).toEqual([1, 2, 3].flatMap((c) => Array<number>(6).fill(c)));
+    expect(new Set(PUZZLES.map((p) => p.id)).size).toBe(18);
+  });
+
+  it('wo eine Weiche oder Zusammenführung verlangt ist, geht es ohne nicht', () => {
+    for (const puzzle of PUZZLES.filter((p) => p.chapter === 3)) {
+      for (const solution of puzzle.solutions) {
+        const routers = solution.some((m) => (m.type === 'place' && (m.part === 'splitter' || m.part === 'merger')) || (m.type === 'belt' && m.routers));
+        expect(routers, puzzle.id).toBe(true);
+      }
+    }
+  });
+
   for (const puzzle of PUZZLES) {
     it(`${puzzle.id}: ohne Bau nicht geschafft, mit jeder der drei Musterlösungen schon`, () => {
       const fresh = start(puzzle.id);
@@ -42,7 +56,10 @@ describe('Aufträge', () => {
       expect(gameModule.result(end)).toEqual({ kind: 'win', winners: [0] });
       expect(gameModule.dailyScore!(end, 0)).toBe(usedCells(end));
       // Nach ungünstigen Zügen räumt er erst auf.
-      let messy = apply(start(puzzle.id), { type: 'belt', cells: [{ at: cellAt(4, 4), dir: 0 }] });
+      const stray = [cellAt(4, 4), cellAt(4, 3), cellAt(2, 3), cellAt(6, 5)]
+        .map((at): TinkerMove => ({ type: 'belt', cells: [{ at, dir: 0 }] }))
+        .find((move) => gameModule.isLegal!(start(puzzle.id), 0, move))!;
+      let messy = apply(start(puzzle.id), stray);
       messy = apply(messy, { type: 'run' });
       expect(gameModule.result(botPlays(messy))?.kind).toBe('win');
       // Warmlaufen, dann die schnellste von fünf Messungen.
@@ -63,6 +80,14 @@ describe('Aufträge', () => {
       return performance.now() - before;
     });
     expect(Math.min(...times)).toBeLessThan(50);
+  });
+});
+
+describe('Halbfertiges Brett', () => {
+  it('der Tipp baut auch wieder auf, was vom Start abgerissen wurde', () => {
+    const state = start('one-for-two');
+    const torn = apply(state, { type: 'remove', cells: [cellAt(4, 3)] });
+    expect(gameModule.result(botPlays(torn))?.kind).toBe('win');
   });
 });
 
@@ -88,9 +113,9 @@ describe('Züge', () => {
   const belt: TinkerMove = { type: 'belt', cells: [{ at: cellAt(3, 4), dir: 0 }] };
 
   it('Zurücknehmen stellt den Bau wieder her, auch nach dem Abreißen', () => {
-    let state = PUZZLES[1]!.solutions[0]!.reduce(apply, start('first-mutschel'));
+    let state = puzzleOf('first-mutschel').solutions[0]!.reduce(apply, start('first-mutschel'));
     const { belts, buildings } = state;
-    const mill = buildings[PUZZLES[1]!.fixed.length]!;
+    const mill = buildings[puzzleOf('first-mutschel').fixed.length]!;
     state = apply(state, { type: 'remove', cells: [mill[2]] });
     expect(state.buildings).toHaveLength(buildings.length - 1);
     state = apply(state, { type: 'undo' });

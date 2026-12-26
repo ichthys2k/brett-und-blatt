@@ -55,6 +55,15 @@ function producers(b: BuildingNode, ware: number): BuildingNode[] {
   return [...found].sort((a, c) => a.id - c.id);
 }
 
+/** Je Werkstatt und Ziel die Waren, für die keine Bahn von einer passenden Stelle ankommt. */
+export function missingInputs(site: Site): { at: number; wares: number[] }[] {
+  return [...site.buildings.values()].flatMap((b) => {
+    const needs = b.type.kind === 'target' ? [b.filter] : b.type.kind === 'machine' ? b.recipe!.inputs.map(([ware]) => ware) : [];
+    const wares = needs.filter((ware) => producers(b, ware).length === 0);
+    return wares.length > 0 ? [{ at: b.at, wares }] : [];
+  });
+}
+
 /** Rechnet die letzte Minute vor `end` Takt für Takt und zählt, was jede Werkstatt tut. */
 function measure(site: Site, end: number): Map<number, Share> {
   const shares = new Map<number, Share>();

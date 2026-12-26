@@ -99,7 +99,9 @@ export function setup(puzzleId: string): TinkerState {
     const result = applyCommand(site, { kind: 'place', type: BUILDING[fixed.part], at: fixed.at, filter: fixed.filter });
     if (!result.ok) throw new Error(`Auftrag ${puzzle.id}: ${result.reason}`);
   }
-  return { ...empty, ...readBuild(site), history: [], moves: 0, run: null, done: false };
+  let state: TinkerState = { ...empty, ...readBuild(site), history: [], moves: 0, run: null, done: false };
+  for (const move of puzzle.start ?? []) state = applyMove(state, 0, move).state;
+  return { ...state, history: [], moves: 0 };
 }
 
 /** Rechnet den Bau bis zu zehn Spielminuten. */

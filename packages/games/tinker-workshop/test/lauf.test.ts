@@ -7,7 +7,7 @@ import {
   advancePlayback, bottleneckText, createPlayback, createRunSite, currentCounts, findBottleneck, gameModule, PUZZLES, simulate, wareDots,
   type Goal, type TinkerState,
 } from '../src';
-import { HEIGHT, WIDTH } from '../src/puzzles';
+import { HEIGHT, puzzleOf, WIDTH } from '../src/puzzles';
 
 const solved = (puzzle: (typeof PUZZLES)[number], index: number): TinkerState => {
   const state = puzzle.solutions[index]!.reduce(
@@ -28,7 +28,7 @@ function oracleFor(state: TinkerState): Oracle {
 }
 
 describe('Abspielen', () => {
-  for (const puzzle of PUZZLES.slice(0, 3)) {
+  for (const puzzle of ['first-belt', 'first-mutschel', 'split-and-cross', 'two-into-one'].map(puzzleOf)) {
     it(`${puzzle.id}: Anzeige und Rechnung stimmen in jedem Takt überein`, () => {
       const state = solved(puzzle, 1);
       const play = createPlayback(state);
@@ -51,7 +51,7 @@ describe('Abspielen', () => {
   }
 
   it('große Sprünge („sofort“) ergeben dasselbe wie einzelne Takte', () => {
-    const state = solved(PUZZLES[1]!, 2);
+    const state = solved(puzzleOf('first-mutschel'), 2);
     const jump = createPlayback(state);
     const steps = createPlayback(state);
     advancePlayback(jump, jump.end);

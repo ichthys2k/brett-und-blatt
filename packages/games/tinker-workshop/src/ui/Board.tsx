@@ -5,13 +5,13 @@
 import { BUILDING, BUILDINGS, defaultRecipe, laneDir, neighbour, RECIPES, WARES, type BuildingKey, type Dir } from '@brett-und-blatt/fabrik';
 import { askConfirm, FitBox, GridBoard, useElementSize, useInputIntent, useInputSource, type BoardProps } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { diagnose } from '../bottleneck';
+import { diagnose, missingInputs } from '../bottleneck';
 import { cellName, describeMove, DIRECTIONS } from '../describe';
 import { dragPath, extendPath, placeAt, planBelt, shortestPath } from '../path';
 import { currentCounts } from '../playback';
 import { HEIGHT, puzzleOf, WIDTH } from '../puzzles';
 import { createRunSite, usedCells, type TinkerMove, type TinkerState } from '../rules';
-import { cellOf, geometry, Ghost, Mark, Scene, spotOf, turnDir } from './Scene';
+import { cellOf, Finger, geometry, Ghost, Mark, Missing, Scene, spotOf, turnDir } from './Scene';
 import { RouterIcon, WareIcon } from './icons';
 import { countText, ResultCard, useRunning, Wares } from './run';
 import { addTry } from './tries';
@@ -60,11 +60,13 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
   const [phase, setPhase] = useState<'build' | 'run' | 'result'>('build');
   const active = playable && phase === 'build';
   const [showProblem, setShowProblem] = useState(false);
+  const [help, setHelp] = useState(false);
   /** Nach „Laufen lassen“ kommt das Ergebnis mit der nächsten Sicht. */
   const wanted = useRef(false);
   const problem = useMemo(() => diagnose(view), [view]);
   const running = useRunning(view, phase === 'run', () => {
-    setPhase('result');
+    // Im Einstieg bleibt das Brett frei, die Rückmeldung steht darüber.
+    setPhase(practice ? 'build' : 'result');
     if (view.run?.solved && !practice) addTry(view.puzzle, { cells: usedCells(view), minutes: view.run.minutes.length });
   }, () => setPhase('build'));
   useEffect(() => {
@@ -90,6 +92,11 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
   const shownMove = plan?.move ?? (placing && cursor !== null && active ? placeAt(view, tool, cursor) : null);
   const buildHint = hint && (hint.type === 'belt' || hint.type === 'place' || hint.type === 'remove') ? hint : null;
 
+  const missing = useMemo(() => missingInputs(site).filter(({ at }) => site.owner[at]! > puzzle.fixed.length), [site, puzzle]);
+  /** Nur beim allerersten Auftrag und bis zum ersten Zug. */
+  const finger = active && !practice && !draft && puzzle.id === 'first-belt' && view.moves === 0 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ? puzzle.solutions[0]![0]!
+    : null;
   const reset = (): void => {
     setDraft(null);
     setMessage(null);
@@ -269,7 +276,7 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
   const text = running
     ? `Minute ${Math.min(view.run!.minutes.length, running.play.minutes.length + 1)}: ${countText(view, currentCounts(running.play))}`
     : message ?? draftText ?? (hint ? `Tipp: ${describeMove(view, hint)}.` : null)
-      ?? (showProblem ? problem?.text : null) ?? runText(view) ?? puzzle.task;
+      ?? (help ? puzzle.help : null) ?? (showProblem ? problem?.text : null) ?? runText(view) ?? puzzle.task;
 
   const finish = async (): Promise<void> => {
     if (view.run?.solved || await askConfirm({ title: 'Schon aufhören?', text: 'Der Auftrag ist noch nicht geschafft.', action: 'Aufhören', cancel: 'Weiter tüfteln' })) {
@@ -285,7 +292,7 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
   const [loupeCol, loupeRow] = loupe ? spotOf(g, loupe.cell) : [0, 0];
 
   return (
-    <div className="tuw-wrap" ref={sizeRef} data-wide={wide || undefined}>
+    <div className="tuw-wrap" ref={sizeRef} data-wide={wide || undefined} data-practice={practice || undefined}>
       <div className="tuw-info">
         <p role={running ? undefined : 'status'}>{text}</p>
         {draft && draft.length > 1 && !dragging && plan?.move && (
@@ -293,6 +300,9 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
         )}
         {draft && !dragging && (
           <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Bahn verwerfen" onClick={reset}>✕</button>
+        )}
+        {!running && !draft && !practice && (
+          <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Hilfe" aria-pressed={help} onClick={() => setHelp(!help)}>?</button>
         )}
         {!draft && buildHint && (
           <button type="button" className="bub-game-button" onClick={() => send(buildHint)}>Tipp bauen</button>
@@ -327,6 +337,8 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
                 <Scene g={g} site={site} view={view} puzzle={puzzle} />
                 {!draft && buildHint && <Ghost g={g} move={buildHint} />}
                 {shownMove && <Ghost g={g} move={shownMove} />}
+                {!running && missing.map((m) => <Missing key={m.at} g={g} {...m} />)}
+                {finger && <Finger g={g} move={finger} />}
                 {draft && <Mark g={g} cell={draft[0]!} kind="anchor" />}
                 {showProblem && problem && <Mark g={g} cell={problem.at} kind="wrong" />}
                 {wrong.map((cell) => <Mark key={cell} g={g} cell={cell} kind="wrong" />)}

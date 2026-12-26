@@ -35,7 +35,7 @@ export function nextSolutionMove(view: TinkerState): TinkerMove {
   };
   const goal = targetsOf(view.puzzle).reduce((best, next) => (fit(next.state) > fit(best.state) ? next : best));
   const want = cellsOf(goal.state);
-  const fixed = puzzleOf(view.puzzle).fixed.length;
+  const { fixed: { length: fixed }, start } = puzzleOf(view.puzzle);
   for (const [, type, at, recipe, filter] of view.buildings.slice(fixed)) {
     if (want.has(`${type}@${at}:${recipe}:${filter}`)) continue;
     const { width, height } = BUILDINGS[type]!;
@@ -47,7 +47,12 @@ export function nextSolutionMove(view: TinkerState): TinkerMove {
     move.type === 'belt'
       ? move.cells.some((c) => !own.has(`${c.at * 2 + (c.bridge ? 1 : 0)}:${moveValue(c)}`))
       : move.type === 'place' && !view.buildings.some(([, type, at]) => type === BUILDING[move.part] && at === move.at));
-  return missing ?? fallback;
+  if (missing) return missing;
+  // Abgerissene Teile des halbfertigen Bretts, die in keinem Zug der Lösung stecken.
+  const rest = (start ?? [])
+    .flatMap((move) => (move.type === 'belt' ? move.cells : []))
+    .filter((c) => want.has(`${c.at * 2}:${moveValue(c)}`) && !own.has(`${c.at * 2}:${moveValue(c)}`));
+  return rest.length > 0 ? { type: 'belt', cells: rest } : fallback;
 }
 
 export const solutionBot: BotDefinition<TinkerState, TinkerMove> = {

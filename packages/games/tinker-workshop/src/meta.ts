@@ -20,6 +20,7 @@ export const meta: GameInfo = {
     'Lege Bahnen von den Quellen zu den Zielen: mit dem Finger ziehen, oder Anfang und Ziel antippen. Werkstätten verarbeiten Zutaten zu neuen Waren.',
     '„Laufen lassen“ rechnet bis zu zehn Spielminuten. Der Auftrag ist geschafft, wenn das Ziel drei Minuten hintereinander erreicht wird.',
     'Kreuzt du eine Bahn, entsteht eine Brücke. Beginnst du mitten auf einer Bahn, entsteht eine Weiche, endest du auf einer, eine Zusammenführung.',
+    'Klappt es nicht, zeigt „Wo ist es eng?“ die engste Stelle. „?“ gibt einen Hinweis in Worten, der Tipp den nächsten Zug.',
     'Abreißen und Zurücknehmen kosten nichts. Je weniger Felder du belegst, desto besser.',
   ],
 };

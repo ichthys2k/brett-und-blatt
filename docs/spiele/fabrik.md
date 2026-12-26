@@ -15,7 +15,8 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | C1 | Spielmodul `packages/games/tinker-workshop` mit drei Aufträgen (Entwurf) | gebaut 26.12.2026 |
 | C2 | Brett: Ziehen, Lupe, Tippen, Steuerkreuz | gebaut 26.12.2026 |
 | C3 | Lauf in 1×, 4×, sofort, Engpass, Ergebniskarte mit drei Musterlösungen | gebaut 26.12.2026 |
-| C4 und folgende | Kapitel, Welt | offen |
+| C4 | Kapitel 1 bis 3 (18 Aufträge, je drei Musterlösungen), Hilfestufen, fünf Lektionen | gebaut 26.12.2026, Kapitelsperre offen |
+| C5 und folgende | Kapitel 4 bis 6, Tagesaufgabe, Welt | offen |
 
 Wasserkraft, Falten und Nachholen nach Abwesenheit fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
@@ -66,3 +67,4 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 - Im flachen Querformat ist nur das Bild gespiegelt (`Geometry` in `src/ui/Scene.tsx`), nie der Spielstand.
 - Abweichung vom Plan: X am Controller bleibt die Großansicht der Plattform, abgerissen wird mit dem Werkzeug „Abreißen“. Pipette und „Vor“ fehlen noch.
 - Abspielen (`src/playback.ts`) rechnet mit demselben Kern wie `run`; `test/lauf.test.ts` vergleicht es Takt für Takt mit der Vergleichsrechnung. Abweichung vom Plan: Die Waren liegen als SVG über dem Brett, nicht auf einem Canvas (höchstens 80 Felder).
+- Aufträge stehen in `src/puzzles.ts`, Lösungen in `src/solutions.ts`, Lektionen in `src/lessons.ts`. Hilfestufen: Satz („?“), dann Tipp und „Tipp bauen“ der App; dazu Finger beim ersten Auftrag, Bilder fehlender Zutaten und ein halbfertiges Brett in 3.1. Offen: Kapitel 3 soll erst nach vier Aufträgen aus Kapitel 2 aufgehen (noch ist alles frei); die Schwierigkeit ist nicht mit Kindern erprobt.

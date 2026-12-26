@@ -189,6 +189,21 @@
   }
 }
 
+/* Im Einstieg steht Text darüber: Das ganze Brett bleibt sichtbar, denn beim Ziehen kann nicht gescrollt werden. */
+.tuw-wrap[data-practice]:not([data-wide]) {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+
+.tuw-wrap[data-practice]:not([data-wide]) .tuw-stage {
+  min-height: 0;
+}
+
+.tuw-wrap[data-practice] .tuw-info p {
+  display: none;
+}
+
 /* ---------- Lauf und Ergebnis ---------- */
 
 .tuw-wares {
@@ -273,6 +288,29 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
+}
+
+/* ---------- Hilfen ---------- */
+
+.tuw-missing circle {
+  fill: #fffaf0;
+  stroke: #b3301f;
+  stroke-width: 0.6;
+  stroke-dasharray: 1.4 0.8;
+}
+
+.tuw-finger path {
+  fill: none;
+  stroke: #2f8f6b;
+  stroke-width: 1.4;
+  stroke-dasharray: 2 2;
+  stroke-linejoin: round;
+}
+
+.tuw-finger circle {
+  fill: rgb(255 250 240 / 0.85);
+  stroke: #16324a;
+  stroke-width: 0.8;
 }
 
 /* ---------- Zeichnung ---------- */
