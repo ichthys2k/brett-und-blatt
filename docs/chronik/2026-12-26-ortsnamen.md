@@ -1,1 +1,1 @@
-**26.12. – Ortsanzeige in den 20 Orten:** Oben links stand in den neuen Orten „Vor den Toren“; `ortschaftAn` (`packages/worlds/mutschelbach/src/ortschaften.ts`) nennt jetzt Stadt, Dorf oder Weiler.
+**26.12. – Ortsanzeige in den 20 Orten:** Oben links stand in den neuen Orten „Vor den Toren“; `ortschaftAn` (`packages/worlds/mutschelbach/src/ortschaften.ts`) nennt jetzt Stadt, Dorf oder Weiler. Außerdem standen die Tannen rund um den Stausee bis in den Weiler Glems; dort, auf den Wegen und Bahnstreifen wachsen keine mehr (`ui/Stausee.tsx`).
