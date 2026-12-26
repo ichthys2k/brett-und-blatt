@@ -1,6 +1,8 @@
+import { amBerg } from './geografie';
 import { standHoehe } from './bruecke';
 import { LAGEN, toWelt, type LandId } from './lage';
 import { LANDSCHAFTEN } from './landschaften';
+import { ORTSCHAFTEN } from './ortschaften';
 import { baueNebenTore, nebenweltAn, type NebenTor, type NebenweltId } from './nebenwelt/index';
 import type { Welt } from './welt';
 
@@ -46,8 +48,19 @@ const landschaft = (id: string, blatt: ZielBlatt, blick: readonly [number, numbe
   return { id, name: LANDSCHAFTEN.find((l) => l.id === id)!.name, farbe: FARBEN[id]!, blatt, plaetze: plaetze.map(welt), blick: welt(blick) };
 };
 
-/** Die Landschaften in der Reihenfolge der Knöpfe. */
+/** Die Kleinstädte und Dörfer: auf dem Platz, mit Blick zum Portal. */
+const ORTSZIELE: readonly Landziel[] = ORTSCHAFTEN.map((o) => ({
+  id: o.id,
+  name: o.name,
+  farbe: o.farbe,
+  blatt: 'umland',
+  plaetze: o.dorf ? [[o.x, o.z + 3], [o.x - 4, o.z + 1], [o.x + 3, o.z - 1]] : [[o.x, o.z + 6], [o.x - 6, o.z + 3], [o.x + 6, o.z + 3]],
+  blick: [o.x, o.z - o.platz - 1],
+}));
+
+/** Die Landschaften und Orte in der Reihenfolge der Knöpfe. */
 export const LANDSCHAFTSZIELE: readonly Landziel[] = [
+  ...ORTSZIELE,
   // Beim Brückenhaus.
   landschaft('echaz-auen', 'umland', [-18, 250], [[-10, 236], [10, 240], [-30, 224]]),
   // Bei der alten Buche.
@@ -57,7 +70,7 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   // Beim Vesperplatz.
   landschaft('streuobstwiese', 'umland', [140, 76], [[132, 80], [112, 84], [148, 72]]),
   // Am Fuß des Bergs beim Schild.
-  landschaft('achalm', 'umland', [470, 640], [[430, 512], [452, 516], [414, 516]]),
+  landschaft('achalm', 'umland', amBerg(0, 0), [amBerg(-40, -128), amBerg(-18, -124), amBerg(-56, -124)]),
   // Ferne: ein Platz je Land.
   landschaft('albpass', 'fern', [-200, 1780], [[-192, 1612]], 'savanne'),
   landschaft('savanne', 'fern', [-168, 2112], [[-178, 2118]], 'savanne'),

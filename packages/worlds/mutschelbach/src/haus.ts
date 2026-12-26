@@ -25,6 +25,8 @@ export interface HausSpec {
   from?: string;
   /** Verschiebung der Tür entlang der Fassade in Metern (Mitte = 0). */
   tuerVersatz?: number;
+  /** Schlichte Fenster statt Läden: ein Drittel der Dreiecke (Dörfer in der Ferne). */
+  schlicht?: boolean;
 }
 
 /** Baut das Haus und gibt die Mitte der Tür vor dem Haus (etwa 1 m davor) zurück. */
@@ -54,10 +56,10 @@ export function fachwerkhaus(b: Bau, s: HausSpec): [number, number] {
     for (let k = 0; k < n; k += 1) {
       const m = mitteLaenge - laenge / 2 + ((k + 0.5) * laenge) / n;
       const tuer = seite === s.front && k === Math.floor(n / 2);
-      platte(b, tuer ? 'wall-doorway-round' : 'wall-window-shutters', seite, kante, tuer ? m + (s.tuerVersatz ?? 0) : m, laenge / n, 0, 3);
+      platte(b, tuer ? 'wall-doorway-round' : s.schlicht ? 'wall-window-small' : 'wall-window-shutters', seite, kante, tuer ? m + (s.tuerVersatz ?? 0) : m, laenge / n, 0, 3);
       if (etagen === 2) {
         const fachwerk = n >= 3 && k % 2 === 1;
-        platte(b, fachwerk ? 'wall-wood-detail-cross' : 'wall-wood-window-shutters', seite, kante + aussen * 0.25, m, laenge / n, 3, 3);
+        platte(b, fachwerk ? 'wall-wood-detail-cross' : s.schlicht ? 'wall-wood-window-small' : 'wall-wood-window-shutters', seite, kante + aussen * 0.25, m, laenge / n, 3, 3);
       }
     }
   }

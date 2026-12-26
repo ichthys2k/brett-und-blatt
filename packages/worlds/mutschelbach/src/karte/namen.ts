@@ -8,7 +8,7 @@ import { LAGER_REGEN, TIGERLICHTUNG } from '../biome/regenwald';
 import { AUSSICHT } from '../bambus';
 import { FELDFLUR } from '../feldflur';
 import { AFFENFELSEN, WASSERLOCH } from '../ferne';
-import { ACHALM, traufZ } from '../geografie';
+import { ACHALM, BERGE, ECHAZ, NECKAR, traufZ } from '../geografie';
 import { LANDSCHAFTEN } from '../landschaften';
 import { LAGEN, toWelt, type Lage } from '../lage';
 import { markt } from '../markt';
@@ -21,6 +21,7 @@ import { TISCH } from '../ruebenacker/huegel';
 import { greifHorste, greifStation } from '../greifen';
 import { baueNebenTore } from '../nebenwelt/index';
 import { ORTE } from '../orte';
+import { ORTSCHAFTEN, ortschaft } from '../ortschaften';
 import { STADTTEILE } from '../stadtteile';
 import { KARAWANSEREI, OASEN, TAFELFELS } from '../wueste';
 import { BOOT_PLATZ } from '../boot';
@@ -94,6 +95,10 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     ...viertel,
     ...orte,
     ...horste,
+    ...ORTSCHAFTEN.map((o) => punkt(`dorf-${o.id}`, o.name, o.x, o.z, 'haus', o.farbe, { bis: 13, rang: o.dorf ? 2 : 1 })),
+    punkt('zehntscheuer', 'Zehntscheuer', ortschaft('betzingen').x, ortschaft('betzingen').z - 36, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
+    punkt('trachtenmuseum', 'Trachtenmuseum', ortschaft('pfullingen').x, ortschaft('pfullingen').z - 37, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
+    punkt('keltern', 'Kelternplatz', ortschaft('metzingen').x, ortschaft('metzingen').z, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
     ...stempel,
     ...tore,
     ...(haus ? [punkt('gasthof', GASTHOF_NAME, haus.x, haus.z, 'haus', '#a0522d', { bis: 1.2, rang: 3 })] : []),
@@ -107,6 +112,9 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     punkt('ruebenacker', 'Rübenacker', TISCH.x, TISCH.z, 'flagge', '#9a4f86', { bis: 2, rang: 3 }),
     punkt('boot', 'Bootsanleger', BOOT_PLATZ[0], BOOT_PLATZ[1], 'tropfen', '#2b7bbd', { bis: 1.2 }),
     punkt('burg', 'Burg Achalm', ACHALM.x, ACHALM.z + 12, 'dungeon', '#7a6a58', { bis: 3 }),
+    ...BERGE.map((b) => punkt(b.id, b.id === 'rossberg' ? 'Roßberg' : 'Georgenberg', b.x, b.z, 'berg', '#7a6a58', { bis: 13, rang: 2 })),
+    punkt('echaz', 'Echaz', ...ECHAZ[2]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 }),
+    punkt('neckar', 'Neckar', ...NECKAR[6]!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }),
     imLand(LAGEN.savanne, 'wasserloch', 'Wasserloch', WASSERLOCH, 'tropfen', '#2b7bbd'),
     imLand(LAGEN.savanne, 'affenfelsen', 'Affenfelsen', AFFENFELSEN, 'berg', '#7a6a58'),
     imLand(LAGEN.bambus, 'teehaus', 'Teehaus', TEEHAUS, 'haus', '#a0522d'),

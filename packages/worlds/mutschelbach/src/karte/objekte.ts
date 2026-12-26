@@ -7,7 +7,8 @@ import { HAENGEBRUECKEN, HB, SCHLUCHT } from '../bambus';
 import { baueBiome, type BiomTeil } from '../biome';
 import { ALLE_BIOME, landschaftWelt } from '../biome/index';
 import { REGENBRUECKEN } from '../regenwald';
-import { BRUECKE_HALB, BRUECKE_LANG, BRUECKE_Z } from '../bruecke';
+import { BRUECKE_HALB, halbeLaenge } from '../bruecke';
+import { BRUECKEN } from '../brueckenOrte';
 import { gasthof } from '../gasthof';
 import { muehle, RAD_R } from '../muehle';
 import { FELDFLUR, freieParzellen } from '../feldflur';
@@ -63,7 +64,10 @@ export class KartenObjekte {
     }
     const orte = baueBiome(welt, ALLE_BIOME, { ohneStreuung: true, gebaut: welt.kollision });
     for (const t of [...orte.gross, ...echazAuen(welt).teile]) this.lege(ausTeil(t as BiomTeil));
-    this.lege({ art: 'bretter', x0: -BRUECKE_HALB, z0: BRUECKE_Z - BRUECKE_LANG, x1: BRUECKE_HALB, z1: BRUECKE_Z + BRUECKE_LANG });
+    for (const b of BRUECKEN) {
+      const [hx, hz] = b.achse === 'z' ? [BRUECKE_HALB, halbeLaenge(b)] : [halbeLaenge(b), BRUECKE_HALB];
+      this.lege({ art: 'bretter', x0: b.x - hx, z0: b.z - hz, x1: b.x + hx, z1: b.z + hz });
+    }
     for (const t of gasthof(welt)?.teile ?? []) if (/^roof/.test(t.model)) this.lege({ art: 'dach', x0: t.pos[0]! - 1.2, z0: t.pos[2]! - 1.2, x1: t.pos[0]! + 1.2, z1: t.pos[2]! + 1.2 });
     const m = muehle(welt);
     if (m) {

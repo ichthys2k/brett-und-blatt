@@ -5,14 +5,14 @@
  */
 import type { WorldSensorSpec } from '@brett-und-blatt/physik3d/character';
 import { namensSchild, type Biom, type Ort } from '../biome';
-import { ACHALM } from '../geografie';
+import { ACHALM, amBerg } from '../geografie';
 import { ACHALM_KUPPE } from '../relief';
 import { ACHALM_SCHICHTEN, gipfelrast, kalkfels, schaeferkarren, weinberg } from './albBauten';
 
 const HORSTE = [
-  { id: 'west', x: 420, z: 690 },
-  { id: 'ost', x: 532, z: 690 },
-  { id: 'nord', x: 536, z: 572 },
+  { id: 'west', x: ACHALM.x - 50, z: ACHALM.z + 50 },
+  { id: 'ost', x: ACHALM.x + 62, z: ACHALM.z + 50 },
+  { id: 'nord', x: ACHALM.x + 66, z: ACHALM.z - 68 },
 ] as const;
 
 /** Ein Horst: Ring aus Ästen mit einem Felsen dahinter. */
@@ -40,7 +40,7 @@ export const ACHALM_BIOM: Biom = {
   landschaft: {
     id: 'achalm',
     name: 'Achalm',
-    gebiet: { x0: 330, z0: 510, x1: 610, z1: 770 },
+    gebiet: { x0: ACHALM.x - 140, z0: ACHALM.z - 130, x1: ACHALM.x + 140, z1: ACHALM.z + 130 },
     rand: 80,
     farbe: [178, 212, 246],
     daemmerFarbe: [232, 168, 140], nachtFarbe: [22, 32, 84], sterne: 1.5, wetter: { regen: 0.1, winterSchnee: 0.2 }, wolkig: 0.8,
@@ -75,24 +75,24 @@ export const ACHALM_BIOM: Biom = {
   ],
   orte: [
     ...HORSTE.map(horst),
-    weinberg(516, 712),
-    schaeferkarren(390, 548),
-    gipfelrast(470, 668),
-    kalkfels('fels-suedwest', 404, 710, 7, 9, 5),
-    kalkfels('fels-ost', 554, 632, 7, 10, 5),
-    kalkfels('fels-suedost', 552, 680, 6, 8, 5),
-    kalkfels('fels-nord', 500, 560, 6, 9, 5),
-    kalkfels('fels-nordwest', 392, 610, 6, 8, 5),
-    kalkfels('fels-sued', 472, 716, 5, 7, 5),
+    weinberg(...amBerg(46, 72)),
+    schaeferkarren(...amBerg(-80, -92)),
+    gipfelrast(...amBerg(0, 28)),
+    kalkfels('fels-suedwest', ...amBerg(-66, 70), 7, 9, 5),
+    kalkfels('fels-ost', ...amBerg(84, -8), 7, 10, 5),
+    kalkfels('fels-suedost', ...amBerg(82, 40), 6, 8, 5),
+    kalkfels('fels-nord', ...amBerg(30, -80), 6, 9, 5),
+    kalkfels('fels-nordwest', ...amBerg(-78, -30), 6, 8, 5),
+    kalkfels('fels-sued', ...amBerg(2, 76), 5, 7, 5),
   ],
   schilder: [
-    namensSchild('weinberg', 'Weinberg', 'Reben am Südhang', 494, 732, 0),
-    namensSchild('achalm', 'Achalm', 'Horste und Bergvögel', 430, 524, 250),
+    namensSchild('weinberg', 'Weinberg', 'Reben am Südhang', ...amBerg(24, 92), 0),
+    namensSchild('achalm', 'Achalm', 'Horste und Bergvögel', ...amBerg(-40, -116), 250),
     { ...namensSchild('abflug', 'Abflug', 'Springen und Sprungtaste halten', ACHALM.x - 55, ACHALM.z - 15, 270), stil: '#4f7fc4' },
   ],
   wirkungen: [
-    { id: 'achalm-e1', a: 'voegel', x: 430, z: 690, r: 45 },
-    { id: 'achalm-e2', a: 'voegel', x: 536, z: 582, r: 45 },
+    { id: 'achalm-e1', a: 'voegel', x: ACHALM.x - 40, z: ACHALM.z + 50, r: 45 },
+    { id: 'achalm-e2', a: 'voegel', x: ACHALM.x + 66, z: ACHALM.z - 58, r: 45 },
   ],
   wesen: [
     { id: 'achalm-kueken-west', a: 'kueken', x: HORSTE[0].x, z: HORSTE[0].z, r: 1, n: 2 },

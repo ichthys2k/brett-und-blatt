@@ -1,70 +1,115 @@
 /*
- * Feste Geografie von Mutschelland: Achalm, Echaz und Albtrauf als reine Formeln in Metern (x nach Osten, z nach Süden).
+ * Feste Geografie von Mutschelland nach der Lage Reutlingens: Achalm, Georgenberg, Roßberg, Echaz, Neckar und Albtrauf als reine Formeln in Metern (x nach Osten, z nach Süden).
  * Daraus formt `relief.ts` das begehbare Gelände.
  */
+import { linienAbstand } from './linie';
 
-/** Mittelpunkt des Achalm-Kegels (Südosten der Stadt) und Radius der Kachelringe. */
-export const ACHALM = { x: 470, z: 640, ringe: 3 } as const;
+/** Mittelpunkt des Achalm-Kegels (östlich der Stadt, wie in Reutlingen) und Radius der Kachelringe. */
+export const ACHALM = { x: 420, z: -35, ringe: 3 } as const;
 /** Höhe der Achalm-Kuppe über dem Tal in Metern. */
 export const ACHALM_TOP = 62;
+/** Ein Punkt an der Achalm, als Versatz von der Kegelmitte: So zieht alles am Berg mit, wenn er verschoben wird. */
+export const amBerg = (dx: number, dz: number): [number, number] => [ACHALM.x + dx, ACHALM.z + dz];
 
-/** Linie der Echaz südlich der Stadt (von Osten nach Westen). */
+/** Hier wachsen am Berg keine Bäume: Horste, Weinberg, Schäferkarren, Gipfelrast, Felsen, Greifenhorst und Ankunft. */
+export const LICHTUNGEN: readonly (readonly [x0: number, z0: number, x1: number, z1: number])[] = (
+  [
+    [-54, 46, -46, 54],
+    [58, 46, 66, 54],
+    [62, -72, 70, -64],
+    [26, 59, 72, 85],
+    [-88, -100, -72, -84],
+    [-6, 24, 6, 32],
+    [-77, 59, -55, 81],
+    [73, -19, 95, 3],
+    [72, 30, 92, 50],
+    [20, -90, 40, -70],
+    [-88, -40, -68, -20],
+    [-7, 68, 11, 85],
+    [-62, -145, -12, -118],
+  ] as const
+).map(([x0, z0, x1, z1]) => [...amBerg(x0, z0), ...amBerg(x1, z1)] as const);
+
+/** Weitere Berge: Mitte, halbe Breite der Kuppe, Radius des Kegels und Höhe in Metern. */
+export const BERGE = [
+  { id: 'georgenberg', x: -80, z: 450, kuppe: 12, r: 95, hoehe: 38 },
+  { id: 'rossberg', x: -470, z: 890, kuppe: 14, r: 100, hoehe: 48 },
+] as const;
+
+/**
+ * Linie der Echaz von der Alb im Süden an der Stadt vorbei nach Nordwesten zum Neckar. Zwischen x = -100 und 200 liegt
+ * sie wie früher (dort stehen Brücke, Mühle, Boot und die Orte der Auen).
+ */
 export const ECHAZ: readonly (readonly [number, number])[] = [
-  [2700, 520],
-  [1500, 470],
-  [900, 420],
-  [500, 330],
+  [380, 975],
+  [300, 800],
+  [230, 600],
+  [240, 420],
+  [232, 335],
   [200, 300],
   [-100, 270],
-  [-500, 340],
-  [-900, 260],
-  [-1500, 330],
-  [-2700, 390],
+  [-190, 140],
+  [-265, 0],
+  [-350, -90],
+  [-450, -210],
+  [-540, -300],
+  [-600, -430],
+  [-590, -540],
 ];
+
+/** Linie des Neckars im Norden (von Westen nach Osten). */
+export const NECKAR: readonly (readonly [number, number])[] = [
+  [-960, -420],
+  [-590, -540],
+  [-420, -640],
+  [-250, -690],
+  [-60, -690],
+  [40, -830],
+  [170, -890],
+  [380, -900],
+  [620, -830],
+  [960, -800],
+];
+
+/** So viel breiter als die Echaz ist der Neckar auf jeder Seite (Meter). */
+export const NECKAR_BREITER = 3;
 
 /** Mittellinie des Albtraufs: Bergkette im Süden, die die Welt abschließt. */
 export function traufZ(x: number): number {
   return 1020 + 90 * Math.sin(x / 260) + 40 * Math.sin(x / 90);
 }
 
-function distToSegment(px: number, pz: number, a: readonly [number, number], b: readonly [number, number]): number {
-  const dx = b[0] - a[0];
-  const dz = b[1] - a[1];
-  const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(px - (a[0] + t * dx), pz - (a[1] + t * dz));
-}
-
 /** Abstand zur Echaz in Metern. */
-export function echazDistance(x: number, z: number): number {
-  let best = Infinity;
-  for (let i = 0; i + 1 < ECHAZ.length; i += 1) best = Math.min(best, distToSegment(x, z, ECHAZ[i]!, ECHAZ[i + 1]!));
-  return best;
-}
+export const echazDistance = (x: number, z: number): number => linienAbstand(x, z, ECHAZ);
+/** Abstand zum Neckar in Metern. */
+export const neckarDistance = (x: number, z: number): number => linienAbstand(x, z, NECKAR);
+/** Abstand zum nächsten Fluss, als wäre er so schmal wie die Echaz; danach richten sich Bett und Ufer. */
+export const flussDistance = (x: number, z: number): number => Math.min(echazDistance(x, z), neckarDistance(x, z) - NECKAR_BREITER);
 
-/**
- * Weg von der Brücke über die Echaz (x = 0) zur Burg Achalm: Fußweg in Schlangenlinien, der den Kegel von Norden
- * her in Kehren hinaufführt. Linie in Metern (x nach Osten, z nach Süden).
- */
-export const BURGWEG: readonly (readonly [number, number])[] = [
+/** Weg von der Stadt nach Süden zur Brücke über die Echaz (x = 0). */
+export const BRUECKENWEG: readonly (readonly [number, number])[] = [
   [0, 160],
   [0, 300],
-  [60, 360],
-  [180, 410],
-  [300, 470],
-  [380, 520],
-  [450, 540],
-  [380, 580],
-  [450, 600],
-  [500, 625],
-  [472, 628],
 ];
 
-/** Abstand zum Burgweg in Metern. */
-export function burgwegDistance(x: number, z: number): number {
-  let best = Infinity;
-  for (let i = 0; i + 1 < BURGWEG.length; i += 1) best = Math.min(best, distToSegment(x, z, BURGWEG[i]!, BURGWEG[i + 1]!));
-  return best;
-}
+/**
+ * Weg von der Landstraße vor dem Gartentor zur Burg Achalm: Fußweg in Schlangenlinien, der den Kegel von Norden her in
+ * Kehren hinaufführt. Linie in Metern (x nach Osten, z nach Süden).
+ */
+export const BURGWEG: readonly (readonly [number, number])[] = [
+  [280, 0],
+  [290, -70],
+  [310, -130],
+  amBerg(-90, -120),
+  amBerg(-20, -100),
+  amBerg(-90, -60),
+  amBerg(-20, -40),
+  amBerg(30, -15),
+  amBerg(2, -12),
+];
+
+/** Abstand zu Burgweg und Brückenweg in Metern. */
+export const burgwegDistance = (x: number, z: number): number => Math.min(linienAbstand(x, z, BURGWEG), linienAbstand(x, z, BRUECKENWEG));
 
 /** Länge der Landstraßen vor den Toren in Metern, von der Stadtmitte aus gemessen. */
 export const LANDSTRASSE = 280;

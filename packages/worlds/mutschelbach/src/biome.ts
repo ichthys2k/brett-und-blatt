@@ -12,7 +12,8 @@ import { belegt, type AuenWelt } from './auen';
 import { albwegDistance } from './ferne';
 import { HIER, LAGEN, dreheGrad, rectLokal, rectWelt, toWelt, type LandId } from './lage';
 import { bambusWegWelt, brueckeNah, urwaldWegWelt, wuestenWegWelt } from './lande';
-import { ACHALM, aufLandstrasse, burgwegDistance, echazDistance } from './geografie';
+import { inOrtschaft } from './ortschaften';
+import { ACHALM, aufLandstrasse, burgwegDistance, flussDistance } from './geografie';
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber, valueNoise } from './rng';
 import { HEIM_R, landwegDistance } from './kranz';
@@ -100,7 +101,7 @@ export interface BiomInhalt {
 /** Liegt `(x, z)` auf etwas, das frei bleiben muss: Stadt, Wege, Wasser, Burg? */
 export function gesperrt(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
-  if (echazDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
+  if (flussDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
   // In der Heimat bleibt jede Pflanze, auch wo ein neuer Weg vorbeiführt.
   if (Math.hypot(x, z) > HEIM_R && landwegDistance(x, z) < 5) return true;
   if (bambusWegWelt(x, z) < 4 || urwaldWegWelt(x, z) < 4 || wuestenWegWelt(x, z) < 4 || brueckeNah(x, z)) return true;
@@ -127,7 +128,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
     const { id, gebiet } = biom.landschaft;
     const seed = seedNumber(id);
     const gebaut = fertig ?? belegt(welt, rectWelt(lage, gebiet));
-    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z) && !relief.geschuetzt?.(x, z) && !imStausee(x, z);
+    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z) && !relief.geschuetzt?.(x, z) && !imStausee(x, z) && !inOrtschaft(x, z, abstand);
     const block = (lx: number, lz: number, hx: number, hoch: number, hz: number) => {
       const y = relief.y(...toWelt(lage, lx, lz));
       out.blocker.push({ ...rectWelt(lage, { x0: lx - hx, z0: lz - hz, x1: lx + hx, z1: lz + hz }), from: 'biom', y0: y - 0.3, y1: y + hoch });

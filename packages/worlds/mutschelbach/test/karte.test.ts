@@ -49,7 +49,7 @@ describe('Karte von Mutschelbach', () => {
 
   it('malt Wasser blau, die Wiese grün und jenseits der Welt Papier', () => {
     const punkt = (x: number, z: number) => [...bodenBild(welt.relief, { x0: x, z0: z, mpp: 1, breite: 1, hoehe: 1 }, STIL_GEMALT)];
-    const [r, , b] = punkt(-300, welt.relief.y(-300, 0) < 0 ? 0 : 310);
+    const [r, , b] = punkt(-265, 0);
     expect(b).toBeGreaterThan(r!);
     const wiese = punkt(-80, -80);
     expect(wiese[1]).toBeGreaterThan(wiese[2]!);

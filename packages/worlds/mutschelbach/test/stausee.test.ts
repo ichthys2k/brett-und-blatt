@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { LAKE_CREST } from '@brett-und-blatt/game-tower-climb';
 import { DAMM_HOEHE, GRUND_Y, KRONE_Y, SEE, SEEWEG, imStausee, seeLage, seePunkt, stauseeHoehe } from '../src/stausee/form';
 import { SEE_PLAETZE, SEE_SOCKEL, SEE_START, STOCK_H } from '../src/stausee/platz';
+import { ACHALM } from '../src/geografie';
 import { buildRelief } from '../src/relief';
 import { seeConfig, SEE_STANDARD, seeSitzung } from '../src/stausee/lauf';
 
 describe('Stausee', () => {
-  it('lässt alles außerhalb unberührt und liegt jenseits der Baureichweite', () => {
+  it('lässt alles außerhalb unberührt und liegt nordöstlich der Achalm, abseits der Stadt', () => {
     expect(stauseeHoehe(0, 0, 7)).toBe(7);
     expect(stauseeHoehe(SEE.x + 300, SEE.z, 33)).toBe(33);
     for (let grad = 0; grad < 360; grad += 5) {
       const [x, z] = seePunkt((grad * Math.PI) / 180, 8);
-      expect(Math.hypot(x, z)).toBeGreaterThan(1400);
+      expect(Math.hypot(x, z)).toBeGreaterThan(500);
+      expect(Math.hypot(x - ACHALM.x, z - ACHALM.z)).toBeGreaterThan(150);
     }
   });
 

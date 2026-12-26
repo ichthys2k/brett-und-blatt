@@ -4,16 +4,18 @@ import { ankunftVon, buildWelt, naechsterOrt, ORTE, SPAWN, STADT_R, stadtteilAt,
 const PORTALE = [
   'kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer',
   'farbenland', 'schneeball-arena',
-  'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek',
+  'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek', 'pairs', 'whisper-wood', 'color-and-shape',
+  'marketplace', 'treasure-ladder', 'color-sorter', 'grafschaft', 'black-peter', 'monastery-garden', 'mill', 'duck-rally', 'figurenzauber', 'knowledge-wheel',
+  'kniffel', 'chess', 'dominoes', 'turnip-patch', 'market-stalls', 'who-has', 'fruit-bell',
 ];
 
 describe('Orte der Stadt', () => {
   const welt = buildWelt();
-  it('hat alle vierzehn Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
+  it('hat alle vierunddreißig Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
     const portale = ORTE.filter((o) => o.art === 'portal');
     expect(portale.map((o) => (o.art === 'portal' ? o.ziel : '')).sort()).toEqual([...PORTALE].sort());
     const gruppe = (g: string) => portale.filter((o) => o.art === 'portal' && o.gruppe === g).length;
-    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen')]).toEqual([8, 5, 1]);
+    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen'), gruppe('ortschaft')]).toEqual([8, 5, 1, 20]);
   });
 
   it('hat eindeutige Kennungen und zwölf Tische, vier je Rubrik', () => {
@@ -29,7 +31,7 @@ describe('Orte der Stadt', () => {
   });
 
   it('liegt jeder Ort in einem Stadtteil innerhalb der Mauer', () => {
-    for (const o of ORTE) {
+    for (const o of ORTE.filter((x) => x.art !== 'portal' || x.gruppe !== 'ortschaft')) {
       expect(Math.abs(o.x) < STADT_R && Math.abs(o.z) < STADT_R, o.id).toBe(true);
       expect(stadtteilAt(o.x, o.z), o.id).not.toBeNull();
     }
@@ -89,7 +91,7 @@ describe('Wege und Schilder (Feinschliff)', () => {
 
   it('erreicht jeden Ort vom Spawn aus', () => {
     const da = erreichbar(0.4);
-    for (const o of ORTE) expect(da(o.ankunft[0], o.ankunft[1]), o.id).toBe(true);
+    for (const o of ORTE.filter((x) => x.art !== 'portal' || x.gruppe !== 'ortschaft')) expect(da(o.ankunft[0], o.ankunft[1]), o.id).toBe(true);
   });
 
   it('hält die Wege zu den Vierteln mindestens 3 m breit', () => {
@@ -103,9 +105,10 @@ describe('Wege und Schilder (Feinschliff)', () => {
 describe('Schilderatlas', () => {
   it('passt mit allen Schildern und Tischschildern in 2048 × 4096 Pixel', async () => {
     const { SCHILDER, packeRegale, zellGroesse } = await import('../src');
+    const { schildPpm } = await import('../src/atlas');
     const zellen = new Map<string, { w: number; h: number }>();
     for (const s of SCHILDER) {
-      for (const t of [s.text, s.textRueck ?? s.text]) zellen.set(`${s.stil}|${t}|${s.sub}|${s.breite}|${s.hoehe}`, zellGroesse(s.breite, s.hoehe));
+      for (const t of [s.text, s.textRueck ?? s.text]) zellen.set(`${s.stil}|${t}|${s.sub}|${s.breite}|${s.hoehe}`, zellGroesse(s.breite, s.hoehe, schildPpm(s)));
     }
     for (let i = 0; i < 12; i += 1) zellen.set(`tisch${i}`, zellGroesse(3.2, 0.85));
     const { hoehe } = packeRegale([...zellen.values()], 2048);

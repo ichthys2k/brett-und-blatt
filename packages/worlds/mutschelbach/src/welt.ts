@@ -8,6 +8,7 @@ import { geschuetzterGrund, stelleAuf, type AltZelle } from './grund';
 import { MAX_STEIGUNG, type Relief } from './relief';
 import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
 import { baueOrte } from './orte';
+import { baueOrtschaften } from './ortschaftenBau';
 import { baueSchmuck } from './schmuck';
 import { baueFuellung } from './fuellung';
 import { baueHaeuser, baueMarkt, baueMauer, baueStrassen } from './stadt';
@@ -54,6 +55,7 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   baueSchmuck(b, seed);
   raeumeRathausSaal(b);
   baueBurg(b);
+  baueOrtschaften(b);
   const grund = geschuetzterGrund([], seed);
   const u = buildUmland(seed, radius);
   const basis = [...b.teile, ...u.teile];
@@ -98,12 +100,12 @@ function baueGehe(kollision: Kollision, relief: Relief): Welt['gehe'] {
   return (x, z, dx0, dz0, radius) => {
     const y0 = boden.y(x, z);
     // Die Stufen der Brücke sind kein Hang: kein Tempo-Abzug, und eine Stufe darf steil ansteigen.
-    const stufig = brueckenHoehe(x + dx0, z + dz0) !== null && !relief.ohneBruecke;
+    const stufig = brueckenHoehe(x + dx0, z + dz0, relief.ohneBruecke) !== null;
     const [dx, dz] = stufig ? [dx0, dz0] : hangTempo(boden, x, z, dx0, dz0);
     const zuSteil = (nx: number, nz: number): boolean => {
       const weg = Math.hypot(nx - x, nz - z);
       const hoch = boden.y(nx, nz) - y0;
-      if (!relief.ohneBruecke && brueckenHoehe(nx, nz) !== null && hoch <= STUFE_MAX) return false;
+      if (brueckenHoehe(nx, nz, relief.ohneBruecke) !== null && hoch <= STUFE_MAX) return false;
       return weg > 1e-6 && hoch / weg > MAX_STEIGUNG;
     };
     const voll = kollision.move(x, z, dx, dz, radius);

@@ -10,7 +10,7 @@ import { portalSpielende } from './dorfPortale';
  * (Experimente) und Lernen.
  */
 
-export type StadtPortalGruppe = 'abenteuer' | 'labor' | 'lernen';
+export type StadtPortalGruppe = 'abenteuer' | 'labor' | 'lernen' | 'ortschaft';
 
 export interface StadtPortal {
   id: string;
@@ -47,6 +47,26 @@ export const STADT_PORTALE: readonly StadtPortal[] = [
   { id: 'spielwiese', name: 'Spielwiese', symbol: '🕹', href: paths.playground, gruppe: 'labor', art: '3D-Spielwiese', experiment: true },
   { id: 'bewegungslabor', name: 'Bewegungslabor', symbol: '🎮', href: paths.movementLab, gruppe: 'labor', art: '3D-Parcours', experiment: true },
   { id: 'vr-app', name: 'VR-App', symbol: '🥽', href: VR_APP_URL, gruppe: 'labor', art: 'App für die VR-Brille', experiment: true, extern: true },
+  { id: 'pairs', name: 'Paare finden', symbol: '👘', href: paths.setup('pairs'), gruppe: 'ortschaft', art: 'Betzingen: Trachten-Paare merken' },
+  { id: 'whisper-wood', name: 'Flüsterwald', symbol: '🌲', href: paths.setup('whisper-wood'), gruppe: 'ortschaft', art: 'Pfullingen: Kartenspiel im Wald' },
+  { id: 'color-and-shape', name: 'Farbe & Form', symbol: '🔷', href: paths.setup('color-and-shape'), gruppe: 'ortschaft', art: 'Metzingen: Legespiel' },
+  { id: 'marketplace', name: 'Marktplatz', symbol: '🛒', href: paths.setup('marketplace'), gruppe: 'ortschaft', art: 'Eningen: Handeln wie die Krämer' },
+  { id: 'treasure-ladder', name: 'Die Schatzleiter', symbol: '🐍', href: paths.setup('treasure-ladder'), gruppe: 'ortschaft', art: 'Wannweil: Würfeln an der Turmruine' },
+  { id: 'color-sorter', name: 'Narrenhof', symbol: '🤡', href: paths.setup('color-sorter'), gruppe: 'ortschaft', art: 'Rommelsbach: Kartenspiel' },
+  { id: 'grafschaft', name: 'Grafschaft', symbol: '🏰', href: paths.setup('grafschaft'), gruppe: 'ortschaft', art: 'Sondelfingen: Brettspiel' },
+  { id: 'black-peter', name: 'Schwarzer Peter', symbol: '🃏', href: paths.setup('black-peter'), gruppe: 'ortschaft', art: 'Ohmenhausen: Kartenspiel' },
+  { id: 'monastery-garden', name: 'Klostergarten', symbol: '🌸', href: paths.setup('monastery-garden'), gruppe: 'ortschaft', art: 'Gönningen: Legespiel im Garten' },
+  { id: 'mill', name: 'Mühle', symbol: '⚪', href: paths.setup('mill'), gruppe: 'ortschaft', art: 'Altenburg: Brettspiel wie bei den Römern' },
+  { id: 'duck-rally', name: 'Enten-Rallye', symbol: '🦆', href: paths.setup('duck-rally'), gruppe: 'ortschaft', art: 'Mittelstadt: Enten auf dem Neckar' },
+  { id: 'figurenzauber', name: 'Figurenzauber', symbol: '🧙', href: paths.figurenzauber, gruppe: 'ortschaft', art: 'Lichtenstein: Verdeckte Rollen in 3D' },
+  { id: 'knowledge-wheel', name: 'Wissensrad', symbol: '🎓', href: paths.setup('knowledge-wheel'), gruppe: 'ortschaft', art: 'Hohbuch: Fragen am Campus' },
+  { id: 'kniffel', name: 'Würfelblock', symbol: '🎲', href: paths.setup('kniffel'), gruppe: 'ortschaft', art: 'Orschel-Hagen: Würfelspiel' },
+  { id: 'chess', name: 'Schach', symbol: '♞', href: paths.setup('chess'), gruppe: 'ortschaft', art: 'Oferdingen: Schach am Neckar' },
+  { id: 'dominoes', name: 'Domino', symbol: '🁫', href: paths.setup('dominoes'), gruppe: 'ortschaft', art: 'Sickenhausen: Legespiel' },
+  { id: 'turnip-patch', name: 'Rübenacker', symbol: '🥕', href: paths.setup('turnip-patch'), gruppe: 'ortschaft', art: 'Degerschlacht: Würfelrennen um die Rüben' },
+  { id: 'market-stalls', name: 'Marktstände', symbol: '🧺', href: paths.setup('market-stalls'), gruppe: 'ortschaft', art: 'Reicheneck: Markttag' },
+  { id: 'who-has', name: 'Wer hat …?', symbol: '🔗', href: paths.setup('who-has'), gruppe: 'ortschaft', art: 'Bronnweiler: Klassenspiel' },
+  { id: 'fruit-bell', name: 'Obstglocke', symbol: '🔔', href: paths.setup('fruit-bell'), gruppe: 'ortschaft', art: 'Glems: Schnelles Kartenspiel' },
   { id: 'bibliothek', name: 'Bibliothek', symbol: '☰', href: paths.library, gruppe: 'lernen', art: 'Alle Spiele und Lernstoffe' },
 ];
 
