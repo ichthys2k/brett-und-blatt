@@ -11,7 +11,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | K1 | Uhr, Bahnen, Quellen, Werkstätten, Ziele, Fingerabdruck | gebaut 26.12.2026 |
 | K2 | Weiche, Zusammenführung, Sortierweiche, Brücke, Kreis, Lager, Versand zwischen Orten | gebaut 26.12.2026 |
 | K3 | Befehle mit Rücknahme, Speichern in Stücken, Fahrplan | gebaut 26.12.2026 |
-| K4 | Messseite `#/fabrik-messung` auf Handy, Schul-iPad und Rechner | offen |
+| K4 | Messseite `#/fabrik-messung` auf Handy, Schul-iPad und Rechner | Seite gebaut 26.12.2026, Messwerte der Geräte offen |
 | C1 und folgende | Spielmodul, Brett, Welt | offen |
 
 Es gibt noch keine Oberfläche. Wasserkraft, Falten, Nachholen nach Abwesenheit und die Engpass-Anzeige fehlen im Kern noch. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
