@@ -230,7 +230,8 @@ function Loop(props: LoopProps) {
     // Mitspielende weich nachführen
     for (const r of remotes.current.values()) {
       const s = r.ref.current;
-      const k = 1 - Math.exp(-dt * 12);
+      // Computerspieler kommen nur viermal je Sekunde: etwas weicher nachführen.
+      const k = 1 - Math.exp(-dt * (r.clip ? 12 : 5));
       const prev = s.pos;
       const jump = Math.hypot(r.target[0] - prev[0], r.target[2] - prev[2]) > 6;
       const next: Vec3 = jump ? [...r.target] : [prev[0] + (r.target[0] - prev[0]) * k, prev[1] + (r.target[1] - prev[1]) * k, prev[2] + (r.target[2] - prev[2]) * k];
@@ -359,7 +360,8 @@ export function FigurStage(props: FigurStageProps) {
       const r = remoteOf(remotes.current, m.from, m.p, m.yaw);
       r.target = [...m.p];
       r.yaw = m.yaw;
-      r.clip = m.a ?? 'stehen';
+      // Ohne Angabe (Computerspieler) wählt die Figur die Bewegung selbst nach dem Tempo.
+      r.clip = m.a ?? '';
       setSeen((prev) => (prev.includes(m.from) ? prev : [...prev, m.from]));
     });
     return () => {

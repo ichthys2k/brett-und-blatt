@@ -1,4 +1,5 @@
 /** Gemeinsame Typen von Figurenzauber: Regeln, Sichten und Nachrichten. */
+import type { BotLevel } from '@brett-und-blatt/engine';
 
 export type Vec3 = [number, number, number];
 
@@ -15,6 +16,9 @@ export type FzAction =
   | { act: 'quit' }
   | { act: 'start' }
   | { act: 'stop' }
+  /** Nur die Raumleitung, zwischen den Runden: Computerspieler dazuholen (`level`) bzw. wieder wegschicken. */
+  | { act: 'addBot'; level: BotLevel }
+  | { act: 'removeBot'; bot: string }
   | { act: 'touch'; target: string }
   | { act: 'card'; target: string }
   | { act: 'lantern'; target: string }
@@ -46,6 +50,11 @@ export interface FzPublicPlayer {
   /** Fußpunkt; fehlt bei Enttarnten und Weggegangenen. */
   pos?: Vec3;
   yaw?: number;
+}
+
+export interface FzBot {
+  id: string;
+  level: BotLevel;
 }
 
 export interface FzEnding {
@@ -87,6 +96,8 @@ export interface FzView {
     guess?: string[];
   };
   players: FzPublicPlayer[];
+  /** Computerspieler am Tisch (sie stehen nicht unter den Mitgliedern des Raums). */
+  bots?: FzBot[];
   /** Öffentlich bekannte Rollen: Enttarnte, nach der Auflösung alle. */
   revealed: Record<string, FzRole>;
   /** Liegende Laternen (getragene sind unsichtbar). */

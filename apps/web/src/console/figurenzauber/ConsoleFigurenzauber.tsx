@@ -6,12 +6,14 @@ import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { HudRoot, KeyLegend, PeopleBand, WorldMenu, useEventFeed, useHudKeys, useHudPad, useInputDevice, type HudPlacement, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { Crosshair, EventFeed, GoalChip } from '@brett-und-blatt/hud';
 import { legendEntries } from '@brett-und-blatt/hud/light';
+import { BOT_LEVELS } from '@brett-und-blatt/engine';
 import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
-import { KnsButton, KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
-import { mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
+import { KnsActionRow, KnsButton, KnsDialog, KnsEmpty, KnsPage, KnsSection, askAlert, askText } from '@brett-und-blatt/ui';
+import { FZ_MAX_PLAYERS, mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { useFigure } from '../../lib/figureStore';
+import { levelLabel } from '../../lib/format';
 import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection } from '../../lib/online';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { rememberInviteFromText, withInvite } from '../../lib/roomInvite';
@@ -42,6 +44,9 @@ export function ConsoleFigurenzauber({ code }: { code?: string }) {
   }
   return code ? <Tisch code={code} /> : <Eingang />;
 }
+
+// Das Zeichen steht hinten, damit die Anfangsbuchstaben in der Personenleiste stimmen.
+const botName = (id: string) => `Computer ${id.replace(/\D/g, '')} 🤖`;
 
 /** Ohne Tischcode: anlegen oder beitreten. */
 function Eingang() {
@@ -142,9 +147,13 @@ interface SpielProps {
 function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigure, onLeave }: SpielProps) {
   const room = roomState?.room ?? null;
   const you = roomState?.you ?? null;
-  const members = useMemo(() => (room?.members ?? []).filter((m) => m.connected), [room]);
+  const people = useMemo(() => (room?.members ?? []).filter((m) => m.connected), [room]);
+  // Computerspieler stehen in der Sicht, nicht unter den Mitgliedern des Raums; gekennzeichnet mit 🤖.
+  const botList = view?.bots;
+  const members = useMemo(() => [...people, ...(botList ?? []).map((b) => ({ id: b.id, name: botName(b.id) }))], [people, botList]);
   const isHost = Boolean(you && room?.hostId === you);
-  const nameOf = (id: string) => (id === you ? 'Du' : (room?.members.find((m) => m.id === id)?.name ?? '?'));
+  const nameOf = (id: string) => (id === you ? 'Du' : (members.find((m) => m.id === id)?.name ?? room?.members.find((m) => m.id === id)?.name ?? '?'));
+  const [addingBot, setAddingBot] = useState(false);
 
   const [aim, setAim] = useState<FigurAim>(NO_AIM);
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
@@ -354,11 +363,21 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
                   {code}
                 </p>
                 <ul className="fzb-list" aria-label="Am Tisch">
-                  {members.map((m) => (
+                  {people.map((m) => (
                     <li key={m.id}>
                       {m.name}
                       {m.id === you ? ' (du)' : ''}
                       {m.id === room?.hostId ? ' · Leitung' : ''}
+                    </li>
+                  ))}
+                  {view.bots?.map((b) => (
+                    <li key={b.id} data-fzb-bot={b.id}>
+                      {botName(b.id)} · {levelLabel(b.level)}
+                      {isHost && (
+                        <button type="button" className="bub-game-button fzb-remove" aria-label={`${botName(b.id)} entfernen`} onClick={() => send({ act: 'removeBot', bot: b.id })}>
+                          ✕
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -377,6 +396,11 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
                       Runde starten
                     </KnsButton>
                   )}
+                  {isHost && (
+                    <KnsButton disabled={members.length >= FZ_MAX_PLAYERS} onClick={() => setAddingBot(true)} data-action="add-bot">
+                      🤖 Computer dazu
+                    </KnsButton>
+                  )}
                   <KnsButton onClick={copyLink} data-action="copy-link">
                     {copied ? 'Kopiert!' : 'Einladungslink kopieren'}
                   </KnsButton>
@@ -387,6 +411,24 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
                 </div>
               </div>
             </div>
+          )}
+
+          {addingBot && lobbyOpen && (
+            <KnsDialog title="Computer dazu" size="s" onClose={() => setAddingBot(false)}>
+              <KnsSection>
+                {BOT_LEVELS.map((level) => (
+                  <KnsActionRow
+                    key={level}
+                    label={`🤖 ${levelLabel(level)}`}
+                    action="Dazu"
+                    onAction={() => {
+                      send({ act: 'addBot', level });
+                      setAddingBot(false);
+                    }}
+                  />
+                ))}
+              </KnsSection>
+            </KnsDialog>
           )}
 
           {endOpen && view?.ending && (
@@ -421,7 +463,7 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
                             variant={(view.you.guess ?? picks).includes(p.id) ? 'primary' : 'secondary'}
                             disabled={Boolean(view.you.guess)}
                             onClick={() => {
-                              const specials = members.length >= 13 ? 2 : 1;
+                              const specials = view.players.length >= 13 ? 2 : 1;
                               const next = picks.includes(p.id) ? picks.filter((x) => x !== p.id) : [...picks, p.id].slice(-specials);
                               setPicks(next);
                               if (next.length === specials) send({ act: 'guess', targets: next });
