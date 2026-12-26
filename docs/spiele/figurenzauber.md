@@ -42,6 +42,26 @@ Runde läuft). Sie stehen als „Computer n 🤖“ in der Sicht (`view.bots`), 
   Bot-Schritt speichert nichts (`Room.botStep`); gespeichert wird bei Ereignissen, samt Gedächtnis der Bots.
 - **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, keine Absprachen, kein Bluffen.
 
+## Steuerung
+
+Wie die übrigen 3D-Welten (`useVollbildMaus` aus `welt3d`, `ConsoleFigurenzauber.tsx`): Ab dem Tisch liegt das Spiel randlos
+über der ganzen Seite und geht beim ersten Klick bzw. Tipp ins Vollbild (`?vollbild=0` schaltet das Browser-Vollbild ab,
+auch im Weltmenü); Anlegen und Beitreten bleiben eine Menüseite. Ein Klick aufs Spielfeld fängt die Maus, Warteraum,
+Ergebnis und Weltmenü geben sie frei und holen sie nach dem Schließen zurück.
+
+| Was | Tastatur und Maus | Controller | Finger |
+| --- | --- | --- | --- |
+| Umsehen / Laufen | Maus / WASD | Sticks | Wischen bzw. Stick |
+| Springen, Hecht, Ducken (Geist: tiefer) | Leertaste, X, Z | A, X, B | Daumenknöpfe |
+| Berühren bzw. Laterne | Linksklick oder F | RT | Daumenknopf |
+| Zauberkarte | Rechtsklick oder R | LT | Daumenknopf |
+| Siegel, Laterne aufheben, Entkommen | E | LT | Knopf im Ereignisband |
+| weggelegten Warteraum bzw. Ergebnis zeigen | T oder Weltmenü | Weltmenü | Knopf bzw. Weltmenü |
+| Rollenkarte weglegen | Linksklick oder F | RT | „Verstanden“ |
+
+Esc schließt Warteraum bzw. Ergebnis (wie „Umschauen“) und öffnet sonst das Weltmenü; ohne Vollbild gibt das erste Esc nur
+die Maus frei (Browser-Regel). Im Vollbild beendet es erst langes Drücken. Raten geht im Ergebnisfenster.
+
 ## Klänge und Hinweise
 
 Man hört, wo gezaubert wird und was passiert (`apps/web/src/console/figurenzauber/sounds.ts` als reine Zuordnung,
@@ -110,6 +130,6 @@ Leitern, Winden, Fallgatter, Kriechgänge, Grenzen; ohne Grafik, später auch f�
   gestaffelt).
 - Der Server hat keine Physik: Er prüft Tempo und Kartengrenzen, nicht ob jemand durch Wände läuft.
 - Klänge mit Menschen abhören (Lautstärke, Hörradius, ob die Schritte stören).
-- Geisterfunken, VR, eigene Klänge, feste Sätze und Gesten; Controller und echtes Handy noch nicht in der Hand gehabt.
+- Geisterfunken, VR, eigene Klänge, feste Sätze und Gesten; Controller und echtes Handy noch nicht in der Hand gehabt (auch nicht mit Vollbild und gefangener Maus).
 - Aufnahme in Bibliothek und Portale, dann auch Text unter `content/neuigkeiten/`.
 - Schneegestöber könnte die Burg übernehmen (dort steht bisher der erfundene Bausatz `schloss`).

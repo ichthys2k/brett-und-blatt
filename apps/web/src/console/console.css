@@ -5611,7 +5611,7 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
  */
 :root[data-shell='console']
   :is(.kzl-shell, .b3d-shell, .gpf-shell, .sfv-shell, .spw-shell, .rmp-shell, .mutschelbach-stage,
-    .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run']) {
+    .fzb-shell, .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run']) {
   position: fixed;
   inset: 0;
   z-index: 35;
@@ -5627,7 +5627,7 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
 
 :root[data-shell='console']:has(
     :is(.kzl-shell, .b3d-shell, .gpf-shell, .sfv-shell, .spw-shell, .rmp-shell, .mutschelbach-stage,
-      .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run'])
+      .fzb-shell, .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run'])
   )
   :is(.kns-bar, .kns-subbar, .kns-nav, .kns-world-return) {
   display: none;

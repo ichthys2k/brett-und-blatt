@@ -2,7 +2,7 @@ import type { HudSpec, InputBinding } from '@brett-und-blatt/hud/light';
 
 /*
  * HUD von Figurenzauber als Daten: kein Inventar. Je Rolle ein Modus mit eigenen Daumenknöpfen; die Haupthandlung liegt
- * wie überall auf RT, Linksklick und F, die Karte auf LT, Rechtsklick und R, „Benutzen“ auf LT und E.
+ * wie überall auf RT, Linksklick und F, die Karte auf LT, Rechtsklick und R, „Benutzen“ auf LT und E, „Tisch zeigen“ auf T.
  */
 
 const main = (action: string): InputBinding[] => [
@@ -24,6 +24,7 @@ export const FIGUR_HUD: HudSpec = {
     { id: 'karte', label: 'Karte werfen', verb: 'Karte', icon: { kind: 'glyph', name: 'karte' }, group: 'use', worldInput: 'secondary' },
     { id: 'laterne', label: 'Laterne', verb: 'Leuchten', icon: { kind: 'glyph', name: 'leuchtstern' }, group: 'use', worldInput: 'primary' },
     { id: 'benutzen', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'haken-einfach' }, group: 'use', prompt: true },
+    { id: 'tisch', label: 'Tisch oder Ergebnis zeigen', verb: 'Tisch', icon: { kind: 'glyph', name: 'karte' }, group: 'use', prompt: true },
     { id: 'ducken', label: 'Ducken', verb: 'Ducken', icon: { kind: 'glyph', name: 'pfeil-runter' }, group: 'use' },
     { id: 'sinken', label: 'Tiefer', verb: 'Tiefer', icon: { kind: 'glyph', name: 'pfeil-runter' }, group: 'use' },
   ],
@@ -35,6 +36,8 @@ export const FIGUR_HUD: HudSpec = {
     { action: 'karte', device: 'gamepad', input: 'pad:lt', modes: ['verwandler'] },
     { action: 'ducken', device: 'keyboard', input: 'key:KeyZ', modes: ['warten', 'gast', 'waechter', 'verwandler'] },
     { action: 'ducken', device: 'gamepad', input: 'pad:b', modes: ['warten', 'gast', 'waechter', 'verwandler'] },
+    // Holt den weggelegten Warteraum bzw. das Ergebnis zurück: Die Knöpfe dafür erreicht eine gefangene Maus nicht.
+    { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
     { action: 'benutzen', device: 'keyboard', input: 'key:KeyE', modes: ['gast', 'waechter'] },
     { action: 'sinken', device: 'keyboard', input: 'key:KeyZ', modes: ['geist'] },
     { action: 'sinken', device: 'gamepad', input: 'pad:b', modes: ['geist'] },

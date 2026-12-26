@@ -8,6 +8,7 @@ import { Crosshair, EventFeed, GoalChip } from '@brett-und-blatt/hud';
 import { legendEntries } from '@brett-und-blatt/hud/light';
 import { BOT_LEVELS } from '@brett-und-blatt/engine';
 import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
+import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { KnsActionRow, KnsButton, KnsDialog, KnsEmpty, KnsPage, KnsSection, askAlert, askText } from '@brett-und-blatt/ui';
 import { FZ_MAX_PLAYERS, mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -163,6 +164,10 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
   const [endHidden, setEndHidden] = useState(0);
   const [roleSeen, setRoleSeen] = useState(0);
   const [picks, setPicks] = useState<readonly string[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Vollbild und Maus-Fang wie in den übrigen 3D-Welten: Fenster (`aria-modal`) geben die Maus frei und holen sie zurück.
+  const shellRef = useRef<HTMLDivElement>(null);
+  const vm = useVollbildMaus(shellRef);
   const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 
   // Sekundentakt für die Anzeige der Restzeit.
@@ -198,11 +203,16 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
 
   const notice = useCallback((text: string) => feed.push(text, 'info'), [feed.push]);
 
-  const latest = useRef({ view, aim, modeId });
-  latest.current = { view, aim, modeId };
+  const latest = useRef({ view, aim, modeId, showRole });
+  latest.current = { view, aim, modeId, showRole };
   const onAction = useCallback(
     (id: string) => {
       const { view: v, aim: a } = latest.current;
+      if (id === 'tisch') {
+        setLobbyHidden(false);
+        setEndHidden(0);
+        return;
+      }
       if (!v || v.phase !== 'play') return;
       if (id === 'verzaubern' || id === 'karte' || id === 'laterne') {
         const target = id === 'verzaubern' ? a.touch : id === 'karte' ? a.card : a.lantern;
@@ -216,6 +226,8 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
     [send, feed.push],
   );
   const onMain = useCallback(() => {
+    // Mit gefangener Maus ist der Knopf der Rollenkarte nicht anklickbar: Klick oder F legt sie weg.
+    if (latest.current.showRole) return void setRoleSeen(latest.current.view!.round);
     const m = latest.current.modeId;
     if (m === 'verwandler') onAction('verzaubern');
     else if (latest.current.view?.you.lantern) onAction('laterne');
@@ -224,16 +236,15 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
     if (latest.current.modeId === 'verwandler') onAction('karte');
   }, [onAction]);
 
+  const device = useInputDevice();
+  const keys = device === 'keyboard' || device === 'mouse';
+
   // „Benutzen“ steht als Knopf im Ereignisband, solange es etwas zu benutzen gibt.
   useEffect(() => {
     const label = aim.use === 'seal' ? 'Siegel nehmen' : aim.use === 'pickup' ? 'Laterne aufheben' : aim.use === 'escape' ? 'Entkommen' : null;
-    feed.pin('benutzen', label ? { text: 'Hier kannst du etwas tun.', actions: [{ label, onPress: () => onAction('benutzen'), data: { fzb: 'benutzen' } }] } : null);
-  }, [aim.use, feed.pin, onAction]);
+    feed.pin('benutzen', label ? { text: keys ? 'Hier kannst du etwas tun (Taste E).' : 'Hier kannst du etwas tun.', actions: [{ label, onPress: () => onAction('benutzen'), data: { fzb: 'benutzen' } }] } : null);
+  }, [aim.use, keys, feed.pin, onAction]);
   const showLobby = phase === 'waiting' && Boolean(view);
-  useEffect(() => {
-    feed.pin('tisch', showLobby && lobbyHidden ? { text: 'Die Runde hat noch nicht begonnen.', actions: [{ label: 'Tisch zeigen', onPress: () => setLobbyHidden(false) }] } : null);
-  }, [showLobby, lobbyHidden, feed.pin]);
-
   const lobbyOpen = showLobby && !lobbyHidden;
   // Das Ergebnis erscheint einen Augenblick später, damit man den letzten Zauber noch sieht.
   const [endShown, setEndShown] = useState(false);
@@ -243,11 +254,40 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
     return () => window.clearTimeout(timer);
   }, [phase]);
   const endOpen = Boolean(endShown && view && phase === 'end' && view.ending && endHidden !== view.round);
-  const suspended = lobbyOpen || endOpen;
+  const suspended = lobbyOpen || endOpen || menuOpen;
+
+  // Weggelegter Warteraum bzw. weggelegtes Ergebnis: Knopf im Ereignisband, Weltmenü und Taste T holen es zurück.
+  const tableHidden = showLobby && lobbyHidden;
+  const resultHidden = Boolean(endShown && view && phase === 'end' && view.ending && endHidden === view.round);
+  useEffect(() => {
+    const [text, label] = tableHidden ? ['Die Runde hat noch nicht begonnen.', 'Tisch zeigen'] : resultHidden ? ['Die Runde ist zu Ende.', 'Ergebnis zeigen'] : [null, ''];
+    feed.pin('tisch', text ? { text: keys ? `${text} Taste T: ${label}.` : text, actions: [{ label, onPress: () => onAction('tisch') }] } : null);
+  }, [tableHidden, resultHidden, keys, feed.pin, onAction]);
+  // „T Tisch“ steht nur in der Tastenleiste, wenn es etwas zurückzuholen gibt.
+  const legendSpec = tableHidden || resultHidden ? FIGUR_HUD : { ...FIGUR_HUD, actions: FIGUR_HUD.actions.filter((a) => a.id !== 'tisch') };
+
+  // Esc schließt Warteraum bzw. Ergebnis (wie „Umschauen“); ohne offenes Fenster öffnet es das Weltmenü.
+  useEffect(() => {
+    if ((!lobbyOpen && !endOpen) || menuOpen || addingBot) return;
+    const onKey = (event: KeyboardEvent) => {
+      // Liegt noch ein Fenster darüber (Rückfrage, Systemmenü), gehört Esc diesem.
+      if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || document.querySelectorAll('[aria-modal="true"]').length > 1) return;
+      event.preventDefault();
+      if (lobbyOpen) setLobbyHidden(true);
+      else if (view) setEndHidden(view.round);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lobbyOpen, endOpen, menuOpen, addingBot, view?.round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Vor dem ersten Klick ist die Maus noch frei; im Spiel sagt das Ereignisband, wie man sie fängt.
+  const mouseHint = keys && !suspended && vm.mausMoeglich && (vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler');
+  useEffect(() => {
+    feed.pin('maus', mouseHint ? { text: 'Klick ins Spiel, um dich mit der Maus umzusehen.' } : null);
+  }, [mouseHint, feed.pin]);
 
   useHudKeys({ spec: FIGUR_HUD, mode: modeId, onAction, enabled: !suspended });
   useHudPad({ spec: FIGUR_HUD, mode: modeId, onAction, enabled: !suspended });
-  const device = useInputDevice();
 
   const link = () => pageAddress(window.location, withInvite(paths.figurenzauberRoom(code), code));
   const copyLink = () => {
@@ -258,10 +298,12 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
   };
 
   const menuSections: WorldMenuSection[] = [
+    { id: 'view', items: immersionMenuItems(vm, 'Blick mit der Maus, links zaubern bzw. leuchten, rechts Karte') },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
       id: 'room',
       items: [
+        ...(tableHidden || resultHidden ? [{ id: 'show-table', label: tableHidden ? 'Tisch zeigen' : 'Ergebnis zeigen', onSelect: () => onAction('tisch') }] : []),
         { id: 'room-code', label: 'Tischcode', value: code },
         { id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', stay: true, onSelect: copyLink, attrs: { 'data-action': 'copy-room' } },
         ...(isHost && view?.running ? [{ id: 'stop', label: 'Runde abbrechen', onSelect: () => send({ act: 'stop' }) }] : []),
@@ -306,7 +348,7 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
   return (
     <ConsoleFrame tab={null}>
       <KnockRequests room={roomState?.room} you={you} connection={connection} />
-      <div className="fzb-shell" data-fzb-phase={phase} data-fzb-role={role ?? ''} data-fzb-state={view?.you.state ?? ''}>
+      <div ref={shellRef} className="fzb-shell" data-fzb-phase={phase} data-fzb-role={role ?? ''} data-fzb-state={view?.you.state ?? ''}>
         <div className="fzb-viewport">
           {connection && you && view ? (
             <Suspense fallback={<div className="fzb-loading">Karte wird geladen …</div>}>
@@ -336,12 +378,12 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
             touch={touchShown}
             onPlaced={setPlacement}
             widgets={{
-              menuButton: <WorldMenu title={TITLE} onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} />,
+              menuButton: <WorldMenu title={TITLE} onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
               people: <PeopleBand people={members.map((m) => ({ id: m.id, name: m.name, ...(m.id === you ? { you: true } : {}) }))} />,
               goal: <GoalChip title={goal.title} lines={sealLine} {...(goal.note ? { note: goal.note } : {})} />,
               feed: <EventFeed lines={feed.lines} />,
               crosshair: ghost || phase !== 'play' ? null : <Crosshair kind="target" active={Boolean(targetId)} label={targetId ? nameOf(targetId) : null} />,
-              keyLegend: <KeyLegend entries={legendEntries(FIGUR_HUD, modeId, device)} />,
+              keyLegend: <KeyLegend entries={legendEntries(legendSpec, modeId, device)} />,
             }}
           />
 
@@ -351,9 +393,13 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
               <strong>{ROLE_NAME[role]}</strong>
               <p>{ROLE_TEXT[role]}</p>
               {view.you.allies && view.you.allies.length > 0 && <p>Mit dir verwandelt: {view.you.allies.map(nameOf).join(', ')}</p>}
-              <button type="button" className="bub-game-button" onClick={() => setRoleSeen(view.round)}>
-                Verstanden
-              </button>
+              {vm.maus ? (
+                <p>Linksklick oder F: verstanden.</p>
+              ) : (
+                <button type="button" className="bub-game-button" onClick={() => setRoleSeen(view.round)}>
+                  Verstanden
+                </button>
+              )}
             </div>
           )}
 
