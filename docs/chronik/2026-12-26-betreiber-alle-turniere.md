@@ -1,0 +1,1 @@
+**26.12.2026 – Betreiber-Seite zeigt alle Turniere.** `#/betreiber` listet auch laufende, beendete und nicht öffentliche Turniere: Jedes `TournamentRoom` meldet sich mit `operatorEntry()` im Verzeichnis (`LobbyRegistry`, Schlüssel `turnier:<Code>`), ausgeliefert nur an `GET /betreiber/liste` (Feld `alle`); Datenschutztext ergänzt.

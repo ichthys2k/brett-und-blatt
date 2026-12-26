@@ -643,3 +643,14 @@ describe('Verwaiste Turniere (7 Tage)', () => {
     expect(t.expiresAt()).toBe(clock.now + TOURNAMENT_KEEP_MS);
   });
 });
+
+describe('Betreiber-Liste', () => {
+  it('kennt auch nicht öffentliche, laufende Turniere, ohne Kennungen preiszugeben', () => {
+    const t = Tournament.create('ABCD2345', 's', { name: 'Cup', gameId: 'chess', format: 'swiss', time: 'normal', days: 7, thirdPlace: false, isPublic: false }, { token: LEADER, name: 'L' }, { now: () => 5, randomClaim: () => 'X' });
+    for (let i = 0; i < 4; i++) t.join(token(i), `S${i}`, '🦊');
+    t.start(LEADER);
+    const entry = t.operatorEntry();
+    expect(entry).toEqual({ code: 'ABCD2345', name: 'Cup', leaderName: 'L', phase: 'running', players: 4, createdAt: 5, isPublic: false, local: false });
+    expect(JSON.stringify(entry)).not.toContain(LEADER);
+  });
+});
