@@ -1018,6 +1018,24 @@ body {
     max-height: 55%;
   }
 }
+.bub-3d-switch {
+  flex: none;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+  border: 2px solid var(--color-accent, #8a2f23);
+  border-radius: 999px;
+  background: var(--color-surface, #fff);
+  color: var(--color-accent, #8a2f23);
+  font-weight: 800;
+  cursor: pointer;
+}
+.bub-3d-flat {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 3;
+}
 .bub-3d-tools {
   position: absolute;
   right: 0.5rem;
