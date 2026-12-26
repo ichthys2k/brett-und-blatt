@@ -1,0 +1,1 @@
+**26.12.2026 – Dauerlauf rennt.** Der Dauerlauf auf der Num-Taste setzt in `WorldInputManager` (`packages/welt3d/src/input/WorldInputManager.ts`) zusätzlich `sprintHeld`: Die Figur rennt statt zu gehen.

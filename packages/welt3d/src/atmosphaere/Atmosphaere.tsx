@@ -4,7 +4,8 @@
  * Lichter einer Szene. Weltunabhängig; die Regeln stehen in `weltbau/atmosphaere`. Sparsam für Handys: nur Punkte,
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
-import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -16,6 +17,7 @@ import {
   Fog,
   NormalBlending,
   PointsMaterial,
+  Vector2,
   type DirectionalLight,
   type Group,
   type HemisphereLight,
@@ -23,7 +25,7 @@ import {
 } from 'three';
 import { useGrafik } from '../grafik';
 import { Himmel } from './Himmel';
-import { Niederschlag } from './Niederschlag';
+import { Niederschlag, treibgutFarbe } from './Niederschlag';
 import { Sonnenschatten } from './Sonnenschatten';
 
 export interface AtmosphaereProps {
@@ -57,7 +59,7 @@ const SICHTBAR_MAX = 14;
  * Was das Wetter mit dem Boden macht (#2438), als Uniforms zum Einhängen in Bodenmaterialien: nass, verschneit und die
  * Stärke ziehender Wolkenschatten. `Atmosphaere` schreibt sie; ohne sie bleibt alles 0.
  */
-export const BODEN_WETTER = { uNass: { value: 0 }, uSchneeDecke: { value: 0 }, uWolkenSchatten: { value: 0 }, uBodenZeit: { value: 0 } };
+export const BODEN_WETTER = { uNass: { value: 0 }, uSchneeDecke: { value: 0 }, uWolkenSchatten: { value: 0 }, uWolkenZug: { value: new Vector2() } };
 
 let rund: CanvasTexture | null = null;
 /** Weicher runder Punkt für alle Teilchen. */
@@ -197,6 +199,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
   const tonUnten = useMemo(() => new Color(), []);
   const tonSonne = useMemo(() => new Color(), []);
   const bogen = useRef(0);
+  const ruhig = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const hemi = useRef<HemisphereLight>(null);
   const sonne = useRef<DirectionalLight>(null);
   const lichtTraeger = useRef<Group>(null);
@@ -209,7 +212,8 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     return () => {
       scene.background = alteFarbe;
       scene.fog = alterNebel;
-      for (const u of Object.values(BODEN_WETTER)) u.value = 0;
+      BODEN_WETTER.uNass.value = BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWolkenSchatten.value = 0;
+      KENNEY_WIND.uWind.value.set(0, 0);
     };
   }, [scene, farbe, fog]);
 
@@ -253,7 +257,12 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const bewoelkt = Math.max(wetter.wolken, land?.wolken ?? 0);
     // Schatten nur bei Sonne: unter geschlossener Decke gibt es keine.
     nachziehen(BODEN_WETTER.uWolkenSchatten, wolken ? h.tag * Math.min(1, h.wolkig) * (1 - bewoelkt) : 0, 1, 1);
-    BODEN_WETTER.uBodenZeit.value = (jetzt % 3_600_000) / 1000;
+    // Wind: Pflanzen und Fahnen wiegen sich, Regen steht schräg, Wolken und ihre Schatten ziehen in seine Richtung.
+    const wind = windAm({ wolken: bewoelkt, regen: regenDa, schnee: schneeDa, nebel: wetter.nebel, sand: sandDa }, jetzt);
+    const staerke = ruhig ? 0 : wind.staerke;
+    KENNEY_WIND.uWind.value.set(Math.cos(wind.richtung) * staerke, Math.sin(wind.richtung) * staerke);
+    KENNEY_WIND.uWindZeit.value += ruhig ? 0 : Math.min(dt, 0.1);
+    BODEN_WETTER.uWolkenZug.value.addScaledVector(KENNEY_WIND.uWind.value, Math.min(dt, 0.1));
     const k = erstes.current ? 1 : Math.min(1, dt * 1.5);
     erstes.current = false;
     ziel.setRGB(h.farbe[0] / 255, h.farbe[1] / 255, h.farbe[2] / 255, 'srgb');
@@ -332,11 +341,15 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
           stand.dichte = h.wolkig;
           stand.voll = grafik.stufe >= 3;
           stand.bogen = bogen.current;
+          stand.zug = [BODEN_WETTER.uWolkenZug.value.x, BODEN_WETTER.uWolkenZug.value.y];
         }}
       />
       {nah.map((w) => (
         <WirkungBild key={`${w.id}:${w.a}:${w.r}`} w={w} nacht={regen.nacht} />
       ))}
+      {wolken && !ruhig && regen.regen === 0 && regen.schnee === 0 && regen.sand === 0 && (
+        <Niederschlag art="laub" fokus={fokus} staerke={niederschlag} farbe={treibgutFarbe(new Date().getMonth())} />
+      )}
       {regen.regen > 0 && <Niederschlag art="regen" fokus={fokus} staerke={regen.regen * niederschlag} />}
       {regen.schnee > 0 && <Niederschlag art="schnee" fokus={fokus} staerke={regen.schnee * niederschlag} />}
       {regen.sand > 0 && <Niederschlag art="sand" fokus={fokus} staerke={regen.sand * niederschlag} />}

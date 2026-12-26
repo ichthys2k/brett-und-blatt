@@ -5,6 +5,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, MeshLambertMaterial, Object3D, OctahedronGeometry, Vector2 } from 'three';
+import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
 import { GRASFELD, grasImFeld, type Belegung } from '../grasnarbe';
 import type { Relief } from '../relief';
@@ -50,10 +51,16 @@ function stoff(weite: number, mitte: { value: Vector2 }): MeshLambertMaterial {
   const m = new MeshLambertMaterial({ side: DoubleSide, vertexColors: true });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uMitte = mitte;
-    shader.vertexShader = `uniform vec2 uMitte;\n${shader.vertexShader}`;
+    // Derselbe Wind, der Bäume und Fahnen bewegt: die Halmspitzen wiegen sich mit.
+    Object.assign(shader.uniforms, KENNEY_WIND);
+    shader.vertexShader = `uniform vec2 uMitte;\nuniform vec2 uWind;\nuniform float uWindZeit;\n${shader.vertexShader}`;
     shader.vertexShader = shader.vertexShader.replace(
       '#include <project_vertex>',
-      `transformed *= 1.0 - smoothstep(${(weite * 0.7).toFixed(1)}, ${weite.toFixed(1)}, distance((modelMatrix * instanceMatrix[3]).xz, uMitte));
+      `vec2 ort = (modelMatrix * instanceMatrix[3]).xz;
+float welle = 0.7 + 0.45 * sin(uWindZeit * 2.1 - dot(ort, vec2(0.31, 0.23)));
+// Die Instanz ist gedreht: Wind aus der Welt in ihre Achsen zurückrechnen.
+transformed.xz += (vec3(uWind.x, 0.0, uWind.y) * mat3(instanceMatrix)).xz * welle * 0.45 * transformed.y / max(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), 0.01);
+transformed *= 1.0 - smoothstep(${(weite * 0.7).toFixed(1)}, ${weite.toFixed(1)}, distance(ort, uMitte));
 #include <project_vertex>`,
     );
   };
