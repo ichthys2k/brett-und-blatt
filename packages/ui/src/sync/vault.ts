@@ -86,6 +86,9 @@ function setState(patch: Partial<SyncState>): void {
   for (const listener of listeners) listener();
 }
 
+/** Stand der Sicherung außerhalb von React, z. B. um nach einem Abgleich zu fragen, ob der Pass gelöscht wurde. */
+export const syncState = (): SyncState => state;
+
 export function useSyncState(): SyncState {
   return useSyncExternalStore(
     (listener) => {

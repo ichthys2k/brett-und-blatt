@@ -218,10 +218,12 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:blatt-links',
   // Einwilligung je Klasse, Antworten abzugeben (#2247, Weg C); die Abgaben selbst liegen nicht auf dem Gerät.
   'brett-und-blatt:blatt-abgabe',
+  // Offene Schritte von „Pass überall löschen“ (#2574), nur auf diesem Gerät.
+  'brett-und-blatt:pass-loeschen',
   ...LATE_SCOPED_KEYS,
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {
