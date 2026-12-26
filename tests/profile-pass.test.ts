@@ -17,6 +17,7 @@ vi.mock('../apps/web/src/lib/storage', () => ({
 }));
 vi.mock('../apps/web/src/lib/online', () => ({ GAME_SERVER: 'http://test' }));
 vi.mock('../packages/ui/src/sync/index', () => ({
+  SyncDeletedError: class extends Error {},
   updatePlayerLock: () => {
     calls.push('updatePlayerLock');
     return Promise.resolve();

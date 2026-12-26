@@ -94,11 +94,28 @@ export interface PublicRankState {
   entries: Record<string, { name: string; stats: RankStats; at: number; seen: string[] }>;
 }
 
+/** Entfernt Einträge, deren letzte Meldung ein Jahr zurückliegt; `true`, wenn etwas wegfiel. */
+export function prunePublicRank(state: PublicRankState, now: number): boolean {
+  let changed = false;
+  for (const [id, entry] of Object.entries(state.entries)) {
+    if (now < entry.at + PUBLIC_RANK_TTL_MS) continue;
+    delete state.entries[id];
+    changed = true;
+  }
+  return changed;
+}
+
+/** Wann der nächste Eintrag verfällt (für den Wecker), oder `null`. */
+export function nextPublicRankExpiry(state: PublicRankState): number | null {
+  const times = Object.values(state.entries).map((e) => e.at + PUBLIC_RANK_TTL_MS);
+  return times.length ? Math.min(...times) : null;
+}
+
 /** Öffentliche Liste: nur wer selbst meldet (und damit zugestimmt hat), nur Partien mit mindestens zwei Menschen. `key`: Prüfwert der Kennung. */
 export function recordPublicRank(state: PublicRankState, key: string, report: RankReport, token: string, now: number): boolean {
   const seat = report.seats.find((s) => s.token === token);
   if (!seat || new Set(report.seats.map((s) => s.token)).size < 2) return false;
-  for (const [id, entry] of Object.entries(state.entries)) if (now >= entry.at + PUBLIC_RANK_TTL_MS) delete state.entries[id];
+  prunePublicRank(state, now);
   const before = state.entries[key];
   if (before?.seen.includes(report.id)) return false;
   if (!before && Object.keys(state.entries).length >= PUBLIC_RANK_MAX) {

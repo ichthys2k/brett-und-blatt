@@ -11,11 +11,13 @@ import { plainKey } from './own';
 export type OrgRequestStatus = 'open' | 'approved' | 'rejected';
 export const ORG_PURPOSE_MAX = 200;
 export const ORG_NOTE_MAX = 200;
-/** Höchstens so viele offene Anträge insgesamt; entschiedene verschwinden nach 30 Tagen. */
+/** Höchstens so viele offene Anträge insgesamt; entschiedene verschwinden nach 30 Tagen, offene nach 90. */
 export const ORG_REQUESTS_OPEN_MAX = 200;
 /** Höchstens so viele offene Anträge je Absender-Netz (Audit SRV-C-4), damit niemand allein das Buch füllt. */
 export const ORG_REQUESTS_OPEN_PER_SENDER = 3;
 export const ORG_REQUESTS_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+/** Ein offener Antrag verfällt nach 90 Tagen ohne Entscheidung. */
+export const ORG_REQUESTS_OPEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
 export interface OrgRequest {
   id: string;
@@ -53,9 +55,25 @@ const randomId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(
 
 export type DeskOutcome<T = object> = ({ error: string } | ({ ok: true } & T));
 
-/** Entschiedene Anträge, die älter als 30 Tage sind, fallen weg. */
-export function pruneDesk(desk: OrgDeskState, now: number): void {
-  desk.requests = desk.requests.filter((r) => r.status === 'open' || now - (r.decidedAt ?? r.at) < ORG_REQUESTS_KEEP_MS);
+/** Ab wann ein Antrag wegfällt: offen 90 Tage nach dem Stellen, entschieden 30 Tage nach der Entscheidung. */
+const requestExpiry = (r: OrgRequest): number => (r.status === 'open' ? r.at + ORG_REQUESTS_OPEN_TTL_MS : (r.decidedAt ?? r.at) + ORG_REQUESTS_KEEP_MS);
+
+/** Entfernt abgelaufene Anträge; `true`, wenn etwas wegfiel. */
+export function pruneDesk(desk: OrgDeskState, now: number): boolean {
+  const before = desk.requests.length;
+  desk.requests = desk.requests.filter((r) => now < requestExpiry(r));
+  return desk.requests.length < before;
+}
+
+/** Wann der nächste Antrag verfällt (für den Wecker), oder `null`. */
+export const nextDeskExpiry = (desk: OrgDeskState): number | null => (desk.requests.length ? Math.min(...desk.requests.map(requestExpiry)) : null);
+
+/** Zieht alle eigenen Anträge zurück (offen oder entschieden); eine schon angelegte Organisation bleibt. Gibt die Zahl zurück. */
+export function withdrawRequests(desk: OrgDeskState, token: unknown): number {
+  if (!validToken(token)) return 0;
+  const before = desk.requests.length;
+  desk.requests = desk.requests.filter((r) => r.token !== token);
+  return before - desk.requests.length;
 }
 
 /** Stellt einen Antrag. Je Pass gibt es höchstens einen offenen. */
@@ -80,6 +98,7 @@ export function submitRequest(desk: OrgDeskState, input: { token: unknown; name:
 
 /** Lehnt einen offenen Antrag ab oder markiert ihn als genehmigt (die Organisation legt der Aufrufer an, danach `setApproved`). */
 export function decideRequest(desk: OrgDeskState, id: unknown, approve: boolean, note: unknown, now: number): DeskOutcome<{ request: OrgRequest }> {
+  pruneDesk(desk, now);
   const request = desk.requests.find((r) => r.id === id);
   if (!request) return { error: 'Diesen Antrag gibt es nicht.' };
   if (request.status !== 'open') return { error: 'Dieser Antrag ist schon entschieden.' };

@@ -49,6 +49,8 @@ export interface SyncState {
   passkeys: string[];
   busy: boolean;
   error: string | null;
+  /** Der letzte Abgleich traf auf eine gelöschte Sicherung: Der Pass wurde auf einem anderen Gerät überall gelöscht. */
+  deleted?: boolean;
 }
 
 /** Platzhalter für einen Passkey aus der ersten Fassung (Kennung unbekannt). */
@@ -87,6 +89,9 @@ function setState(patch: Partial<SyncState>): void {
   for (const listener of listeners) listener();
 }
 
+/** Stand der Sicherung außerhalb von React, z. B. um nach einem Abgleich zu fragen, ob der Pass gelöscht wurde. */
+export const syncState = (): SyncState => state;
+
 export function useSyncState(): SyncState {
   return useSyncExternalStore(
     (listener) => {
@@ -114,6 +119,13 @@ export class SyncError extends Error {}
 export class SyncNewerError extends SyncError {
   constructor() {
     super('Diese Sicherung stammt aus einer neueren Fassung der App. Bitte die Seite neu laden.');
+  }
+}
+
+/** Der Pass wurde überall gelöscht: Dieses Gerät soll nichts mehr hochladen. */
+export class SyncDeletedError extends SyncError {
+  constructor() {
+    super('Dieser Pass wurde gelöscht.');
   }
 }
 
@@ -156,24 +168,55 @@ export async function fetchRemote(serverUrl: Server, id: string, note = true): P
   if (!res.ok) throw new SyncError(OFFLINE);
   const remote = (await res.json()) as Remote;
   if (remote.data === REVOKED) throw new SyncError('Diese Rettungskarte gilt nicht mehr. Frag nach der neuen.');
+  if (remote.data === DELETED) throw new SyncDeletedError();
   if (note) markKnown(id, true);
   return remote;
 }
 
 /** Inhalt einer widerrufenen Sicherung (#734); muss zu `BACKUP_REVOKED` im Server passen. */
 const REVOKED = 'WIDERRUFEN';
+/** Vermerk einer gelöschten Sicherung; muss zu `BACKUP_DELETED` im Server passen. */
+const DELETED = 'GELOESCHT';
+
+/** Fehler zu einer Antwort 410: gelöscht oder widerrufen. */
+async function gone(res: Response): Promise<SyncError> {
+  const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+  return body.error === 'deleted' ? new SyncDeletedError() : new SyncError('Diese Rettungskarte gilt nicht mehr.');
+}
 
 /** Widerruft eine Sicherung (neue Rettungskarte, #734): Danach öffnet der alte Code nichts mehr und nimmt keinen Stand mehr an. */
 export async function revokeRemote(serverUrl: Server, id: string): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const current = await fetchRemote(serverUrl, id).catch((error: unknown) => {
-      if (error instanceof SyncError && error.message.startsWith('Diese Rettungskarte gilt nicht mehr')) return 'revoked' as const;
+      if (error instanceof SyncDeletedError || (error instanceof SyncError && error.message.startsWith('Diese Rettungskarte gilt nicht mehr'))) return 'revoked' as const;
       throw error;
     });
     if (current === 'revoked') return;
     if (await putRemote(serverUrl, id, REVOKED, current?.rev ?? 0)) return;
   }
   throw new SyncError('Die alte Rettungskarte ließ sich nicht sperren. Später noch einmal versuchen.');
+}
+
+/**
+ * Löscht eine Sicherung („Pass überall löschen“): Der Server ersetzt den Block durch einen leeren Vermerk und nimmt keinen
+ * Stand mehr an; andere Geräte bekommen beim nächsten Abgleich `SyncDeletedError`. Auch eine noch nie angelegte Kennung wird
+ * belegt, damit kein zweites Gerät sie nachträglich füllt. Schon gelöscht oder widerrufen gilt als Erfolg. Gelesen wird nie
+ * vorher (ein Lesen ins Leere zählte als Fehlversuch). Antwort `false`: Unter dieser Kennung lag noch nie etwas.
+ */
+export async function deleteRemote(serverUrl: Server, id: string): Promise<boolean> {
+  let rev = 0;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await request(serverUrl, id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: DELETED, rev }) });
+    if (res.ok || res.status === 410) {
+      markKnown(id, false);
+      return !(res.ok && rev === 0);
+    }
+    if (res.status === 429) throw new SyncError('Zu viele Anfragen von diesem Anschluss. Bitte etwas warten und noch einmal versuchen.');
+    if (res.status !== 409) throw new SyncError(OFFLINE);
+    const body = (await res.json().catch(() => ({}))) as { rev?: unknown };
+    rev = typeof body.rev === 'number' ? body.rev : 0;
+  }
+  throw new SyncError('Andere Geräte schreiben gerade gleichzeitig. Gleich noch einmal versuchen.');
 }
 
 /**
@@ -211,7 +254,7 @@ function markKnown(id: string, exists: boolean): void {
 /** Schreiben mit Stand `rev`: angelegt bzw. gespeichert, oder der aktuelle Stand des Servers (Konflikt). Zählt nie als Fehlversuch. */
 async function putOrConflict(serverUrl: Server, id: string, data: string, rev: number): Promise<{ ok: true } | { ok: false; remote: Remote | null }> {
   const res = await request(serverUrl, id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data, rev }) });
-  if (res.status === 410) throw new SyncError('Diese Rettungskarte gilt nicht mehr.');
+  if (res.status === 410) throw await gone(res);
   if (res.status === 409) {
     const body = (await res.json().catch(() => ({}))) as Partial<Remote>;
     if (body.data === REVOKED) throw new SyncError('Diese Rettungskarte gilt nicht mehr.');
@@ -225,7 +268,7 @@ async function putOrConflict(serverUrl: Server, id: string, data: string, rev: n
 export async function putRemote(serverUrl: Server, id: string, data: string, rev: number): Promise<boolean> {
   const res = await request(serverUrl, id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data, rev }) });
   if (res.status === 409) return false;
-  if (res.status === 410) throw new SyncError('Diese Rettungskarte gilt nicht mehr.');
+  if (res.status === 410) throw await gone(res);
   if (!res.ok) throw new SyncError(OFFLINE);
   return true;
 }
@@ -483,13 +526,13 @@ async function syncWith<T>(block: SyncBlock<T>, code: string, requireExisting: b
 
 async function run(task: () => Promise<void>): Promise<boolean> {
   if (state.busy) return false;
-  setState({ busy: true, error: null });
+  setState({ busy: true, error: null, deleted: false });
   try {
     await task();
     setState({ busy: false, lastSync: Date.now() });
     return true;
   } catch (error) {
-    setState({ busy: false, error: error instanceof SyncError ? error.message : 'Das hat nicht geklappt. Später noch einmal versuchen.' });
+    setState({ busy: false, error: error instanceof SyncError ? error.message : 'Das hat nicht geklappt. Später noch einmal versuchen.', deleted: error instanceof SyncDeletedError });
     return false;
   }
 }
@@ -683,6 +726,31 @@ export function createPasskey(serverUrl: Server): Promise<boolean> {
     const remote = await fetchRemote(serverUrl, keys.id);
     if (!(await putRemote(serverUrl, keys.id, await seal(keys, { v: 1, code }), remote?.rev ?? 0))) throw new SyncError(OFFLINE);
     setState({ passkeys: rawId ? rememberPasskey(state.passkeys, rawId) : state.passkeys });
+  });
+}
+
+/**
+ * Löscht das Schloss eines Passkeys (darin liegt nur der Rettungscode): Die Kennung ergibt sich erst aus dem Passkey, deshalb
+ * fragt der Browser einmal nach ihm. Je Passkey ein Aufruf.
+ */
+export function deletePasskeyBackup(serverUrl: Server): Promise<boolean> {
+  return run(async () => {
+    const salt = await prfSalt();
+    let secret: Uint8Array | null = null;
+    try {
+      const assertion = (await navigator.credentials.get({
+        publicKey: {
+          challenge: random(32),
+          userVerification: 'required',
+          extensions: { prf: { eval: { first: salt } } } as AuthenticationExtensionsClientInputs,
+        },
+      })) as PublicKeyCredential | null;
+      secret = prfBytes((assertion?.getClientExtensionResults() as { prf?: PrfOutputs } | undefined)?.prf);
+    } catch (error) {
+      passkeyError(error);
+    }
+    if (!secret) throw new SyncError(NO_PRF);
+    await deleteRemote(serverUrl, (await deriveKeys(secret, 'passkey')).id);
   });
 }
 

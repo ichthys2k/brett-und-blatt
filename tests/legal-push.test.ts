@@ -28,6 +28,6 @@ describe('Datenschutz: Hinweise aufs Gerät', () => {
     expect(PUSH_LIMIT_MS).toBe(30 * 60 * 1000);
     expect(TOURNAMENT_KEEP_MS).toBe(30 * 86_400_000);
     expect(LEAGUE_KEEP_MS).toBe(365 * 86_400_000);
-    expect(CORRESPONDENCE_ROOM_TTL_MS).toBe(30 * 86_400_000);
+    expect(CORRESPONDENCE_ROOM_TTL_MS).toBe(3 * 86_400_000);
   });
 });

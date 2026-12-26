@@ -40,7 +40,7 @@ describe('Widerrufene Sicherung (#734, neue Rettungskarte)', () => {
     const revoked = applyBackupPut(first.stored, { data: BACKUP_REVOKED, rev: 1 }, 2);
     expect(revoked.status).toBe(200);
     if (revoked.status !== 200) return;
-    expect(applyBackupPut(revoked.stored, { data: 'QUJD', rev: 2 }, 3)).toEqual({ status: 410 });
-    expect(applyBackupPut(revoked.stored, { data: 'QUJD', rev: 0 }, 3)).toEqual({ status: 410 });
+    expect(applyBackupPut(revoked.stored, { data: 'QUJD', rev: 2 }, 3)).toEqual({ status: 410, reason: 'revoked' });
+    expect(applyBackupPut(revoked.stored, { data: 'QUJD', rev: 0 }, 3)).toEqual({ status: 410, reason: 'revoked' });
   });
 });

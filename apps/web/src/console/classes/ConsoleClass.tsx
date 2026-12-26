@@ -7,7 +7,7 @@ import { Avatar } from '../../components/Avatar';
 import { QrCode } from '../../components/OnlineParts';
 import { LEARNING_NOTICE } from '../../lib/classLearning';
 import { syncClassPasses } from '../../lib/classPassesShare';
-import { createClassPasses, exportAliases, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
+import { createClassPasses, exportAliases, loadAllChildPasses, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
 import type { ChildPass } from '../../lib/classPassesCore';
 import { listClassInChildPasses } from '../../lib/classPassesList';
 import { askConfirm } from '@brett-und-blatt/ui';
@@ -27,6 +27,7 @@ import { storage } from '../../lib/storage';
 import { classLeaderboard, classLink, useClass } from '../../lib/useClass';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
+import { ClassEndDialog, type ClassEndRequest } from './ClassEndDialog';
 import { ConsoleClassSheets } from './ClassSheets';
 import { ConsoleClassTasks } from './ClassTasks';
 import { ConsoleClassLesson } from './ClassLesson';
@@ -56,6 +57,8 @@ export function ConsoleClass({ code }: { code: string }) {
   const { view, state, message, setMessage, apply, alive, resendCard } = useClass(code);
   const [tab, setTab] = useState<Tab>('overview');
   const [leaving, setLeaving] = useState(false);
+  // Entfernen und Auflösen fragt hier, nicht im Reiter: Nach dem Auflösen gibt es den Reiter nicht mehr.
+  const [ending, setEnding] = useState<ClassEndRequest | null>(null);
   // Klassenausweise mit der Mitleitung teilen (#743): beim Öffnen und nach jeder Änderung abgleichen.
   const [passesTick, setPassesTick] = useState(0);
   const passesSig = useRef('');
@@ -63,7 +66,7 @@ export function ConsoleClass({ code }: { code: string }) {
   const sharePasses = useFeature('mitleitung', code);
   useEffect(() => {
     if (!sharePasses || !view?.lead || !view.passes) return;
-    const sig = JSON.stringify([view.passes.v, view.passes.missing, view.passes.stale, view.passes.recipients.map((r) => r.id), view.passes.blocked, loadChildPasses().filter((c) => c.classCode === code).map((c) => c.at)]);
+    const sig = JSON.stringify([view.passes.v, view.passes.missing, view.passes.stale, view.passes.recipients.map((r) => r.id), view.passes.blocked, loadAllChildPasses().filter((c) => c.classCode === code).map((c) => c.at)]);
     if (passesSig.current === sig) return;
     passesSig.current = sig;
     void syncClassPasses(code, view).then((result) => {
@@ -101,13 +104,19 @@ export function ConsoleClass({ code }: { code: string }) {
           )}
           {current === 'overview' && (
             <>
+              {/* Zum Schuljahresende (Juli bis September) an die Leitung: Daten nicht länger als nötig aufheben. */}
+              {view.lead && [6, 7, 8].includes(new Date().getMonth()) && (
+                <KnsSection title="Schuljahresende" hint="Wird die Klasse noch gebraucht? Sonst löse sie zum Schuljahresende auf (Reiter „Leitung“): So bleibt nichts gespeichert, was niemand mehr braucht.">
+                  <KnsActionRow label="Zur Leitung" action="🛠" onAction={() => setTab('lead')} />
+                </KnsSection>
+              )}
               <ClassRooms code={code} view={view} apply={apply} onError={(text) => alive.current && setMessage(text)} />
               <KnsSection>
                 <KnsActionRow label="Klasse verlassen" action="🚪" variant="danger" onAction={() => setLeaving(true)} />
               </KnsSection>
             </>
           )}
-          {current === 'members' && <ClassMembers code={code} view={view} apply={apply} onVisibility={resendCard} onMessage={setMessage} />}
+          {current === 'members' && <ClassMembers code={code} view={view} apply={apply} onVisibility={resendCard} onMessage={setMessage} onEnd={setEnding} />}
           {current === 'wall' && (
             <>
               <ClassWall view={view} />
@@ -136,7 +145,7 @@ export function ConsoleClass({ code }: { code: string }) {
               <ConsoleClassTasks code={code} view={view} apply={apply} />
             </>
           )}
-          {current === 'lead' && view.lead && <ClassLead key={passesTick} code={code} view={view} apply={apply} onMessage={setMessage} />}
+          {current === 'lead' && view.lead && <ClassLead key={passesTick} code={code} view={view} apply={apply} onMessage={setMessage} onEnd={setEnding} />}
         </div>
       </KnsSplit>
     );
@@ -149,6 +158,26 @@ export function ConsoleClass({ code }: { code: string }) {
           <KnsBanner floating onClose={() => setMessage(null)}>
             {message}
           </KnsBanner>
+        )}
+        {ending && (
+          <ClassEndDialog
+            code={code}
+            request={ending}
+            run={async () => {
+              if (ending.kind === 'remove') return Boolean(await apply('remove', { id: ending.member.id }));
+              const reply = await classAct(code, 'dissolve');
+              const ok = reply.ok || reply.status === 200;
+              if (ok) forgetClass(code);
+              else setMessage(reply.error);
+              return ok;
+            }}
+            onClose={(done) => {
+              setEnding(null);
+              if (!done) return;
+              if (ending.kind === 'dissolve') navigate(paths.classes);
+              else void apply('view');
+            }}
+          />
         )}
         {leaving && (
           <KnsConfirm
@@ -297,9 +326,8 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
 }
 
 /** Mitglieder mit Profil (A), Leitung vergeben, Entfernen; Anfragen; eigene Sichtbarkeit. */
-function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onVisibility: () => void; onMessage: (text: string | null) => void }) {
+function ClassMembers({ code, view, apply, onVisibility, onMessage, onEnd }: { code: string; onEnd: (request: ClassEndRequest) => void; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onVisibility: () => void; onMessage: (text: string | null) => void }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [hidden, setHidden] = useState<CardSection[]>(hiddenSections);
   const member = view.members.find((m) => m.id === selected);
   // Mitleitung in einer Schulklasse ist freigabepflichtig (#1359); entziehen geht immer.
@@ -362,7 +390,7 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
                           </KnsButton>
                         )}
                         {!m.lead && (
-                          <KnsButton variant="quiet" aria-label={`${m.name} entfernen`} onClick={() => setRemoving({ id: m.id, name: m.name })}>
+                          <KnsButton variant="quiet" aria-label={`${m.name} entfernen`} onClick={() => onEnd({ kind: 'remove', member: { id: m.id, name: m.name, avatar: m.avatar } })}>
                             ✕
                           </KnsButton>
                         )}
@@ -410,19 +438,6 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
             </KnsSection>
           )}
         </KnsDialog>
-      )}
-      {removing && (
-        <KnsConfirm
-          title={`${removing.name} entfernen?`}
-          text="Das Mitglied verliert die Klasse und kann nur mit dem Code wieder beitreten."
-          action="Entfernen"
-          danger
-          onCancel={() => setRemoving(null)}
-          onConfirm={() => {
-            void apply('remove', { id: removing.id });
-            setRemoving(null);
-          }}
-        />
       )}
     </>
   );
@@ -542,14 +557,13 @@ function AddByCardRow({ code, view, apply, onMessage }: { code: string; view: Cl
 }
 
 /** Leitung: Einladen, Einstellungen, Sichtbarkeit der Karten, Umbenennen, Klassenausweise, Auflösen. */
-function ClassLead({ code, view, apply, onMessage }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onMessage: (text: string | null) => void }) {
+function ClassLead({ code, view, apply, onMessage, onEnd }: { code: string; onEnd: (request: ClassEndRequest) => void; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onMessage: (text: string | null) => void }) {
   const [name, setName] = useState(view.name);
   const [invite, setInvite] = useState(false);
   const [deviceLink, setDeviceLink] = useState(false);
   const [directLink, setDirectLink] = useState<ChildPass | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [board, setBoard] = useState(false);
-  const [dissolving, setDissolving] = useState(false);
   const [names, setNames] = useState('');
   const [progress, setProgress] = useState<string | null>(null);
   const [children, setChildren] = useState(() => loadChildPasses().filter((c) => c.classCode === code));
@@ -765,7 +779,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         {children.some((child) => child.login) && <KnsActionRow label="Klassengeräte einrichten" hint="Den Link oder QR-Code auf jedem Klassengerät öffnen: Es merkt sich die Klasse und zeigt die Gesichter." action="▦" onAction={() => setDeviceLink(true)} />}
       </KnsSection>
       <KnsSection>
-        <KnsActionRow label="Klasse auflösen" hint="Alle Mitglieder verlieren sie." action="🗑️" variant="danger" onAction={() => setDissolving(true)} />
+        <KnsActionRow label="Klasse auflösen" hint="Alle Mitglieder verlieren sie." action="🗑️" variant="danger" onAction={() => onEnd({ kind: 'dissolve' })} />
       </KnsSection>
       {invite && <LinkDialog title={`Klasse „${view.name}“`} link={link} onClose={() => setInvite(false)} />}
       {directLink && (
@@ -788,24 +802,6 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
             <QrCode text={link} label={`QR-Code für die Klasse ${view.name}`} />
           </div>
         </KnsDialog>
-      )}
-      {dissolving && (
-        <KnsConfirm
-          title="Klasse auflösen?"
-          text="Die Klasse wirklich auflösen? Alle Mitglieder verlieren sie."
-          action="Auflösen"
-          danger
-          onCancel={() => setDissolving(false)}
-          onConfirm={() => {
-            setDissolving(false);
-            void classAct(code, 'dissolve').then((reply) => {
-              if (reply.ok || reply.status === 200) {
-                forgetClass(code);
-                navigate(paths.classes);
-              } else onMessage(reply.ok ? null : reply.error);
-            });
-          }}
-        />
       )}
     </>
   );
