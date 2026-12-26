@@ -138,9 +138,29 @@
   }
 }
 
+/* Ein schwebender Stick zeigt nur an; den Finger nimmt die Fläche darunter. */
+.w3d-touch-stick[data-floating] {
+  pointer-events: none;
+}
+
+/* Fläche, auf der der Stick am Daumen erscheint: über der Wischfläche, unter dem HUD (dessen Knöpfe gehen vor). */
+.w3d-touch-zone {
+  position: absolute;
+  z-index: 7;
+  bottom: 0;
+  width: 40%;
+  height: 66%;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.w3d-touch-zone[data-side='left'] { left: 0; }
+.w3d-touch-zone[data-side='right'] { right: 0; }
+
 /* Mit Maus gibt es kein Wischen: Klicks erreichen die Bühne. */
 @media (pointer: fine) {
-  .w3d-touch-swipe {
+  .w3d-touch-swipe,
+  .w3d-touch-zone {
     pointer-events: none;
   }
 }

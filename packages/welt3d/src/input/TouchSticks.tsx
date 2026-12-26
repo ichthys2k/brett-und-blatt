@@ -4,11 +4,13 @@
  * H2 (#1805): Eine Welt mit HUD gibt die Zonen aus der HUD-Aufstellung vor (`zones`, nie überlappend), ersetzt die Knöpfe
  * durch ihre Daumengruppe (`cluster`, Baustein `TouchCluster` aus `@brett-und-blatt/hud`), spiegelt für Linkshänder
  * (`mirrored`) und setzt die Stick-Größe (`stickSize`). Ohne Blick-Stick kann auf der freien Fläche gewischt werden
- * (`swipeLook`, die Kamera folgt dem Finger). Ohne Zonen liegt der Blick-Stick über den Knöpfen statt daneben (überdeckte sie früher).
+ * (`swipeLook`, die Kamera folgt dem Finger). Dann erscheint der Bewegen-Stick dort, wo der Daumen aufsetzt (linke
+ * Bildseite, untere zwei Drittel), und gezoomt wird nur mit zwei Fingern auf der anderen Seite. Ohne Zonen liegt der Blick-Stick über den Knöpfen statt daneben (überdeckte sie früher).
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { clampStickVector } from '../light/inputMath';
 import { PinchTracker } from './pinch';
+import { installSecondFingerTaps } from './secondFinger';
 import type { WorldInputManager } from './WorldInputManager';
 import './touch-controls.css';
 
@@ -49,6 +51,8 @@ export interface WorldTouchControlsProps {
   stickSize?: number;
   /** Umsehen durch Ziehen auf der freien Fläche, wenn kein Blick-Stick da ist. */
   swipeLook?: boolean;
+  /** Stick erscheint am Daumen (Standard: wenn gewischt oder mit Blick-Stick umgesehen wird). */
+  floating?: boolean;
 }
 
 function zoneStyle(zone: TouchZone | undefined, size?: number): CSSProperties | undefined {
@@ -62,14 +66,21 @@ function TouchStick({
   label,
   manager,
   style,
+  area,
+  zoned,
 }: {
   which: 'move' | 'look';
   label: string;
   manager: WorldInputManager;
   style?: CSSProperties | undefined;
+  /** Seite, auf der der Stick am Finger erscheint; ohne Angabe bleibt er fest. */
+  area?: 'left' | 'right' | undefined;
+  zoned?: boolean;
 }) {
+  const stickRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLSpanElement>(null);
   const centerRef = useRef<{ x: number; y: number } | null>(null);
+  const fingerRef = useRef<number | null>(null);
 
   const applyValue = (x: number, y: number) => {
     if (knobRef.current) {
@@ -81,8 +92,11 @@ function TouchStick({
 
   const release = () => {
     centerRef.current = null;
+    fingerRef.current = null;
+    if (stickRef.current) stickRef.current.style.translate = '';
     applyValue(0, 0);
   };
+  useAllFingersUp(release);
 
   const update = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!centerRef.current) return;
@@ -90,31 +104,90 @@ function TouchStick({
     applyValue(v.x, v.y);
   };
 
-  return (
+  const stick = (
     <div
+      ref={stickRef}
       className={`w3d-touch-stick w3d-touch-stick-${which}`}
       role="application"
       aria-label={label}
+      data-floating={area ? '1' : undefined}
       style={style}
-      onPointerDown={(e) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        centerRef.current = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        update(e);
-      }}
-      onPointerMove={update}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onLostPointerCapture={release}
+      {...(area
+        ? {}
+        : {
+            onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              centerRef.current = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              update(e);
+            },
+            onPointerMove: update,
+            onPointerUp: release,
+            onPointerCancel: release,
+            onLostPointerCapture: release,
+          })}
     >
       <span ref={knobRef} className="w3d-touch-knob" aria-hidden="true" />
     </div>
   );
+  if (!area) return stick;
+
+  const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (fingerRef.current === e.pointerId) release();
+  };
+  return (
+    <>
+      <div
+        className="w3d-touch-zone"
+        data-side={area}
+        aria-hidden="true"
+        onPointerDown={(e) => {
+          if (fingerRef.current !== null || !stickRef.current) return;
+          fingerRef.current = e.pointerId;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          // Der Stick rückt unter den Daumen; ausgelenkt wird erst durch Ziehen.
+          const rect = stickRef.current.getBoundingClientRect();
+          stickRef.current.style.translate = `${e.clientX - (rect.left + rect.width / 2)}px ${e.clientY - (rect.top + rect.height / 2)}px`;
+          centerRef.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerMove={(e) => {
+          if (fingerRef.current === e.pointerId) update(e);
+        }}
+        onPointerUp={lift}
+        onPointerCancel={lift}
+        onLostPointerCapture={lift}
+      />
+      {/* Eigene Ebene: die Fläche oben liegt unter dem HUD, der Stick selbst wie bisher darüber. */}
+      <div className="w3d-touch-layer" data-mirrored={area === 'right' && !zoned ? '1' : undefined} data-zoned={zoned ? '1' : undefined}>
+        {stick}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Liegt kein Finger mehr auf dem Schirm, gilt alles als losgelassen. Nach Systemgesten (Randwischen) fehlt manchmal das
+ * `pointerup`, und die Figur liefe sonst weiter.
+ */
+function useAllFingersUp(release: () => void): void {
+  const latest = useRef(release);
+  latest.current = release;
+  useEffect(() => {
+    const check = (e: TouchEvent) => {
+      if (e.touches.length === 0) window.setTimeout(() => latest.current(), 0);
+    };
+    window.addEventListener('touchend', check, true);
+    window.addEventListener('touchcancel', check, true);
+    return () => {
+      window.removeEventListener('touchend', check, true);
+      window.removeEventListener('touchcancel', check, true);
+    };
+  }, []);
 }
 
 /** Ziehen = Umsehen (wie in Roblox): Die Kamera dreht so weit, wie der Finger wandert, im Stehen wie im Laufen. Zwei Finger zoomen. */
-function SwipeLook({ manager }: { manager: WorldInputManager }) {
-  const finger = useRef<{ id: number; x: number; y: number } | null>(null);
+function SwipeLook({ manager, moveSide }: { manager: WorldInputManager; moveSide: 'left' | 'right' }) {
+  const finger = useRef<{ id: number; x: number; y: number; aside: boolean } | null>(null);
   const pinch = useRef(new PinchTracker());
   const end = (e: ReactPointerEvent<HTMLDivElement>) => {
     pinch.current.up(e.pointerId);
@@ -126,9 +199,12 @@ function SwipeLook({ manager }: { manager: WorldInputManager }) {
       aria-hidden="true"
       onPointerDown={(e) => {
         if (e.pointerType === 'mouse') return;
-        pinch.current.down(e.pointerId, e.clientX, e.clientY);
         e.currentTarget.setPointerCapture?.(e.pointerId);
-        if (!pinch.current.active && !finger.current) finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        // Ein Finger auf der Lauf-Seite (Daumen über der Stickfläche) zoomt nie mit und weicht dem Finger auf der Kameraseite.
+        const box = e.currentTarget.getBoundingClientRect();
+        const aside = (e.clientX < box.left + box.width / 2) === (moveSide === 'left');
+        if (!aside) pinch.current.down(e.pointerId, e.clientX, e.clientY);
+        if (!pinch.current.active && (!finger.current || (finger.current.aside && !aside))) finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY, aside };
       }}
       onPointerMove={(e) => {
         const steps = pinch.current.move(e.pointerId, e.clientX, e.clientY);
@@ -137,7 +213,7 @@ function SwipeLook({ manager }: { manager: WorldInputManager }) {
         if (pinch.current.active) manager.zoom(steps);
         else if (own) manager.dragLook(e.clientX - f.x, e.clientY - f.y);
         // Auch beim Zoomen mitführen, sonst springt die Kamera danach.
-        if (own) finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        if (own) finger.current = { ...f, x: e.clientX, y: e.clientY };
       }}
       onPointerUp={end}
       onPointerCancel={end}
@@ -155,6 +231,7 @@ export function WorldTouchControls({
   mirrored = false,
   stickSize,
   swipeLook = false,
+  floating,
 }: WorldTouchControlsProps) {
   const [coarse, setCoarse] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 
@@ -181,6 +258,10 @@ export function WorldTouchControls({
   );
 
   const visible = forceShow ?? coarse;
+  useEffect(() => (visible ? installSecondFingerTaps() : undefined), [visible]);
+  useAllFingersUp(() => {
+    for (const id of ['jump', 'primary', 'secondary', 'action', 'sprint', 'crouch'] as const) manager.setTouchButton(id, false);
+  });
   if (!visible) return null;
 
   const limitedActions = actions.slice(0, MAX_TOUCH_ACTIONS);
@@ -190,11 +271,15 @@ export function WorldTouchControls({
     ? { left: zones.actions.x, top: zones.actions.y, right: 'auto', bottom: 'auto', width: zones.actions.width, height: zones.actions.height }
     : undefined;
 
+  const moveSide = mirrored ? 'right' : 'left';
+  const float = floating ?? (swipeLook || lookStick);
+
   return (
     <>
-      {swipeLook && !lookStick && <SwipeLook manager={manager} />}
+      {swipeLook && !lookStick && <SwipeLook manager={manager} moveSide={moveSide} />}
+      {float && <TouchStick which="move" label="Bewegen" manager={manager} style={zoneStyle(zones?.move, stickSize)} area={moveSide} zoned={Boolean(zones)} />}
       <div className="w3d-touch-layer" aria-label="Touch-Steuerung" data-mirrored={mirrored && !zones ? '1' : undefined} data-zoned={zones ? '1' : undefined}>
-        <TouchStick which="move" label="Bewegen" manager={manager} style={zoneStyle(zones?.move, stickSize)} />
+        {!float && <TouchStick which="move" label="Bewegen" manager={manager} style={zoneStyle(zones?.move, stickSize)} />}
         {lookStick && <TouchStick which="look" label="Umsehen" manager={manager} style={zoneStyle(zones?.look, stickSize)} />}
         {cluster ? (
           <div className="w3d-touch-cluster" style={actionsStyle}>

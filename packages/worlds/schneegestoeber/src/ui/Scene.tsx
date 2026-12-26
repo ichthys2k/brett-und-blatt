@@ -998,7 +998,8 @@ function Camera({ store, controller, map, cut, vr, shade }: { store: ClientStore
     // Beim Blick nach unten steigt sie steil über die Figur, damit man über deren Schultern den Hang darunter sieht; unter einem Dach ist dafür kein Platz.
     const elev = Math.max(0.02, Math.min(ELEV_MAX - (ELEV_MAX - ELEV_INSIDE) * s.inside, (flying || me.state === 'gliding' ? 0.5 : 0.24) - controller.pitch));
     const f = forwardOf(controller.yaw);
-    const side = flying ? 0 : tall ? 0.5 : 0.9;
+    // Am Finger etwas weiter über die Schulter, damit die Figur das Ziel nicht verdeckt.
+    const side = flying ? 0 : tall ? (controller.autoSprint ? 0.7 : 0.5) : controller.autoSprint ? 1.25 : 0.9;
     const want = dummy.position.set(
       target.x - f.x * Math.cos(elev) * dist + Math.cos(controller.yaw) * side,
       target.y + 1.7 + Math.sin(elev) * dist,
