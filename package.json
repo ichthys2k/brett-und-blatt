@@ -36,7 +36,7 @@
     "playwright": "1.66.0",
     "sql.js": "1.17.0",
     "ts-json-schema-generator": "3.0.0",
-    "typescript": "~6.0.3",
+    "typescript": "~7.1.2",
     "unitmath": "1.1.1",
     "vite": "~8.4.4",
     "vitest": "^5.0.5"
