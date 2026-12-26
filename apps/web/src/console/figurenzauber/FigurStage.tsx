@@ -17,10 +17,7 @@ import {
   type AvatarPoseRefState,
   type WorldCameraTarget,
 } from '@brett-und-blatt/welt3d';
-import { HilfeFenster, SprechblasenBehaelter, SprechblasenSchicht } from '@brett-und-blatt/world-mutschelbach/sozial-ui';
-import { RemoteEmotes } from '@brett-und-blatt/welt3d/sozial/emotes';
-import { BUBBLE_MAX, PhraseBubbles } from '@brett-und-blatt/welt3d/sozial/phrasen';
-import { distance, fzSayText, fzSaying, mapById, sees, type FzBox, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
+import { distance, mapById, type FzBox, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Group, Mesh } from 'three';
@@ -74,11 +71,6 @@ export interface FigurStageProps {
   onAim: (aim: FigurAim) => void;
   /** Ansage ohne Ort (Rundenstart, Zeit …) ins Ereignisband. */
   onNotice: (text: string) => void;
-  /** Sätze und Gesten: für mich ausgeblendete Figuren, Ruhemodus und das Hilfefenster. */
-  hiddenRef: RefObject<ReadonlySet<string>>;
-  calmRef: RefObject<boolean>;
-  help: boolean;
-  onHelpClose: () => void;
 }
 
 interface Remote {
@@ -149,9 +141,6 @@ interface LoopProps extends Pick<FigurStageProps, 'connection' | 'offsetRef' | '
   doorRefs: RefObject<Map<string, Group>>;
   markerRef: RefObject<Mesh | null>;
   lampRef: RefObject<Group | null>;
-  /** Laufende Gesten (auch die eigene): Animation der oberen Körperhälfte. */
-  emotes: RemoteEmotes;
-  you: string;
 }
 
 function Loop(props: LoopProps) {
@@ -226,7 +215,6 @@ function Loop(props: LoopProps) {
       pose.clip = null;
       if (Math.hypot(phys.vel[0], phys.vel[2]) > 0.2) pose.yaw = approachAngle(pose.yaw, Math.atan2(phys.vel[0], phys.vel[2]), dt * 12);
     }
-    pose.action = latest.current.emotes.actionFor(latest.current.you, Date.now());
     cameraRef.current = { pos: pose.pos, vel: pose.vel, yaw: sample.input.lookYaw, pitch: Math.max(-1.05, Math.min(0.85, sample.lookPitch)) };
 
     // Posen senden (höchstens 10 je Sekunde, im Stand etwa eine).
@@ -242,9 +230,8 @@ function Loop(props: LoopProps) {
     }
 
     // Mitspielende weich nachführen
-    for (const [id, r] of remotes.current) {
+    for (const r of remotes.current.values()) {
       const s = r.ref.current;
-      s.action = latest.current.emotes.actionFor(id, Date.now());
       // Computerspieler kommen nur viermal je Sekunde: etwas weicher nachführen.
       const k = 1 - Math.exp(-dt * (r.clip ? 12 : 5));
       const prev = s.pos;
@@ -323,11 +310,8 @@ export function FigurStage(props: FigurStageProps) {
   /** Wer schon eine Pose geschickt hat (im Warteraum gibt es keine Sicht mit Plätzen). */
   const [seen, setSeen] = useState<readonly string[]>([]);
   const log = useMemo(() => new MechanismLog(), []);
-  const bubbles = useMemo(() => new PhraseBubbles(fzSayText), []);
-  const emotes = useMemo(() => new RemoteEmotes(), []);
-  const bubbleOverlay = useRef<HTMLDivElement>(null);
 
-  const manager = useMemo(() => new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, reducedMotion: prefersReducedMotion() }), []);
+  const manager = useMemo(() => new WorldInputManager({ padLayout: { hud: true, dpad: 'move' }, reducedMotion: prefersReducedMotion() }), []);
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return;
@@ -369,11 +353,6 @@ export function FigurStage(props: FigurStageProps) {
     let effectId = 0;
     const offFigur = connection.onFigur((m) => {
       if (m.effect) effects.current.push({ ...m.effect, id: (effectId += 1) });
-      if (m.said && (m.said.from === you || (!props.calmRef.current && !props.hiddenRef.current.has(m.said.from)))) {
-        bubbles.add(m.said.from, m.said.say, Date.now());
-        const gesture = fzSaying(m.said.say)?.gesture;
-        if (gesture) emotes.start(m.said.from, gesture, Date.now());
-      }
       if (m.correct) {
         teleportRef.current = [...m.correct.p];
         poseRef.current.pos = [...m.correct.p];
@@ -391,17 +370,7 @@ export function FigurStage(props: FigurStageProps) {
       offFigur();
       offPose();
     };
-  }, [connection, you, bubbles, emotes, props.calmRef, props.hiddenRef]);
-
-  // Blasen nie durch Wände: nur über Figuren, die man gerade sieht.
-  const poseOf = useCallback(
-    (id: string) => {
-      if (id === you) return poseRef.current.pos;
-      const other = remotes.current.get(id)?.ref.current.pos;
-      return other && sees(poseRef.current.pos as Vec3, other as Vec3, boxesRef.current) ? other : null;
-    },
-    [you],
-  );
+  }, [connection]);
 
   const physicsOptions = useMemo<WorldPhysicsOptions>(() => {
     const spec = mechanismSpec(MAP);
@@ -464,8 +433,6 @@ export function FigurStage(props: FigurStageProps) {
           doorRefs={doorRefs}
           markerRef={markerRef}
           lampRef={lampRef}
-          emotes={emotes}
-          you={you}
         />
         <WorldPhysics
           options={physicsOptions}
@@ -546,11 +513,8 @@ export function FigurStage(props: FigurStageProps) {
           <meshBasicMaterial color={view?.you.role === 'verwandler' ? '#8d4fd0' : '#e7a400'} />
         </mesh>
         <Wirkungen queue={effects} />
-        <SprechblasenSchicht bubbles={bubbles} poseOf={poseOf} ownId={you} hiddenRef={props.hiddenRef} calmRef={props.calmRef} overlayRef={bubbleOverlay} />
       </Canvas>
 
-      <SprechblasenBehaelter overlayRef={bubbleOverlay} plaetze={BUBBLE_MAX} />
-      {props.help && <HilfeFenster onClose={props.onHelpClose} />}
       <Hinweise hints={hints} poseRef={poseRef} cameraRef={cameraRef} />
 
       <WorldTouchControls

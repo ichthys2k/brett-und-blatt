@@ -2368,38 +2368,6 @@
           "properties": {
             "act": {
               "type": "string",
-              "const": "say"
-            },
-            "say": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "act",
-            "say"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "act": {
-              "type": "string",
-              "const": "quiet"
-            },
-            "on": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "act",
-            "on"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "act": {
-              "type": "string",
               "const": "guess"
             },
             "targets": {
@@ -2607,8 +2575,6 @@
             "pickup",
             "seal",
             "escape",
-            "say",
-            "quiet",
             "guess"
           ]
         },
@@ -2655,11 +2621,6 @@
         "running": {
           "type": "boolean",
           "description": "Hat die Raumleitung gestartet? Dann folgt Runde auf Runde."
-        },
-        "quiet": {
-          "type": "boolean",
-          "const": true,
-          "description": "Die Raumleitung hat Sätze und Gesten ausgeschaltet."
         },
         "present": {
           "type": "number"
@@ -4654,21 +4615,6 @@
             },
             "cue": {
               "$ref": "#/definitions/FzCue"
-            },
-            "said": {
-              "type": "object",
-              "properties": {
-                "from": {
-                  "type": "string"
-                },
-                "say": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "from",
-                "say"
-              ]
             },
             "correct": {
               "type": "object",

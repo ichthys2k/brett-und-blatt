@@ -9,7 +9,6 @@
     ".": "./src/index.ts",
     "./meta": "./src/meta.ts",
     "./ui": "./src/ui/index.tsx",
-    "./sozial-ui": "./src/ui/Sozial.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
     "./bausperren": "./src/bausperren.ts",
     "./grund": "./src/grund.ts"

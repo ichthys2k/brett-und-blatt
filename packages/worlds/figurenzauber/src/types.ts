@@ -25,10 +25,6 @@ export type FzAction =
   | { act: 'pickup' }
   | { act: 'seal'; seal: string }
   | { act: 'escape' }
-  /** Fester Satz oder Geste (Nummer in `FZ_SAYINGS`), nur an Figuren in der Nähe mit Sicht. */
-  | { act: 'say'; say: number }
-  /** Nur die Raumleitung: Sätze und Gesten am Tisch aus- bzw. wieder einschalten. */
-  | { act: 'quiet'; on: boolean }
   /** Verwandelte raten am Ende vor der Auflösung, wer verwandelt hat. */
   | { act: 'guess'; targets: string[] };
 
@@ -89,8 +85,6 @@ export interface FzView {
   until: number | null;
   /** Hat die Raumleitung gestartet? Dann folgt Runde auf Runde. */
   running: boolean;
-  /** Die Raumleitung hat Sätze und Gesten ausgeschaltet. */
-  quiet?: true;
   present: number;
   minPlayers: number;
   you: {

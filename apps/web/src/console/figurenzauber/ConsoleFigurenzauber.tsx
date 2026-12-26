@@ -3,15 +3,14 @@
  * keine Sprache. Die Bühne (three, Rapier) lädt erst im Raum.
  */
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
-import { HudActionButton, HudRoot, KeyLegend, PeopleBand, WorldMenu, useEventFeed, useHudKeys, useHudPad, useInputDevice, type HudPlacement, type WorldMenuSection } from '@brett-und-blatt/hud';
+import { HudRoot, KeyLegend, PeopleBand, WorldMenu, useEventFeed, useHudKeys, useHudPad, useInputDevice, type HudPlacement, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { Crosshair, EventFeed, GoalChip } from '@brett-und-blatt/hud';
 import { legendEntries } from '@brett-und-blatt/hud/light';
 import { BOT_LEVELS } from '@brett-und-blatt/engine';
 import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
-import { KnsActionRow, KnsButton, KnsDialog, KnsEmpty, KnsPage, KnsSection, askAlert, askConfirm, askText } from '@brett-und-blatt/ui';
-import { readCalmMode, writeCalmMode } from '@brett-und-blatt/welt3d/sozial/phrasen';
-import { FZ_MAX_PLAYERS, fzSaying, mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
+import { KnsActionRow, KnsButton, KnsDialog, KnsEmpty, KnsPage, KnsSection, askAlert, askText } from '@brett-und-blatt/ui';
+import { FZ_MAX_PLAYERS, mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { useFigure } from '../../lib/figureStore';
@@ -22,17 +21,12 @@ import { rememberInviteFromText, withInvite } from '../../lib/roomInvite';
 import { storage, type Profile } from '../../lib/storage';
 import { t } from '../../i18n';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
-import { useWorldPeople } from '../welten/worldPeople';
 import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
-import { FigurRad, type FzRad } from './FigurSozial';
 import { NO_AIM, type FigurAim } from './FigurStage';
 import { FIGUR_HUD } from './hud';
 import { DONE_TEXT, REJECT_TEXT, ROLE_NAME, ROLE_TEXT, clock, endText } from './texts';
 import './figurenzauber.css';
 
-/** Mit „Sagen“ braucht die Tastenleiste einen Platz mehr, sonst fiele „Karte“ weg. */
-const LEGEND_MAX = 7;
-const QUIET_TEXT = 'Die Tischleitung hat Sätze und Gesten ausgeschaltet.';
 const LazyStage = lazy(() => import('./FigurStage').then((m) => ({ default: m.FigurStage })));
 
 const TITLE = 'Figurenzauber';
@@ -109,7 +103,7 @@ function Tisch({ code }: { code: string }) {
     return connection.onFigur((m) => {
       offsetRef.current = m.now - Date.now();
       if (m.view) setView(m.view);
-      if (m.result && !m.result.ok) feed.push(m.result.act === 'say' && m.result.why === 'closed' ? QUIET_TEXT : REJECT_TEXT[m.result.why ?? 'forbidden'], 'warning');
+      if (m.result && !m.result.ok) feed.push(REJECT_TEXT[m.result.why ?? 'forbidden'], 'warning');
       else if (m.result && DONE_TEXT[m.result.act]) feed.push(DONE_TEXT[m.result.act]!, 'success');
     });
   }, [connection, feed.push]);
@@ -171,33 +165,6 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
   const [roleSeen, setRoleSeen] = useState(0);
   const [picks, setPicks] = useState<readonly string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
-  // Sätze und Gesten: Rad, Ruhemodus (je Gerät), Ausgeblendete und das Hilfefenster.
-  const [rad, setRad] = useState<FzRad>(null);
-  const [help, setHelp] = useState(false);
-  const [calm, setCalm] = useState(() => readCalmMode(window.localStorage));
-  const calmRef = useRef(calm);
-  calmRef.current = calm;
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  const hiddenRef = useRef(hidden);
-  hiddenRef.current = hidden;
-  const toggleHidden = useCallback((id: string) => setHidden((cur) => (cur.has(id) ? new Set([...cur].filter((x) => x !== id)) : new Set([...cur, id]))), []);
-  const toggleCalm = useCallback(() => {
-    writeCalmMode(window.localStorage, !calmRef.current);
-    setCalm(!calmRef.current);
-  }, []);
-  const worldPeople = useWorldPeople({ roomState, connection, hidden, onToggleHidden: toggleHidden });
-  const canSpeak = Boolean(view && !view.quiet && (view.phase === 'waiting' || view.you.state === 'alive'));
-  const nameRef = useRef<(id: string) => string>(() => '?');
-  nameRef.current = nameOf;
-  // Sätze anderer auch im Ereignisband lesen, falls die Blase außerhalb des Bildes steht.
-  useEffect(() => {
-    if (!connection) return;
-    return connection.onFigur((m) => {
-      const said = m.said && fzSaying(m.said.say);
-      if (!m.said || !said || m.said.from === you || calmRef.current || hiddenRef.current.has(m.said.from)) return;
-      feed.push(`${nameRef.current(m.said.from)}${said.gesture ? ' ' : ': '}${said.text}`, 'info', 3000);
-    });
-  }, [connection, feed.push, you]);
   // Vollbild und Maus-Fang wie in den übrigen 3D-Welten: Fenster (`aria-modal`) geben die Maus frei und holen sie zurück.
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef);
@@ -241,13 +208,6 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
   const onAction = useCallback(
     (id: string) => {
       const { view: v, aim: a } = latest.current;
-      if (id === 'radial') {
-        if (!v) return;
-        if (v.quiet) return void feed.push(QUIET_TEXT, 'warning', 2000);
-        if (v.phase !== 'waiting' && v.you.state !== 'alive') return void feed.push('Bis zum Ende der Runde bleibst du still.', 'warning', 2000);
-        setRad('main');
-        return;
-      }
       if (id === 'tisch') {
         setLobbyHidden(false);
         setEndHidden(0);
@@ -294,11 +254,7 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
     return () => window.clearTimeout(timer);
   }, [phase]);
   const endOpen = Boolean(endShown && view && phase === 'end' && view.ending && endHidden !== view.round);
-  // Rad weg, sobald man nicht mehr sprechen darf oder ein anderes Fenster kommt.
-  useEffect(() => {
-    if (!canSpeak || lobbyOpen || endOpen) setRad(null);
-  }, [canSpeak, lobbyOpen, endOpen]);
-  const suspended = lobbyOpen || endOpen || menuOpen || rad !== null || help;
+  const suspended = lobbyOpen || endOpen || menuOpen;
 
   // Weggelegter Warteraum bzw. weggelegtes Ergebnis: Knopf im Ereignisband, Weltmenü und Taste T holen es zurück.
   const tableHidden = showLobby && lobbyHidden;
@@ -347,10 +303,6 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
     {
       id: 'room',
       items: [
-        ...(canSpeak ? [{ id: 'say', label: 'Sätze und Gesten', hint: 'Auch mit G bzw. Steuerkreuz runter', onSelect: () => setRad('main') }] : []),
-        { id: 'calm', label: 'Ruhemodus', hint: 'Sätze und Gesten anderer ausblenden', checked: calm, onToggle: toggleCalm },
-        ...(isHost && view ? [{ id: 'table-say', label: 'Sätze und Gesten am Tisch', hint: 'Für alle ein- oder ausschalten', checked: !view.quiet, onToggle: (on: boolean) => send({ act: 'quiet', on: !on }) }] : []),
-        { id: 'help', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHelp(true) },
         ...(tableHidden || resultHidden ? [{ id: 'show-table', label: tableHidden ? 'Tisch zeigen' : 'Ergebnis zeigen', onSelect: () => onAction('tisch') }] : []),
         { id: 'room-code', label: 'Tischcode', value: code },
         { id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', stay: true, onSelect: copyLink, attrs: { 'data-action': 'copy-room' } },
@@ -359,17 +311,6 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
       ],
     },
   ];
-
-  // Leute wie in den anderen Welten (Ausblenden, Melden); Computerspieler lassen sich nur ausblenden.
-  const bandPeople = [
-    ...worldPeople.people,
-    ...(botList ?? []).map((b) => ({ id: `room:${b.id}`, name: botName(b.id), canHide: true, hidden: hidden.has(b.id) })),
-  ];
-  const report = async (id: string) => {
-    const name = bandPeople.find((p) => p.id === id)?.name ?? '?';
-    const text = `${name} melden? Du siehst dann keine Sätze und Gesten dieser Person mehr. Melden zwei, kommen sie zehn Minuten lang bei niemandem an.`;
-    if (await askConfirm(text)) worldPeople.onReportConfirmed?.(id);
-  };
 
   const targetId = aim.touch ?? aim.card ?? aim.lantern;
   const sealCount = view ? mapById(view.map).seals.length : 0;
@@ -426,10 +367,6 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
                 onSecondary={onSecondary}
                 onAim={setAim}
                 onNotice={notice}
-                hiddenRef={hiddenRef}
-                calmRef={calmRef}
-                help={help}
-                onHelpClose={() => setHelp(false)}
               />
             </Suspense>
           ) : (
@@ -442,26 +379,13 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
             onPlaced={setPlacement}
             widgets={{
               menuButton: <WorldMenu title={TITLE} onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
-              people: (
-                <PeopleBand
-                  {...worldPeople}
-                  people={bandPeople}
-                  onReport={(id) => void report(id)}
-                  actions={[
-                    ...(canSpeak ? [{ id: 'sagen', label: 'Sätze und Gesten', onSelect: () => setRad('main') }] : []),
-                    { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHelp(true) },
-                  ]}
-                />
-              ),
-              radialButton: canSpeak ? <HudActionButton spec={FIGUR_HUD} mode={modeId} action={FIGUR_HUD.actions.find((a) => a.id === 'radial')} pressed={rad !== null} onPress={() => onAction('radial')} /> : null,
+              people: <PeopleBand people={members.map((m) => ({ id: m.id, name: m.name, ...(m.id === you ? { you: true } : {}) }))} />,
               goal: <GoalChip title={goal.title} lines={sealLine} {...(goal.note ? { note: goal.note } : {})} />,
               feed: <EventFeed lines={feed.lines} />,
               crosshair: ghost || phase !== 'play' ? null : <Crosshair kind="target" active={Boolean(targetId)} label={targetId ? nameOf(targetId) : null} />,
-              keyLegend: <KeyLegend entries={legendEntries(legendSpec, modeId, device, LEGEND_MAX)} />,
+              keyLegend: <KeyLegend entries={legendEntries(legendSpec, modeId, device)} />,
             }}
           />
-
-          <FigurRad rad={rad} setRad={setRad} calm={calm} onCalm={toggleCalm} onSay={(say) => send({ act: 'say', say })} />
 
           {showRole && view && role && (
             <div className="fzb-role" role="status" data-fzb-reveal={role}>

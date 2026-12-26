@@ -1,4 +1,4 @@
-import { FZ_SAYINGS, TEST_MAP, fzSayId, type FzAction, type FzRole, type FzView } from '@brett-und-blatt/world-figurenzauber';
+import { TEST_MAP, type FzAction, type FzRole, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION, ROOM_EMOJIS, Room, type ClientMessage, type RoomDeps, type ServerMessage } from '../src';
 
@@ -195,97 +195,5 @@ describe('Figurenzauber im Raum', () => {
     open.receive('z', JSON.stringify({ type: 'figur', action: { act: 'enter' } }));
     expect(g.log.at(-1)!.message).toMatchObject({ type: 'error', code: 'notAllowed' });
     expect(TEST_MAP.spawns).toHaveLength(32);
-  });
-});
-
-describe('Figurenzauber: feste Sätze und Gesten', () => {
-  const say = (g: ReturnType<typeof setup>, c: string, id = 'komm') => g.fz(c, { act: 'say', say: fzSayId(id) });
-  /** Wer seit dem letzten Aufruf einen Satz bekommen hat. */
-  const heard = (g: ReturnType<typeof setup>) => g.log.splice(0).filter((e) => e.message.type === 'figur' && 'said' in e.message && e.message.said).map((e) => e.to).sort();
-  const why = (g: ReturnType<typeof setup>, c: string) =>
-    (g.log.filter((e) => e.to === c && e.message.type === 'figur' && e.message.result).at(-1)!.message as { result: { why?: string } }).result.why;
-
-  it('nur in der Nähe und mit freier Sicht, mit Ratenbegrenzung', () => {
-    const g = setup(4);
-    g.fz('m1', { act: 'start' });
-    g.advance(16_000);
-    for (const [c, pos] of [['m1', [-8, 0, 10]], ['m2', [-7, 0, 10]], ['m3', [0, 0, 1]], ['m4', [0, 0, -3]]] as const) g.walk(c, [...pos]);
-    g.log.length = 0;
-    say(g, 'm1');
-    expect(heard(g)).toContain('m1');
-    g.advance(2000);
-    say(g, 'm1');
-    const near = heard(g);
-    expect(near).toEqual(expect.arrayContaining(['m1', 'm2']));
-    expect(near).not.toContain('m4');
-    say(g, 'm1');
-    expect(why(g, 'm1')).toBe('cooldown');
-    expect(heard(g)).toEqual([]);
-    // Hinter der Mauer: auch ganz nah nichts.
-    g.advance(2000);
-    say(g, 'm3');
-    expect(heard(g)).not.toContain('m4');
-  });
-
-  it('Verwandelte und Zuschauer bleiben still und hören nichts, gleich welche Rolle spricht', () => {
-    const g = setup(5);
-    g.fz('m1', { act: 'start' });
-    g.join('m6');
-    g.fz('m6', { act: 'enter' });
-    g.advance(16_000);
-    const v = g.of('verwandler')[0]!;
-    const [a, b] = g.of('gast');
-    g.walk(v, [-8, 0, 10]);
-    g.walk(a!, [-7, 0, 10]);
-    g.walk(b!, [-7, 0, 11]);
-    g.fz(v, { act: 'touch', target: a! });
-    g.log.length = 0;
-    say(g, a!);
-    expect(why(g, a!)).toBe('dead');
-    say(g, 'm6');
-    expect(why(g, 'm6')).toBe('dead');
-    expect(heard(g)).toEqual([]);
-    say(g, b!, 'winken');
-    const to = heard(g);
-    expect(to).toContain(v);
-    expect(to).not.toContain(a);
-    expect(to).not.toContain('m6');
-  });
-
-  it('im Warteraum nach gemeldeter Lage; die Leitung kann abschalten; Melden wirkt, ohne sichtbar zu werden', () => {
-    const g = setup(4);
-    const at = (c: string, x: number) => g.send(c, { type: 'figurPose', round: 0, p: [x, 0, 10], yaw: 0 });
-    at('m1', -8);
-    at('m2', -7);
-    at('m3', 14);
-    g.log.length = 0;
-    say(g, 'm1');
-    expect(heard(g)).toEqual(['m1', 'm2']);
-    g.fz('m2', { act: 'quiet', on: true });
-    expect(why(g, 'm2')).toBe('forbidden');
-    g.fz('m1', { act: 'quiet', on: true });
-    expect(g.view('m2').quiet).toBe(true);
-    g.advance(2000);
-    say(g, 'm2');
-    expect(why(g, 'm2')).toBe('closed');
-    g.fz('m1', { act: 'quiet', on: false });
-    g.advance(11 * 60_000);
-    g.send('m2', { type: 'reportMember', member: 'm1' });
-    g.log.length = 0;
-    say(g, 'm1');
-    expect(heard(g)).toEqual(['m1']);
-    g.advance(2000);
-    g.send('m3', { type: 'reportMember', member: 'm1' });
-    expect(JSON.stringify(g.log.map((e) => e.message))).not.toContain('hiddenUntil');
-    g.log.length = 0;
-    say(g, 'm1');
-    expect(heard(g).filter((to) => to !== 'm1')).toEqual([]);
-  });
-
-  it('nur Nummern aus der festen Liste', () => {
-    const g = setup(2);
-    g.log.length = 0;
-    for (const bad of [-1, FZ_SAYINGS.length, 1.5, 'Hallo']) g.send('m1', { type: 'figur', action: { act: 'say', say: bad as number } });
-    expect(g.log.every((e) => e.message.type === 'error')).toBe(true);
   });
 });

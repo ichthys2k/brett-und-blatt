@@ -665,7 +665,7 @@ export type ServerMessage =
    * Figurenzauber, je Empfänger eigens gebaut: `view` (eigene Sicht, nie fremde Rollen vor der Auflösung), `result` (Antwort
    * auf die eigene Aktion), `effect` (nur an Lebende mit Sicht darauf), `correct` (eigene Pose abgelehnt: dorthin zurück). `cue` (nur gehört: Art und ungefährer Ort, ohne wer, an Lebende in Hörweite ohne Sicht).
    */
-  | { type: 'figur'; now: number; view?: FzView; result?: FzResult; effect?: FzEffect; cue?: FzCue; said?: { from: string; say: number }; correct?: { round: number; p: [number, number, number] } }
+  | { type: 'figur'; now: number; view?: FzView; result?: FzResult; effect?: FzEffect; cue?: FzCue; correct?: { round: number; p: [number, number, number] } }
   /** Figurenzauber: Lage einer anderen, lebenden Figur. */
   | { type: 'figurPose'; from: string; p: [number, number, number]; yaw: number; a?: string }
   /**
