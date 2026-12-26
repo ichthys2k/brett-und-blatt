@@ -66,6 +66,10 @@ void main() {
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = GROESSE * uSkala / -mv.z;
+#ifdef LAUB
+  // Ein Blatt dicht vor der Kamera bleibt klein.
+  gl_PointSize = min(gl_PointSize, uSkala / 45.0);
+#endif
 }
 `;
 
