@@ -91,6 +91,7 @@ import type { Schlag } from '../golf/schlag';
 import { neueGolfApi, type GolfApi, type GolfKlang, type GolfStand } from '../golf/spiel';
 import { BLOCK_H, SOCKEL, SOCKEL_H, TURM_ORT, TURM_START, amTurmplatz, anTafel, sockelVon, turmColliders } from '../turm/platz';
 import { TURM_STANDARD, type TurmWahl } from '../turm/lauf';
+import { ortschaftAn } from '../ortschaften';
 import { GRUND_Y, imStausee } from '../stausee/form';
 import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, STOCK_H, anSeeTafel, seeColliders } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
@@ -178,6 +179,8 @@ import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktSt
 import { MarktZeichnung } from './Markt';
 import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt, type GlockeStation, type GlockenOrt } from '../glocke';
 import { GlockeZeichnung } from './Glocke';
+import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn, type FroschOrt, type FroschStation } from '../froschort';
+import { FroschZeichnung } from './Froschort';
 import type { Stelle } from '../geschichtsort';
 import { Gelaende } from './Gelaende';
 import { Grasnarbe } from './Grasnarbe';
@@ -267,9 +270,11 @@ export interface GlockeGeschichte extends OrtGeschichte<GlockeStation> {
   gefunden: boolean;
 }
 
+export type FroschGeschichte = OrtGeschichte<FroschStation>;
+
 /** Ein Ort mit Geschichte, so wie die Bühne ihn braucht: Stellen, Tafel, Karte und Schnellreise. */
 interface GeschichtsOrt {
-  id: 'muehle' | 'markttag' | 'glocke';
+  id: 'muehle' | 'markttag' | 'glocke' | 'auen';
   label: string;
   hint: string;
   ankunft: readonly [number, number, number];
@@ -292,6 +297,8 @@ export interface MutschelbachWorldViewProps {
   markt?: MarktGeschichte;
   /** Die verschwundene Glocke (#2452). */
   glocke?: GlockeGeschichte;
+  /** Die Frösche der Echaz-Auen (#2452). */
+  auen?: FroschGeschichte;
   /** Ort für die Ambiente-Musik (`stadt`, Kennung der Landschaft) oder `null`. */
   onPlaceMusic?: (ort: string | null) => void;
   roomState?: RoomStateLike | null;
@@ -462,6 +469,7 @@ interface SceneProps {
   /** Der Markttag (#2452). */
   markt: { bau: Markt | null; story: MarktGeschichte | undefined };
   glocke: { bau: GlockenOrt | null; story: GlockeGeschichte | undefined };
+  frosch: { bau: FroschOrt | null; story: FroschGeschichte | undefined };
   /** Alle Geschichtsorte dieser Welt und die Stelle in Reichweite. */
   geschichten: { orte: readonly GeschichtsOrt[]; onStelle: (stelle: OrtStelle | null) => void };
   feld: { parzellen: readonly Parzelle[]; eigene: Parzelle | null; beete: FeldflurBindung['beete']; nachbarn: readonly Nachbarfeld[]; onNah: (nah: FeldNah) => void; onNachbar: (id: string | null) => void };
@@ -598,7 +606,7 @@ const HINWEISLEISTE = 68;
 // Neutrale Farbkurve statt der filmischen Voreinstellung: Dächer, Wiesen und Wasser bleiben kräftig.
 const FARBEN_GL = { antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 };
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, geschichten: { orte, onStelle } }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, geschichten: { orte, onStelle } }: SceneProps) {
   const stelleRef = useRef('');
   const turmNah = useRef(false);
   const seeNah = useRef(false);
@@ -1226,7 +1234,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       stadtFokus.current.pos[1] = fy;
       stadtFokus.current.pos[2] = fz;
     }
-    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : imAcker(s.pos[0], s.pos[2]) ? 'Königsgarten' : amTurmplatz(s.pos[0], s.pos[2]) ? 'Turmplatz' : imStausee(s.pos[0], s.pos[2], 0) ? 'Stausee Glems' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? (imFeld(s.pos[0], s.pos[2]) ? 'Feldflur' : undefined) ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Nordschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
+    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : imAcker(s.pos[0], s.pos[2]) ? 'Königsgarten' : amTurmplatz(s.pos[0], s.pos[2]) ? 'Turmplatz' : imStausee(s.pos[0], s.pos[2], 0) ? 'Stausee Glems' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? ortschaftAn(s.pos[0], s.pos[2])?.name ?? (imFeld(s.pos[0], s.pos[2]) ? 'Feldflur' : undefined) ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Nordschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
     let tor: TorNah | null = null;
     if (flug || fahrt) {
       // Unterwegs ist nichts in Reichweite.
@@ -1649,6 +1657,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         )}
         {marktBau && marktStory && <MarktZeichnung markt={marktBau} ziele={marktStory.ziele} vr={vr.presenting} />}
         {glockenBau && glockeStory && <GlockeZeichnung ort={glockenBau} ziele={glockeStory.ziele} schuppen={glockeStory.schuppen} gefunden={glockeStory.gefunden} vr={vr.presenting} />}
+        {froschBau && froschStory && <FroschZeichnung ort={froschBau} hoehe={welt.relief.y} ziele={froschStory.ziele} vr={vr.presenting} />}
         {tore.tore.map((t) => (
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
         ))}
@@ -1849,7 +1858,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, onPlaceMusic, turmOnline }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, onPlaceMusic, turmOnline }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -1873,6 +1882,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const vorMuehle = arrival === MUEHLE_ANKUNFT ? baueMuehle(holeSpielWelt())?.ankunft : null;
     if (vorMuehle) return { x: vorMuehle[0], z: vorMuehle[1], yaw: -Math.PI / 2 };
     if (arrival === GLOCKE_ANKUNFT) return { x: GLOCKE_START[0], z: GLOCKE_START[1], yaw: GLOCKE_START[2] };
+    if (arrival === FROSCH_ANKUNFT) return { x: FROSCH_START[0], z: FROSCH_START[1], yaw: FROSCH_START[2] };
     if (arrival === MARKT_ANKUNFT) return { x: MARKT_START[0], z: MARKT_START[1], yaw: MARKT_START[2] };
     // Aus einem Link („Hin da“ unter „Was ist neu?“): Turmplatz oder ein Ziel der Schnellreise.
     const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
@@ -2011,6 +2021,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const muehlenBau = useMemo(() => baueMuehle(welt), [welt]);
   const marktBau = useMemo(() => baueMarktOrt(welt), [welt]);
   const glockenBau = useMemo(() => glockenOrt(welt), [welt]);
+  const froschBau = useMemo(() => froschOrt(welt), [welt]);
   const orte = useMemo<readonly GeschichtsOrt[]>(
     () => [
       ...(story && muehlenBau
@@ -2055,8 +2066,22 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             },
           ]
         : []),
+      ...(froschStory && froschBau
+        ? [
+            {
+              id: 'auen' as const,
+              label: 'Die Frösche der Echaz-Auen',
+              hint: 'Zu Herrn Igel an den Fluss',
+              ankunft: FROSCH_START,
+              stationen: froschBau.stationen,
+              namen: FROSCH_NAMEN,
+              story: froschStory,
+              stationAn: (x: number, z: number) => froschStationAn(froschBau, x, z),
+            },
+          ]
+        : []),
     ],
-    [muehlenBau, story, marktBau, marktStory, glockenBau, glockeStory],
+    [muehlenBau, story, marktBau, marktStory, glockenBau, glockeStory, froschBau, froschStory],
   );
   // --- Gasthof, Boot und Stempelrundgang (#2426): gemerkt werden nur die Stempel, nur auf diesem Gerät. ---
   const gesammelt = useCollected(STEMPEL_WELT, STEMPEL_ABSCHNITT);
@@ -3272,6 +3297,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           muehle={{ bau: muehlenBau, story }}
           markt={{ bau: marktBau, story: marktStory }}
           glocke={{ bau: glockenBau, story: glockeStory }}
+          frosch={{ bau: froschBau, story: froschStory }}
           geschichten={{ orte, onStelle: setOrtStelle }}
           mitmachen={{ gasthof: gastAus, stellen, gesammelt, runde, fahrtRef, faehrt, fest, onStempel: setStempel, onGast: setGast, onAmBoot: setBeimBoot, onFahrtEnde: fahrtEnde }}
           onNeben={setNebenId}

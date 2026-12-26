@@ -1,7 +1,8 @@
 import { BEWOHNER } from '@brett-und-blatt/world-kloetzchenland/bewohner';
-import type { GlockeStation, MarktStation, MuehleStation } from '@brett-und-blatt/world-mutschelbach';
-import type { GlockeGeschichte, MarktGeschichte, MuehleGeschichte } from '@brett-und-blatt/world-mutschelbach/ui';
+import type { FroschStation, GlockeStation, MarktStation, MuehleStation } from '@brett-und-blatt/world-mutschelbach';
+import type { FroschGeschichte, GlockeGeschichte, MarktGeschichte, MuehleGeschichte } from '@brett-und-blatt/world-mutschelbach/ui';
 import { useMemo, useState } from 'react';
+import { AUEN_PLAN, auenPlaceInfo, auenWorldState } from '../../lib/auenWelt';
 import { offenerSchritt, zuletztGespielt, type GeschichtsPlan } from '../../lib/geschichteWelt';
 import { GLOCKE_PLAN, glockePlaceInfo, glockeWorldState } from '../../lib/glockeWelt';
 import { MARKT_PLAN, marktPlaceInfo, marktWorldState } from '../../lib/marktWelt';
@@ -17,7 +18,7 @@ export interface GeschichtsFenster {
 }
 
 /*
- * Verbindet die Geschichtsorte in Mutschelbach (Mühle, Markttag, Glocke) mit den Geschichten (#2452): liefert der Bühne Zustand
+ * Verbindet die Geschichtsorte in Mutschelbach (Mühle, Markttag, Glocke, Echaz-Auen) mit den Geschichten (#2452): liefert der Bühne Zustand
  * und Auskunft und öffnet das Fenster. Bei ausgeblendetem Quest-Buch bleiben Zeichen und Anzeige weg; die Orte selbst
  * bleiben spielbar. In der Ortsanzeige steht nur die zuletzt gespielte Geschichte.
  */
@@ -25,7 +26,7 @@ export function useGeschichten(enabled: boolean) {
   const state = useStory();
   const hidden = useQuests().hidden === true;
   const [fenster, setFenster] = useState<GeschichtsFenster | null>(null);
-  const stories = useMemo<{ muehle?: MuehleGeschichte; markt?: MarktGeschichte; glocke?: GlockeGeschichte }>(() => {
+  const stories = useMemo<{ muehle?: MuehleGeschichte; markt?: MarktGeschichte; glocke?: GlockeGeschichte; auen?: FroschGeschichte }>(() => {
     if (!enabled) return {};
     const figur = (id: string) => BEWOHNER.find((b) => b.id === id)!.figure;
     const oeffnen = <S extends string>(plan: GeschichtsPlan<S>, station: S) => {
@@ -38,11 +39,13 @@ export function useGeschichten(enabled: boolean) {
     const { ziele: muehleZiele, hinweis: muehleHinweis, ...welt } = millWorldState(state, Date.now());
     const markt = marktWorldState(state, Date.now());
     const glocke = glockeWorldState(state, Date.now());
+    const auen = auenWorldState(state, Date.now());
     // Nur eine Zeile: die Geschichte, an der zuletzt etwas geschah.
     const zuletzt = [
       { id: 'muehle', hinweis: muehleHinweis, chapter: MUEHLE_PLAN.chapter },
       { id: 'markt', hinweis: markt.hinweis, chapter: MARKT_PLAN.chapter },
       { id: 'glocke', hinweis: glocke.hinweis, chapter: GLOCKE_PLAN.chapter },
+      { id: 'auen', hinweis: auen.hinweis, chapter: AUEN_PLAN.chapter },
     ]
       .filter((g) => g.hinweis !== undefined && !hidden)
       .sort((a, b) => zuletztGespielt(b.chapter, state) - zuletztGespielt(a.chapter, state))[0]?.id;
@@ -68,6 +71,12 @@ export function useGeschichten(enabled: boolean) {
         ...(glocke.hinweis && zuletzt === 'glocke' ? { hinweis: glocke.hinweis } : {}),
         auskunft: (station: GlockeStation) => glockePlaceInfo(loadStory(), station, Date.now()),
         onStation: (station: GlockeStation) => oeffnen(GLOCKE_PLAN, station),
+      },
+      auen: {
+        ziele: hidden ? [] : auen.ziele,
+        ...(auen.hinweis && zuletzt === 'auen' ? { hinweis: auen.hinweis } : {}),
+        auskunft: (station: FroschStation) => auenPlaceInfo(loadStory(), station, Date.now()),
+        onStation: (station: FroschStation) => oeffnen(AUEN_PLAN, station),
       },
     };
   }, [enabled, state, hidden]);

@@ -42,6 +42,16 @@ export interface StoryTask {
   options?: readonly { value: string; label: string }[];
 }
 
+/** Kleine Datentabelle eines Schritts (Zählungen, Messwerte). Sie steht über der Aufgabe und bleibt beim Antworten sichtbar. */
+export interface StoryTable {
+  caption: string;
+  /** Spaltenköpfe; die erste Spalte benennt die Zeilen. */
+  head: readonly string[];
+  rows: readonly (readonly string[])[];
+  /** Zahlenspalten zusätzlich als Balken zeigen (gemeinsamer Maßstab). */
+  bars?: boolean;
+}
+
 export interface StoryStep {
   id: string;
   kind: StoryStepKind;
@@ -58,6 +68,7 @@ export interface StoryStep {
   /** Was zu sehen ist, solange `daysAfter` noch nicht erreicht ist (ohne Zählwerk). */
   waiting?: string;
   lines: StoryLine[];
+  table?: StoryTable;
   choice?: StoryChoice;
   tasks?: StoryTask[];
   /** Nach der letzten Aufgabe. */
@@ -331,6 +342,7 @@ function storyTexts(chapter: StoryChapter): string[] {
     ...chapter.steps.flatMap((s) => [
       s.title,
       s.waiting ?? '',
+      ...(s.table ? [s.table.caption, ...s.table.head, ...s.table.rows.flat()] : []),
       ...[...s.lines, ...(s.outro ?? [])].map((l) => l.text),
       ...(s.choice ? [s.choice.question, ...s.choice.options.flatMap((o) => [o.label, o.reply])] : []),
       ...(s.tasks ?? []).flatMap((t) => [t.prompt, t.hint, ...Object.values(t.wrong ?? {}), ...(t.options ?? []).map((o) => o.label)]),
@@ -395,6 +407,7 @@ export function storyContractChecks(chapters: readonly StoryChapter[], deps: { m
       for (const s of c.steps) {
         const where = `${c.id}/${s.id}`;
         if (s.lines.length === 0) fail(`${where}: ohne Dialog`);
+        if (s.table && (s.table.head.length < 2 || s.table.rows.length === 0 || s.table.rows.some((r) => r.length !== s.table!.head.length))) fail(`${where}: Tabelle passt nicht zu ihren Spalten`);
         if (s.choice && (s.choice.options.length < 2 || s.tasks?.length)) fail(`${where}: Wahl braucht zwei Antworten und keine Aufgabe`);
         if ((s.kind === 'task' || s.kind === 'finale' || s.kind === 'revisit') && !s.tasks?.length) fail(`${where}: ohne Aufgabe`);
         if (s.world !== undefined && (s.tasks?.length || s.choice)) fail(`${where}: Welt-Ereignis nur ohne Aufgabe und Wahl`);

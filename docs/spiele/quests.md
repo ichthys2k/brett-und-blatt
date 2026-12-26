@@ -268,3 +268,10 @@ Entscheidungen von Cornelius (19.12.2026): live **ohne Schalter in `FREIGABEN`**
 - **Stoff:** Deutsch Klasse 6, Niveau M: genau lesen und mit Textstellen belegen, Gesehenes und Vermutetes trennen, widersprüchliche Aussagen, Reihenfolge, Zeit- und Ortsangaben, Vorvergangenheit, Komma beim Relativsatz. Chapter-id `glocke`, Stempel „Glockenstempel“, 14 Aufgaben bis zum Finale (alle mit Auswahl) und eine beim Besuch nach sieben Tagen.
 - **Lösung:** Baumeister Biber hat die Glocke wegen eines Risses im Balken geholt; sein Zettel liegt in Emmis Kobel. Belegt durch Mimis Aussage (braun, breiter flacher Schwanz), dazu je nach Weg Radspuren zum Werkschuppen oder der Zettel.
 - **In der Welt:** sechs Stellen im Kirchviertel (`packages/worlds/mutschelbach/src/glocke.ts`, `GLOCKE_PLAETZE` mit Ausweichplätzen), alle außerhalb der Bahnen des Glockenlaufs; ein Netz und ein Zeichen. Der Werkschuppen erscheint erst, wenn die Geschichte dorthin führt. Kartenpunkt, Schnellreise „Die verschwundene Glocke“, „Zur Welt ›“ wie beim Markttag.
+
+### Viertes Kapitel: „Die Echaz-Auen“ (26.12.2026)
+
+- **Stoff:** Biologie Klasse 5/6, Niveau M: Beobachtung und Vermutung trennen, Zähl- und Messtabellen lesen, Entwicklung des Grasfroschs, Ansprüche je Stadium, Nahrungskette, fairer Vergleich (nur eine Sache ändern), Schutzmaßnahme. Chapter-id `auen`, Stempel „Auenstempel“, 15 Aufgaben bis zum Finale je Weg (Wasser oder Wiese) und eine beim Besuch nach sieben Tagen. Nur Niveau M.
+- **Fachliches:** Quellen und Vereinfachungen im Kopf von `packages/quests/src/chapters/auen.ts`; die Tabellenzahlen sind erfunden. Niemand fängt Frösche oder nimmt Laich mit.
+- **Tabellen:** `StoryStep.table` (Titel, Spalten, Zeilen, optional Balken) steht über der Aufgabe und bleibt beim Antworten sichtbar.
+- **In der Welt:** vier Stellen am Nordufer der Echaz östlich des Entenstegs (`packages/worlds/mutschelbach/src/froschort.ts`, `FROSCH_PLAETZE` mit Ausweichplätzen); Tümpel, Weiden und Gras sind Zierde im selben Netz wie die Figuren, ohne Kollision. Kartenpunkt, Schnellreise „Die Frösche der Echaz-Auen“, „Zur Welt ›“ wie beim Markttag.
