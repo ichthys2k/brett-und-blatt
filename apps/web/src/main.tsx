@@ -1,4 +1,6 @@
 import './lib/testDate';
+// Vor allem, was den Speicher liest: Ein Fenster mit veraltetem Pass darf nichts mehr lesen oder schreiben.
+import './lib/passGuard';
 import { initFigureStyle } from '@brett-und-blatt/figur3d/light';
 import { runMapPurge } from '@brett-und-blatt/hud/map-data';
 import { StrictMode } from 'react';
