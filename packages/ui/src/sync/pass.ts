@@ -1,6 +1,6 @@
 import { deriveKeys, type VaultKeys } from './crypto';
 import type { BlockParts } from './parts';
-import { SyncError, SyncTooLargeError, syncBlockWithKeys, type SyncBlock } from './vault';
+import { SyncDeletedError, SyncError, SyncTooLargeError, syncBlockWithKeys, type SyncBlock } from './vault';
 
 /**
  * Spielerpass (Vorhaben #135, Schritt #137): ein zufälliger **Passschlüssel** hinter dem Ausweis.
@@ -62,6 +62,19 @@ export interface PassBlock<T> extends Omit<SyncBlock<T>, 'salt' | 'field' | 'ser
 /** Name eines Teilblocks, aus dem sich seine Kennung ableitet. */
 export const passPartName = (name: string, index: number): string => `${name}-teil-${index}`;
 
+/**
+ * Alle Blöcke, die es in der App gibt. Spiele melden ihren Block erst beim Laden an; beim Löschen des Passes müssen aber auch
+ * die nicht geladenen getroffen werden. `tests/pass-bloecke.test.ts` prüft, dass keiner fehlt.
+ */
+export const ALL_PASS_BLOCK_NAMES: readonly string[] = [
+  'album', 'arbeitsblaetter', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
+  'geschichten', 'gruppenliste', 'hof', 'inventar', 'ki', 'klassen', 'klassenliste', 'klassenpakete', 'klassenschluessel', 'lernen',
+  'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stunden', 'tafelrunde-rang', 'vr-partien',
+];
+
+/** Blöcke, die in Teile wachsen dürfen (`PassBlock.parts`): Beim Löschen des Passes gehören ihre Teile dazu. Geprüft wie oben. */
+export const PART_PASS_BLOCK_NAMES: readonly string[] = ['lernen'];
+
 const registry = new Map<string, PassBlock<never>>();
 
 /** Meldet einen Block an. Ein zweites Anmelden desselben Namens ersetzt das erste (nützlich bei Neuladen im Entwicklungsmodus). */
@@ -93,6 +106,8 @@ export interface PassSyncResult {
   failed: Record<string, string>;
   /** Blöcke aus `failed`, die für die Sicherung zu groß sind: Sie bleiben ungesichert, bis sie kleiner werden – ein neuer Versuch hilft nicht. */
   tooLarge: string[];
+  /** Der Pass wurde überall gelöscht: Der Abgleich brach ab, nichts weiter wird hochgeladen. */
+  deleted?: boolean;
   /** Der Abgleich endete vorzeitig, weil der Pass nicht mehr galt (`stillValid`); die übrigen Blöcke sind unberührt. */
   aborted: boolean;
 }
@@ -147,6 +162,10 @@ export async function syncPassBlocks(passKey: string, serverUrl: () => string | 
         break;
       }
       result.failed[name] = error instanceof SyncError ? error.message : 'Das hat nicht geklappt.';
+      if (error instanceof SyncDeletedError) {
+        result.deleted = true;
+        break;
+      }
       if (error instanceof SyncTooLargeError) result.tooLarge.push(name);
     }
   }

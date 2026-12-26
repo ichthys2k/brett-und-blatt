@@ -305,15 +305,16 @@ export async function acceptFriendEnvelope(session: PairingSession, envelope: st
   return addFriend(friend.secret, 'b', friend.name, friend.avatar);
 }
 
-/** Freund entfernen: Löschvermerk (wandert mit dem Pass) und eigenes Fach leeren. */
-export async function removeFriend(id: string): Promise<void> {
+/** Freund entfernen: Löschvermerk (wandert mit dem Pass) und eigenes Fach leeren. `false`: Der Server hat es nicht erfahren. */
+export async function removeFriend(id: string): Promise<boolean> {
   const list = loadFriends();
   const friend = list.find((f) => f.id === id);
-  if (!friend) return;
+  if (!friend) return true;
   saveFriends(list.map((f) => (f.id === id ? { ...f, deleted: true as const, changed: Date.now() } : f)));
   const keys = await friendKeys(friend.secret);
-  await call(`/freunde/${keys.slots[own(friend)]}`, { method: 'DELETE' });
+  const response = await call(`/freunde/${keys.slots[own(friend)]}`, { method: 'DELETE' });
   await forgetRing(friend);
+  return !GAME_SERVER || response?.ok === true;
 }
 
 export { PairingError };

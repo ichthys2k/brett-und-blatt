@@ -4,6 +4,7 @@ export * from './player';
 export * from './pass';
 export type { BlockParts, PartEntries } from './parts';
 export * from './lock';
+export * from './delete';
 export {
   ACCOUNT_PROVIDER_LABELS,
   accountSecrets,

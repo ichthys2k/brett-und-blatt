@@ -72,13 +72,14 @@ import { gameModule as categorySprint } from '@brett-und-blatt/game-category-spr
 import { gameModule as whoAmI } from '@brett-und-blatt/game-who-am-i';
 import { gameModule as describeDuel } from '@brett-und-blatt/game-describe-duel';
 import { gameModule as wolvesSheep } from '@brett-und-blatt/game-wolves-sheep';
+import { gameModule as tableMatch } from '@brett-und-blatt/game-table-match';
 
 /**
  * Die Spiele, die online angeboten werden: alle für mehrere Personen. Ein neues
  * Mehrspieler-Spiel muss hier (und in package.json) eingetragen werden – ein Test
  * im Server-Paket erinnert daran. Entwürfe (`draft` im Steckbrief) bleiben draußen.
  */
-const games: AnyGameModule[] = [battleship, bibleQuiz, binokel, bingo, blackPeter, categorySprint, checkers, chess, chineseCheckers, colorAndShape, colorSorter, describeDuel, dominoes, doppelkopf, drachenspiel, dragonEgg, dragonTowers, duckRally, elevens, estimate, factorGrid, fourInARow, fourPlayerChess, sixPlayerChess, fruitBell, go, gomoku, grafschaft, hangman, ludo, ligretto, lowFlight, maexle, majority, marketStalls, marketplace, mauMau, mill, moleTunnels, numberWall, pairs, poker, president, quartett, reversi, schafkopf, scrabble, skat, speed, symbolMatch, targetNumber, tafelrunde, tenStages, ticTacToe, timeline, towerClimb, treasureLadder, turnipPatch, ultimateTicTacToe, uno, whisperWood, wolvesSheep, wordSalad, whoAmI, kniffel, knowledgeWheel, monasteryGarden, teamRelay, whoHas, buttonQuiz, einerGegenAlle, grosserPreis, mutscheltag];
+const games: AnyGameModule[] = [battleship, bibleQuiz, binokel, bingo, blackPeter, categorySprint, checkers, chess, chineseCheckers, colorAndShape, colorSorter, describeDuel, dominoes, doppelkopf, drachenspiel, dragonEgg, dragonTowers, duckRally, elevens, estimate, factorGrid, fourInARow, fourPlayerChess, sixPlayerChess, fruitBell, go, gomoku, grafschaft, hangman, ludo, ligretto, lowFlight, maexle, majority, marketStalls, marketplace, mauMau, mill, moleTunnels, numberWall, pairs, poker, president, quartett, reversi, schafkopf, scrabble, skat, speed, symbolMatch, targetNumber, tafelrunde, tenStages, ticTacToe, timeline, towerClimb, treasureLadder, turnipPatch, ultimateTicTacToe, uno, whisperWood, wolvesSheep, wordSalad, whoAmI, kniffel, knowledgeWheel, monasteryGarden, teamRelay, whoHas, buttonQuiz, einerGegenAlle, grosserPreis, mutscheltag, tableMatch];
 
 /** Die Spiele und zu jedem passenden die Fassung „Mit Fragen“ (`quiz-<id>`, #2216): dieselben Regeln in der Quiz-Hülle. */
 export const onlineGames: AnyGameModule[] = [...games, ...games.filter((module) => quizEligible(module.info)).map((module) => withQuiz(module) as AnyGameModule)];

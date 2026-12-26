@@ -50,6 +50,8 @@ import {
   type TicketRecord,
   BACKUP_ID_PATTERN,
   BACKUP_TTL_MS,
+  BACKUP_DELETED,
+  isBackupTombstone,
   WORLD_BOX_ID_PATTERN,
   WORLD_BOX_TTL_MS,
   WORLD_SLOT_MAX_CHARS,
@@ -72,6 +74,8 @@ import {
   emptyRank,
   sortRanking,
   recordPublicRank,
+  nextPublicRankExpiry,
+  prunePublicRank,
   publicRankView,
   type RankBoardState,
   type RankReport,
@@ -100,6 +104,8 @@ import {
   operatorPublicPacks,
   ownPublicPacks,
   pruneUploads,
+  anonymizePublicPacks,
+  nextPublicLibraryWakeup,
   publicListing,
   removePublicPack,
   submitPublicPack,
@@ -251,6 +257,9 @@ import {
   type BoardPushState,
   type BoardSignature,
   claimSilently,
+  forgetTournamentPush,
+  DELETED_PASS_AVATAR,
+  DELETED_PASS_NAME,
   deliverTurnPush,
   parseClientMessage,
   nextPushWakeup,
@@ -281,6 +290,9 @@ import {
   emptyDesk,
   openRequests,
   requestsOf,
+  nextDeskExpiry,
+  pruneDesk,
+  withdrawRequests,
   setApproved,
   submitRequest,
   type OrgDeskState,
@@ -1069,10 +1081,20 @@ const SERVER_INFO = [
 ].join('\n');
 
 export default {
-  /** Zeitplan aus `wrangler.jsonc` (`triggers.crons`): stößt den Workflow „Veröffentlichungstermin“ an. */
+  /**
+   * Zeitplan aus `wrangler.jsonc` (`triggers.crons`): stößt den Workflow „Veröffentlichungstermin“ an und räumt die
+   * einzelnen Objekte mit Löschfristen ab (Anträge, Bibliothek, öffentliche Rangliste), damit auch Stände ohne Wecker verfallen.
+   */
   async scheduled(_event: unknown, env: Env): Promise<void> {
     const result = await runWecker(env, Date.now()).catch(() => 'fehler 0');
     if (result.startsWith('fehler')) console.log(JSON.stringify({ wecker: result }));
+    const swept = await Promise.allSettled([
+      (async () => orgDeskStub(env).sweep())(),
+      (async () => publicLibraryStub(env).sweep())(),
+      (async () => registryStub(env).sweepRank())(),
+    ]);
+    const failed = swept.filter((s) => s.status === 'rejected').length;
+    if (failed) console.log(JSON.stringify({ fristen: 'fehler', anzahl: failed }));
   },
 
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
@@ -1400,6 +1422,7 @@ export default {
       const limiter = attemptStub(env, request);
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       if (body.action === 'status') return json({ requests: JSON.parse(await orgDeskStub(env).mine(String(body.token ?? ''))) as unknown }, 200, noStore);
+      if (body.action === 'withdraw') return json({ removed: await orgDeskStub(env).withdraw(String(body.token ?? '')) }, 200, noStore);
       if (body.action !== 'submit') return json({ error: 'action' }, 400, noStore);
       // Auch angenommene Anträge zählen (Audit SRV-C-4), wie beim Anlegen von Turnieren und Serien.
       const braked = await brakeTake(env, request, 'create', noStore);
@@ -1468,7 +1491,7 @@ export default {
     }
 
     // Betreiber-Endpunkte (Schlüssel `OPERATOR_KEY`): Liste der offenen Turniere und Löschen von Turnieren und Klassen.
-    const operator = /^\/betreiber\/(turnier|klasse|serie|org|liste)(?:\/([^/]+))?$/.exec(url.pathname);
+    const operator = /^\/betreiber\/(turnier|klasse|serie|org|liste|sicherung|schloss)(?:\/([^/]+))?$/.exec(url.pathname);
     if (operator) {
       if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, cors);
       const wanted = operator[1] === 'liste' ? 'GET' : 'DELETE';
@@ -1493,6 +1516,12 @@ export default {
         const code = parseOrgCode(target);
         if (!code) return json({ error: 'code' }, 400, cors);
         done = await orgStub(env, code).operatorDelete();
+      } else if (operator[1] === 'sicherung') {
+        if (!BACKUP_ID_PATTERN.test(target)) return json({ error: 'code' }, 400, cors);
+        done = await backupStub(env, target).operatorErase();
+      } else if (operator[1] === 'schloss') {
+        if (!LOCK_ID_PATTERN.test(target)) return json({ error: 'code' }, 400, cors);
+        done = await lockStub(env, target).operatorDelete();
       } else if (operator[1] === 'serie') {
         if (!SERIES_CODE_PATTERN.test(target)) return json({ error: 'code' }, 400, cors);
         done = await seriesStub(env, target).operatorDelete();
@@ -1503,7 +1532,7 @@ export default {
       }
       // Ohne den Schlüssel: Spur im Protokoll, was wann gelöscht wurde.
       // Klassen- und Schulcodes sind zugleich der Zugang: nur gekürzt ins Protokoll (Audit SRV-A-13).
-      console.log(JSON.stringify({ betreiber: operator[1], ziel: operator[1] === 'klasse' || operator[1] === 'org' ? logCode(target) : target, am: new Date().toISOString(), geloescht: done }));
+      console.log(JSON.stringify({ betreiber: operator[1], ziel: ['klasse', 'org', 'sicherung', 'schloss'].includes(operator[1]!) ? logCode(target) : target, am: new Date().toISOString(), geloescht: done }));
       return json({ ok: done }, done ? 200 : 404, { ...cors, 'Cache-Control': 'no-store' });
     }
 
@@ -1678,6 +1707,10 @@ export default {
       if (request.method === 'POST') {
         const body = await readJson(request, 2_000);
         if (!body || typeof body.action !== 'string') return json({ error: 'body' }, 400, noStore);
+        if (body.action === 'forgetMe') {
+          const count = await stub.forgetMe(bearer);
+          return count === null ? json({ error: 'missing' }, 404, noStore) : json({ ok: true, count }, 200, noStore);
+        }
         if (body.action === 'transfer') {
           const issued = await stub.issueTransfer(bearer);
           return 'error' in issued ? json({ error: issued.error }, 400, noStore) : json(issued, 200, noStore);
@@ -1811,7 +1844,7 @@ export default {
           if (!result.current) await limiter.miss();
           return json(result.current ? { data: result.current.data, rev: result.current.rev } : { rev: 0 }, 409, noStore);
         }
-        if (result.status === 410) return json({ error: 'revoked' }, 410, noStore);
+        if (result.status === 410) return json({ error: result.reason }, 410, noStore);
         return json({ error: result.error }, 400, noStore);
       }
       return json({ error: 'method' }, 405, cors);
@@ -3144,6 +3177,8 @@ export class PartyRoom extends DurableObject<Env> {
 export class LobbyRegistry extends DurableObject<Env> {
   private directory = new OpenRoomDirectory();
   private board = this.makeBoard();
+  /** Nächster Verfall in der öffentlichen Rangliste (`rang:tafelrunde`); teilt sich den Wecker mit Liste und Brett. */
+  private rankExpiry: number | null = null;
   /** Web Push fürs Brett: Abos je Kurzkennung (nie die Geräte-Kennung) und Spam-Schutz, unter dem Schlüssel `boardPush`. */
   private boardPush: BoardPushState = newBoardPushState();
   private boardPushSender: PushSender | null = null;
@@ -3158,6 +3193,8 @@ export class LobbyRegistry extends DurableObject<Env> {
       const board = await ctx.storage.get<ReturnType<SeekingBoard['toJSON']>>('board');
       if (board) this.board = this.makeBoard(board);
       this.boardPush = boardPushFromJSON(await ctx.storage.get('boardPush'), { allowLocal: allowLocalPush(env) });
+      const rank = await ctx.storage.get<PublicRankState>('rang:tafelrunde');
+      if (rank) this.rankExpiry = nextPublicRankExpiry(rank);
     });
   }
 
@@ -3182,7 +3219,11 @@ export class LobbyRegistry extends DurableObject<Env> {
       changed = true;
     }
     if (action === 'report' && reportJson) changed = recordPublicRank(state, key, JSON.parse(reportJson) as RankReport, token, now);
-    if (changed) await this.ctx.storage.put('rang:tafelrunde', state);
+    if (changed) {
+      await this.ctx.storage.put('rang:tafelrunde', state);
+      this.rankExpiry = nextPublicRankExpiry(state);
+      await this.scheduleExpiry();
+    }
     return JSON.stringify(publicRankView(state, key, now));
   }
 
@@ -3369,7 +3410,20 @@ export class LobbyRegistry extends DurableObject<Env> {
     return this.directory.list();
   }
 
+  /**
+   * Löscht Einträge der öffentlichen Rangliste nach einem Jahr ohne Meldung und stellt den Wecker; Wecker und Zeitplan des
+   * Workers rufen das.
+   */
+  async sweepRank(): Promise<void> {
+    const state = await this.ctx.storage.get<PublicRankState>('rang:tafelrunde');
+    if (!state) return;
+    if (prunePublicRank(state, Date.now())) await this.ctx.storage.put('rang:tafelrunde', state);
+    this.rankExpiry = nextPublicRankExpiry(state);
+    await this.scheduleExpiry();
+  }
+
   override async alarm(): Promise<void> {
+    await this.sweepRank();
     await this.prune();
     const before = this.boardSignatures();
     const matches = this.board.tick();
@@ -3483,7 +3537,7 @@ export class LobbyRegistry extends DurableObject<Env> {
   }
 
   private async scheduleExpiry(): Promise<void> {
-    const times = [this.directory.nextExpiry(), this.board.nextWakeup()].filter((t): t is number => t !== null);
+    const times = [this.directory.nextExpiry(), this.board.nextWakeup(), this.rankExpiry].filter((t): t is number => t !== null);
     const next = times.length > 0 ? Math.min(...times) : null;
     if (next === null) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(Math.max(next + 1000, Date.now() + 1000));
@@ -3520,6 +3574,13 @@ export class BackupVault extends DurableObject<Env> {
     if (result.status === 200 && !current && !mayCreate) return { status: NEEDS_CREATE };
     if (result.status === 200) await this.touch(result.stored);
     return result;
+  }
+
+  /** Löschen durch den Betreiber (`/betreiber/sicherung/<Kennung>`): Vermerk statt Block, auch wenn es noch keinen gab. */
+  async operatorErase(): Promise<boolean> {
+    const current = (await this.ctx.storage.get<StoredBackup>('backup')) ?? null;
+    await this.touch({ data: BACKUP_DELETED, rev: (current?.rev ?? 0) + 1, at: Date.now() });
+    return current !== null && !isBackupTombstone(current.data);
   }
 
   override async alarm(): Promise<void> {
@@ -3669,12 +3730,30 @@ export class PackageShare extends DurableObject<Env> {
 export class PublicLibrary extends DurableObject<Env> {
   private async load(): Promise<PublicLibraryState> {
     const state = (await this.ctx.storage.get<PublicLibraryState>('library')) ?? emptyPublicLibrary();
-    for (const gone of pruneUploads(state, Date.now())) await this.env.PACKAGES.delete(publicFile(gone.id));
+    const gone = pruneUploads(state, Date.now());
+    for (const pack of gone) await this.env.PACKAGES.delete(publicFile(pack.id));
+    if (anonymizePublicPacks(state, Date.now()) || gone.length) await this.save(state);
     return state;
   }
 
   private async save(state: PublicLibraryState): Promise<void> {
     await this.ctx.storage.put('library', state);
+    await this.schedule(state);
+  }
+
+  private async schedule(state: PublicLibraryState): Promise<void> {
+    const next = nextPublicLibraryWakeup(state);
+    if (next === null) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 1000));
+  }
+
+  /** Räumt Fälliges ab und stellt den Wecker; auch der Zeitplan des Workers ruft das (für Stände ohne Wecker). */
+  async sweep(): Promise<void> {
+    await this.schedule(await this.load());
+  }
+
+  override async alarm(): Promise<void> {
+    await this.sweep();
   }
 
   async list(): Promise<string> {
@@ -4320,14 +4399,45 @@ export class ClassRoom extends DurableObject<Env> {
  */
 export class OrgDesk extends DurableObject<Env> {
   private async load(): Promise<OrgDeskState> {
-    return (await this.ctx.storage.get<OrgDeskState>('desk')) ?? emptyDesk();
+    const desk = (await this.ctx.storage.get<OrgDeskState>('desk')) ?? emptyDesk();
+    if (pruneDesk(desk, Date.now())) await this.save(desk);
+    return desk;
+  }
+
+  /** Speichert und stellt den Wecker auf den nächsten Verfall (30 Tage nach der Entscheidung, offen 90 Tage). */
+  private async save(desk: OrgDeskState): Promise<void> {
+    await this.ctx.storage.put('desk', desk);
+    await this.schedule(desk);
+  }
+
+  private async schedule(desk: OrgDeskState): Promise<void> {
+    const next = nextDeskExpiry(desk);
+    if (next === null) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 1000));
+  }
+
+  /** Räumt Abgelaufenes ab und stellt den Wecker; auch der Zeitplan des Workers ruft das (für Stände ohne Wecker). */
+  async sweep(): Promise<void> {
+    await this.schedule(await this.load());
+  }
+
+  override async alarm(): Promise<void> {
+    await this.sweep();
+  }
+
+  /** Zieht alle Anträge dieser Kennung zurück. */
+  async withdraw(token: string): Promise<number> {
+    const desk = await this.load();
+    const removed = withdrawRequests(desk, token);
+    if (removed) await this.save(desk);
+    return removed;
   }
 
   async submit(json: string): Promise<string> {
     const body = JSON.parse(json) as Record<string, unknown>;
     const desk = await this.load();
     const result = submitRequest(desk, { token: body.token, name: body.name, avatar: body.avatar, crest: body.crest, orgName: body.orgName, kind: body.kind, purpose: body.purpose, sender: body.sender }, Date.now());
-    if ('ok' in result) await this.ctx.storage.put('desk', desk);
+    if ('ok' in result) await this.save(desk);
     return JSON.stringify(result);
   }
 
@@ -4342,14 +4452,14 @@ export class OrgDesk extends DurableObject<Env> {
   async decide(id: string, approve: boolean, note: unknown): Promise<string> {
     const desk = await this.load();
     const result = decideRequest(desk, id, approve, note, Date.now());
-    if ('ok' in result && !approve) await this.ctx.storage.put('desk', desk);
+    if ('ok' in result && !approve) await this.save(desk);
     return JSON.stringify(result);
   }
 
   async approved(id: string, code: string): Promise<void> {
     const desk = await this.load();
     setApproved(desk, id, code, Date.now());
-    await this.ctx.storage.put('desk', desk);
+    await this.save(desk);
   }
 }
 
@@ -4607,6 +4717,13 @@ export class PassLock extends DurableObject<Env> {
     // Zähler und Fristen werden auch nach Fehlversuchen gespeichert.
     if (outcome.record) await this.put(outcome.record);
     return outcome.result;
+  }
+
+  /** Löschen durch den Betreiber (`/betreiber/schloss/<Kennung>`); `false`, wenn es keines gab. */
+  async operatorDelete(): Promise<boolean> {
+    if (!(await this.ctx.storage.get('lock'))) return false;
+    await this.ctx.storage.deleteAll();
+    return true;
   }
 
   override async alarm(): Promise<void> {
@@ -5173,6 +5290,14 @@ export class SeriesRoom extends DurableObject<Env> {
     return error;
   }
 
+  /** „Pass überall löschen“: den eigenen Namen in allen gemeldeten Turnieren ersetzen. */
+  async forgetMe(token: string): Promise<number | null> {
+    if (!this.book) return null;
+    const count = this.book.forget(await personKey(token));
+    if (count) await this.save();
+    return count;
+  }
+
   async deleteByLeader(token: string): Promise<string | null> {
     if (!this.book) return 'Diese Serie gibt es nicht (mehr).';
     await this.loadRoles(token);
@@ -5311,6 +5436,13 @@ export class TournamentRoom extends DurableObject<Env> {
     await this.loadOrgRoles([token]);
     if (message.type === 'attachSeries' || message.type === 'detachSeries') return this.handleSeries(ws, t, token, message);
     if (message.type === 'pushSubscribe' || message.type === 'pushUnsubscribe') return this.handlePush(ws, t, token, message);
+    // „Pass überall löschen“: Abo und Merker gehen mit, auch wenn Web Push gerade nicht eingerichtet ist.
+    if (message.type === 'forgetMe') {
+      forgetTournamentPush(await this.loadPush(), token);
+      await this.savePush();
+      this.orgCache.delete(token);
+      ws.serializeAttachment({ ...(ws.deserializeAttachment() as TournamentAttachment), name: DELETED_PASS_NAME, avatar: DELETED_PASS_AVATAR });
+    }
     // Einmalcodes (Übergabe, Gerätewechsel, Helfer): Fehlversuche zählen je Absender (SRV-C-6).
     const sender = (ws.deserializeAttachment() as TournamentAttachment).sender;
     const withCode = TOURNAMENT_CODE_MESSAGES.has(message.type) && sender !== undefined;

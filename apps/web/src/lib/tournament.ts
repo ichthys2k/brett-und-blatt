@@ -81,6 +81,49 @@ export function deleteTournament(code: string, profile: Profile): Promise<Delete
 }
 
 /**
+ * „Pass überall löschen“ (#2574): Name, Bild und Kennung in einem Turnier durch „Gelöschter Pass“ ersetzen. `true`: erledigt
+ * oder das Turnier gibt es nicht mehr.
+ */
+export function forgetInTournament(code: string, profile: Profile): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (!GAME_SERVER) return resolve(false);
+    let done = false;
+    let sent = false;
+    const ws = new WebSocket(`${GAME_SERVER.replace(/^http/, 'ws')}/turniere/${encodeURIComponent(code)}`);
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      try {
+        ws.close();
+      } catch {
+        // Schon zu.
+      }
+      resolve(ok);
+    };
+    const gone = () => void tournamentExists(code).then((exists) => finish(exists === false));
+    const timer = window.setTimeout(() => finish(false), 10_000);
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token: storage.deviceToken(), name: profile.name, avatar: profile.avatar } satisfies TournamentClientMessage));
+    ws.onmessage = (event) => {
+      if (typeof event.data !== 'string') return;
+      const message = parseServerMessage<TournamentServerMessage>(event.data);
+      if (!message) return;
+      if (message.type === 'closed' || message.type === 'deleted') finish(true);
+      else if (message.type === 'error' && sent) finish(false);
+      else if (message.type === 'tournament') {
+        // Erst die Antwort auf `hello`, dann die auf `forgetMe`.
+        if (!sent) {
+          sent = true;
+          ws.send(JSON.stringify({ type: 'forgetMe' } satisfies TournamentClientMessage));
+        } else finish(message.view.you === null);
+      }
+    };
+    ws.onerror = gone;
+    ws.onclose = gone;
+  });
+}
+
+/**
  * Holt die aktuelle Sicht eines Turniers (für die Serienauswertung): öffnet kurz eine Verbindung, wartet auf den Stand
  * und schließt wieder. null, wenn es das Turnier nicht gibt oder kein Zugang besteht.
  */
