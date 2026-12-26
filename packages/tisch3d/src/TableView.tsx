@@ -955,6 +955,11 @@ function Merged({ version, children }: { version: string; children: ReactNode })
 /** Zonen, deren Netze sich nie von selbst bewegen. */
 const CARD_KINDS = new Set<Zone['kind']>(['hand', 'pile', 'stock', 'row', 'trick', 'seat-hand', 'chips']);
 
+/** Tisch, auf dem außer einer Tafel nur Knöpfe und Eingaben liegen (Quiz- und Wortspiele). */
+export function signOnly(spec: TableSpec): boolean {
+  return spec.zones.some((z) => z.kind === 'sign') && spec.zones.every((z) => z.kind === 'sign' || z.kind === 'entry' || z.kind === 'buttons');
+}
+
 export function TableView({ onFocus, markers, spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false, events, hideOwnHand = false }: TableViewProps) {
   const cardFlights = useCardFlights(spec, events, passive);
   const host = useHost();
@@ -1504,7 +1509,13 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
         ];
       }
       case 'sign':
-        return [<SignMesh key={z.id} lines={z.lines} position={[z.at?.[0] ?? 0, 0.02, z.at?.[1] ?? -0.3]} width={Math.min(0.9, 0.3 + Math.max(...z.lines.map((l) => [...l].length), 8) * 0.014)} />];
+      {
+        // Im Web steht die Tafel auf sonst leeren Tischen weiter vorn und größer.
+        const alone = !floatingButtons && signOnly(spec);
+        const chars = Math.min(34, Math.max(...z.lines.map((l) => [...l].length), 8));
+        const width = Math.min(0.9, 0.3 + chars * 0.014) * (alone ? 1.15 : 1);
+        return [<SignMesh key={z.id} lines={z.lines} position={[z.at?.[0] ?? 0, 0.02, alone ? -0.08 : floatingButtons ? (z.at?.[1] ?? -0.3) : Math.max(-0.38, z.at?.[1] ?? -0.3)]} width={width} />];
+      }
       case 'bell': {
         const spot = { zone: z.id, at: 0 };
         const active = litKeys.has(spotKey(spot));
