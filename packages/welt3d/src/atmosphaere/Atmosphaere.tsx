@@ -254,16 +254,16 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     // Lichtfarben folgen der Tageszeit: mittags wie gehabt, morgens und abends golden, nachts bläulich.
     const nachtAnteil = Math.min(1, h.nacht);
     const daemmer = Math.max(0, 1 - h.tag - nachtAnteil) * (1 - grauDa);
-    tonSonne.set('#ffffff').lerp(ziel.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb'), daemmer).lerp(ziel.set('#9db4ff'), nachtAnteil);
-    tonOben.set('#ffffff').lerp(ziel.set('#b9b0e8'), daemmer).lerp(ziel.set('#8fa0e0'), nachtAnteil);
+    tonSonne.set('#ffffff').lerp(ziel.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb'), daemmer * 0.45).lerp(ziel.set('#9db4ff'), nachtAnteil);
+    tonOben.set('#ffffff').lerp(ziel.set('#efe4f6'), daemmer).lerp(ziel.set('#8fa0e0'), nachtAnteil);
     tonUnten.set('#8fa77a').lerp(ziel.set('#a8836a'), daemmer).lerp(ziel.set('#3a4468'), nachtAnteil);
     if (hemi.current) {
-      hemi.current.intensity += (h.hemi * (1 + 0.3 * daemmer) - hemi.current.intensity) * k;
+      hemi.current.intensity += (h.hemi * (1 + 0.25 * daemmer) - hemi.current.intensity) * k;
       hemi.current.color.lerp(tonOben, k);
       hemi.current.groundColor.lerp(tonUnten, k);
     }
     if (sonne.current) {
-      sonne.current.intensity += (h.sonne * (1 + 0.9 * daemmer) - sonne.current.intensity) * k;
+      sonne.current.intensity += (h.sonne * (1 + 0.7 * daemmer) - sonne.current.intensity) * k;
       sonne.current.color.lerp(tonSonne, k);
       // Die Schatten an den Flächen wandern mit Sonne und Mond.
       const [sx, sy, sz] = h.sonnenOrt[1] > 0 ? h.sonnenOrt : h.mondOrt;
