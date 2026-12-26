@@ -15,7 +15,7 @@ export const RESCUE_SALTS = {
 export const BLOCK_NAMES = [
   'album', 'arbeitsblaetter', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
   'geschichten', 'gruppenliste', 'hof', 'inventar', 'ki', 'klassen', 'klassenliste', 'klassenpakete', 'klassenschluessel', 'lernen',
-  'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stunden', 'tafelrunde-rang',
+  'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stunden', 'tafelrunde-rang', 'vr-partien',
 ];
 
 /** Spielercode: vier Emoji oder ein früherer Code aus vier Wörtern; sonst null. */
