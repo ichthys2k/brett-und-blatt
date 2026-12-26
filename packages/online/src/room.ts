@@ -133,8 +133,8 @@ export const STRANGERS_AWAY_MS = 2 * 60_000;
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 /** So lange wartet ein Tisch, an den noch niemand dazugekommen ist; danach wird er entfernt, auch wenn er offen im Browser liegt. */
 export const LONELY_TABLE_TTL_MS = 24 * 60 * 60 * 1000;
-/** Für Fernpartien über Tage (asynchrone Züge): 30 Tage Lebensdauer. */
-export const CORRESPONDENCE_ROOM_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Für Fernpartien über Tage (asynchrone Züge): 3 Tage ohne Aktivität (länger als die längste Zugzeit von 2 Tagen, Go). */
+export const CORRESPONDENCE_ROOM_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 /** Mindestabstand zwischen zwei Signalen (Emoji, Schnellnachricht) eines Mitglieds. */
 export const SIGNAL_INTERVAL_MS = 1000;
 /** So viele Zeiger-Nachrichten (`tableFocus`) je Person und Sekunde reicht der Raum weiter. */
@@ -1706,7 +1706,7 @@ export class Room {
     return Math.min(...times);
   }
 
-  /** Ab wann der Raum gelöscht werden darf (bei Fernpartien 30 Tage statt 24 h). */
+  /** Ab wann der Raum gelöscht werden darf (bei Fernpartien 3 Tage statt 24 h). */
   expiresAt(): number {
     const idle = this.lastActivity + (this.isCorrespondence() ? CORRESPONDENCE_ROOM_TTL_MS : ROOM_TTL_MS);
     return this.isLonelyTable() ? Math.min(idle, this.joinedLastAt + LONELY_TABLE_TTL_MS) : idle;

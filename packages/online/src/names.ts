@@ -84,3 +84,7 @@ export function setFrame(member: { frame?: string }, raw: unknown): void {
   if (field.frame) member.frame = field.frame;
   else delete member.frame;
 }
+
+/** Ersatz für Name und Bild in Turnieren und Serien, wenn jemand seinen Pass überall löscht; die Ergebnisse bleiben. */
+export const DELETED_PASS_NAME = 'Gelöschter Pass';
+export const DELETED_PASS_AVATAR = '👤';

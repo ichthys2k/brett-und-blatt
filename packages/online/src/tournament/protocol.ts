@@ -19,6 +19,8 @@ export type TournamentClientMessage =
   | { type: 'hello'; token: string; name: string; avatar: string }
   | { type: 'join' }
   | { type: 'leave' }
+  /** „Pass überall löschen“: eigenen Namen, Bild, Kennung und Hinweis-Abo entfernen; Ergebnisse bleiben. */
+  | { type: 'forgetMe' }
   | { type: 'claim'; code: string }
   | { type: 'start' }
   | { type: 'ready'; match: string; ready: boolean }
@@ -96,6 +98,7 @@ export function parseTournamentMessage(raw: string, push: ParsePushOptions = {})
       return isShort(m.token, 100) && m.token.length >= 16 && isShort(m.name, 200) && isShort(m.avatar, 20) ? { type: 'hello', token: m.token, name: m.name, avatar: m.avatar } : null;
     case 'join':
     case 'leave':
+    case 'forgetMe':
     case 'start':
     case 'startRound':
     case 'endTournament':

@@ -1,16 +1,42 @@
 // Betreiber-Werkzeug: löscht ein Turnier, löst eine Klasse auf oder spult ein einzelnes Objekt zurück (Spieleserver, Secret OPERATOR_KEY).
 // Aufruf:  OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> turnier <Code>
 //          OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> klasse <Code mit sechs Emoji>
+// Pass löschen:  OPERATOR_KEY=… SPIELERCODE=… RETTUNGSCODE=… node apps/server/scripts/betreiber.mjs <Server-Adresse> pass   (ein Code genügt)
 // Zurückspulen (docs/betreiber.md, „Wiederherstellen“), Art = klasse|org|sicherung|welt|baustelle:
 //          … betreiber.mjs <Server-Adresse> zeitpunkt <Art> <Kennung> <Zeit>                    nur ansehen
 //          … betreiber.mjs <Server-Adresse> zuruecksetzen <Art> <Kennung> <Zeit|Lesezeichen>     mit Rückfrage
 // Zeit: 2026-12-24T10:00 (Ortszeit dieses Rechners) oder mit Zeitzone (…Z, …+01:00).
 // Der Schlüssel steht nur in der Umgebungsvariable, nie in der Befehlszeile, im Repo oder im Chat.
 import { createInterface } from 'node:readline/promises';
+import { deletePass, parsePlayerCode, parseRescueCode } from './pass-loeschen.mjs';
 
 const [server, kind, target] = process.argv.slice(2);
 const key = process.env.OPERATOR_KEY;
 if (server && key && (kind === 'zeitpunkt' || kind === 'zuruecksetzen')) await rewind(...process.argv.slice(4));
+
+if (server && key && kind === 'pass') await removePass();
+
+/** Löscht Sicherungen und Schlösser eines Passes; die Codes kommen aus der Umgebung, nie aus der Befehlszeile. Beendet das Programm. */
+async function removePass() {
+  const playerCode = process.env.SPIELERCODE ? parsePlayerCode(process.env.SPIELERCODE) : null;
+  const rescueCode = process.env.RETTUNGSCODE ? parseRescueCode(process.env.RETTUNGSCODE) : null;
+  if ((!playerCode && !rescueCode) || (process.env.SPIELERCODE && !playerCode) || (process.env.RETTUNGSCODE && !rescueCode)) {
+    console.error('Bitte SPIELERCODE (vier Emoji) und/oder RETTUNGSCODE (16 Zeichen) als Umgebungsvariable setzen.');
+    process.exit(2);
+  }
+  const ask = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await ask.question('Sicherungen und Schlösser dieses Passes werden unwiderruflich gelöscht. Zum Bestätigen „löschen“ eingeben: ');
+  ask.close();
+  if (answer.trim() !== 'löschen') {
+    console.error('Abgebrochen, nichts geändert.');
+    process.exit(1);
+  }
+  const result = await deletePass({ server, key, playerCode, rescueCode });
+  console.log(`${result.deleted} gelöscht, ${result.empty} gab es nicht.`);
+  if (rescueCode && !result.readPass) console.log('Zum Rettungscode gab es keinen lesbaren Ausweis: Die Blöcke aus dem Passschlüssel blieben unberührt.');
+  if (result.failed.length) console.error(`Fehlgeschlagen: ${result.failed.join(', ')}`);
+  process.exit(result.failed.length ? 1 : 0);
+}
 
 /** Zeigt ein Lesezeichen oder setzt ein Objekt zurück; beendet das Programm. */
 async function rewind(art, id, when) {
@@ -45,7 +71,7 @@ async function rewind(art, id, when) {
 }
 
 if (!server || !['turnier', 'klasse', 'serie', 'org'].includes(kind) || !target || !key) {
-  console.error('Aufruf: OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> turnier|klasse|serie|org <Code>\n   oder: … <Server-Adresse> zeitpunkt|zuruecksetzen klasse|org|sicherung|welt|baustelle <Kennung> <Zeit>');
+  console.error('Aufruf: OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> turnier|klasse|serie|org <Code>\n   oder: SPIELERCODE=… RETTUNGSCODE=… … <Server-Adresse> pass\n   oder: … <Server-Adresse> zeitpunkt|zuruecksetzen klasse|org|sicherung|welt|baustelle <Kennung> <Zeit>');
   process.exit(2);
 }
 const response = await fetch(`${server.replace(/\/$/, '')}/betreiber/${kind}/${encodeURIComponent(target)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${key}` } });
