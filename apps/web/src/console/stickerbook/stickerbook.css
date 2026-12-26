@@ -100,6 +100,17 @@
   background: var(--sb-paper-2);
 }
 
+:root[data-shell='console'] .kns-sb-nav,
+:root[data-shell='console'] .kns-sb-fold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-sb-fold > button {
+  align-self: flex-start;
+}
+
 :root[data-shell='console'] .kns-sb-toc,
 :root[data-shell='console'] .kns-sb-pages,
 :root[data-shell='console'] .kns-sb-paste ul {

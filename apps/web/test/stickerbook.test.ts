@@ -8,6 +8,7 @@ import { games } from '../src/lib/registry';
 import { CATEGORIES } from '../src/lib/rubriken';
 import { allStickers, buildBook, chapterCount, earnedIds, matches, MAX_PER_SPREAD, possibleStamps, type Snapshot } from '../src/lib/stickerbook/catalog';
 import { emptyStickerState, goalIds, mergeStickerStates, openBook, sameStickerState, sanitizeStickerState, setPin } from '../src/lib/stickerbook/state';
+import { FIRST_IDS, firstStickers, isStarted, OPEN_SHOWN, pickStickers, splitChapters, splitSpreads } from '../src/lib/stickerbook/layout';
 import { newStickers } from '../src/lib/stickerbook/announce';
 
 const snapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
@@ -157,5 +158,51 @@ describe('Stickerbuch: Stand', () => {
     open.delete('t:a');
     expect(setPin(state, 't:d', true, isOpen, 9)).not.toBeNull();
     expect(goalIds(setPin(state, 't:b', false, isOpen, 10)!, isOpen)).toEqual(['t:c']);
+  });
+});
+
+describe('Stickerbuch: Auswahl', () => {
+  const none = new Set<string>();
+
+  it('zeigt einem neuen Kind kein begonnenes Kapitel und höchstens zwölf erste Sticker', () => {
+    const chapters = buildBook(snapshot({ progress: { rated: 0, ratedGames: 0, beatMediumGames: 0, beatHardGames: 0, categoriesComplete: 0, humanRated: 0, learnDays: 0 } as never }));
+    expect(splitChapters(chapters, none).started.map((c) => c.id)).toEqual([]);
+    const first = firstStickers(chapters);
+    expect(first.map((x) => x.sticker.id)).toEqual(FIRST_IDS);
+    expect(first.length).toBeLessThanOrEqual(12);
+  });
+
+  it('klappt ungespielte Spiele zu; ein Ziel holt die Seite nach vorn', () => {
+    const chapters = buildBook(snapshot({ book: played('chess', 1) }));
+    const board = chapters.find((c) => c.id === 'spiele-board')!;
+    expect(splitSpreads(board, none).started.map((p) => p.id)).toEqual(['rubrik', 'chess']);
+    expect(splitSpreads(board, new Set(['g:go:first'])).started.map((p) => p.id)).toEqual(['rubrik', 'chess', 'go']);
+    expect(splitSpreads(board, none).started.length + splitSpreads(board, none).rest.length).toBe(board.spreads.length);
+  });
+
+  it('zeigt Verdientes, Ziele und nur die nächsten fehlenden; der Rest kommt mit „Mehr anzeigen“', () => {
+    const page = buildBook(snapshot({ book: played('chess', 1) })).flatMap((c) => c.spreads).find((p) => p.id === 'chess')!;
+    const got = page.stickers.filter((x) => x.got);
+    const near = pickStickers(page.stickers, 'all', none);
+    expect(near.shown.filter((x) => x.got)).toEqual(got);
+    expect(near.shown.filter((x) => !x.got)).toHaveLength(OPEN_SHOWN);
+    expect(near.hidden).toBe(page.stickers.length - near.shown.length);
+    expect(pickStickers(page.stickers, 'all', new Set(['g:chess:tournament'])).shown.map((x) => x.id)).toContain('g:chess:tournament');
+    expect(pickStickers(page.stickers, 'all', none, true).shown).toEqual(page.stickers);
+    expect(pickStickers(page.stickers, 'got', none)).toEqual({ shown: got, hidden: 0 });
+  });
+
+  it('lässt nie einen verdienten Sticker verschwinden und ändert keine Stände', () => {
+    let book = played('chess', 30);
+    for (const [i, game] of games.entries()) if (i % 3 === 0) book = recordGame(book, { id: `x${i}`, gameId: game.id, endedAt: 5000 + i, durationMs: 90_000, mode: 'bots', seats: [], outcome: 'win' }, 'geraet', 'hard');
+    book = recordGame(book, { id: 'quiz', gameId: 'quiz-chess', endedAt: 9000, durationMs: 90_000, mode: 'bots', seats: [], outcome: 'win' }, 'geraet', 'easy');
+    const s = snapshot({ book, learnDays: [1, 2, 3, 4, 5], album: { pairs: { total: 60, found: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`k${i}`, 100 + i])) } }, homeNotes: [{ id: 'abc', text: 'Prima!', stamp: 'herz', at: 7 }] });
+    const before = JSON.stringify([s.book, s.album, s.learnDays]);
+    const chapters = buildBook(s);
+    const visible = new Set<string>();
+    for (const chapter of splitChapters(chapters, none).started) for (const page of splitSpreads(chapter, none).started) for (const filter of ['all', 'got'] as const) for (const x of pickStickers(page.stickers, filter, none).shown) if (x.got) visible.add(x.id);
+    expect([...visible].sort()).toEqual(earnedIds(chapters).sort());
+    for (const page of chapters.flatMap((c) => c.spreads)) if (page.stickers.some((x) => x.got)) expect(isStarted(page, none)).toBe(true);
+    expect(JSON.stringify([s.book, s.album, s.learnDays])).toBe(before);
   });
 });

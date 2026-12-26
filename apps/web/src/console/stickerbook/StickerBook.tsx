@@ -12,8 +12,9 @@ import { sanitizeTrophies, type Trophy } from '../../lib/pokale';
 import { findGame } from '../../lib/registry';
 import { useRewardsHidden } from '../../lib/rewards';
 import { storage } from '../../lib/storage';
-import { allStickers, chapterCount, countOf, earnedIds, matches, type BookFilter, type Chapter, type Spread, type Sticker } from '../../lib/stickerbook/catalog';
+import { allStickers, countOf, earnedIds, matches, type BookFilter, type Chapter, type Spread, type Sticker } from '../../lib/stickerbook/catalog';
 import { currentBook } from '../../lib/stickerbook/collect';
+import { firstStickers, pickStickers, splitChapters, splitSpreads } from '../../lib/stickerbook/layout';
 import { goalIds, MAX_PINS, openBook, setPin, type StickerState } from '../../lib/stickerbook/state';
 import { loadStickerState, saveStickerState } from '../../lib/stickerbook/store';
 import { AlbumChapter, ConsoleAlbum, ConsoleCardBacks, ConsoleLevel } from '../pass/PassRewards';
@@ -30,6 +31,34 @@ type View = { kind: 'toc' } | { kind: 'chapter'; chapter: string } | { kind: 'pa
 
 /** Zuletzt offene Seite: Wer über „Dorthin“ geht und zurückkommt, landet wieder dort. */
 let lastView: View = { kind: 'toc' };
+/** Aufgeklappte Bereiche („Noch nicht gespielt“, „Mehr anzeigen“) bleiben beim Blättern offen. */
+const unfolded = new Set<string>();
+
+function useFold(id: string): [boolean, () => void] {
+  const [, setVersion] = useState(0);
+  const open = unfolded.has(id);
+  return [
+    open,
+    () => {
+      if (open) unfolded.delete(id);
+      else unfolded.add(id);
+      setVersion((v) => v + 1);
+    },
+  ];
+}
+
+/** Zugeklappter Bereich: ein Knopf, darunter erst auf Wunsch der Inhalt. */
+function Fold({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  const [open, toggle] = useFold(id);
+  return (
+    <section className="kns-sb-fold">
+      <KnsButton aria-expanded={open} onClick={toggle}>
+        {open ? '▾' : '▸'} {label}
+      </KnsButton>
+      {open && children}
+    </section>
+  );
+}
 
 const day = (at: number) => new Date(at).toLocaleDateString('de-DE', { dateStyle: 'medium' });
 const FILTERS: readonly { id: BookFilter; label: string }[] = [
@@ -125,6 +154,10 @@ export function StickerBook({ start }: { start?: 'collections' }) {
 
   const all = allStickers(chapters);
   const total = countOf(all);
+  const goalSet = new Set(goals);
+  const toc = splitChapters(chapters, goalSet);
+  const first = firstStickers(chapters);
+  const firstGot = first.filter((x) => x.sticker.got).length;
   const chapter = 'chapter' in view ? chapters.find((c) => c.id === view.chapter) : undefined;
   const spread = view.kind === 'page' ? chapter?.spreads.find((p) => p.id === view.page) : chapter?.spreads.length === 1 ? chapter.spreads[0] : undefined;
   const current: View = 'chapter' in view && !chapter ? { kind: 'toc' } : view;
@@ -152,51 +185,54 @@ export function StickerBook({ start }: { start?: 'collections' }) {
         <div className="kns-sb-book">
           <header className="kns-sb-cover">
             <h2 className="kns-title">📖 Mein Stickerbuch</h2>
-            <p>
-              {total.got} von {total.total} Stickern eingeklebt
-            </p>
-            <Bar got={total.got} total={total.total} />
+            <p>{total.got === 0 ? 'Noch klebt nichts. Hol dir deinen ersten Sticker!' : `${total.got} Sticker eingeklebt`}</p>
           </header>
           {passBook.activeIsGuest() && <KnsBanner tone="info">Als Gast wird nichts eingeklebt.</KnsBanner>}
           {backfilled > 0 && (
             <KnsBanner tone="info" onClose={() => setBackfilled(0)} title={`${backfilled} Sticker ${backfilled === 1 ? 'ist' : 'sind'} schon eingeklebt.`} />
           )}
-          <section className="kns-sb-goals" aria-label="Meine Ziele">
-            <h3>📌 Meine Ziele</h3>
-            {goals.length === 0 ? (
-              <p className="kns-sb-hint">Noch keine Ziele. Tippe im Buch auf einen Sticker, der dir fehlt, und wähle „Als Ziel merken“. Bis zu {MAX_PINS} passen hierher.</p>
-            ) : (
+          {goals.length > 0 && (
+            <section className="kns-sb-goals" aria-label="Meine Ziele">
+              <h3>📌 Meine Ziele</h3>
               <div className="kns-sb-grid">
                 {goals.map((id) => {
                   const { sticker, spread: page } = byId.get(id)!;
                   return <Slot key={id} sticker={sticker} page={page.title} caption={page.title} goal onOpen={() => setOpen(id)} />;
                 })}
               </div>
+            </section>
+          )}
+          {firstGot < first.length && (
+            <section className="kns-sb-first" aria-label="Deine ersten Sticker">
+              <h3>⭐ Deine ersten Sticker</h3>
+              <p className="kns-sb-hint">
+                {firstGot} von {first.length}. Tippe auf einen Sticker, dann siehst du, wie du ihn bekommst.
+              </p>
+              <div className="kns-sb-grid">
+                {first.map(({ sticker, spread: page }) => (
+                  <Slot key={sticker.id} sticker={sticker} page={page.title} caption={sticker.id.startsWith('g:') || sticker.id.startsWith('a:') ? page.title : undefined} goal={isGoal(sticker.id)} onOpen={() => setOpen(sticker.id)} />
+                ))}
+              </div>
+            </section>
+          )}
+          <nav aria-label="Inhaltsverzeichnis" className="kns-sb-nav">
+            {toc.started.length > 0 && (
+              <>
+                <h3>Meine Kapitel</h3>
+                <Chapters chapters={toc.started} goals={goalSet} onOpen={(id) => setView({ kind: 'chapter', chapter: id })} />
+              </>
             )}
-          </section>
-          <nav aria-label="Inhaltsverzeichnis">
-            <h3>Inhalt</h3>
-            <ul className="kns-sb-toc">
-              {chapters.map((c) => {
-                const count = chapterCount(c);
-                return (
-                  <li key={c.id}>
-                    <button type="button" className="kns-sb-entry" onClick={() => setView({ kind: 'chapter', chapter: c.id })}>
-                      <span className="kns-sb-entry-icon" aria-hidden="true">
-                        {c.icon}
-                      </span>
-                      <span className="kns-sb-entry-text">
-                        <span className="kns-sb-entry-title">{c.title}</span>
-                        <Bar got={count.got} total={count.total} />
-                      </span>
-                      <span className="kns-sb-entry-count">
-                        {count.got} von {count.total}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            {[
+              { id: 'games', label: 'Noch nicht gespielt', list: toc.rest.filter((c) => c.id.startsWith('spiele-')) },
+              { id: 'other', label: 'Noch mehr zu entdecken', list: toc.rest.filter((c) => !c.id.startsWith('spiele-')) },
+            ].map(
+              (group) =>
+                group.list.length > 0 && (
+                  <Fold key={group.id} id={`toc-${group.id}`} label={group.label}>
+                    <Chapters chapters={group.list} goals={goalSet} onOpen={(id) => setView({ kind: 'chapter', chapter: id })} />
+                  </Fold>
+                ),
+            )}
           </nav>
           <div className="kns-sb-extras">
             <KnsButton onClick={() => setView({ kind: 'collections' })}>🖼️ Meine Sammlungen</KnsButton>
@@ -213,12 +249,10 @@ export function StickerBook({ start }: { start?: 'collections' }) {
             <h2 className="kns-title">
               {chapter.icon} {chapter.title}
             </h2>
-            <p>
-              {chapterCount(chapter).got} von {chapterCount(chapter).total} eingeklebt
-            </p>
+            <ChapterCount chapter={chapter} goals={goalSet} />
           </header>
           {filterRow}
-          <PageIndex chapter={chapter} filter={filter} onOpen={(page) => setView({ kind: 'page', chapter: chapter.id, page })} />
+          <PageIndex chapter={chapter} goals={goalSet} filter={filter} onOpen={(page) => setView({ kind: 'page', chapter: chapter.id, page })} />
         </div>
       )}
 
@@ -231,7 +265,7 @@ export function StickerBook({ start }: { start?: 'collections' }) {
           back={chapter.spreads.length > 1 ? back({ kind: 'chapter', chapter: chapter.id }, chapter.title) : back({ kind: 'toc' }, 'Inhalt')}
           onTurn={(page) => setView({ kind: 'page', chapter: chapter.id, page })}
           onOpen={setOpen}
-          isGoal={isGoal}
+          goals={goalSet}
         />
       )}
 
@@ -263,7 +297,8 @@ export function StickerBook({ start }: { start?: 'collections' }) {
               setOpen(null);
               setMessage(null);
               // Zurück auf den Platz, von dem man kam (Steuerkreuz und Tastatur).
-              requestAnimationFrame(() => top.current?.querySelector<HTMLElement>(`[data-sticker="${id}"]`)?.focus({ preventScroll: true }));
+              // Ist er nach „Ziel lösen“ nicht mehr zu sehen, steht der Fokus oben auf der Seite.
+              requestAnimationFrame(() => (top.current?.querySelector<HTMLElement>(`[data-sticker="${id}"]`) ?? top.current?.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true }));
             }}
           />,
           document.body,
@@ -274,9 +309,51 @@ export function StickerBook({ start }: { start?: 'collections' }) {
   );
 }
 
-function PageIndex({ chapter, filter, onOpen }: { chapter: Chapter; filter: BookFilter; onOpen: (page: string) => void }) {
-  const pages = chapter.spreads.filter((p) => p.stickers.some((x) => matches(x, filter)));
-  if (pages.length === 0) return <p className="kns-sb-hint">{filter === 'got' ? 'Hier klebt noch nichts.' : 'Hier fehlt dir nichts mehr.'}</p>;
+/** „x von y“ nur über die begonnenen Seiten, sonst wirkt ein großes Kapitel unschaffbar. */
+function startedCount(chapter: Chapter, goals: ReadonlySet<string>) {
+  const { started } = splitSpreads(chapter, goals);
+  return countOf(started.flatMap((p) => p.stickers));
+}
+
+function ChapterCount({ chapter, goals }: { chapter: Chapter; goals: ReadonlySet<string> }) {
+  const count = startedCount(chapter, goals);
+  if (count.total === 0) return <p>Hier hast du noch nicht angefangen.</p>;
+  return (
+    <p>
+      {count.got} von {count.total} eingeklebt
+    </p>
+  );
+}
+
+function Chapters({ chapters, goals, onOpen }: { chapters: readonly Chapter[]; goals: ReadonlySet<string>; onOpen: (id: string) => void }) {
+  return (
+    <ul className="kns-sb-toc">
+      {chapters.map((c) => {
+        const count = startedCount(c, goals);
+        return (
+          <li key={c.id}>
+            <button type="button" className="kns-sb-entry" onClick={() => onOpen(c.id)}>
+              <span className="kns-sb-entry-icon" aria-hidden="true">
+                {c.icon}
+              </span>
+              <span className="kns-sb-entry-text">
+                <span className="kns-sb-entry-title">{c.title}</span>
+                {count.total > 0 && <Bar got={count.got} total={count.total} />}
+              </span>
+              {count.total > 0 && (
+                <span className="kns-sb-entry-count">
+                  {count.got} von {count.total}
+                </span>
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function PageList({ pages, onOpen }: { pages: readonly Spread[]; onOpen: (page: string) => void }) {
   return (
     <ul className="kns-sb-pages">
       {pages.map((page) => {
@@ -287,9 +364,11 @@ function PageIndex({ chapter, filter, onOpen }: { chapter: Chapter; filter: Book
               <StickerArt art={page.art} size="s" />
               <span className="kns-sb-entry-text">
                 <span className="kns-sb-entry-title">{page.title}</span>
-                <span className="kns-sb-sub">
-                  {count.got} von {count.total}
-                </span>
+                {count.got > 0 && (
+                  <span className="kns-sb-sub">
+                    {count.got} von {count.total}
+                  </span>
+                )}
               </span>
             </button>
           </li>
@@ -299,10 +378,41 @@ function PageIndex({ chapter, filter, onOpen }: { chapter: Chapter; filter: Book
   );
 }
 
-function Page({ chapter, spread, filter, filterRow, back, onTurn, onOpen, isGoal }: { chapter: Chapter; spread: Spread; filter: BookFilter; filterRow: ReactNode; back: ReactNode; onTurn: (page: string) => void; onOpen: (id: string) => void; isGoal: (id: string) => boolean }) {
-  const index = chapter.spreads.indexOf(spread);
+function PageIndex({ chapter, goals, filter, onOpen }: { chapter: Chapter; goals: ReadonlySet<string>; filter: BookFilter; onOpen: (page: string) => void }) {
+  const split = splitSpreads(chapter, goals);
+  const fits = (p: Spread) => p.stickers.some((x) => matches(x, filter));
+  const started = split.started.filter(fits);
+  const rest = split.rest.filter(fits);
+  if (started.length === 0 && rest.length === 0) return <p className="kns-sb-hint">{filter === 'got' ? 'Hier klebt noch nichts.' : 'Hier fehlt dir nichts mehr.'}</p>;
+  const label = chapter.id.startsWith('spiele-') ? 'Noch nicht gespielt' : 'Noch nicht begonnen';
+  // Ganz neues Kapitel: die Seiten gleich zeigen, man ist ja schon bewusst hierher gegangen.
+  if (split.started.length === 0)
+    return (
+      <>
+        <h3>{label}</h3>
+        <PageList pages={rest} onOpen={onOpen} />
+      </>
+    );
+  return (
+    <>
+      <PageList pages={started} onOpen={onOpen} />
+      {rest.length > 0 && (
+        <Fold id={`chapter-${chapter.id}`} label={label}>
+          <PageList pages={rest} onOpen={onOpen} />
+        </Fold>
+      )}
+    </>
+  );
+}
+
+function Page({ chapter, spread, filter, filterRow, back, onTurn, onOpen, goals }: { chapter: Chapter; spread: Spread; filter: BookFilter; filterRow: ReactNode; back: ReactNode; onTurn: (page: string) => void; onOpen: (id: string) => void; goals: ReadonlySet<string> }) {
+  // Geblättert wird nur unter seinesgleichen: begonnene Seiten oder die übrigen.
+  const split = splitSpreads(chapter, goals);
+  const pages = split.started.includes(spread) ? split.started : split.rest;
+  const index = pages.indexOf(spread);
   const count = countOf(spread.stickers);
-  const list = spread.stickers.filter((x) => matches(x, filter));
+  const [expanded, toggle] = useFold(`page-${spread.id}`);
+  const { shown: list, hidden } = pickStickers(spread.stickers, filter, goals, expanded);
   // Doppelseite: links die erste, rechts die zweite Hälfte.
   const half = Math.ceil(list.length / 2);
   return (
@@ -325,21 +435,26 @@ function Page({ chapter, spread, filter, filterRow, back, onTurn, onOpen, isGoal
           {[list.slice(0, half), list.slice(half)].map((side, i) => (
             <div key={i} className="kns-sb-leaf">
               {side.map((x) => (
-                <Slot key={x.id} sticker={x} page={spread.title} goal={isGoal(x.id)} onOpen={() => onOpen(x.id)} />
+                <Slot key={x.id} sticker={x} page={spread.title} goal={goals.has(x.id)} onOpen={() => onOpen(x.id)} />
               ))}
             </div>
           ))}
         </div>
       )}
-      {chapter.spreads.length > 1 && (
+      {hidden > 0 && (
+        <KnsButton className="kns-sb-back" aria-expanded={expanded} onClick={toggle}>
+          {expanded ? 'Weniger anzeigen' : 'Mehr anzeigen'}
+        </KnsButton>
+      )}
+      {pages.length > 1 && (
         <div className="kns-sb-turn">
-          <KnsButton disabled={index <= 0} onClick={() => onTurn(chapter.spreads[index - 1]!.id)}>
+          <KnsButton disabled={index <= 0} onClick={() => onTurn(pages[index - 1]!.id)}>
             ‹ Zurückblättern
           </KnsButton>
           <span>
-            Seite {index + 1} von {chapter.spreads.length}
+            Seite {index + 1} von {pages.length}
           </span>
-          <KnsButton disabled={index >= chapter.spreads.length - 1} onClick={() => onTurn(chapter.spreads[index + 1]!.id)}>
+          <KnsButton disabled={index >= pages.length - 1} onClick={() => onTurn(pages[index + 1]!.id)}>
             Weiterblättern ›
           </KnsButton>
         </div>
