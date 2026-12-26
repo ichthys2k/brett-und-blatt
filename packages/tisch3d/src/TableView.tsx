@@ -21,7 +21,7 @@ import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces,
 import { SignMesh, TileMesh, benchSlot, LastMark } from './tiles';
 import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
-import { CARD_H, CardMesh, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
+import { CARD_H, CardMesh, deckEdgeTexture, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { CardFlights, useCardFlights } from './flights';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, pointSpacing, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
@@ -1366,7 +1366,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
           z.count > 1 ? (
             <mesh key={`${z.id}-stapel`} position={[z.at[0], h / 2, z.at[1]]}>
               <boxGeometry args={[0.062, h, CARD_H - 0.002]} />
-              <meshStandardMaterial color="#efe6d2" roughness={0.8} />
+              <meshStandardMaterial map={deckEdgeTexture()} roughness={0.8} />
             </mesh>
           ) : null,
           top ? renderCard(top.spot, top.face, [z.at[0], h + 0.001, z.at[1]], [0, 0, 0], top.id) : null,
@@ -1378,7 +1378,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
         return [
           <mesh key={`${z.id}-stapel`} position={[z.at[0], h / 2, z.at[1]]}>
             <boxGeometry args={[0.062, h, CARD_H - 0.002]} />
-            <meshStandardMaterial color="#5a1712" roughness={0.8} />
+            <meshStandardMaterial map={deckEdgeTexture()} roughness={0.8} />
           </mesh>,
           renderCard({ zone: z.id, at: 0 }, null, [z.at[0], h + 0.001, z.at[1]], [0, 0, 0], `${z.id}-oben`),
         ];
@@ -1402,9 +1402,11 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
             {Array.from({ length: z.count }, (_, i) => {
               const open = cardsAt.get(spotKey({ zone: z.id, at: i }));
               const slot = seatHandSlot(i, z.count);
-              // Zuschauende sehen von allen Seiten auf den Tisch: fremde Hände liegen dort flach statt aufgestellt.
-              const position: Vec3 = passive ? [slot.position[0], 0.002 + i * 0.0006, slot.position[2]] : slot.position;
-              return renderCard({ zone: z.id, at: i }, open?.face ?? null, position, passive ? [0, 0, 0] : slot.rotation, open?.id ?? `${z.id}-${i}`);
+              // Am Bildschirm liegen fremde Hände als flacher Fächer auf dem Tisch; aufgestellt sähe man sie von der
+              // Seite nur als Strich. In VR (schwebende Knöpfe) bleiben sie aufgestellt.
+              const flat = passive || !floatingButtons;
+              const position: Vec3 = flat ? [slot.position[0], 0.002 + i * 0.0006, slot.position[2]] : slot.position;
+              return renderCard({ zone: z.id, at: i }, open?.face ?? null, position, flat ? [0, 0, 0] : slot.rotation, open?.id ?? `${z.id}-${i}`);
             })}
           </group>,
         ];
