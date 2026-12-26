@@ -1,13 +1,15 @@
 import type { BotDefinition } from '@brett-und-blatt/engine';
 import { BUILDING, BUILDINGS, defaultRecipe } from '@brett-und-blatt/fabrik';
 import { puzzleOf, WIDTH } from './puzzles';
-import { MAX_BUILD_MOVES, moveValue, type BeltRow, type TinkerMove, type TinkerState } from './rules';
+import { MAX_BUILD_MOVES, moveValue, simulate, type BeltRow, type TinkerMove, type TinkerState } from './rules';
 
 /** Baut die Musterlösung Zug für Zug und räumt vorher weg, was nicht dazugehört. Zugleich der Tipp. */
 export function nextSolutionMove(view: TinkerState): TinkerMove {
   if (view.run?.solved) return { type: 'finish' };
   const fallback: TinkerMove = view.run ? { type: 'finish' } : { type: 'run' };
   if (view.moves >= MAX_BUILD_MOVES) return fallback;
+  // Ein eigener Bau, der schon reicht, bleibt stehen, auch wenn er von der Musterlösung abweicht.
+  if (!view.run && simulate(view).solved) return fallback;
   const { fixed, solution } = puzzleOf(view.puzzle);
   const lanes = new Map<number, number>();
   const buildings = new Map<string, number>();

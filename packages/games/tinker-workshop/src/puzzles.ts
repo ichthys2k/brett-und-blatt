@@ -66,7 +66,8 @@ export const PUZZLES: readonly Puzzle[] = [
     name: 'Teilen und Kreuzen',
     task: 'Ein Holzplatz für beide: 12 Bretter und 6 Holz je Minute. Der Müller will außerdem 30 Korn.',
     fixed: [source('woodlot', 0, 0), source('field', 6, 0), target('grain', 0, 8), target('board', 6, 8), target('wood', 6, 4)],
-    blocked: [],
+    // Vom Holzplatz führt nur eine Bahn weg. Sonst ginge es mit zwei Bahnen auch ohne Weiche.
+    blocked: [cellAt(2, 0), cellAt(2, 1), cellAt(0, 2)],
     parts: ['sawmill', 'splitter'],
     goals: [
       { target: 3, ware: WARE.grain, perMinute: 30 },

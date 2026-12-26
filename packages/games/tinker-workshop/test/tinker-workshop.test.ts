@@ -2,7 +2,7 @@ import { computeBotMove, isLegalMove, resolveOptions } from '@brett-und-blatt/en
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
-  cellAt, gameModule, MAX_BUILD_MOVES, PUZZLES, simulate, usedCells, type TinkerMove, type TinkerState,
+  cellAt, gameModule, MAX_BUILD_MOVES, nextSolutionMove, PUZZLES, simulate, usedCells, type TinkerMove, type TinkerState,
 } from '../src';
 
 const start = (puzzle = PUZZLES[0]!.id): TinkerState => gameModule.setup(1, resolveOptions(gameModule, { puzzle }), 'test');
@@ -57,6 +57,24 @@ describe('Aufträge', () => {
       return performance.now() - before;
     });
     expect(Math.min(...times)).toBeLessThan(50);
+  });
+});
+
+describe('Teilen und Kreuzen', () => {
+  it('vom Holzplatz führt nur eine Bahn weg, die Weiche ist also nötig', () => {
+    const state = start('split-and-cross');
+    const around = [[2, 0], [2, 1], [0, 2], [1, 2]] as const;
+    const open = around.filter(([x, y]) => gameModule.isLegal!(state, 0, { type: 'belt', cells: [{ at: cellAt(x, y), dir: 1 }] }));
+    expect(open).toEqual([[1, 2]]);
+  });
+});
+
+describe('Tipp', () => {
+  it('reißt eine eigene Lösung nicht ab, nur weil sie anders aussieht', () => {
+    // Ein Feld mehr als nötig: eine lose Bahn, die in der Musterlösung fehlt.
+    const own = apply(PUZZLES[0]!.solution.reduce(apply, start()), { type: 'belt', cells: [{ at: cellAt(7, 0), dir: 0 }] });
+    expect(nextSolutionMove(own)).toEqual({ type: 'run' });
+    expect(nextSolutionMove(apply(own, { type: 'run' }))).toEqual({ type: 'finish' });
   });
 });
 
