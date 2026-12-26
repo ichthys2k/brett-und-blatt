@@ -170,7 +170,7 @@ export class WorldInputManager {
   private prevTool = { lb: false, rb: false };
   /** Ein HUD-Fenster ist offen: Tastatur und Controller gehören dem Fenster, die Figur steht. */
   private suspended = false;
-  /** Dauerlauf (Num-Taste wie in WoW und PUBG): läuft von selbst vorwärts, auch bei offenem Fenster. */
+  /** Dauerlauf (Num-Taste wie in WoW und PUBG): rennt von selbst vorwärts, auch bei offenem Fenster. */
   private autoRun = false;
   private stickForward = false;
   private xrCapture: { left: boolean; right: boolean } = { left: false, right: false };
@@ -601,7 +601,7 @@ export class WorldInputManager {
           primaryQueued: this.keyQueued.primary,
           secondaryHeld: (this.options.secondaryKeys ?? ['KeyR']).some((code) => k.has(code)),
           secondaryQueued: this.keyQueued.secondary,
-          sprintHeld: k.has('ShiftLeft') || k.has('ShiftRight'),
+          sprintHeld: this.autoRun || k.has('ShiftLeft') || k.has('ShiftRight'),
           actionHeld: this.hechtKeys().some((code) => k.has(code)),
           actionQueued: this.keyQueued.action,
           crouchHeld: (this.options.crouchKeys ?? ['KeyZ']).some((code) => k.has(code)),
