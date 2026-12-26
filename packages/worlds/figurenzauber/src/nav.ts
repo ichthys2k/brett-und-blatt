@@ -110,7 +110,43 @@ const TEST_NAV = graph(
   [['tS tN', 'zeittor']],
 );
 
-const GRAPHS: Record<string, NavGraph> = { burg: BURG_NAV, testkarte: TEST_NAV };
+/* Schule: Treppen und Leitern sind `climb`; das Gittertor mit Zeitschalter lassen die Bots links liegen (Leiter). */
+const SCHULE_NAV = graph(
+  {
+    // Vorderer Pausenhof (Start)
+    pW: [-15, 0, -1.6], pMW: [-8, 0, 2], pM: [-4, 0, 1], pO: [9, 0, 2], pOO: [16.5, 0, 0.5], pF: [9, 0, 8],
+    // Leiter über die Hofmauer, hinterer Hof, Tor
+    lzN: [9, 0, 10.05], lzNo: [9, 3.35, 10.05], lzSo: [9, 3.35, 12.15], lzS: [9, 0, 12.15],
+    sO: [9, 0, 14], sM: [0, 0, 16], sW: [-10, 0, 15.5], ex: [0, 0, 22.3], ausgang: [0, 0, 27],
+    // Fahrradschuppen (Winde) und Kletterturm (Winde)
+    fE: [-12.5, 0, 18], fahrrad: [-18, 0, 18], bZu: [20, 0, 12.8], bF: [19, 0, 16], bO: [19, 3.5, 16], bD: [17.5, 3.4, 16], turm: [16, 3.4, 16],
+    // Westseite und Feuerleiter aufs Dach
+    wS: [-22, 0, -1.6], wF: [-22, 0, -6], wD: [-22, 0, -11], fireB: [-20.7, 0, -6], fireT: [-20.7, 8.1, -6], roofW: [-18, 8, -6], dach: [-14, 8, -12],
+    // Flur, Eingang, Klassenraum A und Kohlenschacht in den Heizungskeller
+    hallO: [-4, 0, -4], cW: [-18, 0, -11], cA: [-12, 0, -11], cM: [-4, 0, -11], cT: [4, 0, -11], cE: [6.5, 0, -11],
+    kaIn: [-12, 0, -14], kaW: [-19.1, 0, -16], kTop: [-19.1, 0, -18.3], kbT: [-17.95, 0.2, -18.3], kbB: [-17.95, -3.6, -18.3], keller: [-10, -3.6, -18.5],
+    // Treppenhaus, Hinterhof, Balkonleiter zum Musikraum
+    th1: [4, 0, -13.8], th0: [1.2, 0, -13.8], th2: [5.4, 0, -16], th3: [5.4, 0, -18.8], thB: [3.6, 0, -20.5], bE: [3.6, 0, -25],
+    bM: [-15, 0, -25], bW: [-22, 0, -25], muB: [-15, 0, -22.7], muT: [-15, 4.1, -22.7], muI: [-15, 4, -20.5],
+    stO: [1.2, 4, -18.6], o1: [1.2, 4, -20.5], o2: [4, 4, -20.5], o3: [4, 4, -15], oT: [4, 4, -11], oM: [-4, 4, -11], oA: [-12, 4, -11], oD: [-12, 4, -15], musik: [-15, 4, -17],
+    // Gasse und Turnhalle
+    al: [9, 0, -11], alS: [9, 0, 0], gW: [11.5, 0, -11], g2: [16.5, 0, -10], gS: [16.5, 0, -4],
+    glB: [22, 0, -16.35], glT: [22, 3.7, -16.35], gl: [22, 3.6, -18.5], empore: [15, 3.6, -19.5],
+  },
+  [
+    'pW pMW pM pO pOO', 'pO pF lzN', 'pM pF', 'lzS sO sM ex', 'sM sW fE fahrrad', 'sO bZu bF', 'bD turm',
+    'pW wS wF wD', 'wF fireB', 'roofW dach',
+    'wD cW cA cM cT cE al', 'pM hallO cM', 'cA kaIn kaW kTop', 'kbB keller',
+    'cT th1 th0', 'th1 th2 th3 thB bE', 'bE bM bW', 'bM muB', 'muI musik',
+    'stO o1 o2 o3 oT oM oA oD musik',
+    'al alS pO', 'al gW g2 gS pOO', 'g2 glB', 'gl empore',
+    'bW wD',
+  ],
+  ['lzN lzNo lzSo lzS', 'bF bO bD', 'fireB fireT roofW', 'kTop kbT kbB', 'muB muT muI', 'th0 stO', 'glB glT gl'],
+  [['ex ausgang', 'ausgang']],
+);
+
+const GRAPHS: Record<string, NavGraph> = { burg: BURG_NAV, schule: SCHULE_NAV, testkarte: TEST_NAV };
 export const navOf = (map: FzMap): NavGraph => GRAPHS[map.id] ?? BURG_NAV;
 
 interface Link {

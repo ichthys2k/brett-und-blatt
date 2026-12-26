@@ -26,6 +26,9 @@ const DROP_SPEED = 5;
 const MEMORY_MS = 15_000;
 /** Kurz vor Schluss zaubert ein Verwandler auch vor Zeugen. */
 const DESPERATE_MS = 60_000;
+/** Im Dunkeln sieht ein Bot nur so weit – mit eigener Laterne weiter; leuchtende Laternen sieht er von fern. */
+const DARK_SIGHT = 9;
+const DARK_SIGHT_LANTERN = 14;
 /** Vor einem bekannten Verwandler ohne Laterne: ab diesem Abstand weglaufen. */
 const FLEE_RANGE = 12;
 /** Wartet niemand an der freien Winde, geht nach dieser Zeit auch ein anderer hin. */
@@ -103,7 +106,8 @@ function look(mind: FzBotMind, level: BotLevel, view: FzView, me: Vec3, walls: r
   for (const p of view.players) {
     if (p.id === view.you.id || p.state !== 'alive' || !p.pos) continue;
     const dist = distance(me, p.pos);
-    if (dist > skill.sight || !sees(me, p.pos, walls)) continue;
+    const limit = !view.dark || view.glowing?.includes(p.id) ? skill.sight : view.you.lantern ? DARK_SIGHT_LANTERN : DARK_SIGHT;
+    if (dist > limit || !sees(me, p.pos, walls)) continue;
     since[p.id] = mind.since[p.id] ?? now;
     mind.last[p.id] = { pos: [...p.pos], t: now };
     seen.push({ id: p.id, pos: p.pos, dist, ready: now - since[p.id]! >= skill.reactMs });
