@@ -33,6 +33,7 @@ export class RallyAudio {
   private speaking = 0;
   private volumes: RallyVolumes = { muted: false, music: 0.4, effects: 0.7 };
   private disposed = false;
+  private reading = false;
   private lastQuack = 0;
   private readonly unlock = () => {
     if (this.ctx?.state === 'suspended') void this.ctx.resume();
@@ -107,8 +108,16 @@ export class RallyAudio {
     this.duck.gain.setTargetAtTime(this.speaking > 0 ? DUCKED : 1, this.ctx.currentTime, 0.15);
   }
 
+  /** Ansage des Sprechers; entfällt, solange der Vorleser eine Aufgabe liest. */
   announce(file: string | null): void {
-    if (file) this.oneShot(file, true);
+    if (file && !this.reading) this.oneShot(file, true);
+  }
+
+  /** Der Vorleser liest: Musik leiser, keine Zwischenansagen. */
+  setReading(on: boolean): void {
+    if (on === this.reading) return;
+    this.reading = on;
+    this.duckMusic(on);
   }
 
   quack(): void {
@@ -156,7 +165,8 @@ export class RallyAudio {
     }
     this.victory.currentTime = 0;
     void this.victory.play().catch(() => {});
-    window.setTimeout(() => this.announce(announceFile), 400);
+    // Die Siegesansage kommt immer.
+    window.setTimeout(() => this.oneShot(announceFile, true), 400);
   }
 
   /** Siegesmusik anhalten (neues Rennen). */
