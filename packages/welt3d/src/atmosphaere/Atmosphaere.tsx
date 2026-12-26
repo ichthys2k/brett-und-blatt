@@ -17,11 +17,13 @@ import {
   NormalBlending,
   PointsMaterial,
   type DirectionalLight,
+  type Group,
   type HemisphereLight,
   type Points,
 } from 'three';
 import { Himmel } from './Himmel';
 import { Niederschlag } from './Niederschlag';
+import { Sonnenschatten } from './Sonnenschatten';
 
 export interface AtmosphaereProps {
   stimmung?: Stimmung | undefined;
@@ -43,6 +45,8 @@ export interface AtmosphaereProps {
   wolken?: boolean;
   /** Eigenes Wetter außerhalb der Landschaften (Stadt); Landeswetter gilt nur ohne festgelegte `stimmung`. */
   grundWetter?: LandWetter | undefined;
+  /** Echte Sonnenschatten um den Fokus (nur hohe Grafikstufen). */
+  schatten?: boolean;
 }
 
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
@@ -180,10 +184,11 @@ function Schein({ x, y, z, r, stark }: { x: number; y: number; z: number; r: num
   );
 }
 
-export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true, grundWetter }: AtmosphaereProps) {
+export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true, grundWetter, schatten = false }: AtmosphaereProps) {
   const scene = useThree((s) => s.scene);
   const hemi = useRef<HemisphereLight>(null);
   const sonne = useRef<DirectionalLight>(null);
+  const lichtTraeger = useRef<Group>(null);
   const farbe = useMemo(() => new Color('#bfe3f2'), []);
   const fog = useMemo(() => new Fog('#bfe3f2', 100, 1000), []);
   useEffect(() => {
@@ -273,7 +278,10 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
   return (
     <>
       <hemisphereLight ref={hemi} args={['#ffffff', '#8fa77a', 1.0]} />
-      <directionalLight ref={sonne} position={[120, 220, 80]} intensity={1.9} />
+      <group ref={lichtTraeger}>
+        <directionalLight ref={sonne} position={[120, 220, 80]} intensity={1.9} />
+      </group>
+      {schatten && <Sonnenschatten sonne={sonne} traeger={lichtTraeger} fokus={fokus} />}
       <Himmel
         lies={(stand) => {
           stand.horizont.copy(farbe);

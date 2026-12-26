@@ -143,6 +143,8 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
       }
       const mesh = new Mesh(geo, material);
       mesh.matrixAutoUpdate = false;
+      // Gelände empfängt Schatten, wirft aber keine (Flimmern an flachen Hängen).
+      mesh.userData.keinSchattenwurf = true;
       mesh.updateMatrix();
       g.add(mesh);
       kacheln.current.set(key, { stufe, mesh, version: standVon(relief, cx, cz) });

@@ -1,0 +1,116 @@
+/*
+ * Zeichnet die Grasbüschel aus `grasImFeld`: Felder um die Figur, je Bild höchstens eines neu, am Rand der Sicht
+ * schrumpfen sie weg statt aufzuspringen.
+ */
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, MeshLambertMaterial, Object3D, OctahedronGeometry } from 'three';
+import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
+import { GRASFELD, grasImFeld, type Belegung } from '../grasnarbe';
+import type { Relief } from '../relief';
+
+/** Ein Büschel: fünf schmale Halme, nach oben zeigende Normalen, damit es so hell wie der Boden ist. */
+function bueschel(): BufferGeometry {
+  const p: number[] = [];
+  for (let k = 0; k < 5; k += 1) {
+    const w = (k / 5) * Math.PI * 2;
+    const [c, s] = [Math.cos(w), Math.sin(w)];
+    const [x, z] = [c * 0.1, s * 0.1];
+    p.push(x - s * 0.035, 0, z + c * 0.035, x + s * 0.035, 0, z - c * 0.035, x + c * 0.09, 0.26 + (k % 3) * 0.05, z + s * 0.09);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(p.map((_, i) => (i % 3 === 1 ? 1 : 0))), 3));
+  return g;
+}
+
+/** Stoff, dessen Instanzen ab 70 % der Sichtweite schrumpfen. */
+function stoff(weite: number): MeshLambertMaterial {
+  const m = new MeshLambertMaterial({ side: DoubleSide });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `transformed *= 1.0 - smoothstep(${(weite * 0.7).toFixed(1)}, ${weite.toFixed(1)}, distance((modelMatrix * instanceMatrix[3]).xz, cameraPosition.xz));
+#include <project_vertex>`,
+    );
+  };
+  m.customProgramCacheKey = () => `gras-${weite}`;
+  return m;
+}
+
+export function Grasnarbe({ relief, focusRef, belegt, weite }: { relief: Relief; focusRef: { current: { pos: readonly number[] } }; belegt: Belegung; weite: number }) {
+  const gruppe = useRef<Group>(null);
+  const felder = useRef(new Map<string, InstancedMesh[]>());
+  const [halme, bluete] = useMemo(() => [bueschel(), new OctahedronGeometry(0.07)], []);
+  const material = useMemo(() => stoff(weite), [weite]);
+
+  const raeume = (key: string) => {
+    for (const netz of felder.current.get(key) ?? []) {
+      netz.removeFromParent();
+      netz.dispose();
+    }
+    felder.current.delete(key);
+  };
+
+  // Neue Bausteine oder anderes Gelände: alles neu säen.
+  useEffect(() => () => {
+    for (const key of [...felder.current.keys()]) raeume(key);
+  }, [relief, belegt, material, relief.version]);
+
+  useEffect(() => () => {
+    halme.dispose();
+    bluete.dispose();
+  }, [halme, bluete]);
+  useEffect(() => () => material.dispose(), [material]);
+
+  useFrame(() => {
+    const g = gruppe.current;
+    if (!g) return;
+    // Auf verschneitem Boden kein grünes Gras.
+    g.visible = BODEN_WETTER.uSchneeDecke.value < 0.3;
+    const fx = focusRef.current.pos[0] ?? 0;
+    const fz = focusRef.current.pos[2] ?? 0;
+    // Etwas weiter als die Sicht: Die Kamera steht hinter der Figur.
+    const rad = weite + GRASFELD / 2;
+    for (const key of felder.current.keys()) {
+      const [cx, cz] = key.split(',').map(Number) as [number, number];
+      if (Math.hypot((cx + 0.5) * GRASFELD - fx, (cz + 0.5) * GRASFELD - fz) > rad + GRASFELD) raeume(key);
+    }
+    let bester: [number, number] | null = null;
+    let nah = rad;
+    for (let cx = Math.floor((fx - rad) / GRASFELD); cx <= Math.floor((fx + rad) / GRASFELD); cx += 1) {
+      for (let cz = Math.floor((fz - rad) / GRASFELD); cz <= Math.floor((fz + rad) / GRASFELD); cz += 1) {
+        const d = Math.hypot((cx + 0.5) * GRASFELD - fx, (cz + 0.5) * GRASFELD - fz);
+        if (d < nah && !felder.current.has(`${cx},${cz}`)) [bester, nah] = [[cx, cz], d];
+      }
+    }
+    if (!bester) return;
+    const [cx, cz] = bester;
+    const saat = grasImFeld(relief, belegt, cx, cz);
+    const ort = new Object3D();
+    const farbe = new Color();
+    const blueten = saat.filter((h) => h.bluete);
+    const netze: InstancedMesh[] = [];
+    for (const [form, liste, istBluete] of [[halme, saat, false], [bluete, blueten, true]] as const) {
+      if (liste.length === 0) continue;
+      const netz = new InstancedMesh(form, material, liste.length);
+      liste.forEach((h, i) => {
+        ort.position.set(h.x, h.y - 0.03 + (istBluete ? 0.34 * h.groesse : 0), h.z);
+        ort.rotation.y = h.drehung;
+        ort.scale.setScalar(h.groesse);
+        ort.updateMatrix();
+        netz.setMatrixAt(i, ort.matrix);
+        if (istBluete) farbe.set(i % 3 === 0 ? '#f4f1ff' : '#ffe27a');
+        else farbe.setRGB(h.farbe[0] / 255, h.farbe[1] / 255, h.farbe[2] / 255, 'srgb');
+        netz.setColorAt(i, farbe);
+      });
+      netz.computeBoundingSphere();
+      netz.userData.keinSchattenwurf = true;
+      netze.push(netz);
+      g.add(netz);
+    }
+    felder.current.set(`${cx},${cz}`, netze);
+  });
+
+  return <group ref={gruppe} />;
+}
