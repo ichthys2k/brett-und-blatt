@@ -45,8 +45,8 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
   }
   if (uNass > 0.25 && vFlach > 0.96) {
     // Pfützen in den Senken spiegeln den Himmel; mit dem Trocknen schrumpfen sie.
-    float lache = smoothstep(0.7 - uNass * 0.1, 0.73 - uNass * 0.1, bodenRauschen(ort * 0.22 + 7.0) * 0.75 + bodenRauschen(ort * 0.9) * 0.25) * smoothstep(0.96, 0.99, vFlach);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uHimmelFarbe * 0.62, lache * smoothstep(0.25, 0.6, uNass) * 0.8);
+    float lache = smoothstep(0.82 - uNass * 0.1, 0.85 - uNass * 0.1, bodenRauschen(ort * 0.22 + 7.0) * 0.75 + bodenRauschen(ort * 0.9) * 0.25) * smoothstep(0.96, 0.99, vFlach);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uHimmelFarbe * 0.45, lache * smoothstep(0.25, 0.6, uNass) * 0.65);
   }
   if (uWolkenSchatten > 0.0) {
     vec2 zieht = ort * 0.018 - uWolkenZug * 0.12;
