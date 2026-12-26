@@ -56,6 +56,8 @@ import {
   type WorldVrWalkState,
 } from '@brett-und-blatt/welt3d';
 import { MitspielerNamen } from '@brett-und-blatt/welt3d/sozial/namensschilder';
+import { FARBKURVE } from '@brett-und-blatt/welt3d/grafik';
+import { Sonne } from '@brett-und-blatt/welt3d/sonne';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
@@ -1002,7 +1004,7 @@ export function RumpelStage({
       <Canvas
         dpr={[1, 2]}
         camera={{ position: [0, 3.2, 6.2], fov: 55, near: 0.1, far: 260 }}
-        gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
+        gl={{ ...FARBKURVE, antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
         <color attach="background" args={[RUMPEL_HORIZON]} />
         <fog attach="fog" args={[RUMPEL_HORIZON, 60, FOG_FAR]} />
@@ -1010,7 +1012,7 @@ export function RumpelStage({
 
         <ambientLight intensity={0.65} />
         <hemisphereLight args={['#fff7e4', '#8f9a6a', 0.9]} />
-        <directionalLight position={[-14, 20, 13]} intensity={1.6} />
+        <Sonne richtung={[-14, 20, 13]} intensity={1.6} />
 
         <RumpelController
           manager={manager}
