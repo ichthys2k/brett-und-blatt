@@ -23,6 +23,8 @@ import {
   type Match,
   type Send,
 } from '../../lib/tournamentText';
+import { findGame } from '../../lib/registry';
+import { CoinFlip, type CoinSide } from './CoinFlip';
 
 /*
  * Anzeige-Bausteine der Turnierseite in der Konsole (#646): Tabelle, Partien als Zeilen, Baum mit Runden-Chips,
@@ -360,10 +362,12 @@ export function MyMatches({ view, send }: { view: TournamentView; send: Send }) 
         const iAmReady = m.readyAt[side] !== null && current - m.readyAt[side]! < READY_WINDOW_MS;
         const otherReady = m.readyAt[1 - side] !== null && current - m.readyAt[1 - side]! < READY_WINDOW_MS;
         const stage = view.stages[m.stage];
-        const hint = stage ? [matchTitle(view, m), deadlineNote(view, stage.deadline), m.replays > 0 ? t('tournament.replay') : ''].filter(Boolean).join(' · ') : undefined;
+        // Nach einem Münzwurf nennt erst die Münze das Spiel, die Zeile darüber würde es vorwegnehmen.
+        const hint = stage ? [matchTitle(view, tossed(view, m) ? { ...m, gameId: undefined } : m), deadlineNote(view, stage.deadline), m.replays > 0 ? t('tournament.replay') : ''].filter(Boolean).join(' · ') : undefined;
         return (
           <div key={m.id} className="kns-my-match">
             <KnsInfoRow label={t('tournament.yourTurn', { name: label(other) })} hint={hint} value={otherReady && !iAmReady ? `✅ ${t('tournament.opponentReady', { name: label(other) })}` : ''} />
+            <Toss view={view} match={m} side={side} />
             <div className="kns-my-match-actions">
               {isEveningView(view) && stage?.startedAt === undefined ? (
                 <KnsBanner>🌙 {t('tournament.heldHint')}</KnsBanner>
@@ -394,6 +398,21 @@ export function MyMatches({ view, send }: { view: TournamentView; send: Send }) 
       })}
     </KnsSection>
   );
+}
+
+/** Die beiden Wünsche, wenn sie verschieden waren und der Server gelost hat. */
+function tossed(view: TournamentView, match: Match): [string, string] | null {
+  const [a, b] = match.picks ?? [null, null];
+  return view.settings.pairChoice === true && a && b && a !== b && (match.gameId === a || match.gameId === b) ? [a, b] : null;
+}
+
+/** Der Münzwurf über der Partie, wenn die beiden Verschiedenes gewählt haben. */
+function Toss({ view, match, side }: { view: TournamentView; match: Match; side: number }) {
+  const { label } = useLookup(view);
+  const wishes = tossed(view, match);
+  if (!wishes) return null;
+  const coinSide = (id: string, index: number): CoinSide => ({ name: label(match.slots[index]!.player), game: disciplineName(view, id), emoji: findGame(id)?.emoji ?? '🎲' });
+  return <CoinFlip key={match.id} sides={[coinSide(wishes[0], 0), coinSide(wishes[1], 1)]} winner={match.gameId === wishes[0] ? 0 : 1} you={side} seenKey={`bub:muenzwurf:${view.code}:${match.id}:${view.you}`} />;
 }
 
 /** Am Tisch gespielt: eigenes Ergebnis melden. Es zählt erst, wenn die andere Seite „Stimmt“ tippt. */
