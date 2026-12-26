@@ -1,0 +1,2 @@
+**26.12.2026 – Ton zur Turnier-Siegerehrung.** Jede Auszeichnung bekommt Applaus, die Plätze 3, 2 und 1 eine Fanfare mit Applaus bzw. Jubel, das Schlussbild Jubel (`apps/web/src/console/tournament/TournamentHonors.tsx`). Nur vorhandene Klänge aus dem Katalog; Effekt-Lautstärke und „Effekte aus“ gelten wie überall.
+Während der ganzen Ehrung läuft die Schlussmusik aus Cornelius' „Großem Preis“ (`duck-rally/Victory_Lap.mp3` im Klang-Repo, dort schon vorhanden, C2PA-Siegel „Created by Google Generative AI“); Regler „Musik“ und „Musik aus“ gelten.
