@@ -1,0 +1,1 @@
+**27.12.2026 – Musik startet bei 25 %.** Der Grundwert der Musik ist 25 % statt 40 % (`MUSIC_BASE` in `packages/ui/src/audio/sound.ts`), für Web und VR. Ein gespeicherter alter Grundwert (genau 40 % ohne die Marke `musicBase`) gilt nicht als eigene Wahl und wird zu 25 %; jede andere gespeicherte Lautstärke bleibt.

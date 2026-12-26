@@ -91,6 +91,7 @@ import type { Schlag } from '../golf/schlag';
 import { neueGolfApi, type GolfApi, type GolfKlang, type GolfStand } from '../golf/spiel';
 import { BLOCK_H, SOCKEL, SOCKEL_H, TURM_ORT, TURM_START, amTurmplatz, anTafel, sockelVon, turmColliders } from '../turm/platz';
 import { TURM_STANDARD, type TurmWahl } from '../turm/lauf';
+import { ortschaftAn } from '../ortschaften';
 import { GRUND_Y, imStausee } from '../stausee/form';
 import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, STOCK_H, anSeeTafel, seeColliders } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
@@ -158,6 +159,8 @@ import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { stadtteilAt } from '../stadtteile';
 import { OrteZeichnung } from './Orte';
+import { Silhouetten } from './Silhouetten';
+import { FERNSICHT } from './fernDunst';
 import { WASSER_Y } from '../relief';
 import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../bruecke';
 import { DoubleSide } from 'three';
@@ -780,6 +783,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Die Orte rund um die Stadt stehen in eigenen, größeren Zellen (weniger Zeichenaufrufe) und am Handy nur in der Nähe.
   const [orteTeile, stadtTeile] = useMemo(() => [nah.filter((t) => istOrtsTeil(t.from)), nah.filter((t) => !istOrtsTeil(t.from))], [nah]);
   const handy = useMemo(() => (wenig ? handyTeile([...stadtTeile, ...biome.gross]) : null), [wenig, stadtTeile, biome]);
+  // Hinter der Sichtweite der Häuser stehen ihre Silhouetten (nicht in VR).
+  const orteSicht = wenig ? Math.min(ORTS_SICHT_HANDY, sicht.nah) : sicht.nah;
+  const fernSchichten = useMemo(
+    () => [{ teile: stadtTeile, zelle: sicht.zelleNah, sicht: sicht.nah }, { teile: orteTeile, zelle: ORTS_ZELLE, sicht: orteSicht }],
+    [stadtTeile, orteTeile, sicht.zelleNah, sicht.nah, orteSicht],
+  );
   const klein = sparsam ? SPARSAM_KLEIN : { klein: HANDY_SICHT.klein * weiter, baum: HANDY_SICHT.baum * weiter };
   // Aussehen „Sticker“: Häuser und Dinge wie beim Bastelbogen mit Tuschekontur (nicht in VR, dort zählt jeder Zeichenaufruf).
   const kontur = !vr.presenting && !sparsam && document.documentElement.dataset.look === 'sticker' ? KONTUR : undefined;
@@ -1213,7 +1222,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       stadtFokus.current.pos[1] = fy;
       stadtFokus.current.pos[2] = fz;
     }
-    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : imAcker(s.pos[0], s.pos[2]) ? 'Königsgarten' : amTurmplatz(s.pos[0], s.pos[2]) ? 'Turmplatz' : imStausee(s.pos[0], s.pos[2], 0) ? 'Stausee Glems' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? (imFeld(s.pos[0], s.pos[2]) ? 'Feldflur' : undefined) ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Nordschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
+    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : imAcker(s.pos[0], s.pos[2]) ? 'Königsgarten' : amTurmplatz(s.pos[0], s.pos[2]) ? 'Turmplatz' : imStausee(s.pos[0], s.pos[2], 0) ? 'Stausee Glems' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? ortschaftAn(s.pos[0], s.pos[2])?.name ?? (imFeld(s.pos[0], s.pos[2]) ? 'Feldflur' : undefined) ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Nordschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
     let tor: TorNah | null = null;
     if (flug || fahrt) {
       // Unterwegs ist nichts in Reichweite.
@@ -1641,7 +1650,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         ))}
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
         <KenneyMerged placements={handy?.rest ?? (vr.presenting ? vrNah : stadtTeile)} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} />
-        {!vr.presenting && <KenneyMerged placements={orteTeile} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={wenig ? Math.min(ORTS_SICHT_HANDY, sicht.nah) : sicht.nah} outline={kontur} detail />}
+        {!vr.presenting && <KenneyMerged placements={orteTeile} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} outline={kontur} detail />}
+        {FERNSICHT && !vr.presenting && <Silhouetten schichten={fernSchichten} focusRef={stadtFokus} />}
         {handy && (
           <>
             <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={klein.klein} />

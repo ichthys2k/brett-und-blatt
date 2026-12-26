@@ -18,6 +18,16 @@ describe('soundSettingsFrom', () => {
     expect(settings).not.toHaveProperty('muted');
   });
 
+  it('setzt die Musik auf 25 %, auch wenn der frühere Grundwert mitgespeichert ist', () => {
+    expect(DEFAULT_SOUND_SETTINGS.music).toBe(0.25);
+    expect(soundSettingsFrom({ music: 0.4, effects: 0.2 }).music).toBe(0.25);
+  });
+
+  it('behält eine selbst gewählte Musik-Lautstärke, später auch 40 %', () => {
+    expect(soundSettingsFrom({ music: 0.8 }).music).toBe(0.8);
+    expect(soundSettingsFrom({ music: 0.4, musicBase: 25 }).music).toBe(0.4);
+  });
+
   it('schaltet Effekte und Musik getrennt', () => {
     expect(soundSettingsFrom({ effectsOff: true, musicOff: false })).toMatchObject({ effectsOff: true, musicOff: false });
     expect(soundSettingsFrom({ effectsOff: false, musicOff: true })).toMatchObject({ effectsOff: false, musicOff: true });

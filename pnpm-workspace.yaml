@@ -28,8 +28,8 @@ allowBuilds:
 # Der Quest-Nachbau (IWER, nur im Dev-Betrieb der VR-App) bringt sonst three 0.165 mit; zwei
 # three-Fassungen auf einer Seite brechen das Betreten von VR („material.onBuild is not a function“, #907).
 overrides:
-  '@iwer/devui>three': 0.186.1
-  '@iwer/sem>three': 0.186.1
+  '@iwer/devui>three': 0.188.0
+  '@iwer/sem>three': 0.188.0
 # Entwicklungswerkzeuge mit bekannten Lücken (Audit OPS-2, #1917): nur gepatchte Fassungen derselben Hauptversion.
   ws@>=8.0.0 <8.23.0: ^8.23.0
   cross-spawn@>=7.0.0 <7.1.1: ^7.1.1

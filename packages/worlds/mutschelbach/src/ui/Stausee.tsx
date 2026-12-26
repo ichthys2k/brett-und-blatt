@@ -10,6 +10,7 @@ import { AUSSEN, FUSS, GRUND_Y, INNEN, KRONE_Y, RAMPE, SEE, rampenY, seePunkt, s
 import { ACHALM } from '../geografie';
 import { landwegDistance } from '../kranz';
 import { BRUECKE, EINLAUF, MAST, SEE_PLAETZE, SEE_SOCKEL, SEE_TAFEL, STOCK_H } from '../stausee/platz';
+import { inOrtschaft } from '../ortschaften';
 import { netz, type Teil } from './netz';
 import { BETON_M, betonBild, latteBild, pegelY, seeWasserStoff, wandStoff } from './stauseeStoffe';
 
@@ -219,6 +220,8 @@ export function Stausee({ y, lageRef, nebelEnde }: { y: (x: number, z: number) =
       if (Math.abs(x - SEE.x) < 14 && z < SEE.z) continue;
       // Oststraße, Wanderweg und Achalm bleiben frei.
       if (landwegDistance(x, z) < 7 || seewegAbstand(x, z) < 5 || Math.hypot(x - ACHALM.x, z - ACHALM.z) < 130) continue;
+      // Glems, seine Wege und die freien Streifen bleiben baumfrei.
+      if (inOrtschaft(x, z, 6)) continue;
       const s = 0.6 + zufall() * 0.8;
       o.position.set(x, y(x, z) + 4 * s - 0.3, z);
       o.scale.setScalar(s);
