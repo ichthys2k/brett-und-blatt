@@ -21,7 +21,7 @@ import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces,
 import { SignMesh, TileMesh, benchSlot, LastMark } from './tiles';
 import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
-import { CARD_H, CardMesh, deckEdgeTexture, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
+import { CARD_H, CardMesh, DrawMark, deckEdgeTexture, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { CardFlights, useCardFlights } from './flights';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, pointSpacing, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
@@ -1533,6 +1533,15 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
   const frames = zones.map((z) => <ZoneFrame key={z.id} zone={z} />);
   return (
     <group>
+      {!passive &&
+        zones.map((z) => {
+          // Nachziehstapel beschriften; er leuchtet, wenn man ziehen darf oder muss.
+          if ((z.kind !== 'stock' && z.kind !== 'points') || !z.takeLabel || (z.kind === 'stock' && z.count === 0)) return null;
+          const at = z.kind === 'stock' ? z.at : z.points[0]!;
+          const spot = { zone: z.id, at: 0 };
+          const active = spec.actions.some((a) => a.kind === 'take' && spotKey(a.path[0]!) === spotKey(spot));
+          return <DrawMark key={`${z.id}-ziehen`} at={at} label={z.takeLabel} active={active} onPress={active ? () => tap(spot) : undefined} />;
+        })}
       {passive ? <Merged version={JSON.stringify(zones.filter((z) => z.kind === 'grid' || z.kind === 'points'))}>{frames}</Merged> : frames}
       {/* Karten (S4) */}
       {passive ? (
