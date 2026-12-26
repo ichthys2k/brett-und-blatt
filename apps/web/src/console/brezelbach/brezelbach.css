@@ -1679,6 +1679,8 @@
   min-height: 0;
   margin: 0;
   padding: var(--kns-u);
+  /* Platz für den Namen der Backstube, sonst liegt die Mutschel auf kleinen Handys darüber. */
+  padding-top: calc(var(--kns-u) + 1.6 * var(--kns-text-s));
   border: 0;
   border-bottom: 2px solid var(--color-line);
   border-radius: 0;
@@ -1691,8 +1693,8 @@
 }
 
 :root[data-shell='console'] .kns-frame[data-game] .bzb-knead-art {
-  width: min(58cqh, 52cqw, calc(44 * var(--kns-u)));
-  font-size: min(42cqh, 36cqw);
+  width: min(56cqh, 52cqw, calc(44 * var(--kns-u)));
+  font-size: min(40cqh, 36cqw);
 }
 
 :root[data-shell='console'] .kns-frame[data-game] .bzb-bakery-name {
