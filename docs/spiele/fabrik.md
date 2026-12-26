@@ -1,0 +1,56 @@
+# Fabrik: Tüftelwerkstatt und Echazwerk
+
+Auszug für Agenten. Maßgeblich ist der [Gesamtplan](https://claude.ai/artifact/c626a4e7-3ba7-4347-91a3-35b01b649e5e) (Claude Doc), Issue [#2577](https://github.com/ichthys2k/brett-und-blatt/issues/2577).
+
+Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt** (kurze Fabrikrätsel in 2D) und **Echazwerk** (Fabrik in 3D auf Bauflächen in den Reutlinger Orten der offenen Welt).
+
+## Stand
+
+| Etappe | Inhalt | Stand |
+|---|---|---|
+| K1 | Uhr, Bahnen, Quellen, Werkstätten, Ziele, Fingerabdruck | gebaut 26.12.2026 |
+| K2 | Weiche, Zusammenführung, Sortierweiche, Brücke, Kreis, Lager, Versand zwischen Orten | gebaut 26.12.2026 |
+| K3 | Befehle mit Rücknahme, Speichern in Stücken, Fahrplan | gebaut 26.12.2026 |
+| K4 | Messseite `#/fabrik-messung` auf Handy, Schul-iPad und Rechner | offen |
+| C1 und folgende | Spielmodul, Brett, Welt | offen |
+
+Es gibt noch keine Oberfläche. Wasserkraft, Falten, Nachholen nach Abwesenheit und die Engpass-Anzeige fehlen im Kern noch. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
+
+## Paket `packages/fabrik`
+
+Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
+
+| Datei | Inhalt |
+|---|---|
+| `src/catalog.ts` | Waren, Gebäude, Rezepte, Werkorte als Daten |
+| `src/step.ts`, `src/clock.ts`, `src/site.ts` | Rechenregeln, Uhr, Zustand eines Orts |
+| `src/topology.ts` | Stränge, Anschlüsse und Kreise aus dem Bau ableiten |
+| `src/commands.ts` | Befehle, Prüfung, Rücknahme |
+| `src/traffic.ts`, `src/factory.ts` | Züge zwischen Orten, mehrere Orte rechnen |
+| `src/image.ts`, `src/save.ts`, `src/hash.ts` | Abbild, Speicherformat, Fingerabdruck |
+| `src/timetable.ts` | Fahrplan für die offene Welt, ohne jeden Import |
+| `src/view.ts` | Lage der Waren fürs Bild |
+| `src/testing/` | Prüffabriken klein, groß, wild, Zufallsfabriken und die Vergleichsrechnung `Oracle` |
+
+Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-intercept` (zeigt auch die Messwerte).
+
+## Regeln des Kerns
+
+- **Nur ganze Zahlen**, ein Takt ist 1/20 Sekunde. Kein `Date.now`, kein `Math.random`. Kommazahlen gibt es nur in `view.ts` und `timetable.ts`, sie fließen nie zurück.
+- **Der Bau bestimmt die Bahnen.** Stränge und Kreise werden immer aus Feldern und Gebäuden abgeleitet, nie gespeichert. Das Ergebnis darf nicht davon abhängen, in welcher Reihenfolge gebaut wurde.
+- **Ein Besuch ohne Anlass ändert nichts.** Darauf beruht, dass nur geweckte Knoten gerechnet werden. Wer eine Regel ändert, ändert sie auch in `testing/oracle.ts` und erhöht `KERNEL_VERSION`.
+- **Reihenfolge im Takt:** Knoten in Runden nach Kennung, erst Gebäude, dann Stöße zwischen Strängen, zuletzt der Fernverkehr. Wer einen Knoten mit höherer Kennung weckt, weckt ihn noch in derselben Runde.
+- **Anschluss einer Bahn:** Zuerst zählt die Bahn dahinter, dann die von der Seite, dann das Gebäude dahinter, dann eines an der Seite. Zeigen mehrere Bahnen auf ein Feld, ist nur eine angeschlossen. Die Oberfläche muss dort eine Zusammenführung setzen.
+- **Zwei Gebäude nebeneinander sind nicht verbunden**, auch zwei Weichen nicht. Dazwischen gehört mindestens ein Bahnfeld.
+- **Orte sind getrennt.** Ein Ort darf bis zu 800 Takte über den ältesten anderen hinaus rechnen (`horizon`). Nichts außer einem Zug darf auf einen anderen Ort wirken.
+- **Züge** fahren erst mit voller Ladung ab, einer je Verbindung. Die Verbindung gehört dem Startort.
+- **Lager und Werkhof:** Ein Lager puffert in der Bahn und hat eigenen Inhalt. Der Werkhof ist die Tür zum Bestand des Orts, höchstens vier je Ort.
+- **Befehle** gelten ganz oder gar nicht und wirken ab dem nächsten Takt. Jeder liefert eine Gegenänderung als JSON. Heruntergefallenes liegt im Bestand des Orts und kommt bei der Rücknahme zurück, soweit es noch da ist.
+- **Nummern** von Waren, Gebäuden und Rezepten werden nie neu vergeben. Änderungen am Katalog erhöhen `CATALOG_VERSION`, am Speicherformat `FORMAT`.
+
+## Festgelegt beim Bau, im Plan noch offen
+
+- Grundflächen: Quellen, Werkstätten, Lager und Ziele 2 × 2 Felder, Weichen 1 × 1, Werkhof 3 × 3.
+- Krapp kommt aus dem **Krappgarten** (1 Krapp in 6 s). Salz hat eine Quelle, aber noch kein Rezept, das es braucht.
+- Startwerte: Eine Werkstatt kostet 10 Bretter, ein Lager fasst 100 Waren, der Bestand eines Orts 500 je Ware.
+- Noch nicht abgebildet: Ziegel als Baukosten, die ergiebigere Weide in Eningen, der handbetriebene Sägebock.
