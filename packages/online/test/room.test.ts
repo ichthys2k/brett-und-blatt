@@ -995,7 +995,7 @@ describe('Uhr, Verbindungsabbruch und Wiedereinstieg', () => {
     expect(env.room.nextWakeup()!).toBeGreaterThan(env.now);
   });
 
-  it('Fernpartien: 30 Tage Lebensdauer und kein Bot-Ersatz nach kurzem Verbindungsabbruch', () => {
+  it('Fernpartien: 3 Tage Lebensdauer und kein Bot-Ersatz nach kurzem Verbindungsabbruch', () => {
     const anna = env.client('anna');
     const ben = env.client('ben');
     anna.hello();

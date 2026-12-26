@@ -2068,3 +2068,8 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* Die Schichten des Dorfbilds bleiben in ihrer Spalte, sonst liegen Gebäude über den Fenstern. */
+:root[data-shell='console'] .kns-frame[data-game] :is(.bzb-middle, .bzb-bakery) {
+  isolation: isolate;
+}

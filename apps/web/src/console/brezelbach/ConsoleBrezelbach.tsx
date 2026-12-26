@@ -125,6 +125,7 @@ import { useSeasonMusic } from '../../lib/music';
 import { announceReward } from '../../lib/rewardFx';
 import { useInitialFocus } from '../useInitialFocus';
 import { BrezelbachArt, buildingArt, jarArt, residentArt } from './art';
+import { HeraldNewsList, useHeraldNews } from '../HeraldNews';
 import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
@@ -260,6 +261,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Lieblingsstücke vom Märchenstammtisch (#1069, F6) stehen im Dorf.
   const keepsakes = useMemo(() => foundTreasures(), []);
   const state = useBrezelbach();
+  const heraldNews = useHeraldNews(!embedded);
   // Gewähltes Klickgebäck (#2215): `say` passt die für die Mutschel geschriebenen Sätze an.
   const pastry = activePastry(state);
   const say = (text: string) => pastryText(text, pastry);
@@ -547,6 +549,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const order = orderOfDay(today, seasonEvent);
   const orderState = orderProgress(state, order, today, guildForGame);
   const orderPaid = heraldDone(state, today);
+  const openNews = heraldNews.items.some((item) => !item.done);
 
   // Spielstand aus dem alten Emoji Clicker übernehmen (#847): Export-Code einfügen, prüfen, einmaliges Startguthaben.
   const importOld = async () => {
@@ -1087,6 +1090,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 </p>
               </div>
             </div>
+            <HeraldNewsList news={heraldNews} id="bzb-herald-news" />
           </KnsSection>
         )}
           </>
@@ -1311,10 +1315,10 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         {/* Runde Knöpfe am Rand der Bühne; ein Punkt heißt: hier gibt es etwas zu tun. */}
         <div className="bzb-side bzb-side-left">
           {has('herald') && (
-            <button type="button" className="bzb-round" data-kns-id="herald" aria-haspopup="dialog" aria-label={`Auftrag des Tages${orderPaid ? ', erledigt' : ', noch offen'}`} onClick={() => setSheet('herald')}>
+            <button type="button" className="bzb-round" data-kns-id="herald" aria-haspopup="dialog" aria-label={`Auftrag des Tages${orderPaid ? ', erledigt' : ', noch offen'}${openNews ? ', dazu Neuigkeiten' : ''}`} onClick={() => setSheet('herald')}>
               <span className="bzb-round-art" aria-hidden="true">{residentArt('herald', '📯')}</span>
               <span className="bzb-round-label" aria-hidden="true">Auftrag</span>
-              {!orderPaid && <span className="bzb-dot" aria-hidden="true" />}
+              {(!orderPaid || openNews) && <span className="bzb-dot" aria-hidden="true" />}
             </button>
           )}
           {doughShown && (

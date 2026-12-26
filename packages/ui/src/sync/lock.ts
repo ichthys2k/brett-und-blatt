@@ -149,6 +149,8 @@ async function call(serverUrl: Server, id: string, action: string, body: unknown
     throw new SyncError(OFFLINE);
   }
   const json = (await res.json().catch(() => ({}))) as Json;
+  // Löschen, was es nicht gibt, ist schon erledigt.
+  if (res.status === 404 && action === 'loeschen') return json;
   if (res.status === 409 && action === 'anlegen') throw new LockTakenError('Dieses Schloss gibt es schon.');
   if (!res.ok) throw new SyncError(lockMessage(res.status, json));
   return json;

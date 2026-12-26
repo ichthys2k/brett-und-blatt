@@ -29,7 +29,17 @@ export interface ChildPass {
    * Rettungscode oder Kennung. Öffnet nichts und darf deshalb in Notentabellen stehen.
    */
   alias?: string;
+  /**
+   * Gelöschter Ausweis: nur noch Klasse, Spielercode und Zeitpunkt, alle anderen Felder leer. Der Vermerk bleibt in der Liste,
+   * damit das Zusammenführen (anderes Gerät, Mitleitung) den Ausweis nicht wieder zurückbringt.
+   */
+  gone?: boolean;
   at: number;
+}
+
+/** Der Vermerk zu einem gelöschten Ausweis: ohne Name, Schlüssel und Geheimnisse. */
+export function childPassTombstone(child: Pick<ChildPass, 'classCode' | 'playerCode' | 'at'>, now: number): ChildPass {
+  return { classCode: child.classCode, name: '', avatar: '', playerCode: child.playerCode, syncCode: '', passKey: '', token: '', pin: '', gone: true, at: Math.max(now, child.at + 1) };
 }
 
 /** Zeichen der Pseudonyme: Großbuchstaben und Ziffern ohne Verwechsler (kein 0/O, 1/I/L). */
@@ -140,6 +150,7 @@ export function sanitizeChildPasses(value: unknown): ChildPasses {
     const login = typeof v.login === 'string' && /^[0-9a-f]{16}$/.test(v.login) ? v.login : null;
     const emoji = typeof v.emoji === 'string' && v.emoji.length <= 40 ? v.emoji : null;
     const alias = typeof v.alias === 'string' && ALIAS_PATTERN.test(v.alias) ? v.alias : null;
+    if (v.gone === true) return classCode && playerCode ? [childPassTombstone({ classCode, playerCode, at: 0 }, at)] : [];
     return classCode && name && avatar && playerCode && syncCode && passKey && token && pin ? [{ classCode, name, avatar, playerCode, syncCode, passKey, token, pin, ...(login && emoji ? { login, emoji } : {}), ...(alias ? { alias } : {}), at }] : [];
   });
 }
@@ -152,7 +163,7 @@ export function mergeChildPasses(remote: ChildPasses, local: ChildPasses): Child
     const newer = !known || item.at > known.at ? item : known;
     // Das Pseudonym (#747) bleibt, auch wenn die jüngere Seite es (noch) nicht kennt; zwei verschiedene: das kleinere, überall gleich.
     const aliases = [known?.alias, item.alias].filter((a): a is string => Boolean(a)).sort();
-    byCode.set(item.playerCode, aliases[0] ? { ...newer, alias: aliases[0] } : newer);
+    byCode.set(item.playerCode, aliases[0] && !newer.gone ? { ...newer, alias: aliases[0] } : newer);
   }
   return [...byCode.values()];
 }

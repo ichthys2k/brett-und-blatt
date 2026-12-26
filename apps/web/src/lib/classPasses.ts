@@ -14,16 +14,24 @@ import { passServer, passSyncSoon } from './playerPass';
 
 export const CHILD_PASSES_KEY = 'brett-und-blatt:klassenausweise';
 
-export function loadChildPasses(): ChildPasses {
+/** Die Liste samt Vermerken gelöschter Ausweise – nur fürs Speichern und Abgleichen. */
+export function loadAllChildPasses(): ChildPasses {
   try {
     return sanitizeChildPasses(JSON.parse(window.localStorage.getItem(CHILD_PASSES_KEY) ?? 'null'));
   } catch {
     return [];
   }
 }
+/** Die Ausweise, die es noch gibt. */
+export function loadChildPasses(): ChildPasses {
+  return loadAllChildPasses().filter((c) => !c.gone);
+}
+
 export function saveChildPasses(list: ChildPasses): void {
   try {
-    window.localStorage.setItem(CHILD_PASSES_KEY, JSON.stringify(list));
+    // Vermerke gelöschter Ausweise gehen beim Speichern nie verloren.
+    const gone = loadAllChildPasses().filter((c) => c.gone);
+    window.localStorage.setItem(CHILD_PASSES_KEY, JSON.stringify(mergeChildPasses(gone, list)));
   } catch {
     // ohne Speicher gilt die Liste nur bis zum Neuladen
   }

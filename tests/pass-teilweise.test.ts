@@ -37,6 +37,7 @@ vi.mock('../apps/web/src/lib/online', () => ({ GAME_SERVER: 'http://test' }));
 vi.mock('../apps/web/src/lib/passes', () => ({ passBook: { touch: () => undefined, activeId: () => null }, PassStorageError: class extends Error {} }));
 vi.mock('../apps/web/src/lib/classes', () => ({ updateClassesAfterProfileChange: () => undefined, syncClassesOnStart: () => Promise.resolve() }));
 vi.mock('../packages/ui/src/sync/index', () => ({
+  SyncDeletedError: class extends Error {},
   hasPassLock: () => Promise.resolve(false),
   openPlayerLock: () => Promise.resolve(lockResult),
   parsePlayerCode: (text: string) => (text.startsWith('🦊') ? text : null),

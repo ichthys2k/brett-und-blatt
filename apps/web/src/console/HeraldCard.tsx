@@ -1,4 +1,4 @@
-import { activePastry, pastryText, type Pastry } from '@brett-und-blatt/brezelbach';
+import { activePastry, dayKey, pastryText, type Pastry } from '@brett-und-blatt/brezelbach';
 import { KnsBanner, KnsButton, KnsDialog } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { openBrezelbachAt } from '../lib/brezelbachJump';
@@ -8,11 +8,13 @@ import { sound } from '../lib/sound';
 import { useBrezelbachAllowed } from '../lib/useBrezelbachAllowed';
 import { useSeasonEvent } from '../lib/useSeasonEvent';
 import { residentArt } from './brezelbach/art';
+import { HeraldNewsList, useHeraldNews } from './HeraldNews';
 
 /*
  * Der Ausrufer auf dem Startbildschirm (#1430): eine Karte mit dem Tagesauftrag und seinem Fortschritt, beim ersten
  * Start des Tages zusätzlich ein Fenster mit Glocke. Fehlt, solange der Ausrufer in Brezelbach nicht freigeschaltet
  * ist oder eine Klasse Brezelbach abgeschaltet hat (#856). Die Festbrezel bucht die Partie selbst (`brezelbachReward.ts`).
+ * Dazu verkündet er bis zu drei Neuigkeiten zum Ausprobieren (`lib/heraldNews.ts`), die auch ohne Freischaltung erscheinen.
  */
 
 function progressText(today: HeraldToday, pastry: Pastry): string {
@@ -27,9 +29,13 @@ export function HeraldCard() {
   const state = useBrezelbach();
   const today = allowed ? heraldToday(state, Date.now(), season) : null;
   const [popup, setPopup] = useState(false);
+  const news = useHeraldNews(allowed);
 
-  const due = today !== null && heraldPopupDue(today, loadHeraldSeen());
-  const day = today?.day;
+  // Fenster: einmal am Tag bei offenem Auftrag oder offener Neuigkeit; ohne Freischaltung nur, wenn seit dem letzten Besuch etwas dazukam.
+  const seen = loadHeraldSeen();
+  const day = today?.day ?? (news.announce ? dayKey(Date.now()) : undefined);
+  const newsOpen = news.items.some((item) => !item.done);
+  const due = today ? heraldPopupDue(today, seen) || (seen !== today.day && newsOpen) : day !== undefined && seen !== day && newsOpen;
   useEffect(() => {
     if (!due || !day) return;
     saveHeraldSeen(day);
@@ -37,7 +43,7 @@ export function HeraldCard() {
     sound.play('nh-herold');
   }, [due, day]);
 
-  if (!today) return null;
+  if (!today && news.items.length === 0) return null;
   const close = () => {
     setPopup(false);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-kns-id="herald-card"]')?.focus({ preventScroll: true }));
@@ -46,23 +52,28 @@ export function HeraldCard() {
     setPopup(false);
     openBrezelbachAt('herald');
   };
-  const done = today.paid || today.progress.complete;
+  const done = !!today && (today.paid || today.progress.complete);
 
   return (
     <>
       <KnsBanner
         className="kns-herald-card"
         tone={done ? 'success' : 'info'}
-        title={<>📯 Der Ausrufer – Tagesauftrag</>}
+        title={<>📯 Der Ausrufer – {today ? 'Tagesauftrag' : 'Neuigkeiten'}</>}
         action={
-          <KnsButton data-kns-id="herald-card" onClick={() => openBrezelbachAt('herald')}>
-            Zum Ausrufer
-          </KnsButton>
+          today && (
+            <KnsButton data-kns-id="herald-card" onClick={() => openBrezelbachAt('herald')}>
+              Zum Ausrufer
+            </KnsButton>
+          )
         }
       >
-        <p className="kns-herald-card-task">
-          {today.order.task} <strong>{progressText(today, activePastry(state))}</strong>
-        </p>
+        {today && (
+          <p className="kns-herald-card-task">
+            {today.order.task} <strong>{progressText(today, activePastry(state))}</strong>
+          </p>
+        )}
+        <HeraldNewsList news={news} id="herald-news" />
       </KnsBanner>
       {popup && (
         <KnsDialog
@@ -71,7 +82,7 @@ export function HeraldCard() {
           onClose={close}
           actions={
             <>
-              <KnsButton onClick={toHerald}>Nach Mutschelland</KnsButton>
+              {today && <KnsButton onClick={toHerald}>Nach Mutschelland</KnsButton>}
               <KnsButton variant="primary" data-bub-autofocus="" onClick={close}>
                 Los geht’s
               </KnsButton>
@@ -83,12 +94,17 @@ export function HeraldCard() {
               {residentArt('herald', '📯')}
             </span>
             <div className="kns-herald-popup-text">
-              <p>„{today.order.text}“</p>
-              <p className="kns-herald-popup-task">
-                Tagesauftrag: {today.order.task} <strong>{progressText(today, activePastry(state))}</strong>
-              </p>
+              {today && (
+                <>
+                  <p>„{today.order.text}“</p>
+                  <p className="kns-herald-popup-task">
+                    Tagesauftrag: {today.order.task} <strong>{progressText(today, activePastry(state))}</strong>
+                  </p>
+                </>
+              )}
             </div>
           </div>
+          <HeraldNewsList news={news} id="herald-popup-news" onVisit={() => setPopup(false)} />
         </KnsDialog>
       )}
     </>
