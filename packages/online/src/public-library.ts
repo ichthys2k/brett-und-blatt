@@ -14,6 +14,9 @@ export const PUBLIC_LIBRARY_MAX = 300;
 export const PUBLIC_PENDING_PER_SCHOOL = 10;
 /** Wird die Datei nicht innerhalb dieser Zeit hochgeladen, verfällt die Einreichung. */
 export const PUBLIC_UPLOAD_MS = 60 * 60 * 1000;
+/** So lange nach der Veröffentlichung stehen Name und Schule an einem Paket; danach bleiben nur Paket und Eigentums-Prüfwert. */
+export const PUBLIC_AUTHOR_KEEP_MS = 365 * 24 * 60 * 60 * 1000;
+export const PUBLIC_ANONYMOUS_AUTHOR = 'Ohne Namensangabe';
 export const PUBLIC_LICENSE = 'CC BY-SA 4.0';
 export const PUBLIC_KINDS = ['pair', 'choice', 'cloze', 'estimate', 'event', 'term', 'profile', 'poll'] as const;
 
@@ -58,6 +61,30 @@ export function pruneUploads(state: PublicLibraryState, now: number): PublicPack
   const gone = state.packs.filter((p) => p.status === 'upload' && now - p.at > PUBLIC_UPLOAD_MS);
   if (gone.length) state.packs = state.packs.filter((p) => !gone.includes(p));
   return gone;
+}
+
+const publishedNamed = (p: PublicPack): boolean => p.status === 'public' && (p.author !== PUBLIC_ANONYMOUS_AUTHOR || p.school !== '');
+const nameExpiry = (p: PublicPack): number => (p.decidedAt ?? p.at) + PUBLIC_AUTHOR_KEEP_MS;
+
+/**
+ * Entfernt ein Jahr nach der Veröffentlichung Anzeigenamen und Schulcode; der Eigentums-Prüfwert bleibt, damit die Person das
+ * Paket weiter zurückziehen kann. `true`, wenn sich etwas geändert hat.
+ */
+export function anonymizePublicPacks(state: PublicLibraryState, now: number): boolean {
+  let changed = false;
+  for (const pack of state.packs) {
+    if (!publishedNamed(pack) || now < nameExpiry(pack)) continue;
+    pack.author = PUBLIC_ANONYMOUS_AUTHOR;
+    pack.school = '';
+    changed = true;
+  }
+  return changed;
+}
+
+/** Wann die Bibliothek wieder etwas zu tun hat (Namen entfernen, liegengebliebene Einreichung), oder `null`. */
+export function nextPublicLibraryWakeup(state: PublicLibraryState): number | null {
+  const times = [...state.packs.filter(publishedNamed).map(nameExpiry), ...state.packs.filter((p) => p.status === 'upload').map((p) => p.at + PUBLIC_UPLOAD_MS + 1)];
+  return times.length ? Math.min(...times) : null;
 }
 
 export interface PublicSubmission {
