@@ -279,16 +279,18 @@ export function learnTopics(sources: readonly LearnSource[], mappings: LearnMapp
       own: [...parts.keys()].some((s) => s.own),
     });
   }
-  const num = (g: string) => (g ? Number(g) : 99);
-  return out.sort(
-    (a, b) =>
-      (a.subject === NO_SUBJECT ? 1 : 0) - (b.subject === NO_SUBJECT ? 1 : 0) ||
-      a.subject.localeCompare(b.subject, 'de') ||
-      num(a.grade) - num(b.grade) ||
-      (a.nr ? Number(a.nr) : 999) - (b.nr ? Number(b.nr) : 999) ||
-      a.topic.localeCompare(b.topic, 'de'),
-  );
+  return out.sort(compareTopics);
 }
+
+const gradeRank = (g: string) => (g ? Number(g) : 99);
+
+/** Reihenfolge der Themen: Fach (ohne Fach zuletzt), Klasse, Kapitelnummer, Name. */
+export const compareTopics = (a: TopicInfo, b: TopicInfo): number =>
+  (a.subject === NO_SUBJECT ? 1 : 0) - (b.subject === NO_SUBJECT ? 1 : 0) ||
+  a.subject.localeCompare(b.subject, 'de') ||
+  gradeRank(a.grade) - gradeRank(b.grade) ||
+  (a.nr ? Number(a.nr) : 999) - (b.nr ? Number(b.nr) : 999) ||
+  a.topic.localeCompare(b.topic, 'de');
 
 /** Überschrift eines Themas mit Fach und Klasse, z. B. „Mathe · Klasse 6“. */
 export const topicGroup = (t: Pick<TopicInfo, 'subject' | 'grade'>): string => (t.grade ? `${t.subject} · Klasse ${t.grade}` : t.subject);
@@ -337,7 +339,12 @@ export type DisplayVariant = keyof typeof DISPLAY_VARIANTS;
 export const displayVariant = (display: ImageDisplay): DisplayVariant => (display.images === 'files' ? 'alle' : display.images ? 'figuren' : 'keine');
 
 /** Ein Thema im vorab gebauten Verzeichnis (`inhalte/themen.json`): Name, Umfang und in welchen Paketen es steht. */
-export interface CatalogTopic extends TopicInfo {
+/** Was die Themenliste je Thema zeigt, ohne ein Paket zu laden. */
+export type CatalogStats = Pick<LearnTopic, 'levels' | 'direct' | 'notes' | 'calm'>;
+
+export interface CatalogTopic extends TopicInfo, CatalogStats {
+  /** Dasselbe mit Niveaufilter; `null`: mit diesem Niveau fällt das Thema weg. Fehlt es, ändert der Filter nichts. */
+  byLevel?: Partial<Record<LearnLevel, CatalogStats | null>>;
   key: string;
   /** Pfade der Pakete (`inhalte/<pfad>.txt`). */
   packs: string[];
@@ -347,6 +354,8 @@ export interface CatalogTopic extends TopicInfo {
 
 /** Baut das Verzeichnis aus den offiziellen Paketen (Schlüssel `bub:<pfad>`); läuft beim Bauen der Web-App. */
 export function buildTopicCatalog(sources: readonly LearnSource[]): CatalogTopic[] {
+  const statsOf = ({ levels, direct, notes, calm }: LearnTopic): CatalogStats => ({ levels, direct, notes, calm });
+  const filtered = LEARN_LEVELS.map((level) => [level, new Map(learnTopics(sources, {}, level, { counts: false }).map((t) => [t.key, statsOf(t)]))] as const);
   return learnTopics(sources, {}, null, { counts: false }).map((topic) => {
     const counts = Object.fromEntries(
       Object.entries(DISPLAY_VARIANTS).map(([variant, display]) => {
@@ -362,6 +371,9 @@ export function buildTopicCatalog(sources: readonly LearnSource[]): CatalogTopic
       ...(topic.nr ? { nr: topic.nr } : {}),
       packs: topic.parts.map(({ source }) => source.key.replace(/^bub:/, '')),
       counts,
+      ...statsOf(topic),
+      // Nur Themen mit Niveau-Angaben ändern sich durch den Filter.
+      ...(topic.levels.length > 0 ? { byLevel: Object.fromEntries(filtered.map(([level, byKey]) => [level, byKey.get(topic.key) ?? null])) } : {}),
     };
   });
 }

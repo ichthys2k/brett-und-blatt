@@ -139,7 +139,7 @@ export { PackPicker, LIBRARY_KEY, LEARN_KEY, setImportedPairsSource, importedDec
 export { TypedAnswer } from './packs/TypedAnswer';
 export { OwnContentLockContext, useOwnContentLocked } from './packs/ownContent';
 export * from './answerTools';
-export { classifyLearnItem, filterLevel, learnTopics, LEARN_LEVELS, levelsOf, NO_SUBJECT, topicChoiceItems, topicGroup, topicLabel, topicSources, type LearnLevel, type LearnTopic, type TopicInfo, type TopicPart } from './packs/learnTopics';
+export { classifyLearnItem, compareTopics, filterLevel, learnTopics, LEARN_LEVELS, levelsOf, NO_SUBJECT, topicChoiceItems, topicGroup, topicLabel, topicSources, type LearnLevel, type LearnTopic, type TopicInfo, type TopicPart } from './packs/learnTopics';
 export { LearnPicker, setLearnSources, setLearnCatalog, type LearnCatalog, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, pendingChoice, learnSampleNote, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
 export {
   RoundSummary,

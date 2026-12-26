@@ -1,8 +1,9 @@
-import { bingoNeeds, bingoSheets, dominoStones, questionCards, quartettCards, type PrintCard } from '@brett-und-blatt/engine';
+import { bingoNeeds, bingoSheets, dominoStones, questionCards, quartettCards, type PrintCard, type LearnMappings } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow, math, topicGroup, topicLabel } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { TopicEntry } from '../../lib/learnHub';
+import type { TopicSummary } from '../../lib/topicList';
+import { useFullTopic } from './useLearnSources';
 
 /*
  * Druckvorlagen im Lernen-Hub (#1173, H8a): Bingo-Bögen, Domino-Steine, Fragekarten und Quartett aus einem Stapel.
@@ -26,7 +27,7 @@ const HINTS: Record<Template, string> = {
   quartett: 'Je vier Karten eines Satzes, mit Werten zum Vergleichen. Braucht Steckbriefe.',
 };
 
-export function PrintSection({ entries }: { entries: readonly TopicEntry[] }) {
+export function PrintSection({ entries, mappings }: { entries: readonly TopicSummary[]; mappings: LearnMappings }) {
   const [deckKey, setDeckKey] = useState('');
   const [template, setTemplate] = useState<Template>('bingo');
   const [size, setSize] = useState(4);
@@ -35,12 +36,13 @@ export function PrintSection({ entries }: { entries: readonly TopicEntry[] }) {
   const [open, setOpen] = useState<ReactNode>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const entry = entries.find((e) => e.key === deckKey) ?? entries[0];
+  const full = useFullTopic(entry, mappings);
   const choices = useMemo(() => entries.map((e) => ({ value: e.key, label: `${topicGroup(e)}: ${topicLabel(e)}`, searchText: `${e.subject} ${e.grade} ${e.topic}` })), [entries]);
 
   const create = () => {
-    if (!entry) return;
+    if (!full.entry) return;
     // Alle Quellen des Themas zusammen (#1186).
-    const items = entry.parts.flatMap((p) => p.items);
+    const items = full.entry.parts.flatMap((p) => p.items);
     const label = topicLabel(entry);
     const seed = `${entry.key}:${Date.now()}`;
     setProblem(null);
@@ -84,7 +86,7 @@ export function PrintSection({ entries }: { entries: readonly TopicEntry[] }) {
           )}
           {(template === 'domino' || template === 'fragen') && <KnsStepperRow label={template === 'domino' ? 'Paare (Steine = Paare + 1)' : 'Karten'} value={amount} min={template === 'domino' ? 3 : 4} max={template === 'domino' ? 40 : 120} onChange={setAmount} />}
           {problem && <KnsBanner title="Nicht möglich">{problem}</KnsBanner>}
-          <KnsActionRow label="🖨️ Vorschau und drucken" action="Öffnen" onAction={create} />
+          <KnsActionRow label="🖨️ Vorschau und drucken" hint={full.failed ? 'Das Thema ließ sich nicht laden.' : undefined} action={full.failed ? 'Erneut' : full.loading ? '…' : 'Öffnen'} disabled={full.loading} onAction={full.failed ? full.retry : create} />
         </>
       )}
       {open}
