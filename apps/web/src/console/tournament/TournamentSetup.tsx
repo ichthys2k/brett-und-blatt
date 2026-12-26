@@ -21,6 +21,12 @@ import { LinkDialog } from '../LinkDialog';
 const pageLink = (path: string) => `${window.location.origin}${window.location.pathname}${path}`;
 
 
+/** „Am Tisch spielen“ erlauben: nur im Bundesliga-Modus online. */
+export function TablePlayToggle({ view, send }: { view: TournamentView; send: Send }) {
+  if (view.settings.format !== 'league' || isLocalView(view)) return null;
+  return <KnsToggleRow label={t('tournament.atTable.allow')} hint={t('tournament.atTable.allowHint')} checked={view.settings.tablePlay === true} onChange={(on) => send({ type: 'tablePlay', on })} />;
+}
+
 /** Späteinstieg ein- oder ausschalten (Leitung). Vor Ort braucht das Schweizer System keinen Schalter. */
 export function LateJoinToggle({ view, send }: { view: TournamentView; send: Send }) {
   if (!supportsLateJoin(view.settings) || (isLocalView(view) && view.settings.format === 'swiss')) return null;
@@ -188,6 +194,7 @@ export function OnlineSignup({ view, code, state, send }: { view: TournamentView
       {view.isLeader && supportsLateJoin(view.settings) && (
         <KnsSection>
           <LateJoinToggle view={view} send={send} />
+          <TablePlayToggle view={view} send={send} />
         </KnsSection>
       )}
       {view.isLeader && <LeadershipSection view={view} code={code} state={state} send={send} />}

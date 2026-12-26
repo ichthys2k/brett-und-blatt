@@ -1105,6 +1105,16 @@
   padding-inline: calc(2 * var(--kns-u));
 }
 
+/* „Am Tisch gespielt“: eigene Zeile unter den Knöpfen, die Antworten untereinander. */
+:root[data-shell='console'] .kns-my-match-table {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--kns-u);
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
 :root[data-shell='console'] .kns-tgame-seats {
   margin: 0;
   padding: 0 calc(2 * var(--kns-u));
