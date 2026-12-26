@@ -133,6 +133,8 @@ export const SCOPED_KEYS = [
   // Mitteilung bei Freundes-Einladungen (#2383): Zustimmung je Pass auf diesem Gerät.
   'brett-und-blatt:freunde-mitteilung',
   'brett-und-blatt:partiebuch',
+  // Frühere Lösungen der Tüftelwerkstatt (#2606), nur auf diesem Gerät.
+  'brett-und-blatt:tueftelwerkstatt',
   // Eigene Bestwerte fester Blätter (#2369), nur auf diesem Gerät.
   'brett-und-blatt:blattwerte',
   // Rangliste der Tafelrunde: Zahlen und die beiden Zustimmungen gehören zum Pass.

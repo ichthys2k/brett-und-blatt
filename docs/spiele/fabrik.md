@@ -12,9 +12,13 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | K2 | Weiche, Zusammenführung, Sortierweiche, Brücke, Kreis, Lager, Versand zwischen Orten | gebaut 26.12.2026 |
 | K3 | Befehle mit Rücknahme, Speichern in Stücken, Fahrplan | gebaut 26.12.2026 |
 | K4 | Messseite `#/fabrik-messung` auf Handy, Schul-iPad und Rechner | Seite gebaut 26.12.2026, Messwerte der Geräte offen |
-| C1 und folgende | Spielmodul, Brett, Welt | offen |
+| C1 | Spielmodul `packages/games/tinker-workshop` mit drei Aufträgen (Entwurf) | gebaut 26.12.2026 |
+| C2 | Brett: Ziehen, Lupe, Tippen, Steuerkreuz | gebaut 26.12.2026 |
+| C3 | Lauf in 1×, 4×, sofort, Engpass, Ergebniskarte mit drei Musterlösungen | gebaut 26.12.2026 |
+| C4 | Kapitel 1 bis 3 (18 Aufträge, je drei Musterlösungen), Hilfestufen, fünf Lektionen | gebaut 26.12.2026, Kapitelsperre offen |
+| C5 und folgende | Kapitel 4 bis 6, Tagesaufgabe, Welt | offen |
 
-Es gibt noch keine Oberfläche. Wasserkraft, Falten, Nachholen nach Abwesenheit und die Engpass-Anzeige fehlen im Kern noch. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
+Wasserkraft, Falten und Nachholen nach Abwesenheit fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
 ## Paket `packages/fabrik`
 
@@ -54,3 +58,13 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 - Krapp kommt aus dem **Krappgarten** (1 Krapp in 6 s). Salz hat eine Quelle, aber noch kein Rezept, das es braucht.
 - Startwerte: Eine Werkstatt kostet 10 Bretter, ein Lager fasst 100 Waren, der Bestand eines Orts 500 je Ware.
 - Noch nicht abgebildet: Ziegel als Baukosten, die ergiebigere Weide in Eningen, der handbetriebene Sägebock.
+
+## Bedienung der Tüftelwerkstatt (C2)
+
+- `src/path.ts` macht aus einem Fingerweg einen Bauzug, ohne Oberfläche: `dragPath` (Zacken glätten), `shortestPath` (Vorschlag beim Tippen), `planBelt` (Zug oder Grund). Der Zug wird nach dem Bau gegen die echten Anschlüsse des Kerns geprüft.
+- Kreuzen baut eine Brücke. Mitten auf einer Bahn anfangen setzt eine Weiche, dort enden eine Zusammenführung, alles in **einem** Zug `belt` mit `routers`. Beide gibt es nur, wenn der Auftrag das Teil erlaubt (`parts`).
+- Weiche und Zusammenführung brauchen davor und danach ein Bahnfeld, direkt am Gebäude geht es nicht.
+- Im flachen Querformat ist nur das Bild gespiegelt (`Geometry` in `src/ui/Scene.tsx`), nie der Spielstand.
+- Abweichung vom Plan: X am Controller bleibt die Großansicht der Plattform, abgerissen wird mit dem Werkzeug „Abreißen“. Pipette und „Vor“ fehlen noch.
+- Abspielen (`src/playback.ts`) rechnet mit demselben Kern wie `run`; `test/lauf.test.ts` vergleicht es Takt für Takt mit der Vergleichsrechnung. Abweichung vom Plan: Die Waren liegen als SVG über dem Brett, nicht auf einem Canvas (höchstens 80 Felder).
+- Aufträge stehen in `src/puzzles.ts`, Lösungen in `src/solutions.ts`, Lektionen in `src/lessons.ts`. Hilfestufen: Satz („?“), dann Tipp und „Tipp bauen“ der App; dazu Finger beim ersten Auftrag, Bilder fehlender Zutaten und ein halbfertiges Brett in 3.1. Offen: Kapitel 3 soll erst nach vier Aufträgen aus Kapitel 2 aufgehen (noch ist alles frei); die Schwierigkeit ist nicht mit Kindern erprobt.
