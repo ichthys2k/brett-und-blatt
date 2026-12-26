@@ -6054,3 +6054,21 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   width: 1em;
   height: 1em;
 }
+
+/* Erster Besuch: „Sofort losspielen“ ganz oben auf dem Start. */
+:root[data-shell='console'] .kns-quickstart {
+  margin-bottom: calc(3 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-quickstart h2 {
+  margin: 0;
+  font-size: var(--kns-title);
+}
+
+:root[data-shell='console'] .kns-quickstart p {
+  margin: 0 0 calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-have-pass {
+  margin-bottom: calc(3 * var(--kns-u));
+}

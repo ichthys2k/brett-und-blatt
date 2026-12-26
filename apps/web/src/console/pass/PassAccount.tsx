@@ -388,24 +388,16 @@ export function ConsoleAccountOffer() {
 }
 
 /**
- * Startseite eines Geräts ohne Pass (#1081): Willkommen statt „Schon einen Pass?“. Der Hauptknopf „Loslegen“ führt
- * zu den Spielen – ein Konto ist ein Komfort zum Sichern und für andere Geräte, kein Eintritt. Wer schon einen Pass
- * hat, findet den Weg dorthin ruhig darunter; Konto, Klasse, QR-Code und Rettungskarte liegen auf „Pass holen“
- * (`AccountLoginSection` in `ConsolePassFetch`). Vorher (#731) standen hier „Mit Microsoft/Google anmelden“ mit
- * Hervorhebung des ersten Anbieters.
+ * Startseite eines Geräts ohne Pass (#1081): nur der ruhige Weg zum vorhandenen Pass. Ein Konto ist ein Komfort zum
+ * Sichern und für andere Geräte, kein Eintritt; Konto, Klasse, QR-Code und Rettungskarte liegen auf „Pass holen“
+ * (`AccountLoginSection` in `ConsolePassFetch`). Die Spiele zum Loslegen stehen darüber (`ConsoleHome`).
  */
 export function ConsoleAccountStart() {
   if (storage.loadProfile()) return null;
-  const start = () => {
-    const first = document.querySelector<HTMLElement>('.kns-tile');
-    first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    first?.focus({ preventScroll: true });
-  };
   return (
-    <KnsSection title={t('account.start.title')} hint={t('account.start.text')}>
-      <KnsActionRow label={t('account.start.go')} action="▶️" variant="primary" onAction={start} />
+    <div className="kns-have-pass">
       <KnsLinkRow label={t('account.start.have')} href={paths.passFetch} />
-    </KnsSection>
+    </div>
   );
 }
 
@@ -437,7 +429,7 @@ function ConsoleGuestHint() {
 
 /**
  * Was die Startseite einer Person zeigt, die noch keinen eigenen Namen hat (#1081) – immer höchstens eines:
- * Gast → Angebot für Name und Bild; neues Gerät → Willkommen mit „Loslegen“; Startname → leise Frage nach einem
+ * Gast → Angebot für Name und Bild; neues Gerät → „Schon einen Pass?“; Startname → leise Frage nach einem
  * eigenen; sonst das Konto-Angebot, falls es nach dem ersten Fortschritt fällig ist.
  */
 export function ConsoleStartNotices() {

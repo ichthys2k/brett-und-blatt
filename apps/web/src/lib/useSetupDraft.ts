@@ -50,6 +50,8 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
           return;
         }
         if (params?.autostart === '1') {
+          // Erster Tipp vom Start (`stufe=leicht`): die Gegner spielen leicht.
+          if (params.stufe === 'leicht') restored.seats = restored.seats.map((seat) => (seat.kind === 'bot' ? { ...seat, level: 'easy' } : seat));
           // Ein vorgegebener Solo-Kampf ändert nicht, was hier fürs nächste Mal gespeichert ist.
           const demo = params.zuschauen === '1';
           if (!demo) ensureStartProfile();
@@ -64,7 +66,8 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
             seed: randomSeed(),
             time: timePresetsOf(loaded.module, restored.options)[restored.time],
           }, { prefill: Math.min(400, Number(params.vorspielen) || 0), demo });
-          if (!cancelled) navigate(paths.play);
+          // Beim Sofortstart vom Start führt „Zurück“ zum Start, nicht in eine neue Partie.
+          if (!cancelled) params.stufe ? window.location.replace(paths.play) : navigate(paths.play);
         }
       },
       () => !cancelled && setFailed(true),
