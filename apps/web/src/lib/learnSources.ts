@@ -7,8 +7,8 @@ import { bundleOf, isForLearning } from './notForLearning';
  * die der Build unter `inhalte/` neben die App legt (#792).
  *
  * GitHub Pages bremst bei vielen Anfragen aus einem Netz (eine Schule teilt sich eine IP). Darum nie alle Pakete einzeln: Die
- * Stoffauswahl im Spiel liest nur das Themenverzeichnis (`inhalte/themen.json`) und dann die Pakete des gewählten Themas; wer alles
- * braucht (Lernen-Hub, Welten, Klassen), lädt ein Bündel je Fach (`inhalte/buendel/<fach>.json`).
+ * Stoffauswahl im Spiel und der Lernen-Hub lesen nur das Themenverzeichnis (`inhalte/themen.json`) und dann die Pakete des gewählten
+ * Themas; wer ein ganzes Fach braucht (Suche in den Inhalten, offline speichern), lädt ein Bündel je Fach (`inhalte/buendel/<fach>.json`).
  */
 
 export interface OfficialPackEntry {
@@ -96,7 +96,12 @@ function sourceOf(pfad: string, text: string): LearnSource | null {
   }
 }
 
-const packText = cached((pfad: string) => fetchText(`${BASE}${pfad}.txt`));
+const bundle = cached(async (name: string) =>
+  parseJson<Record<string, string>>(await fetchText(`${BASE}buendel/${name}.json`), (v) => !!v && typeof v === 'object'),
+);
+
+/** Ein einzelnes Paket; klappt das nicht (ohne Netz), aus dem vielleicht gespeicherten Bündel des Fachs. */
+const packText = cached(async (pfad: string) => (await fetchText(`${BASE}${pfad}.txt`)) ?? (await bundle(bundleOf(pfad)))?.[pfad] ?? null);
 
 /** Ein offizielles Paket als Anki-Text (zum Herunterladen oder Übernehmen) und als Sammlung. */
 export async function loadOfficialPack(pfad: string): Promise<{ text: string; source: LearnSource } | null> {
@@ -105,28 +110,35 @@ export async function loadOfficialPack(pfad: string): Promise<{ text: string; so
   return text && source ? { text, source } : null;
 }
 
-const bundle = cached(async (name: string) =>
-  parseJson<Record<string, string>>(await fetchText(`${BASE}buendel/${name}.json`), (v) => !!v && typeof v === 'object'),
-);
+/** Bis zu so vielen Paketen einzeln, darüber die Bündel der Fächer: weniger Anfragen aus einem Netz. */
+const SINGLE_MAX = 12;
 
-let missing = 0;
-/** Wie viele offizielle Pakete beim letzten `loadSources` fehlten (für die Anzeige). */
-export const missingOfficialPacks = (): number => missing;
-
-/** Alle offiziellen Lernpakete, aus den Bündeln je Fach. */
-export async function loadAllOfficial(): Promise<{ sources: LearnSource[]; missing: number }> {
-  const pfade = (await officialPackIndex()).map((e) => e.pfad).filter(isForLearning);
-  if (pfade.length === 0) return { sources: [], missing: -1 };
-  const names = [...new Set(pfade.map(bundleOf))];
-  const bundles = new Map(await pooled(names, async (name) => [name, await bundle(name)] as const));
-  const sources: LearnSource[] = [];
-  for (const pfad of pfade) {
-    const text = bundles.get(bundleOf(pfad))?.[pfad];
-    const source = text ? sourceOf(pfad, text) : null;
-    if (source) sources.push(source);
+/** Diese offiziellen Pakete; wirft, wenn eines fehlt. */
+export async function loadOfficialPacks(pfade: readonly string[]): Promise<LearnSource[]> {
+  let texts: (string | null | undefined)[];
+  if (pfade.length <= SINGLE_MAX) texts = await pooled(pfade, packText);
+  else {
+    const names = [...new Set(pfade.map(bundleOf))];
+    const bundles = new Map(await pooled(names, async (name) => [name, await bundle(name)] as const));
+    texts = pfade.map((pfad) => bundles.get(bundleOf(pfad))?.[pfad]);
   }
-  return { sources, missing: pfade.length - sources.length };
+  return pfade.map((pfad, i) => {
+    const text = texts[i];
+    const source = text ? sourceOf(pfad, text) : null;
+    if (!source) throw new Error('Paket fehlt');
+    return source;
+  });
 }
+
+/** Die Bündel dieser Pakete holen; der Service Worker hebt sie auf. `false`, wenn eines fehlt. */
+export async function saveForOffline(pfade: readonly string[]): Promise<boolean> {
+  const loaded = await pooled([...new Set(pfade.map(bundleOf))], bundle);
+  return (await officialCatalog()) !== null && loaded.every(Boolean);
+}
+
+const catalog = cached(async (file: string) => parseJson<CatalogTopic[]>(await fetchText(`${BASE}${file}`), Array.isArray));
+/** Das Themenverzeichnis; `null`, wenn es nicht zu laden ist. */
+export const officialCatalog = (): Promise<CatalogTopic[] | null> => catalog('themen.json');
 
 /** Die importierten Anki-Pakete auf diesem Gerät. */
 export async function loadLocalSources(): Promise<LearnSource[]> {
@@ -139,24 +151,12 @@ export async function loadLocalSources(): Promise<LearnSource[]> {
   }
 }
 
-/** Importierte Anki-Pakete und offizielle Pakete (ohne die eigene Sammlung, die liest `LearnPicker` selbst). */
-export async function loadSources(): Promise<LearnSource[]> {
-  const local = await loadLocalSources();
-  const official = await loadAllOfficial();
-  missing = official.missing;
-  return [...local, ...official.sources];
-}
-
 setLearnSources(loadLocalSources);
 setLearnCatalog({
   async topics() {
-    const list = parseJson<CatalogTopic[]>(await fetchText(`${BASE}themen.json`), Array.isArray);
+    const list = await officialCatalog();
     if (!list) throw new Error('Themenverzeichnis fehlt');
     return list;
   },
-  async packs(pfade) {
-    const loaded = await pooled(pfade, loadOfficialPack);
-    if (loaded.some((p) => !p)) throw new Error('Paket fehlt');
-    return loaded.map((p) => p!.source);
-  },
+  packs: loadOfficialPacks,
 });
