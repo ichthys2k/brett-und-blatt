@@ -479,3 +479,8 @@ export const KLOETZCHEN_HUD_UEBERLEBEN: HudSpec = {
     return { ...l, places: [...early, ...l.places.filter((q) => late(q.widget))] };
   }),
 };
+
+/** Daumenknöpfe beim Laufen mit einem Block in der Hand: „Setzen“ statt „Hecht“, damit man ohne Moduswechsel bauen kann. */
+export function mitSetzen(touchActions: readonly string[]): readonly string[] {
+  return touchActions.map((id) => (id === 'hecht' ? 'secondary' : id));
+}

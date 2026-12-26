@@ -210,7 +210,7 @@ import {
 } from '../kreislauf';
 import { useSpecMitSymbolen } from './useSymbole';
 import { pinText, readPin, writePin } from './anheften';
-import { BEUTEL_ID, EIGENE_KISTE_ID, KISTE_ID, KISTENBLOCK_ID, KREIS_KISTE_ID, KLOETZCHEN_HUD, KLOETZCHEN_HUD_UEBERLEBEN, KLOETZCHEN_ITEMS, isSurvivalItem } from '../hud';
+import { BEUTEL_ID, EIGENE_KISTE_ID, KISTE_ID, KISTENBLOCK_ID, KREIS_KISTE_ID, KLOETZCHEN_HUD, KLOETZCHEN_HUD_UEBERLEBEN, KLOETZCHEN_ITEMS, isSurvivalItem, mitSetzen } from '../hud';
 import { SAMMELBUCH_TIERE, SAMMELBUCH_WORLD, gesehenTierarten, kloetzchenSammelbuch } from '../sammelbuch';
 import { GEAR_KEYS, STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, gearName, isGearKey, needsRepair, toolName, type WearKey } from '../werkzeug';
 import { OfenClient, OFEN_NOTICE_FULL, OFEN_REFUSALS, WERKBANK_NOTICE_FULL, debitOfen, ofenArtOfBlock, ofenLocal, ofenOpId, type OfenMessage } from '../ofen';
@@ -6070,16 +6070,20 @@ export function KloetzchenWorldView({
     setVitals({ mut, satt });
   }, [nightRun]);
   const nightProps = useMemo(() => (nightRun ? { run: nightRun, onVitals, morning: !code || (lastModeRef.current?.mode === 'friedlich' && lastModeRef.current.code === code) } : null), [code, nightRun, onVitals]);
+  // Am Finger gibt es keine rechte Maustaste: Liegt der gewählte Block im Beutel, steht „Setzen“ auch beim Laufen bereit.
+  const canPlaceHeld = canBuildHere && placeItem !== null && ITEM_BLOCK[placeItem] !== undefined && (!kreislaufOn || countOf(kreislaufState.beutel, placeItem) > 0);
   const touchActions = useMemo(() => {
     let ids: readonly string[] = hudSpec.modes.find((m) => m.id === hudMode)?.touchActions ?? [];
     if (survivalActive && isHandGear(placeItem)) {
       // Mit Ausrüstung oder Essen in der Hand schlägt, spannt oder isst der Daumen; mit Schild im Beutel hebt er ihn statt des Hechts.
       const use = isFood(placeItem) ? 'essen' : placeItem?.startsWith('bogen-') ? 'spannen' : 'schlagen';
       ids = ids.map((id) => (id === 'use' ? use : (id === 'hecht' || id === 'secondary') && hasShield && use !== 'spannen' ? 'schuetzen' : id));
+    } else if (hudMode === 'laufen' && canPlaceHeld) {
+      ids = mitSetzen(ids);
     }
     return ids.map((id) => actionOf(id)).filter((a): a is ActionDef => Boolean(a));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasShield, hudMode, hudSpec, placeItem, survivalActive]);
+  }, [canPlaceHeld, hasShield, hudMode, hudSpec, placeItem, survivalActive]);
   const legend = useMemo(() => {
     const entries = legendEntries(hudSpec, hudMode, device);
     // Mit Ausrüstung oder Essen in der Hand nennt die Leiste, was die Taste jetzt tut.
