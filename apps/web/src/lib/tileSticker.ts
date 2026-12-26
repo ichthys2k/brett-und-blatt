@@ -122,6 +122,7 @@ const GAMES: Record<string, () => string> = {
   'duck-rally': () => paperDuck(GOLD),
   'einer-gegen-alle': () => target,
   elevens: () => fan(card(suit('heart')), card(text('11', 50, 64, 38))),
+  'table-match': () => rect(10, 58, 80, 14, WOOD, 6) + path('M22 72 16 94M78 72 84 94', 'none') + circle(30, 32, 13, RED) + circle(70, 32, 13, BLUE) + at(die(3), 36, 30, 0.28),
   estimate: () => path('M6 74A44 44 0 0 1 94 74Z', '#fffaf0') + line('M20 62 28 66M50 36V46M80 62 72 66') + line('M50 74 68 46', RED, 8) + circle(50, 74, 9, GOLD),
   'factor-grid': () => two(tile('6', SKY), tile('×', GOLD)),
   'four-in-a-row': () => rect(6, 14, 88, 76, BLUE, 12) + [[28, 38, RED], [50, 38, '#fffaf0'], [72, 38, '#fffaf0'], [28, 66, GOLD], [50, 66, RED], [72, 66, GOLD]].map(([x, y, f]) => circle(x as number, y as number, 10, f as string)).join(''),
