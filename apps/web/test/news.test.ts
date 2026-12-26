@@ -51,7 +51,7 @@ describe('Bündeln nach Alter', () => {
 });
 
 /** Ankunftsorte in Mutschelbach (`content/neuigkeiten/README.md`). */
-const ZIELE = /^(golf-1|turmplatz|ruebenacker|feldflur|muehle|markt|glocke|reise-(markt|brettgasse|abenteuer|gelehrte|kirche|echaz-auen|buchenwald|sonnensteine|streuobstwiese|achalm|albpass|savanne|bambusberge|regenwald|wueste|tor-hoehlen|tor-miniatur))$/;
+const ZIELE = /^(golf-1|turmplatz|ruebenacker|feldflur|muehle|markt|glocke|reise-(markt|brettgasse|abenteuer|gelehrte|kirche|betzingen|pfullingen|metzingen|eningen|wannweil|rommelsbach|sondelfingen|ohmenhausen|goenningen|altenburg|mittelstadt|lichtenstein|hohbuch|orschelhagen|oferdingen|sickenhausen|degerschlacht|reicheneck|bronnweiler|glems|echaz-auen|buchenwald|sonnensteine|streuobstwiese|achalm|albpass|savanne|bambusberge|regenwald|wueste|tor-hoehlen|tor-miniatur))$/;
 
 /** Ein Link führt zu einer echten Seite der App, nicht still auf den Start. */
 function checkLink(link: string, file: string) {

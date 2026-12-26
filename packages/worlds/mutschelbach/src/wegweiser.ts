@@ -2,6 +2,7 @@ import type { MapIconId } from '@brett-und-blatt/hud/light';
 import { bauSperren } from './bausperren';
 import type { Kollision } from './kollision';
 import { kartenEintraege } from './karte/namen';
+import { ORTSCHAFTEN } from './ortschaften';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import type { Schild } from './schilder';
 import { entfernung } from './karte/ansicht';
@@ -55,6 +56,10 @@ const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
   turmplatz: ['flagge', '#8a4b9e'],
   minigolf: ['flagge'],
   feldflur: ['baum', '#8a6b2f'],
+  'dorf-betzingen': ['haus'],
+  'dorf-pfullingen': ['haus'],
+  'dorf-metzingen': ['haus'],
+  ...Object.fromEntries(ORTSCHAFTEN.filter((o) => o.dorf).map((o) => [`dorf-${o.id}`, ['haus'] as const])),
 };
 
 const landFarbe = (id: string): string | undefined => LANDSCHAFTSZIELE.find((l) => `land-${l.id}` === id)?.farbe;
@@ -91,6 +96,31 @@ export const PFOSTEN: readonly Pfosten[] = [
   { id: 'nordtor', x: 4.8, z: -65, ziele: ['viertel-markt', 'minigolf', 'land-buchenwald', 'land-achalm', 'land-regenwald'] },
   { id: 'suedtor', x: -4.8, z: 65, ziele: ['viertel-markt', 'feldflur', 'land-echaz-auen', 'land-sonnensteine', 'land-savanne'] },
   { id: 'gartentor', x: 65, z: 4.8, ziele: ['viertel-markt', 'turmplatz', 'land-streuobstwiese', 'land-achalm', 'land-wueste'] },
+  // Abzweige zu den Kleinstädten und je ein Pfosten an ihrem Platz.
+  { id: 'weg-betzingen', x: 5, z: -160, ziele: ['dorf-betzingen', 'viertel-markt', 'land-buchenwald'] },
+  { id: 'weg-pfullingen', x: 6, z: 303, ziele: ['dorf-pfullingen', 'viertel-markt', 'land-echaz-auen'] },
+  { id: 'weg-metzingen', x: 556, z: -296, ziele: ['dorf-metzingen', 'viertel-markt', 'land-achalm'] },
+  { id: 'betzingen', x: -408, z: -64, ziele: ['viertel-markt', 'dorf-pfullingen', 'dorf-metzingen'] },
+  { id: 'pfullingen', x: 158, z: 381, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-metzingen'] },
+  { id: 'metzingen', x: 607, z: -566, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-pfullingen'] },
+  // Je ein Pfosten auf jedem Dorfplatz.
+  { id: 'eningen', x: 494, z: 157, ziele: ['viertel-markt', 'dorf-pfullingen', 'dorf-sondelfingen'] },
+  { id: 'wannweil', x: -622, z: -207, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-altenburg'] },
+  { id: 'rommelsbach', x: -87, z: -550, ziele: ['viertel-markt', 'dorf-altenburg', 'dorf-mittelstadt'] },
+  { id: 'sondelfingen', x: 138, z: -382, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-metzingen'] },
+  { id: 'ohmenhausen', x: -609, z: 183, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-goenningen'] },
+  { id: 'goenningen', x: -493, z: 742, ziele: ['viertel-markt', 'dorf-ohmenhausen', 'dorf-lichtenstein'] },
+  { id: 'altenburg', x: -282, z: -601, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-mittelstadt'] },
+  { id: 'mittelstadt', x: 178, z: -816, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-metzingen'] },
+  { id: 'lichtenstein', x: 298, z: 953, ziele: ['viertel-markt', 'dorf-pfullingen', 'dorf-eningen'] },
+  { id: 'hohbuch', x: -387, z: 178, ziele: ['viertel-markt', 'dorf-ohmenhausen', 'dorf-betzingen'] },
+  { id: 'orschelhagen', x: -82, z: -434, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-degerschlacht'] },
+  { id: 'oferdingen', x: -61, z: -758, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-altenburg'] },
+  { id: 'sickenhausen', x: -273, z: -539, ziele: ['viertel-markt', 'dorf-altenburg', 'dorf-degerschlacht'] },
+  { id: 'degerschlacht', x: -329, z: -414, ziele: ['viertel-markt', 'dorf-sickenhausen', 'dorf-orschelhagen'] },
+  { id: 'reicheneck', x: 158, z: -632, ziele: ['viertel-markt', 'dorf-mittelstadt', 'dorf-sondelfingen'] },
+  { id: 'bronnweiler', x: -643, z: 516, ziele: ['viertel-markt', 'dorf-goenningen', 'dorf-ohmenhausen'] },
+  { id: 'glems', x: 777, z: -164, ziele: ['viertel-markt', 'dorf-metzingen', 'dorf-eningen'] },
 ];
 
 export const SUCHE = 6;

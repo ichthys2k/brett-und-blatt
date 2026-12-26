@@ -1,4 +1,5 @@
 import { WASSERLOCH } from './ferne';
+import { BRUECKEN, type BrueckenOrt } from './brueckenOrte';
 import { LAGEN, rectWelt, toWelt } from './lage';
 import { haengeWelt, urwaldDeckWelt } from './lande';
 import { BOGEN } from './bambus';
@@ -9,77 +10,101 @@ import { WELT_R, type WeltTeil } from './spec';
 import type { WorldSensorSpec, WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 
 /*
- * Brücke über die Echaz bei x = 0 und das Wasser zum Schwimmen (#2249). Die Brücke ist ein Holzsteg mit ebener Mitte, unter
+ * Brücken über Echaz und Neckar (`brueckenOrte.ts`) und das Wasser zum Schwimmen (#2249). Jede Brücke ist ein Holzsteg mit ebener Mitte, unter
  * dem man hindurchschwimmt, und flachen Stufen an beiden Enden (jede niedriger als die Stufenhöhe der Figur). Aus denselben
  * Maßen kommen Zeichnung, Physik und das einfache Gehen (`gehe`). Reine Daten ohne three und Rapier.
  */
 
-/** Mitte der Brücke: dort kreuzt die Flusslinie den Burgweg (x = 0). */
-export const BRUECKE_Z = 280;
+const [HAUPT] = BRUECKEN as readonly [BrueckenOrt, ...BrueckenOrt[]];
+/** Mitte der Brücke am Burgweg (x = 0). */
+export const BRUECKE_Z = HAUPT.z;
 /** Halbe Breite des Stegs. */
 export const BRUECKE_HALB = 3;
 /** Oberkante der ebenen Mitte und Dicke des Stegs; darunter bleibt Platz für Schwimmer. */
 export const BRUECKE_OBEN = 0.75;
 export const BRUECKE_DICKE = 0.3;
-/** Halbe Länge der ebenen Mitte und Zahl der Stufen (je 1 m) an jedem Ende. */
-const MITTE_HALB = 9;
+/** Oberkante der Bahnbrücken: knapp über dem Boden, damit an den Enden nichts flimmert. */
+export const EBEN_OBEN = 0.05;
+/** Zahl der Stufen (je 1 m) an jedem Ende. */
 const STUFEN = 6;
-/** Halbe Länge der ganzen Brücke. */
-export const BRUECKE_LANG = MITTE_HALB + STUFEN;
+/** Halbe Länge einer ganzen Brücke. */
+export const halbeLaenge = (b: BrueckenOrt): number => b.mitteHalb + (b.eben ? 0 : STUFEN);
+/** Oberkante der ebenen Mitte einer Brücke. */
+const obenVon = (b: BrueckenOrt): number => (b.eben ? EBEN_OBEN : BRUECKE_OBEN);
+/** Halbe Länge der Brücke am Burgweg. */
+export const BRUECKE_LANG = halbeLaenge(HAUPT);
 
 interface Stueck {
-  /** Mitte in z, Länge in z und Oberkante. */
+  /** Mitte und Länge entlang der Brücke (Weltkoordinate der Achse) und Oberkante. */
   z: number;
   lang: number;
   oben: number;
 }
 
-/** Die Bohlenstücke von Norden nach Süden. */
-export function brueckenStuecke(): Stueck[] {
-  const stufen = Array.from({ length: STUFEN }, (_, i) => ({ abstand: MITTE_HALB + i + 0.5, oben: (BRUECKE_OBEN * (STUFEN - i)) / (STUFEN + 1) }));
+/** Die Bohlenstücke einer Brücke, der Achse nach. */
+export function brueckenStuecke(b: BrueckenOrt = HAUPT): Stueck[] {
+  const m = b.achse === 'z' ? b.z : b.x;
+  if (b.eben) return [{ z: m, lang: b.mitteHalb * 2, oben: EBEN_OBEN }];
+  const stufen = Array.from({ length: STUFEN }, (_, i) => ({ abstand: b.mitteHalb + i + 0.5, oben: (BRUECKE_OBEN * (STUFEN - i)) / (STUFEN + 1) }));
   return [
-    ...stufen.map((s) => ({ z: BRUECKE_Z - s.abstand, lang: 1, oben: s.oben })).reverse(),
-    { z: BRUECKE_Z, lang: MITTE_HALB * 2, oben: BRUECKE_OBEN },
-    ...stufen.map((s) => ({ z: BRUECKE_Z + s.abstand, lang: 1, oben: s.oben })),
+    ...stufen.map((s) => ({ z: m - s.abstand, lang: 1, oben: s.oben })).reverse(),
+    { z: m, lang: b.mitteHalb * 2, oben: BRUECKE_OBEN },
+    ...stufen.map((s) => ({ z: m + s.abstand, lang: 1, oben: s.oben })),
   ];
 }
 
-/** Oberkante der Brücke bei `(x, z)` oder `null`, wenn dort keine ist. */
-export function brueckenHoehe(x: number, z: number): number | null {
-  if (Math.abs(x) > BRUECKE_HALB || Math.abs(z - BRUECKE_Z) > BRUECKE_LANG) return null;
-  return brueckenStuecke().find((s) => Math.abs(z - s.z) <= s.lang / 2)?.oben ?? null;
+/** Lage von `(x, z)` zur Brücke: quer zur Gehrichtung und entlang (Weltkoordinate). */
+const quer = (b: BrueckenOrt, x: number, z: number): number => Math.abs(b.achse === 'z' ? x - b.x : z - b.z);
+const laengs = (b: BrueckenOrt, x: number, z: number): number => (b.achse === 'z' ? z : x);
+const mitte = (b: BrueckenOrt): number => (b.achse === 'z' ? b.z : b.x);
+
+/** Oberkante einer Brücke bei `(x, z)` oder `null`; `ohneHaupt`: Dort steht noch die alte Brücke. */
+export function brueckenHoehe(x: number, z: number, ohneHaupt = false): number | null {
+  for (const b of BRUECKEN) {
+    if (ohneHaupt && b === HAUPT) continue;
+    const l = laengs(b, x, z);
+    if (quer(b, x, z) > BRUECKE_HALB || Math.abs(l - mitte(b)) > halbeLaenge(b)) continue;
+    return brueckenStuecke(b).find((s) => Math.abs(l - s.z) <= s.lang / 2)?.oben ?? null;
+  }
+  return null;
 }
 
 /** Höhe, auf der man beim einfachen Gehen (ohne Physik) steht: Gelände oder Brücke. */
 export function standHoehe(relief: Pick<Relief, 'y' | 'ohneBruecke'>, x: number, z: number): number {
   const boden = relief.y(x, z);
-  const oben = (relief.ohneBruecke ? null : brueckenHoehe(x, z)) ?? haengeWelt(x, z) ?? urwaldDeckWelt(x, z);
+  const oben = brueckenHoehe(x, z, relief.ohneBruecke) ?? haengeWelt(x, z) ?? urwaldDeckWelt(x, z);
   return oben === null ? boden : Math.max(boden, oben);
 }
 
 /** Herkunft der Brückenteile: Der Welt-Editor lässt sie weder löschen noch verschieben (ihre Collider stehen fest). */
 export const BRUECKE_HERKUNFT = 'bruecke';
+/** Die übrigen Brücken: auch fest, bleiben aber stehen, wenn am Burgweg die alte Brücke wiederkommt. */
+export const FLUSSBRUECKE_HERKUNFT = 'flussbruecke';
 
 /** Teile, die wie das Umland weit sichtbar gezeichnet werden. */
-export const istFerne = (t: Pick<WeltTeil, 'from'>): boolean => t.from === 'umland' || t.from === BRUECKE_HERKUNFT;
+export const istFerne = (t: Pick<WeltTeil, 'from'>): boolean => t.from === 'umland' || t.from === BRUECKE_HERKUNFT || t.from === FLUSSBRUECKE_HERKUNFT;
 
 /** Zeichnung: Bohlen, Pfosten und Handläufe aus dem Fantasy-Town-Kit. */
 export function brueckenTeile(): WeltTeil[] {
   const teile: WeltTeil[] = [];
   const kit = 'fantasy-town-kit';
-  // Die Bohle ist 1 × 0,06 × 1 groß.
-  const bohle = (x: number, unten: number, z: number, breit: number, dick: number, lang: number): void => {
-    teile.push({ kit, model: 'planks', pos: [x, unten, z], scale: [breit, dick / 0.06, lang], from: BRUECKE_HERKUNFT, solid: false });
-  };
-  for (const s of brueckenStuecke()) {
-    bohle(0, s.oben - BRUECKE_DICKE, s.z, BRUECKE_HALB * 2, BRUECKE_DICKE, s.lang);
-  }
-  for (const seite of [-1, 1]) {
-    const x = seite * GELAENDER_X;
-    for (let dz = -MITTE_HALB; dz <= MITTE_HALB; dz += 3) {
-      teile.push({ kit, model: 'pillar-wood', pos: [x, BRUECKE_OBEN, BRUECKE_Z + dz], scale: [1, GELAENDER, 1], from: BRUECKE_HERKUNFT, solid: false });
+  for (const b of BRUECKEN) {
+    const from = b === HAUPT ? BRUECKE_HERKUNFT : FLUSSBRUECKE_HERKUNFT;
+    // Aus Lage quer und entlang der Brücke wird die Weltlage.
+    const ort = (q: number, y: number, l: number): [number, number, number] => (b.achse === 'z' ? [b.x + q, y, l] : [l, y, b.z + q]);
+    // Die Bohle ist 1 × 0,06 × 1 groß.
+    const bohle = (q: number, unten: number, l: number, breit: number, dick: number, lang: number): void => {
+      const scale: [number, number, number] = b.achse === 'z' ? [breit, dick / 0.06, lang] : [lang, dick / 0.06, breit];
+      teile.push({ kit, model: 'planks', pos: ort(q, unten, l), scale, from, solid: false });
+    };
+    for (const s of brueckenStuecke(b)) bohle(0, s.oben - BRUECKE_DICKE, s.z, BRUECKE_HALB * 2, BRUECKE_DICKE, s.lang);
+    for (const seite of [-1, 1]) {
+      const q = seite * GELAENDER_X;
+      for (let d = -b.mitteHalb; d <= b.mitteHalb; d += 3) {
+        teile.push({ kit, model: 'pillar-wood', pos: ort(q, obenVon(b), mitte(b) + d), scale: [1, GELAENDER, 1], from, solid: false });
+      }
+      bohle(q, obenVon(b) + GELAENDER - 0.1, mitte(b), 0.16, 0.1, b.mitteHalb * 2);
     }
-    bohle(x, BRUECKE_OBEN + GELAENDER - 0.1, BRUECKE_Z, 0.16, 0.1, MITTE_HALB * 2);
   }
   return teile;
 }
@@ -88,21 +113,18 @@ const GELAENDER = 0.8;
 /** Geländer knapp außerhalb der Bohlen: Wer geradeaus über den Steg läuft, gleitet an ihrem Ende nach innen ab. */
 const GELAENDER_X = BRUECKE_HALB + 0.1;
 
-/** Feste Körper der Brücke: die Bohlenstücke und die beiden Geländer über der Mitte. */
-export function brueckenColliders(): WorldStaticColliderSpec[] {
-  const out: WorldStaticColliderSpec[] = brueckenStuecke().map((s, i) => ({
-    kind: 'cuboid',
-    id: `bruecke-${i}`,
-    position: [0, s.oben - BRUECKE_DICKE / 2, s.z],
-    half: [BRUECKE_HALB, BRUECKE_DICKE / 2, s.lang / 2],
-  }));
-  for (const seite of [-1, 1]) {
-    out.push({
-      kind: 'cuboid',
-      id: `bruecke-gelaender${seite}`,
-      position: [seite * GELAENDER_X, BRUECKE_OBEN + GELAENDER / 2, BRUECKE_Z],
-      half: [0.08, GELAENDER / 2, MITTE_HALB],
-    });
+/** Feste Körper der Brücken: die Bohlenstücke und die beiden Geländer über der Mitte. */
+export function brueckenColliders(ohneHaupt = false): WorldStaticColliderSpec[] {
+  const out: WorldStaticColliderSpec[] = [];
+  for (const b of BRUECKEN) {
+    if (ohneHaupt && b === HAUPT) continue;
+    const id = b === HAUPT ? 'bruecke' : `flussbruecke-${b.id}`;
+    const ort = (q: number, y: number, l: number): [number, number, number] => (b.achse === 'z' ? [b.x + q, y, l] : [l, y, b.z + q]);
+    const halb = (q: number, y: number, l: number): [number, number, number] => (b.achse === 'z' ? [q, y, l] : [l, y, q]);
+    brueckenStuecke(b).forEach((s, i) => out.push({ kind: 'cuboid', id: `${id}-${i}`, position: ort(0, s.oben - BRUECKE_DICKE / 2, s.z), half: halb(BRUECKE_HALB, BRUECKE_DICKE / 2, s.lang / 2) }));
+    for (const seite of [-1, 1]) {
+      out.push({ kind: 'cuboid', id: `${id}-gelaender${seite}`, position: ort(seite * GELAENDER_X, obenVon(b) + GELAENDER / 2, mitte(b)), half: halb(0.08, GELAENDER / 2, b.mitteHalb) });
+    }
   }
   return out;
 }
@@ -132,7 +154,8 @@ export function wasserSensoren(): WorldSensorSpec[] {
  */
 export function kameraHoehe(taucht: boolean, x: number, z: number): number | null {
   if (taucht) return WASSER_Y - 0.25;
-  return Math.abs(x) < BRUECKE_HALB + 12 && Math.abs(z - BRUECKE_Z) < 10 ? BRUECKE_OBEN - BRUECKE_DICKE - 0.25 : null;
+  const nahe = BRUECKEN.find((b) => quer(b, x, z) < BRUECKE_HALB + 12 && Math.abs(laengs(b, x, z) - mitte(b)) < 10);
+  return nahe ? obenVon(nahe) - BRUECKE_DICKE - 0.25 : null;
 }
 
 /** Kamera höchstens auf `hoehe` und so weit zur Figur hin, bis unter ihr freier Raum ist (nicht im Ufer). */

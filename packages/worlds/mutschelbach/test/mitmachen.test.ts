@@ -182,9 +182,9 @@ describe('Boot auf der Echaz', () => {
   });
 
   it('fährt kürzer oder gar nicht, wenn etwas ins Wasser gebaut ist; ohne Steg steigt man am Ufer ein', () => {
-    const kurz = bootsRunde(bebaut(92, 289), steg)!;
+    const kurz = bootsRunde(bebaut(72, 286.8), steg)!;
     expect(kurz.laenge).toBeLessThan(runde.laenge);
-    let w = bebaut(92, 289);
+    let w = bebaut(72, 286.8);
     w = bebaut(20, 282, w);
     w = bebaut(44, 285, w);
     expect(bootsRunde(w, steg)).toBe(null);

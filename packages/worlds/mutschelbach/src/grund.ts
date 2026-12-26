@@ -1,5 +1,5 @@
 import { BRUECKE_HALB, BRUECKE_HERKUNFT, BRUECKE_LANG, BRUECKE_Z } from './bruecke';
-import { echazDistance } from './geografie';
+import { altEchazDistance as echazDistance } from './altGeografie';
 import { altesRelief, buildRelief, reliefVorKranz, type Relief } from './relief';
 import { HEX_W, STADT_R, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
 import { buildUmland, hexCenter } from './umland';
@@ -51,7 +51,7 @@ function alle(seed: string): Reliefs {
   return r;
 }
 
-/** Hat die schwimmbare Echaz den Boden hier verändert? Weiter als 200 m vom Fluss nie. */
+/** `echazDistance` hier: die Echaz von damals. Hat die schwimmbare Echaz den Boden hier verändert? Weiter als 200 m vom Fluss nie. */
 export function bodenGeaendert(x: number, z: number, seed: string = WELT_SEED): boolean {
   if (echazDistance(x, z) > 200) return false;
   const r = alle(seed);

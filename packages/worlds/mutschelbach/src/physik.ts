@@ -131,7 +131,7 @@ export function randColliders(): WorldStaticColliderSpec[] {
 
 /** Immer geladene Körper neben den Abschnitten: Brücke und Rand. */
 export function dauerColliders(welt: Pick<Welt, 'relief'>): WorldStaticColliderSpec[] {
-  return [...(welt.relief.ohneBruecke ? [] : brueckenColliders()), ...landColliders(), ...randColliders()];
+  return [...brueckenColliders(welt.relief.ohneBruecke), ...landColliders(), ...randColliders()];
 }
 
 /** Alle statischen Collider der Welt auf einmal (Tests, Vergleich): erst der Boden, dann die Blöcke, die Brücke und zuletzt der Rand. */

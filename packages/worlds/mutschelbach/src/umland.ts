@@ -1,9 +1,10 @@
-import { BRUECKE_LANG, BRUECKE_Z, brueckenTeile } from './bruecke';
-import { landstrasseAbstand, burgwegDistance, ACHALM, LANDSTRASSE_HALB } from './geografie';
+import { BRUECKE_LANG, BRUECKE_Z, brueckenTeile, BRUECKE_HERKUNFT } from './bruecke';
+import { landstrasseAbstand, burgwegDistance, flussDistance, ACHALM, BERGE, LANDSTRASSE_HALB, LICHTUNGEN } from './geografie';
 import { albwegDistance } from './ferne';
-import { seewegAbstand } from './stausee/form';
+import { imStausee, seewegAbstand } from './stausee/form';
 import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from './lande';
 import { HEIM_R, landwegDistance } from './kranz';
+import { inOrtschaft, ortsPflaster } from './ortschaften';
 import { altesRelief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
@@ -58,13 +59,17 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   weg = Math.max(weg, Math.min(pfad(seewegAbstand(x, z), BURGWEG_HALB), flach(0.9), ueberWasser));
   // Burgweg: gestampfter Pfad bis zum Tor der Burg; in steilem und hohem Fels endet er.
   weg = Math.max(weg, Math.min(pfad(burgwegDistance(x, z), BURGWEG_HALB), flach(0.65), ueberWasser, (70 - h) / 4));
+  // Die Orte der Umgebung: gepflasterter Platz und Weg dorthin.
+  weg = Math.max(weg, Math.min(ortsPflaster(x, z, zelle * 0.75), ueberWasser));
   // Fels: steil, hoch oder der nackte Gipfel der Achalm rund um die Burg.
   // Jenseits der Heimat trägt die Albhochfläche im Süden Wiese: Fels nur, wo es steil ist oder die Gipfel aufragen.
   const felsAb = z > 850 ? 70 + 42 * Math.min(1, Math.max(0, (Math.hypot(x, z) - HEIM_R) / 90)) : 70;
-  const fels = Math.max((steigung - 0.65) / 0.09, (h - felsAb) / 4, (55 - Math.hypot(x - ACHALM.x, z - ACHALM.z)) / 4);
+  // Uferhänge und die Einzelberge (Georgenberg, Roßberg) sind bewachsen: dort erst ab deutlich steileren Hängen Fels.
+  const bewachsen = flussDistance(x, z) < 45 || BERGE.some((b) => Math.hypot(x - b.x, z - b.z) < b.r);
+  const fels = Math.max((steigung - (bewachsen ? 0.92 : 0.65)) / 0.09, (h - felsAb) / 4, (55 - Math.hypot(x - ACHALM.x, z - ACHALM.z)) / 4);
   const sand = (-0.2 - h) / 0.3;
   const acker = Math.min((valueNoise(seed + 31, x, z, 180) - 0.55) / 0.03, (520 - Math.hypot(x, z)) / 8, (4 - h) / 0.5, (0.15 - steigung) / 0.05);
-  return [feld(acker), feld(sand), feld(fels), feld(weg)];
+  return [feld(inOrtschaft(x, z) ? -1 : acker), feld(sand), feld(fels), feld(weg)];
 }
 
 /** Die Bodenart, die nach den Feldern gilt: Weg vor Fels vor Sand vor Acker, sonst Wiese. */
@@ -87,7 +92,7 @@ export function waldAt(seed: number, x: number, z: number, h: number): boolean {
   if (burgwegDistance(x, z) < 6) return false;
   // Bewaldete Hänge der Achalm.
   const dA = Math.hypot(x - ACHALM.x, z - ACHALM.z);
-  if (dA > 60 && dA < 170) return true;
+  if (dA > 60 && dA < 150) return true;
   return valueNoise(seed + 41, x, z, 150) > (h > 6 ? 0.35 : 0.58);
 }
 
@@ -110,8 +115,8 @@ export function buildUmland(seedText: string, radius = WELT_R): Umland {
   const rowMax = Math.ceil(radius / (HEX_W * 0.866)) + 1;
   const colMax = Math.ceil(radius / HEX_W) + 1;
   const frei = STADT_R + HEX_W * 0.9;
-  // Brücke über die Echaz bei x = 0 (`bruecke.ts`).
-  if (radius >= BRUECKE_Z + BRUECKE_LANG) teile.push(...brueckenTeile());
+  // Brücken über Echaz und Neckar (`bruecke.ts`).
+  teile.push(...brueckenTeile().filter((t) => Math.hypot(t.pos[0], t.pos[2]) <= radius || (radius >= BRUECKE_Z + BRUECKE_LANG && t.from === BRUECKE_HERKUNFT)));
   for (let row = -rowMax; row <= rowMax; row += 1) {
     for (let col = -colMax; col <= colMax; col += 1) {
       const [x, z] = hexCenter(col, row);
@@ -126,6 +131,12 @@ export function buildUmland(seedText: string, radius = WELT_R): Umland {
         const bz = z + (hash2(seed + 2, col, row * 31 + i) - 0.5) * HEX_W * 0.7;
         const y = relief.y(bx, bz);
         if (y < -0.2 || relief.steigung(bx, bz) > 0.65 || burgwegDistance(bx, bz) < 4) continue;
+        if (inOrtschaft(bx, bz, 3)) continue;
+        // Die Burg und der Stausee bleiben baumfrei.
+        if (Math.hypot(bx - ACHALM.x, bz - ACHALM.z) < 22 || imStausee(bx, bz, 4)) continue;
+        // Ebenso Landstraßen, Wanderwege und die Plätze am Berg.
+        if (landwegDistance(bx, bz) < 4 || albwegDistance(bx, bz) < 3 || seewegAbstand(bx, bz) < 3) continue;
+        if (LICHTUNGEN.some(([x0, z0, x1, z1]) => bx > x0 - 2 && bx < x1 + 2 && bz > z0 - 2 && bz < z1 + 2)) continue;
         const hoch = hash2(seed + 3, col + i, row) > 0.45;
         const s = 2.6 + hash2(seed + 4, col, row + i) * 1.4;
         teile.push({

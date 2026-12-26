@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { KACHEL, STUFEN, baueKachel, stufeFuer } from '../src/gelaende';
-import { buildRelief } from '../src/relief';
+import { KACHEL, STUFEN, baueKachel, kulissenPunkt, stufeFuer } from '../src/gelaende';
+import { ECHAZ } from '../src/geografie';
+import { WASSER_Y, buildRelief } from '../src/relief';
 import { seedNumber } from '../src/rng';
 import { bodenFelder } from '../src/umland';
 import { SPAWN, WELT_SEED } from '../src/spec';
@@ -9,6 +10,34 @@ const relief = buildRelief(WELT_SEED);
 const seed = seedNumber(WELT_SEED);
 
 describe('Gelände-Netz', () => {
+  it('lässt ferne Flüsse auch auf grobem Gitter nicht abreißen', () => {
+    // Entlang der Echaz liegt an jeder Stelle mindestens eine Ecke der umgebenden Gitterzelle unter Wasser.
+    const netze = new Map<string, ReturnType<typeof baueKachel>>();
+    const [ax, az] = ECHAZ[6]!;
+    const [bx, bz] = ECHAZ[10]!;
+    for (const [x0, z0, x1, z1] of [[ax, az, ECHAZ[7]![0], ECHAZ[7]![1]], [ECHAZ[9]![0], ECHAZ[9]![1], bx, bz]] as const) {
+      for (let t = 0; t <= 1; t += 0.02) {
+        const [x, z] = [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
+        const [cx, cz] = [Math.floor(x / KACHEL), Math.floor(z / KACHEL)];
+        const key = `${cx},${cz}`;
+        const netz = netze.get(key) ?? baueKachel(relief, seed, cx, cz, 16);
+        netze.set(key, netz);
+        const w = KACHEL / 16 + 1;
+        const [i, j] = [Math.floor((x - cx * KACHEL) / 16), Math.floor((z - cz * KACHEL) / 16)];
+        const ecken = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([di, dj]) => netz.positions[((j + dj!) * w + i + di!) * 3 + 1]!);
+        expect(Math.min(...ecken)).toBeLessThan(WASSER_Y);
+      }
+    }
+  });
+
+  it('hält das Land der fernen Kulisse über dem Wasser', () => {
+    for (let x = -900; x <= 900; x += 96) {
+      for (let z = -480; z <= 900; z += 96) {
+        if (relief.y(x, z) > WASSER_Y) expect(kulissenPunkt(relief, seed, x, z).y).toBeGreaterThan(WASSER_Y);
+      }
+    }
+  });
+
   it('baut je Stufe die erwartete Dreieckszahl ohne ungültige Werte', () => {
     for (const stufe of STUFEN) {
       const n = KACHEL / stufe;
@@ -60,7 +89,7 @@ describe('Gelände-Netz', () => {
 
   it('Echaz ist schmal: wenige Meter Wasser breit', () => {
     let breite = 0;
-    for (let x = -5; x <= 5; x += 0.5) if (relief.y(300 + x * 0, 316 + x) < -0.45) breite += 0.5;
+    for (let x = -5; x <= 5; x += 0.5) if (relief.y(60, 286 + x) < -0.45) breite += 0.5;
     expect(breite).toBeLessThan(14);
     expect(breite).toBeGreaterThan(3);
   });
