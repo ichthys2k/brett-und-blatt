@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, addRingSub, claimRing, pruneRing, removeRingSub, parsePushSubscription, pushPayload, RING_TTL_S, type Access, type FriendEntry, type RingEntry,
+import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, FRIEND_SHARDS, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, addRingSub, claimRing, pruneRing, removeRingSub, parsePushSubscription, pushPayload, RING_TTL_S, type Access, type FriendEntry, type RingEntry,
   type TournamentOperatorEntry,
 } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
@@ -282,6 +282,7 @@ import { onlineGames } from './games';
 import { officialLearnFor } from './lernpakete';
 import { BuildSite } from './baustelle';
 import { isOperator } from './operator';
+import { cleanupClass, cleanupMailboxes, cleanupOrder, cleanupPublicRank, cleanupRings, isClassCleanup, runCleanup, type Cleanup, type CleanupResult } from './aufraeumen';
 import { BUILD_SITE_ID, rewindLogTarget, rewindLook, rewindOrder, rewindPrepare, rewindTarget, rewindTime, runRewind, type Rewindable, type RewindKind, type RewindPoint } from './rewind';
 
 export { BuildSite };
@@ -524,6 +525,19 @@ function errorStub(env: Env): DurableObjectStub<LobbyRegistry> {
   return namespace.get(namespace.idFromName('fehler'));
 }
 
+/** Speicher, in denen die Daten eines Schalters liegen (`aufraeumen.ts`). */
+function cleanupTargets(env: Env, order: { feature: Cleanup; ids: string[]; code: string | null }): { cleanup(feature: Cleanup, apply: boolean): Promise<CleanupResult> }[] {
+  const { feature, ids, code } = order;
+  const missing = { cleanup: async (): Promise<CleanupResult> => 'fehlt' };
+  if (isClassCleanup(feature)) {
+    const parsed = code === null ? null : parseClassCode(code);
+    return code === null ? ids.map((id) => classStubById(env, id) ?? missing) : [parsed ? classStub(env, parsed) : missing];
+  }
+  if (feature === 'briefkasten-pass') return [redeemStub(env)];
+  if (feature === 'freunde-mitteilung') return Array.from({ length: FRIEND_SHARDS }, (_, shard) => friendStub(env, shard));
+  return [registryStub(env)];
+}
+
 function backupStub(env: Env, id: string): DurableObjectStub<BackupVault> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.BACKUPS : env.BACKUPS.jurisdiction('eu');
   return namespace.get(namespace.idFromName(id));
@@ -562,6 +576,15 @@ function packageStub(env: Env, id: string): DurableObjectStub<PackageShare> {
 function classStub(env: Env, code: string): DurableObjectStub<ClassRoom> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.CLASSES : env.CLASSES.jurisdiction('eu');
   return namespace.get(namespace.idFromName(code));
+}
+
+/** Klasse nach der Kennung ihres Speichers statt nach ihrem Code (Betreiber, `aufraeumen.ts`); `null`, wenn es keine Kennung dieser Art ist. */
+function classStubById(env: Env, id: string): DurableObjectStub<ClassRoom> | null {
+  try {
+    return env.CLASSES.get(env.CLASSES.idFromString(id));
+  } catch {
+    return null;
+  }
 }
 
 /** Rollen eines Geräts in einer Organisation; bei Fehlern keine (lieber zu wenig Recht als zu viel). */
@@ -1569,6 +1592,35 @@ export default {
       const done = await runRewind(stub, { reset: order });
       // Spur ohne Schlüssel und ohne ganzen Code; das Lesezeichen davor ist der Rückweg, falls die Antwort verloren geht.
       console.log(JSON.stringify({ betreiber: 'zuruecksetzen', art: kind, ziel: rewindLogTarget(kind, target), am: new Date().toISOString(), ok: done.body.ok === true, lesezeichen: done.body.lesezeichen, davor: done.body.lesezeichenDavor }));
+      return json(done.body, done.status, noStore);
+    }
+
+    // Daten eines ausgeschalteten Schalters zählen oder löschen (docs/betreiber.md, „Daten ausgeschalteter Funktionen löschen“).
+    const cleanup = /^\/betreiber\/aufraeumen\/([a-z-]{1,40})$/.exec(url.pathname);
+    if (cleanup) {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, noStore);
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, noStore);
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      if (!(await isOperator(request, env.OPERATOR_KEY))) {
+        await limiter.miss();
+        return json({ error: 'nicht erlaubt' }, 401, noStore);
+      }
+      const body = await readJson(request, 8192);
+      if (!body) return json({ error: 'body' }, 400, noStore);
+      const order = cleanupOrder(cleanup[1]!, body);
+      // Fehlt nur das Ziel, geht „Schalter an“ vor: So erfährt es das Skript, bevor es alle Klassen auflistet.
+      if ('error' in order && order.error !== 'ziel') return json(order, 400, noStore);
+      const feature = cleanup[1] as Cleanup;
+      // Eine eigene Testliste (Mitteilung unter Freunden) lässt sich keinem Eintrag zuordnen: Dann gilt der Schalter als an.
+      if (featureOn(env, feature) || (feature === 'freunde-mitteilung' && testCodesFromEnv(env.FREIGABEN_TEST_MITTEILUNG).size > 0)) {
+        return json({ error: 'an', hinweis: 'Der Schalter ist noch an. Aufgeräumt wird erst, wenn er aus ist.' }, 409, noStore);
+      }
+      if ('error' in order) return json(order, 400, noStore);
+      const { expected } = order;
+      const done = await runCleanup(feature, cleanupTargets(env, order), expected);
+      if (expected !== null) console.log(JSON.stringify({ betreiber: 'aufraeumen', schalter: feature, am: new Date().toISOString(), status: done.status, geloescht: done.body.geloescht ?? 0 }));
       return json(done.body, done.status, noStore);
     }
 
@@ -3211,6 +3263,18 @@ export class LobbyRegistry extends DurableObject<Env> {
     );
   }
 
+  /** Öffentliche Rangliste bzw. Hinweis-Abos des Schwarzen Bretts zählen oder löschen (`aufraeumen.ts`). */
+  async cleanup(feature: Cleanup, apply: boolean): Promise<CleanupResult> {
+    if (feature === 'tafelrunde-rangliste-offen') return cleanupPublicRank(this.ctx.storage, apply);
+    if (feature !== 'push-hinweise') return 'fehlt';
+    const count = this.boardPush.book.toJSON().length;
+    if (apply) {
+      this.boardPush = newBoardPushState();
+      await this.ctx.storage.delete('boardPush');
+    }
+    return count;
+  }
+
   /** Öffentliche Rangliste der Tafelrunde (Schalter `tafelrunde-rangliste-offen`). `key`: Prüfwert der Gerätekennung. */
   async publicRank(action: 'board' | 'report' | 'forget', key: string, token: string, reportJson: string | null): Promise<string> {
     const state = (await this.ctx.storage.get<PublicRankState>('rang:tafelrunde')) ?? { entries: {} };
@@ -4370,6 +4434,16 @@ export class ClassRoom extends DurableObject<Env> {
     return true;
   }
 
+  /** Daten eines ausgeschalteten Schalters zählen oder löschen (`aufraeumen.ts`); steht die Klasse auf der Testliste, bleibt alles. */
+  cleanup(feature: Cleanup, apply: boolean): Promise<CleanupResult> {
+    return this.inTurn(async () => {
+      const state = await this.ctx.storage.get<ClassState>('class');
+      if (!state || !isClassCleanup(feature)) return 'fehlt';
+      if (featureOn(this.env, feature, state.code)) return 'an';
+      return cleanupClass(feature, this.ctx.storage, apply);
+    });
+  }
+
   /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */
   rewindLook(at: number): ReturnType<typeof rewindLook> {
     return rewindLook(this.ctx.storage, at);
@@ -4832,6 +4906,11 @@ export class AccountLockBox extends DurableObject<Env> {
  * nicht, deshalb bleiben die Einträge (je erledigter Aufgabe etwa 100 Bytes).
  */
 export class RedeemLedger extends DurableObject<Env> {
+  /** Passangaben in den Briefkästen zählen oder löschen (`aufraeumen.ts`); Gutscheine und Verbindungen bleiben. */
+  async cleanup(feature: Cleanup, apply: boolean): Promise<CleanupResult> {
+    return feature === 'briefkasten-pass' ? cleanupMailboxes(this.ctx.storage, apply) : 'fehlt';
+  }
+
   async redeem(id: string, hashedClaim: string): Promise<RedeemOutcome> {
     const key = `code:${id}`;
     const outcome = decideRedeem(await this.ctx.storage.get<RedeemEntry>(key), hashedClaim);
@@ -5012,6 +5091,11 @@ export class AiBudget extends DurableObject<Env> {
  * Zeitpunkt; unberührte Fächer räumt ein täglicher Wecker nach `FRIEND_KEEP_MS` weg.
  */
 export class FriendBoard extends DurableObject<Env> {
+  /** Abos der Freundes-Mitteilung zählen oder löschen (`aufraeumen.ts`). */
+  async cleanup(feature: Cleanup, apply: boolean): Promise<CleanupResult> {
+    return feature === 'freunde-mitteilung' ? cleanupRings(this.ctx.storage, apply) : 'fehlt';
+  }
+
   async read(slots: string[]): Promise<Record<string, FriendEntry>> {
     const stored = await this.ctx.storage.get<FriendEntry>(slots.map((slot) => `fach:${slot}`));
     const out: Record<string, FriendEntry> = {};
