@@ -36,7 +36,7 @@ export const funkel: HeroModule = {
     ease: 1,
     color: '#e2663b',
     passive: { name: 'Warme Pfoten', text: 'Der Schnee taut unter ihm: Rutschige und zähe Stellen bremsen ihn nicht.' },
-    base: { dry: 610, dryUp: 66, puste: 125, pusteUp: 11, pusteRegen: 4, arm: 49, armUp: 5.4, guard: 14, guardUp: 2.2, speed: 4.3, range: 5.4, every: 1.05, regen: 2 },
+    base: { dry: 610, dryUp: 66, puste: 125, pusteUp: 11, pusteRegen: 4, arm: 48.5, armUp: 5.4, guard: 14, guardUp: 2.2, speed: 4.3, range: 5.4, every: 1.05, regen: 2 },
     abilities: kit(
       { name: 'Warmer Hauch', aim: 'kegel', range: 6, size: 0.7, cost: [30, 34, 38], cooldown: [8, 7.3, 6.6], v: { trocken: [65, 100, 135] }, craft: { trocken: 0.8 }, say: (n) => `Haucht warm nach vorn: Freunde davor (und er selbst halb) trocknen ${n('trocken')}.` },
       { name: 'Schmelzen', aim: 'punkt', range: 7, size: 2.6, cost: [28, 30, 32], cooldown: [11, 10, 9], v: { nass: [65, 100, 135] }, craft: { nass: 0.6 }, say: (n) => `Taut Mauern, Fässer, Hügel und Burgen weg. Wer dort steht: ${n('nass')} Nässe aus Matsch.` },

@@ -773,7 +773,11 @@ describe('Übergabe', () => {
     expect(l.helpers.length).toBe(s.helpers.filter((h) => h.sort === 'helfer').length);
     run(s, 2);
     run(l, 2);
-    s.heroes.forEach((h, i) => expect(Math.hypot(l.heroes[i]!.x - h.x, l.heroes[i]!.z - h.z)).toBeLessThan(6));
+    // Würfe in der Luft gehen bei der Übergabe verloren: Wer deshalb nur in einem Stand nass wird, läuft anders weiter.
+    s.heroes.forEach((h, i) => {
+      const o = l.heroes[i]!;
+      if (h.wet > 0 === o.wet > 0) expect(Math.hypot(o.x - h.x, o.z - h.z)).toBeLessThan(6);
+    });
     expect(ids(l)).toContain(1);
     run(l, 481);
     expect(l.over).not.toBeNull();

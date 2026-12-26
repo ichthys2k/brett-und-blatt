@@ -22,7 +22,7 @@ export const poldi: HeroModule = {
     ease: 3,
     color: '#2f8f5b',
     passive: { name: 'Verdeckte Karten', text: 'Die anderen sehen nicht, wie trocken er noch ist.' },
-    base: { dry: 600, dryUp: 67, puste: 110, pusteUp: 9, pusteRegen: 3.5, arm: 53, armUp: 6, guard: 13, guardUp: 2.2, speed: 4.3, range: 5.4, every: 1, regen: 1.9 },
+    base: { dry: 680, dryUp: 67, puste: 110, pusteUp: 9, pusteRegen: 3.5, arm: 59.5, armUp: 6, guard: 14, guardUp: 2.2, speed: 4.3, range: 5.9, every: 1, regen: 1.9 },
     abilities: kit(
       { name: 'Bluff', aim: 'linie', range: 9, size: 1.7, cost: [26, 29, 32], cooldown: [6.5, 6, 5.5], v: { nass: [100, 150, 200] }, craft: { nass: 0.9 }, say: (n) => `Wirft eine dicke Kugel: meist ${n('nass')} Nässe, manchmal nur Luft. Vorher sieht das keiner.` },
       { name: 'Pokerface', aim: 'selbst', range: 0, size: 0, cost: [25, 25, 25], cooldown: [18, 16, 14], v: { schild: [30, 50, 70] }, craft: { schild: 0.4 }, say: (n) => `Steht 5 s als Schneemann da, bis er sich rührt oder nass wird. Ein Schirm hält ${n('schild')} Nässe ab.` },

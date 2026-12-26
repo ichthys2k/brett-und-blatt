@@ -49,7 +49,7 @@ export const mika: HeroModule = {
     ease: 2,
     color: '#b8433f',
     passive: { name: 'Ruhige Hand', text: 'Steht sie 1,5 s still, wirft sie 2 m weiter und etwas stärker.' },
-    base: { dry: 600, dryUp: 66, puste: 120, pusteUp: 10, pusteRegen: 3.8, arm: 55, armUp: 6.1, guard: 11, guardUp: 2, speed: 4.2, range: 5.6, every: 1, regen: 1.8 },
+    base: { dry: 600, dryUp: 66, puste: 120, pusteUp: 10, pusteRegen: 3.8, arm: 56, armUp: 6.1, guard: 11, guardUp: 2, speed: 4.2, range: 5.3, every: 1, regen: 1.8 },
     abilities: kit(
       { name: 'Stäbchenwurf', aim: 'linie', range: 8, size: 0.9, cost: [24, 26, 28], cooldown: [6, 5.4, 4.8], v: { nass: [70, 102, 134] }, craft: { nass: 0.6 }, say: (n) => `Wirft ein Stäbchen: ${n('nass')} Nässe. Es bleibt liegen und bremst, wer darüber läuft.` },
       { name: 'Aufsammeln', aim: 'selbst', range: 0, size: 1, cost: [25, 27, 29], cooldown: [10, 9, 8], v: { nass: [40, 60, 80] }, craft: { nass: 0.45 }, say: (n) => `Alle Stäbchen fliegen zu ihr zurück: ${n('nass')} Nässe für jeden, der im Weg steht.` },

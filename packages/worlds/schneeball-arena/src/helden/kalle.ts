@@ -21,7 +21,7 @@ export const kalle: HeroModule = {
     ease: 1,
     color: '#e8743a',
     passive: { name: 'In Schwung', text: 'Je länger er läuft, desto weniger bremst und schiebt ihn etwas (bis 60 %).' },
-    base: { dry: 730, dryUp: 86, puste: 95, pusteUp: 8, pusteRegen: 3, arm: 56, armUp: 6, guard: 22, guardUp: 3, speed: 4.2, range: 4.8, every: 1, regen: 2.3 },
+    base: { dry: 765, dryUp: 86, puste: 95, pusteUp: 8, pusteRegen: 3, arm: 59, armUp: 6, guard: 22, guardUp: 3, speed: 4.2, range: 4.8, every: 1, regen: 2.3 },
     abilities: kit(
       { name: 'Wirbel', aim: 'selbst', range: 0, size: 3.2, cost: [30, 33, 36], cooldown: [9, 8.3, 7.6], v: { nass: [70, 110, 150] }, craft: { nass: 0.6 }, say: (n) => `Dreht sich wild: ${n('nass')} Nässe, und alle rundum werden weggeschoben.` },
       { name: 'Anlauf', aim: 'linie', range: 7, size: 2.2, cost: [28, 30, 32], cooldown: [11, 10, 9], v: { nass: [50, 80, 110] }, craft: { nass: 0.5 }, say: (n) => `Saust geradeaus. Wer im Weg steht, bekommt ${n('nass')} Nässe und fliegt zur Seite.` },

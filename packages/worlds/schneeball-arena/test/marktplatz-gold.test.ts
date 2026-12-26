@@ -8,6 +8,7 @@ import { ARENA, arenaGame, type ArenaOptions } from '../src/rules';
  * Noch einmal mit sechzehn Figuren (vorher geprüft: Mit den zwölf alten im Topf sind alle Werte unverändert).
  * Und mit einundzwanzig Figuren (vorher geprüft: Mit den sechzehn alten im Topf sind alle Werte unverändert).
  * Und mit sechsundzwanzig Figuren (vorher geprüft: Mit den einundzwanzig alten im Topf sind alle Werte unverändert).
+ * Danach am 26.12.2026 neu aufgenommen, weil die Werte vieler Figuren nachgestellt wurden.
  */
 
 const NEW_KEYS = new Set(['map', 'ball', 'goal']);
@@ -45,10 +46,10 @@ describe('Marktplatz spielt wie festgehalten', () => {
       record({ minutes: 12, bots: 'schwer' }, 'gold-4'),
     ]).toMatchInlineSnapshot(`
       [
-        "bdd80abe 2:teamfahne 5385",
-        "f719a 1:teamfahne 8220",
-        "f0dfbde 1:teamfahne 7935",
-        "e6472ee6 2:schneekraft 14401",
+        "dfc5b4c5 1:fahnen 6000",
+        "1dbade06 2:teamfahne 9599",
+        "45999ad4 1:teamfahne 8362",
+        "233c4791 2:teamfahne 14047",
       ]
     `);
   });

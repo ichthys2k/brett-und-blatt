@@ -52,7 +52,7 @@ export const konrad: HeroModule = {
     ease: 2,
     color: '#4c8cbf',
     passive: { name: 'Dahinter ist’s trocken', text: 'Hinter seiner Kugel ist er von vorn geschützt: Je größer sie ist, desto mehr.' },
-    base: { dry: 710, dryUp: 82, puste: 100, pusteUp: 8, pusteRegen: 3.1, arm: 54, armUp: 5.8, guard: 20, guardUp: 3, speed: 4.15, range: 4.6, every: 1.05, regen: 2.2 },
+    base: { dry: 710, dryUp: 82, puste: 100, pusteUp: 8, pusteRegen: 3.1, arm: 56, armUp: 5.8, guard: 20, guardUp: 3, speed: 4.15, range: 4.6, every: 1.05, regen: 2.2 },
     abilities: kit(
       { name: 'Anrollen', aim: 'linie', range: 6, size: 2, cost: [28, 30, 32], cooldown: [10, 9, 8], v: { nass: [65, 100, 135] }, craft: { nass: 0.6 }, say: (n) => `Stürmt mit der Kugel voran: ${n('nass')} Nässe und weggeschoben. Große Kugel, mehr Nässe.` },
       { name: 'Loslassen', aim: 'linie', range: 11, size: 1.8, cost: [32, 35, 38], cooldown: [11, 10, 9], v: { nass: [75, 115, 155] }, craft: { nass: 0.7 }, say: (n) => `Lässt die Kugel rollen: ${n('nass')} Nässe für alle im Weg. Danach formt er eine neue.` },

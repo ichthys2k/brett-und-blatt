@@ -49,7 +49,7 @@ export const molli: HeroModule = {
     ease: 2,
     color: '#6b5b73',
     passive: { name: 'Feine Nase', text: 'Sie spürt Gegner in 7 m Nähe, auch wenn die sich verstecken. Ihr Team sieht sie dann.' },
-    base: { dry: 640, dryUp: 70, puste: 110, pusteUp: 9, pusteRegen: 3.5, arm: 54, armUp: 6, guard: 14, guardUp: 2.4, speed: 4.5, range: 4.6, every: 0.95, regen: 1.9 },
+    base: { dry: 700, dryUp: 70, puste: 110, pusteUp: 9, pusteRegen: 3.5, arm: 58.5, armUp: 6, guard: 18, guardUp: 2.4, speed: 4.5, range: 4.6, every: 0.95, regen: 1.9 },
     abilities: kit(
       { name: 'Abtauchen', aim: 'punkt', range: 6, size: BURST, cost: [28, 30, 32], cooldown: [10, 9, 8], v: { nass: [65, 100, 135] }, craft: { nass: 0.6 }, say: (n) => `Gräbt sich unter allem durch und taucht am Ziel auf: ${n('nass')} Nässe für alle daneben.` },
       { name: 'Hügel', aim: 'punkt', range: 7, size: 0.8, cost: [22, 24, 26], cooldown: [9, 8, 7], v: { nass: [60, 88, 116] }, craft: { nass: 0.5 }, say: (n) => `Ein kleiner Hügel: Wer darüber stolpert, steht kurz und bekommt ${n('nass')} Nässe. Höchstens drei.` },

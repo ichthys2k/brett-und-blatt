@@ -37,7 +37,7 @@ export const vera: HeroModule = {
     ease: 2,
     color: '#b64ab0',
     passive: { name: 'Farbwechsel', text: 'Jeder Wurf wechselt die Farbe: Rot nasser, Gelb flinker, Grün trocknet, Blau schirmt.' },
-    base: { dry: 600, dryUp: 66, puste: 120, pusteUp: 10, pusteRegen: 3.8, arm: 52, armUp: 5.8, guard: 13, guardUp: 2.2, speed: 4.3, range: 5.6, every: 1, regen: 1.9 },
+    base: { dry: 600, dryUp: 66, puste: 120, pusteUp: 10, pusteRegen: 3.8, arm: 48.5, armUp: 5.8, guard: 13, guardUp: 2.2, speed: 4.3, range: 5.6, every: 1, regen: 1.9 },
     abilities: kit(
       { name: 'Zieh zwei', aim: 'linie', range: 8.5, size: 0.9, cost: [28, 30, 32], cooldown: [6.5, 6, 5.5], v: { nass: [42, 62, 82] }, craft: { nass: 0.4 }, say: (n) => `Wirft zwei Karten dicht nebeneinander: je ${n('nass')} Nässe.` },
       { name: 'Aussetzen', aim: 'punkt', range: 7.5, size: 1.6, cost: [32, 35, 38], cooldown: [15, 14, 13], v: { zeit: [0.9, 1.2, 1.5], nass: [30, 50, 70] }, craft: { nass: 0.3 }, say: (n) => `Ein Gegner muss ${n('zeit')} s aussetzen: nicht laufen, werfen oder zaubern. ${n('nass')} Nässe.` },

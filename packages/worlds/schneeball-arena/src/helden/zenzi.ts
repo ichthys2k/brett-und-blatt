@@ -70,7 +70,7 @@ export const zenzi: HeroModule = {
     ease: 2,
     color: '#d84a3a',
     passive: { name: 'Noch eine Sechs!', text: 'Bei jedem Wurf würfelt sie: Mit einer Sechs darf sie sofort noch einmal werfen.' },
-    base: { dry: 640, dryUp: 70, puste: 115, pusteUp: 10, pusteRegen: 3.6, arm: 53, armUp: 5.9, guard: 14, guardUp: 2.2, speed: 4.25, range: 5.2, every: 1.05, regen: 1.9 },
+    base: { dry: 665, dryUp: 70, puste: 115, pusteUp: 10, pusteRegen: 3.6, arm: 57.5, armUp: 5.9, guard: 14, guardUp: 2.2, speed: 4.25, range: 5.6, every: 1.05, regen: 1.9 },
     abilities: kit(
       { name: 'Zurücksetzen', aim: 'punkt', range: 8, size: 1.6, cost: [30, 33, 36], cooldown: [11, 10, 9], v: { nass: [65, 100, 135] }, craft: { nass: 0.6 }, say: (n) => `Wer getroffen wird, landet dort, wo er vor 3 s stand, und bekommt ${n('nass')} Nässe.` },
       { name: 'Vorrücken', aim: 'freund', range: 8, size: 0, cost: [28, 30, 32], cooldown: [12, 11, 10], v: { flott: [25, 30, 35], schild: [50, 80, 110] }, craft: { schild: 0.5 }, say: (n) => `Ein Freund (oder sie) hüpft weit nach vorn, ist ${n('flott')} % schneller und hat ${n('schild')} Schirm.` },

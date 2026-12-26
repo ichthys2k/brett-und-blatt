@@ -53,7 +53,7 @@ export const gretel: HeroModule = {
     ease: 2,
     color: '#b58a4a',
     passive: { name: 'Flügelchen', text: 'Ab und zu flattert sie beim Laufen von selbst über eine Hecke, die im Weg steht.' },
-    base: { dry: 635, dryUp: 70, puste: 110, pusteUp: 9, pusteRegen: 3.5, arm: 52, armUp: 5.7, guard: 17, guardUp: 2.6, speed: 4.35, range: 4.8, every: 1, regen: 2.1 },
+    base: { dry: 630, dryUp: 70, puste: 110, pusteUp: 9, pusteRegen: 3.5, arm: 50, armUp: 5.7, guard: 17, guardUp: 2.6, speed: 4.35, range: 4.8, every: 1, regen: 2.1 },
     abilities: kit(
       { name: 'Huckepack', aim: 'freund', range: 6, size: 0, cost: [30, 32, 34], cooldown: [14, 13, 12], v: { schild: [80, 125, 170] }, craft: { schild: 0.7 }, say: (n) => `Trägt einen Freund aus dem Getümmel Richtung Zuhause. Beide bekommen ${n('schild')} Schirm.` },
       { name: 'Flügelschlag', aim: 'kegel', range: 5.5, size: 0.75, cost: [28, 30, 32], cooldown: [10, 9, 8], v: { nass: [60, 90, 120] }, craft: { nass: 0.5 }, say: (n) => `Eine Böe bläst Bälle zurück und schiebt Gegner weg: ${n('nass')} Nässe.` },

@@ -76,7 +76,7 @@ export const memo: HeroModule = {
     ease: 3,
     color: '#5a6fd0',
     passive: { name: 'Zwei Gleiche', text: 'Trifft Memo dieselbe Figur zweimal, ist das ein Pärchen: Der zweite Treffer macht 25 % nasser.' },
-    base: { dry: 590, dryUp: 64, puste: 125, pusteUp: 11, pusteRegen: 4, arm: 52, armUp: 5.8, guard: 12, guardUp: 2, speed: 4.25, range: 5.6, every: 1, regen: 1.9 },
+    base: { dry: 590, dryUp: 64, puste: 125, pusteUp: 11, pusteRegen: 4, arm: 51, armUp: 5.8, guard: 12, guardUp: 2, speed: 4.25, range: 5.2, every: 1, regen: 1.9 },
     abilities: kit(
       { name: 'Pärchen', aim: 'punkt', range: 8, size: 4, cost: [30, 33, 36], cooldown: [11, 10, 9], v: { nass: [50, 75, 100] }, craft: { nass: 0.5 }, say: (n) => `Verbindet zwei Gegner 5 s lang: ${n('nass')} Nässe, und wird einer nass, wird der andere mit nass.` },
       { name: 'Aufgedeckt', aim: 'punkt', range: 9, size: 4, cost: [28, 30, 32], cooldown: [13, 12, 11], v: { zeit: [3, 4, 5], nass: [40, 60, 80] }, craft: { nass: 0.4 }, say: (n) => `Deckt ${n('zeit')} s lang alles im Kreis auf, auch Versteckte und Verkleidete: ${n('nass')} Nässe.` },

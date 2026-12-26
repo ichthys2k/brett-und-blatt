@@ -48,7 +48,7 @@ export const frieda: HeroModule = {
     ease: 2,
     color: '#7f9a4f',
     passive: { name: 'Warme Wolle', text: 'Bis zu drei Schafe folgen ihr. Neben einem Schaf trocknet sie schneller.' },
-    base: { dry: 590, dryUp: 64, puste: 120, pusteUp: 10, pusteRegen: 3.8, arm: 50, armUp: 5.6, guard: 13, guardUp: 2.2, speed: 4.2, range: 5.6, every: 1.05, regen: 1.9 },
+    base: { dry: 590, dryUp: 64, puste: 120, pusteUp: 10, pusteRegen: 3.8, arm: 49, armUp: 5.6, guard: 13, guardUp: 2.2, speed: 4.2, range: 5.6, every: 1.05, regen: 1.9 },
     abilities: kit(
       { name: 'Schaf schicken', aim: 'punkt', range: 8, size: 1.2, cost: [26, 28, 30], cooldown: [10, 9, 8], v: { zeit: [5, 6, 7], nass: [40, 65, 90] }, craft: { nass: 0.5 }, say: (n) => `Ein Schaf stellt sich ${n('zeit')} s in den Weg: Niemand kommt durch, wer hineinläuft wird ${n('nass')} nass.` },
       { name: 'Pfiff', aim: 'selbst', range: 0, size: 6, cost: [28, 30, 32], cooldown: [13, 12, 11], v: { nass: [40, 65, 90], trocken: [30, 50, 70] }, craft: { nass: 0.5, trocken: 0.3 }, say: (n) => `Alle Schafe rennen zurück und drängeln: ${n('nass')} Nässe. Freunde in der Nähe trocknen ${n('trocken')}.` },

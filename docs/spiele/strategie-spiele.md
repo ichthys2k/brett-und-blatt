@@ -135,6 +135,38 @@ Beide Spiele sind fertig spielbar unter `#/welt/farbenland` und `#/welt/schneeba
 | Schneeball-Arena mit 21 Figuren (25.12.2026), schwer, Marktplatz | 1200 | linke Seite 48 %, die fünf neuen 43 bis 56 %, alle 41 bis 61 % |
 | dasselbe auf „Die große Kugel“ | 1200 | die fünf neuen 47 bis 55 %; ältere außerhalb 40 bis 60 %: Balduin 63 %, Bruno 60 %, Lotte 35 %, Poldi 32 % |
 | Schneeball-Arena, schwer gegen leicht | 40 | schwer gewinnt alle |
+| Schneeball-Arena mit 26 Figuren, nachgestellt (26.12.2026), schwer, beide Karten | je 1600 | linke Seite 48 % bzw. 50 %, alle Figuren 40 bis 60 % (Messstreuung etwa ±5 Punkte) |
+
+**Siegesanteil je Figur vor und nach dem Nachstellen (26.12.2026, Bots schwer, 8 Minuten, je 1600 Runden mit zufälligen Teams):**
+
+| Figur | Marktplatz vorher | nachher | Kugel vorher | nachher |
+|---|---|---|---|---|
+| Rosa Rössel | 52 % | 51 % | 37 % | 40 % |
+| Bruno Turm | 40 % | 46 % | 48 % | 55 % |
+| Dame Herzeline | 47 % | 45 % | 58 % | 56 % |
+| Till Joker | 54 % | 59 % | 47 % | 43 % |
+| Wanda Würfel | 56 % | 54 % | 58 % | 48 % |
+| Erna Ente | 61 % | 59 % | 68 % | 58 % |
+| Lotte | 44 % | 55 % | 32 % | 41 % |
+| Kalle | 43 % | 42 % | 44 % | 42 % |
+| Klara | 45 % | 45 % | 45 % | 46 % |
+| Balduin | 60 % | 52 % | 65 % | 57 % |
+| Nele | 50 % | 51 % | 46 % | 47 % |
+| Poldi | 39 % | 47 % | 35 % | 49 % |
+| Kunibert | 52 % | 53 % | 42 % | 41 % |
+| Frieda | 53 % | 45 % | 60 % | 57 % |
+| Meta | 48 % | 47 % | 58 % | 57 % |
+| Dora | 41 % | 47 % | 49 % | 47 % |
+| Molli | 46 % | 48 % | 32 % | 41 % |
+| Benno | 50 % | 51 % | 49 % | 47 % |
+| Minna | 54 % | 51 % | 59 % | 55 % |
+| Mika | 53 % | 47 % | 60 % | 56 % |
+| Konrad | 44 % | 43 % | 44 % | 43 % |
+| Zenzi | 44 % | 49 % | 37 % | 41 % |
+| Funkel | 48 % | 49 % | 56 % | 58 % |
+| Gretel | 61 % | 55 % | 52 % | 57 % |
+| Memo | 58 % | 50 % | 59 % | 58 % |
+| Vera | 56 % | 58 % | 60 % | 60 % |
 
 Zahlen zum Drehen: `packages/worlds/farbenland/src/data.ts` und `packages/worlds/schneeball-arena/src/tuning.ts`. Rechenzeit je Schritt unter 0,5 ms, Rahmen höchstens etwa 5 KB, Übergabestand höchstens 5,4 KB.
 
