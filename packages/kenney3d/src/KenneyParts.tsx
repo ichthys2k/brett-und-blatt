@@ -88,10 +88,23 @@ function shareMaterial(kit: string, material: Material): Material {
   return material;
 }
 
+type Erzeuger = (model: string) => KenneyModelData;
+const erzeuger = new Map<string, Erzeuger>();
+
+/** Ein Paket, dessen Modelle per Code entstehen statt aus Dateien (z. B. die Felsen der Lobbywelt). */
+export function registriereKenneyErzeuger(kit: string, baue: Erzeuger): void {
+  erzeuger.set(kit, baue);
+}
+
 /** Lädt ein Modell einmal (Cache über alle Komponenten) und zerlegt es in Teilnetze mit Lage. */
 export function loadKenneyModel(ref: KenneyPartRef): Promise<KenneyModelData> {
   const key = kenneyKey(ref);
   let pending = modelCache.get(key);
+  const baue = erzeuger.get(ref.kit);
+  if (!pending && baue) {
+    pending = Promise.resolve(baue(ref.model));
+    modelCache.set(key, pending);
+  }
   if (!pending) {
     const url = kenneyModelUrl(ref);
     if (!url) return Promise.reject(new Error(`Unbekanntes Kenney-Teil ${key}`));
