@@ -1,11 +1,12 @@
 /*
  * Echte Sonnenschatten rund um die Figur: Das Sonnenlicht der Atmosphäre wandert samt Ziel mit dem Fokus (die Richtung
  * bleibt), die Schattenkarte deckt nur die Nähe ab. Nur für hohe Grafikstufen: Alles Werfende wird dafür noch einmal
- * gezeichnet. Weltunabhängig; wer keinen Schatten werfen soll, setzt `userData.keinSchattenwurf`.
+ * gezeichnet. Nie auf Grafik, die dabei abstürzt (Pixel 10, `grafik/schatten.ts`). Weltunabhängig; wer keinen Schatten werfen soll, setzt `userData.keinSchattenwurf`.
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { BackSide, PCFShadowMap, Vector3, type DirectionalLight, type Group, type Material, type Mesh, type Object3D, type WebGLRenderer } from 'three';
+import { BackSide, PCFShadowMap, Vector3, type DirectionalLight, type Group, type Material, type Mesh, type Object3D } from 'three';
+import { schattenVertraeglich } from '../grafik';
 
 /** Halbe Kantenlänge des beschatteten Feldes in Metern. */
 const HALB = 36;
@@ -24,14 +25,6 @@ function wirft(netz: Mesh): boolean {
   return (netz.geometry.boundingSphere?.radius ?? Infinity) < WERFER_RADIUS;
 }
 
-// PowerVR-Grafik (Pixel 10) stürzt beim Lesen der Schattenkarte ab (three.js #34311): dort nie Schatten, egal welche Stufe.
-// TODO: durch `istPowerVr` aus `../grafik` ersetzen, sobald es in main liegt.
-function schattenStuerzenAb(gl: WebGLRenderer): boolean {
-  const gpu = gl.getContext();
-  const info = gpu.getExtension('WEBGL_debug_renderer_info');
-  return /powervr/i.test(String(gpu.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gpu.RENDERER)));
-}
-
 export function Sonnenschatten({ sonne, traeger, fokus }: { sonne: RefObject<DirectionalLight | null>; traeger: RefObject<Group | null>; fokus: () => readonly [number, number, number] }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -42,7 +35,7 @@ export function Sonnenschatten({ sonne, traeger, fokus }: { sonne: RefObject<Dir
   useEffect(() => {
     const licht = sonne.current;
     const gruppe = traeger.current;
-    if (!licht || !gruppe || schattenStuerzenAb(gl)) return;
+    if (!licht || !gruppe || !schattenVertraeglich()) return;
     const vorher = gl.shadowMap.enabled;
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = PCFShadowMap;
