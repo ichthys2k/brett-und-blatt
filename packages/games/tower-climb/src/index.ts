@@ -106,7 +106,10 @@ export const gameModule: GameModule<TowerState, TowerMove> = {
     },
     learnOption,
     ...answerModeOptions(),
+    // Unsichtbar: Partien, die vor dem Startschuss in den Regeln begonnen wurden, laufen ohne ihn weiter (siehe `savedOptions`).
+    { id: 'startGate', label: 'Startschuss', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },
   ],
+  savedOptions: { startGate: 'off' },
   // Alle spielen gleichzeitig im eigenen Tempo; die Zeit läuft über den Takt der Spielleitung.
   timePresets: {
     relaxed: { kind: 'none' },

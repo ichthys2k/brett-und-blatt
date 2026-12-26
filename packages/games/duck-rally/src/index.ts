@@ -17,7 +17,9 @@ import {
   isPrimeNumber,
   legalMoves,
   playerView,
+  finishPlace,
   rankRacers,
+  sharedFinish,
   result,
   setup,
   solveMathProblem,
@@ -54,7 +56,9 @@ export {
   isPrimeNumber,
   legalMoves,
   playerView,
+  finishPlace,
   rankRacers,
+  sharedFinish,
   result,
   setup,
   solveMathProblem,
@@ -117,8 +121,10 @@ export const gameModule: GameModule<DuckRallyState, DuckRallyMove> = {
     ...sharedGoalOptions('Alle Enten schwimmen bis ins Ziel; gezählt wird, was die Klasse selbst löst (nicht die Strömung).'),
     // Unsichtbar: Partien, die vor dem Startschuss in den Regeln begonnen wurden, laufen ohne ihn weiter (siehe `savedOptions`).
     { id: 'startGate', label: 'Startschuss', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },
+    // Unsichtbar: In vorher begonnenen Partien entscheidet bei gleichzeitigem Zieleinlauf die Platznummer (siehe `savedOptions`).
+    { id: 'finishTie', label: 'Gleichzeitig im Ziel', choices: [{ value: 'distance', label: 'weiter geschwommen' }, { value: 'seat', label: 'Platznummer' }], default: 'distance', hidden: true, once: true },
   ],
-  savedOptions: { startGate: 'off' },
+  savedOptions: { startGate: 'off', finishTie: 'seat' },
   // Da alle Enten im Wettrennen gleichzeitig um die Wette schwimmen, braucht es keine Zug-Uhr.
   timePresets: {
     relaxed: { kind: 'none' },

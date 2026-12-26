@@ -539,25 +539,35 @@ try {
       // braucht allein „Pfeil, Eingabe“ so lange: Das Fenster war dann wieder zu. Deshalb hält die Probe die Uhr der Seite an
       // und dreht sie selbst in kleinen Schritten weiter, bis ein Fenster offen ist. Dann steht die Zeit (Takt und Bots
       // warten), die echten Tasten kommen an. Ob geläutet wurde, sagt nur der Zugzähler: Die Seite ändert sich auch so.
+      // Was die Probe an der Glocke erlebt hat: steht in der Fehlermeldung, damit ein roter Lauf seine Ursache nennt.
+      const bell = { windows: 0, presses: 0, gameMs: 0, realMs: 0 };
       if (id === 'fruit-bell' && (await humanMoves()) === humanBefore) {
         await page3d.clock.pauseAt((await page3d.evaluate(() => Date.now())) + 5_000);
-        const deadline = Date.now() + 90_000;
+        const began = Date.now();
+        const deadline = began + 90_000;
         while (Date.now() < deadline && (await humanMoves()) === humanBefore) {
+          bell.realMs = Date.now() - began;
           if (/Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(await page3d.locator('body').innerText())) break;
           if ((await moves.count()) === 0) {
             await page3d.clock.fastForward(200);
+            bell.gameMs += 200;
             await sleep(30);
             continue;
           }
+          bell.windows += 1;
           await page3d.locator('.bub-3d-table').focus();
           // Die 3D-Szene zeichnet getrennt von der Seite und kennt die neue Glocke womöglich noch nicht: mehrmals drücken.
           for (let k = 0; k < 4 && (await humanMoves()) === humanBefore; k++) {
             await sleep(300);
             await page3d.keyboard.press('ArrowUp');
             await page3d.keyboard.press('Enter');
+            bell.presses += 1;
           }
           // Ging nichts, die Lage weiterdrehen statt auf demselben Fenster zu bleiben.
-          if ((await humanMoves()) === humanBefore) await page3d.clock.fastForward(2_000);
+          if ((await humanMoves()) === humanBefore) {
+            await page3d.clock.fastForward(2_000);
+            bell.gameMs += 2_000;
+          }
         }
         await page3d.clock.resume();
       }
@@ -571,7 +581,7 @@ try {
       const stuck = id === 'fruit-bell'
         ? (await humanMoves()) === humanBefore && !/Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(await page3d.locator('body').innerText())
         : before.join('|') === after.join('|') && undoBefore === undoAfter && !changed;
-      if (stuck) { if (process.env.RAUCHTEST_FEHLERBILD) console.log(where, 'Eingabe:', await entry.count(), 'vorher:', JSON.stringify(before), 'nachher:', JSON.stringify(after), 'Text:', JSON.stringify((await page3d.locator('body').innerText()).slice(0, 400))); problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst`); }
+      if (stuck) { if (process.env.RAUCHTEST_FEHLERBILD) console.log(where, 'Eingabe:', await entry.count(), 'vorher:', JSON.stringify(before), 'nachher:', JSON.stringify(after), 'Text:', JSON.stringify((await page3d.locator('body').innerText()).slice(0, 400))); problems.push(`${where}: Pfeiltaste + Eingabe hat keinen Zug ausgelöst${id === 'fruit-bell' ? ` (Glocke: ${bell.windows} offene Fenster, ${bell.presses}-mal gedrückt, ${Math.round(bell.gameMs / 1000)} s Spielzeit in ${Math.round(bell.realMs / 1000)} s, Züge offen: ${after.length})` : ''}`); }
       const wide = await page3d.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (wide > 1) problems.push(`${where}: rollt waagerecht (${wide} px)`);
     } catch (error) {

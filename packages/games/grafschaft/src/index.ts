@@ -45,11 +45,24 @@ export const options: OptionSpec[] = [
       { value: 'offen', label: 'Offen (für alle sichtbar)' },
     ],
   },
+  // Unsichtbar: In vorher begonnenen Partien zählen beim Einsiedler nur angrenzende Dörfer (siehe `savedOptions`).
+  {
+    id: 'hermit',
+    label: 'Der Einsiedler',
+    hidden: true,
+    once: true,
+    default: 'twoFields',
+    choices: [
+      { value: 'twoFields', label: 'kein Dorf bis 2 Felder weit' },
+      { value: 'adjacent', label: 'kein Dorf angrenzend' },
+    ],
+  },
 ];
 
 export const gameModule: GameModule<GrafschaftState, GrafschaftMove> = {
   info: meta,
   options,
+  savedOptions: { hermit: 'adjacent' },
   timePresets: {
     relaxed: { kind: 'none' },
     normal: { kind: 'perMove', moveMs: 30_000 },
