@@ -21,7 +21,7 @@ import { ClientStore } from './store';
 import { useRound, type RoundConnection, type RoundRoomInfo } from './useRound';
 import './schneegestoeber.css';
 
-/* Schneegestöber in der Web-App: Aufstellung (Squad-Größe, Bots, Plätze, Raum), dann die Runde in 3D. */
+/* Schneeball Royale in der Web-App: Aufstellung (Squad-Größe, Bots, Plätze, Raum), dann die Runde in 3D. */
 
 export interface SnowViewProps {
   playerFigure: FigureSpec;
@@ -194,7 +194,7 @@ export function SnowView(props: SnowViewProps) {
       ) : (
         <div className="sng-lobby">
           <KnsPage
-            title="Schneegestöber"
+            title="Schneeball Royale"
             actions={
               <KnsButton onClick={onBack} data-hud-world-back="">
                 Zurück

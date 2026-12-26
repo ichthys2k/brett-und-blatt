@@ -7,6 +7,7 @@
  * bestätigt und legt die ausgewählten Pässe verschlüsselt ab, die empfangende holt sie ab und nimmt sie auf.
  */
 import type { PairingRole } from '@brett-und-blatt/online';
+import { VR_GAMES_DEVICE } from '@brett-und-blatt/online/vr-games';
 import { GAME_SERVER } from './online';
 import { generatePairingKeys, openEnvelope, pairingCheck, pairingKey, sealEnvelope, deviceName, type PairingKeys } from './pairingCrypto';
 import { passBook, type TransferPass } from './passes';
@@ -77,6 +78,7 @@ export async function joinPairing(code: string, device = thisDevice(), expectDev
   if (looked.body.joined) throw new PairingError('Mit diesem Code ist schon ein anderes Gerät verbunden. Lass dir einen neuen zeigen.');
   // Freundescodes (#1120) und Pass-Codes nutzen denselben Weg; ein Code der anderen Art wird nicht angenommen.
   // Freundescodes (#1120) und Codes für die VR-Brille (#1123) sind keine Pass-Codes.
+  if (looked.body.device === VR_GAMES_DEVICE) throw new PairingError('Dieser Code holt Partien aus der VR-Brille – gib ihn dort ein.');
   if (expectDevice !== undefined ? looked.body.device !== expectDevice : looked.body.device === 'Freundschaft' || looked.body.device === 'VR-Brille') throw new PairingError(expectDevice !== undefined ? 'Das ist kein Freundescode.' : looked.body.device === 'VR-Brille' ? 'Dieser Code ist für die VR-Brille – gib ihn dort ein.' : 'Das ist ein Freundescode – gib ihn unter Online → Freunde ein.');
   const keys = await generatePairingKeys();
   const joined = await post<{ token?: string }>(`/kopplung/${encodeURIComponent(code)}/beitreten`, { key: keys.publicKey, device });

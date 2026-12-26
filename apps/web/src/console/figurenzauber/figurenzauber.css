@@ -138,3 +138,9 @@
   width: max-content;
   max-width: min(36rem, 55vw);
 }
+
+.fzb-remove {
+  margin-inline-start: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
