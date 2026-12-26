@@ -51,6 +51,7 @@ import {
   type TournamentSettings,
   type TournamentSnapshot,
   type TournamentView,
+  type TournamentOperatorEntry,
 } from './tournament/types';
 
 export * from './tournament/types';
@@ -1016,6 +1017,20 @@ export class Tournament {
       createdAt: this.s.createdAt,
       updatedAt: this.deps.now(),
       tournament: true,
+    };
+  }
+
+  /** Kurzangaben für die Betreiber-Liste, auch für laufende und nicht öffentliche Turniere. */
+  operatorEntry(): TournamentOperatorEntry {
+    return {
+      code: this.s.code,
+      name: this.s.settings.name,
+      leaderName: this.s.leaderName,
+      phase: this.s.phase,
+      players: this.s.players.filter((p) => !p.withdrawn && !p.pair && !p.pending).length,
+      createdAt: this.s.createdAt,
+      isPublic: this.s.settings.isPublic !== false,
+      local: isLocal(this.s),
     };
   }
 
