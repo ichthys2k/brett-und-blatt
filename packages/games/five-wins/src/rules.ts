@@ -62,51 +62,76 @@ export function currentPlayers(state: FiveWinsState): Actor[] {
   return result(state) ? [] : [state.turn];
 }
 
-/** Hängen alle Felder über ganze Kanten zusammen? */
-function connected(cells: readonly { x: number; y: number }[]): boolean {
-  if (cells.length < 2) return true;
-  const open = new Set(cells.map((c) => key(c.x, c.y)));
-  const stack = [cells[0]!];
-  open.delete(key(stack[0]!.x, stack[0]!.y));
+/** Feld als Zahl (viel schneller als Text; Plättchen wandern nie so weit). */
+const cellId = (x: number, y: number): number => (x + 2048) * 4096 + y + 2048;
+const STEPS = [4096, -4096, 1, -1];
+
+/** Hängen die übrigen Felder ohne `without` über ganze Kanten zusammen? */
+function connectedWithout(used: ReadonlySet<number>, without: number): boolean {
+  const open = new Set(used);
+  open.delete(without);
+  const first = open.values().next().value;
+  if (first === undefined) return true;
+  open.delete(first);
+  const stack = [first];
   while (stack.length > 0) {
-    const { x, y } = stack.pop()!;
-    for (const [dx, dy] of SIDES) {
-      if (open.delete(key(x + dx, y + dy))) stack.push({ x: x + dx, y: y + dy });
-    }
+    const at = stack.pop()!;
+    for (const step of STEPS) if (open.delete(at + step)) stack.push(at + step);
   }
   return open.size === 0;
 }
 
-/** Freie Felder, an denen ein Plättchen an die liegenden anschließen darf. */
-export function openSpots(tiles: readonly Tile[]): [number, number][] {
-  if (tiles.length === 0) return [[0, 0]];
-  const used = new Set(tiles.map((t) => key(t.x, t.y)));
-  const xs = tiles.map((t) => t.x);
-  const ys = tiles.map((t) => t.y);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const spots = new Map<string, [number, number]>();
+/** Alle freien Nachbarfelder, zeilenweise sortiert (ohne die Flächengrenze). */
+function neighbours(tiles: readonly Tile[], used: ReadonlySet<number>): [number, number][] {
+  const spots = new Map<number, [number, number]>();
   for (const t of tiles) {
     for (const [dx, dy] of SIDES) {
-      const x = t.x + dx;
-      const y = t.y + dy;
-      if (used.has(key(x, y))) continue;
-      if (Math.max(maxX, x) - Math.min(minX, x) >= MAX_SPAN || Math.max(maxY, y) - Math.min(minY, y) >= MAX_SPAN) continue;
-      spots.set(key(x, y), [x, y]);
+      const id = cellId(t.x + dx, t.y + dy);
+      if (!used.has(id)) spots.set(id, [t.x + dx, t.y + dy]);
     }
   }
   return [...spots.values()].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
 }
 
+/** Bleibt die Fläche mit einem Plättchen auf (x, y) höchstens MAX_SPAN groß? */
+function fits(tiles: readonly Tile[], skip: Tile | null): (x: number, y: number) => boolean {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const t of tiles) {
+    if (t === skip) continue;
+    minX = Math.min(minX, t.x);
+    maxX = Math.max(maxX, t.x);
+    minY = Math.min(minY, t.y);
+    maxY = Math.max(maxY, t.y);
+  }
+  return (x, y) => Math.max(maxX, x) - Math.min(minX, x) < MAX_SPAN && Math.max(maxY, y) - Math.min(minY, y) < MAX_SPAN;
+}
+
+/** Freie Felder, an denen ein Plättchen an die liegenden anschließen darf. */
+export function openSpots(tiles: readonly Tile[]): [number, number][] {
+  if (tiles.length === 0) return [[0, 0]];
+  const inside = fits(tiles, null);
+  return neighbours(tiles, new Set(tiles.map((t) => cellId(t.x, t.y)))).filter(([x, y]) => inside(x, y));
+}
+
 /** Züge eines Platzes, ohne zu prüfen, ob er an der Reihe ist (auch für die Vorschau der Bots). */
-export function movesFor(state: FiveWinsState, seat: SeatId): FiveWinsMove[] {
+export function movesFor(state: FiveWinsState, seat: SeatId, wanted: (tile: Tile) => boolean = () => true, enough = Infinity): FiveWinsMove[] {
   if (state.supply[seat]! > 0) return openSpots(state.tiles).map(([x, y]) => ({ type: 'place', x, y }));
   const moves: FiveWinsMove[] = [];
+  const used = new Set(state.tiles.map((t) => cellId(t.x, t.y)));
+  const around = neighbours(state.tiles, used);
   for (const tile of state.tiles) {
-    if (tile.seat !== seat) continue;
-    const rest = state.tiles.filter((t) => t !== tile);
-    if (!connected(rest)) continue;
-    for (const [x, y] of openSpots(rest)) {
-      if (x !== tile.x || y !== tile.y) moves.push({ type: 'shift', fromX: tile.x, fromY: tile.y, x, y });
+    if (tile.seat !== seat || !wanted(tile)) continue;
+    if (moves.length >= enough) break;
+    const own = cellId(tile.x, tile.y);
+    if (!connectedWithout(used, own)) continue;
+    const inside = fits(state.tiles, tile);
+    for (const [x, y] of around) {
+      const id = cellId(x, y);
+      // Das Ziel muss an ein anderes Plättchen grenzen, nicht nur an den bisherigen Platz.
+      if (STEPS.some((step) => id + step !== own && used.has(id + step)) && inside(x, y)) moves.push({ type: 'shift', fromX: tile.x, fromY: tile.y, x, y });
     }
   }
   return moves;
@@ -144,7 +169,9 @@ const sameMove = (a: FiveWinsMove, b: FiveWinsMove): boolean =>
 
 export function applyMove(state: FiveWinsState, actor: Actor, move: FiveWinsMove): MoveResult<FiveWinsState> {
   if (actor === 'system' || actor !== state.turn || result(state)) throw new Error('Du bist nicht am Zug.');
-  if (!movesFor(state, actor).some((m) => sameMove(m, move))) throw new Error('Dorthin darf das Plättchen nicht.');
+  // Beim Versetzen nur das genannte Plättchen durchrechnen.
+  const named = (t: Tile) => move.type === 'shift' && t.x === move.fromX && t.y === move.fromY;
+  if (!movesFor(state, actor, named).some((m) => sameMove(m, move))) throw new Error('Dorthin darf das Plättchen nicht.');
 
   const tiles = tilesAfter(state, actor, move);
   const supply = state.supply.map((n, seat) => (seat === actor && move.type === 'place' ? n - 1 : n));
@@ -166,7 +193,7 @@ export function applyMove(state: FiveWinsState, actor: Actor, move: FiveWinsMove
   const seats = supply.length;
   for (let step = 1; step <= seats; step++) {
     next.turn = (actor + step) % seats;
-    if (winLine || movesFor(next, next.turn).length > 0) break;
+    if (winLine || movesFor(next, next.turn, undefined, 1).length > 0) break;
   }
   return { state: next, events };
 }
