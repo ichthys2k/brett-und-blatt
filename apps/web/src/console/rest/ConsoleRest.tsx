@@ -242,8 +242,7 @@ export function ConsolePassView({ passKey }: { passKey: string }) {
 
 /** Rückkehr von der Konto-Anmeldung (`#/konto?ticket=…`): verknüpfen, öffnen oder lösen. */
 export function ConsoleAccountReturn({ ticket, error, reason }: { ticket?: string; error?: string; reason?: string }) {
-  const [ask, setAsk] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
-  const acc = useAccountReturn(ticket, error, reason, (text) => new Promise<boolean>((resolve) => setAsk({ text, resolve })));
+  const acc = useAccountReturn(ticket, error, reason);
   const provider = acc.state ? accountLabel(acc.state.session.provider) : '';
   return (
     <ConsoleFrame tab="me">
@@ -277,16 +276,6 @@ export function ConsoleAccountReturn({ ticket, error, reason }: { ticket?: strin
           ))}
         {!acc.busy && !acc.state && !acc.done && <KnsLinkRow label="Zurück zum Pass" href={paths.pass} />}
       </KnsPage>
-      {ask && (
-        <KnsConfirm
-          title="Pass ersetzen?"
-          text={ask.text}
-          action="Ersetzen"
-          danger
-          onCancel={() => (ask.resolve(false), setAsk(null))}
-          onConfirm={() => (ask.resolve(true), setAsk(null))}
-        />
-      )}
     </ConsoleFrame>
   );
 }
