@@ -3527,3 +3527,74 @@ div.hud-terrain {
     font-size: 0.9em;
   }
 }
+
+/* Abbrechfeld beim Zielen: über der Daumengruppe, erscheint erst beim Ziehen. */
+.hud-aim-cancel {
+  position: absolute;
+  right: 18px;
+  bottom: calc(100% + 56px);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  outline: 1.5px solid #2b2233;
+  background: rgba(43, 34, 51, 0.55);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 800;
+  pointer-events: none;
+}
+.hud-thumbs[data-mirrored='1'] .hud-aim-cancel { right: auto; left: 18px; }
+.hud-aim-cancel[hidden] { display: none; }
+.hud-aim-cancel-over { background: #d6453d; transform: scale(1.15); }
+
+/* Sticker-Symbole haben ihren Stanzrand selbst; der Schatten hält sie auf Schnee sichtbar. */
+.hud-symbol-sticker,
+:root[data-look='sticker'] .hud-root[data-hud-touch] .hud-action .hud-icon,
+:root[data-look='sticker'] .hud-thumbs .hud-icon {
+  filter: drop-shadow(0 0 1px rgba(20, 14, 30, 0.75)) drop-shadow(0 2px 3px rgba(20, 14, 30, 0.35));
+}
+.hud-action .hud-symbol-sticker { width: 1.9em; height: 1.9em; }
+
+/*
+ * Aussehen „Sticker“ am Finger: möglichst wenig Fläche über dem Spiel. Knöpfe und Anzeigen stehen frei im Bild; nur die
+ * Daumenknöpfe und die Leiste behalten eine durchsichtige Scheibe, damit man sieht, wohin man tippt. Was man lesen muss
+ * (Hinweise mit Knopf, Fenster, Ergebnis), behält seine helle Fläche.
+ */
+:root[data-shell='console'][data-look='sticker'] .hud-root[data-hud-touch] :is(.hud-zone-menuButton, .hud-zone-bagButton, .hud-zone-modeButton, .hud-zone-radialButton, .hud-zone-people) .bub-game-button {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 0 2px #2b2233, 0 0 3px #2b2233, 0 1px 4px rgba(43, 34, 51, 0.8);
+}
+:root[data-look='sticker'] .hud-root[data-hud-touch] :is(.hud-zone-bagButton, .hud-zone-modeButton, .hud-zone-radialButton) .hud-icon,
+:root[data-look='sticker'] .hud-root[data-hud-touch] .hud-zone-menuButton svg {
+  width: 2rem;
+  height: 2rem;
+}
+:root[data-shell='console'][data-look='sticker'] .hud-thumbs .hud-thumb.bub-game-button,
+:root[data-shell='console'][data-look='sticker'] .hud-root[data-hud-touch] .hud-hotbar-track .hud-slot {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(30, 24, 44, 0.28);
+  box-shadow: none;
+  color: #fff;
+  opacity: 1;
+}
+:root[data-look='sticker'] .hud-root[data-hud-touch] .hud-hotbar-track { background: transparent; border-color: transparent; box-shadow: none; }
+:root[data-look='sticker'] .hud-root[data-hud-touch] .hud-hotbar-track .hud-slot-selected { border-color: #f4c76c; border-width: 3px; }
+:root[data-look='sticker'] .hud-thumbs .hud-thumb-pressed.bub-game-button { background: rgba(244, 199, 108, 0.6) !important; }
+:root[data-look='sticker'] .hud-thumbs .hud-thumb .hud-icon { width: 62%; height: 62%; }
+:root[data-shell='console'][data-look='sticker'] .hud-root[data-hud-touch] :is(.hud-zone-status, .hud-zone-run, .hud-zone-goal) .bub-game-panel {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 0 2px #2b2233, 0 0 2px #2b2233, 0 0 3px #2b2233, 0 1px 4px rgba(43, 34, 51, 0.8);
+}
+/* Kurze Leiste am Finger steht mittig; der Sprung-Sticker zeigt von sich aus nach oben. */
+.hud-root[data-hud-touch] .hud-zone-hotbar :is(.hud-hotbar, .hud-hotbar-row) { align-items: center; justify-content: center; }
+.hud-thumb[data-hud-thumb='jump'] .hud-symbol-sticker { transform: none; }

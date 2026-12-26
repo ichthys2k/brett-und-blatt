@@ -247,7 +247,13 @@ export function Play(p: PlayProps) {
   }, [me?.bar]);
   const selected = me ? (me.shield >= 0 ? me.shield : me.gear >= 0 ? me.gear : me.ammo >= 0 ? me.ammo : -1) : -1;
   // Der Rahmen zeigt den gewählten Platz; was in der Hand ist, steht im Namen.
-  const slots = bar.map((s, i) => (i === selected && s.kind === 'real' ? { ...s, label: `${s.label}, in der Hand` } : s));
+  const allSlots = bar.map((s, i) => (i === selected && s.kind === 'real' ? { ...s, label: `${s.label}, in der Hand` } : s));
+  // Am Finger zeigt die Leiste nur, was gerade etwas tut: belegte Plätze, „Formen“ (solange Bälle fehlen) und „Zeigen“.
+  const short = Boolean(me && me.balls < T.BAG_MAX) || controller.packing;
+  const shownSlots = allSlots.map((_, i) => i).filter((i) => device !== 'touch' || (i < T.BAR_SLOTS ? Boolean(me?.bar[i]) : i === T.BAR_SLOTS ? short && placement?.form !== 'phone-portrait' : mates.length > 0));
+  const slots = shownSlots.map((i) => allSlots[i]!);
+  // Allein gespielt gibt es niemanden, dem Gruppe und Sätze gelten.
+  const alone = device === 'touch' && mates.length === 0 && (p.people?.people.length ?? 0) === 0;
   const action = (id: string): ActionDef | undefined => SNOW_HUD.actions.find((a) => a.id === id);
   // Eingeschneit oder als Eule bleibt nur der Hilfsknopf (Hilfe zeigen bzw. wechseln).
   const thumbs = (me && ((me.state !== 'up' && !flying) || driving) ? [HUD_ACTIONS.use] : (SNOW_HUD.modes.find((m) => m.id === mode)?.touchActions ?? [])).map(action).filter((a): a is ActionDef => Boolean(a) && !(view?.mode === 'vorrat' && a!.id === HUD_ACTIONS.pack));
@@ -342,6 +348,8 @@ export function Play(p: PlayProps) {
                     actions={thumbs}
                     mirrored={placement.mirrored}
                     factor={placement.factor}
+                    aim={HUD_ACTIONS.throw}
+                    onLook={(dx, dy) => controller.manager.dragLook(dx, dy)}
                     onPress={(a, down) => {
                       if (a.worldInput) controller.manager.setTouchButton(a.worldInput, down);
                       else if (down) act(a.id);
@@ -360,7 +368,7 @@ export function Play(p: PlayProps) {
         className="sng-hud"
         widgets={{
           menuButton: <WorldMenu title="Schneeball Royale" onBack={p.onBack} sections={sections} onOpenChange={setMenuOpen} />,
-          people: <PeopleBand {...(p.people ?? { people: [] })} />,
+          people: alone ? undefined : <PeopleBand {...(p.people ?? { people: [] })} />,
           run: view && (
             <div className="sng-run bub-game-panel" role="status" aria-label={view.phase === 'over' ? stormText : `${stormText}. ${leftText}.`}>
               <b data-sng-storm="">{stormText}</b>
@@ -374,11 +382,11 @@ export function Play(p: PlayProps) {
               <MapCanvas map={p.map} store={store} controller={controller} size={200} label="Karte der Umgebung" />
             </button>
           ),
-          hotbar: <Hotbar slots={slots} selected={controller.cursor} onSelect={slot} label="Leiste" items={SNOW_HUD.items} categories={SNOW_HUD.categories} />,
+          hotbar: slots.length > 0 && <Hotbar slots={slots.map((s, i) => ({ ...s, index: i }))} selected={shownSlots.indexOf(controller.cursor)} onSelect={(i) => slot(shownSlots[i]!)} label="Leiste" items={SNOW_HUD.items} categories={SNOW_HUD.categories} />,
           crosshair: (me?.state === 'up' || me?.state === 'snowed') && <Cross store={store} dot={me.state === 'up' && !driving} />,
           bagButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.bag)} onPress={() => setBagOpen(true)}>Beutel</HudActionButton>,
-          modeButton: view?.mode === 'vorrat' ? undefined : <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.pack)} pressed={controller.packing} onPress={() => controller.togglePack()}>Formen</HudActionButton>,
-          radialButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.radial)} onPress={() => setWheelOpen(true)}>Sätze</HudActionButton>,
+          modeButton: view?.mode === 'vorrat' || (device === 'touch' && !short) ? undefined : <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.pack)} pressed={controller.packing} onPress={() => controller.togglePack()}>Formen</HudActionButton>,
+          radialButton: alone ? undefined : <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.radial)} onPress={() => setWheelOpen(true)}>Sätze</HudActionButton>,
           keyLegend: <KeyLegend entries={legend} />,
           result: showResult && view && (
             <Result view={view} me={me} roster={p.roster} isHost={p.isHost} onAgain={() => { setDismissed(false); p.onAgain(); }} onWatch={watch} onLobby={p.onLobby} onBack={p.onBack} />

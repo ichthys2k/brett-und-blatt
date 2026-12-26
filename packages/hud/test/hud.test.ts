@@ -481,7 +481,8 @@ describe('Aufstellung (Abschnitt 2.7, placeWidgets)', () => {
     expect(bar.slots).toBeLessThan(9);
     expect(bar.slots).toBeGreaterThanOrEqual(3);
     for (const r of narrow.rects) if (r.target) expect(r.targetSize).toBeGreaterThanOrEqual(HUD_MIN_TARGET);
-    const low = placeWidgets(layoutFor(undefined, 'phone-portrait'), 360, 480, {}, 2, { widgets: ['goal', 'status', 'feed', 'hotbar', 'touchMove', 'touchActions'], touch: true });
+    // Die Daumenknöpfe sind seit den größeren Kinder-Maßen 20 px höher, die Fläche hier auch.
+    const low = placeWidgets(layoutFor(undefined, 'phone-portrait'), 360, 560, {}, 2, { widgets: ['goal', 'status', 'feed', 'hotbar', 'touchMove', 'touchActions'], touch: true });
     const lines = low.rects.find((r) => r.widget === 'feed')?.lines ?? 0;
     expect(lines).toBeGreaterThanOrEqual(1);
     expect(lines).toBeLessThan(3);

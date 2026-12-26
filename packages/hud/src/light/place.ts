@@ -121,16 +121,16 @@ export interface ThumbButton {
 }
 
 /**
- * Lage der Daumenknöpfe (`TouchCluster`): der erste (Springen, 64 px) sitzt in der Ecke, der zweite (56 px) daneben zur
- * Bildmitte hin, der dritte darüber. Alle liegen bei jeder Größe innerhalb von 200 px um die Ecke.
+ * Lage der Daumenknöpfe (`TouchCluster`): der erste (die Haupthandlung, 84 px) sitzt in der Ecke, der zweite (62 px)
+ * daneben zur Bildmitte hin, der dritte darüber. Die Größen sind für Kinderfinger gewählt (etwa 14 und 10 mm). Alle liegen bei jeder Größe innerhalb von 200 px um die Ecke.
  */
 export function thumbCluster(count: number, factor = 1): { width: number; height: number; buttons: ThumbButton[] } {
   const n = Math.max(1, Math.min(THUMB_MAX_BUTTONS, Math.round(count)));
-  const pad = 8;
-  const r0 = Math.max(HUD_MIN_TARGET / 2, Math.round(32 * factor));
-  const r1 = Math.max(HUD_MIN_TARGET / 2, Math.round(28 * factor));
+  const pad = 6;
+  const r0 = Math.max(HUD_MIN_TARGET / 2, Math.min(44, Math.round(42 * factor)));
+  const r1 = Math.max(HUD_MIN_TARGET / 2, Math.min(32, Math.round(31 * factor)));
   const c0 = pad + r0;
-  const d = r0 + r1 + 10;
+  const d = r0 + r1 + 8;
   const buttons: ThumbButton[] = [{ cx: c0, cy: c0, r: r0 }];
   if (n >= 2) buttons.push({ cx: c0 + d, cy: c0, r: r1 });
   if (n >= 3) buttons.push({ cx: c0, cy: c0 + d, r: r1 });
@@ -274,7 +274,7 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('bagButton', 'right', 0, -0.2),
       p('modeButton', 'right', 0, -0.15),
       p('modeButton', 'right', 0.2, -0.2),
-      p('radialButton', 'right', 0, -0.3),
+      p('radialButton', 'right', 0, -0.32),
       p('radialButton', 'right', 0.2),
       p('radialButton', 'top-right', 0, 0.22),
       p('keyLegend', 'bottom', 0, 0, true),
