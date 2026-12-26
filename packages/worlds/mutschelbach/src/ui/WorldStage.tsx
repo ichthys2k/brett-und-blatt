@@ -123,6 +123,7 @@ import { DAMM_STUFEN, auenOrtAn, auenOrte, dammTeile, rutscht, type AuenOrtId } 
 import { Rutschbahn } from './Rutschbahn';
 import { landschaftAn, landschaftenFuer, STADT_WETTER } from '../landschaften';
 import { baueBiome } from '../biome';
+import { mitFelsen } from '../felsen';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
 import { LAGEN, toWelt } from '../lage';
@@ -183,11 +184,13 @@ import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn,
 import { FroschZeichnung } from './Froschort';
 import type { Stelle } from '../geschichtsort';
 import { Gelaende } from './Gelaende';
+import { Grasnarbe } from './Grasnarbe';
+import { belegteFlaechen } from '../grasnarbe';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, ORTS_ZELLE, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
-import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { GrafikRegler, FARBKURVE, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 import { FLUG_VR_TEMPO, REIT_AUGE, flugDrehen, flugVignette } from '../greifVr';
 import { announce } from '@brett-und-blatt/ui/announcer';
@@ -199,7 +202,7 @@ const KEINE_WESEN: readonly never[] = [];
 const KEIN_ZIEL: RefObject<WorldCameraTarget | null> = { current: null };
 const FLACH = () => 0;
 /** Kontur im Aussehen „Sticker“: alles außer Straßen- und Bodenkacheln. */
-const KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 70, matches: (p) => p.kit !== 'city-kit-roads' && p.kit !== 'hexagon-kit' && !/road|floor|ground|planks|grass|flower/.test(p.model) };
+const KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 70, matches: (p) => p.kit !== 'city-kit-roads' && p.kit !== 'hexagon-kit' && p.kit !== 'felsen' && !/road|floor|ground|planks|grass|flower/.test(p.model) };
 
 /** Höhe des Bodens: in den Nebenwelten (#2258) eben, sonst das Relief. */
 const hoeheBei = (welt: Welt, x: number, z: number): number => (nebenweltAn(x, z) ? 0 : welt.relief.y(x, z));
@@ -384,6 +387,8 @@ const TISCH_NAH = 8;
 const TISCH_NAH_WEG = 10;
 const HAENGE_TEILE = haengeTeileWelt();
 const URWALD_TEILE = urwaldTeileWelt();
+const FELS_HAENGE = mitFelsen(HAENGE_TEILE);
+const FELS_URWALD = mitFelsen(URWALD_TEILE);
 const [SCHAUER_X, SCHAUER_Z] = toWelt(LAGEN.regen, SCHAUER_WIRKUNG.p[0], SCHAUER_WIRKUNG.p[2]);
 const SCHAUER = { ...SCHAUER_WIRKUNG, p: [SCHAUER_X, SCHAUER_WIRKUNG.p[1], SCHAUER_Z] as [number, number, number] };
 /** Bis hierher sieht man an anderen Tischen Sitzende und eine flache Spielfläche (höchstens `TISCH_FERN_MAX` Tische). */
@@ -601,6 +606,8 @@ const SCHRITT_STRECKE = 1.7;
 /** So viel Platz braucht unten die Leiste der Controller-Hinweise, damit sie keine Knöpfe der Tafel verdeckt. */
 const HINWEISLEISTE = 68;
 
+const FARBEN_GL = { antialias: true, ...FARBKURVE };
+
 function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, geschichten: { orte, onStelle } }: SceneProps) {
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -707,6 +714,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const sparsam = grafik.sparsam && !vr.presenting;
   const wenig = amHandy || sparsam;
   const weiter = vr.presenting ? 1 : grafik.weite;
+  // Schatten und Gras kosten Zeichenzeit: nur die oberen Grafikstufen am Rechner, weder Handy noch VR.
+  const zierat = !amHandy && !vr.presenting && grafik.stufe >= 3;
   const landschaften = useMemo(() => landschaftenFuer(window.location.hash, amHandy), [amHandy]);
   // „Wenn geschafft, dann …“: Wirkungen, die nur diese Person sieht, bis sie die Stadt verlässt.
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
@@ -752,6 +761,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     const panda = vr.presenting ? undefined : mitmachen.gasthof?.gaeste.find((g) => g.id === 'panda');
     return [...auen.wesen, ...biome.wesen, ...(panda ? [{ id: 'gasthof-panda', a: 'panda' as const, p: [panda.x, panda.y, panda.z] as [number, number, number], r: 1, n: 1 }] : [])];
   }, [auen, biome, mitmachen.gasthof, vr.presenting]);
+  // Kein Gras, wo etwas steht oder liegt.
+  const grasBelegt = useMemo(
+    () => belegteFlaechen(welt.teile, biome.gross, aueTeile, mitmachen.gasthof?.teile ?? [], muehlenBau?.teile ?? []),
+    [welt, biome, aueTeile, mitmachen.gasthof, muehlenBau],
+  );
   const zierWirkungen = useMemo(() => [...auen.wirkungen, ...biome.wirkungen], [auen, biome]);
   // Gelegentlicher Schauer über dem Regenwald (#2392): nur dort, nur zum Sehen und Hören, nach der gemeinsamen Uhr.
   const [schauer, setSchauer] = useState(false);
@@ -783,6 +797,13 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Die Orte rund um die Stadt stehen in eigenen, größeren Zellen (weniger Zeichenaufrufe) und am Handy nur in der Nähe.
   const [orteTeile, stadtTeile] = useMemo(() => [nah.filter((t) => istOrtsTeil(t.from)), nah.filter((t) => !istOrtsTeil(t.from))], [nah]);
   const handy = useMemo(() => (wenig ? handyTeile([...stadtTeile, ...biome.gross]) : null), [wenig, stadtTeile, biome]);
+  // Die Kenney-Felsen werden nur beim Zeichnen durch die eigenen ersetzt (`felsen/`); Kollision rechnet mit den alten Kästen.
+  const restTeile = handy?.rest ?? (vr.presenting ? vrNah : stadtTeile);
+  const felsRest = useMemo(() => mitFelsen(restTeile), [restTeile]);
+  const felsFerne = useMemo(() => mitFelsen(ferne), [ferne]);
+  const felsOrte = useMemo(() => mitFelsen(orteTeile), [orteTeile]);
+  const felsAue = useMemo(() => mitFelsen(aueTeile), [aueTeile]);
+  const felsGross = useMemo(() => mitFelsen(biome.gross), [biome]);
   // Hinter der Sichtweite der Häuser stehen ihre Silhouetten (nicht in VR).
   const orteSicht = wenig ? Math.min(ORTS_SICHT_HANDY, sicht.nah) : sicht.nah;
   const fernSchichten = useMemo(
@@ -1626,6 +1647,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       <Turm y={welt.relief.y} lageRef={turm.lageRef} />
       <Stausee y={welt.relief.y} lageRef={see.lageRef} nebelEnde={sicht.nebel[1]} />
       <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
+      {zierat && <Grasnarbe relief={welt.relief} focusRef={stadtFokus} belegt={grasBelegt} weite={grafik.stufe >= 4 ? 48 : 34} />}
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} schilder={schilder} />
         <RathausInnen />
@@ -1648,9 +1670,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         {tore.tore.map((t) => (
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
         ))}
-        <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
-        <KenneyMerged placements={handy?.rest ?? (vr.presenting ? vrNah : stadtTeile)} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} />
-        {!vr.presenting && <KenneyMerged placements={orteTeile} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} outline={kontur} detail blenden={FERNSICHT} />}
+        <KenneyMerged placements={felsFerne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
+        <KenneyMerged placements={felsRest} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} />
+        {!vr.presenting && <KenneyMerged placements={felsOrte} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} outline={kontur} detail blenden={FERNSICHT} />}
         {FERNSICHT && !vr.presenting && <Silhouetten schichten={fernSchichten} focusRef={stadtFokus} stimmung={welt.stimmung} />}
         {handy && (
           <>
@@ -1659,14 +1681,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
             <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} />
           </>
         )}
-        <KenneyMerged placements={aueTeile} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
-        {!handy && <KenneyMerged placements={biome.gross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
+        <KenneyMerged placements={felsAue} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
+        {!handy && <KenneyMerged placements={felsGross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
         {/* Eigene Grenze: Lädt hier ein neues Modell, blinkt die Stadt nicht weg. */}
         <Suspense fallback={null}>
           <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={wenig ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={wenig} />
         </Suspense>
-        <KenneyMerged placements={HAENGE_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
-        <KenneyMerged placements={URWALD_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
+        <KenneyMerged placements={FELS_HAENGE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
+        <KenneyMerged placements={FELS_URWALD} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <Nebelschwaden />
         <Flugsand fokus={atmoFokus} anzahl={wenig ? 60 : 160} />
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
@@ -1675,6 +1697,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       </Suspense>
       </group>
       <Atmosphaere
+        schatten={zierat}
         stimmung={neben ? STIMMUNG_TAG : welt.stimmung}
         wirkungen={neben ? neben.wirkungen : schauer ? [...(wirkungen ?? []), SCHAUER] : festWirkungen}
         niederschlag={schauer ? (wenig ? 0.25 : 0.45) : 1}
@@ -3228,7 +3251,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ background: '#bfe3f2' }}>
       <WorldVrReturn store={vrStore} blocked={fensterOffen || Boolean(overlayOpen)} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
-      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={{ antialias: true }}>
+      <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={FARBEN_GL}>
         <GrafikRegler />
         <Szene
           marke={marke}

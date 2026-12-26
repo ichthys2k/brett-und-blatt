@@ -6,7 +6,7 @@
  * Rein, ohne three und DOM.
  */
 import { imStausee } from './stausee/form';
-import type { KenneyPlacement, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
+import { hasKenneyModel, placementBox, type KenneyPlacement, type KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Landschaft, Wirkung, ZierWesen } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
 import { albwegDistance } from './ferne';
@@ -68,6 +68,8 @@ export interface Ort {
   id: string;
   flaeche: readonly [x0: number, z0: number, x1: number, z1: number];
   teile: readonly OrtTeil[];
+  /** Weicht auch, wenn jemand nur in den Umriss eines seiner Teile gebaut hat (große Felsen ragen über die Fläche hinaus). */
+  weichtGanz?: boolean;
 }
 
 export interface Biom {
@@ -122,6 +124,16 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
   const out: BiomInhalt = { gross: [], klein: [], blocker: [], wirkungen: [], wesen: [], schilder: [] };
   const { relief } = welt;
   const bearbeitet = (x0: number, z0: number, x1: number, z1: number) => Boolean(relief.bearbeitet?.(x0 - 2, z0 - 2, x1 + 2, z1 + 2));
+  // Selbst Gebautes: neue Teile (auch ohne Kollision, etwa Wege und Blumen) und die Kästen alles fest Gesetzten.
+  const eigenes = [
+    ...welt.teile.filter((t) => t.from === 'bau' && hasKenneyModel(t)).map((t) => placementBox(t)).map((b) => ({ x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2] })),
+    ...welt.blocker.filter((b) => b.from === 'bau'),
+  ];
+  const verbaut = (t: BiomTeil) => {
+    if (!hasKenneyModel(t)) return false;
+    const { min, max } = placementBox(t);
+    return bearbeitet(min[0], min[2], max[0], max[2]) || eigenes.some((b) => b.x0 < max[0] && b.x1 > min[0] && b.z0 < max[2] && b.z1 > min[2]);
+  };
   for (const biom of biome) {
     // Gebiet, Orte, Raster und Schilder sind lokal; Boden, Sperren und alles Ergebnis liegen in der Welt.
     const lage = biom.land ? LAGEN[biom.land] : HIER;
@@ -148,10 +160,11 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
       let ok = !bearbeitet(x0, z0, x1, z1);
       for (let x = x0; ok && x <= x1; x += 1) for (let z = z0; ok && z <= z1; z += 1) ok = !gebaut.blocked(x, z, 0.6) && !relief.boden?.(x, z) && !relief.geschuetzt?.(x, z);
       if (!ok) continue;
-      ort.teile.forEach((t, i) => {
-        teil(out.gross, `${id}-${ort.id}-${i}`, t);
-        if (t.kern) block(t.x, t.z, t.kern[0], t.kern[1], t.kern[2]);
-      });
+      const teile: BiomTeil[] = [];
+      ort.teile.forEach((t, i) => teil(teile, `${id}-${ort.id}-${i}`, t));
+      if (ort.weichtGanz && teile.some(verbaut)) continue;
+      out.gross.push(...teile);
+      for (const t of ort.teile) if (t.kern) block(t.x, t.z, t.kern[0], t.kern[1], t.kern[2]);
     }
     for (const s of ausschnitt ? [] : biom.schilder) {
       const [wx, wz] = toWelt(lage, s.x, s.z);

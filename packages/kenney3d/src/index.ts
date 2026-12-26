@@ -7,6 +7,7 @@ export {
   loadKenneyModel,
   placementMatrix,
   preloadKenneyModels,
+  registriereKenneyErzeuger,
   type KenneyMeshPart,
   type KenneyModelData,
   type KenneyPartsProps,
