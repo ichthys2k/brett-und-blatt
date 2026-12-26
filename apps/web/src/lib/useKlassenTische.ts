@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { classAct } from './classes';
-import { classTables } from './klassendorf';
 import { klasseDerStadt } from './klassenstadt';
 import { roomGame } from './online';
 import { pollWhileVisible } from './pollVisible';
@@ -27,7 +26,7 @@ export function useKlassenTische(stadtCode: string | undefined, active: boolean)
       const reply = await classAct(klasse, 'view');
       if (!reply.ok) return;
       const found: WartenderTisch[] = [];
-      for (const entry of classTables(reply.view)) {
+      for (const entry of reply.view.rooms) {
         if (weg.has(entry.code)) continue;
         const info = await roomGame(entry.code).catch(() => null);
         if (info && !info.exists) weg.add(entry.code);

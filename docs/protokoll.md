@@ -73,7 +73,7 @@ Der Server schickt nach jeder Änderung die ganze `room`-Nachricht: Phase, Mitgl
 | `{ "type": "setRounds", "rounds": 3 }` | Raumleitung | Rundenserie mit 1, 3 oder 5 Runden (#2358, `lobby.rounds`); wirkt nur bei Spielen, die das anbieten. `start` mit `rotate: true` (bzw. „Nochmal“ in der Abstimmung) beginnt nach einer beendeten Runde die nächste, die Plätze rücken um eins weiter; `toLobby` beendet die Serie |
 | `{ "type": "start" }` | Raumleitung | Partie beginnen |
 
-**Wer beitritt, sitzt sofort.** In der Lobby gewöhnlicher Spielräume (auch Tischrunden der Stadt und der Klassenstadt sowie Räume, die eine Party startet) setzt der Server ein neues Mitglied auf den ersten freien Menschenplatz; wählt die Raumleitung das Spiel erst später (`setGame`), setzt er alle verbundenen Mitglieder ohne Platz in Beitrittsreihenfolge, auch die Raumleitung. Die Platzzahl wächst dabei nicht. Ein Client braucht also kein `takeSeat` mehr, darf es aber weiter senden; er prüft am besten in `room.lobby.seats`, ob er schon sitzt. Nicht von selbst gesetzt wird: beim Wiederkommen; wer aufgestanden ist (`leaveSeat`) oder von der Raumleitung vom Platz genommen oder ersetzt wurde, bis er wieder sitzt; in Turnier- und Serienpartien (feste Plätze), Welten (auch Klassendorf und Klassenstadt), 3D-Runden, Taverne, Dorf, laufenden Partien und als Tisch-Bildschirm. Leitungsplatz-Spiele setzen Neue wie bisher selbst.
+**Wer beitritt, sitzt sofort.** In der Lobby gewöhnlicher Spielräume (auch Tischrunden der Stadt und der Klassenstadt sowie Räume, die eine Party startet) setzt der Server ein neues Mitglied auf den ersten freien Menschenplatz; wählt die Raumleitung das Spiel erst später (`setGame`), setzt er alle verbundenen Mitglieder ohne Platz in Beitrittsreihenfolge, auch die Raumleitung. Die Platzzahl wächst dabei nicht. Ein Client braucht also kein `takeSeat` mehr, darf es aber weiter senden; er prüft am besten in `room.lobby.seats`, ob er schon sitzt. Nicht von selbst gesetzt wird: beim Wiederkommen; wer aufgestanden ist (`leaveSeat`) oder von der Raumleitung vom Platz genommen oder ersetzt wurde, bis er wieder sitzt; in Turnier- und Serienpartien (feste Plätze), Welten (auch die Klassenstadt), 3D-Runden, Taverne, Dorf, laufenden Partien und als Tisch-Bildschirm. Leitungsplatz-Spiele setzen Neue wie bisher selbst.
 
 Die übrigen Nachrichten (Teams, Rechte, Rauswurf, Anfragen ums Mitspielen) stehen im Schema unter `ClientMessage`.
 
@@ -167,7 +167,7 @@ Eine Taverne ist ein öffentlicher Raum mit besonderen Regeln:
 
 ### Einladung in die Party (optional)
 
-`{ "type": "partyInvite", "member": "<id>", "party": "<Party-Code>" }` lädt eine Person in die eigene Party ein. Der Raum nimmt das nur in **privaten** Welt-Räumen der Stadt (`hub: "mutschelbach"`) an, nie öffentlich und nie in Klassenräumen (Klassenstadt, Klassendorf, Tisch einer Klasse); beide müssen in der Welt sein. Wo es geht, steht `partyInvites: true` in der `room`-Nachricht. Nur die eingeladene Person bekommt `{ "type": "partyInvite", "from": "<id>", "party": "<Code>", "ttlMs": 180000 }`. Eine Antwort gibt es nicht: Ablehnen und Liegenlassen bleiben still. Grenzen je Person: 10 s Abstand, 5 Einladungen in 10 Minuten, dieselbe Person erst nach Ablauf der letzten (`tooFast`, sonst `notAllowed`). Wurde die einladende Person von der eingeladenen gemeldet oder ist sie ausgeblendet worden, entfällt die Einladung ohne Fehlermeldung. Clients dürfen die Nachricht übergehen.
+`{ "type": "partyInvite", "member": "<id>", "party": "<Party-Code>" }` lädt eine Person in die eigene Party ein. Der Raum nimmt das nur in **privaten** Welt-Räumen der Stadt (`hub: "mutschelbach"`) an, nie öffentlich und nie in Klassenräumen (Klassenstadt, Tisch einer Klasse); beide müssen in der Welt sein. Wo es geht, steht `partyInvites: true` in der `room`-Nachricht. Nur die eingeladene Person bekommt `{ "type": "partyInvite", "from": "<id>", "party": "<Code>", "ttlMs": 180000 }`. Eine Antwort gibt es nicht: Ablehnen und Liegenlassen bleiben still. Grenzen je Person: 10 s Abstand, 5 Einladungen in 10 Minuten, dieselbe Person erst nach Ablauf der letzten (`tooFast`, sonst `notAllowed`). Wurde die einladende Person von der eingeladenen gemeldet oder ist sie ausgeblendet worden, entfällt die Einladung ohne Fehlermeldung. Clients dürfen die Nachricht übergehen.
 
 ### Leitung und Nachlese (optional, #2346)
 
@@ -185,9 +185,11 @@ In Fragespielen (Turmbau, Buzzer, Staffel, Einer gegen alle, Bibel-Quiz, Schätz
 
 Legt die Web-App einen privaten Raum aus einer Party heraus an, schickt sie `POST /rooms` mit `partyName` (Name der Party-Leitung; Partys haben keinen eigenen Namen). Der Raum säubert ihn wie einen Spitznamen (`cleanPersonName`: Steuerzeichen raus, höchstens 16 Zeichen, Filter für unpassende Wörter, keine langen Ziffernfolgen); bleibt nichts übrig oder ist der Raum öffentlich, wird er verworfen. `RoomMessage.partyName` trägt ihn dann an alle Clients, der Beamer zeigt „Party von …“. Ohne Party fehlt das Feld.
 
-### Klassendorf (optional, D5 #1906)
+### „Ruhe bitte“ (Klassenstadt)
 
-Ein privater Welt-Raum, den die Web-App für eine Klasse anlegt (`POST /rooms` mit `klassendorf: true`; nur privat, immer ohne Sprachchat). `RoomMessage.klassendorf` ist dann gesetzt: `{}` oder mit `quiet: true` („Ruhe bitte“) bzw. `closed: true`. Nur die Raumleitung darf `{ "type": "setQuiet", "on": true|false }` (solange sie an ist, verwirft der Server Schnellsätze, Emotes, Gesten und Zeichensignale der anderen; die Raumleitung bleibt hörbar) und `{ "type": "closeVillage" }` (alle anderen werden entfernt, neue Geräte kommen nicht mehr herein) schicken. Die Raumleitung geht in diesem Raum nie automatisch an ein anderes Mitglied über. In allen anderen Räumen werden beide Nachrichten abgelehnt.
+In der Klassenstadt darf nur die Klassenleitung `{ "type": "setQuiet", "on": true|false }` schicken. Solange sie an ist, verwirft der Server Schnellsätze, Emotes, Gesten, Zeichensignale und Chat der anderen; `RoomMessage.klassenstadt` trägt dann `quiet: true`. In allen anderen Räumen wird die Nachricht abgelehnt.
+
+Das frühere Klassendorf (18.12. bis 26.12.2026) ist abgeschafft: Gespeicherte Räume davon weisen jedes `hello` mit `notAllowed` („Das Klassendorf gibt es nicht mehr.“) ab.
 
 ### Anklopfen (optional, #1120)
 
@@ -256,7 +258,7 @@ Nicht Teil des offenen Protokolls, sondern nur für die eigene Web-App: das Lös
 
 ## Figurenzauber (verdeckte Rollen)
 
-Nur in privaten Räumen, angelegt mit `POST /rooms` und `{ "isPublic": false, "figurenzauber": true }` (`RoomMessage.figurenzauber`). Client: `figur` (`action`) und `figurPose` (`round`, `p`, `yaw`, `a?`); Server: `figur` (`view`, `result`, `effect`, `correct`) und `figurPose` (`from`, …). Jedes Mitglied sieht nur die eigene Rolle; Welt-, Sprach- und RTC-Nachrichten werden dort abgelehnt. Felder und Ablauf: `packages/worlds/figurenzauber/README.md`.
+Nur in privaten Räumen, angelegt mit `POST /rooms` und `{ "isPublic": false, "figurenzauber": true }` (`RoomMessage.figurenzauber`). Client: `figur` (`action`) und `figurPose` (`round`, `p`, `yaw`, `a?`); Server: `figur` (`view`, `result`, `effect`, `cue`, `said`, `correct`) und `figurPose` (`from`, …). Jedes Mitglied sieht nur die eigene Rolle; Welt-, Sprach- und RTC-Nachrichten werden dort abgelehnt. Feste Sätze und Gesten: `figur` mit `{ "act": "say", "say": <Nummer aus FZ_SAYINGS> }`; der Server schickt `said` (`from`, `say`) nur an Figuren in 16 m Umkreis mit freier Sicht, in einer Runde nur unter Lebenden, höchstens ein Satz je 1,5 s und 8 je 30 s; `{ "act": "quiet", "on": true }` (Raumleitung) schaltet sie aus. Felder und Ablauf: `packages/worlds/figurenzauber/README.md`.
 
 ## Runde am Tisch (Mutschelbach)
 
@@ -322,6 +324,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 20.11.2026 | 1 | Sprachchat (#352): Die Raumleitung muss ihn erlauben (`setVoice`, `LobbySettings.voice`, `voiceOff: "closed"`); `reportVoice` mit `member` schaltet eine Person stumm (`MemberInfo.voiceMuted`), `releaseVoice` gibt sie frei. **Verhalten geändert:** ohne `setVoice` ist der Sprachchat aus |
 | 16.12.2026 | 2 | Echtzeit-Welten `WorldNet` (#1616): optionale Nachrichten `world`, `worldPose`, `worldEvent`, Feld `MemberInfo.world` (WebSocket-Rückfall ≤ 10 Hz neben WebRTC `RtcMesh`) |
 | 25.12.2026 | 2 | Figurenzauber: optionale Nachrichten `figur` und `figurPose`, `RoomMessage.figurenzauber` (keine Versionsänderung) |
+| 26.12.2026 | 2 | Figurenzauber: neue Aktionen `say` und `quiet`, neues optionales Feld `said` und `view.quiet` (keine Versionsänderung) |
 | 19.12.2026 | 2 | Tauschfenster (Item-System C, #2041): optionale Nachrichten `worldTrade` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen)
 | 19.12.2026 | 2 | Kreiskiste (Item-System B, #2040): optionale Nachrichten `worldChest` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 | 25.12.2026 | 2 | Öfen und Werkbankstufen (#1802): optionale Nachrichten `worldOfen` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
@@ -336,6 +339,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 25.12.2026 | 2 | Der Server entscheidet über das Anklopfen (**Verhalten geändert**): In privaten Räumen klopft jedes neue Gerät ohne Nachweis an, auch Tisch-Bildschirme. Neue optionale Felder `hello.invite`, `hello.party`, `display.invite`, `RoomMessage.invite`, `knocks[].display`; `POST /rooms` nimmt `classCode` und `orgCode` an und nennt `invite` |
 | 25.12.2026 | 2 | Sprachpause in Welt-Räumen (**Verhalten geändert**): `reportVoice` ohne `member` gilt dort 15 Minuten; optionales Feld `RoomMessage.voiceOffUntil`, `releaseVoice` ohne `member`; in der Klassenstadt entscheidet nur die Klassenleitung über den Sprachchat |
 | 25.12.2026 | 2 | Öffentliche Welten ohne Leitung (**Verhalten geändert**): `reset`, `setRights` und `checkpoints` werden dort verworfen |
+| 26.12.2026 | 1 | Klassendorf abgeschafft: `closeVillage`, `RoomMessage.klassendorf` und `POST /rooms` mit `klassendorf` entfallen; `setQuiet` gilt nur noch in der Klassenstadt |
 
 ## Lizenz
 
