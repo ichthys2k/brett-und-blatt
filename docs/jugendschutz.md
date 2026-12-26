@@ -16,6 +16,9 @@ Alle werden wie Kinder behandelt. Es gibt keine Altersabfrage und keine Ausweis-
 ## Namen über den Figuren (#2210, Entscheidung Cornelius 22.12.2026)
 In allen gemeinsamen Welten steht der selbst gewählte Name über den Figuren der anderen: in öffentlichen Räumen nur ganz in der Nähe (8 m), in privaten Räumen und Klassenräumen bis 25 m. Je Gerät abschaltbar („Namen anzeigen“ im Weltmenü); Ausgeblendete bekommen kein Schild. Am Namensfeld steht der Hinweis, nicht den ganzen Namen zu nehmen; ein echter Name lässt sich technisch nicht erkennen.
 
+## Spielfigur als Profilbild (26.12.2026)
+Wer „Meine Figur“ als Profilbild wählt, wird anderen in Räumen, Lobby und Party als Figur gezeigt; die Wahl sagt das direkt an. Die Figur besteht nur aus festen Bausteinen (keine Fotos, kein Freitext), Gäste haben immer das Tier, und Klasse, Rangliste, Freunde, Organisation und Turnier zeigen weiter nur das Tier.
+
 ## Folgen bei Meldungen
 Zwei verschiedene Meldende blenden eine Person 10 Minuten für alle aus (wie in der Taverne). Wiederholt: Ausschluss bis zum nächsten Tag. Meldungen gehen mit Zeitpunkt und Kennung an den Betreiber (`docs/betreiber.md`).
 

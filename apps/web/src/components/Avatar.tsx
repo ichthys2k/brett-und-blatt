@@ -1,7 +1,7 @@
 import { PlayerFigure } from '@brett-und-blatt/ui';
 import { botPortraitUrl } from '../lib/botPortraits';
 import { useFigure } from '../lib/figureStore';
-import { ownPortrait, passPortrait, petPortrait, portraitUrl, portraitView, useProfileKind, type Portrait } from '../lib/profilePicture';
+import { memberPortrait, ownPortrait, passPortrait, portraitUrl, portraitView, useProfileKind, type Portrait } from '../lib/profilePicture';
 
 export interface AvatarProps {
   /** Avatar-Emoji der Person bzw. `bot:<kennung>`. */
@@ -12,14 +12,16 @@ export interface AvatarProps {
   own?: boolean;
   /** Ein anderer Pass dieses Geräts (Passwechsel, Rangliste). */
   pass?: { id: string; guest?: boolean };
+  /** Mitglied in Raum oder Party: seine übertragene Figur; gezeigt nur, wenn es „Meine Figur“ gewählt hat. */
+  figure?: string | null | undefined;
 }
 
 /** Das Profilbild einer Person: ihr Begleittier oder ihre Spielfigur; Computer-Sitze behalten ihr Porträt. */
-export function Avatar({ value, large = false, own = false, pass }: AvatarProps) {
+export function Avatar({ value, large = false, own = false, pass, figure }: AvatarProps) {
   // Bot-Sitze tragen `bot:<kennung>` (#311); ohne Bild bleibt das Roboter-Emoji.
   if (value.startsWith('bot:')) return <Picture url={botPortraitUrl(value)} emoji="🤖" />;
   if (own) return <OwnAvatar value={value} large={large} />;
-  return <Shown portrait={pass ? passPortrait({ ...pass, avatar: value }) : petPortrait(value)} emoji={value} large={large} />;
+  return <Shown portrait={pass ? passPortrait({ ...pass, avatar: value }) : memberPortrait(value, figure)} emoji={value} large={large} />;
 }
 
 function OwnAvatar({ value, large }: { value: string; large: boolean }) {

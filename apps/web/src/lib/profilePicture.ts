@@ -1,14 +1,16 @@
 import { DEFAULT_FIGURE, parsePlayerFigure, petIdForAvatar, serializePlayerFigure, withPassPet, type FigureSpec } from '@brett-und-blatt/engine';
 import { FIGURE_VIEWS, figureSvg } from '@brett-und-blatt/ui';
 import { useSyncExternalStore } from 'react';
-import { currentFigure, FIGURE_KEY, useFigure } from './figureStore';
+import { builtFigure, currentFigure, FIGURE_KEY, useFigure } from './figureStore';
 import { passBook } from './passes';
 import { passSyncSoon } from './playerPass';
 
 /*
  * Das eine Profilbild je Person: das eigene Begleittier oder die eigene Spielfigur. Die Wahl liegt je Pass unter
- * `brett-und-blatt:profilbild` (`SCOPED_KEYS`, reist im Block `einstellungen`) und verlässt das Gerät nicht in Richtung
- * anderer: Wer eine Person auf einem anderen Gerät sieht, sieht ihr Tier. Die Tierart ist weiter `Profile.avatar`.
+ * `brett-und-blatt:profilbild` (`SCOPED_KEYS`, reist im Block `einstellungen`). Die Tierart ist weiter `Profile.avatar`.
+ * Wer „Meine Figur“ wählt, erscheint auch in Räumen, Lobby und Party als Figur: Die Wahl geht als `bild:figur` in der
+ * Figurbeschreibung mit (`figureForRoom`). Alles, was nur das Avatar-Emoji bekommt (Klasse, Rangliste, Freunde …),
+ * zeigt weiter das Tier.
  */
 
 export type ProfileKind = 'pet' | 'figure';
@@ -80,6 +82,28 @@ export function passPortrait(entry: { id: string; avatar: string; guest?: boolea
   const stash = (key: string) => read(`brett-und-blatt:pass:${entry.id}:${key}`);
   const kind = entry.guest ? 'pet' : kindOf(stash(PICTURE_KEY));
   return ownPortrait(entry.avatar, kind, parsePlayerFigure(stash(FIGURE_KEY)) ?? DEFAULT_FIGURE);
+}
+
+/**
+ * Die Figur, wie sie an Raum und Party geht (#1587): wenn „im Raum zeigen“ an ist oder die Figur das Profilbild ist
+ * (dann mit `bild:figur`, auch ohne selbst gebaute Figur). Gäste haben immer das Tier.
+ */
+export function figureForRoom(): string | undefined {
+  const asPicture = profileKind() === 'figure';
+  if (!asPicture && !builtFigure()?.inRoom) return undefined;
+  return serializePlayerFigure({ ...currentFigure(), asPicture });
+}
+
+/** Profilbild einer anderen Person im Raum oder in der Party: ihre Figur nur, wenn sie diese als Bild gewählt hat, sonst ihr Tier. */
+export function memberPortrait(avatar: string, figure?: string | null): Portrait | null {
+  const spec = parsePlayerFigure(figure);
+  return spec?.asPicture ? { spec: withPassPet(spec, avatar), kind: 'figure' } : petPortrait(avatar);
+}
+
+/** Bildadresse zu `memberPortrait`, sonst `undefined`. */
+export function memberPictureUrl(avatar: string, figure?: string | null): string | undefined {
+  const portrait = memberPortrait(avatar, figure);
+  return portrait ? portraitUrl(portrait) : undefined;
 }
 
 /** Ausschnitt des Bildes: Kopf der Figur bzw. Kopf des Tiers. */

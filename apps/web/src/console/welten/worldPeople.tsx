@@ -54,13 +54,13 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
 
   const { people, avatars } = useMemo(() => {
     const list: PeoplePerson[] = [];
-    const avatarMap = new Map<string, string>();
+    const avatarMap = new Map<string, { avatar: string; figure?: string | undefined }>();
     const partyNames = new Set<string>();
     if (inParty && view) {
       for (const m of view.members) {
         const mine = m.id === view.you;
         partyNames.add(m.name);
-        avatarMap.set(PARTY + m.id, m.avatar);
+        avatarMap.set(PARTY + m.id, m);
         list.push({
           id: PARTY + m.id,
           name: m.name,
@@ -82,7 +82,7 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
       // Wer schon in der Party steht, erscheint nur dort. Party und Raum haben verschiedene Kennungen, verglichen wird der Name;
       // unter Fremden bleibt deshalb jede Person auch hier stehen, damit man sie ausblenden und melden kann.
       if (!oeffentlich && partyNames.has(m.name)) continue;
-      avatarMap.set(ROOM + m.id, m.avatar);
+      avatarMap.set(ROOM + m.id, m);
       list.push({
         id: ROOM + m.id,
         name: mine ? `${m.name}` : m.name,
@@ -138,7 +138,7 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
   const invite = useMemo(() => (onInvite ? (id: string) => onInvite(id.slice(ROOM.length)) : undefined), [onInvite]);
   const avatarOf = useCallback((p: PeoplePerson) => {
     const value = avatars.get(p.id);
-    return value ? <Avatar value={value} own={Boolean(p.you)} /> : null;
+    return value?.avatar ? <Avatar value={value.avatar} own={Boolean(p.you)} figure={value.figure} /> : null;
   }, [avatars]);
 
   const allActions = useMemo<PeopleBandAction[]>(

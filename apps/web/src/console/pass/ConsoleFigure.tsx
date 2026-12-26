@@ -371,7 +371,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
                 aria-pressed={kind === value}
                 onClick={() => {
                   saveProfileKind(value);
-                  say(t(value === 'pet' ? 'picture.pet' : 'picture.figure'));
+                  say(t(value === 'pet' ? 'picture.pet' : 'picture.figureNote'));
                 }}
               >
                 {t(value === 'pet' ? 'picture.pet' : 'picture.figure')}
@@ -401,7 +401,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         )}
       </div>
       <p className="kns-fig-hint" aria-live="polite">
-        {hint || (shopMode ? shopHint : petTab ? (guest ? `${guest.name}: ${guest.tale} ${t('figure.petIsPass')}` : t('figure.petIsPass')) : '')}
+        {hint || (shopMode ? shopHint : petTab ? (guest ? `${guest.name}: ${guest.tale} ${t('figure.petIsPass')}` : t('figure.petIsPass')) : choosable && kind === 'figure' ? t('picture.figureNote') : '')}
       </p>
       <div className="kns-fig-tools">
         <KnsButton onClick={() => (petTab ? pickPet(AVATARS[Math.floor(Math.random() * AVATARS.length)]!) : change(randomFigure(Math.random, progress, savedSpec, owned), t('figure.random')))}>🎲 {t('figure.random')}</KnsButton>

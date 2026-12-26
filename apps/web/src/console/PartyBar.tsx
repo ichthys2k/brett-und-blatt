@@ -69,7 +69,7 @@ export function PartyBar() {
           <span className="bub-party-pill-members">
             {members.map((m) => (
               <span key={m.id} className="bub-party-dot" data-speaking={speaking.includes(m.id) ? '' : undefined} data-off={m.connected ? undefined : ''} aria-hidden="true">
-                <Avatar value={m.avatar} own={m.id === state.view?.you} />
+                <Avatar value={m.avatar} own={m.id === state.view?.you} figure={m.figure} />
               </span>
             ))}
             <span aria-hidden="true">{state.voice.joined ? (state.voice.muted ? '🔇' : '🎙') : ''}</span>
@@ -232,7 +232,7 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
               return (
                 <li key={m.id} className="bub-party-member" data-speaking={voice.speaking.includes(m.id) ? '' : undefined}>
                   <span className="bub-party-face" aria-hidden="true">
-                    <Avatar value={m.avatar} own={mine} />
+                    <Avatar value={m.avatar} own={mine} figure={m.figure} />
                   </span>
                   <span className="bub-party-name">
                     {m.name}

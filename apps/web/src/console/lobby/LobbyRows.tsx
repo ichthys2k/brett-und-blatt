@@ -14,7 +14,7 @@ import type { LoadedGame } from '../../lib/registry';
 import { seatIdentity } from '../../lib/seatIdentity';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleProfileForm } from '../ConsoleProfileForm';
-import { useOwnPictureUrl } from '../../lib/profilePicture';
+import { memberPictureUrl, useOwnPictureUrl } from '../../lib/profilePicture';
 
 /*
  * Zeilen der Lobby in der Konsole (#642, Nachbau nach „kompletter Neubau“): Plätze, Mitglieder, Teams, eigenes
@@ -81,7 +81,7 @@ export function ConsoleSeatRow({
         leading={
           <span className="kns-seat-leading">
             <ui.SeatSymbol seat={index} seats={seatCount} className="kns-seat-symbol" />
-            {identity && <PlayerPortrait avatar={identity.avatar} picture={ownPicture} size={36} label={t('picture.of', { name: shieldName })} />}
+            {identity && <PlayerPortrait avatar={identity.avatar} picture={ownPicture ?? (member ? memberPictureUrl(member.avatar, member.figure) : undefined)} size={36} label={t('picture.of', { name: shieldName })} />}
             {seat.kind === 'human' && <MemberFigure member={member} size={36} />}
           </span>
         }
@@ -207,7 +207,7 @@ export function ConsoleMemberRow({
         className={member.connected ? undefined : 'kns-member-away'}
         leading={
           <span className="kns-seat-leading">
-            <PlayerPortrait avatar={identity.avatar} picture={ownPicture} size={40} label={t('picture.of', { name: member.name })} />
+            <PlayerPortrait avatar={identity.avatar} picture={ownPicture ?? memberPictureUrl(member.avatar, member.figure)} size={40} label={t('picture.of', { name: member.name })} />
             <MemberFigure member={member} size={40} />
           </span>
         }
@@ -332,7 +332,8 @@ export function ConsolePinRoomRow({ code, kind = 'room' }: { code: string; /** `
 function MemberFigure({ member, size }: { member: MemberInfo | undefined; size: number }) {
   const spec = member?.figure ? parsePlayerFigure(member.figure) : null;
   const reaction = useMemberClip(member?.id);
-  if (!spec || !member) return null;
+  // Nur mit „im Raum zeigen“: Wer die Figur bloß als Profilbild gewählt hat, ist mit dem Bild schon gezeigt.
+  if (!spec?.inRoom || !member) return null;
   // Eine Reaktion aus dem Rad (#1585) spielt kurz an der Figur des Absenders; danach steht sie wieder.
   return <PlayerFigure spec={spec} view="square" size={size} clip={reaction?.clip ?? 'stehen'} play={reaction?.play} idle={!reaction} label={t('figure.of', { name: member.name })} className="kns-member-figure" />;
 }

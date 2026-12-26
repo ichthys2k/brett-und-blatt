@@ -319,7 +319,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
               {room.lobby.seats.map((seat, index) => {
                 const member = seatMember(seat, room.members);
                 return member ? (
-                  <KnsSeatRow key={index} name={member.name} leading={<Avatar value={member.avatar} own={member.id === state.you} />} detail={member.connected ? '✅' : '⏳'} />
+                  <KnsSeatRow key={index} name={member.name} leading={<Avatar value={member.avatar} own={member.id === state.you} figure={member.figure} />} detail={member.connected ? '✅' : '⏳'} />
                 ) : (
                   <KnsSeatRow key={index} name={t('tournament.room.empty')} leading="⏳" />
                 );

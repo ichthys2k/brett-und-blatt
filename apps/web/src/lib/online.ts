@@ -9,7 +9,7 @@ import { notifyTurn } from './notifications';
 import { currentSubscribeMessage, onPushSubscriptionChange } from './push';
 import { loadGame, type LoadedGame } from './registry';
 import { t } from '../i18n';
-import { figureForRoom } from './figureStore';
+import { figureForRoom } from './profilePicture';
 import { keepNamesOut } from './errorReport';
 import { GAME_SERVER } from './server';
 import { inviteFor, partyProof, rememberInvite } from './roomInvite';

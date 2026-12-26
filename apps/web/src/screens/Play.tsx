@@ -27,7 +27,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useS
 import type { AlbumSpec } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
 import { useFigure } from '../lib/figureStore';
-import { ownPortrait, pictureUrl, portraitUrl, useProfileKind } from '../lib/profilePicture';
+import { memberPictureUrl, ownPortrait, pictureUrl, portraitUrl, useProfileKind } from '../lib/profilePicture';
 import { useInputSettings } from '../lib/inputSettings';
 import { useConfirmMoves } from '../lib/moveConfirm';
 import { AfterGameBar } from '../components/AfterGameBar';
@@ -259,6 +259,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const soundSettings = useSoundSettings();
   const playMusic = !soundSettings.musicOff && (!isClient || Boolean(soundSettings.clientMusic));
 
+  // Mitspieler am ruhigen Tisch: ihre Figur, wenn sie diese als Profilbild gewählt haben, sonst ihr Tier.
+  const memberFigures = online?.figures?.join('|') ?? '';
+  const chatterPicture = useCallback((emoji: string, seat: SeatId) => memberPictureUrl(emoji, memberFigures.split('|')[seat]) ?? pictureUrl(emoji), [memberFigures]);
   useGameSounds(session, ui.sounds, online ? online.yourSeat : undefined, ui.ownSoundsOnly, ui.haptics);
   // Märchenstammtisch (#1069): Figuren reden; der ruhige Tisch nur auf diesem Gerät und in Spielen, die ihn kennen.
   const chatter = useStammtisch(session, {
@@ -268,7 +271,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     quiet: Boolean(ui.quietTable) && (!online || (online.yourSeat !== null && !online.display)),
     online: Boolean(online),
     ownSeat: online ? online.yourSeat : null,
-    avatarOf: pictureUrl,
+    avatarOf: chatterPicture,
     autoDeal: soundSettings.chatterAutoDeal ?? false,
     strength: online ? undefined : (ui.figureStrength as ((view: unknown, seat: SeatId) => number | null) | undefined),
   });
@@ -825,10 +828,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     });
   };
 
-  // Das eigene Profilbild (Tier oder Figur) am eigenen Platz; alle anderen zeigen ihr Tier.
+  // Das eigene Profilbild (Tier oder Figur) am eigenen Platz; andere zeigen online ihre Figur, wenn sie diese gewählt haben, sonst ihr Tier.
   const ownFigure = useFigure();
   const ownKind = useProfileKind();
-  const seatPicture = (index: SeatId): string | undefined => {
+  const ownSeatPicture = (index: SeatId): string | undefined => {
     const seat = seats[index]!;
     const mine = online ? index === online.yourSeat : seat.kind === 'human' && humanSeats.length === 1;
     if (!mine) return undefined;
@@ -838,6 +841,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     const portrait = ownPortrait(avatar, ownKind, ownFigure);
     return portrait ? portraitUrl(portrait) : undefined;
   };
+  const seatPicture = (index: SeatId): string | undefined => ownSeatPicture(index) ?? (seats[index]!.kind === 'human' ? memberPictureUrl(seatIdentityFor(index).avatar, online?.figures?.[index]) : undefined);
 
   // Begleiter am Tisch (#1600): Das Passtier neben dem Spielerchip, wenn das Spiel Reaktionen meldet.
   const companionsOn = useCompanionsOn();
@@ -1428,7 +1432,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
                 seat: index,
                 name: seat.name,
                 avatar: id.avatar,
-                own: seatPicture(index) !== undefined,
+                own: ownSeatPicture(index) !== undefined,
+                figure: online?.figures?.[index],
                 symbol: <ui.SeatSymbol seat={index} seats={seats.length} />,
                 score: ui.seatScore?.(publicView, index) ?? null,
                 you: online ? index === online.yourSeat : seat.kind === 'human',
@@ -1459,7 +1464,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
                 🤫
               </p>
               <span className="bub-handover-picture" aria-hidden="true">
-                <Avatar value={seatIdentityFor(handoverSeat).avatar} own={seatPicture(handoverSeat) !== undefined} large />
+                <Avatar value={seatIdentityFor(handoverSeat).avatar} own={ownSeatPicture(handoverSeat) !== undefined} large />
               </span>
               <p className="text-xl font-semibold">{t('play.handover', { name: seats[handoverSeat]?.name ?? '' })}</p>
               <p className="text-muted">{t('play.handoverHint')}</p>
