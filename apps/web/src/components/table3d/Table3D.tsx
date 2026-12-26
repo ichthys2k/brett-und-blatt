@@ -359,6 +359,8 @@ interface Framing {
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
   const framing = baseFraming(spec, camera);
+  // Legespiele: etwas näher an Bänkchen und Plättchen.
+  if (spec.zones.some((z) => z.kind === 'bench')) return { ...framing, radius: framing.radius * 0.9 };
   // Reine Würfeltische: näher heran, damit die Augen zu erkennen sind.
   if (spec.zones.some((z) => z.kind === 'cup' || z.kind === 'dice') && !spec.zones.some((z) => ['grid', 'points', 'hand', 'seat-hand'].includes(z.kind))) return { ...framing, radius: framing.radius * 0.82 };
   // Reine Kartentische: näher heran, damit die Karten auf dem Tisch gut zu lesen sind.

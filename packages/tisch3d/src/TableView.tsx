@@ -669,11 +669,29 @@ function ColumnTarget({ x, y, width, height, onPress, label, hover }: { x: numbe
 
 function Plate({ size, color = '#7a5230', stone = false }: { size: [number, number]; color?: string; stone?: boolean }) {
   const surface = useSurfaceMaps('stein', 3);
+  const rim = useSurfaceMaps('nussbaum', 4, 1);
+  const w = 0.014;
+  const [a, b] = size;
   return (
-    <mesh position={[0, 0.008, 0]}>
-      <boxGeometry args={[size[0], 0.016, size[1]]} />
-      <meshStandardMaterial key={stone ? 'stein' : 'glatt'} {...(stone ? surface : null)} color={color} roughness={0.7} />
-    </mesh>
+    <>
+      <mesh position={[0, 0.008, 0]} receiveShadow>
+        <boxGeometry args={[a, 0.016, b]} />
+        <meshStandardMaterial key={stone ? 'stein' : 'glatt'} {...(stone ? surface : null)} color={color} roughness={0.7} />
+      </mesh>
+      {/* Holzrahmen ringsum, etwas höher als die Spielfläche. */}
+      {!stone &&
+        ([
+          [0, -(b + w) / 2, a + 2 * w, w],
+          [0, (b + w) / 2, a + 2 * w, w],
+          [-(a + w) / 2, 0, w, b],
+          [(a + w) / 2, 0, w, b],
+        ] as const).map(([x, z, width, depth], i) => (
+          <mesh key={i} position={[x, 0.01, z]}>
+            <boxGeometry args={[width, 0.02, depth]} />
+            <meshStandardMaterial {...rim} color="#e0b584" roughness={0.4} />
+          </mesh>
+        ))}
+    </>
   );
 }
 
