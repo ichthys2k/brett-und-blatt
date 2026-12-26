@@ -28,6 +28,8 @@ export interface Landschaft {
   wetter?: LandWetter;
   /** Was hier im Wind treibt (RGB 0…1 als Text): Blüten, Laub, Schneefahnen. Fehlt: nach Jahreszeit. */
   treibgut?: string;
+  /** Wald: Bei voller Grafik fallen Lichtbahnen durch die Kronen. */
+  lichtbahnen?: boolean;
   /** Bei klarem Wetter drehen sich Staubteufel. */
   staubteufel?: boolean;
   /** Faktoren auf Himmelslicht, Sonne und Nebelweite (fehlt = 1). */
