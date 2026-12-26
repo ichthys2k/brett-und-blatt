@@ -49,7 +49,7 @@ import { usePassRecorder } from '../lib/passRecorder';
 import { markResigned } from '../lib/resigned';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
-import { BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
+import { askAlert, BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
 import { has3DTable } from '../components/table3d/tables';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
@@ -655,6 +655,21 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
 
   // „Zug bestätigen“ (#2313): Der gewählte Brettzug wartet auf „Setzen“.
   const darkTile = useDarkTile();
+  // Sichtbarer 2D/3D-Umschalter am Tisch; im Hochformat sagt er, dass 3D das Querformat braucht.
+  const view3DSwitch = has3DTable(info.id) && !online?.display && !handOnly && (
+    <button
+      type="button"
+      className="bub-3d-switch"
+      aria-label={table3D ? 'Zur flachen Ansicht (2D)' : 'Zur 3D-Ansicht'}
+      onClick={() => {
+        setBoard3D(info.id, !table3D);
+        setSideOpen(false);
+        if (!table3D && !can3D) void askAlert('Dreh das Handy quer, dann siehst du den Tisch in 3D. Falls sich nichts dreht, schalte die Drehsperre aus.');
+      }}
+    >
+      {table3D ? '2D' : '3D'}
+    </button>
+  );
   const tableTile = can3D && !online?.display ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: board3d, onToggle: () => setBoard3D(info.id, !board3d) } : undefined;
   const confirmSetting = useConfirmMoves();
   const canConfirm = Boolean(info.confirmMoves) && !online?.display;
@@ -1174,11 +1189,13 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
                   {turnClock && <span className="text-center text-[0.7rem] font-semibold leading-tight tabular-nums">{turnClock}</span>}
                 </div>
               )}
+              {view3DSwitch}
               {!online?.display && <BrezelbachBar inGame stacked />}
               {online?.chat && <div className="relative mt-auto flex flex-none">{online.chat(false)}</div>}
             </>
           )}
           {collapsedTop && !online?.display && <BrezelbachBar inGame />}
+          {collapsedTop && view3DSwitch}
           {collapsedTop && barAction}
           {collapsedTop && online?.chat && <div className="relative flex flex-none">{online.chat(true)}</div>}
         </div>
@@ -1220,6 +1237,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               <span>✨ Anki #{cardCatalogChecksum}</span>
             </button>
           )}
+          {!collapsedSide && view3DSwitch}
           {around && inviteBox}
           {around && (
             <footer className="bub-play-headtools ml-auto flex flex-none items-center gap-1 [&>button]:min-h-9 [&>button]:px-2 [&>button]:text-sm [&>button]:whitespace-nowrap">
