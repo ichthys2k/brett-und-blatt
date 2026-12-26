@@ -11,7 +11,7 @@ import { sameValue, baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKe
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, signOnly, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
 import '../../lib/kulissenBoden';
-import { GrafikRegler, grafikStand, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
+import { GrafikRegler, grafikStand, schattenVertraeglich, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { setBoard3D, math, QuestionBody, QuizDock, setTable3DFigureSet, SpeakButton, useSpokenParts, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -611,7 +611,8 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const root = useRef<HTMLDivElement>(null);
   // Detailstufe wie in den 3D-Welten; Schatten legt der Start fest, ein Wechsel mitten in der Partie würde alles neu übersetzen.
   const dpr = useGrafikDpr();
-  const [schatten] = useState(() => grafikStand().stufe >= 2);
+  // Auf PowerVR (Pixel 10) nie: Die Schattenkarte bringt dort den Grafiktreiber zum Absturz.
+  const [schatten] = useState(() => grafikStand().stufe >= 2 && schattenVertraeglich());
   const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
   const [tableFocus, setTableFocus] = useState<TableFocus | null>(null);
