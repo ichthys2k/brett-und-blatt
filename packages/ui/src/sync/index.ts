@@ -3,6 +3,7 @@ export * from './vault';
 export * from './player';
 export * from './pass';
 export * from './lock';
+export * from './delete';
 export {
   ACCOUNT_PROVIDER_LABELS,
   accountSecrets,

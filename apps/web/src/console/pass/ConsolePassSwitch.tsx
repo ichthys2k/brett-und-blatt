@@ -32,10 +32,10 @@ import { GAME_SERVER } from "../../lib/online";
 import { navigate, paths } from "../../lib/router";
 import {
   newPass,
-  removePass,
   switchPass,
   syncPassEntry,
 } from "../../lib/playerPass";
+import { removePassCompletely } from "../../lib/passRemove";
 
 /*
  * „Wer spielt?“ in der Konsole (#704, Nachbau des klassischen `PassPicker`, #139/#559): mehrere Spielerpässe auf
@@ -199,7 +199,7 @@ export function ConsolePassSwitch({ onClose }: { onClose: () => void }) {
       }))
     )
       return;
-    removePass(entry.id);
+    await removePassCompletely(entry.id);
     setVersion((v) => v + 1);
   }
   function finishTask() {

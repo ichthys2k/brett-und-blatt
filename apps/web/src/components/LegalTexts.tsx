@@ -129,7 +129,7 @@ export function PushPrivacy() {
       </p>
       <p>
         Die Daten bleiben, bis du die Hinweise ausschaltest, bis der Push-Dienst das Abo als ungültig meldet oder bis das Turnier (30 Tage nach seinem Ende, Ligen
-        nach einem Jahr) bzw. der Raum (Fernpartien 30 Tage nach der letzten Aktivität) gelöscht wird. Widerrufen kannst du jederzeit: in der App mit „Hinweise sind an –
+        nach einem Jahr) bzw. der Raum (Fernpartien 3 Tage nach der letzten Aktivität) gelöscht wird. Widerrufen kannst du jederzeit: in der App mit „Hinweise sind an –
         ausschalten“ (in einem Turnier, in einer Fernpartie oder unter „Einstellungen“) und in den Einstellungen deines Browsers. Auf deinem Gerät merkt sich die App nur,
         dass du Hinweise wünschst (Local Storage); das Abo selbst verwaltet dein Browser.
       </p>
@@ -148,9 +148,12 @@ export function PrivacyText() {
   return (
     <>
       <p className="rounded-xl border border-line bg-surface p-4">
-        <strong>Kurz gesagt:</strong> Brett &amp; Blatt braucht kein Konto, setzt keine Cookies, verwendet keine Tracker, zeigt keine Werbung und bindet
-        keine fremden Dienste ein. Deine Spielstände und Einstellungen bleiben auf deinem Gerät. Nur wenn du online spielst, gehen Spitzname, Emoji-Bild
-        und Spielzüge an den Spieleserver bei Cloudflare in der EU; ein Raum wird spätestens 24 Stunden nach der letzten Aktivität gelöscht.
+        <strong>Kurz gesagt:</strong> Brett &amp; Blatt braucht kein Konto, setzt keine Cookies, verwendet keine Tracker und zeigt keine Werbung.
+        Spielstände und Einstellungen liegen auf deinem Gerät. An den Spieleserver bei Cloudflare geht etwas, wenn die App ihn braucht: zum Beispiel beim
+        Online-Spielen, Sichern und Abgleichen, Teilen, in Klassen und Turnieren, beim Vorlesen und bei einer technischen Fehlermeldung. Andere Anbieter
+        kommen nur bei Funktionen dazu, die du selbst wählst, etwa die Anmeldung mit Google oder Microsoft, das Erzeugen von Lernkarten mit KI oder Hinweise
+        aufs Gerät; für Sprache und VR werden Verbindungs-Server von Cloudflare (STUN, TURN) genutzt. Ein Raum wird spätestens 24 Stunden nach der letzten
+        Aktivität gelöscht, eine Fernpartie nach drei Tagen. Unter „Ich → Pass → Meine Daten“ kannst du deine Daten herunterladen und deinen Pass löschen.
       </p>
 
       <h2>Verantwortlich</h2>
@@ -174,7 +177,8 @@ export function PrivacyText() {
       <h2>Online-Partien über Cloudflare</h2>
       <p>
         Wer online spielt, verbindet sich mit dem Spieleserver von Brett &amp; Blatt. Er läuft bei Cloudflare, Inc., 101 Townsend St., San Francisco,
-        CA 94107, USA. Ohne Online-Partie oder Sicherung (siehe unten) wird keine Verbindung zu Cloudflare aufgebaut.
+        CA 94107, USA. Eine Verbindung dorthin entsteht, wenn die App den Server braucht, für die unten beschriebenen Funktionen. Außerdem fragt sie auf manchen
+        Seiten ab, welche Funktionen freigeschaltet sind (dabei gehen die Codes deiner Klassen und Schulen mit), und holt vorgelesene Texte als Tondatei.
       </p>
       <p>Für einen Raum verarbeitet der Server:</p>
       <ul>
@@ -185,6 +189,7 @@ export function PrivacyText() {
       </ul>
       <p>
         Die Räume werden in Rechenzentren in der EU gespeichert. Ein Raum wird mit allen Daten spätestens 24 Stunden nach der letzten Aktivität gelöscht.
+        Eine Ausnahme sind Fernpartien, bei denen man viele Stunden Zeit für einen Zug hat: Sie werden drei Tage nach der letzten Aktivität gelöscht.
         Reaktionen und Schnellnachrichten werden nur weitergeleitet und nicht gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, denn ohne diese
         Daten kann die gewünschte Online-Partie nicht stattfinden.
       </p>
@@ -247,6 +252,12 @@ export function PrivacyText() {
         Es gibt keine öffentliche Liste. Wer den Link hat, kann das Paket lesen. Teile nur Pakete, die du teilen darfst. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>
+        <strong>Bau aus dem Welt-Editor teilen:</strong> Teilst du deinen Bau per Link, verschlüsselt dein Browser ihn mit einem Zufallsschlüssel, der nur im Link
+        steht, und legt ihn wie ein geteiltes Paket in Cloudflare R2 (Rechtsraum EU) ab; der Spieleserver speichert dazu den Prüfwert eines
+        Schreibgeheimnisses, die Größe und den Zeitpunkt des letzten Abrufs. Wer den Link hat, kann den Bau ansehen und laden. Ersetzen oder löschen kann ihn
+        nur das Gerät, das ihn geteilt hat; ohne Abruf löscht der Server ihn nach einem Jahr. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
+      <p>
         <strong>Arbeitsblätter am Gerät:</strong> Gibt eine Lehrkraft ein Arbeitsblatt an Kinder weiter, verschlüsselt ihr Browser den Blattinhalt samt Lösungen mit einem Zufallsschlüssel, der nur im Link steht; der Spieleserver in der EU speichert nur
         die verschlüsselten Daten, den Prüfwert eines Schreibgeheimnisses, die Größe und den Zeitpunkt des letzten Abrufs. „Nicht mehr teilen“ löscht sie, ohne Abruf löscht der Server sie nach einem Jahr. Die Antworten, die beim Lösen eingegeben werden, bleiben
         ausschließlich im Speicher dieses Geräts: Sie gehen weder an den Server noch an die Lehrkraft und reisen nicht mit dem Spielerpass. „Antworten löschen“ entfernt sie. Eine Ausnahme ist das Abgeben eines Blatts der Klasse (nächster Absatz).
@@ -272,6 +283,19 @@ export function PrivacyText() {
         für die Teilnahme der Kinder verantwortlich. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>
+        <strong>Klassentiere auf der Stillarbeits-Wiese:</strong> Bist du Mitglied einer Klasse, schickt dein Gerät dem Spieleserver dein Passtier (nur Art, Fell
+        und Muster) und damit auch den Zeitpunkt deiner letzten Anmeldung: beim Beitritt und danach, während du die App benutzt, in Abständen (etwa alle 30 Minuten) oder wenn sich das Tier ändert.
+        Gespeichert wird bei deiner Mitgliedschaft nur der letzte Stand. Nur die Leitung der Klasse bekommt beides zu deinem Eintrag; die Wiese selbst zeigt die
+        zwölf zuletzt angemeldeten Tiere ohne Namen. Gelöscht wird es, wenn du die Klasse verlässt oder entfernt wirst und wenn die Klasse gelöscht wird.
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
+      <p>
+        <strong>Gemeinsame Quests in der Klasse:</strong> Gibt die Leitung der Klasse eine gemeinsame Aufgabe, speichert der Spieleserver die Aufgabe mit ihrem
+        Text, das Ziel und je Mitglied nur eine Zahl, wie viel es beigetragen hat. Angezeigt wird allen nur die Summe. Verlässt du die Klasse, bleibt dein
+        Beitrag ohne Zuordnung in der Summe. Nimmt die Leitung die Aufgabe weg oder wird die Klasse gelöscht, werden die Zahlen gelöscht. Rechtsgrundlage ist
+        Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
+      <p>
         <strong>Lernkarten mit KI erzeugen:</strong> Unter „Lernen → Erstellen“ kannst du Karten von einer KI schreiben lassen. Dafür trägst du einen eigenen
         Schlüssel bei Anthropic, Google oder OpenAI ein. Er liegt im Speicher dieses Browsers bei deinem Spielerpass; mit „Im Spielerpass mitnehmen“ (Standard) wandert er wie die übrigen Pass-Daten Ende-zu-Ende verschlüsselt auf deine anderen Geräte – der Spieleserver speichert dann nur unlesbare Daten.
         Beim Erzeugen schickt dein Browser Thema, Klassenstufe, Lernart, Anzahl und ein gewähltes Foto (Tafelbild, Arbeitsblatt) direkt an den gewählten Anbieter; das Foto wird vorher auf deinem Gerät verkleinert und ohne Metadaten (Ort, Gerät, Aufnahmezeit) neu gespeichert (Anthropic PBC, Google LLC bzw. OpenAI,
@@ -290,7 +314,8 @@ export function PrivacyText() {
       <p>
         <strong>Öffentliche Lernpakete-Bibliothek:</strong> Lehrkräfte einer bestätigten Schule können eigene Anki-Pakete unter CC BY-SA 4.0 einreichen. Anders als sonst liegt ein solches Paket unverschlüsselt in Cloudflare R2; nach der Freigabe durch den Betreiber kann
         jede Person es ohne Anmeldung ansehen und herunterladen. Gespeichert werden dazu Name, Fach, Klassenstufe, Thema, der gewählte Spitzname als Urheberangabe, Lernarten, Kartenzahl, Größe, Zeitpunkte, der Code der Schule (nicht öffentlich) und ein Prüfwert der
-        Geräte-Kennung, damit nur du dein Paket zurückziehen kannst. Abgelehnte und zurückgezogene Dateien werden gelöscht; Kopien, die andere schon geholt haben, bleiben bei ihnen. Meldungen zu Inhalten oder Rechten bitte an die Kontaktadresse im Impressum.
+        Geräte-Kennung, damit nur du dein Paket zurückziehen kannst. Ein Jahr nach der Freigabe entfernt der Server Spitzname und Schulcode von dem Paket; das Paket bleibt, und du kannst es weiter zurückziehen.
+        Abgelehnte und zurückgezogene Dateien werden gelöscht; Kopien, die andere schon geholt haben, bleiben bei ihnen. Meldungen zu Inhalten oder Rechten bitte an die Kontaktadresse im Impressum.
       </p>
       <p>
         <strong>Pakete und Lernstand in der Klasse:</strong> Die Leitung kann Anki-Pakete in die Klasse legen. Dafür speichert der Spieleserver in der EU den Namen des Pakets und den Linkschlüssel, mit dem das Paket (verschlüsselt in Cloudflare R2, EU) geöffnet wird; er gibt den
@@ -348,6 +373,16 @@ export function PrivacyText() {
         „Verbindung lösen“ löschst du beim Server auch Passbild, Aussehen des Tierbegleiters, Dorfstand und noch nicht abgeholtes Lob; einen Briefkasten über die Rettungskarte schalten
         deine Eltern ab. Nach 13 Monaten ohne Zugriff löscht der Server alles von selbst.
       </p>
+      {/* Quests von zu Hause (#1655), Entwurf in docs/datenschutz-quest-familie.md – von Cornelius noch freizugeben. */}
+      <p>
+        <strong>Quests von zu Hause:</strong> Über einen verbundenen Briefkasten können Eltern aus ihrer Hausautomation eine Aufgabe schicken (Titel, kurzer Text
+        und auf Wunsch ein Absender), sie als erledigt bestätigen und „erst die Aufgabe, dann das Spiel“ ein- oder ausschalten (Standard: aus). Die
+        Hausautomation unterschreibt jede Nachricht. In Titel und Text gehören keine Namen von Kindern, Adressen oder Telefonnummern. Aufgaben und
+        Bestätigungen liegen beim Spieleserver, bis deine App sie abgeholt hat. Deine App meldet zurück nur je Aufgabe von zu Hause ihre Kennung und wie viele
+        Schritte geschafft sind. Diese Zahlen und der Schalter bleiben im Briefkasten, bis sie geändert werden oder der Briefkasten gelöscht wird (spätestens
+        nach 13 Monaten ohne Zugriff). Auf dem Gerät liegen die Aufgaben und der Schalter beim Pass; in die Sicherung für andere Geräte kommen sie
+        nicht. Rechtsgrundlage ist die Einwilligung der Eltern, die die Funktion einrichten (Art. 6 Abs. 1 lit. a, Art. 8 DSGVO).
+      </p>
       {/* Echtzeit-3D-Welten und serverseitige Weltspeicherung (#1611, #1621, Welt-Plätze #1850, Schalter `welten-speichern`) – freigegeben von Cornelius am 19.12.2026. */}
       <p>
         <strong>Echtzeit-3D-Welten (Gipfelhüpfer, Mutschelland 3D, Klötzchenland):</strong> Alle 3D-Welten laufen im Browser auf deinem Gerät; eigene Dörfer,
@@ -368,7 +403,7 @@ export function PrivacyText() {
         geheimen Schlüssel des Betreibers (dem „Pfeffer“, der nicht im Speicher liegt) bildet, einen mit demselben Schlüssel verschlüsselten Zufallsanteil,
         den im Browser verschlüsselten Ausweis und einen Zähler der Fehlversuche mit der Zeit der letzten Sperre. Nach fünf falschen Eingaben muss man
         warten, ab zehn verdoppelt sich die Wartezeit mit jedem Fehler bis höchstens sieben Tage; die Rettungskarte (Rettungscode) setzt ihn sofort zurück. Zusätzlich zählt der Server, wie oft von einer
-        IP-Adresse aus nicht vorhandene Codes oder falsche PINs versucht werden, und speichert diese Adresse höchstens eine Stunde. Das Schloss wird gelöscht,
+        IP-Adresse aus nicht vorhandene Codes oder falsche PINs versucht werden, und speichert diesen Zähler je Adresse höchstens 24 Stunden nach dem letzten gezählten Versuch. Das Schloss wird gelöscht,
         wenn es 400 Tage lang nicht abgerufen wurde. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO (Schutz vor Missbrauch).
       </p>
       <p>
@@ -396,6 +431,12 @@ export function PrivacyText() {
         ob du ein Konto verknüpfen möchtest; ob und wann er wieder fragen darf, merkt sich nur dein Gerät.
       </p>
       <p>
+        <strong>Party:</strong> Gründest du eine Party oder trittst ihr bei, speichert der Spieleserver in der EU den Party-Code, deinen Spitznamen, dein Bild und
+        deine Figur, eine zufällige Kennung deines Geräts für diese Party, wer die Leitung hat und was gerade gespielt wird. Die anderen in der Party sehen
+        Spitzname, Bild und Figur. Die Party wird gelöscht, wenn 15 Minuten lang niemand verbunden ist. Sprache läuft direkt zwischen den Geräten (siehe
+        Sprachchat) und wird nicht gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
+      <p>
         <strong>Turniere:</strong> Wenn du ein Turnier anlegst, dich einschreibst oder die Turnierseite öffnest, speichert der Spieleserver in der EU den
         Namen des Turniers, deine Geräte-Kennung, deinen Spitznamen und dein Emoji-Bild sowie Paarungen und Ergebnisse. Alle Eingeschriebenen sehen
         Spitznamen, Bilder und Ergebnisse, die Geräte-Kennung sieht niemand. Ein Turnier, in dem nie gespielt wurde oder das nicht beendet und nicht
@@ -413,8 +454,9 @@ export function PrivacyText() {
         <strong>Verein oder Schule (Organisationen):</strong> Stellst du einen Antrag auf eine Gruppe oder bist du Mitglied einer, speichert der Spieleserver in der EU
         deine Geräte-Kennung, deinen Spitznamen, dein Tierbild (und, wenn du es zeigst, dein Wappen), den Namen und die Art der Gruppe, deine Rollen darin
         (etwa Leitung, Schiedsrichter oder Anmeldung) und ein Protokoll, wer wann welche Rolle vergeben, angenommen, abgelehnt oder entzogen hat (nur die
-        öffentlichen Kurzkennungen und Spitznamen, keine Geräte-Kennungen). Bei einem Antrag kommen der Zweck, den du angibst, und der Zeitpunkt hinzu; der
-        Betreiber der Seite sieht ihn ohne deine Geräte-Kennung und gibt die Gruppe frei oder lehnt ab (entschiedene Anträge werden nach 30 Tagen gelöscht). Einladungs-Codes
+        öffentlichen Kurzkennungen und Spitznamen, keine Geräte-Kennungen). Bei einem Antrag kommen der Zweck, den du angibst, der Zeitpunkt und zur Begrenzung der Anträge ein Prüfwert deines Anschlusses hinzu; der
+        Betreiber der Seite sieht ihn ohne deine Geräte-Kennung und gibt die Gruppe frei oder lehnt ab. Entschiedene Anträge werden 30 Tage nach der
+        Entscheidung gelöscht, unentschiedene nach 90 Tagen. Einladungs-Codes
         gelten einen Tag und nur einmal. Mitglieder sehen die Mitgliederliste mit Rollen; Einladungen und Protokoll sehen nur Betreiber und Leitung. Ordnet die Leitung ein
         Turnier oder eine Serie der Gruppe zu, gelten die Rollen dort, und der Server fragt sie bei der Gruppe ab. Eine Klasse zählt dabei als Gruppe: Ihre Leitung hat die
         Rolle der Leitung. Das Gerät merkt sich, dass es einen Antrag gestellt hat, nur in seinem Speicher. Eine Gruppe ohne Aktivität wird nach einem Jahr gelöscht; du
@@ -430,7 +472,8 @@ export function PrivacyText() {
         Browser, um die Verbindung herzustellen und den Dienst vor Angriffen zu schützen (Art. 6 Abs. 1 lit. f DSGVO). Dabei können Daten in die USA
         übermittelt werden. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert. Wie lange Cloudflare diese Daten speichert, bestimmt
         Cloudflare; Näheres steht in der <ExternalLink href={CLOUDFLARE_PRIVACY_URL}>Datenschutzerklärung von Cloudflare</ExternalLink>. Ich selbst
-        werte keine Zugriffsprotokolle aus und speichere keine IP-Adressen.
+        werte keine Zugriffsprotokolle aus. Gegen Durchprobieren und Missbrauch zählt der Spieleserver bestimmte Vorgänge je IP-Adresse (etwa falsche Codes
+        und neu angelegte Daten); diese Zähler werden höchstens 24 Stunden nach dem letzten gezählten Vorgang gelöscht.
       </p>
 
       {PUSH_PUBLIC_KEY && pushHints && <PushPrivacy />}
@@ -554,7 +597,7 @@ export function PrivacyText() {
         <li>im Narrenhof deinen Spielfortschritt, im Drachenspiel deine eigenen Decks und deinen Solo-Fortschritt und, falls angelegt, deinen Rettungscode.</li>
       </ul>
       <p>
-        Diese Daten verlassen dein Gerät nicht, außer Spitzname, Emoji-Bild und Geräte-Kennung, wenn du einen Online-Raum betrittst, und der verschlüsselte Stand aus Narrenhof und Drachenspiel, wenn du eine Sicherung anlegst. Du kannst sie jederzeit löschen: mit „Verwerfen“ bei der laufenden Partie oder über die Einstellungen
+        Diese Daten verlassen dein Gerät nur für die Funktionen, die oben beschrieben sind, etwa wenn du einen Online-Raum betrittst oder eine Sicherung anlegst. Du kannst sie jederzeit löschen: mit „Verwerfen“ bei der laufenden Partie, mit „Nur von diesem Gerät entfernen“ beim Pass oder über die Einstellungen
         deines Browsers („Websitedaten löschen“). Die Speicherung ist für die von dir gewünschte Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
       </p>
       <p>
@@ -587,6 +630,55 @@ export function PrivacyText() {
         Hinweise darauf aus. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
 
+      <h2>Daten mitnehmen und Pass löschen</h2>
+      <p>
+        <strong>Meine Daten herunterladen</strong> (unter „Ich → Pass → Meine Daten“): Du bekommst eine ZIP-Datei mit einer lesbaren Übersicht, den Daten dieses
+        Passes auf diesem Gerät und dem, was dein Gerät dazu vom Spieleserver abrufen kann. Zugangscodes, PINs, Schlüssel und Daten anderer Menschen sind nicht
+        darin. Eigene Bilder, Töne und Videos stehen nur als Liste darin. Spielstände und Welten, die für alle am Gerät gelten, gehören zu keinem Pass und fehlen.
+      </p>
+      <p>
+        <strong>Nur von diesem Gerät entfernen</strong> löscht den Pass auf diesem Gerät. Auf dem Server und auf anderen Geräten bleibt alles erhalten. Hat ein
+        Pass keine Rettungskarte und liegt auf keinem anderen Gerät, ist er danach weg.
+      </p>
+      <p>
+        <strong>Pass überall löschen</strong> löscht vom Server und von diesem Gerät: die verschlüsselten Sicherungen und das PIN-Schloss, Freundschaften,
+        Mitgliedschaften in Klassen, Schulen und Vereinen, Anträge auf Gruppen, gespeicherte Welten, den Briefkasten von zu Hause, eigene Pakete in der
+        öffentlichen Bibliothek, geteilte Links, die dieses Gerät verwalten kann, und den Eintrag in der öffentlichen Rangliste. In den Turnieren und Serien,
+        die dieses Gerät kennt, wird dein Name ersetzt. Vorher zeigt die App, was passiert. Leitest du allein eine Klasse oder Gruppe mit anderen Mitgliedern
+        oder ein laufendes Turnier, musst du das zuerst klären. Ist der Server nicht erreichbar, laufen die offenen Schritte später weiter. Eine Verknüpfung mit
+        Google oder Microsoft und ein Passkey-Schloss löst du vorher dort selbst, weil du dich dafür noch einmal ausweisen musst; ohne frische Anmeldung bleiben
+        sie bestehen und verfallen nach 400 Tagen ohne Nutzung.
+      </p>
+      <p>Das bleibt nach dem Löschen:</p>
+      <ul>
+        <li>Ergebnisse in Turnieren und Serien unter „Gelöschter Pass“,</li>
+        <li>gemeinsame Summen, etwa Klassenziele, gemeinsame Quests und Schilder am Maibaum, ohne deinen Namen,</li>
+        <li>Pakete, die du in die Bibliothek einer Schule gestellt hast, und das an der gemeinsamen Baustelle Gebaute,</li>
+        <li>zu eingelösten Gutscheinen die Kennung, der Zeitpunkt und ein Hashwert,</li>
+        <li>Kopien, die andere schon haben (heruntergeladene Pakete, Fotos, Ausdrucke),</li>
+        <li>
+          bei einem Klassenausweis, den die Lehrkraft angelegt hat und den du selbst löschst: das Anmeldeschloss für die Klassengeräte (es verfällt nach 400 Tagen
+          ohne Nutzung) und die Codes, die die Lehrkraft in ihrem Pass hat,
+        </li>
+        <li>an Stelle jeder gelöschten Sicherung ein leerer Vermerk, damit kein zweites Gerät sie wieder hochlädt; er verfällt nach 400 Tagen ohne Zugriff,</li>
+        <li>offene Online-Räume, bis sie verfallen (spätestens drei Tage nach der letzten Aktivität).</li>
+      </ul>
+      <p>
+        Was auf anderen Geräten liegt, bleibt dort, bis du es dort entfernst; beim nächsten Abgleich erfährt das Gerät, dass der Pass gelöscht wurde.
+      </p>
+      <p>
+        <strong>Sicherungen des Anbieters:</strong> Cloudflare hält für die Datenspeicher des Spieleservers einen Verlauf von 30 Tagen vor. So lange kann
+        Gelöschtes technisch wiederhergestellt werden. Spule ich nach einem Fehler einen Stand zurück, führe ich bekannte Löschungen danach erneut aus.
+      </p>
+      <p>
+        <strong>Weitere Fristen:</strong> Ein Eintrag in der öffentlichen Rangliste (nur nach Freischaltung) wird 365 Tage nach der letzten Meldung gelöscht.
+      </p>
+      <p>
+        <strong>Du kommst nicht mehr an deinen Pass?</strong> Schreib an die E-Mail-Adresse im Impressum; Kinder bitten dafür ihre Eltern. Sicherungen kann ich
+        nur finden und löschen, wenn du mir den Spielercode oder den Rettungscode nennst, denn sie sind verschlüsselt und tragen keinen Namen. Ohne Code werden
+        sie nach 400 Tagen ohne Nutzung gelöscht. Einen Eintrag in einer Klasse kann auch deren Leitung entfernen.
+      </p>
+
       <h2>Namen beim Spielen</h2>
       <p>
         Namen für Spielerinnen und Spieler sind freiwillig und bleiben auf dem Gerät. Online sehen alle im Raum deinen Spitznamen; bitte keinen echten
@@ -602,7 +694,7 @@ export function PrivacyText() {
       <h2>Deine Rechte</h2>
       <p>
         Du hast das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung, auf Datenübertragbarkeit und auf Widerspruch gegen die
-        Verarbeitung (Art. 15 bis 21 DSGVO). Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Landesbeauftragten
+        Verarbeitung (Art. 15 bis 21 DSGVO). Dafür genügt eine Nachricht an die Adresse im Impressum; ich antworte innerhalb eines Monats. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Landesbeauftragten
         für den Datenschutz und die Informationsfreiheit Baden-Württemberg.
       </p>
 

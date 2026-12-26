@@ -13,7 +13,7 @@ export * from './chatFilter';
 export * from './social';
 export * from './grab';
 export { ROOM_CODE_LENGTH, ROOM_EMOJIS, isRoomInvite, logCode, parseRoomCode, randomRoomCode } from './codes';
-export { MAX_NAME_LENGTH, cleanAvatar, cleanName, cleanPersonName, NAME_MAX_DIGIT_RUN } from './names';
+export { DELETED_PASS_AVATAR, DELETED_PASS_NAME, MAX_NAME_LENGTH, cleanAvatar, cleanName, cleanPersonName, NAME_MAX_DIGIT_RUN } from './names';
 export {
   AWAY_AFTER_DISCONNECT_MS,
   CLOCK_GRACE_MS,
@@ -106,7 +106,7 @@ export {
   type OpenRoomsMessage,
 } from './lobby';
 export * from './tournament';
-export { BACKUP_ID_PATTERN, BACKUP_MAX_BYTES, BACKUP_REVOKED, BACKUP_TTL_MS, applyBackupPut, type BackupPutResult, type StoredBackup } from './backup';
+export { BACKUP_DELETED, BACKUP_ID_PATTERN, BACKUP_MAX_BYTES, BACKUP_REVOKED, BACKUP_TTL_MS, applyBackupPut, isBackupTombstone, type BackupPutResult, type StoredBackup } from './backup';
 export * from './lock';
 export * from './account';
 export * from './pairing';
@@ -132,7 +132,7 @@ export * from './series-book';
 export * from './package-share';
 export * from './push';
 export * from './webpush';
-export { DEADLINE_LEAD_MS, PUSH_SENDS_PER_RUN, PUSH_SENT_MAX, claimSilently, newTournamentPushState, nextPushWakeup, planTournamentPush, pruneSent, pushApplies, pushStateFromJSON, pushStateToJSON, runTournamentPush, type PushNotice, type TournamentPushState } from './tournament/push';
+export { DEADLINE_LEAD_MS, PUSH_SENDS_PER_RUN, PUSH_SENT_MAX, claimSilently, forgetTournamentPush, newTournamentPushState, nextPushWakeup, planTournamentPush, pruneSent, pushApplies, pushStateFromJSON, pushStateToJSON, runTournamentPush, type PushNotice, type TournamentPushState } from './tournament/push';
 export { TTL_TURN_S, deliverTurnPush } from './room-push';
 export * from './tavern';
 export * from './rtcFilter';

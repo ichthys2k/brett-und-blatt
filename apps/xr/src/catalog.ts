@@ -87,6 +87,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['treasure-ladder', 'Die Schatzleiter'],
   ['team-relay', 'Teamstaffel'],
   ['estimate', 'Schätzmeister'],
+  ['table-match', 'Tischpartie'],
   ['battleship', 'Schiffe versenken'],
   ['black-peter', 'Schwarzer Peter'],
   ['skat', 'Skat'],
