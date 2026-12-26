@@ -77,7 +77,7 @@ export function ConsolePartialPass({ link = false }: { link?: boolean }) {
 /** „Pass teilen“: Teile wählen, dann als Bild oder (online) als Link. */
 export function ConsoleShare({ online }: { online: boolean }) {
   const [open, setOpen] = useState(false);
-  const [sections, setSections] = useState<ShareSection[]>(['crest', 'stamps', 'trophies']);
+  const [sections, setSections] = useState<ShareSection[]>(['stamps', 'trophies']);
   const [link, setLink] = useState<string | null>(() => currentShareLink());
   const [showLink, setShowLink] = useState(false);
   const [busy, setBusy] = useState(false);

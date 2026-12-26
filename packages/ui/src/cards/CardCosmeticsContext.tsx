@@ -1,4 +1,4 @@
-import type { AnkiNote, CrestSpec, PlayingCardOverride } from '@brett-und-blatt/engine';
+import type { AnkiNote, PlayingCardOverride } from '@brett-und-blatt/engine';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { CardBackId } from './CardBack';
 
@@ -6,7 +6,6 @@ export type { PlayingCardOverride };
 
 export interface CardCosmetics {
   cardBack: CardBackId;
-  crest?: CrestSpec;
   customImageUrl?: string;
   ankiOverrides?: Record<string, AnkiNote>;
   mediaUrlMap?: Record<string, string>;
@@ -30,14 +29,13 @@ export interface CardCosmeticsProviderProps {
 }
 
 /**
- * Globaler Provider für Kartengestaltung (Kartenrücken, Spielerpass-Wappen, Bild-Assets, Anki-Overrides).
+ * Globaler Provider für Kartengestaltung (Kartenrücken, Bild-Assets, Anki-Overrides).
  * Wird von apps/web um die App gelegt, um Einstellungen aus dem Spielerpass einzuspeisen.
  */
 export function CardCosmeticsProvider({ children, value }: CardCosmeticsProviderProps) {
   const merged = useMemo<CardCosmetics>(
     () => ({
       cardBack: value?.cardBack ?? DEFAULT_CARD_COSMETICS.cardBack,
-      crest: value?.crest ?? DEFAULT_CARD_COSMETICS.crest,
       customImageUrl: value?.customImageUrl ?? DEFAULT_CARD_COSMETICS.customImageUrl,
       ankiOverrides: value?.ankiOverrides,
       mediaUrlMap: value?.mediaUrlMap,
@@ -47,7 +45,6 @@ export function CardCosmeticsProvider({ children, value }: CardCosmeticsProvider
     }),
     [
       value?.cardBack,
-      value?.crest,
       value?.customImageUrl,
       value?.ankiOverrides,
       value?.mediaUrlMap,

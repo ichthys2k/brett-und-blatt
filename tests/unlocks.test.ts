@@ -4,7 +4,7 @@ import { CARD_BACK_CATALOG, getCardBackDefinition, type CardBackUnlockState } fr
 import { totals, type Book, type Counter } from '../apps/web/src/lib/partiebuch';
 import { CATEGORIES, familyGameIds } from '../apps/web/src/lib/rubriken';
 import { stampCount } from '../apps/web/src/lib/stamps';
-import { buildProgress, checkRule, crestProgressOf, crestUnlock, fillText, unlockFor } from '../apps/web/src/lib/unlocks';
+import { buildProgress, checkRule, crestProgressOf, fillText, unlockFor } from '../apps/web/src/lib/unlocks';
 
 /*
  * #569: Der Baustein ersetzt die Einzelregeln, ohne etwas zu ändern. Die „alten“ Entscheidungen stehen hier als Vergleich
@@ -60,7 +60,7 @@ const states = (): CardBackUnlockState[] => {
     for (const stamps of stampSets)
       for (const learnDays of [0, 4, 5, 9])
         for (const jesterUnlocked of [false, true])
-          for (const familyGameIds of [undefined, family]) out.push({ book: bookOf(counts, stamps), hasCrest: false, learnDays, jesterUnlocked, ...(familyGameIds ? { familyGameIds } : {}) });
+          for (const familyGameIds of [undefined, family]) out.push({ book: bookOf(counts, stamps), learnDays, jesterUnlocked, ...(familyGameIds ? { familyGameIds } : {}) });
   return out;
 };
 
@@ -68,7 +68,7 @@ describe('Freischalt-Baustein: Kartenrücken (#569)', () => {
   it('alle 13 Rücken entscheiden und beschriften wie vorher', () => {
     const all = states();
     expect(all.length).toBeGreaterThan(500);
-    const free = ['classic-red', 'classic-blue', 'tavern-oak', 'royal-crest', 'tavern-lantern'];
+    const free = ['classic-red', 'classic-blue', 'tavern-oak', 'tavern-lantern'];
     for (const entry of CARD_BACK_CATALOG) {
       const old = OLD[entry.id];
       if (!old) {
@@ -83,37 +83,6 @@ describe('Freischalt-Baustein: Kartenrücken (#569)', () => {
   it('alle 8 Rücken mit Regel sind im Katalog (die gemalten, sobald ihr Bild vorliegt)', () => {
     for (const id of ['bavarian-gold', 'jester-velvet', 'dragon-scale']) expect(getCardBackDefinition(id as never).id).toBe(id);
     expect(CARD_BACK_CATALOG.map((e) => e.id).filter((id) => OLD[id]).length).toBeGreaterThanOrEqual(3);
-  });
-});
-
-describe('Freischalt-Baustein: Wappenteile (#569)', () => {
-  const grid = [0, 1, 2, 3, 4, 5, 9, 10, 25, 100];
-  const parts: ['shield' | 'division' | 'colors' | 'ornament', string][] = [
-    ...CREST_SHIELDS.map((v) => ['shield', v] as ['shield', string]),
-    ...CREST_DIVISIONS.map((v) => ['division', v] as ['division', string]),
-    ...CREST_COLOR_SETS.map((v) => ['colors', v.id] as ['colors', string]),
-    ...CREST_ORNAMENTS.map((v) => ['ornament', v] as ['ornament', string]),
-  ];
-
-  it('jedes Teil: gleiche Entscheidung und gleicher Hinweis wie `unlockOf`', () => {
-    const keys = ['stamps', 'trophies', 'wins', 'played', 'tournamentWins', 'categoriesComplete'] as const;
-    expect(parts.length).toBeGreaterThan(30);
-    for (const have of grid) {
-      for (const lone of keys) {
-        const progress: CrestProgress = { stamps: 0, trophies: 0, wins: 0, played: 0, tournamentWins: 0, categoriesComplete: 0 };
-        progress[lone] = have;
-        const stats = buildProgress({ book: bookOf({}) });
-        Object.assign(stats, { stamps: progress.stamps, trophies: progress.trophies, won: progress.wins, played: progress.played, tournamentWins: progress.tournamentWins, categoriesComplete: progress.categoriesComplete });
-        expect(crestProgressOf(stats)).toEqual(progress);
-        for (const [kind, value] of parts) expect(crestUnlock(kind, value, stats), `${kind}:${value} ${lone}=${have}`).toEqual(unlockOf(kind, value, progress));
-      }
-    }
-  });
-
-  it('jede Bedingung der Engine hat eine Regel, ein unbekanntes Teil ist frei', () => {
-    const stats = buildProgress({ book: bookOf({}) });
-    for (const need of crestNeeds()) expect(unlockFor(`crest:${need.id}`, stats).unlocked).toBe(false);
-    expect(crestUnlock('shield', 'gibt-es-nicht', stats)).toEqual({ ok: true, hint: '' });
   });
 });
 

@@ -281,7 +281,7 @@ function Hero({ member, you, speaking, stage3d, world, emote }: { member: PartyM
           )
         ) : (
           <span className="bub-party-portrait">
-            <Avatar value={member.avatar} large />
+            <Avatar value={member.avatar} own={member.id === you} large />
           </span>
         )}
       </div>

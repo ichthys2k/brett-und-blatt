@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 /** Größe der Sitzschilder am Tisch: `compact` wie bisher, `medium` und `large` auf großen Bildschirmen (#494). */
 export type SeatRingScale = 'compact' | 'medium' | 'large';
 
-/** Breite des Wappenschilds in px je Stufe (`compact` zeigt kein Schild). */
+/** Durchmesser des Profilbilds in px je Stufe (`compact` zeigt nur das Zeichen mit Uhr-Ring). */
 export const SEAT_SHIELD_SIZE: Record<SeatRingScale, number> = { compact: 0, medium: 56, large: 80 };
 
 /** Stufe der Sitzschilder; `PlayerChip` liest sie. Außerhalb eines `SeatRing` gilt `compact`, also was die Eigenschaften sagen. */

@@ -153,7 +153,7 @@ export function ModeratorPanel({ capabilities, members, namesLocked, displays, r
             <li key={member.id} className="space-y-2 rounded-xl bg-surface-2 px-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xl" aria-hidden="true">
-                  <Avatar value={member.avatar} />
+                  <Avatar value={member.avatar} own={isYou} />
                 </span>
                 <span className={`min-w-0 flex-1 ${member.connected ? '' : 'text-muted'}`}>
                   <span className="font-medium">

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import heraldUrl from '../../../../packages/games/marketplace/src/ui/figures/herald.webp';
 import paintedStarUrl from '../assets/brezelbach/stern-bethlehem.webp';
 import stickerStarUrl from '../assets/sticker/brezelbach/stern-bethlehem.svg?no-inline';
-import { avatarClipUrls, avatarLargeUrl } from '../lib/avatarArt';
+import { Avatar } from '../components/Avatar';
 import { loadBrezelbach, usePastry } from '../lib/brezelbachStore';
 import { pastryUrl } from './brezelbach/art';
 import { announceReward, onRewardQueue, quietRewards, releaseAllPretzels, releasePretzels, takeReward, type RewardCard } from '../lib/rewardFx';
@@ -258,25 +258,13 @@ export function RewardFx() {
 }
 
 /**
- * Bote (#1577): Das Passtier des Kindes läuft von links herein und bringt die Karte – als bewegte Schleife, wenn es eine
- * gibt und Bewegung erlaubt ist, sonst als gemaltes Porträt oder Emoji.
+ * Bote (#1577): Das eigene Profilbild (Tier oder Figur) läuft von links herein und bringt die Karte – bewegt, solange
+ * Bewegung erlaubt ist.
  */
 function Messenger({ emoji }: { emoji: string }) {
-  const clips = calm() ? [] : avatarClipUrls(emoji);
-  const still = avatarLargeUrl(emoji);
   return (
     <span className="kns-reward-messenger" aria-hidden="true">
-      {clips.length > 0 ? (
-        <video autoPlay muted loop playsInline poster={still}>
-          {clips.map((c) => (
-            <source key={c.src} src={c.src} type={c.type} />
-          ))}
-        </video>
-      ) : still ? (
-        <img src={still} alt="" draggable={false} />
-      ) : (
-        <span className="kns-reward-messenger-emoji">{emoji}</span>
-      )}
+      <Avatar value={emoji} own large={!calm()} />
     </span>
   );
 }

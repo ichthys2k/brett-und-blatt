@@ -1,7 +1,6 @@
 import { CARD_SECTIONS, CLASS_GOALS, classGoalById, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
 import { CITY_RANKS, compareVillages, formatDuration } from '@brett-und-blatt/brezelbach';
-import { parseCrest } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { QrCode } from '../../components/OnlineParts';
@@ -95,7 +94,7 @@ export function ConsoleClass({ code }: { code: string }) {
           {view.lead && (view.loginRequests?.length ?? 0) > 0 && (
             <KnsSection title="🎓 Anmeldewünsche" hint="Ein Kind möchte sich an einem Gerät anmelden. Geh hin, prüf die drei Bilder auf beiden Geräten und schick dann den Pass.">
               {view.loginRequests!.map((request) => (
-                <KnsLinkRow key={`${request.login}:${request.pairing}`} label={`${request.avatar} ${request.name}`} hint={`seit ${new Date(request.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`} href={paths.pairingForChild(request.pairing, request.login)} />
+                <KnsLinkRow key={`${request.login}:${request.pairing}`} label={<><span aria-hidden="true"><Avatar value={request.avatar} /></span> {request.name}</>} hint={`seit ${new Date(request.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`} href={paths.pairingForChild(request.pairing, request.login)} />
               ))}
             </KnsSection>
           )}
@@ -191,7 +190,7 @@ function JoinClass({ view, apply }: { view: ClassView; apply: (action: string) =
   if (!view.open) return <KnsEmpty icon="🔒" title="Der Beitritt ist gerade geschlossen." />;
   return (
     <>
-      <KnsSection title={`Der Klasse „${view.name}“ beitreten?`} hint="Die anderen sehen dann deinen Namen, dein Bild und dein Wappen.">
+      <KnsSection title={`Der Klasse „${view.name}“ beitreten?`} hint="Die anderen sehen dann deinen Namen und dein Bild.">
         <KnsActionRow label={`Beitreten${view.approval ? ' (die Leitung muss zustimmen)' : ''}`} action="✓" variant="primary" onAction={() => void apply('join')} />
       </KnsSection>
       {view.learning && <KnsBanner>{LEARNING_NOTICE}</KnsBanner>}
@@ -343,12 +342,11 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
         <div className="kns-tournament-list">
           <KnsList>
             {view.members.map((m) => {
-              const crest = m.crest ? parseCrest(m.crest) : null;
               return (
                 <KnsListItem
                   key={m.id}
                   className={m.id === view.me ? 'kns-match-mine' : undefined}
-                  leading={crest ? <PlayerCrest spec={crest} size={36} label={`Wappen von ${m.name}`} /> : <Avatar value={m.avatar} />}
+                  leading={<Avatar value={m.avatar} own={m.id === view.me} />}
                   title={m.name}
                   meta={m.lead ? 'Leitung' : undefined}
                   label={`Profil von ${m.name} ansehen`}
@@ -490,7 +488,7 @@ export function ClassWall({ view }: { view: ClassView }) {
               value={view.members
                 .flatMap((m) => {
                   const entry = m.card?.stamps?.find((s) => s.gameId === gameId);
-                  return entry ? [`${m.avatar} ${entry.kinds.length}`] : [];
+                  return entry ? [`${m.name} ${entry.kinds.length}`] : [];
                 })
                 .join('  ')}
             />
@@ -500,7 +498,7 @@ export function ClassWall({ view }: { view: ClassView }) {
       {villages.length > 0 && (
         <KnsSection title="🏘️ Dörfer der Klasse" hint={view.leaderboard ? 'Nach gebackenen Mutscheln insgesamt geordnet' : 'Jedes Dorf wächst in seinem eigenen Tempo'}>
           {villages.map(({ member: m, village }) => (
-            <KnsInfoRow key={m.id} label={`${m.avatar} ${m.name}`} value={villageText(village)} />
+            <KnsInfoRow key={m.id} label={<><span aria-hidden="true"><Avatar value={m.avatar} own={m.id === view.me} /></span> {m.name}</>} value={villageText(village)} />
           ))}
         </KnsSection>
       )}
@@ -509,7 +507,7 @@ export function ClassWall({ view }: { view: ClassView }) {
           {ranked.map((entry, index) => (
             <KnsInfoRow
               key={entry.member.id}
-              label={`${index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`} ${entry.member.avatar} ${entry.member.name}`}
+              label={`${index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`} ${entry.member.name}`}
               value={[entry.rating !== null ? `${entry.rating} Elo` : entry.games > 0 ? `${entry.games} ${entry.games === 1 ? 'Partie' : 'Partien'}` : '', entry.trophies > 0 ? `🏆 ${entry.trophies}` : ''].filter(Boolean).join(' · ')}
             />
           ))}
@@ -568,7 +566,6 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         <KnsToggleRow label="Beitritt ist offen" checked={view.open} onChange={(open) => void apply('configure', { open })} />
         <KnsToggleRow label="Beitritte bestätigen" checked={view.approval} onChange={(approval) => void apply('configure', { approval })} />
         <KnsToggleRow label="Rangliste anzeigen" hint="Bot-Wertung, Pokale und Tafelrunde" checked={view.leaderboard} onChange={(leaderboard) => void apply('configure', { leaderboard })} />
-        <KnsToggleRow label="Rahmen und Titel anzeigen" checked={view.frames} onChange={(frames) => void apply('configure', { frames })} />
         <KnsToggleRow
           label="Mutschelland erlauben"
           hint="Aus: keine Backzeit, keine Kachel, nur ein Hinweis; der Spielstand bleibt"
@@ -692,7 +689,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
                 <KnsListItem
                   key={child.playerCode}
                   leading={on ? '☑' : '☐'}
-                  title={`${child.avatar} ${child.name}`}
+                  title={<><span aria-hidden="true"><Avatar value={child.avatar} /></span> {child.name}</>}
                   meta={`${child.emoji ? `Bilder ${child.emoji}` : 'Noch ohne Anmeldung mit Bildern'}${child.alias ? ` · ${child.alias}` : ''}`}
                   label={`${child.name} ${on ? 'abwählen' : 'zum Drucken auswählen'}`}
                   onActivate={() => setSelected(on ? selected.filter((t) => t !== child.token) : [...selected, child.token])}

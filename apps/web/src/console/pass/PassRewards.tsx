@@ -1,5 +1,6 @@
 import type { AlbumItem } from '@brett-und-blatt/ui';
-import { GameCard, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
+import { Avatar } from '../../components/Avatar';
+import { GameCard, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { useLevelTitle } from '../../components/LevelPanel';
 import { t } from '../../i18n';
@@ -10,7 +11,6 @@ import { printCertificate } from '../../lib/certificate';
 import { loadBook } from '../../lib/chronikStore';
 import { crestUrl } from '../../lib/crest';
 import { useActiveLook } from '../../lib/look';
-import { useCrest } from '../../lib/crestStore';
 import { levelLabel } from '../../lib/format';
 import { loadLearnBook } from '../../lib/learnStore';
 import { totals } from '../../lib/partiebuch';
@@ -25,7 +25,6 @@ import { storage } from '../../lib/storage';
 import { levelOf, LEVELS, nextLevelGaps } from '../../lib/stufen';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { CATEGORIES } from '../../lib/rubriken';
-import { ConsoleCrest } from './ConsoleCrest';
 import { ConsoleFigure } from './ConsoleFigure';
 import { hasFigure, useFigure } from '../../lib/figureStore';
 import { PlayerFigure } from '@brett-und-blatt/ui';
@@ -84,8 +83,6 @@ function HomeNotesSection({ onExplain }: { onExplain: (e: { title: string; text:
 /** Deckblatt, Stufe, Lernstempel und Stempelseiten je Rubrik. */
 export function ConsoleStamps() {
   const look = useActiveLook();
-  const crest = useCrest();
-  const [designing, setDesigning] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const figure = useFigure();
   const [explained, setExplained] = useState<{ title: string; text: string } | null>(null);
@@ -101,19 +98,19 @@ export function ConsoleStamps() {
   return (
     <>
       <section className="kns-pass-cover" aria-label={t('pass.cover.title')}>
-        <PlayerCrest spec={crest} size={112} label={t('crest.of', { name })} />
+        {profile && (
+          <span className="kns-pass-avatar" aria-hidden="true">
+            <Avatar value={profile.avatar} own />
+          </span>
+        )}
         {hasFigure() && <PlayerFigure spec={figure} view="all" size={112} clip="stehen" idle label={t('figure.of', { name })} />}
         <div className="kns-pass-cover-text">
           <h2 className="kns-title">{name}</h2>
           {levelTitle && <p className="kns-pass-cover-level">{levelTitle}</p>}
           <p className="kns-row-hint">{t('pass.cover.numbers', { stamps: stampCount(book, allIds), played: sum.played, won: sum.won })}</p>
-          <KnsButton onClick={() => setDesigning(!designing)} aria-expanded={designing}>
-            🛡️ {t('crest.change')}
-          </KnsButton>
           <KnsButton onClick={() => setPreviewing(!previewing)} aria-expanded={previewing}>🧊 {t('figure.showroom')}</KnsButton>
         </div>
       </section>
-      {designing && <ConsoleCrest name={name} onClose={() => setDesigning(false)} />}
       {previewing && <ConsoleFigure name={name} onClose={() => setPreviewing(false)} />}
       <ConsoleLevel />
       <KnsSection title={`📚 ${t('console.pass.learnStamps')}`} hint={t('console.pass.learnStampsHint')}>
@@ -377,7 +374,6 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
 /** Kartenrücken: Vorschau (A dreht um), Auswählen; gesperrte sagen, was fehlt. */
 export function ConsoleCardBacks() {
   const active = useActiveCardBack();
-  const crest = useCrest();
   const unlockState = currentUnlockState();
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   return (
@@ -389,7 +385,7 @@ export function ConsoleCardBacks() {
         return (
           <div key={entry.id} className={`kns-row kns-cardback${selected ? ' kns-match-mine' : ''}${unlocked ? '' : ' kns-cardback-locked'}`}>
             <button type="button" className="kns-cardback-preview" aria-label={`${entry.name}: umdrehen`} onClick={() => setFlipped((prev) => ({ ...prev, [entry.id]: !faceDown }))}>
-              <GameCard size="sm" faceDown={faceDown} title={entry.name} cardBackProps={{ design: entry.id, crest }} illustration={<span>✨</span>} bodyText={<span>{entry.name}</span>} />
+              <GameCard size="sm" faceDown={faceDown} title={entry.name} cardBackProps={{ design: entry.id }} illustration={<span>✨</span>} bodyText={<span>{entry.name}</span>} />
             </button>
             <span className="kns-row-text">
               <span className="kns-row-label">

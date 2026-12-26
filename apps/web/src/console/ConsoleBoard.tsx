@@ -169,7 +169,7 @@ function TableItem({ room, now }: { room: OpenRoomListing; now: number }) {
       focusId={`room:${room.code}`}
       leading={room.gameEmoji}
       title={room.gameName}
-      meta={`${kind} · ${room.hostAvatar} ${room.hostName} · ${seats} · ${formatTimeAgo(room.updatedAt, now)}`}
+      meta={`${kind} · ${room.hostName} · ${seats} · ${formatTimeAgo(room.updatedAt, now)}`}
       trailing={action}
       label={`${kind}: ${room.gameName}, ${room.hostName}, ${seats}: ${action}`}
       href={openRoomHref(room)}
@@ -358,7 +358,7 @@ function NewNoteDialog({ disabled, onClose, onPost }: { disabled: boolean; onClo
       </KnsSection>
       <p className="kns-board-text">
         <span aria-hidden="true">
-          <Avatar value={profile.avatar} />{' '}
+          <Avatar value={profile.avatar} own />{' '}
         </span>
         <strong>{profile.name}</strong> – so stehst du beim Gesuch. Es bleibt 30 Minuten (du kannst es verlängern) und verschwindet, wenn du die Seite schließt.
       </p>

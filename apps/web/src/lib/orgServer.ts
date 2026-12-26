@@ -1,6 +1,4 @@
 import type { OrgKind, OrgRequestMine, OrgView } from '@brett-und-blatt/online';
-import { serializeCrest } from '@brett-und-blatt/engine';
-import { currentCrest, hasCrest } from './crestStore';
 import { GAME_SERVER } from './server';
 import { markOrgApplied } from './orgNotice';
 import { storage } from './storage';
@@ -14,7 +12,7 @@ import { requestPassSync } from '@brett-und-blatt/ui/sync';
 
 function identity(): { token: string; name: string; avatar: string; crest?: string } {
   const profile = storage.loadProfile();
-  return { token: storage.deviceToken(), name: profile?.name ?? '', avatar: profile?.avatar ?? '', ...(hasCrest() ? { crest: serializeCrest(currentCrest()) } : {}) };
+  return { token: storage.deviceToken(), name: profile?.name ?? '', avatar: profile?.avatar ?? '' };
 }
 
 async function callDesk(body: Record<string, unknown>): Promise<{ status: number; body: Record<string, unknown> }> {

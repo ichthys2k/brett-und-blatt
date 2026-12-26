@@ -43,6 +43,8 @@ import { saveOwnProfile } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import { storage } from '../../lib/storage';
 import { speakMathText } from '../../lib/vorleser';
+import { passBook } from '../../lib/passes';
+import { saveProfileKind, useProfileKind } from '../../lib/profilePicture';
 
 /*
  * Spielfigur-Baukasten im Pass (#1579): Kind und Tierbegleiter zusammenstecken, auch ohne lesen zu können. Oben die
@@ -132,6 +134,8 @@ function saveOwnAvatar(avatar: string) {
 export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, start, shop }: { name: string; onClose: () => void; avatar?: string; onAvatar?: (avatar: string) => void; start?: string; /** Gleich mit der Auslage (Laden) öffnen, z. B. von den Marktständen im Dorf (#1905). */ shop?: boolean }) {
   const own = useFigure();
   const atTable = useCompanionsOn();
+  const kind = useProfileKind();
+  const choosable = !passBook.activeIsGuest();
   const [avatar, setAvatar] = useState<string | undefined>(() => initialAvatar ?? storage.loadProfile()?.avatar);
   const stored = avatar ? withPassPet(own, avatar) : own;
   const progress = useMemo(() => crestProgress(), []);
@@ -268,7 +272,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         </div>
         {isAvatar(avatar) && (
           <span className="kns-fig-portrait" aria-hidden="true">
-            <Avatar value={avatar} large />
+            <Avatar value={avatar} own large />
           </span>
         )}
       </div>
@@ -359,6 +363,22 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         </div>
       )}
       <div className="kns-fig-bar">
+        {choosable && (
+          <div className="kns-fig-mode" role="group" aria-label={t('picture.label')}>
+            {(['pet', 'figure'] as const).map((value) => (
+              <KnsButton
+                key={value}
+                aria-pressed={kind === value}
+                onClick={() => {
+                  saveProfileKind(value);
+                  say(t(value === 'pet' ? 'picture.pet' : 'picture.figure'));
+                }}
+              >
+                {t(value === 'pet' ? 'picture.pet' : 'picture.figure')}
+              </KnsButton>
+            ))}
+          </div>
+        )}
         {shopOn && (
           <div className="kns-fig-mode" role="group" aria-label={t('figure.shop.mode')}>
             <KnsButton aria-pressed={!shopMode} onClick={() => switchMode(false)}>

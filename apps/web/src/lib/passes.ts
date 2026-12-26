@@ -142,6 +142,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:spielfigur',
   'brett-und-blatt:reaktionsrad',
   'brett-und-blatt:figur-ruhig',
+  // Profilbild: Begleittier oder Spielfigur (`profilePicture.ts`, reist im Block `einstellungen`).
+  'brett-und-blatt:profilbild',
   'brett-und-blatt:rettung',
   'brett-und-blatt:pass-teilweise',
   'brett-und-blatt:konto-angebot',

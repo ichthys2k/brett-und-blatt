@@ -1,4 +1,4 @@
-import { crestNeeds, type CrestProgress } from '@brett-und-blatt/engine';
+import type { CrestProgress } from '@brett-und-blatt/engine';
 import { totals, type Book } from './partiebuch';
 import { CATEGORIES, familyGameIds } from './rubriken';
 import { categoryStamp, stampCount } from './stamps';
@@ -7,7 +7,7 @@ import { categoryStamp, stampCount } from './stamps';
  * Freischalt-Baustein (Belohnungskonzept #324, Schritt #569): Ein synchrones `Progress`-Objekt sammelt die Zähler aus
  * Partiebuch, Stempeln, Lernbuch und Turnieren; Regeln sind Daten (`{ id, art, bedingungen[] }`), den Fortschrittstext
  * erzeugt der Baustein. Rein: kein Speicher, keine Oberfläche, kein dynamischer Import. Die Kartenrücken
- * (`cardBacks.ts`) und die Wappenteile (`crestStore.ts`, Regeln in `player-crest.ts`) nutzen ihn; die Stufen (#571)
+ * (`cardBacks.ts`) nutzen ihn; die Stufen (#571)
  * lesen dieselben Zähler.
  */
 
@@ -125,7 +125,7 @@ export interface RuleText {
 
 export interface UnlockRule {
   id: string;
-  art: 'cardBack' | 'crest';
+  art: 'cardBack';
   /** Alle müssen erfüllt sein; leer: von Anfang an frei. */
   bedingungen: readonly Condition[];
   text?: RuleText;
@@ -212,33 +212,20 @@ export const CARD_BACK_RULES: readonly UnlockRule[] = [
   },
 ];
 
-/** Regeln der Wappenteile, abgeleitet aus der Tabelle der Engine (`crestNeeds`): Kennung `crest:<art>:<wert>`. */
-export const CREST_RULES: readonly UnlockRule[] = crestNeeds().map((need) => ({
-  id: `crest:${need.id}`,
-  art: 'crest' as const,
-  bedingungen: [{ stat: need.stat === 'wins' ? 'won' : need.stat, min: need.min, unit: need.text }],
-}));
+const RULES = new Map<string, UnlockRule>(CARD_BACK_RULES.map((rule) => [rule.id, rule]));
 
-const RULES = new Map<string, UnlockRule>([...CARD_BACK_RULES, ...CREST_RULES].map((rule) => [rule.id, rule]));
-
-/** Die Regel zu einer Kennung (Kartenrücken-Id oder `crest:<art>:<wert>`), falls es eine gibt. */
+/** Die Regel zu einer Kennung (Kartenrücken-Id), falls es eine gibt. */
 export function ruleFor(id: string): UnlockRule | undefined {
   return RULES.get(id);
 }
 
-/** Prüft die Regel mit dieser Kennung; ohne Regel ist der Rücken bzw. das Teil frei. */
+/** Prüft die Regel mit dieser Kennung; ohne Regel ist der Rücken frei. */
 export function unlockFor(id: string, progress: Progress): UnlockResult {
   const rule = RULES.get(id);
   return rule ? checkRule(rule, progress) : { unlocked: true, progressLabel: '', hint: '' };
 }
 
-/** Ist ein Wappenteil frei? Gleiche Antwort wie `unlockOf` der Engine, aber über die Regeln dieses Bausteins. */
-export function crestUnlock(kind: 'shield' | 'division' | 'colors' | 'ornament', value: string, progress: Progress): { ok: boolean; hint: string } {
-  const result = unlockFor(`crest:${kind}:${value}`, progress);
-  return { ok: result.unlocked, hint: result.hint };
-}
-
-/** Die Zähler in der Form, die die Wappen-Engine kennt. */
+/** Die Zähler in der Form, die die Freischaltregeln der Engine kennen. */
 export function crestProgressOf(progress: Progress): CrestProgress {
   return {
     stamps: progress.stamps,

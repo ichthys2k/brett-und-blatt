@@ -138,7 +138,7 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
   const invite = useMemo(() => (onInvite ? (id: string) => onInvite(id.slice(ROOM.length)) : undefined), [onInvite]);
   const avatarOf = useCallback((p: PeoplePerson) => {
     const value = avatars.get(p.id);
-    return value ? <Avatar value={value} /> : null;
+    return value ? <Avatar value={value} own={Boolean(p.you)} /> : null;
   }, [avatars]);
 
   const allActions = useMemo<PeopleBandAction[]>(

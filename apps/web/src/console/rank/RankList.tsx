@@ -1,6 +1,7 @@
 import type { RankStats } from '@brett-und-blatt/online';
 import { KnsList, KnsListItem } from '@brett-und-blatt/ui';
 import { t } from '../../i18n';
+import { Avatar } from '../../components/Avatar';
 
 export interface RankRow {
   id: string;
@@ -20,7 +21,7 @@ export function RankList({ rows, label }: { rows: readonly RankRow[]; label: str
           key={row.id}
           leading={
             <span>
-              {i + 1}. <span aria-hidden="true">{row.avatar}</span>
+              {i + 1}. <span aria-hidden="true"><Avatar value={row.avatar} own={row.mine} {...(row.mine ? {} : { pass: { id: row.id } })} /></span>
             </span>
           }
           title={row.mine ? `${row.name} (${t('rank.you')})` : row.name}

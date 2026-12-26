@@ -1,10 +1,7 @@
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { withPassPet } from '@brett-und-blatt/engine';
-import { PlayerFigure } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
-import { useFigure } from '../lib/figureStore';
 import { ConsolePassSwitch } from './pass/ConsolePassSwitch';
 import { useActiveLook } from '../lib/look';
 import { ConsoleFigure } from './pass/ConsoleFigure';
@@ -38,7 +35,6 @@ const ICONS: Record<PassTab, string> = { overview: '🪪', stamps: '🔖', troph
 function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (profile: Profile) => void }) {
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
-  const figure = useFigure();
   if (editing) {
     return (
       <ConsoleProfileForm
@@ -57,10 +53,7 @@ function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (
       {profile ? (
         <button type="button" className="kns-pass-me" aria-label={t('figure.companion')} title={t('figure.companion')} onClick={() => setPicking(true)}>
           <span className="kns-pass-avatar" aria-hidden="true">
-            <Avatar value={profile.avatar} />
-          </span>
-          <span className="kns-pass-me-figure" aria-hidden="true">
-            <PlayerFigure spec={withPassPet(figure, profile.avatar)} view="all" size="100%" clip="stehen" idle />
+            <Avatar value={profile.avatar} own large />
           </span>
         </button>
       ) : (

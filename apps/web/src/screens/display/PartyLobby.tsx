@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { QrCode } from '../../components/OnlineParts';
 import { t } from '../../i18n';
 import { announceAvatar } from '../../lib/avatar-sounds';
-import { avatarLargeUrl } from '../../lib/avatarArt';
+import { pictureUrl } from '../../lib/profilePicture';
 import { botAvatar, botName, botPortraitUrl } from '../../lib/botPortraits';
 import { PARTY_TEAM_ICONS, allSeated, countdownLeft, lobbyFacts, partyColumns, seatOfMember, waitingMembers, wanderPath } from '../../lib/partyLobby';
 import type { LoadedGame } from '../../lib/registry';
@@ -35,7 +35,7 @@ function dropAt(x: number, y: number): Drop | null {
 }
 
 function Portrait({ avatar, className = '' }: { avatar: string; className?: string }) {
-  const url = avatar.startsWith('bot:') ? botPortraitUrl(avatar) : avatarLargeUrl(avatar);
+  const url = avatar.startsWith('bot:') ? botPortraitUrl(avatar) : pictureUrl(avatar);
   return (
     <span className={`bub-plobby-portrait ${className}`} aria-hidden="true">
       {url ? <img src={url} alt="" draggable={false} /> : <span className="bub-plobby-emoji">{avatar.startsWith('bot:') ? '🤖' : avatar}</span>}
