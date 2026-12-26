@@ -16,6 +16,11 @@ import {
   bakeBook,
   resolveAmount,
   BUILDINGS,
+  SOURDOUGH_UNLOCK,
+  jarCount,
+  nextRipeIn,
+  sourdoughActive,
+  totalEarned,
   CITY_RANKS,
   GUILDS,
   staffInfo,
@@ -101,7 +106,7 @@ import {
   activePastry,
   pastryText,
 } from '@brett-und-blatt/brezelbach';
-import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow, useInputIntent } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { foundTreasures } from '../../lib/stammtischAlbum';
 import { deviceCounterId } from '../../lib/deviceCounter';
@@ -119,7 +124,7 @@ import { LiveStockText } from '../LiveStock';
 import { useSeasonMusic } from '../../lib/music';
 import { announceReward } from '../../lib/rewardFx';
 import { useInitialFocus } from '../useInitialFocus';
-import { BrezelbachArt, buildingArt, residentArt } from './art';
+import { BrezelbachArt, buildingArt, jarArt, residentArt } from './art';
 import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
@@ -164,10 +169,10 @@ const STAMPS_AHEAD = 3;
 /** Reiter der Seite (#1029). Ein Reiter erscheint erst, wenn er etwas zeigt; mit nur einem fällt die Leiste weg. */
 type VillageTab = 'backstube' | 'dorf' | 'feste' | 'backbuch';
 const TAB_INFO: Record<VillageTab, { name: string; icon: string }> = {
-  backstube: { name: 'Backstube', icon: '✴' },
+  backstube: { name: 'Backen', icon: '✴' },
   dorf: { name: 'Dorf', icon: '🏘️' },
   feste: { name: 'Feste', icon: '🎉' },
-  backbuch: { name: 'Backbuch', icon: '📖' },
+  backbuch: { name: 'Buch', icon: '📖' },
 };
 const TAB_KEY = 'bub.brezelbach.tab';
 const TABS_SEEN_KEY = 'bub.brezelbach.tabsSeen';
@@ -176,7 +181,7 @@ const FEATURES_SEEN_KEY = 'bub.brezelbach.features';
 /** Was die Ansage „Neu in Brezelbach“ nennt (#1029) und in welchem Reiter es steht. */
 const FEATURE_INFO: Record<BrezelbachFeature, { name: string; text: string; tab: VillageTab; focus: string }> = {
   herald: { name: 'der Ausrufer', text: 'Er hat jeden Tag einen Auftrag für dich – wer ihn schafft, bekommt Festmutscheln.', tab: 'backstube', focus: 'herald' },
-  earn: { name: 'Backzeit', text: 'Jede Partie in Brett & Blatt lässt deine Backstube ein paar Minuten extra backen.', tab: 'backstube', focus: 'to-games' },
+  earn: { name: 'Backzeit', text: 'Jede Partie in Brett & Blatt lässt deine Backstube ein paar Minuten extra backen.', tab: 'backstube', focus: 'to-earn' },
   book: { name: 'das Backbuch', text: 'Dort steht, wie viel Backzeit du heute verdient hast und was dein Dorf geschafft hat.', tab: 'backbuch', focus: 'book' },
   residents: { name: 'die Bewohner', text: 'Mit jedem Gebäude ziehen neue Leute nach Mutschelland.', tab: 'dorf', focus: 'residents' },
   stamps: { name: 'die Stempel', text: 'Jeder Stempel lässt alle Gebäude ein wenig mehr backen.', tab: 'backbuch', focus: 'stamps' },
@@ -227,8 +232,23 @@ const FLOATS_MAX = 6;
 /** Abstand der schwebenden Zahl über der Klickstelle, etwa eine Fingerkuppe (#2209). */
 const FLOAT_ABOVE_PX = 56;
 
-/** So viele Verbesserungen zeigt die Liste höchstens, der Rest steht als Zahl dahinter. */
-const UPGRADES_SHOWN = 8;
+/** So viele Verbesserungen zeigt die Symbolreihe höchstens, der Rest steht als Zahl dahinter. */
+const UPGRADES_SHOWN = 6;
+
+type SheetId = 'upgrades' | 'herald' | 'dough' | 'earn';
+const SHEET_TITLES: Record<SheetId, string> = { upgrades: 'Verbesserungen', herald: 'Der Ausrufer', dough: 'Sauerteig', earn: 'Backzeit verdienen' };
+
+interface Note {
+  key: string;
+  title: string;
+  body: string;
+  close?: () => void;
+  action?: { id: string; label: string; run: () => void };
+}
+
+function upgradeArt(building: Building | undefined, kind: string) {
+  return building ? buildingArt(building) : kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />;
+}
 
 function formatShare(share: number): string {
   return share > 0 && share < 0.01 ? '< 1 %' : `${Math.round(share * 100)} %`;
@@ -245,6 +265,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const say = (text: string) => pastryText(text, pastry);
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const [floats, setFloats] = useState<{ id: number; text: string; dx: number; at?: { x: number; y: number } }[]>([]);
   const floatId = useRef(0);
   const [bulk, setBulk] = useState<BulkChoice>(loadBulk);
@@ -569,6 +590,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
   const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => upgradeCost(state, a) - upgradeCost(state, b));
   const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
+  const picked = upgrades.find((u) => u.id === pickedId);
   // Ehrenplätze (#984): gelegte Verbesserungen zuerst, dann die teuersten, die sich legen lassen.
   const slotsOpen = slotCount(state);
   const slotted = slottedUpgrades(state);
@@ -652,6 +674,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     return () => window.removeEventListener(BREZELBACH_SETTINGS_EVENT, open);
   }, []);
   const [importHintClosed, setImportHintClosed] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [sheet, setSheet] = useState<SheetId | null>(null);
+  useInputIntent((intent) => {
+    if (embedded || tabs.length < 2 || (intent !== 'zonePrev' && intent !== 'zoneNext')) return false;
+    if (document.querySelector('[aria-modal="true"]')) return false;
+    const step = intent === 'zonePrev' ? -1 : 1;
+    chooseTab(tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length]!);
+    return true;
+  }, 6);
   const showFeature = (f: BrezelbachFeature) => {
     const info = FEATURE_INFO[f];
     chooseTab(info.tab);
@@ -671,11 +702,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     if (jump && jump in FEATURE_INFO && unlocked.has(jump as BrezelbachFeature)) showFeature(jump as BrezelbachFeature);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const body =
-    tab === 'dorf' ? (
-      <>
-        {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
-            <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">
+  const hasBuildings = BUILDINGS.some((b) => owned(state, b.id) > 0);
+  const scene = (
               <VillageScene
                 state={state}
                 name={bakeryName}
@@ -691,6 +719,14 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 eggs={todaysEggSpots(now).filter((spot) => !hasFestItem(state, 'ostern', FEST_GUILDS.length + spot))}
                 onEgg={findEgg}
               />
+  );
+
+  const body =
+    tab === 'dorf' ? (
+      <>
+        {BUILDINGS.some((b) => owned(state, b.id) > 0) && (
+            <KnsSection title="Dein Dorf" hint="Jedes Gebäude, das du baust, steht hier.">
+              {scene}
             </KnsSection>
         )}
 
@@ -869,7 +905,52 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       </>
     ) : (
       <>
-        <KnsSection title="Gebäude" hint="Jedes Gebäude backt von selbst. Jedes weitere Stück derselben Art kostet etwas mehr.">
+        {(upgrades.length > 0 || boughtUpgrades.length > 0 || slotsOpen > 0) && (
+          <div className="bzb-ups">
+            <div className="bzb-up-strip" role="group" aria-label="Verbesserungen">
+              {upgrades.slice(0, UPGRADES_SHOWN).map((u) => {
+                const building = BUILDINGS.find((b) => b.id === u.building);
+                const affordable = canBuyUpgrade(state, u.id);
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    className={`bzb-up${affordable ? ' bzb-up-ready' : ''}`}
+                    data-kns-id={`upgrade:${u.id}`}
+                    aria-expanded={picked?.id === u.id}
+                    aria-label={say(`Verbesserung ${u.name}, ${formatPretzels(upgradeCost(state, u))} Mutscheln${affordable ? '' : ' – noch zu wenig im Vorrat'}`)}
+                    onClick={() => setPickedId((id) => (id === u.id ? null : u.id))}
+                  >
+                    {upgradeArt(building, u.kind)}
+                  </button>
+                );
+              })}
+              {upgrades.length > UPGRADES_SHOWN && (
+                <button type="button" className="bzb-up bzb-up-more" data-kns-id="upgrades-all" aria-haspopup="dialog" aria-label={`Alle Verbesserungen ansehen, noch ${upgrades.length - UPGRADES_SHOWN} weitere`} onClick={() => setSheet('upgrades')}>
+                  +{upgrades.length - UPGRADES_SHOWN}
+                </button>
+              )}
+              {(slotsOpen > 0 || boughtUpgrades.length > 0) && (
+                <button type="button" className="bzb-up bzb-up-more" data-kns-id="upgrades-mine" aria-haspopup="dialog" aria-label={slotsOpen > 0 ? 'Gekaufte Verbesserungen und Ehrenplätze' : 'Gekaufte Verbesserungen'} onClick={() => setSheet('upgrades')}>
+                  <span aria-hidden="true">{slotsOpen > 0 ? '📌' : '✅'}</span>
+                </button>
+              )}
+            </div>
+            {picked && (
+              <div className="bzb-up-detail">
+                <p>
+                  <strong>{say(picked.name)}</strong>
+                  <span>{say(picked.text)}</span>
+                </p>
+                <KnsButton variant="primary" data-kns-id="upgrade-buy" disabled={!canBuyUpgrade(state, picked.id)} onClick={() => purchaseUpgrade(picked.id)}>
+                  Kaufen · {formatPretzels(upgradeCost(state, picked))} ✴
+                </KnsButton>
+              </div>
+            )}
+          </div>
+        )}
+
+        <KnsSection title="Gebäude" className="bzb-shop">
           <BulkPicker value={bulk} onChange={chooseBulk} />
           <KnsList className="bzb-buildings">
             {list.map((building) => {
@@ -917,20 +998,25 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           </KnsList>
           {hidden > 0 && <p className="bzb-hidden">Noch {hidden} weitere Gebäude warten darauf, entdeckt zu werden.</p>}
         </KnsSection>
+      </>
+    );
 
-        <SourdoughSection state={state} device={device} now={now} />
-
+  const sheetDialog =
+    sheet === null ? null : (
+      <KnsDialog title={SHEET_TITLES[sheet]} onClose={() => setSheet(null)} size="l" className="bzb-sheet">
+        {sheet === 'upgrades' && (
+          <>
         {(upgrades.length > 0 || boughtUpgrades.length > 0) && (
             <KnsSection title="Verbesserungen" hint="Jede Verbesserung lässt eine Gebäudeart oder deine Hände mehr backen.">
               {upgrades.length > 0 && (
                 <KnsList className="bzb-upgrades">
-                  {upgrades.slice(0, UPGRADES_SHOWN).map((u) => {
+                  {upgrades.map((u) => {
                     const affordable = canBuyUpgrade(state, u.id);
                     const building = BUILDINGS.find((b) => b.id === u.building);
                     return (
                       <KnsListItem
                         key={u.id}
-                        focusId={`upgrade:${u.id}`}
+                        focusId={`all-upgrade:${u.id}`}
                         leading={building ? buildingArt(building) : u.kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />}
                         title={say(u.name)}
                         meta={say(u.text)}
@@ -943,7 +1029,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                   })}
                 </KnsList>
               )}
-              {upgrades.length > UPGRADES_SHOWN && <p className="bzb-hidden">… und {upgrades.length - UPGRADES_SHOWN} weitere.</p>}
               {boughtUpgrades.length > 0 && (
                 <p className="bzb-hidden">{boughtUpgrades.length > 10 ? `Gekauft: ${boughtUpgrades.length} Verbesserungen.` : `Gekauft: ${boughtUpgrades.map((u) => say(u.name)).join(', ')}.`}</p>
               )}
@@ -984,9 +1069,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               )}
             </KnsSection>
         )}
-
+          </>
+        )}
+        {sheet === 'herald' && (
+          <>
         {has('herald') && (
-          <KnsSection data-bzb-anchor="herald" title="Der Ausrufer" hint="Jeden Tag ein neuer Auftrag – wer ihn nicht schafft, verpasst nichts.">
+          <KnsSection title="Auftrag des Tages" hint="Jeden Tag ein neuer Auftrag – wer ihn nicht schafft, verpasst nichts.">
             <div className="bzb-herald">
               <span className="bzb-herald-art" aria-hidden="true">
                 {residentArt('herald', '📯')}
@@ -1001,7 +1089,11 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </div>
           </KnsSection>
         )}
-
+          </>
+        )}
+        {sheet === 'dough' && <SourdoughSection state={state} device={device} now={now} />}
+        {sheet === 'earn' && (
+          <>
         {has('earn') && (
           <KnsSection title="Backzeit verdienen">
             <div className="bzb-earn">
@@ -1014,23 +1106,9 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </div>
           </KnsSection>
         )}
-
-        {has('importHint') && !importedAny && !importHintClosed && !embedded && (
-            <KnsBanner
-              className="bzb-away bzb-import-hint"
-              tone="info"
-              title="Du kommst aus dem alten Emoji Clicker?"
-              onClose={() => setImportHintClosed(true)}
-              action={
-                <KnsButton data-kns-id="import-hint" onClick={() => void importOld()}>
-                  Spielstand übernehmen
-                </KnsButton>
-              }
-            >
-              Dann bekommst du ein Startguthaben. Später findest du das im Menü ☰ unter „Einstellungen von Mutschelland“.
-            </KnsBanner>
+          </>
         )}
-      </>
+      </KnsDialog>
     );
 
   const settingsDialog = settingsOpen ? (
@@ -1051,6 +1129,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         <KnsActionRow label="Von vorn beginnen" hint="Löscht den ganzen Mutschelland-Stand, auch auf deinen anderen Geräten. Du wirst zweimal gefragt." action="Löschen" onAction={() => void startOver()} />
       </KnsSection>
 
+      <PastrySection state={state} device={device} />
+
       <BrezelbachSettingsToggles />
 
       {!embedded && <ExtensionSection />}
@@ -1067,23 +1147,194 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     </KnsDialog>
   ) : null;
 
+  // Meldungen stapeln sich nicht mehr über der Backstube: eine Zeile, alle zusammen in einem Fenster.
+  const notes: Note[] = [];
+  if (away) {
+    notes.push({
+      key: 'away',
+      title: `Während du weg warst: +${formatPretzels(away.gained)} ✴`,
+      body: away.capped ? `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken, dann sind sie erkaltet. Jetzt glühen sie wieder.` : `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken.`,
+      close: () => setAway(null),
+    });
+  }
+  for (const id of calls) {
+    const call = milestoneById(id);
+    if (call) notes.push({ key: id, title: call.title, body: call.text, close: () => setCalls((all) => all.filter((c) => c !== id)) });
+  }
+  if (festNote !== null) notes.push({ key: 'fest-note', title: 'Fest', body: festNote, close: () => setFestNote(null) });
+  if (namedNote !== null) notes.push({ key: 'named', title: 'Neuer Name', body: namedNote, close: () => setNamedNote(null) });
+  // Bewohner und Stempel werden erst gemeldet, wenn ihr Abschnitt zu sehen ist (#1029); bis dahin sammeln sie sich.
+  if (has('residents') && newcomers.length > 0) {
+    notes.push({
+      key: 'newcomers',
+      title: `Hört, hört! ${newcomers.map((id) => RESIDENTS.find((r) => r.id === id)?.name).join(', ')} ${newcomers.length === 1 ? 'ist' : 'sind'} in Mutschelland eingezogen.`,
+      body: 'Im Sammelalbum deines Passes steht jetzt ein neuer Platz.',
+      close: () => setNewcomers([]),
+    });
+  }
+  if (has('stamps') && newStamps.length > 0) {
+    notes.push({
+      key: 'stamps',
+      title: newStamps.length >= 4 ? `${newStamps.length} neue Stempel` : `Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`,
+      body: `${newStamps.length === 1 ? 'Er steht' : 'Sie stehen'} jetzt in deinem Pass bei den Stempeln.`,
+      close: () => setNewStamps([]),
+    });
+  }
+  if (fest !== null) {
+    notes.push({
+      key: 'rise',
+      title: fest.up ? `Mutschelfest! Mutschelland ist jetzt ein ${CITY_RANKS[fest.stage]?.name ?? ''}.` : `Mutschelfest! Mutschelland hat jetzt ${fest.seals} Siegel.`,
+      body: `${fest.up ? CITY_RANKS[fest.stage]?.text : 'Die Glocken läuten.'} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.`,
+      close: () => setFest(null),
+    });
+  }
+  if (imported !== null) notes.push({ key: 'imported', title: `+${formatPretzels(imported)} ✴ aus dem alten Emoji Clicker`, body: 'Dein Startguthaben liegt in der Backstube. Viel Freude beim Weiterbacken!', close: () => setImported(null) });
+  if (news.length > 0) {
+    notes.push({
+      key: 'news',
+      title: `Neu in Mutschelland: ${news.map((f) => say(FEATURE_INFO[f].name)).join(', ')}`,
+      body: say(FEATURE_INFO[news[0]!].text),
+      close: () => setNews([]),
+      action: { id: 'news-show', label: 'Ansehen', run: () => showFeature(news[0]!) },
+    });
+  }
+  if (has('importHint') && !importedAny && !importHintClosed && !embedded) {
+    notes.push({
+      key: 'import-hint',
+      title: 'Du kommst aus dem alten Emoji Clicker?',
+      body: 'Dann bekommst du ein Startguthaben. Später findest du das im Menü ☰ unter „Einstellungen von Mutschelland“.',
+      close: () => setImportHintClosed(true),
+      action: { id: 'import-hint', label: 'Spielstand übernehmen', run: () => void importOld() },
+    });
+  }
+  if (stock < 0) {
+    notes.push({
+      key: 'debt',
+      title: 'Dein Vorrat ist im Minus',
+      body: say(`Nach dem Abgleich deiner Geräte ist der Vorrat im Minus, weil derselbe Vorrat zweimal ausgegeben wurde. Alle Gebäude bleiben dir${rate > 0 ? `, die Öfen backen das Minus in etwa ${formatDuration(-stock / rate)} ab` : ''}.`),
+    });
+  }
+
+  const doughShown = sourdoughActive(state) || totalEarned(state) >= SOURDOUGH_UNLOCK / 10;
+  const jar = sourdoughActive(state) ? jarCount(state, now) : 0;
+  const ripeIn = sourdoughActive(state) ? nextRipeIn(state, now) : null;
+
+  const noteLine = notes.length > 0 && (
+    <button type="button" className="bzb-note" data-kns-id="notes" aria-haspopup="dialog" onClick={() => setNotesOpen(true)}>
+      {notes.length > 1 && <span className="bzb-note-count">{notes.length} Neuigkeiten</span>}
+      <span className="bzb-note-title">{notes[0]!.title}</span>
+      <span aria-hidden="true">›</span>
+    </button>
+  );
+  const notesDialog =
+    notesOpen && notes.length > 0 ? (
+      <KnsDialog title="Neuigkeiten" onClose={() => setNotesOpen(false)} size="m" className="bzb-sheet">
+        {notes.map((n) => (
+          <KnsBanner
+            key={n.key}
+            className={n.key === 'news' ? 'bzb-away bzb-news' : 'bzb-away'}
+            tone="success"
+            title={n.title}
+            {...(n.close ? { onClose: n.close } : {})}
+            {...(n.action
+              ? {
+                  action: (
+                    <KnsButton
+                      data-kns-id={n.action.id}
+                      onClick={() => {
+                        setNotesOpen(false);
+                        n.action!.run();
+                      }}
+                    >
+                      {n.action.label}
+                    </KnsButton>
+                  ),
+                }
+              : {})}
+          >
+            {n.body}
+          </KnsBanner>
+        ))}
+      </KnsDialog>
+    ) : null;
+
+  const tabNav = tabs.length > 1 && (
+    <nav className="bzb-nav" aria-label="Bereiche von Mutschelland">
+      {tabs.map((t) => (
+        <button key={t} type="button" className="bzb-nav-tab" aria-current={t === tab ? 'true' : undefined} data-kns-id={`cat:${t}`} onClick={() => chooseTab(t)}>
+          <span aria-hidden="true">{TAB_INFO[t].icon}</span>
+          <span>{TAB_INFO[t].name}</span>
+          {newTabs.includes(t) && <span className="bzb-tab-new">Neu</span>}
+        </button>
+      ))}
+    </nav>
+  );
+
+  const stockLabel = say(`${formatPretzels(stock)} Mutscheln`);
+  const stockView = (
+    <div className="bzb-stock">
+      <p className="bzb-stock-value" aria-label={stockLabel}>
+        <LiveStockText state={state} device={device} /> <span aria-hidden="true">✴</span>
+      </p>
+      <p className="bzb-stock-rate">{rate > 0 ? formatRate(rate) : say('Schling deine Mutscheln')}</p>
+    </div>
+  );
+
   const page = (
-      <div ref={ref} className="bzb-page" data-season={seasonEvent ?? undefined}>
-        <KnsPage
-          className="bzb-page"
-          title="Mutschelland blüht"
+    <div ref={ref} className={`bzb-page bzb-game${embedded ? ' bzb-embedded' : ''}`} data-season={seasonEvent ?? undefined} data-tab={tab} data-village={hasBuildings ? '' : undefined}>
+      <section className="bzb-bakery" aria-label="Backstube">
+        <BrezelbachArt kind="backdrop" event={seasonEvent} />
+        {embedded && stockView}
+        <h2 className="bzb-bakery-name">{bakeryName}</h2>
+        <button
+          type="button"
+          className="bzb-knead"
+          data-kns-autofocus
+          data-kns-id="knead"
+          aria-label={say(perClick > 1 ? `Mutschel schlingen: +${formatPretzels(perClick, true)} Mutscheln` : 'Mutschel schlingen: eine Mutschel mehr')}
+          onClick={knead}
         >
-          {/* Backzeit für Missionen von zu Hause: groß, bis das Kind sie einsammelt (Plan hausauftraege-backzeit.md, Abschnitt 9). */}
-          <MissionRewardBanner state={state} device={device} />
-
-          {away && (
-            <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} ✴`} onClose={() => setAway(null)}>
-              {away.capped
-                ? `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken, dann sind sie erkaltet. Jetzt glühen sie wieder.`
-                : `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken.`}
-            </KnsBanner>
+          <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}`} aria-hidden="true">
+            <BrezelbachArt kind="pretzel" event={seasonEvent} />
+          </span>
+          {floats.map((f) => (
+            <span key={f.id} className="bzb-float" aria-hidden="true" style={{ '--bzb-dx': `${f.dx}px`, ...(f.at ? { left: f.at.x, top: f.at.y } : {}) } as CSSProperties}>
+              {f.text}
+            </span>
+          ))}
+          {/* Der Klickwert steht immer da, auch bei 1 und bei „Bewegung reduzieren“ (#2209). */}
+          <span className="bzb-knead-value" aria-hidden="true">
+            +{formatPretzels(perClick, true)} je Klick
+          </span>
+        </button>
+        <GoldenPretzel slot={golden.slot} onTake={takeGolden} label="Goldene Mutschel – nimm sie mit, es wartet eine Überraschung" />
+        {/* Runde Knöpfe am Rand der Bühne; ein Punkt heißt: hier gibt es etwas zu tun. */}
+        <div className="bzb-side bzb-side-left">
+          {has('herald') && (
+            <button type="button" className="bzb-round" data-kns-id="herald" aria-haspopup="dialog" aria-label={`Auftrag des Tages${orderPaid ? ', erledigt' : ', noch offen'}`} onClick={() => setSheet('herald')}>
+              <span className="bzb-round-art" aria-hidden="true">{residentArt('herald', '📯')}</span>
+              <span className="bzb-round-label" aria-hidden="true">Auftrag</span>
+              {!orderPaid && <span className="bzb-dot" aria-hidden="true" />}
+            </button>
           )}
-
+          {doughShown && (
+            <button type="button" className="bzb-round" data-kns-id="dough" aria-haspopup="dialog" aria-label={jar > 0 ? `Sauerteig: ${jar} reif` : 'Sauerteig'} onClick={() => setSheet('dough')}>
+              <span className="bzb-round-art" aria-hidden="true">{jarArt()}</span>
+              <span className="bzb-round-label" aria-hidden="true">{jar > 0 ? `${jar} reif` : ripeIn !== null ? formatDuration(Math.max(1, Math.round(ripeIn / 3_600_000)) * 3600) : 'Sauerteig'}</span>
+              {jar > 0 && <span className="bzb-dot" aria-hidden="true" />}
+            </button>
+          )}
+        </div>
+        {has('earn') && (
+          <div className="bzb-side bzb-side-right">
+            <button type="button" className="bzb-round" data-kns-id="to-earn" aria-haspopup="dialog" aria-label="Backzeit verdienen" onClick={() => setSheet('earn')}>
+              <span className="bzb-round-art" aria-hidden="true">🎲</span>
+              <span className="bzb-round-label" aria-hidden="true">Backzeit</span>
+            </button>
+          </div>
+        )}
+        <div className="bzb-stage-foot">
+          <BonusBar days={guildDays} boosts={boosts} />
           {goldenGot !== null && (
             <KnsBanner
               className="bzb-away"
@@ -1094,144 +1345,31 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               {goldenGot.effect === 'guild' ? `Die ${goldenGot.guild} feiern einen Zunfttag: Ihre Gebäude backen doppelt.` : say(GOLDEN_EFFECT_INFO[goldenGot.effect].text)}
             </KnsBanner>
           )}
+        </div>
+      </section>
 
-          {calls.map((id) => {
-            const call = milestoneById(id);
-            return call ? (
-              <KnsBanner key={id} className="bzb-away" tone="success" title={call.title} onClose={() => setCalls((list) => list.filter((c) => c !== id))}>
-                {call.text}
-              </KnsBanner>
-            ) : null;
-          })}
+      {hasBuildings && tab === 'backstube' && !embedded && <div className="bzb-middle">{scene}</div>}
 
-          {festNote !== null && (
-            <KnsBanner className="bzb-away" tone="success" title="Fest" onClose={() => setFestNote(null)}>
-              {festNote}
-            </KnsBanner>
-          )}
-
-          {namedNote !== null && (
-            <KnsBanner className="bzb-away" tone="success" title="Neuer Name" onClose={() => setNamedNote(null)}>
-              {namedNote}
-            </KnsBanner>
-          )}
-
-          {/* Bewohner und Stempel werden erst gemeldet, wenn ihr Abschnitt zu sehen ist (#1029); bis dahin sammeln sie sich. */}
-          {has('residents') && newcomers.length > 0 && (
-            <KnsBanner className="bzb-away" tone="success" title={`Hört, hört! ${newcomers.map((id) => RESIDENTS.find((r) => r.id === id)?.name).join(', ')} ${newcomers.length === 1 ? 'ist' : 'sind'} in Mutschelland eingezogen.`} onClose={() => setNewcomers([])}>
-              Im Sammelalbum deines Passes steht jetzt ein neuer Platz.
-            </KnsBanner>
-          )}
-
-          {has('stamps') && newStamps.length > 0 && (
-            <KnsBanner className="bzb-away" tone="success" title={newStamps.length >= 4 ? `${newStamps.length} neue Stempel` : `Neuer Stempel: ${newStamps.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name).join(', ')}`} onClose={() => setNewStamps([])}>
-              {newStamps.length === 1 ? 'Er steht' : 'Sie stehen'} jetzt in deinem Pass bei den Stempeln.
-            </KnsBanner>
-          )}
-
-          {fest !== null && (
-            <KnsBanner className="bzb-away" tone="success" title={fest.up ? `Mutschelfest! Mutschelland ist jetzt ein ${CITY_RANKS[fest.stage]?.name ?? ''}.` : `Mutschelfest! Mutschelland hat jetzt ${fest.seals} Siegel.`} onClose={() => setFest(null)}>
-              {fest.up ? CITY_RANKS[fest.stage]?.text : 'Die Glocken läuten.'} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.
-            </KnsBanner>
-          )}
-
-          {imported !== null && (
-            <KnsBanner className="bzb-away" tone="success" title={`+${formatPretzels(imported)} ✴ aus dem alten Emoji Clicker`} onClose={() => setImported(null)}>
-              Dein Startguthaben liegt in der Backstube. Viel Freude beim Weiterbacken!
-            </KnsBanner>
-          )}
-
-          {news.length > 0 && (
-            <KnsBanner
-              className="bzb-away bzb-news"
-              tone="success"
-              title={`Neu in Mutschelland: ${news.map((f) => say(FEATURE_INFO[f].name)).join(', ')}`}
-              onClose={() => setNews([])}
-              action={
-                <KnsButton data-kns-id="news-show" onClick={() => showFeature(news[0]!)}>
-                  Ansehen
-                </KnsButton>
-              }
-            >
-              {say(FEATURE_INFO[news[0]!].text)}
-            </KnsBanner>
-          )}
-
-
-          <section className="bzb-bakery" aria-label="Backstube">
-            <BrezelbachArt kind="backdrop" event={seasonEvent} />
-            <h2 className="bzb-bakery-name">{bakeryName}</h2>
-            <BonusBar days={guildDays} boosts={boosts} />
-            <div className="bzb-stock">
-              <p className="bzb-stock-label">Vorrat in der Backstube</p>
-              <p className="bzb-stock-value" aria-label={say(`${formatPretzels(stock)} Mutscheln`)}>
-                <LiveStockText state={state} device={device} /> <span aria-hidden="true">✴</span>
-              </p>
-              {stock < 0 && (
-                <p className="bzb-stock-debt">
-                  {say(`Nach dem Abgleich deiner Geräte ist der Vorrat im Minus, weil derselbe Vorrat zweimal ausgegeben wurde. Alle Gebäude bleiben dir${rate > 0 ? `, die Öfen backen das Minus in etwa ${formatDuration(-stock / rate)} ab` : ''}.`)}
-                </p>
-              )}
-              <p className="bzb-stock-oven">
-                <span aria-hidden="true">🔥</span> {ovenText}
-              </p>
-              <p className="bzb-stock-rate">{rate > 0 ? `${formatRate(rate)} aus deinen Öfen` : say('Noch backt kein Ofen – schling Mutscheln und kauf eine Teigschüssel.')}</p>
-            </div>
-            <button
-              type="button"
-              className="bzb-knead"
-              data-kns-autofocus
-              data-kns-id="knead"
-              aria-label={say(perClick > 1 ? `Mutschel schlingen: +${formatPretzels(perClick, true)} Mutscheln` : 'Mutschel schlingen: eine Mutschel mehr')}
-              onClick={knead}
-            >
-              <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}`} aria-hidden="true">
-                <BrezelbachArt kind="pretzel" event={seasonEvent} />
-              </span>
-              {floats.map((f) => (
-                <span key={f.id} className="bzb-float" aria-hidden="true" style={{ '--bzb-dx': `${f.dx}px`, ...(f.at ? { left: f.at.x, top: f.at.y } : {}) } as CSSProperties}>
-                  {f.text}
-                </span>
-              ))}
-              {/* Der Klickwert steht immer da, auch bei 1 und bei „Bewegung reduzieren“ (#2209). */}
-              <span className="bzb-knead-value" aria-hidden="true">
-                Ein Klick: +{formatPretzels(perClick, true)} {perClick === 1 ? pastry.one : pastry.many}
-              </span>
-              <span className="bzb-knead-hint" aria-hidden="true">
-                {say('Antippen: Mutschel schlingen')}
-              </span>
-            </button>
-            <GoldenPretzel slot={golden.slot} onTake={takeGolden} label="Goldene Mutschel – nimm sie mit, es wartet eine Überraschung" />
-            <p className="bzb-clicks">
-              {say(clicks === 1 ? '1 Mutschel geschlungen' : `${formatPretzels(clicks)} Mutscheln geschlungen`)}
-            </p>
-          </section>
-
-          <PastrySection state={state} device={device} />
-
-          {tabs.length > 1 ? (
-            <KnsSplit
-              className="bzb-tabs"
-              label="Bereiche von Mutschelland"
-              current={tab}
-              onSelect={(id) => chooseTab(id as VillageTab)}
-              nav={tabs.map((t) => ({ id: t, icon: TAB_INFO[t].icon, label: newTabs.includes(t) ? (
-                <>
-                  {TAB_INFO[t].name} <span className="bzb-tab-new">Neu</span>
-                </>
-              ) : TAB_INFO[t].name }))}
-            >
-              {body}
-            </KnsSplit>
-          ) : (
-            body
-          )}
-          <MissionRewardList />
-        </KnsPage>
-        {settingsDialog}
+      <div className="bzb-panel" data-scroll-container>
+        {noteLine}
+        {/* Backzeit für Missionen von zu Hause: groß, bis das Kind sie einsammelt (Plan hausauftraege-backzeit.md, Abschnitt 9). */}
+        <MissionRewardBanner state={state} device={device} />
+        {body}
+        <MissionRewardList />
       </div>
+
+      {tabNav}
+      {sheetDialog}
+      {notesDialog}
+      {settingsDialog}
+    </div>
   );
-  return embedded ? page : <ConsoleFrame tab="start">{page}</ConsoleFrame>;
+  if (embedded) return page;
+  return (
+    <ConsoleFrame tab="start" game={{ back: paths.menu, center: stockView }}>
+      {page}
+    </ConsoleFrame>
+  );
 }
 
 /**
