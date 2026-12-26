@@ -191,6 +191,11 @@ export interface TowerState {
   typed?: boolean;
   textLevel?: TextTolerance;
   pace?: number;
+  /**
+   * Startschuss in den Regeln (verborgene Option `startGate`): Bis zum ersten Systemzug nach dem Countdown nimmt die Partie
+   * keine Antworten und keine Stufenwahl an. Fehlt in Partien, die vorher begonnen wurden.
+   */
+  startGate?: true;
   /** Für die Nachlese (#2346): je Antwort Frage, Lösung, Platz und Ausgang. Nie in der Sicht. */
   history?: { question: string; answer: string; image?: string; seat: SeatId | null; outcome: 'right' | 'wrong' | 'skipped' }[];
 }
@@ -359,6 +364,7 @@ export function setup(seats: number, options: Options, seed: string): TowerState
     host: 0,
     topic,
     ticks: 0,
+    ...(options.startGate !== 'off' ? { startGate: true as const } : {}),
     over: null,
     climbers,
     flood:
@@ -408,11 +414,14 @@ export const stillClimbing = (c: Climber): boolean => c.plays && c.out === undef
 /** Verbleibende Takte im Wettklettern. */
 export const ticksLeft = (state: TowerState): number => (state.climb ? Math.max(0, state.climb.endTick - state.ticks) : 0);
 
-const canAct = (state: TowerState, c: Climber): boolean => c.plays && c.out === undefined && c.safe === undefined && c.blockedUntil <= state.ticks;
+/** Läuft noch der Countdown? Dann ist nur die Spielleitung am Zug; ihr erster Zug gibt das Spiel frei. */
+const beforeStart = (state: TowerState): boolean => state.startGate === true && state.ticks === 0;
+
+const canAct = (state: TowerState, c: Climber): boolean => !beforeStart(state) && c.plays && c.out === undefined && c.safe === undefined && c.blockedUntil <= state.ticks;
 
 function hostMoves(state: TowerState, seat: SeatId): TowerMove[] {
   const water = state.flood ?? state.lake;
-  if (seat !== state.host || !water) return [];
+  if (seat !== state.host || !water || beforeStart(state)) return [];
   const moves: TowerMove[] = [];
   if (water.pauses < MAX_PAUSES && !isPaused(state)) moves.push({ type: 'pause' });
   if (water.surges < MAX_SURGES) moves.push({ type: 'surge' });
@@ -446,6 +455,7 @@ export function rankClimbers(state: TowerState): Climber[] {
 
 export function currentPlayers(state: TowerState): Actor[] {
   if (result(state)) return [];
+  if (beforeStart(state)) return ['system'];
   const seats: Actor[] = state.climbers.filter((c) => canAct(state, c) || hostMoves(state, c.seat).length > 0).map((c) => c.seat);
   return [...seats, 'system'];
 }
@@ -454,6 +464,7 @@ export function currentPlayers(state: TowerState): Actor[] {
 export function systemDelayMs(state: TowerState): number {
   // Beim Tippen steigt das Wasser langsamer; im Wettklettern bleibt die Spielzeit, wie sie eingestellt ist.
   const tick = !state.climb ? TICK_MS * (state.pace ?? 1) : TICK_MS;
+  if (beforeStart(state)) return COUNTDOWN_MS;
   return state.ticks === 0 ? COUNTDOWN_MS + tick : tick;
 }
 
@@ -655,6 +666,8 @@ function checkDrowned(state: TowerState, events: GameEvent[]): MoveResult<TowerS
 
 /** Ein Takt: Im Hochwasser steigt das Wasser (außer angehalten), im Wettklettern läuft die Zeit. */
 function tick(state: TowerState): MoveResult<TowerState> {
+  // Der erste Takt nach dem Countdown ist nur der Startschuss; Wasser und Zeit setzen mit dem nächsten ein.
+  if (beforeStart(state)) return { state: { ...state, ticks: 1 }, events: [{ type: 'started' }] };
   const ticks = state.ticks + 1;
   if (state.lake) {
     const lake = state.lake;

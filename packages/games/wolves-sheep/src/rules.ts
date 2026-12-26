@@ -116,6 +116,8 @@ export interface WolvesSheepState {
   ghosts?: true;
   /** Verfällt nachts eine Wahl, bestätigen alle Lebenden neu (verborgene Option `reconfirm`); fehlt in vorher begonnenen Partien. */
   reconfirmAll?: true;
+  /** Nimmt das zugelaufene Schaf den Bandstifter, darf es noch verbinden (verborgene Option `strayBind`); fehlt in vorher begonnenen Partien. */
+  strayBinds?: true;
   /** Ein Tipp je Geist und Nacht; in der Sicht bis zum Ende nur die eigenen. Ohne Wirkung auf das Spiel. */
   ghostTips?: GhostTip[];
 }
@@ -224,6 +226,7 @@ export function setup(seats: number, options: Options, seed: string): WolvesShee
     rng: rng.state,
     ...(options.ghosts === 'on' ? { ghosts: true as const, ghostTips: [] } : {}),
     ...(options.reconfirm !== 'wolves' ? { reconfirmAll: true as const } : {}),
+    ...(options.strayBind !== 'off' ? { strayBinds: true as const } : {}),
   };
 }
 
@@ -644,6 +647,8 @@ export function applyMove(state: WolvesSheepState, actor: Actor, move: WolvesShe
         middle[move.card] = roles[seat]!;
         roles[seat] = taken;
       }
+      // Wer so den Bandstifter bekommt, ist noch nicht fertig: Erst wird verbunden (auch nach Zeitablauf).
+      if (state.strayBinds && roles[seat] === 'binder') return { state: { ...state, roles, middle }, events };
       return { state: settle(lock({ ...state, roles, middle }, seat, move.finish), events), events };
     }
     case 'bind': {

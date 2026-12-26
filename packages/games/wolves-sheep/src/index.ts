@@ -118,6 +118,8 @@ export const gameModule: GameModule<WolvesSheepState, WolvesSheepMove> = {
     },
     // Unsichtbar: Partien, die vorher begonnen wurden, lassen nach einer verfallenen Wahl wie bisher nur die Wölfe neu bestätigen (siehe `savedOptions`).
     { id: 'reconfirm', label: 'Neu bestätigen', choices: [{ value: 'all', label: 'alle' }, { value: 'wolves', label: 'nur die Wölfe' }], default: 'all', hidden: true, once: true },
+    // Unsichtbar: Partien, die vorher begonnen wurden, lassen das zugelaufene Schaf nach dem Tausch nicht mehr verbinden (siehe `savedOptions`).
+    { id: 'strayBind', label: 'Verbinden nach dem Tausch', choices: [{ value: 'on', label: 'ja' }, { value: 'off', label: 'nein' }], default: 'on', hidden: true, once: true },
   ],
   timePresets: {
     relaxed: { kind: 'none' },
@@ -125,7 +127,7 @@ export const gameModule: GameModule<WolvesSheepState, WolvesSheepMove> = {
     fast: { kind: 'perMove', moveMs: 30_000 },
   },
   // Partien von vor den Geistertipps laufen ohne sie weiter.
-  savedOptions: { ghosts: 'off', reconfirm: 'wolves' },
+  savedOptions: { ghosts: 'off', reconfirm: 'wolves', strayBind: 'off' },
   setup,
   currentPlayers,
   legalMoves,

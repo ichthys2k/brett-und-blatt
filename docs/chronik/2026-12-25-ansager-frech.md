@@ -1,0 +1,1 @@
+**25.12.2026 – Freche Ansagen als zweite Wahl.** Unter Einstellungen → Ton wählt jede Person „Art der Ansagen“: normal (Standard) oder frech. Gleiche Stimme und Dateinamen, Aufnahmen im Klang-Repo `ansager-frech/`, Auswahl `announcerStyle` in `packages/ui/src/audio/sound.ts`, Abspielen in `apps/web/src/lib/announcer.ts` (ohne freche Datei spricht die normale).

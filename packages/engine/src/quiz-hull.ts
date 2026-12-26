@@ -463,6 +463,10 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       };
     },
     currentPlayers: (state) => module.currentPlayers(state.inner),
+    // Außer der Reihe (etwa Dazwischenlegen) nur mit freiem Zug.
+    ...(module.offTurnMoves
+      ? { offTurnMoves: (state: State, seat: SeatId): Move[] => (needsQuestion(state.quiz, seat) ? [] : module.offTurnMoves!(state.inner, seat).map(play)) }
+      : {}),
     legalMoves(state, actor) {
       if (!needsQuestion(state.quiz, actor)) return module.legalMoves(state.inner, actor).map(play);
       if (!module.currentPlayers(state.inner).includes(actor)) return [];
