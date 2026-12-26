@@ -130,6 +130,7 @@ const GAMES: Record<string, () => string> = {
   'fruit-bell': () => bell + circle(80, 78, 15, RED) + line('M80 62 86 52', GREEN, 6),
   go: () => at(stone(DARK), 0, 0, 0.62) + at(stone(CREAM), 38, 36, 0.62),
   gomoku: () => at(stone(CREAM), 0, 60, 0.36) + at(stone(DARK), 16, 48, 0.36) + at(stone(DARK), 32, 32, 0.36) + at(stone(DARK), 48, 16, 0.36) + at(stone(DARK), 64, 0, 0.36),
+  'five-wins': () => [0, 1, 2, 3, 4].map((i) => at(tile(''), i * 16, 64 - i * 16, 0.36)).join(''),
   grafschaft: () => at(tree, 46, 14, 0.56) + at(castle('#e9bd8a'), 0, 24, 0.7),
   'grosser-preis': () => bag('€'),
   hangman: () => line('M14 94H60M26 94V8H68V24', WOOD, 9) + at(tile('?'), 40, 22, 0.56),

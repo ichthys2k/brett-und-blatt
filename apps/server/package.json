@@ -36,6 +36,7 @@
     "@brett-und-blatt/game-einer-gegen-alle": "workspace:*",
     "@brett-und-blatt/game-estimate": "workspace:*",
     "@brett-und-blatt/game-factor-grid": "workspace:*",
+    "@brett-und-blatt/game-five-wins": "workspace:*",
     "@brett-und-blatt/game-four-in-a-row": "workspace:*",
     "@brett-und-blatt/game-four-player-chess": "workspace:*",
     "@brett-und-blatt/game-six-player-chess": "workspace:*",
