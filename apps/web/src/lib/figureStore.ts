@@ -28,8 +28,11 @@ function readText(): string | null {
   }
 }
 
+/** Die selbst gebaute Figur, sonst `null`. */
+export const builtFigure = (): FigureSpec | null => parsePlayerFigure(readText());
+
 /** Hat dieser Pass schon eine Figur gebaut? */
-export const hasFigure = (): boolean => parsePlayerFigure(readText()) !== null;
+export const hasFigure = (): boolean => builtFigure() !== null;
 
 /** Die gespeicherte Figur, sonst die Vorgabe. */
 export function currentFigure(): FigureSpec {
@@ -46,12 +49,6 @@ export function saveFigure(spec: FigureSpec): void {
   for (const listener of listeners) listener();
   syncPassEntry();
   passSyncSoon();
-}
-
-/** Die Figur, wie sie an einen Raum geht (#1587): nur wenn gebaut und „im Raum zeigen“ an ist. */
-export function figureForRoom(): string | undefined {
-  const spec = parsePlayerFigure(readText());
-  return spec && spec.inRoom ? serializePlayerFigure(withOwnPet(spec)) : undefined;
 }
 
 /** Die Figur für die Anzeige; zeichnet neu, sobald sie sich ändert. */

@@ -2,10 +2,9 @@ import { STAMP_KINDS, type StampKind } from './stamps';
 
 /* Reiner Kern von „Pass teilen“ (#149): Verschlüsselung, Kennung, Prüfung. Siehe passShare.ts. */
 
-export const SHARE_SECTIONS = ['crest', 'stamps', 'trophies', 'favorites', 'level'] as const;
+export const SHARE_SECTIONS = ['stamps', 'trophies', 'favorites', 'level'] as const;
 export type ShareSection = (typeof SHARE_SECTIONS)[number];
 export const SHARE_LABEL: Readonly<Record<ShareSection, string>> = {
-  crest: 'Wappen',
   stamps: 'Stempel',
   trophies: 'Pokalschrank',
   favorites: 'Lieblingsspiele',

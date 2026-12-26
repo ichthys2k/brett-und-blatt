@@ -8,7 +8,7 @@ import { startClassTask } from './classTasks';
 import { brezelbachAllowed, onClassFlags } from './classes';
 import { heraldToday, type HeraldToday } from './heraldToday';
 import { loadBrezelbach, useBrezelbach } from './brezelbachStore';
-import { crestProgress, useCrest } from './crestStore';
+import { crestProgress } from './crestStore';
 import { gameInfos } from './modules';
 import { EXTERNAL_SOURCES, registerQuestSource } from './questCatalog';
 import { groupSumOf, useCustomVersion } from './questCustom';
@@ -213,12 +213,10 @@ export function questEntries(now: number, state: QuestState, rest: QuestDef[], e
 export function useQuestEntries(): QuestEntry[] {
   const state = useQuests();
   const brezelbach = useBrezelbach();
-  const crest = useCrest();
   const allowed = useSyncExternalStore(onClassFlags, brezelbachAllowed, () => true);
   const version = useSyncExternalStore(onClassFeed, () => classVersion, () => classVersion);
   const customVersion = useCustomVersion();
   return useMemo(() => {
-    void crest;
     void version;
     void customVersion;
     void allowed;
@@ -226,5 +224,5 @@ export function useQuestEntries(): QuestEntry[] {
     const external = entriesNow(now, brezelbach, currentSeasonEvent(), crestProgress());
     return questEntries(now, state, questDefsNow(now, state), external);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, brezelbach, crest, version, allowed, customVersion]);
+  }, [state, brezelbach, version, allowed, customVersion]);
 }

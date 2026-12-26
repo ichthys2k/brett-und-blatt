@@ -92,7 +92,7 @@ export function useTurmRunde({ aktiv, profile, stadtRoom, lehrkraft, stadt }: {
         ich: session?.yourSeat ?? null,
         sitzung,
         meldung: tuer ?? (fremd ? 'Unter diesem Code läuft kein Turmbau.' : (state?.error ?? null)),
-        anklopfende: leitung ? (room?.knocks?.map((k) => ({ id: k.id, name: `${k.avatar} ${k.name}` })) ?? []) : [],
+        anklopfende: leitung ? (room?.knocks?.map((k) => ({ id: k.id, name: k.name })) ?? []) : [],
         einlassen: (id, ok) => connection?.send({ type: 'answerKnock', id, ok }),
         start: () => connection?.send({ type: 'start' }),
         nochmal: () => connection?.send({ type: 'toLobby' }),

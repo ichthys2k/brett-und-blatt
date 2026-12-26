@@ -1,13 +1,10 @@
-import { parseCrest, CREST_COLORS } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
 import map from '../src/lib/avatarMap.json';
 import { avatarUrl } from '../src/lib/avatarArt';
 import { botAvatar } from '../src/lib/botPortraits';
 import {
   DEFAULT_AVATARS,
-  DEFAULT_CREST_COLORS,
   defaultAvatar,
-  defaultCrest,
   seatIdentity,
   seatMember,
 } from '../src/lib/seatIdentity';
@@ -33,26 +30,6 @@ describe('seatIdentity', () => {
     expect(defaultAvatar(-1)).toBe(DEFAULT_AVATARS[DEFAULT_AVATARS.length - 1]);
   });
 
-  it('DEFAULT_CREST_COLORS enthält 8 gültige Farbkennungen aus der Engine', () => {
-    expect(DEFAULT_CREST_COLORS.length).toBe(8);
-    const validColors = new Set(CREST_COLORS);
-    for (const color of DEFAULT_CREST_COLORS) {
-      expect(validColors.has(color), `Farbe ${color} muss in CREST_COLORS existieren`).toBe(true);
-    }
-  });
-
-  it('defaultCrest liefert immer ein valides Wappen nach parseCrest', () => {
-    for (let i = 0; i < 16; i++) {
-      const crest = defaultCrest(i);
-      expect(crest).toMatch(/^schild:klassisch;teilung:quer;farben:[\w-]+;raum:1$/);
-      const parsed = parseCrest(crest);
-      expect(parsed).not.toBeNull();
-      expect(parsed?.shield).toBe('klassisch');
-      expect(parsed?.division).toBe('quer');
-      expect(parsed?.inRoom).toBe(true);
-    }
-  });
-
   it('seatMember findet das Mitglied anhand von seat.memberId', () => {
     const members = [
       { id: 'm1', name: 'Alice', avatar: '🐱', connected: true },
@@ -64,10 +41,9 @@ describe('seatIdentity', () => {
     expect(seatMember({ kind: 'human', memberId: 'unknown' }, members)).toBeNull();
   });
 
-  it('Bots erhalten das Bot-Porträt ihres Spiels und ein Standardschild', () => {
+  it('Bots erhalten das Bot-Porträt ihres Spiels ', () => {
     const id0 = seatIdentity({ index: 0, kind: 'bot', gameId: 'ludo' });
     expect(id0.avatar).toBe(botAvatar('ludo'));
-    expect(id0.crest).toBe(defaultCrest(0));
 
     const id1 = seatIdentity({
       index: 1,
@@ -75,25 +51,19 @@ describe('seatIdentity', () => {
       gameId: 'chess',
       seatAvatar: '🐱',
       memberAvatar: '🐶',
-      memberCrest: 'schild:spitz;teilung:schraeg;farben:blau-silber;tier:🐶;raum:1',
-      own: { avatar: '🦊', crest: 'schild:rund;teilung:einfarbig;farben:rot-gold;tier:🦊;raum:1' },
+      own: { avatar: '🦊' },
     });
-    // Menschliche Avatar-/Wappenwerte werden für Bots ignoriert
+    // Menschliche Avatarwerte werden für Bots ignoriert
     expect(id1.avatar).toBe(botAvatar('chess'));
-    expect(id1.crest).toBe(defaultCrest(1));
-    expect(parseCrest(id1.crest)).not.toBeNull();
   });
 
-  it('Menschen ohne eigenen Avatar/Wappen erhalten Standardwerte je Platz', () => {
+  it('Menschen ohne eigenen Avatar erhalten Standardwerte je Platz', () => {
     const id0 = seatIdentity({ index: 0, kind: 'human', gameId: 'ludo' });
     const id1 = seatIdentity({ index: 1, kind: 'human', gameId: 'ludo' });
 
     expect(id0.avatar).toBe(defaultAvatar(0));
-    expect(id0.crest).toBe(defaultCrest(0));
     expect(id1.avatar).toBe(defaultAvatar(1));
-    expect(id1.crest).toBe(defaultCrest(1));
     expect(id0.avatar).not.toBe(id1.avatar);
-    expect(id0.crest).not.toBe(id1.crest);
   });
 
   it('Ungültiger Avatar (ohne gemaltes Bild) fällt auf defaultAvatar zurück', () => {
@@ -134,44 +104,5 @@ describe('seatIdentity', () => {
       own: { avatar: '🦊' },
     });
     expect(id3.avatar).toBe('🦊');
-  });
-
-  it('Wappen-Rangfolge: memberCrest vor own.crest vor defaultCrest', () => {
-    const crestA = 'schild:spitz;teilung:schraeg;farben:blau-silber;tier:🐶;raum:1';
-    const crestB = 'schild:rund;teilung:einfarbig;farben:rot-gold;tier:🦊;raum:1';
-
-    const id1 = seatIdentity({
-      index: 0,
-      kind: 'human',
-      gameId: 'ludo',
-      memberCrest: crestA,
-      own: { crest: crestB },
-    });
-    expect(id1.crest).toBe(crestA);
-
-    const id2 = seatIdentity({
-      index: 0,
-      kind: 'human',
-      gameId: 'ludo',
-      own: { crest: crestB },
-    });
-    expect(id2.crest).toBe(crestB);
-
-    const id3 = seatIdentity({
-      index: 3,
-      kind: 'human',
-      gameId: 'ludo',
-      memberCrest: 'ungültiges wappen',
-    });
-    expect(id3.crest).toBe(defaultCrest(3));
-  });
-
-  it('Jeder zurückgegebene Wappentext besteht parseCrest', () => {
-    for (let index = 0; index < 20; index++) {
-      const human = seatIdentity({ index, kind: 'human', gameId: 'ludo' });
-      const bot = seatIdentity({ index, kind: 'bot', gameId: 'ludo' });
-      expect(parseCrest(human.crest), `human index ${index} must parse`).not.toBeNull();
-      expect(parseCrest(bot.crest), `bot index ${index} must parse`).not.toBeNull();
-    }
   });
 });

@@ -16,6 +16,7 @@ import { VrGamesDialog } from './ConsoleVrGames';
 import { rememberInvite } from '../lib/roomInvite';
 import { navigate, paths } from '../lib/router';
 import { CheckEmojis, useCountdown, usePairingPoll } from './pass/ConsolePairing';
+import { Avatar } from '../components/Avatar';
 
 /**
  * Abschnitt „Freunde“ auf „Meine Leute“, Freunde und Anwesenheit (#1120): Sichtbarkeit (Standard aus), Freundesliste mit Anwesenheit und
@@ -67,7 +68,7 @@ export function FriendsSection({ code }: { code?: string }) {
                 return (
                   <KnsListItem
                     key={f.id}
-                    leading={<span aria-hidden="true">{f.avatar}</span>}
+                    leading={<span aria-hidden="true"><Avatar value={f.avatar} /></span>}
                     title={f.name}
                     meta={invite ? inviteText(f.name, invite) : presenceText(note, now)}
                     actions={

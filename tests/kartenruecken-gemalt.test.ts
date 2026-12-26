@@ -29,7 +29,7 @@ function webpSize(bytes: Uint8Array): [number, number] {
 }
 
 const book = (counts: Book['counts'] = {}): Book => ({ counts, stamps: {}, recent: [] });
-const state = (patch: Partial<CardBackUnlockState> = {}): CardBackUnlockState => ({ book: book(), hasCrest: false, ...patch });
+const state = (patch: Partial<CardBackUnlockState> = {}): CardBackUnlockState => ({ book: book(), ...patch });
 
 describe('Gemalte Kartenrücken (#314)', () => {
   it('nur Dateien mit erlaubtem Namen, 500 × 700 px, höchstens 70 KB', () => {

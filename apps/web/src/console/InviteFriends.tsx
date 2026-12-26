@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { knownCodes, useFeature } from '../lib/features';
 import { inviteFriend, isInvited, useFriendNotes, useFriends } from '../lib/friends';
 import { navigate, paths } from '../lib/router';
+import { Avatar } from '../components/Avatar';
 
 /** Freunde an diesen Tisch einladen (Lobby, Fenster „Einladen“). Nur gegenseitige Freunde, ohne Freitext. */
 export function InviteFriends({ code, gameId }: { code: string; gameId?: string }) {
@@ -29,7 +30,7 @@ export function InviteFriends({ code, gameId }: { code: string; gameId?: string 
           {friends.map((f) => (
             <KnsListItem
               key={f.id}
-              leading={<span aria-hidden="true">{f.avatar}</span>}
+              leading={<span aria-hidden="true"><Avatar value={f.avatar} /></span>}
               title={f.name}
               meta={failed === f.id ? t('invite.failed') : undefined}
               actions={

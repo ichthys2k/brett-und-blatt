@@ -1,8 +1,6 @@
 import { sanitizeTrophies } from './pokale';
 import { loadBook } from './chronikStore';
 import { TROPHIES_KEY } from './passRecorder';
-import { currentCrest, hasCrest } from './crestStore';
-import { serializeCrest } from '@brett-und-blatt/engine';
 import { parseFavorites, FAVORITES_KEY } from './favorites';
 import { GAME_SERVER } from './server';
 import { stampsFor } from './stamps';
@@ -27,7 +25,6 @@ export function buildSnapshot(sections: readonly ShareSection[], now = Date.now(
   const profile = storage.loadProfile();
   if (!profile) return null;
   const snapshot: PassSnapshot = { v: 1, name: profile.name, avatar: profile.avatar, at: now };
-  if (sections.includes('crest')) snapshot.crest = serializeCrest(currentCrest());
   if (sections.includes('stamps')) {
     const book = loadBook();
     const gameIds = new Set(Object.values(book.counts).flatMap((games) => Object.keys(games)));
@@ -90,7 +87,6 @@ export const currentShareLink = (): string | null => {
   const stored = loadStored();
   return stored ? linkFor(stored.key) : null;
 };
-export const hasCrestToShare = hasCrest;
 
 /** Legt den Schnappschuss ab (oder ersetzt ihn) und gibt den Link zurück. Der Link bleibt bei erneutem Teilen gleich. */
 export async function publishShare(sections: readonly ShareSection[]): Promise<string> {

@@ -74,7 +74,7 @@ export function ConsoleConnect({ id: raw }: { id: string }) {
         {id && !message && (
           <KnsSection
             title="📨 Briefkasten für Backzeit"
-            hint={`${profile ? `Verbinde den Pass von ${profile.avatar} ${profile.name}. ` : ''}Dann bringt jede erledigte Mission ihre Backzeit von selbst in dein Dorf – ohne Gutschein zu scannen. Nur ein Gerät kann sich verbinden.`}
+            hint={`${profile ? `Verbinde den Pass von ${profile.name}. ` : ''}Dann bringt jede erledigte Mission ihre Backzeit von selbst in dein Dorf – ohne Gutschein zu scannen. Nur ein Gerät kann sich verbinden.`}
           >
             {blocker ? (
               <KnsBanner tone="warning" title={connectMessage({ kind: blocker }).title}>

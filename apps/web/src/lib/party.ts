@@ -8,7 +8,7 @@ import { PARTY_MAX_MEMBERS, type PartyEmote, type PartyMember, type PartyServerM
 import { RtcMesh, VoiceChat, peerWishes, type VoiceState } from '@brett-und-blatt/rtc';
 import { useSyncExternalStore } from 'react';
 import { createRoom, GAME_SERVER } from './online';
-import { figureForRoom } from './figureStore';
+import { figureForRoom } from './profilePicture';
 import { setPendingRoomGame } from './pendingRoomGame';
 import { ACTIVE_PASS_KEY, passBook } from './passes';
 import { onPassLeft } from './passLeave';

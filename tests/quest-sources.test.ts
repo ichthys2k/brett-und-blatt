@@ -20,7 +20,7 @@ vi.mock('../apps/web/src/lib/chronikStore', () => ({ rememberReplay: () => undef
 vi.mock('../apps/web/src/lib/modules', () => ({ gameInfos: [{ id: 'chess', name: 'Schach' }] }));
 vi.mock('../apps/web/src/lib/classes', () => ({ brezelbachAllowed: () => true, onClassFlags: () => () => undefined }));
 vi.mock('../apps/web/src/lib/classTasks', () => ({ startClassTask: vi.fn(async () => null) }));
-vi.mock('../apps/web/src/lib/crestStore', () => ({ crestProgress: () => ({ stamps: 0, trophies: 0, wins: 0, played: 0, tournamentWins: 0, categoriesComplete: 0 }), useCrest: () => null }));
+vi.mock('../apps/web/src/lib/crestStore', () => ({ crestProgress: () => ({ stamps: 0, trophies: 0, wins: 0, played: 0, tournamentWins: 0, categoriesComplete: 0 }) }));
 
 const { classTaskEntries, feedClassView, heraldEntry, honorEntries, sortQuestEntries } = await import('../apps/web/src/lib/questSources');
 const { EXTERNAL_SOURCES, activeQuestDefs } = await import('../apps/web/src/lib/questCatalog');

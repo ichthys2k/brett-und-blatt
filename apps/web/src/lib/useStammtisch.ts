@@ -81,7 +81,7 @@ export interface StammtischOptions {
   /** Online: eigener Platz (für Lieblingsstücke und das Geheimnis des Gastgebers). */
   ownSeat?: SeatId | null;
   /** Online: Bild je Platz (Avatar-Emoji), für Mitspieler am ruhigen Tisch. */
-  avatarOf?: (emoji: string) => string | undefined;
+  avatarOf?: (emoji: string, seat: SeatId) => string | undefined;
 }
 
 /**
@@ -347,7 +347,7 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       session.config.seats.forEach((seat, i) => {
         if (seat.kind !== 'human' || i === ownSeat) return;
         const emoji = seat.avatar || '🙂';
-        people[i as SeatId] = { name: seat.name, emoji, ...(avatarOf?.(emoji) ? { portrait: avatarOf(emoji) } : {}) };
+        people[i as SeatId] = { name: seat.name, emoji, ...(avatarOf?.(emoji, i as SeatId) ? { portrait: avatarOf(emoji, i as SeatId) } : {}) };
       });
     }
     return {

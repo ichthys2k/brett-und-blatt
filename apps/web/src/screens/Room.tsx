@@ -276,8 +276,6 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
             avatars: seatMembers.map((m) => m?.avatar ?? null),
             figures: seatMembers.map((m) => m?.figure ?? null),
             memberIds: seatMembers.map((m) => m?.id ?? null),
-            crests: seatMembers.map((m) => m?.crest ?? null),
-            frames: seatMembers.map((m) => m?.frame ?? null),
             invite: { code: room.code, link: `${window.location.origin}${window.location.pathname}${withInvite(paths.room(room.code), room.code, room.invite ?? null)}` },
             ...(loaded.info.takeBack ? { bar: <TakeBackBar session={session} /> } : {}),
             chat: (inBar: boolean) => (
@@ -321,7 +319,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
               {room.lobby.seats.map((seat, index) => {
                 const member = seatMember(seat, room.members);
                 return member ? (
-                  <KnsSeatRow key={index} name={member.name} leading={<Avatar value={member.avatar} />} detail={member.connected ? '✅' : '⏳'} />
+                  <KnsSeatRow key={index} name={member.name} leading={<Avatar value={member.avatar} own={member.id === state.you} figure={member.figure} />} detail={member.connected ? '✅' : '⏳'} />
                 ) : (
                   <KnsSeatRow key={index} name={t('tournament.room.empty')} leading="⏳" />
                 );

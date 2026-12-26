@@ -63,12 +63,14 @@ export function setCrest(member: { crest?: string }, raw: unknown): void {
 }
 
 /**
- * Die Spielfigur aus einer Nachricht (#1587): nur eine gültige Beschreibung in Normalform (höchstens 320 Zeichen) und
- * nur, wenn die Person sie im Raum zeigen will (`raum:1`). Wie beim Wappen speichert und zeigt der Raum nie fremden Text.
+ * Die Spielfigur aus einer Nachricht (#1587): nur eine gültige Beschreibung in Normalform (höchstens 400 Zeichen) und
+ * nur, wenn die Person sie im Raum zeigen will (`raum:1`) oder als Profilbild gewählt hat (`bild:figur`). Wie beim
+ * Wappen speichert und zeigt der Raum nie fremden Text.
  */
 export function figureField(raw: unknown): { figure?: string } {
   const clean = cleanPlayerFigure(raw);
-  return clean && parsePlayerFigure(clean)?.inRoom ? { figure: clean } : {};
+  const spec = clean ? parsePlayerFigure(clean) : null;
+  return clean && (spec?.inRoom || spec?.asPicture) ? { figure: clean } : {};
 }
 
 /** Setzt oder löscht die Spielfigur eines Mitglieds (fehlt sie in der Nachricht, will die Person keine zeigen). */

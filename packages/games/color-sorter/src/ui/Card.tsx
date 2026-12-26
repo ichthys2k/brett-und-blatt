@@ -104,7 +104,7 @@ export function CardView({ card, selected, dim, hint, pop, onClick, style, class
   ) : (
     <GameCard
       faceDown
-      cardBackProps={{ design: cosmetics.cardBack, crest: cosmetics.crest }}
+      cardBackProps={{ design: cosmetics.cardBack }}
       className="cs-gamecard-back"
     >
       <span className="cs-back-mark" aria-hidden="true">

@@ -175,6 +175,7 @@ export const storage = {
     remove('brett-und-blatt:spielfigur');
     remove('brett-und-blatt:reaktionsrad');
     remove('brett-und-blatt:figur-ruhig');
+    remove('brett-und-blatt:profilbild');
     remove('brett-und-blatt:kartenruecken');
     remove(RESCUE_KEY);
     remove(PARTIAL_KEY);

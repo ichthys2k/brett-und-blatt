@@ -143,6 +143,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:spielfigur',
   'brett-und-blatt:reaktionsrad',
   'brett-und-blatt:figur-ruhig',
+  // Profilbild: Begleittier oder Spielfigur (`profilePicture.ts`, reist im Block `einstellungen`).
+  'brett-und-blatt:profilbild',
   'brett-und-blatt:rettung',
   'brett-und-blatt:pass-teilweise',
   'brett-und-blatt:konto-angebot',
@@ -191,6 +193,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:hof',
   // Quest-Stand (#1650, reist zusätzlich als Pass-Block `quests`).
   'brett-und-blatt:quests',
+  // Stickerbuch: eingeklebte Sticker und angeheftete Ziele (reist zusätzlich als Pass-Block `stickerbuch`).
+  'brett-und-blatt:stickerbuch',
   // Fakten der Geschichten (#2452, reist zusätzlich als Pass-Block `geschichten`).
   'brett-und-blatt:geschichten',
   // Inventar der Welten (HUD H0, #1803; reist zusätzlich als Pass-Block `inventar`).

@@ -3,6 +3,7 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsSection, KnsTextRow }
 import { useEffect, useRef, useState } from 'react';
 import { readMemberCard, rescueCodeFromQr, type EnrollResult, type ScannedPerson } from '../lib/memberCard';
 import { scanSupported, startScan, type Scan } from '../lib/qrScan';
+import { Avatar } from '../components/Avatar';
 
 type Step = { kind: 'scan' } | { kind: 'reading' } | { kind: 'confirm'; person: ScannedPerson } | { kind: 'saving'; person: ScannedPerson };
 
@@ -60,7 +61,7 @@ export function AddByCardDialog({ target, onEnroll, onClose, onDone }: { target:
     setStep({ kind: 'saving', person });
     try {
       const result = await onEnroll(person);
-      const who = `${person.avatar} ${person.name}`.trim();
+      const who = person.name;
       const base = result.already ? `${who} war schon in ${target}.` : `${who} ist jetzt in ${target}.`;
       onDone(result.listed ? base : `${base} Auf dem eigenen Gerät erscheint es erst, wenn dort einmal der Code eingegeben wird.`);
     } catch (problem) {
@@ -91,7 +92,7 @@ export function AddByCardDialog({ target, onEnroll, onClose, onDone }: { target:
         <KnsSection title="Diese Person eintragen?" hint={`Sie wird Mitglied in ${target}. Name und Bild sieht die ganze Gruppe.`}>
           <p className="kns-addcard-person">
             <span className="kns-addcard-avatar" aria-hidden="true">
-              {person.avatar || '🙂'}
+              {person.avatar ? <Avatar value={person.avatar} /> : '🙂'}
             </span>
             <span>{person.name}</span>
           </p>

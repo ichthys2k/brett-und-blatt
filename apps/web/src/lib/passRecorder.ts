@@ -341,6 +341,14 @@ export function usePassRecorder(options: {
   const [reward, setReward] = useState<string | null>(null);
   const [bake, setBake] = useState<string | null>(null);
   const started = useRef<{ id: string; at: number }>({ id: session.id, at: Date.now() });
+  // Stickerbuch: Stand beim Betreten des Tisches merken, damit am Ende genau das Neue angekündigt wird.
+  const stickers = useRef<Promise<() => void> | null>(null);
+  useEffect(() => {
+    if (online?.display || passBook.activeIsGuest()) return;
+    stickers.current = Promise.all([import('./stickerbook/announce'), import('./stickerbook/collect')]).then(([announce, collect]) => announce.watchStickers(collect.currentBook));
+    stickers.current.catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.id]);
   const done = useRef<string | null>(null);
   if (started.current.id !== session.id) started.current = { id: session.id, at: Date.now() };
   const result = session.result;
@@ -421,7 +429,10 @@ export function usePassRecorder(options: {
       }
       // Stufenaufstieg (#574): ruhige Zeile, nur wenn der aktive Pass mitgespielt hat (Gäste und „nicht anzeigen“ regelt `checkNotice`).
       const activeId = passBook.activeId();
-      if (rows.some((row) => row.passId === null || row.passId === activeId)) setReward(checkNotice('game')?.text ?? null);
+      if (rows.some((row) => row.passId === null || row.passId === activeId)) {
+        setReward(checkNotice('game')?.text ?? null);
+        void stickers.current?.then((announce) => announce()).catch(() => undefined);
+      }
     } catch {
       // Das Partiebuch ist eine Zugabe und darf nie den Tisch stören.
     }

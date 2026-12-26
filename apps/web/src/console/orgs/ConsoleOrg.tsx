@@ -309,7 +309,7 @@ function Members({ view, busy, act }: { view: OrgView; busy: boolean; act: Act }
               <KnsListItem
                 key={m.id}
                 className={mine ? 'kns-match-mine' : undefined}
-                leading={<Avatar value={m.avatar} />}
+                leading={<Avatar value={m.avatar} own={mine} />}
                 title={`${m.name}${mine ? ' (du)' : ''}`}
                 meta={[roleList(m.roles), m.offered && m.offered.length > 0 ? `⏳ Angebot offen: ${roleList(m.offered)}` : ''].filter(Boolean).join(' · ')}
                 trailing={manageable ? '›' : undefined}

@@ -98,7 +98,7 @@ export function VoiceMenu({
                 {mutedMembers.map((m) => (
                   <li key={m.id} className="flex items-center justify-between gap-2 text-sm">
                     <span>
-                      <Avatar value={m.avatar} /> {m.name}
+                      <Avatar value={m.avatar} own={m.id === you} figure={m.figure} /> {m.name}
                     </span>
                     <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => onRelease(m.id)}>
                       {t('voice.release')}
@@ -132,7 +132,7 @@ export function VoiceMenu({
                   {t('voice.denied')}
                 </p>
               )}
-              <p className="text-sm">{others.length ? t('voice.others', { names: others.map((m) => `${m.avatar} ${m.name}`).join(', ') }) : t('voice.nobody')}</p>
+              <p className="text-sm">{others.length ? t('voice.others', { names: others.map((m) => m.name).join(', ') }) : t('voice.nobody')}</p>
               <Button variant="primary" className="w-full" onClick={() => (onJoin ? onJoin() : void voice.join())}>
                 {t('voice.join')}
               </Button>
@@ -175,7 +175,7 @@ export function VoiceMenu({
                       <li key={m.id} className="flex items-center justify-between gap-2 text-sm">
                         <span>
                           {state.speaking.includes(m.id) ? '🔊 ' : ''}
-                          <Avatar value={m.avatar} /> {m.name}
+                          <Avatar value={m.avatar} figure={m.figure} /> {m.name}
                         </span>
                         <span className="flex flex-none gap-1">
                           <Button variant="ghost" className="px-2 py-1 text-xs" aria-pressed={silenced} onClick={() => voice.silence(m.id, !silenced)}>

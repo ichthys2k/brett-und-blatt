@@ -21,18 +21,17 @@ function emptyBook(): Book {
 }
 
 describe('Kartenrücken-Katalog & Freischaltungen (K2, #272)', () => {
-  it('enthält die 7 gezeichneten und die gemalten Kartenrücken mit vollständigen Beschreibungen', () => {
+  it('enthält die 6 gezeichneten und die gemalten Kartenrücken mit vollständigen Beschreibungen', () => {
     const expectedIds = [
       'classic-red',
       'classic-blue',
       'tavern-oak',
-      'royal-crest',
       'bavarian-gold',
       'jester-velvet',
       'dragon-scale',
     ];
 
-    // Die gemalten Rücken (#314) erscheinen, sobald ihre Bilddatei im Repo liegt, und folgen den sieben gezeichneten.
+    // Die gemalten Rücken (#314) erscheinen, sobald ihre Bilddatei im Repo liegt, und folgen den sechs gezeichneten.
     const ids = CARD_BACK_CATALOG.map((c) => c.id);
     expect(ids.slice(0, expectedIds.length)).toEqual(expectedIds);
     expect(ids.slice(expectedIds.length).every((id) => (PAINTED_CARD_BACK_IDS as readonly string[]).includes(id))).toBe(true);
@@ -43,16 +42,14 @@ describe('Kartenrücken-Katalog & Freischaltungen (K2, #272)', () => {
     }
   });
 
-  it('classic-red, classic-blue, tavern-oak und royal-crest sind von Beginn an freigeschaltet', () => {
+  it('classic-red, classic-blue und tavern-oak sind von Beginn an freigeschaltet', () => {
     const state: CardBackUnlockState = {
       book: emptyBook(),
-      hasCrest: false,
     };
 
     expect(isCardBackUnlocked('classic-red', state)).toBe(true);
     expect(isCardBackUnlocked('classic-blue', state)).toBe(true);
     expect(isCardBackUnlocked('tavern-oak', state)).toBe(true);
-    expect(isCardBackUnlocked('royal-crest', state)).toBe(true);
   });
 
   describe('bavarian-gold (Wirtshaus-Raute Gold)', () => {
@@ -61,7 +58,6 @@ describe('Kartenrücken-Katalog & Freischaltungen (K2, #272)', () => {
     it('ist gesperrt, wenn weniger als 3 Stichspiel-Stempel erreicht sind', () => {
       const state: CardBackUnlockState = {
         book: emptyBook(),
-        hasCrest: false,
       };
 
       const result = def.unlockCheck(state);
@@ -79,7 +75,6 @@ describe('Kartenrücken-Katalog & Freischaltungen (K2, #272)', () => {
 
       const state: CardBackUnlockState = {
         book,
-        hasCrest: false,
       };
 
       const result = def.unlockCheck(state);
@@ -94,7 +89,6 @@ describe('Kartenrücken-Katalog & Freischaltungen (K2, #272)', () => {
     it('ist gesperrt, wenn noch keine Partie im Narrenhof gespielt wurde', () => {
       const state: CardBackUnlockState = {
         book: emptyBook(),
-        hasCrest: false,
         jesterUnlocked: false,
       };
 
@@ -115,7 +109,6 @@ describe('Kartenrücken-Katalog & Freischaltungen (K2, #272)', () => {
 
       const state: CardBackUnlockState = {
         book,
-        hasCrest: false,
       };
 
       const result = def.unlockCheck(state);
@@ -126,7 +119,6 @@ describe('Kartenrücken-Katalog & Freischaltungen (K2, #272)', () => {
     it('schaltet frei, wenn Narren im Atelier freigeschaltet sind', () => {
       const state: CardBackUnlockState = {
         book: emptyBook(),
-        hasCrest: false,
         jesterUnlocked: true,
       };
 
@@ -150,7 +142,6 @@ describe('Kartenrücken-Katalog & Freischaltungen (K2, #272)', () => {
 
       const state: CardBackUnlockState = {
         book,
-        hasCrest: false,
       };
 
       const result = def.unlockCheck(state);
@@ -170,7 +161,6 @@ describe('Kartenrücken-Katalog & Freischaltungen (K2, #272)', () => {
 
       const state: CardBackUnlockState = {
         book,
-        hasCrest: false,
       };
 
       const result = def.unlockCheck(state);

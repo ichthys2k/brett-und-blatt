@@ -142,7 +142,7 @@ export function RoleCard({ role, shown, onShow }: { role: Role; shown: boolean; 
     >
       <GameCard
         faceDown={!shown}
-        cardBackProps={{ design: cosmetics.cardBack, crest: cosmetics.crest }}
+        cardBackProps={{ design: cosmetics.cardBack }}
         ankiFront={shown ? ankiFront : undefined}
         frameAsset={shown ? frameAsset : undefined}
         className="ws-gamecard"

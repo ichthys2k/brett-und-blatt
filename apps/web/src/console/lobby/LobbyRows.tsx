@@ -1,7 +1,7 @@
 import { BOT_LEVELS, parsePlayerFigure, type CustomCardCatalog, type teamsFor } from '@brett-und-blatt/engine';
 import { SEEK_MOODS, SEEK_SEATS, type LobbySeat, type MemberInfo, type SeekMood, type SeekSeats } from '@brett-und-blatt/online';
 import { useMemberClip } from '../../lib/figureSignals';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog, KnsListItem, KnsSection, PlayerFigure, PlayerShield } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog, KnsListItem, KnsSection, PlayerFigure, PlayerPortrait } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../../lib/activeCardSet';
@@ -14,6 +14,7 @@ import type { LoadedGame } from '../../lib/registry';
 import { seatIdentity } from '../../lib/seatIdentity';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleProfileForm } from '../ConsoleProfileForm';
+import { memberPictureUrl, useOwnPictureUrl } from '../../lib/profilePicture';
 
 /*
  * Zeilen der Lobby in der Konsole (#642, Nachbau nach „kompletter Neubau“): Plätze, Mitglieder, Teams, eigenes
@@ -58,8 +59,9 @@ export function ConsoleSeatRow({
     seat.kind === 'bot'
       ? seatIdentity({ index, kind: 'bot', gameId: game.info.id, botId: seat.botId })
       : member
-        ? seatIdentity({ index, kind: 'human', gameId: game.info.id, memberAvatar: member.avatar, memberCrest: member.crest, memberFrame: member.frame })
+        ? seatIdentity({ index, kind: 'human', gameId: game.info.id, memberAvatar: member.avatar })
         : null;
+  const ownPicture = useOwnPictureUrl(member?.avatar ?? '', mine && !!member);
   // Wählbare Bots (Schach-Gegner, Figuren des Märchenstammtischs) erscheinen mit eigenem Namen statt mit Stufe.
   const figures = game.module.bots.filter((b) => b.selectable);
   const figure = seat.kind === 'bot' && seat.botId ? figures.find((b) => b.id === seat.botId) : undefined;
@@ -79,7 +81,7 @@ export function ConsoleSeatRow({
         leading={
           <span className="kns-seat-leading">
             <ui.SeatSymbol seat={index} seats={seatCount} className="kns-seat-symbol" />
-            {identity && <PlayerShield avatar={identity.avatar} crest={identity.crest} frame={identity.frame} size={36} label={t('crest.of', { name: shieldName })} />}
+            {identity && <PlayerPortrait avatar={identity.avatar} picture={ownPicture ?? (member ? memberPictureUrl(member.avatar, member.figure) : undefined)} size={36} label={t('picture.of', { name: shieldName })} />}
             {seat.kind === 'human' && <MemberFigure member={member} size={36} />}
           </span>
         }
@@ -182,7 +184,7 @@ export function ConsoleMemberRow({
   onKick,
 }: {
   member: MemberInfo;
-  identity: { avatar: string; crest: string };
+  identity: { avatar: string };
   isYou: boolean;
   isHost: boolean;
   isRoomHost: boolean;
@@ -190,6 +192,7 @@ export function ConsoleMemberRow({
   onSave: (profile: Profile) => void;
   onKick: () => void;
 }) {
+  const ownPicture = useOwnPictureUrl(member.avatar, isYou);
   const [editing, setEditing] = useState(false);
   const [kicking, setKicking] = useState(false);
   const badges = [
@@ -204,7 +207,7 @@ export function ConsoleMemberRow({
         className={member.connected ? undefined : 'kns-member-away'}
         leading={
           <span className="kns-seat-leading">
-            <PlayerShield avatar={identity.avatar} crest={identity.crest} size={40} label={t('crest.of', { name: member.name })} />
+            <PlayerPortrait avatar={identity.avatar} picture={ownPicture ?? memberPictureUrl(member.avatar, member.figure)} size={40} label={t('picture.of', { name: member.name })} />
             <MemberFigure member={member} size={40} />
           </span>
         }
@@ -229,6 +232,7 @@ export function ConsoleMemberRow({
         <KnsDialog title={isYou ? t('online.editProfile') : t('online.editProfileFor', { name: member.name })} size="m" onClose={() => setEditing(false)}>
           <ConsoleProfileForm
             initial={{ name: member.name, avatar: member.avatar }}
+            other={!isYou}
             submitLabel={t('online.saveProfile')}
             onSave={(profile) => {
               onSave(profile);
@@ -328,7 +332,8 @@ export function ConsolePinRoomRow({ code, kind = 'room' }: { code: string; /** `
 function MemberFigure({ member, size }: { member: MemberInfo | undefined; size: number }) {
   const spec = member?.figure ? parsePlayerFigure(member.figure) : null;
   const reaction = useMemberClip(member?.id);
-  if (!spec || !member) return null;
+  // Nur mit „im Raum zeigen“: Wer die Figur bloß als Profilbild gewählt hat, ist mit dem Bild schon gezeigt.
+  if (!spec?.inRoom || !member) return null;
   // Eine Reaktion aus dem Rad (#1585) spielt kurz an der Figur des Absenders; danach steht sie wieder.
   return <PlayerFigure spec={spec} view="square" size={size} clip={reaction?.clip ?? 'stehen'} play={reaction?.play} idle={!reaction} label={t('figure.of', { name: member.name })} className="kns-member-figure" />;
 }

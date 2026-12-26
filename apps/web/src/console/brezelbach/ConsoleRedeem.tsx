@@ -107,7 +107,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
         )}
 
         {code && !shown && (
-          <KnsSection title={code.tier ? 'Wertmarke für den Laden' : `✴ ${formatDuration(code.minutes * 60)} Backzeit`} hint={profile ? `Für deine erledigte Aufgabe zu Hause. Die Backzeit kommt in das Dorf von ${profile.avatar} ${profile.name}.` : 'Für deine erledigte Aufgabe zu Hause.'}>
+          <KnsSection title={code.tier ? 'Wertmarke für den Laden' : `✴ ${formatDuration(code.minutes * 60)} Backzeit`} hint={profile ? `Für deine erledigte Aufgabe zu Hause. Die Backzeit kommt in das Dorf von ${profile.name}.` : 'Für deine erledigte Aufgabe zu Hause.'}>
             {blocker ? (
               <KnsBanner tone="warning" title={outcomeMessage({ kind: blocker, keep: true }).title}>
                 {outcomeMessage({ kind: blocker, keep: true }).text}

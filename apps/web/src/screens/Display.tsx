@@ -107,7 +107,7 @@ function Scene({ state, send }: { state: RoomState; send: (message: ClientMessag
             onLobby: () => undefined,
             onLeave: () => undefined,
             avatars: seatMembers.map((m) => m?.avatar ?? null),
-            crests: seatMembers.map((m) => m?.crest ?? null),
+            figures: seatMembers.map((m) => m?.figure ?? null),
             invite: { code: room.code, link: `${window.location.origin}${window.location.pathname}${withInvite(paths.room(room.code), room.code, room.invite ?? null)}` },
           }}
         />
