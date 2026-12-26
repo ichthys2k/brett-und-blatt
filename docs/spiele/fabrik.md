@@ -15,8 +15,9 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | C1 | Spielmodul `packages/games/tinker-workshop` mit drei Aufträgen (Entwurf) | gebaut 26.12.2026 |
 | C2 | Brett: Ziehen, Lupe, Tippen, Steuerkreuz | gebaut 26.12.2026 |
 | C3 | Lauf in 1×, 4×, sofort, Engpass, Ergebniskarte mit drei Musterlösungen | gebaut 26.12.2026 |
-| C4 | Kapitel 1 bis 3 (18 Aufträge, je drei Musterlösungen), Hilfestufen, fünf Lektionen | gebaut 26.12.2026, Kapitelsperre offen |
-| C5 und folgende | Kapitel 4 bis 6, Tagesaufgabe, Welt | offen |
+| C4 | Kapitel 1 bis 3 (18 Aufträge, je drei Musterlösungen), Hilfestufen, fünf Lektionen | gebaut 26.12.2026 |
+| C5 | Kapitel 4 bis 6 (18 Aufträge), Marktwagen, Sortierweiche, zwei Lektionen | gebaut 26.12.2026 |
+| C6 und folgende | Tagesaufgabe, Welt | offen |
 
 Wasserkraft, Falten und Nachholen nach Abwesenheit fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
@@ -67,4 +68,11 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 - Im flachen Querformat ist nur das Bild gespiegelt (`Geometry` in `src/ui/Scene.tsx`), nie der Spielstand.
 - Abweichung vom Plan: X am Controller bleibt die Großansicht der Plattform, abgerissen wird mit dem Werkzeug „Abreißen“. Pipette und „Vor“ fehlen noch.
 - Abspielen (`src/playback.ts`) rechnet mit demselben Kern wie `run`; `test/lauf.test.ts` vergleicht es Takt für Takt mit der Vergleichsrechnung. Abweichung vom Plan: Die Waren liegen als SVG über dem Brett, nicht auf einem Canvas (höchstens 80 Felder).
-- Aufträge stehen in `src/puzzles.ts`, Lösungen in `src/solutions.ts`, Lektionen in `src/lessons.ts`. Hilfestufen: Satz („?“), dann Tipp und „Tipp bauen“ der App; dazu Finger beim ersten Auftrag, Bilder fehlender Zutaten und ein halbfertiges Brett in 3.1. Offen: Kapitel 3 soll erst nach vier Aufträgen aus Kapitel 2 aufgehen (noch ist alles frei); die Schwierigkeit ist nicht mit Kindern erprobt.
+- Aufträge stehen in `src/puzzles.ts`, Lösungen in `src/solutions.ts`, Lektionen in `src/lessons.ts`. Hilfestufen: Satz („?“), dann Tipp und „Tipp bauen“ der App; dazu Finger beim ersten Auftrag, Bilder fehlender Zutaten und ein halbfertiges Brett in 3.1. Kapitel 3 bis 6 öffnen nach vier Aufträgen des vorigen (`src/unlock.ts`); die Schwierigkeit ist nicht mit Kindern erprobt.
+
+## Kapitel 4 bis 6 (C5)
+
+- **Nebeneinander (4):** jede Lösung braucht eine Werkstatt zweimal. Abweichung vom Plan: 12 statt 18 Mutscheln je Minute, denn 18 brauchen 13 Gebäude zu 2 × 2 (52 von 80 Feldern) und lassen keinen Platz für Bahnen. Das Brett bleibt bei 8 × 10.
+- **Lager und Takt (5):** Ziel ist ein festes Lager, der Marktwagen holt alle 2 bzw. 3 Minuten (`Goal.wagon`). Geschafft heißt: in drei Minuten hintereinander war jeweils die letzte Ladung voll. Der Kern bekam dafür nur `takeFromStore` (Eingriff zwischen zwei Takten, keine Rechenregel; auch in der Vergleichsrechnung).
+- **Sortieren (6):** eine Mauer mit genau einer Lücke, Sortierweiche je Ware als eigener Knopf („Korn →“: diese Ware fährt geradeaus). „Bahn leeren“ aus dem Plan entfällt, weil jeder Lauf mit leeren Bahnen beginnt. Die Kreisbahn kommt nur in 6.6 vor.
+- Ab sieben Teilen (6.3, 6.5) stehen die Werkzeuge in zwei Reihen; im Hochformat 360 × 640 muss man dann ein Stück scrollen.

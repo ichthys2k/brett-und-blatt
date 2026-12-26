@@ -2,7 +2,7 @@
 import { WARES } from '@brett-und-blatt/fabrik';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { advancePlayback, createPlayback, wareDots, type Playback } from '../playback';
-import { puzzleOf } from '../puzzles';
+import { needOf, puzzleOf } from '../puzzles';
 import { solutionMarks, usedCells, type TinkerState } from '../rules';
 import { WareIcon } from './icons';
 import { spotOf, type Geometry } from './Scene';
@@ -86,7 +86,7 @@ export function Wares({ g, running }: { g: Geometry; running: Running }) {
 
 /** Was in der laufenden Minute je Ziel angekommen ist. */
 export function countText(state: TinkerState, counts: readonly number[]): string {
-  return puzzleOf(state.puzzle).goals.map((goal, i) => `${WARES[goal.ware]!.name} ${counts[i]} von ${goal.perMinute}`).join(', ');
+  return puzzleOf(state.puzzle).goals.map((goal, i) => `${WARES[goal.ware]!.name} ${counts[i]} von ${needOf(goal)}${goal.wagon ? ' im Wagen' : ''}`).join(', ');
 }
 
 const MARKS = ['Muster einfach', 'Muster gut', 'Muster knapp'] as const;
@@ -136,7 +136,7 @@ export function ResultCard({ state, problem, canFinish, onFinish, onClose, onRep
           <>
             <ul>
               {goals.map((goal, i) => (
-                <li key={i}>{WARES[goal.ware]!.name}: {last[i]} von {goal.perMinute} je Minute</li>
+                <li key={i}>{WARES[goal.ware]!.name}: {last[i]} von {needOf(goal)} {goal.wagon ? `im letzten Wagen (alle ${goal.wagon.every} Minuten)` : 'je Minute'}</li>
               ))}
             </ul>
             <p>{problem ?? 'Alles kommt an, aber noch nicht drei Minuten hintereinander.'}</p>

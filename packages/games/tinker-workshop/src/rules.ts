@@ -4,10 +4,10 @@
  */
 import type { Actor, MoveResult, Result, SeatId } from '@brett-und-blatt/engine';
 import {
-  advanceSite, applyCommand, BUILDING, BUILDINGS, createSite, laneValue, TICKS_PER_MINUTE,
+  advanceSite, applyCommand, BUILDING, BUILDINGS, createSite, laneValue, takeFromStore, TICKS_PER_MINUTE,
   type BuildingKey, type Command, type Dir, type Edit, type Site,
 } from '@brett-und-blatt/fabrik';
-import { HEIGHT, puzzleOf, WIDTH, type Puzzle } from './puzzles';
+import { HEIGHT, needOf, puzzleOf, WIDTH, type Goal, type Puzzle } from './puzzles';
 
 /** Danach gibt es nur noch `run` und `finish`. */
 export const MAX_BUILD_MOVES = 1500;
@@ -27,7 +27,9 @@ export interface MoveCell {
 /** Weiche oder Zusammenführung, die ein liegendes Bahnfeld ersetzt. */
 export interface MoveRouter {
   at: number;
-  part: 'splitter' | 'merger';
+  part: 'splitter' | 'merger' | 'sorter';
+  /** Nur Sortierweiche: Diese Ware fährt geradeaus. */
+  filter?: number;
 }
 
 export type BuildMove =
@@ -104,23 +106,39 @@ export function setup(puzzleId: string): TinkerState {
   return { ...state, history: [], moves: 0 };
 }
 
+/** Zählstand eines Laufs: am Ziel Angekommenes und die letzte Ladung jedes Wagens. */
+export interface Tally {
+  base: number[];
+  loads: number[];
+}
+export const newTally = (goals: readonly Goal[]): Tally => ({ base: goals.map(() => 0), loads: goals.map(() => 0) });
+
+/** Schließt die Minute ab, bis zu der `site` gerechnet ist: Die Wagen fahren vor, je Ziel kommt, was zählt. */
+export function closeMinute(site: Site, goals: readonly Goal[], minute: number, tally: Tally): number[] {
+  return goals.map((goal, i) => {
+    if (goal.wagon) {
+      if (minute % goal.wagon.every === 0) tally.loads[i] = takeFromStore(site, goal.target, goal.ware, goal.wagon.amount);
+      return tally.loads[i]!;
+    }
+    const total = site.buildings.get(goal.target)!.total;
+    const count = total - tally.base[i]!;
+    tally.base[i] = total;
+    return count;
+  });
+}
+
 /** Rechnet den Bau bis zu zehn Spielminuten. */
 export function simulate(state: TinkerState): RunResult {
   const { goals } = puzzleOf(state.puzzle);
   const site = createRunSite(state);
-  const totals = goals.map(() => 0);
+  const tally = newTally(goals);
   const minutes: number[][] = [];
   let streak = 0;
   for (let minute = 1; minute <= MAX_MINUTES && streak < STREAK; minute++) {
     advanceSite(site, minute * TICKS_PER_MINUTE);
-    const counts = goals.map((goal, i) => {
-      const total = site.buildings.get(goal.target)!.total;
-      const count = total - totals[i]!;
-      totals[i] = total;
-      return count;
-    });
+    const counts = closeMinute(site, goals, minute, tally);
     minutes.push(counts);
-    streak = counts.every((n, i) => n >= goals[i]!.perMinute) ? streak + 1 : 0;
+    streak = counts.every((n, i) => n >= needOf(goals[i]!)) ? streak + 1 : 0;
   }
   return { minutes, solved: streak >= STREAK };
 }
@@ -149,7 +167,7 @@ function routerEdit(site: Site, routers: readonly MoveRouter[], lanes: BeltRow[]
     kind: 'edit',
     edit: {
       lanes: [...lanes, ...routers.filter((r) => site.lanes[r.at * 2]).map((r): BeltRow => [r.at * 2, 0])],
-      addBuildings: routers.map((r, i) => ({ id: site.nextBuilding + i, type: BUILDING[r.part], at: r.at, recipe: -1, filter: -1 })),
+      addBuildings: routers.map((r, i) => ({ id: site.nextBuilding + i, type: BUILDING[r.part], at: r.at, recipe: -1, filter: r.filter ?? -1 })),
     },
   };
 }
@@ -165,8 +183,10 @@ function commandFor(puzzle: Puzzle, site: Site, move: BuildMove): Command | null
       return routerEdit(site, move.routers, move.cells.map((c) => [c.at * 2 + (c.bridge ? 1 : 0), moveValue(c)]));
     case 'place':
       if (!puzzle.parts.includes(move.part) || !isCell(move.at) || !optionalId(move.recipe) || !optionalId(move.filter)) return null;
-      if (ROUTERS.includes(move.part) && site.lanes[move.at * 2]) {
-        return move.recipe === undefined && move.filter === undefined ? routerEdit(site, [{ at: move.at, part: move.part as MoveRouter['part'] }], []) : null;
+      if (move.part === 'sorter' && !(move.filter !== undefined && puzzle.sorts?.includes(move.filter))) return null;
+      if ((ROUTERS.includes(move.part) || move.part === 'sorter') && site.lanes[move.at * 2]) {
+        if (move.recipe !== undefined || (move.part !== 'sorter' && move.filter !== undefined)) return null;
+        return routerEdit(site, [{ at: move.at, part: move.part as MoveRouter['part'], filter: move.filter }], []);
       }
       return { kind: 'place', type: BUILDING[move.part], at: move.at, recipe: move.recipe, filter: move.filter };
     case 'remove':
@@ -253,7 +273,7 @@ export function legalMoves(state: TinkerState, actor: Actor): TinkerMove[] {
   if (spot !== undefined) moves.push({ type: 'belt', cells: [{ at: spot, dir: (state.moves % 4) as Dir }] });
   for (const part of puzzle.parts) {
     const at = order.find((cell) => free(cell, BUILDINGS[BUILDING[part]]!.width));
-    if (at !== undefined) moves.push({ type: 'place', part, at });
+    if (at !== undefined) moves.push({ type: 'place', part, at, ...(part === 'sorter' ? { filter: puzzle.sorts![0]! } : {}) });
   }
   const own = state.buildings[puzzle.fixed.length]?.[2] ?? (state.belts[0] ? state.belts[0][0] >> 1 : undefined);
   if (own !== undefined) moves.push({ type: 'remove', cells: [own] });

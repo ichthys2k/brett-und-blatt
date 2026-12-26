@@ -191,3 +191,27 @@ describe('Engpass', () => {
     expect(findBottleneck(site, [{ target: 2, ware: WARE.grain, perMinute: 30 }], 4 * TICKS_PER_MINUTE)).toBeNull();
   });
 });
+
+describe('Marktwagen und Sortierweiche', () => {
+  for (const id of ['two-wagons', 'three-through']) {
+    it(`${id}: stimmt in jedem Takt mit der Vergleichsrechnung überein`, () => {
+      const state = solved(puzzleOf(id), 1);
+      const { goals } = puzzleOf(id);
+      const play = createPlayback(state);
+      const oracle = oracleFor(state);
+      for (let tick = 1; tick <= play.end; tick++) {
+        advancePlayback(play, tick);
+        oracle.step();
+        if (tick % TICKS_PER_MINUTE === 0) {
+          for (const goal of goals) {
+            if (goal.wagon && (tick / TICKS_PER_MINUTE) % goal.wagon.every === 0) oracle.takeFromStore(goal.target, goal.ware, goal.wagon.amount);
+          }
+        }
+        const image = siteImage(play.site);
+        const expected = oracle.read();
+        if (JSON.stringify(image) !== JSON.stringify(expected)) expect(image, `Takt ${tick}`).toEqual(expected);
+      }
+      expect(play.minutes).toEqual(state.run!.minutes);
+    }, 120_000);
+  }
+});

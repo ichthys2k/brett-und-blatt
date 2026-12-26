@@ -165,6 +165,17 @@ export class Oracle {
 
   // ------------------------------------------------------------ Rechnen
 
+  /** Wie `takeFromStore` im Kern. */
+  takeFromStore(id: number, ware: number, n: number): number {
+    const house = this.spots.find((s) => s.house?.id === id)?.house;
+    const taken = Math.min(n, house?.goods.get(ware) ?? 0);
+    if (house && taken > 0) {
+      add(house.goods, ware, -taken);
+      this.image.delivered[ware]! += taken;
+    }
+    return taken;
+  }
+
   /** Rechnet genau einen Takt. */
   step(): void {
     for (const { house } of this.spots) if (house?.recipe) house.time[this.status(house)]++;

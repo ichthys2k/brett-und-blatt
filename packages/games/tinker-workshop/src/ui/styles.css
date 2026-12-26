@@ -495,3 +495,45 @@
   font-size: 0.9rem;
   text-align: center;
 }
+
+/* Ab sieben Teilen (Sortieren) zwei Reihen bzw. Spalten. */
+.tuw-wrap:not([data-wide]) .tuw-tools[data-many] {
+  flex-wrap: wrap;
+}
+
+.tuw-wrap:not([data-wide]) .tuw-tools[data-many] .tuw-tool.bub-game-button {
+  flex: 1 1 calc(20% - 4px);
+}
+
+.tuw-wrap[data-wide] .tuw-tools[data-many] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  overflow-y: auto;
+}
+
+.tuw-sorter-ware circle {
+  fill: #f6ead2;
+}
+
+.tuw-scene .tuw-note {
+  font-size: 2.6px;
+}
+
+.tuw-sorter rect {
+  fill: #7a4b8c;
+  stroke: #512e60;
+}
+
+.tuw-store rect {
+  fill: #f3e2c0;
+  stroke: #8a5528;
+}
+
+.tuw-wrap[data-wide]:has(.tuw-tools[data-many]) {
+  grid-template-columns: 7.5rem minmax(0, 1fr) 7.5rem;
+}
+
+.tuw-wrap[data-wide] .tuw-tools[data-many] .tuw-tool.bub-game-button {
+  font-size: 0.6rem;
+}

@@ -1,6 +1,8 @@
-/** Geführter Einstieg (#2384): fünf Stellungen aus echten Aufträgen, je ein neuer Handgriff. */
+/** Geführter Einstieg (#2384): sieben Stellungen aus echten Aufträgen, je ein neuer Handgriff. */
 import type { Lesson, LessonSet } from '@brett-und-blatt/engine';
 import { cellAt } from './puzzles';
+import { WARE } from '@brett-und-blatt/fabrik';
+import { SOLUTIONS } from './solutions';
 import { applyMove, setup, simulate, tryMove, type BuildMove, type MoveCell, type TinkerMove, type TinkerState } from './rules';
 
 const east = (at: number): MoveCell => ({ at, dir: 0 });
@@ -43,6 +45,16 @@ const BRANCH: BuildMove = {
   cells: [south(cellAt(4, 6)), south(cellAt(4, 7)), east(cellAt(4, 8)), east(cellAt(5, 8))],
   routers: [{ at: cellAt(4, 5), part: 'splitter' }],
 };
+
+/** Die knappste Bahn des ersten Wagen-Auftrags, in zwei Stücken. */
+const TO_STORE = (SOLUTIONS['market-wagon']![2]![0] as Extract<BuildMove, { type: 'belt' }>).cells;
+const HALF = Math.floor(TO_STORE.length / 2);
+
+/** Hinter der gemischten Bahn liegen die beiden Ausgänge schon, die Sortierweiche fehlt. */
+const SORT_EXITS: readonly BuildMove[] = [
+  belt(south(cellAt(3, 6)), { at: cellAt(3, 7), dir: 2 }, { at: cellAt(2, 7), dir: 2 }, south(cellAt(1, 7))),
+  belt(east(cellAt(4, 5)), east(cellAt(5, 5)), south(cellAt(6, 5)), south(cellAt(6, 6)), south(cellAt(6, 7))),
+];
 
 export const lessons: readonly Lesson<TinkerState, TinkerMove>[] = [
   {
@@ -94,8 +106,28 @@ export const lessons: readonly Lesson<TinkerState, TinkerMove>[] = [
     success: 'So prüfst du jeden Auftrag: Das Ziel muss drei Minuten hintereinander erreicht werden.',
     retry: 'Tippe auf „Laufen lassen“.',
   },
+  {
+    id: 'lager',
+    title: 'Ins Lager',
+    text: 'Alle zwei Minuten holt der Marktwagen Korn aus dem Lager. Zieh die Bahn bis ins Lager.',
+    position: () => after('market-wagon', belt(...TO_STORE.slice(0, HALF))),
+    solution: belt(...TO_STORE.slice(HALF)),
+    accepts: solves('belt'),
+    success: 'Das Lager sammelt, bis der Wagen kommt. Er muss jedes Mal voll werden.',
+    retry: 'Die Bahn muss bis ins Lager führen.',
+  },
+  {
+    id: 'sortieren',
+    title: 'Die Sortierweiche',
+    text: 'Korn und Holz kommen durcheinander. Setz die Sortierweiche „Korn“ auf die Stelle, an der die gemischte Bahn weitergeht.',
+    position: () => after('mixed-belt', ...SORT_EXITS),
+    solution: { type: 'place', part: 'sorter', at: cellAt(3, 5), filter: WARE.grain },
+    accepts: solves('place'),
+    success: 'Korn fährt geradeaus, alles andere biegt ab.',
+    retry: 'Die Sortierweiche „Korn“ gehört auf die Stelle, wo unten das Korn und rechts das Holz weitergeht.',
+  },
 ];
 
 export const lessonSets: readonly LessonSet<TinkerState, TinkerMove>[] = [
-  { id: 'einstieg', title: 'Einstieg', hint: '5 kurze Lektionen an der Werkbank', seats: 1, names: ['Du'], lessons },
+  { id: 'einstieg', title: 'Einstieg', hint: '7 kurze Lektionen an der Werkbank', seats: 1, names: ['Du'], lessons },
 ];
