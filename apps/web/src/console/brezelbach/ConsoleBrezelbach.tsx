@@ -106,8 +106,8 @@ import {
   activePastry,
   pastryText,
 } from '@brett-und-blatt/brezelbach';
-import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow, useInputIntent } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { askAlert, askConfirm, askText, CardInspectProvider, useInspect, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsToggleRow, useInputIntent } from '@brett-und-blatt/ui';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type MouseEvent } from 'react';
 import { foundTreasures } from '../../lib/stammtischAlbum';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
@@ -251,6 +251,40 @@ function upgradeArt(building: Building | undefined, kind: string) {
   return building ? buildingArt(building) : kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />;
 }
 
+/**
+ * Eine Verbesserung in der Symbolreihe: Ein Klick kauft. Die Infos kommen über die Großansicht (Mauszeiger,
+ * Tastaturfokus, lange drücken, Taste „i“); langes Drücken kauft nie. Reicht der Vorrat nicht, öffnet der Klick die Infos.
+ */
+function UpgradeButton({ id, art, name, text, price, affordable, onBuy }: { id: string; art: ReactNode; name: string; text: string; price: string; affordable: boolean; onBuy: () => void }) {
+  const inspect = useInspect();
+  const content = { title: name, lines: [text, affordable ? 'Ein Klick kauft sie.' : 'Dafür reicht dein Vorrat noch nicht.'], stats: [{ label: 'Preis', value: `${price} ✴`, tone: 'cost' as const }] };
+  return (
+    <button
+      type="button"
+      {...inspect.props(content, {
+        className: `bzb-up${affordable ? ' bzb-up-ready' : ''}`,
+        'data-kns-id': `upgrade:${id}`,
+        'aria-label': affordable ? `Verbesserung ${name} kaufen für ${price} ✴: ${text}` : `Verbesserung ${name}, ${price} ✴, noch zu wenig im Vorrat: ${text}`,
+        onClick: (event) => (affordable ? onBuy() : inspect.open(content, event.currentTarget)),
+      })}
+    >
+      {art}
+    </button>
+  );
+}
+
+/** Nach dem Kauf rückt die nächste Verbesserung nach: Der Fokus bleibt an derselben Stelle der Reihe. */
+function focusUpgradeAt(index: number) {
+  const active = document.activeElement;
+  const strip = active instanceof HTMLElement ? active.closest('.bzb-up-strip') : null;
+  if (!strip) return;
+  requestAnimationFrame(() => {
+    if (document.activeElement !== document.body && document.activeElement?.isConnected) return;
+    const buttons = strip.querySelectorAll<HTMLElement>('button');
+    buttons[Math.min(index, buttons.length - 1)]?.focus({ preventScroll: true });
+  });
+}
+
 function formatShare(share: number): string {
   return share > 0 && share < 0.01 ? '< 1 %' : `${Math.round(share * 100)} %`;
 }
@@ -267,7 +301,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const say = (text: string) => pastryText(text, pastry);
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
-  const [pickedId, setPickedId] = useState<string | null>(null);
   const [floats, setFloats] = useState<{ id: number; text: string; dx: number; at?: { x: number; y: number } }[]>([]);
   const floatId = useRef(0);
   const [bulk, setBulk] = useState<BulkChoice>(loadBulk);
@@ -593,7 +626,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
   const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => upgradeCost(state, a) - upgradeCost(state, b));
   const boughtUpgrades = UPGRADES.filter((u) => hasUpgrade(state, u.id));
-  const picked = upgrades.find((u) => u.id === pickedId);
   // Ehrenplätze (#984): gelegte Verbesserungen zuerst, dann die teuersten, die sich legen lassen.
   const slotsOpen = slotCount(state);
   const slotted = slottedUpgrades(state);
@@ -911,23 +943,21 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         {(upgrades.length > 0 || boughtUpgrades.length > 0 || slotsOpen > 0) && (
           <div className="bzb-ups">
             <div className="bzb-up-strip" role="group" aria-label="Verbesserungen">
-              {upgrades.slice(0, UPGRADES_SHOWN).map((u) => {
-                const building = BUILDINGS.find((b) => b.id === u.building);
-                const affordable = canBuyUpgrade(state, u.id);
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    className={`bzb-up${affordable ? ' bzb-up-ready' : ''}`}
-                    data-kns-id={`upgrade:${u.id}`}
-                    aria-expanded={picked?.id === u.id}
-                    aria-label={say(`Verbesserung ${u.name}, ${formatPretzels(upgradeCost(state, u))} Mutscheln${affordable ? '' : ' – noch zu wenig im Vorrat'}`)}
-                    onClick={() => setPickedId((id) => (id === u.id ? null : u.id))}
-                  >
-                    {upgradeArt(building, u.kind)}
-                  </button>
-                );
-              })}
+              {upgrades.slice(0, UPGRADES_SHOWN).map((u, index) => (
+                <UpgradeButton
+                  key={u.id}
+                  art={upgradeArt(BUILDINGS.find((b) => b.id === u.building), u.kind)}
+                  id={u.id}
+                  name={say(u.name)}
+                  text={say(u.text)}
+                  price={formatPretzels(upgradeCost(state, u))}
+                  affordable={canBuyUpgrade(state, u.id)}
+                  onBuy={() => {
+                    purchaseUpgrade(u.id);
+                    focusUpgradeAt(index);
+                  }}
+                />
+              ))}
               {upgrades.length > UPGRADES_SHOWN && (
                 <button type="button" className="bzb-up bzb-up-more" data-kns-id="upgrades-all" aria-haspopup="dialog" aria-label={`Alle Verbesserungen ansehen, noch ${upgrades.length - UPGRADES_SHOWN} weitere`} onClick={() => setSheet('upgrades')}>
                   +{upgrades.length - UPGRADES_SHOWN}
@@ -939,17 +969,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 </button>
               )}
             </div>
-            {picked && (
-              <div className="bzb-up-detail">
-                <p>
-                  <strong>{say(picked.name)}</strong>
-                  <span>{say(picked.text)}</span>
-                </p>
-                <KnsButton variant="primary" data-kns-id="upgrade-buy" disabled={!canBuyUpgrade(state, picked.id)} onClick={() => purchaseUpgrade(picked.id)}>
-                  Kaufen · {formatPretzels(upgradeCost(state, picked))} ✴
-                </KnsButton>
-              </div>
-            )}
           </div>
         )}
 
@@ -1368,10 +1387,11 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       {settingsDialog}
     </div>
   );
-  if (embedded) return page;
+  const inspectable = <CardInspectProvider>{page}</CardInspectProvider>;
+  if (embedded) return inspectable;
   return (
     <ConsoleFrame tab="start" game={{ back: paths.menu, center: stockView }}>
-      {page}
+      {inspectable}
     </ConsoleFrame>
   );
 }

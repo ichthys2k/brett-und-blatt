@@ -6,25 +6,19 @@ export { FitBox } from './FitBox';
 export { RoundClock } from './RoundClock';
 export { SharedGoalBar } from './SharedGoalBar';
 export { loadKatex, math, MathText, renderTex, useKatex, type MathTextProps } from './math/MathText';
-export { registerSpeech, registerSpeechSequence, registerSpeechTask, speakUiSequence, speakUiTask, speakUiText, speechMode, type SpeakFn, type SpeakSequenceFn, type SpeakTaskFn } from './speech';
+export { registerSpeech, registerSpeechSequence, registerSpeechTask, speakUiSequence, speakUiTask, speakUiText, speechMode, type SpeakFn, type SpeakSequenceFn, type SpeakTaskFn, onSpeechActive, reportSpeechActive } from './speech';
 export { SpeakButton, answerPartKind, answerSpeechParts, optionOfPart, questionSpeechParts, useSpokenParts } from './SpeakButton';
 export { isMathFigure, LearnFigure, type LearnFigureProps } from './math/LearnFigure';
 export { QuestionMedia, QuestionStem, type QuestionMediaProps, type QuestionStemProps } from './QuestionStem';
 export * from './QuestionAnswer';
 export { GridBoard, type GridBoardProps } from './GridBoard';
 export {
-  AVATAR_FRAMES,
-  AVATAR_FRAME_IDS,
   avatarImageOf,
-  frameImageOf,
-  frameScale,
-  isAvatarFrame,
   renderAvatar,
   setAvatarImageResolver,
   setAvatarRenderer,
-  setFrameImageResolver,
-  type AvatarFrameId,
 } from './avatarRenderer';
+export { stickerBody } from './icons/stickerLook';
 export { paperChess, paperDuck, paperHare, paperMarble, paperMole, paperTurnip, paperPawn, paperSvg, paperUri, type PaperChessType } from './pieces/paper';
 export { TintFilter, TintFilters, tintFilter, tintId } from './pieces/tint';
 export {
@@ -45,7 +39,7 @@ export { BOARD_STYLE_GAMES, BOARD_STYLE_IDS, BOARD_STYLE_LABELS, DEFAULT_BOARD_S
 export { PIECE_SET_DEFAULTS, PIECE_SET_IDS, PIECE_SET_LABELS, chosenPieceSet, reloadPieceSets, resolvePieceSet, setPieceImageResolver, setPieceSet, usePieceSet, type PieceSetId } from './pieces/pieceSets';
 export { ClockRing, PlayerChip, formatClock, type PlayerChipProps } from './PlayerChip';
 export { clockTone, type ClockTone } from './clockTone';
-export { PlayerShield, SHIELD_MAX_PORTRAIT, shieldWidth, type PlayerShieldProps } from './PlayerShield';
+export { PlayerPortrait, type PlayerPortraitProps } from './PlayerPortrait';
 export { NetBoard, type NetBoardProps } from './NetBoard';
 export { useElementSize } from './useElementSize';
 export { SEAT_SHIELD_SIZE, SeatRingScaleContext, ownSeatScale, seatRingScale, useSeatRingScale, type SeatRingScale } from './SeatRingScale';
@@ -56,11 +50,9 @@ export { LastTrickButton, type LastTrickButtonProps, type LastTrickPlay } from '
 export { cardSuitColor, PlayingCard, SuitShape, type DeckStyle, type PlayingCardProps } from './cards/PlayingCard';
 export {
   CardBack,
-  DEFAULT_CREST_SPEC,
   type CardBackId,
   type CardBackProps,
   type CardSize,
-  type PlayerCrestData,
 } from './cards/CardBack';
 export {
   resolveSharedCardBack,
@@ -143,12 +135,11 @@ export * from './audio/ambience';
 export { DIE_ROLL_MS, Die3D, useRollCounter, type Die3DProps } from './dice/Die3D';
 export { WordInput, type WordInputProps } from './words/WordInput';
 export { ScorePop, useEventCounter, useLatestEvent, type ScorePopProps } from './effects/ScorePop';
-export { PlayerCrest, CREST_ORNAMENT_MIN_SIZE, type PlayerCrestProps } from './crest/PlayerCrest';
 export { PackPicker, LIBRARY_KEY, LEARN_KEY, setImportedPairsSource, importedDeckName, type ImportedPairs } from './packs/PackPicker';
 export { TypedAnswer } from './packs/TypedAnswer';
 export { OwnContentLockContext, useOwnContentLocked } from './packs/ownContent';
 export * from './answerTools';
-export { classifyLearnItem, filterLevel, learnTopics, LEARN_LEVELS, levelsOf, NO_SUBJECT, topicChoiceItems, topicGroup, topicLabel, topicSources, type LearnLevel, type LearnTopic, type TopicInfo, type TopicPart } from './packs/learnTopics';
+export { classifyLearnItem, compareTopics, filterLevel, learnTopics, LEARN_LEVELS, levelsOf, NO_SUBJECT, topicChoiceItems, topicGroup, topicLabel, topicSources, type LearnLevel, type LearnTopic, type TopicInfo, type TopicPart } from './packs/learnTopics';
 export { LearnPicker, setLearnSources, setLearnCatalog, type LearnCatalog, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, pendingChoice, learnSampleNote, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
 export {
   RoundSummary,

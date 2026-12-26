@@ -9,8 +9,8 @@
 
 export interface RewardCard {
   id: number;
-  /** `praise`: Lob von zu Hause (#1578), ohne Brezeln. */
-  kind: 'bake' | 'quest' | 'praise';
+  /** `praise`: Lob von zu Hause (#1578), `sticker`: neue Sticker fürs Stickerbuch – beide ohne Brezeln. */
+  kind: 'bake' | 'quest' | 'praise' | 'sticker';
   /** Bild auf der Karte: Brezel (Standard), Stern von Bethlehem oder goldene Brezel. */
   icon?: 'pretzel' | 'star' | 'gold';
   /** Brezeln, die diese Karte zeigt und die der Zähler bis zum Eintreffen zurückhält. */
@@ -69,7 +69,7 @@ export function quietRewards(): () => void {
 /** Legt eine Karte in die Warteschlange und hält ihre Brezeln im Zähler zurück; Karten ohne Brezeln fallen weg (außer Lob). */
 export function announceReward(card: Omit<RewardCard, 'id'>): void {
   if (!Number.isFinite(card.pretzels) || card.pretzels < 0) return;
-  if (card.pretzels === 0 && card.kind !== 'praise') return;
+  if (card.pretzels === 0 && card.kind !== 'praise' && card.kind !== 'sticker') return;
   if (card.kind !== 'praise' && rewardsQuiet()) return;
   held += card.pretzels;
   queue.push({ ...card, id: (seq += 1) });

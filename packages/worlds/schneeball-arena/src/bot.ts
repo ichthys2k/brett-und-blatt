@@ -1,6 +1,7 @@
 import { nextRandom, otherTeam } from '@brett-und-blatt/strategie/light';
 import { laneAt, laneProgress, lineLength, spawnOf, type Lane } from './arena';
 import { ballAt, ballTarget } from './ball';
+import { dodgeSlide, gatherBot, giantBot, ringBells } from './botMaps';
 import { mapOf, type MapSpec } from './maps';
 import { castAbility, castProblem } from './abilities';
 import { atHome, gap, hasBuff, heroDef, moduleOf, isFoe, isOpen, isThaw, isUp, reach, sees } from './core';
@@ -15,11 +16,11 @@ import { WARN_AREAS, type ArenaState, type Fixed, type Helper, type Hero, type U
  * Menschen (gehen, Ziel, Fähigkeit). Reihenfolge: ausweichen, trocknen, helfen, begegnen, verteidigen, Weg.
  */
 
-const go = (h: Hero, x: number, z: number): void => {
+export const go = (h: Hero, x: number, z: number): void => {
   if (h.order.k === 'move' && Math.hypot(h.order.x - x, h.order.z - z) < 0.6) return;
   h.order = { k: 'move', x, z };
 };
-const at = (h: Hero, t: Unit): void => {
+export const at = (h: Hero, t: Unit): void => {
   if (h.order.k !== 'target' || h.order.id !== t.id) h.order = { k: 'target', id: t.id };
 };
 
@@ -50,7 +51,7 @@ function crowd(s: ArenaState, h: Hero, range: number, size: number, least: numbe
 }
 
 /** Fähigkeiten mit Absicht einsetzen. `t`: gegnerischer Held im Visier (oder `null`). `back`: gerade auf dem Rückzug. */
-function useAbilities(s: ArenaState, h: Hero, t: Hero | null, foes: Hero[], pals: Hero[], back: boolean): void {
+export function useAbilities(s: ArenaState, h: Hero, t: Hero | null, foes: Hero[], pals: Hero[], back: boolean): void {
   const T = BOT_TUNE[h.bot];
   if (nextRandom(s) > T.cast) return;
   const id = heroDef(h).id;
@@ -130,9 +131,9 @@ function useAbilities(s: ArenaState, h: Hero, t: Hero | null, foes: Hero[], pals
 /** Seitlicher Schritt aus der Bahn eines Wurfs oder aus einem angekündigten Kreis. */
 function dodge(s: ArenaState, h: Hero): boolean {
   if (nextRandom(s) > BOT_TUNE[h.bot].dodge) return false;
-  // Angekündigten Kreisen weichen Bots nur auf dem Marktplatz aus: Auf der engen Gasse gewann damit messbar öfter Blatt
+  // Angekündigten Kreisen weichen Bots auf den Karten mit den Wegen des Marktplatzes aus: Auf der engen Gasse gewann damit messbar öfter Blatt
   // (etwa 60 zu 40, Ursache offen; docs/spiele/strategie-spiele.md).
-  for (const a of mapOf(s).id === 'marktplatz' ? s.areas : []) {
+  for (const a of mapOf(s).id !== 'kugel' ? s.areas : []) {
     if (a.team === h.team || !WARN_AREAS.includes(a.kind)) continue;
     const d = Math.hypot(h.x - a.x, h.z - a.z);
     if (d > a.r + 0.4) continue;
@@ -194,7 +195,7 @@ function bestLane(s: ArenaState, team: number): Lane {
 }
 
 /** Steht der Punkt in Reichweite eines Schneemanns der anderen? */
-const covered = (s: ArenaState, team: number, x: number, z: number, extra = 0): Fixed | null => s.snowmen.find((f) => f.team !== team && f.dry > 0 && Math.hypot(f.x - x, f.z - z) - f.r <= TUNE.snowman.range + extra) ?? null;
+export const covered = (s: ArenaState, team: number, x: number, z: number, extra = 0): Fixed | null => s.snowmen.find((f) => f.team !== team && f.dry > 0 && Math.hypot(f.x - x, f.z - z) - f.r <= TUNE.snowman.range + extra) ?? null;
 
 /**
  * Die große Kugel: hingehen, hinter ihr (auf der eigenen Seite) aufstellen und dort bleiben. So rollt man sie, hält sie auf
@@ -260,7 +261,7 @@ export function think(s: ArenaState, h: Hero): void {
     if (foes.length > 0) useAbilities(s, h, [...foes].sort((p, q) => gap(p, h) - gap(q, h))[0]!, foes, pals, false);
     return;
   }
-  if (dodge(s, h)) {
+  if (dodgeSlide(s, h) || dodge(s, h)) {
     b.next = s.time + 0.25;
     return;
   }
@@ -283,7 +284,8 @@ export function think(s: ArenaState, h: Hero): void {
     return;
   }
 
-  if (pushBall(s, h, foes, pals)) return;
+  if (pushBall(s, h, foes, pals) || ringBells(s, h, foes, pals)) return;
+  if (ratio > 0.35 && gatherBot(s, h, foes)) return;
 
   const under = covered(s, team, h.x, h.z);
   const helpersNear = (x: number, z: number, r: number): number => s.helpers.filter((u) => u.team === team && u.sort === 'helfer' && Math.hypot(u.x - x, u.z - z) <= r).length;
@@ -327,6 +329,8 @@ export function think(s: ArenaState, h: Hero): void {
       return;
     }
   }
+
+  if (giantBot(s, h, foes, pals)) return;
 
   // Verteidigen: eigener Schneemann oder Teamfahne in Not.
   const mates = s.heroes.filter((f) => f.team === team && isUp(f) && !f.brain.rest);
@@ -405,9 +409,9 @@ export function think(s: ArenaState, h: Hero): void {
         return;
       }
     }
-    if (ratio > 0.55 && h.level >= 2 && !together) {
+    if (ratio > 0.55 && h.level >= 2 && (!together || map.bakery)) {
       let camp: Fixed | null = null;
-      for (const c of s.camps) if (known[fixed + c.spot] && isFoe(s, team, c) && gap(h, c) < 17 && (!camp || gap(h, c) < gap(h, camp))) camp = c;
+      for (const c of s.camps) if (known[fixed + c.spot] && isFoe(s, team, c) && gap(h, c) < (map.bakery ? 24 : 17) && (!camp || gap(h, c) < gap(h, camp))) camp = c;
       const busy = front > 0 && s.helpers.some((u) => u.team !== team && u.lane === lane && sees(team, u) && progress(map, team, lane, u.x, u.z) < front + 9);
       if (camp && (!busy || h.order.k === 'target')) {
         at(h, camp);

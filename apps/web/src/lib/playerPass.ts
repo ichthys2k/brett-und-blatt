@@ -40,6 +40,7 @@ import { syncClassesOnStart, updateClassesAfterProfileChange } from './classes';
 import { GAME_SERVER } from './online';
 import { passBook, PassStorageError } from './passes';
 import { tabStale } from './passGuard';
+import { rawStorage } from './rawStorage';
 import { announcePassLeft } from './passLeave';
 import { deletionPending } from './passDeleteState';
 import { storage, type Profile } from './storage';
@@ -50,7 +51,7 @@ export const passServer = () => GAME_SERVER || null;
 function readPass(): PlayerPass {
   const profile = storage.loadProfile();
   const passKey = parsePassKey(storage.loadPassKey());
-  return { token: storage.deviceToken(), name: profile?.name ?? '', avatar: profile?.avatar ?? '', code: storage.loadPlayerCode(), tournaments: storage.loadTournaments(), ...(storage.loadRemovedTournaments().length > 0 ? { removed: storage.loadRemovedTournaments() } : {}), ...(passKey ? { passKey } : {}) };
+  return { token: storage.deviceToken(), name: profile?.name ?? '', avatar: profile?.avatar ?? '', ...(profile?.at ? { namedAt: profile.at } : {}), code: storage.loadPlayerCode(), tournaments: storage.loadTournaments(), ...(storage.loadRemovedTournaments().length > 0 ? { removed: storage.loadRemovedTournaments() } : {}), ...(passKey ? { passKey } : {}) };
 }
 
 function writePass(pass: PlayerPass): void {
@@ -70,7 +71,7 @@ function writePass(pass: PlayerPass): void {
   storage.saveRemovedTournaments(removed);
   const known = storage.loadTournaments();
   for (const item of [...(pass.tournaments ?? [])].reverse()) if (!known.some((k) => k.code === item.code) && survivesRemoval(item, removed)) storage.rememberTournament({ ...item, at: item.at ?? 1 });
-  if (pass.name && pass.avatar) storage.saveProfile({ name: pass.name, avatar: pass.avatar });
+  if (pass.name && pass.avatar) storage.saveProfile({ name: pass.name, avatar: pass.avatar, ...(pass.namedAt ? { at: pass.namedAt } : {}) });
 }
 
 /**
@@ -316,11 +317,13 @@ function leaveFor<T>(change: () => T): T | null {
 }
 
 /** Legt einen neuen, leeren Pass (oder einen Gast) an und wechselt dorthin. */
-export function newPass(options: { guest?: boolean } = {}): void {
+export function newPass(options: { guest?: boolean; profile?: Profile } = {}): void {
   const guest = passBook.activeIsGuest();
   if (!leaveFor(() => passBook.createNew(currentPassInfo(), options))) return;
   announcePassLeft(guest);
-  window.location.hash = options.guest ? '#/' : '#/online';
+  // Mit Namen (jemand anderes an diesem Gerät): gleich eintragen und auf der Seite bleiben. Das Fenster ist schon gesperrt, daher direkt.
+  if (options.profile) rawStorage.set('brett-und-blatt:profil', JSON.stringify({ name: options.profile.name, avatar: options.profile.avatar, at: Date.now() }));
+  else window.location.hash = options.guest ? '#/' : '#/online';
   window.location.reload();
 }
 
@@ -338,7 +341,10 @@ export function removePass(id: string): void {
 
 /** Speichert das eigene Profil und bringt Schloss und Sicherung auf den neuen Stand (#136). Der einzige Weg, das eigene Profil zu ändern. */
 export function saveOwnProfile(profile: Profile): void {
-  storage.saveProfile(profile);
+  const old = storage.loadProfile();
+  const changed = old?.name !== profile.name || old?.avatar !== profile.avatar;
+  const at = changed ? Date.now() : old?.at;
+  storage.saveProfile({ name: profile.name, avatar: profile.avatar, ...(at ? { at } : {}) });
   syncPassEntry();
   passChanged();
   updateClassesAfterProfileChange();

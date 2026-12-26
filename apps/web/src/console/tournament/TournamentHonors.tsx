@@ -1,9 +1,10 @@
 import type { TournamentView } from '@brett-und-blatt/online';
 import { KnsButton, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { CeremonyArt, Confetti } from '../../components/Ceremony';
 import { t, type MessageKey } from '../../i18n';
+import { sound, useSoundSettings } from '../../lib/sound';
 import { tournamentHonors, type Honor, type HonorResult } from '../../lib/tournamentHonors';
 import { HONOR_EMOJI } from './honorEmoji';
 
@@ -16,6 +17,57 @@ const PLACE_ART = ['pokal-gold', 'pokal-silber', 'pokal-bronze'] as const;
 const MEDALS = ['🥇', '🥈', '🥉'];
 
 type Step = { kind: 'intro' } | { kind: 'honor'; honor: Honor } | { kind: 'place'; place: number; player: string } | { kind: 'all' };
+
+/** Vorhandene Klänge (Katalog): Applaus je Auszeichnung, Fanfare für die Plätze, großer Jubel für Platz 1 und zum Schluss. */
+const HONOR_SOUNDS = ['nh-applaus', 'nh-hoftag', 'nh-jubel'] as const;
+
+/** Ton zu einem Schritt; Lautstärke und „Effekte aus“ gelten wie überall. */
+function playStep(step: Step): void {
+  if (step.kind === 'honor') sound.play('nh-applaus');
+  else if (step.kind === 'place') {
+    sound.play('nh-hoftag');
+    sound.play(step.place === 1 ? 'nh-jubel' : 'nh-applaus', { delay: 1.4 });
+  } else if (step.kind === 'all') sound.play('nh-jubel');
+}
+
+/** Schlussmusik aus dem „Großen Preis“ (mit Google erzeugt); liegt schon im Klang-Repo bei der Enten-Rallye. */
+const MUSIC_URL = `${import.meta.env.BASE_URL}klaenge/duck-rally/Victory_Lap.mp3`;
+
+/** Läuft in Schleife, solange die Ehrung offen ist. Regler „Musik“ und „Musik aus“ gelten. */
+function useHonorMusic(): void {
+  const settings = useSoundSettings();
+  // Das Stück ist lauter als die übrige Musik, darum etwas zurückgenommen, damit der Applaus durchkommt.
+  const volume = settings.musicOff ? 0 : Math.max(0, Math.min(1, settings.music)) * 0.8;
+  const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    const element = new Audio(MUSIC_URL);
+    element.loop = true;
+    audio.current = element;
+    return () => {
+      element.pause();
+      audio.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const element = audio.current;
+    if (!element) return;
+    element.volume = volume;
+    if (volume === 0) {
+      element.pause();
+      return;
+    }
+    // Manche Browser erlauben den Ton erst beim nächsten Tippen. Wer schon geschlossen ist, darf dabei nicht wieder loslegen.
+    let stale = false;
+    const start = () => void element.play().catch(() => {});
+    element.play().catch(() => {
+      if (!stale) window.addEventListener('pointerdown', start, { once: true });
+    });
+    return () => {
+      stale = true;
+      window.removeEventListener('pointerdown', start);
+    };
+  }, [volume]);
+}
 
 const awardName = (honor: Honor) => t(`tournament.honor.${honor.award}` as MessageKey);
 const reasonText = (honor: Honor) => t(honor.reason.key, honor.reason.params);
@@ -64,10 +116,13 @@ export function TournamentHonors({ view, onClose }: { view: TournamentView; onCl
     [result],
   );
   const [index, setIndex] = useState(0);
+  useHonorMusic();
   const at = Math.min(index, steps.length - 1);
   const step = steps[at]!;
   const forward = useCallback(() => setIndex((i) => Math.min(i + 1, steps.length - 1)), [steps.length]);
   const back = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
+  useEffect(() => sound.preload(HONOR_SOUNDS), []);
+  useEffect(() => playStep(step), [step]);
   useEffect(() => {
     // Bild-auf/Bild-ab schickt auch die Fernbedienung zum Weiterblättern.
     const onKey = (e: KeyboardEvent) => {

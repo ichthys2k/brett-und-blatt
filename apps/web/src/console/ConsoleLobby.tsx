@@ -301,7 +301,7 @@ export function ConsoleLobby({
           <KnsList>
             {room.members.map((member, memberIndex) => {
               const seatIndex = lobby.seats.findIndex((seat) => seat.kind === 'human' && seat.memberId === member.id);
-              const identity = seatIdentity({ index: seatIndex >= 0 ? seatIndex : memberIndex, kind: 'human', gameId: lobby.gameId ?? '', memberAvatar: member.avatar, memberCrest: member.crest });
+              const identity = seatIdentity({ index: seatIndex >= 0 ? seatIndex : memberIndex, kind: 'human', gameId: lobby.gameId ?? '', memberAvatar: member.avatar });
               return (
                 <ConsoleMemberRow
                   key={member.id}

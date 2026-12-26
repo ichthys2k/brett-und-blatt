@@ -44,7 +44,7 @@ function ConsoleStatus({ compact, me, bake = true }: { compact: boolean; me?: { 
       {me && (
         <a href={paths.pass} className="kns-status-pass kns-status-me" aria-label={t('console.tab.me')} aria-current={me.current ? 'page' : undefined}>
           <span className="kns-status-avatar" aria-hidden="true">
-            {profile ? <Avatar value={profile.avatar} /> : '🙂'}
+            {profile ? <Avatar value={profile.avatar} own /> : '🙂'}
           </span>
           {!compact && <span>{profile?.name ?? t('console.tab.me')}</span>}
         </a>
@@ -53,7 +53,7 @@ function ConsoleStatus({ compact, me, bake = true }: { compact: boolean; me?: { 
         // „Wer spielt?“ (#704): Pass wechseln, neu anlegen, mit PIN schützen.
         <button type="button" className="kns-status-pass" aria-label={profile ? `${t('passes.button')}: ${profile.name}` : t('passes.button')} aria-haspopup="dialog" onClick={() => setSwitching(true)}>
           <span className="kns-status-avatar" aria-hidden="true">
-            {profile ? <Avatar value={profile.avatar} /> : '🙂'}
+            {profile ? <Avatar value={profile.avatar} own /> : '🙂'}
           </span>
           {!compact && <span>{profile?.name ?? t('passes.button')}</span>}
         </button>

@@ -1,0 +1,1 @@
+**26.12.2026 – Mutschelland: Verbesserungen mit einem Klick.** In der Symbolreihe von `#/brezelbach` kauft ein Klick sofort; die Infos kommen über `CardInspect` (Mauszeiger, Fokus, lange drücken, Taste „i“), ist der Vorrat zu klein, öffnet der Klick die Infos (`apps/web/src/console/brezelbach/ConsoleBrezelbach.tsx`, `UpgradeButton`).

@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, addRingSub, claimRing, pruneRing, removeRingSub, parsePushSubscription, pushPayload, RING_TTL_S, type Access, type FriendEntry, type RingEntry } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, addRingSub, claimRing, pruneRing, removeRingSub, parsePushSubscription, pushPayload, RING_TTL_S, type Access, type FriendEntry, type RingEntry,
+  type TournamentOperatorEntry,
+} from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleSession } from './sitzung';
@@ -1112,14 +1114,13 @@ export default {
       let voice = false;
       let table = false;
       let tableAt: TableSeat | undefined;
-      let klassendorf = false;
       let classTable = false;
       let figurenzauber = false;
       let partyName: string | undefined;
       let party: string | undefined;
       let circle: RoomCircle | undefined;
       try {
-        const body = (await request.json()) as { classCode?: unknown; orgCode?: unknown; isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: unknown; figurenzauber?: boolean };
+        const body = (await request.json()) as { classCode?: unknown; orgCode?: unknown; isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; partyName?: string; party?: string; tableAt?: unknown; figurenzauber?: boolean };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
@@ -1140,15 +1141,9 @@ export default {
           if (classCode || orgCode) circle = { ...(classCode ? { class: classCode } : {}), ...(orgCode ? { org: orgCode } : {}) };
         }
         // Figurenzauber (verdeckte Rollen): nur privat und ohne Welt oder 3D-Kennung.
-        if (body?.figurenzauber === true && !isPublic && !hub && !world && body?.klassendorf !== true) figurenzauber = true;
-        // Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat und ohne offene Liste; wer hineinkommt, bestimmt der geheime Raumcode in der Klasse.
+        if (body?.figurenzauber === true && !isPublic && !hub && !world) figurenzauber = true;
         // Party-Name (#1971): nur private Räume; gesäubert wird im Raum.
         if (typeof body?.partyName === 'string' && !isPublic) partyName = body.partyName.slice(0, 64);
-        if (body?.klassendorf === true && !isPublic && !hub) {
-          klassendorf = true;
-          world = true;
-          voice = false;
-        }
       } catch {
         // Leerer Body: Standard beibehalten
       }
@@ -1160,7 +1155,7 @@ export default {
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isReservedRoomCode(code)) continue;
         const stub = roomStub(env, code);
-        if (await stub.create(code, isPublic, world, hub, voice, table, klassendorf, partyName, party, tableAt, classTable, circle, openGroup, figurenzauber)) {
+        if (await stub.create(code, isPublic, world, hub, voice, table, partyName, party, tableAt, classTable, circle, openGroup, figurenzauber)) {
           const invite = isPublic ? null : await stub.inviteKey();
           return json({ code, ...(invite ? { invite } : {}) }, 201, invite ? { ...cors, 'Cache-Control': 'no-store' } : cors);
         }
@@ -1504,7 +1499,15 @@ export default {
       }
       if (operator[1] === 'liste') {
         const rooms = await registryStub(env).listOpen();
-        return json({ turniere: rooms.filter((room) => room.tournament) }, 200, { ...cors, 'Cache-Control': 'no-store' });
+        const turniere = rooms.filter((room) => room.tournament);
+        const alle = await registryStub(env).listTournaments();
+        // Ausschreibungen, die sich seit dieser Liste noch nicht im Verzeichnis aller Turniere gemeldet haben, gehören trotzdem dazu.
+        const known = new Set(alle.map((entry) => entry.code));
+        for (const room of turniere) {
+          if (!known.has(room.code)) alle.push({ code: room.code, name: room.gameName, leaderName: room.hostName, phase: 'signup', players: room.filledSeats, createdAt: room.createdAt, isPublic: true, local: false });
+        }
+        alle.sort((a, b) => b.createdAt - a.createdAt);
+        return json({ turniere, alle }, 200, { ...cors, 'Cache-Control': 'no-store' });
       }
       if (!operator[2]) return json({ error: 'code' }, 400, cors);
       const target = decodePath(operator[2]);
@@ -2449,7 +2452,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false, partyName?: string, party?: string, tableAt?: TableSeat, classTable = false, circle?: RoomCircle, openGroup = false, figurenzauber = false): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, partyName?: string, party?: string, tableAt?: TableSeat, classTable = false, circle?: RoomCircle, openGroup = false, figurenzauber = false): Promise<boolean> {
     if (this.room) return false;
     if (circle) {
       this.circle = circle;
@@ -2461,7 +2464,6 @@ export class GameRoom extends DurableObject<Env> {
     if (voice) this.room.allowVoice();
     if (table) this.room.makeTable(tableAt);
     if (classTable) this.room.makeClassTable();
-    if (klassendorf) this.room.makeKlassendorf();
     if (partyName !== undefined) this.room.setPartyName(partyName);
     if (party) this.room.setParty(party);
     if (openGroup) this.room.makeOpenGroup();
@@ -3405,6 +3407,19 @@ export class LobbyRegistry extends DurableObject<Env> {
     if (this.directory.remove(code)) await this.changed();
   }
 
+  /** Alle Turniere, die sich gemeldet haben (nur für die Betreiber-Liste); ein Schlüssel je Turnier. */
+  async indexTournament(entry: TournamentOperatorEntry): Promise<void> {
+    await this.ctx.storage.put(`turnier:${entry.code}`, entry);
+  }
+
+  async unindexTournament(code: string): Promise<void> {
+    await this.ctx.storage.delete(`turnier:${code}`);
+  }
+
+  async listTournaments(): Promise<TournamentOperatorEntry[]> {
+    return [...(await this.ctx.storage.list<TournamentOperatorEntry>({ prefix: 'turnier:' })).values()];
+  }
+
   async listOpen(): Promise<OpenRoomListing[]> {
     await this.prune();
     return this.directory.list();
@@ -4064,7 +4079,7 @@ export class ClassRoom extends DurableObject<Env> {
         if ('ok' in outcome && body.dueCards === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'due:' })).keys()]);
         break;
       case 'announceRoom':
-        outcome = announceClassRoom(state, token, body.room, now, body.dorf === true);
+        outcome = announceClassRoom(state, token, body.room, now);
         break;
       // Klassenziel von Brezelbach (#857): die Leitung wählt es, Mitglieder tragen Backzeit bei.
       case 'goal':
@@ -5340,6 +5355,8 @@ export class TournamentRoom extends DurableObject<Env> {
   /** Rollen aus der Organisation je Kennung, kurz gemerkt (#230); sie ändern sich selten, die Abfrage soll nicht jede Nachricht bremsen. */
   private orgCache = new Map<string, { roles: OrgRole[]; at: number }>();
   private lastListing: OpenRoomListing | null | undefined = undefined;
+  /** Zuletzt an die Betreiber-Liste gemeldeter Eintrag (als Text); nach dem Aufwachen wird einmal neu gemeldet. */
+  private lastIndexed: string | undefined = undefined;
   /** Web Push (#242): Abos, Spam-Schutz und gesendete Meldungen; liegt unter dem eigenen Schlüssel `push`, nicht im Turnier-Stand. */
   private pushState: TournamentPushState | null = null;
   private pushSenderCache: PushSender | null = null;
@@ -5429,6 +5446,8 @@ export class TournamentRoom extends DurableObject<Env> {
       ws.serializeAttachment(tournamentHelloAttachment(ws.deserializeAttachment(), message));
       await this.sendPushState(ws, message.token);
       if (t.greet(message.token, message.name, message.avatar)) return this.changed();
+      // Ältere Turniere erscheinen so in der Betreiber-Liste, sobald jemand sie öffnet.
+      await this.syncIndex(t);
       return this.sendView(ws);
     }
     const { token, name, avatar } = ws.deserializeAttachment() as TournamentAttachment;
@@ -5599,6 +5618,7 @@ export class TournamentRoom extends DurableObject<Env> {
     this.tournament = null;
     this.pushState = null;
     await registryStub(this.env).removeRoom(t.snapshot().code).catch(() => undefined);
+    await registryStub(this.env).unindexTournament(t.snapshot().code).catch(() => undefined);
     await this.ctx.storage.deleteAll();
     for (const ws of this.ctx.getWebSockets()) {
       if (reason === 'Turnier gelöscht') this.sendTo(ws, { type: 'deleted' });
@@ -5653,7 +5673,21 @@ export class TournamentRoom extends DurableObject<Env> {
   }
 
   /** Schreibt das Turnier in „Offene Runden“ aus (oder nimmt es heraus) – nur bei sichtbarer Änderung. */
+  /** Meldet das Turnier der Betreiber-Liste, wenn sich dort etwas ändert. */
+  private async syncIndex(t: Tournament): Promise<void> {
+    const entry = t.operatorEntry();
+    const text = JSON.stringify(entry);
+    if (text === this.lastIndexed) return;
+    try {
+      await registryStub(this.env).indexTournament(entry);
+      this.lastIndexed = text;
+    } catch (err) {
+      console.error('LobbyRegistry sync failed (Betreiber-Liste):', err);
+    }
+  }
+
   private async syncRegistry(t: Tournament): Promise<void> {
+    await this.syncIndex(t);
     const listing = t.publicListing();
     if (!listingNeedsSync(this.lastListing, listing)) return;
     const previous = this.lastListing;

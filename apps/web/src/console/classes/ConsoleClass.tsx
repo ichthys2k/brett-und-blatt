@@ -1,7 +1,6 @@
 import { CARD_SECTIONS, CLASS_GOALS, classGoalById, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
 import { CITY_RANKS, compareVillages, formatDuration } from '@brett-und-blatt/brezelbach';
-import { parseCrest } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { QrCode } from '../../components/OnlineParts';
@@ -16,10 +15,9 @@ import { loadOrgs } from '../../lib/orgServer';
 import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
-import { classTables, villageEntry } from '../../lib/klassendorf';
 import { enterKlassenstadt } from '../../lib/klassenstadt';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
-import { classAct, forgetClass, hiddenSections, openClassRoom, openClassVillage, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, setSectionHidden } from '../../lib/classes';
+import { classAct, forgetClass, hiddenSections, openClassRoom, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { STAMP_ICON, STAMP_LABEL, type StampKind } from '../../lib/stamps';
@@ -98,7 +96,7 @@ export function ConsoleClass({ code }: { code: string }) {
           {view.lead && (view.loginRequests?.length ?? 0) > 0 && (
             <KnsSection title="🎓 Anmeldewünsche" hint="Ein Kind möchte sich an einem Gerät anmelden. Geh hin, prüf die drei Bilder auf beiden Geräten und schick dann den Pass.">
               {view.loginRequests!.map((request) => (
-                <KnsLinkRow key={`${request.login}:${request.pairing}`} label={`${request.avatar} ${request.name}`} hint={`seit ${new Date(request.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`} href={paths.pairingForChild(request.pairing, request.login)} />
+                <KnsLinkRow key={`${request.login}:${request.pairing}`} label={<><span aria-hidden="true"><Avatar value={request.avatar} /></span> {request.name}</>} hint={`seit ${new Date(request.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`} href={paths.pairingForChild(request.pairing, request.login)} />
               ))}
             </KnsSection>
           )}
@@ -220,7 +218,7 @@ function JoinClass({ view, apply }: { view: ClassView; apply: (action: string) =
   if (!view.open) return <KnsEmpty icon="🔒" title="Der Beitritt ist gerade geschlossen." />;
   return (
     <>
-      <KnsSection title={`Der Klasse „${view.name}“ beitreten?`} hint="Die anderen sehen dann deinen Namen, dein Bild und dein Wappen.">
+      <KnsSection title={`Der Klasse „${view.name}“ beitreten?`} hint="Die anderen sehen dann deinen Namen und dein Bild.">
         <KnsActionRow label={`Beitreten${view.approval ? ' (die Leitung muss zustimmen)' : ''}`} action="✓" variant="primary" onAction={() => void apply('join')} />
       </KnsSection>
       {view.learning && <KnsBanner>{LEARNING_NOTICE}</KnsBanner>}
@@ -229,13 +227,16 @@ function JoinClass({ view, apply }: { view: ClassView; apply: (action: string) =
   );
 }
 
-/** Offene Räume der Klasse; einen eigenen öffnen. Dazu das Klassendorf (D5 #1906): geschlossen, nur für Mitglieder, die Leitung öffnet und schließt es. */
+/** Die Klassenstadt und die offenen Tische der Klasse; einen eigenen öffnen. */
 function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onError: (text: string) => void }) {
-  const village = villageEntry(view);
-  const tables = classTables(view);
+  const tables = view.rooms;
+  // Der Hinweis folgt den Schaltern wie `useWorldVoice`.
+  const townVoice = useFeature('klassenstadt-sprache', code);
+  const worldVoice = useFeature('weltsprache', code);
+  const speech = townVoice || worldVoice ? 'ohne Freitext. Sprechen geht nur mit Figuren in der Nähe und nur auf Geräten, auf denen der Elternschalter es erlaubt' : 'ohne Sprache und ohne Freitext';
   return (
     <>
-      <KnsSection title="Klassenstadt" hint="Eure eigene Stadt in Mutschelbach: immer derselbe Ort, nur für Mitglieder dieser Klasse, ohne Sprache und ohne Freitext. Du findest sie jederzeit wieder, auch wenn die Leitung nicht da ist.">
+      <KnsSection title="Klassenstadt" hint={`Eure eigene Stadt in Mutschelbach: immer derselbe Ort, nur für Mitglieder dieser Klasse, ${speech}. Du findest sie jederzeit wieder, auch wenn die Leitung nicht da ist.`}>
         <KnsActionRow
           label="Zur Klassenstadt"
           action="🏙️"
@@ -246,42 +247,6 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
               .catch((error: unknown) => onError(error instanceof Error ? error.message : 'Die Klassenstadt ließ sich nicht öffnen.'))
           }
         />
-      </KnsSection>
-      <KnsSection title="Klassendorf" hint="Ein geschlossenes Dorf nur für diese Klasse, ohne Sprache und ohne Freitext. Der Zugang steht nur hier; die Leitung hat Ruhe-Knopf, Tische und Turnierbühne.">
-        {village ? (
-          <div className="kns-tournament-list">
-            <KnsList>
-              <KnsListItem
-                leading={<Avatar value={village.avatar} />}
-                title={`Klassendorf von ${village.name}`}
-                trailing="Betreten ›"
-                href={paths.worldRoom('dorf', village.code)}
-                actions={
-                  view.lead ? (
-                    <KnsButton variant="quiet" aria-label="Klassendorf aus der Liste nehmen" onClick={() => void apply('closeRoom', { room: village.code })}>
-                      ✕
-                    </KnsButton>
-                  ) : undefined
-                }
-              />
-            </KnsList>
-          </div>
-        ) : (
-          <KnsInfoRow label={view.lead ? 'Das Klassendorf ist gerade nicht offen.' : 'Die Leitung hat das Klassendorf gerade nicht geöffnet.'} value="" />
-        )}
-        {view.lead && !village && (
-          <KnsActionRow
-            label="Klassendorf öffnen"
-            action="🏘️"
-            variant="primary"
-            onAction={() =>
-              void openClassVillage(code).then((result) => {
-                if ('error' in result) return onError(result.error);
-                navigate(paths.worldRoom('dorf', result.room));
-              })
-            }
-          />
-        )}
       </KnsSection>
       <KnsSection title="Offene Tische der Klasse" hint="Die Tische sind nicht öffentlich: Nur Mitglieder dieser Klasse sehen sie hier und in der Klassenstadt. Ein Tisch bleibt sechs Stunden in der Liste.">
         {tables.length === 0 ? (
@@ -371,12 +336,11 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage, onEnd }: { c
         <div className="kns-tournament-list">
           <KnsList>
             {view.members.map((m) => {
-              const crest = m.crest ? parseCrest(m.crest) : null;
               return (
                 <KnsListItem
                   key={m.id}
                   className={m.id === view.me ? 'kns-match-mine' : undefined}
-                  leading={crest ? <PlayerCrest spec={crest} size={36} label={`Wappen von ${m.name}`} /> : <Avatar value={m.avatar} />}
+                  leading={<Avatar value={m.avatar} own={m.id === view.me} />}
                   title={m.name}
                   meta={m.lead ? 'Leitung' : undefined}
                   label={`Profil von ${m.name} ansehen`}
@@ -505,7 +469,7 @@ export function ClassWall({ view }: { view: ClassView }) {
               value={view.members
                 .flatMap((m) => {
                   const entry = m.card?.stamps?.find((s) => s.gameId === gameId);
-                  return entry ? [`${m.avatar} ${entry.kinds.length}`] : [];
+                  return entry ? [`${m.name} ${entry.kinds.length}`] : [];
                 })
                 .join('  ')}
             />
@@ -515,7 +479,7 @@ export function ClassWall({ view }: { view: ClassView }) {
       {villages.length > 0 && (
         <KnsSection title="🏘️ Dörfer der Klasse" hint={view.leaderboard ? 'Nach gebackenen Mutscheln insgesamt geordnet' : 'Jedes Dorf wächst in seinem eigenen Tempo'}>
           {villages.map(({ member: m, village }) => (
-            <KnsInfoRow key={m.id} label={`${m.avatar} ${m.name}`} value={villageText(village)} />
+            <KnsInfoRow key={m.id} label={<><span aria-hidden="true"><Avatar value={m.avatar} own={m.id === view.me} /></span> {m.name}</>} value={villageText(village)} />
           ))}
         </KnsSection>
       )}
@@ -524,7 +488,7 @@ export function ClassWall({ view }: { view: ClassView }) {
           {ranked.map((entry, index) => (
             <KnsInfoRow
               key={entry.member.id}
-              label={`${index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`} ${entry.member.avatar} ${entry.member.name}`}
+              label={`${index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`} ${entry.member.name}`}
               value={[entry.rating !== null ? `${entry.rating} Elo` : entry.games > 0 ? `${entry.games} ${entry.games === 1 ? 'Partie' : 'Partien'}` : '', entry.trophies > 0 ? `🏆 ${entry.trophies}` : ''].filter(Boolean).join(' · ')}
             />
           ))}
@@ -582,7 +546,6 @@ function ClassLead({ code, view, apply, onMessage, onEnd }: { code: string; onEn
         <KnsToggleRow label="Beitritt ist offen" checked={view.open} onChange={(open) => void apply('configure', { open })} />
         <KnsToggleRow label="Beitritte bestätigen" checked={view.approval} onChange={(approval) => void apply('configure', { approval })} />
         <KnsToggleRow label="Rangliste anzeigen" hint="Bot-Wertung, Pokale und Tafelrunde" checked={view.leaderboard} onChange={(leaderboard) => void apply('configure', { leaderboard })} />
-        <KnsToggleRow label="Rahmen und Titel anzeigen" checked={view.frames} onChange={(frames) => void apply('configure', { frames })} />
         <KnsToggleRow
           label="Mutschelland erlauben"
           hint="Aus: keine Backzeit, keine Kachel, nur ein Hinweis; der Spielstand bleibt"
@@ -706,7 +669,7 @@ function ClassLead({ code, view, apply, onMessage, onEnd }: { code: string; onEn
                 <KnsListItem
                   key={child.playerCode}
                   leading={on ? '☑' : '☐'}
-                  title={`${child.avatar} ${child.name}`}
+                  title={<><span aria-hidden="true"><Avatar value={child.avatar} /></span> {child.name}</>}
                   meta={`${child.emoji ? `Bilder ${child.emoji}` : 'Noch ohne Anmeldung mit Bildern'}${child.alias ? ` · ${child.alias}` : ''}`}
                   label={`${child.name} ${on ? 'abwählen' : 'zum Drucken auswählen'}`}
                   onActivate={() => setSelected(on ? selected.filter((t) => t !== child.token) : [...selected, child.token])}

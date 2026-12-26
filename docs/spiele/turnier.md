@@ -31,6 +31,7 @@ Zuerst nur Spiele mit zwei Plätzen. Einstiegsgröße 8 oder 16.
 - K.-o.-Phase: Eine Paarung ist spielbar, sobald beide Gegner feststehen. Die Hälften des Baums warten nicht aufeinander.
 - Start: Beide tippen auf „Bereit“, dann legt der Turnierleiter einen normalen Spielraum an. Der Raum meldet das Ergebnis selbst zurück.
 - Stichtag je Phase. Danach ist eine offene Partie kampflos verloren, wenn nur einer bereit war, sonst für beide. Die Leitung kann verlängern oder ein Ergebnis festlegen.
+- Freie Spielwahl (#1644): Wählen die beiden Verschiedenes, lost der Server; die Turnierseite zeigt das als Münzwurf (26.12.2026).
 
 ## Späteinstieg (22.12.2026)
 

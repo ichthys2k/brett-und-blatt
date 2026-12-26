@@ -9,9 +9,7 @@ import { notifyTurn } from './notifications';
 import { currentSubscribeMessage, onPushSubscriptionChange } from './push';
 import { loadGame, type LoadedGame } from './registry';
 import { t } from '../i18n';
-import { frameForRoom } from './avatarFrameStore';
-import { crestForRoom } from './crestText';
-import { figureForRoom } from './figureStore';
+import { figureForRoom } from './profilePicture';
 import { keepNamesOut } from './errorReport';
 import { GAME_SERVER } from './server';
 import { inviteFor, partyProof, rememberInvite } from './roomInvite';
@@ -34,11 +32,11 @@ export function onlineErrorKey(error: unknown): 'online.tooMany' | 'online.serve
 }
 
 /** `hub`: Kennung eines 3D-Spiels (Welt-Id oder `rumpelpfad`); öffentliche Räume mit Kennung stehen in der Liste offener Runden. `table`: Tisch-Raum am Dorf (öffentlich, Fantasienamen, D2 #1896). `tableAt`: Tisch in Mutschelbach, an dem der Tisch-Raum sitzt. `classCode`/`orgCode`/`party`: Kreis, dessen Mitglieder in den privaten Raum ohne Anklopfen kommen. */
-export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: TableSeat; classCode?: string; orgCode?: string; figurenzauber?: boolean }): Promise<string> {
+export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; partyName?: string; party?: string; tableAt?: TableSeat; classCode?: string; orgCode?: string; figurenzauber?: boolean }): Promise<string> {
   const response = await fetch(`${GAME_SERVER}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isPublic: options?.isPublic ?? !options?.figurenzauber, ...(options?.figurenzauber ? { figurenzauber: true } : {}), ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}), ...(options?.table ? { table: true } : {}), ...(options?.classTable ? { classTable: true } : {}), ...(options?.tableAt ? { tableAt: options.tableAt } : {}), ...(options?.klassendorf ? { klassendorf: true } : {}), ...(options?.partyName ? { partyName: options.partyName } : {}), ...(options?.party ? { party: options.party } : {}), ...(options?.classCode ? { classCode: options.classCode } : {}), ...(options?.orgCode ? { orgCode: options.orgCode } : {}) }),
+    body: JSON.stringify({ isPublic: options?.isPublic ?? !options?.figurenzauber, ...(options?.figurenzauber ? { figurenzauber: true } : {}), ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}), ...(options?.table ? { table: true } : {}), ...(options?.classTable ? { classTable: true } : {}), ...(options?.tableAt ? { tableAt: options.tableAt } : {}), ...(options?.partyName ? { partyName: options.partyName } : {}), ...(options?.party ? { party: options.party } : {}), ...(options?.classCode ? { classCode: options.classCode } : {}), ...(options?.orgCode ? { orgCode: options.orgCode } : {}) }),
   });
   if (response.status === 429) throw new TooManyAttemptsError();
   if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);
@@ -151,6 +149,8 @@ export function useOpenRooms(): OpenRoomListing[] | null {
 
 /** Antwort des Servers an Nicht-Mitglieder einer Klassenstadt (muss zum Server passen). */
 export const KLASSENSTADT_FREMD = 'Das ist nicht deine Klassenstadt.';
+/** Ablehnung eines Raums, der früher ein Klassendorf war (Wortlaut wie `room.ts`). */
+export const KLASSENDORF_WEG = 'Das Klassendorf gibt es nicht mehr.';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'gone' | 'kicked' | 'outdated' | 'left' | 'knocking' | 'knockDenied' | 'knockTimeout';
 
@@ -396,10 +396,8 @@ export class RoomConnection {
   rename(profile: Profile): void {
     if (this.display) return;
     this.profile = profile;
-    const crest = crestForRoom(storage.loadCrestText());
-    const frame = frameForRoom();
     const figure = figureForRoom();
-    this.send({ type: 'setName', name: profile.name, avatar: profile.avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}) });
+    this.send({ type: 'setName', name: profile.name, avatar: profile.avatar, ...(figure ? { figure } : {}) });
   }
 
   /** Den Raum endgültig verlassen: Der Platz geht an den Computer. */
@@ -440,7 +438,7 @@ export class RoomConnection {
       const proof = partyProof();
       const hello: ClientMessage = this.display
         ? { type: 'display', protocol: PROTOCOL_VERSION, ...(this.display !== true ? { token: storage.deviceToken() } : {}), ...(invite ? { invite } : {}) }
-        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}), ...(figureForRoom() ? { figure: figureForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}), ...(invite ? { invite } : {}), ...(proof && !isReservedRoomCode(this.code) ? { party: proof } : {}) };
+        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(figureForRoom() ? { figure: figureForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}), ...(invite ? { invite } : {}), ...(proof && !isReservedRoomCode(this.code) ? { party: proof } : {}) };
       ws.send(JSON.stringify(hello));
     };
     ws.onmessage = (event) => {
@@ -558,7 +556,7 @@ export class RoomConnection {
         if (message.code === 'staleMove') return;
         if (message.code === 'protocol') return this.set({ status: 'outdated' });
         // Fremde Klassenstadt: der Server schließt die Verbindung; nicht neu verbinden, die Welt zeigt den Hinweis.
-        if (message.code === 'notAllowed' && message.message === KLASSENSTADT_FREMD) return this.set({ status: 'kicked', error: message.message });
+        if (message.code === 'notAllowed' && (message.message === KLASSENSTADT_FREMD || message.message === KLASSENDORF_WEG)) return this.set({ status: 'kicked', error: message.message });
         // Kein neuer Spielstand folgt: sonst bliebe der Zug gesperrt (WEB-L-3).
         if (['illegalMove', 'tooLate', 'notAllowed', 'tooFast'].includes(message.code)) this.state.game?.session.releaseWait();
         if (message.code === 'tooLate') {

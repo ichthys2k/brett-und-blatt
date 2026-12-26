@@ -1,9 +1,7 @@
 import { isPaintedCardBack, paintedCardBackFile, paintedCardBackUrl, type CardBackId, type PaintedCardBackId } from '@brett-und-blatt/ui';
 import { useActiveCardSet } from './activeCardSet';
-import type { CrestSpec } from '@brett-und-blatt/engine';
 import { useSyncExternalStore } from 'react';
 import { loadBook } from './chronikStore';
-import { currentCrest, hasCrest, useCrest } from './crestStore';
 import type { Look } from './look';
 import type { Book } from './partiebuch';
 import { passSyncSoon, syncPassEntry } from './playerPass';
@@ -15,7 +13,6 @@ export const CARD_BACK_KEY = 'brett-und-blatt:kartenruecken';
 
 export interface CardBackUnlockState {
   book: Book;
-  hasCrest: boolean;
   jesterUnlocked?: boolean;
   /** Tage mit Lernsitzung im Karteikasten (#314). */
   learnDays?: number;
@@ -68,15 +65,6 @@ const SVG_CARD_BACKS: readonly CardBackDefinition[] = [
     unlockCheck: () => ({
       unlocked: true,
       progressLabel: 'Von Anfang an verfügbar',
-    }),
-  },
-  {
-    id: 'royal-crest',
-    name: 'Eigenes Hauswappen',
-    description: 'Präsentiert dein im Spielerpass gestaltetes Wappen auf königlichem Damast.',
-    unlockCheck: (state) => ({
-      unlocked: true,
-      progressLabel: state.hasCrest ? 'Nutzt dein gestaltetes Wappen' : 'Wappen im Spielerpass anpassen',
     }),
   },
   {
@@ -175,7 +163,6 @@ function getStorage(): Storage | null {
 export function currentUnlockState(): CardBackUnlockState {
   return {
     book: loadBook(),
-    hasCrest: hasCrest(),
     jesterUnlocked: loadJesterAtelier(),
     learnDays: loadLearnDays(),
     familyGameIds: familyGameIds(),
@@ -248,7 +235,7 @@ import { useActivePlayingCardOverrides, useSheetMediaUrl } from './activeSheetPa
 import type { CardCosmetics } from '@brett-und-blatt/ui';
 
 /**
- * Liefert die Kosmetik-Daten (Kartenrücken, Pass-Wappen und aktive Anki-Spielblatt-Overrides) für den CardCosmeticsProvider.
+ * Liefert die Kosmetik-Daten (Kartenrücken und aktive Anki-Spielblatt-Overrides) für den CardCosmeticsProvider.
  */
 export function useActiveCardCosmetics(look: Look = 'sticker'): CardCosmetics {
   const chosenBack = useActiveCardBack();
@@ -257,9 +244,8 @@ export function useActiveCardCosmetics(look: Look = 'sticker'): CardCosmetics {
   // Ein in Anki ersetztes Bild gleichen Namens (im aktiven Spielblatt-Paket) hat Vorrang.
   const replaced = useSheetMediaUrl(isPaintedCardBack(chosenBack) && !plainBack ? paintedCardBackFile(chosenBack) : null);
   const cardBack: CardBackId = plainBack ? 'classic-red' : replaced ? 'custom-media' : chosenBack;
-  const crest = useCrest();
   const playingCardOverrides = useActivePlayingCardOverrides();
   // Bilder, Namen und Texte der Spezialkarten aus dem aktiven Kartenset (#270).
   const cardSet = useActiveCardSet();
-  return { cardBack, crest, playingCardOverrides, ...(replaced ? { customImageUrl: replaced } : {}), ...(cardSet ? { ankiOverrides: cardSet.ankiOverrides, mediaUrlMap: cardSet.mediaUrlMap } : {}) };
+  return { cardBack, playingCardOverrides, ...(replaced ? { customImageUrl: replaced } : {}), ...(cardSet ? { ankiOverrides: cardSet.ankiOverrides, mediaUrlMap: cardSet.mediaUrlMap } : {}) };
 }

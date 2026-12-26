@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_FIGURE_TEXT,
+  type FigureSpec,
+  FIGURE_PATTERNS,
+  FIGURE_PETS,
+  FIGURE_BUILDS,
+  FIGURE_BROWS,
+  FIGURE_MOUTHS,
+  FIGURE_EYES,
   DEFAULT_FIGURE,
   FIGURE_BONES,
   FIGURE_CATALOG,
@@ -32,6 +40,23 @@ describe('Spielfigur (#1579)', () => {
     expect(serializePlayerFigure(DEFAULT_FIGURE)).toBe(
       'haut:1;haare:kurz.2;augen:gross;mund:laecheln;brille:keine.5;hut:keine.5;oben:tshirt.5;unten:hose.11;schuhe:turnschuh.0;extra:keine.0;tier:fuchs;fell:-1;muster:keins;thut:keine.6;tbrille:keine.5;thals:keine.0;raum:0;brauen:keine;statur:kind;ohren:rund',
     );
+  });
+
+  it('schreibt „Figur als Profilbild“ nur, wenn gesetzt, und bleibt unter der Längengrenze', () => {
+    expect(serializePlayerFigure({ ...DEFAULT_FIGURE, asPicture: false })).toBe(serializePlayerFigure(DEFAULT_FIGURE));
+    const text = serializePlayerFigure({ ...DEFAULT_FIGURE, asPicture: true });
+    expect(text).toBe(`${serializePlayerFigure(DEFAULT_FIGURE)};bild:figur`);
+    expect(parsePlayerFigure(text)!.asPicture).toBe(true);
+    expect(parsePlayerFigure('haut:2;bild:foto')!.asPicture).toBeUndefined();
+    // Längste Form je Platz: auch mit dem Zusatz darf Raum und Protokoll nichts abschneiden (MAX_FIGURE_TEXT).
+    const longest = (list: readonly string[]) => [...list].sort((a, b) => b.length - a.length)[0]!;
+    let spec: FigureSpec = { ...DEFAULT_FIGURE, asPicture: true, eyes: longest(FIGURE_EYES) as FigureSpec['eyes'], mouth: longest(FIGURE_MOUTHS) as FigureSpec['mouth'], brows: longest(FIGURE_BROWS) as FigureSpec['brows'], build: longest(FIGURE_BUILDS) as FigureSpec['build'] };
+    for (const slot of FIGURE_PART_SLOTS) spec = withFigureValue(spec, slot.key, longest(slot.forms), slot.colors - 1);
+    spec.pet.kind = longest(FIGURE_PETS);
+    spec.pet.pattern = longest(FIGURE_PATTERNS) as FigureSpec['pet']['pattern'];
+    const full = serializePlayerFigure(spec);
+    expect(full.length).toBeLessThanOrEqual(MAX_FIGURE_TEXT);
+    expect(parsePlayerFigure(full)!.asPicture).toBe(true);
   });
 
   it('liest in beliebiger Reihenfolge und schreibt Normalform', () => {

@@ -84,6 +84,8 @@ export interface PointsZone {
   holes?: boolean;
   /** Abstand der Punkte (m): Figuren werden danach bemessen (sonst Mühle-Steine). */
   cell?: number;
+  /** Stelle 0 ist ein Nachziehstapel: Aufschrift am 3D-Tisch (z. B. „Ziehen“). */
+  takeLabel?: string;
   /** Wertiges Holzbrett im 3D-Tisch: gemalte Oberseite mit Intarsien, gefaste Kanten, Schatten. */
   finish?: BoardFinish;
 }
@@ -171,6 +173,8 @@ export interface StockZone {
   id: string;
   at: [number, number];
   count: number;
+  /** Aufschrift am 3D-Tisch, wenn man von hier zieht (z. B. „Ziehen“); ohne sie bleibt der Stapel unbeschriftet. */
+  takeLabel?: string;
 }
 
 /** Offene Reihe in der Tischmitte (Farbreihe, Gemeinschaftskarten); Karte i an Stelle i. */

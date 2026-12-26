@@ -177,7 +177,7 @@ describe('Spezialkarten <GameCard> & Anki-Overrides (K6, #276)', () => {
       const html = renderToStaticMarkup(
         <CardCosmeticsProvider
           value={{
-            cardBack: 'royal-crest',
+            cardBack: 'bavarian-gold',
             ankiOverrides: {
               'bibel:A1': overrideNote,
             },

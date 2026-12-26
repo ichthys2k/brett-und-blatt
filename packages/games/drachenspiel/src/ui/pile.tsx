@@ -44,7 +44,7 @@ function Flight({ from, to, delay, onDone }: { from: DOMRect; to: DOMRect | null
       aria-hidden="true"
       style={{ left: from.left, top: from.top, width: from.width, height: from.height }}
     >
-      <CardBack design={cosmetics.cardBack} crest={cosmetics.crest} />
+      <CardBack design={cosmetics.cardBack} />
     </div>,
     document.body,
   );
@@ -77,7 +77,7 @@ export function DeckPile({ count, handTarget, reducedMotion }: { count: number; 
         {layers === 0 && <span className="ds-pile-empty" />}
         {Array.from({ length: layers }, (_, i) => (
           <span key={i} className="ds-pile-layer" style={{ transform: `translate(${-i * 1.2}px, ${-i * 1.8}px)` }}>
-            <CardBack design={cosmetics.cardBack} crest={cosmetics.crest} />
+            <CardBack design={cosmetics.cardBack} />
           </span>
         ))}
         <span className="ds-pile-count">{count}</span>

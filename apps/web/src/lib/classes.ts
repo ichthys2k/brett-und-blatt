@@ -1,13 +1,9 @@
 import { CARD_SECTIONS, type CardSection, type CardSections, type ClassCard, type ClassView } from '@brett-und-blatt/online';
 import { parseStored } from './damagedBackup';
-import { serializeCrest } from '@brett-und-blatt/engine';
 import { totalEarned, villageCard } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from './brezelbachStore';
-import { frameForRoom, onFrameChanged } from './avatarFrameStore';
-import { currentCrest, hasCrest, onCrestSaved } from './crestStore';
 import { createRoom } from './online';
 import { keepNamesOut } from './errorReport';
-import { rememberVillage } from './klassendorf';
 import { GAME_SERVER } from './server';
 import { buildSnapshot } from './passShare';
 import { storage } from './storage';
@@ -128,21 +124,6 @@ export async function openClassRoom(classCode: string): Promise<{ room: string; 
   return reply.ok ? { room } : { room, warning: `Der Tisch ist offen, steht aber nicht in der Liste der Klasse: ${reply.error}` };
 }
 
-/**
- * Öffnet das Klassendorf (D5 #1906): ein privater Welt-Raum ohne Sprachchat; nur die Leitung. Der Eintrag in der Klasse folgt,
- * sobald die Leitung im Raum ist (Raumleitung), damit niemand vor ihr hineinkommt und die Leitung übernimmt.
- */
-export async function openClassVillage(classCode: string): Promise<{ room: string } | { error: string }> {
-  let room: string;
-  try {
-    room = await createRoom({ isPublic: false, world: true, klassendorf: true, classCode });
-  } catch {
-    return { error: 'Das Klassendorf ließ sich nicht öffnen. Bitte später noch einmal versuchen.' };
-  }
-  rememberVillage({ room, classCode });
-  return { room };
-}
-
 export function forgetClass(code: string): void {
   const all = loadAllClassEntries();
   const found = all.find((c) => c.code === code);
@@ -159,9 +140,9 @@ export function forgetClass(code: string): void {
   syncClassToolDefault();
 }
 
-function identity(): { token: string; name: string; avatar: string; crest?: string; frame?: string } {
+function identity(): { token: string; name: string; avatar: string } {
   const profile = storage.loadProfile();
-  return { token: storage.deviceToken(), name: profile?.name ?? '', avatar: profile?.avatar ?? '', ...(hasCrest() ? { crest: serializeCrest(currentCrest()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}) };
+  return { token: storage.deviceToken(), name: profile?.name ?? '', avatar: profile?.avatar ?? '' };
 }
 
 export type ClassReply = { ok: true; view: ClassView } | { ok: false; status: number; error: string; view?: ClassView };
@@ -513,7 +494,7 @@ export async function rememberDeviceClassesOfMe(): Promise<void> {
 let startSynced = false;
 /**
  * Einmal je Sitzung nach dem Passabgleich (der die Merkliste der Klassen bringt, z. B. nach der Klassen-Anmeldung auf einem neuen Gerät):
- * Name, Bild und Wappen sowie die Klassenkarte (Stempel usw.) an alle gemerkten Klassen schicken, auch wenn die Klassenseite nicht geöffnet wird.
+ * Name und Bild sowie die Klassenkarte (Stempel usw.) an alle gemerkten Klassen schicken, auch wenn die Klassenseite nicht geöffnet wird.
  * Sonst kamen Stempel und geänderte Namen erst nach dem nächsten Spiel oder Öffnen der Klassenseite an. Gesendet wird dasselbe wie sonst.
  */
 export async function syncClassesOnStart(): Promise<void> {
@@ -526,5 +507,3 @@ export async function syncClassesOnStart(): Promise<void> {
   await updateClassCardsNow();
 }
 
-onCrestSaved(updateClassesAfterProfileChange);
-onFrameChanged(updateClassesAfterProfileChange);

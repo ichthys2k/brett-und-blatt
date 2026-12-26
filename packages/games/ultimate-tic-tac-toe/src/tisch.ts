@@ -13,7 +13,7 @@ export const gridIndex = (board: number, cell: number): number => (Math.floor(bo
 
 export function table(view: UltimateState, moves: readonly UltimateMove[], seat: number | null): TableSpec {
   const zones: Zone[] = [
-    { kind: 'grid', id: 'brett', cols: 9, rows: 9, cell: STEP, plate: [9 * STEP + 0.03, 9 * STEP + 0.03], lines: true, blocks: 3 },
+    { kind: 'grid', id: 'brett', cols: 9, rows: 9, cell: STEP, plate: [9 * STEP + 0.03, 9 * STEP + 0.03], lines: true, blocks: 3, finish: {} },
     { kind: 'grid', id: 'gross', cols: 3, rows: 3, cell: 3 * STEP, plate: [0, 0], lift: 0.03 },
   ];
   const win = new Set(view.winLine ?? []);

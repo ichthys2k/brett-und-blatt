@@ -190,7 +190,7 @@ export function CardBack({ count, label }: { count: number; label: string }) {
     <GameCard
       faceDown
       size="xs"
-      cardBackProps={{ design: cosmetics.cardBack, crest: cosmetics.crest }}
+      cardBackProps={{ design: cosmetics.cardBack }}
       className="qt-back qt-back-gamecard"
       label={label}
     >

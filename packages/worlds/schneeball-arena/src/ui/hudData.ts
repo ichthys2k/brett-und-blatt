@@ -1,7 +1,10 @@
 import type { AbilityView, ScoreSide, ShopItem, StrategyMapPoint, TeamBoardTeam } from '@brett-und-blatt/hud/light';
 import { TEAM_INFO, type ActorView, type RosterEntry } from '@brett-und-blatt/strategie/light';
 
+import { spawnOf } from '../arena';
 import { MAPS } from '../maps';
+import { kindIndex } from '../types';
+import { BELL_SPOTS } from '../yards';
 import type { ArenaFrame, ArenaOwn } from '../game';
 import { HEROES, HERO_IDS, SLOTS, maxRank } from '../heroes';
 import { ITEMS, priceFor } from '../items';
@@ -108,6 +111,21 @@ export function mapPoints(list: readonly ActorView[], f: ArenaFrame): StrategyMa
     if (f.boons[i]) out.push({ id: `b${i}`, x: b.x, z: b.z, shape: 'dot', color: b.kind === 'punsch' ? '#d8344f' : '#8a5230', size: 3 });
   });
   const later: StrategyMapPoint[] = [];
+  // Winterbäckerei: Zutaten als goldene Rauten, die beiden Öfen als Ringe.
+  f.items?.forEach(([x, z], i) => out.push({ id: `z${i}`, x: x! / 10, z: z! / 10, shape: 'diamond', color: '#ffc93c', size: 3 }));
+  if (f.stock) {
+    for (const team of [1, 2] as const) {
+      const [x, z] = spawnOf(team);
+      later.push({ id: `ofen${team}`, x, z, shape: 'ring', color: TEAM_INFO[team].color, size: 11 });
+    }
+  }
+  if (f.bells) {
+    BELL_SPOTS.forEach(([x, z], i) => {
+      const owner = f.bells![i] as 0 | 1 | 2;
+      later.push({ id: `glocke${i}`, x, z, shape: 'diamond', color: owner ? TEAM_INFO[owner].color : '#ffd84a', size: 9 }, { id: `glocke${i}-rand`, x, z, shape: 'ring', color: '#ffffff', size: 12 });
+    });
+    f.slides?.forEach(([team, x, z], i) => later.push({ id: `lawine${i}`, x: x! / 10, z: z! / 10, shape: 'square', color: TEAM_INFO[team as 1 | 2].color, size: 7 }));
+  }
   for (const v of list) {
     const color = v.team ? TEAM_INFO[v.team].color : '#b98a3c';
     const base = { id: String(v.id), x: v.x, z: v.z, color };
@@ -118,6 +136,7 @@ export function mapPoints(list: readonly ActorView[], f: ArenaFrame): StrategyMa
     } else if (v.kind === KIND.fake) out.push({ ...base, shape: 'square', size: 4.5 });
     else if (v.kind === KIND.camp) out.push({ ...base, shape: 'diamond', size: 2.8 });
     else if (isHeroKind(v.kind)) later.push({ ...base, shape: 'dot', size: 6, ...(isFlipped(f.own) && v.id !== f.own?.id ? { color: CARD_BACK } : {}) });
+    else if (v.kind === kindIndex('mutschelmann')) later.push({ ...base, shape: 'diamond', size: 9 });
     else out.push({ ...base, shape: 'dot', size: 2.4 });
     if (v.id === f.own?.id) later.push({ ...base, id: 'ich', shape: 'ring', color: '#ffd84a', size: 9 });
   }

@@ -1,4 +1,4 @@
-import { figureFromSeed, parsePlayerFigure, withPassPet, type CompanionReaction, type FigureSpec, type SeatId } from '@brett-und-blatt/engine';
+import { DEFAULT_FIGURE, parsePlayerFigure, withPassPet, type CompanionReaction, type FigureSpec, type SeatId } from '@brett-und-blatt/engine';
 import { SeatCompanion } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { currentFigure } from './figureStore';
@@ -44,9 +44,9 @@ export function useCompanionsOn(): boolean {
   return companionsOn();
 }
 
-/** Figur eines Platzes: die eigene aus dem Pass, die eines Mitspielers aus dem Raum, sonst fest aus dem Namen; das Tier folgt dem Passbild. */
-export function seatFigureSpec(opts: { name: string; avatar: string | null | undefined; own: boolean; roomFigure?: string | null }): FigureSpec {
-  const base = opts.own ? currentFigure() : ((opts.roomFigure ? parsePlayerFigure(opts.roomFigure) : null) ?? figureFromSeed(opts.name));
+/** Figur eines Platzes: die eigene aus dem Pass, die eines Mitspielers aus dem Raum, sonst nur das Tier; die Art folgt der Tierwahl des Passes. */
+export function seatFigureSpec(opts: { avatar: string | null | undefined; own: boolean; roomFigure?: string | null }): FigureSpec {
+  const base = opts.own ? currentFigure() : ((opts.roomFigure ? parsePlayerFigure(opts.roomFigure) : null) ?? DEFAULT_FIGURE);
   return withPassPet(base, opts.avatar);
 }
 

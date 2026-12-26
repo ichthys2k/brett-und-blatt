@@ -1,6 +1,4 @@
-import type { CrestSpec } from '@brett-und-blatt/engine';
 import { useId, type CSSProperties } from 'react';
-import { PlayerCrest } from '../crest/PlayerCrest';
 import { useCardCosmetics } from './CardCosmeticsContext';
 import { isPaintedCardBack, shownCardBackUrl, type PaintedCardBackId } from './paintedBacks';
 
@@ -11,26 +9,13 @@ export type CardBackId =
   | 'bavarian-gold'
   | 'jester-velvet'
   | 'dragon-scale'
-  | 'royal-crest'
   | 'custom-media'
   | PaintedCardBackId;
 
 export type CardSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
-export type PlayerCrestData = CrestSpec;
-
-export const DEFAULT_CREST_SPEC: CrestSpec = {
-  animal: '🦁',
-  colors: 'rot-gold',
-  division: 'quer',
-  shield: 'klassisch',
-  ornaments: ['krone', 'lorbeer'],
-  inRoom: true,
-};
-
 export interface CardBackProps {
   design?: CardBackId;
-  crest?: CrestSpec;
   customImageUrl?: string;
   size?: CardSize;
   className?: string;
@@ -38,21 +23,12 @@ export interface CardBackProps {
   label?: string;
 }
 
-const CREST_SIZE_BY_CARD_SIZE: Record<CardSize, number> = {
-  xs: 34,
-  sm: 44,
-  md: 58,
-  lg: 78,
-  xl: 104,
-};
-
 /**
- * Eigenständige Kartenrücken-Komponente mit 8 hochwertigen Designs
- * (6 vektorbasierte Klassiker/Themen, Spielerwappen royal-crest und custom-media).
+ * Eigenständige Kartenrücken-Komponente mit 7 hochwertigen Designs
+ * (6 vektorbasierte Klassiker/Themen und custom-media).
  */
 export function CardBack({
   design,
-  crest,
   customImageUrl,
   size,
   className = '',
@@ -63,7 +39,6 @@ export function CardBack({
   const rawId = useId().replace(/:/g, '');
 
   const chosenDesign: CardBackId = design ?? cosmetics.cardBack ?? 'classic-red';
-  const effectiveCrest = crest ?? cosmetics.crest ?? DEFAULT_CREST_SPEC;
   // Gemalte Rücken (#314) zeigen ihr Bild wie custom-media; fehlt die Datei, gilt classic-red.
   const paintedUrl = isPaintedCardBack(chosenDesign) ? shownCardBackUrl(chosenDesign) : undefined;
   const effectiveDesign: CardBackId = isPaintedCardBack(chosenDesign) && !paintedUrl ? 'classic-red' : chosenDesign;
@@ -95,9 +70,6 @@ export function CardBack({
       </div>
     );
   }
-
-  const isRoyalCrest = effectiveDesign === 'royal-crest';
-  const crestPixelSize = size ? CREST_SIZE_BY_CARD_SIZE[size] : 64;
 
   return (
     <div className={classes} style={{ position: 'relative', width: '100%', height: '100%', ...style }} role="img" aria-label={label}>
@@ -152,13 +124,6 @@ export function CardBack({
             <stop offset="0%" stopColor="#451a03" />
             <stop offset="50%" stopColor="#2e1002" />
             <stop offset="100%" stopColor="#3d1804" />
-          </linearGradient>
-
-          {/* Royal Crest Damast */}
-          <linearGradient id={`grad-royal-${rawId}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#310712" />
-            <stop offset="50%" stopColor="#1a0409" />
-            <stop offset="100%" stopColor="#450a17" />
           </linearGradient>
         </defs>
 
@@ -278,43 +243,11 @@ export function CardBack({
             </>
           )}
 
-          {/* 7. Royal Crest Hintergrund */}
-          {isRoyalCrest && (
-            <>
-              <rect x="2" y="2" width="246" height="346" fill={`url(#grad-royal-${rawId})`} />
-              <rect x="10" y="10" width="230" height="330" rx="12" fill="none" stroke="#d97706" strokeWidth="3" />
-              <rect x="15" y="15" width="220" height="320" rx="9" fill="none" stroke="#fde047" strokeWidth="1.5" strokeDasharray="5 3" />
-              {/* Ecken-Ornamente */}
-              <path d="M16 40 Q40 40 40 16" fill="none" stroke="#fde047" strokeWidth="2" />
-              <path d="M234 40 Q210 40 210 16" fill="none" stroke="#fde047" strokeWidth="2" />
-              <path d="M16 310 Q40 310 40 334" fill="none" stroke="#fde047" strokeWidth="2" />
-              <path d="M234 310 Q210 310 210 334" fill="none" stroke="#fde047" strokeWidth="2" />
-              {/* Kreis-Sockel für das Spielerwappen */}
-              <circle cx="125" cy="175" r="54" fill="#180309" stroke="#f59e0b" strokeWidth="3" />
-              <circle cx="125" cy="175" r="48" fill="none" stroke="#fde047" strokeWidth="1" strokeDasharray="3 3" />
-            </>
-          )}
-
           {/* Standard-Rand für alle Karten */}
           <rect x="2" y="2" width="246" height="346" rx="18" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="3" />
         </g>
       </svg>
 
-      {/* Royal Crest wird passgenau im Zentrum gerendert */}
-      {isRoyalCrest && (
-        <div
-          className="bub-card-back-crest"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'grid',
-            placeItems: 'center',
-            pointerEvents: 'none',
-          }}
-        >
-          <PlayerCrest spec={effectiveCrest} size={crestPixelSize} label="Spielerwappen" />
-        </div>
-      )}
     </div>
   );
 }

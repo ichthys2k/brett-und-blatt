@@ -1105,6 +1105,110 @@
   padding-inline: calc(2 * var(--kns-u));
 }
 
+/* Münzwurf bei freier Spielwahl (#1644): zwei Seiten, je ein Wunsch; die Münze landet auf dem gelosten. */
+:root[data-shell='console'] .kns-coin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kns-u);
+  padding-inline: calc(2 * var(--kns-u));
+  text-align: center;
+}
+
+:root[data-shell='console'] .kns-coin-result {
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-coin-stage {
+  width: 8rem;
+  height: 8rem;
+  perspective: 40rem;
+}
+
+:root[data-shell='console'] .kns-coin-disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+:root[data-shell='console'] .kns-coin-lands-1 {
+  transform: rotateX(180deg);
+}
+
+:root[data-shell='console'] .kns-coin-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  border: 0.35rem solid #a97a1c;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff1b8, #e8b93f 70%, #c9962a);
+  color: #3a2a05;
+  backface-visibility: hidden;
+}
+
+:root[data-shell='console'] .kns-coin-face-1 {
+  border-color: #7d8791;
+  background: radial-gradient(circle at 35% 30%, #fff, #c5ced8 70%, #a3adb8);
+  color: #1d2630;
+  transform: rotateX(180deg);
+}
+
+:root[data-shell='console'] .kns-coin-emoji {
+  font-size: 2.6rem;
+  line-height: 1.2;
+}
+
+:root[data-shell='console'] .kns-coin-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* Dauer wie COIN_FLIP_MS in CoinFlip.tsx. Ohne Bewegung liegt die Münze gleich auf dem Ergebnis. */
+:root[data-shell='console'] .kns-coin-throw {
+  animation: kns-coin-arc 2.6s ease-in-out;
+}
+
+:root[data-shell='console'] .kns-coin-throw .kns-coin-lands-0 {
+  animation: kns-coin-spin-0 2.6s cubic-bezier(0.25, 0.6, 0.35, 1) both;
+}
+
+:root[data-shell='console'] .kns-coin-throw .kns-coin-lands-1 {
+  animation: kns-coin-spin-1 2.6s cubic-bezier(0.25, 0.6, 0.35, 1) both;
+}
+
+@keyframes kns-coin-arc {
+  45% {
+    transform: translateY(-2.5rem) scale(1.25);
+  }
+}
+
+@keyframes kns-coin-spin-0 {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(2160deg);
+  }
+}
+
+@keyframes kns-coin-spin-1 {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(2340deg);
+  }
+}
+
 /* „Am Tisch gespielt“: eigene Zeile unter den Knöpfen, die Antworten untereinander. */
 :root[data-shell='console'] .kns-my-match-table {
   display: flex;
@@ -1642,15 +1746,6 @@
   font-weight: 700;
 }
 
-:root[data-shell='console'] .kns-crest-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--kns-u);
-  padding: calc(2 * var(--kns-u));
-  color: var(--color-ink);
-}
-
 /* Spielfigur-Baukasten (#1579): Bühne, Bildreiter, Kacheln mit ganzer Figur, Farbkleckse. */
 :root[data-shell='console'] .kns-fig-stage {
   display: grid;
@@ -2007,24 +2102,6 @@
   background: #2b6650;
   color: #f4f1e6;
   text-align: center;
-}
-
-:root[data-shell='console'] .kns-crest-colors {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--kns-u);
-}
-
-:root[data-shell='console'] .kns-crest-swatch {
-  display: inline-flex;
-  width: calc(10 * var(--kns-u));
-  height: calc(3 * var(--kns-u));
-  overflow: hidden;
-  border-radius: calc(0.5 * var(--kns-u));
-}
-
-:root[data-shell='console'] .kns-crest-swatch > span {
-  flex: 1;
 }
 
 :root[data-shell='console'] .kns-stamp-row {
@@ -3921,17 +3998,14 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   box-shadow: 0 8px 18px rgb(0 0 0 / 35%);
   animation: kns-reward-messenger 900ms cubic-bezier(0.25, 1.2, 0.45, 1) both, kns-reward-bob 1.1s ease-in-out 900ms infinite;
 }
-.kns-reward-messenger img,
-.kns-reward-messenger video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.kns-reward-messenger-emoji {
+.kns-reward-messenger {
   display: grid;
   place-items: center;
-  height: 100%;
   font-size: 54px;
+}
+.kns-reward-messenger .bub-av-img {
+  width: 100%;
+  height: 100%;
 }
 @keyframes kns-reward-messenger {
   0% {
@@ -4398,15 +4472,13 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
 
 /* ---------- Ich und mein Begleiter (Passbild = Begleiter, 14.12.2026) ---------- */
 
-/* Pass-Kopf: Passbild und Spielfigur als ein Knopf, der den Baukasten im Reiter „Begleiter“ öffnet. */
+/* Pass-Kopf: das Profilbild als Knopf, der den Baukasten im Reiter „Begleiter“ öffnet. */
 :root[data-shell='console'] .kns-pass-me {
   display: inline-flex;
   flex: none;
-  align-items: flex-end;
-  gap: var(--kns-u);
   padding: var(--kns-u);
   border: 2px solid var(--color-line);
-  border-radius: calc(3 * var(--kns-u));
+  border-radius: 999px;
   background: var(--color-surface-2);
   color: inherit;
   cursor: pointer;
@@ -4424,10 +4496,10 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   object-fit: cover;
 }
 
-:root[data-shell='console'] .kns-pass-me-figure {
-  display: inline-block;
-  width: calc(9 * var(--kns-u));
-  height: calc(10 * var(--kns-u));
+:root[data-shell='console'] .kns-pass-me .kns-pass-avatar .bub-av-live {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
 }
 
 /* Baukasten: bewegtes Passbild oben links auf der Bühne. */
@@ -4529,6 +4601,10 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   :root[data-shell='console'] .kns-fig-dialog .kns-fig-bar {
     flex-wrap: nowrap;
     overflow-x: auto;
+  }
+
+  :root[data-shell='console'] .kns-fig-dialog .kns-fig-mode {
+    flex: none;
   }
 
   :root[data-shell='console'] .kns-fig-dialog .kns-fig-bar .kns-button {
@@ -5847,7 +5923,7 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
  */
 :root[data-shell='console']
   :is(.kzl-shell, .b3d-shell, .gpf-shell, .sfv-shell, .spw-shell, .rmp-shell, .mutschelbach-stage,
-    .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run']) {
+    .fzb-shell, .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run']) {
   position: fixed;
   inset: 0;
   z-index: 35;
@@ -5863,7 +5939,7 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
 
 :root[data-shell='console']:has(
     :is(.kzl-shell, .b3d-shell, .gpf-shell, .sfv-shell, .spw-shell, .rmp-shell, .mutschelbach-stage,
-      .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run'])
+      .fzb-shell, .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run'])
   )
   :is(.kns-bar, .kns-subbar, .kns-nav, .kns-world-return) {
   display: none;
@@ -5928,4 +6004,17 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   height: auto;
   /* Brüche sind höher als eine Zeile: Luft oben und unten, damit sie im Knopf bleiben. */
   padding-block: calc(2 * var(--kns-u));
+}
+
+/* Übergabe am Gerät: das Bild der Person, die dran ist. */
+:root[data-shell='console'] .bub-handover-picture {
+  display: block;
+  margin: 0 auto 0.5rem;
+  font-size: calc(7 * var(--kns-u));
+  text-align: center;
+  line-height: 1;
+}
+:root[data-shell='console'] .bub-handover-picture .bub-av-img {
+  width: 1em;
+  height: 1em;
 }

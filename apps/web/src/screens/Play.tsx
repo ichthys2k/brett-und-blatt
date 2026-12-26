@@ -25,7 +25,9 @@ import {
 } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { AlbumSpec } from '@brett-und-blatt/ui';
-import { avatarLargeUrl } from '../lib/avatarArt';
+import { Avatar } from '../components/Avatar';
+import { useFigure } from '../lib/figureStore';
+import { memberPictureUrl, ownPortrait, pictureUrl, portraitUrl, useProfileKind } from '../lib/profilePicture';
 import { useInputSettings } from '../lib/inputSettings';
 import { useConfirmMoves } from '../lib/moveConfirm';
 import { AfterGameBar } from '../components/AfterGameBar';
@@ -77,8 +79,6 @@ import { useGameSounds } from '../lib/useGameSounds';
 import { useSheet } from '../lib/useSheet';
 import { useStammtisch } from '../lib/useStammtisch';
 import { seatIdentity } from '../lib/seatIdentity';
-import { chosenFrame } from '../lib/avatarFrameStore';
-import { crestForRoom } from '../lib/crestText';
 import { useWakeLock } from '../lib/useWakeLock';
 
 /** Kartenset-Angaben, die manche Spiele in ihrer Sicht oder den Optionen mitführen (nur zum Anzeigen im Kartenset-Fenster). */
@@ -136,7 +136,7 @@ function resultTitle(result: Result, session: GameSession, online?: OnlineTableP
   if (result.kind === 'loss') return t('play.lost');
   const humans = seats.map((seat, i) => (seat.kind === 'human' ? i : -1)).filter((i) => i >= 0);
   const winners = result.winners;
-  const names = winners.map((seat) => { const s = seats[seat]; return s ? (s.avatar ? `${s.avatar} ${s.name}` : s.name) : '?'; }).join(' & ');
+  const names = winners.map((seat) => { const s = seats[seat]; return s ? s.name : '?'; }).join(' & ');
   if (online) return online.yourSeat !== null && winners.includes(online.yourSeat) ? t('play.youWon') : t('play.won', { name: names });
   if (seats.length === 1) return humans.length === 1 ? t('play.solved') : t('play.solvedBy', { name: seats[0]?.name ?? '' });
   if (humans.length === 1) return winners.includes(humans[0] as number) ? t('play.youWon') : t('play.botWon');
@@ -162,10 +162,6 @@ export interface OnlineTableProps {
   figures?: (string | null)[];
   /** Mitglieds-Kennungen der Plätze, damit Reaktionen mit Clip (#1585) an den Chip des Absenders finden. */
   memberIds?: (string | null)[];
-  /** Wappen der Plätze in Sitzreihenfolge, falls bekannt (#492). */
-  crests?: (string | null)[];
-  /** Avatar-Rahmen der Plätze in Sitzreihenfolge, falls bekannt (#598). */
-  frames?: (string | null)[];
   /** Z. B. die Plätze zum Übernehmen. */
   extra?: ReactNode;
   /** Knopf 💬 für Reaktionen und Schnellnachrichten; steht immer in der Kopfzeile (`inBar`: über dem Tisch). */
@@ -263,6 +259,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const soundSettings = useSoundSettings();
   const playMusic = !soundSettings.musicOff && (!isClient || Boolean(soundSettings.clientMusic));
 
+  // Mitspieler am ruhigen Tisch: ihre Figur, wenn sie diese als Profilbild gewählt haben, sonst ihr Tier.
+  const memberFigures = online?.figures?.join('|') ?? '';
+  const chatterPicture = useCallback((emoji: string, seat: SeatId) => memberPictureUrl(emoji, memberFigures.split('|')[seat]) ?? pictureUrl(emoji), [memberFigures]);
   useGameSounds(session, ui.sounds, online ? online.yourSeat : undefined, ui.ownSoundsOnly, ui.haptics);
   // Märchenstammtisch (#1069): Figuren reden; der ruhige Tisch nur auf diesem Gerät und in Spielen, die ihn kennen.
   const chatter = useStammtisch(session, {
@@ -272,7 +271,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     quiet: Boolean(ui.quietTable) && (!online || (online.yourSeat !== null && !online.display)),
     online: Boolean(online),
     ownSeat: online ? online.yourSeat : null,
-    avatarOf: avatarLargeUrl,
+    avatarOf: chatterPicture,
     autoDeal: soundSettings.chatterAutoDeal ?? false,
     strength: online ? undefined : (ui.figureStrength as ((view: unknown, seat: SeatId) => number | null) | undefined),
   });
@@ -495,7 +494,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   else {
     const seat = concealed ? undefined : current[0];
     const seatConfig = seat === undefined ? undefined : seats[seat];
-    const name = seat === undefined ? '' : (seatConfig?.avatar ? `${seatConfig.avatar} ${seatConfig.name}` : (seatConfig?.name ?? ''));
+    const name = seat === undefined ? '' : (seatConfig?.name ?? '');
     if (seat === undefined) status = '';
     // Geteilter Bildschirm (z. B. Kartenblitz): mehrere Menschen am Gerät handeln zugleich.
     else if (!online && current.filter((s) => humans.includes(s)).length > 1) status = t('play.together');
@@ -516,7 +515,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const canResign = resignSeat !== undefined && session.canResign(resignSeat);
   const resign = () => {
     if (resignSeat === undefined) return;
-    const resignName = seats[resignSeat]; const resignLabel = resignName ? (resignName.avatar ? `${resignName.avatar} ${resignName.name}` : resignName.name) : '';
+    const resignName = seats[resignSeat]; const resignLabel = resignName?.name ?? '';
     const question = humans.length > 1 && !online ? t('play.resignConfirmNamed', { name: resignLabel }) : t('play.resignConfirm');
     void askConfirm({ title: question, action: t('play.resign'), danger: true }).then((ok) => {
       if (!ok) return;
@@ -814,8 +813,6 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   // Lokal gilt das eigene Profil nur, wenn genau ein Mensch am Gerät spielt (#492).
   const ownProfile = !online && humanSeats.length === 1 ? {
     avatar: storage.loadProfile()?.avatar ?? null,
-    crest: crestForRoom(storage.loadCrestText()) ?? null,
-    frame: chosenFrame(),
   } : null;
 
   const seatIdentityFor = (index: SeatId) => {
@@ -827,11 +824,24 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       seatAvatar: seat.avatar,
       botId: seat.kind === 'bot' ? seat.botId : undefined,
       memberAvatar: online?.avatars?.[index],
-      memberCrest: online?.crests?.[index],
-      memberFrame: online?.frames?.[index],
       own: seat.kind === 'human' ? ownProfile : null,
     });
   };
+
+  // Das eigene Profilbild (Tier oder Figur) am eigenen Platz; andere zeigen online ihre Figur, wenn sie diese gewählt haben, sonst ihr Tier.
+  const ownFigure = useFigure();
+  const ownKind = useProfileKind();
+  const ownSeatPicture = (index: SeatId): string | undefined => {
+    const seat = seats[index]!;
+    const mine = online ? index === online.yourSeat : seat.kind === 'human' && humanSeats.length === 1;
+    if (!mine) return undefined;
+    const avatar = seatIdentityFor(index).avatar;
+    // Am Gerät nur, wenn der Platz mit dem eigenen Tier besetzt ist.
+    if (!online && avatar !== storage.loadProfile()?.avatar) return undefined;
+    const portrait = ownPortrait(avatar, ownKind, ownFigure);
+    return portrait ? portraitUrl(portrait) : undefined;
+  };
+  const seatPicture = (index: SeatId): string | undefined => ownSeatPicture(index) ?? (seats[index]!.kind === 'human' ? memberPictureUrl(seatIdentityFor(index).avatar, online?.figures?.[index]) : undefined);
 
   // Begleiter am Tisch (#1600): Das Passtier neben dem Spielerchip, wenn das Spiel Reaktionen meldet.
   const companionsOn = useCompanionsOn();
@@ -841,7 +851,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     const seat = seats[index]!;
     const id = seatIdentityFor(index);
     const mine = online ? index === online.yourSeat : seat.kind === 'human';
-    return seatFigureSpec({ name: seat.name, avatar: id.avatar, own: mine, roomFigure: online?.figures?.[index] });
+    return seatFigureSpec({ avatar: id.avatar, own: mine, roomFigure: online?.figures?.[index] });
   };
 
   const seatChip = (index: SeatId) => {
@@ -852,8 +862,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         key={index}
         name={seat.name}
         avatar={id.avatar}
-        crest={id.crest}
-        frame={id.frame}
+        picture={seatPicture(index)}
         symbol={<ui.SeatSymbol seat={index} seats={seats.length} />}
         score={ui.seatScore?.(publicView, index)}
         detail={ui.seatDetail?.(publicView, index) ?? (seat.kind === 'bot' ? `${ui.seatLabel(index, seats.length)} · ${levelLabel(seat.level ?? 'medium')}` : ui.seatLabel(index, seats.length))}
@@ -1417,13 +1426,14 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             result={ownCeremony?.result ?? result}
             title={status}
             reason={reasonText}
-            seats={ownCeremony ? ownCeremony.entries.map((entry, index) => ({ seat: index, name: entry.name, avatar: null, crest: null, symbol: entry.symbol, score: entry.score, you: false })) : seats.map((seat, index) => {
+            seats={ownCeremony ? ownCeremony.entries.map((entry, index) => ({ seat: index, name: entry.name, avatar: null, symbol: entry.symbol, score: entry.score, you: false })) : seats.map((seat, index) => {
               const id = seatIdentityFor(index);
               return {
                 seat: index,
                 name: seat.name,
                 avatar: id.avatar,
-                crest: id.crest,
+                own: ownSeatPicture(index) !== undefined,
+                figure: online?.figures?.[index],
                 symbol: <ui.SeatSymbol seat={index} seats={seats.length} />,
                 score: ui.seatScore?.(publicView, index) ?? null,
                 you: online ? index === online.yourSeat : seat.kind === 'human',
@@ -1453,7 +1463,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               <p className="text-4xl" aria-hidden="true">
                 🤫
               </p>
-              <p className="text-xl font-semibold">{t('play.handover', { name: (seats[handoverSeat]?.avatar ? `${seats[handoverSeat]?.avatar} ${seats[handoverSeat]?.name}` : (seats[handoverSeat]?.name ?? '')) })}</p>
+              <span className="bub-handover-picture" aria-hidden="true">
+                <Avatar value={seatIdentityFor(handoverSeat).avatar} own={ownSeatPicture(handoverSeat) !== undefined} large />
+              </span>
+              <p className="text-xl font-semibold">{t('play.handover', { name: seats[handoverSeat]?.name ?? '' })}</p>
               <p className="text-muted">{t('play.handoverHint')}</p>
               <Button
                 variant="primary"
@@ -1463,7 +1476,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
                   session.resume();
                 }}
               >
-                {t('play.handoverReveal', { name: (seats[handoverSeat]?.avatar ? `${seats[handoverSeat]?.avatar} ${seats[handoverSeat]?.name}` : (seats[handoverSeat]?.name ?? '')) })}
+                {t('play.handoverReveal', { name: seats[handoverSeat]?.name ?? '' })}
               </Button>
             </div>
           </div>

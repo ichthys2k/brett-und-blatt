@@ -28,7 +28,7 @@ const noDate = entry(def({ id: 'g' }), 'done', 3);
 describe('Quest-Buch', () => {
   it('Seite aus der Adresse, unbekannt ist Offen', () => {
     expect(parseQuestPage('done')).toBe('done');
-    expect(parseQuestPage('stamps')).toBe('stamps');
+    expect(parseQuestPage('stamps')).toBe('open');
     expect(parseQuestPage('quatsch')).toBe('open');
     expect(parseQuestPage(undefined)).toBe('open');
   });

@@ -7,7 +7,8 @@ import type { BotLevel, Rng } from '@brett-und-blatt/engine';
 import { distance, sightClear } from './geometry';
 import type { FzBox, FzMap } from './map';
 import { edgeBetween, navOf, nearestNode, route, walkClear, type NavGraph } from './nav';
-import { FZ_CARD, FZ_LANTERN, FZ_REACH, FZ_TOUCH, FZ_TWO_FROM, FZ_WITNESS_RANGE, sees } from './round';
+import { FZ_CARD, FZ_LANTERN, FZ_REACH, FZ_SAY_RANGE, FZ_TOUCH, FZ_TWO_FROM, FZ_WITNESS_RANGE, sees } from './round';
+import { fzSayId } from './sayings';
 import type { FzAction, FzEffect, FzView, Vec3 } from './types';
 
 /**
@@ -53,6 +54,10 @@ export interface FzBotMind {
   patrol: string | null;
   restUntil: number;
   waitSince: number | null;
+  /** Sätze (fehlt in älteren Ständen): wann er zuletzt einen Zauber sah, zuletzt sprach und was er diese Runde schon gesagt hat. */
+  sawAt?: number;
+  saidAt?: number;
+  said?: string[];
 }
 
 export const freshMind = (round = 0): FzBotMind => ({ round, at: null, path: [], goal: null, yaw: 0, since: {}, last: {}, suspects: {}, keeper: null, useAt: null, strikeAt: null, guessAt: null, patrol: null, restUntil: 0, waitSince: null });
@@ -62,6 +67,8 @@ export interface FzBotStep {
   pos?: Vec3;
   yaw: number;
   action?: FzAction;
+  /** Nummer eines festen Satzes (`FZ_SAYINGS`), den er jetzt sagen möchte. */
+  say?: number;
 }
 
 /** Alles, was gerade die Sicht versperrt – aus der Sicht gelesen, wie beim Client. */
@@ -72,6 +79,7 @@ function wallsOf(map: FzMap, view: FzView): FzBox[] {
 /** Ein Zauber, den der Bot gesehen hat: Wer stand dort, wo er ausging? */
 export function botSee(mind: FzBotMind, level: BotLevel, view: FzView, effect: FzEffect, now: number, rng: Rng): void {
   if (rng.next() > FZ_BOT_SKILL[level].notice) return;
+  mind.sawAt = now;
   const near = view.players.filter((p) => p.pos && Math.hypot(p.pos[0] - effect.from[0], p.pos[2] - effect.from[2]) < 1.5 && Math.abs(p.pos[1] + 1 - effect.from[1]) < 1.5);
   // Stehen mehrere beieinander, ist nicht zu erkennen, wer es war.
   const who = near.length === 1 ? near[0]!.id : null;
@@ -274,6 +282,35 @@ function innocent(mind: FzBotMind, level: BotLevel, view: FzView, map: FzMap, na
   return { goal: waitAt };
 }
 
+/** Höchstens so oft sagt ein Bot etwas. */
+export const FZ_BOT_SAY_GAP_MS = 20_000;
+
+/**
+ * Sparsam ein fester Satz, nur aus der eigenen Sicht: nur wenn jemand in Hörweite zu sehen ist, jeder Satz höchstens
+ * einmal je Runde. Für alle Rollen gleich (auch Verwandler), damit weder Reden noch Schweigen eine Rolle verrät. Zieht
+ * nichts aus dem Zufall.
+ */
+function chatter(mind: FzBotMind, view: FzView, map: FzMap, me: Vec3, seen: readonly Seen[], walls: readonly FzBox[], now: number): number | undefined {
+  if (view.quiet || (mind.saidAt !== undefined && now - mind.saidAt < FZ_BOT_SAY_GAP_MS)) return undefined;
+  const near = seen.find((o) => o.ready && o.dist <= FZ_SAY_RANGE);
+  if (!near) return undefined;
+  const open = (map.winches ?? []).map((w) => ({ w, held: view.winches.find((v) => v.id === w.id)?.held === true }));
+  const atWinch = open.some(({ w }) => Math.hypot(me[0] - w.pos[0], me[2] - w.pos[2]) <= w.radius && Math.abs(me[1] - w.pos[1]) <= 1);
+  const options: [boolean, string][] = [
+    [view.gateOpen, 'tor'],
+    [atWinch && !view.gateOpen && open.some((o) => !o.held), 'hilfwinde'],
+    [view.phase === 'play' && mind.sawAt !== undefined && now - mind.sawAt < 8000, 'gesehen'],
+    [map.seals.some((s) => !view.seals.includes(s.id) && distance(me, s.pos) <= 8 && sees(me, s.pos, walls)), 'siegel'],
+    [view.phase === 'head', Number(view.you.id.replace(/\D/g, '')) % 2 ? 'komm' : 'winken'],
+    [near.dist <= 5, 'hallo'],
+  ];
+  const id = options.find(([when, say]) => when && !mind.said?.includes(say))?.[1];
+  if (!id) return undefined;
+  mind.saidAt = now;
+  mind.said = [...(mind.said ?? []), id];
+  return fzSayId(id);
+}
+
 /** Ein Schritt eines Bots: `dt` Sekunden weitergehen und höchstens einen Zug versuchen. Verändert `mind`. */
 export function botStep(mind: FzBotMind, level: BotLevel, view: FzView, map: FzMap, now: number, dt: number, rng: Rng): FzBotStep {
   if (mind.round !== view.round) Object.assign(mind, freshMind(view.round));
@@ -294,5 +331,6 @@ export function botStep(mind: FzBotMind, level: BotLevel, view: FzView, map: FzM
   const decision = view.you.role === 'verwandler' ? changer(mind, level, view, map, nav, seen, now, rng) : innocent(mind, level, view, map, nav, me, seen, walls, now, rng);
   if (decision.goal) plan(mind, map, nav, me, decision.goal);
   const pos = walk(mind, level, view, nav, me, dt);
-  return { ...(pos ? { pos } : {}), yaw: mind.yaw, ...(decision.action ? { action: decision.action } : {}) };
+  const say = chatter(mind, view, map, me, seen, walls, now);
+  return { ...(pos ? { pos } : {}), yaw: mind.yaw, ...(decision.action ? { action: decision.action } : {}), ...(say !== undefined ? { say } : {}) };
 }

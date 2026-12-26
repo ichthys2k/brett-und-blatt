@@ -1,6 +1,5 @@
 import { parseClassCode, parseOrgCode, type OrgRequestListing } from '@brett-und-blatt/online';
-import { parseCrest } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
@@ -62,9 +61,20 @@ export function ConsoleOperator() {
           <KnsActionRow label="Anmelden und Turniere laden" action="🔑" variant="primary" disabled={op.busy || !keyOk} onAction={() => void op.load()} />
         </KnsSection>
         {op.list && (
-          <KnsSection title={`Offene Turniere (${op.list.length})`} hint={op.list.length === 0 ? 'Gerade steht kein Turnier in der Liste. Nicht öffentliche Turniere erscheinen hier nicht; sie löschst du unten mit ihrem Code.' : undefined}>
-            {op.list.map((room) => (
-              <KnsActionRow key={room.code} label={room.gameName} hint={`${room.hostAvatar} ${room.hostName} · ${room.filledSeats} angemeldet · Code ${room.code}`} action="🗑️ Löschen" variant="danger" disabled={op.busy} onAction={() => setConfirm({ what: 'turnier', target: room.code, label: room.gameName })} />
+          <KnsSection
+            title={`Turniere (${op.list.length})`}
+            hint="Offene, laufende, beendete und nicht öffentliche. Ein älteres Turnier erscheint erst, wenn es jemand geöffnet oder der Server es wegen einer Frist geweckt hat; bis dahin löschst du es unten mit seinem Code."
+          >
+            {op.list.map((entry) => (
+              <KnsActionRow
+                key={entry.code}
+                label={entry.name}
+                hint={`${entry.phase === 'signup' ? 'offen' : entry.phase === 'running' ? 'läuft' : 'beendet'}${entry.isPublic ? '' : ' · nicht öffentlich'}${entry.local ? ' · vor Ort' : ''} · ${entry.leaderName} · ${entry.players} dabei · angelegt ${new Date(entry.createdAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · Code ${entry.code}`}
+                action="🗑️ Löschen"
+                variant="danger"
+                disabled={op.busy}
+                onAction={() => setConfirm({ what: 'turnier', target: entry.code, label: entry.name })}
+              />
             ))}
           </KnsSection>
         )}
@@ -134,7 +144,7 @@ export function ConsoleOperator() {
       {confirm && (
         <KnsConfirm
           title={`${operatorWhat(confirm.what)} „${confirm.label}“ endgültig löschen?`}
-          text="Das lässt sich nicht rückgängig machen."
+          text={confirm.what === 'turnier' ? 'Es verschwindet für alle, mit Teilnehmern, Tabellen und Ergebnissen. Das lässt sich nicht rückgängig machen.' : 'Das lässt sich nicht rückgängig machen.'}
           action="Löschen"
           danger
           onCancel={() => setConfirm(null)}
@@ -184,7 +194,6 @@ export function ConsolePassView({ passKey }: { passKey: string }) {
     };
   }, [passKey]);
   const snap = typeof state === 'object' ? state : null;
-  const crest = snap?.crest ? parseCrest(snap.crest) : null;
   return (
     <ConsoleFrame tab="me">
       <KnsPage title="Spielerpass" subtitle="Von jemandem geteilt – ein Schnappschuss.">
@@ -194,7 +203,7 @@ export function ConsolePassView({ passKey }: { passKey: string }) {
         {snap && (
           <>
             <section className="kns-pass-cover">
-              {crest ? <PlayerCrest spec={crest} size={96} label={`Wappen von ${snap.name}`} /> : <span className="kns-tool-big">{snap.avatar}</span>}
+              <span className="kns-tool-big" aria-hidden="true"><Avatar value={snap.avatar} /></span>
               <div className="kns-pass-cover-text">
                 <h2 className="kns-title">{snap.name}</h2>
                 {snap.level !== undefined && LEVELS[snap.level] && <p className="kns-pass-cover-level">Stufe {snap.level}: {LEVELS[snap.level]!.title}</p>}
@@ -233,8 +242,7 @@ export function ConsolePassView({ passKey }: { passKey: string }) {
 
 /** Rückkehr von der Konto-Anmeldung (`#/konto?ticket=…`): verknüpfen, öffnen oder lösen. */
 export function ConsoleAccountReturn({ ticket, error, reason }: { ticket?: string; error?: string; reason?: string }) {
-  const [ask, setAsk] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
-  const acc = useAccountReturn(ticket, error, reason, (text) => new Promise<boolean>((resolve) => setAsk({ text, resolve })));
+  const acc = useAccountReturn(ticket, error, reason);
   const provider = acc.state ? accountLabel(acc.state.session.provider) : '';
   return (
     <ConsoleFrame tab="me">
@@ -268,16 +276,6 @@ export function ConsoleAccountReturn({ ticket, error, reason }: { ticket?: strin
           ))}
         {!acc.busy && !acc.state && !acc.done && <KnsLinkRow label="Zurück zum Pass" href={paths.pass} />}
       </KnsPage>
-      {ask && (
-        <KnsConfirm
-          title="Pass ersetzen?"
-          text={ask.text}
-          action="Ersetzen"
-          danger
-          onCancel={() => (ask.resolve(false), setAsk(null))}
-          onConfirm={() => (ask.resolve(true), setAsk(null))}
-        />
-      )}
     </ConsoleFrame>
   );
 }

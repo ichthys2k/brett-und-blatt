@@ -212,10 +212,11 @@ export function PrivacyText() {
         Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>
-        <strong>Spielerwappen:</strong> Das Wappen deines Passes ist eine kurze Beschreibung (Schildform, Teilung, Farben, Wappentier, Zier). Es bleibt auf deinem Gerät und
-        reist mit deinen Einstellungen in die verschlüsselte Sicherung. Betrittst du einen Online-Raum und hast „Mein Wappen im Raum zeigen“ nicht abgewählt, geht die Beschreibung
-        zusammen mit Spitzname und Bild an den Raum und damit an alle, die darin sind; der Spieleserver prüft sie und speichert sie so lange wie den Raum. Keine Kennung und
-        kein Name außer deinem Spitznamen gehört dazu. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+        <strong>Profilbild:</strong> Als Profilbild wählst du „Mein Tier“ oder „Meine Figur“. Wählst du „Meine Figur“, geht die Beschreibung deiner Figur mit Tierbegleiter (nur
+        feste Bausteine, kein Foto, kein eigener Text) in Online-Räumen und in der Party an den Spieleserver und ist für die anderen darin sichtbar; er speichert sie so lange wie
+        den Raum bzw. die Party. Wählst du „Mein Tier“, ist dein Tier dein Bild; deine Figur sehen die anderen dann nur, wenn du „Am Tisch zeigen“ eingeschaltet hast. Deine Wahl
+        liegt auf deinem Gerät und reist mit deinen Einstellungen in die verschlüsselte Sicherung. Ein früher gestaltetes Spielerwappen bleibt dort gespeichert, wird aber nicht
+        mehr angezeigt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>
         <strong>Freunde:</strong> Verbindest du dich mit jemandem über einen Freundescode, legen eure Geräte auf dem Spieleserver in der EU verschlüsselte Notizen ab
@@ -273,7 +274,7 @@ export function PrivacyText() {
       </p>
       <p>
         <strong>Klassen:</strong> Legst du eine Klasse an oder trittst bei, speichert der Spieleserver in der EU den Namen der Klasse, die Geräte-Kennung jedes Mitglieds (zum Ausweisen, sie wird nie anderen
-        Mitgliedern gezeigt) sowie Spitzname, Bild und – wenn du eines gewählt hast – das Wappen. Alle Mitglieder sehen Spitzname, Bild und Wappen der anderen Mitglieder; Fremde ohne Mitgliedschaft sehen nur den
+        Mitgliedern gezeigt) sowie Spitzname und Bild. Alle Mitglieder sehen Spitzname und Bild der anderen Mitglieder (ein früher eingetragenes Wappen bleibt beim Server gespeichert, bis du die Klasse verlässt, wird aber nicht mehr angezeigt); Fremde ohne Mitgliedschaft sehen nur den
         Namen der Klasse. Dazu legt dein Gerät eine „Klassenkarte“ ab (und führt sie nach Partieende nach): je nach Einstellung der Leitung und deiner eigenen Wahl deine Stempel, die Zahl deiner Pokale je Spiel, deine Lieblingsspiele, deinen Album-Fortschritt (nur die Zahl der Funde je Spiel) und deine Bot-Wertung (aggregierte Elo-Leistungszahl, Zahl der Partien und Siege gegen Bots; nie Codes, Kennungen oder Lernstände einzelner Karten); du kannst jeden Teil abwählen. Schaltet die Leitung die Rangliste ein, können Mitglieder die Bot-Wertung und Pokale je Spiel in einer Übersicht vergleichen. Öffnet ein Mitglied einen Raum für die Klasse, merkt sich der Server den Raumcode und wer ihn geöffnet hat für sechs Stunden und zeigt ihn nur Mitgliedern der Klasse; der Raum selbst ist nicht öffentlich. Mehrere Leitungen teilen die Klassenausweise: Dafür legt eine Leitung einen verschlüsselten Block ab (nur Zeitpunkt, Kurzkennungen der Empfänger und unlesbare Daten), den nur die Leitungen der Klasse mit ihrem Schlüssel öffnen können; gehört die Klasse zu einer Schule, prüft der Server vor dem Ernennen und beim Abruf, dass die Mitleitung dort Lehrkraft ist. Wird eine Leitung entzogen oder geht sie, löscht der Server den Block sofort; was die Person schon in ihrem Pass hat, bleibt dort. Die Leitung kann Mitglieder entfernen und die Klasse auflösen; du kannst jederzeit gehen. Eine Klasse ohne Aktivität wird nach einem Jahr gelöscht. Legt die Leitung Klassenausweise an, entstehen dabei auf dem Spieleserver Ausweise für die Kinder (nur Spitzname und ein Tierbild als Platzhalter) mit Spielercode und Start-PIN; die zugehörigen Codes
         speichert die Leitung verschlüsselt in ihrem eigenen Pass, um vergessene PINs zurückzusetzen. Für die Anmeldung an Klassengeräten
         (Gesicht antippen, vier Bilder eingeben) vergibt die Leitung je Kind eine zufällige Anmeldekennung; der Spieleserver zeigt jedem, der den
@@ -441,7 +442,9 @@ export function PrivacyText() {
         Namen des Turniers, deine Geräte-Kennung, deinen Spitznamen und dein Emoji-Bild sowie Paarungen und Ergebnisse. Alle Eingeschriebenen sehen
         Spitznamen, Bilder und Ergebnisse, die Geräte-Kennung sieht niemand. Ein Turnier, in dem nie gespielt wurde oder das nicht beendet und nicht
         weitergeführt wird, wird nach 7 Tagen gelöscht (bei längeren Rundenfristen nach einer Rundenfrist). Ein beendetes Turnier mit Ergebnissen wird
-        30 Tage nach seinem Ende gelöscht, eine Liga mit Ergebnissen oder ein auf Wunsch länger aufbewahrtes Turnier nach einem Jahr. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+        30 Tage nach seinem Ende gelöscht, eine Liga mit Ergebnissen oder ein auf Wunsch länger aufbewahrtes Turnier nach einem Jahr. Zum Aufräumen führt
+        der Server eine Liste aller Turniere (Name, Spitzname der Leitung, Zahl der Teilnehmer, Zeitpunkt), auch der nicht öffentlichen, die nur der Betreiber
+        einsehen kann; mit dem Turnier verschwindet auch der Eintrag. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
       <p>
         <strong>Serien:</strong> Legt die Leitung eine Serie an und ordnet ihr Turniere zu, speichert der Spieleserver in der EU den Namen der Serie, die
@@ -452,7 +455,7 @@ export function PrivacyText() {
       </p>
       <p>
         <strong>Verein oder Schule (Organisationen):</strong> Stellst du einen Antrag auf eine Gruppe oder bist du Mitglied einer, speichert der Spieleserver in der EU
-        deine Geräte-Kennung, deinen Spitznamen, dein Tierbild (und, wenn du es zeigst, dein Wappen), den Namen und die Art der Gruppe, deine Rollen darin
+        deine Geräte-Kennung, deinen Spitznamen, dein Tierbild, den Namen und die Art der Gruppe, deine Rollen darin
         (etwa Leitung, Schiedsrichter oder Anmeldung) und ein Protokoll, wer wann welche Rolle vergeben, angenommen, abgelehnt oder entzogen hat (nur die
         öffentlichen Kurzkennungen und Spitznamen, keine Geräte-Kennungen). Bei einem Antrag kommen der Zweck, den du angibst, der Zeitpunkt und zur Begrenzung der Anträge ein Prüfwert deines Anschlusses hinzu; der
         Betreiber der Seite sieht ihn ohne deine Geräte-Kennung und gibt die Gruppe frei oder lehnt ab. Entschiedene Anträge werden 30 Tage nach der
@@ -609,7 +612,7 @@ export function PrivacyText() {
         rechnen Computergegner auf dem Spieleserver.
       </p>
 
-      <h2>Stufen, Titel und Rahmen</h2>
+      <h2>Stufen und Titel</h2>
       <p>
         Im Spielerpass zeigt die App eine Stufe mit Titel (von „Gast“ bis „Hofrat“). Sie wird ausschließlich auf deinem Gerät aus dem Partiebuch deines
         Passes berechnet (gewertete Partien, Lerntage, Stempel). Es gibt dafür keine Ranglisten und keine Spielränge, und es wird nichts an einen Server
@@ -620,13 +623,11 @@ export function PrivacyText() {
       <p>
         <strong>Was geteilt wird:</strong> Stufe und Titel verlassen dein Gerät nie von allein. Beim „Pass teilen“ gelangen sie nur in den Schnappschuss, wenn
         du sie ausdrücklich ankreuzt (Vorgabe: aus). In Online-Räumen sieht niemand deine
-        Stufe oder deinen Titel; dort kann höchstens ein Avatar-Rahmen, eine kurze Kennung ohne Personenbezug, als Teil deines Raumprofils (neben Spitzname und
-        Emoji-Bild) mitgehen, und nur freiwillig. In Klassen und Schulgruppen ist das Anzeigen von Rahmen und Titel zunächst aus; nur die Leitung kann es für
-        ihre Klasse einschalten und wieder ausschalten. Nie gespeichert oder gesendet werden Spielstände, Züge oder Ergebnisse aus dem Partiebuch im Zuge
-        dieser Funktion; der Server kann nicht prüfen, ob ein Rahmen „verdient“ ist, und sieht deinen Pass nicht.
+        Stufe oder deinen Titel. Nie gespeichert oder gesendet werden Spielstände, Züge oder Ergebnisse aus dem Partiebuch im Zuge
+        dieser Funktion.
       </p>
       <p>
-        <strong>Ausschalten:</strong> Mit dem Schalter „Belohnungen nicht anzeigen“ im Stempelheft deines Passes blendest du Stufe, Titel und alle
+        <strong>Ausschalten:</strong> Mit dem Schalter „Belohnungen nicht anzeigen“ auf der ersten Seite des Stickerbuchs („Ich → Pass → Stickerbuch“) blendest du Stufe, Titel und alle
         Hinweise darauf aus. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
 
@@ -652,6 +653,7 @@ export function PrivacyText() {
       <p>Das bleibt nach dem Löschen:</p>
       <ul>
         <li>Ergebnisse in Turnieren und Serien unter „Gelöschter Pass“,</li>
+        <li>dein Name und Bild in der Freundesliste auf den Geräten deiner Freunde, bis sie den Eintrag entfernen,</li>
         <li>gemeinsame Summen, etwa Klassenziele, gemeinsame Quests und Schilder am Maibaum, ohne deinen Namen,</li>
         <li>Pakete, die du in die Bibliothek einer Schule gestellt hast, und das an der gemeinsamen Baustelle Gebaute,</li>
         <li>zu eingelösten Gutscheinen die Kennung, der Zeitpunkt und ein Hashwert,</li>

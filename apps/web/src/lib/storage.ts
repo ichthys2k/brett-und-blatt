@@ -54,6 +54,8 @@ const PASS_KEY_KEY = 'brett-und-blatt:passschluessel';
 export interface Profile {
   name: string;
   avatar: string;
+  /** Wann Name oder Bild zuletzt selbst geändert wurden (ms); der jüngere Stand gilt auf allen Geräten. */
+  at?: number;
 }
 
 /** Ersatz, falls der Speicher gesperrt ist: gilt dann nur, bis die Seite neu lädt. */
@@ -175,6 +177,7 @@ export const storage = {
     remove('brett-und-blatt:spielfigur');
     remove('brett-und-blatt:reaktionsrad');
     remove('brett-und-blatt:figur-ruhig');
+    remove('brett-und-blatt:profilbild');
     remove('brett-und-blatt:kartenruecken');
     remove(RESCUE_KEY);
     remove(PARTIAL_KEY);

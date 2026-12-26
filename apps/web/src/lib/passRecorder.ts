@@ -97,9 +97,17 @@ export function earnsNothing(input: RecordInput, index: number, rated: boolean):
   return !rated && (Boolean(input.online) || forfeited || (input.resigned ?? []).length > 0);
 }
 
+/**
+ * Spiele, die nur festhalten, wer gewonnen hat (Tischpartie): Ein Sieg ist dort gemeldet, gelost oder verschenkt und ließe
+ * sich beliebig oft holen. Sie zählen deshalb für nichts Eigenes: kein Partiebuch, keine Backzeit, kein Pokal, kein Stempel,
+ * kein Quest-Fortschritt. Die Turniertabelle zählt der Server, unabhängig davon.
+ */
+export const UNREWARDED_GAMES: readonly string[] = ['table-match'];
+
 /** Welche Zeilen entstehen aus einem Partieende? Rein, ohne Speicher. */
 export function rowsFor(input: RecordInput): RecordRow[] {
   const { seats, result } = input;
+  if (UNREWARDED_GAMES.includes(input.gameId)) return [];
   const mode: Mode = input.online ? (input.online.tournament ? 'tournament' : 'online') : localMode(seats);
   const humansSeats = seats.map((seat, index) => ({ seat, index })).filter(({ seat }) => seat.kind === 'human');
   const mine = input.online ? (input.online.yourSeat === null ? [] : humansSeats.filter(({ index }) => index === input.online!.yourSeat).map((entry) => ({ ...entry, passId: null as string | null }))) : [];
@@ -333,6 +341,14 @@ export function usePassRecorder(options: {
   const [reward, setReward] = useState<string | null>(null);
   const [bake, setBake] = useState<string | null>(null);
   const started = useRef<{ id: string; at: number }>({ id: session.id, at: Date.now() });
+  // Stickerbuch: Stand beim Betreten des Tisches merken, damit am Ende genau das Neue angekündigt wird.
+  const stickers = useRef<Promise<() => void> | null>(null);
+  useEffect(() => {
+    if (online?.display || passBook.activeIsGuest()) return;
+    stickers.current = Promise.all([import('./stickerbook/announce'), import('./stickerbook/collect')]).then(([announce, collect]) => announce.watchStickers(collect.currentBook));
+    stickers.current.catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.id]);
   const done = useRef<string | null>(null);
   if (started.current.id !== session.id) started.current = { id: session.id, at: Date.now() };
   const result = session.result;
@@ -413,7 +429,10 @@ export function usePassRecorder(options: {
       }
       // Stufenaufstieg (#574): ruhige Zeile, nur wenn der aktive Pass mitgespielt hat (Gäste und „nicht anzeigen“ regelt `checkNotice`).
       const activeId = passBook.activeId();
-      if (rows.some((row) => row.passId === null || row.passId === activeId)) setReward(checkNotice('game')?.text ?? null);
+      if (rows.some((row) => row.passId === null || row.passId === activeId)) {
+        setReward(checkNotice('game')?.text ?? null);
+        void stickers.current?.then((announce) => announce()).catch(() => undefined);
+      }
     } catch {
       // Das Partiebuch ist eine Zugabe und darf nie den Tisch stören.
     }

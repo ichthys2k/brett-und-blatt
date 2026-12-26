@@ -9,10 +9,11 @@
  */
 import { sameValue, baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
-import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
+import { FullscreenIcon, TableHostProvider, TableView, signOnly, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
+import '../../lib/kulissenBoden';
 import { GrafikRegler, grafikStand, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
-import { math, QuestionBody, QuizDock, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
+import { math, QuestionBody, QuizDock, setTable3DFigureSet, SpeakButton, useSpokenParts, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
@@ -359,6 +360,17 @@ interface Framing {
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
   const framing = baseFraming(spec, camera);
+  // Nur eine Tafel: näher heran, damit die Frage groß und ganz zu lesen ist.
+  if (signOnly(spec)) return { azimuth: 0, polar: 1.0, radius: 0.92, lookY: 0.09, lookZ: -0.03 };
+  // Brett mit Tafel dahinter: etwas weiter weg und höher, damit die Tafel nicht am oberen Rand abgeschnitten wird.
+  if (spec.zones.some((z) => z.kind === 'sign')) return { ...framing, radius: framing.radius * 1.08, lookZ: (framing.lookZ ?? 0) - 0.05 };
+  // Legespiele: etwas näher an Bänkchen und Plättchen.
+  if (spec.zones.some((z) => z.kind === 'bench')) return { ...framing, radius: framing.radius * 0.9 };
+  // Reine Würfeltische: näher heran, damit die Augen zu erkennen sind.
+  if (spec.zones.some((z) => z.kind === 'cup' || z.kind === 'dice') && !spec.zones.some((z) => ['grid', 'points', 'hand', 'seat-hand'].includes(z.kind))) return { ...framing, radius: framing.radius * 0.82 };
+  // Reine Kartentische: näher heran, damit die Karten auf dem Tisch gut zu lesen sind.
+  const cardsOnly = spec.zones.some((z) => z.kind === 'pile' || z.kind === 'stock' || z.kind === 'trick') && !spec.zones.some((z) => ['grid', 'points', 'dice', 'cup', 'bench', 'rack', 'arena'].includes(z.kind));
+  if (cardsOnly) return { ...framing, radius: framing.radius * 0.82, lookZ: (framing.lookZ ?? 0) - 0.02 };
   // Wertige Bretter etwas näher heran, damit Maserung und Steine zu sehen sind.
   if (spec.zones.some((z) => (z.kind === 'points' || z.kind === 'grid') && z.finish && !(z.kind === 'points' && z.shape === 'hex')) && !spec.zones.some((z) => z.kind === 'supply' && (z.style === 'bowl' || z.style === 'lid'))) return { ...framing, radius: framing.radius * 0.86, lookZ: (framing.lookZ ?? 0) + 0.02 };
   return framing;
@@ -751,11 +763,13 @@ function TableQuestionCard({ question, onTyped }: { question: TableQuestion; onT
   const [open, setOpen] = useState(true);
   useEffect(() => setOpen(true), [question.text, question.image]);
   const { typed } = question;
+  const speech = useSpokenParts([question.text], `${question.text}|${question.image ?? ''}`);
   return (
     <section className="bub-3d-question-card bub-game-panel" aria-label="Frage">
       <button type="button" className="bub-game-button bub-3d-question-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <span aria-hidden="true">{open ? '▾' : '▸'}</span> Frage
       </button>
+      <SpeakButton speak={speech.speak} label="Frage vorlesen" />
       {open && (
         <QuestionBody
           question={question.text}

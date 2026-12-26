@@ -1,4 +1,4 @@
-import { cleanAction, type FzAction, type FzEffect, type FzResult, type FzView } from '@brett-und-blatt/world-figurenzauber';
+import { cleanAction, type FzAction, type FzCue, type FzEffect, type FzResult, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { isSeriesRounds, type SeriesTally } from '@brett-und-blatt/engine';
 import { isRoomInvite, parseRoomCode } from './codes';
 import { MUTSCHELBACH_COUNT } from './mutschelbach';
@@ -9,7 +9,7 @@ import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestI
 import { isWorldMode, type WorldMode, type WorldModeInfo } from './worldMode';
 import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
 import { isWorldItemCount, isWorldItemKind, cleanWorldItemPos, WORLD_ITEM_OP_PATTERN, WORLD_ITEM_SOURCES, isWorldItemId, type WorldItem, type WorldItemGone, type WorldItemResult, type WorldItemSource } from './worldItems';
-import { TABLE_AT_MAX, TABLE_ZONE_PATTERN, sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
+import { MAX_FIGURE_TEXT, TABLE_AT_MAX, TABLE_ZONE_PATTERN, sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
 import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, LeadCommand, LeadState, ReviewItem, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
 
 /**
@@ -151,7 +151,7 @@ export interface MemberInfo {
   crest?: string;
   /** Kennung des Avatar-Rahmens (`^[a-z0-9-]{1,20}$`, #572); fehlt er, zeigt der Client den Avatar ohne Rahmen. Nie Stufe oder Titel. */
   frame?: string;
-  /** Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will. */
+  /** Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will oder als Profilbild gewählt hat (`bild:figur`). */
   figure?: string;
   connected: boolean;
   /** Name und Bild hat die Raumleitung festgelegt – das Mitglied kann sie nicht mehr ändern. */
@@ -352,7 +352,7 @@ export type ClientMessage =
    */
   | { type: 'partyInvite'; member: string; party: string }
   /**
-   * Klassendorf (D5 #1906), nur die Raumleitung: „Ruhe bitte“ ein- oder ausschalten. Solange sie an ist, entfallen
+   * Klassenstadt, nur die Klassenleitung: „Ruhe bitte“ ein- oder ausschalten. Solange sie an ist, entfallen
    * Schnellsätze, Emotes und Gesten der anderen (der Server verwirft sie); Standard aus.
    */
   | { type: 'setQuiet'; on: boolean }
@@ -363,8 +363,6 @@ export type ClientMessage =
   | { type: 'worldMode'; want: WorldMode }
   /** Stimme zur offenen Abstimmung über den Spielmodus; lässt sich ändern, solange sie läuft. */
   | { type: 'worldModeVote'; yes: boolean }
-  /** Klassendorf (D5 #1906), nur die Raumleitung: Dorf schließen – alle anderen verlassen es, Neue kommen nicht mehr herein. */
-  | { type: 'closeVillage' }
   /**
    * Klassenstadt, jedes angemeldete Mitglied: An diesem Tisch läuft die private Runde mit diesem Raumcode (sie steht nie in
    * der offenen Liste). Höchstens `MAX_TABLE_ROUNDS` Tische; alle sehen `RoomMessage.tables`. Anderswo abgelehnt.
@@ -537,8 +535,6 @@ export interface RoomMessage {
   partyName?: string;
   /** Hier gibt es Einladungen in die Party (`partyInvite`): privater Raum der Stadt, keine Klasse. */
   partyInvites?: true;
-  /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen. */
-  klassendorf?: { quiet?: true; closed?: true };
   /** Raum für Figurenzauber: nur privat, höchstens 32 Mitglieder, ohne Sprache und Welt-Nachrichten; Positionen nur über den Server. */
   figurenzauber?: true;
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
@@ -663,9 +659,9 @@ export type ServerMessage =
   | { type: 'worldEvent'; from: string; payload: string }
   /**
    * Figurenzauber, je Empfänger eigens gebaut: `view` (eigene Sicht, nie fremde Rollen vor der Auflösung), `result` (Antwort
-   * auf die eigene Aktion), `effect` (nur an Lebende mit Sicht darauf), `correct` (eigene Pose abgelehnt: dorthin zurück).
+   * auf die eigene Aktion), `effect` (nur an Lebende mit Sicht darauf), `correct` (eigene Pose abgelehnt: dorthin zurück). `cue` (nur gehört: Art und ungefährer Ort, ohne wer, an Lebende in Hörweite ohne Sicht).
    */
-  | { type: 'figur'; now: number; view?: FzView; result?: FzResult; effect?: FzEffect; correct?: { round: number; p: [number, number, number] } }
+  | { type: 'figur'; now: number; view?: FzView; result?: FzResult; effect?: FzEffect; cue?: FzCue; said?: { from: string; say: number }; correct?: { round: number; p: [number, number, number] } }
   /** Figurenzauber: Lage einer anderen, lebenden Figur. */
   | { type: 'figurPose'; from: string; p: [number, number, number]; yaw: number; a?: string }
   /**
@@ -785,14 +781,14 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
   switch (m.type) {
     case 'hello':
       return isInt(m.protocol) && isString(m.token, 100) && m.token.length >= 16 && isString(m.name) && isString(m.avatar, 20)
-        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}), ...inviteField(m.invite), ...partyProofField(m.party) }
+        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= MAX_FIGURE_TEXT ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}), ...inviteField(m.invite), ...partyProofField(m.party) }
         : null;
     case 'display':
       if (!isInt(m.protocol)) return null;
       if (m.token === undefined) return { type: 'display', protocol: m.protocol, ...inviteField(m.invite) };
       return isString(m.token, 100) && m.token.length >= 16 ? { type: 'display', protocol: m.protocol, token: m.token, ...inviteField(m.invite) } : null;
     case 'setName':
-      return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}) } : null;
+      return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= MAX_FIGURE_TEXT ? { figure: m.figure } : {}) } : null;
     case 'setGame':
       return isString(m.gameId, 60) ? { type: 'setGame', gameId: m.gameId } : null;
     case 'setOption':
@@ -911,8 +907,6 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return isWorldMode(m.want) ? { type: 'worldMode', want: m.want } : null;
     case 'worldModeVote':
       return typeof m.yes === 'boolean' ? { type: 'worldModeVote', yes: m.yes } : null;
-    case 'closeVillage':
-      return { type: 'closeVillage' };
     case 'tableRound': {
       if (!isTableOrt(m.ort)) return null;
       if (m.code === null) return { type: 'tableRound', ort: m.ort, code: null };

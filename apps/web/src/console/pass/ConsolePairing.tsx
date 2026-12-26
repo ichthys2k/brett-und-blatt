@@ -159,7 +159,7 @@ function PassChoice({ chosen, setChosen, pins, setPins }: { chosen: string[]; se
         const on = chosen.includes(entry.id);
         return (
           <div key={entry.id}>
-            <KnsToggleRow label={`${entry.avatar} ${entry.name || t('passes.noName')}`} hint={entry.lock ? `🔒 ${t('pairing.lockedHint')}` : undefined} checked={on} onChange={(next) => setChosen(next ? [...chosen, entry.id] : chosen.filter((id) => id !== entry.id))} />
+            <KnsToggleRow label={entry.name || t('passes.noName')} hint={entry.lock ? `🔒 ${t('pairing.lockedHint')}` : undefined} checked={on} onChange={(next) => setChosen(next ? [...chosen, entry.id] : chosen.filter((id) => id !== entry.id))} />
             {on && entry.lock && <KnsTextRow label={t('pairing.pinFor', { name: entry.name })} type="password" autoComplete="off" value={pins[entry.id] ?? ''} onChange={(value) => setPins({ ...pins, [entry.id]: value })} />}
           </div>
         );

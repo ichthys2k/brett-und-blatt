@@ -9,6 +9,8 @@ import { ALBUM_KEY, mergeAlbum, sameAlbum, sanitizeAlbum, type Album } from './a
 import { BOOK_KEY, onGameRecorded, TROPHIES_KEY } from './passRecorder';
 import { mergeTrophies, sameTrophies, sanitizeTrophies, type Trophy } from './pokale';
 import { emptyBook, mergeBooks, sameBooks, sanitizeBook, type Book } from './partiebuch';
+import { mergeStickerStates, sameStickerState, sanitizeStickerState, type StickerState } from './stickerbook/state';
+import { loadStickerState, saveStickerState } from './stickerbook/store';
 import { CHILD_PASSES_KEY } from './classPasses';
 import { LIBRARY_KEY } from './library';
 import { LEARN_KEY } from './learnStore';
@@ -16,7 +18,7 @@ import { CLASS_PACKS_KEY, LEAD_KEYS_KEY, mergeClassPackLinks, sameClassPackLinks
 import { ARCHIVE_SHARES_KEY, mergeArchiveShares, sameArchiveShares, sanitizeArchiveShares, type Shares as ArchiveShares } from './archiveShare';
 import { PACK_SHARES_KEY, mergePackShares, samePackShares, sanitizePackShares, type Shares as PackShares } from './packShare';
 import type { LeadKeyPair } from './classCrypto';
-import { collectionFromStored, compactCollection, compactLearnBook, emptyCollection, emptyLearnBook, learnBookToStored, mergeCollections, mergeLearnBooks, sameCollection, sameLearnBook, sanitizeCollection, sanitizeLearnBook, type AnkiCollection, type LearnBook } from '@brett-und-blatt/engine';
+import { collectionEntries, collectionFromEntries, collectionFromStored, compactCollection, compactLearnBook, emptyCollection, emptyLearnBook, learnBookEntries, learnBookFromEntries, learnBookToStored, mergeCollections, mergeLearnBooks, sameCollection, sameLearnBook, sanitizeCollection, sanitizeLearnBook, type AnkiCollection, type LearnBook } from '@brett-und-blatt/engine';
 import { mergeChildPasses, sameChildPasses, sanitizeChildPasses, type ChildPasses } from './classPassesCore';
 import { applyItems, collectItems, mergeItems, sameItems, sanitizeItems, syncedNames, type Items } from './settingsBlock';
 import { ORGS_KEY, loadAllOrgEntries } from './orgServer';
@@ -164,8 +166,10 @@ export function registerWebPassBlocks(): void {
     sanitize: (value) => compactCollection(collectionFromStored(value)),
     merge: (remote, local) => compactCollection(mergeCollections(sanitizeCollection(remote), sanitizeCollection(local))),
     same: (a, b) => sameCollection(sanitizeCollection(a), sanitizeCollection(b)),
+    parts: { toEntries: collectionEntries, fromEntries: collectionFromEntries },
   });
-  // Lernbuch (#101, L5): Lernstand der eigenen Sammlung; je Karte gilt die jüngste Antwort, das Protokoll vereint sich (30 Tage), höchstens 60 000 Zeichen.
+  // Lernbuch (#101, L5): Lernstand der eigenen Sammlung; je Karte gilt die jüngste Antwort, das Protokoll vereint sich (30 Tage). Wird es zu groß
+  // für einen Block, verteilt der Abgleich es auf Teile (`parts`).
   registerPassBlock<LearnBook>({
     name: 'lernen',
     read: () => {
@@ -179,6 +183,7 @@ export function registerWebPassBlocks(): void {
     sanitize: (value) => sanitizeLearnBook(value),
     merge: (remote, local) => compactLearnBook(mergeLearnBooks(sanitizeLearnBook(remote), sanitizeLearnBook(local)), Date.now()),
     same: (a, b) => sameLearnBook(sanitizeLearnBook(a), sanitizeLearnBook(b)),
+    parts: { toEntries: learnBookEntries, fromEntries: learnBookFromEntries },
   });
   // Schlüssel der Leitung für den Lernstand der Klasse (#224): das älteste Paar gilt auf allen Geräten, damit jede Leitung ihre Stände öffnen kann.
   registerPassBlock<LeadKeyPair | null>({
@@ -287,6 +292,16 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeTrophies,
     merge: mergeTrophies,
     same: sameTrophies,
+  });
+  // Stickerbuch: eingeklebte Sticker (Vereinigung) und Ziele (je Ziel die jüngere Änderung). Die Sticker selbst
+  // stehen nicht darin, sie ergeben sich aus den übrigen Blöcken.
+  registerPassBlock<StickerState>({
+    name: 'stickerbuch',
+    read: () => loadStickerState(),
+    write: (state) => saveStickerState(state, false),
+    sanitize: sanitizeStickerState,
+    merge: mergeStickerStates,
+    same: sameStickerState,
   });
   // Sammelalbum (#148): Funde je Kapitel mit dem Zeitpunkt des ersten Fundes; die früheste Zeit gewinnt.
   registerPassBlock<Album>({

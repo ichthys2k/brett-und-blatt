@@ -28,12 +28,15 @@
 .bub-av-img + .bub-av-emoji {
   display: none;
 }
-/* Porträt im Wappenschild (#491): in jedem Aussehen das Bild (#1513), das Emoji nur ohne Bild. */
-.bub-crest-portrait {
-  display: inline;
+/* Großes, animiertes Profilbild: dieselbe runde Fläche wie das Standbild. */
+.bub-av-live {
+  overflow: hidden;
+  background: #f1e8d4;
 }
-.bub-crest-portrait + .bub-crest-emoji {
-  display: none;
+.bub-av-live > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 button[data-avatar] .bub-av-img,
 fieldset button .bub-av-img {

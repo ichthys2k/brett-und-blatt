@@ -141,7 +141,7 @@ export function OnlineSignup({ view, code, state, send }: { view: TournamentView
               {waiting.map((p) => (
                 <KnsListItem
                   key={p.id}
-                  leading={<Avatar value={p.avatar} />}
+                  leading={<Avatar value={p.avatar} own={p.id === view.you} />}
                   title={p.name}
                   actions={
                     <>
@@ -165,7 +165,7 @@ export function OnlineSignup({ view, code, state, send }: { view: TournamentView
               <KnsListItem
                 key={p.id}
                 className={p.id === view.you ? 'kns-match-mine' : undefined}
-                leading={<Avatar value={p.avatar} />}
+                leading={<Avatar value={p.avatar} own={p.id === view.you} />}
                 title={p.name}
                 trailing={checkin ? (p.present ? '✅' : '⬜') : undefined}
                 actions={
@@ -258,7 +258,7 @@ export function LocalSignup({ view, code, state, send }: { view: TournamentView;
             {entrants.map((p) => (
               <KnsListItem
                 key={p.id}
-                leading={<Avatar value={p.avatar} />}
+                leading={<Avatar value={p.avatar} own={p.id === view.you} />}
                 title={p.name}
                 trailing={view.settings.checkin ? (p.present ? '✅' : '⬜') : undefined}
                 actions={
