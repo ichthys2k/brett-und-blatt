@@ -1,7 +1,10 @@
 import { FLAG_WET, type ActorView } from '@brett-und-blatt/strategie/light';
 
 import { HERO_IDS } from '../heroes';
-import { THING_KINDS, kindIndex } from '../types';
+import { BUFF_KINDS, THING_KINDS, kindIndex } from '../types';
+
+/** „Alles umgedreht“: Die eigene Ansicht zeigt bei allen anderen nur Kartenrücken. Ändert nichts an Zielen und Befehlen. */
+export const isFlipped = (own: { buffs: readonly (readonly number[])[] } | null | undefined): boolean => Boolean(own?.buffs.some((b) => BUFF_KINDS[b[0]!] === 'verdeckt'));
 
 /* Auswahl von Zielen aus den sichtbaren Figuren (reine Rechnung für „Werfen“, Zeiger und Zielhilfe). */
 
@@ -17,7 +20,7 @@ export const KIND = {
 
 /** Arten der Figuren: eine Menge, kein Bereich (neue Figuren stehen hinten in der Liste). */
 let heroKinds: ReadonlySet<number> | null = null;
-export const isHeroKind = (kind: number): boolean => (heroKinds ??= new Set(HERO_IDS.map(kindIndex))).has(kind);
+export const isHeroKind = (kind: number): boolean => (heroKinds ??= new Set([...HERO_IDS.map(kindIndex), kindIndex('bennoturm'), kindIndex('konradoben')])).has(kind);
 
 type Seen = Pick<ActorView, 'id' | 'kind' | 'team' | 'x' | 'z' | 'dry' | 'flags'>;
 

@@ -23,7 +23,7 @@ export const klara: HeroModule = {
     ease: 2,
     color: '#c9409a',
     passive: { name: 'Fünfmal gleich', text: 'Jede fünfte Fähigkeit im Team läutet ihre Glocke: Alle werden kurz schneller.' },
-    base: { dry: 610, dryUp: 67, puste: 120, pusteUp: 10, pusteRegen: 3.8, arm: 52, armUp: 5.8, guard: 12, guardUp: 2, speed: 4.2, range: 5.8, every: 1, regen: 2 },
+    base: { dry: 610, dryUp: 67, puste: 120, pusteUp: 10, pusteRegen: 3.8, arm: 53.5, armUp: 5.8, guard: 12, guardUp: 2, speed: 4.2, range: 5.8, every: 1, regen: 2 },
     abilities: kit(
       { name: 'Bimmeln', aim: 'selbst', range: 0, size: 4, cost: [32, 36, 40], cooldown: [11, 10, 9], v: { nass: [55, 85, 115], zeit: [0.8, 1, 1.2] }, craft: { nass: 0.5 }, say: (n) => `Läutet laut: ${n('nass')} Nässe, und Gegner rundum bleiben ${n('zeit')} s erschrocken stehen.` },
       { name: 'Erdbeertakt', aim: 'selbst', range: 0, size: 9, cost: [32, 35, 38], cooldown: [14, 13, 12], v: { takt: [30, 40, 50] }, say: (n) => `Ihr Team in der Nähe wirft 4 s lang ${n('takt')} % schneller.` },

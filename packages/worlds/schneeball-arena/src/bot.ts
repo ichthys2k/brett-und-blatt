@@ -254,6 +254,12 @@ export function think(s: ArenaState, h: Hero): void {
 
   // Festung steht ohnehin; wer den Schneemann spielt, hält still.
   if (hasBuff(h, 'festung') || hasBuff(h, 'pose')) return;
+  // Wer gerade fest steht (auf dem Klötzeturm), wirft und zaubert nur von dort.
+  if (moduleOf(h)?.holds?.(s, h)) {
+    h.order = { k: 'none' };
+    if (foes.length > 0) useAbilities(s, h, [...foes].sort((p, q) => gap(p, h) - gap(q, h))[0]!, foes, pals, false);
+    return;
+  }
   if (dodge(s, h)) {
     b.next = s.time + 0.25;
     return;

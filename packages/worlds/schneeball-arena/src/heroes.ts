@@ -24,7 +24,7 @@ const CLASSIC: Readonly<Record<(typeof CLASSIC_IDS)[number], HeroDef>> = {
     ease: 2,
     color: '#e58aa8',
     passive: { name: 'Schwung', text: 'Nach jedem Sprung macht der nächste Wurf 50 % nasser.' },
-    base: { dry: 600, dryUp: 66, puste: 100, pusteUp: 8, pusteRegen: 3.2, arm: 54, armUp: 6, guard: 14, guardUp: 2.4, speed: 4.5, range: 4.6, every: 0.95, regen: 1.8 },
+    base: { dry: 630, dryUp: 66, puste: 100, pusteUp: 8, pusteRegen: 3.2, arm: 56.5, armUp: 6, guard: 14, guardUp: 2.4, speed: 4.5, range: 4.6, every: 0.95, regen: 1.8 },
     abilities: kit(
       { name: 'Rösselsprung', aim: 'punkt', range: 4.5, size: 1.9, cost: [28, 30, 32], cooldown: [8, 7, 6], v: { nass: [70, 110, 150] }, craft: { nass: 0.8 }, say: (n) => `Springt im Schachzug (zwei vor, eins zur Seite) über alles hinweg und platscht mit ${n('nass')} Nässe auf.` },
       { name: 'Hufspritzer', aim: 'kegel', range: 4.4, size: 0.6, cost: [30, 34, 38], cooldown: [8, 7.5, 7], v: { nass: [65, 100, 135], langsam: [30, 35, 40] }, craft: { nass: 0.7 }, say: (n) => `Spritzt Schnee nach vorn: ${n('nass')} Nässe, Getroffene sind 1,5 s lang ${n('langsam')} % langsamer.` },
@@ -43,7 +43,7 @@ const CLASSIC: Readonly<Record<(typeof CLASSIC_IDS)[number], HeroDef>> = {
     ease: 1,
     color: '#8a8f9c',
     passive: { name: 'Dickes Mauerwerk', text: 'Unter 40 % Trockenheit wird er 25 % weniger nass.' },
-    base: { dry: 720, dryUp: 84, puste: 90, pusteUp: 7, pusteRegen: 2.9, arm: 51, armUp: 5.3, guard: 24, guardUp: 3.2, speed: 4.1, range: 4.4, every: 1.05, regen: 2.4 },
+    base: { dry: 800, dryUp: 84, puste: 90, pusteUp: 7, pusteRegen: 2.9, arm: 55.5, armUp: 5.3, guard: 30, guardUp: 3.2, speed: 4.3, range: 4.6, every: 1.05, regen: 2.4 },
     abilities: kit(
       { name: 'Stampfer', aim: 'selbst', range: 0, size: 3.4, cost: [30, 33, 36], cooldown: [8, 7.5, 7], v: { nass: [70, 110, 150], langsam: [40, 45, 50] }, craft: { nass: 0.7 }, say: (n) => `Stampft auf: Schnee rutscht rundum, ${n('nass')} Nässe und 1,6 s lang ${n('langsam')} % langsamer.` },
       { name: 'Schneemauer', aim: 'punkt', range: 6.5, size: 2.5, cost: [30, 30, 30], cooldown: [15, 13.5, 12], v: { zeit: [3, 3.7, 4.4] }, say: (n) => `Baut quer eine Mauer aus Schnee. Sie versperrt ${n('zeit')} s lang den Weg.` },
@@ -81,7 +81,7 @@ const CLASSIC: Readonly<Record<(typeof CLASSIC_IDS)[number], HeroDef>> = {
     ease: 3,
     color: '#7a52b8',
     passive: { name: 'Überraschung', text: 'Der erste Wurf aus einem Versteck macht 60 % nasser.' },
-    base: { dry: 570, dryUp: 62, puste: 105, pusteUp: 9, pusteRegen: 3.4, arm: 54, armUp: 6.2, guard: 12, guardUp: 2.2, speed: 4.4, range: 5, every: 0.95, regen: 1.8 },
+    base: { dry: 570, dryUp: 62, puste: 105, pusteUp: 9, pusteRegen: 3.4, arm: 52.5, armUp: 6.1, guard: 12, guardUp: 2.2, speed: 4.4, range: 5.4, every: 0.95, regen: 1.8 },
     abilities: kit(
       { name: 'Konfettiknaller', aim: 'punkt', range: 7, size: 2.3, cost: [32, 36, 40], cooldown: [8.5, 7.8, 7], v: { nass: [75, 115, 155], wirr: [0.8, 1, 1.2] }, craft: { nass: 0.75 }, say: (n) => `Knallt nach kurzer Zeit: ${n('nass')} Nässe und ${n('wirr')} s Durcheinander (langsam, keine Fähigkeiten).` },
       { name: 'Kartentrick', aim: 'punkt', range: 5, size: 2.2, cost: [35, 35, 35], cooldown: [15, 13.5, 12], v: { nass: [60, 95, 130] }, craft: { nass: 0.5 }, say: (n) => `Huscht weg und lässt für 4 s einen Doppelgänger stehen, der am Ende mit ${n('nass')} Nässe platzt.` },
@@ -119,7 +119,7 @@ const CLASSIC: Readonly<Record<(typeof CLASSIC_IDS)[number], HeroDef>> = {
     ease: 2,
     color: '#e8b321',
     passive: { name: 'Spritzige Federn', text: 'Jeder dritte Wurf spritzt und macht auch Gegner daneben zur Hälfte nass.' },
-    base: { dry: 530, dryUp: 56, puste: 115, pusteUp: 10, pusteRegen: 3.7, arm: 48, armUp: 5.4, guard: 10, guardUp: 1.9, speed: 4.1, range: 6.6, every: 1.05, regen: 1.7 },
+    base: { dry: 530, dryUp: 56, puste: 115, pusteUp: 10, pusteRegen: 3.7, arm: 48, armUp: 5.4, guard: 10, guardUp: 1.9, speed: 4.1, range: 6, every: 1.05, regen: 1.7 },
     abilities: kit(
       { name: 'Wasserwelle', aim: 'linie', range: 9, size: 2, cost: [30, 34, 38], cooldown: [7.5, 7, 6.5], v: { nass: [70, 105, 140] }, craft: { nass: 0.7 }, say: (n) => `Eine Welle rollt durch alle Gegner hindurch: ${n('nass')} Nässe, sie werden ein Stück weggeschoben.` },
       { name: 'Eisrutsche', aim: 'linie', range: 8.5, size: 2.4, cost: [30, 30, 30], cooldown: [15, 13.5, 12], v: { flott: [35, 45, 55], langsam: [30, 36, 42] }, say: (n) => `Friert 4 s lang eine Bahn: Freunde flitzen ${n('flott')} % schneller, Gegner rutschen ${n('langsam')} % langsamer.` },

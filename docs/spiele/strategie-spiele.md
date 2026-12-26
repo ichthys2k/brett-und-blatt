@@ -80,10 +80,20 @@ Zwei Karten (siehe unten). Die erste: ein verschneiter Marktplatz mit zwei Wegen
 | Schäferin Frieda | Hilfe | Wölfe und Schafe: Schaf schicken (versperrt), Pfiff, Wollknäuel, die ganze Herde |
 | Meta Mühle | Aufbau | Spiel Mühle: Schneefässer werfen von selbst, drei in einer Reihe sind eine Mühle; Fass rücken, Mehlstaub, Zwickmühle |
 | Dora Domino | Falle | Steinreihen, die nacheinander umfallen (jeder weitere macht nasser); Doppelsechs, Anstupsen, Kettenreaktion |
+| Molli Maulwurf | Flink | spürt Versteckte; Abtauchen, Stolperhügel, Gang mit zwei Löchern fürs Team, Überall Hügel |
+| Benno Bauklotz | Baumeister | wirft vom Klötzeturm weiter; Klotzrutsche, Schneeschaufel (räumt Mauern und Fallen), Schneeburg |
+| Minna Minigolf | Weite | Bälle über Bande machen nasser; Windmühlenschlag, Rampe zum Hüpfen, Hole-in-one |
+| Mika Mikado | Weite | ruhige Hand; Stäbchen, die liegen bleiben und bremsen, Aufsammeln, Wackelfrei, Alle 41 |
+| Konrad Kugel | Schutz | wachsende Rollkugel als Deckung (eigene Kugel, nicht die der Gassenkarte); Anrollen, Loslassen, Draufklettern, Lawine |
+| Zenzi Zurück | Störer | würfelt bei jedem Wurf (Sechs: sofort noch einmal); Zurücksetzen, Vorrücken, Sicheres Feld, Alles auf Anfang |
+| Funkel | Hilfe | kleiner Drache, rutschige Stellen bremsen ihn nicht; Warmer Hauch, Schmelzen, Eierschale, Großes Niesen |
+| Gretel Greif | Retterin | flattert über Hecken; Huckepack, Flügelschlag (Bälle zurück), Sturzflug, Rundflug |
+| Memo Merkur | Trickser | zweimal dieselbe Figur ist ein Pärchen; Pärchen, Aufgedeckt, Gemerkt (nie die große Fähigkeit), Alles umgedreht (nur Anzeige) |
+| Vera Vierfarb | Trickser | Farbe wechselt je Wurf; Zieh zwei, Aussetzen, Richtungswechsel, Farbwahl |
 
 **Neue Figuren** (seit 25.12.2026) stehen je in einer Datei `packages/worlds/schneeball-arena/src/helden/<id>.ts` (Werte, Texte, Bot, Zeichen, Haken in die Regeln, Vertrag `helden/types.ts`). Dazu: Kennung hinten an `helden/ids.ts` anhängen (nie umsortieren, die Nummern gehen übers Netz), in `helden/index.ts` eintragen, eine 3D-Figur unter `packages/strategie/src/stage/heroes/<id>.ts` mit Eintrag in `figures.ts` und `types.ts`, und Tests in `test/regeln.test.ts`.
 
-**Aufgestellte Dinge** (Schafe, Fässer, Dominosteine) stehen in `ArenaState.things` (`src/things.ts`, Verhalten in `HeroModule.thing`): kein Ziel, nie nass, nur für das eigene Team oder in Sicht im Rahmen, je Figur gedeckelt (3 Schafe plus 5 der Herde, 4 Fässer, 10 Steine), bei der Übergabe gesichert.
+**Aufgestellte Dinge** (Schafe, Fässer, Dominosteine, Hügel, Löcher, Burg, Rampe, Stäbchen, Rollkugel) stehen in `ArenaState.things` (`src/things.ts`, Verhalten in `HeroModule.thing`): kein Ziel, nie nass, nur für das eigene Team oder in Sicht im Rahmen, je Figur gedeckelt (3 Schafe plus 5 der Herde, 4 Fässer, 10 Steine, 3 Hügel, 2 Löcher, 12 Stäbchen, je eine Burg, Rampe und Rollkugel), bei der Übergabe gesichert.
 
 Kleine Helfer („Bäuerchen“) laufen in Wellen über die Wege. Erfahrung hebt die Stufe bis 8, Kekse kaufen Ausrüstung an der Bude (sechs Plätze).
 
@@ -122,7 +132,41 @@ Beide Spiele sind fertig spielbar unter `#/welt/farbenland` und `#/welt/schneeba
 | Schneeball-Arena mit zwölf Figuren (25.12.2026), schwer, je drei zufällige | 1600 | linke Seite 49 %, Ende im Mittel nach 7:04, jede Figur 39 bis 60 % |
 | Schneeball-Arena mit sechzehn Figuren (25.12.2026), schwer, Marktplatz | 800 bis 1600 | linke Seite 49 %, die vier neuen 47 bis 54 %, alle 37 bis 65 % |
 | dasselbe auf „Die große Kugel“ | 800 | die vier neuen 45 bis 59 %; die alten streuen dort schon ohne die neuen von 32 bis 64 % |
+| Schneeball-Arena mit 21 Figuren (25.12.2026), schwer, Marktplatz | 1200 | linke Seite 48 %, die fünf neuen 43 bis 56 %, alle 41 bis 61 % |
+| dasselbe auf „Die große Kugel“ | 1200 | die fünf neuen 47 bis 55 %; ältere außerhalb 40 bis 60 %: Balduin 63 %, Bruno 60 %, Lotte 35 %, Poldi 32 % |
 | Schneeball-Arena, schwer gegen leicht | 40 | schwer gewinnt alle |
+| Schneeball-Arena mit 26 Figuren, nachgestellt (26.12.2026), schwer, beide Karten | je 1600 | linke Seite 48 % bzw. 50 %, alle Figuren 40 bis 60 % (Messstreuung etwa ±5 Punkte) |
+
+**Siegesanteil je Figur vor und nach dem Nachstellen (26.12.2026, Bots schwer, 8 Minuten, je 1600 Runden mit zufälligen Teams):**
+
+| Figur | Marktplatz vorher | nachher | Kugel vorher | nachher |
+|---|---|---|---|---|
+| Rosa Rössel | 52 % | 51 % | 37 % | 40 % |
+| Bruno Turm | 40 % | 46 % | 48 % | 55 % |
+| Dame Herzeline | 47 % | 45 % | 58 % | 56 % |
+| Till Joker | 54 % | 59 % | 47 % | 43 % |
+| Wanda Würfel | 56 % | 54 % | 58 % | 48 % |
+| Erna Ente | 61 % | 59 % | 68 % | 58 % |
+| Lotte | 44 % | 55 % | 32 % | 41 % |
+| Kalle | 43 % | 42 % | 44 % | 42 % |
+| Klara | 45 % | 45 % | 45 % | 46 % |
+| Balduin | 60 % | 52 % | 65 % | 57 % |
+| Nele | 50 % | 51 % | 46 % | 47 % |
+| Poldi | 39 % | 47 % | 35 % | 49 % |
+| Kunibert | 52 % | 53 % | 42 % | 41 % |
+| Frieda | 53 % | 45 % | 60 % | 57 % |
+| Meta | 48 % | 47 % | 58 % | 57 % |
+| Dora | 41 % | 47 % | 49 % | 47 % |
+| Molli | 46 % | 48 % | 32 % | 41 % |
+| Benno | 50 % | 51 % | 49 % | 47 % |
+| Minna | 54 % | 51 % | 59 % | 55 % |
+| Mika | 53 % | 47 % | 60 % | 56 % |
+| Konrad | 44 % | 43 % | 44 % | 43 % |
+| Zenzi | 44 % | 49 % | 37 % | 41 % |
+| Funkel | 48 % | 49 % | 56 % | 58 % |
+| Gretel | 61 % | 55 % | 52 % | 57 % |
+| Memo | 58 % | 50 % | 59 % | 58 % |
+| Vera | 56 % | 58 % | 60 % | 60 % |
 
 Zahlen zum Drehen: `packages/worlds/farbenland/src/data.ts` und `packages/worlds/schneeball-arena/src/tuning.ts`. Rechenzeit je Schritt unter 0,5 ms, Rahmen höchstens etwa 5 KB, Übergabestand höchstens 5,4 KB.
 

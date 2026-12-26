@@ -9,18 +9,19 @@ import { abilitiesOf } from '../view';
 import type { Portraits } from './HeroPicker';
 import { ABILITY_ICONS, ICON, ITEM_ICONS } from './icons';
 import { whyNot } from './session';
-import { KIND, isHeroKind } from './targets';
+import { KIND, isFlipped, isHeroKind } from './targets';
 
 /* Übersetzung des Rahmens in die Eingaben der HUD-Bausteine. Reine Funktionen. */
 
 export function abilityViews(own: ArenaOwn, aiming: number | null, keys: boolean): AbilityView[] {
   const id = HERO_IDS[own.hero]!;
+  const echo = own.echo ? abilitiesOf(own.echo[0]!)[own.echo[1]!] : undefined;
   return abilitiesOf(own.hero).map((def, i) => {
     const rank = own.ranks[i]!;
     const why = whyNot(own, i);
     return {
       id: SLOTS[i]!,
-      name: def.name,
+      name: id === 'memo' && i === 2 && echo ? `Gemerkt: ${echo.name}` : def.name,
       icon: ABILITY_ICONS[id][i]!,
       ...(keys ? { key: SLOTS[i]!.toUpperCase() } : {}),
       hint: def.describe(Math.max(1, rank), own.craft),
@@ -97,6 +98,9 @@ export function teamBoard(f: ArenaFrame, roster: readonly RosterEntry[], me: str
   }));
 }
 
+/** Farbe der Punkte, solange man nur Kartenrücken sieht. */
+export const CARD_BACK = '#9b8fc4';
+
 /** Zeichen der Karte aus den sichtbaren Figuren. */
 export function mapPoints(list: readonly ActorView[], f: ArenaFrame): StrategyMapPoint[] {
   const out: StrategyMapPoint[] = [];
@@ -113,7 +117,7 @@ export function mapPoints(list: readonly ActorView[], f: ArenaFrame): StrategyMa
       if (v.dry > 0) out.push({ ...base, shape: 'square', size: 4.5 });
     } else if (v.kind === KIND.fake) out.push({ ...base, shape: 'square', size: 4.5 });
     else if (v.kind === KIND.camp) out.push({ ...base, shape: 'diamond', size: 2.8 });
-    else if (isHeroKind(v.kind)) later.push({ ...base, shape: 'dot', size: 6 });
+    else if (isHeroKind(v.kind)) later.push({ ...base, shape: 'dot', size: 6, ...(isFlipped(f.own) && v.id !== f.own?.id ? { color: CARD_BACK } : {}) });
     else out.push({ ...base, shape: 'dot', size: 2.4 });
     if (v.id === f.own?.id) later.push({ ...base, id: 'ich', shape: 'ring', color: '#ffd84a', size: 9 });
   }
