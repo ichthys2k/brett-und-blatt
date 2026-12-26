@@ -98,6 +98,7 @@ import { SeeGemeinsamSpiel, SeeSpiel, SeeWahlFenster, type SeeStand } from './St
 import { OBEN, Turm, mitteOben, neueTurmLage, type TurmLage } from './Turm';
 import { TurmGemeinsamSpiel, TurmSpiel, TurmWahlFenster, TurmWarteraum, type TurmStand } from './TurmFenster';
 import type { TurmOnline } from '../turm/gemeinsam';
+import type { VrBruecke, VrRundenTafel } from '../vrTurm';
 import { usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
 import './mutschelbach.css';
 import { LANDZIELE, landzielAnkunft } from '../reiseziele';
@@ -132,7 +133,7 @@ import { Nebelschwaden } from './Nebelschwaden';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
-import { BOOT_SITZ_Y, amBoot, bootsLage, bootsRunde, bootsSchritt, imBoot, type BootsRunde, type Fahrt } from '../boot';
+import { BOOT_AUGE, BOOT_SITZ_Y, amBoot, bootsLage, bootsRunde, bootsSchritt, imBoot, type BootsRunde, type Fahrt } from '../boot';
 import { imRathausSaal, RATHAUS_DECKE, rathausDeckeCollider } from '../rathaus';
 import { RathausInnen } from './RathausInnen';
 import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, gasthofAn, type Gasthof, type GastForm } from '../gasthof';
@@ -927,6 +928,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     manager.setConfig({ xrMoveMode: 'smooth', xrTurnMode: vr.turn });
   }, [manager, vr.turn]);
 
+  /** Wo die getragene Figur im letzten Bild war (VR). */
+  const getragenVon = useRef<(readonly [number, number, number])[]>([]);
+
   useFrame((_, dtRaw, xrFrame) => {
     const dt = Math.min(dtRaw, 0.05);
     const s = state.current;
@@ -966,7 +970,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     // VR: Der Abzug, der eben noch eine Tafel bedient hat, reicht nicht in die Welt durch.
     const abzug = [...(xrSession?.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[0]?.pressed);
     if (vr.triggerSperre.current) vr.triggerSperre.current = abzug;
-    else if (!overlayRef.current && !amBall && smp.input.primaryPressed && !(flug && xrSession !== null) && !((flug || fahrt) && document.pointerLockElement) && (xrSession !== null || performance.now() - fangAm.current > 350)) useKey.current?.();
+    else if (!overlayRef.current && !amBall && smp.input.primaryPressed && !((flug || fahrt) && xrSession !== null) && !((flug || fahrt) && document.pointerLockElement) && (xrSession !== null || performance.now() - fangAm.current > 350)) useKey.current?.();
     s.yaw += smp.input.lookDelta[0];
     s.pitch = clampElevation(s.pitch - smp.input.lookDelta[1]);
     // VR: „vorwärts“ folgt dem Kopf; die Lage des Kopfes über den Füßen setzt `vr.walk.end` nach der Bewegung.
@@ -1295,7 +1299,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     }
     const stelle = frei ? stempelAn(mitmachen.stellen, s.pos[0], s.pos[2]) : null;
     const gast = frei ? gasthofAn(mitmachen.gasthof, s.pos[0], s.pos[2]) : null;
-    const boot = frei && xrSession === null && amBoot(mitmachen.runde, s.pos[0], s.pos[2]);
+    const boot = frei && amBoot(mitmachen.runde, s.pos[0], s.pos[2]);
     const mit = `${stelle?.id ?? ''}|${gast ?? ''}|${boot}`;
     if (mit !== mitKennung.current) {
       mitKennung.current = mit;
@@ -1352,7 +1356,26 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       flugKurs.current = null;
       flugSitz.current = [];
       spaeter.current = null;
-      vr.walk.end({ active: true, session: xrSession !== null, feet: s.pos, rigYaw: gang.rigYaw, xrFrame: xrFrame as XRFrame | undefined });
+      // Turm, Stausee und Boot tragen die Figur: Die VR-Tafeln fahren mit, beim Heben und Sinken dunkeln die Ränder ab.
+      const getragen = xrSession !== null && (turm.lageRef.current.aktiv || see.lageRef.current.aktiv || mitmachen.fahrtRef.current !== null);
+      const [davor, jetzt] = getragenVon.current;
+      // Der neue Sitz gilt erst im nächsten Bild: Die Tafeln rücken um den Weg des letzten Bildes nach (wie im Flug).
+      if (getragen && davor && jetzt) {
+        for (const i of [0, 1, 2] as const) vr.traeger.current[i] += jetzt[i] - davor[i];
+        const hub = Math.abs(jetzt[1] - davor[1]);
+        // Sprünge (Reisen) sind keine Fahrt.
+        if (vr.vignette && !prefersReducedMotion() && hub < 1 && dt > 0 && hub / dt > 0.6) vr.comfort.current = Math.max(vr.comfort.current ?? 0, Math.min(0.7, (hub / dt) * 0.15));
+      }
+      getragenVon.current = getragen ? [...getragenVon.current, [s.pos[0], s.pos[1], s.pos[2]] as const].slice(-2) : [];
+      vr.walk.end({
+        active: true,
+        session: xrSession !== null,
+        feet: s.pos,
+        rigYaw: gang.rigYaw,
+        xrFrame: xrFrame as XRFrame | undefined,
+        // Im Boot sitzt man, egal ob man wirklich sitzt oder steht.
+        ...(mitmachen.fahrtRef.current ? { eyeY: BOOT_SITZ_Y + BOOT_AUGE } : {}),
+      });
     }
     if (xrSession === null) {
       // Die Brille hat den Bildwinkel der Kamera überschrieben: nach der Sitzung wieder wie vorher.
@@ -2050,7 +2073,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       return {
         titel: `Stempelstelle ${stempel.name}`,
         text: hat ? `Schon gestempelt (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length}).` : 'Hol dir den Stempel für dein Stempelbuch.',
-        buttons: [hat ? { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: true } : { label: 'Stempel holen', run: () => stempelHolen(stempel), bleibt: true }],
+        buttons: [hat ? { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: !vrPresenting } : { label: 'Stempel holen', run: () => stempelHolen(stempel), bleibt: true }],
       };
     }
     if (gast === 'tafel') {
@@ -2068,7 +2091,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                   pushRef.current('Ein Hoch auf den Stempelrundgang!', 'info');
                 },
               }
-            : { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: true },
+            : { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: !vrPresenting },
         ],
       };
     }
@@ -2461,7 +2484,18 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     triggerSperre.current = true;
     setVrTafelState(next);
   }, []);
-  /** Fenster und Seiten sind DOM: erst die Sitzung sauber beenden, dann dieselbe Aktion wie am Bildschirm. */
+  // Turmbau und Stausee: Die Fenster am Bildschirm führen die Runde und melden ihre Tafel für die Brille.
+  const [vrRunde, setVrRunde] = useState<VrRundenTafel | null>(null);
+  const vrBruecke = useMemo<VrBruecke>(() => ({ zeigen: setVrRunde, amBildschirm: () => suspendWorldVr(vrStore) }), [vrStore]);
+  const vrFenster = vrPresenting ? vrBruecke : undefined;
+  /** Beginnt oder endet eine Runde, wird die Figur versetzt: Die Tafel kommt erst danach, dann liegt sie vor einem. */
+  const rundenKennung = `${turmRunde}|${seeRunde}|${gemeinsamSpiel}|${seeSpielt}`;
+  const [ruhigeKennung, setRuhigeKennung] = useState(rundenKennung);
+  useEffect(() => {
+    const t = window.setTimeout(() => setRuhigeKennung(rundenKennung), 400);
+    return () => window.clearTimeout(t);
+  }, [rundenKennung]);
+  /** Fenster: erst die Sitzung sauber beenden, dann dieselbe Aktion wie am Bildschirm. */
   const nachVr = useCallback((tu: () => void) => suspendWorldVr(vrStore, tu), [vrStore]);
   const act = () => {
     if (overlayRef.current) return;
@@ -2539,8 +2573,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const nearIdRef = useRef<string | null>(null);
   nearIdRef.current = golfSpielt || golfFertig || golfNah !== null ? 'golf' : acker.panel ? 'ruebenacker' : turmNah ? 'turm' : seeNahDran ? 'stausee' : near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : faehrt ? 'boot' : stempel ? `stempel-${stempel.id}` : gast ? `gast-${gast}` : beimBoot ? 'boot' : ortStelle ? `${ortStelle.ort}-${ortStelle.station}` : feldAn ? `feld-${feldAn.art === 'beet' ? feldAn.index : 'schild'}` : null);
   useEffect(() => {
-    manager.setSuspended(Boolean(overlayOpen) || (vrPresenting ? vrTafel !== null : fensterOffen));
-  }, [manager, overlayOpen, fensterOffen, vrPresenting, vrTafel]);
+    // In der Brille halten nur offene Tafeln an; in der Runde selbst bleibt das Drehen frei.
+    const vrWartet = vrTafel !== null || turmWahlOffen || seeWahlOffen || (gemeinsam !== null && !gemeinsamSpiel && !seeSpielt);
+    manager.setSuspended(Boolean(overlayOpen) || (vrPresenting ? vrWartet : fensterOffen));
+  }, [manager, overlayOpen, fensterOffen, vrPresenting, vrTafel, turmWahlOffen, seeWahlOffen, gemeinsam, gemeinsamSpiel, seeSpielt]);
   // Wie in Minecraft: Ein offenes Fenster oder Menü gibt die Maus frei, damit man es anklicken kann; danach fängt ein Klick ins Spiel sie neu.
   useEffect(() => {
     if ((overlayOpen || fensterOffen) && typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
@@ -2641,28 +2677,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     flugMelden();
     push(`Der Greif fliegt nach ${greifStation(nach)!.name}.`, 'info');
   };
-  // Auch den Stausee gibt es vorerst nur am Bildschirm.
-  useEffect(() => {
-    if (!vrPresenting || (!seeWahlOffen && !seeLaeuft)) return;
-    setSeeWahlOffen(false);
-    if (seeLaeuft) seeEnde();
-    push('Im Stausee spielst du am Bildschirm.', 'info');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vrPresenting, seeWahlOffen, seeLaeuft]);
-  // Den Turmbau gibt es vorerst nur am Bildschirm.
-  useEffect(() => {
-    if (!vrPresenting || (!turmWahlOffen && !turmLaeuft && !gemeinsam)) return;
-    setTurmWahlOffen(false);
-    if (turmRunde !== null) turmEnde();
-    turmOnline?.verlassen();
-    push('Den Turm baust du am Bildschirm.', 'info');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vrPresenting, turmWahlOffen, turmLaeuft, gemeinsam !== null]);
-  // Auch die Bootsfahrt gibt es nur am Bildschirm.
-  useEffect(() => {
-    if (vrPresenting && fahrtRef.current) aussteigen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vrPresenting]);
   const tore = useMemo(() => baueNebenTore(welt).tore, [welt]);
   const hierBlatt = blattFuer(figuren.eigen[0], figuren.eigen[1], tore).id;
   // Die Blätter ändern sich nur mit der Stadt oder beim Wechsel in eine Nebenwelt.
@@ -3092,7 +3106,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const vrHud = (): Omit<XrHudProps, 'onCapture'> => {
     const zeilen: NonNullable<XrHudProps['info']['feed']>[number][] = [];
     if (panel) {
-      const knoepfe = panel.buttons.slice(0, 1).map((b) => ({ label: b.label, onPress: act }));
+      // Der Abzug, der den Knopf drückt, gilt danach nicht noch einmal in der Welt (z. B. Aussteigen und sofort wieder Einsteigen).
+      const druecken = () => {
+        triggerSperre.current = true;
+        act();
+      };
+      const knoepfe = panel.buttons.slice(0, 1).map((b) => ({ label: b.label, onPress: druecken }));
       // Mehr Knöpfe oder ein Text, der nicht in eine Zeile passt: die große Tafel zeigt alles.
       if (panel.buttons.length > 1 || (panel.text?.length ?? 0) > 0) knoepfe.push({ label: 'Mehr', onPress: () => setVrTafel('ort') });
       zeilen.push({ id: 'ort', text: panel.titel, ...(knoepfe.length > 0 ? { actions: knoepfe } : {}) });
@@ -3119,7 +3138,15 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       },
       tafel:
         vrTafel === null
-          ? null
+          ? vrRunde && ruhigeKennung === rundenKennung
+            ? {
+                model: vrRunde.model,
+                onPress: (id: string) => {
+                  triggerSperre.current = true;
+                  vrRunde.onPress(id);
+                },
+              }
+            : null
           : vrTafel === 'ort'
             ? panel
               ? { model: ortTafel(panel.titel, panel.text, panel.buttons.map((b) => b.label)), onPress: vrWahl }
@@ -3323,13 +3350,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             onClose={() => setGolfKarteOffen(false)}
           />
         )}
-        {turmWahlOffen && <TurmWahlFenster wahl={turmWahl} onWahl={setTurmWahl} onStart={turmStart} onClose={() => setTurmWahlOffen(false)} online={turmOnline} />}
-        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} />}
-        {seeRunde !== null && <SeeSpiel key={seeRunde} wahl={seeWahl} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={seeBeginn} onEnde={seeEnde} />}
-        {turmRunde !== null && <TurmSpiel key={turmRunde} wahl={turmWahl} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={turmNochmal} onEnde={turmEnde} />}
-        {gemeinsam && !gemeinsamSpiel && !seeSpielt && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} />}
-        {gemeinsam && seeSpielt && <SeeGemeinsamSpiel runde={gemeinsam} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onEnde={() => turmOnline?.verlassen()} />}
-        {gemeinsam && gemeinsamSpiel && <TurmGemeinsamSpiel runde={gemeinsam} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onEnde={() => turmOnline?.verlassen()} />}
+        {turmWahlOffen && <TurmWahlFenster wahl={turmWahl} onWahl={setTurmWahl} onStart={turmStart} onClose={() => setTurmWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
+        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
+        {seeRunde !== null && <SeeSpiel key={seeRunde} wahl={seeWahl} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={seeBeginn} onEnde={seeEnde} vr={vrFenster} />}
+        {turmRunde !== null && <TurmSpiel key={turmRunde} wahl={turmWahl} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={turmNochmal} onEnde={turmEnde} vr={vrFenster} />}
+        {gemeinsam && !gemeinsamSpiel && !seeSpielt && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} vr={vrFenster} />}
+        {gemeinsam && seeSpielt && <SeeGemeinsamSpiel runde={gemeinsam} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onEnde={() => turmOnline?.verlassen()} vr={vrFenster} />}
+        {gemeinsam && gemeinsamSpiel && <TurmGemeinsamSpiel runde={gemeinsam} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onEnde={() => turmOnline?.verlassen()} vr={vrFenster} />}
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
         {chatSlot}
       </HudRoot>
