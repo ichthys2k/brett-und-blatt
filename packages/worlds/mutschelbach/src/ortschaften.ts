@@ -3,7 +3,7 @@
  * Wege, Bahntrassen und der Betzinger Mühlkanal als reine Daten und Formeln in Metern (x nach Osten, z nach Süden), ohne three und DOM.
  * `relief.ts` ebnet danach den Boden, `umland.ts` färbt die Wege und hält Bäume fern; die Häuser stehen in `ortschaftenBau.ts`.
  */
-import { aufAlbtrauf, aufstiegAbstand } from './albtrauf';
+import { aufAlbtrauf, aufstiegAbstand, zahnstangeAbstand } from './albtrauf';
 import { linienAbstand } from './linie';
 import { TRASSEN, TRASSE_STREIFEN } from './trassen';
 
@@ -226,7 +226,7 @@ export function mitMuehlkanal(x: number, z: number, h: number): number {
 
 /** Liegt `(x, z)` in einem Ort, auf einer Baufläche, am Weg dorthin oder auf einer Trasse (`rand` Meter Zugabe)? Dort wächst nichts Wildes. */
 export function inOrtschaft(x: number, z: number, rand = 0): boolean {
-  if (aufstiegAbstand(x, z) <= 4 + rand || aufAlbtrauf(x, z)) return true;
+  if (aufstiegAbstand(x, z) <= 4 + rand || zahnstangeAbstand(x, z) <= TRASSE_STREIFEN / 2 + rand || aufAlbtrauf(x, z)) return true;
   if (rechteckAbstand(RAHMEN, x, z) > rand + 4) return false;
   return (
     FLAECHEN.some((f) => rechteckAbstand(f, x, z) <= rand + 2) ||

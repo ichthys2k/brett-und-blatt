@@ -2,7 +2,7 @@ import { BRUECKEN } from '../src/brueckenOrte';
 import { EBEN_OBEN, FLUSSBRUECKE_HERKUNFT, brueckenHoehe, standHoehe } from '../src/bruecke';
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
-import { ALBTRAUF_HOEHE, AUFSTIEG, felsKante } from '../src/albtrauf';
+import { ALBTRAUF_HOEHE, AUFSTIEG, ZAHNSTANGE_STEIGUNG, felsKante } from '../src/albtrauf';
 import { dorfHausFlaechen } from '../src/doerferBau';
 import { BAUFLAECHEN, ORTSCHAFTEN, inOrtschaft, ortschaft, type DorfId, type WeilerId } from '../src/ortschaften';
 import { HAEUSER_JE_ORT, hausFlaechen } from '../src/ortschaftenBau';
@@ -10,7 +10,7 @@ import { ORTE, ankunftVon, naechsterOrt } from '../src/orte';
 import { flussDistance } from '../src/geografie';
 import { linienAbstand } from '../src/linie';
 import { WASSER_Y, buildRelief } from '../src/relief';
-import { TRASSEN } from '../src/trassen';
+import { TRASSEN, ZAHNSTANGE } from '../src/trassen';
 import { buildWelt } from '../src/welt';
 
 const STAEDTE = ['betzingen', 'pfullingen', 'metzingen'] as const;
@@ -192,5 +192,51 @@ describe('Bahnbrücken', () => {
     }
     const teile = welt.teile.filter((t) => t.from === FLUSSBRUECKE_HERKUNFT);
     expect(teile.length).toBeGreaterThan(20);
+  });
+});
+
+describe('Zahnstange der Echazbahn', () => {
+  /** Punkte alle 2 m entlang der Zahnstange mit ihrer Weglänge. */
+  const punkte = ZAHNSTANGE.slice(1).flatMap(([bx, bz], i) => {
+    const [ax, az] = ZAHNSTANGE[i]!;
+    const lang = Math.hypot(bx - ax, bz - az);
+    return Array.from({ length: Math.ceil(lang / 2) }, (_, k) => [ax + ((bx - ax) * k * 2) / lang, az + ((bz - az) * k * 2) / lang] as const);
+  });
+
+  it('schließt an den ebenen Streifen an und endet oben am Schloss', () => {
+    expect(TRASSEN.find((t) => t.id === 'echazbahn')!.punkte.at(-1)).toEqual(ZAHNSTANGE[0]);
+    expect(relief.y(...ZAHNSTANGE[0]!)).toBeCloseTo(0, 6);
+    expect(relief.y(...ZAHNSTANGE.at(-1)!)).toBeCloseTo(ALBTRAUF_HOEHE, 6);
+  });
+
+  it('steigt gleichmäßig, ist quer eben und baumfrei', () => {
+    expect(ZAHNSTANGE_STEIGUNG).toBeLessThan(0.18);
+    let vorher = 0;
+    for (const [i, [x, z]] of punkte.entries()) {
+      const h = relief.y(x, z);
+      // In den Kehren mittelt die Weglänge: kleine Abweichungen von der Geraden sind erlaubt, nie bergab oder steiler als 24 %.
+      expect(h - vorher, `${i}: ${Math.round(x)}/${Math.round(z)}`).toBeGreaterThanOrEqual(-0.05);
+      expect(h - vorher, `${i}: ${Math.round(x)}/${Math.round(z)}`).toBeLessThan(0.48);
+      vorher = h;
+      expect(inOrtschaft(x, z), `${x}/${z}`).toBe(true);
+    }
+    for (const t of welt.teile) if (t.from === 'wald' || t.from === 'streu') expect(linienAbstand(t.pos[0], t.pos[2], ZAHNSTANGE), `${t.model} ${t.pos[0]}/${t.pos[2]}`).toBeGreaterThan(5);
+    for (let i = 0; i + 1 < ZAHNSTANGE.length; i += 1) {
+      const [[ax, az], [bx, bz]] = [ZAHNSTANGE[i]!, ZAHNSTANGE[i + 1]!];
+      const lang = Math.hypot(bx - ax, bz - az);
+      const [mx, mz, qx, qz] = [(ax + bx) / 2, (az + bz) / 2, -(bz - az) / lang, (bx - ax) / lang];
+      expect(Math.abs(relief.y(mx + qx * 4, mz + qz * 4) - relief.y(mx - qx * 4, mz - qz * 4)), `${mx}/${mz}`).toBeLessThan(0.4);
+    }
+  });
+
+  it('lässt sich zu Fuß befahren wie begehen', () => {
+    let [x, z] = ZAHNSTANGE[0]!;
+    for (const [zx, zz] of ZAHNSTANGE.slice(1)) {
+      for (let n = 0; n < 2000 && Math.hypot(zx - x, zz - z) > 1; n += 1) {
+        const d = Math.hypot(zx - x, zz - z);
+        [x, z] = welt.gehe(x, z, ((zx - x) / d) * 0.4, ((zz - z) / d) * 0.4, 0.4);
+      }
+      expect(Math.hypot(zx - x, zz - z), `${zx}/${zz}: ${x.toFixed(1)}/${z.toFixed(1)}`).toBeLessThanOrEqual(1);
+    }
   });
 });
