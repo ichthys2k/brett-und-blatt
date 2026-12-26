@@ -2,6 +2,7 @@ import type { MapIconId } from '@brett-und-blatt/hud/light';
 import { bauSperren } from './bausperren';
 import type { Kollision } from './kollision';
 import { kartenEintraege } from './karte/namen';
+import { ORTSCHAFTEN } from './ortschaften';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import type { Schild } from './schilder';
 import { entfernung } from './karte/ansicht';
@@ -58,6 +59,7 @@ const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
   'dorf-betzingen': ['haus'],
   'dorf-pfullingen': ['haus'],
   'dorf-metzingen': ['haus'],
+  ...Object.fromEntries(ORTSCHAFTEN.filter((o) => o.dorf).map((o) => [`dorf-${o.id}`, ['haus'] as const])),
 };
 
 const landFarbe = (id: string): string | undefined => LANDSCHAFTSZIELE.find((l) => `land-${l.id}` === id)?.farbe;
@@ -101,6 +103,17 @@ export const PFOSTEN: readonly Pfosten[] = [
   { id: 'betzingen', x: -408, z: -64, ziele: ['viertel-markt', 'dorf-pfullingen', 'dorf-metzingen'] },
   { id: 'pfullingen', x: 158, z: 381, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-metzingen'] },
   { id: 'metzingen', x: 607, z: -566, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-pfullingen'] },
+  // Je ein Pfosten auf jedem Dorfplatz.
+  { id: 'eningen', x: 494, z: 157, ziele: ['viertel-markt', 'dorf-pfullingen', 'dorf-sondelfingen'] },
+  { id: 'wannweil', x: -622, z: -207, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-altenburg'] },
+  { id: 'rommelsbach', x: -87, z: -550, ziele: ['viertel-markt', 'dorf-altenburg', 'dorf-mittelstadt'] },
+  { id: 'sondelfingen', x: 138, z: -382, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-metzingen'] },
+  { id: 'ohmenhausen', x: -609, z: 183, ziele: ['viertel-markt', 'dorf-betzingen', 'dorf-goenningen'] },
+  { id: 'goenningen', x: -493, z: 742, ziele: ['viertel-markt', 'dorf-ohmenhausen', 'dorf-lichtenstein'] },
+  { id: 'altenburg', x: -282, z: -601, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-mittelstadt'] },
+  { id: 'mittelstadt', x: 178, z: -816, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-metzingen'] },
+  { id: 'lichtenstein', x: 298, z: 953, ziele: ['viertel-markt', 'dorf-pfullingen', 'dorf-eningen'] },
+  { id: 'hohbuch', x: -387, z: 178, ziele: ['viertel-markt', 'dorf-ohmenhausen', 'dorf-betzingen'] },
 ];
 
 export const SUCHE = 6;

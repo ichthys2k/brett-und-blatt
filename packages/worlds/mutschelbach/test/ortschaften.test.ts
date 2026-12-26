@@ -1,19 +1,27 @@
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
-import { BAUFLAECHEN, ORTSCHAFTEN, inOrtschaft, ortschaft } from '../src/ortschaften';
+import { dorfHausFlaechen } from '../src/doerferBau';
+import { BAUFLAECHEN, ORTSCHAFTEN, inOrtschaft, ortschaft, type DorfId } from '../src/ortschaften';
 import { HAEUSER_JE_ORT, hausFlaechen } from '../src/ortschaftenBau';
-import { ankunftVon, naechsterOrt } from '../src/orte';
+import { ORTE, ankunftVon, naechsterOrt } from '../src/orte';
+import { flussDistance } from '../src/geografie';
+import { linienAbstand } from '../src/linie';
 import { WASSER_Y, buildRelief } from '../src/relief';
+import { TRASSEN } from '../src/trassen';
 import { buildWelt } from '../src/welt';
 
+const STAEDTE = ['betzingen', 'pfullingen', 'metzingen'] as const;
+const DOERFER = ORTSCHAFTEN.filter((o) => o.dorf);
+const GROSS = ['betzingen', 'pfullingen', 'eningen', 'mittelstadt', 'lichtenstein'];
 const relief = buildRelief();
 const welt = buildWelt();
 
 describe('Kleinstädte', () => {
   it('haben je etwa 15 Häuser, die sich nicht überschneiden und trocken stehen', () => {
-    for (const o of ORTSCHAFTEN) {
-      expect(HAEUSER_JE_ORT(o.id), o.id).toBe(15);
-      const h = hausFlaechen(o.id);
+    for (const id of STAEDTE) {
+      const o = ortschaft(id);
+      expect(HAEUSER_JE_ORT(id), id).toBe(15);
+      const h = hausFlaechen(id);
       for (let i = 0; i < h.length; i += 1) {
         for (let j = i + 1; j < h.length; j += 1) {
           const [a, b] = [h[i]!, h[j]!];
@@ -24,9 +32,24 @@ describe('Kleinstädte', () => {
     }
   });
 
-  it('halten die Bauflächen eben und frei (128 × 128 m)', () => {
+  it('gibt jedem der zehn Dörfer 6 bis 10 Häuser auf ebenem Grund, ohne Überschneidung', () => {
+    expect(DOERFER).toHaveLength(10);
+    for (const o of DOERFER) {
+      const h = dorfHausFlaechen(o.id as DorfId);
+      expect(h.length, o.id).toBeGreaterThanOrEqual(6);
+      expect(h.length, o.id).toBeLessThanOrEqual(10);
+      for (let i = 0; i < h.length; i += 1) {
+        const a = h[i]!;
+        for (const b of h.slice(i + 1)) expect(a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0, o.id).toBe(false);
+        for (const [x, z] of [[a.x0, a.z0], [a.x1, a.z1], [a.x1, a.z0], [a.x0, a.z1]] as const) expect(relief.y(x, z), o.id).toBeCloseTo(0, 6);
+      }
+    }
+  });
+
+  it('halten die Bauflächen eben und frei', () => {
     for (const [name, f] of Object.entries(BAUFLAECHEN)) {
-      expect([f.x1 - f.x0, f.z1 - f.z0], name).toEqual([128, 128]);
+      const seite = GROSS.includes(name) ? 128 : 24;
+      expect([f.x1 - f.x0, f.z1 - f.z0], name).toEqual([seite, seite]);
       for (let x = f.x0; x <= f.x1; x += 4) for (let z = f.z0; z <= f.z1; z += 4) expect(relief.y(x, z), `${name} ${x}/${z}`).toBeCloseTo(0, 6);
       for (const t of welt.teile) {
         const [x, , z] = t.pos;
@@ -51,7 +74,6 @@ describe('Kleinstädte', () => {
   });
 
   it('lassen sich vom Wegende bis zum Platz und zum Portal begehen', () => {
-    const portale = { betzingen: 'pairs', pfullingen: 'whisper-wood', metzingen: 'color-and-shape' } as const;
     for (const o of ORTSCHAFTEN) {
       for (let i = 0; i + 1 < o.weg.length; i += 1) {
         const [ax, az] = o.weg[i]!;
@@ -60,13 +82,14 @@ describe('Kleinstädte', () => {
         for (let t = 0; t < lang - 3; t += 1) {
           const [x, z] = [ax + ((bx - ax) * t) / lang, az + ((bz - az) * t) / lang];
           // Auf dem Platz steht der Brunnen in der Mitte.
-          if (Math.hypot(x - o.x, z - o.z) < 3) continue;
+          if (!o.dorf && Math.hypot(x - o.x, z - o.z) < 3) continue;
           expect(welt.kollision.blockedAt(x, z, 0.4, 0.8), `${o.id} ${Math.round(x)}/${Math.round(z)}`).toBe(false);
         }
       }
-      const a = ankunftVon(`portal-${portale[o.id]}`)!;
+      const portal = ORTE.find((p) => p.art === 'portal' && p.gruppe === 'ortschaft' && Math.hypot(p.x - o.x, p.z - o.z) < 20)!;
+      const a = ankunftVon(portal.id)!;
       expect(welt.kollision.blocked(a[0], a[1], 0.4), o.id).toBe(false);
-      expect(naechsterOrt(a[0], a[1])?.id).toBe(`portal-${portale[o.id]}`);
+      expect(naechsterOrt(a[0], a[1])?.id).toBe(portal.id);
     }
   });
 
@@ -76,5 +99,22 @@ describe('Kleinstädte', () => {
     const rad = welt.teile.find((t) => t.from === 'betzingen-muehle' && t.model === 'watermill')!;
     expect(placementBox(rad).min[1]).toBeLessThan(WASSER_Y);
     expect(ortschaft('betzingen').name).toBe('Betzingen');
+  });
+
+  it('hält die Trassen frei von Bäumen und, bis auf die Flussquerungen und den Aufstieg, eben', () => {
+    for (const t of TRASSEN) {
+      for (let i = 0; i + 1 < t.punkte.length; i += 1) {
+        const [ax, az] = t.punkte[i]!;
+        const [bx, bz] = t.punkte[i + 1]!;
+        const lang = Math.hypot(bx - ax, bz - az);
+        for (let d = 0; d < lang; d += 3) {
+          const [x, z] = [ax + ((bx - ax) * d) / lang, az + ((bz - az) * d) / lang];
+          expect(inOrtschaft(x, z), t.id).toBe(true);
+          if (flussDistance(x, z) < 45) continue;
+          expect(Math.abs(relief.y(x, z)), `${t.id} ${Math.round(x)}/${Math.round(z)}`).toBeLessThan(0.3);
+        }
+      }
+    }
+    for (const t of welt.teile) if (t.from === 'wald' || t.from === 'streu') for (const s of TRASSEN) expect(linienAbstand(t.pos[0], t.pos[2], s.punkte), `${s.id} ${t.model} ${t.pos[0]}/${t.pos[2]}`).toBeGreaterThan(5);
   });
 });

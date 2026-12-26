@@ -48,17 +48,17 @@ const landschaft = (id: string, blatt: ZielBlatt, blick: readonly [number, numbe
   return { id, name: LANDSCHAFTEN.find((l) => l.id === id)!.name, farbe: FARBEN[id]!, blatt, plaetze: plaetze.map(welt), blick: welt(blick) };
 };
 
-/** Die Kleinstädte: auf dem Platz, mit Blick zum Portal. */
+/** Die Kleinstädte und Dörfer: auf dem Platz, mit Blick zum Portal. */
 const ORTSZIELE: readonly Landziel[] = ORTSCHAFTEN.map((o) => ({
   id: o.id,
   name: o.name,
   farbe: o.farbe,
   blatt: 'umland',
-  plaetze: [[o.x, o.z + 6], [o.x - 6, o.z + 3], [o.x + 6, o.z + 3]],
-  blick: [o.x, o.z - 14],
+  plaetze: o.dorf ? [[o.x, o.z + 3], [o.x - 4, o.z + 1], [o.x + 3, o.z - 1]] : [[o.x, o.z + 6], [o.x - 6, o.z + 3], [o.x + 6, o.z + 3]],
+  blick: [o.x, o.z - o.platz - 1],
 }));
 
-/** Die Landschaften und Kleinstädte in der Reihenfolge der Knöpfe. */
+/** Die Landschaften und Orte in der Reihenfolge der Knöpfe. */
 export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   ...ORTSZIELE,
   // Beim Brückenhaus.

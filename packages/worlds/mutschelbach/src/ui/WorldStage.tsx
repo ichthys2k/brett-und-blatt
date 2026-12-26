@@ -178,7 +178,7 @@ import type { Stelle } from '../geschichtsort';
 import { Gelaende } from './Gelaende';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
-import { HANDY_FERN, HANDY_SICHT, REGEN_GELAENDE, handyTeile } from '../sicht';
+import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, ORTS_ZELLE, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
 import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
@@ -192,7 +192,7 @@ const KEINE_WESEN: readonly never[] = [];
 const KEIN_ZIEL: RefObject<WorldCameraTarget | null> = { current: null };
 const FLACH = () => 0;
 /** Kontur im Aussehen „Sticker“: alles außer Straßen- und Bodenkacheln. */
-const KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 70, matches: (p) => p.kit !== 'city-kit-roads' && p.kit !== 'hexagon-kit' && !/road|floor|ground|planks|grass/.test(p.model) };
+const KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 70, matches: (p) => p.kit !== 'city-kit-roads' && p.kit !== 'hexagon-kit' && !/road|floor|ground|planks|grass|flower/.test(p.model) };
 
 /** Höhe des Bodens: in den Nebenwelten (#2258) eben, sonst das Relief. */
 const hoeheBei = (welt: Welt, x: number, z: number): number => (nebenweltAn(x, z) ? 0 : welt.relief.y(x, z));
@@ -768,7 +768,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // In VR läuft das Mühlenhaus in den Zellen der Stadt mit (kein eigener Zeichenaufruf).
   const vrNah = useMemo(() => (vr.presenting ? [...vrTeile(nah, sicht.jederBaum), ...(muehlenBau && story ? muehlenBau.teile : [])] : nah), [nah, vr.presenting, sicht.jederBaum, muehlenBau, Boolean(story)]);
   // Am Handy steht Gepflanztes in eigenen Schichten mit kürzerer Sicht.
-  const handy = useMemo(() => (wenig ? handyTeile([...nah, ...biome.gross]) : null), [wenig, nah, biome]);
+  // Die Orte rund um die Stadt stehen in eigenen, größeren Zellen (weniger Zeichenaufrufe) und am Handy nur in der Nähe.
+  const [orteTeile, stadtTeile] = useMemo(() => [nah.filter((t) => istOrtsTeil(t.from)), nah.filter((t) => !istOrtsTeil(t.from))], [nah]);
+  const handy = useMemo(() => (wenig ? handyTeile([...stadtTeile, ...biome.gross]) : null), [wenig, stadtTeile, biome]);
   const klein = sparsam ? SPARSAM_KLEIN : { klein: HANDY_SICHT.klein * weiter, baum: HANDY_SICHT.baum * weiter };
   // Aussehen „Sticker“: Häuser und Dinge wie beim Bastelbogen mit Tuschekontur (nicht in VR, dort zählt jeder Zeichenaufruf).
   const kontur = !vr.presenting && !sparsam && document.documentElement.dataset.look === 'sticker' ? KONTUR : undefined;
@@ -1602,7 +1604,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
         ))}
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
-        <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} />
+        <KenneyMerged placements={handy?.rest ?? (vr.presenting ? vrNah : stadtTeile)} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} />
+        {!vr.presenting && <KenneyMerged placements={orteTeile} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={wenig ? Math.min(ORTS_SICHT_HANDY, sicht.nah) : sicht.nah} outline={kontur} detail />}
         {handy && (
           <>
             <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={klein.klein} />

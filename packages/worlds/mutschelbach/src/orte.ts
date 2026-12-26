@@ -132,14 +132,22 @@ const LABOR: readonly { ziel: string; name: string; x: number; stil: string }[] 
   { ziel: 'vr-app', name: 'VR-App', x: -20.8, stil: 'exp-vr' },
 ];
 
-/* Die Kleinstädte: je ein Portal am Nordrand des Platzes; die Kennung ist die Spiel-Kennung. */
+/* Die Kleinstädte und Dörfer: je ein Portal am Nordrand des Platzes; die Kennung ist die Spiel-Kennung. */
 const ORTSPORTALE: readonly { ziel: string; name: string; stil: string; ort: OrtschaftId }[] = [
   { ziel: 'pairs', name: 'Paare finden', stil: 'tracht', ort: 'betzingen' },
   { ziel: 'whisper-wood', name: 'Flüsterwald', stil: 'fluester', ort: 'pfullingen' },
   { ziel: 'color-and-shape', name: 'Farbe & Form', stil: 'farbform', ort: 'metzingen' },
+  { ziel: 'marketplace', name: 'Marktplatz', stil: 'kraemer', ort: 'eningen' },
+  { ziel: 'treasure-ladder', name: 'Die Schatzleiter', stil: 'schlange', ort: 'wannweil' },
+  { ziel: 'color-sorter', name: 'Narrenhof', stil: 'obst', ort: 'rommelsbach' },
+  { ziel: 'grafschaft', name: 'Grafschaft', stil: 'kirchort', ort: 'sondelfingen' },
+  { ziel: 'black-peter', name: 'Schwarzer Peter', stil: 'hutzel', ort: 'ohmenhausen' },
+  { ziel: 'monastery-garden', name: 'Klostergarten', stil: 'tulpen', ort: 'goenningen' },
+  { ziel: 'mill', name: 'Mühle', stil: 'rom', ort: 'altenburg' },
+  { ziel: 'duck-rally', name: 'Enten-Rallye', stil: 'neckar', ort: 'mittelstadt' },
+  { ziel: 'figurenzauber', name: 'Figurenzauber', stil: 'schloss', ort: 'lichtenstein' },
+  { ziel: 'knowledge-wheel', name: 'Wissensrad', stil: 'campus', ort: 'hohbuch' },
 ];
-/** Abstand des Portals nördlich der Platzmitte. */
-const PORTAL_NORD = 14;
 
 /** Die Flächen der Viertel, die der Hausgenerator freihalten muss (auf den Grundstücksraster ausgerichtet). */
 /** Rahmen des Klötzchenland-Portals aus dunklen Blöcken (Kantenlänge, Spalten, Zeilen); die Bühne zeichnet ihn. */
@@ -175,7 +183,7 @@ export const ORTE: readonly Ort[] = [
   ),
   ...ORTSPORTALE.map((p) => {
     const o = ortschaft(p.ort);
-    return ort({ id: `portal-${p.ziel}`, name: p.name, art: 'portal', ziel: p.ziel, gruppe: 'ortschaft', stil: p.stil, flaeche: [3.4, 4], x: o.x, z: o.z - PORTAL_NORD, drehung: 0 });
+    return ort({ id: `portal-${p.ziel}`, name: p.name, art: 'portal', ziel: p.ziel, gruppe: 'ortschaft', stil: p.stil, flaeche: [3.4, 4], x: o.x, z: o.z - o.platz - 1, drehung: 0 });
   }),
   // Die Bibliothek steht als Lerntor hinten im Saal des Rathauses.
   ort({ id: 'portal-bibliothek', name: 'Bibliothek', art: 'portal', ziel: 'bibliothek', gruppe: 'lernen', stil: 'buch', flaeche: [3.4, 4], x: BIBLIOTHEK_PORTAL.x, z: BIBLIOTHEK_PORTAL.z, drehung: 90 }),
@@ -267,6 +275,20 @@ function lage(x: number, z: number, laengsX: boolean) {
 }
 
 type V3 = [number, number, number];
+
+/** Zeichen neben den Toren der Dörfer: Paket, Modell, Maßstab. */
+const ORTSZEICHEN: Readonly<Record<string, readonly [string, string, number]>> = {
+  marketplace: ['survival-kit', 'box', CELL * 1.4],
+  'treasure-ladder': ['survival-kit', 'chest', CELL * 1.4],
+  'color-sorter': ['nature-kit', 'flower_redA', 4],
+  grafschaft: ['castle-kit', 'flag', CELL],
+  'black-peter': ['survival-kit', 'barrel', CELL * 1.4],
+  'monastery-garden': ['nature-kit', 'flower_yellowA', 4],
+  mill: ['nature-kit', 'statue_obelisk', 2.4],
+  'duck-rally': ['nature-kit', 'lily_large', 3],
+  figurenzauber: ['castle-kit', 'flag-pennant', CELL],
+  'knowledge-wheel': ['fantasy-town-kit', 'lantern', CELL],
+};
 
 function portalKenney(b: Bau, o: Ort & { art: 'portal' }): void {
   const laengsX = o.drehung === 180 || o.drehung === 0;
@@ -361,6 +383,22 @@ function portalKenney(b: Bau, o: Ort & { art: 'portal' }): void {
         put('nature-kit', 'mushroom_redGroup', sg * 2.9, 0, 0.8, 4);
       }
       break;
+    case 'marketplace':
+    case 'treasure-ladder':
+    case 'color-sorter':
+    case 'grafschaft':
+    case 'black-peter':
+    case 'monastery-garden':
+    case 'mill':
+    case 'duck-rally':
+    case 'figurenzauber':
+    case 'knowledge-wheel': {
+      // Ein Tor und daneben zwei Zeichen des Spiels.
+      bogen(b, o.x, o.z, laengsX, 4.2);
+      const [kit, m, s] = ORTSZEICHEN[o.ziel]!;
+      for (const sg of [-1, 1]) put(kit, m, sg * 3.4, 0, 0.4, s, true);
+      break;
+    }
     case 'color-and-shape':
       bogen(b, o.x, o.z, laengsX, 4.2);
       for (const [a, m] of [[-4.4, 'stall-red'], [4.4, 'stall-green']] as const) put(TOWN, m, a, 0, 0, CELL, true, 90);

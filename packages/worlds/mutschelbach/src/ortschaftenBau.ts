@@ -4,8 +4,9 @@
  * liegen auf Höhe 0. Portale stehen in `orte.ts`. Rein, ohne three und DOM.
  */
 import { Bau, platte, satteldach, turm, type Seite } from './bau';
+import { baueDorf } from './doerferBau';
 import { fachwerkhaus } from './haus';
-import { ORTSCHAFTEN, PLATZ_HALB, ortschaft, type Ortschaft, type OrtsFlaeche } from './ortschaften';
+import { ORTSCHAFTEN, PLATZ_HALB, ortschaft, type DorfId, type Ortschaft, type OrtsFlaeche } from './ortschaften';
 import { RAD_R, RAD_SKALA } from './muehle';
 import { WASSER_Y } from './relief';
 import { CELL } from './spec';
@@ -14,6 +15,7 @@ const TOWN = 'fantasy-town-kit';
 const CASTLE = 'castle-kit';
 
 /** Ein Haus: Versatz zur Platzmitte, Breite, Tiefe, Seite der Tür, Stockwerke. */
+type StadtId = Exclude<Ortschaft['id'], DorfId>;
 type Haus = readonly [dx: number, dz: number, w: number, d: number, front: Seite, etagen: 1 | 2];
 
 /** Nord- und Seitenreihen sind in allen drei Orten gleich; die Lücken lassen Wege und Wahrzeichen durch. */
@@ -32,7 +34,7 @@ const REIHEN: readonly Haus[] = [
   [22, 22, 6.4, 6, 'n', 1],
 ];
 
-const HAEUSER: Readonly<Record<Ortschaft['id'], readonly Haus[]>> = {
+const HAEUSER: Readonly<Record<StadtId, readonly Haus[]>> = {
   betzingen: [...REIHEN, [0, 24, 6.4, 6, 'n', 2], [-37, -20, 6, 6.4, 'o', 1], [-37, 20, 6, 7, 'o', 2]],
   pfullingen: [...REIHEN, [0, 24, 6.4, 6, 'n', 2], [-22, -37, 7, 5.4, 's', 1], [20, -37, 6.4, 5.4, 's', 2]],
   // Metzingen: Der Weg kommt von Süden in die Mitte.
@@ -145,25 +147,30 @@ function metzingen(b: Bau, o: Ortschaft): void {
   b.put(CASTLE, 'flag', [x + 37, top, z + 22], 0, CELL);
 }
 
-const WAHRZEICHEN: Readonly<Record<Ortschaft['id'], (b: Bau, o: Ortschaft) => void>> = { betzingen, pfullingen, metzingen };
+const WAHRZEICHEN: Readonly<Record<StadtId, (b: Bau, o: Ortschaft) => void>> = { betzingen, pfullingen, metzingen };
 
-export const HAEUSER_JE_ORT = (id: Ortschaft['id']): number => HAEUSER[id].length;
+export const HAEUSER_JE_ORT = (id: StadtId): number => HAEUSER[id].length;
 
 /** Grundriss der Häuser eines Orts in der Welt. */
-export function hausFlaechen(id: Ortschaft['id']): OrtsFlaeche[] {
+export function hausFlaechen(id: StadtId): OrtsFlaeche[] {
   const o = ortschaft(id);
   return HAEUSER[id].map(([dx, dz, w, d]) => ({ x0: o.x + dx - w / 2, z0: o.z + dz - d / 2, x1: o.x + dx + w / 2, z1: o.z + dz + d / 2 }));
 }
 
 export function baueOrtschaften(b: Bau): void {
   for (const o of ORTSCHAFTEN) {
-    HAEUSER[o.id].forEach(([dx, dz, w, d, front, etagen], i) => {
+    b.from = `${o.id}-schild`;
+    ortsschild(b, o);
+    if (o.dorf) {
+      baueDorf(b, o);
+      continue;
+    }
+    const id = o.id as StadtId;
+    HAEUSER[id].forEach(([dx, dz, w, d, front, etagen], i) => {
       fachwerkhaus(b, { cx: o.x + dx, cz: o.z + dz, w, d, front, etagen, dachH: 2.2 + (i % 3) * 0.4, from: `${o.id}-haus-${i}`, schornstein: i % 3 !== 1 });
     });
     b.from = `${o.id}-platz`;
     platz(b, o);
-    WAHRZEICHEN[o.id](b, o);
-    b.from = `${o.id}-schild`;
-    ortsschild(b, o);
+    WAHRZEICHEN[id](b, o);
   }
 }

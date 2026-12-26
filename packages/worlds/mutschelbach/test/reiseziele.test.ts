@@ -19,7 +19,7 @@ function raumNimmt(x: number, z: number): boolean {
 
 describe('Schnellreise ins Land (#2366)', () => {
   it('führt zu allen neuen Landschaften und vor beide Tore', () => {
-    expect(LANDZIELE.map((z) => z.id)).toEqual(['betzingen', 'pfullingen', 'metzingen', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'albpass', 'savanne', 'bambusberge', 'regenwald', 'wueste', 'tor-hoehlen', 'tor-miniatur']);
+    expect(LANDZIELE.map((z) => z.id)).toEqual(['betzingen', 'pfullingen', 'metzingen', 'eningen', 'wannweil', 'rommelsbach', 'sondelfingen', 'ohmenhausen', 'goenningen', 'altenburg', 'mittelstadt', 'lichtenstein', 'hohbuch', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'albpass', 'savanne', 'bambusberge', 'regenwald', 'wueste', 'tor-hoehlen', 'tor-miniatur']);
   });
 
   it('jedes Ziel steht frei auf festem Boden, und der Raum nimmt den Sprung an', () => {
@@ -77,7 +77,7 @@ describe('Karte des Umlands (#2366)', () => {
     expect(blattFuer(-222, -170, tore).id).toBe('umland');
     expect(blattFuer(-178, 2118, tore).id).toBe('fern');
     const plan = umlandPlan(tore);
-    expect(plan.gebiete.map((g) => g.name)).toEqual(['Echaz-Auen', 'Buchenwald', 'Sonnensteine', 'Streuobstwiese', 'Achalm', 'Betzingen', 'Pfullingen', 'Metzingen', 'Stadt', 'Minigolf-Park', 'Königsgarten']);
+    expect(plan.gebiete.map((g) => g.name)).toEqual(['Echaz-Auen', 'Buchenwald', 'Sonnensteine', 'Streuobstwiese', 'Achalm', 'Betzingen', 'Pfullingen', 'Metzingen', 'Eningen', 'Wannweil', 'Rommelsbach', 'Sondelfingen', 'Ohmenhausen', 'Gönningen', 'Altenburg', 'Mittelstadt', 'Lichtenstein', 'Hohbuch', 'Stadt', 'Minigolf-Park', 'Königsgarten']);
     expect(plan.orte.map((o) => o.id)).toEqual(['tor-hoehlen', 'tor-miniatur']);
     const g = plan.grenzen;
     for (const a of plan.gebiete) expect(a.x0 >= g.minX && a.x1 <= g.maxX && a.z0 >= g.minZ && a.z1 <= g.maxZ, a.name).toBe(true);

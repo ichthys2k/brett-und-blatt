@@ -1,9 +1,10 @@
 /*
- * Die drei Kleinstädte Betzingen, Pfullingen und Metzingen (Etappe 2 der Reutlinger Lage): ebene Plätze, freie Bauflächen,
- * Wege und der Betzinger Mühlkanal als reine Daten und Formeln in Metern (x nach Osten, z nach Süden), ohne three und DOM.
+ * Die Kleinstädte Betzingen, Pfullingen und Metzingen und die zehn Dörfer der Reutlinger Lage: ebene Plätze, freie Bauflächen,
+ * Wege, Bahntrassen und der Betzinger Mühlkanal als reine Daten und Formeln in Metern (x nach Osten, z nach Süden), ohne three und DOM.
  * `relief.ts` ebnet danach den Boden, `umland.ts` färbt die Wege und hält Bäume fern; die Häuser stehen in `ortschaftenBau.ts`.
  */
 import { linienAbstand } from './linie';
+import { TRASSEN, TRASSE_STREIFEN } from './trassen';
 
 export interface OrtsFlaeche {
   x0: number;
@@ -12,11 +13,17 @@ export interface OrtsFlaeche {
   z1: number;
 }
 
-export type OrtschaftId = 'betzingen' | 'pfullingen' | 'metzingen';
+export type DorfId = 'eningen' | 'wannweil' | 'rommelsbach' | 'sondelfingen' | 'ohmenhausen' | 'goenningen' | 'altenburg' | 'mittelstadt' | 'lichtenstein' | 'hohbuch';
+export type OrtschaftId = 'betzingen' | 'pfullingen' | 'metzingen' | DorfId;
 
 export interface Ortschaft {
   id: OrtschaftId;
   name: string;
+  /** Dorf statt Kleinstadt: kleiner, mit 6 bis 10 Häusern. */
+  dorf?: boolean;
+  /** Halbe Seite der ebenen Fläche und des gepflasterten Platzes (Meter). */
+  halb: number;
+  platz: number;
   /** Zweite Zeile auf dem Ortsschild. */
   motto: string;
   /** Farbe auf Karte und Knöpfen. */
@@ -35,6 +42,13 @@ export interface Ortschaft {
 /** Halbe Seite der ebenen Fläche eines Orts und des gepflasterten Platzes (Meter). */
 export const ORT_HALB = 48;
 export const PLATZ_HALB = 13;
+const DORF_HALB = 36;
+const DORF_PLATZ = 9;
+
+type Punkt = readonly [number, number];
+const dorf = (id: DorfId, name: string, motto: string, farbe: string, x: number, z: number, weg: readonly Punkt[], schild: Ortschaft['schild']): Ortschaft => ({
+  id, name, motto, farbe, x, z, weg, schild, dorf: true, halb: DORF_HALB, platz: DORF_PLATZ, ebenAb: 0,
+});
 
 export const ORTSCHAFTEN: readonly Ortschaft[] = [
   {
@@ -42,6 +56,8 @@ export const ORTSCHAFTEN: readonly Ortschaft[] = [
     name: 'Betzingen',
     motto: 'Weberdorf an der Echaz',
     farbe: '#c0504d',
+    halb: ORT_HALB,
+    platz: PLATZ_HALB,
     x: -420,
     z: -70,
     schild: { x: -338, z: -96, drehung: 90 },
@@ -53,6 +69,8 @@ export const ORTSCHAFTEN: readonly Ortschaft[] = [
     name: 'Pfullingen',
     motto: 'Mühlenstadt an der Echaz',
     farbe: '#4f7fc4',
+    halb: ORT_HALB,
+    platz: PLATZ_HALB,
     x: 170,
     z: 375,
     schild: { x: 112, z: 353, drehung: 270 },
@@ -65,25 +83,47 @@ export const ORTSCHAFTEN: readonly Ortschaft[] = [
     name: 'Metzingen',
     motto: 'Stadt der sieben Keltern',
     farbe: '#8d6bb5',
+    halb: ORT_HALB,
+    platz: PLATZ_HALB,
     x: 595,
     z: -572,
     schild: { x: 601, z: -515, drehung: 0 },
     ebenAb: 0,
     weg: [[560, -300], [590, -380], [592, -470], [595, -530], [595, -572]],
   },
+  dorf('eningen', 'Eningen', 'Dorf der Krämer', '#b5793a', 505, 150, [[250, 0], [265, 60], [300, 130], [400, 150], [505, 150]], { x: 462, z: 156, drehung: 270 }),
+  dorf('wannweil', 'Wannweil', 'Dorf mit der Turmruine', '#6b8f71', -630, -215, [[-580, -316], [-588, -260], [-598, -220], [-630, -215]], { x: -589, z: -226, drehung: 90 }),
+  dorf('rommelsbach', 'Rommelsbach', 'Obstgärten und Weber', '#c4603a', -95, -559, [[6, -600], [-30, -570], [-55, -559], [-95, -559]], { x: -52, z: -553, drehung: 90 }),
+  dorf('sondelfingen', 'Sondelfingen', 'Dorf der Grafschaft', '#8a6fb0', 130, -390, [[0, -240], [60, -290], [86, -384], [130, -390]], { x: 87, z: -377, drehung: 270 }),
+  dorf('ohmenhausen', 'Ohmenhausen', 'Dörrobst vom Ofen', '#9c5a3c', -617, 175, [[-428, -70], [-466, -68], [-466, 0], [-455, 80], [-520, 150], [-560, 175], [-617, 175]], { x: -575, z: 169, drehung: 90 }),
+  dorf('goenningen', 'Gönningen', 'Tulpen und Samenhändler', '#d14f7a', -501, 734, [[-617, 175], [-600, 300], [-619, 518], [-575, 660], [-548, 734], [-501, 734]], { x: -543, z: 728, drehung: 270 }),
+  dorf('altenburg', 'Altenburg', 'Römisches Landgut am Neckar', '#a8862f', -290, -610, [[6, -600], [-60, -610], [-180, -610], [-245, -610], [-290, -610]], { x: -248, z: -603, drehung: 90 }),
+  dorf('mittelstadt', 'Mittelstadt', 'Anleger am Neckar', '#3f88a8', 170, -825, [[6, -600], [50, -720], [95, -800], [130, -825], [170, -825]], { x: 130, z: -818, drehung: 270 }),
+  dorf('lichtenstein', 'Lichtenstein', 'Schlösschen am Albtrauf', '#6a86a8', 290, 945, [[130, 375], [120, 420], [100, 560], [140, 700], [200, 830], [235, 900], [245, 945], [290, 945]], { x: 249, z: 939, drehung: 270 }),
+  dorf('hohbuch', 'Hohbuch', 'Hochschulcampus', '#4f6fb5', -395, 170, [[-455, 80], [-450, 165], [-395, 170]], { x: -440, z: 176, drehung: 270 }),
 ];
 
 export const ortschaft = (id: OrtschaftId): Ortschaft => ORTSCHAFTEN.find((o) => o.id === id)!;
 
-/** Freie, ebene Wiesen neben Betzingen und Pfullingen (je 128 × 128 m), für spätere Bauten; nichts darauf festgelegt. */
-export const BAUFLAECHEN: Readonly<Record<'betzingen' | 'pfullingen', OrtsFlaeche>> = {
+/** Freie, ebene Wiesen für spätere Bauten (nichts darauf festgelegt): groß bei Betzingen, Pfullingen, Eningen, Mittelstadt und Lichtenstein, sonst 24 × 24 m. */
+export const BAUFLAECHEN: Readonly<Record<Exclude<OrtschaftId, 'metzingen'>, OrtsFlaeche>> = {
   betzingen: { x0: -600, z0: -70, x1: -472, z1: 58 },
   pfullingen: { x0: 84, z0: 428, x1: 212, z1: 556 },
+  eningen: { x0: 566, z0: 120, x1: 694, z1: 248 },
+  mittelstadt: { x0: 240, z0: -862, x1: 368, z1: -734 },
+  lichtenstein: { x0: 100, z0: 860, x1: 228, z1: 988 },
+  wannweil: { x0: -700, z0: -227, x1: -676, z1: -203 },
+  rommelsbach: { x0: -170, z0: -571, x1: -146, z1: -547 },
+  sondelfingen: { x0: 172, z0: -402, x1: 196, z1: -378 },
+  ohmenhausen: { x0: -690, z0: 163, x1: -666, z1: 187 },
+  goenningen: { x0: -462, z0: 722, x1: -438, z1: 746 },
+  altenburg: { x0: -358, z0: -622, x1: -334, z1: -598 },
+  hohbuch: { x0: -430, z0: 212, x1: -406, z1: 236 },
 };
 
 /** Die ebenen Flächen: die Orte selbst und die Bauflächen. */
 const FLAECHEN: readonly OrtsFlaeche[] = [
-  ...ORTSCHAFTEN.map((o) => ({ x0: o.x - ORT_HALB, z0: o.z - ORT_HALB, x1: o.x + ORT_HALB, z1: o.z + ORT_HALB })),
+  ...ORTSCHAFTEN.map((o) => ({ x0: o.x - o.halb, z0: o.z - o.halb, x1: o.x + o.halb, z1: o.z + o.halb })),
   ...Object.values(BAUFLAECHEN),
 ];
 
@@ -104,20 +144,52 @@ const BOESCHUNG = 30;
 
 const rechteckAbstand = (r: OrtsFlaeche, x: number, z: number): number => Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1));
 
-/** Abstand zum nächsten Ortsweg in Metern. */
-export function ortswegAbstand(x: number, z: number): number {
-  if (x < -460 || x > 640 || z < -620 || z > 420) return Infinity;
-  return Math.min(...ORTSCHAFTEN.map((o) => linienAbstand(x, z, o.weg)));
+/** Rechteck um eine Linie: So lässt sich Fernes billig überspringen (die Funktionen laufen für jeden Geländepunkt). */
+interface Strecke {
+  punkte: readonly Punkt[];
+  box: OrtsFlaeche;
+  /** Halbe Breite des ebenen, freien Streifens. */
+  halb: number;
 }
 
-/** Ebnet Orte, Bauflächen und Wegestreifen auf Höhe 0 (vor den Flussbetten, die bleiben). */
+const strecke = (punkte: readonly Punkt[], halb: number): Strecke => ({
+  punkte,
+  halb,
+  box: {
+    x0: Math.min(...punkte.map((p) => p[0])),
+    z0: Math.min(...punkte.map((p) => p[1])),
+    x1: Math.max(...punkte.map((p) => p[0])),
+    z1: Math.max(...punkte.map((p) => p[1])),
+  },
+});
+
+/** Abstand zur Strecke, soweit er unter `reicht` bleiben kann. */
+const nah = (s: Strecke, x: number, z: number, reicht: number): number => (rechteckAbstand(s.box, x, z) > reicht ? Infinity : linienAbstand(x, z, s.punkte));
+
+const WEGE = ORTSCHAFTEN.map((o) => strecke(o.weg, o.dorf ? 4 : TRASSE_HALB));
+/** Die ebenen Teile der Wege und die Bahntrassen. */
+const EBEN: readonly Strecke[] = [...ORTSCHAFTEN.map((o) => strecke(o.weg.slice(o.ebenAb), o.dorf ? 4 : TRASSE_HALB)), ...TRASSEN.map((t) => strecke(t.punkte, TRASSE_STREIFEN / 2))];
+const KANAL = strecke(MUEHLKANAL, 9);
+
+/** Alles, was geebnet wird, liegt in diesem Rechteck. */
+const RAHMEN: OrtsFlaeche = [...FLAECHEN, ...EBEN.map((s) => s.box)].reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), z0: Math.min(a.z0, b.z0), x1: Math.max(a.x1, b.x1), z1: Math.max(a.z1, b.z1) }));
+
+/** Abstand zum nächsten Ortsweg in Metern. */
+export function ortswegAbstand(x: number, z: number): number {
+  if (rechteckAbstand(RAHMEN, x, z) > 16) return Infinity;
+  let d = Infinity;
+  for (const s of WEGE) d = Math.min(d, nah(s, x, z, 16));
+  return d;
+}
+
+/** Ebnet Orte, Bauflächen, Wege und Trassen auf Höhe 0 (vor den Flussbetten, die bleiben). */
 export function ebneOrtschaften(x: number, z: number, h: number): number {
-  // Grob außerhalb aller Flächen: nichts zu tun (die Funktion läuft für jeden Geländepunkt).
-  if (x < -640 || x > 683 || z < -660 || z > 596) return h;
+  // Grob außerhalb aller Flächen: nichts zu tun.
+  if (rechteckAbstand(RAHMEN, x, z) >= BOESCHUNG) return h;
   let d = Infinity;
   for (const f of FLAECHEN) d = Math.min(d, rechteckAbstand(f, x, z));
-  for (const o of ORTSCHAFTEN) d = Math.min(d, Math.max(0, linienAbstand(x, z, o.weg.slice(o.ebenAb)) - TRASSE_HALB));
-  d = Math.min(d, Math.max(0, linienAbstand(x, z, MUEHLKANAL) - 9));
+  for (const s of EBEN) d = Math.min(d, Math.max(0, nah(s, x, z, BOESCHUNG + s.halb) - s.halb));
+  d = Math.min(d, Math.max(0, nah(KANAL, x, z, BOESCHUNG + 9) - 9));
   if (d >= BOESCHUNG) return h;
   const t = d / BOESCHUNG;
   return h * t * t * (3 - 2 * t);
@@ -132,10 +204,15 @@ export function mitMuehlkanal(x: number, z: number, h: number): number {
   return Math.min(h, KANAL_SOHLE + (h - KANAL_SOHLE) * t * t * (3 - 2 * t));
 }
 
-/** Liegt `(x, z)` in einem Ort, auf einer Baufläche oder am Weg dorthin (`rand` Meter Zugabe)? Dort wächst nichts Wildes. */
+/** Liegt `(x, z)` in einem Ort, auf einer Baufläche, am Weg dorthin oder auf einer Trasse (`rand` Meter Zugabe)? Dort wächst nichts Wildes. */
 export function inOrtschaft(x: number, z: number, rand = 0): boolean {
-  if (x < -660 || x > 700 || z < -680 || z > 620) return false;
-  return FLAECHEN.some((f) => rechteckAbstand(f, x, z) <= rand + 2) || ORTSCHAFTEN.some((o) => linienAbstand(x, z, o.weg.slice(o.ebenAb)) <= TRASSE_HALB + rand || linienAbstand(x, z, o.weg) <= 3 + Math.min(rand, 1)) || linienAbstand(x, z, MUEHLKANAL) <= 4 + rand;
+  if (rechteckAbstand(RAHMEN, x, z) > rand + 4) return false;
+  return (
+    FLAECHEN.some((f) => rechteckAbstand(f, x, z) <= rand + 2) ||
+    EBEN.some((s) => nah(s, x, z, s.halb + rand) <= s.halb + rand) ||
+    WEGE.some((s) => nah(s, x, z, 3 + Math.min(rand, 1)) <= 3 + Math.min(rand, 1)) ||
+    nah(KANAL, x, z, 4 + rand) <= 4 + rand
+  );
 }
 
 /** Über 0: gepflastert (Platz) oder Weg; Maß wie die Bodenfelder in `umland.ts`. */
@@ -146,6 +223,6 @@ export function ortsPflaster(x: number, z: number, halbeZelle: number): number {
     const breit = Math.max(2.4, halbeZelle);
     v = Math.max(v, (breit - weg) / breit);
   }
-  for (const o of ORTSCHAFTEN) v = Math.max(v, (PLATZ_HALB - Math.max(Math.abs(x - o.x), Math.abs(z - o.z))) / 2);
+  for (const o of ORTSCHAFTEN) v = Math.max(v, (o.platz - Math.max(Math.abs(x - o.x), Math.abs(z - o.z))) / 2);
   return Math.min(1, v);
 }

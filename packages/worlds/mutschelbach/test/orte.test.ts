@@ -5,15 +5,16 @@ const PORTALE = [
   'kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer',
   'farbenland', 'schneeball-arena',
   'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek', 'pairs', 'whisper-wood', 'color-and-shape',
+  'marketplace', 'treasure-ladder', 'color-sorter', 'grafschaft', 'black-peter', 'monastery-garden', 'mill', 'duck-rally', 'figurenzauber', 'knowledge-wheel',
 ];
 
 describe('Orte der Stadt', () => {
   const welt = buildWelt();
-  it('hat alle siebzehn Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
+  it('hat alle siebenundzwanzig Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
     const portale = ORTE.filter((o) => o.art === 'portal');
     expect(portale.map((o) => (o.art === 'portal' ? o.ziel : '')).sort()).toEqual([...PORTALE].sort());
     const gruppe = (g: string) => portale.filter((o) => o.art === 'portal' && o.gruppe === g).length;
-    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen'), gruppe('ortschaft')]).toEqual([8, 5, 1, 3]);
+    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen'), gruppe('ortschaft')]).toEqual([8, 5, 1, 13]);
   });
 
   it('hat eindeutige Kennungen und zwölf Tische, vier je Rubrik', () => {

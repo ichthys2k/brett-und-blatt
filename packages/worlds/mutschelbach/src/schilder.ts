@@ -1,5 +1,5 @@
 import { FAHNEN } from './fahnen';
-import { ORTSCHAFTEN, ortschaft } from './ortschaften';
+import { ORTSCHAFTEN, ortschaft, type DorfId } from './ortschaften';
 import { RATHAUS_TUEREN } from './rathaus';
 import type { MapIconId } from '@brett-und-blatt/hud/light';
 import { ORTE } from './orte';
@@ -58,6 +58,16 @@ export const STIL_FARBEN: Record<string, string> = {
   tracht: '#d8483c',
   fluester: '#3f8f6a',
   farbform: '#c94fb0',
+  kraemer: '#b5793a',
+  schlange: '#4f8f5a',
+  obst: '#c4603a',
+  kirchort: '#8a6fb0',
+  hutzel: '#9c5a3c',
+  tulpen: '#d14f7a',
+  rom: '#a8862f',
+  neckar: '#3f88a8',
+  schloss: '#6a86a8',
+  campus: '#4f6fb5',
 };
 
 /** Ortsschilder (beidseitig) und die Namen der Wahrzeichen in den Kleinstädten. */
@@ -71,8 +81,22 @@ function ortsSchilder(): Schild[] {
   );
   const [b, p, m] = [ortschaft('betzingen'), ortschaft('pfullingen'), ortschaft('metzingen')];
   const tafel = (id: string, text: string, sub: string, x: number, y: number, z: number, stil: string): Schild => ({ id, text, sub, x, y, z, drehung: 0, breite: 4.6, hoehe: 1.2, stil });
+  const dorfTafel = (id: DorfId, text: string, sub: string): Schild => {
+    const o = ortschaft(id);
+    return { ...tafel(`dorf-${id}`, text, sub, o.x, 3.2, o.z - 17.5, o.farbe), breite: 4.2 };
+  };
   return [
     ...eingang,
+    dorfTafel('eningen', 'Krämerlager', 'Von hier zogen Händler weit ins Land'),
+    dorfTafel('wannweil', 'Turmruine', 'Die Sage: Eine Schlange bewacht den Turm'),
+    dorfTafel('rommelsbach', 'Obst und Weberei', 'Äpfel und Tuch aus Rommelsbach'),
+    dorfTafel('sondelfingen', 'Stephanuskirche', 'Schon 1275 erwähnt'),
+    dorfTafel('ohmenhausen', 'Dörrofen', 'Hier wurden Hutzeln gedörrt'),
+    dorfTafel('goenningen', 'Samenhändler', 'Tulpen und Samen für die ganze Welt'),
+    dorfTafel('altenburg', 'Römisches Landgut', 'Römer lebten am Neckar'),
+    dorfTafel('mittelstadt', 'Neckaranleger', 'Mittelstadt hatte keine Bahn'),
+    dorfTafel('lichtenstein', 'Schlösschen', 'Hoch auf dem Albtrauf'),
+    dorfTafel('hohbuch', 'Campus Hohbuch', 'Hier wird studiert'),
     tafel('zehntscheuer', 'Zehntscheuer', 'Hier wurde der Zehnte gelagert', b.x, 5.4, b.z - 31.2, b.farbe),
     tafel('trachtenmuseum', 'Trachtenmuseum', 'Kleider von früher', p.x, 3.4, p.z - 32.4, p.farbe),
     { ...tafel('urschel', 'Urschelstein', 'Die Sage: Urschel wartet auf Erlösung', p.x - 8, 4.2, p.z - 7, '#8a8f98'), breite: 4.2 },
