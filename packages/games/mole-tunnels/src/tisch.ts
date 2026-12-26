@@ -14,7 +14,7 @@ const label = (t: Tile) => `${GLYPH[tileMask(t)] ?? '?'}${t.turnip ? '🥕' : ''
 export function table(view: MoleState, moves: readonly MoleMove[], seat: number | null): TableSpec {
   const n = view.size;
   const c = Math.min(0.07, 0.46 / n);
-  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: n, rows: n, cell: c, plate: [n * c + 0.03, n * c + 0.03], color: '#3f2a18' }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: n, rows: n, cell: c, plate: [n * c + 0.03, n * c + 0.03], color: '#3f2a18', finish: {} }];
   // Letzter Schub: das eingeschobene Gangteil am Eingang der Reihe.
   const entry = view.lastPush ? pushGeometry(n, view.lastPush.side, view.lastPush.index).entry : null;
   const last = entry ? entry[0] * n + entry[1] : null;

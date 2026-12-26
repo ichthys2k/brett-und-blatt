@@ -15,7 +15,7 @@ const CSS = ['#a32a1c', '#1e5bb8', '#d9a400', '#2e7d32', '#7b2fa8', '#d9731a'];
 export function table(view: MarketView, moves: readonly MarketMove[], seat: number | null): TableSpec {
   const points: [number, number][] = Array.from({ length: FIELD_COUNT }, (_, i): [number, number] => [Math.sin((2 * Math.PI * i) / FIELD_COUNT) * 0.3, -Math.cos((2 * Math.PI * i) / FIELD_COUNT) * 0.3]);
   const spots = view.owner.map((o, i) => ({ color: o >= 0 ? CSS[o % CSS.length]! : '#d9c7a2', ring: view.mortgaged[i] }));
-  const zones: Zone[] = [{ kind: 'points', id: 'ring', points, lines: [], plate: [0.78, 0.78], shape: 'round', color: '#efe3c8', spots, cell: 0.04 }];
+  const zones: Zone[] = [{ kind: 'points', id: 'ring', points, lines: [], plate: [0.78, 0.78], shape: 'round', color: '#efe3c8', spots, cell: 0.04, finish: {} }];
   const objects: TableObject[] = view.players.flatMap((p, s) => (p.gone ? [] : [{ id: `figur-${s}`, shape: 'peg' as const, color: SEAT[s % SEAT.length]!, spot: { zone: 'ring', at: p.pos } }]));
   zones.push({ kind: 'sign', id: 'kasse', lines: [view.players.map((p, s) => `P${s + 1} ${p.cash}`).join(' · '), view.news ? `Meldung: ${view.news}` : `Runde ${view.round}`], at: [0, -0.5] });
   const routes: Route[] = [];

@@ -94,6 +94,22 @@ function paintFace(g: CanvasRenderingContext2D, size: number, zone: PointsZone, 
     } else g.strokeRect(size * inset, size * inset, size * (1 - 2 * inset), size * (1 - 2 * inset));
   }
   const finish = zone.finish!;
+  if (finish.felt && zone.color) {
+    // Bespielte Fläche in der Farbe des Spiels (Wiese, Acker), innerhalb des Intarsienrands.
+    const felt = random(41);
+    g.save();
+    g.beginPath();
+    if (round) g.arc(size / 2, size / 2, size * 0.42, 0, Math.PI * 2);
+    else g.rect(size * 0.08, size * 0.08, size * 0.84, size * 0.84);
+    g.clip();
+    g.fillStyle = zone.color;
+    g.fillRect(0, 0, size, size);
+    for (let i = 0; i < 30000; i++) {
+      g.fillStyle = felt() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(230,255,210,0.08)';
+      g.fillRect(felt() * size, felt() * size, 2 * px + felt() * 3 * px, 2 * px);
+    }
+    g.restore();
+  }
   if (zone.shape === 'hex') {
     // Sechseckiger Rahmen statt des runden.
     g.strokeStyle = '#4a2a16';
@@ -231,6 +247,19 @@ function paintGrid(g: CanvasRenderingContext2D, size: number, zone: GridZone) {
       g.restore();
     }
   }
+  // Lücken (Viererschach) als dunkler Rahmen, eingefärbte Felder lasiert, damit das Holz durchscheint.
+  for (const i of zone.holes ?? []) {
+    const [x, z] = gridCell(zone.cols, zone.rows, zone.cell, i);
+    g.fillStyle = '#3f2412';
+    g.fillRect(X(x) - L(zone.cell) / 2 - 1, Z(z) - L(zone.cell) / 2 - 1, L(zone.cell) + 2, L(zone.cell) + 2);
+  }
+  for (const [key, color] of Object.entries(zone.tints ?? {})) {
+    const [x, z] = gridCell(zone.cols, zone.rows, zone.cell, Number(key));
+    g.globalAlpha = 0.72;
+    g.fillStyle = color;
+    g.fillRect(X(x) - L(zone.cell) * 0.46, Z(z) - L(zone.cell) * 0.46, L(zone.cell) * 0.92, L(zone.cell) * 0.92);
+    g.globalAlpha = 1;
+  }
   if (zone.finish!.felt) {
     g.fillStyle = zone.color ?? '#2f5d3a';
     g.fillRect(origin[0], origin[1], field[0], field[1]);
@@ -269,17 +298,20 @@ function paintGrid(g: CanvasRenderingContext2D, size: number, zone: GridZone) {
     }
   } else if (zone.lines) {
     g.strokeStyle = zone.lineColor ?? '#2f1f12';
-    g.lineWidth = L(zone.cell * 0.05);
-    g.beginPath();
-    for (let i = 0; i <= zone.cols; i++) {
-      g.moveTo(origin[0] + (i * field[0]) / zone.cols, origin[1]);
-      g.lineTo(origin[0] + (i * field[0]) / zone.cols, origin[1] + field[1]);
-    }
-    for (let i = 0; i <= zone.rows; i++) {
-      g.moveTo(origin[0], origin[1] + (i * field[1]) / zone.rows);
-      g.lineTo(origin[0] + field[0], origin[1] + (i * field[1]) / zone.rows);
-    }
-    g.stroke();
+    const stroke = (i: number, vertical: boolean) => {
+      g.lineWidth = L(zone.cell * (zone.blocks && i % zone.blocks === 0 ? 0.13 : 0.05));
+      g.beginPath();
+      if (vertical) {
+        g.moveTo(origin[0] + (i * field[0]) / zone.cols, origin[1]);
+        g.lineTo(origin[0] + (i * field[0]) / zone.cols, origin[1] + field[1]);
+      } else {
+        g.moveTo(origin[0], origin[1] + (i * field[1]) / zone.rows);
+        g.lineTo(origin[0] + field[0], origin[1] + (i * field[1]) / zone.rows);
+      }
+      g.stroke();
+    };
+    for (let i = 0; i <= zone.cols; i++) stroke(i, true);
+    for (let i = 0; i <= zone.rows; i++) stroke(i, false);
   }
   if (zone.checkered || zone.finish!.felt) {
     // Eingelegte Adern um das Spielfeld.
@@ -358,7 +390,7 @@ export function FinishedBoard({ zone }: { zone: PointsZone | GridZone }) {
   const version =
     zone.kind === 'points'
       ? JSON.stringify([zone.points, zone.lines, zone.spots, zone.finish, zone.plate, zone.shape, zone.holes])
-      : JSON.stringify([zone.cols, zone.rows, zone.cell, zone.plate, zone.lines, zone.checkered, zone.color, zone.lineColor, zone.finish]);
+      : JSON.stringify([zone.cols, zone.rows, zone.cell, zone.plate, zone.lines, zone.checkered, zone.color, zone.lineColor, zone.finish, zone.holes, zone.tints, zone.blocks]);
   const face = useFace(version, (g, size) => (zone.kind === 'points' ? paintFace(g, size, zone, width, depth, shape !== 'rect') : paintGrid(g, size, zone)));
   return <Slab width={width} depth={depth} shape={shape} face={face} />;
 }
