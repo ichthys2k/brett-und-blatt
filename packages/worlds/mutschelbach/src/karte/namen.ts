@@ -12,6 +12,7 @@ import { ACHALM, traufZ } from '../geografie';
 import { LANDSCHAFTEN } from '../landschaften';
 import { LAGEN, toWelt, type Lage } from '../lage';
 import { markt } from '../markt';
+import { froschOrt } from '../froschort';
 import { glockenOrt } from '../glocke';
 import { muehle } from '../muehle';
 import { STADT_R } from '../spec';
@@ -89,6 +90,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
   const muehlhaus = muehle(welt);
   const stand = markt(welt)?.stationen.gans;
   const kuesterin = glockenOrt(welt)?.stationen.eule;
+  const igel = froschOrt(welt)?.stationen.igel;
   return [
     ...laenderNamen(),
     ...viertel,
@@ -100,6 +102,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     ...(muehlhaus ? [punkt('muehle', 'Wassermühle', muehlhaus.x, muehlhaus.z, 'haus', '#a0522d', { bis: 4, rang: 3 })] : []),
     ...(stand ? [punkt('markttag', 'Marktstand der Bäckerin Gans', stand.x, stand.z, 'haus', '#c0392b', { bis: 0.6, rang: 4 })] : []),
     ...(kuesterin ? [punkt('glocke', 'Küsterin Eule', kuesterin.x, kuesterin.z, 'haus', '#8d6bb5', { bis: 0.6, rang: 4 })] : []),
+    ...(igel ? [punkt('auen', 'Herr Igel bei den Fröschen', igel.x, igel.z, 'haus', '#4b7f8c', { bis: 0.6, rang: 4 })] : []),
     punkt('feldflur', 'Feldflur', FELDFLUR.x, FELDFLUR.z + (FELDFLUR.reihen * FELDFLUR.tiefe) / 2, 'baum', '#8a6b2f', { bis: 3, rang: 3 }),
     punkt('stausee', 'Stausee Glems', SEE.x, SEE.z, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }),
     punkt('turmplatz', 'Turmplatz', TURM_ORT.x, TURM_ORT.z, 'flagge', '#8a4b9e', { bis: 3, rang: 3 }),

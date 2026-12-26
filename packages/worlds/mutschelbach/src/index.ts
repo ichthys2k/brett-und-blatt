@@ -22,6 +22,7 @@ export * from './stempel';
 export * from './gasthof';
 export * from './rathaus';
 export * from './geschichtsort';
+export * from './froschort';
 export * from './glocke';
 export * from './markt';
 export * from './muehle';
