@@ -144,7 +144,16 @@ const GAPS: readonly (readonly [number, number])[] = [
   [7.6, 11.6],
 ];
 
-function build(): ArenaLayout {
+/** Was eine Abwandlung des Marktplatzes (Bäckerei, Glocken) anders aufstellt; Wege und Schneemänner bleiben gleich. */
+export interface YardSpec {
+  clumps: readonly (readonly [number, number, number])[];
+  brush: readonly (readonly [number, number, number, number])[];
+  gaps: readonly (readonly [number, number])[];
+  /** Eigener Bodenbelag an einer Stelle; `null` = wie auf dem Marktplatz. */
+  floorAt?: (x: number, z: number) => number | null;
+}
+
+export function buildYard(spec: YardSpec): ArenaLayout {
   const n = ARENA_SIZE;
   const map = createStratMap(n);
   const blocked = map.blocked;
@@ -164,9 +173,9 @@ function build(): ArenaLayout {
       const onLane = lane <= LANE_HALF;
       let solid = !(onLane || base || wood);
       // Baumreihe am Waldrand, mit Lücken zum Weg.
-      if (wood && !onLane && az > 13.2 && !GAPS.some(([a, b]) => ax >= a && ax <= b)) solid = true;
+      if (wood && !onLane && az > 13.2 && !spec.gaps.some(([a, b]) => ax >= a && ax <= b)) solid = true;
       if (wood && !onLane && !base && ax > 17 && az > 3.4) solid = true;
-      for (const [x0, z0, r] of CLUMPS) if (Math.hypot(ax - x0, -az - z0) <= r) solid = true;
+      for (const [x0, z0, r] of spec.clumps) if (Math.hypot(ax - x0, -az - z0) <= r) solid = true;
       for (const s of SNOWMEN) if (Math.abs(x - s.x) < 1 && Math.abs(z - s.z) < 1) solid = true;
       if (Math.abs(ax - 23) < 1 && az < 1) solid = true;
       for (const t of [1, 2] as const) {
@@ -176,8 +185,10 @@ function build(): ArenaLayout {
         if (Math.abs(x - ox) < 1 && Math.abs(z - oz) < 1) solid = true;
       }
       blocked[i] = solid ? 1 : 0;
-      if (!solid && BRUSH.some(([x0, x1, z0, z1]) => ax >= x0 && ax <= x1 && -az >= z0 && -az <= z1)) brush[i] = 1;
+      if (!solid && spec.brush.some(([x0, x1, z0, z1]) => ax >= x0 && ax <= x1 && -az >= z0 && -az <= z1)) brush[i] = 1;
       floor[i] = base ? 2 : lane <= 3.2 ? (z < 0 ? 1 : 3) : ax < 1.7 && az < 15.5 ? 3 : 0;
+      const own = spec.floorAt?.(x, z);
+      if (own !== undefined && own !== null && !solid) floor[i] = own;
       if (Math.hypot(ax, az - 31) <= 3.6) water[i] = 1;
     }
   }
@@ -246,7 +257,7 @@ export function dress(map: StratMap, blocked: Uint8Array, water: Uint8Array, pla
 }
 
 /** Unveränderliche Grundkarte (einmal gebaut). */
-export const ARENA: ArenaLayout = build();
+export const ARENA: ArenaLayout = buildYard({ clumps: CLUMPS, brush: BRUSH, gaps: GAPS });
 
 export function freshMap(layout: ArenaLayout = ARENA): StratMap {
   return { size: ARENA_SIZE, cell: 1, blocked: layout.blocked.slice(), version: 0 };

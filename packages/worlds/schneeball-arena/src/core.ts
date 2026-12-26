@@ -1,4 +1,5 @@
 import { FlowCache, NeighborGrid, canSee, createVision, isBlockedAt, nearestFree, nextRandom, setBlocked, updateVision, type Seer, type StratMap } from '@brett-und-blatt/strategie/light';
+import { bakeryWet, isGiant } from './bakery';
 import { HOME_RADIUS, freshMap, spawnOf, type ArenaLayout } from './arena';
 import { mapOf } from './maps';
 import { HERO_MODULES } from './helden';
@@ -240,7 +241,7 @@ export const SPLASH_LOOKS = ['schnee', 'wasser'] as const;
 export const WAVE_LOOKS = ['wasser', 'eis', 'schnee'] as const;
 /** Farben für Ringe und Funkeln (Nummer im Ereignis). */
 export const FX_COLORS = ['#ffffff', '#ffd76a', '#ff8fa8', '#8fd0ff', '#c79bff', '#8fe0b0'] as const;
-export const NEWS = ['schneemann', 'heldNass', 'lager', 'tauwetter', 'stufe', 'teamfahneOffen', 'welle', 'kugelKommt', 'kugelLos', 'kugelTrifft'] as const;
+export const NEWS = ['schneemann', 'heldNass', 'lager', 'tauwetter', 'stufe', 'teamfahneOffen', 'welle', 'kugelKommt', 'kugelLos', 'kugelTrifft', 'riese', 'glockenKommen', 'glockenLos', 'glocke', 'lawine'] as const;
 export type NewsKind = (typeof NEWS)[number];
 
 export const t10 = (v: number): number => Math.round(v * 10);
@@ -361,9 +362,10 @@ export function gotWet(s: ArenaState, t: Unit, src: Unit | null): void {
   const foes = s.heroes.filter((h) => h.team !== t.team && h.wet <= 0);
   const hero = src && src.sort === 'held' ? (src as Hero) : null;
   fxSplash(s, t.x, t.z, t.sort === 'schneemann' || t.sort === 'fahne' ? 3 : 1, src?.team ?? 0, 0);
+  bakeryWet(s, t);
   if (t.sort === 'helfer') {
-    // Der Riese zählt wie ein Schlitten.
-    const g = t.kind === 1 || t.kind === kindIndex('riese') ? TUNE.sledge : TUNE.helper;
+    // Der Riese zählt wie ein Schlitten, der Riesen-Mutschelmann mehr.
+    const g = isGiant(t) ? { xp: TUNE.bakery.giant.xp, cookies: TUNE.bakery.giant.cookies, near: TUNE.bakery.giant.cookies * 0.6 } : t.kind === 1 || t.kind === kindIndex('riese') ? TUNE.sledge : TUNE.helper;
     const near = foes.filter((h) => gap(h, t) <= TUNE.xpNear);
     // Zu zweit bekommt jede Figur etwas mehr als die Hälfte.
     const share = near.length > 1 ? 1.35 / near.length : 1;

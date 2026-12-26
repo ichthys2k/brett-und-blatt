@@ -52,6 +52,56 @@ export const TUNE = {
     /** Kekse für jede Figur des Teams, dessen Kugel ankommt. */
     cookies: 80,
   },
+  /** Winterbäckerei (`bakery.ts`). */
+  bakery: {
+    /** Chance, dass ein nasser Helfer eine Zutat verliert; Schlitten immer. */
+    drop: 0.12,
+    /** So viele Zutaten verliert ein Waldlager. */
+    camp: 2,
+    /** Höchstens so viele liegen herum, und so lange (s). */
+    max: 30,
+    life: 45,
+    /** Aufheben im Umkreis (m), höchstens so viele je Figur. */
+    reach: 1.2,
+    carry: 5,
+    /** Zutaten für den ersten Riesen-Mutschelmann eines Teams, danach je so viele mehr. */
+    need: 20,
+    needUp: 12,
+    giant: {
+      /** Trockenheit (wie Schneemänner je Rundenlänge skaliert), Nässe je Wurf, Abstand, Weite, m/s. */
+      dry: 2400,
+      arm: 120,
+      every: 1.5,
+      range: 4.5,
+      speed: 2,
+      /** Nach so vielen Sekunden ist er von selbst zerbröselt. */
+      life: 70,
+      /** Erfahrung und Kekse für jede Figur in der Nähe, wenn er nass wird. */
+      xp: 80,
+      cookies: 70,
+    },
+  },
+  /** Lawinenglocken (`bells.ts`). */
+  bells: {
+    /** Umkreis zum Läuten (m), Sekunden bis zur Übernahme mit einer Figur. */
+    reach: 3.4,
+    capture: 3,
+    /** Balken in Prozent je Sekunde: beide Glocken, eine allein, je eine. */
+    both: 5,
+    one: 2,
+    split: 1.2,
+    /** Die Lawine: Vorwarnung (s), m/s, Halbmesser (m) klein bis groß, Weite (m). */
+    warn: 2,
+    speed: 7,
+    rMin: 2,
+    rMax: 4.6,
+    way: 34,
+    /** Bei vollem Anteil: Nässe für Figuren und Helfer, Schieben (m), Anteil des Schneemanns bzw. der Fahne. */
+    splash: 420,
+    push: 4,
+    snowman: 0.4,
+    banner: 0.15,
+  },
 } as const;
 
 /** Handicap und Verhalten der Bots je Stufe. */
