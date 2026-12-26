@@ -30,6 +30,9 @@ export function packeRegale(rechtecke: readonly Rechteck[], breite: number, rand
   return { plaetze, hoehe: y + reihe + rand };
 }
 
+/** Pixel je Meter eines Schilds: Wegweiser und Ortsschilder gibt es viele, sie sind etwas gröber; sonst der Standard. */
+export const schildPpm = (s: { id: string; pfeil?: unknown }): number | undefined => (s.pfeil ? 68 : s.id.startsWith('ortsschild-') ? 64 : undefined);
+
 /** Zellgröße in Pixeln für ein Schild von `breite` × `hoehe` Metern (Pixel je Meter, höchstens `maxBreite`). */
 export function zellGroesse(breite: number, hoehe: number, ppm = 80, maxBreite = 640): { w: number; h: number } {
   const f = Math.min(ppm, maxBreite / breite);

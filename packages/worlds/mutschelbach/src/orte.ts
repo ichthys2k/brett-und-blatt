@@ -147,6 +147,13 @@ const ORTSPORTALE: readonly { ziel: string; name: string; stil: string; ort: Ort
   { ziel: 'duck-rally', name: 'Enten-Rallye', stil: 'neckar', ort: 'mittelstadt' },
   { ziel: 'figurenzauber', name: 'Figurenzauber', stil: 'schloss', ort: 'lichtenstein' },
   { ziel: 'knowledge-wheel', name: 'Wissensrad', stil: 'campus', ort: 'hohbuch' },
+  { ziel: 'kniffel', name: 'Würfelblock', stil: 'wuerfel', ort: 'orschelhagen' },
+  { ziel: 'chess', name: 'Schach', stil: 'schach', ort: 'oferdingen' },
+  { ziel: 'dominoes', name: 'Domino', stil: 'domino', ort: 'sickenhausen' },
+  { ziel: 'turnip-patch', name: 'Rübenacker', stil: 'ruebe', ort: 'degerschlacht' },
+  { ziel: 'market-stalls', name: 'Marktstände', stil: 'markttag', ort: 'reicheneck' },
+  { ziel: 'who-has', name: 'Wer hat …?', stil: 'kette', ort: 'bronnweiler' },
+  { ziel: 'fruit-bell', name: 'Obstglocke', stil: 'obstglocke', ort: 'glems' },
 ];
 
 /** Die Flächen der Viertel, die der Hausgenerator freihalten muss (auf den Grundstücksraster ausgerichtet). */

@@ -4,7 +4,7 @@ import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
 import { ALBTRAUF_HOEHE, AUFSTIEG, felsKante } from '../src/albtrauf';
 import { dorfHausFlaechen } from '../src/doerferBau';
-import { BAUFLAECHEN, ORTSCHAFTEN, inOrtschaft, ortschaft, type DorfId } from '../src/ortschaften';
+import { BAUFLAECHEN, ORTSCHAFTEN, inOrtschaft, ortschaft, type DorfId, type WeilerId } from '../src/ortschaften';
 import { HAEUSER_JE_ORT, hausFlaechen } from '../src/ortschaftenBau';
 import { ORTE, ankunftVon, naechsterOrt } from '../src/orte';
 import { flussDistance } from '../src/geografie';
@@ -14,7 +14,8 @@ import { TRASSEN } from '../src/trassen';
 import { buildWelt } from '../src/welt';
 
 const STAEDTE = ['betzingen', 'pfullingen', 'metzingen'] as const;
-const DOERFER = ORTSCHAFTEN.filter((o) => o.dorf);
+const DOERFER = ORTSCHAFTEN.filter((o) => o.dorf && !o.weiler);
+const WEILER = ORTSCHAFTEN.filter((o) => o.weiler);
 const GROSS = ['betzingen', 'pfullingen', 'eningen', 'mittelstadt', 'lichtenstein'];
 const relief = buildRelief();
 const welt = buildWelt();
@@ -46,6 +47,17 @@ describe('Kleinstädte', () => {
         for (const b of h.slice(i + 1)) expect(a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0, o.id).toBe(false);
         for (const [x, z] of [[a.x0, a.z0], [a.x1, a.z1], [a.x1, a.z0], [a.x0, a.z1]] as const) expect(relief.y(x, z), o.id).toBeCloseTo(0, 6);
       }
+    }
+  });
+
+  it('gibt jedem der sieben Weiler 3 bis 5 Häuser auf ebenem Grund', () => {
+    expect(WEILER).toHaveLength(7);
+    for (const o of WEILER) {
+      const h = dorfHausFlaechen(o.id as WeilerId);
+      expect(h.length, o.id).toBeGreaterThanOrEqual(3);
+      expect(h.length, o.id).toBeLessThanOrEqual(5);
+      for (const a of h) for (const [x, z] of [[a.x0, a.z0], [a.x1, a.z1], [a.x1, a.z0], [a.x0, a.z1]] as const) expect(relief.y(x, z), o.id).toBeCloseTo(0, 6);
+      expect(welt.teile.some((t) => t.from === `${o.id}-wahrzeichen`), o.id).toBe(true);
     }
   });
 

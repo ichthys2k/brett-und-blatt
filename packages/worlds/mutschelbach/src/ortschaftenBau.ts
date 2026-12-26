@@ -6,7 +6,7 @@
 import { Bau, platte, satteldach, turm, type Seite } from './bau';
 import { baueDorf } from './doerferBau';
 import { fachwerkhaus } from './haus';
-import { ORTSCHAFTEN, PLATZ_HALB, ortschaft, type DorfId, type Ortschaft, type OrtsFlaeche } from './ortschaften';
+import { ORTSCHAFTEN, PLATZ_HALB, ortschaft, type DorfId, type WeilerId, type Ortschaft, type OrtsFlaeche } from './ortschaften';
 import { RAD_R, RAD_SKALA } from './muehle';
 import { WASSER_Y } from './relief';
 import { CELL } from './spec';
@@ -15,7 +15,7 @@ const TOWN = 'fantasy-town-kit';
 const CASTLE = 'castle-kit';
 
 /** Ein Haus: Versatz zur Platzmitte, Breite, Tiefe, Seite der Tür, Stockwerke. */
-type StadtId = Exclude<Ortschaft['id'], DorfId>;
+type StadtId = Exclude<Ortschaft['id'], DorfId | WeilerId>;
 type Haus = readonly [dx: number, dz: number, w: number, d: number, front: Seite, etagen: 1 | 2];
 
 /** Nord- und Seitenreihen sind in allen drei Orten gleich; die Lücken lassen Wege und Wahrzeichen durch. */

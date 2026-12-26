@@ -7,7 +7,7 @@ import { ALBTRAUF_HOEHE, felsKante } from './albtrauf';
 import { platte, satteldach, turm, type Bau, type Seite } from './bau';
 import { fachwerkhaus } from './haus';
 import { linienAbstand } from './linie';
-import { ORTSCHAFTEN, ortschaft, type DorfId, type Ortschaft, type OrtsFlaeche } from './ortschaften';
+import { ORTSCHAFTEN, ortschaft, type DorfId, type Ortschaft, type OrtsFlaeche, type WeilerId } from './ortschaften';
 import { WASSER_Y } from './relief';
 import { CELL } from './spec';
 import { TRASSEN, TRASSE_STREIFEN } from './trassen';
@@ -41,13 +41,25 @@ const PLAETZE: readonly Haus[] = [
   [27, 28, 6, 5, 'n', 1],
 ];
 
-/** Gewünschte Zahl der Häuser je Dorf. */
-const ANZAHL: Readonly<Record<DorfId, number>> = {
+/** Bauplätze eines Weilers: enger um den kleinen Platz. */
+const WEILER_PLAETZE: readonly Haus[] = [
+  [-14, -6, 6, 5.4, 'o', 1],
+  [14, -6, 6, 5.4, 'w', 2],
+  [-14, 11, 6, 5.4, 'o', 1],
+  [14, 11, 6, 5.4, 'w', 1],
+  [-2, 17, 6.4, 5.4, 'n', 1],
+  [10, 19, 5.4, 5, 'n', 1],
+  [-16, 19, 5, 5, 'n', 1],
+];
+
+/** Gewünschte Zahl der Häuser je Dorf und Weiler. */
+const ANZAHL: Readonly<Record<DorfId | WeilerId, number>> = {
+  orschelhagen: 5, oferdingen: 4, sickenhausen: 4, degerschlacht: 3, reicheneck: 4, bronnweiler: 5, glems: 3,
   eningen: 10, wannweil: 8, rommelsbach: 9, sondelfingen: 9, ohmenhausen: 8, goenningen: 9, altenburg: 6, mittelstadt: 8, lichtenstein: 7, hohbuch: 6,
 };
 
 /** Flächen, die ein Haus frei lassen muss (Versatz zur Platzmitte): etwa Tulpenfelder. */
-const SPERREN: Partial<Record<DorfId, readonly OrtsFlaeche[]>> = {
+const SPERREN: Partial<Record<DorfId | WeilerId, readonly OrtsFlaeche[]>> = {
   goenningen: [{ x0: 12, z0: 6, x1: 34, z1: 34 }],
   lichtenstein: [{ x0: -16, z0: -36, x1: 16, z1: -14 }],
   hohbuch: [{ x0: -16, z0: -36, x1: 16, z1: -14 }],
@@ -62,9 +74,9 @@ function abseits(f: OrtsFlaeche, linie: readonly (readonly [number, number])[], 
 }
 
 function waehle(o: Ortschaft): Haus[] {
-  const id = o.id as DorfId;
+  const id = o.id as DorfId | WeilerId;
   const out: Haus[] = [];
-  for (const h of PLAETZE) {
+  for (const h of o.weiler ? WEILER_PLAETZE : PLAETZE) {
     if (out.length >= ANZAHL[id]) break;
     const [dx, dz, w, d] = h;
     const lokal = { x0: dx - w / 2, z0: dz - d / 2, x1: dx + w / 2, z1: dz + d / 2 };
@@ -77,10 +89,10 @@ function waehle(o: Ortschaft): Haus[] {
   return out;
 }
 
-const HAEUSER = new Map<DorfId, Haus[]>(ORTSCHAFTEN.filter((o) => o.dorf).map((o) => [o.id as DorfId, waehle(o)]));
+const HAEUSER = new Map<DorfId | WeilerId, Haus[]>(ORTSCHAFTEN.filter((o) => o.dorf).map((o) => [o.id as DorfId | WeilerId, waehle(o)]));
 
 /** Grundrisse der Häuser eines Dorfs in der Welt. */
-export function dorfHausFlaechen(id: DorfId): OrtsFlaeche[] {
+export function dorfHausFlaechen(id: DorfId | WeilerId): OrtsFlaeche[] {
   const o = ortschaft(id);
   return HAEUSER.get(id)!.map(([dx, dz, w, d]) => ({ x0: o.x + dx - w / 2, z0: o.z + dz - d / 2, x1: o.x + dx + w / 2, z1: o.z + dz + d / 2 }));
 }
@@ -107,7 +119,64 @@ function feld(b: Bau, x: number, z: number, nx: number, nz: number, modell: stri
 type Wahrzeichen = (b: Bau, x: number, z: number, o: Ortschaft) => void;
 
 /** `x`, `z`: Mitte des Felds nördlich des Platzes. */
-const WAHRZEICHEN: Readonly<Record<DorfId, Wahrzeichen>> = {
+const WAHRZEICHEN: Readonly<Record<DorfId | WeilerId, Wahrzeichen>> = {
+  // Riesenwürfel mit Augen aus Steinen.
+  orschelhagen: (b, x, z) => {
+    for (const [dx, dz, s, augen] of [[-3.4, 0, 4, 5], [2.6, 1, 2.8, 3], [-2.6, 0.4, 2, 2]] as const) {
+      const y = augen === 2 ? 4 : 0;
+      b.put(TOWN, 'wall-block', [x + dx, y, z + dz], 0, [s, s, s], true);
+      const punkte = augen === 5 ? [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]] : augen === 3 ? [[-1, -1], [0, 0], [1, 1]] : [[-1, -1], [1, 1]];
+      for (const [px, py] of punkte) b.put(NATUR, 'stone_smallA', [x + dx + px! * s * 0.27, y + s * 0.5 + py! * s * 0.27 - 0.1, z + dz + s / 2], 0, s * 0.8);
+    }
+  },
+  // Schachfeld aus hellen und dunklen Platten mit zwei Türmen.
+  oferdingen: (b, x, z) => {
+    for (let i = 0; i < 8; i += 1) for (let j = 0; j < 8; j += 1) b.put(TOWN, (i + j) % 2 === 0 ? 'wall-block' : 'wall-wood-block', [x - 4.2 + i * 1.2, 0, z - 4.2 + j * 1.2], 0, [1.2, 0.08, 1.2]);
+    for (const s of [-1, 1]) turm(b, x + s * 7, z, CELL * 0.9, 1);
+  },
+  // Aufgestellte Dominosteine, der letzte schon gekippt.
+  sickenhausen: (b, x, z) => {
+    for (let i = 0; i < 6; i += 1) {
+      const dx = -6 + i * 2.4;
+      b.put(TOWN, 'wall-block', [x + dx, 0, z + Math.sin(i * 0.8) * 1.5], 0, [1.6, 3.2, 0.5], true);
+      for (const py of [0.7, 2.3]) b.put(NATUR, 'stone_smallA', [x + dx + (i % 2 === 0 ? 0 : 0.3), py, z + Math.sin(i * 0.8) * 1.5 + 0.25], 0, 1.6);
+    }
+  },
+  // Rübenbeete und ein voll beladener Karren.
+  degerschlacht: (b, x, z) => {
+    for (let i = 0; i < 5; i += 1) {
+      for (let j = 0; j < 4; j += 1) {
+        b.put(NATUR, 'crops_dirtRow', [x - 6 + i * 3, 0, z - 4 + j * 2.4], 0, 2.4);
+        b.put(NATUR, 'crops_leafsStageB', [x - 6 + i * 3, 0.1, z - 4 + j * 2.4], 0, 2.4);
+      }
+    }
+    b.put(TOWN, 'cart-high', [x + 9.5, 0, z], 90, CELL, true);
+  },
+  // Vier Marktstände mit Kisten und Fässern.
+  reicheneck: (b, x, z) => {
+    for (const [i, dx] of [-7.5, -2.5, 2.5, 7.5].entries()) stand(b, x + dx - 0.9, z + (i % 2) * 1.2, i % 2 === 0 ? 'stall-red' : 'stall-green');
+    for (const dx of [-5, 0, 5]) b.put('survival-kit', 'barrel', [x + dx, 0, z - 3], 0, CELL * 1.2, true);
+  },
+  // Eine Kette aus Bänken rund um eine hohe Laterne: Jede Karte führt zur nächsten.
+  bronnweiler: (b, x, z) => {
+    b.put(TOWN, 'lantern', [x, 0, z], 0, CELL * 2, true);
+    for (let i = 0; i < 8; i += 1) {
+      const w = (i / 8) * Math.PI * 2;
+      b.put(TOWN, i % 2 === 0 ? 'stall-bench' : 'stall-stool', [x + Math.cos(w) * 5, 0, z + Math.sin(w) * 4.5], 0, CELL * 0.9);
+    }
+    for (const s of [-1, 1]) b.put(TOWN, 'tree-high', [x + s * 9, 0, z], 0, 3, true);
+  },
+  // Glockenstuhl mit Dach, ringsum Obstbäume.
+  glems: (b, x, z) => {
+    for (const s of [-1, 1]) b.put(TOWN, 'pillar-wood', [x + s * 1.8, 0, z], 0, [CELL * 0.8, 4.2, CELL * 0.8], true);
+    b.put(TOWN, 'wall-wood-block', [x, 4.2, z], 0, [4.4, 0.4, 0.6]);
+    satteldach(b, TOWN, 'roof-high', x - 2.6, z - 1.2, x + 2.6, z + 1.2, 4.6, 1.8);
+    b.put('survival-kit', 'bucket', [x, 2.6, z], 0, CELL * 2.6);
+    for (const [dx, dz] of [[-9, -2], [-6, 4], [6, 4], [9, -2], [-4, -5], [4, -5]] as const) {
+      b.put(NATUR, 'tree_fat', [x + dx, 0, z + dz], 0, 4, true);
+      b.put(NATUR, 'flower_redA', [x + dx + 1.1, 0, z + dz + 1], 0, 2.4);
+    }
+  },
   // Krämerlager mit Ständen und hoch beladenem Karren.
   eningen: (b, x, z) => {
     halle(b, x, z - 2, 10, 7, 4.2, true);
@@ -209,17 +278,23 @@ const WAHRZEICHEN: Readonly<Record<DorfId, Wahrzeichen>> = {
 
 /** Mitte des Wahrzeichens nördlich der Platzmitte. */
 export const WAHRZEICHEN_NORD = 24;
+const WAHRZEICHEN_NORD_WEILER = 16;
 
 export function baueDorf(b: Bau, o: Ortschaft): void {
-  const id = o.id as DorfId;
+  const id = o.id as DorfId | WeilerId;
   const { x, z, platz } = o;
+  const nord = o.weiler ? WAHRZEICHEN_NORD_WEILER : WAHRZEICHEN_NORD;
   HAEUSER.get(id)!.forEach(([dx, dz, w, d, front, etagen], i) => {
     fachwerkhaus(b, { cx: x + dx, cz: z + dz, w, d, front, etagen, dachH: 2 + (i % 3) * 0.4, from: `${id}-haus-${i}`, schornstein: i % 3 === 0, schlicht: true });
   });
   b.from = `${id}-platz`;
   // Brunnen seitlich der Mitte: Der Weg endet auf dem Platz.
-  b.put(TOWN, 'fountain-round', [x + 4.6, 0, z + 4.6], 0, CELL * 0.8, true);
+  // In Weilern in die Ecke, die am weitesten vom Weg liegt.
+  const [bx, bz] = o.weiler
+    ? ([[3.4, 3.4], [-3.4, 3.4], [3.4, -3.4], [-3.4, -3.4]] as const).map(([dx, dz]) => [x + dx, z + dz] as const).reduce((a, c) => (linienAbstand(c[0], c[1], o.weg) > linienAbstand(a[0], a[1], o.weg) + 0.1 ? c : a))
+    : [x + 4.6, z + 4.6];
+  b.put(TOWN, 'fountain-round', [bx, 0, bz], 0, CELL * (o.weiler ? 0.6 : 0.8), true);
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) b.put(TOWN, 'lantern', [x + sx * (platz - 1), 0, z + sz * (platz - 1)], 0, CELL);
   b.from = `${id}-wahrzeichen`;
-  WAHRZEICHEN[id](b, x, z - WAHRZEICHEN_NORD, o);
+  WAHRZEICHEN[id](b, x, z - nord, o);
 }

@@ -114,6 +114,13 @@ export const PFOSTEN: readonly Pfosten[] = [
   { id: 'mittelstadt', x: 178, z: -816, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-metzingen'] },
   { id: 'lichtenstein', x: 298, z: 953, ziele: ['viertel-markt', 'dorf-pfullingen', 'dorf-eningen'] },
   { id: 'hohbuch', x: -387, z: 178, ziele: ['viertel-markt', 'dorf-ohmenhausen', 'dorf-betzingen'] },
+  { id: 'orschelhagen', x: -82, z: -434, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-degerschlacht'] },
+  { id: 'oferdingen', x: -61, z: -758, ziele: ['viertel-markt', 'dorf-rommelsbach', 'dorf-altenburg'] },
+  { id: 'sickenhausen', x: -273, z: -539, ziele: ['viertel-markt', 'dorf-altenburg', 'dorf-degerschlacht'] },
+  { id: 'degerschlacht', x: -329, z: -414, ziele: ['viertel-markt', 'dorf-sickenhausen', 'dorf-orschelhagen'] },
+  { id: 'reicheneck', x: 158, z: -632, ziele: ['viertel-markt', 'dorf-mittelstadt', 'dorf-sondelfingen'] },
+  { id: 'bronnweiler', x: -643, z: 516, ziele: ['viertel-markt', 'dorf-goenningen', 'dorf-ohmenhausen'] },
+  { id: 'glems', x: 777, z: -164, ziele: ['viertel-markt', 'dorf-metzingen', 'dorf-eningen'] },
 ];
 
 export const SUCHE = 6;

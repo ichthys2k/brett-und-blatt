@@ -60,6 +60,13 @@ export const STADT_PORTALE: readonly StadtPortal[] = [
   { id: 'duck-rally', name: 'Enten-Rallye', symbol: '🦆', href: paths.setup('duck-rally'), gruppe: 'ortschaft', art: 'Mittelstadt: Enten auf dem Neckar' },
   { id: 'figurenzauber', name: 'Figurenzauber', symbol: '🧙', href: paths.figurenzauber, gruppe: 'ortschaft', art: 'Lichtenstein: Verdeckte Rollen in 3D' },
   { id: 'knowledge-wheel', name: 'Wissensrad', symbol: '🎓', href: paths.setup('knowledge-wheel'), gruppe: 'ortschaft', art: 'Hohbuch: Fragen am Campus' },
+  { id: 'kniffel', name: 'Würfelblock', symbol: '🎲', href: paths.setup('kniffel'), gruppe: 'ortschaft', art: 'Orschel-Hagen: Würfelspiel' },
+  { id: 'chess', name: 'Schach', symbol: '♞', href: paths.setup('chess'), gruppe: 'ortschaft', art: 'Oferdingen: Schach am Neckar' },
+  { id: 'dominoes', name: 'Domino', symbol: '🁫', href: paths.setup('dominoes'), gruppe: 'ortschaft', art: 'Sickenhausen: Legespiel' },
+  { id: 'turnip-patch', name: 'Rübenacker', symbol: '🥕', href: paths.setup('turnip-patch'), gruppe: 'ortschaft', art: 'Degerschlacht: Würfelrennen um die Rüben' },
+  { id: 'market-stalls', name: 'Marktstände', symbol: '🧺', href: paths.setup('market-stalls'), gruppe: 'ortschaft', art: 'Reicheneck: Markttag' },
+  { id: 'who-has', name: 'Wer hat …?', symbol: '🔗', href: paths.setup('who-has'), gruppe: 'ortschaft', art: 'Bronnweiler: Klassenspiel' },
+  { id: 'fruit-bell', name: 'Obstglocke', symbol: '🔔', href: paths.setup('fruit-bell'), gruppe: 'ortschaft', art: 'Glems: Schnelles Kartenspiel' },
   { id: 'bibliothek', name: 'Bibliothek', symbol: '☰', href: paths.library, gruppe: 'lernen', art: 'Alle Spiele und Lernstoffe' },
 ];
 

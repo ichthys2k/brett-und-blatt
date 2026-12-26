@@ -67,6 +67,13 @@ export const STIL_FARBEN: Record<string, string> = {
   tulpen: '#d14f7a',
   rom: '#a8862f',
   neckar: '#3f88a8',
+  wuerfel: '#3f8f8a',
+  schach: '#5b6b8c',
+  domino: '#7a6a58',
+  ruebe: '#9a4f86',
+  markttag: '#c0783c',
+  kette: '#4a7f57',
+  obstglocke: '#a8483c',
   schloss: '#6a86a8',
   campus: '#4f6fb5',
 };

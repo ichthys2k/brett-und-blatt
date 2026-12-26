@@ -15,13 +15,16 @@ export interface OrtsFlaeche {
 }
 
 export type DorfId = 'eningen' | 'wannweil' | 'rommelsbach' | 'sondelfingen' | 'ohmenhausen' | 'goenningen' | 'altenburg' | 'mittelstadt' | 'lichtenstein' | 'hohbuch';
-export type OrtschaftId = 'betzingen' | 'pfullingen' | 'metzingen' | DorfId;
+export type WeilerId = 'orschelhagen' | 'oferdingen' | 'sickenhausen' | 'degerschlacht' | 'reicheneck' | 'bronnweiler' | 'glems';
+export type OrtschaftId = 'betzingen' | 'pfullingen' | 'metzingen' | DorfId | WeilerId;
 
 export interface Ortschaft {
   id: OrtschaftId;
   name: string;
   /** Dorf statt Kleinstadt: kleiner, mit 6 bis 10 Häusern. */
   dorf?: boolean;
+  /** Weiler: noch kleiner als ein Dorf, mit 3 bis 5 Häusern (zählt auch als `dorf`). */
+  weiler?: boolean;
   /** Halbe Seite der ebenen Fläche und des gepflasterten Platzes (Meter). */
   halb: number;
   platz: number;
@@ -47,8 +50,17 @@ const DORF_HALB = 36;
 const DORF_PLATZ = 9;
 
 type Punkt = readonly [number, number];
-const dorf = (id: DorfId, name: string, motto: string, farbe: string, x: number, z: number, weg: readonly Punkt[], schild: Ortschaft['schild']): Ortschaft => ({
+const WEILER_HALB = 24;
+const WEILER_PLATZ = 6;
+const dorf = (id: DorfId | WeilerId, name: string, motto: string, farbe: string, x: number, z: number, weg: readonly Punkt[], schild: Ortschaft['schild']): Ortschaft => ({
   id, name, motto, farbe, x, z, weg, schild, dorf: true, halb: DORF_HALB, platz: DORF_PLATZ, ebenAb: 0,
+});
+
+const weiler = (id: WeilerId, name: string, motto: string, farbe: string, x: number, z: number, weg: readonly Punkt[], schild: Ortschaft['schild']): Ortschaft => ({
+  ...dorf(id, name, motto, farbe, x, z, weg, schild),
+  weiler: true,
+  halb: WEILER_HALB,
+  platz: WEILER_PLATZ,
 });
 
 export const ORTSCHAFTEN: readonly Ortschaft[] = [
@@ -102,12 +114,19 @@ export const ORTSCHAFTEN: readonly Ortschaft[] = [
   dorf('mittelstadt', 'Mittelstadt', 'Anleger am Neckar', '#3f88a8', 170, -825, [[6, -600], [50, -720], [95, -800], [130, -825], [170, -825]], { x: 130, z: -818, drehung: 270 }),
   dorf('lichtenstein', 'Lichtenstein', 'Schlösschen am Albtrauf', '#6a86a8', 290, 945, [[130, 375], [120, 420], [100, 560], [140, 700], [200, 830], [235, 900], [245, 945], [290, 945]], { x: 249, z: 939, drehung: 270 }),
   dorf('hohbuch', 'Hohbuch', 'Hochschulcampus', '#4f6fb5', -395, 170, [[-455, 80], [-450, 165], [-395, 170]], { x: -440, z: 176, drehung: 270 }),
+  weiler('orschelhagen', 'Orschel-Hagen', 'Würfel rollen am Waldrand', '#3f8f8a', -89, -440, [[-72, -344], [-62, -390], [-62, -434], [-89, -440]], { x: -66, z: -429, drehung: 90 }),
+  weiler('oferdingen', 'Oferdingen', 'Schach am Neckar', '#5b6b8c', -68, -764, [[-110, -735], [-100, -758], [-68, -764]], { x: -94, z: -752, drehung: 270 }),
+  weiler('sickenhausen', 'Sickenhausen', 'Domino in den Wiesen', '#7a6a58', -280, -545, [[-240, -610], [-240, -552], [-280, -545]], { x: -250, z: -556, drehung: 90 }),
+  weiler('degerschlacht', 'Degerschlacht', 'Rüben, Rüben, Rüben', '#9a4f86', -336, -420, [[-290, -363], [-300, -408], [-336, -420]], { x: -307, z: -403, drehung: 90 }),
+  weiler('reicheneck', 'Reicheneck', 'Markttag auf der Höhe', '#c0783c', 151, -638, [[6, -600], [80, -624], [151, -638]], { x: 122, z: -626, drehung: 270 }),
+  weiler('bronnweiler', 'Bronnweiler', 'Wer hat die nächste Karte?', '#4a7f57', -650, 510, [[-614, 460], [-630, 500], [-650, 510]], { x: -628, z: 490, drehung: 90 }),
+  weiler('glems', 'Glems', 'Obstwiesen und Glockenschlag', '#a8483c', 770, -170, [[740, -282], [742, -170], [770, -170]], { x: 750, z: -164, drehung: 270 }),
 ];
 
 export const ortschaft = (id: OrtschaftId): Ortschaft => ORTSCHAFTEN.find((o) => o.id === id)!;
 
 /** Freie, ebene Wiesen für spätere Bauten (nichts darauf festgelegt): groß bei Betzingen, Pfullingen, Eningen, Mittelstadt und Lichtenstein, sonst 24 × 24 m. */
-export const BAUFLAECHEN: Readonly<Record<Exclude<OrtschaftId, 'metzingen'>, OrtsFlaeche>> = {
+export const BAUFLAECHEN: Readonly<Record<Exclude<OrtschaftId, 'metzingen' | WeilerId>, OrtsFlaeche>> = {
   betzingen: { x0: -600, z0: -70, x1: -472, z1: 58 },
   pfullingen: { x0: 84, z0: 428, x1: 212, z1: 556 },
   eningen: { x0: 566, z0: 120, x1: 694, z1: 248 },

@@ -247,7 +247,7 @@ const fernBlatt = (x: number, z: number): 'fern' | 'bambus' | 'regenwald' | 'wue
 };
 
 /** Ausschnitt des Umlands: mit allen Orten, von Mittelstadt bis Lichtenstein. */
-const UMLAND_GRENZEN: MinimapBounds = { minX: -700, maxX: 700, minZ: -900, maxZ: 990 };
+const UMLAND_GRENZEN: MinimapBounds = { minX: -700, maxX: 820, minZ: -900, maxZ: 990 };
 
 /** Karte des Lands um die Stadt (#2366): die Landschaften als Farbflächen, die Stadt grau, die Tore als Quadrate. */
 export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt {

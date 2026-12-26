@@ -6,14 +6,14 @@ import { STADT_ORTE, stadtOrtAuskunft } from '../src/lib/stadtOrte';
 import { parseRoute } from '../src/lib/router';
 import { featuredWorlds, isLobbyWorld, worldInfoById } from '../src/lib/worlds';
 
-const KENNUNGEN = ['kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer', 'farbenland', 'schneeball-arena', 'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek', 'pairs', 'whisper-wood', 'color-and-shape', 'marketplace', 'treasure-ladder', 'color-sorter', 'grafschaft', 'black-peter', 'monastery-garden', 'mill', 'duck-rally', 'figurenzauber', 'knowledge-wheel'];
+const KENNUNGEN = ['kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer', 'farbenland', 'schneeball-arena', 'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek', 'pairs', 'whisper-wood', 'color-and-shape', 'marketplace', 'treasure-ladder', 'color-sorter', 'grafschaft', 'black-peter', 'monastery-garden', 'mill', 'duck-rally', 'figurenzauber', 'knowledge-wheel', 'kniffel', 'chess', 'dominoes', 'turnip-patch', 'market-stalls', 'who-has', 'fruit-bell'];
 
 function room(hub: string, filledSeats: number): OpenRoomListing {
   return { code: 'X', gameId: 'x', gameName: 'x', gameEmoji: 'x', hostName: 'a', hostAvatar: 'x', totalSeats: 8, filledSeats, createdAt: 1, updatedAt: 1, hub };
 }
 
 describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {
-  it('kennt alle siebenundzwanzig festen Kennungen genau einmal', () => {
+  it('kennt alle vierunddreißig festen Kennungen genau einmal', () => {
     expect(STADT_PORTALE.map((p) => p.id).sort()).toEqual([...KENNUNGEN].sort());
   });
 
@@ -54,7 +54,7 @@ describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {
     expect(stadtPortalText(stadtPortal('rumpelpfad')!, [room('rumpelpfad', 3), room('rumpelpfad', 1)])).toContain('4 Personen an offenen Tischen');
     expect(stadtPortalText(stadtPortal('gipfelhuepfer')!, [room('gipfelhuepfer', 1)])).toContain('eine Person');
     expect(stadtPortalText(stadtPortal('minigolf')!, [room('minigolf', 5)])).not.toContain('Personen');
-    expect(stadtPortale(null)).toHaveLength(27);
+    expect(stadtPortale(null)).toHaveLength(34);
   });
 
   it('merkt die Ankunft einmal und löscht sie beim Lesen', () => {
