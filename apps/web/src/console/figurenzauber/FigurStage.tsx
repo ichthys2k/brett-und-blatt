@@ -17,15 +17,18 @@ import {
   type AvatarPoseRefState,
   type WorldCameraTarget,
 } from '@brett-und-blatt/welt3d';
-import { distance, mapById, type FzBox, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
+import { HilfeFenster, SprechblasenBehaelter, SprechblasenSchicht } from '@brett-und-blatt/world-mutschelbach/sozial-ui';
+import { RemoteEmotes } from '@brett-und-blatt/welt3d/sozial/emotes';
+import { BUBBLE_MAX, PhraseBubbles } from '@brett-und-blatt/welt3d/sozial/phrasen';
+import { distance, fzSayText, fzSaying, mapById, sees, type FzBox, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Group, Mesh } from 'three';
-import { sound } from '../../lib/sound';
 import type { RoomConnection } from '../../lib/online';
 import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
 import { approachAngle, resolveRemoteFigureSpec } from '../spielwiese/PlaygroundStage';
 import { BurgKarte, Gatter } from './BurgKarte';
+import { Hinweise, useFigurSounds } from './FigurSounds';
 import { HolzFigur, Laterne, Name, Siegel, TestKarte, Wirkungen, type LiveEffect } from './FigurProps';
 import { FIGUR_HUD } from './hud';
 import { clearFraction, inCrawl, mechanismSpec, movers, openNow, pickTarget, sensors, staticColliders, syncMechanism, usable, walls, type Use } from './logic';
@@ -69,6 +72,13 @@ export interface FigurStageProps {
   onMain: () => void;
   onSecondary: () => void;
   onAim: (aim: FigurAim) => void;
+  /** Ansage ohne Ort (Rundenstart, Zeit …) ins Ereignisband. */
+  onNotice: (text: string) => void;
+  /** Sätze und Gesten: für mich ausgeblendete Figuren, Ruhemodus und das Hilfefenster. */
+  hiddenRef: RefObject<ReadonlySet<string>>;
+  calmRef: RefObject<boolean>;
+  help: boolean;
+  onHelpClose: () => void;
 }
 
 interface Remote {
@@ -139,6 +149,9 @@ interface LoopProps extends Pick<FigurStageProps, 'connection' | 'offsetRef' | '
   doorRefs: RefObject<Map<string, Group>>;
   markerRef: RefObject<Mesh | null>;
   lampRef: RefObject<Group | null>;
+  /** Laufende Gesten (auch die eigene): Animation der oberen Körperhälfte. */
+  emotes: RemoteEmotes;
+  you: string;
 }
 
 function Loop(props: LoopProps) {
@@ -213,6 +226,7 @@ function Loop(props: LoopProps) {
       pose.clip = null;
       if (Math.hypot(phys.vel[0], phys.vel[2]) > 0.2) pose.yaw = approachAngle(pose.yaw, Math.atan2(phys.vel[0], phys.vel[2]), dt * 12);
     }
+    pose.action = latest.current.emotes.actionFor(latest.current.you, Date.now());
     cameraRef.current = { pos: pose.pos, vel: pose.vel, yaw: sample.input.lookYaw, pitch: Math.max(-1.05, Math.min(0.85, sample.lookPitch)) };
 
     // Posen senden (höchstens 10 je Sekunde, im Stand etwa eine).
@@ -228,8 +242,9 @@ function Loop(props: LoopProps) {
     }
 
     // Mitspielende weich nachführen
-    for (const r of remotes.current.values()) {
+    for (const [id, r] of remotes.current) {
       const s = r.ref.current;
+      s.action = latest.current.emotes.actionFor(id, Date.now());
       // Computerspieler kommen nur viermal je Sekunde: etwas weicher nachführen.
       const k = 1 - Math.exp(-dt * (r.clip ? 12 : 5));
       const prev = s.pos;
@@ -308,8 +323,11 @@ export function FigurStage(props: FigurStageProps) {
   /** Wer schon eine Pose geschickt hat (im Warteraum gibt es keine Sicht mit Plätzen). */
   const [seen, setSeen] = useState<readonly string[]>([]);
   const log = useMemo(() => new MechanismLog(), []);
+  const bubbles = useMemo(() => new PhraseBubbles(fzSayText), []);
+  const emotes = useMemo(() => new RemoteEmotes(), []);
+  const bubbleOverlay = useRef<HTMLDivElement>(null);
 
-  const manager = useMemo(() => new WorldInputManager({ padLayout: { hud: true, dpad: 'move' }, reducedMotion: prefersReducedMotion() }), []);
+  const manager = useMemo(() => new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, reducedMotion: prefersReducedMotion() }), []);
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return;
@@ -351,6 +369,11 @@ export function FigurStage(props: FigurStageProps) {
     let effectId = 0;
     const offFigur = connection.onFigur((m) => {
       if (m.effect) effects.current.push({ ...m.effect, id: (effectId += 1) });
+      if (m.said && (m.said.from === you || (!props.calmRef.current && !props.hiddenRef.current.has(m.said.from)))) {
+        bubbles.add(m.said.from, m.said.say, Date.now());
+        const gesture = fzSaying(m.said.say)?.gesture;
+        if (gesture) emotes.start(m.said.from, gesture, Date.now());
+      }
       if (m.correct) {
         teleportRef.current = [...m.correct.p];
         poseRef.current.pos = [...m.correct.p];
@@ -368,22 +391,24 @@ export function FigurStage(props: FigurStageProps) {
       offFigur();
       offPose();
     };
-  }, [connection]);
+  }, [connection, you, bubbles, emotes, props.calmRef, props.hiddenRef]);
+
+  // Blasen nie durch Wände: nur über Figuren, die man gerade sieht.
+  const poseOf = useCallback(
+    (id: string) => {
+      if (id === you) return poseRef.current.pos;
+      const other = remotes.current.get(id)?.ref.current.pos;
+      return other && sees(poseRef.current.pos as Vec3, other as Vec3, boxesRef.current) ? other : null;
+    },
+    [you],
+  );
 
   const physicsOptions = useMemo<WorldPhysicsOptions>(() => {
     const spec = mechanismSpec(MAP);
     return { spawn: [...spawn], colliders: staticColliders(MAP), platforms: spec.movers.map((m) => moverToPlatform(spec, m, log)), sensors: sensors(MAP), paraglider: true };
   }, [MAP, spawn, log]);
 
-  // Kurze Klänge aus dem Katalog: ein Siegel ist weg, das Tor geht auf.
-  const heard = useRef({ seals: 0, gate: false });
-  useEffect(() => {
-    const seals = view?.seals.length ?? 0;
-    const gate = view?.gateOpen ?? false;
-    if (seals > heard.current.seals) sound.play('punkte-sammeln');
-    if (gate && !heard.current.gate) sound.play('tuer-auf');
-    heard.current = { seals, gate };
-  }, [view?.seals.length, view?.gateOpen]);
+  const hints = useFigurSounds({ connection, view, map: MAP, offsetRef: props.offsetRef, poseRef, cameraRef, physicsRef, remotes, onNotice: props.onNotice });
   const platformClockRef = useRef<(() => number | undefined) | null>(() => (Date.now() + props.offsetRef.current) / 1000);
 
   const pressThumb = useCallback(
@@ -439,6 +464,8 @@ export function FigurStage(props: FigurStageProps) {
           doorRefs={doorRefs}
           markerRef={markerRef}
           lampRef={lampRef}
+          emotes={emotes}
+          you={you}
         />
         <WorldPhysics
           options={physicsOptions}
@@ -519,7 +546,12 @@ export function FigurStage(props: FigurStageProps) {
           <meshBasicMaterial color={view?.you.role === 'verwandler' ? '#8d4fd0' : '#e7a400'} />
         </mesh>
         <Wirkungen queue={effects} />
+        <SprechblasenSchicht bubbles={bubbles} poseOf={poseOf} ownId={you} hiddenRef={props.hiddenRef} calmRef={props.calmRef} overlayRef={bubbleOverlay} />
       </Canvas>
+
+      <SprechblasenBehaelter overlayRef={bubbleOverlay} plaetze={BUBBLE_MAX} />
+      {props.help && <HilfeFenster onClose={props.onHelpClose} />}
+      <Hinweise hints={hints} poseRef={poseRef} cameraRef={cameraRef} />
 
       <WorldTouchControls
         manager={manager}

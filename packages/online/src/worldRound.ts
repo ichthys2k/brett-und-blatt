@@ -16,6 +16,7 @@ import {
   mapById,
   nextDeadline,
   removePlayer,
+  sayAudience,
   setRunning,
   silenced,
   tick,
@@ -29,8 +30,10 @@ import {
   type FzResult,
   type FzState,
   type FzView,
+  type Vec3,
 } from '@brett-und-blatt/world-figurenzauber';
 import { Rng, type RngState } from '@brett-und-blatt/engine';
+import { phraseTake } from './phrases';
 import type { ClientMessage, ServerMessage } from './protocol';
 
 /** Mindestabstand zweier Posen je Mitglied (etwas unter dem 10-Hz-Takt, damit Schwankungen durchgehen). */
@@ -41,8 +44,8 @@ const BOT_GUESS_TICK_MS = 1000;
 /** Längster Schritt nach einer Verspätung, damit niemand springt. */
 const BOT_MAX_STEP_S = 0.6;
 
-/** Nachrichten, die auch jemand schicken darf, der sich gerade nicht äußern darf (Verwandelte, Zuschauer). */
-const SILENCED_ALLOWED: ReadonlySet<ClientMessage['type']> = new Set(['figur', 'figurPose', 'ping', 'leave', 'kick', 'answerKnock', 'pushUnsubscribe']);
+/** Nachrichten, die auch jemand schicken darf, der sich gerade nicht äußern darf (Verwandelte, Zuschauer). Sätze (`say`) prüft `sayAudience`. */
+const SILENCED_ALLOWED: ReadonlySet<ClientMessage['type']> = new Set(['figur', 'figurPose', 'ping', 'leave', 'kick', 'answerKnock', 'pushUnsubscribe', 'reportMember']);
 
 /** Wege vorbei am Server (direkte Verbindungen, Welt-Nachrichten): in diesen Räumen nie. */
 const BLOCKED: ReadonlySet<ClientMessage['type']> = new Set([
@@ -58,6 +61,8 @@ export interface FigurSnapshot {
   bots?: (FzBot & { mind: FzBotMind })[];
   botRng?: RngState;
   nextBot?: number;
+  /** Die Raumleitung hat Sätze und Gesten ausgeschaltet. */
+  quiet?: true;
 }
 
 /** Was der Raum dazu beisteuert. */
@@ -66,6 +71,8 @@ export interface FigurHost {
   connected(memberId: string): boolean;
   send(memberId: string, message: ServerMessage): void;
   changed(): void;
+  /** Darf `to` von `from` nichts mehr wahrnehmen (gemeldet)? */
+  muted(from: string, to: string): boolean;
 }
 
 export class FigurRound {
@@ -77,6 +84,10 @@ export class FigurRound {
   private botRng: Rng;
   private nextBot = 1;
   private botAt = 0;
+  private quiet = false;
+  /** Ratenbegrenzung je Figur und die zuletzt gemeldeten Lagen im Warteraum – beides nur im Speicher. */
+  private sayTimes = new Map<string, number[]>();
+  private waitingAt = new Map<string, Vec3>();
 
   constructor(
     private host: FigurHost,
@@ -97,12 +108,13 @@ export class FigurRound {
     for (const bot of snapshot.bots ?? []) round.bots.set(bot.id, structuredClone(bot));
     if (snapshot.botRng) round.botRng = new Rng(snapshot.botRng);
     round.nextBot = snapshot.nextBot ?? 1;
+    round.quiet = snapshot.quiet === true;
     return round;
   }
 
   snapshot(): FigurSnapshot {
     const bots = this.bots.size ? { bots: structuredClone([...this.bots.values()]), botRng: structuredClone(this.botRng.state), nextBot: this.nextBot } : {};
-    return { state: structuredClone(this.state), entered: [...this.entered], map: this.map.id, ...bots };
+    return { state: structuredClone(this.state), entered: [...this.entered], map: this.map.id, ...bots, ...(this.quiet ? { quiet: true as const } : {}) };
   }
 
   nextDeadline(): number | null {
@@ -148,6 +160,7 @@ export class FigurRound {
 
   private viewOf(id: string, present: number, now: number): FzView {
     const view = viewFor(this.state, this.map, id, present, this.minPlayers, now);
+    if (this.quiet) view.quiet = true;
     if (this.bots.size) view.bots = [...this.bots.values()].map(({ id: bot, level }) => ({ id: bot, level }));
     return view;
   }
@@ -179,6 +192,7 @@ export class FigurRound {
 
   remove(memberId: string): void {
     this.poseAt.delete(memberId);
+    this.waitingAt.delete(memberId);
     this.entered.delete(memberId);
     removePlayer(this.state, this.map, memberId, this.host.now());
     // Ohne Menschen spielen die Computerspieler nicht allein weiter.
@@ -199,7 +213,10 @@ export class FigurRound {
     return guessing ? this.botAt + BOT_GUESS_TICK_MS : null;
   }
 
-  /** Eine Wirkung an alle, die sie sehen: Menschen bekommen sie geschickt, Computerspieler merken sie sich. */
+  /**
+   * Eine Wirkung an alle, die sie sehen: Menschen bekommen sie geschickt, Computerspieler merken sie sich. Wer sie nur
+   * hört, bekommt Art und ungefähren Ort; Computerspieler hören nichts und wissen so nie mehr als Menschen.
+   */
   private show(outcome: ActOutcome, now: number): void {
     const { effect } = outcome;
     if (!effect) return;
@@ -209,6 +226,21 @@ export class FigurRound {
       if (bot) botSee(bot.mind, bot.level, this.viewOf(id, present, now), effect, now, this.botRng);
       else if (this.entered.has(id)) this.host.send(id, { type: 'figur', now, effect });
     }
+    const { cue } = outcome;
+    if (cue) for (const id of outcome.hearers ?? []) if (this.entered.has(id)) this.host.send(id, { type: 'figur', now, cue });
+  }
+
+  /** Satz oder Geste an alle, die sie wahrnehmen; liefert, warum nicht. */
+  private say(from: string, say: number): FzResult['why'] {
+    if (this.quiet) return 'closed';
+    const now = this.host.now();
+    const audience = sayAudience(this.state, this.map, from, this.waitingAt, now);
+    if (!audience) return 'dead';
+    let times = this.sayTimes.get(from);
+    if (!times) this.sayTimes.set(from, (times = []));
+    if (!phraseTake(times, now)) return 'cooldown';
+    for (const id of audience) if (this.entered.has(id) && !this.host.muted(from, id)) this.host.send(id, { type: 'figur', now, said: { from, say } });
+    return undefined;
   }
 
   /** Alle Computerspieler einen Schritt weiter; true, wenn sich für alle etwas geändert hat (neue Sichten). */
@@ -238,6 +270,7 @@ export class FigurRound {
           this.show(outcome, now);
         }
       }
+      if (step.say !== undefined) this.say(id, step.say);
     }
     // Ein Zug kann die Runde oder das Raten beendet haben.
     return this.tickState() || changed;
@@ -284,6 +317,13 @@ export class FigurRound {
       reply();
       return this.update(true);
     }
+    if (action.act === 'say') return reply(this.say(memberId, action.say));
+    if (action.act === 'quiet') {
+      if (!isHost) return reply('forbidden');
+      this.quiet = action.on;
+      reply();
+      return this.update(true);
+    }
     const outcome = act(this.state, this.map, memberId, action, now);
     reply(outcome.why);
     if (outcome.why) return;
@@ -300,6 +340,7 @@ export class FigurRound {
     const outcome = applyPose(this.state, this.map, memberId, message.round, message.p, message.yaw, now);
     if (outcome.correct) this.host.send(memberId, { type: 'figur', now, correct: { round: message.round, p: outcome.correct } });
     if (!outcome.relay) return;
+    if (this.state.phase === 'waiting') this.waitingAt.set(memberId, message.p);
     const relay: ServerMessage = { type: 'figurPose', from: memberId, p: message.p, yaw: message.yaw, ...(message.a ? { a: message.a } : {}) };
     for (const id of this.humans()) if (id !== memberId) this.host.send(id, relay);
     // Trittplatten: nur bei einem Wechsel neue Sichten.
