@@ -1,0 +1,1 @@
+**27.12.2026 – Nacht in Mutschelbach weniger blau.** Seit der neutralen Farbkurve war die Nacht tiefblau und Figuren fast schwarz. `packages/welt3d/src/atmosphaere/nachtlicht.ts` macht das Licht nachts weniger blau, heller und von unten warm, nur unter `NeutralToneMapping`; Tag und Abend bleiben unverändert.

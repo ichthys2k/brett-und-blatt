@@ -15,6 +15,7 @@ import {
   CanvasTexture,
   Color,
   Fog,
+  NeutralToneMapping,
   NormalBlending,
   PointsMaterial,
   Vector2,
@@ -26,6 +27,7 @@ import {
 import { useGrafik } from '../grafik';
 import { Himmel } from './Himmel';
 import { Lichtbahnen } from './Lichtbahnen';
+import { nachtlicht } from './nachtlicht';
 import { Niederschlag, treibgutFarbe } from './Niederschlag';
 import { Sonnenschatten } from './Sonnenschatten';
 
@@ -294,13 +296,14 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     gleichHell(tonSonne);
     gleichHell(tonOben);
     tonUnten.set('#8fa77a').lerp(ziel.set('#a8836a'), daemmer).lerp(ziel.set('#3a4468'), nachtAnteil);
+    const mondschein = gl.toneMapping === NeutralToneMapping ? nachtlicht(nachtAnteil, tonSonne, tonOben, tonUnten) : 1;
     if (hemi.current) {
-      hemi.current.intensity += (h.hemi - hemi.current.intensity) * k;
+      hemi.current.intensity += (h.hemi * mondschein - hemi.current.intensity) * k;
       hemi.current.color.lerp(tonOben, k);
       hemi.current.groundColor.lerp(tonUnten, k);
     }
     if (sonne.current) {
-      sonne.current.intensity += (h.sonne * (1 + 0.15 * daemmer) - sonne.current.intensity) * k;
+      sonne.current.intensity += (h.sonne * (1 + 0.15 * daemmer) * mondschein - sonne.current.intensity) * k;
       sonne.current.color.lerp(tonSonne, k);
       // Die Schatten an den Flächen wandern mit Sonne und Mond.
       const [sx, sy, sz] = h.sonnenOrt[1] > 0 ? h.sonnenOrt : h.mondOrt;
