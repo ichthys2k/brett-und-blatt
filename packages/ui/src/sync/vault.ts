@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { deriveKeys, keysFromCode, NARRENHOF_SALT, open, parseCode, randomCode, seal, type VaultKeys } from './crypto';
+import { joinEntries, openPart, PARTS_MAX, sealPart, splitEntries, type BlockParts, type PartContent } from './parts';
 
 /**
  * Sicherung über Geräte hinweg (W-018, W-050), ohne Konto.
@@ -25,6 +26,8 @@ export interface SyncBlock<T> {
   merge(remote: T, local: T): T;
   write(value: T): void;
   same(a: T, b: T): boolean;
+  /** Darf der Block über seine Größe hinauswachsen (`parts.ts`)? `keys`: Kennung und Schlüssel des Teils mit dieser Nummer. */
+  parts?: BlockParts<T> & { keys(index: number): Promise<VaultKeys> };
 }
 
 /** Alle Blöcke der Plattform: Sie alle belegen einen Code und werden beim Abgleich mit angefasst. */
@@ -112,6 +115,13 @@ export function syncAvailable(block: { serverUrl: Server }): boolean {
 
 export class SyncError extends Error {}
 
+/** Eine neuere Fassung der App hat den Block in einer Form geschrieben, die diese nicht kennt: nicht anfassen, sonst ginge er verloren. */
+export class SyncNewerError extends SyncError {
+  constructor() {
+    super('Diese Sicherung stammt aus einer neueren Fassung der App. Bitte die Seite neu laden.');
+  }
+}
+
 /** Der Pass wurde überall gelöscht: Dieses Gerät soll nichts mehr hochladen. */
 export class SyncDeletedError extends SyncError {
   constructor() {
@@ -147,10 +157,11 @@ async function request(serverUrl: Server, id: string, init?: RequestInit): Promi
   }
 }
 
-export async function fetchRemote(serverUrl: Server, id: string): Promise<Remote | null> {
+/** Liest eine Sicherung. `note`: Kennung merken (Teilblöcke nicht, sie stehen im Hauptblock und würden die Liste füllen). */
+export async function fetchRemote(serverUrl: Server, id: string, note = true): Promise<Remote | null> {
   const res = await request(serverUrl, id);
   if (res.status === 404) {
-    markKnown(id, false);
+    if (note) markKnown(id, false);
     return null;
   }
   if (res.status === 429) throw new SyncError('Zu viele Fehlversuche von diesem Anschluss. Bitte in einer Stunde noch einmal versuchen.');
@@ -158,7 +169,7 @@ export async function fetchRemote(serverUrl: Server, id: string): Promise<Remote
   const remote = (await res.json()) as Remote;
   if (remote.data === REVOKED) throw new SyncError('Diese Rettungskarte gilt nicht mehr. Frag nach der neuen.');
   if (remote.data === DELETED) throw new SyncDeletedError();
-  markKnown(id, true);
+  if (note) markKnown(id, true);
   return remote;
 }
 
@@ -190,15 +201,15 @@ export async function revokeRemote(serverUrl: Server, id: string): Promise<void>
  * Löscht eine Sicherung („Pass überall löschen“): Der Server ersetzt den Block durch einen leeren Vermerk und nimmt keinen
  * Stand mehr an; andere Geräte bekommen beim nächsten Abgleich `SyncDeletedError`. Auch eine noch nie angelegte Kennung wird
  * belegt, damit kein zweites Gerät sie nachträglich füllt. Schon gelöscht oder widerrufen gilt als Erfolg. Gelesen wird nie
- * vorher (ein Lesen ins Leere zählte als Fehlversuch).
+ * vorher (ein Lesen ins Leere zählte als Fehlversuch). Antwort `false`: Unter dieser Kennung lag noch nie etwas.
  */
-export async function deleteRemote(serverUrl: Server, id: string): Promise<void> {
+export async function deleteRemote(serverUrl: Server, id: string): Promise<boolean> {
   let rev = 0;
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await request(serverUrl, id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: DELETED, rev }) });
     if (res.ok || res.status === 410) {
       markKnown(id, false);
-      return;
+      return !(res.ok && rev === 0);
     }
     if (res.status === 429) throw new SyncError('Zu viele Anfragen von diesem Anschluss. Bitte etwas warten und noch einmal versuchen.');
     if (res.status !== 409) throw new SyncError(OFFLINE);
@@ -263,12 +274,27 @@ export async function putRemote(serverUrl: Server, id: string, data: string, rev
 }
 
 async function openBlock<T>(block: SyncBlock<T>, keys: VaultKeys, data: string): Promise<T> {
+  const value = await openHead(keys, data);
   try {
-    const value = (await open(keys, data)) as Record<string, unknown>;
-    return block.sanitize(value?.[block.field]);
+    return block.sanitize(value[block.field]);
   } catch {
-    throw new SyncError('Die Sicherung lässt sich mit diesem Code nicht öffnen.');
+    throw new SyncError(UNREADABLE);
   }
+}
+
+const UNREADABLE = 'Die Sicherung lässt sich mit diesem Code nicht öffnen.';
+/** Form der Blöcke, die diese Fassung lesen und schreiben kann. */
+const BLOCK_VERSION = 1;
+
+async function openHead(keys: VaultKeys, data: string): Promise<Record<string, unknown>> {
+  let value: Record<string, unknown>;
+  try {
+    value = ((await open(keys, data)) ?? {}) as Record<string, unknown>;
+  } catch {
+    throw new SyncError(UNREADABLE);
+  }
+  if (typeof value.v === 'number' && value.v > BLOCK_VERSION) throw new SyncNewerError();
+  return value;
 }
 
 /** Gehört der Code zu irgendeinem Spiel? Ein Lesezugriff hält dessen Block zugleich am Leben. */
@@ -290,6 +316,7 @@ export const SYNC_BLOCK_MAX_BYTES = 64 * 1024;
  * Schreiben erneut). `missingIsError`: Fehlt der Block beim Server, ist das ein Fehler (falsch abgeschriebener Code).
  */
 export async function syncBlockWithKeys<T>(block: SyncBlock<T>, keys: VaultKeys, missingIsError: boolean): Promise<void> {
+  if (block.parts && !missingIsError) return syncSplittable(block, block.parts, keys);
   // Unbekannt und kein eingetippter Code (#749): erst anlegen. Gibt es den Block schon, liefert der Konflikt seinen Stand –
   // ohne dass ein Lesen ins Leere als Fehlversuch zählt.
   let first: Remote | null | undefined;
@@ -311,6 +338,179 @@ export async function syncBlockWithKeys<T>(block: SyncBlock<T>, keys: VaultKeys,
     const sealed = await seal(keys, { v: 1, [block.field]: merged });
     if (sealed.length > SYNC_BLOCK_MAX_BYTES) throw new SyncTooLargeError();
     if (await putRemote(block.serverUrl, keys.id, sealed, remote?.rev ?? 0)) return;
+  }
+  throw new SyncError('Andere Geräte schreiben gerade gleichzeitig. Gleich noch einmal versuchen.');
+}
+
+// ---------------------------------------------------------------- Blöcke, die in Teile wachsen dürfen (`parts.ts`)
+
+/** Angabe im bisherigen Block: Zahl der Teile (0 = alles steht im Block selbst) und je Teil sein Stand beim Server. */
+interface PartsInfo {
+  count: number;
+  revs: number[];
+}
+
+/** Zuletzt gesehene Teile (nur im Arbeitsspeicher): Steht im Block noch derselbe Stand, muss der Teil nicht neu geholt werden. */
+const seenParts = new Map<string, PartContent & { rev: number }>();
+
+/** Für Proben: ein frisch geladenes Gerät (was im Gerätespeicher steht, bleibt). */
+export function forgetSeenParts(): void {
+  seenParts.clear();
+  knownIds = null;
+}
+
+function readPartsInfo(value: unknown): PartsInfo | null {
+  const raw = value as Partial<PartsInfo> | null | undefined;
+  if (!raw || typeof raw !== 'object') return null;
+  if (!Number.isInteger(raw.count) || raw.count! < 0 || raw.count! > PARTS_MAX || (raw.count! & (raw.count! - 1)) !== 0) throw new SyncError(UNREADABLE);
+  return { count: raw.count!, revs: Array.isArray(raw.revs) ? raw.revs.map((r) => (typeof r === 'number' ? r : 0)) : [] };
+}
+
+/** Ein anderes Gerät war schneller: von vorn, mit dessen Stand. */
+class RaceError extends Error {}
+
+async function syncSplittable<T>(block: SyncBlock<T>, parts: NonNullable<SyncBlock<T>['parts']>, keys: VaultKeys): Promise<void> {
+  const whole = (value: T, info: PartsInfo) => seal(keys, { v: BLOCK_VERSION, [block.field]: value, teile: info });
+  const pointer = (info: PartsInfo) => seal(keys, { v: BLOCK_VERSION, teile: info });
+  const partKeys = new Map<number, VaultKeys>();
+  const keysOf = async (index: number): Promise<VaultKeys> => {
+    const known = partKeys.get(index) ?? (await parts.keys(index));
+    partKeys.set(index, known);
+    return known;
+  };
+  const remember = async (partKey: VaultKeys, remote: Remote): Promise<PartContent & { rev: number }> => {
+    let content: PartContent;
+    try {
+      content = await openPart(partKey, remote.data);
+    } catch {
+      throw new SyncError(UNREADABLE);
+    }
+    const seen = { ...content, rev: remote.rev };
+    seenParts.set(partKey.id, seen);
+    return seen;
+  };
+  /** Holt einen Teil; `rev` ist sein Stand laut Block. */
+  const loadPart = async (index: number, rev: number | undefined) => {
+    const partKey = await keysOf(index);
+    const seen = seenParts.get(partKey.id);
+    if (seen && seen.rev === rev) return seen;
+    const remote = await fetchRemote(block.serverUrl, partKey.id, false);
+    if (remote) return remember(partKey, remote);
+    seenParts.delete(partKey.id);
+    return null;
+  };
+  /** So viele Teile gibt es mindestens, auch wenn der Block sie (noch) nicht nennt, weil ein Gerät mitten im Abgleich abbrach. */
+  let found = 0;
+  /** Schreibt einen Teil auf dem zuletzt gesehenen Stand. */
+  const writePart = async (index: number, content: PartContent, sealed: string): Promise<void> => {
+    const partKey = await keysOf(index);
+    const rev = seenParts.get(partKey.id)?.rev ?? 0;
+    const tried = await putOrConflict(block.serverUrl, partKey.id, sealed, rev);
+    if (!tried.ok) {
+      seenParts.delete(partKey.id);
+      if (tried.remote) found = Math.max(found, (await remember(partKey, tried.remote)).count);
+      throw new RaceError();
+    }
+    seenParts.set(partKey.id, { ...content, rev: rev + 1 });
+  };
+
+  let first: Remote | null | undefined;
+  if (!known().has(keys.id)) {
+    // Unbekannt: erst anlegen statt lesen (#749). Passt der Stand nicht hinein, legt es den Block leer an; die Teile folgen.
+    const local = block.read();
+    const sealed = await whole(local, { count: 0, revs: [] });
+    const fits = sealed.length <= SYNC_BLOCK_MAX_BYTES;
+    const data = fits ? sealed : await pointer({ count: 0, revs: [] });
+    const tried = await putOrConflict(block.serverUrl, keys.id, data, 0);
+    markKnown(keys.id, true);
+    if (tried.ok && fits) return;
+    first = tried.ok ? { data, rev: 1 } : tried.remote;
+  }
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const head: Remote | null = first !== undefined ? first : await fetchRemote(block.serverUrl, keys.id);
+    first = undefined;
+    const headValue = head ? await openHead(keys, head.data) : null;
+    const info = readPartsInfo(headValue?.teile);
+    let headRev = head?.rev ?? 0;
+    const writeHead = async (data: string): Promise<void> => {
+      const tried = await putOrConflict(block.serverUrl, keys.id, data, headRev);
+      if (!tried.ok) {
+        first = tried.remote;
+        throw new RaceError();
+      }
+      headRev += 1;
+    };
+
+    try {
+      // Wie viele Teile gibt es? Fehlt die Angabe, hat eine ältere Fassung den Block geschrieben: Dann weiß es der erste Teil.
+      let count = Math.max(info?.count ?? 0, found);
+      if (head && !info) {
+        const partKey = await keysOf(0);
+        const empty: PartContent = { count: 0, text: '[]' };
+        const tried = await putOrConflict(block.serverUrl, partKey.id, await sealPart(partKey, empty), 0);
+        if (tried.ok) seenParts.set(partKey.id, { ...empty, rev: 1 });
+        else if (tried.remote) count = Math.max(count, (await remember(partKey, tried.remote)).count);
+      }
+      const loaded: ((PartContent & { rev: number }) | null)[] = [];
+      for (let i = 0; i < count; i++) {
+        const part = await loadPart(i, info?.revs[i]);
+        loaded.push(part);
+        if (part && part.count > count) count = part.count;
+      }
+
+      const inHead = headValue && headValue[block.field] !== undefined ? block.sanitize(headValue[block.field]) : null;
+      const remotes: T[] = inHead === null ? [] : [inHead];
+      if (count > 0) for (const entries of joinEntries(loaded.flatMap((part) => (part ? [part.text] : [])))) remotes.push(block.sanitize(parts.fromEntries(entries)));
+      let merged = block.read();
+      for (const remote of remotes) merged = block.merge(remote, merged);
+      block.write(merged);
+
+      if (count === 0) {
+        if (inHead !== null && info && block.same(merged, inHead)) return;
+        const sealed = await whole(merged, { count: 0, revs: [] });
+        if (sealed.length <= SYNC_BLOCK_MAX_BYTES) {
+          await writeHead(sealed);
+          return;
+        }
+      }
+
+      // In Teilen: erst neue Teile, dann ihre Zahl, dann die alten Teile kürzen. So ist jeder Eintrag zu jeder Zeit auffindbar.
+      const entries = parts.toEntries(merged);
+      let next = Math.max(1, count);
+      let writes: { index: number; content: PartContent; sealed: string }[] = [];
+      for (;;) {
+        const texts = splitEntries(entries, next);
+        writes = [];
+        let fits = true;
+        for (let i = 0; i < next && fits; i++) {
+          const before = i < count ? loaded[i] : null;
+          if (before && before.text === texts[i] && (i > 0 || before.count === next)) continue;
+          const content = { count: next, text: texts[i]! };
+          const sealed = await sealPart(await keysOf(i), content);
+          fits = sealed.length <= SYNC_BLOCK_MAX_BYTES;
+          writes.push({ index: i, content, sealed });
+        }
+        if (fits) break;
+        if (next >= PARTS_MAX) throw new SyncTooLargeError();
+        next *= 2;
+      }
+      const revsNow = async (): Promise<number[]> => {
+        const revs: number[] = [];
+        for (let i = 0; i < next; i++) revs.push(seenParts.get((await keysOf(i)).id)?.rev ?? 0);
+        return revs;
+      };
+      for (const w of writes.filter((x) => x.index >= count)) await writePart(w.index, w.content, w.sealed);
+      if (next > count) await writeHead(await pointer({ count: next, revs: await revsNow() }));
+      const old = writes.filter((x) => x.index < count);
+      for (const w of old) await writePart(w.index, w.content, w.sealed);
+      const revs = await revsNow();
+      const stale = next > count ? old.length > 0 : !info || inHead !== null || info.count !== next || JSON.stringify(info.revs) !== JSON.stringify(revs);
+      if (stale) await writeHead(await pointer({ count: next, revs }));
+      return;
+    } catch (error) {
+      if (!(error instanceof RaceError)) throw error;
+    }
   }
   throw new SyncError('Andere Geräte schreiben gerade gleichzeitig. Gleich noch einmal versuchen.');
 }
