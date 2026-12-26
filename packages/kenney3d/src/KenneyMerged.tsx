@@ -13,6 +13,7 @@ import {
   Color,
   EdgesGeometry,
   Group,
+  InstancedBufferAttribute,
   Matrix3,
   Matrix4,
   Mesh,
@@ -25,6 +26,7 @@ import {
 } from 'three';
 import { BLENDE_BREITE, mitBlende } from './blende';
 import { mitBodenDetail } from './bodenDetail';
+import { mitWind, mitWindKontur, wiegenVon } from './wind';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
@@ -88,9 +90,42 @@ function modelEdges(key: string, parts: readonly BakedPart[]): Float32Array {
   return out;
 }
 
+const massCache = new Map<string, { unten: number; hoch: number; breit: number }>();
+
+/** Fuß, Höhe und größter Abstand von der Achse eines Modells (Modellraum), je Modell einmal gerechnet. */
+function modellMass(key: string, parts: readonly BakedPart[]) {
+  let mass = massCache.get(key);
+  if (mass) return mass;
+  let [unten, oben, breit] = [Infinity, -Infinity, 0];
+  for (const { positions } of parts) {
+    for (let i = 0; i < positions.length; i += 3) {
+      unten = Math.min(unten, positions[i + 1]!);
+      oben = Math.max(oben, positions[i + 1]!);
+      breit = Math.max(breit, Math.hypot(positions[i]!, positions[i + 2]!));
+    }
+  }
+  mass = { unten, hoch: oben - unten, breit };
+  if (parts.length > 0) massCache.set(key, mass);
+  return mass;
+}
+
+/** Ausschlag im Wind für eine Ecke im Modellraum; `null`, wenn das Modell still steht. */
+function wiegeEcken(p: KenneyPlacement, parts: readonly BakedPart[], world: Matrix4): ((x: number, y: number, z: number) => number) | null {
+  const w = wiegenVon(p.model);
+  if (!w) return null;
+  const { unten, hoch, breit } = modellMass(kenneyKey(p), parts);
+  if (!(hoch > 0)) return null;
+  const e = world.elements;
+  const hochWelt = hoch * Math.hypot(e[4]!, e[5]!, e[6]!);
+  const spitze = Math.min(w.hoechstens, hochWelt * w.anteil);
+  if (w.tuch) return (x, y, z) => (breit > 0 && y - unten > hoch * 0.5 ? spitze * (Math.hypot(x, z) / breit) ** 2 : 0);
+  return (_x, y) => spitze * ((y - unten) / hoch) ** 2;
+}
+
 /** Die Kanten aller umrandeten Platzierungen einer Zelle als ein Linien-Netz; `null`, wenn nichts zu umranden ist. */
 function mergeEdges(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, BakedPart[]>): LineSegmentsGeometry | null {
   const chunks: Float32Array[] = [];
+  const winde: Float32Array[] = [];
   const world = new Matrix4();
   const v = new Vector3();
   let length = 0;
@@ -99,7 +134,13 @@ function mergeEdges(list: readonly KenneyPlacement[], baked: ReadonlyMap<string,
     const source = modelEdges(key, baked.get(key) ?? []);
     placementMatrix(p, world);
     const chunk = new Float32Array(source.length);
-    for (let i = 0; i < source.length; i += 3) v.fromArray(source, i).applyMatrix4(world).toArray(chunk, i);
+    const wiege = wiegeEcken(p, baked.get(key) ?? [], world);
+    const wind = new Float32Array(source.length / 3);
+    for (let i = 0; i < source.length; i += 3) {
+      if (wiege) wind[i / 3] = wiege(source[i]!, source[i + 1]!, source[i + 2]!);
+      v.fromArray(source, i).applyMatrix4(world).toArray(chunk, i);
+    }
+    winde.push(wind);
     chunks.push(chunk);
     length += chunk.length;
   }
@@ -110,7 +151,22 @@ function mergeEdges(list: readonly KenneyPlacement[], baked: ReadonlyMap<string,
     positions.set(chunk, offset);
     offset += chunk.length;
   }
-  return new LineSegmentsGeometry().setPositions(positions);
+  const wind = new Float32Array(length / 3);
+  let ecke = 0;
+  for (const w of winde) {
+    wind.set(w, ecke);
+    ecke += w.length;
+  }
+  const geo = new LineSegmentsGeometry().setPositions(positions);
+  const start = new Float32Array(wind.length / 2);
+  const ende = new Float32Array(wind.length / 2);
+  for (let i = 0; i < start.length; i += 1) {
+    start[i] = wind[i * 2]!;
+    ende[i] = wind[i * 2 + 1]!;
+  }
+  geo.setAttribute('instanceWiegenStart', new InstancedBufferAttribute(start, 1));
+  geo.setAttribute('instanceWiegenEnd', new InstancedBufferAttribute(ende, 1));
+  return geo;
 }
 
 /** Tuschekontur wie beim Bastelbogen: welche Teile, welche Farbe, wie breit (Bildpunkte) und wie weit sichtbar (Meter). */
@@ -182,6 +238,7 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
   const normals = new Float32Array(vertexCount * 3);
   const colors = new Float32Array(vertexCount * 3);
   const indices = new Uint32Array(indexCount);
+  const wiegen = list.some((p) => wiegenVon(p.model)) ? new Float32Array(vertexCount) : null;
   const world = new Matrix4();
   const nrm = new Matrix3();
   const v = new Vector3();
@@ -191,9 +248,11 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
     placementMatrix(p, world);
     nrm.getNormalMatrix(world);
     const flip = world.determinant() < 0;
+    const wiege = wiegen ? wiegeEcken(p, baked.get(kenneyKey(p)) ?? [], world) : null;
     for (const part of baked.get(kenneyKey(p)) ?? []) {
       const n = part.positions.length / 3;
       for (let i = 0; i < n; i += 1) {
+        if (wiege) wiegen![vo + i] = wiege(part.positions[i * 3]!, part.positions[i * 3 + 1]!, part.positions[i * 3 + 2]!);
         v.fromArray(part.positions, i * 3).applyMatrix4(world);
         v.toArray(positions, (vo + i) * 3);
         v.fromArray(part.normals, i * 3).applyMatrix3(nrm).normalize();
@@ -220,6 +279,7 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
   geo.setAttribute('normal', new BufferAttribute(normals, 3));
   geo.setAttribute('color', new BufferAttribute(colors, 3));
   geo.setIndex(new BufferAttribute(indices, 1));
+  if (wiegen) geo.setAttribute('aWiegen', new BufferAttribute(wiegen, 1));
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
   return geo;
@@ -251,7 +311,7 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => {
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-    return detail ? mitBodenDetail(m) : m;
+    return mitWind(detail ? mitBodenDetail(m) : m);
   }, [detail]);
   // Nur Zellen am Rand bekommen das Material mit Raster: In der Nähe bleibt alles wie ohne.
   const rand = useMemo(() => {
@@ -271,7 +331,7 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
     [],
   );
   useEffect(() => () => material.dispose(), [material]);
-  const lineMaterial = useMemo(() => (outline ? new LineMaterial({ color: outline.color, linewidth: outline.width, fog: true }) : null), [outline]);
+  const lineMaterial = useMemo(() => (outline ? mitWindKontur(new LineMaterial({ color: outline.color, linewidth: outline.width, fog: true })) : null), [outline]);
   useEffect(() => () => lineMaterial?.dispose(), [lineMaterial]);
 
   useEffect(() => {

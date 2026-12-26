@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { windAm } from '../src';
+
+const klar = { wolken: 0, regen: 0, schnee: 0, nebel: 0, sand: 0 };
+
+describe('Wind', () => {
+  const zeiten = Array.from({ length: 2000 }, (_, i) => i * 700);
+  const mittel = (w: typeof klar) => zeiten.reduce((s, t) => s + windAm(w, t).staerke, 0) / zeiten.length;
+
+  it('bleibt zwischen 0 und 1 und ändert sich ohne Sprünge', () => {
+    let alt = windAm(klar, 0).staerke;
+    for (let t = 100; t < 120_000; t += 100) {
+      const { staerke } = windAm(klar, t);
+      expect(staerke).toBeGreaterThan(0);
+      expect(staerke).toBeLessThanOrEqual(1);
+      expect(Math.abs(staerke - alt)).toBeLessThan(0.05);
+      alt = staerke;
+    }
+  });
+
+  it('weht bei Regen und Sand kräftiger, im Nebel schwächer', () => {
+    expect(mittel({ ...klar, regen: 1, wolken: 0.8 })).toBeGreaterThan(mittel(klar));
+    expect(mittel({ ...klar, sand: 1 })).toBeGreaterThan(mittel(klar));
+    expect(mittel({ ...klar, nebel: 1 })).toBeLessThan(mittel(klar));
+  });
+});

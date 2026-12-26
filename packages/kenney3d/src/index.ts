@@ -16,3 +16,4 @@ export { mitBodenDetail } from './bodenDetail';
 export { BLENDE_BREITE, BLENDE_RASTER, mitBlende, type Blende } from './blende';
 export { kenneyBase, kenneyKitUrls, type KenneyKitUrls } from './urls';
 export { BODEN_WEITE, setzeBodenWeite } from './bodenDetail';
+export { KENNEY_WIND, wiegenVon, type Wiegen } from './wind';
