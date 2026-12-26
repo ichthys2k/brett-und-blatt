@@ -202,9 +202,13 @@ function JoinClass({ view, apply }: { view: ClassView; apply: (action: string) =
 /** Die Klassenstadt und die offenen Tische der Klasse; einen eigenen öffnen. */
 function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onError: (text: string) => void }) {
   const tables = view.rooms;
+  // Der Hinweis folgt den Schaltern wie `useWorldVoice`.
+  const townVoice = useFeature('klassenstadt-sprache', code);
+  const worldVoice = useFeature('weltsprache', code);
+  const speech = townVoice || worldVoice ? 'ohne Freitext. Sprechen geht nur mit Figuren in der Nähe und nur auf Geräten, auf denen der Elternschalter es erlaubt' : 'ohne Sprache und ohne Freitext';
   return (
     <>
-      <KnsSection title="Klassenstadt" hint="Eure eigene Stadt in Mutschelbach: immer derselbe Ort, nur für Mitglieder dieser Klasse, ohne Sprache und ohne Freitext. Du findest sie jederzeit wieder, auch wenn die Leitung nicht da ist.">
+      <KnsSection title="Klassenstadt" hint={`Eure eigene Stadt in Mutschelbach: immer derselbe Ort, nur für Mitglieder dieser Klasse, ${speech}. Du findest sie jederzeit wieder, auch wenn die Leitung nicht da ist.`}>
         <KnsActionRow
           label="Zur Klassenstadt"
           action="🏙️"
