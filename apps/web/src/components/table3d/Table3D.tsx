@@ -12,7 +12,7 @@ import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@br
 import { FullscreenIcon, TableHostProvider, TableView, signOnly, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
 import { GrafikRegler, grafikStand, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
-import { math, QuestionBody, QuizDock, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
+import { math, QuestionBody, QuizDock, setTable3DFigureSet, SpeakButton, useSpokenParts, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
@@ -762,11 +762,13 @@ function TableQuestionCard({ question, onTyped }: { question: TableQuestion; onT
   const [open, setOpen] = useState(true);
   useEffect(() => setOpen(true), [question.text, question.image]);
   const { typed } = question;
+  const speech = useSpokenParts([question.text], `${question.text}|${question.image ?? ''}`);
   return (
     <section className="bub-3d-question-card bub-game-panel" aria-label="Frage">
       <button type="button" className="bub-game-button bub-3d-question-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <span aria-hidden="true">{open ? '▾' : '▸'}</span> Frage
       </button>
+      <SpeakButton speak={speech.speak} label="Frage vorlesen" />
       {open && (
         <QuestionBody
           question={question.text}
