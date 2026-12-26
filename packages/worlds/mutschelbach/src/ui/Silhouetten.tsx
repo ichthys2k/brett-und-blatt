@@ -6,7 +6,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, F
 import { fernDreiecke, fernFenster, type FernFarbe, type FernSchicht } from '../silhouetten';
 import { mitFernDunst } from './fernDunst';
 
-const FARBEN: Readonly<Record<FernFarbe, string>> = { putz: '#e6dcc6', holz: '#a07c58', dach: '#b35a45', stein: '#b9b6ae', helm: '#8f4a43' };
+const FARBEN: Readonly<Record<FernFarbe, string>> = { putz: '#e6dcc6', holz: '#a07c58', dach: '#b35a45', stein: '#b9b6ae', helm: '#8f4a43', fels: '#7c9a68' };
 
 /** Alle fernen Häuser als ein Netz (ein Zeichenaufruf); der Shader blendet sie dort ein, wo die echten im Raster gehen. */
 function baue(schichten: readonly FernSchicht[], fokus: Vector2): Mesh {

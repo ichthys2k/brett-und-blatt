@@ -3,9 +3,10 @@
  * der dort steht, wo die echten Häuser ausgeblendet sind. Rein, ohne three und DOM.
  */
 import { placementBox, type KenneyBox } from '@brett-und-blatt/kenney3d/light';
+import { ALBTRAUF_HOEHE } from './albtrauf';
 import type { WeltTeil } from './spec';
 
-export type FernFarbe = 'putz' | 'holz' | 'dach' | 'stein' | 'helm';
+export type FernFarbe = 'putz' | 'holz' | 'dach' | 'stein' | 'helm' | 'fels';
 type V = [number, number, number];
 
 /** Eine Fläche der Silhouette: Dreieck mit Farbe. */
@@ -107,7 +108,21 @@ export function fernDreiecke(teile: readonly WeltTeil[]): FernDreieck[] {
     }
   }
   offen();
+  if (teile.some((t) => t.from === 'lichtenstein-wahrzeichen')) felsnase(out);
   return out;
+}
+
+/**
+ * Der schmale Albtrauf unter dem Lichtenstein fehlt der groben Kulisse: ein Felsklotz knapp innerhalb der echten Hochfläche,
+ * damit das Schlösschen aus der Ferne nicht in der Luft hängt. Mit echtem Gelände steckt er darin.
+ */
+function felsnase(out: FernDreieck[]): void {
+  const oben = ALBTRAUF_HOEHE - 2;
+  const u: V[] = [[226, 0, 1130], [390, 0, 1130], [380, 0, 1006], [236, 0, 1006]];
+  const o: V[] = [[268, oben, 1090], [340, oben, 1090], [336, oben, 1012], [270, oben, 1012]];
+  const viereck = (a: V, b: V, c: V, d: V) => out.push({ a, b, c, farbe: 'fels' }, { a, b: c, c: d, farbe: 'fels' });
+  u.forEach((p, i) => viereck(p, u[(i + 1) % 4]!, o[(i + 1) % 4]!, o[i]!));
+  viereck(o[0]!, o[1]!, o[2]!, o[3]!);
 }
 
 /** Eine Schicht Häuser, so wie die Bühne sie zeichnet: ihre Sichtweite. */
