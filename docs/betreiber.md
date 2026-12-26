@@ -115,11 +115,47 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 - **Nur für einzelne Klassen oder Schulen testen (Testliste `FREIGABEN_TEST`):** z. B. die eigene Familien-Klasse mit den eigenen Kindern, für die kein Schulrahmen gilt. Die Emoji-Codes der Klassen (bzw. Schulen) durch Komma getrennt als **Secret** setzen: `corepack pnpm --filter @brett-und-blatt/server exec wrangler secret put FREIGABEN_TEST` und z. B. `🦊🍀☀️🎲🐢🌙` eingeben (Leerzeichen zwischen den Emojis stören nicht). Für diese Codes sind alle Schalter an (außer `freunde-mitteilung`, die nur über `FREIGABEN_TEST_MITTEILUNG` geht, gleiches Format), überall sonst gilt `FREIGABEN`. Für eine Klasse zählt nur ihr eigener Code (eine Schule auf der Liste schaltet ihre Klassen nicht mit ein). Secret statt Variable, weil ein Klassencode zugleich der Zugang zur Klasse ist; es bleibt bei Deploys erhalten. Beenden: `wrangler secret delete FREIGABEN_TEST`. Für die KI braucht es zusätzlich `ANTHROPIC_API_KEY`; ist `AI_ALLOWED_ORGS` gesetzt, muss der Code auch dort stehen.
 - **Klassenstadt: Freitext und Sprache einschalten (nur auf Cornelius' Wort):** Sprache in der Klassenstadt ist seit 25.12.2026 über den engen Schalter `klassenstadt-sprache` für alle Klassen an (Elternschalter je Gerät bleibt nötig; `weltsprache` für die übrigen privaten Welt-Räume bleibt aus). Der Freitext liegt weiter hinter seinem Schalter und ist in Produktion aus. `klassenstadt-freitext` und `weltsprache` wirken in der Klassenstadt auch über die Testliste `FREIGABEN_TEST` mit dem **Klassencode** (nur diese Klasse; die 6c steht nicht darauf). Vor dem Einschalten von `klassenstadt-freitext`: Datenschutz-Folgenabschätzung mit dem DSB der Schule (#1874, `docs/spiele/lobby-sozial.md`), Eltern informieren. Der Freitext (höchstens 140 Zeichen, ohne Links, Telefonnummern, E-Mail-Adressen und grobe Schimpfwörter) bleibt nur im Speicher des Raums und endet nach 24 Stunden; die Klassenleitung sieht denselben Verlauf wie alle. Sprache: wie unten, im Klassenstadt-Raum von Anfang an erlaubt.
 - **`weltsprache` einschalten (nur auf Cornelius' Wort):** Vorher (1) den Datenschutz-Absatz „Sprache in 3D-Welten“ in `apps/web/src/components/LegalTexts.tsx` prüfen und freigeben (ist ein Entwurf), (2) die Rufnummern der Hilfe in der Personenkarte (`packages/worlds/kloetzchenland/src/personen.ts`) prüfen, (3) mit zwei Geräten im echten Browser testen (Sprechtaste P, Lautstärke nach Abstand, Stumm, Melden). Dann `"weltsprache"` in `FREIGABEN` eintragen. Gilt nur für **private** Welt-Räume; die öffentlichen Instanzen der Stadt (Mutschelbach 1–7), Taverne und offene Runden bleiben ohne Sprache. Kinder: Auf jedem Gerät muss zusätzlich der Elternschalter „Sprache auf diesem Gerät erlauben“ (Pass → Geräte & Sicherheit, Standard aus) eingeschaltet werden; das Alter wird **nicht** geprüft (siehe `docs/spiele/lobby-sozial.md`, L6). Für Klassen vorher klären, ob die Schule Sprache zulässt. Zum Ausschalten genügt es, den Namen wieder zu entfernen; laufende Sprache in Welt-Räumen endet dann beim nächsten Raumstand, neue Verbindungen scheitern sofort.
-- **Ausschalten:** Namen wieder aus `FREIGABEN` entfernen. Widerrufen, Löschen und Ausschalten bleiben für alle immer möglich, damit niemand auf Daten sitzen bleibt.
+- **Ausschalten:** Namen wieder aus `FREIGABEN` entfernen. Widerrufen, Löschen und Ausschalten bleiben für alle immer möglich, damit niemand auf Daten sitzen bleibt. **Bereits Gespeichertes bleibt dabei liegen** (Ausnahme: die Passtiere der Klasse); was wo liegt und wie es sich löschen lässt, steht unten in „Daten ausgeschalteter Funktionen löschen“.
 - **Wirkung:** Der Server prüft jede betroffene Route und antwortet ausgeschaltet mit `403` und `{ error, feature }`; die Web-App fragt `GET /freigaben` und zeigt an der Stelle „Noch nicht freigeschaltet“ (`apps/web/src/lib/features.ts`, `console/FeatureOff.tsx`).
 - **Lokal:** `corepack pnpm --filter @brett-und-blatt/server dev` setzt `FREIGABEN=alle`. Zum Ausprobieren des Produktionszustands `wrangler dev` mit `--var FREIGABEN:` starten.
 - **Bewusst ohne Schalter:** die freiwillige Anmeldung mit Google oder Microsoft (#154, Entscheidung Cornelius 5.12.2026).
 - **Neue Funktion, die eine Freigabe braucht:** Schalter in `features.ts` ergänzen, Server-Route mit `featureOn` prüfen, Oberfläche mit `useFeature`.
+
+### Daten ausgeschalteter Funktionen löschen
+
+Ein Schalter in `FREIGABEN` sperrt nur den Zugriff. Was die Funktion bis dahin gespeichert hat, bleibt liegen, bis es verfällt, jemand es in der App löscht oder der Betreiber aufräumt. So geht beim kurzen Aus- und Wiedereinschalten nichts verloren.
+
+| Schalter | Was bleibt liegen | Wo | Von selbst weg | Einzeln löschen |
+|---|---|---|---|---|
+| `auswertung` | verschlüsselter Lernstand je Kind, gemeldete fällige Karten, Zeitpunkt der Meldung, Einstellungen der Leitung | Klasse | mit der Klasse | Kind widerruft oder Leitung schaltet aus |
+| `ki-schueler` | Zahl der KI-Anfragen je Woche (Einstellung) | Klasse | mit der Klasse | Leitung stellt auf 0 |
+| `mitleitung` | verschlüsselte Klassenausweise und Angaben dazu; wer Mitleitung ist, bleibt es | Klasse | wenn eine Leitung geht | Leitung entzieht die Mitleitung |
+| `speedrun-liste` | Bestzeiten mit Aufzeichnung, begonnene Läufe | Klasse | mit der Klasse | Mitglied verlässt die Klasse |
+| `tafelrunde-rangliste` | Partien, Siege, Punkte je Mitglied | Klasse | mit der Klasse | Mitglied verlässt die Klasse |
+| `stillarbeit-klassentiere` | Passtier und letzte Anmeldung je Mitglied | Klasse | bei der nächsten Änderung an der Klasse | Mitglied verlässt die Klasse |
+| `blatt-abgabe` | verschlüsselte Abgaben, Blatt-Titel und Zeitpunkte | Klasse | nach 90 Tagen | Kind zieht zurück, Leitung nimmt das Blatt zurück |
+| `briefkasten-pass` | Passbild, Figur, Dorfstand, Lob, Quests von zu Hause, Elternschalter; Gutscheine und Verbindung gehören nicht dazu und bleiben | Briefkästen | nach 13 Monaten ohne Zugriff | Verbindung in der App lösen |
+| `freunde-mitteilung` | Push-Abos je Freundschaft | Freunde | nach 30 Tagen | am Gerät ausschalten |
+| `push-hinweise` | Push-Abos des Schwarzen Bretts; die Abos in Räumen und Turnieren liegen dort und verschwinden mit ihnen | Verzeichnis, Räume | mit Raum bzw. Turnier | am Gerät ausschalten |
+| `tafelrunde-rangliste-offen` | Name, Partien, Siege, Punkte | Verzeichnis | nach einem Jahr | Austreten in der App |
+| `schulzuordnung` | Schule bzw. Antrag der Klasse | Klasse und Schule | mit der Klasse | in der App lösen oder ablehnen (kein Werkzeug: beide Seiten müssen zusammenpassen) |
+| `welten-speichern`, `stadtbau` | Bauten der Kinder | Weltspeicher, Klasse, Baustelle | Weltspeicher nach 400 Tagen ohne Zugriff | in der App (**bewusst kein Werkzeug**) |
+| `bibliothek` | eingereichte Pakete | Bibliothek | nein | über `/betreiber/bibliothek` |
+
+Alle übrigen Schalter speichern beim Server nichts auf Dauer; Räume halten ihren Stand nur, solange sie bestehen.
+
+**Werkzeug** (`apps/server/scripts/betreiber.mjs`, Logik `apps/server/src/aufraeumen.ts`):
+
+```
+OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs https://<Spieleserver> aufraeumen <Schalter> [Klassencode]
+```
+
+1. Der Schalter muss in Produktion **aus** sein, sonst lehnt der Server ab. Klassen auf der Testliste `FREIGABEN_TEST` bleiben unberührt.
+2. Zuerst läuft immer ein **Probelauf**: Er zählt nur. Danach verlangt das Werkzeug Schalter und Zahl als Bestätigung, z. B. `auswertung 12`. Hat sich die Zahl inzwischen geändert, löscht der Server nichts und meldet das.
+3. Gelöscht wird nur, was in der Tabelle steht. Mitglieder, Rollen, Klassenwelten und alles andere bleiben.
+4. Für **alle Klassen** braucht das Werkzeug die Liste ihrer Speicher von Cloudflare: dazu `CLOUDFLARE_API_TOKEN` setzen, ein eigenes Token nur mit dem Leserecht „Workers Scripts: Read“ (Cloudflare → Mein Profil → API-Token), nie das Token der CI. Mit einem Klassencode dahinter geht es ohne.
+
+Aus Versehen gelöscht: Eine Klasse lässt sich 30 Tage lang zurückspulen (siehe „Wiederherstellen“), dabei geht aber auch alles verloren, was danach dazukam.
 
 ## Gemeinsame Baustelle in Mutschelbach (#2116)
 

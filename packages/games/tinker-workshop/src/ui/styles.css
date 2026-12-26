@@ -1,0 +1,632 @@
+/* Das Brett ist in Hell und Dunkel dasselbe Holzspielzeug, nur die Umgebung folgt dem Aussehen. */
+.tuw-wrap {
+  position: relative;
+  display: grid;
+  grid-template: 'info' 2.75rem 'stage' minmax(0, 1fr) 'tools' auto 'actions' auto / minmax(0, 1fr);
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: var(--color-ink);
+}
+
+.tuw-info {
+  grid-area: info;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tuw-info p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.tuw-stage {
+  grid-area: stage;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Zehn Felder zu 44 px. Reicht die Höhe nicht (etwa mit einem Hinweis darüber), scrollt die Seite, statt zu schrumpfen. */
+.tuw-wrap:not([data-wide]) {
+  height: auto;
+  min-height: 100%;
+}
+
+.tuw-wrap:not([data-wide]) .tuw-stage {
+  min-height: 440px;
+}
+
+.tuw-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.tuw-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  background: #cbb48f;
+}
+
+.tuw-board .bub-grid {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  touch-action: none;
+}
+
+.tuw-cell {
+  border-radius: 6px;
+}
+
+.tuw-cell:focus-visible {
+  outline: 3px solid #16324a;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fffaf0;
+}
+
+.tuw-loupe {
+  position: absolute;
+  z-index: 2;
+  border: 3px solid #5a4327;
+  border-radius: 50%;
+  background: #cbb48f;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.tuw-tools,
+.tuw-actions {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tuw-tools {
+  grid-area: tools;
+}
+
+.tuw-actions {
+  grid-area: actions;
+}
+
+.tuw-wrap .bub-game-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  font-size: 0.85rem;
+}
+
+.tuw-wrap :is(.tuw-tools, .tuw-actions) .bub-game-button {
+  flex: 1 1 0;
+}
+
+.tuw-wrap .tuw-actions .bub-game-button {
+  padding: 0 0.25rem;
+}
+
+.tuw-wrap .tuw-tool.bub-game-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0 1px;
+  font-size: 0.66rem;
+  line-height: 1.1;
+}
+
+.tuw-wrap .tuw-tools .tuw-tool.bub-game-button[aria-pressed='true'] {
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 3px var(--color-accent);
+}
+
+/* Warenfarben brauchen einen hellen Grund. */
+.tuw-tool svg {
+  border-radius: 4px;
+  background: #f6ead2;
+}
+
+.tuw-tool-line {
+  fill: none;
+  stroke: #5a4327;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tuw-tool-disc {
+  fill: #7a4b8c;
+}
+
+/* Breit: Teile links, Auftrag und Knöpfe rechts. */
+.tuw-wrap[data-wide] {
+  grid-template:
+    'tools stage info' minmax(0, 1fr)
+    'tools stage actions' auto / clamp(5.5rem, 14%, 9rem) minmax(0, 1fr) clamp(7.5rem, 20%, 14rem);
+  gap: 8px;
+}
+
+.tuw-wrap[data-wide] :is(.tuw-tools, .tuw-actions) {
+  flex-direction: column;
+  justify-content: center;
+}
+
+.tuw-wrap[data-wide] :is(.tuw-tools, .tuw-actions) .bub-game-button {
+  flex: 0 0 auto;
+}
+
+.tuw-wrap[data-wide] .tuw-info {
+  flex-direction: column;
+  justify-content: center;
+}
+
+.tuw-wrap[data-wide] .tuw-info p {
+  flex: none;
+  max-width: 100%;
+  font-size: 1rem;
+}
+
+@media (min-height: 520px) {
+  .tuw-wrap[data-wide] .tuw-tool.bub-game-button {
+    min-height: 56px;
+    font-size: 0.85rem;
+  }
+}
+
+/* Im Einstieg steht Text darüber: eine Knopfzeile über dem Brett, kein Satz. */
+.tuw-wrap[data-practice]:not([data-wide]) {
+  grid-template: 'tools actions' 2.75rem 'stage stage' minmax(0, 1fr) / minmax(0, 1fr) auto;
+}
+
+.tuw-wrap[data-practice]:not([data-wide]) .tuw-info {
+  grid-area: actions;
+  justify-content: flex-end;
+  z-index: 1;
+}
+
+.tuw-wrap[data-practice]:not([data-wide]):has(.tuw-info button) .tuw-actions {
+  visibility: hidden;
+}
+
+.tuw-wrap[data-practice] .tuw-info p {
+  display: none;
+}
+
+/*
+ * Hochformat: Die Felder bleiben 44 px groß, dafür scrollt die Lektion. Gezogen wird auf dem Brett, das ganz sichtbar
+ * bleibt; nach der Lösung steht „Weiter“ fest am unteren Rand.
+ */
+@media (orientation: portrait) {
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) {
+    overflow-y: auto;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) > :not(.kns-lesson-board) {
+    flex-shrink: 0;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-head {
+    padding-top: 0.25rem;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) :is(.kns-lesson-text, .kns-lesson-feedback) {
+    padding-top: 0.15rem;
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-feedback {
+    min-height: 0;
+  }
+
+  /* Die drei Knöpfe der Lektion in eine Zeile. */
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-foot {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-foot > * {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-board {
+    flex: 1 0 auto;
+    min-height: calc(440px + 2.75rem + 4px);
+    overflow: visible;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap)[data-outcome='solved'] .kns-lesson-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    background: var(--color-bg);
+  }
+}
+
+/* ---------- Lauf und Ergebnis ---------- */
+
+.tuw-wares {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tuw-wares circle {
+  fill: #fffaf0;
+  stroke: #5a4327;
+  stroke-width: 0.35;
+}
+
+.tuw-result {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  overflow: auto;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.tuw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(22rem, 94%);
+  margin: auto;
+  padding: 12px;
+  border: 2px solid #a8743a;
+  border-radius: 12px;
+  background: #fbf3e2;
+  color: #33261a;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.tuw-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.tuw-card :is(p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tuw-card table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tuw-card :is(th, td) {
+  padding: 2px 4px;
+  border-bottom: 1px solid #d9c49c;
+  text-align: right;
+}
+
+.tuw-card tbody th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.tuw-card .tuw-own :is(th, td) {
+  font-weight: 700;
+}
+
+.tuw-old {
+  opacity: 0.75;
+}
+
+.tuw-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* ---------- Hilfen ---------- */
+
+.tuw-missing circle {
+  fill: #fffaf0;
+  stroke: #b3301f;
+  stroke-width: 0.6;
+  stroke-dasharray: 1.4 0.8;
+}
+
+.tuw-finger path {
+  fill: none;
+  stroke: #2f8f6b;
+  stroke-width: 1.4;
+  stroke-dasharray: 2 2;
+  stroke-linejoin: round;
+}
+
+.tuw-finger circle {
+  fill: rgb(255 250 240 / 0.85);
+  stroke: #16324a;
+  stroke-width: 0.8;
+}
+
+/* ---------- Zeichnung ---------- */
+
+.tuw-field {
+  fill: #f3e4c6;
+}
+
+.tuw-rock {
+  fill: #9b978f;
+  stroke: #6b675f;
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+:is(.tuw-belt, .tuw-bridge, .tuw-ghost-belt) path:not(.tuw-chevron) {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.tuw-belt .tuw-rail {
+  stroke: #8a6236;
+  stroke-width: 6.6;
+}
+
+.tuw-belt .tuw-plank {
+  stroke: #e0b577;
+  stroke-width: 5;
+}
+
+.tuw-bridge .tuw-rail {
+  stroke: #5a3b1a;
+  stroke-width: 7.4;
+}
+
+.tuw-bridge .tuw-plank {
+  stroke: #f1cf98;
+  stroke-width: 4.4;
+}
+
+.tuw-chevron {
+  fill: none;
+  stroke: #5a3b1a;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tuw-building rect {
+  fill: #fbf3e2;
+  stroke: #a8743a;
+  stroke-width: 0.9;
+}
+
+.tuw-building text {
+  fill: #33261a;
+  font-size: 2.6px;
+  font-weight: 700;
+}
+
+.tuw-building .tuw-long {
+  font-size: 2.2px;
+}
+
+.tuw-letter {
+  fill: #33261a;
+  font-size: 7px;
+  font-weight: 700;
+}
+
+.tuw-source rect {
+  fill: #e3efcf;
+  stroke: #5f8a35;
+}
+
+.tuw-target rect {
+  fill: #dcebf6;
+  stroke: #2f6d9e;
+  stroke-dasharray: 2 1;
+}
+
+.tuw-router rect {
+  fill: #7a4b8c;
+  stroke: #512e60;
+}
+
+.tuw-ghost {
+  opacity: 0.65;
+}
+
+.tuw-ghost-belt > path:not(.tuw-chevron) {
+  stroke: #2f8f6b;
+  stroke-width: 4.6;
+  stroke-opacity: 0.6;
+}
+
+.tuw-ghost-belt > .tuw-chevron {
+  stroke: #0f4a35;
+}
+
+.tuw-mark rect {
+  fill: none;
+  stroke: #2f8f6b;
+  stroke-width: 1;
+}
+
+.tuw-mark:is(.tuw-mark-wrong, .tuw-mark-remove) rect {
+  fill: rgb(192 57 43 / 0.18);
+  stroke: #b3301f;
+}
+
+.tuw-mark path {
+  fill: none;
+  stroke: #b3301f;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+/* ---------- Einrichtung ---------- */
+
+.tuw-lock {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* Ab sieben Teilen (Sortieren) zwei Reihen bzw. Spalten. */
+.tuw-wrap:not([data-wide]) .tuw-tools[data-many] {
+  flex-wrap: wrap;
+}
+
+.tuw-wrap:not([data-wide]) .tuw-tools[data-many] .tuw-tool.bub-game-button {
+  flex: 1 1 calc(20% - 4px);
+}
+
+.tuw-wrap[data-wide] .tuw-tools[data-many] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  overflow-y: auto;
+}
+
+.tuw-sorter-ware circle {
+  fill: #f6ead2;
+}
+
+.tuw-scene .tuw-note {
+  font-size: 2.6px;
+}
+
+.tuw-sorter rect {
+  fill: #7a4b8c;
+  stroke: #512e60;
+}
+
+.tuw-store rect {
+  fill: #f3e2c0;
+  stroke: #8a5528;
+}
+
+.tuw-wrap[data-wide]:has(.tuw-tools[data-many]) {
+  grid-template-columns: 7.5rem minmax(0, 1fr) 7.5rem;
+}
+
+.tuw-wrap[data-wide] .tuw-tools[data-many] .tuw-tool.bub-game-button {
+  font-size: 0.6rem;
+}
+
+/*
+ * Querformat am Handy: Acht Zeilen zu 44 px brauchen 440 px Brettbreite, die Spalten daneben geben nach.
+ * In der Lektion steht alles Geschriebene links, das Brett nutzt die ganze Höhe.
+ */
+@media (orientation: landscape) and (max-height: 519px) {
+  .tuw-wrap[data-wide] {
+    gap: 4px;
+  }
+
+  .tuw-wrap[data-wide]:has(.tuw-tools[data-many]) {
+    grid-template-columns: 7.25rem minmax(0, 1fr) 7.5rem;
+  }
+
+  .tuw-wrap[data-wide] .tuw-info {
+    justify-content: safe center;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .tuw-wrap[data-wide][data-practice] {
+    grid-template: 'info stage' auto 'tools stage' minmax(0, 1fr) 'actions stage' auto / 6rem minmax(0, 1fr);
+  }
+
+  .tuw-wrap[data-wide][data-practice]:has(.tuw-tools[data-many]) {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+
+  .tuw-wrap[data-wide][data-practice] .tuw-tools[data-many] {
+    display: flex;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) {
+    display: grid;
+    grid-template:
+      'head board' auto
+      'text board' auto
+      'feedback board' minmax(0, 1fr)
+      'foot board' auto / 12rem minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-head {
+    grid-area: head;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 4px 6px 0;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-title {
+    order: 1;
+    flex-basis: 100%;
+    font-size: 0.9rem;
+    line-height: 1.2;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) :is(.kns-lesson-text, .kns-lesson-feedback) {
+    padding: 4px 6px 0;
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-text {
+    grid-area: text;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-feedback {
+    grid-area: feedback;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-board {
+    grid-area: board;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-foot {
+    grid-area: foot;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-foot > * {
+    flex: 1 1 5rem;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 0.25rem;
+    font-size: 0.8rem;
+  }
+}

@@ -5,6 +5,7 @@
   {"id": "dragon-towers", "name": "Drachentürme", "rubrik": "brett", "min": 2, "max": 2},
   {"id": "go", "name": "Go", "rubrik": "brett", "min": 2, "max": 2},
   {"id": "gomoku", "name": "Gomoku", "rubrik": "brett", "min": 2, "max": 2},
+  {"id": "five-wins", "name": "5 gewinnt", "rubrik": "brett", "min": 2, "max": 4},
   {"id": "mill", "name": "Mühle", "rubrik": "brett", "min": 2, "max": 2},
   {"id": "reversi", "name": "Reversi", "rubrik": "brett", "min": 2, "max": 2},
   {"id": "chinese-checkers", "name": "Sternhalma", "rubrik": "brett", "min": 2, "max": 6},

@@ -60,6 +60,7 @@ import { table as checkers } from '@brett-und-blatt/game-checkers/tisch';
 import { table as fourPlayerChess } from '@brett-und-blatt/game-four-player-chess/tisch';
 import { table as sixPlayerChess } from '@brett-und-blatt/game-six-player-chess/tisch';
 import { table as chineseCheckers } from '@brett-und-blatt/game-chinese-checkers/tisch';
+import { table as fiveWins } from '@brett-und-blatt/game-five-wins/tisch';
 import { table as gomoku } from '@brett-und-blatt/game-gomoku/tisch';
 import { table as reversi } from '@brett-und-blatt/game-reversi/tisch';
 import { table as ultimate } from '@brett-und-blatt/game-ultimate-tic-tac-toe/tisch';
@@ -82,6 +83,7 @@ export const TABLES: Record<string, TableOf> = {
   // Steine auf Raster (S3a, #966)
   reversi: reversi as TableOf,
   gomoku: gomoku as TableOf,
+  'five-wins': fiveWins as TableOf,
   go: go as TableOf,
   'ultimate-tic-tac-toe': ultimate as TableOf,
   // Figuren (S3b, #966)

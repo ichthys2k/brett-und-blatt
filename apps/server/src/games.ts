@@ -19,6 +19,7 @@ import { gameModule as whoHas } from '@brett-und-blatt/game-who-has';
 import { gameModule as factorGrid } from '@brett-und-blatt/game-factor-grid';
 import { gameModule as chineseCheckers } from '@brett-und-blatt/game-chinese-checkers';
 import { gameModule as elevens } from '@brett-und-blatt/game-elevens';
+import { gameModule as fiveWins } from '@brett-und-blatt/game-five-wins';
 import { gameModule as fourInARow } from '@brett-und-blatt/game-four-in-a-row';
 import { gameModule as fourPlayerChess } from '@brett-und-blatt/game-four-player-chess';
 import { gameModule as sixPlayerChess } from '@brett-und-blatt/game-six-player-chess';
@@ -79,7 +80,7 @@ import { gameModule as tableMatch } from '@brett-und-blatt/game-table-match';
  * Mehrspieler-Spiel muss hier (und in package.json) eingetragen werden – ein Test
  * im Server-Paket erinnert daran. Entwürfe (`draft` im Steckbrief) bleiben draußen.
  */
-const games: AnyGameModule[] = [battleship, bibleQuiz, binokel, bingo, blackPeter, categorySprint, checkers, chess, chineseCheckers, colorAndShape, colorSorter, describeDuel, dominoes, doppelkopf, drachenspiel, dragonEgg, dragonTowers, duckRally, elevens, estimate, factorGrid, fourInARow, fourPlayerChess, sixPlayerChess, fruitBell, go, gomoku, grafschaft, hangman, ludo, ligretto, lowFlight, maexle, majority, marketStalls, marketplace, mauMau, mill, moleTunnels, numberWall, pairs, poker, president, quartett, reversi, schafkopf, scrabble, skat, speed, symbolMatch, targetNumber, tafelrunde, tenStages, ticTacToe, timeline, towerClimb, treasureLadder, turnipPatch, ultimateTicTacToe, uno, whisperWood, wolvesSheep, wordSalad, whoAmI, kniffel, knowledgeWheel, monasteryGarden, teamRelay, whoHas, buttonQuiz, einerGegenAlle, grosserPreis, mutscheltag, tableMatch];
+const games: AnyGameModule[] = [battleship, bibleQuiz, binokel, bingo, blackPeter, categorySprint, checkers, chess, chineseCheckers, colorAndShape, colorSorter, describeDuel, dominoes, doppelkopf, drachenspiel, dragonEgg, dragonTowers, duckRally, elevens, estimate, factorGrid, fiveWins, fourInARow, fourPlayerChess, sixPlayerChess, fruitBell, go, gomoku, grafschaft, hangman, ludo, ligretto, lowFlight, maexle, majority, marketStalls, marketplace, mauMau, mill, moleTunnels, numberWall, pairs, poker, president, quartett, reversi, schafkopf, scrabble, skat, speed, symbolMatch, targetNumber, tafelrunde, tenStages, ticTacToe, timeline, towerClimb, treasureLadder, turnipPatch, ultimateTicTacToe, uno, whisperWood, wolvesSheep, wordSalad, whoAmI, kniffel, knowledgeWheel, monasteryGarden, teamRelay, whoHas, buttonQuiz, einerGegenAlle, grosserPreis, mutscheltag, tableMatch];
 
 /** Die Spiele und zu jedem passenden die Fassung „Mit Fragen“ (`quiz-<id>`, #2216): dieselben Regeln in der Quiz-Hülle. */
 export const onlineGames: AnyGameModule[] = [...games, ...games.filter((module) => quizEligible(module.info)).map((module) => withQuiz(module) as AnyGameModule)];

@@ -5251,8 +5251,15 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   bottom: 84px;
 }
 /* Am Spieltisch läge die Pille auf Handkarten und Knöpfen (#2212); ohne laufende Party wird sie dort nicht gebraucht. */
-:root[data-shell='console']:has(.kns-table) .bub-party-pill:not([data-in-party]) {
+:root[data-shell='console']:has(.kns-table, .kns-lesson) .bub-party-pill:not([data-in-party]) {
   display: none;
+}
+/* Im Einstieg liegen die Knöpfe unten: Mit laufender Party bekommt die Pille dort einen eigenen Streifen. */
+:root[data-shell='console']:has(.kns-lesson) .bub-party-pill {
+  bottom: 12px;
+}
+:root[data-shell='console']:has(.bub-party-pill[data-in-party]) .kns-lesson {
+  padding-bottom: 68px;
 }
 /* Ein offenes Fenster nicht mit der Pille verdecken (#2383). */
 :root[data-shell='console']:has(.kns-dialog-layer) .bub-party-pill {

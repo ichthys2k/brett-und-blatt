@@ -122,6 +122,7 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
   'tic-tac-toe': 'kreidekaetzchen',
   'ultimate-tic-tac-toe': 'kreidekaetzchen',
   'gomoku': 'fuenferpanda',
+  'five-wins': 'fuenferpanda',
   'majority': 'zufall',
   'estimate': 'zufall',
   'timeline': 'zufall',
