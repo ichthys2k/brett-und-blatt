@@ -4,7 +4,7 @@ import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
 import { ALBTRAUF_HOEHE, AUFSTIEG, ZAHNSTANGE_STEIGUNG, felsKante } from '../src/albtrauf';
 import { dorfHausFlaechen } from '../src/doerferBau';
-import { BAUFLAECHEN, ORTSCHAFTEN, inOrtschaft, ortschaft, type DorfId, type WeilerId } from '../src/ortschaften';
+import { BAUFLAECHEN, ORTSCHAFTEN, inOrtschaft, ortschaft, ortschaftAn, type DorfId, type WeilerId } from '../src/ortschaften';
 import { HAEUSER_JE_ORT, hausFlaechen } from '../src/ortschaftenBau';
 import { ORTE, ankunftVon, naechsterOrt } from '../src/orte';
 import { flussDistance } from '../src/geografie';
@@ -238,5 +238,14 @@ describe('Zahnstange der Echazbahn', () => {
       }
       expect(Math.hypot(zx - x, zz - z), `${zx}/${zz}: ${x.toFixed(1)}/${z.toFixed(1)}`).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('Ortsanzeige', () => {
+  it('nennt auf jedem Platz den Namen des Orts', () => {
+    for (const o of ORTSCHAFTEN) expect(ortschaftAn(o.x, o.z)?.name).toBe(o.name);
+  });
+  it('nennt auf freiem Feld keinen Ort', () => {
+    expect(ortschaftAn(0, 0)).toBeNull();
   });
 });
