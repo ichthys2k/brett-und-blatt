@@ -65,7 +65,7 @@ import {
   type FeedTone,
   type HudPlacement,
 } from '@brett-und-blatt/hud';
-import { beutelToContainer, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type HudIntent, type IntentRefusal, type MinimapPoint, type QuestChipData, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
+import { beutelToContainer, bulkIntents, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type Container, type HudIntent, type IntentRefusal, type MinimapPoint, type QuestChipData, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
 import { askConfirm, KnsButton, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -138,6 +138,7 @@ import {
   XrBubbles,
   WorldVrReturn,
   useWorldVrWindowGuard,
+  readVrWorldRay,
   WorldVrWalkScene,
   createWorldVrStore,
   useVrLocomotionSettings,
@@ -213,9 +214,11 @@ import { pinText, readPin, writePin } from './anheften';
 import { BEUTEL_ID, EIGENE_KISTE_ID, KISTE_ID, KISTENBLOCK_ID, KREIS_KISTE_ID, KLOETZCHEN_HUD, KLOETZCHEN_HUD_UEBERLEBEN, KLOETZCHEN_ITEMS, isSurvivalItem, mitSetzen } from '../hud';
 import { SAMMELBUCH_TIERE, SAMMELBUCH_WORLD, gesehenTierarten, kloetzchenSammelbuch } from '../sammelbuch';
 import { GEAR_KEYS, STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, gearName, isGearKey, needsRepair, toolName, type WearKey } from '../werkzeug';
-import { OfenClient, OFEN_NOTICE_FULL, OFEN_REFUSALS, WERKBANK_NOTICE_FULL, debitOfen, ofenArtOfBlock, ofenLocal, ofenOpId, type OfenMessage } from '../ofen';
-import { WERKBANK_MAX_STUFE, WERKBANK_UPGRADES, emptyOfenStand, ofenCost, type OfenAction, type OfenArt, type OfenStand, type WerkbankStufe, type Werkbaenke } from '@brett-und-blatt/online';
+import { OfenClient, OFEN_NAMES, OFEN_NOTICE_FULL, OFEN_REFUSALS, WERKBANK_NOTICE_FULL, debitOfen, ofenAnzeige, ofenArtOfBlock, ofenLocal, ofenOpId, ofenRecipeDef, ofenRecipesOf, type OfenMessage } from '../ofen';
+import { OFEN_JOBS_MAX, OFEN_TIMES_MAX, WERKBANK_MAX_STUFE, WERKBANK_UPGRADES, emptyOfenStand, ofenCost, type OfenAction, type OfenArt, type OfenStand, type WerkbankStufe, type Werkbaenke } from '@brett-und-blatt/online';
 import { OfenPanel } from './OfenPanel';
+import { aimFromHand, anglesOfDirection, type AimAngles } from '../vrZielen';
+import { chestTafel, craftTafel, ovenTafel, type VrRecipe, type VrStack } from '../vrTafeln';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf, type KisteSlots } from '../kisten';
 import { applyEigeneKiste, containerOfEigene, loadEigeneKiste, saveEigeneKiste } from '../eigeneKiste';
@@ -846,6 +849,10 @@ interface KloetzchenSceneControllerProps {
   vrEgoComfort: boolean;
   vrLoco: VrLocomotionSettings;
   vrWalk: WorldVrWalkApi;
+  /** Ziel der Hand bzw. des Kopfes in VR; `null` am Bildschirm. */
+  vrAimRef: RefObject<AimAngles | null>;
+  /** Modellgruppe der Welt: Der Handstrahl wird in ihre Koordinaten gerechnet. */
+  dioramaGroupRef: RefObject<Group | null>;
   dioramaSpin: number;
   hasLocalPet: boolean;
   selectedSlotRef: RefObject<number>;
@@ -958,6 +965,8 @@ function KloetzchenSceneController({
   night = null,
   mobLink,
   stillRef,
+  vrAimRef,
+  dioramaGroupRef,
 }: KloetzchenSceneControllerProps) {
   const nightMouse = useMemo(() => new NightMouse(), []);
   const nightHands = useMemo(() => new NightHandReader(), []);
@@ -1056,6 +1065,28 @@ function KloetzchenSceneController({
     const rigYaw = walk.rigYaw;
     const viewYaw = walk.viewYaw;
     const viewPitch = sample.lookPitch;
+    // In der Brille zielt die rechte Hand (ohne Hand der Kopf); am Bildschirm bleibt `vrAimRef` leer.
+    vrAimRef.current = null;
+    if (xrSession) {
+      const ray = readVrWorldRay(gl.xr, xrFrame as XRFrame | undefined);
+      if (ray) {
+        const origin = new Vector3(...ray.pos);
+        const dir = new Vector3(...ray.dir);
+        const group = dioramaGroupRef.current;
+        if (group) {
+          group.updateWorldMatrix(true, false);
+          const inverse = group.matrixWorld.clone().invert();
+          origin.applyMatrix4(inverse);
+          dir.transformDirection(inverse);
+        }
+        vrAimRef.current = aimFromHand([origin.x, origin.y, origin.z], [dir.x, dir.y, dir.z], charStateRef.current.pos, gridRef.current.blockQuery());
+      } else {
+        const head = vrWalk.walk.headDirWorld();
+        vrAimRef.current = head ? anglesOfDirection([head[0], head[1], head[2]]) : null;
+      }
+    }
+    const aimYaw = vrAimRef.current?.yaw ?? viewYaw;
+    const aimPitch = vrAimRef.current?.pitch ?? viewPitch;
     if (walk.teleportTo) {
       charStateRef.current = createVoxelCharacterState([walk.teleportTo[0], walk.teleportTo[1], walk.teleportTo[2]]);
     }
@@ -1215,7 +1246,7 @@ function KloetzchenSceneController({
         dt,
         feet: [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]],
         eye: aim?.from ?? [nextChar.pos[0], nextChar.pos[1] + 1.5, nextChar.pos[2]],
-        look: aim?.look ?? lookDirectionFromYawPitch(viewYaw, viewPitch),
+        look: aim?.look ?? lookDirectionFromYawPitch(aimYaw, aimPitch),
         // Essen erst beim Loslassen ohne Ziehen, damit Umsehen mit der Maus nichts verbraucht.
         pressed: isFood(item) ? sample.input.primaryPressed : click || (sample.input.primaryPressed && !nightMouse.echo),
         held: sample.edge.primaryHeld || nightMouse.held,
@@ -1316,7 +1347,7 @@ function KloetzchenSceneController({
 
     const hit = raycastVoxel(
       [pose.pos[0], pose.pos[1] + 1.5, pose.pos[2]],
-      lookDirectionFromYawPitch(viewYaw, viewPitch),
+      lookDirectionFromYawPitch(aimYaw, aimPitch),
       6,
       grid.blockQuery(),
       false,
@@ -2322,6 +2353,7 @@ export function KloetzchenStage({
   const vrPresenting = useWorldVrPresenting(vr);
   const comfortVignetteRef = useRef<number | null>(0);
   const vrWalk = useWorldVrWalk(vr);
+  const vrAimRef = useRef<AimAngles | null>(null);
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
   const home = homeProp ?? spawnXZ;
@@ -2984,7 +3016,7 @@ export function KloetzchenStage({
     if (!canBuildHereRef.current) return false;
     const grid = gridRef.current;
     const pos = charStateRef.current.pos;
-    const hit = computeTargetBlockForPlayer(pos, cameraTargetRef.current.yaw, cameraTargetRef.current.pitch, grid.blockQuery(), USE_REACH);
+    const hit = computeTargetBlockForPlayer(pos, (vrAimRef.current ?? cameraTargetRef.current).yaw, (vrAimRef.current ?? cameraTargetRef.current).pitch, grid.blockQuery(), USE_REACH);
     if (hit && isContainerBlock(hit.blockId)) {
       // Kiste: Fenster mit Beutel und Inhalt öffnen (3.C); der Inhalt liegt im Dokument bzw. beim Raumleiter.
       const dungeon = dungeonTruhe(grid.gen, hit.blockPos, hashVoxelSeed(grid.seed));
@@ -3049,7 +3081,7 @@ export function KloetzchenStage({
     if (!hasEmpty && !hasFull) return false;
     const grid = gridRef.current;
     const pos = charStateRef.current.pos;
-    const { yaw, pitch } = cameraTargetRef.current;
+    const { yaw, pitch } = vrAimRef.current ?? cameraTargetRef.current;
     const query = grid.blockQuery();
     const source = hasEmpty ? aimWaterSource(query, pos, yaw, pitch) : null;
     let plan = source ? planBucketFill(grid, source) : null;
@@ -3090,8 +3122,7 @@ export function KloetzchenStage({
       }
       const grid = gridRef.current;
       const pos = charStateRef.current.pos;
-      const yaw = cameraTargetRef.current.yaw;
-      const pitch = cameraTargetRef.current.pitch;
+      const { yaw, pitch } = vrAimRef.current ?? cameraTargetRef.current;
 
       if (kind === 'break') {
         const hit = computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
@@ -3639,7 +3670,7 @@ export function KloetzchenStage({
         aim: () => {
           const grid = gridRef.current;
           const pos = charStateRef.current.pos;
-          const { yaw, pitch } = cameraTargetRef.current;
+          const { yaw, pitch } = vrAimRef.current ?? cameraTargetRef.current;
           const hit = computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
           if (!hit) {
             // Ohne Block im Blick: die freie Zelle vor der Figur (wie beim Setzen), damit Ecken auch in der Luft gehen.
@@ -4261,6 +4292,8 @@ export function KloetzchenStage({
           vrEgoComfort={vrEgoComfort}
           vrLoco={vrLoco}
           vrWalk={vrWalk}
+          vrAimRef={vrAimRef}
+          dioramaGroupRef={dioramaGroupRef}
           dioramaSpin={dioramaSpin}
           hasLocalPet={hasLocalPet}
           selectedSlotRef={selectedSlotRef}
@@ -6102,6 +6135,147 @@ export function KloetzchenWorldView({
   // Unterarme der eigenen VR-Arme: die Arme schreiben sie, die Palette des HUD hängt daran.
   const vrForearmsRef = useRef<{ left?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null; right?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null }>({});
   const bagSource = kreislaufBridge ? beutelContainer : BAUKASTEN;
+  /** Rezepte im Rezeptbuch: an der Werkbank nur ihre; was man schon hat oder was gerade abgeschaltet ist, fehlt. */
+  const benchRecipes = (hudSpec.recipes ?? []).filter((r) => (!atWorkbench || Boolean(r.station?.startsWith(STATION_WERKBANK))) && !r.makes.some((m) => (!survivalActive && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))));
+  // VR-Tafeln für Basteln, Ofen und Kisten: dieselben Handlungen wie die Fenster am Bildschirm.
+  const [vrCraft, setVrCraft] = useState(false);
+  const [vrShared, setVrShared] = useState(false);
+  const [vrPage, setVrPage] = useState({ recipes: 0, chest: 0, bag: 0 });
+  const [vrRecipe, setVrRecipe] = useState<string | null>(null);
+  const [vrOnlyReady, setVrOnlyReady] = useState(false);
+  const [vrNow, setVrNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!bagOpen) {
+      setVrCraft(false);
+      setVrShared(false);
+    }
+  }, [bagOpen]);
+  const vrWindow = !vrOn || !kreislaufBridge
+    ? null
+    : ofenOpen
+      ? 'ofen'
+      : kisteOpenKey && kisteBlockView
+        ? 'kiste'
+        : eigeneOpen
+          ? 'eigene'
+          : bagOpen && vrShared && kisteView
+            ? 'gemeinsam'
+            : bagOpen && (atWorkbench || vrCraft)
+              ? 'basteln'
+              : null;
+  useEffect(() => {
+    setVrPage({ recipes: 0, chest: 0, bag: 0 });
+    setVrRecipe(null);
+  }, [vrWindow]);
+  useEffect(() => {
+    if (vrWindow !== 'ofen') return undefined;
+    setVrNow(Date.now());
+    const timer = window.setInterval(() => setVrNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [vrWindow, ofenStand]);
+  const closeVrWindow = () => {
+    if (vrWindow === 'kiste') onSound?.('kiste-zu');
+    setOfenOpen(null);
+    setKisteOpenKey(null);
+    setEigeneOpen(false);
+    setVrShared(false);
+    setVrCraft(false);
+    setBagOpen(false);
+  };
+  const vrNote = vrWindow ? ([...feed.lines].reverse().find((l) => !l.pinned)?.text ?? null) : null;
+  const needText = (needs: readonly { item: string; count: number }[]) => needs.map((n) => `${n.count} ${ITEM_NAMES[n.item as ItemKey] ?? n.item} (du hast ${haveForCraft(n.item)})`).join(', ');
+  const stacksOfContainer = (c: Container): VrStack[] => c.slots.flatMap((s, index) => (s ? [{ index, label: `${s.count}× ${ITEM_NAMES[s.item as ItemKey] ?? s.item}` }] : []));
+  const vrTafel = (): { model: TafelModel; onPress: (id: string) => void } | null => {
+    if (!vrWindow || !kreislaufBridge) return null;
+    const arg = (id: string) => id.slice(id.indexOf(':') + 1);
+    /** Auswahl, Blättern und Schließen; `true`, wenn die Kennung damit erledigt ist. */
+    const common = (id: string): boolean => {
+      if (id === 'close') closeVrWindow();
+      else if (id.startsWith('pg:')) setVrPage((p) => ({ ...p, recipes: Number(arg(id)) }));
+      else if (id.startsWith('cp:')) setVrPage((p) => ({ ...p, chest: Number(arg(id)) }));
+      else if (id.startsWith('bp:')) setVrPage((p) => ({ ...p, bag: Number(arg(id)) }));
+      else if (id.startsWith('r:')) setVrRecipe(arg(id));
+      else return false;
+      return true;
+    };
+    if (vrWindow === 'basteln') {
+      const recipes: VrRecipe[] = benchRecipes.map((r) => {
+        const locked = bauplanReason(kreislaufState.gesammelt, r.id);
+        const rec = RECIPES.find((x) => x.id === r.id);
+        const missing = rec ? missingOf(withBeutel(kreislaufState, craftStock), rec, stations) : [];
+        return { id: r.id, label: `${r.name} ×${r.makes[0]!.count}`, need: needText(r.needs), blocker: locked ?? (missing.length > 0 ? `Du brauchst: ${missing.join(', ')}` : null) };
+      });
+      const level = benchKey ? (ofenStand.werkbaenke[benchKey] ?? 1) : 1;
+      const to = atWorkbench && benchKey && level < WERKBANK_MAX_STUFE ? ((level + 1) as WerkbankStufe) : null;
+      const costs = to ? WERKBANK_UPGRADES[to] : [];
+      const extras = [
+        ...(to ? [{ id: 'up', label: `Ausbau Stufe ${to}: ${costs.map((c) => `${c.count} ${ITEM_NAMES[c.item as ItemKey]}`).join(', ')}`, disabled: Boolean(ofenLocked) || costs.some((c) => countOf(kreislaufState.beutel, c.item as ItemKey) < c.count) }] : []),
+        ...(needsRepair(kreislaufState.abnutzung, kreislaufState.beutel) ? [{ id: 'repair', label: 'Werkzeuge pflegen', disabled: !stations.includes(STATION_WERKBANK) }] : []),
+      ];
+      return {
+        model: craftTafel({ title: atWorkbench ? 'Werkbank' : 'Basteln', note: vrNote, recipes, page: vrPage.recipes, selected: vrRecipe, onlyReady: vrOnlyReady, extras }),
+        onPress: (id) => {
+          if (common(id)) return;
+          if (id === 'filter') {
+            setVrOnlyReady((v) => !v);
+            setVrPage((p) => ({ ...p, recipes: 0 }));
+          } else if (id === 'repair') handleRepair();
+          else if (id === 'up' && benchKey && to) runOfen({ act: 'up', pos: benchKey, to });
+          else if (id.startsWith('make:') && vrRecipe) handleCraft(vrRecipe, Number(arg(id)));
+        },
+      };
+    }
+    if (vrWindow === 'ofen') {
+      const oven = ofenOpen!;
+      const jobs = ofenStand.oefen[oven.key] ?? [];
+      const view = ofenAnzeige(jobs, vrNow);
+      const recipes: VrRecipe[] = ofenRecipesOf(oven.art)
+        .filter((r) => survivalActive || !isSurvivalItem(r.makes.item))
+        .map(ofenRecipeDef)
+        .map((r) => {
+          const lack = r.needs.filter((n) => haveForCraft(n.item) < n.count).map((n) => `${n.count - haveForCraft(n.item)} ${ITEM_NAMES[n.item as ItemKey] ?? n.item}`);
+          return { id: r.id, label: `${r.name} ×${r.makes[0]!.count}`, need: needText(r.needs), blocker: jobs.length >= OFEN_JOBS_MAX ? 'Der Ofen ist voll belegt' : lack.length > 0 ? `Du brauchst: ${lack.join(', ')}` : null };
+        });
+      return {
+        model: ovenTafel({
+          title: OFEN_NAMES[oven.art],
+          note: vrNote,
+          locked: ofenLocked,
+          recipes,
+          page: vrPage.recipes,
+          selected: vrRecipe,
+          done: view.fertig.map((s) => `${s.count}× ${ITEM_NAMES[s.item as ItemKey] ?? s.item}`).join(', '),
+          queue: view.queue.jobs.map((j) => ({ n: j.id, label: `${recipes.find((r) => r.id === j.recipe)?.label ?? j.recipe} ${Math.ceil(j.left)} s` })),
+        }),
+        onPress: (id) => {
+          if (common(id)) return;
+          if (id === 'collect') runOfen({ act: 'collect', pos: oven.key });
+          else if (id.startsWith('cancel:')) {
+            const job = view.ids[Number(arg(id)) - 1];
+            if (job) runOfen({ act: 'cancel', pos: oven.key, job });
+          } else if (id.startsWith('make:') && vrRecipe) runOfen({ act: 'add', pos: oven.key, r: vrRecipe, n: Math.min(Number(arg(id)), OFEN_TIMES_MAX) });
+        },
+      };
+    }
+    const [chest, onIntent, title] =
+      vrWindow === 'kiste'
+        ? [kisteBlockView!, handleKistenIntent, 'Kiste']
+        : vrWindow === 'eigene'
+          ? [eigeneView, handleEigeneIntent, 'Eigene Kiste']
+          : [kisteView!, handleKisteIntent, 'Gemeinsame Kiste'];
+    return {
+      model: chestTafel({ title, note: vrNote, chest: stacksOfContainer(chest), bag: stacksOfContainer(beutelContainer), chestPage: vrPage.chest, bagPage: vrPage.bag }),
+      onPress: (id) => {
+        if (common(id)) return;
+        // Herausnehmen wie „Alles nehmen“: nie mehr, als der Beutel fasst.
+        const only = (index: number) => ({ ...chest, slots: chest.slots.map((s, i) => (i === index ? s : null)) });
+        if (id === 'all') for (const intent of bulkIntents('takeAll', beutelContainer, chest, hudSpec.items)) onIntent(intent);
+        else if (id.startsWith('take:')) for (const intent of bulkIntents('takeAll', beutelContainer, only(Number(arg(id))), hudSpec.items)) onIntent(intent);
+        else if (id.startsWith('put:')) onIntent({ type: 'quick', from: { container: BEUTEL_ID, index: Number(arg(id)) } });
+      },
+    };
+  };
+  const vrWindowTafel = vrTafel();
   const xrHud = useMemo<KloetzchenXrHud>(
     () => ({
       spec: hudSpec,
@@ -6113,12 +6287,24 @@ export function KloetzchenWorldView({
       bag: {
         title: kreislaufBridge ? 'Beutel' : 'Baukasten',
         hint: `Wählen legt auf Platz ${selectedSlot + 1}`,
-        tiles: bagSource.slots.flatMap((stack) => {
+        tiles: [
+          ...(kreislaufBridge
+            ? [{ id: '__basteln', label: 'Basteln' }, { id: '__eigene', label: 'Eigene Kiste' }, ...(kisteView ? [{ id: '__gemeinsam', label: 'Tisch-Kiste' }] : [])]
+            : []),
+          ...bagSource.slots.flatMap((stack) => {
           if (!stack) return [];
           const def = hudSpec.items.find((i) => i.id === stack.item);
           return [{ id: stack.item, image: def?.icon.kind === 'image' ? def.icon.src : null, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' || def?.icon.kind === 'image' ? (def.icon.color ?? null) : null, active: leiste[selectedSlot] === stack.item }];
-        }),
-        onPick: (item) => assignSlot(selectedSlot, item),
+          }),
+        ],
+        onPick: (item) => {
+          if (item === '__basteln') setVrCraft(true);
+          else if (item === '__gemeinsam') setVrShared(true);
+          else if (item === '__eigene') {
+            setBagOpen(false);
+            setEigeneOpen(true);
+          } else assignSlot(selectedSlot, item);
+        },
       },
       reactions: reactionChoices.length > 0 && onReactionPick
         ? {
@@ -6129,8 +6315,13 @@ export function KloetzchenWorldView({
             },
           }
         : null,
-      open: bagOpen ? 'bag' : radialOpen ? 'radial' : null,
+      open: vrWindowTafel ? null : bagOpen ? 'bag' : radialOpen ? 'radial' : null,
       onOpen: (next) => {
+        // Liegt eine Tafel vorn, schließt die Beutel-Taste sie zuerst.
+        if (vrWindowTafel) {
+          closeVrWindow();
+          if (next !== 'radial') return;
+        }
         setBagOpen(next === 'bag');
         setRadialOpen(next === 'radial');
       },
@@ -6140,10 +6331,10 @@ export function KloetzchenWorldView({
         if (kind === 'select') onSound?.('stein-setzen');
       },
       leftHanded: hudPrefs.leftHanded,
-      tafel: ortTafel && vrEgoComfort && placeHere ? { model: ortTafel.model, toward: { x: placeHere.at[0] + 0.5, z: placeHere.at[1] + 0.5 }, onPress: ortTafel.onPress } : ortTafel ? { model: ortTafel.model, onPress: ortTafel.onPress } : null,
+      tafel: vrWindowTafel ? vrWindowTafel : ortTafel && vrEgoComfort && placeHere ? { model: ortTafel.model, toward: { x: placeHere.at[0] + 0.5, z: placeHere.at[1] + 0.5 }, onPress: ortTafel.onPress } : ortTafel ? { model: ortTafel.model, onPress: ortTafel.onPress } : null,
       forearms: vrEgoComfort && vrLoco.arms ? vrForearmsRef : null,
     }),
-    [hudSpec, statusBars, ortTafel, placeHere, vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded, karte.xrMap],
+    [hudSpec, statusBars, ortTafel, placeHere, vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded, karte.xrMap, vrWindowTafel, kisteView],
   );
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
@@ -6497,11 +6688,11 @@ export function KloetzchenWorldView({
   }, [bauChanged, bauSitzung, bauTick, bauVerlauf, device, hudMode, inRoom, pin]);
 
   // In der Brille sieht man keine Fenster: beim Öffnen endet die Sitzung, vor dem Start schließt alles. Beutel,
-  // Reaktionen, Geländekarte und die Orte (Rätseltruhe, Stand: `ortTafel`) gibt es als VR-Tafel; die Werkbank
-  // (Rezepte) nur am Bildschirm.
+  // Basteln und Werkbank, Öfen, Kisten, Reaktionen, Geländekarte und die Orte (Rätseltruhe, Stand: `ortTafel`) gibt es
+  // als VR-Tafel; Kreiskiste, Tausch, Bauwerkzeuge und Vorlagen nur am Bildschirm.
   const vrWindowOpen =
-    tauschOpen || kreisOpen || eigeneOpen || kisteOpenKey !== null || bauRadOpen || menuOpen || social !== null || (overlayOpen && !overlayInVr) || bookOpen || katalogOffen ||
-    (mapOpen && !karte.active) || (bagOpen && atWorkbench) || (radialOpen && reactionChoices.length === 0);
+    tauschOpen || kreisOpen || bauRadOpen || menuOpen || social !== null || (overlayOpen && !overlayInVr) || bookOpen || katalogOffen ||
+    (mapOpen && !karte.active) || (radialOpen && reactionChoices.length === 0);
   useWorldVrWindowGuard(vrStore, vrWindowOpen);
   const enterVr = () => {
     setMenuOpen(false);
@@ -7012,7 +7203,7 @@ export function KloetzchenWorldView({
                         <>
                   <RecipeBook
                     title={atWorkbench ? 'Werkbank' : 'Basteln'}
-                    recipes={(hudSpec.recipes ?? []).filter((r) => (!atWorkbench || Boolean(r.station?.startsWith(STATION_WERKBANK))) && !r.makes.some((m) => (!survivalActive && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
+                    recipes={benchRecipes}
                     items={hudSpec.items}
                     have={haveForCraft}
                     inChest={haveInChest}
