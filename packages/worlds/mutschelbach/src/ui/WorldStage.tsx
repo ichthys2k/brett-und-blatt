@@ -123,6 +123,7 @@ import { DAMM_STUFEN, auenOrtAn, auenOrte, dammTeile, rutscht, type AuenOrtId } 
 import { Rutschbahn } from './Rutschbahn';
 import { landschaftAn, landschaftenFuer, STADT_WETTER } from '../landschaften';
 import { baueBiome } from '../biome';
+import { mitFelsen } from '../felsen';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
 import { LAGEN, toWelt } from '../lage';
@@ -201,7 +202,7 @@ const KEINE_WESEN: readonly never[] = [];
 const KEIN_ZIEL: RefObject<WorldCameraTarget | null> = { current: null };
 const FLACH = () => 0;
 /** Kontur im Aussehen „Sticker“: alles außer Straßen- und Bodenkacheln. */
-const KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 70, matches: (p) => p.kit !== 'city-kit-roads' && p.kit !== 'hexagon-kit' && !/road|floor|ground|planks|grass|flower/.test(p.model) };
+const KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 70, matches: (p) => p.kit !== 'city-kit-roads' && p.kit !== 'hexagon-kit' && p.kit !== 'felsen' && !/road|floor|ground|planks|grass|flower/.test(p.model) };
 
 /** Höhe des Bodens: in den Nebenwelten (#2258) eben, sonst das Relief. */
 const hoeheBei = (welt: Welt, x: number, z: number): number => (nebenweltAn(x, z) ? 0 : welt.relief.y(x, z));
@@ -386,6 +387,8 @@ const TISCH_NAH = 8;
 const TISCH_NAH_WEG = 10;
 const HAENGE_TEILE = haengeTeileWelt();
 const URWALD_TEILE = urwaldTeileWelt();
+const FELS_HAENGE = mitFelsen(HAENGE_TEILE);
+const FELS_URWALD = mitFelsen(URWALD_TEILE);
 const [SCHAUER_X, SCHAUER_Z] = toWelt(LAGEN.regen, SCHAUER_WIRKUNG.p[0], SCHAUER_WIRKUNG.p[2]);
 const SCHAUER = { ...SCHAUER_WIRKUNG, p: [SCHAUER_X, SCHAUER_WIRKUNG.p[1], SCHAUER_Z] as [number, number, number] };
 /** Bis hierher sieht man an anderen Tischen Sitzende und eine flache Spielfläche (höchstens `TISCH_FERN_MAX` Tische). */
@@ -795,6 +798,13 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Die Orte rund um die Stadt stehen in eigenen, größeren Zellen (weniger Zeichenaufrufe) und am Handy nur in der Nähe.
   const [orteTeile, stadtTeile] = useMemo(() => [nah.filter((t) => istOrtsTeil(t.from)), nah.filter((t) => !istOrtsTeil(t.from))], [nah]);
   const handy = useMemo(() => (wenig ? handyTeile([...stadtTeile, ...biome.gross]) : null), [wenig, stadtTeile, biome]);
+  // Die Kenney-Felsen werden nur beim Zeichnen durch die eigenen ersetzt (`felsen/`); Kollision rechnet mit den alten Kästen.
+  const restTeile = handy?.rest ?? (vr.presenting ? vrNah : stadtTeile);
+  const felsRest = useMemo(() => mitFelsen(restTeile), [restTeile]);
+  const felsFerne = useMemo(() => mitFelsen(ferne), [ferne]);
+  const felsOrte = useMemo(() => mitFelsen(orteTeile), [orteTeile]);
+  const felsAue = useMemo(() => mitFelsen(aueTeile), [aueTeile]);
+  const felsGross = useMemo(() => mitFelsen(biome.gross), [biome]);
   // Hinter der Sichtweite der Häuser stehen ihre Silhouetten (nicht in VR).
   const orteSicht = wenig ? Math.min(ORTS_SICHT_HANDY, sicht.nah) : sicht.nah;
   const fernSchichten = useMemo(
@@ -1661,9 +1671,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         {tore.tore.map((t) => (
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
         ))}
-        <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
-        <KenneyMerged placements={handy?.rest ?? (vr.presenting ? vrNah : stadtTeile)} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} />
-        {!vr.presenting && <KenneyMerged placements={orteTeile} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} outline={kontur} detail blenden={FERNSICHT} />}
+        <KenneyMerged placements={felsFerne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
+        <KenneyMerged placements={felsRest} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} />
+        {!vr.presenting && <KenneyMerged placements={felsOrte} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} outline={kontur} detail blenden={FERNSICHT} />}
         {FERNSICHT && !vr.presenting && <Silhouetten schichten={fernSchichten} focusRef={stadtFokus} stimmung={welt.stimmung} />}
         {handy && (
           <>
@@ -1672,14 +1682,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
             <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} />
           </>
         )}
-        <KenneyMerged placements={aueTeile} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
-        {!handy && <KenneyMerged placements={biome.gross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
+        <KenneyMerged placements={felsAue} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
+        {!handy && <KenneyMerged placements={felsGross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
         {/* Eigene Grenze: Lädt hier ein neues Modell, blinkt die Stadt nicht weg. */}
         <Suspense fallback={null}>
           <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={wenig ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={wenig} />
         </Suspense>
-        <KenneyMerged placements={HAENGE_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
-        <KenneyMerged placements={URWALD_TEILE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
+        <KenneyMerged placements={FELS_HAENGE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
+        <KenneyMerged placements={FELS_URWALD} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <Nebelschwaden />
         <Flugsand fokus={atmoFokus} anzahl={wenig ? 60 : 160} />
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
