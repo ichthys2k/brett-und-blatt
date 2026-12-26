@@ -30,6 +30,17 @@ function markDone(id: string): void {
   }
 }
 
+/** Gelöschte Ausweise auch aus dieser Merkliste nehmen: Sie hält deren Geräte-Kennungen fest. */
+export function forgetListedChildren(children: readonly ChildPass[]): void {
+  try {
+    const tokens = new Set(children.map((c) => c.token));
+    const rest = loadDone().filter((id) => !tokens.has(id.slice(id.lastIndexOf(':') + 1)));
+    window.localStorage.setItem(DONE_KEY, JSON.stringify(rest));
+  } catch {
+    // ohne Speicher gibt es auch keine Merkliste
+  }
+}
+
 /**
  * Trägt die Klasse bei allen Kindern ein, bei denen das noch fehlt. Nacheinander, damit die Bremse des Servers nicht greift;
  * was scheitert, kommt beim nächsten Öffnen der Klasse dran. Gibt zurück, bei wie vielen Kindern eingetragen wurde.

@@ -216,7 +216,7 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
   return (
     <HudContext.Provider value={value}>
       <CardInspectProvider>
-        <div ref={ref} className={`hud-root ${className}`.trim()} data-hud-form={form} data-hud-device={device} data-hud-mode={mode} data-hud-mirrored={mirrored ? '1' : undefined}>
+        <div ref={ref} className={`hud-root ${className}`.trim()} data-hud-form={form} data-hud-device={device} data-hud-mode={mode} data-hud-touch={touch || device === 'touch' ? '1' : undefined} data-hud-mirrored={mirrored ? '1' : undefined}>
           {(Object.keys(widgets) as HudWidgetKind[]).map((kind) => {
             const rect = rects[kind];
             const content = widgets[kind];

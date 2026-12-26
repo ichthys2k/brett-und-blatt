@@ -56,6 +56,9 @@ export function applyTournamentMessage(t: Tournament, from: Sender, message: Exc
     case 'leave':
       error = t.leave(token);
       break;
+    case 'forgetMe':
+      error = t.forgetMe(token);
+      break;
     case 'claim':
       error = t.claim(token, message.code);
       break;
@@ -64,6 +67,15 @@ export function applyTournamentMessage(t: Tournament, from: Sender, message: Exc
       break;
     case 'ready':
       error = t.ready(token, message.match, message.ready);
+      break;
+    case 'tablePlay':
+      error = t.setTablePlay(token, message.on);
+      break;
+    case 'reportTable':
+      error = t.reportTable(token, message.match, message.winner, message.game);
+      break;
+    case 'answerTable':
+      error = t.answerTable(token, message.match, message.ok);
       break;
     case 'setResult':
       error = t.setResult(token, message.match, message.winner);

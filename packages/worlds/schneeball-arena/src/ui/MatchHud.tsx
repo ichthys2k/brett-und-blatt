@@ -24,7 +24,7 @@ import { MAP_COLORS, lookOf } from './scenery';
 import type { ArenaNote, ArenaSession } from './session';
 import type { ArenaSettings } from './settings';
 import { StageLayer } from './StageLayer';
-import { KIND } from './targets';
+import { KIND, isFlipped } from './targets';
 import { TipCard, useTips, type TipDevice } from './Tips';
 
 const HALF = ARENA_SIZE / 2;
@@ -440,6 +440,9 @@ function Plates({ session, f, roster, me, team }: { session: ArenaSession; f: Ar
                 else session.plates.delete(id);
               }}
             >
+              {isFlipped(f.own) && id !== f.own?.id ? (
+                <span className="sba-cardback" />
+              ) : (
               <span className="sba-plate-in">
                 {say && say.until > now && <span className="sba-say">{say.text}</span>}
                 <span className={`sba-name${id === f.own?.id ? ' sba-name-me' : h[2] === team ? ' sba-name-friend' : ''}`} style={{ ['--sba-team' as string]: TEAM_INFO[h[2] as 1 | 2].color }}>
@@ -447,6 +450,7 @@ function Plates({ session, f, roster, me, team }: { session: ArenaSession; f: Ar
                   {heroLabel(h, roster, f.own?.id ?? 0, me)}
                 </span>
               </span>
+              )}
             </div>
           );
         })}
@@ -462,6 +466,14 @@ function TargetCard({ session, id, f, roster, me }: { session: ArenaSession; id:
   const kind = id2 === 'baeuerchen' ? 'Helfer' : id2 === 'schlitten' ? 'Helfer mit Schlitten' : id2 === 'schneemann' || id2 === 'attrappe' ? 'Schneemann' : id2 === 'teamfahne' ? 'Teamfahne' : id2 === 'bude' ? 'Bude' : id2 === 'lager' ? 'Waldlager' : '';
   const locked = v.kind === KIND.banner && v.team !== f.team && f.open[v.team - 1] !== 1;
   const secret = hero !== undefined && hero[5]! < 0;
+  if (hero && id !== f.own?.id && isFlipped(f.own)) {
+    return (
+      <div className="sba-target bub-game-panel" style={{ ['--sba-team' as string]: '#9b8fc4' }}>
+        <b>Verdeckte Karte</b>
+        <small>Gleich siehst du wieder, wer das ist</small>
+      </div>
+    );
+  }
   return (
     <div className="sba-target bub-game-panel" style={{ ['--sba-team' as string]: v.team ? TEAM_INFO[v.team].color : '#a8803a' }}>
       <b>{hero ? heroLabel(hero, roster, f.own?.id ?? 0, me) : kind}</b>

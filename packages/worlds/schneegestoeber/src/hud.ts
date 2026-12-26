@@ -45,7 +45,7 @@ const ACTIONS: ActionDef[] = [
   act(HUD_ACTIONS.use, 'Tauschen, helfen, Schlitten', 'Benutzen', 'teilen', 'use', { prompt: true }),
   act(HUD_ACTIONS.jump, 'Springen', 'Springen', 'sprung', 'use', { worldInput: 'jump' }),
   { id: HUD_ACTIONS.sprint, label: 'Rennen', verb: 'Rennen', icon: { kind: 'glyph', name: 'vorspulen' }, group: 'use', worldInput: 'sprint' },
-  act(HUD_ACTIONS.pack, 'Schneeball formen', 'Formen', 'hoeher', 'command'),
+  act(HUD_ACTIONS.pack, 'Schneeball formen', 'Formen', 'formen', 'command'),
   act(HUD_ACTIONS.ping, 'Zeigen', 'Zeigen', 'ping', 'social'),
   // Am Controller blättern LB und RB durch die Plätze, Steuerkreuz rechts nimmt den gewählten; sonst tippt man den Platz an.
   act(HUD_ACTIONS.slot, 'Gewählten Platz benutzen', 'Nehmen', 'auswaehlen', 'use', { prompt: true }),
@@ -145,16 +145,18 @@ export const SNOW_HUD: HudSpec = {
         ...COLUMN,
       ].sort((a, b) => ORDER(a.widget) - ORDER(b.widget)),
     } satisfies HudLayout,
-    // Handy quer: Das zweizeilige Zustandsfeld liegt rechts neben der Figur über der Leiste; für die
+    // Handy quer: Das Zustandsfeld liegt oben links unter dem Menü, damit die Bildmitte frei bleibt (nur wenn es dort eng
+    // wird, rechts neben der Figur über der Leiste). Für die
     // Minikarte gibt es einen zweiten Platz, falls es bei großer Schrift eng wird.
     {
       form: 'phone-landscape',
       places: [
         ...DEFAULT_LAYOUTS['phone-landscape']!.places
-          .filter((p) => p.widget !== 'run' && p.widget !== 'modeButton' && p.widget !== 'status')
-          .flatMap((p): HudPlacement[] => (p.widget === 'hotbar' ? [p, { widget: 'status', anchor: 'bottom', dx: 0.4, dy: 0.27 }] : [p])),
-        { widget: 'minimap', anchor: 'top-right', dx: 0.5, dy: 0 },
-      ],
+          .filter((p) => p.widget !== 'run' && p.widget !== 'modeButton')
+          .flatMap((p): HudPlacement[] => (p.widget === 'status' ? [{ ...p, anchor: 'top-left' as const, dx: 0, dy: 0.16 }, { widget: 'status' as const, anchor: 'bottom' as const, dx: 0.4, dy: 0.27 }] : [p])),
+        { widget: 'minimap', anchor: 'top-right', dx: 0.5, dy: 0 } satisfies HudPlacement,
+        // Die Karte geht vor, dann sucht sich das Zustandsfeld oben links seinen Platz; die Meldungen weichen als Letzte.
+      ].sort((a, b) => ORDER(a.widget) - ORDER(b.widget)),
     } satisfies HudLayout,
   ],
   // Ducken liegt auf Z, am Controller auf B (vom Eingabeverwalter, ohne eigene Aktion); am Finger gibt es keinen Knopf dafür.

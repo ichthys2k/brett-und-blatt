@@ -31,7 +31,7 @@ export const lotte: HeroModule = {
     ease: 2,
     color: '#2fb8b0',
     passive: { name: 'Haken schlagen', text: 'Nach jedem scharfen Richtungswechsel läuft sie kurz 30 % schneller.' },
-    base: { dry: 610, dryUp: 68, puste: 105, pusteUp: 9, pusteRegen: 3.4, arm: 56, armUp: 6.4, guard: 12, guardUp: 2.2, speed: 4.5, range: 5.3, every: 0.95, regen: 1.8 },
+    base: { dry: 690, dryUp: 68, puste: 105, pusteUp: 9, pusteRegen: 3.4, arm: 62.5, armUp: 6.4, guard: 19, guardUp: 2.2, speed: 4.5, range: 5.7, every: 0.95, regen: 1.8 },
     abilities: kit(
       { name: 'Diagonale', aim: 'punkt', range: 6, size: 1.7, cost: [28, 30, 32], cooldown: [8, 7, 6], v: { nass: [55, 85, 115] }, craft: { nass: 0.5 }, say: (n) => `Zwei schräge Sprünge im Zickzack zum Ziel. Jede Landung platscht mit ${n('nass')} Nässe.` },
       { name: 'Schrägschuss', aim: 'linie', range: 8, size: 0.9, cost: [28, 31, 34], cooldown: [6.5, 6, 5.5], v: { nass: [55, 80, 105] }, craft: { nass: 0.5 }, say: (n) => `Zwei Schneebälle fliegen schräg auseinander, jeder macht ${n('nass')} Nässe.` },

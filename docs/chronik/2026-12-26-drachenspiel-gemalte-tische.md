@@ -1,0 +1,1 @@
+**26.12.2026 – Drachenspiel: wieder die gemalten Tische.** Auf Cornelius' Wunsch liegen unter dem Drachenspiel auch im Aussehen „Sticker“ wieder die gemalten Bilder (`packages/games/drachenspiel/src/ui/tisch.css`, die Sticker-Regeln vom 24.12. sind entfernt). „Der Weg zum Drachenei“ behält die Aufkleber aus `tische-sticker/` (über `ui/art.ts`).

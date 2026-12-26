@@ -19,9 +19,9 @@ export interface MyRoom {
 
 export const MY_ROOMS_MAX = 12;
 const DAY = 24 * 60 * 60 * 1000;
-/** Gewöhnliche Räume bleiben einen Tag, Fernpartien zwei Wochen. */
+/** Gewöhnliche Räume bleiben einen Tag, Fernpartien drei Tage (so lange hält sie der Server). */
 export const MY_ROOM_KEEP_MS = DAY;
-export const MY_ROOM_KEEP_CORRESPONDENCE_MS = 14 * DAY;
+export const MY_ROOM_KEEP_CORRESPONDENCE_MS = 3 * DAY;
 
 /** Nur gültige, noch frische Einträge, jüngste zuerst, höchstens `MY_ROOMS_MAX`. */
 export function cleanMyRooms(input: unknown, now: number): MyRoom[] {

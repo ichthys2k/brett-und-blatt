@@ -24,7 +24,9 @@ import {
   mergeRemoved,
   survivesRemoval,
   revokePlayerLock,
+  SyncDeletedError,
   SyncError,
+  syncState,
   updatePlayerLock,
   type PassSyncResult,
   type PlayerPass,
@@ -37,7 +39,9 @@ import { PLAYER_CODE_GONE, playerCodeAccepted } from './playerCodeSunset';
 import { syncClassesOnStart, updateClassesAfterProfileChange } from './classes';
 import { GAME_SERVER } from './online';
 import { passBook, PassStorageError } from './passes';
+import { tabStale } from './passGuard';
 import { announcePassLeft } from './passLeave';
+import { deletionPending } from './passDeleteState';
 import { storage, type Profile } from './storage';
 
 /** Spielerausweis dieses Geräts (W-052); die Logik liegt in `@brett-und-blatt/ui/sync`. */
@@ -77,7 +81,7 @@ function writePass(pass: PlayerPass): void {
 let syncingFor: string | null | undefined;
 let passLeaving = false;
 // Begann der Abgleich ohne Pass, ist ein inzwischen angelegter Eintrag kein Wechsel.
-const passStillValid = (): boolean => !passLeaving && (syncingFor === undefined || syncingFor === null || passBook.activeId() === syncingFor);
+const passStillValid = (): boolean => !tabStale() && !passLeaving && !deletionPending() && !deletedElsewhere && (syncingFor === undefined || syncingFor === null || passBook.activeId() === syncingFor);
 const guardPass = (): void => {
   if (!passStillValid()) throw new SyncError('Der Pass wurde gewechselt.');
 };
@@ -86,6 +90,29 @@ export const passBlock = playerBlock(PLAYER_SALT, passServer, {
   read: () => (guardPass(), readPass()),
   write: (pass) => (guardPass(), writePass(pass)),
 });
+
+// ---------------------------------------------------------------- Anderswo gelöscht (#2574)
+
+/** Dieser Pass wurde auf einem anderen Gerät überall gelöscht: nichts mehr hochladen, und die Person fragen. Nie selbst entfernen. */
+let deletedElsewhere = false;
+const deletedListeners = new Set<() => void>();
+
+export function notePassDeleted(): void {
+  if (deletedElsewhere || deletionPending()) return;
+  deletedElsewhere = true;
+  for (const listener of deletedListeners) listener();
+}
+
+export function usePassDeletedElsewhere(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      deletedListeners.add(listener);
+      return () => void deletedListeners.delete(listener);
+    },
+    () => deletedElsewhere,
+    () => false,
+  );
+}
 
 // ---------------------------------------------------------------- Was nicht gesichert ist
 
@@ -124,6 +151,7 @@ const problemListeners = new Set<() => void>();
 export function notePassSyncResult(result: PassSyncResult): void {
   const failed = Object.keys(result.failed);
   if (failed.length > 0) console.warn('Pass: Diese Blöcke ließen sich nicht abgleichen.', result.failed);
+  if (result.deleted) notePassDeleted();
   if (result.aborted) return;
   const tooLarge = result.tooLarge.map((name) => BLOCK_LABELS[name] ?? name);
   if (tooLarge.join('\n') === syncProblems.tooLarge.join('\n')) return;
@@ -177,7 +205,7 @@ let passSyncAgain = false;
  * Mehrere Anlässe kurz hintereinander ergeben einen Abgleich; Fehler bleiben still, der nächste Anlass versucht es wieder.
  */
 export function passSyncSoon(delayMs = 1500): void {
-  if (typeof window === 'undefined' || !passServer()) return;
+  if (typeof window === 'undefined' || !passServer() || deletionPending() || deletedElsewhere) return;
   if (passTimer) clearTimeout(passTimer);
   passTimer = setTimeout(() => {
     passTimer = null;
@@ -189,6 +217,8 @@ export function passSyncSoon(delayMs = 1500): void {
     syncingFor = passBook.activeId();
     void (async () => {
       await syncNow(passBlock);
+      if (syncState().deleted) notePassDeleted();
+      if (!passStillValid()) return;
       const key = ensurePassKey();
       if (!key) return;
       // Der Ausweis trägt den Schlüssel zu den anderen Geräten, ein neu erzeugter muss also dorthin.
@@ -216,6 +246,7 @@ export function passSyncSoon(delayMs = 1500): void {
 
 /** Sicherungsfehler bleiben für Spieler still (der nächste Anlass versucht es wieder), stehen aber in der Konsole (WEB-L-12). */
 const warnSync = (what: string) => (error: unknown) => {
+  if (error instanceof SyncDeletedError) notePassDeleted();
   console.warn(`Pass: ${what} ist gescheitert.`, error);
 };
 
@@ -225,6 +256,8 @@ const lockChecked = new Map<string, boolean>();
 /** Nach jeder Änderung: Schloss und Sicherung auf den neuen Stand bringen. Scheitert still, das nächste Mal klappt es. */
 export function passChanged(): void {
   syncPassEntry();
+  // Während der Löschung darf nichts Gelöschtes wieder entstehen (#2574).
+  if (deletionPending() || deletedElsewhere) return;
   const pass = readPass();
   const secrets = storage.loadLockSecrets();
   if (pass.code && secrets) void savePassLock(passServer, pass.code, secrets, pass).catch(warnSync('Schloss sichern'));
@@ -248,6 +281,7 @@ export function currentPassInfo(): { name: string; avatar: string; hasCode: bool
 
 /** Hält den Eintrag des aktiven Passes in der Passliste des Geräts aktuell (#139). */
 export function syncPassEntry(): void {
+  if (tabStale()) return;
   passBook.touch(currentPassInfo());
 }
 

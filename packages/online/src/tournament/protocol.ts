@@ -19,6 +19,8 @@ export type TournamentClientMessage =
   | { type: 'hello'; token: string; name: string; avatar: string }
   | { type: 'join' }
   | { type: 'leave' }
+  /** „Pass überall löschen“: eigenen Namen, Bild, Kennung und Hinweis-Abo entfernen; Ergebnisse bleiben. */
+  | { type: 'forgetMe' }
   | { type: 'claim'; code: string }
   | { type: 'start' }
   | { type: 'ready'; match: string; ready: boolean }
@@ -56,6 +58,12 @@ export type TournamentClientMessage =
   | { type: 'lateJoin'; on: boolean }
   /** Übergabecode für die Hauptleitung erzeugen (nur Hauptleitung). */
   | { type: 'leaderCode' }
+  /** „Am Tisch spielen“ erlauben oder abschalten (Leitung). */
+  | { type: 'tablePlay'; on: boolean }
+  /** Am Tisch gespielt: Ergebnis melden (`winner: null` nimmt die eigene Meldung zurück). */
+  | { type: 'reportTable'; match: string; winner: MatchSide | 'draw' | null; game?: string }
+  /** Die Meldung der anderen Seite bestätigen (`ok`) oder ablehnen. */
+  | { type: 'answerTable'; match: string; ok: boolean }
   /** Turnier einer Serie zuordnen (`CODE-SCHLÜSSEL`) oder lösen (#205); prüft der Server. */
   | { type: 'attachSeries'; link: string }
   | { type: 'detachSeries' }
@@ -96,6 +104,7 @@ export function parseTournamentMessage(raw: string, push: ParsePushOptions = {})
       return isShort(m.token, 100) && m.token.length >= 16 && isShort(m.name, 200) && isShort(m.avatar, 20) ? { type: 'hello', token: m.token, name: m.name, avatar: m.avatar } : null;
     case 'join':
     case 'leave':
+    case 'forgetMe':
     case 'start':
     case 'startRound':
     case 'endTournament':
@@ -113,6 +122,13 @@ export function parseTournamentMessage(raw: string, push: ParsePushOptions = {})
       return isShort(m.code, 20) ? { type: 'claim', code: m.code } : null;
     case 'ready':
       return isShort(m.match) && typeof m.ready === 'boolean' ? { type: 'ready', match: m.match, ready: m.ready } : null;
+    case 'tablePlay':
+      return typeof m.on === 'boolean' ? { type: 'tablePlay', on: m.on } : null;
+    case 'reportTable':
+      if (!isShort(m.match) || !(m.winner === 0 || m.winner === 1 || m.winner === 'draw' || m.winner === null) || (m.game !== undefined && !isShort(m.game, 40))) return null;
+      return { type: 'reportTable', match: m.match, winner: m.winner, ...(m.game === undefined ? {} : { game: m.game as string }) };
+    case 'answerTable':
+      return isShort(m.match) && typeof m.ok === 'boolean' ? { type: 'answerTable', match: m.match, ok: m.ok } : null;
     case 'setResult':
       return isShort(m.match) && (m.winner === 0 || m.winner === 1 || m.winner === 'draw' || m.winner === 'none') ? { type: 'setResult', match: m.match, winner: m.winner } : null;
     case 'extend':

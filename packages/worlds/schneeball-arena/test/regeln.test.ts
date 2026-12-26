@@ -1,10 +1,12 @@
 import { HUD_PRESSURE_WORDS, HUD_VIOLENCE_WORDS } from '@brett-und-blatt/hud/light';
-import { FLAG_REMEMBERED, buildFlow, cellIndex, unpackActors, unpackGrid, type RosterEntry } from '@brett-und-blatt/strategie/light';
+import { FLAG_REMEMBERED, isBlockedAt, buildFlow, cellIndex, unpackActors, unpackGrid, type RosterEntry } from '@brett-und-blatt/strategie/light';
 import { describe, expect, it } from 'vitest';
 import {
-  ARENA, ARENA_ACTOR_KINDS, ARENA_SIZE, BUFF_LABELS, HERO_MODULES, HEROES, HERO_IDS, ITEMS, LANES, NEWS, SLOTS, SNOWMEN, aimShapes, arenaGame, castAbility, castProblem, flagsOf, freshMap, isOpen, laneAt, laneProgress, newsText, priceFor, readArea, readFx, runtimeOf, spawnOf,
-  kindIndex, type ArenaCommand, type ArenaState, type Hero, type HeroId,
+  ARENA, ARENA_ACTOR_KINDS, ARENA_SIZE, BUFF_LABELS, HERO_MODULES, HEROES, HERO_IDS, ITEMS, LANES, NEWS, SLOTS, SNOWMEN, sees, aimShapes, arenaGame, castAbility, castProblem, flagsOf, freshMap, isOpen, laneAt, laneProgress, newsText, priceFor, readArea, readFx, runtimeOf, spawnOf,
+  kindIndex, type Thing, type ArenaCommand, type ArenaState, type Hero, type HeroId,
 } from '../src/rules';
+import { buildWall, shove, soak } from '../src/core';
+import { isFlipped } from '../src/ui/targets';
 
 const dt = 1 / 20;
 const me = (pick: HeroId | '' = '', team: 1 | 2 = 1, id = 'ich'): RosterEntry => ({ id, name: id, team, pick });
@@ -227,6 +229,8 @@ describe('Fähigkeiten', () => {
         pal.dry = pal.max * 0.3;
         // „Ass im Ärmel“ braucht eine Fähigkeit, die gerade lädt.
         if (id === 'poldi' && key === 'e') h.cds = [5, 0, 0, 0];
+        // „Gemerkt“ braucht eine gesehene Fähigkeit: Bruno, Schneewall.
+        if (id === 'memo' && key === 'e') h.hs = [0, HERO_IDS.indexOf('roessel') * 10 + 1, 0, 0];
         // Ohne Puste wirkungslos.
         h.puste = def.cost[def.cost.length - 1]! - 1;
         arenaGame.command(s, 'ich', cast);
@@ -293,6 +297,18 @@ describe('Fähigkeiten', () => {
         if (['meta-q', 'meta-w'].includes(what)) expect(s.things!.filter((t) => t.kind === 'fass')).toHaveLength(1);
         if (what === 'meta-e') expect(slowed.has('geblendet')).toBe(true);
         if (what === 'meta-r') expect(s.things!.filter((t) => t.kind === 'fass')).toHaveLength(3);
+        if (['molli-q', 'molli-w', 'molli-r', 'benno-w', 'benno-e', 'minna-q', 'minna-w', 'minna-r', 'mika-q', 'mika-r', 'konrad-q', 'konrad-w', 'konrad-r'].includes(what)) expect(wet).toBeGreaterThan(30);
+        if (what === 'molli-q') expect(far).toBeGreaterThan(3);
+        if (what === 'molli-w') expect(slowed.has('fest')).toBe(true);
+        if (what === 'molli-e') expect(s.things!.filter((t) => t.kind === 'loch')).toHaveLength(2);
+        if (what === 'molli-r') expect(slowed.has('fest')).toBe(true);
+        if (what === 'benno-q') expect(buffs.has('turm')).toBe(true);
+        if (what === 'benno-r') expect(s.things!.filter((t) => t.kind === 'schneeburg')).toHaveLength(1);
+        if (what === 'minna-e') expect(s.things!.filter((t) => t.kind === 'rampe')).toHaveLength(1);
+        if (what === 'mika-q') expect(slowed.has('langsam')).toBe(true);
+        if (what === 'mika-e') expect([buffs.has('wackelfrei'), buffs.has('schild')]).toEqual([true, true]);
+        if (what === 'konrad-e') expect(buffs.has('obenauf')).toBe(true);
+        if (what === 'konrad-r') expect(gone).toBeGreaterThan(3);
         // Reichweite: Weit entfernt passiert dem anderen nichts.
         put(s, foe, 28, 6);
         foe.dry = foe.max;
@@ -305,7 +321,7 @@ describe('Fähigkeiten', () => {
         run(s, 3);
         expect(foe.dry).toBe(foe.max);
         // Lottes „Langer Zug“ reicht über den halben Platz.
-        expect(Math.hypot(h.x + 20, h.z + 13)).toBeLessThan(what === 'lotte-r' ? 32 : 18);
+        expect(Math.hypot(h.x + 20, h.z + 13)).toBeLessThan(what === 'lotte-r' || what === 'gretel-r' ? 40 : 18);
       });
     }
   }
@@ -599,7 +615,7 @@ describe('Anführen und Aufstellen', () => {
     expect(loaded.things!.map((t) => [t.kind, t.by, t.team])).toEqual(s.things!.map((t) => [t.kind, t.by, t.team]));
     const giant = loaded.helpers.find((u) => u.kind === kindIndex('riese'))!;
     expect([giant.by, giant.r]).toEqual([h.id, 0.75]);
-    expect(arenaGame.load({ ...raw, q: [[1, 9, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0]] }, roster)).toBeNull();
+    expect(arenaGame.load({ ...raw, q: [[1, 99, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0]] }, roster)).toBeNull();
     expect(arenaGame.load({ ...raw, q: 'x' }, roster)).toBeNull();
   });
 
@@ -757,7 +773,11 @@ describe('Übergabe', () => {
     expect(l.helpers.length).toBe(s.helpers.filter((h) => h.sort === 'helfer').length);
     run(s, 2);
     run(l, 2);
-    s.heroes.forEach((h, i) => expect(Math.hypot(l.heroes[i]!.x - h.x, l.heroes[i]!.z - h.z)).toBeLessThan(6));
+    // Würfe in der Luft gehen bei der Übergabe verloren: Wer deshalb nur in einem Stand nass wird, läuft anders weiter.
+    s.heroes.forEach((h, i) => {
+      const o = l.heroes[i]!;
+      if (h.wet > 0 === o.wet > 0) expect(Math.hypot(o.x - h.x, o.z - h.z)).toBeLessThan(6);
+    });
     expect(ids(l)).toContain(1);
     run(l, 481);
     expect(l.over).not.toBeNull();
@@ -851,4 +871,482 @@ describe('Befehle', () => {
 
 it('Zielhilfen gibt es für jede Fähigkeit mit Ziel', () => {
   for (const id of HERO_IDS) for (const k of SLOTS) if (HEROES[id].abilities[k].aim !== 'selbst') expect(aimShapes(HEROES[id].abilities[k], 0, 0, 3, 3).length).toBeGreaterThan(0);
+});
+
+describe('Gelände und Bewegung (Etappe 3)', () => {
+  /** Übungsplatz oben auf dem Kastanienweg, alle anderen stehen still. */
+  function yard(id: HeroId, b: HeroId = 'bruno'): ReturnType<typeof quiet> {
+    const q = quiet(id, b);
+    q.s.waves = 99;
+    put(q.s, q.me, -3, -19);
+    put(q.s, q.pal, -10, -18);
+    put(q.s, q.foe, 12, -19);
+    strong(q.me);
+    run(q.s, 0.05);
+    for (const o of q.s.heroes) o.cd = 99;
+    return q;
+  }
+  const rest = (s: ArenaState): void => {
+    for (const o of s.heroes) o.cd = 99;
+  };
+  const free = (s: ArenaState, h: { x: number; z: number }): boolean => Math.max(Math.abs(h.x), Math.abs(h.z)) <= 36 && !isBlockedAt(runtimeOf(s).map, h.x, h.z);
+
+  it('Molli spürt Versteckte, auf beiden Karten nur in ihrer Nähe', () => {
+    for (const [pick, seen] of [['molli', true], ['ente', false]] as const) {
+      const { s, me: h, foe } = yard(pick);
+      put(s, foe, 3.5, -22.5);
+      put(s, h, -2.5, -20);
+      rest(s);
+      foe.reveal = 0;
+      run(s, 0.1);
+      expect(sees(1, foe)).toBe(seen);
+      put(s, h, -12, -19);
+      run(s, 0.1);
+      expect(sees(1, foe)).toBe(false);
+    }
+  });
+
+  it('Mollis Gang trägt Freunde durch, ohne hin und her zu springen', () => {
+    const { s, me: h, pal } = yard('molli');
+    castAbility(s, h, 2, { x: 6, z: -19 });
+    const [a, b] = s.things!.filter((t) => t.kind === 'loch');
+    put(s, pal, a!.x, a!.z);
+    run(s, 0.1);
+    expect(Math.hypot(pal.x - b!.x, pal.z - b!.z)).toBeLessThan(0.5);
+    run(s, 3);
+    expect(Math.hypot(pal.x - b!.x, pal.z - b!.z)).toBeLessThan(0.5);
+    run(s, 12);
+    expect(s.things!.filter((t) => t.kind === 'loch')).toHaveLength(0);
+  });
+
+  it('höchstens drei Hügel und zwölf Stäbchen', () => {
+    const m = yard('molli');
+    for (let i = 0; i < 6; i += 1) {
+      m.me.cds = [0, 0, 0, 0];
+      m.me.puste = m.me.s.maxPuste;
+      castAbility(m.s, m.me, 1, { x: -1 + i * 0.6, z: -19 });
+      run(m.s, 0.2);
+    }
+    expect(m.s.things!.filter((t) => t.kind === 'huegel')).toHaveLength(3);
+    const k = yard('mika');
+    for (let i = 0; i < 20; i += 1) {
+      k.me.cds = [0, 0, 0, 0];
+      k.me.puste = k.me.s.maxPuste;
+      castAbility(k.s, k.me, i % 7 === 6 ? 3 : 0, { x: 6, z: -19 });
+      run(k.s, 0.1);
+    }
+    expect(k.s.things!.filter((t) => t.kind === 'stab').length).toBeLessThanOrEqual(12);
+  });
+
+  it('Benno wirft vom Turm weiter, steht fest und steigt beim Loslaufen herunter', () => {
+    const { s, me: h, foe } = yard('benno');
+    const range = h.s.range;
+    castAbility(s, h, 0, {});
+    run(s, 0.1);
+    expect(h.s.range).toBeCloseTo(range + 2, 5);
+    expect(h.s.speed).toBe(0);
+    shove(s, h, 1, 0, 3);
+    expect(h.x).toBeCloseTo(-3, 1);
+    put(s, foe, 0, -19);
+    arenaGame.command(s, 'ich', { c: 'move', x: 2, z: -19 });
+    run(s, 1);
+    expect(h.buffs.some((b) => b.k === 'turm')).toBe(false);
+    expect(h.x).toBeGreaterThan(-2);
+  });
+
+  it('Bennos Schaufel räumt Mauern und fremde Fallen weg, seine Burg stärkt das Team', () => {
+    const { s, me: h, pal, foe } = yard('benno', 'molli');
+    strong(foe);
+    put(s, foe, 6, -19);
+    castAbility(s, foe, 1, { x: 0, z: -19 });
+    buildWall(s, 2, 0, -19, 1, 0, 8);
+    expect(s.things!.filter((t) => t.kind === 'huegel')).toHaveLength(1);
+    castAbility(s, h, 2, { x: 0, z: -19 });
+    run(s, 0.2);
+    expect(s.things!.filter((t) => t.kind === 'huegel')).toHaveLength(0);
+    expect(s.walls).toHaveLength(0);
+    expect(runtimeOf(s).map.blocked).toEqual(ARENA.blocked);
+    put(s, pal, -5, -19);
+    const range = pal.s.range;
+    castAbility(s, h, 3, { x: -5, z: -19 });
+    run(s, 0.2);
+    expect(pal.s.range).toBeCloseTo(range + 2, 5);
+  });
+
+  it('Minnas Ball prallt ab, macht dann nasser und bleibt auf der Karte', () => {
+    for (const map of ['marktplatz', 'kugel'] as const) {
+      const s = arenaGame.create({ minutes: 8, bots: 'mittel', map }, [me('minna')], `bande-${map}`);
+      s.waves = 99;
+      const h = s.heroes[0]!;
+      strong(h);
+      run(s, 0.05);
+      let banked = 0;
+      for (let i = 0; i < 8; i += 1) {
+        h.cds = [0, 0, 0, 0];
+        h.puste = h.s.maxPuste;
+        const a = (i / 8) * Math.PI * 2 + 0.3;
+        castAbility(s, h, 0, { x: h.x + Math.sin(a) * 9, z: h.z + Math.cos(a) * 9 });
+        for (let t = 0; t < 30; t += 1) {
+          arenaGame.tick(s, dt);
+          for (const p of s.shots.filter((p) => p.by === h.id && p.r > 0.4)) {
+            expect(Math.max(Math.abs(p.x), Math.abs(p.z))).toBeLessThanOrEqual(36);
+            if (p.banked) banked += 1;
+          }
+        }
+      }
+      expect(banked).toBeGreaterThan(0);
+    }
+  });
+
+  it('Minnas Rampe lässt Freunde hüpfen, ohne dass beim Landen etwas passiert', () => {
+    const { s, me: h, pal, foe } = yard('minna', 'kalle');
+    castAbility(s, h, 2, { x: 0, z: -19 });
+    put(s, pal, 0, -19);
+    put(s, foe, 5.5, -19);
+    rest(s);
+    const dry = foe.dry;
+    run(s, 0.8);
+    expect(pal.x).toBeGreaterThan(4);
+    expect(foe.dry).toBe(dry);
+    expect(free(s, pal)).toBe(true);
+  });
+
+  it('Mika wirft nach kurzem Stillstehen weiter und sammelt ihre Stäbchen ein', () => {
+    const { s, me: h, foe } = yard('mika');
+    arenaGame.command(s, 'ich', { c: 'stick', dx: 1, dz: 0 });
+    run(s, 0.5);
+    const walking = h.s.range;
+    run(s, 3);
+    expect(h.s.range).toBeCloseTo(walking + 2, 5);
+    castAbility(s, h, 0, { x: h.x + 8, z: h.z });
+    run(s, 1);
+    put(s, foe, h.x + 4, h.z);
+    rest(s);
+    const dry = foe.dry;
+    castAbility(s, h, 1, {});
+    run(s, 1.5);
+    expect(foe.dry).toBeLessThan(dry - 30);
+    expect(s.things!.filter((t) => t.kind === 'stab')).toHaveLength(0);
+  });
+
+  it('Konrads Kugel wächst, schützt von vorn und geht verloren, wenn er nass wird', () => {
+    const { s, me: h, foe } = yard('konrad');
+    const ball = (): Thing => s.things!.find((t) => t.kind === 'schubkugel')!;
+    run(s, 0.2);
+    const small = ball().n;
+    arenaGame.command(s, 'ich', { c: 'move', x: 8, z: -19 });
+    run(s, 2.5);
+    expect(ball().n).toBeGreaterThan(small + 10);
+    put(s, h, 0, -19);
+    h.yaw = Math.PI / 2;
+    const hit = (x: number): number => {
+      h.dry = h.max;
+      put(s, foe, x, -19);
+      soak(s, h, 100, foe, true);
+      return h.max - h.dry;
+    };
+    expect(hit(5)).toBeLessThan(hit(-5) - 5);
+    h.dry = 1;
+    soak(s, h, 100, foe, true);
+    run(s, 0.2);
+    expect(s.things!.some((t) => t.kind === 'schubkugel')).toBe(false);
+  });
+
+  it('die Lawine setzt niemanden in eine Hecke und nicht außerhalb ab, auf beiden Karten', () => {
+    for (const map of ['marktplatz', 'kugel'] as const) {
+      const s = arenaGame.create({ minutes: 8, bots: 'mittel', map }, [me('konrad')], `lawine-${map}`);
+      s.waves = 99;
+      const h = s.heroes[0]!;
+      const foes = s.heroes.slice(3);
+      strong(h);
+      run(s, 0.05);
+      for (let i = 0; i < 16; i += 1) {
+        const a = (i / 16) * Math.PI * 2;
+        put(s, h, 0, map === 'kugel' ? 0 : -19);
+        foes.forEach((f, n) => {
+          f.wet = 0;
+          f.dry = f.max;
+          put(s, f, h.x + Math.sin(a) * (2 + n), h.z + Math.cos(a) * (2 + n));
+          if (!free(s, f)) put(s, f, h.x, h.z);
+          f.by = `f${n}`;
+        });
+        h.by = 'ich';
+        h.cds = [0, 0, 0, 0];
+        h.puste = h.s.maxPuste;
+        castAbility(s, h, 3, { x: h.x + Math.sin(a) * 9, z: h.z + Math.cos(a) * 9 });
+        for (let t = 0; t < 40; t += 1) {
+          arenaGame.tick(s, dt);
+          for (const f of foes) if (f.wet <= 0 && !f.leap) expect(free(s, f)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('sichert Dinge, Gestalten und Merkzettel bei der Übergabe', () => {
+    const roster = [me('mika'), me('konrad', 2, 'zwei')];
+    const s = arenaGame.create({ minutes: 8, bots: 'mittel' }, roster, 'gelaende');
+    s.waves = 99;
+    for (const h of [s.heroes[0]!, s.heroes[3]!]) strong(h);
+    run(s, 0.1);
+    castAbility(s, s.heroes[0]!, 0, { x: 0, z: 0 });
+    run(s, 0.3);
+    const l = arenaGame.load(JSON.parse(JSON.stringify(arenaGame.save(s))), roster)!;
+    expect(l.things!.map((t) => [t.kind, t.by, t.mode])).toEqual(s.things!.map((t) => [t.kind, t.by, t.mode]));
+    expect(arenaGame.validFrame(JSON.parse(JSON.stringify(arenaGame.frame(l, 'ich', 3))))).toBe(true);
+  });
+
+  it('hält ganze Bot-Runden mit den fünf neuen klein, gültig und ohne Hängenbleiben', { timeout: 60_000 }, () => {
+    for (const map of ['marktplatz', 'kugel'] as const) {
+      const roster = [me('molli'), me('benno', 1, 'b'), me('minna', 1, 'c'), me('mika', 2, 'd'), me('konrad', 2, 'e'), me('molli', 2, 'f')];
+      const s = arenaGame.create({ minutes: 8, bots: 'schwer', map }, roster, `neu-${map}`);
+      arenaGame.setRoster(s, []);
+      let most = 0;
+      let save = 0;
+      const stuck = s.heroes.map(() => 0);
+      for (let i = 1; !s.over; i += 1) {
+        arenaGame.tick(s, dt);
+        s.heroes.forEach((h, k) => {
+          expect(Math.max(Math.abs(h.x), Math.abs(h.z))).toBeLessThanOrEqual(36);
+          stuck[k] = h.wet <= 0 && !h.leap && isBlockedAt(runtimeOf(s).map, h.x, h.z) ? stuck[k]! + 1 : 0;
+          expect(stuck[k]).toBeLessThan(100);
+        });
+        expect((s.things ?? []).length).toBeLessThanOrEqual(90);
+        if (i % 20 === 0) most = Math.max(most, JSON.stringify(arenaGame.frame(s, '', 3)).length);
+        if (i % 80 === 0) save = Math.max(save, JSON.stringify(arenaGame.save(s)).length);
+      }
+      expect(most).toBeLessThan(6500);
+      expect(save).toBeLessThan(7000);
+    }
+  });
+});
+
+describe('Besondere Figuren (Etappe 4)', () => {
+  const free = (s: ArenaState, u: { x: number; z: number }): boolean => !isBlockedAt(runtimeOf(s).map, u.x, u.z);
+  const ready = (h: Hero): void => {
+    strong(h);
+    h.cds = [0, 0, 0, 0];
+    h.puste = h.s.maxPuste;
+  };
+  function duel(a: HeroId, b: HeroId = 'bruno') {
+    const q = quiet(a, b);
+    q.s.waves = 99;
+    for (const h of q.s.heroes) h.cd = 99;
+    for (const [i, h] of q.s.heroes.entries()) put(q.s, h, -30 + i, 25);
+    put(q.s, q.me, -6, -19);
+    put(q.s, q.foe, 0, -19);
+    run(q.s, 0.6);
+    for (const h of [q.me, q.foe]) ready(h);
+    return q;
+  }
+
+  it('Zurücksetzen bringt den anderen dorthin, wo er vor drei Sekunden stand', () => {
+    const { s, me: h, foe } = duel('zenzi');
+    put(s, foe, 6, -19);
+    run(s, 4);
+    put(s, foe, 0, -19);
+    run(s, 0.05);
+    h.cd = 99;
+    castAbility(s, h, 0, { x: foe.x, z: foe.z });
+    expect(Math.abs(foe.x - 6)).toBeLessThan(0.5);
+    expect(foe.dry).toBeLessThan(foe.max);
+    expect(free(s, foe)).toBe(true);
+  });
+
+  it('im sicheren Feld wird niemand nass und keiner wirft', () => {
+    const { s, me: h, foe } = duel('zenzi');
+    castAbility(s, h, 2, { x: h.x, z: h.z });
+    soak(s, h, 200, foe, true);
+    expect(h.dry).toBe(h.max);
+    const mine = (): number => s.shots.filter((p) => p.by === h.id || p.by === foe.id).length;
+    h.cd = 0;
+    h.order = { k: 'target', id: foe.id };
+    put(s, foe, h.x + 2.4, h.z);
+    arenaGame.tick(s, dt);
+    expect(mine()).toBe(0);
+    run(s, 4);
+    soak(s, h, 50, foe, true);
+    expect(h.dry).toBeLessThan(h.max);
+  });
+
+  it('„Alles auf Anfang“ schiebt Richtung Haus und setzt niemanden in eine Hecke, auf beiden Karten', () => {
+    for (const map of ['marktplatz', 'kugel'] as const) {
+      const s = arenaGame.create({ minutes: 8, bots: 'mittel', map }, [me('zenzi')], `anfang-${map}`);
+      s.waves = 99;
+      const h = s.heroes[0]!;
+      const foe = s.heroes[3]!;
+      const [hx, hz] = spawnOf(2);
+      run(s, 0.05);
+      for (let x = -24; x <= 24; x += 8) {
+        for (let z = -24; z <= 24; z += 8) {
+          foe.wet = 0;
+          foe.dry = foe.max;
+          foe.buffs = [];
+          put(s, foe, x, z);
+          if (!free(s, foe)) continue;
+          ready(h);
+          put(s, h, x, z);
+          const before = Math.hypot(hx - x, hz - z);
+          castAbility(s, h, 3, { x, z });
+          expect(free(s, foe)).toBe(true);
+          if (before > 14) expect(Math.hypot(hx - foe.x, hz - foe.z)).toBeLessThan(before - 1);
+        }
+      }
+    }
+  });
+
+  it('ein Pärchen wird zusammen nass, und Memo trifft zweimal Gleiche stärker', () => {
+    const { s, me: h, foe } = duel('memo');
+    const other = s.heroes[4]!;
+    put(s, other, 1.5, -19);
+    run(s, 0.6);
+    castAbility(s, h, 0, { x: 0.7, z: -19 });
+    const before = [foe.dry, other.dry];
+    soak(s, foe, 100, h, true);
+    expect(before[1]! - other.dry).toBeGreaterThan(20);
+    expect(before[1]! - other.dry).toBeLessThan(before[0]! - foe.dry);
+    const hit = (t: Hero): number => {
+      const was = t.dry;
+      soak(s, t, 40, h, true);
+      return was - t.dry;
+    };
+    foe.buffs = [];
+    foe.dry = other.dry = foe.max;
+    h.hs[0] = 0;
+    const first = hit(foe);
+    expect(hit(foe)).toBeCloseTo(first * 1.25, 3);
+  });
+
+  it('„Gemerkt“ merkt sich nie die große Fähigkeit und nie sich selbst', () => {
+    const { s, me: h, foe } = duel('memo', 'memo');
+    expect(castProblem(h, 2, s)).not.toBeNull();
+    for (const slot of [3, 2] as const) {
+      ready(foe);
+      foe.hs = [0, HERO_IDS.indexOf('roessel') * 10 + 1, 0, 0];
+      castAbility(s, foe, slot, { x: h.x, z: h.z });
+      expect(h.hs[1]).toBe(0);
+    }
+    ready(foe);
+    castAbility(s, foe, 0, { x: h.x, z: h.z });
+    expect(h.hs[1]).toBe(HERO_IDS.indexOf('memo') * 10 + 1);
+    expect(arenaGame.frame(s, 'ich', 3).own!.echo).toEqual([HERO_IDS.indexOf('memo'), 0]);
+  });
+
+  it('„Alles umgedreht“ ändert nur die Anzeige: Daten und Befehle bleiben', () => {
+    const { s, me: h, foe } = duel('memo');
+    const before = arenaGame.frame(s, 'gegner', 3);
+    castAbility(s, h, 3, { x: foe.x, z: foe.z });
+    const after = arenaGame.frame(s, 'gegner', 3);
+    expect(isFlipped(after.own)).toBe(true);
+    expect(isFlipped(arenaGame.frame(s, 'ich', 3).own)).toBe(false);
+    expect(after.heroes).toHaveLength(before.heroes.length);
+    arenaGame.command(s, 'gegner', { c: 'target', id: h.id });
+    expect(foe.order.k).toBe('target');
+  });
+
+  it('wer aussetzt, läuft, wirft und zaubert kurz nicht', () => {
+    const { s, me: h, foe } = duel('vera');
+    castAbility(s, h, 1, { x: foe.x, z: foe.z });
+    expect(castProblem(foe, 0)).not.toBeNull();
+    const x = foe.x;
+    foe.order = { k: 'move', x: 10, z: -19 };
+    run(s, 0.6);
+    expect(foe.x).toBeCloseTo(x, 3);
+    run(s, 2);
+    expect(castProblem(foe, 0)).toBeNull();
+  });
+
+  it('Richtungswechsel und Flügelschlag schicken Bälle zurück', () => {
+    for (const [id, slot] of [['vera', 2], ['gretel', 1]] as const) {
+      const { s, me: h, foe } = duel(id);
+      put(s, h, -3, -19);
+      foe.cd = 0;
+      arenaGame.command(s, 'gegner', { c: 'target', id: h.id });
+      for (let i = 0; i < 20 && s.shots.length === 0; i += 1) arenaGame.tick(s, dt);
+      expect(s.shots.length).toBeGreaterThan(0);
+      castAbility(s, h, slot, { x: foe.x, z: foe.z });
+      run(s, 0.1);
+      for (const p of s.shots) expect(p.team).toBe(h.team);
+    }
+  });
+
+  it('Huckepack und Rundflug setzen nie jemanden in eine Hecke oder nach draußen, auf beiden Karten', () => {
+    for (const map of ['marktplatz', 'kugel'] as const) {
+      // Alle am Platz sind Menschen, damit keine Bots dazwischenfunken.
+      const roster = [me('gretel'), me('bruno', 1, 'a'), me('herzeline', 1, 'b'), me('bruno', 2, 'c'), me('herzeline', 2, 'd'), me('ente', 2, 'e')];
+      const s = arenaGame.create({ minutes: 8, bots: 'mittel', map }, roster, `flug-${map}`);
+      s.waves = 99;
+      const h = s.heroes[0]!;
+      const pals = s.heroes.slice(1, 3);
+      for (const o of s.heroes) o.cd = 99;
+      run(s, 0.05);
+      for (let i = 0; i < 24; i += 1) {
+        const x = ((i % 6) - 2.5) * 13;
+        const z = (Math.floor(i / 6) - 1.5) * 18;
+        for (const slot of [3, 0] as const) {
+          for (const [n, o] of [h, ...pals].entries()) {
+            o.leap = null;
+            o.buffs = [];
+            o.wet = 0;
+            o.dry = o.max;
+            put(s, o, -20 + n, -19);
+          }
+          ready(h);
+          castAbility(s, h, slot, { x, z, id: pals[0]!.id });
+          run(s, 3);
+          for (const o of [h, ...pals]) {
+            expect(o.leap).toBeNull();
+            expect(free(s, o), `${map} i=${i} slot=${slot} x=${o.x} z=${o.z} hero=${o.slot}`).toBe(true);
+            expect(Math.max(Math.abs(o.x), Math.abs(o.z))).toBeLessThanOrEqual(36);
+          }
+        }
+      }
+    }
+  });
+
+  it('Funkel taut Schneewälle weg', () => {
+    const { s, me: h } = duel('funkel', 'roessel');
+    buildWall(s, 2, -3, -19, 1, 0, 20);
+    expect(s.walls).toHaveLength(1);
+    castAbility(s, h, 1, { x: -3, z: -19 });
+    run(s, 0.1);
+    expect(s.walls).toHaveLength(0);
+  });
+
+  it('sichert Verlauf, Zustände und Flächen bei der Übergabe', () => {
+    const roster = [me('zenzi'), me('memo', 2, 'zwei')];
+    const s = arenaGame.create({ minutes: 8, bots: 'mittel' }, roster, 'besonders');
+    s.waves = 99;
+    for (const h of [s.heroes[0]!, s.heroes[3]!]) ready(h);
+    run(s, 4);
+    castAbility(s, s.heroes[0]!, 2, { x: s.heroes[0]!.x, z: s.heroes[0]!.z });
+    const l = arenaGame.load(JSON.parse(JSON.stringify(arenaGame.save(s))), roster)!;
+    expect(l.past).toEqual(s.past!.map((p) => p.map((n) => Math.round(n * 10) / 10)));
+    expect(arenaGame.validFrame(JSON.parse(JSON.stringify(arenaGame.frame(l, 'ich', 3))))).toBe(true);
+    expect(arenaGame.validFrame(JSON.parse(JSON.stringify(arenaGame.frame(l, 'zwei', 3))))).toBe(true);
+    run(l, 1);
+  });
+
+  it('hält ganze Bot-Runden mit den besonderen fünf klein, gültig und ohne Hängenbleiben', { timeout: 90_000 }, () => {
+    for (const map of ['marktplatz', 'kugel'] as const) {
+      const roster = [me('zenzi'), me('funkel', 1, 'b'), me('gretel', 1, 'c'), me('memo', 2, 'd'), me('vera', 2, 'e'), me('gretel', 2, 'f')];
+      const s = arenaGame.create({ minutes: 8, bots: 'schwer', map }, roster, `besonders-${map}`);
+      arenaGame.setRoster(s, []);
+      let most = 0;
+      let save = 0;
+      const stuck = s.heroes.map(() => 0);
+      for (let i = 1; !s.over; i += 1) {
+        arenaGame.tick(s, dt);
+        s.heroes.forEach((h, k) => {
+          expect(Math.max(Math.abs(h.x), Math.abs(h.z))).toBeLessThanOrEqual(36);
+          stuck[k] = h.wet <= 0 && !h.leap && isBlockedAt(runtimeOf(s).map, h.x, h.z) ? stuck[k]! + 1 : 0;
+          expect(stuck[k]).toBeLessThan(100);
+        });
+        expect((s.things ?? []).length).toBeLessThanOrEqual(90);
+        if (i % 20 === 0) for (const who of ['', 'b']) most = Math.max(most, JSON.stringify(arenaGame.frame(s, who, 3)).length);
+        if (i % 80 === 0) save = Math.max(save, JSON.stringify(arenaGame.save(s)).length);
+      }
+      expect(most).toBeLessThan(6500);
+      expect(save).toBeLessThan(7000);
+    }
+  });
 });

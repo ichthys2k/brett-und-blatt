@@ -16,6 +16,7 @@ import { resignedSeats } from './resigned';
 import { countQuestEvent } from './questStore';
 import { recordRank } from './tafelRank';
 import { countLearnAnswers } from './questLearning';
+import { isVrBooked } from './vrBooked';
 import { GARDEN_GAME, noteGardenGame } from './hofGarden';
 
 /*
@@ -268,7 +269,7 @@ interface RecordedStorage {
 }
 
 /** Merkliste verbuchter Partien: `claim` gibt je Kennung genau einmal true zurück, auch über ein Neuladen hinweg. */
-export function createRecordedList(storage: RecordedStorage | null): { claim(sessionId: string): boolean } {
+export function createRecordedList(storage: RecordedStorage | null): { claim(sessionId: string): boolean; has(sessionId: string): boolean } {
   const ids = new Set<string>();
   try {
     const raw = JSON.parse(storage?.getItem(RECORDED_KEY) ?? '[]') as unknown;
@@ -277,6 +278,7 @@ export function createRecordedList(storage: RecordedStorage | null): { claim(ses
     // unlesbar: Die Liste beginnt leer.
   }
   return {
+    has: (sessionId) => ids.has(sessionId),
     claim(sessionId) {
       if (ids.has(sessionId)) return false;
       ids.add(sessionId);
@@ -291,7 +293,7 @@ export function createRecordedList(storage: RecordedStorage | null): { claim(ses
 }
 
 let recordedList: ReturnType<typeof createRecordedList> | null = null;
-function claimRecording(sessionId: string): boolean {
+function recorded(): ReturnType<typeof createRecordedList> {
   if (!recordedList) {
     let storage: RecordedStorage | null = null;
     try {
@@ -301,8 +303,13 @@ function claimRecording(sessionId: string): boolean {
     }
     recordedList = createRecordedList(storage);
   }
-  return recordedList.claim(sessionId);
+  return recordedList;
 }
+
+/** Hat dieses Fenster die Partie schon verbucht? */
+export const hasRecorded = (sessionId: string): boolean => recorded().has(sessionId);
+/** Genau einmal true je Kennung. */
+export const claimRecording = (sessionId: string): boolean => recorded().claim(sessionId);
 
 /** Haken im Spieltisch: zeichnet das Ergebnis genau einmal je Partie auf. */
 export function usePassRecorder(options: {
@@ -332,7 +339,10 @@ export function usePassRecorder(options: {
   useEffect(() => {
     if (!result || done.current === session.id || online?.display) return;
     done.current = session.id;
-    if (!claimRecording(session.id)) return;
+    // Wer nur zusieht, bucht nichts: Das darf eine Übernahme aus der VR-Brille nicht sperren.
+    if (!claimRecording(online && online.yourSeat === null ? `zuschauer:${session.id}` : session.id)) return;
+    // Schon aus der VR-Brille übernommen (eigener Zweitplatz am selben Tisch): nicht noch einmal buchen.
+    if (online && isVrBooked(session.id)) return;
     const seats = session.config.seats;
     const view = session.view('spectator') as never;
     const scores = seats.map((_, index) => {

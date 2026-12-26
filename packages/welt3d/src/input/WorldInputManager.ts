@@ -119,6 +119,9 @@ function xrBtn(buttons: readonly GamepadButtonLike[] | undefined, index: number)
 /** Drehwinkel je gezogenem CSS-Pixel beim Umsehen mit dem Finger (rad): einmal quer übers Handy ist gut eine halbe Drehung. */
 const TOUCH_DRAG_SENSITIVITY = 0.006;
 
+/** Ab diesem Stickausschlag nach vorn oder hinten endet der Dauerlauf. */
+const AUTORUN_CANCEL = 0.5;
+
 export class WorldInputManager {
   private readonly keys = new Set<string>();
   private readonly snapTurner = new SnapTurner();
@@ -167,6 +170,9 @@ export class WorldInputManager {
   private prevTool = { lb: false, rb: false };
   /** Ein HUD-Fenster ist offen: Tastatur und Controller gehören dem Fenster, die Figur steht. */
   private suspended = false;
+  /** Dauerlauf (Num-Taste wie in WoW und PUBG): läuft von selbst vorwärts, auch bei offenem Fenster. */
+  private autoRun = false;
+  private stickForward = false;
   private xrCapture: { left: boolean; right: boolean } = { left: false, right: false };
   /** Nach einem Fenster: Controller-Tasten zählen erst wieder, wenn alle losgelassen sind. */
   private padLatch = false;
@@ -206,9 +212,16 @@ export class WorldInputManager {
 
     const onKeyDown = (ev: unknown) => {
       const e = ev as KeyboardEventLike;
+      // Vor allen Sperren: Num tippt nichts und soll den Lauf auch bei offenem Fenster oder Chat beenden können.
+      if (e.code === 'NumLock') {
+        if (!e.repeat) this.autoRun = !this.autoRun;
+        return;
+      }
       if (this.suspended || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       this.keys.add(e.code);
       if (!e.repeat) {
+        const grid = this.options.gridKeys === true;
+        if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || (!grid && (e.code === 'KeyW' || e.code === 'KeyS'))) this.autoRun = false;
         if (e.code === 'Space') this.keyQueued.jump = true;
         else if (e.code === 'KeyF' || e.code === 'Enter') this.keyQueued.primary = true;
         else if ((this.options.secondaryKeys ?? ['KeyR']).includes(e.code)) this.keyQueued.secondary = true;
@@ -356,9 +369,19 @@ export class WorldInputManager {
     this.unbind?.();
     this.unbind = null;
     this.keys.clear();
+    this.autoRun = false;
     this.pinch.clear();
     this.pointerState.draggingRight = false;
     this.pointerState.downButton = -1;
+  }
+
+  isAutoRunning(): boolean {
+    return this.autoRun;
+  }
+
+  /** Beendet den Dauerlauf, z. B. beim Hinsetzen, Abheben oder Ausscheiden. */
+  stopAutoRun(): void {
+    this.autoRun = false;
   }
 
   /** Zoomschritte aus Mausrad oder zwei Fingern an die Welt weiterreichen. */
@@ -432,7 +455,9 @@ export class WorldInputManager {
     this.keyQueued.emote = emote;
   }
 
+  /** Blick neu ausrichten (Start und Neustart); der Dauerlauf endet dabei. */
   setLookAngles(yaw: number, pitch = this.edge.lookPitch): void {
+    this.autoRun = false;
     this.edge = createInputEdgeState(yaw, pitch);
   }
 
@@ -442,6 +467,7 @@ export class WorldInputManager {
 
   reset(): void {
     this.keys.clear();
+    this.autoRun = false;
     this.snapTurner.reset();
     this.pointerState.draggingRight = false;
     this.pointerState.downButton = -1;
@@ -558,11 +584,16 @@ export class WorldInputManager {
       };
     }
 
+    // Stick neu nach vorn oder hinten (Touch, Controller, VR) beendet den Dauerlauf. `moveY` der VR zeigt nach unten.
+    const stickForward = Math.max(Math.abs(this.touchState.moveZ), pad.connected ? Math.abs(pad.moveZ) : 0, Math.abs(xrData?.move[1] ?? 0)) > AUTORUN_CANCEL;
+    if (stickForward && !this.stickForward) this.autoRun = false;
+    this.stickForward = stickForward;
+
     const result = combineInputSources(
       {
         keyboard: {
           moveX: kbMoveX,
-          moveZ: kbMoveZ,
+          moveZ: this.autoRun ? 1 : kbMoveZ,
           turnYaw: kbTurnYaw,
           jumpHeld: k.has('Space'),
           jumpQueued: this.keyQueued.jump,

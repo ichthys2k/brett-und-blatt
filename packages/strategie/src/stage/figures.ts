@@ -3,16 +3,26 @@ import type { BufferGeometry } from 'three';
 import { ANT_FIGURES } from './ants';
 import { GeoBuilder, MOVE, TEAM, TEAM_DARK, TEAM_LIGHT, diamondShape, heartShape, polyShape, roundRect, starShape, type Paint, type Vec3 } from './geo';
 import { balduin } from './heroes/balduin';
+import { benno, bennoturm, klotz, schneeburg } from './heroes/benno';
 import { dora } from './heroes/dora';
 import { frieda } from './heroes/frieda';
 import { kalle } from './heroes/kalle';
 import { klara } from './heroes/klara';
+import { konrad, konradoben, schubkugel } from './heroes/konrad';
 import { kunibert } from './heroes/kunibert';
 import { lotte } from './heroes/lotte';
 import { meta } from './heroes/meta';
+import { mika, stab } from './heroes/mika';
+import { minna, rampe } from './heroes/minna';
+import { molli } from './heroes/molli';
 import { nele } from './heroes/nele';
 import { poldi } from './heroes/poldi';
-import { doppelsechs, fass, riese, schaf, stein } from './heroes/things';
+import { funkel } from './heroes/funkel';
+import { gretel } from './heroes/gretel';
+import { memo } from './heroes/memo';
+import { vera } from './heroes/vera';
+import { zenzi } from './heroes/zenzi';
+import { doppelsechs, fass, huegel, loch, riese, schaf, stein } from './heroes/things';
 import { BLUSH, CREAM, GOLD, INK, RED, SKIN, STRAW, WOOD, WOOD_DARK, bobbleHat, brush, chessBase, crown, face, feet, hand, scarf } from './kit';
 import type { FigureId } from './types';
 
@@ -23,18 +33,21 @@ import type { FigureId } from './types';
  */
 
 /** Figuren der Schneeball-Arena, die je eine Datei in `heroes/` haben. */
-const NEW_HERO_FIGURES = ['lotte', 'kalle', 'klara', 'balduin', 'nele', 'poldi', 'kunibert', 'frieda', 'meta', 'dora'] as const;
+const NEW_HERO_FIGURES = ['lotte', 'kalle', 'klara', 'balduin', 'nele', 'poldi', 'kunibert', 'frieda', 'meta', 'dora', 'molli', 'benno', 'minna', 'mika', 'konrad', 'zenzi', 'funkel', 'gretel', 'memo', 'vera'] as const;
+/** Figuren in anderer Gestalt: auf dem Turm, auf der Kugel. */
+const HERO_SHAPES = ['bennoturm', 'konradoben'] as const;
 /** Aufgestellte Dinge und der Riese der Schneeball-Arena. */
-const ARENA_THINGS = ['schaf', 'fass', 'stein', 'doppelsechs', 'riese'] as const;
+const ARENA_THINGS = ['schaf', 'fass', 'stein', 'doppelsechs', 'riese', 'huegel', 'loch', 'klotz', 'schneeburg', 'rampe', 'stab', 'schubkugel'] as const;
 
 export const FIGURE_IDS: readonly FigureId[] = [
   'bauer', 'laeufer', 'bube', 'springer', 'turmwagen', 'dame',
   'baeuerchen', 'roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente',
   'ameise', 'waechterin',
   ...NEW_HERO_FIGURES,
+  ...HERO_SHAPES,
   ...ARENA_THINGS,
 ];
-export const HERO_IDS: readonly FigureId[] = ['roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente', ...NEW_HERO_FIGURES];
+export const HERO_IDS: readonly FigureId[] = ['roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente', ...NEW_HERO_FIGURES, ...HERO_SHAPES];
 export const figureBudget = (id: FigureId): number => (HERO_IDS.includes(id) ? 1600 : 900);
 
 /**
@@ -77,6 +90,25 @@ const DRAW: Readonly<Record<FigureId, Draw>> = {
   frieda,
   meta,
   dora,
+  molli,
+  benno,
+  minna,
+  mika,
+  konrad,
+  zenzi,
+  funkel,
+  gretel,
+  memo,
+  vera,
+  bennoturm,
+  konradoben,
+  huegel,
+  loch,
+  klotz,
+  schneeburg,
+  rampe,
+  stab,
+  schubkugel,
   schaf,
   fass,
   stein,
@@ -408,7 +440,7 @@ const DRAW: Readonly<Record<FigureId, Draw>> = {
 };
 
 /** Rundungen: Heldinnen und Helden sind größer und seltener, sie bekommen mehr Dreiecke. */
-const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1, ameise: 0.84, waechterin: 0.84, lotte: 0.95, kalle: 0.95, klara: 0.9, balduin: 0.92, nele: 0.92, poldi: 0.92, kunibert: 0.9, frieda: 0.9, meta: 0.9, dora: 0.92, schaf: 0.82, fass: 0.8, stein: 0.9, doppelsechs: 0.9, riese: 0.85 };
+const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1, ameise: 0.84, waechterin: 0.84, lotte: 0.95, kalle: 0.95, klara: 0.9, balduin: 0.92, nele: 0.92, poldi: 0.92, kunibert: 0.9, frieda: 0.9, meta: 0.9, dora: 0.92, schaf: 0.82, fass: 0.8, stein: 0.9, doppelsechs: 0.9, riese: 0.85, molli: 0.85, benno: 0.9, minna: 0.9, mika: 0.9, konrad: 0.9, bennoturm: 0.75, konradoben: 0.72, huegel: 0.85, loch: 0.85, klotz: 0.85, schneeburg: 0.85, rampe: 0.9, stab: 0.9, schubkugel: 0.85 };
 
 export function buildFigure(id: FigureId): BufferGeometry {
   const b = new GeoBuilder(DETAIL[id] ?? 0.86);

@@ -60,6 +60,7 @@ const P: Readonly<Record<string, string>> = {
   dame: '<path d="M5 18L3.5 8l4.5 4 4-7 4 7 4.5-4L19 18z"/><path d="M5 21h14"/><path d="M3.5 6.5h.01M12 3h.01M20.5 6.5h.01"/>',
   keks: '<path d="M12 3a9 9 0 1 0 9 9 3.5 3.5 0 0 1-4-4 3.5 3.5 0 0 1-5-5z"/><path d="M8.5 9h.01M9 15h.01M14 13h.01M14.5 17h.01"/>',
   bude: '<path d="M4 4h16l1 5a2.25 2.25 0 0 1-4.5 0 2.25 2.25 0 0 1-4.5 0 2.25 2.25 0 0 1-4.5 0 2.25 2.25 0 0 1-4.5 0z"/><path d="M5 11.5V21h14v-9.5M5 16h14"/>',
+  formen: '<circle cx="10" cy="14" r="7"/><path d="M18 3v8M14 7h8"/>',
   schneeball: '<circle cx="13" cy="11" r="7.5"/><path d="M10 9a3.5 3.5 0 0 1 3-2.5M3 17h4M4 20.5h6M2.5 13.5h2"/>',
   schild: '<path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
   herz: '<path d="M12 20C5 15.5 3 12 3 8.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.8c0 3.2-2 6.7-9 11.2z"/>',
@@ -138,7 +139,27 @@ export function symbolSvg(name: string, color = '#000'): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 }
 
+/** Farbe und Fläche je Symbol im Aussehen „Sticker“; ohne Eintrag wird die Linie selbst farbig. */
+const STICKER: Readonly<Record<string, readonly [string, string]>> = {
+  formen: ['#dff1fb', '<circle cx="10" cy="14" r="7"/>'],
+  sprung: ['#f0b429', ''],
+  schneeball: ['#dff1fb', '<circle cx="13" cy="11" r="7.5"/>'],
+  schild: ['#4caf6a', '<path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>'],
+  lager: ['#c98d54', '<path d="M4 8l8-4 8 4v11H4z"/>'],
+  sprechblase: ['#5b93e0', '<path d="M4 5h16v11h-9l-5 4v-4H4z"/>'],
+  ping: ['#e8862e', '<path d="M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11z"/>'],
+  karte: ['#fbf0d6', '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/>'],
+};
+
+/** Teile eines Symbols für die Sticker-Fassung: Farbe, Flächen, Linien. */
+export function symbolSticker(name: string): readonly [string, string, string] | null {
+  const lines = P[name];
+  if (!lines) return null;
+  const [color, fills] = STICKER[name] ?? ['#f0b429', ''];
+  return [color, fills, lines];
+}
+
 /** Symbol als `HudIcon` (Bild aus Datenadresse, ohne Netz), als Maske: Es nimmt die Textfarbe der Umgebung an. */
 export function symbolIcon(name: string): HudIcon {
-  return { kind: 'image', mask: true, src: `data:image/svg+xml;utf8,${encodeURIComponent(symbolSvg(name))}` };
+  return { kind: 'image', mask: true, symbol: name, src: `data:image/svg+xml;utf8,${encodeURIComponent(symbolSvg(name))}` };
 }

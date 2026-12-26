@@ -1,0 +1,410 @@
+/**
+ * Befehle und Rücknahme. Jeder Befehl gilt für einen Ort, ganz oder gar nicht, und wirkt ab dem
+ * nächsten Takt. Er liefert eine Gegenänderung (`Edit`), die sich speichern und genauso anwenden
+ * lässt. Was beim Abreißen herunterfällt, liegt danach im Bestand des Orts. Die Rücknahme legt es
+ * von dort zurück auf die Bahn, soweit es noch da ist.
+ */
+import { BUILDINGS, RECIPES, WARES, defaultRecipe, emptyAmounts } from './catalog';
+import { laneCell, laneDir, laneOf, laneValue } from './grid';
+import { changeStock, machineStatus, updateStatus } from './step';
+import { emptyGoods, wake } from './site';
+import type { BuildingNode, Site } from './site';
+import { footprint, rebuild } from './topology';
+import type { LaneItem } from './topology';
+import { openRoute, validRoute } from './traffic';
+import type { Amount, BeltCell, BuildingType, CellKey, LaneKey, RouteSpec, WareId } from './types';
+
+export type Command =
+  | { kind: 'belt'; cells: readonly BeltCell[] }
+  | { kind: 'place'; type: number; at: CellKey; recipe?: number; filter?: WareId }
+  /** Räumt die Felder: Bahnen beider Ebenen und jedes berührte Gebäude. */
+  | { kind: 'remove'; cells: readonly CellKey[] }
+  /** `filter: null` hebt die Wahl auf. */
+  | { kind: 'configure'; id: number; recipe?: number; filter?: WareId | null }
+  | { kind: 'route'; route: RouteSpec }
+  | { kind: 'unroute'; id: number }
+  /** Rücknahme oder Wiederholung. */
+  | { kind: 'edit'; edit: Edit };
+
+export type Refusal =
+  /** Außerhalb der Fläche oder auf Wasser, Fels oder Weg. */
+  | 'ground'
+  | 'occupied'
+  /** Eine Brücke muss die untere Bahn quer überspannen. */
+  | 'bridge'
+  | 'unknown'
+  /** Zu wenig Baumaterial. */
+  | 'material'
+  /** Grenze des Orts erreicht. */
+  | 'limit'
+  | 'route'
+  /** Der Befehl ändert nichts. */
+  | 'nothing';
+
+export type CommandResult = { ok: true; undo: Edit } | { ok: false; reason: Refusal };
+
+/** Zustand eines Gebäudes, damit die Rücknahme ihn wiederherstellen kann. */
+export interface BuildingState {
+  input: Amount[];
+  output: Amount[];
+  /** Restzeit, -1 ohne laufende Arbeit. */
+  remaining: number;
+  turnIn: number;
+  turnOut: number;
+  counters: [total: number, worked: number, starved: number, blocked: number];
+}
+
+export interface PlacedBuilding {
+  id: number;
+  type: number;
+  at: CellKey;
+  recipe: number;
+  filter: number;
+  state?: BuildingState;
+}
+
+/** Änderung am Bau. Reines JSON. */
+export interface Edit {
+  lanes?: [lane: LaneKey, value: number][];
+  items?: LaneItem[];
+  removeBuildings?: number[];
+  addBuildings?: PlacedBuilding[];
+  configure?: { id: number; recipe: number; filter: number; state?: BuildingState }[];
+  addRoutes?: (RouteSpec & { id: number })[];
+  removeRoutes?: number[];
+}
+
+/** Gebäudenummern liegen je Feld in einem `Int32Array`. */
+const MAX_ID = 2 ** 31 - 1;
+
+const fail = (reason: Refusal): CommandResult => ({ ok: false, reason });
+const isWare = (ware: number): boolean => WARES[ware] !== undefined;
+
+export function applyCommand(site: Site, command: Command): CommandResult {
+  switch (command.kind) {
+    case 'belt':
+      return applyEdit(site, { lanes: command.cells.map((c) => [laneOf(c), laneValue(c.dir, c.tier)]) });
+    case 'place': {
+      const { type, at } = command;
+      return applyEdit(site, {
+        addBuildings: [{ id: site.nextBuilding, type, at, recipe: command.recipe ?? defaultRecipe(type), filter: command.filter ?? -1 }],
+      });
+    }
+    case 'remove': {
+      const lanes: [LaneKey, number][] = [];
+      const buildings = new Set<number>();
+      for (const cell of command.cells) {
+        for (const lane of [cell * 2, cell * 2 + 1]) if (site.lanes[lane]) lanes.push([lane, 0]);
+        if (site.owner[cell]) buildings.add(site.owner[cell]!);
+      }
+      return applyEdit(site, { lanes, removeBuildings: [...buildings] });
+    }
+    case 'configure': {
+      const b = site.buildings.get(command.id);
+      if (!b) return fail('unknown');
+      return applyEdit(site, {
+        configure: [{
+          id: b.id, recipe: command.recipe ?? b.recipe?.id ?? -1,
+          filter: command.filter === null ? -1 : (command.filter ?? b.filter),
+        }],
+      });
+    }
+    case 'route':
+      return applyEdit(site, { addRoutes: [{ ...command.route, id: site.nextRoute }] });
+    case 'unroute':
+      return applyEdit(site, { removeRoutes: [command.id] });
+    case 'edit':
+      return applyEdit(site, command.edit);
+  }
+}
+
+// ---------------------------------------------------------------- Prüfen
+
+const validSetup = (type: BuildingType, recipe: number, filter: number): boolean =>
+  (type.kind === 'machine' ? RECIPES[recipe]?.building === type.id : recipe === -1)
+  && (filter === -1 || (isWare(filter) && type.kind !== 'machine' && type.kind !== 'router'));
+
+function check(site: Site, edit: Edit): Refusal | null {
+  const cellCount = site.width * site.height;
+  const removed = new Set(edit.removeBuildings);
+  for (const id of removed) if (!site.buildings.has(id)) return 'unknown';
+
+  const lanes = new Map<LaneKey, number>();
+  let belts = site.belts;
+  for (const [lane, value] of edit.lanes ?? []) {
+    if (!Number.isInteger(lane) || lane < 0 || lane >= cellCount * 2) return 'ground';
+    if (!Number.isInteger(value) || value < 0 || value > 8) return 'unknown';
+    if (value && site.blocked[laneCell(lane)]) return 'ground';
+    belts += (value ? 1 : 0) - ((lanes.get(lane) ?? site.lanes[lane]!) ? 1 : 0);
+    lanes.set(lane, value);
+  }
+  if (belts > site.belts && belts > site.spec.maxBelts) return 'limit';
+  const laneAt = (lane: LaneKey): number => lanes.get(lane) ?? site.lanes[lane]!;
+
+  // Gebäude
+  const cost = emptyGoods();
+  const refund = emptyGoods();
+  const perType = new Map<number, number>();
+  let machines = site.machines;
+  for (const id of removed) {
+    const { type } = site.buildings.get(id)!;
+    if (type.kind === 'machine') machines--;
+    perType.set(type.id, (perType.get(type.id) ?? 0) - 1);
+    if (site.spec.charged) for (const [ware, n] of type.cost) refund[ware]! += n;
+  }
+  const taken = new Set<CellKey>();
+  const ids = new Set<number>();
+  for (const b of edit.addBuildings ?? []) {
+    const type = BUILDINGS[b.type];
+    if (!type || !validSetup(type, b.recipe, b.filter) || !Number.isInteger(b.at) || !Number.isInteger(b.id) || b.id < 1 || b.id > MAX_ID) return 'unknown';
+    if ((site.buildings.has(b.id) && !removed.has(b.id)) || ids.has(b.id)) return 'occupied';
+    ids.add(b.id);
+    const cells = footprint(site, b.at, type);
+    if (!cells || cells.some((cell) => site.blocked[cell])) return 'ground';
+    for (const cell of cells) {
+      const owner = site.owner[cell]!;
+      if ((owner && !removed.has(owner)) || taken.has(cell) || laneAt(cell * 2) || laneAt(cell * 2 + 1)) return 'occupied';
+      taken.add(cell);
+    }
+    if (type.kind === 'machine') machines++;
+    perType.set(type.id, (perType.get(type.id) ?? 0) + 1);
+    if (site.spec.charged) for (const [ware, n] of type.cost) cost[ware]! += n;
+  }
+  if (machines > site.machines && machines > site.spec.maxMachines) return 'limit';
+  for (const [id, more] of perType) {
+    const max = BUILDINGS[id]!.maxPerSite;
+    if (max === undefined || more <= 0) continue;
+    let count = more;
+    for (const b of site.buildings.values()) if (b.type.id === id) count++;
+    if (count > max) return 'limit';
+  }
+  if (cost.some((n, ware) => n > 0 && site.stock[ware]! + refund[ware]! < n)) return 'material';
+
+  for (const [lane, value] of lanes) {
+    const cell = laneCell(lane);
+    const owner = site.owner[cell]!;
+    if (value && owner && !removed.has(owner)) return 'occupied';
+    const ground = laneAt(cell * 2);
+    const bridge = laneAt(cell * 2 + 1);
+    if (ground && bridge && laneDir(ground) % 2 === laneDir(bridge) % 2) return 'bridge';
+  }
+
+  for (const c of edit.configure ?? []) {
+    const b = site.buildings.get(c.id);
+    if (!b || removed.has(c.id) || !validSetup(b.type, c.recipe, c.filter)) return 'unknown';
+  }
+  for (const id of edit.removeRoutes ?? []) {
+    const route = site.routes.get(id);
+    if (!route || route.closed) return 'unknown';
+  }
+  for (const route of edit.addRoutes ?? []) {
+    const known = site.routes.get(route.id);
+    if (!validRoute(site, route) || (known && !known.closed)) return 'route';
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- Anwenden
+
+/** Prüft die Änderung ganz, bevor sie etwas anfasst. */
+export function applyEdit(site: Site, edit: Edit): CommandResult {
+  const reason = check(site, edit);
+  if (reason) return fail(reason);
+
+  const undo: Required<Edit> = {
+    lanes: [], items: [], removeBuildings: [], addBuildings: [], configure: [], addRoutes: [], removeRoutes: [],
+  };
+  const dirty = new Set<CellKey>();
+
+  for (const id of edit.removeBuildings ?? []) {
+    const b = site.buildings.get(id)!;
+    undo.addBuildings.push({ ...describe(b), state: captureState(site, b) });
+    dropGoods(site, b);
+    pay(site, b.type, 1);
+    for (const cell of footprint(site, b.at, b.type)!) {
+      site.owner[cell] = 0;
+      dirty.add(cell);
+    }
+    register(site, b, -1);
+    b.dead = true;
+  }
+
+  const cleared = new Set<LaneKey>();
+  for (const [lane, value] of edit.lanes ?? []) {
+    const old = site.lanes[lane]!;
+    if (old === value) continue;
+    undo.lanes.push([lane, old]);
+    if (old && (!value || laneDir(old) !== laneDir(value))) cleared.add(lane);
+    site.belts += (value ? 1 : 0) - (old ? 1 : 0);
+    site.lanes[lane] = value;
+    dirty.add(laneCell(lane));
+  }
+  // Spuren stehen in umgekehrter Reihenfolge, falls eine doppelt vorkam.
+  undo.lanes.reverse();
+
+  for (const placed of edit.addBuildings ?? []) {
+    const type = BUILDINGS[placed.type]!;
+    const b = createBuilding(site, placed);
+    for (const cell of footprint(site, b.at, type)!) {
+      site.owner[cell] = b.id;
+      dirty.add(cell);
+    }
+    register(site, b, 1);
+    pay(site, type, -1);
+    undo.removeBuildings.push(b.id);
+  }
+
+  const inject: LaneItem[] = [];
+  for (const item of edit.items ?? []) {
+    if (!site.lanes[item.lane] || !isWare(item.ware) || site.stock[item.ware]! <= 0) continue;
+    changeStock(site, item.ware, -1);
+    dirty.add(laneCell(item.lane));
+    inject.push({ lane: item.lane, ware: item.ware, offset: Math.max(0, Math.floor(item.offset) || 0) });
+  }
+  if (dirty.size > 0) {
+    undo.items = rebuild(site, dirty, cleared, inject);
+    for (const item of undo.items) changeStock(site, item.ware, 1);
+  }
+  for (const placed of edit.addBuildings ?? []) {
+    if (placed.state) restoreState(site, site.buildings.get(placed.id)!, placed.state);
+  }
+
+  for (const change of edit.configure ?? []) {
+    const b = site.buildings.get(change.id)!;
+    const recipe = b.recipe?.id ?? -1;
+    if (recipe === change.recipe && b.filter === change.filter) continue;
+    const old = { id: b.id, recipe, filter: b.filter };
+    if (recipe === change.recipe) undo.configure.push(old);
+    else {
+      undo.configure.push({ ...old, state: captureState(site, b) });
+      dropGoods(site, b);
+      b[b.status] += site.tick - b.since;
+      b.since = site.tick;
+      setRecipe(b, change.recipe);
+      if (change.state) restoreState(site, b, change.state);
+      else b.status = machineStatus(b);
+    }
+    b.filter = change.filter;
+    wake(site, b);
+  }
+
+  for (const id of edit.removeRoutes ?? []) {
+    const route = site.routes.get(id)!;
+    undo.addRoutes.push({ id, to: route.to, ware: route.ware, capacity: route.capacity, travelTicks: route.travelTicks });
+    if (route.docked) site.routes.delete(id);
+    else route.closed = true;
+  }
+  for (const spec of edit.addRoutes ?? []) {
+    const known = site.routes.get(spec.id);
+    // Der Zug der abgerissenen Verbindung ist noch unterwegs und fährt einfach weiter.
+    if (known) known.closed = false;
+    else site.routes.set(spec.id, openRoute(spec.id, spec));
+    site.nextRoute = Math.max(site.nextRoute, spec.id + 1);
+    undo.removeRoutes.push(spec.id);
+    site.routes = new Map([...site.routes].sort(([a], [b]) => a - b));
+  }
+  wake(site, site.traffic);
+
+  const filled = Object.fromEntries(Object.entries(undo).filter(([, list]) => list.length > 0)) as Edit;
+  return Object.keys(filled).length > 0 ? { ok: true, undo: filled } : fail('nothing');
+}
+
+export const describe = (b: BuildingNode): PlacedBuilding =>
+  ({ id: b.id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter });
+
+/** Legt das Gebäude an, noch ohne es auf die Fläche zu setzen. */
+export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode {
+  const b: BuildingNode = {
+    key: placed.id, id: placed.id, kind: 'building', type: BUILDINGS[placed.type]!, at: placed.at, recipe: null,
+    filter: placed.filter, ins: [], outs: [], queued: false, round: 0, dead: false,
+    input: [], output: [], busyUntil: -1, turnIn: 0, turnOut: 0,
+    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick,
+  };
+  setRecipe(b, placed.recipe);
+  if (b.recipe) b.status = machineStatus(b);
+  return b;
+}
+
+function setRecipe(b: BuildingNode, recipe: number): void {
+  b.recipe = RECIPES[recipe] ?? null;
+  b.input = b.type.kind === 'store' ? emptyGoods() : emptyAmounts(b.recipe?.inputs);
+  b.output = emptyAmounts(b.recipe?.outputs);
+  b.busyUntil = -1;
+}
+
+/** Trägt ein Gebäude beim Ort ein oder aus. */
+export function register(site: Site, b: BuildingNode, by: 1 | -1): void {
+  if (b.type.kind === 'machine') site.machines += by;
+  if (by === 1) {
+    site.buildings.set(b.id, b);
+    site.nextBuilding = Math.max(site.nextBuilding, b.id + 1);
+    if (b.type.kind === 'yard') site.yards.push(b);
+    wake(site, b);
+  } else {
+    site.buildings.delete(b.id);
+    site.yards = site.yards.filter((other) => other !== b);
+  }
+}
+
+function pay(site: Site, type: BuildingType, sign: 1 | -1): void {
+  if (site.spec.charged) for (const [ware, n] of type.cost) changeStock(site, ware, sign * n);
+}
+
+/** Waren in einem Gebäude. Halbfertiges zählt als seine Zutaten. */
+function goodsIn(b: BuildingNode, input: readonly number[], output: readonly number[], busy: boolean): number[] {
+  const goods = emptyGoods();
+  if (b.type.kind === 'store') input.forEach((n, ware) => (goods[ware]! += n));
+  b.recipe?.inputs.forEach(([ware, n], i) => (goods[ware]! += input[i]! + (busy ? n : 0)));
+  b.recipe?.outputs.forEach(([ware], i) => (goods[ware]! += output[i]!));
+  return goods;
+}
+
+function dropGoods(site: Site, b: BuildingNode): void {
+  goodsIn(b, b.input, b.output, b.busyUntil >= 0).forEach((n, ware) => n > 0 && changeStock(site, ware, n));
+  if (b.busyUntil >= 0) for (const [ware, n] of b.recipe!.inputs) site.consumed[ware]! -= n;
+}
+
+export function captureState(site: Site, b: BuildingNode): BuildingState {
+  const now = (status: BuildingNode['status']): number => b[status] + (b.recipe && b.status === status ? site.tick - b.since : 0);
+  const amounts = (list: number[], wares?: readonly Amount[]): Amount[] =>
+    list.map((n, i) => [wares ? wares[i]![0] : i, n] as const).filter(([, n]) => n > 0);
+  return {
+    input: amounts(b.input, b.recipe?.inputs), output: amounts(b.output, b.recipe?.outputs),
+    remaining: b.busyUntil < 0 ? -1 : b.busyUntil - site.tick, turnIn: b.turnIn, turnOut: b.turnOut,
+    counters: [b.total, now('worked'), now('starved'), now('blocked')],
+  };
+}
+
+/** Holt die Waren aus dem Bestand zurück ins Gebäude. Fehlt etwas, bleibt es leer. */
+function restoreState(site: Site, b: BuildingNode, state: BuildingState): void {
+  [b.total, b.worked, b.starved, b.blocked] = state.counters;
+  b.turnIn = state.turnIn;
+  b.turnOut = state.turnOut;
+  const pick = (list: readonly Amount[], wares: readonly Amount[]): number[] =>
+    wares.map(([ware]) => list.find(([w]) => w === ware)?.[1] ?? 0);
+  const input = pick(state.input, b.type.kind === 'store' ? WARES.map((w) => [w.id, 0] as const) : (b.recipe?.inputs ?? []));
+  const output = pick(state.output, b.recipe?.outputs ?? []);
+  const busy = b.recipe !== null && state.remaining > 0;
+  const goods = goodsIn(b, input, output, busy);
+  if (goods.every((n, ware) => n >= 0 && n <= Math.max(0, site.stock[ware]!)) && fits(b, input, output, state.remaining)) {
+    goods.forEach((n, ware) => n > 0 && changeStock(site, ware, -n));
+    b.input = input;
+    b.output = output;
+    if (busy) {
+      b.busyUntil = site.tick + state.remaining;
+      for (const [ware, n] of b.recipe!.inputs) site.consumed[ware]! += n;
+      site.clock.add(site.tick, b.busyUntil, b);
+    }
+  }
+  if (b.recipe) updateStatus(site, b);
+  wake(site, b);
+}
+
+/** Hält der Zustand die Grenzen des Gebäudes ein? */
+export function fits(b: BuildingNode, input: readonly number[], output: readonly number[], remaining: number): boolean {
+  if (![...input, ...output].every((n) => Number.isInteger(n) && n >= 0) || !Number.isInteger(remaining)) return false;
+  if (b.type.kind === 'store') return input.reduce((sum, n) => sum + n, 0) <= b.type.capacity!;
+  if (!b.recipe) return input.length === 0 && output.length === 0;
+  return remaining <= b.recipe.ticks
+    && b.recipe.inputs.every(([, n], i) => input[i]! <= 2 * n) && b.recipe.outputs.every(([, n], i) => output[i]! <= 2 * n);
+}

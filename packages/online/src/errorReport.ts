@@ -17,7 +17,7 @@ export type ErrorDevice = (typeof ERROR_DEVICES)[number];
 /** Seiten der App: nur der erste Teil der Adresse, nie Codes oder Parameter (`#/raum/<Code>` → `raum`). Unbekanntes heißt `andere`. */
 export const ERROR_ROUTES = [
   'start', 'andere',
-  '3d', 'anmelden', 'apps', 'bausteine', 'betreiber', 'bewegungslabor', 'bibliothek', 'blatt', 'brett', 'brezelbach', 'datenschutz', 'demo', 'dorf',
+  '3d', 'anmelden', 'apps', 'bausteine', 'fabrik-messung', 'betreiber', 'bewegungslabor', 'bibliothek', 'blatt', 'brett', 'brezelbach', 'datenschutz', 'demo', 'dorf',
   'einloesen', 'einzelspieler', 'faltwerkstatt', 'figuren', 'figurenzauber', 'freunde', 'helfer', 'hof', 'impressum', 'klasse', 'klassen', 'konto', 'koppeln', 'kulissen',
   'lernen', 'lernstoff', 'mehrspieler', 'minigolf', 'mutschelbach', 'neu', 'neuigkeiten', 'online', 'org', 'organisationen', 'paket', 'partie', 'party', 'pass',
   'plattenjahr', 'questbuch', 'rangliste', 'raum', 'rettung', 'rumpelpfad', 'sammlung', 'schneeball', 'serie', 'spielersuche', 'spielwiese',

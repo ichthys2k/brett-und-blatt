@@ -20,7 +20,7 @@ const STICKERS = import.meta.glob<string>('../assets/sticker/ehrung/*.svg', { ea
  * Gemaltes Bild mit Emoji dahinter: In jedem Aussehen (seit #1513, CSS in look.css) ersetzt das Bild das Emoji;
  * nur ein Ladefehler lässt das Emoji stehen.
  */
-function CeremonyArt({ name, emoji }: { name: ArtName; emoji: string }) {
+export function CeremonyArt({ name, emoji }: { name: ArtName; emoji: string }) {
   const [broken, setBroken] = useState(false);
   const sticker = useStickerLook() ? STICKERS[`../assets/sticker/ehrung/${name}.svg`] : undefined;
   return (
@@ -91,6 +91,21 @@ export function rankSeats(result: Result, seats: CeremonySeat[]): { place: numbe
   return ranked;
 }
 
+/** Konfetti über den ganzen Bildschirm (auch in der Turnier-Siegerehrung). */
+export function Confetti() {
+  return (
+    <div className="bub-ceremony-confetti" aria-hidden="true">
+      {CONFETTI.map((c, i) => (
+        <span
+          key={i}
+          data-round={c.round || undefined}
+          style={{ left: c.left, background: c.color, animationDelay: c.delay, animationDuration: c.duration, '--drift': c.drift, '--spin': c.spin } as CSSProperties}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Bunte Konfetti-Schnipsel; Lage und Tempo kommen fest aus der Nummer, damit nichts flackert. */
 const CONFETTI = Array.from({ length: 36 }, (_, i) => {
   const r = (n: number) => ((i * 9301 + n * 49297) % 233280) / 233280;
@@ -131,17 +146,7 @@ export function Ceremony({ result, title, reason, seats, actions, trophyNote, re
   return (
     <div className="bub-ceremony" role="dialog" aria-modal="true" aria-labelledby="bub-ceremony-title" data-kind={result.kind} data-festive={festive || undefined}>
       <button type="button" className="bub-ceremony-backdrop" aria-label={t('ceremony.close')} onClick={onClose} />
-      {festive && (
-        <div className="bub-ceremony-confetti" aria-hidden="true">
-          {CONFETTI.map((c, i) => (
-            <span
-              key={i}
-              data-round={c.round || undefined}
-              style={{ left: c.left, background: c.color, animationDelay: c.delay, animationDuration: c.duration, '--drift': c.drift, '--spin': c.spin } as CSSProperties}
-            />
-          ))}
-        </div>
-      )}
+      {festive && <Confetti />}
       <div className="bub-ceremony-card">
         <button type="button" className="bub-ceremony-x" aria-label={t('ceremony.close')} onClick={onClose}>
           ✕

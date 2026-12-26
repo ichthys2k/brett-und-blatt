@@ -1,0 +1,1 @@
+**26.12.2026 – Klötzchenland: „Setzen“ am Finger auch beim Laufen.** Liegt der gewählte Block im Beutel, ersetzt am Touch-Gerät „Setzen“ den Hecht in der Daumengruppe (`mitSetzen` in `packages/worlds/kloetzchenland/src/hud.ts`, Bedingung in `ui/WorldStage.tsx`), weil es dort keine rechte Maustaste gibt.

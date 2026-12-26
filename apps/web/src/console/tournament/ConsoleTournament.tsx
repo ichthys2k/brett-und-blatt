@@ -15,6 +15,7 @@ import { ConsoleProfileForm } from '../ConsoleProfileForm';
 import { ConsolePush } from '../ConsolePush';
 import { History, MyMatches, Podium, RoundStart, Schedule, Standings, StandingsTable } from './TournamentDisplay';
 import { ExportSection, FieldBoard, LeaderTools, NextPhase, OfflineBar, TableRounds } from './TournamentPlay';
+import { HonorList, TournamentHonors } from './TournamentHonors';
 import { LocalSignup, OnlineSignup, LateJoinPanel, LateRequests } from './TournamentSetup';
 
 type Tab = 'overview' | 'plan' | 'table' | 'history' | 'lead';
@@ -28,6 +29,7 @@ const ICONS: Record<Tab, string> = { overview: '🏠', plan: '🗓️', table: '
  */
 export function ConsoleTournament({ code, claim, helper, leader }: { code: string; claim?: string; helper?: string; leader?: string }) {
   const [board, setBoard] = useState(false);
+  const [honoring, setHonoring] = useState(false);
   const [printing, setPrinting] = useState<PrintKind | null>(null);
   const [tab, setTab] = useState<Tab>('overview');
   const [deleting, setDeleting] = useState(false);
@@ -79,6 +81,17 @@ export function ConsoleTournament({ code, claim, helper, leader }: { code: strin
   if (!view) return frame(<KnsEmpty icon="⏳" title={t('online.connecting')} />);
   if (printing) return <PrintView view={view} kind={printing} onClose={() => setPrinting(null)} />;
   if (board) return <Board view={view} onClose={() => setBoard(false)} />;
+  if (honoring && view.phase === 'finished') {
+    return (
+      <TournamentHonors
+        view={view}
+        onClose={() => {
+          setHonoring(false);
+          if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+        }}
+      />
+    );
+  }
 
   const local = isLocalView(view);
   const offline = isOfflineCode(code);
@@ -152,7 +165,24 @@ export function ConsoleTournament({ code, claim, helper, leader }: { code: strin
         <div className="kns-tournament-body">
           {current === 'overview' && (
             <>
-              {view.phase === 'finished' && <Podium view={view} />}
+              {view.phase === 'finished' && (
+                <>
+                  <KnsButton
+                    variant="primary"
+                    size="l"
+                    data-kns-autofocus=""
+                    onClick={() => {
+                      // Vollbild gibt es nicht überall (iPhone); dann füllt die Ehrung das Fenster.
+                      void document.documentElement.requestFullscreen?.().catch(() => {});
+                      setHonoring(true);
+                    }}
+                  >
+                    {t('tournament.honors.open')}
+                  </KnsButton>
+                  <Podium view={view} />
+                  <HonorList view={view} />
+                </>
+              )}
               {view.phase === 'finished' && local && view.isLeader && <NextPhase view={view} />}
               <RoundStart view={view} send={send} />
               {view.helperRole === 'helper' && <KnsBanner>🤝 {t('tournament.youHelp')}</KnsBanner>}

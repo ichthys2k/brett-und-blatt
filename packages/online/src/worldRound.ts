@@ -3,11 +3,15 @@
  * Rollen leben nur hier im Zustand; jedes Mitglied bekommt allein seine Sicht (`viewFor`).
  */
 import {
+  FZ_MAX_PLAYERS,
   FZ_MIN_PLAYERS,
   FZ_TEST_MIN_PLAYERS,
   act,
   applyPose,
+  botSee,
+  botStep,
   createState,
+  freshMind,
   forgetPoseTimes,
   mapById,
   nextDeadline,
@@ -16,15 +20,26 @@ import {
   silenced,
   tick,
   viewFor,
+  playerOf,
+  type ActOutcome,
   type FzAction,
+  type FzBot,
+  type FzBotMind,
   type FzMap,
   type FzResult,
   type FzState,
+  type FzView,
 } from '@brett-und-blatt/world-figurenzauber';
+import { Rng, type RngState } from '@brett-und-blatt/engine';
 import type { ClientMessage, ServerMessage } from './protocol';
 
 /** Mindestabstand zweier Posen je Mitglied (etwas unter dem 10-Hz-Takt, damit Schwankungen durchgehen). */
 export const FIGUR_POSE_MIN_MS = 60;
+/** Takt der Computerspieler, solange eine Runde läuft und jemand zuschaut; beim Raten genügt ein langsamer. */
+export const FIGUR_BOT_TICK_MS = 250;
+const BOT_GUESS_TICK_MS = 1000;
+/** Längster Schritt nach einer Verspätung, damit niemand springt. */
+const BOT_MAX_STEP_S = 0.6;
 
 /** Nachrichten, die auch jemand schicken darf, der sich gerade nicht äußern darf (Verwandelte, Zuschauer). */
 const SILENCED_ALLOWED: ReadonlySet<ClientMessage['type']> = new Set(['figur', 'figurPose', 'ping', 'leave', 'kick', 'answerKnock', 'pushUnsubscribe']);
@@ -39,6 +54,10 @@ export interface FigurSnapshot {
   state: FzState;
   entered: string[];
   map: string;
+  /** Computerspieler samt Gedächtnis (fehlt in älteren Ständen und ohne Bots). */
+  bots?: (FzBot & { mind: FzBotMind })[];
+  botRng?: RngState;
+  nextBot?: number;
 }
 
 /** Was der Raum dazu beisteuert. */
@@ -54,6 +73,10 @@ export class FigurRound {
   private entered = new Set<string>();
   private poseAt = new Map<string, number>();
   private readonly map: FzMap;
+  private bots = new Map<string, FzBot & { mind: FzBotMind }>();
+  private botRng: Rng;
+  private nextBot = 1;
+  private botAt = 0;
 
   constructor(
     private host: FigurHost,
@@ -63,6 +86,7 @@ export class FigurRound {
   ) {
     this.map = mapById(mapId);
     this.state = createState(seed);
+    this.botRng = Rng.fromSeed(seed, 'figurenzauber-bots');
   }
 
   static restore(snapshot: FigurSnapshot, host: FigurHost, testMode = false): FigurRound {
@@ -70,15 +94,28 @@ export class FigurRound {
     round.state = structuredClone(snapshot.state);
     forgetPoseTimes(round.state);
     round.entered = new Set(snapshot.entered);
+    for (const bot of snapshot.bots ?? []) round.bots.set(bot.id, structuredClone(bot));
+    if (snapshot.botRng) round.botRng = new Rng(snapshot.botRng);
+    round.nextBot = snapshot.nextBot ?? 1;
     return round;
   }
 
   snapshot(): FigurSnapshot {
-    return { state: structuredClone(this.state), entered: [...this.entered], map: this.map.id };
+    const bots = this.bots.size ? { bots: structuredClone([...this.bots.values()]), botRng: structuredClone(this.botRng.state), nextBot: this.nextBot } : {};
+    return { state: structuredClone(this.state), entered: [...this.entered], map: this.map.id, ...bots };
   }
 
   nextDeadline(): number | null {
-    return nextDeadline(this.state);
+    const times = [nextDeadline(this.state), this.botDue()].filter((t): t is number => t !== null);
+    return times.length ? Math.min(...times) : null;
+  }
+
+  /** Ist gerade nur ein Schritt der Computerspieler fällig (keine Phase, kein Tor, niemand abwesend)? */
+  onlyBotsDue(): boolean {
+    const now = this.host.now();
+    const due = this.botDue();
+    const rules = nextDeadline(this.state);
+    return due !== null && due <= now && (rules === null || rules > now);
   }
 
   /** Warum diese Nachricht hier nicht geht – oder null. */
@@ -91,8 +128,14 @@ export class FigurRound {
     return silenced(this.state, memberId);
   }
 
-  private present(): string[] {
+  private humans(): string[] {
     return [...this.entered].filter((id) => this.host.connected(id));
+  }
+
+  /** Wer mitspielt: die verbundenen Menschen und, solange jemand von ihnen da ist, die Computerspieler. */
+  private present(): string[] {
+    const humans = this.humans();
+    return humans.length ? [...humans, ...this.bots.keys()] : [];
   }
 
   private get minPlayers(): number {
@@ -103,19 +146,27 @@ export class FigurRound {
     return tick(this.state, this.map, this.present(), this.host.now(), this.minPlayers);
   }
 
+  private viewOf(id: string, present: number, now: number): FzView {
+    const view = viewFor(this.state, this.map, id, present, this.minPlayers, now);
+    if (this.bots.size) view.bots = [...this.bots.values()].map(({ id: bot, level }) => ({ id: bot, level }));
+    return view;
+  }
+
   private sendView(memberId: string, present = this.present().length): void {
     const now = this.host.now();
-    this.host.send(memberId, { type: 'figur', now, view: viewFor(this.state, this.map, memberId, present, this.minPlayers, now) });
+    this.host.send(memberId, { type: 'figur', now, view: this.viewOf(memberId, present, now) });
   }
 
   private broadcast(): void {
-    const present = this.present();
-    for (const id of present) this.sendView(id, present.length);
+    const present = this.present().length;
+    for (const id of this.humans()) this.sendView(id, present);
   }
 
   /** Fälliges erledigen (Wecker, Verbinden, Trennen). `force`: Sichten auch ohne Änderung schicken. */
   update(force = false): void {
-    if (!this.tickState() && !force) return;
+    let changed = this.tickState();
+    if (this.stepBots()) changed = true;
+    if (!changed && !force) return;
     this.broadcast();
     this.host.changed();
   }
@@ -130,7 +181,73 @@ export class FigurRound {
     this.poseAt.delete(memberId);
     this.entered.delete(memberId);
     removePlayer(this.state, this.map, memberId, this.host.now());
+    // Ohne Menschen spielen die Computerspieler nicht allein weiter.
+    if (!this.entered.size) setRunning(this.state, false);
     this.update(true);
+  }
+
+  /** Wann die Computerspieler wieder dran sind; null, wenn es nichts zu tun gibt oder niemand zuschaut. */
+  private botDue(): number | null {
+    if (!this.bots.size || !this.humans().length) return null;
+    const { phase, ending } = this.state;
+    if (phase === 'head' || phase === 'play') return [...this.bots.keys()].some((id) => playerOf(this.state, id)?.state === 'alive') ? this.botAt + FIGUR_BOT_TICK_MS : null;
+    if (phase !== 'end' || !ending || ending.revealed) return null;
+    const guessing = [...this.bots.keys()].some((id) => {
+      const p = playerOf(this.state, id);
+      return p?.state === 'figure' && p.role !== 'verwandler' && !p.guess;
+    });
+    return guessing ? this.botAt + BOT_GUESS_TICK_MS : null;
+  }
+
+  /** Eine Wirkung an alle, die sie sehen: Menschen bekommen sie geschickt, Computerspieler merken sie sich. */
+  private show(outcome: ActOutcome, now: number): void {
+    const { effect } = outcome;
+    if (!effect) return;
+    const present = this.present().length;
+    for (const id of outcome.witnesses ?? []) {
+      const bot = this.bots.get(id);
+      if (bot) botSee(bot.mind, bot.level, this.viewOf(id, present, now), effect, now, this.botRng);
+      else if (this.entered.has(id)) this.host.send(id, { type: 'figur', now, effect });
+    }
+  }
+
+  /** Alle Computerspieler einen Schritt weiter; true, wenn sich für alle etwas geändert hat (neue Sichten). */
+  private stepBots(): boolean {
+    const now = this.host.now();
+    const due = this.botDue();
+    if (due === null || now < due) return false;
+    const dt = Math.min(BOT_MAX_STEP_S, this.botAt ? (now - this.botAt) / 1000 : FIGUR_BOT_TICK_MS / 1000);
+    this.botAt = now;
+    let changed = false;
+    const humans = this.humans();
+    const present = humans.length + this.bots.size;
+    for (const [id, bot] of this.bots) {
+      if (!playerOf(this.state, id)) continue;
+      const step = botStep(bot.mind, bot.level, this.viewOf(id, present, now), this.map, now, dt, this.botRng);
+      if (step.pos) {
+        // Dieselbe Prüfung wie bei Menschen (Tempo, Kartengrenzen, Winden).
+        const outcome = applyPose(this.state, this.map, id, this.state.round, step.pos, step.yaw, now);
+        if (outcome.correct) bot.mind = freshMind(this.state.round);
+        if (outcome.doors) changed = true;
+        if (outcome.relay) for (const to of humans) this.host.send(to, { type: 'figurPose', from: id, p: step.pos, yaw: step.yaw });
+      }
+      if (step.action) {
+        const outcome = act(this.state, this.map, id, step.action, now);
+        if (!outcome.why) {
+          changed = true;
+          this.show(outcome, now);
+        }
+      }
+    }
+    // Ein Zug kann die Runde oder das Raten beendet haben.
+    return this.tickState() || changed;
+  }
+
+  private addBot(level: FzBot['level']): boolean {
+    if (this.entered.size + this.bots.size >= FZ_MAX_PLAYERS) return false;
+    const id = `b${this.nextBot++}`;
+    this.bots.set(id, { id, level, mind: freshMind() });
+    return true;
   }
 
   action(memberId: string, action: FzAction, isHost: boolean): void {
@@ -148,6 +265,18 @@ export class FigurRound {
       reply();
       return this.remove(memberId);
     }
+    if (action.act === 'addBot' || action.act === 'removeBot') {
+      if (!isHost) return reply('forbidden');
+      if (this.state.phase !== 'waiting') return reply('phase');
+      if (action.act === 'addBot') {
+        if (!this.addBot(action.level)) return reply('forbidden');
+      } else {
+        if (!this.bots.delete(action.bot)) return reply('target');
+        removePlayer(this.state, this.map, action.bot, now);
+      }
+      reply();
+      return this.update(true);
+    }
     if (action.act === 'start' || action.act === 'stop') {
       if (!isHost) return reply('forbidden');
       if (action.act === 'start' && this.present().length < this.minPlayers) return reply('players');
@@ -158,7 +287,7 @@ export class FigurRound {
     const outcome = act(this.state, this.map, memberId, action, now);
     reply(outcome.why);
     if (outcome.why) return;
-    if (outcome.effect) for (const id of outcome.witnesses ?? []) if (this.entered.has(id)) this.host.send(id, { type: 'figur', now, effect: outcome.effect });
+    this.show(outcome, now);
     this.update(true);
   }
 
@@ -172,7 +301,7 @@ export class FigurRound {
     if (outcome.correct) this.host.send(memberId, { type: 'figur', now, correct: { round: message.round, p: outcome.correct } });
     if (!outcome.relay) return;
     const relay: ServerMessage = { type: 'figurPose', from: memberId, p: message.p, yaw: message.yaw, ...(message.a ? { a: message.a } : {}) };
-    for (const id of this.present()) if (id !== memberId) this.host.send(id, relay);
+    for (const id of this.humans()) if (id !== memberId) this.host.send(id, relay);
     // Trittplatten: nur bei einem Wechsel neue Sichten.
     if (outcome.doors) this.broadcast();
   }

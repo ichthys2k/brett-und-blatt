@@ -30,9 +30,20 @@ export interface StoredBackup {
  */
 export const BACKUP_REVOKED = 'WIDERRUFEN';
 
+/**
+ * Gelöschte Sicherung („Pass überall löschen“): Wer Kennung und Stand kennt (also wer schreiben darf), ersetzt den Block durch
+ * diesen leeren Vermerk. Danach nimmt der Server keinen Stand mehr an (410, `deleted`), damit ein zweites Gerät den Pass nicht
+ * wieder hochlädt; es erfährt beim nächsten Abgleich, dass der Pass gelöscht wurde. Der Vermerk enthält nichts Persönliches und
+ * verfällt wie jede Sicherung nach `BACKUP_TTL_MS` ohne Zugriff.
+ */
+export const BACKUP_DELETED = 'GELOESCHT';
+
+/** Ist der gespeicherte Block nur noch ein Vermerk (widerrufen oder gelöscht)? */
+export const isBackupTombstone = (data: string): boolean => data === BACKUP_REVOKED || data === BACKUP_DELETED;
+
 export type BackupPutResult =
   | { status: 200; stored: StoredBackup }
-  | { status: 410 }
+  | { status: 410; reason: 'revoked' | 'deleted' }
   | { status: 409; current: StoredBackup | null }
   | { status: 400; error: string };
 
@@ -42,7 +53,7 @@ export function applyBackupPut(current: StoredBackup | null, body: unknown, now:
   const { data, rev } = body as Record<string, unknown>;
   if (typeof data !== 'string' || data.length === 0 || data.length > BACKUP_MAX_BYTES || !/^[A-Za-z0-9+/=]+$/.test(data)) return { status: 400, error: 'data' };
   if (typeof rev !== 'number' || !Number.isInteger(rev) || rev < 0) return { status: 400, error: 'rev' };
-  if (current?.data === BACKUP_REVOKED) return { status: 410 };
+  if (current && isBackupTombstone(current.data)) return { status: 410, reason: current.data === BACKUP_DELETED ? 'deleted' : 'revoked' };
   if (rev !== (current?.rev ?? 0)) return { status: 409, current };
   return { status: 200, stored: { data, rev: rev + 1, at: now } };
 }

@@ -184,7 +184,7 @@ export function itemIconTier(size: number | undefined): ItemIconTier {
   return size <= 20 ? 'k16' : size <= 40 ? 'k32' : 'k96';
 }
 
-export { useStickerLook } from './stickerLook';
+export { stickerFrom, useStickerLook } from './stickerLook';
 
 /** Gibt es ein farbiges Mini-Icon mit dieser Kennung? */
 export function hasItemIcon(name: string): name is ItemIconName {

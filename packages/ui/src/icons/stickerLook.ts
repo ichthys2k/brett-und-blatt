@@ -24,8 +24,11 @@ const group = (shapes: string, fill: string, stroke: string, width: number) =>
 /** Innerer Teil des SVG eines Sticker-Symbols; `undefined`, wenn es den Namen nicht gibt. */
 export function stickerBody(name: string): string | undefined {
   const entry = STICKER_SPRITE[name];
-  if (!entry) return undefined;
-  const [color, fills, lines, dots] = entry;
+  return entry && stickerFrom(...entry);
+}
+
+/** Dasselbe für Zeichnungen außerhalb der Symbolschrift: Farbe, Flächen, Linien, gefüllte Punkte. */
+export function stickerFrom(color: string, fills: string, lines: string, dots: string): string {
   const border = group(fills + lines + dots, 'none', '#fff', 6.4) + group(fills + dots, '#fff', '#fff', 6.4);
   // Ohne Fläche (Pfeile, Kreuze) wird die Linie selbst farbig und dunkel umrandet.
   if (!fills && !dots) return border + group(lines, 'none', INK, 4.2) + group(lines, 'none', color, 1.7);

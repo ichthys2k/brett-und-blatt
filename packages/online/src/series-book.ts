@@ -1,5 +1,6 @@
 import { can } from './capabilities';
 import { orgCapabilities, type OrgRole } from './org-roles';
+import { DELETED_PASS_NAME } from './names';
 import { seriesStandings, type PointScheme, type SeriesRow, type SeriesTournament } from './series';
 
 /*
@@ -169,6 +170,26 @@ export class SeriesBook {
     this.s.entries = this.s.entries.filter((e) => e.code !== code);
     this.touch();
     return null;
+  }
+
+  /**
+   * „Pass überall löschen“: ersetzt in allen gemeldeten Turnieren den Namen der Person mit dieser Kurzkennung durch „Gelöschter
+   * Pass“ und die Kennung durch eine zufällige (für alle Einträge dieselbe), damit die Ergebnisse eine Zeile bleiben, sich aber
+   * niemandem mehr zuordnen lassen. Die Aufbewahrungsfrist verlängert sich nicht. Gibt die Zahl der geänderten Einträge zurück.
+   */
+  forget(key: string): number {
+    if (!/^[0-9a-f]{16}$/.test(key)) return 0;
+    const replacement = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+    let count = 0;
+    for (const entry of this.s.entries) {
+      for (const player of entry.players) {
+        if (player.key !== key) continue;
+        player.name = DELETED_PASS_NAME;
+        player.key = replacement;
+        count++;
+      }
+    }
+    return count;
   }
 
   /** Erzeugt einen Einmalcode, mit dem ein anderes Gerät die Leitung der Serie übernimmt. */

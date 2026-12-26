@@ -1,7 +1,7 @@
 import type { SeriesEntry } from './series-book';
 import { OPEN_ROOM_REFRESH_MS } from './lobby';
 import { AVATARS } from './avatars';
-import { cleanAvatar, cleanName } from './names';
+import { cleanAvatar, cleanName, DELETED_PASS_AVATAR, DELETED_PASS_NAME } from './names';
 import { can } from './capabilities';
 import { orgCapabilities, type OrgRole } from './org-roles';
 import type { OpenRoomListing } from './protocol';
@@ -11,7 +11,7 @@ import { SCHEDULE_MAX_MINUTES, assignFields, isLocal, outcomeFromEntry, plannedS
 import type { PointRules } from './tournament/protocol';
 import { deadlineOutcome, dueAt, roomRequest, setReady, sideOfSeat, type MatchRoomRequest, type RoomReport } from './tournament/online-play';
 import { TABLE_SIZE_MAX, TABLE_SIZE_MIN, autoStartTables, decideTable, isTables, rerank, setTableReady, tableDeadlinePlaces, tableRoomRequest, tableSizes, tableStandings, validPlaces, placesFromScores } from './tournament/table-rounds';
-import { chooseDisciplines, hasDisciplines, matchGame, pickGame, setWishes, wishCounts } from './tournament/disciplines';
+import { chooseDisciplines, hasDisciplines, matchGame, needsPick, pickGame, setWishes, wishCounts } from './tournament/disciplines';
 import { bestOfStage, checkSeriesScore } from './tournament/best-of';
 import { autoStart, completedStages, isEvening, isHeld, roundInProgress, scoredView, startStage, startableStage, timeIsUp } from './tournament/evening';
 import { seededShuffle } from './tournament/pairing';
@@ -333,7 +333,7 @@ export class Tournament {
         ranking: this.ranking(),
         ...(this.rankingTies() ? { ties: this.rankingTies()! } : {}),
       },
-      tokens: Object.fromEntries(singles.filter((p) => !p.pair && !p.members).map((p) => [p.id, p.token])),
+      tokens: Object.fromEntries(singles.filter((p) => !p.pair && !p.members && p.token).map((p) => [p.id, p.token])),
     };
   }
 
@@ -344,6 +344,8 @@ export class Tournament {
 
   /** Leitung oder Mitleitung. */
   isLeader(token: string): boolean {
+    // Nach „Pass überall löschen“ ist die Kennung der Leitung eines beendeten Turniers leer.
+    if (token === '') return false;
     return token === this.s.leaderToken || this.helperOf(token)?.role === 'coleader' || this.orgCan(token, 'tools');
   }
 
@@ -471,6 +473,65 @@ export class Tournament {
     this.s.players = this.s.players.filter((p) => p.token !== token);
     if (gone && this.s.wishes) delete this.s.wishes[gone.id];
     this.touch();
+    return null;
+  }
+
+  /**
+   * „Pass überall löschen“: ersetzt den eigenen Namen und das Bild durch „Gelöschter Pass“ und trennt die Kennung vom Eintrag;
+   * Ergebnisse bleiben. In der Einschreibung (online) wird man ausgetragen; im laufenden Turnier zählt man danach als
+   * zurückgezogen (Teams ganz). Die Leitung eines noch nicht beendeten Turniers behält ihre Kennung, damit es verwaltbar bleibt.
+   * Die Hinweis-Abos entfernt der Server (`forgetTournamentPush`). Mehrfaches Aufrufen schadet nicht; die Aufbewahrungsfrist
+   * verlängert sich dadurch nicht.
+   */
+  forgetMe(token: string): string | null {
+    if (!token) return 'Ungültige Anmeldung.';
+    const s = this.s;
+    let changed = false;
+    if (s.lateRequests?.some((p) => p.token === token)) {
+      s.lateRequests = s.lateRequests.filter((p) => p.token !== token);
+      changed = true;
+    }
+    if (s.removed?.includes(token)) s.removed = s.removed.filter((t) => t !== token);
+    for (const helper of s.helpers ?? []) helper.tokens = helper.tokens.filter((t) => t !== token);
+    const anonymize = (entry: { token: string; name: string; avatar: string }) => {
+      entry.token = '';
+      entry.name = DELETED_PASS_NAME;
+      entry.avatar = DELETED_PASS_AVATAR;
+      changed = true;
+    };
+    for (const player of s.roster ?? []) if (player.token === token) anonymize(player);
+    const gone = s.players.filter((p) => ownsToken(p, token));
+    for (const player of gone) {
+      if (s.wishes) delete s.wishes[player.id];
+      delete s.claims[player.id];
+      if (player.members) {
+        for (const member of player.members) if (member.token === token) anonymize(member);
+        player.name = player.members.map((m) => m.name).join(' & ');
+        player.avatar = player.members[0]!.avatar;
+        player.token = player.members[0]!.token;
+        changed = true;
+      } else if (s.phase === 'signup' && !isLocal(s)) {
+        s.players = s.players.filter((p) => p !== player);
+        changed = true;
+        continue;
+      } else anonymize(player);
+      if (s.phase === 'running') player.withdrawn = true;
+    }
+    // Zufallspartner (vor Ort): Der Name des Rundenteams setzt sich aus den Namen der Mitglieder zusammen.
+    for (const pair of s.players.filter((p) => p.pair?.some((id) => gone.some((g) => g.id === id)))) {
+      pair.name = pair.pair!.map((id) => s.players.find((p) => p.id === id)?.name ?? DELETED_PASS_NAME).join(' & ').slice(0, ENTRANT_NAME_LENGTH);
+    }
+    if (s.leaderToken === token) {
+      s.leaderName = DELETED_PASS_NAME;
+      if (s.phase === 'finished') {
+        s.leaderToken = '';
+        delete s.leaderTransfer;
+      }
+      changed = true;
+    }
+    if (!changed) return null;
+    if (s.phase === 'running') this.settle();
+    this.reportSeriesAgain();
     return null;
   }
 
@@ -638,6 +699,69 @@ export class Tournament {
     match.status = 'open';
     match.roomCode = null;
     this.decide(match, winner === 'draw' ? { winner: null, draw: true, walkover: false, byLeader: true } : winner === 'none' ? { winner: null, draw: false, walkover: true, byLeader: true } : { winner, draw: false, walkover: true, byLeader: true });
+    this.settle();
+    this.reportSeriesAgain();
+    this.touch();
+    return null;
+  }
+
+  /** „Am Tisch spielen“ ein- oder ausschalten (Leitung), auch während das Turnier läuft. */
+  setTablePlay(token: string, on: boolean): string | null {
+    if (!this.isLeader(token)) return 'Das darf nur die Leitung.';
+    if (this.s.phase === 'finished') return 'Das Turnier ist beendet.';
+    if (this.s.settings.format !== 'league' || isLocal(this.s)) return '„Am Tisch spielen“ gibt es nur im Bundesliga-Modus online.';
+    if (on) this.s.settings.tablePlay = true;
+    else {
+      delete this.s.settings.tablePlay;
+      for (const match of this.s.matches) delete match.tableReport;
+    }
+    this.touch();
+    return null;
+  }
+
+  private tableSide(token: string, matchId: string): { match: TournamentMatch; side: MatchSide } | string {
+    const match = this.match(matchId);
+    const side = match?.slots.findIndex((slot) => slot.player === this.playerByToken(token)?.id) ?? -1;
+    if (!match || side < 0) return 'Das ist nicht deine Partie.';
+    if (!this.s.settings.tablePlay) return 'In diesem Turnier wird nur in der App gespielt.';
+    if (this.s.phase !== 'running' || (match.status !== 'open' && match.status !== 'running')) return 'Diese Partie ist gerade nicht spielbar.';
+    if (isHeld(this.s, match)) return 'Die Runde hat noch nicht begonnen.';
+    return { match, side: side as MatchSide };
+  }
+
+  /** Am Tisch gespielt: Eine Seite meldet das Ergebnis; es zählt erst mit `answerTable` der anderen. */
+  reportTable(token: string, matchId: string, winner: MatchSide | 'draw' | null, game?: string): string | null {
+    const found = this.tableSide(token, matchId);
+    if (typeof found === 'string') return found;
+    const { match, side } = found;
+    if (match.tableReport && match.tableReport.side !== side) return 'Dein Gegenüber hat schon gemeldet. Bitte erst darauf antworten.';
+    if (winner === null) {
+      delete match.tableReport;
+      this.touch();
+      return null;
+    }
+    if (winner === 'draw' && this.needsWinner(match)) return 'Im K.-o.-Spiel braucht es einen Sieger.';
+    if (needsPick(this.s, match) && !this.s.settings.disciplines?.includes(game ?? '')) return 'Bitte wähle, was ihr gespielt habt.';
+    match.tableReport = { side, winner, ...(needsPick(this.s, match) ? { game: game! } : {}) };
+    this.touch();
+    return null;
+  }
+
+  answerTable(token: string, matchId: string, ok: boolean): string | null {
+    const found = this.tableSide(token, matchId);
+    if (typeof found === 'string') return found;
+    const { match, side } = found;
+    const report = match.tableReport;
+    if (!report || report.side === side) return 'Hier gibt es nichts zu bestätigen.';
+    if (!ok) {
+      delete match.tableReport;
+      this.touch();
+      return null;
+    }
+    if (report.game !== undefined && match.gameId === undefined) match.gameId = report.game;
+    // Ein schon geöffneter Spielraum wird damit gegenstandslos; seine Meldung zählt nicht mehr.
+    match.roomCode = null;
+    this.decide(match, { winner: report.winner === 'draw' ? null : report.winner, draw: report.winner === 'draw', walkover: false });
     this.settle();
     this.reportSeriesAgain();
     this.touch();
@@ -1156,6 +1280,7 @@ export class Tournament {
   }
 
   private decide(match: TournamentMatch, outcome: MatchOutcome): void {
+    delete match.tableReport;
     match.outcome = outcome;
     match.status = 'done';
     match.finishedAt = this.deps.now();

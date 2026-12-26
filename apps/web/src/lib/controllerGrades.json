@@ -754,5 +754,14 @@
     "presses": 6,
     "textInput": false,
     "unreachable": 0
+  },
+  "table-match": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 16,
+    "textInput": false,
+    "unreachable": 0
   }
 }

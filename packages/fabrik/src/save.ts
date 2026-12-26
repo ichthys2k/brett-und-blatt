@@ -1,0 +1,190 @@
+/**
+ * Speicherformat in Stücken zu 16 × 16 Feldern, je Ort getrennt. Felder zählen ab der Ecke der
+ * Baufläche, ein Strang gehört zum Stück seines ersten Felds. Orte dürfen verschiedene Takte haben,
+ * was dazwischen unterwegs ist, steht unter `verkehr`. Fehlt der Laufzustand eines Orts oder ist er
+ * beschädigt, beginnt er mit leeren Bahnen, der Bau bleibt.
+ */
+import { CATALOG_VERSION, WARES } from './catalog';
+import { createFactory } from './factory';
+import type { Factory } from './factory';
+import { laneDir, neighbour } from './grid';
+import { siteFromImage, siteImage } from './image';
+import type { BuildingRow, MachineRow, RouteRow, SiteImage } from './image';
+import { KERNEL_VERSION } from './step';
+import type { Timetable, TimetableEntry } from './timetable';
+import { TICKS_PER_SECOND } from './types';
+import type { SiteSpec, TrainMessage } from './types';
+
+/** Bei jeder Änderung des Speicherformats erhöhen. */
+export const FORMAT = 1;
+const CHUNK = 16;
+
+/** Schlüssel → JSON-Text. */
+export type SavedFactory = Record<string, string>;
+
+interface Head { format: number; kernel: number; catalog: number; sites: number[] }
+interface SiteHead extends Pick<SiteImage, 'tick' | 'nextBuilding' | 'nextRoute' | 'stock' | 'delivered' | 'produced' | 'consumed'> {
+  /** Stücke mit Laufzustand, damit ein fehlendes auffällt. */
+  running: string[];
+}
+/** `x` und `y` im Stück, Ebene 1 = Brücke; `length` Felder in Laufrichtung. */
+type BeltRun = [x: number, y: number, layer: number, value: number, length: number];
+type SavedBuilding = [id: number, type: number, x: number, y: number, recipe: number, filter: number];
+interface BuildChunk { belts: BeltRun[]; buildings: SavedBuilding[] }
+interface RunChunk { strands: number[][]; machines: MachineRow[] }
+interface SavedTraffic { site: number; routes: RouteRow[]; waiting: TrainMessage[]; inbox: TrainMessage[] }
+
+export function saveFactory(factory: Factory): SavedFactory {
+  const images = factory.sites.map((site) => ({ site, image: siteImage(site) }));
+  const saved: SavedFactory = {};
+  const put = (key: string, value: unknown): void => { saved[key] = JSON.stringify(value); };
+  put('kopf', { format: FORMAT, kernel: KERNEL_VERSION, catalog: CATALOG_VERSION, sites: factory.sites.map((s) => s.id) } satisfies Head);
+  for (const { site, image } of images) {
+    const build = new Map<string, BuildChunk>();
+    const run = new Map<string, RunChunk>();
+    const locate = (cell: number): { key: string; x: number; y: number } => {
+      const x = cell % site.width;
+      const y = Math.floor(cell / site.width);
+      return { key: `${Math.floor(x / CHUNK)},${Math.floor(y / CHUNK)}`, x: x % CHUNK, y: y % CHUNK };
+    };
+    const buildAt = (key: string): BuildChunk => entry(build, key, () => ({ belts: [], buildings: [] }));
+    const runAt = (key: string): RunChunk => entry(run, key, () => ({ strands: [], machines: [] }));
+    for (const [lane, value] of image.belts) {
+      const start = locate(lane >> 1);
+      // Nur am Anfang eines geraden Stücks beginnt eine Lauflänge.
+      const back = neighbour(lane >> 1, (laneDir(value) + 2) & 3, site.width, site.height);
+      if (back >= 0 && site.lanes[back * 2 + (lane & 1)] === value && locate(back).key === start.key) continue;
+      let length = 0;
+      for (let cell = lane >> 1; cell >= 0; cell = neighbour(cell, laneDir(value), site.width, site.height)) {
+        if (site.lanes[cell * 2 + (lane & 1)] !== value || locate(cell).key !== start.key) break;
+        length++;
+      }
+      buildAt(start.key).belts.push([start.x, start.y, lane & 1, value, length]);
+    }
+    const home = new Map<number, string>();
+    for (const [id, type, at, recipe, filter] of image.buildings) {
+      const { key, x, y } = locate(at);
+      home.set(id, key);
+      buildAt(key).buildings.push([id, type, x, y, recipe, filter]);
+    }
+    for (const [first, ...rest] of image.strands) {
+      const { key, x, y } = locate(first! >> 1);
+      runAt(key).strands.push([(y * CHUNK + x) * 2 + (first! & 1), ...rest]);
+    }
+    for (const row of image.machines) runAt(home.get(row[0])!).machines.push(row);
+    const { tick, nextBuilding, nextRoute, stock, delivered, produced, consumed } = image;
+    put(`ort:${site.id}:kopf`, { tick, nextBuilding, nextRoute, stock, delivered, produced, consumed, running: [...run.keys()] } satisfies SiteHead);
+    for (const [key, chunk] of build) put(`ort:${site.id}:bau:${key}`, chunk);
+    for (const [key, chunk] of run) put(`ort:${site.id}:lauf:${key}`, chunk);
+  }
+  put('verkehr', images.map(({ site, image }) =>
+    ({ site: site.id, routes: image.routes, waiting: image.waiting, inbox: image.inbox }) satisfies SavedTraffic));
+  put('fahrplan', timetableOf(factory));
+  return saved;
+}
+
+function entry<K, V>(map: Map<K, V>, key: K, create: () => V): V {
+  let value = map.get(key);
+  if (!value) map.set(key, (value = create()));
+  return value;
+}
+
+export type LoadResult =
+  /** `emptied`: Orte, deren Laufzustand fehlte oder beschädigt war. */
+  | { ok: true; factory: Factory; emptied: number[] }
+  /** `newer`: von einer neueren Fassung gespeichert. `size`: Der Bau passt nicht auf die Fläche. */
+  | { ok: false; reason: 'broken' | 'newer' | 'size' };
+
+export function loadFactory(specs: readonly SiteSpec[], saved: SavedFactory): LoadResult {
+  try {
+    const head = JSON.parse(saved.kopf!) as Head;
+    if (head.format > FORMAT || head.kernel > KERNEL_VERSION || head.catalog > CATALOG_VERSION) return { ok: false, reason: 'newer' };
+    const traffic = JSON.parse(saved.verkehr!) as SavedTraffic[];
+    const emptied: number[] = [];
+    const sites = [];
+    for (const id of head.sites) {
+      const spec = specs.find((s) => s.id === id);
+      const lanes = traffic.find((t) => t.site === id);
+      if (!spec || !lanes) return { ok: false, reason: 'broken' };
+      const siteHead = JSON.parse(saved[`ort:${id}:kopf`]!) as SiteHead;
+      const image: SiteImage = { ...siteHead, ...readBuild(spec, saved), ...lanes, strands: [], machines: [] };
+      const run = readRun(spec, saved, siteHead.running);
+      const loaded = image.belts && siteFromImage(spec, { ...image, ...run });
+      if (!loaded) return { ok: false, reason: 'size' };
+      if (loaded.runLost) emptied.push(id);
+      sites.push(loaded.site);
+    }
+    return { ok: true, factory: createFactory(sites), emptied };
+  } catch {
+    return { ok: false, reason: 'broken' };
+  }
+}
+
+/** Alle Stücke einer Art mit dem Feld ihrer Ecke. */
+function* chunks<T>(saved: SavedFactory, prefix: string): Generator<{ chunk: T; x: number; y: number }> {
+  for (const key of Object.keys(saved)) {
+    if (!key.startsWith(prefix)) continue;
+    const [cx, cy] = key.slice(prefix.length).split(',').map(Number);
+    yield { chunk: JSON.parse(saved[key]!) as T, x: cx! * CHUNK, y: cy! * CHUNK };
+  }
+}
+
+function readBuild(spec: SiteSpec, saved: SavedFactory): { belts: [number, number][]; buildings: BuildingRow[] } {
+  const belts: [number, number][] = [];
+  const buildings: BuildingRow[] = [];
+  // Felder außerhalb der Fläche ergeben -1 und werden beim Bauen abgelehnt.
+  const cellAt = (x: number, y: number): number => (x < spec.width && y < spec.height ? y * spec.width + x : -1);
+  for (const { chunk, x, y } of chunks<BuildChunk>(saved, `ort:${spec.id}:bau:`)) {
+    for (const [dx, dy, layer, value, length] of chunk.belts) {
+      let cell = cellAt(x + dx, y + dy);
+      for (let i = 0; i < length; i++) {
+        belts.push([cell < 0 ? -1 : cell * 2 + layer, value]);
+        if (cell >= 0) cell = neighbour(cell, laneDir(value), spec.width, spec.height);
+      }
+    }
+    for (const [id, type, dx, dy, recipe, filter] of chunk.buildings) {
+      buildings.push([id, type, cellAt(x + dx, y + dy), recipe, filter]);
+    }
+  }
+  return { belts: belts.sort(([a], [b]) => a - b), buildings: buildings.sort(([a], [b]) => a - b) };
+}
+
+/** Der Laufzustand gilt nur als vollständiger Satz. Fehlt ein Stück, bleibt er leer. */
+function readRun(spec: SiteSpec, saved: SavedFactory, expected: readonly string[]): { strands: number[][]; machines: MachineRow[] } {
+  const prefix = `ort:${spec.id}:lauf:`;
+  const none = { strands: [], machines: [] };
+  if (expected.some((key) => saved[prefix + key] === undefined)) return none;
+  try {
+    const strands: number[][] = [];
+    const machines: MachineRow[] = [];
+    for (const { chunk, x, y } of chunks<RunChunk>(saved, prefix)) {
+      for (const [local, ...rest] of chunk.strands) {
+        const cell = local! >> 1;
+        strands.push([((y + Math.floor(cell / CHUNK)) * spec.width + x + (cell % CHUNK)) * 2 + (local! & 1), ...rest]);
+      }
+      machines.push(...chunk.machines);
+    }
+    return { strands, machines };
+  } catch {
+    return none;
+  }
+}
+
+/** Auszug für die offene Welt. */
+export function timetableOf(factory: Factory): Timetable {
+  const entries: TimetableEntry[] = [];
+  for (const site of factory.sites) {
+    for (const route of site.routes.values()) {
+      const mine = (m: TrainMessage): boolean => m.owner === site.id && m.route === route.id;
+      const out = factory.sites.flatMap((s) => s.inbox).find((m) => mine(m));
+      const unloading = factory.sites.flatMap((s) => s.waiting).find((m) => mine(m));
+      const phase = out ? (out.kind === 'cargo' ? 'out' : 'back') : unloading ? 'unload' : 'dock';
+      entries.push({
+        from: site.id, to: route.to, ware: WARES[route.ware]!.name, capacity: route.capacity, travel: route.travelTicks,
+        round: route.round || 2 * route.travelTicks, phase,
+        since: out?.depart ?? unloading?.arrive ?? site.tick, load: out?.load ?? unloading?.load ?? 0,
+      });
+    }
+  }
+  return { format: 1, ticksPerSecond: TICKS_PER_SECOND, tick: Math.min(...factory.sites.map((s) => s.tick)), entries };
+}

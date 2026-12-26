@@ -60,9 +60,9 @@ export const ITEM_ICONS: Readonly<Record<string, HudIcon>> = {
 };
 
 /** Zustände in der Reihenfolge von `BUFF_KINDS`. */
-export const BUFF_ICONS: readonly HudIcon[] = [OWN.langsam, OWN.galopp, S('schild'), S('tarnung'), S('drehen'), S('burg'), S('tee'), S('tee'), S('keks'), S('stern'), S('tarnung'), S('ruf'), S('karten'), S('stern'), S('drehen'), OWN.galopp, S('schneemann'), S('tarnung'), S('burg')];
+export const BUFF_ICONS: readonly HudIcon[] = [OWN.langsam, OWN.galopp, S('schild'), S('tarnung'), S('drehen'), S('burg'), S('tee'), S('tee'), S('keks'), S('stern'), S('tarnung'), S('ruf'), S('karten'), S('stern'), S('drehen'), OWN.galopp, S('schneemann'), S('tarnung'), S('burg'), S('mauer'), S('burg'), OWN.galopp, S('schneeball'), S('schild'), S('karten'), S('tarnung'), S('karten'), OWN.platscher, S('schneeball'), OWN.galopp, S('trocken'), S('schild')];
 /** Zustände, die einen bremsen oder stören (rot umrandet). */
-export const BUFF_BAD: readonly number[] = [0, 4, 11, 14, 17];
+export const BUFF_BAD: readonly number[] = [0, 4, 11, 14, 17, 24, 25, 26, 27];
 
 export const KAMERA_ICON = OWN.kamera;
 export const ICON = {

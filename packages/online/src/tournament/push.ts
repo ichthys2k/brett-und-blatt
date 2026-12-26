@@ -63,6 +63,14 @@ export function pushStateFromJSON(raw: unknown, options: { allowLocal?: boolean 
   return state;
 }
 
+/** Vergisst alles, was zu dieser Kennung gehört: Abo, gemerkte Meldungen und Spam-Schutz („Pass überall löschen“). */
+export function forgetTournamentPush(state: TournamentPushState, token: string): void {
+  state.book.remove(token);
+  state.limiter.remove(token);
+  // Schlüssel: Art:Anlass:Kennung.
+  for (const key of [...state.sent]) if (key.endsWith(`:${token}`)) state.sent.delete(key);
+}
+
 /** Topic: höchstens 32 Zeichen aus dem base64url-Alphabet. */
 function topicOf(prefix: string, id: string): string {
   return `${prefix}-${id}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 32);

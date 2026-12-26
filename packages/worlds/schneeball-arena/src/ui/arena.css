@@ -952,6 +952,18 @@
   width: max-content;
   transform: translateX(-50%);
 }
+/* „Alles umgedreht“: ein Kartenrücken verdeckt Figur und Namen (nur Anzeige). */
+.sba-cardback {
+  position: absolute;
+  left: -20px;
+  bottom: -40px;
+  width: 40px;
+  height: 58px;
+  border: 3px solid #fffdf6;
+  border-radius: 7px;
+  background: repeating-linear-gradient(45deg, #5a4d8a 0 5px, #9b8fc4 5px 10px);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
 .sba-name {
   display: flex;
   align-items: center;

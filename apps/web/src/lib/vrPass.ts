@@ -2,7 +2,8 @@
  * Pass in die VR-Brille (#1123): Die Web-App zeigt einen Kurzcode (Kopplungsweg wie beim Pass-Übertragen, #732, mit
  * Prüfbild), die VR-App gibt ihn ein und bekommt eine **Lese-Kopie**: Name, Bild, ob die Anwesenheit eingeschaltet
  * ist, die Freunde (für Freundesliste und Anklopfen in der Taverne, #1120), die Pokale und die Brezelbach-Stempel
- * (für die eigene Stube). Kein Passschlüssel, keine Sicherungscodes, kein Gerätekennzeichen.
+ * (für die eigene Stube), dazu die Verbindungsnummer für die Partien aus der Brille (`vrGames.ts`). Kein Passschlüssel,
+ * keine Sicherungscodes, kein Gerätekennzeichen.
  */
 import { stampOverview } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from './brezelbachStore';
@@ -10,6 +11,8 @@ import { activeFriends, type Friend } from './friendsCore';
 import { isPresenceOn, loadFriends } from './friends';
 import { sendPairingPayload, startPairing, type PairingSession } from './pairing';
 import { TROPHIES_KEY } from './passRecorder';
+import { passBook } from './passes';
+import { ensureVrLink } from './vrLink';
 import { sanitizeTrophies } from './pokale';
 import { findGame } from './registry';
 import { storage } from './storage';
@@ -37,6 +40,8 @@ export interface VrPassPayload {
   friends: Friend[];
   trophies: VrTrophy[];
   stamps: { icon: string; name: string }[];
+  /** Verbindungsnummer dieses Passes für „Partien aus der Brille holen“; Gäste haben keine. */
+  link?: string;
 }
 
 function loadTrophies() {
@@ -66,7 +71,8 @@ export function buildVrPass(): VrPassPayload {
   } catch {
     stamps = [];
   }
-  return { kind: 'vr-pass', v: 1, name: profile?.name ?? 'Gast', avatar: profile?.avatar ?? '🙂', presence: isPresenceOn(), friends: activeFriends(loadFriends()), trophies, stamps };
+  const link = passBook.activeIsGuest() ? null : ensureVrLink();
+  return { kind: 'vr-pass', v: 1, name: profile?.name ?? 'Gast', avatar: profile?.avatar ?? '🙂', presence: isPresenceOn(), friends: activeFriends(loadFriends()), trophies, stamps, ...(link ? { link } : {}) };
 }
 
 export const startVrPass = (): Promise<PairingSession> => startPairing('give', VR_PASS_DEVICE);

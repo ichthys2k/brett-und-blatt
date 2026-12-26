@@ -94,7 +94,7 @@ export function MatchItem({ view, m, title }: { view: TournamentView; m: Match; 
   const score = m.outcome?.score ? m.outcome.score.join(':') : null;
   const note = outcomeNote(m);
   const status = m.status === 'running' ? (m.field !== undefined ? `📍 ${fieldName(view, m.field)}` : `🔴 ${t('tournament.live')}`) : undefined;
-  const meta = [title, score, note && !m.outcome?.bye ? note : null, m.replays > 0 && !m.outcome ? t('tournament.replay') : null].filter(Boolean).join(' · ') || undefined;
+  const meta = [title, score, m.tableReport ? t('tournament.atTable.pending') : null, note && !m.outcome?.bye ? note : null, m.replays > 0 && !m.outcome ? t('tournament.replay') : null].filter(Boolean).join(' · ') || undefined;
   return (
     <KnsListItem
       className={mine ? 'kns-match-mine' : undefined}
@@ -367,6 +367,8 @@ export function MyMatches({ view, send }: { view: TournamentView; send: Send }) 
             <div className="kns-my-match-actions">
               {isEveningView(view) && stage?.startedAt === undefined ? (
                 <KnsBanner>🌙 {t('tournament.heldHint')}</KnsBanner>
+              ) : m.tableReport ? (
+                <TableAnswer view={view} match={m} side={side} other={label(other)} send={send} />
               ) : view.settings.pairChoice === true && !m.gameId ? (
                 <PickGame view={view} match={m} side={side} other={label(other)} send={send} />
               ) : m.status === 'running' ? (
@@ -385,11 +387,61 @@ export function MyMatches({ view, send }: { view: TournamentView; send: Send }) 
                   ✅ {t('tournament.ready')}
                 </KnsButton>
               )}
+              {view.settings.tablePlay && !m.tableReport && !(isEveningView(view) && stage?.startedAt === undefined) && <TableEntry view={view} match={m} side={side} other={label(other)} send={send} />}
             </div>
           </div>
         );
       })}
     </KnsSection>
+  );
+}
+
+/** Am Tisch gespielt: eigenes Ergebnis melden. Es zählt erst, wenn die andere Seite „Stimmt“ tippt. */
+function TableEntry({ view, match, side, other, send }: { view: TournamentView; match: Match; side: number; other: string; send: Send }) {
+  const [open, setOpen] = useState(false);
+  const [game, setGame] = useState('');
+  const needsGame = view.settings.pairChoice === true && !match.gameId;
+  const report = (winner: 0 | 1 | 'draw') => send({ type: 'reportTable', match: match.id, winner, ...(needsGame ? { game } : {}) });
+  if (!open) return <KnsButton onClick={() => setOpen(true)}>🪑 {t('tournament.atTable.button')}</KnsButton>;
+  return (
+    <div className="kns-my-match-table">
+      <KnsBanner>🪑 {t('tournament.atTable.report', { name: other })}</KnsBanner>
+      {needsGame && <KnsChoiceRow label={t('tournament.atTable.which')} mode="dialog" search={t('tournament.searchGame')} value={game} onChange={setGame} choices={view.disciplines.map((d) => ({ value: d.id, label: disciplineName(view, d.id) }))} />}
+      {needsGame && !game ? null : (
+        <>
+          <KnsButton onClick={() => report(side as 0 | 1)}>🏅 {t('tournament.atTable.iWon')}</KnsButton>
+          <KnsButton onClick={() => report((1 - side) as 0 | 1)}>{t('tournament.winner', { name: other })}</KnsButton>
+          <KnsButton onClick={() => report('draw')}>{t('tournament.draw')}</KnsButton>
+        </>
+      )}
+      <KnsButton onClick={() => setOpen(false)}>{t('tournament.atTable.cancel')}</KnsButton>
+    </div>
+  );
+}
+
+/** Eine offene Meldung: Wer gemeldet hat, wartet; die andere Seite bestätigt oder lehnt ab. */
+function TableAnswer({ view, match, side, other, send }: { view: TournamentView; match: Match; side: number; other: string; send: Send }) {
+  const report = match.tableReport!;
+  const mine = report.side === side;
+  const result = report.winner === 'draw' ? t('tournament.draw') : report.winner === side ? t('tournament.atTable.youWon') : t('tournament.winner', { name: other });
+  const gameId = report.game ?? match.gameId;
+  const text = [result, gameId ? disciplineName(view, gameId) : ''].filter(Boolean).join(' · ');
+  if (mine) {
+    return (
+      <>
+        <KnsBanner>⏳ {t('tournament.atTable.waiting', { result: text, name: other })}</KnsBanner>
+        <KnsButton onClick={() => send({ type: 'reportTable', match: match.id, winner: null })}>{t('tournament.atTable.withdraw')}</KnsButton>
+      </>
+    );
+  }
+  return (
+    <>
+      <KnsBanner>🪑 {t('tournament.atTable.claims', { result: text, name: other })}</KnsBanner>
+      <KnsButton variant="primary" size="l" data-kns-autofocus="" onClick={() => send({ type: 'answerTable', match: match.id, ok: true })}>
+        ✅ {t('tournament.atTable.yes')}
+      </KnsButton>
+      <KnsButton onClick={() => send({ type: 'answerTable', match: match.id, ok: false })}>{t('tournament.atTable.no')}</KnsButton>
+    </>
   );
 }
 

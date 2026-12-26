@@ -8,7 +8,9 @@ Jeder Plan folgt derselben Gliederung: Steckbrief, Regeln, Optionen, Spielmodell
 
 Strategie: [Farbenland (RTS) und Schneeball-Arena (MOBA)](strategie-spiele.md), beide spielbar. [Ameisenbau](ameisenbau.md): Prototyp gegen den Bot, nicht in der Bibliothek (#2259).
 
-Battle Royale: [Schneegestöber](schneegestoeber.md), gewaltfrei mit Schneebällen; in 3D spielbar unter `#/welt/schneegestoeber` (S0–S2 und Geländekarten „Uracher Kessel“, „Achalm“ und „Lichtenstein“, Experiment, #2204); Spielart „Arena“ als kurze Schneeballschlacht im kleinen Schneekessel (`?spielart=arena`), ersetzt die [Schneeballwiese](schneeball.md).
+Battle Royale: [Schneeball Royale](schneegestoeber.md) (früher Schneegestöber), gewaltfrei mit Schneebällen; in 3D spielbar unter `#/welt/schneegestoeber` (S0–S2 und Geländekarten „Uracher Kessel“, „Achalm“ und „Lichtenstein“, Experiment, #2204); Spielart „Arena“ als kurze Schneeballschlacht im kleinen Schneekessel (`?spielart=arena`), ersetzt die [Schneeballwiese](schneeball.md).
+
+Fabrik: [Tüftelwerkstatt und Echazwerk](fabrik.md), bisher nur der gemeinsame Rechenkern `packages/fabrik` (K1 bis K3, #2577), noch nicht spielbar.
 
 Verdeckte Rollen in 3D: [Figurenzauber](figurenzauber.md) mit der Karte „Burg Lichtenstein“ (nur per Direktlink, noch nicht in der Bibliothek).
 

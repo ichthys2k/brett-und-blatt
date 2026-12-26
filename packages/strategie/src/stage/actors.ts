@@ -232,9 +232,11 @@ export class ActorLayer {
     sy *= 1 - 0.13 * s.wet;
     const flash = v.hitMs > 0 ? Math.max(0, 1 - (now - v.hitMs) / 220) : 0;
     const squash = flash * 0.1 * calm;
-    const wide = pop * (1 + squash + 0.05 * s.wet);
+    // Die Rollkugel wächst: `extra` ist ihre Größe in Prozent.
+    const grow = id === 'schubkugel' && v.extra > 0 ? s.grown / 100 : 1;
+    const wide = grow * pop * (1 + squash + 0.05 * s.wet);
     e3.set(pitch, v.yaw, roll, 'YXZ');
-    m4.compose(p3.set(v.x, y, v.z), q4.setFromEuler(e3), s3.set(wide, pop * sy * (1 - squash), wide));
+    m4.compose(p3.set(v.x, y, v.z), q4.setFromEuler(e3), s3.set(wide, grow * pop * sy * (1 - squash), wide));
     this.write(this.figure(id), teamColor(v.team), WHOLE, v.walk, s.move, s.act, seed, s.wet, flash, s.frost, s.grey);
 
     // Arbeiterinnen tragen ihren Krümel über dem Kopf.

@@ -416,7 +416,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
       places: DEFAULT_LAYOUTS['phone-portrait']!.places.flatMap((place) => {
         if (place.widget === 'goal') return [{ ...place, anchor: 'top-left' as const }, place];
         if (place.widget === 'bagButton' && place.dy === 0) return [{ ...place, dy: 0.025 }, place];
-        if (place.widget === 'modeButton' && place.dy === -0.15) return [{ ...place, dy: -0.133 }, place];
+        if (place.widget === 'modeButton' && place.dy === -0.15) return [{ ...place, dy: -0.156 }, place];
         return [place];
       }),
     } satisfies HudLayout,
@@ -479,3 +479,8 @@ export const KLOETZCHEN_HUD_UEBERLEBEN: HudSpec = {
     return { ...l, places: [...early, ...l.places.filter((q) => late(q.widget))] };
   }),
 };
+
+/** Daumenknöpfe beim Laufen mit einem Block in der Hand: „Setzen“ statt „Hecht“, damit man ohne Moduswechsel bauen kann. */
+export function mitSetzen(touchActions: readonly string[]): readonly string[] {
+  return touchActions.map((id) => (id === 'hecht' ? 'secondary' : id));
+}

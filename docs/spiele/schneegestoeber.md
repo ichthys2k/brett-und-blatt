@@ -1,4 +1,4 @@
-# Schneegestöber (Arbeitstitel)
+# Schneeball Royale (früher Schneegestöber)
 
 Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein), „Achalm“ und „Lichtenstein“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und sechs Spielarten** (seit 24.12.2026 mit „Arena“, seit 25.12.2026 mit „Einfrieren und Auftauen“ und „Schneeballvorrat“) in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 

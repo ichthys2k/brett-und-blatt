@@ -4,6 +4,7 @@ import { queueMapPurge } from '@brett-und-blatt/hud/map-data';
 import { MEDIA_BOOK_KEY, queueMediaPurge } from '../../../../packages/games/grosser-preis/src/mediaStore';
 import { parseStored } from './damagedBackup';
 import { cleanPinLock, type PinLock } from './passLock';
+import { rawStorage } from './rawStorage';
 import { sanitizeItems, SYNCED_KEYS } from './settingsBlock';
 
 /*
@@ -218,10 +219,15 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:blatt-links',
   // Einwilligung je Klasse, Antworten abzugeben (#2247, Weg C); die Abgaben selbst liegen nicht auf dem Gerät.
   'brett-und-blatt:blatt-abgabe',
+  // Offene Schritte von „Pass überall löschen“ (#2574), nur auf diesem Gerät.
+  'brett-und-blatt:pass-loeschen',
+  // Partien aus der VR-Brille: Verbindungsnummer (nur auf diesem Gerät) und die schon übernommenen Partien (reist als Pass-Block `vr-partien`).
+  'brett-und-blatt:vr-verbindung',
+  'brett-und-blatt:vr-uebernommen',
   ...LATE_SCOPED_KEYS,
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:vr-verbindung', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {
@@ -609,21 +615,21 @@ export function createPassBook(store: Store) {
 const browserStore: Store = {
   get: (key) => {
     try {
-      return window.localStorage.getItem(key);
+      return rawStorage.get(key);
     } catch {
       return null;
     }
   },
   set: (key, value) => {
     try {
-      window.localStorage.setItem(key, value);
+      rawStorage.set(key, value);
     } catch {
       // Speicher voll oder gesperrt
     }
   },
   remove: (key) => {
     try {
-      window.localStorage.removeItem(key);
+      rawStorage.remove(key);
     } catch {
       // ignorieren
     }
