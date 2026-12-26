@@ -6,16 +6,17 @@ import { BUILDING, BUILDINGS, defaultRecipe, laneDir, neighbour, RECIPES, WARES,
 import { askConfirm, FitBox, GridBoard, useElementSize, useInputIntent, useInputSource, type BoardProps } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { diagnose, missingInputs } from '../bottleneck';
+import { CHAPTERS, markFail, markSkipped, maySkip, nextStep, stepNumber, stepText } from '../course';
 import { cellName, describeMove, DIRECTIONS } from '../describe';
 import { dragPath, extendPath, placeAt, planBelt, shortestPath } from '../path';
 import { currentCounts } from '../playback';
-import { HEIGHT, puzzleOf, WIDTH } from '../puzzles';
+import { HEIGHT, PUZZLES, puzzleOf, WIDTH } from '../puzzles';
 import { createRunSite, usedCells, type TinkerMove, type TinkerState } from '../rules';
-import { lockText, puzzleOpen } from '../unlock';
+import { courseDone, onward, puzzlePath } from './course';
 import { cellOf, Finger, geometry, Ghost, Mark, Missing, Scene, spotOf, turnDir } from './Scene';
 import { RouterIcon, WareIcon } from './icons';
 import { countText, ResultCard, useRunning, Wares } from './run';
-import { addTry, solvedPuzzles } from './tries';
+import { addTry, readCourse, writeCourse } from './tries';
 
 /** `sorter:<Ware>`: Sortierweiche, die diese Ware geradeaus fahren lässt. */
 type Tool = 'belt' | 'remove' | BuildingKey | `sorter:${number}`;
@@ -33,7 +34,7 @@ const INTENT_DIR: Partial<Record<string, Dir>> = { right: 0, down: 1, left: 2, u
 /** Woran es nach einem Lauf noch fehlt, aus der letzten gerechneten Minute. */
 function runText(view: TinkerState): string | null {
   if (!view.run) return null;
-  if (view.run.solved) return `Geschafft mit ${usedCells(view)} Feldern! Tippe auf „Fertig“ oder baue noch sparsamer.`;
+  if (view.run.solved) return `Geschafft mit ${usedCells(view)} Feldern! Tippe auf „Weiter“ oder baue noch sparsamer.`;
   return `Noch nicht geschafft. Je Minute kommt an: ${countText(view, view.run.minutes[view.run.minutes.length - 1]!)}.`;
 }
 
@@ -44,9 +45,6 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
   const g = geometry(wide && size.height < 520);
   const site = useMemo(() => createRunSite(view), [view]);
   const playable = legalMoves.length > 0;
-  const solved = useMemo(() => solvedPuzzles(), [view.puzzle]);
-  // Im Einstieg gilt die Sperre nicht.
-  const locked = playable && !practice && !puzzleOpen(puzzle.id, solved);
   const { inputSource } = useInputSource();
 
   const [tool, setTool] = useState<Tool>('belt');
@@ -65,7 +63,7 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
 
   // ---------------------------------------------------------------- Lauf und Ergebnis
   const [phase, setPhase] = useState<'build' | 'run' | 'result'>('build');
-  const active = playable && !locked && phase === 'build';
+  const active = playable && phase === 'build';
   const [showProblem, setShowProblem] = useState(false);
   const [help, setHelp] = useState(false);
   /** Nach „Laufen lassen“ kommt das Ergebnis mit der nächsten Sicht. */
@@ -82,8 +80,26 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
     else if (wanted.current) {
       wanted.current = false;
       setPhase('run');
+      if (!view.run.solved && !practice) writeCourse(markFail(readCourse(), view.puzzle));
     }
   }, [view]);
+  /** Nach „Weiter“ kommt der nächste Auftrag, sobald diese Partie beendet ist. */
+  const goOn = useRef(false);
+  useEffect(() => {
+    if (!view.done || !goOn.current) return;
+    goOn.current = false;
+    window.location.hash = onward(view.puzzle).path;
+  }, [view]);
+  const next = (): void => {
+    goOn.current = true;
+    setPhase('build');
+    send({ type: 'finish' });
+  };
+  const skip = (): void => {
+    writeCourse(markSkipped(readCourse(), view.puzzle));
+    const to = nextStep(readCourse(), courseDone(), view.puzzle);
+    window.location.hash = to ? puzzlePath(to) : '#/neu/tinker-workshop';
+  };
   const startRun = (): void => {
     reset();
     setShowProblem(false);
@@ -286,10 +302,12 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
       ?? (help ? puzzle.help : null) ?? (showProblem ? problem?.text : null) ?? runText(view) ?? puzzle.task;
 
   const finish = async (): Promise<void> => {
-    if (view.run?.solved || await askConfirm({ title: 'Schon aufhören?', text: 'Der Auftrag ist noch nicht geschafft.', action: 'Aufhören', cancel: 'Weiter tüfteln' })) {
-      if (view.run?.solved && !practice) addTry(view.puzzle, { cells: usedCells(view), minutes: view.run.minutes.length });
-      send({ type: 'finish' });
+    if (view.run?.solved) {
+      if (practice) return send({ type: 'finish' });
+      addTry(view.puzzle, { cells: usedCells(view), minutes: view.run.minutes.length });
+      return next();
     }
+    if (await askConfirm({ title: 'Schon aufhören?', text: 'Der Auftrag ist noch nicht geschafft.', action: 'Aufhören', cancel: 'Weiter tüfteln' })) send({ type: 'finish' });
   };
   const tools: { id: Tool; label: string; name?: string }[] = [
     { id: 'belt', label: 'Bahn' },
@@ -306,6 +324,13 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
   return (
     <div className="tuw-wrap" ref={sizeRef} data-wide={wide || undefined} data-practice={practice || undefined}>
       <div className="tuw-info">
+        {!practice && (
+          <span className="tuw-step" role="img" aria-label={`${stepText(puzzle.id)}, Kapitel ${puzzle.chapter}: ${CHAPTERS[puzzle.chapter - 1]}`}>
+            <span>Auftrag</span>
+            <b>{stepNumber(puzzle.id)}/{PUZZLES.length}</b>
+            <span>Kapitel {puzzle.chapter}</span>
+          </span>
+        )}
         <p role={running ? undefined : 'status'}>{text}</p>
         {draft && draft.length > 1 && !dragging && plan?.move && (
           <button type="button" className="bub-game-button bub-game-button-primary" onClick={() => (plan.reason ? send(plan.move!) : build(draft))}>Bauen</button>
@@ -416,25 +441,17 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
         <div className="tuw-actions">
           {!practice && <button type="button" className="bub-game-button" disabled={!active || view.history.length === 0} onClick={() => send({ type: 'undo' })}>Zurück</button>}
           <button type="button" className="bub-game-button bub-game-button-primary" disabled={!active} onClick={startRun}>Laufen lassen</button>
-          {!practice && <button type="button" className="bub-game-button" disabled={!active} onClick={() => void finish()}>Fertig</button>}
+          {!practice && <button type="button" className="bub-game-button" disabled={!active} onClick={() => void finish()}>{view.run?.solved ? 'Weiter' : 'Fertig'}</button>}
         </div>
         </>
-      )}
-      {locked && (
-        <div className="tuw-result">
-          <div className="tuw-card">
-            <h2>Noch zu</h2>
-            <p>{lockText(puzzle.chapter, solved)}</p>
-            <a className="bub-game-button bub-game-button-primary" href="#/neu/tinker-workshop">Anderen Auftrag wählen</a>
-          </div>
-        </div>
       )}
       {phase === 'result' && view.run && (
         <ResultCard
           state={view}
           problem={problem?.text ?? null}
           canFinish={playable}
-          onFinish={() => { setPhase('build'); send({ type: 'finish' }); }}
+          onFinish={next}
+          onSkip={maySkip(readCourse(), courseDone(), view.puzzle) ? skip : undefined}
           onClose={() => setPhase('build')}
           onReplay={() => setPhase('run')}
           onShow={problem ? () => { setShowProblem(true); setPhase('build'); } : undefined}

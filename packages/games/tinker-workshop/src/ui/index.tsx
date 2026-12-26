@@ -2,12 +2,13 @@ import type { GameUi } from '@brett-und-blatt/ui';
 import type { TinkerMove, TinkerState } from '../rules';
 import { lessonSets } from '../lessons';
 import { Board } from './Board';
-import { SetupLock } from './SetupLock';
+import { courseView, onward } from './course';
 import './styles.css';
 
 export const gameUi: GameUi<TinkerState, TinkerMove> = {
   Board,
-  SetupExtra: SetupLock,
+  course: courseView,
+  endAction: (view) => (view.run?.solved ? onward(view.puzzle) : null),
   lessons: lessonSets,
   SeatSymbol: ({ className = '' }) => <span className={className} aria-hidden="true">⚙️</span>,
   seatLabel: () => 'Werkmeister',
