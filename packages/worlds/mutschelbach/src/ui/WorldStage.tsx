@@ -85,7 +85,8 @@ import { ACKER_ANKUNFT, basisHoehe as ackerBasis, huegelColliders, huegelY, imAc
 import { bahn as golfBahn } from '../golf/bahnen';
 import { parkDeko, sichtBloecke } from '../golf/deko';
 import { PARK_START, abschlagPlatz, bahnAn, imPark, imTor, parkColliders, parkLage } from '../golf/park';
-import { abschlagen, bestwertLesen, bestwertMerken, ergebnisWort, naechsteBahn, neueRunde, parText, rundeFertig, summe, type Ausgang, type Runde } from '../golf/runde';
+import { abschlagen, bestwertLesen, bestwertMerken, ergebnisWort, naechsteBahn, neueRunde, parText, rundeFertig, summe, type Ausgang, type KartenZeile, type Runde } from '../golf/runde';
+import { golfAnzeige, golfKartenTafel } from '../golf/vr';
 import type { Schlag } from '../golf/schlag';
 import { neueGolfApi, type GolfApi, type GolfKlang, type GolfStand } from '../golf/spiel';
 import { BLOCK_H, SOCKEL, SOCKEL_H, TURM_ORT, TURM_START, amTurmplatz, anTafel, sockelVon, turmColliders } from '../turm/platz';
@@ -946,7 +947,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     golfApi.eingabe =
       amBall && !offen
         ? {
-            schlag: smp.edge.primaryHeld || smp.input.jumpHeld,
+            // In der Brille zählt der Abzug erst, wenn er nach „Abschlagen“ einmal losgelassen war.
+            schlag: !vr.triggerSperre.current && (smp.edge.primaryHeld || smp.input.jumpHeld),
             abbruch: smp.input.crouchHeld === true || smp.edge.secondaryHeld || smp.input.secondaryPressed,
             seite: smp.input.move[0],
             fein: smp.input.sprintHeld,
@@ -1236,9 +1238,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       onNear(near);
     }
     // Abschlag in Reichweite, oder der eigene Ball, der noch auf der Bahn liegt.
-    let abschlag = flug || fahrt || dort || xrSession !== null || amBall ? null : bahnAn(s.pos[0], s.pos[2]);
+    let abschlag = flug || fahrt || dort || amBall ? null : bahnAn(s.pos[0], s.pos[2]);
     const liegt = golfApi.runde;
-    if (abschlag === null && !flug && !fahrt && !dort && !amBall && xrSession === null && liegt.bahn !== null && liegt.schlaege > 0) {
+    if (abschlag === null && !flug && !fahrt && !dort && !amBall && liegt.bahn !== null && liegt.schlaege > 0) {
       const o = golfLage.bahnen[liegt.bahn - 1]!;
       if (Math.hypot(o[0] + liegt.ball[0] / 1024 - s.pos[0], o[2] + liegt.ball[2] / 1024 - s.pos[2]) < 2.3) abschlag = liegt.bahn;
     }
@@ -2277,6 +2279,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     api.runde = abschlagen(api.runde, nr);
     api.aktiv = true;
     api.ausrichten = true;
+    if (vrPresenting) triggerSperre.current = true;
     parcoursApi.current?.abbrechen();
     aufstehen();
     if (zoomRef.current === 0) zoomRef.current = ORBIT_DEFAULT;
@@ -2326,7 +2329,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [golfFertig]);
   const golfPanel = ((): PanelModell | null => {
     const karte = { label: 'Karte', run: () => setGolfKarteOffen(true), bleibt: true };
-    if (golfSpielt) return { titel: 'Minigolf', buttons: [{ label: 'Aufhören', run: golfEnde, bleibt: true }] };
+    if (golfSpielt) return { titel: 'Minigolf', buttons: [{ label: 'Aufhören', run: golfEnde, bleibt: true }, ...(vrPresenting ? [karte] : [])] };
     if (golfFertig) {
       const b = golfBahn(golfFertig.nr)!;
       const weiter = naechsteBahn(golfRunde.karte, golfFertig.nr);
@@ -2343,7 +2346,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     return {
       titel: `Bahn ${golfNah}: ${b.plan.name}`,
       untertitel: `Par ${b.plan.par}${gespielt ? ` · bisher ${gespielt === 1 ? 'ein Schlag' : `${gespielt} Schläge`}` : ''}`,
-      text: offen ? 'Dein Ball liegt noch auf der Bahn.' : device === 'touch' ? 'Wischen zielt. „Schlagen“ halten lädt auf, Loslassen schlägt.' : device === 'gamepad' ? 'Der rechte Stick zielt. RT halten lädt auf, Loslassen schlägt.' : 'Die Maus oder A und D zielen. Maustaste oder Leertaste halten lädt auf, Loslassen schlägt.',
+      text: offen ? 'Dein Ball liegt noch auf der Bahn.' : vrPresenting ? 'Schwing den Schläger durch den Ball. Im Sitzen: Der linke Stick zielt, Abzug halten lädt auf, Loslassen schlägt. Griff drücken wechselt die Hand.' : device === 'touch' ? 'Wischen zielt. „Schlagen“ halten lädt auf, Loslassen schlägt.' : device === 'gamepad' ? 'Der rechte Stick zielt. RT halten lädt auf, Loslassen schlägt.' : 'Die Maus oder A und D zielen. Maustaste oder Leertaste halten lädt auf, Loslassen schlägt.',
       buttons: [{ label: offen ? 'Weiterspielen' : 'Abschlagen', run: () => golfSpiele(golfNah), bleibt: true }, karte],
     };
   })();
@@ -2489,10 +2492,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   useEffect(() => {
     setVrTafelState((t) => (t === 'ort' || t === 'greif' ? null : t));
   }, [horst?.id, near?.id, auenOrt, tor, stempel?.id, gast, beimBoot, feldAn, ortStelle]);
-  // In der Brille sieht man dem Minigolf nur zu.
+  // Minigolf in der Brille (`golf/vr.ts`): Offene Tafeln halten den Schwung an; das Ergebnis einer Bahn kommt als Tafel.
+  golfApi.current.vrRuht = vrTafel !== null || golfKarteOffen;
   useEffect(() => {
-    if (vrPresenting) golfEnde();
-  }, [vrPresenting, golfEnde]);
+    if (vrPresenting && golfFertig && !golfKarteOffen) setVrTafel('ort');
+    // Nur beim Ende einer Bahn, nicht jedes Mal, wenn die Tafel zugeht.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [golfFertig]);
   const transportRef = useRef<MeshHostTransport<MutschelEvent, unknown> | null>(null);
   const poseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
   const [remotes, setRemotes] = useState<readonly Remote[]>([]);
@@ -2539,8 +2545,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const nearIdRef = useRef<string | null>(null);
   nearIdRef.current = golfSpielt || golfFertig || golfNah !== null ? 'golf' : acker.panel ? 'ruebenacker' : turmNah ? 'turm' : seeNahDran ? 'stausee' : near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : faehrt ? 'boot' : stempel ? `stempel-${stempel.id}` : gast ? `gast-${gast}` : beimBoot ? 'boot' : ortStelle ? `${ortStelle.ort}-${ortStelle.station}` : feldAn ? `feld-${feldAn.art === 'beet' ? feldAn.index : 'schild'}` : null);
   useEffect(() => {
-    manager.setSuspended(Boolean(overlayOpen) || (vrPresenting ? vrTafel !== null : fensterOffen));
-  }, [manager, overlayOpen, fensterOffen, vrPresenting, vrTafel]);
+    manager.setSuspended(Boolean(overlayOpen) || (vrPresenting ? vrTafel !== null || golfKarteOffen : fensterOffen));
+  }, [manager, overlayOpen, fensterOffen, vrPresenting, vrTafel, golfKarteOffen]);
   // Wie in Minecraft: Ein offenes Fenster oder Menü gibt die Maus frei, damit man es anklicken kann; danach fängt ein Klick ins Spiel sie neu.
   useEffect(() => {
     if ((overlayOpen || fensterOffen) && typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
@@ -3059,10 +3065,25 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     return panelLage(w, h, [r?.touchMove, r?.touchActions, r?.keyLegend]);
   }, [placement]);
 
+  const golfZeilen = (): KartenZeile[] => [
+    { id: ownId, name: 'Du', karte: golfRunde.karte, ich: true },
+    // Öffentlich nur die eigene Party; in privaten Räumen alle, die mitspielen.
+    ...remotes.flatMap((r) => {
+      const k = golfKarten.get(r.id);
+      const name = namesRef.current.get(r.id);
+      return k && name && (golfPrivat || partyRef.current.has(r.id)) ? [{ id: r.id, name, karte: k }] : [];
+    }),
+  ];
+
   // --- VR-Tafeln: Ortsanzeige mit Ereignisband (Anzeige-Tafel), „Sagen und Gesten“ und Ortsknöpfe (Ort-Tafel). ---
   const vrWahl = (id: string) => {
     if (id === 'zu') setVrTafel(null);
     else if (id === 'zurueck') setVrTafel('main');
+    else if (id === 'golf:zu' || id === 'golf:neu') {
+      triggerSperre.current = true;
+      if (id === 'golf:neu') golfNeu();
+      else setGolfKarteOffen(false);
+    }
     else if (id === 'gesten' || id === 'mehr' || id === 'reise' || id === 'reise-land') setVrTafel(id);
     else if (id.startsWith('reise:')) {
       setVrTafel(null);
@@ -3100,11 +3121,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     zeilen.push(...feed.lines.slice(-1));
     return {
       spec: MUTSCHEL_HUD,
-      mode: 'laufen',
+      mode: golfSpielt ? 'golf' : 'laufen',
       view: 'ego',
       carrier: vrTraeger,
       info: {
-        goal: { title: district, note: you ? `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` : meta.name },
+        goal: golfSpielt && golfRunde.bahn !== null
+          ? golfAnzeige(golfRunde, golfStand)
+          : { title: district, note: you ? `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` : meta.name },
         feed: zeilen,
       },
       // Keine Fenster-Tafel: der linke Stick und der Knopf öffnen die Ort-Tafel mit allen Schnellsätzen.
@@ -3117,8 +3140,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       onAction: (id) => {
         if (id !== 'mode') onHudAction(id);
       },
-      tafel:
-        vrTafel === null
+      tafel: golfKarteOffen
+        ? { model: golfKartenTafel(golfZeilen(), golfBest), onPress: vrWahl }
+        : vrTafel === null
           ? null
           : vrTafel === 'ort'
             ? panel
@@ -3309,15 +3333,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         {flugkarte && <Greifenkarte welt={welt} lage={kartenLage} hier={flugkarte} horste={horste} onClose={() => setFlugkarte(null)} onFlug={fliege} />}
         {golfKarteOffen && (
           <GolfKarte
-            zeilen={[
-              { id: ownId, name: 'Du', karte: golfRunde.karte, ich: true },
-              // Öffentlich nur die eigene Party; in privaten Räumen alle, die mitspielen.
-              ...remotes.flatMap((r) => {
-                const k = golfKarten.get(r.id);
-                const name = namesRef.current.get(r.id);
-                return k && name && (golfPrivat || partyRef.current.has(r.id)) ? [{ id: r.id, name, karte: k }] : [];
-              }),
-            ]}
+            zeilen={golfZeilen()}
             best={golfBest}
             onNeu={golfNeu}
             onClose={() => setGolfKarteOffen(false)}
