@@ -196,6 +196,13 @@
   font-size: 1rem;
 }
 
+/* Die Tastenleiste des Controllers liegt unten über der Seite und darf die letzte Reihe samt Fokus nicht verdecken. */
+@media (min-height: 520px) {
+  :root:has(.bub-prompt-bar) .tuw-wrap[data-wide] .tuw-stage {
+    padding-bottom: 5.25rem;
+  }
+}
+
 @media (min-height: 520px) {
   .tuw-wrap[data-wide] .tuw-tool.bub-game-button {
     min-height: 56px;

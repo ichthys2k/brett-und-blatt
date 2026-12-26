@@ -4,7 +4,7 @@
  */
 import { BUILDING, BUILDINGS, defaultRecipe, laneDir, neighbour, RECIPES, WARES, type BuildingKey, type Dir } from '@brett-und-blatt/fabrik';
 import { askConfirm, FitBox, GridBoard, useElementSize, useInputIntent, useInputSource, type BoardProps } from '@brett-und-blatt/ui';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { diagnose, missingInputs } from '../bottleneck';
 import { CHAPTERS, markFail, markSkipped, maySkip, nextStep, stepNumber, stepText } from '../course';
 import { cellName, describeMove, DIRECTIONS } from '../describe';
@@ -55,7 +55,22 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
   const [sweep, setSweep] = useState<readonly number[]>([]);
   const [loupe, setLoupe] = useState<Loupe | null>(null);
   const [dragging, setDragging] = useState(false);
-  const board = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLDivElement | null>(null);
+  const source = useRef(inputSource);
+  source.current = inputSource;
+  /**
+   * Mit Controller oder Tastatur beginnt jeder Auftrag mit dem Fokus auf der Quelle: Bei nur einem Platz setzt der
+   * Spieltisch keinen. Als Ref-Rückruf, weil `FitBox` das Brett erst nach dem Messen zeichnet.
+   */
+  const boardRef = useCallback((node: HTMLDivElement | null) => {
+    board.current = node;
+    if (!node) return;
+    requestAnimationFrame(() => {
+      const focused = document.activeElement;
+      if (source.current === 'pointer' || (focused && focused !== document.body)) return;
+      node.querySelector<HTMLElement>('[data-source]:not([disabled])')?.focus({ preventScroll: true });
+    });
+  }, []);
   const drag = useRef<Drag | null>(null);
   /** Nach dem Ziehen kommt noch ein Klick, der nichts auslösen darf. */
   const skipClick = useRef(false);
@@ -348,7 +363,7 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
       <div className="tuw-stage">
         <FitBox ratio={g.cols / g.rows}>
           <div
-            ref={board}
+            ref={boardRef}
             className="tuw-board"
             onPointerDown={down}
             onPointerMove={move}
@@ -392,6 +407,7 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
               onActivate={(col, row) => activate(cellOf(g, col, row))}
               cellLabel={(col, row) => cellLabel(cellOf(g, col, row))}
               cellClassName={() => 'tuw-cell'}
+              cellProps={(col, row) => (site.owner[cellOf(g, col, row)] === 1 ? { 'data-source': true } : {})}
             />
             {loupe && (
               <svg
