@@ -72,7 +72,7 @@ import { bubbleDistance, getBubblePref, setBubblePref, subscribeBubblePref } fro
 import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeigen';
 import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
-import { NeutralToneMapping, PerspectiveCamera, Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
@@ -190,7 +190,7 @@ import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from 
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, ORTS_ZELLE, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
-import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { GrafikRegler, FARBKURVE, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 import { FLUG_VR_TEMPO, REIT_AUGE, flugDrehen, flugVignette } from '../greifVr';
 import { announce } from '@brett-und-blatt/ui/announcer';
@@ -606,8 +606,7 @@ const SCHRITT_STRECKE = 1.7;
 /** So viel Platz braucht unten die Leiste der Controller-Hinweise, damit sie keine Knöpfe der Tafel verdeckt. */
 const HINWEISLEISTE = 68;
 
-// Neutrale Farbkurve statt der filmischen Voreinstellung: Dächer, Wiesen und Wasser bleiben kräftig.
-const FARBEN_GL = { antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 };
+const FARBEN_GL = { antialias: true, ...FARBKURVE };
 
 function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, geschichten: { orte, onStelle } }: SceneProps) {
   const stelleRef = useRef('');
