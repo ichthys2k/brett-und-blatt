@@ -33,14 +33,14 @@ const STICKER_LABELS: Partial<Record<ConsoleTab, MessageKey>> = { play: 'console
 const RAIL_MIN_WIDTH = 900;
 
 /** Rechte Seite der Kopfleiste: Brezelzähler (#850), Pass, Controller (im Hochformat ohne Namen und Controller). */
-function ConsoleStatus({ compact, me }: { compact: boolean; me?: { current: boolean } }) {
+function ConsoleStatus({ compact, me, bake = true }: { compact: boolean; me?: { current: boolean }; bake?: boolean }) {
   const { connectedGamepads } = useInputSource();
   const profile = storage.loadProfile();
   const [switching, setSwitching] = useState(false);
   usePassStartAsk(() => setSwitching(true));
   return (
     <div className="kns-status">
-      <BrezelbachBar />
+      {bake && <BrezelbachBar />}
       {me && (
         <a href={paths.pass} className="kns-status-pass kns-status-me" aria-label={t('console.tab.me')} aria-current={me.current ? 'page' : undefined}>
           <span className="kns-status-avatar" aria-hidden="true">
@@ -152,7 +152,18 @@ function PlaceHeading({ label }: { label: string }) {
  * Tastenleiste unten. LB/RB wechselt den Reiter. Im Hochformat (#637) stehen die Reiter als Leiste am unteren
  * Rand, oben bleibt eine schmale Kopfzeile.
  */
-export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | null; prompts?: readonly PromptItem[]; children: ReactNode }) {
+export function ConsoleFrame({
+  tab,
+  prompts,
+  game,
+  children,
+}: {
+  tab: ConsoleTab | null;
+  prompts?: readonly PromptItem[];
+  /** Eigene Spielansicht (Mutschelland): keine Hauptreiter, stattdessen „Zurück“ und die Mitte der Kopfleiste. */
+  game?: { back: string; center: ReactNode };
+  children: ReactNode;
+}) {
   const layout = useKnsLayout();
   const portrait = layout === 'portrait';
   const sticker = useActiveLook() === 'sticker';
@@ -175,7 +186,8 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
     return true;
   }, 5);
   useInputIntent((intent) => {
-    if (intent !== 'zonePrev' && intent !== 'zoneNext') return false;
+    // In der Spielansicht gehört LB/RB den Bereichen des Spiels.
+    if (game || (intent !== 'zonePrev' && intent !== 'zoneNext')) return false;
     if (quickOpen) return false;
     const next = neighborTab(tab, intent === 'zonePrev' ? -1 : 1);
     if (next !== tab) navigate(CONSOLE_TABS.find((entry) => entry.id === next)!.path);
@@ -196,19 +208,28 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
     </nav>
   );
   return (
-    <div className="kns-frame" data-rail={rail ? '' : undefined}>
+    <div className="kns-frame" data-rail={rail && !game ? '' : undefined} data-game={game ? '' : undefined}>
       <header className="kns-bar">
         {/* Easter Egg (#596): Siebenmal schnell aufs Logo tippen öffnet „Brett & Blatt 16“ (SNES). Bewusst kein Knopf – es ist ein Geheimnis. */}
-        <span className="kns-brand" onClick={logoTap}>
-          Brett &amp; Blatt
-        </span>
-        {!bar && tabs}
-        <ConsoleStatus compact={portrait} me={sticker ? { current: tab === 'me' } : undefined} />
+        {game ? (
+          <>
+            <a className="kns-game-back" href={game.back} data-kns-id="game-back" aria-label="Zurück zu Brett & Blatt">
+              ‹{!portrait && <span> Brett &amp; Blatt</span>}
+            </a>
+            <div className="kns-game-center">{game.center}</div>
+          </>
+        ) : (
+          <span className="kns-brand" onClick={logoTap}>
+            Brett &amp; Blatt
+          </span>
+        )}
+        {!bar && !game && tabs}
+        <ConsoleStatus compact={portrait || !!game} bake={!game} me={sticker ? { current: tab === 'me' } : undefined} />
         <button type="button" className="kns-quick-button" aria-label={t('console.quick')} aria-haspopup="dialog" onClick={() => setQuickOpen(true)}>
           ☰
         </button>
       </header>
-      {subTabs.length > 0 && (
+      {!game && subTabs.length > 0 && (
         <div className="kns-subbar">
           <KnsSubTabs
             label={t('console.subtabs')}
@@ -222,7 +243,7 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
         <PlaceHeading label={placeLabel} />
         {children}
       </main>
-      {bar && tabs}
+      {bar && !game && tabs}
       {quickOpen && <SystemMenu onClose={() => setQuickOpen(false)} />}
     </div>
   );

@@ -581,3 +581,49 @@ describe('welt3d H2 (#1805): Controller-Belegung mit HUD und Fenster', () => {
     expect(manager.sample(1 / 60).input.secondaryPressed).toBe(true);
   });
 });
+
+describe('Dauerlauf auf der Num-Taste', () => {
+  function aufbau(options: ConstructorParameters<typeof WorldInputManager>[0] = {}) {
+    const handlers = new Map<string, (e: unknown) => void>();
+    const target = {
+      addEventListener: (type: string, fn: (e: unknown) => void) => void handlers.set(type, fn),
+      removeEventListener: () => {},
+    };
+    const manager = new WorldInputManager({ gamepadProvider: () => EMPTY_GAMEPAD_READING, ...options });
+    manager.attach(target as never, target as never);
+    const press = (code: string) => handlers.get('keydown')!({ code, repeat: false, target: null });
+    const release = (code: string) => handlers.get('keyup')!({ code });
+    const vor = () => manager.sample(0.016).input.move[1];
+    return { manager, press, release, vor };
+  }
+
+  it('läuft von selbst vorwärts und hört mit Num wieder auf', () => {
+    const t = aufbau();
+    t.press('NumLock');
+    expect(t.vor()).toBe(1);
+    expect(t.vor()).toBe(1);
+    t.press('NumLock');
+    expect(t.vor()).toBe(0);
+  });
+
+  it('übernimmt eine gehaltene Vorwärtstaste und endet erst bei neuem Druck', () => {
+    const t = aufbau();
+    t.press('KeyW');
+    t.press('NumLock');
+    t.release('KeyW');
+    expect(t.vor()).toBe(1);
+    t.press('KeyS');
+    t.release('KeyS');
+    expect(t.vor()).toBe(0);
+  });
+
+  it('läuft bei offenem Fenster weiter und endet beim Blick-Neustart', () => {
+    const t = aufbau();
+    t.press('NumLock');
+    t.manager.setSuspended(true);
+    expect(t.vor()).toBe(1);
+    t.manager.setSuspended(false);
+    t.manager.setLookAngles(0, 0);
+    expect(t.vor()).toBe(0);
+  });
+});

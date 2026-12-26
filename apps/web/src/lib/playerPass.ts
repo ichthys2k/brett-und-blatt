@@ -39,6 +39,7 @@ import { PLAYER_CODE_GONE, playerCodeAccepted } from './playerCodeSunset';
 import { syncClassesOnStart, updateClassesAfterProfileChange } from './classes';
 import { GAME_SERVER } from './online';
 import { passBook, PassStorageError } from './passes';
+import { tabStale } from './passGuard';
 import { announcePassLeft } from './passLeave';
 import { deletionPending } from './passDeleteState';
 import { storage, type Profile } from './storage';
@@ -80,7 +81,7 @@ function writePass(pass: PlayerPass): void {
 let syncingFor: string | null | undefined;
 let passLeaving = false;
 // Begann der Abgleich ohne Pass, ist ein inzwischen angelegter Eintrag kein Wechsel.
-const passStillValid = (): boolean => !passLeaving && !deletionPending() && !deletedElsewhere && (syncingFor === undefined || syncingFor === null || passBook.activeId() === syncingFor);
+const passStillValid = (): boolean => !tabStale() && !passLeaving && !deletionPending() && !deletedElsewhere && (syncingFor === undefined || syncingFor === null || passBook.activeId() === syncingFor);
 const guardPass = (): void => {
   if (!passStillValid()) throw new SyncError('Der Pass wurde gewechselt.');
 };
@@ -280,6 +281,7 @@ export function currentPassInfo(): { name: string; avatar: string; hasCode: bool
 
 /** Hält den Eintrag des aktiven Passes in der Passliste des Geräts aktuell (#139). */
 export function syncPassEntry(): void {
+  if (tabStale()) return;
   passBook.touch(currentPassInfo());
 }
 

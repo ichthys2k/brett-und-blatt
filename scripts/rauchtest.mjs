@@ -539,19 +539,29 @@ try {
       // braucht allein „Pfeil, Eingabe“ so lange: Das Fenster war dann wieder zu. Deshalb hält die Probe die Uhr der Seite an
       // und dreht sie selbst in kleinen Schritten weiter, bis ein Fenster offen ist. Dann steht die Zeit (Takt und Bots
       // warten), die echten Tasten kommen an. Ob geläutet wurde, sagt nur der Zugzähler: Die Seite ändert sich auch so.
+      // Zwischen zwei Treffern vergehen je nach Karten bis zu 80 s Spielzeit (jeder vierte Abstand über 20 s). Maßgeblich ist
+      // deshalb die Spielzeit, nicht die echte: Unter Last kostet jeder Schritt fast eine Sekunde, weil die Szene neu zeichnet.
       // Was die Probe an der Glocke erlebt hat: steht in der Fehlermeldung, damit ein roter Lauf seine Ursache nennt.
       const bell = { windows: 0, presses: 0, gameMs: 0, realMs: 0 };
       if (id === 'fruit-bell' && (await humanMoves()) === humanBefore) {
         await page3d.clock.pauseAt((await page3d.evaluate(() => Date.now())) + 5_000);
         const began = Date.now();
-        const deadline = began + 90_000;
-        while (Date.now() < deadline && (await humanMoves()) === humanBefore) {
+        // Kürzer als die schnellste Reaktion der Bots und als der Kartentakt: So überspringt kein Schritt ein Fenster.
+        const step = 500;
+        // Nach jedem Schritt mehrmals nachsehen: Die Seite zeichnet die neue Lage erst kurz danach.
+        const look = async () => {
+          for (let k = 0; k < 3; k++) {
+            await sleep(20);
+            if ((await moves.count()) > 0) return true;
+          }
+          return false;
+        };
+        while (bell.gameMs < 180_000 && Date.now() - began < 300_000 && (await humanMoves()) === humanBefore) {
           bell.realMs = Date.now() - began;
-          if (/Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(await page3d.locator('body').innerText())) break;
-          if ((await moves.count()) === 0) {
-            await page3d.clock.fastForward(200);
-            bell.gameMs += 200;
-            await sleep(30);
+          if (!(await look())) {
+            if (bell.gameMs % 5_000 === 0 && /Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(await page3d.locator('body').innerText())) break;
+            await page3d.clock.fastForward(step);
+            bell.gameMs += step;
             continue;
           }
           bell.windows += 1;
@@ -569,6 +579,7 @@ try {
             bell.gameMs += 2_000;
           }
         }
+        bell.realMs = Date.now() - began;
         await page3d.clock.resume();
       }
       await sleep(1300);
