@@ -25,7 +25,8 @@ export interface Trophy {
 export const MAX_TROPHIES = 60;
 const MODES: readonly Mode[] = ['solo', 'bots', 'hotseat', 'online', 'tournament'];
 const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
-const ID_PATTERN = /^[\w.:/-]{1,80}$/;
+// Online-Kennungen sind `<Raumcode>/<Runde>`, der Raumcode besteht aus Emojis.
+const ID_PATTERN = /^[\w.:/\p{Extended_Pictographic}-]{1,80}$/u;
 const GAME_PATTERN = /^[a-z0-9-]{1,40}$/;
 
 /** Der Pokal zu einer gewonnenen Partie (sonst null). `firstHardWin`: Der Stempel „Sieg gegen schwer“ ist neu. */

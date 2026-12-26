@@ -9,10 +9,12 @@
     ".": "./src/index.ts",
     "./pairing-crypto": "./src/pairing-crypto.ts",
     "./friends-core": "./src/friends-core.ts",
-    "./friends-crypto": "./src/friends-crypto.ts"
+    "./friends-crypto": "./src/friends-crypto.ts",
+    "./vr-games": "./src/vr-games.ts"
   },
   "dependencies": {
-    "@brett-und-blatt/engine": "workspace:*"
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/world-figurenzauber": "workspace:*"
   },
   "devDependencies": {
     "@brett-und-blatt/game-black-peter": "workspace:*",

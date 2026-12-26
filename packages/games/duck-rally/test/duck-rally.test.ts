@@ -1,10 +1,11 @@
-import { inlineBotRunner, LocalSession, Rng, resolveOptions, type Options } from '@brett-und-blatt/engine';
+import { inlineBotRunner, LocalSession, optionsForLog, Rng, resolveOptions, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import {
   COUNTDOWN_MS,
   DRIFT_TICK_MS,
   driftOf,
+  finishPlace,
   gameModule,
   generateMathProblem,
   isCorrectAnswer,
@@ -337,5 +338,39 @@ describe('duck-rally: Lernstand je Aufgabenart (#1131)', () => {
     expect(learningReport(s, 0)).toEqual([{ row: 'guid:bub:mathe:art-brueche', sure: true }]);
     s = gameModule.applyMove(s, 0, { type: 'answer', value: 99_999 }).state;
     expect(learningReport(s, 0)).toEqual([{ row: 'guid:bub:mathe:art-brueche', sure: false }]);
+  });
+});
+
+describe('Zieleinlauf im selben Takt', () => {
+  /** Alle drei Enten stehen kurz vor dem Ziel; `short` sagt je Platz, wie viel noch fehlt. */
+  function before(short: number[], options: Options = {}) {
+    const s = start(options, 3, 'ziel');
+    const goal = s.target * 100;
+    return { ...s, racers: s.racers.map((r, seat) => ({ ...r, distance: goal - short[seat]! })) };
+  }
+  const drift = (s: ReturnType<typeof before>) => gameModule.applyMove(s, 'system', { type: 'drift' }).state;
+
+  it('reiht nach der Strecke über das Ziel hinaus', () => {
+    const s = drift(before([3, 1, 2]));
+    expect(s.finishOrder).toEqual([1, 2, 0]);
+    expect(gameModule.result(s)).toMatchObject({ kind: 'win', winners: [1] });
+    expect([0, 1, 2].map((seat) => finishPlace(s, seat))).toEqual([3, 1, 2]);
+  });
+
+  it('teilt den Platz bei gleicher Strecke', () => {
+    const s = drift(before([2, 1, 1]));
+    expect(gameModule.result(s)).toMatchObject({ kind: 'win', winners: [1, 2] });
+    expect([0, 1, 2].map((seat) => finishPlace(s, seat))).toEqual([3, 1, 1]);
+  });
+
+  it('Optionen ohne das neue Feld in einer begonnenen Partie: die Platznummer entscheidet', () => {
+    const saved = { startGate: 'on' };
+    const options = optionsForLog(gameModule, saved, 1);
+    expect(options.finishTie).toBe('seat');
+    const s = drift(before([3, 1, 1], options));
+    expect(s.finishOrder).toEqual([0, 1, 2]);
+    expect(s.tiedFinish).toBeUndefined();
+    expect(gameModule.result(s)).toMatchObject({ kind: 'win', winners: [0] });
+    expect(optionsForLog(gameModule, saved, 0).finishTie).toBe('distance');
   });
 });

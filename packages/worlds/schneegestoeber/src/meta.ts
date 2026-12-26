@@ -1,9 +1,9 @@
 import type { WorldInfo } from '@brett-und-blatt/welt3d/light';
 
-/** Steckbrief von Schneegestöber. Frei von three, React und DOM; Regeln: docs/spiele/schneegestoeber.md. */
+/** Steckbrief von Schneeball Royale. Frei von three, React und DOM; Regeln: docs/spiele/schneegestoeber.md. */
 export const meta: WorldInfo = {
   id: 'schneegestoeber',
-  name: 'Schneegestöber',
+  name: 'Schneeball Royale',
   description:
     'Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen und dem Sturm ausweichen: Allein, zu zweit oder zu viert in einer verschneiten Berglandschaft nach echten Höhendaten der Schwäbischen Alb. Wer keine Wärme mehr hat, ist eingeschneit und kann aufgetaut werden. Im kleinen Schneekessel gibt es dazu kurze Schneeballschlachten: „Arena“, „Einfrieren und Auftauen“ und „Schneeballvorrat“.',
   genre: 'adventure',

@@ -1,4 +1,4 @@
-import { computeBotMove, isLegalMove, Rng, type BotLevel } from '@brett-und-blatt/engine';
+import { computeBotMove, isLegalMove, optionsForLog, resolveOptions, Rng, type BotLevel } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
@@ -182,4 +182,25 @@ describe('Vertrag für Spielmodule', () => {
   for (const check of gameContractChecks(gameModule, { botMoveLimit: 12 })) {
     it(check.name, check.run, 120_000);
   }
+});
+
+describe('Der Einsiedler', () => {
+  const tile = (q: number, type: PlacedTile['type']): PlacedTile => ({ id: q + 1, type, q, r: 0, owner: 0 });
+  const board = (distance: number) => ({ [hexKey(0, 0)]: tile(0, 'berg'), [hexKey(distance, 0)]: tile(distance, 'dorf') });
+
+  it('verlangt, dass im Umkreis von 2 Feldern kein Dorf liegt', () => {
+    expect(checkQuestCondition('q8', board(1))).toBe(false);
+    expect(checkQuestCondition('q8', board(2))).toBe(false);
+    expect(checkQuestCondition('q8', board(3))).toBe(true);
+    expect(gameModule.setup(2, resolveOptions(gameModule, {}), 'x').hermitTwoFields).toBe(true);
+  });
+
+  it('Optionen ohne das neue Feld in einer begonnenen Partie: nur angrenzende Dörfer zählen', () => {
+    const saved = { deckSize: '60', quests: 'geheim' };
+    const state = gameModule.setup(2, optionsForLog(gameModule, saved, 1), 'x');
+    expect(state.hermitTwoFields).toBeUndefined();
+    expect(checkQuestCondition('q8', board(2), state.hermitTwoFields === true)).toBe(true);
+    expect(checkQuestCondition('q8', board(1), state.hermitTwoFields === true)).toBe(false);
+    expect(optionsForLog(gameModule, saved, 0).hermit).toBe('twoFields');
+  });
 });

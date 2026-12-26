@@ -50,6 +50,8 @@ import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports 
 import { OfenBook } from './worldOfen';
 import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
 import { isFeature, type Feature } from './features';
+import { FZ_MAX_PLAYERS } from '@brett-und-blatt/world-figurenzauber';
+import { FigurRound, type FigurHost, type FigurSnapshot } from './worldRound';
 import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } from './worldTrade';
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_TRAVEL_TARGETS } from './mutschelbach';
@@ -508,6 +510,8 @@ export interface RoomDeps {
   worldItems?: boolean;
   /** Kreiskiste (#2040); `false` schaltet sie ab (Rückschalter `WELT_BEUTE=0`). */
   worldChest?: boolean;
+  /** Figurenzauber-Testbetrieb (`FIGUR_TEST`, nur Entwicklung): Runden schon ab zwei. */
+  figurTestMode?: boolean;
   /** Tauschfenster (#2041, Schalter `welten-tausch` aus `features.ts`): nur bei `true`; fehlt oder `false`: aus. */
   worldTrade?: boolean;
   /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
@@ -689,6 +693,8 @@ export interface RoomSnapshot {
   world?: true;
   /** Spielmodus und offene Abstimmung (#2230); fehlt = friedlich. */
   worldMode?: WorldModeState;
+  /** Figurenzauber: Rundenzustand samt geheimer Rollen – nur im Speicher des Servers. */
+  figur?: FigurSnapshot;
   /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
   hub?: string;
   /**
@@ -879,6 +885,8 @@ export class Room {
   private worldRoom = false;
   /** Kennung des 3D-Spiels, unter der der Raum in der offenen Liste steht (Brezelbach 3D); null = keine 3D-Runde. */
   private hub: string | null = null;
+  /** Figurenzauber-Raum (nur privat); null in allen anderen Räumen. */
+  private figur: FigurRound | null = null;
   private tavernReports = new TavernReports();
   /** Hash der Absenderadresse je Verbindung und je Mitglied; nur im Speicher, nie im Schnappschuss (Audit SRV-B-12). */
   private connectionSources = new Map<string, string>();
@@ -932,10 +940,29 @@ export class Room {
     this.hub = hub;
   }
 
+  /** Macht den privaten Raum zum Figurenzauber-Raum; bleibt beim Speichern erhalten. `mapId`: für Tests die Testkarte. */
+  makeFigurenzauber(mapId?: string): void {
+    if (this.lobby.isPublic || this.openGroup || this.worldRoom || this.hub !== null) return;
+    delete this.lobby.voice;
+    this.figur = new FigurRound(this.figurHost(), this.deps.randomSeed(), this.deps.figurTestMode === true, mapId);
+  }
+
+  private figurHost(): FigurHost {
+    return {
+      now: () => this.deps.now(),
+      connected: (id) => this.members.get(id)?.disconnectedAt === null,
+      send: (id, message) => {
+        for (const connection of this.members.get(id)?.connections ?? []) this.deps.send(connection, message);
+      },
+      changed: () => this.deps.changed?.(),
+    };
+  }
+
   /** Wie viele Mitglieder der Raum fasst. */
   private capacity(): number {
     if (this.tavern) return TAVERN_CAPACITY;
     if (this.dorf) return DORF_CAPACITY;
+    if (this.figur) return FZ_MAX_PLAYERS;
     return this.worldRoom ? MAX_WORLD_MEMBERS : MAX_MEMBERS;
   }
 
@@ -1442,6 +1469,7 @@ export class Room {
     if (member.connections.size === 0) {
       member.disconnectedAt = this.deps.now();
       this.broadcastRoom();
+      this.figur?.update(true);
       this.deps.changed?.();
     }
   }
@@ -1467,6 +1495,17 @@ export class Room {
     // Nur Nachrichten angemeldeter Mitglieder halten den Raum am Leben; Lebenszeichen eines Tisch-Bildschirms nicht.
     if (!isDisplay && this.memberOf(connectionId)) this.touch();
     if (message.type === 'ping') return this.deps.send(connectionId, { type: 'pong', serverNow: this.deps.now() });
+    if (this.figur) {
+      // Figurenzauber: nichts am Server vorbei, und Verwandelte wie Zuschauer äußern sich während der Runde nicht.
+      const sender = this.memberOf(connectionId);
+      // Auch ein Beamer-Fenster handelt im Namen eines Mitglieds.
+      const actor = sender?.id ?? this.displayLeaders.get(connectionId) ?? null;
+      const refused = actor === null || message.type === 'hello' || message.type === 'display' ? null : this.figur.refuses(actor, message.type);
+      if (refused) return this.error(connectionId, 'notAllowed', refused === 'silenced' ? 'Bis zum Ende der Runde bleibst du still.' : 'Das gibt es in diesem Raum nicht.');
+      if (sender && message.type === 'figur') return this.figur.action(sender.id, message.action, sender.id === this.hostId);
+      if (sender && message.type === 'figurPose') return this.figur.pose(sender.id, message);
+    }
+    if (message.type === 'figur' || message.type === 'figurPose') return this.error(connectionId, 'notAllowed', 'Das gibt es in diesem Raum nicht.');
     if (message.type === 'xr' || message.type === 'rtc' || message.type === 'pose' || message.type === 'voice' || message.type === 'reportVoice' || message.type === 'setVoice' || message.type === 'releaseVoice') return this.receiveXr(connectionId, message);
     if (message.type === 'world' || message.type === 'worldPose' || message.type === 'worldEvent') return this.receiveWorld(connectionId, message);
     if (message.type === 'worldItemSpawn' || message.type === 'worldItemPickup') return this.receiveWorldItem(connectionId, message);
@@ -1575,6 +1614,7 @@ export class Room {
   tick(): void {
     const now = this.deps.now();
     this.expireKnocks(now);
+    this.figur?.update();
     this.sendItemsGone(this.worldItems.expire(now));
     // Ein Zeitablauf, der nicht ausführbar ist, käme mit jedem Wecker wieder: Die Partie endet dann, der Raum bleibt.
     this.orAbandon('Wecker', () => this.game?.session.tick());
@@ -1619,8 +1659,18 @@ export class Room {
     this.deps.changed?.();
   }
 
-  /** Wann `tick()` das nächste Mal fällig ist – für den Wecker des Adapters. */
-  nextWakeup(): number | null {
+  /**
+   * Figurenzauber mit Computerspielern: Ist nur deren nächster Schritt fällig, wird nur dieser getan – ohne den Raum zu
+   * speichern (mehrmals je Sekunde). true: erledigt, der Adapter stellt nur den Wecker neu; sonst `tick()`.
+   */
+  botStep(): boolean {
+    if (!this.figur?.onlyBotsDue() || (this.nextWakeup(false) ?? Infinity) <= this.deps.now()) return false;
+    this.figur.update();
+    return true;
+  }
+
+  /** Wann `tick()` das nächste Mal fällig ist – für den Wecker des Adapters. `withFigur`: samt Figurenzauber. */
+  nextWakeup(withFigur = true): number | null {
     // Nur Zeitpunkte, an denen `tick()` wirklich etwas ändern kann. Ein Zeitpunkt in der
     // Vergangenheit, der nichts bewirkt, ließe den Adapter den Raum im Dauertakt wecken.
     const now = this.deps.now();
@@ -1637,6 +1687,8 @@ export class Room {
     for (const k of this.knocks.values()) times.push(k.at + KNOCK_TTL_MS);
     const itemExpiry = this.worldItems.nextExpiry();
     if (itemExpiry !== null) times.push(itemExpiry);
+    const figur = (withFigur ? this.figur?.nextDeadline() : null) ?? null;
+    if (figur !== null) times.push(Math.max(figur, now));
     const takeBack = this.game?.takeBack?.pending;
     if (takeBack) times.push(takeBack.deadline);
     if (this.after) times.push(this.after.deadline);
@@ -1825,6 +1877,7 @@ export class Room {
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.worldMode && (this.worldMode.mode !== 'friedlich' || this.worldMode.ballot || this.worldMode.pausedUntil > this.deps.now()) ? { worldMode: structuredClone(this.worldMode) } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
+      ...(this.figur ? { figur: this.figur.snapshot() } : {}),
       ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests || this.worldChest.used || this.worldTrade.used || this.worldOfen.used)
         ? {
             worldState: {
@@ -1892,6 +1945,7 @@ export class Room {
     room.worldRoom = snapshot.world === true;
     room.worldBauNeu = snapshot.worldBau === true;
     room.hub = snapshot.hub ?? null;
+    if (snapshot.figur && !isPublic) room.figur = FigurRound.restore(snapshot.figur, room.figurHost(), deps.figurTestMode === true);
     if (typeof snapshot.voicePausedUntil === 'number') room.voicePausedUntil = snapshot.voicePausedUntil;
     else if (room.worldRoom && room.voiceReported === room.rounds) {
       // Ältere Schnappschüsse kennen in Welt-Räumen nur die Runde der Meldung: Die Pause zählt dann ab der letzten Aktivität.
@@ -2061,7 +2115,7 @@ export class Room {
           if (member.id !== this.hostId) this.seatNewcomer(member.id);
         } else if (this.seatsAtOnce()) this.seatOnFreeSeat(member);
       }
-    } else if (this.mayRename(member)) {
+    } else if (this.mayRename(member) && !this.figur?.silenced(member.id)) {
       // Beim Wiederkommen gilt der Name aus dem Profil – außer die Raumleitung hat ihn festgelegt.
       member.name = name;
       member.avatar = cleanAvatar(message.avatar);
@@ -2097,6 +2151,7 @@ export class Room {
     this.broadcastRoom();
     if (this.game) this.sendGame(connectionId, []);
     if (this.after) this.sendAfter(connectionId);
+    this.figur?.rejoin(member.id);
     this.startMatchIfComplete(connectionId);
     this.deps.changed?.();
   }
@@ -3048,6 +3103,7 @@ export class Room {
     if (seat !== null && this.phase === 'playing') this.vacateSeat(seat);
     else if (seat !== null && this.game) this.game.seatMembers[seat] = null;
     this.members.delete(member.id);
+    this.figur?.remove(member.id);
     this.encounters = { ...this.encounters, requests: this.encounters.requests.filter((r) => r.from !== member.id && r.to !== member.id) };
     this.worldPositions.delete(member.id);
     this.worldLimits.delete(member.id);
@@ -3473,7 +3529,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.voiceOff() === 'reported' && this.voicePausedUntil !== null ? { voiceOffUntil: this.voicePausedUntil } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.noOwnTexts && !this.match ? { noOwnTexts: this.noOwnTexts } : {}), ...(this.officialLearnIds().length > 0 ? { officialLearn: this.officialLearnIds() } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar, ...(k.message.type === 'display' ? { display: true as const } : {}) })) } : {}), ...(this.inviteKey !== null ? { invite: this.inviteKey } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.voiceOff() === 'reported' && this.voicePausedUntil !== null ? { voiceOffUntil: this.voicePausedUntil } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.figur ? { figurenzauber: true as const } : {}), ...(this.noOwnTexts && !this.match ? { noOwnTexts: this.noOwnTexts } : {}), ...(this.officialLearnIds().length > 0 ? { officialLearn: this.officialLearnIds() } : {}), ...(this.partyInvitesAllowed ? { partyInvites: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar, ...(k.message.type === 'display' ? { display: true as const } : {}) })) } : {}), ...(this.inviteKey !== null ? { invite: this.inviteKey } : {}) };
   }
 
   /**

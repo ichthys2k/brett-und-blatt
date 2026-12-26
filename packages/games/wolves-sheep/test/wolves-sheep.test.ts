@@ -1,4 +1,4 @@
-import { computeBotMove, Rng, type SeatId } from '@brett-und-blatt/engine';
+import { computeBotMove, optionsForLog, Rng, type SeatId } from '@brett-und-blatt/engine';
 import { checkSecrets, gameContractChecks, playRandomGame } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { buildDeck, gameModule, livingSeats, nightTargets, speakerOf, wolfCount, type Role, type WolvesSheepState } from '../src';
@@ -687,4 +687,43 @@ it('die Sicht eines Lebenden verrät keine fremde Rolle über den ganzen Verlauf
   state = night(state, 3);
   const view = playerView(state, 4);
   for (const [seat, role] of view.roles.entries()) if (seat !== 4 && state.alive[seat]) expect(role).toBeNull();
+});
+
+describe('Zugelaufenes Schaf nimmt den Bandstifter', () => {
+  const roles: Role[] = ['stray', 'wolf', 'examiner', 'sheep', 'sheep', 'sheep', 'sheep', 'sheep'];
+  const state = (options: Record<string, string>): WolvesSheepState => ({ ...setup(8, { debate: '0', stray: 'on', binder: 'on', ...options }, 'x'), roles, middle: ['binder', 'sheep'], strayHolder: 0 });
+
+  it('darf danach noch zwei Personen verbinden', () => {
+    const swapped = applyMove(state({}), 0, { type: 'swap', card: 0 }).state;
+    expect(swapped.roles[0]).toBe('binder');
+    expect(currentPlayers(swapped)).toContain(0);
+    expect(legalMoves(swapped, 0)).toContainEqual({ type: 'bind', a: 3, b: 4 });
+    const bound = applyMove(swapped, 0, { type: 'bind', a: 3, b: 4 }).state;
+    expect(bound.bound).toEqual([3, 4]);
+    expect(legalMoves(bound, 0)).toEqual([{ type: 'done' }]);
+  });
+
+  it('auch nach Zeitablauf wird noch verbunden', () => {
+    let next = state({});
+    next = applyMove(next, 0, { type: 'swap', card: 0, finish: true }).state;
+    expect(next.roles[0]).toBe('binder');
+    expect(next.confirmed[0]).toBe(false);
+    next = applyMove(next, 0, timeoutMove!(next, 0)).state;
+    expect(next.bound).not.toBeNull();
+    expect(next.confirmed[0]).toBe(true);
+  });
+
+  it('mit einem anderen Tausch ist der Platz fertig wie bisher', () => {
+    const swapped = applyMove(state({}), 0, { type: 'swap', card: 1 }).state;
+    expect(legalMoves(swapped, 0)).toEqual([{ type: 'done' }]);
+  });
+
+  it('Optionen ohne das neue Feld in einer begonnenen Partie: nach dem Tausch bleibt nur „fertig“', () => {
+    const saved = { debate: '0', stray: 'on', binder: 'on' };
+    const options = optionsForLog(gameModule, saved, 1);
+    expect(options.strayBind).toBe('off');
+    const swapped = applyMove(state(options as Record<string, string>), 0, { type: 'swap', card: 0 }).state;
+    expect(legalMoves(swapped, 0)).toEqual([{ type: 'done' }]);
+    expect(optionsForLog(gameModule, saved, 0).strayBind).toBe('on');
+  });
 });

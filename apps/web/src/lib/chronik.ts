@@ -38,7 +38,8 @@ export const MAX_ABLAGE = 10;
 
 export type Ablage = Record<string, { at: number; replay: Replay }>;
 
-const ID_PATTERN = /^[\w.:/-]{1,80}$/;
+// Online-Kennungen sind `<Raumcode>/<Runde>`, der Raumcode besteht aus Emojis.
+const ID_PATTERN = /^[\w.:/\p{Extended_Pictographic}-]{1,80}$/u;
 const size = (value: unknown) => JSON.stringify(value).length;
 
 /** Merkt die Zugliste einer beendeten Partie (zu große werden nicht gemerkt). */

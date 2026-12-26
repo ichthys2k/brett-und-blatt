@@ -340,6 +340,12 @@ export interface GameModule<S, M, V = S> {
    * ausgefüllten Zug an. Fehlt die Funktion, geht die Liste unverändert hinaus.
    */
   redactMove?(move: M): M;
+  /**
+   * Züge, die ein Platz machen darf, ohne am Zug zu sein (bei „Eins!“: Dazwischenlegen). Sie hängen am Verdeckten dieses
+   * Platzes, deshalb steht er nicht in `currentPlayers`: Die Spielleitung gibt die Züge nur ihm (`legalMoves`), seine Uhr
+   * läuft nicht, und an seiner Stelle rechnet bei Bedarf der Bot. `isLegal` prüft jeden solchen Zug.
+   */
+  offTurnMoves?(state: S, seat: SeatId): M[];
   /** Wirft einen Fehler bei unerlaubten Zügen. */
   applyMove(state: S, actor: Actor, move: M): MoveResult<S>;
   /** Blendet Geheimes aus. Bei Spielen ohne Geheimnisse ist die Sicht der ganze Spielstand. */

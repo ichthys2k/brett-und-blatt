@@ -881,7 +881,7 @@ Datenbasis: **Deutscher Wetterdienst**, Climate Data Center (https://opendata.dw
 
 **Verändert:** Die Monatswerte sind unverändert übernommen. Selbst berechnet sind Jahresniederschlag (Summe der Monate, auf ganze mm gerundet; bei deutschen Stationen kann er vom Jahreswert des DWD abweichen) und bei den CLIMAT-Stationen das Jahresmittel (auf 0,1 °C gerundet); Höhe und Koordinaten sind gerundet, Namen teils eingedeutscht. Der Quellenhinweis steht in jedem Diagramm.
 
-## Geländemodell Baden-Württemberg (Karten „Uracher Kessel“, „Achalm“ und „Lichtenstein“ in Schneegestöber)
+## Geländemodell Baden-Württemberg (Karten „Uracher Kessel“, „Achalm“ und „Lichtenstein“ in Schneeball Royale)
 
 **Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0.** Digitales Geländemodell DGM1 des Landesamts für Geoinformation und Landentwicklung Baden-Württemberg, Stand 2017, aus https://opengeodata.lgl-bw.de/; Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0). Dateien `urach-10m.bin`, `achalm-10m.bin` und `lichtenstein-10m.bin` in `packages/worlds/schneegestoeber/data/`.
 

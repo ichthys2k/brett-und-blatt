@@ -7,6 +7,8 @@
 import { parsePairingCode } from '@brett-und-blatt/online';
 import { sanitizeFriends, type Friend } from '@brett-und-blatt/online/friends-core';
 import { generatePairingKeys, openEnvelope, pairingCheck, pairingKey } from '@brett-und-blatt/online/pairing-crypto';
+import { parseVrLink } from '@brett-und-blatt/online/vr-games';
+import { clearVrGames, otherLinkCount } from './vr-games';
 
 export const VR_PASS_DEVICE = 'VR-Brille';
 const STORE = 'brett-und-blatt-xr:pass';
@@ -26,6 +28,8 @@ export interface VrPass {
   friends: Friend[];
   trophies: VrTrophy[];
   stamps: { icon: string; name: string }[];
+  /** Verbindungsnummer des Passes; fehlt bei Kopien von früher (dann werden keine Partien gesammelt). */
+  link?: string;
   /** Wann gekoppelt. */
   at: number;
 }
@@ -46,7 +50,8 @@ export function sanitizeVrPass(value: unknown, at = Date.now()): VrPass | null {
     const x = s as Record<string, unknown>;
     return x && typeof x.name === 'string' ? [{ icon: text(x.icon, 8, '⭐'), name: text(x.name, 40, 'Stempel') }] : [];
   });
-  return { name: text(v.name, 24, 'Gast'), avatar: text(v.avatar, 8, '🙂'), presence: v.presence === true, friends: sanitizeFriends(v.friends).filter((f) => !f.deleted), trophies, stamps, at: typeof v.at === 'number' ? v.at : at };
+  const link = parseVrLink(v.link);
+  return { ...(link ? { link } : {}), name: text(v.name, 24, 'Gast'), avatar: text(v.avatar, 8, '🙂'), presence: v.presence === true, friends: sanitizeFriends(v.friends).filter((f) => !f.deleted), trophies, stamps, at: typeof v.at === 'number' ? v.at : at };
 }
 
 const listeners = new Set<() => void>();
@@ -92,7 +97,7 @@ export class VrPassError extends Error {}
  * Kopplung mit der Web-App: Code nachschlagen, beitreten, Prüfbild melden (`onCheck`) und den Umschlag abholen.
  * `signal` bricht ab. Ergebnis: die gespeicherte Lese-Kopie.
  */
-export async function linkVrPass(server: string, input: string, onCheck: (emojis: string[]) => void, signal?: AbortSignal): Promise<VrPass> {
+export async function linkVrPass(server: string, input: string, onCheck: (emojis: string[]) => void, signal?: AbortSignal, confirmDiscard: (count: number) => Promise<boolean> = async () => false): Promise<VrPass> {
   const code = parsePairingCode(input);
   if (!code) throw new VrPassError('Das ist kein gültiger Code.');
   const post = (path: string, body: unknown) => fetch(`${server}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
@@ -118,6 +123,12 @@ export async function linkVrPass(server: string, input: string, onCheck: (emojis
     if (!body.envelope) continue;
     const pass = sanitizeVrPass(await openEnvelope(key, body.envelope));
     if (!pass) throw new VrPassError('Der Pass passte nicht. Bitte noch einmal koppeln.');
+    // Andere Verbindungsnummer und noch nicht abgeholte Partien: erst fragen, sonst bleibt alles beim Alten.
+    const waiting = pass.link ? otherLinkCount(pass.link) : 0;
+    if (waiting > 0) {
+      if (!(await confirmDiscard(waiting))) throw new VrPassError('Nichts geändert. Hol die Partien zuerst mit dem bisherigen Pass ab.');
+      clearVrGames();
+    }
     saveVrPass(pass);
     return pass;
   }
