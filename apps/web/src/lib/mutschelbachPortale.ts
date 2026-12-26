@@ -55,7 +55,7 @@ export const STADT_PORTALE: readonly StadtPortal[] = [
   { id: 'color-sorter', name: 'Narrenhof', symbol: '🤡', href: paths.setup('color-sorter'), gruppe: 'ortschaft', art: 'Rommelsbach: Kartenspiel' },
   { id: 'grafschaft', name: 'Grafschaft', symbol: '🏰', href: paths.setup('grafschaft'), gruppe: 'ortschaft', art: 'Sondelfingen: Brettspiel' },
   { id: 'black-peter', name: 'Schwarzer Peter', symbol: '🃏', href: paths.setup('black-peter'), gruppe: 'ortschaft', art: 'Ohmenhausen: Kartenspiel' },
-  { id: 'monastery-garden', name: 'Klostergarten', symbol: '🌷', href: paths.setup('monastery-garden'), gruppe: 'ortschaft', art: 'Gönningen: Legespiel im Garten' },
+  { id: 'monastery-garden', name: 'Klostergarten', symbol: '🌸', href: paths.setup('monastery-garden'), gruppe: 'ortschaft', art: 'Gönningen: Legespiel im Garten' },
   { id: 'mill', name: 'Mühle', symbol: '⚪', href: paths.setup('mill'), gruppe: 'ortschaft', art: 'Altenburg: Brettspiel wie bei den Römern' },
   { id: 'duck-rally', name: 'Enten-Rallye', symbol: '🦆', href: paths.setup('duck-rally'), gruppe: 'ortschaft', art: 'Mittelstadt: Enten auf dem Neckar' },
   { id: 'figurenzauber', name: 'Figurenzauber', symbol: '🧙', href: paths.figurenzauber, gruppe: 'ortschaft', art: 'Lichtenstein: Verdeckte Rollen in 3D' },
