@@ -17,6 +17,7 @@ export const meta: GameInfo = {
   ruleVersion: 1,
   ratedAfter: { ms: 20_000, moves: 3 },
   howToPlay: [
+    'Die 36 Aufträge kommen der Reihe nach: „Start“ bzw. „Weiter“ macht beim nächsten offenen weiter. Nach drei erfolglosen Läufen darfst du einen Auftrag überspringen und später nachholen.',
     'Lege Bahnen von den Quellen zu den Zielen: mit dem Finger ziehen, oder Anfang und Ziel antippen. Werkstätten verarbeiten Zutaten zu neuen Waren.',
     '„Laufen lassen“ rechnet bis zu zehn Spielminuten. Der Auftrag ist geschafft, wenn das Ziel drei Minuten hintereinander erreicht wird.',
     'Kreuzt du eine Bahn, entsteht eine Brücke. Beginnst du mitten auf einer Bahn, entsteht eine Weiche, endest du auf einer, eine Zusammenführung.',
