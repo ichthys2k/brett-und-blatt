@@ -6,7 +6,7 @@ import { ConsoleFrame } from '../ConsoleFrame';
 
 /*
  * Das alte Dorf Mutschelland ist ein Experiment (D2 #2161): keine öffentlichen Instanzen mehr, nur noch der Rundgang
- * allein, private Räume mit Raumcode. Öffentlich treffen sich alle
+ * allein, private Räume mit Raumcode und das Klassendorf (das die Klasse selbst öffnet). Öffentlich treffen sich alle
  * in der Stadt Mutschelbach.
  */
 export function ConsoleDorf() {

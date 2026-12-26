@@ -68,23 +68,6 @@ describe('Rollen und Phasen', () => {
 });
 
 describe('Aktionen', () => {
-  it('Gehörtes: nur Lebende in Hörweite ohne Sicht, Ort gerundet, ohne wer; auch die getroffene Person', () => {
-    const g = play();
-    const [v] = g.of('verwandler');
-    const [a, near, far] = g.of('gast');
-    const [w] = g.of('waechter');
-    // Die Querwand bei z = 0 trennt.
-    g.put(v!, [-1.3, 0, 3.1]);
-    g.put(a!, [0, 0, 3]);
-    g.put(near!, [0, 0, -5]);
-    g.put(far!, [19, 0, -14]);
-    g.put(w!, [-19, 0, -14]);
-    const outcome = act(g.state, TEST_MAP, v!, { act: 'card', target: a! }, g.now);
-    expect(outcome.cue).toEqual({ kind: 'spell', at: [0, 0, 4] });
-    expect(outcome.hearers).toContain(near);
-    for (const id of [v!, far!, w!, ...outcome.witnesses!]) expect(outcome.hearers).not.toContain(id);
-  });
-
   it('Berühren prüft Phase, Rolle, Abstand samt Höhe, Sicht und Abklingzeit', () => {
     const g = play();
     const [v] = g.of('verwandler');

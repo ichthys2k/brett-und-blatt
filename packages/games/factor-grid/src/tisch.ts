@@ -11,7 +11,7 @@ export function table(view: FactorGridState, moves: readonly FactorGridMove[], s
   const cols = view.size <= 36 ? 6 : 10;
   const rows = Math.ceil(view.size / cols);
   const cell = Math.min(0.066, 0.46 / Math.max(cols, rows));
-  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols, rows, cell, plate: [cols * cell + 0.03, rows * cell + 0.03], color: '#3f2a18', finish: {} }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols, rows, cell, plate: [cols * cell + 0.03, rows * cell + 0.03], color: '#3f2a18' }];
   const objects: TableObject[] = view.owners.map((owner, i) => ({
     kind: 'tile' as const,
     id: `zahl-${i + 1}`,

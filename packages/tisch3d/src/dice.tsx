@@ -10,8 +10,6 @@ import type { DiceZone } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasTexture, Quaternion, SRGBColorSpace, Vector3, type Group } from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { ContactShadow } from './boards';
 import { FigureModel } from './figures/FigureModel';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import type { Vec3 } from './layout';
@@ -101,24 +99,12 @@ function faceTexture(value: number | null, held: boolean): CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = held ? '#f6e3a8' : '#fbf5e6';
   ctx.fillRect(0, 0, 128, 128);
-  // Elfenbein: zum Rand hin etwas wärmer.
-  const tone = ctx.createRadialGradient(56, 52, 10, 64, 64, 96);
-  tone.addColorStop(0, 'rgba(255,255,255,0.35)');
-  tone.addColorStop(1, 'rgba(150,100,40,0.18)');
-  ctx.fillStyle = tone;
-  ctx.fillRect(0, 0, 128, 128);
   ctx.fillStyle = '#1d1510';
   const pips = value === null ? undefined : PIPS[value];
   if (pips)
     for (const [x, y] of pips) {
-      // Eingelassene Augen: dunkle Mulde mit hellem Rand unten rechts; die Eins ist rot.
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath();
-      ctx.arc(x * 128 + 1.5, y * 128 + 2, 11.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = value === 1 ? '#8e1c14' : '#1d1510';
-      ctx.beginPath();
-      ctx.arc(x * 128, y * 128, value === 1 ? 15 : 11.5, 0, Math.PI * 2);
+      ctx.arc(x * 128, y * 128, 11, 0, Math.PI * 2);
       ctx.fill();
     }
   else {
@@ -131,15 +117,6 @@ function faceTexture(value: number | null, held: boolean): CanvasTexture {
   texture.colorSpace = SRGBColorSpace;
   pipTextures.set(key, texture);
   return texture;
-}
-
-const dieGeometries = new Map<number, RoundedBoxGeometry>();
-
-/** Würfel mit abgerundeten Kanten; behält die sechs Materialgruppen der Box. */
-function dieGeometry(size: number): RoundedBoxGeometry {
-  let geometry = dieGeometries.get(size);
-  if (!geometry) dieGeometries.set(size, (geometry = new RoundedBoxGeometry(size, size, size, 4, size * 0.14)));
-  return geometry;
 }
 
 const TMP_Q1 = new Quaternion();
@@ -219,10 +196,8 @@ export function DieMesh({
     }
   }, [tick, held, value, trajectory]);
 
-  const shadow = useRef<Group>(null);
   useFrame(() => {
     const g = outer.current;
-    if (g && shadow.current) shadow.current.position.set(g.position.x, position[1], g.position.z);
     if (!g) return;
     const heldLift = held ? 0.012 : 0;
     if (trajectory) {
@@ -250,10 +225,6 @@ export function DieMesh({
   const emIntensity = lit ? (on ? 0.45 : 0.25) : 0;
 
   return (
-    <>
-    <group ref={shadow} position={position}>
-      <ContactShadow radius={size * 0.85} opacity={0.55} />
-    </group>
     <group
       ref={outer}
       position={trajectory ? undefined : [position[0], position[1] + size / 2 + (held ? 0.012 : 0), position[2]]}
@@ -275,7 +246,8 @@ export function DieMesh({
       userData={{ label: value === null ? 'Würfel' : `Würfel ${value}` }}
     >
       {/* Reihenfolge der Seiten bei BoxGeometry: +x (2), −x (5), +y (1), −y (6), +z (3), −z (4) */}
-      <mesh geometry={dieGeometry(size)}>
+      <mesh>
+        <boxGeometry args={[size, size, size]} />
         {isStandardW6 ? (
           W6_SIDES.map((faceVal, idx) => (
             <meshStandardMaterial
@@ -299,7 +271,6 @@ export function DieMesh({
         )}
       </mesh>
     </group>
-    </>
   );
 }
 

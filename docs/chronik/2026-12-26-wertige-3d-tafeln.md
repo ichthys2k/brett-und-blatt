@@ -1,1 +1,0 @@
-**26.12.2026 – 3D-Tafeln (Refs #2498).** Schilder für Fragen und Wörter sind aufgestellte Holzrahmen mit Pergament, Füßen, Nägeln und Schatten (`SignMesh` in `packages/tisch3d/src/tiles.tsx`). Etappe 6.

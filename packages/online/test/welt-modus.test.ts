@@ -66,7 +66,7 @@ describe('Spielmodus: Regeln', () => {
   });
 });
 
-type Kind = 'private' | 'public' | 'tavern' | 'klassenstadt';
+type Kind = 'private' | 'public' | 'tavern' | 'klassendorf' | 'klassenstadt';
 function setup(kind: Kind, count: number) {
   let time = 1_000_000;
   const inbox = new Map<string, ServerMessage[]>();
@@ -80,6 +80,7 @@ function setup(kind: Kind, count: number) {
   };
   const room = new Room(ROOM_EMOJIS.slice(0, 4).join(''), deps, kind === 'public' || kind === 'tavern');
   if (kind === 'tavern') room.makeTavern();
+  else if (kind === 'klassendorf') room.makeKlassendorf();
   else if (kind === 'klassenstadt') room.makeKlassenstadt();
   else room.makeWorld();
   const send = (id: string, m: object) => room.receive(id, JSON.stringify(m));
@@ -164,6 +165,12 @@ describe('Spielmodus: Raum', () => {
     expect(e.last('c0').worldMode).toMatchObject({ mode: 'ueberleben', ballot: { want: 'friedlich' } });
     e.want('c2', 'friedlich');
     expect(e.last('c0').worldMode).toBeUndefined();
+    const dorf = setup('klassendorf', 3);
+    dorf.want('c1');
+    dorf.vote('c2', true);
+    expect(dorf.last('c0').worldMode?.mode).toBe('ueberleben');
+    dorf.want('c0', 'friedlich');
+    expect(dorf.last('c0').worldMode).toBeUndefined();
   });
 
   it('öffentlich: die Mehrheit der Anwesenden schaltet um, Bauten bleiben gleich', () => {

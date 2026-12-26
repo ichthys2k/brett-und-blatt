@@ -211,7 +211,7 @@ export class Controller {
     this.packing = false;
     // Sagen, warum nichts fliegt.
     const cost = launcherOf(me).def.cost;
-    if (me.ammo < 0 && me.balls < cost) this.store.hooks.note({ text: me.balls === 0 ? 'Keine Schneebälle mehr. Bleib stehen und forme welche (R).' : `Die Ballonschleuder braucht ${cost} Schneebälle. Forme noch einen (R).`, tone: 'info' });
+    if (me.ammo < 0 && me.balls < cost) this.store.hooks.note({ text: me.balls === 0 ? 'Keine Schneebälle mehr. Bleib stehen und forme welche (T).' : `Die Ballonschleuder braucht ${cost} Schneebälle. Forme noch einen (T).`, tone: 'info' });
     this.queue.throw = aim;
   }
 
@@ -304,12 +304,11 @@ export class Controller {
 
   togglePack(): void {
     const me = this.mine;
-    if (this.packing) return void (this.packing = false);
-    if (me?.state !== 'up' || this.store.driving()) return;
-    // Sagen, warum sich nichts tut.
-    if (me.balls >= T.BAG_MAX) return this.store.hooks.note({ text: `Du hast schon ${T.BAG_MAX} Schneebälle, mehr passen nicht.`, tone: 'info' });
-    if (this.move) return this.store.hooks.note({ text: 'Zum Formen kurz stehen bleiben.', tone: 'info' });
-    this.packing = true;
+    if (this.store.view?.mode === 'vorrat') {
+      this.store.hooks.note({ text: 'Schneebälle gibt es nur an den Schneehaufen.', tone: 'info' });
+      return;
+    }
+    this.packing = !this.packing && me?.state === 'up' && !this.store.driving() && me.balls < T.BAG_MAX;
   }
 
   /** Zeiger auf den nächsten belegten Platz; leere Plätze werden übersprungen. */

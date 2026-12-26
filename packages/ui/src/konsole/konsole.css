@@ -962,11 +962,6 @@
   pointer-events: none;
 }
 
-/* Seiten mit Unterreitern: Meldungen beginnen darunter, sonst wäre die Reiterleiste verdeckt. */
-:root[data-shell='console']:has(.kns-subbar) .kns-notices {
-  top: calc(var(--kns-bar) + env(safe-area-inset-top) + var(--kns-target) + calc(5 * var(--kns-u)));
-}
-
 :root[data-shell='console'] .kns-notices > .kns-banner {
   pointer-events: auto;
   box-shadow: 0 calc(1 * var(--kns-u)) calc(4 * var(--kns-u)) rgb(0 0 0 / 0.35);

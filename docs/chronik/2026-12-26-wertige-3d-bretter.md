@@ -1,1 +1,0 @@
-**26.12.2026 – 3D-Bretter für die übrigen Spiele (Refs #2498).** Vierer- und Schachvarianten, Tic-Tac-Toe, Schiffe versenken, Rätsel- und Rasterspiele sowie die Punktbretter bekommen ein gemaltes Holz-, Filz- oder Wiesenbrett (`finish` in den `tisch.ts`, `packages/tisch3d/src/boards.tsx` mit Lücken, Einfärbungen und Blocklinien). Etappe 5.

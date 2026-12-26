@@ -1,1 +1,0 @@
-**26.12.2026 – 3D-Würfel (Refs #2498).** Abgerundete Würfel, eingelassene Augen mit roter Eins und ein Schatten, der dem Würfel folgt (`packages/tisch3d/src/dice.tsx`); reine Würfeltische sind etwas näher. Etappe 3.

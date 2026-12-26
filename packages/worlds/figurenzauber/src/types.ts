@@ -25,10 +25,6 @@ export type FzAction =
   | { act: 'pickup' }
   | { act: 'seal'; seal: string }
   | { act: 'escape' }
-  /** Fester Satz oder Geste (Nummer in `FZ_SAYINGS`), nur an Figuren in der Nähe mit Sicht. */
-  | { act: 'say'; say: number }
-  /** Nur die Raumleitung: Sätze und Gesten am Tisch aus- bzw. wieder einschalten. */
-  | { act: 'quiet'; on: boolean }
   /** Verwandelte raten am Ende vor der Auflösung, wer verwandelt hat. */
   | { act: 'guess'; targets: string[] };
 
@@ -46,15 +42,6 @@ export interface FzEffect {
   kind: 'touch' | 'card' | 'lantern';
   from: Vec3;
   to: Vec3;
-}
-
-/**
- * Etwas Hörbares, das man nicht sieht: nur die Art und der ungefähre Ort (auf ein Raster gerundet), nie wer. Berühren und
- * Karte klingen gleich.
- */
-export interface FzCue {
-  kind: 'spell' | 'lantern';
-  at: Vec3;
 }
 
 export interface FzPublicPlayer {
@@ -89,8 +76,6 @@ export interface FzView {
   until: number | null;
   /** Hat die Raumleitung gestartet? Dann folgt Runde auf Runde. */
   running: boolean;
-  /** Die Raumleitung hat Sätze und Gesten ausgeschaltet. */
-  quiet?: true;
   present: number;
   minPlayers: number;
   you: {

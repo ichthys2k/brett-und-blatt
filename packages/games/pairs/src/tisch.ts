@@ -8,7 +8,7 @@ import type { PairsMove, PairsState } from './rules';
 
 export function table(view: PairsState, moves: readonly PairsMove[], seat: number | null): TableSpec {
   const cell = Math.min(0.085, 0.5 / Math.max(view.cols, view.rows));
-  const zones: Zone[] = [{ kind: 'grid', id: 'karten', cols: view.cols, rows: view.rows, cell, plate: [view.cols * cell + 0.03, view.rows * cell + 0.03], color: '#3f2a18', finish: {} }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'karten', cols: view.cols, rows: view.rows, cell, plate: [view.cols * cell + 0.03, view.rows * cell + 0.03], color: '#3f2a18' }];
   const objects: TableObject[] = [];
   view.faces.forEach((face, i) => {
     const status = view.status[i];

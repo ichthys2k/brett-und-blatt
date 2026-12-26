@@ -9,7 +9,7 @@ import { loadQuests, onQuestCompleted, questDefsNow, takeCompletedQuests } from 
 import { navigate, paths, useRoute } from '../lib/router';
 import { dismissStorageFull, useStorageFull } from '../lib/storageFull';
 import { FriendInvites } from './FriendInvites';
-import { PassDeletedNotice, PassDeletionNotice, PassGoneNotice } from './pass/PassNotices';
+import { PassDeletedNotice, PassDeletionNotice } from './pass/PassNotices';
 
 /** Höchstens so viele Meldungen gleichzeitig; weitere warten, bis eine geschlossen ist. */
 export const NOTICES_MAX = 3;
@@ -179,7 +179,6 @@ export function ConsoleNotices() {
 
   return (
     <div className="kns-notices" role="region" aria-label={t('console.notice.region')}>
-      <PassGoneNotice />
       {!NO_INVITE_ROUTES.has(route.name) && <FriendInvites />}
       {!NO_INVITE_ROUTES.has(route.name) && <PassDeletedNotice />}
       {!NO_INVITE_ROUTES.has(route.name) && <PassDeletionNotice quiet={route.name === 'pass'} />}

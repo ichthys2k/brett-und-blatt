@@ -3,7 +3,6 @@ export * from './map';
 export * from './geometry';
 export * from './round';
 export * from './wire';
-export * from './sayings';
 export { TEST_MAP } from './testmap';
 export { BURG_LICHTENSTEIN } from './burg/map';
 export * from './maps';

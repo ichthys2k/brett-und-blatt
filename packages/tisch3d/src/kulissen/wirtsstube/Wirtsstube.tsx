@@ -11,7 +11,6 @@ import { useFrame } from '@react-three/fiber';
 import { useRef, type ReactNode } from 'react';
 import type { Group, PointLight } from 'three';
 import { useSurfaceMaps } from '../bausteine/platten';
-import { Tischplatte } from '../bausteine/tischplatte';
 import { tableKindOf } from '../tischart';
 import { FigureModel } from '../../figures/FigureModel';
 import { getFigureModel } from '../../figures/catalog';
@@ -204,8 +203,10 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
   const floor = useSurfaceMaps('dielen', 3, 3);
   const plaster = useSurfaceMaps('putz', 4, 1.5);
   const beam = useSurfaceMaps('nussbaum', 4, 1);
+  const rim = useSurfaceMaps('nussbaum', 24, 1);
   // Kartentische bekommen Filz (#1550), alle anderen Eiche (#1549).
   const felt = spec !== undefined && tableKindOf(spec) === 'karten';
+  const surface = useSurfaceMaps(felt ? 'filz' : 'eiche');
   // Eine in den Optionen gewählte Helligkeit (`data-theme`) geht der Einstellung des Geräts vor.
   const theme = typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined;
   const dark = theme ? theme === 'dark' : typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
@@ -225,8 +226,8 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
     <>
       <color attach="background" args={['#120c08']} />
       <fog attach="fog" args={['#140d08', 2.6 * env, 6 * env]} />
-      <hemisphereLight args={['#9a805f', '#241710', 0.7]} />
-      <directionalLight position={[1.2 * env, 2.2 * env, 1.4 * env]} intensity={0.75} color="#ffd8a8" />
+      <hemisphereLight args={['#7a6248', '#1a110a', 0.5]} />
+      <directionalLight position={[1.2 * env, 2.2 * env, 1.4 * env]} intensity={0.35} color="#ffd8a8" />
 
       {/* Umgebung */}
       <group position={[0, yOffset, 0]} scale={env}>
@@ -384,12 +385,14 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
 
       {/* Tisch im Maßstab des Spiels */}
       <group position={[0, yOffset, 0]} scale={s}>
-        {felt ? (
-          <Tischplatte radius={tableR} cloth={dark ? '#1f6a43' : '#2f8a5b'} />
-        ) : (
-          // Würfeltisch: weinrotes Tuch in der Mitte, Holz ringsum.
-          <Tischplatte radius={tableR} cloth="#6e2f2a" clothRadius={tableR * 0.68} />
-        )}
+        <mesh rotation={[0, Math.PI / 2, 0]} position={[0, -0.02, 0]} receiveShadow>
+          <cylinderGeometry args={[tableR, tableR, 0.04, 64]} />
+          <meshStandardMaterial {...surface} color={felt ? (dark ? '#2e5c40' : '#a4d0ae') : '#b9a48e'} roughness={felt ? 1 : 0.85} />
+        </mesh>
+        <mesh position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[tableR, 0.018, 8, 64]} />
+          <meshStandardMaterial {...rim} color="#6a4226" roughness={0.65} />
+        </mesh>
         {/* Mittelfuß bis zum Boden */}
         <mesh position={[0, (FLOOR * k) / 2, 0]} castShadow>
           <cylinderGeometry args={[0.07, 0.1, -FLOOR * k - 0.04, 12]} />

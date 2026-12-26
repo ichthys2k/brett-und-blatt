@@ -45,9 +45,6 @@ export async function klasseDerStadt(room: string): Promise<string | null> {
 }
 
 /** Die Klassen dieses Geräts, jüngste zuerst (für den Knopf „Zu deiner Klassenstadt“). */
-/** Text in der Klassenstadt für „Ruhe bitte“ (für alle, solange sie an ist). */
-export const QUIET_TEXT = 'Ruhe bitte: Die Leitung hat Schnellsätze, Emotes und Gesten für alle ausgeschaltet.';
-
 export function klassenFuerStadt(): KnownClass[] {
   return loadClasses().sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
 }

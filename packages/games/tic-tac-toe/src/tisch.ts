@@ -9,7 +9,7 @@ const STEP = 0.12;
 const look = (seat: number): PieceLook => (seat === 0 ? { shape: 'cross', color: 'red' } : { shape: 'ring', color: 'green' });
 
 export function table(view: TicTacToeState, moves: readonly TicTacToeMove[], seat: number | null): TableSpec {
-  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: 3, rows: 3, cell: STEP, plate: [0.4, 0.4], lines: true, finish: {} }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: 3, rows: 3, cell: STEP, plate: [0.4, 0.4], lines: true }];
   const win = new Set(view.winLine ?? []);
   const objects: TableObject[] = view.board.flatMap((owner, cell) => (owner === null ? [] : [{ id: `ttt-${cell}-${owner}`, ...look(owner), spot: { zone: 'brett', at: cell }, ...(win.has(cell) ? { mark: 'win' as const } : {}) }]));
   const actions: TableAction[] = [];

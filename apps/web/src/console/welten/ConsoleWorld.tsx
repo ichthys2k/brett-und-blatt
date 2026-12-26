@@ -3,7 +3,7 @@ import { ladeEinladung } from '../../lib/baustelle';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
 import { AVATARS, DORF_CAPACITY, parseRoomCode } from '@brett-und-blatt/online';
-import { KnsButton, KnsEmpty, KnsPage, askAlert, askConfirm, askText, loadLearnMappings } from '@brett-und-blatt/ui';
+import { KnsEmpty, KnsPage, askAlert, askConfirm, askText, loadLearnMappings } from '@brett-und-blatt/ui';
 import { BUILDINGS, owned, stageNow } from '@brett-und-blatt/brezelbach';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFeature } from '../../lib/features';
@@ -11,6 +11,8 @@ import { useFigure } from '../../lib/figureStore';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
 import { classVillageTotals } from '../../lib/classVillage';
 import { classAct } from '../../lib/classes';
+import { QUIET_TEXT, clearPendingVillage, readPendingVillage, villageTools } from '../../lib/klassendorf';
+import { useClassVillage } from '../../lib/useClassVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
 import GeschichteFenster from './GeschichteFenster';
@@ -23,7 +25,7 @@ import { useTurmRunde } from './useTurmRunde';
 import { StadtChat } from './StadtChat';
 import { loadLocalSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
-import { GAME_SERVER, KLASSENDORF_WEG, KLASSENSTADT_FREMD, createRoom, onlineErrorKey, roomExists, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
+import { GAME_SERVER, KLASSENSTADT_FREMD, createRoom, onlineErrorKey, roomExists, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
 import { readHiddenPeers, writeHiddenPeers } from '../../lib/hiddenPeers';
 // Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
 import { TISCH_SPIELE, dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
@@ -39,7 +41,6 @@ import { stadtFensterFuer, stadtOrtAuskunft } from '../../lib/stadtOrte';
 import { tischOrtVonSpiel, tischZaehlWelten } from '../../lib/stadtTische';
 import { stadtRueckwegMerken } from '../../lib/stadtRueckweg';
 import { StadtFenster, useStadtFenster } from '../stadt/StadtFenster';
-import { KlassenstadtKnoepfe } from '../stadt/StadtEinstieg';
 import { TurnierBand } from '../stadt/TurnierBand';
 import { portalSlot, portalText, portalZiele, portalZuordnung } from '../../lib/dorfPortale';
 import { openPartyDialog } from '../PartyBar';
@@ -60,11 +61,12 @@ import { useShotImages } from '../../lib/gameShots';
 import { STADT_PORTALE, ankunftMerken, ankunftNehmen, nebenSpiel, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
 import { ConsoleFrame, WORLD_RETURN_KEY, worldReturnOr } from '../ConsoleFrame';
 import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
+import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useWeltPlaetze } from './WeltPlaetze';
 import { party } from '../../lib/party';
 import { inviteFor, rememberInvite, rememberInviteFromText, withInvite } from '../../lib/roomInvite';
-import { QUIET_TEXT, klasseDerStadt, klassenFuerStadt } from '../../lib/klassenstadt';
+import { klasseDerStadt } from '../../lib/klassenstadt';
 import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
 import { hasOwnRoute, partyHref } from '../../lib/partyFollow';
 import { einstiegAusLink, istEigeneAdresse, parseWorldRoomInput, weltRaumAdresse, type WeltEinstieg } from '../../lib/weltEinstieg';
@@ -195,9 +197,30 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const [hiddenPeers, setHiddenPeers] = useState<ReadonlySet<string>>(() => readHiddenPeers(code));
   useEffect(() => setHiddenPeers(readHiddenPeers(code)), [code]);
   const publicDorf = rawRoomState?.room?.dorf === true;
-  const dorfWeg =
-    worldId === 'dorf' &&
-    (rawRoomState?.error === KLASSENDORF_WEG || (rawRoomState?.status === 'gone' && klassenFuerStadt().length > 0));
+  // Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse; Zugang nur für Mitglieder, Werkzeuge nur für die Leitung.
+  const klassendorf = rawRoomState?.room?.klassendorf !== undefined;
+  const pendingVillage = useMemo(() => (code ? readPendingVillage() : null), [code]);
+  const village = useClassVillage(code, worldId === 'dorf' && (klassendorf || pendingVillage?.room === code));
+  const villageRoom = rawRoomState?.room ?? null;
+  const tools = villageTools(village.view, villageRoom, rawRoomState?.you);
+  // Die Leitung trägt das Dorf erst in die Klasse ein, wenn sie selbst Raumleitung ist (niemand kommt vor ihr hinein).
+  useEffect(() => {
+    if (!code || !pendingVillage || pendingVillage.room !== code || !klassendorf) return;
+    if (!rawRoomState?.you || villageRoom?.hostId !== rawRoomState.you) return;
+    let alive = true;
+    void classAct(pendingVillage.classCode, 'announceRoom', { room: code, dorf: true }).then(() => {
+      if (!alive) return;
+      clearPendingVillage();
+      void village.refresh();
+    });
+    return () => {
+      alive = false;
+    };
+  }, [code, pendingVillage, klassendorf, rawRoomState?.you, villageRoom?.hostId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const villageDenied = klassendorf && village.status === 'denied';
+  useEffect(() => {
+    if (villageDenied) connection?.leave();
+  }, [villageDenied, connection]);
   const roomState = useMemo(
     () => (rawRoomState?.room && hiddenPeers.size > 0 ? { ...rawRoomState, room: withHiddenMembers(rawRoomState.room, hiddenPeers) } : rawRoomState),
     [rawRoomState, hiddenPeers],
@@ -487,7 +510,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     [lobby, worldId, portalGames, spielabend],
   );
   const weltOrte = useWeltOrte(worldId === 'kloetzchenland');
-  const placeInfo = useCallback((placeId: string) => ortAuskunft(placeId, heute), [heute]);
+  const placeInfo = useCallback((placeId: string) => ortAuskunft(placeId, heute, klassendorf ? { leitung: tools.tools } : null), [heute, klassendorf, tools.tools]);
   const placeAction = useCallback(
     (placeId: string, actionId: string) => {
       const remember = () => {
@@ -500,13 +523,18 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
       if (actionId === 'spiegel') setFigureDialog({ start: 'haare', shop: false });
       else if (actionId.startsWith('laden:')) setFigureDialog({ start: actionId.slice('laden:'.length), shop: true });
       else if (actionId === 'heute') openDorfFenster('heute');
+      else if (actionId === 'turnier' && tools.tools) {
+        remember();
+        connection?.leave();
+        navigate(paths.tournaments);
+      }
       else if (actionId === 'questbuch' && placeId === 'rathaus') {
         remember();
         connection?.leave();
         navigate(paths.quests);
       }
     },
-    [connection, openDorfFenster],
+    [connection, openDorfFenster, tools.tools],
   );
   /** Orte der Stadt (Refs #2161, Grundstufe): Rathaus, Turniertafel, Schwarzes Brett, Spiegel, Laden. Später öffnen Fenster statt Seitenwechsel. */
   const stadtOrtInfo = useCallback((placeId: string) => stadtOrtAuskunft(placeId, heute), [heute]);
@@ -555,7 +583,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     [openRooms, tableRooms],
   );
 
-  // Dorf auf Abruf (G2 #1967): Brett, Heute, Schutzblase als Weltmenü-Einträge, Leuteband-Aktion und Fenster.
+  // Dorf auf Abruf (G2 #1967): Brett, Heute, Schutzblase und Klassendorf als Weltmenü-Einträge, Leuteband-Aktion und Fenster.
   const joinBoard = useCallback(
     (roomCode: string) => {
       try {
@@ -573,7 +601,27 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     [publicDorf, rawRoomState?.room, board, boardTables, heute, joinBoard, sitAtTable],
   );
   const dorfMenu = useDorfMenu(dorfDaten, openDorfFenster);
-  const dorfMenuItems = worldId === 'dorf' ? [...dorfMenu.items] : [];
+  const klassenDaten = useMemo(
+    () =>
+      klassendorf && villageRoom && village.status === 'member' && village.view && village.classCode
+        ? {
+            room: villageRoom,
+            connection,
+            classCode: village.classCode,
+            view: village.view,
+            tools,
+            onRefresh: () => void village.refresh(),
+            onJoinTable: joinBoard,
+            onClosed: () => {
+              connection?.leave();
+              navigate(paths.class(village.classCode!));
+            },
+          }
+        : null,
+    [klassendorf, villageRoom, village, connection, tools, joinBoard],
+  );
+  const klassenDorf = useKlassenDorf(klassenDaten);
+  const dorfMenuItems = worldId === 'dorf' ? [...(klassenDaten ? klassenDorf.items : dorfMenu.items)] : [];
   // Klassenstadt: „Ruhe bitte“ für alle sichtbar, der Knopf nur für die Klassenleitung (der Server prüft das bei der Klasse).
   const klassenstadtQuiet = stadt && rawRoomState?.room?.klassenstadt?.quiet === true;
   const klassenstadtItems: WorldMenuItem[] =
@@ -585,7 +633,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
             : []),
         ]
       : [];
-  const dorfNote = rawRoomState?.room?.klassenstadt ? `Klassenstadt${klassenstadtQuiet ? ' · Ruhe bitte' : ''}` : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
+  const dorfNote = klassenDaten ? klassenDorf.note : rawRoomState?.room?.klassenstadt ? `Klassenstadt${klassenstadtQuiet ? ' · Ruhe bitte' : ''}` : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
   // Party über die Figur einladen: nur in privaten Räumen der Stadt, sonst bleibt `invite` leer (Regel auch am Server).
   const figureInvite = useFigureInvite(rawRoomState, connection, hiddenPeers);
   const people = useWorldPeople({
@@ -596,7 +644,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     onToggleHidden: code ? toggleHidden : undefined,
     onInvite: figureInvite.invite,
     tools: roomVoiceNode,
-    actions: worldId === 'dorf' ? dorfMenu.actions : [],
+    actions: worldId === 'dorf' ? (klassenDaten ? klassenDorf.actions : dorfMenu.actions) : [],
   });
 
   const handleCreateRoom = useCallback(async () => {
@@ -723,14 +771,11 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     );
   }
 
-  // Alte Links ins abgeschaffte Klassendorf (oder ein abgelaufenes Dorf): freundlich weiter in die Klassenstadt.
-  if (dorfWeg) {
+  if (villageDenied || (klassendorf && village.status === 'loading')) {
     return (
       <ConsoleFrame tab={null}>
-        <KnsPage title="Das Klassendorf gibt es nicht mehr" subtitle="Eure Klasse trifft sich in der Klassenstadt">
-          <KnsEmpty icon="🏘️" title="Weiter in die Klassenstadt" text={klassenFuerStadt().length > 0 ? 'Sie ist immer derselbe Ort in Mutschelbach, nur für Mitglieder eurer Klasse.' : 'Den Weg dorthin gibt es auf der Seite deiner Klasse.'} />
-          <KlassenstadtKnoepfe idPrefix="klassendorf-weg" />
-          <KnsButton onClick={() => navigate(paths.world(LOBBY_WORLD_ID))}>In die öffentliche Stadt</KnsButton>
+        <KnsPage title="Klassendorf" subtitle="Geschlossenes Dorf">
+          {villageDenied ? <KnsEmpty icon="🔒" title="Nur für Mitglieder der Klasse" text="Dieses Dorf gehört einer Klasse. Den Zugang gibt es auf der Seite der Klasse." /> : <KnsEmpty title="Wird geprüft..." text="Das Klassendorf wird vorbereitet." />}
         </KnsPage>
       </ConsoleFrame>
     );
@@ -745,6 +790,16 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
       </ConsoleFrame>
     );
   }
+  if (klassendorf && rawRoomState?.status === 'kicked') {
+    return (
+      <ConsoleFrame tab={null}>
+        <KnsPage title="Klassendorf" subtitle="Geschlossen">
+          <KnsEmpty icon="🏘️" title="Das Klassendorf ist geschlossen" text="Die Leitung hat das Dorf geschlossen oder dich entfernt." />
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
+
   return (
     <ConsoleFrame tab={null}>
       <WorldUi
@@ -787,7 +842,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
         canOnline={Boolean(GAME_SERVER)}
         {...(tableRooms || stadtTischeJetzt.isClass ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable, ...(stadtTischeJetzt.tables ? { tables: stadtTischeJetzt.tables } : {}) } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
-        {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null } : {})}
+        {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
         {...(stadt && typeof window !== 'undefined' && window.matchMedia?.(ladeEinladung() ? '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)' : '(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
         {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
         {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
@@ -819,6 +874,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           }}
         />
       )}
+      {klassenDorf.window}
       <KnockRequests room={rawRoomState?.room} you={rawRoomState?.you} connection={connection} />
       {geschichten.fenster && (
         <GeschichteFenster {...geschichten.fenster} onClose={geschichten.schliessen} />

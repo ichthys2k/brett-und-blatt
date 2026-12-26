@@ -105,7 +105,7 @@ describe('Klassenchat: Welt-Ereignis prüfen', () => {
   });
 });
 
-type Kind = 'private' | 'public' | 'tavern' | 'dorf' | 'klassenstadt';
+type Kind = 'private' | 'public' | 'tavern' | 'dorf' | 'klassendorf';
 
 function setup(kind: Kind = 'private', count = 3, freitext = false) {
   let time = 1_000_000;
@@ -122,7 +122,7 @@ function setup(kind: Kind = 'private', count = 3, freitext = false) {
   const room = new Room(ROOM_EMOJIS.slice(0, 4).join(''), deps, kind === 'public' || kind === 'tavern' || kind === 'dorf');
   if (kind === 'tavern') room.makeTavern();
   else if (kind === 'dorf') room.makeDorf();
-  else if (kind === 'klassenstadt') room.makeKlassenstadt();
+  else if (kind === 'klassendorf') room.makeKlassendorf();
   else room.makeWorld();
   const send = (id: string, m: object) => room.receive(id, JSON.stringify(m));
   const join = (id: string) => {
@@ -131,8 +131,6 @@ function setup(kind: Kind = 'private', count = 3, freitext = false) {
     send(id, { type: 'world', on: true });
   };
   for (let i = 0; i < count; i += 1) join(`c${i}`);
-  // In der Klassenstadt ist c0 die Klassenleitung.
-  if (kind === 'klassenstadt') room.markClassLead('token-c0-0123456789abcdef');
   const chats = (id: string) => (inbox.get(id) ?? []).filter((m) => m.type === 'classChat') as Extract<ServerMessage, { type: 'classChat' }>[];
   const worldEvents = (id: string) => (inbox.get(id) ?? []).filter((m) => m.type === 'worldEvent').length;
   const say = (id: string, p: Record<string, unknown> = {}) =>
@@ -199,8 +197,8 @@ describe('Klassenchat: Server', () => {
     expect(env.worldEvents('c1')).toBe(0); // auch nicht als rohes Ereignis
   });
 
-  it('gilt in geschlossenen Räumen und in der Klassenstadt', () => {
-    const env = setup('klassenstadt');
+  it('gilt in geschlossenen Räumen und im Klassendorf', () => {
+    const env = setup('klassendorf');
     env.say('c1', { by: env.memberId('c1') });
     expect(env.chats('c2')).toHaveLength(1);
   });
@@ -244,7 +242,7 @@ describe('Klassenchat: Server', () => {
   });
 
   it('Ruhe bitte: neue Nachrichten der Klasse entfallen, die Leitung darf weiter schreiben', () => {
-    const env = setup('klassenstadt');
+    const env = setup('klassendorf');
     const lead = env.memberId('c0');
     env.send('c0', { type: 'setQuiet', on: true });
     env.say('c1', { by: env.memberId('c1') });

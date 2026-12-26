@@ -17,7 +17,7 @@ export function table(view: TurnipState, moves: readonly TurnipMove[], seat: num
   const points: [number, number][] = [at(MEADOW_CENTER), ...FIELD_POINTS.map(at), at(HILL_CENTER)];
   const holes = new Set<number>(HOLE_FIELDS);
   const spots = points.map((_, i) => (i === 0 ? { color: '#8fbf5a' } : i === TURNIP ? { color: '#c9a227' } : holes.has(i) ? { color: '#2b1b10' } : { color: '#d9c7a2' }));
-  const zones: Zone[] = [{ kind: 'points', id: 'acker', points, lines: [], plate: [0.8, 0.8], shape: 'round', color: '#6b8f3a', spots, cell: 0.04, finish: { felt: true } }];
+  const zones: Zone[] = [{ kind: 'points', id: 'acker', points, lines: [], plate: [0.8, 0.8], shape: 'round', color: '#6b8f3a', spots, cell: 0.04 }];
   const spotOf = (field: number) => (field === MEADOW ? 0 : field === TURNIP ? 27 : field);
   const objects: TableObject[] = view.hares.flatMap((hares, s) => hares.flatMap((f, h) => (f === OUT ? [] : [{ id: `hase-${s}-${h}`, shape: 'peg' as const, model: 'turnip-patch.hase', color: SEAT[s % SEAT.length]!, owner: s, spot: { zone: 'acker', at: spotOf(f) } }])));
   const routes: Route[] = [];

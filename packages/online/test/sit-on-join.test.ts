@@ -93,6 +93,7 @@ describe('Wer beitritt, sitzt sofort', () => {
       ['3D-Runde', (r) => r.makeHub('brezelbach'), true],
       ['Taverne', (r) => r.makeTavern(), true],
       ['Dorf', (r) => r.makeDorf(), true],
+      ['Klassendorf', (r) => r.makeKlassendorf(), false],
       ['Klassenstadt', (r) => r.makeKlassenstadt(), false],
     ];
     for (const [kind, configure, isPublic] of kinds) {

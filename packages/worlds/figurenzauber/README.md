@@ -22,15 +22,13 @@ Vom Client:
 
 - `{ type: 'figur', action }` mit `enter`, `quit`, `start`/`stop` (Raumleitung), `touch|card|lantern` (`target`),
   `pickup`, `seal` (`seal`), `escape`, `guess` (`targets`), `addBot` (`level`) und `removeBot` (`bot`) (Raumleitung, zwischen den
-  Runden), `say` (`say`: Nummer aus `FZ_SAYINGS`, feste Sätze und Gesten) und `quiet` (`on`, Raumleitung). Computerspieler stehen in `view.bots`, ihre Posen kommen als `figurPose` ohne `a`.
+  Runden). Computerspieler stehen in `view.bots`, ihre Posen kommen als `figurPose` ohne `a`.
 - `{ type: 'figurPose', round, p: [x, y, z], yaw, a? }`: Fußpunkt, höchstens 10 je Sekunde, `round` aus der Sicht.
   Auch im Stand etwa einmal je Sekunde senden.
 
 Vom Server:
 
-- `{ type: 'figur', now, view? | result? | effect? | cue? | said? | correct? }`. `said` (`from`, `say`): Satz oder Geste einer Figur in 16 m
-  Umkreis mit freier Sicht (in einer Runde nur unter Lebenden). `cue` (`FzCue`): etwas nur Gehörtes (`spell`,
-  `lantern`) mit gerundetem Ort `at`, ohne wer. `view` (`FzView`) ersetzt den ganzen Stand;
+- `{ type: 'figur', now, view? | result? | effect? | correct? }`. `view` (`FzView`) ersetzt den ganzen Stand;
   zu Rundenbeginn (neue `view.round`) die eigene Figur nach `view.you.pos` setzen. Bei `correct` dorthin zurück.
 - `{ type: 'figurPose', from, p, yaw, a? }`: nur lebende Figuren. Verwandelte stehen laut `view.players`.
 

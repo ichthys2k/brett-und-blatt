@@ -101,7 +101,7 @@ Eltern schicken über den Backzeit-Briefkasten unterschriebene Aufgaben und scha
 
 
 ## Geprüft: Öffentliche Instanzen der Stadt „Mutschelbach 1–7“, das Dorf nur noch privat (Refs #2161, D2, 21.12.2026)
-Entscheidung von Cornelius (21.12.2026): Öffentlich treffen sich alle nur noch in Mutschelbach; das alte Dorf Mutschelland ist ein Experiment mit privaten Räumen (das Klassendorf ist seit 26.12.2026 abgeschafft, Klassen treffen sich in der Klassenstadt). Wer `#/welt/mutschelbach` ohne Raumcode öffnet und online ist, betritt automatisch die erste Instanz mit freiem Platz (`POST /mutschelbach`, `apps/web/src/console/welten/StadtEinstieg.tsx`), ohne Konto und ohne Rückfrage; der Raumtyp ist derselbe wie beim früheren öffentlichen Dorf (`Room.makeDorf`, `RoomMessage.dorf`).
+Entscheidung von Cornelius (21.12.2026): Öffentlich treffen sich alle nur noch in Mutschelbach; das alte Dorf Mutschelland ist ein Experiment mit privaten Räumen und dem Klassendorf. Wer `#/welt/mutschelbach` ohne Raumcode öffnet und online ist, betritt automatisch die erste Instanz mit freiem Platz (`POST /mutschelbach`, `apps/web/src/console/welten/StadtEinstieg.tsx`), ohne Konto und ohne Rückfrage; der Raumtyp ist derselbe wie beim früheren öffentlichen Dorf (`Room.makeDorf`, `RoomMessage.dorf`).
 - [x] Sprache und Freitext? **Nein.** `voiceOff: 'public'`, keine Raumleitung über Fremde, Ablegen, Kiste, Tausch und Mitnehmen sind in öffentlichen Welt-Räumen gesperrt (Server und Oberfläche prüfen es getrennt).
 - [x] Melden und Ausblenden? **Ja, wie im Dorf:** zwei verschiedene Meldende blenden eine Person zehn Minuten für alle aus (`Room.moderated()`), Ausblenden nur für sich geht immer.
 - [x] Höchstzahl? **64 je Instanz, sieben Instanzen** („Mutschelbach 1“ bis „Mutschelbach 7“), nacheinander gefüllt; eigene reservierte Raumcodes (`MUTSCHELBACH_CODES`, zwei Paare gleicher Emojis), die Dorf- und Taverne-Codes bleiben reserviert, zufällige Raumcodes meiden alle.
@@ -230,11 +230,3 @@ Schalter `freunde-mitteilung` (Produktion aus).
 - [x] Melden, Ausblenden, Hilfe? Wie bei den Freunden bisher (Entfernen).
 - [x] Ratenbegrenzung? **Ja:** höchstens eine Mitteilung je Freundschaft und Richtung in 5 Minuten.
 - [x] Personenbezogenes gespeichert? **Ja:** Push-Abos, siehe `docs/datenschutz-freundes-mitteilung.md`.
-
-## Geprüft: Sätze und Gesten in Figurenzauber (26.12.2026)
-Verdeckte Rollen in privaten Räumen (`#/figurenzauber`): 19 feste Sätze und 7 Gesten an Figuren in der Nähe mit Sicht.
-- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Ins Netz geht nur die Nummer aus der festen Liste (`sayings.ts`); der Server verwirft alles andere. Keine Sprache, keine Verbindungen zwischen Geräten.
-- [x] Abschaltbar? **Je Raum** durch die Raumleitung (Weltmenü „Sätze und Gesten am Tisch“, der Server lehnt dann ab). **Je Person** „Ausblenden“ im Leuteband und der Ruhemodus des Geräts.
-- [x] Melden, Ausblenden, Hilfe? Leuteband wie in den Welten, auch für Verwandelte und Zuschauer: Wer meldet, bekommt von der Person nichts mehr; zwei Meldende halten sie zehn Minuten für alle zurück. Die Sperre wird niemandem angezeigt, damit Verwandelte darüber keine Zeichen geben können. „Hilfe“ im Leuteband und Weltmenü.
-- [x] Ratenbegrenzung und Umkreis? **Ja:** 1,5 s Abstand, 8 je 30 s je Figur; 16 m und freie Sicht, gerechnet vom Server.
-- [x] Personenbezogenes gespeichert? **Nein.** Nur im Arbeitsspeicher des Raums (Zeitpunkte, Lagen im Warteraum, Meldepaare); im Schnappschuss nur „Sätze aus“.

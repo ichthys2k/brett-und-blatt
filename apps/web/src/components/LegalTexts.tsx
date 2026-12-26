@@ -651,7 +651,6 @@ export function PrivacyText() {
       <p>Das bleibt nach dem Löschen:</p>
       <ul>
         <li>Ergebnisse in Turnieren und Serien unter „Gelöschter Pass“,</li>
-        <li>dein Name und Bild in der Freundesliste auf den Geräten deiner Freunde, bis sie den Eintrag entfernen,</li>
         <li>gemeinsame Summen, etwa Klassenziele, gemeinsame Quests und Schilder am Maibaum, ohne deinen Namen,</li>
         <li>Pakete, die du in die Bibliothek einer Schule gestellt hast, und das an der gemeinsamen Baustelle Gebaute,</li>
         <li>zu eingelösten Gutscheinen die Kennung, der Zeitpunkt und ein Hashwert,</li>

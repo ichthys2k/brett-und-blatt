@@ -16,7 +16,6 @@ import { party } from './party';
 import { currentShareLink, stopShare } from './passShare';
 import { passBook } from './passes';
 import { runSteps, type DeletionStep } from './passDeleteCore';
-import { markPassDeleted } from './passDeletedFlag';
 import { deletionPending, loadDeletion, saveDeletion, type StepResult } from './passDeleteState';
 import { currentPassInfo, leavePass, passServer } from './playerPass';
 import { ownPublicPacksFromServer, withdrawPublicPack } from './publicLibrary';
@@ -180,8 +179,7 @@ function steps(): DeletionStep[] {
         // Der Briefkasten aus der Rettungskarte wird auch beim Server gelöscht, nicht nur auf diesem Gerät abgeschaltet.
         const card = await cardLink(syncCode, Date.now());
         const answer = await askMailbox(GAME_SERVER, card.id, 'loesen', card.key, (...args) => fetch(...args));
-        // `off`: Der Server bietet keinen Briefkasten an – dann gibt es dort auch nichts zu löschen.
-        must(answer.kind === 'ok' || answer.kind === 'none' || answer.kind === 'key' || answer.kind === 'off');
+        must(answer.kind === 'ok' || answer.kind === 'none' || answer.kind === 'key');
       },
     },
     {
@@ -245,8 +243,7 @@ export function useDeletion(): DeletionView {
 }
 
 /** Daten dieses Passes vom Gerät entfernen; lädt die Seite neu. */
-async function removeLocal(results: StepResult[]): Promise<void> {
-  markPassDeleted(results.flatMap((r) => r.message ?? []));
+async function removeLocal(): Promise<void> {
   forgetListedChildren(loadChildPasses());
   const id = passBook.touch(currentPassInfo());
   saveDeletion(null);
@@ -269,7 +266,7 @@ export async function runDeletion(): Promise<void> {
       saveDeletion({ ...state, results: next });
       changed();
     });
-    if (results.every((r) => r.status === 'ok')) await removeLocal(results);
+    if (results.every((r) => r.status === 'ok')) await removeLocal();
   } finally {
     running = false;
     changed();

@@ -1,1 +1,0 @@
-**26.12.2026 – 3D-Tische: Tuch und Holzrand (Refs #2498).** Neuer Baustein `packages/tisch3d/src/kulissen/bausteine/tischplatte.tsx` für die Kulissen „Schlicht“ und „Wirtsstube“ (Tuch mit Lichtschein, Zierlinien, gedrechselter Rand); die Wirtsstube ist etwas heller, der Würfeltisch hat ein weinrotes Tuch. Etappe 1 der Aufwertung aller 3D-Tische.

@@ -1,1 +1,0 @@
-**26.12.2026 – 3D-Karten (Refs #2498).** Kartenbilder mit Augen wie beim echten Blatt, Schimmer und Zierlinie, ausgestanzte Ecken, Schatten unter liegenden Karten, gestreifte Stapelkante (`packages/tisch3d/src/cards.tsx`); fremde Hände liegen am Bildschirm flach, reine Kartentische sind etwas näher (`apps/web/src/components/table3d/Table3D.tsx`). Etappe 2.
