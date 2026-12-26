@@ -1,0 +1,1 @@
+**26.12.2026 – Sichtbarer 2D/3D-Umschalter (Refs #2498).** `Play.tsx` zeigt für Spiele mit 3D-Tisch einen Knopf „3D“/„2D“ in Leiste, Schiene und Kopfzeile, auch im Hochformat (dort mit dem Hinweis, das Handy quer zu drehen); `Table3D.tsx` hat oben rechts „2D“, auch im Vollbild (Stil `bub-3d-switch` in `apps/web/src/styles.css`).

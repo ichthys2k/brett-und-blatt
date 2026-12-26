@@ -14,6 +14,7 @@ export {
   topicGroup,
   topicLabel,
   topicSources,
+  withoutOfficialCopies,
   type CatalogTopic,
   type DisplayVariant,
   type LearnLevel,

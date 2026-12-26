@@ -23,13 +23,31 @@ describe('Themenliste ohne Pakete', () => {
   });
 
   it('legt Stoff auf dem Gerät zum offiziellen Thema', () => {
-    const own = { ...PACKS[0]!, key: 'apkg:1', group: 'Anki-Paket: Probe' };
+    // Eigene Karten (nicht aus einem mitgelieferten Paket) im selben Thema.
+    const col = PACKS[0]!.col;
+    const own = { ...PACKS[0]!, key: 'apkg:1', group: 'Anki-Paket: Probe', col: { ...col, notes: col.notes.map((n) => ({ ...n, guid: `x${n.guid}` })) } };
     const [mine] = topicList([], [own], {});
     const first = topicList(catalog, [], {}).find((t) => t.key === mine!.key)!;
     const merged = topicList(catalog, [own], {}).find((t) => t.key === mine!.key)!;
     expect(merged.notes).toBeGreaterThan(first.notes);
     expect(merged.parts.map((p) => p.source.key)).toContain('apkg:1');
     expect(officialPaths(merged)).toEqual(officialPaths(first));
+  });
+
+  it('zählt übernommene Karten nicht doppelt', () => {
+    const own = { key: 'own', group: 'Eigene Sammlung', own: true, col: PACKS[0]!.col };
+    const [mine] = topicList([], [own], {});
+    const official = topicList(catalog, [], {}).find((t) => t.key === mine!.key)!;
+    const merged = topicList(catalog, [own], {}).find((t) => t.key === mine!.key)!;
+    expect(merged.notes).toBe(official.notes);
+    expect(merged.direct).toEqual(official.direct);
+    expect(merged.own).toBe(true);
+    const [full] = topicEntries([own, ...PACKS], {}).filter((t) => t.key === mine!.key);
+    const [plain] = topicEntries(PACKS, {}).filter((t) => t.key === mine!.key);
+    expect(full!.notes).toBe(plain!.notes);
+    expect(full!.derived).toEqual(plain!.derived);
+    expect(full!.parts.map((p) => p.source.key)).toEqual(['own', ...plain!.parts.map((p) => p.source.key)]);
+    expect(own.col.notes.length).toBe(PACKS[0]!.col.notes.length);
   });
 
   it('erkennt an den Aufgaben eines Blatts, welches Thema es benutzt', () => {

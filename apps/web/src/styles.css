@@ -132,6 +132,12 @@ body {
 
 /* In der schmalen Leiste am Handy ohne Zeichen, damit Uhr und Knöpfe daneben Platz haben. */
 .bub-turn-compact .bub-your-turn {
+  /* Wird es eng (lange Meldung, breitere Schrift), kürzt der Text, statt die Seite zu verbreitern. */
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
   padding: 0.25rem 0.6rem;
   font-size: 0.8rem;
 }
@@ -1018,6 +1024,24 @@ body {
     max-height: 55%;
   }
 }
+.bub-3d-switch {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 2px solid var(--color-accent, #8a2f23);
+  border-radius: 999px;
+  background: var(--color-surface, #fff);
+  color: var(--color-accent, #8a2f23);
+  font-weight: 800;
+  cursor: pointer;
+}
+.bub-3d-flat {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 3;
+}
 .bub-3d-tools {
   position: absolute;
   right: 0.5rem;
@@ -1321,4 +1345,18 @@ body {
 }
 .bub-review-answer {
   font-weight: 600;
+}
+
+/* Schmale Handys: In der Spielleiste weicht die Backzeit dem Zughinweis und dem 3D-Knopf
+   (erst die Gebäck-Taste, ganz schmal auch die Zahl). */
+@media (max-width: 389px) {
+  :root[data-shell='console'] .kns-table .bub-play-bar[data-orientation='top'] .kns-status-pretzel {
+    display: none;
+  }
+}
+
+@media (max-width: 339px) {
+  :root[data-shell='console'] .kns-table .bub-play-bar[data-orientation='top'] .kns-status-bake {
+    display: none;
+  }
 }

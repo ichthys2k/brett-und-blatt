@@ -13,7 +13,7 @@ import { FullscreenIcon, TableHostProvider, TableView, signOnly, gameHasFigureMo
 import '../../lib/kulissenBoden';
 import { GrafikRegler, grafikStand, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
-import { math, QuestionBody, QuizDock, setTable3DFigureSet, SpeakButton, useSpokenParts, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
+import { setBoard3D, math, QuestionBody, QuizDock, setTable3DFigureSet, SpeakButton, useSpokenParts, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
@@ -690,6 +690,10 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
           ))}
         </div>
       )}
+      {/* Zurück zur flachen Ansicht, oben rechts, auch im Vollbild gut zu sehen. */}
+      <button type="button" className="bub-3d-switch bub-3d-flat" onClick={() => setBoard3D(gameId, false)} title="Flache Ansicht (2D)" aria-label="Zur flachen Ansicht (2D)">
+        2D
+      </button>
       <div className="bub-3d-tools">
         {pointers && (
           <button type="button" className="bub-3d-tool bub-3d-pointers" onClick={pointer.toggle} title={pointer.show ? 'Zeiger der anderen zeigen: an' : 'Zeiger der anderen zeigen: aus'} aria-label="Zeiger der anderen zeigen" aria-pressed={pointer.show}>
