@@ -1,3 +1,4 @@
+import { listingTime } from '@brett-und-blatt/online';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsSplit, askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { formatTimeAgo, openRoomSeatsText } from '../../components/OpenRooms';
@@ -215,7 +216,7 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
                     focusId={`stadt-runde:${r.code}`}
                     leading={r.gameEmoji}
                     title={r.hub ? r.gameName : r.gameName}
-                    meta={`${r.hostName} · ${openRoomSeatsText(r)} · ${formatTimeAgo(r.updatedAt, now)}`}
+                    meta={`${r.hostName} · ${openRoomSeatsText(r)} · ${formatTimeAgo(listingTime(r), now)}`}
                     trailing={aktion}
                     label={`${r.gameName}, ${r.hostName}, ${openRoomSeatsText(r)}: ${aktion}`}
                     onActivate={() => hin(openRoomHref(r))}

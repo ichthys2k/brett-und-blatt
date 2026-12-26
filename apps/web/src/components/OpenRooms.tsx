@@ -1,3 +1,4 @@
+import { listingTime } from '@brett-und-blatt/online';
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import type { OpenRoomListing } from '../lib/online';
@@ -10,7 +11,10 @@ export function formatTimeAgo(timeMs: number, now: number): string {
   if (diffSec < 60) return t('home.openGames.justNow');
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return t('home.openGames.minAgo', { n: diffMin });
-  return t('home.openGames.hoursAgo', { n: Math.floor(diffMin / 60) });
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return t('home.openGames.hoursAgo', { n: diffHours });
+  const diffDays = Math.floor(diffHours / 24);
+  return diffDays === 1 ? t('home.openGames.yesterday') : t('home.openGames.daysAgo', { n: diffDays });
 }
 
 /** Plätze einer offenen Runde als kurzer Text („1 Platz frei von 4“, „läuft“, „3 angemeldet“). */
@@ -51,7 +55,7 @@ function OpenGameCard({ room, now, onHide }: { room: OpenRoomListing; now: numbe
             {room.hostName}
           </p>
           <p className="text-[11px] text-muted">
-            {seatsText} · <span className="whitespace-nowrap">{formatTimeAgo(room.updatedAt, now)}</span>
+            {seatsText} · <span className="whitespace-nowrap">{formatTimeAgo(listingTime(room), now)}</span>
           </p>
         </div>
       </div>

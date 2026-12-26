@@ -1,3 +1,4 @@
+import { listingTime } from '@brett-und-blatt/online';
 import { KnsActionRow, KnsButton, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { formatTimeAgo, openRoomSeatsText } from '../components/OpenRooms';
@@ -196,7 +197,7 @@ export function ConsoleTournaments() {
                       key={room.code}
                       leading={room.gameEmoji}
                       title={room.gameName}
-                      meta={`${room.hostAvatar} ${room.hostName} · ${openRoomSeatsText(room)} · ${formatTimeAgo(room.updatedAt, now)}`}
+                      meta={`${room.hostAvatar} ${room.hostName} · ${openRoomSeatsText(room)} · ${formatTimeAgo(listingTime(room), now)}`}
                       trailing={t('home.openGames.signUp')}
                       href={paths.tournament(room.code)}
                     />
