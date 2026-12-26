@@ -937,6 +937,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     const smp = manager.sample(dt, xrSession as never);
     const flug = greif.flugRef.current;
     const fahrt = mitmachen.fahrtRef.current;
+    // Auf dem Greifen und im Boot lenkt die Eingabe nicht die Figur: danach steht sie wieder.
+    if (flug || fahrt) manager.stopAutoRun();
     const offen = overlayRef.current || flug !== null || fahrt !== null;
     // Minigolf: Am Ball zielen und schlagen die Eingaben, die Figur geht von selbst mit.
     const golfApi = golf.apiRef.current;
@@ -1848,6 +1850,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, []);
   const hinsetzen = (platz: Sitzplatz) => {
     sitzRef.current = platz;
+    manager.stopAutoRun();
     setSitzt(true);
     setBank(null);
   };
