@@ -4,6 +4,7 @@ import { getSoundSettings, sound } from './sound';
 
 /*
  * Ansager der 3D-Spiele: spielt „klaenge/ansager/…“ ab, mit eigenem Schalter und eigener Lautstärke (Einstellungen → Ton).
+ * Wahlweise frech („klaenge/ansager-frech/…“, gleiche Dateinamen); fehlt dort eine Datei, spricht die normale Fassung.
  * Die Effekte-Lautstärke gilt mit; sind die Effekte aus, schweigt auch der Ansager. Solange er spricht, ist die Musik leiser.
  */
 let release: ReturnType<typeof setTimeout> | null = null;
@@ -15,7 +16,10 @@ registerAnnouncer(
       return !s.announcerOff && !s.effectsOff && (s.announcerVolume ?? 0) > 0 && !document.hidden;
     },
     play: async (file) => {
-      const seconds = await sound.playFile(`ansager/${file}`, { volume: getSoundSettings().announcerVolume ?? 1 });
+      const { announcerStyle, announcerVolume } = getSoundSettings();
+      const options = { volume: announcerVolume ?? 1 };
+      let seconds = announcerStyle === 'frech' ? await sound.playFile(`ansager-frech/${file}`, options) : 0;
+      if (seconds === 0) seconds = await sound.playFile(`ansager/${file}`, options);
       if (seconds > 0) {
         if (release) clearTimeout(release);
         music.setDucked(true);

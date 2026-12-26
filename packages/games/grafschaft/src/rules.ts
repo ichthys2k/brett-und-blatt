@@ -127,7 +127,8 @@ export const QUEST_CATALOG: Record<string, QuestDef> = {
 
 export const ALL_QUEST_IDS = Object.keys(QUEST_CATALOG);
 
-export function checkQuestCondition(questId: string, board: Record<string, PlacedTile>): boolean {
+/** `hermitTwoFields`: „Der Einsiedler“ nach dem Auftragstext (kein Dorf bis 2 Felder weit); sonst zählen nur angrenzende Dörfer. */
+export function checkQuestCondition(questId: string, board: Record<string, PlacedTile>, hermitTwoFields = true): boolean {
   switch (questId) {
     case 'q1': {
       for (const [key, tile] of Object.entries(board)) {
@@ -191,7 +192,7 @@ export function checkQuestCondition(questId: string, board: Record<string, Place
       const villages = Object.values(board).filter((t) => t.type === 'dorf');
       for (const tile of Object.values(board)) {
         if (tile.type === 'berg') {
-          const isolated = villages.every((v) => hexDistance(tile.q, tile.r, v.q, v.r) >= 2);
+          const isolated = villages.every((v) => hexDistance(tile.q, tile.r, v.q, v.r) > (hermitTwoFields ? 2 : 1));
           if (isolated) return true;
         }
       }
@@ -347,6 +348,8 @@ export interface GrafschaftState {
   lastPlaced: { q: number; r: number; tile: Tile; points: number } | null;
   winner: SeatId | null;
   moveCount: number;
+  /** Regel für „Der Einsiedler“ (verborgene Option `hermit`); fehlt in vorher begonnenen Partien. */
+  hermitTwoFields?: true;
 }
 
 export interface GrafschaftMove {
@@ -406,6 +409,7 @@ export function setup(seats: number, options: Options, seed: string): Grafschaft
     lastPlaced: null,
     winner: null,
     moveCount: 0,
+    ...(options.hermit !== 'adjacent' ? { hermitTwoFields: true as const } : {}),
   };
 }
 
@@ -508,7 +512,7 @@ export function applyMove(state: GrafschaftState, actor: Actor, move: Grafschaft
   const survivingQuests: QuestDef[] = [];
 
   for (const quest of ownQuests) {
-    if (checkQuestCondition(quest.id, board)) {
+    if (checkQuestCondition(quest.id, board, state.hermitTwoFields === true)) {
       scores[seat] = (scores[seat] ?? 0) + quest.points;
       questScores[seat] = (questScores[seat] ?? 0) + quest.points;
       turnPoints += quest.points;

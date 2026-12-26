@@ -114,6 +114,13 @@ export interface DuckRallyState {
    * keine Antworten an. Fehlt in Partien, die vorher begonnen wurden.
    */
   startGate?: true;
+  /**
+   * Zieleinlauf im selben Takt (verborgene Option `finishTie`): Wer weiter über das Ziel hinausschwimmt, ist vorn; bei
+   * gleicher Strecke teilen sich die Enten den Platz. Fehlt in vorher begonnenen Partien, dort zählt die Platznummer.
+   */
+  byOvershoot?: true;
+  /** Gruppen von Enten, die sich einen Platz teilen. */
+  tiedFinish?: SeatId[][];
   /** Eigener Lernstoff (#1139): Name des Stoffs; die Aufgaben sind dann Auswahlfragen. */
   own?: string;
   /** Alle Fragen des Stoffs für Ersatz-Aufgaben nach Fehlern (in `playerView` leer). */
@@ -569,6 +576,7 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
     finishOrder: [],
     ticks: 0,
     ...(options.startGate !== 'off' ? { startGate: true as const } : {}),
+    ...(options.finishTie !== 'seat' ? { byOvershoot: true as const } : {}),
     ...(own ? { own: own.name, learnPool: own.questions } : {}),
     // Getippt wird nur eigener Stoff; die eingebauten Aufgaben haben ihr Zahlenfeld.
     ...(own && setting.typed ? { ...setting, pace: poolTimeFactor(baseProblems.map((p) => p.tool), true) } : {}),
@@ -797,14 +805,25 @@ function drift(state: DuckRallyState): MoveResult<DuckRallyState> {
   if (beforeStart(state)) return { state: { ...state, ticks: 1 }, events: [{ type: 'started' }] };
   const goal = finishDistance(state);
   const racers = state.racers.map((r) => (isFinished(state, r) ? r : { ...r, distance: Math.min(goal, r.distance + driftOf(r)) }));
+  // Strecke, die eine Ente in diesem Takt über das Ziel hinaus geschwommen wäre.
+  const beyond = (seat: SeatId): number => (state.byOvershoot ? state.racers[seat]!.distance + driftOf(state.racers[seat]!) - goal : 0);
   const arrivals = racers
     .filter((r) => r.distance >= goal && !state.finishOrder.includes(r.seat))
-    .sort((a, b) => a.seat - b.seat)
+    .sort((a, b) => beyond(b.seat) - beyond(a.seat) || a.seat - b.seat)
     .map((r) => r.seat);
+  const ties = state.byOvershoot
+    ? [...new Set(arrivals.map(beyond))].map((value) => arrivals.filter((seat) => beyond(seat) === value)).filter((group) => group.length > 1)
+    : [];
   // Im Ziel gibt es keine Aufgabe mehr.
   for (const seat of arrivals) racers[seat] = { ...racers[seat]!, currentProblem: null };
   return {
-    state: { ...state, racers, finishOrder: [...state.finishOrder, ...arrivals], ticks: state.ticks + 1 },
+    state: {
+      ...state,
+      racers,
+      finishOrder: [...state.finishOrder, ...arrivals],
+      ticks: state.ticks + 1,
+      ...(ties.length > 0 ? { tiedFinish: [...(state.tiedFinish ?? []), ...ties] } : {}),
+    },
     events: arrivals.map((seat) => ({ type: 'arrived', seat })),
   };
 }
@@ -842,6 +861,17 @@ export function rankRacers(state: DuckRallyState): RacerState[] {
   });
 }
 
+/** Enten, die sich den Zielplatz mit dieser teilen (mit ihr selbst). */
+export function sharedFinish(state: Pick<DuckRallyState, 'tiedFinish'>, seat: SeatId): SeatId[] {
+  return state.tiedFinish?.find((group) => group.includes(seat)) ?? [seat];
+}
+
+/** Platz in der Rangfolge ab 1; wer gleichauf ins Ziel kam, hat denselben. */
+export function finishPlace(state: DuckRallyState, seat: SeatId): number {
+  const ranked = rankRacers(state).map((r) => r.seat);
+  return Math.min(...sharedFinish(state, seat).map((s) => ranked.indexOf(s))) + 1;
+}
+
 /** Gelöste Aufgaben aller Enten und wie viele die Strecke ohne Strömung bräuchte. */
 export function rallyProgress(state: Pick<DuckRallyState, 'racers' | 'target' | 'seats'>): { solved: number; max: number } {
   return { solved: state.racers.reduce((sum, r) => sum + r.solvedCount, 0), max: state.seats * state.target };
@@ -857,6 +887,6 @@ export function result(state: DuckRallyState): Result | null {
   if (state.finishOrder.length === 0) return null;
   return {
     kind: 'win',
-    winners: [state.finishOrder[0]!],
+    winners: [...sharedFinish(state, state.finishOrder[0]!)],
   };
 }

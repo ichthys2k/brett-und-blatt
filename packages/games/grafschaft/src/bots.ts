@@ -61,7 +61,7 @@ export const grafschaftBot: BotDefinition<GrafschaftState, GrafschaftMove> = {
       // 2. Erfüllte Aufträge
       const ownQuests = view.playerQuests[seat] ?? [];
       for (const quest of ownQuests) {
-        if (checkQuestCondition(quest.id, hypotheticalBoard)) {
+        if (checkQuestCondition(quest.id, hypotheticalBoard, view.hermitTwoFields === true)) {
           score += quest.points * 6;
         }
       }

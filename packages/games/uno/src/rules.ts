@@ -234,27 +234,19 @@ export function setup(seats: number, rng: Rng, optionsPartial: Partial<UnoOption
   };
 }
 
-/** Liefert die aktiven Spieler (wer ist am Zug oder darf zwischenwerfen). */
+/** Wer ist am Zug? Zwischenwerfen zählt nicht dazu (`offTurnMoves`): Die Liste ist für alle sichtbar. */
 export function currentPlayers(state: UnoState): number[] {
   if (state.winner !== null) return [];
   if (state.rouletteVictim != null) return [state.rouletteVictim];
   if (state.spinChoice) return [state.spinChoice.player];
   if (state.spinPending != null) return [state.spinPending];
+  return [state.turn];
+}
 
-  const players = [state.turn];
-
-  // Bei Jump-In dürfen auch andere Spieler mit exakt gleicher Karte aktiv werden
-  if (state.options.jumpIn === 'on' && state.pendingDraw === 0 && state.discard.length > 0) {
-    const top = state.discard[state.discard.length - 1];
-    for (let s = 0; s < state.hands.length; s++) {
-      if (s === state.turn || state.eliminated[s]) continue;
-      if (state.hands[s].some((c) => isIdenticalCard(c, top, state.activeSide) && !isTargetedWild(getActiveFace(c, state.activeSide)))) {
-        players.push(s);
-      }
-    }
-  }
-
-  return players;
+/** Jump-In: Züge eines Platzes, der nicht am Zug ist und eine exakt gleiche Karte hält. */
+export function offTurnMoves(state: UnoState, seat: number): UnoMove[] {
+  if (seat === state.turn) return [];
+  return legalMoves(state, seat).filter((move) => move.type === 'jumpIn');
 }
 
 /**

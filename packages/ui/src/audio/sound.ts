@@ -118,9 +118,11 @@ export interface SoundSettings {
   announcerOff?: boolean;
   /** Lautstärke des Ansagers, 0 bis 1; die Effekte-Lautstärke gilt zusätzlich. */
   announcerVolume?: number;
+  /** Wie der Ansager spricht: sachlich (Standard) oder frech. */
+  announcerStyle?: 'normal' | 'frech';
 }
 
-export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: 0.4, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false, speechMode: 'button', speechVolume: 0.9, announcerOff: false, announcerVolume: 1 };
+export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: 0.4, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false, speechMode: 'button', speechVolume: 0.9, announcerOff: false, announcerVolume: 1, announcerStyle: 'normal' };
 
 /** Liest gespeicherte Einstellungen; das frühere gemeinsame `muted` schaltet beides aus. */
 export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unknown }): SoundSettings {
@@ -138,6 +140,7 @@ export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unkn
     speechVolume: typeof saved.speechVolume === 'number' ? Math.max(0, Math.min(1, saved.speechVolume)) : (DEFAULT_SOUND_SETTINGS.speechVolume ?? 0.9),
     announcerOff: saved.announcerOff === true,
     announcerVolume: typeof saved.announcerVolume === 'number' ? Math.max(0, Math.min(1, saved.announcerVolume)) : 1,
+    announcerStyle: saved.announcerStyle === 'frech' ? 'frech' : 'normal',
   };
 }
 

@@ -153,6 +153,12 @@ export const AWAY_AFTER_TIMEOUTS = 3;
 
 const BOT_BUDGET_MS: Record<BotLevel, number> = { easy: 150, medium: 600, hard: 1500 };
 
+/** Zugart, auch verpackt von der Quiz-Hülle (`{ type: 'play', move }`). */
+function moveKind(move: unknown): unknown {
+  const { type, move: inner } = (move ?? {}) as { type?: unknown; move?: { type?: unknown } | null };
+  return type === 'play' && inner && typeof inner === 'object' ? inner.type : type;
+}
+
 /**
  * Die lokale Spielleitung: nimmt Züge entgegen, prüft sie mit dem Regelwerk,
  * lässt Bots ziehen, führt die Uhren und merkt sich die Zugliste.
@@ -318,7 +324,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   }
 
   isThinking(seat: SeatId): boolean {
-    return this.pendingBots.has(seat);
+    // Überlegt der Bot außer der Reihe (`offTurnMoves`), bleibt das verborgen: Es verriete etwas über seine Hand.
+    return this.pendingBots.has(seat) && (!this.module.offTurnMoves || this.currentSeats().includes(seat));
   }
 
   /** Plätze, an denen gerade ein Mensch ziehen kann. */
@@ -328,13 +335,23 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   }
 
   legalMoves(seat: SeatId): M[] {
-    if (this.result || !this.currentSeats().includes(seat)) return [];
+    if (this.result) return [];
+    if (!this.currentSeats().includes(seat)) return this.offTurnMoves(seat);
     let cached = this.cachedMoves.get(seat);
     if (cached === undefined) {
       cached = this.module.legalMoves(this._state, seat);
       this.cachedMoves.set(seat, cached);
     }
     return cached;
+  }
+
+  private offTurnMoves(seat: SeatId): M[] {
+    return this.result ? [] : ((this.module.offTurnMoves?.(this._state, seat) as M[] | undefined) ?? []);
+  }
+
+  /** Darf dieser Platz gerade ziehen, am Zug oder außer der Reihe? */
+  private mayMove(seat: SeatId): boolean {
+    return this.currentSeats().includes(seat) || this.offTurnMoves(seat).length > 0;
   }
 
   clock(seat: SeatId): ClockReading {
@@ -358,8 +375,9 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     if (isBotOnlyMove(move)) return false;
     if (!this.currentSeats().includes(seat)) {
       // Außer-der-Reihe-Reaktionszüge (`SELF_CALL_MOVE_TYPES`): „Mau!“/„Eins!“, „Gesagt!“ in
-      // „Verboten!“ und die Glocke der Obstglocke – wer nicht am Zug ist, darf nur diese ins Spiel rufen.
-      if (!isSelfCallMove(move)) return false;
+      // „Verboten!“ und die Glocke der Obstglocke – wer nicht am Zug ist, darf nur diese ins Spiel rufen,
+      // dazu die Zugarten, die das Spiel ihm außer der Reihe anbietet (`offTurnMoves`).
+      if (!isSelfCallMove(move) && !this.offTurnMoves(seat).some((m) => moveKind(m) === moveKind(move))) return false;
       if (!this.module.isLegal || !isLegalMove(this.module, this._state, seat, move)) return false;
     } else {
       if (!isLegalMove(this.module, this._state, seat, move)) return false;
@@ -845,6 +863,13 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       if (!this.isHuman(seat)) this.requestBot(seat, 'bot');
       else if (this.away.has(seat) && !this.module.waitsForHuman?.(this._state, seat)) this.requestBot(seat, 'bot');
     }
+    // Erst nach den Plätzen am Zug: Wer am Zug ist, wird zuerst gefragt.
+    if (this.module.offTurnMoves) {
+      this.config.seats.forEach((_, seat) => {
+        if (current.includes(seat) || (this.isHuman(seat) && !this.away.has(seat))) return;
+        if (this.offTurnMoves(seat).length > 0) this.requestBot(seat, 'bot');
+      });
+    }
     return events;
   }
 
@@ -882,7 +907,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       }
       this.pendingBots.delete(seat);
       // Nebenzüge anderer ändern nichts an der Stellung: Der Zug bleibt gültig.
-      if (token + (this.sideCommits - sides) !== this._version || this.result || !this.currentSeats().includes(seat)) {
+      if (token + (this.sideCommits - sides) !== this._version || this.result || !this.mayMove(seat)) {
         this.advance();
         return;
       }
@@ -926,7 +951,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       if (this.pendingBots.get(seat) !== parked.token) continue;
       this.pendingBots.delete(seat);
       const botSeat = !this.isHuman(seat) || this.away.has(seat) || parked.cause === 'timeout';
-      if (botSeat && this.currentSeats().includes(seat) && isLegalMove(this.module, this._state, seat, parked.move)) this.commit(seat, parked.move, parked.cause);
+      if (botSeat && this.mayMove(seat) && isLegalMove(this.module, this._state, seat, parked.move)) this.commit(seat, parked.move, parked.cause);
       else this.advance();
     }
     this.armParkTimer();
