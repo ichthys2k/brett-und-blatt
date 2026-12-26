@@ -12,9 +12,9 @@ import type { Relief } from '../relief';
  */
 
 /** Höhe der Nebeldecke über dem Tal und ab welcher Höhe des Blickpunkts sie erscheint. */
-export const MEER_Y = 8;
+export const MEER_Y = 10;
 const MEER_AB = 17;
-const MEER_WEIT = 1400;
+const MEER_WEIT = 2200;
 /** Kante des Kastens um den Blickpunkt, in dem die Schwaden liegen. */
 const KASTEN = 96;
 
@@ -56,16 +56,17 @@ void main() {
   // Dicht vor der Kamera und am Rand des Kastens verschwindet die Schwade.
   float a = rund * (0.45 + 0.9 * zug) * uStaerke * smoothstep(5.0, 16.0, vNah) * (1.0 - smoothstep(${(KASTEN * 0.35).toFixed(1)}, ${(KASTEN * 0.5).toFixed(1)}, vNah));
   if (a < 0.01) discard;
-  gl_FragColor = vec4(uFarbe, a * 0.5);
+  gl_FragColor = vec4(uFarbe, a * 0.65);
 }`;
 
 const MEER_VERTEX = /* glsl */ `
 varying vec2 vOrt;
-varying float vRand;
+varying vec2 vLage;
 void main() {
   vec4 welt = modelMatrix * vec4(position, 1.0);
   vOrt = welt.xz;
-  vRand = length(position.xz) / ${(MEER_WEIT / 2).toFixed(1)};
+  // Je Bildpunkt, nicht je Ecke: Die Fläche hat nur vier Ecken.
+  vLage = position.xz / ${(MEER_WEIT / 2).toFixed(1)};
   gl_Position = projectionMatrix * viewMatrix * welt;
 }`;
 
@@ -74,13 +75,13 @@ uniform vec3 uFarbe;
 uniform float uStaerke;
 uniform vec2 uZug;
 varying vec2 vOrt;
-varying float vRand;
+varying vec2 vLage;
 ${RAUSCHEN}
 void main() {
   float wogen = rauschen(vOrt * 0.012 - uZug * 0.04) * 0.65 + rauschen(vOrt * 0.045 - uZug * 0.1) * 0.35;
-  float a = smoothstep(0.2, 0.62, wogen) * (1.0 - smoothstep(0.55, 0.98, vRand)) * uStaerke;
+  float a = smoothstep(0.12, 0.5, wogen) * (1.0 - smoothstep(0.55, 0.98, length(vLage))) * uStaerke;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(uFarbe * (0.93 + 0.12 * wogen), a * 0.9);
+  gl_FragColor = vec4(mix(uFarbe, vec3(dot(uFarbe, vec3(0.33)) * 1.18), 0.55) * (0.93 + 0.14 * wogen), a * 0.95);
 }`;
 
 export function Bodennebel({ relief, fokus, schwaden }: { relief: Relief; fokus: () => readonly [number, number, number]; schwaden: number }) {
@@ -122,10 +123,10 @@ export function Bodennebel({ relief, fokus, schwaden }: { relief: Relief; fokus:
     const hoch = Math.min(1, Math.max(0, (fy - MEER_AB) / 8));
     const unten = 1 - Math.min(1, Math.max(0, (fy - MEER_AB + 6) / 10));
     zeit.value = clock.elapsedTime;
-    farbe.value.copy(BODEN_WETTER.uHimmelFarbe.value).lerp(HELL, 0.35 * (1 - dunst * 0.3));
+    farbe.value.copy(BODEN_WETTER.uHimmelFarbe.value).lerp(HELL, 0.45);
     // Nachts nicht leuchten: die Farbe folgt dem Himmel.
     const hell = BODEN_WETTER.uHimmelFarbe.value.g;
-    farbe.value.multiplyScalar(0.55 + 0.45 * Math.min(1, hell * 1.6));
+    farbe.value.multiplyScalar(0.7 + 0.3 * Math.min(1, hell * 1.6));
     boden.visible = dunst * unten > 0.06;
     decke.visible = dunst * hoch > 0.1;
     if (decke.visible) {
