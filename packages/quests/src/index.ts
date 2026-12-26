@@ -9,6 +9,7 @@ export * from './calendar';
 export * from './custom';
 export * from './home';
 export * from './story';
+export * from './chapters/auen';
 export * from './chapters/glocke';
 export * from './chapters/muehle';
 export * from './chapters/markt';
