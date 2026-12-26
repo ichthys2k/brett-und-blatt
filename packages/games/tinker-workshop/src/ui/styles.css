@@ -189,19 +189,78 @@
   }
 }
 
-/* Im Einstieg steht Text darüber: Das ganze Brett bleibt sichtbar, denn beim Ziehen kann nicht gescrollt werden. */
+/* Im Einstieg steht Text darüber: eine Knopfzeile über dem Brett, kein Satz. */
 .tuw-wrap[data-practice]:not([data-wide]) {
-  height: 100%;
-  min-height: 0;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template: 'tools actions' 2.75rem 'stage stage' minmax(0, 1fr) / minmax(0, 1fr) auto;
 }
 
-.tuw-wrap[data-practice]:not([data-wide]) .tuw-stage {
-  min-height: 0;
+.tuw-wrap[data-practice]:not([data-wide]) .tuw-info {
+  grid-area: actions;
+  justify-content: flex-end;
+  z-index: 1;
+}
+
+.tuw-wrap[data-practice]:not([data-wide]):has(.tuw-info button) .tuw-actions {
+  visibility: hidden;
 }
 
 .tuw-wrap[data-practice] .tuw-info p {
   display: none;
+}
+
+/*
+ * Hochformat: Die Felder bleiben 44 px groß, dafür scrollt die Lektion. Gezogen wird auf dem Brett, das ganz sichtbar
+ * bleibt; nach der Lösung steht „Weiter“ fest am unteren Rand.
+ */
+@media (orientation: portrait) {
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) {
+    overflow-y: auto;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) > :not(.kns-lesson-board) {
+    flex-shrink: 0;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-head {
+    padding-top: 0.25rem;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) :is(.kns-lesson-text, .kns-lesson-feedback) {
+    padding-top: 0.15rem;
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-feedback {
+    min-height: 0;
+  }
+
+  /* Die drei Knöpfe der Lektion in eine Zeile. */
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-foot {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-foot > * {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap) .kns-lesson-board {
+    flex: 1 0 auto;
+    min-height: calc(440px + 2.75rem + 4px);
+    overflow: visible;
+  }
+
+  :root[data-shell='console'] .kns-lesson:has(.tuw-wrap)[data-outcome='solved'] .kns-lesson-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    background: var(--color-bg);
+  }
 }
 
 /* ---------- Lauf und Ergebnis ---------- */
@@ -427,4 +486,12 @@
   stroke: #b3301f;
   stroke-width: 1.1;
   stroke-linecap: round;
+}
+
+/* ---------- Einrichtung ---------- */
+
+.tuw-lock {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
 }

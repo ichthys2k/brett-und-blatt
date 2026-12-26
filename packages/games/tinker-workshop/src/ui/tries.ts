@@ -27,3 +27,6 @@ export function addTry(puzzle: string, next: Try): void {
     // Ohne Speicher gibt es eben keine früheren Versuche.
   }
 }
+
+/** Alle Aufträge, die dieser Pass schon geschafft hat. */
+export const solvedPuzzles = (): ReadonlySet<string> => new Set(Object.entries(readAll()).filter(([, list]) => list.length > 0).map(([id]) => id));

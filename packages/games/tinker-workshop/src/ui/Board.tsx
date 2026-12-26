@@ -11,10 +11,11 @@ import { dragPath, extendPath, placeAt, planBelt, shortestPath } from '../path';
 import { currentCounts } from '../playback';
 import { HEIGHT, puzzleOf, WIDTH } from '../puzzles';
 import { createRunSite, usedCells, type TinkerMove, type TinkerState } from '../rules';
+import { lockText, puzzleOpen } from '../unlock';
 import { cellOf, Finger, geometry, Ghost, Mark, Missing, Scene, spotOf, turnDir } from './Scene';
 import { RouterIcon, WareIcon } from './icons';
 import { countText, ResultCard, useRunning, Wares } from './run';
-import { addTry } from './tries';
+import { addTry, solvedPuzzles } from './tries';
 
 type Tool = 'belt' | 'remove' | BuildingKey;
 interface Drag { id: number; moved: boolean; path: readonly number[]; cells: Set<number> }
@@ -40,6 +41,9 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
   const g = geometry(wide && size.height < 520);
   const site = useMemo(() => createRunSite(view), [view]);
   const playable = legalMoves.length > 0;
+  const solved = useMemo(() => solvedPuzzles(), [view.puzzle]);
+  // Im Einstieg gilt die Sperre nicht.
+  const locked = playable && !practice && !puzzleOpen(puzzle.id, solved);
   const { inputSource } = useInputSource();
 
   const [tool, setTool] = useState<Tool>('belt');
@@ -58,7 +62,7 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
 
   // ---------------------------------------------------------------- Lauf und Ergebnis
   const [phase, setPhase] = useState<'build' | 'run' | 'result'>('build');
-  const active = playable && phase === 'build';
+  const active = playable && !locked && phase === 'build';
   const [showProblem, setShowProblem] = useState(false);
   const [help, setHelp] = useState(false);
   /** Nach „Laufen lassen“ kommt das Ergebnis mit der nächsten Sicht. */
@@ -280,13 +284,15 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
 
   const finish = async (): Promise<void> => {
     if (view.run?.solved || await askConfirm({ title: 'Schon aufhören?', text: 'Der Auftrag ist noch nicht geschafft.', action: 'Aufhören', cancel: 'Weiter tüfteln' })) {
+      if (view.run?.solved && !practice) addTry(view.puzzle, { cells: usedCells(view), minutes: view.run.minutes.length });
       send({ type: 'finish' });
     }
   };
   const tools: { id: Tool; label: string }[] = [
     { id: 'belt', label: 'Bahn' },
     ...puzzle.parts.map((part) => ({ id: part, label: part === 'merger' ? 'Zusammen' : BUILDINGS[BUILDING[part]]!.name })),
-    { id: 'remove', label: 'Abreißen' },
+    // Im Einstieg wird nichts abgerissen.
+    ...(practice ? [] : [{ id: 'remove' as const, label: 'Abreißen' }]),
   ];
   const wrong = draft && plan?.reason ? draft.slice(plan.valid) : [];
   const [loupeCol, loupeRow] = loupe ? spotOf(g, loupe.cell) : [0, 0];
@@ -402,11 +408,20 @@ export function Board({ view, legalMoves, onMove, hint, practice }: BoardProps<T
           ))}
         </div>
         <div className="tuw-actions">
-          <button type="button" className="bub-game-button" disabled={!active || view.history.length === 0} onClick={() => send({ type: 'undo' })}>Zurück</button>
+          {!practice && <button type="button" className="bub-game-button" disabled={!active || view.history.length === 0} onClick={() => send({ type: 'undo' })}>Zurück</button>}
           <button type="button" className="bub-game-button bub-game-button-primary" disabled={!active} onClick={startRun}>Laufen lassen</button>
-          <button type="button" className="bub-game-button" disabled={!active} onClick={() => void finish()}>Fertig</button>
+          {!practice && <button type="button" className="bub-game-button" disabled={!active} onClick={() => void finish()}>Fertig</button>}
         </div>
         </>
+      )}
+      {locked && (
+        <div className="tuw-result">
+          <div className="tuw-card">
+            <h2>Noch zu</h2>
+            <p>{lockText(puzzle.chapter, solved)}</p>
+            <a className="bub-game-button bub-game-button-primary" href="#/neu/tinker-workshop">Anderen Auftrag wählen</a>
+          </div>
+        </div>
       )}
       {phase === 'result' && view.run && (
         <ResultCard
