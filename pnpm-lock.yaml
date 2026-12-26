@@ -212,8 +212,8 @@ importers:
         specifier: 3.0.0
         version: 3.0.0
       typescript:
-        specifier: ~6.0.3
-        version: 6.0.3
+        specifier: ~7.1.2
+        version: 7.1.2
       unitmath:
         specifier: 1.1.1
         version: 1.1.1
@@ -499,8 +499,8 @@ importers:
         specifier: 5.20261214.1
         version: 5.20261214.1
       typescript:
-        specifier: ~6.0.3
-        version: 6.0.3
+        specifier: ~7.1.2
+        version: 7.1.2
       wrangler:
         specifier: 4.174.0
         version: 4.174.0(@types/node@18.19.130)(vitest@5.0.5(@opentelemetry/api@1.10.0)(@types/node@18.19.130)(vite@8.4.4(@types/node@18.19.130)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)))
@@ -5808,11 +5808,6 @@ packages:
     resolution: {integrity: sha512-phPGCwqr2+Qo0fwniCE8e4pKnGu/yFb5nD5Y8bf0EEeiI5GklnACYA9GFy/DrAeRrKHXvHn+1SUsOWgJp6RO+g==}
     engines: {node: '>= 0.4'}
 
-  typescript@6.0.3:
-    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
-    engines: {node: '>=14.17'}
-    hasBin: true
-
   typescript@7.1.2:
     resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
     engines: {node: '>=16.20.0'}
@@ -9194,8 +9189,6 @@ snapshots:
       is-typed-array: 1.1.15
       possible-typed-array-names: 1.1.0
       reflect.getprototypeof: 1.0.10
-
-  typescript@6.0.3: {}
 
   typescript@7.1.2:
     optionalDependencies:
