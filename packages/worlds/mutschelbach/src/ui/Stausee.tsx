@@ -12,7 +12,7 @@ import { landwegDistance } from '../kranz';
 import { BRUECKE, EINLAUF, MAST, SEE_PLAETZE, SEE_SOCKEL, SEE_TAFEL, STOCK_H } from '../stausee/platz';
 import { netz, type Teil } from './netz';
 
-/** Weiter weg wird nichts gezeichnet. */
+/** Weiter weg wird nichts gezeichnet, ebenso wenig deutlich hinter dem Nebel (Brille, sparsam). */
 const SICHTWEITE = 700;
 const SEGMENTE = 96;
 const HOECHSTE = 24;
@@ -90,7 +90,7 @@ function tafelBild(): CanvasTexture {
   return t;
 }
 
-export function Stausee({ y, lageRef }: { y: (x: number, z: number) => number; lageRef: RefObject<SeeLage> }) {
+export function Stausee({ y, lageRef, nebelEnde }: { y: (x: number, z: number) => number; lageRef: RefObject<SeeLage>; nebelEnde: number }) {
   const gruppe = useRef<Group>(null);
   const wasser = useRef<Mesh>(null);
   const bauten = useMemo(() => {
@@ -215,7 +215,7 @@ export function Stausee({ y, lageRef }: { y: (x: number, z: number) => number; l
   const stand = useRef(Number.NaN);
 
   useFrame(({ camera, clock }, dtRaw) => {
-    const nah = Math.hypot(camera.position.x - SEE.x, camera.position.z - SEE.z) < SICHTWEITE;
+    const nah = Math.hypot(camera.position.x - SEE.x, camera.position.z - SEE.z) < Math.min(SICHTWEITE, nebelEnde + 100);
     if (gruppe.current) gruppe.current.visible = nah;
     const lage = lageRef.current;
     const dt = Math.min(dtRaw, 0.05);
