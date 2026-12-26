@@ -453,14 +453,14 @@ export const MauMauBoard: React.FC<BoardProps<MauMauState, MauMauMove>> = ({
               key={index}
               ref={seatRef(index)}
               className={`mau-opponent ${isTurn ? 'mau-opponent-active' : ''}`}
-              title={`${seatNames[index] ?? `Platz ${index + 1}`}: ${hand.length} Karten`}
+              title={`${seatNames[index] ?? `Platz ${index + 1}`}: ${hand.length} ${hand.length === 1 ? 'Karte' : 'Karten'}`}
             >
               {opponentFan(hand)}
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold sm:text-sm">
                   {seatNames[index] ?? `Platz ${index + 1}`}
                 </p>
-                <p className="text-[11px] text-white/65">{hand.length} Karten</p>
+                <p className="text-[11px] text-white/65">{hand.length} {hand.length === 1 ? 'Karte' : 'Karten'}</p>
               </div>
               {hasOne && <span className="mau-badge">Mau!</span>}
             </div>

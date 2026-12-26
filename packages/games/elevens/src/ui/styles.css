@@ -7,6 +7,8 @@
   width: 100%;
   max-width: 56rem;
   margin: 0 auto;
+  /* Abstand zum Rahmen „Du bist dran“, der sonst Stapelzahl und Randkarten anschneidet. */
+  padding: 0.3rem 0.4rem;
   user-select: none;
   -webkit-user-select: none;
 }

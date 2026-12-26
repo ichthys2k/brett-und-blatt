@@ -105,6 +105,25 @@
   }
 }
 
+/* Liste und Knopf stehen normalerweise einfach untereinander. */
+.tl-answer {
+  display: contents;
+}
+
+/* Quer am Handy: Der Knopf steht neben der Liste, sonst verdeckt er die unteren Zeilen. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tl-answer {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+
+  .tl-answer > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 @media (min-width: 900px) and (min-height: 700px) {
   .bub-round:has(.tl-title) {
     max-width: 60rem;

@@ -341,3 +341,27 @@
     transition: none;
   }
 }
+
+/* Handy quer: Der Garten füllt die Höhe, Markt und Aufträge rollen daneben für sich. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .kg-wrap {
+    gap: 0.3rem;
+    padding: 0.3rem;
+  }
+
+  .kg-main {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .kg-field {
+    min-height: 0;
+  }
+
+  .kg-side {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 3px;
+  }
+}

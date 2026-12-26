@@ -379,3 +379,32 @@ button.mx-cup {
 .mx-quiet-wait { color: #c9b896; font-style: italic; font-size: 1.02rem; }
 .mx-quiet-me { color: #f3e6cc; font-size: 0.95rem; }
 .mx-quiet-rank { margin: 0; font-size: 0.9rem; line-height: 1.45; }
+
+/* Handy im Querformat: alles knapper, damit Namensschilder die Ansagen nicht verdecken und die Leiter Platz hat. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-top { padding: 0.4rem 0.6rem 0.15rem; font-size: 0.75rem; }
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-host { min-height: 0; padding-top: 0.1rem; font-size: 0.7rem; line-height: 1.2; }
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-table { padding: 0.15rem 0.6rem 0.2rem; }
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-arc { padding-top: 0; }
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-figure { transform: none; }
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-portrait { width: min(100%, 3.4rem); }
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-tag { margin-top: 0.15rem; padding: 0 0.4rem; font-size: 0.68rem; }
+  /* Die Sprechblase legt sich über die Figur, oberhalb wäre sie abgeschnitten. */
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-bubble { bottom: auto; top: 0; font-size: 0.72rem; }
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-bubble::after { display: none; }
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-felt { margin-top: 0.15rem; min-height: 0; padding: 0.15rem 1rem; border-width: 0.3rem; }
+  .bub-quiet:has(.mx-quiet-center) .bub-quiet-rail { grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; padding: 0.25rem 0.6rem calc(0.4rem + env(safe-area-inset-bottom, 0px)); }
+  .mx-quiet-center { gap: 0.1rem; padding-top: 0; }
+  .mx-quiet-center .mx-cup { width: 3.4rem; }
+  .mx-quiet-center .mx-die { width: 1.8rem; }
+  .mx-quiet-center .mx-value { font-size: 0.85rem; }
+  .mx-quiet-history { font-size: 0.75rem; }
+  .mx-quiet-current { font-size: 0.85rem; }
+  .mx-quiet-help { font-size: 0.75rem; }
+  .mx-quiet-btn { min-height: 2.75rem; padding: 0 0.9rem; font-size: 0.92rem; }
+  .mx-quiet-pick { gap: 0.2rem; }
+  /* Leiter in zwei Zeilen: oben die vierzehn einfachen Werte, darunter die Pasche und das Mäxle. */
+  .mx-quiet-pick .mx-ladder { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 1fr); gap: 0.25rem; max-width: none; }
+  .mx-quiet-pick .mx-ladder .mx-rung-group:first-child { grid-column: 1 / -1; grid-template-columns: repeat(14, minmax(0, 1fr)); }
+  .mx-quiet-pick .mx-rung { min-height: 2.2rem; font-size: 0.8rem; }
+}

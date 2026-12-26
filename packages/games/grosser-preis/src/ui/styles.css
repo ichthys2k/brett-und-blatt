@@ -650,3 +650,19 @@ button.gp-option {
   text-decoration: line-through;
   text-decoration-thickness: 0.12em;
 }
+
+/* Handy im Querformat: ohne Mindesthöhe, damit Tafel und Leitungsknöpfe ganz auf den Schirm passen. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .gp {
+    min-height: 0;
+  }
+
+  .gp-blank,
+  .gp-cell {
+    min-height: 2rem;
+  }
+
+  .gp-category {
+    height: 2.4em;
+  }
+}
