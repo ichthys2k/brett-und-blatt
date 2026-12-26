@@ -166,6 +166,7 @@ const GAMES: Record<string, () => string> = {
   'team-relay': () => runner,
   'ten-stages': () => ladder + at(tile('10', GOLD, INK, 44), 48, 50, 0.52),
   'tic-tac-toe': () => grid(cross(22, 22) + ring(50, 50) + cross(78, 78)),
+  'tinker-workshop': () => at(tile('⚙', SKY, INK, 56), -2, -2, 0.7) + line('M14 84H86M72 70 88 84 72 98', WOOD, 9),
   timeline: () => hourglass,
   'tower-climb': () => at(rect(14, 10, 72, 80, '#c99a5b'), 0, 40, 0.6) + at(castle(SKY), 36, 0, 0.64),
   'treasure-ladder': () => at(ladder, -12, 0, 1) + at(bag('★'), 46, 46, 0.56),

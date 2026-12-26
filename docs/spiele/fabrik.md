@@ -12,9 +12,10 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | K2 | Weiche, Zusammenführung, Sortierweiche, Brücke, Kreis, Lager, Versand zwischen Orten | gebaut 26.12.2026 |
 | K3 | Befehle mit Rücknahme, Speichern in Stücken, Fahrplan | gebaut 26.12.2026 |
 | K4 | Messseite `#/fabrik-messung` auf Handy, Schul-iPad und Rechner | Seite gebaut 26.12.2026, Messwerte der Geräte offen |
-| C1 und folgende | Spielmodul, Brett, Welt | offen |
+| C1 | Spielmodul `packages/games/tinker-workshop` mit drei Aufträgen (Entwurf) | gebaut 26.12.2026 |
+| C2 und folgende | Brett, Lauf, Kapitel, Welt | offen |
 
-Es gibt noch keine Oberfläche. Wasserkraft, Falten, Nachholen nach Abwesenheit und die Engpass-Anzeige fehlen im Kern noch. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
+Die Oberfläche der Tüftelwerkstatt ist bis C2 nur ein Platzhalter. Wasserkraft, Falten, Nachholen nach Abwesenheit und die Engpass-Anzeige fehlen im Kern noch. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
 ## Paket `packages/fabrik`
 

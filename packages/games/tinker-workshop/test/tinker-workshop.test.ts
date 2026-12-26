@@ -1,0 +1,110 @@
+import { computeBotMove, isLegalMove, resolveOptions } from '@brett-und-blatt/engine';
+import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { describe, expect, it } from 'vitest';
+import {
+  cellAt, gameModule, MAX_BUILD_MOVES, PUZZLES, simulate, usedCells, type TinkerMove, type TinkerState,
+} from '../src';
+
+const start = (puzzle = PUZZLES[0]!.id): TinkerState => gameModule.setup(1, resolveOptions(gameModule, { puzzle }), 'test');
+const apply = (state: TinkerState, move: TinkerMove): TinkerState => gameModule.applyMove(state, 0, move).state;
+
+/** Lässt den Bot bauen, bis die Partie endet. */
+function botPlays(state: TinkerState): TinkerState {
+  for (let step = 0; !gameModule.result(state); step++) {
+    expect(step).toBeLessThan(60);
+    const move = computeBotMove(gameModule, {
+      gameId: 'tinker-workshop', botId: 'tinker-workshop', level: 'medium', seat: 0, view: state, seed: `bot/${step}`, timeBudgetMs: 50,
+    }) as TinkerMove;
+    expect(isLegalMove(gameModule, state, 0, move)).toBe(true);
+    state = apply(state, move);
+  }
+  return state;
+}
+
+describe('Aufträge', () => {
+  for (const puzzle of PUZZLES) {
+    it(`${puzzle.id}: ohne Bau nicht geschafft, mit der Musterlösung schon`, () => {
+      const fresh = start(puzzle.id);
+      expect(simulate(fresh).solved).toBe(false);
+      expect(usedCells(fresh)).toBe(0);
+      const solved = puzzle.solution.reduce(apply, fresh);
+      expect(simulate(solved).solved).toBe(true);
+    });
+
+    it(`${puzzle.id}: der Bot löst ihn, run bleibt unter 50 ms`, () => {
+      const end = botPlays(start(puzzle.id));
+      expect(gameModule.result(end)).toEqual({ kind: 'win', winners: [0] });
+      expect(gameModule.dailyScore!(end, 0)).toBe(usedCells(end));
+      // Nach ungünstigen Zügen räumt er erst auf.
+      let messy = apply(start(puzzle.id), { type: 'belt', cells: [{ at: cellAt(4, 4), dir: 0 }] });
+      messy = apply(messy, { type: 'run' });
+      expect(gameModule.result(botPlays(messy))?.kind).toBe('win');
+      // Warmlaufen, dann die schnellste von fünf Messungen.
+      const times = Array.from({ length: 5 }, () => {
+        const before = performance.now();
+        simulate(end);
+        return performance.now() - before;
+      });
+      expect(Math.min(...times)).toBeLessThan(50);
+    });
+  }
+
+  it('auch ein nicht geschaffter Lauf über zehn Minuten bleibt unter 50 ms', () => {
+    const times = Array.from({ length: 5 }, () => {
+      const state = start('first-mutschel');
+      const before = performance.now();
+      expect(simulate(state).minutes).toHaveLength(10);
+      return performance.now() - before;
+    });
+    expect(Math.min(...times)).toBeLessThan(50);
+  });
+});
+
+describe('Züge', () => {
+  const belt: TinkerMove = { type: 'belt', cells: [{ at: cellAt(3, 4), dir: 0 }] };
+
+  it('Zurücknehmen stellt den Bau wieder her, auch nach dem Abreißen', () => {
+    let state = PUZZLES[1]!.solution.reduce(apply, start('first-mutschel'));
+    const { belts, buildings } = state;
+    const mill = buildings[PUZZLES[1]!.fixed.length]!;
+    state = apply(state, { type: 'remove', cells: [mill[2]] });
+    expect(state.buildings).toHaveLength(buildings.length - 1);
+    state = apply(state, { type: 'undo' });
+    expect({ belts: state.belts, buildings: state.buildings }).toEqual({ belts, buildings });
+  });
+
+  it('feste Gebäude, Fremdes und kaputte Züge werden abgelehnt', () => {
+    const state = start();
+    for (const move of [
+      { type: 'remove', cells: [cellAt(0, 0)] },
+      { type: 'configure', id: 1 },
+      { type: 'place', part: 'mill', at: cellAt(3, 4) },
+      { type: 'belt', cells: [{ at: cellAt(0, 3), dir: 0 }] },
+      { type: 'belt', cells: [{ at: -1, dir: 0 }] },
+      { type: 'belt', cells: [{ at: cellAt(3, 4), dir: 7 }] },
+      { type: 'belt', cells: [] },
+      { type: 'undo' },
+      { type: 'nonsense' },
+    ]) {
+      expect(gameModule.isLegal!(state, 0, move as TinkerMove), JSON.stringify(move)).toBe(false);
+    }
+  });
+
+  it('jede Änderung verwirft das Ergebnis, vorzeitig fertig heißt noch nicht geschafft', () => {
+    let state = apply(apply(start(), { type: 'run' }), belt);
+    expect(state.run).toBeNull();
+    state = apply(state, { type: 'finish' });
+    expect(gameModule.result(state)).toEqual({ kind: 'loss', reason: 'Noch nicht fertig' });
+    expect(gameModule.dailyScore!(state, 0)).toBeNull();
+  });
+
+  it('nach 1.500 Bauzügen bleiben nur Laufen und Fertig', () => {
+    const state = { ...apply(start(), belt), moves: MAX_BUILD_MOVES };
+    expect(gameModule.legalMoves(state, 0).map((m) => m.type)).toEqual(['finish', 'run']);
+    expect(gameModule.isLegal!(state, 0, { type: 'undo' })).toBe(false);
+  });
+});
+
+describe('Vertrag für Spielmodule', () => {
+  for (const check of gameContractChecks(gameModule)) it(check.name, check.run);
+});

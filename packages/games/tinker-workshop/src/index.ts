@@ -1,0 +1,41 @@
+import type { GameModule } from '@brett-und-blatt/engine';
+import { solutionBot } from './bots';
+import { describeMove } from './describe';
+import { meta } from './meta';
+import { PUZZLES } from './puzzles';
+import {
+  applyMove, currentPlayers, dailyScore, legalMoves, result, setup, tryMove, type TinkerMove, type TinkerState,
+} from './rules';
+
+export { nextSolutionMove } from './bots';
+export { cellName, describeMove } from './describe';
+export { cellAt, HEIGHT, PUZZLES, puzzleOf, WIDTH, type Goal, type Puzzle } from './puzzles';
+export {
+  createRunSite, MAX_BUILD_MOVES, MAX_MINUTES, simulate, STREAK, tryMove, usedCells,
+  type BuildMove, type MoveCell, type RunResult, type TinkerMove, type TinkerState,
+} from './rules';
+
+export const gameModule: GameModule<TinkerState, TinkerMove> = {
+  info: meta,
+  options: [
+    {
+      id: 'puzzle',
+      label: 'Auftrag',
+      choices: PUZZLES.map((p) => ({ value: p.id, label: p.name })),
+      default: PUZZLES[0]!.id,
+    },
+  ],
+  // Ein Rätsel läuft nie gegen die Uhr.
+  timePresets: { relaxed: { kind: 'none' }, normal: { kind: 'none' }, fast: { kind: 'none' } },
+  setup: (_seats, options) => setup(options.puzzle ?? PUZZLES[0]!.id),
+  currentPlayers,
+  legalMoves,
+  isLegal: (state, actor, move) => tryMove(state, actor, move) !== null,
+  applyMove,
+  playerView: (state) => state,
+  result,
+  dailyScore,
+  timeoutMove: () => ({ type: 'finish' }),
+  describeMove,
+  bots: [solutionBot],
+};
