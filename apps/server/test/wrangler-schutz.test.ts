@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { FEATURES, featuresFromEnv } from '../../../packages/online/src/features';
 
@@ -54,10 +53,12 @@ interface Config {
   env?: unknown;
 }
 
+/** Liest JSONC (Kommentare, Komma vor der schließenden Klammer); Zeichenketten bleiben unangetastet. */
 function read(text: string): Config {
-  const { config, error } = ts.parseConfigFileTextToJson('wrangler.jsonc', text);
-  if (error) throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'));
-  return config as Config;
+  const json = text
+    .replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\//g, (_, string?: string) => string ?? '')
+    .replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_, string?: string) => string ?? '');
+  return JSON.parse(json) as Config;
 }
 
 /** Alle Verstöße als deutsche Sätze; leer heißt: Der Deploy gefährdet keine Daten. */
