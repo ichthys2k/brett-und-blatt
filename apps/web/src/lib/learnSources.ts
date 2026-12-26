@@ -40,7 +40,8 @@ async function fetchText(url: string): Promise<string | null> {
     } finally {
       clearTimeout(timer);
     }
-    if (attempt >= RETRY_MS.length) return null;
+    // Ohne Netz bringt Warten nichts: gleich zum Ausweg (gespeichertes Bündel) oder zur Meldung.
+    if (attempt >= RETRY_MS.length || navigator.onLine === false) return null;
     await new Promise((resolve) => setTimeout(resolve, RETRY_MS[attempt]));
   }
 }
