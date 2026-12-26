@@ -2,7 +2,7 @@ import { useThree } from '@react-three/fiber';
 import { MAP_ICON_PATHS, type MapIconId } from '@brett-und-blatt/hud/light';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { packeRegale, zellGroesse } from '../atlas';
+import { packeRegale, schildPpm, zellGroesse } from '../atlas';
 import { tischSchildLage, type Ort } from '../orte';
 import { SCHILDER, type Schild } from '../schilder';
 import type { Relief } from '../relief';
@@ -238,7 +238,7 @@ export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], ho
   const zelleVon = (s: Schild, text: string) => {
     const key = schlussel(s, text);
     if (!zellen.has(key)) zellen.set(key, { s, text, // Wegweiser gibt es viele verschiedene: etwas gröber, damit der Atlas bei 2048 × 2048 bleibt.
-      ...zellGroesse(s.breite, s.hoehe, s.pfeil ? 68 : undefined) });
+      ...zellGroesse(s.breite, s.hoehe, schildPpm(s)) });
     return key;
   };
   const keys = quellen.map((q) => [zelleVon(q.schild, q.vorn), zelleVon(q.rueck, q.hinten)] as const);

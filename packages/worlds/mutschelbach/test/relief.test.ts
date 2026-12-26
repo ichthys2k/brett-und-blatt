@@ -1,3 +1,4 @@
+import { aufAlbtrauf, aufstiegAbstand } from '../src/albtrauf';
 import { describe, expect, it } from 'vitest';
 import { gratHoehe } from '../src/kranz';
 import { seedNumber } from '../src/rng';
@@ -30,7 +31,7 @@ describe('Relief (Gelände, glatt)', () => {
   });
 
   it('schneidet die Echaz ein, mit Brücke bei x = 0, und hebt den Albtrauf an', () => {
-    expect(r.y(350, 315)).toBeLessThan(WASSER_Y - 1.5);
+    expect(r.y(-265, 0)).toBeLessThan(WASSER_Y - 1.5);
     expect(echazDistance(0, 280)).toBeLessThan(1);
     expect(r.y(0, 280)).toBeCloseTo(BETT_Y, 6);
     expect(r.y(0, traufZ(0) + 200)).toBeGreaterThan(50);
@@ -46,6 +47,8 @@ describe('Relief (Gelände, glatt)', () => {
       for (let z = -1200; z <= 1200; z += 24) {
         // Die Grate zwischen den Ländern sind mit Absicht steil (nur die Pässe führen hindurch).
         if (gratHoehe(seedNumber(WELT_SEED), x, z, Infinity) > 0) continue;
+        // Ebenso die Felswand unter dem Schlösschen Lichtenstein.
+        if (aufAlbtrauf(x, z) || aufstiegAbstand(x, z) < 12) continue;
         n += 1;
         const s = r.steigung(x, z);
         max = Math.max(max, s);
@@ -87,7 +90,7 @@ describe('Relief (Gelände, glatt)', () => {
 
   it('wählt Schrittklang nach Untergrund und färbt Landstraßen als Weg', () => {
     expect(schrittKlangAt(r, 0, 10)).toBe('schritt-stein');
-    expect(schrittKlangAt(r, 300, 316)).toBeNull();
+    expect(schrittKlangAt(r, 60, 286)).toBeNull();
     expect(aufLandstrasse(0, 150)).toBe(true);
     expect(aufLandstrasse(40, 150)).toBe(false);
     expect(aufLandstrasse(150, 0)).toBe(true);

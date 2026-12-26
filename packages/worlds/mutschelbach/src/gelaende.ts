@@ -1,8 +1,9 @@
 import { landschaftsAnteil } from '@brett-und-blatt/weltbau';
 import { GRUND_Y, INNEN, imStausee, seeLage } from './stausee/form';
 import { ALLE_BIOME, landschaftWelt } from './biome/index';
+import { flussDistance } from './geografie';
 import { kranzTon } from './kranz';
-import type { Relief } from './relief';
+import { BETT_Y, WASSER_Y, type Relief } from './relief';
 import { seedNumber, valueNoise } from './rng';
 import { WELT_SEED } from './spec';
 import { artAus, bodenFelder, type Boden, type BodenFelder } from './umland';
@@ -121,6 +122,31 @@ function bemaltFelder(art: Boden): BodenFelder {
   return [art === 'acker' ? 1 : -1, art === 'sand' ? 1 : -1, art === 'fels' ? 1 : -1, art === 'weg' ? 1 : -1];
 }
 
+/** Ab dieser Gitterweite werden Flüsse im Netz eingetieft, sonst rutschen sie zwischen den Gitterpunkten durch. */
+const FLUSS_AB_STUFE = 8;
+
+/** Höhe eines Gitterpunkts: Auf grobem Gitter liegt er nahe der Flusslinie unter Wasser, damit ferne Flüsse nicht gestrichelt sind. */
+function gitterHoehe(relief: Relief, x: number, z: number, step: number): number {
+  const h = relief.y(x, z);
+  return step >= FLUSS_AB_STUFE && h > BETT_Y && flussDistance(x, z) < step * 0.65 ? BETT_Y : h;
+}
+
+/** Punktabstand der Kulisse hinter den Kacheln (Meter) und ihre halbe Breite; die ferne Savanne liegt darin. */
+export const KULISSE = { schritt: 96, halb: 3360 } as const;
+
+/**
+ * Ein Punkt der groben Kulisse: Sie zeigt das Land jenseits der Kacheln (und dort, wo noch geladen wird), damit dort nicht
+ * die Wasserebene wie ein Meer liegt. Land bleibt knapp über dem Wasser, Meer und Teiche behalten ihre Tiefe.
+ */
+export function kulissenPunkt(relief: Relief, seed: number, x: number, z: number): { y: number; farbe: [number, number, number] } {
+  const h = relief.y(x, z);
+  const e = KULISSE.schritt / 4;
+  const steil = Math.hypot(relief.y(x + e, z) - relief.y(x - e, z), relief.y(x, z + e) - relief.y(x, z - e)) / (2 * e);
+  const art = artAus(bodenFelder(seed, x, z, h, steil, KULISSE.schritt / 4));
+  const boden: Boden = art === 'weg' || art === 'sand' ? 'wiese' : art;
+  return { y: h > WASSER_Y ? Math.max(0.2, h - 1.5) : h, farbe: farbe(boden, h, grundFarbe(boden, x, z)) };
+}
+
 /** Baut das Netz der Kachel `(cx, cz)` mit Gitterweite `step`. */
 export function baueKachel(relief: Relief, seed: number, cx: number, cz: number, step: Stufe): KachelNetz {
   const n = KACHEL / step;
@@ -130,7 +156,7 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
   // Höhen mit einer Reihe Rand, damit auch die Randpunkte ihre Normale aus beiden Nachbarn bekommen.
   const b = n + 3;
   const hoehe = new Float32Array(b * b);
-  for (let j = 0; j < b; j += 1) for (let i = 0; i < b; i += 1) hoehe[j * b + i] = relief.y(x0 + (i - 1) * step, z0 + (j - 1) * step);
+  for (let j = 0; j < b; j += 1) for (let i = 0; i < b; i += 1) hoehe[j * b + i] = gitterHoehe(relief, x0 + (i - 1) * step, z0 + (j - 1) * step, step);
   // Erst das Gitter, dann je Randseite die unteren Punkte des Röckchens.
   const punkte = w * w + 4 * w;
   const positions = new Float32Array(punkte * 3);
