@@ -73,7 +73,7 @@ export const ALL_PASS_BLOCK_NAMES: readonly string[] = [
 ];
 
 /** Blöcke, die in Teile wachsen dürfen (`PassBlock.parts`): Beim Löschen des Passes gehören ihre Teile dazu. Geprüft wie oben. */
-export const PART_PASS_BLOCK_NAMES: readonly string[] = ['lernen'];
+export const PART_PASS_BLOCK_NAMES: readonly string[] = ['bibliothek', 'lernen'];
 
 const registry = new Map<string, PassBlock<never>>();
 

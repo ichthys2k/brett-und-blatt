@@ -19,7 +19,7 @@ export const BLOCK_NAMES = [
 ];
 
 /** Blöcke, deren Stand in Teilblöcke `<Name>-teil-<Nummer>` wachsen darf (`packages/ui/src/sync/parts.ts`). */
-export const PART_BLOCK_NAMES = ['lernen'];
+export const PART_BLOCK_NAMES = ['bibliothek', 'lernen'];
 const PARTS_MAX = 1024;
 
 /** Spielercode: vier Emoji oder ein früherer Code aus vier Wörtern; sonst null. */
