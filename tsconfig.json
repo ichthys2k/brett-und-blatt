@@ -43,6 +43,8 @@
     "packages/abenteuer/test",
     "packages/buehne2d/src",
     "packages/buehne2d/test",
+    "packages/fabrik/src",
+    "packages/fabrik/test",
     "packages/kenney3d/src",
     "packages/kenney3d/test",
     "packages/strategie/src",

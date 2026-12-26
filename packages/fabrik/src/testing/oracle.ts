@@ -1,0 +1,359 @@
+/**
+ * Schlichte Vergleichsrechnung: jeden Takt alle Knoten der Reihe nach besuchen, bis sich nichts mehr
+ * ändert. Keine Uhr, kein Wecken, eigene Ableitung der Bahnen. Sie teilt mit dem Kern nur den
+ * Katalog und das Abbild und ist absichtlich einfach statt schnell.
+ */
+import { BUILDINGS, RECIPES, WARES } from '../catalog';
+import type { SiteImage } from '../image';
+import { MAX_STRAND_CELLS } from '../types';
+import type { BuildingType, Recipe, SiteSpec, TrainMessage } from '../types';
+
+interface Belt { lanes: number[]; speed: number; items: { ware: number; since: number }[]; lastOut: number; dir: number; from: Spot | null; to: Spot | null; inPort: number; outPort: number }
+interface Spot { order: number; ins: Belt[]; outs: Belt[]; house: House | null }
+interface House {
+  id: number; type: BuildingType; at: number; recipe: Recipe | null; filter: number;
+  goods: Map<number, number>; made: Map<number, number>; left: number; turnIn: number; turnOut: number;
+  total: number; time: { worked: number; starved: number; blocked: number };
+}
+
+const STEP = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+const add = (map: Map<number, number>, key: number, n: number): void => void map.set(key, (map.get(key) ?? 0) + n);
+const sum = (map: Map<number, number>): number => [...map.values()].reduce((a, b) => a + b, 0);
+const pairs = (map: Map<number, number>, order: number[]): number[] => order.flatMap((w) => (map.get(w) ? [w, map.get(w)!] : []));
+
+export class Oracle {
+  tick: number;
+  private readonly image: SiteImage;
+  private readonly spots: Spot[] = [];
+  private readonly belts: Belt[] = [];
+  private readonly inner = new Map<Belt, Set<Belt>>();
+  readonly outbox: TrainMessage[] = [];
+
+  constructor(private readonly spec: SiteSpec, image: SiteImage) {
+    this.image = structuredClone(image);
+    this.tick = image.tick;
+    this.build();
+  }
+
+  // ------------------------------------------------------------ Bahnen ableiten
+
+  private build(): void {
+    const { width, height } = this.spec;
+    const value = new Map(this.image.belts);
+    const machines = new Map(this.image.machines.map((m) => [m[0], m]));
+    const houseAt = new Map<number, Spot>();
+    for (const [id, type, at, recipe, filter] of this.image.buildings) {
+      const [, left, turnIn, turnOut, total, worked, starved, blocked, input, output] = machines.get(id)!;
+      const read = (list: number[]): Map<number, number> => new Map(list.flatMap((w, i) => (i % 2 ? [] : [[w, list[i + 1]!] as const])));
+      const house: House = {
+        id, type: BUILDINGS[type]!, at, recipe: RECIPES[recipe] ?? null, filter, goods: read(input), made: read(output),
+        left, turnIn, turnOut, total, time: { worked, starved, blocked },
+      };
+      const spot: Spot = { order: id, ins: [], outs: [], house };
+      this.spots.push(spot);
+      for (let y = 0; y < house.type.height; y++) for (let x = 0; x < house.type.width; x++) houseAt.set(at + y * width + x, spot);
+    }
+    const dirOf = (lane: number): number => (value.get(lane)! - 1) % 4;
+    const speedOf = (lane: number): number => (value.get(lane)! > 4 ? 5 : 10);
+    const beside = (cell: number, dir: number): number => {
+      const x = (cell % width) + STEP[dir]![0];
+      const y = Math.floor(cell / width) + STEP[dir]![1];
+      return x < 0 || x >= width || y < 0 || y >= height ? -1 : x + y * width;
+    };
+    // Auf welche Spur zeigt eine Bahn?
+    const aim = (lane: number): number => {
+      const dir = dirOf(lane);
+      const cell = beside(Math.floor(lane / 2), dir);
+      if (cell < 0) return -1;
+      const [low, high] = [cell * 2, cell * 2 + 1];
+      if (value.has(high) && dirOf(high) === dir) return high;
+      if (!value.has(low) || (dirOf(low) + 2) % 4 === dir) return -1;
+      return value.has(high) && dirOf(low) !== dir ? -1 : low;
+    };
+    const wanted = new Map<number, number[]>();
+    for (const lane of value.keys()) {
+      const target = aim(lane);
+      if (target >= 0) wanted.set(target, [...(wanted.get(target) ?? []), lane]);
+    }
+    const previous = new Map<number, number>();
+    const next = new Map<number, number>();
+    const source = new Map<number, { spot: Spot; side: number }>();
+    for (const lane of value.keys()) {
+      const dir = dirOf(lane);
+      const rank = (from: number): number => (dirOf(from) === dir ? -1 : dirOf(from));
+      const best = (wanted.get(lane) ?? []).sort((a, b) => rank(a) - rank(b))[0];
+      if (best === undefined) {
+        for (const side of lane % 2 ? [dir] : [dir, 0, 1, 2, 3]) {
+          const spot = houseAt.get(beside(Math.floor(lane / 2), (side + 2) % 4));
+          if (!spot || spot.house!.type.kind === 'target' || source.has(lane) || (side + 2) % 4 === dir) continue;
+          source.set(lane, { spot, side });
+        }
+        continue;
+      }
+      previous.set(lane, best);
+      next.set(best, lane);
+    }
+    const used = new Set<number>();
+    const joints = new Map<number, Spot>();
+    const cut = (start: number): void => {
+      let belt: Belt | null = null;
+      let lane: number | undefined = start;
+      while (lane !== undefined && !used.has(lane)) {
+        used.add(lane);
+        if (!belt || belt.lanes.length === MAX_STRAND_CELLS || belt.speed !== speedOf(lane)) {
+          belt = { lanes: [], speed: speedOf(lane), items: [], lastOut: -Infinity, dir: 0, from: null, to: null, inPort: 0, outPort: 0 };
+          this.belts.push(belt);
+        }
+        belt.lanes.push(lane);
+        belt.dir = dirOf(lane);
+        lane = next.get(lane);
+      }
+    };
+    const all = [...value.keys()].sort((a, b) => a - b);
+    for (const lane of all) if (!previous.has(lane)) cut(lane);
+    for (const lane of all) cut(lane);
+    const joint = (lane: number): Spot => {
+      if (!joints.has(lane)) joints.set(lane, { order: 1e12 + lane, ins: [], outs: [], house: null });
+      return joints.get(lane)!;
+    };
+    const port = (house: House, inside: number, side: number): number => side * 8
+      + (side % 2 ? (inside % width) - (house.at % width) : Math.floor(inside / width) - Math.floor(house.at / width));
+    for (const belt of this.belts) {
+      const first = belt.lanes[0]!;
+      const last = belt.lanes[belt.lanes.length - 1]!;
+      if (source.has(first)) {
+        const { spot, side } = source.get(first)!;
+        belt.from = spot;
+        belt.outPort = port(spot.house!, beside(Math.floor(first / 2), (side + 2) % 4), side);
+      } else if (previous.has(first)) belt.from = joint(first);
+      const ahead = beside(Math.floor(last / 2), belt.dir);
+      if (next.has(last)) belt.to = joint(next.get(last)!);
+      else if (houseAt.has(ahead)) {
+        belt.to = houseAt.get(ahead)!;
+        belt.inPort = port(belt.to.house!, ahead, (belt.dir + 2) % 4);
+      }
+      belt.from?.outs.push(belt);
+      belt.to?.ins.push(belt);
+    }
+    this.spots.push(...joints.values());
+    this.spots.sort((a, b) => a.order - b.order);
+    const rows = new Map(this.image.strands.map((row) => [row[0], row]));
+    for (const belt of this.belts) {
+      const row = rows.get(belt.lanes[0]!);
+      if (!row) continue;
+      if (row[1]! >= 0) belt.lastOut = this.tick - row[1]!;
+      for (let i = 2; i < row.length; i += 2) belt.items.push({ ware: row[i]!, since: this.tick - row[i + 1]! });
+    }
+    // Kreis: alle Bahnen, die sich gegenseitig über Weichen erreichen.
+    const reach = new Map(this.belts.map((belt) => {
+      const found = new Set<Belt>();
+      const todo = [belt];
+      while (todo.length) {
+        const spot = todo.pop()!.to;
+        if (!spot || (spot.house && !['router', 'sorter'].includes(spot.house.type.kind))) continue;
+        for (const out of spot.outs) if (!found.has(out)) {
+          found.add(out);
+          todo.push(out);
+        }
+      }
+      return [belt, found];
+    }));
+    for (const belt of this.belts) {
+      this.inner.set(belt, new Set([...reach.get(belt)!].filter((other) => reach.get(other)!.has(belt))));
+    }
+  }
+
+  // ------------------------------------------------------------ Rechnen
+
+  /** Rechnet genau einen Takt. */
+  step(): void {
+    for (const { house } of this.spots) if (house?.recipe) house.time[this.status(house)]++;
+    this.tick++;
+    for (const { house } of this.spots) {
+      if (!house || house.left < 0 || --house.left > 0) continue;
+      house.left = -1;
+      for (const [ware, n] of house.recipe!.outputs) {
+        add(house.made, ware, n);
+        house.total += n;
+        this.image.produced[ware]! += n;
+      }
+    }
+    for (let changed = true; changed; ) {
+      changed = false;
+      for (const spot of this.spots) while (this.act(spot)) changed = true;
+      while (this.traffic()) changed = true;
+    }
+  }
+
+  private status(house: House): 'worked' | 'starved' | 'blocked' {
+    if (house.left >= 0) return 'worked';
+    return house.recipe!.inputs.every(([ware, n]) => (house.goods.get(ware) ?? 0) >= n) ? 'blocked' : 'starved';
+  }
+
+  private front(belt: Belt): number {
+    const item = belt.items[0];
+    return item && this.tick - item.since >= belt.lanes.length * belt.speed && this.tick - belt.lastOut >= belt.speed ? item.ware : -1;
+  }
+
+  private open(belt: Belt): boolean {
+    const last = belt.items[belt.items.length - 1];
+    return belt.items.length < belt.lanes.length && (!last || this.tick - last.since >= belt.speed);
+  }
+
+  private pull(belt: Belt): number {
+    belt.lastOut = this.tick;
+    return belt.items.shift()!.ware;
+  }
+
+  /** Beginnt bei der Anschlussstelle `turn` und geht von dort im Kreis. */
+  private static turned(belts: Belt[], port: 'inPort' | 'outPort', turn: number): Belt[] {
+    const sorted = [...belts].sort((a, b) => a[port] - b[port]);
+    return [...sorted.filter((b) => b[port] >= turn), ...sorted.filter((b) => b[port] < turn)];
+  }
+
+  private act(spot: Spot): boolean {
+    const { house } = spot;
+    const kind = house?.type.kind;
+    const ins = Oracle.turned(spot.ins, 'inPort', house?.turnIn ?? 0);
+    if (!house || kind === 'router' || kind === 'sorter') return this.pass(spot, ins);
+    let moved = false;
+    for (const belt of ins) {
+      const ware = this.front(belt);
+      if (ware < 0 || !this.accepts(house, ware)) continue;
+      this.pull(belt);
+      house.turnIn = belt.inPort + 1;
+      moved = true;
+      if (kind === 'yard') this.image.stock[ware]!++;
+      else if (kind === 'target') {
+        house.total++;
+        this.image.delivered[ware]!++;
+      } else add(house.goods, ware, 1);
+    }
+    const { recipe } = house;
+    if (recipe && house.left < 0 && this.status(house) === 'blocked' && recipe.outputs.every(([w, n]) => (house.made.get(w) ?? 0) <= n)) {
+      for (const [ware, n] of recipe.inputs) {
+        add(house.goods, ware, -n);
+        this.image.consumed[ware]! += n;
+      }
+      house.left = recipe.ticks;
+      moved = true;
+    }
+    for (const belt of Oracle.turned(spot.outs, 'outPort', house.turnOut)) {
+      if (!this.open(belt)) continue;
+      const ware = this.offer(house);
+      if (ware < 0) break;
+      if (kind === 'yard') this.image.stock[ware]!--;
+      else add(kind === 'store' ? house.goods : house.made, ware, -1);
+      belt.items.push({ ware, since: this.tick });
+      house.turnOut = belt.outPort + 1;
+      moved = true;
+    }
+    return moved;
+  }
+
+  private accepts(house: House, ware: number): boolean {
+    switch (house.type.kind) {
+      case 'machine': {
+        const need = house.recipe!.inputs.find(([w]) => w === ware)?.[1] ?? 0;
+        return (house.goods.get(ware) ?? 0) < 2 * need;
+      }
+      case 'store': return sum(house.goods) < house.type.capacity! && (house.filter < 0 || house.filter === ware);
+      case 'yard': return this.image.stock[ware]! < this.spec.stockLimit;
+      default: return house.filter < 0 || house.filter === ware;
+    }
+  }
+
+  private offer(house: House): number {
+    if (house.type.kind === 'yard') return house.filter >= 0 && this.image.stock[house.filter]! > 0 ? house.filter : -1;
+    const goods = house.type.kind === 'store' ? house.goods : house.made;
+    return WARES.find((w) => (goods.get(w.id) ?? 0) > 0)?.id ?? -1;
+  }
+
+  private pass(spot: Spot, ins: Belt[]): boolean {
+    const { house } = spot;
+    const outs = Oracle.turned(spot.outs, 'outPort', house?.turnOut ?? 0);
+    for (const from of ins) {
+      const ware = this.front(from);
+      if (ware < 0) continue;
+      const to = outs.find((belt) => {
+        if (!this.open(belt)) return false;
+        if (house?.type.kind === 'sorter' && house.filter >= 0) {
+          const straight = Math.floor(belt.outPort / 8) === from.dir;
+          if (straight !== (ware === house.filter)) return false;
+        }
+        const ring = this.inner.get(belt)!;
+        if (ring.size === 0 || ring.has(from)) return true;
+        return [...ring].reduce((free, b) => free + b.lanes.length - b.items.length, 0) >= 2;
+      });
+      if (!to) continue;
+      this.pull(from);
+      to.items.push({ ware, since: this.tick });
+      if (house) {
+        house.turnIn = from.inPort + 1;
+        house.turnOut = to.outPort + 1;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  private traffic(): boolean {
+    const { image, spec, tick } = this;
+    let moved = false;
+    for (const train of image.inbox.filter((m) => m.arrive === tick)) {
+      image.inbox = image.inbox.filter((m) => m !== train);
+      if (train.kind === 'cargo') image.waiting.push(train);
+      else {
+        const route = image.routes.find((r) => r[0] === train.route)!;
+        if (route[5]) image.routes = image.routes.filter((r) => r !== route);
+        else route[6] = 1;
+      }
+      moved = true;
+    }
+    for (const train of [...image.waiting]) {
+      while (train.load > 0 && image.stock[train.ware]! < spec.stockLimit) {
+        train.load--;
+        image.stock[train.ware]!++;
+        moved = true;
+      }
+      if (train.load > 0) continue;
+      image.waiting = image.waiting.filter((m) => m !== train);
+      this.outbox.push({ ...train, kind: 'return', to: train.owner, depart: tick, arrive: tick + train.arrive - train.depart });
+    }
+    for (const route of image.routes) {
+      const [id, to, ware, capacity, travel, , docked, lastDepart] = route;
+      if (!docked || image.stock[ware]! < capacity) continue;
+      image.stock[ware]! -= capacity;
+      route[6] = 0;
+      if (lastDepart) route[8] = tick - lastDepart;
+      route[7] = tick;
+      this.outbox.push({ kind: 'cargo', owner: spec.id, route: id, to, ware, load: capacity, depart: tick, arrive: tick + travel });
+      moved = true;
+    }
+    return moved;
+  }
+
+  receive(message: TrainMessage): void {
+    this.image.inbox.push(message);
+    const rank = (m: TrainMessage): number[] => [m.arrive, m.kind === 'cargo' ? 0 : 1, m.owner, m.route];
+    this.image.inbox.sort((a, b) => rank(a).map((n, i) => n - rank(b)[i]!).find((d) => d !== 0) ?? 0);
+  }
+
+  /** Zustand in derselben Form wie `siteImage`. */
+  read(): SiteImage {
+    const houses = this.spots.flatMap((s) => s.house ?? []);
+    const everything = WARES.map((w) => w.id);
+    return {
+      ...this.image, tick: this.tick,
+      strands: this.belts.map((b) => {
+        const rested = this.tick - b.lastOut;
+        return [b.lanes[0]!, rested >= b.speed ? -1 : rested,
+          ...b.items.flatMap((i) => [i.ware, Math.min(this.tick - i.since, b.lanes.length * b.speed)])];
+      }).filter((row) => row.length > 2 || row[1]! >= 0).sort((a, b) => a[0]! - b[0]!),
+      machines: houses.map((h) => [
+        h.id, h.left, h.turnIn, h.turnOut, h.total, h.time.worked, h.time.starved, h.time.blocked,
+        pairs(h.goods, h.recipe?.inputs.map(([w]) => w) ?? everything), pairs(h.made, h.recipe?.outputs.map(([w]) => w) ?? []),
+      ]),
+    };
+  }
+}

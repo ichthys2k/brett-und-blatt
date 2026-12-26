@@ -10,6 +10,8 @@ Strategie: [Farbenland (RTS) und Schneeball-Arena (MOBA)](strategie-spiele.md), 
 
 Battle Royale: [Schneeball Royale](schneegestoeber.md) (früher Schneegestöber), gewaltfrei mit Schneebällen; in 3D spielbar unter `#/welt/schneegestoeber` (S0–S2 und Geländekarten „Uracher Kessel“, „Achalm“ und „Lichtenstein“, Experiment, #2204); Spielart „Arena“ als kurze Schneeballschlacht im kleinen Schneekessel (`?spielart=arena`), ersetzt die [Schneeballwiese](schneeball.md).
 
+Fabrik: [Tüftelwerkstatt und Echazwerk](fabrik.md), bisher nur der gemeinsame Rechenkern `packages/fabrik` (K1 bis K3, #2577), noch nicht spielbar.
+
 Verdeckte Rollen in 3D: [Figurenzauber](figurenzauber.md) mit der Karte „Burg Lichtenstein“ (nur per Direktlink, noch nicht in der Bibliothek).
 
 Aufstellspiel: [Tafelrunde](tafelrunde.md), spielbar (2–8, Schneeball-Wettstreit); offen: Karussell, Verstärkungen, Lernmodus, Rangliste, 3D-Figuren.

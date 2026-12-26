@@ -1,0 +1,270 @@
+/** Prüffabriken: klein (40 Quellen und Werkstätten), groß (2.400) und wild (2.400, unregelmäßig), dazu Zufallsfabriken. */
+import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, WORK_SITES } from '../catalog';
+import type { BuildingKey } from '../catalog';
+import { applyCommand } from '../commands';
+import type { Command } from '../commands';
+import { applyFactoryCommand, createFactory } from '../factory';
+import type { Factory } from '../factory';
+import { beltPath, laneOf, laneValue } from '../grid';
+import { createSite, emptyGoods } from '../site';
+import type { Site } from '../site';
+import type { BeltCell, Dir, SiteSpec, Tier } from '../types';
+
+/** Zufall aus einem Startwert, nur für Tests. */
+export function randomFrom(seed: number): (below: number) => number {
+  let state = seed >>> 0;
+  return (below) => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) % below;
+  };
+}
+
+export const testSite = (width: number, height: number, more: Partial<SiteSpec> = {}): SiteSpec => ({
+  id: 1, key: 'test', name: 'Test', width, height, maxMachines: 600, maxBelts: 8000, stockLimit: 200, charged: false, ...more,
+});
+
+/** Führt einen Befehl aus und bricht ab, wenn er abgelehnt wird. */
+export function must(site: Site, command: Command): void {
+  const result = applyCommand(site, command);
+  if (!result.ok) throw new Error(`${result.reason}: ${JSON.stringify(command).slice(0, 200)}`);
+}
+
+type Point = readonly [number, number];
+
+/** Baut mit einem Versatz auf die Fläche. */
+export function builder(site: Site, ox = 0, oy = 0) {
+  return {
+    place(key: BuildingKey, x: number, y: number, filter?: number): void {
+      must(site, { kind: 'place', type: BUILDING[key], at: (oy + y) * site.width + ox + x, ...(filter === undefined ? {} : { filter }) });
+    },
+    belt(points: readonly Point[], end?: Dir, tier: Tier = 1): void {
+      must(site, { kind: 'belt', cells: beltPath(site.width, points.map(([x, y]) => [ox + x, oy + y] as const), end, tier) });
+    },
+  };
+}
+
+export const CHAIN_WIDTH = 16;
+export const CHAIN_HEIGHT = 12;
+
+/** Mutschelkette für 12 je Minute: acht Quellen und Werkstätten, ein Ziel, 105 Bahnfelder. */
+export function buildChain(site: Site, ox: number, oy: number): void {
+  const { place, belt } = builder(site, ox, oy);
+  for (const [key, x, y] of [
+    ['field', 0, 0], ['field', 0, 3], ['well', 0, 6], ['woodlot', 0, 9], ['mill', 8, 0], ['mill', 8, 3],
+    ['kneading-room', 13, 3], ['oven', 13, 8], ['target', 9, 7],
+  ] as const) place(key, x, y);
+  for (const y of [0, 3]) belt([[2, y], [3, y], [3, y + 2], [4, y + 2], [4, y], [5, y], [5, y + 2], [6, y + 2], [6, y], [7, y]]);
+  belt([[10, 0], [11, 0], [11, 2], [12, 2], [12, 0], [13, 0], [13, 2]]);
+  belt([[10, 3], [11, 3], [11, 4], [12, 4]]);
+  belt([[2, 6], [3, 6], [3, 8], [4, 8], [4, 6], [5, 6], [5, 8], [6, 8], [6, 6], [7, 6], [7, 8], [8, 8], [8, 6], [14, 6], [14, 5]]);
+  belt([[14, 2], [14, 0], [15, 0], [15, 8]], 2);
+  belt([[2, 9], [3, 9], [3, 11], [4, 11], [4, 9], [5, 9], [5, 11], [6, 11], [6, 9], [7, 9], [7, 11], [8, 11], [8, 9], [12, 9]]);
+  belt([[12, 8], [11, 8]]);
+}
+
+/**
+ * Gemischter Kreis: Korn und Holz auf einer Ringbahn, eine Sortierweiche nimmt das Holz heraus,
+ * zwei Weichen das Korn, eine Brücke quert, zwei Lager laufen voll.
+ */
+export function buildRing(site: Site, ox: number, oy: number, tier: Tier): void {
+  const { place, belt } = builder(site, ox, oy);
+  for (const [key, x, y] of [
+    ['well', 0, 3], ['field', 6, 0], ['woodlot', 9, 0], ['field', 0, 6], ['sawmill', 13, 3], ['lathe', 13, 6],
+    ['mill', 8, 10], ['mill', 5, 10], ['target', 13, 10], ['store', 2, 10], ['store', 6, 5],
+    ['merger', 6, 3], ['merger', 9, 3], ['merger', 4, 6], ['splitter', 8, 8], ['splitter', 6, 8],
+  ] as const) place(key, x, y);
+  place('sorter', 11, 4, WARE.grain);
+  belt([[7, 3], [8, 3]], 0, tier);
+  belt([[10, 3], [11, 3]], 1, tier);
+  belt([[11, 5], [11, 8], [9, 8]], 2, tier);
+  belt([[7, 8]], 2, tier);
+  belt([[5, 8], [4, 8], [4, 7]], 3, tier);
+  belt([[4, 5], [4, 3], [5, 3]], 0, tier);
+  belt([[6, 2]], 1);
+  belt([[9, 2]], 1);
+  belt([[2, 6], [3, 6]]);
+  belt([[2, 4], [3, 4]]);
+  must(site, { kind: 'belt', cells: [{ at: (oy + 4) * site.width + ox + 4, dir: 0, tier: 1, bridge: true }] });
+  belt([[5, 4], [6, 4]], 1);
+  belt([[12, 4]], 0);
+  belt([[13, 5]], 1);
+  belt([[14, 8], [14, 9]]);
+  belt([[8, 9]], 1);
+  belt([[6, 9]], 1);
+  belt([[10, 10], [12, 10]]);
+  belt([[4, 10]], 2);
+}
+
+function fillSite(site: Site, tiles: number, build: (x: number, y: number, i: number) => void): void {
+  const perRow = Math.floor(site.width / CHAIN_WIDTH);
+  for (let i = 0; i < tiles; i++) build((i % perRow) * CHAIN_WIDTH, Math.floor(i / perRow) * CHAIN_HEIGHT, i);
+}
+
+const freeSites = (): SiteSpec[] => WORK_SITES.map((spec) => ({ ...spec, charged: false }));
+
+export function smallFactory(): Factory {
+  const site = createSite(testSite(80, 12));
+  fillSite(site, 5, (x, y) => buildChain(site, x, y));
+  return createFactory([site]);
+}
+
+/** Vier volle Werkorte, 31.500 Bahnfelder. */
+export function largeFactory(): Factory {
+  return createFactory(freeSites().map((spec) => {
+    const site = createSite(spec);
+    fillSite(site, 75, (x, y) => buildChain(site, x, y));
+    return site;
+  }));
+}
+
+/** Vier volle Werkorte mit Kreisen, Weichen, gemischten Bahnen und Zügen. `edit` baut laufend um. */
+export function wildFactory(seed: number): { factory: Factory; edit: () => void } {
+  const random = randomFrom(seed);
+  const factory = createFactory(freeSites().map((spec) => {
+    const site = createSite(spec, { [WARE.board]: 300 });
+    fillSite(site, 75, (x, y) => (random(3) === 0 ? buildChain(site, x, y) : buildRing(site, x, y, random(2) ? 2 : 1)));
+    return site;
+  }));
+  for (const site of factory.sites) {
+    const result = applyFactoryCommand(factory, {
+      site: site.id,
+      command: { kind: 'route', route: { to: (site.id % 4) + 1, ware: WARE.board, capacity: 40, travelTicks: 800 + 300 * site.id } },
+    });
+    if (!result.ok) throw new Error(result.reason);
+  }
+  const undo: { site: number; command: Command }[] = [];
+  const edit = (): void => {
+    const site = factory.sites[random(factory.sites.length)]!;
+    const back = undo.length > 20 || (undo.length > 0 && random(3) === 0) ? undo.pop() : undefined;
+    const result = applyFactoryCommand(factory, back ?? { site: site.id, command: randomCommand(site, random) });
+    if (result.ok && !back) undo.push(result.undo);
+  };
+  return { factory, edit };
+}
+
+/** Bahn von einem zufälligen Gebäude zu einem anderen in seiner Nähe, soweit der Weg frei ist. */
+function connect(site: Site, random: (below: number) => number): Command | null {
+  const all = [...site.buildings.values()].filter((b) => b.type.kind !== 'target');
+  const from = all[random(all.length || 1)];
+  if (!from) return null;
+  const { width } = site;
+  const near = [...site.buildings.values()].filter((b) => b !== from
+    && Math.abs((b.at % width) - (from.at % width)) + Math.abs(Math.floor(b.at / width) - Math.floor(from.at / width)) < 14);
+  const to = near[random(near.length || 1)];
+  if (!to) return null;
+  const side = random(4) as Dir;
+  let x = (from.at % width) + [from.type.width, random(from.type.width), -1, random(from.type.width)][side]!;
+  let y = Math.floor(from.at / width) + [random(from.type.height), from.type.height, random(from.type.height), -1][side]!;
+  const [tx, ty] = [to.at % width, Math.floor(to.at / width)];
+  const cells: BeltCell[] = [];
+  const free = (): boolean => x >= 0 && y >= 0 && x < width && y < site.height
+    && !site.owner[y * width + x] && !site.lanes[2 * (y * width + x)] && !site.lanes[2 * (y * width + x) + 1];
+  let dir = side;
+  while (free()) {
+    if (cells.length > 0) dir = x !== tx && (y === ty || random(2)) ? (tx > x ? 0 : 2) : ty > y ? 1 : 3;
+    cells.push({ at: y * width + x, dir, tier: 1 });
+    x += [1, 0, -1, 0][dir]!;
+    y += [0, 1, 0, -1][dir]!;
+  }
+  if (cells.length === 0) return null;
+  const hit = y * width + x;
+  if (x < 0 || y < 0 || x >= width || y >= site.height || !site.lanes[hit * 2] || site.lanes[hit * 2 + 1]) return { kind: 'belt', cells };
+  // Endet die Bahn auf einer anderen, entsteht dort wie später in der Oberfläche eine Zusammenführung.
+  return {
+    kind: 'edit',
+    edit: {
+      lanes: [...cells.map((c): [number, number] => [laneOf(c), laneValue(c.dir, c.tier)]), [hit * 2, 0]],
+      addBuildings: [{ id: site.nextBuilding, type: BUILDING.merger, at: hit, recipe: -1, filter: -1 }],
+    },
+  };
+}
+
+/** Beliebiger, oft unsinniger Befehl. `roll` legt die Art fest: 0 verbindet zwei Gebäude, 11 setzt eines. */
+export function randomCommand(site: Site, random: (below: number) => number, roll = random(20)): Command {
+  const x = random(site.width);
+  const y = random(site.height);
+  const at = y * site.width + x;
+  if (roll < 6) return connect(site, random) ?? { kind: 'belt', cells: [{ at, dir: random(4) as Dir, tier: 1 }] };
+  if (roll < 9) {
+    const cells: BeltCell[] = [];
+    const tier = (random(3) === 0 ? 2 : 1) as Tier;
+    let dir = random(4) as Dir;
+    let cell = at;
+    for (let i = random(9) + 1; i > 0; i--) {
+      if (random(4) === 0) dir = random(4) as Dir;
+      cells.push({ at: cell, dir, tier });
+      const nx = (cell % site.width) + [1, 0, -1, 0][dir]!;
+      const ny = Math.floor(cell / site.width) + [0, 1, 0, -1][dir]!;
+      if (nx < 0 || ny < 0 || nx >= site.width || ny >= site.height || site.owner[ny * site.width + nx]) break;
+      cell = ny * site.width + nx;
+    }
+    return { kind: 'belt', cells };
+  }
+  if (roll < 11) return { kind: 'belt', cells: [{ at, dir: random(4) as Dir, tier: 1, bridge: true }] };
+  if (roll < 16) {
+    // Weichen und Quellen häufiger als der Rest, sonst bewegt sich nichts.
+    const pool = [BUILDING.splitter, BUILDING.merger, BUILDING.sorter, BUILDING.field, BUILDING.woodlot, BUILDING.well, BUILDING.mill,
+      BUILDING.sawmill, BUILDING['kneading-room'], BUILDING.oven, BUILDING.store, BUILDING.yard, BUILDING.target];
+    const type = BUILDINGS[pool[random(pool.length)]!]!;
+    const choose = type.kind !== 'machine' && type.kind !== 'router' && random(3) > 0;
+    return { kind: 'place', type: type.id, at, ...(choose ? { filter: [WARE.grain, WARE.wood, WARE.water, WARE.flour][random(4)]! } : {}) };
+  }
+  if (roll < 19) return { kind: 'remove', cells: [at, at + 1].filter((cell) => cell < site.width * site.height) };
+  const ids = [...site.buildings.keys()];
+  return { kind: 'configure', id: ids[random(ids.length)] ?? 0, filter: random(3) ? random(WARES.length) : null };
+}
+
+/** Kleine Zufallsfabrik auf 14 × 14 Feldern. */
+export function randomSite(seed: number, commands = 60): { site: Site; random: (below: number) => number } {
+  const random = randomFrom(seed);
+  const site = createSite(testSite(14, 14, { stockLimit: 20 + random(60) }), { [WARE.grain]: random(200), [WARE.wood]: random(200) });
+  if (random(2)) {
+    // Ringbahn mit Weichen darin, sonst entstünden Kreise nur selten.
+    const [x, y, right, low] = [3 + random(2), 3 + random(2), 7 + random(4), 7 + random(4)];
+    const ring = beltPath(site.width, [[x, y], [right, y], [right, low], [x, low], [x, y + 1]], undefined, random(2) ? 1 : 2);
+    must(site, { kind: 'belt', cells: ring });
+    // Der Werkhof füllt ihn an einer Zusammenführung auf der linken Seite.
+    const row = y + 2 + random(low - y - 2);
+    must(site, { kind: 'remove', cells: [row * site.width + x] });
+    must(site, { kind: 'place', type: BUILDING.merger, at: row * site.width + x });
+    must(site, { kind: 'place', type: BUILDING.yard, at: 0, filter: random(3) ? WARE.grain : WARE.wood });
+    must(site, { kind: 'belt', cells: beltPath(site.width, row > 3 ? [[1, 3], [1, row], [x - 1, row]] : [[1, 3], [x - 1, 3]]) });
+    for (let i = random(4); i > 0; i--) {
+      const { at } = ring[random(ring.length)]!;
+      applyCommand(site, { kind: 'remove', cells: [at] });
+      const type = [BUILDING.merger, BUILDING.splitter, BUILDING.sorter][random(3)]!;
+      must(site, { kind: 'place', type, at, ...(type === BUILDING.sorter ? { filter: [WARE.grain, WARE.wood][random(2)]! } : {}) });
+    }
+  }
+  // Erst Gebäude, dann Bahnen dazwischen, dann Unfug. Sonst bewegt sich kaum etwas.
+  for (let i = 0; i < commands; i++) applyCommand(site, randomCommand(site, random, i < 20 ? 11 : i < 40 ? 0 : undefined));
+  return { site, random };
+}
+
+/** Zählt je Ware alles, was gerade in der Fabrik ist, samt Zügen und verbautem Material. */
+export function countGoods(factory: Factory): number[] {
+  const goods = emptyGoods();
+  for (const site of factory.sites) {
+    site.stock.forEach((n, ware) => (goods[ware]! += n));
+    for (const s of site.strands.values()) for (let j = 0; j < s.count; j++) goods[s.ware[(s.head + j) % s.lanes.length]!]!++;
+    for (const b of site.buildings.values()) {
+      if (b.type.kind === 'store') b.input.forEach((n, ware) => (goods[ware]! += n));
+      RECIPES[b.recipe?.id ?? -1]?.inputs.forEach(([ware], i) => (goods[ware]! += b.input[i]!));
+      RECIPES[b.recipe?.id ?? -1]?.outputs.forEach(([ware], i) => (goods[ware]! += b.output[i]!));
+      if (site.spec.charged) for (const [ware, n] of b.type.cost) goods[ware]! += n;
+    }
+    for (const train of [...site.waiting, ...site.inbox]) goods[train.ware]! += train.load;
+  }
+  return goods;
+}
+
+/** Was laut Buchführung da sein müsste, ohne den Anfangsbestand. */
+export function bookedGoods(factory: Factory): number[] {
+  const goods = emptyGoods();
+  for (const site of factory.sites) {
+    goods.forEach((_, w) => (goods[w]! += site.produced[w]! - site.consumed[w]! - site.delivered[w]!));
+  }
+  return goods;
+}
