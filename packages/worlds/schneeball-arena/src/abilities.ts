@@ -17,7 +17,7 @@ export function castProblem(h: Hero, slot: number, s?: ArenaState): 'rang' | 'na
   const rank = h.ranks[slot]!;
   if (rank <= 0) return 'rang';
   if (h.wet > 0) return 'nass';
-  if (hasBuff(h, 'wirr') || h.leap) return 'wirr';
+  if (hasBuff(h, 'wirr') || hasBuff(h, 'aussetzen') || h.leap) return 'wirr';
   if (h.cds[slot]! > 0) return 'zeit';
   if (h.puste < def.cost[rank - 1]!) return 'puste';
   if (s && moduleOf(h)?.blocked?.(s, h, slot)) return 'ort';
@@ -172,7 +172,7 @@ export function castAbility(s: ArenaState, h: Hero, slot: number, aim: CastAim):
     const yaw = yawOf(dx, dz) + (over.yaw ?? 0);
     const vx = Math.sin(yaw);
     const vz = Math.cos(yaw);
-    const shot = addShot(s, { team: h.team, by: h.id, look, x: h.x, z: h.z, dx: vx, dz: vz, speed, left: over.left ?? def.range, r: over.r ?? def.size / 2, amt, pierce: over.pierce ?? false, fan: over.fan ?? 0, eff: { push: over.push, slow: over.slow, slowT: over.slowT, fest: over.fest } });
+    const shot = addShot(s, { team: h.team, by: h.id, look, x: h.x, z: h.z, dx: vx, dz: vz, speed, left: over.left ?? def.range, r: over.r ?? def.size / 2, amt, pierce: over.pierce ?? false, fan: over.fan ?? 0, eff: { push: over.push, slow: over.slow, slowT: over.slowT, fest: over.fest, weich: over.weich } });
     const far = over.left ?? def.range;
     const ex = h.x + vx * far;
     const ez = h.z + vz * far;
@@ -324,6 +324,8 @@ export function castAbility(s: ArenaState, h: Hero, slot: number, aim: CastAim):
       break;
   }
   for (const m of s.heroes) if (m.team === h.team && m.wet <= 0) moduleOf(m)?.teamCast?.(s, m, h, slot);
+  // Mitbekommen heißt: aus dem eigenen Team, oder man sieht, wer es tut (Heimliches nie).
+  for (const m of s.heroes) if (m !== h && (m.team === h.team || (sees(m.team, h) && !own?.secret?.includes(slot as SlotIndex)))) moduleOf(m)?.anyCast?.(s, m, h, slot);
   return true;
 }
 

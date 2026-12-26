@@ -11,7 +11,7 @@ import type { AntFigureId, AntStructureId } from './ants';
 /** Gezeichnete Figuren (`figures.ts`): aus Grundkörpern im Code gebaut, je Teil eine Farbe oder die Teamfarbe. */
 export type FigureId =
   // Schneeball-Arena, weitere Figuren (je eine Datei in `heroes/`)
-  | 'lotte' | 'kalle' | 'klara' | 'balduin' | 'nele' | 'poldi' | 'kunibert' | 'frieda' | 'meta' | 'dora' | 'molli' | 'benno' | 'minna' | 'mika' | 'konrad' | 'bennoturm' | 'konradoben'
+  | 'lotte' | 'kalle' | 'klara' | 'balduin' | 'nele' | 'poldi' | 'kunibert' | 'frieda' | 'meta' | 'dora' | 'molli' | 'benno' | 'minna' | 'mika' | 'konrad' | 'zenzi' | 'funkel' | 'gretel' | 'memo' | 'vera' | 'bennoturm' | 'konradoben'
   // Schneeball-Arena, aufgestellte Dinge und der Riese
   | 'schaf' | 'fass' | 'stein' | 'doppelsechs' | 'riese' | 'huegel' | 'loch' | 'klotz' | 'schneeburg' | 'rampe' | 'stab' | 'schubkugel'
   // Farbenland

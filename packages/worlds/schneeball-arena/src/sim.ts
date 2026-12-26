@@ -8,7 +8,7 @@ import { land, skillTargets } from './abilities';
 import { areaStepOf } from './helden';
 import { think } from './bot';
 import {
-  FX, addArea, addBuff, atHome, buff, dropBuff, dryUp, emit, fxConfetti, fxRing, fxSparkle, fxSplash, gainXp, gap, hasBuff, heroDef, inBrush, isFoe, isThaw, isUp, landing, moduleOf, news, nextId, reach,
+  FX, addArea, addBuff, atHome, buff, dropBuff, dryUp, emit, fxConfetti, fxRing, fxSparkle, fxSplash, gainXp, gap, hasBuff, heroDef, inBrush, inSafe, isFoe, isThaw, isUp, landing, moduleOf, news, nextId, reach,
   refreshStats, refreshVisible, refreshVision, reindex, runtimeOf, sees, skillHit, soak, t10, throwBall,
 } from './core';
 import { HEROES, HERO_IDS, isHeroId, type HeroId, type HeroRole } from './heroes';
@@ -28,7 +28,7 @@ function unit<S extends UnitSort>(id: number, team: 0 | 1 | 2, sort: S, kind: Ar
 /* ---------- Aufbau ---------- */
 
 /** Jedes Team soll gemischt sein: fehlende Aufgaben zuerst. */
-const WANT: readonly (readonly HeroRole[])[] = [['Schutz', 'Flink', 'Anführer'], ['Hilfe', 'Weite', 'Tempo'], ['Flink', 'Glück', 'Weite', 'Schabernack', 'Späher', 'Aufbau', 'Falle', 'Baumeister']];
+const WANT: readonly (readonly HeroRole[])[] = [['Schutz', 'Flink', 'Anführer'], ['Hilfe', 'Weite', 'Tempo', 'Retterin'], ['Flink', 'Glück', 'Weite', 'Schabernack', 'Späher', 'Aufbau', 'Falle', 'Baumeister', 'Störer', 'Trickser']];
 
 export function fillPicks(taken: readonly HeroId[], count: number, holder: { rng: number }): HeroId[] {
   const team = [...taken];
@@ -160,6 +160,7 @@ export function sendHome(h: Hero): void {
 }
 
 function heroThrow(s: ArenaState, h: Hero, t: Unit): void {
+  if (inSafe(s, h)) return;
   const id = heroDef(h).id;
   let amt = h.s.arm;
   const hidden = hasBuff(h, 'tarnung') || (inBrush(mapOf(s).layout, h.x, h.z) && h.reveal <= 0);
@@ -180,6 +181,7 @@ function heroThrow(s: ArenaState, h: Hero, t: Unit): void {
   h.act = 0.3;
   h.pause = Math.max(h.pause, 0.22);
   h.tgt = t.id;
+  amt *= moduleOf(h)?.threw?.(s, h, t) ?? 1;
   throwBall(s, h, t, amt, 15, id === 'herzeline' ? 2 : id === 'ente' ? 1 : 0, 8, splash);
 }
 
@@ -277,6 +279,11 @@ function heroStep(s: ArenaState, h: Hero, dt: number): void {
       h.leap = null;
       land(s, h, l);
     }
+    return;
+  }
+  // „Aussetzen“: kurz gar nichts (ein Flug geht noch zu Ende).
+  if (hasBuff(h, 'aussetzen')) {
+    h.recall = 0;
     return;
   }
   if (h.trail) {
@@ -425,7 +432,7 @@ function helperStep(s: ArenaState, h: Helper, dt: number): void {
   if (t) {
     if (reach(h, t) <= T.range) {
       faceTo(h, t.x, t.z, dt);
-      if (h.cd <= 0 && !hasBuff(h, 'wirr') && !hasBuff(h, 'schreck')) {
+      if (h.cd <= 0 && !hasBuff(h, 'wirr') && !hasBuff(h, 'schreck') && !inSafe(s, h)) {
         h.cd = T.every;
         h.act = 0.3;
         throwBall(s, h, t, h.amt, 11, 0, sled ? 11 : 6);

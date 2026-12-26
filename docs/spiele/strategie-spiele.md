@@ -85,6 +85,11 @@ Zwei Karten (siehe unten). Die erste: ein verschneiter Marktplatz mit zwei Wegen
 | Minna Minigolf | Weite | Bälle über Bande machen nasser; Windmühlenschlag, Rampe zum Hüpfen, Hole-in-one |
 | Mika Mikado | Weite | ruhige Hand; Stäbchen, die liegen bleiben und bremsen, Aufsammeln, Wackelfrei, Alle 41 |
 | Konrad Kugel | Schutz | wachsende Rollkugel als Deckung (eigene Kugel, nicht die der Gassenkarte); Anrollen, Loslassen, Draufklettern, Lawine |
+| Zenzi Zurück | Störer | würfelt bei jedem Wurf (Sechs: sofort noch einmal); Zurücksetzen, Vorrücken, Sicheres Feld, Alles auf Anfang |
+| Funkel | Hilfe | kleiner Drache, rutschige Stellen bremsen ihn nicht; Warmer Hauch, Schmelzen, Eierschale, Großes Niesen |
+| Gretel Greif | Retterin | flattert über Hecken; Huckepack, Flügelschlag (Bälle zurück), Sturzflug, Rundflug |
+| Memo Merkur | Trickser | zweimal dieselbe Figur ist ein Pärchen; Pärchen, Aufgedeckt, Gemerkt (nie die große Fähigkeit), Alles umgedreht (nur Anzeige) |
+| Vera Vierfarb | Trickser | Farbe wechselt je Wurf; Zieh zwei, Aussetzen, Richtungswechsel, Farbwahl |
 
 **Neue Figuren** (seit 25.12.2026) stehen je in einer Datei `packages/worlds/schneeball-arena/src/helden/<id>.ts` (Werte, Texte, Bot, Zeichen, Haken in die Regeln, Vertrag `helden/types.ts`). Dazu: Kennung hinten an `helden/ids.ts` anhängen (nie umsortieren, die Nummern gehen übers Netz), in `helden/index.ts` eintragen, eine 3D-Figur unter `packages/strategie/src/stage/heroes/<id>.ts` mit Eintrag in `figures.ts` und `types.ts`, und Tests in `test/regeln.test.ts`.
 

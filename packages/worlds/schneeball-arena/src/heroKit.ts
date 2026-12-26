@@ -4,7 +4,7 @@ import type { HeroId } from './heroes';
 
 export const SLOTS = ['q', 'w', 'e', 'r'] as const;
 export type SlotId = (typeof SLOTS)[number];
-export type HeroRole = 'Flink' | 'Schutz' | 'Hilfe' | 'Schabernack' | 'Glück' | 'Weite' | 'Tempo' | 'Späher' | 'Anführer' | 'Aufbau' | 'Falle' | 'Baumeister';
+export type HeroRole = 'Flink' | 'Schutz' | 'Hilfe' | 'Schabernack' | 'Glück' | 'Weite' | 'Tempo' | 'Späher' | 'Anführer' | 'Aufbau' | 'Falle' | 'Baumeister' | 'Störer' | 'Retterin' | 'Trickser';
 
 /** Wie man zielt: `selbst` sofort, `punkt` Bodenpunkt, `linie` Richtung, `kegel` Fächer nach vorn, `freund` Mitspielende. */
 export type AimKind = 'selbst' | 'punkt' | 'linie' | 'kegel' | 'freund';

@@ -21,7 +21,7 @@ function checkGeometry(g: BufferGeometry, budget: number): void {
 }
 
 describe('Figuren der Bühne', () => {
-  it('jede Figur genau einmal', () => expect(new Set(FIGURE_IDS).size).toBe(44));
+  it('jede Figur genau einmal', () => expect(new Set(FIGURE_IDS).size).toBe(49));
   for (const id of FIGURE_IDS) {
     it(`${id}: endlich, im Budget, am Boden, mit Teamfarbe`, () => {
       const g = buildFigure(id);

@@ -1,7 +1,10 @@
 import { FLAG_WET, type ActorView } from '@brett-und-blatt/strategie/light';
 
 import { HERO_IDS } from '../heroes';
-import { THING_KINDS, kindIndex } from '../types';
+import { BUFF_KINDS, THING_KINDS, kindIndex } from '../types';
+
+/** „Alles umgedreht“: Die eigene Ansicht zeigt bei allen anderen nur Kartenrücken. Ändert nichts an Zielen und Befehlen. */
+export const isFlipped = (own: { buffs: readonly (readonly number[])[] } | null | undefined): boolean => Boolean(own?.buffs.some((b) => BUFF_KINDS[b[0]!] === 'verdeckt'));
 
 /* Auswahl von Zielen aus den sichtbaren Figuren (reine Rechnung für „Werfen“, Zeiger und Zielhilfe). */
 

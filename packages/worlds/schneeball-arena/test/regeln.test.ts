@@ -6,6 +6,7 @@ import {
   kindIndex, type Thing, type ArenaCommand, type ArenaState, type Hero, type HeroId,
 } from '../src/rules';
 import { buildWall, shove, soak } from '../src/core';
+import { isFlipped } from '../src/ui/targets';
 
 const dt = 1 / 20;
 const me = (pick: HeroId | '' = '', team: 1 | 2 = 1, id = 'ich'): RosterEntry => ({ id, name: id, team, pick });
@@ -228,6 +229,8 @@ describe('Fähigkeiten', () => {
         pal.dry = pal.max * 0.3;
         // „Ass im Ärmel“ braucht eine Fähigkeit, die gerade lädt.
         if (id === 'poldi' && key === 'e') h.cds = [5, 0, 0, 0];
+        // „Gemerkt“ braucht eine gesehene Fähigkeit: Bruno, Schneewall.
+        if (id === 'memo' && key === 'e') h.hs = [0, HERO_IDS.indexOf('roessel') * 10 + 1, 0, 0];
         // Ohne Puste wirkungslos.
         h.puste = def.cost[def.cost.length - 1]! - 1;
         arenaGame.command(s, 'ich', cast);
@@ -318,7 +321,7 @@ describe('Fähigkeiten', () => {
         run(s, 3);
         expect(foe.dry).toBe(foe.max);
         // Lottes „Langer Zug“ reicht über den halben Platz.
-        expect(Math.hypot(h.x + 20, h.z + 13)).toBeLessThan(what === 'lotte-r' ? 32 : 18);
+        expect(Math.hypot(h.x + 20, h.z + 13)).toBeLessThan(what === 'lotte-r' || what === 'gretel-r' ? 40 : 18);
       });
     }
   }
@@ -1105,6 +1108,237 @@ describe('Gelände und Bewegung (Etappe 3)', () => {
         });
         expect((s.things ?? []).length).toBeLessThanOrEqual(90);
         if (i % 20 === 0) most = Math.max(most, JSON.stringify(arenaGame.frame(s, '', 3)).length);
+        if (i % 80 === 0) save = Math.max(save, JSON.stringify(arenaGame.save(s)).length);
+      }
+      expect(most).toBeLessThan(6500);
+      expect(save).toBeLessThan(7000);
+    }
+  });
+});
+
+describe('Besondere Figuren (Etappe 4)', () => {
+  const free = (s: ArenaState, u: { x: number; z: number }): boolean => !isBlockedAt(runtimeOf(s).map, u.x, u.z);
+  const ready = (h: Hero): void => {
+    strong(h);
+    h.cds = [0, 0, 0, 0];
+    h.puste = h.s.maxPuste;
+  };
+  function duel(a: HeroId, b: HeroId = 'bruno') {
+    const q = quiet(a, b);
+    q.s.waves = 99;
+    for (const h of q.s.heroes) h.cd = 99;
+    for (const [i, h] of q.s.heroes.entries()) put(q.s, h, -30 + i, 25);
+    put(q.s, q.me, -6, -19);
+    put(q.s, q.foe, 0, -19);
+    run(q.s, 0.6);
+    for (const h of [q.me, q.foe]) ready(h);
+    return q;
+  }
+
+  it('Zurücksetzen bringt den anderen dorthin, wo er vor drei Sekunden stand', () => {
+    const { s, me: h, foe } = duel('zenzi');
+    put(s, foe, 6, -19);
+    run(s, 4);
+    put(s, foe, 0, -19);
+    run(s, 0.05);
+    h.cd = 99;
+    castAbility(s, h, 0, { x: foe.x, z: foe.z });
+    expect(Math.abs(foe.x - 6)).toBeLessThan(0.5);
+    expect(foe.dry).toBeLessThan(foe.max);
+    expect(free(s, foe)).toBe(true);
+  });
+
+  it('im sicheren Feld wird niemand nass und keiner wirft', () => {
+    const { s, me: h, foe } = duel('zenzi');
+    castAbility(s, h, 2, { x: h.x, z: h.z });
+    soak(s, h, 200, foe, true);
+    expect(h.dry).toBe(h.max);
+    const mine = (): number => s.shots.filter((p) => p.by === h.id || p.by === foe.id).length;
+    h.cd = 0;
+    h.order = { k: 'target', id: foe.id };
+    put(s, foe, h.x + 2.4, h.z);
+    arenaGame.tick(s, dt);
+    expect(mine()).toBe(0);
+    run(s, 4);
+    soak(s, h, 50, foe, true);
+    expect(h.dry).toBeLessThan(h.max);
+  });
+
+  it('„Alles auf Anfang“ schiebt Richtung Haus und setzt niemanden in eine Hecke, auf beiden Karten', () => {
+    for (const map of ['marktplatz', 'kugel'] as const) {
+      const s = arenaGame.create({ minutes: 8, bots: 'mittel', map }, [me('zenzi')], `anfang-${map}`);
+      s.waves = 99;
+      const h = s.heroes[0]!;
+      const foe = s.heroes[3]!;
+      const [hx, hz] = spawnOf(2);
+      run(s, 0.05);
+      for (let x = -24; x <= 24; x += 8) {
+        for (let z = -24; z <= 24; z += 8) {
+          foe.wet = 0;
+          foe.dry = foe.max;
+          foe.buffs = [];
+          put(s, foe, x, z);
+          if (!free(s, foe)) continue;
+          ready(h);
+          put(s, h, x, z);
+          const before = Math.hypot(hx - x, hz - z);
+          castAbility(s, h, 3, { x, z });
+          expect(free(s, foe)).toBe(true);
+          if (before > 14) expect(Math.hypot(hx - foe.x, hz - foe.z)).toBeLessThan(before - 1);
+        }
+      }
+    }
+  });
+
+  it('ein Pärchen wird zusammen nass, und Memo trifft zweimal Gleiche stärker', () => {
+    const { s, me: h, foe } = duel('memo');
+    const other = s.heroes[4]!;
+    put(s, other, 1.5, -19);
+    run(s, 0.6);
+    castAbility(s, h, 0, { x: 0.7, z: -19 });
+    const before = [foe.dry, other.dry];
+    soak(s, foe, 100, h, true);
+    expect(before[1]! - other.dry).toBeGreaterThan(20);
+    expect(before[1]! - other.dry).toBeLessThan(before[0]! - foe.dry);
+    const hit = (t: Hero): number => {
+      const was = t.dry;
+      soak(s, t, 40, h, true);
+      return was - t.dry;
+    };
+    foe.buffs = [];
+    foe.dry = other.dry = foe.max;
+    h.hs[0] = 0;
+    const first = hit(foe);
+    expect(hit(foe)).toBeCloseTo(first * 1.25, 3);
+  });
+
+  it('„Gemerkt“ merkt sich nie die große Fähigkeit und nie sich selbst', () => {
+    const { s, me: h, foe } = duel('memo', 'memo');
+    expect(castProblem(h, 2, s)).not.toBeNull();
+    for (const slot of [3, 2] as const) {
+      ready(foe);
+      foe.hs = [0, HERO_IDS.indexOf('roessel') * 10 + 1, 0, 0];
+      castAbility(s, foe, slot, { x: h.x, z: h.z });
+      expect(h.hs[1]).toBe(0);
+    }
+    ready(foe);
+    castAbility(s, foe, 0, { x: h.x, z: h.z });
+    expect(h.hs[1]).toBe(HERO_IDS.indexOf('memo') * 10 + 1);
+    expect(arenaGame.frame(s, 'ich', 3).own!.echo).toEqual([HERO_IDS.indexOf('memo'), 0]);
+  });
+
+  it('„Alles umgedreht“ ändert nur die Anzeige: Daten und Befehle bleiben', () => {
+    const { s, me: h, foe } = duel('memo');
+    const before = arenaGame.frame(s, 'gegner', 3);
+    castAbility(s, h, 3, { x: foe.x, z: foe.z });
+    const after = arenaGame.frame(s, 'gegner', 3);
+    expect(isFlipped(after.own)).toBe(true);
+    expect(isFlipped(arenaGame.frame(s, 'ich', 3).own)).toBe(false);
+    expect(after.heroes).toHaveLength(before.heroes.length);
+    arenaGame.command(s, 'gegner', { c: 'target', id: h.id });
+    expect(foe.order.k).toBe('target');
+  });
+
+  it('wer aussetzt, läuft, wirft und zaubert kurz nicht', () => {
+    const { s, me: h, foe } = duel('vera');
+    castAbility(s, h, 1, { x: foe.x, z: foe.z });
+    expect(castProblem(foe, 0)).not.toBeNull();
+    const x = foe.x;
+    foe.order = { k: 'move', x: 10, z: -19 };
+    run(s, 0.6);
+    expect(foe.x).toBeCloseTo(x, 3);
+    run(s, 2);
+    expect(castProblem(foe, 0)).toBeNull();
+  });
+
+  it('Richtungswechsel und Flügelschlag schicken Bälle zurück', () => {
+    for (const [id, slot] of [['vera', 2], ['gretel', 1]] as const) {
+      const { s, me: h, foe } = duel(id);
+      put(s, h, -3, -19);
+      foe.cd = 0;
+      arenaGame.command(s, 'gegner', { c: 'target', id: h.id });
+      for (let i = 0; i < 20 && s.shots.length === 0; i += 1) arenaGame.tick(s, dt);
+      expect(s.shots.length).toBeGreaterThan(0);
+      castAbility(s, h, slot, { x: foe.x, z: foe.z });
+      run(s, 0.1);
+      for (const p of s.shots) expect(p.team).toBe(h.team);
+    }
+  });
+
+  it('Huckepack und Rundflug setzen nie jemanden in eine Hecke oder nach draußen, auf beiden Karten', () => {
+    for (const map of ['marktplatz', 'kugel'] as const) {
+      // Alle am Platz sind Menschen, damit keine Bots dazwischenfunken.
+      const roster = [me('gretel'), me('bruno', 1, 'a'), me('herzeline', 1, 'b'), me('bruno', 2, 'c'), me('herzeline', 2, 'd'), me('ente', 2, 'e')];
+      const s = arenaGame.create({ minutes: 8, bots: 'mittel', map }, roster, `flug-${map}`);
+      s.waves = 99;
+      const h = s.heroes[0]!;
+      const pals = s.heroes.slice(1, 3);
+      for (const o of s.heroes) o.cd = 99;
+      run(s, 0.05);
+      for (let i = 0; i < 24; i += 1) {
+        const x = ((i % 6) - 2.5) * 13;
+        const z = (Math.floor(i / 6) - 1.5) * 18;
+        for (const slot of [3, 0] as const) {
+          for (const [n, o] of [h, ...pals].entries()) {
+            o.leap = null;
+            o.buffs = [];
+            o.wet = 0;
+            o.dry = o.max;
+            put(s, o, -20 + n, -19);
+          }
+          ready(h);
+          castAbility(s, h, slot, { x, z, id: pals[0]!.id });
+          run(s, 3);
+          for (const o of [h, ...pals]) {
+            expect(o.leap).toBeNull();
+            expect(free(s, o), `${map} i=${i} slot=${slot} x=${o.x} z=${o.z} hero=${o.slot}`).toBe(true);
+            expect(Math.max(Math.abs(o.x), Math.abs(o.z))).toBeLessThanOrEqual(36);
+          }
+        }
+      }
+    }
+  });
+
+  it('Funkel taut Schneewälle weg', () => {
+    const { s, me: h } = duel('funkel', 'roessel');
+    buildWall(s, 2, -3, -19, 1, 0, 20);
+    expect(s.walls).toHaveLength(1);
+    castAbility(s, h, 1, { x: -3, z: -19 });
+    run(s, 0.1);
+    expect(s.walls).toHaveLength(0);
+  });
+
+  it('sichert Verlauf, Zustände und Flächen bei der Übergabe', () => {
+    const roster = [me('zenzi'), me('memo', 2, 'zwei')];
+    const s = arenaGame.create({ minutes: 8, bots: 'mittel' }, roster, 'besonders');
+    s.waves = 99;
+    for (const h of [s.heroes[0]!, s.heroes[3]!]) ready(h);
+    run(s, 4);
+    castAbility(s, s.heroes[0]!, 2, { x: s.heroes[0]!.x, z: s.heroes[0]!.z });
+    const l = arenaGame.load(JSON.parse(JSON.stringify(arenaGame.save(s))), roster)!;
+    expect(l.past).toEqual(s.past!.map((p) => p.map((n) => Math.round(n * 10) / 10)));
+    expect(arenaGame.validFrame(JSON.parse(JSON.stringify(arenaGame.frame(l, 'ich', 3))))).toBe(true);
+    expect(arenaGame.validFrame(JSON.parse(JSON.stringify(arenaGame.frame(l, 'zwei', 3))))).toBe(true);
+    run(l, 1);
+  });
+
+  it('hält ganze Bot-Runden mit den besonderen fünf klein, gültig und ohne Hängenbleiben', { timeout: 90_000 }, () => {
+    for (const map of ['marktplatz', 'kugel'] as const) {
+      const roster = [me('zenzi'), me('funkel', 1, 'b'), me('gretel', 1, 'c'), me('memo', 2, 'd'), me('vera', 2, 'e'), me('gretel', 2, 'f')];
+      const s = arenaGame.create({ minutes: 8, bots: 'schwer', map }, roster, `besonders-${map}`);
+      arenaGame.setRoster(s, []);
+      let most = 0;
+      let save = 0;
+      const stuck = s.heroes.map(() => 0);
+      for (let i = 1; !s.over; i += 1) {
+        arenaGame.tick(s, dt);
+        s.heroes.forEach((h, k) => {
+          expect(Math.max(Math.abs(h.x), Math.abs(h.z))).toBeLessThanOrEqual(36);
+          stuck[k] = h.wet <= 0 && !h.leap && isBlockedAt(runtimeOf(s).map, h.x, h.z) ? stuck[k]! + 1 : 0;
+          expect(stuck[k]).toBeLessThan(100);
+        });
+        expect((s.things ?? []).length).toBeLessThanOrEqual(90);
+        if (i % 20 === 0) for (const who of ['', 'b']) most = Math.max(most, JSON.stringify(arenaGame.frame(s, who, 3)).length);
         if (i % 80 === 0) save = Math.max(save, JSON.stringify(arenaGame.save(s)).length);
       }
       expect(most).toBeLessThan(6500);

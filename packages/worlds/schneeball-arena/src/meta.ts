@@ -5,7 +5,7 @@ export const meta: WorldInfo = {
   id: 'schneeball-arena',
   name: 'Schneeball-Arena',
   description:
-    'Drei gegen drei auf dem verschneiten Marktplatz: Wähle eine von einundzwanzig Figuren, von Rosa Rössel bis Konrad Kugel, wirf Schneebälle, taue die Schneemänner von Team Blatt auf und hol dir die Teamfahne – allein mit Bots oder online mit bis zu drei Menschen je Team.',
+    'Drei gegen drei auf dem verschneiten Marktplatz: Wähle eine von sechsundzwanzig Figuren, von Rosa Rössel bis Vera Vierfarb, wirf Schneebälle, taue die Schneemänner von Team Blatt auf und hol dir die Teamfahne – allein mit Bots oder online mit bis zu drei Menschen je Team.',
   genre: 'strategy',
   players: { min: 1, max: 6 },
   cameras: ['topdown'],

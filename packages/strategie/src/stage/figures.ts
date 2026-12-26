@@ -17,6 +17,11 @@ import { minna, rampe } from './heroes/minna';
 import { molli } from './heroes/molli';
 import { nele } from './heroes/nele';
 import { poldi } from './heroes/poldi';
+import { funkel } from './heroes/funkel';
+import { gretel } from './heroes/gretel';
+import { memo } from './heroes/memo';
+import { vera } from './heroes/vera';
+import { zenzi } from './heroes/zenzi';
 import { doppelsechs, fass, huegel, loch, riese, schaf, stein } from './heroes/things';
 import { BLUSH, CREAM, GOLD, INK, RED, SKIN, STRAW, WOOD, WOOD_DARK, bobbleHat, brush, chessBase, crown, face, feet, hand, scarf } from './kit';
 import type { FigureId } from './types';
@@ -28,7 +33,7 @@ import type { FigureId } from './types';
  */
 
 /** Figuren der Schneeball-Arena, die je eine Datei in `heroes/` haben. */
-const NEW_HERO_FIGURES = ['lotte', 'kalle', 'klara', 'balduin', 'nele', 'poldi', 'kunibert', 'frieda', 'meta', 'dora', 'molli', 'benno', 'minna', 'mika', 'konrad'] as const;
+const NEW_HERO_FIGURES = ['lotte', 'kalle', 'klara', 'balduin', 'nele', 'poldi', 'kunibert', 'frieda', 'meta', 'dora', 'molli', 'benno', 'minna', 'mika', 'konrad', 'zenzi', 'funkel', 'gretel', 'memo', 'vera'] as const;
 /** Figuren in anderer Gestalt: auf dem Turm, auf der Kugel. */
 const HERO_SHAPES = ['bennoturm', 'konradoben'] as const;
 /** Aufgestellte Dinge und der Riese der Schneeball-Arena. */
@@ -90,6 +95,11 @@ const DRAW: Readonly<Record<FigureId, Draw>> = {
   minna,
   mika,
   konrad,
+  zenzi,
+  funkel,
+  gretel,
+  memo,
+  vera,
   bennoturm,
   konradoben,
   huegel,

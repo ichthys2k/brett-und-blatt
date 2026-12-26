@@ -1,12 +1,12 @@
 import {
   BOT_LEVELS, FLAG_ACTING, FLAG_BUILDING, FLAG_MOVING, FLAG_REMEMBERED, FLAG_SHIELD, FLAG_SLOWED, FLAG_WET, PING_KINDS, PING_LIMIT, PING_WINDOW, TEAM_PHRASES, packActors, packGrid,
-  type ActorRow, type RosterEntry, type StratGame,
+  isBlockedAt, type ActorRow, type RosterEntry, type StratGame,
 } from '@brett-und-blatt/strategie/light';
 import { budeOf, type Lane } from './arena';
 import { ballAt } from './ball';
 import { MAPS, isMapId, mapOf, type MapId } from './maps';
 import { castAbility, castProblem } from './abilities';
-import { atHome, bannerOpen, buff, hasBuff, heroDef, inBrush, isFoe, isThaw, moduleOf, refreshStats, runtimeOf, sees, t10 } from './core';
+import { atHome, bannerOpen, buff, hasBuff, heroDef, inBrush, isFoe, isThaw, landing, moduleOf, refreshStats, runtimeOf, sees, t10 } from './core';
 import { HERO_IDS, LEVEL_XP, MAX_LEVEL, SLOTS } from './heroes';
 import { ITEMS, itemIndex } from './items';
 import { buyItem, nextBuy, sellItem, spendPoint } from './shop';
@@ -68,6 +68,8 @@ export interface ArenaOwn {
   next: number;
   /** Eigener Beitrag: mit nass gemacht, Helfer, Schneemann-Treffer (Prozentpunkte), getrocknet. */
   made: number[];
+  /** Nur Memo: die gemerkte Fähigkeit [Nummer in `HERO_IDS`, Platz]. */
+  echo?: number[];
 }
 
 /** Rahmen für ein Mitglied: nur, was sein Team sieht. */
@@ -177,6 +179,7 @@ export function ownDetails(s: ArenaState, h: Hero): ArenaOwn {
     home: atHome(h) ? 1 : 0, wet: Math.ceil(h.wet), recall: r1(Math.max(0, h.recall)),
     buffs: [...h.buffs.map((b) => [BUFF_KINDS.indexOf(b.k), Math.min(600, t10(b.t))]), ...(inBrush(mapOf(s).layout, h.x, h.z) && h.wet <= 0 && h.reveal <= 0 ? [[BUFF_KINDS.indexOf('versteckt'), 0]] : [])],
     order: o.k === 'none' ? [0] : o.k === 'target' ? [3, o.id] : [o.k === 'move' ? 1 : 2, r1(o.x), r1(o.z)], target: h.tgt, auto: [h.autoLevel ? 1 : 0, h.autoBuy ? 1 : 0], next: nextBuy(h), made: h.made.map(Math.round),
+    ...(def.id === 'memo' && h.hs[1] > 0 ? { echo: [Math.floor((h.hs[1] - 1) / 10), (h.hs[1] - 1) % 10] } : {}),
   };
 }
 
@@ -365,6 +368,8 @@ const s0 = (v: number): number => Math.max(-99, v);
 const saveThing = (t: Thing): number[] => [t.id, THING_KINDS.indexOf(t.kind), t.by, r2(t.x), r2(t.z), r2(t.yaw), r2(t.t), t.mode, r2(t.tx), r2(t.tz), r2(t.fuse), t.n];
 /** Höchstens so viele Dinge nimmt ein Stand an. */
 const MAX_THINGS = 120;
+/** So viele Zahlen hat ein Verlauf höchstens (siehe Zenzi). */
+const PAST_MAX = 12;
 
 /** Kompakter Stand; Schneebälle in der Luft, Flächen und Mauern entfallen bei der Übergabe. */
 export function saveArena(s: ArenaState): unknown {
@@ -377,6 +382,7 @@ export function saveArena(s: ArenaState): unknown {
     p: s.boons.map(Math.ceil),
     m: s.known,
     ...(s.things?.length ? { q: s.things.map(saveThing) } : {}),
+    ...(s.past ? { u: s.past.map((p) => p.map(r1)) } : {}),
     ...(s.event ? { g: [s.event.phase, r2(s.event.at), ...s.event.done, ...(s.ball ? [r2(s.ball.s), r2(s.ball.rolled), s.ball.push] : [])] } : {}),
   };
 }
@@ -470,6 +476,15 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
         return { id, kind: name, team: owner.team, by, x, z, yaw, t, mode, tx, tz, fuse, n, vis: 3, hits: [] };
       });
     }
+    if (raw.u !== undefined) {
+      if (!Array.isArray(raw.u) || raw.u.length !== 6) return null;
+      s.past = raw.u.map((p) => {
+        if (!Array.isArray(p) || p.length > PAST_MAX || p.length % 2) throw new Error('Liste erwartet');
+        return p.map(num);
+      });
+    }
+    // Wer mitten im Flug übergeben wurde, landet auf freiem Boden.
+    for (const h of s.heroes) if (isBlockedAt(runtimeOf(s).map, h.x, h.z)) [h.x, h.z] = landing(s, h.x, h.z);
     applyRoster(s, roster);
     // Der Laufzeit-Speicher aus `createArena` kennt noch die alten Figuren.
     const fresh = { ...s };
@@ -492,7 +507,7 @@ const OWN_NUMBERS: readonly (keyof ArenaOwn)[] = ['id', 'hero', 'x', 'z', 'dry',
 function validOwn(v: unknown): boolean {
   if (v === null) return true;
   if (!isObj(v)) return false;
-  return OWN_NUMBERS.every((k) => typeof v[k] === 'number' && Number.isFinite(v[k])) && HERO_IDS[v.hero as number] !== undefined && OWN_LISTS.every(([k, n]) => numbers(v[k], n) && ((v[k] as number[]).length === n || k === 'order')) && table(v.buffs, 20, 2);
+  return OWN_NUMBERS.every((k) => typeof v[k] === 'number' && Number.isFinite(v[k])) && HERO_IDS[v.hero as number] !== undefined && OWN_LISTS.every(([k, n]) => numbers(v[k], n) && ((v[k] as number[]).length === n || k === 'order')) && table(v.buffs, 20, 2) && (v.echo === undefined || (numbers(v.echo, 2) && HERO_IDS[(v.echo as number[])[0]!] !== undefined && SLOTS[(v.echo as number[])[1]!] !== undefined));
 }
 
 export function validFrame(v: unknown): v is ArenaFrame {

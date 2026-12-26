@@ -61,7 +61,7 @@ export const ARENA_KINDS = [
 export type ArenaKindId = (typeof ARENA_KINDS)[number]['id'];
 export const kindIndex = (id: ArenaKindId): number => ARENA_KINDS.findIndex((k) => k.id === id);
 
-export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt', 'schreck', 'takt', 'fruechte', 'geblendet', 'leise', 'pose', 'fest', 'sitzt', 'turm', 'burg', 'bahn', 'obenauf', 'wackelfrei'] as const;
+export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt', 'schreck', 'takt', 'fruechte', 'geblendet', 'leise', 'pose', 'fest', 'sitzt', 'turm', 'burg', 'bahn', 'obenauf', 'wackelfrei', 'paar', 'aussetzen', 'verdeckt', 'weich', 'rot', 'gelb', 'gruen', 'blau'] as const;
 export type BuffKind = (typeof BUFF_KINDS)[number];
 /** Texte der Zustände fürs HUD. */
 export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
@@ -89,6 +89,14 @@ export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
   bahn: 'Eben durch Gang oder Rampe',
   obenauf: 'Oben auf der Kugel',
   wackelfrei: 'Wackelfrei: nicht zu schieben',
+  paar: 'Pärchen: wird mit nass',
+  aussetzen: 'Aussetzen: kurz nichts tun',
+  verdeckt: 'Verdeckt: Wer ist wer?',
+  weich: 'Aufgeweicht: wird nasser',
+  rot: 'Rot: stärkerer Wurf',
+  gelb: 'Gelb: nach dem Wurf flinker',
+  gruen: 'Grün: Werfen trocknet',
+  blau: 'Blau: Werfen gibt Schirm',
 };
 
 export interface Buff {
@@ -281,6 +289,8 @@ export interface HitEffect {
   wirr?: number;
   push?: number;
   fest?: number;
+  /** So viel nasser wird man danach (Anteil, 5 s lang). */
+  weich?: number;
 }
 
 export interface Shot {
@@ -310,7 +320,7 @@ export interface Shot {
   banked?: boolean;
 }
 
-export const AREA_KINDS = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'teppich', 'herzregen', 'spur', 'rutsche', 'festung', 'laterne', 'ausruf', 'banane', 'ofentuer', 'mehlsack', 'mutschel', 'mutscheltag', 'schneewirbel', 'mehlstaub', 'erdbeben'] as const;
+export const AREA_KINDS = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'teppich', 'herzregen', 'spur', 'rutsche', 'festung', 'laterne', 'ausruf', 'banane', 'ofentuer', 'mehlsack', 'mutschel', 'mutscheltag', 'schneewirbel', 'mehlstaub', 'erdbeben', 'sicher', 'wende', 'matsch'] as const;
 export type AreaKind = (typeof AREA_KINDS)[number];
 
 /** Angekündigte Flächen, denen man noch ausweichen kann. */
@@ -393,6 +403,8 @@ export interface ArenaState {
   shots: Shot[];
   areas: Area[];
   walls: SnowWall[];
+  /** Frühere Orte je Platz ([x, z, x, z, …]), nur solange jemand „Zurücksetzen“ kann. */
+  past?: number[][];
   /** Aufgestellte Dinge; fehlt, solange niemand etwas aufgestellt hat. */
   things?: Thing[];
   fx: FxEvent[];

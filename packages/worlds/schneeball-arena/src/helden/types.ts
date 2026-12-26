@@ -23,6 +23,7 @@ export interface LineOptions {
   push?: number;
   slow?: number;
   slowT?: number;
+  weich?: number;
   /** So lange steht der Getroffene fest (s). */
   fest?: number;
   /** Drehung gegen die Zielrichtung (Radiant). */
@@ -102,6 +103,12 @@ export interface HeroModule {
   look?: (h: Hero) => ArenaKindId | null;
   /** Der Bot bleibt stehen, wo er ist. */
   holds?: (s: ArenaState, h: Hero) => boolean;
+  /** Die Figur wirft gerade einen Schneeball; Rückgabe: Faktor für seine Nässe. */
+  threw?: (s: ArenaState, h: Hero, target: Unit) => number;
+  /** Die Figur macht eine gegnerische Figur nass; Rückgabe: Faktor für die Nässe. */
+  dealt?: (s: ArenaState, h: Hero, target: Hero) => number;
+  /** Irgendwer hat eine Fähigkeit eingesetzt, die diese Figur mitbekommt. */
+  anyCast?: (s: ArenaState, me: Hero, caster: Hero, slot: number) => void;
   /** Ein eigener Ball trifft auf ein Hindernis; `true`: Er fliegt weiter. `step` = zuletzt geflogene Strecke. */
   bounce?: (s: ArenaState, shot: Shot, step: number) => boolean;
   /** Die anderen sehen den Stand der Trockenheit nicht. */
