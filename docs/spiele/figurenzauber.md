@@ -40,7 +40,77 @@ Runde läuft). Sie stehen als „Computer n 🤖“ in der Sicht (`view.bots`), 
   finden Bots niemanden, der sich versteckt, erreichen ihn aber mit der Karte, wenn sie ihn sehen.
 - **Server:** Takt 250 ms (beim Raten 1 s) über den Wecker des Raums, nur solange ein Mensch verbunden ist. Ein reiner
   Bot-Schritt speichert nichts (`Room.botStep`); gespeichert wird bei Ereignissen, samt Gedächtnis der Bots.
-- **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, keine Absprachen, kein Bluffen.
+- **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, keine Absprachen, kein Bluffen (die festen Sätze sind keine Absprachen).
+
+## Steuerung
+
+Wie die übrigen 3D-Welten (`useVollbildMaus` aus `welt3d`, `ConsoleFigurenzauber.tsx`): Ab dem Tisch liegt das Spiel randlos
+über der ganzen Seite und geht beim ersten Klick bzw. Tipp ins Vollbild (`?vollbild=0` schaltet das Browser-Vollbild ab,
+auch im Weltmenü); Anlegen und Beitreten bleiben eine Menüseite. Ein Klick aufs Spielfeld fängt die Maus, Warteraum,
+Ergebnis und Weltmenü geben sie frei und holen sie nach dem Schließen zurück.
+
+| Was | Tastatur und Maus | Controller | Finger |
+| --- | --- | --- | --- |
+| Umsehen / Laufen | Maus / WASD | Sticks | Wischen bzw. Stick |
+| Springen, Hecht, Ducken (Geist: tiefer) | Leertaste, X, Z | A, X, B | Daumenknöpfe |
+| Sätze und Gesten (Rad) | G | Steuerkreuz runter (das Steuerkreuz läuft darum nicht) | Knopf, „Leute“ oder Weltmenü |
+| Berühren bzw. Laterne | Linksklick oder F | RT | Daumenknopf |
+| Zauberkarte | Rechtsklick oder R | LT | Daumenknopf |
+| Siegel, Laterne aufheben, Entkommen | E | LT | Knopf im Ereignisband |
+| weggelegten Warteraum bzw. Ergebnis zeigen | T oder Weltmenü | Weltmenü | Knopf bzw. Weltmenü |
+| Rollenkarte weglegen | Linksklick oder F | RT | „Verstanden“ |
+
+Esc schließt Warteraum bzw. Ergebnis (wie „Umschauen“) und öffnet sonst das Weltmenü; ohne Vollbild gibt das erste Esc nur
+die Maus frei (Browser-Regel). Im Vollbild beendet es erst langes Drücken. Raten geht im Ergebnisfenster.
+
+## Sätze und Gesten
+
+Nur feste Bausteine, kein Freitext und keine Sprache (`packages/worlds/figurenzauber/src/sayings.ts`: 19 Sätze wie „Komm
+mit!“ oder „Hilf mir an der Winde!“, 7 Gesten aus den Emotes der Welten). Ins Netz geht nur die Nummer (`figur`-Aktion `say`).
+
+- **Wer es wahrnimmt:** Figuren im Umkreis von 16 m mit freier Sicht (Server, `sayAudience`). In einer Runde sprechen und
+  hören nur Lebende; Verwandelte, Enttarnte und Zuschauer bleiben still, auch im Ratefenster. Rollen spielen keine Rolle.
+- **Anzeige:** Sprechblase über der Figur (nur, solange man sie sieht), Zeile im Ereignisband, Gesten als Bewegung.
+- **Bremse:** höchstens ein Satz je 1,5 s und 8 je 30 s (wie in den Welten).
+- **Abschalten:** Ruhemodus je Gerät (derselbe wie in den Welten); die Raumleitung schaltet Sätze für den Tisch aus;
+  „Leute“ oben rechts blendet einzelne aus oder meldet sie. „Hilfe“ nennt die Anlaufstellen.
+- **Computerspieler:** höchstens alle 20 s, jeder Satz einmal je Runde, nur aus eigener Sicht und wenn jemand in der Nähe
+  zu sehen ist; für alle Rollen gleich.
+
+## Klänge und Hinweise
+
+Man hört, wo gezaubert wird und was passiert (`apps/web/src/console/figurenzauber/sounds.ts` als reine Zuordnung,
+`FigurSounds.tsx` spielt und zeigt an). Nur Klänge aus dem Katalog; Lautstärke und „Ton aus“ wie überall, beim Verlassen
+verstummt alles. Zu jedem Klang mit Ort steht am Bildschirmrand ein Hinweis in Achteln zur Blickrichtung („Zauber ·
+rechts, nah“); Ansagen ohne Ort stehen im Ereignisband. Richtung im Stereobild, Lautstärke nach Entfernung (bis 6 m gleich
+laut).
+
+| Ereignis | Klang |
+| --- | --- |
+| Berühren bzw. nur gehörter Zauber | `ds-zauber` |
+| Zauberkarte (gesehen) | `drachen-angriff`, dann `ds-zauber` |
+| Laterne | `nh-gold-glanz` |
+| Verwandlung | `kenney-aufprall-holz` |
+| selbst verwandelt | `leben-weg` |
+| Verwandler enttarnt | `stapel-fertig` |
+| Schritte anderer (bis 12 m, geduckt still) | `schritt-stein` |
+| Gleitschirm (eigener als Dauerklang, andere beim Öffnen) | `umgebung-wind-wueste` |
+| Siegel genommen | `punkte-sammeln` |
+| Winde besetzt | `kenney-aufprall-metall` |
+| Tor auf / zu | `tuer-auf` / `tuer-zu` |
+| Neue Runde / Los | `ansage` / `los-pfiff` |
+| 30 s / letzte 10 s | `zeit-knapp` / `countdown-tick` |
+| Zeit um / Runde zu Ende | `zeit-um` / `ansage` |
+| Auflösung, dann gewonnen bzw. verloren | `quiz-aufloesung`, `runde-gewonnen` / `runde-verloren` |
+| Laterne aufgehoben / abgelehnt | `kenney-hud-ablegen` / `kenney-hud-geht-nicht` |
+
+- **Geheimnisse:** Wer einen Zauber nicht sieht, aber höchstens 24 m entfernt ist (`FZ_HEAR_RANGE`), bekommt vom Server nur
+  `cue`: Zauber oder Laterne und den auf 4 m gerundeten Ort, nie wer. Die eigene Rolle klingt erst bei der Auflösung
+  (Geräte im selben Zimmer hören einander). Computerspieler hören nichts.
+- **Grenze:** Die Posen aller gehen wie bisher an alle; ein veränderter Client könnte daraus schließen, wer am Ort eines
+  gehörten Zaubers stand.
+- **Fehlende Klänge** (behelfsweise belegt): Zauber in Holz (Verwandlung), Laterne aufflammen, Winde/Kette, Fallgatter,
+  Gleitschirm öffnen bzw. Flugwind, leise Schritte. Das Fallgatter im Takt bleibt stumm.
 
 ## Karte „Burg Lichtenstein“
 
@@ -74,6 +144,7 @@ Leitern, Winden, Fallgatter, Kriechgänge, Grenzen; ohne Grafik, später auch f�
 - Mit vier und mehr echten Menschen ausprobieren: Rundendauer, Wege, Zahl der Siegel und Winden (nicht nach Gruppengröße
   gestaffelt).
 - Der Server hat keine Physik: Er prüft Tempo und Kartengrenzen, nicht ob jemand durch Wände läuft.
-- Geisterfunken, VR, eigene Klänge, feste Sätze und Gesten; Controller und echtes Handy noch nicht in der Hand gehabt.
+- Klänge mit Menschen abhören (Lautstärke, Hörradius, ob die Schritte stören).
+- Geisterfunken, VR, eigene Klänge; Gesten mit mehreren Menschen und Sprechblasen auf echtem Handy ausprobieren; Controller und echtes Handy noch nicht in der Hand gehabt (auch nicht mit Vollbild und gefangener Maus).
 - Aufnahme in Bibliothek und Portale, dann auch Text unter `content/neuigkeiten/`.
 - Schneegestöber könnte die Burg übernehmen (dort steht bisher der erfundene Bausatz `schloss`).

@@ -220,22 +220,32 @@ export class SoundPlayer {
    * @param volume Anteil an der eingestellten Lautstärke, z. B. leiser für Züge der Gegner.
    * @param delay Verzögerung in Sekunden, um mehrere Klänge nacheinander zu spielen.
    * @param rate Zusätzlicher Faktor auf Tempo und damit Tonhöhe, z. B. für eine ansteigende Folge.
+   * @param pan Richtung im Stereobild, -1 (links) bis 1 (rechts).
+   * @param signal Bricht den Klang ab, auch einen noch nicht begonnenen (z. B. beim Verlassen der Seite).
    */
-  play(name: SoundName, { volume = 1, delay = 0, rate = 1 }: { volume?: number; delay?: number; rate?: number } = {}): void {
-    if (this.volume() === 0) return;
+  play(name: SoundName, { volume = 1, delay = 0, rate = 1, pan = 0, signal }: { volume?: number; delay?: number; rate?: number; pan?: number; signal?: AbortSignal | undefined } = {}): void {
+    if (this.volume() === 0 || signal?.aborted) return;
     const context = this.ensureContext();
     // Vor der ersten Berührung nichts aufstauen, sonst kommt später alles auf einmal.
     if (!context || context.state !== 'running') return;
     const spec = soundCatalog[name];
     const asked = context.currentTime;
     void this.buffer(spec.file).then((buffer) => {
-      if (!buffer || !this.output || context.currentTime - asked > MAX_LATE_S) return;
+      if (!buffer || !this.output || signal?.aborted || context.currentTime - asked > MAX_LATE_S) return;
       const source = context.createBufferSource();
       source.buffer = buffer;
       // Etwas Abwechslung, damit zehn Steine hintereinander nicht mechanisch klingen.
       source.playbackRate.value = (spec.rate ?? 1) * rate * (0.97 + Math.random() * 0.06);
       const gain = context.createGain();
-      source.connect(gain).connect(this.output);
+      let out: AudioNode = this.output;
+      if (pan && typeof context.createStereoPanner === 'function') {
+        const panner = context.createStereoPanner();
+        panner.pan.value = Math.max(-1, Math.min(1, pan));
+        panner.connect(this.output);
+        out = panner;
+      }
+      source.connect(gain).connect(out);
+      signal?.addEventListener('abort', () => source.stop(), { once: true });
       const offset = spec.start ?? 0;
       const length = Math.max(FADE_S, (spec.end ?? buffer.duration) - offset);
       const at = context.currentTime + delay;
