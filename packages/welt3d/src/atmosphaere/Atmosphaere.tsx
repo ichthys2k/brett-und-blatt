@@ -181,6 +181,11 @@ function Schein({ x, y, z, r, stark }: { x: number; y: number; z: number; r: num
   );
 }
 
+/** Bringt eine Lichtfarbe auf die Helligkeit von Weiß, ohne ihren Ton zu ändern. */
+function gleichHell(c: Color): void {
+  c.multiplyScalar(1 / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
+}
+
 export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true, grundWetter }: AtmosphaereProps) {
   const scene = useThree((s) => s.scene);
   const grafik = useGrafik();
@@ -254,20 +259,23 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     // Lichtfarben folgen der Tageszeit: mittags wie gehabt, morgens und abends golden, nachts bläulich.
     const nachtAnteil = Math.min(1, h.nacht);
     const daemmer = Math.max(0, 1 - h.tag - nachtAnteil) * (1 - grauDa);
-    tonSonne.set('#ffffff').lerp(ziel.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb'), daemmer * 0.45).lerp(ziel.set('#9db4ff'), nachtAnteil);
-    tonOben.set('#ffffff').lerp(ziel.set('#efe4f6'), daemmer).lerp(ziel.set('#8fa0e0'), nachtAnteil);
+    tonSonne.set('#ffffff').lerp(ziel.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb'), daemmer * 0.6).lerp(ziel.set('#9db4ff'), nachtAnteil);
+    tonOben.set('#ffffff').lerp(ziel.set('#d8ccf4'), daemmer).lerp(ziel.set('#8fa0e0'), nachtAnteil);
+    // Nur der Farbton ändert sich, nicht die Helligkeit: Abend und Nacht bleiben so lesbar wie bisher.
+    gleichHell(tonSonne);
+    gleichHell(tonOben);
     tonUnten.set('#8fa77a').lerp(ziel.set('#a8836a'), daemmer).lerp(ziel.set('#3a4468'), nachtAnteil);
     if (hemi.current) {
-      hemi.current.intensity += (h.hemi * (1 + 0.25 * daemmer) - hemi.current.intensity) * k;
+      hemi.current.intensity += (h.hemi - hemi.current.intensity) * k;
       hemi.current.color.lerp(tonOben, k);
       hemi.current.groundColor.lerp(tonUnten, k);
     }
     if (sonne.current) {
-      sonne.current.intensity += (h.sonne * (1 + 0.7 * daemmer) - sonne.current.intensity) * k;
+      sonne.current.intensity += (h.sonne * (1 + 0.15 * daemmer) - sonne.current.intensity) * k;
       sonne.current.color.lerp(tonSonne, k);
       // Die Schatten an den Flächen wandern mit Sonne und Mond.
       const [sx, sy, sz] = h.sonnenOrt[1] > 0 ? h.sonnenOrt : h.mondOrt;
-      sonne.current.position.set(sx * 250, Math.max(0.85, sy) * 250, sz * 250);
+      sonne.current.position.set(sx * 250, Math.max(1.2, sy) * 250, sz * 250);
     }
     const bogenZiel = h.sonnenOrt[1] > 0.05 && regenDa < 0.5 ? Math.min(1, BODEN_WETTER.uNass.value * 2) * (1 - grauDa) : 0;
     bogen.current += (bogenZiel - bogen.current) * k;
