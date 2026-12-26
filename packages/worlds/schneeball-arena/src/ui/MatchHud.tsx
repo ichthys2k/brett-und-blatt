@@ -249,7 +249,7 @@ export function MatchHud(p: MatchHudProps) {
           top={
             <div className="sba-top">
               <ScoreBar left={left} right={right} timeLeft={Math.max(0, f.len - f.t)} center={f.thaw ? 'Tauwetter' : 'Fahnen'} leftText={String(f.flags[0])} rightText={String(f.flags[1])} />
-              {MAPS[mapId].event && !over && <EventBar f={f} />}
+              {(MAPS[mapId].event || MAPS[mapId].bakery) && !over && <EventBar f={f} />}
               {!phone && target !== undefined && <TargetCard session={session} id={target} f={f} roster={p.roster} me={p.me} />}
             </div>
           }
@@ -430,6 +430,7 @@ function Plates({ session, f, roster, me, team }: { session: ArenaSession; f: Ar
         .filter((h) => h[4] !== 0)
         .map((h) => {
           const id = h[0]!;
+          const carry = f.carry?.[f.heroes.indexOf(h)] ?? 0;
           const say = session.says.get(id);
           return (
             <div
@@ -448,6 +449,7 @@ function Plates({ session, f, roster, me, team }: { session: ArenaSession; f: Ar
                 <span className={`sba-name${id === f.own?.id ? ' sba-name-me' : h[2] === team ? ' sba-name-friend' : ''}`} style={{ ['--sba-team' as string]: TEAM_INFO[h[2] as 1 | 2].color }}>
                   <i>{h[3]}</i>
                   {heroLabel(h, roster, f.own?.id ?? 0, me)}
+                  {carry > 0 && <b className="sba-carried">{carry}</b>}
                 </span>
               </span>
               )}
@@ -463,7 +465,7 @@ function TargetCard({ session, id, f, roster, me }: { session: ArenaSession; id:
   if (!v) return null;
   const hero = f.heroes.find((h) => h[0] === id);
   const id2 = ARENA_KINDS[v.kind]?.id;
-  const kind = id2 === 'baeuerchen' ? 'Helfer' : id2 === 'schlitten' ? 'Helfer mit Schlitten' : id2 === 'schneemann' || id2 === 'attrappe' ? 'Schneemann' : id2 === 'teamfahne' ? 'Teamfahne' : id2 === 'bude' ? 'Bude' : id2 === 'lager' ? 'Waldlager' : '';
+  const kind = id2 === 'mutschelmann' ? 'Riesen-Mutschelmann' : id2 === 'baeuerchen' ? 'Helfer' : id2 === 'schlitten' ? 'Helfer mit Schlitten' : id2 === 'schneemann' || id2 === 'attrappe' ? 'Schneemann' : id2 === 'teamfahne' ? 'Teamfahne' : id2 === 'bude' ? 'Bude' : id2 === 'lager' ? 'Waldlager' : '';
   const locked = v.kind === KIND.banner && v.team !== f.team && f.open[v.team - 1] !== 1;
   const secret = hero !== undefined && hero[5]! < 0;
   if (hero && id !== f.own?.id && isFlipped(f.own)) {

@@ -2,6 +2,8 @@ import type { BotLevel, PingKind, SteerBody, TeamId } from '@brett-und-blatt/str
 import type { Lane } from './arena';
 import { NEW_HERO_IDS } from './helden/ids';
 import type { Ball } from './ball';
+import type { Bakery } from './bakery';
+import type { Bells } from './bells';
 import type { MapEvent } from './events';
 import type { MapId } from './maps';
 
@@ -18,6 +20,8 @@ export interface ArenaOptions {
 const HEROES_BEFORE_THINGS = 10;
 /** So viele standen vor den Gelände-Dingen und Gestalten. */
 const HEROES_BEFORE_TERRAIN = 15;
+/** So viele standen vor dem Riesen-Mutschelmann der Winterbäckerei. */
+const HEROES_BEFORE_BAKERY = 20;
 function heroKind(id: (typeof NEW_HERO_IDS)[number]) {
   return { id, radius: 0.5, height: 1.9, bar: 'always' } as const;
 }
@@ -56,7 +60,10 @@ export const ARENA_KINDS = [
   { id: 'schubkugel', radius: 0.5, height: 1.1, bar: 'never' },
   { id: 'bennoturm', radius: 0.6, height: 3, bar: 'always' },
   { id: 'konradoben', radius: 0.7, height: 3, bar: 'always' },
-  ...NEW_HERO_IDS.slice(HEROES_BEFORE_TERRAIN).map(heroKind),
+  ...NEW_HERO_IDS.slice(HEROES_BEFORE_TERRAIN, HEROES_BEFORE_BAKERY).map(heroKind),
+  // Der Riesen-Mutschelmann der Winterbäckerei (Helfer).
+  { id: 'mutschelmann', radius: 1, height: 3.2, bar: 'always' },
+  ...NEW_HERO_IDS.slice(HEROES_BEFORE_BAKERY).map(heroKind),
 ] as const satisfies readonly { id: string; radius: number; height: number; bar: 'always' | 'hurt' | 'never' }[];
 export type ArenaKindId = (typeof ARENA_KINDS)[number]['id'];
 export const kindIndex = (id: ArenaKindId): number => ARENA_KINDS.findIndex((k) => k.id === id);
@@ -398,6 +405,10 @@ export interface ArenaState {
   event?: MapEvent;
   /** Die große Schneekugel, solange sie da liegt. */
   ball?: Ball | null;
+  /** Winterbäckerei: Zutaten am Boden, im Arm und abgeliefert. */
+  bakery?: Bakery;
+  /** Lawinenglocken: Glocken, Balken und rollende Lawinen. */
+  bells?: Bells;
   /** Je Bonus: Sekunden bis er wieder dampft (0 = da). */
   boons: number[];
   shots: Shot[];

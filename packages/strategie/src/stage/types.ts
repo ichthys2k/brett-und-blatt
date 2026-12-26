@@ -13,7 +13,7 @@ export type FigureId =
   // Schneeball-Arena, weitere Figuren (je eine Datei in `heroes/`)
   | 'lotte' | 'kalle' | 'klara' | 'balduin' | 'nele' | 'poldi' | 'kunibert' | 'frieda' | 'meta' | 'dora' | 'molli' | 'benno' | 'minna' | 'mika' | 'konrad' | 'zenzi' | 'funkel' | 'gretel' | 'memo' | 'vera' | 'bennoturm' | 'konradoben'
   // Schneeball-Arena, aufgestellte Dinge und der Riese
-  | 'schaf' | 'fass' | 'stein' | 'doppelsechs' | 'riese' | 'huegel' | 'loch' | 'klotz' | 'schneeburg' | 'rampe' | 'stab' | 'schubkugel'
+  | 'schaf' | 'fass' | 'stein' | 'doppelsechs' | 'riese' | 'huegel' | 'loch' | 'klotz' | 'schneeburg' | 'rampe' | 'stab' | 'schubkugel' | 'mutschelmann'
   // Farbenland
   | 'bauer' | 'laeufer' | 'bube' | 'springer' | 'turmwagen' | 'dame'
   // Schneeball-Arena

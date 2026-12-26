@@ -1,4 +1,4 @@
-import { GeoBuilder, MOVE, TEAM, TEAM_DARK, TEAM_LIGHT, roundRect } from '../geo';
+import { GeoBuilder, MOVE, TEAM, TEAM_DARK, TEAM_LIGHT, roundRect, starShape } from '../geo';
 import { CREAM, GOLD, INK, SKIN, WOOD, WOOD_DARK, crown, face, feet, hand } from '../kit';
 import { pips } from './dora';
 
@@ -60,6 +60,29 @@ export function riese(b: GeoBuilder): void {
       b.ball(0.2, TEAM_LIGHT, { at: [s * 0.58, 1.08, 0.04], scale: [0.9, 1.6, 0.9], rot: [0, 0, s * 0.5] }, 7, 5);
       hand(b, [s * 0.78, 0.78, 0.14], 0.2, CREAM);
     });
+  }
+}
+
+/**
+ * Riesen-Mutschelmann: Sein Bauch ist eine Mutschel, der Reutlinger Hefestern mit acht Zacken. Der Stern liegt flach, damit
+ * man ihn von oben und aus jeder Laufrichtung erkennt.
+ */
+export function mutschelmann(b: GeoBuilder): void {
+  const crust = '#c9812f';
+  const dough = '#f0c277';
+  feet(b, 0.34, 0.3, '#a86a2c', 0.1);
+  b.tube(0.3, 0.42, 0.9, dough, { at: [0, 0.6, 0] }, 9);
+  b.slab(starShape(8, 1.15, 0.68), 0.24, crust, { at: [0, 1.22, 0], rot: [-Math.PI / 2, 0, 0] }, 0.06);
+  b.slab(starShape(8, 0.82, 0.52), 0.14, dough, { at: [0, 1.42, 0], rot: [-Math.PI / 2, 0, 0] }, 0.04);
+  b.ball(0.52, dough, { at: [0, 1.46, 0], scale: [1, 0.6, 1] }, 12, 8);
+  b.ball(0.46, dough, { at: [0, 2.15, 0.04] }, 12, 8);
+  face(b, 2.13, 0.46, 0.15, { up: 0.06, spread: 0.45 });
+  b.ball(0.2, crust, { at: [0, 2.65, 0], scale: [1.1, 0.8, 1.1] }, 9, 6);
+  // Schal in Teamfarbe und die Arme.
+  b.ring(0.36, 0.13, TEAM, { at: [0, 1.8, 0.04], rot: [Math.PI / 2, 0, 0] }, 14, 5);
+  b.box(0.2, 0.4, 0.09, TEAM_LIGHT, { at: [0.2, 1.62, 0.46] });
+  for (const [s, move] of [[-1, MOVE.tool], [1, MOVE.hand]] as const) {
+    b.moving(move, [s * 0.6, 1.5, 0], () => hand(b, [s * 0.84, 1.62, 0.3], 0.22, TEAM));
   }
 }
 
