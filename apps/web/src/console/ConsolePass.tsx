@@ -7,6 +7,7 @@ import { useActiveLook } from '../lib/look';
 import { ConsoleFigure } from './pass/ConsoleFigure';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { ConsoleAccountOffer, ConsolePlayerPass } from './pass/PassAccount';
+import { PassSplit } from './pass/PassSplit';
 import { ConsoleSecurity, securityGaps } from './pass/PassSecurity';
 import { ConsolePassData } from './pass/PassData';
 import { t } from '../i18n';
@@ -232,6 +233,7 @@ export function ConsoleAccount() {
             <ConsolePartialPass />
             <ConsoleAccountOffer />
             <ConsoleSecurity />
+            <PassSplit onChange={() => setVersion((v) => v + 1)} />
             <KnsSection>
               <KnsToggleRow label={t('security.older')} hint={t('security.olderHint')} checked={older} onChange={setOlder} />
             </KnsSection>

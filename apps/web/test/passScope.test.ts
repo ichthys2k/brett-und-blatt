@@ -12,7 +12,7 @@ import { SYNCED_KEYS } from '../src/lib/settingsBlock';
  * `LATE_SCOPED_KEYS` ein, damit vorhandene Werte beim aktiven Pass bleiben.
  */
 const DEVICE_KEYS: Record<string, readonly string[]> = {
-  'Verwaltung der Pässe selbst': ['paesse', 'pass-aktiv', 'pass:', 'pass:*:*', 'pass-pin-versuche', 'passwahl-start', 'passwahl-gefragt', 'sicherung-bekannt', 'karte-loeschen', 'preis-medien-loeschen'],
+  'Verwaltung der Pässe selbst': ['vor-trennung:', 'paesse', 'pass-aktiv', 'pass:', 'pass:*:*', 'pass-pin-versuche', 'passwahl-start', 'passwahl-gefragt', 'sicherung-bekannt', 'karte-loeschen', 'preis-medien-loeschen'],
   'Kennung des Geräts in Zählern, die nur wachsen: muss für alle Pässe gleich bleiben': ['zaehler-geraet', 'farbensortierer:geraet', 'rechnen-kennung'],
   'Ton, Bild und Leistung dieses Geräts': ['ton', 'vibration', 'helligkeit', 'grafik', 'grafik-stufe', 'grafik-bildrate', 'vollbild', 'nacht-heller', 'brett-3d:*', 'brett-3d-ausgefallen:*', 'tisch-3d-figuren:*', 'tafelrunde-3d', 'buehne-darstellung', 'figurenstil', 'figurstil', 'icon-satz', 'brettstil', 'brezelbach-goldton'],
   'Eingabe und Anordnung auf diesem Bildschirm': ['eingabe', 'maus', 'maus-umkehren', 'mausfang', 'zeiger', 'hud-layout', 'welt-vr-gehen', 'vr-karte', 'handansicht', 'brett-ausblenden', 'zug-bestaetigen', 'einziger-zug', 'vormerken', 'antwortwerkzeug', 'maulwurf-leuchtfelder', '*-sortierung', 'color-and-shape-sortierung', 'dominoes-sortierung', 'market-stalls-sortierung', 'mau-mau-sortierung', 'ten-stages-sortierung', 'uno-sortierung', 'karte-ansicht', 'karte-filter', 'kloetzchenland:anheften', 'kloetzchenland:leiste', 'farbenland-rand', 'arena-einstellungen', 'wettschlingen-modus', 'brezelbach-menge', 'lernfilter', 'lernzuordnung', 'helfer:*'],
