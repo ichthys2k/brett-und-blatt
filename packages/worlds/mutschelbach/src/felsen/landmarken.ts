@@ -56,7 +56,8 @@ export const FELSKRANZ: readonly Ort[] = [282, 291, 300, 309, 318, 327, 336, 345
   const kante = felsKante(x);
   const basis = [x, kante - 8] as const;
     // Abwechselnd hohe Pfeiler bis zur Kante und niedrigere Bastionen; breit genug, dass sie ineinandergreifen.
-  const hoch = i % 2 === 0 ? 34 - (i % 3) * 1.5 : 21 + (i % 3) * 3;
+  // Der erste Pfeiler bleibt unter dem Sockel des Schlösschens.
+  const hoch = i === 0 ? 29 : i % 2 === 0 ? 34 - (i % 3) * 1.5 : 21 + (i % 3) * 3;
   const breit = i % 2 === 0 ? 11 : 13;
   // stone_largeB ist 0,43 hoch und 0,77 × 1,02 breit: gestreckt wird daraus ein gerundeter Pfeiler aus Massenkalk.
   const teile: OrtTeil[] = [
