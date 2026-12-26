@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { belegteFlaechen, GRASFELD, grasImFeld } from '../src/grasnarbe';
-import { RUEBENACKER } from '../src/ruebenacker/sperre';
+import { FUSS_R, MITTE } from '../src/ruebenacker/huegel';
 import { buildRelief, WASSER_Y } from '../src/relief';
 
 describe('Grasnarbe', () => {
@@ -29,6 +29,6 @@ describe('Grasnarbe', () => {
     const belegt = belegteFlaechen([teil]);
     expect(belegt.belegt(56, 56)).toBe(true);
     expect(belegt.belegt(80, 80)).toBe(false);
-    for (const h of alle) expect(h.x > RUEBENACKER.x0 && h.x < RUEBENACKER.x1 && h.z > RUEBENACKER.z0 && h.z < RUEBENACKER.z1).toBe(false);
+    for (let cx = 11; cx <= 14; cx += 1) for (let cz = 11; cz <= 14; cz += 1) for (const h of grasImFeld(relief, leer, cx, cz)) expect(Math.hypot(h.x - MITTE.x, h.z - MITTE.z)).toBeGreaterThan(FUSS_R);
   });
 });

@@ -9,7 +9,7 @@ import { bodenFarbe } from './gelaende';
 import { imPark } from './golf/park';
 import { WASSER_Y, type Relief } from './relief';
 import { seedNumber } from './rng';
-import { RUEBENACKER } from './ruebenacker/sperre';
+import { FUSS_R, MITTE, TISCH } from './ruebenacker/huegel';
 import { WELT_SEED } from './spec';
 import { imStausee } from './stausee/form';
 import { bodenAt } from './umland';
@@ -58,7 +58,8 @@ export function belegteFlaechen(...listen: readonly (readonly KenneyPlacement[])
 
 function freieAnlage(x: number, z: number): boolean {
   if (imPark(x, z, 1) || imStausee(x, z, 1)) return false;
-  if (x > RUEBENACKER.x0 - 1 && x < RUEBENACKER.x1 + 1 && z > RUEBENACKER.z0 - 1 && z < RUEBENACKER.z1 + 1) return false;
+  // Rübenhügel: nur der Hügel selbst und sein Tisch, ringsum wächst Gras.
+  if (Math.hypot(x - MITTE.x, z - MITTE.z) < FUSS_R + 1 || Math.hypot(x - TISCH.x, z - TISCH.z) < 3) return false;
   return !PARZELLEN.some((p) => Math.abs(x - p.x) < FELDFLUR.breite / 2 + 0.5 && Math.abs(z - p.z) < FELDFLUR.tiefe / 2 + 0.5);
 }
 

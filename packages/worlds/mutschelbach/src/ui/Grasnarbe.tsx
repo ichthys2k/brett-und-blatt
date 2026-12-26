@@ -4,33 +4,56 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, MeshLambertMaterial, Object3D, OctahedronGeometry } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, MeshLambertMaterial, Object3D, OctahedronGeometry, Vector2 } from 'three';
 import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
 import { GRASFELD, grasImFeld, type Belegung } from '../grasnarbe';
 import type { Relief } from '../relief';
 
-/** Ein Büschel: fünf schmale Halme, nach oben zeigende Normalen, damit es so hell wie der Boden ist. */
+/**
+ * Ein Büschel: sechs Halme, unten dunkel und oben hell (sonst verschwindet es im Boden), mit nach oben zeigenden
+ * Normalen, damit das Licht wie auf der Wiese fällt.
+ */
 function bueschel(): BufferGeometry {
   const p: number[] = [];
-  for (let k = 0; k < 5; k += 1) {
-    const w = (k / 5) * Math.PI * 2;
+  const f: number[] = [];
+  for (let k = 0; k < 6; k += 1) {
+    const w = (k / 6) * Math.PI * 2;
     const [c, s] = [Math.cos(w), Math.sin(w)];
-    const [x, z] = [c * 0.1, s * 0.1];
-    p.push(x - s * 0.035, 0, z + c * 0.035, x + s * 0.035, 0, z - c * 0.035, x + c * 0.09, 0.26 + (k % 3) * 0.05, z + s * 0.09);
+    const [x, z] = [c * 0.13, s * 0.13];
+    p.push(x - s * 0.05, 0, z + c * 0.05, x + s * 0.05, 0, z - c * 0.05, x + c * 0.12, 0.22 + (k % 3) * 0.06, z + s * 0.12);
+    f.push(0.88, 0.88, 0.88, 0.88, 0.88, 0.88, 1.35, 1.35, 1.15);
   }
+  return mitFarben(p, f);
+}
+
+function mitFarben(p: readonly number[], f: readonly number[]): BufferGeometry {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
   g.setAttribute('normal', new BufferAttribute(new Float32Array(p.map((_, i) => (i % 3 === 1 ? 1 : 0))), 3));
+  g.setAttribute('color', new BufferAttribute(new Float32Array(f), 3));
   return g;
 }
 
-/** Stoff, dessen Instanzen ab 70 % der Sichtweite schrumpfen. */
-function stoff(weite: number): MeshLambertMaterial {
-  const m = new MeshLambertMaterial({ side: DoubleSide });
+/** Eine Blüte: ein kleiner Kopf, dessen Farbe allein die Instanz bestimmt. */
+function bluetenKopf(): BufferGeometry {
+  const g = new OctahedronGeometry(0.08);
+  g.scale(1, 0.45, 1);
+  g.setAttribute('color', new BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(1), 3));
+  return g;
+}
+
+/**
+ * Stoff, dessen Instanzen ab 70 % der Sichtweite um die Figur schrumpfen. Eigene Uniform: `cameraPosition` füllt three
+ * bei Lambert nicht.
+ */
+function stoff(weite: number, mitte: { value: Vector2 }): MeshLambertMaterial {
+  const m = new MeshLambertMaterial({ side: DoubleSide, vertexColors: true });
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uMitte = mitte;
+    shader.vertexShader = `uniform vec2 uMitte;\n${shader.vertexShader}`;
     shader.vertexShader = shader.vertexShader.replace(
       '#include <project_vertex>',
-      `transformed *= 1.0 - smoothstep(${(weite * 0.7).toFixed(1)}, ${weite.toFixed(1)}, distance((modelMatrix * instanceMatrix[3]).xz, cameraPosition.xz));
+      `transformed *= 1.0 - smoothstep(${(weite * 0.7).toFixed(1)}, ${weite.toFixed(1)}, distance((modelMatrix * instanceMatrix[3]).xz, uMitte));
 #include <project_vertex>`,
     );
   };
@@ -41,8 +64,9 @@ function stoff(weite: number): MeshLambertMaterial {
 export function Grasnarbe({ relief, focusRef, belegt, weite }: { relief: Relief; focusRef: { current: { pos: readonly number[] } }; belegt: Belegung; weite: number }) {
   const gruppe = useRef<Group>(null);
   const felder = useRef(new Map<string, InstancedMesh[]>());
-  const [halme, bluete] = useMemo(() => [bueschel(), new OctahedronGeometry(0.07)], []);
-  const material = useMemo(() => stoff(weite), [weite]);
+  const [halme, bluete] = useMemo(() => [bueschel(), bluetenKopf()], []);
+  const mitte = useMemo(() => ({ value: new Vector2() }), []);
+  const material = useMemo(() => stoff(weite, mitte), [weite, mitte]);
 
   const raeume = (key: string) => {
     for (const netz of felder.current.get(key) ?? []) {
@@ -70,7 +94,7 @@ export function Grasnarbe({ relief, focusRef, belegt, weite }: { relief: Relief;
     g.visible = BODEN_WETTER.uSchneeDecke.value < 0.3;
     const fx = focusRef.current.pos[0] ?? 0;
     const fz = focusRef.current.pos[2] ?? 0;
-    // Etwas weiter als die Sicht: Die Kamera steht hinter der Figur.
+    mitte.value.set(fx, fz);
     const rad = weite + GRASFELD / 2;
     for (const key of felder.current.keys()) {
       const [cx, cz] = key.split(',').map(Number) as [number, number];
@@ -95,7 +119,7 @@ export function Grasnarbe({ relief, focusRef, belegt, weite }: { relief: Relief;
       if (liste.length === 0) continue;
       const netz = new InstancedMesh(form, material, liste.length);
       liste.forEach((h, i) => {
-        ort.position.set(h.x, h.y - 0.03 + (istBluete ? 0.34 * h.groesse : 0), h.z);
+        ort.position.set(h.x, h.y - 0.03 + (istBluete ? 0.3 * h.groesse : 0), h.z);
         ort.rotation.y = h.drehung;
         ort.scale.setScalar(h.groesse);
         ort.updateMatrix();
