@@ -4,6 +4,7 @@ import { queueMapPurge } from '@brett-und-blatt/hud/map-data';
 import { MEDIA_BOOK_KEY, queueMediaPurge } from '../../../../packages/games/grosser-preis/src/mediaStore';
 import { parseStored } from './damagedBackup';
 import { cleanPinLock, type PinLock } from './passLock';
+import { rawStorage } from './rawStorage';
 import { sanitizeItems, SYNCED_KEYS } from './settingsBlock';
 
 /*
@@ -614,21 +615,21 @@ export function createPassBook(store: Store) {
 const browserStore: Store = {
   get: (key) => {
     try {
-      return window.localStorage.getItem(key);
+      return rawStorage.get(key);
     } catch {
       return null;
     }
   },
   set: (key, value) => {
     try {
-      window.localStorage.setItem(key, value);
+      rawStorage.set(key, value);
     } catch {
       // Speicher voll oder gesperrt
     }
   },
   remove: (key) => {
     try {
-      window.localStorage.removeItem(key);
+      rawStorage.remove(key);
     } catch {
       // ignorieren
     }
