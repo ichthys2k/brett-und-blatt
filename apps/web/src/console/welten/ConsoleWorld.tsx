@@ -55,7 +55,7 @@ import { useWorldQuestChip } from '../../lib/questChip';
 import { useHudSounds } from '../../lib/hudSound';
 import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
-import { LOBBY_WORLD_ID, isLobbyWorld, loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
+import { LOBBY_WORLD_ID, isLobbyWorld, loadWorldUi, worldInfoById, type WorldUiComponent, type WorldUiComponentProps } from '../../lib/worlds';
 import { useShotImages } from '../../lib/gameShots';
 import { STADT_PORTALE, ankunftMerken, ankunftNehmen, nebenSpiel, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
 import { ConsoleFrame, WORLD_RETURN_KEY, worldReturnOr } from '../ConsoleFrame';
@@ -92,6 +92,8 @@ export interface ConsoleWorldProps {
   karte?: string | undefined;
   /** Ziel in dieser Welt mit eigener Adresse (Minigolf-Park): Räume und Links bleiben unter ihr. */
   einstieg?: WeltEinstieg;
+  /** Zutat für die Bühne der Stadt samt Startpunkt (Echazwerk, #2577). */
+  werk?: NonNullable<WorldUiComponentProps['werk']> | undefined;
 }
 
 /** Nur eigener Lernstoff (Sammlung, importierte Pakete); ohne ihn fragen die Welten nach der Klassenstufe. */
@@ -115,7 +117,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg, werk }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}), ...(karte ? { karte } : {}) }), [forceFallback, mode, karte]);
   useHudSounds();
@@ -792,6 +794,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
         {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
         {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, auen: geschichten.auen, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
         {...(stadt ? { feld } : {})}
+        {...(stadt && werk ? { werk } : {})}
         {...(stadt && turmOnline ? { turmOnline } : {})}
         {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, overlayInVr: true, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}

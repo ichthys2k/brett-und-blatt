@@ -1,0 +1,80 @@
+.ezw {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #cfe6ee;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #fff4d8;
+  font: 600 15px/1.35 system-ui, sans-serif;
+}
+.ezw canvas {
+  touch-action: none;
+}
+.ezw-oben,
+.ezw-unten {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+.ezw-oben {
+  top: max(10px, env(safe-area-inset-top));
+}
+.ezw-unten {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  justify-content: center;
+}
+.ezw-knopf {
+  pointer-events: auto;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(38, 27, 16, 0.88);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ezw-knopf[data-haupt] {
+  background: #c9502f;
+  color: #fff;
+}
+.ezw-knopf:disabled {
+  opacity: 0.45;
+}
+.ezw-knopf:focus-visible {
+  outline: 3px solid #ffd36b;
+  outline-offset: 2px;
+}
+.ezw-schild {
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(38, 27, 16, 0.7);
+}
+.ezw-technik {
+  position: absolute;
+  left: 10px;
+  top: 74px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font: 12px/1.45 ui-monospace, monospace;
+  pointer-events: none;
+  white-space: pre;
+}
+.ezw-zu-fuss {
+  position: fixed;
+  z-index: 45;
+  left: 50%;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px);
+  transform: translateX(-50%);
+  color: #fff4d8;
+  font: 600 15px/1.35 system-ui, sans-serif;
+}

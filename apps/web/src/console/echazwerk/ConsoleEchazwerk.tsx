@@ -1,0 +1,178 @@
+/*
+ * Echazwerk, Etappe A1 (#2577): Bauansicht der Baufläche in Pfullingen, unverlinkt unter `#/echazwerk`. Eine Probe: Zu sehen
+ * ist eine laufende Beispielfabrik; die richtige Bauoberfläche kommt mit A3. Prüf-Parameter: `fabrik=gross` (voller Werkort,
+ * nie gesichert), `technik=1` (Messwerte).
+ */
+import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
+import { navigate, paths } from '../../lib/router';
+import { ConsoleFrame } from '../ConsoleFrame';
+import { FabrikInWelt } from './FabrikInWelt';
+import { FLAECHE } from './flaeche';
+import type { Hinweis } from './protokoll';
+import type { FabrikSzene } from './szene';
+import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
+import { holeWerk, type Werk } from './werk';
+import './echazwerk.css';
+
+const FOV = 45;
+const HIMMEL = '#cfe6ee';
+/** Mitte der Beispielfabrik in der Welt. */
+const BLICK = new Vector3(FLAECHE.x0 + 64, 0, FLAECHE.z0 + 27);
+
+const HINWEISE: Record<Hinweis, string> = {
+  fremd: 'Das Echazwerk ist schon in einem anderen Fenster offen. Hier wird nichts gespeichert.',
+  neuer: 'Dein Stand stammt aus einer neueren Fassung. Er bleibt erhalten, hier läuft nur ein Beispiel.',
+  kaputt: 'Dein Stand lässt sich nicht lesen. Er bleibt liegen, hier läuft nur ein Beispiel.',
+  speicher: 'Dieses Gerät speichert gerade nicht. Das Echazwerk läuft trotzdem.',
+  voll: 'Auf der Baufläche ist kein Platz mehr für eine ganze Kette.',
+};
+
+function parameter(): URLSearchParams {
+  return new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+}
+
+/** Ein Finger oder linke Maustaste schiebt, zwei Finger drehen und zoomen, Pfeiltasten schieben. */
+function BauKamera() {
+  const { camera, gl } = useThree();
+  const steuer = useRef<MapControls | null>(null);
+  useEffect(() => {
+    const cam = camera as PerspectiveCamera;
+    const hoch = cam.aspect < 1;
+    const neigung = MathUtils.degToRad(hoch ? 48 : 42);
+    const abstand = hoch ? 78 : 66;
+    const dreh = MathUtils.degToRad(-24);
+    cam.position.set(BLICK.x + Math.sin(dreh) * Math.cos(neigung) * abstand, Math.sin(neigung) * abstand, BLICK.z + Math.cos(dreh) * Math.cos(neigung) * abstand);
+    const c = new MapControls(cam, gl.domElement);
+    c.target.copy(BLICK);
+    c.enableDamping = true;
+    c.dampingFactor = 0.12;
+    c.minDistance = 8;
+    c.maxDistance = hoch ? 330 : 190;
+    c.minPolarAngle = MathUtils.degToRad(12);
+    c.maxPolarAngle = MathUtils.degToRad(72);
+    c.keyPanSpeed = 28;
+    c.listenToKeyEvents(window);
+    c.update();
+    steuer.current = c;
+    // Prüfhaken für Bilder und Messungen: Ziel auf der Fläche, Abstand, Neigung und Drehung in Grad.
+    const w = window as unknown as { __echazwerkBlick?: (x: number, z: number, abstand: number, neigung: number, dreh?: number) => void };
+    w.__echazwerkBlick = (x, z, a, n, d = -24) => {
+      const [ne, dr] = [MathUtils.degToRad(n), MathUtils.degToRad(d)];
+      c.target.set(FLAECHE.x0 + x, 0, FLAECHE.z0 + z);
+      cam.position.set(c.target.x + Math.sin(dr) * Math.cos(ne) * a, Math.sin(ne) * a, c.target.z + Math.cos(dr) * Math.cos(ne) * a);
+      c.update();
+    };
+    return () => {
+      delete w.__echazwerkBlick;
+      c.dispose();
+      steuer.current = null;
+    };
+  }, [camera, gl]);
+  useFrame(() => {
+    const c = steuer.current;
+    if (!c) return;
+    c.update();
+    // Die Ansicht bleibt über der Fläche; die Kamera wandert um dasselbe Stück mit.
+    const [x, z] = [MathUtils.clamp(c.target.x, FLAECHE.x0, FLAECHE.x1), MathUtils.clamp(c.target.z, FLAECHE.z0, FLAECHE.z1)];
+    camera.position.x += x - c.target.x;
+    camera.position.z += z - c.target.z;
+    c.target.set(x, 0, z);
+  }, -1);
+  return null;
+}
+
+/** Bildzeiten, Zeichenaufrufe und Dreiecke; schreibt zweimal je Sekunde in das Feld. */
+function Messung({ werk, szene, feld }: { werk: Werk; szene: React.RefObject<FabrikSzene | null>; feld: React.RefObject<HTMLPreElement | null> }) {
+  const m = useRef({ zeiten: [] as number[], seit: 0 });
+  useFrame(({ gl }, dt) => {
+    const r = m.current;
+    r.zeiten.push(dt * 1000);
+    r.seit += dt;
+    if (r.seit < 0.5 || !feld.current) return;
+    r.seit = 0;
+    const letzte = (r.zeiten = r.zeiten.slice(-120));
+    const sortiert = [...letzte].sort((a, b) => a - b);
+    const { puls, umbauMs } = werk.stand;
+    const z = szene.current?.zaehler;
+    const werte = {
+      bilder: Math.round(1000 / (letzte.reduce((a, b) => a + b, 0) / letzte.length)),
+      p95: Math.round(sortiert[Math.floor(sortiert.length * 0.95)]! * 10) / 10,
+      aufrufe: gl.info.render.calls,
+      dreiecke: gl.info.render.triangles,
+      stuecke: z ? `${z.nah} nah, ${z.mittel} mittel, ${z.fern} fern` : '',
+      warenImBild: z?.waren ?? 0,
+      warenGesamt: puls?.waren ?? 0,
+      geliefert: puls?.geliefert ?? 0,
+      msJeSpielsekunde: Math.round((puls?.msJeSekunde ?? 0) * 100) / 100,
+      laengsterBlockMs: Math.round((puls?.laengster ?? 0) * 100) / 100,
+      umbauMs: umbauMs === null ? null : Math.round(umbauMs),
+    };
+    feld.current.textContent = Object.entries(werte).map(([k, v]) => `${k}: ${v}`).join('\n');
+    feld.current.dataset.werte = JSON.stringify(werte);
+  });
+  return null;
+}
+
+export function ConsoleEchazwerk() {
+  const [platz, technik] = useMemo(() => {
+    const p = parameter();
+    return [p.get('fabrik') === 'gross' ? ('gross' as const) : ('echazwerk' as const), p.get('technik') === '1'];
+  }, []);
+  const werk = useMemo(() => holeWerk(platz), [platz]);
+  const stand = useSyncExternalStore(werk.abonniere, () => werk.stand);
+  const dpr = useGrafikDpr();
+  const szene = useRef<FabrikSzene | null>(null);
+  const merkeSzene = useCallback((s: FabrikSzene | null) => void (szene.current = s), []);
+  const feld = useRef<HTMLPreElement>(null);
+  const [umgebung, setUmgebung] = useState<Umgebung | null>(null);
+  useEffect(() => {
+    // Erst die Fabrik zeigen, dann die Landschaft bauen.
+    let gebaut: Umgebung | null = null;
+    const id = window.setTimeout(() => {
+      gebaut = baueUmgebung();
+      setUmgebung(gebaut);
+    }, 30);
+    return () => {
+      window.clearTimeout(id);
+      gebaut?.dispose();
+    };
+  }, []);
+
+  return (
+    <ConsoleFrame tab={null}>
+      <div className="ezw" data-echazwerk={stand.bau ? 'laeuft' : 'laedt'}>
+        <Canvas camera={{ fov: FOV, near: 0.5, far: 1400 }} dpr={dpr} gl={{ antialias: true, powerPreference: 'high-performance' }}>
+          <GrafikRegler />
+          <color attach="background" args={[HIMMEL]} />
+          <fog attach="fog" args={[HIMMEL, WEIT * 0.6, WEIT * 1.15]} />
+          <hemisphereLight args={['#ffffff', '#7d8a5c', 2]} />
+          <directionalLight position={[-60, 90, 40]} intensity={2.1} color="#fff1d6" />
+          <BauKamera />
+          {umgebung && <primitive object={umgebung.root} />}
+          <FabrikInWelt werk={werk} onSzene={merkeSzene} />
+          {technik && <Messung werk={werk} szene={szene} feld={feld} />}
+        </Canvas>
+        <div className="ezw-oben">
+          <button type="button" className="ezw-knopf" onClick={() => navigate(paths.menu)}>← Menü</button>
+          <span className="ezw-schild" role="status">
+            {stand.hinweis ? HINWEISE[stand.hinweis] : stand.bau ? `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert` : 'Die Fabrik wird geladen …'}
+          </span>
+        </div>
+        {technik && <pre ref={feld} className="ezw-technik" data-testid="echazwerk-technik" />}
+        <div className="ezw-unten">
+          {platz === 'echazwerk' && (
+            <>
+              <button type="button" className="ezw-knopf" disabled={!stand.bau} onClick={() => werk.dazu()}>Kette dazu</button>
+              <button type="button" className="ezw-knopf" disabled={!stand.puls?.zurueck} onClick={() => werk.zurueck()}>Zurück</button>
+              <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>
+            </>
+          )}
+        </div>
+      </div>
+    </ConsoleFrame>
+  );
+}

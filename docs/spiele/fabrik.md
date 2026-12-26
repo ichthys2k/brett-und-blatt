@@ -18,6 +18,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | C4 | Kapitel 1 bis 3 (18 Aufträge, je drei Musterlösungen), Hilfestufen, fünf Lektionen | gebaut 26.12.2026 |
 | C5 | Kapitel 4 bis 6 (18 Aufträge), Marktwagen, Sortierweiche, zwei Lektionen | gebaut 26.12.2026 |
 | C6 und folgende | Tagesaufgabe, Welt | offen |
+| A1 | Echazwerk: Baufläche Pfullingen, Arbeitsfaden, drei Detailstufen, Bauansicht und Fußweg | Probe gebaut 26.12.2026, unverlinkt; Bildraten auf echten Geräten offen |
 
 Wasserkraft, Falten und Nachholen nach Abwesenheit fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
@@ -76,3 +77,13 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 - **Lager und Takt (5):** Ziel ist ein festes Lager, der Marktwagen holt alle 2 bzw. 3 Minuten (`Goal.wagon`). Geschafft heißt: in drei Minuten hintereinander war jeweils die letzte Ladung voll. Der Kern bekam dafür nur `takeFromStore` (Eingriff zwischen zwei Takten, keine Rechenregel; auch in der Vergleichsrechnung).
 - **Sortieren (6):** eine Mauer mit genau einer Lücke, Sortierweiche je Ware als eigener Knopf („Korn →“: diese Ware fährt geradeaus). „Bahn leeren“ aus dem Plan entfällt, weil jeder Lauf mit leeren Bahnen beginnt. Die Kreisbahn kommt nur in 6.6 vor.
 - Ab sieben Teilen (6.3, 6.5) stehen die Werkzeuge in zwei Reihen; im Hochformat 360 × 640 muss man dann ein Stück scrollen.
+
+## Echazwerk, Probe A1
+
+Adressen: `#/echazwerk` (Bauansicht), `#/welt/mutschelbach?allein=1&echazwerk=1` (zu Fuß). Prüf-Parameter der Bauansicht: `fabrik=gross` (voller Werkort, nie gesichert), `technik=1` (Messwerte). Code in `apps/web/src/console/echazwerk/`.
+
+- **Ein Arbeitsfaden je Sitzung** (`werk.ts`): Bauansicht und Stadt nehmen denselben, darum gibt es keinen zweiten Stand. Ohne Zuschauer und im Hintergrund sichert er und ruht; die Zeit dazwischen wird noch nicht nachgeholt.
+- **Sichern:** beim Start, nach jedem Umbau, jede Minute, beim Verlassen und Verstecken. Nur ein Fenster darf sichern (Web Locks). Was sich nicht lesen lässt, wird nie überschrieben.
+- **Bild folgt der Rechnung mit 2 Takten Abstand** (`bildTakt`), Orte der Waren rechnet `stufen.ts` bis zur Feldkante. Anders als `warePosition` im Kern gibt es so keinen Sprung zwischen zwei Strängen.
+- **Stufen** nach Bildpunkten je Feld: ab 36 nah, ab 12 mittel, sonst fern, je Stück und mit etwas Trägheit. Ein neues Gebäude bekommt drei Formen in `haeuser.ts` (höchstens 800, 150 und 40 Dreiecke, geprüft in `apps/web/test/echazwerk.test.ts`).
+- **Grenzen der Probe:** kein Baumaterial (`charged: false`), Gebäude halten die Figur nicht auf, Engpässe sieht man nur an stehenden Bahnen, die Bauansicht kennt Finger, Maus und Pfeiltasten, aber keinen Controller. Die Beispielfabrik nutzt die Prüfketten aus `@brett-und-blatt/fabrik/testing`.

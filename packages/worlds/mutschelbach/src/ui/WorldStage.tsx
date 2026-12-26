@@ -333,6 +333,8 @@ export interface MutschelbachWorldViewProps {
   onPlaceAction?: (placeId: string, actionId: string) => void;
   /** Die eigenen Beete in der Feldflur vor dem Südtor (der Stand des Hofs); ohne sie gibt es dort nur die Pflöcke. */
   feld?: FeldflurBindung;
+  /** Zutat der Web-App, die in Weltmaßen in der Stadt steht, und wo die Figur dafür beginnt (Echazwerk, #2577). */
+  werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode };
   /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
   arrival?: string | null;
   /** Ein Fenster der Web-App liegt über der Welt: die Steuerung ruht. */
@@ -401,6 +403,7 @@ const SPRUNG_MELDEN_MS = 2500;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
+  werkInhalt?: ReactNode;
   /** Selbst gewähltes Ziel und was beim Ankommen geschieht. */
   marke: Marke | null;
   onDa: (name: string) => void;
@@ -601,7 +604,7 @@ const SCHRITT_STRECKE = 1.7;
 /** So viel Platz braucht unten die Leiste der Controller-Hinweise, damit sie keine Knöpfe der Tafel verdeckt. */
 const HINWEISLEISTE = 68;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, geschichten: { orte, onStelle } }: SceneProps) {
+function Szene({ werkInhalt, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, geschichten: { orte, onStelle } }: SceneProps) {
   const stelleRef = useRef('');
   const turmNah = useRef(false);
   const seeNah = useRef(false);
@@ -1561,6 +1564,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     <>
       {/* Die Stadt ruht unsichtbar, solange man in einer Nebenwelt ist. */}
       <group visible={!neben}>
+      {werkInhalt}
       {welt.auftraege && (
         <Auftraege
           auftraege={welt.auftraege}
@@ -1844,7 +1848,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, onPlaceMusic, turmOnline }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, onPlaceMusic, turmOnline, werk }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -1864,6 +1868,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const overlayRef = useRef(false);
   overlayRef.current = Boolean(overlayOpen);
   const start = useMemo(() => {
+    if (werk) return { ...werk.start };
     // Aus dem Quest-Buch: vor der Mühle ankommen, mit Blick nach Osten auf sie.
     const vorMuehle = arrival === MUEHLE_ANKUNFT ? baueMuehle(holeSpielWelt())?.ankunft : null;
     if (vorMuehle) return { x: vorMuehle[0], z: vorMuehle[1], yaw: -Math.PI / 2 };
@@ -1887,7 +1892,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (!a || !o) return { x: SPAWN[0], z: SPAWN[1], yaw: Math.PI };
     // Die Figur blickt zum Ort: die Kamera steht hinter ihr, `yaw` zeigt von der Figur zur Kamera.
     return { x: a[0], z: a[1], yaw: Math.atan2(a[0] - o.x, a[1] - o.z) };
-  }, [arrival]);
+  }, [arrival, werk]);
   const [bank, setBank] = useState<Sitzplatz | null>(null);
   const [sitzt, setSitzt] = useState(false);
   const sitzRef = useRef<Sitzplatz | null>(null);
@@ -3231,6 +3236,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={{ antialias: true }}>
         <GrafikRegler />
         <Szene
+          werkInhalt={werk?.inhalt}
           marke={marke}
           onDa={zielErreicht}
           fuehrt={fuehrt}
