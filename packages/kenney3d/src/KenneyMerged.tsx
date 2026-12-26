@@ -318,7 +318,7 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
     if (!blenden) return null;
     const blende = { fokus: { value: new Vector2() }, grenze: { value: 0 } };
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-    return { blende, material: mitBlende(detail ? mitBodenDetail(m) : m, blende) };
+    return { blende, material: mitBlende(mitWind(detail ? mitBodenDetail(m) : m), blende) };
   }, [blenden, detail]);
   useEffect(() => () => rand?.material.dispose(), [rand]);
   // Fertige Netze je Zelle: ändert sich nur wenig (gemeinsames Bauen), werden nur die betroffenen Zellen neu gebaut.
