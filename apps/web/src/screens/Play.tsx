@@ -1153,7 +1153,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       {/* Eingeklappt (Hochformat: Leiste oben, Querformat: Schiene links) liegt alles hinter ☰; die Seitenleiste ist eine Spalte. */}
       <div ref={sideBox} className={collapsedSide ? 'relative flex-none' : 'contents'}>
       {collapsedSide && (
-        <div className={`bub-play-bar ${collapsedTop ? 'flex h-11 items-center gap-2 px-2' : 'flex h-full w-11 flex-col items-center gap-2 py-2'}`} data-orientation={collapsedTop ? 'top' : 'rail'}>
+        <div className={`bub-play-bar ${collapsedTop ? 'flex h-11 items-center gap-1.5 px-2' : 'flex h-full w-11 flex-col items-center gap-2 py-2'}`} data-orientation={collapsedTop ? 'top' : 'rail'}>
           <button
             ref={menuButtonRef}
             type="button"
@@ -1170,7 +1170,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           {/* Direkt neben dem Menü, damit er auch auf schmalen Handys nie aus dem Bild rutscht. */}
           {view3DSwitch}
           {collapsedTop && (
-            <p className={`text-center text-sm font-medium ${yourMove ? 'bub-turn-compact flex-auto shrink-0 whitespace-nowrap' : 'min-w-0 flex-1 truncate'}`} aria-live="polite">
+            <p className={`text-center text-sm font-medium ${yourMove ? 'bub-turn-compact min-w-0 flex-auto whitespace-nowrap' : 'min-w-0 flex-1 truncate'}`} aria-live="polite">
               {statusContent}
             </p>
           )}
