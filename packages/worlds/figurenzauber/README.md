@@ -28,7 +28,8 @@ Vom Client:
 
 Vom Server:
 
-- `{ type: 'figur', now, view? | result? | effect? | correct? }`. `view` (`FzView`) ersetzt den ganzen Stand;
+- `{ type: 'figur', now, view? | result? | effect? | cue? | correct? }`. `cue` (`FzCue`): etwas nur Gehörtes (`spell`,
+  `lantern`) mit gerundetem Ort `at`, ohne wer. `view` (`FzView`) ersetzt den ganzen Stand;
   zu Rundenbeginn (neue `view.round`) die eigene Figur nach `view.you.pos` setzen. Bei `correct` dorthin zurück.
 - `{ type: 'figurPose', from, p, yaw, a? }`: nur lebende Figuren. Verwandelte stehen laut `view.players`.
 

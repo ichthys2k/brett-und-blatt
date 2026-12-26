@@ -21,11 +21,11 @@ import { distance, mapById, type FzBox, type FzMap, type FzView, type Vec3 } fro
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Group, Mesh } from 'three';
-import { sound } from '../../lib/sound';
 import type { RoomConnection } from '../../lib/online';
 import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
 import { approachAngle, resolveRemoteFigureSpec } from '../spielwiese/PlaygroundStage';
 import { BurgKarte, Gatter } from './BurgKarte';
+import { Hinweise, useFigurSounds } from './FigurSounds';
 import { HolzFigur, Laterne, Name, Siegel, TestKarte, Wirkungen, type LiveEffect } from './FigurProps';
 import { FIGUR_HUD } from './hud';
 import { clearFraction, inCrawl, mechanismSpec, movers, openNow, pickTarget, sensors, staticColliders, syncMechanism, usable, walls, type Use } from './logic';
@@ -69,6 +69,8 @@ export interface FigurStageProps {
   onMain: () => void;
   onSecondary: () => void;
   onAim: (aim: FigurAim) => void;
+  /** Ansage ohne Ort (Rundenstart, Zeit …) ins Ereignisband. */
+  onNotice: (text: string) => void;
 }
 
 interface Remote {
@@ -375,15 +377,7 @@ export function FigurStage(props: FigurStageProps) {
     return { spawn: [...spawn], colliders: staticColliders(MAP), platforms: spec.movers.map((m) => moverToPlatform(spec, m, log)), sensors: sensors(MAP), paraglider: true };
   }, [MAP, spawn, log]);
 
-  // Kurze Klänge aus dem Katalog: ein Siegel ist weg, das Tor geht auf.
-  const heard = useRef({ seals: 0, gate: false });
-  useEffect(() => {
-    const seals = view?.seals.length ?? 0;
-    const gate = view?.gateOpen ?? false;
-    if (seals > heard.current.seals) sound.play('punkte-sammeln');
-    if (gate && !heard.current.gate) sound.play('tuer-auf');
-    heard.current = { seals, gate };
-  }, [view?.seals.length, view?.gateOpen]);
+  const hints = useFigurSounds({ connection, view, map: MAP, offsetRef: props.offsetRef, poseRef, cameraRef, physicsRef, remotes, onNotice: props.onNotice });
   const platformClockRef = useRef<(() => number | undefined) | null>(() => (Date.now() + props.offsetRef.current) / 1000);
 
   const pressThumb = useCallback(
@@ -520,6 +514,8 @@ export function FigurStage(props: FigurStageProps) {
         </mesh>
         <Wirkungen queue={effects} />
       </Canvas>
+
+      <Hinweise hints={hints} poseRef={poseRef} cameraRef={cameraRef} />
 
       <WorldTouchControls
         manager={manager}

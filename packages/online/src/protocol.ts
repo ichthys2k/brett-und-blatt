@@ -1,4 +1,4 @@
-import { cleanAction, type FzAction, type FzEffect, type FzResult, type FzView } from '@brett-und-blatt/world-figurenzauber';
+import { cleanAction, type FzAction, type FzCue, type FzEffect, type FzResult, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { isSeriesRounds, type SeriesTally } from '@brett-und-blatt/engine';
 import { isRoomInvite, parseRoomCode } from './codes';
 import { MUTSCHELBACH_COUNT } from './mutschelbach';
@@ -663,9 +663,9 @@ export type ServerMessage =
   | { type: 'worldEvent'; from: string; payload: string }
   /**
    * Figurenzauber, je Empfänger eigens gebaut: `view` (eigene Sicht, nie fremde Rollen vor der Auflösung), `result` (Antwort
-   * auf die eigene Aktion), `effect` (nur an Lebende mit Sicht darauf), `correct` (eigene Pose abgelehnt: dorthin zurück).
+   * auf die eigene Aktion), `effect` (nur an Lebende mit Sicht darauf), `correct` (eigene Pose abgelehnt: dorthin zurück). `cue` (nur gehört: Art und ungefährer Ort, ohne wer, an Lebende in Hörweite ohne Sicht).
    */
-  | { type: 'figur'; now: number; view?: FzView; result?: FzResult; effect?: FzEffect; correct?: { round: number; p: [number, number, number] } }
+  | { type: 'figur'; now: number; view?: FzView; result?: FzResult; effect?: FzEffect; cue?: FzCue; correct?: { round: number; p: [number, number, number] } }
   /** Figurenzauber: Lage einer anderen, lebenden Figur. */
   | { type: 'figurPose'; from: string; p: [number, number, number]; yaw: number; a?: string }
   /**

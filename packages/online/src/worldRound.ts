@@ -199,7 +199,10 @@ export class FigurRound {
     return guessing ? this.botAt + BOT_GUESS_TICK_MS : null;
   }
 
-  /** Eine Wirkung an alle, die sie sehen: Menschen bekommen sie geschickt, Computerspieler merken sie sich. */
+  /**
+   * Eine Wirkung an alle, die sie sehen: Menschen bekommen sie geschickt, Computerspieler merken sie sich. Wer sie nur
+   * hört, bekommt Art und ungefähren Ort; Computerspieler hören nichts und wissen so nie mehr als Menschen.
+   */
   private show(outcome: ActOutcome, now: number): void {
     const { effect } = outcome;
     if (!effect) return;
@@ -209,6 +212,8 @@ export class FigurRound {
       if (bot) botSee(bot.mind, bot.level, this.viewOf(id, present, now), effect, now, this.botRng);
       else if (this.entered.has(id)) this.host.send(id, { type: 'figur', now, effect });
     }
+    const { cue } = outcome;
+    if (cue) for (const id of outcome.hearers ?? []) if (this.entered.has(id)) this.host.send(id, { type: 'figur', now, cue });
   }
 
   /** Alle Computerspieler einen Schritt weiter; true, wenn sich für alle etwas geändert hat (neue Sichten). */

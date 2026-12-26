@@ -5,7 +5,7 @@
 import { Rng, type RngState } from '@brett-und-blatt/engine';
 import { distance, groundBelow, sightClear } from './geometry';
 import type { FzBox, FzMap } from './map';
-import type { FzAction, FzEffect, FzPhase, FzPlayerState, FzPublicPlayer, FzReason, FzReject, FzRole, FzView, FzWinner, Vec3 } from './types';
+import type { FzAction, FzCue, FzEffect, FzPhase, FzPlayerState, FzPublicPlayer, FzReason, FzReject, FzRole, FzView, FzWinner, Vec3 } from './types';
 
 export const FZ_MIN_PLAYERS = 4;
 export const FZ_TEST_MIN_PLAYERS = 2;
@@ -26,6 +26,10 @@ export const FZ_LANTERN = { range: 14, cooldownMs: 25_000 } as const;
 export const FZ_REACH = 2.2;
 export const FZ_WITNESS_RANGE = 30;
 export const FZ_EYE = 1.5;
+/** So weit hört man Zauber und Laterne, auch ohne sie zu sehen. */
+export const FZ_HEAR_RANGE = 24;
+/** Auf dieses Raster (m) wird der Ort eines nur gehörten Ereignisses gerundet. */
+export const FZ_CUE_GRID = 4;
 /** So lange bleibt das Tor offen, nachdem eine Winde losgelassen wurde. */
 export const FZ_GATE_HOLD_MS = 8_000;
 /** Leben höchstens so viele, rastet jede besetzte Winde ein (kleine Gruppen). */
@@ -324,7 +328,19 @@ export interface ActOutcome {
   effect?: FzEffect;
   /** Wer die Wirkung sieht. */
   witnesses?: string[];
+  /** Was die anderen in Hörweite davon mitbekommen. */
+  cue?: FzCue;
+  hearers?: string[];
 }
+
+/** Lebende in Hörweite, die die Wirkung nicht ohnehin sehen. */
+function hearers(state: FzState, from: Vec3, seen: readonly string[]): string[] {
+  return Object.entries(state.players)
+    .filter(([id, p]) => p.state === 'alive' && !seen.includes(id) && distance(p.pos, from) <= FZ_HEAR_RANGE)
+    .map(([id]) => id);
+}
+
+const coarse = (p: Vec3): Vec3 => p.map((v) => Math.round(v / FZ_CUE_GRID) * FZ_CUE_GRID + 0) as Vec3;
 
 const fail = (why: FzReject): ActOutcome => ({ why });
 
@@ -362,6 +378,9 @@ export function act(state: FzState, map: FzMap, id: string, action: FzAction, no
     if (!sees(p.pos, target.pos, boxes)) return fail('sight');
     const effect: FzEffect = { kind: action.act, from: body(p.pos), to: body(target.pos) };
     const seen = witnesses(state, p.pos, boxes, id);
+    // Vor dem Verzaubern bestimmt: Auch die getroffene Person hat den Zauber gehört.
+    const heard = hearers(state, p.pos, seen);
+    const cue: FzCue = { kind: action.act === 'lantern' ? 'lantern' : 'spell', at: coarse(p.pos) };
     if (action.act === 'touch') p.touchAt = now + rule.cooldownMs;
     else if (action.act === 'card') p.cardAt = now + rule.cooldownMs;
     else lantern!.readyAt = now + rule.cooldownMs;
@@ -369,7 +388,7 @@ export function act(state: FzState, map: FzMap, id: string, action: FzAction, no
     else if (target.role === 'verwandler') knockOut(state, map, action.target, 'unmasked');
     else knockOut(state, map, id, 'figure');
     checkEnd(state, now);
-    return { effect, witnesses: seen };
+    return { effect, witnesses: seen, cue, hearers: heard };
   }
   if (action.act === 'pickup') {
     if (p.role !== 'gast' || state.lanterns.some((l) => l.holder === id)) return fail('role');

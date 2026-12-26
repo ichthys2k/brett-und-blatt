@@ -44,6 +44,15 @@ export interface FzEffect {
   to: Vec3;
 }
 
+/**
+ * Etwas Hörbares, das man nicht sieht: nur die Art und der ungefähre Ort (auf ein Raster gerundet), nie wer. Berühren und
+ * Karte klingen gleich.
+ */
+export interface FzCue {
+  kind: 'spell' | 'lantern';
+  at: Vec3;
+}
+
 export interface FzPublicPlayer {
   id: string;
   state: FzPlayerState;

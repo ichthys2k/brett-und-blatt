@@ -117,6 +117,36 @@ describe('Figurenzauber im Raum', () => {
     for (const s of seen) expect(s.seen).toEqual(seen[0]!.seen);
   });
 
+  it('wer einen Zauber nur hört, bekommt Art und ungefähren Ort, ohne wer und nur in Hörweite', () => {
+    const g = setup(6);
+    g.fz('m1', { act: 'start' });
+    g.advance(16_000);
+    const v = g.of('verwandler')[0]!;
+    const [a, near, far] = g.of('gast');
+    // Hinter der Querwand (z = 0): kein Blick, aber in Hörweite; `far` ist zu weit weg.
+    const keeper = g.of('waechter')[0]!;
+    g.walk(v, [0, 0, 3]);
+    g.walk(a!, [1, 0, 3]);
+    g.walk(near!, [0, 0, -5]);
+    g.walk(keeper, [18, 0, -12]);
+    g.walk(far!, [19, 0, -13]);
+    for (const id of g.conns) if (![v, a, near, keeper, far].includes(id)) g.walk(id, [18, 0, -13]);
+    const before = g.log.length;
+    g.fz(v, { act: 'card', target: a! });
+    const sent = g.log.slice(before);
+    const cues = sent.flatMap((e) => (e.message.type === 'figur' && e.message.cue ? [{ to: e.to, message: e.message }] : []));
+    expect(cues.map((c) => c.to)).toContain(near);
+    expect(cues.map((c) => c.to)).not.toContain(far);
+    expect(cues.map((c) => c.to)).not.toContain(v);
+    for (const c of cues) expect(c.message).toEqual({ type: 'figur', now: c.message.now, cue: { kind: 'spell', at: [0, 0, 4] } });
+    // Niemand bekommt beides, und wer nichts sieht, keine Wirkung.
+    const effects = sent.flatMap((e) => (e.message.type === 'figur' && e.message.effect ? [e.to] : []));
+    expect(effects).toContain(v);
+    expect(effects).not.toContain(near);
+    for (const c of cues) expect(effects).not.toContain(c.to);
+    assertNoLeaks(g.log);
+  });
+
   it('Verwandelte bleiben still, und nichts geht am Server vorbei', () => {
     const g = setup(5);
     g.fz('m1', { act: 'start' });

@@ -2400,6 +2400,26 @@
         "level"
       ]
     },
+    "FzCue": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "spell",
+            "lantern"
+          ]
+        },
+        "at": {
+          "$ref": "#/definitions/Vec3"
+        }
+      },
+      "required": [
+        "kind",
+        "at"
+      ],
+      "description": "Etwas Hörbares, das man nicht sieht: nur die Art und der ungefähre Ort (auf ein Raster gerundet), nie wer. Berühren und Karte klingen gleich."
+    },
     "FzEffect": {
       "type": "object",
       "properties": {
@@ -4592,6 +4612,9 @@
             },
             "effect": {
               "$ref": "#/definitions/FzEffect"
+            },
+            "cue": {
+              "$ref": "#/definitions/FzCue"
             },
             "correct": {
               "type": "object",

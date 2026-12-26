@@ -42,6 +42,41 @@ Runde läuft). Sie stehen als „Computer n 🤖“ in der Sicht (`view.bots`), 
   Bot-Schritt speichert nichts (`Room.botStep`); gespeichert wird bei Ereignissen, samt Gedächtnis der Bots.
 - **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, keine Absprachen, kein Bluffen.
 
+## Klänge und Hinweise
+
+Man hört, wo gezaubert wird und was passiert (`apps/web/src/console/figurenzauber/sounds.ts` als reine Zuordnung,
+`FigurSounds.tsx` spielt und zeigt an). Nur Klänge aus dem Katalog; Lautstärke und „Ton aus“ wie überall, beim Verlassen
+verstummt alles. Zu jedem Klang mit Ort steht am Bildschirmrand ein Hinweis in Achteln zur Blickrichtung („Zauber ·
+rechts, nah“); Ansagen ohne Ort stehen im Ereignisband. Richtung im Stereobild, Lautstärke nach Entfernung (bis 6 m gleich
+laut).
+
+| Ereignis | Klang |
+| --- | --- |
+| Berühren bzw. nur gehörter Zauber | `ds-zauber` |
+| Zauberkarte (gesehen) | `drachen-angriff`, dann `ds-zauber` |
+| Laterne | `nh-gold-glanz` |
+| Verwandlung | `kenney-aufprall-holz` |
+| selbst verwandelt | `leben-weg` |
+| Verwandler enttarnt | `stapel-fertig` |
+| Schritte anderer (bis 12 m, geduckt still) | `schritt-stein` |
+| Gleitschirm (eigener als Dauerklang, andere beim Öffnen) | `umgebung-wind-wueste` |
+| Siegel genommen | `punkte-sammeln` |
+| Winde besetzt | `kenney-aufprall-metall` |
+| Tor auf / zu | `tuer-auf` / `tuer-zu` |
+| Neue Runde / Los | `ansage` / `los-pfiff` |
+| 30 s / letzte 10 s | `zeit-knapp` / `countdown-tick` |
+| Zeit um / Runde zu Ende | `zeit-um` / `ansage` |
+| Auflösung, dann gewonnen bzw. verloren | `quiz-aufloesung`, `runde-gewonnen` / `runde-verloren` |
+| Laterne aufgehoben / abgelehnt | `kenney-hud-ablegen` / `kenney-hud-geht-nicht` |
+
+- **Geheimnisse:** Wer einen Zauber nicht sieht, aber höchstens 24 m entfernt ist (`FZ_HEAR_RANGE`), bekommt vom Server nur
+  `cue`: Zauber oder Laterne und den auf 4 m gerundeten Ort, nie wer. Die eigene Rolle klingt erst bei der Auflösung
+  (Geräte im selben Zimmer hören einander). Computerspieler hören nichts.
+- **Grenze:** Die Posen aller gehen wie bisher an alle; ein veränderter Client könnte daraus schließen, wer am Ort eines
+  gehörten Zaubers stand.
+- **Fehlende Klänge** (behelfsweise belegt): Zauber in Holz (Verwandlung), Laterne aufflammen, Winde/Kette, Fallgatter,
+  Gleitschirm öffnen bzw. Flugwind, leise Schritte. Das Fallgatter im Takt bleibt stumm.
+
 ## Karte „Burg Lichtenstein“
 
 Eigene, vereinfachte Klötzchen-Fassung in Kenney-Optik (`packages/worlds/figurenzauber/src/burg/`): `map.ts` (Kästen,
@@ -74,6 +109,7 @@ Leitern, Winden, Fallgatter, Kriechgänge, Grenzen; ohne Grafik, später auch f�
 - Mit vier und mehr echten Menschen ausprobieren: Rundendauer, Wege, Zahl der Siegel und Winden (nicht nach Gruppengröße
   gestaffelt).
 - Der Server hat keine Physik: Er prüft Tempo und Kartengrenzen, nicht ob jemand durch Wände läuft.
+- Klänge mit Menschen abhören (Lautstärke, Hörradius, ob die Schritte stören).
 - Geisterfunken, VR, eigene Klänge, feste Sätze und Gesten; Controller und echtes Handy noch nicht in der Hand gehabt.
 - Aufnahme in Bibliothek und Portale, dann auch Text unter `content/neuigkeiten/`.
 - Schneegestöber könnte die Burg übernehmen (dort steht bisher der erfundene Bausatz `schloss`).

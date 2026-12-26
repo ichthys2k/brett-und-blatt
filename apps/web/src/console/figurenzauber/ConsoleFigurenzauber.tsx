@@ -196,6 +196,8 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
 
   const send = useCallback((action: Extract<Parameters<NonNullable<SpielProps['connection']>['send']>[0], { type: 'figur' }>['action']) => connection?.send({ type: 'figur', action }), [connection]);
 
+  const notice = useCallback((text: string) => feed.push(text, 'info'), [feed.push]);
+
   const latest = useRef({ view, aim, modeId });
   latest.current = { view, aim, modeId };
   const onAction = useCallback(
@@ -322,6 +324,7 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
                 onMain={onMain}
                 onSecondary={onSecondary}
                 onAim={setAim}
+                onNotice={notice}
               />
             </Suspense>
           ) : (
