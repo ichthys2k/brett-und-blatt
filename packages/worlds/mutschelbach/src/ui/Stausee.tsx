@@ -6,12 +6,14 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, RingGeometry, SRGBColorSpace } from 'three';
-import { AUSSEN, FUSS, GRUND_Y, INNEN, KRONE_Y, RAMPE, SEE, rampenY, seePunkt } from '../stausee/form';
+import { AUSSEN, FUSS, GRUND_Y, INNEN, KRONE_Y, RAMPE, SEE, rampenY, seePunkt, seewegAbstand } from '../stausee/form';
+import { ACHALM } from '../geografie';
+import { landwegDistance } from '../kranz';
 import { BRUECKE, EINLAUF, MAST, SEE_PLAETZE, SEE_SOCKEL, SEE_TAFEL, STOCK_H } from '../stausee/platz';
 import { netz, type Teil } from './netz';
 import { BETON_M, betonBild, latteBild, pegelY, seeWasserStoff, wandStoff } from './stauseeStoffe';
 
-/** Weiter weg wird nichts gezeichnet. */
+/** Weiter weg wird nichts gezeichnet, ebenso wenig deutlich hinter dem Nebel (Brille, sparsam). */
 const SICHTWEITE = 700;
 const SEGMENTE = 96;
 const HOECHSTE = 24;
@@ -131,7 +133,7 @@ function tafelBild(): CanvasTexture {
   return t;
 }
 
-export function Stausee({ y, lageRef }: { y: (x: number, z: number) => number; lageRef: RefObject<SeeLage> }) {
+export function Stausee({ y, lageRef, nebelEnde }: { y: (x: number, z: number) => number; lageRef: RefObject<SeeLage>; nebelEnde: number }) {
   const gruppe = useRef<Group>(null);
   const wasser = useRef<Mesh>(null);
   const bauten = useMemo(() => {
@@ -215,6 +217,8 @@ export function Stausee({ y, lageRef }: { y: (x: number, z: number) => number; l
       const [x, z] = seePunkt(w, AUSSEN + 34 + zufall() * 90);
       // Nach Norden zum Weg bleibt eine Schneise.
       if (Math.abs(x - SEE.x) < 14 && z < SEE.z) continue;
+      // Oststraße, Wanderweg und Achalm bleiben frei.
+      if (landwegDistance(x, z) < 7 || seewegAbstand(x, z) < 5 || Math.hypot(x - ACHALM.x, z - ACHALM.z) < 130) continue;
       const s = 0.6 + zufall() * 0.8;
       o.position.set(x, y(x, z) + 4 * s - 0.3, z);
       o.scale.setScalar(s);
@@ -308,7 +312,7 @@ export function Stausee({ y, lageRef }: { y: (x: number, z: number) => number; l
   const stand = useRef(Number.NaN);
 
   useFrame(({ camera, clock, scene }, dtRaw) => {
-    const nah = Math.hypot(camera.position.x - SEE.x, camera.position.z - SEE.z) < SICHTWEITE;
+    const nah = Math.hypot(camera.position.x - SEE.x, camera.position.z - SEE.z) < Math.min(SICHTWEITE, nebelEnde + 100);
     if (gruppe.current) gruppe.current.visible = nah;
     const lage = lageRef.current;
     const dt = Math.min(dtRaw, 0.05);

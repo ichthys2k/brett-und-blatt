@@ -1,5 +1,5 @@
 import { BAMBUS_GEBIET, bambusHoehe, bambusWegDistance } from './bambus';
-import { echazDistance } from './geografie';
+import { flussDistance } from './geografie';
 import { HEIM_R, gratHoehe, landwegDistance } from './kranz';
 import { LAGEN, rectWelt, toLokal, toWelt, type Lage } from './lage';
 import { REGEN_GEBIET, urwaldHoehe, urwaldWegDistance } from './regenwald';
@@ -66,8 +66,11 @@ export const ALBWEG: readonly (readonly [number, number])[] = [
   [-29, 341],
   [-41, 346],
   [-42, 360],
-  [-48, 396],
-  [-102, 498],
+  // Westlich um den Georgenberg herum.
+  [-100, 360],
+  [-168, 395],
+  [-190, 455],
+  [-182, 540],
   [-150, 618],
   [-150, 672],
   [-180, 738],
@@ -83,7 +86,7 @@ export const ALBWEG: readonly (readonly [number, number])[] = [
 
 /** Abstand zum Albweg in Metern; weit weg nur `Infinity`. */
 export function albwegDistance(x: number, z: number): number {
-  if (x < -280 || x > 30 || z < 280 || z > 1840) return Infinity;
+  if (x < -290 || x > 30 || z < 280 || z > 1840) return Infinity;
   let best = Infinity;
   for (let i = 0; i + 1 < ALBWEG.length; i += 1) {
     const [ax, az] = ALBWEG[i]!;
@@ -132,7 +135,7 @@ export function fernHoehe(seed: number, x: number, z: number, h: number): number
   let y = land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, land(LAGEN.bambus, bambusHoehe, hoehen)));
   y = teiche(seed, x, z, y);
   // Die Echaz läuft weiter, und zur Heimat hin läuft alles weich aus.
-  if (y !== h) y = h + (y - h) * smooth(HEIM_R, HEIM_R + 80, r) * (z < 700 ? smooth(14, 70, echazDistance(x, z)) : 1);
+  if (y !== h) y = h + (y - h) * smooth(HEIM_R, HEIM_R + 80, r) * (z < 700 ? smooth(14, 70, flussDistance(x, z)) : 1);
   // Grate: außerhalb der Länder, mit Lücken an den Wegen.
   const innen = Math.max(...FERN_GEBIETE.map((g) => tief(g, x, z)));
   if (innen < 40) {
