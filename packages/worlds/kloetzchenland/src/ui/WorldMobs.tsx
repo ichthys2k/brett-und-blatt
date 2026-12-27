@@ -9,6 +9,7 @@ import { MOBS, BOSS_PARTS_MAX, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, Mo
 import { dungeonOrt } from '../dungeon';
 import { ARROW_MAX, type Arrow } from '../pfeile';
 import { BALL_MAX, type Ball } from '../wuerfe';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 /*
  * Zeichnet alle Klötzchen-Wesen (#2230) in einem einzigen instanzierten Netz aus Einheitswürfeln: ein Zeichenaufruf und
@@ -77,6 +78,7 @@ export function WorldMobs({
   const mesh = useMemo(() => {
     const m = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshLambertMaterial(), MAX_PARTS);
     m.name = 'kzl-wesen';
+    ruesteSaum(m.material as MeshLambertMaterial);
     m.instanceMatrix.setUsage(DynamicDrawUsage);
     m.setColorAt(0, COLORS[0]![0]!);
     m.instanceColor!.setUsage(DynamicDrawUsage);

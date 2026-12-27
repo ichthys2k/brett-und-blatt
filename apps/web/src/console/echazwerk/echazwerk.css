@@ -295,6 +295,11 @@ html[data-input-mode='gamepad'] .ezw-unten {
     display: none;
   }
 }
+.ezw .ezw-knopf[aria-pressed='true']:not(.ezw-werkzeug) {
+  background: #ffd36b;
+  color: #2b1c08;
+}
+
 /* Flaches Querformat: Der Auftrag braucht weniger Höhe. */
 @media (max-height: 480px) {
   .ezw-auftrag {

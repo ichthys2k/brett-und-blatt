@@ -3,6 +3,7 @@
  * Der Bau reist nur nach einem Umbau, die Waren höchstens zehnmal je Sekunde und nur für sichtbare Stücke.
  */
 
+import type { HelferTeil } from './bauplan';
 import type { Zug } from './zug';
 
 /** Kantenlänge eines Stücks in Feldern, wie im Speicherformat des Kerns. */
@@ -67,6 +68,8 @@ export interface StufenStand {
   angetrieben: number[];
   esel: Esel | null;
   /** Ab Stufe 4. `raten` je Eintrag von `ZUENFTE`, `gemischt`: Eine Sortierweiche trennt zwei Waren. */
+  /** Häuser, die der Bauhelfer noch bauen will. */
+  helfer?: HelferTeil[];
   zunft?: { rot: boolean; siegel: string[]; wahl: string | null; raten: number[]; gemischt: boolean };
 }
 
@@ -141,6 +144,8 @@ export type AnWerk =
   | { art: 'weiter' }
   /** Ab Stufe 4: Diesem Zunftauftrag soll die Anleitung helfen. */
   | { art: 'zunft'; key: string | null }
+  /** Der Bauhelfer soll nicht weiter warten. */
+  | { art: 'abbestellen' }
   /** Leer anfangen; räumt Platz oder Stufe ab. */
   | { art: 'neu' }
   | { art: 'ruhe'; an: boolean };

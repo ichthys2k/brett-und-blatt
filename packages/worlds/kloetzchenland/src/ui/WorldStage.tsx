@@ -434,6 +434,7 @@ import {
 import { CAVE_DEPTH, caveGloom, depthBelow, fundAt, fundKey, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
 import { useKarte, useWegpunkte, type KartenQuelle } from './useKarte';
 import { WorldLichtsaeule, type Lichtsaeule } from './WorldLichtsaeule';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './kloetzchenland.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -4340,6 +4341,7 @@ export function KloetzchenStage({
         dpr={dpr}
       >
         <GrafikRegler />
+        <Leuchten />
         <VoxelSceneContent
           chunkMeshes={chunkList}
           decor={decor}

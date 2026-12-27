@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { WORLD_POSE_FLAG_DRAGON } from '@brett-und-blatt/online';
 import {
   DEFAULT_INTERPOLATION_DELAY_MS,
   DEFAULT_MAX_EXTRAPOLATION_MS,
@@ -1001,5 +1002,15 @@ describe('Sitz-Flag (L5 #1872)', () => {
     expect(back?.flags).toBe(WORLD_POSE_FLAG_GROUNDED | WORLD_POSE_FLAG_SIT);
     expect(poseFlagsToAction(back!.flags)).toBe('sitzen');
     expect(WORLD_POSE_FLAG_SIT).not.toBe(WORLD_POSE_FLAG_TELEPORT);
+  });
+});
+
+describe('Drachen-Posen bei Mitspielern', () => {
+  const packet = (flags: number, v: number) => ({ seat: 0, pos: [0, 50, 0] as [number, number, number], vel: [v, 0, 0] as [number, number, number], yaw: 0, clip: 'sitzen', flags, seq: 1 });
+  it('lässt das Drachentempo nur mit Drachen-Bits und nur dort zu, wo es eingestellt ist', () => {
+    const drache = WORLD_POSE_FLAG_DRAGON;
+    expect(validateWorldPose(packet(drache, 65), null, 0, { dragonSpeed: 72 }).ok).toBe(true);
+    expect(validateWorldPose(packet(drache, 65), null, 0).ok).toBe(false);
+    expect(validateWorldPose(packet(0, 65), null, 0, { dragonSpeed: 72 }).ok).toBe(false);
   });
 });

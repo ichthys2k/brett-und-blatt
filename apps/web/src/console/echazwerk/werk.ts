@@ -144,6 +144,10 @@ export class Werk {
     this.sende({ art: 'zunft', key });
   }
 
+  abbestellen(): void {
+    this.sende({ art: 'abbestellen' });
+  }
+
   /** Die Meldung nach der Rückkehr ist gelesen. */
   begruesst(): void {
     if (this.stand.rueckkehr) this.setze({ rueckkehr: null });

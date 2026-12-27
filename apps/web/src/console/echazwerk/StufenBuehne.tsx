@@ -2,12 +2,13 @@
  * Was die Spielstufen in die Landschaft stellen: Sägebock (ab Stufe 2), Mühlkanal und Zahnräder an angetriebenen
  * Werkstätten (ab Stufe 3), Fähnchen an den Sortierweichen und den Esel, der zwischen zwei Häusern hin und her trottet.
  */
-import { BUILDING } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS } from '@brett-und-blatt/fabrik';
 import { useFrame } from '@react-three/fiber';
-import { useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Group, Mesh, MeshLambertMaterial } from 'three';
 import { FLAECHE } from './flaeche';
-import { WARENFARBE } from './haeuser';
+import type { HelferTeil } from './bauplan';
+import { WARENFARBE, hausGeometrie } from './haeuser';
 import type { Werk } from './werk';
 import { BOCK, KANAL, SPEC } from './zug';
 
@@ -123,6 +124,41 @@ function Faehnchen({ werk }: { werk: Werk }) {
   );
 }
 
+/** Wo der Bauhelfer noch bauen will, stehen Geisterhäuser; er selbst wartet beim ersten und winkt. */
+function Helfer({ teile }: { teile: readonly HelferTeil[] }) {
+  const arm = useRef<Group>(null);
+  const formen = useMemo(() => new Map([...new Set(teile.map((t) => t.type))].map((type) => [type, hausGeometrie(type, 0)])), [teile]);
+  useEffect(() => () => formen.forEach((f) => f.dispose()), [formen]);
+  useFrame(({ clock }) => arm.current && (arm.current.rotation.z = 2.4 + Math.sin(clock.elapsedTime * 3) * 0.3));
+  const ort = (t: HelferTeil): [number, number] => [FLAECHE.x0 + (t.at % SPEC.width) + BUILDINGS[t.type]!.width / 2, FLAECHE.z0 + Math.floor(t.at / SPEC.width) + BUILDINGS[t.type]!.height / 2];
+  const erst = teile[0];
+  if (!erst) return null;
+  const [hx, hz] = ort(erst);
+  return (
+    <group>
+      {teile.map((t) => {
+        const [x, z] = ort(t);
+        return (
+          <mesh key={`${t.nr}-${t.at}`} geometry={formen.get(t.type)} position={[x, 0.05, z]}>
+            <meshBasicMaterial vertexColors transparent opacity={0.4} depthWrite={false} />
+          </mesh>
+        );
+      })}
+      <group position={[hx, 0, hz + BUILDINGS[erst.type]!.height / 2 + 0.6]} scale={1.5}>
+        <Kasten at={[-0.14, 0.3, 0]} size={[0.18, 0.6, 0.2]} farbe="#4a3a2a" />
+        <Kasten at={[0.14, 0.3, 0]} size={[0.18, 0.6, 0.2]} farbe="#4a3a2a" />
+        <Kasten at={[0, 0.9, 0]} size={[0.56, 0.62, 0.34]} farbe="#2f7d6b" />
+        <Kasten at={[0, 1.4, 0]} size={[0.36, 0.34, 0.34]} farbe="#f0c49a" />
+        <Kasten at={[0, 1.64, 0]} size={[0.5, 0.14, 0.46]} farbe="#f0b23c" />
+        <Kasten at={[-0.36, 0.9, 0]} size={[0.14, 0.56, 0.16]} farbe="#2f7d6b" />
+        <group ref={arm} position={[0.34, 1.14, 0]}>
+          <Kasten at={[0, -0.24, 0]} size={[0.14, 0.56, 0.16]} farbe="#2f7d6b" />
+        </group>
+      </group>
+    </group>
+  );
+}
+
 /** Über jeder angetriebenen Werkstatt dreht sich ein Zahnrad. */
 function Zahnraeder({ felder }: { felder: readonly number[] }) {
   const alle = useRef<Group>(null);
@@ -142,6 +178,8 @@ function Zahnraeder({ felder }: { felder: readonly number[] }) {
   );
 }
 
+const KEINE: readonly HelferTeil[] = [];
+
 export function StufenBuehne({ werk }: { werk: Werk }) {
   const stufe = useSyncExternalStore(werk.abonniere, () => werk.stand.stufe);
   if (!stufe || stufe.epoche < 2) return null;
@@ -151,6 +189,7 @@ export function StufenBuehne({ werk }: { werk: Werk }) {
       {stufe.epoche >= 3 && <Muehlkanal />}
       <Zahnraeder felder={stufe.angetrieben} />
       <Faehnchen werk={werk} />
+      <Helfer teile={stufe.helfer ?? KEINE} />
       <Esel werk={werk} />
     </group>
   );

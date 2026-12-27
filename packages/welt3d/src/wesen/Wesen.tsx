@@ -10,6 +10,7 @@ import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { AnimationMixer, type AnimationAction, type Group, type Sprite } from 'three';
 import { AvatarRig3D, type AvatarPoseRefState } from '../avatar/AvatarRig3D';
+import { ruesteSaum } from '../stoffe/figur';
 import { useBlase } from './blase';
 
 export interface WesenProps {
@@ -55,6 +56,7 @@ function Tier({ w, i, umgebung, boden, fokus, reagiert }: Kopf & Pick<WesenProps
       .then(({ scene, animations }) => {
         if (!lebt) return;
         const s = scene.clone(true);
+        ruesteSaum(s);
         const mixer = new AnimationMixer(s);
         setModell({ scene: s, mixer, aktionen: new Map(animations.map((a) => [a.name, mixer.clipAction(a)])) });
       })

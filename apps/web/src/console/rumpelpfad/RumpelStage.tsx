@@ -56,7 +56,7 @@ import {
   type WorldVrWalkState,
 } from '@brett-und-blatt/welt3d';
 import { MitspielerNamen } from '@brett-und-blatt/welt3d/sozial/namensschilder';
-import { FARBKURVE } from '@brett-und-blatt/welt3d/grafik';
+import { FARBKURVE, GrafikRegler } from '@brett-und-blatt/welt3d/grafik';
 import { Sonne } from '@brett-und-blatt/welt3d/sonne';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -125,6 +125,7 @@ import { RumpelHindernisse, type RumpelUhr } from './RumpelHindernisse';
 import { RumpelMenge } from './RumpelMenge';
 import { RUMPEL_HORIZON, RumpelHimmel, RumpelLandschaft, RumpelStrecke, Zielbogen } from './RumpelWelt';
 import { announce } from '@brett-und-blatt/ui/announcer';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 
 export interface RumpelHud {
   physicsReady: boolean;
@@ -1006,6 +1007,8 @@ export function RumpelStage({
         camera={{ position: [0, 3.2, 6.2], fov: 55, near: 0.1, far: 260 }}
         gl={{ ...FARBKURVE, antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
+        <GrafikRegler />
+        <Leuchten />
         <color attach="background" args={[RUMPEL_HORIZON]} />
         <fog attach="fog" args={[RUMPEL_HORIZON, 60, FOG_FAR]} />
         <RumpelHimmel />

@@ -3,6 +3,7 @@
  * Geisterbild, der Arbeitsfaden baut mit denselben Regeln; sein Wort gilt.
  */
 import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, WORK_SITES, checkEdit, defaultRecipe, laneDir, laneTier, laneValue, opposite, type Dir, type Edit, type Plot, type Refusal, type SiteSpec } from '@brett-und-blatt/fabrik';
+import { setzePlan, type Bauplan } from './bauplan';
 import { beltEdit, placeEdit, type BeltParts } from '@brett-und-blatt/fabrik/plan';
 import type { Bau } from './protokoll';
 
@@ -24,7 +25,7 @@ export const BOCK = 40 * WORK_SITES[0]!.width + 60;
 /** Ab Stufe 2 kosten Werkstätten Bretter, und die Zahl der Häuser ist begrenzt (Gesamtplan, Spielphasen). */
 export function stufenSpec(epoche: number): BauSpec {
   if (epoche < 2) return SPEC;
-  return { ...SPEC, charged: true, maxMachines: epoche === 2 ? 25 : epoche === 3 ? 45 : 80, bock: BOCK, ...(epoche >= 3 ? { kanal: KANAL } : {}) };
+  return { ...SPEC, charged: true, maxMachines: epoche === 2 ? 25 : epoche === 3 ? 45 : epoche === 4 ? 80 : 140, bock: BOCK, ...(epoche >= 3 ? { kanal: KANAL } : {}) };
 }
 
 /** Liegt das Feld auf dem Sägebock? */
@@ -42,7 +43,9 @@ export type Zug =
   | { art: 'wellen'; felder: number[] }
   | { art: 'abreissen'; felder: number[] }
   /** Bahnfeld eine Vierteldrehung weiter; auf einer Kreuzung kehrt die Brücke um. */
-  | { art: 'drehen'; feld: number };
+  | { art: 'drehen'; feld: number }
+  /** Ein Bauplan mit der Ecke oben links auf (x, y). */
+  | { art: 'bauplan'; plan: Bauplan; x: number; y: number };
 
 export const GRUENDE: Record<Refusal, string> = {
   ground: 'Hier endet die Baufläche.',
@@ -59,6 +62,11 @@ export const GRUENDE: Record<Refusal, string> = {
 export function aenderungFuer(plot: Plot, zug: Zug): { edit: Edit; grund: null } | { edit: null; grund: string } {
   const nein = (grund: string): { edit: null; grund: string } => ({ edit: null, grund });
   switch (zug.art) {
+    case 'bauplan': {
+      // Nur die Prüfung; gesetzt wird in `Ort.baue`, das auch den Rest für den Bauhelfer behält.
+      const r = setzePlan(plot, zug.plan, zug.x, zug.y);
+      return 'grund' in r ? nein(r.grund) : { edit: r.edit ?? {}, grund: null };
+    }
     case 'bahn':
       return pruefe(plot, beltEdit(plot, zug.teile));
     case 'haus': {

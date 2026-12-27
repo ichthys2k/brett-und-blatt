@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { buildFigure3d, type Figure3d } from './build';
 import type { Figure3dQuality, FigureStyle } from './light';
+import { ruesteSaum } from './effekte';
 
 /*
  * Bühne für die Klötzchen-Figur (#1587): eine Leinwand, eine Kamera, Licht von oben links (Stilbibel). Ziehen dreht die
@@ -155,6 +156,7 @@ export function FigureStage({ spec, label, quality = 'einfach', clip = 'stehen',
     st.figure?.dispose();
     if (st.figure) st.scene.remove(st.figure.root);
     const figure = buildFigure3d(spec, { who, quality, ...(head ? { head } : {}), ...(bot ? { bot } : {}), ...(style ? { style } : {}) });
+    ruesteSaum(figure.root);
     st.figure = figure;
     st.scene.add(figure.root);
     frame3d(figure, st.camera);

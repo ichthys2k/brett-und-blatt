@@ -55,7 +55,7 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
       if (e.pointerType === 'touch') finger.add(e.pointerId);
       if (finger.size > 1) {
         // Zweiter Finger: abbrechen, ab jetzt bewegt sich die Ansicht.
-        if (fuehrt !== null) bauer.verwirf();
+        if (fuehrt !== null) bauer.brich();
         return ende();
       }
       if (e.button !== 0) return;
@@ -77,7 +77,8 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
       const o = ort(e, true)!;
       if (!o) return;
       bauer.ziehe(o.feld, o.x, o.y);
-      if (e.pointerType !== 'touch' || !bauer.zieht) return;
+      // Rahmen und Plan sieht man ohne Lupe besser.
+      if (e.pointerType !== 'touch' || !bauer.zieht || bauer.werkzeug.art === 'kopieren') return;
       const { entwurf, werkzeug } = bauer;
       const r = el.getBoundingClientRect();
       onLupe({ x: e.clientX - r.left, y: e.clientY - r.top, feld: werkzeug.art === 'bahn' && entwurf ? entwurf[entwurf.length - 1]! : o.feld });
@@ -87,7 +88,7 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
       if (e.pointerId !== fuehrt) return;
       ende();
       const o = ort(e, true);
-      if (!o) return void bauer.verwirf();
+      if (!o) return void bauer.brich();
       if (!schiebt()) bauer.lasseLos(o.feld);
       else if (!bewegt) bauer.tippe(o.feld);
       // Ein Finger schwebt nicht: Nach dem Loslassen gibt es keinen Zeiger mehr.
@@ -96,7 +97,7 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
     const abbruch = (e: PointerEvent): void => {
       finger.delete(e.pointerId);
       if (e.pointerId !== fuehrt) return;
-      bauer.verwirf();
+      bauer.brich();
       ende();
     };
     const weg = (e: PointerEvent): void => {

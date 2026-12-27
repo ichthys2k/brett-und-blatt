@@ -4,6 +4,7 @@ import { BoxGeometry, Euler, InstancedMesh, Matrix4, MeshLambertMaterial, Quater
 import { HAND_PARTS, REMOTE_HANDS_MAX, REMOTE_HANDS_MAX_PARTS, handParts, type HandKind } from '../hand';
 import type { HaendeNetz } from '../haendeNetz';
 import { TIER, WOOD } from './WorldHaende';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 /*
  * Werkzeuge und Ausrüstung in den Händen der Mitspieler, für alle zusammen ein Zeichenaufruf. Die Modelle sind dieselben wie in
@@ -34,6 +35,7 @@ interface Props {
 export function WorldMitspielerHaende({ netz, members, boneRef, fadeRef, playerPoseRef, poseRef }: Props) {
   const mesh = useMemo(() => {
     const m = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshLambertMaterial({ emissive: '#3a332c' }), REMOTE_HANDS_MAX_PARTS);
+    ruesteSaum(m.material as MeshLambertMaterial);
     m.name = 'kzl-mitspieler-haende';
     m.setColorAt(0, WOOD);
     m.frustumCulled = false;

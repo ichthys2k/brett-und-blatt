@@ -16,7 +16,8 @@ import { MyMatches, RoundStart, Standings } from '../tournament/TournamentDispla
  * immer einen Streifen mit Stand und nächster Partie. Ist die Partie bereit, öffnet sich eine Karte mit Zähler und
  * führt direkt in den Raum; nach der Partie bringt der gemeinsame Rückweg wieder in die Stadt. Alles Inhaltliche kommt
  * von den Bausteinen der Turnierseite, die als Ausweg unverändert bleibt. Nur Namen und der Stand des Turniers, keine
- * neue Rangliste (`docs/jugendschutz.md`).
+ * neue Rangliste (`docs/jugendschutz.md`). Während eines Spiels in der Stadt ist das Band `ruhig`: nichts erscheint, und
+ * was inzwischen passiert ist, meldet es danach.
  */
 
 /** Sekunden, bis die Stadt von selbst in die bereite Partie wechselt. */
@@ -27,18 +28,18 @@ export function aktiveTurniere(bekannt: readonly KnownTournament[]): KnownTourna
   return bekannt.filter((k) => !k.archived && !isOfflineCode(k.code) && k.phase !== 'finished').slice(0, 2);
 }
 
-export function TurnierBand({ onWeg }: { onWeg: (ankunft: string) => void }) {
+export function TurnierBand({ ruhig, onWeg }: { ruhig: boolean; onWeg: (ankunft: string) => void }) {
   const liste = useMemo(() => aktiveTurniere(storage.loadTournaments()), []);
   return (
     <>
       {liste.map((k, i) => (
-        <Band key={k.code} code={k.code} reihe={i} onWeg={onWeg} />
+        <Band key={k.code} code={k.code} reihe={i} ruhig={ruhig} onWeg={onWeg} />
       ))}
     </>
   );
 }
 
-function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ankunft: string) => void }) {
+function Band({ code, reihe, ruhig, onWeg }: { code: string; reihe: number; ruhig: boolean; onWeg: (ankunft: string) => void }) {
   const profile = useMemo(() => storage.loadProfile(), []);
   const [state, send] = useTournament(code, profile ?? GUEST);
   const view = state.view;
@@ -64,7 +65,7 @@ function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ank
 
   // Der Gegner ist bereit: Karte öffnen und, falls die Seite im Hintergrund liegt, Bescheid geben.
   useEffect(() => {
-    if (!view || !bereit) return;
+    if (ruhig || !view || !bereit) return;
     const seite = bereit.slots.findIndex((s) => s.player === ich);
     const key = `${bereit.id}/${bereit.readyAt[1 - seite]}`;
     if (gemeldet.current.has(key)) return;
@@ -72,11 +73,11 @@ function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ank
     setOffen(true);
     const gegner = view.players.find((p) => p.id === bereit.slots[1 - seite]!.player);
     notifyTurn(view.settings.name, t('tournament.notifyReady', { name: gegner?.name ?? '' }));
-  }, [view, bereit, ich]);
+  }, [ruhig, view, bereit, ich]);
 
   // Eine Partie von mir geht los (nur der Wechsel, nicht der Stand beim Betreten): Zähler, dann in den Raum.
   useEffect(() => {
-    if (!view || !ich) return;
+    if (ruhig || !view || !ich) return;
     const laufend = meine.filter((m) => m.status === 'running' && m.roomCode);
     const vorher = bekannt.current;
     bekannt.current = new Set(laufend.map((m) => m.roomCode!));
@@ -86,11 +87,18 @@ function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ank
       setEintritt({ raum: neu.roomCode!, sekunden: EINTRITT_SEKUNDEN });
       notifyTurn(view.settings.name, 'Deine Turnierpartie beginnt.');
     }
-  }, [view, ich, meine]);
+  }, [ruhig, view, ich, meine]);
+
+  // Beginnt ein Spiel, schließt sich das Fenster; ein laufender Zähler würde sonst mitten hinein in den Raum wechseln.
+  useEffect(() => {
+    if (!ruhig) return;
+    setOffen(false);
+    setEintritt(null);
+  }, [ruhig]);
 
   // Taste T öffnet das Fenster, auch bei eingefangener Maus (der Zeiger wird dafür freigegeben).
   useEffect(() => {
-    if (reihe !== 0) return;
+    if (reihe !== 0 || ruhig) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'KeyT' || e.ctrlKey || e.metaKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
@@ -100,7 +108,7 @@ function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ank
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [reihe]);
+  }, [reihe, ruhig]);
   // Wird das Fenster automatisch geöffnet, den Zeiger freigeben, sonst ist es nicht bedienbar.
   useEffect(() => {
     if (offen && document.pointerLockElement) document.exitPointerLock();
@@ -118,7 +126,7 @@ function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ank
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eintritt]);
 
-  if (!view || !ich || view.phase === 'finished') return null;
+  if (ruhig || !view || !ich || view.phase === 'finished') return null;
 
   const reihenfolge = [...view.table].sort((a, b) => b.points - a.points);
   const platz = reihenfolge.findIndex((r) => r.player === ich);

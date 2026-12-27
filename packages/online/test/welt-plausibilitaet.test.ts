@@ -3,6 +3,7 @@ import {
   DEFAULT_WORLD_MOVEMENT_LIMITS,
   PROTOCOL_VERSION,
   Room,
+  WORLD_POSE_FLAG_DRAGON,
   WORLD_POSE_FLAG_FLIGHT,
   WORLD_POSE_FLAG_TELEPORT,
   WorldMotionTracker,
@@ -310,5 +311,22 @@ describe('Welt-Raum: Rate in Blöcken und Weltstand mit bau (WA-N)', () => {
     });
     const runs = env.room.snapshot().worldState?.chunks?.['0,1,0'];
     expect(worldChunkDeltas([0, 1, 0], decodeWorldChunk(runs)!)).toEqual([[0, 1, 0, 1, 70], [0, 1, 0, 2, 71, 9], [0, 1, 0, 3, 72]]);
+  });
+});
+
+describe('Drache', () => {
+  const paths = [[[0, 0], [100, 0]]] as const;
+  it('darf in der Stadt überall schnell fliegen und stürzen', () => {
+    const t = new WorldMotionTracker();
+    expect(t.check([900, 100, 900], WORLD_POSE_FLAG_DRAGON, 0, [], [], paths).ok).toBe(true);
+    expect(t.check([965, 45, 900], WORLD_POSE_FLAG_DRAGON, 1000, [], [], paths).ok).toBe(true);
+  });
+  it('gilt außerhalb der Stadt nicht und nicht beliebig schnell', () => {
+    const aussen = new WorldMotionTracker();
+    aussen.check([0, 0, 0], WORLD_POSE_FLAG_DRAGON, 0);
+    expect(aussen.check([60, 0, 0], WORLD_POSE_FLAG_DRAGON, 1000).ok).toBe(false);
+    const t = new WorldMotionTracker();
+    t.check([0, 50, 0], WORLD_POSE_FLAG_DRAGON, 0, [], [], paths);
+    expect(t.check([300, 50, 0], WORLD_POSE_FLAG_DRAGON, 1000, [], [], paths).ok).toBe(false);
   });
 });

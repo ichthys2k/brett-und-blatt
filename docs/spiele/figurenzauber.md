@@ -3,8 +3,8 @@
 Verdeckte Rollen in 3D, gewaltfrei, Vorbild ist die Familie der Rollenspiele à la „Murder Mystery“: eigene Regeln, eigene
 Figuren. Seit 27.12.2026 in der Spielebibliothek, im Start-Regal „Welten & Abenteuer“, unter „3D-Welten“ und (schon vorher)
 als Portal in Mutschelbach; Adresse `#/figurenzauber`. Die Kachel steht in `apps/web/src/lib/directGames.ts`, ihr Bild nimmt
-die CI aus `#/figurenzauber?vorschau=1` (Karte mit eigener Figur, ohne Server). Zwei Karten: „Burg Lichtenstein“ (Standard)
-und „Schule“; die Raumleitung wählt im Warteraum (`figur`-Aktion `map`, nur zwischen den Runden).
+die CI aus `#/figurenzauber?vorschau=1` (Karte mit eigener Figur, ohne Server). Drei Karten: „Burg Lichtenstein“ (Standard),
+„Schule“ und „Altstadt“; die Raumleitung wählt im Warteraum (`figur`-Aktion `map`, nur zwischen den Runden).
 
 ## Regeln
 
@@ -101,18 +101,19 @@ laut).
 | --- | --- |
 | Berühren bzw. nur gehörter Zauber | `ds-zauber` |
 | Zauberkarte (gesehen) | `drachen-angriff`, dann `ds-zauber` |
-| Laterne | `nh-gold-glanz` |
+| Laterne | `fz-laterne` |
 | Verwandlung | `kenney-aufprall-holz` |
 | selbst verwandelt | `leben-weg` |
 | Verwandler enttarnt | `stapel-fertig` |
-| Schritte anderer (bis 12 m, geduckt still) | `schritt-stein` |
-| Gleitschirm (eigener als Dauerklang, andere beim Öffnen) | `umgebung-wind-wueste` |
+| Schritte anderer (bis 12 m, geduckt still) | `fz-schritt` |
+| Gleitschirm (eigener als Dauerklang, andere beim Öffnen) | `fz-gleitschirm` |
 | Siegel genommen | `punkte-sammeln` |
-| Winde besetzt | `kenney-aufprall-metall` |
+| Winde besetzt | `fz-winde` |
 | Schule: Licht aus / wieder an | `tuer-zu` mit `kenney-aufprall-metall` / `kenney-aufprall-metall` |
 | Schule: Aufzug fährt an, Scheppern im Schacht | `kenney-aufprall-metall` |
 | Schule: Trampolin / Dachziegel / Geheimweg | `kenney-landen` / `kenney-aufprall-stein` / `kenney-abbauen-holz` |
 | Tor auf / zu | `tuer-auf` / `tuer-zu` |
+| Fallgatter | `fz-fallgatter` |
 | Neue Runde / Los | `ansage` / `los-pfiff` |
 | 30 s / letzte 10 s | `zeit-knapp` / `countdown-tick` |
 | Zeit um / Runde zu Ende | `zeit-um` / `ansage` |
@@ -189,8 +190,32 @@ hat er eine Klappe zum Durchkriechen.
 - Die Wege sind mit der echten Bewegung getestet (`apps/web/test/figurenzauberSchule.test.ts`), Bots spielen die Karte zu
   Ende (`packages/online/test/figurenzauberBots.test.ts`).
 
+## Karte „Altstadt“
+
+Marktplatz in einer Stadtmauer, viel Weg über die Dächer (`packages/worlds/figurenzauber/src/altstadt/`: `map.ts` nur
+Daten, `decor.ts` Kenney-Teile; `AltstadtKarte.tsx`). Rathaus mit Durchgang, fünf Häuser, begehbarer Speicher, Schmiede
+mit ummauertem Hinterhof und ein Kirchturm in zwei Stufen. Runde 4 Minuten, bis 32 Startplätze auf dem Markt. Planken
+verbinden Dächer. Helfer für Kästen, Wände und Leitern teilt sie sich mit der Schule (`src/boxes.ts`).
+
+| Ziel | Weg 1 | Weg 2 |
+| --- | --- | --- |
+| Siegel Turm | zwei Leitern | Wandlauf an der Westseite, dann die obere Leiter |
+| Siegel Rathausdach | Leiter an der Bäckerei, dann über die Planke | Markise vor dem Rathaus (Trampolin) |
+| Siegel Hinterhof | über die Mauer (Leitern) | Kriechloch an der Ostseite |
+| Siegel Lager | Lagertor mit Zeitschalter (Platte, 6 s offen) | Kriechklappe |
+| Winde Mühlhaus | Leiter von Osten | Wandsprung am Schornsteinpfeiler |
+| Winde Bäckerei | Leiter von der Nordgasse | über die Dächer |
+
+- Zeittor im Rathaus-Durchgang: 9 s offen, 7 s zu.
+- Das Kontordach erreicht man auch mit Wandlauf an der Westseite.
+- Geheimwege des Verwandlers: Brunnenschacht aufs Gasthofdach, lose Bretter im Hinterhof aufs Kontordach.
+- Spuren: Kriechloch und Klappe scheppern, Markise und Dachziegel sind zu hören.
+- Die Wege sind mit der echten Bewegung getestet (`apps/web/test/figurenzauberAltstadt.test.ts`), Bots spielen die Karte
+  zu Ende.
+
 ## Offen
 
+- Altstadt mit Menschen ausprobieren: Größe, Dachwege, ob die Winden zu weit auseinander liegen.
 - Schule mit Menschen ausprobieren: Dauer der Dunkelheit, ob der Aufzug genutzt wird, Größe der Karte bei wenigen, neuer
   Pausenhof (Deckung, Sichtlinien, Kletterwege).
 
@@ -199,6 +224,6 @@ hat er eine Klappe zum Durchkriechen.
   gestaffelt).
 - Der Server hat keine Physik: Er prüft Tempo und Kartengrenzen, nicht ob jemand durch Wände läuft.
 - Klänge mit Menschen abhören (Lautstärke, Hörradius, ob die Schritte stören).
-- Geisterfunken, VR, eigene Klänge; Gesten mit mehreren Menschen und Sprechblasen auf echtem Handy ausprobieren; Controller und echtes Handy noch nicht in der Hand gehabt (auch nicht mit Vollbild und gefangener Maus).
+- Geisterfunken, VR; Gesten mit mehreren Menschen und Sprechblasen auf echtem Handy ausprobieren; Controller und echtes Handy noch nicht in der Hand gehabt (auch nicht mit Vollbild und gefangener Maus).
 - Nicht in den Torbögen des Dorfs (`PORTAL_ZIELE_GEPRUEFT` in `apps/web/src/lib/dorfPortale.ts`).
 - Schneegestöber könnte die Burg übernehmen (dort steht bisher der erfundene Bausatz `schloss`).
