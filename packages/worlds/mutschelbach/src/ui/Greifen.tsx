@@ -6,6 +6,7 @@ import { GREIF_STATIONEN, type Horst } from '../greifen';
 import { abheben, aufsetzen, BAEUMEN_BRILLE, haltung, neuerZustand, schritt, type GreifLage, type Zustand } from './greifAnim';
 import { amRumpf, GELENK_NAMEN, greifGeometrie, greifKoerper, SITZ, TIERSITZ, type GreifKoerper } from './greifModell';
 import { netz } from './netz';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 export type { GreifLage } from './greifAnim';
 
@@ -66,6 +67,13 @@ export function Greife({
 }) {
   const horstGeo = useMemo(horst, []);
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: DoubleSide }), []);
+  // Die Greife bekommen den Kantensaum der Figuren, die Horste (gleiche Angaben) nicht.
+  const fellStoff = useMemo(() => {
+    const stoff = material.clone();
+    ruesteSaum(stoff);
+    return stoff;
+  }, [material]);
+  useEffect(() => () => fellStoff.dispose(), [fellStoff]);
   const formen = useRef(new Map<string, BufferGeometry>());
   const tiere = useRef(new Map<string, Tier>());
   const gruppe = useRef<Group>(null);
@@ -116,7 +124,7 @@ export function Greife({
       t?.koerper.mesh.removeFromParent();
       let geo = formen.current.get(schluessel);
       if (!geo) formen.current.set(schluessel, (geo = greifGeometrie(farbe, !schlicht)));
-      t = { koerper: greifKoerper(geo, material), zustand: t?.zustand ?? neuerZustand(versatz, fliegt), geo: schluessel };
+      t = { koerper: greifKoerper(geo, fellStoff), zustand: t?.zustand ?? neuerZustand(versatz, fliegt), geo: schluessel };
       tiere.current.set(key, t);
       wurzel.add(t.koerper.mesh);
       return t;

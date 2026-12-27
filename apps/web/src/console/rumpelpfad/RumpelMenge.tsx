@@ -9,6 +9,7 @@ import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, MeshToonMaterial, Vector3, type Material } from 'three';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 const HEIGHT = 1.35;
 const RUN_FRAMES = 8;
@@ -100,6 +101,7 @@ export function RumpelMenge({ members, getPoseRef }: { members: readonly MengenM
   const mesh = useMemo(() => {
     const m = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshToonMaterial(), 64 * MAX_BLOCKS);
     m.name = 'rmp-menge';
+    ruesteSaum(m.material as Material);
     m.frustumCulled = false;
     m.instanceMatrix.setUsage(DynamicDrawUsage);
     m.setColorAt(0, new Color(1, 1, 1));

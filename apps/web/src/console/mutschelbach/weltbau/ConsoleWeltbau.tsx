@@ -100,6 +100,8 @@ import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, t
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
 import { WERKZEUGE, type Aktionen, type EditorZustand, type GebietWahl, type PinselModus, type PinselWahl, type Werkzeug, type WirkWahl, type LebenWahl, type AuftragWahl } from './typen';
 import { grundHoehe, specsFuer, vorschauFuer } from './werkzeuge';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
+import { GrafikRegler } from '@brett-und-blatt/welt3d/grafik';
 
 /*
  * Welt-Editor für Mutschelbach (#2116, E1–E3): Deko setzen und verschieben, Häuser aus Teilen bauen, Stadt umbauen
@@ -779,6 +781,8 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
     <div data-testid="weltbau" style={{ position: 'fixed', inset: 0, zIndex: 40, background: '#bfe3f2', font: '13px/1.4 system-ui', color: '#2a2118', userSelect: 'none' }}>
       <div style={{ position: 'absolute', inset: 0 }} tabIndex={-1}>
         <Canvas camera={{ fov: 50, near: 0.5, far: 5000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
+          <GrafikRegler />
+          <Leuchten />
           <Szene zustand={zustand} aktionen={aktionen} zellen={zellen} kameraZiel={kameraZiel} relief={relief} umgebung={umgebung} mitbauer={live?.leute} />
         </Canvas>
       </div>

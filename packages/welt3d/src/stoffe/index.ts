@@ -6,4 +6,4 @@ export { GLSL_HIMMEL, HIMMEL_SPIEGEL, NACHT_LICHT, eigenerHimmel, himmelLicht, t
 export { GLSL_WASSER, uferNetz, wasserStoff, type WasserOptionen } from './wasser';
 export { GLSL_WELLEN } from './wellen';
 export { GLSL_SCHAUM } from './schaum';
-export { figurEffekte, ruesteFigur, type FigurEffekte } from './figur';
+export { figurEffekte, ruesteFigur, ruesteSaum, type FigurEffekte, type FigurZiel } from './figur';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, ShaderMaterial } from 'three';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial } from 'three';
 import { leuchtenGewuenscht } from '../src/leuchten/Leuchten';
 import { anzuenden } from '../src/leuchten/LeuchtenBild';
 
@@ -29,5 +29,16 @@ describe('welt3d/leuchten: Stoffe', () => {
     for (const zurueckstellen of zurueck.values()) zurueckstellen();
     expect(glut.color.r).toBeCloseTo(vorher);
     expect(shader.fragmentShader).toBe(roh);
+  });
+
+  it('verstärkt bei selbst leuchtenden Stoffen das eigene Licht statt der Grundfarbe', () => {
+    const lampe = new MeshStandardMaterial({ color: '#fff1a8', emissive: '#ffc93c', emissiveIntensity: 1.2, userData: { glut: 2 } });
+    const farbe = lampe.color.clone();
+    const zurueck = new Map();
+    anzuenden(new Mesh(new BoxGeometry(), lampe), zurueck);
+    expect(lampe.emissiveIntensity).toBeCloseTo(2.4);
+    expect(lampe.color.equals(farbe)).toBe(true);
+    for (const zurueckstellen of zurueck.values()) zurueckstellen();
+    expect(lampe.emissiveIntensity).toBeCloseTo(1.2);
   });
 });

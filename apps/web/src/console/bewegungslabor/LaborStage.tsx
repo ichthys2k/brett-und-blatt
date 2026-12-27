@@ -89,6 +89,7 @@ import {
   type LaborRamp,
 } from './laborCourse';
 import { LABOR_RUN_CONFIG, laborLevelId, type LaborRunResult } from './lauf';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 export interface LaborHudSnapshot {
   physicsReady: boolean;
@@ -752,7 +753,7 @@ export function LaborStage({
         <group ref={dummyMeshRef} name="bwl-dummy" position={[LABOR_DUMMY_HOME[0], 0.7, LABOR_DUMMY_HOME[2]]}>
           <mesh>
             <capsuleGeometry args={[0.28, 0.84, 4, 12]} />
-            <meshToonMaterial color="#e2745b" />
+            <meshToonMaterial ref={(m) => void (m && ruesteSaum(m))} color="#e2745b" />
           </mesh>
         </group>
 

@@ -6,6 +6,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Figure3d, Figure3dMix, Figure3dOptions } from './build';
+import { ruesteSaum } from './effekte';
 import { kenneyFigureFor, type KenneyFigureId } from './light';
 
 /*
@@ -16,7 +17,6 @@ import { kenneyFigureFor, type KenneyFigureId } from './light';
  * Geometrie und Materialien geteilt (Klon mit eigenem Skelett); bis es da ist, bleibt die Wurzel leer.
  * Ohne Tier: `who: 'pet'` baut weiterhin die Klötzchen-Fassung (siehe `buildFigure3d`).
  */
-
 const KIT = 'mini-characters';
 
 /** Höhe der Klötzchen-Figur in ihren Einheiten (siehe `figur3d.test.ts`); das Modell ist etwa 0,78 hoch. */
@@ -73,6 +73,8 @@ interface Rig {
 
 function makeRig(gltf: GLTF): Rig {
   const root = cloneSkinned(gltf.scene);
+  // Die Stoffe teilen sich alle Figuren dieses Modells: nur der Kantensaum (einmal je Stoff).
+  ruesteSaum(root);
   root.traverse((o) => {
     // Keine Schatten, nicht anklickbar; das Skelett bewegt die Netze aus ihrer Grundlage heraus.
     o.raycast = () => undefined;
@@ -108,7 +110,7 @@ export function buildKenneyFigure(spec: FigureSpec, options: Pick<Figure3dOption
   root.add(holder);
   let rig: Rig | null = null;
   let disposed = false;
-  void loadKenneyFigure(id).then(
+  const ready = loadKenneyFigure(id).then(
     (gltf) => {
       if (disposed) return;
       rig = makeRig(gltf);
@@ -138,6 +140,7 @@ export function buildKenneyFigure(spec: FigureSpec, options: Pick<Figure3dOption
     person: null,
     pet: null,
     bounds,
+    ready,
     pose(clipId: string, ms: number, mix: Figure3dMix = {}): boolean {
       if (!rig) return false;
       weights.clear();

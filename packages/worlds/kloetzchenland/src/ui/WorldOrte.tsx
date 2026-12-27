@@ -46,6 +46,7 @@ const MATS = {
   sahne: mat('#f6ead0'),
   glimmer: mat('#fff0a0', '#ffd860', 1),
 };
+MATS.glimmer.userData.glut = 1.8;
 
 /** Höhe des Stand-Sockels: die höchste Geländekante unter dem Grundriss (der Sockel füllt Gefälle auf); `null`, solange Gelände fehlt. */
 function standBaseY(at: SurfaceAt): number | null {
