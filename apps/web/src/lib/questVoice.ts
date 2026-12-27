@@ -6,7 +6,7 @@ import { getSoundSettings, useSoundSettings } from './sound';
 /* Spricht Zeilen der Geschichten: eigener Abspieler, damit „Weiter“ und Schließen sofort verstummen. */
 export function questVoiceFile(speaker: string, text: string): string | null {
   const figure = QUEST_FIGURES[speaker];
-  return figure && !figure.silent ? `${import.meta.env.BASE_URL}klaenge/quests/${figure.key}-${lineKey(text)}.mp3` : null;
+  return figure ? `${import.meta.env.BASE_URL}klaenge/quests/${figure.key}-${lineKey(text)}.mp3` : null;
 }
 
 export function useQuestVoice(lines: readonly { speaker: string; text: string }[]): { speaks: boolean; say: (speaker: string, text: string) => void } {

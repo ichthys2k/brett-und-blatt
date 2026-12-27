@@ -34,6 +34,18 @@ import spatz from '../assets/figuren/spatz.webp';
 import spatzGanz from '../assets/figuren/spatz-ganz.webp';
 import specht from '../assets/figuren/specht.webp';
 import spechtGanz from '../assets/figuren/specht-ganz.webp';
+import oskar from '../assets/figuren/oskar.webp';
+import oskarGanz from '../assets/figuren/oskar-ganz.webp';
+import emil from '../assets/figuren/emil.webp';
+import emilGanz from '../assets/figuren/emil-ganz.webp';
+import paula from '../assets/figuren/paula.webp';
+import paulaGanz from '../assets/figuren/paula-ganz.webp';
+import hedda from '../assets/figuren/hedda.webp';
+import heddaGanz from '../assets/figuren/hedda-ganz.webp';
+import dora from '../assets/figuren/dora.webp';
+import doraGanz from '../assets/figuren/dora-ganz.webp';
+import schafigel from '../assets/figuren/schafigel.webp';
+import schafigelGanz from '../assets/figuren/schafigel-ganz.webp';
 
 /*
  * Gemalte Bilder und Stimmen der Figuren in den Geschichten (Auswahl vom 27.12.2026). Die Aufnahmen liegen im
@@ -44,14 +56,12 @@ export interface QuestFigure {
   key: string;
   portrait: string;
   full: string;
-  /** Noch keine Stimme gewählt. */
-  silent?: boolean;
 }
 
 export const QUEST_FIGURES: Readonly<Record<string, QuestFigure>> = {
   'Baumeister Biber': { key: 'biber', portrait: biber, full: biberGanz },
   'Bäckerin Gans': { key: 'gans', portrait: gans, full: gansGanz },
-  'Emmi Eichhorn': { key: 'emmi', portrait: emmi, full: emmiGanz, silent: true },
+  'Emmi Eichhorn': { key: 'emmi', portrait: emmi, full: emmiGanz },
   'Herr Igel': { key: 'igel', portrait: igel, full: igelGanz },
   'Küsterin Eule': { key: 'eule', portrait: eule, full: euleGanz },
   'Maus Mimi': { key: 'mimi', portrait: mimi, full: mimiGanz },
@@ -67,4 +77,10 @@ export const QUEST_FIGURES: Readonly<Record<string, QuestFigure>> = {
   'Specht Pauli': { key: 'specht', portrait: specht, full: spechtGanz },
   'Maulwurf Mats': { key: 'mats', portrait: mats, full: matsGanz },
   'Wirtin Bärbel': { key: 'baerbel', portrait: baerbel, full: baerbelGanz },
+  'Otter Oskar': { key: 'oskar', portrait: oskar, full: oskarGanz },
+  'Ente Emil': { key: 'emil', portrait: emil, full: emilGanz },
+  'Eule Paula': { key: 'paula', portrait: paula, full: paulaGanz },
+  'Hase Hedda': { key: 'hedda', portrait: hedda, full: heddaGanz },
+  'Dachs Dora': { key: 'dora', portrait: dora, full: doraGanz },
+  'Schäfer Igel': { key: 'schafigel', portrait: schafigel, full: schafigelGanz },
 };
