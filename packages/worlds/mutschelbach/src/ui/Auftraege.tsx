@@ -96,14 +96,15 @@ function spurTeile(bild: AuftragsBestimmung['bild'], p: Stelle): Teil[] {
   return teile;
 }
 
-/** Zwei Latten, die von unten links im angegebenen Winkel auseinandergehen, stehend und nach Süden gewandt. */
+/** Eine helle Tafel über Kopfhöhe mit zwei Latten im angegebenen Winkel, von beiden Seiten lesbar. */
 function winkelTeile(grad: number, p: Stelle): Teil[] {
-  const latte = (w: number, farbe: string): Teil => {
-    const geo = new BoxGeometry(1.1, 0.12, 0.08).translate(0.55, 0, 0).rotateZ(w);
-    return [geo, farbe, [p.x - (grad > 90 ? 0 : 0.5), p.y + 0.6, p.z]];
-  };
-  const x = grad > 90 ? p.x : p.x - 0.5;
-  return [kiste(0.1, 0.6, 0.1, '#7a4a24', x, p.y + 0.3, p.z), latte(0, '#c4863a'), latte((grad * Math.PI) / 180, '#d9a441'), [new CylinderGeometry(0.11, 0.11, 0.12, 10), '#3f7fb5', [x, p.y + 0.6, p.z], [Math.PI / 2, 0, 0]]];
+  // Scheitel so, dass die Latten auf der Tafel Platz haben.
+  const x = p.x + (grad > 90 ? 0 : -0.5);
+  const y = p.y + 1.85;
+  const latten = [-0.07, 0.07].flatMap((dz) =>
+    [0, (grad * Math.PI) / 180].map((w): Teil => [new BoxGeometry(0.85, 0.12, 0.06).translate(0.42, 0, 0).rotateZ(w), '#7a3c12', [x, y, p.z + dz]]),
+  );
+  return [kiste(0.12, 1.5, 0.08, '#7a4a24', p.x, p.y + 0.75, p.z), kiste(1.9, 1.35, 0.07, '#fbf1d6', p.x, p.y + 2.2, p.z), ...latten, ...[-0.09, 0.09].map((dz): Teil => [new CylinderGeometry(0.1, 0.1, 0.05, 10), '#3f7fb5', [x, y, p.z + dz], [Math.PI / 2, 0, 0]])];
 }
 
 /** Ein Beet: Erde, dann Keimling oder reife Pflanze. */
@@ -154,7 +155,7 @@ function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lag
     for (const o of m.stationen) {
       const p = dahinter(stationen[o.id]!);
       teile.push(...tafelchen(p));
-      if (erledigt.has(o.teil)) teile.push(...stange({ x: p.x - 0.7, y: p.y, z: p.z }, '#ffcf33'));
+      if (erledigt.has(o.teil)) teile.push(...stange({ x: p.x - 1.7, y: p.y, z: p.z }, '#ffcf33'));
       schriften.push({ text: o.schild!, x: p.x, y: p.y + 1.65, z: p.z, breite: 2.2 });
     }
     return { teile, schriften };

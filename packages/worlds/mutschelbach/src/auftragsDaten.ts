@@ -328,7 +328,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
           Dachs: 'Der Dachs hat fünf Zehen und eine breite Pfote. Zähle noch einmal.',
           '': 'Zähle die Zehen: Es sind vier, dazu Krallen.',
         }),
-        spur('spur-dachs', 'dachs', -212, -152, 'Eine breite Pfote mit fünf Zehen und langen Krallen.', 'Dachs', 'Richtig: Fünf Zehen mit langen Krallen. Der Dachs gräbt damit.', {
+        spur('spur-dachs', 'dachs', -217, -148, 'Eine breite Pfote mit fünf Zehen und langen Krallen.', 'Dachs', 'Richtig: Fünf Zehen mit langen Krallen. Der Dachs gräbt damit.', {
           Fuchs: 'Der Fuchs hat nur vier Zehen und eine schmale Pfote.',
           '': 'Zähle die Zehen: Es sind fünf.',
         }),
@@ -347,7 +347,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     mechanik: {
       art: 'bestimmen',
       extern: [{ teil: 'bahn', ausloeser: 'bahn' }],
-      funde: [winkel(45, -19, -68), winkel(90, -23, -66), winkel(135, -18, -73)],
+      funde: [winkel(45, -18, -67), winkel(90, -23, -67), winkel(135, -28, -67)],
     },
   },
   {
