@@ -3,6 +3,7 @@
  * ziehenden Wellen und Schaumrand wie im Sammelfieber und der nasse Rand an den Wänden.
  */
 import { bodenKachel } from '@brett-und-blatt/welt3d/boden';
+import { GLSL_HIMMEL, GLSL_SCHAUM, GLSL_WELLEN, HIMMEL_SPIEGEL } from '@brett-und-blatt/welt3d/stoffe';
 import { CanvasTexture, DoubleSide, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 import { GRUND_Y } from '../stausee/form';
 import { STOCK_H } from '../stausee/platz';
@@ -170,23 +171,62 @@ const WASSER = /* glsl */ `#include <color_fragment>
   diffuseColor.a = max(mix(0.72, 0.9, smoothstep(0.0, 6.0, vRand)), max(schaum, zweite) * 0.95);
 }`;
 
+/*
+ * Das feine Wasser: bewegte Wellennormale, Spiegelung des Himmels nach Blickwinkel, gezeichnete Wellenstriche, Glanzflecken
+ * und Schaum mit Tuschelinie, flach wie die übrige Welt. Alle Farben hängen an der Himmelshelligkeit.
+ */
+const WASSER_FEIN = /* glsl */ `#include <color_fragment>
+{
+  vec3 blick = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
+  float fern = 1.0 - smoothstep(25.0, 80.0, vViewPosition.z);
+  vec4 welle = stWellen(uKachel, vOrt, uZeit, 1.5 * (0.35 + 0.65 * fern));
+  vec3 n = welle.xyz;
+  float gross = texture2D(uKachel, vOrt / 41.0 - vec2(uZeit * 0.008, uZeit * 0.005)).a - 0.5;
+  /* Grundfarbe in zwei weichen Stufen: türkis am Ufer, tiefblau zur Mitte. */
+  float tief = vRand + gross * 9.0;
+  vec3 grund = mix(vec3(0.09, 0.50, 0.56), vec3(0.025, 0.29, 0.48), smoothstep(2.0, 4.0, tief));
+  grund = mix(grund, vec3(0.010, 0.17, 0.37), smoothstep(8.0, 11.0, tief));
+  grund *= 1.0 + welle.w * 0.3;
+  vec3 c = grund * mix(vec3(0.5, 0.65, 1.0), vec3(1.0), uHimmelLicht) * uHimmelLicht;
+  /* Himmel darin, flach gesehen mehr als von oben; dazu gespiegelte Wolkenflecken. */
+  vec3 r = reflect(-blick, n);
+  r.y = abs(r.y);
+  vec3 himmel = stHimmel(r);
+  float wolke = texture2D(uKachel, r.xz / (r.y + 0.35) * 0.3 + vec2(uZeit * 0.004, 0.0)).a;
+  himmel = mix(himmel, himmel * 1.25 + 0.04 * uHimmelLicht, smoothstep(0.53, 0.63, wolke) * (1.0 - uHimmelGrau * 0.7));
+  float spiegel = stSpiegelung(dot(blick, n));
+  c = mix(c, himmel, spiegel);
+  /* Gezeichnete Wellenstriche in Gruppen. */
+  float fleck = smoothstep(-0.02, 0.1, texture2D(uKachel, vOrt / 29.0 + vec2(0.0, uZeit * 0.012)).a - 0.5);
+  float breit = clamp(fwidth(welle.w), 0.004, 0.05);
+  float strich = (1.0 - smoothstep(0.018, 0.018 + breit, abs(welle.w - 0.09))) * fleck * fern;
+  c = mix(c, himmel * 1.15 + vec3(0.16) * uHimmelLicht, strich * 0.75);
+  c += stGlanz(r, 130.0) * 0.55 * fern;
+  vec2 schaum = stSchaum(vRand, texture2D(uKachel, vOrt / 5.5 + vec2(uZeit * 0.02, 0.0)).a - 0.5, uZeit);
+  c = mix(c, c * 0.45, schaum.y * 0.8);
+  c = mix(c, vec3(0.87, 0.94, 0.97) * mix(vec3(0.45, 0.6, 1.0), vec3(1.0), uHimmelLicht) * uHimmelLicht, schaum.x);
+  diffuseColor.rgb = c;
+  diffuseColor.a = max(mix(0.8, 0.95, smoothstep(0.0, 7.0, vRand)), max(schaum.x, spiegel));
+}`;
+
 /**
  * Die Wasserfläche. Das Netz trägt je Ecke `ufer`, den Abstand zum Ufer in Metern; `zeit.value` in Sekunden weiterzählen.
- * Selbstleuchtend, damit das Blau an jeder Tageszeit erkennbar bleibt.
+ * Selbstleuchtend, damit das Blau an jeder Tageszeit erkennbar bleibt. `fein`: mit Himmelsspiegelung (folgt dem
+ * Himmel der `Atmosphaere`, `helle` zählt dann nicht); ohne: das schlichte Wasser für „Sparsam“ und die Brille.
  */
-export function seeWasserStoff(zeit: { value: number }, helle: { value: number }): MeshLambertMaterial {
+export function seeWasserStoff(zeit: { value: number }, helle: { value: number }, fein = false): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ color: '#000000', transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uKachel: { value: bodenKachel() }, uZeit: zeit, uHelle: helle });
+    Object.assign(shader.uniforms, { uKachel: { value: bodenKachel() }, uZeit: zeit, uHelle: helle }, fein ? HIMMEL_SPIEGEL : {});
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float ufer;\nvarying float vRand;\nvarying vec2 vOrt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRand = ufer;\nvOrt = position.xz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vRand;\nvarying vec2 vOrt;\nuniform sampler2D uKachel;\nuniform float uZeit;\nuniform float uHelle;')
-      .replace('#include <color_fragment>', WASSER)
-      .replace('#include <opaque_fragment>', 'outgoingLight = diffuseColor.rgb * uHelle;\n#include <opaque_fragment>');
+      .replace('#include <common>', `#include <common>\nvarying float vRand;\nvarying vec2 vOrt;\nuniform sampler2D uKachel;\nuniform float uZeit;\nuniform float uHelle;${fein ? GLSL_HIMMEL + GLSL_WELLEN + GLSL_SCHAUM : ''}`)
+      .replace('#include <color_fragment>', fein ? WASSER_FEIN : WASSER)
+      .replace('#include <opaque_fragment>', `outgoingLight = diffuseColor.rgb${fein ? '' : ' * uHelle'};\n#include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => 'see-wasser';
+  material.customProgramCacheKey = () => (fein ? 'see-wasser-fein' : 'see-wasser');
   return material;
 }
 

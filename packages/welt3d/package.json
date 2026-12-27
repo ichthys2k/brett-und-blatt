@@ -20,6 +20,7 @@
     "./grafik": "./src/grafik/index.ts",
     "./grafik/stufen": "./src/grafik/stufen.ts",
     "./boden": "./src/boden/index.ts",
+    "./stoffe": "./src/stoffe/index.ts",
     "./atmosphaere": "./src/atmosphaere/Atmosphaere.tsx",
     "./sonne": "./src/atmosphaere/Sonne.tsx",
     "./himmel": "./src/atmosphaere/Himmel.tsx",
