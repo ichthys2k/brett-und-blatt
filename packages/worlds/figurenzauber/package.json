@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./burg-decor": "./src/burg/decor.ts",
-    "./schule-decor": "./src/schule/decor.ts"
+    "./schule-decor": "./src/schule/decor.ts",
+    "./altstadt-decor": "./src/altstadt/decor.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
