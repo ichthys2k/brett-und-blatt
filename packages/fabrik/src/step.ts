@@ -283,6 +283,36 @@ export function takeFromStore(site: Site, id: number, ware: number, n: number): 
   return taken;
 }
 
+/**
+ * Tragen von Hand (Echazwerk, erste Stufe): nimmt bis zu `n` fertige Waren aus einer Quelle oder Werkstatt.
+ * Wie `takeFromStore` ein Eingriff zwischen zwei Takten, keine Rechenregel.
+ */
+export function takeFromMachine(site: Site, id: number, n: number): { ware: number; n: number } | null {
+  const b = site.buildings.get(id);
+  if (!b || b.type.kind !== 'machine') return null;
+  const i = b.output.findIndex((have) => have > 0);
+  const taken = i < 0 ? 0 : Math.min(n, b.output[i]!);
+  if (taken <= 0) return null;
+  b.output[i]! -= taken;
+  updateStatus(site, b);
+  wake(site, b);
+  return { ware: b.recipe!.outputs[i]![0], n: taken };
+}
+
+/** Legt getragene Zutaten in eine Werkstatt, höchstens zwei Rezeptmengen wie von der Bahn. Gibt die angenommene Zahl. */
+export function giveToMachine(site: Site, id: number, ware: number, n: number): number {
+  const b = site.buildings.get(id);
+  if (!b || b.type.kind !== 'machine') return 0;
+  const i = b.recipe!.inputs.findIndex(([w]) => w === ware);
+  if (i < 0) return 0;
+  const given = Math.max(0, Math.min(n, 2 * b.recipe!.inputs[i]![1] - b.input[i]!));
+  if (given === 0) return 0;
+  b.input[i]! += given;
+  updateStatus(site, b);
+  wake(site, b);
+  return given;
+}
+
 /** Ändert den Bestand des Orts und weckt alle, die auf genau diese Änderung warten. */
 export function changeStock(site: Site, ware: number, by: number): void {
   const old = site.stock[ware]!;

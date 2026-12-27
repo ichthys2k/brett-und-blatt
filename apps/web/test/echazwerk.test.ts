@@ -9,6 +9,7 @@ import { koerperVon } from '../src/console/echazwerk/koerper';
 import { Ort, neueFabrik, stueckVon } from '../src/console/echazwerk/ort';
 import { STUECK } from '../src/console/echazwerk/protokoll';
 import { kurve, punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../src/console/echazwerk/stufen';
+import { BAUTEN, Stufe as Spielstufe, ZIEL_RATE, auftrag, verbindungen } from '../src/console/echazwerk/stufe';
 import { SPEC, bauplatz } from '../src/console/echazwerk/zug';
 import { parseRoute } from '../src/lib/router';
 
@@ -347,5 +348,123 @@ describe('Echazwerk: gestaute Waren liegen still', () => {
       expect(bild(ort.site.tick, n)).toEqual(spaeter);
     });
     expect(gestaut).toBeGreaterThan(0);
+  });
+});
+
+describe('Echazwerk: erste Spielstufe', () => {
+  const feld = (x: number, y: number): number => y * SPEC.width + x;
+
+  /** Arbeitsfaden und Hand im Kleinen, wie in der Stufe. */
+  const spiele = () => {
+    const ort = new Ort(neueFabrik('stufe'));
+    let stufe = new Spielstufe();
+    const gruende: string[] = [];
+    let satz = '';
+    const neu = (): void => bauer.setzePlot(bauplatz(ort.bau(), SPEC));
+    const bauer = new Bauer(
+      (zug) => {
+        const grund = ort.baue(zug);
+        if (grund) gruende.push(grund);
+        neu();
+      },
+      (f) => void (satz = stufe.trage(ort.site, f)),
+      false,
+    );
+    neu();
+    let geschafft = 0;
+    const warte = (sekunden: number): void => {
+      for (let i = 0; i < sekunden * 2; i++) {
+        ort.rechne(ort.site.tick + 10, Infinity);
+        if (stufe.zaehle(ort.site)) geschafft++;
+      }
+    };
+    const haus = (key: BuildingKey, x: number, y: number): void => {
+      bauer.nimm({ art: 'haus', type: BUILDING[key], ware: -1 });
+      bauer.tippe(feld(x, y));
+    };
+    const bahn = (von: [number, number], nach: [number, number]): void => {
+      bauer.nimm({ art: 'bahn' });
+      bauer.tippe(feld(...von));
+      bauer.tippe(feld(...nach));
+      bauer.tippe(feld(...nach));
+    };
+    const trage = (x: number, y: number): string => {
+      bauer.nimm({ art: 'tragen' });
+      bauer.tippe(feld(x, y));
+      return satz;
+    };
+    const jetzt = () => auftrag(stufe.stand(ort.site), new Set(ort.bau().gebaeude.map((b) => b.type)));
+    return { ort, bauer, gruende, warte, haus, bahn, trage, jetzt, stufe: () => stufe, lade: (text: string) => void (stufe = Spielstufe.laden(text, ort.site)), geschafft: () => geschafft };
+  };
+
+  it('führt von der leeren Wiese über das Tragen zu 6 Mutscheln je Minute', () => {
+    const s = spiele();
+    expect(s.ort.bau().gebaeude).toHaveLength(0);
+    expect(s.jetzt()).toMatchObject({ nummer: 1, bau: BUILDING.field });
+    s.haus('field', 40, 20);
+    expect(s.jetzt()).toMatchObject({ nummer: 2, bau: BUILDING.mill });
+    s.haus('mill', 46, 20);
+    expect(s.trage(46, 20)).toBe('Mühle: Es fehlt Korn.');
+    s.warte(6);
+    expect(s.trage(40, 20)).toBe('Du trägst 2 Korn.');
+    expect(s.trage(40, 20)).toMatch(/Mehr kannst du nicht/);
+    expect(s.trage(46, 20)).toBe('2 Korn gebracht: Mühle.');
+    expect(s.jetzt()).toMatchObject({ nummer: 4, bau: BUILDING['kneading-room'] });
+    s.haus('kneading-room', 52, 20);
+    s.warte(6);
+    expect(s.trage(46, 20)).toBe('Du trägst 1 Mehl.');
+    s.lade(s.stufe().sichern());
+    expect(s.stufe().stand(s.ort.site).hand).toEqual({ ware: 8, n: 1 });
+    expect(s.trage(52, 20)).toBe('1 Mehl gebracht: Knetstube.');
+    expect(s.jetzt().nummer).toBe(6);
+    s.bahn([41, 20], [46, 20]);
+    s.bahn([47, 20], [52, 20]);
+    expect(s.jetzt()).toMatchObject({ nummer: 8, bau: BUILDING.well });
+    s.haus('well', 52, 14);
+    s.bahn([52, 15], [52, 20]);
+    s.haus('oven', 58, 20);
+    s.bahn([53, 20], [58, 20]);
+    s.haus('woodlot', 58, 14);
+    s.bahn([58, 15], [58, 20]);
+    expect(s.jetzt()).toMatchObject({ nummer: 12, bau: BUILDING.target });
+    s.haus('target', 64, 20);
+    s.bahn([59, 20], [64, 20]);
+    expect(s.gruende).toEqual([]);
+    expect(verbindungen(s.ort.site)).toEqual(['field>mill', 'kneading-room>oven', 'mill>kneading-room', 'oven>target', 'well>kneading-room', 'woodlot>oven']);
+    expect(s.jetzt().nummer).toBe(13);
+    expect(s.geschafft()).toBe(0);
+    s.warte(150);
+    expect(s.geschafft()).toBe(1);
+    expect(s.stufe().stand(s.ort.site)).toMatchObject({ geschafft: true });
+    expect(s.stufe().stand(s.ort.site).rate).toBeGreaterThanOrEqual(ZIEL_RATE);
+    expect(s.jetzt().text).toMatch(/Geschafft/);
+    const gemerkt = s.stufe().sichern();
+    s.lade(gemerkt);
+    s.warte(70);
+    // Nach dem Laden wird nicht noch einmal gefeiert.
+    expect(s.geschafft()).toBe(1);
+  });
+
+  it('kennt nur ihre Häuser, keine Weichen und übersteht kaputte Angaben', () => {
+    const s = spiele();
+    expect(BAUTEN).toHaveLength(7);
+    s.haus('field', 40, 20);
+    s.haus('target', 48, 20);
+    s.bahn([41, 20], [48, 20]);
+    const bahnen = s.ort.site.belts;
+    s.haus('well', 44, 16);
+    s.bahn([44, 17], [44, 20]);
+    expect(s.ort.site.buildings.size).toBe(3);
+    expect(s.ort.site.belts).toBe(bahnen);
+    expect(s.bauer.text).toMatch(/gibt es hier nicht/);
+    expect(s.trage(48, 20)).toMatch(/nur über eine Bahn/);
+    expect(Spielstufe.laden('{', s.ort.site).stand(s.ort.site)).toMatchObject({ hand: null, geschafft: false });
+    expect(Spielstufe.laden('{"hand":{"ware":99,"n":9}}', s.ort.site).stand(s.ort.site).hand).toBeNull();
+  });
+
+  it('hat eine eigene Adresse und lässt die Vorführfabrik, wie sie ist', () => {
+    expect(parseRoute('#/echazwerk?stufe=1')).toEqual({ name: 'echazwerk', stufe: true });
+    expect(parseRoute('#/echazwerk')).toEqual({ name: 'echazwerk' });
+    expect(neueFabrik('echazwerk').sites[0]!.buildings.size).toBeGreaterThan(80);
   });
 });
