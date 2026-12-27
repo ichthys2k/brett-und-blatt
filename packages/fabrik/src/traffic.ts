@@ -69,7 +69,7 @@ export const openRoute = (id: number, spec: RouteSpec): Route => ({
   closed: false, docked: true, lastDepart: 0, round: 0,
 });
 
-export const validRoute = (site: Site, spec: RouteSpec): boolean =>
+export const validRoute = (site: Pick<Site, 'id' | 'spec' | 'stock'>, spec: RouteSpec): boolean =>
   spec.to !== site.id && Number.isInteger(spec.travelTicks) && spec.travelTicks >= MIN_TRAVEL_TICKS
   && Number.isInteger(spec.capacity) && spec.capacity > 0 && spec.capacity <= site.spec.stockLimit
   && site.stock[spec.ware] !== undefined;

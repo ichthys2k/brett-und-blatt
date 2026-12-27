@@ -124,7 +124,12 @@ const validSetup = (type: BuildingType, recipe: number, filter: number): boolean
   (type.kind === 'machine' ? RECIPES[recipe]?.building === type.id : recipe === -1)
   && (filter === -1 || (isWare(filter) && type.kind !== 'machine' && type.kind !== 'router'));
 
-function check(site: Site, edit: Edit): Refusal | null {
+/** Was die Prüfung vom Ort braucht: der Bau und seine Grenzen, ohne Stränge und Waren. */
+export type Plot = Pick<Site, 'spec' | 'id' | 'width' | 'height' | 'blocked' | 'lanes' | 'owner' | 'belts' | 'machines' | 'stock' | 'nextBuilding' | 'routes'>
+  & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'>> };
+
+/** Warum sich die Änderung nicht anwenden lässt, `null`, wenn sie passt. */
+export function checkEdit(site: Plot, edit: Edit): Refusal | null {
   const cellCount = site.width * site.height;
   const removed = new Set(edit.removeBuildings);
   for (const id of removed) if (!site.buildings.has(id)) return 'unknown';
@@ -208,7 +213,7 @@ function check(site: Site, edit: Edit): Refusal | null {
 
 /** Prüft die Änderung ganz, bevor sie etwas anfasst. */
 export function applyEdit(site: Site, edit: Edit): CommandResult {
-  const reason = check(site, edit);
+  const reason = checkEdit(site, edit);
   if (reason) return fail(reason);
 
   const undo: Required<Edit> = {
