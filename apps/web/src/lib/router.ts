@@ -82,7 +82,7 @@ export type Route =
   /** Messseite der Fabrik (#2577, K4), unverlinkt über #/fabrik-messung. */
   | { name: 'fabrikMessung' }
   /** Echazwerk (#2577, A1), unverlinkte Probe: Bauansicht über #/echazwerk. */
-  | { name: 'echazwerk' }
+  | { name: 'echazwerk'; /** Erste Spielstufe (`?stufe=1`) statt der Vorführfabrik. */ stufe?: true }
   /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
   | { name: 'backdrops' }
   | { name: 'backdropBuild' }
@@ -221,7 +221,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'neuigkeiten') return { name: 'news' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'fabrik-messung') return { name: 'fabrikMessung' };
-  if (parts[0] === 'echazwerk') return { name: 'echazwerk' };
+  if (parts[0] === 'echazwerk') return { name: 'echazwerk', ...(params.stufe === '1' ? { stufe: true as const } : {}) };
   if (parts[0] === 'kulissen') return { name: parts[1] === 'bauen' ? 'backdropBuild' : 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'werkzeuge') return { name: 'learnTools' };
@@ -390,6 +390,7 @@ export const paths = {
   fabrikMeasure: '#/fabrik-messung',
   /** Echazwerk (#2577, A1): Bauansicht und der Weg zu Fuß durch die Stadt, allein und nur mit diesem Link. */
   echazwerk: '#/echazwerk',
+  echazwerkStufe: '#/echazwerk?stufe=1',
   echazwerkZuFuss: '#/welt/mutschelbach?allein=1&echazwerk=1',
   /** Schauseite der 3D-Kulissen (#1498). */
   backdrops: '#/kulissen',

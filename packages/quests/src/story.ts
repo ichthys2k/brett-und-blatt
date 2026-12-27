@@ -4,7 +4,7 @@
 
 import { PRESSURE_WORDS } from './contract';
 
-export type StoryStepKind = 'talk' | 'explore' | 'task' | 'finale' | 'revisit';
+export type StoryStepKind = 'talk' | 'explore' | 'task' | 'deed' | 'finale' | 'revisit';
 
 /** Bedingung auf eine getroffene Wahl, z. B. `{ choice: 'weg', is: 'schaufeln' }`. */
 export interface StoryWhen {
@@ -52,6 +52,20 @@ export interface StoryTable {
   bars?: boolean;
 }
 
+/**
+ * Eine Tat in der Welt (suchen, tragen, ablegen): Der Schritt ist erst geschafft, wenn jedes Teil erledigt ist. Ansehen oder
+ * Ansprechen zählt nicht, im Quest-Buch gibt es kein „Weiter“. Je erledigtem Teil kommt ein Fakt dazu; daraus ergibt sich
+ * der Zähler („3 von 5“). Wie die Tat geht, weiß allein die Welt.
+ */
+export interface StoryDeed {
+  /** Kennungen der Teile, je eindeutig im Schritt. */
+  parts: string[];
+  /** Was gezählt wird, z. B. „Kisten“. */
+  unit: string;
+  /** Wo und wie man es in der Welt tut. */
+  where: string;
+}
+
 export interface StoryStep {
   id: string;
   kind: StoryStepKind;
@@ -71,7 +85,9 @@ export interface StoryStep {
   table?: StoryTable;
   choice?: StoryChoice;
   tasks?: StoryTask[];
-  /** Nach der letzten Aufgabe. */
+  /** Tat in der Welt (nur `kind: 'deed'`). */
+  deed?: StoryDeed;
+  /** Nach der letzten Aufgabe bzw. nach der Tat. */
   outro?: StoryLine[];
   /** Name eines Welt-Ereignisses, das den Schritt ebenfalls abschließt (Etappe 2, nur ohne Aufgaben und ohne Wahl). */
   world?: string;
@@ -96,6 +112,8 @@ export interface StoryStepVariant {
 export interface StoryChapter {
   /** Muster `/^[a-z0-9-]{1,24}$/`. */
   id: string;
+  /** `errand`: ein kurzer Auftrag in der Stadt; er steht im Quest-Buch getrennt von den langen Geschichten. */
+  kind?: 'errand';
   title: string;
   text: string;
   giver: string;
@@ -151,6 +169,14 @@ export const emptyStoryFacts = (): StoryFacts => ({ version: 1, facts: {} });
 export const stepFact = (chapter: string, step: string): string => `${chapter}:schritt:${step}`;
 export const taskFact = (chapter: string, step: string, task: string): string => `${chapter}:aufgabe:${step}:${task}`;
 export const choiceFact = (chapter: string, choice: string, value: string): string => `${chapter}:wahl:${choice}=${value}`;
+export const deedFact = (chapter: string, step: string, part: string): string => `${chapter}:tat:${step}:${part}`;
+
+/** Die schon erledigten Teile einer Tat. */
+export function deedDone(chapter: StoryChapter, state: StoryFacts, step: StoryStep): string[] {
+  return (step.deed?.parts ?? []).filter((part) => state.facts[deedFact(chapter.id, step.id, part)] !== undefined);
+}
+
+const deedMissing = (chapter: StoryChapter, state: StoryFacts, step: StoryStep): boolean => deedDone(chapter, state, step).length < (step.deed?.parts.length ?? 0);
 
 /** Gültiger Speicher aus beliebigen Daten. Gültig geformte Fakten bleiben auch dann, wenn diese Fassung sie nicht kennt. */
 export function sanitizeStoryFacts(raw: unknown): StoryFacts {
@@ -246,12 +272,12 @@ export function nextTask(chapter: StoryChapter, state: StoryFacts, step: StorySt
 }
 
 /**
- * Einen offenen Schritt ohne Aufgaben abschließen („Weiter“). Mit Wahl ist `option` nötig. Passt etwas nicht, bleibt der Stand,
- * wie er ist.
+ * Einen offenen Schritt ohne Aufgaben abschließen („Weiter“). Mit Wahl ist `option` nötig, eine Tat muss getan sein. Passt
+ * etwas nicht, bleibt der Stand, wie er ist.
  */
 export function completeStep(chapter: StoryChapter, state: StoryFacts, stepId: string, now: number, option?: string): StoryFacts {
   const step = stepOf(chapter, stepId);
-  if (!step || stepStatus(chapter, state, step, now) !== 'open' || nextTask(chapter, state, step)) return state;
+  if (!step || stepStatus(chapter, state, step, now) !== 'open' || nextTask(chapter, state, step) || deedMissing(chapter, state, step)) return state;
   let next = state;
   if (step.choice && chosenOption(chapter, state, step.choice.id) === null) {
     if (!step.choice.options.some((o) => o.value === option)) return state;
@@ -261,7 +287,7 @@ export function completeStep(chapter: StoryChapter, state: StoryFacts, stepId: s
 }
 
 /** Einheit am Ende der Eingabe weglassen („1/4 m“ → „1/4“). */
-export const stripUnit = (input: string): string => input.trim().replace(/\s*(cm|m|l|liter|meter|bretter|brett|schaufeln|zähne|zähnen|kg|g|ct|cent|euro|€|flaschen|flasche)\.?$/i, '').trim();
+export const stripUnit = (input: string): string => input.trim().replace(/\s*(cm|m|l|liter|meter|bretter|brett|säcke|sack|eier|schaufeln|zähne|zähnen|kg|g|ct|cent|euro|€|flaschen|flasche)\.?$/i, '').trim();
 
 const normalized = (text: string): string => text.replace(/\s+/g, '').toLowerCase();
 export type StoryMatch = (input: string, answer: string) => boolean;
@@ -285,6 +311,14 @@ export function solveStoryTask(chapter: StoryChapter, state: StoryFacts, stepId:
   let next = add(state, taskFact(chapter.id, stepId, taskId), now);
   if (!nextTask(chapter, next, step)) next = completeStep(chapter, next, stepId, now);
   return { correct: true, state: next };
+}
+
+/** Ein Teil einer Tat ist getan. Zählt nur, solange der Schritt offen ist; mit dem letzten Teil ist er geschafft. */
+export function doStoryDeed(chapter: StoryChapter, state: StoryFacts, stepId: string, part: string, now: number): StoryFacts {
+  const step = stepOf(chapter, stepId);
+  if (!step?.deed?.parts.includes(part) || stepStatus(chapter, state, step, now) !== 'open') return state;
+  const next = add(state, deedFact(chapter.id, stepId, part), now);
+  return completeStep(chapter, next, stepId, now);
 }
 
 /** Ein Welt-Ereignis (Etappe 2) schließt die offenen Schritte ab, die darauf warten. */
@@ -327,7 +361,8 @@ export function playStory(chapter: StoryChapter, path: Readonly<Record<string, s
       if (!step) break;
     }
     for (const task of step.tasks ?? []) state = solveStoryTask(chapter, state, step.id, task.id, task.answer, now, match).state;
-    if (!step.tasks?.length) state = completeStep(chapter, state, step.id, now, step.choice ? path[step.choice.id] : undefined);
+    for (const part of step.deed?.parts ?? []) state = doStoryDeed(chapter, state, step.id, part, now);
+    if (!step.tasks?.length && !step.deed) state = completeStep(chapter, state, step.id, now, step.choice ? path[step.choice.id] : undefined);
     if (state.facts[stepFact(chapter.id, step.id)] === undefined) break;
   }
   return state;
@@ -342,6 +377,8 @@ function storyTexts(chapter: StoryChapter): string[] {
     ...chapter.steps.flatMap((s) => [
       s.title,
       s.waiting ?? '',
+      s.deed?.unit ?? '',
+      s.deed?.where ?? '',
       ...(s.table ? [s.table.caption, ...s.table.head, ...s.table.rows.flat()] : []),
       ...[...s.lines, ...(s.outro ?? [])].map((l) => l.text),
       ...(s.choice ? [s.choice.question, ...s.choice.options.flatMap((o) => [o.label, o.reply])] : []),
@@ -410,6 +447,13 @@ export function storyContractChecks(chapters: readonly StoryChapter[], deps: { m
         if (s.table && (s.table.head.length < 2 || s.table.rows.length === 0 || s.table.rows.some((r) => r.length !== s.table!.head.length))) fail(`${where}: Tabelle passt nicht zu ihren Spalten`);
         if (s.choice && (s.choice.options.length < 2 || s.tasks?.length)) fail(`${where}: Wahl braucht zwei Antworten und keine Aufgabe`);
         if ((s.kind === 'task' || s.kind === 'finale' || s.kind === 'revisit') && !s.tasks?.length) fail(`${where}: ohne Aufgabe`);
+        if ((s.kind === 'deed') !== (s.deed !== undefined)) fail(`${where}: Tat und Schrittart passen nicht zusammen`);
+        if (s.deed) {
+          const { parts, unit, where: place } = s.deed;
+          if (s.tasks?.length || s.choice || s.world !== undefined) fail(`${where}: Tat nur ohne Aufgabe, Wahl und Welt-Ereignis`);
+          if (parts.length === 0 || new Set(parts).size !== parts.length || parts.some((p) => !PART_ID.test(p))) fail(`${where}: Teile der Tat fehlen, sind doppelt oder ungültig`);
+          if (!unit.trim() || !place.trim()) fail(`${where}: Tat ohne Zähleinheit oder Ort`);
+        }
         if (s.world !== undefined && (s.tasks?.length || s.choice)) fail(`${where}: Welt-Ereignis nur ohne Aufgabe und Wahl`);
         if (s.daysAfter !== undefined && (s.kind !== 'revisit' || s.daysAfter < 1 || !s.waiting)) fail(`${where}: Wartezeit nur beim Besuch, mit Text`);
         for (const t of s.tasks ?? []) {

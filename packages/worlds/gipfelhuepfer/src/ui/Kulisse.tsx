@@ -5,7 +5,8 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
-import { landStoff, useSchlichterBoden, wasserStoff } from '@brett-und-blatt/welt3d/boden';
+import { landStoff, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
+import { eigenerHimmel, uferNetz, wasserStoff } from '@brett-und-blatt/welt3d/stoffe';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BufferAttribute, BufferGeometry, Color, MeshLambertMaterial } from 'three';
@@ -152,7 +153,18 @@ export function Kulisse({ course }: { course: GipfelCourseSpec }) {
   const plain = useSchlichterBoden();
   const material = useMemo(() => groundStoff(land, winter, plain), [land, winter, plain]);
   const time = useMemo(() => ({ value: 0 }), []);
-  const water = useMemo(() => (plain ? new MeshLambertMaterial({ color: '#4fb3d9', transparent: true, opacity: 0.8, depthWrite: false }) : wasserStoff('#4fb3d9', 0.8, time)), [plain, time]);
+  const water = useMemo(
+    () => (plain ? new MeshLambertMaterial({ color: '#4fb3d9', transparent: true, opacity: 0.8, depthWrite: false }) : wasserStoff('#4fb3d9', 0.8, time, { himmel: eigenerHimmel(course.fogColor), ufer: true })),
+    [plain, time, course],
+  );
+  // Die feine Fläche ist ein Gitter mit dem Uferabstand je Ecke (Schaum und Farbstufen).
+  const flaeche = useMemo(() => {
+    if (plain || land.water === null) return null;
+    const { x0, x1, z0, z1 } = land.area;
+    const rand = REACH * 0.8;
+    return uferNetz(x0 - rand, z0 - rand, x1 + rand, z1 + rand, 2, land.height, land.water);
+  }, [land, plain]);
+  useEffect(() => () => flaeche?.dispose(), [flaeche]);
   useFrame((_, dt) => {
     if (!prefersReducedMotion()) time.value += Math.min(dt, 0.1);
   });
@@ -163,8 +175,9 @@ export function Kulisse({ course }: { course: GipfelCourseSpec }) {
   return (
     <group name="gpf-kulisse">
       <mesh geometry={ground} material={material} />
-      {land.water !== null && (
-        <mesh position={[(x0 + x1) / 2, land.water, (z0 + z1) / 2]} rotation={[-Math.PI / 2, 0, 0]} material={water}>
+      {flaeche && <mesh key="fein" position={[0, land.water!, 0]} geometry={flaeche} material={water} />}
+      {!flaeche && land.water !== null && (
+        <mesh key="schlicht" position={[(x0 + x1) / 2, land.water, (z0 + z1) / 2]} rotation={[-Math.PI / 2, 0, 0]} material={water}>
           <planeGeometry args={[x1 - x0 + REACH * 1.6, z1 - z0 + REACH * 1.6]} />
         </mesh>
       )}

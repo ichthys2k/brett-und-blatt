@@ -1,8 +1,9 @@
 import { Color, DoubleSide, MeshStandardMaterial, ShaderChunk } from 'three';
-import { mitBodenDetail } from '@brett-und-blatt/kenney3d';
+import { mitBodenDetail, SPIEGELN_GLSL } from '@brett-und-blatt/kenney3d';
 import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
 import { BODEN_KACHEL_GLSL, bodenKachel } from '@brett-und-blatt/welt3d/boden';
 import { SAND_FARBE, WEG_FARBE } from '../gelaende';
+import { WASSER_Y } from '../relief';
 import { mitFernDunst } from './fernDunst';
 
 /*
@@ -10,6 +11,16 @@ import { mitFernDunst } from './fernDunst';
  * verschiebt ihre Grenzen mit Rauschen, dazu große, sanfte Farbflecken; darauf liegt die Bodenstruktur aus `mitBodenDetail`.
  * Ohne `detail` (VR) bleibt es bei den weich verlaufenden Punktfarben.
  */
+
+/** Schmaler heller Saum, wo das Gelände den Wasserspiegel schneidet; beleuchtet wie der Boden, leuchtet also nachts nicht. */
+const SAUM = /* glsl */ `  {
+    // Die Ufer fallen steil ab: Der Saum ist deshalb mindestens zwei Bildpunkte breit.
+    float w = max(fwidth(vBodenOrt.y), 0.004);
+    float ab = abs(vBodenOrt.y - (${WASSER_Y.toFixed(2)}) - 0.05 + grobA * 0.08);
+    float breite = max(0.09, w * 2.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.93, 0.95), (1.0 - smoothstep(breite, breite + w, ab)) * (1.0 - smoothstep(45.0, 90.0, length(vViewPosition))));
+  }
+`;
 
 const VERTEX_KOPF = /* glsl */ `attribute vec3 aWiese;
 attribute vec3 aAcker;
@@ -63,6 +74,10 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
   }
 }`;
 
+/** Ab Grafikstufe 3 spiegelt Nasses ein wenig Himmel, auf Wegen etwas mehr. */
+const SPIEGEL = /* glsl */ `#include <emissivemap_fragment>
+totalEmissiveRadiance += uHimmelFarbe * uNass * uWetterAn * smoothstep(0.85, 0.97, vFlach) * (1.0 - uSchneeDecke) * (0.015 + 0.2 * wetterStreifen(vBodenOrt, vec3(0.0, 1.0, 0.0)));`;
+
 /** Halme, Schollen, Körner und Kiesel aus der gemeinsamen Kachel, je Bodenart gemischt; tritt an die Stelle von `mitBodenDetail`. */
 const KACHEL = /* glsl */ `
   vec4 fein = kachelFein(ort);
@@ -84,8 +99,8 @@ const MISCHUNG_FEIN = MISCHUNG.replace('  float flecken =', `${KACHEL}  float fl
  */
 const NORMALE_OHNE_KIPPEN = ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0');
 
-/** `fein`: scharfe Struktur aus der Kachel (Rechner); sonst das bisherige Rauschen (Handy, „Sparsam“). */
-export function gelaendeStoff(detail: boolean, fein = false): MeshStandardMaterial {
+/** `fein`: scharfe Struktur aus der Kachel (Rechner); sonst das bisherige Rauschen (Handy, „Sparsam“). `saum`: Uferschaum. */
+export function gelaendeStoff(detail: boolean, fein = false, saum = false): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: DoubleSide });
   if (detail) mitBodenDetail(material, !fein);
   const vorher = material.onBeforeCompile.bind(material);
@@ -99,12 +114,14 @@ export function gelaendeStoff(detail: boolean, fein = false): MeshStandardMateri
     shader.vertexShader = VERTEX_KOPF + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWiese = aWiese;\nvAcker = aAcker;\nvFels = aFels;\nvFelder = aFelder;\nvFlach = normal.y;');
     // Vor der Bodenstruktur, die auf der gemischten Farbe Gras und Steine erkennt.
     shader.fragmentShader =
-      'uniform vec3 uSand;\nuniform vec3 uWeg;\nvarying vec3 vWiese;\nvarying vec3 vAcker;\nvarying vec3 vFels;\nvarying vec4 vFelder;\nvarying float vFlach;\nuniform float uNass;\nuniform float uSchneeDecke;\nuniform float uWolkenSchatten;\nuniform vec2 uWolkenZug;\nuniform vec3 uHimmelFarbe;\n' +
+      'uniform vec3 uSand;\nuniform vec3 uWeg;\nvarying vec3 vWiese;\nvarying vec3 vAcker;\nvarying vec3 vFels;\nvarying vec4 vFelder;\nvarying float vFlach;\nuniform float uNass;\nuniform float uSchneeDecke;\nuniform float uWolkenSchatten;\nuniform vec2 uWolkenZug;\nuniform vec3 uHimmelFarbe;\nuniform float uWetterAn;\n' +
       (fein
         ? shader.fragmentShader.replace('#include <common>', `#include <common>\n${BODEN_KACHEL_GLSL}`).replace('#include <color_fragment>', MISCHUNG_FEIN)
         : shader.fragmentShader.replace('#include <color_fragment>', MISCHUNG));
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${SPIEGELN_GLSL}`).replace('#include <emissivemap_fragment>', SPIEGEL);
+    if (saum) shader.fragmentShader = shader.fragmentShader.replace('  // Wetter: Regen', `${SAUM}  // Wetter: Regen`);
     if (fein) shader.uniforms.uKachel = { value: bodenKachel() };
   };
-  material.customProgramCacheKey = () => (detail ? (fein ? 'gelaende-fein' : 'gelaende-detail') : 'gelaende');
+  material.customProgramCacheKey = () => (detail ? `${fein ? 'gelaende-fein' : 'gelaende-detail'}${saum ? '-saum' : ''}` : 'gelaende');
   return mitFernDunst(material);
 }

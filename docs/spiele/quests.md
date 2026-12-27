@@ -147,6 +147,18 @@ Etappe 1: Kapitel als Text im Quest-Buch, Seite „Geschichten“ (`?seite=gesch
 - **Stufen (26.12.2026):** G mit den Tafelpreisen 1,20 / 2,00 / 2,30 / 0,90 €, E mit 1,85 / 3,60 / 2,75 / 0,95 € (kleine, große, Mandelmutschel, Saft; M: 1,80 / 2,40 / 2,45 / 0,85 €). E fragt beim Teig nach dem Unterschied, teilt 2,25 kg auf 6 Stück, rechnet in zwei Schritten und setzt 20, 75 und 15 % zusammen. Herrn Igels Bon steht auf jeder Stufe um 4 € zu hoch.
 - **Offen:** VR nur im Nachbau, nicht auf der Brille.
 
+### Tat-Schritte und Aufträge in der Stadt (27.12.2026)
+
+- **Tat-Schritt** (`kind: 'deed'`, `packages/quests/src/story.ts`): Die Tat in der Welt ist die Aufgabe. Er zählt erst nach der Tat (nicht beim Öffnen), im Quest-Buch gibt es kein „Weiter“, dort stehen der Stand („3 von 6 Kisten“), der Ort und „Zur Welt“. Je erledigtem Teil kommt ein Fakt `<kapitel>:tat:<schritt>:<teil>` in den vorhandenen Block `geschichten`; kein neues Feld, keine weiteren Daten. `storyContractChecks` prüft Teile, Zähleinheit und Ortstext.
+- **Aufträge** sind kurze Kapitel mit `kind: 'errand'` (`src/chapters/auftraege.ts`); die Seite „Geschichten“ führt sie getrennt unter „Aufträge in der Stadt“.
+- **Mechaniken** (rein, `packages/worlds/mutschelbach/src/auftraege.ts`, Daten `auftragsDaten.ts`): `suchen` (Funde antippen, auch falsche Fährten), `sortieren` (Dinge aufheben, tragen, am passenden Ziel ablegen; falsch gibt einen Hinweis, zurücklegen geht immer), `laden` (Säcke auf den Karren, Gewicht und Anzahl müssen passen, abladen geht). Bedient wie die anderen Orte über die Tafel (E, R, Controller, Finger, VR-Ortstafel). Was man trägt, gilt nur für den Besuch. Gezeichnet mit je Auftrag höchstens einem Netz für die Dinge, einem für die Aufschriften, einem für das Getragene und einem Zeichen (`ui/Auftraege.tsx`).
+- **Kein Platz:** Eine Stelle weicht Gebautem im Umkreis von 9 m (Briefkästen nur in ihrer Himmelsrichtung). Ist alles verbaut, fehlt der Auftrag in der Welt; wer dort war, bekommt im Quest-Buch „Ohne die Stadt abschließen“ (nur im Arbeitsspeicher gemerkt, `lib/auftragOrt.ts`).
+- **Vier Aufträge:** „Mehlsäcke für den Müller“ (75 kg und 0,1 t mit vier Säcken; kg, g, t), „Kisten auf dem Markt“ (Nomen, Verben, Adjektive), „Froschlaich zählen“ (Ballen vom Grasfrosch, Schnüre der Erdkröte zählen nicht), „Post rund um den Brunnen“ (acht Kästen nach Himmelsrichtungen).
+
+**Acht weitere (27.12.2026, `chapters/auftraege2.ts`):** Holz für die Biberin (Brüche), Fährdienst, Schrittmaß (1:200), Botschaft am Glockenlauf (englisches „bell“), Die Echaz entlang, Spuren im Wald, Winkelbahn und Ernte für den Gasthof (eigener Garten ohne Wartezeit; Feldflur und Hof bleiben unberührt). Neue Mechaniken in `auftraege.ts`: `laden` mit Sack oder Stamm (kg oder Achtelmeter), `bestimmen` (Antworten mit Tipp), `reihenfolge`, `messen`, `ernte` und `extern`. Ein vorhandenes System meldet nur ein Ereignis (`externerTeil`: `boot`, `rast`, `bahn`), sein Verhalten ändert sich nicht.
+
+**Einen Auftrag ergänzen (nur Daten):** 1. Kapitel in `chapters/auftraege.ts` (`kind: 'errand'`, Gespräch, genau ein `deed`-Schritt, Finale) in `ERRAND_CHAPTERS`. 2. Eintrag mit derselben Kennung in `auftragsDaten.ts` (Geber, Dinge, Ziele; `deed.parts` = Fuhren, Kisten bzw. Funde). 3. Kennung in `ZIELE` (`apps/web/test/news.test.ts`) und in `content/neuigkeiten/README.md`. `tests/quest-auftraege.test.ts` prüft Teile, freie Stellen und Durchspielbarkeit (seine Durchspiel-Schleife kennt alle Mechaniken; eigene Zahlen wie Gewichte dort mit nachrechnen). Eine neue Figur kommt in `ui/figurenKloetze.ts`.
+
 ## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)
 
 Eigener Nachbau der Idee „digitale Schlösser für Escape-Räume“, kein fremder Code.

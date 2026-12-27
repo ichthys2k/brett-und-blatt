@@ -2,13 +2,16 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { Plane, Raycaster, Vector2, Vector3 } from 'three';
-import type { Bauer } from './bauer';
+import type { Bauer, Werkzeug } from './bauer';
 import { FLAECHE } from './flaeche';
 import { Geist } from './geist';
 import type { Werk } from './werk';
 
 /** Ein Finger, der sich weniger bewegt, tippt. */
 const TIPPEN_PX = 10;
+
+/** Mit diesen Werkzeugen schiebt ein Finger die Ansicht, Antippen wirkt. */
+export const SCHIEBT: ReadonlySet<Werkzeug['art']> = new Set(['schauen', 'tragen']);
 
 export interface LupenOrt { x: number; y: number; feld: number }
 
@@ -42,6 +45,7 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
       y = Math.min(bau.hoehe - 0.01, Math.max(0, y));
       return { x, y, feld: Math.floor(y) * bau.breite + Math.floor(x) };
     };
+    const schiebt = (): boolean => SCHIEBT.has(bauer.werkzeug.art);
     const ende = (): void => {
       fuehrt = null;
       onLupe(null);
@@ -60,7 +64,7 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
       fuehrt = e.pointerId;
       ab = [e.clientX, e.clientY];
       bewegt = false;
-      if (bauer.werkzeug.art !== 'schauen') bauer.druecke(o.feld);
+      if (!schiebt()) bauer.druecke(o.feld);
     };
     const zieh = (e: PointerEvent): void => {
       if (fuehrt === null) {
@@ -69,7 +73,7 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
       }
       if (e.pointerId !== fuehrt) return;
       if (Math.hypot(e.clientX - ab[0], e.clientY - ab[1]) > TIPPEN_PX) bewegt = true;
-      if (!bewegt || bauer.werkzeug.art === 'schauen') return;
+      if (!bewegt || schiebt()) return;
       const o = ort(e, true)!;
       if (!o) return;
       bauer.ziehe(o.feld, o.x, o.y);
@@ -84,7 +88,7 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
       ende();
       const o = ort(e, true);
       if (!o) return void bauer.verwirf();
-      if (bauer.werkzeug.art !== 'schauen') bauer.lasseLos(o.feld);
+      if (!schiebt()) bauer.lasseLos(o.feld);
       else if (!bewegt) bauer.tippe(o.feld);
       // Ein Finger schwebt nicht: Nach dem Loslassen gibt es keinen Zeiger mehr.
       if (e.pointerType === 'touch') bauer.setzeZeiger(null);
@@ -118,7 +122,7 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
 
   useFrame(() => {
     const { bau } = werk.stand;
-    if (bau) geist.zeige(bauer.vorschau, bau.breite, bauer.werkzeug.art !== 'schauen');
+    if (bau) geist.zeige(bauer.vorschau, bau.breite, !SCHIEBT.has(bauer.werkzeug.art));
   });
   return <primitive object={geist.root} />;
 }

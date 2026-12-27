@@ -176,6 +176,29 @@ export class Oracle {
     return taken;
   }
 
+  /** Wie `takeFromMachine` im Kern. */
+  takeFromMachine(id: number, n: number): { ware: number; n: number } | null {
+    const house = this.spots.find((s) => s.house?.id === id)?.house;
+    if (house?.type.kind !== 'machine') return null;
+    const ware = house.recipe!.outputs.find(([w]) => (house.made.get(w) ?? 0) > 0)?.[0];
+    if (ware === undefined) return null;
+    const taken = Math.min(n, house.made.get(ware)!);
+    if (taken <= 0) return null;
+    add(house.made, ware, -taken);
+    return { ware, n: taken };
+  }
+
+  /** Wie `giveToMachine` im Kern. */
+  giveToMachine(id: number, ware: number, n: number): number {
+    const house = this.spots.find((s) => s.house?.id === id)?.house;
+    if (house?.type.kind !== 'machine') return 0;
+    const need = house.recipe!.inputs.find(([w]) => w === ware)?.[1];
+    if (need === undefined) return 0;
+    const given = Math.max(0, Math.min(n, 2 * need - (house.goods.get(ware) ?? 0)));
+    if (given > 0) add(house.goods, ware, given);
+    return given;
+  }
+
   /** Rechnet genau einen Takt. */
   step(): void {
     for (const { house } of this.spots) if (house?.recipe) house.time[this.status(house)]++;

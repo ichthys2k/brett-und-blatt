@@ -25,6 +25,10 @@ float felsRauschen(vec3 x) {
     mix(mix(felsZufall(i + vec3(0, 0, 1)), felsZufall(i + vec3(1, 0, 1)), f.x), mix(felsZufall(i + vec3(0, 1, 1)), felsZufall(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }`;
 
+/** Sehr helles Gestein (Weißer Jura, Vertex-Farbe um und über 1) leuchtet etwas selbst, damit es im Schatten kalkweiß bleibt. */
+const LEUCHTEN = /* glsl */ `#include <emissivemap_fragment>
+if (vFels > 0.5) totalEmissiveRadiance += diffuseColor.rgb * 0.3 * smoothstep(0.9, 1.05, vColor.r);`;
+
 const FRAGMENT = /* glsl */ `if (vFels > 0.5) {
   vec3 p = vFelsOrt;
   vec3 c = vColor.rgb;
@@ -47,7 +51,7 @@ export function mitFels<M extends MeshStandardMaterial>(material: M): M {
   material.onBeforeCompile = (shader, renderer) => {
     vorher(shader, renderer);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', VERTEX_KOPF).replace('#include <project_vertex>', VERTEX);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', FRAGMENT_KOPF).replace('#include <normal_fragment_begin>', FRAGMENT);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', FRAGMENT_KOPF).replace('#include <normal_fragment_begin>', FRAGMENT).replace('#include <emissivemap_fragment>', LEUCHTEN);
   };
   material.customProgramCacheKey = () => `${schluessel()}|fels`;
   return material;

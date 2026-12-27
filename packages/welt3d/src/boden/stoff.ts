@@ -120,25 +120,3 @@ export function landStoff(t: LandToene): MeshLambertMaterial {
   material.customProgramCacheKey = () => `boden-land${t.ufer ? '-ufer' : ''}${t.berg ? '-berg' : ''}`;
   return material;
 }
-
-const WASSER = /* glsl */ `#include <color_fragment>
-{
-  vec2 zug = vec2(uZeit * 0.035, uZeit * 0.021);
-  float welle = texture2D(uKachel, vOrt / 7.0 + zug).a - texture2D(uKachel, vec2(vOrt.y, -vOrt.x) / 5.2 - zug).a;
-  // Lichtlinien, wo sich beide Wellenlagen treffen; in der Ferne blenden sie aus.
-  float fern = 1.0 - smoothstep(25.0, 60.0, vViewPosition.z);
-  diffuseColor.rgb *= 1.0 + welle * 0.45;
-  diffuseColor.rgb += (1.0 - smoothstep(0.012, 0.03, abs(welle))) * 0.12 * fern;
-}`;
-
-/** Wasserfläche (liegende `PlaneGeometry`) mit ziehenden Wellen; `zeit.value` in Sekunden weiterzählen. */
-export function wasserStoff(color: string, opacity: number, zeit: { value: number }): MeshLambertMaterial {
-  const material = new MeshLambertMaterial({ color, transparent: true, opacity, depthWrite: false });
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uKachel: { value: bodenKachel() }, uZeit: zeit });
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vOrt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOrt = vec2(position.x, -position.y);');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vOrt;\nuniform sampler2D uKachel;\nuniform float uZeit;').replace('#include <color_fragment>', WASSER);
-  };
-  material.customProgramCacheKey = () => 'boden-wasser';
-  return material;
-}

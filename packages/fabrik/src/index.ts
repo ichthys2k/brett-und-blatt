@@ -3,7 +3,7 @@ export * from './catalog';
 export { DX, DY, beltPath, laneCell, laneDir, laneOf, laneTier, laneValue, neighbour, opposite } from './grid';
 export { createSite } from './site';
 export type { BuildingNode, Loop, MachineStatus, Node, Route, Site, Strand } from './site';
-export { KERNEL_VERSION, advanceSite, takeFromStore } from './step';
+export { KERNEL_VERSION, advanceSite, giveToMachine, takeFromMachine, takeFromStore } from './step';
 export { applyCommand, applyEdit, checkEdit } from './commands';
 export type { BuildingState, Command, CommandResult, Edit, PlacedBuilding, Plot, Refusal } from './commands';
 export { advanceFactory, advanceOne, applyFactoryCommand, createFactory, horizon, siteOf } from './factory';

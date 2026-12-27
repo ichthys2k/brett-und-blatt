@@ -6,6 +6,7 @@
 import type { KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Ort, OrtTeil } from '../biome';
 import { felsKante } from '../albtrauf';
+import { traufKante } from '../trauf';
 
 /** Feste Plätze je Land (Welt), so gewählt, dass nichts anderes dort steht: x, z, Höhe, Turm (1) oder Block (0). */
 const PLAETZE: readonly (readonly [land: string, x: number, z: number, hoch: number, turm: 0 | 1])[] = [
@@ -73,6 +74,8 @@ export const FELSKRANZ: readonly Ort[] = [282, 291, 300, 309, 318, 327, 336, 345
  * Streuobstbäume im Vorland. Alle weichen allem Gebauten.
  */
 const KALK = [320, 310, 284] as const;
+/** Gebrochener und behauener Stein: etwas wärmer als der gewachsene Fels. */
+const WERKSTEIN = [270, 258, 228] as const;
 
 /** Gespaltener Fels: zwei hohe Hälften mit einem gut zwei Meter breiten Spalt. */
 function spalt(x: number, z: number): Ort {
@@ -91,12 +94,12 @@ function steinbruch(x: number, z: number): Ort {
   for (let stufe = 0; stufe < 3; stufe += 1) {
     for (let i = -2; i <= 2; i += 1) {
       const hoch = 2.6 * (stufe + 1) + ((i + stufe * 2 + 6) % 3) * 0.4;
-      const teil: OrtTeil = { model: 'cliff_block_rock', x: x + i * 5 + stufe * 0.7, z: z + stufe * 3.6 - Math.abs(i) * Math.abs(i) * 0.9, scale: [5.2, hoch, 3.8], farbe: KALK, kern: [2.5, hoch * 0.95, 1.8] };
+      const teil: OrtTeil = { model: 'cliff_block_rock', x: x + i * 5 + stufe * 0.7, z: z + stufe * 3.6 - Math.abs(i) * Math.abs(i) * 0.9, scale: [5.2, hoch, 3.8], farbe: WERKSTEIN, kern: [2.5, hoch * 0.95, 1.8] };
       teile.push(teil);
     }
   }
   [[-7, -7, 1.7], [-3.5, -8.5, 1.1], [4, -7.5, 2], [8, -9, 1.3]].forEach(([dx, dz, s], i) =>
-    teile.push({ model: 'cliff_block_rock', x: x + dx!, z: z + dz!, rotY: (i * 90) as KenneyRotY, scale: [s! * 1.5, s!, s!], farbe: KALK, kern: [s! * 0.6, s!, s! * 0.6] }),
+    teile.push({ model: 'cliff_block_rock', x: x + dx!, z: z + dz!, rotY: (i * 90) as KenneyRotY, scale: [s! * 1.5, s!, s!], farbe: WERKSTEIN, kern: [s! * 0.6, s!, s! * 0.6] }),
   );
   return { id: 'steinbruch', flaeche: [x - 13, z - 10, x + 13, z + 9], teile, weichtGanz: true };
 }
@@ -125,4 +128,49 @@ function obstwiese(x: number, z: number): Ort {
   return { id: 'trauf-obst', flaeche: [x - 2, z - 2, x + 68, z + 13], teile, weichtGanz: true };
 }
 
-export const TRAUF_ORTE: readonly Ort[] = [spalt(-360, 828), steinbruch(-460, 898), mauer('mauer-a', -626, 744, 14), mauer('mauer-b', -606, 757, 11), obstwiese(-668, 764)];
+/** Aussichtsfels: ein freistehender Kalkklotz vor der Wand, oben auf der Kante eine Bank und ein Steinmännchen. */
+function aussicht(id: string, x: number): Ort {
+  const kante = Math.round(traufKante(x));
+  const fuss = [x, kante - 19] as const;
+  const teile: OrtTeil[] = [
+    { model: 'cliff_block_rock', x, z: kante - 19, dy: -2, scale: [8, 29, 7], farbe: KALK, kern: [3.6, 27, 3.1] },
+    { model: 'rock_largeB', x, z: kante - 19, basis: fuss, dy: 25.5, rotY: 70, scale: [8.5, 6, 7.5], farbe: KALK },
+    { model: 'rock_tallA', x: x + 5.5, z: kante - 17, basis: fuss, dy: -2, rotY: 130, scale: [4.5, 21, 5], farbe: KALK, kern: [1.5, 19, 1.6] },
+    { kit: 'fantasy-town-kit', model: 'stall-bench', x: x - 3, z: kante + 5, dy: 0.25, rotY: 180, scale: 1.6 },
+    { model: 'rock_smallA', x: x + 3, z: kante + 4, scale: 4, farbe: KALK },
+    { model: 'rock_smallA', x: x + 3, z: kante + 4, dy: 0.5, rotY: 90, scale: 2.8, farbe: KALK },
+    { model: 'rock_smallA', x: x + 3, z: kante + 4, dy: 0.85, rotY: 200, scale: 1.8, farbe: KALK },
+  ];
+  return { id, flaeche: [x - 5, kante + 2, x + 5, kante + 7], teile, weichtGanz: true };
+}
+
+/** Quadermauer am Steinbruch: behauene Kalksteine im Verband, oben unvollendet. */
+function quader(x: number, z: number): Ort {
+  const teile: OrtTeil[] = [];
+  for (let lage = 0; lage < 4; lage += 1) {
+    for (let i = 0; i < 9 - lage; i += 1) {
+      if (lage === 3 && i % 3 === 1) continue;
+      teile.push({ model: 'cliff_block_rock', x: x + i * 1.45 + lage * 0.72, z, dy: lage * 0.6 - 0.1, scale: [1.38, 0.58, 0.8], farbe: WERKSTEIN });
+    }
+  }
+  for (let i = 0; i < 9; i += 2) teile[i]!.kern = [1.45, 2.2, 0.45];
+  // Zwei Werksteine liegen noch davor.
+  teile.push({ model: 'cliff_block_rock', x: x + 3, z: z - 2.4, rotY: 20, scale: [1.5, 0.6, 0.8], farbe: WERKSTEIN, kern: [0.8, 0.6, 0.5] });
+  teile.push({ model: 'cliff_block_rock', x: x + 8, z: z - 3, rotY: 110, scale: [1.3, 0.55, 0.75], farbe: WERKSTEIN, kern: [0.5, 0.55, 0.7] });
+  return { id: 'quadermauer', flaeche: [x - 1, z - 4, x + 13, z + 1], teile, weichtGanz: true };
+}
+
+/** Steintreppe im Steig auf die Alb: flache Stufen im Gelände, man läuft einfach darüber. */
+function treppe(x: number): Ort[] {
+  const kante = Math.round(traufKante(x));
+  return Array.from({ length: 12 }, (_, abschnitt): Ort => {
+    const z0 = kante - 112 + abschnitt * 9;
+    const teile: OrtTeil[] = Array.from({ length: 8 }, (_, i): OrtTeil => {
+      const k = abschnitt * 8 + i;
+      return { model: 'cliff_block_rock', x: x + Math.sin(k * 0.11) * 2.2, z: z0 + i * 1.12, dy: -0.45, scale: [2.6 + (k % 3) * 0.25, 0.65, 0.78], farbe: WERKSTEIN };
+    });
+    return { id: `treppe${abschnitt}`, flaeche: [x - 2, z0, x + 2, z0 + 8], teile, weichtGanz: true };
+  });
+}
+
+export const TRAUF_ORTE: readonly Ort[] = [quader(-492, 884), ...treppe(-430), aussicht('aussicht-west', -510), aussicht('aussicht-ost', 540), spalt(-360, 828), steinbruch(-460, 898), mauer('mauer-a', -626, 744, 14), mauer('mauer-b', -606, 757, 11), obstwiese(-668, 764)];
