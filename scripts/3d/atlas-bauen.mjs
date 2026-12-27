@@ -8,7 +8,7 @@
 //   node scripts/3d/atlas-bauen.mjs
 //   node scripts/3d/atlas-bauen.mjs --quelle <dir> --ausgabe ... --json ...
 //   node scripts/3d/atlas-bauen.mjs --pruefen
-//   node scripts/3d/atlas-bauen.mjs --paket sticker|weich   (Texturpaket neben dem Atlas, `sticker-kacheln.mjs`)
+//   node scripts/3d/atlas-bauen.mjs --paket sticker   (Texturpaket neben dem Atlas, `sticker-kacheln.mjs`)
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -641,11 +641,11 @@ export async function buildBlockAtlas({
 async function runCli() {
   const a = parseArgs(process.argv.slice(2));
   if (a.paket) {
-    // Texturpaket neu zeichnen und neben den Atlas legen: `--paket sticker` oder `--paket weich`.
+    // Texturpaket neu zeichnen und neben den Atlas legen: `--paket sticker`.
     const { renderKacheln } = await import('./sticker-kacheln.mjs');
     const dir = mkdtempSync(join(tmpdir(), 'bub-paket-'));
     try {
-      await renderKacheln(dir, a.paket, (a.kachel ? Number(a.kachel) : 128) - 2 * (a.rand ? Number(a.rand) : 4));
+      await renderKacheln(dir, (a.kachel ? Number(a.kachel) : 128) - 2 * (a.rand ? Number(a.rand) : 4));
       const paket = await buildBlockAtlas({ outputWebp: join(dirname(DEFAULT_WEBP), `block-atlas-${a.paket}.webp`), packDir: dir });
       console.log(`✓ Paket „${a.paket}“: ${paket.outputWebp} (${(paket.bytes / 1024).toFixed(1)} KB)`);
     } finally {

@@ -1,5 +1,5 @@
-titel: Neue Block-Bilder zum Ausprobieren
+titel: Klötzchenland sieht jetzt aus wie mit Aufklebern beklebt
 link: #/welt/kloetzchenland
-auftrag: Öffne das Menü, schalte „Sticker-Texturen“ ein und schau dir eine Mauer aus der Nähe an.
+auftrag: Schau dir Gras, Mauern und Wolle aus der Nähe an. Welcher Block gefällt dir am besten?
 ---
-Im Klötzchenland kannst du Gras, Stein, Holz und mehr wie Aufkleber aussehen lassen. Im Menü findest du „Sticker-Texturen“ und „Weiche Spielzeug-Texturen“. Deine Bauten bleiben, wie sie sind.
+Alle Blöcke im Klötzchenland sind neu gezeichnet, mit feinen Linien und bunten Farben. Deine Bauten bleiben, wie sie sind. Im Menü kannst du „Sticker-Texturen“ ausschalten, dann sieht alles aus wie früher.

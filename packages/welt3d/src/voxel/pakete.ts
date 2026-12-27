@@ -1,6 +1,6 @@
 /*
  * Texturpakete der Klötzchen-Welt: ein zweiter Atlas mit demselben Raster wie `block-atlas.webp`, also nur anderes
- * Aussehen; Welt, Spielstände und UVs bleiben. Die Wahl liegt je Gerät im Browser, `?texturen=<id>` in der Adresse
+ * Aussehen; Welt, Spielstände und UVs bleiben. „sticker“ ist die Vorgabe; die Wahl liegt je Gerät im Browser, `?texturen=<id>` in der Adresse
  * (oder im Hash) geht vor. Neue Kacheln: `scripts/3d/sticker-kacheln.mjs`, danach `atlas-bauen.mjs --paket <id>`.
  */
 import { useSyncExternalStore } from 'react';
@@ -8,7 +8,6 @@ import { useSyncExternalStore } from 'react';
 export const TEXTURPAKETE = {
   klassisch: new URL('./block-atlas.webp', import.meta.url).href,
   sticker: new URL('./block-atlas-sticker.webp', import.meta.url).href,
-  weich: new URL('./block-atlas-weich.webp', import.meta.url).href,
 } as const;
 
 export type TexturPaket = keyof typeof TEXTURPAKETE;
@@ -23,7 +22,7 @@ let chosen: TexturPaket | null = null;
 const listeners = new Set<() => void>();
 
 function initial(): TexturPaket {
-  if (typeof window === 'undefined') return 'klassisch';
+  if (typeof window === 'undefined') return 'sticker';
   const fromUrl = /[?&]texturen=([a-z]+)/.exec(window.location.search + window.location.hash)?.[1];
   let stored: string | null = null;
   try {
@@ -31,7 +30,7 @@ function initial(): TexturPaket {
   } catch {
     // ohne Speicher gilt die Vorgabe
   }
-  return parseTexturPaket(fromUrl) ?? parseTexturPaket(stored) ?? 'klassisch';
+  return parseTexturPaket(fromUrl) ?? parseTexturPaket(stored) ?? 'sticker';
 }
 
 export function texturPaket(): TexturPaket {
@@ -54,5 +53,5 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function useTexturPaket(): TexturPaket {
-  return useSyncExternalStore(subscribe, texturPaket, () => 'klassisch' as const);
+  return useSyncExternalStore(subscribe, texturPaket, () => 'sticker' as const);
 }

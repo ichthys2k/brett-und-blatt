@@ -6795,8 +6795,7 @@ export function KloetzchenWorldView({
       checked: umgebungOn,
       onToggle: setUmgebungOn,
     },
-    { id: 'sticker-texturen', label: 'Sticker-Texturen', hint: 'Blöcke mit Tuschekontur wie Aufkleber. Nur das Aussehen auf diesem Gerät, die Welt bleibt gleich.', checked: texturen === 'sticker', onToggle: (on) => setTexturPaket(on ? 'sticker' : 'klassisch'), attrs: { 'data-action': 'sticker-texturen' } },
-    { id: 'weiche-texturen', label: 'Weiche Spielzeug-Texturen', hint: 'Dieselben Zeichnungen ohne schwarze Kontur, näher an den runden Modellen.', checked: texturen === 'weich', onToggle: (on) => setTexturPaket(on ? 'weich' : 'klassisch'), attrs: { 'data-action': 'weiche-texturen' } },
+    { id: 'sticker-texturen', label: 'Sticker-Texturen', hint: 'Blöcke mit feiner Tuschekontur wie Aufkleber. Aus: die früheren Kacheln. Nur das Aussehen auf diesem Gerät.', checked: texturen === 'sticker', onToggle: (on) => setTexturPaket(on ? 'sticker' : 'klassisch'), attrs: { 'data-action': 'sticker-texturen' } },
     ...(variant.decor
       ? [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Mauer, Stände und Bäume als runde Modelle. Aus (Standard): alles in Klötzchen wie bisher.', checked: dekorOn, onToggle: setDekorOn, attrs: { 'data-action': 'kenney-optik' } }]
       : []),
