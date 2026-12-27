@@ -4,6 +4,7 @@
  */
 import { advanceFactory, applyCommand, WARE, catchUp, changeStock, createFactory, createSite, loadFactory, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type SiteSpec, type Strand } from '@brett-und-blatt/fabrik';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain, buildRing } from '@brett-und-blatt/fabrik/testing';
+import { helferSchritt, setzePlan, type HelferTeil } from './bauplan';
 import { NACHLAUF, STAU, STUECK, type Bau, type Lauf, type Platz, type Puls } from './protokoll';
 import { GRUENDE, SPEC, aenderungFuer, type Zug } from './zug';
 
@@ -50,8 +51,10 @@ export class Ort {
   /** Stücke, die ein Strang berührt. */
   private beruehrt: number[][] = [];
   /** Gegenänderungen, jüngste zuletzt. Gelten nur bis zum Neuladen. */
-  private zurueck: Edit[] = [];
-  private vor: Edit[] = [];
+  private zurueck: Schritt[] = [];
+  private vor: Schritt[] = [];
+  /** Häuser aus Bauplänen, für die noch Bretter fehlen. */
+  rest: HelferTeil[] = [];
   private gerechnet = { ms: 0, takte: 0, laengster: 0 };
 
   /** `fassung`: Zählung eines Vorgängers, damit die Bühne einen Neuanfang nicht für den alten Bau hält. */
@@ -178,14 +181,67 @@ export class Ort {
 
   /** Baut und merkt sich die Gegenänderung. Zurück kommt `null` oder der Grund, warum es nicht geht. */
   baue(zug: Zug): string | null {
+    if (zug.art === 'bauplan') return this.baueBauplan(zug);
     const { edit, grund } = aenderungFuer(this.site, zug);
     if (!edit) return grund;
     const r = applyCommand(this.site, { kind: 'edit', edit });
     if (!r.ok) return GRUENDE[r.reason];
-    this.zurueck = [...this.zurueck.slice(1 - MERKEN), r.undo];
-    this.vor = [];
+    this.merke({ edit: r.undo });
     this.ordne();
     return null;
+  }
+
+  /** Ein Plan ist ein Schritt für „Zurück“, samt allem, was der Bauhelfer später noch dazubaut. */
+  private baueBauplan(zug: Extract<Zug, { art: 'bauplan' }>): string | null {
+    const r = setzePlan(this.site, zug.plan, zug.x, zug.y, this.rest);
+    if ('grund' in r) return r.grund;
+    let edit: Edit | null = null;
+    if (r.edit) {
+      const gebaut = applyCommand(this.site, { kind: 'edit', edit: r.edit });
+      if (!gebaut.ok) return GRUENDE[gebaut.reason];
+      edit = gebaut.undo;
+    }
+    const nr = 1 + Math.max(0, ...this.rest.map((t) => t.nr), ...[...this.zurueck, ...this.vor].map((s) => s.nr ?? 0));
+    this.rest = [...this.rest, ...r.rest.map((t) => ({ nr, ...t }))];
+    this.merke({ edit, nr });
+    this.ordne();
+    return null;
+  }
+
+  private merke(schritt: Schritt): void {
+    this.zurueck = [...this.zurueck.slice(1 - MERKEN), schritt];
+    this.vor = [];
+  }
+
+  /** Der Bauhelfer baut, was inzwischen geht. Zurück kommt, wie viele Häuser dazukamen und wie viele er auslässt. */
+  helfe(): { gebaut: number; weg: number } {
+    const nichts = { gebaut: 0, weg: 0 };
+    if (this.rest.length === 0) return nichts;
+    const { edit, gebaut, weg } = helferSchritt(this.site, this.rest);
+    let undo: Edit | null = null;
+    if (edit) {
+      const r = applyCommand(this.site, { kind: 'edit', edit });
+      if (!r.ok) return nichts;
+      undo = r.undo;
+    }
+    if (!undo && weg.length === 0) return nichts;
+    this.rest = this.rest.filter((t) => !gebaut.includes(t) && !weg.includes(t));
+    if (undo) {
+      for (const nr of new Set(gebaut.map((t) => t.nr))) {
+        const ids = gebaut.flatMap((t, i) => (t.nr === nr ? [edit!.addBuildings![i]!.id] : []));
+        const schritt = this.zurueck.find((s) => s.nr === nr);
+        // Nach dem Neuladen oder in einer neuen Stufe gibt es den Schritt nicht mehr: Dann ist es ein eigener.
+        if (schritt) schritt.edit = { ...schritt.edit, removeBuildings: [...(schritt.edit?.removeBuildings ?? []), ...ids] };
+        else this.zurueck = [...this.zurueck.slice(1 - MERKEN), { edit: { removeBuildings: ids }, nr }];
+      }
+      this.ordne();
+    }
+    return { gebaut: gebaut.length, weg: weg.length };
+  }
+
+  /** Der Bauhelfer hört auf zu warten; was steht, bleibt. */
+  bestelleAb(): void {
+    this.rest = [];
   }
 
   nimmZurueck(): string | null {
@@ -197,19 +253,34 @@ export class Ort {
   }
 
   /** Nimmt die jüngste Änderung von `von`, die Gegenänderung kommt auf `nach`. */
-  private wende(von: Edit[], nach: Edit[], leer: string): string | null {
-    const edit = von.pop();
-    if (!edit) return leer;
-    const r = applyCommand(this.site, { kind: 'edit', edit });
-    if (!r.ok) {
-      // Fehlen nur gerade die Bretter, bleibt der Schritt aufgehoben.
-      von.push(edit);
-      return GRUENDE[r.reason];
+  private wende(von: Schritt[], nach: Schritt[], leer: string): string | null {
+    const schritt = von.pop();
+    if (!schritt) return leer;
+    const { edit, nr } = schritt;
+    let gegen: Edit | null = null;
+    if (edit) {
+      const r = applyCommand(this.site, { kind: 'edit', edit });
+      if (r.ok) gegen = r.undo;
+      else if (r.reason !== 'nothing') {
+        // Fehlen nur gerade die Bretter, bleibt der Schritt aufgehoben. Sonst passt er nicht mehr und fällt weg.
+        if (r.reason === 'material') von.push(schritt);
+        return GRUENDE[r.reason];
+      }
     }
-    nach.push(r.undo);
+    // Was der Bauhelfer zu diesem Schritt noch bauen wollte, geht mit und kommt beim Wiederholen zurück.
+    const wartet = nr === undefined ? [] : this.rest.filter((t) => t.nr === nr);
+    this.rest = [...this.rest.filter((t) => t.nr !== nr), ...(schritt.rest ?? [])];
+    nach.push({ edit: gegen, nr, rest: wartet });
     this.ordne();
     return null;
   }
+}
+
+interface Schritt {
+  edit: Edit | null;
+  /** Nur bei Bauplänen. */
+  nr?: number;
+  rest?: HelferTeil[];
 }
 
 /** Nummer des Stücks, in dem ein Feld liegt. */

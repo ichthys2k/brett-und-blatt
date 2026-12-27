@@ -39,7 +39,7 @@ const TAG = new Color(1, 1, 1);
 const ABEND = new Color(1.08, 1.0, 0.9);
 const NACHT = new Color(0.9, 0.96, 1.14);
 
-type Leuchtstoff = Material & { color?: Color; isShaderMaterial?: boolean; isRawShaderMaterial?: boolean; fragmentShader?: string };
+type Leuchtstoff = Material & { color?: Color; emissive?: Color; emissiveIntensity?: number; isShaderMaterial?: boolean; isRawShaderMaterial?: boolean; fragmentShader?: string };
 
 /*
  * Eigene Shader ohne `colorspace_fragment` schreiben Bildschirmfarben. Auf dem Bildschirm stimmt das; im Zwischenbild gälten
@@ -72,6 +72,10 @@ export function anzuenden(szene: Object3D, zurueck: Map<Material, () => void>): 
           s.fragmentShader = eigen;
           s.needsUpdate = true;
         });
+      } else if (faktor !== 1 && s.emissive && s.emissiveIntensity !== undefined && s.emissive.getHex() !== 0) {
+        const vorher = s.emissiveIntensity;
+        s.emissiveIntensity = vorher * faktor;
+        zurueck.set(s, () => void (s.emissiveIntensity = vorher));
       } else if (faktor !== 1 && s.color) {
         const vorher = s.color.clone();
         s.color.multiplyScalar(faktor);
@@ -92,6 +96,14 @@ export default function LeuchtenBild() {
     const ziel = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: Math.min(4, gl.capabilities.maxSamples) });
     const composer = new EffectComposer(gl, ziel);
     const szene = new RenderPass(scene, camera);
+    // Jeder Durchgang setzt `gl.info.render` neu; Messungen sollen weiter die Szene sehen, nicht das letzte Vollbild.
+    const gemessen = { calls: 0, triangles: 0 };
+    const zeichne = szene.render.bind(szene);
+    szene.render = (...angaben) => {
+      zeichne(...angaben);
+      gemessen.calls = gl.info.render.calls;
+      gemessen.triangles = gl.info.render.triangles;
+    };
     const schein = new UnrealBloomPass(new Vector2(256, 256), 0.55, 0.35, SCHWELLE);
     // Nach dem hellsten Farbkanal wählen, nicht nach der Helligkeit: sonst strahlen Violett und Rot nie.
     const filter = schein.materialHighPassFilter;
@@ -100,7 +112,7 @@ export default function LeuchtenBild() {
     const ausgabe = new OutputPass();
     const stimmung = new ShaderPass(STIMMUNG);
     for (const pass of [szene, schein, ausgabe, stimmung]) composer.addPass(pass);
-    return { composer, szene, stimmung, paesse: [schein, ausgabe, stimmung] };
+    return { composer, gemessen, stimmung, paesse: [schein, ausgabe, stimmung] };
   }, [gl, scene, camera]);
 
   useEffect(
@@ -140,6 +152,7 @@ export default function LeuchtenBild() {
     u.uTon.value.copy(TAG).lerp(ABEND, TAGESLICHT.daemmer).lerp(NACHT, TAGESLICHT.nacht);
     u.uSatt.value = 1.06 - 0.1 * TAGESLICHT.nacht;
     bild.composer.render(dt);
+    Object.assign(gl.info.render, bild.gemessen);
   }, 1);
 
   return null;

@@ -131,6 +131,11 @@ export class Geist {
     for (const f of v.falsch) platte(...mitte(f), 1, 1, SCHLECHT);
     for (const f of v.weg) platte(...mitte(f), 1, 1, WEG);
     if (v.anfang !== null && v.bahn.length === 0) platte(...mitte(v.anfang), 1, 1, GUT);
+    if (v.rahmen) {
+      const { x, y, breite: b, hoehe: h } = v.rahmen;
+      for (const z of [y, y + h]) platte(x + b / 2, z, b + 0.3, 0.3, ZEIGER);
+      for (const s of [x, x + b]) platte(s, y + h / 2, 0.3, h, ZEIGER);
+    }
     this.haeuser.clear();
     for (const h of v.haeuser) {
       const { width, height } = BUILDINGS[h.type]!;
@@ -150,6 +155,11 @@ export class Geist {
   }
 
   private setzeRahmen(v: Vorschau, breite: number): void {
+    // Um Rahmen und Plan liegen schmale Streifen (`zeige`); der Zeigerrahmen würde beim Vergrößern zu dick.
+    if (v.rahmen) {
+      this.rahmen.visible = this.kontur.visible = false;
+      return;
+    }
     const haus = v.haeuser[v.haeuser.length - 1];
     const umHaus = haus && v.bahn.length === 0;
     const { width, height } = umHaus ? BUILDINGS[haus.type]! : { width: 1, height: 1 };

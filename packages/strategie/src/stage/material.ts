@@ -283,6 +283,8 @@ void main() {
   vec3 c = base * light;
   float rim = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 3.0);
   c += rim * 0.16 * vec3(0.9, 0.95, 1.0) * (0.4 + base);
+  // Heller Kantensaum der Figuren wie in den Welten (figur3d/effekte); Gebäude und Dinge bleiben ruhig.
+  if (uSolid < 0.5) c += smoothstep(0.36, 0.88, 1.0 - abs(dot(n, view))) * (c * 0.3 + base * 0.05);
   vec3 h = normalize(view + uSun);
   float shine = pow(clamp(dot(n, h), 0.0, 1.0), 40.0);
   c += shine * mix(0.16, 0.9, vState.x);

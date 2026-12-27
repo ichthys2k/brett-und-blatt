@@ -5,7 +5,7 @@ import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
 import { SPAWN, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen, auenOrte, baueBiome, BIOME } from '@brett-und-blatt/world-mutschelbach';
 import { FlussWasser, Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
-import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
+import { useGrafik, GrafikRegler } from '@brett-und-blatt/welt3d/grafik';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Group } from 'three';
@@ -15,6 +15,7 @@ import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { bearbeiteteWelt, ladeBau } from '../../lib/weltbauStore';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 
 /*
  * Mutschelbach in reiner Kenney-Optik (#2101): die Vorschau des Welt-Editors („Ausprobieren“). Sie zeigt den Bau dieses Geräts und
@@ -177,6 +178,8 @@ export function ConsoleMutschelbach() {
     <ConsoleFrame tab={null}>
       <div ref={stageRef} style={{ position: 'fixed', inset: 0, zIndex: 40, background: '#bfe3f2', userSelect: 'none' }}>
         <Canvas camera={{ fov: 55, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }} style={{ touchAction: 'none' }}>
+          <GrafikRegler />
+          <Leuchten />
           <Spiel welt={welt} manager={manager} zoomRef={zoomRef} teile={welt.teile.length} onStats={update.current} />
         </Canvas>
         <WorldTouchControls manager={manager} showLookStick={false} swipeLook actions={[{ id: 'sprint', label: 'Rennen' }]} />

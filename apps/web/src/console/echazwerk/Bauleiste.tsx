@@ -71,6 +71,8 @@ export function useTue(bauer: Bauer, werk: Werk, zoome: (faktor: number) => void
         return werk.vor();
       case 'zoom':
         return zoome(h.faktor);
+      case 'kopieren':
+        return waehle('kopieren');
       case 'werkzeug':
         return waehle(leiste[h.nummer]!.art);
     }
@@ -96,7 +98,7 @@ export interface BauleisteProps {
   werk: Werk;
   griff: RefObject<KameraGriff | null>;
   /** Spielstufen: eigene Werkzeuge und nur diese Häuser, `naechstes` ist hervorgehoben. */
-  stufe?: { bauten: readonly number[]; naechstes: number | null; esel: boolean };
+  stufe?: { bauten: readonly number[]; naechstes: number | null; esel: boolean; bauplaene: boolean };
   children?: ReactNode;
 }
 
@@ -116,7 +118,10 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
   }, [bauer]);
   const zoome = useCallback((faktor: number) => griff.current?.zoome(faktor), [griff]);
   const leiste = stufe ? (stufe.esel ? LEISTE_ESEL : LEISTE_STUFE) : LEISTE;
-  const tue = useTue(bauer, werk, zoome, waehle, leiste);
+  const bauplaene = stufe?.bauplaene ?? true;
+  const fuehre = useTue(bauer, werk, zoome, waehle, leiste);
+  const tue = useCallback<Tue>((h) => (h.art === 'kopieren' && !bauplaene ? undefined : fuehre(h)), [fuehre, bauplaene]);
+  const kosten = bauer.planKosten();
   useTasten(tue);
   useSteuerung(bauer, tue, griff);
 
@@ -126,6 +131,18 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
         <div className="ezw-reihe">
           <button type="button" className="ezw-knopf" data-haupt="" disabled={bauer.vorschau.bahn.length === 0} onClick={() => bauer.baueEntwurf()}>Bauen</button>
           <button type="button" className="ezw-knopf" onClick={() => bauer.verwirf()}>Verwerfen</button>
+        </div>
+      )}
+      {kosten ? (
+        <div className="ezw-reihe">
+          <button type="button" className="ezw-knopf" data-haupt="" data-bauen="" disabled={!kosten.geht} onClick={() => bauer.baueBauplan()}>
+            Bauen{kosten.bretter ? ` (${kosten.bretter} Bretter)` : ''}
+          </button>
+          <button type="button" className="ezw-knopf" onClick={() => bauer.nimm({ art: 'schauen' })}>Verwerfen</button>
+        </div>
+      ) : werkzeug.art === 'kopieren' && bauer.muster && (
+        <div className="ezw-reihe">
+          <button type="button" className="ezw-knopf" onClick={() => bauer.nochmal()}>Letzten Plan setzen</button>
         </div>
       )}
       <div className="ezw-reihe" role="group" aria-label="Werkzeuge">
@@ -139,6 +156,9 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
       <div className="ezw-reihe">
         <button type="button" className="ezw-knopf" disabled={!puls?.zurueck} onClick={() => tue({ art: 'zurueck' })}>Zurück</button>
         <button type="button" className="ezw-knopf" disabled={!puls?.vor} onClick={() => tue({ art: 'vor' })}>Vor</button>
+        {bauplaene && (
+          <button type="button" className="ezw-knopf" data-testid="echazwerk-bauplan" aria-pressed={werkzeug.art === 'kopieren'} onClick={() => waehle('kopieren')}>Bauplan kopieren</button>
+        )}
         {children}
       </div>
       {wahl && createPortal(
@@ -201,4 +221,4 @@ function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe'];
 }
 
 /** Name des Werkzeugs für die Statuszeile. */
-export const werkzeugName = (w: Werkzeug): string => (w.art === 'haus' ? hausName(w) : [...LEISTE, ...LEISTE_ESEL].find((l) => l.art === w.art)!.name);
+export const werkzeugName = (w: Werkzeug): string => (w.art === 'haus' ? hausName(w) : w.art === 'kopieren' ? 'Bauplan kopieren' : [...LEISTE, ...LEISTE_ESEL].find((l) => l.art === w.art)!.name);

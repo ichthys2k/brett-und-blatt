@@ -32,7 +32,11 @@ const knopf = (): HTMLElement | null => {
   const el = document.activeElement;
   return el instanceof HTMLElement && wurzel()?.contains(el) && el.matches('button') ? el : null;
 };
-const zurLeiste = (): void => wurzel()?.querySelector<HTMLElement>('.ezw-werkzeug[aria-pressed="true"]')?.focus();
+/** Das gewählte Werkzeug; bei einem hängenden Bauplan „Bauen“. */
+const zurLeiste = (): void => {
+  const w = wurzel();
+  (w?.querySelector<HTMLElement>('[data-bauen]:not(:disabled)') ?? w?.querySelector<HTMLElement>('.ezw-unten button[aria-pressed="true"]') ?? w?.querySelector<HTMLElement>('.ezw-werkzeug'))?.focus();
+};
 
 function wandere(von: HTMLElement, richtung: (typeof RICHTUNGEN)[number]): void {
   const { candidates, byId } = collectFocusableCandidates(wurzel()!);
@@ -58,6 +62,8 @@ export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: Re
     if (z !== null) griff.current?.folge((z % BREITE) + 0.5, Math.floor(z / BREITE) + 0.5);
   };
   const benutze = (feld: number): void => {
+    // Ein Bauplan wird geschoben; gesetzt wird er erst mit „Bauen“. Erst nach dem Tastendruck, sonst klickt er den Knopf gleich mit.
+    if (bauer.setzt) return void setTimeout(() => wurzel()?.querySelector<HTMLElement>('[data-bauen]:not(:disabled)')?.focus());
     const nurAnfang = bauer.entwurf?.length === 1;
     const klappt = bauer.tippe(feld);
     if (klappt) umsonst.current = null;
@@ -98,7 +104,7 @@ export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: Re
       bauer.schritt(((h.dir - (griff.current?.viertel() ?? 0) + 8) & 3) as Dir);
       folge();
     } else if (h.art === 'benutzen') benutze(bauer.zeiger!);
-    else if (h.art === 'abbrechen' && !taste && bauer.entwurf === null) zurLeiste();
+    else if (h.art === 'abbrechen' && !taste && bauer.entwurf === null && !bauer.ecke && !bauer.setzt) zurLeiste();
     else tue(h);
     return true;
   }, 20);

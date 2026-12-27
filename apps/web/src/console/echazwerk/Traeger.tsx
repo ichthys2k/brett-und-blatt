@@ -5,6 +5,7 @@ import type { Group, Mesh, MeshLambertMaterial } from 'three';
 import { FLAECHE } from './flaeche';
 import { WARENFARBE } from './haeuser';
 import type { Werk } from './werk';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 /** Felder je Sekunde. */
 const TEMPO = 14;
@@ -34,7 +35,13 @@ export function Traeger({ ziel, werk }: { ziel: RefObject<{ x: number; z: number
     });
   });
   return (
-    <group ref={figur} scale={1.25}>
+    <group
+      ref={(g) => {
+        figur.current = g;
+        if (g) ruesteSaum(g);
+      }}
+      scale={1.25}
+    >
       {[-0.14, 0.14].map((x) => (
         <mesh key={x} position={[x, 0.22, 0]}>
           <boxGeometry args={[0.18, 0.44, 0.22]} />

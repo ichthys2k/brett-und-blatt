@@ -33,6 +33,7 @@ import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
 import type { KameraGriff } from './steuerung';
 import { holeWerk, type Werk } from './werk';
 import { SPEC, bauplatz, stufenSpec, type BauSpec } from './zug';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './echazwerk.css';
 
 const FOV = 45;
@@ -226,10 +227,12 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
       !stufe,
       (von, nach) => werk.esel(von, nach),
     );
+    neu.mitte = () => griff.current?.mitte() ?? [64, 34];
     return neu;
   }, [werk, stufe]);
   useEffect(() => bauer.setzeHand(stand.stufe?.hand ?? null), [bauer, stand.stufe]);
   const anleitung = useMemo(() => (stufe && stand.stufe && stand.bau ? auftrag(stand.stufe, stand.bau.gebaeude) : null), [stufe, stand.stufe, stand.bau]);
+  useEffect(() => bauer.setzeHelfer(stand.stufe?.helfer ?? []), [bauer, stand.stufe]);
   useEffect(() => bauer.setzeAngetrieben(stand.stufe?.angetrieben ?? []), [bauer, stand.stufe]);
   useSyncExternalStore(bauer.abonniere, () => bauer.stand);
   useEffect(() => {
@@ -259,6 +262,7 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
       <div className="ezw" data-echazwerk={stand.bau ? 'laeuft' : 'laedt'}>
         <Canvas camera={{ fov: FOV, near: 0.5, far: 1400 }} dpr={dpr} gl={{ antialias: true, powerPreference: 'high-performance' }}>
           <GrafikRegler />
+          <Leuchten />
           <color attach="background" args={[HIMMEL]} />
           <fog attach="fog" args={[HIMMEL, WEIT * 0.6, WEIT * 1.15]} />
           <hemisphereLight args={['#ffffff', '#7d8a5c', 2]} />
@@ -282,7 +286,7 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
         </div>
         {technik && <pre ref={feld} className="ezw-technik" data-testid="echazwerk-technik" />}
         {lupe && stand.bau && <Lupe ort={lupe} bau={stand.bau} vorschau={bauer.vorschau} breite={window.innerWidth} />}
-        <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: bauten(nummer), naechstes: anleitung?.bau ?? null, esel: nummer >= 2 } : undefined}>
+        <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: bauten(nummer), naechstes: anleitung?.bau ?? null, esel: nummer >= 2, bauplaene: Boolean(epoche(nummer).bauplaene) } : undefined}>
           {freierPlatz && <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>}
         </Bauleiste>
         {platzwahl && freierPlatz && createPortal(

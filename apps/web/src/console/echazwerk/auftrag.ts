@@ -22,7 +22,7 @@ export interface Gebaut {
 
 /** „12 Mutscheln und 10 Krüge“ */
 export const zielText = (nummer: number): string => epoche(nummer).ziele.map(([key, n]) => `${n} ${mehrzahl(key)}`).join(' und ');
-const MEHRZAHL: Record<string, string> = { mutschel: 'Mutscheln', jug: 'Krüge', 'red-cloth': 'rote Tücher', 'game-board': 'Spielbretter', figure: 'Spielfiguren' };
+const MEHRZAHL: Record<string, string> = { mutschel: 'Mutscheln', jug: 'Krüge', 'red-cloth': 'rote Tücher', leaflet: 'Flugblätter', 'game-board': 'Spielbretter', figure: 'Spielfiguren' };
 export const mehrzahl = (key: string): string => MEHRZAHL[key] ?? WARES[WARE[key as 'cloth']]!.name;
 
 export function auftrag(stand: StufenStand, gebaeude: readonly Gebaut[]): Auftrag {
@@ -93,6 +93,18 @@ export function auftrag(stand: StufenStand, gebaeude: readonly Gebaut[]): Auftra
       ziel('loom', 'Zieh eine Bahn vom Webstuhl zum Ziel.'),
       baue('water-wheel', 'Neu: Wasserkraft! Oben im Norden liegt der Mühlkanal. Setz dort ein Wasserrad hinein.'),
       [angetrieben('spinning-room') || zahl('spinning-room') >= 2, 'Zieh Wellen vom Rad zur Spinnstube. Sie laufen auch über eine Bahn hinweg und machen sie doppelt so schnell.', 'shaft'],
+    ];
+  }
+  else if (stand.epoche === 5) {
+    schritte = [
+      baue('rag-collector', 'Jetzt wird gedruckt! Aus alten Lumpen wird Papier. Baue einen Lumpensammler.'),
+      baue('paper-mill', 'Baue eine Papiermühle. Sie macht aus Lumpen und Wasser Papier.'),
+      verbinde('rag-collector', 'paper-mill', 'Bring die Lumpen zur Papiermühle.'),
+      beides('well', 'paper-mill', 'Papier braucht Wasser.', 'von einem Brunnen zur Papiermühle'),
+      baue('print-shop', 'Baue eine Druckerei. Sie druckt aus Papier Flugblätter.'),
+      verbinde('paper-mill', 'print-shop', 'Bring das Papier zur Druckerei.'),
+      ziel('print-shop', 'Bring die Flugblätter zum Ziel.'),
+      [zahl('print-shop') >= 2, 'Neu: der Bauplan! Eine zweite Druckstraße ist schnell gebaut: Tippe auf „Bauplan kopieren“, zieh einen Rahmen um deine Häuser und Bahnen und setz die Kopie auf freie Wiese. Dann bring ihre Flugblätter auch zum Ziel.'],
     ];
   }
   else {

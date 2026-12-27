@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { CanvasTexture, Group, LatheGeometry, Mesh, MeshBasicMaterial, Quaternion, RepeatWrapping, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import type { FzEffect, FzMap, Vec3 } from '@brett-und-blatt/world-figurenzauber';
 import { center } from './logic';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 /** Die graue Testkarte: alle festen Kästen, dazu Leiter, Trittplatte und Ausgang. */
 export function TestKarte({ map }: { map: FzMap }) {
@@ -80,7 +81,7 @@ export function HolzFigur({ pos, yaw }: { pos: Vec3; yaw: number }) {
     [geometry, texture],
   );
   return (
-    <group position={pos} rotation-y={yaw} name="holzfigur">
+    <group ref={(g) => void (g && ruesteSaum(g))} position={pos} rotation-y={yaw} name="holzfigur">
       <mesh geometry={geometry}>
         <meshStandardMaterial map={texture} roughness={0.55} />
       </mesh>
@@ -135,7 +136,7 @@ export function Siegel({ pos }: { pos: Vec3 }) {
     <group position={pos}>
       <mesh ref={ref}>
         <octahedronGeometry args={[0.32]} />
-        <meshStandardMaterial color="#ffd34d" emissive="#a86f00" emissiveIntensity={0.7} />
+        <meshStandardMaterial color="#ffd34d" emissive="#a86f00" emissiveIntensity={0.7} userData={{ glut: 2 }} />
       </mesh>
       <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}>
         <ringGeometry args={[0.45, 0.6, 24]} />
@@ -150,7 +151,7 @@ export function Laterne({ scale = 1 }: { scale?: number }) {
     <group scale={scale}>
       <mesh position={[0, 0.2, 0]}>
         <boxGeometry args={[0.24, 0.3, 0.24]} />
-        <meshStandardMaterial color="#fff1a8" emissive="#ffc93c" emissiveIntensity={1.2} />
+        <meshStandardMaterial color="#fff1a8" emissive="#ffc93c" emissiveIntensity={1.2} userData={{ glut: 1.6 }} />
       </mesh>
       {[0.03, 0.38].map((y) => (
         <mesh key={y} position={[0, y, 0]}>

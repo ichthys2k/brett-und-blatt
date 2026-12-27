@@ -3,6 +3,7 @@ import { WARE } from '@brett-und-blatt/fabrik';
 import { KnsButton, KnsDialog, askConfirm } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { preis } from './bauplan';
 import type { StufenStand } from './protokoll';
 import { mehrzahl, zielText, type Auftrag } from './auftrag';
 import { EPOCHEN, SAEGE_BRETTER, ZUENFTE, epoche } from './stufe';
@@ -14,6 +15,7 @@ const ERFOLG = [
   'Mutscheln und Krüge für den Markt: Pfullingen darf jetzt Markt halten. Gut gebaut!',
   'Tuch vom eigenen Webstuhl, das Wasserrad rauscht: Dein Städtchen blüht!',
   'Rotes Tuch und drei Siegel der Zünfte: Aus dem Städtchen ist eine Zunftstadt geworden!',
+  '15 Flugblätter in einer Minute: Jetzt erfährt die ganze Stadt, was es Neues gibt!',
 ];
 const BUNT = ['#ffd36b', '#c9502f', '#35d07f', '#4aa3e8', '#e58fb0'];
 
@@ -81,6 +83,12 @@ export function StufenAnzeige({ werk, stufe, auftrag }: { werk: Werk; stufe: Stu
         )}
         {stufe.epoche >= 2 && <span data-testid="echazwerk-bretter">{stufe.bretter} Bretter</span>}
       </div>
+      {stufe.helfer && stufe.helfer.length > 0 && (
+        <div className="ezw-ziel" data-testid="echazwerk-helfer">
+          <span>Bauhelfer wartet: {stufe.helfer.reduce((n, t) => n + preis(t.type), 0)} Bretter für {stufe.helfer.length === 1 ? 'ein Haus' : `${stufe.helfer.length} Häuser`}.</span>
+          <button type="button" className="ezw-knopf" onClick={() => werk.abbestellen()}>Abbestellen</button>
+        </div>
+      )}
       <div className="ezw-balken" role="progressbar" aria-label={`Ziel der Stufe: ${zielText(stufe.epoche)} je Minute${noetig ? ` und ${noetig} Zunftaufträge` : ''}`} aria-valuemin={0} aria-valuemax={soll} aria-valuenow={Math.round(jetzt * 10) / 10}>
         <i style={{ width: `${(jetzt / soll) * 100}%` }} />
       </div>

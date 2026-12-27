@@ -1,7 +1,7 @@
 /*
  * Die Spielstufen des Echazwerks (Etappen A4 und A6, #2577): tragen und bauen, ab Stufe 2 Bretter, Weichen, Lager und Esel,
  * ab Stufe 3 Wasserrad und Wellen, ab Stufe 4 Färberei,
- * Sortierweiche und die Zunftaufträge. Rein, ohne DOM und three: `Stufe` läuft im Arbeitsfaden, `auftrag` (`auftrag.ts`) sagt der
+ * Sortierweiche und die Zunftaufträge, ab Stufe 5 Druck, Baupläne und Bauhelfer. Rein, ohne DOM und three: `Stufe` läuft im Arbeitsfaden, `auftrag` (`auftrag.ts`) sagt der
  * Oberfläche, was als Nächstes dran ist. Eine Fabrik für alle Stufen: Weiter geht es mit dem, was steht.
  */
 import { BUILDING, TICKS_PER_MINUTE, WARE, WARES, changeStock, giveToMachine, takeFromMachine, type BuildingKey, type BuildingNode, type Node, type Site, type Strand, type WareKey } from '@brett-und-blatt/fabrik';
@@ -14,6 +14,8 @@ export interface Epoche {
   ziele: readonly (readonly [WareKey, number])[];
   /** Was in dieser Stufe neu in die Häuserauswahl kommt. */
   neu: readonly BuildingKey[];
+  /** Ab dieser Stufe gibt es Baupläne und den Bauhelfer. */
+  bauplaene?: boolean;
   /** So viele Zunftaufträge (`ZUENFTE`) nach Wahl gehören dazu. */
   zuenfte?: number;
 }
@@ -41,6 +43,7 @@ export const EPOCHEN: readonly Epoche[] = [
   { name: 'Marktrecht', ziele: [['mutschel', 12], ['jug', 10]], neu: ['clay-pit', 'pottery', 'kiln', 'store', 'sawmill', 'yard'] },
   { name: 'Reichsstädtchen', ziele: [['cloth', 6]], neu: ['pasture', 'spinning-room', 'loom', 'water-wheel', 'shaft'] },
   { name: 'Zunftstadt', ziele: [['red-cloth', 6]], neu: ['madder-garden', 'dye-works', 'sorter', 'joinery', 'lathe', 'sewing-room', 'brickworks'], zuenfte: 3 },
+  { name: 'Reformationsstadt', ziele: [['leaflet', 15]], neu: ['rag-collector', 'paper-mill', 'print-shop'], bauplaene: true },
 ];
 
 export const epoche = (nummer: number): Epoche => EPOCHEN[nummer - 1]!;
@@ -132,8 +135,9 @@ export class Stufe {
     return stufe;
   }
 
-  sichern(): string {
-    return JSON.stringify(this.g);
+  /** `helfer`: Häuser, auf die der Bauhelfer wartet (`bauplan.ts`); beim Laden liest sie `helferAus`. */
+  sichern(helfer: readonly unknown[] = []): string {
+    return JSON.stringify({ ...this.g, ...(helfer.length > 0 ? { helfer } : {}) });
   }
 
   get epoche(): number {

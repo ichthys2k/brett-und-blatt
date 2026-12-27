@@ -174,6 +174,7 @@ import { Kurskarte } from './Kurskarte';
 import { Fahnen, Feder, FesteStrecke, KachelQuader, Kugeln, ObstacleProxy, Rad, Schaukel, SternBild, Ziel } from './Strecke';
 import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
 import { announce } from '@brett-und-blatt/ui/announcer';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './gipfelhuepfer.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -2034,6 +2035,7 @@ export function GipfelStage({
         gl={{ ...FARBKURVE, antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
         <GrafikRegler />
+        <Leuchten />
         <color attach="background" args={[course.skyColor]} />
         <fog attach="fog" args={[course.fogColor, 48, 165]} />
         {course.id !== 'fluchtraum' && <Himmel lies={tagesHimmel(course.fogColor)} />}

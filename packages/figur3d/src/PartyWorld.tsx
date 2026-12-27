@@ -20,6 +20,7 @@ import {
 } from 'three';
 import { buildFigure3d, type Figure3d } from './build';
 import type { Figure3dQuality } from './light';
+import { ruesteSaum } from './effekte';
 
 /*
  * Party-Welt: eine gemeinsame 3D-Szene für die Party-Bühne. Sechs feste Standplätze nebeneinander (Spalte 0–5), die Figuren
@@ -213,6 +214,7 @@ export function PartyWorld({ figures, backdrop, quality = 'einfach', label, clas
           const centre = figure.bounds.getCenter(figure.bounds.min.clone());
           figure.root.position.set((w.slot - (PARTY_COLUMNS - 1) / 2) * SPACING - centre.x * scale, 0, -centre.z * scale);
           figure.root.rotation.y = (w.slot - (PARTY_COLUMNS - 1) / 2) * -0.07;
+          ruesteSaum(figure.root);
           stage.add(figure.root);
           a = { slot: w.slot, text: w.figure, figure, clip: 'stehen', start: performance.now(), from: null, play: -1, want: 'stehen' };
           actors.set(w.slot, a);

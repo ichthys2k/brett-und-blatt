@@ -16,6 +16,8 @@ import { PuffLayer } from './particles';
 import { pickActor, type PickTarget } from './picking';
 import { BarLayer, IconLayer, TextLayer } from './sprites';
 import type { CameraView, StageApi, StageFx, StratStageProps } from './types';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
+import { GrafikRegler } from '@brett-und-blatt/welt3d/grafik';
 
 const reducedMotion = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -264,6 +266,8 @@ export function StratStage(props: StratStageProps) {
   const sky = THEMES[props.theme].sky;
   return (
     <Canvas flat dpr={[1, 1.75]} camera={{ fov: 38, near: 1, far: 260, position: [0, 20, 16] }} gl={{ antialias: true, powerPreference: 'high-performance' }} style={{ touchAction: 'none' }}>
+      <GrafikRegler />
+      <Leuchten />
       <color attach="background" args={[sky]} />
       {/* Nur für die Kenney-Landschaft; Figuren, Gebäude und Boden rechnen ihr Licht selbst (gleiche Sonne). */}
       <hemisphereLight args={['#f4f6ff', '#8f8a99', 1.7]} />

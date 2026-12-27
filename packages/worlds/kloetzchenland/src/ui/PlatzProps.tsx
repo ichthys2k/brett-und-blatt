@@ -190,13 +190,13 @@ export function PlatzProps({ gridRef, playerPoseRef, remoteIds, getPoseRef, hidd
   const steinMat = useMemo(() => new MeshLambertMaterial({ color: STEIN }), []);
   const textur = useMemo(() => tafelTextur(), []);
   const brettMat = useMemo(() => new MeshLambertMaterial({ color: textur ? '#ffffff' : '#f2e3c2', map: textur }), [textur]);
-  const flammeMat = useMemo(() => new MeshBasicMaterial({ color: GLUT, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }), []);
+  const flammeMat = useMemo(() => new MeshBasicMaterial({ userData: { glut: 1.8 }, color: GLUT, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }), []);
   // Je Wärme-Zeichen drei eigene Stoffe, damit jede Welle für sich verblasst.
   const zeichenMats = useMemo(
     () => Array.from({ length: MAX_ZEICHEN * 3 }, () => new MeshBasicMaterial({ color: '#ffb35c', transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })),
     [],
   );
-  const funkenMat = useMemo(() => new PointsMaterial({ color: '#ffc46b', size: 0.09, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }), []);
+  const funkenMat = useMemo(() => new PointsMaterial({ userData: { glut: 2.2 }, color: '#ffc46b', size: 0.09, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }), []);
   const funkenGeo = useMemo(() => {
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(new Float32Array(FUNKEN * 3), 3));

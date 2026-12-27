@@ -87,6 +87,8 @@ export interface Figure3d {
   pet: Part3d | null;
   /** Maße der ganzen Figur in Grundhaltung (für Kamera und Bühne). */
   bounds: Box3;
+  /** Nur bei Figuren, deren Netze erst nachgeladen werden (Kenney-Stil): erfüllt, sobald sie unter `root` hängen. */
+  ready?: Promise<void>;
   /** Stellt alle Gelenke auf den Clip nach `ms` Millisekunden; meldet, ob ein einmaliger Clip fertig ist. */
   pose(clipId: string, ms: number, mix?: Figure3dMix): boolean;
   dispose(): void;
