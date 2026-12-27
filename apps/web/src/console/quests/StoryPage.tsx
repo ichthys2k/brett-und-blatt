@@ -109,8 +109,7 @@ function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: S
   );
 }
 
-function Lines({ lines }: { lines: readonly StoryLine[] }) {
-  const voice = useQuestVoice(lines);
+function Lines({ lines, voice }: { lines: readonly StoryLine[]; voice: ReturnType<typeof useQuestVoice> }) {
   return (
     <div className="kns-story-lines">
       {lines.map((line, i) => {
@@ -122,7 +121,7 @@ function Lines({ lines }: { lines: readonly StoryLine[] }) {
               <strong>{line.speaker}:</strong> <MathText text={line.text} />
             </p>
             {voice.speaks && questVoiceFile(line.speaker, line.text) && (
-              <KnsButton className="kns-story-say" aria-label={t('story.say', { name: line.speaker })} onClick={() => voice.say(line.speaker, line.text)}>
+              <KnsButton className="kns-story-say" aria-label={t('story.say', { name: line.speaker })} onClick={() => voice.say([line])}>
                 🔊
               </KnsButton>
             )}
@@ -183,7 +182,7 @@ function StoryPlayer({ chapter: base, state, onBack }: { chapter: StoryChapter; 
   const stageKey = `${step?.id ?? 'wahl'}:${done}:${step ? (nextTask(chapter, state, step)?.id ?? 'ende') : ''}:${step && state.facts[stepFact(chapter.id, step.id)] !== undefined}`;
   useEffect(() => {
     const box = stage.current;
-    if (box && !box.contains(document.activeElement)) box.querySelector<HTMLElement>('button:not(:disabled), [role="slider"]')?.focus({ preventScroll: true });
+    if (box && !box.contains(document.activeElement)) box.querySelector<HTMLElement>('button:not(:disabled, .kns-story-say), [role="slider"]')?.focus({ preventScroll: true });
     box?.scrollIntoView?.({ block: 'nearest' });
   }, [stageKey]);
 
@@ -248,10 +247,28 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
   const taskId = task?.id;
   useEffect(() => {
     const el = box.current;
-    if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>('[role="slider"], button:not(:disabled)')?.focus({ preventScroll: true });
+    if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>('[role="slider"], button:not(:disabled, .kns-story-say)')?.focus({ preventScroll: true });
     // Auf kleinen Bildschirmen steht man unten bei den Tasten: Die Rückmeldung zur Antwort soll zu sehen sein.
     el?.querySelector('[role="status"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [attempt, done, taskId]);
+
+  // Alles, was gerade zu sehen ist, in Lesereihenfolge. Die Auswahl und die Aufgabe liest der Vorleser.
+  const lines = visibleLines(chapter, state, step.lines);
+  const after = done ? [...(reply ? [{ speaker: chapter.giver, text: reply }] : []), ...visibleLines(chapter, state, step.outro)] : [];
+  const hint = note?.chapter === chapter && !note.right && note.text ? [{ text: note.text, again: attempt }] : [];
+  const asked =
+    !done && task
+      ? [{ text: task.prompt }, ...(task.options ?? []).map((o) => ({ text: o.label }))]
+      : !done && !tat && step.choice
+        ? [{ text: step.choice.question }, ...step.choice.options.map((o) => ({ text: o.label }))]
+        : [];
+  const voice = useQuestVoice([...lines, ...after, ...hint, ...asked]);
+  const sayButton = (items: Parameters<typeof voice.say>[0]) =>
+    voice.speaks && (
+      <KnsButton className="kns-story-say" aria-label={t('story.sayTask')} onClick={() => voice.say(items)}>
+        🔊
+      </KnsButton>
+    );
 
   const proceed = (option?: string) => {
     if (option) onHold();
@@ -272,18 +289,18 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
   return (
     <KnsSection className="kns-story-card" title={step.title}>
       <div ref={box} className="kns-story-step">
-        <Lines lines={visibleLines(chapter, state, step.lines)} />
+        <Lines lines={lines} voice={voice} />
         {note?.chapter === chapter && (
           <p className="kns-story-note" data-right={note.right} role="status">
             {note.right ? '✓ ' : '💡 '}
             <MathText text={note.text} />
+            {hint.length > 0 && sayButton(hint)}
           </p>
         )}
         {step.table && <DataTable table={step.table} />}
         {done ? (
           <>
-            {reply && <Lines lines={[{ speaker: chapter.giver, text: reply }]} />}
-            <Lines lines={visibleLines(chapter, state, step.outro)} />
+            <Lines lines={after} voice={voice} />
             <KnsButton variant="primary" size="l" onClick={onNext}>
               {t('story.next')}
             </KnsButton>
@@ -294,6 +311,7 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
           <div className="kns-story-task" key={`${task.prompt}:${task.options ? task.id : attempt}`}>
             <p className="kns-story-prompt" id={`story-prompt-${task.id}`}>
               <MathText text={task.prompt} />
+              {sayButton(asked)}
             </p>
             {task.options ? (
               <div className="kns-story-options" role="group" aria-labelledby={`story-prompt-${task.id}`}>
@@ -331,7 +349,10 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
           </>
         ) : step.choice ? (
           <>
-            <p className="kns-story-prompt">{step.choice.question}</p>
+            <p className="kns-story-prompt">
+              {step.choice.question}
+              {sayButton(asked)}
+            </p>
             <div className="kns-story-choices">
               {step.choice.options.map((o) => (
                 <KnsButton key={o.value} size="l" onClick={() => proceed(o.value)}>

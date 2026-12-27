@@ -154,6 +154,8 @@ async function collectCodeTexts() {
     stdin: {
       contents: [
         "export { classRiddles } from './packages/engine/src/raetsel';",
+        "export { STORY_CHAPTERS } from './packages/quests/src/chapters/all';",
+        "export { chapterAtLevel, chapterLevels } from './packages/quests/src/story';",
         ...games.map((g, i) => `import * as m${i} from './packages/games/${g}/src/meta';`),
         `export const metas = [${games.map((g, i) => `['${g}', m${i}]`).join(', ')}];`,
       ].join('\n'),
@@ -167,7 +169,7 @@ async function collectCodeTexts() {
     outfile,
     logLevel: 'error',
   });
-  const { classRiddles, metas } = await import(outfile);
+  const { classRiddles, metas, STORY_CHAPTERS, chapterAtLevel, chapterLevels } = await import(outfile);
   const texts = [];
   for (let level = 0; level <= 13; level++) {
     for (const r of classRiddles(level)) for (const value of [r.question, r.correct, ...r.wrong]) texts.push({ value, stufe: 'raetsel', source: r.id });
@@ -176,6 +178,18 @@ async function collectCodeTexts() {
     const info = Object.values(meta).find((v) => v?.howToPlay);
     if (!info || info.draft) continue;
     for (const value of info.howToPlay) texts.push({ value, stufe: 'anleitung', source: `packages/games/${game}/src/meta.ts#howToPlay` });
+  }
+  // Aufgaben, Hinweise und Antworten der Geschichten in allen Stufen (die Zeilen der Figuren haben eigene Stimmen).
+  for (const base of STORY_CHAPTERS) {
+    for (const level of chapterLevels(base)) {
+      for (const step of chapterAtLevel(base, level).steps) {
+        if (step.choice) for (const value of [step.choice.question, ...step.choice.options.map((o) => o.label)]) texts.push({ value, stufe: 'quests', source: `${base.id}/${step.id}` });
+        for (const task of step.tasks ?? []) {
+          const values = [task.prompt, task.hint, ...Object.values(task.wrong ?? {}), ...(task.options ?? []).map((o) => o.label)];
+          for (const value of values) texts.push({ value, stufe: 'quests', source: `${base.id}/${step.id}/${task.id}` });
+        }
+      }
+    }
   }
   return texts;
 }

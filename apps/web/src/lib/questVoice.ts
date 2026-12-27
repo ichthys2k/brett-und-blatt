@@ -1,38 +1,81 @@
-import { lineKey } from '@brett-und-blatt/ui';
+import { lineKey, speakUiSequence } from '@brett-und-blatt/ui';
 import { useEffect, useRef } from 'react';
 import { QUEST_FIGURES } from './questFigures';
 import { getSoundSettings, useSoundSettings } from './sound';
+import { stopSpeech } from './vorleser';
 
-/* Spricht Zeilen der Geschichten: eigener Abspieler, damit „Weiter“ und Schließen sofort verstummen. */
+/*
+ * Ein Leseweg für die Geschichten: Zeilen der Figuren mit ihrer Stimme, Aufgaben, Antworten und Hinweise mit dem
+ * Vorleser, alles nacheinander in einer Warteschlange, damit nie zwei Stimmen zugleich sprechen.
+ */
+export interface VoiceItem {
+  /** Nur bei Zeilen einer Figur; ohne Sprecher liest der Vorleser. */
+  speaker?: string;
+  text: string;
+  /** Unterscheidet gleiche Texte, die erneut vorgelesen werden sollen (derselbe Hinweis nach einem neuen Versuch). */
+  again?: number;
+}
+
 export function questVoiceFile(speaker: string, text: string): string | null {
   const figure = QUEST_FIGURES[speaker];
   return figure ? `${import.meta.env.BASE_URL}klaenge/quests/${figure.key}-${lineKey(text)}.mp3` : null;
 }
 
-export function useQuestVoice(lines: readonly { speaker: string; text: string }[]): { speaks: boolean; say: (speaker: string, text: string) => void } {
+const itemKey = (item: VoiceItem) => `${item.speaker ?? ''}|${item.again ?? ''}|${item.text}`;
+
+export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; say: (items: readonly VoiceItem[]) => void } {
   const settings = useSoundSettings();
   const speaks = settings.speechMode !== 'off';
   const audio = useRef<HTMLAudioElement | null>(null);
+  /** Zählt jede neue Folge; eine alte hängt dann nichts mehr an. */
+  const run = useRef(0);
+  const heard = useRef(new Set<string>());
   const stop = () => {
+    run.current++;
     audio.current?.pause();
     audio.current = null;
+    stopSpeech();
   };
-  const play = (files: readonly string[]) => {
+  const play = (queue: readonly VoiceItem[], id: number): void => {
+    const [first, ...rest] = queue;
+    if (!first || id !== run.current) return;
+    const next = (): void => play(rest, id);
+    if (first.speaker === undefined) {
+      // Aufeinanderfolgende Vorleser-Texte in einem Zug, damit keine Pausen zwischen den Antworten entstehen.
+      const end = queue.findIndex((i) => i.speaker !== undefined);
+      const texts = queue.slice(0, end < 0 ? queue.length : end).map((i) => i.text);
+      const after = queue.slice(texts.length);
+      if (!speakUiSequence(texts, { force: true, onPart: (part) => part === null && play(after, id) })) play(after, id);
+      return;
+    }
+    const file = questVoiceFile(first.speaker, first.text);
+    if (!file) return next();
+    const sound = new Audio(file);
+    sound.volume = getSoundSettings().speechVolume ?? 0.9;
+    sound.onended = next;
+    audio.current = sound;
+    // Fehlt die Aufnahme, geht es weiter; erlaubt der Browser noch keinen Ton, bleibt es still.
+    sound.onerror = next;
+    void sound.play().catch(() => {});
+  };
+  const say = (queue: readonly VoiceItem[]) => {
     stop();
-    const [first, ...rest] = files;
-    if (!first) return;
-    const next = new Audio(first);
-    next.volume = getSoundSettings().speechVolume ?? 0.9;
-    next.onended = () => play(rest);
-    audio.current = next;
-    // Fehlt die Aufnahme oder erlaubt der Browser noch keinen Ton, bleibt es still.
-    void next.play().catch(() => {});
+    play(queue, run.current);
   };
-  // Bei „automatisch vorlesen“ laufen die neuen Zeilen nacheinander.
-  const key = lines.map((l) => `${l.speaker}|${l.text}`).join('\n');
+  // Bei „automatisch vorlesen“ läuft, was neu dazugekommen ist.
+  const key = items.map(itemKey).join('\n');
   useEffect(() => {
-    if (settings.speechMode === 'auto') play(lines.flatMap((l) => questVoiceFile(l.speaker, l.text) ?? []));
-    return stop;
+    const fresh = items.filter((i) => !heard.current.has(itemKey(i)));
+    heard.current = new Set(items.map(itemKey));
+    if (settings.speechMode === 'auto' && fresh.length > 0) say(fresh);
   }, [key, settings.speechMode]);
-  return { speaks, say: (speaker, text) => play([questVoiceFile(speaker, text) ?? ''].filter(Boolean)) };
+  useEffect(
+    () => () => {
+      // Beim Verlassen verstummt alles; ein neuer Aufbau (Strict Mode) liest wieder von vorn.
+      stop();
+      heard.current = new Set();
+    },
+    [],
+  );
+  return { speaks, say };
 }
