@@ -8,8 +8,11 @@ import { baseGameId, isQuizHullId, quizTable, type TableOf } from '@brett-und-bl
 const LOADERS = import.meta.glob<TableOf>('../../../../../packages/games/*/src/tisch.ts', { import: 'table' });
 
 const idOf = (path: string): string => path.split('/packages/games/')[1]!.split('/')[0]!;
-/** Schach hat in der Web-App sein eigenes 3D-Brett; sein `tisch.ts` (S3b) dient nur der VR-App. */
-const OWN_3D = new Set(['chess']);
+/**
+ * Schach hat in der Web-App sein eigenes 3D-Brett, Turmbau spielt man in 3D am Stausee Glems in Mutschelbach.
+ * Ihr `tisch.ts` dient hier nur den Zuschauertischen bzw. der VR-App.
+ */
+const OWN_3D = new Set(['chess', 'tower-climb']);
 const BY_ID = new Map(Object.entries(LOADERS).flatMap(([path, load]) => (OWN_3D.has(idOf(path)) ? [] : [[idOf(path), load] as const])));
 
 /** Hat das Spiel einen Tisch für den 3D-Modus? */

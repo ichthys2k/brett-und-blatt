@@ -124,8 +124,8 @@ laut).
   (Geräte im selben Zimmer hören einander). Computerspieler hören nichts.
 - **Grenze:** Die Posen aller gehen wie bisher an alle; ein veränderter Client könnte daraus schließen, wer am Ort eines
   gehörten Zaubers stand.
-- **Fehlende Klänge** (behelfsweise belegt): Zauber in Holz (Verwandlung), Laterne aufflammen, Winde/Kette, Fallgatter,
-  Gleitschirm öffnen bzw. Flugwind, leise Schritte. Das Fallgatter im Takt bleibt stumm.
+- **Klänge** (Auswahl Cornelius 27.12.): Fallgatter, Gleitschirm, Laterne, Winde und Schritte sind eigene Klänge
+  (`fz-…`), die Verwandlung behält ihren.
 
 ## Karte „Burg Lichtenstein“
 
