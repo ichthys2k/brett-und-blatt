@@ -370,6 +370,8 @@ export interface MutschelbachWorldViewProps {
   werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; /** Feste Körper der Zutat; ändern sie sich, lädt die Physik neu. */ blocker?: readonly Blocker[] };
   /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
   arrival?: string | null;
+  /** Am Stausee zurück zu Turmbau in 2D (Spielseite). */
+  onStauseeFlach?: (() => void) | undefined;
   /** Ein Fenster der Web-App liegt über der Welt: die Steuerung ruht. */
   overlayOpen?: boolean;
   /** Leuteband (Party, Raum, Stumm/Ausblenden/Melden) aus der Web-App. */
@@ -1925,7 +1927,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt, onStauseeFlach }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -1955,6 +1957,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const auftrag = arrival ? auftragMitId(arrival) : undefined;
     if (auftrag) return { x: auftrag.ankunft[0], z: auftrag.ankunft[1], yaw: auftrag.ankunft[2] };
     if (arrival === MARKT_ANKUNFT) return { x: MARKT_START[0], z: MARKT_START[1], yaw: MARKT_START[2] };
+    // Von der Spielseite Turmbau: auf die Dammkrone, das Fenster zur Runde geht gleich auf.
+    if (arrival === 'stausee') return { x: SEE_START.x, z: SEE_START.z, yaw: SEE_START.yaw };
     // Aus einem Link („Hin da“ unter „Was ist neu?“): Turmplatz oder ein Ziel der Schnellreise.
     const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
     if (link) return { x: link.x, z: link.z, yaw: link.yaw };
@@ -2403,6 +2407,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [seeWahlOffen, setSeeWahlOffen] = useState(false);
   const [seeWahl, setSeeWahl] = useState<SeeWahl>(SEE_STANDARD);
   const [seeRunde, setSeeRunde] = useState<number | null>(null);
+  useEffect(() => {
+    if (arrival === 'stausee') setSeeWahlOffen(true);
+  }, [arrival]);
   // Steht die eigene Figur auf ihrem Turm im Becken? Dann gibt es nichts zu steuern, und die Daumenknöpfe bleiben weg.
   const [seeReitet, setSeeReitet] = useState(false);
   const seeAbbruch = useCallback(() => {
@@ -3585,7 +3592,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           />
         )}
         {turmWahlOffen && <TurmWahlFenster wahl={turmWahl} onWahl={setTurmWahl} onStart={turmStart} onClose={() => setTurmWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
-        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
+        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} onFlach={onStauseeFlach} />}
         {seeRunde !== null && <SeeSpiel key={seeRunde} wahl={seeWahl} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={seeBeginn} onEnde={seeEnde} vr={vrFenster} />}
         {turmRunde !== null && <TurmSpiel key={turmRunde} wahl={turmWahl} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={turmNochmal} onEnde={turmEnde} vr={vrFenster} />}
         {gemeinsam && !gemeinsamSpiel && !seeSpielt && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} vr={vrFenster} />}
