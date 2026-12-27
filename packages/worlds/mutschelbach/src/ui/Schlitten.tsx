@@ -29,6 +29,7 @@ import { BERG, TAL } from '../schlitten/gondel';
 import { sterne } from '../schlitten/rennen';
 import { schlichterStoff, schneeAus, schneeStoff } from './schneeStoff';
 import { schlittenOrt, type SchlittenLage } from './useSchlitten';
+import { FAHRER_MAX } from '../schlitten/gemeinsam';
 
 const QUER = [-9, -8, -7, -6, -4.5, -2.5, -0.8, 0.8, 2.5, 4.5, 6, 7, 8, 9];
 
@@ -258,9 +259,9 @@ function Mitfahrer({ bahn, lageRef, nr, fleck }: { bahn: Bahn; lageRef: RefObjec
     if (!g) return;
     const l = lageRef.current;
     const gegner = l.aktiv ? l.r.gegner[nr] : undefined;
-    g.visible = gegner !== undefined;
+    g.visible = gegner !== undefined && !gegner.fern?.weg;
     if (schatten.current) schatten.current.visible = g.visible;
-    if (!gegner) return;
+    if (!gegner || !g.visible) return;
     const { f } = gegner;
     const o = schlittenOrt(bahn, f.s, f.d, f.y);
     g.position.set(...o.pos);
@@ -412,7 +413,7 @@ export function Schlittenbahn({ bahn, lageRef, boden, vr = false }: { bahn: Bahn
       ))}
       <Tor bahn={bahn} s={ende} text="ZIEL" grund="#c23b3b" />
       <Sterne bahn={bahn} lageRef={lageRef} />
-      {[0, 1, 2].map((nr) => (
+      {Array.from({ length: FAHRER_MAX - 1 }, (_, nr) => (
         <Mitfahrer key={nr} bahn={bahn} lageRef={lageRef} nr={nr} fleck={alt ? null : fleck} />
       ))}
       <group ref={schlitten} visible={false}>
