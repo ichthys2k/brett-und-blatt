@@ -7,6 +7,7 @@ import { ebneOrtschaften, mitMuehlkanal } from './ortschaften';
 import { seedNumber, valueNoise } from './rng';
 import { mitKueste } from './kranz';
 import { STADT_R, WELT_ALT, WELT_SEED } from './spec';
+import { traufAnteil, traufKante, traufProfil } from './trauf';
 import { stauseeHoehe } from './stausee/form';
 
 /*
@@ -76,9 +77,20 @@ function kegel(h: number, d: number, kuppe: number, radius: number, hoehe: numbe
   return h * (1 - w) + hoehe * w;
 }
 
+/** Legt die Schichtstufe des Albtraufs in die weiche Welle `h`, soweit `traufAnteil` das zulässt. */
+function mitStufe(seed: number, x: number, z: number, h: number): number {
+  const a = traufAnteil(x, z);
+  if (a <= 0) return h;
+  const d = z - traufKante(x);
+  // Die sanften Hügel davor laufen zur Stufe hin aus, oben ist die Alb fast eben.
+  const vorland = h - smooth(traufZ(x) - 120, traufZ(x) + 100, z) * (90 + (valueNoise(seed + 23, x, z, 60) - 0.5) * 24);
+  const stufe = vorland * (1 - smooth(-150, -10, d)) + traufProfil(x, d) + smooth(-10, 40, d) * (valueNoise(seed + 23, x, z, 60) - 0.5) * 7;
+  return h + (stufe - h) * a;
+}
+
 /** Hügel, Albtrauf und Berge, noch ohne Flüsse, Stadt und Rand. */
 function huegel(seed: number, x: number, z: number): number {
-  let h = grundHuegel(seed, x, z);
+  let h = mitStufe(seed, x, z, grundHuegel(seed, x, z));
   // Georgenberg und Roßberg heben nur an (am Albtrauf kann der Boden schon höher sein).
   for (const b of BERGE) h = Math.max(h, kegel(h, Math.hypot(x - b.x, z - b.z), b.kuppe, b.r, b.hoehe));
   return kegel(h, Math.hypot(x - ACHALM.x, z - ACHALM.z), KUPPE_R, KEGEL_R, ACHALM_KUPPE);
