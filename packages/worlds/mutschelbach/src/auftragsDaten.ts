@@ -136,7 +136,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     mechanik: {
       art: 'suchen',
       // z ist hier gleichgültig: Funde liegen immer am Ufer bei ihrem x.
-      funde: [ballen(1, 4, 0), ballen(2, 20, 0), schnur(1, 29, 0), ballen(3, 55, 0), schnur(2, 67, 0), ballen(4, 80, 0), schnur(3, 90, 0), ballen(5, 100, 0)],
+      funde: [ballen(1, 14, 0), ballen(2, 20, 0), schnur(1, 29, 0), ballen(3, 55, 0), schnur(2, 67, 0), ballen(4, 80, 0), schnur(3, 90, 0), ballen(5, 100, 0)],
     },
   },
   {

@@ -1579,6 +1579,7 @@ const de = {
   'quests.tab.geschichten': 'Geschichten',
   'story.guest': 'Als Gast kannst du alles spielen, gemerkt wird aber nichts. Mit einem eigenen Pass geht deine Geschichte beim nächsten Mal weiter.',
   'story.start': 'Geschichte beginnen',
+  'story.startErrand': 'Auftrag beginnen',
   'story.resume': 'Weiterspielen',
   'story.look': 'Ansehen',
   'story.progress': '{n} von {total} Schritten geschafft',

@@ -99,7 +99,7 @@ function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: S
         {chapterDone(chapter, state) && ` · 🔖 ${chapter.stamp}`}
       </p>
       <KnsButton variant={open ? 'primary' : 'secondary'} size="l" onClick={onOpen}>
-        {!chapterStarted(chapter, state) ? t('story.start') : open ? t('story.resume') : t('story.look')}
+        {!chapterStarted(chapter, state) ? t(chapter.kind === 'errand' ? 'story.startErrand' : 'story.start') : open ? t('story.resume') : t('story.look')}
       </KnsButton>
       <WorldLink chapter={chapter} />
     </KnsSection>
