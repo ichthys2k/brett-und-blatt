@@ -11,6 +11,7 @@ import { TURM_GEMEINSAM_STANDARD, type TurmGemeinsamWahl, type TurmOnline, type 
 import { TURM_PLAETZE } from '../turm/platz';
 import { turmBestLesen, turmBestMerken, turmSitzung, type TurmSitzung, type TurmWahl } from '../turm/lauf';
 import { turmFarbe } from './Turm';
+import { RundenStand } from './RundenStand';
 import { useVrTafel } from './useVrTafel';
 import { endeTafel, laufTafel, wahlTafel, type VrBruecke, type VrWahlGruppe } from '../vrTurm';
 import { announce } from '@brett-und-blatt/ui/announcer';
@@ -526,13 +527,20 @@ function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde, k
           <Controls view={view} me={me} moves={zuege} onMove={(m) => sitzung.submit(ich!, m)} />
         </div>
       )}
-      <div className="mutschelturm-stand" role="group" aria-label="Stand der Runde">
-        <div>
-          <strong>{flut ? `${stockwerke}${flut.goal > 0 ? ` / ${flut.goal}` : ''}` : `${stockwerke} / ${view.climb!.summit}`}</strong> Stockwerke
-          {view.ticks === 0 ? ' · 3, 2, 1, los!' : flut ? ` · Wasser bei ${Math.max(0, flut.water / 1000).toFixed(1).replace('.', ',')}` : ` · ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`}
-        </div>
-        {kopf}
-        {ich === null && <p>Du schaust zu.</p>}
+      <RundenStand
+        zeile={
+          <>
+            <strong>{flut ? `${stockwerke}${flut.goal > 0 ? ` / ${flut.goal}` : ''}` : `${stockwerke} / ${view.climb!.summit}`}</strong> Stockwerke
+            {view.ticks === 0 ? ' · 3, 2, 1, los!' : flut ? ` · Wasser bei ${Math.max(0, flut.water / 1000).toFixed(1).replace('.', ',')}` : ` · ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`}
+          </>
+        }
+        immer={
+          <>
+            {kopf}
+            {ich === null && <p>Du schaust zu.</p>}
+          </>
+        }
+      >
         {liste}
         {zuege.some((m) => m.type === 'pause' || m.type === 'surge') && (
           <div className="mutschelturm-leitung">
@@ -541,7 +549,7 @@ function TurmRundenAnsicht({ sitzung, view, ich, name, neu, onNochmal, onEnde, k
           </div>
         )}
         <KnsButton onClick={onEnde}>Aufhören</KnsButton>
-      </div>
+      </RundenStand>
     </div>
   );
 }
