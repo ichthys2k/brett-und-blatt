@@ -61,6 +61,8 @@ export class Bauer {
   text: string | null = null;
   /** Finger oder Maus zieht gerade. */
   zieht = false;
+  /** Am Touchscreen schon einmal mit zwei Fingern dazugekommen; dann braucht es den Hinweis nicht mehr. */
+  zweiFinger = false;
   /** Zählt mit, wenn sich etwas Sichtbares ändert. */
   stand = 0;
   private quelle: InputSourceMode = 'pointer';
@@ -173,6 +175,12 @@ export class Bauer {
     if (!this.setzt) return void this.verwirf();
     this.druck = null;
     this.zieht = false;
+    this.neu();
+  }
+
+  merkeZweiFinger(): void {
+    if (this.zweiFinger) return;
+    this.zweiFinger = true;
     this.neu();
   }
 
@@ -576,7 +584,8 @@ export class Bauer {
         return typeof im === 'string' ? FALT_GRUENDE[im] : `${im.workshops} Werkstätten im Rahmen. ${zieht ? 'Loslassen faltet sie zu einem Haus.' : hilfe.gegenueber}`;
       }
       case 'schnell': return hilfe.schnell;
-      case 'bahn': return hilfe.bahn;
+      // Wer schon eine Bahn gebaut hat, weiß wie; dann gehört die Zeile wieder der Stufe.
+      case 'bahn': return this.plot?.lanes.some((wert) => wert > 0) ? null : hilfe.bahn;
       case 'drehen': return hilfe.drehen;
       case 'abreissen': return hilfe.abreissen;
       case 'esel': return this.eselVon === null ? hilfe.esel : 'Und wohin?';

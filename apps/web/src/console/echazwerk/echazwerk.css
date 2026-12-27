@@ -30,6 +30,13 @@
   bottom: max(10px, env(safe-area-inset-bottom));
   flex-direction: column;
 }
+.ezw-tipp {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgba(38, 27, 16, 0.7);
+  font-size: 13px;
+}
 .ezw-reihe {
   display: flex;
   gap: 6px;

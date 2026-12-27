@@ -54,6 +54,7 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
     const runter = (e: PointerEvent): void => {
       if (e.pointerType === 'touch') finger.add(e.pointerId);
       if (finger.size > 1) {
+        bauer.merkeZweiFinger();
         // Zweiter Finger: abbrechen, ab jetzt bewegt sich die Ansicht.
         if (fuehrt !== null) bauer.brich();
         return ende();

@@ -111,6 +111,8 @@ export function auftrag(stand: StufenStand, stehen: readonly Gebaut[]): Auftrag 
     ];
   }
   else if (stand.epoche === 6) {
+    // Zwei Gruben liefern an Ziegeleien. Wer schon gefaltet oder schneller gebaut hat, wird nicht zurückgeschickt.
+    const eigeneGrube = (stand.getrennt['clay-pit>brickworks']?.[0] ?? 0) >= 2 || stand.gefaltet || stand.schnell || stand.geschafft;
     schritte = [
       baue('clay-pit', `Die Stadt wächst: ${HAEUSER} neue Häuser, jedes aus 120 Ziegeln und 60 Brettern. Baue eine Lehmgrube.`),
       baue('brickworks', 'Baue eine Ziegelei. Sie brennt aus Lehm und Holz Ziegel.'),
@@ -121,9 +123,11 @@ export function auftrag(stand: StufenStand, stehen: readonly Gebaut[]): Auftrag 
       beides('woodlot', 'sawmill', 'Das Sägewerk braucht Holz.', 'vom Holzplatz zum Sägewerk'),
       ziel('sawmill', 'Bring die Bretter zum Ziel.'),
       baue('brickworks', 'Baue eine zweite Ziegelei gleich neben die erste.', 2),
+      // Eine Grube reicht für eine Ziegelei. Die der Töpferei zählt nicht mit.
+      [eigeneGrube || zahl('clay-pit') >= (hat('pottery') ? 3 : 2), 'Eine Lehmgrube reicht nur für eine Ziegelei. Baue für die zweite eine eigene Lehmgrube.', 'clay-pit'],
       [
-        Math.min(...['clay-pit', 'woodlot'].map((von) => stand.getrennt[`${von}>brickworks`]?.[1] ?? 0), wege('brickworks', 'target', false)) >= 2,
-        'Gib auch ihr Lehm und Holz: Zieh Bahnen mitten aus den ersten beiden. Ihre Ziegel dürfen mit auf die Bahn zum Ziel.',
+        eigeneGrube && Math.min(...['clay-pit', 'woodlot'].map((von) => stand.getrennt[`${von}>brickworks`]?.[1] ?? 0), wege('brickworks', 'target', false)) >= 2,
+        'Zieh eine Bahn von der neuen Lehmgrube zur zweiten Ziegelei. Holz bekommt sie mitten aus der Holzbahn der ersten. Ihre Ziegel dürfen mit auf die Bahn zum Ziel.',
       ],
       [stand.gefaltet, 'Neu: Falten! Tippe auf „Mehr“, dann auf „Falten“, und zieh einen Rahmen um Werkstätten, die zusammen laufen, etwa beide Ziegeleien. Quellen und Ziel bleiben draußen. Daraus wird ein einziges Haus, das genauso viel schafft.'],
       [stand.schnell, 'Neu: die schnelle Bahn! Sie trägt doppelt so viel. Tippe auf „Mehr“, dann auf „Schnelle Bahn“, und dann auf eine Bahn, die voll ist.'],

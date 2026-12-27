@@ -1,6 +1,6 @@
 /* Werkzeuge der Bauansicht: Leiste, Häuserauswahl und die Handlungen aus `bedienung.ts`. */
 import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe } from '@brett-und-blatt/fabrik';
-import { KnsDialog, topModal } from '@brett-und-blatt/ui';
+import { KnsDialog, topModal, useInputSource } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { hausName, type Bauer, type Werkzeug } from './bauer';
@@ -135,6 +135,10 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
   const fuehre = useTue(bauer, werk, zoome, waehle, leiste);
   const tue = useCallback<Tue>((h) => ((h.art === 'kopieren' && !bauplaene) || ((h.art === 'falten' || h.art === 'schnell') && !falten) ? undefined : fuehre(h)), [fuehre, bauplaene, falten]);
   const kosten = bauer.planKosten();
+  /** Mit Bahn oder Häuser in der Hand baut ein Finger; schieben geht nur mit zweien. */
+  const { inputSource } = useInputSource();
+  const beruehrt = window.matchMedia('(pointer: coarse)').matches && inputSource === 'pointer';
+  const zweiFingerTipp = beruehrt && !bauer.zweiFinger && (werkzeug.art === 'bahn' || werkzeug.art === 'haus');
   /** Was selten gebraucht wird, steht unter „Mehr“. */
   const selten = SELTEN.filter((s) => (s.art === 'kopieren' ? bauplaene : falten));
   const inDerHand = selten.find((s) => s.art === werkzeug.art);
@@ -143,6 +147,7 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
 
   return (
     <div className="ezw-unten">
+      {zweiFingerTipp && <p className="ezw-tipp" data-testid="echazwerk-zweifinger">Karte schieben: mit zwei Fingern</p>}
       {entwurf && entwurf.length > 1 && !zieht && (
         <div className="ezw-reihe">
           <button type="button" className="ezw-knopf" data-haupt="" disabled={bauer.vorschau.bahn.length === 0} onClick={() => bauer.baueEntwurf()}>Bauen</button>

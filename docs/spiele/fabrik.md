@@ -208,4 +208,6 @@ Derselbe Stand: „Weiter zu Stufe 6“ führt ihn fort (`test/fixtures/echazwer
 - Unten höchstens zwei Reihen: Werkzeuge, darunter Zurück, Vor, „Mehr“ (in der freien Fabrik auch „Zu Fuß“). Hinter „Mehr“ liegen Bauplan kopieren, Falten, Schnelle Bahn und in den Stufen „Neu anfangen“; die Liste steht als `SELTEN` in `Bauleiste.tsx`. Wer in der Anleitung eines davon nennt, nennt „Mehr“ mit.
 - Die Warenwahl zeigt zuerst die Waren der stehenden Häuser, der Rest liegt hinter „Alle Waren“.
 - Der Auftragskasten steht quer und am Rechner rechts oben.
+- Nur am Touchscreen, mit Bahn oder Häuser in der Hand: „Karte schieben: mit zwei Fingern“, bis einmal ein zweiter Finger da war. Die Bahn-Hilfe der Kopfzeile endet, sobald eine Bahn liegt.
+- Stufe 6: Die Anleitung verlangt für die zweite Ziegelei eine eigene Lehmgrube (Ziel und Kosten unverändert); nach Falten, schneller Bahn oder Erfolg nicht mehr.
 

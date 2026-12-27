@@ -798,6 +798,23 @@ describe('Echazwerk: Stufe 6', () => {
     expect(g.jetzt().text).toMatch(/Kopiere/);
   });
 
+  it('verlangt für die zweite Ziegelei eine eigene Lehmgrube, wer schon gefaltet hat, bleibt nicht hängen', () => {
+    const g = stufe6();
+    g.s.ort.baue({ art: 'abreissen', felder: Array.from({ length: B * SPEC.height }, (_, f) => f) });
+    ziegel(g);
+    bretterei(g);
+    // Wie vorher angeleitet: nur eine Grube für beide Ziegeleien.
+    g.s.ort.baue({ art: 'abreissen', felder: [feld(40, 110)] });
+    g.bahn([45, 104], [48, 110]);
+    const eins = stand(g);
+    expect(eins.getrennt['clay-pit>brickworks']).toEqual([1, 2]);
+    expect(g.jetzt()).toMatchObject({ bau: BUILDING['clay-pit'] });
+    expect(g.jetzt().text).toContain('eigene Lehmgrube');
+    for (const weiter of [{ gefaltet: true }, { schnell: true }, { geschafft: true }]) {
+      expect(auftrag({ ...eins, ...weiter }, g.s.ort.bau().gebaeude).text).not.toContain('Lehmgrube.');
+    }
+  });
+
   it('macht eine ganze Bahn schnell und wieder einfach', () => {
     const g = stufe6();
     ziegel(g);
