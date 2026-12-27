@@ -983,6 +983,8 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   const warSchlitten = useRef(false);
   const stationNah = useRef<'tal' | 'berg' | null>(null);
   const warFov = useRef(false);
+  /** Richtung und Abstand der Drachenkamera, weich nachgeführt. */
+  const dracheSicht = useRef<{ d: object; kurs: number; nick: number; weit: number } | null>(null);
   const kameraZiel = useMemo(() => new Vector3(), []);
   const vorigesPhys = useRef<CharacterMotionState | null>(null);
 
@@ -1701,16 +1703,21 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       if (reiter) {
         // Drachenkamera: hinter dem Drachen, mit dem Tempo weiter weg und mit weiterem Blickwinkel.
         const schnell = reiter.luft ? Math.max(0, Math.min(1, (reiter.tempo - 18) / 40)) : 0;
-        const weit = (reiter.luft ? 12 + schnell * 5 : 11) * flugWeite(camera) + Math.max(0, abstand.current - ORBIT_DEFAULT);
-        const nick = reiter.luft ? Math.max(-1, Math.min(0.8, reiter.neigung * 0.75 + (reiter.zielNeigung - reiter.neigung) * 0.4)) - 0.22 : -s.pitch * 0.6 - 0.25;
+        const weitZiel = (reiter.luft ? 12 + schnell * 5 : 11) * flugWeite(camera) + Math.max(0, abstand.current - ORBIT_DEFAULT);
+        const nickZiel = reiter.luft ? Math.max(-1, Math.min(0.8, reiter.neigung * 0.75 + (reiter.zielNeigung - reiter.neigung) * 0.4)) - 0.22 : -s.pitch * 0.6 - 0.25;
         // In der Kurve bleibt die Kamera hinter dem Drachen und schaut nur ein Stück voraus.
-        const kurs = reiter.luft ? reiter.yaw + Math.atan2(Math.sin(reiter.zielYaw - reiter.yaw), Math.cos(reiter.zielYaw - reiter.yaw)) * 0.35 : s.yaw - Math.PI;
+        const kursZiel = reiter.luft ? reiter.yaw + Math.atan2(Math.sin(reiter.zielYaw - reiter.yaw), Math.cos(reiter.zielYaw - reiter.yaw)) * 0.3 : s.yaw - Math.PI;
+        // Geglättet werden Richtung und Abstand, nicht der Ort: So fällt die Kamera auch bei hohem Tempo nicht zurück.
+        let sicht = dracheSicht.current;
+        if (sicht?.d !== reiter) sicht = dracheSicht.current = { d: reiter, kurs: kursZiel, nick: nickZiel, weit: weitZiel };
+        sicht.kurs += Math.atan2(Math.sin(kursZiel - sicht.kurs), Math.cos(kursZiel - sicht.kurs)) * (1 - Math.exp(-dt * 7));
+        sicht.nick += (nickZiel - sicht.nick) * (1 - Math.exp(-dt * 6));
+        sicht.weit += (weitZiel - sicht.weit) * (1 - Math.exp(-dt * 3));
+        const { kurs, nick, weit } = sicht;
         const [kx, kz] = [Math.sin(kurs), Math.cos(kurs)];
         const hx = reiter.x - kx * Math.cos(nick) * weit;
         const hz = reiter.z - kz * Math.cos(nick) * weit;
-        const hy = Math.max(reiter.y + 3.4 - Math.sin(nick) * weit, dracheUmgebung.unter(hx, hz) + 1);
-        const ziel = kameraZiel.set(hx, hy, hz);
-        camera.position.lerp(ziel, camera.position.distanceToSquared(ziel) < 2500 ? 1 - Math.exp(-dt * 12) : 1);
+        camera.position.set(hx, Math.max(reiter.y + 3.4 - Math.sin(nick) * weit, dracheUmgebung.unter(hx, hz) + 1), hz);
         camera.lookAt(reiter.x + kx * 6, reiter.y + 2.4 + Math.sin(nick) * 6, reiter.z + kz * 6);
         if (camera instanceof PerspectiveCamera) {
           const fov = KAMERA_FOV + (prefersReducedMotion() ? 0 : schnell * 24);
