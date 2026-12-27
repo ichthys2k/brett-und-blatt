@@ -63,6 +63,11 @@
   touch-action: none;
 }
 
+/* Wischen auf der Spielfläche darf nicht als Scrollgeste des Browsers enden. */
+:has(> .w3d-canvas-look) canvas {
+  touch-action: none;
+}
+
 .w3d-touch-knob {
   width: 48px;
   height: 48px;
