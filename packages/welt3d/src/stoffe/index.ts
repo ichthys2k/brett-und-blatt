@@ -7,3 +7,5 @@ export { GLSL_WASSER, uferNetz, wasserStoff, type WasserOptionen } from './wasse
 export { GLSL_WELLEN } from './wellen';
 export { GLSL_SCHAUM } from './schaum';
 export { figurEffekte, ruesteFigur, ruesteSaum, type FigurEffekte, type FigurZiel } from './figur';
+export { GLSL_SCHNEE } from './schnee';
+export { fleckBild, fleckTeile, mitSchattenKarte, schattenKarte, type SchattenKarte, type Standfleck } from './fleck';

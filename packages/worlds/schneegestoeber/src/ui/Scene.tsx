@@ -5,7 +5,7 @@ import { SNOWBALL, THROW_DT, decayVrPulse, rotateY, stepThrow, type VrLocomotion
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Himmel } from '@brett-und-blatt/welt3d/himmel';
 import { Niederschlag } from '@brett-und-blatt/welt3d/niederschlag';
-import { Suspense, lazy, memo, useEffect, useMemo, useRef, type RefObject } from 'react';
+import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 
 import { SICHT } from '../gelaende';
@@ -16,9 +16,11 @@ import type { RosterEntry } from '../net';
 import { BALL, LIFT, itemHeight, launchFrom } from '../sim';
 import * as T from '../tuning';
 import { Arena } from './Arena';
+import { Schatten } from './Schatten';
+import { SONNE, WEG, schneeAus } from './schatten';
 import { Haufen } from './Haufen';
 import { Voelkerfeld } from './Voelkerfeld';
-import { VOELKER_ID } from '../karten/arena';
+import { VOELKER_ID, arena, voelkerwiese } from '../karten/arena';
 import { Bauten } from './Bauten';
 import { Funde, stickerCell } from './Funde';
 import { isParcours } from '../bau/saetze';
@@ -30,6 +32,8 @@ import { barOf, returnMarks } from './progress';
 import { SEAT_HEIGHT, Schlitten, lieOn } from './Schlitten';
 import { FLASH_SECONDS, PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
+import { schattenKarte } from '@brett-und-blatt/welt3d/stoffe';
+import { standflecken } from '@brett-und-blatt/welt3d/standschatten';
 import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 
@@ -1098,6 +1102,14 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
   const seen = props.store.view?.area;
   const area = useMemo<Area>(() => seen ?? areaOf(map), [map, seen?.x, seen?.z, seen?.w, seen?.d]);
   const dpr = useGrafikDpr();
+  const [schmuck] = useState(() => !schneeAus());
+  // Stehende Schatten von Häusern, Bäumen und Möbeln, einmal je Arena gemalt.
+  const karte = useMemo(() => {
+    if (!schmuck || !map.arena) return null;
+    const { placements, trees } = map.id === VOELKER_ID ? voelkerwiese() : arena();
+    return schattenKarte(standflecken([...placements, ...trees], (x, z) => heightAt(map, x, z), WEG), { x0: -70, z0: -70, breite: 140, tiefe: 140 }, 8);
+  }, [map, schmuck]);
+  useEffect(() => () => karte?.uSchattenKarte.value.dispose(), [karte]);
   return (
     <Canvas camera={{ fov: FOV, near: NEAR_PLANE, far: 6000 }} dpr={dpr} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
       <GrafikRegler />
@@ -1105,13 +1117,14 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
       <color attach="background" args={['#bcd3e6']} />
       <fog attach="fog" args={['#bcd3e6', 90, 420]} />
       <hemisphereLight args={['#dceaff', '#8494b0', 1.25]} />
-      <directionalLight position={[120, 110, 80]} intensity={2} color="#ffe9c4" />
+      <directionalLight position={SONNE} intensity={2} color="#ffe9c4" />
       <Himmel lies={(stand) => stand.horizont.set('#bcd3e6')} />
       <Flocken />
       <WorldVrBridge store={vr.store} />
       <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
       <ComfortShade levelRef={shade} />
-      <Terrain map={map} store={props.store} vr={presenting} />
+      <Terrain map={map} store={props.store} vr={presenting} karte={karte} schmuck={schmuck} />
+      {schmuck && <Schatten store={props.store} map={map} />}
       {map.arena ? <><Arena key={map.id} material={cut.material} map={map.id} />{map.id === VOELKER_ID && <Voelkerfeld map={map} />}<Haufen map={map} store={props.store} /><Bauten map={map} area={area} material={cut.material} only={courseOnly} /></> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />

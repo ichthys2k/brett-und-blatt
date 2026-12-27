@@ -2,6 +2,7 @@
 import { useFrame } from '@react-three/fiber';
 import { fingerGeraet } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
+import { fleckTeile } from '@brett-und-blatt/welt3d/stoffe';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   BoxGeometry,
@@ -26,7 +27,7 @@ import { greifStation } from '../greifen';
 import { START_S, haltung, zielS } from '../schlitten/fahrt';
 import { BERG, TAL } from '../schlitten/gondel';
 import { sterne } from '../schlitten/rennen';
-import { fleckTeile, schlichterStoff, schneeAus, schneeStoff } from './schneeStoff';
+import { schlichterStoff, schneeAus, schneeStoff } from './schneeStoff';
 import { schlittenOrt, type SchlittenLage } from './useSchlitten';
 
 const QUER = [-9, -8, -7, -6, -4.5, -2.5, -0.8, 0.8, 2.5, 4.5, 6, 7, 8, 9];
