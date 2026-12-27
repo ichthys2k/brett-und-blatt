@@ -25,7 +25,7 @@ export const GLOCKE_PLAN: GeschichtsPlan<GlockeStation> = {
   station: GLOCKE_STEP_STATION,
   ziel: { eule: 'zur Eule', turm: 'zum Turm', gans: 'zu Gans', igel: 'zu Igel', emmi: 'zu Emmi', biber: 'zu Biber' },
   ort: 'Glocke',
-  knopf: { talk: 'Reden', explore: 'Ansehen', task: 'Spur prüfen', finale: 'Fall aufklären', revisit: 'Reden' },
+  knopf: { talk: 'Reden', explore: 'Ansehen', deed: 'Ansehen', task: 'Spur prüfen', finale: 'Fall aufklären', revisit: 'Reden' },
   fertig: 'Die Glocke läutet wieder.',
   still: 'Morgen ist das Fest.',
 };

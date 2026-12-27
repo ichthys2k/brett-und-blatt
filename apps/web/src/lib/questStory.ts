@@ -1,4 +1,4 @@
-import { STORY_CHAPTERS, applyStoryWorldEvent, emptyStoryFacts, mergeStoryFacts, sameStoryFacts, sanitizeStoryFacts, stripUnit, type StoryFacts, type StoryMatch } from '@brett-und-blatt/quests';
+import { STORY_CHAPTERS, applyStoryWorldEvent, doStoryDeed, emptyStoryFacts, mergeStoryFacts, sameStoryFacts, sanitizeStoryFacts, stripUnit, type StoryFacts, type StoryMatch } from '@brett-und-blatt/quests';
 import { checkTypedAnswer } from '@brett-und-blatt/engine';
 import { useSyncExternalStore } from 'react';
 import { passBook } from './passes';
@@ -70,6 +70,15 @@ export function saveStory(state: StoryFacts, sync = true): void {
 /** Etappe 2: Ein Ereignis in der Welt (z. B. `muehle:rad`) schließt den passenden offenen Schritt ab. */
 export function reportStoryWorldEvent(event: string, at = Date.now()): void {
   saveStory(applyStoryWorldEvent(STORY_CHAPTERS, loadStory(), event, at));
+}
+
+/** Ein Teil einer Tat in der Welt ist getan; zählt nur beim offenen Schritt. */
+export function reportStoryDeed(chapterId: string, part: string, at = Date.now()): void {
+  const chapter = STORY_CHAPTERS.find((c) => c.id === chapterId);
+  if (!chapter) return;
+  let next = loadStory();
+  for (const step of chapter.steps) next = doStoryDeed(chapter, next, step.id, part, at);
+  saveStory(next);
 }
 
 function subscribe(listener: () => void): () => void {
