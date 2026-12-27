@@ -1040,3 +1040,10 @@
 .uno-center-area:has(> .absolute) + .uno-last-action {
   margin-top: 2rem;
 }
+
+/* Handy quer: etwas Luft unter der Hand, damit der Rahmen „Du bist dran“ die unteren Karten nicht anschneidet. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .uno-table .uno-own .uno-hand-container {
+    padding-bottom: 10px;
+  }
+}
