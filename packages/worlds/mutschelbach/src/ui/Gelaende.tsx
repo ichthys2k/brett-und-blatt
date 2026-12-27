@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
+import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { KACHEL, STUFEN_BIS, baueKachel, kachelStufe, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
@@ -52,7 +53,9 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
   const kacheln = useRef(new Map<string, Eintrag>());
   const seed = useMemo(() => seedNumber(WELT_SEED), []);
   const fein = !useSchlichterBoden();
-  const material = useMemo(() => gelaendeStoff(detail, fein), [detail, fein]);
+  // Wasser mit Himmelsspiegelung und Saum am Ufer: nicht in der Brille (ohne `detail`) und nicht auf „Sparsam“.
+  const wasserFein = !useGrafik().sparsam && detail;
+  const material = useMemo(() => gelaendeStoff(detail, fein, wasserFein), [detail, fein, wasserFein]);
   const pruefAb = useRef(0);
   const warteschlange = useRef<Auftrag[]>([]);
   const radius = useRef(0);
@@ -70,7 +73,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
   }, [material]);
 
   // Grobes Land hinter den Kacheln (nicht in VR, dort endet die Sicht im Nebel davor).
-  const kulisse = useKulisse(relief, seed, detail);
+  const kulisse = useKulisse(relief, seed, detail, wasserFein);
 
   useFrame((_, dt) => {
     const g = gruppe.current;

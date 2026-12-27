@@ -1,6 +1,6 @@
 import type { Pose } from '../types';
 import { figureBlocks, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
-import { AvatarRig3D, ComfortShade, WorldVrBridge, useWorldVrPresenting, useWorldVrWalk, type AvatarPoseRefState, type WorldVrStore, type WorldVrWalkApi } from '@brett-und-blatt/welt3d';
+import { AvatarRig3D, ComfortShade, WorldVrBridge, prefersReducedMotion, useWorldVrPresenting, useWorldVrWalk, type AvatarPoseRefState, type WorldVrStore, type WorldVrWalkApi } from '@brett-und-blatt/welt3d';
 import { SNOWBALL, THROW_DT, decayVrPulse, rotateY, stepThrow, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Himmel } from '@brett-und-blatt/welt3d/himmel';
@@ -26,7 +26,7 @@ import { forwardOf, type Controller } from './controller';
 import { cutMaterial, type Cut } from './schnitt';
 import { barOf, returnMarks } from './progress';
 import { SEAT_HEIGHT, Schlitten, lieOn } from './Schlitten';
-import { PUFF_SECONDS, type ClientStore } from './store';
+import { FLASH_SECONDS, PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
 import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 
@@ -383,15 +383,39 @@ function poseMotion(pose: Pose, vel: AvatarPoseRefState['vel'], vy: number): Non
   return { vel, grounded: false, dive: { active: true } };
 }
 
+/** Zwei kurze Lichtblitze gleich nach dem Treffer (nie mehr als zwei je Sekunde). `rest`: Restzeit des Belags (s). */
+export function hitBlink(rest: number): number {
+  const age = rest > 0 ? FLASH_SECONDS - rest : 1;
+  return age < 0.12 ? 1 : age >= 0.22 && age < 0.34 ? 0.7 : 0;
+}
+
+/** So lange (s) taut der Raureif nach dem Einschneien sichtbar ab. */
+const THAW_FADE = 2.4;
+
+/**
+ * Raureif einer Figur: ganz vereist, solange sie eingeschneit ist, danach taut er von oben ab; mit der letzten Wärmestufe
+ * (nur beim eigenen Team bekannt) bleiben Beine und Bauch bereift.
+ */
+export function stepFrost(frost: number, snowed: boolean, warmth: number | undefined, dt: number): number {
+  if (snowed) return 1;
+  const floor = warmth !== undefined && warmth <= 1 ? 0.45 : 0;
+  return Math.max(floor, frost - dt / THAW_FADE);
+}
+
 /** Die ausführliche Figur; sichtbar nur, solange sie zu den nächsten gehört. */
 const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id: number; spec: FigureSpec; store: ClientStore; map: MapSpec; near: RefObject<Set<number>> }) {
   const root = useRef<THREE.Group>(null);
   const pose = useRef<AvatarPoseRefState>({ pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, grounded: true });
-  useFrame(() => {
+  const frost = useRef(0);
+  useFrame((_, dt) => {
     const g = root.current;
     const a = store.actors.get(id);
     const at = spotOf(store, id);
     if (!g) return;
+    if (a) {
+      const mate = a.own ? (store.view?.own.find((o) => o.id === id) ?? store.view?.friends.find((o) => o.id === id)) : undefined;
+      frost.current = stepFrost(frost.current, a.state === 'snowed', a.state === 'up' ? mate?.warmth : undefined, Math.min(dt, 0.1));
+    }
     g.visible = Boolean(a && at) && !((store.inside || store.firstPerson) && id === store.me) && a!.state !== 'snowed' && near.current.has(id);
     if (!g.visible) return;
     const sled = a!.ride ? store.sleds.get(a!.ride.sled) : undefined;
@@ -403,6 +427,8 @@ const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id
     } else g.quaternion.identity();
     const p = pose.current;
     p.pos = [0, 0, 0];
+    p.blitz = a!.busy === 3 ? 0 : hitBlink(a!.flash);
+    p.frost = frost.current;
     // Im Sprung oder Fall: spürbar senkrecht unterwegs und über dem Boden.
     const air = !at!.aboard && !sled && a!.state === 'up' && Math.abs(a!.vy) > 1.2 && a!.y - floorAt(map, a!.x, a!.z, a!.y) > 0.2;
     p.vel = at!.aboard || sled ? [0, 0, 0] : [a!.vx, air ? a!.vy : 0, a!.vz];
@@ -476,6 +502,7 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
   /** Klötzchen der schlichten Figuren: Beine, Rumpf, Kopf und Haube je Figur. */
   const bodies = useRef<THREE.InstancedMesh>(null);
   const colors = useMemo(() => new Map<FigureSpec, ReturnType<typeof farColors>>(), []);
+  const calm = useMemo(() => prefersReducedMotion(), []);
   useFrame(({ camera }) => {
     const list = [...store.actors.values()].filter((a) => a.id < SEATS).map((a) => ({ a, at: spotOf(store, a.id)! }));
     const d2 = (at: { x: number; y: number; z: number }): number => camera.position.distanceToSquared(normal.set(at.x, at.y + 1, at.z));
@@ -562,7 +589,8 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
       if (a.busy === 3) part(flashes.current!, f++, 0, 0.95, 0, 1.15);
       if (self) continue;
       if (a.umbrella && a.state === 'up') part(brollies.current!, b++, 0, 1.3, 0.8, 1, 1, 1, Math.PI / 2);
-      if (a.flash > 0 && a.busy !== 3) part(flashes.current!, f++, 0, 1, 0);
+      // Ausführliche Figuren blinken selbst (`hitBlink`); die weiße Hülle bleibt für die schlichten und bei „weniger Bewegung“.
+      if (a.flash > 0 && a.busy !== 3 && (calm || !full.has(a.id) || a.state !== 'up')) part(flashes.current!, f++, 0, 1, 0);
     }
     finish(rings.current!, r);
     finish(snow.current!, s);

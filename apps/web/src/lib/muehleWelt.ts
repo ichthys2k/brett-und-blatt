@@ -26,7 +26,7 @@ export const MUEHLE_PLAN: GeschichtsPlan<MuehleStation> = {
   station: STEP_STATION,
   ziel: { biber: 'zu Biber', rad: 'zum Rad', pegel: 'zum Pegel', schieber: 'zum Schieber', gans: 'zu Gans' },
   ort: 'Mühle',
-  knopf: { talk: 'Reden', explore: 'Ansehen', task: 'Aufgabe ansehen', finale: 'Schieber stellen', revisit: 'Reden' },
+  knopf: { talk: 'Reden', explore: 'Ansehen', deed: 'Ansehen', task: 'Aufgabe ansehen', finale: 'Schieber stellen', revisit: 'Reden' },
   fertig: 'Das Rad dreht sich wieder.',
   still: 'Das Mühlrad steht still.',
 };

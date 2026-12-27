@@ -23,10 +23,12 @@ import {
   type Material,
   type Texture,
   Vector2,
+  MeshDepthMaterial,
 } from 'three';
 import { BLENDE_BREITE, mitBlende } from './blende';
 import { mitBodenDetail } from './bodenDetail';
 import { mitFels } from './fels';
+import { mitWetter } from './wetter';
 import { mitWind, mitWindKontur, wiegenVon } from './wind';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
@@ -327,14 +329,14 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => {
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-    return mitFels(mitWind(detail ? mitBodenDetail(m) : m));
+    return mitWetter(mitFels(mitWind(detail ? mitBodenDetail(m) : m)));
   }, [detail]);
   // Nur Zellen am Rand bekommen das Material mit Raster: In der Nähe bleibt alles wie ohne.
   const rand = useMemo(() => {
     if (!blenden) return null;
     const blende = { fokus: { value: new Vector2() }, grenze: { value: 0 } };
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-    return { blende, material: mitFels(mitBlende(mitWind(detail ? mitBodenDetail(m) : m), blende)) };
+    return { blende, material: mitWetter(mitFels(mitBlende(mitWind(detail ? mitBodenDetail(m) : m), blende))) };
   }, [blenden, detail]);
   useEffect(() => () => rand?.material.dispose(), [rand]);
   // Fertige Netze je Zelle: ändert sich nur wenig (gemeinsames Bauen), werden nur die betroffenen Zellen neu gebaut.
@@ -347,6 +349,9 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
     [],
   );
   useEffect(() => () => material.dispose(), [material]);
+  // Schatten wiegen mit: eigener Tiefen-Stoff für Netze, die sich im Wind bewegen (wirkt nur, wo Schatten gezeichnet werden).
+  const tiefe = useMemo(() => mitWind(new MeshDepthMaterial()), []);
+  useEffect(() => () => tiefe.dispose(), [tiefe]);
   const lineMaterial = useMemo(() => (outline ? mitWindKontur(new LineMaterial({ color: outline.color, linewidth: outline.width, fog: true })) : null), [outline]);
   useEffect(() => () => lineMaterial?.dispose(), [lineMaterial]);
 
@@ -389,6 +394,7 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
         mesh.matrixAutoUpdate = false;
         mesh.castShadow = !!castShadow;
         mesh.receiveShadow = !!receiveShadow;
+        if (geo.getAttribute('aWiegen')) mesh.customDepthMaterial = tiefe;
         mesh.userData.cellCenter = [(cell.cx + 0.5) * cellSize, (cell.cz + 0.5) * cellSize];
         g.add(mesh);
         if (outline && lineMaterial) {

@@ -195,7 +195,7 @@ export function Landschaft({ field, detail }: { field: Field; detail: boolean })
   // Handys immer schlicht, Rechner auf der Grafikstufe „Sparsam“ (gewählt oder von „Automatisch“) ebenso.
   const plain = useSchlichterBoden();
   const terrain = useMemo(() => buildTerrain(field, plain), [field, plain]);
-  const stoff = useMemo(() => (plain ? plainMaterials(TONES[field.island]) : groundMaterials(field, TONES[field.island])), [field, plain]);
+  const stoff = useMemo(() => (plain ? plainMaterials(TONES[field.island]) : groundMaterials(field, TONES[field.island], detail ? HORIZONT[field.island] : undefined)), [field, plain, detail]);
   const tufts = useMemo(() => (plain ? null : buildTufts(field)), [field, plain]);
   useEffect(() => () => terrain.dispose(), [terrain]);
   useEffect(() => () => stoff.dispose(), [stoff]);

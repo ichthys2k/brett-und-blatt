@@ -74,6 +74,21 @@
     { "id": "wueste-nacht", "title": "Erste Sterne", "file": "wueste-nacht.mp3", "playlist": "ort-wueste" },
     { "id": "greif-wolken", "title": "Über den Wolken", "file": "greif-wolken.mp3", "playlist": "ort-greif" },
     { "id": "greif-wipfel", "title": "Über den Wipfeln", "file": "greif-wipfel.mp3", "playlist": "ort-greif" },
-    { "id": "greif-gipfel", "title": "An den Gipfeln vorbei", "file": "greif-gipfel.mp3", "playlist": "ort-greif" }
+    { "id": "greif-gipfel", "title": "An den Gipfeln vorbei", "file": "greif-gipfel.mp3", "playlist": "ort-greif" },
+    { "id": "lesestube", "title": "Lesestube", "file": "lesestube.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 66 },
+    { "id": "kaminholz", "title": "Kaminholz", "file": "kaminholz.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 72 },
+    { "id": "kalimbagarten", "title": "Kalimbagarten", "file": "kalimbagarten.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 70 },
+    { "id": "lautenstunde", "title": "Lautenstunde", "file": "lautenstunde.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 60 },
+    { "id": "sternwarte", "title": "Sternwarte", "file": "sternwarte.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 56 },
+    { "id": "schachuhr", "title": "Schachuhr", "file": "schachuhr.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 76 },
+    { "id": "tuschelinien", "title": "Tuschelinien", "file": "tuschelinien.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 72 },
+    { "id": "moosgruen", "title": "Moosgrün", "file": "moosgruen.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 62 },
+    { "id": "schneefenster", "title": "Schneefenster", "file": "schneefenster.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 58 },
+    { "id": "zitherabend", "title": "Zitherabend", "file": "zitherabend.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 68 },
+    { "id": "vibraphon", "title": "Vibraphon", "file": "vibraphon.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 70 },
+    { "id": "spieluhr", "title": "Spieluhr", "file": "spieluhr.mp3", "playlist": "denkraum", "also": ["patience"], "bpm": 64 },
+    { "id": "teekanne", "title": "Teekanne", "file": "teekanne.mp3", "playlist": "patience", "also": ["denkraum"], "bpm": 84 },
+    { "id": "katze-am-fenster", "title": "Katze am Fenster", "file": "katze-am-fenster.mp3", "playlist": "patience", "also": ["denkraum"], "bpm": 68 },
+    { "id": "dachboden", "title": "Dachboden", "file": "dachboden.mp3", "playlist": "patience", "also": ["denkraum"], "bpm": 66 }
   ]
 }

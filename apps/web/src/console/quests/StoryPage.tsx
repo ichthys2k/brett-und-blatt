@@ -7,6 +7,8 @@ import {
   chapterStarted,
   chosenOption,
   completeStep,
+  deedDone,
+  doStoryDeed,
   nextTask,
   openSteps,
   solveStoryTask,
@@ -21,6 +23,7 @@ import {
 } from '@brett-und-blatt/quests';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
+import { ohneOrt } from '../../lib/auftragOrt';
 import { ankunftMerken } from '../../lib/mutschelbachPortale';
 import { navigate, paths } from '../../lib/router';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
@@ -42,7 +45,20 @@ export function StoryPage() {
   return (
     <div className="kns-story">
       {passBook.activeIsGuest() && <KnsBanner tone="info" title={t('story.guest')} />}
-      {chapter ? <StoryPlayer chapter={chapter} state={state} onBack={() => setOpenId(null)} /> : STORY_CHAPTERS.map((c) => <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />)}
+      {chapter ? (
+        <StoryPlayer chapter={chapter} state={state} onBack={() => setOpenId(null)} />
+      ) : (
+        <>
+          {STORY_CHAPTERS.filter((c) => c.kind !== 'errand').map((c) => (
+            <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
+          ))}
+          <h2 className="kns-title">🧺 {t('story.errands')}</h2>
+          <p>{t('story.errandsHint')}</p>
+          {STORY_CHAPTERS.filter((c) => c.kind === 'errand').map((c) => (
+            <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
+          ))}
+        </>
+      )}
     </div>
   );
 }
@@ -50,9 +66,12 @@ export function StoryPage() {
 /** Kapitel mit einem Ort in Mutschelbach → Ankunfts-Kennung der Bühne. */
 const ANKUNFT: Readonly<Record<string, string>> = { muehle: 'muehle', markttag: 'markt', glocke: 'glocke', auen: 'auen' };
 
+/** Aufträge heißen dort wie ihr Kapitel. */
+const ankunftVon = (chapter: StoryChapter): string | undefined => (chapter.kind === 'errand' ? chapter.id : ANKUNFT[chapter.id]);
+
 /** „Zur Welt ›“: Die Geschichte spielt auch in Mutschelbach; man kommt direkt davor an. */
 function WorldLink({ chapter }: { chapter: StoryChapter }) {
-  const ankunft = ANKUNFT[chapter.id];
+  const ankunft = ankunftVon(chapter);
   if (!ankunft) return null;
   const go = () => {
     ankunftMerken(ankunft);
@@ -73,14 +92,14 @@ function progressLabel(chapter: StoryChapter, state: StoryFacts): string {
 function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: StoryFacts; onOpen: () => void }) {
   const open = openSteps(chapter, state, Date.now()).length > 0;
   return (
-    <KnsSection className="kns-story-card" title={`📖 ${chapter.title}`} hint={chapter.text}>
+    <KnsSection className="kns-story-card" title={`${chapter.kind === 'errand' ? '🧺' : '📖'} ${chapter.title}`} hint={chapter.text}>
       <p>{chapter.learning}</p>
       <p>
         {progressLabel(chapter, state)}
         {chapterDone(chapter, state) && ` · 🔖 ${chapter.stamp}`}
       </p>
       <KnsButton variant={open ? 'primary' : 'secondary'} size="l" onClick={onOpen}>
-        {!chapterStarted(chapter, state) ? t('story.start') : open ? t('story.resume') : t('story.look')}
+        {!chapterStarted(chapter, state) ? t(chapter.kind === 'errand' ? 'story.startErrand' : 'story.start') : open ? t('story.resume') : t('story.look')}
       </KnsButton>
       <WorldLink chapter={chapter} />
     </KnsSection>
@@ -197,7 +216,7 @@ function StoryPlayer({ chapter: base, state, onBack }: { chapter: StoryChapter; 
   );
 }
 
-export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: StoryChapter; step: StoryStep; state: StoryFacts; onHold: () => void; onNext: () => void }) {
+export function StepStage({ chapter, step, state, onHold, onNext, inWorld = false }: { chapter: StoryChapter; step: StoryStep; state: StoryFacts; onHold: () => void; onNext: () => void; inWorld?: boolean }) {
   const [attempt, setAttempt] = useState(0);
   /** Die Rückmeldung gehört zur Fassung des Kapitels, in der geantwortet wurde: Nach einem Stufenwechsel passt sie nicht mehr. */
   const [note, setNote] = useState<{ right: boolean; text: string; chapter: StoryChapter } | null>(null);
@@ -205,6 +224,8 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
   const task = done ? null : nextTask(chapter, state, step);
   const chosen = step.choice ? chosenOption(chapter, state, step.choice.id) : null;
   const reply = step.choice?.options.find((o) => o.value === chosen)?.reply;
+  // Eine Tat wird in der Welt getan: hier gibt es dafür kein „Weiter“.
+  const tat = !done && step.deed && deedDone(chapter, state, step).length < step.deed.parts.length ? step.deed : null;
 
   // Nach einer Antwort oder einem neuen Zustand wird die Eingabe neu gebaut und der Fokus fiele auf die Seite: zurück auf den
   // ersten Knopf (Steuerkreuz und A), auch im Fenster über der Welt. Der Zahlenstrahl holt ihn sich selbst.
@@ -271,6 +292,28 @@ export function StepStage({ chapter, step, state, onHold, onNext }: { chapter: S
               <AnswerInput tool={task.tool} numeric autoFocus={false} onSubmit={answer} />
             )}
           </div>
+        ) : tat ? (
+          <>
+            <p className="kns-story-prompt">{t('story.deed', { n: deedDone(chapter, state, step).length, total: tat.parts.length, unit: tat.unit })}</p>
+            <p>{tat.where}</p>
+            {inWorld ? (
+              <KnsButton variant="primary" size="l" onClick={onNext}>
+                {t('story.deedOk')}
+              </KnsButton>
+            ) : (
+              <>
+                <WorldLink chapter={chapter} />
+                {ohneOrt(chapter.id) && (
+                  <>
+                    <p>{t('story.blocked')}</p>
+                    <KnsButton size="l" onClick={() => saveStory(tat.parts.reduce((s, part) => doStoryDeed(chapter, s, step.id, part, Date.now()), loadStory()))}>
+                      {t('story.blockedDo')}
+                    </KnsButton>
+                  </>
+                )}
+              </>
+            )}
+          </>
         ) : step.choice ? (
           <>
             <p className="kns-story-prompt">{step.choice.question}</p>
