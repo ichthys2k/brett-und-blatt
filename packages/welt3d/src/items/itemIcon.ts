@@ -6,9 +6,6 @@ import type { ItemPart, ItemTileRect } from './WorldItemsFx';
  * Kein three und kein WebGL: je sichtbarer Fläche ein verzerrtes Rechteck mit Kachel aus dem Block-Atlas.
  */
 
-/** Adresse des Block-Atlas (dieselbe Datei wie in der Welt). */
-export const BLOCK_ATLAS_URL = new URL('../voxel/block-atlas.webp', import.meta.url).href;
-
 const COS = Math.cos(Math.PI / 6);
 const SIN = 0.5;
 

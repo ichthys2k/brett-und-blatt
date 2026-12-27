@@ -186,6 +186,7 @@ import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn,
 import { FroschZeichnung } from './Froschort';
 import type { Stelle } from '../geschichtsort';
 import { Gelaende } from './Gelaende';
+import { Trauf } from './Trauf';
 import { Grasnarbe } from './Grasnarbe';
 import { belegteFlaechen } from '../grasnarbe';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
@@ -1659,8 +1660,9 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       </Suspense>
       <Ruebenacker partie={acker.partie} hoehe={welt.relief.y} figur={state} vr={vr.presenting} onNah={acker.setNah} onWeg={acker.ende} onHase={acker.zieh ? (hare) => acker.zieh?.({ type: 'hop', hare }) : undefined} />
       <Turm y={welt.relief.y} lageRef={turm.lageRef} />
-      <Stausee y={welt.relief.y} lageRef={see.lageRef} nebelEnde={sicht.nebel[1]} />
+      <Stausee y={welt.relief.y} lageRef={see.lageRef} nebelEnde={sicht.nebel[1]} schlicht={vr.presenting || sparsam} />
       <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
+      {!vr.presenting && <Trauf relief={welt.relief} />}
       {zierat && <Grasnarbe relief={welt.relief} focusRef={stadtFokus} belegt={grasBelegt} weite={grafik.stufe >= 4 ? 48 : 34} />}
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} schilder={schilder} />

@@ -30,7 +30,7 @@ function shadeHex(hex: string, amount: number): string {
   return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
 }
 
-export type FigureView = 'all' | 'person' | 'pet' | 'head' | 'body' | 'feet' | 'petHead' | 'petPortrait' | 'square';
+export type FigureView = 'all' | 'person' | 'pet' | 'head' | 'face' | 'body' | 'feet' | 'petHead' | 'petPortrait' | 'square';
 /** Bildausschnitte (viewBox) für Vorschau-Kacheln und Anzeigen; alle außer `all` und `person` sind quadratisch. */
 export const FIGURE_VIEWS: Readonly<Record<FigureView, string>> = {
   all: '-14 -38 310 308',
@@ -38,6 +38,8 @@ export const FIGURE_VIEWS: Readonly<Record<FigureView, string>> = {
   square: '-13 -38 308 308',
   pet: '163 112 145 145',
   head: '2 -30 196 196',
+  // Rundes Profilbild der Figur: Gesicht in der Mitte (die Kachel `head` lässt oben Platz für hohe Hüte).
+  face: '6 24 188 188',
   body: '22 118 156 156',
   feet: '60 190 80 80',
   petHead: '189 141 78 78',

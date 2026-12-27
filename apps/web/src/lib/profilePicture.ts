@@ -107,7 +107,7 @@ export function memberPictureUrl(avatar: string, figure?: string | null): string
 }
 
 /** Ausschnitt des Bildes: Kopf der Figur bzw. Kopf des Tiers. */
-export const portraitView = (kind: ProfileKind): 'head' | 'petPortrait' => (kind === 'figure' ? 'head' : 'petPortrait');
+export const portraitView = (kind: ProfileKind): 'face' | 'petPortrait' => (kind === 'figure' ? 'face' : 'petPortrait');
 
 const cache = new Map<string, string>();
 

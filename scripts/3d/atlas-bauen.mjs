@@ -8,6 +8,7 @@
 //   node scripts/3d/atlas-bauen.mjs
 //   node scripts/3d/atlas-bauen.mjs --quelle <dir> --ausgabe ... --json ...
 //   node scripts/3d/atlas-bauen.mjs --pruefen
+//   node scripts/3d/atlas-bauen.mjs --paket sticker   (Texturpaket neben dem Atlas, `sticker-kacheln.mjs`)
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -594,6 +595,8 @@ export async function buildBlockAtlas({
   cols = 4,
   quality = 84,
   onlyProcedural = false,
+  // Texturpaket: fertig gezeichnete Kacheln, die ohne Nachschärfen übernommen werden; der Rest bleibt wie im Atlas.
+  packDir = '',
 } = {}) {
   const sources = {};
   const probeManifest = computeAtlasManifest(DEFAULT_BLOCK_TILES, { tilePx, paddingPx, cols });
@@ -610,9 +613,10 @@ export async function buildBlockAtlas({
 
   for (const tileId of DEFAULT_BLOCK_TILES) {
     const cell = probeManifest.tiles[tileId];
-    const src = findSourceTile(tileId, customDir, onlyProcedural);
+    const gezeichnet = packDir && existsSync(join(packDir, `${tileId}.png`));
+    const src = gezeichnet ? { path: join(packDir, `${tileId}.png`), label: `paket:${tileId}` } : findSourceTile(tileId, customDir, onlyProcedural);
     const roh = src ? await decodeImageToRgba(src.path, innerSize) : synthesizeBlockTileRgba(tileId, innerSize);
-    const tileRgba = BLOCK_COLORS[tileId] && !src ? roh : schaerfeKachel(roh, innerSize);
+    const tileRgba = gezeichnet || (BLOCK_COLORS[tileId] && !src) ? roh : schaerfeKachel(roh, innerSize);
     sources[tileId] = src ? src.label : 'prozedural';
     blitTileWithWrapPadding(rgba, atlasWidth, cell.pixelRect[0], cell.pixelRect[1], tilePx, paddingPx, tileRgba, innerSize);
   }
@@ -628,13 +632,28 @@ export async function buildBlockAtlas({
   mkdirSync(dirname(outputWebp), { recursive: true });
   mkdirSync(dirname(outputJson), { recursive: true });
   await encodeAtlasWebp(rgba, atlasWidth, atlasHeight, outputWebp, quality);
-  writeFileSync(outputJson, `${JSON.stringify(manifest, null, 2)}\n`);
+  // Ein Paket hat dasselbe Raster wie der Atlas und braucht keine eigene Beschreibung.
+  if (!packDir) writeFileSync(outputJson, `${JSON.stringify(manifest, null, 2)}\n`);
   const bytes = statSync(outputWebp).size;
   return { manifest, bytes, outputWebp, outputJson };
 }
 
 async function runCli() {
   const a = parseArgs(process.argv.slice(2));
+  if (a.paket) {
+    // Texturpaket neu zeichnen und neben den Atlas legen: `--paket sticker`.
+    const { renderKacheln } = await import('./sticker-kacheln.mjs');
+    const dir = mkdtempSync(join(tmpdir(), 'bub-paket-'));
+    try {
+      await renderKacheln(dir, (a.kachel ? Number(a.kachel) : 128) - 2 * (a.rand ? Number(a.rand) : 4));
+      const paket = await buildBlockAtlas({ outputWebp: join(dirname(DEFAULT_WEBP), `block-atlas-${a.paket}.webp`), packDir: dir });
+      console.log(`✓ Paket „${a.paket}“: ${paket.outputWebp} (${(paket.bytes / 1024).toFixed(1)} KB)`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    return;
+  }
+
   const outputWebp = resolve(a.ausgabe ?? DEFAULT_WEBP);
   const outputJson = resolve(a.json ?? DEFAULT_JSON);
 

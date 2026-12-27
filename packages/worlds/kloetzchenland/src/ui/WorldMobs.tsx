@@ -3,7 +3,7 @@ import { hashVoxelSeed } from '@brett-und-blatt/welt3d/light';
 import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, type RefObject } from 'react';
-import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
+import { BackSide, BoxGeometry, MeshBasicMaterial, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
 import { DAME_LICHT, bossPose, feldAn, feldMitte } from '../bosse';
 import { MOBS, BOSS_PARTS_MAX, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, dicePose, glowOf, hidePose, isDasher, mobPartPose, type Mob, type MobNight, type MobPartPose } from '../mobs';
 import { dungeonOrt } from '../dungeon';
@@ -17,6 +17,8 @@ import { BALL_MAX, type Ball } from '../wuerfe';
  */
 
 const MAX_PARTS = MOB_LIMIT_DESKTOP * MOB_PARTS_MAX + ARROW_MAX * 3 + BALL_MAX + BOSS_PARTS_MAX + 8;
+/** Breite der Tuschekontur in Blöcken, rundum zusammen. */
+const KONTUR_BREITE = 0.045;
 const FLASH = new Color('#ffffff');
 /** Pfeil aus drei Quadern entlang der Flugrichtung: Schaft, Spitze, Federn. */
 const ARROW_PARTS = [
@@ -62,12 +64,15 @@ export function WorldMobs({
   link,
   limit,
   home,
+  tusche = false,
 }: {
   gridRef: RefObject<VoxelWorldGrid>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   link: MobLink;
   limit: number;
   home: readonly [number, number];
+  /** Sticker-Stil: Kontur in Tusche (ein zweites Netz mit etwas größeren Würfeln, nur die Rückseiten). */
+  tusche?: boolean;
 }) {
   const mesh = useMemo(() => {
     const m = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshLambertMaterial(), MAX_PARTS);
@@ -81,6 +86,22 @@ export function WorldMobs({
     m.visible = false;
     return m;
   }, []);
+  const hull = useMemo(() => {
+    const h = new InstancedMesh(mesh.geometry, new MeshBasicMaterial({ color: '#2b2233', side: BackSide }), MAX_PARTS);
+    h.name = 'kzl-wesen-umriss';
+    h.instanceMatrix.setUsage(DynamicDrawUsage);
+    h.frustumCulled = false;
+    h.count = 0;
+    h.visible = false;
+    return h;
+  }, [mesh]);
+  useEffect(
+    () => () => {
+      (hull.material as MeshBasicMaterial).dispose();
+      hull.dispose();
+    },
+    [hull],
+  );
   const calm = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const tmp = useMemo(() => ({ m: new Matrix4(), pos: new Vector3(), scale: new Vector3(), q: new Quaternion(), tilt: new Quaternion(), color: new Color(), dir: new Vector3(), part: { x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0 } as MobPartPose }), []);
 
@@ -208,6 +229,18 @@ export function WorldMobs({
       attr.addUpdateRange(0, n * attr.itemSize);
       attr.needsUpdate = n > 0;
     }
+    hull.count = tusche ? n : 0;
+    hull.visible = tusche && n > 0;
+    if (hull.visible) {
+      for (let i = 0; i < n; i += 1) {
+        mesh.getMatrixAt(i, tmp.m);
+        tmp.m.decompose(tmp.pos, tmp.tilt, tmp.scale);
+        hull.setMatrixAt(i, tmp.m.compose(tmp.pos, tmp.tilt, tmp.scale.addScalar(KONTUR_BREITE)));
+      }
+      hull.instanceMatrix.clearUpdateRanges();
+      hull.instanceMatrix.addUpdateRange(0, n * hull.instanceMatrix.itemSize);
+      hull.instanceMatrix.needsUpdate = true;
+    }
     (window as unknown as { __kloetzchenWesen?: number }).__kloetzchenWesen = link.world.mobs.size;
     // Für Browserproben: die Blöcke, um Bauten vor und nach einem Moduswechsel zu vergleichen.
     (window as unknown as { __kloetzchenGitter?: unknown }).__kloetzchenGitter = link.world.grid;
@@ -215,5 +248,10 @@ export function WorldMobs({
     if (link.night) (window as unknown as { __kloetzchenNacht?: unknown }).__kloetzchenNacht = { welt: link.world, licht: link.night.light, pfeile: link.night.arrows, wuerfe: link.night.balls };
   });
 
-  return <primitive object={mesh} />;
+  return (
+    <>
+      <primitive object={mesh} />
+      <primitive object={hull} />
+    </>
+  );
 }
