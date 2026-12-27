@@ -9,6 +9,7 @@ import {
   FERRY_ERRAND,
   FLOUR_ERRAND,
   HARVEST_ERRAND,
+  MESSAGE_ERRAND,
   SURVEY_ERRAND,
   chapterDone,
   completeStep,
@@ -25,7 +26,7 @@ import {
 import { AUFTRAG_REICHWEITE, GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, aktiveStellen, abrechnung, externerTeil, fuhre, messung, meterText, peilung, type AuftragsAktion, type Lage } from '../packages/worlds/mutschelbach/src/auftraege';
 import { AUFTRAEGE, auftragMitId } from '../packages/worlds/mutschelbach/src/auftragsDaten';
 import { ECHAZ } from '../packages/worlds/mutschelbach/src/geografie';
-import { RASTPLAETZE } from '../packages/worlds/mutschelbach/src/parcours';
+import { BOXEN, RASTPLAETZE } from '../packages/worlds/mutschelbach/src/parcours';
 import { holeSpielWelt } from '../packages/worlds/mutschelbach/src/welt';
 import { AUFTRAG_PLAENE, auftragStand } from '../apps/web/src/lib/auftragWelt';
 
@@ -314,6 +315,56 @@ describe('Aufträge in der Stadt', () => {
     // Die Winkel-Schilder sind eindeutig.
     if (winkel.mechanik.art !== 'bestimmen') throw new Error('falsche Art');
     expect(winkel.mechanik.funde.map((f) => f.antworten.find((a) => a.richtig)!.label)).toEqual(['45°', '90°', '135°']);
+  });
+
+  it('Botschaft: dieselben vier Buchstaben gibt es zu ebener Erde, ohne Parcours und ohne neue Fakten', () => {
+    const daten = auftragMitId('botschaft')!;
+    const m = daten.mechanik;
+    if (m.art !== 'extern') throw new Error('falsche Art');
+    const bau = auftragsBau(welt, daten)!;
+    expect(m.boden!.map((b) => b.teil)).toEqual(m.teile);
+    // Zu Fuß von der Person aus erreichbar: Flutfüllung im halben Meter über ebenen Boden, ohne Stufe und ohne Sprung.
+    const start = bau.stationen[GEBER]!;
+    const offen: [number, number][] = [[0, 0]];
+    const gesehen = new Set(['0,0']);
+    const punkt = ([i, k]: [number, number]) => [start.x + i * 0.5, start.z + k * 0.5] as const;
+    // Die Körper des Parcours stehen nicht in der Kollision der Stadt, zählen hier aber mit.
+    const imParcours = (x: number, z: number) => BOXEN.some((b) => b.y0 < 1.6 && x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3);
+    while (offen.length) {
+      const [i, k] = offen.pop()!;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const n: [number, number] = [i + a, k + b];
+        const [x, z] = punkt(n);
+        if (gesehen.has(`${n}`) || x < 8 || x > 30 || z < -46 || z > -12 || welt.kollision.blockedAt(x, z, 0.3, 0) || imParcours(x, z)) continue;
+        gesehen.add(`${n}`);
+        offen.push(n);
+      }
+    }
+    for (const b of m.boden!) {
+      const ziel = bau.stationen[b.id]!;
+      expect([...gesehen].some((g) => { const [x, z] = punkt(g.split(',').map(Number) as [number, number]); return Math.hypot(x - ziel.x, z - ziel.z) < AUFTRAG_REICHWEITE; }), b.id).toBe(true);
+    }
+    for (const b of m.boden!) expect(bau.stationen[b.id]!.y, b.id).toBeLessThan(0.3);
+    // Die Plätze sind frei, nichts muss ausweichen.
+    for (const b of m.boden!) expect([bau.stationen[b.id]!.x, bau.stationen[b.id]!.z], b.id).toEqual([...b.platz]);
+    let lage = LEERE_LAGE;
+    let s = completeStep(MESSAGE_ERRAND, emptyStoryFacts(), 'auftrag', 1);
+    // Gemischt: den zweiten Buchstaben vom Parcours, die anderen vom Boden, in beliebiger Reihenfolge.
+    s = doStoryDeed(MESSAGE_ERRAND, s, 'tat', externerTeil(daten, new Set(), { art: 'rast', index: 2 })!.teil, 2);
+    const erledigt = () => new Set(deedDone(MESSAGE_ERRAND, s, MESSAGE_ERRAND.steps[1]!));
+    expect(aktiveStellen(daten, erledigt(), lage)).toEqual(['boden1', 'boden3', 'boden4']);
+    for (const id of ['boden4', 'boden1', 'boden3']) {
+      const tafel = auftragsTafel(daten, erledigt(), lage, id)!;
+      const r = auftragsTun(daten, erledigt(), lage, tafel.knoepfe[0]!.aktion);
+      expect(r.meldung).toContain('eingesammelt');
+      lage = r.lage;
+      s = doStoryDeed(MESSAGE_ERRAND, s, 'tat', r.teil!, 3);
+    }
+    expect(aktiveStellen(daten, erledigt(), lage)).toEqual([]);
+    expect(lage).toEqual(LEERE_LAGE);
+    expect(auftragsTun(daten, erledigt(), lage, { art: 'einsammeln', station: 'boden1' }).teil).toBeUndefined();
+    for (const teil of m.teile) expect(s.facts[deedFact('botschaft', 'tat', teil)], teil).toBeDefined();
+    expect(openSteps(MESSAGE_ERRAND, s, 4).map((x) => x.kind)).toEqual(['finale']);
   });
 
   it('jeder Auftrag lässt sich ganz durchspielen', () => {

@@ -75,7 +75,7 @@ function spurTeile(bild: AuftragsBestimmung['bild'], p: Stelle): Teil[] {
       for (const seite of [-1, 1]) {
         oval(x + seite * (b + 0.02), z, b, 0.22);
         fleck(x + seite * b * 0.7, z - 0.25, b * 0.6, 0.1);
-        if (bild === 'sau') oval(x + seite * 0.24, z + 0.3, 0.06, 0.08);
+        if (bild === 'sau') oval(x + seite * 0.34, z + 0.3, 0.06, 0.08);
       }
     }
   } else if (bild === 'fuchs' || bild === 'dachs') {
@@ -140,6 +140,13 @@ function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lag
         const [x, y, z] = RASTPLAETZE[i + 1]!.pos;
         schriften.push({ text: m.buchstaben![i]!, x, y: y + 2.2, z, breite: 0.9 });
       });
+      // Dieselben Buchstaben zu ebener Erde, je auf einem Täfelchen.
+      for (const b of m.boden ?? []) {
+        if (erledigt.has(b.teil)) continue;
+        const p = dahinter(stationen[b.id]!);
+        teile.push(...tafelchen(p));
+        schriften.push({ text: m.buchstaben[m.teile.indexOf(b.teil)]!, x: p.x, y: p.y + 1.6, z: p.z, breite: 1.5 });
+      }
     }
     return { teile, schriften };
   }

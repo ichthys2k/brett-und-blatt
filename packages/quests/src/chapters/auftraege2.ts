@@ -147,19 +147,19 @@ export const SURVEY_ERRAND = errand({
 export const MESSAGE_ERRAND = errand({
   id: 'botschaft',
   title: 'Botschaft am Glockenlauf',
-  text: 'Sammle unterwegs im Glockenlauf die Buchstaben eines englischen Worts.',
+  text: 'Sammle am Glockenlauf die Buchstaben eines englischen Worts.',
   giver: 'Spatz Sprosse',
   learning: 'Englische Wörter rund um die Stadt',
   stamp: 'Botschaftsstempel',
   gruss: 'Spatz Sprosse am Start',
-  talk: ['Tschilp! Meine Freundin aus England hat mir ein Wort geschickt, aber der Wind hat die Buchstaben auf dem Parcours verstreut.', 'An jedem Rastplatz liegt einer. Starte durch den Bogen und lauf in deinem Tempo. Ein Sturz bringt dich nur zum letzten Rastplatz zurück.'],
+  talk: ['Tschilp! Meine Freundin aus England hat mir ein Wort geschickt, aber der Wind hat die Buchstaben verstreut.', 'Auf dem Parcours liegt an jedem Rastplatz einer: Starte durch den Bogen und lauf in deinem Tempo. Ein Sturz bringt dich nur zum letzten Rastplatz zurück.', 'Dieselben vier Buchstaben liegen auch unten am Boden, südlich vom Glockengerüst. Such dir deinen Weg aus, du kannst auch mischen.'],
   antwort: 'Ich sammle sie ein.',
   tat: {
     title: 'Vier Buchstaben finden',
-    lines: ['Jeder neue Rastplatz, den du erreichst, bringt dir einen Buchstaben. Ganz hinauf zur Glocke musst du nicht.'],
+    lines: ['Jeder neue Rastplatz bringt dir einen Buchstaben, und unten vor dem Glockengerüst kannst du sie auch einsammeln. Ganz hinauf zur Glocke musst du nicht.'],
     parts: ['rast1', 'rast2', 'rast3', 'rast4'],
     unit: 'Buchstaben',
-    where: 'In Mutschelbach im Glockenlauf: durch den Startbogen laufen und die vier Rastplätze erreichen.',
+    where: 'In Mutschelbach am Glockenlauf: an den vier Rastplätzen des Parcours oder unten am Boden südlich vom Glockengerüst.',
     outro: 'B, E, L, L: Ich lese „bell“!',
   },
   finale: {

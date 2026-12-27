@@ -55,7 +55,7 @@ function plaetze(daten: AuftragsDaten): Ortspunkt[] {
     case 'ernte':
       return [...m.beete.map((b) => b.platz), m.waage.platz];
     case 'extern':
-      return [];
+      return m.boden?.map((b) => b.platz) ?? [];
   }
 }
 
@@ -98,7 +98,10 @@ export function auftragsBau(welt: Welt, daten: AuftragsDaten): AuftragsBau | nul
     }
     return { daten, stationen, funde };
   }
-  if (mechanik.art === 'extern') return { daten, stationen, funde };
+  if (mechanik.art === 'extern') {
+    for (const b of mechanik.boden ?? []) if (!setze(b.id, b.platz)) return null;
+    return { daten, stationen, funde };
+  }
   if (mechanik.art === 'bestimmen' || mechanik.art === 'reihenfolge') {
     for (const f of mechanik.art === 'bestimmen' ? mechanik.funde : mechanik.stationen) if (!setze(f.id, f.platz)) return null;
     return { daten, stationen, funde };
@@ -142,6 +145,7 @@ export type AuftragsAktion =
   | { art: 'zaehlen'; fund: string; alsBallen: boolean }
   | { art: 'bestimmen'; fund: string; wahl: number }
   | { art: 'eintragen'; station: string }
+  | { art: 'einsammeln'; station: string }
   | { art: 'losgehen'; strecke: string }
   | { art: 'messen'; strecke: string; wahl: number }
   | { art: 'saeen' | 'giessen' | 'ernten'; beet: string }
@@ -290,7 +294,7 @@ export function aktiveStellen(daten: AuftragsDaten, erledigt: ReadonlySet<string
     case 'ernte':
       return [...m.beete.filter((b) => !erledigt.has(b.teil)).map((b) => b.id), ...(erledigt.has(m.teil) ? [] : [m.waage.id])];
     case 'extern':
-      return [];
+      return m.boden?.filter((b) => !erledigt.has(b.teil)).map((b) => b.id) ?? [];
   }
 }
 
@@ -351,7 +355,15 @@ export function auftragsTafel(daten: AuftragsDaten, erledigt: ReadonlySet<string
     if (stand === 1) return { titel, text: 'Gesät. Jetzt braucht es Wasser.', knoepfe: [{ label: 'Gießen', aktion: { art: 'giessen', beet: b.id } }] };
     return { titel, text: 'Das Beet ist frei.', knoepfe: [{ label: `${b.pflanze} säen`, aktion: { art: 'saeen', beet: b.id } }] };
   }
-  if (m.art === 'extern') return null;
+  if (m.art === 'extern') {
+    const b = m.boden!.find((x) => x.id === station)!;
+    const buchstabe = m.buchstaben![m.teile.indexOf(b.teil)]!;
+    return {
+      titel: `Buchstabe „${buchstabe}“`,
+      text: 'Denselben Buchstaben gibt es auch auf dem Parcours. Du suchst dir aus, wo du ihn holst.',
+      knoepfe: [{ label: 'Einsammeln', aktion: { art: 'einsammeln', station: b.id } }],
+    };
+  }
   const ding = m.dinge.find((d) => d.id === station);
   if (ding) {
     if (lage.traegt === ding.id) return { titel: ding.name, text: 'Hier stand das, was du trägst.', knoepfe: [{ label: 'Zurücklegen', aktion: { art: 'zuruecklegen' } }] };
@@ -440,6 +452,12 @@ export function auftragsTun(daten: AuftragsDaten, erledigt: ReadonlySet<string>,
       const a = abrechnung(m);
       if (a.wahl[aktion.wahl] === a.kg) return { lage, teil: m.teil, meldung: `Genau: ${komma(a.kg)} kg.` };
       return { lage, meldung: 'Schreib die Zahlen so untereinander, dass Komma unter Komma steht.' };
+    }
+    case 'einsammeln': {
+      if (m.art !== 'extern') return { lage };
+      const b = m.boden?.find((x) => x.id === aktion.station);
+      if (!b || erledigt.has(b.teil)) return { lage };
+      return { lage, teil: b.teil, meldung: `Buchstabe „${m.buchstaben![m.teile.indexOf(b.teil)]}“ eingesammelt!` };
     }
     case 'ablegen': {
       const id = lage.traegt;

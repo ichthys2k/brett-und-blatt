@@ -92,7 +92,8 @@ export type AuftragsMechanik =
   | { art: 'messen'; strecken: readonly AuftragsStrecke[] }
   | { art: 'ernte'; beete: readonly AuftragsBeet[]; waage: AuftragsZiel; teil: string }
   /** Ein vorhandenes System (Boot, Glockenlauf) meldet die Teile; die Welt braucht nur die Person. */
-  | { art: 'extern'; ausloeser: 'boot' | 'rast'; teile: readonly string[]; buchstaben?: string }
+  /** `boden`: dieselben Teile (mit ihren Buchstaben) zum Einsammeln zu ebener Erde, als zweiter Weg ohne das andere System. */
+  | { art: 'extern'; ausloeser: 'boot' | 'rast'; teile: readonly string[]; buchstaben?: string; boden?: readonly { id: string; teil: string; platz: Ortspunkt }[] }
   | { art: 'sortieren'; look: 'kiste' | 'brief'; ziellook: 'stand' | 'briefkasten'; dinge: readonly AuftragsKiste[]; ziele: readonly AuftragsZiel[] }
   | { art: 'suchen'; funde: readonly AuftragsFund[] };
 
@@ -145,7 +146,7 @@ const kiste = (id: string, wort: string, ziel: string, falsch: string, platz: Or
 
 const NOMEN = 'Probier „der“, „die“ oder „das“ davor.';
 const VERB = 'Probier „ich …“ oder „wir …“: Kann man das tun?';
-const ADJEKTIV = 'Probier „ein … Ding“: Sagt das Wort, wie etwas ist?';
+const ADJEKTIV = 'Probier „Jemand ist …“ oder „Etwas ist …“: Sagt das Wort, wie jemand oder etwas ist?';
 
 const brief = (id: string, wer: string, richtung: string, ziel: string, i: number): AuftragsKiste => ({
   id,
@@ -288,7 +289,14 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     hinweis: 'Zu Spatz Sprosse an den Start des Glockenlaufs',
     ankunft: [14, -17, -Math.PI / 2],
     geber: { name: 'Spatz Sprosse', figur: 'spatz', platz: [16, -15] },
-    mechanik: { art: 'extern', ausloeser: 'rast', teile: ['rast1', 'rast2', 'rast3', 'rast4'], buchstaben: 'BELL' },
+    mechanik: {
+      art: 'extern',
+      ausloeser: 'rast',
+      teile: ['rast1', 'rast2', 'rast3', 'rast4'],
+      buchstaben: 'BELL',
+      // Zu ebener Erde südlich vom Glockengerüst, abseits der Bahnen; von Süden gesehen liest man von links nach rechts.
+      boden: [15, 18, 21, 24].map((x, i) => ({ id: `boden${i + 1}`, teil: `rast${i + 1}`, platz: [x, -44] as const })),
+    },
   },
   {
     id: 'echazweg',
@@ -320,16 +328,16 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
           Wildschwein: 'Beim Wildschwein sieht man oft noch zwei kleine Punkte hinter den Schalen. Hier sind es nur zwei schmale Spitzen.',
           '': 'Zwei Hufschalen: Das ist keine Pfote mit Zehen.',
         }),
-        spur('spur-sau', 'sau', -214, -168, 'Zwei breite Hufschalen und dahinter zwei kleine Abdrücke.', 'Wildschwein', 'Richtig: Die zwei kleinen Abdrücke dahinter sind die Afterklauen des Wildschweins.', {
+        spur('spur-sau', 'sau', -214, -168, 'Zwei breite Hufschalen und dahinter, etwas weiter außen, zwei kleine Abdrücke.', 'Wildschwein', 'Richtig: Die zwei kleinen Abdrücke dahinter sind die Afterklauen des Wildschweins.', {
           Reh: 'Beim Reh sieht man meist nur die zwei spitzen Schalen. Hier sind noch zwei kleine Abdrücke dahinter.',
           '': 'Schau auf die Form: Hufschalen, keine Zehen mit Krallen.',
         }),
         spur('spur-fuchs', 'fuchs', -236, -170, 'Eine schmale, ovale Pfote mit vier Zehen und Krallen. Die Abdrücke liegen wie an einer Schnur hintereinander.', 'Fuchs', 'Richtig: Vier Zehen, schmal und in einer Linie, so läuft der Fuchs.', {
-          Dachs: 'Der Dachs hat fünf Zehen und eine breite Pfote. Zähle noch einmal.',
+          Dachs: 'Der Dachs hinterlässt fünf Zehen und eine breite Pfote. Zähle noch einmal.',
           '': 'Zähle die Zehen: Es sind vier, dazu Krallen.',
         }),
         spur('spur-dachs', 'dachs', -217, -148, 'Eine breite Pfote mit fünf Zehen und langen Krallen.', 'Dachs', 'Richtig: Fünf Zehen mit langen Krallen. Der Dachs gräbt damit.', {
-          Fuchs: 'Der Fuchs hat nur vier Zehen und eine schmale Pfote.',
+          Fuchs: 'Beim Fuchs sieht man im Abdruck nur vier Zehen, und die Pfote ist schmal.',
           '': 'Zähle die Zehen: Es sind fünf.',
         }),
         spur('spur-hase', 'hase', -220, -178, 'Zwei große längliche Abdrücke nebeneinander, dahinter zwei kleine hintereinander.', 'Feldhase', 'Richtig: Beim Hoppeln setzt der Hase die großen Hinterpfoten vor die Vorderpfoten.', {
