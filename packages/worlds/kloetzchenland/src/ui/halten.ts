@@ -50,9 +50,9 @@ export class FingerHold {
   attach(win: Window, canvas: Element): () => void {
     const onScene = (t: EventTarget | null) => t === canvas || (t instanceof Element && t.classList.contains('w3d-touch-swipe'));
     const down = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' && onScene(e.target)) this.down(e.pointerId, e.clientX, e.clientY, performance.now());
+      if (e.pointerType !== 'mouse' && onScene(e.target)) this.down(e.pointerId, e.clientX, e.clientY, e.timeStamp);
     };
-    const move = (e: PointerEvent) => this.move(e.pointerId, e.clientX, e.clientY, performance.now());
+    const move = (e: PointerEvent) => this.move(e.pointerId, e.clientX, e.clientY, e.timeStamp);
     const up = (e: PointerEvent) => this.up(e.pointerId);
     const drop = () => this.clear();
     win.addEventListener('pointerdown', down, true);

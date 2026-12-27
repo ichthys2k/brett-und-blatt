@@ -4459,7 +4459,8 @@ export function KloetzchenStage({
                 ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
               },
               mirrored: touchPlacement.mirrored,
-              swipeLook: !touchPlacement.rects.touchLook,
+              swipeLook: true,
+              swipeHold: true,
               ...(touchActions ? { cluster: <TouchCluster actions={touchActions} onPress={pressThumb} mirrored={touchPlacement.mirrored} factor={touchPlacement.factor} /> } : {}),
             }
           : {})}
