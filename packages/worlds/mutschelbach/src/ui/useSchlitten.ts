@@ -88,6 +88,7 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
     });
   }, [bahn]);
 
+  const tasten = useRef(typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches);
   const start = useCallback((art: Fahrart = 'zeit') => {
     const l = lageRef.current;
     const r = startRennen(bahn, art === 'rennen');
@@ -131,7 +132,14 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
   const bild = useCallback(
     (dt: number, eingabe: Lenkung) => {
       const l = lageRef.current;
-      l.lenkung = { ...eingabe, sprung: l.lenkung.sprung || eingabe.sprung };
+      // Tasten kennen nur ganz oder gar nicht: Am Rechner baut sich der Einschlag kurz auf, damit man fein lenken kann.
+      let seite = eingabe.seite;
+      if (tasten.current) {
+        const alt = l.lenkung.seite;
+        const rate = Math.abs(seite) > Math.abs(alt) && seite * alt >= 0 ? 3.2 : 9;
+        seite = alt + Math.max(-rate * dt, Math.min(rate * dt, seite - alt));
+      }
+      l.lenkung = { ...eingabe, seite, sprung: l.lenkung.sprung || eingabe.sprung };
       if (l.wartet > 0) {
         l.wartet = Math.max(0, l.wartet - dt);
         l.lenkung.sprung = false;

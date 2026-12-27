@@ -76,6 +76,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
 import { flaeche as bahnFlaeche } from '../schlitten/bahn';
+import { haltung } from '../schlitten/fahrt';
 import { BERG as GONDEL_BERG, TAL as GONDEL_TAL } from '../schlitten/gondel';
 import { Gondelbahn } from './Gondel';
 import { Schlittenbahn } from './Schlitten';
@@ -1232,8 +1233,11 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       const o = schlittenOrt(schlitten.bahn, f.s, f.d, f.y);
       s.pos = o.pos;
       pose.current.motion = undefined;
-      pose.current.yaw = Math.atan2(o.vor[0], o.vor[1]);
-      s.yaw = pose.current.yaw - Math.PI;
+      // Die Figur neigt und dreht sich mit dem Schlitten; die Kamera bleibt an der Bahn.
+      const h = haltung(schlitten.bahn, f, schlitten.lageRef.current.lenkung.seite);
+      sitze.current.set('ich', { pos: o.pos, tier: [o.pos[0] + o.vor[0] * 0.55, o.pos[1] + 0.3, o.pos[2] + o.vor[1] * 0.55], yaw: h.yaw, neigung: h.nick, rolle: h.rolle });
+      pose.current.yaw = h.yaw;
+      s.yaw = Math.atan2(o.vor[0], o.vor[1]) - Math.PI;
       clip = 'sitzen';
       grounded = !f.luft;
       physikRef.current = null;
@@ -1338,7 +1342,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     }
     if (gleitet) clip = 'sitzen';
     pose.current.pos = [s.pos[0], s.pos[1] + (flug && !gelandet ? REITHOEHE : 0), s.pos[2]];
-    pose.current.sitz = flug && !gelandet ? (sitze.current.get('ich') ?? null) : null;
+    pose.current.sitz = (flug && !gelandet) || schlitten.lageRef.current.aktiv ? (sitze.current.get('ich') ?? null) : null;
     sozial.ownPos.current = pose.current.pos;
     sozial.ownYaw.current = pose.current.yaw;
     pose.current.vel = [vx, vy, vz];
