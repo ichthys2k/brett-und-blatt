@@ -46,6 +46,18 @@ import dora from '../assets/figuren/dora.webp';
 import doraGanz from '../assets/figuren/dora-ganz.webp';
 import schafigel from '../assets/figuren/schafigel.webp';
 import schafigelGanz from '../assets/figuren/schafigel-ganz.webp';
+import biene from '../assets/figuren/biene.webp';
+import bieneGanz from '../assets/figuren/biene-ganz.webp';
+import minka from '../assets/figuren/minka.webp';
+import minkaGanz from '../assets/figuren/minka-ganz.webp';
+import pepper from '../assets/figuren/pepper.webp';
+import pepperGanz from '../assets/figuren/pepper-ganz.webp';
+import kapitaenin from '../assets/figuren/kapitaenin.webp';
+import kapitaeninGanz from '../assets/figuren/kapitaenin-ganz.webp';
+import quak from '../assets/figuren/quak.webp';
+import quakGanz from '../assets/figuren/quak-ganz.webp';
+import raven from '../assets/figuren/raven.webp';
+import ravenGanz from '../assets/figuren/raven-ganz.webp';
 
 /*
  * Gemalte Bilder und Stimmen der Figuren in den Geschichten (Auswahl vom 27.12.2026). Die Aufnahmen liegen im
@@ -54,8 +66,8 @@ import schafigelGanz from '../assets/figuren/schafigel-ganz.webp';
  */
 export interface QuestFigure {
   key: string;
-  portrait: string;
-  full: string;
+  portrait?: string;
+  full?: string;
 }
 
 export const QUEST_FIGURES: Readonly<Record<string, QuestFigure>> = {
@@ -83,4 +95,12 @@ export const QUEST_FIGURES: Readonly<Record<string, QuestFigure>> = {
   'Hase Hedda': { key: 'hedda', portrait: hedda, full: heddaGanz },
   'Dachs Dora': { key: 'dora', portrait: dora, full: doraGanz },
   'Schäfer Igel': { key: 'schafigel', portrait: schafigel, full: schafigelGanz },
+  'Gärtnerin Biene': { key: 'biene', portrait: biene, full: bieneGanz },
+  'Küsterin Minka': { key: 'minka', portrait: minka, full: minkaGanz },
+  'Postman Pepper': { key: 'pepper', portrait: pepper, full: pepperGanz },
+  'Kapitänin Schildkröte': { key: 'kapitaenin', portrait: kapitaenin, full: kapitaeninGanz },
+  'Professor Quak': { key: 'quak', portrait: quak, full: quakGanz },
+  'Mr. Raven': { key: 'raven', portrait: raven, full: ravenGanz },
+  // Der Zettel aus dem Glockenkapitel hat kein Gesicht; unterschrieben ist er mit „B.“, er klingt wie Biber.
+  'Auf dem Zettel': { key: 'zettel' },
 };
