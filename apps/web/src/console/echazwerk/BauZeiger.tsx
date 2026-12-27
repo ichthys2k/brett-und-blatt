@@ -11,7 +11,7 @@ import type { Werk } from './werk';
 const TIPPEN_PX = 10;
 
 /** Mit diesen Werkzeugen schiebt ein Finger die Ansicht, Antippen wirkt. */
-export const SCHIEBT: ReadonlySet<Werkzeug['art']> = new Set(['schauen', 'tragen']);
+export const SCHIEBT: ReadonlySet<Werkzeug['art']> = new Set(['schauen', 'tragen', 'esel']);
 
 export interface LupenOrt { x: number; y: number; feld: number }
 

@@ -128,6 +128,18 @@ export class Werk {
     this.sende({ art: 'hand', feld });
   }
 
+  saege(): void {
+    this.sende({ art: 'saege' });
+  }
+
+  esel(von: number, nach: number): void {
+    this.sende({ art: 'esel', von, nach });
+  }
+
+  weiter(): void {
+    this.sende({ art: 'weiter' });
+  }
+
   /** Die Meldung nach der Rückkehr ist gelesen. */
   begruesst(): void {
     if (this.stand.rueckkehr) this.setze({ rueckkehr: null });

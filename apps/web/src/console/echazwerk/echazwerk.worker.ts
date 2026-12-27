@@ -6,9 +6,10 @@
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
 import { MELDEN_AB_MS, gesicherteZeit, takteZwischen } from './abwesenheit';
 import { Ort, leereFabrik, neueFabrik } from './ort';
+import { SPEC, stufenSpec } from './zug';
 import type { AnWerk, Platz, VomWerk } from './protokoll';
 import { DATENBANK, ladeStand, schreibeStand } from './speicher';
-import { Stufe } from './stufe';
+import { START_BRETTER, Stufe } from './stufe';
 
 const scope = self as unknown as {
   onmessage: ((e: MessageEvent<AnWerk>) => void) | null;
@@ -25,7 +26,7 @@ const LUECKE_MS = 5000;
 
 let ort: Ort | null = null;
 let platz: Platz = 'echazwerk';
-/** Nur in der ersten Spielstufe. */
+/** Nur in den Spielstufen. */
 let stufe: Stufe | null = null;
 let sicht: ReadonlySet<number> = new Set();
 let ruhe = false;
@@ -65,7 +66,8 @@ async function hole(): Promise<Ort> {
     const stand = await ladeStand(dbName());
     if (!stand) return frisch();
     const { stufe: gemerkt, zeit, ...fabrik } = stand;
-    const geladen = Ort.laden(fabrik);
+    // Die Regeln der Fabrik hängen an der gemerkten Stufe.
+    const geladen = Ort.laden(fabrik, stufe ? stufenSpec(Stufe.epocheIn(gemerkt)) : SPEC);
     if (geladen instanceof Ort) {
       if (stufe) stufe = Stufe.laden(gemerkt, geladen.site);
       gerechnetBis = gesicherteZeit(zeit, gerechnetBis);
@@ -157,6 +159,7 @@ function weiter(): void {
   soll = Math.min(soll + (vergangen / 1000) * TICKS_PER_SECOND, ort.site.tick + TICKS_PER_SECOND);
   ort.rechne(Math.floor(soll));
   runde++;
+  if (stufe?.eselSchritt(ort.site)) schickeStufe();
   if (stufe?.zaehle(ort.site)) {
     // Gerade geschafft: sofort zeigen und merken.
     schickeStufe();
@@ -201,10 +204,25 @@ scope.onmessage = ({ data }) => {
       schickeStufe();
       return void sichern();
     }
-    case 'neu':
+    case 'saege':
+    case 'esel': {
+      if (!ort || !stufe || stufe.epoche < 2) return;
+      const text = data.art === 'saege' ? stufe.saege(ort.site) : stufe.eselWeg(ort.site, data.von, data.nach);
+      scope.postMessage({ art: 'meldung', text });
+      schickeStufe();
+      return void sichern();
+    }
+    case 'weiter':
+      if (!ort || !stufe?.weiter(ort.site)) return;
+      ort.setzeSpec(stufenSpec(stufe.epoche));
+      schickeBau();
+      return void sichern();
+    case 'neu': {
       if (!ort) return;
-      if (stufe) stufe = new Stufe();
-      ort = new Ort(leereFabrik(), ort.bau().fassung);
+      // Neu anfangen räumt ab, die erreichte Stufe bleibt.
+      const nummer = stufe?.epoche ?? 1;
+      if (stufe) stufe = new Stufe(nummer);
+      ort = new Ort(stufe ? leereFabrik(stufenSpec(nummer), nummer >= 2 ? START_BRETTER : 0) : leereFabrik(), ort.bau().fassung);
       if (kaputt) {
         kaputt = false;
         darfSichern = true;
@@ -213,6 +231,7 @@ scope.onmessage = ({ data }) => {
       soll = 0;
       schickeBau();
       return void sichern();
+    }
     case 'ruhe':
       ruhe = data.an;
       zuletzt = performance.now();

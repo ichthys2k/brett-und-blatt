@@ -2,12 +2,12 @@
  * Die Hand in der Bauansicht: Werkzeug, angefangene Bahn, Geisterbild und Meldung. Ohne DOM und three, damit Finger, Maus,
  * Tastatur und Controller denselben Weg gehen und die Tests auch. Gesten wie auf dem Brett der Tüftelwerkstatt.
  */
-import { BUILDINGS, WARES, neighbour, type Dir, type Plot } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, WARES, neighbour, type Dir, type Plot } from '@brett-und-blatt/fabrik';
 import { dragPath, extendPath, planBelt, plotAfter, shortestPath, beltEdit, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
 import type { InputSourceMode } from '@brett-und-blatt/ui';
 import { HILFE } from './bedienung';
 import type { Hand } from './protokoll';
-import { aenderungFuer, wasEsTut, type Zug } from './zug';
+import { aenderungFuer, amBock, wasEsTut, type Zug } from './zug';
 
 export type Werkzeug =
   /** Ansicht schieben und nachsehen, was steht. */
@@ -17,7 +17,9 @@ export type Werkzeug =
   | { art: 'abreissen' }
   | { art: 'haus'; type: number; ware: number }
   /** Nur in der Stufe: selbst holen und bringen. */
-  | { art: 'tragen' };
+  | { art: 'tragen' }
+  /** Ab Stufe 2: erst das Haus zum Holen antippen, dann das zum Bringen. */
+  | { art: 'esel' };
 
 /** Was die Bühne über dem Bau zeichnet. */
 export interface Vorschau {
@@ -54,10 +56,22 @@ export class Bauer {
   /** Warum das Haus im Geisterbild nicht passt. */
   private hausGrund: string | null = null;
   private druck: Druck | null = null;
+  /** Feld, an dem der Esel holen soll, solange das Ziel noch fehlt. */
+  private eselVon: number | null = null;
+  private angetrieben: ReadonlySet<number> = new Set();
   private readonly hoerer = new Set<() => void>();
 
-  /** `trage` und `weichen` braucht nur die Stufe: dort trägt man selbst, Weichen gibt es nicht. */
-  constructor(private readonly baue: (zug: Zug) => void, private readonly trage: (feld: number) => void = () => {}, private readonly weichen = true) {}
+  /** `trage`, `weichen` und `esel` brauchen nur die Stufen: dort trägt man selbst, Weichen gibt es erst ab Stufe 2. */
+  constructor(
+    private readonly baue: (zug: Zug) => void,
+    private readonly trage: (feld: number) => void = () => {},
+    public weichen = true,
+    private readonly esel: (von: number, nach: number) => void = () => {},
+  ) {}
+
+  setzeAngetrieben(felder: readonly number[]): void {
+    this.angetrieben = new Set(felder);
+  }
 
   setzeHand(hand: Hand | null): void {
     if (hand?.ware === this.hand?.ware && hand?.n === this.hand?.n) return;
@@ -98,6 +112,7 @@ export class Bauer {
   verwirf(): boolean {
     const offen = this.entwurf !== null || this.druck !== null;
     this.entwurf = null;
+    this.eselVon = null;
     this.meldung = null;
     this.druck = null;
     this.zieht = false;
@@ -132,6 +147,13 @@ export class Bauer {
       this.meldung = null;
     }
     switch (this.werkzeug.art) {
+      case 'haus':
+        if (this.werkzeug.type === BUILDING.shaft) {
+          // Ein Zug Wellen: jedes überstrichene Feld, ohne Lücken.
+          wandere(druck.felder, this.zeiger ?? [...druck.felder][0]!, feld, plot.width);
+        }
+        this.zeiger = feld;
+        break;
       case 'bahn': {
         const weg = dragPath(druck.weg, x, y, plot.width, plot.height);
         if (weg === druck.weg && this.entwurf) return;
@@ -164,7 +186,8 @@ export class Bauer {
       const felder = [...druck.felder].filter((f) => this.belegt(f));
       if (felder.length > 0) this.schicke({ art: 'abreissen', felder });
       else this.neu();
-    } else this.tippe(feld);
+    } else if (this.werkzeug.art === 'haus' && this.werkzeug.type === BUILDING.shaft) this.schicke({ art: 'wellen', felder: [...druck.felder] });
+    else this.tippe(feld);
   }
 
   // ---------------------------------------------------------------- Antippen, A und Enter
@@ -176,11 +199,26 @@ export class Bauer {
     switch (werkzeug.art) {
       case 'schauen': {
         const b = plot.buildings.get(plot.owner[feld]!);
-        this.melde(b ? `${b.type.name}: ${wasEsTut(b.type.id)}.` : null);
+        const kraft = b && this.angetrieben.has(b.at) ? ' Läuft mit Wasserkraft, doppelt so schnell.' : '';
+        this.melde(b ? `${b.type.name}: ${wasEsTut(b.type.id)}.${kraft}` : amBock(plot.spec, feld) ? 'Der Sägebock: Mit „Tragen“ sägst du hier Bretter.' : null);
         return b !== undefined;
       }
+      case 'esel': {
+        if (!plot.owner[feld]) {
+          this.melde(this.eselVon === null ? 'Tippe auf das Haus, an dem der Esel holen soll.' : 'Tippe auf das Haus, zu dem er bringen soll.');
+          return false;
+        }
+        if (this.eselVon === null) {
+          this.eselVon = feld;
+          this.melde('Und wohin? Tippe auf eine Werkstatt. Dasselbe Haus noch einmal: Der Esel ruht.');
+        } else {
+          this.esel(this.eselVon, feld);
+          this.verwirf();
+        }
+        return true;
+      }
       case 'tragen': {
-        if (!plot.owner[feld] && !this.hand) {
+        if (!plot.owner[feld] && !this.hand && !amBock(plot.spec, feld)) {
           this.melde('Tippe auf eine Quelle, um etwas zu holen.');
           return false;
         }
@@ -324,9 +362,21 @@ export class Bauer {
       case 'bahn': return hilfe.bahn;
       case 'drehen': return hilfe.drehen;
       case 'abreissen': return hilfe.abreissen;
+      case 'esel': return this.eselVon === null ? hilfe.esel : 'Und wohin?';
       case 'tragen': return this.hand ? `Du trägst ${this.hand.n} ${WARES[this.hand.ware]!.name}. Wohin damit?` : hilfe.tragen;
       case 'haus': return this.hausGrund ?? `${hausName(w)}: ${wasEsTut(w.type)}. Wohin damit?`;
     }
+  }
+}
+
+/** Alle Felder von `von` bis `nach`, erst waagrecht, dann senkrecht. */
+function wandere(felder: Set<number>, von: number, nach: number, breite: number): void {
+  let [x, y] = [von % breite, Math.floor(von / breite)];
+  const [zx, zy] = [nach % breite, Math.floor(nach / breite)];
+  while (x !== zx || y !== zy) {
+    if (x !== zx) x += Math.sign(zx - x);
+    else y += Math.sign(zy - y);
+    felder.add(y * breite + x);
   }
 }
 

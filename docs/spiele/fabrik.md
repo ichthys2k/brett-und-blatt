@@ -21,9 +21,10 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A1 | Echazwerk: Baufläche Pfullingen, Arbeitsfaden, drei Detailstufen, Bauansicht und Fußweg | Probe gebaut 26.12.2026, unverlinkt; Bildraten auf echten Geräten offen |
 | A4 | Echazwerk: erste Spielstufe (tragen, Mutschelkette, 6 je Minute) | gebaut 27.12.2026, unverlinkt unter `#/echazwerk?stufe=1`; mit Kindern nicht erprobt |
 | A5 | Echazwerk: drei Speicherplätze, Nachholen nach Abwesenheit | gebaut 27.12.2026, unverlinkt; Rechenzeit auf echten Handys offen |
+| A6 | Echazwerk: Stufen 2 und 3 (Lager, Weiche, Esel, Sägebock, Wasserrad und Wellen) | gebaut 27.12.2026, unverlinkt; mit Kindern nicht erprobt |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 
-Wasserkraft und Falten fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
+Falten fehlt im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
 ## Paket `packages/fabrik`
 
@@ -57,6 +58,12 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 - **Lager und Werkhof:** Ein Lager puffert in der Bahn und hat eigenen Inhalt. Der Werkhof ist die Tür zum Bestand des Orts, höchstens vier je Ort.
 - **Befehle** gelten ganz oder gar nicht und wirken ab dem nächsten Takt. Jeder liefert eine Gegenänderung als JSON. Heruntergefallenes liegt im Bestand des Orts und kommt bei der Rücknahme zurück, soweit es noch da ist.
 - **Nummern** von Waren, Gebäuden und Rezepten werden nie neu vergeben. Änderungen am Katalog erhöhen `CATALOG_VERSION`, am Speicherformat `FORMAT`.
+
+## Wasserkraft (A6)
+
+- Wasserrad (2 × 2) und Welle (1 × 1) sind Gebäude ohne Rezept und ohne Kosten; `src/power.ts` leitet `BuildingNode.powered` allein aus dem Bau ab. Kraft geht vom Rad über Kante an Kante und springt über **genau ein** Bahnfeld hinweg. An Rad und Welle schließt keine Bahn an.
+- Angetriebene Werkstätten (mit Zutaten) brauchen die halbe Zeit, Quellen bleiben gleich. Regel in `step.ts`, `topology.ts` und `testing/oracle.ts`; `KERNEL_VERSION` 2, `CATALOG_VERSION` 2. Alte Stände laden unverändert; ältere App-Fassungen melden neue Stände als „neuer“ und lassen sie liegen.
+- Beim Nachholen zählen verbundene Häuser als ein Teil. Prüfung: `test/wasser.test.ts`.
 
 ## Festgelegt beim Bau, im Plan noch offen
 
@@ -132,3 +139,16 @@ Gemessen am 27.12.2026 auf einem Rechner in der Cloud, nicht auf einem Handy, je
 - **Ein Weg für alles** (`holeNach` im Arbeitsfaden): Klafft zwischen zwei Runden eine Lücke ab 5 Sekunden, wird nachgeholt, gleich ob nach Laden, verstecktem Tab oder Ruhezustand. Eine Meldung gibt es ab einer Minute.
 - **Stufe:** Nach dem Nachholen beginnt die Zielminute neu, was in der Abwesenheit ankam, zählt nicht.
 - **Sichern** bleibt ein vollständiger Satz in einem Vorgang; bricht er ab, gilt der vorige.
+
+## Echazwerk, Stufen 2 und 3 (A6)
+
+Dieselbe Adresse und derselbe Stand wie Stufe 1: „Weiter zu Stufe 2/3“ führt die Fabrik fort. Regeln in `stufe.ts`, Anleitung in `auftrag.ts`, Bild in `StufenBuehne.tsx`.
+
+| Stufe | Ziel je Spielminute | Neu | Quellen und Werkstätten |
+|---|---|---|---|
+| 2 Marktrecht | 12 Mutscheln und 10 Krüge | Lehmgrube, Töpferei, Brennofen, Lager, Sägewerk, Werkhof, Weiche (mitten aus einer Bahn), Esel, Sägebock | höchstens 25 |
+| 3 Reichsstädtchen | 6 Tuch | Schafweide, Spinnstube, Webstuhl, Wasserrad, Welle | höchstens 45 |
+
+- **Keine Sackgasse:** Quellen, Bahnen, Weichen, Lager, Rad und Wellen kosten nichts, Abreißen gibt alle Bretter zurück, der Sägebock (fester Platz, Knopf im Auftrag, +5, Stapel bis 200) geht immer. `apps/web/test/echazwerk-stufen.test.ts` baut wahllos, reißt alles ab und erreicht danach jedes Ziel.
+- **Abweichungen vom Plan:** Der Sägebock ist kein Gebäude des Kerns. Stufe 2 beginnt mit 40 Brettern. Das Tragetier ist **ein** Esel zwischen zwei Quellen oder Werkstätten (4 Waren), ein Eingriff zwischen zwei Takten; er ruht während der Abwesenheit. Die Weiche steht nicht in der Häuserauswahl. Wasserräder gehen in Stufe 3 nur in den Mühlkanal (Zeilen 10 und 11); in der freien Fabrik überall. Kanal und Sägebock sind gezeichnet, nicht Teil des Geländes; ein Haus aus Stufe 1 an dieser Stelle bleibt stehen.
+- **Offen:** Probe mit Kindern, echte Geräte, Controller und Bildschirmtastatur nur im Test nachgebildet.

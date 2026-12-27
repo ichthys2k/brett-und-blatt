@@ -11,6 +11,7 @@ import { emptyGoods, wake } from './site';
 import type { BuildingNode, Site } from './site';
 import { footprint, rebuild } from './topology';
 import type { LaneItem } from './topology';
+import { updatePower } from './power';
 import { openRoute, validRoute } from './traffic';
 import type { Amount, BeltCell, BuildingType, CellKey, LaneKey, RouteSpec, WareId } from './types';
 
@@ -270,6 +271,7 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
     undo.items = rebuild(site, dirty, cleared, inject);
     for (const item of undo.items) changeStock(site, item.ware, 1);
   }
+  if (dirty.size > 0) updatePower(site);
   for (const placed of edit.addBuildings ?? []) {
     if (placed.state) restoreState(site, site.buildings.get(placed.id)!, placed.state);
   }
@@ -323,7 +325,7 @@ export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode
     key: placed.id, id: placed.id, kind: 'building', type: BUILDINGS[placed.type]!, at: placed.at, recipe: null,
     filter: placed.filter, ins: [], outs: [], queued: false, round: 0, dead: false,
     input: [], output: [], busyUntil: -1, turnIn: 0, turnOut: 0,
-    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick,
+    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false,
   };
   setRecipe(b, placed.recipe);
   if (b.recipe) b.status = machineStatus(b);

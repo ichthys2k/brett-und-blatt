@@ -198,6 +198,7 @@ html[data-input-mode='gamepad'] .ezw-unten {
 }
 .ezw-ziel {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   justify-content: space-between;
@@ -285,4 +286,11 @@ html[data-input-mode='gamepad'] .ezw-unten {
     padding: 6px 10px;
     font-size: 13px;
   }
+}
+
+/* Sechs Werkzeuge auf schmalen Handys; der Stand zum Ziel bekommt eine eigene Zeile. */
+@media (max-width: 440px) {
+  .ezw .ezw-reihe { gap: 3px; }
+  .ezw .ezw-reihe .ezw-werkzeug { flex: 0 1 62px; min-width: 52px; padding: 5px 1px; font-size: 12px; }
+  .ezw-ziel span:first-child { flex: 1 1 100%; }
 }
