@@ -3,6 +3,8 @@
  * des Förderbands liegen in einem einzigen Instanz-Netz, die Kugeln in einem je Bahn, dazu die Kugeltore und die runden
  * Schatten. Zusammen höchstens fünf Zeichenaufrufe, gleich wie viele Hindernisse und Läufer unterwegs sind.
  */
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
+import { fleckBild } from '@brett-und-blatt/welt3d/stoffe';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, type RefObject } from 'react';
 import {
@@ -16,12 +18,14 @@ import {
   MeshBasicMaterial,
   MeshToonMaterial,
   Object3D,
+  PlaneGeometry,
   Quaternion,
   SphereGeometry,
   Vector3,
   type BufferGeometry,
   type Material,
 } from 'three';
+import { pfadgrafikAus } from './rumpelStoff';
 import { ballRun, ballsAt, roadLaunches, type BallRoad } from './kugelbahn';
 import {
   BAND_LENGTH,
@@ -173,10 +177,25 @@ export function RumpelHindernisse({ clock, focusRef, laeufer }: { clock: RumpelU
     const kisten = instanced(new BoxGeometry(1, 1, 1), new MeshToonMaterial(), 220, 'rmp-hindernisse');
     const kugeln = RUMPEL_BALL_ROADS.map((road) => instanced(kugelGeometry(road), new MeshToonMaterial({ vertexColors: true }), MAX_BALLS, `rmp-${road.id}`));
     const tore = instanced(new CircleGeometry(1, 24), new MeshBasicMaterial(), RUMPEL_BALL_ROADS.reduce((n, r) => n + r.gates.length * 2, 0), 'rmp-tore');
-    const schatten = instanced(new CircleGeometry(1, 16), new MeshBasicMaterial({ color: '#4a3524', transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), MAX_SHADOWS, 'rmp-schatten');
-    return { kisten, kugeln, tore, schatten, schreiber: new Kisten(kisten), rollen: new Map<string, { q: Quaternion; p: Vector3; seen: number }>() };
+    // Weicher Fleck statt harter Scheibe, dazu ein heller Saum an Kugeln und Hindernissen.
+    const neu = !pfadgrafikAus();
+    const bild = neu ? fleckBild() : null;
+    const schatten = instanced(
+      neu ? new PlaneGeometry(2.8, 2.8) : new CircleGeometry(1, 16),
+      new MeshBasicMaterial({ color: '#4a3524', alphaMap: bild, transparent: true, opacity: neu ? 0.55 : 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      MAX_SHADOWS,
+      'rmp-schatten',
+    );
+    if (neu) for (const m of [kisten, ...kugeln]) ruesteSaum(m.material as Material);
+    return { kisten, kugeln, tore, schatten, bild, schreiber: new Kisten(kisten), rollen: new Map<string, { q: Quaternion; p: Vector3; seen: number }>() };
   }, []);
-  useEffect(() => () => [teile.kisten, teile.tore, teile.schatten, ...teile.kugeln].forEach(drop), [teile]);
+  useEffect(
+    () => () => {
+      [teile.kisten, teile.tore, teile.schatten, ...teile.kugeln].forEach(drop);
+      teile.bild?.dispose();
+    },
+    [teile],
+  );
 
   // Alle Würfe schon vor dem ersten Rollen durchrechnen, je Bild einen: sonst ruckelt es, wenn die erste Kugel startet.
   const offen = useMemo(() => RUMPEL_BALL_ROADS.flatMap((road) => roadLaunches(road).map((launch) => ({ road, launch }))), []);

@@ -12,6 +12,7 @@ import { useEffect, useMemo } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, MeshLambertMaterial, Object3D, ShaderChunk } from 'three';
 import { ARENA_HALF, WATER_Y, clearOfAnlage, terrainHeight, type Field } from '../field';
 import type { IslandId } from '../islands';
+import { eisStoff, useSfvSchick } from './schick';
 import { groundMaterials, pathDistance, type GroundMaterials, type Tones } from './boden';
 
 const TONES: Readonly<Record<IslandId, Tones>> = {
@@ -195,7 +196,10 @@ export function Landschaft({ field, detail }: { field: Field; detail: boolean })
   // Handys immer schlicht, Rechner auf der Grafikstufe „Sparsam“ (gewählt oder von „Automatisch“) ebenso.
   const plain = useSchlichterBoden();
   const terrain = useMemo(() => buildTerrain(field, plain), [field, plain]);
-  const stoff = useMemo(() => (plain ? plainMaterials(TONES[field.island]) : groundMaterials(field, TONES[field.island], detail ? HORIZONT[field.island] : undefined)), [field, plain, detail]);
+  const schick = useSfvSchick(!detail);
+  const stoff = useMemo(() => (plain ? plainMaterials(TONES[field.island]) : groundMaterials(field, TONES[field.island], detail ? HORIZONT[field.island] : undefined, schick)), [field, plain, detail, schick]);
+  const eis = useMemo(() => (schick && field.ice.length > 0 ? eisStoff() : null), [field, schick]);
+  useEffect(() => () => eis?.dispose(), [eis]);
   const tufts = useMemo(() => (plain ? null : buildTufts(field)), [field, plain]);
   useEffect(() => () => terrain.dispose(), [terrain]);
   useEffect(() => () => stoff.dispose(), [stoff]);
@@ -226,6 +230,12 @@ export function Landschaft({ field, detail }: { field: Field; detail: boolean })
         <ringGeometry args={[ARENA_HALF - 1, 90, 40]} />
         <meshLambertMaterial color={TONES[field.island].water} toneMapped={false} />
       </mesh>
+      {eis &&
+        field.ice.map((i) => (
+          <mesh key={i.id} name={`sfv-glanz-${i.id}`} position={[i.x, 0.08, i.z]} rotation={[-Math.PI / 2, 0, 0]} scale={[i.hx * 2, i.hz * 2, 1]} material={eis}>
+            <planeGeometry />
+          </mesh>
+        ))}
       <KenneyMerged placements={placements} cellSize={128} detail={detail} />
     </>
   );
