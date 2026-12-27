@@ -168,6 +168,19 @@ describe('Schule: Wege', () => {
     expect(shut.pos[2]).toBeLessThan(11);
   });
 
+  it('Pausenhof: über die Sprossenwand aufs Klettergerüst, und darunter hindurch', async () => {
+    await reaches([-14.5, 0, 6], [{ to: [-17.6, 6], climb: true, y: 2.2 }], [-17.6, 2.2, 6]);
+    await reaches([-18.2, 0, 9], [{ to: [-18.2, 3] }], [-18.2, 0, 3]);
+  });
+
+  it('Pausenhof: vom Trampolin über die Hofmauer', async () => {
+    const jump = await run([4, 0, 6.5], [{ to: [4, 9] }, { to: [4, 15], sec: 4 }]);
+    expect(jump.pos[2], jump.pos.join()).toBeGreaterThan(12);
+  });
+
+  it('Pausenhof: über die Kiste auf den Container', () =>
+    reaches([-2.5, 0, 21], [{ to: [-4.9, 21], jump: true, y: 1 }, { to: [-6.5, 21], jump: true, y: 2.2 }], [-6.5, 2.2, 21]));
+
   it('Ausgang: durchs offene Schultor', () => reaches([0, 0, 15], [{ to: [0, 27] }], map.exit.pos, 1, { open: ['ausgang'] }));
 
   it('Turnhalle und Geräteraum: zwei Wege', async () => {
