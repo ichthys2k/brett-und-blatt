@@ -81,7 +81,8 @@
   .bub-quiet-felt .skat-quiet-trick { flex: 1 0 6rem; min-height: 0; }
   /* „Letzter Stich“ in die Ecke, damit die Stichkarten die Höhe bekommen. */
   .bub-quiet-felt .skat-quiet-center > button { position: absolute; right: 0.4rem; bottom: 0.3rem; z-index: 2; }
-  .bub-quiet:has(.skat-quiet-hand) .bub-quiet-rail { padding-block: 0.3rem; }
+  /* Unten Luft, damit der Rahmen „Du bist dran“ die Karten nicht anschneidet. */
+  .bub-quiet:has(.skat-quiet-hand) .bub-quiet-rail { padding-block: 0.3rem 0.8rem; }
 }
 @media (orientation: portrait) {
   .bub-quiet:has(.skat-quiet-hand) .bub-quiet-portrait { width: min(100%, 10rem, 15cqh); }
