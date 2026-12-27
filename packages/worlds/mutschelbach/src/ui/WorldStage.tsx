@@ -191,7 +191,8 @@ import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn,
 import { FroschZeichnung } from './Froschort';
 import { AuftragZeichnung, auftragAktiv } from './Auftraege';
 import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type AuftragsBau, type Lage } from '../auftraege';
-import { AUFTRAEGE, auftragMitId } from '../auftragsDaten';
+import { AUFTRAEGE, FEST_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
+import { FestSchmuck, type FestBild } from './FestSchmuck';
 import type { Stelle } from '../geschichtsort';
 import { Gelaende } from './Gelaende';
 import { Trauf } from './Trauf';
@@ -300,6 +301,8 @@ export interface AuftragAnbindung {
   onTeil(teil: string): void;
   /** Rundum ist alles verbaut: Der Auftrag braucht einen Weg ohne die Welt. */
   onOhneOrt(): void;
+  /** Nur beim Fest: was auf der Festwiese zu sehen ist. */
+  fest?: FestBild;
 }
 
 /** Ein Ort mit Geschichte, so wie die Bühne ihn braucht: Stellen, Tafel, Karte und Schnellreise. */
@@ -1713,6 +1716,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         {auftraege.map((a) => (
           <AuftragZeichnung key={a.bau.daten.id} bau={a.bau} erledigt={a.anbindung.tat} lage={a.lage} zeichen={a.anbindung.zeichen} figur={state} vr={vr.presenting} />
         ))}
+        {auftraege.map((a) => a.anbindung.fest && <FestSchmuck key="fest-schmuck" welt={welt} bild={a.anbindung.fest} />)}
         {froschBau && froschStory && <FroschZeichnung ort={froschBau} hoehe={welt.relief.y} ziele={froschStory.ziele} vr={vr.presenting} />}
         {tore.tore.map((t) => (
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
@@ -2103,7 +2107,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const glockenBau = useMemo(() => glockenOrt(welt), [welt]);
   const froschBau = useMemo(() => froschOrt(welt), [welt]);
   // --- Aufträge (#2452): Was man trägt, gilt nur für diesen Besuch; gemeldet werden nur erledigte Teile. ---
-  const auftragsBauten = useMemo(() => new Map(AUFTRAEGE.map((d) => [d.id, auftragsBau(welt, d)])), [welt]);
+  const auftragsBauten = useMemo(() => new Map([...AUFTRAEGE, ...FEST_AUFTRAEGE].map((d) => [d.id, auftragsBau(welt, d)])), [welt]);
   const [lagen, setLagen] = useState<Readonly<Record<string, Lage>>>({});
   const auftraege = useMemo(
     () =>
@@ -2113,6 +2117,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       }),
     [anbindungen, auftragsBauten, lagen],
   );
+  // Kein Platz in der Stadt: Die App erfährt es, und das Quest-Buch bietet einen Weg ohne die Welt.
+  useEffect(() => {
+    for (const anbindung of anbindungen ?? []) if (anbindung.tat && auftragsBauten.get(anbindung.id) === null) anbindung.onOhneOrt();
+  }, [anbindungen, auftragsBauten]);
   // Ein vorhandenes System (Boot, Glockenlauf, Minigolf) meldet etwas: Wer darauf wartet, hakt den Teil ab.
   const externRef = useRef<(ereignis: ExternEreignis) => void>(() => {});
   externRef.current = (ereignis) => {

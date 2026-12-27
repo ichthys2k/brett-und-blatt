@@ -64,7 +64,7 @@ export function StoryPage() {
 }
 
 /** Kapitel mit einem Ort in Mutschelbach → Ankunfts-Kennung der Bühne. */
-const ANKUNFT: Readonly<Record<string, string>> = { muehle: 'muehle', markttag: 'markt', glocke: 'glocke', auen: 'auen' };
+const ANKUNFT: Readonly<Record<string, string>> = { muehle: 'muehle', markttag: 'markt', glocke: 'glocke', auen: 'auen', fest: 'fest' };
 
 /** Aufträge heißen dort wie ihr Kapitel. */
 const ankunftVon = (chapter: StoryChapter): string | undefined => (chapter.kind === 'errand' ? chapter.id : ANKUNFT[chapter.id]);
@@ -303,7 +303,7 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
             ) : (
               <>
                 <WorldLink chapter={chapter} />
-                {ohneOrt(chapter.id) && (
+                {(ohneOrt(chapter.id) || ohneOrt(`${chapter.id}:${step.id}`)) && (
                   <>
                     <p>{t('story.blocked')}</p>
                     <KnsButton size="l" onClick={() => saveStory(tat.parts.reduce((s, part) => doStoryDeed(chapter, s, step.id, part, Date.now()), loadStory()))}>
