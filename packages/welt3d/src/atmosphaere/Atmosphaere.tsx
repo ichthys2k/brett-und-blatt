@@ -25,6 +25,7 @@ import {
   type Points,
 } from 'three';
 import { useGrafik } from '../grafik';
+import { HIMMEL_SPIEGEL, himmelLicht } from '../stoffe/himmel';
 import { Himmel } from './Himmel';
 import { Lichtbahnen } from './Lichtbahnen';
 import { nachtlicht } from './nachtlicht';
@@ -282,6 +283,15 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     farbe.lerp(ziel, k);
     fog.color.copy(farbe);
     BODEN_WETTER.uHimmelFarbe.value.copy(farbe);
+    // Für spiegelnde Stoffe (Wasser): derselbe Himmel wie in der Kuppel.
+    HIMMEL_SPIEGEL.uHimmelHorizont.value.copy(farbe);
+    HIMMEL_SPIEGEL.uHimmelZenit.value.fromArray(h.zenit);
+    HIMMEL_SPIEGEL.uHimmelGrau.value = grauDa;
+    HIMMEL_SPIEGEL.uSonnenSchein.value.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb');
+    HIMMEL_SPIEGEL.uSonnenOrt.value.fromArray(h.sonnenOrt);
+    HIMMEL_SPIEGEL.uMondOrt.value.fromArray(h.mondOrt);
+    HIMMEL_SPIEGEL.uMondGlanz.value = Math.min(1, h.sterne) * (1 - grauDa);
+    HIMMEL_SPIEGEL.uHimmelLicht.value = himmelLicht(farbe);
     // Fern am Horizont: die Regenfront vor dem Schauer (das Landeswetter steht vorher fest) und Wetterleuchten.
     const spaeter = stimmung ? 0 : landWetterAm(landschaften ?? [], grundWetter, x, z, jetzt + 100_000).regen;
     const naht = wolken ? Math.max(0, spaeter - regenDa) : 0;
