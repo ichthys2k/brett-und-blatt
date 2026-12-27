@@ -1,45 +1,133 @@
 /*
- * Erste Spielstufe des Echazwerks (Etappe A4, #2577): tragen, die Mutschelkette bauen, 6 Mutscheln je Minute. Rein, ohne DOM
- * und three: `Stufe` läuft im Arbeitsfaden, `auftrag` sagt der Oberfläche, was als Nächstes dran ist.
+ * Die Spielstufen des Echazwerks (Etappen A4 und A6, #2577): tragen und bauen, ab Stufe 2 Bretter, Weichen, Lager und Esel,
+ * ab Stufe 3 Wasserrad und Wellen, ab Stufe 4 Färberei,
+ * Sortierweiche und die Zunftaufträge. Rein, ohne DOM und three: `Stufe` läuft im Arbeitsfaden, `auftrag` (`auftrag.ts`) sagt der
+ * Oberfläche, was als Nächstes dran ist. Eine Fabrik für alle Stufen: Weiter geht es mit dem, was steht.
  */
-import { BUILDING, BUILDINGS, RECIPES, TICKS_PER_MINUTE, WARE, WARES, defaultRecipe, giveToMachine, takeFromMachine, type BuildingKey, type BuildingNode, type Node, type Site } from '@brett-und-blatt/fabrik';
-import type { Hand, StufenStand } from './protokoll';
+import { BUILDING, TICKS_PER_MINUTE, WARE, WARES, changeStock, giveToMachine, takeFromMachine, type BuildingKey, type BuildingNode, type Node, type Site, type Strand, type WareKey } from '@brett-und-blatt/fabrik';
+import type { Esel, Hand, StufenStand } from './protokoll';
+import { amBock, stufenSpec } from './zug';
 
-/** So viele Mutscheln je Spielminute sind das Ziel. */
-export const ZIEL_RATE = 6;
+export interface Epoche {
+  name: string;
+  /** So viele je Spielminute müssen am Ziel ankommen, alle zugleich. */
+  ziele: readonly (readonly [WareKey, number])[];
+  /** Was in dieser Stufe neu in die Häuserauswahl kommt. */
+  neu: readonly BuildingKey[];
+  /** So viele Zunftaufträge (`ZUENFTE`) nach Wahl gehören dazu. */
+  zuenfte?: number;
+}
+
+/** Ein Zunftauftrag: einmal in einer Spielminute so viel ans Ziel liefern, dann gibt es das Siegel. */
+export interface Zunft {
+  key: string;
+  name: string;
+  ware: WareKey;
+  soll: number;
+  /** Erzählt, nicht nachgewiesen. */
+  satz: string;
+}
+
+export const ZUENFTE: readonly Zunft[] = [
+  { key: 'baecker', name: 'Bäckerzunft', ware: 'mutschel', soll: 18, satz: 'Die Bäcker planen ein großes Mutschelfest.' },
+  { key: 'schreiner', name: 'Schreinerzunft', ware: 'game-board', soll: 6, satz: 'Die Schreiner brauchen Spielbretter für die Gaststuben.' },
+  { key: 'drechsler', name: 'Drechslerzunft', ware: 'figure', soll: 24, satz: 'Die Drechsler wünschen sich Figuren zum Spielen.' },
+  { key: 'saeckler', name: 'Säcklerzunft', ware: 'pouch', soll: 12, satz: 'Die Säckler nähen Beutel für den Markttag.' },
+  { key: 'ziegler', name: 'Zieglerzunft', ware: 'brick', soll: 15, satz: 'Die Ziegler wollen ein neues Dach fürs Rathaus.' },
+];
+
+export const EPOCHEN: readonly Epoche[] = [
+  { name: 'Burgsiedlung', ziele: [['mutschel', 6]], neu: ['field', 'mill', 'kneading-room', 'well', 'oven', 'woodlot', 'target'] },
+  { name: 'Marktrecht', ziele: [['mutschel', 12], ['jug', 10]], neu: ['clay-pit', 'pottery', 'kiln', 'store', 'sawmill', 'yard'] },
+  { name: 'Reichsstädtchen', ziele: [['cloth', 6]], neu: ['pasture', 'spinning-room', 'loom', 'water-wheel', 'shaft'] },
+  { name: 'Zunftstadt', ziele: [['red-cloth', 6]], neu: ['madder-garden', 'dye-works', 'sorter', 'joinery', 'lathe', 'sewing-room', 'brickworks'], zuenfte: 3 },
+];
+
+export const epoche = (nummer: number): Epoche => EPOCHEN[nummer - 1]!;
+
+/** Die Häuser, die es in dieser Stufe gibt: Frühere bleiben. */
+export const bauten = (nummer: number): readonly number[] => EPOCHEN.slice(0, nummer).flatMap((e) => e.neu).map((key) => BUILDING[key]);
+export const BAUTEN = bauten(1);
+
 /** Mehr passt nicht in die Arme. */
 export const TRAGEN_MAX = 2;
+/** Mit so vielen Brettern beginnt Stufe 2. */
+export const START_BRETTER = 40;
+/** So viele sägt ein Druck auf den Sägebock. */
+export const SAEGE_BRETTER = 5;
+/** Höher stapelt der Sägebock nicht. */
+export const STAPEL_MAX = 200;
 
-/** Diese Häuser gibt es in der Stufe. */
-export const BAUTEN: readonly number[] = (['field', 'mill', 'kneading-room', 'well', 'oven', 'woodlot', 'target'] as const).map((key) => BUILDING[key]);
+/** So viel trägt der Esel. */
+export const ESEL_LAST = 4;
+/** Takte je Feld Weg, Rast am Ende und Geduld, wenn es nichts zu tun gibt. */
+const ESEL_SCHRITT = 6;
+const ESEL_RAST = 60;
+const ESEL_WARTE = 20;
+/** So lange sammelt er höchstens für eine volle Ladung. */
+const ESEL_LADEZEIT = 200;
 
 interface Gemerkt {
+  epoche: number;
   hand: Hand | null;
   korn: number;
   mehl: number;
   geschafft: boolean;
-  /** Ankünfte der letzten Minute als `[Takt, Zahl]`. */
-  verlauf: [number, number][];
-  /** Bis hierhin gezählte Mutscheln am Ziel. */
-  gezaehlt: number;
+  /** Ankünfte der letzten Minute als `[Takt, Zahl, Ware]`; alte Stände ohne Ware meinen Mutscheln. */
+  verlauf: [number, number, number][];
+  /** Bis hierhin am Ziel gezählt, je Ware. */
+  gezaehlt: number[];
+  esel: Esel | null;
+  /** Ab Stufe 4: Das rote Tuch kam schon einmal schnell genug an, erhaltene Siegel und der gewählte Auftrag. */
+  rot: boolean;
+  siegel: string[];
+  wahl: string | null;
 }
 
-const LEER = (): Gemerkt => ({ hand: null, korn: 0, mehl: 0, geschafft: false, verlauf: [], gezaehlt: 0 });
+const zunft = (key: unknown): Zunft | undefined => ZUENFTE.find((z) => z.key === key);
 
 const zahl = (n: unknown): number => (Number.isInteger(n) && (n as number) >= 0 ? (n as number) : 0);
+const PHASEN: readonly string[] = ['holen', 'bringen', 'rast', 'zurueck'];
 
 export class Stufe {
-  private g: Gemerkt = LEER();
+  private g: Gemerkt;
+
+  constructor(nummer = 1) {
+    this.g = { epoche: nummer, hand: null, korn: 0, mehl: 0, geschafft: false, verlauf: [], gezaehlt: [], esel: null, rot: false, siegel: [], wahl: null };
+  }
+
+  /** Welche Stufe ein gesicherter Text meint; wichtig vor dem Laden der Fabrik, denn die Regeln hängen daran. */
+  static epocheIn(text: string | undefined): number {
+    try {
+      const n = (JSON.parse(text ?? '') as { epoche?: unknown }).epoche;
+      return Number.isInteger(n) && EPOCHEN[(n as number) - 1] ? (n as number) : 1;
+    } catch {
+      return 1;
+    }
+  }
 
   static laden(text: string | undefined, site: Site): Stufe {
-    const stufe = new Stufe();
+    const stufe = new Stufe(Stufe.epocheIn(text));
     try {
-      const g = JSON.parse(text ?? '') as Partial<Gemerkt>;
-      const hand = g.hand && WARES[g.hand.ware] && g.hand.n >= 1 && g.hand.n <= TRAGEN_MAX ? g.hand : null;
-      const verlauf = (Array.isArray(g.verlauf) ? g.verlauf : []).filter((e) => Array.isArray(e) && zahl(e[0]) <= site.tick);
-      stufe.g = { hand, korn: zahl(g.korn), mehl: zahl(g.mehl), geschafft: g.geschafft === true, verlauf, gezaehlt: zahl(g.gezaehlt) };
+      const g = JSON.parse(text ?? '') as Record<string, unknown>;
+      const h = g.hand as Hand | null;
+      const hand = h && WARES[h.ware] && h.n >= 1 && h.n <= TRAGEN_MAX ? h : null;
+      const verlauf = (Array.isArray(g.verlauf) ? (g.verlauf as number[][]) : [])
+        .filter((e) => Array.isArray(e) && zahl(e[0]) <= site.tick)
+        .map((e): [number, number, number] => [zahl(e[0]), zahl(e[1]), WARES[e[2]!] ? e[2]! : WARE.mutschel]);
+      // Stufe 1 hat früher nur eine Zahl gemerkt, die für Mutscheln.
+      const gezaehlt: number[] = [...site.delivered];
+      if (typeof g.gezaehlt === 'number') gezaehlt[WARE.mutschel] = zahl(g.gezaehlt);
+      else if (Array.isArray(g.gezaehlt)) g.gezaehlt.forEach((n, w) => (gezaehlt[w] = zahl(n)));
+      const e = g.esel as Esel | null | undefined;
+      const esel = e && PHASEN.includes(e.phase) && WARES[e.ware] !== undefined
+        ? { von: zahl(e.von), nach: zahl(e.nach), phase: e.phase, seit: zahl(e.seit), bis: zahl(e.bis), ware: e.ware, n: Math.min(zahl(e.n), ESEL_LAST) }
+        : null;
+      const siegel = ZUENFTE.map((z) => z.key).filter((key) => Array.isArray(g.siegel) && g.siegel.includes(key));
+      const wahl = zunft(g.wahl) && !siegel.includes(g.wahl as string) ? (g.wahl as string) : null;
+      stufe.g = { epoche: stufe.g.epoche, hand, korn: zahl(g.korn), mehl: zahl(g.mehl), geschafft: g.geschafft === true, verlauf, gezaehlt, esel, rot: g.rot === true, siegel, wahl };
     } catch {
-      stufe.g.gezaehlt = site.delivered[WARE.mutschel]!;
+      stufe.g.gezaehlt = [...site.delivered];
     }
     return stufe;
   }
@@ -48,39 +136,173 @@ export class Stufe {
     return JSON.stringify(this.g);
   }
 
-  private rate(tick: number): number {
-    this.g.verlauf = this.g.verlauf.filter(([t]) => t > tick - TICKS_PER_MINUTE);
-    return this.g.verlauf.reduce((summe, [, n]) => summe + n, 0);
-  }
-
-  /** Zählt neue Mutscheln am Ziel. `true` genau in dem Moment, in dem die Stufe geschafft ist. */
-  zaehle(site: Site): boolean {
-    const jetzt = site.delivered[WARE.mutschel]!;
-    if (jetzt > this.g.gezaehlt) this.g.verlauf.push([site.tick, jetzt - this.g.gezaehlt]);
-    this.g.gezaehlt = jetzt;
-    if (this.g.geschafft || this.rate(site.tick) < ZIEL_RATE) return false;
-    this.g.geschafft = true;
-    return true;
-  }
-
-  /** Nach dem Nachholen: Was in der Abwesenheit ankam, zählt nicht fürs Ziel. Die Minute beginnt neu. */
-  ueberspringe(site: Site): void {
-    this.g.verlauf = [];
-    this.g.gezaehlt = site.delivered[WARE.mutschel]!;
+  get epoche(): number {
+    return this.g.epoche;
   }
 
   get geschafft(): boolean {
     return this.g.geschafft;
   }
 
-  stand(site: Site): StufenStand {
-    const { hand, korn, mehl, geschafft } = this.g;
-    return { hand: hand && { ...hand }, korn, mehl, geschafft, rate: this.rate(site.tick), verbunden: verbindungen(site) };
+  /** So viele dieser Ware kamen in der letzten Minute am Ziel an. */
+  private rate(key: WareKey): number {
+    return this.g.verlauf.reduce((summe, [, n, w]) => summe + (w === WARE[key] ? n : 0), 0);
   }
+
+  private raten(tick: number): number[] {
+    this.g.verlauf = this.g.verlauf.filter(([t]) => t > tick - TICKS_PER_MINUTE);
+    return epoche(this.g.epoche).ziele.map(([key]) => this.rate(key));
+  }
+
+  /** Zählt, was neu am Ziel ankam. `true` genau in dem Moment, in dem ein Siegel dazukommt oder die Stufe geschafft ist. */
+  zaehle(site: Site): boolean {
+    const { ziele, zuenfte } = epoche(this.g.epoche);
+    for (const key of [...ziele.map(([ware]) => ware), ...(zuenfte ? ZUENFTE.map((z) => z.ware) : [])]) {
+      const w = WARE[key];
+      const jetzt = site.delivered[w]!;
+      const bisher = this.g.gezaehlt[w] ?? 0;
+      if (jetzt > bisher) this.g.verlauf.push([site.tick, jetzt - bisher, w]);
+      this.g.gezaehlt[w] = jetzt;
+    }
+    const raten = this.raten(site.tick);
+    const erreicht = ziele.every(([, soll], i) => raten[i]! >= soll);
+    let neu = false;
+    if (zuenfte) {
+      // Was einmal gelang, bleibt: So darf man für den nächsten Auftrag umbauen.
+      this.g.rot ||= erreicht;
+      for (const z of ZUENFTE) {
+        if (this.g.siegel.includes(z.key) || this.rate(z.ware) < z.soll) continue;
+        this.g.siegel.push(z.key);
+        if (this.g.wahl === z.key) this.g.wahl = null;
+        neu = true;
+      }
+      // Immer in der Reihenfolge der Zünfte, wie nach dem Laden.
+      if (neu) this.g.siegel = ZUENFTE.map((z) => z.key).filter((key) => this.g.siegel.includes(key));
+    }
+    if (this.g.geschafft || !(zuenfte ? this.g.rot && this.g.siegel.length >= zuenfte : erreicht)) return neu;
+    this.g.geschafft = true;
+    return true;
+  }
+
+  /** Welchem Zunftauftrag die Anleitung gerade hilft. */
+  waehle(key: string | null): void {
+    if (epoche(this.g.epoche).zuenfte) this.g.wahl = zunft(key) && !this.g.siegel.includes(key!) ? key : null;
+  }
+
+  /** Nach dem Nachholen: Was in der Abwesenheit ankam, zählt nicht fürs Ziel. Die Minute beginnt neu. */
+  ueberspringe(site: Site): void {
+    this.g.verlauf = [];
+    this.g.gezaehlt = [...site.delivered];
+  }
+
+  /** In die nächste Stufe, sobald die jetzige geschafft ist. Die Fabrik bleibt stehen. */
+  weiter(site: Site): boolean {
+    if (!this.g.geschafft || this.g.epoche >= EPOCHEN.length) return false;
+    this.g.epoche++;
+    this.g.geschafft = false;
+    this.ueberspringe(site);
+    if (this.g.epoche === 2) changeStock(site, WARE.board, START_BRETTER);
+    return true;
+  }
+
+  stand(site: Site): StufenStand {
+    const { epoche: nummer, hand, korn, mehl, geschafft, esel } = this.g;
+    const { verbunden, getrennt, gemischt } = verknuepfungen(site);
+    const raten = this.raten(site.tick);
+    const { rot, siegel, wahl } = this.g;
+    return {
+      ...(epoche(nummer).zuenfte ? { zunft: { rot, siegel: [...siegel], wahl, raten: ZUENFTE.map((z) => this.rate(z.ware)), gemischt } } : {}),
+      epoche: nummer, hand: hand && { ...hand }, korn, mehl, geschafft, raten, verbunden, getrennt,
+      bretter: site.stock[WARE.board]!,
+      angetrieben: [...site.buildings.values()].filter((b) => b.powered).map((b) => b.at),
+      esel: esel && this.eselBild(site, esel),
+    };
+  }
+
+  /** Ein Druck auf den Sägebock. Er geht immer, so kann man sich nie arm bauen. */
+  saege(site: Site): string {
+    const da = site.stock[WARE.board]!;
+    if (da >= STAPEL_MAX) return `Der Stapel ist voll: ${da} Bretter.`;
+    const n = Math.min(SAEGE_BRETTER, STAPEL_MAX - da);
+    changeStock(site, WARE.board, n);
+    return `Ratsch, ratsch: ${n} Bretter. Du hast ${da + n}.`;
+  }
+
+  // ---------------------------------------------------------------- Esel
+
+  /** Gebäude an einem Feld, sonst für die Anzeige nur die Kennung. */
+  private eselBild(site: Site, e: Esel): Esel {
+    return { ...e, von: site.buildings.get(e.von)?.at ?? 0, nach: site.buildings.get(e.nach)?.at ?? 0 };
+  }
+
+  /** Legt fest, wo der Esel holt und wohin er bringt. Gibt den Satz für die Anzeige. */
+  eselWeg(site: Site, vonFeld: number, nachFeld: number): string {
+    const von = site.buildings.get(site.owner[vonFeld] ?? 0);
+    const nach = site.buildings.get(site.owner[nachFeld] ?? 0);
+    if (!von || !nach) return 'Der Esel braucht zwei Häuser.';
+    if (von === nach) {
+      this.eselHeim(site);
+      return 'Der Esel macht Pause auf der Weide.';
+    }
+    if (von.type.kind !== 'machine' || nach.type.kind !== 'machine') return 'Der Esel läuft nur zwischen Quellen und Werkstätten. Ins Ziel kommt alles über Bahnen.';
+    const ware = von.recipe!.outputs[0]![0];
+    if (!nach.recipe!.inputs.some(([w]) => w === ware)) return `${nach.type.name} braucht kein ${WARES[ware]!.name}.`;
+    this.eselHeim(site);
+    this.g.esel = { von: von.id, nach: nach.id, phase: 'holen', seit: site.tick, bis: site.tick, ware, n: 0 };
+    return `Der Esel trägt jetzt ${WARES[ware]!.name}: ${von.type.name} → ${nach.type.name}.`;
+  }
+
+  /** Was er trägt, kommt in den Vorrat des Orts: Nichts geht verloren. */
+  private eselHeim(site: Site): void {
+    const e = this.g.esel;
+    if (e && e.n > 0) changeStock(site, e.ware, e.n);
+    this.g.esel = null;
+  }
+
+  /** Lässt den Esel weiterlaufen. `true`, wenn sich etwas Sichtbares geändert hat. */
+  eselSchritt(site: Site): boolean {
+    const e = this.g.esel;
+    if (!e) return false;
+    const von = site.buildings.get(e.von);
+    const nach = site.buildings.get(e.nach);
+    if (!von || !nach) {
+      this.eselHeim(site);
+      return true;
+    }
+    if (site.tick < e.bis) return false;
+    const weg = Math.max(40, (Math.abs((von.at % site.width) - (nach.at % site.width)) + Math.abs(Math.floor(von.at / site.width) - Math.floor(nach.at / site.width))) * ESEL_SCHRITT);
+    const gehe = (phase: Esel['phase'], dauer: number): boolean => {
+      Object.assign(e, { phase, seit: site.tick, bis: site.tick + dauer });
+      return true;
+    };
+    const warte = (): boolean => {
+      e.bis = site.tick + ESEL_WARTE;
+      return false;
+    };
+    switch (e.phase) {
+      case 'holen': {
+        e.n += takeFromMachine(site, e.von, ESEL_LAST - e.n)?.n ?? 0;
+        return e.n >= ESEL_LAST || (e.n > 0 && site.tick - e.seit >= ESEL_LADEZEIT) ? gehe('bringen', weg) : warte();
+      }
+      case 'bringen': {
+        const da = giveToMachine(site, e.nach, e.ware, e.n);
+        e.n -= da;
+        return e.n === 0 ? gehe('rast', ESEL_RAST) : warte() || da > 0;
+      }
+      case 'rast':
+        return gehe('zurueck', weg);
+      case 'zurueck':
+        return gehe('holen', 0);
+    }
+  }
+
+  // ---------------------------------------------------------------- Tragen
 
   /** Holt, bringt oder legt ab, je nachdem, was auf dem Feld steht. Gibt den Satz für die Anzeige. */
   trage(site: Site, feld: number): string {
     const { g } = this;
+    // Ein altes Haus aus Stufe 1 auf diesem Fleck bleibt ein Haus.
+    if (!site.owner[feld] && amBock(stufenSpec(g.epoche), feld)) return this.saege(site);
     const id = site.owner[feld] ?? 0;
     const b = site.buildings.get(id);
     const name = (ware: number): string => WARES[ware]!.name;
@@ -90,7 +312,7 @@ export class Stufe {
       g.hand = null;
       return `Du legst ${name(ware)} wieder ab.`;
     }
-    if (b.type.kind !== 'machine') return 'Ins Ziel kommen Mutscheln nur über eine Bahn.';
+    if (b.type.kind !== 'machine') return b.type.kind === 'target' ? 'Ins Ziel kommt alles nur über eine Bahn.' : 'Hier gibt es nichts zu tragen.';
     if (g.hand) {
       const { ware, n } = g.hand;
       const da = giveToMachine(site, id, ware, n);
@@ -120,60 +342,64 @@ function fehlt(b: BuildingNode): string | null {
   return ohne.length > 0 ? `${b.type.name}: Es fehlt ${ohne.join(' und ')}.` : null;
 }
 
-/** Welches Gebäude über Bahnen welches beliefert. */
-export function verbindungen(site: Site): string[] {
-  const alle = new Set<string>();
-  const ist = (node: Node | null): node is BuildingNode => node?.kind === 'building';
-  for (const strang of site.strands.values()) {
-    if (!ist(strang.from)) continue;
-    let ende = strang;
-    // Ein langer Weg ist in mehrere Stränge geteilt.
-    for (let i = 0; i < site.strands.size && ende.to && !ist(ende.to) && ende.to.outs[0]; i++) ende = ende.to.outs[0];
-    if (ist(ende.to)) alle.add(`${strang.from.type.key}>${ende.to.type.key}`);
+const durch = ['router', 'sorter', 'store'];
+const istHaus = (node: Node | null): node is BuildingNode => node?.kind === 'building';
+
+/**
+ * Welche Werkstätten welche Häuser über Bahnen erreichen, auch durch Weichen und Lager hindurch. Eine Sortierweiche lässt
+ * ihre Ware nur geradeaus weiter und alles andere nur zur Seite. `gemischt`: Durch eine Sortierweiche fahren zwei Waren.
+ */
+function links(site: Site): { liste: [von: BuildingNode, nach: BuildingNode][]; gemischt: boolean } {
+  const liste: [BuildingNode, BuildingNode][] = [];
+  const sortiert = new Map<number, Set<number>>();
+  for (const von of site.buildings.values()) {
+    if (von.type.kind !== 'machine') continue;
+    const ware = von.recipe!.outputs[0]![0];
+    const todo: Strand[] = [...von.outs];
+    const gesehen = new Set<Strand>(todo);
+    const ziele = new Set<BuildingNode>();
+    while (todo.length > 0) {
+      const strang = todo.pop()!;
+      const node = strang.to;
+      if (!node) continue;
+      if (istHaus(node) && !durch.includes(node.type.kind)) {
+        ziele.add(node);
+        continue;
+      }
+      let outs = node.outs;
+      if (istHaus(node) && node.type.kind === 'sorter') {
+        let waren = sortiert.get(node.id);
+        if (!waren) sortiert.set(node.id, (waren = new Set()));
+        waren.add(ware);
+        if (node.filter >= 0) outs = outs.filter((s) => (s.fromPort >> 3 === strang.endDir) === (ware === node.filter));
+      }
+      for (const s of outs) {
+        if (gesehen.has(s)) continue;
+        gesehen.add(s);
+        todo.push(s);
+      }
+    }
+    for (const nach of ziele) liste.push([von, nach]);
   }
-  return [...alle].sort();
+  return { liste, gemischt: [...sortiert.values()].some((waren) => waren.size > 1) };
 }
 
-export interface Auftrag {
-  nummer: number;
-  von: number;
-  text: string;
-  /** Dieses Haus ist als Nächstes zu bauen. */
-  bau: number | null;
+/**
+ * `verbunden` nennt jede Verbindung als `von>nach` mit Gebäudeschlüsseln. `getrennt` zählt je Art, wie viele verschiedene
+ * Häuser auf der Seite „von“ und auf der Seite „nach“ beteiligt sind.
+ */
+export function verknuepfungen(site: Site): { verbunden: string[]; getrennt: Record<string, [number, number]>; gemischt: boolean } {
+  const je = new Map<string, [Set<number>, Set<number>]>();
+  const { liste, gemischt } = links(site);
+  for (const [von, nach] of liste) {
+    const key = `${von.type.key}>${nach.type.key}`;
+    let mengen = je.get(key);
+    if (!mengen) je.set(key, (mengen = [new Set(), new Set()]));
+    mengen[0].add(von.id);
+    mengen[1].add(nach.id);
+  }
+  const verbunden = [...je.keys()].sort();
+  return { gemischt, verbunden, getrennt: Object.fromEntries(verbunden.map((k) => [k, [je.get(k)![0].size, je.get(k)![1].size]])) };
 }
 
-/** Der erste Schritt der Anleitung, der noch offen ist. `gebaut` sind die Gebäudearten auf der Fläche. */
-export function auftrag(stand: StufenStand, gebaut: ReadonlySet<number>): Auftrag {
-  const hat = (key: BuildingKey): boolean => gebaut.has(BUILDING[key]);
-  const bahn = (von: BuildingKey, nach: BuildingKey): boolean => stand.verbunden.includes(`${von}>${nach}`);
-  const name = (key: BuildingKey): string => BUILDINGS[BUILDING[key]]!.name;
-  const ware = (key: BuildingKey): string => WARES[RECIPES[defaultRecipe(BUILDING[key])]!.outputs[0]![0]]!.name;
-  type Schritt = [fertig: boolean, text: string, bau?: BuildingKey];
-  const baue = (key: BuildingKey, text: string): Schritt => [hat(key), text, key];
-  const verbinde = (von: BuildingKey, nach: BuildingKey, text: string): Schritt => [bahn(von, nach), text];
-  const beides = (von: BuildingKey, nach: BuildingKey, warum: string, weg: string): Schritt =>
-    hat(von)
-      ? [bahn(von, nach), `Nimm „Bahn“ und zieh sie ${weg}.`]
-      : [bahn(von, nach), `${warum} Nimm „Häuser“ und baue: ${name(von)}. Danach kommt eine Bahn ${weg}.`, von];
-  const schritte: Schritt[] = [
-    baue('field', 'Nimm „Häuser“ und baue einen Acker auf die Wiese. Er gibt dir Korn.'),
-    baue('mill', 'Baue eine Mühle in die Nähe, mit ein paar Feldern Abstand. Sie macht aus Korn Mehl.'),
-    [stand.korn >= 2 || bahn('field', 'mill'), `Trag selbst: Nimm „Tragen“, tippe auf den Acker und dann auf die Mühle. Die Mühle braucht 2 ${ware('field')}.`],
-    baue('kneading-room', 'Baue eine Knetstube. Sie macht aus Mehl und Wasser Teig.'),
-    [stand.mehl >= 1 || bahn('mill', 'kneading-room'), `Hol das ${ware('mill')} an der Mühle ab und bring es zur Knetstube.`],
-    verbinde('field', 'mill', 'Puh, Tragen ist mühsam. Nimm „Bahn“ und zieh sie vom Acker zur Mühle.'),
-    verbinde('mill', 'kneading-room', 'Zieh eine Bahn von der Mühle zur Knetstube.'),
-    beides('well', 'kneading-room', 'Der Teig braucht Wasser.', 'vom Brunnen zur Knetstube'),
-    baue('oven', 'Baue einen Backofen. Er backt aus Teig und Holz Mutscheln.'),
-    verbinde('kneading-room', 'oven', 'Zieh eine Bahn von der Knetstube zum Backofen.'),
-    beides('woodlot', 'oven', 'Der Ofen braucht Holz.', 'vom Holzplatz zum Backofen'),
-    hat('target')
-      ? verbinde('oven', 'target', 'Zieh eine Bahn vom Backofen zum Ziel.')
-      : [bahn('oven', 'target'), 'Baue das Ziel. Dorthin sollen die Mutscheln.', 'target'],
-    [stand.geschafft, `Jetzt läuft die Kette. Warte, bis in einer Minute ${ZIEL_RATE} Mutscheln ankommen.`],
-  ];
-  const offen = stand.geschafft ? -1 : schritte.findIndex(([fertig]) => !fertig);
-  if (offen < 0) return { nummer: schritte.length, von: schritte.length, text: 'Geschafft! Du kannst weiterbauen oder neu anfangen.', bau: null };
-  const [, text, bau] = schritte[offen]!;
-  return { nummer: offen + 1, von: schritte.length, text, bau: bau && !hat(bau) ? BUILDING[bau] : null };
-}
+export const verbindungen = (site: Site): string[] => verknuepfungen(site).verbunden;

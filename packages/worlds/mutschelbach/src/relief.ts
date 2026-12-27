@@ -3,6 +3,8 @@ import { ALT_ACHALM, altEchazDistance } from './altGeografie';
 import { BRUECKEN } from './brueckenOrte';
 import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance, traufZ } from './geografie';
 import { fernHoehe } from './ferne';
+import { bergHoehe, gebirgsHoehe } from './gebirge';
+import { baueBahn, bettHoehe, graber, type Bahn } from './schlitten/bahn';
 import { ebneOrtschaften, mitMuehlkanal } from './ortschaften';
 import { seedNumber, valueNoise } from './rng';
 import { mitKueste } from './kranz';
@@ -173,9 +175,33 @@ export function reliefVorKranz(seedText: string = WELT_SEED): Pick<Relief, 'y' |
   return { y, steigung: (x, z) => steigungVon(y, x, z) };
 }
 
-/** Baut das Relief für einen Seed; Ergebnisse sind rein und ohne Zwischenspeicher. */
+interface MitBahn {
+  bahn: Bahn;
+  davor: (x: number, z: number) => number;
+  graben: (x: number, z: number, h: number) => number;
+}
+
+const bahnen = new Map<number, MitBahn>();
+
+/** Die Schlittenbahn und der Berg darunter, noch ungegraben (je Seed einmal gebaut). */
+function mitBahn(seed: number): MitBahn {
+  let b = bahnen.get(seed);
+  if (!b) {
+    const vorland = (x: number, z: number): number => fernHoehe(seed, x, z, mitKueste(seed, x, z, randUndStadt(x, z, mitFluessen(seed, x, z), 0)));
+    const bahn = baueBahn((x, z) => bergHoehe(seed, x, z, vorland));
+    const kreuzt = bettHoehe(bahn);
+    bahnen.set(seed, (b = { bahn, davor: (x, z) => gebirgsHoehe(seed, x, z, vorland, kreuzt), graben: graber(bahn) }));
+  }
+  return b;
+}
+
+/** Die Schlittenbahn am Mutschelhorn. */
+export const schlittenBahn = (seedText: string = WELT_SEED): Bahn => mitBahn(seedNumber(seedText)).bahn;
+
+/** Baut das Relief für einen Seed; Ergebnisse sind rein, die Schlittenbahn wird je Seed einmal gebaut. */
 export function buildRelief(seedText: string = WELT_SEED): Relief {
   const seed = seedNumber(seedText);
-  const y = (x: number, z: number): number => stauseeHoehe(x, z, fernHoehe(seed, x, z, mitKueste(seed, x, z, randUndStadt(x, z, mitFluessen(seed, x, z), 0))));
+  const { davor, graben } = mitBahn(seed);
+  const y = (x: number, z: number): number => stauseeHoehe(x, z, graben(x, z, davor(x, z)));
   return { y, steigung: (x, z) => steigungVon(y, x, z) };
 }

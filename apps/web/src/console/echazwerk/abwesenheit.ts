@@ -36,6 +36,6 @@ export function rueckkehrText({ ms, geliefert, volleLager, geschaetzt, zielOffen
   else saetze.push('Deine Fabrik hat weitergearbeitet.');
   if (geliefert > 0) saetze.push(geliefert === 1 ? 'Eine Ware kam ans Ziel.' : `${geschaetzt ? 'Ungefähr ' : ''}${geliefert.toLocaleString('de-DE')} Waren kamen ans Ziel.`);
   if (volleLager > 0) saetze.push(volleLager === 1 ? 'Ein Lager ist jetzt voll.' : `${volleLager} Lager sind jetzt voll.`);
-  if (zielOffen) saetze.push('Für dein Ziel zählen die Mutscheln ab jetzt.');
+  if (zielOffen) saetze.push('Für dein Ziel zählt, was ab jetzt ankommt.');
   return saetze.join(' ');
 }

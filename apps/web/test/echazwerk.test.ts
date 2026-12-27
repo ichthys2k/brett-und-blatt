@@ -11,10 +11,12 @@ import { Ort, neueFabrik, stueckVon } from '../src/console/echazwerk/ort';
 import { PLAETZE, STUECK, platzName } from '../src/console/echazwerk/protokoll';
 import { DATENBANK, inhaltVon } from '../src/console/echazwerk/speicher';
 import { kurve, punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../src/console/echazwerk/stufen';
-import { BAUTEN, Stufe as Spielstufe, ZIEL_RATE, auftrag, verbindungen } from '../src/console/echazwerk/stufe';
+import { auftrag } from '../src/console/echazwerk/auftrag';
+import { BAUTEN, EPOCHEN, Stufe as Spielstufe, verbindungen } from '../src/console/echazwerk/stufe';
 import { SPEC, bauplatz } from '../src/console/echazwerk/zug';
 import { parseRoute } from '../src/lib/router';
 
+const ZIEL_RATE = EPOCHEN[0]!.ziele[0]![1];
 const alleStuecke = new Set(Array.from({ length: 64 }, (_, i) => i));
 
 describe('Echazwerk: Baufläche', () => {
@@ -302,7 +304,7 @@ describe('Echazwerk: Bild', () => {
 
   it('hält die Dreiecke je Haus im Budget des Plans', () => {
     const grenze: Record<Stufe, number> = { 0: 800, 1: 150, 2: 40 };
-    for (let type = 0; type < 30; type++) {
+    for (let type = 0; type < BUILDINGS.length; type++) {
       for (const stufe of [0, 1, 2] as const) {
         const n = hausGeometrie(type, stufe).getAttribute('position').count / 3;
         expect(n, `${type}/${stufe}`).toBeGreaterThan(0);
@@ -395,7 +397,7 @@ describe('Echazwerk: erste Spielstufe', () => {
       bauer.tippe(feld(x, y));
       return satz;
     };
-    const jetzt = () => auftrag(stufe.stand(ort.site), new Set(ort.bau().gebaeude.map((b) => b.type)));
+    const jetzt = () => auftrag(stufe.stand(ort.site), ort.bau().gebaeude);
     return { ort, bauer, gruende, warte, haus, bahn, trage, jetzt, stufe: () => stufe, lade: (text: string) => void (stufe = Spielstufe.laden(text, ort.site)), geschafft: () => geschafft };
   };
 
@@ -438,7 +440,7 @@ describe('Echazwerk: erste Spielstufe', () => {
     s.warte(150);
     expect(s.geschafft()).toBe(1);
     expect(s.stufe().stand(s.ort.site)).toMatchObject({ geschafft: true });
-    expect(s.stufe().stand(s.ort.site).rate).toBeGreaterThanOrEqual(ZIEL_RATE);
+    expect(s.stufe().stand(s.ort.site).raten[0]).toBeGreaterThanOrEqual(ZIEL_RATE);
     expect(s.jetzt().text).toMatch(/Geschafft/);
     const gemerkt = s.stufe().sichern();
     s.lade(gemerkt);
@@ -528,7 +530,7 @@ describe('Echazwerk: Plätze und Nachholen', () => {
     ort.nachholen(576_000, () => 0.6);
     frisch.ueberspringe(ort.site);
     expect(frisch.zaehle(ort.site)).toBe(false);
-    expect(frisch.stand(ort.site)).toMatchObject({ rate: 0, geschafft: false });
+    expect(frisch.stand(ort.site)).toMatchObject({ raten: [0], geschafft: false });
     // Danach zählt wieder, was wirklich ankommt.
     let geschafft = false;
     for (let i = 0; i < 1200 && !geschafft; i++) {
@@ -541,7 +543,7 @@ describe('Echazwerk: Plätze und Nachholen', () => {
   it('sagt in kurzen Sätzen, was geschah', () => {
     const r = { ms: 3 * STUNDE, geliefert: 2160, volleLager: 2, geschaetzt: false, zielOffen: false };
     expect(rueckkehrText(r)).toBe('Du warst 3 Stunden weg. Deine Fabrik hat weitergearbeitet. 2.160 Waren kamen ans Ziel. 2 Lager sind jetzt voll.');
-    expect(rueckkehrText({ ...r, ms: 60_000, geliefert: 0, volleLager: 1, zielOffen: true })).toBe('Du warst eine Minute weg. Deine Fabrik hat weitergearbeitet. Ein Lager ist jetzt voll. Für dein Ziel zählen die Mutscheln ab jetzt.');
+    expect(rueckkehrText({ ...r, ms: 60_000, geliefert: 0, volleLager: 1, zielOffen: true })).toBe('Du warst eine Minute weg. Deine Fabrik hat weitergearbeitet. Ein Lager ist jetzt voll. Für dein Ziel zählt, was ab jetzt ankommt.');
     expect(rueckkehrText({ ...r, geschaetzt: true })).toContain('Ungefähr 2.160 Waren');
     expect(rueckkehrText({ ...r, ms: 40 * 24 * STUNDE })).toContain('40 Tage weg. Deine Fabrik hat 30 Tage davon');
   });

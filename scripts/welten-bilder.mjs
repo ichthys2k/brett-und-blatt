@@ -44,6 +44,8 @@ const WORLDS = {
   schneeball: { hash: '#/welt/schneegestoeber?spielart=arena', start: '__schneegestoeber', demo: 30, keys: [], jump: false, watch: ['packages/worlds/schneegestoeber'] },
   // Ohne Spieleserver: nur die Standardkarte mit der eigenen Figur (`?vorschau=1`).
   figurenzauber: { hash: '#/figurenzauber?vorschau=1', keys: [], jump: true, watch: ['apps/web/src/console/figurenzauber', 'packages/worlds/figurenzauber'] },
+  // Das Bild zeigt die freie Fabrik mit der Beispielkette: Die Spielstufe beginnt auf leerer Wiese.
+  echazwerk: { hash: '#/echazwerk', keys: [], jump: false, watch: ['apps/web/src/console/echazwerk', 'packages/fabrik'] },
   bewegungslabor: { hash: '#/bewegungslabor', camera: 'side25d', keys: ['KeyD'], jump: true, still: 7, watch: ['apps/web/src/console/bewegungslabor'] },
   spielwiese: { hash: '#/spielwiese', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/spielwiese', 'packages/physik3d'] },
 };

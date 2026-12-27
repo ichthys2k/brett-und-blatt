@@ -4,6 +4,7 @@
  * berührten Bahnen neu gebildet, jede Ware behält dabei ihr Feld.
  */
 import { laneCell, laneDir, neighbour, opposite, ticksPerCell } from './grid';
+import { isDrive } from './power';
 import { JOINT_BASE, slotOf, wake } from './site';
 import type { BuildingNode, Loop, Node, Site, Strand } from './site';
 import { armStrand } from './step';
@@ -53,7 +54,8 @@ export function feeder(site: Ground, lane: LaneKey): { building: number; side: n
   }
   for (const [i, side] of sides.entries()) {
     const building = behind[i]! < 0 ? 0 : site.owner[behind[i]!]!;
-    if (building && site.buildings.get(building)!.type.kind !== 'target') return { building, side, lane: -1 };
+    const kind = building ? site.buildings.get(building)!.type.kind : 'target';
+    if (kind !== 'target' && !isDrive(kind)) return { building, side, lane: -1 };
   }
   return { building: 0, side: 0, lane: -1 };
 }
@@ -261,7 +263,7 @@ function attach(site: Site, s: Strand, links: Map<LaneKey, LaneKey>): void {
   const cell = laneCell(last);
   const ahead = neighbour(cell, s.endDir, site.width, site.height);
   const b = ahead < 0 ? undefined : site.buildings.get(site.owner[ahead]!);
-  if (!b) return;
+  if (!b || isDrive(b.type.kind)) return;
   s.to = b;
   s.toPort = portOf(site, b, cell, opposite(s.endDir));
   b.ins.push(s);

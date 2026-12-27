@@ -28,6 +28,9 @@ const LEISTE_STUFE: typeof LEISTE = [
   LEISTE[4]!,
 ];
 
+/** Ab Stufe 2 kommt der Esel dazu. */
+const LEISTE_ESEL: typeof LEISTE = [...LEISTE_STUFE, { art: 'esel', name: 'Esel', bild: 'M7 20v-6h9v6M16 14l2-6 3 1-1 3M18 8l-1-4M20 8l1-4M7 14l-3 3' }];
+
 const GRUPPEN: readonly { name: string; passt: (type: number) => boolean }[] = [
   { name: 'Quellen', passt: (t) => BUILDINGS[t]!.kind === 'machine' && RECIPES[defaultRecipe(t)]!.inputs.length === 0 },
   { name: 'Werkstätten', passt: (t) => BUILDINGS[t]!.kind === 'machine' && RECIPES[defaultRecipe(t)]!.inputs.length > 0 },
@@ -92,8 +95,8 @@ export interface BauleisteProps {
   bauer: Bauer;
   werk: Werk;
   griff: RefObject<KameraGriff | null>;
-  /** Erste Spielstufe: eigene Werkzeuge und nur diese Häuser, `naechstes` ist hervorgehoben. */
-  stufe?: { bauten: readonly number[]; naechstes: number | null };
+  /** Spielstufen: eigene Werkzeuge und nur diese Häuser, `naechstes` ist hervorgehoben. */
+  stufe?: { bauten: readonly number[]; naechstes: number | null; esel: boolean };
   children?: ReactNode;
 }
 
@@ -112,7 +115,7 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
     } else bauer.nimm({ art });
   }, [bauer]);
   const zoome = useCallback((faktor: number) => griff.current?.zoome(faktor), [griff]);
-  const leiste = stufe ? LEISTE_STUFE : LEISTE;
+  const leiste = stufe ? (stufe.esel ? LEISTE_ESEL : LEISTE_STUFE) : LEISTE;
   const tue = useTue(bauer, werk, zoome, waehle, leiste);
   useTasten(tue);
   useSteuerung(bauer, tue, griff);
@@ -156,11 +159,13 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
 function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe']; onWahl: (type: number, ware: number) => void; onZu: () => void }) {
   const [type, setType] = useState<number | null>(null);
   const frage = type === null ? undefined : WARE_FRAGE[BUILDINGS[type]!.kind];
+  // In den Spielstufen nur Waren, die man dort schon herstellen kann.
+  const waren = stufe ? WARES.filter((w) => stufe.bauten.some((t) => RECIPES[defaultRecipe(t)]?.outputs.some(([ware]) => ware === w.id))) : WARES;
   if (type !== null && frage) {
     return (
       <KnsDialog key="ware" title={frage} onClose={onZu}>
         <div className="ezw-wahl">
-          {WARES.map((w) => (
+          {waren.map((w) => (
             <button key={w.id} type="button" className="ezw-haus" onClick={() => onWahl(type, w.id)}>
               <i style={{ background: WARENFARBE[w.id] }} aria-hidden="true" />
               <b>{w.name}</b>
@@ -174,21 +179,21 @@ function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe'];
     const b = BUILDINGS[type]!;
     const naechstes = stufe?.naechstes === type;
     return (
-      <button key={b.id} type="button" className="ezw-haus" data-naechstes={naechstes || undefined} data-bub-autofocus={naechstes ? "" : undefined} onClick={() => (WARE_FRAGE[b.kind] ? setType(b.id) : onWahl(b.id, -1))}>
+      <button key={b.id} type="button" className="ezw-haus" data-naechstes={naechstes || undefined} data-bub-autofocus={naechstes ? "" : undefined} onClick={() => (WARE_FRAGE[b.kind] && (!stufe || b.kind === 'sorter') ? setType(b.id) : onWahl(b.id, -1))}>
         <i style={{ background: WARENFARBE[RECIPES[defaultRecipe(b.id)]?.outputs[0]?.[0] ?? -1] ?? '#8b5e34' }} aria-hidden="true" />
         <b>{b.name}{naechstes ? ' – jetzt dran' : ''}</b>
-        <small>{wasEsTut(b.id)}</small>
+        <small>{wasEsTut(b.id)}{stufe?.esel && b.cost.length > 0 ? ` · kostet ${b.cost.reduce((n, [, m]) => n + m, 0)} Bretter` : ''}</small>
       </button>
     );
   };
   return (
     <KnsDialog key="haus" title="Was möchtest du bauen?" onClose={onZu} size="l">
-      {stufe
+      {stufe && stufe.bauten.length <= 16
         ? <div className="ezw-wahl">{stufe.bauten.map(haus)}</div>
         : GRUPPEN.map((g) => (
           <section key={g.name}>
             <h3 className="ezw-gruppe">{g.name}</h3>
-            <div className="ezw-wahl">{BUILDINGS.filter((b) => g.passt(b.id)).map((b) => haus(b.id))}</div>
+            <div className="ezw-wahl">{(stufe?.bauten ?? BUILDINGS.map((b) => b.id)).filter(g.passt).map(haus)}</div>
           </section>
         ))}
     </KnsDialog>
@@ -196,4 +201,4 @@ function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe'];
 }
 
 /** Name des Werkzeugs für die Statuszeile. */
-export const werkzeugName = (w: Werkzeug): string => (w.art === 'haus' ? hausName(w) : [...LEISTE, ...LEISTE_STUFE].find((l) => l.art === w.art)!.name);
+export const werkzeugName = (w: Werkzeug): string => (w.art === 'haus' ? hausName(w) : [...LEISTE, ...LEISTE_ESEL].find((l) => l.art === w.art)!.name);
