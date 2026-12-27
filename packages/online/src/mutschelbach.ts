@@ -137,6 +137,13 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [770, 0, -167],
   [766, 0, -169],
   [773, 0, -171],
+  // Aufträge in der Hochalb (#2452): Talstation, Passhöhe, Gipfel, Almwiesen und Gletscherkar (`auftragsDaten.ts`).
+  [-1018, 14, 934],
+  [-1012, 14, 966],
+  [-1196, 125, 1416],
+  [-1556, 401, 1360],
+  [-1370, 110, 1772],
+  [-1852, 185, 1176],
 ];
 
 /**

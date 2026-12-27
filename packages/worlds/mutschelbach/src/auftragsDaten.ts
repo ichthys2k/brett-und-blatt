@@ -32,7 +32,7 @@ export interface AuftragsKiste extends AuftragsDing {
 
 export interface AuftragsBestimmung extends AuftragsDing {
   teil: string;
-  bild: 'reh' | 'sau' | 'fuchs' | 'dachs' | 'hase' | 'winkel45' | 'winkel90' | 'winkel135';
+  bild: 'reh' | 'sau' | 'fuchs' | 'dachs' | 'hase' | 'winkel45' | 'winkel90' | 'winkel135' | 'ammonit' | 'belemnit' | 'seelilie';
   text: string;
   /** Antworten; `hinweis` sagt, was falsch war (nur bei den falschen), `richtig` genau eine. */
   antworten: readonly { label: string; richtig?: true; hinweis?: string }[];
@@ -172,6 +172,36 @@ export interface Uhrzeit {
   hinweis: string;
 }
 
+/** Ein Steinmännchen: vier Steine mit Breitenangaben in verschiedenen Einheiten; der breiteste kommt nach unten. */
+export interface Stapelrunde {
+  teil: string;
+  steine: readonly { text: string; mm: number }[];
+  hinweis: string;
+}
+
+/** Ein Blick durchs Fernrohr; `richtung` zählt im Uhrzeigersinn ab Norden (0) in Achtelschritten. */
+export interface Peilrunde {
+  teil: string;
+  frage: string;
+  richtung: number;
+  hinweis: string;
+  lob: string;
+  /** Wohin man dabei in Wirklichkeit schaut (für die Prüfung). */
+  schau: Ortspunkt;
+}
+
+/** Eine Messstelle mit Thermometer; `hoehe` ist die angenommene Höhe in Metern. */
+export interface Messposten {
+  teil: string;
+  name: string;
+  platz: Ortspunkt;
+  hoehe: number;
+  grad: number;
+  text: string;
+  hinweis: string;
+  lob: string;
+}
+
 export interface AuftragsZiel {
   id: string;
   name: string;
@@ -223,7 +253,11 @@ export type AuftragsMechanik =
   | { art: 'weg'; ursprung: Ortspunkt; weite: number; spalten: number; zeilen: number; start: Zelle; blick: 0 | 1 | 2 | 3; strecken: readonly Wegstrecke[] }
   | { art: 'graben'; ursprung: Ortspunkt; weite: number; groesse: number; schaetze: readonly Schatz[] }
   | { art: 'trennen'; tisch: AuftragsZiel; schritte: readonly Trennschritt[] }
-  | { art: 'uhr'; turm: AuftragsZiel; zeiten: readonly Uhrzeit[] };
+  | { art: 'uhr'; turm: AuftragsZiel; zeiten: readonly Uhrzeit[] }
+  /* Die Berg-Handgriffe der Hochalb (`handgriffe3.ts`). */
+  | { art: 'stapeln'; turm: AuftragsZiel; bloecke: readonly Ortspunkt[]; runden: readonly Stapelrunde[] }
+  | { art: 'peilen'; fernrohr: AuftragsZiel; runden: readonly Peilrunde[] }
+  | { art: 'thermo'; posten: readonly Messposten[] };
 
 export interface AuftragsDaten {
   /** Kennung des Kapitels und zugleich Ankunfts-Kennung (`?ziel=…`). */
@@ -299,6 +333,24 @@ const fisch = (zahl: number, warum: string, prim = false): Holzfisch => ({ zahl,
 const stein = (teil: string, schild: string, wert: number, i: number): Trittstein => ({ teil, schild, wert, platz: [70 + Math.round(Math.sin((i * Math.PI) / 3) * 50) / 10, 48 - Math.round(Math.cos((i * Math.PI) / 3 + Math.PI) * 50) / 10] });
 
 const schaf = (zahl: number, x: number, z: number): Herdentier => ({ teil: `schaf${zahl}`, zahl, platz: [x, z] });
+
+const tierKiste = (id: string, wort: string, ziel: string, falsch: string, i: number): AuftragsKiste => ({ id, name: `Karte „${wort}“`, schild: wort, ziel, platz: [-1382 + i * 4.6, 1794], falsch, text: 'In welche Höhenstufe gehört das?' });
+
+const PACKEN: Readonly<Record<string, string>> = { sun: 'Überlege: Wogegen hilft es? „Sun“ heißt Sonne.', cold: '„Cold“ heißt kalt: Was hält dich warm?', food: 'Das kann man essen oder trinken.' };
+const packstueck = (id: string, wort: string, ziel: string, i: number): AuftragsKiste => ({ id, name: `Box „${wort}“`, schild: wort, ziel, platz: [-1030 + i * 3.6, 955], falsch: PACKEN[ziel]!, text: 'Which bag does it go into?' });
+
+const fossil = (bild: 'ammonit' | 'belemnit' | 'seelilie', x: number, z: number, text: string, richtig: string, lob: string, falsch: Record<string, string>): AuftragsBestimmung => ({
+  id: bild,
+  teil: bild,
+  name: 'Ein Fund im Kalk',
+  bild,
+  platz: [x, z],
+  text,
+  lob,
+  antworten: (bild === 'ammonit' ? ['Schneckenhaus', 'Ammonit', 'Wurm'] : bild === 'belemnit' ? ['Belemnit', 'Blitzstein', 'Tierzahn'] : ['Palme', 'Farnblatt', 'Seelilie']).map((label) =>
+    label === richtig ? { label, richtig: true as const } : { label, hinweis: falsch[label] ?? falsch['']! },
+  ),
+});
 
 export const AUFTRAEGE: readonly AuftragsDaten[] = [
   {
@@ -725,6 +777,126 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { teil: 'zeit2', englisch: 'It’s quarter past three.', stunde: 3, minute: 15, hinweis: '„Quarter past three“: eine Viertelstunde nach drei.' },
         { teil: 'zeit3', englisch: 'It’s quarter to nine.', stunde: 8, minute: 45, hinweis: '„Quarter to nine“: eine Viertelstunde vor neun. Es ist also noch acht Uhr irgendwas.' },
         { teil: 'zeit4', englisch: 'It’s ten to six.', stunde: 5, minute: 50, hinweis: '„Ten to six“: zehn Minuten vor sechs. Die Stunde ist noch die fünf.' },
+      ],
+    },
+  },
+  /* Die Aufträge in der Hochalb (#2452): alle außerhalb der Stadt, auf den ebenen Plätzen des Gebirges (`gebirge.ts`). */
+  {
+    id: 'steinmaennchen',
+    titel: 'Steinmännchen am Pass',
+    hinweis: 'Zu Wegwartin Gams auf die Passhöhe der Hochalb',
+    ankunft: [-1196, 1416, Math.PI],
+    geber: { name: 'Wegwartin Gams', figur: 'gams', platz: [-1196, 1421] },
+    mechanik: {
+      art: 'stapeln',
+      turm: { id: 'turm', name: 'Steinmännchen', platz: [-1201, 1432] },
+      bloecke: [
+        [-1207, 1427],
+        [-1195, 1427],
+        [-1207, 1437],
+        [-1195, 1437],
+      ],
+      runden: [
+        { teil: 'mann1', steine: [{ text: '0,5 m', mm: 500 }, { text: '40 cm', mm: 400 }, { text: '6 dm', mm: 600 }, { text: '450 mm', mm: 450 }], hinweis: 'Rechne alle Breiten in Zentimeter um: 1 dm sind 10 cm, 10 mm sind 1 cm.' },
+        { teil: 'mann2', steine: [{ text: '98 cm', mm: 980 }, { text: '1,05 m', mm: 1050 }, { text: '10 dm', mm: 1000 }, { text: '1 m 2 cm', mm: 1020 }], hinweis: '1 m sind 100 cm und 10 dm. Rechne alles in Zentimeter.' },
+        { teil: 'mann3', steine: [{ text: '2 dm', mm: 200 }, { text: '1/4 m', mm: 250 }, { text: '28 cm', mm: 280 }, { text: '0,3 m', mm: 300 }], hinweis: 'Ein viertel Meter sind 25 cm, 0,3 m sind 30 cm.' },
+      ],
+    },
+  },
+  {
+    id: 'gipfelblick',
+    titel: 'Gipfelblick',
+    hinweis: 'Zu Bergführer Kolk auf den Gipfel des Mutschelhorns',
+    ankunft: [-1556, 1360, 0],
+    geber: { name: 'Bergführer Kolk', figur: 'rabe', platz: [-1554.5, 1356] },
+    mechanik: {
+      art: 'peilen',
+      fernrohr: { id: 'fernrohr', name: 'Fernrohr', platz: [-1556, 1353] },
+      runden: [
+        { teil: 'blick1', frage: 'Such die Stadt mit dem Marktbrunnen. Sie liegt genau zwischen Norden und Osten.', richtung: 1, hinweis: 'Zwischen Norden und Osten: Setze die beiden Namen zusammen.', lob: 'Da unten ist der Marktbrunnen!', schau: [0, 0] },
+        { teil: 'blick2', frage: 'Such den Südzacken. Er liegt zwischen Süden und Osten.', richtung: 3, hinweis: 'Schau auf die Windrose: Süden ist gegenüber vom roten Norden, Osten ist rechts davon.', lob: 'Der Südzacken, gut gefunden!', schau: [-1150, 1720] },
+        { teil: 'blick3', frage: 'Such das Seehorn. Es liegt genau gegenüber vom Nordosten.', richtung: 5, hinweis: 'Gegenüber von Norden ist Süden, gegenüber von Osten ist Westen.', lob: 'Das Seehorn. Du kennst deine Windrose!', schau: [-1800, 1720] },
+      ],
+    },
+  },
+  {
+    id: 'wetterfrosch',
+    titel: 'Kälter nach oben',
+    hinweis: 'Zu Wetterfrosch Fridolin an die Talstation der Gondel',
+    ankunft: [-1012, 966, Math.PI],
+    geber: { name: 'Wetterfrosch Fridolin', figur: 'frosch', platz: [-1012, 971] },
+    mechanik: {
+      art: 'thermo',
+      posten: [
+        { teil: 'mess-tal', name: 'Messstelle Talstation', platz: [-1021, 968], hoehe: 500, grad: 20, text: 'Auf dem Zettel steht: „Hier unten sind es 20 °C.“', hinweis: 'Unten steht die Temperatur schon auf dem Zettel.', lob: '20 °C im Tal, eingetragen. Jetzt hinauf zur Passhöhe!' },
+        { teil: 'mess-pass', name: 'Messstelle Passhöhe', platz: [-1177, 1431], hoehe: 1000, grad: 17, text: 'Stell dir vor, hier wärst du auf 1000 m. Unten auf 500 m sind es 20 °C, und je 1000 m höher wird es etwa 6 Grad kälter.', hinweis: '500 m höher ist die Hälfte von 1000 m, also auch nur die Hälfte von 6 Grad.', lob: 'Richtig: 3 Grad weniger, also 17 °C.' },
+        { teil: 'mess-gipfel', name: 'Messstelle Gipfel', platz: [-1556.5, 1359.5], hoehe: 2000, grad: 11, text: 'Stell dir vor, hier wärst du auf 2000 m. Unten auf 500 m sind es 20 °C, und je 1000 m höher wird es etwa 6 Grad kälter.', hinweis: 'Von 500 m bis 2000 m sind es 1500 m: einmal 1000 m und noch die Hälfte.', lob: 'Richtig: 9 Grad weniger, also 11 °C. Brr!' },
+      ],
+    },
+  },
+  {
+    id: 'hoehenstufen',
+    titel: 'Wer wohnt wo am Berg?',
+    hinweis: 'Zu Rangerin Senta auf die Almwiesen',
+    ankunft: [-1370, 1772, Math.PI],
+    geber: { name: 'Rangerin Senta', figur: 'hund', platz: [-1370, 1777] },
+    mechanik: {
+      art: 'sortieren',
+      look: 'kiste',
+      ziellook: 'stand',
+      ziele: [
+        { id: 'wald', name: 'Stand Bergwald', schild: 'BERGWALD', platz: [-1384, 1784] },
+        { id: 'krumm', name: 'Stand Krummholz', schild: 'KRUMMHOLZ', platz: [-1377, 1784] },
+        { id: 'matten', name: 'Stand Bergwiesen', schild: 'BERGWIESEN', platz: [-1370, 1784] },
+        { id: 'schnee', name: 'Stand Fels und Schnee', schild: 'SCHNEE', platz: [-1363, 1784] },
+      ],
+      dinge: [
+        tierKiste('buche', 'BUCHE', 'wald', 'Die Buche ist ein großer Laubbaum. Große Bäume wachsen unten.', 0),
+        tierKiste('murmel', 'MURMELTIER', 'matten', 'Das Murmeltier gräbt seinen Bau in Bergwiesen voller Steine.', 1),
+        tierKiste('latsche', 'LATSCHE', 'krumm', 'Die Latsche ist eine niedrige, buschige Kiefer. Sie bildet das Krummholz über dem Wald.', 2),
+        tierKiste('hahnenfuss', 'HAHNENFUSS', 'schnee', 'Der Gletscher-Hahnenfuß hält es ganz oben aus, wo fast nichts mehr wächst.', 3),
+        tierKiste('tanne', 'TANNE', 'wald', 'Die Tanne ist ein großer Nadelbaum. Große Bäume wachsen unten.', 4),
+        tierKiste('enzian', 'ENZIAN', 'matten', 'Der Enzian blüht auf den Bergwiesen oberhalb der Bäume.', 5),
+      ],
+    },
+  },
+  {
+    id: 'versteinert',
+    titel: 'Versteinertes Meer',
+    hinweis: 'Zu Professorin Uhu ins Gletscherkar der Hochalb',
+    ankunft: [-1852, 1176, Math.PI],
+    geber: { name: 'Professorin Uhu', figur: 'eule', platz: [-1852, 1181] },
+    mechanik: {
+      art: 'bestimmen',
+      funde: [
+        fossil('ammonit', -1864, 1192, 'Ein Stein mit einem eingerollten Gehäuse voller Kammern.', 'Ammonit', 'Richtig: Ammoniten waren Verwandte der Tintenfische und lebten in gekammerten Gehäusen.', { Schneckenhaus: 'Schau genau: Das Gehäuse ist in viele Kammern geteilt. So etwas hatte ein Verwandter der Tintenfische.', '': 'Ein eingerolltes Gehäuse mit Kammern: Wer wohnte darin?' }),
+        fossil('belemnit', -1852, 1198, 'Etwas Gerades, Glattes mit einer Spitze. Früher nannte man so etwas „Donnerkeil“.', 'Belemnit', 'Richtig: Der „Donnerkeil“ ist der harte Teil aus dem Inneren eines Meerestiers, das wie ein Tintenfisch aussah.', { '': 'Vom Gewitter kommt der „Donnerkeil“ nicht. Es ist der harte Teil eines Tiers.' }),
+        fossil('seelilie', -1841, 1192, 'Ein Stiel aus vielen kleinen Scheiben mit einer Krone aus Armen.', 'Seelilie', 'Richtig: Die Seelilie ist trotz ihres Namens ein Tier, verwandt mit Seestern und Seeigel.', { '': 'Die vielen Arme gehören zu einem Tier, das mit dem Seestern verwandt ist.' }),
+      ],
+    },
+  },
+  {
+    id: 'rucksack',
+    titel: 'Pack your backpack!',
+    hinweis: 'Zu Mr. Marmot an die Talstation der Gondel',
+    ankunft: [-1018, 934, Math.PI],
+    geber: { name: 'Mr. Marmot', figur: 'murmel', platz: [-1018, 939] },
+    mechanik: {
+      art: 'sortieren',
+      look: 'kiste',
+      ziellook: 'stand',
+      ziele: [
+        { id: 'sun', name: 'Bag SUN', schild: 'SUN', platz: [-1028, 946] },
+        { id: 'cold', name: 'Bag COLD', schild: 'COLD', platz: [-1021, 946] },
+        { id: 'food', name: 'Bag FOOD AND DRINK', schild: 'FOOD', platz: [-1014, 946] },
+      ],
+      dinge: [
+        packstueck('sunglasses', 'SUNGLASSES', 'sun', 0),
+        packstueck('gloves', 'GLOVES', 'cold', 1),
+        packstueck('water', 'WATER', 'food', 2),
+        packstueck('cap', 'SUN CREAM', 'sun', 3),
+        packstueck('hat', 'WOOL HAT', 'cold', 4),
+        packstueck('sandwich', 'SANDWICH', 'food', 5),
       ],
     },
   },
