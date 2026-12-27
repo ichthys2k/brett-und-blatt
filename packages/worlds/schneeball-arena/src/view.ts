@@ -3,6 +3,7 @@ import type { ActorKind, AimShape, StageFx } from '@brett-und-blatt/strategie/st
 import { MARKTPLATZ, type MapSpec } from './maps';
 import { FX, FX_COLORS, NEWS, SPLASH_LOOKS, THROW_LOOKS, WAVE_LOOKS } from './core';
 import { HEROES, HERO_IDS, SLOTS, knightSpots, type AbilityDef } from './heroes';
+import { GIANT_ABILITIES } from './snowgiant';
 import { ARENA_KINDS, AREA_KINDS, WARN_AREAS } from './types';
 
 /* Übersetzung des Rahmens für die Ansicht: Figuren, Ereignisse, Flächen, Zielhilfen und Meldungen. Reine Funktionen. */
@@ -142,6 +143,16 @@ export function newsText(row: readonly number[], heroes: readonly (readonly numb
       return `${name} läutet die ${a === 0 ? 'obere' : 'untere'} Glocke.`;
     case 'lawine':
       return 'Die Glocken sind verklungen: Schneelawinen rollen los!';
+    case 'feuer':
+      return 'Gleich brennen die beiden Feuerschalen!';
+    case 'feuerLos':
+      return 'Die Feuerschalen brennen: Haltet beide zugleich!';
+    case 'feuerschale':
+      return `${name} hat die ${a === 0 ? 'obere' : 'untere'} Feuerschale.`;
+    case 'mantel':
+      return a === own ? 'Du bist der Schneeriese! Stapf los zu den anderen.' : `${who} (${name}) ist jetzt ein Schneeriese!`;
+    case 'riesenEnde':
+      return a === 1 ? `Der Schneeriese von ${name} ist nass genug: Der Mantel fällt.` : `Der Schneeriese von ${name} ist wieder klein.`;
     default:
       return null;
   }
@@ -171,5 +182,7 @@ export function aimShapes(def: AbilityDef, x: number, z: number, tx: number, tz:
   }
 }
 
+/** Was die eigene Figur gerade kann: im Riesenmantel nur die beiden Riesen-Fähigkeiten. */
+export const abilitiesFor = (own: { hero: number; giant?: readonly number[] }): readonly AbilityDef[] => (own.giant ? GIANT_ABILITIES : abilitiesOf(own.hero));
 /** Fähigkeiten einer Figur in der Reihenfolge Q, W, E, R. */
 export const abilitiesOf = (hero: number): AbilityDef[] => SLOTS.map((k) => HEROES[HERO_IDS[hero]!].abilities[k]);

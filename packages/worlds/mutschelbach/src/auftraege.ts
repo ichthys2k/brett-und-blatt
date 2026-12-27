@@ -5,6 +5,7 @@
  * verbaut, fehlt der Auftrag in der Welt (das Quest-Buch bietet dann einen Weg ohne die Welt).
  */
 import type { AuftragsDaten, AuftragsMechanik, Fuhre, Ortspunkt } from './auftragsDaten';
+import { handgriffAktiv, handgriffBau, handgriffPlaetze, handgriffTafel, handgriffTeile, handgriffTun, istHandgriff, handgriffHinweis } from './handgriffe';
 import { belegt } from './auen';
 import { standHoehe } from './bruecke';
 import { naechsteStelle, type Stelle } from './geschichtsort';
@@ -39,6 +40,7 @@ function* ringe([x, z]: Ortspunkt): Generator<Ortspunkt> {
 /** Alle Wunschplätze eines Auftrags (ohne die Funde im Wasser, die am Ufer liegen). */
 function plaetze(daten: AuftragsDaten): Ortspunkt[] {
   const m = daten.mechanik;
+  if (istHandgriff(m)) return handgriffPlaetze(m);
   switch (m.art) {
     case 'laden':
       return [...m.dinge.map((d) => d.platz), m.ziel.platz];
@@ -84,6 +86,7 @@ export function auftragsBau(welt: Welt, daten: AuftragsDaten): AuftragsBau | nul
   };
   const { mechanik } = daten;
   if (!setze(GEBER, daten.geber.platz)) return null;
+  if (istHandgriff(mechanik)) return handgriffBau(welt, mechanik, { stationen, funde, frei, setze }) ? { daten, stationen, funde } : null;
   if (mechanik.art === 'suchen') {
     for (const f of mechanik.funde) {
       // Am Ufer: gestanden wird an Land, der Laich liegt davor im flachen Wasser.
@@ -133,6 +136,25 @@ export interface Lage {
   strecke?: string;
   /** Stand der Beete: 1 gesät, 2 reif. */
   beete?: Readonly<Record<string, 1 | 2>>;
+  /** Gewählt und noch nicht getan: Korb, Gewicht oder Antwort (Zählstand, „Anderes“ zählt weiter). */
+  wahl?: number;
+  /** Zuletzt geworfen: fürs Fliegen des Säckchens. */
+  wurf?: { teil: string; korb: number; treffer: boolean; lauf: number };
+  /** Fisch am Haken (Nummer in der Liste) und wo die Angel als Nächstes sucht. */
+  fisch?: number | null;
+  zug?: number;
+  /** Gewichte in Gramm auf der rechten Waagschale. */
+  gewichte?: readonly number[];
+  /** Glocken, die in dieser Runde schon geklungen haben (Stationen, in Reihenfolge). */
+  gelaeutet?: readonly string[];
+  /** Schritte auf der laufenden Wegstrecke (gesetzt, sobald man am Stein steht). */
+  schritt?: number;
+  /** Planquadrate, in denen schon gegraben wurde. */
+  gegraben?: readonly string[];
+  /** Stellung der Turmuhr. */
+  uhr?: { stunde: number; minute: number };
+  /** Spiegel, die man gegenüber dem Anfang gedreht hat. */
+  gedreht?: readonly string[];
 }
 
 export const LEERE_LAGE: Lage = { traegt: null, karren: [] };
@@ -149,7 +171,21 @@ export type AuftragsAktion =
   | { art: 'losgehen'; strecke: string }
   | { art: 'messen'; strecke: string; wahl: number }
   | { art: 'saeen' | 'giessen' | 'ernten'; beet: string }
-  | { art: 'wiegen'; wahl: number };
+  | { art: 'wiegen'; wahl: number }
+  /* Handgriffe der zweiten Welle: überall tut der erste Knopf etwas, der zweite wählt etwas anderes. */
+  | { art: 'weiter' }
+  | { art: 'werfen' }
+  | { art: 'auswerfen' }
+  | { art: 'fang'; behalten: boolean }
+  | { art: 'auflegen' }
+  | { art: 'antworten' }
+  | { art: 'drehen'; spiegel: string }
+  | { art: 'betreten'; station: string }
+  | { art: 'pflegen'; topf: string }
+  | { art: 'laeuten'; glocke: string }
+  | { art: 'graben'; feld: string }
+  | { art: 'trennen' }
+  | { art: 'stellen' };
 
 /** Ein Schritt ist 50 cm lang, der Plan hat den Maßstab 1:200 (1 cm sind 2 m). */
 export const SCHRITT_M = 0.5;
@@ -222,9 +258,10 @@ export function externerTeil(daten: AuftragsDaten, erledigt: ReadonlySet<string>
 }
 
 /** Zeile unter dem Ortsnamen, solange man mittendrin ist. */
-export function lageHinweis(daten: AuftragsDaten, lage: Lage): string | null {
-  if (lage.traegt) return `Du trägst: ${dingName(daten, lage.traegt)}`;
+export function lageHinweis(daten: AuftragsDaten, lage: Lage, erledigt?: ReadonlySet<string>): string | null {
   const m = daten.mechanik;
+  if (istHandgriff(m)) return handgriffHinweis(m, lage, erledigt);
+  if (lage.traegt) return `Du trägst: ${dingName(daten, lage.traegt)}`;
   if (m.art === 'messen' && lage.strecke) return `Du zählst Schritte: ${m.strecken.find((s) => s.teil === lage.strecke)!.name}`;
   return null;
 }
@@ -250,6 +287,7 @@ export function ladung(daten: AuftragsDaten, lage: Lage): number {
 /** Alle Teile der Tat eines Auftrags (dieselben Kennungen wie `deed.parts` im Kapitel). */
 export function auftragsTeile(daten: AuftragsDaten): string[] {
   const m = daten.mechanik;
+  if (istHandgriff(m)) return handgriffTeile(m);
   switch (m.art) {
     case 'laden':
       return m.fuhren.map((f) => f.teil);
@@ -278,6 +316,7 @@ export const dingName = (daten: AuftragsDaten, id: string): string => {
 /** Stellen (ohne den Geber), an denen es während der Tat etwas zu tun gibt. */
 export function aktiveStellen(daten: AuftragsDaten, erledigt: ReadonlySet<string>, lage: Lage): string[] {
   const m = daten.mechanik;
+  if (istHandgriff(m)) return handgriffAktiv(m, erledigt);
   switch (m.art) {
     case 'suchen':
       return m.funde.filter((f) => !f.teil || !erledigt.has(f.teil)).map((f) => f.id);
@@ -302,6 +341,7 @@ export function aktiveStellen(daten: AuftragsDaten, erledigt: ReadonlySet<string
 export function auftragsTafel(daten: AuftragsDaten, erledigt: ReadonlySet<string>, lage: Lage, station: string, stationen?: AuftragsBau['stationen']): AuftragsTafel | null {
   const m = daten.mechanik;
   if (!aktiveStellen(daten, erledigt, lage).includes(station)) return null;
+  if (istHandgriff(m)) return handgriffTafel(m, erledigt, lage, station);
   if (m.art === 'suchen') {
     const f = m.funde.find((x) => x.id === station)!;
     return {
@@ -395,6 +435,7 @@ export function auftragsTafel(daten: AuftragsDaten, erledigt: ReadonlySet<string
 /** Führt eine Aktion aus. `teil`: Damit ist ein Teil der Tat erledigt. */
 export function auftragsTun(daten: AuftragsDaten, erledigt: ReadonlySet<string>, lage: Lage, aktion: AuftragsAktion, stationen?: AuftragsBau['stationen']): { lage: Lage; meldung?: string; teil?: string } {
   const m = daten.mechanik;
+  if (istHandgriff(m)) return handgriffTun(m, erledigt, lage, aktion);
   switch (aktion.art) {
     case 'nehmen':
       return (m.art === 'laden' || m.art === 'sortieren') && !lage.traegt && !lage.karren.includes(aktion.ding) && m.dinge.some((d) => d.id === aktion.ding) ? { lage: { ...lage, traegt: aktion.ding } } : { lage };
@@ -459,6 +500,20 @@ export function auftragsTun(daten: AuftragsDaten, erledigt: ReadonlySet<string>,
       if (!b || erledigt.has(b.teil)) return { lage };
       return { lage, teil: b.teil, meldung: `Buchstabe „${m.buchstaben![m.teile.indexOf(b.teil)]}“ eingesammelt!` };
     }
+    case 'weiter':
+    case 'werfen':
+    case 'auswerfen':
+    case 'fang':
+    case 'auflegen':
+    case 'antworten':
+    case 'drehen':
+    case 'betreten':
+    case 'pflegen':
+    case 'laeuten':
+    case 'graben':
+    case 'trennen':
+    case 'stellen':
+      return { lage };
     case 'ablegen': {
       const id = lage.traegt;
       if (!id) return { lage };

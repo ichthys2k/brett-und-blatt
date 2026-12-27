@@ -1,0 +1,1 @@
+**27.12.2026 – Figurenzauber: eigene Klänge** (Auswahl Cornelius): `fz-fallgatter`, `fz-gleitschirm`, `fz-laterne`, `fz-winde` und `fz-schritt` im Katalog (`packages/ui/src/audio/catalog.json`, Dateien im Klang-Repo). Das Fallgatter im Takt ist jetzt bei jeder Fahrt zu hören (`apps/web/src/console/figurenzauber/FigurSounds.tsx`).

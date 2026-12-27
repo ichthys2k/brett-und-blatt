@@ -6,6 +6,7 @@ import { BELL_RULES, freshBells, stepSlides } from './bells';
 import { freshEvent, stepEvent } from './events';
 import { mapOf, type MapSpec } from './maps';
 import { flagsOf, snowOf } from './score';
+import { SNOWGIANT_RULES, freshSnowGiant, isSnowGiant, stepSnowGiant } from './snowgiant';
 import { land, skillTargets } from './abilities';
 import { areaStepOf } from './helden';
 import { think } from './bot';
@@ -93,7 +94,8 @@ export function createArena(options: ArenaOptions, roster: readonly RosterEntry[
   if (map.event) {
     s.event = freshEvent(map.event.timing[options.minutes]);
     if (map.event.kind === 'kugel') s.ball = null;
-    else s.bells = freshBells();
+    else if (map.event.kind === 'glocken') s.bells = freshBells();
+    else s.snowgiant = freshSnowGiant();
   }
   if (map.bakery) s.bakery = freshBakery();
   const slots: { by: string; pick: HeroId | null }[] = [];
@@ -165,6 +167,14 @@ export function sendHome(h: Hero): void {
 
 function heroThrow(s: ArenaState, h: Hero, t: Unit): void {
   if (inSafe(s, h)) return;
+  if (isSnowGiant(h)) {
+    h.cd = h.s.every;
+    h.act = 0.4;
+    h.pause = Math.max(h.pause, 0.22);
+    h.tgt = t.id;
+    throwBall(s, h, t, h.s.arm, 13, 0, 18);
+    return;
+  }
   const id = heroDef(h).id;
   let amt = h.s.arm;
   const hidden = hasBuff(h, 'tarnung') || (inBrush(mapOf(s).layout, h.x, h.z) && h.reveal <= 0);
@@ -258,6 +268,7 @@ function heroStep(s: ArenaState, h: Hero, dt: number): void {
   moduleOf(h)?.step?.(s, h, dt);
   const calm = s.time - h.hurtAt > 6;
   let regen = h.s.regen * (calm ? 2.5 : 1);
+  const giant = isSnowGiant(h);
   if (hasBuff(h, 'kakao')) regen += h.max * 0.045;
   if (HERO_IDS[h.hero] !== 'herzeline' && s.heroes.some((o) => o.team === h.team && o.wet <= 0 && HERO_IDS[o.hero] === 'herzeline' && gap(o, h) <= 6)) regen += 3 + o2(s, h);
   const home = atHome(h);
@@ -266,7 +277,8 @@ function heroStep(s: ArenaState, h: Hero, dt: number): void {
     h.homeFor += dt;
     if ((!h.by || h.autoBuy) && h.homeFor > (h.by ? 1.5 : 0.3)) buyAuto(h);
   } else h.homeFor = 0;
-  h.dry = Math.min(h.max, h.dry + regen * dt);
+  // Der Schneeriese trocknet nicht von selbst.
+  if (!giant) h.dry = Math.min(h.max, h.dry + regen * dt);
   h.puste = Math.min(h.s.maxPuste, h.puste + (h.s.pusteRegen + (home ? h.s.maxPuste * 0.25 : 0)) * dt);
   h.cookies += (TUNE.hero.income + h.s.cookies) * dt;
   gainXp(s, h, TUNE.hero.xpIncome * dt);
@@ -507,7 +519,7 @@ function snowmanStep(s: ArenaState, f: Fixed, dt: number): void {
   f.cd = T.every;
   f.act = 0.35;
   let amt = T.arm + T.armUp * s.time;
-  if (t.sort === 'held') {
+  if (t.sort === 'held' && !isSnowGiant(t)) {
     amt *= Math.min(T.streakMax, 1 + T.streak * f.mem);
     f.mem += 1;
   } else if (t.kind === 0) amt *= 1.1;
@@ -611,7 +623,7 @@ function inLine(a: Area, x: number, z: number, extra: number): boolean {
 }
 
 function shuffleFoes(s: ArenaState, a: Area, hero: Hero | null): void {
-  const foes = s.heroes.filter((h) => h.team !== a.team && h.wet <= 0 && !h.leap && !hasBuff(h, 'festung') && Math.hypot(h.x - a.x, h.z - a.z) <= a.r + 0.4);
+  const foes = s.heroes.filter((h) => h.team !== a.team && h.wet <= 0 && !h.leap && !hasBuff(h, 'festung') && !isSnowGiant(h) && Math.hypot(h.x - a.x, h.z - a.z) <= a.r + 0.4);
   const spots = foes.map((h) => [h.x, h.z] as const);
   // Wer allein im Kreis steht, landet auf der anderen Seite des Jokers.
   if (foes.length === 1) [foes[0]!.x, foes[0]!.z] = landing(s, 2 * a.x - foes[0]!.x, 2 * a.z - foes[0]!.z);
@@ -755,9 +767,10 @@ export function tickArena(s: ArenaState, dt: number): void {
   if (s.things) stepThings(s, dt);
   // Nach dem Laufen, damit niemand in der Kugel stecken bleibt.
   const spec = mapOf(s).event;
-  if (spec && s.event && !s.over) stepEvent(s, s.event, spec.timing[s.options.minutes], spec.kind === 'kugel' ? BALL_RULES : BELL_RULES, dt);
+  if (spec && s.event && !s.over) stepEvent(s, s.event, spec.timing[s.options.minutes], spec.kind === 'kugel' ? BALL_RULES : spec.kind === 'glocken' ? BELL_RULES : SNOWGIANT_RULES, dt);
   if (s.bells && !s.over) stepSlides(s, dt);
   if (s.bakery && !s.over) stepBakery(s, dt);
+  if (s.snowgiant && !s.over) stepSnowGiant(s, dt);
 
   s.fx = s.fx.filter((f) => s.time - f.at < 0.8);
   s.news = s.news.filter((f) => s.time - f.at < 3);
