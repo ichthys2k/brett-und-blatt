@@ -5,7 +5,9 @@ import { aktiveStellen, fuhre, GEBER, ladung, mengeText, type AuftragsBau, type 
 import type { AuftragsBestimmung, AuftragsSack } from '../auftragsDaten';
 import { RASTPLAETZE } from '../parcours';
 import type { Stelle } from '../geschichtsort';
+import { istHandgriff } from '../handgriffe';
 import { klotzFigur } from './figurenKloetze';
+import { HandgriffBewegt, handgriffBild } from './Handgriffe';
 import { netz, type Teil } from './netz';
 import { Zeichen } from './Zeichen';
 
@@ -132,6 +134,10 @@ function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lag
   const schriften: Schrift[] = [];
   if (!erledigt) return { teile, schriften };
   const m = daten.mechanik;
+  if (istHandgriff(m)) {
+    const bild = handgriffBild(bau, m, erledigt, lage);
+    return { teile: [...teile, ...bild.teile], schriften: bild.schriften };
+  }
   if (m.art === 'extern') {
     if (m.buchstaben) {
       // Die Buchstaben schweben an den Rastplätzen des Glockenlaufs.
@@ -369,6 +375,7 @@ export function AuftragZeichnung({
         <mesh geometry={geo} material={material} />
         {schrift && schriftStoff && <mesh geometry={schrift.geo} material={schriftStoff} />}
         <Zeichen stellen={stellen} />
+        {erledigt && istHandgriff(m) && <HandgriffBewegt bau={bau} m={m} erledigt={new Set(erledigt)} lage={lage} figur={figur} stoff={material} />}
       </group>
       {last && <mesh ref={getragen} geometry={last} material={material} />}
     </>

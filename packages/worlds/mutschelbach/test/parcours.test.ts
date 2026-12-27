@@ -20,7 +20,8 @@ import {
 } from '../src/parcours';
 import { aufbautenColliders, dachColliders, dingColliders } from '../src/festigkeit';
 import { holeSpielWelt } from '../src/welt';
-import { parcoursTeile } from '../src/parcoursKenney';
+import { PARCOURS_GROB_VR, parcoursTeile } from '../src/parcoursKenney';
+import { buecherNah, rathausMoebel } from '../src/rathaus';
 
 const DT = 1 / 60;
 
@@ -190,6 +191,19 @@ describe('Glockenlauf', () => {
     for (const t of teile) expect(t.pos.every(Number.isFinite), t.model).toBe(true);
   });
 
+  it('baut in der Brille aus weniger, größeren Teilen', () => {
+    const fein = parcoursTeile();
+    const grob = parcoursTeile(PARCOURS_GROB_VR);
+    expect(grob.length).toBeLessThan(fein.length / 2);
+    expect(grob.some((t) => t.model === 'crate-strong')).toBe(false);
+    expect(fein.some((t) => t.model === 'crate-strong')).toBe(true);
+  });
+  it('zeigt in der Brille Bücher nur beim Rathaus', () => {
+    expect(rathausMoebel().filter((k) => k.buch).length).toBeGreaterThan(200);
+    expect(buecherNah(-15, 0)).toBe(true);
+    expect(buecherNah(-4, 0)).toBe(true);
+    expect(buecherNah(0, 6)).toBe(false);
+  });
   it('setzt nach einem Sturz an den letzten Rastplatz und bricht außerhalb ab', () => {
     let l = laufSchritt({ ...neuerLauf(), vorX: 19 }, { pos: [19.8, 0, BAHN_Z], grounded: true, jetzt: 1000 }).lauf;
     expect(l.phase).toBe('running');
