@@ -71,6 +71,7 @@ import {
   AvatarRig3D,
   type HeldToolSpec,
   BLOCK_AIR,
+  BLOCK_ORE,
   BLOCK_WERKBANK,
   BLOCK_TABLE,
   ChunkMesh,
@@ -235,6 +236,8 @@ import { TauschEdit, TauschLobby, TauschReview } from './TauschPanel';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, loadVitals, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste, saveVitals, storedBeutel } from '../inventar';
 import { MiningFx } from './miningFx';
+import { AbbauRing, abbauRuetteln, kameraStoss } from './abbauWirkung';
+import { freiliegendesErz } from './erzFunkeln';
 import { FingerHold, idlePlaceRepeat, stepPlaceRepeat } from './halten';
 import { aimedLabel, useBeute, type ItemsBridge } from './beuteBridge';
 import { WorldBeute } from './WorldBeute';
@@ -281,7 +284,7 @@ import { SURVIVAL_DAY_MS, SURVIVAL_SWITCH_KEY, WORLD_MODE_NAMES, survivalEnabled
 import { modeOfDoc, withModeInDoc } from '../storage';
 import { WorldUmgebung } from './WorldUmgebung';
 import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
-import { WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
+import { ErzFolge, WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
 import { WorldSchritte } from './WorldSchritte';
 import { PlatzProps, type AngelnProps, type SitzKarte } from './PlatzProps';
 import { ParcoursProps, type ParcoursKarte } from './ParcoursProps';
@@ -980,7 +983,12 @@ function KloetzchenSceneController({
   const fingerUsedRef = useRef(0);
   const fingerRay = useMemo(() => new Raycaster(), []);
   const fingerNdc = useMemo(() => new Vector2(), []);
+  const ringPoint = useMemo(() => new Vector3(), []);
   const placeRepeatRef = useRef(idlePlaceRepeat());
+  const abbauRing = useMemo(() => new AbbauRing(), []);
+  useEffect(() => () => abbauRing.dispose(), [abbauRing]);
+  /** Freiliegende Erzblöcke in der Nähe (Block und freie Seite), für das Funkeln. */
+  const glintRef = useRef({ scan: 0, next: 0, spots: [] as { pos: Vec3; face: Vec3 }[] });
   /** Ziel des letzten Bildes ist benutzbar und nah genug (Controller A benutzt dann statt zu springen, #1843). */
   const usableAimRef = useRef(false);
   const { gl, scene, camera } = useThree();
@@ -1437,14 +1445,49 @@ function KloetzchenSceneController({
         const color = getVoxelBlockDef(hit.blockId).handColor;
         if (result.swung) {
           actionUntilRef.current = { action: 'werfen', until: clockRef.current + 0.3 };
-          kreislauf.fx.burst(hit.blockPos, color, result.broken ? 12 : 4);
-          onSound?.(result.broken ? 'stein-fallen' : (abbauKlangOf(getVoxelBlockDef(hit.blockId).key) ?? 'stein-setzen'));
+          // Von der getroffenen Seite; mit passendem Werkzeug spritzt mehr, der Bruch ist ein ganzer Schwall.
+          const face: Vec3 = [hit.placePos[0] - hit.blockPos[0], hit.placePos[1] - hit.blockPos[1], hit.placePos[2] - hit.blockPos[2]];
+          if (result.broken) kreislauf.fx.burst(hit.blockPos, color, 16);
+          else kreislauf.fx.burst(hit.blockPos, color, result.toolUsed ? 7 : 4, face);
+          kreislauf.fx.hit();
+          abbauRuetteln(result.broken, inVrEgo ? xrSession : null);
+          if (result.broken && !inVrEgo) kameraStoss(gl.domElement);
+          // Den Bruch vertont `interactAtPlayer`, damit er nur einmal klingt.
+          if (!result.broken) onSound?.(abbauKlangOf(getVoxelBlockDef(hit.blockId).key, 'schlag'));
         }
         kreislauf.fx.setCrack(result.broken ? null : hit.blockPos, result.crackStage);
         // Gebrochen wird genau der bearbeitete Block, auch wenn der Finger ihn gewählt hat.
         if (result.broken) onInteract('break', true, hit);
       } else {
         kreislauf.fx.setCrack(null, 0);
+      }
+      {
+        // Ring am Finger bzw. am getroffenen Block (in jeder Kameraansicht), nicht in der Brille.
+        let at: { x: number; y: number } | null = null;
+        if (hit && mineTarget && !inVrEgo && result.mining.progress > 0) {
+          if (finger) {
+            const box = gl.domElement.getBoundingClientRect();
+            at = { x: finger.x - box.left, y: finger.y - box.top };
+          } else {
+            ringPoint.set((hit.blockPos[0] + hit.placePos[0]) / 2 + 0.5, (hit.blockPos[1] + hit.placePos[1]) / 2 + 0.5, (hit.blockPos[2] + hit.placePos[2]) / 2 + 0.5).project(camera);
+            if (ringPoint.z < 1) at = { x: ((ringPoint.x + 1) / 2) * gl.domElement.clientWidth, y: ((1 - ringPoint.y) / 2) * gl.domElement.clientHeight };
+          }
+        }
+        abbauRing.show(gl.domElement, at, result.mining.progress, finger !== null);
+      }
+      {
+        const g = glintRef.current;
+        g.scan -= dt;
+        g.next -= dt;
+        if (g.scan <= 0) {
+          g.scan = 3;
+          g.spots = freiliegendesErz(grid, nextChar.pos);
+        }
+        if (g.next <= 0 && g.spots.length > 0) {
+          g.next = 0.25 + Math.random() * 0.5;
+          const spot = g.spots[Math.floor(Math.random() * g.spots.length)]!;
+          if (grid.getBlock(spot.pos[0], spot.pos[1], spot.pos[2]) === BLOCK_ORE) kreislauf.fx.glint(spot.pos, spot.face);
+        }
       }
       kreislauf.fx.update(dt);
     }
@@ -3163,6 +3206,7 @@ export function KloetzchenStage({
     return true;
   }, [applyCells, kreislauf, onNotice, onSound]);
 
+  const erzFolgeRef = useRef(new ErzFolge());
   const interactAtPlayer = useCallback(
     (kind: 'break' | 'place', force = false, target: ReturnType<typeof raycastVoxel> = null) => {
       if (kreislauf && kind === 'break' && !force) {
@@ -3211,7 +3255,8 @@ export function KloetzchenStage({
             }
           }
         }
-        onSound?.('stein-fallen');
+        const blockKey = getVoxelBlockDef(hit.blockId).key;
+        onSound?.(abbauKlangOf(blockKey, 'bruch'), { rate: erzFolgeRef.current.bruch(blockKey, performance.now()) });
         onGameEvent?.(gameEventName('mined', itemOfBlock(hit.blockId)));
         return;
       }
@@ -4885,7 +4930,7 @@ export function KloetzchenWorldView({
   }, []);
   // Alle Weltklänge laufen über diesen Filter: aus → nur die früheren Klänge (`stein-setzen`), keine Schritte.
   const onSound = useCallback(
-    (name: SoundName, opts?: { volume?: number }) => {
+    (name: SoundName, opts?: { volume?: number; rate?: number }) => {
       const gewaehlt = weltKlangFilter(name, weltklaengeOn);
       if (gewaehlt) onSoundRaw?.(gewaehlt, opts);
     },
