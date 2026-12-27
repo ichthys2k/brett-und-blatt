@@ -20,9 +20,10 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | C6 und folgende | Tagesaufgabe, Welt | offen |
 | A1 | Echazwerk: Baufläche Pfullingen, Arbeitsfaden, drei Detailstufen, Bauansicht und Fußweg | Probe gebaut 26.12.2026, unverlinkt; Bildraten auf echten Geräten offen |
 | A4 | Echazwerk: erste Spielstufe (tragen, Mutschelkette, 6 je Minute) | gebaut 27.12.2026, unverlinkt unter `#/echazwerk?stufe=1`; mit Kindern nicht erprobt |
+| A5 | Echazwerk: drei Speicherplätze, Nachholen nach Abwesenheit | gebaut 27.12.2026, unverlinkt; Rechenzeit auf echten Handys offen |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 
-Wasserkraft, Falten und Nachholen nach Abwesenheit fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
+Wasserkraft und Falten fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
 ## Paket `packages/fabrik`
 
@@ -35,6 +36,7 @@ Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
 | `src/topology.ts` | Stränge, Anschlüsse und Kreise aus dem Bau ableiten |
 | `src/commands.ts` | Befehle, Prüfung, Rücknahme |
 | `src/traffic.ts`, `src/factory.ts` | Züge zwischen Orten, mehrere Orte rechnen |
+| `src/catchup.ts` | Nachholen der Abwesenheit |
 | `src/image.ts`, `src/save.ts`, `src/hash.ts` | Abbild, Speicherformat, Fingerabdruck |
 | `src/timetable.ts` | Fahrplan für die offene Welt, ohne jeden Import |
 | `src/view.ts` | Lage der Waren fürs Bild |
@@ -84,8 +86,8 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 
 Adressen: `#/echazwerk` (Bauansicht), `#/welt/mutschelbach?allein=1&echazwerk=1` (zu Fuß). Prüf-Parameter der Bauansicht: `fabrik=gross` (voller Werkort, nie gesichert), `technik=1` (Messwerte). Code in `apps/web/src/console/echazwerk/`.
 
-- **Ein Arbeitsfaden je Sitzung** (`werk.ts`): Bauansicht und Stadt nehmen denselben, darum gibt es keinen zweiten Stand. Ohne Zuschauer und im Hintergrund sichert er und ruht; die Zeit dazwischen wird noch nicht nachgeholt.
-- **Sichern:** beim Start, nach jedem Umbau, jede Minute, beim Verlassen und Verstecken. Nur ein Fenster darf sichern (Web Locks). Was sich nicht lesen lässt, wird nie überschrieben.
+- **Ein Arbeitsfaden je Sitzung** (`werk.ts`): Bauansicht und Stadt nehmen denselben, darum gibt es keinen zweiten Stand. Ohne Zuschauer und im Hintergrund sichert er und ruht; die Zeit dazwischen holt er nach (A5).
+- **Sichern:** beim Start, nach jedem Umbau, alle 50 Sekunden, beim Verlassen und Verstecken. Nur ein Fenster darf sichern (Web Locks). Was sich nicht lesen lässt, wird nie überschrieben.
 - **Bild folgt der Rechnung mit 2 Takten Abstand** (`bildTakt`), Orte der Waren rechnet `stufen.ts` bis zur Feldkante. Anders als `warePosition` im Kern gibt es so keinen Sprung zwischen zwei Strängen.
 - **Stufen** nach Bildpunkten je Feld: ab 36 nah, ab 12 mittel, sonst fern, je Stück und mit etwas Trägheit. Ein neues Gebäude bekommt drei Formen in `haeuser.ts` (höchstens 800, 150 und 40 Dreiecke, geprüft in `apps/web/test/echazwerk.test.ts`).
 - **Bauen:** `bauer.ts` hält Werkzeug, angefangene Bahn, Geisterbild und Meldung, ohne DOM und three; `zug.ts` macht aus jedem Zug eine Änderung (`Edit`) samt Grund, wenn sie nicht geht. Die Bauansicht prüft damit das Geisterbild, der Arbeitsfaden baut nach denselben Regeln. Der Weg vom Finger zur Bahn (`planBelt`, `dragPath`, `shortestPath`) liegt für beide Spiele in `packages/fabrik/src/plan.ts`. Zurück und Vor gelten bis zu 200 Schritte und nur bis zum Neuladen.
@@ -103,3 +105,30 @@ Adresse `#/echazwerk?stufe=1`, unverlinkt. Leere Fläche, Anleitung in 13 Schrit
 - **Tragen** sind Eingriffe zwischen zwei Takten im Kern (`takeFromMachine`, `giveToMachine`), keine Rechenregel; auch in der Vergleichsrechnung.
 - **Abweichungen vom Plan:** Statt 10 Mutscheln von Hand trägt man nur einmal Korn und einmal Mehl (10 von Hand wären rund 40 Korn). Die Figur ist eine einfache eigene Figur in der Bauansicht, nicht der Avatar, und läuft nicht über die offene Welt. Werkstätten kosten nichts.
 - **Offen:** Probe mit Kindern (Fertig-wenn von A4), echte Geräte.
+
+## Speicherplätze und Nachholen (A5)
+
+**Nachholen im Kern** (`catchUp` in `packages/fabrik/src/catchup.ts`): rein, ohne Uhr. Wie viel vom Budget verbraucht ist, sagt der Aufrufer (`spent`).
+
+- Die Fabrik zerfällt in Teile, zwischen denen keine Ware wechseln kann. Werkhöfe eines Orts hängen über den Bestand zusammen, Orte über ihre Züge.
+- **Wiederholung statt Schätzung** (Ergänzung zum Plan): Jeder Teil rechnet genau, bis er in denselben Zustand zurückkommt. Haben sich nur Füllstände und Zähler geändert, überspringt er so viele Umläufe, wie kein Lager voll oder leer wird. Das Ergebnis hat denselben Fingerabdruck wie die volle Rechnung.
+- **Schätzung** nur für Teile, die in 60 Prozent des Budgets nicht fertig werden: fünf Spielminuten messen, springen, höchstens achtmal. Abweichung vom Plan: Ein Sprung ist höchstens so lang wie die Restzeit geteilt durch die übrigen Sprünge. Bis zum nächsten vollen Lager zu springen vergrößerte einzelne Zufallswaren hundertfach.
+- Die Schätzung verliert und erfindet keine Ware. Wo langsame Anläufe über Stunden gehen (Züge im Ring zwischen vier Orten), kann ein einzelner Bestand trotzdem weit danebenliegen.
+- Wer eine Rechenregel ändert, die von einem Füllstand abhängt, muss die Grenzen in `rounds` ergänzen. `test/nachholen.test.ts` vergleicht mit der genauen Rechnung.
+
+Gemessen am 27.12.2026 auf einem Rechner in der Cloud, nicht auf einem Handy, je acht Stunden Abwesenheit:
+
+| Fabrik | genau | `catchUp` |
+|---|---|---|
+| Beispielfabrik (166 Häuser) | 495 ms | rund 0,1 s |
+| voller Werkort (600 Quellen und Werkstätten) | rund 3 s (aus einer Stunde hochgerechnet) | rund 0,3 s |
+| vier volle Orte mit Zügen (2.400) | nicht gemessen | rund 1,4 s |
+
+**In der App** (`apps/web/src/console/echazwerk/`):
+
+- **Plätze:** Platz 1 ist die alte Datenbank `brett-und-blatt-echazwerk`, dazu `…-platz2` und `…-platz3` mit leerer Wiese. Die Namen in `speicher.ts` nie ändern. Die Stufe behält ihren eigenen Stand. Der zuletzt offene Platz steht je Gerät unter `brett-und-blatt:echazwerk-platz`; der Fußweg zeigt denselben.
+- **Leeren** geht nur für den offenen Platz und nach Rückfrage. Ein beschädigter Stand bleibt liegen, bis man seinen Platz leert.
+- **Uhrzeit:** Der Eintrag `zeit` neben dem Stand sagt, bis wann gerechnet ist. Fehlt er (alte Stände) oder läuft die Uhr rückwärts, wird nichts nachgeholt; mehr als 30 Tage zählen nicht.
+- **Ein Weg für alles** (`holeNach` im Arbeitsfaden): Klafft zwischen zwei Runden eine Lücke ab 5 Sekunden, wird nachgeholt, gleich ob nach Laden, verstecktem Tab oder Ruhezustand. Eine Meldung gibt es ab einer Minute.
+- **Stufe:** Nach dem Nachholen beginnt die Zielminute neu, was in der Abwesenheit ankam, zählt nicht.
+- **Sichern** bleibt ein vollständiger Satz in einem Vorgang; bricht er ab, gilt der vorige.
