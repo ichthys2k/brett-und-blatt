@@ -282,7 +282,7 @@ import { SURVIVAL_DAY_MS, SURVIVAL_SWITCH_KEY, WORLD_MODE_NAMES, survivalEnabled
 import { modeOfDoc, withModeInDoc } from '../storage';
 import { WorldUmgebung } from './WorldUmgebung';
 import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
-import { WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
+import { ErzFolge, WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
 import { WorldSchritte } from './WorldSchritte';
 import { PlatzProps, type AngelnProps, type SitzKarte } from './PlatzProps';
 import { ParcoursProps, type ParcoursKarte } from './ParcoursProps';
@@ -1450,7 +1450,8 @@ function KloetzchenSceneController({
           kreislauf.fx.hit();
           abbauRuetteln(result.broken, inVrEgo ? xrSession : null);
           if (result.broken && !inVrEgo) kameraStoss(gl.domElement);
-          onSound?.(result.broken ? 'stein-fallen' : (abbauKlangOf(getVoxelBlockDef(hit.blockId).key) ?? 'stein-setzen'));
+          // Den Bruch vertont `interactAtPlayer`, damit er nur einmal klingt.
+          if (!result.broken) onSound?.(abbauKlangOf(getVoxelBlockDef(hit.blockId).key, 'schlag'));
         }
         kreislauf.fx.setCrack(result.broken ? null : hit.blockPos, result.crackStage);
         // Gebrochen wird genau der bearbeitete Block, auch wenn der Finger ihn gewählt hat.
@@ -3190,6 +3191,7 @@ export function KloetzchenStage({
     return true;
   }, [applyCells, kreislauf, onNotice, onSound]);
 
+  const erzFolgeRef = useRef(new ErzFolge());
   const interactAtPlayer = useCallback(
     (kind: 'break' | 'place', force = false, target: ReturnType<typeof raycastVoxel> = null) => {
       if (kreislauf && kind === 'break' && !force) {
@@ -3238,7 +3240,8 @@ export function KloetzchenStage({
             }
           }
         }
-        onSound?.('stein-fallen');
+        const blockKey = getVoxelBlockDef(hit.blockId).key;
+        onSound?.(abbauKlangOf(blockKey, 'bruch'), { rate: erzFolgeRef.current.bruch(blockKey, performance.now()) });
         onGameEvent?.(gameEventName('mined', itemOfBlock(hit.blockId)));
         return;
       }
@@ -4910,7 +4913,7 @@ export function KloetzchenWorldView({
   }, []);
   // Alle Weltklänge laufen über diesen Filter: aus → nur die früheren Klänge (`stein-setzen`), keine Schritte.
   const onSound = useCallback(
-    (name: SoundName, opts?: { volume?: number }) => {
+    (name: SoundName, opts?: { volume?: number; rate?: number }) => {
       const gewaehlt = weltKlangFilter(name, weltklaengeOn);
       if (gewaehlt) onSoundRaw?.(gewaehlt, opts);
     },
