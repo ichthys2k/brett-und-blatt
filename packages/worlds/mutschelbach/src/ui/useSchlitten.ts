@@ -6,9 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBestTime } from '@brett-und-blatt/hud';
 import { schlittenBahn } from '../relief';
 import { flaeche, punktBei, weltOrt, type Bahn } from '../schlitten/bahn';
-import { TAKT, type Lenkung, type Schlitten } from '../schlitten/fahrt';
+import { TAKT, zielS, type Lenkung, type Schlitten } from '../schlitten/fahrt';
 import { GONDEL_TEMPO, KABINE_TIEF, amSeil, trasse, type Trasse } from '../schlitten/gondel';
-import { platz, punkte, rennSchritt, startRennen, type Punkte, type Rennen } from '../schlitten/rennen';
+import { platz, punkte, rennSchritt, startFreundeRennen, startRennen, type Punkte, type Rennen } from '../schlitten/rennen';
+import { STAND_TAKTE, type SchlittenNachricht } from '../schlitten/gemeinsam';
 
 const GEIST_SPEICHER = 'brett-und-blatt:schlitten-geist';
 const BEST_KEY = 'mutschelbach:schlitten';
@@ -18,7 +19,7 @@ const GEIST_TAKTE = 6;
 
 export type Spur = readonly (readonly [s: number, d: number, y: number])[];
 
-export type Fahrart = 'zeit' | 'rennen';
+export type Fahrart = 'zeit' | 'rennen' | 'freunde';
 /** Wo man gerade steht: an der Gondel unten oder oben am Start. */
 export type Station = 'tal' | 'berg' | null;
 
@@ -46,6 +47,7 @@ export interface SchlittenStand {
   kmh: number;
   art: Fahrart;
   platz: number;
+  teilnehmer: number;
   sterne: number;
 }
 
@@ -56,9 +58,11 @@ export interface SchlittenErgebnis {
   platz: number;
   teilnehmer: number;
   punkte: Punkte;
+  /** Mit Freunden: wer schon im Ziel ist, die Schnellsten zuerst. */
+  liste: { name: string; ms: number; ich?: true }[];
 }
 
-const AUS: SchlittenStand = { aktiv: false, wartet: 0, zeitMs: 0, zwischen: 0, kmh: 0, art: 'zeit', platz: 1, sterne: 0 };
+const AUS: SchlittenStand = { aktiv: false, wartet: 0, zeitMs: 0, zwischen: 0, kmh: 0, art: 'zeit', platz: 1, teilnehmer: 1, sterne: 0 };
 
 function geistLaden(): Spur {
   try {
@@ -67,6 +71,17 @@ function geistLaden(): Spur {
   } catch {
     return [];
   }
+}
+
+/** Ergebnis aus dem Stand des Rennens; bei Freunden ändert es sich, wenn weitere ankommen. */
+function auswertung(r: Rennen, art: Fahrart): Pick<SchlittenErgebnis, 'platz' | 'teilnehmer' | 'punkte' | 'liste'> {
+  const liste: SchlittenErgebnis['liste'] = [];
+  if (art === 'freunde') {
+    if (r.f.ziel !== null) liste.push({ name: 'Du', ms: Math.round(r.f.ziel * 1000), ich: true });
+    for (const g of r.gegner) if (g.f.ziel !== null) liste.push({ name: g.name, ms: Math.round(g.f.ziel * 1000) });
+    liste.sort((a, b) => a.ms - b.ms);
+  }
+  return { platz: platz(r), teilnehmer: r.gegner.length + 1, punkte: punkte(r), liste };
 }
 
 export function useSchlitten(boden: (x: number, z: number) => number) {
@@ -80,6 +95,15 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
   const [ergebnis, setErgebnis] = useState<SchlittenErgebnis | null>(null);
   const { best, record } = useBestTime(BEST_KEY);
   const gemeldet = useRef('');
+  /** Schickt Meldungen an die Mitfahrer; setzt die Bühne. */
+  const funkRef = useRef<(n: SchlittenNachricht) => void>(() => {});
+  /** Freunde, die gerade als Schlitten gezeichnet werden: Ihre Figur blendet die Bühne so lange aus. */
+  const [mitfahrer, setMitfahrer] = useState<readonly string[]>([]);
+  const zeigeMitfahrer = useCallback(() => {
+    const l = lageRef.current;
+    const ids = l.aktiv ? l.r.gegner.flatMap((g) => (g.fern && !g.fern.weg ? [g.fern.id] : [])) : [];
+    setMitfahrer((alt) => (alt.join() === ids.join() ? alt : ids));
+  }, []);
   // Für Bildproben und Messungen, wie `__mutschelWarp`.
   useEffect(() => {
     Object.assign(window, {
@@ -89,18 +113,48 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
   }, [bahn]);
 
   const tasten = useRef(typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches);
-  const start = useCallback((art: Fahrart = 'zeit') => {
+  const beginne = useCallback((art: Fahrart, r: Rennen) => {
     const l = lageRef.current;
-    const r = startRennen(bahn, art === 'rennen');
+    if (l.aktiv && l.art === 'freunde') funkRef.current({ k: 'raus' });
     Object.assign(l, { aktiv: true, art, r, gondel: null, wartet: COUNTDOWN, f: r.f, rest: 0, spur: [], geist: art === 'zeit' ? geistLaden() : [] });
     setInGondel(false);
     l.lenkung = { seite: 0, ducken: false, bremsen: false, sprung: false };
     setErgebnis(null);
-  }, [bahn]);
+    zeigeMitfahrer();
+  }, [zeigeMitfahrer]);
+  const start = useCallback((art: 'zeit' | 'rennen' = 'zeit') => beginne(art, startRennen(bahn, art === 'rennen')), [bahn, beginne]);
+  const startFreunde = useCallback(
+    (ich: string, wer: readonly { id: string; name: string }[]) => beginne('freunde', startFreundeRennen(bahn, ich, wer)),
+    [bahn, beginne],
+  );
+
+  /** Stand, Ziel oder Abstieg eines Freundes. */
+  const empfang = useCallback(
+    (von: string, n: SchlittenNachricht) => {
+      const l = lageRef.current;
+      if (!l.aktiv || l.art !== 'freunde') return;
+      const g = l.r.gegner.find((x) => x.fern?.id === von);
+      if (!g?.fern) return;
+      if (n.k === 'stand') Object.assign(g.fern, { s: n.s, d: n.d, y: n.y, v: n.v, alter: 0 });
+      else if (n.k === 'ziel' && g.f.ziel === null) {
+        g.f.ziel = n.ms / 1000;
+        g.f.s = g.fern.s = zielS(bahn);
+        g.f.v = 0;
+        setErgebnis((e) => (e ? { ...e, ...auswertung(l.r, l.art) } : e));
+      } else if (n.k === 'raus') {
+        if (g.f.ziel === null) l.r.gegner = l.r.gegner.filter((x) => x !== g);
+        else g.fern.weg = true;
+        zeigeMitfahrer();
+      }
+    },
+    [bahn, zeigeMitfahrer],
+  );
 
   /** Beendet die Fahrt; die Bühne stellt die Figur danach an die Talstation. */
   const ende = useCallback(() => {
+    if (lageRef.current.aktiv && lageRef.current.art === 'freunde') funkRef.current({ k: 'raus' });
     lageRef.current.aktiv = false;
+    setMitfahrer([]);
     lageRef.current.gondel = null;
     setInGondel(false);
     gemeldet.current = '';
@@ -150,6 +204,9 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
           const vorher = l.f.ziel;
           rennSchritt(bahn, l.r, l.lenkung);
           l.lenkung.sprung = false;
+          if (l.art === 'freunde' && l.f.ziel === null && l.f.takte % STAND_TAKTE === 0) {
+            funkRef.current({ k: 'stand', s: +l.f.s.toFixed(1), d: +l.f.d.toFixed(2), y: +l.f.y.toFixed(1), v: +l.f.v.toFixed(1) });
+          }
           if (vorher === null && l.f.takte % GEIST_TAKTE === 0) l.spur.push([+l.f.s.toFixed(1), +l.f.d.toFixed(2), +l.f.y.toFixed(1)]);
           if (vorher === null && l.f.ziel !== null) {
             const ms = Math.round(l.f.ziel * 1000);
@@ -162,7 +219,8 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
                 // Ohne Speicherplatz gibt es eben keinen Geist.
               }
             }
-            setErgebnis({ ms, newBest, art: l.art, platz: platz(l.r), teilnehmer: l.r.gegner.length + 1, punkte: punkte(l.r) });
+            if (l.art === 'freunde') funkRef.current({ k: 'ziel', ms });
+            setErgebnis({ ms, newBest, art: l.art, ...auswertung(l.r, l.art) });
           }
         }
       }
@@ -174,18 +232,21 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
         kmh: Math.round((l.f.v * 3.6) / 2) * 2,
         art: l.art,
         platz: platz(l.r),
+        teilnehmer: l.r.gegner.length + 1,
         sterne: l.r.geholt.size,
       };
-      const key = `${neu.wartet}|${neu.zeitMs}|${neu.zwischen}|${neu.kmh}|${neu.platz}|${neu.sterne}`;
+      const key = `${neu.wartet}|${neu.zeitMs}|${neu.zwischen}|${neu.kmh}|${neu.platz}|${neu.teilnehmer}|${neu.sterne}`;
       if (key !== gemeldet.current) {
         gemeldet.current = key;
         setStand(neu);
+        // Wer lange nichts meldet, fällt aus dem Rennen: dann auch die Figur wieder zeigen.
+        zeigeMitfahrer();
       }
     },
-    [bahn, record],
+    [bahn, record, zeigeMitfahrer],
   );
 
-  return { bahn, seil, lageRef, stand, ergebnis, bestMs: best?.ms ?? null, start, ende, bild, station, setStation, inGondel, einsteigen, gondelBild };
+  return { bahn, seil, lageRef, stand, ergebnis, bestMs: best?.ms ?? null, start, startFreunde, empfang, funkRef, mitfahrer, ende, bild, station, setStation, inGondel, einsteigen, gondelBild };
 }
 
 export type SchlittenSzene = ReturnType<typeof useSchlitten>;
