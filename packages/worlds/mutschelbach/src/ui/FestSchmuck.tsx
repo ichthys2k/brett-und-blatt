@@ -17,7 +17,7 @@ export interface FestBild {
 }
 
 /** Zwei Leinen quer über die Wiese, je vier Pfosten. */
-const PFOSTEN: readonly (readonly [number, number])[][] = [18.5, 32].map((z) => [-33, -26, -19, -12].map((x) => [x, z] as const));
+const PFOSTEN: readonly (readonly [number, number])[][] = [14.5, 29].map((z) => [-23, -18, -13, -8].map((x) => [x, z] as const));
 const FARBEN = ['#e8473f', '#f2b134', '#3f8f5a', '#3f7fb5', '#a05bb5'];
 const BLUETEN = ['#f4f0e2', '#e8617f', '#f2b134', '#8d6fd1'];
 
@@ -38,19 +38,20 @@ function teile(welt: Welt, bild: FestBild): Teil[] {
       const stehen = reihe.filter(([x, z]) => frei(x, z));
       for (const [x, z] of stehen) {
         const y = hoehe(x, z);
-        kiste(0.14, 3.1, 0.14, '#7a4a24', x, y + 1.55, z);
-        if (!laternen) out.push([new CylinderGeometry(0.34, 0.34, 0.18, 10, 1, true), '#4a8a3a', [x, y + 2.5, z]], ...BLUETEN.map((c, i): Teil => [new SphereGeometry(0.11, 6, 5), c, [x + Math.cos((i * Math.PI) / 2) * 0.34, y + 2.5, z + Math.sin((i * Math.PI) / 2) * 0.34]]));
+        kiste(0.12, 3.8, 0.12, '#7a4a24', x, y + 1.9, z);
+        if (!laternen) out.push([new CylinderGeometry(0.34, 0.34, 0.18, 10, 1, true), '#4a8a3a', [x, y + 3, z]], ...BLUETEN.map((c, i): Teil => [new SphereGeometry(0.11, 6, 5), c, [x + Math.cos((i * Math.PI) / 2) * 0.34, y + 3, z + Math.sin((i * Math.PI) / 2) * 0.34]]));
       }
       for (let i = 1; i < stehen.length; i += 1) {
         const [ax, az] = stehen[i - 1]!;
         const [bx] = stehen[i]!;
-        const ya = hoehe(ax, az) + 3.05;
+        const ya = hoehe(ax, az) + 3.75;
         kiste(bx - ax, 0.04, 0.04, laternen ? '#5a5048' : '#4a8a3a', (ax + bx) / 2, ya, az);
         for (let k = 1; k < 7; k += 1) {
           const x = ax + ((bx - ax) * k) / 7;
           if (laternen) {
-            kiste(0.34, 0.42, 0.34, FARBEN[k % FARBEN.length]!, x, ya - 0.34, az);
-            kiste(0.2, 0.06, 0.2, '#3a2a1a', x, ya - 0.1, az);
+            out.push([new SphereGeometry(0.2, 8, 6), FARBEN[k % FARBEN.length]!, [x, ya - 0.34, az], undefined, [1, 1.3, 1]]);
+            kiste(0.03, 0.14, 0.03, '#3a2a1a', x, ya - 0.05, az);
+            kiste(0.14, 0.05, 0.14, '#f2d67a', x, ya - 0.62, az);
           } else {
             out.push([new SphereGeometry(0.17, 6, 5), BLUETEN[k % BLUETEN.length]!, [x, ya - 0.12, az]]);
             kiste(0.3, 0.1, 0.1, '#4a8a3a', x + 0.14, ya - 0.04, az);

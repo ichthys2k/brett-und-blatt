@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { FEST_CHAPTER, chapterDone, completeStep, deedDone, doStoryDeed, emptyStoryFacts, openSteps, solveStoryTask, type StoryFacts } from '../packages/quests/src';
 import { AUFTRAG_REICHWEITE, LEERE_LAGE, auftragsBau, auftragsTeile, auftragsTun, fuhre, type AuftragsAktion, type Lage } from '../packages/worlds/mutschelbach/src/auftraege';
 import { AUFTRAEGE, FEST_AUFTRAEGE, auftragMitId } from '../packages/worlds/mutschelbach/src/auftragsDaten';
+import { GREIF_STATIONEN } from '../packages/worlds/mutschelbach/src/greifen';
+import { ORTE } from '../packages/worlds/mutschelbach/src/orte';
 import { markt } from '../packages/worlds/mutschelbach/src/markt';
 import { passt, satzText } from '../packages/worlds/mutschelbach/src/handgriffe2';
 import { holeSpielWelt } from '../packages/worlds/mutschelbach/src/welt';
@@ -91,6 +93,16 @@ describe('Das Fest', () => {
         expect(welt.kollision.blockedAt(s.x, s.z, 0.45, s.y), wo).toBe(false);
         for (const a of [...eigene, ...fremd.map((f) => ({ ...f, wo: 'anderer Ort' }))]) expect(Math.hypot(a.x - s.x, a.z - s.z), `${wo} und ${a.wo}`).toBeGreaterThan(AUFTRAG_REICHWEITE);
         eigene.push({ wo, x: s.x, z: s.z });
+      }
+    }
+  });
+
+  it('die Stellen halten Abstand zum Greifenhorst der Stadt und zu den Portalen', () => {
+    const horst = GREIF_STATIONEN.find((g) => g.id === 'stadt')!.plaetze;
+    for (const daten of FEST_AUFTRAEGE) {
+      for (const [id, s] of Object.entries(auftragsBau(welt, daten)!.stationen)) {
+        for (const [x, z] of horst) expect(Math.hypot(s.x - x!, s.z - z!), `${daten.id}/${id}`).toBeGreaterThan(6);
+        for (const o of ORTE) expect(Math.hypot(s.x - o.x, s.z - o.z), `${daten.id}/${id} und ${o.id}`).toBeGreaterThan(5);
       }
     }
   });

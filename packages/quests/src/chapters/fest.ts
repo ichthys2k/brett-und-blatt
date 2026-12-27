@@ -37,7 +37,7 @@ const WIEDERHOLT = ['frage-muehle', 'frage-markt', 'frage-glocke', 'frage-auen']
 export const FEST_CHAPTER: StoryChapter = {
   id: 'fest',
   title: 'Das Fest',
-  text: 'Ganz Mutschelbach feiert auf dem Platz am Brunnen. Bau die Bühne, wirf Säckchen, läute die Sätze und sortiere die Froschkisten. Du brauchst dafür keine der anderen Geschichten.',
+  text: 'Ganz Mutschelbach feiert auf der Festwiese westlich vom Marktbrunnen. Bau die Bühne, wirf Säckchen, läute die Sätze und sortiere die Froschkisten. Du brauchst dafür keine der anderen Geschichten.',
   giver: 'Bäckerin Gans',
   learning: 'Klasse 5/6, zum Wiederholen: Brüche, Dezimalzahlen und Prozente, Satzbau und genaues Lesen, Lebensraum der Frösche',
   stamp: 'Feststempel',
@@ -225,7 +225,7 @@ export const FEST_CHAPTER: StoryChapter = {
       title: 'Das Fest beginnt',
       after: ['schmuck'],
       lines: [
-        gans('Gleich geht es los. Die Lichter der Laternen spiegeln sich schon im Brunnen.', LANTERNS),
+        gans('Gleich geht es los. Die bunten Laternen schaukeln schon über der Wiese.', LANTERNS),
         gans('Gleich geht es los. Der Platz duftet nach den Blumenkränzen.', WREATHS),
         emmi('Ich habe die Laternen aufgehängt!', LANTERNS),
         emmi('Ich habe die Kränze geflochten!', WREATHS),

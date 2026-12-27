@@ -738,7 +738,7 @@ export const auftragMitId = (id: string): AuftragsDaten | undefined => [...AUFTR
  * sie nicht in `AUFTRAEGE`. Die Kennung `fest` ist zugleich die Ankunft aus dem Quest-Buch.
  */
 const balken = (id: string, achtel: number, schild: string, i: number): AuftragsSack => ({ id, name: `Stamm ${schild}`, schild, wert: achtel, platz: [-27 + i * 2.3, 12] });
-const festkiste = (id: string, wort: string, ziel: string, falsch: string, i: number): AuftragsKiste => kiste(id, wort, ziel, falsch, [-32 + i * 2.6, 39]);
+const festkiste = (id: string, wort: string, ziel: string, falsch: string, i: number): AuftragsKiste => kiste(id, wort, ziel, falsch, [-49 + i * 2.6, 40]);
 
 export const FEST_AUFTRAEGE: readonly AuftragsDaten[] = [
   {
@@ -781,15 +781,15 @@ export const FEST_AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'fest-eule',
     titel: 'Das Fest: Festglocken',
     hinweis: 'Zu Küsterin Eule auf die Festwiese westlich vom Brunnen',
-    ankunft: [-25, 31, 0],
-    geber: { name: 'Küsterin Eule', figur: 'eule', platz: [-32, 28] },
+    ankunft: [-34, 29, 0],
+    geber: { name: 'Küsterin Eule', figur: 'eule', platz: [-34, 25] },
     mechanik: {
       art: 'satz',
       glocken: [
-        [-29, 27],
-        [-26, 27],
-        [-23, 27],
-        [-20, 27],
+        [-30, 25],
+        [-27, 25],
+        [-24, 25],
+        [-21, 25],
       ],
       runden: [
         { teil: 'ruf1', aufgabe: 'Läute einen Aussagesatz, der mit der Zeitangabe beginnt.', woerter: ['die Gäste', 'heute Abend', 'tanzen', 'auf dem Platz'], anfang: [1, 2], hinweis: 'Erst die Zeitangabe („Wann?“), dann gleich das Verb: Es steht an zweiter Stelle.' },
@@ -802,16 +802,16 @@ export const FEST_AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'fest-igel',
     titel: 'Das Fest: Froschstand',
     hinweis: 'Zu Herrn Igel ans südliche Ende der Festwiese',
-    ankunft: [-24, 42, 0],
-    geber: { name: 'Herr Igel', figur: 'igel', platz: [-35, 36] },
+    ankunft: [-43, 43.5, 0],
+    geber: { name: 'Herr Igel', figur: 'igel', platz: [-48, 33] },
     mechanik: {
       art: 'sortieren',
       look: 'kiste',
       ziellook: 'stand',
       ziele: [
-        { id: 'wasser', name: 'Stand „Im Wasser“', schild: 'IM WASSER', platz: [-30, 35] },
-        { id: 'wiese', name: 'Stand „In der Wiese“', schild: 'IN DER WIESE', platz: [-25, 35] },
-        { id: 'jaeger', name: 'Stand „Jagt Frösche“', schild: 'JAGT FRÖSCHE', platz: [-20, 35] },
+        { id: 'wasser', name: 'Stand „Im Wasser“', schild: 'IM WASSER', platz: [-47, 36] },
+        { id: 'wiese', name: 'Stand „In der Wiese“', schild: 'IN DER WIESE', platz: [-42, 36] },
+        { id: 'jaeger', name: 'Stand „Jagt Frösche“', schild: 'JAGT FRÖSCHE', platz: [-37, 36] },
       ],
       dinge: [
         festkiste('jungfrosch', 'JUNGFROSCH', 'wiese', 'Junge Frösche sind gerade an Land gegangen und brauchen Verstecke.', 0),
