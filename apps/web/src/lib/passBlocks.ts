@@ -41,6 +41,7 @@ import { sanitizeLessonPlans, sanitizeWorksheets, type LessonPlan, type Workshee
 import { mergeInventoryBooks, sameInventoryBook, sanitizeInventoryBook, type InventoryBook } from '@brett-und-blatt/hud/light';
 import { loadInventoryBook, onInventoryBookChange, saveInventoryBook, setInventoryWritable } from '@brett-und-blatt/hud/store';
 import { passBook } from './passes';
+import { loadWorldKeys, mergeWorldKeys, sameWorldKeys, sanitizeWorldKeys, saveWorldKeys, type WorldKeys } from './worldKeys';
 import { loadVrBooked, mergeVrBooked, sanitizeVrBooked, saveVrBooked, type VrBooked } from './vrBooked';
 import { AI_KEYS_KEY, aiBlockOf, applyAiBlock, loadAiSettings, mergeAiBlocks, onAiSettingsChange, saveAiSettings, sameAiBlocks, sanitizeAiBlock, type AiPassBlock } from './ai/aiKeys';
 
@@ -389,6 +390,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeVrBooked,
     merge: (remote, local) => mergeVrBooked(sanitizeVrBooked(remote), sanitizeVrBooked(local)),
     same: (a, b) => JSON.stringify(sanitizeVrBooked(a)) === JSON.stringify(sanitizeVrBooked(b)),
+  });
+  // Schlüssel zu den Welt-Plätzen auf dem Server (#1850): nur wachsend, damit keine gesicherte Welt unerreichbar wird.
+  registerPassBlock<WorldKeys>({
+    name: 'welten',
+    read: () => loadWorldKeys(),
+    write: saveWorldKeys,
+    sanitize: sanitizeWorldKeys,
+    merge: mergeWorldKeys,
+    same: sameWorldKeys,
   });
   // Inventar der Welten (HUD H0, #1803): je Bereich und Gerät nur wachsende Zähler, je Zähler gilt das Maximum; nichts geht verloren.
   // Bleibt beim Pass (verschlüsselt), geht weder an Lehrkraft noch an Familie.
