@@ -23,7 +23,7 @@ export const AUEN_PLAN: GeschichtsPlan<FroschStation> = {
   station: AUEN_STEP_STATION,
   ziel: { igel: 'zu Igel', tuempel: 'zum Tümpel', wiese: 'zur Wiese', biber: 'zu Biber' },
   ort: 'Frösche',
-  knopf: { talk: 'Reden', explore: 'Ansehen', task: 'Nachforschen', finale: 'Plan machen', revisit: 'Reden' },
+  knopf: { talk: 'Reden', explore: 'Ansehen', deed: 'Ansehen', task: 'Nachforschen', finale: 'Plan machen', revisit: 'Reden' },
   fertig: 'Herr Igel zählt weiter.',
   still: 'Am Tümpel ist es still.',
 };
