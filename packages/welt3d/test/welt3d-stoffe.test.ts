@@ -1,6 +1,6 @@
 import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshToonMaterial, ShaderLib, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { HIMMEL_SPIEGEL, NACHT_LICHT, eigenerHimmel, figurEffekte, himmelLicht, ruesteFigur, uferNetz, wasserStoff } from '../src/stoffe';
+import { HIMMEL_SPIEGEL, NACHT_LICHT, eigenerHimmel, figurEffekte, himmelLicht, ruesteFigur, ruesteSaum, uferNetz, wasserStoff } from '../src/stoffe';
 
 vi.mock('../src/boden/kachel', () => ({ bodenKachel: () => null }));
 
@@ -74,7 +74,21 @@ describe('welt3d/stoffe: Figuren-Effekte', () => {
     expect(shader.uniforms.uStFrost).toBe(effekte.uStFrost);
     expect(shader.vertexShader).toContain('vStOrt = (modelMatrix');
     expect(shader.fragmentShader).toContain('stRand');
-    expect(toon.customProgramCacheKey()).toBe('st-figur');
-    expect(umriss.customProgramCacheKey()).not.toBe('st-figur');
+    expect(toon.customProgramCacheKey().startsWith('st-figur|')).toBe(true);
+    expect(umriss.customProgramCacheKey().startsWith('st-')).toBe(false);
+  });
+
+  it('legt den Saum nur einmal an, ohne Uniforms, und behält vorhandene Zusätze', () => {
+    const stoff = new MeshLambertMaterial();
+    let vorher = 0;
+    stoff.onBeforeCompile = () => void (vorher += 1);
+    ruesteSaum(stoff);
+    ruesteSaum(stoff);
+    const shader = { uniforms: {} as Record<string, unknown>, vertexShader: ShaderLib.lambert.vertexShader, fragmentShader: ShaderLib.lambert.fragmentShader };
+    stoff.onBeforeCompile(shader as unknown as WebGLProgramParametersWithUniforms, null as unknown as WebGLRenderer);
+    expect(vorher).toBe(1);
+    expect(shader.fragmentShader.split('float stRand').length).toBe(2);
+    expect(shader.fragmentShader).not.toContain('uStFrost');
+    expect(shader.uniforms).toEqual({});
   });
 });

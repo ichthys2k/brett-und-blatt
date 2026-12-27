@@ -190,6 +190,7 @@ import { ISLANDS, ISLAND_IDS, type IslandId } from '../islands';
 import { HORIZONT, Landschaft, mapAreas } from './Landschaft';
 import { SammelMechanics } from './Mechanics';
 import { Erlebnis, Sammelsachen, TEAM_NAMES, type FigureView } from './Sammelsachen';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './sammelfieber.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -1350,6 +1351,7 @@ export function SammelStage({
         gl={{ ...FARBKURVE, antialias: smoothEdges, powerPreference: 'high-performance' }}
       >
         <GrafikRegler />
+        <Leuchten />
         <color key={`bg-${horizon}`} attach="background" args={[horizon]} />
         <fog key={`fog-${horizon}`} attach="fog" args={[horizon, 46, 120]} />
         <Himmel key={`himmel-${horizon}`} lies={himmel} />

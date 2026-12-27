@@ -34,6 +34,8 @@ import { Hinweise, useFigurSounds } from './FigurSounds';
 import { HolzFigur, Laterne, Name, Siegel, TestKarte, Wirkungen, type LiveEffect } from './FigurProps';
 import { FIGUR_HUD } from './hud';
 import { clearFraction, inCrawl, liftClear, mechanismSpec, movers, openNow, pickTarget, sensors, staticColliders, syncMechanism, usable, walls, type Use } from './logic';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
+import { GrafikRegler } from '@brett-und-blatt/welt3d/grafik';
 
 /** Schwebetempo der Geister (m/s). */
 const GHOST_SPEED = 7;
@@ -507,6 +509,8 @@ export function FigurStage(props: FigurStageProps) {
   return (
     <div ref={hostRef} className="fzb-stage" tabIndex={0} aria-label="Figurenzauber, 3D-Spielfeld" data-ghost={ghost ? '1' : undefined}>
       <Canvas dpr={[1, 2]} camera={{ position: [0, 3, 14], fov: 58, near: 0.1, far: 400 }}>
+        <GrafikRegler />
+        <Leuchten />
         {/* Strom beim Aufzug: dämmrig, nicht schwarz – Wege und Figuren bleiben erkennbar. */}
         <color attach="background" args={[dark ? '#33415f' : grey ? '#c4ccd6' : '#bfe0f5']} />
         <fog attach="fog" args={dark ? ['#33415f', 14, 70] : grey ? ['#c4ccd6', 45, 110] : ['#bfe0f5', 60, 230]} />

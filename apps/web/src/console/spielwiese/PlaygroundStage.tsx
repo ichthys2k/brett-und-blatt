@@ -92,6 +92,7 @@ import {
   type PlaygroundWorldEvent,
   type PlaygroundWorldSnapshot,
 } from './playgroundNet';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 declare global {
   interface Window {
@@ -167,6 +168,7 @@ const FAR_FIGURE_GEOMETRY = new CapsuleGeometry(0.28, 0.84, 2, 6);
 const FAR_FIGURE_COLORS = ['#d9694a', '#4a8fd9', '#58b368', '#d9b34a', '#9a6ad9', '#d96aa8'] as const;
 const FAR_FIGURE_MATERIALS = FAR_FIGURE_COLORS.map((color) => new MeshToonMaterial({ color }));
 const FAR_FIGURE_CENTER_Y = 0.7;
+ruesteSaum(FAR_FIGURE_MATERIALS);
 /** So oft (s) werden die Detailstufen neu verteilt; die Stufe ändert sich nur in diesen Takten (kein Flackern). */
 const LOD_UPDATE_SECONDS = 0.5;
 

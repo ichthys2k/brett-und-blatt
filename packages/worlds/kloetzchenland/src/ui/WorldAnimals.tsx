@@ -13,6 +13,7 @@ import { Group, Vector3 } from 'three';
 import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { AnimalWorld, hashText, planVisibleAnimals, surfaceFromGrid, type SurfaceAt } from '../tiere';
 import type { LifeShared } from '../leben';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 /*
  * Zeichnet die Tiere aus `tiere.ts` (#1689) mit den Passtieren aus figur3d. Die Logik (wo, wann, wohin)
@@ -115,6 +116,7 @@ export function WorldAnimals({
       let v = visuals.current.get(a.id);
       if (!v) {
         const figure = buildFigure3d(specFor(a.kind), { who: 'pet', quality, outline: false, tusche, merge: true });
+        ruesteSaum(figure.root);
         const size = figure.bounds.getSize(scratch);
         const scale = ANIMAL_HEIGHT / Math.max(1e-6, size.y);
         const centre = figure.bounds.getCenter(new Vector3());

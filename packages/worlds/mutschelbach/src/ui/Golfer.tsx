@@ -11,6 +11,7 @@ import { buildFigure3d } from '@brett-und-blatt/figur3d';
 import { KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
 import { BALL_R, KIT } from '../golf/bahnen';
 import { ausholWinkel, schwungWinkel } from '../golf/schwung';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 export interface GolferLage {
   art: 'weg' | 'ansprechen' | 'laden' | 'schwung' | 'jubel' | 'aerger';
@@ -49,6 +50,7 @@ interface Arm {
 
 function figurBauen(spec: FigureSpec, outline: boolean) {
   const figur = buildFigure3d(spec, { who: 'person', quality: 'einfach', outline, merge: true });
+  ruesteSaum(figur.root);
   const teil = figur.person;
   if (!teil) {
     figur.dispose();

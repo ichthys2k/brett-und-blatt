@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, InstancedMesh, MeshStandardMaterial, Object3D, SphereGeometry } from 'three';
 import { TIER_REVIERE, stelleTiere, tierLage, type Tier, type TierForm, type TierLage, type TierRaum, type TierRevier } from '../tiere';
 import { netz, type Teil } from './netz';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 /*
  * Die Tiere in den Ländern (#2426): eigene Modelle aus einfachen Formen, kantig wie die Kenney-Tiere, keine Fremddateien.
@@ -258,7 +259,11 @@ export function Tiere({ raum, fokus, handy = false }: TiereProps) {
     out.set('glied', { geo: wachse(netz(glied()), GROESSE.schlange), platz: (out.get('schlange')?.platz ?? 0) * GLIEDER });
     return out;
   }, []);
-  const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
+  const material = useMemo(() => {
+    const stoff = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+    ruesteSaum(stoff);
+    return stoff;
+  }, []);
   useEffect(
     () => () => {
       for (const n of netze.values()) n.geo.dispose();

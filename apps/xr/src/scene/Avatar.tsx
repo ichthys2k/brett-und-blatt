@@ -25,6 +25,7 @@ import {
 } from '../figures';
 import { talkNod } from '../voice-room';
 import { modelUrl } from './Model';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 /** Was der Avatar in jedem Bild braucht (im Koordinatensystem seiner Elterngruppe). */
 export interface AvatarInput {
@@ -170,6 +171,7 @@ function PassFigur3dAvatar({ spec, input }: { spec: FigureSpec; input: () => Ava
     built.root.traverse((o: Object3D) => {
       o.raycast = () => undefined;
     });
+    ruesteSaum(built.root);
     return built;
   }, [spec]);
 

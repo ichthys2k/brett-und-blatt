@@ -31,6 +31,7 @@ import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
 import type { KameraGriff } from './steuerung';
 import { holeWerk, type Werk } from './werk';
 import { SPEC, bauplatz } from './zug';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './echazwerk.css';
 
 const FOV = 45;
@@ -251,6 +252,7 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
       <div className="ezw" data-echazwerk={stand.bau ? 'laeuft' : 'laedt'}>
         <Canvas camera={{ fov: FOV, near: 0.5, far: 1400 }} dpr={dpr} gl={{ antialias: true, powerPreference: 'high-performance' }}>
           <GrafikRegler />
+          <Leuchten />
           <color attach="background" args={[HIMMEL]} />
           <fog attach="fog" args={[HIMMEL, WEIT * 0.6, WEIT * 1.15]} />
           <hemisphereLight args={['#ffffff', '#7d8a5c', 2]} />

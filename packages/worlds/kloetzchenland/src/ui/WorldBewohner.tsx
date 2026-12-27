@@ -6,6 +6,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { Group, Vector3 } from 'three';
 import { BEWOHNER, BEWOHNER_DRAW_RADIUS, bewohnerVerhalten } from '../bewohner';
 import { surfaceFromGrid, type SurfaceAt } from '../tiere';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 /*
  * Zeichnet die Bewohner aus `bewohner.ts` (3.G, #1846) als Figuren aus figur3d (ohne Tier, ohne Umriss: etwa 22
@@ -77,6 +78,7 @@ export function WorldBewohner({
       }
       if (!v) {
         const figure = buildFigure3d(b.figure, { who: 'person', quality, outline: false, tusche, merge: true });
+        ruesteSaum(figure.root);
         const size = figure.bounds.getSize(new Vector3());
         const scale = PERSON_HEIGHT / Math.max(1e-6, size.y);
         const centre = figure.bounds.getCenter(new Vector3());

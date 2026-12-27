@@ -3,6 +3,7 @@
  * unter `@brett-und-blatt/figur3d/light`.
  */
 
+export { figurEffekte, ruesteFigur, ruesteSaum, type FigurEffekte, type FigurZiel } from './effekte';
 export { buildFigure3d, type Figure3d, type Figure3dMix, type Figure3dOptions } from './build';
 export { FigureStage, type FigureStageProps } from './FigureStage';
 export { PartyWorld, PARTY_COLUMNS, type PartyBackdrop, type PartyWorldFigure, type PartyWorldProps } from './PartyWorld';
