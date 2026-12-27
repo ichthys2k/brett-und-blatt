@@ -59,6 +59,7 @@ export function inTorOeffnung(i: number): boolean {
 /** Mauer, Ecktürme und Tortürme. Die Tore selbst gestaltet `wahrzeichen.ts` (Torhäuser, Fahnen). */
 export function baueMauer(b: Bau): void {
   b.from = 'stadtmauer';
+  b.stoff = 'kalk';
   const r = STADT_R;
   for (let i = -STADT_HALB; i <= STADT_HALB; i += 1) {
     const p = i * CELL;
@@ -72,6 +73,7 @@ export function baueMauer(b: Bau): void {
     b.put(CASTLE, 'wall', [-r, 0, p], 0, [CELL, MAUER_H / 1.31, CELL], true);
   }
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) turm(b, sx * r, sz * r, CELL * 1.9, 2);
+  delete b.stoff;
 }
 
 /** Straßen: zwei Hauptachsen, Marktpflaster und Landstraßen vor den Toren. */
