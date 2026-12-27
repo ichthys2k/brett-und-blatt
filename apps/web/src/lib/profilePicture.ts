@@ -111,15 +111,18 @@ export const portraitView = (kind: ProfileKind): 'face' | 'petPortrait' => (kind
 
 const cache = new Map<string, string>();
 
-/** Standbild als `data:`-Adresse: eine Zeichnung je Aussehen, ohne Animation (auch für lange Listen auf Schulgeräten). */
-export function portraitUrl({ spec, kind }: Portrait): string {
-  const key = `${kind}|${serializePlayerFigure(spec)}`;
+/**
+ * Standbild als `data:`-Adresse: eine Zeichnung je Aussehen, ohne Animation (auch für lange Listen auf Schulgeräten).
+ * `bare`: freigestellt ohne Hintergrund und unbeschnitten (das ganze Tier bzw. der Kopf der Figur), für die Kopfleiste.
+ */
+export function portraitUrl({ spec, kind }: Portrait, bare = false): string {
+  const key = `${kind}|${bare}|${serializePlayerFigure(spec)}`;
   let url = cache.get(key);
   if (!url) {
-    const box = FIGURE_VIEWS[portraitView(kind)];
+    const box = FIGURE_VIEWS[bare ? (kind === 'figure' ? 'head' : 'pet') : portraitView(kind)];
     const [x, y, width, height] = box.split(' ').map(Number) as [number, number, number, number];
     const drawing = figureSvg(spec, { person: kind === 'figure', pet: kind === 'pet', idPrefix: 'bild' });
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="192" height="192"><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#f1e8d4"/>${drawing}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="192" height="192">${bare ? '' : `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#f1e8d4"/>`}${drawing}</svg>`;
     url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     if (cache.size > 300) cache.clear();
     cache.set(key, url);
