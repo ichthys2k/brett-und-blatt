@@ -14,12 +14,15 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
+  OctahedronGeometry,
   Points,
   PointsMaterial,
   type Group,
 } from 'three';
 import { BREITE, flaeche, punktBei, weltOrt, type Bahn } from '../schlitten/bahn';
 import { START_S, zielS } from '../schlitten/fahrt';
+import { BERG, TAL } from '../schlitten/gondel';
+import { sterne } from '../schlitten/rennen';
 import { schlittenOrt, type SchlittenLage } from './useSchlitten';
 
 const QUER = [-9, -8, -7, -6, -4.5, -2.5, -0.8, 0.8, 2.5, 4.5, 6, 7, 8, 9];
@@ -147,6 +150,8 @@ function Schmuck({ bahn, boden }: { bahn: Bahn; boden: (x: number, z: number) =>
       const [x, z] = weltOrt(bahn, s, d);
       // Nicht auf eine andere Kehre der Bahn pflanzen.
       if (bahn.punkte.some((p) => Math.abs(p.x - x) < 11 && Math.abs(p.z - z) < 11)) continue;
+      // Die Stationen der Seilbahn bleiben frei.
+      if ([TAL, BERG].some((o) => Math.hypot(x - o[0], z - o[1]) < 22)) continue;
       const y = boden(x, z);
       const g = 0.7 + zufall(i + 0.4) * 0.9;
       stamm.push({ x, y: y + 0.5 * g, z, g });
@@ -176,6 +181,75 @@ function Schmuck({ bahn, boden }: { bahn: Bahn; boden: (x: number, z: number) =>
       <Viele orte={krone} geometrie={teile.krone} material={teile.gruen} />
       <Viele orte={schnee} geometrie={teile.schnee} material={teile.weiss} />
     </>
+  );
+}
+
+/** Die Sterne zum Einsammeln drehen sich; eingesammelte verschwinden. */
+function Sterne({ bahn, lageRef }: { bahn: Bahn; lageRef: RefObject<SchlittenLage> }) {
+  const orte = useMemo(
+    () =>
+      sterne(bahn).map((t) => {
+        const [x, z] = weltOrt(bahn, t.s, t.d);
+        return [x, flaeche(bahn, t.s, t.d).y + 0.85, z] as const;
+      }),
+    [bahn],
+  );
+  const teile = useMemo(() => ({ form: new OctahedronGeometry(0.42), stoff: new MeshStandardMaterial({ color: '#ffd34d', emissive: '#a96a00', roughness: 0.3, metalness: 0.4 }) }), []);
+  useEffect(() => () => Object.values(teile).forEach((t) => t.dispose()), [teile]);
+  const ref = useRef<InstancedMesh>(null);
+  const dreh = useRef(new Object3D());
+  useFrame(({ clock }) => {
+    const m = ref.current;
+    if (!m) return;
+    const l = lageRef.current;
+    m.visible = l.aktiv;
+    if (!l.aktiv) return;
+    const o = dreh.current;
+    orte.forEach((p, i) => {
+      o.position.set(p[0], p[1], p[2]);
+      o.rotation.set(0, clock.elapsedTime * 2.5 + i, 0);
+      o.scale.setScalar(l.r.geholt.has(i) ? 0 : 1);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[teile.form, teile.stoff, orte.length]} frustumCulled={false} visible={false} />;
+}
+
+/** Ein Computergegner: Schlitten mit einfacher Figur in seiner Farbe. */
+function Mitfahrer({ bahn, lageRef, nr }: { bahn: Bahn; lageRef: RefObject<SchlittenLage>; nr: number }) {
+  const ref = useRef<Group>(null);
+  const jacke = useRef<MeshStandardMaterial>(null);
+  useFrame(() => {
+    const g = ref.current;
+    if (!g) return;
+    const l = lageRef.current;
+    const gegner = l.aktiv ? l.r.gegner[nr] : undefined;
+    g.visible = gegner !== undefined;
+    if (!gegner) return;
+    const { f } = gegner;
+    const o = schlittenOrt(bahn, f.s, f.d, f.y);
+    g.position.set(...o.pos);
+    g.rotation.set(0, Math.atan2(o.vor[0], o.vor[1]) - f.quer / 40, f.luft ? 0 : Math.atan(flaeche(bahn, f.s, f.d).quer), 'YXZ');
+    jacke.current?.color.set(gegner.farbe);
+  });
+  return (
+    <group ref={ref} visible={false}>
+      <Kufen farbe="#a9622f" />
+      <mesh position={[0, 0.72, -0.15]}>
+        <capsuleGeometry args={[0.24, 0.36, 4, 8]} />
+        <meshStandardMaterial ref={jacke} />
+      </mesh>
+      <mesh position={[0, 1.22, -0.15]}>
+        <sphereGeometry args={[0.2, 10, 8]} />
+        <meshStandardMaterial color="#e8bd97" />
+      </mesh>
+      <mesh position={[0, 1.34, -0.15]}>
+        <sphereGeometry args={[0.19, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color="#2b2f36" />
+      </mesh>
+    </group>
   );
 }
 
@@ -278,6 +352,10 @@ export function Schlittenbahn({ bahn, lageRef, boden }: { bahn: Bahn; lageRef: R
         <Tor key={i} bahn={bahn} s={START_S + ((ende - START_S) * i) / 4} text={`ZWISCHENZEIT ${i}`} grund="#d98a1f" />
       ))}
       <Tor bahn={bahn} s={ende} text="ZIEL" grund="#c23b3b" />
+      <Sterne bahn={bahn} lageRef={lageRef} />
+      {[0, 1, 2].map((nr) => (
+        <Mitfahrer key={nr} bahn={bahn} lageRef={lageRef} nr={nr} />
+      ))}
       <group ref={schlitten} visible={false}>
         <Kufen farbe="#a9622f" />
       </group>

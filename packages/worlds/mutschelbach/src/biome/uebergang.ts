@@ -16,6 +16,7 @@ import { WUESTE } from './wueste';
 import { LAGEN, rectWelt } from '../lage';
 import { schlittenBahn } from '../relief';
 import { bahnNaehe } from '../schlitten/bahn';
+import { BERG, TAL } from '../schlitten/gondel';
 import { seedNumber } from '../rng';
 import { WELT_SEED } from '../spec';
 
@@ -30,6 +31,7 @@ const VERZAHNT = 45;
 function zwischen(x: number, z: number): boolean {
   if (Math.hypot(x, z) < HEIM_R + 30) return false;
   const saum = VERZAHNT * valueNoise(77, x, z, 60);
+  if ([TAL, BERG].some((o) => Math.hypot(x - o[0], z - o[1]) < 22)) return false;
   if ((aufPiste ??= bahnNaehe(schlittenBahn(), 14))(x, z)) return false;
   if (hochwegDistance(x, z) < 5 || PLAETZE.some((p) => Math.hypot(x - p.x, z - p.z) < p.r)) return false;
   return !LAENDER.some((r) => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z) > saum);
