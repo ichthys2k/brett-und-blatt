@@ -1604,6 +1604,7 @@ const de = {
   'story.level.knifflig': 'kniffliger',
   'story.back': 'Alle Geschichten',
   'story.say': '{name} vorlesen lassen',
+  'story.sayTask': 'Vorlesen',
   'story.next': 'Weiter',
   'story.right': 'Richtig!',
   'story.world': 'Zur Welt',

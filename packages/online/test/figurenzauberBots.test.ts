@@ -116,7 +116,7 @@ describe('Figurenzauber mit Computerspielern', () => {
     expect(g.state().ending!.revealed).toBe(true);
   });
 
-  const rounds = ['burg', 'schule', 'testkarte'].flatMap((map) => [4, 5, 6, 7, 8, ...(map === 'schule' ? [10, 12] : [])].flatMap((seats) => ['eins', 'zwei', 'drei'].map((seed) => ({ map, seats, seed }))));
+  const rounds = ['burg', 'schule', 'altstadt', 'testkarte'].flatMap((map) => [4, 5, 6, 7, 8, ...(map === 'schule' ? [10, 12] : [])].flatMap((seats) => ['eins', 'zwei', 'drei'].map((seed) => ({ map, seats, seed }))));
   const tally: Record<string, number> = {};
 
   it.each(rounds)('$map mit $seats Plätzen ($seed): Runde bis zum Ende, ohne Wände und ohne Verrat', ({ map, seats, seed }) => {
@@ -147,6 +147,18 @@ describe('Figurenzauber mit Computerspielern', () => {
     g.fz('m1', { act: 'start' });
     g.run();
     expect(g.state().ending!.revealed).toBe(true);
+  });
+
+  it('in der Altstadt sammeln Bots alle Siegel und entkommen auch', () => {
+    const outcomes = ['eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'].map((seed) => {
+      const g = setup(7, seed, 'altstadt', 'hard');
+      g.fz('m1', { act: 'start' });
+      let most = 0;
+      g.run(() => void (most = Math.max(most, g.state().seals.length)));
+      return { most, reason: g.state().ending!.reason };
+    });
+    expect(Math.max(...outcomes.map((o) => o.most))).toBe(mapById('altstadt').seals.length);
+    expect(outcomes.some((o) => o.reason === 'escaped'), JSON.stringify(outcomes)).toBe(true);
   });
 
   it('in der Schule sammeln Bots alle Siegel und entkommen auch', () => {
