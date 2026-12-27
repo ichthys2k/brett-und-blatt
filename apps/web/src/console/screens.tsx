@@ -69,6 +69,8 @@ const ConsoleLabor = lazy(() => import('./bewegungslabor/ConsoleLabor').then((m)
 const ConsolePlayground = lazy(() => import('./spielwiese/ConsolePlayground').then((m) => ({ default: m.ConsolePlayground })));
 const ConsoleWorld = lazy(() => import('./welten/ConsoleWorld').then((m) => ({ default: m.ConsoleWorld })));
 import { StadtEinstieg } from './welten/StadtEinstieg';
+import { ToStausee } from './welten/ToStausee';
+import { startsAtStausee } from '../lib/stauseeStart';
 import { LOBBY_WORLD_ID } from '../lib/worlds';
 const ConsolePairingJoin = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePairingJoin })));
 
@@ -92,6 +94,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       if (route.params?.einstieg) return <ConsoleLesson key={`${route.gameId}-${route.params.einstieg}`} gameId={route.gameId} setId={route.params.einstieg} />;
       // Der Sofortstart (`?autostart=1`) läuft weiter über die klassische Seite, ohne Zwischenbild.
       if (route.params?.autostart === '1') return null;
+      // Turmbau beginnt in 3D am Stausee; 2D bleibt wählbar.
+      if (startsAtStausee(route.gameId, route.params)) return <ToStausee />;
       return <ConsoleGame key={`${route.gameId}-${JSON.stringify(route.params ?? {})}`} gameId={route.gameId} params={route.params} />;
     case 'home':
       return <ConsoleLibrary initialFilter={route.filter} initialPlayers={route.players} />;
