@@ -107,8 +107,8 @@ export type Route =
   | { name: 'minigolf'; code?: string }
   /** Brezelbach 3D: alle 3D-Spiele mit offenen Runden, über #/3d. */
   | { name: 'threeD' }
-  /** Figurenzauber (verdeckte Rollen in 3D), unverlinkt über #/figurenzauber[/<code>]. */
-  | { name: 'figurenzauber'; code?: string }
+  /** Figurenzauber (verdeckte Rollen in 3D), über #/figurenzauber[/<code>]; `?vorschau=1` zeigt nur die Karte (Kachelbild). */
+  | { name: 'figurenzauber'; code?: string; preview?: true }
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
@@ -250,7 +250,7 @@ export function parseRoute(hash: string): Route {
   // Die frühere Schneeballwiese (#2107) ist seit 24.12.2026 die Spielart „Arena“ des Schneegestöbers.
   if (parts[0] === 'schneeball') return { name: 'world', worldId: 'schneegestoeber', mode: 'arena' };
   if (parts[0] === '3d') return { name: 'threeD' };
-  if (parts[0] === 'figurenzauber') return { name: 'figurenzauber', ...(parts[1] ? { code: decodeSafe(parts[1]) } : {}) };
+  if (parts[0] === 'figurenzauber') return { name: 'figurenzauber', ...(parts[1] ? { code: decodeSafe(parts[1]) } : params.vorschau === '1' ? { preview: true } : {}) };
   if (parts[0] === 'rumpelpfad') {
     return {
       name: 'obstacleRace',
