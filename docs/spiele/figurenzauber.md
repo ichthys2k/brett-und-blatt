@@ -1,7 +1,9 @@
 # Figurenzauber
 
 Verdeckte Rollen in 3D, gewaltfrei, Vorbild ist die Familie der Rollenspiele à la „Murder Mystery“: eigene Regeln, eigene
-Figuren. Stand 26.12.2026: spielbar nur über den Direktlink `#/figurenzauber`, noch nicht in Bibliothek oder Portalen. Zwei Karten: „Burg Lichtenstein“ (Standard)
+Figuren. Seit 27.12.2026 in der Spielebibliothek, im Start-Regal „Welten & Abenteuer“, unter „3D-Welten“ und (schon vorher)
+als Portal in Mutschelbach; Adresse `#/figurenzauber`. Die Kachel steht in `apps/web/src/lib/directGames.ts`, ihr Bild nimmt
+die CI aus `#/figurenzauber?vorschau=1` (Karte mit eigener Figur, ohne Server). Zwei Karten: „Burg Lichtenstein“ (Standard)
 und „Schule“; die Raumleitung wählt im Warteraum (`figur`-Aktion `map`, nur zwischen den Runden).
 
 ## Regeln
@@ -198,5 +200,5 @@ hat er eine Klappe zum Durchkriechen.
 - Der Server hat keine Physik: Er prüft Tempo und Kartengrenzen, nicht ob jemand durch Wände läuft.
 - Klänge mit Menschen abhören (Lautstärke, Hörradius, ob die Schritte stören).
 - Geisterfunken, VR, eigene Klänge; Gesten mit mehreren Menschen und Sprechblasen auf echtem Handy ausprobieren; Controller und echtes Handy noch nicht in der Hand gehabt (auch nicht mit Vollbild und gefangener Maus).
-- Aufnahme in Bibliothek und Portale, dann auch Text unter `content/neuigkeiten/`.
+- Nicht in den Torbögen des Dorfs (`PORTAL_ZIELE_GEPRUEFT` in `apps/web/src/lib/dorfPortale.ts`).
 - Schneegestöber könnte die Burg übernehmen (dort steht bisher der erfundene Bausatz `schloss`).

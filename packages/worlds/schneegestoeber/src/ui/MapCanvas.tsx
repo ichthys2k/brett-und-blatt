@@ -2,7 +2,7 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react
 
 import { reliefPixels } from '../gelaende';
 import { outlines } from '../bau/orte';
-import { PILES } from '../modi';
+import { PILES, VB_BROOK, VB_END, VB_HALF_W, VB_OUT_FROM, VB_OUT_TO } from '../modi';
 import { areaOf, areaSize, boxesOf, buildingsOf, type Area, type MapSpec } from '../map';
 import type { Vec2 } from '../types';
 import type { Controller } from './controller';
@@ -151,6 +151,24 @@ export function drawMap(g: CanvasRenderingContext2D, px: number, { map, store, c
     g.lineWidth = Math.max(2, unit * 1.6);
     g.stroke();
     dot(view.ship.x, view.ship.z, unit * 5, '#d8566b', '#ffffff');
+  }
+  // Völkerball: Bach, beide Hälften und die Außenstreifen.
+  if (view.mode === 'voelkerball') {
+    const rect = (z0: number, z1: number, color: string, fill: boolean) => {
+      const [x, y] = at(-VB_HALF_W, z0);
+      const [x1, y1] = at(VB_HALF_W, z1);
+      if (fill) {
+        g.fillStyle = color;
+        g.fillRect(x, y, x1 - x, y1 - y);
+      } else {
+        g.strokeStyle = color;
+        g.lineWidth = Math.max(1, unit * 0.8);
+        g.strokeRect(x, y, x1 - x, y1 - y);
+      }
+    };
+    rect(-VB_BROOK + 0.15, VB_BROOK - 0.15, '#3d8fd1', true);
+    for (const [z0, z1] of [[VB_BROOK, VB_END], [-VB_END, -VB_BROOK]] as const) rect(z0, z1, '#1f4f8a', false);
+    for (const [z0, z1] of [[VB_OUT_FROM, VB_OUT_TO], [-VB_OUT_TO, -VB_OUT_FROM]] as const) rect(z0, z1, '#b4531f', false);
   }
   // Schneeballvorrat: die Haufen als weiße Rauten, damit man sie nicht mit Figuren verwechselt.
   if (view.mode === 'vorrat') {

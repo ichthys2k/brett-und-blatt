@@ -271,7 +271,7 @@ export const BOT_TUNE: Readonly<Record<'leicht' | 'mittel' | 'schwer', BotTune>>
  * Was eine Spielart anders macht, steht hier als Daten; alles Übrige gilt für alle. „Klassisch“ zeigt nur auf die Werte oben, damit
  * sich die bisherige Runde nicht ändert (`test/klassisch.test.ts`).
  */
-export const MODE_IDS = ['klassisch', 'kurz', 'koop', 'arena', 'frost', 'vorrat'] as const;
+export const MODE_IDS = ['klassisch', 'kurz', 'koop', 'arena', 'frost', 'vorrat', 'voelkerball'] as const;
 export type ModeId = (typeof MODE_IDS)[number];
 
 /** Näher als so weit formen Bots vor Fremden keinen Ball, im engen Kreis (`tightFrom`) erst ganz dicht nicht mehr. */
@@ -372,6 +372,16 @@ export const MODES: Readonly<Record<ModeId, ModeTune>> = {
     ...CLASSIC,
     name: 'Schneeballvorrat',
     hint: 'Ein Treffer schneit ein. Höchstens drei Bälle, Nachschub gibt es nur an den Schneehaufen.',
+    flight: 0,
+    section: () => ({ size: Infinity, places: 0 }),
+    returnSteps: 0,
+    tightFrom: 0,
+  },
+  // Die Regeln stehen in `modi.ts`, `frost.ts` (Durchgänge) und `sim.ts`.
+  voelkerball: {
+    ...CLASSIC,
+    name: 'Völkerball',
+    hint: 'Zwei Teams, ein Bach dazwischen: Wer getroffen wird, wirft von hinter dem anderen Feld weiter. Drei Durchgänge gewinnen.',
     flight: 0,
     section: () => ({ size: Infinity, places: 0 }),
     returnSteps: 0,

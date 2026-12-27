@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { controllerGrade } from '../lib/controllerGrade';
 import { useFavorites } from '../lib/favorites';
 import { FILTER_TABS, PLAYER_COUNTS, libraryGames, loadPlayerCount, parseFilter, releaseDateText, savePlayerCount, type FilterId } from '../lib/gameCatalog';
+import { DIRECT_GAMES } from '../lib/directGames';
 import { mathPresetsFor } from '../lib/mathPresets';
 import { games } from '../lib/registry';
 import { paths } from '../lib/router';
@@ -13,6 +14,7 @@ import { filterWorlds, featuredWorlds } from '../lib/worlds';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConsoleFrame } from './ConsoleFrame';
 import { rootFontScale } from './useKnsLayout';
+import { WorldTile } from './dreiD/ConsoleThreeD';
 import { GameTile } from './GameTile';
 import { isNewcomer } from '../lib/newcomer';
 import { StadtEinstieg } from './stadt/StadtEinstieg';
@@ -56,7 +58,9 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
   const threeDImage = useGameShots('mutschelbach')[0]?.src;
   const showWorlds = filter === 'worlds' || filter === 'all' || filter === 'newest' || query.trim().length > 0;
   const worldsList = showWorlds ? filterWorlds(featuredWorlds, players, query) : [];
-  const totalCount = list.length + worldsList.length;
+  // Eigenständige 3D-Spiele (Figurenzauber) haben eine eigene Kachel; bei denselben Filtern wie die Welten.
+  const directList = showWorlds ? filterWorlds(DIRECT_GAMES, players, query) : [];
+  const totalCount = list.length + worldsList.length + directList.length;
   const presets = filter === 'math' && !query.trim() ? mathPresetsFor(games, players) : [];
   const reset = () => {
     setFilter('all');
@@ -196,6 +200,11 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                 />
               </li>
             )}
+            {directList.map((game, index) => (
+              <li key={game.id}>
+                <WorldTile game={game} idPrefix="bibliothek" autoFocus={worldsList.length === 0 && list.length === 0 && index === 0} />
+              </li>
+            ))}
             {list.map((info, index) => (
               <li key={info.id}>
                 <GameTile info={info} href={paths.setup(info.id)} favorite={favorites.includes(info.id)} grade={controllerGrade(info.id)} released={filter === 'newest' && !query.trim() ? releaseDateText(info.id) : undefined} autoFocus={worldsList.length === 0 && index === 0} />
