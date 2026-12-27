@@ -29,7 +29,7 @@ import {
 } from '@brett-und-blatt/hud';
 import { formatRunClock, legendEntries, starsForTime, type ActionDef } from '@brett-und-blatt/hud/light';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
-import { WORLD_POSE_FLAG_DRAGON } from '@brett-und-blatt/online';
+import { WORLD_DRAGON_MAX_SPEED, WORLD_POSE_FLAG_DRAGON } from '@brett-und-blatt/online';
 import {
   AvatarRig3D,
   MeshHostTransport,
@@ -3314,7 +3314,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         localMemberId: you,
         serverUrl: iceServerUrl ?? undefined,
         forceFallback: Boolean(forceFallback),
-        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: MUTSCHELBACH_SCENE_MAX_X, minY: -20, maxY: 400, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS } },
+        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: MUTSCHELBACH_SCENE_MAX_X, minY: -20, maxY: 400, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS }, dragonSpeed: WORLD_DRAGON_MAX_SPEED },
         travelTargets: MUTSCHELBACH_TRAVEL_TARGETS,
         flightPaths: MUTSCHELBACH_FLIGHT_PATHS,
         // Nur Emotes und Schnellsätze mit fester Kennung; der Absender kommt vom Transport und ist nicht fälschbar.
