@@ -169,7 +169,7 @@ export function graber(bahn: Bahn): (x: number, z: number, h: number) => number 
       const d = Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
       if (d < best) [best, y, s] = [d, a.y + (b.y - a.y) * t, (i + t) * SCHRITT];
     }
-    const quer = Math.min(1, Math.max(0, (best - BETT) / 6));
+    const quer = Math.min(1, Math.max(0, (best - BETT) / 9));
     const laengs = Math.min(1, Math.max(0, (s - 45) / 25));
     const anteil = (1 - quer) * (1 - laengs);
     return anteil > 0 ? h + (y - 0.15 - h) * anteil : h;
