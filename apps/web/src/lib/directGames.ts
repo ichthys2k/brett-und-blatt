@@ -29,7 +29,7 @@ export const FIGURENZAUBER = {
 export const ECHAZWERK = {
   id: 'echazwerk',
   name: 'Echazwerk',
-  symbol: '🏭',
+  symbol: '🏗',
   players: { min: 1, max: 1 },
   meta: '3D-Aufbauspiel an der Echaz · 1 Spieler',
   description: 'Baue Werkstätten und Förderbahnen und mach aus einer Wiese eine Stadt voller Handwerk: von der ersten Mutschel bis zum roten Tuch der Zünfte.',
