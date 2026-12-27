@@ -6,6 +6,7 @@ import { REGENWALD } from './biome/regenwald';
 import { SAVANNE } from './biome/savanne';
 import { WUESTE } from './biome/wueste';
 import { WUESTE_WELT } from './lande';
+import { HOCHALB_GEBIET } from './gebirge';
 
 /*
  * Landschaften rund um Mutschelbach (#2252, Vorhaben Tier-Biome #2248) als Daten; Mischregeln in `weltbau/landschaft`.
@@ -29,7 +30,20 @@ export const ECHAZ_AUEN: Landschaft = {
 /** Wetter der Stadt und des Umlands außerhalb der Länder. */
 export const STADT_WETTER = { regen: 0.12, winterSchnee: 0.15 } as const;
 
-export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map(landschaftWelt)];
+/** Das Hochgebirge im Südwesten: klare Luft, weite Sicht, oft Schnee. */
+export const HOCHALB: Landschaft = {
+  id: 'hochalb',
+  name: 'Hochalb',
+  gebiet: HOCHALB_GEBIET,
+  rand: 180,
+  farbe: [205, 222, 244],
+  daemmerFarbe: [214, 160, 176], nachtFarbe: [30, 44, 84], sterne: 1.4, wetter: { schnee: 0.3, nebel: 0.1, winterSchnee: 0.6 }, wolkig: 0.8,
+  hemi: 1.15,
+  sonne: 1.15,
+  sicht: 1,
+};
+
+export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map(landschaftWelt), HOCHALB];
 
 /** Die Landschaft, in der `(x, z)` liegt (nur ihr Gebiet, ohne Mischrand). */
 export const landschaftAn = (x: number, z: number): Landschaft | null =>

@@ -75,6 +75,10 @@ import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
+import { flaeche as bahnFlaeche } from '../schlitten/bahn';
+import { Schlittenbahn } from './Schlitten';
+import { schlittenOrt, useSchlitten, type SchlittenSzene } from './useSchlitten';
+import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_HUD } from '../hud';
 import { Golf } from './Golf';
@@ -506,6 +510,8 @@ interface SceneProps {
   turm: TurmSzene;
   /** Stausee auf der Alb. */
   see: SeeSzene;
+  /** Probefahrt auf der Schlittenbahn. */
+  schlitten: SchlittenSzene;
   /** Ein Tor zu einer Nebenwelt (oder zurück) ist in Reichweite. */
   onTor: (tor: TorNah | null) => void;
   /** Greifenreisen (#2409): die Horste, der laufende Flug und was die Szene davon meldet. */
@@ -656,7 +662,7 @@ const HINWEISLEISTE = 68;
 
 const FARBEN_GL = { antialias: true, ...FARBKURVE };
 
-function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
+function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -950,6 +956,10 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   const gemeldetFuer = useRef<object | null>(null);
   const sprungLatch = useRef(false);
   const aktionLatch = useRef(false);
+  const sprungGehalten = useRef(false);
+  const warSchlitten = useRef(false);
+  const warFov = useRef(false);
+  const kameraZiel = useMemo(() => new Vector3(), []);
   const vorigesPhys = useRef<CharacterMotionState | null>(null);
 
   // Szenenwechsel: Der Stand der alten Physik gilt nicht mehr, bis die neue läuft.
@@ -976,6 +986,11 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         physikRef.current = null;
         flieger.current.delete('ich');
         greif.onEnde(null);
+      }
+      // Und die Schlittenfahrt (ohne den Sprung an die Talstation).
+      if (schlitten.lageRef.current.aktiv) {
+        schlitten.ende();
+        warSchlitten.current = false;
       }
       // Auch die Runde am Turm.
       if (turm.lageRef.current.aktiv) {
@@ -1011,7 +1026,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       delete (w as { __mutschelPos?: () => number[] }).__mutschelPos;
       warpRef.current = null;
     };
-  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde, golf.apiRef, golf.onAbbruch, mitmachen.fahrtRef, mitmachen.onFahrtEnde, turm.lageRef, turm.onAbbruch, see.lageRef, see.onAbbruch]);
+  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde, golf.apiRef, golf.onAbbruch, mitmachen.fahrtRef, mitmachen.onFahrtEnde, turm.lageRef, turm.onAbbruch, see.lageRef, see.onAbbruch, schlitten.lageRef, schlitten.ende]);
 
   // In VR gleitet man mit dem linken Stick (kein Teleport: die Stadt hat kein Blockraster zum Zielen).
   useEffect(() => {
@@ -1033,7 +1048,8 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     const fahrt = mitmachen.fahrtRef.current;
     // Auf dem Greifen und im Boot lenkt die Eingabe nicht die Figur: danach steht sie wieder.
     if (flug || fahrt) manager.stopAutoRun();
-    const offen = overlayRef.current || flug !== null || fahrt !== null;
+    const rodelt = schlitten.lageRef.current.aktiv;
+    const offen = overlayRef.current || flug !== null || fahrt !== null || rodelt;
     // Minigolf: Am Ball zielen und schlagen die Eingaben, die Figur geht von selbst mit.
     const golfApi = golf.apiRef.current;
     const amBall = golfApi.aktiv && !flug && !fahrt;
@@ -1198,6 +1214,37 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         vx = vz = 0;
         mitmachen.onFahrtEnde(true);
       }
+    } else if (rodelt) {
+      // Schlittenbahn: Die Fahrt rechnet für sich, die Figur sitzt auf dem Schlitten.
+      manager.stopAutoRun();
+      schlitten.bild(dt, {
+        seite: overlayRef.current ? 0 : smp.input.move[0],
+        ducken: smp.input.crouchHeld === true || smp.input.move[1] > 0.5,
+        bremsen: smp.input.move[1] < -0.5,
+        sprung: smp.input.jumpHeld && !sprungGehalten.current,
+      });
+      sprungGehalten.current = smp.input.jumpHeld;
+      const f = schlitten.lageRef.current.f;
+      const o = schlittenOrt(schlitten.bahn, f.s, f.d, f.y);
+      s.pos = o.pos;
+      pose.current.motion = undefined;
+      pose.current.yaw = Math.atan2(o.vor[0], o.vor[1]);
+      s.yaw = pose.current.yaw - Math.PI;
+      clip = 'sitzen';
+      grounded = !f.luft;
+      physikRef.current = null;
+      teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+      warSchlitten.current = true;
+    } else if (warSchlitten.current) {
+      // Fahrt beendet: an die Talstation.
+      warSchlitten.current = false;
+      const tal = BERG_PLAETZE[0]!;
+      s.pos = [tal.x + 6, welt.relief.y(tal.x + 6, tal.z + 6), tal.z + 6];
+      teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
+      physikRef.current = null;
+      teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
     } else if (see.lageRef.current.reitet) {
       // Stausee: Die Figur steht oben auf ihrem Turm, die Physik ruht.
       const platz = see.lageRef.current.ich ?? 0;
@@ -1543,11 +1590,34 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
           camera.updateProjectionMatrix();
         }
       }
+      if (schlitten.lageRef.current.aktiv) {
+        // Rennkamera: tief hinter dem Schlitten, mit wachsendem Tempo weiter Blickwinkel.
+        const f = schlitten.lageRef.current.f;
+        const hinten = schlittenOrt(schlitten.bahn, Math.max(0, f.s - 7), f.d * 0.55, 0);
+        const bodenHinten = bahnFlaeche(schlitten.bahn, f.s - 7, f.d * 0.55).y;
+        const ziel: [number, number, number] = [hinten.pos[0], Math.max(bodenHinten + 1.6, f.y + 2.6), hinten.pos[2]];
+        const [vx0, vz0] = hinten.vor;
+        if (f.s < 12) ziel[0] -= vx0 * 6, (ziel[2] -= vz0 * 6);
+        const nah = camera.position.distanceToSquared(kameraZiel.set(...ziel)) < 900;
+        camera.position.lerp(kameraZiel, nah ? 1 - Math.exp(-dt * 9) : 1);
+        const vorn = schlittenOrt(schlitten.bahn, f.s + 9, f.d * 0.4, 0);
+        camera.lookAt(vorn.pos[0], f.y + 0.2 + (bahnFlaeche(schlitten.bahn, f.s + 9, f.d * 0.4).y - bahnFlaeche(schlitten.bahn, f.s, f.d).y) * 0.7, vorn.pos[2]);
+        if (camera instanceof PerspectiveCamera) {
+          const fov = KAMERA_FOV + (prefersReducedMotion() ? 0 : Math.min(22, Math.max(0, f.v - 8) * 0.9));
+          camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 4));
+          camera.updateProjectionMatrix();
+        }
+        warFov.current = true;
+      } else if (warFov.current && camera instanceof PerspectiveCamera) {
+        warFov.current = false;
+        camera.fov = KAMERA_FOV;
+        camera.updateProjectionMatrix();
+      }
       // Die eigene Figur steht dann nicht im Bild.
-      const verdeckt = !amBall && (kamera.hideFigure || Boolean(tisch));
+      const verdeckt = !amBall && !schlitten.lageRef.current.aktiv && (kamera.hideFigure || Boolean(tisch));
       if (verdeckt !== ichAnsicht) setIchAnsicht(verdeckt);
       // In der Ich-Ansicht blickt die Figur dorthin, wohin man schaut.
-      if (zoomRef.current === 0 && !flug && !amBall) pose.current.yaw = s.yaw + Math.PI;
+      if (zoomRef.current === 0 && !flug && !amBall && !schlitten.lageRef.current.aktiv) pose.current.yaw = s.yaw + Math.PI;
     }
     warInVr.current = xrSession !== null;
     const unter = !dort && xrSession === null && camera.position.y < WASSER_Y && welt.relief.y(camera.position.x, camera.position.z) < WASSER_Y;
@@ -1649,6 +1719,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
       <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
       <FlussWasser schlicht={vr.presenting || sparsam} />
+      <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} />
       <Parcours
         physikRef={physikRef}
         pushRef={pushRef}
@@ -2415,6 +2486,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [gemeinsamSpiel, gemeinsamIch]);
   const turmLaeuft = turmRunde !== null || (gemeinsamSpiel && gemeinsamIch !== null);
   // --- Stausee: Wahl, Runde gegen Bots, Wasserstand und Turmhöhen; nichts wird gespeichert. ---
+  const schlitten = useSchlitten();
+  // Sofortstart für die Probefahrt: `?schlitten=1`.
+  const schlittenStart = schlitten.start;
+  useEffect(() => {
+    if (/[?&]schlitten=1\b/.test(window.location.href)) schlittenStart();
+  }, [schlittenStart]);
   const seeLage = useRef<SeeLage>(neueSeeLage());
   const [seeNahDran, setSeeNah] = useState(false);
   const [seeWahlOffen, setSeeWahlOffen] = useState(false);
@@ -3331,6 +3408,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         { id: 'turmplatz', label: 'Turmplatz (Turmbau)', hint: 'Vor dem Gartentor, an die Tafel', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(TURM_START.x, TURM_START.z, TURM_START.yaw); }, attrs: { 'data-schnellreise': 'turmplatz' } },
         { id: 'ruebenacker', label: 'Königsgarten (Rübenacker)', hint: 'Bei der Streuobstwiese, an den Spieltisch', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(ACKER_ANKUNFT.x, ACKER_ANKUNFT.z, ACKER_ANKUNFT.yaw); }, attrs: { 'data-schnellreise': 'ruebenacker' } },
         { id: 'stausee', label: 'Stausee Glems', hint: 'Auf die Alb an die Infotafel', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(SEE_START.x, SEE_START.z, SEE_START.yaw); }, attrs: { 'data-schnellreise': 'stausee' } },
+        { id: 'schlittenbahn', label: 'Schlittenbahn (Probefahrt)', hint: 'Vom Mutschelhorn ins Tal gegen die Uhr', onSelect: () => { golfEnde(); aufstehen(); schlitten.start(); }, attrs: { 'data-schnellreise': 'schlitten' } },
+        ...(schlitten.stand.aktiv ? [{ id: 'schlitten-ende', label: 'Schlittenfahrt abbrechen', onSelect: schlitten.ende, attrs: { 'data-option': 'schlitten-ende' } }] : []),
         { id: 'glockenlauf', label: 'Glockenlauf (Parcours)', hint: 'An den Start bei der Marienkirche', onSelect: zumStart, attrs: { 'data-schnellreise': 'glockenlauf' } },
         // Während des Laufs: aufhören, ohne wegzureisen; dann setzt ein Sturz nicht mehr zurück.
         ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
@@ -3556,6 +3635,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             onAusgang: golfAusgang,
           }}
           turm={{ lageRef: turmLage, aktiv: turmLaeuft, onNah: setTurmNah, onAbbruch: turmAbbruch }}
+          schlitten={schlitten}
           see={{ lageRef: seeLage, aktiv: seeLaeuft, onNah: setSeeNah, onAbbruch: seeAbbruch }}
           greif={{ horste, flugRef, fliegt: flug !== null, onHorst: setHorst, onEnde: flugEnde }}
           feld={{ parzellen, eigene: eigeneParzelle, beete: feld?.beete ?? [], nachbarn, onNah: setFeldAn, onNachbar: setBeiNachbar }}
@@ -3613,7 +3693,16 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
           modeButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
           keyLegend: <KeyLegend entries={legende} />,
-          run: golfSpielt ? (
+          run: schlitten.stand.aktiv ? (
+            <RunTrack
+              phase={schlitten.stand.wartet > 0 ? 'ready' : 'running'}
+              timeMs={schlitten.stand.wartet > 0 ? null : schlitten.stand.zeitMs}
+              label="Schlittenbahn"
+              progress={{ done: schlitten.stand.zwischen, total: 3, noun: 'Zwischenzeiten' }}
+              bestMs={schlitten.bestMs}
+              note={schlitten.stand.wartet > 0 ? `Gleich geht’s los: ${schlitten.stand.wartet} · links/rechts lenken, vor ducken, zurück bremsen` : `${schlitten.stand.kmh} km/h`}
+            />
+          ) : golfSpielt ? (
             <GolfLeiste runde={golfRunde} stand={golfStand} />
           ) : laufStand.lauf.phase === 'running' || laufStand.imGebiet ? (
               <RunTrack
@@ -3625,7 +3714,19 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                 note={`Mutscheln ${gefunden.size} von ${MUTSCHELN.length}`}
               />
             ) : null,
-          result: ergebnis ? (
+          result: schlitten.ergebnis ? (
+            <ResultCard
+              title="Im Ziel!"
+              timeMs={schlitten.ergebnis.ms}
+              bestMs={schlitten.bestMs ?? schlitten.ergebnis.ms}
+              newBest={schlitten.ergebnis.newBest}
+              note={`Weitester Sprung: ${schlitten.ergebnis.flug.toFixed(1).replace('.', ',')} s in der Luft`}
+              againLabel="Nochmal"
+              backLabel="Absteigen"
+              onAgain={schlitten.start}
+              onBack={schlitten.ende}
+            />
+          ) : ergebnis ? (
             <ResultCard
               title="Die Glocke läutet!"
               timeMs={ergebnis.ms}

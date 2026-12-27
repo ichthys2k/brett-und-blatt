@@ -5,6 +5,7 @@
  * wenigen Modellen je Gegend, damit eine Ansicht nicht mehr kostet als dort.
  */
 import type { Biom, Pflanze } from '../biome';
+import { hochwegDistance, massiv, PLAETZE } from '../gebirge';
 import { HEIM_R, richtung, type Richtung } from '../kranz';
 import { valueNoise } from '../rng';
 import { ALBPASS } from './albpass';
@@ -13,10 +14,14 @@ import { REGENWALD } from './regenwald';
 import { SAVANNE } from './savanne';
 import { WUESTE } from './wueste';
 import { LAGEN, rectWelt } from '../lage';
+import { schlittenBahn } from '../relief';
+import { bahnNaehe } from '../schlitten/bahn';
 import { seedNumber } from '../rng';
 import { WELT_SEED } from '../spec';
 
 const LAENDER = [ALBPASS, SAVANNE, BAMBUSBERGE, REGENWALD, WUESTE].map((b) => rectWelt(LAGEN[b.land!], b.landschaft.gebiet));
+
+let aufPiste: ((x: number, z: number) => boolean) | undefined;
 
 /** So weit vor dem Rand eines Landes endet dessen eigener Saum: Dort pflanzt der Übergang mit. */
 const VERZAHNT = 45;
@@ -25,16 +30,22 @@ const VERZAHNT = 45;
 function zwischen(x: number, z: number): boolean {
   if (Math.hypot(x, z) < HEIM_R + 30) return false;
   const saum = VERZAHNT * valueNoise(77, x, z, 60);
+  if ((aufPiste ??= bahnNaehe(schlittenBahn(), 14))(x, z)) return false;
+  if (hochwegDistance(x, z) < 5 || PLAETZE.some((p) => Math.hypot(x - p.x, z - p.z) < p.r)) return false;
   return !LAENDER.some((r) => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z) > saum);
 }
 
 /** Südlich davon liegt Savanne, davor das grüne Albhochland. */
 const SAVANNE_AB = 1600;
 
-type Gegend = Richtung | 'hochland';
+type Gegend = Richtung | 'hochland' | 'bergwald' | 'baumgrenze' | 'gipfel';
 
 export function gegend(x: number, z: number): Gegend {
-  const r = richtung(seedNumber(WELT_SEED), x, z);
+  const seed = seedNumber(WELT_SEED);
+  // Höhenstufen der Hochalb: Bergwald, verschneite Tannen, darüber nur Fels.
+  const berg = massiv(seed, x, z) + (valueNoise(80, x, z, 60) - 0.5) * 30;
+  if (berg > 25) return berg < 140 ? 'bergwald' : berg < 215 ? 'baumgrenze' : 'gipfel';
+  const r = richtung(seed, x, z);
   return r === 'sued' && z < SAVANNE_AB + 120 * (valueNoise(78, x, z, 130) - 0.5) ? 'hochland' : r;
 }
 
@@ -60,6 +71,7 @@ const GOLD = [222, 188, 96] as const;
 const KAKTUS = [96, 138, 78] as const;
 const SANDSTEIN = [206, 160, 112] as const;
 const GRAU = [150, 144, 132] as const;
+const KALKGRAU = [214, 208, 190] as const;
 
 /** Bäume und Felsen: Anteile am Raster von 22 m. */
 const GROSS: Readonly<Record<Gegend, Liste>> = {
@@ -76,6 +88,9 @@ const GROSS: Readonly<Record<Gegend, Liste>> = {
     return { model: 'tree_plateau', scale: [10 * g, 7 * g, 10 * g], kern: [0.45, 5] };
   }], [0.2, fels('rock_largeC', 4.5)]],
   hochland: [[0.14, baum('tree_pineRoundA', 4.5)], [0.2, baum('tree_fat', 5, 0.7)], [0.23, fels('rock_largeB', 4)]],
+  bergwald: [[0.34, baum('tree_pineTallA', 6.5)], [0.46, baum('tree_pineRoundA', 5)]],
+  baumgrenze: [[0.16, baum('tree_pineRoundA', 3.5)], [0.22, fels('rock_largeA', 5, KALKGRAU)]],
+  gipfel: [[0.1, fels('rock_tallA', 5, KALKGRAU)]],
   // Seenhügel.
   suedwest: [[0.2, baum('tree_oak', 7, 0.6)], [0.32, baum('tree_default', 6)]],
   west: [[0.2, (w) => {
@@ -93,6 +108,9 @@ const KLEIN: Readonly<Record<Gegend, Liste>> = {
   suedost: [[0.32, kraut('grass_large', 3.5, DUERR)], [0.36, kraut('plant_bushSmall', 3, DUERR)]],
   sued: [[0.32, kraut('grass_large', 4, GOLD)], [0.36, kraut('plant_bushSmall', 3.5)]],
   hochland: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_purpleA', 3)], [0.31, kraut('stone_smallFlatA', 3)]],
+  bergwald: [[0.2, kraut('grass_leafs', 3.5)], [0.25, kraut('stone_smallFlatA', 3.5, KALKGRAU)]],
+  baumgrenze: [[0.08, kraut('stone_smallFlatA', 4, KALKGRAU)]],
+  gipfel: [[0.06, kraut('stone_smallFlatA', 4, KALKGRAU)]],
   suedwest: [[0.2, kraut('grass_leafs', 3.5)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('flower_purpleA', 3)]],
   west: [[0.22, kraut('grass_leafs', 3.5)], [0.28, kraut('crops_bambooStageB', 5, [124, 170, 72])]],
 };
