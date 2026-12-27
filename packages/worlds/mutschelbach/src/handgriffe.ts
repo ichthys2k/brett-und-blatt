@@ -12,12 +12,13 @@ import type { Stelle } from './geschichtsort';
 import { uferZ } from './muehle';
 import { WASSER_Y } from './relief';
 import type { Welt } from './welt';
+import { istLernhandgriff, lernAktiv, lernBau, lernHinweis, lernPlaetze, lernTafel, lernTeile, lernTun, type Lernhandgriff } from './handgriffe2';
 
-export type Handgriff = Extract<AuftragsMechanik, { art: 'werfen' | 'angeln' | 'wiegen' | 'trittsteine' | 'spiegel' | 'huetten' }>;
+export type Handgriff = Extract<AuftragsMechanik, { art: 'werfen' | 'angeln' | 'wiegen' | 'trittsteine' | 'spiegel' | 'huetten' }> | Lernhandgriff;
 type Art<A extends Handgriff['art']> = Extract<Handgriff, { art: A }>;
 
 export const istHandgriff = (m: AuftragsMechanik): m is Handgriff =>
-  m.art === 'werfen' || m.art === 'angeln' || m.art === 'wiegen' || m.art === 'trittsteine' || m.art === 'spiegel' || m.art === 'huetten';
+  m.art === 'werfen' || m.art === 'angeln' || m.art === 'wiegen' || m.art === 'trittsteine' || m.art === 'spiegel' || m.art === 'huetten' || istLernhandgriff(m);
 
 const komma = (n: number): string => String(n).replace('.', ',');
 
@@ -130,6 +131,7 @@ export const teilerHinweis = (teiler: number): string =>
 // --- Gemeinsame Schnittstelle ---
 
 export function handgriffTeile(m: Handgriff): string[] {
+  if (istLernhandgriff(m)) return lernTeile(m);
   switch (m.art) {
     case 'werfen':
     case 'wiegen':
@@ -150,6 +152,7 @@ export const zellenOrt = (ursprung: Ortspunkt, zelle: number, [c, r]: Zelle): Or
 
 /** Alle Punkte, um die herum Gebautes zählt. */
 export function handgriffPlaetze(m: Handgriff): Ortspunkt[] {
+  if (istLernhandgriff(m)) return lernPlaetze(m);
   switch (m.art) {
     case 'werfen':
       return [m.linie.platz, ...KORB_ORTE.map(([dx, dz]) => [m.linie.platz[0] + dx, m.linie.platz[1] + dz] as Ortspunkt)];
@@ -175,6 +178,7 @@ export interface Bauhilfe {
 
 /** Stellt die Stellen in die Welt; `false`: kein Platz. */
 export function handgriffBau(welt: Welt, m: Handgriff, h: Bauhilfe): boolean {
+  if (istLernhandgriff(m)) return lernBau(welt, m, h);
   switch (m.art) {
     case 'werfen':
       // Auch für die Körbe muss Platz sein.
@@ -221,6 +225,7 @@ export function handgriffBau(welt: Welt, m: Handgriff, h: Bauhilfe): boolean {
 
 /** Die Stellen, an denen während der Tat etwas zu tun ist. */
 export function handgriffAktiv(m: Handgriff, erledigt: ReadonlySet<string>): string[] {
+  if (istLernhandgriff(m)) return lernAktiv(m, erledigt);
   const offen = handgriffTeile(m).some((t) => !erledigt.has(t));
   switch (m.art) {
     case 'werfen':
@@ -239,6 +244,7 @@ export function handgriffAktiv(m: Handgriff, erledigt: ReadonlySet<string>): str
 }
 
 export function handgriffTafel(m: Handgriff, erledigt: ReadonlySet<string>, lage: Lage, station: string): AuftragsTafel | null {
+  if (istLernhandgriff(m)) return lernTafel(m, erledigt, lage, station);
   switch (m.art) {
     case 'werfen': {
       const r = wurfrunde(m, erledigt)!;
@@ -315,6 +321,7 @@ export function handgriffTafel(m: Handgriff, erledigt: ReadonlySet<string>, lage
 
 export function handgriffTun(m: Handgriff, erledigt: ReadonlySet<string>, lage: Lage, aktion: AuftragsAktion): { lage: Lage; meldung?: string; teil?: string } {
   if (aktion.art === 'weiter') return { lage: { ...lage, wahl: (lage.wahl ?? 0) + 1 } };
+  if (istLernhandgriff(m)) return lernTun(m, erledigt, lage, aktion);
   switch (m.art) {
     case 'werfen': {
       const r = wurfrunde(m, erledigt);
@@ -384,7 +391,8 @@ export function handgriffTun(m: Handgriff, erledigt: ReadonlySet<string>, lage: 
 }
 
 /** Zeile unter dem Ortsnamen. */
-export function handgriffHinweis(m: Handgriff, lage: Lage): string | null {
+export function handgriffHinweis(m: Handgriff, lage: Lage, erledigt: ReadonlySet<string> = new Set()): string | null {
+  if (istLernhandgriff(m)) return lernHinweis(m, erledigt, lage);
   if (m.art !== 'huetten' || !lage.traegt) return null;
   return `Das Schaf mit der ${m.tiere.find((t) => t.teil === lage.traegt)!.zahl} läuft mit`;
 }

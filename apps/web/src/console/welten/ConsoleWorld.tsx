@@ -58,6 +58,7 @@ import { storage, type Profile } from '../../lib/storage';
 import { StadtLadebild } from './StadtLadebild';
 import { LOBBY_WORLD_ID, isLobbyWorld, loadWorldUi, worldInfoById, type WorldUiComponent, type WorldUiComponentProps } from '../../lib/worlds';
 import { useShotImages } from '../../lib/gameShots';
+import { chooseStausee, STAUSEE_GAME } from '../../lib/stauseeStart';
 import { STADT_PORTALE, ankunftMerken, ankunftNehmen, nebenSpiel, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
 import { ConsoleFrame, WORLD_RETURN_KEY, worldReturnOr } from '../ConsoleFrame';
 import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
@@ -809,6 +810,15 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           {...(stadt ? { feld } : {})}
           {...(stadt && werk ? { werk } : {})}
           {...(stadt && turmOnline ? { turmOnline } : {})}
+          {...(stadt
+            ? {
+                onStauseeFlach: () => {
+                  chooseStausee(false);
+                  connection?.leave();
+                  navigate(paths.setup(STAUSEE_GAME));
+                },
+              }
+            : {})}
           {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
           {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, overlayInVr: true, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
           reaction={reaction}

@@ -109,6 +109,11 @@ import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schne
 import { KartenReise, ReiseListe } from './KartenReise';
 import { LandMinikarte, Landkarte } from './Landkarte';
 import type { KartenLage, Marke } from '../karte/ansicht';
+import { kachelnZu } from '../karte/kacheln';
+import { kartenEintraege } from '../karte/namen';
+import { STIL_GEMALT } from '../karte/stil';
+import { stempelBild } from '../stempelBilder';
+import { karteTafel, stempelTafel, vrSichtNach, vrStartSicht, zieleTafel, type VrSicht } from '../vrKarte';
 import { GREIF_STATIONEN, absteigen, flugLage, flugSchritt, flugTempo, flugStart, greifHorste, greifStation, horstAn, naechsterHalt, type Flug, type Horst } from '../greifen';
 import { Fahrtwind, Greife, REITHOEHE, type GreifLage } from './Greifen';
 import { Greifenkarte } from './Greifenkarte';
@@ -370,6 +375,8 @@ export interface MutschelbachWorldViewProps {
   werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; /** Feste Körper der Zutat; ändern sie sich, lädt die Physik neu. */ blocker?: readonly Blocker[] };
   /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
   arrival?: string | null;
+  /** Am Stausee zurück zu Turmbau in 2D (Spielseite). */
+  onStauseeFlach?: (() => void) | undefined;
   /** Ein Fenster der Web-App liegt über der Welt: die Steuerung ruht. */
   overlayOpen?: boolean;
   /** Leuteband (Party, Raum, Stumm/Ausblenden/Melden) aus der Web-App. */
@@ -578,7 +585,7 @@ interface MitmachSzene {
 const WEIT_WEG: readonly [number, number, number] = [0, -10_000, 0];
 
 /** Was die große VR-Tafel zeigt. */
-type VrTafelAnsicht = VrSagenAnsicht | 'ort' | 'greif' | 'reise' | 'reise-land';
+type VrTafelAnsicht = VrSagenAnsicht | 'ort' | 'greif' | 'reise' | 'reise-land' | 'karte' | 'buch' | 'ziele';
 
 interface VrSzene {
   presenting: boolean;
@@ -1925,7 +1932,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt, onStauseeFlach }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -1955,6 +1962,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const auftrag = arrival ? auftragMitId(arrival) : undefined;
     if (auftrag) return { x: auftrag.ankunft[0], z: auftrag.ankunft[1], yaw: auftrag.ankunft[2] };
     if (arrival === MARKT_ANKUNFT) return { x: MARKT_START[0], z: MARKT_START[1], yaw: MARKT_START[2] };
+    // Von der Spielseite Turmbau: auf die Dammkrone, das Fenster zur Runde geht gleich auf.
+    if (arrival === 'stausee') return { x: SEE_START.x, z: SEE_START.z, yaw: SEE_START.yaw };
     // Aus einem Link („Hin da“ unter „Was ist neu?“): Turmplatz oder ein Ziel der Schnellreise.
     const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
     if (link) return { x: link.x, z: link.z, yaw: link.yaw };
@@ -2132,7 +2141,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const erledigt = anbindung.tat;
     const aktiv = auftragAktiv(bau, erledigt, lage);
     const zurueck = { label: daten.mechanik.art === 'huetten' ? 'Schaf stehen lassen' : 'Zurücklegen', bleibt: true, run: () => auftragTu(daten.id, { art: 'zuruecklegen' }) };
-    const traegt = lageHinweis(daten, lage);
+    const traegt = lageHinweis(daten, lage, erledigt ? new Set(erledigt) : undefined);
     // Auf der Karte stehen die Person oder, während der Tat, ihre Stellen; Gesuchtes nicht.
     const ziele = anbindung.zeichen ? [GEBER] : erledigt && daten.mechanik.art !== 'suchen' && daten.mechanik.art !== 'bestimmen' ? aktiv : [];
     return {
@@ -2266,7 +2275,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       return {
         titel: `Stempelstelle ${stempel.name}`,
         text: hat ? `Schon gestempelt (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length}).` : 'Hol dir den Stempel für dein Stempelbuch.',
-        buttons: [hat ? { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: !vrPresenting } : { label: 'Stempel holen', run: () => stempelHolen(stempel), bleibt: true }],
+        buttons: [hat ? { label: 'Stempelbuch', run: () => buchOeffnen(), bleibt: true } : { label: 'Stempel holen', run: () => stempelHolen(stempel), bleibt: true }],
       };
     }
     if (gast === 'tafel') {
@@ -2284,7 +2293,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                   pushRef.current('Ein Hoch auf den Stempelrundgang!', 'info');
                 },
               }
-            : { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: !vrPresenting },
+            : { label: 'Stempelbuch', run: () => buchOeffnen(), bleibt: true },
         ],
       };
     }
@@ -2403,6 +2412,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [seeWahlOffen, setSeeWahlOffen] = useState(false);
   const [seeWahl, setSeeWahl] = useState<SeeWahl>(SEE_STANDARD);
   const [seeRunde, setSeeRunde] = useState<number | null>(null);
+  useEffect(() => {
+    if (arrival === 'stausee') setSeeWahlOffen(true);
+  }, [arrival]);
   // Steht die eigene Figur auf ihrem Turm im Becken? Dann gibt es nichts zu steuern, und die Daumenknöpfe bleiben weg.
   const [seeReitet, setSeeReitet] = useState(false);
   const seeAbbruch = useCallback(() => {
@@ -2598,7 +2610,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const betretenRef = useRef<(stelle: OrtStelle) => void>(() => {});
   betretenRef.current = ({ ort, station }) => {
     const art = auftraege.find((a) => a.anbindung.id === ort)?.bau.daten.mechanik.art;
-    if (art === 'trittsteine' || art === 'huetten') auftragTu(ort, { art: 'betreten', station });
+    if (art === 'trittsteine' || art === 'huetten' || art === 'weg') auftragTu(ort, { art: 'betreten', station });
   };
   useEffect(() => {
     if (ortStelle) betretenRef.current(ortStelle);
@@ -2652,7 +2664,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   })();
   const pfosten = pfostenBei(welt, figuren.eigen[0], figuren.eigen[1]);
   const wegPanel: PanelModell | null = pfosten
-    ? { titel: 'Wegweiser', text: 'Wohin möchtest du? Eine Fahne zeigt dir den Weg.', buttons: wegZiele(welt).filter((z) => pfosten.ziele.includes(z.id) && z.name !== marke?.name).map((z) => ({ label: z.name, run: () => zeigeWeg(z) })) }
+    ? { titel: 'Wegweiser', text: 'Wohin möchtest du? Eine Fahne zeigt dir den Weg.', buttons: wegZiele(welt).filter((z) => pfosten.ziele.includes(z.id) && z.name !== marke?.name).map((z) => ({ label: z.name, run: () => zeigeWeg(z), bleibt: true })) }
     : null;
   const feldPanel = ((): PanelModell | null => {
     if (!feld || !feldAn) return null;
@@ -2708,6 +2720,49 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const t = window.setTimeout(() => setRuhigeKennung(rundenKennung), 400);
     return () => window.clearTimeout(t);
   }, [rundenKennung]);
+  // Große Karte, Stempelbuch und „Wohin?“ in der Brille (`vrKarte.ts`).
+  const [vrSicht, setVrSicht] = useState<VrSicht>(() => vrStartSicht([SPAWN[0], SPAWN[1]]));
+  const [vrStempel, setVrStempel] = useState<string | null>(null);
+  const [vrSeite, setVrSeite] = useState(0);
+  const [vrKachelStand, setVrKachelStand] = useState(0);
+  const vrStempelBilder = useRef(new Map<string, HTMLImageElement>());
+  useEffect(() => {
+    if (vrTafel !== 'karte') return;
+    const ab = kachelnZu(welt, STIL_GEMALT).abonniere(() => setVrKachelStand((n) => n + 1));
+    // Erst mit Zuhörer rechnet die Karte Kacheln: einmal neu malen.
+    setVrKachelStand((n) => n + 1);
+    return ab;
+  }, [vrTafel, welt]);
+  useEffect(() => {
+    if (vrTafel !== 'buch') return;
+    for (const l of STEMPEL_LAENDER) {
+      const src = stempelBild(l.id, l.farbe);
+      if (!src || vrStempelBilder.current.has(l.id)) continue;
+      const bild = new Image();
+      bild.onload = () => {
+        vrStempelBilder.current.set(l.id, bild);
+        setVrKachelStand((n) => n + 1);
+      };
+      bild.src = src;
+    }
+  }, [vrTafel]);
+  const karteOeffnen = () => {
+    if (nebenHier) {
+      pushRef.current('In dieser Nebenwelt gibt es in der Brille keine Karte.', 'info');
+      return;
+    }
+    setVrSicht(vrStartSicht(figuren.eigen));
+    setVrTafel('karte');
+  };
+  /** In der Brille als Tafel, sonst als Fenster. */
+  const buchOeffnen = () => {
+    if (vrPresenting) {
+      setVrStempel(null);
+      setVrTafel('buch');
+    } else setBuchOffen(true);
+  };
+  const vrKarteUmschalten = useRef<(() => void) | null>(null);
+  vrKarteUmschalten.current = vrPresenting ? () => (vrTafel === 'karte' ? setVrTafel(null) : karteOeffnen()) : null;
   /** Fenster: erst die Sitzung sauber beenden, dann dieselbe Aktion wie am Bildschirm. */
   const nachVr = useCallback((tu: () => void) => suspendWorldVr(vrStore, tu), [vrStore]);
   const act = () => {
@@ -3135,7 +3190,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       else if (id === 'wahl') zweiterKnopf.current?.();
       else if (id === 'mode') zoomRef.current = cycleOrbit(zoomRef.current);
       else if (id === 'radial') setAnsicht((a) => (a === null ? 'main' : null));
-      else if (id === 'map') setKarteOffen((o) => !o);
+      else if (id === 'map') {
+        if (vrKarteUmschalten.current) vrKarteUmschalten.current();
+        else setKarteOffen((o) => !o);
+      }
     },
     [],
   );
@@ -3310,6 +3368,36 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       else setGolfKarteOffen(false);
     }
     else if (id === 'gesten' || id === 'mehr' || id === 'reise' || id === 'reise-land') setVrTafel(id);
+    else if (id === 'karte') karteOeffnen();
+    else if (id === 'buch') buchOeffnen();
+    else if (id === 'ziele') {
+      setVrSeite(0);
+      setVrTafel('ziele');
+    } else if (id === 'marke-weg') {
+      triggerSperre.current = true;
+      setMarke(null);
+    } else if (id.startsWith('k:')) {
+      triggerSperre.current = true;
+      setVrSicht((s) => vrSichtNach(id, s, figuren.eigen));
+    } else if (id.startsWith('ziel:')) {
+      triggerSperre.current = true;
+      const e = kartenEintraege(welt).find((x) => x.id === id.slice(5));
+      if (e) zeigeWeg({ ...e, zeichen: e.zeichen ?? 'flagge', farbe: e.farbe ?? '#c62f1c' });
+    } else if (id.startsWith('z:')) {
+      const z = wegZiele(welt).find((x) => x.id === id.slice(2));
+      setVrTafel(null);
+      if (z) zeigeWeg(z);
+    } else if (id.startsWith('seite:')) {
+      triggerSperre.current = true;
+      setVrSeite(Number(id.slice(6)));
+    } else if (id.startsWith('stempel:')) {
+      triggerSperre.current = true;
+      setVrStempel(id.slice(8));
+    } else if (id === 'stempel-weg') {
+      const stelle = stellen.find((s) => s.id === vrStempel);
+      setVrTafel(null);
+      if (stelle) zeigeWeg({ id: `stempel-${stelle.id}`, name: `Stempel ${stelle.name}`, x: stelle.x, z: stelle.z, zeichen: 'flagge', farbe: '#2f6c3d' });
+    }
     else if (id.startsWith('reise:')) {
       setVrTafel(null);
       const ziel = id.slice(6);
@@ -3394,6 +3482,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                 ? { model: reiseTafel('stadt', [...SCHNELLREISE, ...(story && muehlenBau ? [{ id: 'muehle', name: 'Mühle an der Echaz' }] : [])]), onPress: vrWahl }
                 : vrTafel === 'reise-land'
                   ? { model: reiseTafel('land', LANDZIELE), onPress: vrWahl }
+                  : vrTafel === 'karte'
+                    ? { model: karteTafel(kachelnZu(welt, STIL_GEMALT), kartenEintraege(welt), vrSicht, kartenLage, vrKachelStand), onPress: vrWahl }
+                    : vrTafel === 'buch'
+                      ? { model: stempelTafel(gesammelt, vrStempel, vrStempelBilder.current, (id) => stellen.some((s) => s.id === id)), onPress: vrWahl }
+                      : vrTafel === 'ziele'
+                        ? { model: zieleTafel(wegZiele(welt), vrSeite, marke?.name), onPress: vrWahl }
             : { model: sagenTafel(vrTafel, { blase: blasePref, ruhe }), onPress: vrWahl },
     };
   };
@@ -3585,7 +3679,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           />
         )}
         {turmWahlOffen && <TurmWahlFenster wahl={turmWahl} onWahl={setTurmWahl} onStart={turmStart} onClose={() => setTurmWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
-        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
+        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} onFlach={onStauseeFlach} />}
         {seeRunde !== null && <SeeSpiel key={seeRunde} wahl={seeWahl} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={seeBeginn} onEnde={seeEnde} vr={vrFenster} />}
         {turmRunde !== null && <TurmSpiel key={turmRunde} wahl={turmWahl} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={turmNochmal} onEnde={turmEnde} vr={vrFenster} />}
         {gemeinsam && !gemeinsamSpiel && !seeSpielt && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} vr={vrFenster} />}

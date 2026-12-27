@@ -436,6 +436,8 @@ export const paths = {
   /** Echtzeit-2D/3D-Welten (#1618). */
   world: (worldId: string) => `#/welt/${encodeURIComponent(worldId)}`,
   /** Welt ohne öffentliche Instanz, nur für dich (die Stadt Mutschelbach betritt sonst automatisch eine Instanz, D2 #2161). */
+  /** Mutschelbach, Ankunft am Stausee Glems: dort spielt man Turmbau in 3D. */
+  stausee: '#/welt/mutschelbach?ziel=stausee',
   worldAlone: (worldId: string) => `#/welt/${encodeURIComponent(worldId)}?allein=1`,
   worldRoom: (worldId: string, code: string, options?: { fallback?: boolean; mode?: string; karte?: string }) => {
     const query = [options?.mode ? `spielart=${encodeURIComponent(options.mode)}` : '', options?.karte ? `karte=${encodeURIComponent(options.karte)}` : '', options?.fallback ? 'fallback=1' : ''].filter(Boolean).join('&');
