@@ -5,7 +5,8 @@
  */
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { useMemo } from 'react';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, MeshBasicMaterial, type MeshLambertMaterial } from 'three';
+import { ringNetz } from '@brett-und-blatt/welt3d/stoffe';
+import { AdditiveBlending, DoubleSide, MeshBasicMaterial, type BufferGeometry, type MeshLambertMaterial } from 'three';
 
 export const sfvSchickGewuenscht = (adresse: string): boolean => !/[?&]sfvschick=0(?![0-9])/.test(adresse);
 
@@ -13,38 +14,6 @@ export const sfvSchickGewuenscht = (adresse: string): boolean => !/[?&]sfvschick
 export function useSfvSchick(vr: boolean): boolean {
   const { sparsam } = useGrafik();
   return useMemo(() => !vr && !sparsam && sfvSchickGewuenscht(window.location.search + window.location.hash), [vr, sparsam]);
-}
-
-const SEGMENTE = 28;
-
-/** Kreisringe mit Deckkraft je Ring: `ringe` als [Radius, Höhe, Deckkraft]; mehrere Bänder in einem Netz. */
-function ringNetz(...baender: (readonly (readonly [number, number, number])[])[]): BufferGeometry {
-  const pos: number[] = [];
-  const farbe: number[] = [];
-  const index: number[] = [];
-  const reihe = SEGMENTE + 1;
-  for (const ringe of baender) {
-    const start = pos.length / 3;
-    for (const [r, h, a] of ringe) {
-      for (let i = 0; i <= SEGMENTE; i += 1) {
-        const w = (i / SEGMENTE) * Math.PI * 2;
-        pos.push(Math.cos(w) * r, h, Math.sin(w) * r);
-        farbe.push(1, 1, 1, a);
-      }
-    }
-    for (let k = 0; k < ringe.length - 1; k += 1) {
-      for (let i = 0; i < SEGMENTE; i += 1) {
-        const p = start + k * reihe + i;
-        index.push(p, p + reihe, p + 1, p + 1, p + reihe, p + reihe + 1);
-      }
-    }
-  }
-  const geo = new BufferGeometry();
-  geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-  geo.setAttribute('color', new BufferAttribute(new Float32Array(farbe), 4));
-  geo.setIndex(index);
-  geo.computeBoundingSphere();
-  return geo;
 }
 
 /** Weicher Lichthof auf dem Boden, Radius 1. Deckend gemischt, damit man ihn auch auf Schnee sieht. */

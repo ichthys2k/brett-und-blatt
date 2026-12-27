@@ -3,7 +3,8 @@
  * leuchtende Ringe an den Löchern. Rein optisch, ohne Regeln oder Netz. `?golfschick=0` in der Adresse (auch hinter dem
  * `#`) schaltet alles ab; in der Brille und bei „Sparsam“ bleibt es ohnehin schlicht.
  */
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, MeshBasicMaterial, type MeshLambertMaterial } from 'three';
+import { ringNetz } from '@brett-und-blatt/welt3d/stoffe';
+import { AdditiveBlending, Color, DoubleSide, MeshBasicMaterial, type BufferGeometry, type MeshLambertMaterial } from 'three';
 
 export const golfSchickGewuenscht = (adresse: string): boolean => !/[?&]golfschick=0(?![0-9])/.test(adresse);
 
@@ -71,35 +72,6 @@ export function mitSaum(m: MeshLambertMaterial): MeshLambertMaterial {
   return m;
 }
 
-const SEGMENTE = 32;
-
-/** Flaches Netz aus Kreisringen mit Deckkraft je Ring: `ringe` als [Radius, Höhe, Deckkraft]. */
-function ringNetz(ringe: readonly (readonly [number, number, number])[]): BufferGeometry {
-  const pos: number[] = [];
-  const farbe: number[] = [];
-  const index: number[] = [];
-  for (const [r, h, a] of ringe) {
-    for (let i = 0; i <= SEGMENTE; i += 1) {
-      const w = (i / SEGMENTE) * Math.PI * 2;
-      pos.push(Math.cos(w) * r, h, Math.sin(w) * r);
-      farbe.push(1, 1, 1, a);
-    }
-  }
-  const reihe = SEGMENTE + 1;
-  for (let k = 0; k < ringe.length - 1; k += 1) {
-    for (let i = 0; i < SEGMENTE; i += 1) {
-      const p = k * reihe + i;
-      index.push(p, p + reihe, p + 1, p + 1, p + reihe, p + reihe + 1);
-    }
-  }
-  const geo = new BufferGeometry();
-  geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-  geo.setAttribute('color', new BufferAttribute(new Float32Array(farbe), 4));
-  geo.setIndex(index);
-  geo.computeBoundingSphere();
-  return geo;
-}
-
 /** Weicher Kontaktschatten, Radius 1. */
 export function schattenNetz(): { geo: BufferGeometry; mat: MeshBasicMaterial } {
   return {
@@ -114,35 +86,20 @@ export function schattenNetz(): { geo: BufferGeometry; mat: MeshBasicMaterial } 
 
 /** Leuchtring ums Loch mit zartem Schein nach oben, Radius 1 = Lochrand; die Instanzfarbe regelt die Stärke. */
 export function lochNetz(): { geo: BufferGeometry; mat: MeshBasicMaterial } {
-  const geo = ringNetz([
-    [1.05, 0.004, 0],
-    [1.3, 0.006, 1],
-    [1.55, 0.006, 0.9],
-    [2.4, 0.004, 0],
-  ]);
-  const saeule = ringNetz([
-    [1.3, 0, 0.5],
-    [1.15, 2.2, 0.2],
-    [0.9, 6, 0],
-  ]);
-  const alles = new BufferGeometry();
-  const n = geo.getAttribute('position').count;
-  for (const [name, breite] of [
-    ['position', 3],
-    ['color', 4],
-  ] as const) {
-    const a = geo.getAttribute(name).array as Float32Array;
-    const b = saeule.getAttribute(name).array as Float32Array;
-    const zusammen = new Float32Array(a.length + b.length);
-    zusammen.set(a);
-    zusammen.set(b, a.length);
-    alles.setAttribute(name, new BufferAttribute(zusammen, breite));
-  }
-  alles.setIndex([...(geo.getIndex()!.array as Uint16Array), ...Array.from(saeule.getIndex()!.array as Uint16Array, (i) => i + n)]);
-  alles.computeBoundingSphere();
-  geo.dispose();
-  saeule.dispose();
+  const geo = ringNetz(
+    [
+      [1.05, 0.004, 0],
+      [1.3, 0.006, 1],
+      [1.55, 0.006, 0.9],
+      [2.4, 0.004, 0],
+    ],
+    [
+      [1.3, 0, 0.5],
+      [1.15, 2.2, 0.2],
+      [0.9, 6, 0],
+    ],
+  );
   const mat = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide });
   mat.userData.glut = 1.8;
-  return { geo: alles, mat };
+  return { geo, mat };
 }
