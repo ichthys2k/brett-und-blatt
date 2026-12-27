@@ -1,0 +1,14 @@
+/* Handy quer: Meldungen neben dem Stich statt darüber, damit die Hand ganz sichtbar bleibt. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .binokel-root:has(> .binokel-melds):has(> .binokel-trick) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0.25rem 0.5rem;
+  }
+  .binokel-root:has(> .binokel-melds):has(> .binokel-trick) > * { grid-column: 1 / -1; min-height: 0; }
+  .binokel-root:has(> .binokel-melds) > .binokel-head { grid-row: 1; column-gap: 0.5rem; padding: 0.15rem 0.5rem; font-size: 0.75rem; }
+  .binokel-root:has(> .binokel-trick) > .binokel-melds { grid-area: 2 / 1; overflow-y: auto; }
+  .binokel-root:has(> .binokel-melds) > .binokel-trick { grid-area: 2 / 2; }
+  .binokel-root:has(> .binokel-melds) > .binokel-hand { grid-row: 3; }
+}

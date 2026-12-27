@@ -74,3 +74,26 @@ export function windAm(w: WetterStaerke, ms: number): Wind {
   const grund = 0.22 + 0.25 * w.wolken + 0.3 * w.regen + 0.5 * w.sand - 0.1 * w.schnee - 0.18 * w.nebel;
   return { richtung: 0.6 + 0.7 * Math.sin(s / 137) + 0.25 * Math.sin(s / 41), staerke: Math.min(1, Math.max(0.05, grund) * (0.65 + 1.4 * boee)) };
 }
+
+const LEUCHT_MS = 24_000;
+
+/**
+ * Fernes Wetterleuchten: in manchen Zeitfenstern zwei weiche Aufhellungen hinter dem Horizont, nie ein Blitz über das Bild.
+ * Aus der Uhr gewürfelt, auf allen Geräten gleich. `richtung` ist ein Winkel in der x-z-Ebene. Rein.
+ */
+export function wetterleuchten(ms: number): { staerke: number; richtung: number } {
+  const fenster = Math.floor(ms / LEUCHT_MS);
+  const richtung = wurf('leuchten-ort', fenster) * Math.PI * 2;
+  if (wurf('leuchten', fenster) > 0.55) return { staerke: 0, richtung };
+  const t = (ms - fenster * LEUCHT_MS) / 1000 - 3 - wurf('leuchten-wann', fenster) * 14;
+  const puls = (start: number, dauer: number) => (t > start && t < start + dauer ? Math.sin(((t - start) / dauer) * Math.PI) ** 2 : 0);
+  return { staerke: Math.max(puls(0, 0.9), 0.6 * puls(1.3, 1.1)), richtung };
+}
+
+/**
+ * Wie dunstig es ist (0…1): am stärksten bei Nebelwetter und in der Dämmerung, etwas nachts und nach Regen, nie bei
+ * Sandsturm oder Schneefall. `daemmer` und `nacht` sind Anteile der Tageszeit, `nass` die Bodenfeuchte. Rein.
+ */
+export function dunst({ nebel, daemmer, nacht, nass, sand, schnee }: { nebel: number; daemmer: number; nacht: number; nass: number; sand: number; schnee: number }): number {
+  return Math.min(1, Math.max(nebel, daemmer * 0.85, nacht * 0.4, nass * 0.45)) * (1 - Math.max(sand, schnee * 0.7));
+}

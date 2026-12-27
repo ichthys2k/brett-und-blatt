@@ -3,3 +3,19 @@
   outline: 3px dashed var(--color-warning);
   outline-offset: 2px;
 }
+
+/* Handy quer: Ansage neben dem Stich statt darüber, damit die Stichkarten größer werden. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .doko-root:has(> .doko-calls):has(> .doko-trick) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0.25rem 0.5rem;
+  }
+  .doko-root:has(> .doko-calls):has(> .doko-trick) > * { grid-column: 1 / -1; min-height: 0; }
+  .doko-root:has(> .doko-trick) > .doko-calls { grid-area: 2 / 1; flex-direction: column; justify-content: center; gap: 0.5rem; }
+  .doko-root:has(> .doko-calls) > .doko-trick { grid-area: 2 / 2; }
+  .doko-root:has(> .doko-calls) > .doko-hand { grid-row: 3; }
+  .doko-head { column-gap: 0.5rem; padding: 0.15rem 0.5rem; font-size: 0.75rem; }
+  .doko-head > div { gap: 0.5rem; }
+}

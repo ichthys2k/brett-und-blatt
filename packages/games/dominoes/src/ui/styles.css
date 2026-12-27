@@ -1,4 +1,7 @@
 .dm-layout {
+  /* Die Handsteine sollen nicht unter dem Zugrahmen des Tisches liegen. */
+  padding-bottom: 0.4rem;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;

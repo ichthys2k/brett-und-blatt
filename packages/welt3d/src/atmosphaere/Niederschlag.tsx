@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { BufferAttribute, BufferGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
 
-export type NiederschlagArt = 'regen' | 'schnee' | 'sand' | 'laub';
+export type NiederschlagArt = 'regen' | 'schnee' | 'sand' | 'laub' | 'teufel';
 
 const KANTE = 36;
 const HOCH = 18;
@@ -17,9 +17,10 @@ const ARTEN = {
   schnee: { anzahl: 700, farbe: '1.0, 1.0, 1.0', deckung: 0.95, groesse: 0.16 },
   sand: { anzahl: 600, farbe: '0.87, 0.73, 0.5', deckung: 0.6, groesse: 0.12 },
   laub: { anzahl: 110, farbe: '0.85, 0.5, 0.17', deckung: 0.9, groesse: 0.13 },
+  teufel: { anzahl: 240, farbe: '0.85, 0.68, 0.44', deckung: 0.55, groesse: 0.2 },
 } as const;
 /** Wie schnell der Wind die Teilchen trägt (Meter je Sekunde bei Stärke 1). */
-const TRAGEN = { regen: 9, schnee: 3, sand: 11, laub: 6 } as const;
+const TRAGEN = { regen: 9, schnee: 3, sand: 11, laub: 6, teufel: 2 } as const;
 
 /** Was im Wind treibt, nach Monat (0 = Januar): dürres Laub, Blüten, Pollen, Herbstlaub. */
 export function treibgutFarbe(monat: number): string {
@@ -36,13 +37,23 @@ uniform float uZeit;
 uniform float uSkala;
 uniform vec2 uVersatz;
 uniform vec2 uWind;
+varying float vNah;
 float wickle(float ort, float mitte) { return mitte + mod(ort - mitte + ${KANTE / 2}.0, ${KANTE}.0) - ${KANTE / 2}.0; }
 void main() {
   float x = saat.x * ${KANTE}.0;
   float z = saat.w * ${KANTE}.0;
   x += uVersatz.x;
   z += uVersatz.y;
-#ifdef LAUB
+#ifdef TEUFEL
+  // Zwei Säulen, die sich drehen, nach oben weiter werden und langsam mit dem Wind wandern.
+  float saeule = step(0.5, saat.w);
+  float dreh = saat.x * 6.2832 + uZeit * (4.0 - saat.y * 1.5);
+  float weit = 0.25 + saat.y * saat.y * 1.6 + saat.z * 0.25;
+  float hoch = saat.y * 7.0;
+  x = 9.0 + saeule * 17.0 + uVersatz.x + sin(uZeit * 0.21 + saeule * 3.0) * 4.0;
+  z = 5.0 + saeule * 13.0 + uVersatz.y + cos(uZeit * 0.17 + saeule * 5.0) * 4.0;
+  float y = uFokus.y + hoch;
+#elif defined(LAUB)
   x += sin(uZeit * (1.3 + saat.z) + saat.x * 40.0) * 0.6;
   z += cos(uZeit * (1.1 + saat.z) + saat.w * 40.0) * 0.6;
   float y = uFokus.y + 0.15 + saat.y * 2.8 + sin(uZeit * 2.3 + saat.x * 70.0) * 0.35;
@@ -59,29 +70,32 @@ void main() {
   float y = uFokus.y - 2.0 + ${HOCH}.0 - mod(uZeit * tempo + saat.y * ${HOCH}.0, ${HOCH}.0);
 #endif
   vec3 p = vec3(wickle(x, uFokus.x), y, wickle(z, uFokus.z));
-#if !defined(SCHNEE) && !defined(SAND) && !defined(LAUB)
+#ifdef TEUFEL
+  p.xz += vec2(cos(dreh), sin(dreh)) * weit;
+#endif
+#if !defined(SCHNEE) && !defined(SAND) && !defined(LAUB) && !defined(TEUFEL)
   // Zweite Ecke des Strichs: ein Stück höher und gegen den Wind geneigt.
   p += position.x * vec3(0.03 - uWind.x * 0.36, 0.6, -uWind.y * 0.36);
 #endif
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = GROESSE * uSkala / -mv.z;
-#ifdef LAUB
-  // Ein Blatt dicht vor der Kamera bleibt klein.
+  // Ein Blatt oder eine Flocke dicht vor der Kamera bleibt klein und blendet aus.
   gl_PointSize = min(gl_PointSize, uSkala / 45.0);
-#endif
+  vNah = smoothstep(1.5, 5.0, -mv.z);
 }
 `;
 
 const FRAGMENT = /* glsl */ `
 uniform float uStaerke;
+varying float vNah;
 void main() {
-#if defined(SCHNEE) || defined(SAND) || defined(LAUB)
+#if defined(SCHNEE) || defined(SAND) || defined(LAUB) || defined(TEUFEL)
   float a = 1.0 - smoothstep(0.28, 0.5, length(gl_PointCoord - 0.5));
 #else
   float a = 1.0;
 #endif
-  gl_FragColor = vec4(FARBE, a * DECKUNG * uStaerke);
+  gl_FragColor = vec4(FARBE, a * DECKUNG * uStaerke * vNah);
 }
 `;
 
@@ -114,7 +128,7 @@ export function Niederschlag({ art, fokus, staerke, farbe }: { art: Niederschlag
     () =>
       new ShaderMaterial({
         uniforms: { uFokus: { value: new Vector3() }, uZeit: { value: 0 }, uSkala: { value: 400 }, uVersatz: { value: new Vector2() }, uWind: { value: new Vector2() }, uStaerke: { value: 1 } },
-        defines: { ...(art === 'schnee' ? { SCHNEE: '' } : art === 'sand' ? { SAND: '' } : art === 'laub' ? { LAUB: '' } : {}), GROESSE: info.groesse.toFixed(2), FARBE: `vec3(${farbe ?? info.farbe})`, DECKUNG: info.deckung.toFixed(2) },
+        defines: { ...(art === 'schnee' ? { SCHNEE: '' } : art === 'sand' ? { SAND: '' } : art === 'laub' ? { LAUB: '' } : art === 'teufel' ? { TEUFEL: '' } : {}), GROESSE: info.groesse.toFixed(2), FARBE: `vec3(${farbe ?? info.farbe})`, DECKUNG: info.deckung.toFixed(2) },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
         transparent: true,

@@ -26,6 +26,7 @@ import {
 } from 'three';
 import { BLENDE_BREITE, mitBlende } from './blende';
 import { mitBodenDetail } from './bodenDetail';
+import { mitFels } from './fels';
 import { mitWind, mitWindKontur, wiegenVon } from './wind';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
@@ -40,6 +41,8 @@ interface BakedPart {
   normals: Float32Array;
   colors: Float32Array;
   indices: Uint32Array;
+  /** Fels: eigene Gesteinsstruktur im Shader (`fels.ts`). */
+  fels?: boolean;
 }
 
 const bakedCache = new Map<string, BakedPart[]>();
@@ -213,11 +216,14 @@ function bakeModel(key: string, data: KenneyModelData): BakedPart[] {
         tmpColor.setRGB(pixels.data[o]! / 255, pixels.data[o + 1]! / 255, pixels.data[o + 2]! / 255, SRGBColorSpace);
       } else tmpColor.setRGB(1, 1, 1);
       tmpColor.multiply(base);
+      // Erzeugte Modelle bringen ihre Farbe je Ecke mit (sRGB).
+      const ecke = part.geometry.userData.fels ? geo.getAttribute('color') : null;
+      if (ecke) tmpColor.setRGB(ecke.getX(i), ecke.getY(i), ecke.getZ(i), SRGBColorSpace);
       colors.set([tmpColor.r, tmpColor.g, tmpColor.b], i * 3);
     }
     const index = geo.getIndex();
     const indices = index ? Uint32Array.from({ length: index.count }, (_, k) => index.getX(k)) : Uint32Array.from({ length: n }, (_, k) => k);
-    parts.push({ positions, normals, colors, indices });
+    parts.push({ positions, normals, colors, indices, ...(geo.userData.fels ? { fels: true } : {}) });
   }
   bakedCache.set(key, parts);
   return parts;
@@ -239,6 +245,7 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
   const colors = new Float32Array(vertexCount * 3);
   const indices = new Uint32Array(indexCount);
   const wiegen = list.some((p) => wiegenVon(p.model)) ? new Float32Array(vertexCount) : null;
+  const fels = list.some((p) => baked.get(kenneyKey(p))?.some((t) => t.fels)) ? new Float32Array(vertexCount) : null;
   const world = new Matrix4();
   const nrm = new Matrix3();
   const v = new Vector3();
@@ -270,6 +277,7 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
         indices[io + k + 1] = flip ? c : b;
         indices[io + k + 2] = flip ? b : c;
       }
+      if (part.fels) fels!.fill(1, vo, vo + n);
       vo += n;
       io += part.indices.length;
     }
@@ -279,6 +287,7 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
   geo.setAttribute('normal', new BufferAttribute(normals, 3));
   geo.setAttribute('color', new BufferAttribute(colors, 3));
   geo.setIndex(new BufferAttribute(indices, 1));
+  if (fels) geo.setAttribute('aFels', new BufferAttribute(fels, 1));
   if (wiegen) geo.setAttribute('aWiegen', new BufferAttribute(wiegen, 1));
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
@@ -311,14 +320,14 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => {
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-    return mitWind(detail ? mitBodenDetail(m) : m);
+    return mitFels(mitWind(detail ? mitBodenDetail(m) : m));
   }, [detail]);
   // Nur Zellen am Rand bekommen das Material mit Raster: In der Nähe bleibt alles wie ohne.
   const rand = useMemo(() => {
     if (!blenden) return null;
     const blende = { fokus: { value: new Vector2() }, grenze: { value: 0 } };
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-    return { blende, material: mitBlende(detail ? mitBodenDetail(m) : m, blende) };
+    return { blende, material: mitFels(mitBlende(mitWind(detail ? mitBodenDetail(m) : m), blende)) };
   }, [blenden, detail]);
   useEffect(() => () => rand?.material.dispose(), [rand]);
   // Fertige Netze je Zelle: ändert sich nur wenig (gemeinsames Bauen), werden nur die betroffenen Zellen neu gebaut.

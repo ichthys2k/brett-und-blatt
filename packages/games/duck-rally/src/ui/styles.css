@@ -483,3 +483,35 @@
   opacity: 0.6;
   font-weight: 900;
 }
+
+/* Handy quer: Cockpit mit ganzem Ziffernblock links, Fluss rechts daneben. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .dr-layout {
+    display: grid;
+    grid-template-columns: fit-content(72%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .dr-river {
+    min-height: 0;
+  }
+
+  .dr-cockpit-card {
+    overflow-y: auto;
+  }
+
+  .dr-problem-box {
+    margin-bottom: 0.25rem;
+    padding-block: 0.25rem;
+  }
+
+  .dr-numpad,
+  .dr-prime-grid {
+    gap: 0.25rem;
+  }
+
+  .dr-key-btn {
+    min-height: 34px;
+  }
+}

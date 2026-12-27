@@ -43,7 +43,7 @@ export const ACHALM_BIOM: Biom = {
     gebiet: { x0: ACHALM.x - 140, z0: ACHALM.z - 130, x1: ACHALM.x + 140, z1: ACHALM.z + 130 },
     rand: 80,
     farbe: [178, 212, 246],
-    daemmerFarbe: [232, 168, 140], nachtFarbe: [22, 32, 84], sterne: 1.5, wetter: { regen: 0.1, winterSchnee: 0.2 }, wolkig: 0.8,
+    daemmerFarbe: [232, 168, 140], nachtFarbe: [22, 32, 84], sterne: 1.5, treibgut: '0.95, 0.97, 1.0', wetter: { regen: 0.1, winterSchnee: 0.2 }, wolkig: 0.8,
     hemi: 1.05,
     sonne: 1.15,
     sicht: 1.15,

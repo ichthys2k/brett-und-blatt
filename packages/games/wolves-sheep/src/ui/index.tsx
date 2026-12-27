@@ -158,10 +158,10 @@ export function RoleCard({ role, shown, onShow }: { role: Role; shown: boolean; 
               </span>
             </div>
           )
-        ) : (
-          <span className="ws-card-back-prompt">Gedrückt halten: deine Rolle ansehen</span>
-        )}
+        ) : null}
       </GameCard>
+      {/* Neben der verdeckten Karte, denn auf der abgewandten Vorderseite wäre der Text unsichtbar. */}
+      {!shown && <span className="ws-card-back-prompt">Gedrückt halten: deine Rolle ansehen</span>}
     </button>
   );
 }

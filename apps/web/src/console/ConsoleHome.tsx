@@ -1,5 +1,5 @@
 import type { GameInfo, SessionSnapshot } from '@brett-und-blatt/engine';
-import { KnsButton, KnsEmpty, KnsShelf, KnsTile } from '@brett-und-blatt/ui';
+import { KnsButton, KnsEmpty, KnsGrid, KnsShelf, KnsTile } from '@brett-und-blatt/ui';
 import { useRef, useState } from 'react';
 import { t } from '../i18n';
 import { discardGame } from '../lib/activeGame';
@@ -8,6 +8,7 @@ import { controllerGrade } from '../lib/controllerGrade';
 import { pickFavorites, useFavorites } from '../lib/favorites';
 import { groupGames } from '../lib/gameCatalog';
 import { useActiveLook } from '../lib/look';
+import { isNewcomer, QUICK_START_GAMES } from '../lib/newcomer';
 import { findGame, games } from '../lib/registry';
 import { GAME_SERVER } from '../lib/online';
 import { navigate, paths } from '../lib/router';
@@ -74,6 +75,8 @@ export function ConsoleHome() {
   const resumeInfo = snapshot ? findGame(snapshot.config.gameId) : undefined;
   // Bei laufender Partie liegt der Fokus zuerst auf „Weiterspielen“, sonst auf der zuletzt benutzten Kachel.
   useInitialFocus(ref, 'start', true, Boolean(snapshot && resumeInfo));
+  const newcomer = isNewcomer();
+  const quickGames = newcomer ? QUICK_START_GAMES.map((id) => games.find((g) => g.id === id)).filter((g): g is GameInfo => Boolean(g)) : [];
 
   const known = new Set(games.map((g) => g.id));
   const recent = recentGameIds(loadBookRecent(), known)
@@ -105,7 +108,20 @@ export function ConsoleHome() {
       ]}
     >
       <div ref={ref}>
-        {newsUnseen && (
+        {quickGames.length > 0 && (
+          <section className="kns-quickstart" aria-labelledby="kns-quickstart-title">
+            <h2 id="kns-quickstart-title">{t('start.quick.title')}</h2>
+            <p>{t('start.quick.text')}</p>
+            <KnsGrid label={t('start.quick.title')}>
+              {quickGames.map((info, index) => (
+                <li key={info.id}>
+                  <GameTile info={info} href={paths.setup(info.id, { autostart: '1', stufe: 'leicht' })} restoreId={`quick:${info.id}`} autoFocus={index === 0} />
+                </li>
+              ))}
+            </KnsGrid>
+          </section>
+        )}
+        {newsUnseen && !newcomer && (
           <a className="kns-news-hint" href={paths.news} data-kns-id="start:news">
             <span className="kns-news-dot">{t('news.badge')}</span> {t('news.hint')}
           </a>
@@ -120,8 +136,9 @@ export function ConsoleHome() {
             ))}
           </ul>
         )}
-        {featuredWorlds.some((w) => w.id === LOBBY_WORLD_ID) && <StadtEinstieg idPrefix="start" autoFocus={!(snapshot && resumeInfo)} />}
-        {!sticker && !(snapshot && resumeInfo) && recent.length === 0 && favoriteGames.length === 0 && (
+        {newcomer && <ConsoleStartNotices />}
+        {featuredWorlds.some((w) => w.id === LOBBY_WORLD_ID) && <StadtEinstieg idPrefix="start" autoFocus={!newcomer && !(snapshot && resumeInfo)} />}
+        {!sticker && !newcomer && !(snapshot && resumeInfo) && recent.length === 0 && favoriteGames.length === 0 && (
           <KnsEmpty
             icon="🎲"
             title="Was möchtest du spielen?"
@@ -138,8 +155,8 @@ export function ConsoleHome() {
             }
           />
         )}
-        <ConsoleStartNotices />
-        <HeraldCard />
+        {!newcomer && <ConsoleStartNotices />}
+        {!newcomer && <HeraldCard />}
         {recent.length > 0 && <KnsShelf title={t('console.shelf.recent')}>{recent.map((info) => tile('recent', info))}</KnsShelf>}
         <MyRoomsShelf />
         <OpenRoomsShelf />

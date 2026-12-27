@@ -139,6 +139,8 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint, tabl
             cardWidth={handOnly ? HAND_VIEW_CARD_WIDTH : handCardWidth}
             minStep={(width) => width * 0.42}
             maxRows={3}
+            // Die Zahl steht in der Kartenmitte: Mit genug Höhe liegen die Reihen untereinander statt halb übereinander.
+            rowOverlap={!table && window.innerHeight >= 700 ? -0.08 : 0.5}
             keyOf={(index) => hand[index]!}
             renderCard={(index) => {
               const card = hand[index]!;

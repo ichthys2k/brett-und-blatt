@@ -141,7 +141,7 @@ function Board({ view, legalMoves, hint, onMove, seatNames }: BoardProps<FactorG
               {owner === 1 && <span className="fg-cell-badge">▲</span>}
               {owner === null && view.variant === 'taxman' && (
                 <span className="fg-cell-sub">
-                  {divs.length > 0 ? `T: ${divs.join(',')}` : 'kein T.'}
+                  {divs.length > 0 ? `T: ${divs.join(',\u200b')}` : 'kein T.'}
                 </span>
               )}
               {owner === null && view.variant === 'chain' && isPlayable && (

@@ -311,6 +311,8 @@
 }
 
 .fw-controls {
+  /* Die Würfel kippen über ihr Feld hinaus und dürfen nicht am Rand abgeschnitten werden. */
+  padding: 0.35rem 0.75rem 0.6rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

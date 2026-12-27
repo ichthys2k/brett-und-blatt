@@ -50,10 +50,13 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
           return;
         }
         if (params?.autostart === '1') {
+          // Erster Tipp vom Start (`stufe=leicht`): die Gegner spielen leicht.
+          if (params.stufe === 'leicht') restored.seats = restored.seats.map((seat) => (seat.kind === 'bot' ? { ...seat, level: 'easy' } : seat));
           // Ein vorgegebener Solo-Kampf ändert nicht, was hier fürs nächste Mal gespeichert ist.
           const demo = params.zuschauen === '1';
           if (!demo) ensureStartProfile();
-          if (params.gegner === 'bot') restored.seats = [{ kind: 'human', name: restored.seats[0]?.name ?? '', level: 'medium' }, { kind: 'bot', name: '', level: 'medium' }];
+          // Braucht das Spiel mehr als zwei Plätze, füllen weitere Bots bis zur Mindestzahl auf.
+          if (params.gegner === 'bot') restored.seats = [{ kind: 'human', name: restored.seats[0]?.name ?? '', level: 'medium' }, ...Array.from({ length: Math.max(1, loaded.info.players.min - 1) }, () => ({ kind: 'bot' as const, name: '', level: 'medium' as const }))];
           // Zuschauen (#720): alle Plätze mit Bots besetzen; das bleibt wie der Solo-Kampf ungespeichert.
           else if (demo) restored.seats = restored.seats.map((seat) => ({ ...seat, kind: 'bot', level: 'easy' }));
           else storage.saveSetup(loaded.info.id, withoutHidden(loaded.module, restored));
@@ -64,7 +67,8 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
             seed: randomSeed(),
             time: timePresetsOf(loaded.module, restored.options)[restored.time],
           }, { prefill: Math.min(400, Number(params.vorspielen) || 0), demo });
-          if (!cancelled) navigate(paths.play);
+          // Beim Sofortstart vom Start führt „Zurück“ zum Start, nicht in eine neue Partie.
+          if (!cancelled) params.stufe ? window.location.replace(paths.play) : navigate(paths.play);
         }
       },
       () => !cancelled && setFailed(true),

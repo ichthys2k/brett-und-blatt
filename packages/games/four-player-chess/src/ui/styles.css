@@ -340,6 +340,11 @@
   text-overflow: ellipsis;
 }
 
+/* Die Schachwarnung darf am Handy zweizeilig werden, statt abgeschnitten zu werden. */
+.fc-bar-text:has(.fc-bar-check) {
+  white-space: normal;
+}
+
 .fc-bar-review .fc-bar-text {
   text-align: center;
   font-weight: 600;

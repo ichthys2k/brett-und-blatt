@@ -65,8 +65,41 @@
 
 .ws-card-container .ws-gamecard {
   width: 100%;
-  min-height: 4.5rem;
   aspect-ratio: auto;
+}
+
+/* Verdeckt: eine kleine Karte, daneben der Hinweis. */
+.ws-card.ws-card-container:not([data-shown='true']) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.ws-card-container:not([data-shown='true']) .ws-gamecard {
+  flex: none;
+  width: 3.5rem;
+  height: 4.9rem;
+}
+
+/* Aufgedeckt bestimmt der Inhalt die Höhe: beide Seiten liegen in derselben Rasterzelle statt absolut übereinander. */
+.ws-card-container[data-shown='true'] .bub-game-card-flipper {
+  display: grid;
+  min-height: 4.9rem;
+}
+
+.ws-card-container[data-shown='true'] .bub-game-card-front {
+  position: relative;
+  grid-area: 1 / 1;
+  height: auto;
+}
+
+.ws-card-container[data-shown='true'] .bub-game-card-back {
+  display: none;
+}
+
+.ws-card-container[data-shown='true'] .bub-game-card-anki {
+  min-height: 16rem;
 }
 
 .ws-card-container .bub-game-card-anki {

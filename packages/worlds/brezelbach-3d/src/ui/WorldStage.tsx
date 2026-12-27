@@ -4,6 +4,7 @@
  * WorldPhysics (Rapier auf der 32×32 m-Insel), AvatarRig3D (Figur + Passtier), tisch3d-GLB-Gebäude,
  * W5-Voxel-Module, lokale Persistenz und WorldNet mit Live-Baurechten.
  */
+import { Sonne } from '@brett-und-blatt/welt3d/sonne';
 import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import { DEFAULT_FIGURE, Rng, deriveItems, figureFromSeed, mathToPlain, parsePlayerFigure, type FigureSpec, type LearnItem, checkTypedChoice, isSentenceAnswer, stemFromChoice, typedFieldsOf, type TypedFields } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
@@ -88,7 +89,7 @@ import {
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { mitBodenKachel, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
-import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { FARBKURVE, GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -1382,7 +1383,7 @@ export function Brezel3dStage({
       <Canvas
         dpr={dpr}
         camera={{ position: [0, 18, 12], fov: 48, near: 0.1, far: 180 }}
-        gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
+        gl={{ ...FARBKURVE, antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
         <GrafikRegler />
         <color attach="background" args={['#b8ddf0']} />
@@ -1392,7 +1393,7 @@ export function Brezel3dStage({
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.7} />
         <hemisphereLight args={['#fff7e4', '#6d7a55', 0.65]} />
-        <directionalLight position={[14, 24, 14]} intensity={1.05} />
+        <Sonne richtung={[14, 24, 14]} intensity={1.05} />
 
         <Brezel3dController
           docRef={docRef}
