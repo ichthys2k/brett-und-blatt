@@ -72,13 +72,13 @@ export const FELSKRANZ: readonly Ort[] = [282, 291, 300, 309, 318, 327, 336, 345
  * Orte am Albtrauf (27.12.): gespaltener Fels zum Durchgehen, ein Steinbruch in Stufen, Trockenmauern und eine Reihe
  * Streuobstbäume im Vorland. Alle weichen allem Gebauten.
  */
-const KALK = [255, 248, 228] as const;
+const KALK = [320, 310, 284] as const;
 
 /** Gespaltener Fels: zwei hohe Hälften mit einem gut zwei Meter breiten Spalt. */
 function spalt(x: number, z: number): Ort {
   const teile: OrtTeil[] = [
-    { model: 'rock_tallA', x: x - 3.6, z, dy: -0.8, scale: [5, 10, 9], farbe: KALK, kern: [2.3, 9, 2.9] },
-    { model: 'rock_tallA', x: x + 3.6, z: z + 0.6, dy: -0.8, rotY: 180, scale: [5, 8.5, 9], farbe: KALK, kern: [2.3, 8, 2.9] },
+    { model: 'rock_tallA', x: x - 3.6, z, dy: -0.8, scale: [5.4, 15, 9], farbe: KALK, kern: [2.4, 13, 2.9] },
+    { model: 'rock_tallA', x: x + 3.6, z: z + 0.6, dy: -0.8, rotY: 180, scale: [5.4, 12.5, 9], farbe: KALK, kern: [2.4, 11, 2.9] },
     { model: 'rock_largeC', x: x - 8, z: z - 2, dy: -0.3, rotY: 40, scale: 3.4, farbe: KALK, kern: [1.2, 0.8, 1.2] },
     { model: 'rock_smallA', x: x + 7.5, z: z - 3, rotY: 110, scale: 5, farbe: KALK },
   ];

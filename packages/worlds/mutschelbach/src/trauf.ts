@@ -80,7 +80,9 @@ export interface Fels {
 }
 
 /** Hier stehen Gebäude, Bahn und Aufstieg unter dem Schlösschen: nichts hinstellen. */
-const belegt = (x: number, z: number): boolean => x > 140 && x < 385 && z > 900 && z < 1130;
+/** Lichtungen um Spaltfels, Steinbruch, Mauern und Obstwiese (`felsen/landmarken.ts`): x, z, Halbmesser. */
+const LICHTUNGEN = [[-360, 812, 34], [-460, 880, 46], [-615, 748, 30]] as const;
+const belegt = (x: number, z: number): boolean => (x > 140 && x < 385 && z > 900 && z < 1130) || LICHTUNGEN.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
 
 /** Der Buchenwald an den Hängen: eine Krone je Rasterfeld, verwürfelt. */
 export function traufWald(raster = 6.2): Krone[] {
@@ -134,8 +136,8 @@ export function traufFelsen(): Fels[] {
 
 /** Buchenlaub nach Monat (0 = Januar): Winter graubraun, Frühling hell, Sommer satt, Herbst bunt; `dicht` schrumpft die Kronen. */
 export function laubNachMonat(monat: number): { farben: readonly string[]; dicht: number } {
-  if (monat <= 1 || monat === 11) return { farben: ['#6a5a49', '#76644f', '#857059', '#5e5146', '#8a6a48'], dicht: 0.86 };
-  if (monat === 2) return { farben: ['#6f6248', '#7b7050', '#6c7444', '#84765a', '#7d8a4c'], dicht: 0.88 };
+  if (monat <= 1 || monat === 11) return { farben: ['#93826f', '#a2907a', '#b09c83', '#887d70', '#bd9566'], dicht: 0.84 };
+  if (monat === 2) return { farben: ['#8f8062', '#9b906c', '#8c9658', '#a89878', '#9dac60'], dicht: 0.88 };
   if (monat <= 4) return { farben: ['#4f8a35', '#66a03d', '#7cb247', '#8fbe52', '#a3c65e'], dicht: 1 };
   if (monat <= 7) return { farben: ['#2f5426', '#3b6a2c', '#4a7c31', '#5b8a37', '#6d8f34'], dicht: 1 };
   if (monat === 8) return { farben: ['#3f6229', '#557730', '#718532', '#8f8c34', '#a58a32'], dicht: 1 };
