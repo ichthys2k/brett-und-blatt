@@ -6,6 +6,7 @@
 import type { KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Ort, OrtTeil } from '../biome';
 import { felsKante } from '../albtrauf';
+import { traufKante } from '../trauf';
 
 /** Feste Plätze je Land (Welt), so gewählt, dass nichts anderes dort steht: x, z, Höhe, Turm (1) oder Block (0). */
 const PLAETZE: readonly (readonly [land: string, x: number, z: number, hoch: number, turm: 0 | 1])[] = [
@@ -125,4 +126,20 @@ function obstwiese(x: number, z: number): Ort {
   return { id: 'trauf-obst', flaeche: [x - 2, z - 2, x + 68, z + 13], teile, weichtGanz: true };
 }
 
-export const TRAUF_ORTE: readonly Ort[] = [spalt(-360, 828), steinbruch(-460, 898), mauer('mauer-a', -626, 744, 14), mauer('mauer-b', -606, 757, 11), obstwiese(-668, 764)];
+/** Aussichtsfels: ein freistehender Kalkklotz vor der Wand, oben auf der Kante eine Bank und ein Steinmännchen. */
+function aussicht(id: string, x: number): Ort {
+  const kante = Math.round(traufKante(x));
+  const fuss = [x, kante - 19] as const;
+  const teile: OrtTeil[] = [
+    { model: 'cliff_block_rock', x, z: kante - 19, dy: -2, scale: [8, 29, 7], farbe: KALK, kern: [3.6, 27, 3.1] },
+    { model: 'rock_largeB', x, z: kante - 19, basis: fuss, dy: 25.5, rotY: 70, scale: [8.5, 6, 7.5], farbe: KALK },
+    { model: 'rock_tallA', x: x + 5.5, z: kante - 17, basis: fuss, dy: -2, rotY: 130, scale: [4.5, 21, 5], farbe: KALK, kern: [1.5, 19, 1.6] },
+    { kit: 'fantasy-town-kit', model: 'stall-bench', x: x - 3, z: kante + 5, dy: 0.25, rotY: 180, scale: 1.6 },
+    { model: 'rock_smallA', x: x + 3, z: kante + 4, scale: 4, farbe: KALK },
+    { model: 'rock_smallA', x: x + 3, z: kante + 4, dy: 0.5, rotY: 90, scale: 2.8, farbe: KALK },
+    { model: 'rock_smallA', x: x + 3, z: kante + 4, dy: 0.85, rotY: 200, scale: 1.8, farbe: KALK },
+  ];
+  return { id, flaeche: [x - 5, kante + 2, x + 5, kante + 7], teile, weichtGanz: true };
+}
+
+export const TRAUF_ORTE: readonly Ort[] = [aussicht('aussicht-west', -510), aussicht('aussicht-ost', 540), spalt(-360, 828), steinbruch(-460, 898), mauer('mauer-a', -626, 744, 14), mauer('mauer-b', -606, 757, 11), obstwiese(-668, 764)];
