@@ -27,7 +27,7 @@ import {
 import { backzeitAccount } from '@brett-und-blatt/brezelbach';
 import { canUseWebGL, figure3dQuality, figureStyle, saveFigureStyle, type FigureStyle } from '@brett-und-blatt/figur3d/light';
 import { AVATARS, AVATAR_SOUNDS, type Avatar as AvatarId } from '@brett-und-blatt/online';
-import { KnsButton, KnsDialog, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
+import { KnsButton, KnsDialog, KnsSection, KnsToggleRow, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { ConsoleReactionWheel } from './ConsoleReactionWheel';
@@ -47,8 +47,9 @@ import { passBook } from '../../lib/passes';
 import { saveProfileKind, useProfileKind } from '../../lib/profilePicture';
 
 /*
- * Spielfigur-Baukasten im Pass (#1579): Kind und Tierbegleiter zusammenstecken, auch ohne lesen zu können. Oben die
- * Figur mit Bewegungsknöpfen, darunter Bildreiter (jeder zeigt sein Teil), Kacheln mit der ganzen Figur in genau
+ * Spielfigur-Baukasten im Pass (#1579): Kind und Tierbegleiter zusammenstecken, auch ohne lesen zu können. Die Figur
+ * auf der Bühne (Werkzeuge als Zeichen, Bewegungen hinter „Bewegen“, Schalter hinter ⚙), daneben Schrank/Laden, vier
+ * Gruppen und Bildreiter (jeder zeigt sein Teil), Kacheln mit der ganzen Figur in genau
  * dieser Form und Farbkleckse statt Farbwähler. Mit „Vorlesen“ sagt jede Berührung, was es ist. Gesperrtes Zubehör
  * bleibt sichtbar, mit Schloss und dem, was noch fehlt; Aussehen und Farben sind immer frei.
  *
@@ -95,6 +96,14 @@ const TABS: readonly Tab[] = [
   { slot: 'thals', label: 'Tier-Hals', view: 'pet', forms: formsOf('thals'), colors: FIGURE_COLORS, icon: 'fliege' },
 ];
 
+/** Die vier Reiter-Gruppen: Erst die Gruppe, dann das Teil. So stehen nie mehr als sieben Bildreiter nebeneinander. */
+const GROUPS = [
+  { id: 'koerper', label: 'figure.group.body', slots: ['haare', 'haut', 'augen', 'brauen', 'mund', 'ohren', 'statur'] },
+  { id: 'kleidung', label: 'figure.group.clothes', slots: ['oben', 'unten', 'schuhe'] },
+  { id: 'zubehoer', label: 'figure.group.extras', slots: ['hut', 'brille', 'extra'] },
+  { id: 'tier', label: 'figure.group.pet', slots: ['tier', 'muster', 'thut', 'tbrille', 'thals'] },
+] as const;
+
 const MOVES = [
   { id: 'winken', label: 'Winken' },
   { id: 'huepfen', label: 'Hüpfen' },
@@ -106,8 +115,13 @@ const MOVES = [
 /** Vorschau-Puppe für die Reiterbilder: immer gleich (mit dem eigenen Passtier), damit nur das Teil auffällt. */
 const MANNEQUIN: FigureSpec = withFigureValue(DEFAULT_FIGURE, 'tier', 'fuchs', null);
 
-/** Dauer für die Anzeige: „60 Minuten“, „10 Stunden“. */
-const durationText = (minutes: number): string => (minutes >= 120 ? `${minutes / 60} Stunden` : `${minutes} Minuten`);
+/** Dauer für die Anzeige: „60 Minuten“, „10 Stunden“, „16 Stunden 40 Minuten“. */
+const durationText = (value: number): string => {
+  const minutes = Math.round(value);
+  if (minutes < 120) return `${minutes} Minuten`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} Stunden${rest ? ` ${rest} Minuten` : ''}`;
+};
 
 /** Passtiere in der Reihenfolge der Lebensräume (wie früher die Regale der Porträtgalerie, #801). */
 const PETS_IN_ORDER: readonly AvatarId[] = GUEST_SHELVES.flatMap((shelf) => guestsOnShelf(shelf.id));
@@ -171,6 +185,8 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
   const [in3d, setIn3d] = useState(false);
   const [style, setStyle] = useState<FigureStyle>(figureStyle);
   const [wheelOpen, setWheelOpen] = useState(false);
+  const [movesOpen, setMovesOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const say = (text: string) => {
     if (speak) speakMathText(text, { force: true });
@@ -206,6 +222,14 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
   const formsOf2 = (item: Tab) => item.forms.filter((form) => (lockOf(item.slot, form).tier !== undefined) === shopMode);
   const forms = petTab ? [] : formsOf2(tab);
   const shownTabs = shopMode ? TABS.filter((item) => formsOf2(item).length > 0) : TABS;
+  const tabsOf = (slots: readonly string[]) => slots.flatMap((slot) => shownTabs.filter((item) => item.slot === slot));
+  const shownGroups = GROUPS.filter((item) => tabsOf(item.slots).length > 0);
+  const group = GROUPS.find((item) => (item.slots as readonly string[]).includes(tab.slot)) ?? GROUPS[0];
+  const pickTab = (next: Tab, spoken: string) => {
+    setTab(next);
+    setHint('');
+    say(spoken);
+  };
   // Der gewählte Reiter muss in der gewählten Ansicht vorkommen (im Laden nur Reiter mit etwas zu kaufen).
   useEffect(() => {
     if (!shownTabs.some((item) => item.slot === tab.slot)) setTab(shownTabs[0] ?? TABS[0]!);
@@ -232,71 +256,110 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
   const formName = (form: string) => (tab.slot === 'haut' ? t('figure.skinTone', { n: Number(form) + 1 }) : figureLabel(tab.slot, form));
   const showColors = tab.colors && current.form !== 'keine' && current.form !== 'keins';
 
+  const figureImage = <PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} label={t('figure.of', { name })} />;
+  const iconButton = (icon: string, label: string, onClick: () => void, extra: { pressed?: boolean; disabled?: boolean } = {}) => (
+    <button type="button" className="kns-fig-icon" aria-label={label} title={label} aria-pressed={extra.pressed} disabled={extra.disabled} onClick={onClick}>
+      {icon}
+    </button>
+  );
+  const random = () => (petTab ? pickPet(AVATARS[Math.floor(Math.random() * AVATARS.length)]!) : change(randomFigure(Math.random, progress, savedSpec, owned), t('figure.random')));
+  const undo = () => {
+    const last = history.current.pop();
+    if (last) {
+      saveFigure(last);
+      say(t('figure.undo'));
+    }
+  };
+  const story = hint || (shopMode ? shopHint : petTab ? (guest ? `${guest.name}: ${guest.tale}` : t('figure.petIsPass')) : '');
+
   return (
-    // Vollbild-Fenster ohne Seiten-Scrollen (Wunsch 14.12.2026): Bühne links bzw. oben, Reiter, Kacheln und Farben daneben
-    // bzw. darunter; nur die Kachelfläche darf bei sehr kleinen Bildschirmen in sich rollen.
+    // Vollbild-Fenster ohne Seiten-Scrollen (Wunsch 14.12.2026): Bühne links bzw. oben, Schrank/Laden, Gruppen, Bildreiter,
+    // Kacheln und Farben daneben bzw. darunter; nur die Kachelfläche rollt. Alles Seltene liegt hinter ⚙ und „Bewegen“.
     <KnsDialog title={t('figure.title')} size="l" className="kns-fig kns-fig-dialog" layerClassName="kns-fig-layer" onClose={onClose}>
       <div className="kns-fig-stage">
         {in3d ? (
           <div className="kns-fig3d">
-            <Suspense fallback={<PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} label={t('figure.of', { name })} />}>
+            <Suspense fallback={figureImage}>
               <FigureStage spec={spec} style={style} quality={figure3dQuality()} clip={clip.id} play={clip.n} label={`${t('figure.of', { name })}. ${t('figure.turn')}`} />
             </Suspense>
           </div>
         ) : (
-          <PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} label={t('figure.of', { name })} />
+          figureImage
         )}
-        <div className="kns-fig-moves" role="group" aria-label={t('figure.moves')}>
-          {MOVES.map((move) => (
-            <KnsButton
-              key={move.id}
-              onClick={() => {
-                setClip({ id: move.id, n: clip.n + 1 });
-                say(move.label);
-              }}
-            >
-              {move.label}
-            </KnsButton>
-          ))}
-          {webgl && (
-            <KnsButton
-              aria-pressed={in3d}
-              onClick={() => {
-                setIn3d(!in3d);
-                say(in3d ? t('figure.view2d') : t('figure.view3d'));
-              }}
-            >
-              🧊 {in3d ? t('figure.view2d') : t('figure.view3d')}
-            </KnsButton>
+        <div className="kns-fig-dock">
+          {movesOpen && (
+            <div className="kns-fig-moves" role="group" aria-label={t('figure.moves')}>
+              {MOVES.map((move) => (
+                <KnsButton
+                  key={move.id}
+                  onClick={() => {
+                    setClip({ id: move.id, n: clip.n + 1 });
+                    say(move.label);
+                  }}
+                >
+                  {move.label}
+                </KnsButton>
+              ))}
+              <KnsButton onClick={() => setWheelOpen(true)}>🎡 {t('figure.wheel.open')}</KnsButton>
+            </div>
           )}
+          <div className="kns-fig-dock-bar">
+            <KnsButton aria-expanded={movesOpen} onClick={() => setMovesOpen(!movesOpen)}>
+              🎉 {t('figure.movesShort')}
+            </KnsButton>
+            {webgl && (
+              <KnsButton
+                aria-pressed={in3d}
+                onClick={() => {
+                  setIn3d(!in3d);
+                  say(in3d ? t('figure.view2d') : t('figure.view3d'));
+                }}
+              >
+                🧊 {in3d ? t('figure.view2d') : t('figure.view3d')}
+              </KnsButton>
+            )}
+          </div>
         </div>
         {isAvatar(avatar) && (
-          <span className="kns-fig-portrait" aria-hidden="true">
+          <button type="button" className="kns-fig-portrait" aria-label={t('picture.label')} title={t('picture.label')} onClick={() => setSettingsOpen(true)}>
             <Avatar value={avatar} own large />
-          </span>
+          </button>
         )}
+        <div className="kns-fig-icons" role="group" aria-label={t('figure.tools')}>
+          {iconButton('🎲', t('figure.random'), random)}
+          {iconButton('↩️', t('figure.undo'), undo, { disabled: history.current.length === 0 })}
+          {group.id === 'tier' && iconButton('🐾', t('figure.partner'), () => change(partnerLook(spec), t('figure.partner')))}
+          {iconButton('🔊', t('figure.speak'), () => setSpeak(!speak), { pressed: speak })}
+          {iconButton('⚙️', t('figure.settings'), () => setSettingsOpen(true))}
+        </div>
       </div>
       <div className="kns-fig-controls">
-      <div className="kns-fig-tabs" role="tablist" aria-label={t('figure.parts')}>
-        {shownTabs.map((item) => (
-          <button
-            key={item.slot}
-            type="button"
-            role="tab"
-            className="kns-fig-tab"
-            aria-selected={item.slot === tab.slot}
-            aria-label={item.label}
-            title={item.label}
-            onClick={() => {
-              setTab(item);
-              setHint('');
-              say(item.label);
-            }}
-          >
-            <PlayerFigure spec={withFigureValue(mannequin, item.slot, item.slot === 'tier' ? spec.pet.kind : item.icon, item.slot === 'haut' ? 3 : null)} view={item.view} size="100%" clip="-" />
-          </button>
-        ))}
-      </div>
+        {shopOn && (
+          <div className="kns-fig-mode" role="group" aria-label={t('figure.shop.mode')}>
+            <KnsButton aria-pressed={!shopMode} onClick={() => switchMode(false)}>
+              🧥 {t('figure.shop.closet')}
+            </KnsButton>
+            <KnsButton className="kns-fig-shop" aria-pressed={shopMode} onClick={() => switchMode(true)}>
+              🛒 {t('figure.shop.store')}
+              <span className="kns-fig-balance">{durationText(backzeitAccount(village))}</span>
+            </KnsButton>
+          </div>
+        )}
+        <div className="kns-fig-groups" role="tablist" aria-label={t('figure.parts')}>
+          {shownGroups.map((item) => (
+            <button key={item.id} type="button" role="tab" className="kns-fig-group" aria-selected={item.id === group.id} onClick={() => pickTab(tabsOf(item.slots)[0]!, t(item.label))}>
+              {t(item.label)}
+            </button>
+          ))}
+        </div>
+        <div className="kns-fig-tabs" role="tablist" aria-label={t(group.label)}>
+          {tabsOf(group.slots).map((item) => (
+            <button key={item.slot} type="button" role="tab" className="kns-fig-tab" aria-selected={item.slot === tab.slot} aria-label={item.label} title={item.label} onClick={() => pickTab(item, item.label)}>
+              <PlayerFigure spec={withFigureValue(mannequin, item.slot, item.slot === 'tier' ? spec.pet.kind : item.icon, item.slot === 'haut' ? 3 : null)} view={item.view} person={item.view !== 'pet'} size="100%" clip="-" />
+              <span aria-hidden="true">{item.label.replace('Tier-', '')}</span>
+            </button>
+          ))}
+        </div>
       <div ref={tilesRef} className={`kns-fig-tiles${petTab ? ' kns-fig-pets' : ''}`} role="radiogroup" aria-label={tab.label}>
         {petTab &&
           PETS_IN_ORDER.map((pet) => (
@@ -345,7 +408,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
                 change(result, formName(form));
               }}
             >
-              <PlayerFigure spec={result} view={tab.view} size="100%" clip="-" />
+              <PlayerFigure spec={result} view={tab.view} person={tab.view !== 'pet'} size="100%" clip="-" />
               {!lock.ok && !lock.tier && <span className="kns-fig-lock" aria-hidden="true">🔒</span>}
               {lock.tier && <span className={`kns-fig-tier kns-fig-tier-${lock.tier}`} aria-hidden="true" />}
             </button>
@@ -362,93 +425,62 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
           ))}
         </div>
       )}
-      <div className="kns-fig-bar">
-        {choosable && (
-          <div className="kns-fig-mode" role="group" aria-label={t('picture.label')}>
-            {(['pet', 'figure'] as const).map((value) => (
-              <KnsButton
-                key={value}
-                aria-pressed={kind === value}
-                onClick={() => {
-                  saveProfileKind(value);
-                  say(t(value === 'pet' ? 'picture.pet' : 'picture.figureNote'));
-                }}
-              >
-                {t(value === 'pet' ? 'picture.pet' : 'picture.figure')}
-              </KnsButton>
-            ))}
-          </div>
-        )}
-        {shopOn && (
-          <div className="kns-fig-mode" role="group" aria-label={t('figure.shop.mode')}>
-            <KnsButton aria-pressed={!shopMode} onClick={() => switchMode(false)}>
-              {t('figure.shop.closet')}
-            </KnsButton>
-            <KnsButton aria-pressed={shopMode} onClick={() => switchMode(true)}>
-              {t('figure.shop.store')}
-            </KnsButton>
-          </div>
-        )}
         {shopMode && offer && (
-          <KnsButton variant="primary" disabled={!canPayWithBackzeit(village, offer.tier)} onClick={() => void buy()}>
-            {t('figure.shop.buy', { n: durationText(minutePrice(offer.tier)) })}
-          </KnsButton>
+          <div className="kns-fig-buy">
+            <KnsButton variant="primary" disabled={!canPayWithBackzeit(village, offer.tier)} onClick={() => void buy()}>
+              {t('figure.shop.buy', { n: durationText(minutePrice(offer.tier)) })}
+            </KnsButton>
+            {tokens[tokenTier(offer.tier)] > 0 && (
+              <KnsButton variant="primary" onClick={() => void buy(true)}>
+                {t('figure.shop.token', { n: tokenTier(offer.tier) })}
+              </KnsButton>
+            )}
+          </div>
         )}
-        {shopMode && offer && tokens[tokenTier(offer.tier)] > 0 && (
-          <KnsButton variant="primary" onClick={() => void buy(true)}>
-            {t('figure.shop.token', { n: tokenTier(offer.tier) })}
-          </KnsButton>
-        )}
+        <p className="kns-fig-hint" aria-live="polite">
+          {story}
+        </p>
       </div>
-      <p className="kns-fig-hint" aria-live="polite">
-        {hint || (shopMode ? shopHint : petTab ? (guest ? `${guest.name}: ${guest.tale} ${t('figure.petIsPass')}` : t('figure.petIsPass')) : choosable && kind === 'figure' ? t('picture.figureNote') : '')}
-      </p>
-      <div className="kns-fig-tools">
-        <KnsButton onClick={() => (petTab ? pickPet(AVATARS[Math.floor(Math.random() * AVATARS.length)]!) : change(randomFigure(Math.random, progress, savedSpec, owned), t('figure.random')))}>🎲 {t('figure.random')}</KnsButton>
-        <KnsButton
-          disabled={history.current.length === 0}
-          onClick={() => {
-            const last = history.current.pop();
-            if (last) {
-              saveFigure(last);
-              say(t('figure.undo'));
-            }
-          }}
-        >
-          ↩️ {t('figure.undo')}
-        </KnsButton>
-        <KnsButton onClick={() => change(partnerLook(spec), t('figure.partner'))}>🐾 {t('figure.partner')}</KnsButton>
-        <KnsButton aria-pressed={speak} onClick={() => setSpeak(!speak)}>
-          🔊 {t('figure.speak')}
-        </KnsButton>
-        {webgl && (
-          <KnsButton
-            aria-pressed={style === 'kenney'}
-            title={t('figure.style.hint')}
-            onClick={() => {
-              const next: FigureStyle = style === 'kenney' ? 'kloetzchen' : 'kenney';
-              saveFigureStyle(next);
-              setStyle(next);
-              setIn3d(true);
-              say(next === 'kenney' ? t('figure.style.kenney') : t('figure.style.blocks'));
-            }}
-          >
-            {style === 'kenney' ? '✓' : '○'} {t('figure.style')}
-          </KnsButton>
-        )}
-        <KnsButton onClick={() => setWheelOpen(true)}>🎡 {t('figure.wheel.open')}</KnsButton>
-        <KnsButton aria-pressed={spec.inRoom} title={t('figure.inRoomHint')} onClick={() => change({ ...spec, inRoom: !spec.inRoom }, t('figure.inRoom'))}>
-          {spec.inRoom ? '✓' : '○'} {t('figure.inRoomShort')}
-        </KnsButton>
-        <KnsButton aria-pressed={atTable} title={t('figure.atTableHint')} onClick={() => setCompanionsOn(!atTable)}>
-          {atTable ? '✓' : '○'} {t('figure.atTable')}
-        </KnsButton>
-        <KnsButton variant="primary" onClick={onClose}>
-          ✓ {t('crest.close')}
-        </KnsButton>
-      </div>
-      </div>
-    {wheelOpen && <ConsoleReactionWheel spec={spec} name={name} speak={speak} onClose={() => setWheelOpen(false)} />}
+      {wheelOpen && <ConsoleReactionWheel spec={spec} name={name} speak={speak} onClose={() => setWheelOpen(false)} />}
+      {settingsOpen && (
+        <KnsDialog title={t('figure.settings')} onClose={() => setSettingsOpen(false)}>
+          {choosable && (
+            <KnsSection title={t('picture.label')}>
+              <div className="kns-fig-mode" role="group" aria-label={t('picture.label')}>
+                {(['pet', 'figure'] as const).map((value) => (
+                  <KnsButton
+                    key={value}
+                    aria-pressed={kind === value}
+                    onClick={() => {
+                      saveProfileKind(value);
+                      say(t(value === 'pet' ? 'picture.pet' : 'picture.figureNote'));
+                    }}
+                  >
+                    {t(value === 'pet' ? 'picture.pet' : 'picture.figure')}
+                  </KnsButton>
+                ))}
+              </div>
+              {kind === 'figure' && <p>{t('picture.figureNote')}</p>}
+            </KnsSection>
+          )}
+          <KnsToggleRow label={t('figure.inRoomShort')} hint={t('figure.inRoomHint')} checked={spec.inRoom} onChange={() => change({ ...spec, inRoom: !spec.inRoom }, t('figure.inRoom'))} />
+          <KnsToggleRow label={t('figure.atTable')} hint={t('figure.atTableHint')} checked={atTable} onChange={setCompanionsOn} />
+          {webgl && (
+            <KnsToggleRow
+              label={t('figure.style')}
+              hint={t('figure.style.hint')}
+              checked={style === 'kenney'}
+              onChange={(on) => {
+                const next: FigureStyle = on ? 'kenney' : 'kloetzchen';
+                saveFigureStyle(next);
+                setStyle(next);
+                setIn3d(true);
+                say(on ? t('figure.style.kenney') : t('figure.style.blocks'));
+              }}
+            />
+          )}
+        </KnsDialog>
+      )}
     </KnsDialog>
   );
 }

@@ -1,0 +1,1 @@
+**27.12.2026 – Albtrauf, Etappen 2 bis 5.** Buchenlaub nach Jahreszeit, Schutthalde am Fuß der Felswände und bläuliche Ferne (`packages/worlds/mutschelbach/src/trauf.ts`, `ui/Trauf.tsx`), hellerer Weißer Jura (`felsen/ersatz.ts`), dazu gespaltener Fels, Steinbruch, Trockenmauern und Streuobst als Orte, die allem Gebauten weichen (`felsen/landmarken.ts`).

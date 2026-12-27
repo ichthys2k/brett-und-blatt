@@ -24,12 +24,12 @@ import {
  * - Pro Anfrage eine frische `op`; eine Antwort mit unbekannter `op` oder `repeat: true` bucht nichts.
  */
 
-/** So nah (waagerecht, in Blöcken) hebt man beim Darüberlaufen auf; der Server nimmt bis 5 Blöcke an (`WORLD_ITEM_PICKUP_RADIUS`). */
-export const ITEM_WALK_RADIUS = 1.25;
+/** So nah (waagerecht, in Blöcken) fliegt Beute von selbst heran; der Server nimmt bis 5 Blöcke an (`WORLD_ITEM_PICKUP_RADIUS`). */
+export const ITEM_WALK_RADIUS = 2.75;
 /** Höhe über den Füßen, in der beim Darüberlaufen aufgehoben wird. */
 const ITEM_WALK_HEIGHT = [-1, 2] as const;
 /** Frühestens so lange nach dem Erscheinen, damit man die Beute fallen sieht. */
-export const ITEM_WALK_DELAY_MS = 800;
+export const ITEM_WALK_DELAY_MS = 450;
 /** Gezieltes Aufheben (Taste, Antippen, Hand in der Brille): Reichweite ab der Brust. */
 export const ITEM_AIM_REACH = 3;
 /** So weit darf der Blickstrahl an der Mitte vorbeigehen. */

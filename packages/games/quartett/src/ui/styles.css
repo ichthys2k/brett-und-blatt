@@ -731,3 +731,14 @@ button.qt-value:hover {
 .qt-log-big li:first-child {
   font-weight: 700;
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): Karte knapper, damit alle Werte zu sehen sind. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .qt-table:not([data-around]) .qt-center { gap: 0.15rem; }
+  .qt-table:not([data-around]) .qt-help { font-size: 0.8rem; line-height: 1.1; }
+  .qt-table:not([data-around]) .qt-card-head { padding-block: 0; }
+  .qt-table:not([data-around]) .qt-card-face { padding-block: 0.15rem; }
+  .qt-table:not([data-around]) .qt-card:not(.qt-small) .qt-image { width: 3rem; }
+  .qt-table:not([data-around]) .qt-values { padding-bottom: 0.15rem; }
+  .qt-table:not([data-around]) .qt-card:not(.qt-small) .qt-value { padding-block: 0.15rem; }
+}

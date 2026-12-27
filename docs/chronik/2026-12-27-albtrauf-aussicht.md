@@ -1,0 +1,1 @@
+**27.12.2026 – Albtrauf: Aussichtsfelsen und kalkweißer Jura.** Zwei Aussichtspunkte an der Traufkante mit freistehendem Fels, Bank und Steinmännchen (`packages/worlds/mutschelbach/src/felsen/landmarken.ts`); sehr helles Gestein leuchtet im Fels-Shader leicht selbst, dadurch bleiben auch die Pfeiler am Lichtenstein weiß (`packages/kenney3d/src/fels.ts`).

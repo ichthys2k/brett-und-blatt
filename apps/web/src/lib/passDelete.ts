@@ -28,7 +28,8 @@ import { storage } from './storage';
 import { publicRank } from './tafelRankServer';
 import { fetchTournamentView, forgetInTournament } from './tournament';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen } from './weltbauTeilen';
-import { worldSlotRequest } from './worldSlots';
+import { pullWorldKeys } from './worldKeysSync';
+import { deleteAllPassWorlds } from './worldSlots';
 import { sharedSheetIds, stopWorksheetShare } from './worksheetShare';
 
 /*
@@ -166,7 +167,8 @@ function steps(): DeletionStep[] {
       id: 'welten',
       label: 'Gespeicherte Welten löschen',
       run: async () => {
-        const reply = await worldSlotRequest({ kind: 'pass' }, { action: 'worldDeleteAll' });
+        await pullWorldKeys();
+        const reply = await deleteAllPassWorlds();
         must(!reply || reply.ok);
       },
     },

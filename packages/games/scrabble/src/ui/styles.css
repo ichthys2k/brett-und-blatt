@@ -311,3 +311,8 @@
     justify-content: flex-start;
   }
 }
+
+/* Text nicht am Rand: Der Zugrahmen des Tisches liegt sonst auf den ersten Buchstaben. */
+.wg-status {
+  padding: 2px 0.4rem 0;
+}

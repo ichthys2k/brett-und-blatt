@@ -2408,7 +2408,7 @@ export function GipfelStage({
                 ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
               },
               mirrored: touchPlacement.mirrored,
-              swipeLook: cameraMode === 'third' && !touchPlacement.rects.touchLook,
+              swipeLook: cameraMode === 'third',
               cluster: <TouchCluster actions={GIPFEL_THUMBS} onPress={pressThumb} mirrored={touchPlacement.mirrored} factor={touchPlacement.factor} />,
             }
           : {})}

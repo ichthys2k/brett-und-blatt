@@ -13,16 +13,18 @@ import {
 } from '@brett-und-blatt/online';
 import { GAME_SERVER } from './server';
 import { storage } from './storage';
+import { WORLD_SECRET_KEY, loadWorldKeys } from './worldKeys';
+
+export { WORLD_SECRET_KEY } from './worldKeys';
 
 /*
  * Eigene Welt-Plätze (WA-I2, #1850, Schalter `welten-speichern`): Klötzchenland auf dem Server sichern, laden und löschen –
  * auf drei Plätzen je Pass (`POST /welten/<Kennung>`) oder als Klassenwelt (`POST /klassen/<Code>`). Gesichert wird nur, was
  * die Welt ausmacht (Startwert, Generator-Version, Blöcke als Chunk-Abbilder, Kisten); keine Namen, keine Tiere mit Besitzer,
  * kein Verlauf. Die Kennung der Welt-Kiste ist der Prüfwert eines zufälligen Geheimnisses, das mit dem Pass reist
- * (`WORLD_SECRET_KEY` steht in `SCOPED_KEYS`); ohne Geheimnis hat der Pass auf dem Server nichts.
+ * (Pass-Block `welten`, `worldKeys.ts`); ohne Geheimnis hat der Pass auf dem Server nichts.
  */
 
-export const WORLD_SECRET_KEY = 'brett-und-blatt:welten-plaetze';
 /** Lokaler Speicher der Klötzchenland-Welt (wie `KLOETZCHEN_STORAGE_KEY` im Weltpaket). */
 export const KLOETZCHEN_LOCAL_KEY = 'brett-und-blatt:welt:kloetzchenland:v1';
 /** Tiefe Welten liegen daneben (wie `deepStorageKey` im Weltpaket); es gibt immer nur eine von beiden. */
@@ -44,7 +46,7 @@ const textHasOefen = (text: string): boolean => {
 };
 
 /** Ersetzt die Klötzchenland-Welt auf diesem Gerät; wirft, wenn der Speicher voll ist (dann bleibt die alte). */
-export function writeLocalWorldText(text: string, gen: WorldSlotData['gen'], slot?: number): void {
+export function writeLocalWorldText(text: string, gen: WorldSlotData['gen'], slot?: number | string): void {
   const [own, other] = gen === 3 ? [KLOETZCHEN_DEEP_KEY, KLOETZCHEN_LOCAL_KEY] : [KLOETZCHEN_LOCAL_KEY, KLOETZCHEN_DEEP_KEY];
   if (window.localStorage.getItem(KLOETZCHEN_OFEN_KEY) !== null || textHasOefen(text)) window.localStorage.setItem(KLOETZCHEN_OFEN_KEY, text);
   else {
@@ -57,7 +59,8 @@ export function writeLocalWorldText(text: string, gen: WorldSlotData['gen'], slo
   if (slot !== undefined) stampTerrainBook(window.localStorage, KLOETZCHEN_LOCAL_KEY, `platz-${slot}`, () => crypto.randomUUID());
 }
 
-export type WorldSlotTarget = { kind: 'pass' } | { kind: 'class'; code: string };
+/** `secret`: eine weitere Welt-Kiste desselben Passes; ohne Angabe gilt der Hauptschlüssel. */
+export type WorldSlotTarget = { kind: 'pass'; secret?: string } | { kind: 'class'; code: string };
 export interface WorldSlotReply {
   ok: boolean;
   status: number;
@@ -68,15 +71,12 @@ const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteg
 
 /** Hat dieser Pass schon einmal Welten auf dem Server gesichert (dann gibt es ein Geheimnis)? */
 export function hasWorldSecret(): boolean {
-  try {
-    return /^[0-9a-f]{32}$/.test(window.localStorage.getItem(WORLD_SECRET_KEY) ?? '');
-  } catch {
-    return false;
-  }
+  return loadWorldKeys().keys.length > 0;
 }
 
 function worldSecret(create: boolean): string | null {
-  if (hasWorldSecret()) return window.localStorage.getItem(WORLD_SECRET_KEY);
+  const [main] = loadWorldKeys().keys;
+  if (main) return main;
   if (!create) return null;
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const secret = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -96,7 +96,7 @@ export async function worldSlotRequest(target: WorldSlotTarget, body: Record<str
   let url: string;
   let payload: Record<string, unknown> = body;
   if (target.kind === 'pass') {
-    const secret = worldSecret(body.action === 'worldSave');
+    const secret = target.secret ?? worldSecret(body.action === 'worldSave');
     if (!secret) return null;
     url = `${GAME_SERVER}/welten/${await worldBoxId(secret)}`;
   } else {
@@ -110,6 +110,17 @@ export async function worldSlotRequest(target: WorldSlotTarget, body: Record<str
   } catch {
     return { ok: false, status: 0, value: { error: 'Der Server ist gerade nicht erreichbar.' } };
   }
+}
+
+/** Alle Welt-Kisten des Passes leeren. Die Antwort ist die erste gescheiterte, sonst die letzte; `null` ohne Welten. */
+export async function deleteAllPassWorlds(): Promise<WorldSlotReply | null> {
+  let last: WorldSlotReply | null = null;
+  let failed: WorldSlotReply | null = null;
+  for (const secret of loadWorldKeys().keys) {
+    last = await worldSlotRequest({ kind: 'pass', secret }, { action: 'worldDeleteAll' });
+    if (last && !last.ok) failed ??= last;
+  }
+  return failed ?? last;
 }
 
 /** Liste der belegten Plätze. */

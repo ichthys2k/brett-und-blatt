@@ -156,3 +156,12 @@
   font-size: 1.3rem;
   text-align: center;
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): knappe Abstände, damit „Abgeben“ sichtbar bleibt. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .trl { gap: 0.25rem; }
+  .trl-question { font-size: 1.1rem; line-height: 1.25; }
+  .trl-mates, .trl-hint { font-size: 0.8rem; line-height: 1.2; }
+  .trl-card { min-height: 2.75rem; padding: 0.2rem 0.6rem; font-size: 1rem; }
+  .trl-submit { min-height: 2.5rem; }
+}

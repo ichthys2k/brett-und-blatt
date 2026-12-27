@@ -13,6 +13,7 @@ import {
   formatClock,
   sideShieldSize,
   tableLayout,
+  COMPACT_SHORT_SIDE,
   triggerGamepadHaptic,
   useElementSize,
   useInputContext,
@@ -26,6 +27,7 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { AlbumSpec } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
+import { FlatFullscreenButton, useLeaveFullscreenOnExit } from '../components/FlatFullscreen';
 import { useFigure } from '../lib/figureStore';
 import { memberPictureUrl, ownPortrait, pictureUrl, portraitUrl, useProfileKind } from '../lib/profilePicture';
 import { useInputSettings } from '../lib/inputSettings';
@@ -670,6 +672,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       {table3D ? '2D' : '3D'}
     </button>
   );
+  useLeaveFullscreenOnExit();
+  // Nur am flachen Tisch in der schmalen Schiene (Handy quer); 3D hat sein eigenes Vollbild.
+  const flatFullscreen = layout.mode === 'rail' && rootSize.height < COMPACT_SHORT_SIDE && !table3D && !online?.display && <FlatFullscreenButton />;
   const tableTile = can3D && !online?.display ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: board3d, onToggle: () => setBoard3D(info.id, !board3d) } : undefined;
   const confirmSetting = useConfirmMoves();
   const canConfirm = Boolean(info.confirmMoves) && !online?.display;
@@ -1169,6 +1174,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           </button>
           {/* Direkt neben dem Menü, damit er auch auf schmalen Handys nie aus dem Bild rutscht. */}
           {view3DSwitch}
+          {flatFullscreen}
           {collapsedTop && (
             <p className={`text-center text-sm font-medium ${yourMove ? 'bub-turn-compact min-w-0 flex-auto whitespace-nowrap' : 'min-w-0 flex-1 truncate'}`} aria-live="polite">
               {statusContent}

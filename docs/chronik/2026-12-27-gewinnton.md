@@ -1,0 +1,1 @@
+**27.12.2026 – Neuer Gewinnton.** Der Siegton `sieg` in `packages/ui/src/audio/catalog.json` ist jetzt ein Glockenspiel-Jingle (`effekte/sieg_glockenspiel.mp3` im Klang-Repo, mit ElevenLabs erzeugt, von Cornelius aus zehn Alternativen gewählt); vorher `arcade_level_win.mp3`.

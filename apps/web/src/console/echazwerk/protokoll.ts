@@ -38,6 +38,12 @@ export interface Bau {
   gebaeude: GebaeudeBau[];
 }
 
+/**
+ * So weit darf die Bilduhr hinter einem Stand liegen, ohne dass Waren zurückspringen (sie springt selbst ab 10 Takten
+ * Abstand, dazu ihr Rückstand). Alter und Zeit seit dem letzten Austritt werden erst so viel später gekappt.
+ */
+export const NACHLAUF = 20;
+
 /** Waren auf den sichtbaren Strängen: je Strang `[Nummer, Anzahl, Takte seit dem letzten Austritt, dann je Ware Alter * 256 + Ware]`. */
 export interface Lauf {
   fassung: number;

@@ -641,7 +641,7 @@ export function FigurStage(props: FigurStageProps) {
                 ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
               },
               mirrored: touchPlacement.mirrored,
-              swipeLook: !touchPlacement.rects.touchLook,
+              swipeLook: true,
               cluster: <TouchCluster key={modeId} actions={thumbs} onPress={pressThumb} mirrored={touchPlacement.mirrored} factor={touchPlacement.factor} />,
             }
           : {})}

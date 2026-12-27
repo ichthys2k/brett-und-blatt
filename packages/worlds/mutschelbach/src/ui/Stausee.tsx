@@ -3,6 +3,7 @@
  * Infotafel, Wald ringsum und während einer Runde das Wasser, die Türme und die Mitspieler. Wasserstand und Höhen
  * stehen in `lageRef`; danach richtet sich auch die eigene Figur.
  */
+import { HIMMEL_SPIEGEL } from '@brett-und-blatt/welt3d/stoffe';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, RingGeometry, SRGBColorSpace } from 'three';
@@ -96,7 +97,8 @@ function tafelBild(): CanvasTexture {
   return t;
 }
 
-export function Stausee({ y, lageRef, nebelEnde }: { y: (x: number, z: number) => number; lageRef: RefObject<SeeLage>; nebelEnde: number }) {
+/** `schlicht` („Sparsam“ und Brille): das einfache Wasser ohne Himmelsspiegelung. */
+export function Stausee({ y, lageRef, nebelEnde, schlicht }: { y: (x: number, z: number) => number; lageRef: RefObject<SeeLage>; nebelEnde: number; schlicht: boolean }) {
   const gruppe = useRef<Group>(null);
   const wasser = useRef<Mesh>(null);
   const bauten = useMemo(() => {
@@ -211,10 +213,9 @@ export function Stausee({ y, lageRef, nebelEnde }: { y: (x: number, z: number) =
     const stirn = wandStoff(beton, '#a9a59c', pegel);
     const mauer = wandStoff(beton, '#f2eee2', pegel);
     const latten = wandStoff(latte, '#ffffff', pegel);
-    const wasser = seeWasserStoff(zeit, helle);
-    const alle = [wand, boden, krone, bahn, stirn, mauer, latten, wasser];
+    const alle = [wand, boden, krone, bahn, stirn, mauer, latten];
     return {
-      pegel, zeit, helle, wand, boden, krone, bahn, stirn, mauer, latten, wasser,
+      pegel, zeit, helle, wand, boden, krone, bahn, stirn, mauer, latten,
       dispose: () => {
         for (const m of alle) m.dispose();
         beton.dispose();
@@ -223,6 +224,9 @@ export function Stausee({ y, lageRef, nebelEnde }: { y: (x: number, z: number) =
     };
   }, []);
   useEffect(() => () => stoff.dispose(), [stoff]);
+  const wasserStoff = useMemo(() => seeWasserStoff(stoff.zeit, stoff.helle, !schlicht), [stoff, schlicht]);
+  useEffect(() => () => wasserStoff.dispose(), [wasserStoff]);
+  const ruhig = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   /** Schaumkranz um jeden Turm, der noch aus dem Wasser ragt. */
   const schaum = useMemo(() => {
     const g = new RingGeometry(1.3, 1.8, 4, 1, Math.PI / 4);
@@ -288,10 +292,13 @@ export function Stausee({ y, lageRef, nebelEnde }: { y: (x: number, z: number) =
     const h = Math.min(HOECHSTE, lage.wasserIst) * STOCK_H;
     const nass = lage.aktiv && h > 0.02;
     stoff.pegel.value = nass ? pegelY(Math.min(HOECHSTE, lage.wasserIst)) : -1000;
-    stoff.zeit.value += dt;
+    // Das feine Wasser steht still, wenn das Gerät weniger Bewegung wünscht.
+    if (schlicht || !ruhig) stoff.zeit.value += dt;
     // Das Wasser leuchtet selbst; abends und nachts wird es mit dem Himmel dunkler.
     const himmel = scene.fog?.color;
     stoff.helle.value = himmel ? Math.min(1, 0.4 + (himmel.r + himmel.g + himmel.b) / 3) : 1;
+    // Der Schaum um die Türme wird mit dem Himmel dunkler.
+    (schaum.material as MeshBasicMaterial).color.set('#f4fdff').multiplyScalar(schlicht ? 1 : HIMMEL_SPIEGEL.uHimmelLicht.value);
     if (wasser.current) wasser.current.visible = nass;
     if (nass) {
       if (!(Math.abs(h - stand.current) < 0.05)) {
@@ -385,7 +392,7 @@ export function Stausee({ y, lageRef, nebelEnde }: { y: (x: number, z: number) =
         <planeGeometry args={[2.4, 1.8]} />
         <meshBasicMaterial map={bild} />
       </mesh>
-      <mesh ref={wasser} geometry={flaeche} material={stoff.wasser} visible={false} />
+      <mesh ref={wasser} geometry={flaeche} material={wasserStoff} visible={false} />
       <primitive object={schaum} />
       <primitive object={baeume} />
       <primitive object={bloecke} />

@@ -19,6 +19,7 @@ import { CRACK_STAGES } from '../kreislauf';
 const SPLINTER_POOL = 32;
 const GRAVITY = 14;
 const LIFETIME = 0.55;
+const PULSE_SECONDS = 0.12;
 
 function lcg(seed: number): () => number {
   let s = seed >>> 0;
@@ -39,7 +40,7 @@ function makeCrackTexture(stage: number): Texture | null {
   if (!ctx) return null;
   const rnd = lcg(1337);
   const segments = 2 + stage * 3;
-  ctx.fillStyle = 'rgba(20, 16, 12, 0.85)';
+  ctx.fillStyle = 'rgba(12, 8, 4, 0.95)';
   let x = 8;
   let y = 8;
   for (let i = 0; i < segments; i += 1) {
@@ -65,6 +66,8 @@ interface Splinter {
   vy: number;
   vz: number;
   life: number;
+  /** Funkeln: steht still und blitzt, statt zu fallen. */
+  still?: boolean;
 }
 
 export class MiningFx {
@@ -76,6 +79,8 @@ export class MiningFx {
   private readonly splinterGeometry = new BoxGeometry(0.09, 0.09, 0.09);
   private readonly splinters: Splinter[] = [];
   private cursor = 0;
+  /** Restzeit des Zuckens nach einem Schlag (Sekunden). */
+  private pulse = 0;
   private rnd = lcg(42);
   private readonly calm: boolean;
 
@@ -121,33 +126,61 @@ export class MiningFx {
     this.crack.visible = this.crackMaterial.map !== null;
   }
 
-  /** Splitter in `color` aus der Mitte des Blocks bei `pos` werfen. */
-  burst(pos: readonly [number, number, number], color: string, count: number): void {
+  /** Der Block zuckt kurz: der Riss-Überzug bläht sich auf und geht zurück. */
+  hit(): void {
+    if (!this.calm) this.pulse = PULSE_SECONDS;
+  }
+
+  /**
+   * Splitter in `color` werfen: mit `face` (Richtung zur getroffenen Seite) von dieser Seite ab, sonst aus der Mitte des Blocks
+   * bei `pos`.
+   */
+  burst(pos: readonly [number, number, number], color: string, count: number, face?: readonly [number, number, number]): void {
     const n = this.calm ? Math.min(2, count) : count;
     for (let i = 0; i < n; i += 1) {
       const sp = this.splinters[this.cursor]!;
       this.cursor = (this.cursor + 1) % this.splinters.length;
       sp.material.color.set(color);
-      sp.mesh.position.set(
-        pos[0] + 0.2 + this.rnd() * 0.6,
-        pos[1] + 0.2 + this.rnd() * 0.6,
-        pos[2] + 0.2 + this.rnd() * 0.6,
-      );
-      sp.vx = (this.rnd() - 0.5) * 3;
-      sp.vy = 2 + this.rnd() * 3;
-      sp.vz = (this.rnd() - 0.5) * 3;
+      const at = (axis: 0 | 1 | 2): number => {
+        const out = face?.[axis] ?? 0;
+        return pos[axis] + (out > 0 ? 1.05 : out < 0 ? -0.05 : 0.15 + this.rnd() * 0.7);
+      };
+      sp.mesh.position.set(at(0), at(1), at(2));
+      sp.vx = (this.rnd() - 0.5) * 3 + (face?.[0] ?? 0) * 1.6;
+      sp.vy = 2 + this.rnd() * 3 + (face?.[1] ?? 0);
+      sp.vz = (this.rnd() - 0.5) * 3 + (face?.[2] ?? 0) * 1.6;
       sp.life = LIFETIME;
+      sp.still = false;
       sp.mesh.scale.setScalar(1);
       sp.mesh.visible = true;
     }
   }
 
+  /** Erz-Funkeln: ein heller Punkt auf einer freien Seite, der an Ort und Stelle aufblitzt und vergeht. */
+  glint(pos: readonly [number, number, number], face: readonly [number, number, number]): void {
+    const sp = this.splinters[this.cursor]!;
+    this.cursor = (this.cursor + 1) % this.splinters.length;
+    sp.material.color.set('#fff6b0');
+    const at = (axis: 0 | 1 | 2): number => pos[axis] + (face[axis] > 0 ? 1.03 : face[axis] < 0 ? -0.03 : 0.15 + this.rnd() * 0.7);
+    sp.mesh.position.set(at(0), at(1), at(2));
+    sp.vx = sp.vy = sp.vz = 0;
+    sp.life = LIFETIME;
+    sp.still = true;
+    sp.mesh.visible = true;
+  }
+
   update(dt: number): void {
+    if (this.pulse > 0) this.pulse = Math.max(0, this.pulse - dt);
+    this.crack.scale.setScalar(1 + (this.pulse / PULSE_SECONDS) * 0.07);
     for (const sp of this.splinters) {
       if (sp.life <= 0) continue;
       sp.life -= dt;
       if (sp.life <= 0) {
         sp.mesh.visible = false;
+        continue;
+      }
+      if (sp.still) {
+        sp.mesh.scale.setScalar(Math.sin((sp.life / LIFETIME) * Math.PI) * 1.4);
         continue;
       }
       sp.vy -= GRAVITY * dt;

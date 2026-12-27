@@ -33,6 +33,8 @@ import { PATTERN_SIZE, patternPixels } from './patterns';
  */
 
 const OUTLINE = '#3f2a18';
+/** Tuschekontur im Sticker-Stil, dieselbe Farbe wie auf den Block-Texturen. */
+const TUSCHE = '#2b2233';
 /** Erster Index der Vorderseite (+z) eines `BoxGeometry`: die fünfte der sechs Seiten zu je sechs Indizes. */
 const FRONT_START = 24;
 const DEG = Math.PI / 180;
@@ -50,6 +52,11 @@ export interface Figure3dOptions {
   bot?: boolean;
   /** Umriss zeichnen (Vorgabe ja). */
   outline?: boolean;
+  /**
+   * Sticker-Stil: Umriss in Tusche. Zusammen mit `merge` ist die ganze Kontur ein einziges Haut-Netz je Teil, kostet also nur
+   * einen Zeichenaufruf mehr. Vorgabe aus.
+   */
+  tusche?: boolean;
   /**
    * Darstellung (#1851): `kenney` zeichnet statt des Kindes eine der 16 Kenney-Figuren (aus dem Figurtext bestimmt, ohne
    * Tier); Vorgabe ist der Stil des Geräts (`figureStyle()`, in der Web-App aus Adresse und Speicher, sonst Klötzchen).
@@ -112,7 +119,11 @@ class Resources {
   readonly materials = new Map<string, Material>();
   readonly textures: Texture[] = [];
   readonly gradient = toonGradient();
-  readonly outline = new MeshBasicMaterial({ color: OUTLINE, side: BackSide });
+  readonly outline: MeshBasicMaterial;
+
+  constructor(ink: string = OUTLINE) {
+    this.outline = new MeshBasicMaterial({ color: ink, side: BackSide });
+  }
 
   material(paint: BlockPaint): Material {
     const key = JSON.stringify(paint);
@@ -179,11 +190,27 @@ function mergeBlocks(geos: BufferGeometry[]): BufferGeometry | null {
   return mergeGeometries(mixed ? geos.map((geo) => (geo.index ? geo.toNonIndexed() : geo)) : geos, false);
 }
 
-function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureSpec, res: Resources, quality: Figure3dQuality, outline: boolean, head?: FigureHead, merge = false): Part3d {
+/** Hängt jeden Eckpunkt zu 100 % an ein Gelenk (Haut-Netz). */
+function bindToBone(geometry: BufferGeometry, bone: number): void {
+  const count = geometry.attributes.position!.count;
+  const indices = new Uint16Array(count * 4);
+  const weights = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    indices[i * 4] = bone;
+    weights[i * 4] = 1;
+  }
+  geometry.setAttribute('skinIndex', new BufferAttribute(indices, 4));
+  geometry.setAttribute('skinWeight', new BufferAttribute(weights, 4));
+}
+
+function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureSpec, res: Resources, quality: Figure3dQuality, outline: boolean, head?: FigureHead, merge = false, netz = false): Part3d {
   const group = new Group();
   group.name = who;
   const bones = new Map<string, Object3D>();
-  const skinned = merge && !outline;
+  // Umriss je Klötzchen (eigene Netze) oder, bei `netz`, als ein gemeinsames Haut-Netz.
+  const perBlock = outline && !(merge && netz);
+  const skinned = merge && !perBlock;
+  const hullGeos: BufferGeometry[] = [];
   const base = new Map<string, Vector3>();
   const pivots = new Map(model.rig.map((bone) => [bone.name, bone.pivot]));
   for (const bone of model.rig) {
@@ -210,6 +237,14 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
   const paintColor = new Color();
   for (const block of model.blocks) {
     const geometry = res.geometry(block.size, quality);
+    if (netz && skinned && !block.shows && block.paint.alpha === undefined) {
+      toEuler.set((block.rot?.[0] ?? 0) * DEG, (block.rot?.[1] ?? 0) * DEG, (block.rot?.[2] ?? 0) * DEG);
+      const grow = new Vector3(...(block.size.map((s) => (s + thickness * 2) / s) as [number, number, number]));
+      const hull = geometry.clone().applyMatrix4(toMatrix.compose(new Vector3(block.at[0], block.at[1], block.at[2]), toQuat.setFromEuler(toEuler), grow));
+      res.geometries.push(hull);
+      bindToBone(hull, rigNames.indexOf(block.bone));
+      hullGeos.push(hull);
+    }
     // Gesicht im Haut-Netz: Die fünf schlichten Seiten des Würfels wandern mit ins Haut-Netz, nur die Vorderseite bleibt ein
     // eigenes Netz. So kostet ein Kopf einen Zeichenaufruf statt sechs.
     const splitFace = skinned && !block.shows && !!block.paint.face && geometry.type === 'BoxGeometry';
@@ -221,24 +256,16 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
       const count = baked.attributes.position!.count;
       paintColor.set(block.paint.color);
       const colors = new Float32Array(count * 3);
-      const indices = new Uint16Array(count * 4);
-      const weights = new Float32Array(count * 4);
-      const boneIndex = rigNames.indexOf(block.bone);
-      for (let i = 0; i < count; i++) {
-        colors.set([paintColor.r, paintColor.g, paintColor.b], i * 3);
-        indices[i * 4] = boneIndex;
-        weights[i * 4] = 1;
-      }
+      for (let i = 0; i < count; i++) colors.set([paintColor.r, paintColor.g, paintColor.b], i * 3);
       baked.setAttribute('color', new BufferAttribute(colors, 3));
-      baked.setAttribute('skinIndex', new BufferAttribute(indices, 4));
-      baked.setAttribute('skinWeight', new BufferAttribute(weights, 4));
+      bindToBone(baked, rigNames.indexOf(block.bone));
       skinGeos.push(baked);
       if (!splitFace) continue;
       const sides = Array.from(baked.index!.array);
       baked.setIndex(sides.filter((_, i) => i < FRONT_START || i >= FRONT_START + 6));
       baked.clearGroups();
     }
-    if (merge && !outline && !block.shows && !block.paint.face) {
+    if (merge && !perBlock && !block.shows && !block.paint.face) {
       const pivot = pivots.get(block.bone)!;
       toEuler.set((block.rot?.[0] ?? 0) * DEG, (block.rot?.[1] ?? 0) * DEG, (block.rot?.[2] ?? 0) * DEG);
       toMatrix.compose(new Vector3(block.at[0] - pivot[0], block.at[1] - pivot[1], block.at[2] - pivot[2]), toQuat.setFromEuler(toEuler), new Vector3(1, 1, 1));
@@ -276,7 +303,7 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
     const pivot = pivots.get(block.bone)!;
     mesh.position.set(block.at[0] - pivot[0], block.at[1] - pivot[1], block.at[2] - pivot[2]);
     if (block.rot) mesh.rotation.set(block.rot[0] * DEG, block.rot[1] * DEG, block.rot[2] * DEG);
-    if (outline && block.paint.alpha === undefined && !block.shows) {
+    if (outline && !(netz && skinned) && block.paint.alpha === undefined && !block.shows) {
       const hull = new Mesh(geometry, res.outline);
       hull.scale.set((block.size[0] + thickness * 2) / block.size[0], (block.size[1] + thickness * 2) / block.size[1], (block.size[2] + thickness * 2) / block.size[2]);
       hull.name = `${block.id}.umriss`;
@@ -288,19 +315,22 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
     }
     bones.get(block.bone)!.add(mesh);
   }
-  if (skinGeos.length > 0) {
-    const geo = mergeBlocks(skinGeos);
-    if (geo) {
-      if (skinGeos.length > 1) res.geometries.push(geo);
-      const material = res.skinMaterial();
+  if (skinGeos.length > 0 || hullGeos.length > 0) {
+    const boneList = model.rig.map((bone) => bones.get(bone.name) as Bone);
+    const inverses = model.rig.map((bone) => new Matrix4().makeTranslation(-bone.pivot[0], -bone.pivot[1], -bone.pivot[2]));
+    const skeleton = new Skeleton(boneList, inverses);
+    const addSkin = (geos: BufferGeometry[], material: Material, name: string) => {
+      const geo = geos.length > 0 ? mergeBlocks(geos) : null;
+      if (!geo) return;
+      if (geos.length > 1) res.geometries.push(geo);
       const mesh = new SkinnedMesh(geo, material);
-      mesh.name = `${who}.haut`;
+      mesh.name = name;
       mesh.frustumCulled = false;
-      const boneList = model.rig.map((bone) => bones.get(bone.name) as Bone);
-      const inverses = model.rig.map((bone) => new Matrix4().makeTranslation(-bone.pivot[0], -bone.pivot[1], -bone.pivot[2]));
       group.add(mesh);
-      mesh.bind(new Skeleton(boneList, inverses), new Matrix4());
-    }
+      mesh.bind(skeleton, new Matrix4());
+    };
+    if (skinGeos.length > 0) addSkin(skinGeos, res.skinMaterial(), `${who}.haut`);
+    addSkin(hullGeos, res.outline, `${who}.umriss`);
   }
   for (const lump of lumps.values()) {
     const geo = mergeBlocks(lump.geos);
@@ -375,14 +405,15 @@ export function buildFigure3d(spec: FigureSpec, options: Figure3dOptions = {}): 
   const who = options.who ?? 'both';
   if (who !== 'pet' && (options.style ?? figureStyle()) === 'kenney') return buildKenneyFigure(spec, options);
   const quality = options.quality ?? 'einfach';
-  const outline = options.outline ?? true;
-  const res = new Resources();
+  const netz = options.tusche ?? false;
+  const outline = netz || (options.outline ?? true);
+  const res = new Resources(netz ? TUSCHE : OUTLINE);
   const root = new Group();
   root.name = 'spielfigur';
   const blockOptions = { ...(options.head ? { head: options.head } : {}), ...(options.bot ? { bot: true } : {}) };
-  const person = who === 'pet' ? null : buildPart(figureBlocks(spec, 'person', blockOptions), 'person', spec, res, quality, outline, options.head, options.merge);
+  const person = who === 'pet' ? null : buildPart(figureBlocks(spec, 'person', blockOptions), 'person', spec, res, quality, outline, options.head, options.merge, netz);
   const petModel = who === 'person' ? null : figureBlocks(spec, 'pet');
-  const pet = petModel ? buildPart(petModel, 'pet', spec, res, quality, outline, undefined, options.merge) : null;
+  const pet = petModel ? buildPart(petModel, 'pet', spec, res, quality, outline, undefined, options.merge, netz) : null;
   if (person) root.add(person.group);
   if (pet) {
     pet.group.position.x = person ? PET_OFFSET_X : 0;

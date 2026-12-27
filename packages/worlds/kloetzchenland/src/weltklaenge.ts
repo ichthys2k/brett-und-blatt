@@ -1,7 +1,7 @@
 /*
  * Weltklänge für Klötzchenland (Welten-Ausbau 3.H, #1851): reine Logik ohne Browser, Audio und three.
  * Sie wählt aus dem Block (Schlüssel `VoxelBlockDef.key`), WELCHER der neuen Klänge passt: Schritte je Untergrund,
- * Schlag beim Abbauen, weiches oder hartes Setzen. Dazu der Schrittakt nach zurückgelegter Strecke und ein Filter, der
+ * Schlag und Bruch beim Abbauen, weiches oder hartes Setzen. Dazu der Schrittakt nach zurückgelegter Strecke und ein Filter, der
  * bei ausgeschaltetem Schalter die neuen Namen auf die früheren Klänge zurückführt bzw. verwirft.
  * Standardmäßig an; aus mit `?weltklaenge=0`, gespeichert `0` unter `brett-und-blatt:weltklaenge` oder dem Schalter
  * „Schritte und Weltklänge“ in den Welt-Einstellungen. Alles leise und kurz.
@@ -21,9 +21,7 @@ export function weltklaengeEnabled(loc: { search: string; hash: string } | undef
 export type SchrittKlangName = 'schritt-gras' | 'schritt-stein' | 'schritt-holz' | 'schritt-sand' | 'schritt-schnee';
 export type WeltKlangName =
   | SchrittKlangName
-  | 'abbauen-stein'
-  | 'abbauen-erde'
-  | 'kenney-abbauen-holz'
+  | AbbauKlangName
   | 'block-setzen'
   | 'basteln-fertig'
   | 'tuer-auf'
@@ -36,6 +34,18 @@ export type WeltKlangName =
   | 'parcours-start'
   | 'parcours-stups'
   | 'parcours-ziel';
+
+export type AbbauStoff = 'stein' | 'holz' | 'erde' | 'sand' | 'laub' | 'glas' | 'erz';
+export type AbbauArt = 'schlag' | 'bruch';
+
+/** Ausgewählte Varianten je Material (Klang-Repo, `abbau_<art>_<stoff>_<n>.mp3`). */
+export const ABBAU_VARIANTEN = {
+  schlag: { stein: ['b', 'c'], holz: ['a', 'b', 'c'], erde: ['a'], sand: ['a', 'b', 'c'], laub: ['a', 'b', 'c'], glas: ['a', 'b', 'c'], erz: ['a', 'b', 'c'] },
+  bruch: { stein: ['a', 'b', 'c'], holz: ['a', 'b', 'c'], erde: ['a', 'b', 'c'], sand: ['a', 'b', 'c'], laub: ['a', 'b', 'c'], glas: ['a', 'b', 'c'], erz: ['a', 'b', 'c'] },
+} as const satisfies Record<AbbauArt, Record<AbbauStoff, readonly string[]>>;
+
+/** Katalognamen ohne Ziffern: a, b, c entsprechen den Dateien `_1`, `_2`, `_3`. */
+export type AbbauKlangName = Exclude<`abbau-${AbbauArt}-${AbbauStoff}-${'a' | 'b' | 'c'}`, 'abbau-schlag-stein-a' | 'abbau-schlag-erde-b' | 'abbau-schlag-erde-c'>;
 
 export type Untergrund = 'gras' | 'erde' | 'stein' | 'holz' | 'sand' | 'schnee';
 
@@ -64,13 +74,39 @@ export function schrittKlangOf(key: string | null | undefined): SchrittKlangName
   return u === 'stein' ? 'schritt-stein' : u === 'holz' ? 'schritt-holz' : u === 'sand' ? 'schritt-sand' : u === 'schnee' ? 'schritt-schnee' : 'schritt-gras';
 }
 
-/** Schlag beim Abbauen: Stein/Erz hart, Erde/Gras/Sand/Schnee weich, Holz (Holz, Planken, Dunkelholz …) hölzern; sonst `null` (der bisherige Klang bleibt). */
-export function abbauKlangOf(key: string | null | undefined): 'abbauen-stein' | 'abbauen-erde' | 'kenney-abbauen-holz' | null {
+const GLAS_KEYS = new Set(['glas', 'eis', 'laterne', 'leuchtstein']);
+const LAUB_KEYS = new Set(['laub', 'stroh']);
+
+/** Aus welchem Material klingt ein Block beim Abbauen? */
+export function abbauStoffOf(key: string | null | undefined): AbbauStoff {
+  if (key === 'erz') return 'erz';
+  if (key && GLAS_KEYS.has(key)) return 'glas';
+  if (key && (LAUB_KEYS.has(key) || key.startsWith('wolle-') || key.startsWith('laub'))) return 'laub';
   const u = untergrundOf(key);
-  if (u === 'holz') return 'kenney-abbauen-holz';
-  if (u === 'stein') return 'abbauen-stein';
-  if (u === 'erde' || u === 'sand' || u === 'schnee' || key === 'gras' || key === 'moos') return 'abbauen-erde';
-  return null;
+  if (u === 'stein' || u === 'holz') return u;
+  return u === 'sand' || u === 'schnee' ? 'sand' : 'erde';
+}
+
+/** Ein Schlag oder der Bruch: eine der Varianten des Materials. */
+export function abbauKlangOf(key: string | null | undefined, art: AbbauArt, rnd: () => number = Math.random): AbbauKlangName {
+  const stoff = abbauStoffOf(key);
+  const liste: readonly string[] = ABBAU_VARIANTEN[art][stoff];
+  return `abbau-${art}-${stoff}-${liste[Math.min(liste.length - 1, Math.floor(rnd() * liste.length))]!}` as AbbauKlangName;
+}
+
+/** Erz in Folge: jeder weitere Bruch innerhalb der Frist klingt ein Stück höher. */
+export const ERZ_FOLGE_MS = 6000;
+export class ErzFolge {
+  private anzahl = 0;
+  private letzterMs = -1e9;
+
+  /** Abspieltempo für diesen Bruch; anderes Gestein bleibt bei 1 und lässt die Folge bestehen. */
+  bruch(key: string | null | undefined, jetztMs: number): number {
+    if (key !== 'erz') return 1;
+    this.anzahl = jetztMs - this.letzterMs <= ERZ_FOLGE_MS ? this.anzahl + 1 : 0;
+    this.letzterMs = jetztMs;
+    return 1 + 0.07 * Math.min(this.anzahl, 5);
+  }
 }
 
 /** Setzen: Stein behält `stein-setzen`, alles Weiche (Holz, Erde, Gras, Sand, Schnee, Laub …) bekommt `block-setzen`. */
@@ -83,15 +119,19 @@ export function tuerKlangOf(oeffnet: boolean): 'tuer-auf' | 'tuer-zu' {
   return oeffnet ? 'tuer-auf' : 'tuer-zu';
 }
 
+const ABBAU_ALT = Object.fromEntries(
+  (['schlag', 'bruch'] as const).flatMap((art) =>
+    Object.entries(ABBAU_VARIANTEN[art]).flatMap(([stoff, liste]) => liste.map((n) => [`abbau-${art}-${stoff}-${n}`, art === 'schlag' ? 'stein-setzen' : 'stein-fallen'])),
+  ),
+) as Record<AbbauKlangName, string>;
+
 const NEU_ZU_ALT: Record<WeltKlangName, string | null> = {
+  ...ABBAU_ALT,
   'schritt-gras': null,
   'schritt-stein': null,
   'schritt-holz': null,
   'schritt-sand': null,
   'schritt-schnee': null,
-  'abbauen-stein': 'stein-setzen',
-  'abbauen-erde': 'stein-setzen',
-  'kenney-abbauen-holz': 'stein-setzen',
   'block-setzen': 'stein-setzen',
   'basteln-fertig': 'stein-setzen',
   'tuer-auf': 'stein-setzen',
@@ -108,11 +148,11 @@ const NEU_ZU_ALT: Record<WeltKlangName, string | null> = {
 
 /**
  * Filter für den Schalter: an → der Name bleibt; aus → die neuen Namen werden auf den früheren Klang (`stein-setzen`)
- * zurückgeführt, Schritte, `kiste-auf` und `kiste-zu` entfallen (`null`). Fremde Namen gehen immer durch.
+ * zurückgeführt (Brüche auf `stein-fallen`), Schritte, `kiste-auf` und `kiste-zu` entfallen (`null`). Fremde Namen gehen immer durch.
  */
-export function weltKlangFilter<T extends string>(name: T, an: boolean): T | 'stein-setzen' | null {
+export function weltKlangFilter<T extends string>(name: T, an: boolean): T | 'stein-setzen' | 'stein-fallen' | null {
   if (an || !Object.hasOwn(NEU_ZU_ALT, name)) return name;
-  return NEU_ZU_ALT[name as unknown as WeltKlangName] as 'stein-setzen' | null;
+  return NEU_ZU_ALT[name as unknown as WeltKlangName] as 'stein-setzen' | 'stein-fallen' | null;
 }
 
 /** Schrittlänge in Blöcken; kürzester Abstand zweier Schritte in Millisekunden; Lautstärke (Anteil). */

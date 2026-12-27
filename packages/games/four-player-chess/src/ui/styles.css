@@ -852,3 +852,10 @@
   outline: 3px dashed var(--color-warning);
   outline-offset: 2px;
 }
+
+/* Handy quer: Die Zeile unter dem Brett bekommt so viel Höhe, wie ihre Knöpfe brauchen; sonst sind sie angeschnitten. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .fc-wrap {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}

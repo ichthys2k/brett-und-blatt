@@ -43,12 +43,15 @@ export function WorldAnimals({
   playerPoseRef,
   quality,
   life,
+  tusche = false,
 }: {
   gridRef: RefObject<VoxelWorldGrid>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   quality: Figure3dQuality;
   /** Zähmen, Folgen, Schlafen (3.G, #1846); ohne nur wilde Tiere wie bisher. */
   life?: LifeShared | null;
+  /** Sticker-Stil: Kontur in Tusche. */
+  tusche?: boolean;
 }) {
   const holder = useRef<Group>(null);
   const worldRef = useRef<AnimalWorld | null>(null);
@@ -111,7 +114,7 @@ export function WorldAnimals({
       live.add(a.id);
       let v = visuals.current.get(a.id);
       if (!v) {
-        const figure = buildFigure3d(specFor(a.kind), { who: 'pet', quality, outline: false, merge: true });
+        const figure = buildFigure3d(specFor(a.kind), { who: 'pet', quality, outline: false, tusche, merge: true });
         const size = figure.bounds.getSize(scratch);
         const scale = ANIMAL_HEIGHT / Math.max(1e-6, size.y);
         const centre = figure.bounds.getCenter(new Vector3());
