@@ -1,8 +1,11 @@
-import { BUILDING, WARE, catchUp, checkEdit, createFactory, siteFingerprint, type BuildingKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, WARE, defaultRecipe, laneValue, catchUp, checkEdit, createFactory, siteFingerprint, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
 import stufe1 from './fixtures/echazwerk-stufe1.json';
 // Gesichert von der Fassung vor Stufe 4 (drei Stufen, alle geschafft).
 import stufe3 from './fixtures/echazwerk-stufe3.json';
+// Gesichert von der Fassung vor Stufe 5 (vier Stufen, alle geschafft, alle Siegel).
+import stufe4alt from './fixtures/echazwerk-stufe4.json';
+import { MAX_TEILE, helferAus, kopiere, planPreis, teileVon, type Bauplan } from '../src/console/echazwerk/bauplan';
 import { auftrag } from '../src/console/echazwerk/auftrag';
 import { Bauer } from '../src/console/echazwerk/bauer';
 import { Ort, neueFabrik } from '../src/console/echazwerk/ort';
@@ -38,6 +41,7 @@ const spiel = (ort: Ort = new Ort(neueFabrik('stufe')), stufe: Stufe = new Stufe
         s.ort.rechne(s.ort.site.tick + 1, Infinity);
         s.stufe.eselSchritt(s.ort.site);
       }
+      s.ort.helfe();
       if (s.stufe.zaehle(s.ort.site)) s.geschafft++;
     }
   };
@@ -189,9 +193,26 @@ const vier = (g: Spiel): void => {
   Object.values(ZUNFTBAU).forEach((baue) => baue(g));
 };
 
+// Stufe 5: eine Druckstraße; die zweite entsteht als Bauplan.
+const strasse = ({ haus, bahn }: Spiel): void => {
+  haus('rag-collector', 100, 46);
+  haus('paper-mill', 106, 46);
+  haus('well', 106, 52);
+  haus('print-shop', 112, 46);
+  haus('target', 118, 46);
+  bahn([101, 46], [106, 46]);
+  bahn([106, 52], [106, 47]);
+  bahn([107, 46], [112, 46]);
+  bahn([113, 46], [118, 46]);
+};
+const fuenf = (g: Spiel): void => {
+  for (let i = 0; i < 4; i++) g.s.stufe.saege(g.s.ort.site);
+  strasse(g);
+};
+
 /** Die Stufen nacheinander in derselben Fabrik. */
 const bis = (nummer: number, g: Spiel = spiel()): Spiel => {
-  [eins, zwei, drei, vier].slice(0, nummer).forEach((baue, i) => {
+  [eins, zwei, drei, vier, fuenf].slice(0, nummer).forEach((baue, i) => {
     if (i > 0) g.weiter();
     baue(g);
     expect(g.s.gruende).toEqual([]);
@@ -215,8 +236,7 @@ describe('Echazwerk: Stufe 4', () => {
     expect(g.s.ort.site.machines).toBeLessThanOrEqual(stufenSpec(4).maxMachines);
     expect(g.s.stufe.stand(g.s.ort.site).raten[0]).toBeGreaterThanOrEqual(6);
     ZUENFTE.forEach((z, i) => expect(stand(g).zunft!.raten[i], z.name).toBeGreaterThanOrEqual(z.soll));
-    expect(g.s.stufe.weiter(g.s.ort.site)).toBe(false);
-    expect(g.jetzt().text).toMatch(/Deine Stadt läuft/);
+    expect(g.jetzt().text).toMatch(/Stufe 5/);
   });
 
   it('braucht drei Siegel nach Wahl, und ein Siegel bleibt auch ohne die Kette', () => {
@@ -441,8 +461,13 @@ describe('Echazwerk: keine Sackgasse', () => {
     const haeuser = bauten(g.s.stufe.epoche);
     for (let i = 0; i < 300; i++) {
       const { site } = g.s.ort;
-      const art = n(10);
-      if (art < 3) g.s.ort.baue({ art: 'haus', type: haeuser[n(haeuser.length)]!, feld: feld(...irgendwo()), ware: -1 });
+      const art = n(12);
+      if (art === 10) {
+        const von = irgendwo();
+        const r = kopiere(g.plot(), feld(...von), feld(von[0] + 4 + n(20), von[1] + 2 + n(12)));
+        if ('plan' in r) g.s.ort.baue({ art: 'bauplan', plan: r.plan, x: 30 + n(70), y: 6 + n(60) });
+      } else if (art === 11) (n(4) ? g.s.ort.helfe() : g.s.ort.bestelleAb());
+      else if (art < 3) g.s.ort.baue({ art: 'haus', type: haeuser[n(haeuser.length)]!, feld: feld(...irgendwo()), ware: -1 });
       else if (art < 5) g.bahn(irgendwo(), irgendwo());
       else if (art === 5) g.s.ort.baue({ art: 'abreissen', felder: [feld(...irgendwo())] });
       else if (art === 6) (n(2) ? g.s.ort.nimmZurueck() : g.s.ort.wiederhole());
@@ -460,7 +485,7 @@ describe('Echazwerk: keine Sackgasse', () => {
     g.s.gruende = [];
   };
 
-  for (const nummer of [1, 2, 3, 4]) {
+  for (const nummer of [1, 2, 3, 4, 5]) {
     it(`Stufe ${nummer}: Von jedem Zufallsstand aus lässt sich alles abreißen und das Ziel doch erreichen`, () => {
       for (let seed = 1; seed <= 4; seed++) {
         const g = spiel();
@@ -476,13 +501,190 @@ describe('Echazwerk: keine Sackgasse', () => {
         const felder = Array.from({ length: B * SPEC.height }, (_, f) => f).filter((f) => g.s.ort.site.owner[f] || g.s.ort.site.lanes[f * 2] || g.s.ort.site.lanes[f * 2 + 1]);
         expect(g.s.ort.baue({ art: 'abreissen', felder })).toBeNull();
         expect(g.s.ort.site.buildings.size).toBe(0);
+        // Ein wartender Bauhelfer lässt sich immer abbestellen.
+        g.s.ort.bestelleAb();
         // Bretter gibt der Sägebock immer.
         while (g.s.stufe.epoche > 1 && g.s.ort.bretter < 100) g.s.stufe.saege(g.s.ort.site);
-        [eins, zwei, drei, vier].slice(0, nummer).forEach((baue) => baue(g));
+        [eins, zwei, drei, vier, fuenf].slice(0, nummer).forEach((baue) => baue(g));
         expect(g.s.gruende).toEqual([]);
         g.warte(240);
         expect(g.s.stufe.geschafft, `Saat ${seed}`).toBe(true);
       }
     }, 60_000);
   }
+});
+
+describe('Echazwerk: Stufe 5', () => {
+  const stufe5 = (): Spiel => {
+    const g = bis(4);
+    g.weiter();
+    return g;
+  };
+  const planVon = (g: Spiel, a: P, b: P): Bauplan => {
+    const r = kopiere(g.plot(), feld(...a), feld(...b));
+    if (!('plan' in r)) throw new Error(r.grund);
+    return r.plan;
+  };
+  const bild = (g: Spiel) => {
+    const { spuren, gebaeude } = g.s.ort.bau();
+    return { spuren: [...spuren], gebaeude: gebaeude.map(({ type, at }) => `${type}@${at}`).sort() };
+  };
+
+  it('erreicht 15 Flugblätter je Minute in Fläche und Häusergrenze', () => {
+    const g = bis(5);
+    expect(g.s.stufe.stand(g.s.ort.site).raten[0]).toBeGreaterThanOrEqual(15);
+    expect(g.s.ort.site.machines).toBeLessThanOrEqual(stufenSpec(5).maxMachines);
+    expect(stufenSpec(5).maxMachines).toBe(140);
+    expect(g.jetzt().text).toMatch(/Deine Stadt läuft/);
+  });
+
+  it('führt von den Lumpen bis zum zweiten Bauplan', () => {
+    const g = stufe5();
+    expect(g.jetzt()).toMatchObject({ nummer: 1, bau: BUILDING['rag-collector'] });
+    for (let i = 0; i < 4; i++) g.s.stufe.saege(g.s.ort.site);
+    strasse(g);
+    expect(g.jetzt().text).toMatch(/Bauplan/);
+  });
+
+  it('kopiert nur, was ganz im Rahmen steht, und setzt es als einen Schritt', () => {
+    const g = stufe5();
+    for (let i = 0; i < 12; i++) g.s.stufe.saege(g.s.ort.site);
+    strasse(g);
+    expect(kopiere(g.plot(), feld(101, 46), feld(101, 46))).toMatchObject({ grund: expect.stringMatching(/halb/) });
+    expect(kopiere(g.plot(), feld(20, 80), feld(24, 84))).toMatchObject({ grund: expect.stringMatching(/nichts/) });
+    const plan = planVon(g, [100, 46], [119, 53]);
+    expect([plan.haeuser.length, plan.breite, plan.hoehe]).toEqual([5, 20, 8]);
+    expect(planPreis(plan)).toBe(20);
+    const vorher = bild(g);
+    const bretter = g.s.ort.bretter;
+    expect(g.s.ort.baue({ art: 'bauplan', plan, x: 100, y: 46 })).toMatch(/kein Platz/);
+    expect(g.s.ort.baue({ art: 'bauplan', plan, x: 120, y: 46 })).toMatch(/Baufläche/);
+    expect(bild(g)).toEqual(vorher);
+    expect(g.s.ort.baue({ art: 'bauplan', plan, x: 100, y: 60 })).toBeNull();
+    expect(g.s.ort.bretter).toBe(bretter - 20);
+    expect(g.s.ort.rest).toEqual([]);
+    const nachher = bild(g);
+    g.warte(240);
+    expect(g.s.stufe.stand(g.s.ort.site).raten[0]).toBeGreaterThanOrEqual(30);
+    expect(g.s.ort.nimmZurueck()).toBeNull();
+    expect(bild(g)).toEqual(vorher);
+    expect(g.s.ort.bretter).toBe(bretter);
+    expect(g.s.ort.wiederhole()).toBeNull();
+    expect(bild(g)).toEqual(nachher);
+  });
+
+  it('lässt den Bauhelfer nachbauen, auch nach dem Laden, und nimmt alles in einem Schritt zurück', () => {
+    const g = stufe5();
+    for (let i = 0; i < 4; i++) g.s.stufe.saege(g.s.ort.site);
+    strasse(g);
+    const plan = planVon(g, [100, 46], [119, 53]);
+    g.s.ort.legeBretter(10 - g.s.ort.bretter);
+    const vorher = bild(g);
+    expect(g.s.ort.baue({ art: 'bauplan', plan, x: 100, y: 60 })).toBeNull();
+    expect(g.s.ort.rest.map((t) => t.type)).toEqual([BUILDING['print-shop']]);
+    expect(g.s.ort.bretter).toBe(0);
+    // Dorthin kommt kein zweiter Plan.
+    expect(g.s.ort.baue({ art: 'bauplan', plan, x: 108, y: 60 })).toMatch(/kein Platz/);
+    expect(helferAus(g.s.stufe.sichern(g.s.ort.rest))).toEqual(g.s.ort.rest);
+    expect(Stufe.laden(g.s.stufe.sichern(g.s.ort.rest), g.s.ort.site).epoche).toBe(5);
+    expect(g.s.ort.helfe()).toEqual({ gebaut: 0, weg: 0 });
+    for (let i = 0; i < 2; i++) g.s.stufe.saege(g.s.ort.site);
+    expect(g.s.ort.helfe()).toEqual({ gebaut: 1, weg: 0 });
+    expect(g.s.ort.rest).toEqual([]);
+    expect(g.s.ort.nimmZurueck()).toBeNull();
+    expect(bild(g)).toEqual(vorher);
+    expect(g.s.ort.bretter).toBe(20);
+  });
+
+  it('nimmt beim Zurücknehmen auch den Wartenden mit und lässt aus, was verbaut wurde', () => {
+    const g = stufe5();
+    for (let i = 0; i < 4; i++) g.s.stufe.saege(g.s.ort.site);
+    strasse(g);
+    const plan = planVon(g, [100, 46], [119, 53]);
+    g.s.ort.legeBretter(-g.s.ort.bretter);
+    expect(g.s.ort.baue({ art: 'bauplan', plan, x: 100, y: 60 })).toBeNull();
+    expect(g.s.ort.rest).toHaveLength(2);
+    g.s.ort.nimmZurueck();
+    expect(g.s.ort.rest).toEqual([]);
+    g.s.ort.wiederhole();
+    expect(g.s.ort.rest).toHaveLength(2);
+    const at = g.s.ort.rest[0]!.at;
+    expect(g.s.ort.baue({ art: 'haus', type: BUILDING.well, feld: at, ware: -1 })).toBeNull();
+    expect(g.s.ort.helfe()).toEqual({ gebaut: 0, weg: 1 });
+    expect(g.s.ort.rest).toHaveLength(1);
+  });
+
+  it('geht mit Finger und mit Steuerkreuz, erst „Bauen“ setzt', () => {
+    const g = stufe5();
+    for (let i = 0; i < 8; i++) g.s.stufe.saege(g.s.ort.site);
+    strasse(g);
+    const { bauer } = g;
+    bauer.setzePlot(g.plot());
+    bauer.mitte = () => [100, 90];
+    bauer.nimm({ art: 'kopieren' });
+    bauer.druecke(feld(100, 46));
+    bauer.ziehe(feld(119, 53), 119.5, 53.5);
+    bauer.lasseLos(feld(119, 53));
+    expect(bauer.muster!.haeuser).toHaveLength(5);
+    expect(bauer.planKosten()).toMatchObject({ bretter: 20, geht: true });
+    const haeuser = g.s.ort.site.buildings.size;
+    bauer.schritt(1);
+    bauer.schritt(0);
+    bauer.tippe(feld(100, 90));
+    expect(g.s.ort.site.buildings.size).toBe(haeuser);
+    // Ein zweiter Finger lässt den Plan hängen.
+    bauer.druecke(feld(100, 90));
+    bauer.brich();
+    expect(bauer.setzt).not.toBeNull();
+    bauer.baueBauplan();
+    expect(g.s.gruende).toEqual([]);
+    expect(g.s.ort.site.buildings.size).toBe(haeuser + 5);
+    // Ecke, Ecke: derselbe Plan ohne Ziehen.
+    bauer.setzePlot(g.plot());
+    bauer.nimm({ art: 'kopieren' });
+    bauer.tippe(feld(100, 46));
+    bauer.tippe(feld(119, 53));
+    expect(bauer.setzt).not.toBeNull();
+    bauer.verwirf();
+    expect(bauer.setzt).toBeNull();
+  });
+
+  it('setzt einen Bauplan mit 500 Teilen in unter 200 ms', () => {
+    const g = stufe5();
+    // 100 Brunnen zu je einem Feldblock und 400 Bahnfelder.
+    const plan: Bauplan = {
+      breite: 40,
+      hoehe: 30,
+      haeuser: Array.from({ length: 100 }, (_, i) => ({ type: BUILDING.well, x: (i % 20) * 2, y: Math.floor(i / 20) * 3, recipe: defaultRecipe(BUILDING.well), filter: -1 })),
+      bahnen: Array.from({ length: 400 }, (_, i) => ({ x: i % 40, y: 15 + Math.floor(i / 40), oben: 0 as const, wert: laneValue(0, 1) })),
+    };
+    expect(teileVon(plan)).toBe(MAX_TEILE);
+    const start = performance.now();
+    expect(g.s.ort.baue({ art: 'bauplan', plan, x: 4, y: 90 })).toBeNull();
+    g.s.ort.bau();
+    const ms = performance.now() - start;
+    console.log(`Bauplan mit 500 Teilen am Rechner: ${ms.toFixed(1)} ms`);
+    expect(ms).toBeLessThan(200);
+  });
+});
+
+describe('Echazwerk: alte Stände mit geschaffter Stufe 4', () => {
+  it('lädt unverändert, behält Siegel und führt in Stufe 5 weiter', () => {
+    const ort = Ort.laden(stufe4alt.stand, stufenSpec(Stufe.epocheIn(stufe4alt.stand.stufe)));
+    if (!(ort instanceof Ort)) throw new Error(ort);
+    const stufe = Stufe.laden(stufe4alt.stand.stufe, ort.site);
+    expect(stufe.stand(ort.site)).toMatchObject({ epoche: 4, geschafft: true, zunft: { siegel: ZUENFTE.map((z) => z.key) } });
+    expect(helferAus(stufe4alt.stand.stufe)).toEqual([]);
+    const haeuser = ort.site.buildings.size;
+    const bretter = ort.bretter;
+    const g = spiel(ort, stufe);
+    g.weiter();
+    expect(ort.site.buildings.size).toBe(haeuser);
+    expect(ort.bretter).toBe(bretter);
+    expect(stufe.stand(ort.site)).toMatchObject({ epoche: 5, geschafft: false });
+    fuenf(g);
+    expect(g.s.gruende).toEqual([]);
+    g.warte(240);
+    expect(stufe.geschafft).toBe(true);
+  });
 });

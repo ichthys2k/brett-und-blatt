@@ -14,6 +14,8 @@ export type Handlung =
   | { art: 'abbrechen' }
   | { art: 'abreissen' }
   | { art: 'drehen' }
+  /** Rahmen ziehen und als Bauplan kopieren. */
+  | { art: 'kopieren' }
   | { art: 'zurueck' }
   | { art: 'vor' }
   | { art: 'zoom'; faktor: number }
@@ -25,6 +27,7 @@ export const TASTEN: readonly { taste: string; strg?: true; handlung: Handlung }
   { taste: 'y', strg: true, handlung: { art: 'vor' } },
   { taste: 'Delete', handlung: { art: 'abreissen' } },
   { taste: 'r', handlung: { art: 'drehen' } },
+  { taste: 'k', handlung: { art: 'kopieren' } },
   { taste: '+', handlung: { art: 'zoom', faktor: 0.8 } },
   { taste: '-', handlung: { art: 'zoom', faktor: 1.25 } },
   ...[0, 1, 2, 3, 4, 5].map((nummer) => ({ taste: String(nummer + 1), handlung: { art: 'werkzeug' as const, nummer } })),
@@ -66,23 +69,32 @@ export const HINWEISE_CONTROLLER: readonly PromptItem[] = [
 ];
 
 /** Hilfesätze je Eingabe, wo sie sich unterscheiden. */
-export const HILFE: Record<InputSourceMode, { bahn: string; weiter: string; ende: string; drehen: string; abreissen: string; tragen: string; esel: string }> = {
+export const HILFE: Record<InputSourceMode, { bahn: string; weiter: string; ende: string; drehen: string; abreissen: string; tragen: string; esel: string; rahmen: string; ecke: string; plan: string }> = {
   pointer: {
     bahn: 'Zieh eine Bahn oder tippe Anfang und Ende an.', weiter: 'Der Anfang steht. Wohin soll die Bahn?', ende: 'So bauen? Tippe noch einmal auf das Ende.',
     drehen: 'Tippe auf ein Bahnfeld, es dreht sich ein Stück weiter.', abreissen: 'Tippe an oder wische über alles, was weg soll.',
     tragen: 'Tippe auf den Acker, um Korn zu holen.',
     esel: 'Tippe auf das Haus, an dem der Esel holen soll.',
+    rahmen: 'Zieh einen Rahmen um das, was du kopieren willst.',
+    ecke: 'Eine Ecke steht. Tippe auf die Ecke gegenüber.',
+    plan: 'Zieh den Plan an seinen Platz oder tippe dorthin. Dann „Bauen“.',
   },
   gamepad: {
     bahn: 'A setzt den Anfang der Bahn.', weiter: 'Zieh die Bahn mit dem Steuerkreuz.', ende: 'Mit A bauen, mit B verwerfen.',
     drehen: 'A dreht das Bahnfeld ein Stück weiter.', abreissen: 'A reißt ab, was hier steht.',
     tragen: 'A holt oder bringt Waren an diesem Haus.',
     esel: 'A wählt das Haus, an dem der Esel holen soll.',
+    rahmen: 'A setzt die erste Ecke des Rahmens.',
+    ecke: 'Geh mit dem Steuerkreuz zur Ecke gegenüber, dann A.',
+    plan: 'Schieb den Plan mit dem Steuerkreuz. A führt zu „Bauen“, B verwirft.',
   },
   keyboard: {
     bahn: 'Enter setzt den Anfang der Bahn.', weiter: 'Zieh die Bahn mit den Pfeiltasten.', ende: 'Mit Enter bauen, mit Esc verwerfen.',
     drehen: 'Enter dreht das Bahnfeld ein Stück weiter.', abreissen: 'Enter reißt ab, was hier steht.',
     tragen: 'Enter holt oder bringt Waren an diesem Haus.',
     esel: 'Enter wählt das Haus, an dem der Esel holen soll.',
+    rahmen: 'Enter setzt die erste Ecke des Rahmens.',
+    ecke: 'Geh mit den Pfeiltasten zur Ecke gegenüber, dann Enter.',
+    plan: 'Schieb den Plan mit den Pfeiltasten. Enter führt zu „Bauen“, Esc verwirft.',
   },
 };

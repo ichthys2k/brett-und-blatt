@@ -22,7 +22,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A4 | Echazwerk: erste Spielstufe (tragen, Mutschelkette, 6 je Minute) | gebaut 27.12.2026, unverlinkt unter `#/echazwerk?stufe=1`; mit Kindern nicht erprobt |
 | A5 | Echazwerk: drei Speicherplätze, Nachholen nach Abwesenheit | gebaut 27.12.2026, unverlinkt; Rechenzeit auf echten Handys offen |
 | A6 | Echazwerk: Stufen 2 und 3 (Lager, Weiche, Esel, Sägebock, Wasserrad und Wellen) | gebaut 27.12.2026, unverlinkt; mit Kindern nicht erprobt |
-| A7 | Echazwerk: Stufe 4 „Zunftstadt“ (Färberei, Sortierweiche, fünf Zunftaufträge); Stufe 5 folgt | gebaut 27.12.2026, unverlinkt; mit Kindern nicht erprobt |
+| A7 | Echazwerk: Stufe 4 „Zunftstadt“ (Färberei, Sortierweiche, fünf Zunftaufträge) und Stufe 5 „Reformationsstadt“ (Druck, Baupläne, Bauhelfer) | gebaut 27.12.2026; 500-Teile-Plan am Handy nicht gemessen, mit Kindern nicht erprobt |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 
 Falten fehlt im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -169,3 +169,13 @@ Dieselbe Adresse und derselbe Stand: „Weiter zu Stufe 4“ führt die Fabrik f
 - **Anzeige:** Der Auftragskasten lässt sich einklappen; Zunftaufträge stehen in einem eigenen Fenster.
 - **Offen:** Probe mit Kindern (auch: 2 bis 3 Sitzungen), echte Geräte, Controller nicht von Hand geprüft.
 
+## Echazwerk, Stufe 5 „Reformationsstadt“ (A7, zweiter Teil)
+
+Derselbe Stand: „Weiter zu Stufe 5“ führt ihn fort (`test/fixtures/echazwerk-stufe4.json`). Keine neue Rechenregel und kein neuer Katalogeintrag, `KERNEL_VERSION` und `CATALOG_VERSION` bleiben 2.
+
+- **Ziel:** 15 Flugblätter je Minute; höchstens 140 Quellen und Werkstätten. Neu in der Auswahl: Lumpensammler, Papiermühle, Druckerei.
+- **Bauplan** (`bauplan.ts`): Rahmen ziehen (oder zwei Ecken antippen bzw. A/Enter), kopiert wird nur, was ganz drinsteht. Das Geisterbild lässt sich schieben, erst „Bauen“ setzt. Belegte Felder, Mühlkanal, Sägebock und Häusergrenze gelten; höchstens 500 Teile. Ein Plan ist ein Schritt für „Zurück“. In der freien Fabrik gibt es ihn auch.
+- **Bauhelfer:** Fehlen Bretter, stehen Bahnen und kostenlose Teile sofort, Werkstätten bleiben als Geisterhaus stehen und werden gebaut, sobald es reicht; das gehört zum selben Schritt für „Zurück“. „Abbestellen“ beendet das Warten. Wo inzwischen etwas anderes steht, lässt er aus. Gemerkt wird im Stand der Stufe (`helfer`).
+- **Abweichungen vom Plan:** Der Rahmen hat keine Eckgriffe; Verschieben, Abreißen und Falten per Rahmen fehlen; nicht drehbar. Die Ebenen (Bahnen, Antrieb, Engpässe) sind nicht gebaut. Das Ziel ist klein: Eine Druckerei schafft genau 15, die Anleitung führt zur zweiten per Bauplan.
+- **Gemessen** am 27.12.2026 am Rechner in der Cloud, **nicht am Handy**, Plan mit 500 Teilen (100 Quellen, 400 Bahnfelder): im Kern 2 ms; im Chromium ohne Grafikkarte bis zur Antwort des Arbeitsfadens 31 ms (Fenster 390 × 844) bzw. 85 ms (1280 × 800), bis zwei Bilder später 110 bzw. 275 ms (dort nur 11 Bilder je Sekunde). Die Forderung „am Handy unter 200 ms“ ist damit nicht belegt.
+- **Offen:** Probe mit Kindern (auch: 3 Sitzungen), echte Geräte, Controller nur im Test nachgebildet.
