@@ -2,6 +2,7 @@ import { FlowCache, NeighborGrid, canSee, createVision, isBlockedAt, nearestFree
 import { bakeryWet, isGiant } from './bakery';
 import { HOME_RADIUS, freshMap, spawnOf, type ArenaLayout } from './arena';
 import { mapOf } from './maps';
+import { isSnowGiant, shedSnowGiant } from './snowgiant';
 import { HERO_MODULES } from './helden';
 import type { HeroModule } from './helden/types';
 import { HEROES, HERO_IDS, LEVEL_XP, MAX_LEVEL, type HeroDef } from './heroes';
@@ -75,6 +76,11 @@ export function dropBuff(u: Unit, k: BuffKind): void {
 /** Gibt einen Zustand; derselbe zählt nicht doppelt, der stärkere und längere gilt. */
 export function addBuff(u: Unit, k: BuffKind, t: number, v: number): void {
   if (u.sort === 'schneemann' || u.sort === 'fahne') return;
+  // Einen Schneeriesen hält nichts fest; bremsen lässt er sich nur halb.
+  if (isSnowGiant(u)) {
+    if (k === 'fest' || k === 'schreck' || k === 'aussetzen' || k === 'wirr' || k === 'paar' || k === 'sitzt') return;
+    if (k === 'langsam') v *= TUNE.snowGiant.slowed;
+  }
   const old = u.buffs.find((b) => b.k === k);
   if (old) {
     old.t = Math.max(old.t, t);
@@ -87,6 +93,11 @@ export function refreshVisible(s: ArenaState, rt: Runtime): void {
   const layout = mapOf(s).layout;
   const mark = (u: Unit, closer: number): void => {
     let vis = 0;
+    // Ein Schneeriese ist zu groß zum Verstecken.
+    if (isSnowGiant(u)) {
+      u.vis = 3;
+      return;
+    }
     for (const team of [1, 2] as const) {
       if (u.team === team) {
         vis |= team;
@@ -130,7 +141,9 @@ export const sees = (team: number, u: { vis: number }): boolean => (u.vis & team
 
 export const heroDef = (h: Hero): HeroDef => HEROES[HERO_IDS[h.hero]!];
 /** Datei der Figur (nur Figuren unter `helden/`). */
-export const moduleOf = (h: Hero): HeroModule | undefined => (HERO_MODULES as Partial<Record<string, HeroModule>>)[HERO_IDS[h.hero]!];
+export const moduleOf = (h: Hero): HeroModule | undefined => (isSnowGiant(h) ? undefined : moduleById(h));
+/** Wie `moduleOf`, auch im Riesenmantel (für schon aufgestellte Dinge). */
+export const moduleById = (h: Hero): HeroModule | undefined => (HERO_MODULES as Partial<Record<string, HeroModule>>)[HERO_IDS[h.hero]!];
 /** Anteil, um den Bremsen und Schieben schwächer wirken. */
 const resistOf = (u: Unit): number => (u.sort === 'held' ? (moduleOf(u as Hero)?.resist?.(u as Hero) ?? 0) : 0);
 
@@ -174,6 +187,12 @@ export function heroStats(h: Hero): HeroStats & { max: number; guard: number } {
   if (hasBuff(h, 'burg')) {
     out.range += 2;
     out.guard += buff(h, 'burg');
+  }
+  // Im Riesenmantel gelten die Werte des Riesen, egal wer darin steckt.
+  if (hasBuff(h, 'riesig')) {
+    const G = TUNE.snowGiant;
+    Object.assign(out, { max: buff(h, 'riesig'), guard: G.guard, arm: G.arm, speed: G.speed, range: G.range, every: G.every, regen: 0, sight: 12 });
+    rate = 0;
   }
   out.every /= (1 + rate / 100) * (1 + buff(h, 'takt'));
   if (hasBuff(h, 'laune')) {
@@ -241,7 +260,7 @@ export const SPLASH_LOOKS = ['schnee', 'wasser'] as const;
 export const WAVE_LOOKS = ['wasser', 'eis', 'schnee'] as const;
 /** Farben für Ringe und Funkeln (Nummer im Ereignis). */
 export const FX_COLORS = ['#ffffff', '#ffd76a', '#ff8fa8', '#8fd0ff', '#c79bff', '#8fe0b0'] as const;
-export const NEWS = ['schneemann', 'heldNass', 'lager', 'tauwetter', 'stufe', 'teamfahneOffen', 'welle', 'kugelKommt', 'kugelLos', 'kugelTrifft', 'riese', 'glockenKommen', 'glockenLos', 'glocke', 'lawine'] as const;
+export const NEWS = ['schneemann', 'heldNass', 'lager', 'tauwetter', 'stufe', 'teamfahneOffen', 'welle', 'kugelKommt', 'kugelLos', 'kugelTrifft', 'riese', 'glockenKommen', 'glockenLos', 'glocke', 'lawine', 'feuer', 'feuerLos', 'feuerschale', 'mantel', 'riesenEnde'] as const;
 export type NewsKind = (typeof NEWS)[number];
 
 export const t10 = (v: number): number => Math.round(v * 10);
@@ -272,7 +291,7 @@ export const fxDice = (s: ArenaState, x: number, z: number, pips: number, second
 /** Trocknet eine Figur; Rückgabe: was wirklich ankam. */
 export function dryUp(s: ArenaState, u: Unit, amount: number, by: Hero | null): number {
   if (!isUp(u)) return 0;
-  const got = Math.min(amount, u.max - u.dry);
+  const got = Math.min(isSnowGiant(u) ? amount * TUNE.snowGiant.heal : amount, u.max - u.dry);
   if (got <= 0) return 0;
   u.dry += got;
   if (by) by.made[3]! += got;
@@ -294,8 +313,10 @@ export function soak(s: ArenaState, t: Unit, amount: number, src: Unit | null, s
   let amt = (amount * 100) / (100 + Math.max(0, t.guard));
   if (solid) {
     if (isThaw(s)) amt *= TUNE.thaw + TUNE.thawUp * ((s.time / s.len - TUNE.thawFrom) / (1 - TUNE.thawFrom));
-    if (hero && !s.helpers.some((h) => h.team === hero.team && h.sort === 'helfer' && gap(h, t) < 8.5)) amt *= TUNE.aloneVsSnow;
+    // Der Schneeriese braucht am Schneemann keine Helfer.
+    if (hero && !isSnowGiant(hero) && !s.helpers.some((h) => h.team === hero.team && h.sort === 'helfer' && gap(h, t) < 8.5)) amt *= TUNE.aloneVsSnow;
     if (src && src.kind === 1) amt *= TUNE.sledgeVsSnow;
+    if (hero && isSnowGiant(hero)) amt *= TUNE.snowGiant.solid;
     // Am Schneemann helfen auch leichte Bots mit voller Kraft, sonst bliebe die Runde stehen.
     if (hero && !hero.by) amt /= BOT_TUNE[hero.bot].arm;
     // Vom großen Niesen aufgeweicht.
@@ -305,7 +326,7 @@ export function soak(s: ArenaState, t: Unit, amount: number, src: Unit | null, s
   }
   if (t.sort === 'held') {
     const h = t as Hero;
-    if (HERO_IDS[h.hero] === 'bruno' && h.dry < h.max * 0.4) amt *= 0.75;
+    if (HERO_IDS[h.hero] === 'bruno' && !isSnowGiant(h) && h.dry < h.max * 0.4) amt *= 0.75;
     if (s.areas.some((a) => a.kind === 'festung' && a.team === h.team && Math.hypot(a.x - h.x, a.z - h.z) <= a.r)) amt *= 0.5;
     if (src) amt *= moduleOf(h)?.guardFrom?.(s, h, src) ?? 1;
     h.hurtAt = s.time;
@@ -374,6 +395,9 @@ export function gotWet(s: ArenaState, t: Unit, src: Unit | null): void {
       h.cookies += h === hero ? g.cookies : g.near * share;
       if (h === hero) h.made[1]! += 1;
     }
+  } else if (isSnowGiant(t)) {
+    // Kein Heimweg: Der Mantel fällt, und die Figur spielt an Ort und Stelle weiter.
+    shedSnowGiant(s, t as Hero, true);
   } else if (t.sort === 'held') {
     const h = t as Hero;
     // Mitten im Flug über einer Hecke nass geworden: Er landet erst, damit niemand darin stecken bleibt.
@@ -434,7 +458,7 @@ export function skillHit(s: ArenaState, t: Unit, amount: number, eff: HitEffect,
 }
 
 export function shove(s: ArenaState, t: Unit, dx: number, dz: number, meters: number): void {
-  if (t.sort === 'held' && (hasBuff(t, 'festung') || (t as Hero).leap)) return;
+  if (t.sort === 'held' && (hasBuff(t, 'festung') || isSnowGiant(t) || (t as Hero).leap)) return;
   const { map } = runtimeOf(s);
   const l = Math.hypot(dx, dz) || 1;
   const far = meters * (1 - resistOf(t));
@@ -456,7 +480,7 @@ export function landing(s: ArenaState, x: number, z: number): [number, number] {
 }
 
 /** Lässt sich die Figur gerade versetzen? Wer fest steht oder schon fliegt, bleibt. */
-export const canMove = (u: Unit): boolean => !(u.sort === 'held' && (u as Hero).leap) && !['festung', 'turm', 'wackelfrei', 'obenauf', 'sitzt'].some((k) => hasBuff(u, k as BuffKind));
+export const canMove = (u: Unit): boolean => !(u.sort === 'held' && (u as Hero).leap) && !['festung', 'turm', 'wackelfrei', 'obenauf', 'sitzt', 'riesig'].some((k) => hasBuff(u, k as BuffKind));
 
 /** Dreht einen fliegenden Ball um: Er gehört jetzt `h` und fliegt zurück (ohne Werfer verpufft er). */
 export function reflectShot(s: ArenaState, p: Shot, h: Hero): void {
