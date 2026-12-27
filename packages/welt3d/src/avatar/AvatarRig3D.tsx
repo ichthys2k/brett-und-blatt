@@ -73,6 +73,8 @@ export interface AvatarRigRuntimeOptions {
   head?: FigureHead;
   bot?: boolean;
   outline?: boolean;
+  /** Umriss in Tusche (Sticker-Stil), je Teil ein gemeinsames Netz (`figur3d`). */
+  tusche?: boolean;
   seed?: number;
   reducedMotion?: boolean;
   initialPos?: Vec3;
@@ -150,6 +152,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   const height = options.height ?? 1.35;
   const quality = options.quality ?? 'einfach';
   const outline = options.outline ?? true;
+  const tusche = options.tusche ?? false;
   const seed = options.seed ?? 0x57454c54;
   const reducedMotion = options.reducedMotion ?? prefersReducedMotion();
   const initialPos: Vec3 = options.initialPos ?? [0, 0, 0];
@@ -162,6 +165,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
     who: 'person',
     quality,
     outline,
+    tusche,
     merge: true,
     ...(options.head ? { head: options.head } : {}),
     ...(options.bot ? { bot: true } : {}),
@@ -187,7 +191,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   let petFollow: PetFollowState | null = null;
 
   if (options.showPet !== false && spec.pet.kind !== 'keins') {
-    const builtPet = buildFigure3d(spec, { who: 'pet', quality, outline, merge: true });
+    const builtPet = buildFigure3d(spec, { who: 'pet', quality, outline, tusche, merge: true });
     if (builtPet.pet) {
       pet = builtPet;
       const petOffset = measureFit(builtPet, scale);
@@ -326,6 +330,8 @@ export interface AvatarRig3DProps {
   head?: FigureHead;
   bot?: boolean;
   outline?: boolean;
+  /** Umriss in Tusche (Sticker-Stil), je Teil ein gemeinsames Netz (`figur3d`). */
+  tusche?: boolean;
   reducedMotion?: boolean;
   seed?: number;
   petConfig?: PetFollowConfig;
@@ -351,6 +357,7 @@ export function AvatarRig3D({
   head,
   bot,
   outline = true,
+  tusche = false,
   reducedMotion,
   seed,
   petConfig,
@@ -375,6 +382,7 @@ export function AvatarRig3D({
       showPet,
       quality,
       outline,
+      tusche,
       ...(head ? { head } : {}),
       ...(bot ? { bot: true } : {}),
       ...(reducedMotion !== undefined ? { reducedMotion } : {}),
@@ -403,7 +411,7 @@ export function AvatarRig3D({
     };
     // `spec` steckt vollständig in `specText`; `hidePerson`/`heldBlockColor` schalten ohne Neuaufbau.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [specText, height, showPet, quality, head, bot, outline, reducedMotion, seed, opacity, tintColor, fadeable]);
+  }, [specText, height, showPet, quality, head, bot, outline, tusche, reducedMotion, seed, opacity, tintColor, fadeable]);
 
   useEffect(() => {
     if (runtimeRef.current) runtimeRef.current.personGroup.visible = !hidePerson;

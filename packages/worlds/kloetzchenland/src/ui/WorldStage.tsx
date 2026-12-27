@@ -12,7 +12,7 @@ import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubbl
 import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, startHeightFromSearch, type KloetzchenDecor, type KloetzchenVariant } from '../variante';
 import { DEKOR_SWITCH_KEY, dekorEnabled } from '../dekor';
 import { GelaendeDekor, KLOTZ_STIL_SWITCH_KEY, klotzStilEnabled } from '../kenneyStil';
-import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { KenneyMerged, type KenneyOutline } from '@brett-und-blatt/kenney3d';
 import { Himmel } from '@brett-und-blatt/welt3d/himmel';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { GrafikRegler, useGrafikDpr, useGrafik, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
@@ -120,6 +120,8 @@ import {
   BLOCK_KISTE,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
+  setTexturPaket,
+  useTexturPaket,
   wouldBlockOverlapPlayer,
   type AvatarPoseRefState,
   type ChunkCoord,
@@ -1608,6 +1610,9 @@ function KloetzchenSceneController({
 
 const NO_HIDE_BOXES: readonly VoxelHideBox[] = [];
 
+/** Tuschekontur um die Dorfmodelle wie in Mutschelbach; flache Bodenteile bleiben ohne Linie. */
+const DEKOR_KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 60, matches: (p) => !/road|path|floor|ground|planks|grass|flower/.test(p.model) };
+
 function VoxelSceneContent({
   chunkMeshes,
   decor = null,
@@ -1806,6 +1811,13 @@ function VoxelSceneContent({
       : createViewDistance(STREAM_RADIUS_MAX, STREAM_RADIUS, { growFps: 57, shrinkFps: 50, growAfterS: 3 });
   }, []);
   const sparsam = useGrafik().sparsam;
+  // Sticker-Stil (Etappe 1): Tuschekontur um Figuren, Wesen und Dorfmodelle. Nicht in der Brille und nicht im Sparmodus.
+  const stickerTexturen = useTexturPaket() === 'sticker';
+  const [inBrille, setInBrille] = useState(false);
+  useFrame(({ gl }) => {
+    if (gl.xr.isPresenting !== inBrille) setInBrille(gl.xr.isPresenting);
+  });
+  const tusche = stickerTexturen && !sparsam && !inBrille;
   // Der Nebel gleitet zum Ziel: bei mehr Sicht zieht er sich langsam zurück (Chunks laden sofort dahinter),
   // bei weniger Sicht rückt er erst heran, dann werden die äußeren Chunks entladen.
   const fogNow = useRef<readonly [number, number]>(fogForRadius(STREAM_RADIUS));
@@ -1942,16 +1954,17 @@ function VoxelSceneContent({
               cellSize={decor.cellSize ?? 32}
               focusRef={playerPoseRef}
               maxDistance={() => (streaming ? fogNow.current[1] : 200)}
+              outline={tusche ? DEKOR_KONTUR : undefined}
             />
           </group>
         )}
 
         <primitive object={highlightObj} />
         <primitive object={selectionObj} />
-        {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} life={life} />}
-        {mobs && <WorldMobs gridRef={gridRef} playerPoseRef={playerPoseRef} link={mobs.link} limit={mobs.limit} home={mobs.home} />}
+        {animals && <WorldAnimals key={tusche ? 'tiere-tusche' : 'tiere'} tusche={tusche} gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} life={life} />}
+        {mobs && <WorldMobs tusche={tusche} gridRef={gridRef} playerPoseRef={playerPoseRef} link={mobs.link} limit={mobs.limit} home={mobs.home} />}
         {orte && <WorldOrte gridRef={gridRef} playerPoseRef={playerPoseRef} truhe={orte} />}
-        {bewohner && life && <WorldBewohner gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} night={life.night} />}
+        {bewohner && life && <WorldBewohner key={tusche ? 'leute-tusche' : 'leute'} tusche={tusche} gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} night={life.night} />}
         {platz && (
           <PlatzProps
             gridRef={gridRef}
@@ -1979,6 +1992,7 @@ function VoxelSceneContent({
           clipRef={playerClipRef}
           hidePerson={effectiveCamera === 'first'}
           quality={quality}
+          tusche={tusche}
           heldBlockColor={heldBlockColor}
           heldTool={heldTool}
         />
@@ -1989,6 +2003,7 @@ function VoxelSceneContent({
             spec={member.spec}
             poseRef={getRemotePoseRef(member.id)}
             quality={quality}
+            tusche={tusche}
             fadeRef={getRemoteFadeRef(member.id)}
             handBoneRef={getHandBoneRef(member.id)}
           />
@@ -4710,6 +4725,7 @@ export function KloetzchenWorldView({
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('first');
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef);
+  const texturen = useTexturPaket();
   const { menuItem: namenItem } = useNamensschilder();
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
   // Gehen in VR (#1974): je Gerät gespeichert und für alle Welten gemeinsam, in den Welt-Einstellungen wählbar.
@@ -6831,6 +6847,7 @@ export function KloetzchenWorldView({
       checked: umgebungOn,
       onToggle: setUmgebungOn,
     },
+    { id: 'sticker-texturen', label: 'Sticker-Texturen', hint: 'Blöcke mit feiner Tuschekontur wie Aufkleber. Aus: die früheren Kacheln. Nur das Aussehen auf diesem Gerät.', checked: texturen === 'sticker', onToggle: (on) => setTexturPaket(on ? 'sticker' : 'klassisch'), attrs: { 'data-action': 'sticker-texturen' } },
     ...(variant.decor
       ? [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Mauer, Stände und Bäume als runde Modelle. Aus (Standard): alles in Klötzchen wie bisher.', checked: dekorOn, onToggle: setDekorOn, attrs: { 'data-action': 'kenney-optik' } }]
       : []),
