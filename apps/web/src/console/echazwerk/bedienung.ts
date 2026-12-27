@@ -66,17 +66,20 @@ export const HINWEISE_CONTROLLER: readonly PromptItem[] = [
 ];
 
 /** Hilfesätze je Eingabe, wo sie sich unterscheiden. */
-export const HILFE: Record<InputSourceMode, { bahn: string; weiter: string; ende: string; drehen: string; abreissen: string }> = {
+export const HILFE: Record<InputSourceMode, { bahn: string; weiter: string; ende: string; drehen: string; abreissen: string; tragen: string }> = {
   pointer: {
     bahn: 'Zieh eine Bahn oder tippe Anfang und Ende an.', weiter: 'Der Anfang steht. Wohin soll die Bahn?', ende: 'So bauen? Tippe noch einmal auf das Ende.',
     drehen: 'Tippe auf ein Bahnfeld, es dreht sich ein Stück weiter.', abreissen: 'Tippe an oder wische über alles, was weg soll.',
+    tragen: 'Tippe auf den Acker, um Korn zu holen.',
   },
   gamepad: {
     bahn: 'A setzt den Anfang der Bahn.', weiter: 'Zieh die Bahn mit dem Steuerkreuz.', ende: 'Mit A bauen, mit B verwerfen.',
     drehen: 'A dreht das Bahnfeld ein Stück weiter.', abreissen: 'A reißt ab, was hier steht.',
+    tragen: 'A holt oder bringt Waren an diesem Haus.',
   },
   keyboard: {
     bahn: 'Enter setzt den Anfang der Bahn.', weiter: 'Zieh die Bahn mit den Pfeiltasten.', ende: 'Mit Enter bauen, mit Esc verwerfen.',
     drehen: 'Enter dreht das Bahnfeld ein Stück weiter.', abreissen: 'Enter reißt ab, was hier steht.',
+    tragen: 'Enter holt oder bringt Waren an diesem Haus.',
   },
 };

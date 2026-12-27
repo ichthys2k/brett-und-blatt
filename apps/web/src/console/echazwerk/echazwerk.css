@@ -178,3 +178,90 @@ html[data-input-mode='gamepad'] .ezw-unten {
     bottom: calc(max(8px, env(safe-area-inset-bottom)) + 136px);
   }
 }
+
+/* Erste Spielstufe: Auftrag und Fortschritt unter der Kopfzeile, Erfolg als Fenster. */
+.ezw-auftrag {
+  display: grid;
+  gap: 6px;
+  flex: 0 1 460px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(38, 27, 16, 0.86);
+  pointer-events: auto;
+}
+.ezw-auftrag p {
+  margin: 0;
+}
+.ezw-auftrag small {
+  font-weight: 400;
+  opacity: 0.85;
+}
+.ezw-ziel {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ezw-balken {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(255, 244, 216, 0.25);
+}
+.ezw-balken i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: #ffd36b;
+  transition: width 0.4s;
+}
+.ezw-auftrag .ezw-knopf {
+  min-height: 44px;
+  padding: 0 12px;
+  background: rgba(255, 244, 216, 0.16);
+  font-size: 13px;
+}
+.ezw-haus[data-naechstes] {
+  border: 3px solid #c9502f;
+}
+.ezw-erfolg {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+}
+.ezw-erfolg p {
+  margin: 0;
+}
+.ezw-konfetti {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ezw-konfetti i {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 14px;
+  animation: ezw-fall 3.2s ease-in forwards;
+}
+@keyframes ezw-fall {
+  to {
+    transform: translateY(105vh) rotate(720deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ezw-konfetti {
+    display: none;
+  }
+}
+/* Flaches Querformat: Der Auftrag braucht weniger Höhe. */
+@media (max-height: 480px) {
+  .ezw-auftrag {
+    flex-basis: 340px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+}

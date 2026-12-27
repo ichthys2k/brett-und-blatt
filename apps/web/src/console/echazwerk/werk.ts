@@ -3,7 +3,7 @@
  * denselben, darum zeigen beide immer denselben Stand. Ohne Zuschauer und im Hintergrund sichert er und ruht.
  */
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
-import type { AnWerk, Bau, Hinweis, Lauf, Platz, Puls, VomWerk } from './protokoll';
+import type { AnWerk, Bau, Hinweis, Lauf, Platz, Puls, StufenStand, VomWerk } from './protokoll';
 import type { Zug } from './zug';
 
 /** So weit bleibt das Bild hinter der Rechnung, damit zwischen zwei Nachrichten nichts fehlt. */
@@ -13,7 +13,9 @@ export interface WerkStand {
   bau: Bau | null;
   puls: Puls | null;
   hinweis: Hinweis | null;
-  /** Warum der letzte Umbau nicht ging; je Ablehnung ein neues Ding. */
+  /** Nur in der Stufe. */
+  stufe: StufenStand | null;
+  /** Warum der letzte Umbau nicht ging oder was beim Tragen geschah; je Meldung ein neues Ding. */
   abgelehnt: { grund: string } | null;
   /** Takt der letzten Sicherung. */
   gesichert: number | null;
@@ -22,7 +24,7 @@ export interface WerkStand {
 }
 
 export class Werk {
-  stand: WerkStand = { bau: null, puls: null, hinweis: null, abgelehnt: null, gesichert: null, umbauMs: null };
+  stand: WerkStand = { bau: null, puls: null, hinweis: null, abgelehnt: null, gesichert: null, umbauMs: null, stufe: null };
   lauf: Lauf | null = null;
   private readonly faden: Worker;
   private readonly hoerer = new Set<() => void>();
@@ -68,6 +70,10 @@ export class Werk {
       case 'abgelehnt':
         this.umbauAb = 0;
         return setze({ abgelehnt: { grund: m.grund } });
+      case 'meldung':
+        return setze({ abgelehnt: { grund: m.text } });
+      case 'stufe':
+        return setze({ stufe: m.stufe });
       case 'gesichert':
         return setze({ gesichert: m.takt });
       case 'hinweis':
@@ -110,6 +116,14 @@ export class Werk {
 
   vor(): void {
     this.umbau({ art: 'vor' });
+  }
+
+  trage(feld: number): void {
+    this.sende({ art: 'hand', feld });
+  }
+
+  neu(): void {
+    this.sende({ art: 'neu' });
   }
 
   private umbau(m: AnWerk): void {
