@@ -1,7 +1,8 @@
 import { nextRandom, otherTeam } from '@brett-und-blatt/strategie/light';
 import { laneAt, laneProgress, lineLength, spawnOf, type Lane } from './arena';
 import { ballAt, ballTarget } from './ball';
-import { dodgeSlide, gatherBot, giantBot, ringBells } from './botMaps';
+import { counterSnowGiant, dodgeSlide, driveSnowGiant, escortSnowGiant, gatherBot, giantBot, ringBells, warmBot } from './botMaps';
+import { isSnowGiant } from './snowgiant';
 import { mapOf, type MapSpec } from './maps';
 import { castAbility, castProblem } from './abilities';
 import { atHome, gap, hasBuff, heroDef, moduleOf, isFoe, isOpen, isThaw, isUp, reach, sees } from './core';
@@ -165,7 +166,7 @@ const progress = (map: MapSpec, team: number, lane: Lane, x: number, z: number):
 const pointAt = (map: MapSpec, team: number, lane: Lane, p: number): readonly [number, number] => laneAt(lane, team === 1 ? p : laneLength(map, lane) - p, map.lanes);
 
 /** Nächstes festes Ziel auf einem Weg: äußerer, innerer Schneemann, dann die Teamfahne. */
-function nextSolid(s: ArenaState, team: number, lane: Lane): Fixed {
+export function nextSolid(s: ArenaState, team: number, lane: Lane): Fixed {
   const foe = otherTeam(team as 1 | 2) as 1 | 2;
   return laneSnowmen(s, foe, lane).find((f) => f.dry > 0) ?? s.banners[foe - 1]!;
 }
@@ -241,6 +242,12 @@ export function think(s: ArenaState, h: Hero): void {
   const ratio = h.dry / h.max;
   const [homeX, homeZ] = spawnOf(team);
 
+  // Als Schneeriese gibt es keinen Heimweg und keinen Rückzug.
+  if (isSnowGiant(h)) {
+    driveSnowGiant(s, h, foes);
+    return;
+  }
+
   // Zeichen im Team: Wer am nächsten ist, kommt.
   for (const n of s.notes) {
     if (n.team !== team || s.time - n.at > 1.4 || !(n.ping === 'hilfe' || n.ping === 'hierhin' || n.phrase === 3) || b.hUntil > s.time) continue;
@@ -285,6 +292,7 @@ export function think(s: ArenaState, h: Hero): void {
   }
 
   if (pushBall(s, h, foes, pals) || ringBells(s, h, foes, pals)) return;
+  if (counterSnowGiant(s, h, foes, pals) || warmBot(s, h, foes, pals) || escortSnowGiant(s, h, foes, pals)) return;
   if (ratio > 0.35 && gatherBot(s, h, foes)) return;
 
   const under = covered(s, team, h.x, h.z);
