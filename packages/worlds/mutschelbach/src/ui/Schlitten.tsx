@@ -1,6 +1,8 @@
 /* Zeichnet die Schlittenbahn (Schneerinne, Tore, Stangen, Tannen), den Schlitten, den Geist und den aufgewirbelten Schnee. */
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { fingerGeraet } from '@brett-und-blatt/welt3d/boden';
+import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   BoxGeometry,
   BufferAttribute,
@@ -24,6 +26,7 @@ import { greifStation } from '../greifen';
 import { START_S, haltung, zielS } from '../schlitten/fahrt';
 import { BERG, TAL } from '../schlitten/gondel';
 import { sterne } from '../schlitten/rennen';
+import { fleckTeile, schlichterStoff, schneeAus, schneeStoff } from './schneeStoff';
 import { schlittenOrt, type SchlittenLage } from './useSchlitten';
 
 const QUER = [-9, -8, -7, -6, -4.5, -2.5, -0.8, 0.8, 2.5, 4.5, 6, 7, 8, 9];
@@ -33,10 +36,19 @@ function rinne(bahn: Bahn): BufferGeometry {
   const m = QUER.length + 2;
   const pos = new Float32Array(n * m * 3);
   const farbe = new Float32Array(n * m * 3);
+  const lage = new Float32Array(n * m * 2);
   const index: number[] = [];
   const c = new Color();
   for (let i = 0; i < n; i += 1) {
     const s = i * (bahn.laenge / (n - 1));
+    // Weg quer über die Fläche (mit Höhe), damit das Muster an den Wänden nicht gezogen wird.
+    const weg = QUER.map(() => 0);
+    const mitte = QUER.findIndex((q) => q > 0);
+    const stueck = (a: number, b: number) => Math.hypot(QUER[b]! - QUER[a]!, flaeche(bahn, s, QUER[b]!).y - flaeche(bahn, s, QUER[a]!).y);
+    weg[mitte] = QUER[mitte]!;
+    weg[mitte - 1] = QUER[mitte - 1]!;
+    for (let q = mitte + 1; q < QUER.length; q += 1) weg[q] = weg[q - 1]! + stueck(q - 1, q);
+    for (let q = mitte - 2; q >= 0; q -= 1) weg[q] = weg[q + 1]! - stueck(q, q + 1);
     for (let j = 0; j < m; j += 1) {
       const d = QUER[Math.max(0, Math.min(QUER.length - 1, j - 1))]!;
       const schuerze = j === 0 || j === m - 1;
@@ -52,6 +64,8 @@ function rinne(bahn: Bahn): BufferGeometry {
       // Absprungkanten leuchten orange, damit man sie kommen sieht.
       if (Math.abs(d) < BREITE && bahn.schanzen.some((t) => s > t - 3.1 && s <= t)) c.set('#ff8a3d');
       farbe.set([c.r, c.g, c.b], k);
+      const quer = weg[Math.max(0, Math.min(QUER.length - 1, j - 1))]!;
+      lage.set([s, schuerze ? quer + Math.sign(quer) * 4 : quer], (i * m + j) * 2);
       if (i + 1 < n && j + 1 < m) {
         const a = i * m + j;
         index.push(a, a + 1, a + m, a + 1, a + m + 1, a + m);
@@ -61,6 +75,7 @@ function rinne(bahn: Bahn): BufferGeometry {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('color', new BufferAttribute(farbe, 3));
+  g.setAttribute('bahn', new BufferAttribute(lage, 2));
   g.setIndex(index);
   g.computeVertexNormals();
   return g;
@@ -221,8 +236,21 @@ function Sterne({ bahn, lageRef }: { bahn: Bahn; lageRef: RefObject<SchlittenLag
 }
 
 /** Ein Computergegner: Schlitten mit einfacher Figur in seiner Farbe. */
-function Mitfahrer({ bahn, lageRef, nr }: { bahn: Bahn; lageRef: RefObject<SchlittenLage>; nr: number }) {
+type Fleck = ReturnType<typeof fleckTeile>;
+
+/** Der Schattenfleck bleibt am Boden; im Sprung wird er kleiner. */
+function setzeFleck(fleck: Group, bahn: Bahn, s: number, d: number, y: number, drehung: number): void {
+  const o = schlittenOrt(bahn, s, d, y);
+  const grund = flaeche(bahn, s, d);
+  const laengs = (flaeche(bahn, s + 1, d).y - flaeche(bahn, s - 1, d).y) / 2;
+  fleck.position.set(o.pos[0], grund.y + 0.06, o.pos[2]);
+  fleck.rotation.set(-Math.atan(laengs), drehung, Math.atan(grund.quer), 'YXZ');
+  fleck.scale.setScalar(1 / (1 + Math.max(0, y - grund.y) * 0.35));
+}
+
+function Mitfahrer({ bahn, lageRef, nr, fleck }: { bahn: Bahn; lageRef: RefObject<SchlittenLage>; nr: number; fleck: Fleck | null }) {
   const ref = useRef<Group>(null);
+  const schatten = useRef<Group>(null);
   const jacke = useRef<MeshStandardMaterial>(null);
   useFrame(() => {
     const g = ref.current;
@@ -230,6 +258,7 @@ function Mitfahrer({ bahn, lageRef, nr }: { bahn: Bahn; lageRef: RefObject<Schli
     const l = lageRef.current;
     const gegner = l.aktiv ? l.r.gegner[nr] : undefined;
     g.visible = gegner !== undefined;
+    if (schatten.current) schatten.current.visible = g.visible;
     if (!gegner) return;
     const { f } = gegner;
     const o = schlittenOrt(bahn, f.s, f.d, f.y);
@@ -237,23 +266,31 @@ function Mitfahrer({ bahn, lageRef, nr }: { bahn: Bahn; lageRef: RefObject<Schli
     const h = haltung(bahn, f);
     g.rotation.set(h.nick, h.yaw, h.rolle, 'YXZ');
     jacke.current?.color.set(gegner.farbe);
+    if (schatten.current) setzeFleck(schatten.current, bahn, f.s, f.d, f.y, g.rotation.y);
   });
   return (
-    <group ref={ref} visible={false}>
-      <Kufen farbe="#a9622f" />
-      <mesh position={[0, 0.72, -0.15]}>
-        <capsuleGeometry args={[0.24, 0.36, 4, 8]} />
-        <meshStandardMaterial ref={jacke} />
-      </mesh>
-      <mesh position={[0, 1.22, -0.15]}>
-        <sphereGeometry args={[0.2, 10, 8]} />
-        <meshStandardMaterial color="#e8bd97" />
-      </mesh>
-      <mesh position={[0, 1.34, -0.15]}>
-        <sphereGeometry args={[0.19, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color="#2b2f36" />
-      </mesh>
-    </group>
+    <>
+      {fleck && (
+        <group ref={schatten} visible={false}>
+          <mesh geometry={fleck.form} material={fleck.stoff} />
+        </group>
+      )}
+      <group ref={ref} visible={false}>
+        <Kufen farbe="#a9622f" />
+        <mesh position={[0, 0.72, -0.15]}>
+          <capsuleGeometry args={[0.24, 0.36, 4, 8]} />
+          <meshStandardMaterial ref={jacke} />
+        </mesh>
+        <mesh position={[0, 1.22, -0.15]}>
+          <sphereGeometry args={[0.2, 10, 8]} />
+          <meshStandardMaterial color="#e8bd97" />
+        </mesh>
+        <mesh position={[0, 1.34, -0.15]}>
+          <sphereGeometry args={[0.19, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#2b2f36" />
+        </mesh>
+      </group>
+    </>
   );
 }
 
@@ -281,9 +318,18 @@ function Kufen({ farbe, durchsichtig }: { farbe: string; durchsichtig?: boolean 
 
 const FLOCKEN = 260;
 
-export function Schlittenbahn({ bahn, lageRef, boden }: { bahn: Bahn; lageRef: RefObject<SchlittenLage>; boden: (x: number, z: number) => number }) {
+export function Schlittenbahn({ bahn, lageRef, boden, vr = false }: { bahn: Bahn; lageRef: RefObject<SchlittenLage>; boden: (x: number, z: number) => number; vr?: boolean }) {
   const geo = useMemo(() => rinne(bahn), [bahn]);
   useEffect(() => () => geo.dispose(), [geo]);
+  const { sparsam } = useGrafik();
+  const stufe = vr || sparsam ? 'schlicht' : fingerGeraet() ? 'handy' : 'voll';
+  const [alt] = useState(schneeAus);
+  const schnee = useMemo(() => (alt ? schlichterStoff() : schneeStoff(stufe)), [alt, stufe]);
+  useEffect(() => () => schnee.dispose(), [schnee]);
+  const fleck = useMemo(() => fleckTeile(), []);
+  useEffect(() => () => [fleck.form, fleck.stoff, fleck.bild].forEach((t) => t.dispose()), [fleck]);
+  const schatten = useRef<Group>(null);
+  const geistSchatten = useRef<Group>(null);
   const schlitten = useRef<Group>(null);
   const geist = useRef<Group>(null);
   const flocken = useRef<Points>(null);
@@ -308,6 +354,7 @@ export function Schlittenbahn({ bahn, lageRef, boden }: { bahn: Bahn; lageRef: R
     const fk = flocken.current;
     if (!k || !gk || !fk) return;
     k.visible = fk.visible = l.aktiv;
+    if (schatten.current) schatten.current.visible = l.aktiv;
     const eintrag = l.aktiv ? l.geist[Math.floor(l.f.takte / 6)] : undefined;
     gk.visible = eintrag !== undefined;
     if (eintrag) {
@@ -315,13 +362,16 @@ export function Schlittenbahn({ bahn, lageRef, boden }: { bahn: Bahn; lageRef: R
       gk.position.set(...o.pos);
       const h = haltung(bahn, { s: eintrag[0], d: eintrag[1], quer: 0, v: 20, vy: 0, luft: false });
       gk.rotation.set(h.nick, h.yaw, h.rolle, 'YXZ');
+      if (geistSchatten.current) setzeFleck(geistSchatten.current, bahn, eintrag[0], eintrag[1], eintrag[2], h.yaw);
     }
+    if (geistSchatten.current) geistSchatten.current.visible = gk.visible;
     if (!l.aktiv) return;
     const f = l.f;
     const o = schlittenOrt(bahn, f.s, f.d, f.y);
     k.position.set(...o.pos);
     const h = haltung(bahn, f, l.lenkung.seite);
     k.rotation.set(h.nick, h.yaw, h.rolle, 'YXZ');
+    if (schatten.current) setzeFleck(schatten.current, bahn, f.s, f.d, f.y, h.yaw);
     // Schnee spritzt beim Lenken, Bremsen und bei Tempo.
     const p = staub.g.getAttribute('position') as BufferAttribute;
     const menge = f.luft || l.wartet > 0 ? 0 : Math.round(Math.min(7, Math.abs(f.quer) * 0.8 + (l.lenkung.bremsen ? 6 : 0) + f.v / 14));
@@ -347,9 +397,13 @@ export function Schlittenbahn({ bahn, lageRef, boden }: { bahn: Bahn; lageRef: R
   const ende = zielS(bahn);
   return (
     <>
-      <mesh geometry={geo}>
-        <meshStandardMaterial vertexColors roughness={0.55} metalness={0.05} side={DoubleSide} />
-      </mesh>
+      <mesh geometry={geo} material={schnee} />
+      {!alt &&
+        [schatten, geistSchatten].map((ref, i) => (
+          <group key={i} ref={ref} visible={false}>
+            <mesh geometry={fleck.form} material={fleck.stoff} />
+          </group>
+        ))}
       <Schmuck bahn={bahn} boden={boden} />
       <Tor bahn={bahn} s={START_S + 3} text="START" grund="#2f6fd6" />
       {[1, 2, 3].map((i) => (
@@ -358,7 +412,7 @@ export function Schlittenbahn({ bahn, lageRef, boden }: { bahn: Bahn; lageRef: R
       <Tor bahn={bahn} s={ende} text="ZIEL" grund="#c23b3b" />
       <Sterne bahn={bahn} lageRef={lageRef} />
       {[0, 1, 2].map((nr) => (
-        <Mitfahrer key={nr} bahn={bahn} lageRef={lageRef} nr={nr} />
+        <Mitfahrer key={nr} bahn={bahn} lageRef={lageRef} nr={nr} fleck={alt ? null : fleck} />
       ))}
       <group ref={schlitten} visible={false}>
         <Kufen farbe="#a9622f" />
