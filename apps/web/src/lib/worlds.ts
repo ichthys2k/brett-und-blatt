@@ -225,11 +225,11 @@ export function worldGenreLabel(info: Pick<WorldInfo, 'genre'>): string {
 }
 
 /** Filtert Welten nach Spielerzahl und Suchtext (analog zu `searchGames` / `fitsPlayers`). */
-export function filterWorlds(
-  worlds: readonly WorldInfo[],
+export function filterWorlds<T extends Pick<WorldInfo, 'id' | 'name' | 'description' | 'players'> & { readonly howToPlay: readonly string[] }>(
+  worlds: readonly T[],
   players: number | null,
   query: string,
-): WorldInfo[] {
+): T[] {
   const q = query.trim().toLowerCase();
   return worlds.filter((w) => {
     if (players !== null && (players < w.players.min || players > w.players.max)) return false;

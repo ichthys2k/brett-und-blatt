@@ -1,0 +1,31 @@
+import { FZ_MAX_PLAYERS } from '@brett-und-blatt/world-figurenzauber';
+import { describe, expect, it } from 'vitest';
+import { DIRECT_GAMES } from '../src/lib/directGames';
+import { threeDGames, threeDMain } from '../src/lib/dreiD';
+import { paths, parseRoute } from '../src/lib/router';
+import { filterWorlds } from '../src/lib/worlds';
+
+describe('Eigenständige 3D-Spiele in der Bibliothek', () => {
+  it('Figurenzauber steht unter den 3D-Spielen, nicht bei den Experimenten', () => {
+    const kachel = threeDMain(threeDGames()).find((g) => g.id === 'figurenzauber');
+    expect(kachel?.href).toBe(paths.figurenzauber);
+  });
+
+  it('die Höchstzahl auf der Kachel ist die des Spiels', () => {
+    expect(DIRECT_GAMES[0]!.players.max).toBe(FZ_MAX_PLAYERS);
+  });
+
+  it('Suche und Spielerzahl finden es', () => {
+    const ids = (players: number | null, query: string) => filterWorlds(DIRECT_GAMES, players, query).map((g) => g.id);
+    expect(ids(null, 'figuren')).toEqual(['figurenzauber']);
+    expect(ids(null, 'Laterne')).toEqual(['figurenzauber']);
+    expect(ids(1, '')).toEqual(['figurenzauber']);
+    expect(ids(33, '')).toEqual([]);
+    expect(ids(null, 'schach')).toEqual([]);
+  });
+
+  it('die Vorschau fürs Kachelbild ist eine eigene Adresse ohne Tischcode', () => {
+    expect(parseRoute('#/figurenzauber?vorschau=1')).toEqual({ name: 'figurenzauber', preview: true });
+    expect(parseRoute('#/figurenzauber')).toEqual({ name: 'figurenzauber' });
+  });
+});

@@ -4,7 +4,7 @@ import { felsNetz } from '../felsen/form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import type { Relief } from '../relief';
-import { laubNachMonat, traufFelsen, traufSchutt, traufWald, type Krone } from '../trauf';
+import { laubNachMonat, traufFelsen, traufSchotter, traufSchutt, traufWald, type Krone } from '../trauf';
 import { mitFernDunst } from './fernDunst';
 
 /*
@@ -45,7 +45,7 @@ function mitAlbblau<M extends MeshStandardMaterial>(m: M): M {
 
 function mitFreierSicht(m: MeshStandardMaterial): MeshStandardMaterial {
   m.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(9.0, 18.0, distance(cameraPosition.xz, instanceMatrix[3].xz));');
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(8.0, 24.0, distance(cameraPosition.xz, instanceMatrix[3].xz));');
   };
   m.customProgramCacheKey = () => 'trauf-wald';
   return m;
@@ -102,7 +102,7 @@ export function Trauf({ relief }: { relief: Relief }) {
       out.push(m);
     }
     // Schutthalde am Fuß: ein Aufruf, auf dem Handy nur jeder zweite Brocken.
-    const schutt = traufSchutt().filter((_, i) => !schlicht || i % 2 === 0);
+    const schutt = [...traufSchutt(), ...traufSchotter()].filter((_, i) => !schlicht || i % 2 === 0);
     const brocken = new IcosahedronGeometry(1, 0);
     const halde = new InstancedMesh(brocken, mitFernDunst(mitAlbblau(new MeshStandardMaterial({ color: '#d8d2bf', roughness: 1, flatShading: true, emissive: '#4a473d' }))), schutt.length);
     schutt.forEach((s, i) => {

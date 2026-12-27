@@ -10,6 +10,7 @@ import { SEE_PLAETZE, STOCK_H } from '../stausee/platz';
 import { seeSitzung, type SeeSitzung, type SeeWahl } from '../stausee/lauf';
 import { TURM_GEMEINSAM_STANDARD, type TurmGemeinsamWahl, type TurmOnline, type TurmRunde, type TurmSitzungLike } from '../turm/gemeinsam';
 import { Anklopfende, VR_STUFEN_BOT, VR_THEMEN, vrFragen, vrZug } from './TurmFenster';
+import { RundenStand } from './RundenStand';
 import { useVrTafel } from './useVrTafel';
 import { endeTafel, laufTafel, wahlTafel, type VrBruecke, type VrWahlGruppe } from '../vrTurm';
 import { seeFarbe } from './Stausee';
@@ -402,20 +403,27 @@ function SeeAnsicht({ sitzung, view, ich, name, onNochmal, onEnde, kopf, anklopf
           <Controls view={view} me={me!} moves={zuege} onMove={(m) => sitzung.submit(ich!, m)} />
         </div>
       )}
-      <div className="mutschelturm-stand" role="group" aria-label="Stand der Runde">
-        <div>
-          {me && (
-            <>
-              <strong>
-                {me.height} / {LAKE_CREST}
-              </strong>{' '}
-              Stockwerke ·{' '}
-            </>
-          )}
-          {view.ticks === 0 ? '3, 2, 1, los!' : view.ticks < 5 ? 'Gleich wird gepumpt' : `${drin} noch im Becken`}
-        </div>
-        {kopf}
-        {!mit && <div>{me ? (me.safe !== undefined ? 'Du bist gerettet und schaust zu.' : 'Du bist nass und schaust zu.') : 'Du schaust zu.'}</div>}
+      <RundenStand
+        zeile={
+          <>
+            {me && (
+              <>
+                <strong>
+                  {me.height} / {LAKE_CREST}
+                </strong>{' '}
+                Stockwerke ·{' '}
+              </>
+            )}
+            {view.ticks === 0 ? '3, 2, 1, los!' : view.ticks < 5 ? 'Gleich wird gepumpt' : `${drin} noch im Becken`}
+          </>
+        }
+        immer={
+          <>
+            {kopf}
+            {!mit && <div>{me ? (me.safe !== undefined ? 'Du bist gerettet und schaust zu.' : 'Du bist nass und schaust zu.') : 'Du schaust zu.'}</div>}
+          </>
+        }
+      >
         {liste}
         {zuege.some((m) => m.type === 'pause' || m.type === 'surge') && (
           <div className="mutschelturm-leitung">
@@ -424,7 +432,7 @@ function SeeAnsicht({ sitzung, view, ich, name, onNochmal, onEnde, kopf, anklopf
           </div>
         )}
         <KnsButton onClick={onEnde}>Aufhören</KnsButton>
-      </div>
+      </RundenStand>
     </div>
   );
 }

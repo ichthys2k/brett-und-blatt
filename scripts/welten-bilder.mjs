@@ -42,6 +42,8 @@ const WORLDS = {
   minigolf: { hash: '#/minigolf', keys: [], jump: false, watch: ['packages/worlds/mutschelbach/src/golf', 'packages/worlds/mutschelbach/src/ui/Golf.tsx'] },
   // Die Arena-Spielart des Schneegestöbers hat eine eigene Kachel (früher Schneeballwiese).
   schneeball: { hash: '#/welt/schneegestoeber?spielart=arena', start: '__schneegestoeber', demo: 30, keys: [], jump: false, watch: ['packages/worlds/schneegestoeber'] },
+  // Ohne Spieleserver: nur die Standardkarte mit der eigenen Figur (`?vorschau=1`).
+  figurenzauber: { hash: '#/figurenzauber?vorschau=1', keys: [], jump: true, watch: ['apps/web/src/console/figurenzauber', 'packages/worlds/figurenzauber'] },
   bewegungslabor: { hash: '#/bewegungslabor', camera: 'side25d', keys: ['KeyD'], jump: true, still: 7, watch: ['apps/web/src/console/bewegungslabor'] },
   spielwiese: { hash: '#/spielwiese', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/spielwiese', 'packages/physik3d'] },
 };

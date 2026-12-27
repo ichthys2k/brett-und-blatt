@@ -17,6 +17,8 @@ import { BALL, LIFT, itemHeight, launchFrom } from '../sim';
 import * as T from '../tuning';
 import { Arena } from './Arena';
 import { Haufen } from './Haufen';
+import { Voelkerfeld } from './Voelkerfeld';
+import { VOELKER_ID } from '../karten/arena';
 import { Bauten } from './Bauten';
 import { Funde, stickerCell } from './Funde';
 import { isParcours } from '../bau/saetze';
@@ -1108,7 +1110,7 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
       <Camera store={props.store} controller={props.controller} map={map} cut={cut} vr={{ walk, rig, loco: vr.loco }} shade={shade} />
       <ComfortShade levelRef={shade} />
       <Terrain map={map} store={props.store} vr={presenting} />
-      {map.arena ? <><Arena material={cut.material} /><Haufen map={map} store={props.store} /><Bauten map={map} area={area} material={cut.material} only={courseOnly} /></> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
+      {map.arena ? <><Arena key={map.id} material={cut.material} map={map.id} />{map.id === VOELKER_ID && <Voelkerfeld map={map} />}<Haufen map={map} store={props.store} /><Bauten map={map} area={area} material={cut.material} only={courseOnly} /></> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />
       <Things store={props.store} map={map} />
