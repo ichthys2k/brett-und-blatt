@@ -4,7 +4,7 @@
  */
 import type { StoryChapter, StoryLine, StoryTask } from '../story';
 
-interface Auftrag {
+export interface Auftrag {
   id: string;
   title: string;
   text: string;
@@ -20,7 +20,7 @@ interface Auftrag {
 }
 
 /** Gespräch, Tat, Finale: der Aufbau aller Aufträge. */
-function errand(a: Auftrag): StoryChapter {
+export function errand(a: Auftrag): StoryChapter {
   const sagt = (text: string): StoryLine => ({ speaker: a.giver, text });
   return {
     id: a.id,
@@ -38,7 +38,7 @@ function errand(a: Auftrag): StoryChapter {
   };
 }
 
-const opts = (...o: [string, string][]) => o.map(([value, label]) => ({ value, label }));
+export const opts = (...o: [string, string][]) => o.map(([value, label]) => ({ value, label }));
 
 export const BEAVER_ERRAND = errand({
   id: 'holzbiber',

@@ -2131,7 +2131,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const { daten } = bau;
     const erledigt = anbindung.tat;
     const aktiv = auftragAktiv(bau, erledigt, lage);
-    const zurueck = { label: 'Zurücklegen', bleibt: true, run: () => auftragTu(daten.id, { art: 'zuruecklegen' }) };
+    const zurueck = { label: daten.mechanik.art === 'huetten' ? 'Schaf stehen lassen' : 'Zurücklegen', bleibt: true, run: () => auftragTu(daten.id, { art: 'zuruecklegen' }) };
     const traegt = lageHinweis(daten, lage);
     // Auf der Karte stehen die Person oder, während der Tat, ihre Stellen; Gesuchtes nicht.
     const ziele = anbindung.zeichen ? [GEBER] : erledigt && daten.mechanik.art !== 'suchen' && daten.mechanik.art !== 'bestimmen' ? aktiv : [];
@@ -2594,6 +2594,15 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   };
   const mitPanel = mitmachPanel();
   const [ortStelle, setOrtStelle] = useState<OrtStelle | null>(null);
+  // Trittsteine und Gatter (#2452) wirken schon beim Hinlaufen, ohne Knopf.
+  const betretenRef = useRef<(stelle: OrtStelle) => void>(() => {});
+  betretenRef.current = ({ ort, station }) => {
+    const art = auftraege.find((a) => a.anbindung.id === ort)?.bau.daten.mechanik.art;
+    if (art === 'trittsteine' || art === 'huetten') auftragTu(ort, { art: 'betreten', station });
+  };
+  useEffect(() => {
+    if (ortStelle) betretenRef.current(ortStelle);
+  }, [ortStelle]);
   const geschichtsPanel: PanelModell | null = (() => {
     const ort = orte.find((o) => o.id === ortStelle?.ort);
     if (!ort || !ortStelle) return null;

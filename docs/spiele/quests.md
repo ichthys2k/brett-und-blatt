@@ -157,6 +157,19 @@ Etappe 1: Kapitel als Text im Quest-Buch, Seite „Geschichten“ (`?seite=gesch
 
 **Acht weitere (27.12.2026, `chapters/auftraege2.ts`):** Holz für die Biberin (Brüche), Fährdienst, Schrittmaß (1:200), Botschaft am Glockenlauf (englisches „bell“), Die Echaz entlang, Spuren im Wald, Winkelbahn und Ernte für den Gasthof (eigener Garten ohne Wartezeit; Feldflur und Hof bleiben unberührt). Neue Mechaniken in `auftraege.ts`: `laden` mit Sack oder Stamm (kg oder Achtelmeter), `bestimmen` (Antworten mit Tipp), `reihenfolge`, `messen`, `ernte` und `extern`. Ein vorhandenes System meldet nur ein Ereignis (`externerTeil`: `boot`, `rast`, `bahn`), sein Verhalten ändert sich nicht.
 
+**Sechs Handgriffe (27.12.2026, `chapters/auftraege3.ts`, Logik `mutschelbach/src/handgriffe.ts`, Zeichnung `ui/Handgriffe.tsx`):**
+
+| Art | Auftrag | Handgriff | Daten in `auftragsDaten.ts` |
+|---|---|---|---|
+| `werfen` | Säckchenwerfen | Korb wählen, werfen (gezielt wird von allein) | `runden`: Rechnung, drei Körbe |
+| `angeln` | Primzahl-Angeln | auswerfen, behalten oder zurücklassen | `fische`: Zahl; mit `teil` gehört er in den Eimer |
+| `wiegen` | Paketwaage | Gewichte auflegen und abnehmen, dann antworten | `runden`: Pakete, Zusatzgewicht, Antworten |
+| `trittsteine` | Zahlensteine | hinlaufen genügt | `steine`: Aufschrift, Wert, Platz |
+| `spiegel` | Licht in die Laube | Spiegel drehen, der Strahl läuft sichtbar | Gitter: Laterne, Spiegel, Ziele |
+| `huetten` | Schafe ins Gatter | rufen, das Schaf läuft mit, am Gatter ankommen | `tiere`: Zahl; `gatter`: Teiler |
+
+Bedienung überall: erster Knopf (E, LT, Finger) tut, zweiter (R, Steuerkreuz rechts) wählt etwas anderes; so reichen zwei Tasten. Das Spiegelgitter rückt bei Verbautem nur als Ganzes. Ein weiterer Auftrag derselben Art braucht nur Daten.
+
 **Einen Auftrag ergänzen (nur Daten):** 1. Kapitel in `chapters/auftraege.ts` (`kind: 'errand'`, Gespräch, genau ein `deed`-Schritt, Finale) in `ERRAND_CHAPTERS`. 2. Eintrag mit derselben Kennung in `auftragsDaten.ts` (Geber, Dinge, Ziele; `deed.parts` = Fuhren, Kisten bzw. Funde). 3. Kennung in `ZIELE` (`apps/web/test/news.test.ts`) und in `content/neuigkeiten/README.md`. `tests/quest-auftraege.test.ts` prüft Teile, freie Stellen und Durchspielbarkeit (seine Durchspiel-Schleife kennt alle Mechaniken; eigene Zahlen wie Gewichte dort mit nachrechnen). Eine neue Figur kommt in `ui/figurenKloetze.ts`.
 
 ## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)

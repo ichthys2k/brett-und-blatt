@@ -61,6 +61,62 @@ export interface AuftragsFund extends AuftragsDing {
   text: string;
 }
 
+/** Ein Säckchen beim Werfen: Rechnung, drei Körbe mit Ergebnissen, der richtige. */
+export interface Wurfrunde {
+  teil: string;
+  rechnung: string;
+  koerbe: readonly [number, number, number];
+  richtig: number;
+  hinweis: string;
+}
+
+/** Ein Holzfisch beim Angeln; mit `teil` ist er eine Primzahl und gehört in den Eimer. */
+export interface Holzfisch {
+  zahl: number;
+  teil?: string;
+  /** Warum (Teiler), wird nach der Wahl gesagt. */
+  warum: string;
+}
+
+/** Eine Waage-Aufgabe: links `pakete` gleiche Pakete (je `paket` Gramm) und `dazu` Gramm als Gewicht. */
+export interface Waagerunde {
+  teil: string;
+  pakete: number;
+  paket: number;
+  dazu: number;
+  /** Antworten in Gramm; `paket` ist dabei. */
+  wahl: readonly number[];
+}
+
+export interface Trittstein {
+  teil: string;
+  schild: string;
+  wert: number;
+  platz: Ortspunkt;
+}
+
+/** Gitterzelle [Spalte, Zeile]: Spalte nach Osten, Zeile nach Süden. */
+export type Zelle = readonly [number, number];
+
+export interface Lichtspiegel {
+  id: string;
+  zelle: Zelle;
+  /** Stellung beim Ankommen. */
+  start: '/' | '\\';
+}
+
+export interface Herdentier {
+  teil: string;
+  zahl: number;
+  platz: Ortspunkt;
+}
+
+export interface Gatter {
+  id: string;
+  teiler: number;
+  platz: Ortspunkt;
+}
+
 export interface AuftragsZiel {
   id: string;
   name: string;
@@ -95,7 +151,15 @@ export type AuftragsMechanik =
   /** `boden`: dieselben Teile (mit ihren Buchstaben) zum Einsammeln zu ebener Erde, als zweiter Weg ohne das andere System. */
   | { art: 'extern'; ausloeser: 'boot' | 'rast'; teile: readonly string[]; buchstaben?: string; boden?: readonly { id: string; teil: string; platz: Ortspunkt }[] }
   | { art: 'sortieren'; look: 'kiste' | 'brief'; ziellook: 'stand' | 'briefkasten'; dinge: readonly AuftragsKiste[]; ziele: readonly AuftragsZiel[] }
-  | { art: 'suchen'; funde: readonly AuftragsFund[] };
+  | { art: 'suchen'; funde: readonly AuftragsFund[] }
+  /* Die Handgriffe der zweiten Welle (`handgriffe.ts`). */
+  | { art: 'werfen'; linie: AuftragsZiel; runden: readonly Wurfrunde[] }
+  /** `stelle.platz[1]` ist gleichgültig: Geangelt wird am Ufer bei diesem x. */
+  | { art: 'angeln'; stelle: AuftragsZiel; fische: readonly Holzfisch[] }
+  | { art: 'wiegen'; waage: AuftragsZiel; runden: readonly Waagerunde[] }
+  | { art: 'trittsteine'; steine: readonly Trittstein[] }
+  | { art: 'spiegel'; ursprung: Ortspunkt; zelle: number; quelle: Zelle; spiegel: readonly Lichtspiegel[]; fenster: readonly { teil: string; name: string; zelle: Zelle }[] }
+  | { art: 'huetten'; tiere: readonly Herdentier[]; gatter: readonly Gatter[] };
 
 export interface AuftragsDaten {
   /** Kennung des Kapitels und zugleich Ankunfts-Kennung (`?ziel=…`). */
@@ -162,6 +226,15 @@ const kasten = (id: string, richtung: string, x: number, z: number): AuftragsZie
 
 const ballen = (n: number, x: number, z: number): AuftragsFund => ({ id: `ballen${n}`, teil: `ballen${n}`, name: 'Laich im Wasser', art: 'ballen', platz: [x, z], text: 'Ein Klumpen aus Gallerte mit vielen schwarzen Punkten. Was ist das?' });
 const schnur = (n: number, x: number, z: number): AuftragsFund => ({ id: `schnur${n}`, name: 'Laich im Wasser', art: 'schnur', platz: [x, z], text: 'Lange Schnüre, um Wasserpflanzen gewickelt. Was ist das?' });
+
+const wurf = (n: number, rechnung: string, koerbe: readonly [number, number, number], ergebnis: number, hinweis: string): Wurfrunde => ({ teil: `wurf${n}`, rechnung, koerbe, richtig: koerbe.indexOf(ergebnis), hinweis });
+
+const fisch = (zahl: number, warum: string, prim = false): Holzfisch => ({ zahl, warum, ...(prim ? { teil: `fisch${zahl}` } : {}) });
+
+/** Sechs Steine auf einem Kreis mit 5 m Halbmesser um (70, 48). */
+const stein = (teil: string, schild: string, wert: number, i: number): Trittstein => ({ teil, schild, wert, platz: [70 + Math.round(Math.sin((i * Math.PI) / 3) * 50) / 10, 48 - Math.round(Math.cos((i * Math.PI) / 3 + Math.PI) * 50) / 10] });
+
+const schaf = (zahl: number, x: number, z: number): Herdentier => ({ teil: `schaf${zahl}`, zahl, platz: [x, z] });
 
 export const AUFTRAEGE: readonly AuftragsDaten[] = [
   {
@@ -369,6 +442,115 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
       teil: 'abrechnung',
       beete: [beet(1, 'Möhren', 1.25, 108, 76), beet(2, 'Salat', 0.8, 113, 76), beet(3, 'Kartoffeln', 2.4, 108, 82), beet(4, 'Zwiebeln', 1.75, 113, 82)],
       waage: { id: 'waage', name: 'Die Waage', platz: [120, 79] },
+    },
+  },
+  {
+    id: 'saeckchen',
+    titel: 'Säckchenwerfen',
+    hinweis: 'Zu Otter Oskar auf die Wiese im Südosten',
+    ankunft: [68, 30, 0],
+    geber: { name: 'Otter Oskar', figur: 'otter', platz: [64, 26] },
+    mechanik: {
+      art: 'werfen',
+      linie: { id: 'linie', name: 'Wurflinie', platz: [68, 24] },
+      runden: [
+        wurf(1, '6 · 7', [36, 42, 48], 42, 'Denk an 6 · 6 und lege noch eine 6 dazu.'),
+        wurf(2, '3 + 4 · 5', [23, 35, 60], 23, 'Punkt vor Strich: erst 4 · 5, dann plus 3.'),
+        wurf(3, '(3 + 4) · 5', [23, 35, 27], 35, 'Zuerst die Klammer ausrechnen, dann mal 5.'),
+        wurf(4, '48 : 6 + 2', [6, 10, 12], 10, 'Punkt vor Strich: erst 48 : 6, dann plus 2.'),
+        wurf(5, '20 − 4 · 3', [48, 8, 17], 8, 'Punkt vor Strich: erst 4 · 3, dann von 20 abziehen.'),
+      ],
+    },
+  },
+  {
+    id: 'primfische',
+    titel: 'Primzahl-Angeln',
+    hinweis: 'Zu Ente Emil an die Echaz bei der Brücke',
+    ankunft: [-20, 260, Math.PI],
+    geber: { name: 'Ente Emil', figur: 'ente', platz: [-20, 265] },
+    mechanik: {
+      art: 'angeln',
+      stelle: { id: 'angel', name: 'Angelstelle', platz: [-16, 0] },
+      fische: [
+        fisch(9, '9 = 3 · 3'),
+        fisch(7, '7 hat nur die Teiler 1 und 7', true),
+        fisch(15, '15 = 3 · 5'),
+        fisch(2, '2 hat nur die Teiler 1 und 2', true),
+        fisch(21, '21 = 3 · 7'),
+        fisch(13, '13 hat nur die Teiler 1 und 13', true),
+        fisch(27, '27 = 3 · 9'),
+        fisch(23, '23 hat nur die Teiler 1 und 23', true),
+        fisch(51, '51 = 3 · 17'),
+        fisch(29, '29 hat nur die Teiler 1 und 29', true),
+      ],
+    },
+  },
+  {
+    id: 'paketwaage',
+    titel: 'Die Paketwaage',
+    hinweis: 'Zu Eule Paula auf die Wiese im Westen',
+    ankunft: [-68, -14, Math.PI],
+    geber: { name: 'Eule Paula', figur: 'eule', platz: [-72, -8] },
+    mechanik: {
+      art: 'wiegen',
+      waage: { id: 'balken', name: 'Balkenwaage', platz: [-68, -6] },
+      runden: [
+        { teil: 'waage1', pakete: 3, paket: 150, dazu: 0, wahl: [450, 150, 300] },
+        { teil: 'waage2', pakete: 2, paket: 300, dazu: 100, wahl: [350, 300, 700] },
+        { teil: 'waage3', pakete: 4, paket: 250, dazu: 200, wahl: [300, 1000, 250] },
+      ],
+    },
+  },
+  {
+    id: 'zahlensteine',
+    titel: 'Die Zahlensteine',
+    hinweis: 'Zu Hase Hedda auf die Wiese im Südosten',
+    ankunft: [70, 38, Math.PI],
+    geber: { name: 'Hase Hedda', figur: 'hase', platz: [70, 40] },
+    mechanik: {
+      art: 'trittsteine',
+      // Im Kreis und durcheinander: So kommt man an jeden Stein, ohne über andere zu laufen.
+      steine: [stein('s050', '0,5', 0.5, 0), stein('s120', '1,2', 1.2, 1), stein('s020', '0,2', 0.2, 2), stein('s075', '0,75', 0.75, 3), stein('s025', '1/4', 0.25, 4), stein('s060', '3/5', 0.6, 5)],
+    },
+  },
+  {
+    id: 'lichtspiegel',
+    titel: 'Licht in die Laube',
+    hinweis: 'Zu Dachs Dora auf die Wiese im Nordosten',
+    ankunft: [64, -52, Math.PI],
+    geber: { name: 'Dachs Dora', figur: 'dachs', platz: [63, -47] },
+    mechanik: {
+      art: 'spiegel',
+      ursprung: [70, -42],
+      zelle: 3.2,
+      quelle: [-1, 1],
+      spiegel: [
+        { id: 'spiegelA', zelle: [1, 1], start: '\\' },
+        { id: 'spiegelB', zelle: [1, 0], start: '/' },
+        { id: 'spiegelC', zelle: [1, 2], start: '/' },
+        { id: 'spiegelD', zelle: [2, 2], start: '\\' },
+      ],
+      fenster: [
+        { teil: 'rot', name: 'Rote Laterne', zelle: [3, 0] },
+        { teil: 'blau', name: 'Blaue Laterne', zelle: [-1, 0] },
+        { teil: 'gelb', name: 'Gelbe Laterne', zelle: [2, -1] },
+      ],
+    },
+  },
+  {
+    id: 'schafgatter',
+    titel: 'Schafe ins Gatter',
+    hinweis: 'Zu Schäfer Igel auf die Weide im Westen',
+    ankunft: [-72, 8, Math.PI],
+    geber: { name: 'Schäfer Igel', figur: 'igel', platz: [-76, 10] },
+    mechanik: {
+      art: 'huetten',
+      tiere: [schaf(8, -78, 14), schaf(9, -74.5, 14), schaf(25, -71, 14), schaf(14, -67.5, 14), schaf(27, -76, 17.5), schaf(35, -69, 17.5)],
+      gatter: [
+        { id: 'gatter2', teiler: 2, platz: [-79, 25] },
+        { id: 'gatter3', teiler: 3, platz: [-72, 25] },
+        { id: 'gatter5', teiler: 5, platz: [-65, 25] },
+      ],
     },
   },
 ];
