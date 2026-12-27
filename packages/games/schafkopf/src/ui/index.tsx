@@ -144,7 +144,7 @@ export function SchafkopfBoard({
 
       {/* Bidding Phase */}
       {view.phase === 'bidding' && (
-        <div className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-xl">
+        <div className="schafkopf-ask p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-xl">
           <h3 className="font-semibold text-amber-900 dark:text-amber-200 mb-1">Spielansage</h3>
           <p className="text-sm mb-3 text-stone-700 dark:text-stone-300">
             {legalMoves.length > 0 ? (
@@ -181,7 +181,7 @@ export function SchafkopfBoard({
 
       {/* Declare Phase */}
       {view.phase === 'declare' && isDeclarer && (
-        <div className="p-4 bg-stone-50 dark:bg-stone-800/80 border border-stone-300 dark:border-stone-700 rounded-xl">
+        <div className="schafkopf-ask p-4 bg-stone-50 dark:bg-stone-800/80 border border-stone-300 dark:border-stone-700 rounded-xl">
           <h3 className="font-semibold text-stone-900 dark:text-stone-100 mb-2">Spielart festlegen</h3>
           <div className="flex flex-wrap gap-2">
             {legalMoves
@@ -214,7 +214,7 @@ export function SchafkopfBoard({
 
       {/* Doubling Phase */}
       {view.phase === 'doubling' && legalMoves.length > 0 && (
-        <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 rounded-xl flex items-center justify-between">
+        <div className="schafkopf-ask p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 rounded-xl flex items-center justify-between">
           <span className="text-sm font-medium text-rose-900 dark:text-rose-200">
             {!canDouble
               ? 'Stoßen darf nur die Gegenpartei. Du spielst mit dem Spieler zusammen.'
@@ -248,7 +248,7 @@ export function SchafkopfBoard({
 
   // Stich-Tisch in der Mitte
   const trick = (
-      <div className="flex min-h-[90px] flex-1 flex-col">
+      <div className="schafkopf-trick flex min-h-[90px] flex-1 flex-col">
         <TrickTable
           slots={trickSlots}
           bottomSeat={mySeat}
@@ -262,7 +262,7 @@ export function SchafkopfBoard({
 
   // Eigene Handkarten
   const hand = (
-      <div ref={handOrder.container} className="flex w-full flex-col items-center gap-2 mt-auto">
+      <div ref={handOrder.container} className="schafkopf-hand flex w-full flex-col items-center gap-2 mt-auto">
         <div className="text-xs font-medium text-stone-500 dark:text-stone-400 flat:hidden">
           Deine Hand ({myHand.filter((c: CardId) => c !== 'back').length} Karten)
         </div>
@@ -382,7 +382,7 @@ export function SchafkopfBoard({
 
 
   return (
-    <div className={`flex h-full flex-col w-full mx-auto p-1 gap-2 sm:p-2 flat:p-0 ${table ? '' : 'max-w-4xl'}`}>
+    <div className={`schafkopf-root flex h-full flex-col w-full mx-auto p-1 gap-2 sm:p-2 flat:p-0 ${table ? '' : 'max-w-4xl'}`}>
       {header}
       {table ? (
         <SeatRing

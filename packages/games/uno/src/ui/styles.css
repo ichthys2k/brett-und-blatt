@@ -1084,3 +1084,11 @@
     min-width: 0;
   }
 }
+
+/* Handy quer: „Eigene“ und die Karten nicht unter den Rahmen „Du bist dran“ schieben. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .uno-table .uno-own-grid {
+    box-sizing: border-box;
+    padding-right: 10px;
+  }
+}

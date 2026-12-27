@@ -3,3 +3,15 @@
   outline: 3px dashed var(--color-warning);
   outline-offset: 2px;
 }
+
+/*
+ * Handy quer beim Ansagen: Es liegt noch kein Stich, also macht die leere Tischmitte Platz,
+ * und die Frage rückt zusammen, damit die eigene Hand ganz zu sehen ist.
+ */
+@media (max-height: 520px) and (orientation: landscape) {
+  .schafkopf-root:has(> .schafkopf-ask) > .schafkopf-trick { display: none; }
+  .schafkopf-root > .schafkopf-ask { padding: 0.35rem 0.75rem; }
+  .schafkopf-root > .schafkopf-ask h3 { display: none; }
+  .schafkopf-root > .schafkopf-ask p { margin-bottom: 0.35rem; }
+  .schafkopf-root > .schafkopf-hand { padding-bottom: 8px; }
+}
