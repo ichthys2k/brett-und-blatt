@@ -81,7 +81,7 @@ export interface Fels {
 
 /** Hier stehen Gebäude, Bahn und Aufstieg unter dem Schlösschen: nichts hinstellen. */
 /** Lichtungen um Spaltfels, Steinbruch, Mauern und Obstwiese (`felsen/landmarken.ts`): x, z, Halbmesser. */
-const LICHTUNGEN = [[-360, 812, 34], [-460, 880, 46], [-615, 748, 30]] as const;
+const LICHTUNGEN = [[-360, 812, 34], [-460, 880, 46], [-615, 748, 30], [-510, 979, 24], [-510, 940, 20], [540, 1107, 24], [540, 1068, 20]] as const;
 const belegt = (x: number, z: number): boolean => (x > 140 && x < 385 && z > 900 && z < 1130) || LICHTUNGEN.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
 
 /** Der Buchenwald an den Hängen: eine Krone je Rasterfeld, verwürfelt. */

@@ -6,7 +6,7 @@ import type { Teil } from './netz';
  * Figuren der Geschichten als schlichte Klötze (#2452): Sie kommen in dasselbe Netz wie die Bauten (ein Zeichenaufruf;
  * eine Spielfigur wären rund 50 je Auge). Gebaut mit Blick nach −x, `drehung` dreht sie um die Hochachse.
  */
-export type KlotzFigur = 'biber' | 'gans' | 'emmi' | 'igel' | 'eule' | 'maus';
+export type KlotzFigur = 'biber' | 'gans' | 'emmi' | 'igel' | 'eule' | 'maus' | 'dachs' | 'ente' | 'hase';
 
 type Kloetzchen = readonly [w: number, h: number, d: number, farbe: string, x: number, y: number, z: number];
 
@@ -60,6 +60,36 @@ const FIGUREN: Readonly<Record<KlotzFigur, readonly Kloetzchen[]>> = {
     ...paar(-0.24, 0.6, 0.07, 0.02, 0.05, 0.05, '#20140c'),
     [0.08, 0.07, 0.08, '#e7a6a6', -0.26, 0.51, 0],
     [0.45, 0.06, 0.06, '#e7a6a6', 0.36, 0.14, 0],
+  ],
+  dachs: [
+    ...paar(0, 0.12, 0.18, 0.3, 0.24, 0.2, '#2f2a2a'),
+    [0.6, 0.75, 0.75, '#77706c', 0, 0.62, 0],
+    [0.1, 0.55, 0.5, '#f4ead0', -0.31, 0.6, 0],
+    [0.5, 0.45, 0.55, '#f4ead0', -0.06, 1.23, 0],
+    ...paar(-0.08, 1.25, 0.17, 0.52, 0.47, 0.13, '#2f2a2a'),
+    [0.12, 0.1, 0.12, '#20140c', -0.34, 1.14, 0],
+    [0.56, 0.14, 0.6, '#f7f4ec', 0, 1.52, 0],
+    [0.34, 0.14, 0.34, '#f7f4ec', 0, 1.65, 0],
+  ],
+  ente: [
+    ...paar(-0.05, 0.1, 0.13, 0.3, 0.2, 0.12, '#e8892b'),
+    [0.75, 0.55, 0.6, '#8a6a43', 0.05, 0.48, 0],
+    [0.3, 0.14, 0.35, '#6b4f31', 0.5, 0.66, 0],
+    [0.36, 0.36, 0.38, '#2f6b45', -0.26, 0.98, 0],
+    [0.26, 0.1, 0.24, '#f0b429', -0.55, 0.93, 0],
+    ...paar(-0.4, 1.06, 0.195, 0.07, 0.07, 0.02, '#20140c'),
+    [0.42, 0.08, 0.44, '#d9b45a', -0.24, 1.2, 0],
+    [0.26, 0.14, 0.28, '#d9b45a', -0.24, 1.3, 0],
+  ],
+  hase: [
+    ...paar(-0.04, 0.1, 0.14, 0.34, 0.2, 0.16, '#a8876a'),
+    [0.45, 0.65, 0.55, '#2e5e9e', 0, 0.55, 0],
+    [0.45, 0.42, 0.45, '#c2a181', -0.04, 1.09, 0],
+    ...paar(0, 1.58, 0.12, 0.1, 0.56, 0.13, '#c2a181'),
+    ...paar(-0.27, 1.14, 0.1, 0.02, 0.07, 0.07, '#20140c'),
+    [0.08, 0.07, 0.1, '#e7a6a6', -0.28, 1.02, 0],
+    [0.24, 0.26, 0.3, '#6b3f22', -0.02, 0.55, 0.38],
+    [0.5, 0.12, 0.5, '#1f3f6b', -0.02, 1.34, 0],
   ],
   igel: [
     ...paar(0, 0.1, 0.16, 0.26, 0.2, 0.18, '#4a3526'),

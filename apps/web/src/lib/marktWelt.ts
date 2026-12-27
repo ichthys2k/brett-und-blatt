@@ -22,7 +22,7 @@ export const MARKT_PLAN: GeschichtsPlan<MarktStation> = {
   station: MARKT_STEP_STATION,
   ziel: { gans: 'zu Gans', tafel: 'zur Tafel', emmi: 'zu Emmi', igel: 'zu Igel' },
   ort: 'Markt',
-  knopf: { talk: 'Reden', explore: 'Ansehen', task: 'Aufgabe ansehen', finale: 'Angebote rechnen', revisit: 'Reden' },
+  knopf: { talk: 'Reden', explore: 'Ansehen', task: 'Aufgabe ansehen', deed: 'Ansehen', finale: 'Angebote rechnen', revisit: 'Reden' },
   fertig: 'Ein schöner Markttag war das.',
   still: 'Heute ist Markttag.',
 };
