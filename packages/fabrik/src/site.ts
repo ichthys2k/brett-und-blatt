@@ -48,6 +48,8 @@ export interface BuildingNode extends Node {
   blocked: number;
   status: MachineStatus;
   since: Tick;
+  /** An Wasserkraft angeschlossen: arbeitet doppelt so schnell. Abgeleitet, nie gespeichert. */
+  powered: boolean;
 }
 
 /** Bahn zwischen zwei Knoten, abgeleitet. Die Kennung ist das erste Feld. */

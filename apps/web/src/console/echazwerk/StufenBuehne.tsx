@@ -1,0 +1,157 @@
+/*
+ * Was die Spielstufen in die Landschaft stellen: Sägebock (ab Stufe 2), Mühlkanal und Zahnräder an angetriebenen
+ * Werkstätten (ab Stufe 3), Fähnchen an den Sortierweichen und den Esel, der zwischen zwei Häusern hin und her trottet.
+ */
+import { BUILDING } from '@brett-und-blatt/fabrik';
+import { useFrame } from '@react-three/fiber';
+import { useRef, useSyncExternalStore } from 'react';
+import type { Group, Mesh, MeshLambertMaterial } from 'three';
+import { FLAECHE } from './flaeche';
+import { WARENFARBE } from './haeuser';
+import type { Werk } from './werk';
+import { BOCK, KANAL, SPEC } from './zug';
+
+const BREITE = FLAECHE.x1 - FLAECHE.x0;
+
+function Kasten({ at, size, farbe, dreh }: { at: [number, number, number]; size: [number, number, number]; farbe: string; dreh?: [number, number, number] }) {
+  return (
+    <mesh position={at} rotation={dreh}>
+      <boxGeometry args={size} />
+      <meshLambertMaterial color={farbe} />
+    </mesh>
+  );
+}
+
+function Saegebock() {
+  return (
+    <group position={[FLAECHE.x0 + (BOCK % SPEC.width) + 1, 0, FLAECHE.z0 + Math.floor(BOCK / SPEC.width) + 1]}>
+      {[-0.55, 0.55].map((x) => (
+        <group key={x} position={[x, 0, 0]}>
+          <Kasten at={[0, 0.45, 0]} size={[0.14, 1.2, 0.14]} farbe="#6b4424" dreh={[0.5, 0, 0]} />
+          <Kasten at={[0, 0.45, 0]} size={[0.14, 1.2, 0.14]} farbe="#6b4424" dreh={[-0.5, 0, 0]} />
+        </group>
+      ))}
+      <mesh position={[0, 0.95, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.28, 0.28, 1.9, 10]} />
+        <meshLambertMaterial color="#a8774a" />
+      </mesh>
+      <Kasten at={[0.1, 1.45, 0]} size={[0.05, 0.55, 0.9]} farbe="#c6ccd4" dreh={[0.15, 0, 0]} />
+      <Kasten at={[0.1, 1.76, 0]} size={[0.1, 0.1, 1.15]} farbe="#c9502f" dreh={[0.15, 0, 0]} />
+      {[0, 1, 2].map((i) => <Kasten key={i} at={[-0.2 + (i % 2) * 0.1, 0.08 + i * 0.13, 0.78]} size={[1.5, 0.11, 0.34]} farbe="#e3c088" />)}
+    </group>
+  );
+}
+
+function Muehlkanal() {
+  const z = FLAECHE.z0 + KANAL + 1;
+  const x = FLAECHE.x0 + BREITE / 2;
+  return (
+    <group>
+      <mesh position={[x, 0.06, z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[BREITE, 1.8]} />
+        <meshLambertMaterial color="#3f8fd0" polygonOffset polygonOffsetUnits={-8} />
+      </mesh>
+      {[-1.02, 1.02].map((d) => <Kasten key={d} at={[x, 0.08, z + d]} size={[BREITE, 0.16, 0.18]} farbe="#a9a398" />)}
+    </group>
+  );
+}
+
+function Esel({ werk }: { werk: Werk }) {
+  const figur = useRef<Group>(null);
+  const last = useRef<(Mesh | null)[]>([]);
+  const beine = useRef<(Mesh | null)[]>([]);
+  useFrame(({ clock }) => {
+    const g = figur.current;
+    const e = werk.stand.stufe?.esel;
+    if (!g) return;
+    g.visible = Boolean(e);
+    if (!e) return;
+    const ort = (feld: number): [number, number] => [(feld % SPEC.width) + 1, Math.floor(feld / SPEC.width) + 3];
+    const [a, b] = [ort(e.von), ort(e.nach)];
+    const laeuft = e.phase === 'bringen' || e.phase === 'zurueck';
+    const anteil = laeuft ? Math.max(0, Math.min(1, (werk.bildTakt() - e.seit) / Math.max(1, e.bis - e.seit))) : 0;
+    const [von, nach] = e.phase === 'zurueck' ? [b, a] : [a, b];
+    const [x, z] = laeuft ? [von[0] + (nach[0] - von[0]) * anteil, von[1] + (nach[1] - von[1]) * anteil] : e.phase === 'rast' ? b : a;
+    g.position.set(FLAECHE.x0 + x, 0, FLAECHE.z0 + z);
+    // Der Kopf zeigt nach +x.
+    if (laeuft) g.rotation.y = Math.atan2(-(nach[1] - von[1]), nach[0] - von[0]);
+    const schritt = laeuft && anteil < 1 ? Math.sin(clock.elapsedTime * 9) * 0.35 : 0;
+    beine.current.forEach((bein, i) => bein && (bein.rotation.z = i % 3 === 0 ? schritt : -schritt));
+    last.current.forEach((w, i) => {
+      if (!w) return;
+      w.visible = i < e.n;
+      (w.material as MeshLambertMaterial).color.set(WARENFARBE[e.ware]!);
+    });
+  });
+  return (
+    <group ref={figur} scale={1.3} visible={false}>
+      <Kasten at={[0, 0.82, 0]} size={[1.1, 0.52, 0.52]} farbe="#8d8a86" />
+      {[[-0.4, -0.18], [-0.4, 0.18], [0.4, -0.18], [0.4, 0.18]].map(([x, z], i) => (
+        <mesh key={i} ref={(m) => void (beine.current[i] = m)} position={[x!, 0.34, z!]}>
+          <boxGeometry args={[0.16, 0.68, 0.14]} />
+          <meshLambertMaterial color="#6f6c69" />
+        </mesh>
+      ))}
+      <Kasten at={[0.62, 1.12, 0]} size={[0.26, 0.55, 0.28]} farbe="#8d8a86" dreh={[0, 0, -0.55]} />
+      <Kasten at={[0.86, 1.34, 0]} size={[0.5, 0.3, 0.32]} farbe="#8d8a86" />
+      <Kasten at={[1.1, 1.3, 0]} size={[0.14, 0.22, 0.3]} farbe="#efe9dd" />
+      {[-0.11, 0.11].map((z) => <Kasten key={z} at={[0.74, 1.68, z]} size={[0.09, 0.42, 0.11]} farbe="#6f6c69" dreh={[z * 1.6, 0, 0]} />)}
+      <Kasten at={[-0.62, 0.78, 0]} size={[0.08, 0.5, 0.08]} farbe="#4b4846" dreh={[0, 0, -0.35]} />
+      <Kasten at={[-0.05, 1.11, 0]} size={[0.62, 0.08, 0.66]} farbe="#c9502f" />
+      {[[-0.22, -0.34], [0.12, -0.34], [-0.22, 0.34], [0.12, 0.34]].map(([x, z], i) => (
+        <mesh key={i} ref={(m) => void (last.current[i] = m)} position={[x!, 0.95, z!]} visible={false}>
+          <boxGeometry args={[0.3, 0.32, 0.22]} />
+          <meshLambertMaterial />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Über jeder Sortierweiche steht ein Fähnchen in der Farbe der Ware, die geradeaus fährt. */
+function Faehnchen({ werk }: { werk: Werk }) {
+  const bau = useSyncExternalStore(werk.abonniere, () => werk.stand.bau);
+  return (
+    <group>
+      {bau?.gebaeude.filter((b) => b.type === BUILDING.sorter && b.filter >= 0).map((b) => (
+        <group key={b.id} position={[FLAECHE.x0 + (b.at % SPEC.width) + 0.5, 0, FLAECHE.z0 + Math.floor(b.at / SPEC.width) + 0.5]}>
+          <Kasten at={[-0.36, 0.85, -0.36]} size={[0.08, 1.7, 0.08]} farbe="#5a3d28" />
+          <Kasten at={[-0.06, 1.5, -0.36]} size={[0.56, 0.4, 0.08]} farbe={WARENFARBE[b.filter]!} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Über jeder angetriebenen Werkstatt dreht sich ein Zahnrad. */
+function Zahnraeder({ felder }: { felder: readonly number[] }) {
+  const alle = useRef<Group>(null);
+  useFrame(({ clock }) => alle.current?.children.forEach((rad) => void (rad.rotation.z = clock.elapsedTime * 2)));
+  return (
+    <group ref={alle}>
+      {felder.map((feld) => (
+        <group key={feld} position={[FLAECHE.x0 + (feld % SPEC.width) + 1.75, 2.5, FLAECHE.z0 + Math.floor(feld / SPEC.width) + 1.75]}>
+          <mesh>
+            <torusGeometry args={[0.32, 0.09, 6, 12]} />
+            <meshLambertMaterial color="#f0b23c" />
+          </mesh>
+          {[0, 1].map((i) => <Kasten key={i} at={[0, 0, 0]} size={[0.92, 0.12, 0.1]} farbe="#f0b23c" dreh={[0, 0, (i * Math.PI) / 2]} />)}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+export function StufenBuehne({ werk }: { werk: Werk }) {
+  const stufe = useSyncExternalStore(werk.abonniere, () => werk.stand.stufe);
+  if (!stufe || stufe.epoche < 2) return null;
+  return (
+    <group>
+      <Saegebock />
+      {stufe.epoche >= 3 && <Muehlkanal />}
+      <Zahnraeder felder={stufe.angetrieben} />
+      <Faehnchen werk={werk} />
+      <Esel werk={werk} />
+    </group>
+  );
+}

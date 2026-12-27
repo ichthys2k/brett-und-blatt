@@ -2,7 +2,7 @@
  * Der Werkort Pfullingen im Arbeitsfaden: rechnet in kleinen Blöcken und packt, was die Bühne zeichnet. Ohne Worker- und
  * DOM-Aufrufe, damit die Tests denselben Weg gehen.
  */
-import { advanceFactory, applyCommand, catchUp, createFactory, createSite, loadFactory, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type Strand } from '@brett-und-blatt/fabrik';
+import { advanceFactory, applyCommand, WARE, catchUp, changeStock, createFactory, createSite, loadFactory, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type SiteSpec, type Strand } from '@brett-und-blatt/fabrik';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain, buildRing } from '@brett-und-blatt/fabrik/testing';
 import { NACHLAUF, STAU, STUECK, type Bau, type Lauf, type Platz, type Puls } from './protokoll';
 import { GRUENDE, SPEC, aenderungFuer, type Zug } from './zug';
@@ -21,7 +21,7 @@ const BEISPIEL: readonly (readonly [number, number, ('r' | 's')?])[] = [
 /** So lange läuft eine neue Fabrik vor, damit die Bahnen nicht leer beginnen. */
 const VORLAUF = 3600;
 
-export const leereFabrik = (): Factory => createFactory([createSite(SPEC)]);
+export const leereFabrik = (spec: SiteSpec = SPEC, bretter = 0): Factory => createFactory([createSite(spec, { [WARE.board]: bretter })]);
 
 export function neueFabrik(platz: Platz): Factory {
   // Nur Platz 1 zeigt beim ersten Mal die Beispielfabrik.
@@ -62,9 +62,26 @@ export class Ort {
     this.ordne();
   }
 
-  static laden(saved: SavedFactory): Ort | 'neuer' | 'kaputt' {
-    const r = loadFactory([SPEC], saved);
+  static laden(saved: SavedFactory, spec: SiteSpec = SPEC): Ort | 'neuer' | 'kaputt' {
+    const r = loadFactory([spec], saved);
     return r.ok ? new Ort(r.factory) : r.reason === 'newer' ? 'neuer' : 'kaputt';
+  }
+
+  /** Neue Stufe: andere Regeln, die Fabrik bleibt. Zurücknehmen reicht nicht über die Grenze. */
+  setzeSpec(spec: SiteSpec): void {
+    this.site.spec = spec;
+    this.zurueck = [];
+    this.vor = [];
+    this.ordne();
+  }
+
+  get bretter(): number {
+    return this.site.stock[WARE.board]!;
+  }
+
+  /** Vom Sägebock oder als Startvorrat. Ein Eingriff zwischen zwei Takten. */
+  legeBretter(n: number): void {
+    changeStock(this.site, WARE.board, n);
   }
 
   sichern(): SavedFactory {
@@ -184,7 +201,11 @@ export class Ort {
     const edit = von.pop();
     if (!edit) return leer;
     const r = applyCommand(this.site, { kind: 'edit', edit });
-    if (!r.ok) return GRUENDE[r.reason];
+    if (!r.ok) {
+      // Fehlen nur gerade die Bretter, bleibt der Schritt aufgehoben.
+      von.push(edit);
+      return GRUENDE[r.reason];
+    }
     nach.push(r.undo);
     this.ordne();
     return null;

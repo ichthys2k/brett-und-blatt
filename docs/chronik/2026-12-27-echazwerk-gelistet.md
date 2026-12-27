@@ -1,0 +1,1 @@
+**27.12.2026 – Echazwerk als Spiel gelistet (Refs #2577).** Kachel in Bibliothek, Start-Regal und „3D-Welten“ (`apps/web/src/lib/directGames.ts`), führt nach `#/echazwerk?stufe=1`; Kachelbild über `scripts/welten-bilder.mjs`; Text unter `content/neuigkeiten/2026-12-27-echazwerk.md`.

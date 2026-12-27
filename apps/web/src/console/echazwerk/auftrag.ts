@@ -1,0 +1,178 @@
+/*
+ * Die Anleitung der Spielstufen: kurze Schritte, jeder allein aus dem Bau abgeleitet. Gezeigt wird der erste offene. Rein.
+ */
+import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
+import type { StufenStand } from './protokoll';
+import { EPOCHEN, ZUENFTE, epoche } from './stufe';
+import { stufenSpec } from './zug';
+
+export interface Auftrag {
+  nummer: number;
+  von: number;
+  text: string;
+  /** Dieses Haus ist als Nächstes zu bauen. */
+  bau: number | null;
+}
+
+type Schritt = [fertig: boolean, text: string, bau?: BuildingKey];
+export interface Gebaut {
+  type: number;
+  at: number;
+}
+
+/** „12 Mutscheln und 10 Krüge“ */
+export const zielText = (nummer: number): string => epoche(nummer).ziele.map(([key, n]) => `${n} ${mehrzahl(key)}`).join(' und ');
+const MEHRZAHL: Record<string, string> = { mutschel: 'Mutscheln', jug: 'Krüge', 'red-cloth': 'rote Tücher', 'game-board': 'Spielbretter', figure: 'Spielfiguren' };
+export const mehrzahl = (key: string): string => MEHRZAHL[key] ?? WARES[WARE[key as 'cloth']]!.name;
+
+export function auftrag(stand: StufenStand, gebaeude: readonly Gebaut[]): Auftrag {
+  const zahl = (key: BuildingKey): number => gebaeude.filter((b) => b.type === BUILDING[key]).length;
+  const hat = (key: BuildingKey): boolean => zahl(key) > 0;
+  const bahn = (von: BuildingKey, nach: BuildingKey): boolean => stand.verbunden.includes(`${von}>${nach}`);
+  /** So viele eigene Wege: Jedes Haus zählt nur einmal. */
+  const wege = (von: BuildingKey, nach: BuildingKey, beide = true): number => {
+    const [a, b] = stand.getrennt[`${von}>${nach}`] ?? [0, 0];
+    return beide ? Math.min(a, b) : a;
+  };
+  const angetrieben = (key: BuildingKey): boolean => gebaeude.some((b) => b.type === BUILDING[key] && stand.angetrieben.includes(b.at));
+  const name = (key: BuildingKey): string => BUILDINGS[BUILDING[key]]!.name;
+  const ware = (key: BuildingKey): string => WARES[RECIPES[defaultRecipe(BUILDING[key])]!.outputs[0]![0]]!.name;
+  const baue = (key: BuildingKey, text: string, anzahl = 1): Schritt => [zahl(key) >= anzahl, text, key];
+  const verbinde = (von: BuildingKey, nach: BuildingKey, text: string): Schritt => [bahn(von, nach), text];
+  const beides = (von: BuildingKey, nach: BuildingKey, warum: string, weg: string): Schritt =>
+    hat(von)
+      ? [bahn(von, nach), `Nimm „Bahn“ und zieh sie ${weg}.`]
+      : [bahn(von, nach), `${warum} Nimm „Häuser“ und baue: ${name(von)}. Danach kommt eine Bahn ${weg}.`, von];
+  const ziel = (von: BuildingKey, text: string): Schritt =>
+    hat('target') ? verbinde(von, 'target', text) : [bahn(von, 'target'), `Baue das Ziel. ${text}`, 'target'];
+
+  const tragen = stand.epoche === 1;
+  /** Die Mutschelkette; in Stufe 1 lernt man dabei das Tragen. */
+  const kette: Schritt[] = [
+    baue('field', 'Nimm „Häuser“ und baue einen Acker auf die Wiese. Er gibt dir Korn.'),
+    baue('mill', 'Baue eine Mühle in die Nähe, mit ein paar Feldern Abstand. Sie macht aus Korn Mehl.'),
+    ...(tragen ? [[stand.korn >= 2 || bahn('field', 'mill'), `Trag selbst: Nimm „Tragen“, tippe auf den Acker und dann auf die Mühle. Die Mühle braucht 2 ${ware('field')}.`] as Schritt] : []),
+    baue('kneading-room', 'Baue eine Knetstube. Sie macht aus Mehl und Wasser Teig.'),
+    ...(tragen ? [[stand.mehl >= 1 || bahn('mill', 'kneading-room'), `Hol das ${ware('mill')} an der Mühle ab und bring es zur Knetstube.`] as Schritt] : []),
+    verbinde('field', 'mill', tragen ? 'Puh, Tragen ist mühsam. Nimm „Bahn“ und zieh sie vom Acker zur Mühle.' : 'Zieh eine Bahn vom Acker zur Mühle.'),
+    verbinde('mill', 'kneading-room', 'Zieh eine Bahn von der Mühle zur Knetstube.'),
+    beides('well', 'kneading-room', 'Der Teig braucht Wasser.', 'vom Brunnen zur Knetstube'),
+    baue('oven', 'Baue einen Backofen. Er backt aus Teig und Holz Mutscheln.'),
+    verbinde('kneading-room', 'oven', 'Zieh eine Bahn von der Knetstube zum Backofen.'),
+    beides('woodlot', 'oven', 'Der Ofen braucht Holz.', 'vom Holzplatz zum Backofen'),
+    ziel('oven', 'Zieh eine Bahn vom Backofen zum Ziel.'),
+  ];
+
+  let schritte: Schritt[];
+  if (stand.epoche === 1) schritte = kette;
+  else if (stand.epoche === 2) {
+    schritte = [
+      ...kette,
+      baue('field', 'Für 12 Mutscheln braucht es mehr Korn. Baue einen zweiten Acker.', 2),
+      baue('mill', 'Baue eine zweite Mühle.', 2),
+      [wege('field', 'mill') >= 2, 'Bring Korn vom zweiten Acker zur zweiten Mühle: mit einer Bahn oder mit dem „Esel“.'],
+      [wege('mill', 'kneading-room', false) >= 2, 'Bring auch das Mehl der zweiten Mühle in die Knetstube.'],
+      baue('clay-pit', 'Jetzt kommen Krüge. Baue eine Lehmgrube.'),
+      baue('pottery', 'Baue eine Töpferei. Sie formt aus Lehm Rohkrüge.'),
+      verbinde('clay-pit', 'pottery', 'Bring den Lehm in die Töpferei.'),
+      baue('kiln', 'Baue einen Brennofen. Er brennt aus Rohkrügen und Holz Krüge.'),
+      verbinde('pottery', 'kiln', 'Bring die Rohkrüge zum Brennofen.'),
+      verbinde('woodlot', 'kiln', 'Neu: die Weiche. Zieh eine Bahn mitten aus der Holzbahn zum Brennofen. So teilt sich das Holz.'),
+      [hat('store') || bahn('kiln', 'target'), 'Neu: das Lager. Baue eines neben den Brennofen. Es hält Vorrat.', 'store'],
+      [bahn('kiln', 'store') || bahn('kiln', 'target'), 'Zieh eine Bahn vom Brennofen zum Lager.'],
+      ziel('kiln', 'Zieh eine Bahn vom Lager zum Ziel.'),
+    ];
+  } else if (stand.epoche === 3) {
+    schritte = [
+      baue('pasture', 'Jetzt wird gewebt. Baue eine Schafweide.'),
+      baue('pasture', 'Baue eine zweite Schafweide, eine allein gibt zu wenig Wolle.', 2),
+      baue('spinning-room', 'Baue eine Spinnstube. Sie spinnt aus Wolle Garn.'),
+      [wege('pasture', 'spinning-room', false) >= 2, 'Bring die Wolle beider Weiden zur Spinnstube. Zwei Bahnen dürfen sich treffen.'],
+      baue('loom', 'Baue einen Webstuhl. Er webt aus Garn Tuch.'),
+      verbinde('spinning-room', 'loom', 'Bring das Garn zum Webstuhl.'),
+      ziel('loom', 'Zieh eine Bahn vom Webstuhl zum Ziel.'),
+      baue('water-wheel', 'Neu: Wasserkraft! Oben im Norden liegt der Mühlkanal. Setz dort ein Wasserrad hinein.'),
+      [angetrieben('spinning-room') || zahl('spinning-room') >= 2, 'Zieh Wellen vom Rad zur Spinnstube. Sie laufen auch über eine Bahn hinweg und machen sie doppelt so schnell.', 'shaft'],
+    ];
+  }
+  else {
+    const zunft = stand.zunft!;
+    /** Holz für die Säge: ein eigener Holzplatz neben dem am Ofen. */
+    const saege = (): Schritt[] => [
+      baue('woodlot', 'Baue noch einen Holzplatz, nur für die Säge.', 2),
+      baue('sawmill', 'Baue ein Sägewerk. Es macht aus Holz Bretter.'),
+      verbinde('woodlot', 'sawmill', 'Bring das Holz zum Sägewerk.'),
+    ];
+    const auftraege: Record<string, () => Schritt[]> = {
+      baecker: () => [
+        baue('field', 'Bäckerzunft: Für 18 Mutscheln brauchst du 3 Äcker.', 3),
+        baue('mill', 'Baue 3 Mühlen.', 3),
+        baue('kneading-room', 'Baue eine zweite Knetstube.', 2),
+        baue('oven', 'Baue einen zweiten Backofen und verbinde alle Neuen wie bei den ersten Mutscheln. Wellen vom Wasserrad helfen auch.', 2),
+      ],
+      schreiner: () => [
+        ...saege(),
+        baue('joinery', 'Schreinerzunft: Baue eine Schreinerei. Sie macht aus 3 Brettern ein Spielbrett.'),
+        verbinde('sawmill', 'joinery', 'Bring die Bretter zur Schreinerei.'),
+        ziel('joinery', 'Bring die Spielbretter zum Ziel.'),
+      ],
+      drechsler: () => [
+        ...saege(),
+        baue('lathe', 'Drechslerzunft: Baue eine Drechselbank. Sie macht aus einem Brett 2 Spielfiguren.'),
+        verbinde('sawmill', 'lathe', 'Bring die Bretter zur Drechselbank.'),
+        ziel('lathe', 'Bring die Spielfiguren zum Ziel.'),
+      ],
+      saeckler: () => [
+        baue('loom', 'Säcklerzunft: Für Beutel braucht es eigenes Tuch. Baue einen zweiten Webstuhl und bring ihm Garn (mehr Schafe und Spinnstuben helfen).', 2),
+        baue('sewing-room', 'Baue eine Näherei. Sie macht aus Tuch 2 Beutel.'),
+        verbinde('loom', 'sewing-room', 'Bring Tuch vom Webstuhl zur Näherei.'),
+        ziel('sewing-room', 'Bring die Beutel zum Ziel.'),
+      ],
+      ziegler: () => [
+        baue('clay-pit', 'Zieglerzunft: Baue eine Lehmgrube nur für Ziegel (die zweite, wenn die Töpferei schon eine hat).', 2),
+        baue('brickworks', 'Baue eine Ziegelei. Sie brennt aus Lehm und Holz Ziegel.'),
+        verbinde('clay-pit', 'brickworks', 'Bring den Lehm zur Ziegelei.'),
+        verbinde('woodlot', 'brickworks', 'Bring auch Holz zur Ziegelei.'),
+        ziel('brickworks', 'Bring die Ziegel zum Ziel.'),
+      ],
+    };
+    schritte = [
+      baue('madder-garden', 'Jetzt wird gefärbt! Baue einen Krappgarten. Krapp färbt Stoff rot.'),
+      baue('dye-works', 'Baue eine Färberei. Sie macht aus Tuch und Krapp rotes Tuch.'),
+      verbinde('madder-garden', 'dye-works', 'Bring den Krapp zur Färberei.'),
+      beides('loom', 'dye-works', 'Die Färberei braucht Tuch.', 'vom Webstuhl zur Färberei. Reiß dafür die alte Tuchbahn zum Ziel ab'),
+      ziel('dye-works', 'Bring das rote Tuch zum Ziel.'),
+      [zunft.gemischt || zunft.siegel.length > 0 || zunft.wahl !== null, 'Neu: gemischte Bahnen! Führe zwei Bahnen mit verschiedenen Waren zusammen und setze eine Sortierweiche darauf: Deine Ware fährt geradeaus, der Rest biegt ab. Oder nimm gleich einen Zunftauftrag.', 'sorter'],
+    ];
+    if (zunft.siegel.length < epoche(stand.epoche).zuenfte!) {
+      const wahl = ZUENFTE.find((z) => z.key === zunft.wahl);
+      schritte.push(...(wahl ? auftraege[wahl.key]!() : [[false, 'Die Zünfte warten! Tippe auf „Zunftaufträge“ und such dir einen aus.'] as Schritt]));
+      if (wahl) schritte.push([false, `${wahl.name}: Alles läuft? Warte, bis in einer Minute ${wahl.soll} ${mehrzahl(wahl.ware)} ankommen. Fehlt etwas, baue mehr davon.`]);
+    }
+  }
+  const und = stand.epoche === 4 ? ' und drei Zünfte ihr Siegel gegeben haben' : '';
+  schritte.push([stand.geschafft, `Alles läuft? Warte, bis in einer Minute ${zielText(stand.epoche)} ankommen${und}. Fehlt etwas, tippe mit „Schauen“ nach.`]);
+
+  const offen = stand.geschafft ? -1 : schritte.findIndex(([fertig]) => !fertig);
+  if (offen < 0) {
+    const text = stand.epoche < EPOCHEN.length ? `Geschafft! Weiter geht es mit Stufe ${stand.epoche + 1}, oder du baust hier noch weiter.` : 'Geschafft! Deine Stadt läuft. Bau weiter, wie es dir gefällt.';
+    return { nummer: schritte.length, von: schritte.length, text, bau: null };
+  }
+  const [, text, key] = schritte[offen]!;
+  // Wellen setzt man viele, sie bleiben hervorgehoben.
+  const bau = key && (key === 'shaft' || !schritte[offen]![0]) ? BUILDING[key] : null;
+  return { nummer: offen + 1, von: schritte.length, text: bau === null ? text : hindernis(stand, gebaeude, bau) + text, bau };
+}
+
+/** Was vor dem Bauen noch fehlt: Platz unter der Grenze oder Bretter. */
+function hindernis(stand: StufenStand, gebaeude: readonly Gebaut[], bau: number): string {
+  if (stand.epoche < 2) return '';
+  const art = BUILDINGS[bau]!;
+  const { maxMachines } = stufenSpec(stand.epoche);
+  if (art.kind === 'machine' && gebaeude.filter((b) => BUILDINGS[b.type]!.kind === 'machine').length >= maxMachines) {
+    return `Mehr als ${maxMachines} Quellen und Werkstätten passen nicht. Reiß eine ab, du bekommst alle Bretter zurück. `;
+  }
+  const preis = art.cost.reduce((n, [, m]) => n + m, 0);
+  const tipp = stand.epoche >= 4 ? ' (oder lass ein Sägewerk in einen Werkhof liefern)' : '';
+  return preis > stand.bretter ? `Dafür brauchst du ${preis} Bretter: Drück auf „Bretter sägen“${tipp}. ` : '';
+}

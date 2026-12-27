@@ -8,7 +8,7 @@ import type { Zug } from './zug';
 /** Kantenlänge eines Stücks in Feldern, wie im Speicherformat des Kerns. */
 export const STUECK = 16;
 
-/** `echazwerk`: Platz 1, die Vorführfabrik des Geräts. `platz2` und `platz3` beginnen mit leerer Wiese. `stufe`: die erste Spielstufe, eigener Stand. `gross`: voller Werkort zum Messen, wird nie gesichert. */
+/** `echazwerk`: Platz 1, die Vorführfabrik des Geräts. `platz2` und `platz3` beginnen mit leerer Wiese. `stufe`: die Spielstufen, eigener Stand. `gross`: voller Werkort zum Messen, wird nie gesichert. */
 export type Platz = 'echazwerk' | 'platz2' | 'platz3' | 'stufe' | 'gross';
 
 /** Die drei Speicherplätze der freien Fabrik. Platz 1 ist der Stand, den es vorher schon gab. */
@@ -35,17 +35,39 @@ export interface Hand {
   n: number;
 }
 
-/** Stand der ersten Spielstufe, neben der Fabrik. */
+/** Der Esel holt an einem Haus und bringt zum anderen. Im Stand sind `von` und `nach` Kennungen, in der Anzeige Felder. */
+export interface Esel {
+  von: number;
+  nach: number;
+  phase: 'holen' | 'bringen' | 'rast' | 'zurueck';
+  /** Beginn und Ende des Wegs oder der Rast in Takten. */
+  seit: number;
+  bis: number;
+  ware: number;
+  n: number;
+}
+
+/** Stand der Spielstufen, neben der Fabrik. */
 export interface StufenStand {
+  epoche: number;
   hand: Hand | null;
   /** Selbst gebrachte Zutaten. */
   korn: number;
   mehl: number;
-  /** Mutscheln am Ziel in der letzten Spielminute. */
-  rate: number;
+  /** Am Ziel angekommen in der letzten Spielminute, je Ziel der Stufe. */
+  raten: number[];
   geschafft: boolean;
   /** Verbindungen über Bahnen als `von>nach` mit Gebäudeschlüsseln. */
   verbunden: string[];
+  /** Je Verbindungsart, wie viele verschiedene Häuser links und rechts daran hängen. */
+  getrennt: Record<string, [number, number]>;
+  /** Vorrat für Werkstätten. */
+  bretter: number;
+  /** Felder der Werkstätten mit Wasserkraft. */
+  angetrieben: number[];
+  esel: Esel | null;
+  /** Ab Stufe 4. `raten` je Eintrag von `ZUENFTE`, `gemischt`: Eine Sortierweiche trennt zwei Waren. */
+  zunft?: { rot: boolean; siegel: string[]; wahl: string | null; raten: number[]; gemischt: boolean };
 }
 
 export interface GebaeudeBau {
@@ -113,6 +135,12 @@ export type AnWerk =
   | { art: 'sichern' }
   /** Nur in der Stufe: auf diesem Feld etwas holen, bringen oder ablegen. */
   | { art: 'hand'; feld: number }
+  /** Ab Stufe 2: Bretter am Sägebock, Weg des Esels, nächste Stufe. */
+  | { art: 'saege' }
+  | { art: 'esel'; von: number; nach: number }
+  | { art: 'weiter' }
+  /** Ab Stufe 4: Diesem Zunftauftrag soll die Anleitung helfen. */
+  | { art: 'zunft'; key: string | null }
   /** Leer anfangen; räumt Platz oder Stufe ab. */
   | { art: 'neu' }
   | { art: 'ruhe'; an: boolean };
