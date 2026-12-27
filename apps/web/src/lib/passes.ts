@@ -204,6 +204,7 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:inventar',
   // Geheimnis der Welt-Plätze auf dem Server (#1850): reist mit dem Pass, sonst fände ein anderes Gerät seine Welten nicht.
   'brett-und-blatt:welten-plaetze',
+  'brett-und-blatt:welten-weitere',
   // Arbeitsblätter aus Lernstoff (#2247, reist zusätzlich als Pass-Block `arbeitsblaetter`).
   'brett-und-blatt:arbeitsblaetter',
   // Unterrichtsstunden (#2247, Etappe 5; reist zusätzlich als Pass-Block `stunden`).
@@ -262,6 +263,7 @@ export const IDENTITY_KEYS: readonly string[] = [
   'brett-und-blatt:briefkasten-karte',
   'brett-und-blatt:briefkasten-meldung',
   'brett-und-blatt:welten-plaetze',
+  'brett-und-blatt:welten-weitere',
   'brett-und-blatt:vr-verbindung',
   'brett-und-blatt:pass-loeschen',
   'brett-und-blatt:klassenschluessel',

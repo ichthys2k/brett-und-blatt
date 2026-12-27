@@ -14,7 +14,11 @@ import {
   slotDataFromDocText,
   worldSlotRequest,
   type WorldSlotTarget,
+  deleteAllPassWorlds,
 } from '../../lib/worldSlots';
+import { loadWorldKeys } from '../../lib/worldKeys';
+import { pullWorldKeys } from '../../lib/worldKeysSync';
+import { passSyncSoon } from '../../lib/playerPass';
 
 /*
  * Welt-Plätze in Klötzchenland (WA-I2, #1850): „Welt auf dem Server sichern / laden / löschen“ – nur mit Schalter
@@ -40,10 +44,13 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
   const [max, setMax] = useState(3);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  // Weitere Welt-Kisten desselben Passes (zwei Geräte haben getrennt gesichert): ansehen, laden, löschen.
+  const [more, setMore] = useState<{ secret: string; slots: WorldSlotMeta[] }[]>([]);
   const applies = WORLDS_WITH_SLOTS.has(worldId) && !code && Boolean(GAME_SERVER);
 
   const refresh = useCallback(async () => {
     if (!on) return;
+    if (target.kind === 'pass') await pullWorldKeys();
     const list = await listWorldSlotsOf(target);
     if ('error' in list) {
       setSlots([]);
@@ -53,6 +60,15 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
       setMax(list.max);
       setNote('');
     }
+    const others: { secret: string; slots: WorldSlotMeta[] }[] = [];
+    if (target.kind === 'pass') {
+      for (const secret of loadWorldKeys().keys.slice(1)) {
+        const found = await listWorldSlotsOf({ kind: 'pass', secret });
+        if ('error' in found) setNote(found.error);
+        else if (found.slots.length > 0) others.push({ secret, slots: found.slots });
+      }
+    }
+    setMore(others);
   }, [on, target]);
 
   useEffect(() => {
@@ -75,40 +91,43 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
       if (!data) return void setNote('Hier gibt es noch keine gebaute Welt zum Sichern.');
       if ('error' in data) return void setNote(data.error);
       const reply = await worldSlotRequest(target, { action: 'worldSave', slot, world: worldId, ...data });
+      if (reply?.ok && target.kind === 'pass') passSyncSoon(0);
       setNote(reply?.ok ? `Auf Platz ${slot + 1} gesichert.` : String(reply?.value.error ?? 'Sichern hat nicht geklappt.'));
       await refresh();
     });
 
-  const loadFrom = (slot: number) =>
+  const loadFrom = (slot: number, from: WorldSlotTarget = target, mark: number | string = slot) =>
     run(async () => {
-      if (!(await askConfirm({ title: `Welt von Platz ${slot + 1} laden?`, text: 'Die Welt auf diesem Gerät wird durch die gesicherte ersetzt.' }))) return;
-      const reply = await worldSlotRequest(target, { action: 'worldLoad', slot, maxGen: 3 });
+      if (!(await askConfirm({ title: from === target ? `Welt von Platz ${slot + 1} laden?` : 'Diese Welt laden?', text: 'Die Welt auf diesem Gerät wird durch die gesicherte ersetzt.' }))) return;
+      const reply = await worldSlotRequest(from, { action: 'worldLoad', slot, maxGen: 3 });
       const world = reply?.ok ? (reply.value.world as WorldSlotData | undefined) : undefined;
       if (!world) return void setNote(String(reply?.value.error ?? 'Laden hat nicht geklappt.'));
       try {
-        writeLocalWorldText(docTextFromSlotData(world, localAllowGuestsBuild(readLocalWorldText())), world.gen, slot);
+        writeLocalWorldText(docTextFromSlotData(world, localAllowGuestsBuild(readLocalWorldText())), world.gen, mark);
       } catch {
         return void setNote('Diese Welt passt nicht in den Speicher dieses Geräts.');
       }
-      setNote(`Welt von Platz ${slot + 1} geladen.`);
+      setNote('Die Welt ist geladen.');
       setOpen(false);
       onLoaded();
     });
 
-  const remove = (slot: number) =>
+  const remove = (slot: number, from: WorldSlotTarget = target) =>
     run(async () => {
-      if (!(await askConfirm({ title: `Platz ${slot + 1} löschen?`, text: 'Die Welt wird auf dem Server gelöscht. Auf diesem Gerät bleibt sie.' }))) return;
-      const reply = await worldSlotRequest(target, { action: 'worldDelete', slot });
-      setNote(reply?.ok ? `Platz ${slot + 1} ist leer.` : String(reply?.value.error ?? 'Löschen hat nicht geklappt.'));
+      if (!(await askConfirm({ title: from === target ? `Platz ${slot + 1} löschen?` : 'Diese gesicherte Welt löschen?', text: 'Die Welt wird auf dem Server gelöscht. Auf diesem Gerät bleibt sie.' }))) return;
+      const reply = await worldSlotRequest(from, { action: 'worldDelete', slot });
+      setNote(reply?.ok ? (from === target ? `Platz ${slot + 1} ist leer.` : 'Gelöscht.') : String(reply?.value.error ?? 'Löschen hat nicht geklappt.'));
       await refresh();
     });
 
   const removeAll = () =>
     run(async () => {
       if (!(await askConfirm({ title: 'Alle deine Server-Welten löschen?', text: 'Alle Plätze dieses Passes werden auf dem Server gelöscht.' }))) return;
-      const reply = await worldSlotRequest({ kind: 'pass' }, { action: 'worldDeleteAll' });
+      await pullWorldKeys();
+      const reply = await deleteAllPassWorlds();
       if (reply?.ok) {
         setSlots([]);
+        setMore([]);
         await askAlert('Alle Server-Welten dieses Passes sind gelöscht.');
       } else setNote(String(reply?.value.error ?? 'Löschen hat nicht geklappt.'));
     });
@@ -171,6 +190,28 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
                 );
               })}
             </ul>
+          )}
+          {on && !classCode && more.length > 0 && (
+            <>
+              <p>Außerdem gesichert, weil zwei Geräte getrennt gesichert haben:</p>
+              <ul className="bub-world-plaetze-list">
+                {more.flatMap((box) =>
+                  box.slots.map((meta) => (
+                    <li key={`${box.secret}-${meta.slot}`}>
+                      <span>
+                        {when(meta.at)}, {meta.chunks} Gegenden
+                      </span>
+                      <KnsButton size="m" disabled={busy} onClick={() => void loadFrom(meta.slot, { kind: 'pass', secret: box.secret }, `${meta.slot}-${box.secret.slice(0, 6)}`)}>
+                        Laden
+                      </KnsButton>
+                      <KnsButton size="m" disabled={busy} onClick={() => void remove(meta.slot, { kind: 'pass', secret: box.secret })}>
+                        Löschen
+                      </KnsButton>
+                    </li>
+                  )),
+                )}
+              </ul>
+            </>
           )}
           {!classCode && hasWorldSecret() && (
             <KnsButton size="m" disabled={busy} onClick={() => void removeAll()}>
