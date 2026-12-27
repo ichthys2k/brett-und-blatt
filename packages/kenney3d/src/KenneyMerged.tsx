@@ -315,6 +315,13 @@ export interface KenneyMergedProps {
   blenden?: boolean;
 }
 
+let imBau = 0;
+
+/** So viele Schichten bauen gerade noch ihre Netze (für Ladebildschirme: erst bei 0 steht die Welt). */
+export function kenneyImBau(): number {
+  return imBau;
+}
+
 /** Zeichnet viele feste Kenney-Teile, je Rasterzelle ein Netz mit einem gemeinsamen Material. */
 export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline, detail = false, blenden = false }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
@@ -345,6 +352,12 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
 
   useEffect(() => {
     let alive = true;
+    let offen = true;
+    imBau += 1;
+    const fertig = () => {
+      if (offen) imBau -= 1;
+      offen = false;
+    };
     const keys = new Map<string, KenneyPlacement>();
     for (const p of placements) keys.set(kenneyKey(p), p);
     Promise.all(
@@ -394,9 +407,10 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
       netze.current = neu;
       setGroup(g);
       onReady?.({ cells: neu.size, triangles });
-    });
+    }).finally(fertig);
     return () => {
       alive = false;
+      fertig();
     };
     // `onReady` ist nur eine Meldung; neu gebaut wird bei anderen Platzierungen oder Zellen.
   }, [placements, cellSize, material, castShadow, receiveShadow, outline, lineMaterial]);

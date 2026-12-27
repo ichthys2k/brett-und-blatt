@@ -172,6 +172,8 @@ import {
   type MeshBasicMaterial,
   type Object3D,
   type ShaderMaterial,
+  Raycaster,
+  Vector2,
 } from 'three';
 import {
   ITEM_NAMES,
@@ -231,6 +233,7 @@ import { TauschEdit, TauschLobby, TauschReview } from './TauschPanel';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, loadVitals, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste, saveVitals, storedBeutel } from '../inventar';
 import { MiningFx } from './miningFx';
+import { FingerHold, idlePlaceRepeat, stepPlaceRepeat } from './halten';
 import { aimedLabel, useBeute, type ItemsBridge } from './beuteBridge';
 import { WorldBeute } from './WorldBeute';
 import { Teilchen, TEILCHEN_ABBAUEN, TEILCHEN_SETZEN } from './teilchen';
@@ -901,7 +904,7 @@ interface KloetzchenSceneControllerProps {
   withBewohner?: boolean;
   onStream?: (px: number, pz: number) => void;
   onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
-  onInteract: (kind: 'break' | 'place', force?: boolean) => void;
+  onInteract: (kind: 'break' | 'place', force?: boolean, target?: ReturnType<typeof raycastVoxel>) => void;
   /** Benutzen (#1843); `true`, wenn etwas benutzt wurde. */
   onUse: () => boolean;
   onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
@@ -970,9 +973,15 @@ function KloetzchenSceneController({
 }: KloetzchenSceneControllerProps) {
   const nightMouse = useMemo(() => new NightMouse(), []);
   const nightHands = useMemo(() => new NightHandReader(), []);
+  const fingerHold = useMemo(() => new FingerHold(), []);
+  /** Ein Fingerdruck hat schon abgebaut: der Klick beim Loslassen zählt nicht noch einmal. */
+  const fingerUsedRef = useRef(0);
+  const fingerRay = useMemo(() => new Raycaster(), []);
+  const fingerNdc = useMemo(() => new Vector2(), []);
+  const placeRepeatRef = useRef(idlePlaceRepeat());
   /** Ziel des letzten Bildes ist benutzbar und nah genug (Controller A benutzt dann statt zu springen, #1843). */
   const usableAimRef = useRef(false);
-  const { gl, scene } = useThree();
+  const { gl, scene, camera } = useThree();
   const reactionRef = useRef(reaction);
   reactionRef.current = reaction;
   const tickRef = useRef(0);
@@ -1014,7 +1023,8 @@ function KloetzchenSceneController({
       cleanup();
     };
   }, [gl.domElement, manager]);
-  useEffect(() => (night ? nightMouse.attach(gl.domElement) : undefined), [gl.domElement, night, nightMouse]);
+  useEffect(() => nightMouse.attach(gl.domElement), [gl.domElement, nightMouse]);
+  useEffect(() => fingerHold.attach(window, gl.domElement), [gl.domElement, fingerHold]);
 
   useEffect(() => {
     onYawBumpRef.current = (deltaYaw: number) => {
@@ -1306,9 +1316,19 @@ function KloetzchenSceneController({
     } else if (sample.input.secondaryPressed && handy) {
       // Mit Ausrüstung oder Essen in der Hand: Türen und Kisten gehen weiter auf, gebaut wird nichts.
       onUse();
-    } else if (sample.input.secondaryPressed) {
+    } else if (sample.input.secondaryPressed && !placeRepeatRef.current.placed) {
       actionUntilRef.current = { action: 'zeigen', until: clockRef.current + 0.45 };
       onInteract('place');
+    }
+    {
+      // Rechte Taste halten setzt weiter, nur mit gefangener Maus (sonst sieht Ziehen um) und nie an Türen oder Kisten.
+      const repeat = placeRepeatRef.current;
+      const holding = nightMouse.shield && document.pointerLockElement === gl.domElement && !handy && !usableAimRef.current && !manager.isSuspended();
+      if (!nightMouse.shield && !sample.input.secondaryPressed) repeat.placed = false;
+      if (stepPlaceRepeat(repeat, holding, dt)) {
+        actionUntilRef.current = { action: 'zeigen', until: clockRef.current + 0.45 };
+        onInteract('place');
+      }
     }
 
     if (actionUntilRef.current && clockRef.current < actionUntilRef.current.until) {
@@ -1345,13 +1365,26 @@ function KloetzchenSceneController({
       pitch: viewPitch,
     };
 
-    const hit = raycastVoxel(
+    const crossHit = raycastVoxel(
       [pose.pos[0], pose.pos[1] + 1.5, pose.pos[2]],
       lookDirectionFromYawPitch(aimYaw, aimPitch),
       6,
       grid.blockQuery(),
       false,
     );
+    let fingerHit: ReturnType<typeof raycastVoxel> = null;
+    const finger = kreislauf && !handy && !manager.isSuspended() ? fingerHold.at(performance.now()) : null;
+    if (finger) {
+      // Strahl von der Kamera durch den Finger; erreichbar ist, was höchstens 6 Blöcke von den Augen der Figur liegt.
+      const box = gl.domElement.getBoundingClientRect();
+      fingerNdc.set(((finger.x - box.left) / box.width) * 2 - 1, 1 - ((finger.y - box.top) / box.height) * 2);
+      fingerRay.setFromCamera(fingerNdc, camera);
+      const under = raycastVoxel(fingerRay.ray.origin.toArray(), fingerRay.ray.direction.toArray(), 40, grid.blockQuery(), false);
+      if (under && Math.hypot(under.blockPos[0] + 0.5 - pose.pos[0], under.blockPos[1] + 0.5 - pose.pos[1] - 1.5, under.blockPos[2] + 0.5 - pose.pos[2]) <= 6) {
+        fingerHit = under;
+      }
+    }
+    const hit = finger ? fingerHit : crossHit;
     usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId) || isSignBlock(hit.blockId) || canKeepContent(hit.blockId)));
 
     const hl = targetHighlightRef.current;
@@ -1378,11 +1411,14 @@ function KloetzchenSceneController({
       const fest = Boolean(hit && dungeonGeschuetzt(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2]));
       const mineTarget =
         hit && canBuildHereRef.current && !fullKiste && !fest ? { key: targetKey(hit.blockPos), blockId: hit.blockId } : null;
-      const tap = kreislauf.tapRef.current || (sample.input.primaryPressed && !nightTook);
+      // Wer gehalten hat, baut beim Loslassen nicht noch einmal ab.
+      const echo = (nightMouse.used && nightMouse.echo) || performance.now() - fingerUsedRef.current < 150;
+      const tap = kreislauf.tapRef.current || (sample.input.primaryPressed && !nightTook && !echo);
       if (fullNotice && tap && canBuildHereRef.current) kreislauf.onToolNotice(fullNotice);
       else if (fest && tap && canBuildHereRef.current) kreislauf.onToolNotice(DUNGEON_SCHUTZ);
       kreislauf.tapRef.current = false;
-      const held = sample.edge.primaryHeld && !nightTook;
+      const mouseHeld = nightMouse.held && !nightMouse.swallow && !manager.isSuspended();
+      const held = (sample.edge.primaryHeld || mouseHeld || finger !== null) && !nightTook;
       const tool = kreislauf.autoTool && mineTarget ? autoTool(kreislauf.stateRef.current.beutel, mineTarget.blockId) : null;
       const result = stepMining(
         kreislauf.stateRef.current.mining,
@@ -1390,6 +1426,8 @@ function KloetzchenSceneController({
         dt,
       );
       kreislauf.stateRef.current = { ...kreislauf.stateRef.current, mining: result.mining };
+      if (result.swung && mouseHeld) nightMouse.used = true;
+      if (finger && (result.swung || result.mining.progress > 0)) fingerUsedRef.current = performance.now();
       if (result.swung && result.toolUsed) noteWear(result.toolUsed);
       // Ein Tippen ins Leere schwingt nur; abgebaut wird im Takt von `stepMining`.
       if (result.swung || tap) kreislauf.held.swing = 0;
@@ -1401,7 +1439,8 @@ function KloetzchenSceneController({
           onSound?.(result.broken ? 'stein-fallen' : (abbauKlangOf(getVoxelBlockDef(hit.blockId).key) ?? 'stein-setzen'));
         }
         kreislauf.fx.setCrack(result.broken ? null : hit.blockPos, result.crackStage);
-        if (result.broken) onInteract('break', true);
+        // Gebrochen wird genau der bearbeitete Block, auch wenn der Finger ihn gewählt hat.
+        if (result.broken) onInteract('break', true, hit);
       } else {
         kreislauf.fx.setCrack(null, 0);
       }
@@ -3110,7 +3149,7 @@ export function KloetzchenStage({
   }, [applyCells, kreislauf, onNotice, onSound]);
 
   const interactAtPlayer = useCallback(
-    (kind: 'break' | 'place', force = false) => {
+    (kind: 'break' | 'place', force = false, target: ReturnType<typeof raycastVoxel> = null) => {
       if (kreislauf && kind === 'break' && !force) {
         // Im Spielkreislauf ist Abbauen ein Schlag im Rhythmus; der Bruch kommt aus der Bühne.
         kreislauf.tapRef.current = true;
@@ -3125,7 +3164,7 @@ export function KloetzchenStage({
       const { yaw, pitch } = vrAimRef.current ?? cameraTargetRef.current;
 
       if (kind === 'break') {
-        const hit = computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
+        const hit = target ?? computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
         if (!hit) {
           onNotice('Kein Block in Reichweite.', 'warning');
           return;

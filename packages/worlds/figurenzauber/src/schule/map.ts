@@ -65,6 +65,18 @@ function ladder(face: [number, number], n: Vec3, y0: number, y1: number): FzLadd
 /** Möbel: ein Kasten, den `decor.ts` mit dem Kenney-Modell füllt. */
 const item = (model: string, x: number, z: number, w: number, d: number, h: number, y = 0): FzBox => box(`f:${model}`, [x - w / 2, x + w / 2, z - d / 2, z + d / 2], y, y + h);
 
+/** Wie `item`, mit einem Modell aus einem anderen Kenney-Paket (`k:<paket>/<modell>`). */
+const piece = (kit: string, model: string, x: number, z: number, w: number, d: number, h: number, y = 0): FzBox => box(`k:${kit}/${model}`, [x - w / 2, x + w / 2, z - d / 2, z + d / 2], y, y + h);
+
+const bench = (x: number, z: number, alongX = true): FzBox => piece('holiday-kit', 'bench', x, z, alongX ? 2 : 0.7, alongX ? 0.7 : 2, 0.55);
+const crate = (x: number, z: number, size: number, y = 0): FzBox => piece('platformer-kit', 'crate', x, z, size, size, size, y);
+/** Baum: schlanker Stamm, darüber die Krone. Beides sind Kästen, die Krone verdeckt also auch von oben. */
+const tree = (x: number, z: number): FzBox[] => [
+  box('stamm', [x - 0.3, x + 0.3, z - 0.3, z + 0.3], 0, 2.4),
+  box('laub', [x - 1.4, x + 1.4, z - 1.4, z + 1.4], 2.4, 3.9),
+  box('laub', [x - 0.8, x + 0.8, z - 0.8, z + 0.8], 3.9, 4.6),
+];
+
 // Luken und Öffnungen in Böden und Decken.
 const HATCH_A: Rect = [-18.6, -17.2, -19, -17.6];
 const HATCH_STORE: Rect = [3, 4.4, -18, -16.6];
@@ -243,7 +255,52 @@ const yard: FzBox[] = [
   box('hecke', [10, 11, -27.2, -24], 0, 1.8),
 ];
 
-const solids = [...ground, ...cellar, ...house, ...furniture, ...gym, ...yard];
+/** Spielgeräte, Bänke und Bäume: Deckung, Sichtschutz und Wege zum Klettern. */
+const playground: FzBox[] = [
+  // Klettergerüst im Westen: Plattform auf Pfosten (man kann darunter durch), Sprossenwand mit Leiter.
+  box('geruest', [-20, -16.5, 4.5, 7.5], 2, 2.2),
+  ...[[-20, 4.5], [-20, 7.2], [-16.8, 4.5], [-16.8, 7.2]].map(([x, z]) => box('pfosten', [x!, x! + 0.3, z!, z! + 0.3], 0, 2)),
+  box('geruest', [-16.7, -16.5, 5.2, 6.8], 0, 2),
+  box('holz', [-20, -19.8, 4.8, 7.2], 0, 1.2),
+  // Trampolin im Hof: von hier trägt es über die Hofmauer.
+  { ...box('matte', [3, 5, 8.2, 10.2], 0, 0.3), bounce: 13 },
+  // Tischtennisplatten.
+  box('platte', [13.6, 16.4, 7.2, 8.7], 0, 0.76),
+  box('platte', [19, 21.8, 7.2, 8.7], 0, 0.76),
+  // Bänke.
+  bench(-23.2, -3, false),
+  bench(-23.2, 2, false),
+  bench(23.2, 3, false),
+  bench(-6, 9.7),
+  bench(12.5, -1.4),
+  bench(-4, 14),
+  bench(7.2, 9.7),
+  // Fahrradständer neben dem Schuppen.
+  ...[19.6, 20.6, 21.6].map((z) => piece('platformer-kit', 'fence-straight', -13, z, 2, 0.16, 0.7)),
+  // Skaterkasten.
+  piece('mini-skate', 'obstacle-box', 20, -0.4, 2.4, 1.2, 0.5),
+  // Bäume.
+  ...tree(-13.5, 1.5),
+  ...tree(12.5, 2.5),
+  ...tree(21.5, 2),
+  ...tree(-20, 22),
+  ...tree(5.5, 22),
+  ...tree(21.5, 21),
+  ...tree(-12, -26),
+  ...tree(-2.8, 7.4),
+  // Container und Kisten: Deckung mit Stufen zum Hinaufspringen.
+  piece('watercraft-kit', 'cargo-container-a', -6.5, 21, 2.2, 4, 2.2),
+  crate(-4.9, 21, 1),
+  piece('watercraft-kit', 'cargo-container-b', 10, 20.5, 2.2, 4, 2.2),
+  crate(8.4, 20.5, 1),
+  crate(-21.8, 13, 1.2),
+  crate(-21.8, 14.2, 1.2),
+  crate(21, 13.2, 1.2),
+  piece('watercraft-kit', 'cargo-container-a', 16, -26, 2.2, 3.6, 2),
+  crate(-1.5, -26.8, 1.2),
+];
+
+const solids = [...ground, ...cellar, ...house, ...furniture, ...gym, ...yard, ...playground];
 
 export const SCHULE: FzMap = {
   id: 'schule',
@@ -282,6 +339,7 @@ export const SCHULE: FzMap = {
     { id: 'kriechloch', box: box('', [-12, -10.4, 10.4, 11.8], -0.1, 1), noise: 'duct' },
     { id: 'klappe', box: box('', [21, 22.4, -7.3, -6.7], -0.1, 1), noise: 'duct' },
     { id: 'trampolin', box: box('', [16, 18, -15.6, -13.6], 0.2, 1.6), noise: 'spring' },
+    { id: 'hoftrampolin', box: box('', [3, 5, 8.2, 10.2], 0.2, 1.6), noise: 'spring' },
     { id: 'dachziegel', box: box('', [-20, 8, -22, -2], 7.9, 11), noise: 'tiles' },
   ],
   ladders: [
@@ -301,6 +359,8 @@ export const SCHULE: FzMap = {
     ladder([9, 10.5], [0, 0, -1], 0, 3.4),
     // Kletterturm.
     ladder([18, 16], [1, 0, 0], 0, 3.6),
+    // Sprossenwand des Klettergerüsts.
+    ladder([-16.5, 6], [1, 0, 0], 0, 2.4),
   ],
   crawls: [box('', [-12, -10.4, 8.9, 13.3], 0, 1), box('', [-8.3, -3.7, -17.6, -16.2], -3.6, -2.6), box('', [21, 22.4, -7.9, -6.1], 0, 1)],
   barriers: [
