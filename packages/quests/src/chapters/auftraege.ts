@@ -4,6 +4,9 @@
  * `packages/worlds/mutschelbach/src/auftragsDaten.ts` (gleiche Kapitel-Kennung, `tests/quest-auftraege.test.ts` vergleicht).
  */
 import type { StoryChapter } from '../story';
+import { ERRAND_CHAPTERS_2 } from './auftraege2';
+
+export * from './auftraege2';
 
 export const FLOUR_ERRAND: StoryChapter = {
   id: 'mehlsaecke',
@@ -222,4 +225,4 @@ export const POST_ERRAND: StoryChapter = {
   ],
 };
 
-export const ERRAND_CHAPTERS: readonly StoryChapter[] = [FLOUR_ERRAND, CRATE_ERRAND, SPAWN_ERRAND, POST_ERRAND];
+export const ERRAND_CHAPTERS: readonly StoryChapter[] = [FLOUR_ERRAND, CRATE_ERRAND, SPAWN_ERRAND, POST_ERRAND, ...ERRAND_CHAPTERS_2];

@@ -23,6 +23,8 @@ const VORLAUF = 3600;
 
 export function neueFabrik(platz: Platz): Factory {
   const site = createSite(SPEC);
+  // Die erste Spielstufe beginnt auf leerer Fläche.
+  if (platz === 'stufe') return createFactory([site]);
   if (platz === 'gross') {
     for (let i = 0; i < 75; i++) buildChain(site, (i % SPALTEN) * CHAIN_WIDTH, Math.floor(i / SPALTEN) * CHAIN_HEIGHT);
   } else {
@@ -47,7 +49,9 @@ export class Ort {
   private vor: Edit[] = [];
   private gerechnet = { ms: 0, takte: 0, laengster: 0 };
 
-  constructor(readonly factory: Factory) {
+  /** `fassung`: Zählung eines Vorgängers, damit die Bühne einen Neuanfang nicht für den alten Bau hält. */
+  constructor(readonly factory: Factory, fassung = 0) {
+    this.fassung = fassung;
     this.site = factory.sites[0]!;
     this.ordne();
   }

@@ -94,7 +94,7 @@ export interface StoreHooks {
 
 export const PING_TEXT: Readonly<Record<PingKind, string>> = { hier: 'Hier', dahin: 'Dahin', gesehen: 'Gesehen', hilfe: 'Hilfe' };
 export const PUFF_SECONDS = 0.45;
-const FLASH_SECONDS = 1;
+export const FLASH_SECONDS = 1;
 /** So lange läuft die Wurfbewegung (Clip `schneewurf`). */
 const THROW_SECONDS = 0.5;
 /** So nah am neuen Ball steht, wer ihn geworfen hat. */

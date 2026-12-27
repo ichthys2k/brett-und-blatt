@@ -104,7 +104,8 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'fabrikMessung':
       return later(<ConsoleFabrikMeasure />);
     case 'echazwerk':
-      return later(<ConsoleEchazwerk />);
+      // Zwei getrennte Zugänge mit getrennten Ständen; beim Wechsel baut sich die Ansicht neu auf.
+      return later(<ConsoleEchazwerk key={route.stufe ? 'stufe' : 'probe'} stufe={route.stufe ?? false} />);
     case 'backdrops':
       return later(<ConsoleBackdrops />);
     case 'backdropBuild':

@@ -237,7 +237,7 @@ export function NebenweltZeichnung({ welt, focusRef }: { welt: Nebenwelt; focusR
       kristall,
       kristallMat: leuchtend(),
       pilz,
-      pilzMat: new MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+      pilzMat: new MeshBasicMaterial({ vertexColors: true, toneMapped: false, userData: { glut: 1.9 } }),
       zapfen,
       zapfenMat: new MeshStandardMaterial({ roughness: 1, flatShading: true }),
       tropfen: new SphereGeometry(1, 12, 8),
@@ -314,7 +314,7 @@ export function TorOeffnung({ welt, x, y, z, drehung, drinnen = false }: Pick<Ne
     <group ref={gruppe} position={[x, y + 2.1, z]} rotation={[0, rad, 0]}>
       <mesh>
         <torusGeometry args={[1.8, 0.16, 10, 40]} />
-        <meshBasicMaterial color="#c77dff" toneMapped={false} />
+        <meshBasicMaterial color="#c77dff" toneMapped={false} userData={{ glut: 2.4 }} />
       </mesh>
       <mesh>
         <circleGeometry args={[1.66, 32]} />

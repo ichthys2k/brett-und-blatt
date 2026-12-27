@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  WARE, advanceFactory, advanceOne, advanceSite, applyCommand, applyFactoryCommand, beltPath, createFactory, createSite,
-  factoryFingerprint, loadFactory, saveFactory, siteImage, siteOf,
+  WARE, advanceFactory, advanceOne, advanceSite, applyCommand, applyFactoryCommand, beltPath, createFactory, createSite, factoryFingerprint, loadFactory, saveFactory, siteImage, siteOf, giveToMachine, takeFromMachine,
 } from '../src';
 import type { Factory } from '../src';
 import { armStrand } from '../src/step';
 import {
-  bookedGoods, builder, countGoods, largeFactory, must, randomSite, smallFactory, testSite, wildFactory,
+  bookedGoods, builder, countGoods, largeFactory, must, randomSite, smallFactory, testSite, wildFactory, Oracle,
 } from '../src/testing';
 import { compareWithOracle } from './helfer';
 
@@ -274,5 +273,41 @@ describe('K2: Versand und Empfang', () => {
     expect(again.waiting).toEqual([]);
     expect(siteOf(loaded.factory, 1)!.routes.size).toBe(0);
     expect(countGoods(loaded.factory)[WARE.grain]).toBe(125 - again.delivered[WARE.grain]!);
+  });
+});
+
+describe('Tragen von Hand (Echazwerk, erste Stufe)', () => {
+  it('rechnet wie die Vergleichsrechnung und verliert nichts', () => {
+    const site = createSite(testSite(20, 8));
+    const b = builder(site);
+    b.place('field', 0, 0);
+    b.place('mill', 4, 0);
+    const factory = createFactory([site]);
+    const oracle = new Oracle(site.spec, siteImage(site));
+    const [field, mill] = [...site.buildings.keys()] as [number, number];
+    let hand = 0;
+    let gebracht = 0;
+    for (let tick = 1; tick <= 1200; tick++) {
+      oracle.step();
+      advanceFactory(factory, tick);
+      if (tick % 37 === 0) {
+        const holen = takeFromMachine(site, field, 2 - hand);
+        expect(oracle.takeFromMachine(field, 2 - hand)).toEqual(holen);
+        hand += holen?.n ?? 0;
+      }
+      if (tick % 53 === 0 && hand > 0) {
+        const da = giveToMachine(site, mill, WARE.grain, hand);
+        expect(oracle.giveToMachine(mill, WARE.grain, hand)).toBe(da);
+        hand -= da;
+        gebracht += da;
+      }
+      expect(siteImage(site), `Takt ${tick}`).toEqual(oracle.read());
+    }
+    expect(gebracht).toBeGreaterThanOrEqual(6);
+    expect(site.produced[WARE.flour]).toBe(2);
+    // Falsche Ware, falsches Gebäude und leere Ausgänge ändern nichts.
+    expect(giveToMachine(site, mill, WARE.water, 2)).toBe(0);
+    expect(giveToMachine(site, field, WARE.grain, 2)).toBe(0);
+    expect(takeFromMachine(site, 99, 2)).toBeNull();
   });
 });

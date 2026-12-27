@@ -6,6 +6,7 @@ import { BUILDINGS, WARES, neighbour, type Dir, type Plot } from '@brett-und-bla
 import { dragPath, extendPath, planBelt, plotAfter, shortestPath, beltEdit, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
 import type { InputSourceMode } from '@brett-und-blatt/ui';
 import { HILFE } from './bedienung';
+import type { Hand } from './protokoll';
 import { aenderungFuer, wasEsTut, type Zug } from './zug';
 
 export type Werkzeug =
@@ -14,7 +15,9 @@ export type Werkzeug =
   | { art: 'bahn' }
   | { art: 'drehen' }
   | { art: 'abreissen' }
-  | { art: 'haus'; type: number; ware: number };
+  | { art: 'haus'; type: number; ware: number }
+  /** Nur in der Stufe: selbst holen und bringen. */
+  | { art: 'tragen' };
 
 /** Was die Bühne über dem Bau zeichnet. */
 export interface Vorschau {
@@ -44,6 +47,7 @@ export class Bauer {
   /** Zählt mit, wenn sich etwas Sichtbares ändert. */
   stand = 0;
   private quelle: InputSourceMode = 'pointer';
+  private hand: Hand | null = null;
   private plot: Plot | null = null;
   private plan: BeltPlan | null = null;
   private meldung: string | null = null;
@@ -52,7 +56,14 @@ export class Bauer {
   private druck: Druck | null = null;
   private readonly hoerer = new Set<() => void>();
 
-  constructor(private readonly baue: (zug: Zug) => void) {}
+  /** `trage` und `weichen` braucht nur die Stufe: dort trägt man selbst, Weichen gibt es nicht. */
+  constructor(private readonly baue: (zug: Zug) => void, private readonly trage: (feld: number) => void = () => {}, private readonly weichen = true) {}
+
+  setzeHand(hand: Hand | null): void {
+    if (hand?.ware === this.hand?.ware && hand?.n === this.hand?.n) return;
+    this.hand = hand;
+    this.neu();
+  }
 
   abonniere = (h: () => void): (() => void) => {
     this.hoerer.add(h);
@@ -168,6 +179,15 @@ export class Bauer {
         this.melde(b ? `${b.type.name}: ${wasEsTut(b.type.id)}.` : null);
         return b !== undefined;
       }
+      case 'tragen': {
+        if (!plot.owner[feld] && !this.hand) {
+          this.melde('Tippe auf eine Quelle, um etwas zu holen.');
+          return false;
+        }
+        this.meldung = null;
+        this.trage(feld);
+        return true;
+      }
       case 'haus':
         return this.versuche({ art: 'haus', type: werkzeug.type, feld, ware: werkzeug.ware });
       case 'abreissen':
@@ -246,7 +266,7 @@ export class Bauer {
 
   private plane(plot: Plot, weg: readonly number[]): BeltPlan {
     return planBelt(plot, {
-      allowed: () => true,
+      allowed: () => this.weichen,
       build: (teile) => {
         const danach = plotAfter(plot, beltEdit(plot, teile));
         return typeof danach === 'string' ? null : danach;
@@ -304,6 +324,7 @@ export class Bauer {
       case 'bahn': return hilfe.bahn;
       case 'drehen': return hilfe.drehen;
       case 'abreissen': return hilfe.abreissen;
+      case 'tragen': return this.hand ? `Du trägst ${this.hand.n} ${WARES[this.hand.ware]!.name}. Wohin damit?` : hilfe.tragen;
       case 'haus': return this.hausGrund ?? `${hausName(w)}: ${wasEsTut(w.type)}. Wohin damit?`;
     }
   }

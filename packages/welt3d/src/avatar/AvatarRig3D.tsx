@@ -32,6 +32,7 @@ import type { MotionClipState } from '../light/motionClips';
 import { createParaglider, type Paraglider } from './paraglider';
 import type { Vec3 } from '../light/types';
 import { prefersReducedMotion } from '../camera/WorldCameraRig';
+import { figurEffekte, ruesteFigur, type FigurEffekte } from '../stoffe/figur';
 import {
   createHeldBlockAttachment,
   handBoneOf,
@@ -64,6 +65,10 @@ export interface AvatarPoseRefState {
   /** Zustand des Bewegungskerns (#1819); wählt Hecht, Kante, Leiter, Wand, Eis, Fallen, Ducken u. a. (`clipForMotion`). */
   motion?: MotionClipState | null;
   motionInput?: FigureAnimInput['motionInput'];
+  /** Aufblinken nach einem Treffer (0…1); bei „weniger Bewegung“ bleibt es aus. */
+  blitz?: number;
+  /** Raureif von den Füßen bis zu diesem Anteil der Höhe (0…1, 1 = ganz vereist). */
+  frost?: number;
 }
 
 export interface AvatarRigRuntimeOptions {
@@ -106,6 +111,10 @@ export interface AvatarRigRuntime {
   /** Zuletzt gesetzte Deckkraft (nur mit `fadeable`). */
   fade?: number;
   heldBlock: HeldBlockHandle;
+  /** Uniforms der Figuren-Effekte (Treffer, Raureif) an den Stoffen der Figur. */
+  effekte: FigurEffekte;
+  /** Höhe der Figur in Metern, Maß für den Raureif. */
+  height: number;
 }
 
 function measureFit(figure: Figure3d, scale: number): [number, number, number] {
@@ -179,6 +188,10 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
 
   const clonedMaterials: Material[] = applyAppearanceOverride(person.root, opacity, tintColor, options.fadeable === true);
 
+  // Nach den Kopien: `clone` nimmt den Shader-Zusatz nicht mit.
+  const effekte = figurEffekte();
+  ruesteFigur(person.root, effekte);
+
   const personGroup = new Group();
   personGroup.name = 'welt3d-avatar-person';
   personGroup.position.set(initialPos[0], initialPos[1], initialPos[2]);
@@ -198,6 +211,8 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
       builtPet.root.scale.setScalar(scale);
       builtPet.root.position.set(petOffset[0], petOffset[1], petOffset[2]);
       clonedMaterials.push(...applyAppearanceOverride(builtPet.root, opacity, tintColor, options.fadeable === true));
+      // Das Tier bekommt nur den Kantensaum.
+      ruesteFigur(builtPet.root, figurEffekte());
       petFollow = createPetFollowState(initialPos, initialYaw, petConfig);
       petGroup = new Group();
       petGroup.name = 'welt3d-avatar-pet';
@@ -225,6 +240,8 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
     petConfig,
     clonedMaterials,
     heldBlock,
+    effekte,
+    height,
   };
 }
 
@@ -259,6 +276,16 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
     runtime.personGroup.add(runtime.paraglider.group);
   }
   runtime.paraglider?.update(offen, safeDt);
+
+  const { uStBlitz, uStFrost, uStFuss, uStHoehe } = runtime.effekte;
+  uStBlitz.value = runtime.reducedMotion ? 0 : Math.max(0, Math.min(1, pose.blitz ?? 0));
+  uStFrost.value = Math.max(0, Math.min(1, pose.frost ?? 0));
+  if (uStFrost.value > 0) {
+    runtime.personGroup.updateWorldMatrix(true, false);
+    const welt = runtime.personGroup.matrixWorld.elements;
+    uStFuss.value = welt[13]!;
+    uStHoehe.value = runtime.height * Math.hypot(welt[4]!, welt[5]!, welt[6]!);
+  }
 
   const personMix = figureAnimToMix(runtime.personAnim);
   runtime.person.pose(personMix.clipId, personMix.ms, {
