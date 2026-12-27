@@ -1,7 +1,9 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, SRGBColorSpace, Vector3, type Group, type Mesh } from 'three';
-import { aktiveStellen, fuhre, GEBER, ladung, type AuftragsBau, type Lage } from '../auftraege';
+import { aktiveStellen, fuhre, GEBER, ladung, mengeText, type AuftragsBau, type Lage } from '../auftraege';
+import type { AuftragsBestimmung, AuftragsSack } from '../auftragsDaten';
+import { RASTPLAETZE } from '../parcours';
 import type { Stelle } from '../geschichtsort';
 import { klotzFigur } from './figurenKloetze';
 import { netz, type Teil } from './netz';
@@ -19,7 +21,13 @@ type Schrift = { text: string; x: number; y: number; z: number; breite: number }
 const kiste = (w: number, h: number, d: number, farbe: string, x: number, y: number, z: number): Teil => [new BoxGeometry(w, h, d), farbe, [x, y, z]];
 
 /** Ein Ding, so wie es liegt oder getragen wird; `p` ist sein Fußpunkt. */
-function ding(look: 'sack' | 'kiste' | 'brief', p: Stelle): Teil[] {
+function ding(look: 'sack' | 'kiste' | 'brief' | 'stamm', p: Stelle): Teil[] {
+  if (look === 'stamm') {
+    return [
+      [new CylinderGeometry(0.17, 0.17, 1.2, 8), '#8a5a2e', [p.x, p.y + 0.2, p.z], [0, 0, Math.PI / 2]],
+      ...[-0.61, 0.61].map((dx): Teil => [new CylinderGeometry(0.15, 0.15, 0.02, 8), '#e6c898', [p.x + dx, p.y + 0.2, p.z], [0, 0, Math.PI / 2]]),
+    ];
+  }
   if (look === 'sack') {
     return [
       [new SphereGeometry(0.34, 8, 6), '#e6d8b4', [p.x, p.y + 0.34, p.z], undefined, [1, 1.15, 0.8]],
@@ -49,6 +57,70 @@ function karren(p: Stelle): Teil[] {
 
 const briefkasten = (p: Stelle): Teil[] => [kiste(0.12, 0.9, 0.12, '#4a4a52', p.x, p.y + 0.45, p.z), kiste(0.55, 0.45, 0.4, '#e8b923', p.x, p.y + 1.1, p.z), kiste(0.6, 0.08, 0.45, '#b8901a', p.x, p.y + 1.36, p.z), kiste(0.3, 0.05, 0.42, '#20140c', p.x, p.y + 1.2, p.z)];
 
+/** Ein senkrechtes Schild an zwei Pfosten; die Aufschrift kommt als Textnetz dazu. */
+const tafelchen = (p: Stelle): Teil[] => [kiste(0.1, 1.3, 0.1, '#7a4a24', p.x, p.y + 0.65, p.z), kiste(0.55, 0.06, 0.06, '#7a4a24', p.x, p.y + 1.3, p.z)];
+
+const stange = (p: Stelle, fahne: string): Teil[] => [kiste(0.08, 1.8, 0.08, '#f4ead0', p.x, p.y + 0.9, p.z), kiste(0.45, 0.3, 0.04, fahne, p.x + 0.26, p.y + 1.62, p.z)];
+
+/** Die Abdrücke einer Spur auf hellem Sand; groß genug, um sie von oben zu erkennen. */
+function spurTeile(bild: AuftragsBestimmung['bild'], p: Stelle): Teil[] {
+  const teile: Teil[] = [kiste(1.9, 0.06, 1.9, '#d9c08a', p.x, p.y + 0.03, p.z)];
+  const dunkel = '#3a2a1a';
+  const fleck = (x: number, z: number, w: number, d: number) => teile.push(kiste(w, 0.04, d, dunkel, p.x + x, p.y + 0.08, p.z + z));
+  const oval = (x: number, z: number, rx: number, rz: number) => teile.push([new CylinderGeometry(1, 1, 0.04, 10), dunkel, [p.x + x, p.y + 0.08, p.z + z], undefined, [rx, 1, rz]]);
+  // Vorne ist −z (die Spur läuft vom Weg weg).
+  if (bild === 'reh' || bild === 'sau') {
+    const b = bild === 'sau' ? 0.13 : 0.07;
+    for (const [x, z] of [[-0.3, 0.35], [0.3, -0.35]] as const) {
+      for (const seite of [-1, 1]) {
+        oval(x + seite * (b + 0.02), z, b, 0.22);
+        fleck(x + seite * b * 0.7, z - 0.25, b * 0.6, 0.1);
+        if (bild === 'sau') oval(x + seite * 0.34, z + 0.3, 0.06, 0.08);
+      }
+    }
+  } else if (bild === 'fuchs' || bild === 'dachs') {
+    const zehen = bild === 'fuchs' ? [[-0.17, -0.03], [-0.07, -0.19], [0.07, -0.19], [0.17, -0.03]] : [[-0.3, -0.08], [-0.16, -0.2], [0, -0.25], [0.16, -0.2], [0.3, -0.08]];
+    const orte: readonly (readonly [number, number])[] = bild === 'fuchs' ? [[0, 0.55], [0, -0.35]] : [[-0.22, 0.45], [0.22, -0.3]];
+    for (const [x, z] of orte) {
+      oval(x, z + 0.14, bild === 'dachs' ? 0.27 : 0.12, bild === 'dachs' ? 0.13 : 0.14);
+      for (const [dx, dz] of zehen) {
+        oval(x + dx!, z + dz!, 0.06, 0.08);
+        fleck(x + dx!, z + dz! - (bild === 'dachs' ? 0.17 : 0.11), 0.025, bild === 'dachs' ? 0.14 : 0.06);
+      }
+    }
+  } else if (bild === 'hase') {
+    for (const x of [-0.3, 0.3]) oval(x, -0.4, 0.14, 0.34);
+    oval(0, 0.2, 0.1, 0.12);
+    oval(0.06, 0.58, 0.1, 0.12);
+  }
+  return teile;
+}
+
+/** Eine helle Tafel über Kopfhöhe mit zwei Latten im angegebenen Winkel, von beiden Seiten lesbar. */
+function winkelTeile(grad: number, p: Stelle): Teil[] {
+  // Scheitel so, dass die Latten auf der Tafel Platz haben.
+  const x = p.x + (grad > 90 ? 0 : -0.5);
+  const y = p.y + 1.85;
+  const latten = [-0.07, 0.07].flatMap((dz) =>
+    [0, (grad * Math.PI) / 180].map((w): Teil => [new BoxGeometry(0.85, 0.12, 0.06).translate(0.42, 0, 0).rotateZ(w), '#7a3c12', [x, y, p.z + dz]]),
+  );
+  return [kiste(0.12, 1.5, 0.08, '#7a4a24', p.x, p.y + 0.75, p.z), kiste(1.9, 1.35, 0.07, '#fbf1d6', p.x, p.y + 2.2, p.z), ...latten, ...[-0.09, 0.09].map((dz): Teil => [new CylinderGeometry(0.1, 0.1, 0.05, 10), '#3f7fb5', [x, y, p.z + dz], [Math.PI / 2, 0, 0]])];
+}
+
+/** Ein Beet: Erde, dann Keimling oder reife Pflanze. */
+function beetTeile(pflanze: string, stand: 0 | 1 | 2 | 3, p: Stelle): Teil[] {
+  const teile: Teil[] = [kiste(1.5, 0.12, 1.5, '#5a3a22', p.x, p.y + 0.06, p.z)];
+  const farbe = pflanze === 'Möhren' ? '#e8892b' : pflanze === 'Salat' ? '#86c25a' : pflanze === 'Kartoffeln' ? '#c2a064' : '#b06fa0';
+  if (stand === 3) return teile;
+  for (let i = 0; i < 9; i += 1) {
+    const x = p.x + ((i % 3) - 1) * 0.42;
+    const z = p.z + (Math.floor(i / 3) - 1) * 0.42;
+    if (stand === 1) teile.push(kiste(0.06, 0.16, 0.06, '#86c25a', x, p.y + 0.2, z));
+    if (stand === 2) teile.push(kiste(0.2, 0.2, 0.2, farbe, x, p.y + 0.22, z), kiste(0.08, 0.2, 0.08, '#4a8a3a', x, p.y + 0.42, z));
+  }
+  return teile;
+}
+
 /** Ablage hinter der Stelle, auf der man steht, damit die Figur nicht darin steht. */
 const dahinter = (p: Stelle): Stelle => ({ x: p.x, y: p.y, z: p.z - 0.55 });
 
@@ -60,6 +132,61 @@ function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lag
   const schriften: Schrift[] = [];
   if (!erledigt) return { teile, schriften };
   const m = daten.mechanik;
+  if (m.art === 'extern') {
+    if (m.buchstaben) {
+      // Die Buchstaben schweben an den Rastplätzen des Glockenlaufs.
+      m.teile.forEach((teil, i) => {
+        if (erledigt.has(teil)) return;
+        const [x, y, z] = RASTPLAETZE[i + 1]!.pos;
+        schriften.push({ text: m.buchstaben![i]!, x, y: y + 2.2, z, breite: 0.9 });
+      });
+      // Dieselben Buchstaben zu ebener Erde, je auf einem Täfelchen.
+      for (const b of m.boden ?? []) {
+        if (erledigt.has(b.teil)) continue;
+        const p = dahinter(stationen[b.id]!);
+        teile.push(...tafelchen(p));
+        schriften.push({ text: m.buchstaben[m.teile.indexOf(b.teil)]!, x: p.x, y: p.y + 1.6, z: p.z, breite: 1.5 });
+      }
+    }
+    return { teile, schriften };
+  }
+  if (m.art === 'bestimmen') {
+    for (const f of m.funde) {
+      const p = dahinter(dahinter(stationen[f.id]!));
+      teile.push(...(f.bild.startsWith('winkel') ? winkelTeile(Number(f.bild.slice(6)), p) : spurTeile(f.bild, p)));
+      if (erledigt.has(f.teil)) teile.push(...stange({ x: p.x + 0.9, y: p.y, z: p.z }, '#ffcf33'));
+    }
+    return { teile, schriften };
+  }
+  if (m.art === 'reihenfolge') {
+    for (const o of m.stationen) {
+      const p = dahinter(stationen[o.id]!);
+      teile.push(...tafelchen(p));
+      if (erledigt.has(o.teil)) teile.push(...stange({ x: p.x - 1.7, y: p.y, z: p.z }, '#ffcf33'));
+      schriften.push({ text: o.schild!, x: p.x, y: p.y + 1.65, z: p.z, breite: 2.2 });
+    }
+    return { teile, schriften };
+  }
+  if (m.art === 'messen') {
+    m.strecken.forEach((st, i) => {
+      const [a, b] = [dahinter(stationen[`${st.teil}a`]!), dahinter(stationen[`${st.teil}b`]!)];
+      const farbe = erledigt.has(st.teil) ? '#3f8f5a' : lage.strecke === st.teil ? '#ffcf33' : '#c0392b';
+      teile.push(...stange(a, farbe), ...stange(b, farbe));
+      schriften.push({ text: `${i + 1} Start`, x: a.x, y: a.y + 2.15, z: a.z, breite: 1.4 }, { text: `${i + 1} Ziel`, x: b.x, y: b.y + 2.15, z: b.z, breite: 1.4 });
+    });
+    return { teile, schriften };
+  }
+  if (m.art === 'ernte') {
+    for (const b of m.beete) {
+      const p = dahinter(dahinter(stationen[b.id]!));
+      teile.push(...beetTeile(b.pflanze, erledigt.has(b.teil) ? 3 : (lage.beete?.[b.id] ?? 0), p));
+      schriften.push({ text: b.pflanze, x: p.x, y: p.y + 1, z: p.z - 0.6, breite: 1.3 });
+    }
+    const w = dahinter(dahinter(stationen[m.waage.id]!));
+    teile.push(...stand(w), kiste(0.7, 0.08, 0.5, '#b0b6bd', w.x, w.y + 0.88, w.z), kiste(0.1, 0.5, 0.1, '#6d747c', w.x + 0.55, w.y + 1.05, w.z));
+    m.beete.filter((b) => erledigt.has(b.teil)).forEach((_, i) => teile.push(kiste(0.22, 0.22, 0.22, '#c9853a', w.x - 0.42 + i * 0.26, w.y + 1.03, w.z)));
+    return { teile, schriften };
+  }
   if (m.art === 'suchen') {
     for (const f of m.funde) {
       const p = funde[f.id]!;
@@ -86,21 +213,31 @@ function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lag
   for (const d of m.dinge) {
     const steht = stationen[d.id]!;
     const p = dahinter(steht);
-    const look = m.art === 'laden' ? 'sack' : m.look;
+    const look = m.look;
     const weg = lage.traegt === d.id || lage.karren.includes(d.id) || erledigt.has(d.id);
     // Ein Brett als Unterlage zeigt auch den leeren Platz.
     teile.push(kiste(0.85, 0.05, 0.8, '#8a7a5a', p.x, p.y + 0.02, p.z));
     if (weg) continue;
     teile.push(...ding(look, p));
-    if (d.schild && m.art === 'laden') schriften.push({ text: d.schild, x: p.x, y: p.y + 1.15, z: p.z, breite: 0.9 });
+    if (d.schild && m.art === 'laden') schriften.push({ text: d.schild, x: p.x, y: p.y + (look === 'stamm' ? 0.75 : 1.15), z: p.z, breite: 0.9 });
     if (d.schild && m.art === 'sortieren' && m.look === 'kiste') schriften.push({ text: d.schild, x: p.x, y: p.y + 0.85, z: p.z, breite: 1.15 });
   }
   if (m.art === 'laden') {
     const p = dahinter(dahinter(stationen[m.ziel.id]!));
-    teile.push(...karren(p));
-    lage.karren.forEach((_, i) => teile.push(...ding('sack', { x: p.x - 0.55 + (i % 3) * 0.55, y: p.y + 0.6 + Math.floor(i / 3) * 0.55, z: p.z })));
+    if (m.look === 'sack') {
+      teile.push(...karren(p));
+      lage.karren.forEach((_, i) => teile.push(...ding('sack', { x: p.x - 0.55 + (i % 3) * 0.55, y: p.y + 0.6 + Math.floor(i / 3) * 0.55, z: p.z })));
+    } else {
+      // Dammstück: zwei Pfosten, dazwischen die eingelegten Stämme übereinander.
+      for (const dx of [-0.85, 0.85]) teile.push(kiste(0.16, 1.7, 0.16, '#5a3517', p.x + dx, p.y + 0.85, p.z));
+      teile.push(kiste(1.9, 0.08, 0.9, '#8a7a5a', p.x, p.y + 0.04, p.z));
+      lage.karren.forEach((id, i) => {
+        const lang = m.dinge.find((d) => d.id === id) as AuftragsSack;
+        teile.push([new CylinderGeometry(0.14, 0.14, Math.min(1.5, lang.wert / 6), 8), '#8a5a2e', [p.x, p.y + 0.2 + i * 0.28, p.z], [0, 0, Math.PI / 2]]);
+      });
+    }
     const f = fuhre(daten, erledigt);
-    if (f) schriften.push({ text: `${ladung(daten, lage)} von ${f.kg} kg`, x: p.x, y: p.y + 2, z: p.z, breite: 2 });
+    if (f) schriften.push({ text: m.einheit === 'kg' ? `${ladung(daten, lage)} von ${f.wert} kg` : `${mengeText('m8', ladung(daten, lage))} / ${mengeText('m8', f.wert)}`, x: p.x, y: p.y + 2.2, z: p.z, breite: 2.2 });
     return { teile, schriften };
   }
   for (const z of m.ziele) {
@@ -193,8 +330,8 @@ export function AuftragZeichnung({
   );
   const m = bau.daten.mechanik;
   const last = useMemo(() => {
-    if (!lage.traegt || m.art === 'suchen') return null;
-    return netz(ding(m.art === 'laden' ? 'sack' : m.look, { x: 0, y: 0, z: 0 }));
+    if (!lage.traegt || (m.art !== 'laden' && m.art !== 'sortieren')) return null;
+    return netz(ding(m.look, { x: 0, y: 0, z: 0 }));
   }, [lage.traegt, m]);
   useEffect(() => () => last?.dispose(), [last]);
   const getragen = useRef<Mesh>(null);
@@ -202,10 +339,14 @@ export function AuftragZeichnung({
   const [auge] = useState(() => new Vector3());
   const [richtung] = useState(() => new Vector3());
   const blick = useRef<{ geo: BufferGeometry | null; winkel: number }>({ geo: null, winkel: 0 });
-  const mitte = bau.stationen[GEBER]!;
+    // Sichtbar, sobald eine der Stellen nah ist (bei der Echaz liegen sie weit auseinander).
+  const mitten = useMemo(
+    () => [...Object.values(bau.stationen), ...(bau.daten.mechanik.art === 'extern' && bau.daten.mechanik.buchstaben ? RASTPLAETZE.map((r) => ({ x: r.pos[0], z: r.pos[2] })) : [])],
+    [bau],
+  );
   useFrame(({ camera }) => {
     camera.getWorldPosition(auge);
-    if (alles.current) alles.current.visible = m.art === 'suchen' ? auge.x > -40 && auge.x < 150 && auge.z > 200 : Math.hypot(auge.x - mitte.x, auge.z - mitte.z) < NAH;
+    if (alles.current) alles.current.visible = mitten.some((p) => Math.hypot(auge.x - p.x, auge.z - p.z) < NAH);
     if (schrift) {
       // Zur Kamera gedreht, damit man die Wörter von jeder Seite liest.
       camera.getWorldDirection(richtung);

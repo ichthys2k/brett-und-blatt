@@ -1,7 +1,7 @@
 /*
  * Der Himmel für Spiegelungen: gemeinsame Uniforms, die `Atmosphaere` je Bild schreibt (Tageszeit und Wetter), und der
  * passende GLSL-Baustein. Die Farben rechnen wie die Himmelskuppel (`atmosphaere/Himmel.tsx`), linear.
- * Ohne `Atmosphaere` gilt ein heiterer Tag.
+ * Welten ohne `Atmosphaere` nehmen `eigenerHimmel`: Dort stünde sonst der letzte Stand einer anderen Welt, auch eine Nacht.
  */
 import { Color, Vector3 } from 'three';
 
@@ -25,6 +25,23 @@ export const HIMMEL_SPIEGEL = {
 const TAG_HELL = 0.72;
 /** So viel bleibt in tiefster Nacht, damit man die Dinge noch erkennt. */
 export const NACHT_LICHT = 0.1;
+
+export type HimmelUniforms = typeof HIMMEL_SPIEGEL;
+
+/** Fester, heiterer Himmel einer Welt ohne `Atmosphaere`: Horizont in ihrer eigenen Himmelsfarbe, ein dunkler dunkelt das Wasser. */
+export function eigenerHimmel(horizont: Color | string): HimmelUniforms {
+  const farbe = new Color(horizont);
+  return {
+    uHimmelHorizont: { value: farbe },
+    uHimmelZenit: { value: new Vector3(0.42, 0.66, 1) },
+    uHimmelGrau: { value: 0 },
+    uSonnenSchein: { value: new Color('#fff2cc') },
+    uSonnenOrt: { value: new Vector3(0.3, 0.6, 0.74).normalize() },
+    uMondOrt: { value: new Vector3(0, -1, 0) },
+    uMondGlanz: { value: 0 },
+    uHimmelLicht: { value: himmelLicht(farbe) },
+  };
+}
 
 /** Helligkeit 0…1 aus der linearen Horizontfarbe. */
 export function himmelLicht({ r, g, b }: { r: number; g: number; b: number }): number {

@@ -95,6 +95,7 @@ import { ortschaftAn } from '../ortschaften';
 import { GRUND_Y, imStausee } from '../stausee/form';
 import { EINLAUF, SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, STOCK_H, anSeeTafel } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
+import { FlussWasser } from './FlussWasser';
 import { Stausee, neueSeeLage, type SeeLage } from './Stausee';
 import { SeeGemeinsamSpiel, SeeSpiel, SeeWahlFenster, type SeeStand } from './StauseeFenster';
 import { OBEN, Turm, mitteOben, neueTurmLage, type TurmLage } from './Turm';
@@ -165,7 +166,6 @@ import { Silhouetten } from './Silhouetten';
 import { FERNSICHT } from './fernDunst';
 import { WASSER_Y } from '../relief';
 import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../bruecke';
-import { DoubleSide } from 'three';
 import { blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
@@ -185,7 +185,7 @@ import { GlockeZeichnung } from './Glocke';
 import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn, type FroschOrt, type FroschStation } from '../froschort';
 import { FroschZeichnung } from './Froschort';
 import { AuftragZeichnung, auftragAktiv } from './Auftraege';
-import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, dingName, type AuftragsAktion, type AuftragsBau, type Lage } from '../auftraege';
+import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type AuftragsBau, type Lage } from '../auftraege';
 import { AUFTRAEGE, auftragMitId } from '../auftragsDaten';
 import type { Stelle } from '../geschichtsort';
 import { Gelaende } from './Gelaende';
@@ -197,6 +197,7 @@ import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, ORTS_ZELLE, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
 import { GrafikRegler, FARBKURVE, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 import { FLUG_VR_TEMPO, REIT_AUGE, flugDrehen, flugVignette } from '../greifVr';
 import { announce } from '@brett-und-blatt/ui/announcer';
@@ -1637,12 +1638,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       )}
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
       <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
-        <planeGeometry args={[7000, 7000]} />
-        {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
-        {/* In der Tiefe nach hinten gerückt: Sonst flimmert es in der Ferne blau über flaches Land (Tiefenpuffer). */}
-        <meshStandardMaterial color="#4fa8d6" roughness={0.35} transparent opacity={0.72} side={DoubleSide} depthWrite={false} forceSinglePass polygonOffset polygonOffsetFactor={0} polygonOffsetUnits={1} />
-      </mesh>
+      <FlussWasser schlicht={vr.presenting || sparsam} />
       <Parcours
         physikRef={physikRef}
         pushRef={pushRef}
@@ -2108,13 +2104,21 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       }),
     [anbindungen, auftragsBauten, lagen],
   );
-  useEffect(() => {
-    for (const a of anbindungen ?? []) if (auftragsBauten.get(a.id) === null) a.onOhneOrt();
-  }, [anbindungen, auftragsBauten]);
+  // Ein vorhandenes System (Boot, Glockenlauf, Minigolf) meldet etwas: Wer darauf wartet, hakt den Teil ab.
+  const externRef = useRef<(ereignis: ExternEreignis) => void>(() => {});
+  externRef.current = (ereignis) => {
+    for (const a of auftraege) {
+      if (!a.anbindung.tat) continue;
+      const r = externerTeil(a.bau.daten, new Set(a.anbindung.tat), ereignis);
+      if (!r) continue;
+      a.anbindung.onTeil(r.teil);
+      pushRef.current(r.meldung, 'info');
+    }
+  };
   const auftragTu = (id: string, aktion: AuftragsAktion) => {
     const a = auftraege.find((x) => x.anbindung.id === id);
     if (!a?.anbindung.tat) return;
-    const r = auftragsTun(a.bau.daten, new Set(a.anbindung.tat), a.lage, aktion);
+    const r = auftragsTun(a.bau.daten, new Set(a.anbindung.tat), a.lage, aktion, a.bau.stationen);
     // Man hat nur zwei Hände: Wer etwas Neues nimmt, legt bei einem anderen Auftrag Getragenes zurück.
     setLagen((alt) => ({ ...(r.lage.traegt ? Object.fromEntries(Object.entries(alt).map(([k, l]) => [k, { ...l, traegt: null }])) : alt), [id]: r.lage }));
     if (r.meldung) pushRef.current(r.meldung, 'info');
@@ -2128,9 +2132,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const erledigt = anbindung.tat;
     const aktiv = auftragAktiv(bau, erledigt, lage);
     const zurueck = { label: 'Zurücklegen', bleibt: true, run: () => auftragTu(daten.id, { art: 'zuruecklegen' }) };
-    const traegt = lage.traegt ? `Du trägst: ${dingName(daten, lage.traegt)}` : null;
-    // Auf der Karte stehen die Person oder, beim Tragen, die Dinge und Ziele; Gesuchtes nicht.
-    const ziele = anbindung.zeichen ? [GEBER] : erledigt && daten.mechanik.art !== 'suchen' ? aktiv : [];
+    const traegt = lageHinweis(daten, lage);
+    // Auf der Karte stehen die Person oder, während der Tat, ihre Stellen; Gesuchtes nicht.
+    const ziele = anbindung.zeichen ? [GEBER] : erledigt && daten.mechanik.art !== 'suchen' && daten.mechanik.art !== 'bestimmen' ? aktiv : [];
     return {
       id: daten.id,
       label: daten.titel,
@@ -2143,9 +2147,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       tafel: (station) => {
         if (station === GEBER) {
           const knoepfe = anbindung.geber.knopf ? [{ label: anbindung.geber.knopf, run: anbindung.onGeber }] : [];
-          return { titel: daten.geber.name, text: anbindung.geber.text, buttons: traegt ? [...knoepfe, zurueck] : knoepfe };
+          return { titel: daten.geber.name, text: anbindung.geber.text, buttons: lage.traegt ? [...knoepfe, zurueck] : knoepfe };
         }
-        const t = erledigt ? auftragsTafel(daten, new Set(erledigt), lage, station) : null;
+        const t = erledigt ? auftragsTafel(daten, new Set(erledigt), lage, station, bau.stationen) : null;
         return t ? { titel: t.titel, text: t.text, buttons: t.knoepfe.map((k) => ({ label: k.label, bleibt: true, run: () => auftragTu(daten.id, k.aktion) })) } : null;
       },
     } satisfies GeschichtsOrt;
@@ -2228,7 +2232,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [feldAn, setFeldAn] = useState<FeldNah>(null);
   const fahrtEnde = useCallback((angelegt: boolean) => {
     setFaehrt(false);
-    if (angelegt) pushRef.current('Wieder am Steg.', 'info');
+    if (angelegt) {
+      pushRef.current('Wieder am Steg.', 'info');
+      externRef.current({ art: 'boot' });
+    }
   }, []);
   const stempelHolen = (stelle: Stempelstelle) => {
     markCollected(STEMPEL_WELT, STEMPEL_ABSCHNITT, [stelle.id]);
@@ -2512,6 +2519,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     setGolfRunde(runde);
     if (ausgang.art === 'aus') pushRef.current('Aus der Bahn: ein Schlag dazu, weiter von der alten Stelle.', 'info');
     if (ausgang.art !== 'loch' && ausgang.art !== 'schluss') return;
+    externRef.current({ art: 'bahn' });
     if (ausgang.art === 'loch') announce(ausgang.schlaege === 1 ? 'ass' : 'eingelocht');
     setGolfSpielt(false);
     setGolfFertig({ nr, schlaege: ausgang.schlaege });
@@ -2836,6 +2844,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         push('Glockenlauf: Die Uhr läuft!', 'info');
         onSound?.('kenney-menue-auf', { volume: 0.6 });
       } else if (e.art === 'rast') {
+        externRef.current({ art: 'rast', index: e.index });
         push(`${RASTPLAETZE[e.index]!.name}: ${formatRunClock(e.zeitMs)}`, 'info');
         onSound?.('kenney-jingle-stern', { volume: 0.5 });
         announce('rastplatz');
@@ -3377,6 +3386,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       <WorldVrReturn store={vrStore} blocked={fensterOffen || Boolean(overlayOpen)} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={FARBEN_GL}>
         <GrafikRegler />
+        <Leuchten />
         <Szene
           {...(onLadeschritt ? { onLadeschritt } : {})}
           werkInhalt={werk?.inhalt}

@@ -18,3 +18,4 @@ export { BLENDE_BREITE, BLENDE_RASTER, mitBlende, type Blende } from './blende';
 export { kenneyBase, kenneyKitUrls, type KenneyKitUrls } from './urls';
 export { BODEN_WEITE, setzeBodenWeite } from './bodenDetail';
 export { KENNEY_WIND, wiegenVon, type Wiegen } from './wind';
+export { BODEN_WETTER, SPIEGELN_GLSL, WETTER_AB_STUFE, mitWetter } from './wetter';

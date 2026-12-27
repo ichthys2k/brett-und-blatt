@@ -49,6 +49,7 @@ function wimpelNetz(ketten: ParkDeko['ketten']): BufferGeometry {
 
 function flammenNetz(lichter: readonly DekoLicht[]): InstancedMesh {
   const mesh = new InstancedMesh(new IcosahedronGeometry(1, 0), new MeshBasicMaterial({ color: '#ffffff' }), lichter.length);
+  (mesh.material as MeshBasicMaterial).userData.glut = 2.6;
   mesh.name = 'golf-lichter';
   const c = new Color();
   lichter.forEach((l, i) => mesh.setColorAt(i, c.set(FLAMMEN[l.art].farbe)));
