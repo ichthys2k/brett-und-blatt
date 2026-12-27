@@ -6,7 +6,7 @@ import type { Teil } from './netz';
  * Figuren der Geschichten als schlichte Klötze (#2452): Sie kommen in dasselbe Netz wie die Bauten (ein Zeichenaufruf;
  * eine Spielfigur wären rund 50 je Auge). Gebaut mit Blick nach −x, `drehung` dreht sie um die Hochachse.
  */
-export type KlotzFigur = 'biber' | 'gans' | 'emmi' | 'igel' | 'eule' | 'maus' | 'dachs' | 'ente' | 'hase' | 'otter' | 'fuchs' | 'spatz' | 'reiher' | 'specht' | 'maulwurf' | 'baerin' | 'biene' | 'katze' | 'hund' | 'schildkroete' | 'frosch' | 'rabe';
+export type KlotzFigur = 'biber' | 'gans' | 'emmi' | 'igel' | 'eule' | 'maus' | 'dachs' | 'ente' | 'hase' | 'otter' | 'fuchs' | 'spatz' | 'reiher' | 'specht' | 'maulwurf' | 'baerin' | 'biene' | 'katze' | 'hund' | 'schildkroete' | 'frosch' | 'rabe' | 'gams' | 'murmel';
 
 type Kloetzchen = readonly [w: number, h: number, d: number, farbe: string, x: number, y: number, z: number];
 
@@ -207,6 +207,24 @@ const FIGUREN: Readonly<Record<KlotzFigur, readonly Kloetzchen[]>> = {
     ...paar(-0.19, 1.33, 0.18, 0.03, 0.1, 0.1, '#20140c'),
     [0.02, 0.05, 0.42, '#20140c', -0.28, 0.98, 0],
     ...paar(-0.3, 0.6, 0.12, 0.04, 0.45, 0.06, '#4a86d9'),
+  ],
+  gams: [
+    ...paar(0, 0.2, 0.14, 0.12, 0.4, 0.12, '#2f2218'),
+    [0.5, 0.55, 0.45, '#8c5f38', 0, 0.68, 0],
+    [0.34, 0.34, 0.34, '#e9d9bd', -0.1, 1.14, 0],
+    ...paar(-0.29, 1.18, 0.11, 0.04, 0.2, 0.08, '#3a2a1c'),
+    ...paar(-0.08, 1.45, 0.09, 0.05, 0.3, 0.05, '#2a241e'),
+    ...paar(-0.13, 1.6, 0.09, 0.12, 0.05, 0.05, '#2a241e'),
+  ],
+  murmel: [
+    ...paar(0, 0.06, 0.15, 0.24, 0.12, 0.14, '#4a3320'),
+    [0.45, 0.65, 0.55, '#a5743f', 0, 0.45, 0],
+    [0.1, 0.45, 0.36, '#e0c08a', -0.21, 0.42, 0],
+    [0.42, 0.38, 0.46, '#a5743f', -0.02, 0.96, 0],
+    ...paar(0, 1.19, 0.18, 0.12, 0.1, 0.1, '#6b4a2a'),
+    [0.08, 0.12, 0.18, '#e0c08a', -0.25, 0.88, 0],
+    ...paar(-0.235, 1.03, 0.12, 0.03, 0.07, 0.07, '#20140c'),
+    [0.3, 0.16, 0.2, '#6b4a2a', 0.35, 0.2, 0],
   ],
   rabe: [
     ...paar(0, 0.12, 0.12, 0.2, 0.24, 0.1, '#e8892b'),
