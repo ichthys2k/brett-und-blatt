@@ -124,8 +124,8 @@ laut).
   (Geräte im selben Zimmer hören einander). Computerspieler hören nichts.
 - **Grenze:** Die Posen aller gehen wie bisher an alle; ein veränderter Client könnte daraus schließen, wer am Ort eines
   gehörten Zaubers stand.
-- **Klänge** (Auswahl Cornelius 27.12.): Fallgatter und Gleitschirm sind eigene Klänge, die Verwandlung behält ihren.
-  Noch behelfsweise belegt, neue Proben liegen zur Wahl: Laterne aufflammen, Winde/Kette, leise Schritte.
+- **Klänge** (Auswahl Cornelius 27.12.): Fallgatter, Gleitschirm, Laterne, Winde und Schritte sind eigene Klänge
+  (`fz-…`), die Verwandlung behält ihren.
 
 ## Karte „Burg Lichtenstein“
 
