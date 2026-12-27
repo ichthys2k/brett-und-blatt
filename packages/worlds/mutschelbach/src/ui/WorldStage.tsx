@@ -1743,7 +1743,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
       <FlussWasser schlicht={vr.presenting || sparsam} />
       <Gondelbahn seil={schlitten.seil} lageRef={schlitten.lageRef} />
-      <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} />
+      <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} vr={vr.presenting} />
       <Parcours
         physikRef={physikRef}
         pushRef={pushRef}
