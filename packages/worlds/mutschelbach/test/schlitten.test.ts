@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildRelief, schlittenBahn } from '../src/relief';
 import { BREITE, punktBei } from '../src/schlitten/bahn';
-import { TAKT, schritt, startSchlitten, zielS, type Lenkung } from '../src/schlitten/fahrt';
+import { TAKT, haltung, schritt, startSchlitten, zielS, type Lenkung } from '../src/schlitten/fahrt';
 import { GONDEL_TEMPO, KABINE_TIEF, amSeil, trasse } from '../src/schlitten/gondel';
 import { autopilot, platz, punkte, rennSchritt, startRennen } from '../src/schlitten/rennen';
 
@@ -91,5 +91,24 @@ describe('Gondel', () => {
     }
     expect(amSeil(t, t.laenge).y - amSeil(t, 0).y).toBeGreaterThan(300);
     expect(t.laenge / GONDEL_TEMPO).toBeLessThan(75);
+  });
+});
+
+describe('Haltung', () => {
+  const gerade = bahn.punkte.findIndex((p, i) => i > 40 && p.k > 1 / 60);
+  const s = gerade * 3;
+
+  it('neigt sich in der Kurvenwand nach innen und mit der Nase talwärts', () => {
+    // Rechtskurve, außen (links) an der Wand: die linke Kufe (+x) liegt höher.
+    const h = haltung(bahn, { s, d: -4, quer: 0, v: 20, vy: 0, luft: false });
+    expect(h.rolle).toBeGreaterThan(0.15);
+    const flach = bahn.punkte.findIndex((p, i) => i > 3 && Math.abs(p.k) < 1 / 500);
+    expect(haltung(bahn, { s: flach * 3, d: 0, quer: 0, v: 20, vy: 0, luft: false }).nick).toBeGreaterThan(0.05);
+  });
+
+  it('zeigt dorthin, wohin er rutscht', () => {
+    const geradeaus = haltung(bahn, { s, d: 0, quer: 0, v: 15, vy: 0, luft: false });
+    const rechts = haltung(bahn, { s, d: 0, quer: 6, v: 15, vy: 0, luft: false });
+    expect(rechts.yaw).toBeLessThan(geradeaus.yaw - 0.3);
   });
 });
