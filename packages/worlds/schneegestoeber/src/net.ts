@@ -9,8 +9,8 @@ import { POSES } from './types';
 import { bytesToText, textToBytes } from './bytes';
 import { botFor, createBots, botInputs, type BotMind } from './bot';
 import { ITEM_TYPES, type ItemType, type Rarity } from './items';
-import { frostSquadSize, isKessel } from './modi';
-import { ARENA_ID, MAP_IDS, mapById, type MapId } from './karten';
+import { frostSquadSize, isKessel, isSeries } from './modi';
+import { ARENA_ID, MAP_IDS, VOELKER_ID, mapById, type MapId } from './karten';
 import { GRAUKARTE_1KM, heightAt, type MapSpec } from './map';
 import { SLED_KINDS } from './schlitten';
 import { allied, createRound, stepRound, type RoundOptions } from './sim';
@@ -56,8 +56,8 @@ export interface RoundSetup {
 /** Spielart der Aufstellung; ein fehlendes Feld heißt „Klassisch“. */
 export const modeOf = (setup: RoundSetup): T.ModeId => setup.mode ?? 'klassisch';
 
-/** Karte, auf der diese Aufstellung spielt: die Arena hat ihre eigene. */
-export const mapFor = (setup: RoundSetup): MapSpec => mapById(isKessel(modeOf(setup)) ? ARENA_ID : setup.map)!;
+/** Karte, auf der diese Aufstellung spielt: die Arena hat ihre eigene, Völkerball deren Wiese. */
+export const mapFor = (setup: RoundSetup): MapSpec => mapById(modeOf(setup) === 'voelkerball' ? VOELKER_ID : isKessel(modeOf(setup)) ? ARENA_ID : setup.map)!;
 
 /** Platzzahlen, die eine Karte anbietet. */
 export const slotsOf = (map: MapSpec | undefined): readonly RoundSetup['slots'][] => SLOT_CHOICES.filter((n) => map?.rules?.slots?.includes(n) ?? true);
@@ -82,7 +82,7 @@ export function planOf(setup: RoundSetup, people: number): { mode: T.ModeId; squ
   const map = mapFor(setup);
   if (isKessel(mode)) {
     const slots = slotsOf(map).find((n) => n >= setup.slots && n >= people) ?? slotsOf(map).at(-1)!;
-    return { mode, squadSize: mode === 'frost' ? frostSquadSize(slots) : setup.squadSize === 1 ? 1 : slots === 8 ? 4 : 8, slots, people: Math.min(people, slots) };
+    return { mode, squadSize: isSeries(mode) ? frostSquadSize(slots) : setup.squadSize === 1 ? 1 : slots === 8 ? 4 : 8, slots, people: Math.min(people, slots) };
   }
   const wanted = fitSlots(map, setup.slots, mode === 'koop' ? T.COOP_SQUAD : setup.squadSize);
   if (mode !== 'koop') return { mode, squadSize: setup.squadSize, slots: wanted, people: Math.min(people, wanted) };
@@ -94,7 +94,7 @@ export function planOf(setup: RoundSetup, people: number): { mode: T.ModeId; squ
 /** Wechselt die Spielart: Die Arena beginnt klein und jeder für sich, danach gilt wieder die übliche Größe. */
 export function withMode(setup: RoundSetup, mode: T.ModeId): RoundSetup {
   if (mode === modeOf(setup)) return setup;
-  if (isKessel(mode)) return { ...setup, mode, squadSize: mode === 'frost' ? 4 : 1, slots: T.ARENA_SLOTS };
+  if (isKessel(mode)) return { ...setup, mode, squadSize: isSeries(mode) ? 4 : 1, slots: T.ARENA_SLOTS };
   return isKessel(modeOf(setup)) ? { ...setup, mode, squadSize: DEFAULT_SETUP.squadSize, slots: DEFAULT_SETUP.slots } : { ...setup, mode };
 }
 

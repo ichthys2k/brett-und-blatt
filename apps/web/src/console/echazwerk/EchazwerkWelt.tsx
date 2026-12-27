@@ -9,12 +9,13 @@ import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { FabrikInWelt } from './FabrikInWelt';
 import { ZU_FUSS } from './flaeche';
 import { koerperVon } from './koerper';
+import { gemerkterPlatz } from './platzMerker';
 import { holeWerk } from './werk';
 import './echazwerk.css';
 
 export function EchazwerkWelt() {
   const [nah, setNah] = useState(false);
-  const fabrik = useMemo(() => holeWerk('echazwerk'), []);
+  const fabrik = useMemo(() => holeWerk(gemerkterPlatz()), []);
   // Zu Fuß baut niemand; der Bau kommt also einmal, sobald der Arbeitsfaden ihn hat.
   const { bau } = useSyncExternalStore(fabrik.abonniere, () => fabrik.stand);
   const werk = useMemo(() => ({ start: ZU_FUSS, inhalt: <FabrikInWelt werk={fabrik} onNah={setNah} />, ...(bau ? { blocker: koerperVon(bau) } : {}) }), [fabrik, bau]);

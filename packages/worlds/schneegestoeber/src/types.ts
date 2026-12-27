@@ -204,6 +204,8 @@ export interface Ball {
   vy: number;
   vz: number;
   steps: number;
+  /** Völkerball: aus dem Außenstreifen geworfen. */
+  outer?: true;
 }
 
 export interface Storm {
