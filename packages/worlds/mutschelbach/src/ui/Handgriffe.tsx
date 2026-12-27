@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BoxGeometry, CylinderGeometry, MeshBasicMaterial, SphereGeometry, TorusGeometry, type MeshStandardMaterial, type Mesh } from 'three';
 import type { AuftragsBau, Lage } from '../auftraege';
 import type { Stelle } from '../geschichtsort';
-import { gewaehlterKorb, gramm, HAND_HOEHE, KORB_HOEHE, KORB_ORTE, stellung, strahl, waagestand, wurfBahn, waagerunde, wurfrunde, zellenOrt, type Handgriff } from '../handgriffe';
+import { gewaehlterKorb, gramm, HAND_HOEHE, KORB_HOEHE, KORB_ORTE, SPIEGEL_VERSATZ, stellung, strahl, waagestand, wurfBahn, waagerunde, wurfrunde, zellenOrt, type Handgriff } from '../handgriffe';
 import { netz, type Teil } from './netz';
 
 export type Schrift = { text: string; x: number; y: number; z: number; breite: number };
@@ -52,7 +52,7 @@ export function handgriffBild(bau: AuftragsBau, m: Handgriff, erledigt: Readonly
         const k = { x: p.x + dx, y: p.y, z: p.z + dz };
         teile.push([new CylinderGeometry(0.42, 0.32, KORB_HOEHE, 10, 1, true), '#b9853f', [k.x, k.y + KORB_HOEHE / 2, k.z]], [new TorusGeometry(0.42, 0.05, 5, 14), '#7a4a24', [k.x, k.y + KORB_HOEHE, k.z], [Math.PI / 2, 0, 0]]);
         if (r && gewaehlterKorb(lage) === i) teile.push([new TorusGeometry(0.66, 0.08, 5, 20), '#ffcf33', [k.x, k.y + 0.08, k.z], [Math.PI / 2, 0, 0]]);
-        if (r) schreib(String(r.koerbe[i]), k, 1.25, 1.1);
+        if (r) schreib(String(r.koerbe[i]), k, 1.35, 1.6);
       });
       if (r) {
         teile.push(...saeckchen(p.x + 0.55, p.y + 0.85, p.z - 0.6), pfosten(p.x + 0.55, p.y, p.z - 0.6, 0.72));
@@ -78,9 +78,9 @@ export function handgriffBild(bau: AuftragsBau, m: Handgriff, erledigt: Readonly
       for (let i = 0; i < 5; i += 1) teile.push(kiste(0.06, 0.8 + (i % 2) * 0.3, 0.06, '#6f8a35', p.x - 1.5 + i * 0.13, p.y + 0.35, p.z + 0.6 - (i % 2) * 0.2));
       if (am) {
         const f = m.fische[lage.fisch!]!;
-        const h = { x: p.x - 0.1, y: p.y + 1.45, z: p.z + 0.9 };
+        const h = { x: p.x - 1.2, y: p.y + 2.1, z: p.z + 0.6 };
         teile.push([new SphereGeometry(0.28, 8, 6), '#e8892b', [h.x, h.y, h.z], undefined, [1.5, 0.8, 0.45]], kiste(0.22, 0.32, 0.05, '#d9772c', h.x + 0.5, h.y, h.z), kiste(0.06, 0.06, 0.3, '#141414', h.x - 0.25, h.y + 0.07, h.z));
-        schreib(String(f.zahl), h, 0.55, 1.1);
+        schreib(String(f.zahl), h, 0.65, 1.8);
       }
       schreib(`Eimer: ${gefangen.length}`, { x: p.x + 1.1, y: p.y, z: p.z }, 1.15, 1.3);
       return { teile, schriften };
@@ -125,10 +125,10 @@ export function handgriffBild(bau: AuftragsBau, m: Handgriff, erledigt: Readonly
     case 'spiegel': {
       const q = funde.quelle!;
       const ursprung = [q.x - (m.quelle[0] - 1) * m.zelle, q.z - (m.quelle[1] - 1) * m.zelle] as const;
-      const lampe = dahinter({ x: q.x - 0.5, y: q.y, z: q.z }, 0.55);
+      const lampe = dahinter({ x: q.x - 0.5, y: q.y, z: q.z }, SPIEGEL_VERSATZ);
       teile.push(pfosten(lampe.x, lampe.y, lampe.z, 0.95), kiste(0.55, 0.45, 0.45, '#ffcf33', lampe.x, lampe.y + 1.1, lampe.z), kiste(0.65, 0.08, 0.55, '#4a4a52', lampe.x, lampe.y + 1.37, lampe.z));
       for (const f of m.fenster) {
-        const p = dahinter(funde[f.teil]!, 0.55);
+        const p = dahinter(funde[f.teil]!, SPIEGEL_VERSATZ);
         const farbe = f.teil === 'rot' ? '#d9534a' : f.teil === 'blau' ? '#4a86d9' : '#e8c223';
         const an = erledigt.has(f.teil);
         teile.push(pfosten(p.x, p.y, p.z, 0.8), kiste(0.5, 0.55, 0.5, an ? farbe : '#5a5a5e', p.x, p.y + 1.1, p.z), kiste(0.62, 0.1, 0.62, farbe, p.x, p.y + 1.43, p.z), kiste(0.62, 0.1, 0.62, farbe, p.x, p.y + 0.8, p.z));
@@ -136,7 +136,7 @@ export function handgriffBild(bau: AuftragsBau, m: Handgriff, erledigt: Readonly
       }
       for (const s of m.spiegel) {
         const [x, z] = zellenOrt(ursprung, m.zelle, s.zelle);
-        const p = dahinter({ x, y: stationen[s.id]!.y, z }, 0.55);
+        const p = dahinter({ x, y: stationen[s.id]!.y, z }, SPIEGEL_VERSATZ);
         const dreh = stellung(m, s.id, lage.gedreht) === '/' ? Math.PI / 4 : -Math.PI / 4;
         teile.push(pfosten(p.x, p.y, p.z, 0.65), kiste(1.05, 0.75, 0.07, '#bfe6f2', p.x, p.y + 1.05, p.z, [0, dreh, 0]), kiste(1.15, 0.09, 0.13, '#7a4a24', p.x, p.y + 0.66, p.z, [0, dreh, 0]));
       }
@@ -213,7 +213,7 @@ function Licht({ bau, m, gedreht }: { bau: AuftragsBau; m: Extract<Handgriff, { 
     return netz(
       punkte.slice(1).map(([x, z], i): Teil => {
         const [ax, az] = punkte[i]!;
-        return [new BoxGeometry(Math.abs(x - ax) + 0.1, 0.09, Math.abs(z - az) + 0.1), '#ffe766', [(x + ax) / 2, q.y + 1.08, (z + az) / 2 - 0.55]];
+        return [new BoxGeometry(Math.abs(x - ax) + 0.1, 0.09, Math.abs(z - az) + 0.1), '#ffe766', [(x + ax) / 2, q.y + 1.08, (z + az) / 2 - SPIEGEL_VERSATZ]];
       }),
     );
   }, [bau, m, gedreht]);

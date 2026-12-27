@@ -1,9 +1,13 @@
 /* Die Handgriffe der zweiten Welle (#2452): Zahlen, Flugbahnen, Lichtwege und Plätze in der Stadt. */
 import { describe, expect, it } from 'vitest';
 import { BAG_ERRAND, MIRROR_ERRAND, PRIME_ERRAND, SCALE_ERRAND, SHEEP_ERRAND, STONE_ERRAND } from '../packages/quests/src';
+import { auenOrte } from '../packages/worlds/mutschelbach/src/auenOrte';
 import { auftragsBau } from '../packages/worlds/mutschelbach/src/auftraege';
 import { auftragMitId } from '../packages/worlds/mutschelbach/src/auftragsDaten';
+import { imFeld } from '../packages/worlds/mutschelbach/src/feldflur';
 import { gatterFuer, HAND_HOEHE, KORB_HOEHE, KORB_ORTE, strahl, wurfBahn, zellenOrt, type Handgriff } from '../packages/worlds/mutschelbach/src/handgriffe';
+import { stempelStellen } from '../packages/worlds/mutschelbach/src/stempel';
+import { baueWegweiser } from '../packages/worlds/mutschelbach/src/wegweiser';
 import { holeSpielWelt } from '../packages/worlds/mutschelbach/src/welt';
 
 const art = <A extends Handgriff['art']>(id: string, a: A): Extract<Handgriff, { art: A }> => {
@@ -108,5 +112,20 @@ describe('Handgriffe der Aufträge', () => {
       }
     }
     expect(auftragsBau(welt, auftragMitId('primfische')!)).not.toBeNull();
+  });
+
+  it('nichts Vorhandenes wird zugestellt: Abstand zu Wegweisern, Auen-Orten, Stempeln und Feldflur', () => {
+    const welt = holeSpielWelt();
+    const vorhanden: [string, number, number][] = [
+      ...baueWegweiser(welt, welt.relief.y).blocker.map((b): [string, number, number] => ['Wegweiser', (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]),
+      ...auenOrte(welt).orte.map((o): [string, number, number] => [o.id, o.x, o.z]),
+      ...stempelStellen(welt).map((s): [string, number, number] => ['Stempel', s.x, s.z]),
+    ];
+    for (const id of ['saeckchen', 'primfische', 'paketwaage', 'zahlensteine', 'lichtspiegel', 'schafgatter']) {
+      for (const [station, s] of Object.entries(auftragsBau(welt, auftragMitId(id)!)!.stationen)) {
+        expect(imFeld(s.x, s.z), `${id}/${station}`).toBe(false);
+        for (const [was, x, z] of vorhanden) expect(Math.hypot(s.x - x, s.z - z), `${id}/${station} bei ${was}`).toBeGreaterThan(7);
+      }
+    }
   });
 });

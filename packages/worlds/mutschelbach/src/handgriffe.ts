@@ -97,6 +97,9 @@ export const stellung = (m: Art<'spiegel'>, id: string, gedreht: readonly string
   return gedreht.includes(id) ? (start === '/' ? '\\' : '/') : start;
 };
 
+/** So weit (Meter) stehen Spiegel und Laternen nördlich ihrer Stelle, damit die Figur sie nicht verdeckt. */
+export const SPIEGEL_VERSATZ = 1.2;
+
 /** Verfolgt den Strahl von der Laterne: Zellen, durch die er läuft, und welche Laterne er trifft. */
 export function strahl(m: Art<'spiegel'>, gedreht: readonly string[] = []): { weg: Zelle[]; trifft: string | null } {
   let [c, r] = m.quelle;
@@ -151,7 +154,7 @@ export function handgriffPlaetze(m: Handgriff): Ortspunkt[] {
     case 'werfen':
       return [m.linie.platz, ...KORB_ORTE.map(([dx, dz]) => [m.linie.platz[0] + dx, m.linie.platz[1] + dz] as Ortspunkt)];
     case 'angeln':
-      return [[m.stelle.platz[0], 268]];
+      return [[m.stelle.platz[0], 270]];
     case 'wiegen':
       return [m.waage.platz];
     case 'trittsteine':

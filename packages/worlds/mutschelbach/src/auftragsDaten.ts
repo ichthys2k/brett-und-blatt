@@ -231,8 +231,8 @@ const wurf = (n: number, rechnung: string, koerbe: readonly [number, number, num
 
 const fisch = (zahl: number, warum: string, prim = false): Holzfisch => ({ zahl, warum, ...(prim ? { teil: `fisch${zahl}` } : {}) });
 
-/** Sechs Steine auf einem Kreis mit 5 m Halbmesser um (68, 56). */
-const stein = (teil: string, schild: string, wert: number, i: number): Trittstein => ({ teil, schild, wert, platz: [68 + Math.round(Math.sin((i * Math.PI) / 3) * 50) / 10, 56 - Math.round(Math.cos((i * Math.PI) / 3 + Math.PI) * 50) / 10] });
+/** Sechs Steine auf einem Kreis mit 5 m Halbmesser um (70, 48). */
+const stein = (teil: string, schild: string, wert: number, i: number): Trittstein => ({ teil, schild, wert, platz: [70 + Math.round(Math.sin((i * Math.PI) / 3) * 50) / 10, 48 - Math.round(Math.cos((i * Math.PI) / 3 + Math.PI) * 50) / 10] });
 
 const schaf = (zahl: number, x: number, z: number): Herdentier => ({ teil: `schaf${zahl}`, zahl, platz: [x, z] });
 
@@ -447,12 +447,12 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
   {
     id: 'saeckchen',
     titel: 'Säckchenwerfen',
-    hinweis: 'Zu Otter Oskar auf die Wiese im Osten',
-    ankunft: [64, -6, Math.PI],
-    geber: { name: 'Otter Oskar', figur: 'otter', platz: [60, 2] },
+    hinweis: 'Zu Otter Oskar auf die Wiese im Südosten',
+    ankunft: [68, 30, 0],
+    geber: { name: 'Otter Oskar', figur: 'otter', platz: [64, 26] },
     mechanik: {
       art: 'werfen',
-      linie: { id: 'linie', name: 'Wurflinie', platz: [64, 3] },
+      linie: { id: 'linie', name: 'Wurflinie', platz: [68, 24] },
       runden: [
         wurf(1, '6 · 7', [36, 42, 48], 42, 'Denk an 6 · 6 und lege noch eine 6 dazu.'),
         wurf(2, '3 + 4 · 5', [23, 35, 60], 23, 'Punkt vor Strich: erst 4 · 5, dann plus 3.'),
@@ -465,12 +465,12 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
   {
     id: 'primfische',
     titel: 'Primzahl-Angeln',
-    hinweis: 'Zu Ente Emil an die Echaz, westlich der Brücke',
-    ankunft: [-36, 260, Math.PI],
-    geber: { name: 'Ente Emil', figur: 'ente', platz: [-40, 263] },
+    hinweis: 'Zu Ente Emil an die Echaz bei der Brücke',
+    ankunft: [-20, 260, Math.PI],
+    geber: { name: 'Ente Emil', figur: 'ente', platz: [-20, 265] },
     mechanik: {
       art: 'angeln',
-      stelle: { id: 'angel', name: 'Angelstelle', platz: [-34, 0] },
+      stelle: { id: 'angel', name: 'Angelstelle', platz: [-16, 0] },
       fische: [
         fisch(9, '9 = 3 · 3'),
         fisch(7, '7 hat nur die Teiler 1 und 7', true),
@@ -488,12 +488,12 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
   {
     id: 'paketwaage',
     titel: 'Die Paketwaage',
-    hinweis: 'Zu Eule Paula auf die Wiese im Südwesten',
-    ankunft: [-64, 18, Math.PI],
-    geber: { name: 'Eule Paula', figur: 'eule', platz: [-68, 26] },
+    hinweis: 'Zu Eule Paula auf die Wiese im Westen',
+    ankunft: [-68, -14, Math.PI],
+    geber: { name: 'Eule Paula', figur: 'eule', platz: [-72, -8] },
     mechanik: {
       art: 'wiegen',
-      waage: { id: 'balken', name: 'Balkenwaage', platz: [-64, 27] },
+      waage: { id: 'balken', name: 'Balkenwaage', platz: [-68, -6] },
       runden: [
         { teil: 'waage1', pakete: 3, paket: 150, dazu: 0, wahl: [450, 150, 300] },
         { teil: 'waage2', pakete: 2, paket: 300, dazu: 100, wahl: [350, 300, 700] },
@@ -505,8 +505,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'zahlensteine',
     titel: 'Die Zahlensteine',
     hinweis: 'Zu Hase Hedda auf die Wiese im Südosten',
-    ankunft: [68, 46, Math.PI],
-    geber: { name: 'Hase Hedda', figur: 'hase', platz: [68, 48] },
+    ankunft: [70, 38, Math.PI],
+    geber: { name: 'Hase Hedda', figur: 'hase', platz: [70, 40] },
     mechanik: {
       art: 'trittsteine',
       // Im Kreis und durcheinander: So kommt man an jeden Stein, ohne über andere zu laufen.
@@ -516,12 +516,12 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
   {
     id: 'lichtspiegel',
     titel: 'Licht in die Laube',
-    hinweis: 'Zu Dachs Dora auf die Wiese im Süden',
-    ankunft: [24, 58, Math.PI],
-    geber: { name: 'Dachs Dora', figur: 'dachs', platz: [18, 63] },
+    hinweis: 'Zu Dachs Dora auf die Wiese im Nordosten',
+    ankunft: [64, -52, Math.PI],
+    geber: { name: 'Dachs Dora', figur: 'dachs', platz: [63, -47] },
     mechanik: {
       art: 'spiegel',
-      ursprung: [24, 68],
+      ursprung: [70, -42],
       zelle: 3.2,
       quelle: [-1, 1],
       spiegel: [
@@ -540,16 +540,16 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
   {
     id: 'schafgatter',
     titel: 'Schafe ins Gatter',
-    hinweis: 'Zu Schäfer Igel auf die Weide im Süden',
-    ankunft: [-24, 58, Math.PI],
-    geber: { name: 'Schäfer Igel', figur: 'igel', platz: [-28, 62] },
+    hinweis: 'Zu Schäfer Igel auf die Weide im Westen',
+    ankunft: [-72, 8, Math.PI],
+    geber: { name: 'Schäfer Igel', figur: 'igel', platz: [-76, 10] },
     mechanik: {
       art: 'huetten',
-      tiere: [schaf(8, -30, 66), schaf(9, -26.5, 66), schaf(25, -23, 66), schaf(14, -19.5, 66), schaf(27, -28, 69.5), schaf(35, -21, 69.5)],
+      tiere: [schaf(8, -78, 14), schaf(9, -74.5, 14), schaf(25, -71, 14), schaf(14, -67.5, 14), schaf(27, -76, 17.5), schaf(35, -69, 17.5)],
       gatter: [
-        { id: 'gatter2', teiler: 2, platz: [-31, 77] },
-        { id: 'gatter3', teiler: 3, platz: [-24, 77] },
-        { id: 'gatter5', teiler: 5, platz: [-17, 77] },
+        { id: 'gatter2', teiler: 2, platz: [-79, 25] },
+        { id: 'gatter3', teiler: 3, platz: [-72, 25] },
+        { id: 'gatter5', teiler: 5, platz: [-65, 25] },
       ],
     },
   },

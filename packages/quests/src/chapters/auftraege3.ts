@@ -21,7 +21,7 @@ export const BAG_ERRAND = errand({
     lines: ['Denk dran: Klammern zuerst, dann Punkt vor Strich.'],
     parts: ['wurf1', 'wurf2', 'wurf3', 'wurf4', 'wurf5'],
     unit: 'Säckchen',
-    where: 'In Mutschelbach auf der Wiese im Osten: an der Wurflinie den Korb wählen und werfen.',
+    where: 'In Mutschelbach auf der Wiese im Südosten: an der Wurflinie den Korb wählen und werfen.',
     outro: 'Alle fünf im richtigen Korb. Du hast ein helles Köpfchen!',
   },
   finale: {
@@ -50,7 +50,7 @@ export const PRIME_ERRAND = errand({
     lines: ['Lass dir Zeit, die Fische laufen dir nicht weg.'],
     parts: ['fisch7', 'fisch2', 'fisch13', 'fisch23', 'fisch29'],
     unit: 'Primzahlen',
-    where: 'In Mutschelbach am Nordufer der Echaz, westlich der Brücke: Angel auswerfen und entscheiden.',
+    where: 'In Mutschelbach am Nordufer der Echaz, bei der Echazbrücke: Angel auswerfen und entscheiden.',
     outro: 'Fünf Primzahlen im Eimer. Sauber sortiert!',
   },
   finale: {
@@ -79,7 +79,7 @@ export const SCALE_ERRAND = errand({
     lines: ['Zu schwer? Nimm das letzte Gewicht einfach wieder herunter.'],
     parts: ['waage1', 'waage2', 'waage3'],
     unit: 'Wägungen',
-    where: 'In Mutschelbach auf der Wiese im Südwesten: Gewichte auflegen, bis die Waage gerade steht.',
+    where: 'In Mutschelbach auf der Wiese im Westen: Gewichte auflegen, bis die Waage gerade steht.',
     outro: 'Jetzt kann ich alle Pakete beschriften.',
   },
   finale: {
@@ -139,7 +139,7 @@ export const MIRROR_ERRAND = errand({
     lines: ['Folge dem gelben Strahl mit den Augen. Jede Laterne zählt, sobald das Licht sie trifft.'],
     parts: ['rot', 'blau', 'gelb'],
     unit: 'Laternen',
-    where: 'In Mutschelbach auf der Wiese im Süden: zu den Spiegeln gehen und drehen.',
+    where: 'In Mutschelbach auf der Wiese im Nordosten: zu den Spiegeln gehen und drehen.',
     outro: 'Drei Laternen leuchten. So schön hell!',
   },
   finale: {
@@ -169,7 +169,7 @@ export const SHEEP_ERRAND = errand({
     lines: ['Passt das Gatter nicht, bleibt das Schaf einfach bei dir.'],
     parts: ['schaf8', 'schaf9', 'schaf25', 'schaf14', 'schaf27', 'schaf35'],
     unit: 'Schafe',
-    where: 'In Mutschelbach auf der Weide im Süden: ein Schaf rufen und zum passenden Gatter gehen.',
+    where: 'In Mutschelbach auf der Weide im Westen: ein Schaf rufen und zum passenden Gatter gehen.',
     outro: 'Alle Schafe sind daheim. Gut gehütet!',
   },
   finale: {
