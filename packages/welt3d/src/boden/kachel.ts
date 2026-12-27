@@ -18,6 +18,14 @@ export function useSchlichterBoden(vr = false): boolean {
   return vr || sparsam || fingerGeraet();
 }
 
+/** Detailstufe für eigene Stoffe: `voll` am Rechner, `handy` am Finger, `schlicht` in der Brille und auf „Sparsam“. */
+export type DetailStufe = 'voll' | 'handy' | 'schlicht';
+
+export function useDetailStufe(vr = false): DetailStufe {
+  const { sparsam } = useGrafik();
+  return vr || sparsam ? 'schlicht' : fingerGeraet() ? 'handy' : 'voll';
+}
+
 /** Nahtlose Kachel: R Grashalme, G Erde mit Kieseln, B Sand bzw. Schnee, A sanftes Rauschen für Ränder und Flecken. */
 function rechneKachel(size: number): DataTexture {
   const rng = createVoxelRng('sammelfieber/boden');

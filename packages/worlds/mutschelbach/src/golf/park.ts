@@ -120,12 +120,13 @@ const GRUEN: readonly (readonly [string, number, number, number, number])[] = [
   ['flower_purpleA', -14.6, -99.6, 3, 0],
 ];
 
-/** Alles Feste des Parks zum Zeichnen, samt Schmuck. */
-export function parkTeile(lage: ParkLage, y: Hoehe, deko: ParkDeko = parkDeko(y)): KenneyPlacement[] {
+/** Alles Feste des Parks zum Zeichnen, samt Schmuck; `filz`: Rollflächen mit Schnittstreifen und Flor (nur optisch). */
+export function parkTeile(lage: ParkLage, y: Hoehe, deko: ParkDeko = parkDeko(y), filz = false): KenneyPlacement[] {
   const out: KenneyPlacement[] = [];
   ALLE_BAHNEN.forEach((b, i) => {
     const o = lage.bahnen[i]!;
-    out.push(...sockel(b, o), ...stuetzen(b, o), ...platzierungen(b, o[0], o[1], o[2]));
+    const bahnTeile = platzierungen(b, o[0], o[1], o[2]);
+    out.push(...sockel(b, o), ...stuetzen(b, o), ...(filz ? bahnTeile.map((t) => ({ ...t, stoff: 'filz' as const })) : bahnTeile));
     out.push({ kit: 'minigolf-kit', model: `flag-${FAHNEN[i % 3]}`, pos: [o[0] + b.loch[0], o[1] + b.loch[1] - FILZ + 0.02, o[2] + b.loch[2]], rotY: b.plan.blick, scale: KACHEL * 1.15 });
   });
   out.push({ kit: 'minigolf-kit', model: 'structure-gate-building', pos: [EINGANG.x, y(EINGANG.x, EINGANG.z) - 0.05, EINGANG.z], rotY: 90, scale: EINGANG.scale });

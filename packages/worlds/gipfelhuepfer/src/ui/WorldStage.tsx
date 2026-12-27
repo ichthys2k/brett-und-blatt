@@ -175,6 +175,8 @@ import { Fahnen, Feder, FesteStrecke, KachelQuader, Kugeln, ObstacleProxy, Rad, 
 import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
 import { announce } from '@brett-und-blatt/ui/announcer';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
+import { fingerGeraet } from '@brett-und-blatt/welt3d/boden';
+import { FahnenRinge, SternKranz, ZielFeuer, useGipfelSchick } from './Glanz';
 import './gipfelhuepfer.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -2020,6 +2022,7 @@ export function GipfelStage({
   const showGhost = Boolean(bestRun) && ghostOn && remoteMembers.length === 0 && !connection;
 
   const dpr = useGrafikDpr();
+  const schick = useGipfelSchick(vrPresenting);
   return (
     <div
       ref={stageHostRef}
@@ -2142,7 +2145,7 @@ export function GipfelStage({
             <ObstacleProxy course={course} loading={readyCourse !== course.id} />
           </group>
 
-          <FesteStrecke key={`strecke-${course.id}`} course={course} detail={!vrPresenting && quality === 'schoen'} onReady={handleCourseReady} />
+          <FesteStrecke key={`strecke-${course.id}`} course={course} detail={!vrPresenting && (quality === 'schoen' || (schick && !fingerGeraet()))} onReady={handleCourseReady} />
           {!inVr && course.surround !== 'keine' && <Kulisse key={`kulisse-${course.id}`} course={course} />}
           {(course.wheels ?? []).map((w) => (
             <Rad key={w.id} wheel={w} platformRefs={platformRefs} foot={course.fallY - 1.5} />
@@ -2266,6 +2269,7 @@ export function GipfelStage({
 
           {/* Fahnen der Checkpoints */}
           <Fahnen key={`fahnen-${course.id}`} course={course} active={activatedCheckpoints} />
+          {schick && <FahnenRinge key={`ringe-${course.id}`} course={course} active={activatedCheckpoints} />}
 
           {/* Rätseltore (nur wenn aktiviert) */}
           {riddlesEnabled &&
@@ -2313,6 +2317,11 @@ export function GipfelStage({
           })}
 
           <Ziel pos={course.goalPos} />
+          {schick && (
+            <group position={course.goalPos}>
+              <ZielFeuer />
+            </group>
+          )}
 
           {/* Sammelsterne */}
           {course.stars.map((star) => (
@@ -2325,6 +2334,7 @@ export function GipfelStage({
               position={star.pos}
             >
               <SternBild />
+              {schick && <SternKranz />}
             </group>
           ))}
           <EffektSchicht vorrat={erlebnis.vorrat} />

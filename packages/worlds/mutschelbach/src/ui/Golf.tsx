@@ -16,7 +16,8 @@ import { ROLL_HZ, moverPose, rollAt, type RollRun, type RollVec } from '@brett-u
 import { orbitCamera } from '@brett-und-blatt/welt3d/light';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { EffektSchicht, EffektVorrat, ruettle } from '@brett-und-blatt/welt3d/effekte';
-import { ALLE_BAHNEN, BALL_R, KIT, bahn, dreh, type Bahn } from '../golf/bahnen';
+import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
+import { ALLE_BAHNEN, BALL_R, KIT, LOCH_R, bahn, dreh, type Bahn } from '../golf/bahnen';
 import { FLUEGEL_STRECKUNG, HOLZ_STOFF, SCHIEBER, bewegtesTeil, fluegelMitte } from '../golf/netz';
 import { dekoFuerBrille, sichtBloecke, type ParkDeko } from '../golf/deko';
 import { EINGANG, abschlagPlatz, imPark, imTor, parkTeile, trittplatten, type ParkLage } from '../golf/park';
@@ -25,6 +26,7 @@ import { RICHTUNGEN, TAKT_MAX, entrastern, rechneSchlag, richtungVon, type Schla
 import { NACHSCHAUEN_MS, TREFF_MS } from '../golf/schwung';
 import { ladeKraft, type GolfApi, type GolfKlang, type GolfPhase, type GolfRueckrufe } from '../golf/spiel';
 import { ansetzRichtung, drehRichtung, neuerSchwung, schlaegerKopf, schwungSchritt, standPlatz, type SchlagHand } from '../golf/vr';
+import { golfSchickGewuenscht, lochNetz, mitSaum, schattenNetz, teichStoff } from './golfSchick';
 import { GolfSchmuck } from './GolfSchmuck';
 import { GOLFER_ABSTAND, Golfer, golferWeg, type GolferLage } from './Golfer';
 import { schilderBauen } from './Parcours';
@@ -48,6 +50,35 @@ const FARBEN = ['#ffffff', '#3f8fd8', '#f2b632', '#9b5fc0', '#4caf6d', '#f08a3c'
 
 const takt = (ms: number): number => ((ms * ROLL_HZ) / 1000) % TAKT_MAX;
 const OBEN = new Vector3(0, 1, 0);
+
+/** Kontaktschatten unter den Bällen (ein Zeichenaufruf). */
+function schatten(n: number): InstancedMesh {
+  const { geo, mat } = schattenNetz();
+  const m = new InstancedMesh(geo, mat, n);
+  m.name = 'golf-ballschatten';
+  m.frustumCulled = false;
+  m.instanceMatrix.setUsage(DynamicDrawUsage);
+  m.count = 0;
+  return m;
+}
+
+/** Leuchtringe an allen neun Löchern (ein Zeichenaufruf). */
+function loecher(lage: ParkLage): InstancedMesh {
+  const { geo, mat } = lochNetz();
+  const m = new InstancedMesh(geo, mat, ALLE_BAHNEN.length);
+  m.name = 'golf-lochringe';
+  const o = new Object3D();
+  ALLE_BAHNEN.forEach((b, i) => {
+    const p = lage.bahnen[i]!;
+    o.position.set(p[0] + b.loch[0], p[1] + b.loch[1], p[2] + b.loch[2]);
+    o.scale.set(LOCH_R, 0.14, LOCH_R);
+    o.updateMatrix();
+    m.setMatrixAt(i, o.matrix);
+    m.setColorAt(i, new Color('#6a5520'));
+  });
+  m.computeBoundingSphere();
+  return m;
+}
 
 /** Lage des Schlägers in der Hand aus dem Bild der Sitzung (im Raum der Welt). */
 interface VrHandLage {
@@ -186,8 +217,14 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     [schlaeger],
   );
 
+  const { sparsam } = useGrafik();
+  /** Grafik-Extras: nie in der Brille oder bei „Sparsam“, `?golfschick=0` schaltet ab. */
+  const schick = useMemo(() => !vr && !sparsam && golfSchickGewuenscht(window.location.search + window.location.hash), [vr, sparsam]);
+  const zeit = useRef({ value: 0 }).current;
+  const ruhig = useMemo(() => prefersReducedMotion(), []);
+
   // Am Bildschirm steckt der Schmuck in denselben Netzen wie die Bahnen; in der Brille ist er schlichter und erst im Park zu sehen.
-  const teile = useMemo(() => parkTeile(lage, hoehe, vr ? OHNE_DEKO : deko), [lage, hoehe, deko, vr]);
+  const teile = useMemo(() => parkTeile(lage, hoehe, vr ? OHNE_DEKO : deko, schick), [lage, hoehe, deko, vr, schick]);
   const brillenDeko = useMemo(() => (vr ? dekoFuerBrille(deko) : null), [deko, vr]);
   const schmuck = useRef<Group>(null);
   const verstellt = useMemo(() => sichtBloecke(deko), [deko]);
@@ -258,18 +295,21 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     weg.computeBoundingSphere();
     return {
       weg,
-      baelle: instanz(kugel, new MeshLambertMaterial({ color: '#ffffff', emissive: '#262626' }), FREMD_MAX + 1, 'golf-baelle'),
+      baelle: instanz(kugel, ((m) => (schick ? mitSaum(m) : m))(new MeshLambertMaterial({ color: '#ffffff', emissive: '#262626' })), FREMD_MAX + 1, 'golf-baelle'),
       spuren: instanz(korn, new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false }), (FREMD_MAX + 1) * SPUR, 'golf-spuren'),
       punkte: instanz(korn, new MeshBasicMaterial({ color: '#ffffff', depthTest: true }), PUNKTE, 'golf-vorschau'),
       wasserGeo: new PlaneGeometry(1, 1),
-      wasserMat: new MeshBasicMaterial({ color: '#4fa8d6', transparent: true, opacity: 0.85 }),
+      wasserMat: schick ? teichStoff(zeit) : new MeshBasicMaterial({ color: '#4fa8d6', transparent: true, opacity: 0.85 }),
+      schatten: schick ? schatten(FREMD_MAX + 1) : null,
+      loecher: schick ? loecher(lage) : null,
       o: new Object3D(),
       c: new Color(),
     };
-  }, [hoehe, lage]);
+  }, [hoehe, lage, schick, zeit]);
   useEffect(
     () => () => {
-      for (const m of [netze.weg, netze.baelle, netze.spuren, netze.punkte]) {
+      for (const m of [netze.weg, netze.baelle, netze.spuren, netze.punkte, netze.schatten, netze.loecher]) {
+        if (!m) continue;
         m.geometry.dispose();
         (m.material as MeshLambertMaterial).dispose();
         m.dispose();
@@ -754,6 +794,27 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     });
     baelle.count = alle.length;
     spuren.count = n;
+    if (netze.schatten) {
+      alle.forEach((b, i) => {
+        const o = lage.bahnen[b.nr - 1]!;
+        hilfe.rotation.set(0, 0, 0);
+        hilfe.position.set(o[0] + b.p[0], o[1] + b.p[1] - BALL_R + 0.012, o[2] + b.p[2]);
+        hilfe.scale.set(BALL_R * 2.1, 1, BALL_R * 2.1);
+        hilfe.updateMatrix();
+        netze.schatten!.setMatrixAt(i, hilfe.matrix);
+      });
+      netze.schatten.count = alle.length;
+      netze.schatten.visible = alle.length > 0;
+      netze.schatten.instanceMatrix.needsUpdate = true;
+    }
+    zeit.value = ruhig ? 0 : (jetzt / 1000) % 600;
+    if (netze.loecher) {
+      // Das Loch der eigenen Bahn pulsiert hell, die anderen glimmen nur.
+      const dran = api.aktiv ? eigen.current?.nr : undefined;
+      const puls = ruhig ? 1 : 0.85 + Math.sin(jetzt / 320) * 0.15;
+      ALLE_BAHNEN.forEach((_, i) => netze.loecher!.setColorAt(i, i + 1 === dran ? farbe.setRGB(1 * puls, 0.72 * puls, 0.18 * puls) : farbe.setRGB(0.2, 0.15, 0.05)));
+      netze.loecher.instanceColor!.needsUpdate = true;
+    }
     baelle.visible = alle.length > 0;
     spuren.visible = n > 0;
     punkte.visible = punkte.count > 0;
@@ -821,6 +882,8 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
           return <mesh key={`${i}-${k}`} geometry={netze.wasserGeo} material={netze.wasserMat} rotation={[-Math.PI / 2, 0, 0]} position={[o[0] + t.pos[0], o[1] + 0.02, o[2] + t.pos[2]]} scale={quer ? [t.laenge, t.breite, 1] : [t.breite, t.laenge, 1]} />;
         }),
       )}
+      {netze.loecher && <primitive object={netze.loecher} />}
+      {netze.schatten && <primitive object={netze.schatten} />}
       <primitive object={netze.weg} />
       <primitive object={netze.baelle} />
       <primitive object={netze.spuren} />

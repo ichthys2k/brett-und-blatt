@@ -4,13 +4,15 @@
  */
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
-import { landStoff, mitBodenKachel, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
-import { eigenerHimmel, uferNetz, wasserStoff } from '@brett-und-blatt/welt3d/stoffe';
+import { landStoff, mitBodenKachel, useDetailStufe, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
+import { schattenRichtung, standflecken } from '@brett-und-blatt/welt3d/standschatten';
+import { eigenerHimmel, mitSchattenKarte, schattenKarte, uferNetz, wasserStoff } from '@brett-und-blatt/welt3d/stoffe';
 import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial } from 'three';
 import { roadHeight } from './kugelbahn';
+import { handyWasser, pfadgrafikAus, streckenStoff } from './rumpelStoff';
 import { LAND, RUMPEL_DECOR, landHeight } from './rumpelLandschaft';
 import {
   RUMPEL_BLOCKS,
@@ -27,6 +29,8 @@ import {
 /** Horizontfarbe: Nebel und Himmel treffen sich dort. */
 export const RUMPEL_HORIZON = '#cfe9f5';
 const LIES_HIMMEL = tagesHimmel(RUMPEL_HORIZON);
+/** Richtung zur Sonne wie in der Bühne. */
+export const SONNE = [-14, 20, 13] as const;
 const SOCKEL_Y = RUMPEL_WATER_Y - 0.8;
 const W = RUMPEL_HALF_WIDTH;
 /** Länge eines Streckenstücks (m): je Stück ein Netz, damit nur das Sichtbare gezeichnet wird. */
@@ -159,10 +163,12 @@ function buildCourse(): BufferGeometry[] {
 /** Strecke; ihre Netze sind zugleich die Hindernisse der Kamera. */
 export function RumpelStrecke({ vr = false }: { vr?: boolean }) {
   const plain = useSchlichterBoden(vr);
+  const stufe = useDetailStufe(vr);
   const material = useMemo(() => {
+    if (!pfadgrafikAus()) return streckenStoff(stufe);
     const m = new MeshLambertMaterial({ vertexColors: true });
     return plain ? m : mitBodenKachel(m);
-  }, [plain]);
+  }, [plain, stufe]);
   const chunks = useMemo(buildCourse, []);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => () => chunks.forEach((g) => g.dispose()), [chunks]);
@@ -215,23 +221,36 @@ export function RumpelLandschaft({ focusRef, far, vr = false }: { vr?: boolean; 
   const land = useMemo(buildLand, []);
   // Scharfe Ufer, Halme und Wellen; auf Handys und „Sparsam“ die schlichten Eckfarben und glattes Wasser.
   const plain = useSchlichterBoden(vr);
-  const time = useMemo(() => ({ value: 0 }), []);
-  const stoff = useMemo(
+  const stufe = useDetailStufe(vr);
+  const neu = useMemo(() => !pfadgrafikAus(), []);
+  // Am Handy Wellen und Schaum, in der Brille und auf „Sparsam“ bleibt das Wasser glatt.
+  const handy = neu && stufe === 'handy';
+  // Weiche Schatten unter Bäumen, Felsen und Bauwerken, einmal gemalt.
+  const karte = useMemo(
     () =>
-      plain
-        ? { land: new MeshLambertMaterial({ vertexColors: true }), water: new MeshLambertMaterial({ color: '#5fb7dc', transparent: true, opacity: 0.86 }) }
-        : {
-            land: landStoff({ basis: RUMPEL_WATER_Y, wiese: LAND_TONES.grass, hoch: LAND_TONES.high, hochAb: 22, ufer: { grund: LAND_TONES.ground, sand: LAND_TONES.sand, bis: 1.3 } }),
-            water: wasserStoff('#5fb7dc', 0.86, time, { himmel: eigenerHimmel(RUMPEL_HORIZON), ufer: true }),
-          },
-    [plain, time],
+      neu
+        ? schattenKarte(standflecken(RUMPEL_DECOR, landHeight, schattenRichtung(SONNE), 30), { x0: LAND.x0, z0: LAND.z0, breite: LAND.x1 - LAND.x0, tiefe: LAND.z1 - LAND.z0 }, 5)
+        : null,
+    [neu],
   );
+  useEffect(() => () => karte?.uSchattenKarte.value.dispose(), [karte]);
+  const time = useMemo(() => ({ value: 0 }), []);
+  const stoff = useMemo(() => {
+    const paar = plain
+      ? { land: new MeshLambertMaterial({ vertexColors: true }), water: handy ? handyWasser(time) : new MeshLambertMaterial({ color: '#5fb7dc', transparent: true, opacity: 0.86 }) }
+      : {
+          land: landStoff({ basis: RUMPEL_WATER_Y, wiese: LAND_TONES.grass, hoch: LAND_TONES.high, hochAb: 22, ufer: { grund: LAND_TONES.ground, sand: LAND_TONES.sand, bis: 1.3 } }),
+          water: wasserStoff('#5fb7dc', 0.86, time, { himmel: eigenerHimmel(RUMPEL_HORIZON), ufer: true }),
+        };
+    if (karte) mitSchattenKarte(paar.land, karte);
+    return paar;
+  }, [plain, handy, karte, time]);
   // Die feine Fläche ist ein Gitter mit dem Uferabstand je Ecke (Schaum und Farbstufen).
   const flaeche = useMemo(() => {
-    if (plain) return null;
+    if (plain && !handy) return null;
     const halb = (LAND.x1 - LAND.x0) / 2;
-    return uferNetz(RUMPEL_END_X / 2 - halb, -45, RUMPEL_END_X / 2 + halb, 45, 1.5, landHeight, RUMPEL_WATER_Y);
-  }, [plain]);
+    return uferNetz(RUMPEL_END_X / 2 - halb, -45, RUMPEL_END_X / 2 + halb, 45, handy ? 3 : 1.5, landHeight, RUMPEL_WATER_Y);
+  }, [plain, handy]);
   useEffect(() => () => flaeche?.dispose(), [flaeche]);
   useEffect(() => () => land.dispose(), [land]);
   useEffect(
