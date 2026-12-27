@@ -6205,3 +6205,31 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
     display: none;
   }
 }
+
+/* Figuren der Geschichten: Porträt neben der Zeile, Vorlesen-Knopf rechts, ganze Figur in der Kapitelkarte. */
+:root[data-shell='console'] .kns-story-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-story-row .kns-story-line {
+  flex: 1;
+  min-width: 0;
+}
+
+:root[data-shell='console'] .kns-story-face {
+  flex: none;
+  width: clamp(3rem, 14vw, 5rem);
+  height: auto;
+}
+
+:root[data-shell='console'] .kns-story-say {
+  flex: none;
+}
+
+:root[data-shell='console'] .kns-story-giver {
+  align-self: center;
+  width: clamp(4.5rem, 22vw, 7rem);
+  height: auto;
+}
