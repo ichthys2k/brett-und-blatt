@@ -1,0 +1,1 @@
+**27.12.2026 – Echazwerk: gestaute Waren liegen still (Refs #2577).** Gestaute Waren zitterten in 3D, weil Alter und Zeit seit dem letzten Austritt zu früh gekappt wurden und die Bilduhr dem Stand nachläuft (`apps/web/src/console/echazwerk/ort.ts`, `stufen.ts`; #2577).

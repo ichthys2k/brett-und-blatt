@@ -1783,8 +1783,7 @@
   cursor: grab;
 }
 
-:root[data-shell='console'] .kns-fig-moves,
-:root[data-shell='console'] .kns-fig-tools {
+:root[data-shell='console'] .kns-fig-moves {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -1869,8 +1868,8 @@
 }
 
 /*
- * Baukasten als Vollbild-Fenster ohne Seiten-Scrollen (14.12.2026): Querformat Bühne links, Steuerung rechts;
- * Hochformat Bühne oben, Reiter als Leiste, Kacheln füllen den Rest (rollen nur notfalls in sich), Werkzeuge unten.
+ * Baukasten als Vollbild-Fenster ohne Seiten-Scrollen (14.12.2026): Querformat Bühne links, Auswahl rechts; Hochformat
+ * Bühne oben. Nur die Kacheln rollen (in sich).
  */
 :root[data-shell='console'] .kns-dialog-layer.kns-fig-layer {
   padding: 0;
@@ -1887,11 +1886,11 @@
   border-radius: 0;
 }
 
-:root[data-shell='console'] .kns-fig-dialog .kns-dialog-head {
+:root[data-shell='console'] .kns-fig-dialog > .kns-dialog-head {
   padding-block: var(--kns-u) 0;
 }
 
-:root[data-shell='console'] .kns-fig-dialog .kns-dialog-body {
+:root[data-shell='console'] .kns-fig-dialog > .kns-dialog-body {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: calc(2 * var(--kns-u));
@@ -1920,22 +1919,138 @@
   min-height: 0;
 }
 
-:root[data-shell='console'] .kns-fig-dialog .kns-fig-moves .kns-button {
+:root[data-shell='console'] .kns-fig-dock {
+  display: grid;
+  justify-items: center;
+  gap: var(--kns-u);
+  min-width: 0;
+  max-width: 100%;
+}
+
+:root[data-shell='console'] .kns-fig-dock-bar {
+  display: flex;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-fig-dialog .kns-fig-dock .kns-button {
   min-height: 40px;
   padding-inline: calc(1.5 * var(--kns-u));
+}
+
+/* Werkzeuge als Zeichen am rechten Rand der Bühne. */
+:root[data-shell='console'] .kns-fig-icons {
+  position: absolute;
+  top: var(--kns-u);
+  right: var(--kns-u);
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-fig-icon {
+  width: 44px;
+  height: 44px;
+  border: 2px solid rgb(0 0 0 / 0.35);
+  border-radius: 999px;
+  background: #f4f1e6;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-fig-icon[aria-pressed='true'] {
+  border-color: var(--kns-accent, #f2b705);
+  background: #ffe9a8;
+}
+
+:root[data-shell='console'] .kns-fig-icon:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 :root[data-shell='console'] .kns-fig-controls {
   display: flex;
   flex-direction: column;
   gap: var(--kns-u);
+  min-width: 0;
   min-height: 0;
 }
 
-:root[data-shell='console'] .kns-fig-dialog .kns-fig-tabs {
+/* Schrank und Laden: groß, der Laden golden mit Kontostand. */
+:root[data-shell='console'] .kns-fig-controls > .kns-fig-mode {
+  display: grid;
   flex: none;
-  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-fig-dialog .kns-fig-shop {
+  background: #ffe9a8;
+  color: #2b2622;
+}
+
+/* Gewählt ist deutlich dunkel, auch für den goldenen Laden-Knopf. */
+:root[data-shell='console'] .kns-fig-dialog .kns-fig-controls > .kns-fig-mode > .kns-button[aria-pressed='true'] {
+  border-color: #2b2622;
+  background: #2b6650;
+  color: #fff;
+}
+
+:root[data-shell='console'] .kns-fig-balance {
+  margin-inline-start: var(--kns-u);
+  padding: 0 var(--kns-u);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.75);
+  color: #2b2622;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+:root[data-shell='console'] .kns-fig-groups {
+  display: grid;
+  flex: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-bottom: 2px solid rgb(0 0 0 / 0.15);
+}
+
+:root[data-shell='console'] .kns-fig-group {
+  min-height: 40px;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-fig-group[aria-selected='true'] {
+  border-bottom-color: var(--kns-accent, #f2b705);
+}
+
+:root[data-shell='console'] .kns-fig-dialog .kns-fig-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
   margin: 0;
+  overflow-x: auto;
+  padding: 3px;
+}
+
+:root[data-shell='console'] .kns-fig-dialog .kns-fig-tab {
+  display: flex;
+  flex: 0 1 76px;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 56px;
+  aspect-ratio: auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+:root[data-shell='console'] .kns-fig-dialog .kns-fig-tab > svg {
+  width: 48px;
+  height: 48px;
 }
 
 :root[data-shell='console'] .kns-fig-dialog .kns-fig-tiles {
@@ -1943,8 +2058,8 @@
   min-height: 0;
   overflow-y: auto;
   align-content: start;
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-  grid-auto-rows: 84px;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  grid-auto-rows: 92px;
   padding: 3px;
 }
 
@@ -1956,28 +2071,38 @@
 
 :root[data-shell='console'] .kns-fig-dialog .kns-fig-colors {
   flex: none;
+  flex-wrap: nowrap;
   margin: 0;
+  overflow-x: auto;
+  padding: 3px;
 }
 
 :root[data-shell='console'] .kns-fig-dialog .kns-fig-dot {
+  flex: none;
   width: 38px;
   height: 38px;
 }
 
+:root[data-shell='console'] .kns-fig-buy {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--kns-u);
+}
+
 :root[data-shell='console'] .kns-fig-dialog .kns-fig-hint {
+  display: -webkit-box;
   flex: none;
   min-height: 0;
   margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--kns-text-s, 0.9em);
 }
 
 :root[data-shell='console'] .kns-fig-dialog .kns-fig-hint:empty {
   display: none;
-}
-
-:root[data-shell='console'] .kns-fig-dialog .kns-fig-tools {
-  flex: none;
-  justify-content: flex-end;
 }
 
 @media (orientation: portrait), (max-width: 699px) {
@@ -1991,88 +2116,76 @@
     max-height: 100dvh;
   }
 
-  :root[data-shell='console'] .kns-fig-dialog .kns-dialog-body {
+  :root[data-shell='console'] .kns-fig-dialog > .kns-dialog-body {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 34fr) minmax(0, 66fr);
+    grid-template-rows: minmax(0, 36fr) minmax(0, 64fr);
     gap: var(--kns-u);
     padding: 0 var(--kns-u) var(--kns-u);
   }
 
   :root[data-shell='console'] .kns-fig-dialog .kns-fig-stage {
-    gap: var(--kns-u);
+    gap: 4px;
     padding: 4px;
   }
 
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-moves {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    justify-content: flex-start;
-    max-width: 100%;
-  }
-
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-moves .kns-button {
-    flex: none;
+  :root[data-shell='console'] .kns-fig-dialog .kns-fig-dock .kns-button {
     min-height: 36px;
+    padding-inline: var(--kns-u);
   }
 
-  /* Reiter als eine Leiste zum Wischen */
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-tabs {
-    display: flex;
-    overflow-x: auto;
+  :root[data-shell='console'] .kns-fig-icons {
     gap: 4px;
   }
 
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-tab {
-    flex: none;
-    width: 48px;
+  :root[data-shell='console'] .kns-fig-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 17px;
   }
 
   :root[data-shell='console'] .kns-fig-dialog .kns-fig-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
-    grid-auto-rows: 64px;
-  }
-
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-colors {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 4px;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    grid-auto-rows: 68px;
   }
 
   :root[data-shell='console'] .kns-fig-dialog .kns-fig-dot {
-    flex: none;
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* Kleine Handys und flache Querformate: Bühne und Reiter flacher, damit die Kacheln Platz behalten. */
+@media (max-height: 640px) {
+  :root[data-shell='console'] .kns-fig-icons {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, auto);
+    direction: rtl;
+  }
+
+  :root[data-shell='console'] .kns-fig-dialog .kns-fig-buy .kns-button {
+    min-height: 36px;
+  }
+
+  @media (orientation: portrait) {
+    :root[data-shell='console'] .kns-fig-dialog > .kns-dialog-body {
+      grid-template-rows: minmax(0, 28fr) minmax(0, 72fr);
+    }
+  }
+
+  :root[data-shell='console'] .kns-fig-dialog .kns-fig-tab > svg {
     width: 34px;
     height: 34px;
   }
 
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-tools {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    justify-content: flex-start;
-    gap: 4px;
-  }
-
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-tools .kns-button {
-    flex: none;
-    min-height: 40px;
-    padding-inline: var(--kns-u);
-  }
-}
-
-/* Kleine Handys (iPhone SE und kleiner): Bühne etwas flacher, Kacheln kleiner, damit alles ohne Rollen passt. */
-@media (orientation: portrait) and (max-height: 640px), (max-width: 360px) and (max-height: 700px) {
-  :root[data-shell='console'] .kns-fig-dialog .kns-dialog-body {
-    grid-template-rows: minmax(0, 28fr) minmax(0, 72fr);
-  }
-
   :root[data-shell='console'] .kns-fig-dialog .kns-fig-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
-    grid-auto-rows: 54px;
+    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    grid-auto-rows: 58px;
     gap: 4px;
   }
 
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-moves .kns-button,
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-tools .kns-button {
-    min-height: 34px;
+  :root[data-shell='console'] .kns-fig-dialog .kns-fig-hint {
+    -webkit-line-clamp: 1;
   }
 }
 
@@ -4518,13 +4631,15 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   top: var(--kns-u);
   left: var(--kns-u);
   display: grid;
-  width: clamp(56px, 22%, 128px);
+  width: clamp(56px, 22%, 112px);
   aspect-ratio: 1;
+  padding: 0;
   overflow: hidden;
+  background: #f1e8d4;
+  cursor: pointer;
   border: 3px solid #f4f1e6;
   border-radius: 999px;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
-  pointer-events: none;
 }
 
 :root[data-shell='console'] .kns-fig-portrait .bub-av-img {
@@ -4549,22 +4664,9 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
 
 /* ---------- Laden der Spielfigur (#1603) ---------- */
 
-:root[data-shell='console'] .kns-fig-bar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--kns-u);
-}
-
 :root[data-shell='console'] .kns-fig-mode {
   display: inline-flex;
   gap: 4px;
-}
-
-:root[data-shell='console'] .kns-fig-dialog .kns-fig-bar .kns-button {
-  min-height: 40px;
-  padding-inline: calc(1.5 * var(--kns-u));
 }
 
 :root[data-shell='console'] .kns-fig-empty {
@@ -4603,21 +4705,6 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   border-radius: 6px;
 }
 
-@media (orientation: portrait), (max-width: 699px) {
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-bar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-mode {
-    flex: none;
-  }
-
-  :root[data-shell='console'] .kns-fig-dialog .kns-fig-bar .kns-button {
-    flex: none;
-    min-height: 40px;
-  }
-}
 
 /* Quest-Buch (#1652) */
 :root[data-shell='console'] .kns-quest-meta {
