@@ -350,6 +350,8 @@ export interface MutschelbachWorldViewProps {
   forceFallback?: boolean;
   /** Für den Ladebildschirm: `bauen`, sobald die Bühne steht; `fertig`, sobald die Stadt gezeichnet ist. */
   onLadeschritt?: (schritt: 'bauen' | 'fertig') => void;
+  /** Meldet, ob gerade ein Spiel in der Stadt läuft (Schlitten, Golf, Glockenlauf, Turm, Stausee, Rübenhügel). */
+  onMinispiel?: (laeuft: boolean) => void;
   onBack: () => void;
   /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
   onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit', opts?: { volume?: number }) => void;
@@ -2029,7 +2031,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt, onStauseeFlach }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt, onStauseeFlach, onMinispiel }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -2944,6 +2946,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [gefunden, setGefunden] = useState<ReadonlySet<string>>(mutschelnLesen);
   const { best, record } = useBestTime(BESTZEIT_KEY);
   const parcoursApi = useRef<ParcoursApi | null>(null);
+  // Läuft ein Spiel (samt Ergebnis), hält die App ihre Meldungen zurück, etwa das Turnier-Band.
+  const imSpiel =
+    schlitten.stand.aktiv || schlitten.ergebnis !== null || golfSpielt || golfFertig !== null || golfKarteOffen || laufStand.lauf.phase === 'running' || ergebnis !== null || turmLaeuft || seeLaeuft || gemeinsam?.status === 'spiel' || acker.partie !== null;
+  useEffect(() => onMinispiel?.(imSpiel), [imSpiel, onMinispiel]);
   const fensterOffen = buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft || gemeinsam !== null || seeWahlOffen || (seeLaeuft && seeLage.current.reitet);
   // Ohne offenes Fenster keine Leiste mit Menü-Tasten („A Auswählen“): In der Welt springt A, und die Leiste verdeckte Knöpfe
   // wie „Am nächsten Halt absteigen“. Die Welt nennt ihre Tasten selbst.

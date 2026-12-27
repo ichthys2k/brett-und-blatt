@@ -180,6 +180,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const [loadError, setLoadError] = useState<string | null>(null);
   // Ladebildschirm von Mutschelbach: Er bleibt, bis die Bühne die fertig gezeichnete Stadt meldet.
   const [ladeschritt, setLadeschritt] = useState<'bauen' | 'fertig' | null>(null);
+  const [imMinispiel, setImMinispiel] = useState(false);
   const [roomBusy, setRoomBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reaction, setReaction] = useState<WorldReaction | null>(null);
@@ -776,7 +777,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           {...(mode ? { mode } : {})}
           {...(karte ? { karte } : {})}
           onBack={handleBack}
-          {...(worldId === LOBBY_WORLD_ID ? { onLadeschritt: setLadeschritt } : {})}
+          {...(worldId === LOBBY_WORLD_ID ? { onLadeschritt: setLadeschritt, onMinispiel: setImMinispiel } : {})}
           people={people}
           {...(worldId === LOBBY_WORLD_ID ? { onPlaceMusic: setMusicPlace } : {})}
           {...(stadt || weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
@@ -841,6 +842,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
         )}
         {stadt && (
           <TurnierBand
+            ruhig={imMinispiel}
             onWeg={(ankunft) => {
               stadtRueckwegMerken(ankunft);
               connection?.leave();
