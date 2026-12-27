@@ -1,7 +1,7 @@
 import { soundCatalog } from '@brett-und-blatt/ui';
 import { TEST_MAP, type FzPlayerState, type FzRole, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { describe, expect, it } from 'vitest';
-import { FIGUR_SOUNDS, GLIDE_LOOP, SOUNDS, cueEvent, directionName, effectEvent, hear, timeEvent, viewEvents, walkEvent, type Walker } from '../src/console/figurenzauber/sounds';
+import { FIGUR_SOUNDS, GLIDE_LOOP, SOUNDS, cueEvent, directionName, effectEvent, hear, timeEvent, timedOpen, viewEvents, walkEvent, type Walker } from '../src/console/figurenzauber/sounds';
 
 const view = (over: Partial<FzView> = {}, role: FzRole = 'gast', states: Record<string, FzPlayerState> = {}): FzView => ({
   map: 'testkarte',
@@ -25,6 +25,11 @@ const view = (over: Partial<FzView> = {}, role: FzRole = 'gast', states: Record<
 const kinds = (prev: FzView | null, next: FzView) => viewEvents(prev, next, TEST_MAP).map((e) => e.kind);
 
 describe('Figurenzauber: Klänge', () => {
+  it('das Fallgatter im Takt folgt der Uhr', () => {
+    const takt = { openMs: 9000, closedMs: 7000 };
+    expect([0, 8999, 9000, 15_999, 16_000].map((t) => timedOpen(takt, t))).toEqual([true, true, false, false, true]);
+  });
+
   it('nutzt nur Klänge aus dem Katalog', () => {
     for (const name of [...FIGUR_SOUNDS, GLIDE_LOOP]) expect(soundCatalog[name], name).toBeDefined();
   });
