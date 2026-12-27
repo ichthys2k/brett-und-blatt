@@ -7,7 +7,7 @@ import { findWay, standable, wayOut } from './nav';
 import { SLEDS, headingOf, isDriver, ridePlan, sledOf } from './schlitten';
 import { canReach, gliderFrom, glideRange, itemHeight, stepRound, teamOf } from './sim';
 import { VORRAT_BALLS, VORRAT_REACH } from './modi';
-import { pileFor, thawTarget } from './modi-bot';
+import { pileFor, thawTarget, voelkerFoe, voelkerHurry, voelkerSpot } from './modi-bot';
 import * as T from './tuning';
 import type { BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Sled, Vec2 } from './types';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
@@ -492,12 +492,48 @@ function patrolTo(map: MapSpec, arena: ArenaSpots, mind: BotMind, me: Figure): S
   return to;
 }
 
+/** Wurf auf `foe` mit Vorhalt aus seiner letzten Bewegung; die Streuung folgt der Stufe. */
+function throwAt(view: SquadView, mind: BotMind, me: Figure, foe: Stranger): NonNullable<FigureInput['throw']> {
+  const speed = launcher(me).maxSpeed;
+  const spread = T.BOT_TUNE[mind.level].spread * edgeOf(view, mind).spread;
+  const before = mind.seen.get(foe.id);
+  const dt = before ? (view.tick - before.tick) * T.DT : 0;
+  const vx = before && dt > 0 && dt < 1 ? (foe.x - before.x) / dt : 0;
+  const vz = before && dt > 0 && dt < 1 ? (foe.z - before.z) / dt : 0;
+  const fly = Math.hypot(dist(me, foe), foe.y - me.y) / speed;
+  const aim = { x: foe.x + vx * fly, z: foe.z + vz * fly };
+  const yaw = yawTo(me, aim) + (mind.rng.next() * 2 - 1) * spread;
+  const pitch = arc(dist(me, aim), foe.y - me.y - 0.6, speed) + (mind.rng.next() - 0.5) * spread * 0.5;
+  return { yaw, pitch, power: 1 };
+}
+
+/** Völkerball: werfen, was da ist, und in Bewegung bleiben. Fangen und Ausweichen entscheidet `botInput` wie überall. */
+function voelkern(view: SquadView, mind: BotMind, me: Figure): FigureInput {
+  const foe = voelkerFoe(view, me);
+  const out: FigureInput = {};
+  if (foe) {
+    out.look = yawTo(me, foe);
+    // Nicht sofort jeden Ball verschleudern: Mit mehreren wirft er eher, und kurz überlegt er immer.
+    if (me.balls > 0 && me.cooldown <= 0 && (voelkerHurry(me) || mind.rng.chance(0.55))) {
+      out.throw = throwAt(view, mind, me, foe);
+      out.look = out.throw.yaw;
+    }
+  }
+  if (!mind.target || view.tick >= mind.targetLeft || dist(me, mind.target) < 0.8 || Math.sign(mind.target.z) !== Math.sign(me.z)) {
+    mind.target = voelkerSpot(me, foe, [mind.rng.next(), mind.rng.next()]);
+    mind.targetLeft = view.tick + (1 + mind.rng.next()) * T.TICK_HZ;
+  }
+  out.move = towards(me, mind.target);
+  return out;
+}
+
 /** Ausgleich, der gerade gilt: im ersten Sturmschritt noch keiner. */
 const edgeOf = (view: SquadView, mind: BotMind): BotMind['edge'] => (view.storm.step >= T.COOP_SHARP_FROM ? mind.edge : T.EVEN_FOES);
 
 function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const tune = T.BOT_TUNE[mind.level];
   mind.trail = null;
+  if (view.mode === 'voelkerball') return voelkern(view, mind, me);
   const mates = view.own.filter((f) => f.id !== me.id);
   const sled = sledOf(view.sleds, me);
   // Abgeworfen: erst eine Weile zu Fuß.
@@ -584,18 +620,8 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   // Werfen mit Vorhalt.
   if (foe && armed && me.shield < 0 && near <= tune.range * (launcher(me).maxSpeed / HAND.maxSpeed)) {
-    const speed = launcher(me).maxSpeed;
-    const spread = tune.spread * edgeOf(view, mind).spread;
-    const before = mind.seen.get(foe.id);
-    const dt = before ? (view.tick - before.tick) * T.DT : 0;
-    const vx = before && dt > 0 && dt < 1 ? (foe.x - before.x) / dt : 0;
-    const vz = before && dt > 0 && dt < 1 ? (foe.z - before.z) / dt : 0;
-    const fly = Math.hypot(near, foe.y - me.y) / speed;
-    const aim = { x: foe.x + vx * fly, z: foe.z + vz * fly };
-    const yaw = yawTo(me, aim) + (mind.rng.next() * 2 - 1) * spread;
-    const pitch = arc(dist(me, aim), foe.y - me.y - 0.6, speed) + (mind.rng.next() - 0.5) * spread * 0.5;
-    out.look = yaw;
-    out.throw = { yaw, pitch, power: 1 };
+    out.throw = throwAt(view, mind, me, foe);
+    out.look = out.throw.yaw;
   } else if (foe) out.look = yawTo(me, foe);
   if (sled) return decideRide(view, mind, me, sled, foe, out);
 

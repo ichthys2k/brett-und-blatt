@@ -53,9 +53,14 @@ export interface SiteImage extends BuildImage, RunImage, TrafficImage {
   consumed: number[];
 }
 
-export function siteImage(site: Site): SiteImage {
+function beltRows(site: Site): [number, number][] {
   const belts: [number, number][] = [];
   site.lanes.forEach((value, lane) => value && belts.push([lane, value]));
+  return belts;
+}
+
+/** `belts`: schon bekannte Bahnen, spart den Gang über die ganze Fläche. */
+export function siteImage(site: Site, belts = beltRows(site)): SiteImage {
   const buildings = [...site.buildings.values()].sort((a, b) => a.id - b.id);
   return {
     tick: site.tick, nextBuilding: site.nextBuilding, nextRoute: site.nextRoute,
@@ -114,6 +119,7 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
   site.produced = fill(image.produced);
   site.consumed = fill(image.consumed);
   const cells = new Set<number>();
+  const built = new Set<number>();
   for (const [lane, value] of image.belts) {
     const cell = lane >> 1;
     if (!isCount(lane) || lane >= site.lanes.length || !isCount(value) || value < 1 || value > 8 || site.blocked[cell]) return null;
@@ -127,11 +133,14 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
     if (!kind || !isCount(id) || id < 1 || site.buildings.has(id) || !area) return null;
     if (kind.kind === 'machine' && RECIPES[recipe]?.building !== type) return null;
     if (area.some((cell) => site.blocked[cell] || site.owner[cell] || cells.has(cell))) return null;
-    for (const cell of area) site.owner[cell] = id;
+    for (const cell of area) {
+      site.owner[cell] = id;
+      built.add(cell);
+    }
     register(site, createBuilding(site, { id, type, at, recipe, filter }), 1);
   }
   site.nextBuilding = Math.max(site.nextBuilding, image.nextBuilding);
-  for (const cell of site.owner.keys()) if (site.owner[cell]) cells.add(cell);
+  for (const cell of built) cells.add(cell);
   rebuild(site, cells, new Set(), []);
   site.nextRoute = Math.max(1, image.nextRoute);
   for (const [id, to, ware, capacity, travelTicks, closed, docked, lastDepart, round] of image.routes) {

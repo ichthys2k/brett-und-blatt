@@ -63,6 +63,16 @@ export class Stufe {
     return true;
   }
 
+  /** Nach dem Nachholen: Was in der Abwesenheit ankam, zählt nicht fürs Ziel. Die Minute beginnt neu. */
+  ueberspringe(site: Site): void {
+    this.g.verlauf = [];
+    this.g.gezaehlt = site.delivered[WARE.mutschel]!;
+  }
+
+  get geschafft(): boolean {
+    return this.g.geschafft;
+  }
+
   stand(site: Site): StufenStand {
     const { hand, korn, mehl, geschafft } = this.g;
     return { hand: hand && { ...hand }, korn, mehl, geschafft, rate: this.rate(site.tick), verbunden: verbindungen(site) };

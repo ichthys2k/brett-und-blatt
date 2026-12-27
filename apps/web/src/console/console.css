@@ -218,6 +218,13 @@
   background: var(--color-bg);
 }
 
+/* Am Handy quer ist die Leiste höher als der sichtbare Bereich: Klebend verdeckte sie die Spieleliste, also scrollt sie mit. */
+@media (max-height: 500px) {
+  :root[data-shell='console'][data-kns-layout='landscape'] .kns-filters {
+    position: static;
+  }
+}
+
 :root[data-shell='console'] .kns-search-wrap {
   display: inline-flex;
   flex: 1 1 calc(30 * var(--kns-u));

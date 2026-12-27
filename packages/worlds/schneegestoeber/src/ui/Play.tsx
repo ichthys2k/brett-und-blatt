@@ -17,7 +17,7 @@ import { ITEMS, RARITY_NAMES } from '../items';
 import type { MapSpec } from '../map';
 import type { RosterEntry } from '../net';
 import { SLEDS } from '../schlitten';
-import { VORRAT_BALLS } from '../modi';
+import { VB_BALLS, VORRAT_BALLS, isOuter, isSeries } from '../modi';
 import * as T from '../tuning';
 import { PHRASES, type Figure } from '../types';
 import type { SquadView } from '../view';
@@ -218,6 +218,7 @@ export function Play(p: PlayProps) {
   const prompt = !view || !me || showResult ? null
     : me.state === 'ship' ? { text: controller.target ? 'Ziel gewählt.' : 'Ziel auf der Karte wählen.', label: 'Absprung', run: () => controller.jump() }
     : me.state === 'gliding' ? { text: pad || worn ? 'Linker Stick lenkt.' : touch ? 'Der Stick lenkt.' : 'Lauftasten lenken.', label: worn ? '' : 'Karte', run: () => setMapOpen(true) }
+    : view.mode === 'voelkerball' && me.state === 'up' && !view.arena?.freeze?.pause && isOuter(me.squad, me.z) ? { text: 'Außen: Triff jemanden, dann darfst du zurück.', label: '', run: () => undefined }
     : me.state === 'snowed' && view.arena && view.mode !== 'frost' ? { text: 'Gleich bist du zurück.', label: '', run: () => undefined }
     : view.arena?.freeze?.pause ? { text: 'Gleich geht der nächste Durchgang los.', label: '', run: () => undefined }
     : me.state === 'snowed' ? { text: me.thaw ? 'Hilfe ist da!' : 'Eingeschneit', label: 'Hilfe zeigen', run: () => controller.ping() }
@@ -250,17 +251,17 @@ export function Play(p: PlayProps) {
   const allSlots = bar.map((s, i) => (i === selected && s.kind === 'real' ? { ...s, label: `${s.label}, in der Hand` } : s));
   // Am Finger zeigt die Leiste nur, was gerade etwas tut: belegte Plätze, „Formen“ (solange Bälle fehlen) und „Zeigen“.
   const short = Boolean(me && me.balls < T.BAG_MAX) || controller.packing;
-  const shownSlots = allSlots.map((_, i) => i).filter((i) => device !== 'touch' || (i < T.BAR_SLOTS ? Boolean(me?.bar[i]) : i === T.BAR_SLOTS ? short && placement?.form !== 'phone-portrait' : mates.length > 0));
+  const shownSlots = allSlots.map((_, i) => i).filter((i) => !(i === T.BAR_SLOTS && view?.mode === 'voelkerball') && (device !== 'touch' || (i < T.BAR_SLOTS ? Boolean(me?.bar[i]) : i === T.BAR_SLOTS ? short && placement?.form !== 'phone-portrait' : mates.length > 0)));
   const slots = shownSlots.map((i) => allSlots[i]!);
   // Allein gespielt gibt es niemanden, dem Gruppe und Sätze gelten.
   const alone = device === 'touch' && mates.length === 0 && (p.people?.people.length ?? 0) === 0;
   const action = (id: string): ActionDef | undefined => SNOW_HUD.actions.find((a) => a.id === id);
   // Eingeschneit oder als Eule bleibt nur der Hilfsknopf (Hilfe zeigen bzw. wechseln).
-  const thumbs = (me && ((me.state !== 'up' && !flying) || driving) ? [HUD_ACTIONS.use] : (SNOW_HUD.modes.find((m) => m.id === mode)?.touchActions ?? [])).map(action).filter((a): a is ActionDef => Boolean(a) && !(view?.mode === 'vorrat' && a!.id === HUD_ACTIONS.pack));
+  const thumbs = (me && ((me.state !== 'up' && !flying) || driving) ? [HUD_ACTIONS.use] : (SNOW_HUD.modes.find((m) => m.id === mode)?.touchActions ?? [])).map(action).filter((a): a is ActionDef => Boolean(a) && !(noPack(view?.mode) && a!.id === HUD_ACTIONS.pack));
   // Die Tastenhilfe zeigt nur, was gerade geht; am Boden steht das Fangen vor den festen Sätzen.
   const legend = legendEntries(SNOW_HUD, mode, device, SNOW_HUD.actions.length + 1)
     .filter((e) => e.action === null || (flying ? e.action === HUD_ACTIONS.jump || e.action === HUD_ACTIONS.map : (driving ? LEGEND_DRIVE : me?.state === 'up' ? LEGEND : LEGEND_IDLE).includes(e.action)))
-    .filter((e) => !(view?.mode === 'vorrat' && e.action === HUD_ACTIONS.pack))
+    .filter((e) => !(noPack(view?.mode) && e.action === HUD_ACTIONS.pack))
     .sort((a, b) => (a.action ? LEGEND.indexOf(a.action) : -1) - (b.action ? LEGEND.indexOf(b.action) : -1))
     .slice(0, KEY_LEGEND_MAX)
     .map((e) => (driving && e.action === null && e.verb === 'Laufen' ? { ...e, verb: 'Lenken' } : e))
@@ -300,10 +301,10 @@ export function Play(p: PlayProps) {
       goal: { title: stormText, note: view?.phase === 'over' ? '' : leftText },
       bars: me ? [
         { id: 'waerme', label: 'Wärme', value: me.warmth, max: T.MAX_WARMTH, tone: 'good' },
-        { id: 'baelle', label: 'Bälle', value: me.balls, max: T.BAG_MAX },
+        { id: 'baelle', label: 'Bälle', value: me.balls, max: view?.mode === 'voelkerball' ? VB_BALLS : T.BAG_MAX },
         ...(ring ? [{ id: 'ring', label: ring.word, value: Math.round(Math.min(1, Math.max(0, ring.share)) * 10), max: 10 }] : []),
       ] : [],
-      notes: me?.state === 'ship' || (help && me?.state === 'up') ? VR_HELP : [...(me?.clothing ? [`Kleidung fängt noch ${me.clothing} ab`] : []), ...(view?.arena && view.mode !== 'frost' ? [] : mates).map((m) => `${mateName(m, p.roster)}: ${mateText(m, false, view?.mode)}`)],
+      notes: me?.state === 'ship' || (help && me?.state === 'up') ? VR_HELP : [...(me?.clothing ? [`Kleidung fängt noch ${me.clothing} ab`] : []), ...(view?.arena && !isSeries(view.mode) ? [] : mates).map((m) => `${mateName(m, p.roster)}: ${mateText(m, false, view?.mode)}`)],
       feed: lines,
     },
     bag: me && {
@@ -377,7 +378,7 @@ export function Play(p: PlayProps) {
               {view.phase !== 'over' && <span data-sng-left="">{leftText}</span>}
             </div>
           ),
-          status: me && <Status mode={view!.mode} me={me} mates={view?.arena && view.mode !== 'frost' ? [] : mates} roster={p.roster} />,
+          status: me && <Status mode={view!.mode} me={me} mates={view?.arena && !isSeries(view.mode) ? [] : mates} roster={p.roster} />,
           feed: <EventFeed lines={lines} />,
           minimap: (
             <button type="button" className="sng-minimap bub-game-button" aria-label="Karte öffnen" onClick={() => setMapOpen(true)}>
@@ -387,7 +388,7 @@ export function Play(p: PlayProps) {
           hotbar: slots.length > 0 && <Hotbar slots={slots.map((s, i) => ({ ...s, index: i }))} selected={shownSlots.indexOf(controller.cursor)} onSelect={(i) => slot(shownSlots[i]!)} label="Leiste" items={SNOW_HUD.items} categories={SNOW_HUD.categories} />,
           crosshair: (me?.state === 'up' || me?.state === 'snowed') && <Cross store={store} dot={me.state === 'up' && !driving} />,
           bagButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.bag)} onPress={() => setBagOpen(true)}>Beutel</HudActionButton>,
-          modeButton: view?.mode === 'vorrat' || (device === 'touch' && !short) ? undefined : <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.pack)} pressed={controller.packing} onPress={() => controller.togglePack()}>Formen</HudActionButton>,
+          modeButton: noPack(view?.mode) || (device === 'touch' && !short) ? undefined : <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.pack)} pressed={controller.packing} onPress={() => controller.togglePack()}>Formen</HudActionButton>,
           radialButton: alone ? undefined : <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.radial)} onPress={() => setWheelOpen(true)}>Sätze</HudActionButton>,
           keyLegend: <KeyLegend entries={legend} />,
           result: showResult && view && (
@@ -400,7 +401,7 @@ export function Play(p: PlayProps) {
         )}
         {bagOpen && me && !showResult && !worn && (
           <KnsDialog title="Beutel" onClose={() => setBagOpen(false)} actions={<KnsButton onClick={() => setBagOpen(false)}>Schließen</KnsButton>}>
-            <p className="sng-hint">Schneebälle: {me.balls} von {T.BAG_MAX}. Kleidung: {me.clothing ? `fängt ${me.clothing} Treffer ab` : 'keine'}. Mützen: {me.caps.length}.</p>
+            <p className="sng-hint">Schneebälle: {me.balls} von {view?.mode === 'voelkerball' ? VB_BALLS : T.BAG_MAX}. Kleidung: {me.clothing ? `fängt ${me.clothing} Treffer ab` : 'keine'}. Mützen: {me.caps.length}.</p>
             <ul className="sng-bag">
               {me.bar.map((s, i) => (
                 <li key={i}>
@@ -454,13 +455,16 @@ function Cross({ store, dot }: { store: ClientStore; dot: boolean }) {
   );
 }
 
+/** Arten, in denen niemand Schneebälle formt. */
+const noPack = (mode: T.ModeId | undefined): boolean => mode === 'vorrat' || mode === 'voelkerball';
+
 const mateName = (f: Pick<Figure, 'id' | 'by'>, roster: readonly RosterEntry[]): string => roster.find((r) => r.id === f.by)?.name ?? `Bot ${f.id + 1}`;
 
 const pips = (n: number) => '●'.repeat(Math.max(0, n)) + '○'.repeat(Math.max(0, T.MAX_WARMTH - n));
 
 /** Zustand eines Mitglieds in der Squad-Zeile; zu viert (`short`) nur ein Wort. */
 function mateText(m: Figure, short: boolean, mode?: T.ModeId): string {
-  if (m.state === 'up') return pips(m.warmth);
+  if (m.state === 'up') return mode === 'voelkerball' ? (isOuter(m.squad, m.z) ? 'außen' : 'im Feld') : pips(m.warmth);
   if (m.state === 'out') return 'Eule';
   if (m.state !== 'snowed') return short ? 'Flug' : STATE_TEXT[m.state];
   if (m.thaw) return short ? 'taut' : 'taut auf';
@@ -472,7 +476,12 @@ function mateText(m: Figure, short: boolean, mode?: T.ModeId): string {
 function Status({ mode, me, mates, roster }: { mode: T.ModeId; me: Figure; mates: readonly Figure[]; roster: readonly RosterEntry[] }) {
   return (
     <div className="sng-status bub-game-panel" role="group" aria-label="Dein Zustand und dein Squad">
-      {mode === 'vorrat' ? (
+      {mode === 'voelkerball' ? (
+        <p aria-label={`${isOuter(me.squad, me.z) ? 'Im Außenstreifen' : 'Im Feld'}, ${me.balls} von ${VB_BALLS} Schneebällen`}>
+          <span data-sng-outer={isOuter(me.squad, me.z) ? '1' : '0'}>{isOuter(me.squad, me.z) ? 'Außen' : 'Im Feld'}</span>
+          <span>Bälle <b data-sng-balls="">{me.balls}</b> von {VB_BALLS}</span>
+        </p>
+      ) : mode === 'vorrat' ? (
         <p aria-label={`${me.balls} von ${VORRAT_BALLS} Schneebällen`}>
           <span>Bälle <b data-sng-balls="">{me.balls}</b> von {VORRAT_BALLS}</span>
         </p>
@@ -501,7 +510,7 @@ function arenaText(view: SquadView): string {
   const freeze = view.arena!.freeze;
   if (freeze) {
     const [own, other] = view.squad === 0 ? [0, 1] as const : [1, 0] as const;
-    return `Durchgänge ${freeze.wins[own]} : ${freeze.wins[other]} · warm ${freeze.warm[own]} : ${freeze.warm[other]}`;
+    return `Durchgänge ${freeze.wins[own]} : ${freeze.wins[other]} · ${view.mode === 'voelkerball' ? 'im Feld' : 'warm'} ${freeze.warm[own]} : ${freeze.warm[other]}`;
   }
   const board = view.arena!.board;
   const own = board.find((r) => r.squad === view.squad)?.score ?? 0;
@@ -517,7 +526,7 @@ function arenaResult(view: SquadView, board: ArenaBoardRow[], me: Figure | null,
   if (freeze) {
     const [mine, theirs] = view.squad === 0 ? [0, 1] as const : [1, 0] as const;
     const [a, b] = [freeze.wins[mine], freeze.wins[theirs]];
-    return { title: a === b ? 'Gleich viele Durchgänge! Ganz knapp.' : a > b ? 'Euer Team gewinnt!' : 'Diesmal war das andere Team vorn.', rows: [{ label: 'Durchgänge eures Teams', value: String(a) }, { label: 'Durchgänge des anderen Teams', value: String(b) }, { label: 'Deine Treffer', value: String(me?.hits ?? 0) }, { label: 'Du hast aufgetaut', value: String(me?.thawed ?? 0) }], note: null };
+    return { title: a === b ? 'Gleich viele Durchgänge! Ganz knapp.' : a > b ? 'Euer Team gewinnt!' : 'Diesmal war das andere Team vorn.', rows: [{ label: 'Durchgänge eures Teams', value: String(a) }, { label: 'Durchgänge des anderen Teams', value: String(b) }, { label: 'Deine Treffer', value: String(me?.hits ?? 0) }, ...(view.mode === 'frost' ? [{ label: 'Du hast aufgetaut', value: String(me?.thawed ?? 0) }] : [])], note: null };
   }
   const own = board.find((r) => r.squad === view.squad)?.score ?? 0;
   if (view.squadSize > 1) {
