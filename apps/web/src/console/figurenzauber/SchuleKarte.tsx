@@ -5,7 +5,7 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { FzMap, FzView } from '@brett-und-blatt/world-figurenzauber';
 import { SCHULE_DECOR } from '@brett-und-blatt/world-figurenzauber/schule-decor';
-import { Kaesten, type Look } from './kartenTeile';
+import { Dielen, Kaesten, Platten, type Look } from './kartenTeile';
 
 const LOOKS: Record<string, Look> = {
   boden: { color: '#cbb995', muster: 'pflaster' },
@@ -115,29 +115,8 @@ export function SchuleKarte({ map, view }: { map: FzMap; view: FzView }) {
           </mesh>
         </group>
       )}
-      {(map.doors ?? []).flatMap((d) =>
-        [d.plate, d.back].map((plate, i) =>
-          plate ? (
-            <mesh key={`${d.id}${i}`} position={[plate.pos[0], plate.pos[1] + 0.03, plate.pos[2]]}>
-              <cylinderGeometry args={[plate.radius, plate.radius, view.doors.includes(d.id) ? 0.03 : 0.07, 24]} />
-              <meshToonMaterial color={view.doors.includes(d.id) ? '#59c36a' : d.holdMs ? '#d9a441' : '#b0762f'} />
-            </mesh>
-          ) : null,
-        ),
-      )}
-      {(map.secrets ?? []).flatMap((s) =>
-        [s.a, s.b].map((p, i) => (
-          // Lose Dielen: verraten den Geheimweg nur dem, der genau hinsieht.
-          <group key={`${s.id}${i}`} position={[p[0], p[1] + 0.02, p[2]]}>
-            {[-0.24, 0, 0.24].map((x, n) => (
-              <mesh key={x} position={[x, 0, 0]} rotation-y={(n - 1) * 0.12}>
-                <boxGeometry args={[0.18, 0.02, 0.9]} />
-                <meshToonMaterial color="#8a6a45" />
-              </mesh>
-            ))}
-          </group>
-        )),
-      )}
+      <Platten map={map} view={view} />
+      <Dielen map={map} />
       <mesh position={[0, -4.7, 0]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[400, 400]} />
         <meshToonMaterial color="#86b46c" />

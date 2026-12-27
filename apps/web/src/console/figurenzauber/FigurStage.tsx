@@ -27,6 +27,7 @@ import { Group, Mesh, PointLight } from 'three';
 import type { RoomConnection } from '../../lib/online';
 import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
 import { approachAngle, resolveRemoteFigureSpec } from '../spielwiese/PlaygroundStage';
+import { AltstadtKarte } from './AltstadtKarte';
 import { BurgKarte } from './BurgKarte';
 import { Gatter } from './kartenTeile';
 import { SchuleKarte } from './SchuleKarte';
@@ -553,7 +554,7 @@ export function FigurStage(props: FigurStageProps) {
         <WorldCameraRig mode="third" targetRef={cameraRef} config={CAMERA} />
         <CameraGuard targetRef={cameraRef} boxesRef={boxesRef} physicsRef={physicsRef} off={ghost} />
 
-        {!view || grey ? <TestKarte map={MAP} /> : MAP.id === 'schule' ? <SchuleKarte map={MAP} view={view} /> : <BurgKarte map={MAP} view={view} />}
+        {!view || grey ? <TestKarte map={MAP} /> : MAP.id === 'schule' ? <SchuleKarte map={MAP} view={view} /> : MAP.id === 'altstadt' ? <AltstadtKarte map={MAP} view={view} /> : <BurgKarte map={MAP} view={view} />}
         {movers(MAP).map((m) => (
           <group
             key={m.id}

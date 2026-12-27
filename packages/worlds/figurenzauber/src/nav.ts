@@ -166,7 +166,47 @@ const SCHULE_NAV: NavGraph = {
   ],
 };
 
-const GRAPHS: Record<string, NavGraph> = { burg: BURG_NAV, schule: SCHULE_NAV, testkarte: TEST_NAV };
+/*
+ * Altstadt: Stege verbinden die Dächer im Westen und Norden, Lücken zum Springen nutzen die Bots nicht. An der Lagertür
+ * hängen `ltA` und `ltI` nur an ihrer Platte, wie am Gittertor der Schule.
+ */
+const ALTSTADT_NAV = graph(
+  {
+    // Markt und südliche Gasse
+    mM: [0, 0, 0], mW: [-9, 0, 1], mO: [9, 0, 1], mS: [0, 0, 8], mSW: [-10, 0, 9], mSO: [11, 0, 8], mN: [-3.5, 0, -8], mNO: [5, 0, -8],
+    kW: [-5, 0, 11.5], kO: [5, 0, 11.5], sW: [-5, 0, 22.5], sM: [0, 0, 22.5], sO: [5, 0, 22.5], ex: [0, 0, 23.4], ausgang: [0, 0, 27],
+    // Torbogen mit Fallgatter, Nordgasse
+    tS: [0, 0, -11], tN: [0, 0, -21], n0: [0, 0, -22.4], nW: [-10, 0, -21.5], nO: [10.5, 0, -21.5], nWW: [-16, 0, -22], nOO: [22, 0, -22],
+    // Westgasse und Ostgasse
+    wN: [-10, 0, -9], wM: [-10, 0, -8], wG: [-10, 0, -1], wS: [-10, 0, 8], wA: [-22, 0, -8], wB: [-22, 0, 0], wC: [-22, 0, 8], wD: [-22, 0, 22], wE: [-16, 0, 22],
+    oN: [10, 0, -10], oM: [10, 0, -8], oG: [10.5, 0, 1], oA: [22, 0, -8], oB: [22, 0, 0], oC: [22, 0, 16], oD: [22, 0, -15],
+    // Dächer: Leitern, Stege
+    baF: [-16, 0, -20.7], baT: [-16, 5.1, -20.7], baD: [-16, 5, -18.5], winBa: [-18, 5, -18], baS: [-16, 5, -11], baO: [-14, 5, -16], st1: [-10, 5, -16], stR: [-7.4, 5, -16], raW: [-6, 5, -14], raM: [2.5, 5, -14], raS: [2.5, 5, -17], raO: [6, 5, -16], st2: [10, 5, -16], spW: [14, 5, -16], spO: [18, 5, -15],
+    spF: [20.7, 0, -15], spT: [20.7, 5.1, -15], gaN: [-16, 5, -4], gaM: [-17, 5, 0], gaT: [-20.7, 5.1, 0], gaF: [-20.7, 0, 0],
+    // Kontor, Mühlhaus
+    koF: [20.7, 0, 0], koT: [20.7, 3.9, 0], koD: [18, 3.8, 3], muF: [20.7, 0, 16], muT: [20.7, 5.1, 16], muD: [18, 5, 16], winMu: [15.5, 5, 16],
+    // Hinterhof
+    hoA: [-16, 0, 20.7], hoAo: [-16, 3, 20.7], hoM: [-16, 2.8, 19.5], hoIo: [-16, 3, 18.3], hoI: [-16, 0, 18.3], hof: [-16, 0, 15],
+    // Lager
+    ltP: [9.6, 0, -12.6], ltA: [10.5, 0, -15], ltI: [13.5, 0, -15], ltQ: [14.4, 0, -17.4], lager: [16.5, 0, -16.5],
+    // Kirchturm
+    tuF: [0, 0, 19.7], tuO: [0, 3.9, 19.7], tu1: [0, 3.8, 18.3], tu1W: [-2.4, 3.8, 18.3], tu1N: [-2.4, 3.8, 13.7], tu2F: [0, 3.8, 13.7], tu2O: [0, 7.7, 13.7], turm: [0, 7.6, 16.8],
+  },
+  [
+    'mW mM mO', 'mM mS', 'mW mSW mS mSO mO', 'mW mN', 'mM mNO mO', 'mSW kW mS kO mSO', 'kW sW sM sO kO', 'sM ex', 'sM tuF',
+    'mN tS mNO', 'tN n0 nW nWW', 'n0 nO nOO oD', 'nW tN nO',
+    'mW wG wM wN mN', 'wG wS mSW', 'wM wA wB wC wD wE', 'wE hoA', 'mO oG oM oN', 'mSO oG', 'oM oA oB oC', 'oA oD', 'oD spF', 'oB koF', 'oC muF', 'wB gaF', 'nWW baF',
+    'baD winBa', 'baD baO', 'baD baS', 'baO st1 stR raW raM raS raO st2 spW spO', 'baS gaN gaM',
+    'muD winMu',
+    'hoI hof',
+    'oN ltP ltA', 'ltI ltQ lager',
+    'tu1 tu1W tu1N tu2F',
+  ],
+  ['baF baT baD', 'gaF gaT gaM', 'spF spT spO', 'koF koT koD', 'muF muT muD', 'hoA hoAo hoM hoIo hoI', 'tuF tuO tu1', 'tu2F tu2O turm'],
+  [['tS tN', 'zeittor'], ['ex ausgang', 'ausgang'], ['ltA ltI', 'lagertor']],
+);
+
+const GRAPHS: Record<string, NavGraph> = { burg: BURG_NAV, schule: SCHULE_NAV, altstadt: ALTSTADT_NAV, testkarte: TEST_NAV };
 export const navOf = (map: FzMap): NavGraph => GRAPHS[map.id] ?? BURG_NAV;
 
 interface Link {
