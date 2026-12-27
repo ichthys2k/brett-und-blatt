@@ -2509,12 +2509,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const turmLaeuft = turmRunde !== null || (gemeinsamSpiel && gemeinsamIch !== null);
   // --- Stausee: Wahl, Runde gegen Bots, Wasserstand und Turmhöhen; nichts wird gespeichert. ---
   const schlitten = useSchlitten(welt.relief.y);
-  // Sofortstart für die Probefahrt: `?schlitten=1`.
+  // Aus einem Link (`?ziel=schlittenbahn` oder `?ziel=schlittenrennen`): gleich losfahren. Andere Parameter gehen beim
+  // Umschreiben auf den Raumcode verloren.
   const schlittenStart = schlitten.start;
   useEffect(() => {
-    const art = /[?&]schlitten=(1|rennen)\b/.exec(window.location.href)?.[1];
-    if (art) schlittenStart(art === 'rennen' ? 'rennen' : 'zeit');
-  }, [schlittenStart]);
+    if (arrival === 'schlittenbahn') schlittenStart('zeit');
+    else if (arrival === 'schlittenrennen') schlittenStart('rennen');
+  }, [arrival, schlittenStart]);
   const seeLage = useRef<SeeLage>(neueSeeLage());
   const [seeNahDran, setSeeNah] = useState(false);
   const [seeWahlOffen, setSeeWahlOffen] = useState(false);
