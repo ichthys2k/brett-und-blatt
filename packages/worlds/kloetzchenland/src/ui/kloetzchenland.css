@@ -504,3 +504,28 @@
 .kzl-kreis-zeile { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .kzl-tausch-waage { margin: 0; }
 .kzl-tausch-warnung { font-weight: 600; border-left: 4px solid #d9a441; padding-left: 0.5rem; }
+
+/* Abbauring (Etappe 2): liegt über der Zeichenfläche und nimmt keine Eingaben an. */
+.klz-abbauring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  pointer-events: none;
+  z-index: 2;
+}
+.klz-abbauring circle {
+  fill: none;
+  stroke-width: 4;
+  transform: rotate(-90deg);
+  transform-origin: 22px 22px;
+}
+.klz-abbauring-grund {
+  stroke: rgb(0 0 0 / 35%);
+}
+.klz-abbauring-bogen {
+  stroke: #fff;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.3s linear;
+}
