@@ -59,8 +59,8 @@ function fliege(flug: Flug, tu?: (flug: Flug, t: number) => void) {
 }
 
 describe('Greifenreisen (#2409): Stationen und Netz', () => {
-  it('hat zehn Stationen, jede mit stehendem Horst am ersten Platz', () => {
-    expect(ids).toEqual(['stadt', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'savanne', 'bambusberge', 'regenwald', 'wueste']);
+  it('hat elf Stationen, jede mit stehendem Horst am ersten Platz', () => {
+    expect(ids).toEqual(['stadt', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'savanne', 'bambusberge', 'regenwald', 'wueste', 'mutschelhorn']);
     expect(horste.map((h) => [h.x, h.z])).toEqual(GREIF_STATIONEN.map((s) => s.plaetze[0]));
   });
 
@@ -161,7 +161,7 @@ describe('Greifenreisen: Flugbahn', () => {
         const [x, y, z] = p;
         expect(begrenze(x, z), name).toEqual([x, z]);
         expect(x, name).toBeLessThan(MUTSCHELBACH_SCENE_MAX_X);
-        expect(Math.abs(x) < WORLD_NET_RADIUS && Math.abs(z) < WORLD_NET_RADIUS && y < 300, name).toBe(true);
+        expect(Math.abs(x) < WORLD_NET_RADIUS && Math.abs(z) < WORLD_NET_RADIUS && y < 600, name).toBe(true);
         // Mit reichlich Reserve im Korridor.
         expect(nearFlightPath(p, MUTSCHELBACH_FLIGHT_PATHS), name).toBe(true);
         const nah = MUTSCHELBACH_FLIGHT_PATHS.some((l) => l.some(([bx, bz], i) => {

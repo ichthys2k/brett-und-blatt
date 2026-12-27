@@ -77,6 +77,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
 import { flaeche as bahnFlaeche } from '../schlitten/bahn';
+import { haltung } from '../schlitten/fahrt';
 import { BERG as GONDEL_BERG, TAL as GONDEL_TAL } from '../schlitten/gondel';
 import { Gondelbahn } from './Gondel';
 import { Schlittenbahn } from './Schlitten';
@@ -1254,6 +1255,8 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     } else if (rodelt) {
       // Schlittenbahn: Die Fahrt rechnet für sich, die Figur sitzt auf dem Schlitten.
       manager.stopAutoRun();
+      // Schlitten oder Drache, nie beides.
+      if (ritt) drache.ende();
       schlitten.bild(dt, {
         seite: overlayRef.current ? 0 : smp.input.move[0],
         ducken: smp.input.crouchHeld === true || smp.input.move[1] > 0.5,
@@ -1265,8 +1268,11 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       const o = schlittenOrt(schlitten.bahn, f.s, f.d, f.y);
       s.pos = o.pos;
       pose.current.motion = undefined;
-      pose.current.yaw = Math.atan2(o.vor[0], o.vor[1]);
-      s.yaw = pose.current.yaw - Math.PI;
+      // Die Figur neigt und dreht sich mit dem Schlitten; die Kamera bleibt an der Bahn.
+      const h = haltung(schlitten.bahn, f, schlitten.lageRef.current.lenkung.seite);
+      sitze.current.set('ich', { pos: o.pos, tier: [o.pos[0] + o.vor[0] * 0.55, o.pos[1] + 0.3, o.pos[2] + o.vor[1] * 0.55], yaw: h.yaw, neigung: h.nick, rolle: h.rolle });
+      pose.current.yaw = h.yaw;
+      s.yaw = Math.atan2(o.vor[0], o.vor[1]) - Math.PI;
       clip = 'sitzen';
       grounded = !f.luft;
       physikRef.current = null;
@@ -1404,7 +1410,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     }
     if (gleitet) clip = 'sitzen';
     pose.current.pos = [s.pos[0], s.pos[1] + ((flug && !gelandet) || ritt ? REITHOEHE : 0), s.pos[2]];
-    pose.current.sitz = (flug && !gelandet) || ritt ? (sitze.current.get('ich') ?? null) : null;
+    pose.current.sitz = (flug && !gelandet) || ritt || schlitten.lageRef.current.aktiv ? (sitze.current.get('ich') ?? null) : null;
     drache.ortRef.current = [s.pos[0], s.pos[1], s.pos[2], pose.current.yaw];
     sozial.ownPos.current = pose.current.pos;
     sozial.ownYaw.current = pose.current.yaw;
@@ -2625,12 +2631,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // --- Stausee: Wahl, Runde gegen Bots, Wasserstand und Turmhöhen; nichts wird gespeichert. ---
   const schlitten = useSchlitten(welt.relief.y);
   const drache = useDrache();
-  // Sofortstart für die Probefahrt: `?schlitten=1`.
+  // Aus einem Link (`?ziel=schlittenbahn` oder `?ziel=schlittenrennen`): gleich losfahren. Andere Parameter gehen beim
+  // Umschreiben auf den Raumcode verloren.
   const schlittenStart = schlitten.start;
   useEffect(() => {
-    const art = /[?&]schlitten=(1|rennen)\b/.exec(window.location.href)?.[1];
-    if (art) schlittenStart(art === 'rennen' ? 'rennen' : 'zeit');
-  }, [schlittenStart]);
+    if (arrival === 'schlittenbahn') schlittenStart('zeit');
+    else if (arrival === 'schlittenrennen') schlittenStart('rennen');
+  }, [arrival, schlittenStart]);
   const seeLage = useRef<SeeLage>(neueSeeLage());
   const [seeNahDran, setSeeNah] = useState(false);
   const [seeWahlOffen, setSeeWahlOffen] = useState(false);

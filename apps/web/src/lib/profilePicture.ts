@@ -113,13 +113,13 @@ const cache = new Map<string, string>();
 
 /**
  * Standbild als `data:`-Adresse: eine Zeichnung je Aussehen, ohne Animation (auch für lange Listen auf Schulgeräten).
- * `bare`: freigestellt ohne Hintergrund und unbeschnitten (das ganze Tier bzw. der Kopf der Figur), für die Kopfleiste.
+ * `bare`: freigestellt ohne Hintergrund und nah am Gesicht, für die Kopfleiste.
  */
 export function portraitUrl({ spec, kind }: Portrait, bare = false): string {
   const key = `${kind}|${bare}|${serializePlayerFigure(spec)}`;
   let url = cache.get(key);
   if (!url) {
-    const box = FIGURE_VIEWS[bare ? (kind === 'figure' ? 'head' : 'pet') : portraitView(kind)];
+    const box = FIGURE_VIEWS[bare && kind === 'pet' ? 'petClose' : portraitView(kind)];
     const [x, y, width, height] = box.split(' ').map(Number) as [number, number, number, number];
     const drawing = figureSvg(spec, { person: kind === 'figure', pet: kind === 'pet', idPrefix: 'bild' });
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="192" height="192">${bare ? '' : `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#f1e8d4"/>`}${drawing}</svg>`;
