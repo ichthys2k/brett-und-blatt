@@ -1,13 +1,15 @@
 import { BUILDING, BUILDINGS, WORK_SITES, createFactory, createSite, siteFingerprint, warePosition, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { ORTSCHAFTEN, TRASSEN, TRASSE_STREIFEN } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
+import { gesicherteZeit, rueckkehrText, takteZwischen } from '../src/console/echazwerk/abwesenheit';
 import { Bauer } from '../src/console/echazwerk/bauer';
 import { ABSICHTEN, HINWEISE_CONTROLLER } from '../src/console/echazwerk/bedienung';
 import { FLAECHE, ZU_FUSS } from '../src/console/echazwerk/flaeche';
 import { hausGeometrie } from '../src/console/echazwerk/haeuser';
 import { koerperVon } from '../src/console/echazwerk/koerper';
 import { Ort, neueFabrik, stueckVon } from '../src/console/echazwerk/ort';
-import { STUECK } from '../src/console/echazwerk/protokoll';
+import { PLAETZE, STUECK, platzName } from '../src/console/echazwerk/protokoll';
+import { DATENBANK, inhaltVon } from '../src/console/echazwerk/speicher';
 import { kurve, punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../src/console/echazwerk/stufen';
 import { BAUTEN, Stufe as Spielstufe, ZIEL_RATE, auftrag, verbindungen } from '../src/console/echazwerk/stufe';
 import { SPEC, bauplatz } from '../src/console/echazwerk/zug';
@@ -466,5 +468,81 @@ describe('Echazwerk: erste Spielstufe', () => {
     expect(parseRoute('#/echazwerk?stufe=1')).toEqual({ name: 'echazwerk', stufe: true });
     expect(parseRoute('#/echazwerk')).toEqual({ name: 'echazwerk' });
     expect(neueFabrik('echazwerk').sites[0]!.buildings.size).toBeGreaterThan(80);
+  });
+});
+
+describe('Echazwerk: Plätze und Nachholen', () => {
+  const STUNDE = 3_600_000;
+
+  it('behält die Datenbank der alten Fabrik als Platz 1 und trennt alle anderen davon', () => {
+    // Diese beiden Namen liegen schon auf Geräten. Wer sie ändert, verliert Fabriken.
+    expect(DATENBANK.echazwerk).toBe('brett-und-blatt-echazwerk');
+    expect(DATENBANK.stufe).toBe('brett-und-blatt-echazwerk-stufe');
+    expect(new Set(Object.values(DATENBANK)).size).toBe(4);
+    expect(PLAETZE.map(platzName)).toEqual(['Platz 1', 'Platz 2', 'Platz 3']);
+    expect(PLAETZE[0]).toBe('echazwerk');
+    expect(neueFabrik('platz2').sites[0]!.buildings.size).toBe(0);
+  });
+
+  it('lädt einen alten Stand ohne Uhrzeit unverändert und holt für ihn nichts nach', () => {
+    const alt = new Ort(neueFabrik('echazwerk')).sichern();
+    expect(alt).not.toHaveProperty('zeit');
+    const jetzt = 1_800_000_000_000;
+    expect(takteZwischen(gesicherteZeit(alt.zeit, jetzt), jetzt)).toBe(0);
+    expect(inhaltVon(alt)).toMatchObject({ zeit: null });
+    expect(inhaltVon(alt)!.haeuser).toBeGreaterThan(80);
+    const geladen = Ort.laden(alt);
+    if (!(geladen instanceof Ort)) throw new Error(geladen);
+    expect(geladen.sichern()).toEqual(alt);
+    // Mit Uhrzeit bleibt der Stand auch für die Fassung davor lesbar.
+    expect(Ort.laden({ ...alt, zeit: String(jetzt) })).toBeInstanceOf(Ort);
+  });
+
+  it('zählt keine Zeit bei verstellter Uhr und höchstens 30 Tage', () => {
+    expect(takteZwischen(5000, 4000)).toBe(0);
+    expect(takteZwischen(0, 8 * STUNDE)).toBe(576_000);
+    expect(takteZwischen(0, 10_000 * 24 * STUNDE)).toBe(30 * 24 * 72_000);
+    for (const text of ['', 'x', '-5', 'NaN']) expect(gesicherteZeit(text, 77)).toBe(77);
+  });
+
+  it('holt acht Stunden der Beispielfabrik genau nach und baut danach weiter', () => {
+    const [genau, geholt] = [new Ort(neueFabrik('echazwerk')), new Ort(neueFabrik('echazwerk'))];
+    const zug = { art: 'haus', type: BUILDING.mill, feld: 120 * SPEC.width + 60, ware: -1 } as const;
+    for (const o of [genau, geholt]) expect(o.baue(zug)).toBeNull();
+    const fassung = geholt.bau().fassung;
+    genau.rechne(genau.site.tick + 576_000, Infinity);
+    const bericht = geholt.nachholen(576_000);
+    expect(siteFingerprint(geholt.site)).toBe(siteFingerprint(genau.site));
+    expect(bericht).toMatchObject({ geschaetzt: false });
+    expect(bericht.geliefert).toBeGreaterThan(100_000);
+    expect(bericht.volleLager).toBeGreaterThan(0);
+    expect(geholt.bau().fassung).toBeGreaterThan(fassung);
+    expect(geholt.nimmZurueck()).toBeNull();
+    expect(geholt.wiederhole()).toBeNull();
+  });
+
+  it('löst das Ziel der Stufe durch Nachholen nie aus', () => {
+    const ort = new Ort(neueFabrik('echazwerk'));
+    const frisch = new Spielstufe();
+    frisch.ueberspringe(ort.site);
+    ort.nachholen(576_000, () => 0.6);
+    frisch.ueberspringe(ort.site);
+    expect(frisch.zaehle(ort.site)).toBe(false);
+    expect(frisch.stand(ort.site)).toMatchObject({ rate: 0, geschafft: false });
+    // Danach zählt wieder, was wirklich ankommt.
+    let geschafft = false;
+    for (let i = 0; i < 1200 && !geschafft; i++) {
+      ort.rechne(ort.site.tick + 1, Infinity);
+      geschafft = frisch.zaehle(ort.site);
+    }
+    expect(geschafft).toBe(true);
+  });
+
+  it('sagt in kurzen Sätzen, was geschah', () => {
+    const r = { ms: 3 * STUNDE, geliefert: 2160, volleLager: 2, geschaetzt: false, zielOffen: false };
+    expect(rueckkehrText(r)).toBe('Du warst 3 Stunden weg. Deine Fabrik hat weitergearbeitet. 2.160 Waren kamen ans Ziel. 2 Lager sind jetzt voll.');
+    expect(rueckkehrText({ ...r, ms: 60_000, geliefert: 0, volleLager: 1, zielOffen: true })).toBe('Du warst eine Minute weg. Deine Fabrik hat weitergearbeitet. Ein Lager ist jetzt voll. Für dein Ziel zählen die Mutscheln ab jetzt.');
+    expect(rueckkehrText({ ...r, geschaetzt: true })).toContain('Ungefähr 2.160 Waren');
+    expect(rueckkehrText({ ...r, ms: 40 * 24 * STUNDE })).toContain('40 Tage weg. Deine Fabrik hat 30 Tage davon');
   });
 });

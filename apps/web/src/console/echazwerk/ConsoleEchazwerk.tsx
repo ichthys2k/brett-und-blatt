@@ -2,11 +2,12 @@
  * Echazwerk (#2577): Bauansicht der Baufläche in Pfullingen, unverlinkt unter `#/echazwerk`. Eine Probe mit laufender
  * Beispielfabrik, in der man baut (Bedienung als Daten in `bedienung.ts`). Prüf-Parameter: `fabrik=gross` (voller Werkort, nie
  * gesichert), `technik=1` (Messwerte). Mit `?stufe=1` die erste Spielstufe: eigener Stand, leere Fläche, Anleitung bis
- * 6 Mutscheln je Minute (`stufe.ts`).
+ * 6 Mutscheln je Minute (`stufe.ts`). Ohne Stufe drei Speicherplätze (`Platzwahl.tsx`).
  */
 import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { navigate, paths } from '../../lib/router';
@@ -21,7 +22,10 @@ import { Lupe } from './Lupe';
 import { StufenAnzeige } from './StufenAnzeige';
 import { Traeger } from './Traeger';
 import { BAUTEN, auftrag } from './stufe';
-import type { Hinweis } from './protokoll';
+import { gemerkterPlatz, merkePlatz } from './platzMerker';
+import { PLAETZE, platzName, type Hinweis, type Platz, type Speicherplatz } from './protokoll';
+import { Platzwahl } from './Platzwahl';
+import { Rueckkehrer } from './Rueckkehrer';
 import type { FabrikSzene } from './szene';
 import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
 import type { KameraGriff } from './steuerung';
@@ -39,8 +43,8 @@ const NAH_STUFE = [40, 30] as const;
 
 const HINWEISE: Record<Hinweis, string> = {
   fremd: 'Das Echazwerk ist schon in einem anderen Fenster offen. Hier wird nichts gespeichert.',
-  neuer: 'Dein Stand stammt aus einer neueren Fassung. Er bleibt erhalten, hier läuft nur ein Beispiel.',
-  kaputt: 'Dein Stand lässt sich nicht lesen. Er bleibt liegen, hier läuft nur ein Beispiel.',
+  neuer: 'Dein Stand stammt aus einer neueren Fassung. Er bleibt erhalten, hier wird nichts gespeichert.',
+  kaputt: 'Dein Stand lässt sich nicht lesen. Er bleibt liegen, hier wird nichts gespeichert.',
   speicher: 'Dieses Gerät speichert gerade nicht. Das Echazwerk läuft trotzdem.',
 };
 
@@ -176,12 +180,17 @@ function Messung({ werk, szene, feld }: { werk: Werk; szene: React.RefObject<Fab
 }
 
 export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
-  const [platz, technik] = useMemo(() => {
+  const [fest, technik] = useMemo((): [Platz | null, boolean] => {
     const p = parameter();
-    return [stufe ? ('stufe' as const) : p.get('fabrik') === 'gross' ? ('gross' as const) : ('echazwerk' as const), p.get('technik') === '1'];
+    return [stufe ? 'stufe' : p.get('fabrik') === 'gross' ? 'gross' : null, p.get('technik') === '1'];
   }, [stufe]);
+  const [gewaehlt, setGewaehlt] = useState<Speicherplatz>(gemerkterPlatz);
+  const [platzwahl, setPlatzwahl] = useState(false);
+  const platz = fest ?? gewaehlt;
+  const freierPlatz = PLAETZE.find((p) => p === platz);
   const werk = useMemo(() => holeWerk(platz), [platz]);
   const stand = useSyncExternalStore(werk.abonniere, () => werk.stand);
+  const begruesst = useCallback(() => werk.begruesst(), [werk]);
   const dpr = useGrafikDpr();
   const szene = useRef<FabrikSzene | null>(null);
   const merkeSzene = useCallback((s: FabrikSzene | null) => void (szene.current = s), []);
@@ -249,22 +258,37 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
           <BauKamera bauen={!SCHIEBT.has(bauer.werkzeug.art)} stufe={stufe} griff={griff} />
           {stufe && <Traeger ziel={ziel} werk={werk} />}
           {umgebung && <primitive object={umgebung.root} />}
-          <FabrikInWelt werk={werk} onSzene={merkeSzene} />
+          <FabrikInWelt key={platz} werk={werk} onSzene={merkeSzene} />
           <BauZeiger bauer={bauer} werk={werk} onLupe={setLupe} />
           {technik && <Messung werk={werk} szene={szene} feld={feld} />}
         </Canvas>
         <div className="ezw-oben">
           <button type="button" className="ezw-knopf" onClick={() => navigate(paths.menu)}>← Menü</button>
+          {freierPlatz && <button type="button" className="ezw-knopf" aria-haspopup="dialog" onClick={() => setPlatzwahl(true)}>{platzName(freierPlatz)}</button>}
           <span className="ezw-schild" role="status">
             {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : stufe ? 'Echazwerk, Stufe 1' : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
           </span>
           {anleitung && <StufenAnzeige werk={werk} stufe={stand.stufe!} auftrag={anleitung} />}
+          {stand.rueckkehr && <Rueckkehrer rueckkehr={stand.rueckkehr} onZu={begruesst} />}
         </div>
         {technik && <pre ref={feld} className="ezw-technik" data-testid="echazwerk-technik" />}
         {lupe && stand.bau && <Lupe ort={lupe} bau={stand.bau} vorschau={bauer.vorschau} breite={window.innerWidth} />}
         <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: BAUTEN, naechstes: anleitung?.bau ?? null } : undefined}>
-          {platz === 'echazwerk' && <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>}
+          {freierPlatz && <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>}
         </Bauleiste>
+        {platzwahl && freierPlatz && createPortal(
+          <Platzwahl
+            platz={freierPlatz}
+            werk={werk}
+            onZu={() => setPlatzwahl(false)}
+            onWahl={(neu) => {
+              merkePlatz(neu);
+              setGewaehlt(neu);
+              setPlatzwahl(false);
+            }}
+          />,
+          document.body,
+        )}
       </div>
     </ConsoleFrame>
   );
