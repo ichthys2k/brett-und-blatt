@@ -76,7 +76,7 @@ try {
   };
   // Mit dem Steuerkreuz hinunter und wieder hinauf darf in keiner Spielart eine Zeile fehlen.
   const row = () => page.evaluate(() => { const el = document.activeElement?.closest('.sng-lobby [role="group"]'); return el ? document.getElementById(el.getAttribute('aria-labelledby'))?.textContent ?? '' : ''; });
-  for (const [mode, rows] of [['Klassisch', ['Spielart', 'Karte', 'Squad-Größe', 'Bots', 'Plätze']], ['Kurze Runde', ['Spielart', 'Karte', 'Squad-Größe', 'Bots', 'Plätze']], ['Gemeinsam gegen Bots', ['Spielart', 'Karte', 'Bot-Squads', 'Plätze']]]) {
+  for (const [mode, rows] of [['Klassisch', ['Spielart', 'Karte', 'Squad-Größe', 'Bots', 'Plätze']], ['Kurze Runde', ['Spielart', 'Karte', 'Squad-Größe', 'Bots', 'Plätze']], ['Gemeinsam gegen Bots', ['Spielart', 'Karte', 'Bot-Squads', 'Plätze']], ['Völkerball', ['Spielart', 'Bots', 'Plätze']]]) {
     const button = page.getByRole('button', { name: mode, exact: true });
     await button.focus();
     await press(A);
@@ -93,7 +93,9 @@ try {
   await page.getByRole('button', { name: 'Klassisch', exact: true }).focus();
   await press(A);
   await done('Alle Zeilen der Aufstellung in jeder Spielart erreichbar');
-  await go(/Zu zweit/, [DOWN, DOWN, RIGHT, RIGHT, LEFT, LEFT]);
+  // Die Spielarten brechen je nach Breite in mehrere Zeilen um: erst hinunter bis zur Squad-Größe, dann zur Seite.
+  for (let i = 0; i < 6 && (await row()) !== 'Squad-Größe'; i += 1) await press(DOWN);
+  await go(/Zu zweit/, [RIGHT, RIGHT, LEFT, LEFT]);
   await press(A);
   await go(/start-round/, [DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN]);
   await done('Aufstellung mit dem Steuerkreuz', 'aufstellung');

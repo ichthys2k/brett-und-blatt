@@ -2,7 +2,7 @@ import { Rng } from '@brett-und-blatt/engine';
 import { ITEMS, ITEM_TYPES, foundCount, type Rarity } from './items';
 import { freezeLeft, freezeView, type FreezeView } from './frost';
 import type { ArenaSpots } from './map';
-import { VORRAT_BALLS } from './modi';
+import { VB_HALF_W, VB_START_BALLS, VORRAT_BALLS, homeSide } from './modi';
 import * as T from './tuning';
 import type { Figure, GroundItem, RoundState } from './types';
 
@@ -41,6 +41,16 @@ function itemFor(rng: Rng, spot: ArenaSpots['loot'][number], id: number): Ground
 
 /** Ein Startpunkt je Figur: Teams stehen sich in Nord und Süd gegenüber, sonst alle möglichst weit auseinander. */
 export function startSpots(s: RoundState, swap = false): Spot[] {
+  // Völkerball: jedes Team in seiner Hälfte, abwechselnd weiter vorn und hinten; die Seiten wechseln nie.
+  if (s.mode === 'voelkerball') {
+    const seen = new Map<number, number>();
+    return s.figures.map((f) => {
+      const n = seen.get(f.squad) ?? 0;
+      seen.set(f.squad, n + 1);
+      const step = (2 * VB_HALF_W - 3) / Math.max(1, s.squadSize - 1);
+      return { x: -VB_HALF_W + 1.5 + n * step, z: homeSide(f.squad) * (n % 2 ? 9 : 6) };
+    });
+  }
   const rng = Rng.fromSeed(s.seed, 'startpunkte');
   const free = rng.shuffle([...spotsOf(s).spawns]);
   if (s.squadSize > 1) {
@@ -83,6 +93,7 @@ export function startArena(s: RoundState, floor: (x: number, z: number) => numbe
     f.guardT = 0;
   });
   if (s.mode === 'vorrat') for (const f of s.figures) f.balls = VORRAT_BALLS;
+  else if (s.mode === 'voelkerball') for (const f of s.figures) f.balls = VB_START_BALLS;
   else layLoot(s, Rng.fromSeed(s.seed, 'loot'));
 }
 
