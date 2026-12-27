@@ -24,6 +24,7 @@ import {
   type StoryFacts,
 } from '../packages/quests/src';
 import { AUFTRAG_REICHWEITE, GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, aktiveStellen, abrechnung, externerTeil, fuhre, messung, meterText, peilung, type AuftragsAktion, type Lage } from '../packages/worlds/mutschelbach/src/auftraege';
+import { GEWICHTE, gatterFuer, strahl } from '../packages/worlds/mutschelbach/src/handgriffe';
 import { AUFTRAEGE, auftragMitId } from '../packages/worlds/mutschelbach/src/auftragsDaten';
 import { ECHAZ } from '../packages/worlds/mutschelbach/src/geografie';
 import { BOXEN, RASTPLAETZE } from '../packages/worlds/mutschelbach/src/parcours';
@@ -51,7 +52,7 @@ describe('Aufträge in der Stadt', () => {
       expect(c.steps.length).toBeGreaterThanOrEqual(3);
       expect(c.steps.length).toBeLessThanOrEqual(5);
     }
-    expect(ERRAND_CHAPTERS).toHaveLength(12);
+    expect(ERRAND_CHAPTERS).toHaveLength(18);
   });
 
   it('die Gewichte der Säcke stimmen und beide Fuhren sind möglich', () => {
@@ -210,6 +211,75 @@ describe('Aufträge in der Stadt', () => {
         const r = externerTeil(daten, new Set(deedDone(chapter, state, step)), { art: m.ausloeser, index: i + 1 })!;
         state = doStoryDeed(chapter, state, step.id, r.teil, 5);
       });
+    } else if (m.art === 'werfen') {
+      for (const r of m.runden) {
+        tu({ art: 'weiter' });
+        while ((lage.wahl ?? 0) % 3 === r.richtig) tu({ art: 'weiter' });
+        const daneben = tu({ art: 'werfen' });
+        expect(daneben.teil).toBeUndefined();
+        expect(daneben.meldung).toContain('wieder heraus');
+        while ((lage.wahl ?? 0) % 3 !== r.richtig) tu({ art: 'weiter' });
+        expect(tu({ art: 'werfen' }).teil).toBe(r.teil);
+      }
+    } else if (m.art === 'angeln') {
+      // Erst alles falsch machen, dann richtig: Jede Primzahl kommt wieder.
+      for (let i = 0; i < m.fische.length; i += 1) {
+        tu({ art: 'auswerfen' });
+        expect(tu({ art: 'fang', behalten: !m.fische[lage.fisch!]!.teil }).teil).toBeUndefined();
+      }
+      for (let i = 0; i < 2 * m.fische.length && deedDone(chapter, state, step).length < step.deed!.parts.length; i += 1) {
+        tu({ art: 'auswerfen' });
+        const f = m.fische[lage.fisch!]!;
+        expect(tu({ art: 'fang', behalten: !!f.teil }).teil).toBe(f.teil);
+      }
+    } else if (m.art === 'wiegen') {
+      const auflegen = (g: number) => {
+        while (GEWICHTE[(lage.wahl ?? 0) % (GEWICHTE.length + 1)] !== g) tu({ art: 'weiter' });
+        tu({ art: 'auflegen' });
+      };
+      for (const r of m.runden) {
+        // Zu viel und wieder herunter.
+        auflegen(500);
+        auflegen(500);
+        auflegen(500);
+        auflegen(500);
+        while ((lage.gewichte ?? []).length) {
+          while ((lage.wahl ?? 0) % (GEWICHTE.length + 1) !== GEWICHTE.length) tu({ art: 'weiter' });
+          tu({ art: 'auflegen' });
+        }
+        expect(tu({ art: 'antworten' }).teil, 'ohne Gleichgewicht').toBeUndefined();
+        let rest = r.pakete * r.paket + r.dazu;
+        for (const g of GEWICHTE) for (; rest >= g; rest -= g) auflegen(g);
+        expect(rest).toBe(0);
+        const falsch = r.wahl.findIndex((w) => w !== r.paket);
+        while ((lage.wahl ?? 0) % r.wahl.length !== falsch) tu({ art: 'weiter' });
+        const nein = tu({ art: 'antworten' });
+        expect(nein.teil).toBeUndefined();
+        expect(nein.meldung).toBeTruthy();
+        while (r.wahl[(lage.wahl ?? 0) % r.wahl.length] !== r.paket) tu({ art: 'weiter' });
+        expect(tu({ art: 'antworten' }).teil).toBe(r.teil);
+      }
+    } else if (m.art === 'trittsteine') {
+      expect(tu({ art: 'betreten', station: 's120' }).teil).toBeUndefined();
+      for (const stein of [...m.steine].sort((a, b) => a.wert - b.wert)) expect(tu({ art: 'betreten', station: stein.teil }).teil).toBe(stein.teil);
+    } else if (m.art === 'spiegel') {
+      for (const f of m.fenster) {
+        const alle = m.spiegel.map((x) => x.id);
+        const ziel = teilmengen(alle).find((t) => strahl(m, t).trifft === f.teil)!;
+        const jetzt = lage.gedreht ?? [];
+        let teil: string | undefined;
+        for (const id of alle.filter((a) => ziel.includes(a) !== jetzt.includes(a))) teil = tu({ art: 'drehen', spiegel: id }).teil ?? teil;
+        expect(deedDone(chapter, state, step), f.teil).toContain(f.teil);
+      }
+    } else if (m.art === 'huetten') {
+      for (const t of m.tiere) {
+        tu({ art: 'nehmen', ding: t.teil });
+        const falsch = tu({ art: 'betreten', station: m.gatter.find((g) => g.id !== gatterFuer(m, t.zahl))!.id });
+        expect(falsch.teil).toBeUndefined();
+        expect(falsch.lage.traegt).toBe(t.teil);
+        expect(falsch.meldung).toContain('nicht durch');
+        expect(tu({ art: 'betreten', station: gatterFuer(m, t.zahl)! }).teil).toBe(t.teil);
+      }
     } else if (m.art === 'suchen') {
       for (const f of m.funde) {
         expect(tu({ art: 'zaehlen', fund: f.id, alsBallen: f.art !== 'ballen' }).teil).toBeUndefined();
