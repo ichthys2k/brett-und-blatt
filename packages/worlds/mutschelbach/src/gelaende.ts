@@ -5,6 +5,7 @@ import { flussDistance } from './geografie';
 import { kranzTon } from './kranz';
 import { BETT_Y, WASSER_Y, type Relief } from './relief';
 import { seedNumber, valueNoise } from './rng';
+import { felsFrei, inDerAlb } from './trauf';
 import { WELT_SEED } from './spec';
 import { artAus, bodenFelder, type Boden, type BodenFelder } from './umland';
 
@@ -117,6 +118,14 @@ function farbe(boden: Boden, h: number, grund: readonly [number, number, number]
 export const SAND_FARBE: readonly [number, number, number] = farbe('sand', 0);
 export const WEG_FARBE: readonly [number, number, number] = farbe('weg', 0);
 
+/** Probe „Albtrauf“: Waldboden an den Hängen, Kalk statt grauem Fels. */
+function albFarbe(boden: Boden, h: number, steil: number, grund: readonly [number, number, number]): readonly [number, number, number] {
+  if (boden === 'fels') return [0xdc, 0xd6, 0xc0];
+  if (boden !== 'wiese') return grund;
+  const wald = Math.min(1, Math.max(0, (h - 8) / 20)) * Math.min(1, Math.max(0, (steil - 0.18) / 0.25));
+  return [grund[0] + (0x3f - grund[0]) * wald, grund[1] + (0x60 - grund[1]) * wald, grund[2] + (0x33 - grund[2]) * wald];
+}
+
 /** Felder für vom Welt-Editor bemalten Boden: genau diese Art, alle anderen nicht. */
 function bemaltFelder(art: Boden): BodenFelder {
   return [art === 'acker' ? 1 : -1, art === 'sand' ? 1 : -1, art === 'fels' ? 1 : -1, art === 'weg' ? 1 : -1];
@@ -143,8 +152,11 @@ export function kulissenPunkt(relief: Relief, seed: number, x: number, z: number
   const e = KULISSE.schritt / 4;
   const steil = Math.hypot(relief.y(x + e, z) - relief.y(x - e, z), relief.y(x, z + e) - relief.y(x, z - e)) / (2 * e);
   const art = artAus(bodenFelder(seed, x, z, h, steil, KULISSE.schritt / 4));
-  const boden: Boden = art === 'weg' || art === 'sand' ? 'wiese' : art;
-  return { y: h > WASSER_Y ? Math.max(0.2, h - 1.5) : h, farbe: farbe(boden, h, grundFarbe(boden, x, z)) };
+  let boden: Boden = art === 'weg' || art === 'sand' ? 'wiese' : art;
+  const alb = inDerAlb(x, z);
+  if (alb) boden = steil > 1.15 && felsFrei(x) ? 'fels' : boden === 'fels' ? 'wiese' : boden;
+  const grund = alb ? albFarbe(boden, h, steil, grundFarbe(boden, x, z)) : grundFarbe(boden, x, z);
+  return { y: h > WASSER_Y ? Math.max(0.2, h - 1.5) : h, farbe: farbe(boden, h, grund) };
 }
 
 /** Baut das Netz der Kachel `(cx, cz)` mit Gitterweite `step`. */
@@ -185,7 +197,11 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
       // Vom Welt-Editor bemalter Boden behält seine Farbe, ohne Tönung der Landschaft.
       const bemalt = relief.boden?.(x, z);
       const f = bemalt ? bemaltFelder(bemalt) : bodenFelder(seed, x, z, h, Math.hypot(dx, dz), step);
-      const von = (art: Boden) => farbe(art, h, bemalt ? FARBEN[art] : grundFarbe(art, x, z));
+      // Alb: Fels nur an wirklich steilen Stellen (heller Kalk), die Hänge darunter tragen dunklen Waldboden.
+      const alb = !bemalt && inDerAlb(x, z);
+      const steil = Math.hypot(dx, dz);
+      if (alb && f[3] < 0) f[2] = steil > 1.15 && felsFrei(x) ? 1 : -1;
+      const von = (art: Boden) => farbe(art, h, bemalt ? FARBEN[art] : alb ? albFarbe(art, h, steil, grundFarbe(art, x, z)) : grundFarbe(art, x, z));
       const g = von('wiese');
       const a = von('acker');
       const s = von('fels');

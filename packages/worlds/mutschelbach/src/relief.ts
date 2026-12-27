@@ -1,12 +1,13 @@
 import { mitAlbtrauf } from './albtrauf';
 import { ALT_ACHALM, altEchazDistance } from './altGeografie';
 import { BRUECKEN } from './brueckenOrte';
-import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance, traufZ } from './geografie';
+import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance } from './geografie';
 import { fernHoehe } from './ferne';
 import { ebneOrtschaften, mitMuehlkanal } from './ortschaften';
 import { seedNumber, valueNoise } from './rng';
 import { mitKueste } from './kranz';
 import { STADT_R, WELT_ALT, WELT_SEED } from './spec';
+import { traufKante, traufProfil } from './trauf';
 import { stauseeHoehe } from './stausee/form';
 
 /*
@@ -64,9 +65,9 @@ function grundHuegel(seed: number, x: number, z: number): number {
   // Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Flüsse).
   let h = 18 * smooth(0.45, 0.85, valueNoise(seed + 21, x, z, 260)) + (valueNoise(seed + 22, x, z, 70) - 0.5) * 2 + 0.9;
   // Albtrauf: Anstieg nach Süden mit rauer Kante.
-  const t = traufZ(x);
-  const s = smooth(t - 120, t + 100, z);
-  h += s * (90 + (valueNoise(seed + 23, x, z, 60) - 0.5) * 24);
+  const d = z - traufKante(x);
+  // Die sanften Hügel laufen zur Stufe hin aus, oben ist die Alb fast eben.
+  h = h * (1 - smooth(-150, -10, d)) + traufProfil(d) + smooth(-10, 40, d) * (valueNoise(seed + 23, x, z, 60) - 0.5) * 7;
   return h;
 }
 
