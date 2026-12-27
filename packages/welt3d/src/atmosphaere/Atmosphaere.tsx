@@ -5,7 +5,7 @@
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
 import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, dunst, landschaftsAnteil, wetterleuchten, donnerAm, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
-import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
+import { BODEN_WETTER, KENNEY_WIND, WETTER_AB_STUFE } from '@brett-und-blatt/kenney3d';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -18,7 +18,6 @@ import {
   NeutralToneMapping,
   NormalBlending,
   PointsMaterial,
-  Vector2,
   type DirectionalLight,
   type Group,
   type HemisphereLight,
@@ -31,6 +30,7 @@ import { Lichtbahnen } from './Lichtbahnen';
 import { nachtlicht } from './nachtlicht';
 import { Niederschlag, treibgutFarbe } from './Niederschlag';
 import { Sonnenschatten } from './Sonnenschatten';
+import { TAGESLICHT } from './tageslicht';
 
 export interface AtmosphaereProps {
   stimmung?: Stimmung | undefined;
@@ -62,11 +62,8 @@ export const DUNST = { uDunst: { value: 0 } };
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
 const SICHTBAR_MAX = 14;
 
-/**
- * Was das Wetter mit dem Boden macht (#2438), als Uniforms zum Einhängen in Bodenmaterialien: nass, verschneit und die
- * Stärke ziehender Wolkenschatten. `Atmosphaere` schreibt sie; ohne sie bleibt alles 0.
- */
-export const BODEN_WETTER = { uNass: { value: 0 }, uSchneeDecke: { value: 0 }, uWolkenSchatten: { value: 0 }, uWolkenZug: { value: new Vector2() }, uHimmelFarbe: { value: new Color() } };
+/** Was das Wetter mit dem Boden macht (#2438); die Werte selbst liegen beim Baukasten (`kenney3d`, `wetter.ts`). */
+export { BODEN_WETTER };
 
 let rund: CanvasTexture | null = null;
 /** Weicher runder Punkt für alle Teilchen. */
@@ -103,6 +100,7 @@ function Teilchen({ anzahl, farbe, farbe2, groesse, deckung = 1, leuchtend, bewe
     for (let i = 0; i < anzahl; i += 1) (streu(i, 9) < 0.5 ? a : b).toArray(farben, i * 3);
     g.setAttribute('color', new BufferAttribute(farben, 3));
     const m = new PointsMaterial({ map: punktBild(), size: groesse, vertexColors: true, transparent: true, opacity: deckung, depthWrite: false, blending: leuchtend ? AdditiveBlending : NormalBlending });
+    if (leuchtend) m.userData.glut = 3;
     return [g, m];
   }, [anzahl, farbe, farbe2, groesse, deckung, leuchtend]);
   useEffect(() => () => {
@@ -184,7 +182,7 @@ function Schein({ x, y, z, r, stark }: { x: number; y: number; z: number; r: num
   return (
     <group position={[x, y, z]}>
       <sprite position={[0, 1.6, 0]} scale={[r * 0.7, r * 0.7, 1]}>
-        <spriteMaterial map={punktBild()} color="#ffd27a" transparent opacity={0.75 * stark} depthWrite={false} blending={AdditiveBlending} />
+        <spriteMaterial userData={{ glut: 2.2 }} map={punktBild()} color="#ffd27a" transparent opacity={0.75 * stark} depthWrite={false} blending={AdditiveBlending} />
       </sprite>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
         <planeGeometry args={[r * 2, r * 2]} />
@@ -223,7 +221,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     return () => {
       scene.background = alteFarbe;
       scene.fog = alterNebel;
-      BODEN_WETTER.uNass.value = BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWolkenSchatten.value = 0;
+      BODEN_WETTER.uNass.value = BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWolkenSchatten.value = BODEN_WETTER.uWetterAn.value = 0;
       KENNEY_WIND.uWind.value.set(0, 0);
       DUNST.uDunst.value = 0;
     };
@@ -266,6 +264,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const nachziehen = (u: { value: number }, ziel: number, auf: number, ab: number) => {
       u.value += (ziel - u.value) * (erstes.current ? 1 : Math.min(1, dt * (ziel > u.value ? auf : ab)));
     };
+    BODEN_WETTER.uWetterAn.value = grafik.stufe >= WETTER_AB_STUFE && !gl.xr.isPresenting ? 1 : 0;
     nachziehen(BODEN_WETTER.uNass, Math.max(wetter.regen, land?.regen ?? 0), 0.25, 0.03);
     nachziehen(BODEN_WETTER.uSchneeDecke, Math.max(wetter.schnee, land?.schnee ?? 0), 0.08, 0.02);
     const bewoelkt = Math.max(wetter.wolken, land?.wolken ?? 0);
@@ -305,6 +304,8 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     // Lichtfarben folgen der Tageszeit: mittags wie gehabt, morgens und abends golden, nachts bläulich.
     const nachtAnteil = Math.min(1, h.nacht);
     const daemmer = Math.max(0, 1 - h.tag - nachtAnteil) * (1 - grauDa);
+    TAGESLICHT.nacht = nachtAnteil;
+    TAGESLICHT.daemmer = daemmer;
     tonSonne.set('#ffffff').lerp(ziel.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb'), daemmer * 0.6).lerp(ziel.set('#9db4ff'), nachtAnteil);
     tonOben.set('#ffffff').lerp(ziel.set('#d8ccf4'), daemmer).lerp(ziel.set('#8fa0e0'), nachtAnteil);
     // Nur der Farbton ändert sich, nicht die Helligkeit: Abend und Nacht bleiben so lesbar wie bisher.

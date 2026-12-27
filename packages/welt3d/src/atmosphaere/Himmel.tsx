@@ -6,7 +6,8 @@ import { BackSide, Color, ShaderMaterial, Vector3, type Mesh, Vector2 } from 'th
  * Himmel mit Verlauf, Sonne, Mond, Sternen und ziehenden Wolken: eine Kuppel um die Kamera, ein Zeichenaufruf, keine
  * Textur. Sie wird nach den festen Dingen gezeichnet, damit verdeckte Pixel nichts kosten. Die Farbe am
  * Horizont ist die Nebelfarbe der Welt, damit die Ferne ohne Kante übergeht; Tageszeit und Höhle wirken darüber mit.
- * In VR wird er nicht gezeichnet (keine zusätzlichen Dreiecke je Auge); dort bleibt der einfarbige Hintergrund.
+ * In VR steht an seiner Stelle ein stark vereinfachter Himmel (Verlauf, Sonne, Mond, Sterne, keine Wolken): ein
+ * bildfüllendes Dreieck, also ein Zeichenaufruf und ein Dreieck je Auge, je Bildpunkt nur wenige Rechnungen.
  */
 
 export interface HimmelStand {
@@ -227,6 +228,55 @@ void main() {
 }
 `;
 
+/*
+ * Ohne Kuppel: Die Blickrichtung folgt je Auge aus der Projektion. Eine grobe Kuppel zeigte im Prüf-Browser bei weitem
+ * Blickfeld in einer Bildecke einen Keil in Horizontfarbe (große, am Rand der Sicht beschnittene Dreiecke).
+ */
+const VR_VERTEX = /* glsl */ `
+varying vec3 vRichtung;
+void main() {
+  vec4 fern = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0);
+  vRichtung = transpose(mat3(viewMatrix)) * (fern.xyz / fern.w);
+  gl_Position = vec4(position.xy, 1.0, 1.0);
+}
+`;
+
+/** Ein Dreieck, das das ganze Bild bedeckt. */
+const BILDFUELLEND = new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]);
+
+const VR_FRAGMENT = /* glsl */ `
+uniform vec3 uHorizont;
+uniform float uGrau;
+uniform vec3 uZenit;
+uniform vec3 uSchein;
+uniform float uSterne;
+uniform vec3 uSonne;
+uniform vec3 uMond;
+varying vec3 vRichtung;
+void main() {
+  vec3 v = normalize(vRichtung);
+  vec3 oben = uHorizont * mix(uZenit, vec3(0.55, 0.6, 0.68), uGrau);
+  vec3 farbe = mix(uHorizont, oben, clamp(v.y * 2.2, 0.0, 1.0));
+  float ueber = smoothstep(-0.02, 0.03, v.y);
+  float s = max(dot(v, uSonne), 0.0);
+  farbe += uSchein * (pow(s, 24.0) * 0.28 + pow(s, 400.0) * 0.35) * (1.0 - uGrau);
+  farbe = mix(farbe, mix(uSchein, vec3(1.0), 0.6), smoothstep(0.99915, 0.99955, s) * ueber * step(0.01, uSchein.r));
+  if (uSterne > 0.0) {
+    // Gröberes Gitter als am Bildschirm: Die Sterne bleiben in der Brille größer als ein Bildpunkt und flimmern nicht.
+    vec3 gitter = v * 70.0;
+    vec3 p = fract(floor(gitter) * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    float wurf = fract((p.x + p.y) * p.z);
+    float stern = step(0.975, wurf) * smoothstep(0.24, 0.08, length(fract(gitter) - 0.5));
+    farbe += vec3(stern * (0.45 + 0.55 * fract(wurf * 97.0))) * uSterne * smoothstep(0.02, 0.2, v.y);
+    float scheibe = smoothstep(0.9993, 0.99958, dot(v, uMond)) * ueber;
+    farbe = mix(farbe, vec3(0.93, 0.94, 0.88), scheibe * min(uSterne * 2.0, 1.0));
+  }
+  gl_FragColor = vec4(farbe, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
 export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
   const stand = useMemo<HimmelStand>(() => ({ horizont: new Color('#cde9fb'), grau: 0, wolken: 1, dichte: 1, zenit: new Vector3(0.42, 0.66, 1), schein: new Color(0, 0, 0), sterne: 0, sonne: new Vector3(0, -1, 0), mond: new Vector3(0, -1, 0) }), []);
   const material = useMemo(
@@ -243,9 +293,14 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
   );
   const ruhig = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   useEffect(() => () => material.dispose(), [material]);
+  // Dieselben Werte (Uniforms) wie die große Kuppel, nur der Shader ist schlicht.
+  const brille = useMemo(() => new ShaderMaterial({ uniforms: material.uniforms, vertexShader: VR_VERTEX, fragmentShader: VR_FRAGMENT, depthWrite: false }), [material]);
+  useEffect(() => () => brille.dispose(), [brille]);
   const kuppel = useRef<Mesh>(null);
+  const vrKuppel = useRef<Mesh>(null);
   useFrame(({ clock, gl }) => {
     if (kuppel.current) kuppel.current.visible = !gl.xr.isPresenting;
+    if (vrKuppel.current) vrKuppel.current.visible = gl.xr.isPresenting;
     lies(stand);
     material.uniforms.uGrau!.value = stand.grau;
     material.uniforms.uWolken!.value = stand.wolken;
@@ -263,9 +318,16 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
     material.uniforms.uFront!.value.set(...(stand.front ?? [0, 0]));
   });
   return (
-    <mesh ref={kuppel} material={material} renderOrder={10} frustumCulled={false}>
-      <sphereGeometry args={[60, 16, 8]} />
-    </mesh>
+    <>
+      <mesh ref={kuppel} material={material} renderOrder={10} frustumCulled={false}>
+        <sphereGeometry args={[60, 16, 8]} />
+      </mesh>
+      <mesh ref={vrKuppel} material={brille} renderOrder={10} frustumCulled={false} visible={false}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[BILDFUELLEND, 3]} />
+        </bufferGeometry>
+      </mesh>
+    </>
   );
 }
 

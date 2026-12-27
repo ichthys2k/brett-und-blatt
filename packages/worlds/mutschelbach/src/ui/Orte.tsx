@@ -120,7 +120,7 @@ function Flaechen({ relief }: { relief: Relief }) {
   useEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} frustumCulled={false}>
-      <shaderMaterial uniforms={uniforms} vertexShader={VERTEX} fragmentShader={FRAGMENT} transparent depthWrite={false} side={THREE.DoubleSide} />
+      <shaderMaterial userData={{ glut: 1.5 }} uniforms={uniforms} vertexShader={VERTEX} fragmentShader={FRAGMENT} transparent depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
   );
 }
@@ -195,6 +195,7 @@ function KloetzchenPortal({ ort, y }: { ort: Ort & { art: 'portal' }; y: number 
       </instancedMesh>
       <points ref={funkenNetz} geometry={funken} frustumCulled={false}>
         <shaderMaterial
+          userData={{ glut: 3 }}
           uniforms={uni}
           transparent
           depthWrite={false}

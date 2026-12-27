@@ -4,7 +4,8 @@
  */
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
-import { landStoff, mitBodenKachel, useSchlichterBoden, wasserStoff } from '@brett-und-blatt/welt3d/boden';
+import { landStoff, mitBodenKachel, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
+import { eigenerHimmel, uferNetz, wasserStoff } from '@brett-und-blatt/welt3d/stoffe';
 import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
@@ -221,10 +222,17 @@ export function RumpelLandschaft({ focusRef, far, vr = false }: { vr?: boolean; 
         ? { land: new MeshLambertMaterial({ vertexColors: true }), water: new MeshLambertMaterial({ color: '#5fb7dc', transparent: true, opacity: 0.86 }) }
         : {
             land: landStoff({ basis: RUMPEL_WATER_Y, wiese: LAND_TONES.grass, hoch: LAND_TONES.high, hochAb: 22, ufer: { grund: LAND_TONES.ground, sand: LAND_TONES.sand, bis: 1.3 } }),
-            water: wasserStoff('#5fb7dc', 0.86, time),
+            water: wasserStoff('#5fb7dc', 0.86, time, { himmel: eigenerHimmel(RUMPEL_HORIZON), ufer: true }),
           },
     [plain, time],
   );
+  // Die feine Fläche ist ein Gitter mit dem Uferabstand je Ecke (Schaum und Farbstufen).
+  const flaeche = useMemo(() => {
+    if (plain) return null;
+    const halb = (LAND.x1 - LAND.x0) / 2;
+    return uferNetz(RUMPEL_END_X / 2 - halb, -45, RUMPEL_END_X / 2 + halb, 45, 1.5, landHeight, RUMPEL_WATER_Y);
+  }, [plain]);
+  useEffect(() => () => flaeche?.dispose(), [flaeche]);
   useEffect(() => () => land.dispose(), [land]);
   useEffect(
     () => () => {
@@ -241,9 +249,13 @@ export function RumpelLandschaft({ focusRef, far, vr = false }: { vr?: boolean; 
   return (
     <group name="rmp-landschaft">
       <mesh geometry={land} material={stoff.land} />
-      <mesh ref={water} position={[RUMPEL_END_X / 2, RUMPEL_WATER_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} material={stoff.water}>
-        <planeGeometry args={[LAND.x1 - LAND.x0, 90]} />
-      </mesh>
+      {flaeche ? (
+        <mesh key="fein" ref={water} position={[0, RUMPEL_WATER_Y, 0]} geometry={flaeche} material={stoff.water} />
+      ) : (
+        <mesh key="schlicht" ref={water} position={[RUMPEL_END_X / 2, RUMPEL_WATER_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} material={stoff.water}>
+          <planeGeometry args={[LAND.x1 - LAND.x0, 90]} />
+        </mesh>
+      )}
       <KenneyMerged placements={RUMPEL_DECOR} cellSize={64} focusRef={focusRef} maxDistance={far} />
     </group>
   );

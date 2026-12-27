@@ -17,6 +17,10 @@ import {
   Vector4,
   type Texture,
 } from 'three';
+import { bodenKachel } from '../boden/kachel';
+import { useGrafik } from '../grafik';
+import { GLSL_HIMMEL, eigenerHimmel } from '../stoffe/himmel';
+import { GLSL_WELLEN } from '../stoffe/wellen';
 import { BLOCK_ATLAS_TILES, computeBlockAtlasLayout } from './atlas';
 import { TEXTURPAKETE, useTexturPaket } from './pakete';
 import type { ChunkData } from '../light/types';
@@ -386,6 +390,9 @@ uniform float uFogFar;
 uniform float uDaylight;
 uniform vec3 uBlockTint;
 uniform float uMinLight;
+uniform float uFein;
+uniform sampler2D uKachel;
+uniform float uWellenZeit;
 
 varying vec2 vTileUv;
 varying vec4 vTileRect;
@@ -394,7 +401,7 @@ varying vec2 vLight;
 varying vec2 vFlow;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
-
+${GLSL_HIMMEL}${GLSL_WELLEN}
 // Licht je Voxel (#1842): Himmel folgt dem Tag, Blocklicht leuchtet warm; nie dunkler als uMinLight (Kinderregel).
 vec3 voxelLight(vec2 l) {
   return max(max(vec3(l.x * uDaylight), l.y * uBlockTint), vec3(uMinLight));
@@ -426,9 +433,30 @@ void main() {
   vec4 texel = kachel(vec2(u, v));
 
   vec3 lit = texel.rgb * vColor * 1.04 * voxelLight(vLight);
+  float alpha = mix(0.78, texel.a, still);
+  // Auf den Wasseroberseiten spiegelt sich der Himmel, in Bildpunkten der Kachel (16 je Block), damit es klotzig bleibt.
+  if (uFein > 0.5 && still < 0.5 && vWorldNormal.y > 0.5) {
+    vec3 blick = normalize(cameraPosition - vWorldPos);
+    if (blick.y > 0.0) {
+      vec2 ort = (floor(vWorldPos.xz * 16.0) + 0.5) / 16.0;
+      float fern = 1.0 - smoothstep(20.0, 60.0, length(cameraPosition - vWorldPos));
+      vec4 welle = stWellen(uKachel, ort, uWellenZeit, 1.0 * (0.3 + 0.7 * fern));
+      vec3 r = reflect(-blick, welle.xyz);
+      r.y = abs(r.y);
+      // Nur unter freiem Himmel; Tag und Nacht kommen aus der Nebelfarbe, die auch der Himmel hat.
+      float frei = smoothstep(0.3, 0.9, vLight.x);
+      // Gedämpft, damit die Kachel darunter zu sehen bleibt.
+      float spiegel = stSpiegelung(dot(blick, welle.xyz)) * 0.75 * frei;
+      lit = mix(lit * (1.0 + welle.w * 0.35 * fern), stHimmel(r), spiegel);
+      float strich = step(0.075, welle.w) * step(welle.w, 0.1) * fern;
+      lit += (stHimmel(r) * 0.3 + 0.05 * uHimmelLicht) * strich * frei;
+      lit += stGlanz(r, 130.0) * 0.5 * frei * smoothstep(0.35, 0.9, uDaylight);
+      alpha = max(alpha, spiegel);
+    }
+  }
   float dist = length(cameraPosition - vWorldPos);
   float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
-  gl_FragColor = vec4(mix(lit, uFogColor, fog), mix(0.78, texel.a, still));
+  gl_FragColor = vec4(mix(lit, uFogColor, fog), alpha);
   #include <colorspace_fragment>
 }
 `;
@@ -466,6 +494,8 @@ export function useBlockAtlasTexture(
       side: FrontSide,
     });
 
+    const himmel = { ...eigenerHimmel(fogColor), uHimmelHorizont: { value: fogColor } };
+
     const water = new ShaderMaterial({
       uniforms: {
         uMap: { value: fallback as Texture },
@@ -479,6 +509,11 @@ export function useBlockAtlasTexture(
         uMinLight: { value: VOXEL_MIN_LIGHT },
         uNow: { value: voxelWaterClock() },
         uGrowStart: { value: -1000 },
+        uFein: { value: 0 },
+        uKachel: { value: bodenKachel() },
+        uWellenZeit: { value: 0 },
+        // Eigener Himmel: Der Horizont ist dieselbe Farbe wie der Nebel, die die Welt mit der Tageszeit nachführt.
+        ...himmel,
       },
       vertexShader: VOXEL_WATER_VERTEX_SHADER,
       fragmentShader: VOXEL_WATER_FRAGMENT_SHADER,
@@ -535,7 +570,15 @@ export function useBlockAtlasTexture(
     };
   }, [bundle]);
 
-  useFrame((_, dt) => {
+  // Himmelsspiegelung nicht auf „Sparsam“ und nicht in der Brille.
+  const { sparsam } = useGrafik();
+  const ruhig = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+
+  useFrame(({ gl }, dt) => {
+    const wasser = bundle.water.uniforms;
+    wasser.uFein!.value = sparsam || gl.xr.isPresenting ? 0 : 1;
+    wasser.uHimmelLicht!.value = Math.min(1, wasser.uDaylight!.value as number);
+    if (!ruhig) wasser.uWellenZeit!.value = ((wasser.uWellenZeit!.value as number) + Math.min(0.05, dt)) % 1000;
     bundle.water.uniforms.uTime!.value =
       ((bundle.water.uniforms.uTime!.value as number) + Math.min(0.05, dt)) % 1000;
     bundle.water.uniforms.uNow!.value = voxelWaterClock();

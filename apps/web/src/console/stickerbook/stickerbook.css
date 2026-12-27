@@ -428,3 +428,56 @@
     animation: none;
   }
 }
+
+/*
+ * Glanzfolie auf eingeklebten Stickern: ein ruhiger Regenbogenschimmer, über den ab und zu ein Lichtstreif zieht.
+ * Fehlende Plätze bleiben matt.
+ */
+:root[data-shell='console'] .kns-sb-got .kns-sb-art::after,
+:root[data-shell='console'] .kns-sb-paste .kns-sb-art::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 55%) 50%, transparent 58%) 130% 0 / 300% 100% no-repeat,
+    conic-gradient(from 200deg, rgb(255 110 190 / 17%), rgb(255 222 90 / 17%), rgb(90 225 170 / 15%), rgb(90 170 255 / 18%), rgb(190 120 255 / 17%), rgb(255 110 190 / 17%));
+  content: '';
+  pointer-events: none;
+  animation: kns-sb-glanz 7s ease-in-out infinite;
+}
+
+/* Die Zahl auf dem Sticker liegt über der Folie. */
+:root[data-shell='console'] .kns-sb-num {
+  z-index: 1;
+}
+
+/* Die Streifen ziehen nacheinander, nicht alle zugleich. */
+:root[data-shell='console'] .kns-sb-got:nth-child(3n + 2) .kns-sb-art::after {
+  animation-delay: 0.5s;
+}
+
+:root[data-shell='console'] .kns-sb-got:nth-child(3n) .kns-sb-art::after {
+  animation-delay: 1s;
+}
+
+@keyframes kns-sb-glanz {
+  0%,
+  70% {
+    background-position:
+      130% 0,
+      0 0;
+  }
+  92%,
+  100% {
+    background-position:
+      -30% 0,
+      0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .kns-sb-got .kns-sb-art::after,
+  :root[data-shell='console'] .kns-sb-paste .kns-sb-art::after {
+    animation: none;
+  }
+}
