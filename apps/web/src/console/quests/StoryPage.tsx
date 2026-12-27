@@ -95,7 +95,7 @@ function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: S
   const open = openSteps(chapter, state, Date.now()).length > 0;
   return (
     <KnsSection className="kns-story-card" title={`${chapter.kind === 'errand' ? '🧺' : '📖'} ${chapter.title}`} hint={chapter.text}>
-      {QUEST_FIGURES[chapter.giver] && <img className="kns-story-giver" src={QUEST_FIGURES[chapter.giver]!.full} alt="" />}
+      {QUEST_FIGURES[chapter.giver]?.full && <img className="kns-story-giver" src={QUEST_FIGURES[chapter.giver]!.full} alt="" />}
       <p>{chapter.learning}</p>
       <p>
         {progressLabel(chapter, state)}
@@ -116,7 +116,7 @@ function Lines({ lines, voice }: { lines: readonly StoryLine[]; voice: ReturnTyp
         const figure = QUEST_FIGURES[line.speaker];
         return (
           <div key={i} className="kns-story-row">
-            {figure && (lines[i - 1]?.speaker === line.speaker ? <span className="kns-story-face" /> : <img className="kns-story-face" src={figure.portrait} alt="" />)}
+            {figure?.portrait && (lines[i - 1]?.speaker === line.speaker ? <span className="kns-story-face" /> : <img className="kns-story-face" src={figure.portrait} alt="" />)}
             <p className="kns-story-line" data-speaker={line.speaker === 'Du' ? 'self' : 'other'}>
               <strong>{line.speaker}:</strong> <MathText text={line.text} />
             </p>
