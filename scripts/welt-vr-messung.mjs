@@ -232,6 +232,32 @@ async function messeStadt(page, errors) {
   // Ein Schnellsatz schließt die Tafel wieder.
   await pressTafel(page, 'p:0');
   await page.waitForFunction(() => !window.__ortTafel, null, { timeout: 10_000 });
+  // Große Karte, „Wohin?“ und Stempelbuch als Tafeln: öffnen, bedienen, schließen.
+  const warteTafel = async (id, bild) => {
+    await page.waitForFunction((x) => window.__ortTafel?.id === x, id, { timeout: 10_000 });
+    await page.waitForTimeout(1500);
+    await shot(page, bild);
+  };
+  await tap(page, 'left', 'thumbstick');
+  await page.waitForFunction(() => window.__ortTafel?.id === 'sagen', null, { timeout: 10_000 });
+  await pressTafel(page, 'karte');
+  await warteTafel('karte', 'mutschelbach-karte');
+  result.mitKarte = summarize(await sample(page, 3));
+  await pressTafel(page, 'k:weit');
+  await page.waitForTimeout(2500);
+  await shot(page, 'mutschelbach-karte-weit');
+  await pressTafel(page, 'ziele');
+  await warteTafel('ziele', 'mutschelbach-ziele');
+  await pressTafel(page, 'karte');
+  await warteTafel('karte', 'mutschelbach-karte-wieder');
+  await pressTafel(page, 'buch');
+  await warteTafel('stempelbuch', 'mutschelbach-stempelbuch');
+  await pressTafel(page, 'stempel:buchenwald');
+  await page.waitForTimeout(800);
+  await pressTafel(page, 'stempel-weg');
+  await page.waitForFunction(() => !window.__ortTafel, null, { timeout: 10_000 });
+  await shot(page, 'mutschelbach-ziel-fahne');
+  assert(await page.evaluate(() => window.__hudXr?.presenting === true), 'Mutschelbach: VR endete an Karte oder Stempelbuch');
   // Gehen: linker Stick nach vorn; die Figur (Punkt der Minikarte) muss sich bewegen.
   const lage = () => page.evaluate(() => window.__mutschelPos());
   const vorher = await lage();

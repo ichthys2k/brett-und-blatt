@@ -41,7 +41,23 @@ export type TafelRow =
   | { kind: 'keys'; keys: readonly (readonly TafelKey[])[] }
   /** Ein Feld mit dem getippten Text und einem Rahmen. */
   | { kind: 'field'; label: string; value: string }
+  /**
+   * Ein gemaltes Bild (Karte, Stempel) über die ganze Breite. `paint` malt in Bildpunkten ab (0, 0); `stamp` muss sich
+   * ändern, wenn das Bild neu gemalt werden soll. `hits` sind anwählbare Punkte darauf, als Anteil von Breite und Höhe.
+   */
+  | { kind: 'picture'; height: number; stamp: string; paint: (ctx: CanvasRenderingContext2D, w: number, h: number) => void; hits?: readonly TafelHit[] }
   | { kind: 'gap' };
+
+export interface TafelHit {
+  id: string;
+  label: string;
+  /** Mitte, 0 bis 1. */
+  cx: number;
+  cy: number;
+  /** Größe in Metern, wenn mehr als `TAFEL_HIT` Platz ist. */
+  w?: number;
+  h?: number;
+}
 
 export interface TafelModel {
   /** Kennung des Inhalts (z. B. `raetsel`, `kasse`); wechselt sie, wird die Tafel neu gelegt. */
@@ -63,6 +79,8 @@ export const TAFEL_FIELD_H = 0.06;
 export const TAFEL_WHEEL_ARROW_H = 0.06;
 export const TAFEL_WHEEL_H = 0.074;
 export const TAFEL_WHEEL_W = 0.095;
+/** Kantenlänge eines anwählbaren Punkts auf einem Bild. */
+export const TAFEL_HIT = 0.064;
 /** Zeilenhöhe (m) je Textgröße. */
 export const TAFEL_LINE_H = { title: 0.05, body: 0.036, small: 0.03 } as const;
 /** Zeichenhöhe (m) je Textgröße. */
@@ -70,7 +88,7 @@ export const TAFEL_FONT_H = { title: 0.034, body: 0.026, small: 0.022 } as const
 /** Mittlere Zeichenbreite als Anteil der Zeichenhöhe (für den Umbruch ohne Leinwand). */
 const CHAR_W = 0.56;
 
-export type TafelCellKind = 'button' | 'chip' | 'key' | 'wheel' | 'arrow' | 'field' | 'text';
+export type TafelCellKind = 'button' | 'chip' | 'key' | 'wheel' | 'arrow' | 'field' | 'text' | 'picture' | 'hit';
 
 export interface TafelCell {
   /** Bereichs-Kennung für Strahl und Finger (`''` bei Text, Rädchen und Feld: nicht anwählbar). */
@@ -90,6 +108,8 @@ export interface TafelCell {
   up?: boolean;
   /** Rädchen im geöffneten Zustand. */
   open?: boolean;
+  /** Maler eines Bildfelds. */
+  paint?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
 }
 
 export interface TafelLayout {
@@ -150,6 +170,16 @@ export function tafelLayout(model: TafelModel): TafelLayout {
       case 'gap':
         y += TAFEL_GAP * 2;
         break;
+      case 'picture': {
+        cells.push({ id: '', kind: 'picture', x: TAFEL_PAD, y, w: inner, h: row.height, label: '', paint: row.paint });
+        const clamp = (v: number, max: number, size: number) => Math.max(0, Math.min(max - size, v));
+        for (const hit of row.hits ?? []) {
+          const [hw, hh] = [hit.w ?? TAFEL_HIT, hit.h ?? TAFEL_HIT];
+          cells.push({ id: hit.id, kind: 'hit', x: TAFEL_PAD + clamp(hit.cx * inner - hw / 2, inner, hw), y: y + clamp(hit.cy * row.height - hh / 2, row.height, hh), w: hw, h: hh, label: hit.label });
+        }
+        y += row.height + TAFEL_GAP;
+        break;
+      }
       case 'text': {
         const size = row.size ?? 'body';
         const lines = wrapText(row.text, charsPerLine(inner, size));
