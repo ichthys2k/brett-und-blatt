@@ -30,6 +30,7 @@ import { Lichtbahnen } from './Lichtbahnen';
 import { nachtlicht } from './nachtlicht';
 import { Niederschlag, treibgutFarbe } from './Niederschlag';
 import { Sonnenschatten } from './Sonnenschatten';
+import { TAGESLICHT } from './tageslicht';
 
 export interface AtmosphaereProps {
   stimmung?: Stimmung | undefined;
@@ -99,6 +100,7 @@ function Teilchen({ anzahl, farbe, farbe2, groesse, deckung = 1, leuchtend, bewe
     for (let i = 0; i < anzahl; i += 1) (streu(i, 9) < 0.5 ? a : b).toArray(farben, i * 3);
     g.setAttribute('color', new BufferAttribute(farben, 3));
     const m = new PointsMaterial({ map: punktBild(), size: groesse, vertexColors: true, transparent: true, opacity: deckung, depthWrite: false, blending: leuchtend ? AdditiveBlending : NormalBlending });
+    if (leuchtend) m.userData.glut = 3;
     return [g, m];
   }, [anzahl, farbe, farbe2, groesse, deckung, leuchtend]);
   useEffect(() => () => {
@@ -180,7 +182,7 @@ function Schein({ x, y, z, r, stark }: { x: number; y: number; z: number; r: num
   return (
     <group position={[x, y, z]}>
       <sprite position={[0, 1.6, 0]} scale={[r * 0.7, r * 0.7, 1]}>
-        <spriteMaterial map={punktBild()} color="#ffd27a" transparent opacity={0.75 * stark} depthWrite={false} blending={AdditiveBlending} />
+        <spriteMaterial userData={{ glut: 2.2 }} map={punktBild()} color="#ffd27a" transparent opacity={0.75 * stark} depthWrite={false} blending={AdditiveBlending} />
       </sprite>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
         <planeGeometry args={[r * 2, r * 2]} />
@@ -302,6 +304,8 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     // Lichtfarben folgen der Tageszeit: mittags wie gehabt, morgens und abends golden, nachts bläulich.
     const nachtAnteil = Math.min(1, h.nacht);
     const daemmer = Math.max(0, 1 - h.tag - nachtAnteil) * (1 - grauDa);
+    TAGESLICHT.nacht = nachtAnteil;
+    TAGESLICHT.daemmer = daemmer;
     tonSonne.set('#ffffff').lerp(ziel.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb'), daemmer * 0.6).lerp(ziel.set('#9db4ff'), nachtAnteil);
     tonOben.set('#ffffff').lerp(ziel.set('#d8ccf4'), daemmer).lerp(ziel.set('#8fa0e0'), nachtAnteil);
     // Nur der Farbton ändert sich, nicht die Helligkeit: Abend und Nacht bleiben so lesbar wie bisher.

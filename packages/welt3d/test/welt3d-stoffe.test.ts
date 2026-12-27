@@ -1,6 +1,6 @@
-import { Color, MeshLambertMaterial, ShaderLib, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
+import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshToonMaterial, ShaderLib, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { HIMMEL_SPIEGEL, NACHT_LICHT, eigenerHimmel, himmelLicht, uferNetz, wasserStoff } from '../src/stoffe';
+import { HIMMEL_SPIEGEL, NACHT_LICHT, eigenerHimmel, figurEffekte, himmelLicht, ruesteFigur, uferNetz, wasserStoff } from '../src/stoffe';
 
 vi.mock('../src/boden/kachel', () => ({ bodenKachel: () => null }));
 
@@ -57,5 +57,24 @@ describe('welt3d/stoffe', () => {
     }
     // 8 × 2 Felder, davon je Reihe drei ganz an Land.
     expect(netz.getIndex()!.count).toBe((8 - 3) * 2 * 6);
+  });
+});
+
+describe('welt3d/stoffe: Figuren-Effekte', () => {
+  it('rüstet jeden Toon-Stoff der Figur aus, mit gemeinsamen Werten und ohne den Umriss', () => {
+    const geo = new BoxGeometry();
+    const toon = new MeshToonMaterial();
+    const umriss = new MeshBasicMaterial();
+    const figur = new Group().add(new Mesh(geo, [toon, toon]), new Mesh(geo, umriss));
+    const effekte = figurEffekte();
+    ruesteFigur(figur, effekte);
+    const shader = { uniforms: {} as Record<string, unknown>, vertexShader: ShaderLib.toon.vertexShader, fragmentShader: ShaderLib.toon.fragmentShader };
+    toon.onBeforeCompile(shader as unknown as WebGLProgramParametersWithUniforms, null as unknown as WebGLRenderer);
+    expect(shader.uniforms.uStBlitz).toBe(effekte.uStBlitz);
+    expect(shader.uniforms.uStFrost).toBe(effekte.uStFrost);
+    expect(shader.vertexShader).toContain('vStOrt = (modelMatrix');
+    expect(shader.fragmentShader).toContain('stRand');
+    expect(toon.customProgramCacheKey()).toBe('st-figur');
+    expect(umriss.customProgramCacheKey()).not.toBe('st-figur');
   });
 });
