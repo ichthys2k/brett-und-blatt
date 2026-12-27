@@ -15,6 +15,7 @@ import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
 import GeschichteFenster from './GeschichteFenster';
 import { useGeschichten } from './useGeschichten';
+import { useWorldAmbience } from '../../lib/worldAmbience';
 import { useWorldMusic } from '../../lib/worldMusic';
 import { setMusicPrefs, useMusicPrefs } from '../../lib/music';
 import { useFeldflur } from './useFeldflur';
@@ -214,6 +215,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
   // Still beim Sprechen und bei den Aufgaben der Mühle.
   useWorldMusic(musicPlace, voiceControl.voiceState.joined || geschichten.fenster !== null);
+  useWorldAmbience(musicPlace, voiceControl.voiceState.joined);
   const toggleHidden = useCallback(
     (id: string) =>
       setHiddenPeers((prev) => {
