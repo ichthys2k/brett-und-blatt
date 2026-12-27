@@ -2,10 +2,11 @@
  * Die Hand in der Bauansicht: Werkzeug, angefangene Bahn, Geisterbild und Meldung. Ohne DOM und three, damit Finger, Maus,
  * Tastatur und Controller denselben Weg gehen und die Tests auch. Gesten wie auf dem Brett der Tüftelwerkstatt.
  */
-import { BUILDING, BUILDINGS, WARES, neighbour, type Dir, type Plot } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, WARE, WARES, neighbour, type Dir, type Plot } from '@brett-und-blatt/fabrik';
 import { dragPath, extendPath, planBelt, plotAfter, shortestPath, beltEdit, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
 import type { InputSourceMode } from '@brett-und-blatt/ui';
 import { HILFE } from './bedienung';
+import { inhalt, kopiere, lage, planPreis, type Bauplan, type HelferTeil } from './bauplan';
 import type { Hand } from './protokoll';
 import { aenderungFuer, amBock, wasEsTut, type Zug } from './zug';
 
@@ -18,6 +19,8 @@ export type Werkzeug =
   | { art: 'haus'; type: number; ware: number }
   /** Nur in der Stufe: selbst holen und bringen. */
   | { art: 'tragen' }
+  /** Ab Stufe 5: Rahmen ziehen, als Bauplan kopieren und woanders setzen. */
+  | { art: 'kopieren' }
   /** Ab Stufe 2: erst das Haus zum Holen antippen, dann das zum Bringen. */
   | { art: 'esel' };
 
@@ -31,9 +34,17 @@ export interface Vorschau {
   weg: readonly number[];
   anfang: number | null;
   zeiger: number | null;
+  /** Rahmen beim Kopieren oder um den Bauplan, in Feldern. */
+  rahmen?: { x: number; y: number; breite: number; hoehe: number };
 }
 
-interface Druck { bewegt: boolean; weg: readonly number[]; felder: Set<number> }
+interface Druck {
+  bewegt: boolean;
+  weg: readonly number[];
+  felder: Set<number>;
+  /** Beim Ziehen eines Plans: Abstand des Fingers zu dessen Ecke. */
+  griff?: [number, number];
+}
 
 const NICHTS: Vorschau = { bahn: [], haeuser: [], falsch: [], weg: [], anfang: null, zeiger: null };
 
@@ -59,6 +70,17 @@ export class Bauer {
   /** Feld, an dem der Esel holen soll, solange das Ziel noch fehlt. */
   private eselVon: number | null = null;
   private angetrieben: ReadonlySet<number> = new Set();
+  /** Der zuletzt kopierte Plan. */
+  muster: Bauplan | null = null;
+  /** Ecke oben links, solange der Plan als Geisterbild hängt. */
+  setzt: { x: number; y: number } | null = null;
+  /** Erste Ecke des Rahmens. */
+  ecke: number | null = null;
+  private rest: readonly HelferTeil[] = [];
+  /** Warum der Plan hier nicht passt. */
+  private planGrund: string | null = null;
+  /** Mitte der Ansicht in Feldern; dort erscheint ein kopierter Plan zuerst. */
+  mitte: () => readonly [number, number] = () => [0, 0];
   private readonly hoerer = new Set<() => void>();
 
   /** `trage`, `weichen` und `esel` brauchen nur die Stufen: dort trägt man selbst, Weichen gibt es erst ab Stufe 2. */
@@ -76,6 +98,12 @@ export class Bauer {
   setzeHand(hand: Hand | null): void {
     if (hand?.ware === this.hand?.ware && hand?.n === this.hand?.n) return;
     this.hand = hand;
+    this.neu();
+  }
+
+  setzeHelfer(rest: readonly HelferTeil[]): void {
+    if (rest.length === this.rest.length && rest.every((t, i) => t.at === this.rest[i]!.at)) return;
+    this.rest = rest;
     this.neu();
   }
 
@@ -110,8 +138,10 @@ export class Bauer {
 
   /** Verwirft alles Angefangene; `true`, wenn es etwas zu verwerfen gab. */
   verwirf(): boolean {
-    const offen = this.entwurf !== null || this.druck !== null;
+    const offen = this.entwurf !== null || this.druck !== null || this.ecke !== null || this.setzt !== null;
     this.entwurf = null;
+    this.ecke = null;
+    this.setzt = null;
     this.eselVon = null;
     this.meldung = null;
     this.druck = null;
@@ -128,12 +158,90 @@ export class Bauer {
     this.neu();
   }
 
+  /** Ein zweiter Finger oder ein Abbruch: Angefangenes fällt weg, ein hängender Bauplan bleibt. */
+  brich(): void {
+    if (!this.setzt) return void this.verwirf();
+    this.druck = null;
+    this.zieht = false;
+    this.neu();
+  }
+
+  // ---------------------------------------------------------------- Bauplan
+
+  /** Die Bretter für den hängenden Plan und was davon fehlt. */
+  planKosten(): { bretter: number; fehlen: number; geht: boolean } | null {
+    const { setzt, muster, plot } = this;
+    if (!setzt || !muster || !plot) return null;
+    const bretter = plot.spec.charged ? planPreis(muster) : 0;
+    return { bretter, fehlen: Math.max(0, bretter - plot.stock[WARE.board]!), geht: this.planGrund === null };
+  }
+
+  /** Den letzten Plan noch einmal hängen. */
+  nochmal(): void {
+    const { muster, plot } = this;
+    if (!muster || !plot) return;
+    this.verwirf();
+    this.werkzeug = { art: 'kopieren' };
+    const [mx, my] = this.mitte();
+    const [x0, y0] = [Math.round(mx - muster.breite / 2), Math.round(my - muster.hoehe / 2)];
+    // Die nächste freie Stelle um die Mitte der Ansicht, sonst die Mitte selbst.
+    let ort = { x: x0, y: y0 };
+    suche: for (let r = 0; r <= 40; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {
+          if (lage(plot, muster, x0 + dx, y0 + dy, this.rest).grund) continue;
+          ort = { x: x0 + dx, y: y0 + dy };
+          break suche;
+        }
+      }
+    }
+    this.schiebe(ort.x, ort.y);
+  }
+
+  /** Der Knopf „Bauen“. */
+  baueBauplan(): void {
+    const { setzt, muster, plot } = this;
+    if (!setzt || !muster || !plot) return;
+    const { grund } = lage(plot, muster, setzt.x, setzt.y, this.rest);
+    if (grund) return this.melde(grund);
+    this.werkzeug = { art: 'schauen' };
+    this.schicke({ art: 'bauplan', plan: muster, x: setzt.x, y: setzt.y });
+  }
+
+  private kopiereRahmen(a: number, b: number): boolean {
+    const r = kopiere(this.plot!, a, b);
+    this.ecke = null;
+    if ('grund' in r) {
+      this.melde(r.grund);
+      return false;
+    }
+    this.muster = r.plan;
+    this.nochmal();
+    if (r.halb > 0) this.melde('Was nur halb im Rahmen stand, ist nicht dabei.');
+    return true;
+  }
+
+  private schiebe(x: number, y: number): boolean {
+    const { plot, muster } = this;
+    if (!plot || !muster) return false;
+    const nx = Math.max(0, Math.min(plot.width - muster.breite, x));
+    const ny = Math.max(0, Math.min(plot.height - muster.hoehe, y));
+    const neu = this.setzt?.x !== nx || this.setzt.y !== ny;
+    this.setzt = { x: nx, y: ny };
+    this.zeiger = (ny + (muster.hoehe >> 1)) * plot.width + nx + (muster.breite >> 1);
+    this.meldung = null;
+    this.neu();
+    return neu;
+  }
+
   // ---------------------------------------------------------------- Finger und Maus
 
   druecke(feld: number): void {
     const { entwurf } = this;
     const weiter = this.werkzeug.art === 'bahn' && entwurf && entwurf.length > 1 && entwurf[entwurf.length - 1] === feld;
     this.druck = { bewegt: false, weg: weiter ? entwurf : [feld], felder: new Set([feld]) };
+    const { setzt, plot } = this;
+    if (setzt && plot) this.druck.griff = [(feld % plot.width) - setzt.x, Math.floor(feld / plot.width) - setzt.y];
   }
 
   /** `x` und `y` in Feldern mit Nachkommastellen. */
@@ -147,6 +255,15 @@ export class Bauer {
       this.meldung = null;
     }
     switch (this.werkzeug.art) {
+      case 'kopieren':
+        if (druck.griff) {
+          // Wer neben dem Plan zieht, zieht ihn auch: Er behält seinen Abstand zum Finger.
+          this.schiebe((feld % plot.width) - druck.griff[0], Math.floor(feld / plot.width) - druck.griff[1]);
+          return;
+        }
+        this.ecke ??= [...druck.felder][0]!;
+        this.zeiger = feld;
+        break;
       case 'haus':
         if (this.werkzeug.type === BUILDING.shaft) {
           // Ein Zug Wellen: jedes überstrichene Feld, ohne Lücken.
@@ -179,6 +296,10 @@ export class Bauer {
     this.druck = null;
     this.zieht = false;
     if (!druck.bewegt) return void this.tippe(feld);
+    if (this.werkzeug.art === 'kopieren') {
+      if (this.setzt) return this.neu();
+      return void this.kopiereRahmen(this.ecke!, feld);
+    }
     if (this.werkzeug.art === 'bahn') {
       if (druck.weg.length > 1) this.baueWeg(druck.weg);
       else this.verwirf();
@@ -227,6 +348,15 @@ export class Bauer {
         this.trage(feld);
         return true;
       }
+      case 'kopieren': {
+        const { muster } = this;
+        if (this.setzt) return this.schiebe((feld % plot.width) - (muster!.breite >> 1), Math.floor(feld / plot.width) - (muster!.hoehe >> 1));
+        this.zeiger = feld;
+        if (this.ecke !== null) return this.kopiereRahmen(this.ecke, feld);
+        this.ecke = feld;
+        this.melde(null);
+        return true;
+      }
       case 'haus':
         return this.versuche({ art: 'haus', type: werkzeug.type, feld, ware: werkzeug.ware });
       case 'abreissen':
@@ -260,8 +390,9 @@ export class Bauer {
 
   /** Mit Tasten oder Steuerkreuz ein Feld weiter; eine angefangene Bahn wächst mit. */
   schritt(dir: Dir): void {
-    const { plot, entwurf } = this;
+    const { plot, entwurf, setzt } = this;
     if (!plot || this.zeiger === null) return;
+    if (setzt) return void this.schiebe(setzt.x + [1, 0, -1, 0][dir]!, setzt.y + [0, 1, 0, -1][dir]!);
     const feld = neighbour(entwurf ? entwurf[entwurf.length - 1]! : this.zeiger, dir, plot.width, plot.height);
     if (feld < 0) return;
     if (entwurf) this.entwurf = extendPath(entwurf, feld);
@@ -333,10 +464,31 @@ export class Bauer {
         anfang: entwurf?.[0] ?? null,
         zeiger,
       };
+      if (werkzeug.art === 'kopieren') this.vorschau = this.planVorschau(plot);
     }
     this.text = this.meldung ?? this.hilfe();
     this.stand++;
     for (const h of this.hoerer) h();
+  }
+
+  private planVorschau(plot: Plot): Vorschau {
+    const { setzt, muster, ecke, zeiger } = this;
+    const w = plot.width;
+    this.planGrund = null;
+    if (setzt && muster) {
+      const { grund, haeuser, falsch } = lage(plot, muster, setzt.x, setzt.y, this.rest);
+      this.planGrund = grund;
+      return {
+        ...NICHTS,
+        bahn: muster.bahnen.map((s) => ({ at: (setzt.y + s.y) * w + setzt.x + s.x, dir: ((s.wert - 1) & 3) as Dir, ...(s.oben ? { bridge: true as const } : {}) })),
+        haeuser: muster.haeuser.map((h, i) => ({ type: h.type, at: (setzt.y + h.y) * w + setzt.x + h.x, geht: haeuser[i]! })),
+        falsch,
+        rahmen: { ...setzt, breite: muster.breite, hoehe: muster.hoehe },
+      };
+    }
+    if (ecke === null || zeiger === null) return { ...NICHTS, zeiger };
+    const [x, y] = [Math.min(ecke % w, zeiger % w), Math.min(Math.floor(ecke / w), Math.floor(zeiger / w))];
+    return { ...NICHTS, zeiger, rahmen: { x, y, breite: Math.abs((ecke % w) - (zeiger % w)) + 1, hoehe: Math.abs(Math.floor(ecke / w) - Math.floor(zeiger / w)) + 1 } };
   }
 
   /** Belegte Felder samt den ganzen Gebäuden, die mit verschwinden. */
@@ -360,6 +512,13 @@ export class Bauer {
     }
     switch (w.art) {
       case 'schauen': return null;
+      case 'kopieren': {
+        const kosten = this.planKosten();
+        if (!kosten) return this.ecke === null ? hilfe.rahmen : hilfe.ecke;
+        if (this.planGrund) return this.planGrund;
+        const fehlt = kosten.fehlen ? ` Es fehlen ${kosten.fehlen} Bretter: Den Rest baut der Bauhelfer später.` : '';
+        return `Bauplan: ${inhalt(this.muster!)}${kosten.bretter ? `, ${kosten.bretter} Bretter` : ''}.${fehlt} ${hilfe.plan}`;
+      }
       case 'bahn': return hilfe.bahn;
       case 'drehen': return hilfe.drehen;
       case 'abreissen': return hilfe.abreissen;

@@ -4,6 +4,7 @@
  * Ruhezustand des Geräts, immer auf demselben Weg (`holeNach`).
  */
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
+import { helferAus } from './bauplan';
 import { MELDEN_AB_MS, gesicherteZeit, takteZwischen } from './abwesenheit';
 import { Ort, leereFabrik, neueFabrik } from './ort';
 import { SPEC, stufenSpec } from './zug';
@@ -69,7 +70,10 @@ async function hole(): Promise<Ort> {
     // Die Regeln der Fabrik hängen an der gemerkten Stufe.
     const geladen = Ort.laden(fabrik, stufe ? stufenSpec(Stufe.epocheIn(gemerkt)) : SPEC);
     if (geladen instanceof Ort) {
-      if (stufe) stufe = Stufe.laden(gemerkt, geladen.site);
+      if (stufe) {
+        stufe = Stufe.laden(gemerkt, geladen.site);
+        geladen.rest = helferAus(gemerkt);
+      }
       gerechnetBis = gesicherteZeit(zeit, gerechnetBis);
       return geladen;
     }
@@ -85,7 +89,7 @@ async function hole(): Promise<Ort> {
 }
 
 function schickeStufe(): void {
-  if (ort && stufe) scope.postMessage({ art: 'stufe', stufe: stufe.stand(ort.site) });
+  if (ort && stufe) scope.postMessage({ art: 'stufe', stufe: { ...stufe.stand(ort.site), helfer: [...ort.rest] } });
 }
 
 function schickeBau(): void {
@@ -108,7 +112,7 @@ async function sichern(): Promise<void> {
   gesichertAm = performance.now();
   const takt = ort.site.tick;
   try {
-    await schreibeStand(dbName(), { ...ort.sichern(), zeit: String(gerechnetBis), ...(stufe ? { stufe: stufe.sichern() } : {}) });
+    await schreibeStand(dbName(), { ...ort.sichern(), zeit: String(gerechnetBis), ...(stufe ? { stufe: stufe.sichern(ort.rest) } : {}) });
     scope.postMessage({ art: 'gesichert', takt });
   } catch {
     scope.postMessage({ art: 'hinweis', hinweis: 'speicher' });
@@ -146,6 +150,18 @@ function holeNach(): boolean {
   return true;
 }
 
+/** Der Bauhelfer baut weiter, sobald es geht, und sagt Bescheid. */
+function helfe(): void {
+  if (!ort) return;
+  const { gebaut, weg } = ort.helfe();
+  if (gebaut === 0 && weg === 0) return;
+  schickeBau();
+  const da = gebaut === 1 ? 'ein Haus' : `${gebaut} Häuser`;
+  const text = gebaut ? `Der Bauhelfer hat ${da} dazugebaut.` : 'Wo der Bauhelfer bauen wollte, steht jetzt etwas anderes.';
+  scope.postMessage({ art: 'meldung', text: ort.rest.length === 0 && gebaut ? `${text} Alles fertig!` : text });
+  void sichern();
+}
+
 function weiter(): void {
   if (!ort || ruhe) return;
   if (holeNach()) {
@@ -159,6 +175,7 @@ function weiter(): void {
   soll = Math.min(soll + (vergangen / 1000) * TICKS_PER_SECOND, ort.site.tick + TICKS_PER_SECOND);
   ort.rechne(Math.floor(soll));
   runde++;
+  if (runde % 10 === 0) helfe();
   if (stufe?.eselSchritt(ort.site)) schickeStufe();
   if (stufe?.zaehle(ort.site)) {
     // Ein Siegel oder geschafft: sofort zeigen und merken.
@@ -215,6 +232,11 @@ scope.onmessage = ({ data }) => {
     case 'zunft':
       if (!ort || !stufe) return;
       stufe.waehle(data.key);
+      schickeStufe();
+      return void sichern();
+    case 'abbestellen':
+      if (!ort) return;
+      ort.bestelleAb();
       schickeStufe();
       return void sichern();
     case 'weiter':
