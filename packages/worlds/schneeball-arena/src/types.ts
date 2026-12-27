@@ -4,6 +4,7 @@ import { NEW_HERO_IDS } from './helden/ids';
 import type { Ball } from './ball';
 import type { Bakery } from './bakery';
 import type { Bells } from './bells';
+import type { SnowGiant } from './snowgiant';
 import type { MapEvent } from './events';
 import type { MapId } from './maps';
 
@@ -22,6 +23,8 @@ const HEROES_BEFORE_THINGS = 10;
 const HEROES_BEFORE_TERRAIN = 15;
 /** So viele standen vor dem Riesen-Mutschelmann der Winterbäckerei. */
 const HEROES_BEFORE_BAKERY = 20;
+/** So viele standen vor dem Schneeriesen. */
+const HEROES_BEFORE_SNOWGIANT = 20;
 function heroKind(id: (typeof NEW_HERO_IDS)[number]) {
   return { id, radius: 0.5, height: 1.9, bar: 'always' } as const;
 }
@@ -63,12 +66,15 @@ export const ARENA_KINDS = [
   ...NEW_HERO_IDS.slice(HEROES_BEFORE_TERRAIN, HEROES_BEFORE_BAKERY).map(heroKind),
   // Der Riesen-Mutschelmann der Winterbäckerei (Helfer).
   { id: 'mutschelmann', radius: 1, height: 3.2, bar: 'always' },
-  ...NEW_HERO_IDS.slice(HEROES_BEFORE_BAKERY).map(heroKind),
+  ...NEW_HERO_IDS.slice(HEROES_BEFORE_BAKERY, HEROES_BEFORE_SNOWGIANT).map(heroKind),
+  // Die Gestalt einer Figur im Riesenmantel.
+  { id: 'schneeriese', radius: 1.1, height: 3.9, bar: 'always' },
+  ...NEW_HERO_IDS.slice(HEROES_BEFORE_SNOWGIANT).map(heroKind),
 ] as const satisfies readonly { id: string; radius: number; height: number; bar: 'always' | 'hurt' | 'never' }[];
 export type ArenaKindId = (typeof ARENA_KINDS)[number]['id'];
 export const kindIndex = (id: ArenaKindId): number => ARENA_KINDS.findIndex((k) => k.id === id);
 
-export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt', 'schreck', 'takt', 'fruechte', 'geblendet', 'leise', 'pose', 'fest', 'sitzt', 'turm', 'burg', 'bahn', 'obenauf', 'wackelfrei', 'paar', 'aussetzen', 'verdeckt', 'weich', 'rot', 'gelb', 'gruen', 'blau'] as const;
+export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt', 'schreck', 'takt', 'fruechte', 'geblendet', 'leise', 'pose', 'fest', 'sitzt', 'turm', 'burg', 'bahn', 'obenauf', 'wackelfrei', 'paar', 'aussetzen', 'verdeckt', 'weich', 'rot', 'gelb', 'gruen', 'blau', 'riesig'] as const;
 export type BuffKind = (typeof BUFF_KINDS)[number];
 /** Texte der Zustände fürs HUD. */
 export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
@@ -104,6 +110,7 @@ export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
   gelb: 'Gelb: nach dem Wurf flinker',
   gruen: 'Grün: Werfen trocknet',
   blau: 'Blau: Werfen gibt Schirm',
+  riesig: 'Schneeriese: groß und standfest',
 };
 
 export interface Buff {
@@ -409,6 +416,8 @@ export interface ArenaState {
   bakery?: Bakery;
   /** Lawinenglocken: Glocken, Balken und rollende Lawinen. */
   bells?: Bells;
+  /** Schneeriese: Feuerschalen, Mantel und wer ihn trägt. */
+  snowgiant?: SnowGiant;
   /** Je Bonus: Sekunden bis er wieder dampft (0 = da). */
   boons: number[];
   shots: Shot[];

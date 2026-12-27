@@ -102,3 +102,32 @@ export function loch(b: GeoBuilder): void {
   b.tube(0.035, 0.035, 0.5, WOOD, { at: [0.55, 0.25, -0.2] }, 5);
   b.box(0.28, 0.16, 0.03, TEAM, { at: [0.7, 0.42, -0.2] });
 }
+
+/** Schneeriese: drei dicke Schneekugeln im Mantel aus Teamfarbe, Eiskrone, große Fäustlinge. Eine Figur im Riesenmantel. */
+export function schneeriese(b: GeoBuilder): void {
+  const snow = '#f4f9ff';
+  const ice = '#9fe0ff';
+  feet(b, 0.46, 0.4, '#b9d4ee', 0.12);
+  b.ball(0.82, snow, { at: [0, 0.9, 0], scale: [1, 0.9, 0.95] }, 14, 9);
+  b.ball(0.64, snow, { at: [0, 1.82, 0] }, 14, 9);
+  b.ball(0.5, snow, { at: [0, 2.66, 0.04] }, 14, 9);
+  face(b, 2.64, 0.5, 0.15, { up: 0.08, spread: 0.45 });
+  b.tube(0, 0.1, 0.36, '#ff8a2a', { at: [0, 2.58, 0.66], rot: [Math.PI / 2, 0, 0] }, 7);
+  // Mantel und Kragen in Teamfarbe.
+  b.lathe([[1.02, 0.3], [0.86, 1.1], [0.66, 2.0], [0.46, 2.26]], TEAM, { at: [0, 0, -0.2], scale: [1, 1, 0.82] }, 14);
+  b.ring(0.46, 0.14, CREAM, { at: [0, 2.24, 0], rot: [Math.PI / 2, 0, 0] }, 14, 5);
+  for (const y of [1.55, 1.9]) b.ball(0.09, INK, { at: [0, y, 0.62] }, 7, 5);
+  // Eiskrone.
+  b.ring(0.34, 0.07, ice, { at: [0, 3.06, 0], rot: [Math.PI / 2, 0, 0] }, 12, 4);
+  for (let i = 0; i < 5; i += 1) {
+    const a = (i / 5) * Math.PI * 2;
+    b.tube(0, 0.11, 0.46, ice, { at: [Math.sin(a) * 0.32, 3.34, Math.cos(a) * 0.32] }, 5);
+  }
+  b.ball(0.11, GOLD, { at: [0, 3.66, 0] }, 7, 5);
+  for (const [s, move] of [[-1, MOVE.tool], [1, MOVE.hand]] as const) {
+    b.moving(move, [s * 0.7, 1.95, 0], () => {
+      b.ball(0.24, TEAM_DARK, { at: [s * 0.82, 1.78, 0.04], scale: [0.9, 1.5, 0.9], rot: [0, 0, s * 0.55] }, 8, 6);
+      hand(b, [s * 1.1, 1.36, 0.2], 0.3, TEAM_LIGHT);
+    });
+  }
+}

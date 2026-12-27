@@ -59,7 +59,45 @@ function BellBar({ f }: { f: ArenaFrame }) {
   );
 }
 
+/** Schneeriese: Countdown, wem die Feuerschalen gehören, der Mantel bzw. der Riese selbst. */
+function GiantBar({ f }: { f: ArenaFrame }) {
+  const [phase = 0, seconds = 0] = f.event ?? [];
+  const [o1 = 0, o2 = 0, , , take = 0, takeBy = 0, id = 0, left = 0, team = 0, dry = 0] = f.giant ?? [];
+  if (id && (team === 1 || team === 2)) {
+    return (
+      <div className="sba-event bub-game-panel" data-arena-giant="riese">
+        <span>{id === f.own?.id ? `Du bist Schneeriese: noch ${left} s` : `${team === f.team ? 'Euer' : 'Deren'} Schneeriese: noch ${left} s`}</span>
+        <span className="sba-oven-track" role="img" aria-label={`Schneeriese von ${TEAM_INFO[team].name}: ${dry} Prozent trocken`}>
+          <span style={{ left: 0, width: `${dry}%`, background: TEAM_INFO[team].color }} />
+        </span>
+      </div>
+    );
+  }
+  if (phase === 0) return <p className="sba-event sba-event-wait bub-game-panel">Nächste Feuerschalen in {seconds} s</p>;
+  const owner = (o: number) => (o === 1 || o === 2 ? TEAM_INFO[o].name : 'frei');
+  const mine = [o1, o2].filter((o) => o === f.team).length;
+  const theirs = takeBy === 1 || takeBy === 2 ? takeBy : 0;
+  return (
+    <div className="sba-event bub-game-panel" data-arena-giant={phase}>
+      <span>{phase === 1 ? `Die Feuerschalen brennen in ${seconds} s` : theirs ? (theirs === f.team ? 'Beide Schalen sind euer: Ab zum Mantel!' : `${TEAM_INFO[theirs].name} greift zum Mantel!`) : mine === 1 ? 'Haltet auch die andere Schale!' : 'Haltet beide Feuerschalen!'}</span>
+      {phase === 2 && (
+        <>
+          {theirs !== 0 && (
+            <span className="sba-oven-track" role="img" aria-label={`Mantel: ${take} Prozent`}>
+              <span style={{ left: 0, width: `${take}%`, background: TEAM_INFO[theirs].color }} />
+            </span>
+          )}
+          <small>
+            Oben: {owner(o1)} · Unten: {owner(o2)}
+          </small>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function EventBar({ f }: { f: ArenaFrame }) {
+  if (f.giant) return <GiantBar f={f} />;
   if (f.stock) return <BakeryBar f={f} />;
   if (f.bells) return <BellBar f={f} />;
   const [phase = 0, seconds = 0] = f.event ?? [];
