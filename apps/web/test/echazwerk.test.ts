@@ -1,4 +1,4 @@
-import { BUILDING, BUILDINGS, WORK_SITES, createFactory, createSite, siteFingerprint, type BuildingKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, WORK_SITES, createFactory, createSite, siteFingerprint, warePosition, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { ORTSCHAFTEN, TRASSEN, TRASSE_STREIFEN } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
 import { Bauer } from '../src/console/echazwerk/bauer';
@@ -7,6 +7,7 @@ import { FLAECHE, ZU_FUSS } from '../src/console/echazwerk/flaeche';
 import { hausGeometrie } from '../src/console/echazwerk/haeuser';
 import { koerperVon } from '../src/console/echazwerk/koerper';
 import { Ort, neueFabrik, stueckVon } from '../src/console/echazwerk/ort';
+import { STUECK } from '../src/console/echazwerk/protokoll';
 import { kurve, punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../src/console/echazwerk/stufen';
 import { SPEC, bauplatz } from '../src/console/echazwerk/zug';
 import { parseRoute } from '../src/lib/router';
@@ -292,6 +293,8 @@ describe('Echazwerk: Bild', () => {
     expect(wegDerWare(5, 10, 1, 999, 999)).toBe(4);
     expect(wegDerWare(5, 10, 0, 999, 0)).toBe(4);
     expect(wegDerWare(5, 10, 0, 20, 999)).toBe(2);
+    // Das Bild hinkt dem Austritt hinterher: Die nächste Ware wartet, statt ein Stück zurückzuspringen.
+    expect(wegDerWare(5, 10, 0, 999, -2)).toBe(4);
   });
 
   it('hält die Dreiecke je Haus im Budget des Plans', () => {
@@ -303,5 +306,46 @@ describe('Echazwerk: Bild', () => {
         expect(n, `${type}/${stufe}`).toBeLessThanOrEqual(grenze[stufe]);
       }
     }
+  });
+});
+
+describe('Echazwerk: gestaute Waren liegen still', () => {
+  /** Wo die Bühne die Waren eines Strangs zeichnet, `seit` Takte nach dem Stand. */
+  const orte = (ort: Ort, stueckzahl: number, nummer: number, seit: number): number[] => {
+    const bau = ort.bau();
+    const { zeilen } = ort.lauf(new Set(Array.from({ length: stueckzahl }, (_, i) => i)));
+    for (let i = 0; i < zeilen.length; i += 3 + zeilen[i + 1]!) {
+      if (zeilen[i] !== nummer) continue;
+      const s = bau.straenge[nummer]!;
+      return Array.from({ length: zeilen[i + 1]! }, (_, j) => wegDerWare(s.spuren.length, s.taktJeFeld, j, Math.floor(zeilen[i + 3 + j]! / 256) + seit, zeilen[i + 2]! + seit));
+    }
+    return [];
+  };
+
+  it('zittern nicht, obwohl die Bilduhr hinter dem letzten Stand läuft', () => {
+    const ort = new Ort(neueFabrik('echazwerk'));
+    const stuecke = Math.ceil(ort.site.width / STUECK) * Math.ceil(ort.site.height / STUECK);
+    const nummern = ort.bau().straenge.map((_, i) => i);
+    // Die Bilduhr liegt bis zu zwölf Takte hinter dem Stand (Rückstand 2, Sprung erst ab 10).
+    const bild = (takt: number, n: number): number[] => orte(ort, stuecke, n, takt - ort.site.tick);
+    const jetzt = ort.site.tick;
+    const vorher = nummern.map((n) => bild(jetzt - 2, n));
+    const rueckstaendig = nummern.map((n) => bild(jetzt - 12, n));
+    ort.rechne(jetzt + 2, 1000);
+    let gestaut = 0;
+    nummern.forEach((n) => {
+      const spaeter = bild(ort.site.tick - 2, n);
+      // Gestaut: am selben Fleck, auch wenn zwölf Takte dazwischenliegen.
+      if (spaeter.length === 0 || vorher[n]!.length !== spaeter.length) return;
+      // Gestaut heißt hier: Der Kern bewegt im ganzen betrachteten Zeitraum keine Ware des Strangs.
+      const strang = [...ort.site.strands.values()].sort((x, y) => x.first - y.first)[n]!;
+      const steht = Array.from({ length: strang.count }, (_, j) => warePosition(strang, j, jetzt - 12) === warePosition(strang, j, jetzt + 2)).every(Boolean);
+      if (!steht) return;
+      gestaut++;
+      expect(vorher[n]).toEqual(spaeter);
+      expect(rueckstaendig[n]).toEqual(spaeter);
+      expect(bild(ort.site.tick, n)).toEqual(spaeter);
+    });
+    expect(gestaut).toBeGreaterThan(0);
   });
 });
