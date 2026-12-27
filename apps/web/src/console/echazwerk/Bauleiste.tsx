@@ -1,14 +1,15 @@
 /* Werkzeuge der Bauansicht: Leiste, Häuserauswahl und die Handlungen aus `bedienung.ts`. */
 import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe } from '@brett-und-blatt/fabrik';
-import { KnsDialog, topModal } from '@brett-und-blatt/ui';
+import { KnsDialog, topModal, useInputSource } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { hausName, type Bauer, type Werkzeug } from './bauer';
 import { TASTEN, type Handlung } from './bedienung';
 import { useSteuerung, type KameraGriff } from './steuerung';
+import type { Gebaut } from './auftrag';
 import type { Werk } from './werk';
 import { WARENFARBE } from './haeuser';
-import { wasEsTut } from './zug';
+import { bretterZahl, wasEsTut } from './zug';
 
 type Art = Werkzeug['art'];
 const LEISTE: readonly { art: Art; name: string; bild: string }[] = [
@@ -18,6 +19,13 @@ const LEISTE: readonly { art: Art; name: string; bild: string }[] = [
   { art: 'drehen', name: 'Drehen', bild: 'M19 12a7 7 0 1 1-2.5-5.4M17 2.5v4.6h-4.6' },
   { art: 'abreissen', name: 'Abreißen', bild: 'M5 5l14 14M19 5 5 19' },
 ];
+
+/** Werkzeuge hinter „Mehr“; die Tasten K, F und B gehen weiter direkt. */
+const SELTEN = [
+  { art: 'kopieren', name: 'Bauplan kopieren', satz: 'Rahmen ziehen und dasselbe noch einmal bauen.' },
+  { art: 'falten', name: 'Falten', satz: 'Mehrere Werkstätten werden ein Haus.' },
+  { art: 'schnell', name: 'Schnelle Bahn', satz: 'Eine Bahn trägt doppelt so viel.' },
+] as const;
 
 /** In der ersten Stufe steht „Tragen“ an der Stelle von „Drehen“. */
 const LEISTE_STUFE: typeof LEISTE = [
@@ -100,14 +108,16 @@ export interface BauleisteProps {
   werk: Werk;
   griff: RefObject<KameraGriff | null>;
   /** Spielstufen: eigene Werkzeuge und nur diese Häuser, `naechstes` ist hervorgehoben. */
-  stufe?: { bauten: readonly number[]; naechstes: number | null; esel: boolean; bauplaene: boolean; falten: boolean };
+  stufe?: { bauten: readonly number[]; naechstes: number | null; esel: boolean; bauplaene: boolean; falten: boolean; neu: () => void };
   children?: ReactNode;
 }
 
 export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProps) {
   useSyncExternalStore(bauer.abonniere, () => bauer.stand);
-  const { puls } = useSyncExternalStore(werk.abonniere, () => werk.stand);
+  const stand = useSyncExternalStore(werk.abonniere, () => werk.stand);
+  const { puls } = stand;
   const [wahl, setWahl] = useState(false);
+  const [mehr, setMehr] = useState(false);
   const { werkzeug, entwurf, zieht } = bauer;
 
   const waehle = useCallback((art: Art): void => {
@@ -125,11 +135,19 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
   const fuehre = useTue(bauer, werk, zoome, waehle, leiste);
   const tue = useCallback<Tue>((h) => ((h.art === 'kopieren' && !bauplaene) || ((h.art === 'falten' || h.art === 'schnell') && !falten) ? undefined : fuehre(h)), [fuehre, bauplaene, falten]);
   const kosten = bauer.planKosten();
+  /** Mit Bahn oder Häuser in der Hand baut ein Finger; schieben geht nur mit zweien. */
+  const { inputSource } = useInputSource();
+  const beruehrt = window.matchMedia('(pointer: coarse)').matches && inputSource === 'pointer';
+  const zweiFingerTipp = beruehrt && !bauer.zweiFinger && (werkzeug.art === 'bahn' || werkzeug.art === 'haus');
+  /** Was selten gebraucht wird, steht unter „Mehr“. */
+  const selten = SELTEN.filter((s) => (s.art === 'kopieren' ? bauplaene : falten));
+  const inDerHand = selten.find((s) => s.art === werkzeug.art);
   useTasten(tue);
   useSteuerung(bauer, tue, griff);
 
   return (
     <div className="ezw-unten">
+      {zweiFingerTipp && <p className="ezw-tipp" data-testid="echazwerk-zweifinger">Karte schieben: mit zwei Fingern</p>}
       {entwurf && entwurf.length > 1 && !zieht && (
         <div className="ezw-reihe">
           <button type="button" className="ezw-knopf" data-haupt="" disabled={bauer.vorschau.bahn.length === 0} onClick={() => bauer.baueEntwurf()}>Bauen</button>
@@ -139,7 +157,7 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
       {kosten ? (
         <div className="ezw-reihe">
           <button type="button" className="ezw-knopf" data-haupt="" data-bauen="" disabled={!kosten.geht} onClick={() => bauer.baueBauplan()}>
-            Bauen{kosten.bretter ? ` (${kosten.bretter} Bretter)` : ''}
+            Bauen{kosten.bretter ? ` (${bretterZahl(kosten.bretter)})` : ''}
           </button>
           <button type="button" className="ezw-knopf" onClick={() => bauer.nimm({ art: 'schauen' })}>Verwerfen</button>
         </div>
@@ -159,20 +177,54 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
       <div className="ezw-reihe ezw-reihe-umbruch">
         <button type="button" className="ezw-knopf" disabled={!puls?.zurueck} onClick={() => tue({ art: 'zurueck' })}>Zurück</button>
         <button type="button" className="ezw-knopf" disabled={!puls?.vor} onClick={() => tue({ art: 'vor' })}>Vor</button>
-        {bauplaene && (
-          <button type="button" className="ezw-knopf" data-testid="echazwerk-bauplan" aria-pressed={werkzeug.art === 'kopieren'} onClick={() => waehle('kopieren')}>Bauplan kopieren</button>
-        )}
-        {falten && (
-          <>
-            <button type="button" className="ezw-knopf" data-testid="echazwerk-falten" aria-pressed={werkzeug.art === 'falten'} onClick={() => waehle('falten')}>Falten</button>
-            <button type="button" className="ezw-knopf" data-testid="echazwerk-schnell" aria-pressed={werkzeug.art === 'schnell'} onClick={() => waehle('schnell')}>Schnelle Bahn</button>
-          </>
+        {(selten.length > 0 || stufe) && (
+          <button type="button" className="ezw-knopf" data-testid="echazwerk-mehr" aria-haspopup="dialog" aria-pressed={Boolean(inDerHand)}
+            onClick={(e) => {
+              // Nach der Wahl geht es auf dem Feld weiter, nicht wieder auf diesem Knopf.
+              e.currentTarget.blur();
+              setMehr(true);
+            }}
+          >
+            {inDerHand?.name ?? 'Mehr'} …
+          </button>
         )}
         {children}
       </div>
+      {mehr && createPortal(
+        <KnsDialog title="Mehr" onClose={() => setMehr(false)}>
+          <div className="ezw-wahl">
+            {selten.map(({ art, name, satz }) => (
+              <button
+                key={art} type="button" className="ezw-haus ezw-mehr" data-testid={`echazwerk-${art === 'kopieren' ? 'bauplan' : art}`} aria-pressed={werkzeug.art === art}
+                onClick={() => {
+                  setMehr(false);
+                  waehle(art);
+                }}
+              >
+                <b>{name}</b>
+                <small>{satz}</small>
+              </button>
+            ))}
+            {stufe && (
+              <button
+                type="button" className="ezw-haus ezw-mehr"
+                onClick={() => {
+                  setMehr(false);
+                  stufe.neu();
+                }}
+              >
+                <b>Neu anfangen</b>
+                <small>Räumt alle Häuser und Bahnen ab. Es wird vorher gefragt.</small>
+              </button>
+            )}
+          </div>
+        </KnsDialog>,
+        document.body,
+      )}
       {wahl && createPortal(
         <Haeuserwahl
           stufe={stufe}
+          stehen={stand.bau?.gebaeude ?? []}
           onZu={() => setWahl(false)}
           onWahl={(type, ware) => {
             bauer.nimm({ art: 'haus', type, ware });
@@ -185,11 +237,16 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
   );
 }
 
-function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe']; onWahl: (type: number, ware: number) => void; onZu: () => void }) {
+function Haeuserwahl({ stufe, stehen, onWahl, onZu }: { stufe?: BauleisteProps['stufe']; stehen: readonly Gebaut[]; onWahl: (type: number, ware: number) => void; onZu: () => void }) {
   const [type, setType] = useState<number | null>(null);
   const frage = type === null ? undefined : WARE_FRAGE[BUILDINGS[type]!.kind];
   // In den Spielstufen nur Waren, die man dort schon herstellen kann.
-  const waren = stufe ? WARES.filter((w) => stufe.bauten.some((t) => RECIPES[defaultRecipe(t)]?.outputs.some(([ware]) => ware === w.id))) : WARES;
+  const moeglich = stufe ? WARES.filter((w) => stufe.bauten.some((t) => RECIPES[defaultRecipe(t)]?.outputs.some(([ware]) => ware === w.id))) : WARES;
+  // Zuerst nur, was die stehenden Häuser herstellen: Mehr kann gerade auf keiner Bahn fahren.
+  const [alle, setAlle] = useState(false);
+  const da = new Set(stehen.flatMap((b) => (b.fold ? b.fold.buildings.map((t) => t.type) : [b.type])).flatMap((t) => RECIPES[defaultRecipe(t)]?.outputs.map(([ware]) => ware) ?? []));
+  const hier = moeglich.filter((w) => da.has(w.id));
+  const waren = alle || hier.length === 0 ? moeglich : hier;
   if (type !== null && frage) {
     return (
       <KnsDialog key="ware" title={frage} onClose={onZu}>
@@ -200,6 +257,11 @@ function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe'];
               <b>{w.name}</b>
             </button>
           ))}
+          {waren.length < moeglich.length && (
+            <button type="button" className="ezw-haus ezw-mehr" onClick={() => setAlle(true)}>
+              <b>Alle Waren …</b>
+            </button>
+          )}
         </div>
       </KnsDialog>
     );
