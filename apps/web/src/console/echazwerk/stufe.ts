@@ -6,7 +6,7 @@
  */
 import { BUILDING, BUILDINGS, RECIPES, TICKS_PER_MINUTE, WARE, WARES, changeStock, giveToMachine, laneTier, needOf, takeFromMachine, type BuildingKey, type BuildingNode, type Node, type Site, type Strand, type WareKey } from '@brett-und-blatt/fabrik';
 import type { Esel, Hand, StufenStand } from './protokoll';
-import { amBock, stufenSpec } from './zug';
+import { amBock, bretterZahl, stufenSpec } from './zug';
 
 export interface Epoche {
   name: string;
@@ -276,7 +276,7 @@ export class Stufe {
     if (da >= STAPEL_MAX) return `Der Stapel ist voll: ${da} Bretter.`;
     const n = Math.min(SAEGE_BRETTER, STAPEL_MAX - da);
     changeStock(site, WARE.board, n);
-    return `Ratsch, ratsch: ${n} Bretter. Du hast ${da + n}.`;
+    return `Ratsch, ratsch: ${bretterZahl(n)}. Du hast ${da + n}.`;
   }
 
   // ---------------------------------------------------------------- Esel

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isValidMutschelEvent } from '../src/sozial';
-import { schlittenBahn } from '../src/relief';
+import { buildRelief, schlittenBahn } from '../src/relief';
+import { flaeche, weltOrt } from '../src/schlitten/bahn';
 import { zielS } from '../src/schlitten/fahrt';
 import { istSchlittenEreignis } from '../src/schlitten/gemeinsam';
 import { platz, rennSchritt, startFreundeRennen } from '../src/schlitten/rennen';
@@ -51,5 +52,17 @@ describe('Schlittenrennen mit Freunden', () => {
     }
     const falsch = [{ k: 'text', t: 'hallo' }, { k: 'mit' }, { k: 'los', wer: ['a', 'a'] }, { k: 'los', wer: Array.from({ length: 9 }, (_, i) => `x${i}`) }, { k: 'stand', s: Number.NaN, d: 0, y: 0, v: 0 }, { k: 'ziel', ms: -5 }];
     for (const n of falsch) expect(istSchlittenEreignis({ type: 'schlitten', by: 'a', ...n })).toBe(false);
+  });
+});
+
+describe('Start der Schlittenbahn', () => {
+  it('wer dort zu Fuß steht, steckt nicht unter dem Schnee der Bahn', () => {
+    const boden = buildRelief().y;
+    for (let s = 0; s <= 24; s += 3) {
+      for (let d = -9; d <= 9; d += 1) {
+        const [x, z] = weltOrt(bahn, s, d);
+        expect(flaeche(bahn, s, d).y - boden(x, z), `s ${s}, d ${d}`).toBeLessThan(1);
+      }
+    }
   });
 });

@@ -24,10 +24,18 @@
 }
 .ezw-oben {
   top: max(10px, env(safe-area-inset-top));
+  align-items: flex-start;
 }
 .ezw-unten {
   bottom: max(10px, env(safe-area-inset-bottom));
   flex-direction: column;
+}
+.ezw-tipp {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgba(38, 27, 16, 0.7);
+  font-size: 13px;
 }
 .ezw-reihe {
   display: flex;
@@ -131,6 +139,8 @@
   outline-offset: 2px;
 }
 .ezw-schild {
+  flex: 0 1 auto;
+  max-width: 100%;
   padding: 7px 12px;
   border-radius: 10px;
   background: rgba(38, 27, 16, 0.7);
@@ -186,12 +196,24 @@ html[data-input-mode='gamepad'] .ezw-unten {
 /* Erste Spielstufe: Auftrag und Fortschritt unter der Kopfzeile, Erfolg als Fenster. */
 .ezw-auftrag {
   display: grid;
-  gap: 6px;
-  flex: 0 1 460px;
-  padding: 10px 12px;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 6px 8px;
+  flex: 1 1 100%;
+  padding: 8px 10px;
   border-radius: 12px;
   background: rgba(38, 27, 16, 0.86);
   pointer-events: auto;
+}
+.ezw-auftrag > :not(.ezw-kopf, .ezw-klapp) {
+  grid-column: 1 / -1;
+}
+.ezw-auftrag .ezw-klapp {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  width: 44px;
+  padding: 0;
+  font-size: 18px;
 }
 .ezw-auftrag p {
   margin: 0;
@@ -201,16 +223,9 @@ html[data-input-mode='gamepad'] .ezw-unten {
   opacity: 0.85;
 }
 .ezw-kopf {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-}
-.ezw-kopf .ezw-neu {
-  margin-left: auto;
-}
-.ezw-auftrag[data-zu] {
-  gap: 4px;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
 }
 .ezw-haus:disabled {
   cursor: default;
@@ -304,19 +319,38 @@ html[data-input-mode='gamepad'] .ezw-unten {
   color: #2b1c08;
 }
 
-/* Flaches Querformat: Der Auftrag braucht weniger Höhe. */
+/* Quer und am Rechner: Der Auftrag steht rechts oben, die Mitte gehört der Karte. */
+@media (orientation: landscape) and (min-width: 700px) {
+  .ezw-auftrag {
+    flex: 0 1 380px;
+    margin-left: auto;
+  }
+}
 @media (max-height: 480px) {
   .ezw-auftrag {
-    flex-basis: 340px;
+    flex-basis: 320px;
     padding: 6px 10px;
     font-size: 13px;
   }
+}
+.ezw-haus.ezw-mehr {
+  grid-template-columns: 1fr;
+}
+.ezw-haus.ezw-mehr small {
+  grid-column: 1;
+}
+.ezw-haus[aria-pressed='true'] {
+  border: 3px solid #c9502f;
+}
+.ezw .ezw-auftrag .ezw-knopf[data-haupt] {
+  background: #c9502f;
 }
 
 /* Sechs Werkzeuge auf schmalen Handys; der Stand zum Ziel bekommt eine eigene Zeile. */
 @media (max-width: 440px) {
   .ezw .ezw-reihe { gap: 3px; }
-  .ezw .ezw-reihe .ezw-werkzeug { flex: 0 1 62px; min-width: 52px; padding: 5px 1px; font-size: 12px; }
+  .ezw .ezw-reihe[aria-label="Werkzeuge"] { align-self: stretch; }
+  .ezw .ezw-reihe .ezw-werkzeug { flex: 1 1 0; max-width: 64px; min-width: 52px; padding: 5px 1px; font-size: 12px; }
   .ezw-ziel span:first-child, .ezw-wahlsatz { flex: 1 1 100%; }
   .ezw-auftrag { font-size: 13px; line-height: 1.3; padding: 7px 9px; gap: 4px; }
   .ezw-ziel { gap: 5px; }

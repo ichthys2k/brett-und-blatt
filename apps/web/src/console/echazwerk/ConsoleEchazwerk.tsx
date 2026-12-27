@@ -20,7 +20,7 @@ import { HINWEISE_CONTROLLER, ZEIGER } from './bedienung';
 import { FabrikInWelt } from './FabrikInWelt';
 import { FLAECHE } from './flaeche';
 import { Lupe } from './Lupe';
-import { ENG_AB, StufenAnzeige } from './StufenAnzeige';
+import { ENG_AB, StufenAnzeige, frageNeu } from './StufenAnzeige';
 import { StufenBuehne } from './StufenBuehne';
 import { Traeger } from './Traeger';
 import { auftrag } from './auftrag';
@@ -282,14 +282,14 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
           <button type="button" className="ezw-knopf" onClick={() => navigate(paths.menu)}>← Menü</button>
           {freierPlatz && <button type="button" className="ezw-knopf" aria-haspopup="dialog" onClick={() => setPlatzwahl(true)}>{platzName(freierPlatz)}</button>}
           <span className="ezw-schild" role="status">
-            {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : stufe ? `Stufe ${nummer}: ${epoche(nummer).name}` : belegt >= spec.maxMachines * ENG_AB ? `Es wird voll: ${belegt} von ${spec.maxMachines} Quellen und Werkstätten. Mit „Falten“ wird wieder Platz.` : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
+            {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : stufe ? `Stufe ${nummer}: ${epoche(nummer).name}` : belegt >= spec.maxMachines * ENG_AB ? `Es wird voll: ${belegt} von ${spec.maxMachines} Quellen und Werkstätten. Mit „Mehr“ und „Falten“ wird wieder Platz.` : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
           </span>
           {anleitung && <StufenAnzeige werk={werk} stufe={stand.stufe!} auftrag={anleitung} belegt={belegt} grenze={spec.maxMachines} />}
           {stand.rueckkehr && <Rueckkehrer rueckkehr={stand.rueckkehr} onZu={begruesst} />}
         </div>
         {technik && <pre ref={feld} className="ezw-technik" data-testid="echazwerk-technik" />}
         {lupe && stand.bau && <Lupe ort={lupe} bau={stand.bau} vorschau={bauer.vorschau} breite={window.innerWidth} />}
-        <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: bauten(nummer), naechstes: anleitung?.bau ?? null, esel: nummer >= 2, bauplaene: Boolean(epoche(nummer).bauplaene), falten: nummer >= FALTEN_AB } : undefined}>
+        <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: bauten(nummer), naechstes: anleitung?.bau ?? null, esel: nummer >= 2, bauplaene: Boolean(epoche(nummer).bauplaene), falten: nummer >= FALTEN_AB, neu: () => void (stand.stufe && frageNeu(stand.stufe, werk)) } : undefined}>
           {freierPlatz && <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>}
         </Bauleiste>
         {platzwahl && freierPlatz && createPortal(

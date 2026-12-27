@@ -7,6 +7,8 @@ import { setzePlan, type Bauplan } from './bauplan';
 import { beltEdit, placeEdit, tierEdit, type BeltParts } from '@brett-und-blatt/fabrik/plan';
 import type { Bau } from './protokoll';
 
+export const bretterZahl = (n: number): string => (n === 1 ? '1 Brett' : `${n} Bretter`);
+
 /** Die freie Fabrik und die erste Stufe bauen ohne Material. */
 export const SPEC: BauSpec = { ...WORK_SITES[0]!, charged: false };
 

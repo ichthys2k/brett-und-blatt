@@ -85,13 +85,20 @@ export function punktBei(bahn: Bahn, s: number): BahnPunkt {
   return { x: m(a.x, b.x), z: m(a.z, b.z), y: m(a.y, b.y), tx: m(a.tx, b.tx), tz: m(a.tz, b.tz), k: m(a.k, b.k) };
 }
 
+/**
+ * Wie weit die Ränder bei `s` aufgebaut sind (0 bis 1): Am Start liegt die Bahn offen, damit dort niemand zu Fuß unter
+ * dem Schnee steckt und die Kamera frei bleibt.
+ */
+export const wallAnteil = (s: number): number => Math.max(0, Math.min(1, (s - 18) / 42));
+
 /** Höhe und Querneigung (dy/dd) der Fahrfläche bei `(s, d)`. */
 export function flaeche(bahn: Bahn, s: number, d: number): { y: number; quer: number } {
   const p = punktBei(bahn, s);
   let y = p.y;
   let quer = 0;
   // Kurvenwand: außen steigt die Bahn an, je enger und schneller, desto steiler.
-  const neigung = Math.max(-1.1, Math.min(1.1, (p.k * AUSLEGUNG * AUSLEGUNG) / 9.81));
+  const auf = wallAnteil(s);
+  const neigung = auf * Math.max(-1.1, Math.min(1.1, (p.k * AUSLEGUNG * AUSLEGUNG) / 9.81));
   const aussen = -Math.sign(neigung) * d + BREITE * 0.5;
   if (aussen > 0 && neigung !== 0) {
     y += (Math.abs(neigung) * aussen * aussen) / (2 * BREITE);
@@ -100,8 +107,8 @@ export function flaeche(bahn: Bahn, s: number, d: number): { y: number; quer: nu
   // Schneewälle an beiden Rändern.
   const rand = Math.abs(d) - BREITE;
   if (rand > 0) {
-    y += rand * rand * 0.45;
-    quer += Math.sign(d) * rand * 0.9;
+    y += auf * rand * rand * 0.45;
+    quer += auf * Math.sign(d) * rand * 0.9;
   }
   for (const k of bahn.schanzen) {
     const t = (s - (k - SCHANZE_LANG)) / SCHANZE_LANG;
@@ -150,7 +157,24 @@ export function graber(bahn: Bahn): (x: number, z: number, h: number) => number 
     else raster.set(key, [p]);
     [x0, z0, x1, z1] = [Math.min(x0, p.x - BOESCHUNG), Math.min(z0, p.z - BOESCHUNG), Math.max(x1, p.x + BOESCHUNG), Math.max(z1, p.z + BOESCHUNG)];
   }
-  return (x, z, h) => {
+  // Am Start liegt der Boden bündig unter der Fahrfläche, hinter dem Start als ebener Absprungplatz: Sonst stünde man
+  // dort zu Fuß unter dem Schnee der Bahn.
+  const anfang = bahn.punkte.slice(0, 26);
+  const amStart = (x: number, z: number, h: number): number => {
+    let [best, y, s] = [Infinity, 0, 0];
+    for (let i = 0; i + 1 < anfang.length; i += 1) {
+      const [a, b] = [anfang[i]!, anfang[i + 1]!];
+      const [dx, dz] = [b.x - a.x, b.z - a.z];
+      const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+      const d = Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
+      if (d < best) [best, y, s] = [d, a.y + (b.y - a.y) * t, (i + t) * SCHRITT];
+    }
+    const quer = Math.min(1, Math.max(0, (best - BETT) / 9));
+    const laengs = Math.min(1, Math.max(0, (s - 45) / 25));
+    const anteil = (1 - quer) * (1 - laengs);
+    return anteil > 0 ? h + (y - 0.15 - h) * anteil : h;
+  };
+  const berg = (x: number, z: number, h: number): number => {
     if (x < x0 || x > x1 || z < z0 || z > z1) return h;
     const [i, j] = [Math.floor(x / zelle), Math.floor(z / zelle)];
     // Gewichtetes Mittel der nahen Bahnpunkte: So gibt es zwischen zwei Kehren keine Stufe.
@@ -171,6 +195,7 @@ export function graber(bahn: Bahn): (x: number, z: number, h: number) => number 
     const t = Math.min(1, Math.max(0, (best - BETT) / (BOESCHUNG - BETT)));
     return h + (sum / gewicht - TIEFER - h) * (1 - t * t * (3 - 2 * t));
   };
+  return (x, z, h) => amStart(x, z, berg(x, z, h));
 }
 
 /** Schnelle Prüfung „liegt `(x, z)` näher als etwa `abstand` Meter an der Bahn?“, etwa damit dort nichts wächst. */
