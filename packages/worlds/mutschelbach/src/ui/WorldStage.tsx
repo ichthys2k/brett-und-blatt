@@ -1687,7 +1687,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       {zierat && <Grasnarbe relief={welt.relief} focusRef={stadtFokus} belegt={grasBelegt} weite={grafik.stufe >= 4 ? 48 : 34} />}
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} schilder={schilder} />
-        <RathausInnen />
+        <RathausInnen vr={vr.presenting} focusRef={stadtFokus} />
         {mitmachen.gasthof && (
           <>
             <KenneyMerged placements={vrGasthof} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />

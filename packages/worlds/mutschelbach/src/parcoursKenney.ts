@@ -22,12 +22,21 @@ export function fuell(model: string, x: readonly [number, number], y: readonly [
   return { kit, model, pos: [cx - (mx * c + mz * s), y[0] - m.min[1] * sy, cz - (mz * c - mx * s)], rotY: rotY as KenneyRotY, scale: [sx, sy, sz] };
 }
 
-/** Eine Box aus gleichen Teilen mit etwa dem Maß `ziel` (x, y, z) zusammensetzen. */
-export function kacheln(model: string, x: readonly [number, number], y: readonly [number, number], z: readonly [number, number], ziel: readonly [number, number, number], rotY: 0 | 90 | 270 = 0): KenneyPlacement[] {
-  const n = [x, y, z].map(([a, b], i) => Math.max(1, Math.round((b - a) / ziel[i]!))) as [number, number, number];
+/** Eine Box aus gleichen Teilen mit etwa dem Maß `ziel` (x, y, z) zusammensetzen; `grob` vergrößert die Teile (Brille). */
+export function kacheln(model: string, x: readonly [number, number], y: readonly [number, number], z: readonly [number, number], ziel: readonly [number, number, number], rotY: 0 | 90 | 270 = 0, grob = 1): KenneyPlacement[] {
+  const n = [x, y, z].map(([a, b], i) => Math.max(1, Math.round((b - a) / (ziel[i]! * grob)))) as [number, number, number];
   const teil = ([a, b]: readonly [number, number], anzahl: number, i: number): [number, number] => [a + ((b - a) * i) / anzahl, a + ((b - a) * (i + 1)) / anzahl];
   const out: KenneyPlacement[] = [];
-  for (let i = 0; i < n[0]; i += 1) for (let j = 0; j < n[1]; j += 1) for (let k = 0; k < n[2]; k += 1) out.push(fuell(model, teil(x, n[0], i), teil(y, n[1], j), teil(z, n[2], k), rotY));
+  // Grob (Brille): Teile im Inneren der Box sieht niemand, sie entfallen.
+  const innen = (i: number, anzahl: number) => i > 0 && i < anzahl - 1;
+  for (let i = 0; i < n[0]; i += 1) {
+    for (let j = 0; j < n[1]; j += 1) {
+      for (let k = 0; k < n[2]; k += 1) {
+        if (grob > 1 && innen(i, n[0]) && innen(j, n[1]) && innen(k, n[2])) continue;
+        out.push(fuell(model, teil(x, n[0], i), teil(y, n[1], j), teil(z, n[2], k), rotY));
+      }
+    }
+  }
   return out;
 }
 
@@ -43,7 +52,8 @@ const STIL: Readonly<Record<string, Stil>> = {
   'becken-stufe-1': 'stein', 'becken-stufe-2': 'stein', 'lauf-wand': 'hecke', ausguck: 'turm', sims: 'gold',
 };
 
-function baustein(b: ParcoursBox): KenneyPlacement[] {
+function baustein(b: ParcoursBox, grob: number): KenneyPlacement[] {
+  const lage = (model: string, x: readonly [number, number], y: readonly [number, number], z: readonly [number, number], ziel: readonly [number, number, number], rotY: 0 | 90 | 270 = 0) => kacheln(model, x, y, z, ziel, rotY, grob);
   const x = [b.x0, b.x1] as const;
   const y = [b.y0, b.y1] as const;
   const z = [b.z0, b.z1] as const;
@@ -51,32 +61,33 @@ function baustein(b: ParcoursBox): KenneyPlacement[] {
     case 'wiese': {
       // Oben eine Lage Gras, darunter Erde aus denselben Blöcken.
       const kante = Math.max(b.y0, b.y1 - 1.1);
-      return [...(kante > b.y0 ? kacheln('block-grass', x, [b.y0, kante], z, [2.2, 1.2, 2.2]) : []), ...kacheln('block-grass', x, [kante, b.y1], z, [1.8, 1.1, 1.8])];
+      return [...(kante > b.y0 ? lage('block-grass', x, [b.y0, kante], z, [2.2, 1.2, 2.2]) : []), ...lage('block-grass', x, [kante, b.y1], z, [1.8, 1.1, 1.8])];
     }
     case 'stein':
-      return kacheln('block-snow', x, y, z, [1.4, 1.2, 1.4]);
+      return lage('block-snow', x, y, z, [1.4, 1.2, 1.4]);
     case 'kisten':
-      return kacheln('crate', x, y, z, [1.2, 1.15, 1.2]);
+      return lage('crate', x, y, z, [1.2, 1.15, 1.2]);
     case 'turm':
-      return kacheln('crate-strong', x, y, z, [1.3, 1.25, 1.3]);
+      // In der Brille die schlichte Kiste (156 statt 428 Dreiecke je Teil).
+      return lage(grob > 1 ? 'crate' : 'crate-strong', x, y, z, [1.3, 1.25, 1.3]);
     case 'ziegel':
       // Die Tunneldecke bekommt eine helle Unterkante, damit man den Durchschlupf darunter erkennt.
-      if (b.id === 'pk-tunnel-decke') return [...kacheln('block-moving-blue', x, [b.y0, b.y0 + 0.16], z, [1.25, 0.16, 1.2]), ...kacheln('brick', x, [b.y0 + 0.16, b.y1], z, [0.8, 0.6, 0.8])];
-      return kacheln('brick', x, y, z, [0.8, 0.6, 0.8]);
+      if (b.id === 'pk-tunnel-decke') return [...lage('block-moving-blue', x, [b.y0, b.y0 + 0.16], z, [1.25, 0.16, 1.2]), ...lage('brick', x, [b.y0 + 0.16, b.y1], z, [0.8, 0.6, 0.8])];
+      return lage('brick', x, y, z, [0.8, 0.6, 0.8]);
     case 'eis':
-      return kacheln('block-snow-large', x, y, z, [2.5, 1.1, 2.2]);
+      return lage('block-snow-large', x, y, z, [2.5, 1.1, 2.2]);
     case 'band': {
       const oben = b.y1 - 0.3;
-      return [...kacheln('crate', x, [b.y0, oben], z, [1.25, 0.8, 1.25]), ...kacheln('conveyor-belt', x, [oben, b.y1], z, [1.25, 0.3, 1.25], 270)];
+      return [...lage('crate', x, [b.y0, oben], z, [1.25, 0.8, 1.25]), ...lage('conveyor-belt', x, [oben, b.y1], z, [1.25, 0.3, 1.25], 270)];
     }
     case 'feder': {
       const oben = b.y1 - 0.25;
-      return [...kacheln('block-grass', x, [b.y0, oben], z, [2.5, 1, 1.5]), ...kacheln('spring', x, [oben, b.y1], z, [1.6, 0.25, 1.5])];
+      return [...lage('block-grass', x, [b.y0, oben], z, [2.5, 1, 1.5]), ...lage('spring', x, [oben, b.y1], z, [1.6, 0.25, 1.5])];
     }
     case 'hecke':
-      return kacheln('hedge', x, y, z, [0.8, 0.75, 1.5]);
+      return lage('hedge', x, y, z, [0.8, 0.75, 1.5]);
     case 'gold':
-      return kacheln('block-moving-blue', x, y, z, [1, 0.6, 1]);
+      return lage('block-moving-blue', x, y, z, [1, 0.6, 1]);
   }
 }
 
@@ -100,9 +111,27 @@ function leiter(x: number, y0: number, y1: number): KenneyPlacement[] {
   return Array.from({ length: n }, (_, i) => fuell('ladder-long', [x, x + 0.12], [y0 + i * h, y0 + (i + 1) * h], [NZ - 0.45, NZ + 0.45], 90));
 }
 
-export function parcoursTeile(): KenneyPlacement[] {
+/** Bäume, Blumen und Hecke am Rand der Bahn: reiner Schmuck. */
+const gruen = (): KenneyPlacement[] => [
+  zier('tree', 15, 0, BAHN_Z - 5, 1.8),
+  zier('tree-pine', 15, 0, BAHN_Z + 4.8, 1.8),
+  zier('flowers-tall', 17.6, 0, BAHN_Z - 4.6),
+  zier('flowers', 17.6, 0, BAHN_Z + 4.6),
+  zier('mushrooms', 27.5, 0, -16.6),
+  zier('plant', 36, 0, -16.6),
+  zier('rocks', 44.5, 0, -16.6),
+  zier('tree-pine', 56.4, 0, -20, 1.8),
+  zier('tree', 56.4, 0, -44, 1.8),
+  zier('flowers', 48.4, 0, -36),
+  zier('hedge', 48.3, 0, -40, 1.6, 90),
+];
+
+/** So viel größer sind die Bausteine in der Brille (Dreiecke je Auge, `welt-vr-messung.mjs`). */
+export const PARCOURS_GROB_VR = 2;
+
+export function parcoursTeile(grob = 1): KenneyPlacement[] {
   return [
-    ...BOXEN.flatMap(baustein),
+    ...BOXEN.flatMap((b) => baustein(b, grob)),
     ...startbogen(),
     ...leiter(19.5, 9.2, 12.7),
     ...leiter(55, 0, H2),
@@ -114,18 +143,8 @@ export function parcoursTeile(): KenneyPlacement[] {
     // Fahnen an den Rastplätzen (am Rand der Bahn).
     ...RASTPLAETZE.slice(1).map((r) => zier('flag', r.pos[0], r.pos[1], r.pos[2] + r.halb[1] - 0.15, 2.2)),
     zier('flag', GLOCKE[0] - 0.9, GLOCKE[1], GLOCKE[2] + 2.2, 2.2),
-    // Schmuck am Rand.
-    zier('tree', 15, 0, BAHN_Z - 5, 1.8),
-    zier('tree-pine', 15, 0, BAHN_Z + 4.8, 1.8),
-    zier('flowers-tall', 17.6, 0, BAHN_Z - 4.6),
-    zier('flowers', 17.6, 0, BAHN_Z + 4.6),
-    zier('mushrooms', 27.5, 0, -16.6),
-    zier('plant', 36, 0, -16.6),
-    zier('rocks', 44.5, 0, -16.6),
-    zier('tree-pine', 56.4, 0, -20, 1.8),
-    zier('tree', 56.4, 0, -44, 1.8),
-    zier('flowers', 48.4, 0, -36),
-    zier('hedge', 48.3, 0, -40, 1.6, 90),
+    // Schmuck am Rand; das Grün lässt die Brille weg.
+    ...(grob > 1 ? [] : gruen()),
     zier('arrow', 48, H, BAHN_Z - 3.2, 1.8),
     zier('sign', 54.2, H, BAHN_Z - 3, 1.8),
   ];
