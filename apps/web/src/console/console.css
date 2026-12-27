@@ -5349,7 +5349,8 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
     left: 0;
     bottom: 8px;
     justify-content: center;
-    width: 34px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border-left: 0;
     border-radius: 0 999px 999px 0;
