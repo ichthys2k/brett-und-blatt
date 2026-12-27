@@ -29,11 +29,14 @@ export function WorldBewohner({
   playerPoseRef,
   quality,
   night,
+  tusche = false,
 }: {
   gridRef: RefObject<VoxelWorldGrid>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   quality: Figure3dQuality;
   night: () => boolean;
+  /** Sticker-Stil: Kontur in Tusche. */
+  tusche?: boolean;
 }) {
   const holder = useRef<Group>(null);
   const visuals = useRef(new Map<string, Visual>());
@@ -73,7 +76,7 @@ export function WorldBewohner({
         continue;
       }
       if (!v) {
-        const figure = buildFigure3d(b.figure, { who: 'person', quality, outline: false, merge: true });
+        const figure = buildFigure3d(b.figure, { who: 'person', quality, outline: false, tusche, merge: true });
         const size = figure.bounds.getSize(new Vector3());
         const scale = PERSON_HEIGHT / Math.max(1e-6, size.y);
         const centre = figure.bounds.getCenter(new Vector3());
