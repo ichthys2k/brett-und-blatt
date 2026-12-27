@@ -85,9 +85,9 @@
 :root[data-shell='console'] .kns-status-avatar {
   display: inline-grid;
   place-items: center;
-  width: calc(6.5 * var(--kns-u));
-  height: calc(6.5 * var(--kns-u));
-  font-size: var(--kns-title);
+  width: calc(4.5 * var(--kns-u));
+  height: calc(4.5 * var(--kns-u));
+  font-size: var(--kns-text-l);
 }
 
 :root[data-shell='console'] .kns-status-pass {
@@ -95,7 +95,7 @@
   align-items: center;
   gap: calc(1.5 * var(--kns-u));
   min-height: var(--kns-target);
-  padding: 0;
+  padding: 0 calc(1.5 * var(--kns-u)) 0 calc(0.5 * var(--kns-u));
   border: 0;
   border-radius: 999px;
   background: none;
@@ -104,7 +104,7 @@
   cursor: pointer;
 }
 
-/* Nur das Tier, ohne Kreis und Fläche dahinter; beim Überfahren wächst es ein wenig. */
+/* Nur das Bild, ohne Kreis und Fläche dahinter; beim Überfahren wächst es ein wenig. */
 :root[data-shell='console'] .kns-status-pass:hover .kns-status-avatar {
   transform: scale(1.08);
 }
@@ -121,6 +121,8 @@
   object-fit: contain;
   border-radius: 0;
   box-shadow: none;
+  /* Größer gezeichnet, ohne mehr Platz zu belegen: Die Zeile bleibt, wie sie war. */
+  transform: scale(1.333);
 }
 
 /* ---------- Inhalt ---------- */
@@ -350,7 +352,7 @@
 /* ---------- Hochformat (#637, U2) ---------- */
 
 :root[data-shell='console'][data-kns-layout='portrait'] .kns-bar {
-  gap: calc(1 * var(--kns-u));
+  gap: calc(1.5 * var(--kns-u));
 }
 
 /* Bei langem Mutschel-Vorrat bricht der Name um, statt den Menüknopf aus dem Bild zu schieben. */
@@ -361,13 +363,13 @@
   white-space: normal;
 }
 
-:root[data-shell='console'][data-kns-layout='portrait'] .kns-status {
-  gap: calc(1 * var(--kns-u));
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-status-avatar {
+  width: calc(4 * var(--kns-u));
+  height: calc(4 * var(--kns-u));
 }
 
-:root[data-shell='console'][data-kns-layout='portrait'] .kns-status-avatar {
-  width: calc(5.75 * var(--kns-u));
-  height: calc(5.75 * var(--kns-u));
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-status-avatar .bub-av-img {
+  transform: translateX(calc(0.5 * var(--kns-u))) scale(1.5);
 }
 
 /* Leiste am unteren Rand: je Reiter Symbol über dem Namen. */

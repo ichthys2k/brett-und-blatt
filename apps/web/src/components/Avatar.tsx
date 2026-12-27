@@ -14,7 +14,7 @@ export interface AvatarProps {
   pass?: { id: string; guest?: boolean };
   /** Mitglied in Raum oder Party: seine übertragene Figur; gezeigt nur, wenn es „Meine Figur“ gewählt hat. */
   figure?: string | null | undefined;
-  /** Freigestellt: nur das Tier bzw. der Kopf der Figur, ohne Hintergrund (Kopfleiste). Nur mit `own`. */
+  /** Freigestellt: nur das Gesicht von Tier bzw. Figur, ohne Hintergrund (Kopfleiste). Nur mit `own`. */
   bare?: boolean;
 }
 
