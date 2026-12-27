@@ -6181,3 +6181,20 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
 :root[data-shell='console'] .kns-have-pass {
   margin-bottom: calc(3 * var(--kns-u));
 }
+
+/* Gemaltes Kopfbild der Hauptreiter: flacher Streifen, damit darunter alles erreichbar bleibt. */
+:root[data-shell='console'] .kns-head-picture {
+  display: block;
+  width: 100%;
+  height: clamp(5rem, 18vh, 11rem);
+  object-fit: cover;
+  object-position: center 65%;
+  border-radius: var(--kns-u);
+  margin-bottom: calc(2 * var(--kns-u));
+}
+
+@media (max-height: 30rem) {
+  :root[data-shell='console'] .kns-head-picture {
+    display: none;
+  }
+}

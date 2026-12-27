@@ -1014,6 +1014,14 @@
   margin: 0;
 }
 
+:root[data-shell='console'] .kns-empty-image {
+  width: min(18rem, 70%);
+  height: auto;
+  max-height: 32vh;
+  object-fit: contain;
+  border-radius: var(--kns-u);
+}
+
 :root[data-shell='console'] .kns-empty-icon {
   font-size: calc(1.5 * var(--kns-hero));
   line-height: 1;

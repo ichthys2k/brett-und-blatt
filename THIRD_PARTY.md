@@ -890,3 +890,7 @@ Datenbasis: **Deutscher Wetterdienst**, Climate Data Center (https://opendata.dw
 ## Wikidata (Chemische Elemente)
 
 Symbol, deutscher Name, Ordnungszahl, Atommasse und Elektronegativität der 118 Elemente (`packages/engine/src/chem/elements.ts`) sind mit **Wikidata** (https://www.wikidata.org/, **CC0 1.0**) abgeglichen, abgerufen am 21.12.2026. Atommassen sind auf eine Nachkommastelle gerundet; für Na, Mg, Cl, Ag und Pb stehen die genaueren Pauling-Werte. Schalen, Gruppen, Familien, Stofftabelle, Reaktionsgleichungen und alle Zeichnungen (auch Laborgeräte und GHS-Piktogramme) sind eigene Arbeit.
+
+## Gemalte Kopfbilder und Leerseiten-Bilder (27.12.2026)
+
+`apps/web/src/assets/koepfe/` und `apps/web/src/assets/leer/` sind **KI-erzeugt** mit „flux-2-klein-base-4b“ (Black Forest Labs, FLUX.2 [klein] 4B Base, Apache-2.0) und dem eigenen Stil-LoRA `bub-stil`, lokal mit ComfyUI auf Cornelius' Rechner; Auswahl durch Cornelius Lipponer, Verkleinern durch Claude. Die Originale liegen im privaten Repo `ichthys2k/brett-und-blatt-grafik`. Lizenz: **CC BY-SA 4.0** (Brett & Blatt); ob an KI-erzeugten Bildern ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt.

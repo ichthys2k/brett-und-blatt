@@ -1,3 +1,4 @@
+import { EMPTY_PICTURES } from './pictures';
 import { KnsButton, KnsEmpty } from '@brett-und-blatt/ui';
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { t } from '../i18n';
@@ -27,7 +28,7 @@ export function ConsoleFailed({ onRetry }: { onRetry?: () => void }) {
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   return (
     <KnsEmpty
-      icon={offline ? '📡' : '⚠️'}
+      image={offline ? EMPTY_PICTURES.offline : EMPTY_PICTURES.fehler}
       title={offline ? t('console.state.offline') : t('console.state.failed')}
       text={offline ? t('console.state.offlineText') : t('console.state.failedText')}
       role="alert"

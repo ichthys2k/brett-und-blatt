@@ -1,3 +1,4 @@
+import { EMPTY_PICTURES } from '../pictures';
 import { KnsButton, KnsEmpty, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import type { ReactNode } from 'react';
 import { t } from '../../i18n';
@@ -74,7 +75,7 @@ export function QuestRow({ entry, doneAt, claimed, onProblem }: { entry: QuestEn
 
 
 export function QuestOpenList({ entries, onProblem }: { entries: readonly QuestEntry[]; onProblem: (text: string | null) => void }) {
-  if (entries.length === 0) return <KnsEmpty icon="📜" title={t('quests.empty.open')} text={t('quests.empty.openText')} />;
+  if (entries.length === 0) return <KnsEmpty image={EMPTY_PICTURES.keineQuests} title={t('quests.empty.open')} text={t('quests.empty.openText')} />;
   return (
     <KnsSection title={`📜 ${t('quests.tab.open')}`}>
       <KnsList>
@@ -146,7 +147,7 @@ export function QuestDoneList({
   onCollect?: (entry: QuestEntry) => void;
   onProblem: (text: string | null) => void;
 }) {
-  if (entries.length === 0) return <KnsEmpty icon="✅" title={t('quests.empty.done')} text={t('quests.empty.doneText')} />;
+  if (entries.length === 0) return <KnsEmpty image={EMPTY_PICTURES.sammelbuchLeer} title={t('quests.empty.done')} text={t('quests.empty.doneText')} />;
   return (
     <>
       {onChoose && <QuestChoices entries={choosableEntries(entries, claimed)} onChoose={onChoose} />}

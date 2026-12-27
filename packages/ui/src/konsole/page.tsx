@@ -45,19 +45,25 @@ export function KnsSection({ title, hint, children, className = '', ...rest }: K
 
 export interface KnsEmptyProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   icon?: ReactNode;
+  /** Gemaltes Bild statt des Symbols (Adresse aus dem Bundle der App). */
+  image?: string;
   title: ReactNode;
   text?: ReactNode;
   action?: ReactNode;
 }
 
 /** Leerer Zustand (#636): großes Symbol, Titel, ein Satz, die nächstliegende Aktion. */
-export function KnsEmpty({ icon, title, text, action, className = '', ...rest }: KnsEmptyProps) {
+export function KnsEmpty({ icon, image, title, text, action, className = '', ...rest }: KnsEmptyProps) {
   return (
     <div className={`kns-empty ${className}`.trim()} {...rest}>
-      {icon && (
-        <span className="kns-empty-icon" aria-hidden="true">
-          {iconNode(icon)}
-        </span>
+      {image ? (
+        <img className="kns-empty-image" src={image} alt="" />
+      ) : (
+        icon && (
+          <span className="kns-empty-icon" aria-hidden="true">
+            {iconNode(icon)}
+          </span>
+        )
       )}
       <p className="kns-empty-title">{title}</p>
       {text && <p className="kns-empty-text">{text}</p>}
