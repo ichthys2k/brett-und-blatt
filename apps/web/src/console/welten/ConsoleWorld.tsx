@@ -55,6 +55,7 @@ import { useWorldQuestChip } from '../../lib/questChip';
 import { useHudSounds } from '../../lib/hudSound';
 import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
+import { StadtLadebild } from './StadtLadebild';
 import { LOBBY_WORLD_ID, isLobbyWorld, loadWorldUi, worldInfoById, type WorldUiComponent, type WorldUiComponentProps } from '../../lib/worlds';
 import { useShotImages } from '../../lib/gameShots';
 import { STADT_PORTALE, ankunftMerken, ankunftNehmen, nebenSpiel, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
@@ -175,6 +176,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   }, [worldId, ziel]);
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Ladebildschirm von Mutschelbach: Er bleibt, bis die Bühne die fertig gezeichnete Stadt meldet.
+  const [ladeschritt, setLadeschritt] = useState<'bauen' | 'fertig' | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reaction, setReaction] = useState<WorldReaction | null>(null);
@@ -234,6 +237,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     let cancelled = false;
     setWorldUi(null);
     setLoadError(null);
+    setLadeschritt(null);
     void loadWorldUi(worldId)
       .then((cmp) => {
         if (!cancelled) setWorldUi(() => cmp);
@@ -715,13 +719,20 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     );
   }
 
+  // Beide Rückgaben unten setzen den Ladebildschirm an dieselbe Stelle, damit er beim Wechsel nicht neu beginnt.
+  const ladebild =
+    worldId === LOBBY_WORLD_ID ? <StadtLadebild stufe={!WorldUi ? 0 : ladeschritt === 'fertig' ? 3 : ladeschritt === 'bauen' ? 2 : 1} /> : null;
+
   if (!WorldUi) {
     return (
-      <ConsoleFrame tab={null}>
-        <KnsPage title={info.name} subtitle="3D-Welt">
-          <KnsEmpty title="Wird geladen..." text={`${info.name} wird vorbereitet.`} />
-        </KnsPage>
-      </ConsoleFrame>
+      <>
+        <ConsoleFrame tab={null}>
+          <KnsPage title={info.name} subtitle="3D-Welt">
+            <KnsEmpty title="Wird geladen..." text={`${info.name} wird vorbereitet.`} />
+          </KnsPage>
+        </ConsoleFrame>
+        {ladebild}
+      </>
     );
   }
 
@@ -748,96 +759,100 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     );
   }
   return (
-    <ConsoleFrame tab={null}>
-      <WorldUi
-        key={worldGeneration}
-        playerFigure={playerFigure}
-        code={code}
-        roomState={roomState}
-        connection={connection}
-        iceServerUrl={GAME_SERVER}
-        iceProof={GAME_SERVER && code ? { room: code, token: storage.deviceToken() } : undefined}
-        forceFallback={forceFallback}
-        {...(mode ? { mode } : {})}
-        {...(karte ? { karte } : {})}
-        onBack={handleBack}
-        people={people}
-        {...(worldId === LOBBY_WORLD_ID ? { onPlaceMusic: setMusicPlace } : {})}
-        {...(stadt || weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
-          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Ab und zu leise Stücke, auf dem Greif immer', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
-          : {})}
-        {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
-        onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
-        {...(GAME_SERVER && code ? { onCreateGroupRoom: handleCreateGroupRoom, onEnterRoom: handleEnterRoom } : {})}
-        onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
-        onCopyRoom={publicDorf ? undefined : handleCopyRoom}
-        onLeaveRoom={handleLeaveRoom}
-        roomBusy={roomBusy}
-        copied={copied}
-        onSound={(name, opts) => sound.play(name, opts)}
-        onSoundLoop={(name, volume) => sound.setLoop(name, volume)}
-        onSoundPreload={(names) => sound.preload(names)}
-        onGameEvent={(name) => countWorldEvent(worldId, name)}
-        {...(questChip !== undefined ? { quest: questChip } : {})}
-        onOpenGame={(gameId, mode) => void handleOpenGame(gameId, mode)}
-        onOpenPortal={handleOpenPortal}
-        loadLearnItems={fetchWorldLearnItems}
-        brezelbachBuildings={brezelbachBuildings}
-        brezelbachStage={code ? undefined : brezelbachStage}
-        classVillage={code ? classTotals : undefined}
-        canSaveToServer={canSaveToServer}
-        canOnline={Boolean(GAME_SERVER)}
-        {...(tableRooms || stadtTischeJetzt.isClass ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable, ...(stadtTischeJetzt.tables ? { tables: stadtTischeJetzt.tables } : {}) } : {})}
-        {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
-        {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null } : {})}
-        {...(stadt && typeof window !== 'undefined' && window.matchMedia?.(ladeEinladung() ? '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)' : '(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
-        {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
-        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, auen: geschichten.auen, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
-        {...(stadt ? { feld } : {})}
-        {...(stadt && werk ? { werk } : {})}
-        {...(stadt && turmOnline ? { turmOnline } : {})}
-        {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
-        {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, overlayInVr: true, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
-        reaction={reaction}
-        {...(tradeOn ? { tradeOn: true } : {})}
-        {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
-        {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
-      />
-      {dorfFenster.art && <DorfFenster art={dorfFenster.art} onClose={dorfFenster.close} daten={dorfDaten} {...(stadt ? { heuteTitel: 'Ausrufer' } : {})} />}
-      {stadtFenster.ziel && stadt && (
-        <StadtFenster
-          ziel={stadtFenster.ziel}
-          onClose={stadtFenster.close}
-          onWeg={(ankunft) => {
-            stadtRueckwegMerken(ankunft);
-            connection?.leave();
-          }}
+    <>
+      <ConsoleFrame tab={null}>
+        <WorldUi
+          key={worldGeneration}
+          playerFigure={playerFigure}
+          code={code}
+          roomState={roomState}
+          connection={connection}
+          iceServerUrl={GAME_SERVER}
+          iceProof={GAME_SERVER && code ? { room: code, token: storage.deviceToken() } : undefined}
+          forceFallback={forceFallback}
+          {...(mode ? { mode } : {})}
+          {...(karte ? { karte } : {})}
+          onBack={handleBack}
+          {...(worldId === LOBBY_WORLD_ID ? { onLadeschritt: setLadeschritt } : {})}
+          people={people}
+          {...(worldId === LOBBY_WORLD_ID ? { onPlaceMusic: setMusicPlace } : {})}
+          {...(stadt || weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
+            ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Ab und zu leise Stücke, auf dem Greif immer', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
+            : {})}
+          {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
+          onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
+          {...(GAME_SERVER && code ? { onCreateGroupRoom: handleCreateGroupRoom, onEnterRoom: handleEnterRoom } : {})}
+          onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
+          onCopyRoom={publicDorf ? undefined : handleCopyRoom}
+          onLeaveRoom={handleLeaveRoom}
+          roomBusy={roomBusy}
+          copied={copied}
+          onSound={(name, opts) => sound.play(name, opts)}
+          onSoundLoop={(name, volume) => sound.setLoop(name, volume)}
+          onSoundPreload={(names) => sound.preload(names)}
+          onGameEvent={(name) => countWorldEvent(worldId, name)}
+          {...(questChip !== undefined ? { quest: questChip } : {})}
+          onOpenGame={(gameId, mode) => void handleOpenGame(gameId, mode)}
+          onOpenPortal={handleOpenPortal}
+          loadLearnItems={fetchWorldLearnItems}
+          brezelbachBuildings={brezelbachBuildings}
+          brezelbachStage={code ? undefined : brezelbachStage}
+          classVillage={code ? classTotals : undefined}
+          canSaveToServer={canSaveToServer}
+          canOnline={Boolean(GAME_SERVER)}
+          {...(tableRooms || stadtTischeJetzt.isClass ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable, ...(stadtTischeJetzt.tables ? { tables: stadtTischeJetzt.tables } : {}) } : {})}
+          {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
+          {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null } : {})}
+          {...(stadt && typeof window !== 'undefined' && window.matchMedia?.(ladeEinladung() ? '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)' : '(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
+          {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
+          {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, auen: geschichten.auen, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
+          {...(stadt ? { feld } : {})}
+          {...(stadt && werk ? { werk } : {})}
+          {...(stadt && turmOnline ? { turmOnline } : {})}
+          {...(figureInvite.invite ? { onPickFigure: figureInvite.invite } : {})}
+          {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, overlayInVr: true, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
+          reaction={reaction}
+          {...(tradeOn ? { tradeOn: true } : {})}
+          {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
+          {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
         />
-      )}
-      {stadt && (
-        <TurnierBand
-          onWeg={(ankunft) => {
-            stadtRueckwegMerken(ankunft);
-            connection?.leave();
-          }}
-        />
-      )}
-      <KnockRequests room={rawRoomState?.room} you={rawRoomState?.you} connection={connection} />
-      {geschichten.fenster && (
-        <GeschichteFenster {...geschichten.fenster} onClose={geschichten.schliessen} />
-      )}
-      {figureInvite.window}
-      {weltOrte.fenster && !weltOrte.vr && (
-        <Suspense fallback={null}>
-          <WeltOrtFenster fenster={weltOrte.fenster} onClose={weltOrte.schliessen} />
-        </Suspense>
-      )}
-      {figureDialog && (
-        <Suspense fallback={null}>
-          <ConsoleFigure name={profile?.name ?? storage.loadProfile()?.name ?? 'Gast'} start={figureDialog.start} shop={figureDialog.shop} onClose={() => setFigureDialog(null)} />
-        </Suspense>
-      )}
-      {!info.hud && <WorldReactions onReact={setReaction} />}
-    </ConsoleFrame>
+        {dorfFenster.art && <DorfFenster art={dorfFenster.art} onClose={dorfFenster.close} daten={dorfDaten} {...(stadt ? { heuteTitel: 'Ausrufer' } : {})} />}
+        {stadtFenster.ziel && stadt && (
+          <StadtFenster
+            ziel={stadtFenster.ziel}
+            onClose={stadtFenster.close}
+            onWeg={(ankunft) => {
+              stadtRueckwegMerken(ankunft);
+              connection?.leave();
+            }}
+          />
+        )}
+        {stadt && (
+          <TurnierBand
+            onWeg={(ankunft) => {
+              stadtRueckwegMerken(ankunft);
+              connection?.leave();
+            }}
+          />
+        )}
+        <KnockRequests room={rawRoomState?.room} you={rawRoomState?.you} connection={connection} />
+        {geschichten.fenster && (
+          <GeschichteFenster {...geschichten.fenster} onClose={geschichten.schliessen} />
+        )}
+        {figureInvite.window}
+        {weltOrte.fenster && !weltOrte.vr && (
+          <Suspense fallback={null}>
+            <WeltOrtFenster fenster={weltOrte.fenster} onClose={weltOrte.schliessen} />
+          </Suspense>
+        )}
+        {figureDialog && (
+          <Suspense fallback={null}>
+            <ConsoleFigure name={profile?.name ?? storage.loadProfile()?.name ?? 'Gast'} start={figureDialog.start} shop={figureDialog.shop} onClose={() => setFigureDialog(null)} />
+          </Suspense>
+        )}
+        {!info.hud && <WorldReactions onReact={setReaction} />}
+      </ConsoleFrame>
+      {ladebild}
+    </>
   );
 }

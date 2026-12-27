@@ -3,6 +3,7 @@ import { urwaldColliders } from '../src/regenwald';
 import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { describe, expect, it } from 'vitest';
 import { brueckenColliders, wasserSensoren } from '../src/bruecke';
+import { seeColliders } from '../src/stausee/netz';
 import { RAND, randColliders, weltColliders } from '../src/physik';
 import { SPAWN, WELT_R } from '../src/spec';
 import { buildWelt } from '../src/welt';
@@ -16,7 +17,7 @@ describe('Physik von Mutschelbach', () => {
     const c = weltColliders(welt);
     console.log('colliders', c.length, Date.now() - t, 'ms');
     expect(c[0]!.kind).toBe('heightfield');
-    expect(c.length).toBe(welt.blocker.length + 1 + brueckenColliders().length + haengeColliders().length + urwaldColliders().length + randColliders().length);
+    expect(c.length).toBe(welt.blocker.length + 1 + seeColliders(welt.relief.y).length + brueckenColliders().length + haengeColliders().length + urwaldColliders().length + randColliders().length);
   });
   it('hält am Rand der Welt auf: niemand schwimmt hinaus und fällt', async () => {
     const colliders = weltColliders(welt);

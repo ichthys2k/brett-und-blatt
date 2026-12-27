@@ -1,5 +1,5 @@
 import { landschaftsAnteil } from '@brett-und-blatt/weltbau';
-import { GRUND_Y, INNEN, imStausee, seeLage } from './stausee/form';
+import { AUSSEN, GRUND_Y, INNEN, imStausee, seeLage } from './stausee/form';
 import { ALLE_BIOME, landschaftWelt } from './biome/index';
 import { flussDistance } from './geografie';
 import { kranzTon } from './kranz';
@@ -180,7 +180,8 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
       const dz = (hoehe[q + b]! - hoehe[q - b]!) / (2 * step);
       const len = Math.hypot(dx, 1, dz);
       // Im Stausee liegen Wand und Grund als eigene Flächen darüber; das grobe Geländenetz würde sonst durchstoßen.
-      positions.set([x, imStausee(x, z, 0) && seeLage(x, z).d < INNEN - 0.3 ? GRUND_Y - 1 : h, z], p * 3);
+      const see = imStausee(x, z, 0) ? seeLage(x, z).d : Infinity;
+      positions.set([x, see < INNEN - 0.3 ? GRUND_Y - 1 : see < AUSSEN - 0.5 ? h - 0.2 : h, z], p * 3);
       normals.set([-dx / len, 1 / len, -dz / len], p * 3);
       // Vom Welt-Editor bemalter Boden behält seine Farbe, ohne Tönung der Landschaft.
       const bemalt = relief.boden?.(x, z);

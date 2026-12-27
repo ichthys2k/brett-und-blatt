@@ -7,13 +7,14 @@ import { HIMMEL_SPIEGEL } from '@brett-und-blatt/welt3d/stoffe';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, RingGeometry, SRGBColorSpace } from 'three';
-import { AUSSEN, FUSS, GRUND_Y, INNEN, KRONE_Y, RAMPE, SEE, rampenY, seePunkt, seewegAbstand } from '../stausee/form';
+import { AUSSEN, FUSS, GRUND_Y, KRONE_Y, SEE, seePunkt, seewegAbstand } from '../stausee/form';
+import { BELAG, MAUER_D, MAUER_H, MAUER_STUECKE, bahnNetz, band, bodenNetz, kronenNetz, mauerOffen, ring, stirnNetz, stuetzNetz, wandAbstand, wandNetze, winkel, type Netz, type Punkt } from '../stausee/netz';
 import { ACHALM } from '../geografie';
 import { landwegDistance } from '../kranz';
 import { BRUECKE, EINLAUF, MAST, SEE_PLAETZE, SEE_SOCKEL, SEE_TAFEL, STOCK_H } from '../stausee/platz';
 import { inOrtschaft } from '../ortschaften';
 import { netz, type Teil } from './netz';
-import { BETON_M, betonBild, latteBild, pegelY, seeWasserStoff, wandStoff } from './stauseeStoffe';
+import { betonBild, latteBild, pegelY, seeWasserStoff, wandStoff } from './stauseeStoffe';
 
 /** Weiter weg wird nichts gezeichnet, ebenso wenig deutlich hinter dem Nebel (Brille, sparsam). */
 const SICHTWEITE = 700;
@@ -40,35 +41,12 @@ export const neueSeeLage = (): SeeLage => ({ aktiv: false, ich: 0, reitet: false
 
 export const seeFarbe = (platz: number): string => `hsl(${Math.round((platz * 137.508 + 20) % 360)}, 70%, 48%)`;
 
-type Punkt = readonly [number, number, number];
-
-/**
- * Band zwischen zwei Ringen (je ein Punkt pro Winkel) mit geteilten Ecken, damit es glatt schattiert. Die Betonplatten
- * laufen bei Wänden entlang und quer (`eben`: stattdessen von oben aufgelegt).
- */
-function band(a: (w: number) => Punkt, b: (w: number) => Punkt, von = 0, bis = Math.PI * 2, n = SEGMENTE, eben = false): BufferGeometry {
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const index: number[] = [];
-  let lang = 0;
-  let vorher: Punkt | null = null;
-  for (let i = 0; i <= n; i += 1) {
-    const w = von + ((bis - von) * i) / n;
-    const [p, q] = [a(w), b(w)];
-    if (vorher) lang += Math.hypot(q[0] - vorher[0], q[2] - vorher[2]);
-    vorher = q;
-    pos.push(...p, ...q);
-    if (eben) uv.push(p[0] / BETON_M, p[2] / BETON_M, q[0] / BETON_M, q[2] / BETON_M);
-    else uv.push(lang / BETON_M, 0, lang / BETON_M, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / BETON_M);
-    if (i < n) {
-      const k = i * 2;
-      index.push(k, k + 3, k + 2, k, k + 1, k + 3);
-    }
-  }
+/** Ein Netz aus `../stausee/netz` als Geometrie. */
+function geometrie({ positions, uv, indices }: Netz): BufferGeometry {
   const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
   g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
-  g.setIndex(index);
+  g.setIndex(indices);
   g.computeVertexNormals();
   return g;
 }
@@ -99,22 +77,6 @@ function wasserNetz(y: number): BufferGeometry {
   return g;
 }
 
-const ring = (d: number, y: number) => (w: number): Punkt => {
-  const [x, z] = seePunkt(w, d);
-  return [x, y, z];
-};
-
-const rampe = (d: number) => (w: number): Punkt => {
-  const [x, z] = seePunkt(w, d);
-  return [x, (rampenY((w * 180) / Math.PI) ?? GRUND_Y) + 0.15, z];
-};
-
-/** Innerer Fuß der Wand: in der Auffahrt ihre äußere Kante samt Höhe. */
-const wandFuss = (w: number): Punkt => ((w * 180) / Math.PI >= RAMPE.von && (w * 180) / Math.PI <= RAMPE.bis ? rampe(FUSS + RAMPE.breite)(w) : ring(FUSS, GRUND_Y)(w));
-
-/** Wie weit die Wand in Höhe `y` vom Umriss entfernt ist. */
-const wandAbstand = (y: number) => FUSS + ((INNEN - FUSS) * (y - GRUND_Y)) / (KRONE_Y - GRUND_Y);
-
 function tafelBild(): CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -140,35 +102,37 @@ export function Stausee({ y, lageRef, nebelEnde, schlicht }: { y: (x: number, z:
   const gruppe = useRef<Group>(null);
   const wasser = useRef<Mesh>(null);
   const bauten = useMemo(() => {
-    // Der Grund als Fächer zur Mitte.
-    const boden = band(() => [SEE.x, GRUND_Y + 0.12, SEE.z], ring(FUSS, GRUND_Y + 0.12), 0, Math.PI * 2, SEGMENTE, true);
-    const wand = band(wandFuss, ring(INNEN, KRONE_Y + 0.15));
+    const boden = geometrie(bodenNetz());
+    const wand = wandNetze().map(geometrie);
+    const rundum = winkel();
     const marken = [6, 12, 18].map((s) => {
       const h = GRUND_Y + s * STOCK_H;
-      return band(ring(wandAbstand(h) - 0.12, h), ring(wandAbstand(h + 0.18) - 0.12, h + 0.18));
+      return geometrie(band(ring(wandAbstand(h) - 0.12, h), ring(wandAbstand(h + 0.18) - 0.12, h + 0.18), rundum));
     });
-    const krone = band(ring(INNEN, KRONE_Y + 0.15), ring(AUSSEN, KRONE_Y + 0.15), 0, Math.PI * 2, SEGMENTE, true);
-    const bahn = band(rampe(FUSS), rampe(FUSS + RAMPE.breite), (RAMPE.von * Math.PI) / 180, (RAMPE.bis * Math.PI) / 180, 32, true);
-    // Die Stirnseite der Auffahrt zum Becken hin.
-    const stuetze = band(ring(FUSS, GRUND_Y), rampe(FUSS), (RAMPE.von * Math.PI) / 180, (RAMPE.bis * Math.PI) / 180, 32);
-    const mauer = band(ring(INNEN + 0.3, KRONE_Y), ring(INNEN + 0.3, KRONE_Y + 0.6));
+    const krone = geometrie(kronenNetz());
+    const bahn = geometrie(bahnNetz());
+    const stuetze = geometrie(stuetzNetz());
+    const stirn = geometrie(stirnNetz());
+    const mauer = MAUER_STUECKE.map((s) => geometrie(band(ring(MAUER_D, KRONE_Y), ring(MAUER_D, KRONE_Y + 0.6), s)));
     // Abdeckstein auf der Mauer und eine dunkle Sockelfuge rund um die Sohle.
-    const sims = band(ring(INNEN + 0.02, KRONE_Y + 0.62), ring(INNEN + 0.58, KRONE_Y + 0.62), 0, Math.PI * 2, SEGMENTE, true);
-    const sockel = band(wandFuss, (w) => {
-      const [x, y0, z] = wandFuss(w);
-      return [x + (SEE.x - x) * 0.012, y0 + 0.2, z + (SEE.z - z) * 0.012];
-    });
+    const sims = MAUER_STUECKE.map((s) => geometrie(band(ring(MAUER_D - 0.28, KRONE_Y + 0.62), ring(MAUER_D + 0.28, KRONE_Y + 0.62), s, true)));
+    const sockel = geometrie(
+      band(ring(FUSS, GRUND_Y + BELAG), (grad) => {
+        const [x, y0, z] = ring(FUSS, GRUND_Y + BELAG)(grad);
+        return [x + (SEE.x - x) * 0.012, y0 + 0.2, z + (SEE.z - z) * 0.012];
+      }, rundum),
+    );
     // Zwei Pegellatten an der Wand, gegenüber und rechts vom eigenen Turm.
     const latten = [255, 345].map((grad) => {
-      const w = (grad * Math.PI) / 180;
-      const g = band(ring(wandAbstand(GRUND_Y) - 0.2, GRUND_Y), ring(wandAbstand(KRONE_Y) - 0.2, KRONE_Y), w - 0.035, w + 0.035, 1);
-      g.setAttribute('uv', new BufferAttribute(new Float32Array([1, 0, 1, 1, 0, 0, 0, 1]), 2));
+      const g = geometrie(band(ring(wandAbstand(GRUND_Y) - 0.2, GRUND_Y), ring(wandAbstand(KRONE_Y) - 0.2, KRONE_Y), [grad - 2, grad + 2]));
+      g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 0, 1, 1, 0, 1, 1]), 2));
       return g;
     });
-    const gelaender = band(ring(INNEN + 0.3, KRONE_Y + 1), ring(INNEN + 0.3, KRONE_Y + 1.1));
+    const gelaender = MAUER_STUECKE.map((s) => geometrie(band(ring(MAUER_D, KRONE_Y + 1), ring(MAUER_D, KRONE_Y + MAUER_H), s)));
     const teile: Teil[] = [];
     for (let grad = 0; grad < 360; grad += 3) {
-      const [x, z] = seePunkt((grad * Math.PI) / 180, INNEN + 0.3);
+      if (mauerOffen(grad)) continue;
+      const [x, z] = seePunkt((grad * Math.PI) / 180, MAUER_D);
       teile.push([new BoxGeometry(0.1, 0.55, 0.1), '#5c646b', [x, KRONE_Y + 0.85, z]]);
     }
     // Brücke: Deck und Geländer.
@@ -201,7 +165,7 @@ export function Stausee({ y, lageRef, nebelEnde, schlicht }: { y: (x: number, z:
     const ty = y(SEE_TAFEL.x, SEE_TAFEL.z);
     for (const dx of [-1.1, 1.1]) teile.push([new BoxGeometry(0.18, 1.4, 0.18), '#35566b', [SEE_TAFEL.x + dx, ty + 0.7, SEE_TAFEL.z]]);
     teile.push([new BoxGeometry(2.5, 1.9, 0.14), '#35566b', [SEE_TAFEL.x, ty + 1.95, SEE_TAFEL.z]]);
-    return { boden, wand, marken, krone, bahn, stuetze, mauer, sims, sockel, latten, gelaender, klein: netz(teile) };
+    return { boden, wand, marken, krone, bahn, stuetze, stirn, mauer, sims, sockel, latten, gelaender, klein: netz(teile) };
   }, [y]);
   const baeume = useMemo(() => {
     const tanne = netz([
@@ -304,7 +268,7 @@ export function Stausee({ y, lageRef, nebelEnde, schlicht }: { y: (x: number, z:
   const hilfe = useMemo(() => new Object3D(), []);
   useEffect(
     () => () => {
-      for (const g of [bauten.boden, bauten.wand, ...bauten.marken, bauten.krone, bauten.bahn, bauten.stuetze, bauten.mauer, bauten.sims, bauten.sockel, ...bauten.latten, bauten.gelaender, bauten.klein, flaeche]) g.dispose();
+      for (const g of [bauten.boden, ...bauten.wand, ...bauten.marken, bauten.krone, bauten.bahn, bauten.stuetze, bauten.stirn, ...bauten.mauer, ...bauten.sims, bauten.sockel, ...bauten.latten, ...bauten.gelaender, bauten.klein, flaeche]) g.dispose();
       for (const m of [baeume, bloecke, figuren, schaum]) {
         m.geometry.dispose();
         (m.material as MeshLambertMaterial).dispose();
@@ -395,7 +359,9 @@ export function Stausee({ y, lageRef, nebelEnde, schlicht }: { y: (x: number, z:
   return (
     <group ref={gruppe}>
       <mesh geometry={bauten.boden} material={stoff.boden} />
-      <mesh geometry={bauten.wand} material={stoff.wand} />
+      {bauten.wand.map((g, i) => (
+        <mesh key={i} geometry={g} material={stoff.wand} />
+      ))}
       {bauten.marken.map((g, i) => (
         <mesh key={i} geometry={g}>
           <meshLambertMaterial color="#e0a526" side={DoubleSide} />
@@ -404,17 +370,21 @@ export function Stausee({ y, lageRef, nebelEnde, schlicht }: { y: (x: number, z:
       <mesh geometry={bauten.krone} material={stoff.krone} />
       <mesh geometry={bauten.bahn} material={stoff.bahn} />
       <mesh geometry={bauten.stuetze} material={stoff.stirn} />
-      <mesh geometry={bauten.mauer} material={stoff.mauer} />
-      <mesh geometry={bauten.sims} material={stoff.mauer} />
+      <mesh geometry={bauten.stirn} material={stoff.stirn} />
+      {[...bauten.mauer, ...bauten.sims].map((g, i) => (
+        <mesh key={i} geometry={g} material={stoff.mauer} />
+      ))}
       <mesh geometry={bauten.sockel}>
         <meshLambertMaterial color="#4f4c44" side={DoubleSide} />
       </mesh>
       {bauten.latten.map((g, i) => (
         <mesh key={i} geometry={g} material={stoff.latten} />
       ))}
-      <mesh geometry={bauten.gelaender}>
-        <meshLambertMaterial color="#5c646b" side={DoubleSide} />
-      </mesh>
+      {bauten.gelaender.map((g, i) => (
+        <mesh key={i} geometry={g}>
+          <meshLambertMaterial color="#5c646b" side={DoubleSide} />
+        </mesh>
+      ))}
       <mesh geometry={bauten.klein}>
         <meshLambertMaterial vertexColors />
       </mesh>

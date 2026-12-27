@@ -6,10 +6,9 @@ import { bodenKachel } from '@brett-und-blatt/welt3d/boden';
 import { GLSL_HIMMEL, GLSL_SCHAUM, GLSL_WELLEN, HIMMEL_SPIEGEL } from '@brett-und-blatt/welt3d/stoffe';
 import { CanvasTexture, DoubleSide, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 import { GRUND_Y } from '../stausee/form';
+import { BETON_M } from '../stausee/netz';
 import { STOCK_H } from '../stausee/platz';
 
-/** Kantenlänge (m) einer Betonkachel: zwei mal zwei Platten. */
-export const BETON_M = 8;
 
 const finger = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
