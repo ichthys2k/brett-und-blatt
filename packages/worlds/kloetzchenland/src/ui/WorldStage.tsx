@@ -120,6 +120,8 @@ import {
   BLOCK_KISTE,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
+  setTexturPaket,
+  useTexturPaket,
   wouldBlockOverlapPlayer,
   type AvatarPoseRefState,
   type ChunkCoord,
@@ -4671,6 +4673,7 @@ export function KloetzchenWorldView({
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('first');
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef);
+  const texturen = useTexturPaket();
   const { menuItem: namenItem } = useNamensschilder();
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
   // Gehen in VR (#1974): je Gerät gespeichert und für alle Welten gemeinsam, in den Welt-Einstellungen wählbar.
@@ -6792,6 +6795,8 @@ export function KloetzchenWorldView({
       checked: umgebungOn,
       onToggle: setUmgebungOn,
     },
+    { id: 'sticker-texturen', label: 'Sticker-Texturen', hint: 'Blöcke mit Tuschekontur wie Aufkleber. Nur das Aussehen auf diesem Gerät, die Welt bleibt gleich.', checked: texturen === 'sticker', onToggle: (on) => setTexturPaket(on ? 'sticker' : 'klassisch'), attrs: { 'data-action': 'sticker-texturen' } },
+    { id: 'weiche-texturen', label: 'Weiche Spielzeug-Texturen', hint: 'Dieselben Zeichnungen ohne schwarze Kontur, näher an den runden Modellen.', checked: texturen === 'weich', onToggle: (on) => setTexturPaket(on ? 'weich' : 'klassisch'), attrs: { 'data-action': 'weiche-texturen' } },
     ...(variant.decor
       ? [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Mauer, Stände und Bäume als runde Modelle. Aus (Standard): alles in Klötzchen wie bisher.', checked: dekorOn, onToggle: setDekorOn, attrs: { 'data-action': 'kenney-optik' } }]
       : []),

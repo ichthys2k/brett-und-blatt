@@ -18,6 +18,7 @@ import {
   type Texture,
 } from 'three';
 import { BLOCK_ATLAS_TILES, computeBlockAtlasLayout } from './atlas';
+import { TEXTURPAKETE, useTexturPaket } from './pakete';
 import type { ChunkData } from '../light/types';
 import { chunkKey } from './chunks';
 
@@ -438,7 +439,7 @@ export interface VoxelChunkMaterials {
   dispose: () => void;
 }
 
-/** Lädt `block-atlas.webp` mit `NearestFilter` und liefert gemeinsame Shader-Materialien für alle Chunks. */
+/** Lädt den Atlas des gewählten Texturpakets mit `NearestFilter` und liefert gemeinsame Shader-Materialien für alle Chunks. */
 export function useBlockAtlasTexture(
   fogColorHex = '#cde9fb',
   fogRange: readonly [near: number, far: number] = [36, 96],
@@ -489,10 +490,11 @@ export function useBlockAtlasTexture(
     return { fallback, opaque, water };
   }, [fogColorHex, fogRange[0], fogRange[1]]);
 
+  const url = TEXTURPAKETE[useTexturPaket()];
+
   useEffect(() => {
     let alive = true;
     const loader = new TextureLoader();
-    const url = new URL('./block-atlas.webp', import.meta.url).href;
     let loadedTex: Texture | null = null;
 
     loader.load(
@@ -523,7 +525,7 @@ export function useBlockAtlasTexture(
       alive = false;
       loadedTex?.dispose();
     };
-  }, [bundle]);
+  }, [bundle, url]);
 
   useEffect(() => {
     return () => {
