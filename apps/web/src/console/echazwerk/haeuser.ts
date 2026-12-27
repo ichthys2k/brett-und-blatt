@@ -332,7 +332,7 @@ const WERKSTATT: Partial<Record<BuildingKey, (k: Koerper, s: Stufe) => void>> = 
   // Sägewerk: ein riesiges Sägeblatt, das einen Stamm zerteilt.
   sawmill(k, s) {
     k.zacken(0, 0.95, 0.05, 0.98, 0.8, s === 0 ? 16 : s === 1 ? 8 : 5, 0.09, STAHL, s !== 2);
-    if (s !== 2) k.zacken(0, 0.95, 0.11, 0.2, 0.2, 4, 0.06, EISEN);
+    if (s === 0) k.zacken(0, 0.95, 0.11, 0.2, 0.2, 4, 0.06, EISEN);
     for (const x of [-0.58, 0.58]) k.latte([x, 0.36, -0.9], [x, 0.36, 0.9], 0.44, WARENFARBE[2]!);
     if (s === 2) return;
     for (const x of [-0.58, 0.58]) {
