@@ -2,7 +2,7 @@
  * Der Werkort Pfullingen im Arbeitsfaden: rechnet in kleinen Blöcken und packt, was die Bühne zeichnet. Ohne Worker- und
  * DOM-Aufrufe, damit die Tests denselben Weg gehen.
  */
-import { advanceFactory, applyCommand, createFactory, createSite, loadFactory, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type Strand } from '@brett-und-blatt/fabrik';
+import { advanceFactory, applyCommand, catchUp, createFactory, createSite, loadFactory, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type Strand } from '@brett-und-blatt/fabrik';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain, buildRing } from '@brett-und-blatt/fabrik/testing';
 import { NACHLAUF, STAU, STUECK, type Bau, type Lauf, type Platz, type Puls } from './protokoll';
 import { GRUENDE, SPEC, aenderungFuer, type Zug } from './zug';
@@ -21,10 +21,12 @@ const BEISPIEL: readonly (readonly [number, number, ('r' | 's')?])[] = [
 /** So lange läuft eine neue Fabrik vor, damit die Bahnen nicht leer beginnen. */
 const VORLAUF = 3600;
 
+export const leereFabrik = (): Factory => createFactory([createSite(SPEC)]);
+
 export function neueFabrik(platz: Platz): Factory {
+  // Nur Platz 1 zeigt beim ersten Mal die Beispielfabrik.
+  if (platz !== 'echazwerk' && platz !== 'gross') return leereFabrik();
   const site = createSite(SPEC);
-  // Die erste Spielstufe beginnt auf leerer Fläche.
-  if (platz === 'stufe') return createFactory([site]);
   if (platz === 'gross') {
     for (let i = 0; i < 75; i++) buildChain(site, (i % SPALTEN) * CHAIN_WIDTH, Math.floor(i / SPALTEN) * CHAIN_HEIGHT);
   } else {
@@ -38,8 +40,11 @@ export function neueFabrik(platz: Platz): Factory {
   return factory;
 }
 
+const summe = (liste: readonly number[]): number => liste.reduce((a, b) => a + b, 0);
+
 export class Ort {
-  readonly site: Site;
+  factory: Factory;
+  site: Site;
   private fassung = 0;
   private straenge: Strand[] = [];
   /** Stücke, die ein Strang berührt. */
@@ -50,7 +55,8 @@ export class Ort {
   private gerechnet = { ms: 0, takte: 0, laengster: 0 };
 
   /** `fassung`: Zählung eines Vorgängers, damit die Bühne einen Neuanfang nicht für den alten Bau hält. */
-  constructor(readonly factory: Factory, fassung = 0) {
+  constructor(factory: Factory, fassung = 0) {
+    this.factory = factory;
     this.fassung = fassung;
     this.site = factory.sites[0]!;
     this.ordne();
@@ -85,6 +91,21 @@ export class Ort {
     g.ms += jetzt - start;
     g.takte += this.site.tick - von;
     g.laengster = Math.max(g.laengster, jetzt - start);
+  }
+
+  /** Holt vergangene Zeit nach. `verbraucht`: Anteil des Rechenbudgets, siehe `catchUp`. */
+  nachholen(takte: number, verbraucht?: () => number): { geliefert: number; volleLager: number; geschaetzt: boolean } {
+    const vorher = summe(this.site.delivered);
+    const { factory, estimated } = catchUp(this.factory, takte, { spent: verbraucht });
+    this.factory = factory;
+    this.site = factory.sites[0]!;
+    this.ordne();
+    const lager = [...this.site.buildings.values()].filter((b) => b.type.kind === 'store');
+    return {
+      geliefert: summe(this.site.delivered) - vorher,
+      volleLager: lager.filter((b) => summe(b.input) >= b.type.capacity!).length,
+      geschaetzt: estimated > 0,
+    };
   }
 
   bau(): Bau {
@@ -128,7 +149,7 @@ export class Ort {
       fassung: this.fassung,
       straenge,
       waren,
-      geliefert: site.delivered.reduce((a, b) => a + b, 0),
+      geliefert: summe(site.delivered),
       zurueck: this.zurueck.length,
       vor: this.vor.length,
       msJeSekunde: g.takte > 0 ? (g.ms / g.takte) * 20 : 0,

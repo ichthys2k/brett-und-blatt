@@ -1,5 +1,5 @@
 /*
- * Figurenzauber unter `#/figurenzauber[/<code>]`: verdeckte Rollen in 3D. Unverlinkt, bis es ausprobiert ist. Kein Freitext,
+ * Figurenzauber unter `#/figurenzauber[/<code>]`: verdeckte Rollen in 3D. Kein Freitext,
  * keine Sprache. Die Bühne (three, Rapier) lädt erst im Raum.
  */
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
@@ -11,9 +11,10 @@ import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { KnsActionRow, KnsButton, KnsDialog, KnsEmpty, KnsPage, KnsSection, askAlert, askConfirm, askText } from '@brett-und-blatt/ui';
 import { readCalmMode, writeCalmMode } from '@brett-und-blatt/welt3d/sozial/phrasen';
-import { FZ_MAX_PLAYERS, FZ_PLAYABLE, fzSaying, mapById, type FzView } from '@brett-und-blatt/world-figurenzauber';
+import { FZ_MAX_PLAYERS, FZ_MIN_PLAYERS, FZ_PLAYABLE, createState, fzSaying, mapById, viewFor, type FzView } from '@brett-und-blatt/world-figurenzauber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KnockPage, KnockRequests, knockText } from '../../components/KnockParts';
+import { FIGURENZAUBER } from '../../lib/directGames';
 import { useFigure } from '../../lib/figureStore';
 import { levelLabel } from '../../lib/format';
 import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection } from '../../lib/online';
@@ -37,10 +38,9 @@ const USE_LABEL = { seal: 'Siegel nehmen', pickup: 'Laterne aufheben', escape: '
 const LazyStage = lazy(() => import('./FigurStage').then((m) => ({ default: m.FigurStage })));
 
 const TITLE = 'Figurenzauber';
-const INTRO = 'Verdeckte Rollen in 3D: Verwandler verzaubern zu Holzfiguren, Wächter enttarnen sie mit der Laterne, Gäste sammeln Siegel und entkommen.';
-
-export function ConsoleFigurenzauber({ code }: { code?: string }) {
+export function ConsoleFigurenzauber({ code, preview }: { code?: string; preview?: boolean }) {
   const [webgl] = useState(() => canUseWebGL());
+  if (webgl && preview) return <Vorschau />;
   if (!webgl || !GAME_SERVER) {
     return (
       <ConsoleFrame tab={null}>
@@ -55,6 +55,36 @@ export function ConsoleFigurenzauber({ code }: { code?: string }) {
 
 // Das Zeichen steht hinten, damit die Anfangsbuchstaben in der Personenleiste stimmen.
 const botName = (id: string) => `Computer ${id.replace(/\D/g, '')} 🤖`;
+
+const PREVIEW_CONNECTION = { send: () => undefined, onFigur: () => () => undefined, onFigurPose: () => () => undefined } as unknown as NonNullable<SpielProps['connection']>;
+
+/**
+ * Nur die Standardkarte mit der eigenen Figur, ohne Server und ohne Tisch: Daraus nimmt `scripts/welten-bilder.mjs` Bild
+ * und Clip der Kachel auf.
+ */
+function Vorschau() {
+  const playerFigure = useFigure();
+  const view = useMemo<FzView>(() => {
+    const v = viewFor(createState('vorschau'), mapById(''), 'vorschau', 1, FZ_MIN_PLAYERS, 0);
+    // Im Burghof, mit Blick auf den Hauptbau.
+    return { ...v, you: { ...v.you, pos: [0, 0, -2] } };
+  }, []);
+  const offsetRef = useRef(0);
+  const hiddenRef = useRef<ReadonlySet<string>>(new Set());
+  const calmRef = useRef(true);
+  const nothing = useCallback(() => undefined, []);
+  return (
+    <ConsoleFrame tab={null}>
+      <div className="fzb-shell" data-fzb-preview="">
+        <div className="fzb-viewport">
+          <Suspense fallback={<div className="fzb-loading">Karte wird geladen …</div>}>
+            <LazyStage connection={PREVIEW_CONNECTION} view={view} offsetRef={offsetRef} you="vorschau" members={[]} playerFigure={playerFigure} suspended={false} forceTouch={false} modeId="warten" touchPlacement={null} onMain={nothing} onSecondary={nothing} onAim={nothing} onNotice={nothing} hiddenRef={hiddenRef} calmRef={calmRef} help={false} onHelpClose={nothing} />
+          </Suspense>
+        </div>
+      </div>
+    </ConsoleFrame>
+  );
+}
 
 /** Ohne Tischcode: anlegen oder beitreten. */
 function Eingang() {
@@ -80,7 +110,7 @@ function Eingang() {
   };
   return (
     <ConsoleFrame tab={null}>
-      <KnsPage title={TITLE} subtitle={INTRO}>
+      <KnsPage title={TITLE} subtitle={FIGURENZAUBER.description}>
         <div className="fzb-actions">
           <KnsButton variant="primary" disabled={busy} onClick={() => void create()} data-action="create-room">
             {busy ? 'Tisch wird angelegt …' : 'Online-Tisch anlegen'}
@@ -89,6 +119,13 @@ function Eingang() {
             Beitreten
           </KnsButton>
         </div>
+        <KnsSection title="So geht’s">
+          <ul className="fzb-howto">
+            {FIGURENZAUBER.howToPlay.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </KnsSection>
       </KnsPage>
     </ConsoleFrame>
   );
@@ -492,7 +529,7 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
             <div className="fzb-overlay">
               <div className="fzb-panel bub-game-panel" role="dialog" aria-modal="true" aria-label="Warteraum">
                 <h2>Warteraum</h2>
-                <p>{INTRO}</p>
+                <p>{FIGURENZAUBER.description}</p>
                 <p className="fzb-map" data-fzb-map={view.map}>
                   Karte: <strong>{mapById(view.map).name}</strong>
                 </p>
