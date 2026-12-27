@@ -131,3 +131,35 @@ export function traufFelsen(): Fels[] {
   }
   return out;
 }
+
+/** Buchenlaub nach Monat (0 = Januar): Winter graubraun, Frühling hell, Sommer satt, Herbst bunt; `dicht` schrumpft die Kronen. */
+export function laubNachMonat(monat: number): { farben: readonly string[]; dicht: number } {
+  if (monat <= 1 || monat === 11) return { farben: ['#6a5a49', '#76644f', '#857059', '#5e5146', '#8a6a48'], dicht: 0.86 };
+  if (monat === 2) return { farben: ['#6f6248', '#7b7050', '#6c7444', '#84765a', '#7d8a4c'], dicht: 0.88 };
+  if (monat <= 4) return { farben: ['#4f8a35', '#66a03d', '#7cb247', '#8fbe52', '#a3c65e'], dicht: 1 };
+  if (monat <= 7) return { farben: ['#2f5426', '#3b6a2c', '#4a7c31', '#5b8a37', '#6d8f34'], dicht: 1 };
+  if (monat === 8) return { farben: ['#3f6229', '#557730', '#718532', '#8f8c34', '#a58a32'], dicht: 1 };
+  return { farben: ['#8a3f1f', '#b0601f', '#c98a26', '#9a7a2a', '#556b2c'], dicht: 0.96 };
+}
+
+export interface Schutt {
+  x: number;
+  z: number;
+  r: number;
+  dreh: number;
+}
+
+/** Schutthalde: helle Brocken am Fuß der Felswände, oben dichter und größer. */
+export function traufSchutt(): Schutt[] {
+  const out: Schutt[] = [];
+  let i = 0;
+  for (const f of traufFelsen()) {
+    for (let k = 0; k < 7; k += 1) {
+      i += 1;
+      const w = (s: number) => Math.abs(Math.sin(i * 12.9898 + s * 78.233) * 43758.5453) % 1;
+      const ab = 3 + w(1) * w(1) * 22;
+      out.push({ x: f.x + (w(2) - 0.5) * f.breite * 1.4, z: f.z - ab, r: (0.5 + w(3) * 1.3) * (1 - ab / 45), dreh: w(4) * Math.PI * 2 });
+    }
+  }
+  return out;
+}

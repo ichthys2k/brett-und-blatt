@@ -1,6 +1,6 @@
 import { LIMITS } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
-import { FELSKRANZ, MASSIVE } from './felsen/landmarken';
+import { FELSKRANZ, MASSIVE, TRAUF_ORTE } from './felsen/landmarken';
 import { baueBiome, namensSchild, type BiomInhalt, type BiomTeil } from './biome';
 import { FERNE_BIOME, UEBERGANG, landschaftWelt } from './biome/index';
 import { NORDWESTWIESE } from './biome/wiese';
@@ -48,7 +48,7 @@ const gebautBis = (welt: AuenWelt): Kollision => belegt(welt, { x0: -LIMITS.radi
 export function fernOrte(welt: AuenWelt): BiomInhalt {
   const orte = baueBiome(welt, [...FERNE_BIOME, UEBERGANG], { ohneStreuung: true, gebaut: gebautBis(welt) });
   const gebiet = { x0: -910, z0: -940, x1: 910, z1: 1050 };
-  const weg = baueBiome(welt, [{ landschaft: { id: 'albweg', name: 'Wege', gebiet, rand: 0 }, boden: { farbe: [0, 0, 0], staerke: 0 }, schichten: [], orte: [...FELSKRANZ, ...MASSIVE], schilder: WEGWEISER, wirkungen: [], wesen: [] }, NORDWESTWIESE]);
+  const weg = baueBiome(welt, [{ landschaft: { id: 'albweg', name: 'Wege', gebiet, rand: 0 }, boden: { farbe: [0, 0, 0], staerke: 0 }, schichten: [], orte: [...FELSKRANZ, ...MASSIVE, ...TRAUF_ORTE], schilder: WEGWEISER, wirkungen: [], wesen: [] }, NORDWESTWIESE]);
   return { gross: [...orte.gross, ...weg.gross], klein: [...orte.klein, ...weg.klein], blocker: [...orte.blocker, ...weg.blocker], wirkungen: orte.wirkungen, wesen: orte.wesen, schilder: [...orte.schilder, ...weg.schilder] };
 }
 

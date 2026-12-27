@@ -67,3 +67,62 @@ export const FELSKRANZ: readonly Ort[] = [282, 291, 300, 309, 318, 327, 336, 345
   ];
   return { id: `felskranz${i}`, flaeche: [x - 2, kante - 4, x + 2, kante - 1], teile, weichtGanz: true };
 });
+
+/*
+ * Orte am Albtrauf (27.12.): gespaltener Fels zum Durchgehen, ein Steinbruch in Stufen, Trockenmauern und eine Reihe
+ * Streuobstbäume im Vorland. Alle weichen allem Gebauten.
+ */
+const KALK = [255, 248, 228] as const;
+
+/** Gespaltener Fels: zwei hohe Hälften mit einem gut zwei Meter breiten Spalt. */
+function spalt(x: number, z: number): Ort {
+  const teile: OrtTeil[] = [
+    { model: 'rock_tallA', x: x - 3.6, z, dy: -0.8, scale: [5, 10, 9], farbe: KALK, kern: [2.3, 9, 2.9] },
+    { model: 'rock_tallA', x: x + 3.6, z: z + 0.6, dy: -0.8, rotY: 180, scale: [5, 8.5, 9], farbe: KALK, kern: [2.3, 8, 2.9] },
+    { model: 'rock_largeC', x: x - 8, z: z - 2, dy: -0.3, rotY: 40, scale: 3.4, farbe: KALK, kern: [1.2, 0.8, 1.2] },
+    { model: 'rock_smallA', x: x + 7.5, z: z - 3, rotY: 110, scale: 5, farbe: KALK },
+  ];
+  return { id: 'felsspalt', flaeche: [x - 7, z - 4, x + 7, z + 4], teile, weichtGanz: true };
+}
+
+/** Steinbruch: drei Sohlen aus Quadern, nach Süden offen, davor gebrochene Blöcke. */
+function steinbruch(x: number, z: number): Ort {
+  const teile: OrtTeil[] = [];
+  for (let stufe = 0; stufe < 3; stufe += 1) {
+    for (let i = -2; i <= 2; i += 1) {
+      const hoch = 2.6 * (stufe + 1) + ((i + stufe * 2 + 6) % 3) * 0.4;
+      const teil: OrtTeil = { model: 'cliff_block_rock', x: x + i * 5 + stufe * 0.7, z: z + stufe * 3.6 - Math.abs(i) * Math.abs(i) * 0.9, scale: [5.2, hoch, 3.8], farbe: KALK, kern: [2.5, hoch * 0.95, 1.8] };
+      teile.push(teil);
+    }
+  }
+  [[-7, -7, 1.7], [-3.5, -8.5, 1.1], [4, -7.5, 2], [8, -9, 1.3]].forEach(([dx, dz, s], i) =>
+    teile.push({ model: 'cliff_block_rock', x: x + dx!, z: z + dz!, rotY: (i * 90) as KenneyRotY, scale: [s! * 1.5, s!, s!], farbe: KALK, kern: [s! * 0.6, s!, s! * 0.6] }),
+  );
+  return { id: 'steinbruch', flaeche: [x - 13, z - 10, x + 13, z + 9], teile, weichtGanz: true };
+}
+
+/** Trockenmauer in Ost-West-Richtung: zwei versetzte Lagen Lesesteine und lose Decksteine. */
+function mauer(id: string, x: number, z: number, lang: number): Ort {
+  const teile: OrtTeil[] = [];
+  for (let lage = 0; lage < 3; lage += 1) {
+    for (let a = lage * 0.4; a < lang; a += 0.95) {
+      const k = Math.round(a * 7 + lage * 3);
+      if (lage === 2 && k % 4 === 0) continue;
+      teile.push({ model: 'rock_smallA', x: x + a, z: z + ((k % 3) - 1) * 0.08, dy: lage * 0.36, rotY: ((k * 47) % 360) as KenneyRotY, scale: [3 + (k % 3) * 0.3, 2.6, 2.4], farbe: KALK });
+    }
+  }
+  for (let a = 1.5; a < lang; a += 3) teile[Math.round(a)]!.kern = [1.55, 1.1, 0.4];
+  return { id, flaeche: [x - 0.5, z - 0.8, x + lang + 0.5, z + 0.8], teile, weichtGanz: true };
+}
+
+/** Streuobst: versetzte Reihen alter Bäume. */
+function obstwiese(x: number, z: number): Ort {
+  const teile: OrtTeil[] = [];
+  for (let i = 0; i < 10; i += 1) {
+    const s = 3.4 + (i % 3) * 0.5;
+    teile.push({ model: i % 3 === 0 ? 'tree_fat' : 'tree_default', x: x + i * 7 + (i % 2) * 2, z: z + (i % 2) * 9 + ((i * 5) % 3), rotY: ((i * 67) % 360) as KenneyRotY, scale: s, kern: [0.3, 3, 0.3] });
+  }
+  return { id: 'trauf-obst', flaeche: [x - 2, z - 2, x + 68, z + 13], teile, weichtGanz: true };
+}
+
+export const TRAUF_ORTE: readonly Ort[] = [spalt(-360, 828), steinbruch(-460, 898), mauer('mauer-a', -626, 744, 14), mauer('mauer-b', -606, 757, 11), obstwiese(-668, 764)];

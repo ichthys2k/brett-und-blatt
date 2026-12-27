@@ -15,7 +15,8 @@ export type Gestein = 'alb' | 'sandstein' | 'granit' | 'karst' | 'moosfels' | 'k
 
 /** Grundfarbe und Moos je Gestein. */
 export const GESTEINE: Readonly<Record<Gestein, { farbe: readonly [number, number, number]; moos: number }>> = {
-  alb: { farbe: [236, 230, 214], moos: 0.12 },
+  // Über 255 ist Absicht: Der Weiße Jura bleibt auch im Schatten hell.
+  alb: { farbe: [300, 292, 268], moos: 0.12 },
   sandstein: { farbe: [196, 130, 84], moos: 0 },
   granit: { farbe: [166, 140, 118], moos: 0.1 },
   karst: { farbe: [142, 148, 138], moos: 0.75 },
