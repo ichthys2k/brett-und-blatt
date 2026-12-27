@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { BODEN_WETTER, DUNST } from '@brett-und-blatt/welt3d/atmosphaere';
 import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { useEffect, useMemo, useRef } from 'react';
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, DynamicDrawUsage, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, Vector2 } from 'three';
 import type { Relief } from '../relief';
 
 /*
@@ -15,6 +15,15 @@ import type { Relief } from '../relief';
 export const MEER_Y = 10;
 const MEER_AB = 17;
 const MEER_WEIT = 2200;
+/*
+ * Geländehöhe unter dem Nebelmeer, als kleine Karte um den Blickpunkt: Die Decke läuft zum Hang hin weich aus, statt ihn
+ * mit harter Kante zu schneiden, und über Flächen knapp unter ihr bleibt sie dünn.
+ */
+const KARTE = 96;
+const ZELLE = 10;
+const JE_BILD = 1200;
+/** Kodierter Höhenbereich: von 8 m unter bis 8 m über der Decke. */
+const SPANNE = 8;
 /** Kante des Kastens um den Blickpunkt, in dem die Schwaden liegen. */
 const KASTEN = 96;
 
@@ -74,12 +83,19 @@ const MEER_FRAGMENT = /* glsl */ `
 uniform vec3 uFarbe;
 uniform float uStaerke;
 uniform vec2 uZug;
+uniform sampler2D uKarte;
+uniform vec2 uKarteMitte;
 varying vec2 vOrt;
 varying vec2 vLage;
 ${RAUSCHEN}
 void main() {
   float wogen = rauschen(vOrt * 0.012 - uZug * 0.04) * 0.65 + rauschen(vOrt * 0.045 - uZug * 0.1) * 0.35;
   float a = smoothstep(0.12, 0.5, wogen) * (1.0 - smoothstep(0.55, 0.98, length(vLage))) * uStaerke;
+  // Wie tief der Boden unter der Decke liegt (außerhalb der Karte: tief genug), und nichts dicht unter der Kamera.
+  vec2 uv = (vOrt - uKarteMitte) / ${(KARTE * ZELLE).toFixed(1)} + 0.5;
+  float drin = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+  float tiefe = mix(${SPANNE.toFixed(1)}, ${SPANNE.toFixed(1)} - texture2D(uKarte, uv).r * ${(2 * SPANNE).toFixed(1)}, drin);
+  a *= smoothstep(0.0, 6.0, tiefe) * smoothstep(20.0, 110.0, length(vOrt - cameraPosition.xz));
   if (a < 0.01) discard;
   gl_FragColor = vec4(mix(uFarbe, vec3(dot(uFarbe, vec3(0.33)) * 1.18), 0.55) * (0.93 + 0.14 * wogen), a * 0.95);
 }`;
@@ -99,14 +115,21 @@ export function Bodennebel({ relief, fokus, schwaden }: { relief: Relief; fokus:
     // Gemerkter Ort je Schwade: Die Höhe wird nur neu bestimmt, wenn sie in den Kasten auf die andere Seite springt.
     return [g, new Float64Array(schwaden * 2).fill(NaN)];
   }, [schwaden]);
+  const karte = useMemo(() => {
+    const textur = new DataTexture(new Uint8Array(KARTE * KARTE), KARTE, KARTE, RedFormat);
+    textur.magFilter = LinearFilter;
+    textur.minFilter = LinearFilter;
+    return { textur, neu: new Uint8Array(KARTE * KARTE), stand: KARTE * KARTE, x: NaN, z: NaN, fertig: false };
+  }, [relief]);
+  useEffect(() => () => karte.textur.dispose(), [karte]);
   const meer = useMemo(() => new PlaneGeometry(MEER_WEIT, MEER_WEIT).rotateX(-Math.PI / 2), []);
   const [schwadenStoff, meerStoff] = useMemo(() => {
     const gemeinsam = { transparent: true, depthWrite: false, side: DoubleSide };
     return [
       new ShaderMaterial({ ...gemeinsam, uniforms: { uFarbe: farbe, uStaerke: { value: 0 }, uZeit: zeit }, vertexShader: `float zufall2(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5453); }\n${SCHWADE_VERTEX}`, fragmentShader: SCHWADE_FRAGMENT }),
-      new ShaderMaterial({ ...gemeinsam, uniforms: { uFarbe: farbe, uStaerke: { value: 0 }, uZug: { value: new Vector2() } }, vertexShader: MEER_VERTEX, fragmentShader: MEER_FRAGMENT }),
+      new ShaderMaterial({ ...gemeinsam, uniforms: { uFarbe: farbe, uStaerke: { value: 0 }, uZug: { value: new Vector2() }, uKarte: { value: karte.textur }, uKarteMitte: { value: new Vector2() } }, vertexShader: MEER_VERTEX, fragmentShader: MEER_FRAGMENT }),
     ];
-  }, [farbe, zeit]);
+  }, [farbe, zeit, karte]);
   useEffect(() => () => geometrie.dispose(), [geometrie]);
   useEffect(() => () => meer.dispose(), [meer]);
   useEffect(() => () => schwadenStoff.dispose(), [schwadenStoff]);
@@ -130,6 +153,27 @@ export function Bodennebel({ relief, fokus, schwaden }: { relief: Relief; fokus:
     boden.visible = dunst * unten > 0.06;
     decke.visible = dunst * hoch > 0.1;
     if (decke.visible) {
+      // Die Karte neu füllen, wenn der Blickpunkt weit genug gewandert ist: auf mehrere Bilder verteilt.
+      if (karte.stand >= KARTE * KARTE && !(Math.abs(fx - karte.x) < 80 && Math.abs(fz - karte.z) < 80)) {
+        karte.x = Math.round(fx / ZELLE) * ZELLE;
+        karte.z = Math.round(fz / ZELLE) * ZELLE;
+        karte.stand = 0;
+      }
+      if (karte.stand < KARTE * KARTE) {
+        const bis = Math.min(KARTE * KARTE, karte.stand + JE_BILD);
+        for (let i = karte.stand; i < bis; i += 1) {
+          const y = relief.y(karte.x + ((i % KARTE) + 0.5 - KARTE / 2) * ZELLE, karte.z + (Math.floor(i / KARTE) + 0.5 - KARTE / 2) * ZELLE);
+          karte.neu[i] = Math.round(255 * Math.min(1, Math.max(0, (y - MEER_Y + SPANNE) / (2 * SPANNE))));
+        }
+        karte.stand = bis;
+        if (bis === KARTE * KARTE) {
+          (karte.textur.image.data as Uint8Array).set(karte.neu);
+          karte.textur.needsUpdate = true;
+          (meerStoff.uniforms.uKarteMitte!.value as Vector2).set(karte.x, karte.z);
+          karte.fertig = true;
+        }
+      }
+      decke.visible = karte.fertig;
       decke.position.set(fx, MEER_Y, fz);
       meerStoff.uniforms.uStaerke!.value = hoch * Math.min(1, dunst * 1.4);
       meerStoff.uniforms.uZug!.value.copy(BODEN_WETTER.uWolkenZug.value);

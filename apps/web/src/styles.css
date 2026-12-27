@@ -357,6 +357,13 @@ body {
   animation: bub-your-turn-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
+/* Handy quer: Die Erinnerung sitzt oben, in der Mitte läge sie auf Stapel und Ablage. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .bub-turn-reminder {
+    top: 3rem;
+  }
+}
+
 .bub-turn-note {
   top: 0.6rem;
   padding: 0.35rem 0.9rem;

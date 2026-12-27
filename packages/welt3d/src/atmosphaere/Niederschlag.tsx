@@ -37,6 +37,7 @@ uniform float uZeit;
 uniform float uSkala;
 uniform vec2 uVersatz;
 uniform vec2 uWind;
+varying float vNah;
 float wickle(float ort, float mitte) { return mitte + mod(ort - mitte + ${KANTE / 2}.0, ${KANTE}.0) - ${KANTE / 2}.0; }
 void main() {
   float x = saat.x * ${KANTE}.0;
@@ -79,22 +80,22 @@ void main() {
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = GROESSE * uSkala / -mv.z;
-#ifdef LAUB
-  // Ein Blatt dicht vor der Kamera bleibt klein.
+  // Ein Blatt oder eine Flocke dicht vor der Kamera bleibt klein und blendet aus.
   gl_PointSize = min(gl_PointSize, uSkala / 45.0);
-#endif
+  vNah = smoothstep(1.5, 5.0, -mv.z);
 }
 `;
 
 const FRAGMENT = /* glsl */ `
 uniform float uStaerke;
+varying float vNah;
 void main() {
 #if defined(SCHNEE) || defined(SAND) || defined(LAUB) || defined(TEUFEL)
   float a = 1.0 - smoothstep(0.28, 0.5, length(gl_PointCoord - 0.5));
 #else
   float a = 1.0;
 #endif
-  gl_FragColor = vec4(FARBE, a * DECKUNG * uStaerke);
+  gl_FragColor = vec4(FARBE, a * DECKUNG * uStaerke * vNah);
 }
 `;
 
