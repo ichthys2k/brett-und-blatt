@@ -130,8 +130,6 @@
 }
 
 :root[data-shell='console'][data-look='sticker'] .kns-status-me[aria-current='page'] {
-  background: var(--stk-highlight);
-  box-shadow: 0 0 0 2px var(--stk-edge);
   color: var(--color-ink);
 }
 
