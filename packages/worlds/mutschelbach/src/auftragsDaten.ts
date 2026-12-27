@@ -785,7 +785,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'steinmaennchen',
     titel: 'Steinmännchen am Pass',
     hinweis: 'Zu Wegwartin Gams auf die Passhöhe der Hochalb',
-    ankunft: [-1196, 1416, 0],
+    ankunft: [-1196, 1416, Math.PI],
     geber: { name: 'Wegwartin Gams', figur: 'gams', platz: [-1196, 1421] },
     mechanik: {
       art: 'stapeln',
@@ -807,11 +807,11 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'gipfelblick',
     titel: 'Gipfelblick',
     hinweis: 'Zu Bergführer Kolk auf den Gipfel des Mutschelhorns',
-    ankunft: [-1555, 1357, 0],
-    geber: { name: 'Bergführer Kolk', figur: 'rabe', platz: [-1551, 1354] },
+    ankunft: [-1556, 1360, 0],
+    geber: { name: 'Bergführer Kolk', figur: 'rabe', platz: [-1554.5, 1356] },
     mechanik: {
       art: 'peilen',
-      fernrohr: { id: 'fernrohr', name: 'Fernrohr', platz: [-1553, 1347] },
+      fernrohr: { id: 'fernrohr', name: 'Fernrohr', platz: [-1556, 1353] },
       runden: [
         { teil: 'blick1', frage: 'Such die Stadt mit dem Marktbrunnen. Sie liegt genau zwischen Norden und Osten.', richtung: 1, hinweis: 'Zwischen Norden und Osten: Setze die beiden Namen zusammen.', lob: 'Da unten ist der Marktbrunnen!', schau: [0, 0] },
         { teil: 'blick2', frage: 'Such den Südzacken. Er liegt zwischen Süden und Osten.', richtung: 3, hinweis: 'Schau auf die Windrose: Süden ist gegenüber vom roten Norden, Osten ist rechts davon.', lob: 'Der Südzacken, gut gefunden!', schau: [-1150, 1720] },
@@ -823,14 +823,14 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'wetterfrosch',
     titel: 'Kälter nach oben',
     hinweis: 'Zu Wetterfrosch Fridolin an die Talstation der Gondel',
-    ankunft: [-1012, 966, 0],
+    ankunft: [-1012, 966, Math.PI],
     geber: { name: 'Wetterfrosch Fridolin', figur: 'frosch', platz: [-1012, 971] },
     mechanik: {
       art: 'thermo',
       posten: [
         { teil: 'mess-tal', name: 'Messstelle Talstation', platz: [-1021, 968], hoehe: 500, grad: 20, text: 'Auf dem Zettel steht: „Hier unten sind es 20 °C.“', hinweis: 'Unten steht die Temperatur schon auf dem Zettel.', lob: '20 °C im Tal, eingetragen. Jetzt hinauf zur Passhöhe!' },
         { teil: 'mess-pass', name: 'Messstelle Passhöhe', platz: [-1177, 1431], hoehe: 1000, grad: 17, text: 'Stell dir vor, hier wärst du auf 1000 m. Unten auf 500 m sind es 20 °C, und je 1000 m höher wird es etwa 6 Grad kälter.', hinweis: '500 m höher ist die Hälfte von 1000 m, also auch nur die Hälfte von 6 Grad.', lob: 'Richtig: 3 Grad weniger, also 17 °C.' },
-        { teil: 'mess-gipfel', name: 'Messstelle Gipfel', platz: [-1557, 1351], hoehe: 2000, grad: 11, text: 'Stell dir vor, hier wärst du auf 2000 m. Unten auf 500 m sind es 20 °C, und je 1000 m höher wird es etwa 6 Grad kälter.', hinweis: 'Von 500 m bis 2000 m sind es 1500 m: einmal 1000 m und noch die Hälfte.', lob: 'Richtig: 9 Grad weniger, also 11 °C. Brr!' },
+        { teil: 'mess-gipfel', name: 'Messstelle Gipfel', platz: [-1556.5, 1359.5], hoehe: 2000, grad: 11, text: 'Stell dir vor, hier wärst du auf 2000 m. Unten auf 500 m sind es 20 °C, und je 1000 m höher wird es etwa 6 Grad kälter.', hinweis: 'Von 500 m bis 2000 m sind es 1500 m: einmal 1000 m und noch die Hälfte.', lob: 'Richtig: 9 Grad weniger, also 11 °C. Brr!' },
       ],
     },
   },
@@ -838,7 +838,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'hoehenstufen',
     titel: 'Wer wohnt wo am Berg?',
     hinweis: 'Zu Rangerin Senta auf die Almwiesen',
-    ankunft: [-1370, 1772, 0],
+    ankunft: [-1370, 1772, Math.PI],
     geber: { name: 'Rangerin Senta', figur: 'hund', platz: [-1370, 1777] },
     mechanik: {
       art: 'sortieren',
@@ -864,7 +864,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'versteinert',
     titel: 'Versteinertes Meer',
     hinweis: 'Zu Professorin Uhu ins Gletscherkar der Hochalb',
-    ankunft: [-1852, 1176, 0],
+    ankunft: [-1852, 1176, Math.PI],
     geber: { name: 'Professorin Uhu', figur: 'eule', platz: [-1852, 1181] },
     mechanik: {
       art: 'bestimmen',
@@ -879,7 +879,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'rucksack',
     titel: 'Pack your backpack!',
     hinweis: 'Zu Mr. Marmot an die Talstation der Gondel',
-    ankunft: [-1018, 934, 0],
+    ankunft: [-1018, 934, Math.PI],
     geber: { name: 'Mr. Marmot', figur: 'murmel', platz: [-1018, 939] },
     mechanik: {
       art: 'sortieren',

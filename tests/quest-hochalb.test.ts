@@ -12,6 +12,8 @@ import { seedNumber } from '../packages/worlds/mutschelbach/src/rng';
 import { BERG, TAL, trasse } from '../packages/worlds/mutschelbach/src/schlitten/gondel';
 import { WELT_SEED } from '../packages/worlds/mutschelbach/src/spec';
 import { holeSpielWelt } from '../packages/worlds/mutschelbach/src/welt';
+import { FernKacheln } from '../packages/worlds/mutschelbach/src/fernKacheln';
+import { ABSCHNITT } from '../packages/worlds/mutschelbach/src/physik';
 
 const welt = holeSpielWelt();
 const IDS = ERRAND_CHAPTERS_5.map((c) => c.id);
@@ -98,6 +100,8 @@ describe('Aufträge in der Hochalb', () => {
           expect(Math.abs(standHoehe(welt.relief, s.x + dx, s.z + dz) - s.y), `${wer} steil`).toBeLessThan(0.6);
         }
         expect(Math.min(...bahn.punkte.map((q) => Math.hypot(q.x - s.x, q.z - s.z))), `${wer} an der Schlittenbahn`).toBeGreaterThan(10);
+        // Am Gipfel reicht der Schneewall der Bahn rund 12 m weit und würde Stelle und Kamera zudecken.
+        if (s.y > 390) expect(Math.min(...bahn.punkte.map((q) => Math.hypot(q.x - s.x, q.z - s.z))), `${wer} im Schneewall`).toBeGreaterThan(13.5);
         for (const [gx, gz] of [TAL, BERG]) expect(Math.hypot(s.x - gx, s.z - gz), `${wer} an der Gondel`).toBeGreaterThan(16);
         for (const q of stuetzen) expect(Math.hypot(s.x - q.x, s.z - q.z), `${wer} an einer Stütze`).toBeGreaterThan(6);
         for (const h of horste) expect(Math.hypot(s.x - h.x, s.z - h.z), `${wer} am Horst`).toBeGreaterThan(HORST_REICHWEITE + AUFTRAG_REICHWEITE + 1);
@@ -115,6 +119,28 @@ describe('Aufträge in der Hochalb', () => {
       const soll = m.art === 'stapeln' ? [...m.bloecke, m.turm.platz] : m.art === 'peilen' ? [m.fernrohr.platz] : m.art === 'thermo' ? m.posten.map((p) => p.platz) : m.art === 'sortieren' ? [...m.dinge, ...m.ziele].map((d) => d.platz) : m.art === 'bestimmen' ? m.funde.map((f) => f.platz) : [];
       const ist = Object.values(bau.stationen).map((s) => `${s.x}/${s.z}`);
       for (const [x, z] of soll) expect(ist, id).toContain(`${x}/${z}`);
+    }
+  });
+
+  it('kein Felsbrocken der Streuung verdeckt eine Stelle', () => {
+    const kacheln = new FernKacheln(welt);
+    for (const { id, daten, bau } of bauten) {
+      const punkte = [
+        { wer: `${id}/ankunft`, x: daten.ankunft[0], z: daten.ankunft[1] },
+        ...Object.entries(bau.stationen).map(([wer, s]) => ({ wer: `${id}/${wer}`, x: s.x, z: s.z })),
+      ];
+      for (const { wer, x, z } of punkte) {
+        for (const a of [-1, 0, 1]) {
+          for (const b of [-1, 0, 1]) {
+            const k = kacheln.at(Math.floor(x / ABSCHNITT) + a, Math.floor(z / ABSCHNITT) + b);
+            for (const t of [...(k?.gross ?? []), ...(k?.klein ?? [])]) {
+              if (!/^(rock|stone)_/.test(t.model)) continue;
+              const groesse = typeof t.scale === 'number' ? t.scale : 1;
+              expect(Math.hypot(t.pos[0] - x, t.pos[2] - z), `${wer} unter ${t.model}`).toBeGreaterThan(groesse * 0.8 + 1);
+            }
+          }
+        }
+      }
     }
   });
 

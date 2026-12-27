@@ -141,7 +141,7 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [-1018, 14, 934],
   [-1012, 14, 966],
   [-1196, 125, 1416],
-  [-1555, 401, 1357],
+  [-1556, 401, 1360],
   [-1370, 110, 1772],
   [-1852, 185, 1176],
 ];
