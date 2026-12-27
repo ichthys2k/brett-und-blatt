@@ -19,8 +19,11 @@ export interface LaneItem {
 
 // ---------------------------------------------------------------- Nachbarschaft
 
+/** Nur was gebaut ist. Mehr braucht die Nachbarschaft nicht. */
+export type Ground = Pick<Site, 'width' | 'height' | 'lanes' | 'owner'> & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'type'>> };
+
 /** Spur, auf die das Ende dieser Spur zeigt, oder -1. */
-function pointsTo(site: Site, lane: LaneKey): LaneKey {
+function pointsTo(site: Ground, lane: LaneKey): LaneKey {
   const dir = laneDir(site.lanes[lane]!);
   const cell = neighbour(laneCell(lane), dir, site.width, site.height);
   if (cell < 0) return -1;
@@ -38,7 +41,7 @@ function pointsTo(site: Site, lane: LaneKey): LaneKey {
  * er liegt. Von hinten geht jeweils vor, danach gilt die kleinste Richtung. `side` ist die Seite des
  * Gebäudes, an der die Bahn beginnt.
  */
-function feeder(site: Site, lane: LaneKey): { building: number; side: number; lane: LaneKey } {
+export function feeder(site: Ground, lane: LaneKey): { building: number; side: number; lane: LaneKey } {
   const cell = laneCell(lane);
   const dir = laneDir(site.lanes[lane]!);
   // Eine Brücke nimmt nur von hinten.
@@ -56,7 +59,7 @@ function feeder(site: Site, lane: LaneKey): { building: number; side: number; la
 }
 
 /** Spur auf `cell`, die in Richtung `dir` nach `target` führt, oder -1. */
-function laneInto(site: Site, cell: number, dir: number, target: LaneKey): LaneKey {
+function laneInto(site: Ground, cell: number, dir: number, target: LaneKey): LaneKey {
   for (const lane of [cell * 2 + 1, cell * 2]) {
     const value = site.lanes[lane]!;
     if (value && laneDir(value) === dir && pointsTo(site, lane) === target) return lane;
@@ -64,7 +67,7 @@ function laneInto(site: Site, cell: number, dir: number, target: LaneKey): LaneK
   return -1;
 }
 
-const nextLane = (site: Site, lane: LaneKey): LaneKey => {
+export const nextLane = (site: Ground, lane: LaneKey): LaneKey => {
   const target = pointsTo(site, lane);
   return target >= 0 && feeder(site, target).lane === lane ? target : -1;
 };
@@ -375,7 +378,7 @@ function makeLoop(site: Site, members: Strand[]): LaneItem[] {
 }
 
 /** Felder, die ein Gebäude belegt, oder `null`, wenn es über den Rand ragt. */
-export function footprint(site: Site, at: number, type: { width: number; height: number }): number[] | null {
+export function footprint(site: Pick<Site, 'width' | 'height'>, at: number, type: { width: number; height: number }): number[] | null {
   const x = at % site.width;
   const y = Math.floor(at / site.width);
   if (at < 0 || x + type.width > site.width || y + type.height > site.height) return null;

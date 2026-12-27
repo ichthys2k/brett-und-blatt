@@ -52,6 +52,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   /** Vorgewählte Karte aus dem Link (`?karte=…`); Welten ohne Karten beachten sie nicht. */
   karte?: string;
   onBack: () => void;
+  /** Mutschelbach: Zutat der Web-App in der Stadt und Startpunkt dazu (Echazwerk, #2577). */
+  werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; blocker?: readonly { x0: number; z0: number; x1: number; z1: number; y1?: number; from: string }[] };
   /** Mutschelbach: Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */
   chatSlot?: ReactNode;
   /** Mutschelbach: eine fremde Figur wurde angetippt (nur in privaten Räumen gesetzt, Einladung in die Party). */

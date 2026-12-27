@@ -1,0 +1,318 @@
+/*
+ * Die Hand in der Bauansicht: Werkzeug, angefangene Bahn, Geisterbild und Meldung. Ohne DOM und three, damit Finger, Maus,
+ * Tastatur und Controller denselben Weg gehen und die Tests auch. Gesten wie auf dem Brett der Tüftelwerkstatt.
+ */
+import { BUILDINGS, WARES, neighbour, type Dir, type Plot } from '@brett-und-blatt/fabrik';
+import { dragPath, extendPath, planBelt, plotAfter, shortestPath, beltEdit, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
+import type { InputSourceMode } from '@brett-und-blatt/ui';
+import { HILFE } from './bedienung';
+import { aenderungFuer, wasEsTut, type Zug } from './zug';
+
+export type Werkzeug =
+  /** Ansicht schieben und nachsehen, was steht. */
+  | { art: 'schauen' }
+  | { art: 'bahn' }
+  | { art: 'drehen' }
+  | { art: 'abreissen' }
+  | { art: 'haus'; type: number; ware: number };
+
+/** Was die Bühne über dem Bau zeichnet. */
+export interface Vorschau {
+  bahn: readonly PlanCell[];
+  /** Gebäude im Geisterbild, auch Weichen, die beim Bahnbau entstehen. */
+  haeuser: readonly { type: number; at: number; geht: boolean }[];
+  /** Felder des Wegs, die nicht gehen. */
+  falsch: readonly number[];
+  weg: readonly number[];
+  anfang: number | null;
+  zeiger: number | null;
+}
+
+interface Druck { bewegt: boolean; weg: readonly number[]; felder: Set<number> }
+
+const NICHTS: Vorschau = { bahn: [], haeuser: [], falsch: [], weg: [], anfang: null, zeiger: null };
+
+export class Bauer {
+  werkzeug: Werkzeug = { art: 'schauen' };
+  /** Überstrichene Felder einer Bahn, die noch nicht gebaut ist. */
+  entwurf: readonly number[] | null = null;
+  zeiger: number | null = null;
+  vorschau: Vorschau = NICHTS;
+  text: string | null = null;
+  /** Finger oder Maus zieht gerade. */
+  zieht = false;
+  /** Zählt mit, wenn sich etwas Sichtbares ändert. */
+  stand = 0;
+  private quelle: InputSourceMode = 'pointer';
+  private plot: Plot | null = null;
+  private plan: BeltPlan | null = null;
+  private meldung: string | null = null;
+  /** Warum das Haus im Geisterbild nicht passt. */
+  private hausGrund: string | null = null;
+  private druck: Druck | null = null;
+  private readonly hoerer = new Set<() => void>();
+
+  constructor(private readonly baue: (zug: Zug) => void) {}
+
+  abonniere = (h: () => void): (() => void) => {
+    this.hoerer.add(h);
+    return () => void this.hoerer.delete(h);
+  };
+
+  /** Neuer Bau aus dem Arbeitsfaden: Der Entwurf bleibt und wird neu geprüft. */
+  setzePlot(plot: Plot): void {
+    if (plot === this.plot) return;
+    this.plot = plot;
+    this.neu();
+  }
+
+  /** Womit gerade gespielt wird; danach richten sich die Hilfesätze. */
+  setzeQuelle(quelle: InputSourceMode): void {
+    if (quelle === this.quelle) return;
+    this.quelle = quelle;
+    this.neu();
+  }
+
+  nimm(werkzeug: Werkzeug): void {
+    this.werkzeug = werkzeug;
+    this.verwirf();
+  }
+
+  melde(text: string | null): void {
+    this.meldung = text;
+    this.neu();
+  }
+
+  /** Verwirft alles Angefangene; `true`, wenn es etwas zu verwerfen gab. */
+  verwirf(): boolean {
+    const offen = this.entwurf !== null || this.druck !== null;
+    this.entwurf = null;
+    this.meldung = null;
+    this.druck = null;
+    this.zieht = false;
+    this.neu();
+    return offen;
+  }
+
+  setzeZeiger(feld: number | null): void {
+    if (feld === this.zeiger) return;
+    this.zeiger = feld;
+    // Eine Meldung gilt für das Feld, auf dem sie entstand.
+    if (!this.druck && this.entwurf === null) this.meldung = null;
+    this.neu();
+  }
+
+  // ---------------------------------------------------------------- Finger und Maus
+
+  druecke(feld: number): void {
+    const { entwurf } = this;
+    const weiter = this.werkzeug.art === 'bahn' && entwurf && entwurf.length > 1 && entwurf[entwurf.length - 1] === feld;
+    this.druck = { bewegt: false, weg: weiter ? entwurf : [feld], felder: new Set([feld]) };
+  }
+
+  /** `x` und `y` in Feldern mit Nachkommastellen. */
+  ziehe(feld: number, x: number, y: number): void {
+    const { druck, plot } = this;
+    if (!druck || !plot) return;
+    if (!druck.bewegt) {
+      if (druck.felder.has(feld)) return;
+      druck.bewegt = true;
+      this.zieht = true;
+      this.meldung = null;
+    }
+    switch (this.werkzeug.art) {
+      case 'bahn': {
+        const weg = dragPath(druck.weg, x, y, plot.width, plot.height);
+        if (weg === druck.weg && this.entwurf) return;
+        druck.weg = this.entwurf = weg;
+        this.zeiger = weg[weg.length - 1]!;
+        break;
+      }
+      case 'abreissen':
+        if (druck.felder.has(feld)) return;
+        druck.felder.add(feld);
+        this.zeiger = feld;
+        break;
+      default:
+        if (feld === this.zeiger) return;
+        this.zeiger = feld;
+    }
+    this.neu();
+  }
+
+  lasseLos(feld: number): void {
+    const { druck } = this;
+    if (!druck) return;
+    this.druck = null;
+    this.zieht = false;
+    if (!druck.bewegt) return void this.tippe(feld);
+    if (this.werkzeug.art === 'bahn') {
+      if (druck.weg.length > 1) this.baueWeg(druck.weg);
+      else this.verwirf();
+    } else if (this.werkzeug.art === 'abreissen') {
+      const felder = [...druck.felder].filter((f) => this.belegt(f));
+      if (felder.length > 0) this.schicke({ art: 'abreissen', felder });
+      else this.neu();
+    } else this.tippe(feld);
+  }
+
+  // ---------------------------------------------------------------- Antippen, A und Enter
+
+  /** Tut, was das Werkzeug auf dem Feld tut. `false`, wenn nichts daraus wurde. */
+  tippe(feld: number): boolean {
+    const { plot, werkzeug } = this;
+    if (!plot) return false;
+    switch (werkzeug.art) {
+      case 'schauen': {
+        const b = plot.buildings.get(plot.owner[feld]!);
+        this.melde(b ? `${b.type.name}: ${wasEsTut(b.type.id)}.` : null);
+        return b !== undefined;
+      }
+      case 'haus':
+        return this.versuche({ art: 'haus', type: werkzeug.type, feld, ware: werkzeug.ware });
+      case 'abreissen':
+        return this.versuche({ art: 'abreissen', felder: [feld] });
+      case 'drehen':
+        return this.versuche({ art: 'drehen', feld });
+      case 'bahn':
+        return this.tippeBahn(plot, feld);
+    }
+  }
+
+  private tippeBahn(plot: Plot, feld: number): boolean {
+    const { entwurf } = this;
+    if (!entwurf) {
+      const grund = this.plane(plot, [feld]).reason;
+      if (!grund) this.entwurf = [feld];
+      this.melde(grund);
+      return !grund;
+    }
+    const ende = entwurf[entwurf.length - 1]!;
+    if (feld === ende || (plot.owner[feld] !== 0 && plot.owner[feld] === plot.owner[ende])) {
+      if (entwurf.length > 1) this.baueWeg(entwurf);
+      else this.verwirf();
+      return entwurf.length > 1;
+    }
+    const weg = shortestPath(plot, entwurf[0]!, feld);
+    if (weg) this.entwurf = weg;
+    this.melde(weg ? null : 'Da führt kein freier Weg hin.');
+    return weg !== null;
+  }
+
+  /** Mit Tasten oder Steuerkreuz ein Feld weiter; eine angefangene Bahn wächst mit. */
+  schritt(dir: Dir): void {
+    const { plot, entwurf } = this;
+    if (!plot || this.zeiger === null) return;
+    const feld = neighbour(entwurf ? entwurf[entwurf.length - 1]! : this.zeiger, dir, plot.width, plot.height);
+    if (feld < 0) return;
+    if (entwurf) this.entwurf = extendPath(entwurf, feld);
+    this.meldung = null;
+    this.zeiger = feld;
+    this.neu();
+  }
+
+  /** Baut den Entwurf, soweit er geht (Knopf „Bauen“). */
+  baueEntwurf(): void {
+    if (this.plan?.belt) this.schicke({ art: 'bahn', teile: this.plan.belt });
+  }
+
+  // ---------------------------------------------------------------- Innen
+
+  private baueWeg(weg: readonly number[]): void {
+    const plan = this.plane(this.plot!, weg);
+    if (plan.belt && !plan.reason) return this.schicke({ art: 'bahn', teile: plan.belt });
+    // Der gültige Teil bleibt als Geisterbild stehen.
+    this.entwurf = plan.belt ? weg.slice(0, plan.valid) : null;
+    if (this.entwurf) this.zeiger = this.entwurf[this.entwurf.length - 1]!;
+    this.melde(plan.reason);
+  }
+
+  private versuche(zug: Zug): boolean {
+    const { grund } = aenderungFuer(this.plot!, zug);
+    if (grund) this.melde(grund);
+    else this.schicke(zug);
+    return !grund;
+  }
+
+  private schicke(zug: Zug): void {
+    this.verwirf();
+    this.baue(zug);
+  }
+
+  private belegt(feld: number): boolean {
+    const { owner, lanes } = this.plot!;
+    return Boolean(owner[feld] || lanes[feld * 2] || lanes[feld * 2 + 1]);
+  }
+
+  private plane(plot: Plot, weg: readonly number[]): BeltPlan {
+    return planBelt(plot, {
+      allowed: () => true,
+      build: (teile) => {
+        const danach = plotAfter(plot, beltEdit(plot, teile));
+        return typeof danach === 'string' ? null : danach;
+      },
+    }, weg);
+  }
+
+  private neu(): void {
+    const { plot, entwurf, werkzeug, zeiger, druck } = this;
+    this.plan = plot && entwurf && entwurf.length > 1 ? this.plane(plot, entwurf) : null;
+    this.hausGrund = null;
+    if (plot) {
+      const teile = this.plan?.belt;
+      const haeuser: { type: number; at: number; geht: boolean }[] = (teile?.routers ?? []).map((r) => ({ type: BUILDINGS.findIndex((b) => b.key === r.part), at: r.at, geht: true }));
+      if (werkzeug.art === 'haus' && zeiger !== null) {
+        const { edit, grund } = aenderungFuer(plot, { art: 'haus', type: werkzeug.type, feld: zeiger, ware: werkzeug.ware });
+        this.hausGrund = grund;
+        haeuser.push({ type: werkzeug.type, at: edit?.addBuildings![0]!.at ?? amRand(plot, werkzeug.type, zeiger), geht: edit !== null });
+      }
+      this.vorschau = {
+        bahn: teile?.cells ?? [],
+        haeuser,
+        falsch: entwurf && this.plan?.reason ? entwurf.slice(this.plan.valid) : [],
+        weg: werkzeug.art === 'abreissen' ? this.umfang(plot, druck?.bewegt ? [...druck.felder] : zeiger !== null ? [zeiger] : []) : [],
+        anfang: entwurf?.[0] ?? null,
+        zeiger,
+      };
+    }
+    this.text = this.meldung ?? this.hilfe();
+    this.stand++;
+    for (const h of this.hoerer) h();
+  }
+
+  /** Belegte Felder samt den ganzen Gebäuden, die mit verschwinden. */
+  private umfang(plot: Plot, felder: readonly number[]): number[] {
+    const alle = new Set<number>();
+    for (const f of felder) {
+      const b = plot.buildings.get(plot.owner[f]!);
+      if (!b) {
+        if (this.belegt(f)) alle.add(f);
+      } else for (let y = 0; y < b.type.height; y++) for (let x = 0; x < b.type.width; x++) alle.add(b.at + y * plot.width + x);
+    }
+    return [...alle];
+  }
+
+  private hilfe(): string | null {
+    const { entwurf, werkzeug: w, zieht } = this;
+    const hilfe = HILFE[this.quelle];
+    if (entwurf) {
+      if (entwurf.length === 1) return hilfe.weiter;
+      return this.plan?.reason ?? (zieht ? 'Loslassen baut.' : hilfe.ende);
+    }
+    switch (w.art) {
+      case 'schauen': return null;
+      case 'bahn': return hilfe.bahn;
+      case 'drehen': return hilfe.drehen;
+      case 'abreissen': return hilfe.abreissen;
+      case 'haus': return this.hausGrund ?? `${hausName(w)}: ${wasEsTut(w.type)}. Wohin damit?`;
+    }
+  }
+}
+
+export const hausName = (w: { type: number; ware: number }): string => BUILDINGS[w.type]!.name + (w.ware >= 0 ? ` für ${WARES[w.ware]!.name}` : '');
+
+/** Rückt ein Gebäude am Rand so weit herein, dass das rote Geisterbild auf der Fläche bleibt. */
+function amRand(plot: Plot, type: number, feld: number): number {
+  const { width, height } = BUILDINGS[type]!;
+  return Math.min(feld % plot.width, plot.width - width) + Math.min(Math.floor(feld / plot.width), plot.height - height) * plot.width;
+}
