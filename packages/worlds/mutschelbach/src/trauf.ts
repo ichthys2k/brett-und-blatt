@@ -82,7 +82,8 @@ export interface Fels {
 /** Hier stehen Gebäude, Bahn und Aufstieg unter dem Schlösschen: nichts hinstellen. */
 /** Lichtungen um Spaltfels, Steinbruch, Mauern und Obstwiese (`felsen/landmarken.ts`): x, z, Halbmesser. */
 const LICHTUNGEN = [[-360, 812, 34], [-460, 880, 46], [-615, 748, 30], [-510, 979, 24], [-510, 940, 20], [540, 1107, 24], [540, 1068, 20]] as const;
-const belegt = (x: number, z: number): boolean => (x > 140 && x < 385 && z > 900 && z < 1130) || LICHTUNGEN.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
+const lichtungAbstand = (x: number, z: number): number => Math.min(...LICHTUNGEN.map(([cx, cz, r]) => Math.hypot(x - cx, z - cz) - r));
+const belegt = (x: number, z: number): boolean => (x > 140 && x < 385 && z > 900 && z < 1130) || lichtungAbstand(x, z) < 0;
 
 /** Der Buchenwald an den Hängen: eine Krone je Rasterfeld, verwürfelt. */
 export function traufWald(raster = 6.2): Krone[] {
@@ -95,8 +96,12 @@ export function traufWald(raster = 6.2): Krone[] {
     // Der Steig selbst bleibt frei.
     if (steigAnteil(px) > 0.85) return;
     // Waldwiesen und Schneisen.
-    if (valueNoise(93, px, pz, 55) > 0.73) return;
-    out.push({ x: px, z: pz, r: (3.1 + w(94) * 1.9) * groesse, farbe: valueNoise(95, px, pz, 34) * 0.6 + w(96) * 0.4, nadel: valueNoise(97, px, pz, 80) > 0.64 && w(98) > 0.35 });
+    const wiese = valueNoise(93, px, pz, 55);
+    if (wiese > 0.78) return;
+    // Waldrand: Zu Wiesen, Lichtungen und zum Hangfuß hin werden die Bäume kleiner, außen stehen nur Büsche.
+    const rand = Math.max(0.35, Math.min(1, (0.75 - wiese) / 0.15, lichtungAbstand(px, pz) / 16, (pz - traufKante(px) + 128) / 34));
+    if (wiese > 0.73 && w(99) > 0.5) return;
+    out.push({ x: px, z: pz, r: (3.1 + w(94) * 1.9) * groesse * rand, farbe: valueNoise(95, px, pz, 34) * 0.6 + w(96) * 0.4, nadel: valueNoise(97, px, pz, 80) > 0.64 && w(98) > 0.35 });
   };
   for (let i = 0; i * raster < 1800; i += 1) {
     const x = -900 + i * raster;
@@ -163,5 +168,27 @@ export function traufSchutt(): Schutt[] {
       out.push({ x: f.x + (w(2) - 0.5) * f.breite * 1.4, z: f.z - ab, r: (0.5 + w(3) * 1.3) * (1 - ab / 45), dreh: w(4) * Math.PI * 2 });
     }
   }
+  return out;
+}
+
+/** Schotter: feines Geröll unter manchen Wänden, auf der Sohle des Steinbruchs und beiderseits der Steintreppe. */
+export function traufSchotter(): Schutt[] {
+  const out: Schutt[] = [];
+  let i = 0;
+  const w = (s: number) => Math.abs(Math.sin(i * 12.9898 + s * 78.233) * 43758.5453) % 1;
+  const streue = (n: number, ort: () => readonly [number, number]) => {
+    for (let k = 0; k < n; k += 1) {
+      i += 1;
+      const [x, z] = ort();
+      out.push({ x, z, r: 0.12 + w(3) * w(3) * 0.3, dreh: w(4) * Math.PI * 2 });
+    }
+  };
+  // Schuttfächer: nach unten breiter.
+  traufFelsen().forEach((f, n) => {
+    if (n % 3 === 0) streue(36, () => { const t = w(1); return [f.x + (w(2) - 0.5) * (3 + t * 14), f.z - 8 - t * 30]; });
+  });
+  streue(260, () => { const [a, t] = [w(1) * Math.PI * 2, Math.sqrt(w(2))]; return [-460 + Math.cos(a) * t * 14, 889 + Math.sin(a) * t * 9]; });
+  const kante = traufKante(-430);
+  streue(160, () => [-430 + (w(1) < 0.5 ? -1 : 1) * (1.6 + w(2) * 2.6), kante - 112 + w(5) * 108]);
   return out;
 }
