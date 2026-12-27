@@ -1,7 +1,8 @@
 /*
  * Echazwerk (#2577): Bauansicht der Baufläche in Pfullingen, unverlinkt unter `#/echazwerk`. Eine Probe mit laufender
  * Beispielfabrik, in der man baut (Bedienung als Daten in `bedienung.ts`). Prüf-Parameter: `fabrik=gross` (voller Werkort, nie
- * gesichert), `technik=1` (Messwerte).
+ * gesichert), `technik=1` (Messwerte). Mit `?stufe=1` die erste Spielstufe: eigener Stand, leere Fläche, Anleitung bis
+ * 6 Mutscheln je Minute (`stufe.ts`).
  */
 import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -10,13 +11,16 @@ import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
-import { BauZeiger, type LupenOrt } from './BauZeiger';
+import { BauZeiger, SCHIEBT, type LupenOrt } from './BauZeiger';
 import { Bauleiste } from './Bauleiste';
 import { Bauer } from './bauer';
 import { HINWEISE_CONTROLLER, ZEIGER } from './bedienung';
 import { FabrikInWelt } from './FabrikInWelt';
 import { FLAECHE } from './flaeche';
 import { Lupe } from './Lupe';
+import { StufenAnzeige } from './StufenAnzeige';
+import { Traeger } from './Traeger';
+import { BAUTEN, auftrag } from './stufe';
 import type { Hinweis } from './protokoll';
 import type { FabrikSzene } from './szene';
 import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
@@ -29,6 +33,9 @@ const FOV = 45;
 const HIMMEL = '#cfe6ee';
 /** Mitte der Beispielfabrik in der Welt. */
 const BLICK = new Vector3(FLAECHE.x0 + 64, 0, FLAECHE.z0 + 27);
+/** Die Stufe beginnt nah an einem leeren Stück Wiese: Abstand hoch bzw. quer in Metern. */
+const BLICK_STUFE = new Vector3(FLAECHE.x0 + 64, 0, FLAECHE.z0 + 30);
+const NAH_STUFE = [40, 30] as const;
 
 const HINWEISE: Record<Hinweis, string> = {
   fremd: 'Das Echazwerk ist schon in einem anderen Fenster offen. Hier wird nichts gespeichert.',
@@ -42,7 +49,7 @@ function parameter(): URLSearchParams {
 }
 
 /** Schiebt, dreht und zoomt; mit einem Werkzeug in der Hand gehören Finger und linke Maustaste dem Bauen (`ZEIGER`). */
-function BauKamera({ bauen, griff }: { bauen: boolean; griff: React.RefObject<KameraGriff | null> }) {
+function BauKamera({ bauen, stufe, griff }: { bauen: boolean; stufe: boolean; griff: React.RefObject<KameraGriff | null> }) {
   const { camera, gl } = useThree();
   const steuer = useRef<MapControls | null>(null);
   /** Punkt, der im Bild bleiben soll, und Ausschlag des rechten Sticks. */
@@ -52,11 +59,13 @@ function BauKamera({ bauen, griff }: { bauen: boolean; griff: React.RefObject<Ka
     const cam = camera as PerspectiveCamera;
     const hoch = cam.aspect < 1;
     const neigung = MathUtils.degToRad(hoch ? 48 : 42);
-    const abstand = hoch ? 78 : 66;
-    const dreh = MathUtils.degToRad(-24);
-    cam.position.set(BLICK.x + Math.sin(dreh) * Math.cos(neigung) * abstand, Math.sin(neigung) * abstand, BLICK.z + Math.cos(dreh) * Math.cos(neigung) * abstand);
+    const abstand = stufe ? NAH_STUFE[hoch ? 0 : 1] : hoch ? 78 : 66;
+    // Die Stufe schaut gerade, damit „rechts“ auf dem Steuerkreuz auch rechts ist.
+    const dreh = stufe ? 0 : MathUtils.degToRad(-24);
+    const blick = stufe ? BLICK_STUFE : BLICK;
+    cam.position.set(blick.x + Math.sin(dreh) * Math.cos(neigung) * abstand, Math.sin(neigung) * abstand, blick.z + Math.cos(dreh) * Math.cos(neigung) * abstand);
     const c = new MapControls(cam, gl.domElement);
-    c.target.copy(BLICK);
+    c.target.copy(blick);
     c.enableDamping = true;
     c.dampingFactor = 0.12;
     c.minDistance = 8;
@@ -92,7 +101,7 @@ function BauKamera({ bauen, griff }: { bauen: boolean; griff: React.RefObject<Ka
       steuer.current = null;
       griff.current = null;
     };
-  }, [camera, gl, griff]);
+  }, [camera, gl, griff, stufe]);
   useEffect(() => {
     const c = steuer.current;
     if (!c) return;
@@ -166,11 +175,11 @@ function Messung({ werk, szene, feld }: { werk: Werk; szene: React.RefObject<Fab
   return null;
 }
 
-export function ConsoleEchazwerk() {
+export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
   const [platz, technik] = useMemo(() => {
     const p = parameter();
-    return [p.get('fabrik') === 'gross' ? ('gross' as const) : ('echazwerk' as const), p.get('technik') === '1'];
-  }, []);
+    return [stufe ? ('stufe' as const) : p.get('fabrik') === 'gross' ? ('gross' as const) : ('echazwerk' as const), p.get('technik') === '1'];
+  }, [stufe]);
   const werk = useMemo(() => holeWerk(platz), [platz]);
   const stand = useSyncExternalStore(werk.abonniere, () => werk.stand);
   const dpr = useGrafikDpr();
@@ -178,7 +187,34 @@ export function ConsoleEchazwerk() {
   const merkeSzene = useCallback((s: FabrikSzene | null) => void (szene.current = s), []);
   const feld = useRef<HTMLPreElement>(null);
   const griff = useRef<KameraGriff | null>(null);
-  const bauer = useMemo(() => new Bauer((zug) => werk.baue(zug)), [werk]);
+  /** Wohin die Figur in der Stufe läuft, in Feldern. */
+  const ziel = useRef<{ x: number; z: number }>({ x: 64, z: 34 });
+  const bauer = useMemo(() => {
+    /** Vor das Haus, damit die Figur und was sie trägt nicht darin verschwinden. */
+    const laufeZu = (feld: number, breit = 1, tief = 1): void => void (ziel.current = { x: (feld % SPEC.width) + breit / 2, z: Math.floor(feld / SPEC.width) + tief + 1.4 });
+    const neu: Bauer = new Bauer(
+      (zug) => {
+        werk.baue(zug);
+        if (stufe && zug.art === 'haus') {
+          laufeZu(zug.feld, 2, 2);
+          // Ein Haus je Wahl: sonst steht unter dem Zeiger gleich „kein Platz“.
+          neu.nimm({ art: 'schauen' });
+        }
+      },
+      (feld) => {
+        const bau = werk.stand.bau;
+        const plot = bau && bauplatz(bau, SPEC);
+        const haus = plot?.buildings.get(plot.owner[feld]!);
+        if (haus) laufeZu(haus.at, haus.type.width, haus.type.height);
+        else laufeZu(feld);
+        werk.trage(feld);
+      },
+      !stufe,
+    );
+    return neu;
+  }, [werk, stufe]);
+  useEffect(() => bauer.setzeHand(stand.stufe?.hand ?? null), [bauer, stand.stufe]);
+  const anleitung = useMemo(() => (stufe && stand.stufe && stand.bau ? auftrag(stand.stufe, new Set(stand.bau.gebaeude.map((b) => b.type))) : null), [stufe, stand.stufe, stand.bau]);
   useSyncExternalStore(bauer.abonniere, () => bauer.stand);
   useEffect(() => {
     if (stand.bau) bauer.setzePlot(bauplatz(stand.bau, SPEC));
@@ -210,7 +246,8 @@ export function ConsoleEchazwerk() {
           <fog attach="fog" args={[HIMMEL, WEIT * 0.6, WEIT * 1.15]} />
           <hemisphereLight args={['#ffffff', '#7d8a5c', 2]} />
           <directionalLight position={[-60, 90, 40]} intensity={2.1} color="#fff1d6" />
-          <BauKamera bauen={bauer.werkzeug.art !== 'schauen'} griff={griff} />
+          <BauKamera bauen={!SCHIEBT.has(bauer.werkzeug.art)} stufe={stufe} griff={griff} />
+          {stufe && <Traeger ziel={ziel} werk={werk} />}
           {umgebung && <primitive object={umgebung.root} />}
           <FabrikInWelt werk={werk} onSzene={merkeSzene} />
           <BauZeiger bauer={bauer} werk={werk} onLupe={setLupe} />
@@ -219,12 +256,13 @@ export function ConsoleEchazwerk() {
         <div className="ezw-oben">
           <button type="button" className="ezw-knopf" onClick={() => navigate(paths.menu)}>← Menü</button>
           <span className="ezw-schild" role="status">
-            {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
+            {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : stufe ? 'Echazwerk, Stufe 1' : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
           </span>
+          {anleitung && <StufenAnzeige werk={werk} stufe={stand.stufe!} auftrag={anleitung} />}
         </div>
         {technik && <pre ref={feld} className="ezw-technik" data-testid="echazwerk-technik" />}
         {lupe && stand.bau && <Lupe ort={lupe} bau={stand.bau} vorschau={bauer.vorschau} breite={window.innerWidth} />}
-        <Bauleiste bauer={bauer} werk={werk} griff={griff}>
+        <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: BAUTEN, naechstes: anleitung?.bau ?? null } : undefined}>
           {platz === 'echazwerk' && <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>}
         </Bauleiste>
       </div>

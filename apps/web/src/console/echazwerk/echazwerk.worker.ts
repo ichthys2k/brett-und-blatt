@@ -5,7 +5,8 @@
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
 import { Ort, neueFabrik } from './ort';
 import type { AnWerk, Platz, VomWerk } from './protokoll';
-import { ladeStand, schreibeStand } from './speicher';
+import { DB_PROBE, DB_STUFE, ladeStand, schreibeStand } from './speicher';
+import { Stufe } from './stufe';
 
 const scope = self as unknown as {
   onmessage: ((e: MessageEvent<AnWerk>) => void) | null;
@@ -16,6 +17,9 @@ const TAKT_MS = 50;
 const SICHERN_MS = 60_000;
 
 let ort: Ort | null = null;
+let platz: Platz = 'echazwerk';
+/** Nur in der ersten Spielstufe. */
+let stufe: Stufe | null = null;
 let sicht: ReadonlySet<number> = new Set();
 let ruhe = false;
 /** Nur wer die Fabrik als Einziger offen hat, sichert sie. */
@@ -26,25 +30,36 @@ let runde = 0;
 let gesichertAm = 0;
 
 /** Hält den Stand, bis die Seite endet. Ohne Web Locks gilt das Fenster als einziges. */
-function alleinAmStand(): Promise<boolean> {
+function alleinAmStand(name: string): Promise<boolean> {
   if (!navigator.locks) return Promise.resolve(true);
   return new Promise((resolve) => {
-    void navigator.locks.request('brett-und-blatt-echazwerk', { ifAvailable: true }, (lock) => {
+    void navigator.locks.request(name, { ifAvailable: true }, (lock) => {
       resolve(lock !== null);
       return lock ? new Promise<void>(() => {}) : undefined;
     });
   });
 }
 
-async function hole(platz: Platz): Promise<Ort> {
-  if (platz === 'gross') return new Ort(neueFabrik(platz));
-  darfSichern = await alleinAmStand();
+const dbName = (): string => (platz === 'stufe' ? DB_STUFE : DB_PROBE);
+
+function frisch(fassung = 0): Ort {
+  return new Ort(neueFabrik(platz), fassung);
+}
+
+async function hole(): Promise<Ort> {
+  if (platz === 'stufe') stufe = new Stufe();
+  if (platz === 'gross') return frisch();
+  darfSichern = await alleinAmStand(dbName());
   if (!darfSichern) scope.postMessage({ art: 'hinweis', hinweis: 'fremd' });
   try {
-    const stand = await ladeStand();
-    if (!stand) return new Ort(neueFabrik(platz));
-    const geladen = Ort.laden(stand);
-    if (geladen instanceof Ort) return geladen;
+    const stand = await ladeStand(dbName());
+    if (!stand) return frisch();
+    const { stufe: gemerkt, ...fabrik } = stand;
+    const geladen = Ort.laden(fabrik);
+    if (geladen instanceof Ort) {
+      if (stufe) stufe = Stufe.laden(gemerkt, geladen.site);
+      return geladen;
+    }
     // Nie überschreiben, was sich nicht lesen ließ.
     darfSichern = false;
     scope.postMessage({ art: 'hinweis', hinweis: geladen });
@@ -52,7 +67,11 @@ async function hole(platz: Platz): Promise<Ort> {
     darfSichern = false;
     scope.postMessage({ art: 'hinweis', hinweis: 'speicher' });
   }
-  return new Ort(neueFabrik(platz));
+  return frisch();
+}
+
+function schickeStufe(): void {
+  if (ort && stufe) scope.postMessage({ art: 'stufe', stufe: stufe.stand(ort.site) });
 }
 
 function schickeBau(): void {
@@ -60,6 +79,7 @@ function schickeBau(): void {
   scope.postMessage({ art: 'bau', bau: ort.bau() });
   schickeLauf();
   scope.postMessage({ art: 'puls', puls: ort.puls() });
+  schickeStufe();
 }
 
 function schickeLauf(): void {
@@ -74,7 +94,7 @@ async function sichern(): Promise<void> {
   gesichertAm = performance.now();
   const takt = ort.site.tick;
   try {
-    await schreibeStand(ort.sichern());
+    await schreibeStand(dbName(), stufe ? { ...ort.sichern(), stufe: stufe.sichern() } : ort.sichern());
     scope.postMessage({ art: 'gesichert', takt });
   } catch {
     scope.postMessage({ art: 'hinweis', hinweis: 'speicher' });
@@ -98,15 +118,24 @@ function weiter(): void {
   soll = Math.min(soll + (vergangen / 1000) * TICKS_PER_SECOND, ort.site.tick + TICKS_PER_SECOND);
   ort.rechne(Math.floor(soll));
   runde++;
+  if (stufe?.zaehle(ort.site)) {
+    // Gerade geschafft: sofort zeigen und merken.
+    schickeStufe();
+    void sichern();
+  }
   if (runde % 2 === 0) schickeLauf();
-  if (runde % 10 === 0) scope.postMessage({ art: 'puls', puls: ort.puls() });
+  if (runde % 10 === 0) {
+    scope.postMessage({ art: 'puls', puls: ort.puls() });
+    schickeStufe();
+  }
   if (jetzt - gesichertAm > SICHERN_MS) void sichern();
 }
 
 scope.onmessage = ({ data }) => {
   switch (data.art) {
     case 'start':
-      void hole(data.platz).then((geholt) => {
+      platz = data.platz;
+      void hole().then((geholt) => {
         ort = geholt;
         soll = ort.site.tick;
         zuletzt = gesichertAm = performance.now();
@@ -125,6 +154,19 @@ scope.onmessage = ({ data }) => {
     case 'vor':
       return umgebaut(ort?.wiederhole());
     case 'sichern':
+      return void sichern();
+    case 'hand': {
+      if (!ort || !stufe) return;
+      scope.postMessage({ art: 'meldung', text: stufe.trage(ort.site, data.feld) });
+      schickeStufe();
+      return void sichern();
+    }
+    case 'neu':
+      if (!ort || !stufe) return;
+      stufe = new Stufe();
+      ort = frisch(ort.bau().fassung);
+      soll = 0;
+      schickeBau();
       return void sichern();
     case 'ruhe':
       ruhe = data.an;

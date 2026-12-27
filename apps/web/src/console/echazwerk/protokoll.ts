@@ -8,8 +8,27 @@ import type { Zug } from './zug';
 /** Kantenlänge eines Stücks in Feldern, wie im Speicherformat des Kerns. */
 export const STUECK = 16;
 
-/** `echazwerk`: der Stand des Geräts. `gross`: voller Werkort zum Messen, wird nie gesichert. */
-export type Platz = 'echazwerk' | 'gross';
+/** `echazwerk`: die Vorführfabrik des Geräts. `stufe`: die erste Spielstufe, eigener Stand. `gross`: voller Werkort zum Messen, wird nie gesichert. */
+export type Platz = 'echazwerk' | 'stufe' | 'gross';
+
+/** Was man selbst trägt. */
+export interface Hand {
+  ware: number;
+  n: number;
+}
+
+/** Stand der ersten Spielstufe, neben der Fabrik. */
+export interface StufenStand {
+  hand: Hand | null;
+  /** Selbst gebrachte Zutaten. */
+  korn: number;
+  mehl: number;
+  /** Mutscheln am Ziel in der letzten Spielminute. */
+  rate: number;
+  geschafft: boolean;
+  /** Verbindungen über Bahnen als `von>nach` mit Gebäudeschlüsseln. */
+  verbunden: string[];
+}
 
 export interface GebaeudeBau {
   id: number;
@@ -74,6 +93,10 @@ export type AnWerk =
   | { art: 'zurueck' }
   | { art: 'vor' }
   | { art: 'sichern' }
+  /** Nur in der Stufe: auf diesem Feld etwas holen, bringen oder ablegen. */
+  | { art: 'hand'; feld: number }
+  /** Nur in der Stufe: leer anfangen. */
+  | { art: 'neu' }
   | { art: 'ruhe'; an: boolean };
 
 /** `fremd`: Ein anderes Fenster hat die Fabrik offen. `neuer`/`kaputt`: Der Stand ließ sich nicht lesen und bleibt unberührt. */
@@ -87,4 +110,7 @@ export type VomWerk =
   /** Der letzte Umbau ging nicht, mit Grund für die Anzeige. */
   | { art: 'abgelehnt'; grund: string }
   | { art: 'gesichert'; takt: number }
+  | { art: 'stufe'; stufe: StufenStand }
+  /** Was beim Tragen geschah, für die Anzeige. */
+  | { art: 'meldung'; text: string }
   | { art: 'hinweis'; hinweis: Hinweis };

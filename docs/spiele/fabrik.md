@@ -19,6 +19,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | C5 | Kapitel 4 bis 6 (18 Aufträge), Marktwagen, Sortierweiche, zwei Lektionen | gebaut 26.12.2026 |
 | C6 und folgende | Tagesaufgabe, Welt | offen |
 | A1 | Echazwerk: Baufläche Pfullingen, Arbeitsfaden, drei Detailstufen, Bauansicht und Fußweg | Probe gebaut 26.12.2026, unverlinkt; Bildraten auf echten Geräten offen |
+| A4 | Echazwerk: erste Spielstufe (tragen, Mutschelkette, 6 je Minute) | gebaut 27.12.2026, unverlinkt unter `#/echazwerk?stufe=1`; mit Kindern nicht erprobt |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 
 Wasserkraft, Falten und Nachholen nach Abwesenheit fehlen im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -92,3 +93,13 @@ Adressen: `#/echazwerk` (Bauansicht), `#/welt/mutschelbach?allein=1&echazwerk=1`
 - **Drehen** gilt für Bahnfelder. Häuser haben im Kern keine Richtung, Bahnen schließen an jeder Seite an.
 - **Zu Fuß:** Häuser halten Figur und Kamera auf (`koerper.ts`, so groß wie gezeichnet), über Bahnen läuft man hinweg. Die Stadt bekommt die Körper nur mit der Eigenschaft `werk`, also nur unter `?echazwerk=1`. Gemessen im Handyformat (390 × 844): am Rand der Fläche 178.477 Dreiecke, ohne Fabrik 162.555; mitten darin 59.304 statt 43.956.
 - **Grenzen der Probe:** kein Baumaterial (`charged: false`), Engpässe sieht man nur an stehenden Bahnen, der Controller ist nur nachgebildet geprüft und reißt Feld für Feld ab (kein Wischen). Die Beispielfabrik nutzt die Prüfketten aus `@brett-und-blatt/fabrik/testing`.
+
+## Echazwerk, erste Spielstufe (A4)
+
+Adresse `#/echazwerk?stufe=1`, unverlinkt. Leere Fläche, Anleitung in 13 Schritten, sieben Häuser (Acker, Mühle, Knetstube, Brunnen, Backofen, Holzplatz, Ziel), keine Weichen. Geschafft ist sie, wenn in einer Spielminute 6 Mutscheln am Ziel ankommen.
+
+- **Eigener Stand:** IndexedDB `brett-und-blatt-echazwerk-stufe` und eigene Fenstersperre; die Vorführfabrik (`brett-und-blatt-echazwerk`) wird nie angefasst. „Neu anfangen“ leert nur die Stufe.
+- **Regeln der Stufe** in `apps/web/src/console/echazwerk/stufe.ts` (rein): Häuserliste, Tragen (höchstens 2 Waren), Rate, Schritte (`auftrag`, aus dem Bau abgeleitet).
+- **Tragen** sind Eingriffe zwischen zwei Takten im Kern (`takeFromMachine`, `giveToMachine`), keine Rechenregel; auch in der Vergleichsrechnung.
+- **Abweichungen vom Plan:** Statt 10 Mutscheln von Hand trägt man nur einmal Korn und einmal Mehl (10 von Hand wären rund 40 Korn). Die Figur ist eine einfache eigene Figur in der Bauansicht, nicht der Avatar, und läuft nicht über die offene Welt. Werkstätten kosten nichts.
+- **Offen:** Probe mit Kindern (Fertig-wenn von A4), echte Geräte.
