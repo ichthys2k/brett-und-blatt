@@ -12,7 +12,7 @@ export {
   type KenneyModelData,
   type KenneyPartsProps,
 } from './KenneyParts';
-export { KenneyMerged, type KenneyMergedProps, type KenneyOutline } from './KenneyMerged';
+export { KenneyMerged, kenneyImBau, type KenneyMergedProps, type KenneyOutline } from './KenneyMerged';
 export { mitBodenDetail } from './bodenDetail';
 export { BLENDE_BREITE, BLENDE_RASTER, mitBlende, type Blende } from './blende';
 export { kenneyBase, kenneyKitUrls, type KenneyKitUrls } from './urls';

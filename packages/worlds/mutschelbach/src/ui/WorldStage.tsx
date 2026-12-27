@@ -1,5 +1,5 @@
 import { DEFAULT_FIGURE, FIGURE_COLORS, FIGURE_SKIN, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
-import { KenneyMerged, type KenneyOutline } from '@brett-und-blatt/kenney3d';
+import { KenneyMerged, kenneyImBau, type KenneyOutline } from '@brett-und-blatt/kenney3d';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   EventFeed,
@@ -308,6 +308,8 @@ export interface MutschelbachWorldViewProps {
   connection?: ConnectionLike | null;
   iceServerUrl?: string | null;
   forceFallback?: boolean;
+  /** Für den Ladebildschirm: `bauen`, sobald die Bühne steht; `fertig`, sobald die Stadt gezeichnet ist. */
+  onLadeschritt?: (schritt: 'bauen' | 'fertig') => void;
   onBack: () => void;
   /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
   onSound?: (name: SchrittKlangName | WirkKlangName | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit', opts?: { volume?: number }) => void;
@@ -410,6 +412,7 @@ const SPRUNG_MELDEN_MS = 2500;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
+  onLadeschritt?: MutschelbachWorldViewProps['onLadeschritt'];
   werkInhalt?: ReactNode;
   werkBlocker?: readonly Blocker[] | undefined;
   /** Selbst gewähltes Ziel und was beim Ankommen geschieht. */
@@ -614,7 +617,8 @@ const HINWEISLEISTE = 68;
 
 const FARBEN_GL = { antialias: true, ...FARBKURVE };
 
-function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, geschichten: { orte, onStelle } }: SceneProps) {
+function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
+  useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
   const stelleRef = useRef('');
   const turmNah = useRef(false);
   const seeNah = useRef(false);
@@ -1703,6 +1707,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
+        {onLadeschritt && <StadtFertig onLadeschritt={onLadeschritt} />}
       </Suspense>
       </group>
       <Atmosphaere
@@ -1758,6 +1763,22 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       </Suspense>
     </>
   );
+}
+
+/**
+ * Steht als Letztes in der Suspense-Grenze der Stadt, läuft also erst, wenn deren Modelle da sind. Meldet `fertig`,
+ * sobald alle Kenney-Schichten ihre Netze gebaut haben und danach ein paar Bilder gezeichnet wurden.
+ */
+function StadtFertig({ onLadeschritt }: { onLadeschritt: (schritt: 'bauen' | 'fertig') => void }) {
+  const ruhig = useRef(0);
+  useFrame(() => {
+    if (ruhig.current < 0) return;
+    ruhig.current = kenneyImBau() === 0 ? ruhig.current + 1 : 0;
+    if (ruhig.current < 4) return;
+    ruhig.current = -1;
+    onLadeschritt('fertig');
+  });
+  return null;
 }
 
 interface PanelRueckrufe {
@@ -1876,7 +1897,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, onPlaceMusic, turmOnline, werk }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, onPlaceMusic, turmOnline, werk, onLadeschritt }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -3265,6 +3286,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={FARBEN_GL}>
         <GrafikRegler />
         <Szene
+          {...(onLadeschritt ? { onLadeschritt } : {})}
           werkInhalt={werk?.inhalt}
           werkBlocker={werk?.blocker}
           marke={marke}
