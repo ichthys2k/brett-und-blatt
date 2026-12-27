@@ -54,7 +54,7 @@ export function auftrag(stand: StufenStand, stehen: readonly Gebaut[]): Auftrag 
   const kette: Schritt[] = [
     baue('field', 'Nimm „Häuser“ und baue einen Acker auf die Wiese. Er gibt dir Korn.'),
     baue('mill', 'Baue eine Mühle in die Nähe, mit ein paar Feldern Abstand. Sie macht aus Korn Mehl.'),
-    ...(tragen ? [[stand.korn >= 2 || bahn('field', 'mill'), `Trag selbst: Nimm „Tragen“, tippe auf den Acker und dann auf die Mühle. Die Mühle braucht 2 ${ware('field')}.`] as Schritt] : []),
+    ...(tragen ? [[stand.korn >= 2 || bahn('field', 'mill'), `Trag selbst: Nimm „Tragen“, tippe auf den Acker und dann auf die Mühle. Die Mühle braucht 2 ${ware('field')}${stand.korn === 1 ? ': Eins ist da, hol noch eins' : ''}.`] as Schritt] : []),
     baue('kneading-room', 'Baue eine Knetstube. Sie macht aus Mehl und Wasser Teig.'),
     ...(tragen ? [[stand.mehl >= 1 || bahn('mill', 'kneading-room'), `Hol das ${ware('mill')} an der Mühle ab und bring es zur Knetstube.`] as Schritt] : []),
     verbinde('field', 'mill', tragen ? 'Puh, Tragen ist mühsam. Nimm „Bahn“ und zieh sie vom Acker zur Mühle.' : 'Zieh eine Bahn vom Acker zur Mühle.'),
@@ -94,7 +94,7 @@ export function auftrag(stand: StufenStand, stehen: readonly Gebaut[]): Auftrag 
       baue('loom', 'Baue einen Webstuhl. Er webt aus Garn Tuch.'),
       verbinde('spinning-room', 'loom', 'Bring das Garn zum Webstuhl.'),
       ziel('loom', 'Zieh eine Bahn vom Webstuhl zum Ziel.'),
-      baue('water-wheel', 'Neu: Wasserkraft! Oben im Norden liegt der Mühlkanal. Setz dort ein Wasserrad hinein.'),
+      baue('water-wheel', 'Neu: Wasserkraft! Oben im Norden liegt der Mühlkanal. Schieb mit „Schauen“ die Karte dorthin und setz ein Wasserrad hinein.'),
       [angetrieben('spinning-room') || zahl('spinning-room') >= 2, 'Zieh Wellen vom Rad zur Spinnstube. Sie laufen auch über eine Bahn hinweg und machen sie doppelt so schnell.', 'shaft'],
     ];
   }
@@ -107,7 +107,7 @@ export function auftrag(stand: StufenStand, stehen: readonly Gebaut[]): Auftrag 
       baue('print-shop', 'Baue eine Druckerei. Sie druckt aus Papier Flugblätter.'),
       verbinde('paper-mill', 'print-shop', 'Bring das Papier zur Druckerei.'),
       ziel('print-shop', 'Bring die Flugblätter zum Ziel.'),
-      [zahl('print-shop') >= 2, 'Neu: der Bauplan! Eine zweite Druckstraße ist schnell gebaut: Tippe auf „Bauplan kopieren“, zieh einen Rahmen um deine Häuser und Bahnen und setz die Kopie auf freie Wiese. Dann bring ihre Flugblätter auch zum Ziel.'],
+      [zahl('print-shop') >= 2, 'Neu: der Bauplan! Eine zweite Druckstraße ist schnell gebaut: Tippe auf „Mehr“, dann auf „Bauplan kopieren“, zieh einen Rahmen um deine Häuser und Bahnen und setz die Kopie auf freie Wiese. Dann bring ihre Flugblätter auch zum Ziel.'],
     ];
   }
   else if (stand.epoche === 6) {
@@ -125,9 +125,9 @@ export function auftrag(stand: StufenStand, stehen: readonly Gebaut[]): Auftrag 
         Math.min(...['clay-pit', 'woodlot'].map((von) => stand.getrennt[`${von}>brickworks`]?.[1] ?? 0), wege('brickworks', 'target', false)) >= 2,
         'Gib auch ihr Lehm und Holz: Zieh Bahnen mitten aus den ersten beiden. Ihre Ziegel dürfen mit auf die Bahn zum Ziel.',
       ],
-      [stand.gefaltet, 'Neu: Falten! Tippe auf „Falten“ und zieh einen Rahmen um Werkstätten, die zusammen laufen, etwa beide Ziegeleien. Quellen und Ziel bleiben draußen. Daraus wird ein einziges Haus, das genauso viel schafft.'],
-      [stand.schnell, 'Neu: die schnelle Bahn! Sie trägt doppelt so viel. Tippe auf „Schnelle Bahn“ und dann auf eine Bahn, die voll ist.'],
-      [stand.geschafft, 'Mehr davon: Kopiere dein gefaltetes Haus mit „Bauplan kopieren“, gib ihm Lehm und Holz und bring alles zum Ziel, bis alle Häuser stehen.'],
+      [stand.gefaltet, 'Neu: Falten! Tippe auf „Mehr“, dann auf „Falten“, und zieh einen Rahmen um Werkstätten, die zusammen laufen, etwa beide Ziegeleien. Quellen und Ziel bleiben draußen. Daraus wird ein einziges Haus, das genauso viel schafft.'],
+      [stand.schnell, 'Neu: die schnelle Bahn! Sie trägt doppelt so viel. Tippe auf „Mehr“, dann auf „Schnelle Bahn“, und dann auf eine Bahn, die voll ist.'],
+      [stand.geschafft, 'Mehr davon: Kopiere dein gefaltetes Haus mit „Bauplan kopieren“ (unter „Mehr“), gib ihm Lehm und Holz und bring alles zum Ziel, bis alle Häuser stehen.'],
     ];
   }
   else {

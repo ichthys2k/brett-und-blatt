@@ -9,6 +9,7 @@ import { mehrzahl, zielText, type Auftrag } from './auftrag';
 import { EPOCHEN, FALTEN_AB, SAEGE_BRETTER, ZUENFTE, epoche, fertigeHaeuser } from './stufe';
 import { WARENFARBE } from './haeuser';
 import type { Werk } from './werk';
+import { bretterZahl } from './zug';
 
 const ERFOLG = [
   '6 Mutscheln in einer Minute: Deine erste Kette läuft ganz von allein. Pfullingen riecht nach frischem Gebäck!',
@@ -23,6 +24,14 @@ const BUNT = ['#ffd36b', '#c9502f', '#35d07f', '#4aa3e8', '#e58fb0'];
 /** Ab diesem Anteil der Häusergrenze rät die Anzeige zum Falten. */
 export const ENG_AB = 0.9;
 
+/** „Neu anfangen“ mit Rückfrage; steht unter „Mehr“ und im Erfolgsfenster. */
+export async function frageNeu(stufe: StufenStand, werk: Werk): Promise<boolean> {
+  const bleibt = epoche(stufe.epoche).haeuser && !stufe.geschafft ? ', und was die Stadt schon gebaut hat, auch' : '';
+  if (!(await askConfirm({ title: 'Neu anfangen?', text: `Alle Häuser und Bahnen werden abgeräumt. Deine Stufe bleibt${bleibt}.`, action: 'Neu anfangen', danger: true }))) return false;
+  werk.neu();
+  return true;
+}
+
 export function StufenAnzeige({ werk, stufe, auftrag, belegt, grenze }: { werk: Werk; stufe: StufenStand; auftrag: Auftrag; belegt: number; grenze: number }) {
   const [erfolg, setErfolg] = useState(false);
   const [zuenfte, setZuenfte] = useState(false);
@@ -36,9 +45,7 @@ export function StufenAnzeige({ werk, stufe, auftrag, belegt, grenze }: { werk: 
   }, [stufe.geschafft]);
 
   const neu = async (): Promise<void> => {
-    if (!(await askConfirm({ title: 'Neu anfangen?', text: `Alle Häuser und Bahnen werden abgeräumt. Deine Stufe bleibt${epoche(stufe.epoche).haeuser && !stufe.geschafft ? ', und was die Stadt schon gebaut hat, auch' : ''}.`, action: 'Neu anfangen', danger: true }))) return;
-    setErfolg(false);
-    werk.neu();
+    if (await frageNeu(stufe, werk)) setErfolg(false);
   };
   const { ziele, name, zuenfte: noetig = 0, haeuser = 0 } = epoche(stufe.epoche);
   const naechste = stufe.epoche < EPOCHEN.length ? stufe.epoche + 1 : null;
@@ -71,12 +78,11 @@ export function StufenAnzeige({ werk, stufe, auftrag, belegt, grenze }: { werk: 
     <div className="ezw-auftrag" data-zu={offen ? undefined : ''}>
       <div className="ezw-kopf">
         <small>Schritt {auftrag.nummer} von {auftrag.von}</small>
-        {offen && <button type="button" className="ezw-knopf ezw-neu" onClick={() => void neu()}>Neu anfangen</button>}
-        <button type="button" className="ezw-knopf" aria-expanded={offen} onClick={() => setOffen(!offen)}>
-          {offen ? 'Einklappen ▴' : 'Auftrag zeigen ▾'}
-        </button>
+        {offen && <p data-testid="echazwerk-auftrag">{auftrag.text}</p>}
       </div>
-      {offen && <p data-testid="echazwerk-auftrag">{auftrag.text}</p>}
+      <button type="button" className="ezw-knopf ezw-klapp" aria-expanded={offen} aria-label={offen ? 'Auftrag einklappen' : 'Auftrag zeigen'} onClick={() => setOffen(!offen)}>
+        {offen ? '▴' : '▾'}
+      </button>
       <div className="ezw-ziel">
         {offen && <span data-testid="echazwerk-ziel">{satz}</span>}
         {offen && wahl >= 0 && (
@@ -91,16 +97,16 @@ export function StufenAnzeige({ werk, stufe, auftrag, belegt, grenze }: { werk: 
         {stufe.epoche >= 2 && (
           <button type="button" className="ezw-knopf" data-testid="echazwerk-saege" onClick={() => werk.saege()}>Bretter sägen (+{SAEGE_BRETTER})</button>
         )}
-        {stufe.epoche >= 2 && <span data-testid="echazwerk-bretter">{stufe.bretter} Bretter</span>}
+        {stufe.epoche >= 2 && <span data-testid="echazwerk-bretter">{bretterZahl(stufe.bretter)}</span>}
       </div>
       {stufe.helfer && stufe.helfer.length > 0 && (
         <div className="ezw-ziel" data-testid="echazwerk-helfer">
-          <span>Bauhelfer wartet: {stufe.helfer.reduce((n, t) => n + preis(t.type, t.fold), 0)} Bretter für {stufe.helfer.length === 1 ? 'ein Haus' : `${stufe.helfer.length} Häuser`}.</span>
+          <span>Bauhelfer wartet: {bretterZahl(stufe.helfer.reduce((n, t) => n + preis(t.type, t.fold), 0))} für {stufe.helfer.length === 1 ? 'ein Haus' : `${stufe.helfer.length} Häuser`}.</span>
           <button type="button" className="ezw-knopf" onClick={() => werk.abbestellen()}>Abbestellen</button>
         </div>
       )}
       {offen && stufe.epoche >= FALTEN_AB && belegt >= grenze * ENG_AB && (
-        <div className="ezw-ziel" data-testid="echazwerk-eng"><span>Es wird voll: {belegt} von {grenze} Quellen und Werkstätten. Falte eine Kette, dann ist wieder Platz.</span></div>
+        <div className="ezw-ziel" data-testid="echazwerk-eng"><span>Es wird voll: {belegt} von {grenze} Quellen und Werkstätten. Falte eine Kette („Mehr“, dann „Falten“), dann ist wieder Platz.</span></div>
       )}
       <div className="ezw-balken" role="progressbar" aria-label={`Ziel der Stufe: ${zielText(stufe.epoche)} ${haeuser ? `für jedes von ${haeuser} Häusern` : 'je Minute'}${noetig ? ` und ${noetig} Zunftaufträge` : ''}`} aria-valuemin={0} aria-valuemax={soll} aria-valuenow={Math.round(jetzt * 10) / 10}>
         <i style={{ width: `${(jetzt / soll) * 100}%` }} />

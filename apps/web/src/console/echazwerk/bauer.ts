@@ -8,7 +8,7 @@ import type { InputSourceMode } from '@brett-und-blatt/ui';
 import { HILFE } from './bedienung';
 import { inhalt, kopiere, lage, planPreis, type Bauplan, type HelferTeil } from './bauplan';
 import type { Hand } from './protokoll';
-import { FALT_GRUENDE, aenderungFuer, amBock, leistung, wasEsTut, type Zug } from './zug';
+import { FALT_GRUENDE, aenderungFuer, amBock, bretterZahl, leistung, wasEsTut, type Zug } from './zug';
 
 export type Werkzeug =
   /** Ansicht schieben und nachsehen, was steht. */
@@ -564,8 +564,8 @@ export class Bauer {
         const kosten = this.planKosten();
         if (!kosten) return this.ecke === null ? hilfe.rahmen : hilfe.ecke;
         if (this.planGrund) return this.planGrund;
-        const fehlt = kosten.fehlen ? ` Es fehlen ${kosten.fehlen} Bretter: Den Rest baut der Bauhelfer später.` : '';
-        return `Bauplan: ${inhalt(this.muster!)}${kosten.bretter ? `, ${kosten.bretter} Bretter` : ''}.${fehlt} ${hilfe.plan}`;
+        const fehlt = kosten.fehlen ? ` Es ${kosten.fehlen === 1 ? 'fehlt' : 'fehlen'} ${bretterZahl(kosten.fehlen)}: Den Rest baut der Bauhelfer später.` : '';
+        return `Bauplan: ${inhalt(this.muster!)}${kosten.bretter ? `, ${bretterZahl(kosten.bretter)}` : ''}.${fehlt} ${hilfe.plan}`;
       }
       case 'falten': {
         const { plot, ecke, zeiger } = this;

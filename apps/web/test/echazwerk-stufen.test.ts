@@ -12,7 +12,7 @@ import { auftrag } from '../src/console/echazwerk/auftrag';
 import { Bauer } from '../src/console/echazwerk/bauer';
 import { Ort, neueFabrik } from '../src/console/echazwerk/ort';
 import { ESEL_LAST, HAEUSER, START_BRETTER, STAPEL_MAX, Stufe, ZUENFTE, bauten, fertigeHaeuser, verbindungen } from '../src/console/echazwerk/stufe';
-import { BOCK, KANAL, SPEC, aenderungFuer, bauplatz, stufenSpec } from '../src/console/echazwerk/zug';
+import { BOCK, KANAL, SPEC, aenderungFuer, bauplatz, bretterZahl, stufenSpec } from '../src/console/echazwerk/zug';
 
 const B = SPEC.width;
 const feld = (x: number, y: number): number => y * B + x;
@@ -440,6 +440,20 @@ describe('Echazwerk: Stufen 2 und 3', () => {
     g.s.stufe.eselSchritt(g.s.ort.site);
     expect(g.s.stufe.stand(g.s.ort.site).esel).toBeNull();
     expect(g.s.ort.site.stock[WARE.grain]! - korn).toBeGreaterThanOrEqual(n);
+  });
+});
+
+describe('Echazwerk: Sätze', () => {
+  it('sagt beim Tragen, dass ein Korn schon da ist, und zählt Bretter richtig', () => {
+    const g = spiel();
+    g.haus('field', 40, 20);
+    g.haus('mill', 46, 20);
+    g.warte(3);
+    g.s.stufe.trage(g.s.ort.site, feld(40, 20));
+    expect(g.jetzt().text).not.toContain('Eins ist da');
+    g.s.stufe.trage(g.s.ort.site, feld(46, 20));
+    expect(g.jetzt().text).toContain('Eins ist da, hol noch eins');
+    expect([bretterZahl(0), bretterZahl(1), bretterZahl(2)]).toEqual(['0 Bretter', '1 Brett', '2 Bretter']);
   });
 });
 

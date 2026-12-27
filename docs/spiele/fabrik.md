@@ -202,3 +202,10 @@ Derselbe Stand: „Weiter zu Stufe 6“ führt ihn fort (`test/fixtures/echazwer
 - **Anleitung:** Ein gefaltetes Haus zählt als die Werkstätten, die darin stecken (`verknuepfungen`, `auftrag`).
 - **Abweichungen vom Plan:** Gemessen wird bis zu zwei Spielstunden statt 20 Minuten, sonst wären Ketten mit Lagern ungenau. Das Innenleben steht in der Zeile des Gebäudes, nicht unter einem eigenen Schlüssel `plan:`. Auseinanderfalten geht nicht, wenn dort inzwischen ein anderes Gebäude steht, die Häusergrenze erreicht ist oder das Innere über den Rand ragt; dann bleibt das Haus stehen, und die Zeile sagt, warum.
 - **Offen:** Probe mit Kindern (auch: 3 Sitzungen; die Lösung im Test braucht höchstens 20 Spielminuten), Rechenzeit am Handy, Controller nur im Test nachgebildet.
+
+## Bedienung am Handy (27.12.2026)
+
+- Unten höchstens zwei Reihen: Werkzeuge, darunter Zurück, Vor, „Mehr“ (in der freien Fabrik auch „Zu Fuß“). Hinter „Mehr“ liegen Bauplan kopieren, Falten, Schnelle Bahn und in den Stufen „Neu anfangen“; die Liste steht als `SELTEN` in `Bauleiste.tsx`. Wer in der Anleitung eines davon nennt, nennt „Mehr“ mit.
+- Die Warenwahl zeigt zuerst die Waren der stehenden Häuser, der Rest liegt hinter „Alle Waren“.
+- Der Auftragskasten steht quer und am Rechner rechts oben.
+
