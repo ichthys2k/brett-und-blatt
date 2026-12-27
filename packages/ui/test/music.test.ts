@@ -26,6 +26,7 @@ describe('Musik-Katalog', () => {
 
   it('ordnet Spiele ihren Playlists zu, unbekannte dem Spielabend', () => {
     expect(defaultPlaylist('chess')).toBe('denkraum');
+    expect(defaultPlaylist('tinker-workshop')).toBe('denkraum');
     expect(defaultPlaylist('solitaire')).toBe('patience');
     expect(defaultPlaylist('gibt-es-nicht')).toBe('spielabend');
   });
