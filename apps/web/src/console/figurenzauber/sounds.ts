@@ -24,14 +24,15 @@ export const SOUNDS = {
   touch: { sounds: ['ds-zauber'], text: 'Zauber', range: 30 },
   card: { sounds: ['drachen-angriff', 'ds-zauber'], text: 'Zauberkarte', range: 30 },
   spell: { sounds: ['ds-zauber'], text: 'Zauber', range: 30 },
-  lantern: { sounds: ['nh-gold-glanz'], text: 'Laterne', range: 30 },
+  lantern: { sounds: ['fz-laterne'], text: 'Laterne', range: 30 },
   figure: { sounds: ['kenney-aufprall-holz'], text: 'Verwandlung', range: 30 },
   seal: { sounds: ['punkte-sammeln'], text: 'Siegel genommen', range: 60, floor: 0.3 },
-  winch: { sounds: ['kenney-aufprall-metall'], text: 'Winde besetzt', range: 60, floor: 0.3 },
+  winch: { sounds: ['fz-winde'], text: 'Winde besetzt', range: 60, floor: 0.3 },
   gateOpen: { sounds: ['tuer-auf'], text: 'Ein Tor geht auf', range: 60, floor: 0.45 },
   gateClose: { sounds: ['tuer-zu'], text: 'Ein Tor fällt zu', range: 60, floor: 0.3 },
-  step: { sounds: ['schritt-stein'], text: 'Schritte', range: 12, level: 0.35 },
-  glide: { sounds: ['umgebung-wind-wueste'], text: 'Gleitschirm', range: 20, level: 0.45 },
+  step: { sounds: ['fz-schritt'], text: 'Schritte', range: 12, level: 0.35 },
+  glide: { sounds: ['fz-gleitschirm'], text: 'Gleitschirm', range: 20, level: 0.6 },
+  portcullis: { sounds: ['fz-fallgatter'], text: 'Fallgatter', range: 24, level: 0.7 },
   dark: { sounds: ['tuer-zu', 'kenney-aufprall-metall'], text: 'Strom umgeschaltet: Licht aus, der Aufzug läuft!' },
   light: { sounds: ['kenney-aufprall-metall'], text: 'Das Licht ist wieder an.' },
   lift: { sounds: ['kenney-aufprall-metall'], text: 'Aufzug', range: 30, level: 0.6 },
@@ -113,6 +114,9 @@ export const effectEvent = (e: FzEffect): FigurEvent => ({ kind: e.kind, at: e.f
 export const cueEvent = (c: FzCue): FigurEvent => ({ kind: c.kind === 'noise' ? (c.noise ?? 'duct') : c.kind, at: c.at });
 
 const allRevealed = (v: FzView): boolean => v.players.length > 0 && Object.keys(v.revealed).length === v.players.length;
+
+/** Tore im Takt stehen nicht in den Sichtwechseln: Sie folgen der Uhr (wie in `logic.ts`). */
+export const timedOpen = (timer: { openMs: number; closedMs: number }, now: number): boolean => now % (timer.openMs + timer.closedMs) < timer.openMs;
 
 /** Was sich zwischen zwei Sichten hörbar geändert hat. Die erste Sicht (auch nach dem Neuladen) bleibt still. */
 export function viewEvents(prev: FzView | null, next: FzView, map: FzMap): FigurEvent[] {

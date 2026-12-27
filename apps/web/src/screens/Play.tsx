@@ -72,6 +72,7 @@ import { useGameMusic } from '../lib/music';
 import { categoryOf } from '../lib/rubriken';
 import { boardFocusTarget } from '../lib/turnFocus';
 import { navigate, paths } from '../lib/router';
+import { chooseStausee, STAUSEE_GAME } from '../lib/stauseeStart';
 import { useSoundSettings } from '../lib/sound';
 import { storage } from '../lib/storage';
 import { ConfirmBar, useMoveConfirm } from '../components/MoveConfirm';
@@ -657,8 +658,20 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
 
   // „Zug bestätigen“ (#2313): Der gewählte Brettzug wartet auf „Setzen“.
   const darkTile = useDarkTile();
+  // Turmbau: „3D“ führt an den Stausee. Die Partie hier bleibt gespeichert; in Online-Räumen bleibt es bei 2D.
+  const toStausee = info.id === STAUSEE_GAME && !online
+    ? () => {
+        chooseStausee(true);
+        navigate(paths.stausee);
+      }
+    : undefined;
+  const stauseeSwitch = toStausee && (
+    <button type="button" className="bub-3d-switch" aria-label="Zur 3D-Ansicht am Stausee Glems" onClick={toStausee}>
+      3D
+    </button>
+  );
   // Sichtbarer 2D/3D-Umschalter am Tisch; im Hochformat sagt er, dass 3D das Querformat braucht.
-  const view3DSwitch = has3DTable(info.id) && !online?.display && !handOnly && (
+  const view3DSwitch = stauseeSwitch || has3DTable(info.id) && !online?.display && !handOnly && (
     <button
       type="button"
       className="bub-3d-switch"
@@ -675,7 +688,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   useLeaveFullscreenOnExit();
   // Nur am flachen Tisch in der schmalen Schiene (Handy quer); 3D hat sein eigenes Vollbild.
   const flatFullscreen = layout.mode === 'rail' && rootSize.height < COMPACT_SHORT_SIDE && !table3D && !online?.display && <FlatFullscreenButton />;
-  const tableTile = can3D && !online?.display ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: board3d, onToggle: () => setBoard3D(info.id, !board3d) } : undefined;
+  const tableTile = toStausee
+    ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: false, onToggle: toStausee }
+    : can3D && !online?.display ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: board3d, onToggle: () => setBoard3D(info.id, !board3d) } : undefined;
   const confirmSetting = useConfirmMoves();
   const canConfirm = Boolean(info.confirmMoves) && !online?.display;
   const confirmOn = canConfirm && confirmSetting;

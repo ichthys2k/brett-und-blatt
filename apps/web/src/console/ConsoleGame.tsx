@@ -27,6 +27,7 @@ import { roomOptions } from '../lib/roomOptions';
 import { createRoom, fetchOpenRooms, GAME_SERVER, onlineErrorKey } from '../lib/online';
 import { fittingRoom } from '../lib/quickMatch';
 import { storage } from '../lib/storage';
+import { chooseStausee, STAUSEE_GAME } from '../lib/stauseeStart';
 import { canHostTournament } from '../lib/useTournamentDraft';
 import { setPendingRoomGame } from '../lib/pendingRoomGame';
 import { sheetBest } from '../lib/sheetStore';
@@ -328,6 +329,23 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
                 <Icon name="globus" size={22} /> {t('console.game.others')}
               </span>
               <span className="kns-action-sub">{t('console.game.othersSub')}</span>
+            </button>
+          )}
+
+          {info.id === STAUSEE_GAME && (
+            <button
+              type="button"
+              className="kns-action"
+              data-kns-id="stausee"
+              onClick={() => {
+                chooseStausee(true);
+                navigate(paths.stausee);
+              }}
+            >
+              <span className="kns-action-label">
+                <Icon name="abspielen" size={22} /> In 3D am Stausee Glems
+              </span>
+              <span className="kns-action-sub">Diese Seite ist die Ansicht in 2D.</span>
             </button>
           )}
 

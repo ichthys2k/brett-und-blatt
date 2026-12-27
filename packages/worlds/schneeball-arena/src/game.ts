@@ -6,6 +6,7 @@ import { budeOf, type Lane } from './arena';
 import { ballAt } from './ball';
 import { MUTSCHELMANN, needOf, type Bakery } from './bakery';
 import { slideAt, slideRadius, type Bells } from './bells';
+import { isSnowGiant, snowGiantOf, takeNeed, type SnowGiant } from './snowgiant';
 import { MAPS, isMapId, mapOf, type MapId } from './maps';
 import { castAbility, castProblem } from './abilities';
 import { atHome, bannerOpen, buff, hasBuff, heroDef, inBrush, isFoe, isThaw, landing, moduleOf, refreshStats, runtimeOf, sees, t10 } from './core';
@@ -70,6 +71,8 @@ export interface ArenaOwn {
   next: number;
   /** Eigener Beitrag: mit nass gemacht, Helfer, Schneemann-Treffer (Prozentpunkte), getrocknet. */
   made: number[];
+  /** Im Riesenmantel: [Rest, Abklingzeit Riesenball, Abklingzeit Stampfer] in Sekunden. */
+  giant?: number[];
   /** Nur Memo: die gemerkte Fähigkeit [Nummer in `HERO_IDS`, Platz]. */
   echo?: number[];
 }
@@ -110,6 +113,8 @@ export interface ArenaFrame {
   bells?: number[];
   /** Rollende Lawinen: [Team, x·10, z·10, Halbmesser·10, Richtung in Grad, rollt schon]. */
   slides?: number[][];
+  /** Schneeriese, für alle gleich: [Besitz Schale 1, 2, Stand Schale 1, 2 (−100 bis 100), Mantel %, wer ihn nimmt, Figur-Kennung des Riesen (0 keiner), Rest s, Team, Trockenheit %]. */
+  giant?: number[];
   /** Flächen: [Nummer in `AREA_KINDS`, x·10, z·10, r·10, Rest·10, Team, x2·10, z2·10] (die letzten beiden nur bei der Eisrutsche). */
   areas: number[][];
   /** Felder mit Schneemauer. */
@@ -149,7 +154,7 @@ function rows(s: ArenaState, team: 1 | 2): ActorRow[] {
     if (hasBuff(h, 'schild') || hasBuff(h, 'festung')) flags |= FLAG_SHIELD;
     if (hasBuff(h, 'langsam') || hasBuff(h, 'wirr')) flags |= FLAG_SLOWED;
     const hidden = h.team !== team && moduleOf(h)?.veiled === true;
-    const look = moduleOf(h)?.look?.(h);
+    const look = isSnowGiant(h) ? 'schneeriese' : moduleOf(h)?.look?.(h);
     out.push({ id: h.id, kind: look ? kindIndex(look) : h.kind, team: h.team, x: h.x, z: h.z, yaw: h.yaw, dry: hidden ? 1 : h.dry / h.max, flags, extra: h.level });
   }
   for (const h of s.helpers) {
@@ -191,6 +196,7 @@ export function ownDetails(s: ArenaState, h: Hero): ArenaOwn {
     home: atHome(h) ? 1 : 0, wet: Math.ceil(h.wet), recall: r1(Math.max(0, h.recall)),
     buffs: [...h.buffs.map((b) => [BUFF_KINDS.indexOf(b.k), Math.min(600, t10(b.t))]), ...(inBrush(mapOf(s).layout, h.x, h.z) && h.wet <= 0 && h.reveal <= 0 ? [[BUFF_KINDS.indexOf('versteckt'), 0]] : [])],
     order: o.k === 'none' ? [0] : o.k === 'target' ? [3, o.id] : [o.k === 'move' ? 1 : 2, r1(o.x), r1(o.z)], target: h.tgt, auto: [h.autoLevel ? 1 : 0, h.autoBuy ? 1 : 0], next: nextBuy(h), made: h.made.map(Math.round),
+    ...(isSnowGiant(h) && s.snowgiant ? { giant: [r1(s.snowgiant.left), r1(s.snowgiant.cd[0]), r1(s.snowgiant.cd[1])], ready: [s.snowgiant.cd[0] > 0 ? 0 : 1, s.snowgiant.cd[1] > 0 ? 0 : 1, 0, 0] } : {}),
     ...(def.id === 'memo' && h.hs[1] > 0 ? { echo: [Math.floor((h.hs[1] - 1) / 10), (h.hs[1] - 1) % 10] } : {}),
   };
 }
@@ -254,6 +260,11 @@ export function arenaFrame(s: ArenaState, memberId: string, n: number): ArenaFra
       const at = slideAt(s, slide);
       return [slide.team, t10(at.x), t10(at.z), t10(slideRadius(slide.k)), Math.round((Math.atan2(at.dx, at.dz) * 180) / Math.PI), slide.wait > 0 ? 0 : 1];
     });
+  }
+  if (s.snowgiant) {
+    const g = s.snowgiant;
+    const h = snowGiantOf(s);
+    frame.giant = [g.owner[0], g.owner[1], Math.round(g.pull[0] * 100), Math.round(g.pull[1] * 100), g.takeBy ? Math.min(100, Math.floor((100 * g.take) / takeNeed(s, g.takeBy))) : 0, g.takeBy, h?.id ?? 0, h ? Math.ceil(g.left) : 0, h?.team ?? 0, h ? Math.ceil((100 * h.dry) / h.max) : 0];
   }
   if (n % 3 === 0) frame.fog = packGrid(rt.vision[team - 1]!);
   return frame;
@@ -362,7 +373,7 @@ export function applyCommand(s: ArenaState, memberId: string, c: ArenaCommand): 
       if (sellItem(h, c.slot)) h.autoBuy = false;
       break;
     case 'recall':
-      if (h.wet > 0 || h.leap || atHome(h) || hasBuff(h, 'festung')) return;
+      if (h.wet > 0 || h.leap || atHome(h) || hasBuff(h, 'festung') || isSnowGiant(h)) return;
       h.order = { k: 'none' };
       h.stick = null;
       h.recall = TUNE.recall;
@@ -401,6 +412,14 @@ const PAST_MAX = 12;
 const saveBakery = (b: Bakery): number[] => [...b.stock, ...b.done, ...b.carry, ...b.items.flatMap((i) => [i.id, r1(i.x), r1(i.z), r1(i.t)])];
 /** [Besitz 2, Übernahme 2, Balken 2, je Lawine Team, Weg, Meter, Ende, Anteil, Vorwarnung]. */
 const saveBells = (b: Bells): number[] => [...b.owner, ...b.pull.map(r2), ...b.fill.map(r2), ...b.slides.flatMap((l) => [l.team, l.lane, r2(l.p), r2(l.end), r2(l.k), r2(l.wait)])];
+/** [Besitz 2, Stand 2, Mantel-Sekunden, nehmendes Team, Platz des Riesen, Rest, Abklingzeiten 2, Weg]. */
+const saveSnowGiant = (g: SnowGiant): number[] => [...g.owner, ...g.pull.map(r2), r2(g.take), g.takeBy, g.slot, r2(g.left), ...g.cd.map(r2), g.lane];
+function loadSnowGiant(raw: unknown): SnowGiant {
+  if (!Array.isArray(raw) || raw.length !== 11 || !raw.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error('Liste erwartet');
+  const n = raw as number[];
+  const team = (v: number): 0 | 1 | 2 => (v === 1 || v === 2 ? v : 0);
+  return { owner: [team(n[0]!), team(n[1]!)], pull: [n[2]!, n[3]!], take: n[4]!, takeBy: team(n[5]!), slot: Number.isInteger(n[6]) && n[6]! >= 0 && n[6]! < 6 ? n[6]! : -1, left: n[7]!, cd: [n[8]!, n[9]!], lane: n[10] ? 1 : 0 };
+}
 /** Höchstens so viele Riesen stehen über der Helfergrenze im Stand. */
 const MAX_GIANTS = 12;
 
@@ -435,6 +454,7 @@ export function saveArena(s: ArenaState): unknown {
     ...(s.past ? { u: s.past.map((p) => p.map(r1)) } : {}),
     ...(s.bakery ? { x: saveBakery(s.bakery) } : {}),
     ...(s.bells ? { y: saveBells(s.bells) } : {}),
+    ...(s.snowgiant ? { z: saveSnowGiant(s.snowgiant) } : {}),
     ...(s.event ? { g: [s.event.phase, r2(s.event.at), ...s.event.done, ...(s.ball ? [r2(s.ball.s), r2(s.ball.rolled), s.ball.push] : [])] } : {}),
   };
 }
@@ -521,6 +541,10 @@ export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaSt
     }
     if (s.bakery) s.bakery = loadBakery(raw.x);
     if (s.bells) s.bells = loadBells(raw.y);
+    if (s.snowgiant) {
+      s.snowgiant = loadSnowGiant(raw.z);
+      for (const h of s.heroes) if (isSnowGiant(h)) h.r = TUNE.snowGiant.body;
+    }
     if (raw.q !== undefined) {
       if (!Array.isArray(raw.q) || raw.q.length > MAX_THINGS) return null;
       s.things = raw.q.map((row) => {
@@ -557,12 +581,13 @@ export function validOptions(v: unknown): v is ArenaOptions {
 const numbers = (v: unknown, max: number): boolean => Array.isArray(v) && v.length <= max && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 const table = (v: unknown, max: number, width: number): boolean => Array.isArray(v) && v.length <= max && v.every((r) => numbers(r, width));
 const OWN_LISTS: readonly (readonly [keyof ArenaOwn, number])[] = [['items', 6], ['ranks', 4], ['cd', 4], ['cdMax', 4], ['ready', 4], ['order', 3], ['auto', 2], ['made', 4]];
+const OWN_GIANT = 3;
 const OWN_NUMBERS: readonly (keyof ArenaOwn)[] = ['id', 'hero', 'x', 'z', 'dry', 'max', 'shield', 'puste', 'maxPuste', 'level', 'xp', 'cookies', 'points', 'speed', 'range', 'arm', 'craft', 'guard', 'sight', 'home', 'wet', 'recall', 'target', 'next'];
 
 function validOwn(v: unknown): boolean {
   if (v === null) return true;
   if (!isObj(v)) return false;
-  return OWN_NUMBERS.every((k) => typeof v[k] === 'number' && Number.isFinite(v[k])) && HERO_IDS[v.hero as number] !== undefined && OWN_LISTS.every(([k, n]) => numbers(v[k], n) && ((v[k] as number[]).length === n || k === 'order')) && table(v.buffs, 20, 2) && (v.echo === undefined || (numbers(v.echo, 2) && HERO_IDS[(v.echo as number[])[0]!] !== undefined && SLOTS[(v.echo as number[])[1]!] !== undefined));
+  return OWN_NUMBERS.every((k) => typeof v[k] === 'number' && Number.isFinite(v[k])) && HERO_IDS[v.hero as number] !== undefined && OWN_LISTS.every(([k, n]) => numbers(v[k], n) && ((v[k] as number[]).length === n || k === 'order')) && table(v.buffs, 20, 2) && (v.giant === undefined || (numbers(v.giant, OWN_GIANT) && (v.giant as number[]).length === OWN_GIANT)) && (v.echo === undefined || (numbers(v.echo, 2) && HERO_IDS[(v.echo as number[])[0]!] !== undefined && SLOTS[(v.echo as number[])[1]!] !== undefined));
 }
 
 export function validFrame(v: unknown): v is ArenaFrame {
@@ -575,6 +600,7 @@ export function validFrame(v: unknown): v is ArenaFrame {
   if (v.stock !== undefined && !(numbers(v.stock, 4) && (v.stock as number[]).length === 4)) return false;
   if (v.carry !== undefined && !(numbers(v.carry, 6) && (v.carry as number[]).length === 6)) return false;
   if (v.bells !== undefined && !(numbers(v.bells, 6) && (v.bells as number[]).length === 6)) return false;
+  if (v.giant !== undefined && !(numbers(v.giant, 10) && (v.giant as number[]).length === 10)) return false;
   if (v.slides !== undefined && !(table(v.slides, 4, 6) && (v.slides as number[][]).every((r) => r.length === 6))) return false;
   return (
     Number.isInteger(v.n) && typeof v.t === 'number' && typeof v.len === 'number' && (v.team === 1 || v.team === 2) && typeof v.a === 'string' && v.a.length < 8000 && validOwn(v.own) && table(v.heroes, 6, 7) && (v.heroes as number[][]).every((h) => h.length === 7 && HERO_IDS[h[1]!] !== undefined) && numbers(v.flags, 2) && (v.flags as number[]).length === 2 &&
