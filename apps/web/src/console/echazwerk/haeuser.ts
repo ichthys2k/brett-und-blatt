@@ -1,7 +1,7 @@
 /*
- * Gebäude des Echazwerks aus einfachen Körpern: nah je Art eigene Teile (höchstens 800 Dreiecke), mittel Wände, Dach und
- * Zeichen (höchstens 150), fern ein Klotz mit Dach. Platzhalter, bis A2 die richtigen Modelle bringt. Maße in Feldern,
- * Mitte der Grundfläche im Ursprung.
+ * Gebäude des Echazwerks aus einfachen Körpern. Jedes hat eine eigene Gestalt mit einem großen Wahrzeichen (Windrad, Sägeblatt,
+ * Backkuppel …), damit man es schon am Umriss erkennt: nah höchstens 800 Dreiecke, mittel 150, fern 40, und das Wahrzeichen
+ * bleibt auf allen drei Stufen. Maße in Feldern, Mitte der Grundfläche im Ursprung, Schauseite nach +z.
  */
 import { BUILDINGS, RECIPES, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { BufferAttribute, BufferGeometry, Color } from 'three';
@@ -77,6 +77,63 @@ class Koerper {
     }
   }
 
+  /** Balken von `a` nach `b` mit quadratischem Querschnitt, ohne Stirnflächen (8 Dreiecke). */
+  latte(a: Punkt, b: Punkt, dicke: number, farbe: string): void {
+    const r = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
+    // Zwei Richtungen quer zum Balken.
+    const hilf = Math.abs(r[2]) > Math.abs(r[0]) ? [1, 0, 0] : [0, 0, 1];
+    const quer = (u: readonly number[], v: readonly number[]): number[] => {
+      const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+      const l = Math.hypot(...n) || 1;
+      return n.map((w) => (w / l) * (dicke / 2));
+    };
+    const q = quer(r, hilf);
+    const p = quer(r, q);
+    const ecke = (o: Punkt, i: number, j: number): number[] => [0, 1, 2].map((k) => o[k]! + q[k]! * i + p[k]! * j);
+    const um = [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
+    um.forEach(([i, j], n) => {
+      const [x, y] = um[(n + 1) % 4]!;
+      this.viereck(ecke(a, i, j), ecke(a, x, y), ecke(b, x, y), ecke(b, i, j), farbe);
+    });
+  }
+
+  /** Dünnes Brett oder Tuch, von beiden Seiten sichtbar (4 Dreiecke). Ecken im Umlauf. */
+  platte(a: Punkt, b: Punkt, c: Punkt, d: Punkt, farbe: string): void {
+    this.viereck(a, b, c, d, farbe);
+    this.viereck(d, c, b, a, farbe);
+  }
+
+  /** Drehkörper um die Hochachse aus `[Halbmesser, Höhe]` von unten nach oben; oben mit Deckel, wenn er nicht spitz endet. */
+  dreh(x: number, y: number, z: number, profil: readonly (readonly [number, number])[], ecken: number, farbe: string, deckel = farbe): void {
+    for (let i = 1; i < profil.length; i++) {
+      const [[r0, h0], [r1, h1]] = [profil[i - 1]!, profil[i]!];
+      const punkt = (n: number, r: number, h: number): number[] => {
+        const w = (n / ecken) * Math.PI * 2;
+        return [x + Math.cos(w) * r, y + h, z - Math.sin(w) * r];
+      };
+      for (let n = 0; n < ecken; n++) {
+        if (r1 > 0) this.viereck(punkt(n, r0, h0), punkt(n + 1, r0, h0), punkt(n + 1, r1, h1), punkt(n, r1, h1), farbe);
+        else this.dreieck(punkt(n, r0, h0), punkt(n + 1, r0, h0), [x, y + h1, z], farbe);
+        if (r1 > 0 && i === profil.length - 1) this.dreieck([x, y + h1, z], punkt(n, r1, h1), punkt(n + 1, r1, h1), deckel);
+      }
+    }
+  }
+
+  /** Aufrechte Scheibe mit Zacken (`innen` < `r`) wie Stern oder Sägeblatt, Schauseite nach +z. */
+  zacken(x: number, y: number, z: number, r: number, innen: number, zahl: number, dicke: number, farbe: string, rand = true): void {
+    const punkt = (i: number, zz: number): number[] => {
+      const w = (i / (zahl * 2)) * Math.PI * 2;
+      const l = i % 2 ? innen : r;
+      return [x + Math.cos(w) * l, y + Math.sin(w) * l, zz];
+    };
+    const [v, h] = [z + dicke / 2, z - dicke / 2];
+    for (let i = 0; i < zahl * 2; i++) {
+      this.dreieck([x, y, v], punkt(i, v), punkt(i + 1, v), farbe);
+      this.dreieck([x, y, h], punkt(i + 1, h), punkt(i, h), farbe);
+      if (rand) this.viereck(punkt(i, v), punkt(i, h), punkt(i + 1, h), punkt(i + 1, v), farbe);
+    }
+  }
+
   fertig(): BufferGeometry {
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(new Float32Array(this.p), 3));
@@ -92,60 +149,254 @@ const PUTZ = '#f0e3c8';
 const STEIN = '#a9a398';
 const ERDE = '#8c6a45';
 
-/** Dachfarbe je Werkstatt, damit man die Arten auch von weitem unterscheidet. */
-const DACH: Partial<Record<BuildingKey, string>> = {
-  mill: '#b5532f', 'kneading-room': '#d08a3e', oven: '#8e3327', pottery: '#c7714a', kiln: '#6e4038', 'spinning-room': '#7e6bb0',
-  loom: '#4c74b0', 'dye-works': '#b8324a', 'paper-mill': '#6f9a86', 'print-shop': '#3f6a6d', brickworks: '#a84a33', sawmill: '#7c8b45',
-  joinery: '#5f7f3e', lathe: '#b98a4a', 'sewing-room': '#a7659c', 'game-packer': '#d0a02e', store: '#6b5a45', yard: '#35618f', target: '#2f8a57',
-};
+type Punkt = readonly number[];
+
+const ZIEGEL = '#b04a32';
+const EISEN = '#4b4f57';
+const STAHL = '#c6ccd4';
+const WASSER = '#3f8fd0';
+const WEISS = '#f6f2e4';
 
 const ertrag = (type: number): string => {
   const ware = RECIPES[defaultRecipe(type)]?.outputs[0]?.[0];
   return ware === undefined ? '#ffffff' : WARENFARBE[ware]!;
 };
 
-/** Haus mit Fachwerk, Tür, Fenstern, Kamin und einem Schild in der Farbe der Ware. */
-function haus(k: Koerper, dach: string, schild: string, stufe: Stufe): void {
-  const [b, h, t] = [1.62, 0.95, 1.4];
-  if (stufe === 2) {
-    k.quader(0, 0, 0, b, h, t, PUTZ, dach);
-    return k.dach(0, h, 0, b + 0.2, 0.75, t + 0.24, dach, PUTZ);
-  }
-  k.quader(0, 0, 0, b + 0.1, 0.18, t + 0.1, STEIN);
-  k.quader(0, 0.18, 0, b, h - 0.18, t, PUTZ);
-  k.dach(0, h, 0, b + 0.24, 0.8, t + 0.28, dach, PUTZ);
-  k.quader(0.45, h + 0.25, -0.3, 0.24, 0.8, 0.24, STEIN, DUNKEL);
-  k.quader(-0.25, h + 0.62, 0.2, 0.62, 0.36, 0.1, schild);
-  if (stufe === 1) return;
-  for (const z of [-t / 2, t / 2]) {
-    for (const x of [-b / 2 + 0.05, 0, b / 2 - 0.05]) k.quader(x, 0.18, z, 0.1, h - 0.18, 0.06, HOLZ);
-    k.quader(0, h - 0.1, z, b, 0.1, 0.07, HOLZ);
-    k.quader(0, 0.52, z, b, 0.06, 0.05, HOLZ);
-  }
-  for (const x of [-b / 2, b / 2]) {
-    k.quader(x, 0.18, 0, 0.06, h - 0.18, 0.1, HOLZ);
-    k.quader(x, h - 0.1, 0, 0.07, 0.1, t, HOLZ);
-    for (const z of [-0.35, 0.35]) k.quader(x, 0.56, z, 0.05, 0.24, 0.24, '#6fa9c9');
-  }
-  k.quader(-0.4, 0.18, t / 2, 0.34, 0.56, 0.08, DUNKEL);
-  k.quader(0.4, 0.58, t / 2, 0.3, 0.24, 0.06, '#6fa9c9');
-  k.quader(0.4, 0.58, -t / 2, 0.3, 0.24, 0.06, '#6fa9c9');
-  k.quader(0, h + 0.78, 0, b + 0.26, 0.06, 0.1, DUNKEL);
+/** Ecken eines runden Teils je Stufe. */
+const rundung = (s: Stufe, nah = 10): number => (s === 0 ? nah : s === 1 ? 6 : 4);
+
+/** Ein Häuschen als Beiwerk: Wände und Satteldach, nah mit Tür. */
+function huette(k: Koerper, s: Stufe, x: number, z: number, b: number, h: number, t: number, wand: string, dach: string): void {
+  k.quader(x, 0, z, b, h, t, wand);
+  k.dach(x, h, z, b + 0.16, t * 0.45, t + 0.18, dach, wand);
+  if (s === 0) k.quader(x, 0, z + t / 2, Math.min(0.3, b / 3), h * 0.66, 0.05, DUNKEL);
 }
 
+/** Wasserrad vor der Schauseite. */
+function muehlrad(k: Koerper, s: Stufe, x: number, y: number, z: number, r: number): void {
+  if (s === 2) return k.zacken(x, y, z, r, r * 0.92, 4, 0.1, HOLZ, false);
+  const n = s === 0 ? 12 : 6;
+  const punkt = (i: number): Punkt => [x + Math.cos((i / n) * Math.PI * 2) * r, y + Math.sin((i / n) * Math.PI * 2) * r, z];
+  for (let i = 0; i < n; i++) k.latte(punkt(i), punkt(i + 1), 0.12, DUNKEL);
+  k.rad(x, y, z, r * 0.95, 0.12, s === 0 ? 8 : 3, HOLZ);
+}
+
+/** Je Werkstatt die eigene Gestalt. */
+const WERKSTATT: Partial<Record<BuildingKey, (k: Koerper, s: Stufe) => void>> = {
+  // Turmwindmühle mit vier großen Flügeln.
+  mill(k, s) {
+    k.dreh(0, 0, -0.15, [[0.72, 0], [0.46, 1.75]], rundung(s), PUTZ);
+    k.dreh(0, 1.75, -0.15, [[0.58, 0], [0, 0.6]], rundung(s), ZIEGEL);
+    const [y, z] = [1.62, 0.55];
+    for (const [dx, dy] of [[0.72, 0.72], [-0.72, 0.72], [-0.72, -0.72], [0.72, -0.72]] as const) {
+      const ende: Punkt = [dx * 1.3, y + dy * 1.3, z];
+      if (s === 2) {
+        k.platte([0, y, z], [ende[0] - dy * 0.3, ende[1] + dx * 0.3, z], ende, [ende[0] * 0.3, y + dy * 0.4, z], WEISS);
+        continue;
+      }
+      k.latte([0, y, z], ende, 0.09, DUNKEL);
+      // Segeltuch an einer Seite der Rute.
+      const an = (t: number, q: number): Punkt => [dx * 1.3 * t - dy * q, y + dy * 1.3 * t + dx * q, z - 0.02];
+      k.platte(an(0.28, 0.02), an(0.28, 0.4), an(1, 0.4), an(1, 0.02), WEISS);
+      if (s === 0) for (const t of [0.45, 0.65, 0.85]) k.latte(an(t, 0.02), an(t, 0.4), 0.03, HOLZ);
+    }
+    if (s === 0) k.quader(0, 0, 0.55, 0.32, 0.6, 0.06, DUNKEL);
+  },
+  // Riesiger Backtrog mit Teigberg und Rührholz.
+  'kneading-room'(k, s) {
+    k.dreh(0, 0, 0.1, [[0.66, 0], [0.92, 0.72]], rundung(s, 12), '#9b6b3e', '#7a5230');
+    k.dreh(0, 0.72, 0.1, [[0.72, 0], [0.56, 0.3], [0, 0.55]], rundung(s, 12), '#f3dfae');
+    k.latte([0.15, 1.05, 0.1], [0.85, 2.05, -0.2], 0.16, DUNKEL);
+    if (s === 2) return;
+    k.quader(0.92, 2.0, -0.23, 0.34, 0.22, 0.3, HOLZ);
+    if (s === 0) for (const r of [0.73, 0.86]) k.dreh(0, r - 0.55, 0.1, [[r, 0], [r + 0.02, 0.08]], 12, EISEN);
+  },
+  // Backofen: Steinsockel, rote Kuppel, glühendes Maul und obenauf eine Mutschel.
+  oven(k, s) {
+    k.quader(0, 0, 0, 1.8, 0.45, 1.7, STEIN);
+    k.dreh(0, 0.45, 0, s === 2 ? [[0.85, 0], [0, 1]] : [[0.85, 0], [0.74, 0.5], [0.4, 0.85], [0, 0.98]], rundung(s, 12), ZIEGEL);
+    k.zacken(0, 1.95, 0, 0.62, 0.3, s === 2 ? 4 : 8, 0.14, '#f0b23c', s !== 2);
+    if (s === 2) return;
+    k.quader(0, 0.45, 0.8, 0.62, 0.48, 0.12, DUNKEL);
+    k.quader(0, 0.5, 0.86, 0.42, 0.32, 0.04, '#ffb340');
+    k.quader(-0.65, 0.9, -0.5, 0.26, 0.9, 0.26, STEIN, DUNKEL);
+  },
+  // Töpferei: ein mannshoher Krug neben der Hütte.
+  pottery(k, s) {
+    huette(k, s, -0.45, -0.4, 0.95, 0.7, 0.95, PUTZ, '#c7714a');
+    const e = rundung(s, 12);
+    k.dreh(0.35, 0, 0.3, s === 2 ? [[0.3, 0], [0.66, 0.8], [0.28, 1.6]] : [[0.32, 0], [0.62, 0.45], [0.66, 0.85], [0.24, 1.4], [0.2, 1.62], [0.34, 1.82]], e, '#c4643a', '#5c2d1c');
+    if (s === 2) return;
+    k.latte([0.62, 1.72, 0.3], [0.98, 1.35, 0.3], 0.11, '#a9522f');
+    k.latte([0.98, 1.35, 0.3], [0.9, 0.98, 0.3], 0.11, '#a9522f');
+    if (s === 0) for (const x of [-0.7, -0.3]) k.dreh(x, 0, 0.6, [[0.12, 0], [0.18, 0.18], [0.09, 0.34]], 8, WARENFARBE[11]!);
+  },
+  // Brennofen: hoher, bauchiger Flaschenofen mit Glut und Rauch.
+  kiln(k, s) {
+    k.dreh(0, 0, 0, s === 2 ? [[0.85, 0], [0.7, 0.9], [0.3, 2.3]] : [[0.82, 0], [0.9, 0.6], [0.62, 1.35], [0.3, 1.85], [0.3, 2.45]], rundung(s, 12), '#9a5a44', '#241712');
+    if (s !== 2) {
+      k.quader(0, 0, 0.84, 0.5, 0.55, 0.14, DUNKEL);
+      k.quader(0, 0.04, 0.92, 0.32, 0.34, 0.03, '#ff8a2a');
+    }
+    if (s !== 2) k.dreh(0.1, 2.6, 0, [[0, 0], [0.26, 0.2], [0, 0.42]], rundung(s, 8), '#cfccc6');
+    k.dreh(0.35, 2.95, -0.1, [[0, 0], [0.34, 0.26], [0, 0.55]], rundung(s, 8), '#e2dfda');
+  },
+  // Spinnstube: ein riesiges Spinnrad mit Garnspule.
+  'spinning-room'(k, s) {
+    const [x, y, r] = [-0.2, 1.15, 0.85];
+    const n = s === 0 ? 16 : s === 1 ? 8 : 4;
+    const punkt = (i: number, l = r): Punkt => [x + Math.cos((i / n) * Math.PI * 2) * l, y + Math.sin((i / n) * Math.PI * 2) * l, 0.15];
+    for (let i = 0; i < n; i++) {
+      if (s === 2) k.platte(punkt(i), punkt(i + 1), punkt(i + 1, r * 0.66), punkt(i, r * 0.66), HOLZ);
+      else k.latte(punkt(i), punkt(i + 1), 0.13, HOLZ);
+      if (s !== 2 && i % 2 === 0) k.latte([x, y, 0.15], punkt(i), 0.06, DUNKEL);
+    }
+    k.quader(0.15, 0, 0.15, 1.7, 0.2, 0.5, DUNKEL);
+    k.quader(0.78, 0.2, 0.15, 0.3, 0.75, 0.3, WARENFARBE[13]!);
+    if (s === 2) return;
+    k.latte([x, 0.2, 0.15], [x, y, 0.15], 0.14, DUNKEL);
+    k.latte([x, y + r, 0.15], [0.78, 0.95, 0.15], 0.03, WARENFARBE[13]!);
+    k.dach(0, 0, -0.65, 1.5, 0.55, 0.55, '#7e6bb0', PUTZ);
+  },
+  // Webstuhl: ein hoher Rahmen mit gestreiftem Tuch.
+  loom(k, s) {
+    for (const x of [-0.85, 0.85]) k.latte([x, 0, 0], [x, 2.15, 0], 0.18, HOLZ);
+    k.latte([-0.98, 2.1, 0], [0.98, 2.1, 0], 0.18, DUNKEL);
+    const streifen = s === 2 ? 2 : 6;
+    for (let i = 0; i < streifen; i++) {
+      const [u, o] = [0.55 + (i * 1.45) / streifen, 0.55 + ((i + 1) * 1.45) / streifen];
+      k.platte([-0.74, u, 0], [0.74, u, 0], [0.74, o, 0], [-0.74, o, 0], i % 2 ? WEISS : '#3f6fc0');
+    }
+    if (s === 2) return;
+    k.latte([-0.98, 0.5, 0.18], [0.98, 0.5, 0.18], 0.24, DUNKEL);
+    for (let i = 0; i < (s === 0 ? 9 : 4); i++) {
+      const x = -0.66 + i * (s === 0 ? 0.165 : 0.44);
+      k.latte([x, 0.5, 0.18], [x, 0.55, 0.01], 0.03, WARENFARBE[13]!);
+    }
+    for (const x of [-0.85, 0.85]) k.latte([x, 0, -0.7], [x, 1.2, 0], 0.12, DUNKEL);
+  },
+  // Färberei: drei bunte Bottiche und zum Trocknen gehängte Bahnen.
+  'dye-works'(k, s) {
+    const e = rundung(s);
+    for (const [x, z, farbe] of [[-0.55, 0.45, '#c2374b'], [0.15, 0.6, '#3b62c4'], [0.68, 0.1, '#e0a52c']] as const) {
+      if (s === 2) k.rund(x, 0, z, 0.36, 0, 0.55, 4, farbe);
+      else k.dreh(x, 0, z, [[0.3, 0], [0.34, 0.48]], e, HOLZ, farbe);
+    }
+    if (s !== 2) {
+      for (const x of [-0.92, 0.92]) k.latte([x, 0, -0.55], [x, 2, -0.55], 0.1, DUNKEL);
+      k.latte([-0.92, 1.95, -0.55], [0.92, 1.95, -0.55], 0.1, DUNKEL);
+    }
+    ([['#c2374b', 0.55], ['#3b62c4', 0.85], ['#c2374b', 0.7]] as const).forEach(([farbe, u], i) => {
+      const x = -0.8 + i * 0.57;
+      k.platte([x, u, -0.55], [x + 0.46, u, -0.55], [x + 0.46, 1.92, -0.55], [x, 1.92, -0.55], farbe);
+    });
+  },
+  // Papiermühle: Wasserrad und ein Stapel großer weißer Bögen.
+  'paper-mill'(k, s) {
+    if (s === 2) k.dach(-0.4, 0.85, -0.35, 1.2, 0.45, 1.15, '#5f8f7c', PUTZ);
+    else huette(k, s, -0.4, -0.35, 1.05, 0.85, 1, PUTZ, '#5f8f7c');
+    muehlrad(k, s, -0.4, 0.66, 0.42, 0.66);
+    if (s !== 2) k.quader(-0.3, 0, 0.6, 1.3, 0.08, 0.55, STEIN, WASSER);
+    const n = s === 0 ? 6 : s === 1 ? 3 : 1;
+    for (let i = 0; i < n; i++) k.quader(0.58 + (i % 2) * 0.05, (i * 1.2) / n, 0.2 - (i % 2) * 0.05, 0.68, 1.2 / n - (n > 1 ? 0.05 : 0), 0.9, WEISS);
+    if (s === 0) k.quader(0.58, 1.2, 0.2, 0.8, 0.12, 1, DUNKEL);
+  },
+  // Druckerei: Spindelpresse mit mächtiger Schraube und einem bedruckten Bogen.
+  'print-shop'(k, s) {
+    k.quader(0, 0, 0, 1.75, 0.35, 1.2, DUNKEL);
+    for (const x of [-0.74, 0.74]) {
+      if (s === 2) k.platte([x - 0.11, 0.35, -0.2], [x + 0.11, 0.35, -0.2], [x + 0.11, 2.05, -0.2], [x - 0.11, 2.05, -0.2], HOLZ);
+      else k.quader(x, 0.35, -0.2, 0.22, 1.7, 0.28, HOLZ);
+    }
+    k.quader(0, 2.05, -0.2, 1.8, 0.26, 0.4, EISEN);
+    if (s === 2) return k.platte([-0.14, 0.35, -0.2], [0.14, 0.35, -0.2], [0.14, 2.05, -0.2], [-0.14, 2.05, -0.2], STAHL);
+    k.dreh(0, 1.05, -0.2, [[0.14, 0], [0.14, 1.35]], rundung(s, 8), STAHL);
+    k.quader(0, 0.85, -0.2, 1.1, 0.22, 0.7, EISEN);
+    k.latte([-0.75, 2.45, -0.2], [0.75, 2.45, -0.2], 0.1, EISEN);
+    k.quader(0, 0.35, 0.22, 1.15, 0.05, 0.72, WEISS);
+    for (let i = 0; i < (s === 0 ? 4 : 2); i++) k.quader(0, 0.4, -0.02 + i * (s === 0 ? 0.16 : 0.32), 0.85, 0.015, 0.06, DUNKEL);
+  },
+  // Ziegelei: hoher eckiger Schlot und Stufenstapel roter Ziegel.
+  brickworks(k, s) {
+    k.quader(-0.6, 0, -0.55, 0.52, 2.6, 0.52, ZIEGEL, DUNKEL);
+    k.quader(-0.6, 2.25, -0.55, 0.66, 0.16, 0.66, WEISS);
+    const stufen = s === 2 ? 2 : 4;
+    for (let i = 0; i < stufen; i++) {
+      const h = 1 / stufen;
+      k.quader(0.25, i * h, 0.4, 1.4 * (1 - i / (stufen + 0.6)), h - (s === 0 ? 0.04 : 0), 0.75, i % 2 ? '#c95c3c' : '#a63f2a');
+    }
+    if (s === 2) return;
+    k.quader(0.45, 0.55, -0.55, 1.1, 0.12, 0.8, '#8c4533');
+    for (const x of [-0.02, 0.92]) k.quader(x, 0, -0.55, 0.1, 0.55, 0.7, HOLZ);
+  },
+  // Sägewerk: ein riesiges Sägeblatt, das einen Stamm zerteilt.
+  sawmill(k, s) {
+    k.zacken(0, 0.95, 0.05, 0.98, 0.8, s === 0 ? 16 : s === 1 ? 8 : 5, 0.09, STAHL, s !== 2);
+    if (s !== 2) k.zacken(0, 0.95, 0.11, 0.2, 0.2, 4, 0.06, EISEN);
+    for (const x of [-0.58, 0.58]) k.latte([x, 0.36, -0.9], [x, 0.36, 0.9], 0.44, WARENFARBE[2]!);
+    if (s === 2) return;
+    for (const x of [-0.58, 0.58]) {
+      k.quader(x, 0.2, 0.91, 0.32, 0.32, 0.03, '#d9b27c');
+      for (const z of [-0.6, 0.6]) k.quader(x, 0, z, 0.56, 0.16, 0.14, DUNKEL);
+    }
+  },
+  // Schreinerei: offene Werkstatt, obenauf ein großes Spielbrett, schräg zum Zeigen.
+  joinery(k, s) {
+    if (s === 2) k.platte([-0.8, 0, 0.25], [0.8, 0, 0.25], [0.8, 0.75, 0.25], [-0.8, 0.75, 0.25], HOLZ);
+    else k.quader(0, 0, -0.25, 1.6, 0.6, 1, HOLZ, DUNKEL);
+    const n = s === 2 ? 2 : 4;
+    // Ecke (i, j) des schrägen Bretts.
+    const an = (i: number, j: number): Punkt => [-0.9 + (1.8 * i) / n, 0.75 + (1.45 * j) / n, 0.35 - (0.9 * j) / n];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) k.platte(an(i, j), an(i + 1, j), an(i + 1, j + 1), an(i, j + 1), (i + j) % 2 ? '#4a2f1c' : '#f0d9a8');
+    for (const x of [-0.75, 0.75]) k.latte([x, 0.6, -0.65], [x, 2.1, -0.52], 0.12, DUNKEL);
+    if (s === 0) k.quader(0, 0, 0.55, 1.5, 0.35, 0.45, '#b98a4a');
+  },
+  // Drechselbank: eine riesige Spielfigur.
+  lathe(k, s) {
+    k.quader(0, 0, 0, 1.5, 0.25, 1.5, DUNKEL, HOLZ);
+    const e = rundung(s, 12);
+    k.dreh(0, 0.25, 0, s === 2 ? [[0.68, 0], [0.16, 1.45]] : [[0.68, 0], [0.62, 0.22], [0.26, 0.5], [0.18, 1.2], [0.4, 1.35]], e, '#e0a85c');
+    k.dreh(0, 1.6, 0, s === 2 ? [[0, 0], [0.5, 0.42], [0, 0.85]] : [[0.16, 0], [0.45, 0.2], [0.45, 0.55], [0.24, 0.8], [0, 0.88]], e, '#e0a85c');
+    if (s !== 0) return;
+    for (const [x, z, farbe] of [[-0.55, 0.55, '#d23b3b'], [0.55, 0.55, '#3b62c4']] as const) {
+      k.dreh(x, 0.25, z, [[0.16, 0], [0.05, 0.28], [0.12, 0.38], [0, 0.48]], 8, farbe);
+    }
+  },
+  // Näherei: ein praller, zugeschnürter Beutel mit einer großen Nadel.
+  'sewing-room'(k, s) {
+    const e = rundung(s, 12);
+    k.dreh(-0.1, 0, 0.05, s === 2 ? [[0.55, 0], [0.82, 0.6], [0.22, 1.35], [0.45, 1.75]] : [[0.5, 0], [0.84, 0.35], [0.84, 0.75], [0.55, 1.15], [0.22, 1.35], [0.46, 1.75]], e, '#b5609e', '#7d3b6c');
+    if (s !== 2) k.dreh(-0.1, 1.27, 0.05, [[0.27, 0], [0.27, 0.16]], e, '#f0b23c');
+    k.latte([0.95, 0, 0.55], [0.35, 2.55, -0.35], 0.09, STAHL);
+    if (s === 2) return;
+    k.latte([0.41, 2.3, -0.26], [-0.1, 1.35, 0.32], 0.035, '#d23b3b');
+    if (s === 0) k.zacken(0.33, 2.62, -0.38, 0.14, 0.14, 4, 0.06, STAHL);
+  },
+  // Spielepackerei: ein Turm aus Spieleschachteln mit Schleife.
+  'game-packer'(k, s) {
+    const schachtel = (x: number, y: number, z: number, b: number, h: number, farbe: string): void => {
+      k.quader(x, y, z, b, h, b, farbe);
+      if (s === 2) return;
+      k.quader(x, y, z, b * 0.18, h + 0.02, b + 0.02, WEISS);
+      k.quader(x, y, z, b + 0.02, h + 0.015, b * 0.18, WEISS);
+    };
+    schachtel(-0.2, 0, 0, 1.35, 0.65, '#d23b3b');
+    schachtel(-0.15, 0.67, -0.05, 1, 0.55, '#2f6fb8');
+    schachtel(-0.2, 1.24, 0, 0.68, 0.48, '#e0a52c');
+    if (s === 2) return;
+    // Schleife auf der obersten Schachtel und ein Kran daneben.
+    for (const d of [-0.28, 0.28]) k.latte([-0.2, 1.74, 0], [-0.2 + d, 2.02, 0], 0.13, WEISS);
+    k.latte([0.82, 0, -0.7], [0.82, 2.35, -0.7], 0.13, DUNKEL);
+    k.latte([0.82, 2.3, -0.7], [0.05, 2.3, -0.2], 0.1, DUNKEL);
+  },
+};
+
 function werkstatt(k: Koerper, key: BuildingKey, type: number, stufe: Stufe): void {
-  haus(k, DACH[key] ?? '#8a4b3a', ertrag(type), stufe);
-  if (stufe === 2) return;
-  if (key === 'mill' || key === 'paper-mill' || key === 'sawmill') k.rad(-0.1, 0.55, 0.8, 0.52, 0.14, stufe === 0 ? 10 : 5, HOLZ);
-  if (key === 'oven' || key === 'kiln' || key === 'brickworks') {
-    k.rund(0.55, 0, 0.55, 0.42, 0.2, 0.75, stufe === 0 ? 10 : 6, '#a8553a', DUNKEL);
-    k.quader(0.55, 0.1, 0.94, 0.24, 0.22, 0.06, '#ffb340');
-  }
-  if (stufe === 1) return;
-  // Vorrat vor dem Haus: je Zutat ein paar Kisten in der Farbe der Ware.
+  WERKSTATT[key]!(k, stufe);
+  if (stufe !== 0) return;
+  // Vorrat vorn: je Zutat eine Kiste in der Farbe der Ware.
   RECIPES[defaultRecipe(type)]!.inputs.forEach(([ware], i) => {
-    k.quader(-0.8 + i * 0.3, 0, -0.84, 0.24, 0.2, 0.24, HOLZ, WARENFARBE[ware]!);
-    k.quader(-0.8 + i * 0.3, 0.2, -0.86, 0.18, 0.12, 0.18, WARENFARBE[ware]!);
+    k.quader(-0.82 + i * 0.3, 0, 0.86, 0.24, 0.2, 0.22, HOLZ, WARENFARBE[ware]!);
   });
 }
 
@@ -162,11 +413,32 @@ function quelle(k: Koerper, key: BuildingKey, stufe: Stufe): void {
   };
   switch (key) {
     case 'field':
+      // Reihen voll Korn und eine hohe, gebundene Garbe.
       boden(ERDE);
-      return stufe === 2 ? k.quader(0, 0.08, 0, 1.6, 0.3, 1.6, WARENFARBE[0]!) : reihen(WARENFARBE[0]!, 0.42);
+      if (stufe === 2) k.quader(0, 0.08, 0.35, 1.6, 0.25, 0.9, WARENFARBE[0]!);
+      else reihen(WARENFARBE[0]!, 0.32);
+      if (stufe === 2) k.rund(0, 0.08, -0.35, 0.56, 0, 1.6, 4, '#d9a92f');
+      else {
+        k.rund(0, 0.3, -0.35, 0.56, 0.16, 0.7, nah ? 9 : 5, '#d9a92f');
+        k.dreh(0, 1, -0.35, [[0.16, 0], [0.45, 0.45], [0, 0.72]], nah ? 9 : 5, '#f1d062');
+      }
+      return;
     case 'madder-garden':
+      // Runde Büsche mit roten Blüten und ein Trockengestell mit den Wurzeln.
       boden(ERDE);
-      return stufe === 2 ? k.quader(0, 0.08, 0, 1.6, 0.25, 1.6, WARENFARBE[7]!) : reihen(WARENFARBE[7]!, 0.32);
+      for (const [x, z] of [[-0.5, 0.45], [0.45, 0.5], [0.05, -0.05]] as const) {
+        if (stufe < 2) k.rund(x, 0.08, z, 0.42, 0.26, 0.36, nah ? 8 : 4, '#4c8a46');
+        k.rund(x, stufe < 2 ? 0.44 : 0.08, z, stufe < 2 ? 0.26 : 0.42, 0, stufe < 2 ? 0.3 : 0.66, nah ? 8 : 4, WARENFARBE[7]!);
+      }
+      if (stufe < 2) {
+        for (const x of [-0.7, 0.7]) k.latte([x, 0.08, -0.65], [x, 1.35, -0.65], 0.11, DUNKEL);
+        k.latte([-0.8, 1.3, -0.65], [0.8, 1.3, -0.65], 0.11, DUNKEL);
+      }
+      for (let i = 0; i < (stufe === 2 ? 1 : 4); i++) {
+        const [x, b] = stufe === 2 ? [-0.55, 1.1] : [-0.6 + i * 0.34, 0.2];
+        k.platte([x, 0.65, -0.65], [x + b, 0.65, -0.65], [x + b, 1.25, -0.65], [x, 1.25, -0.65], '#8e2436');
+      }
+      return;
     case 'well':
       boden('#c9c2b2');
       k.rund(0, 0.08, 0, 0.62, 0.58, 0.5, stufe === 0 ? 14 : stufe === 1 ? 8 : 5, STEIN, '#3f8fd0');
@@ -198,12 +470,42 @@ function quelle(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       }
       if (nah) for (let i = 0; i <= 6; i++) for (const z of [-0.92, 0.92]) k.quader(-0.9 + i * 0.3, 0.08, z, 0.07, 0.36, 0.05, HOLZ);
       return;
-    default: {
-      const farbe = ertrag(BUILDINGS.findIndex((b) => b.key === key));
+    case 'clay-pit': {
+      // Abbauwand in Stufen mit einem großen Spaten.
+      boden(WARENFARBE[3]!);
+      k.quader(0, 0.08, -0.62, 1.8, 0.4, 0.6, '#a2603f', '#c98a64');
+      if (stufe < 2) k.quader(-0.2, 0.48, -0.72, 1.3, 0.4, 0.4, '#8c4f34', '#b86f4a');
+      k.latte([0.5, 0.2, 0.35], [0.15, 1.75, 0.15], 0.13, HOLZ);
+      k.platte([0.32, 0.08, 0.4], [0.76, 0.08, 0.4], [0.68, 0.62, 0.33], [0.3, 0.62, 0.33], STAHL);
+      if (stufe === 2) return;
+      k.latte([-0.05, 1.75, 0.15], [0.35, 1.75, 0.15], 0.11, DUNKEL);
+      if (nah) k.dreh(-0.5, 0.08, 0.35, [[0.42, 0], [0.2, 0.28], [0, 0.36]], 8, '#c98a64');
+      return;
+    }
+    case 'rag-collector': {
+      // Handkarren mit buntem Lumpenberg und Fahne.
       boden(ERDE);
-      k.rund(-0.3, 0.08, -0.3, 0.55, 0.1, 0.55, nah ? 9 : 5, farbe);
-      k.rund(0.4, 0.08, 0.25, 0.42, 0.08, 0.4, nah ? 9 : 5, farbe);
-      if (nah) for (let i = 0; i < 4; i++) k.quader(-0.7 + i * 0.25, 0.08, 0.72, 0.2, 0.2, 0.2, HOLZ, farbe);
+      if (stufe < 2) k.quader(-0.1, 0.45, 0, 1.3, 0.3, 0.95, HOLZ);
+      else k.platte([-0.75, 0.3, 0.48], [0.55, 0.3, 0.48], [0.55, 0.75, 0.48], [-0.75, 0.75, 0.48], HOLZ);
+      for (const [x, z, r, h, farbe] of [[-0.42, 0, 0.45, 0.75, '#c9bfa8'], [0.15, -0.15, 0.4, 0.6, '#7e6bb0'], [0.2, 0.2, 0.36, 0.5, '#c2574b']] as const) {
+        if (stufe === 2) k.rund(x, 0.72, z, r, 0, h, 4, farbe);
+        else k.dreh(x, 0.72, z, [[r, 0], [r * 0.85, h * 0.55], [0, h * 0.85]], nah ? 8 : 5, farbe);
+      }
+      k.latte([0.82, 0.08, -0.55], [0.82, 1.9, -0.55], 0.08, DUNKEL);
+      k.platte([0.82, 1.4, -0.55], [0.3, 1.5, -0.55], [0.34, 1.82, -0.55], [0.82, 1.9, -0.55], '#e9e2cf');
+      if (stufe === 2) return;
+      for (const z of [-0.54, 0.54]) k.rad(-0.2, 0.42, z, 0.4, 0.1, nah ? 8 : 4, DUNKEL);
+      k.latte([0.55, 0.6, 0], [0.95, 0.35, 0], 0.09, DUNKEL);
+      return;
+    }
+    default: {
+      // Salzquelle: ein hohes Gradierwerk aus Holz und Reisig, davor helle Salzhaufen.
+      boden('#d8d4c8');
+      k.quader(0, 0.08, -0.4, 1.7, 1.35, 0.42, '#6f5a3c');
+      k.dach(0, 1.43, -0.4, 1.9, 0.35, 0.72, DUNKEL, HOLZ);
+      if (stufe < 2) for (const x of [-0.85, -0.28, 0.28, 0.85]) for (const z of [-0.16, -0.64]) k.latte([x, 0.08, z], [x, 1.45, z], 0.09, DUNKEL);
+      if (nah) for (const y of [0.55, 1]) k.latte([-0.86, y, -0.16], [0.86, y, -0.16], 0.06, '#e6eef5');
+      for (const [x, z, r] of [[-0.45, 0.45, 0.4], [0.35, 0.55, 0.32]] as const) k.rund(x, 0.08, z, r, 0, r * 1.3, nah ? 9 : 4, WARENFARBE[6]!);
     }
   }
 }
@@ -223,7 +525,7 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
     }
     case 'store':
       k.quader(0, 0, 0, 1.75, 0.8, 1.6, HOLZ);
-      k.dach(0, 0.8, 0, 1.95, 0.6, 1.85, DACH.store!, HOLZ);
+      k.dach(0, 0.8, 0, 1.95, 0.6, 1.85, '#6b5a45', HOLZ);
       if (nah) {
         k.quader(0, 0, 0.82, 0.8, 0.66, 0.06, DUNKEL);
         for (const x of [-0.72, 0.72]) k.rund(x, 0, 0.92, 0.16, 0.16, 0.34, 8, '#9b7148', DUNKEL);
@@ -232,7 +534,7 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
     case 'yard':
       k.quader(0, 0, 0, 2.9, 0.12, 2.9, STEIN, '#cdbf9f');
       k.quader(-0.7, 0.12, -0.7, 1.2, 0.9, 1.2, PUTZ);
-      k.dach(-0.7, 1.02, -0.7, 1.4, 0.7, 1.4, DACH.yard!, PUTZ);
+      k.dach(-0.7, 1.02, -0.7, 1.4, 0.7, 1.4, '#35618f', PUTZ);
       if (stufe < 2) for (const [x, z] of [[0.8, 0.6], [0.3, 0.9], [0.9, -0.2]] as const) k.quader(x, 0.12, z, 0.4, 0.4, 0.4, HOLZ, '#c9a26a');
       return;
     default:
@@ -242,7 +544,7 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       if (stufe < 2) for (const x of [-0.8, 0.8]) for (const z of [-0.7, 0.7]) k.quader(x, 0.08, z, 0.09, 1.2, 0.09, DUNKEL);
       for (let i = 0; i < (stufe === 2 ? 1 : 6); i++) {
         const b = stufe === 2 ? 1.9 : 1.9 / 6;
-        k.dach(-0.95 + b / 2 + i * b, 1.25, 0, b, 0.45, 1.75, i % 2 ? '#fff6e4' : DACH.target!, '#fff6e4');
+        k.dach(-0.95 + b / 2 + i * b, 1.25, 0, b, 0.45, 1.75, i % 2 ? '#fff6e4' : '#2f8a57', '#fff6e4');
       }
       if (nah) for (let i = 0; i < 5; i++) k.rund(-0.56 + i * 0.28, 0.63, 0.1 + (i % 2) * 0.2, 0.12, 0.09, 0.12, 7, WARENFARBE[10]!);
   }
