@@ -2,6 +2,7 @@ import type { SoundName } from '@brett-und-blatt/ui';
 
 import { ITEMS } from '../items';
 import { areaSize, heightAt } from '../map';
+import { isOuter } from '../modi';
 import { headingOf, isDriver, seatOf, sledOf } from '../schlitten';
 import { PHRASES, type FigureState, type PingKind, type Sled, type SledKind, type Pose } from '../types';
 import type { Ack, Held } from '../net';
@@ -197,7 +198,9 @@ export class ClientStore {
       seen.add(id);
       const a = this.actors.get(id);
       // Zurück an einem Startpunkt der Arena: nicht quer durch die Häuser hinübergleiten.
-      if (!a || before?.arena?.freeze?.round !== view.arena?.freeze?.round || Math.hypot(a.x - x, a.z - z) > (a.state === 'snowed' && state === 'up' && view.arena ? 1 : 40)) {
+      // Völkerball: Der Wechsel zwischen Feld und Außenstreifen ist ein Sprung, kein Weg.
+      const moved = view.mode === 'voelkerball' && a !== undefined && isOuter(squad, a.z) !== isOuter(squad, z);
+      if (!a || moved || before?.arena?.freeze?.round !== view.arena?.freeze?.round || Math.hypot(a.x - x, a.z - z) > (a.state === 'snowed' && state === 'up' && view.arena ? 1 : 40)) {
         this.actors.set(id, { id, squad, state, x, y, z, yaw, track: createTrack({ x, y, z, yaw }), vx: 0, vy: 0, vz: 0, duck, own, umbrella, busy, pose, flash: a?.flash ?? 0, throwT: 0, ride: null });
         return;
       }
@@ -334,6 +337,13 @@ export class ClientStore {
         if (actor) actor.flash = FLASH_SECONDS;
         note({ text: f.clothing < o.clothing ? 'Kleidung fängt Treffer ab.' : 'Brr! Eine Stufe kälter.', tone: 'warning' });
         if (!thud) sound('sg-treffer', 0.6);
+      }
+      if (b.mode === 'voelkerball' && isOuter(f.squad, f.z) !== isOuter(o.squad, o.z) && b.arena?.freeze?.round === a.arena?.freeze?.round) {
+        const out = isOuter(f.squad, f.z);
+        if (mine) {
+          note(out ? { text: 'Getroffen! Wirf jetzt von außen weiter.', tone: 'warning' } : { text: 'Volltreffer! Du bist zurück im Feld.', tone: 'success' });
+          sound(out ? 'sg-einschneien' : 'sg-auftauen', 0.6);
+        } else note(out ? { text: 'Jemand aus deinem Team ist getroffen.', tone: 'warning' } : { text: 'Jemand aus deinem Team ist zurück!', tone: 'success' });
       }
       // Im Getümmel der Arena zählt nur das eigene Auf und Ab, sonst reißen die Meldungen nicht ab.
       if (b.mode === 'frost' && f.state !== o.state && b.arena?.freeze?.round === a.arena?.freeze?.round) {
