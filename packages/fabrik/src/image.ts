@@ -9,6 +9,7 @@ import { createSite, slotOf, wake } from './site';
 import type { Site, Strand } from './site';
 import { armStrand, machineStatus } from './step';
 import { footprint, rebuild } from './topology';
+import { updatePower } from './power';
 import { openRoute, receive, validRoute } from './traffic';
 import type { SiteSpec, TrainMessage } from './types';
 
@@ -142,6 +143,7 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
   site.nextBuilding = Math.max(site.nextBuilding, image.nextBuilding);
   for (const cell of built) cells.add(cell);
   rebuild(site, cells, new Set(), []);
+  updatePower(site);
   site.nextRoute = Math.max(1, image.nextRoute);
   for (const [id, to, ware, capacity, travelTicks, closed, docked, lastDepart, round] of image.routes) {
     const route = openRoute(id, { to, ware, capacity, travelTicks });

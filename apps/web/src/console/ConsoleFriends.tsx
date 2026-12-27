@@ -1,3 +1,4 @@
+import { EMPTY_PICTURES } from './pictures';
 import { parsePairingCode } from '@brett-und-blatt/online';
 import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
@@ -57,7 +58,7 @@ export function FriendsSection({ code }: { code?: string }) {
         </KnsSection>
         <KnsSection title={t('friends.list')}>
           {friends.length === 0 ? (
-            <KnsEmpty icon="🤝" title={t('friends.none')} text={t('friends.noneText')} />
+            <KnsEmpty image={EMPTY_PICTURES.keineFreunde} title={t('friends.none')} text={t('friends.noneText')} />
           ) : (
             <KnsList aria-label={t('friends.list')}>
               {friends.map((f) => {

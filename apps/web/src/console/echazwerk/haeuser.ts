@@ -513,10 +513,20 @@ function quelle(k: Koerper, key: BuildingKey, stufe: Stufe): void {
 function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
   const nah = stufe === 0;
   switch (key) {
+    case 'sorter':
+      // Ein großes, schräges Rüttelsieb auf vier Beinen mit Trichter und zwei Pfeilschildern.
+      k.quader(0, 0, 0, 0.98, 0.14, 0.98, HOLZ, '#c8a878');
+      k.dreh(0, 0.45, 0, [[0.14, 0], [0.48, 0.55]], rundung(stufe, 12), '#8a5fb8', '#3d2a57');
+      if (stufe === 2) return;
+      for (const x of [-0.34, 0.34]) for (const z of [-0.34, 0.34]) k.latte([x, 0.14, z], [x * 0.55, 0.68, z * 0.55], 0.08, DUNKEL);
+      if (nah) for (let i = -2; i <= 2; i++) k.latte([i * 0.16, 1.02, -0.36], [i * 0.16, 1.02, 0.36], 0.04, STAHL);
+      k.platte([-0.05, 1.05, 0], [0.05, 1.05, 0], [0.05, 1.45, 0], [-0.05, 1.45, 0], DUNKEL);
+      k.dreieck([-0.3, 1.4, 0], [0.3, 1.4, 0], [0, 1.75, 0], '#ffd36b');
+      k.dreieck([0.3, 1.4, 0], [-0.3, 1.4, 0], [0, 1.75, 0], '#ffd36b');
+      return;
     case 'splitter':
-    case 'merger':
-    case 'sorter': {
-      const farbe = key === 'splitter' ? '#e0b437' : key === 'merger' ? '#5fa86a' : '#8a5fb8';
+    case 'merger': {
+      const farbe = key === 'splitter' ? '#e0b437' : '#5fa86a';
       k.quader(0, 0, 0, 0.98, 0.3, 0.98, HOLZ, '#c8a878');
       if (stufe === 2) return;
       k.rund(0, 0.3, 0, 0.34, 0.26, 0.3, nah ? 10 : 6, farbe);
@@ -536,6 +546,26 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       k.quader(-0.7, 0.12, -0.7, 1.2, 0.9, 1.2, PUTZ);
       k.dach(-0.7, 1.02, -0.7, 1.4, 0.7, 1.4, '#35618f', PUTZ);
       if (stufe < 2) for (const [x, z] of [[0.8, 0.6], [0.3, 0.9], [0.9, -0.2]] as const) k.quader(x, 0.12, z, 0.4, 0.4, 0.4, HOLZ, '#c9a26a');
+      return;
+    case 'water-wheel':
+      // Ein mannshohes Schaufelrad über dem Wasser, auf zwei steinernen Pfeilern.
+      for (const x of [-0.82, 0.82]) k.quader(x, 0, 0, 0.26, 1.35, 0.5, STEIN, DUNKEL);
+      muehlrad(k, stufe, 0, 1.3, 0.34, 1.28);
+      if (stufe === 2) return;
+      k.latte([-0.82, 1.3, 0.1], [0.82, 1.3, 0.1], 0.2, DUNKEL);
+      k.quader(0, 0.02, 0.34, 1.3, 0.08, 0.7, WASSER);
+      if (nah) for (let i = 0; i < 8; i++) {
+        const w = (i / 8) * Math.PI * 2 + 0.2;
+        k.quader(Math.cos(w) * 1.22, 1.22 + Math.sin(w) * 1.22, 0.34, 0.3, 0.16, 0.42, HOLZ);
+      }
+      return;
+    case 'shaft':
+      // Ein Holzbalken auf zwei Böcken, in beide Richtungen, mit Zahnrad in der Mitte.
+      k.latte([-0.5, 0.62, 0], [0.5, 0.62, 0], 0.2, HOLZ);
+      k.latte([0, 0.62, -0.5], [0, 0.62, 0.5], 0.2, HOLZ);
+      if (stufe === 2) return;
+      k.quader(0, 0, 0, 0.18, 0.55, 0.18, DUNKEL);
+      k.zacken(0, 0.9, 0, 0.3, 0.22, nah ? 8 : 5, 0.1, '#c9a26a', nah);
       return;
     default:
       // Marktstand als Ziel: vier Pfosten und eine gestreifte Plane.

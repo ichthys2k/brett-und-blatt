@@ -1,3 +1,4 @@
+import { EMPTY_PICTURES } from './pictures';
 import { EXTERNAL_GAMES } from '../lib/externalGames';
 import { KnsButton, KnsDialog, KnsEmpty, KnsGrid, KnsTile, knsLayout, knsLibrarySide, useInputIntent, useViewportSize } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -176,6 +177,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
         <div className="kns-library-list">
         {totalCount === 0 && presets.length === 0 ? (
           <KnsEmpty
+            image={EMPTY_PICTURES.nichtsGefunden}
             title={t('console.empty')}
             action={
               <KnsButton variant="primary" onClick={reset}>

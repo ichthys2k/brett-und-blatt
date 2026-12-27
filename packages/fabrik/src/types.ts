@@ -43,8 +43,9 @@ export type Amount = readonly [ware: WareId, count: number];
  * `machine`: Quelle oder Werkstatt mit Rezept. `router`: Weiche und Zusammenführung.
  * `sorter`: Sortierweiche. `store`: Lager in der Bahn mit eigenem Inhalt.
  * `yard`: Werkhof, die Tür zum Bestand des Orts. `target`: Ziel, das Waren verbraucht.
+ * `wheel`: Wasserrad. `shaft`: Welle, gibt die Kraft weiter (`power.ts`).
  */
-export type BuildingKind = 'machine' | 'router' | 'sorter' | 'store' | 'yard' | 'target';
+export type BuildingKind = 'machine' | 'router' | 'sorter' | 'store' | 'yard' | 'target' | 'wheel' | 'shaft';
 
 export interface BuildingType {
   id: number;
