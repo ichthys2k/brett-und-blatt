@@ -220,3 +220,13 @@
     gap: 1.1rem;
   }
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): Mitspielende niedriger, damit Fragen und Raten zu sehen sind. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .wbi-root { gap: 0.3rem; }
+  .wbi-player { gap: 0; padding-block: 0.1rem 0.15rem; }
+  .wbi-forehead { flex-direction: row; justify-content: center; gap: 0.3rem; padding-block: 0; }
+  .wbi-emoji { font-size: 1.1rem; }
+  .wbi-panel { gap: 0.3rem; padding: 0.35rem 0.6rem; }
+  .wbi-panel .wbi-question-list { max-height: 3.6rem; }
+}

@@ -312,3 +312,12 @@
 .tl-gap-row[data-mine]:not([data-right]) .tl-gap-count {
   color: #b4412f;
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): knappe Kopfzeilen, damit alle Zeilen zu sehen sind. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .tl-title { font-size: 1rem; line-height: 1.2; }
+  .tl-hint { font-size: 0.75rem; line-height: 1.1; margin-block: 0; }
+  .tl-list { gap: 0.1rem; }
+  .tl-row { min-height: 1.9rem; }
+  .tl-arrow { height: 1.8rem; }
+}

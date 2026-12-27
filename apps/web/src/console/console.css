@@ -5256,6 +5256,21 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
 :root[data-shell='console'][data-kns-layout='portrait'] .bub-party-pill {
   bottom: 84px;
 }
+/* Handy quer: Als schmale Lasche am linken Rand verdeckt sie keine Texte und Knöpfe (nur ohne laufende Party). */
+@media (orientation: landscape) and (max-height: 400px) {
+  :root[data-shell='console'] .bub-party-pill:not([data-in-party]) {
+    left: 0;
+    bottom: 8px;
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+    border-left: 0;
+    border-radius: 0 999px 999px 0;
+  }
+  :root[data-shell='console'] .bub-party-pill:not([data-in-party]) > span:not([aria-hidden]) {
+    display: none;
+  }
+}
 /* Am Spieltisch läge die Pille auf Handkarten und Knöpfen (#2212); ohne laufende Party wird sie dort nicht gebraucht. */
 :root[data-shell='console']:has(.kns-table, .kns-lesson) .bub-party-pill:not([data-in-party]) {
   display: none;

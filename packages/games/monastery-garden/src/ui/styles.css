@@ -365,3 +365,11 @@
     padding: 0 3px;
   }
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): Saatgutkarten kleiner, damit die Knöpfe darunter zu sehen sind. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .kg-side { gap: 0.3rem; }
+  .kg-market { grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: 0.25rem; }
+  .kg-seed { gap: 0; padding-block: 0.15rem; }
+  .kg-side .kg-cross, .kg-side .kg-pair { margin-top: 0.2rem; }
+}

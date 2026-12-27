@@ -922,3 +922,23 @@
     min-height: 40px;
   }
 }
+
+/* Handy hoch: Die seitlichen Pfeile (44 px) ragen sonst über den Bildrand, und die Seite rutscht seitwärts. */
+@container mt (max-aspect-ratio: 21/20) {
+  .mt-layout {
+    box-sizing: border-box;
+    padding-inline: 4px;
+  }
+
+  .mt-stage {
+    padding-inline: 6px;
+  }
+}
+
+/* Handy quer: Auch oben und unten ragen die Pfeile etwas über das Brett hinaus. */
+@container mt (min-aspect-ratio: 21/20) and (max-height: 26rem) {
+  .mt-stage {
+    box-sizing: border-box;
+    padding-block: 12px;
+  }
+}

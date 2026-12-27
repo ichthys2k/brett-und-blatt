@@ -423,3 +423,28 @@
   text-align: center;
   color: currentColor;
 }
+
+/* Text nicht am Rand: Der Zugrahmen des Tisches liegt sonst auf den ersten Buchstaben. */
+.dm-controls {
+  padding-inline: 0.4rem;
+}
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): Die Kette gibt Höhe ab, die Hand bleibt. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .dm-layout:not([data-around]) {
+    gap: 0.25rem;
+  }
+
+  .dm-layout:not([data-around]) .dm-table {
+    min-height: 5rem;
+    padding: 0.4rem;
+  }
+
+  .dm-layout:not([data-around]) .dm-hand {
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    overflow-x: auto;
+    flex: none;
+    padding-top: 6px;
+  }
+}
