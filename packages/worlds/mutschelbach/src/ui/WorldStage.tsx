@@ -2403,9 +2403,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [seeWahlOffen, setSeeWahlOffen] = useState(false);
   const [seeWahl, setSeeWahl] = useState<SeeWahl>(SEE_STANDARD);
   const [seeRunde, setSeeRunde] = useState<number | null>(null);
+  // Steht die eigene Figur auf ihrem Turm im Becken? Dann gibt es nichts zu steuern, und die Daumenknöpfe bleiben weg.
+  const [seeReitet, setSeeReitet] = useState(false);
   const seeAbbruch = useCallback(() => {
     Object.assign(seeLage.current, neueSeeLage());
     setSeeRunde(null);
+    setSeeReitet(false);
   }, []);
   const seeStand = useCallback((stand: SeeStand) => {
     const lage = seeLage.current;
@@ -2421,6 +2424,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       zoomRef.current = ORBIT_DEFAULT;
       warpRef.current?.(ziel.x, ziel.z, ziel.yaw);
     }
+    setSeeReitet(lage.reitet);
   }, []);
   const seeBeginn = () => {
     const [x, z] = SEE_SOCKEL[0]!;
@@ -2428,6 +2432,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     warpRef.current?.(x, z, 0);
     zoomRef.current = 9;
     Object.assign(seeLage.current, { aktiv: true, reitet: true });
+    setSeeReitet(true);
     setSeeRunde((n) => (n ?? 0) + 1);
   };
   const seeStart = () => {
@@ -2464,9 +2469,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       warpRef.current?.(SEE_START.x, SEE_START.z, SEE_START.yaw);
     }
     Object.assign(seeLage.current, { aktiv: true, ich: platz, reitet: platz !== null });
+    setSeeReitet(platz !== null);
     return () => {
       const ritt = seeLage.current.reitet;
       Object.assign(seeLage.current, neueSeeLage());
+      setSeeReitet(false);
       zoomRef.current = ORBIT_DEFAULT;
       if (ritt) warpRef.current?.(SEE_RAUS.x, SEE_RAUS.z, SEE_RAUS.yaw);
     };
@@ -2684,6 +2691,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const vrComfort = useRef<number | null>(0);
   const vrTraeger = useRef<[number, number, number, number]>([0, 0, 0, 0]);
   const triggerSperre = useRef(false);
+  const rundeLaeuft = turmLaeuft || seeLaeuft || seeSpielt;
   const [vrTafel, setVrTafelState] = useState<VrTafelAnsicht | null>(null);
   const setVrTafel = useCallback((next: VrTafelAnsicht | null) => {
     triggerSperre.current = true;
@@ -3492,8 +3500,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         widgets={{
           menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} open={menuOffen} onOpenChange={setMenuOffen} />,
           people: <PeopleBand {...(people ?? { people: [] })} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
-          world: <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? 'Auf der Echaz' : district} {...(notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
-          minimap: nebenHier ? (
+          // In der Runde am Turm oder im Stausee steht dort der Stand bzw. der Pegel: Ortsanzeige und Minikarte weichen.
+          world: rundeLaeuft ? null : <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? 'Auf der Echaz' : district} {...(notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
+          minimap: rundeLaeuft ? null : nebenHier ? (
             <Minimap points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />
           ) : (
             <LandMinikarte welt={welt} lage={kartenLage} ruht={karteOffen} onOpen={() => setKarteOffen(true)} />
@@ -3585,7 +3594,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
         {chatSlot}
       </HudRoot>
-      {!turmLaeuft && <WorldTouchControls
+      {!turmLaeuft && !seeReitet && <WorldTouchControls
         manager={manager}
         showLookStick={false}
         swipeLook
@@ -3607,7 +3616,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           : {})}
       />}
       {/* Orts-Panel: z-index 10 liegt über der Wisch-Ebene (7) und dem HUD (8), sonst fängt `w3d-touch-swipe` jeden Tipp auf die Knöpfe ab (Abnahme G, #2161). */}
-      {panel && !golfKarteOffen && (
+      {panel && !golfKarteOffen && !turmLaeuft && !seeReitet && (
         <div className="mutschelbach-panel" role="dialog" aria-label={panel.titel} {...(golfFertig && panel.buttons.length > 0 ? { 'data-maus-frei': '' } : {})} style={{ position: 'absolute', left: lage.left, bottom: device === 'gamepad' ? Math.max(lage.bottom, HINWEISLEISTE) : lage.bottom, width: lage.width, maxHeight: '60%', overflowY: 'auto', padding: '12px 14px', borderRadius: 14, background: 'rgba(30,22,14,.92)', color: '#fff4d8', font: '14px/1.4 system-ui', boxShadow: '0 6px 24px rgba(0,0,0,.4)', zIndex: 10,
           // Im Flug nur der Knopf, damit der Greif zu sehen bleibt; wohin es geht, steht oben in der Ortsanzeige.
           ...(schlank ? { padding: 0, background: 'none', boxShadow: 'none', display: panel.buttons.length > 0 ? 'flex' : 'none', justifyContent: 'center' } : {}) }}>
