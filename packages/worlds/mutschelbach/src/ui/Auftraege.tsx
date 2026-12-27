@@ -70,6 +70,8 @@ function spurTeile(bild: AuftragsBestimmung['bild'], p: Stelle): Teil[] {
   const dunkel = '#3a2a1a';
   const fleck = (x: number, z: number, w: number, d: number) => teile.push(kiste(w, 0.04, d, dunkel, p.x + x, p.y + 0.08, p.z + z));
   const oval = (x: number, z: number, rx: number, rz: number) => teile.push([new CylinderGeometry(1, 1, 0.04, 10), dunkel, [p.x + x, p.y + 0.08, p.z + z], undefined, [rx, 1, rz]]);
+  // Versteinerungen liegen auf hellem Kalk statt auf Sand.
+  if (bild === 'ammonit' || bild === 'belemnit' || bild === 'seelilie') return fossilTeile(bild, p);
   // Vorne ist −z (die Spur läuft vom Weg weg).
   if (bild === 'reh' || bild === 'sau') {
     const b = bild === 'sau' ? 0.13 : 0.07;
@@ -94,6 +96,29 @@ function spurTeile(bild: AuftragsBestimmung['bild'], p: Stelle): Teil[] {
     for (const x of [-0.3, 0.3]) oval(x, -0.4, 0.14, 0.34);
     oval(0, 0.2, 0.1, 0.12);
     oval(0.06, 0.58, 0.1, 0.12);
+  }
+  return teile;
+}
+
+/** Ein großes Schaustück einer Versteinerung auf einer Kalkplatte. */
+function fossilTeile(bild: 'ammonit' | 'belemnit' | 'seelilie', p: Stelle): Teil[] {
+  const teile: Teil[] = [kiste(1.9, 0.14, 1.9, '#d8d2c0', p.x, p.y + 0.07, p.z)];
+  const stein = '#6b5a48';
+  const oben = p.y + 0.18;
+  if (bild === 'ammonit') {
+    // Eine flache Spirale aus immer kleineren Kammern.
+    for (let i = 0; i < 26; i += 1) {
+      const w = i * 0.45;
+      const r = 0.68 - i * 0.024;
+      teile.push([new SphereGeometry(Math.max(0.05, 0.19 - i * 0.0055), 7, 5), i % 2 ? '#8a7358' : stein, [p.x + Math.cos(w) * r, oben, p.z + Math.sin(w) * r], undefined, [1, 0.45, 1]]);
+    }
+  } else if (bild === 'belemnit') {
+    // Gerade, glatt und spitz wie eine Patrone.
+    teile.push([new CylinderGeometry(0.12, 0.12, 0.9, 10), stein, [p.x - 0.2, oben, p.z], [0, 0, Math.PI / 2]], [new CylinderGeometry(0.001, 0.12, 0.45, 10), stein, [p.x + 0.48, oben, p.z], [0, 0, -Math.PI / 2]]);
+  } else {
+    // Ein gegliederter Stiel mit einer Krone aus Armen.
+    for (let i = 0; i < 9; i += 1) teile.push([new CylinderGeometry(0.09, 0.09, 0.08, 8), i % 2 ? '#8a7358' : stein, [p.x + Math.sin(i * 0.5) * 0.08, oben, p.z + 0.75 - i * 0.11]]);
+    for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) teile.push([new BoxGeometry(0.06, 0.06, 0.55), stein, [p.x + Math.sin(a) * 0.28, oben, p.z - 0.3 - Math.cos(a) * 0.24], [0, -a, 0]]);
   }
   return teile;
 }
