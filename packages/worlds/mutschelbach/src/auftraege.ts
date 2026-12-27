@@ -414,7 +414,7 @@ export function auftragsTafel(daten: AuftragsDaten, erledigt: ReadonlySet<string
     const f = fuhre(daten, erledigt);
     if (!f) return null;
     const holz = m.look === 'stamm';
-    const nr = holz ? `Dammstück ${f.nr}` : `Fuhre ${f.nr}`;
+    const nr = holz ? `${m.teilName ?? 'Dammstück'} ${f.nr}` : `Fuhre ${f.nr}`;
     // Das zweite Mehlziel steht in Tonnen, so wie der Müller es sagt.
     const wunsch = m.einheit === 'kg' && f.wert === 100 ? '0,1 t' : mengeText(m.einheit, f.wert);
     const anzahl = f.anzahl ? ` mit ${f.anzahl} ${holz ? 'Stämmen' : 'Säcken'}` : '';
@@ -525,7 +525,7 @@ export function auftragsTun(daten: AuftragsDaten, erledigt: ReadonlySet<string>,
         const summe = ladung(daten, neu);
         const [ist, soll] = [mengeText(m.einheit, summe), mengeText(m.einheit, f.wert)];
         const stimmt = summe === f.wert && (!f.anzahl || neu.karren.length === f.anzahl);
-        if (stimmt) return { lage: LEERE_LAGE, teil: f.teil, meldung: holz ? `Genau ${soll}: Das Dammstück ${f.nr} passt!` : `Genau ${soll}: Die Fuhre ${f.nr} rollt los!` };
+        if (stimmt) return { lage: LEERE_LAGE, teil: f.teil, meldung: holz ? `Genau ${soll}: Das ${m.teilName ?? 'Dammstück'} ${f.nr} passt!` : `Genau ${soll}: Die Fuhre ${f.nr} rollt los!` };
         if (summe > f.wert) return { lage: neu, meldung: `${ist} sind mehr als ${soll}. Nimm ${holz ? 'einen Stamm' : 'einen Sack'} wieder herunter.` };
         if (summe === f.wert) return { lage: neu, meldung: `${holz ? 'Die Länge' : 'Das Gewicht'} stimmt, aber es sollen ${f.anzahl} ${holz ? 'Stämme' : 'Säcke'} sein. Probier eine andere Mischung.` };
         return { lage: neu, meldung: `${ist} ${holz ? 'liegen hier' : 'auf dem Karren'}.` };
