@@ -4,7 +4,7 @@
  */
 import { advanceFactory, applyCommand, createFactory, createSite, loadFactory, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type Strand } from '@brett-und-blatt/fabrik';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain, buildRing } from '@brett-und-blatt/fabrik/testing';
-import { STAU, STUECK, type Bau, type Lauf, type Platz, type Puls } from './protokoll';
+import { NACHLAUF, STAU, STUECK, type Bau, type Lauf, type Platz, type Puls } from './protokoll';
 import { GRUENDE, SPEC, aenderungFuer, type Zug } from './zug';
 
 /** So viele Umbauten lassen sich zurücknehmen. */
@@ -100,9 +100,9 @@ export class Ort {
     const zeilen: number[] = [];
     this.straenge.forEach((s, nummer) => {
       if (s.count === 0 || !this.beruehrt[nummer]!.some((stueck) => stuecke.has(stueck))) return;
-      zeilen.push(nummer, s.count, Math.min(site.tick - s.lastOut, s.ticksPerCell));
+      zeilen.push(nummer, s.count, Math.min(site.tick - s.lastOut, s.ticksPerCell + NACHLAUF));
       // Älter als die ganze Strecke wirkt nicht mehr; so passt jede Zahl.
-      const grenze = s.lanes.length * s.ticksPerCell + s.ticksPerCell;
+      const grenze = s.lanes.length * s.ticksPerCell + s.ticksPerCell + NACHLAUF;
       for (let j = 0; j < s.count; j++) {
         const platz = (s.head + j) % s.lanes.length;
         zeilen.push(Math.min(site.tick - s.entered[platz]!, grenze) * 256 + s.ware[platz]!);

@@ -27,7 +27,7 @@ export function stufeFuer(px: number, bisher: Stufe | null = null): Stufe {
  * Eintritt ist der Wert negativ.
  */
 export const wegDerWare = (laenge: number, taktJeFeld: number, j: number, alter: number, seitAustritt: number): number =>
-  Math.min(alter / taktJeFeld, laenge - 1 - j + Math.min(1, seitAustritt / taktJeFeld));
+  Math.min(alter / taktJeFeld, laenge - 1 - j + Math.max(0, Math.min(1, seitAustritt / taktJeFeld)));
 
 /** Höhe der Bahn: auf dem Boden und auf der Brücke. */
 export const BAHN_Y = 0.12;
