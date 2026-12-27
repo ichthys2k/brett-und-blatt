@@ -44,7 +44,7 @@ Höchstens fünf Punkte, je höchstens 200 Zeichen. `**fett**` ist die einzige A
 Immer `#/…` innerhalb der App, so genau wie möglich:
 
 - Spiel: `#/neu/<id>` · Welt: `#/welt/<id>` · Lernen: `#/lernstoff/stoffe`, `#/faltwerkstatt`, `#/questbuch` · Gemeinsam: `#/online`, `#/party`
-- Mutschelbach mit Sprung an die Stelle: `#/welt/mutschelbach?ziel=<ziel>` mit `golf-1` (Minigolf-Park), `turmplatz`, `ruebenacker` (Königsgarten), `feldflur`,
+- Mutschelbach mit Sprung an die Stelle: `#/welt/mutschelbach?ziel=<ziel>` mit `golf-1` (Minigolf-Park), `turmplatz`, `ruebenacker` (Königsgarten), `feldflur`, `schlittenbahn` und `schlittenrennen` (Fahrt am Mutschelhorn),
   `muehle` (Mühle an der Echaz), `markt` (Markttag), `glocke` (die verschwundene Glocke), `auen` (die Frösche der Echaz-Auen), `fest` (Das Fest auf der Festwiese), die Aufträge `mehlsaecke|wortkisten|froschlaich|stadtpost|holzbiber|faehrdienst|schrittmass|botschaft|echazweg|spuren|winkelbahn|ernte|saeckchen|primfische|paketwaage|zahlensteine|lichtspiegel|schafgatter|blumentoepfe|satzglocken|wegweisung|schatzkarte|trennstation|turmuhr`, `reise-markt|brettgasse|abenteuer|gelehrte|kirche` (Stadtviertel),
   `reise-betzingen|pfullingen|metzingen` (Kleinstädte),
   `reise-orschelhagen|oferdingen|sickenhausen|degerschlacht|reicheneck|bronnweiler|glems` (Weiler),

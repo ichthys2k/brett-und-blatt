@@ -231,7 +231,7 @@ export function Greife({
 const STRICHE = 36;
 
 /** Fahrtwind: helle Striche, die am fliegenden Greif vorbeiziehen; je schneller, desto deutlicher. */
-export function Fahrtwind({ flieger }: { flieger: RefObject<Map<string, GreifLage>> }) {
+export function Fahrtwind({ flieger, farbe }: { flieger: RefObject<Map<string, { x: number; y: number; z: number; yaw: number }>>; farbe?: () => string }) {
   const { linien, plaetze } = useMemo(() => {
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(new Float32Array(STRICHE * 6), 3));
@@ -272,6 +272,7 @@ export function Fahrtwind({ flieger }: { flieger: RefObject<Map<string, GreifLag
     linien.visible = staerke > 0;
     (linien.material as LineBasicMaterial).opacity = staerke * 0.35;
     if (!linien.visible) return;
+    if (farbe) (linien.material as LineBasicMaterial).color.set(farbe());
     const pos = linien.geometry.getAttribute('position');
     const [vx, vz] = [Math.sin(f.yaw), Math.cos(f.yaw)];
     plaetze.forEach(([seite, hoch, versatz], i) => {

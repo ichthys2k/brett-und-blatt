@@ -1,5 +1,5 @@
 /*
- * Greifenreisen (#2409): An zehn Horsten wartet ein Greif; er fliegt über ein festes Netz zu jeder anderen Station, mit
+ * Greifenreisen (#2409): An elf Horsten wartet ein Greif; er fliegt über ein festes Netz zu jeder anderen Station, mit
  * Umsteigen ohne Landung. Hier stehen die Stationen, die Verbindungen, die Flugbahn und das Tempo. Nichts wird gespeichert.
  * Stationen und Zwischenpunkte stehen auch in `MUTSCHELBACH_FLIGHT_PATHS` (packages/online): Nur nahe dieser Linien lässt
  * der Raum das Flugtempo zu (Test `greifen.test.ts`). Reine Rechnung ohne three, React und DOM.
@@ -35,6 +35,8 @@ export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'bambusberge', name: 'Bambusberge', farbe: '#8fbc72', plaetze: [ort('bambus', -850, 2430), ort('bambus', -844, 2430), ort('bambus', -847, 2435)] },
   { id: 'regenwald', name: 'Regenwald', farbe: '#4f8f52', plaetze: [ort('regen', 532, 2405), ort('regen', 530, 2398), ort('regen', 526.5, 2396.5)] },
   { id: 'wueste', name: 'Wüste', farbe: '#e09a55', plaetze: [ort('wueste', 1439, 2511), ort('wueste', 1438, 2506), ort('wueste', 1434, 2509.5)] },
+  // Oben am Start der Schlittenbahn.
+  { id: 'mutschelhorn', name: 'Mutschelhorn', farbe: '#8db8e8', plaetze: [[-1529, 1347], [-1526, 1353], [-1550, 1344]] },
 ];
 
 export interface GreifVerbindung {
@@ -67,6 +69,10 @@ export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
   { von: 'wueste', nach: 'savanne', ueber: [[1450, 200], [1410, 600], [1310, 940], [1174, 1174], [950, 1380], [600, 1550], [200, 1660]] },
   { von: 'savanne', nach: 'bambusberge', ueber: [[-500, 1690], [-800, 1560], [-1030, 1350], [-1174, 1174], [-1300, 900], [-1370, 550], [-1360, 150]] },
   { von: 'bambusberge', nach: 'regenwald', ueber: [[-1330, -550], [-1270, -900], [-1174, -1174], [-1000, -1300], [-750, -1380], [-380, -1400]] },
+  // Hinauf aufs Mutschelhorn: aus den Echaz-Auen über das Gebirgstal und von den Bambusbergen her.
+  { von: 'echaz-auen', nach: 'mutschelhorn', ueber: [[-60, 420], [-150, 640], [-450, 800], [-800, 920], [-1100, 1100], [-1350, 1300]] },
+  { von: 'bambusberge', nach: 'mutschelhorn', ueber: [[-1360, 150], [-1370, 550], [-1340, 900], [-1450, 1150]] },
+  { von: 'savanne', nach: 'mutschelhorn', ueber: [[-500, 1690], [-900, 1600], [-1350, 1500]] },
   // Südlich der Stadt.
   { von: 'echaz-auen', nach: 'streuobstwiese', ueber: [[75, 170]] },
 ];
