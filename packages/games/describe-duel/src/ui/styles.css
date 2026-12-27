@@ -226,3 +226,14 @@
     gap: 1rem;
   }
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): knappere Kästen, damit die Knöpfe zu sehen sind. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .ud-root { gap: 0.3rem; }
+  .ud-team-score { padding-block: 0.1rem; }
+  .ud-team-score strong { font-size: 1.2rem; }
+  .ud-last { padding-block: 0.15rem; }
+  .ud-term { padding-block: 0.1rem; }
+  .ud-term-name { font-size: 1.4rem; line-height: 1.15; }
+  .ud-panel { gap: 0.3rem; padding: 0.35rem 0.6rem; }
+}

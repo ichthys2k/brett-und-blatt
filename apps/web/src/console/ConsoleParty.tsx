@@ -97,7 +97,8 @@ export function PartySection({ code }: { code?: string }) {
   return (
     <div className="kns-people-part">
       <h2 className="kns-section-title">👥 {t('party.title')}</h2>
-      <p className="kns-page-sub">{t('party.stageSub')}</p>
+      {/* Ohne Party erklärt `party.noneHint` darunter dasselbe schon. */}
+      {inParty && <p className="kns-page-sub">{t('party.stageSub')}</p>}
         {(state.status === 'gone' || state.status === 'full' || state.status === 'kicked') && (
           <KnsBanner tone="warning">{state.status === 'gone' ? t('party.gone') : state.status === 'full' ? t('party.full') : t('party.kicked')}</KnsBanner>
         )}

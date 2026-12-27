@@ -468,3 +468,13 @@
   background: var(--wr-again);
   border: 1px solid var(--color-line);
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): Fragekarte knapper, damit die Antworten zu sehen sind. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .wr-side { gap: 0.3rem; }
+  .wr-die { zoom: 0.7; }
+  .wr-card-head { padding-block: 0.15rem; }
+  .wr-question { margin: 0.25rem 0.6rem; font-size: 0.95rem; line-height: 1.25; }
+  .wr-q-image-wrap { margin-bottom: 0.25rem; }
+  .wr-q-image-wrap .wr-q-image { max-height: 5.5rem; }
+}

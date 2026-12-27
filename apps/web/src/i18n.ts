@@ -111,6 +111,8 @@ const de = {
   'play.more': 'Weitere Aktionen',
   'play.systemContext': 'Diese Partie',
   'play.table3d': '3D-Tisch',
+  'play.fullscreen': 'Vollbild',
+  'play.fullscreenExit': 'Vollbild beenden',
   'play.countdownGo': 'Los!',
   'play.confirm.toggle': 'Zug bestätigen',
   'play.confirm.hint': 'Ein gewählter Zug wird erst nach „Setzen“ ausgeführt. Gilt auf diesem Gerät.',
