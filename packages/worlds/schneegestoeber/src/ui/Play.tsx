@@ -38,7 +38,7 @@ const clock = (s: number): string => `${Math.floor(Math.max(0, s) / 60)}:${Strin
 /** Reihenfolge der Tastenhilfe am Boden. */
 const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.jump, HUD_ACTIONS.sprint, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.drop, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
 /** Controller-Taste je Hinweisknopf; alles Übrige liegt auf der Kontexttaste LT. */
-const PROMPT_KEY: Readonly<Record<string, string>> = { Absprung: 'Leertaste', Karte: 'M', Fertig: 'T' };
+const PROMPT_KEY: Readonly<Record<string, string>> = { Absprung: 'Leertaste', Karte: 'M', Fertig: 'R' };
 const PROMPT_PAD: Readonly<Record<string, string>> = { Absprung: 'A', Karte: 'Select', Fertig: 'Kreuz hoch' };
 /** Dasselbe mit der Brille. */
 const PROMPT_VR: Readonly<Record<string, string>> = { Absprung: 'A', Fertig: 'X' };
@@ -168,10 +168,10 @@ export function Play(p: PlayProps) {
 
   const act = useCallback(
     (action: ActionId) => {
-      // Am Rechner wendet „Benutzen“ den gewählten Platz an, wenn vor einem nichts zu tun ist.
+      // Am Rechner holt „Benutzen“ (R) neue Schneebälle, wenn vor einem nichts zu tun ist (Cornelius 26.12.2026).
       if (action === HUD_ACTIONS.use) {
         const me = store.view?.own.find((f) => f.id === store.me);
-        if ((device === 'keyboard' || device === 'mouse') && me?.state === 'up' && !controller.contextAt(me) && me.bar[controller.cursor]) controller.applySlot();
+        if ((device === 'keyboard' || device === 'mouse') && me?.state === 'up' && !controller.contextAt(me) && !store.driving()) controller.togglePack();
         else controller.use();
       } else if (action === HUD_ACTIONS.drop) controller.dropSlot();
       else if (action === HUD_ACTIONS.catch) controller.catchBall();
@@ -264,6 +264,8 @@ export function Play(p: PlayProps) {
     .sort((a, b) => (a.action ? LEGEND.indexOf(a.action) : -1) - (b.action ? LEGEND.indexOf(b.action) : -1))
     .slice(0, KEY_LEGEND_MAX)
     .map((e) => (driving && e.action === null && e.verb === 'Laufen' ? { ...e, verb: 'Lenken' } : e))
+    // Am Rechner steht beim Formen R, die Taste zum Nachladen (T geht weiter).
+    .map((e) => (e.action === HUD_ACTIONS.pack && (device === 'keyboard' || device === 'mouse') ? { ...e, key: 'R', verb: 'Bälle holen' } : e))
     .map((e) => (e.action === HUD_ACTIONS.slot ? { ...e, key: `LB, ${e.key}` } : e));
   // Der Hechtsprung liegt wie in der Lobby auf X (Tastatur und Controller) und hat keine eigene Aktion im HUD.
   if (!flying && !driving && me?.state === 'up' && (device === 'keyboard' || device === 'mouse' || device === 'gamepad')) legend.splice(2, 0, { action: null, key: 'X', verb: 'Hecht' });

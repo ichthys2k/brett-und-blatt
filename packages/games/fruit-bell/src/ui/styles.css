@@ -421,3 +421,38 @@
       repeating-linear-gradient(90deg, #6b4423 0 22px, #5f3b1d 22px 44px);
   }
 }
+
+/* Handy im Querformat: keine Mindesthöhe; allein am Gerät liegen die Karten links und die Glocke rechts daneben. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .og-table {
+    min-height: 0;
+    gap: 0.3rem;
+    padding: 0.35rem;
+  }
+
+  .og-table[data-zones='0'],
+  .og-table[data-zones='1'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .og-table[data-zones='0'] > .og-head,
+  .og-table[data-zones='1'] > .og-head {
+    grid-column: 1 / -1;
+  }
+
+  .og-table[data-zones='0'] > .og-seats,
+  .og-table[data-zones='1'] > .og-seats {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+  }
+
+  .og-table[data-zones='0'] > .og-center,
+  .og-table[data-zones='1'] > .og-center {
+    grid-column: 2;
+    grid-row: 2;
+    height: 100%;
+  }
+}

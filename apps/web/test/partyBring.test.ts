@@ -26,7 +26,6 @@ describe('Party geht mit in 3D-Räume', () => {
   it('nimmt die Party nur in private Räume ohne Klasse mit', () => {
     expect(mayBringParty(lobby(false))).toBe(true);
     expect(mayBringParty(lobby(true))).toBe(false);
-    expect(mayBringParty({ ...lobby(false), klassendorf: {} })).toBe(false);
     expect(mayBringParty({ ...lobby(false), klassenstadt: {} })).toBe(false);
     expect(mayBringParty({ ...lobby(false), dorf: true })).toBe(false);
     expect(mayBringParty({ ...lobby(false), tavern: true })).toBe(false);

@@ -21,7 +21,7 @@ import {
 import { CLASS_LEVELS, classLevelName, type ClassLevel } from '@brett-und-blatt/engine/raetsel/levels';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadClassRiddles, setClassLevel, useClassLevel } from '../classLevel';
-import { displayVariant, learnTopics, topicChoiceItems, topicGroup, topicLabel, type CatalogTopic } from './learnTopics';
+import { displayVariant, learnTopics, topicChoiceItems, topicGroup, topicLabel, withoutOfficialCopies, type CatalogTopic } from './learnTopics';
 import { OfficialOnlyNote, useOwnContentLocked } from './ownContent';
 import { LIBRARY_KEY } from './PackPicker';
 
@@ -163,10 +163,13 @@ function choicesOf(sources: readonly LearnSource[], kinds: readonly LearnKind[],
 export function mergedChoices(sources: readonly LearnSource[], official: readonly CatalogTopic[], kinds: readonly LearnKind[], min: number, display: ImageDisplay): Choice[] {
   const byKey = new Map(choicesOf(sources, kinds, 0, display).map((c) => [c.key, c]));
   const variant = displayVariant(display);
+  // Neben dem offiziellen Thema zählen übernommene Karten nicht noch einmal.
+  const added = new Map(choicesOf(sources.map(withoutOfficialCopies), kinds, 0, display).map((c) => [c.key, c]));
   for (const topic of official) {
     const counts = topic.counts[variant];
     const local = byKey.get(topic.key);
-    const total = (k: LearnKind) => (counts[k] ?? 0) + (local && local.kind === k ? local.items.length : 0);
+    const extra = added.get(topic.key);
+    const total = (k: LearnKind) => (counts[k] ?? 0) + (extra && extra.kind === k ? extra.items.length : 0);
     const kind = [...kinds].sort((a, b) => total(b) - total(a))[0]!;
     if (total(kind) === 0) continue;
     byKey.set(topic.key, { key: topic.key, group: topicGroup(topic), label: topicLabel(topic), name: topic.topic, items: local?.items ?? [], kind, count: total(kind), packs: topic.packs });

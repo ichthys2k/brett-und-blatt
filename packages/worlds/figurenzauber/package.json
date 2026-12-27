@@ -7,7 +7,8 @@
   "description": "Figurenzauber: verdeckte Rollen in 3D. Reine Rundenlogik und Kartenbeschreibung, gerechnet nur auf dem Server.",
   "exports": {
     ".": "./src/index.ts",
-    "./burg-decor": "./src/burg/decor.ts"
+    "./burg-decor": "./src/burg/decor.ts",
+    "./schule-decor": "./src/schule/decor.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

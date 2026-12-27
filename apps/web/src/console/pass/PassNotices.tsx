@@ -1,6 +1,7 @@
 import { askConfirm, KnsBanner, KnsButton } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { runDeletion, useDeletion } from '../../lib/passDelete';
+import { takePassDeleted } from '../../lib/passDeletedFlag';
 import { passBook } from '../../lib/passes';
 import { removePassCompletely } from '../../lib/passRemove';
 import { currentPassInfo, usePassDeletedElsewhere } from '../../lib/playerPass';
@@ -37,6 +38,20 @@ export function PassDeletedNotice() {
       }
     >
       <p>Er wurde auf einem anderen Gerät überall gelöscht. Auf diesem Gerät liegen seine Daten noch; gesichert wird nichts mehr.</p>
+    </KnsBanner>
+  );
+}
+
+/** Einmal nach dem Neuladen: Das Löschen hat geklappt. */
+export function PassGoneNotice() {
+  const [notes, setNotes] = useState(takePassDeleted);
+  if (!notes) return null;
+  return (
+    <KnsBanner tone="success" title="Dein Pass wurde gelöscht." onClose={() => setNotes(null)}>
+      <p>Auf anderen Geräten, bei Freunden und in Kopien, die andere schon haben, kann noch etwas davon liegen.</p>
+      {notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
     </KnsBanner>
   );
 }

@@ -1,13 +1,13 @@
 /*
- * Stausee Glems (Oberbecken des Pumpspeicherwerks) auf der Alb südöstlich der Achalm: Maße, Umriss und die Form des
+ * Stausee Glems (Oberbecken des Pumpspeicherwerks) nordöstlich der Achalm: Maße, Umriss und die Form des
  * Geländes. Der Umriss stammt aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL, Weg 24469374), waagrecht im Maßstab
- * 1:3, die Höhe von Damm und Wasser ungefähr wie in Wirklichkeit. Er liegt außerhalb der Baureichweite (`WELT_ALT`),
- * berührt also nichts Gebautes. Rein, ohne three und DOM; über `relief.ts` rechnet auch der Spieleserver damit.
+ * 1:3, die Höhe von Damm und Wasser ungefähr wie in Wirklichkeit. Der Damm steht als flacher Hügel im Tal
+ * (Krone auf 20 m), damit Achalm und Oststraße frei bleiben. Rein, ohne three und DOM; über `relief.ts` rechnet auch der Spieleserver damit.
  */
 
-export const SEE = { x: 760, z: 1340 } as const;
+export const SEE = { x: 615, z: -212 } as const;
 /** Höhe der Dammkrone und des Beckengrunds in Metern. */
-export const KRONE_Y = 72;
+export const KRONE_Y = 20;
 export const DAMM_HOEHE = 19.2;
 export const GRUND_Y = KRONE_Y - DAMM_HOEHE;
 
@@ -81,11 +81,11 @@ export function stauseeHoehe(x: number, z: number, h: number): number {
 /** Liegt `(x, z)` im Becken oder auf dem Damm (samt `rand` Metern davor)? Dort wächst nichts. */
 export const imStausee = (x: number, z: number, rand = 30): boolean => Math.abs(x - SEE.x) < 200 && Math.abs(z - SEE.z) < 190 && seeLage(x, z).d < AUSSEN + rand;
 
-/** Wanderweg von der Achalm hinauf zur Infotafel an der Nordseite (Meter); nur Farbe, das Gelände bleibt. */
-export const SEEWEG: readonly (readonly [number, number])[] = [[476, 660], [500, 730], [560, 850], [620, 960], [690, 1080], [720, 1190], [756, 1262], [766, 1290]];
+/** Wanderweg vom Fuß der Achalm hinauf zur Infotafel an der Nordseite (Meter); nur Farbe, das Gelände bleibt. */
+export const SEEWEG: readonly (readonly [number, number])[] = [[484, -20], [524, -90], [545, -180], [555, -262], [590, -272], [617, -262]];
 
 export function seewegAbstand(x: number, z: number): number {
-  if (x < 440 || x > 800 || z < 630 || z > 1320) return Infinity;
+  if (x < 450 || x > 650 || z < -310 || z > 0) return Infinity;
   let best = Infinity;
   for (let i = 0; i + 1 < SEEWEG.length; i += 1) {
     const [ax, az] = SEEWEG[i]!;

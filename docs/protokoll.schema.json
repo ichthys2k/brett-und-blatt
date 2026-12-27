@@ -1672,18 +1672,6 @@
           "properties": {
             "type": {
               "type": "string",
-              "const": "closeVillage"
-            }
-          },
-          "required": [
-            "type"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
               "const": "tableRound"
             },
             "ort": {
@@ -2368,6 +2356,78 @@
           "properties": {
             "act": {
               "type": "string",
+              "const": "power"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "sneak"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "map"
+            },
+            "map": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "map"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "say"
+            },
+            "say": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "act",
+            "say"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "quiet"
+            },
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "act",
+            "on"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
               "const": "guess"
             },
             "targets": {
@@ -2399,6 +2459,37 @@
         "id",
         "level"
       ]
+    },
+    "FzCue": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "spell",
+            "lantern",
+            "noise"
+          ]
+        },
+        "at": {
+          "$ref": "#/definitions/Vec3"
+        },
+        "noise": {
+          "type": "string",
+          "enum": [
+            "duct",
+            "spring",
+            "tiles",
+            "secret"
+          ],
+          "description": "Nur `noise`: was zu hören ist (Schacht, Trampolin, Dach, Geheimweg)."
+        }
+      },
+      "required": [
+        "kind",
+        "at"
+      ],
+      "description": "Etwas Hörbares, das man nicht sieht: nur die Art und der ungefähre Ort (auf ein Raster gerundet), nie wer. Berühren und Karte klingen gleich."
     },
     "FzEffect": {
       "type": "object",
@@ -2555,6 +2646,11 @@
             "pickup",
             "seal",
             "escape",
+            "power",
+            "sneak",
+            "map",
+            "say",
+            "quiet",
             "guess"
           ]
         },
@@ -2601,6 +2697,11 @@
         "running": {
           "type": "boolean",
           "description": "Hat die Raumleitung gestartet? Dann folgt Runde auf Runde."
+        },
+        "quiet": {
+          "type": "boolean",
+          "const": true,
+          "description": "Die Raumleitung hat Sätze und Gesten ausgeschaltet."
         },
         "present": {
           "type": "number"
@@ -2672,6 +2773,10 @@
                 "readyAt"
               ],
               "description": "Nur wer die Laterne trägt: ab wann sie wieder leuchtet."
+            },
+            "sneakAt": {
+              "type": "number",
+              "description": "Nur Verwandler auf Karten mit Geheimwegen: ab wann er wieder hindurch kann."
             },
             "guess": {
               "type": "array",
@@ -2768,6 +2873,33 @@
         },
         "ending": {
           "$ref": "#/definitions/FzEnding"
+        },
+        "dark": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number"
+            },
+            "until": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "from",
+            "until"
+          ],
+          "description": "Der Strom liegt beim Aufzug: Das Licht ist aus (Serverzeit, ms)."
+        },
+        "powerAt": {
+          "type": "number",
+          "description": "Ab wann der Stromschalter wieder greift (nur Karten mit Schalter)."
+        },
+        "glowing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Nur im Dunkeln: wessen getragene Laterne man leuchten sieht."
         }
       },
       "required": [
@@ -4074,20 +4206,6 @@
           "const": true,
           "description": "Hier gibt es Einladungen in die Party (`partyInvite`): privater Raum der Stadt, keine Klasse."
         },
-        "klassendorf": {
-          "type": "object",
-          "properties": {
-            "quiet": {
-              "type": "boolean",
-              "const": true
-            },
-            "closed": {
-              "type": "boolean",
-              "const": true
-            }
-          },
-          "description": "Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen."
-        },
         "figurenzauber": {
           "type": "boolean",
           "const": true,
@@ -4592,6 +4710,24 @@
             },
             "effect": {
               "$ref": "#/definitions/FzEffect"
+            },
+            "cue": {
+              "$ref": "#/definitions/FzCue"
+            },
+            "said": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "say": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "from",
+                "say"
+              ]
             },
             "correct": {
               "type": "object",

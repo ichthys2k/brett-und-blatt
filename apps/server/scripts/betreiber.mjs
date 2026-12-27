@@ -6,13 +6,116 @@
 //          … betreiber.mjs <Server-Adresse> zeitpunkt <Art> <Kennung> <Zeit>                    nur ansehen
 //          … betreiber.mjs <Server-Adresse> zuruecksetzen <Art> <Kennung> <Zeit|Lesezeichen>     mit Rückfrage
 // Zeit: 2026-12-24T10:00 (Ortszeit dieses Rechners) oder mit Zeitzone (…Z, …+01:00).
+// Daten eines ausgeschalteten Schalters löschen (docs/betreiber.md, „Daten ausgeschalteter Funktionen löschen“), immer erst Probelauf, dann Rückfrage:
+//          … betreiber.mjs <Server-Adresse> aufraeumen <Schalter>                    alles (bei Klassen-Schaltern mit CLOUDFLARE_API_TOKEN, nur Leserecht)
+//          … betreiber.mjs <Server-Adresse> aufraeumen <Schalter> <Klassencode>      nur diese Klasse
 // Der Schlüssel steht nur in der Umgebungsvariable, nie in der Befehlszeile, im Repo oder im Chat.
+import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { deletePass, parsePlayerCode, parseRescueCode } from './pass-loeschen.mjs';
 
 const [server, kind, target] = process.argv.slice(2);
 const key = process.env.OPERATOR_KEY;
 if (server && key && (kind === 'zeitpunkt' || kind === 'zuruecksetzen')) await rewind(...process.argv.slice(4));
+
+if (server && key && kind === 'aufraeumen') await cleanup(target, process.argv[5]);
+
+/** Kennungen aller Klassen mit Daten, von Cloudflare aufgelistet: Der Spieleserver selbst kann seine Speicher nicht aufzählen. */
+async function classIds() {
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!token) {
+    console.error('Für alle Klassen fehlt CLOUDFLARE_API_TOKEN (Leserecht „Workers Scripts“, siehe docs/betreiber.md). Eine einzelne Klasse geht mit ihrem Code dahinter.');
+    process.exit(2);
+  }
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const [account, script] = [/"account_id":\s*"([0-9a-f]{32})"/, /"name":\s*"([^"]+)"/].map((pattern) => pattern.exec(config)[1]);
+  const base = `https://api.cloudflare.com/client/v4/accounts/${account}/workers/durable_objects/namespaces`;
+  const get = async (url) => {
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.success) {
+      console.error('Cloudflare antwortet nicht wie erwartet:', response.status, JSON.stringify(body.errors ?? []));
+      process.exit(1);
+    }
+    return body;
+  };
+  const spaces = (await get(`${base}?per_page=1000`)).result.filter((space) => space.class === 'ClassRoom' && space.script === script);
+  if (spaces.length !== 1) {
+    console.error(`Der Speicher der Klassen ist bei Cloudflare nicht eindeutig zu finden (${spaces.length} Treffer).`);
+    process.exit(1);
+  }
+  const ids = [];
+  for (let cursor = ''; ; ) {
+    const page = await get(`${base}/${spaces[0].id}/objects?limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    ids.push(...page.result.filter((object) => object.hasStoredData).map((object) => object.id));
+    cursor = page.result_info?.cursor ?? '';
+    if (!cursor || page.result.length === 0) return ids;
+  }
+}
+
+/** Zählt, was ein ausgeschalteter Schalter hinterlassen hat, und löscht es nach Rückfrage; beendet das Programm. */
+async function cleanup(feature, code) {
+  if (!feature || !/^[a-z-]+$/.test(feature)) {
+    console.error('Aufruf: … aufraeumen <Schalter> [Klassencode]');
+    process.exit(2);
+  }
+  const call = async (body) => {
+    const response = await fetch(`${server.replace(/\/$/, '')}/betreiber/aufraeumen/${feature}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, value: await response.json().catch(() => ({})) };
+  };
+  const stop = (answer) => {
+    console.error(answer.status, answer.value.hinweis ?? '', JSON.stringify(answer.value));
+    process.exit(1);
+  };
+  // Ohne Ziel sagt der Server bei Klassen-Schaltern „ziel“; alle anderen Fehler (Schalter an, unbekannt) kommen so vor der langen Liste.
+  let batches = [code ? { klasse: code } : {}];
+  let first = await call(batches[0]);
+  if (first.value.error === 'ziel' && !code) {
+    const ids = await classIds();
+    console.log(`${ids.length} Klassen gefunden.`);
+    batches = [];
+    for (let i = 0; i < ids.length; i += 50) batches.push({ klassen: ids.slice(i, i + 50) });
+    first = null;
+  }
+  const found = [];
+  for (const batch of batches) {
+    const answer = first ?? (await call(batch));
+    if (answer.status !== 200) stop(answer);
+    found.push({ batch, value: answer.value });
+  }
+  const total = (field) => found.reduce((sum, { value }) => sum + (value[field] ?? 0), 0);
+  const count = total('eintraege');
+  console.log(`Probelauf „${feature}“: ${count} Einträge an ${total('speicher')} Stellen.`);
+  if (total('ausgelassen')) console.log(`${total('ausgelassen')} Klassen stehen auf der Testliste und bleiben unberührt.`);
+  if (total('fehlt')) console.log(`${total('fehlt')} Speicher enthalten keine Klasse (mehr).`);
+  if (count === 0) {
+    console.log('Nichts zu löschen.');
+    process.exit(0);
+  }
+  const ask = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await ask.question(`Zum endgültigen Löschen „${feature} ${count}“ eingeben: `);
+  ask.close();
+  if (answer.trim() !== `${feature} ${count}`) {
+    console.error('Abgebrochen, nichts gelöscht.');
+    process.exit(1);
+  }
+  let deleted = 0;
+  for (const { batch, value } of found) {
+    if (!value.eintraege) continue;
+    const done = await call({ ...batch, loeschen: true, bestaetigt: `${feature} ${value.eintraege}` });
+    deleted += done.value.geloescht ?? 0;
+    if (done.status !== 200) {
+      console.error(`Bis hierher gelöscht: ${deleted} von ${count}. Der Aufruf lässt sich wiederholen.`);
+      stop(done);
+    }
+  }
+  console.log(`Gelöscht: ${deleted} Einträge.`);
+  process.exit(0);
+}
 
 if (server && key && kind === 'pass') await removePass();
 
@@ -71,7 +174,7 @@ async function rewind(art, id, when) {
 }
 
 if (!server || !['turnier', 'klasse', 'serie', 'org'].includes(kind) || !target || !key) {
-  console.error('Aufruf: OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> turnier|klasse|serie|org <Code>\n   oder: SPIELERCODE=… RETTUNGSCODE=… … <Server-Adresse> pass\n   oder: … <Server-Adresse> zeitpunkt|zuruecksetzen klasse|org|sicherung|welt|baustelle <Kennung> <Zeit>');
+  console.error('Aufruf: OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> turnier|klasse|serie|org <Code>\n   oder: SPIELERCODE=… RETTUNGSCODE=… … <Server-Adresse> pass\n   oder: … <Server-Adresse> zeitpunkt|zuruecksetzen klasse|org|sicherung|welt|baustelle <Kennung> <Zeit>\n   oder: … <Server-Adresse> aufraeumen <Schalter> [Klassencode]');
   process.exit(2);
 }
 const response = await fetch(`${server.replace(/\/$/, '')}/betreiber/${kind}/${encodeURIComponent(target)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${key}` } });

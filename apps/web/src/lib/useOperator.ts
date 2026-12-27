@@ -1,4 +1,4 @@
-import { parseOrgCode, type OpenRoomListing, type OrgRequestListing } from '@brett-und-blatt/online';
+import { parseOrgCode, type OrgRequestListing, type TournamentOperatorEntry } from '@brett-und-blatt/online';
 import { useState } from 'react';
 import { GAME_SERVER } from './server';
 
@@ -8,13 +8,13 @@ export type OperatorKind = 'turnier' | 'klasse' | 'serie' | 'org';
 export const operatorWhat = (what: OperatorKind) => (what === 'turnier' ? 'Das Turnier' : what === 'serie' ? 'Die Serie' : what === 'org' ? 'Die Organisation' : 'Die Klasse');
 
 /**
- * Betreiber-Werkzeuge (`#/betreiber`): mit dem Betreiber-Schlüssel offene Turniere und Anträge laden, löschen,
+ * Betreiber-Werkzeuge (`#/betreiber`): mit dem Betreiber-Schlüssel alle bekannten Turniere und Anträge laden, löschen,
  * freigeben, sperren. Aus `screens/Operator.tsx` herausgelöst (#652); Rückfragen stellt die jeweilige Oberfläche.
  * Der Schlüssel bleibt nur im Speicher der Seite.
  */
 export function useOperator() {
   const [key, setKey] = useState('');
-  const [list, setList] = useState<OpenRoomListing[] | null>(null);
+  const [list, setList] = useState<TournamentOperatorEntry[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [kind, setKind] = useState<OperatorKind>('turnier');
   const [requests, setRequests] = useState<OrgRequestListing[] | null>(null);
@@ -34,7 +34,7 @@ export function useOperator() {
     try {
       const { status, body } = await call('GET', 'liste');
       if (status === 200) {
-        setList((body.turniere as OpenRoomListing[]) ?? []);
+        setList((body.alle as TournamentOperatorEntry[]) ?? []);
         const desk = await call('GET', 'antraege');
         setRequests(desk.status === 200 ? ((desk.body.antraege as OrgRequestListing[]) ?? []) : null);
       } else {

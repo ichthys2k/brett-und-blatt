@@ -66,6 +66,7 @@
     "@brett-und-blatt/game-go": "workspace:*",
     "@brett-und-blatt/game-drachenspiel": "workspace:*",
     "@brett-und-blatt/game-elevens": "workspace:*",
+    "@brett-und-blatt/game-five-wins": "workspace:*",
     "@brett-und-blatt/game-four-in-a-row": "workspace:*",
     "@brett-und-blatt/game-mau-mau": "workspace:*",
     "@brett-und-blatt/game-mill": "workspace:*",
@@ -87,7 +88,7 @@
     "@react-three/xr": "6.6.32",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "uqr": "0.1.3",
     "@brett-und-blatt/game-category-sprint": "workspace:*",
     "@brett-und-blatt/game-duck-rally": "workspace:*",
@@ -101,9 +102,9 @@
     "@brett-und-blatt/game-word-salad": "workspace:*"
   },
   "devDependencies": {
-    "@types/three": "0.187.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "vite": "~8.4.4",
-    "wrangler": "4.174.0"
+    "@types/three": "0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "~8.4.5",
+    "wrangler": "4.177.0"
   }
 }

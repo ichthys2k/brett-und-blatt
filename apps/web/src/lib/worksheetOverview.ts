@@ -1,4 +1,4 @@
-import { mathToPlain, worksheetItemBase, type LearnItem, type LearnKind, type Worksheet, type WorksheetBlock } from '@brett-und-blatt/engine';
+import { classifyLearnItem, mathToPlain, worksheetItemBase, type LearnItem, type LearnKind, type Worksheet, type WorksheetBlock } from '@brett-und-blatt/engine';
 import type { LearnSource, LearnTopic } from '@brett-und-blatt/ui';
 
 /*
@@ -87,6 +87,30 @@ export function sheetsOfItems(items: readonly LearnItem[], usage: ReadonlyMap<st
 
 export const sheetsOfTopic = (topic: Pick<LearnTopic, 'parts'>, usage: ReadonlyMap<string, readonly Worksheet[]>): Worksheet[] =>
   sheetsOfItems(topic.parts.flatMap((p) => p.items), usage);
+
+/**
+ * Blätter, die ein Thema benutzen, ohne dessen Pakete zu laden: Jeder Eintrag auf einem Blatt nennt Stapel und Schlagwörter,
+ * daraus folgt sein Thema. Der Stoff auf dem Gerät wird zusätzlich über die Kennungen gefunden.
+ */
+export function sheetsOfSummary(topic: Pick<LearnTopic, 'parts' | 'subject' | 'grade' | 'topic'>, sheets: readonly Worksheet[], usage: ReadonlyMap<string, readonly Worksheet[]>): Worksheet[] {
+  const out = new Set(sheetsOfTopic(topic, usage));
+  const official = topic.parts.find((p) => p.source.key.startsWith('bub:'));
+  if (official && usage.size) {
+    const name = topic.topic.toLocaleLowerCase('de');
+    for (const sheet of sheets) {
+      const used = sheet.blocks.some(
+        (block) =>
+          block.type === 'exercise' &&
+          block.items.some((item) => {
+            const info = classifyLearnItem(item, official.source.key);
+            return info.subject === topic.subject && info.grade === topic.grade && info.topic.toLocaleLowerCase('de') === name;
+          }),
+      );
+      if (used) out.add(sheet);
+    }
+  }
+  return [...out];
+}
 
 // ---------------------------------------------------------------- Blätter nach Reihe
 

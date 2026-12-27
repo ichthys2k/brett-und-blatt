@@ -3,6 +3,7 @@ import { LOBBY_PHRASES } from '@brett-und-blatt/online';
 import { describe, expect, it } from 'vitest';
 import { MUTSCHEL_HUD } from '../src/hud';
 import { SICHT, ortTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../src/vr';
+import { endeTafel, laufTafel, wahlTafel } from '../src/vrTurm';
 
 const SCHUTZ = { blase: true, ruhe: false };
 const ids = (ansicht: VrSagenAnsicht) => tafelTargets(tafelLayout(sagenTafel(ansicht, SCHUTZ))).map((c) => c.id);
@@ -49,5 +50,34 @@ describe('Mutschelbach in VR', () => {
 
   it('lässt die Sichtweiten am Bildschirm unverändert', () => {
     expect(SICHT.bildschirm).toEqual({ fern: 800, nah: 380, gelaende: 800, zelleFern: 160, zelleNah: 64, nebel: [440, 1040], jederBaum: 1, zelleAue: 64, aue: 180 });
+  });
+});
+
+describe('Turmbau und Stausee in der Brille', () => {
+  const frage = (choices: string[], image?: string, tippen = false) => laufTafel({ id: 'turm-lauf', titel: 'Turmbau', stand: '3 / 30', rang: 'Du 3', frage: { prompt: 'Was ist $\\frac{1}{2}$ von 8?', choices, image, tippen } });
+  const felder = (model: ReturnType<typeof frage>) => tafelTargets(tafelLayout(model)).map((c) => c.id);
+
+  it('bietet Stufen, Antworten, Leitung und Aufhören als große Ziele an', () => {
+    const stufen = laufTafel({ id: 'see-lauf', titel: 'Stausee', stand: '0', rang: '', stufen: [1, 2, 3].map((stufe) => ({ stufe, name: `Stufe ${stufe}`, lohn: '+1' })), leitung: { pause: true, anheben: true } });
+    expect(felder(stufen)).toEqual(['stufe:1', 'stufe:2', 'stufe:3', 'pause', 'anheben', 'ende']);
+    expect(felder(frage(['1', '2', '3', '4']))).toEqual(['antwort:0', 'antwort:1', 'antwort:2', 'antwort:3', 'ende']);
+    expect(smallestTarget(tafelLayout(stufen))).toBeGreaterThanOrEqual(0.052);
+  });
+
+  it('schreibt lange Antworten aus und verweist bei Bild und Tippen an den Bildschirm', () => {
+    const lang = 'eine sehr lange Antwort mit vielen Wörtern';
+    const texte = tafelLayout(frage([lang, 'kurz'])).cells.map((c) => c.label).join(' ');
+    expect(texte).toContain('eine sehr lange Antwort');
+    expect(felder(frage(['a', 'b']))).not.toContain('bildschirm');
+    expect(felder(frage(['a', 'b'], '🍎🍎'))).not.toContain('bildschirm');
+    expect(felder(frage(['a', 'b'], 'figur:uhr(3; 0)'))).toContain('bildschirm');
+    expect(felder(frage([], undefined, true))).toEqual(['bildschirm', 'ende']);
+  });
+
+  it('rahmt die Wahl und bietet im Ergebnis Zurück und Nochmal', () => {
+    const wahl = tafelLayout(wahlTafel({ id: 'turm-wahl', titel: 'Turmbau', gruppen: [{ key: 'bots', werte: [['0', 'Keine'], ['1', '1 Bot']], wert: '1' }], knoepfe: [{ id: 'start', label: 'Turm bauen' }] }));
+    expect(wahl.cells.filter((c) => c.active).map((c) => c.id)).toEqual(['bots:1']);
+    expect(tafelTargets(wahl).map((c) => c.id)).toEqual(['bots:0', 'bots:1', 'start']);
+    expect(tafelTargets(tafelLayout(endeTafel('turm-ende', 'Geschafft!', ['x'], 'Zurück', true))).map((c) => c.id)).toEqual(['ende', 'nochmal']);
   });
 });

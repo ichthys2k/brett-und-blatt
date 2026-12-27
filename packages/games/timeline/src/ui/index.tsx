@@ -174,10 +174,12 @@ function BandBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boar
       <SpeakButton speak={speech.speak} label="Karte vorlesen" />
       {canAnswer && (
         <>
-          <BandList band={band} pick={pick} onPick={setPick} />
-          <button type="button" className="tl-send bub-game-button bub-game-primary" disabled={pick === null} onClick={() => pick !== null && onMove({ type: 'answer', answer: [pick] })}>
-            Festlegen
-          </button>
+          <div className="tl-answer">
+            <BandList band={band} pick={pick} onPick={setPick} />
+            <button type="button" className="tl-send bub-game-button bub-game-primary" disabled={pick === null} onClick={() => pick !== null && onMove({ type: 'answer', answer: [pick] })}>
+              Festlegen
+            </button>
+          </div>
         </>
       )}
       {answering && !canAnswer && (
@@ -252,23 +254,25 @@ function OrderBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boa
       {canAnswer && (
         <>
           <p className="tl-hint">{question.scale === 'number' ? 'Die kleinste Zahl nach oben' : 'Das Früheste nach oben'}</p>
-          <ol className="tl-list">
-            {order.map((item, place) => (
-              <li key={item} className="tl-row bub-speaking-target" data-speaking={speech.part === place + 1 || undefined}>
-                <QuestionMedia image={question.images?.[item]} alt={question.items[item]} wrapClassName="tl-figure" compact />
-                <span className="tl-name">{math(question.items[item])}</span>
-                <button type="button" className="tl-arrow" aria-label={`${mathToPlain(question.items[item]!)} nach oben`} disabled={place === 0} onClick={() => swap(place, place - 1)}>
-                  ▲
-                </button>
-                <button type="button" className="tl-arrow" aria-label={`${mathToPlain(question.items[item]!)} nach unten`} disabled={place === order.length - 1} onClick={() => swap(place, place + 1)}>
-                  ▼
-                </button>
-              </li>
-            ))}
-          </ol>
-          <button type="button" className="tl-send bub-game-button bub-game-primary" onClick={() => onMove({ type: 'answer', answer: order })}>
-            Abgeben
-          </button>
+          <div className="tl-answer">
+            <ol className="tl-list">
+              {order.map((item, place) => (
+                <li key={item} className="tl-row bub-speaking-target" data-speaking={speech.part === place + 1 || undefined}>
+                  <QuestionMedia image={question.images?.[item]} alt={question.items[item]} wrapClassName="tl-figure" compact />
+                  <span className="tl-name">{math(question.items[item])}</span>
+                  <button type="button" className="tl-arrow" aria-label={`${mathToPlain(question.items[item]!)} nach oben`} disabled={place === 0} onClick={() => swap(place, place - 1)}>
+                    ▲
+                  </button>
+                  <button type="button" className="tl-arrow" aria-label={`${mathToPlain(question.items[item]!)} nach unten`} disabled={place === order.length - 1} onClick={() => swap(place, place + 1)}>
+                    ▼
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <button type="button" className="tl-send bub-game-button bub-game-primary" onClick={() => onMove({ type: 'answer', answer: order })}>
+              Abgeben
+            </button>
+          </div>
         </>
       )}
       {view.phase === 'answer' && !canAnswer && <p className="tl-hint">Warte auf die anderen …</p>}

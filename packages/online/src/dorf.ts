@@ -1,6 +1,6 @@
 /**
  * Altes öffentliches Dorf (Etappe D1, #1837) – seit Paket D2 (#2161) nicht mehr öffentlich: Die öffentliche Lobby ist
- * Mutschelbach (`mutschelbach.ts`), das Dorf nur noch ein Experiment mit privaten Räumen und dem Klassendorf. Geblieben
+ * Mutschelbach (`mutschelbach.ts`), das Dorf nur noch ein Experiment mit privaten Räumen. Geblieben
  * sind die reservierten Raumcodes („🍌🍌🍌🍌“ = Dorf 1), damit zufällige Raumcodes sie weiter meiden und alte Instanzen
  * nicht mit neuen Räumen kollidieren; wer noch in einer solchen Instanz ist, wird nicht hinausgeworfen. Der Raumtyp
  * selbst (`Room.makeDorf`, `RoomMessage.dorf`) dient jetzt den Instanzen der Stadt.

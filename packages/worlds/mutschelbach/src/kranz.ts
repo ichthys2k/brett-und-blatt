@@ -3,7 +3,7 @@
  * Wege von der Stadt und die verrauschte Küste. Innerhalb von `HEIM_R` ändert sich nichts. Alles in Weltkoordinaten, rein,
  * ohne three und DOM; über `grund.ts` landet dieses Modul auch im Spieleserver.
  */
-import { echazDistance } from './geografie';
+import { flussDistance } from './geografie';
 import { valueNoise } from './rng';
 
 /** Radius der Heimat: Darin bleiben Höhe und Inhalt, wie sie waren. */
@@ -12,11 +12,14 @@ export const HEIM_R = 960;
 /** Wege von der Stadt (Ende der Landstraßen) zu den Eingängen der Länder; nach Süden führt der Albweg (`ferne.ts`). */
 export const LAND_WEGE: Readonly<Record<'nord' | 'west' | 'ost', readonly (readonly [number, number])[]>> = {
   // Zum Regenwald.
-  nord: [[0, -280], [-8, -430], [6, -600], [34, -760], [26, -880], [40, -970]],
+  // Über die Neckarbrücke bei x = -110.
+  nord: [[0, -280], [-8, -430], [6, -600], [-110, -648], [-110, -735], [-40, -850], [26, -880], [40, -970]],
   // Zu den Bambusbergen.
-  west: [[0, -280], [-72, -344], [-142, -367], [-412, -358], [-600, -300], [-790, -250], [-960, -240]],
+  // Über die Echazbrücke bei z = -316.
+  west: [[0, -280], [-72, -344], [-142, -367], [-412, -358], [-515, -316], [-580, -316], [-790, -250], [-960, -240]],
   // Zur Wüste.
-  ost: [[280, 0], [450, -60], [620, -150], [800, -220], [900, -245], [1010, -250]],
+  // Nördlich an Achalm und Stausee vorbei.
+  ost: [[280, 0], [200, -120], [420, -240], [560, -300], [700, -290], [850, -230], [1010, -250]],
 };
 
 /** Abstand zu diesen Wegen in Metern; weit weg nur `Infinity`. */
@@ -98,7 +101,7 @@ export function gratHoehe(seed: number, x: number, z: number, pass: number): num
   }
   if (p <= 0) return 0;
   const hoch = 58 + 30 * valueNoise(seed + 115, x, z, 70);
-  return p * hoch * smooth(HEIM_R, HEIM_R + 50, r) * smooth(16, 75, pass) * smooth(12, 80, echazDistance(x, z)) * (1 - smooth(-200, 0, vorDerKueste(seed, x, z)));
+  return p * hoch * smooth(HEIM_R, HEIM_R + 50, r) * smooth(16, 75, pass) * smooth(12, 80, flussDistance(x, z)) * (1 - smooth(-200, 0, vorDerKueste(seed, x, z)));
 }
 
 export type Richtung = 'nord' | 'nordost' | 'ost' | 'suedost' | 'sued' | 'suedwest' | 'west' | 'nordwest';

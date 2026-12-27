@@ -14,6 +14,7 @@ export const BOARD_GAMES = [
   'mill',
   'reversi',
   'gomoku',
+  'five-wins',
   'go',
   'ultimate-tic-tac-toe',
   'factor-grid',
@@ -40,6 +41,7 @@ export function isBoardGame(id: string | null | undefined): id is BoardGameId {
 
 /** Alle Online-Spiele (`apps/server/src/games.ts`, geprüft von `tests/xr-katalog.test.ts`), nach Namen sortiert. */
 const ALL_GAMES: [id: string, name: string][] = [
+  ['five-wins', '5 gewinnt'],
   ['bible-quiz', 'Bibel-Quiz'],
   ['bingo', 'Bingo'],
   ['binokel', 'Binokel'],

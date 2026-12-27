@@ -22,7 +22,7 @@ function known(card: string): { face: CardFace | null; card?: string } {
 
 export function table(view: ElevensState, moves: readonly ElevensMove[], seat: number | null): TableSpec {
   const count = view.hands.length;
-  const zones: Zone[] = [{ kind: 'stock', id: 'stapel', at: [-0.3, 0.05], count: view.stock.length }];
+  const zones: Zone[] = [{ kind: 'stock', id: 'stapel', at: [-0.3, 0.05], count: view.stock.length, takeLabel: 'Ziehen' }];
   const objects: CardObject[] = [];
   COLORS.forEach((color, k) => {
     const id = `reihe-${color}`;

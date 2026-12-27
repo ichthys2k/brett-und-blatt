@@ -1,3 +1,4 @@
+import { listingTime } from '@brett-und-blatt/online';
 import { SEEK_ANY, SEEK_MAX_GAMES, SEEK_MOODS, SEEK_SEATS, type OpenRoomListing, type SeekMood, type SeekNoteView, type SeekSeats } from '@brett-und-blatt/online';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -169,7 +170,7 @@ function TableItem({ room, now }: { room: OpenRoomListing; now: number }) {
       focusId={`room:${room.code}`}
       leading={room.gameEmoji}
       title={room.gameName}
-      meta={`${kind} · ${room.hostName} · ${seats} · ${formatTimeAgo(room.updatedAt, now)}`}
+      meta={`${kind} · ${room.hostName} · ${seats} · ${formatTimeAgo(listingTime(room), now)}`}
       trailing={action}
       label={`${kind}: ${room.gameName}, ${room.hostName}, ${seats}: ${action}`}
       href={openRoomHref(room)}

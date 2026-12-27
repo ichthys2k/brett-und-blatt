@@ -2901,6 +2901,12 @@
   font-weight: 700;
 }
 
+/* Seitenleiste: 320–352 px reichen nicht für alle Knöpfe der Kopfzeile, „⋯“ war abgeschnitten. Wie in der
+   schmalen Handy-Leiste weicht die Gebäck-Taste; die Mutschelstube bleibt über die Zahl daneben erreichbar. */
+:root[data-shell='console'] .kns-table .bub-play-side:not([data-drawer]) .bub-play-head .kns-status-pretzel {
+  display: none;
+}
+
 /* Knöpfe des Tischs wie `KnsButton`; Knöpfe nur mit Zeichen (Name im aria-label) rund wie `KnsIconButton`. */
 :root[data-shell='console'] .kns-table :is(.bub-play-side, .bub-play-bar) .bub-button {
   min-height: var(--kns-target);
@@ -5251,8 +5257,15 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   bottom: 84px;
 }
 /* Am Spieltisch läge die Pille auf Handkarten und Knöpfen (#2212); ohne laufende Party wird sie dort nicht gebraucht. */
-:root[data-shell='console']:has(.kns-table) .bub-party-pill:not([data-in-party]) {
+:root[data-shell='console']:has(.kns-table, .kns-lesson) .bub-party-pill:not([data-in-party]) {
   display: none;
+}
+/* Im Einstieg liegen die Knöpfe unten: Mit laufender Party bekommt die Pille dort einen eigenen Streifen. */
+:root[data-shell='console']:has(.kns-lesson) .bub-party-pill {
+  bottom: 12px;
+}
+:root[data-shell='console']:has(.bub-party-pill[data-in-party]) .kns-lesson {
+  padding-bottom: 68px;
 }
 /* Ein offenes Fenster nicht mit der Pille verdecken (#2383). */
 :root[data-shell='console']:has(.kns-dialog-layer) .bub-party-pill {
@@ -5923,7 +5936,7 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
  */
 :root[data-shell='console']
   :is(.kzl-shell, .b3d-shell, .gpf-shell, .sfv-shell, .spw-shell, .rmp-shell, .mutschelbach-stage,
-    .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run']) {
+    .fzb-shell, .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run']) {
   position: fixed;
   inset: 0;
   z-index: 35;
@@ -5939,7 +5952,7 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
 
 :root[data-shell='console']:has(
     :is(.kzl-shell, .b3d-shell, .gpf-shell, .sfv-shell, .spw-shell, .rmp-shell, .mutschelbach-stage,
-      .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run'])
+      .fzb-shell, .sng-shell:not([data-phase='lobby']), .sba-shell:not([data-phase='lobby']), .abu-shell[data-ameisenbau='run'], .fbl-shell[data-farbenland='run'])
   )
   :is(.kns-bar, .kns-subbar, .kns-nav, .kns-world-return) {
   display: none;
@@ -5990,6 +6003,35 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   gap: var(--kns-gap, 0.75rem);
 }
 
+/* Datentabelle eines Schritts: schmal genug fürs Handy, die Balken sind nur Zierde neben der Zahl. */
+:root[data-shell='console'] .kns-story-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-story-table caption {
+  text-align: left;
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-story-table th,
+:root[data-shell='console'] .kns-story-table td {
+  padding: var(--kns-u);
+  border-bottom: 1px solid currentColor;
+  text-align: left;
+  vertical-align: top;
+  hyphens: auto;
+}
+
+:root[data-shell='console'] .kns-story-mark {
+  display: block;
+  height: calc(1.5 * var(--kns-u));
+  background: currentColor;
+  opacity: 0.55;
+}
+
 /* Auswahlantworten untereinander; lange Sätze brechen um. */
 :root[data-shell='console'] .kns-story-options {
   display: flex;
@@ -6017,4 +6059,22 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
 :root[data-shell='console'] .bub-handover-picture .bub-av-img {
   width: 1em;
   height: 1em;
+}
+
+/* Erster Besuch: „Sofort losspielen“ ganz oben auf dem Start. */
+:root[data-shell='console'] .kns-quickstart {
+  margin-bottom: calc(3 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-quickstart h2 {
+  margin: 0;
+  font-size: var(--kns-title);
+}
+
+:root[data-shell='console'] .kns-quickstart p {
+  margin: 0 0 calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-have-pass {
+  margin-bottom: calc(3 * var(--kns-u));
 }

@@ -22,12 +22,11 @@ export interface PartyInviteRoom {
   world?: boolean;
   dorf?: boolean;
   tavern?: boolean;
-  klassendorf?: object;
   klassenstadt?: object;
   classTable?: boolean;
 }
 
 /** Gibt es in diesem Raum Einladungen in die Party? */
 export function partyInviteRoom(room: PartyInviteRoom): boolean {
-  return !room.lobby.isPublic && room.world === true && room.hub === PARTY_INVITE_HUB && !room.dorf && !room.tavern && !room.klassendorf && !room.klassenstadt && !room.classTable;
+  return !room.lobby.isPublic && room.world === true && room.hub === PARTY_INVITE_HUB && !room.dorf && !room.tavern && !room.klassenstadt && !room.classTable;
 }

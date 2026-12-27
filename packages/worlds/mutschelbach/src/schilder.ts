@@ -1,4 +1,6 @@
+import { LICHTENSTEIN_TAFEL } from './doerferBau';
 import { FAHNEN } from './fahnen';
+import { ORTSCHAFTEN, ortschaft, type DorfId } from './ortschaften';
 import { RATHAUS_TUEREN } from './rathaus';
 import type { MapIconId } from '@brett-und-blatt/hud/light';
 import { ORTE } from './orte';
@@ -54,7 +56,61 @@ export const STIL_FARBEN: Record<string, string> = {
   'exp-bewegung': '#4aa3ff',
   'exp-vr': '#2fe3d6',
   buch: '#e8c27a',
+  tracht: '#d8483c',
+  fluester: '#3f8f6a',
+  farbform: '#c94fb0',
+  kraemer: '#b5793a',
+  schlange: '#4f8f5a',
+  obst: '#c4603a',
+  kirchort: '#8a6fb0',
+  hutzel: '#9c5a3c',
+  tulpen: '#d14f7a',
+  rom: '#a8862f',
+  neckar: '#3f88a8',
+  wuerfel: '#3f8f8a',
+  schach: '#5b6b8c',
+  domino: '#7a6a58',
+  ruebe: '#9a4f86',
+  markttag: '#c0783c',
+  kette: '#4a7f57',
+  obstglocke: '#a8483c',
+  schloss: '#6a86a8',
+  campus: '#4f6fb5',
 };
+
+/** Ortsschilder (beidseitig) und die Namen der Wahrzeichen in den Kleinstädten. */
+function ortsSchilder(): Schild[] {
+  const eingang = ORTSCHAFTEN.flatMap((o): Schild[] =>
+    [0, 180].map((d) => {
+      const drehung = (o.schild.drehung + d) % 360;
+      const rad = (drehung * Math.PI) / 180;
+      return { id: `ortsschild-${o.id}-${d}`, text: o.name, sub: o.motto, x: o.schild.x + Math.sin(rad) * 0.2, y: 2.7, z: o.schild.z + Math.cos(rad) * 0.2, drehung, breite: 4.4, hoehe: 1.3, stil: o.farbe };
+    }),
+  );
+  const [b, p, m] = [ortschaft('betzingen'), ortschaft('pfullingen'), ortschaft('metzingen')];
+  const tafel = (id: string, text: string, sub: string, x: number, y: number, z: number, stil: string): Schild => ({ id, text, sub, x, y, z, drehung: 0, breite: 4.6, hoehe: 1.2, stil });
+  const dorfTafel = (id: DorfId, text: string, sub: string): Schild => {
+    const o = ortschaft(id);
+    return { ...tafel(`dorf-${id}`, text, sub, o.x, 3.2, o.z - 17.5, o.farbe), breite: 4.2 };
+  };
+  return [
+    ...eingang,
+    dorfTafel('eningen', 'Krämerlager', 'Von hier zogen Händler weit ins Land'),
+    dorfTafel('wannweil', 'Turmruine', 'Die Sage: Eine Schlange bewacht den Turm'),
+    dorfTafel('rommelsbach', 'Obst und Weberei', 'Äpfel und Tuch aus Rommelsbach'),
+    dorfTafel('sondelfingen', 'Stephanuskirche', 'Schon 1275 erwähnt'),
+    dorfTafel('ohmenhausen', 'Dörrofen', 'Hier wurden Hutzeln gedörrt'),
+    dorfTafel('goenningen', 'Samenhändler', 'Tulpen und Samen für die ganze Welt'),
+    dorfTafel('altenburg', 'Römisches Landgut', 'Römer lebten am Neckar'),
+    dorfTafel('mittelstadt', 'Neckaranleger', 'Mittelstadt hatte keine Bahn'),
+    { ...dorfTafel('lichtenstein', 'Schlösschen', 'Hier geht es den Albtrauf hinauf'), x: LICHTENSTEIN_TAFEL.x, y: 2.6, z: LICHTENSTEIN_TAFEL.z, drehung: 180 },
+    dorfTafel('hohbuch', 'Campus Hohbuch', 'Hier wird studiert'),
+    tafel('zehntscheuer', 'Zehntscheuer', 'Hier wurde der Zehnte gelagert', b.x, 5.4, b.z - 31.2, b.farbe),
+    tafel('trachtenmuseum', 'Trachtenmuseum', 'Kleider von früher', p.x, 3.4, p.z - 32.4, p.farbe),
+    { ...tafel('urschel', 'Urschelstein', 'Die Sage: Urschel wartet auf Erlösung', p.x - 8, 4.2, p.z - 7, '#8a8f98'), breite: 4.2 },
+    tafel('kelternplatz', 'Kelternplatz', 'Hier wurden Trauben gepresst', m.x, 5.4, m.z - 31.2, m.farbe),
+  ];
+}
 
 const PORTAL_SCHILD_Y: Record<string, number> = { kloetzchenland: 11.4, bibliothek: 5.2 };
 
@@ -142,7 +198,7 @@ function sonstige(): Schild[] {
 
 /** Alle festen Schilder (die Tischschilder kommen täglich neu aus der Bühne). */
 export function schilderListe(): Schild[] {
-  return [...portalSchilder(), ...banner(), ...sonstige()];
+  return [...portalSchilder(), ...banner(), ...sonstige(), ...ortsSchilder()];
 }
 
 export const SCHILDER: readonly Schild[] = schilderListe();

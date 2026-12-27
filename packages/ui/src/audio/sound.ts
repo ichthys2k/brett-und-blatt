@@ -102,6 +102,8 @@ export interface SoundSettings {
   effects: number;
   /** Lautstärke der Musik, 0 bis 1 (spielt der MusicPlayer). */
   music: number;
+  /** Merkt, dass `music` schon zum Grundwert 25 % passt; ohne ihn gilt ein gespeicherter alter Grundwert (40 %) nicht als eigene Wahl. */
+  musicBase?: typeof MUSIC_BASE;
   /** Ob in Online-Partien auch als Mitspieler (nicht Raumleitung) Musik laufen soll. */
   clientMusic?: boolean;
   /** Wie viel die Figuren des Märchenstammtischs reden (#1069). */
@@ -122,16 +124,23 @@ export interface SoundSettings {
   announcerStyle?: 'normal' | 'frech';
 }
 
-export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: 0.4, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false, speechMode: 'button', speechVolume: 0.9, announcerOff: false, announcerVolume: 1, announcerStyle: 'normal' };
+/** Grundwert der Musik in Prozent: Lauter wird sie nur, wenn man den Regler selbst verstellt. */
+export const MUSIC_BASE = 25;
+/** Früherer Grundwert; er wurde beim Ändern anderer Ton-Einstellungen mitgespeichert. */
+const OLD_DEFAULT_MUSIC = 0.4;
+
+export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: MUSIC_BASE / 100, musicBase: MUSIC_BASE, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false, speechMode: 'button', speechVolume: 0.9, announcerOff: false, announcerVolume: 1, announcerStyle: 'normal' };
 
 /** Liest gespeicherte Einstellungen; das frühere gemeinsame `muted` schaltet beides aus. */
 export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unknown }): SoundSettings {
   const wasMuted = saved.muted === true;
+  const untouched = saved.musicBase !== MUSIC_BASE && saved.music === OLD_DEFAULT_MUSIC;
   return {
     effectsOff: typeof saved.effectsOff === 'boolean' ? saved.effectsOff : wasMuted,
     musicOff: typeof saved.musicOff === 'boolean' ? saved.musicOff : wasMuted,
     effects: typeof saved.effects === 'number' ? saved.effects : DEFAULT_SOUND_SETTINGS.effects,
-    music: typeof saved.music === 'number' ? saved.music : DEFAULT_SOUND_SETTINGS.music,
+    music: typeof saved.music === 'number' && !untouched ? saved.music : DEFAULT_SOUND_SETTINGS.music,
+    musicBase: MUSIC_BASE,
     clientMusic: typeof saved.clientMusic === 'boolean' ? saved.clientMusic : (DEFAULT_SOUND_SETTINGS.clientMusic ?? false),
     chatterVoices: typeof saved.chatterVoices === 'boolean' ? saved.chatterVoices : true,
     chatterAutoDeal: typeof saved.chatterAutoDeal === 'boolean' ? saved.chatterAutoDeal : false,
@@ -220,22 +229,32 @@ export class SoundPlayer {
    * @param volume Anteil an der eingestellten Lautstärke, z. B. leiser für Züge der Gegner.
    * @param delay Verzögerung in Sekunden, um mehrere Klänge nacheinander zu spielen.
    * @param rate Zusätzlicher Faktor auf Tempo und damit Tonhöhe, z. B. für eine ansteigende Folge.
+   * @param pan Richtung im Stereobild, -1 (links) bis 1 (rechts).
+   * @param signal Bricht den Klang ab, auch einen noch nicht begonnenen (z. B. beim Verlassen der Seite).
    */
-  play(name: SoundName, { volume = 1, delay = 0, rate = 1 }: { volume?: number; delay?: number; rate?: number } = {}): void {
-    if (this.volume() === 0) return;
+  play(name: SoundName, { volume = 1, delay = 0, rate = 1, pan = 0, signal }: { volume?: number; delay?: number; rate?: number; pan?: number; signal?: AbortSignal | undefined } = {}): void {
+    if (this.volume() === 0 || signal?.aborted) return;
     const context = this.ensureContext();
     // Vor der ersten Berührung nichts aufstauen, sonst kommt später alles auf einmal.
     if (!context || context.state !== 'running') return;
     const spec = soundCatalog[name];
     const asked = context.currentTime;
     void this.buffer(spec.file).then((buffer) => {
-      if (!buffer || !this.output || context.currentTime - asked > MAX_LATE_S) return;
+      if (!buffer || !this.output || signal?.aborted || context.currentTime - asked > MAX_LATE_S) return;
       const source = context.createBufferSource();
       source.buffer = buffer;
       // Etwas Abwechslung, damit zehn Steine hintereinander nicht mechanisch klingen.
       source.playbackRate.value = (spec.rate ?? 1) * rate * (0.97 + Math.random() * 0.06);
       const gain = context.createGain();
-      source.connect(gain).connect(this.output);
+      let out: AudioNode = this.output;
+      if (pan && typeof context.createStereoPanner === 'function') {
+        const panner = context.createStereoPanner();
+        panner.pan.value = Math.max(-1, Math.min(1, pan));
+        panner.connect(this.output);
+        out = panner;
+      }
+      source.connect(gain).connect(out);
+      signal?.addEventListener('abort', () => source.stop(), { once: true });
       const offset = spec.start ?? 0;
       const length = Math.max(FADE_S, (spec.end ?? buffer.duration) - offset);
       const at = context.currentTime + delay;

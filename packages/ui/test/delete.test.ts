@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyBackupPut, BACKUP_DELETED, type StoredBackup } from '../../online/src/backup';
-import { ALL_PASS_BLOCK_NAMES, deletePassBackups, deriveBlockKeys, randomPassKey } from '../src/sync';
+import { ALL_PASS_BLOCK_NAMES, deletePassBackups, deriveBlockKeys, passPartName, randomPassKey } from '../src/sync';
 
 const vault = new Map<string, StoredBackup>();
 let down = '';
@@ -32,6 +32,17 @@ describe('Pass überall löschen', () => {
     expect(first.failed).toEqual([]);
     expect(vault.get(id)?.data).toBe(BACKUP_DELETED);
     expect((await deletePassBackups(() => 'http://server', pass)).failed).toEqual([]);
+  });
+
+  it('löscht auch die Teile eines großen Blocks, notfalls im zweiten Anlauf', async () => {
+    const passKey = randomPassKey();
+    const parts = await Promise.all(Array.from({ length: 8 }, async (_, i) => (await deriveBlockKeys(passKey, passPartName('lernen', i))).id));
+    for (const id of parts) vault.set(id, { data: 'QUJD', rev: 4, at: 0 });
+    down = parts[5]!;
+    expect((await deletePassBackups(() => 'http://server', { passKey })).failed.map((f) => f.block)).toEqual(['lernen']);
+    down = '';
+    expect((await deletePassBackups(() => 'http://server', { passKey })).failed).toEqual([]);
+    expect(parts.every((id) => vault.get(id)?.data === BACKUP_DELETED)).toBe(true);
   });
 
   it('behält den Ausweis, solange ein Block fehlt', async () => {

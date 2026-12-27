@@ -1,0 +1,1 @@
+**26.12.2026 – 3D-Plättchen (Refs #2498).** Plättchen mit runden Kanten, Schimmer, Fase und Schatten, Dominosteine mit Messingstift (`packages/tisch3d/src/tiles.tsx`), Holzrahmen um Spielfeldplatten (`TableView.tsx`), Legespiele etwas näher. Etappe 4.

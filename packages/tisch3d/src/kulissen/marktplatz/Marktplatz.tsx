@@ -26,6 +26,7 @@ import {
 import { FigureModel } from '../../figures/FigureModel';
 import { getFigureModel } from '../../figures/catalog';
 import type { Vec3 } from '../../layout';
+import { fingerGeraet } from '../bausteine/bodenkachel';
 import { TableBursts } from '../bausteine/Funken';
 import { EveningFireflies } from '../bausteine/Gluehwuermchen';
 import { flickerIntensity, reducedMotion, scalePointLight } from '../bausteine/licht';
@@ -69,7 +70,7 @@ function loadCobble(): Promise<CobbleImages> {
 }
 
 const cachedGround = new Map<boolean, MarketGroundTextures>();
-function marketSquareTextures(cobble: CobbleImages | null): MarketGroundTextures {
+function marketSquareTextures(cobble: CobbleImages | null, vr: boolean): MarketGroundTextures {
   const hit = cachedGround.get(cobble !== null);
   if (hit) return hit;
   const size = 768;
@@ -78,20 +79,24 @@ function marketSquareTextures(cobble: CobbleImages | null): MarketGroundTextures
   const radius = size * 0.5;
   const plazaR = radius * 0.61; // innerer Marktplatz bis vor die Häuserzeile
 
+  // Gezeichnet wird in `size`-Einheiten; die Bilder selbst sind feiner, sonst verschwimmt das Pflaster.
+  const fein = vr || fingerGeraet() ? 1024 : 2048;
+  const flaeche = (canvas: HTMLCanvasElement, punkte: number): CanvasRenderingContext2D => {
+    canvas.width = punkte;
+    canvas.height = punkte;
+    const c = canvas.getContext('2d')!;
+    c.scale(punkte / size, punkte / size);
+    return c;
+  };
+
   const colCanvas = document.createElement('canvas');
-  colCanvas.width = size;
-  colCanvas.height = size;
-  const ctx = colCanvas.getContext('2d')!;
+  const ctx = flaeche(colCanvas, fein);
 
   const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = size;
-  bumpCanvas.height = size;
-  const bCtx = bumpCanvas.getContext('2d')!;
+  const bCtx = flaeche(bumpCanvas, fein / 2);
 
   const roughCanvas = document.createElement('canvas');
-  roughCanvas.width = size;
-  roughCanvas.height = size;
-  const rCtx = roughCanvas.getContext('2d')!;
+  const rCtx = flaeche(roughCanvas, fein / 2);
 
   let s = 20261210;
   const rand = () => {
@@ -260,16 +265,23 @@ function marketSquareTextures(cobble: CobbleImages | null): MarketGroundTextures
       }
       c.clip();
       const pattern = c.createPattern(image, 'repeat')!;
-      pattern.setTransform(new DOMMatrix().scaleSelf(0.27));
+      pattern.setTransform(new DOMMatrix().scaleSelf((0.36 * cobble.color.width) / image.width));
       c.fillStyle = pattern;
       c.fillRect(0, 0, size, size);
       if (shade) {
         c.fillStyle = shade;
         c.fillRect(0, 0, size, size);
+        // Die Höhenkarte noch einmal darübergelegt zeichnet die Fugen nach, sonst verschwimmen die Steine.
+        const fugen = c.createPattern(cobble.height, 'repeat')!;
+        fugen.setTransform(new DOMMatrix().scaleSelf(0.36 * (image.width / cobble.height.width)));
+        c.globalCompositeOperation = 'multiply';
+        c.globalAlpha = 0.75;
+        c.fillStyle = fugen;
+        c.fillRect(0, 0, size, size);
       }
       c.restore();
     };
-    paint(ctx, cobble.color, 'rgba(48, 32, 24, 0.5)');
+    paint(ctx, cobble.color, 'rgba(48, 32, 24, 0.3)');
     paint(bCtx, cobble.height);
   }
 
@@ -306,7 +318,7 @@ function marketSquareTextures(cobble: CobbleImages | null): MarketGroundTextures
 
   const map = new CanvasTexture(colCanvas);
   map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = 16;
 
   const bumpMap = new CanvasTexture(bumpCanvas);
   bumpMap.anisotropy = 4;
@@ -940,7 +952,7 @@ export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale
       live = false;
     };
   }, []);
-  const ground = useMemo(() => marketSquareTextures(cobble), [cobble]);
+  const ground = useMemo(() => marketSquareTextures(cobble, vr), [cobble, vr]);
   // In VR bleibt die Umgebung auf dem Tavernentisch (Auswahl lässt dort nur kleine Bretter zu).
   const spread = vr ? 1 : marketSpread(footprint);
   const pennantPos = (p: Vec3): Vec3 => {

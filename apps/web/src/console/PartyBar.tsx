@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { GAME_SERVER } from '../lib/online';
 import { party, usePartyState } from '../lib/party';
 import { partyOffer, usePartyOffer } from '../lib/partyOffer';
+import { isNewcomer } from '../lib/newcomer';
 import { navigate, paths, useRoute } from '../lib/router';
 import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
 import { ConsolePinRoomRow } from './lobby/LobbyRows';
@@ -56,10 +57,11 @@ export function PartyBar() {
   const [open, setOpen] = usePartyDialogOpen();
   const offer = usePartyOffer();
   if (!GAME_SERVER || HIDDEN_ON.has(route.name)) return null;
-  const pill = !PARTY_IN_PEOPLE_BAND.has(route.name);
   const members = state.view?.members ?? [];
   const speaking = state.voice.speaking;
   const inParty = state.status === 'open' || (state.status === 'connecting' && state.code !== null);
+  // Beim ersten Besuch verdeckte die Pille Start und Spieleliste; wer in einer Party ist, sieht sie immer.
+  const pill = !PARTY_IN_PEOPLE_BAND.has(route.name) && (inParty || !((route.name === 'menu' || route.name === 'home') && isNewcomer()));
   return (
     <>
       {pill && (

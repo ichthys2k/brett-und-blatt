@@ -1,4 +1,4 @@
-import { BURG_LICHTENSTEIN, TEST_MAP, segmentHitsBox, type FzAction, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
+import { BURG_LICHTENSTEIN, FZ_BOT_SAY_GAP_MS, SCHULE, TEST_MAP, mapById, fzSaying, segmentHitsBox, type FzAction, type FzView, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
 import { describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION, ROOM_EMOJIS, Room, type ClientMessage, type RoomDeps, type ServerMessage } from '../src';
 
@@ -116,13 +116,13 @@ describe('Figurenzauber mit Computerspielern', () => {
     expect(g.state().ending!.revealed).toBe(true);
   });
 
-  const rounds = ['burg', 'testkarte'].flatMap((map) => [4, 5, 6, 7, 8].flatMap((seats) => ['eins', 'zwei', 'drei'].map((seed) => ({ map, seats, seed }))));
+  const rounds = ['burg', 'schule', 'testkarte'].flatMap((map) => [4, 5, 6, 7, 8].flatMap((seats) => ['eins', 'zwei', 'drei'].map((seed) => ({ map, seats, seed }))));
   const tally: Record<string, number> = {};
 
   it.each(rounds)('$map mit $seats Plätzen ($seed): Runde bis zum Ende, ohne Wände und ohne Verrat', ({ map, seats, seed }) => {
     const g = setup(seats - 1, `${seed}-${seats}`, map);
     g.fz('m1', { act: 'start' });
-    const solid = map === 'burg' ? BURG_LICHTENSTEIN : TEST_MAP;
+    const solid = mapById(map);
     const stuck: string[] = [];
     g.run(() => {
       for (const [id, p] of Object.entries(g.state().players)) if (id !== 'm1' && p.state === 'alive' && inWall(p.pos, solid)) stuck.push(`${id} ${p.pos.map((v) => v.toFixed(2))}`);
@@ -149,9 +149,45 @@ describe('Figurenzauber mit Computerspielern', () => {
     expect(g.state().ending!.revealed).toBe(true);
   });
 
+  it('in der Schule sammeln Bots alle Siegel und entkommen auch', () => {
+    const outcomes = ['eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'].map((seed) => {
+      const g = setup(7, seed, 'schule', 'hard');
+      g.fz('m1', { act: 'start' });
+      let most = 0;
+      g.run(() => void (most = Math.max(most, g.state().seals.length)));
+      return { most, reason: g.state().ending!.reason };
+    });
+    expect(Math.max(...outcomes.map((o) => o.most))).toBe(SCHULE.seals.length);
+    expect(outcomes.some((o) => o.reason === 'escaped'), JSON.stringify(outcomes)).toBe(true);
+  });
+
   it('beide Seiten kommen voran', () => {
     expect(Object.keys(tally).some((k) => k.includes('zauber'))).toBe(true);
     expect(Object.keys(tally).some((k) => k.includes('escaped') || k.includes('unmasked'))).toBe(true);
   });
 
+});
+
+describe('Figurenzauber: Computerspieler sagen sparsam etwas', () => {
+  it('nur feste Sätze, nur wer sie sieht, je Figur mit Abstand', () => {
+    const times = new Map<string, number[]>();
+    let total = 0;
+    for (const seed of ['a', 'b', 'c']) {
+      const g = setup(5, seed);
+      g.fz('m1', { act: 'start' });
+      g.run(() => {
+        for (const e of g.log.splice(0)) {
+          const said = e.message.type === 'figur' ? e.message.said : undefined;
+          if (!said) continue;
+          total += 1;
+          const list = times.get(seed + said.from) ?? [];
+          list.push(g.now());
+          times.set(seed + said.from, list);
+          expect(fzSaying(said.say)).not.toBeNull();
+        }
+      });
+    }
+    expect(total).toBeGreaterThan(0);
+    for (const list of times.values()) for (let i = 1; i < list.length; i += 1) expect(list[i]! - list[i - 1]!).toBeGreaterThanOrEqual(FZ_BOT_SAY_GAP_MS);
+  });
 });

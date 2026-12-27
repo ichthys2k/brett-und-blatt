@@ -274,7 +274,9 @@ function parseSettingsBase(body: unknown, findGame: (id: string) => { info: Game
   const entry = { ...(body.approval === true ? { approval: true } : {}), ...(body.checkin === true ? { checkin: true } : {}) };
   const multi = disciplines ? { disciplines, ...(body.pairChoice === true ? { pairChoice: true } : body.wishes === true ? { wishes: true } : {}) } : {};
   const late = body.lateJoin === true && teamSize === undefined && supportsLateJoin({ format }) ? { lateJoin: true } : {};
-  return { ...late, ...tables, ...parseLives(body, format), ...(teamSize === undefined ? parseBestOf(body, format) : { teamSize: teamSize as number }), ...(teamSize === undefined ? parseBestOfGames(body, disciplines ?? null) : {}), name, gameId, format, time: body.time, days: minutes.minutes ? 1 : (body.days as number), ...minutes, ...end, ...multi, thirdPlace: body.thirdPlace === true || placements, ...entry, ...(placements ? { placements: true } : {}), isPublic: body.isPublic !== false, ...returnRound, ...(Object.keys(options).length > 0 ? { options } : {}) };
+  // „Am Tisch spielen“ (nur Bundesliga online) bleibt beim Kopieren und in Vorlagen erhalten.
+  const atTable = body.tablePlay === true && format === 'league' ? { tablePlay: true } : {};
+  return { ...atTable, ...late, ...tables, ...parseLives(body, format), ...(teamSize === undefined ? parseBestOf(body, format) : { teamSize: teamSize as number }), ...(teamSize === undefined ? parseBestOfGames(body, disciplines ?? null) : {}), name, gameId, format, time: body.time, days: minutes.minutes ? 1 : (body.days as number), ...minutes, ...end, ...multi, thirdPlace: body.thirdPlace === true || placements, ...entry, ...(placements ? { placements: true } : {}), isPublic: body.isPublic !== false, ...returnRound, ...(Object.keys(options).length > 0 ? { options } : {}) };
 }
 
 /** Vor Ort: Sportart statt Spiel, keine Zeitvorgabe, nie in „Offene Runden“. */

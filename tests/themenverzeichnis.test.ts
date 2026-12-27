@@ -23,4 +23,11 @@ describe('Themenverzeichnis der offiziellen Pakete', () => {
     expect(choice).toMatchObject({ key: catalog[0]!.key, count: catalog[0]!.counts.keine.choice, packs: pfade, items: [] });
     expect(mergedChoices([], catalog, ['choice'], 100_000, {})).toEqual([]);
   });
+
+  it('zählt in den Karteikasten übernommene Karten nicht noch einmal', () => {
+    const own = { ...source(pfade[0]!), key: 'own', group: 'Eigene Sammlung', own: true };
+    const [plain] = mergedChoices([], catalog, ['choice'], 4, {});
+    const [adopted] = mergedChoices([own], catalog, ['choice'], 4, {});
+    expect(adopted!.count).toBe(plain!.count);
+  });
 });

@@ -3,7 +3,7 @@
  * Gerät gemerkt. Die VR-App läuft unter eigener Adresse und hat darum ihren eigenen Stand. Die Lautstärke der
  * Spielklänge bleibt getrennt (`sound.ts`).
  */
-import { DEFAULT_SOUND_SETTINGS, soundSettingsFrom, type SoundSettings, type SpeechMode } from '../../../packages/ui/src/audio/sound';
+import { DEFAULT_SOUND_SETTINGS, MUSIC_BASE, soundSettingsFrom, type SoundSettings, type SpeechMode } from '../../../packages/ui/src/audio/sound';
 
 const KEY = 'brett-und-blatt:ton';
 const listeners = new Set<() => void>();
@@ -38,7 +38,8 @@ export function setAudioSettings(next: Partial<SoundSettings>): void {
   settings = { ...settings, ...next };
   try {
     // Nur die geänderten Felder schreiben, alles andere unter dem Schlüssel bleibt stehen.
-    localStorage.setItem(KEY, JSON.stringify({ ...read(), ...next }));
+    // Eine hier gewählte Lautstärke gilt als eigene Wahl, auch wenn sie dem früheren Grundwert gleicht.
+    localStorage.setItem(KEY, JSON.stringify({ ...read(), ...next, ...(next.music === undefined ? {} : { musicBase: MUSIC_BASE }) }));
   } catch {
     // ohne Speicher nur bis zum Neuladen
   }

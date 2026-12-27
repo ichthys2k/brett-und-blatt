@@ -4,7 +4,8 @@
  * Lichter einer Szene. Weltunabhängig; die Regeln stehen in `weltbau/atmosphaere`. Sparsam für Handys: nur Punkte,
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
-import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, dunst, landschaftsAnteil, wetterleuchten, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -14,14 +15,21 @@ import {
   CanvasTexture,
   Color,
   Fog,
+  NeutralToneMapping,
   NormalBlending,
   PointsMaterial,
+  Vector2,
   type DirectionalLight,
+  type Group,
   type HemisphereLight,
   type Points,
 } from 'three';
+import { useGrafik } from '../grafik';
 import { Himmel } from './Himmel';
-import { Niederschlag } from './Niederschlag';
+import { Lichtbahnen } from './Lichtbahnen';
+import { nachtlicht } from './nachtlicht';
+import { Niederschlag, treibgutFarbe } from './Niederschlag';
+import { Sonnenschatten } from './Sonnenschatten';
 
 export interface AtmosphaereProps {
   stimmung?: Stimmung | undefined;
@@ -43,7 +51,12 @@ export interface AtmosphaereProps {
   wolken?: boolean;
   /** Eigenes Wetter außerhalb der Landschaften (Stadt); Landeswetter gilt nur ohne festgelegte `stimmung`. */
   grundWetter?: LandWetter | undefined;
+  /** Echte Sonnenschatten um den Fokus (nur hohe Grafikstufen). */
+  schatten?: boolean;
 }
+
+/** Dunst am Blickpunkt (0…1) für Bodennebel und Nebelmeer; `Atmosphaere` schreibt ihn. */
+export const DUNST = { uDunst: { value: 0 } };
 
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
 const SICHTBAR_MAX = 14;
@@ -52,7 +65,7 @@ const SICHTBAR_MAX = 14;
  * Was das Wetter mit dem Boden macht (#2438), als Uniforms zum Einhängen in Bodenmaterialien: nass, verschneit und die
  * Stärke ziehender Wolkenschatten. `Atmosphaere` schreibt sie; ohne sie bleibt alles 0.
  */
-export const BODEN_WETTER = { uNass: { value: 0 }, uSchneeDecke: { value: 0 }, uWolkenSchatten: { value: 0 }, uBodenZeit: { value: 0 } };
+export const BODEN_WETTER = { uNass: { value: 0 }, uSchneeDecke: { value: 0 }, uWolkenSchatten: { value: 0 }, uWolkenZug: { value: new Vector2() }, uHimmelFarbe: { value: new Color() } };
 
 let rund: CanvasTexture | null = null;
 /** Weicher runder Punkt für alle Teilchen. */
@@ -180,10 +193,26 @@ function Schein({ x, y, z, r, stark }: { x: number; y: number; z: number; r: num
   );
 }
 
-export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true, grundWetter }: AtmosphaereProps) {
+/** Bringt eine Lichtfarbe auf die Helligkeit von Weiß, ohne ihren Ton zu ändern. */
+function gleichHell(c: Color): void {
+  c.multiplyScalar(1 / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
+}
+
+export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true, grundWetter, schatten = false }: AtmosphaereProps) {
   const scene = useThree((s) => s.scene);
+  const grafik = useGrafik();
+  const tonOben = useMemo(() => new Color(), []);
+  const tonUnten = useMemo(() => new Color(), []);
+  const tonSonne = useMemo(() => new Color(), []);
+  const bogen = useRef(0);
+  const gl = useThree((s) => s.gl);
+  // Am Handy auch auf hoher Stufe keine Lichtbahnen: viele durchsichtige Flächen kosten dort zu viel.
+  const amFinger = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, []);
+  const wald = useRef({ staerke: 0, sonne: [0, 1, 0] as [number, number, number] });
+  const ruhig = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const hemi = useRef<HemisphereLight>(null);
   const sonne = useRef<DirectionalLight>(null);
+  const lichtTraeger = useRef<Group>(null);
   const farbe = useMemo(() => new Color('#bfe3f2'), []);
   const fog = useMemo(() => new Fog('#bfe3f2', 100, 1000), []);
   useEffect(() => {
@@ -193,12 +222,15 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     return () => {
       scene.background = alteFarbe;
       scene.fog = alterNebel;
-      for (const u of Object.values(BODEN_WETTER)) u.value = 0;
+      BODEN_WETTER.uNass.value = BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWolkenSchatten.value = 0;
+      KENNEY_WIND.uWind.value.set(0, 0);
+      DUNST.uDunst.value = 0;
     };
   }, [scene, farbe, fog]);
 
   const [nah, setNah] = useState<readonly Wirkung[]>([]);
-  const [regen, setRegen] = useState({ regen: 0, schnee: 0, sand: 0, grau: 0, nacht: false });
+  const [regen, setRegen] = useState({ regen: 0, schnee: 0, sand: 0, grau: 0, nacht: false, treib: '', teufel: false });
+  const fern = useRef({ front: [0, 0] as [number, number], leuchten: [1, 0, 0] as [number, number, number], schnuppen: 0 });
   const plan = useMemo(() => new KlangPlan(), []);
   const takt = useRef({ pruef: 0, ids: '' });
   const ziel = useMemo(() => new Color(), []);
@@ -225,6 +257,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const regenDa = Math.max(wetter.regen, land?.regen ?? 0);
     const schneeDa = Math.max(wetter.schnee, land?.schnee ?? 0);
     const sandDa = land?.sand ?? 0;
+    const grauDa = Math.min(1, Math.max(wetter.wolken, land?.wolken ?? 0, wetter.nebel, sandDa));
     // Weich überblenden, damit beim Betreten eines Regengebiets nichts springt.
     bild.current = h;
     // Boden: wird rasch nass und trocknet langsam; Schnee bleibt etwas liegen.
@@ -236,16 +269,60 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const bewoelkt = Math.max(wetter.wolken, land?.wolken ?? 0);
     // Schatten nur bei Sonne: unter geschlossener Decke gibt es keine.
     nachziehen(BODEN_WETTER.uWolkenSchatten, wolken ? h.tag * Math.min(1, h.wolkig) * (1 - bewoelkt) : 0, 1, 1);
-    BODEN_WETTER.uBodenZeit.value = (jetzt % 3_600_000) / 1000;
+    // Wind: Pflanzen und Fahnen wiegen sich, Regen steht schräg, Wolken und ihre Schatten ziehen in seine Richtung.
+    const wind = windAm({ wolken: bewoelkt, regen: regenDa, schnee: schneeDa, nebel: wetter.nebel, sand: sandDa }, jetzt);
+    const staerke = ruhig ? 0 : wind.staerke;
+    KENNEY_WIND.uWind.value.set(Math.cos(wind.richtung) * staerke, Math.sin(wind.richtung) * staerke);
+    KENNEY_WIND.uWindZeit.value += ruhig ? 0 : Math.min(dt, 0.1);
+    BODEN_WETTER.uWolkenZug.value.addScaledVector(KENNEY_WIND.uWind.value, Math.min(dt, 0.1));
     const k = erstes.current ? 1 : Math.min(1, dt * 1.5);
     erstes.current = false;
     ziel.setRGB(h.farbe[0] / 255, h.farbe[1] / 255, h.farbe[2] / 255, 'srgb');
     farbe.lerp(ziel, k);
     fog.color.copy(farbe);
+    BODEN_WETTER.uHimmelFarbe.value.copy(farbe);
+    // Fern am Horizont: die Regenfront vor dem Schauer (das Landeswetter steht vorher fest) und Wetterleuchten.
+    const spaeter = stimmung ? 0 : landWetterAm(landschaften ?? [], grundWetter, x, z, jetzt + 100_000).regen;
+    const naht = wolken ? Math.max(0, spaeter - regenDa) : 0;
+    fern.current.front = [-Math.cos(wind.richtung) * naht, -Math.sin(wind.richtung) * naht];
+    const blitz = wetterleuchten(jetzt);
+    const gewittrig = wolken && schneeDa === 0 ? Math.max(naht, regenDa) * (0.45 + 0.55 * Math.min(1, h.nacht + 1 - h.tag)) : 0;
+    fern.current.leuchten = [Math.cos(blitz.richtung), Math.sin(blitz.richtung), blitz.staerke * Math.min(1, gewittrig * 1.5)];
+    fern.current.schnuppen = wolken ? Math.min(1, h.sterne) * (1 - grauDa) : 0;
     fog.near += (nebel[0] * h.sicht * h.sicht - fog.near) * k;
     fog.far += (nebel[1] * h.sicht - fog.far) * k;
-    if (hemi.current) hemi.current.intensity += (h.hemi - hemi.current.intensity) * k;
-    if (sonne.current) sonne.current.intensity += (h.sonne - sonne.current.intensity) * k;
+    // Lichtfarben folgen der Tageszeit: mittags wie gehabt, morgens und abends golden, nachts bläulich.
+    const nachtAnteil = Math.min(1, h.nacht);
+    const daemmer = Math.max(0, 1 - h.tag - nachtAnteil) * (1 - grauDa);
+    tonSonne.set('#ffffff').lerp(ziel.setRGB(h.schein[0] / 255, h.schein[1] / 255, h.schein[2] / 255, 'srgb'), daemmer * 0.6).lerp(ziel.set('#9db4ff'), nachtAnteil);
+    tonOben.set('#ffffff').lerp(ziel.set('#d8ccf4'), daemmer).lerp(ziel.set('#8fa0e0'), nachtAnteil);
+    // Nur der Farbton ändert sich, nicht die Helligkeit: Abend und Nacht bleiben so lesbar wie bisher.
+    gleichHell(tonSonne);
+    gleichHell(tonOben);
+    tonUnten.set('#8fa77a').lerp(ziel.set('#a8836a'), daemmer).lerp(ziel.set('#3a4468'), nachtAnteil);
+    const mondschein = gl.toneMapping === NeutralToneMapping ? nachtlicht(nachtAnteil, tonSonne, tonOben, tonUnten) : 1;
+    if (hemi.current) {
+      hemi.current.intensity += (h.hemi * mondschein - hemi.current.intensity) * k;
+      hemi.current.color.lerp(tonOben, k);
+      hemi.current.groundColor.lerp(tonUnten, k);
+    }
+    if (sonne.current) {
+      sonne.current.intensity += (h.sonne * (1 + 0.15 * daemmer) * mondschein - sonne.current.intensity) * k;
+      sonne.current.color.lerp(tonSonne, k);
+      // Die Schatten an den Flächen wandern mit Sonne und Mond.
+      const [sx, sy, sz] = h.sonnenOrt[1] > 0 ? h.sonnenOrt : h.mondOrt;
+      sonne.current.position.set(sx * 250, Math.max(1.2, sy) * 250, sz * 250);
+    }
+    const imWald = (landschaften ?? []).reduce((m, l) => (l.lichtbahnen ? Math.max(m, landschaftsAnteil(l, x, z)) : m), 0);
+    const [wx, wy, wz] = h.sonnenOrt;
+    wald.current.staerke = imWald * h.tag * (1 - grauDa) * (wy > 0.1 ? 1 : 0);
+    wald.current.sonne = [wx, Math.max(0.5, wy), wz];
+    // Dunst: Länder mit trockenem Sandwetter bleiben klar.
+    const trocken = (landschaften ?? []).reduce((m, l) => (l.wetter?.sand ? Math.max(m, landschaftsAnteil(l, x, z)) : m), 0);
+    const duenst = wolken ? dunst({ nebel: Math.max(wetter.nebel, land?.nebel ?? 0), daemmer, nacht: nachtAnteil, nass: BODEN_WETTER.uNass.value, sand: Math.max(sandDa, trocken), schnee: schneeDa }) : 0;
+    DUNST.uDunst.value += (duenst - DUNST.uDunst.value) * k;
+    const bogenZiel = h.sonnenOrt[1] > 0.05 && regenDa < 0.5 ? Math.min(1, BODEN_WETTER.uNass.value * 2) * (1 - grauDa) : 0;
+    bogen.current += (bogenZiel - bogen.current) * k;
 
     if (onKlang) for (const ruf of plan.step(jetzt, x, z, regenDa > 0.5 ? { ...s, wetter: 'regen' } : s, zierde ? [...(wirkungen ?? []), ...zierde] : wirkungen, Math.random)) onKlang(ruf);
 
@@ -266,14 +343,27 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const stufe = (v: number) => Math.round(v * 4) / 4;
     // Nacht ist eine Frage der Uhr, nicht einer dunklen Landschaft.
     const nacht = basis.hemi < 0.75;
-    const neu = { regen: stufe(regenDa), schnee: stufe(schneeDa), sand: stufe(sandDa), grau: stufe(Math.min(1, regenDa + schneeDa * 0.6 + wetter.wolken * 0.4 + (land?.wolken ?? 0) * 0.3)), nacht };
+    const land0 = (landschaften ?? []).find((l) => (l.treibgut || l.staubteufel) && landschaftsAnteil(l, x, z) > 0.5);
+    const neu = { treib: land0?.treibgut ?? '', teufel: !!land0?.staubteufel && regenDa === 0 && sandDa === 0 && !nacht, regen: stufe(regenDa), schnee: stufe(schneeDa), sand: stufe(sandDa), grau: stufe(Math.min(1, regenDa + schneeDa * 0.6 + wetter.wolken * 0.4 + (land?.wolken ?? 0) * 0.3)), nacht };
     setRegen((alt) => ((Object.keys(neu) as (keyof typeof neu)[]).every((key) => alt[key] === neu[key]) ? alt : neu));
   });
 
   return (
     <>
       <hemisphereLight ref={hemi} args={['#ffffff', '#8fa77a', 1.0]} />
-      <directionalLight ref={sonne} position={[120, 220, 80]} intensity={1.9} />
+      <group ref={lichtTraeger}>
+        <directionalLight ref={sonne} position={[120, 220, 80]} intensity={1.9} />
+      </group>
+      {schatten && <Sonnenschatten sonne={sonne} traeger={lichtTraeger} fokus={fokus} />}
+      {wolken && grafik.stufe >= 3 && !amFinger && (
+        <Lichtbahnen
+          fokus={fokus}
+          lies={(s) => {
+            s.set(...wald.current.sonne).normalize();
+            return gl.xr.isPresenting ? 0 : wald.current.staerke;
+          }}
+        />
+      )}
       <Himmel
         lies={(stand) => {
           stand.horizont.copy(farbe);
@@ -289,11 +379,22 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
           // Nachts nur dünne Wolken, damit die Sterne zu sehen sind.
           stand.wolken = 1 - 0.55 * Math.min(1, h.sterne);
           stand.dichte = h.wolkig;
+          stand.voll = grafik.stufe >= 3;
+          stand.fein = grafik.stufe >= 4;
+          stand.bogen = bogen.current;
+          stand.front = fern.current.front;
+          stand.leuchten = fern.current.leuchten;
+          stand.schnuppen = fern.current.schnuppen;
+          stand.zug = [BODEN_WETTER.uWolkenZug.value.x, BODEN_WETTER.uWolkenZug.value.y];
         }}
       />
       {nah.map((w) => (
         <WirkungBild key={`${w.id}:${w.a}:${w.r}`} w={w} nacht={regen.nacht} />
       ))}
+      {wolken && !ruhig && regen.regen === 0 && regen.schnee === 0 && regen.sand === 0 && (
+        <Niederschlag art="laub" fokus={fokus} staerke={niederschlag} farbe={regen.treib || treibgutFarbe(new Date().getMonth())} />
+      )}
+      {wolken && !ruhig && regen.teufel && <Niederschlag art="teufel" fokus={fokus} staerke={niederschlag} />}
       {regen.regen > 0 && <Niederschlag art="regen" fokus={fokus} staerke={regen.regen * niederschlag} />}
       {regen.schnee > 0 && <Niederschlag art="schnee" fokus={fokus} staerke={regen.schnee * niederschlag} />}
       {regen.sand > 0 && <Niederschlag art="sand" fokus={fokus} staerke={regen.sand * niederschlag} />}

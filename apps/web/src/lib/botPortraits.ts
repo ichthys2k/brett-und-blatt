@@ -56,7 +56,7 @@ export const BOT_NAMES: Readonly<Record<string, string>> = {
   'wuerfelmeister': 'Würfelmeister',
   'zahlengenie': 'Zahlengenie',
   'zahlenzwerg': 'Zahlenzwerg',
-  'zufall': 'allgemeine Bots der Engine',
+  'zufall': 'Glückspilz',
 };
 
 const BOT_BY_GAME: Readonly<Record<string, string>> = {
@@ -122,6 +122,7 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
   'tic-tac-toe': 'kreidekaetzchen',
   'ultimate-tic-tac-toe': 'kreidekaetzchen',
   'gomoku': 'fuenferpanda',
+  'five-wins': 'fuenferpanda',
   'majority': 'zufall',
   'estimate': 'zufall',
   'timeline': 'zufall',

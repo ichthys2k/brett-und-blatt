@@ -14,7 +14,7 @@ const S = 0.0005;
 export function table(view: WoodState, moves: readonly WoodMove[], seat: number | null): TableSpec {
   const points: [number, number][] = NODES.map((n) => [(n.x - 500) * S, (n.y - 700) * S]);
   const spots = NODES.map((n) => ({ color: n.kind === 'village' ? '#8fbf5a' : n.kind === 'castle' ? '#c9a227' : n.kind === 'junction' ? '#d9c7a2' : '#b9a98a' }));
-  const zones: Zone[] = [{ kind: 'points', id: 'wald', points, lines: [], plate: [0.62, 0.8], color: '#3f5f2a', spots, cell: 0.05 }];
+  const zones: Zone[] = [{ kind: 'points', id: 'wald', points, lines: [], plate: [0.62, 0.8], color: '#3f5f2a', spots, cell: 0.05, finish: { felt: true } }];
   const objects: TableObject[] = [];
   const nodeOfTree = (tree: number) => NODES.findIndex((n) => n.tree === tree);
   view.trees.forEach((item, tree) => {

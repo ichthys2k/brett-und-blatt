@@ -3,12 +3,15 @@
  * Bälle der anderen. Jeder Schlag wird in einem Zug durchgerechnet (`rechneSchlag`) und danach abgespielt; die Schläge der
  * anderen kommen als sechs Zahlen und ergeben hier dieselbe Bahn. Feste Teile sind je Zelle ein Netz, Bälle, Spuren,
  * Vorschau und Trittplatten je ein InstancedMesh. Weit weg wird nichts gezeichnet.
+ * In der VR-Brille hält man den Schläger in der Hand (`../golf/vr.ts`): Ein Schwung durch den Ball schlägt; wer lieber
+ * sitzt, zielt mit dem linken Stick und lädt mit dem Abzug auf. Beides ergibt denselben Schlag (Richtung und Kraft).
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { FigureSpec } from '@brett-und-blatt/engine';
-import { BoxGeometry, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Quaternion, SphereGeometry, Vector3 } from 'three';
 import { KenneyMerged, KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
+import { XR_VIBRATION_STORE } from '@brett-und-blatt/hud/light';
 import { ROLL_HZ, moverPose, rollAt, type RollRun, type RollVec } from '@brett-und-blatt/physik3d/roll';
 import { orbitCamera } from '@brett-und-blatt/welt3d/light';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
@@ -21,6 +24,7 @@ import { nachSchlag } from '../golf/runde';
 import { RICHTUNGEN, TAKT_MAX, entrastern, rechneSchlag, richtungVon, type Schlag } from '../golf/schlag';
 import { NACHSCHAUEN_MS, TREFF_MS } from '../golf/schwung';
 import { ladeKraft, type GolfApi, type GolfKlang, type GolfPhase, type GolfRueckrufe } from '../golf/spiel';
+import { ansetzRichtung, drehRichtung, neuerSchwung, schlaegerKopf, schwungSchritt, standPlatz, type SchlagHand } from '../golf/vr';
 import { GolfSchmuck } from './GolfSchmuck';
 import { GOLFER_ABSTAND, Golfer, golferWeg, type GolferLage } from './Golfer';
 import { schilderBauen } from './Parcours';
@@ -43,6 +47,41 @@ const PUNKTE = 26;
 const FARBEN = ['#ffffff', '#3f8fd8', '#f2b632', '#9b5fc0', '#4caf6d', '#f08a3c', '#e36aa0', '#35b8b0'] as const;
 
 const takt = (ms: number): number => ((ms * ROLL_HZ) / 1000) % TAKT_MAX;
+const OBEN = new Vector3(0, 1, 0);
+
+/** Lage des Schlägers in der Hand aus dem Bild der Sitzung (im Raum der Welt). */
+interface VrHandLage {
+  hand: RollVec;
+  zeige: RollVec;
+  quelle: XRInputSource;
+}
+
+/** Liest den Controller, der den Schläger hält; wer einen Griff drückt, nimmt den Schläger in diese Hand. */
+function leseHand(session: XRSession | null, space: XRReferenceSpace | null, frame: XRFrame | undefined, v: { hand: SchlagHand }, m: Matrix4): VrHandLage | null {
+  if (!session || !space || !frame) return null;
+  const quellen = [...session.inputSources];
+  for (const q of quellen) if ((q.handedness === 'left' || q.handedness === 'right') && q.gamepad?.buttons[1]?.pressed) v.hand = q.handedness;
+  const quelle = quellen.find((q) => q.handedness === v.hand);
+  if (!quelle) return null;
+  const strahl = frame.getPose(quelle.targetRaySpace, space);
+  if (!strahl) return null;
+  const griff = quelle.gripSpace ? frame.getPose(quelle.gripSpace, space) : undefined;
+  const p = (griff ?? strahl).transform.position;
+  m.fromArray(strahl.transform.matrix);
+  const e = m.elements;
+  return { hand: [p.x, p.y, p.z], zeige: [-e[8]!, -e[9]!, -e[10]!], quelle };
+}
+
+/** Kurzer Stoß in der Schlaghand (derselbe Schalter wie in der Taverne). */
+function stoss(quelle: XRInputSource | undefined, kraft: number): void {
+  try {
+    if (globalThis.localStorage?.getItem(XR_VIBRATION_STORE) === 'aus') return;
+    const pad = quelle?.gamepad as (Gamepad & { hapticActuators?: { pulse?: (v: number, ms: number) => unknown }[] }) | undefined;
+    void pad?.hapticActuators?.[0]?.pulse?.(0.3 + kraft / 150, 60);
+  } catch {
+    // ohne Vibration geht es auch
+  }
+}
 
 function farbeVon(id: string): string {
   let h = 0;
@@ -123,6 +162,29 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
   const kamera = useRef<{ p: RollVec | null; frei: number; vorher: RollVec }>({ p: null, frei: 0, vorher: [0, 0, 0] });
   const gang = useRef({ seit: 0, d: Infinity });
   const vorrat = useMemo(() => new EffektVorrat({ ruhig: prefersReducedMotion() }), []);
+  /** Nur in der Brille: Standplatz, gezeigte Richtung und Schwung. */
+  const brille = useRef({ drin: false, seit: 0, stand: '', hand: 'right' as SchlagHand, ziel: [0, -1] as [number, number], bahn: [0, -1] as [number, number], stick: 0, schwung: neuerSchwung(), kopf: null as RollVec | null });
+  const hilfsBrille = useMemo(() => ({ m: new Matrix4(), v: new Vector3(), w: new Vector3(), q: new Quaternion() }), []);
+  /** Schläger in der Hand: Schaft und Kopf. */
+  const schlaeger = useMemo(() => {
+    const box = new BoxGeometry(1, 1, 1);
+    const gruppe = new Group();
+    gruppe.name = 'golf-schlaeger-vr';
+    gruppe.visible = false;
+    const schaft = new Mesh(box, new MeshLambertMaterial({ color: '#c9ced6', emissive: '#30343a' }));
+    const kopf = new Mesh(box, new MeshLambertMaterial({ color: '#e0684b', emissive: '#3a1a12' }));
+    schaft.frustumCulled = kopf.frustumCulled = false;
+    gruppe.add(schaft, kopf);
+    return { gruppe, schaft, kopf, box };
+  }, []);
+  useEffect(
+    () => () => {
+      schlaeger.box.dispose();
+      (schlaeger.schaft.material as MeshLambertMaterial).dispose();
+      (schlaeger.kopf.material as MeshLambertMaterial).dispose();
+    },
+    [schlaeger],
+  );
 
   // Am Bildschirm steckt der Schmuck in denselben Netzen wie die Bahnen; in der Brille ist er schlichter und erst im Park zu sehen.
   const teile = useMemo(() => parkTeile(lage, hoehe, vr ? OHNE_DEKO : deko), [lage, hoehe, deko, vr]);
@@ -261,11 +323,16 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     w.__mutschelGolf = {
       schlag: (richtung: number, kraft: number) => (apiRef.current.vorgabe = { richtung, kraft }),
       stand: () => ({ aktiv: apiRef.current.aktiv, runde: apiRef.current.runde, phase: zustand.current.phase, fremde: fremde.current.size }),
+      vr: () => {
+        const e = eigen.current;
+        const o = e ? lage.bahnen[e.nr - 1]! : null;
+        return { bereit: brille.current.stand !== '', hand: brille.current.hand, ziel: brille.current.ziel, kopf: brille.current.kopf, ball: e && o ? [o[0] + e.p[0], o[1] + e.p[1], o[2] + e.p[2]] : null };
+      },
     };
     return () => {
       delete w.__mutschelGolf;
     };
-  }, [apiRef]);
+  }, [apiRef, lage]);
 
   // Schläge der anderen: nur in der Nähe rechnen, höchstens ein paar je Sekunde und Person.
   useEffect(() => {
@@ -344,7 +411,7 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     return t * ROLL_HZ >= b.lauf.ticks;
   };
 
-  useFrame((_, dtRaw) => {
+  useFrame((_, dtRaw, xrFrame) => {
     const dt = Math.min(dtRaw, 0.05);
     const jetzt = Date.now();
     const api = apiRef.current;
@@ -366,6 +433,16 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     });
 
     // --- Der eigene Ball ---
+    const v = brille.current;
+    if (vr !== v.drin) {
+      // Nach der Brille schaut die Kamera wieder hinter den Ball.
+      if (!vr && api.aktiv) api.ausrichten = true;
+      v.drin = vr;
+      v.seit = jetzt;
+      v.stand = '';
+    }
+    let kopf: RollVec | null = null;
+    let hand: VrHandLage | null = null;
     const z = zustand.current;
     let ziel: { von: RollVec; o: RollVec; b: Bahn } | null = null;
     if (!api.aktiv) {
@@ -377,6 +454,7 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
       golfer.current.art = 'weg';
       api.steuer = null;
       api.blick = null;
+      v.stand = '';
     } else {
       const nr = api.runde.bahn;
       const b = nr === null ? undefined : bahn(nr);
@@ -391,7 +469,51 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
       const o = ball ? lage.bahnen[ball.nr - 1]! : null;
       const eb = ball ? bahn(ball.nr)! : null;
       if (ball && o && eb) {
-        if (api.ausrichten) {
+        /** Der Ball in der Welt. */
+        const amBoden: RollVec = [o[0] + ball.p[0], o[1] + ball.p[1], o[2] + ball.p[2]];
+        /** In der Brille rollt der Ball sofort, sonst erst, wenn der Schläger der Figur ihn trifft. */
+        const vorlauf = vr ? 0 : TREFF_MS;
+        const schlage = (richtung: number, kraft: number) => {
+          const s: Schlag = { bahn: ball.nr, von: api.runde.ball, richtung, kraft, takt: Math.floor(takt(jetzt + vorlauf)) };
+          ball.lauf = rechneSchlag(s);
+          ball.start = jetzt + vorlauf;
+          ball.anschlag = kraft;
+          ball.stoss = 0;
+          z.kraft = kraft;
+          z.phase = 'rollt';
+          golfer.current = { art: 'schwung', x: amBoden[0], y: amBoden[1], z: amBoden[2], yaw: (s.richtung / RICHTUNGEN) * 2 * Math.PI + Math.PI, kraft, seit: jetzt };
+          steht.current = false;
+          kamera.current.frei = 0;
+          onSchlag(s);
+        };
+        if (vr && api.ausrichten) {
+          api.ausrichten = false;
+          v.stand = '';
+        }
+        if (vr) {
+          hand = leseHand(gl.xr.getSession(), gl.xr.getReferenceSpace(), xrFrame as XRFrame | undefined, v, hilfsBrille.m);
+          kopf = hand ? schlaegerKopf(hand.hand, hand.zeige, amBoden[1]) : null;
+          v.kopf = kopf;
+          // Neben den Ball stellen, Blick auf ihn. Die ersten Bilder der Sitzung kennen den Kopf noch nicht.
+          const platz = `${ball.nr}:${ball.p.join()}:${v.hand}`;
+          if (z.phase === 'zielen' && platz !== v.stand && jetzt - v.seit > 500) {
+            if (v.stand.slice(0, v.stand.lastIndexOf(':')) !== platz.slice(0, platz.lastIndexOf(':'))) {
+              const hin = zielpunkt(eb, ball.p);
+              const d = Math.hypot(hin[0] - ball.p[0], hin[2] - ball.p[2]) || 1;
+              v.bahn = [(hin[0] - ball.p[0]) / d, (hin[2] - ball.p[2]) / d];
+              v.ziel = [...v.bahn];
+              v.stick = 0;
+            }
+            v.stand = platz;
+            v.schwung = neuerSchwung();
+            const p = standPlatz(amBoden, v.ziel, v.hand);
+            camera.getWorldDirection(hilfsBrille.v);
+            const dreht = Math.atan2(-p.blick[0], -p.blick[1]) - Math.atan2(-hilfsBrille.v.x, -hilfsBrille.v.z);
+            const yaw = f.yaw + Math.atan2(Math.sin(dreht), Math.cos(dreht));
+            warp(p.x, p.z, yaw, amBoden[1] + 0.1);
+            kopf = null;
+          }
+        } else if (api.ausrichten) {
           // Kamera hinter den Ball, Blick zum nächsten Stück der Bahn.
           api.ausrichten = false;
           const hin = zielpunkt(eb, ball.p);
@@ -402,7 +524,12 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
         const druck = api.eingabe.schlag || (m !== null && m.weg < 7 && jetzt - m.seit > MAUS_RUHE);
         if (!druck) z.gesperrt = false;
         if (z.phase === 'zielen' || z.phase === 'laden') {
-          f.yaw -= api.eingabe.seite * dt * (api.eingabe.fein ? 0.9 : 0.22);
+          if (!vr) f.yaw -= api.eingabe.seite * dt * (api.eingabe.fein ? 0.9 : 0.22);
+          else if (api.eingabe.seite !== 0) {
+            // In der Brille dreht der Stick nur die gezeigte Linie, nicht die Welt um einen herum.
+            v.ziel = drehRichtung(v.ziel, api.eingabe.seite * dt);
+            v.stick = jetzt;
+          }
           if (z.phase === 'zielen' && druck && !z.gesperrt) {
             z.phase = 'laden';
             z.seit = jetzt;
@@ -420,21 +547,26 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
               z.gesperrt = true;
             } else if (!druck || vorgabe) {
               api.vorgabe = null;
-              const s: Schlag = { bahn: ball.nr, von: api.runde.ball, richtung: vorgabe ? vorgabe.richtung : richtungVon(-Math.sin(f.yaw), -Math.cos(f.yaw)), kraft: z.kraft, takt: Math.floor(takt(jetzt + TREFF_MS)) };
-              ball.lauf = rechneSchlag(s);
-              // Der Ball rollt erst los, wenn der Schläger ihn trifft.
-              ball.start = jetzt + TREFF_MS;
-              ball.anschlag = z.kraft;
-              ball.stoss = 0;
-              z.phase = 'rollt';
-              const [bx, by, bz] = [o[0] + ball.p[0], o[1] + ball.p[1], o[2] + ball.p[2]];
-              golfer.current = { art: 'schwung', x: bx, y: by, z: bz, yaw: (s.richtung / RICHTUNGEN) * 2 * Math.PI + Math.PI, kraft: z.kraft, seit: jetzt };
-              steht.current = false;
-              kamera.current.frei = 0;
-              onSchlag(s);
+              schlage(vorgabe ? vorgabe.richtung : vr ? richtungVon(v.ziel[0], v.ziel[1]) : richtungVon(-Math.sin(f.yaw), -Math.cos(f.yaw)), z.kraft);
             }
           }
-          if (z.phase !== 'rollt') ziel = { von: ball.p, o, b: eb };
+          // Der Schwung mit dem Schläger in der Hand, solange nicht aufgeladen wird und keine Tafel offen ist.
+          if (vr && z.phase === 'zielen' && v.stand !== '') {
+            if (!kopf || api.vrRuht) v.schwung = neuerSchwung();
+            else {
+              const davor = v.schwung.proben[v.schwung.proben.length - 1];
+              const treffer = schwungSchritt(v.schwung, jetzt / 1000, kopf, amBoden, v.ziel);
+              if (treffer) {
+                stoss(hand?.quelle, treffer.kraft);
+                schlage(richtungVon(treffer.dx, treffer.dz), treffer.kraft);
+              } else if (davor && jetzt - v.stick > 3000 && Math.hypot(kopf[0] - davor.x, kopf[2] - davor.z) < 0.3 * (jetzt / 1000 - davor.t)) {
+                // Ruhig angesetzt: Die Linie führt vom Schläger durch den Ball.
+                v.ziel = ansetzRichtung(kopf, amBoden, v.bahn) ?? v.ziel;
+              }
+            }
+          }
+          // `schlage` kann die Phase gewechselt haben (TypeScript sieht das nicht).
+          if ((z.phase as GolfPhase) !== 'rollt') ziel = { von: ball.p, o, b: eb };
         }
         if (z.phase === 'rollt' && ball.lauf && spiele(ball, jetzt, true)) {
           const wo: RollVec = [o[0] + ball.p[0], o[1] + ball.p[1], o[2] + ball.p[2]];
@@ -481,7 +613,8 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     const ball = eigen.current;
     const g = golfer.current;
     if (g.art === 'schwung' && jetzt - g.seit > NACHSCHAUEN_MS) g.art = 'weg';
-    if (api.aktiv && ball) {
+    // In der Brille steht man selbst am Ball.
+    if (api.aktiv && ball && !vr) {
       const o = lage.bahnen[ball.nr - 1]!;
       const [dx, dz] = [-Math.sin(f.yaw), -Math.cos(f.yaw)];
       const rollt = z.phase === 'rollt' || z.phase === 'aus' || z.phase === 'jubel';
@@ -516,7 +649,27 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
           g.kraft = z.kraft;
         } else g.art = 'weg';
       } else if (g.art === 'ansprechen' || g.art === 'laden') g.art = 'weg';
-    } else g.art = 'weg';
+    } else {
+      g.art = 'weg';
+      api.steuer = null;
+      api.blick = null;
+    }
+
+    // --- Schläger in der Hand (Brille) ---
+    schlaeger.gruppe.visible = Boolean(api.aktiv && hand && kopf);
+    if (hand && kopf) {
+      const { v: von, w: nach, q } = hilfsBrille;
+      von.set(...hand.hand);
+      nach.set(...kopf);
+      schlaeger.schaft.position.copy(von).add(nach).multiplyScalar(0.5);
+      nach.sub(von);
+      const laenge = Math.max(0.01, nach.length());
+      schlaeger.schaft.quaternion.copy(q.setFromUnitVectors(OBEN, nach.normalize()));
+      schlaeger.schaft.scale.set(0.022, laenge, 0.022);
+      schlaeger.kopf.position.set(...kopf);
+      schlaeger.kopf.rotation.set(0, Math.atan2(v.ziel[0], v.ziel[1]), 0);
+      schlaeger.kopf.scale.set(0.17, 0.06, 0.055);
+    }
     const da = golfer.current.art !== 'weg' && !vr;
     if (da !== verborgen.current) {
       verborgen.current = da;
@@ -533,8 +686,8 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     const { punkte, o: hilfe, c: farbe } = netze;
     if (ziel) {
       const kraft = z.phase === 'laden' ? z.kraft : 45;
-      const richtung = richtungVon(-Math.sin(f.yaw), -Math.cos(f.yaw));
-      const t = Math.floor(takt(jetzt + TREFF_MS) / 16) * 16;
+      const richtung = vr ? richtungVon(v.ziel[0], v.ziel[1]) : richtungVon(-Math.sin(f.yaw), -Math.cos(f.yaw));
+      const t = Math.floor(takt(jetzt + (vr ? 0 : TREFF_MS)) / 16) * 16;
       const key = `${ziel.b.plan.nr}:${api.runde.ball.join()}:${richtung}:${Math.round(kraft / 3)}:${ziel.b.bewegt.length ? t : 0}`;
       if (key !== vorschau.current.key && jetzt - vorschau.current.at > 60) {
         const lauf = rechneSchlag({ bahn: ziel.b.plan.nr, von: api.runde.ball, richtung, kraft, takt: t }, { limit: Math.round(ROLL_HZ * 0.9), maxHits: 2 });
@@ -639,10 +792,12 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
     }
 
     const phase: GolfPhase = z.phase === 'laden' ? 'laden' : z.phase === 'zielen' ? 'zielen' : 'rollt';
-    const meldung = `${phase}:${phase === 'laden' ? z.kraft : 0}`;
+    // In der Brille steht die Kraft des Schwungs auch noch da, während der Ball rollt.
+    const kraft = phase === 'laden' || (vr && phase === 'rollt') ? z.kraft : 0;
+    const meldung = `${phase}:${kraft}`;
     if (api.aktiv && meldung !== z.gemeldet) {
       z.gemeldet = meldung;
-      onStand({ phase, kraft: phase === 'laden' ? z.kraft : 0 });
+      onStand({ phase, kraft });
     }
   });
 
@@ -670,6 +825,7 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
       <primitive object={netze.baelle} />
       <primitive object={netze.spuren} />
       <primitive object={netze.punkte} />
+      {vr && <primitive object={schlaeger.gruppe} />}
       <mesh geometry={schildDaten.geo} material={schildDaten.mat} />
       <group ref={schmuck}>
         {brillenDeko && <KenneyMerged placements={brillenDeko} cellSize={45} />}

@@ -23,6 +23,15 @@ export interface OpenRoomsMessage {
 }
 
 /**
+ * Der Zeitpunkt, den die Liste zu einem Eintrag nennt und nach dem sie sortiert. Eine Ausschreibung
+ * meldet sich alle paar Minuten neu, damit sie nicht herausfällt (`updatedAt`); für die Menschen
+ * zählt, wann sie ausgeschrieben wurde. Ein Raum zeigt seine letzte Meldung.
+ */
+export function listingTime(listing: OpenRoomListing): number {
+  return listing.tournament ? listing.createdAt : listing.updatedAt;
+}
+
+/**
  * Muss ein Raum seine Karte neu melden? Nur, wenn sie sich sichtbar geändert hat
  * (Spiel, Plätze, Raumleitung …) oder die letzte Meldung zu alt ist. `updatedAt`
  * allein zählt nicht – sonst meldete sich ein Raum nach jedem Klick.
@@ -42,7 +51,7 @@ export function listingNeedsSync(
 
 /**
  * Hält die offenen Runden, entfernt veraltete und liefert die Liste sortiert
- * (zuletzt aktive zuerst). Jede Methode sagt, ob sich die Liste geändert hat.
+ * (jüngste zuerst, siehe `listingTime`). Jede Methode sagt, ob sich die Liste geändert hat.
  */
 export class OpenRoomDirectory {
   private readonly listings = new Map<string, OpenRoomListing>();
@@ -84,7 +93,7 @@ export class OpenRoomDirectory {
   }
 
   list(): OpenRoomListing[] {
-    return [...this.listings.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+    return [...this.listings.values()].sort((a, b) => listingTime(b) - listingTime(a));
   }
 
   toJSON(): Record<string, OpenRoomListing> {

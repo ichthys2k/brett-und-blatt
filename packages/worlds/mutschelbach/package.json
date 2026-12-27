@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./meta": "./src/meta.ts",
     "./ui": "./src/ui/index.tsx",
+    "./sozial-ui": "./src/ui/Sozial.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
     "./bausperren": "./src/bausperren.ts",
     "./grund": "./src/grund.ts"
@@ -27,13 +28,13 @@
     "@brett-und-blatt/weltbau": "workspace:*",
     "@brett-und-blatt/world-dorf": "workspace:*",
     "@react-three/fiber": "9.8.2",
-    "three": "0.187.0"
+    "three": "0.188.0"
   },
   "peerDependencies": {
     "react": "^19.3.0"
   },
   "devDependencies": {
     "react": "^19.3.1",
-    "@types/three": "0.187.0"
+    "@types/three": "0.188.0"
   }
 }

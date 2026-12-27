@@ -1,0 +1,1 @@
+**26.12.2026 – Volle Grafik am PC: Lichtbahnen und feinere Wolken.** Ab der zweithöchsten Grafikstufe des Rechners fallen im Buchenwald und Regenwald Lichtbahnen durch die Kronen, auf der höchsten sind die räumlichen Wolken feiner (`packages/welt3d/src/atmosphaere/`). Handys und VR bleiben unverändert.

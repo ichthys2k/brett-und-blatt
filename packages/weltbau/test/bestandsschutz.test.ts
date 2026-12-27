@@ -316,7 +316,8 @@ describe('Bestandsschutz an der Echaz (#2249)', () => {
     const ids = basisKennungen(basis);
     const groesse = (t: (typeof basis)[number]) => {
       const b = placementBox(t);
-      return Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]);
+      // Gemessen wird nach Osten: Dort prüft der Test die Zellen (ein langer Steg nach Süden zählt nicht).
+      return b.max[0] - b.min[0];
     };
     const i = basis.map(groesse).reduce((best, g, n, alle) => (g > alle[best]! ? n : best), 0);
     const breit = groesse(basis[i]!);

@@ -59,7 +59,6 @@ describe('Einladung in die Party über die Figur', () => {
     ['öffentlicher Raum', { isPublic: true }],
     ['öffentliche Stadt', { prepare: (r: Room) => r.makeDorf() }],
     ['Klassenstadt', { prepare: (r: Room) => r.makeKlassenstadt() }],
-    ['Klassendorf', { prepare: (r: Room) => r.makeKlassendorf() }],
     ['Tisch einer Klasse', { prepare: (r: Room) => r.makeClassTable() }],
     ['andere Welt', { hub: 'kloetzchenland' }],
   ])('%s: abgewiesen', (_, opts) => {

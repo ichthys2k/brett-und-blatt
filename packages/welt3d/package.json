@@ -21,6 +21,7 @@
     "./grafik/stufen": "./src/grafik/stufen.ts",
     "./boden": "./src/boden/index.ts",
     "./atmosphaere": "./src/atmosphaere/Atmosphaere.tsx",
+    "./sonne": "./src/atmosphaere/Sonne.tsx",
     "./himmel": "./src/atmosphaere/Himmel.tsx",
     "./effekte": "./src/effekte/Effekte.tsx",
     "./effekte/light": "./src/effekte/light.ts",
@@ -37,13 +38,13 @@
     "@brett-und-blatt/rtc": "workspace:*",
     "@brett-und-blatt/weltbau": "workspace:*",
     "@react-three/fiber": "9.8.2",
-    "three": "0.187.0"
+    "three": "0.188.0"
   },
   "peerDependencies": {
     "react": "^19.3.0"
   },
   "devDependencies": {
-    "@types/three": "0.187.0",
+    "@types/three": "0.188.0",
     "react": "^19.3.1"
   }
 }

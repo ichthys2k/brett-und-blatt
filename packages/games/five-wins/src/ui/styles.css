@@ -1,0 +1,123 @@
+.fgw-wrap {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  gap: 6px;
+}
+
+.fgw-wrap > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+
+.fgw-status {
+  padding-top: 10px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.fgw-board {
+  gap: 2px;
+}
+
+.fgw-board .bub-cell {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 18%;
+  background: transparent;
+}
+
+.fgw-board .bub-cell.fgw-target {
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--color-ink) 45%, transparent);
+  outline-offset: -2px;
+}
+
+.fgw-board button.bub-cell.fgw-target:hover {
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+
+.fgw-board .bub-cell.fgw-picked .fgw-tile {
+  box-shadow: 0 0 0 3px var(--color-ink);
+  transform: scale(0.88);
+}
+
+.fgw-board .bub-cell.fgw-hint {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -1px;
+}
+
+.fgw-board .bub-cell.fgw-win .fgw-tile {
+  box-shadow: 0 0 0 3px #f2c200;
+}
+
+.fgw-tile {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 18%;
+  container-type: size;
+  color: #fff;
+  line-height: 1;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25);
+}
+
+.fgw-board .fgw-tile {
+  font-size: clamp(9px, 2.6vmin, 24px);
+}
+
+.fgw-tile.fgw-symbol {
+  width: 1.4em;
+  height: 1.4em;
+  font-size: 0.8em;
+}
+
+.bub-ring-content .fgw-tile.fgw-symbol {
+  width: 100%;
+  height: 100%;
+  font-size: 1em;
+}
+
+.fgw-seat-0 {
+  background: #c92a2a;
+}
+
+.fgw-seat-1 {
+  background: #1864ab;
+}
+
+.fgw-seat-2 {
+  background: #f2b705;
+  color: #2b2100;
+}
+
+.fgw-seat-3 {
+  background: #2b8a3e;
+}
+
+.fgw-board .fgw-last {
+  animation: fgw-drop 0.25s ease-out;
+}
+
+@keyframes fgw-drop {
+  from {
+    transform: scale(1.25);
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fgw-board .fgw-last {
+    animation: none;
+  }
+}
+
+/* Was sich versetzen lässt, trägt einen hellen Rand. */
+.fgw-board .bub-cell.fgw-movable .fgw-tile {
+  outline: 2px solid rgb(255 255 255 / 0.85);
+  outline-offset: -4px;
+}

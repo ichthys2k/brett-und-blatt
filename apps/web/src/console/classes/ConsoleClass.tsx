@@ -15,10 +15,9 @@ import { loadOrgs } from '../../lib/orgServer';
 import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
-import { classTables, villageEntry } from '../../lib/klassendorf';
 import { enterKlassenstadt } from '../../lib/klassenstadt';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
-import { classAct, forgetClass, hiddenSections, openClassRoom, openClassVillage, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, setSectionHidden } from '../../lib/classes';
+import { classAct, forgetClass, hiddenSections, openClassRoom, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { STAMP_ICON, STAMP_LABEL, type StampKind } from '../../lib/stamps';
@@ -228,13 +227,16 @@ function JoinClass({ view, apply }: { view: ClassView; apply: (action: string) =
   );
 }
 
-/** Offene Räume der Klasse; einen eigenen öffnen. Dazu das Klassendorf (D5 #1906): geschlossen, nur für Mitglieder, die Leitung öffnet und schließt es. */
+/** Die Klassenstadt und die offenen Tische der Klasse; einen eigenen öffnen. */
 function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassView; apply: (action: string, extra?: Record<string, unknown>) => Promise<unknown>; onError: (text: string) => void }) {
-  const village = villageEntry(view);
-  const tables = classTables(view);
+  const tables = view.rooms;
+  // Der Hinweis folgt den Schaltern wie `useWorldVoice`.
+  const townVoice = useFeature('klassenstadt-sprache', code);
+  const worldVoice = useFeature('weltsprache', code);
+  const speech = townVoice || worldVoice ? 'ohne Freitext. Sprechen geht nur mit Figuren in der Nähe und nur auf Geräten, auf denen der Elternschalter es erlaubt' : 'ohne Sprache und ohne Freitext';
   return (
     <>
-      <KnsSection title="Klassenstadt" hint="Eure eigene Stadt in Mutschelbach: immer derselbe Ort, nur für Mitglieder dieser Klasse, ohne Sprache und ohne Freitext. Du findest sie jederzeit wieder, auch wenn die Leitung nicht da ist.">
+      <KnsSection title="Klassenstadt" hint={`Eure eigene Stadt in Mutschelbach: immer derselbe Ort, nur für Mitglieder dieser Klasse, ${speech}. Du findest sie jederzeit wieder, auch wenn die Leitung nicht da ist.`}>
         <KnsActionRow
           label="Zur Klassenstadt"
           action="🏙️"
@@ -245,42 +247,6 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
               .catch((error: unknown) => onError(error instanceof Error ? error.message : 'Die Klassenstadt ließ sich nicht öffnen.'))
           }
         />
-      </KnsSection>
-      <KnsSection title="Klassendorf" hint="Ein geschlossenes Dorf nur für diese Klasse, ohne Sprache und ohne Freitext. Der Zugang steht nur hier; die Leitung hat Ruhe-Knopf, Tische und Turnierbühne.">
-        {village ? (
-          <div className="kns-tournament-list">
-            <KnsList>
-              <KnsListItem
-                leading={<Avatar value={village.avatar} />}
-                title={`Klassendorf von ${village.name}`}
-                trailing="Betreten ›"
-                href={paths.worldRoom('dorf', village.code)}
-                actions={
-                  view.lead ? (
-                    <KnsButton variant="quiet" aria-label="Klassendorf aus der Liste nehmen" onClick={() => void apply('closeRoom', { room: village.code })}>
-                      ✕
-                    </KnsButton>
-                  ) : undefined
-                }
-              />
-            </KnsList>
-          </div>
-        ) : (
-          <KnsInfoRow label={view.lead ? 'Das Klassendorf ist gerade nicht offen.' : 'Die Leitung hat das Klassendorf gerade nicht geöffnet.'} value="" />
-        )}
-        {view.lead && !village && (
-          <KnsActionRow
-            label="Klassendorf öffnen"
-            action="🏘️"
-            variant="primary"
-            onAction={() =>
-              void openClassVillage(code).then((result) => {
-                if ('error' in result) return onError(result.error);
-                navigate(paths.worldRoom('dorf', result.room));
-              })
-            }
-          />
-        )}
       </KnsSection>
       <KnsSection title="Offene Tische der Klasse" hint="Die Tische sind nicht öffentlich: Nur Mitglieder dieser Klasse sehen sie hier und in der Klassenstadt. Ein Tisch bleibt sechs Stunden in der Liste.">
         {tables.length === 0 ? (

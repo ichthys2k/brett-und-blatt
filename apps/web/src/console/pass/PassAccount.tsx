@@ -1,5 +1,5 @@
 import type { AccountProvider } from '@brett-und-blatt/ui/sync';
-import { clearSyncError, connectWithPasskey, createPasskey, createSync, formatCode, passkeySupport, PLAYER_EMOJIS, syncNow, useSyncState } from '@brett-und-blatt/ui/sync';
+import { clearSyncError, createPasskey, createSync, formatCode, passkeySupport, PLAYER_EMOJIS, syncNow, useSyncState } from '@brett-und-blatt/ui/sync';
 import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsInfoRow, KnsLinkRow, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { QrCode } from '../../components/OnlineParts';
@@ -7,7 +7,8 @@ import { t } from '../../i18n';
 import { accountLabel, accountProviders, linkedAccounts, startAccount, type AccountIntent } from '../../lib/accountLogin';
 import { later, never, offerDue, parseOffer, type AccountOffer } from '../../lib/accountOffer';
 import { printEmergencyCard } from '../../lib/emergencyCard';
-import { adoptCode, adoptLocked, changeSecret, createPlayerCode, emergencyCard, emergencyLink, hasLock, isPartialPass, isPassError, leavePass, passBlock, passServer, playerLink, renewPlayerCode, resetSecret, setSecret, takeLinkedCode } from '../../lib/playerPass';
+import { changeSecret, createPlayerCode, emergencyCard, emergencyLink, hasLock, isPartialPass, isPassError, leavePass, passBlock, passServer, playerLink, renewPlayerCode, resetSecret, setSecret, takeLinkedCode } from '../../lib/playerPass';
+import { takeOverCode, takeOverLocked, takeOverPasskey } from '../../lib/passTakeOver';
 import { passBook } from '../../lib/passes';
 import { paths } from '../../lib/router';
 import { startNameOpen } from '../../lib/startProfile';
@@ -63,7 +64,7 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
   };
   const adopt = (text: string) =>
     run(async () => {
-      const ok = await adoptCode(text);
+      const ok = await takeOverCode(text);
       if (ok === 'secret') {
         setPendingCode(text);
         return false;
@@ -120,7 +121,7 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
             disabled={busy || !secret}
             onAction={() =>
               void run(async () => {
-                await adoptLocked(pendingCode, secret);
+                await takeOverLocked(pendingCode, secret);
                 setPendingCode(null);
                 setSecretText('');
                 setInput('');
@@ -182,7 +183,7 @@ export function ConsolePlayerPass({ onChange }: { onChange: () => void }) {
 
       {!sync.code && passkey && (
         <KnsSection title={t('security.passkeyLogin')}>
-          <KnsActionRow label={t('pass.passkeyUse')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => connectWithPasskey(passBlock), t('pass.adopted'))} />
+          <KnsActionRow label={t('pass.passkeyUse')} action="🔑" disabled={busy || sync.busy} onAction={() => void run(() => takeOverPasskey(), t('pass.adopted'))} />
         </KnsSection>
       )}
 
@@ -387,24 +388,16 @@ export function ConsoleAccountOffer() {
 }
 
 /**
- * Startseite eines Geräts ohne Pass (#1081): Willkommen statt „Schon einen Pass?“. Der Hauptknopf „Loslegen“ führt
- * zu den Spielen – ein Konto ist ein Komfort zum Sichern und für andere Geräte, kein Eintritt. Wer schon einen Pass
- * hat, findet den Weg dorthin ruhig darunter; Konto, Klasse, QR-Code und Rettungskarte liegen auf „Pass holen“
- * (`AccountLoginSection` in `ConsolePassFetch`). Vorher (#731) standen hier „Mit Microsoft/Google anmelden“ mit
- * Hervorhebung des ersten Anbieters.
+ * Startseite eines Geräts ohne Pass (#1081): nur der ruhige Weg zum vorhandenen Pass. Ein Konto ist ein Komfort zum
+ * Sichern und für andere Geräte, kein Eintritt; Konto, Klasse, QR-Code und Rettungskarte liegen auf „Pass holen“
+ * (`AccountLoginSection` in `ConsolePassFetch`). Die Spiele zum Loslegen stehen darüber (`ConsoleHome`).
  */
 export function ConsoleAccountStart() {
   if (storage.loadProfile()) return null;
-  const start = () => {
-    const first = document.querySelector<HTMLElement>('.kns-tile');
-    first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    first?.focus({ preventScroll: true });
-  };
   return (
-    <KnsSection title={t('account.start.title')} hint={t('account.start.text')}>
-      <KnsActionRow label={t('account.start.go')} action="▶️" variant="primary" onAction={start} />
+    <div className="kns-have-pass">
       <KnsLinkRow label={t('account.start.have')} href={paths.passFetch} />
-    </KnsSection>
+    </div>
   );
 }
 
@@ -436,7 +429,7 @@ function ConsoleGuestHint() {
 
 /**
  * Was die Startseite einer Person zeigt, die noch keinen eigenen Namen hat (#1081) – immer höchstens eines:
- * Gast → Angebot für Name und Bild; neues Gerät → Willkommen mit „Loslegen“; Startname → leise Frage nach einem
+ * Gast → Angebot für Name und Bild; neues Gerät → „Schon einen Pass?“; Startname → leise Frage nach einem
  * eigenen; sonst das Konto-Angebot, falls es nach dem ersten Fortschritt fällig ist.
  */
 export function ConsoleStartNotices() {

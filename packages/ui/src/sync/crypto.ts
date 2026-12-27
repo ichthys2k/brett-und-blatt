@@ -84,20 +84,29 @@ function fromBase64(text: string): Uint8Array {
   return Uint8Array.from(atob(text), (ch) => ch.charCodeAt(0));
 }
 
-/** Verschlüsselt ein JSON-fähiges Objekt; Ergebnis: Base64 aus 12 Byte IV und Geheimtext. */
-export async function seal(keys: VaultKeys, value: unknown): Promise<string> {
+/** Verschlüsselt Bytes; Ergebnis: Base64 aus 12 Byte IV und Geheimtext. */
+export async function sealBytes(keys: VaultKeys, plain: Uint8Array): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(keys.id) }, keys.key, enc.encode(JSON.stringify(value)));
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(keys.id) }, keys.key, plain as BufferSource);
   const out = new Uint8Array(12 + cipher.byteLength);
   out.set(iv);
   out.set(new Uint8Array(cipher), 12);
   return toBase64(out);
 }
 
-/** Entschlüsselt einen Block; wirft, wenn Schlüssel oder Block nicht passen. */
-export async function open(keys: VaultKeys, data: string): Promise<unknown> {
+/** Entschlüsselt Bytes; wirft, wenn Schlüssel oder Block nicht passen. */
+export async function openBytes(keys: VaultKeys, data: string): Promise<Uint8Array> {
   const bytes = fromBase64(data);
   if (bytes.length < 13) throw new Error('Block zu kurz');
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: enc.encode(keys.id) }, keys.key, bytes.slice(12));
-  return JSON.parse(dec.decode(plain));
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: enc.encode(keys.id) }, keys.key, bytes.slice(12)));
+}
+
+/** Verschlüsselt ein JSON-fähiges Objekt (Form wie `sealBytes`). */
+export function seal(keys: VaultKeys, value: unknown): Promise<string> {
+  return sealBytes(keys, enc.encode(JSON.stringify(value)));
+}
+
+/** Entschlüsselt einen Block; wirft, wenn Schlüssel oder Block nicht passen. */
+export async function open(keys: VaultKeys, data: string): Promise<unknown> {
+  return JSON.parse(dec.decode(await openBytes(keys, data)));
 }

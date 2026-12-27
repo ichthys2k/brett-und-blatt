@@ -49,7 +49,7 @@ import { usePassRecorder } from '../lib/passRecorder';
 import { markResigned } from '../lib/resigned';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
-import { BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
+import { askAlert, BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
 import { has3DTable } from '../components/table3d/tables';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
@@ -655,6 +655,21 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
 
   // „Zug bestätigen“ (#2313): Der gewählte Brettzug wartet auf „Setzen“.
   const darkTile = useDarkTile();
+  // Sichtbarer 2D/3D-Umschalter am Tisch; im Hochformat sagt er, dass 3D das Querformat braucht.
+  const view3DSwitch = has3DTable(info.id) && !online?.display && !handOnly && (
+    <button
+      type="button"
+      className="bub-3d-switch"
+      aria-label={table3D ? 'Zur flachen Ansicht (2D)' : 'Zur 3D-Ansicht'}
+      onClick={() => {
+        setBoard3D(info.id, !table3D);
+        setSideOpen(false);
+        if (!table3D && !can3D) void askAlert('Dreh das Handy quer, dann siehst du den Tisch in 3D. Falls sich nichts dreht, schalte die Drehsperre aus.');
+      }}
+    >
+      {table3D ? '2D' : '3D'}
+    </button>
+  );
   const tableTile = can3D && !online?.display ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: board3d, onToggle: () => setBoard3D(info.id, !board3d) } : undefined;
   const confirmSetting = useConfirmMoves();
   const canConfirm = Boolean(info.confirmMoves) && !online?.display;
@@ -1138,7 +1153,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       {/* Eingeklappt (Hochformat: Leiste oben, Querformat: Schiene links) liegt alles hinter ☰; die Seitenleiste ist eine Spalte. */}
       <div ref={sideBox} className={collapsedSide ? 'relative flex-none' : 'contents'}>
       {collapsedSide && (
-        <div className={`bub-play-bar ${collapsedTop ? 'flex h-11 items-center gap-2 px-2' : 'flex h-full w-11 flex-col items-center gap-2 py-2'}`} data-orientation={collapsedTop ? 'top' : 'rail'}>
+        <div className={`bub-play-bar ${collapsedTop ? 'flex h-11 items-center gap-1.5 px-2' : 'flex h-full w-11 flex-col items-center gap-2 py-2'}`} data-orientation={collapsedTop ? 'top' : 'rail'}>
           <button
             ref={menuButtonRef}
             type="button"
@@ -1152,8 +1167,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             <span aria-hidden="true">☰</span>
             {yourMove && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full border border-surface bg-accent" aria-hidden="true" />}
           </button>
+          {/* Direkt neben dem Menü, damit er auch auf schmalen Handys nie aus dem Bild rutscht. */}
+          {view3DSwitch}
           {collapsedTop && (
-            <p className={`text-center text-sm font-medium ${yourMove ? 'bub-turn-compact flex-auto shrink-0 whitespace-nowrap' : 'min-w-0 flex-1 truncate'}`} aria-live="polite">
+            <p className={`text-center text-sm font-medium ${yourMove ? 'bub-turn-compact min-w-0 flex-auto whitespace-nowrap' : 'min-w-0 flex-1 truncate'}`} aria-live="polite">
               {statusContent}
             </p>
           )}
@@ -1220,6 +1237,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               <span>✨ Anki #{cardCatalogChecksum}</span>
             </button>
           )}
+          {!collapsedSide && view3DSwitch}
           {around && inviteBox}
           {around && (
             <footer className="bub-play-headtools ml-auto flex flex-none items-center gap-1 [&>button]:min-h-9 [&>button]:px-2 [&>button]:text-sm [&>button]:whitespace-nowrap">

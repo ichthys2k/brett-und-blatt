@@ -583,7 +583,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                 <span className="text-xs sm:text-sm opacity-90">
                   {seatNames[idx] ?? `Spieler ${idx + 1}`}
                 </span>
-                <span className="text-xs opacity-70">{hand.length} Karten</span>
+                <span className="text-xs opacity-70">{hand.length} {hand.length === 1 ? 'Karte' : 'Karten'}</span>
               </div>
 
               {/* Eins!-Warnung / Anprangern */}
@@ -652,7 +652,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
             label={canDraw && isActor ? drawLabel : `Nachziehstapel, ${state.stock.length} Karten`}
             className={`hover:scale-105 transition-transform cursor-pointer ${mustDraw ? 'uno-must-draw' : ''}`}
           />
-          <span className={mustDraw ? 'uno-must-draw-text' : 'text-xs font-semibold text-zinc-400'}>
+          <span className={mustDraw ? 'uno-must-draw-text' : canDraw && isActor ? 'uno-draw-hint' : 'text-xs font-semibold text-zinc-400'}>
             {mustDraw
               ? state.pendingDraw > 0
                 ? `+${state.pendingDraw} ziehen!`
@@ -961,7 +961,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                   <span className="uno-ring-name">{seatNames[idx] ?? `Spieler ${idx + 1}`}</span>
                   <span className="uno-ring-count">
                     <span className={`uno-ring-back ${side === 'dark' ? 'uno-mini-back-dark' : ''}`} aria-hidden="true" /> {hand.length}
-                    <span className="sr-only"> Karten</span>
+                    <span className="sr-only"> {hand.length === 1 ? 'Karte' : 'Karten'}</span>
                   </span>
                   {hand.length === 1 && <span className="uno-ring-uno">Eins!</span>}
                 </div>
@@ -1092,7 +1092,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                     className="py-2.5 px-4 rounded-xl font-bold text-white bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition-all flex items-center justify-between border border-white/20 cursor-pointer"
                   >
                     <span>{seatNames[m.target] ?? `Spieler ${m.target + 1}`}</span>
-                    <span className="text-xs text-zinc-400 font-normal">{state.hands[m.target]?.length ?? 0} Karten</span>
+                    <span className="text-xs text-zinc-400 font-normal">{state.hands[m.target]?.length ?? 0} {state.hands[m.target]?.length === 1 ? 'Karte' : 'Karten'}</span>
                   </button>
                 ))}
             </div>
@@ -1140,7 +1140,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
                     className="py-2.5 px-4 rounded-xl font-bold text-white bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition-all flex items-center justify-between border border-white/20 cursor-pointer"
                   >
                     <span>{seatNames[idx] ?? `Spieler ${idx + 1}`}</span>
-                    <span className="text-xs text-zinc-400 font-normal">{hand.length} Karten</span>
+                    <span className="text-xs text-zinc-400 font-normal">{hand.length} {hand.length === 1 ? 'Karte' : 'Karten'}</span>
                   </button>
                 ))}
             </div>

@@ -132,6 +132,11 @@
       "prompt": "Emblem motif: black and white stones on a wooden board with thin lines."
     },
     {
+      "id": "five-wins",
+      "titel": "5 gewinnt",
+      "prompt": "Emblem motif: exactly five glossy square ruby-red game tiles with rounded corners forming one straight rising diagonal from bottom left to top right, corner to corner, a few small blue and yellow square tiles beside them, seen flat from above."
+    },
+    {
       "id": "gomoku",
       "titel": "Gomoku",
       "prompt": "Emblem motif: five black stones in a line on a wooden board, a few white stones nearby."

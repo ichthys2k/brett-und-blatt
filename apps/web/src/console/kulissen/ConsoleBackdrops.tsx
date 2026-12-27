@@ -1,3 +1,4 @@
+import '../../lib/kulissenBoden';
 import { resolveOptions, settleSystemMoves, describeMoves, type Actor } from '@brett-und-blatt/engine';
 import { BACKDROPS, BACKDROP_ASSIGNMENT, BACKDROP_SAMPLE_GAMES, TABLE_KIND_NAMES, type TableKind } from '@brett-und-blatt/tisch3d';
 import { KnsButton, KnsChoiceRow, KnsEmpty, KnsInfoRow, KnsPage, KnsSection, KnsSplit } from '@brett-und-blatt/ui';

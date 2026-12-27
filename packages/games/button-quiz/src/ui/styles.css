@@ -214,3 +214,54 @@
 .bqz-gain[data-minus] {
   color: var(--color-danger, #b3261e);
 }
+
+.bqz > .bub-game-button-icon {
+  align-self: center;
+}
+
+/* Handy quer: Frage, vier Antworten und Buzzer ohne Scrollen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bqz {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0.35rem;
+  }
+
+  .bqz > * {
+    flex: 1 0 100%;
+  }
+
+  .bqz > .bqz-question {
+    flex: 1 1 0;
+    align-self: center;
+    min-width: 0;
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+
+  .bqz > .bub-game-button-icon {
+    flex: 0 0 auto;
+    align-self: center;
+  }
+
+  .bqz-options {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+  }
+
+  .bqz-option {
+    min-height: 2.75rem;
+    padding-block: 0.2rem;
+  }
+
+  .bqz-buzzer {
+    flex-direction: row;
+    min-height: 3rem;
+    padding-block: 0.2rem;
+  }
+
+  .bqz-next {
+    align-self: center;
+  }
+}

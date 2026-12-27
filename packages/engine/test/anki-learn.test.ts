@@ -122,7 +122,7 @@ describe('Warteschlange und Lerntage', () => {
   });
 });
 
-import { STOCK_BASIC_ID, addNote, emptyCollection, emptyLearnBook, compactLearnBook, forgetCard, learnBookToStored, learnCards, mergeLearnBooks, recordAnswer, sanitizeLearnBook, LEARN_MAX_CHARS } from '../src';
+import { STOCK_BASIC_ID, addNote, emptyCollection, emptyLearnBook, compactLearnBook, forgetCard, learnBookToStored, learnCards, mergeLearnBooks, recordAnswer, sanitizeLearnBook, LEARN_MAX_LOG, learnBookEntries, learnBookFromEntries } from '../src';
 
 describe('Lernbuch der eigenen Sammlung', () => {
   const col = (n: number) => {
@@ -192,11 +192,27 @@ describe('Lernbuch der eigenen Sammlung', () => {
     book = forgetCard(book, cards[0]!.id, T0 + 1000);
     expect(learnCards(c, mergeLearnBooks(old, book))[0]!.type).toBe(0);
     // viele Antworten: das Protokoll wird gekürzt, die Karten bleiben
-    let big = book0();
-    for (let i = 0; i < 4000; i++) big = { ...big, log: [...big.log, { id: T0 + i, cid: 1000 + (i % 50), usn: -1, ease: 3, ivl: 5, lastIvl: 3, factor: 0, time: 4000, type: 1 }] };
-    const small = compactLearnBook(big, T0 + 4000);
-    expect(JSON.stringify(learnBookToStored(small)).length).toBeLessThanOrEqual(LEARN_MAX_CHARS);
-    expect(small.log.length + small.older).toBe(4000);
+    const log = Array.from({ length: LEARN_MAX_LOG + 500 }, (_, i) => ({ id: T0 + i, cid: 1000 + (i % 50), usn: -1, ease: 3 as const, ivl: 5, lastIvl: 3, factor: 0, time: 4000, type: 1 }));
+    const small = compactLearnBook({ ...book, log }, T0 + 4000);
+    expect(small.log).toHaveLength(LEARN_MAX_LOG);
+    expect(small.older).toBe(500);
+    expect(small.log.at(-1)!.id).toBe(T0 + LEARN_MAX_LOG + 499);
+    expect(small.cards).toEqual(book.cards);
+  });
+
+  it('zerlegt das Lernbuch in Einträge und setzt es gleich wieder zusammen', () => {
+    const c = col(5);
+    let book = book0();
+    for (const card of learnCards(c, book)) {
+      const r = answerCard(card, 4, crt, T0);
+      book = recordAnswer(book, r.card, r.log, T0, c);
+    }
+    const entries = learnBookEntries(book);
+    expect(sanitizeLearnBook(learnBookFromEntries(entries))).toEqual(sanitizeLearnBook(learnBookToStored(book)));
+    // nennt der Eintrag `buch` schon einen anderen Tag 0, bleibt der Kalendertag der Fälligkeit gleich
+    const moved = sanitizeLearnBook(learnBookFromEntries({ ...entries, buch: { ...(entries.buch as object), crt: crt - 3 * 86400 } }));
+    for (const [id, card] of Object.entries(book.cards)) expect(moved.cards[id]![2]).toBe(card[1] === 2 ? card[2] + 3 : card[2]);
+    expect(sanitizeLearnBook(learnBookFromEntries({}))).toEqual(emptyLearnBook());
   });
 
   it('wirft kaputte Eingaben weg', () => {

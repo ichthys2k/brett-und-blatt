@@ -3,9 +3,17 @@
  * Blumen nur in der Nähe zu sehen, und in der Ferne steht nur jeder dritte Baum. Häuser, Mauern und alles übrige bleiben.
  * Am Rechner bleibt alles wie bisher. Rein, ohne DOM.
  */
+import { ORTSCHAFTEN } from './ortschaften';
 
 /** Sichtweiten (m) und Zellgrößen der drei zusätzlichen Schichten am Handy. */
 export const HANDY_SICHT = { klein: 45, zelleKlein: 32, baum: 70, zelleBaum: 48, zelleBaumFern: 160 } as const;
+
+/** Häuser der Kleinstädte und Dörfer: Zellgröße und Sichtweite am Handy (m); dahinter sind sie ausgeblendet. */
+export const ORTS_ZELLE = 96;
+export const ORTS_SICHT_HANDY = 220;
+
+/** Gehört das Teil zu einem Ort rund um die Stadt (`<ort>-…`)? */
+export const istOrtsTeil = (from: string): boolean => ORTSCHAFTEN.some((o) => from.startsWith(`${o.id}-`));
 
 /**
  * Sichtweiten (m) im fernen Land (#2257) am Handy: Bäume und Felsen, Gras, und das Gelände, sobald man unten in der Savanne

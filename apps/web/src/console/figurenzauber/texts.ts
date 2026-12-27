@@ -24,6 +24,11 @@ export const REJECT_TEXT: Record<FzReject, string> = {
 export const DONE_TEXT: Partial<Record<FzAction['act'], string>> = {
   pickup: 'Du trägst jetzt die Laterne.',
   seal: 'Siegel gesammelt.',
+  touch: 'Du hast gezaubert.',
+  card: 'Du hast die Karte geworfen.',
+  lantern: 'Du hast geleuchtet.',
+  power: 'Du hast den Stromschalter umgelegt.',
+  sneak: 'Du bist durch den Geheimweg geschlüpft.',
 };
 
 export function endText(ending: NonNullable<FzView['ending']>): { title: string; text: string } {

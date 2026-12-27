@@ -18,7 +18,7 @@ function face(id: number): CardFace {
 
 export function table(view: TenStagesView, moves: readonly TenStagesMove[], seat: number | null): TableSpec {
   const zones: Zone[] = [
-    { kind: 'stock', id: 'stapel', at: [-0.1, 0], count: view.deckCount },
+    { kind: 'stock', id: 'stapel', at: [-0.1, 0], count: view.deckCount, takeLabel: 'Ziehen' },
     { kind: 'pile', id: 'ablage', at: [0.05, 0], count: view.discardCount },
   ];
   const objects: CardObject[] = [];

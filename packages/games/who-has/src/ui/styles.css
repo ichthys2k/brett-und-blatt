@@ -190,3 +190,50 @@
 .wh-card img {
   max-height: 4.5rem;
 }
+
+/* Handy im Querformat: Frage links, eigene Karten rechts, damit die Karte zum Antippen ganz zu sehen ist. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .wh-board {
+    gap: 0.4rem;
+  }
+
+  .wh-board:has(.wh-hand) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+  }
+
+  .wh-board:has(.wh-hand) > * {
+    grid-column: 1 / -1;
+  }
+
+  .wh-board:has(.wh-hand) > .wh-question {
+    grid-column: 1;
+  }
+
+  .wh-board:has(.wh-hand) > .wh-hand {
+    grid-column: 2;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.4rem;
+  }
+
+  .wh-question {
+    padding: 0.5rem;
+  }
+
+  .wh-card {
+    gap: 0.2rem;
+    min-height: 0;
+    padding: 0.4rem 0.5rem;
+  }
+
+  .wh-answer {
+    font-size: 1.4rem;
+  }
+
+  .wh-card .bub-figure > svg,
+  .wh-card img {
+    max-height: 3rem;
+  }
+}

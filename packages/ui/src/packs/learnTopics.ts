@@ -2,6 +2,7 @@
 export {
   buildTopicCatalog,
   classifyLearnItem,
+  compareTopics,
   DISPLAY_VARIANTS,
   displayVariant,
   filterLevel,
@@ -13,6 +14,7 @@ export {
   topicGroup,
   topicLabel,
   topicSources,
+  withoutOfficialCopies,
   type CatalogTopic,
   type DisplayVariant,
   type LearnLevel,

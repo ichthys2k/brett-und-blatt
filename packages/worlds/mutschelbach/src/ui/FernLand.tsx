@@ -1,6 +1,7 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { useFrame } from '@react-three/fiber';
 import { memo, useRef, useState, type RefObject } from 'react';
+import { mitFelsen } from '../felsen';
 import { kachelnUm, type FernKacheln } from '../fernKacheln';
 import { ABSCHNITT } from '../physik';
 import { duennerBambus } from '../sicht';
@@ -28,7 +29,7 @@ const PAUSE_S = 0.08;
 const Kachel = memo(function Kachel({ ix, iz, art, kacheln, focusRef, zelle, weite, duenn }: { duenn?: boolean; ix: number; iz: number; art: 'gross' | 'klein'; kacheln: FernKacheln; focusRef: FernLandProps['focusRef']; zelle: number; weite: number }) {
   const [teile] = useState(() => {
     const alle = kacheln.at(ix, iz)?.[art] ?? [];
-    return duenn ? duennerBambus(alle) : alle;
+    return mitFelsen(duenn ? duennerBambus(alle) : alle);
   });
   return teile.length > 0 ? <KenneyMerged placements={teile} cellSize={zelle} focusRef={focusRef} maxDistance={weite} /> : null;
 });

@@ -6,13 +6,14 @@
  * Rein, ohne three und DOM.
  */
 import { imStausee } from './stausee/form';
-import type { KenneyPlacement, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
+import { hasKenneyModel, placementBox, type KenneyPlacement, type KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Landschaft, Wirkung, ZierWesen } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
 import { albwegDistance } from './ferne';
 import { HIER, LAGEN, dreheGrad, rectLokal, rectWelt, toWelt, type LandId } from './lage';
 import { bambusWegWelt, brueckeNah, urwaldWegWelt, wuestenWegWelt } from './lande';
-import { ACHALM, aufLandstrasse, burgwegDistance, echazDistance } from './geografie';
+import { inOrtschaft } from './ortschaften';
+import { ACHALM, aufLandstrasse, burgwegDistance, flussDistance } from './geografie';
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber, valueNoise } from './rng';
 import { HEIM_R, landwegDistance } from './kranz';
@@ -67,6 +68,8 @@ export interface Ort {
   id: string;
   flaeche: readonly [x0: number, z0: number, x1: number, z1: number];
   teile: readonly OrtTeil[];
+  /** Weicht auch, wenn jemand nur in den Umriss eines seiner Teile gebaut hat (große Felsen ragen über die Fläche hinaus). */
+  weichtGanz?: boolean;
 }
 
 export interface Biom {
@@ -100,7 +103,7 @@ export interface BiomInhalt {
 /** Liegt `(x, z)` auf etwas, das frei bleiben muss: Stadt, Wege, Wasser, Burg? */
 export function gesperrt(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
-  if (echazDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
+  if (flussDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
   // In der Heimat bleibt jede Pflanze, auch wo ein neuer Weg vorbeiführt.
   if (Math.hypot(x, z) > HEIM_R && landwegDistance(x, z) < 5) return true;
   if (bambusWegWelt(x, z) < 4 || urwaldWegWelt(x, z) < 4 || wuestenWegWelt(x, z) < 4 || brueckeNah(x, z)) return true;
@@ -121,13 +124,23 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
   const out: BiomInhalt = { gross: [], klein: [], blocker: [], wirkungen: [], wesen: [], schilder: [] };
   const { relief } = welt;
   const bearbeitet = (x0: number, z0: number, x1: number, z1: number) => Boolean(relief.bearbeitet?.(x0 - 2, z0 - 2, x1 + 2, z1 + 2));
+  // Selbst Gebautes: neue Teile (auch ohne Kollision, etwa Wege und Blumen) und die Kästen alles fest Gesetzten.
+  const eigenes = [
+    ...welt.teile.filter((t) => t.from === 'bau' && hasKenneyModel(t)).map((t) => placementBox(t)).map((b) => ({ x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2] })),
+    ...welt.blocker.filter((b) => b.from === 'bau'),
+  ];
+  const verbaut = (t: BiomTeil) => {
+    if (!hasKenneyModel(t)) return false;
+    const { min, max } = placementBox(t);
+    return bearbeitet(min[0], min[2], max[0], max[2]) || eigenes.some((b) => b.x0 < max[0] && b.x1 > min[0] && b.z0 < max[2] && b.z1 > min[2]);
+  };
   for (const biom of biome) {
     // Gebiet, Orte, Raster und Schilder sind lokal; Boden, Sperren und alles Ergebnis liegen in der Welt.
     const lage = biom.land ? LAGEN[biom.land] : HIER;
     const { id, gebiet } = biom.landschaft;
     const seed = seedNumber(id);
     const gebaut = fertig ?? belegt(welt, rectWelt(lage, gebiet));
-    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z) && !relief.geschuetzt?.(x, z) && !imStausee(x, z);
+    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z) && !relief.geschuetzt?.(x, z) && !imStausee(x, z) && !inOrtschaft(x, z, abstand);
     const block = (lx: number, lz: number, hx: number, hoch: number, hz: number) => {
       const y = relief.y(...toWelt(lage, lx, lz));
       out.blocker.push({ ...rectWelt(lage, { x0: lx - hx, z0: lz - hz, x1: lx + hx, z1: lz + hz }), from: 'biom', y0: y - 0.3, y1: y + hoch });
@@ -147,10 +160,11 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
       let ok = !bearbeitet(x0, z0, x1, z1);
       for (let x = x0; ok && x <= x1; x += 1) for (let z = z0; ok && z <= z1; z += 1) ok = !gebaut.blocked(x, z, 0.6) && !relief.boden?.(x, z) && !relief.geschuetzt?.(x, z);
       if (!ok) continue;
-      ort.teile.forEach((t, i) => {
-        teil(out.gross, `${id}-${ort.id}-${i}`, t);
-        if (t.kern) block(t.x, t.z, t.kern[0], t.kern[1], t.kern[2]);
-      });
+      const teile: BiomTeil[] = [];
+      ort.teile.forEach((t, i) => teil(teile, `${id}-${ort.id}-${i}`, t));
+      if (ort.weichtGanz && teile.some(verbaut)) continue;
+      out.gross.push(...teile);
+      for (const t of ort.teile) if (t.kern) block(t.x, t.z, t.kern[0], t.kern[1], t.kern[2]);
     }
     for (const s of ausschnitt ? [] : biom.schilder) {
       const [wx, wz] = toWelt(lage, s.x, s.z);

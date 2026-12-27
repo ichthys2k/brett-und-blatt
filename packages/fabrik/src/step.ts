@@ -268,6 +268,21 @@ function visitStore(site: Site, b: BuildingNode): void {
   if (content > 0) scheduleOuts(site, b);
 }
 
+/**
+ * Holt Waren von außen aus einem Lager, etwa mit dem Marktwagen der Tüftelwerkstatt. Kein Teil der
+ * Rechenregeln: ein Eingriff zwischen zwei Takten, wie ein Befehl. Gibt die Zahl der geholten Waren.
+ */
+export function takeFromStore(site: Site, id: number, ware: number, n: number): number {
+  const store = site.buildings.get(id);
+  if (!store || store.type.kind !== 'store') return 0;
+  const taken = Math.min(n, store.input[ware] ?? 0);
+  if (taken <= 0) return 0;
+  store.input[ware]! -= taken;
+  site.delivered[ware]! += taken;
+  wake(site, store);
+  return taken;
+}
+
 /** Ändert den Bestand des Orts und weckt alle, die auf genau diese Änderung warten. */
 export function changeStock(site: Site, ware: number, by: number): void {
   const old = site.stock[ware]!;

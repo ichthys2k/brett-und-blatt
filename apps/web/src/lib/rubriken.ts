@@ -28,6 +28,7 @@ export const CATEGORIES: readonly CategorySpec[] = [
       'dragon-towers',
       'go',
       'gomoku',
+      'five-wins',
       'mill',
       'reversi',
       'chinese-checkers',

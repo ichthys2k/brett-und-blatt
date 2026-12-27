@@ -1,5 +1,6 @@
 export const RESCUE_SALTS: Record<'narrenhof' | 'drachenspiel' | 'ausweis', string>;
 export const BLOCK_NAMES: string[];
+export const PART_BLOCK_NAMES: readonly string[];
 export function parsePlayerCode(input: string): string | null;
 export function parseRescueCode(input: string): string | null;
 export function playerCodeIds(code: string): Promise<{ backup: string; lock: string }>;

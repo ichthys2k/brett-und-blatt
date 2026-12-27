@@ -243,10 +243,22 @@ export function filterLevel(items: readonly LearnItem[], level: LearnLevel | nul
   });
 }
 
+/** Kennung einer Notiz aus einem mitgelieferten Paket; sie bleibt beim Übernehmen in den Karteikasten erhalten. */
+const isOfficialGuid = (guid: string | undefined): guid is string => guid?.startsWith('bub:') === true;
+
+/**
+ * Die Quelle ohne übernommene Karten aus mitgelieferten Paketen, zum Zählen neben dem Themenverzeichnis: Dort sind sie schon
+ * enthalten. Die gespeicherte Sammlung bleibt, wie sie ist.
+ */
+export const withoutOfficialCopies = (source: LearnSource): LearnSource => ({ ...source, col: { ...source.col, notes: source.col.notes.filter((n) => !isOfficialGuid(n.guid)) } });
+
 /** Alle Themen aller Quellen, sortiert nach Fach, Klasse, Kapitelnummer und Name. */
 export function learnTopics(sources: readonly LearnSource[], mappings: LearnMappings, level: LearnLevel | null = null, { counts = true }: { counts?: boolean } = {}): LearnTopic[] {
   const byKey = new Map<string, { info: TopicInfo; parts: Map<LearnSource, LearnItem[]> }>();
+  // Übernommene Karten liegen doppelt vor (Karteikasten und Paket): Je Thema zählt die erste Quelle, der Karteikasten steht vorn.
+  const firstSource = new Map<string, LearnSource>();
   for (const source of sources) {
+    const guids = new Map(source.col.notes.map((n) => [n.id, n.guid]));
     for (const item of filterLevel(learnItemsOf(source.col, undefined, mappings), level)) {
       for (const info of classifyLearnItemGrades(item, source.key)) {
         const key = topicKeyOf(info);
@@ -254,8 +266,16 @@ export function learnTopics(sources: readonly LearnSource[], mappings: LearnMapp
         if (!entry) byKey.set(key, (entry = { info, parts: new Map() }));
         else if (!entry.info.nr && info.nr) entry.info = { ...entry.info, nr: info.nr };
         const list = entry.parts.get(source) ?? [];
-        list.push(item);
+        // Die Quelle bleibt auch ohne eigene Einträge genannt (Herkunft, Verweise).
         entry.parts.set(source, list);
+        const guid = item.noteId === undefined ? undefined : guids.get(item.noteId);
+        if (isOfficialGuid(guid)) {
+          const copy = `${key} ${guid}`;
+          const first = firstSource.get(copy);
+          if (first && first !== source) continue;
+          firstSource.set(copy, source);
+        }
+        list.push(item);
       }
     }
   }
@@ -279,16 +299,18 @@ export function learnTopics(sources: readonly LearnSource[], mappings: LearnMapp
       own: [...parts.keys()].some((s) => s.own),
     });
   }
-  const num = (g: string) => (g ? Number(g) : 99);
-  return out.sort(
-    (a, b) =>
-      (a.subject === NO_SUBJECT ? 1 : 0) - (b.subject === NO_SUBJECT ? 1 : 0) ||
-      a.subject.localeCompare(b.subject, 'de') ||
-      num(a.grade) - num(b.grade) ||
-      (a.nr ? Number(a.nr) : 999) - (b.nr ? Number(b.nr) : 999) ||
-      a.topic.localeCompare(b.topic, 'de'),
-  );
+  return out.sort(compareTopics);
 }
+
+const gradeRank = (g: string) => (g ? Number(g) : 99);
+
+/** Reihenfolge der Themen: Fach (ohne Fach zuletzt), Klasse, Kapitelnummer, Name. */
+export const compareTopics = (a: TopicInfo, b: TopicInfo): number =>
+  (a.subject === NO_SUBJECT ? 1 : 0) - (b.subject === NO_SUBJECT ? 1 : 0) ||
+  a.subject.localeCompare(b.subject, 'de') ||
+  gradeRank(a.grade) - gradeRank(b.grade) ||
+  (a.nr ? Number(a.nr) : 999) - (b.nr ? Number(b.nr) : 999) ||
+  a.topic.localeCompare(b.topic, 'de');
 
 /** Überschrift eines Themas mit Fach und Klasse, z. B. „Mathe · Klasse 6“. */
 export const topicGroup = (t: Pick<TopicInfo, 'subject' | 'grade'>): string => (t.grade ? `${t.subject} · Klasse ${t.grade}` : t.subject);
@@ -337,7 +359,12 @@ export type DisplayVariant = keyof typeof DISPLAY_VARIANTS;
 export const displayVariant = (display: ImageDisplay): DisplayVariant => (display.images === 'files' ? 'alle' : display.images ? 'figuren' : 'keine');
 
 /** Ein Thema im vorab gebauten Verzeichnis (`inhalte/themen.json`): Name, Umfang und in welchen Paketen es steht. */
-export interface CatalogTopic extends TopicInfo {
+/** Was die Themenliste je Thema zeigt, ohne ein Paket zu laden. */
+export type CatalogStats = Pick<LearnTopic, 'levels' | 'direct' | 'notes' | 'calm'>;
+
+export interface CatalogTopic extends TopicInfo, CatalogStats {
+  /** Dasselbe mit Niveaufilter; `null`: mit diesem Niveau fällt das Thema weg. Fehlt es, ändert der Filter nichts. */
+  byLevel?: Partial<Record<LearnLevel, CatalogStats | null>>;
   key: string;
   /** Pfade der Pakete (`inhalte/<pfad>.txt`). */
   packs: string[];
@@ -347,6 +374,8 @@ export interface CatalogTopic extends TopicInfo {
 
 /** Baut das Verzeichnis aus den offiziellen Paketen (Schlüssel `bub:<pfad>`); läuft beim Bauen der Web-App. */
 export function buildTopicCatalog(sources: readonly LearnSource[]): CatalogTopic[] {
+  const statsOf = ({ levels, direct, notes, calm }: LearnTopic): CatalogStats => ({ levels, direct, notes, calm });
+  const filtered = LEARN_LEVELS.map((level) => [level, new Map(learnTopics(sources, {}, level, { counts: false }).map((t) => [t.key, statsOf(t)]))] as const);
   return learnTopics(sources, {}, null, { counts: false }).map((topic) => {
     const counts = Object.fromEntries(
       Object.entries(DISPLAY_VARIANTS).map(([variant, display]) => {
@@ -362,6 +391,9 @@ export function buildTopicCatalog(sources: readonly LearnSource[]): CatalogTopic
       ...(topic.nr ? { nr: topic.nr } : {}),
       packs: topic.parts.map(({ source }) => source.key.replace(/^bub:/, '')),
       counts,
+      ...statsOf(topic),
+      // Nur Themen mit Niveau-Angaben ändern sich durch den Filter.
+      ...(topic.levels.length > 0 ? { byLevel: Object.fromEntries(filtered.map(([level, byKey]) => [level, byKey.get(topic.key) ?? null])) } : {}),
     };
   });
 }

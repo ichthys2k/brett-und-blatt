@@ -17,6 +17,8 @@
 .mst-w-3 { --mst-fill: #cfe8fb; --mst-edge: #1d4ed8; }
 
 .mst-head {
+  /* Luft, damit die Zeile nicht am Zugrahmen des Tisches klebt. */
+  padding: 0.35rem 0.35rem 0;
   display: flex;
   justify-content: space-between;
   font-size: 0.9rem;

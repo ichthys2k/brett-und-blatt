@@ -22,6 +22,59 @@ const faceCache = new Map<string, CanvasTexture>();
 const keyOf = (face: CardFace | null) => (face ? JSON.stringify(face) : 'rücken');
 const imageCache = new Map<string, string>();
 
+/** Plätze der Zeichen je Augenzahl (x, y in der 256×384-Karte). */
+const PIPS: Record<string, readonly (readonly [number, number])[]> = (() => {
+  const [l, c, r] = [78, 128, 178];
+  const pair = (y: number): [number, number][] => [[l, y], [r, y]];
+  return {
+    '2': [[c, 98], [c, 286]],
+    '3': [[c, 98], [c, 192], [c, 286]],
+    '4': [...pair(98), ...pair(286)],
+    '5': [...pair(98), [c, 192], ...pair(286)],
+    '6': [...pair(98), ...pair(192), ...pair(286)],
+    '7': [...pair(98), [c, 145], ...pair(192), ...pair(286)],
+    '8': [...pair(98), [c, 145], ...pair(192), [c, 239], ...pair(286)],
+    '9': [...pair(90), ...pair(158), [c, 192], ...pair(226), ...pair(294)],
+    '10': [...pair(90), [c, 124], ...pair(158), ...pair(226), [c, 260], ...pair(294)],
+  };
+})();
+
+/** Zeichnet die Mitte einer Karte des französischen Blatts; `false` bei anderen Karten. */
+function drawSuitFace(ctx: CanvasRenderingContext2D, center: string, color: string): boolean {
+  const match = /^(10|[2-9]|[ABDK])([♣♦♥♠])$/.exec(center);
+  if (!match) return false;
+  const [, rank, sign] = match as unknown as [string, string, string];
+  const glyph = (text: string, x: number, y: number, px: number, flip = false) => {
+    ctx.save();
+    ctx.translate(x, y);
+    if (flip) ctx.rotate(Math.PI);
+    ctx.font = `700 ${px}px system-ui, serif`;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  };
+  const pips = PIPS[rank];
+  if (pips) {
+    for (const [x, y] of pips) glyph(sign, x, y, pips.length > 6 ? 48 : 58, y > 195);
+  } else if (rank === 'A') {
+    glyph(sign, 128, 196, 150);
+  } else {
+    ctx.save();
+    ctx.fillStyle = 'rgba(214,170,70,0.2)';
+    ctx.fillRect(56, 80, 144, 224);
+    ctx.strokeStyle = '#c89b3c';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(56, 80, 144, 224);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(66, 90, 124, 204);
+    ctx.restore();
+    glyph(sign, 128, 124, 44);
+    glyph(rank, 128, 196, 104);
+    glyph(sign, 128, 266, 44, true);
+  }
+  return true;
+}
+
 /** Das Bild einer Karte bzw. ihres Rückens als Canvas. */
 function cardCanvas(face: CardFace | null): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -54,10 +107,25 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
     ctx.fillStyle = face.background;
     round(0, 0, 256, 384, 22);
     ctx.fill();
+    // Leichter Schimmer wie auf gestrichenem Karton.
+    const sheen = ctx.createLinearGradient(0, 0, 256, 384);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+    sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(60,30,0,0.13)');
+    ctx.fillStyle = sheen;
+    ctx.fill();
     ctx.strokeStyle = '#3f2a18';
     ctx.lineWidth = 4;
     round(3, 3, 250, 378, 20);
     ctx.stroke();
+    // Feine Zierlinie innen in der Kartenfarbe.
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = face.color;
+    ctx.lineWidth = 2;
+    round(11, 11, 234, 362, 14);
+    ctx.stroke();
+    ctx.restore();
     ctx.fillStyle = face.color;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -73,6 +141,8 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
     }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    // Französisches Blatt: Augenkarten mit Zeichen wie beim echten Deck, Bilder und Ass im Rahmen.
+    if (!face.caption && !face.text && drawSuitFace(ctx, face.center, face.color)) return canvas;
     let size = 120;
     ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     // Formeln aus Lernstoff als lesbarer Text (#1181)
@@ -159,7 +229,121 @@ export function cardBackMaps(): { normalMap: Texture; normalScale: Vector2 } | n
   return backMaps;
 }
 
+let shadow: CanvasTexture | null = null;
+
+/** Weicher, rechteckiger Schatten unter einer liegenden Karte. */
+function shadowTexture(): CanvasTexture {
+  if (shadow) return shadow;
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 96;
+  const g = canvas.getContext('2d')!;
+  // Der Schatten des verschobenen Rechtecks ist weich, das Rechteck selbst liegt außerhalb.
+  g.shadowColor = 'rgba(0,0,0,1)';
+  g.shadowBlur = 10;
+  g.shadowOffsetX = 100;
+  g.fillRect(-88, 12, 40, 72);
+  shadow = new CanvasTexture(canvas);
+  return shadow;
+}
+
+let edge: CanvasTexture | null = null;
+
+/** Schnittkante eines Kartenstapels: feine Streifen. */
+export function deckEdgeTexture(): CanvasTexture | null {
+  if (edge || typeof document === 'undefined') return edge;
+  const canvas = document.createElement('canvas');
+  canvas.width = 4;
+  canvas.height = 64;
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = '#f4ecd8';
+  g.fillRect(0, 0, 4, 64);
+  g.fillStyle = 'rgba(90,60,30,0.45)';
+  for (let y = 1; y < 64; y += 4) g.fillRect(0, y, 4, 1);
+  edge = new CanvasTexture(canvas);
+  edge.colorSpace = SRGBColorSpace;
+  return edge;
+}
+
 const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const drawTextures = new Map<string, CanvasTexture>();
+
+/** Weicher goldener Schein unter einem Stapel. */
+function glowTexture(): CanvasTexture {
+  const hit = drawTextures.get('schein');
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(64, 64, 20, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,214,90,1)');
+  g.addColorStop(0.65, 'rgba(255,205,80,0.75)');
+  g.addColorStop(1, 'rgba(255,200,70,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
+  drawTextures.set('schein', t);
+  return t;
+}
+
+/** Schildchen „Ziehen“: golden, wenn man ziehen darf, sonst gedeckt. */
+function drawLabelTexture(text: string, active: boolean): CanvasTexture {
+  const key = `${text}:${active}`;
+  const hit = drawTextures.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 88;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = active ? '#ffd45e' : '#2b1b0c';
+  ctx.beginPath();
+  ctx.roundRect(4, 4, 248, 80, 40);
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = active ? '#5a3720' : '#c9a15a';
+  ctx.stroke();
+  ctx.fillStyle = active ? '#24140a' : '#f4e6c4';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${text.length > 7 ? 40 : 48}px system-ui, sans-serif`;
+  ctx.fillText(text, 128, 47);
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
+  drawTextures.set(key, t);
+  return t;
+}
+
+/** Kennzeichnet den Nachziehstapel: Schild davor, Schein darunter, solange man ziehen darf. */
+export function DrawMark({ at, label, active, onPress }: { at: readonly [number, number]; label: string; active: boolean; onPress?: () => void }) {
+  return (
+    <group position={[at[0], 0, at[1]]} userData={{ label }}>
+      {active && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0012, 0]} raycast={() => null}>
+          <planeGeometry args={[CARD_W * 2.3, CARD_H * 1.9]} />
+          <meshBasicMaterial map={glowTexture()} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+      )}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        // Nah am vorderen Tischrand steht das Schild hinter dem Stapel, sonst fiele es aus dem Bild.
+        position={[0, at[1] > 0.12 ? 0.03 : 0.004, at[1] > 0.12 ? -CARD_H / 2 - 0.034 : CARD_H / 2 + 0.038]}
+        onClick={
+          onPress
+            ? (e) => {
+                e.stopPropagation();
+                onPress();
+              }
+            : undefined
+        }
+      >
+        <planeGeometry args={[0.135, 0.046]} />
+        <meshBasicMaterial map={drawLabelTexture(label, active)} transparent depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
 
 /** Eine Karte: Vorderseite oben (bzw. zum Betrachter), Rückseite auf der anderen Seite. */
 export function CardMesh({ face, position, rotation, lit = false, selected = false, onPress, hover }: { face: CardFace | null; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
@@ -181,6 +365,12 @@ export function CardMesh({ face, position, rotation, lit = false, selected = fal
   });
   return (
     <group ref={group} position={start} rotation={rotation}>
+      {!rotation?.[0] && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.003, -0.0009, 0.004]} raycast={() => null}>
+          <planeGeometry args={[CARD_W * 1.22, CARD_H * 1.16]} />
+          <meshBasicMaterial map={shadowTexture()} transparent depthWrite={false} opacity={0.6} />
+        </mesh>
+      )}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         onClick={
@@ -203,7 +393,7 @@ export function CardMesh({ face, position, rotation, lit = false, selected = fal
         onPointerOut={onPress ? () => setOn(false) : undefined}
       >
         <planeGeometry args={[CARD_W, CARD_H]} />
-        <meshStandardMaterial map={cardTexture(face)} roughness={0.6} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.3 : 0.15) : 0} />
+        <meshStandardMaterial map={cardTexture(face)} alphaTest={0.5} roughness={0.5} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.3 : 0.15) : 0} />
       </mesh>
       {/* Rückseite; leuchtet mit, wenn man die Karte von hinten antippen soll (aus fremder Hand ziehen). */}
       <mesh
@@ -229,7 +419,7 @@ export function CardMesh({ face, position, rotation, lit = false, selected = fal
         onPointerOut={onPress ? () => setOn(false) : undefined}
       >
         <planeGeometry args={[CARD_W, CARD_H]} />
-        <meshStandardMaterial {...cardBackMaps()} map={cardTexture(null)} roughness={0.55} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.45 : 0.25) : 0} />
+        <meshStandardMaterial {...cardBackMaps()} map={cardTexture(null)} alphaTest={0.5} roughness={0.45} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.45 : 0.25) : 0} />
       </mesh>
     </group>
   );

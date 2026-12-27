@@ -4,6 +4,7 @@
  * WorldPhysics (Rapier auf der 32×32 m-Insel), AvatarRig3D (Figur + Passtier), tisch3d-GLB-Gebäude,
  * W5-Voxel-Module, lokale Persistenz und WorldNet mit Live-Baurechten.
  */
+import { Sonne } from '@brett-und-blatt/welt3d/sonne';
 import { Himmel, tagesHimmel } from '@brett-und-blatt/welt3d/himmel';
 import { DEFAULT_FIGURE, Rng, deriveItems, figureFromSeed, mathToPlain, parsePlayerFigure, type FigureSpec, type LearnItem, checkTypedChoice, isSentenceAnswer, stemFromChoice, typedFieldsOf, type TypedFields } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
@@ -82,19 +83,20 @@ import {
   WorldVrReturn,
   useWorldVrWindowGuard,
   createWorldVrStore,
+  readVrWorldRay,
   useWorldVrPresenting,
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { mitBodenKachel, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
-import { GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { FARBKURVE, GrafikRegler, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Light, type Group, type Object3D } from 'three';
+import { Light, Vector3, type Group, type Object3D } from 'three';
 import {
   BREZEL3D_CATALOG,
   ISLAND_GRID_SIZE,
@@ -108,6 +110,7 @@ import {
   worldToGridCell,
   type VillageRot,
 } from '../catalog';
+import { baukastenTafel, cellFromRay } from '../vrBauen';
 import { BREZEL3D_CARD, BREZEL3D_HUD, TOOL_ACTIONS, buildAction, buildTypeOf, type ToolAction } from '../hud';
 import { villageInfoCard } from '../infokarte';
 import { KENNEY_SWITCH_KEY, hasKenneyMotiv, kenneyBrezelbachEnabled, kenneyForVillage, kenneyGelaende } from '../kenney';
@@ -543,6 +546,39 @@ interface ControllerProps {
   onCameraChange: (mode: WorldCameraMode) => void;
 }
 
+/** Feld unter der rechten Hand: `undefined` ohne Handstrahl, `null`, wenn sie neben die Insel zeigt. */
+type VrAimCell = [number, number] | null | undefined;
+
+function VrBauZielen({ villageRef, aimRef, onCell }: { villageRef: RefObject<Group | null>; aimRef: RefObject<VrAimCell>; onCell: (cell: [number, number] | null) => void }) {
+  const { gl } = useThree();
+  const origin = useMemo(() => new Vector3(), []);
+  const dir = useMemo(() => new Vector3(), []);
+  useEffect(
+    () => () => {
+      aimRef.current = undefined;
+      onCell(null);
+    },
+    [aimRef, onCell],
+  );
+  useFrame((_, __, frame) => {
+    const village = villageRef.current;
+    const ray = frame && village ? readVrWorldRay(gl.xr, frame) : null;
+    let cell: VrAimCell = undefined;
+    if (ray && village) {
+      origin.set(...ray.pos);
+      // Zweiter Punkt statt Richtung: Die Gruppe ist für den Tisch verkleinert und gedreht.
+      dir.set(...ray.dir).add(origin);
+      village.worldToLocal(origin);
+      village.worldToLocal(dir).sub(origin);
+      cell = cellFromRay([origin.x, origin.y, origin.z], [dir.x, dir.y, dir.z]);
+    }
+    const before = aimRef.current;
+    aimRef.current = cell;
+    if ((before ?? null)?.join() !== (cell ?? null)?.join()) onCell(cell ?? null);
+  });
+  return null;
+}
+
 function Brezel3dController({
   docRef,
   manager,
@@ -938,6 +974,7 @@ export function Brezel3dStage({
     hoverReportRef.current?.(hoverCell);
   }, [hoverCell]);
   const lastMouseActionAtRef = useRef(-Infinity);
+  const vrAimRef = useRef<VrAimCell>(undefined);
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_CHAR_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
   // Lage fürs Bild (zwischen den festen Physikschritten gemittelt).
@@ -1199,6 +1236,12 @@ export function Brezel3dStage({
   // Aktionsziel vor der Figur für Tastatur/Gamepad/Touch (Mausklicks gehen gezielt über R3F-Raycast)
   const triggerAtPlayer = useCallback(() => {
     if (performance.now() - lastMouseActionAtRef.current < 160) return;
+    // In VR zählt das Feld unter der Hand (nur dort ist `vrAimRef` gesetzt).
+    const aimed = vrAimRef.current;
+    if (aimed !== undefined) {
+      if (aimed) onCellInteract(aimed[0], aimed[1]);
+      return;
+    }
     const pose = playerPoseRef.current;
     const aheadX = pose.pos[0] + Math.sin(pose.yaw) * 2.0;
     const aheadZ = pose.pos[2] + Math.cos(pose.yaw) * 2.0;
@@ -1324,7 +1367,9 @@ export function Brezel3dStage({
   );
 
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
-  const showBuildGrid = (cameraMode === 'topdown' || tool === 'build' || tool === 'move') && cameraMode !== 'vrDiorama';
+  const showBuildGrid = vrPresenting ? tool === 'build' || tool === 'move' : (cameraMode === 'topdown' || tool === 'build' || tool === 'move') && cameraMode !== 'vrDiorama';
+  // In VR hebt sich das Bauwerk unter der Hand hervor, damit man sieht, was Drehen, Versetzen und Abreißen trifft.
+  const vrPointedId = vrPresenting && tool !== 'build' && !movingItemId && hoverCell ? (findBuildingAtCell(doc.items, hoverCell[0], hoverCell[1])?.id ?? null) : null;
 
   const dpr = useGrafikDpr();
   return (
@@ -1338,7 +1383,7 @@ export function Brezel3dStage({
       <Canvas
         dpr={dpr}
         camera={{ position: [0, 18, 12], fov: 48, near: 0.1, far: 180 }}
-        gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
+        gl={{ ...FARBKURVE, antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
         <GrafikRegler />
         <color attach="background" args={['#b8ddf0']} />
@@ -1348,7 +1393,7 @@ export function Brezel3dStage({
         {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
         <ambientLight intensity={0.7} />
         <hemisphereLight args={['#fff7e4', '#6d7a55', 0.65]} />
-        <directionalLight position={[14, 24, 14]} intensity={1.05} />
+        <Sonne richtung={[14, 24, 14]} intensity={1.05} />
 
         <Brezel3dController
           docRef={docRef}
@@ -1453,7 +1498,7 @@ export function Brezel3dStage({
 
             <group ref={villageGroupRef} name="b3d-village-items">
               {doc.items.map((item) => (
-                <VillageBuildingMesh key={item.id} item={item} selected={movingItemId === item.id} kenney={kenneyOn} />
+                <VillageBuildingMesh key={item.id} item={item} selected={movingItemId === item.id || vrPointedId === item.id} kenney={kenneyOn} />
               ))}
             </group>
 
@@ -1494,6 +1539,7 @@ export function Brezel3dStage({
           </group>
         </group>
         <WorldVrBridge store={vr} />
+        {vrPresenting && <VrBauZielen villageRef={villageGroupRef} aimRef={vrAimRef} onCell={setHoverCell} />}
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
             <XrHudLazy {...xrHud} onCapture={(hand, captured) => manager.setXrCapture(hand, captured)} />
@@ -1945,6 +1991,11 @@ export function Brezel3dWorldView({
   // Plattform das Fenster (A wählt, B schließt).
   useHudPad({ spec: BREZEL3D_HUD, mode: hudMode, onAction: hudAction, enabled: !taskOpen });
 
+  const priceOf = (action: string): string => {
+    const spec = buildingSpecById(buildTypeOf(action) ?? '');
+    const cost = spec ? effectiveBuildCost(spec, doc.mode, unlockedIds) : 0;
+    return cost === 0 ? 'frei' : cost === 1 ? '1 Stern' : `${cost} Sterne`;
+  };
   const commands = useMemo<CardCommand[]>(
     () =>
       pageCommands.map((action): CardCommand => {
@@ -1963,6 +2014,35 @@ export function Brezel3dWorldView({
     [pageCommands, doc.mode, unlockedIds, selectedAction, buildRot, cameraMode],
   );
   const selectedIndex = device === 'gamepad' ? pageCommands.indexOf(selectedAction) : -1;
+
+  // VR: Der Baukasten ist eine Tafel mit denselben Seiten und Befehlen; die Ansicht wechselt man in der Brille nicht.
+  const [vrBaukasten, setVrBaukasten] = useState(false);
+  const vrTafel: Brezel3dXrHud['tafel'] = vrBaukasten
+    ? {
+        model: baukastenTafel({
+          title: BREZEL3D_CARD.label,
+          note: feed.lines.filter((l) => l.id !== 'raum').at(-1)?.text ?? null,
+          pages: BREZEL3D_CARD.pages,
+          page: cardPage,
+          commands: commands
+            .filter((c) => c.action !== 'kamera')
+            .map((c) => ({ action: c.action, label: buildTypeOf(c.action) && doc.mode === 'baukasse' ? `${c.label}: ${priceOf(c.action)}` : c.label, pressed: Boolean(c.pressed) })),
+        }),
+        onPress: (id) => {
+          if (id === 'close') setVrBaukasten(false);
+          else if (id === 'tisch') setDioramaSpin((n) => (n + 1) % 4);
+          else if (id.startsWith('seite:')) setCardPage(id.slice(6));
+          else if (id.startsWith('befehl:')) {
+            const action = id.slice(7);
+            handleCommand(action);
+            // Nach der Wahl ist der Weg zum Bauen frei; die Ausrichtung kann man mehrmals drehen.
+            if (action !== 'drehen') setVrBaukasten(false);
+          }
+        },
+      }
+    : null;
+  // Die Tafel der Brille zeigt nur die ersten drei Zeilen: Der Knopf zum Baukasten steht vorne.
+  const vrFeed = [{ id: 'xr-baukasten', text: 'Trigger: auf das Feld unter der Hand', actions: [{ label: 'Baukasten', onPress: () => setVrBaukasten(true) }] }, ...feed.lines];
 
   // Gewählte Bauweise steht im Ereignisband (die Knöpfe der Karte tragen nur Symbole).
   useEffect(() => {
@@ -2190,7 +2270,8 @@ export function Brezel3dWorldView({
             spec: BREZEL3D_HUD,
             mode: hudMode,
             view: 'diorama',
-            info: { bars: statusBars, feed: feed.lines },
+            info: { bars: statusBars, feed: vrFeed },
+            tafel: vrTafel,
             reactions: hasReactions
               ? {
                   tiles: reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: Boolean(c.locked) })),
