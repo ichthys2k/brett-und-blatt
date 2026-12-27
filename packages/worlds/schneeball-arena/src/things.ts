@@ -1,6 +1,6 @@
 import { isBlockedAt } from '@brett-und-blatt/strategie/light';
 import { laneProgress, type Lane } from './arena';
-import { gap, moduleOf, nextId, runtimeOf } from './core';
+import { gap, moduleById, nextId, runtimeOf } from './core';
 import { mapOf } from './maps';
 import { kindIndex, type ArenaState, type Helper, type Hero, type Thing, type ThingKind, type Unit } from './types';
 
@@ -35,7 +35,7 @@ export function stepThings(s: ArenaState, dt: number): void {
   for (const thing of list) {
     const owner = s.heroes.find((h) => h.id === thing.by);
     thing.t -= dt;
-    if (!owner || thing.t <= 0 || !(moduleOf(owner)?.thing?.(s, thing, owner, dt) ?? true)) gone.add(thing);
+    if (!owner || thing.t <= 0 || !(moduleById(owner)?.thing?.(s, thing, owner, dt) ?? true)) gone.add(thing);
   }
   if (gone.size > 0) s.things = s.things!.filter((t) => !gone.has(t));
 }

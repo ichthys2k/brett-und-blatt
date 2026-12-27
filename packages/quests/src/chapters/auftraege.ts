@@ -5,8 +5,10 @@
  */
 import type { StoryChapter } from '../story';
 import { ERRAND_CHAPTERS_2 } from './auftraege2';
+import { ERRAND_CHAPTERS_3 } from './auftraege3';
 
 export * from './auftraege2';
+export * from './auftraege3';
 
 export const FLOUR_ERRAND: StoryChapter = {
   id: 'mehlsaecke',
@@ -225,4 +227,4 @@ export const POST_ERRAND: StoryChapter = {
   ],
 };
 
-export const ERRAND_CHAPTERS: readonly StoryChapter[] = [FLOUR_ERRAND, CRATE_ERRAND, SPAWN_ERRAND, POST_ERRAND, ...ERRAND_CHAPTERS_2];
+export const ERRAND_CHAPTERS: readonly StoryChapter[] = [FLOUR_ERRAND, CRATE_ERRAND, SPAWN_ERRAND, POST_ERRAND, ...ERRAND_CHAPTERS_2, ...ERRAND_CHAPTERS_3];

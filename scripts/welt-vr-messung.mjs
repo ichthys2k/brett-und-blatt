@@ -11,6 +11,7 @@
 //
 // `mutschelbach` (Stadt, #2161) läuft ohne Server (`?allein=1`): Messung am Markt, in vier Blickrichtungen an mehreren Orten, mit
 // offener Tafel „Sagen und Gesten“, Gehen mit dem linken Stick und „Benutzen“ am Spiegel (beendet die Sitzung).
+// `WELT_STELLEN=markt,start` misst nur diese Orte.
 //
 // `schneegestoeber` (#2204) startet allein eine Runde und bedient sie ganz mit den Controllern: Deck, Absprung, Gleiten, Landen, Laufen,
 // Wurf aus dem Schwung und mit dem Strahl (auch bergab), Karte, Beutel, Sätze, neue Runde, Ende der Sitzung; gemessen wird an mehreren Orten.
@@ -180,7 +181,10 @@ async function messeStadt(page, errors) {
   const result = { stellen: {}, fehler: errors };
   const info = () => page.evaluate(() => window.__mutschelInfo?.() ?? null);
   await page.waitForTimeout(3000);
+  // `WELT_STELLEN=markt,start` misst nur diese Orte und lässt die Bedienprobe weg (schneller Vergleich).
+  const nur = process.env.WELT_STELLEN?.split(',');
   for (const [name, stelle] of Object.entries(STADT_STELLEN)) {
+    if (nur && !nur.includes(name)) continue;
     if (stelle) await page.evaluate(([x, z]) => window.__mutschelWarp(x, z, 0), stelle);
     await page.waitForTimeout(2500);
     const je = [];
@@ -196,6 +200,7 @@ async function messeStadt(page, errors) {
     max.weltLichter = (await info())?.lights ?? 0;
     result.stellen[name] = max;
   }
+  if (nur) return { ...result, mitTafel: Object.values(result.stellen)[0] };
   // Tore der Nebenwelten (#2258): Der Abzug führt hinein und zurück, die VR-Sitzung läuft weiter.
   result.tore = {};
   await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);

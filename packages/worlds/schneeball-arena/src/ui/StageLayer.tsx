@@ -5,7 +5,7 @@ import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 
 import { MAPS, type MapId } from '../maps';
 import { ARENA_ACTOR_KINDS } from '../view';
 import { Ball } from './Ball';
-import { BakeryProps, BellProps } from './Mechanics';
+import { BakeryProps, BellProps, GiantProps } from './Mechanics';
 import { lookOf } from './scenery';
 import type { ArenaSession } from './session';
 import { Snowfall } from './Snowfall';
@@ -42,6 +42,7 @@ const Stage = memo(function Stage({ session, team, mapId }: { session: ArenaSess
       <Snowfall session={session} />
       {MAPS[mapId].event?.kind === 'kugel' && <Ball session={session} />}
       {MAPS[mapId].event?.kind === 'glocken' && <BellProps session={session} />}
+      {MAPS[mapId].event?.kind === 'riese' && <GiantProps session={session} />}
       {MAPS[mapId].bakery && <BakeryProps session={session} team={team} />}
     </StratStage>
   );

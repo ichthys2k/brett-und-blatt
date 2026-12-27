@@ -56,7 +56,7 @@ import {
   type Lauf,
   type LaufEreignis,
 } from '../parcours';
-import { fuell, parcoursTeile } from '../parcoursKenney';
+import { PARCOURS_GROB_VR, fuell, parcoursTeile } from '../parcoursKenney';
 
 const SICHTWEITE = 90;
 /** In der Brille wird erst näher am Parcours gezeichnet (Budget an Zeichenaufrufen, #1806). */
@@ -208,6 +208,8 @@ export function schilderBauen(schilder: readonly Schild[] = SCHILDER): { geo: Bu
 
 /* Bewegte Teile: je einmal als Platzierungen um den eigenen Ursprung, bewegt wird die Gruppe darum. */
 const TEILE = parcoursTeile();
+/** In der Brille größere Bausteine (Dreiecke je Auge); Kollision bleibt dieselbe. */
+const TEILE_VR = parcoursTeile(PARCOURS_GROB_VR);
 const mitte = (model: string, w: number, h: number, d: number) => [fuell(model, [-w / 2, w / 2], [-h / 2, h / 2], [-d / 2, d / 2])];
 const KARREN = PLATTFORMEN.map((p) => mitte('block-moving-large', p.size[0], p.size[1], p.size[2]));
 const BALKEN = DREHBALKEN.map((sw) => mitte('platform-fortified', sw.length, sw.height * 0.8, sw.thickness));
@@ -445,7 +447,7 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
 
   return (
     <group ref={wurzel}>
-      <KenneyMerged placements={TEILE} cellSize={64} />
+      <KenneyMerged placements={vr ? TEILE_VR : TEILE} cellSize={64} />
       <EffektSchicht vorrat={effekte} />
       <group ref={beweglich}>
       {platten.map((m) => (

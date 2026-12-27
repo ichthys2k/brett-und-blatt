@@ -1,6 +1,7 @@
 /*
  * Ereignisse einer Karte: ankündigen, laufen lassen, belohnen, Pause, wieder von vorn. Was dabei geschieht, steht in den
- * `EventRules` der Art (Schneekugel in `ball.ts`, Lawinenglocken in `bells.ts`). Die Winterbäckerei (`bakery.ts`) hat keine
+ * `EventRules` der Art (Schneekugel in `ball.ts`, Lawinenglocken in `bells.ts`,
+ * Feuerschalen in `snowgiant.ts`). Die Winterbäckerei (`bakery.ts`) hat keine
  * festen Zeiten und läuft ohne Ereignis.
  */
 
@@ -17,7 +18,7 @@ export interface EventTiming {
 }
 
 export interface EventSpec {
-  kind: 'kugel' | 'glocken';
+  kind: 'kugel' | 'glocken' | 'riese';
   timing: Readonly<Record<5 | 8 | 12, EventTiming>>;
 }
 
