@@ -4,7 +4,7 @@ import { felsNetz } from '../felsen/form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import type { Relief } from '../relief';
-import { traufFelsen, traufWald, type Krone } from '../trauf';
+import { laubNachMonat, traufFelsen, traufSchutt, traufWald, type Krone } from '../trauf';
 import { mitFernDunst } from './fernDunst';
 
 /*
@@ -12,7 +12,6 @@ import { mitFernDunst } from './fernDunst';
  * `STREIFEN` Metern geteilt, damit nur gezeichnet wird, was im Bild liegt.
  */
 const STREIFEN = 200;
-const LAUB = ['#2f5426', '#3b6a2c', '#4a7c31', '#5b8a37', '#6d8f34'].map((c) => new Color(c));
 const NADEL = new Color('#1f3d2a');
 const STAMM = [0.34, 0.2, 0.12] as const;
 
@@ -29,6 +28,21 @@ function baum(krone: BufferGeometry, unten: number): BufferGeometry {
 }
 
 /** Kronen dicht vor der Kamera verschwinden, damit man im Wald noch etwas sieht. */
+/** Albblau: In der Ferne verschiebt sich der Trauf ins Bläuliche, wie bei Dunst vom Albvorland aus. */
+function mitAlbblau<M extends MeshStandardMaterial>(m: M): M {
+  const vorher = m.onBeforeCompile.bind(m);
+  const schluessel = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (shader, renderer) => {
+    vorher(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      '#include <dithering_fragment>\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.82, 0.92, 1.12) + vec3(0.02, 0.035, 0.07), smoothstep(140.0, 700.0, length(vViewPosition)));',
+    );
+  };
+  m.customProgramCacheKey = () => `${schluessel()}|albblau`;
+  return m;
+}
+
 function mitFreierSicht(m: MeshStandardMaterial): MeshStandardMaterial {
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(9.0, 18.0, distance(cameraPosition.xz, instanceMatrix[3].xz));');
@@ -42,7 +56,9 @@ export function Trauf({ relief }: { relief: Relief }) {
   const schlicht = useSchlichterBoden();
   const netze = useMemo(() => {
     const out: InstancedMesh[] = [];
-    const stoff = mitFernDunst(mitFreierSicht(new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true, emissive: '#0c1608' })));
+    const laub = laubNachMonat(new Date().getMonth());
+    const farben = laub.farben.map((c) => new Color(c));
+    const stoff = mitFernDunst(mitAlbblau(mitFreierSicht(new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true, emissive: '#0c1608' }))));
     const buche = baum(new IcosahedronGeometry(1, 0), 1.7);
     const fichte = baum(new ConeGeometry(0.75, 2.6, 6, 1, true), 1.6);
     const o = new Object3D();
@@ -57,15 +73,16 @@ export function Trauf({ relief }: { relief: Relief }) {
       kronen.forEach((k, i) => {
         o.position.set(k.x, relief.y(k.x, k.z) + k.r * (nadel ? 1.6 : 1.25), k.z);
         o.rotation.set(0, i * 2.4, 0);
-        o.scale.set(k.r, k.r * (nadel ? 1.15 : 0.95), k.r);
+        const r = nadel ? k.r : k.r * laub.dicht;
+        o.scale.set(r, r * (nadel ? 1.15 : 0.95), r);
         o.updateMatrix();
         m.setMatrixAt(i, o.matrix);
-        m.setColorAt(i, nadel ? NADEL : LAUB[Math.min(LAUB.length - 1, Math.floor(k.farbe * LAUB.length))]!);
+        m.setColorAt(i, nadel ? NADEL : farben[Math.min(farben.length - 1, Math.floor(k.farbe * farben.length))]!);
       });
       out.push(m);
     }
 
-    const kalk = mitFernDunst(new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, emissive: '#7a7564' }));
+    const kalk = mitFernDunst(mitAlbblau(new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, emissive: '#7a7564' })));
     const felsen = traufFelsen();
     for (let v = 0; v < 4; v += 1) {
       const netz = felsNetz({ form: 'turm', stufe: 2, farbe: [236, 230, 212], moos: 0.3, variante: v + 3 });
@@ -84,6 +101,19 @@ export function Trauf({ relief }: { relief: Relief }) {
       });
       out.push(m);
     }
+    // Schutthalde am Fuß: ein Aufruf, auf dem Handy nur jeder zweite Brocken.
+    const schutt = traufSchutt().filter((_, i) => !schlicht || i % 2 === 0);
+    const brocken = new IcosahedronGeometry(1, 0);
+    const halde = new InstancedMesh(brocken, mitFernDunst(mitAlbblau(new MeshStandardMaterial({ color: '#d8d2bf', roughness: 1, flatShading: true, emissive: '#4a473d' }))), schutt.length);
+    schutt.forEach((s, i) => {
+      o.position.set(s.x, relief.y(s.x, s.z) + s.r * 0.2, s.z);
+      o.rotation.set(s.dreh * 0.3, s.dreh, 0);
+      o.scale.set(s.r * 1.3, s.r * 0.7, s.r);
+      o.updateMatrix();
+      halde.setMatrixAt(i, o.matrix);
+    });
+    out.push(halde);
+
     for (const m of out) {
       m.matrixAutoUpdate = false;
       m.userData.keinSchattenwurf = true;

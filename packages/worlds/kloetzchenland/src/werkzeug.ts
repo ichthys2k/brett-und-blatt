@@ -46,6 +46,11 @@ export const TOOL_KEYS: readonly ToolKey[] = TOOL_KINDS.flatMap((k) => TOOL_TIER
 /** Faktor auf die Schlagkraft: Hand 1, Holz 1,5, Stein 2, Erz 3. */
 export const TOOL_FACTOR: Readonly<Record<ToolTier, number>> = { holz: 1.5, stein: 2, erz: 3 };
 
+/** Wie viel schneller das passende Werkzeug abbaut (wie in Minecraft deutlich je Stufe); `TOOL_FACTOR` gilt für Treffer. */
+export const MINE_FACTOR: Readonly<Record<ToolTier, number>> = { holz: 1.6, stein: 2.5, erz: 4 };
+/** Gestein gibt der Hand (und dem falschen Werkzeug) nur langsam nach. */
+export const HAND_ON_ROCK = 0.6;
+
 export const TOOL_KIND_NAMES: Readonly<Record<ToolKind, string>> = { spitzhacke: 'Spitzhacke', axt: 'Axt', schaufel: 'Schaufel' };
 export const TOOL_TIER_NAMES: Readonly<Record<ToolTier, string>> = { holz: 'Holz', stein: 'Stein', erz: 'Erz' };
 /** Farbe des Werkzeugkopfes je Stufe (Hand-Modell und Symbol). */
@@ -109,11 +114,14 @@ export function toolName(key: ToolKey): string {
   return `${TOOL_TIER_NAMES[tier]}-${TOOL_KIND_NAMES[kind]}`;
 }
 
-/** Schlagkraft-Faktor des Werkzeugs für diesen Block: der Stufenfaktor bei passender Gruppe, sonst 1 (Hand). */
+/** Abbautempo für diesen Block: der Stufenfaktor bei passender Gruppe, sonst 1 (Hand), auf Gestein langsamer. */
 export function toolFactor(tool: ToolKey | null | undefined, blockId: number): number {
-  if (!tool) return 1;
-  const { kind, tier } = toolParts(tool);
-  return toolGroupOf(blockId) === kind ? TOOL_FACTOR[tier] : 1;
+  const group = toolGroupOf(blockId);
+  if (tool) {
+    const { kind, tier } = toolParts(tool);
+    if (group === kind) return MINE_FACTOR[tier];
+  }
+  return group === 'spitzhacke' ? HAND_ON_ROCK : 1;
 }
 
 /** Ob das Werkzeug an diesem Block hilft (und sich dabei abnutzt). */

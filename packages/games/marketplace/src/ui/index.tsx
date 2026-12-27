@@ -1,5 +1,5 @@
-import { ChargeBody, Die3D, LearnPicker, useInspect, useRollCounter, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChargeBody, Die3D, LearnPicker, useElementSize, useInspect, useRollCounter, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RECHARGE_MIN_ITEMS, type GameEvent, type SeatId } from '@brett-und-blatt/engine';
 import { CARD_TEXT, FAMILIES, FAMILY_COLORS, FAMILY_ICONS, FIELD_COUNT, FIELD_ICONS, FIELD_NAMES, GUILDS, NEWS_TEXT, SEASONS, guildOf, priceOf, type CardId, type NewsId } from '../board';
 import { buildCost, isLegal, isTradable, redeemCost, rentOf, worth, type MarketMove, type MarketView } from '../rules';
@@ -476,6 +476,9 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
   }
 }
 
+/** Unter dieser Feldbreite (in Pixeln) wird die Lupe angeboten. */
+const ZOOM_BELOW = 44;
+
 function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Props) {
   // Großansicht (#422): Feldbild bzw. Figur mit Name, Zunft und Preis beim Überfahren; Antippen öffnet weiter das Feldblatt.
   const inspect = useInspect();
@@ -488,6 +491,22 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
   const [log, setLog] = useState<string[]>([]);
   const seen = useRef<GameEvent[] | null>(null);
   const rollKey = useRollCounter(events);
+  // Lupe wie beim Sechser-Schach: Am Handy lässt sich das Brett vergrößern und mit dem Finger verschieben.
+  const [sizeRef, size] = useElementSize<HTMLDivElement>();
+  const [zoomed, setZoomed] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const cellPixels = Math.min(size.width, size.height) / 10;
+  const showLens = zoomed || (cellPixels > 0 && cellPixels < ZOOM_BELOW);
+  // Beim Vergrößern beim Karren anfangen, der gerade am Zug ist.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const cart = el?.querySelector('.mkt-cart[data-active]');
+    if (!zoomed || !el || !cart) return;
+    const box = el.getBoundingClientRect();
+    const at = cart.getBoundingClientRect();
+    el.scrollLeft += at.left + at.width / 2 - box.left - box.width / 2;
+    el.scrollTop += at.top + at.height / 2 - box.top - box.height / 2;
+  }, [zoomed]);
 
   useEffect(() => {
     if (seen.current === events) return;
@@ -512,7 +531,9 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
     .sort((a, b) => b.worth - a.worth);
 
   return (
-    <div className="mkt-root">
+    <div className="mkt-root" ref={sizeRef}>
+      <div className={`mkt-scroll${zoomed ? ' mkt-zoomed' : ''}`} ref={scrollRef}>
+      <div className="mkt-zoom">
       <div className="mkt-board">
         {Array.from({ length: FIELD_COUNT }, (_, field) => {
           const { row, col } = cellOf(field);
@@ -629,6 +650,21 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
           })}
         </div>
       </div>
+      </div>
+      </div>
+
+      {showLens && (
+        <button
+          type="button"
+          className="mkt-lens bub-game-button bub-game-icon"
+          aria-pressed={zoomed}
+          aria-label={zoomed ? 'Brett verkleinern' : 'Brett vergrößern'}
+          title={zoomed ? 'Brett verkleinern' : 'Brett vergrößern'}
+          onClick={() => setZoomed(!zoomed)}
+        >
+          {zoomed ? '⊖' : '🔍'}
+        </button>
+      )}
 
       {detail !== null && <FieldSheet view={view} field={detail} name={name} onClose={() => setDetail(null)} />}
       {sheet === 'manage' && seat !== null && <ManageSheet view={view} seat={seat} legalMoves={legalMoves} onMove={onMove} onClose={() => setSheet(null)} />}

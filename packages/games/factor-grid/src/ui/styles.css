@@ -234,3 +234,12 @@
     font-size: clamp(0.7rem, 0.9vw, 0.85rem);
   }
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): 30er-Brett in drei Reihen, damit alles zu sehen ist. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .fg-scoreboard { padding-block: 0.1rem; }
+  .fg-score-card { padding-block: 0.1rem; }
+  .fg-last-banner { padding-block: 0.15rem; }
+  .fg-grid[data-size='30'],
+  .fg-grid[data-size='50'] { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}

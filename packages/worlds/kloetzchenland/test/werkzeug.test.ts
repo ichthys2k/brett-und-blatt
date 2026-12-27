@@ -66,12 +66,12 @@ describe('Werkzeuge: Gruppen und Faktoren (#1841)', () => {
   });
 
   it('Faktor nur für die passende Gruppe, sonst wie Hand', () => {
-    expect(miningPower(null, BLOCK_STONE)).toBe(SWING_POWER);
-    expect(miningPower('spitzhacke-holz', BLOCK_STONE)).toBeCloseTo(SWING_POWER * 1.5);
-    expect(miningPower('spitzhacke-stein', BLOCK_STONE)).toBeCloseTo(SWING_POWER * 2);
-    expect(miningPower('spitzhacke-erz', BLOCK_ORE)).toBeCloseTo(SWING_POWER * 3);
+    expect(miningPower(null, BLOCK_STONE)).toBeCloseTo(SWING_POWER * 0.6);
+    expect(miningPower('spitzhacke-holz', BLOCK_STONE)).toBeCloseTo(SWING_POWER * 1.6);
+    expect(miningPower('spitzhacke-stein', BLOCK_STONE)).toBeCloseTo(SWING_POWER * 2.5);
+    expect(miningPower('spitzhacke-erz', BLOCK_ORE)).toBeCloseTo(SWING_POWER * 4);
     // falsches Werkzeug = Hand
-    expect(miningPower('axt-erz', BLOCK_STONE)).toBe(SWING_POWER);
+    expect(miningPower('axt-erz', BLOCK_STONE)).toBeCloseTo(SWING_POWER * 0.6);
     expect(miningPower('schaufel-erz', BLOCK_WOOD)).toBe(SWING_POWER);
     expect(toolFactor('spitzhacke-erz', BLOCK_LEAF)).toBe(1);
     expect(TOOL_FACTOR).toEqual({ holz: 1.5, stein: 2, erz: 3 });
