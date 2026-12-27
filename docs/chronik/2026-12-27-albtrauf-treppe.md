@@ -1,0 +1,1 @@
+**27.12.2026 – Albtrauf: Quadermauer, Steintreppe, Schotter und Waldrand.** Quadermauer am Steinbruch und eine Steintreppe im Steig bei x −430 zum Hinauflaufen (`packages/worlds/mutschelbach/src/felsen/landmarken.ts`), Schotter an Wandfüßen, im Bruch und neben der Treppe, zum Waldrand hin kleinere Bäume (`trauf.ts`, `ui/Trauf.tsx`).
