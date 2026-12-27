@@ -1,0 +1,1 @@
+**27.12. – Tüftelwerkstatt mit der Schachmusik (Refs #2606).** Die Tüftelwerkstatt spielt statt der Standard-Playlist jetzt „Denkraum“, die ruhige Musik vom Schach (`packages/ui/src/audio/music.json`, `packages/ui/test/music.test.ts`).
