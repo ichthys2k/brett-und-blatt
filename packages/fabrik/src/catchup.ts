@@ -226,6 +226,7 @@ class Part {
       for (const b of site.buildings.values()) {
         mix(b.busyUntil < 0 ? -1 : b.busyUntil - site.tick);
         mix(b.turnIn * 64 + b.turnOut);
+        if (b.fold) mix(b.step);
         if (b.type.kind !== 'machine') continue;
         for (const n of b.input) mix(n);
         for (const n of b.output) mix(n);
@@ -293,7 +294,7 @@ const capacityOf = (image: SiteImage, i: number): number => BUILDINGS[image.buil
 function stateOf(images: readonly SiteImage[]): string {
   return JSON.stringify(images.map((image) => [
     image.strands,
-    image.machines.map(([id, remaining, turnIn, turnOut, , , , , input, output], i) => [id, remaining, turnIn, turnOut, isStore(image, i) ? 0 : input, output]),
+    image.machines.map(([id, remaining, turnIn, turnOut, , , , , input, output, step], i) => [id, remaining, turnIn, turnOut, isStore(image, i) ? 0 : input, output, step ?? 0]),
     image.routes.map(([id, , , , , closed, docked]) => [id, closed, docked]),
     image.waiting.map((m) => [m.owner, m.route, m.load, m.arrive - m.depart]),
     image.inbox.map((m) => [m.kind, m.owner, m.route, m.load, m.arrive - m.depart, m.arrive - image.tick]),
@@ -312,7 +313,7 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
   const gained = emptyGoods();
   const machines = now.machines.map((row, i): MachineRow => {
     const old = before.machines[i]!;
-    const [id, remaining, turnIn, turnOut, total, worked, starved, blocked, input, output] = row;
+    const [id, remaining, turnIn, turnOut, total, worked, starved, blocked, input, output, step] = row;
     let filled = input;
     if (isStore(now, i)) {
       const [was, is] = [amountsOf(old[8]), amountsOf(input)];
@@ -327,7 +328,7 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
       });
       filled = next.flatMap((n, w) => (n > 0 ? [w, n] : []));
     }
-    return [id, remaining, turnIn, turnOut, grow(total, old[4]), grow(worked, old[5]), grow(starved, old[6]), grow(blocked, old[7]), filled, output];
+    return [id, remaining, turnIn, turnOut, grow(total, old[4]), grow(worked, old[5]), grow(starved, old[6]), grow(blocked, old[7]), filled, output, ...(step === undefined ? [] : [step])] as MachineRow;
   });
   const stock = now.stock.map((n, w) => {
     const next = Math.max(Math.min(0, n), Math.min(Math.max(n, spec.stockLimit), n + scale(n - before.stock[w]!)));

@@ -4,7 +4,9 @@
  * lässt. Was beim Abreißen herunterfällt, liegt danach im Bestand des Orts. Die Rücknahme legt es
  * von dort zurück auf die Bahn, soweit es noch da ist.
  */
-import { BUILDINGS, RECIPES, WARES, defaultRecipe, emptyAmounts } from './catalog';
+import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe, emptyAmounts } from './catalog';
+import { costOf, emptyFold, foldRecipe, foldSteps, inputLimit, needOf, outputLimit, restingGoods, validFold } from './fold';
+import type { Fold } from './fold';
 import { laneCell, laneDir, laneOf, laneValue } from './grid';
 import { changeStock, machineStatus, updateStatus } from './step';
 import { emptyGoods, wake } from './site';
@@ -53,6 +55,8 @@ export interface BuildingState {
   turnIn: number;
   turnOut: number;
   counters: [total: number, worked: number, starved: number, blocked: number];
+  /** Nur beim gefalteten Haus: Schritt des Rezepts. */
+  step?: number;
 }
 
 export interface PlacedBuilding {
@@ -62,6 +66,8 @@ export interface PlacedBuilding {
   recipe: number;
   filter: number;
   state?: BuildingState;
+  /** Nur beim gefalteten Haus: sein Innenleben. */
+  fold?: Fold;
 }
 
 /** Änderung am Bau. Reines JSON. */
@@ -121,13 +127,13 @@ export function applyCommand(site: Site, command: Command): CommandResult {
 
 // ---------------------------------------------------------------- Prüfen
 
-const validSetup = (type: BuildingType, recipe: number, filter: number): boolean =>
-  (type.kind === 'machine' ? RECIPES[recipe]?.building === type.id : recipe === -1)
+export const validSetup = (type: BuildingType, recipe: number, filter: number, fold?: Fold | null): boolean =>
+  (type.id === BUILDING.folded ? recipe === -1 && validFold(fold) : !fold && (type.kind === 'machine' ? RECIPES[recipe]?.building === type.id : recipe === -1))
   && (filter === -1 || (isWare(filter) && type.kind !== 'machine' && type.kind !== 'router'));
 
 /** Was die Prüfung vom Ort braucht: der Bau und seine Grenzen, ohne Stränge und Waren. */
 export type Plot = Pick<Site, 'spec' | 'id' | 'width' | 'height' | 'blocked' | 'lanes' | 'owner' | 'belts' | 'machines' | 'stock' | 'nextBuilding' | 'routes'>
-  & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'>> };
+  & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'> & { fold?: Fold | null }> };
 
 /** Warum sich die Änderung nicht anwenden lässt, `null`, wenn sie passt. */
 export function checkEdit(site: Plot, edit: Edit): Refusal | null {
@@ -153,16 +159,16 @@ export function checkEdit(site: Plot, edit: Edit): Refusal | null {
   const perType = new Map<number, number>();
   let machines = site.machines;
   for (const id of removed) {
-    const { type } = site.buildings.get(id)!;
+    const { type, fold } = site.buildings.get(id)!;
     if (type.kind === 'machine') machines--;
     perType.set(type.id, (perType.get(type.id) ?? 0) - 1);
-    if (site.spec.charged) for (const [ware, n] of type.cost) refund[ware]! += n;
+    if (site.spec.charged) for (const [ware, n] of costOf(type, fold)) refund[ware]! += n;
   }
   const taken = new Set<CellKey>();
   const ids = new Set<number>();
   for (const b of edit.addBuildings ?? []) {
     const type = BUILDINGS[b.type];
-    if (!type || !validSetup(type, b.recipe, b.filter) || !Number.isInteger(b.at) || !Number.isInteger(b.id) || b.id < 1 || b.id > MAX_ID) return 'unknown';
+    if (!type || !validSetup(type, b.recipe, b.filter, b.fold) || !Number.isInteger(b.at) || !Number.isInteger(b.id) || b.id < 1 || b.id > MAX_ID) return 'unknown';
     if ((site.buildings.has(b.id) && !removed.has(b.id)) || ids.has(b.id)) return 'occupied';
     ids.add(b.id);
     const cells = footprint(site, b.at, type);
@@ -174,7 +180,7 @@ export function checkEdit(site: Plot, edit: Edit): Refusal | null {
     }
     if (type.kind === 'machine') machines++;
     perType.set(type.id, (perType.get(type.id) ?? 0) + 1);
-    if (site.spec.charged) for (const [ware, n] of type.cost) cost[ware]! += n;
+    if (site.spec.charged) for (const [ware, n] of costOf(type, b.fold)) cost[ware]! += n;
   }
   if (machines > site.machines && machines > site.spec.maxMachines) return 'limit';
   for (const [id, more] of perType) {
@@ -197,7 +203,7 @@ export function checkEdit(site: Plot, edit: Edit): Refusal | null {
 
   for (const c of edit.configure ?? []) {
     const b = site.buildings.get(c.id);
-    if (!b || removed.has(c.id) || !validSetup(b.type, c.recipe, c.filter)) return 'unknown';
+    if (!b || removed.has(c.id) || !validSetup(b.type, c.recipe, c.filter, b.fold)) return 'unknown';
   }
   for (const id of edit.removeRoutes ?? []) {
     const route = site.routes.get(id);
@@ -226,7 +232,7 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
     const b = site.buildings.get(id)!;
     undo.addBuildings.push({ ...describe(b), state: captureState(site, b) });
     dropGoods(site, b);
-    pay(site, b.type, 1);
+    pay(site, b, 1);
     for (const cell of footprint(site, b.at, b.type)!) {
       site.owner[cell] = 0;
       dirty.add(cell);
@@ -256,7 +262,7 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
       dirty.add(cell);
     }
     register(site, b, 1);
-    pay(site, type, -1);
+    pay(site, b, -1);
     undo.removeBuildings.push(b.id);
   }
 
@@ -273,7 +279,9 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
   }
   if (dirty.size > 0) updatePower(site);
   for (const placed of edit.addBuildings ?? []) {
-    if (placed.state) restoreState(site, site.buildings.get(placed.id)!, placed.state);
+    const b = site.buildings.get(placed.id)!;
+    if (b.fold) claimResting(site, b);
+    if (placed.state) restoreState(site, b, placed.state);
   }
 
   for (const change of edit.configure ?? []) {
@@ -317,7 +325,7 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
 }
 
 export const describe = (b: BuildingNode): PlacedBuilding =>
-  ({ id: b.id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter });
+  ({ id: b.id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter, ...(b.fold ? { fold: b.fold } : {}) });
 
 /** Legt das Gebäude an, noch ohne es auf die Fläche zu setzen. */
 export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode {
@@ -325,7 +333,7 @@ export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode
     key: placed.id, id: placed.id, kind: 'building', type: BUILDINGS[placed.type]!, at: placed.at, recipe: null,
     filter: placed.filter, ins: [], outs: [], queued: false, round: 0, dead: false,
     input: [], output: [], busyUntil: -1, turnIn: 0, turnOut: 0,
-    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false,
+    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false, fold: placed.fold ?? null, step: 0,
   };
   setRecipe(b, placed.recipe);
   if (b.recipe) b.status = machineStatus(b);
@@ -333,7 +341,7 @@ export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode
 }
 
 function setRecipe(b: BuildingNode, recipe: number): void {
-  b.recipe = RECIPES[recipe] ?? null;
+  b.recipe = b.fold ? foldRecipe(b.fold) : (RECIPES[recipe] ?? null);
   b.input = b.type.kind === 'store' ? emptyGoods() : emptyAmounts(b.recipe?.inputs);
   b.output = emptyAmounts(b.recipe?.outputs);
   b.busyUntil = -1;
@@ -353,22 +361,31 @@ export function register(site: Site, b: BuildingNode, by: 1 | -1): void {
   }
 }
 
-function pay(site: Site, type: BuildingType, sign: 1 | -1): void {
-  if (site.spec.charged) for (const [ware, n] of type.cost) changeStock(site, ware, sign * n);
+function pay(site: Site, b: BuildingNode, sign: 1 | -1): void {
+  if (site.spec.charged) for (const [ware, n] of costOf(b.type, b.fold)) changeStock(site, ware, sign * n);
 }
 
 /** Waren in einem Gebäude. Halbfertiges zählt als seine Zutaten. */
 function goodsIn(b: BuildingNode, input: readonly number[], output: readonly number[], busy: boolean): number[] {
   const goods = emptyGoods();
   if (b.type.kind === 'store') input.forEach((n, ware) => (goods[ware]! += n));
-  b.recipe?.inputs.forEach(([ware, n], i) => (goods[ware]! += input[i]! + (busy ? n : 0)));
+  b.recipe?.inputs.forEach(([ware, n], i) => (goods[ware]! += input[i]! + (busy ? (b.fold ? needOf(b, i) : n) : 0)));
   b.recipe?.outputs.forEach(([ware], i) => (goods[ware]! += output[i]!));
   return goods;
 }
 
 function dropGoods(site: Site, b: BuildingNode): void {
   goodsIn(b, b.input, b.output, b.busyUntil >= 0).forEach((n, ware) => n > 0 && changeStock(site, ware, n));
-  if (b.busyUntil >= 0) for (const [ware, n] of b.recipe!.inputs) site.consumed[ware]! -= n;
+  if (b.busyUntil >= 0) b.recipe!.inputs.forEach(([ware], i) => (site.consumed[ware]! -= needOf(b, i)));
+  if (b.fold) for (const [ware, n] of restingGoods(b.fold)) changeStock(site, ware, n);
+}
+
+/** Legt die ruhenden Waren aus dem Bestand ins gefaltete Haus. Fehlt eine, bleiben alle im Bestand. */
+function claimResting(site: Site, b: BuildingNode): void {
+  const goods = emptyGoods();
+  for (const [ware, n] of restingGoods(b.fold!)) goods[ware]! += n;
+  if (goods.every((n, ware) => n >= 0 && (n === 0 || n <= site.stock[ware]!))) goods.forEach((n, ware) => n > 0 && changeStock(site, ware, -n));
+  else b.fold = emptyFold(b.fold!);
 }
 
 export function captureState(site: Site, b: BuildingNode): BuildingState {
@@ -379,6 +396,7 @@ export function captureState(site: Site, b: BuildingNode): BuildingState {
     input: amounts(b.input, b.recipe?.inputs), output: amounts(b.output, b.recipe?.outputs),
     remaining: b.busyUntil < 0 ? -1 : b.busyUntil - site.tick, turnIn: b.turnIn, turnOut: b.turnOut,
     counters: [b.total, now('worked'), now('starved'), now('blocked')],
+    ...(b.fold ? { step: b.step } : {}),
   };
 }
 
@@ -387,6 +405,7 @@ function restoreState(site: Site, b: BuildingNode, state: BuildingState): void {
   [b.total, b.worked, b.starved, b.blocked] = state.counters;
   b.turnIn = state.turnIn;
   b.turnOut = state.turnOut;
+  if (b.fold && validStep(b, state.step)) b.step = state.step!;
   const pick = (list: readonly Amount[], wares: readonly Amount[]): number[] =>
     wares.map(([ware]) => list.find(([w]) => w === ware)?.[1] ?? 0);
   const input = pick(state.input, b.type.kind === 'store' ? WARES.map((w) => [w.id, 0] as const) : (b.recipe?.inputs ?? []));
@@ -399,7 +418,7 @@ function restoreState(site: Site, b: BuildingNode, state: BuildingState): void {
     b.output = output;
     if (busy) {
       b.busyUntil = site.tick + state.remaining;
-      for (const [ware, n] of b.recipe!.inputs) site.consumed[ware]! += n;
+      b.recipe!.inputs.forEach(([ware], i) => (site.consumed[ware]! += needOf(b, i)));
       site.clock.add(site.tick, b.busyUntil, b);
     }
   }
@@ -407,11 +426,15 @@ function restoreState(site: Site, b: BuildingNode, state: BuildingState): void {
   wake(site, b);
 }
 
+/** Gibt es diesen Schritt im Rezept des gefalteten Hauses? */
+export const validStep = (b: BuildingNode, step: unknown): boolean =>
+  Number.isInteger(step) && (step as number) >= 0 && (step as number) < foldSteps(b.recipe!);
+
 /** Hält der Zustand die Grenzen des Gebäudes ein? */
 export function fits(b: BuildingNode, input: readonly number[], output: readonly number[], remaining: number): boolean {
   if (![...input, ...output].every((n) => Number.isInteger(n) && n >= 0) || !Number.isInteger(remaining)) return false;
   if (b.type.kind === 'store') return input.reduce((sum, n) => sum + n, 0) <= b.type.capacity!;
   if (!b.recipe) return input.length === 0 && output.length === 0;
-  return remaining <= b.recipe.ticks
-    && b.recipe.inputs.every(([, n], i) => input[i]! <= 2 * n) && b.recipe.outputs.every(([, n], i) => output[i]! <= 2 * n);
+  return remaining <= (b.fold ? 2 : 1) * b.recipe.ticks
+    && b.recipe.inputs.every((_, i) => input[i]! <= inputLimit(b, i)) && b.recipe.outputs.every((_, i) => output[i]! <= outputLimit(b, i));
 }

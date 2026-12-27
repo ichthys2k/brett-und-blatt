@@ -3,6 +3,7 @@
  * Der Bau reist nur nach einem Umbau, die Waren höchstens zehnmal je Sekunde und nur für sichtbare Stücke.
  */
 
+import type { Fold } from '@brett-und-blatt/fabrik';
 import type { HelferTeil } from './bauplan';
 import type { Zug } from './zug';
 
@@ -55,9 +56,12 @@ export interface StufenStand {
   /** Selbst gebrachte Zutaten. */
   korn: number;
   mehl: number;
-  /** Am Ziel angekommen in der letzten Spielminute, je Ziel der Stufe. */
+  /** Am Ziel angekommen in der letzten Spielminute, je Ziel der Stufe; beim Neuaufbau alles, was je ankam. */
   raten: number[];
   geschafft: boolean;
+  /** Ab Stufe 6: Hier wurde schon einmal gefaltet, und eine schnelle Bahn liegt. */
+  gefaltet: boolean;
+  schnell: boolean;
   /** Verbindungen über Bahnen als `von>nach` mit Gebäudeschlüsseln. */
   verbunden: string[];
   /** Je Verbindungsart, wie viele verschiedene Häuser links und rechts daran hängen. */
@@ -80,6 +84,8 @@ export interface GebaeudeBau {
   at: number;
   /** Gewählte Ware, sonst -1. */
   filter: number;
+  /** Nur bei gefalteten Häusern: was darin steckt, ohne ruhende Waren. */
+  fold?: Fold;
 }
 
 export interface StrangBau {
@@ -123,6 +129,8 @@ export interface Puls {
   /** So viele Umbauten lassen sich zurücknehmen und wiederholen. Gilt nur, bis die Seite neu lädt. */
   zurueck: number;
   vor: number;
+  /** Gefaltete Häuser, die warten, weil ein Produkt nicht abfließt. */
+  voll: number[];
   /** Rechenzeit je Spielsekunde und längster Block in Millisekunden, seit dem letzten Puls. */
   msJeSekunde: number;
   laengster: number;

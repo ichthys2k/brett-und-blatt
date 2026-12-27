@@ -2,11 +2,11 @@
  * Der Werkort Pfullingen im Arbeitsfaden: rechnet in kleinen Blöcken und packt, was die Bühne zeichnet. Ohne Worker- und
  * DOM-Aufrufe, damit die Tests denselben Weg gehen.
  */
-import { advanceFactory, applyCommand, WARE, catchUp, changeStock, createFactory, createSite, loadFactory, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type SiteSpec, type Strand } from '@brett-und-blatt/fabrik';
+import { advanceFactory, applyCommand, WARE, catchUp, changeStock, createFactory, createSite, emptyFold, laneTier, loadFactory, planFold, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type SiteSpec, type Strand } from '@brett-und-blatt/fabrik';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain, buildRing } from '@brett-und-blatt/fabrik/testing';
 import { helferSchritt, setzePlan, type HelferTeil } from './bauplan';
 import { NACHLAUF, STAU, STUECK, type Bau, type Lauf, type Platz, type Puls } from './protokoll';
-import { GRUENDE, SPEC, aenderungFuer, type Zug } from './zug';
+import { FALT_GRUENDE, GRUENDE, SPEC, aenderungFuer, leistung, type Zug } from './zug';
 
 /** So viele Umbauten lassen sich zurücknehmen. */
 const MERKEN = 200;
@@ -55,6 +55,8 @@ export class Ort {
   private vor: Schritt[] = [];
   /** Häuser aus Bauplänen, für die noch Bretter fehlen. */
   rest: HelferTeil[] = [];
+  /** Was der letzte gelungene Umbau zu sagen hat, etwa die Leistung eines gefalteten Hauses. */
+  satz: string | null = null;
   private gerechnet = { ms: 0, takte: 0, laengster: 0 };
 
   /** `fassung`: Zählung eines Vorgängers, damit die Bühne einen Neuanfang nicht für den alten Bau hält. */
@@ -136,7 +138,7 @@ export class Ort {
       hoehe: site.height,
       spuren: site.lanes.slice(),
       straenge: this.straenge.map((s) => ({ taktJeFeld: s.ticksPerCell, eintritt: eintrittVon(site, s), spuren: [...s.lanes] })),
-      gebaeude: [...site.buildings.values()].map((b) => ({ id: b.id, type: b.type.id, at: b.at, filter: b.filter })),
+      gebaeude: [...site.buildings.values()].map((b) => ({ id: b.id, type: b.type.id, at: b.at, filter: b.filter, ...(b.fold ? { fold: emptyFold(b.fold) } : {}) })),
     };
   }
 
@@ -172,6 +174,7 @@ export class Ort {
       geliefert: summe(site.delivered),
       zurueck: this.zurueck.length,
       vor: this.vor.length,
+      voll: [...site.buildings.values()].filter((b) => b.fold && b.status === 'blocked').map((b) => b.id),
       msJeSekunde: g.takte > 0 ? (g.ms / g.takte) * 20 : 0,
       laengster: g.laengster,
     };
@@ -181,13 +184,33 @@ export class Ort {
 
   /** Baut und merkt sich die Gegenänderung. Zurück kommt `null` oder der Grund, warum es nicht geht. */
   baue(zug: Zug): string | null {
+    this.satz = null;
     if (zug.art === 'bauplan') return this.baueBauplan(zug);
+    if (zug.art === 'falten') return this.falte(zug.a, zug.b);
     const { edit, grund } = aenderungFuer(this.site, zug);
     if (!edit) return grund;
     const r = applyCommand(this.site, { kind: 'edit', edit });
     if (!r.ok) return GRUENDE[r.reason];
     this.merke({ edit: r.undo });
+    if (zug.art === 'entfalten') this.satz = 'Aufgefaltet: Alles steht wieder da wie vorher.';
+    if (zug.art === 'tempo') this.satz = laneTier(edit.lanes![0]![1]) === 2 ? 'Diese Bahn ist jetzt schnell: Sie trägt doppelt so viel.' : 'Diese Bahn ist wieder einfach.';
     this.ordne();
+    return null;
+  }
+
+  /** Rechnet die Kette im Rahmen durch und macht ein Haus daraus. */
+  private falte(a: number, b: number): string | null {
+    const plan = planFold(this.site, a, b);
+    if (typeof plan === 'string') return FALT_GRUENDE[plan];
+    const r = applyCommand(this.site, { kind: 'edit', edit: plan.edit });
+    if (!r.ok) return GRUENDE[r.reason];
+    this.merke({ edit: r.undo });
+    this.ordne();
+    const haus = this.site.buildings.get(this.site.owner[plan.at]!)!;
+    const bahnen = plan.open === 1 ? 'Eine Bahn führt' : `${plan.open} Bahnen führen`;
+    this.satz = `Gefaltet: ${leistung(plan.fold)}.`
+      + (plan.open > 0 ? ` ${bahnen} noch nicht zum Haus, zieh sie heran.` : '')
+      + (plan.fold.driven && !haus.powered ? ' Bring noch eine Welle zum Haus, sonst läuft es halb so schnell.' : '');
     return null;
   }
 

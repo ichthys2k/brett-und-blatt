@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { preis } from './bauplan';
 import type { StufenStand } from './protokoll';
 import { mehrzahl, zielText, type Auftrag } from './auftrag';
-import { EPOCHEN, SAEGE_BRETTER, ZUENFTE, epoche } from './stufe';
+import { EPOCHEN, FALTEN_AB, SAEGE_BRETTER, ZUENFTE, epoche, fertigeHaeuser } from './stufe';
 import { WARENFARBE } from './haeuser';
 import type { Werk } from './werk';
 
@@ -16,10 +16,14 @@ const ERFOLG = [
   'Tuch vom eigenen Webstuhl, das Wasserrad rauscht: Dein Städtchen blüht!',
   'Rotes Tuch und drei Siegel der Zünfte: Aus dem Städtchen ist eine Zunftstadt geworden!',
   '15 Flugblätter in einer Minute: Jetzt erfährt die ganze Stadt, was es Neues gibt!',
+  '12 neue Häuser aus deinen Ziegeln und Brettern: Eine ganze Straße steht. So schnell hat hier noch niemand gebaut!',
 ];
 const BUNT = ['#ffd36b', '#c9502f', '#35d07f', '#4aa3e8', '#e58fb0'];
 
-export function StufenAnzeige({ werk, stufe, auftrag }: { werk: Werk; stufe: StufenStand; auftrag: Auftrag }) {
+/** Ab diesem Anteil der Häusergrenze rät die Anzeige zum Falten. */
+export const ENG_AB = 0.9;
+
+export function StufenAnzeige({ werk, stufe, auftrag, belegt, grenze }: { werk: Werk; stufe: StufenStand; auftrag: Auftrag; belegt: number; grenze: number }) {
   const [erfolg, setErfolg] = useState(false);
   const [zuenfte, setZuenfte] = useState(false);
   /** Eingeklappt bleiben nur Schrittzahl, Sägebock und Balken, damit man mehr von der Stadt sieht. */
@@ -32,23 +36,29 @@ export function StufenAnzeige({ werk, stufe, auftrag }: { werk: Werk; stufe: Stu
   }, [stufe.geschafft]);
 
   const neu = async (): Promise<void> => {
-    if (!(await askConfirm({ title: 'Neu anfangen?', text: 'Alle Häuser und Bahnen werden abgeräumt. Deine Stufe bleibt.', action: 'Neu anfangen', danger: true }))) return;
+    if (!(await askConfirm({ title: 'Neu anfangen?', text: `Alle Häuser und Bahnen werden abgeräumt. Deine Stufe bleibt${epoche(stufe.epoche).haeuser && !stufe.geschafft ? ', und was die Stadt schon gebaut hat, auch' : ''}.`, action: 'Neu anfangen', danger: true }))) return;
     setErfolg(false);
     werk.neu();
   };
-  const { ziele, name, zuenfte: noetig = 0 } = epoche(stufe.epoche);
+  const { ziele, name, zuenfte: noetig = 0, haeuser = 0 } = epoche(stufe.epoche);
   const naechste = stufe.epoche < EPOCHEN.length ? stufe.epoche + 1 : null;
-  const stand = ziele.map(([, soll], i) => (stufe.geschafft ? soll : Math.min(stufe.raten[i] ?? 0, soll)));
+  // Beim Neuaufbau gilt das Ziel je Haus: Gezeigt wird, was schon fürs nächste da ist.
+  const fertig = haeuser ? fertigeHaeuser(stufe.raten) : 0;
+  const stand = ziele.map(([, soll], i) => (stufe.geschafft ? soll : Math.min((stufe.raten[i] ?? 0) - fertig * soll, soll)));
   const { zunft } = stufe;
   const siegel = zunft?.siegel.length ?? 0;
   const wahl = ZUENFTE.findIndex((z) => z.key === zunft?.wahl);
   // Mit Zünften zählt jedes Siegel so viel wie das Tuch: je ein Viertel.
-  const soll = zunft ? 1 + noetig : ziele.reduce((n, [, m]) => n + m, 0);
-  const jetzt = zunft
+  const soll = haeuser || (zunft ? 1 + noetig : ziele.reduce((n, [, m]) => n + m, 0));
+  const jetzt = haeuser
+    ? stufe.geschafft ? haeuser : fertig + stand.reduce((n, da, i) => n + da / ziele[i]![1], 0) / ziele.length
+    : zunft
     ? (zunft.rot ? 1 : stand[0]! / ziele[0]![1]) + Math.min(siegel, noetig)
     : stand.reduce((a, b) => a + b, 0);
   const satz = stufe.geschafft
     ? 'Ziel erreicht!'
+    : haeuser
+      ? `Haus ${fertig + 1} von ${haeuser}: ${ziele.map(([key, n], i) => `${stand[i]} von ${n} ${mehrzahl(key)}`).join(', ')}`
     : zunft?.rot
       ? 'Rotes Tuch: geschafft ✓'
       : `In einer Minute: ${ziele.map(([key, n], i) => `${stand[i]} von ${n} ${mehrzahl(key)}`).join(', ')}`;
@@ -85,11 +95,14 @@ export function StufenAnzeige({ werk, stufe, auftrag }: { werk: Werk; stufe: Stu
       </div>
       {stufe.helfer && stufe.helfer.length > 0 && (
         <div className="ezw-ziel" data-testid="echazwerk-helfer">
-          <span>Bauhelfer wartet: {stufe.helfer.reduce((n, t) => n + preis(t.type), 0)} Bretter für {stufe.helfer.length === 1 ? 'ein Haus' : `${stufe.helfer.length} Häuser`}.</span>
+          <span>Bauhelfer wartet: {stufe.helfer.reduce((n, t) => n + preis(t.type, t.fold), 0)} Bretter für {stufe.helfer.length === 1 ? 'ein Haus' : `${stufe.helfer.length} Häuser`}.</span>
           <button type="button" className="ezw-knopf" onClick={() => werk.abbestellen()}>Abbestellen</button>
         </div>
       )}
-      <div className="ezw-balken" role="progressbar" aria-label={`Ziel der Stufe: ${zielText(stufe.epoche)} je Minute${noetig ? ` und ${noetig} Zunftaufträge` : ''}`} aria-valuemin={0} aria-valuemax={soll} aria-valuenow={Math.round(jetzt * 10) / 10}>
+      {offen && stufe.epoche >= FALTEN_AB && belegt >= grenze * ENG_AB && (
+        <div className="ezw-ziel" data-testid="echazwerk-eng"><span>Es wird voll: {belegt} von {grenze} Quellen und Werkstätten. Falte eine Kette, dann ist wieder Platz.</span></div>
+      )}
+      <div className="ezw-balken" role="progressbar" aria-label={`Ziel der Stufe: ${zielText(stufe.epoche)} ${haeuser ? `für jedes von ${haeuser} Häusern` : 'je Minute'}${noetig ? ` und ${noetig} Zunftaufträge` : ''}`} aria-valuemin={0} aria-valuemax={soll} aria-valuenow={Math.round(jetzt * 10) / 10}>
         <i style={{ width: `${(jetzt / soll) * 100}%` }} />
       </div>
       {zuenfte && zunft && createPortal(

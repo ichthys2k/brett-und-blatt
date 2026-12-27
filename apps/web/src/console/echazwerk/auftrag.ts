@@ -1,9 +1,9 @@
 /*
  * Die Anleitung der Spielstufen: kurze Schritte, jeder allein aus dem Bau abgeleitet. Gezeigt wird der erste offene. Rein.
  */
-import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe, type BuildingKey, type Fold } from '@brett-und-blatt/fabrik';
 import type { StufenStand } from './protokoll';
-import { EPOCHEN, ZUENFTE, epoche } from './stufe';
+import { EPOCHEN, FALTEN_AB, HAEUSER, ZUENFTE, epoche } from './stufe';
 import { stufenSpec } from './zug';
 
 export interface Auftrag {
@@ -18,14 +18,17 @@ type Schritt = [fertig: boolean, text: string, bau?: BuildingKey];
 export interface Gebaut {
   type: number;
   at: number;
+  fold?: Fold;
 }
 
-/** „12 Mutscheln und 10 Krüge“ */
+/** „12 Mutscheln und 10 Krüge“, beim Neuaufbau je Haus */
 export const zielText = (nummer: number): string => epoche(nummer).ziele.map(([key, n]) => `${n} ${mehrzahl(key)}`).join(' und ');
-const MEHRZAHL: Record<string, string> = { mutschel: 'Mutscheln', jug: 'Krüge', 'red-cloth': 'rote Tücher', leaflet: 'Flugblätter', 'game-board': 'Spielbretter', figure: 'Spielfiguren' };
+const MEHRZAHL: Record<string, string> = { mutschel: 'Mutscheln', jug: 'Krüge', 'red-cloth': 'rote Tücher', leaflet: 'Flugblätter', 'game-board': 'Spielbretter', figure: 'Spielfiguren', board: 'Bretter' };
 export const mehrzahl = (key: string): string => MEHRZAHL[key] ?? WARES[WARE[key as 'cloth']]!.name;
 
-export function auftrag(stand: StufenStand, gebaeude: readonly Gebaut[]): Auftrag {
+export function auftrag(stand: StufenStand, stehen: readonly Gebaut[]): Auftrag {
+  // Was in einem gefalteten Haus steckt, ist gebaut.
+  const gebaeude = stehen.flatMap((b) => (b.fold ? b.fold.buildings.map(({ type }) => ({ type, at: b.at })) : [b]));
   const zahl = (key: BuildingKey): number => gebaeude.filter((b) => b.type === BUILDING[key]).length;
   const hat = (key: BuildingKey): boolean => zahl(key) > 0;
   const bahn = (von: BuildingKey, nach: BuildingKey): boolean => stand.verbunden.includes(`${von}>${nach}`);
@@ -107,6 +110,26 @@ export function auftrag(stand: StufenStand, gebaeude: readonly Gebaut[]): Auftra
       [zahl('print-shop') >= 2, 'Neu: der Bauplan! Eine zweite Druckstraße ist schnell gebaut: Tippe auf „Bauplan kopieren“, zieh einen Rahmen um deine Häuser und Bahnen und setz die Kopie auf freie Wiese. Dann bring ihre Flugblätter auch zum Ziel.'],
     ];
   }
+  else if (stand.epoche === 6) {
+    schritte = [
+      baue('clay-pit', `Die Stadt wächst: ${HAEUSER} neue Häuser, jedes aus 120 Ziegeln und 60 Brettern. Baue eine Lehmgrube.`),
+      baue('brickworks', 'Baue eine Ziegelei. Sie brennt aus Lehm und Holz Ziegel.'),
+      verbinde('clay-pit', 'brickworks', 'Bring den Lehm zur Ziegelei.'),
+      beides('woodlot', 'brickworks', 'Die Ziegelei braucht Holz.', 'vom Holzplatz zur Ziegelei'),
+      ziel('brickworks', 'Bring die Ziegel zum Ziel.'),
+      baue('sawmill', 'Baue ein Sägewerk. Es macht aus Holz Bretter.'),
+      beides('woodlot', 'sawmill', 'Das Sägewerk braucht Holz.', 'vom Holzplatz zum Sägewerk'),
+      ziel('sawmill', 'Bring die Bretter zum Ziel.'),
+      baue('brickworks', 'Baue eine zweite Ziegelei gleich neben die erste.', 2),
+      [
+        Math.min(...['clay-pit', 'woodlot'].map((von) => stand.getrennt[`${von}>brickworks`]?.[1] ?? 0), wege('brickworks', 'target', false)) >= 2,
+        'Gib auch ihr Lehm und Holz: Zieh Bahnen mitten aus den ersten beiden. Ihre Ziegel dürfen mit auf die Bahn zum Ziel.',
+      ],
+      [stand.gefaltet, 'Neu: Falten! Tippe auf „Falten“ und zieh einen Rahmen um Werkstätten, die zusammen laufen, etwa beide Ziegeleien. Quellen und Ziel bleiben draußen. Daraus wird ein einziges Haus, das genauso viel schafft.'],
+      [stand.schnell, 'Neu: die schnelle Bahn! Sie trägt doppelt so viel. Tippe auf „Schnelle Bahn“ und dann auf eine Bahn, die voll ist.'],
+      [stand.geschafft, 'Mehr davon: Kopiere dein gefaltetes Haus mit „Bauplan kopieren“, gib ihm Lehm und Holz und bring alles zum Ziel, bis alle Häuser stehen.'],
+    ];
+  }
   else {
     const zunft = stand.zunft!;
     /** Holz für die Säge: ein eigener Holzplatz neben dem am Ofen. */
@@ -163,17 +186,17 @@ export function auftrag(stand: StufenStand, gebaeude: readonly Gebaut[]): Auftra
     }
   }
   const und = stand.epoche === 4 ? ' und drei Zünfte ihr Siegel gegeben haben' : '';
-  schritte.push([stand.geschafft, `Alles läuft? Warte, bis in einer Minute ${zielText(stand.epoche)} ankommen${und}. Fehlt etwas, tippe mit „Schauen“ nach.`]);
+  if (!epoche(stand.epoche).haeuser) schritte.push([stand.geschafft, `Alles läuft? Warte, bis in einer Minute ${zielText(stand.epoche)} ankommen${und}. Fehlt etwas, tippe mit „Schauen“ nach.`]);
 
   const offen = stand.geschafft ? -1 : schritte.findIndex(([fertig]) => !fertig);
   if (offen < 0) {
-    const text = stand.epoche < EPOCHEN.length ? `Geschafft! Weiter geht es mit Stufe ${stand.epoche + 1}, oder du baust hier noch weiter.` : 'Geschafft! Deine Stadt läuft. Bau weiter, wie es dir gefällt.';
+    const text = stand.epoche < EPOCHEN.length ? `Geschafft! Weiter geht es mit Stufe ${stand.epoche + 1}, oder du baust hier noch weiter.` : 'Geschafft! Alle Häuser stehen, deine Stadt läuft. Bau weiter, wie es dir gefällt.';
     return { nummer: schritte.length, von: schritte.length, text, bau: null };
   }
   const [, text, key] = schritte[offen]!;
   // Wellen setzt man viele, sie bleiben hervorgehoben.
   const bau = key && (key === 'shaft' || !schritte[offen]![0]) ? BUILDING[key] : null;
-  return { nummer: offen + 1, von: schritte.length, text: bau === null ? text : hindernis(stand, gebaeude, bau) + text, bau };
+  return { nummer: offen + 1, von: schritte.length, text: bau === null ? text : hindernis(stand, stehen, bau) + text, bau };
 }
 
 /** Was vor dem Bauen noch fehlt: Platz unter der Grenze oder Bretter. */
@@ -182,7 +205,7 @@ function hindernis(stand: StufenStand, gebaeude: readonly Gebaut[], bau: number)
   const art = BUILDINGS[bau]!;
   const { maxMachines } = stufenSpec(stand.epoche);
   if (art.kind === 'machine' && gebaeude.filter((b) => BUILDINGS[b.type]!.kind === 'machine').length >= maxMachines) {
-    return `Mehr als ${maxMachines} Quellen und Werkstätten passen nicht. Reiß eine ab, du bekommst alle Bretter zurück. `;
+    return `Mehr als ${maxMachines} Quellen und Werkstätten passen nicht. ${stand.epoche >= FALTEN_AB ? 'Falte eine Kette' : 'Reiß eine ab, du bekommst alle Bretter zurück'}. `;
   }
   const preis = art.cost.reduce((n, [, m]) => n + m, 0);
   const tipp = stand.epoche >= 4 ? ' (oder lass ein Sägewerk in einen Werkhof liefern)' : '';
