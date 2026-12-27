@@ -3,7 +3,11 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, Icos
 import { felsNetz } from '../felsen/form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
-import type { Relief } from '../relief';
+import { schlittenBahn, type Relief } from '../relief';
+import { bahnNaehe } from '../schlitten/bahn';
+import { hochalbZinnen } from '../gebirge';
+import { seedNumber } from '../rng';
+import { WELT_SEED } from '../spec';
 import { laubNachMonat, traufFelsen, traufSchotter, traufSchutt, traufWald, type Krone } from '../trauf';
 import { mitFernDunst } from './fernDunst';
 
@@ -51,6 +55,18 @@ function mitFreierSicht(m: MeshStandardMaterial): MeshStandardMaterial {
   return m;
 }
 
+/** Instanzen jenseits von `weit` Metern ausblenden. */
+function mitNaheSicht(m: MeshStandardMaterial, weit: number): MeshStandardMaterial {
+  const vorher = m.onBeforeCompile.bind(m);
+  const schluessel = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (shader, renderer) => {
+    vorher(shader, renderer);
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed *= 1.0 - step(${weit.toFixed(1)}, distance(cameraPosition.xz, instanceMatrix[3].xz));`);
+  };
+  m.customProgramCacheKey = () => `${schluessel()}|nah${weit}`;
+  return m;
+}
+
 export function Trauf({ relief }: { relief: Relief }) {
   // Handy und „Sparsam“: weniger, dafür größere Kronen.
   const schlicht = useSchlichterBoden();
@@ -84,6 +100,7 @@ export function Trauf({ relief }: { relief: Relief }) {
 
     const kalk = mitFernDunst(mitAlbblau(new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, emissive: '#7a7564' })));
     const felsen = traufFelsen();
+    const zinnenNetze: InstancedMesh[] = [];
     for (let v = 0; v < 4; v += 1) {
       const netz = felsNetz({ form: 'turm', stufe: 2, farbe: [236, 230, 212], moos: 0.3, variante: v + 3 });
       const g = new BufferGeometry();
@@ -101,6 +118,24 @@ export function Trauf({ relief }: { relief: Relief }) {
       });
       out.push(m);
     }
+    // Hochalb: Kalkzinnen an den Flanken, in denselben Formen.
+    const aufPiste = bahnNaehe(schlittenBahn(), 26);
+    const zinnen = hochalbZinnen(seedNumber(WELT_SEED), relief.y, schlicht ? 90 : 66).filter((f) => !aufPiste(f.x, f.z));
+    const zinnenStoff = mitNaheSicht(mitFernDunst(mitAlbblau(new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, emissive: '#7a7564' }))), 520);
+    for (let v = 0; v < 4; v += 1) {
+      const teile = zinnen.filter((f) => f.variante === v);
+      const vorbild = out[out.length - 4 + v] as InstancedMesh;
+      const m = new InstancedMesh(vorbild.geometry.clone(), zinnenStoff, teile.length);
+      teile.forEach((f, i) => {
+        o.position.set(f.x, relief.y(f.x, f.z) - f.hoehe * 0.35, f.z);
+        o.rotation.set(0, f.dreh, 0);
+        o.scale.set(f.breite, f.hoehe, f.breite * 0.6);
+        o.updateMatrix();
+        m.setMatrixAt(i, o.matrix);
+      });
+      zinnenNetze.push(m);
+    }
+    out.push(...zinnenNetze);
     // Schutthalde am Fuß: ein Aufruf, auf dem Handy nur jeder zweite Brocken.
     const schutt = [...traufSchutt(), ...traufSchotter()].filter((_, i) => !schlicht || i % 2 === 0);
     const brocken = new IcosahedronGeometry(1, 0);

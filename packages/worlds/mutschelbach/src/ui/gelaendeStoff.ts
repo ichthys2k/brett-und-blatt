@@ -49,13 +49,15 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
   float flecken = bodenRauschen(ort * 0.045) * 0.6 + bodenRauschen(ort * 0.013 + 3.0) * 0.4 - 0.5;
   diffuseColor.rgb = c * (1.0 + flecken * 0.28);
   // Kalkbänke: waagrechte Schichten mit dunklen Fugen, senkrechte Klüfte und Wasserstreifen (nur hoch oben).
-  float kalk = anteil.z * smoothstep(20.0, 34.0, vBodenOrt.y) * step(700.0, vBodenOrt.z) * step(vBodenOrt.z, 1420.0);
+  float kalk = anteil.z * smoothstep(20.0, 34.0, vBodenOrt.y) * max(step(700.0, vBodenOrt.z) * step(vBodenOrt.z, 1420.0), step(vBodenOrt.x, -700.0) * step(300.0, vBodenOrt.z) * step(vBodenOrt.z, 2250.0));
   if (kalk > 0.0) {
-    float bank = vBodenOrt.y * 0.42 + bodenRauschen(ort * 0.05) * 1.6;
+    // In der Hochalb sind die Wände hoch: mächtigere, ruhigere Bänke.
+    float hoch = step(vBodenOrt.x, -700.0) * step(1420.0 - 1120.0, vBodenOrt.z);
+    float bank = vBodenOrt.y * mix(0.42, 0.16, hoch) + bodenRauschen(ort * 0.05) * mix(1.6, 1.1, hoch);
     float ton = 0.8 + 0.34 * bodenRauschen(vec2(floor(bank) * 7.3, ort.x * 0.02));
     ton *= 1.0 - 0.38 * (1.0 - smoothstep(0.0, 0.22, fract(bank)));
     ton *= 1.0 - 0.28 * smoothstep(0.56, 0.75, bodenRauschen(vec2((ort.x + ort.y * 0.3) * 0.55, vBodenOrt.y * 0.04)));
-    diffuseColor.rgb *= mix(1.0, ton, kalk);
+    diffuseColor.rgb *= mix(1.0, mix(ton, mix(1.0, ton, 0.6), hoch), kalk);
   }
   // Wetter: Regen dunkelt ab (auf Wegen etwas mehr), Schnee liegt fleckig auf flachen Stellen, Wolken werfen Schatten.
   diffuseColor.rgb *= 1.0 - uNass * (0.22 + anteil.w * 0.08);
