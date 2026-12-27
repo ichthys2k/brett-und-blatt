@@ -26,6 +26,25 @@ function drawCell(ctx: CanvasRenderingContext2D, c: TafelCell, k: number, hovere
   const w = c.w * k;
   const h = c.h * k;
   ctx.textBaseline = 'middle';
+  if (c.kind === 'picture') {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+    c.paint?.(ctx, w, h);
+    ctx.restore();
+    return;
+  }
+  // Ein Punkt auf dem Bild ist unsichtbar, bis der Strahl darauf zeigt.
+  if (c.kind === 'hit') {
+    if (hovered !== c.id) return;
+    ctx.strokeStyle = XR_COLORS.selected;
+    ctx.lineWidth = Math.max(3, h * 0.1);
+    roundRect(ctx, x, y, w, h, h * 0.3);
+    ctx.stroke();
+    return;
+  }
   if (c.kind === 'text') {
     const size = c.size ?? 'body';
     const px = (size === 'title' ? 0.034 : size === 'body' ? 0.026 : 0.022) * k;
@@ -86,6 +105,7 @@ export function OrtTafel3D({ model, toward = null, onPress }: OrtTafelProps) {
     const head = headPoseOf(camera);
     posed.current = { id: model.id, pose: tafelPose(head, toward), head };
   }
+  // Maler fehlen im JSON; ein neues Bild meldet sich über `stamp`.
   const version = useMemo(() => JSON.stringify(model), [model]);
   // Für die Messung im Quest-Nachbau (`scripts/welt-vr-messung.mjs`): Lage der Tafel und ihrer Felder.
   const pose = posed.current.pose;
