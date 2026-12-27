@@ -394,3 +394,77 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
   top: 3.4rem;
   bottom: auto !important;
 }
+
+/* Drachenritt: Tempo, Kraft und Manöver unten in der Mitte. */
+.mutschelbach-drache {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  color: #fff;
+  font: 600 14px system-ui;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+  pointer-events: none;
+}
+.mutschelbach-drache[data-geraet='touch'] {
+  left: auto;
+  right: max(10px, env(safe-area-inset-right));
+  translate: 0 0;
+  align-items: flex-end;
+}
+.mutschelbach-drache[data-geraet='gamepad'] { bottom: 56px; }
+.mutschelbach-drache-tempo { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.mutschelbach-drache-balken { width: 180px; height: 8px; border-radius: 4px; background: rgb(0 0 0 / 0.45); overflow: hidden; }
+.mutschelbach-drache-balken > div { height: 100%; background: #f4e3b2; }
+.mutschelbach-drache[data-rausch] .mutschelbach-drache-balken > div { background: #5ec8ff; }
+.mutschelbach-drache-kraft { display: flex; gap: 7px; }
+.mutschelbach-drache-kraft > i {
+  position: relative;
+  width: 16px;
+  height: 22px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: rgb(0 0 0 / 0.55);
+}
+.mutschelbach-drache-kraft b { position: absolute; inset: auto 0 0; background: #8a7a52; }
+.mutschelbach-drache-kraft b[data-voll] { background: #ffce4a; }
+.mutschelbach-drache-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.mutschelbach-drache[data-geraet='touch'] .mutschelbach-drache-knoepfe { display: grid; grid-template-columns: 84px 84px; }
+.mutschelbach-drache-knopf {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  min-height: 52px;
+  padding: 4px 10px;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 14px;
+  background: rgb(30 22 14 / 0.72);
+  color: #fff;
+  font: 600 14px system-ui;
+}
+.mutschelbach-drache-knopf small { font-size: 11px; opacity: 0.75; min-height: 13px; }
+.mutschelbach-drache-knopf:disabled { opacity: 0.45; }
+.mutschelbach-drache-ruf {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  top: 42%;
+  z-index: 9;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 22px;
+  background: rgb(18 81 77 / 0.9);
+  color: #fff;
+  font: 700 14px system-ui;
+}
