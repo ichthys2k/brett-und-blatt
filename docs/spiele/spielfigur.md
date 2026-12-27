@@ -19,7 +19,7 @@ Wunsch Cornelius (14.12.2026): ein vollwertiger Avatar-Baukasten wie bei Anton o
 | Zeichnen (SVG mit Gelenkgruppen), Ausschnitte | `packages/ui/src/figure/figureSvg.ts` |
 | Komponente mit Clips (Web Animations, ruhig bei „Bewegung reduzieren“) | `packages/ui/src/figure/PlayerFigure.tsx`, Test `packages/ui/test/player-figure.test.tsx` |
 | Speicher (`brett-und-blatt:spielfigur`, Passwechsel, Einstellungsblock `spielfigur`) | `apps/web/src/lib/figureStore.ts`, `passes.ts`, `settingsBlock.ts` |
-| Baukasten im Pass (Reiter „Stempel“, Knopf „Spielfigur bauen“) | `apps/web/src/console/pass/ConsoleFigure.tsx` |
+| Baukasten im Pass (Antippen des eigenen Bilds; Aufbau seit 27.12.2026: Schrank/Laden, vier Gruppen, ⚙) | `apps/web/src/console/pass/ConsoleFigure.tsx` |
 | Reaktionsrad: Startreaktionen, 8 Plätze, Sanitizer (#1585) | `packages/engine/src/player-figure-wheel.ts`, Test `packages/engine/test/player-figure-wheel.test.ts` |
 | Reaktionsrad: Speicher (`brett-und-blatt:reaktionsrad`, Passwechsel, Einstellungsblock `reaktionsrad`) und Fenster im Baukasten (Knopf „Reaktionsrad“) | `apps/web/src/lib/wheelStore.ts`, `apps/web/src/console/pass/ConsoleReactionWheel.tsx` |
 | Prüfstand aller Clips (ohne Menüplatz, nur für die Abnahme; #1678) | `#/figuren`, `apps/web/src/console/figuren/ConsoleFigures.tsx` |
