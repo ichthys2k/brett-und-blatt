@@ -6,6 +6,8 @@ import { auftragsBau, lageHinweis, LEERE_LAGE } from '../packages/worlds/mutsche
 import { auftragMitId } from '../packages/worlds/mutschelbach/src/auftragsDaten';
 import { imFeld } from '../packages/worlds/mutschelbach/src/feldflur';
 import { feldName, felder, glockenId, laufend, lernPlaetze, PFLEGE, richtungsWort, satzText, steinId, type Lernhandgriff } from '../packages/worlds/mutschelbach/src/handgriffe2';
+import { ALLEE_FLAECHE, BIBLIOTHEK_FLAECHE, BRETTGASSE_FLAECHE, LABOR_FLAECHE, LABORWEG_FLAECHE, ORTE, PORTALPLATZ_FLAECHE } from '../packages/worlds/mutschelbach/src/orte';
+import { imGebiet } from '../packages/worlds/mutschelbach/src/parcours';
 import { stempelStellen } from '../packages/worlds/mutschelbach/src/stempel';
 import { baueWegweiser } from '../packages/worlds/mutschelbach/src/wegweiser';
 import { holeSpielWelt } from '../packages/worlds/mutschelbach/src/welt';
@@ -92,6 +94,7 @@ describe('Handgriffe der Lern-Aufträge', () => {
       ...auenOrte(welt).orte.map((o): [string, number, number] => [o.id, o.x, o.z]),
       ...stempelStellen(welt).map((s): [string, number, number] => ['Stempel', s.x, s.z]),
     ];
+    const viertel = [BRETTGASSE_FLAECHE, ALLEE_FLAECHE, LABORWEG_FLAECHE, PORTALPLATZ_FLAECHE, LABOR_FLAECHE, BIBLIOTHEK_FLAECHE];
     for (const id of IDS) {
       const daten = auftragMitId(id)!;
       const bau = auftragsBau(welt, daten)!;
@@ -100,6 +103,11 @@ describe('Handgriffe der Lern-Aufträge', () => {
       for (const [x, z] of soll) expect(ist, id).toContain(`${x}/${z}`);
       for (const [station, s] of Object.entries(bau.stationen)) {
         expect(imFeld(s.x, s.z), `${id}/${station}`).toBe(false);
+        expect(imGebiet(s.x, s.z), `${id}/${station} im Glockenlauf`).toBe(false);
+        // Weder an einem Portal oder Ort noch in einem Stadtviertel.
+        for (const o of ORTE) expect(Math.hypot(s.x - o.x, s.z - o.z), `${id}/${station} bei ${o.id}`).toBeGreaterThan(6);
+        for (const f of viertel) expect(s.x > f.x0 && s.x < f.x1 && s.z > f.z0 && s.z < f.z1, `${id}/${station} im Viertel`).toBe(false);
+        for (const t of welt.teile) if (t.from !== 'strassen') expect(Math.abs(t.pos[0] - s.x) < 1.5 && Math.abs(t.pos[2] - s.z) < 1.5, `${id}/${station} in ${t.from}`).toBe(false);
         for (const [was, x, z] of vorhanden) expect(Math.hypot(s.x - x, s.z - z), `${id}/${station} bei ${was}`).toBeGreaterThan(7);
       }
     }

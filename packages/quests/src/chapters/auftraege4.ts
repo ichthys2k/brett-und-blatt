@@ -20,7 +20,7 @@ export const POT_ERRAND = errand({
     lines: ['Passt dein Mittel nicht, passiert der Pflanze nichts. Probier in Ruhe ein anderes.'],
     parts: ['topf-wasser', 'topf-licht', 'topf-salze', 'topf-luft'],
     unit: 'Pflanzen',
-    where: 'In Mutschelbach auf der Wiese im Südosten: jeden Topf ansehen und das passende Mittel wählen.',
+    where: 'In Mutschelbach auf der Wiese im Südwesten: jeden Topf ansehen und das passende Mittel wählen.',
     outro: 'Alle vier erholen sich. Du hast einen grünen Daumen!',
   },
   finale: {
@@ -50,7 +50,7 @@ export const BELL_SENTENCE_ERRAND = errand({
     lines: ['Passt eine Glocke noch nicht, bleibt der Anfang stehen. Probier einfach die nächste.'],
     parts: ['satz1', 'satz2', 'satz3'],
     unit: 'Sätze',
-    where: 'In Mutschelbach auf der Wiese im Südwesten: zu den vier Glocken gehen und läuten.',
+    where: 'In Mutschelbach auf der Wiese im Nordwesten: zu den vier Glocken gehen und läuten.',
     outro: 'Drei schöne Sätze, und jeder klingt anders.',
   },
   finale: {
@@ -140,7 +140,7 @@ export const SEPARATION_ERRAND = errand({
     lines: ['Passt ein Verfahren noch nicht, sage ich dir, warum. Kaputt geht nichts.'],
     parts: ['sieben', 'magnet', 'wasser', 'filtern', 'eindampfen'],
     unit: 'Schritte',
-    where: 'In Mutschelbach auf der Wiese im Westen: am Labortisch die Verfahren wählen.',
+    where: 'In Mutschelbach auf der Wiese im Nordwesten: am Labortisch die Verfahren wählen.',
     outro: 'Vier saubere Häufchen. Ein Meisterwerk!',
   },
   finale: {
@@ -170,7 +170,7 @@ export const CLOCK_ERRAND = errand({
     lines: ['Stimmt die Zeit, läute die Glocke. Stimmt sie noch nicht, gebe ich dir einen Tipp.'],
     parts: ['zeit1', 'zeit2', 'zeit3', 'zeit4'],
     unit: 'Uhrzeiten',
-    where: 'In Mutschelbach an der Uhr östlich vom Brunnen: die Zeiger stellen.',
+    where: 'In Mutschelbach an der Uhr weit östlich vom Brunnen: die Zeiger stellen.',
     outro: 'Splendid! My clock is right again.',
   },
   finale: {

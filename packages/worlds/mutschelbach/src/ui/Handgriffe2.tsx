@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, type Mesh, type MeshStandardMaterial } from 'three';
 import type { AuftragsBau, Lage } from '../auftraege';
 import type { Stelle } from '../geschichtsort';
-import { felder, feldName, glockenId, laufend, satzrunde, satzText, steinId, uhrRunde, uhrstand, zeitText, type Lernhandgriff } from '../handgriffe2';
+import { felder, feldName, glockenId, laufend, satzrunde, steinId, uhrRunde, uhrstand, zeitText, type Lernhandgriff } from '../handgriffe2';
 import type { Blumentopf } from '../auftragsDaten';
 import { netz, type Teil } from './netz';
 import type { HandgriffBild, Schrift } from './Handgriffe';
@@ -83,11 +83,6 @@ export function lernBild(bau: AuftragsBau, m: Lernhandgriff, erledigt: ReadonlyS
         teile.push(...glocke(p));
         if (r) schreib(r.woerter[i]!, p, 2.55, 1.9);
       });
-      if (r) {
-        const [a, b] = [stationen[glockenId(0)]!, stationen[glockenId(3)]!];
-        const satz = satzText(r, lage.gelaeutet ?? []);
-        schriften.push({ text: satz || `Satz ${m.runden.indexOf(r) + 1}`, x: (a.x + b.x) / 2, y: a.y + 3.5, z: a.z - 1.2, breite: satz ? 7 : 2.4 });
-      }
       return { teile, schriften };
     }
     case 'weg': {
@@ -102,8 +97,8 @@ export function lernBild(bau: AuftragsBau, m: Lernhandgriff, erledigt: ReadonlyS
             // Der Pfeil zeigt in die Blickrichtung des Weges.
             const w = -punkt.blick * (Math.PI / 2);
             teile.push(
-              [new BoxGeometry(0.18, 0.06, 0.8).translate(0, 0, -0.35).rotateY(w), '#c0392b', [p.x, p.y + 0.12, p.z]],
-              [new CylinderGeometry(0.32, 0.32, 0.06, 3).rotateY(Math.PI).translate(0, 0, -0.82).rotateY(w), '#c0392b', [p.x, p.y + 0.12, p.z]],
+              [new BoxGeometry(0.28, 0.06, 1.4).translate(0, 0, -1.2).rotateY(w), '#c0392b', [p.x, p.y + 0.12, p.z]],
+              [new CylinderGeometry(0.55, 0.55, 0.06, 3).rotateY(Math.PI).translate(0, 0, -2.1).rotateY(w), '#c0392b', [p.x, p.y + 0.12, p.z]],
             );
           }
         }
