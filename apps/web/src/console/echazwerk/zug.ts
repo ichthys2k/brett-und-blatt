@@ -2,9 +2,9 @@
  * Umbauten im Echazwerk: was die Hand will (`Zug`) und was der Kern daraus macht. Rein. Die Bauansicht prüft damit das
  * Geisterbild, der Arbeitsfaden baut mit denselben Regeln; sein Wort gilt.
  */
-import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, WORK_SITES, checkEdit, defaultRecipe, laneDir, laneTier, laneValue, opposite, type Dir, type Edit, type Plot, type Refusal, type SiteSpec } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, FOLD_WORKSHOPS, RECIPES, TICKS_PER_MINUTE, WARE, WARES, WORK_SITES, checkEdit, defaultRecipe, foldArea, foldRecipe, laneDir, laneTier, laneValue, opposite, unfoldEdit, type Dir, type Edit, type Fold, type FoldRefusal, type Plot, type Refusal, type SiteSpec } from '@brett-und-blatt/fabrik';
 import { setzePlan, type Bauplan } from './bauplan';
-import { beltEdit, placeEdit, type BeltParts } from '@brett-und-blatt/fabrik/plan';
+import { beltEdit, placeEdit, tierEdit, type BeltParts } from '@brett-und-blatt/fabrik/plan';
 import type { Bau } from './protokoll';
 
 /** Die freie Fabrik und die erste Stufe bauen ohne Material. */
@@ -25,7 +25,7 @@ export const BOCK = 40 * WORK_SITES[0]!.width + 60;
 /** Ab Stufe 2 kosten Werkstätten Bretter, und die Zahl der Häuser ist begrenzt (Gesamtplan, Spielphasen). */
 export function stufenSpec(epoche: number): BauSpec {
   if (epoche < 2) return SPEC;
-  return { ...SPEC, charged: true, maxMachines: epoche === 2 ? 25 : epoche === 3 ? 45 : epoche === 4 ? 80 : 140, bock: BOCK, ...(epoche >= 3 ? { kanal: KANAL } : {}) };
+  return { ...SPEC, charged: true, maxMachines: epoche === 2 ? 25 : epoche === 3 ? 45 : epoche === 4 ? 80 : epoche === 5 ? 140 : 200, bock: BOCK, ...(epoche >= 3 ? { kanal: KANAL } : {}) };
 }
 
 /** Liegt das Feld auf dem Sägebock? */
@@ -36,7 +36,13 @@ export function amBock(spec: BauSpec, feld: number): boolean {
 }
 
 export type Zug =
-  | { art: 'bahn'; teile: BeltParts }
+  | { art: 'bahn'; teile: BeltParts; schnell?: true }
+  /** Die ganze Bahn durch dieses Feld schnell machen, eine schnelle wieder einfach. */
+  | { art: 'tempo'; feld: number }
+  /** Was zwischen den Ecken steht, wird ein Haus. */
+  | { art: 'falten'; a: number; b: number }
+  /** Das gefaltete Haus auf diesem Feld geht wieder auf. */
+  | { art: 'entfalten'; feld: number }
   /** `ware` -1 = keine Wahl. */
   | { art: 'haus'; type: number; feld: number; ware: number }
   /** Ein Zug Wellen; belegte Felder werden übersprungen. */
@@ -58,6 +64,19 @@ export const GRUENDE: Record<Refusal, string> = {
   nothing: 'Hier ändert sich nichts.',
 };
 
+export const FALT_GRUENDE: Record<FoldRefusal, string> = {
+  half: 'Ein Haus steht nur halb im Rahmen. Zieh ihn etwas größer.',
+  outside: 'Quellen, Ziele und Werkhöfe bleiben draußen. Zieh den Rahmen nur um Werkstätten.',
+  folded: 'Darin steht schon ein gefaltetes Haus. Lass es draußen.',
+  few: 'Zieh den Rahmen um mindestens zwei Werkstätten.',
+  many: `Mehr als ${FOLD_WORKSHOPS} Werkstätten passen nicht in ein Haus.`,
+  mixed: 'Auf einer Bahn kommen verschiedene Waren herein. Trenn sie vorher.',
+  idle: 'Diese Kette läuft noch nicht: Zutaten müssen in den Rahmen fahren und Fertiges heraus.',
+  inputs: 'Mehr als 4 verschiedene Zutaten passen nicht in ein Haus. Zieh den Rahmen kleiner.',
+  outputs: 'Mehr als 2 verschiedene Waren kann ein Haus nicht herstellen. Zieh den Rahmen kleiner.',
+  through: 'Eine Ware fährt nur durch den Rahmen hindurch. Führ ihre Bahn außen herum.',
+};
+
 /** Die Änderung zum Zug oder der Grund, warum es sie nicht gibt. */
 export function aenderungFuer(plot: Plot, zug: Zug): { edit: Edit; grund: null } | { edit: null; grund: string } {
   const nein = (grund: string): { edit: null; grund: string } => ({ edit: null, grund });
@@ -68,7 +87,28 @@ export function aenderungFuer(plot: Plot, zug: Zug): { edit: Edit; grund: null }
       return 'grund' in r ? nein(r.grund) : { edit: r.edit ?? {}, grund: null };
     }
     case 'bahn':
-      return pruefe(plot, beltEdit(plot, zug.teile));
+      return pruefe(plot, beltEdit(plot, zug.teile, zug.schnell ? 2 : 1));
+    case 'tempo':
+      return plot.lanes[zug.feld * 2] ? pruefe(plot, tierEdit(plot, zug.feld)) : nein('Hier liegt keine Bahn.');
+    case 'falten': {
+      // Nur die Prüfung des Rahmens; gerechnet und gebaut wird in `Ort.baue`.
+      const r = foldArea(plot, zug.a, zug.b);
+      return typeof r === 'string' ? nein(FALT_GRUENDE[r]) : { edit: {}, grund: null };
+    }
+    case 'entfalten': {
+      const haus = plot.buildings.get(plot.owner[zug.feld]!);
+      if (!haus?.fold) return nein('Hier steht kein gefaltetes Haus.');
+      const edit = unfoldEdit(plot, haus.id);
+      if (!edit) return nein('Hier ist zu wenig Platz: Das Innere ragt über die Baufläche hinaus.');
+      for (const b of edit.addBuildings!) {
+        const grund = verboten(plot, b.type, b.at);
+        if (grund) return nein(`Hier geht das Haus nicht auf: ${grund}`);
+      }
+      const grund = checkEdit(plot, edit);
+      if (grund === 'occupied') return nein('Hier geht das Haus nicht auf: Auf seinem alten Platz steht jetzt etwas anderes.');
+      if (grund === 'limit') return nein(`Darin sind ${werkstaetten(haus.fold)} Werkstätten, so viele passen gerade nicht mehr auf die Baufläche.`);
+      return grund ? nein(GRUENDE[grund]) : { edit, grund: null };
+    }
     case 'haus': {
       if (BUILDINGS[zug.type]?.kind === 'sorter' && zug.ware < 0) return nein('Wähle zuerst, welche Ware geradeaus fährt.');
       const { kanal } = plot.spec as BauSpec;
@@ -131,7 +171,7 @@ export function bauplatz(bau: Bau, spec: SiteSpec, bretter = 0): Plot {
       const type = BUILDINGS[b.type]!;
       for (let y = 0; y < type.height; y++) owner.fill(b.id, b.at + y * bau.breite, b.at + y * bau.breite + type.width);
       // `filter` braucht der Kern nicht, die Anzeige nennt damit die Ware der Sortierweiche.
-      return [b.id, { id: b.id, type, at: b.at, recipe: RECIPES[defaultRecipe(b.type)] ?? null, filter: b.filter }] as const;
+      return [b.id, { id: b.id, type, at: b.at, recipe: b.fold ? foldRecipe(b.fold) : RECIPES[defaultRecipe(b.type)] ?? null, filter: b.filter, ...(b.fold ? { fold: b.fold } : {}) }] as const;
     }));
     plot = {
       spec, id: spec.id, width: bau.breite, height: bau.hoehe, blocked: new Uint8Array(owner.length), lanes: bau.spuren, owner, buildings,
@@ -151,8 +191,18 @@ export function bauplatz(bau: Bau, spec: SiteSpec, bretter = 0): Plot {
 
 const mengen = (liste: readonly (readonly [number, number])[]): string => liste.map(([ware, n]) => `${n} ${WARES[ware]!.name}`).join(' und ');
 
+/** Werkstätten in einem gefalteten Haus. */
+export const werkstaetten = (fold: Fold): number => fold.buildings.filter((b) => BUILDINGS[b.type]!.kind === 'machine').length;
+
+const jeMinute = (fold: Fold, liste: readonly (readonly [number, number])[]): string =>
+  liste.map(([ware, n]) => `${(Math.round((n * TICKS_PER_MINUTE * 10) / fold.ticks) / 10).toLocaleString('de-DE')} ${WARES[ware]!.name}`).join(' und ');
+/** „40 Lehm und 13,3 Holz → 40 Ziegel je Minute“ */
+export const leistung = (fold: Fold): string => `${jeMinute(fold, fold.inputs)} → ${jeMinute(fold, fold.outputs)} je Minute`;
+
 /** „2 Korn → 1 Mehl“, bei Quellen nur die Ware, sonst ein kurzer Satz zur Aufgabe. */
-export function wasEsTut(type: number): string {
+export function wasEsTut(type: number, fold?: Fold | null): string {
+  if (fold) return `${werkstaetten(fold)} Werkstätten in einem Haus, ${leistung(fold)}`;
+  if (type === BUILDING.folded) return 'eine ganze Kette in einem Haus';
   const { kind, key } = BUILDINGS[type]!;
   const rezept = RECIPES[defaultRecipe(type)];
   if (rezept) return rezept.inputs.length > 0 ? `${mengen(rezept.inputs)} → ${mengen(rezept.outputs)}` : `gibt ${WARES[rezept.outputs[0]![0]]!.name}`;

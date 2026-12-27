@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -52,6 +52,8 @@ const BUILDING_LIST = [
   ['store', 'Lager', 'store'], ['yard', 'Werkhof', 'yard'], ['target', 'Ziel', 'target'],
   // Wasserkraft (A6): kostet nichts.
   ['water-wheel', 'Wasserrad', 'wheel'], ['shaft', 'Welle', 'shaft'],
+  // Falten (A8): Rezept, Preis und Innenleben trägt jedes Haus selbst (`fold.ts`).
+  ['folded', 'Gefaltetes Haus', 'machine'],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];

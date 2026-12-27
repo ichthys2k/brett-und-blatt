@@ -2,13 +2,13 @@
  * Die Hand in der Bauansicht: Werkzeug, angefangene Bahn, Geisterbild und Meldung. Ohne DOM und three, damit Finger, Maus,
  * Tastatur und Controller denselben Weg gehen und die Tests auch. Gesten wie auf dem Brett der Tüftelwerkstatt.
  */
-import { BUILDING, BUILDINGS, WARE, WARES, neighbour, type Dir, type Plot } from '@brett-und-blatt/fabrik';
-import { dragPath, extendPath, planBelt, plotAfter, shortestPath, beltEdit, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
+import { BUILDING, BUILDINGS, WARE, WARES, foldArea, neighbour, unfoldArea, type Dir, type Plot } from '@brett-und-blatt/fabrik';
+import { dragPath, extendPath, planBelt, plotAfter, shortestPath, beltEdit, type BeltParts, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
 import type { InputSourceMode } from '@brett-und-blatt/ui';
 import { HILFE } from './bedienung';
 import { inhalt, kopiere, lage, planPreis, type Bauplan, type HelferTeil } from './bauplan';
 import type { Hand } from './protokoll';
-import { aenderungFuer, amBock, wasEsTut, type Zug } from './zug';
+import { FALT_GRUENDE, aenderungFuer, amBock, leistung, wasEsTut, type Zug } from './zug';
 
 export type Werkzeug =
   /** Ansicht schieben und nachsehen, was steht. */
@@ -21,6 +21,10 @@ export type Werkzeug =
   | { art: 'tragen' }
   /** Ab Stufe 5: Rahmen ziehen, als Bauplan kopieren und woanders setzen. */
   | { art: 'kopieren' }
+  /** Ab Stufe 6: Rahmen um eine Kette ziehen, sie wird ein Haus. Ein gefaltetes Haus antippen, es geht wieder auf. */
+  | { art: 'falten' }
+  /** Ab Stufe 6: neue schnelle Bahn ziehen oder eine liegende antippen, dann wird sie schnell. */
+  | { art: 'schnell' }
   /** Ab Stufe 2: erst das Haus zum Holen antippen, dann das zum Bringen. */
   | { art: 'esel' };
 
@@ -70,6 +74,7 @@ export class Bauer {
   /** Feld, an dem der Esel holen soll, solange das Ziel noch fehlt. */
   private eselVon: number | null = null;
   private angetrieben: ReadonlySet<number> = new Set();
+  private voll: ReadonlySet<number> = new Set();
   /** Der zuletzt kopierte Plan. */
   muster: Bauplan | null = null;
   /** Ecke oben links, solange der Plan als Geisterbild hängt. */
@@ -93,6 +98,11 @@ export class Bauer {
 
   setzeAngetrieben(felder: readonly number[]): void {
     this.angetrieben = new Set(felder);
+  }
+
+  /** Gefaltete Häuser, die warten, weil ein Produkt nicht abfließt. */
+  setzeVoll(ids: readonly number[]): void {
+    this.voll = new Set(ids);
   }
 
   setzeHand(hand: Hand | null): void {
@@ -208,6 +218,12 @@ export class Bauer {
     this.schicke({ art: 'bauplan', plan: muster, x: setzt.x, y: setzt.y });
   }
 
+  /** Faltet, was zwischen den Ecken steht. Ohne Erfolg bleibt das Werkzeug in der Hand. */
+  private falteRahmen(a: number, b: number): boolean {
+    this.ecke = null;
+    return this.versuche({ art: 'falten', a, b });
+  }
+
   private kopiereRahmen(a: number, b: number): boolean {
     const r = kopiere(this.plot!, a, b);
     this.ecke = null;
@@ -238,7 +254,7 @@ export class Bauer {
 
   druecke(feld: number): void {
     const { entwurf } = this;
-    const weiter = this.werkzeug.art === 'bahn' && entwurf && entwurf.length > 1 && entwurf[entwurf.length - 1] === feld;
+    const weiter = this.ziehtBahn && entwurf && entwurf.length > 1 && entwurf[entwurf.length - 1] === feld;
     this.druck = { bewegt: false, weg: weiter ? entwurf : [feld], felder: new Set([feld]) };
     const { setzt, plot } = this;
     if (setzt && plot) this.druck.griff = [(feld % plot.width) - setzt.x, Math.floor(feld / plot.width) - setzt.y];
@@ -255,6 +271,7 @@ export class Bauer {
       this.meldung = null;
     }
     switch (this.werkzeug.art) {
+      case 'falten':
       case 'kopieren':
         if (druck.griff) {
           // Wer neben dem Plan zieht, zieht ihn auch: Er behält seinen Abstand zum Finger.
@@ -271,6 +288,7 @@ export class Bauer {
         }
         this.zeiger = feld;
         break;
+      case 'schnell':
       case 'bahn': {
         const weg = dragPath(druck.weg, x, y, plot.width, plot.height);
         if (weg === druck.weg && this.entwurf) return;
@@ -300,7 +318,8 @@ export class Bauer {
       if (this.setzt) return this.neu();
       return void this.kopiereRahmen(this.ecke!, feld);
     }
-    if (this.werkzeug.art === 'bahn') {
+    if (this.werkzeug.art === 'falten') return void this.falteRahmen(this.ecke!, feld);
+    if (this.ziehtBahn) {
       if (druck.weg.length > 1) this.baueWeg(druck.weg);
       else this.verwirf();
     } else if (this.werkzeug.art === 'abreissen') {
@@ -322,7 +341,8 @@ export class Bauer {
         const b = plot.buildings.get(plot.owner[feld]!);
         const kraft = b && this.angetrieben.has(b.at) ? ' Läuft mit Wasserkraft, doppelt so schnell.' : '';
         const { filter = -1 } = (b ?? {}) as { filter?: number };
-        this.melde(b ? `${hausName({ type: b.type.id, ware: filter })}: ${wasEsTut(b.type.id)}.${kraft}` : amBock(plot.spec, feld) ? 'Der Sägebock: Mit „Tragen“ sägst du hier Bretter.' : null);
+        const wartet = b && this.voll.has(b.id) ? ' Es wartet: Etwas Fertiges kann nicht hinaus. Bring alles mit einer Bahn weg.' : '';
+        this.melde(b ? `${hausName({ type: b.type.id, ware: filter })}: ${wasEsTut(b.type.id, b.fold)}.${b.fold ? '' : kraft}${wartet}` : amBock(plot.spec, feld) ? 'Der Sägebock: Mit „Tragen“ sägst du hier Bretter.' : null);
         return b !== undefined;
       }
       case 'esel': {
@@ -357,6 +377,17 @@ export class Bauer {
         this.melde(null);
         return true;
       }
+      case 'falten': {
+        if (this.ecke !== null) return this.falteRahmen(this.ecke, feld);
+        if (plot.buildings.get(plot.owner[feld]!)?.fold) return this.versuche({ art: 'entfalten', feld });
+        this.zeiger = feld;
+        this.ecke = feld;
+        this.melde(null);
+        return true;
+      }
+      case 'schnell':
+        if (!this.entwurf && plot.lanes[feld * 2]) return this.versuche({ art: 'tempo', feld });
+        return this.tippeBahn(plot, feld);
       case 'haus':
         return this.versuche({ art: 'haus', type: werkzeug.type, feld, ware: werkzeug.ware });
       case 'abreissen':
@@ -403,14 +434,22 @@ export class Bauer {
 
   /** Baut den Entwurf, soweit er geht (Knopf „Bauen“). */
   baueEntwurf(): void {
-    if (this.plan?.belt) this.schicke({ art: 'bahn', teile: this.plan.belt });
+    if (this.plan?.belt) this.schicke(this.bahnZug(this.plan.belt));
   }
 
   // ---------------------------------------------------------------- Innen
 
+  private get ziehtBahn(): boolean {
+    return this.werkzeug.art === 'bahn' || this.werkzeug.art === 'schnell';
+  }
+
+  private bahnZug(teile: BeltParts): Zug {
+    return { art: 'bahn', teile, ...(this.werkzeug.art === 'schnell' ? { schnell: true as const } : {}) };
+  }
+
   private baueWeg(weg: readonly number[]): void {
     const plan = this.plane(this.plot!, weg);
-    if (plan.belt && !plan.reason) return this.schicke({ art: 'bahn', teile: plan.belt });
+    if (plan.belt && !plan.reason) return this.schicke(this.bahnZug(plan.belt));
     // Der gültige Teil bleibt als Geisterbild stehen.
     this.entwurf = plan.belt ? weg.slice(0, plan.valid) : null;
     if (this.entwurf) this.zeiger = this.entwurf[this.entwurf.length - 1]!;
@@ -464,7 +503,7 @@ export class Bauer {
         anfang: entwurf?.[0] ?? null,
         zeiger,
       };
-      if (werkzeug.art === 'kopieren') this.vorschau = this.planVorschau(plot);
+      if (werkzeug.art === 'kopieren' || werkzeug.art === 'falten') this.vorschau = this.planVorschau(plot);
     }
     this.text = this.meldung ?? this.hilfe();
     this.stand++;
@@ -485,6 +524,15 @@ export class Bauer {
         falsch,
         rahmen: { ...setzt, breite: muster.breite, hoehe: muster.hoehe },
       };
+    }
+    const haus = zeiger === null || this.werkzeug.art !== 'falten' ? undefined : plot.buildings.get(plot.owner[zeiger]!);
+    if (ecke === null && haus?.fold) {
+      // So viel Platz braucht das Innere; was fremd im Weg steht, ist rot.
+      const platz = unfoldArea(plot, haus.id);
+      if (!platz) return { ...NICHTS, zeiger, falsch: this.umfang(plot, [haus.at]) };
+      const felder = Array.from({ length: platz.width * platz.height }, (_, i) => (platz.y + Math.floor(i / platz.width)) * w + platz.x + (i % platz.width));
+      const { edit } = aenderungFuer(plot, { art: 'entfalten', feld: zeiger! });
+      return { ...NICHTS, zeiger, falsch: edit ? [] : felder.filter((f) => plot.owner[f] && plot.owner[f] !== haus.id), rahmen: { x: platz.x, y: platz.y, breite: platz.width, hoehe: platz.height } };
     }
     if (ecke === null || zeiger === null) return { ...NICHTS, zeiger };
     const [x, y] = [Math.min(ecke % w, zeiger % w), Math.min(Math.floor(ecke / w), Math.floor(zeiger / w))];
@@ -519,6 +567,15 @@ export class Bauer {
         const fehlt = kosten.fehlen ? ` Es fehlen ${kosten.fehlen} Bretter: Den Rest baut der Bauhelfer später.` : '';
         return `Bauplan: ${inhalt(this.muster!)}${kosten.bretter ? `, ${kosten.bretter} Bretter` : ''}.${fehlt} ${hilfe.plan}`;
       }
+      case 'falten': {
+        const { plot, ecke, zeiger } = this;
+        const haus = plot && zeiger !== null && ecke === null ? plot.buildings.get(plot.owner[zeiger]!) : undefined;
+        if (haus?.fold) return `${leistung(haus.fold)}. ${hilfe.entfalten}`;
+        if (!plot || ecke === null || zeiger === null || ecke === zeiger) return ecke === null ? hilfe.falten : hilfe.ecke;
+        const im = foldArea(plot, ecke, zeiger);
+        return typeof im === 'string' ? FALT_GRUENDE[im] : `${im.workshops} Werkstätten im Rahmen. ${zieht ? 'Loslassen faltet sie zu einem Haus.' : hilfe.gegenueber}`;
+      }
+      case 'schnell': return hilfe.schnell;
       case 'bahn': return hilfe.bahn;
       case 'drehen': return hilfe.drehen;
       case 'abreissen': return hilfe.abreissen;

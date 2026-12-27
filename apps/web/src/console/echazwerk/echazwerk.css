@@ -35,6 +35,10 @@
   justify-content: center;
   max-width: 100%;
 }
+/* Am Handy zwei Zeilen, am Rechner eine. */
+.ezw-reihe-umbruch {
+  flex-wrap: wrap;
+}
 .ezw .ezw-werkzeug {
   display: grid;
   justify-items: center;

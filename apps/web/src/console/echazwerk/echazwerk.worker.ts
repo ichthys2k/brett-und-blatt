@@ -10,7 +10,7 @@ import { Ort, leereFabrik, neueFabrik } from './ort';
 import { SPEC, stufenSpec } from './zug';
 import type { AnWerk, Platz, VomWerk } from './protokoll';
 import { DATENBANK, ladeStand, schreibeStand } from './speicher';
-import { START_BRETTER, Stufe } from './stufe';
+import { HAEUSER, START_BRETTER, Stufe } from './stufe';
 
 const scope = self as unknown as {
   onmessage: ((e: MessageEvent<AnWerk>) => void) | null;
@@ -119,11 +119,18 @@ async function sichern(): Promise<void> {
   }
 }
 
+/** Zurück und Vor haben nichts zu erzählen. */
+function ohneSatz(grund: string | null | undefined): string | null | undefined {
+  if (ort) ort.satz = null;
+  return grund;
+}
+
 /** Nach einem Umbau: neues Bild und sichern, oder der Grund, warum er nicht ging. */
 function umgebaut(grund: string | null | undefined): void {
   if (grund === undefined) return;
   if (grund !== null) return scope.postMessage({ art: 'abgelehnt', grund });
   schickeBau();
+  if (ort?.satz) scope.postMessage({ art: 'meldung', text: ort.satz });
   void sichern();
 }
 
@@ -178,6 +185,7 @@ function weiter(): void {
   if (runde % 10 === 0) helfe();
   if (stufe?.eselSchritt(ort.site)) schickeStufe();
   if (stufe?.zaehle(ort.site)) {
+    if (stufe.neuesHaus) scope.postMessage({ art: 'meldung', text: `Haus ${stufe.neuesHaus} von ${HAEUSER} ist fertig!` });
     // Ein Siegel oder geschafft: sofort zeigen und merken.
     schickeStufe();
     void sichern();
@@ -210,9 +218,9 @@ scope.onmessage = ({ data }) => {
     case 'baue':
       return umgebaut(ort?.baue(data.zug));
     case 'zurueck':
-      return umgebaut(ort?.nimmZurueck());
+      return umgebaut(ohneSatz(ort?.nimmZurueck()));
     case 'vor':
-      return umgebaut(ort?.wiederhole());
+      return umgebaut(ohneSatz(ort?.wiederhole()));
     case 'sichern':
       return void sichern();
     case 'hand': {
@@ -248,7 +256,7 @@ scope.onmessage = ({ data }) => {
       if (!ort) return;
       // Neu anfangen räumt ab, die erreichte Stufe bleibt.
       const nummer = stufe?.epoche ?? 1;
-      if (stufe) stufe = new Stufe(nummer);
+      if (stufe) stufe = stufe.vonVorn();
       ort = new Ort(stufe ? leereFabrik(stufenSpec(nummer), nummer >= 2 ? START_BRETTER : 0) : leereFabrik(), ort.bau().fassung);
       if (kaputt) {
         kaputt = false;

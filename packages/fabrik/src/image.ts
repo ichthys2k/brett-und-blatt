@@ -3,8 +3,9 @@
  * Vergleichsrechnung der Tests nutzen dasselbe Abbild. Laufzeiten stehen relativ zum Takt des Orts
  * und werden gekappt, sobald sie nichts mehr bewirken. Gleiche Zustände ergeben so gleiche Zahlen.
  */
-import { BUILDINGS, RECIPES, WARES } from './catalog';
-import { captureState, createBuilding, describe, fits, register } from './commands';
+import { BUILDINGS, WARES } from './catalog';
+import { captureState, createBuilding, describe, fits, register, validSetup, validStep } from './commands';
+import type { Fold } from './fold';
 import { createSite, slotOf, wake } from './site';
 import type { Site, Strand } from './site';
 import { armStrand, machineStatus } from './step';
@@ -13,8 +14,8 @@ import { updatePower } from './power';
 import { openRoute, receive, validRoute } from './traffic';
 import type { SiteSpec, TrainMessage } from './types';
 
-/** `[Kennung, Art, Feld, Rezept, Ware]`, -1 = ohne. */
-export type BuildingRow = [id: number, type: number, at: number, recipe: number, filter: number];
+/** `[Kennung, Art, Feld, Rezept, Ware]`, -1 = ohne. Beim gefalteten Haus folgt sein Innenleben. */
+export type BuildingRow = [id: number, type: number, at: number, recipe: number, filter: number, fold?: Fold];
 /** `[erstes Feld, Takte seit dem letzten Austritt, Ware, Alter, Ware, Alter, …]`, vorn beginnend. */
 export type StrandRow = number[];
 export type MachineRow = [
@@ -22,6 +23,8 @@ export type MachineRow = [
   total: number, worked: number, starved: number, blocked: number,
   /** Abwechselnd Ware und Menge. */
   input: number[], output: number[],
+  /** Nur beim gefalteten Haus: Schritt des Rezepts. */
+  step?: number,
 ];
 export type RouteRow = [
   id: number, to: number, ware: number, capacity: number, travelTicks: number,
@@ -68,14 +71,14 @@ export function siteImage(site: Site, belts = beltRows(site)): SiteImage {
     stock: [...site.stock], delivered: [...site.delivered], produced: [...site.produced], consumed: [...site.consumed],
     belts,
     buildings: buildings.map((b) => {
-      const { id, type, at, recipe, filter } = describe(b);
-      return [id, type, at, recipe, filter];
+      const { id, type, at, recipe, filter, fold } = describe(b);
+      return fold ? [id, type, at, recipe, filter, fold] : [id, type, at, recipe, filter];
     }),
     strands: [...site.strands.values()].sort((a, b) => a.first - b.first).map((s) => strandRow(site, s))
       .filter((row) => row.length > 2 || row[1]! >= 0),
     machines: buildings.map((b) => {
       const s = captureState(site, b);
-      return [b.id, s.remaining, s.turnIn, s.turnOut, ...s.counters, s.input.flat(), s.output.flat()];
+      return [b.id, s.remaining, s.turnIn, s.turnOut, ...s.counters, s.input.flat(), s.output.flat(), ...(b.fold ? [b.step] : [])] as MachineRow;
     }),
     routes: [...site.routes.values()].map((r) => [
       r.id, r.to, r.ware, r.capacity, r.travelTicks, Number(r.closed), Number(r.docked), r.lastDepart, r.round,
@@ -128,17 +131,17 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
     site.belts++;
     cells.add(cell);
   }
-  for (const [id, type, at, recipe, filter] of image.buildings) {
+  for (const [id, type, at, recipe, filter, fold] of image.buildings) {
     const kind = BUILDINGS[type];
     const area = kind && isCount(at) ? footprint(site, at, kind) : null;
     if (!kind || !isCount(id) || id < 1 || site.buildings.has(id) || !area) return null;
-    if (kind.kind === 'machine' && RECIPES[recipe]?.building !== type) return null;
+    if (kind.kind === 'machine' && !validSetup(kind, recipe, -1, fold)) return null;
     if (area.some((cell) => site.blocked[cell] || site.owner[cell] || cells.has(cell))) return null;
     for (const cell of area) {
       site.owner[cell] = id;
       built.add(cell);
     }
-    register(site, createBuilding(site, { id, type, at, recipe, filter }), 1);
+    register(site, createBuilding(site, { id, type, at, recipe, filter, ...(fold ? { fold } : {}) }), 1);
   }
   site.nextBuilding = Math.max(site.nextBuilding, image.nextBuilding);
   for (const cell of built) cells.add(cell);
@@ -180,7 +183,7 @@ function fillRun(site: Site, image: RunImage): boolean {
     armStrand(site, s);
   }
   if (image.machines.length !== site.buildings.size) return false;
-  for (const [id, remaining, turnIn, turnOut, total, worked, starved, blocked, input, output] of image.machines) {
+  for (const [id, remaining, turnIn, turnOut, total, worked, starved, blocked, input, output, step] of image.machines) {
     const b = site.buildings.get(id);
     if (!b) return false;
     const fill = (list: number[], wares: readonly (readonly [number, number])[] | null, target: number[]): boolean => {
@@ -193,6 +196,10 @@ function fillRun(site: Site, image: RunImage): boolean {
     };
     if (!fill(input, b.recipe?.inputs ?? null, b.input) || !fill(output, b.recipe?.outputs ?? null, b.output)) return false;
     if (!fits(b, b.input, b.output, remaining)) return false;
+    if (b.fold) {
+      if (!validStep(b, step)) return false;
+      b.step = step!;
+    }
     Object.assign(b, { turnIn, turnOut, total, worked, starved, blocked });
     if (remaining >= 0) {
       if (!b.recipe) return false;

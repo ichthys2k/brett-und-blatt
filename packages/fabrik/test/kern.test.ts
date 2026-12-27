@@ -18,7 +18,8 @@ describe('Katalog', () => {
         expect(made.has(ware)).toBe(true);
       }
     }
-    for (const b of BUILDINGS) expect(RECIPES.some((r) => r.building === b.id)).toBe(b.kind === 'machine');
+    // Ein gefaltetes Haus bringt sein Rezept selbst mit.
+    for (const b of BUILDINGS) expect(RECIPES.some((r) => r.building === b.id)).toBe(b.kind === 'machine' && b.id !== BUILDING.folded);
     expect(new Set(WARES.map((w) => w.key)).size).toBe(WARES.length);
   });
 });

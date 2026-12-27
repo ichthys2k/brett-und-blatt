@@ -16,6 +16,9 @@ export type Handlung =
   | { art: 'drehen' }
   /** Rahmen ziehen und als Bauplan kopieren. */
   | { art: 'kopieren' }
+  /** Rahmen ziehen und falten; schnelle Bahn. */
+  | { art: 'falten' }
+  | { art: 'schnell' }
   | { art: 'zurueck' }
   | { art: 'vor' }
   | { art: 'zoom'; faktor: number }
@@ -28,6 +31,8 @@ export const TASTEN: readonly { taste: string; strg?: true; handlung: Handlung }
   { taste: 'Delete', handlung: { art: 'abreissen' } },
   { taste: 'r', handlung: { art: 'drehen' } },
   { taste: 'k', handlung: { art: 'kopieren' } },
+  { taste: 'f', handlung: { art: 'falten' } },
+  { taste: 'b', handlung: { art: 'schnell' } },
   { taste: '+', handlung: { art: 'zoom', faktor: 0.8 } },
   { taste: '-', handlung: { art: 'zoom', faktor: 1.25 } },
   ...[0, 1, 2, 3, 4, 5].map((nummer) => ({ taste: String(nummer + 1), handlung: { art: 'werkzeug' as const, nummer } })),
@@ -69,7 +74,7 @@ export const HINWEISE_CONTROLLER: readonly PromptItem[] = [
 ];
 
 /** Hilfesätze je Eingabe, wo sie sich unterscheiden. */
-export const HILFE: Record<InputSourceMode, { bahn: string; weiter: string; ende: string; drehen: string; abreissen: string; tragen: string; esel: string; rahmen: string; ecke: string; plan: string }> = {
+export const HILFE: Record<InputSourceMode, { bahn: string; weiter: string; ende: string; drehen: string; abreissen: string; tragen: string; esel: string; rahmen: string; ecke: string; plan: string; falten: string; entfalten: string; gegenueber: string; schnell: string }> = {
   pointer: {
     bahn: 'Zieh eine Bahn oder tippe Anfang und Ende an.', weiter: 'Der Anfang steht. Wohin soll die Bahn?', ende: 'So bauen? Tippe noch einmal auf das Ende.',
     drehen: 'Tippe auf ein Bahnfeld, es dreht sich ein Stück weiter.', abreissen: 'Tippe an oder wische über alles, was weg soll.',
@@ -78,6 +83,10 @@ export const HILFE: Record<InputSourceMode, { bahn: string; weiter: string; ende
     rahmen: 'Zieh einen Rahmen um das, was du kopieren willst.',
     ecke: 'Eine Ecke steht. Tippe auf die Ecke gegenüber.',
     plan: 'Zieh den Plan an seinen Platz oder tippe dorthin. Dann „Bauen“.',
+    falten: 'Zieh einen Rahmen um Werkstätten, die zusammen laufen. Ein gefaltetes Haus tippst du an, dann geht es wieder auf.',
+    entfalten: 'Antippen faltet es wieder auf.',
+    gegenueber: 'Tippe auf die Ecke gegenüber, dann wird daraus ein Haus.',
+    schnell: 'Tippe auf eine Bahn, dann wird sie doppelt so schnell. Oder zieh eine neue.',
   },
   gamepad: {
     bahn: 'A setzt den Anfang der Bahn.', weiter: 'Zieh die Bahn mit dem Steuerkreuz.', ende: 'Mit A bauen, mit B verwerfen.',
@@ -87,6 +96,10 @@ export const HILFE: Record<InputSourceMode, { bahn: string; weiter: string; ende
     rahmen: 'A setzt die erste Ecke des Rahmens.',
     ecke: 'Geh mit dem Steuerkreuz zur Ecke gegenüber, dann A.',
     plan: 'Schieb den Plan mit dem Steuerkreuz. A führt zu „Bauen“, B verwirft.',
+    falten: 'A setzt die erste Ecke um Werkstätten, die zusammen laufen. Auf einem gefalteten Haus klappt A es auf.',
+    entfalten: 'A faltet es wieder auf.',
+    gegenueber: 'A faltet sie zu einem Haus.',
+    schnell: 'A macht diese Bahn doppelt so schnell. Auf freier Wiese beginnt A eine neue.',
   },
   keyboard: {
     bahn: 'Enter setzt den Anfang der Bahn.', weiter: 'Zieh die Bahn mit den Pfeiltasten.', ende: 'Mit Enter bauen, mit Esc verwerfen.',
@@ -96,5 +109,9 @@ export const HILFE: Record<InputSourceMode, { bahn: string; weiter: string; ende
     rahmen: 'Enter setzt die erste Ecke des Rahmens.',
     ecke: 'Geh mit den Pfeiltasten zur Ecke gegenüber, dann Enter.',
     plan: 'Schieb den Plan mit den Pfeiltasten. Enter führt zu „Bauen“, Esc verwirft.',
+    falten: 'Enter setzt die erste Ecke um Werkstätten, die zusammen laufen. Auf einem gefalteten Haus klappt Enter es auf.',
+    entfalten: 'Enter faltet es wieder auf.',
+    gegenueber: 'Enter faltet sie zu einem Haus.',
+    schnell: 'Enter macht diese Bahn doppelt so schnell. Auf freier Wiese beginnt Enter eine neue.',
   },
 };

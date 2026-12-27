@@ -7,6 +7,7 @@
 import { CATALOG_VERSION, WARES } from './catalog';
 import { createFactory } from './factory';
 import type { Factory } from './factory';
+import type { Fold } from './fold';
 import { laneDir, neighbour } from './grid';
 import { siteFromImage, siteImage } from './image';
 import type { BuildingRow, MachineRow, RouteRow, SiteImage } from './image';
@@ -29,7 +30,7 @@ interface SiteHead extends Pick<SiteImage, 'tick' | 'nextBuilding' | 'nextRoute'
 }
 /** `x` und `y` im Stück, Ebene 1 = Brücke; `length` Felder in Laufrichtung. */
 type BeltRun = [x: number, y: number, layer: number, value: number, length: number];
-type SavedBuilding = [id: number, type: number, x: number, y: number, recipe: number, filter: number];
+type SavedBuilding = [id: number, type: number, x: number, y: number, recipe: number, filter: number, fold?: Fold];
 interface BuildChunk { belts: BeltRun[]; buildings: SavedBuilding[] }
 interface RunChunk { strands: number[][]; machines: MachineRow[] }
 interface SavedTraffic { site: number; routes: RouteRow[]; waiting: TrainMessage[]; inbox: TrainMessage[] }
@@ -62,10 +63,10 @@ export function saveFactory(factory: Factory): SavedFactory {
       buildAt(start.key).belts.push([start.x, start.y, lane & 1, value, length]);
     }
     const home = new Map<number, string>();
-    for (const [id, type, at, recipe, filter] of image.buildings) {
+    for (const [id, type, at, recipe, filter, fold] of image.buildings) {
       const { key, x, y } = locate(at);
       home.set(id, key);
-      buildAt(key).buildings.push([id, type, x, y, recipe, filter]);
+      buildAt(key).buildings.push(fold ? [id, type, x, y, recipe, filter, fold] : [id, type, x, y, recipe, filter]);
     }
     for (const [first, ...rest] of image.strands) {
       const { key, x, y } = locate(first! >> 1);
@@ -142,8 +143,9 @@ function readBuild(spec: SiteSpec, saved: SavedFactory): { belts: [number, numbe
         if (cell >= 0) cell = neighbour(cell, laneDir(value), spec.width, spec.height);
       }
     }
-    for (const [id, type, dx, dy, recipe, filter] of chunk.buildings) {
-      buildings.push([id, type, cellAt(x + dx, y + dy), recipe, filter]);
+    for (const [id, type, dx, dy, recipe, filter, fold] of chunk.buildings) {
+      const at = cellAt(x + dx, y + dy);
+      buildings.push(fold ? [id, type, at, recipe, filter, fold] : [id, type, at, recipe, filter]);
     }
   }
   return { belts: belts.sort(([a], [b]) => a - b), buildings: buildings.sort(([a], [b]) => a - b) };
