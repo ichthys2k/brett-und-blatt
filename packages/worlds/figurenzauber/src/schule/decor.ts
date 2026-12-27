@@ -1,6 +1,6 @@
 /*
- * Kenney-Teile der Schule (CC0, `packages/kenney3d`, vor allem das Furniture Kit): Möbel-Kästen `f:<modell>` aus
- * `map.ts` werden genau gefüllt – was die Sicht versperrt, sieht auch so aus. Alles andere ist flach, klein oder hängt
+ * Kenney-Teile der Schule (CC0, `packages/kenney3d`, vor allem das Furniture Kit): Kästen `f:<modell>` bzw.
+ * `k:<paket>/<modell>` aus `map.ts` werden genau gefüllt – was die Sicht versperrt, sieht auch so aus. Alles andere ist flach, klein oder hängt
  * an Decke und Wand. Getrennt von der Karte, damit der Server ohne das Kenney-Verzeichnis auskommt.
  */
 import { kenneyModelBox, type KenneyPartRef, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
@@ -21,7 +21,18 @@ function put(model: string, x: number, y: number, z: number, scale: number, kit 
   return { ...ref, pos: [x - ((m.min[0] + m.max[0]) / 2) * scale, y - m.min[1] * scale, z - ((m.min[2] + m.max[2]) / 2) * scale], scale };
 }
 
-const furniture = SCHULE.solids.flatMap((b) => (b.look?.startsWith('f:') ? [fill({ kit: 'furniture-kit', model: b.look.slice(2) }, b)] : []));
+/** `f:<modell>` aus dem Furniture Kit, `k:<paket>/<modell>` aus jedem anderen. */
+function refOf(look: string | undefined): KenneyPartRef | null {
+  if (look?.startsWith('f:')) return { kit: 'furniture-kit', model: look.slice(2) };
+  if (!look?.startsWith('k:')) return null;
+  const [kit, model] = look.slice(2).split('/');
+  return { kit: kit!, model: model! };
+}
+
+const furniture = SCHULE.solids.flatMap((b) => {
+  const ref = refOf(b.look);
+  return ref ? [fill(ref, b)] : [];
+});
 
 const desks = SCHULE.solids.filter((b) => b.look === 'f:kitchenBar');
 const onDesks = desks.map((b, i) => put(i % 2 ? 'books' : 'computerScreen', b.x, b.y + b.h, b.z, 1.6));
@@ -43,8 +54,10 @@ const small = [
   ]),
 ];
 
-/** Bänke auf dem Pausenhof (flach und durchsehbar, ohne Kollision). */
-const benches = [[-23, -4], [-23, 1], [23, -4], [23, 8]].map(([x, z]) => ({ ...put('bench', x!, 0, z!, 1.8), rotY: 0 }));
+/** Blumen und Grasbüschel am Fuß der Bäume (flach, ohne Kollision). */
+const flowers = [[-13.5, 1.5], [12.5, 2.5], [21.5, 2], [-20, 22], [5.5, 22], [21.5, 21], [-12, -26], [-2.8, 7.4]].flatMap(([x, z]) =>
+  [['flower_redA', -0.9, -0.5], ['grass', 0.8, -0.8], ['flower_yellowA', 0.7, 0.8], ['plant_bush', -0.8, 0.7]].map(([model, dx, dz]) => put(model as string, x! + (dx as number), 0, z! + (dz as number), 1.6, 'nature-kit')),
+);
 
 /** Bäume außerhalb der Mauer (nur Kulisse). */
 const trees: KenneyPlacement[] = [
@@ -53,4 +66,4 @@ const trees: KenneyPlacement[] = [
   ...[-20, -8, 8, 20].map((z, i) => put(i % 2 ? 'tree_default' : 'tree_pineTallA', 29, 0, z, 6, 'nature-kit')),
 ];
 
-export const SCHULE_DECOR: readonly KenneyPlacement[] = [...furniture, ...onDesks, ...small, ...benches, ...trees];
+export const SCHULE_DECOR: readonly KenneyPlacement[] = [...furniture, ...onDesks, ...small, ...flowers, ...trees];

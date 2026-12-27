@@ -6532,6 +6532,32 @@
         }
       }
     },
+    "mini-skate": {
+      "name": "Mini Skate",
+      "version": "2.0",
+      "source": "https://kenney.nl/assets/mini-skate",
+      "license": "CC0-1.0",
+      "author": "Kenney (www.kenney.nl)",
+      "retrieved": "2026-12-27",
+      "textures": [
+        "Textures/colormap.png"
+      ],
+      "models": {
+        "obstacle-box": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2148,
+            0.5
+          ],
+          "bytes": 12504
+        }
+      }
+    },
     "minigolf-kit": {
       "name": "Minigolf Kit",
       "version": "3.1",
@@ -10514,7 +10540,7 @@
       "source": "https://kenney.nl/assets/platformer-kit",
       "license": "CC0-1.0",
       "author": "Kenney (www.kenney.nl)",
-      "retrieved": "2026-12-20",
+      "retrieved": "2026-12-27",
       "textures": [
         "Textures/colormap.png"
       ],

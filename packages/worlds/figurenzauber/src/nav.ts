@@ -9,7 +9,8 @@ import { distance, segmentHitsBox } from './geometry';
 import type { FzBox, FzMap } from './map';
 import type { Vec3 } from './types';
 
-export type NavKind = 'walk' | 'climb';
+/** `board`: auf die Aufzugplattform treten, `lift`: mit ihr nach oben fahren (nur aufwärts). */
+export type NavKind = 'walk' | 'climb' | 'board' | 'lift';
 
 export interface NavEdge {
   a: string;
@@ -17,6 +18,8 @@ export interface NavEdge {
   kind: NavKind;
   /** Kennung der Tür (`map.doors`) bzw. `ausgang` für das Ausgangstor. */
   door?: string;
+  /** Nur von `a` nach `b`. */
+  oneWay?: true;
 }
 
 export interface NavGraph {
@@ -110,8 +113,11 @@ const TEST_NAV = graph(
   [['tS tN', 'zeittor']],
 );
 
-/* Schule: Treppen und Leitern sind `climb`; das Gittertor mit Zeitschalter lassen die Bots links liegen (Leiter). */
-const SCHULE_NAV = graph(
+/*
+ * Schule: Treppen und Leitern sind `climb`. Am Gittertor hängen `gtN` und `gtS` nur an ihrer Platte (`gtP1`, `gtP2`): Jeder
+ * Weg durch das Tor führt also zuerst über den Zeitschalter. `liA` steht vor dem Aufzug, `liB`/`liT` auf der Plattform.
+ */
+const SCHULE_BASE = graph(
   {
     // Vorderer Pausenhof (Start)
     pW: [-15, 0, -1.6], pMW: [-8, 0, 2], pM: [-4, 0, 1], pO: [9, 0, 2], pOO: [16.5, 0, 0.5], pF: [9, 0, 8],
@@ -125,6 +131,9 @@ const SCHULE_NAV = graph(
     // Flur, Eingang, Klassenraum A und Kohlenschacht in den Heizungskeller
     hallO: [-4, 0, -4], cW: [-18, 0, -11], cA: [-12, 0, -11], cM: [-4, 0, -11], cT: [4, 0, -11], cE: [6.5, 0, -11],
     kaIn: [-12, 0, -14], kaW: [-19.1, 0, -16], kTop: [-19.1, 0, -18.3], kbT: [-17.95, 0.2, -18.3], kbB: [-17.95, -3.6, -18.3], keller: [-10, -3.6, -18.5],
+    // Gittertor mit Platten, Stromschalter, Aufzug
+    gtP1: [-7.5, 0, 8.5], gtN: [0, 0, 9.4], gtS: [0, 0, 12.8], gtP2: [6, 0, 13.5], strom: [-6.8, 0, -7.4],
+    liA: [6.4, 0, -18.6], liB: [6.4, 0.2, -20.4], liT: [6.4, 8, -20.4], liR: [6.4, 8, -18],
     // Treppenhaus, Hinterhof, Balkonleiter zum Musikraum
     th1: [4, 0, -13.8], th0: [1.2, 0, -13.8], th2: [5.4, 0, -16], th3: [5.4, 0, -18.8], thB: [3.6, 0, -20.5], bE: [3.6, 0, -25],
     bM: [-15, 0, -25], bW: [-22, 0, -25], muB: [-15, 0, -22.7], muT: [-15, 4.1, -22.7], muI: [-15, 4, -20.5],
@@ -141,10 +150,21 @@ const SCHULE_NAV = graph(
     'stO o1 o2 o3 oT oM oA oD musik',
     'al alS pO', 'al gW g2 gS pOO', 'g2 glB', 'gl empore',
     'bW wD',
+    'pMW gtP1 pM', 'gtP1 gtN', 'gtS gtP2 sO', 'gtP2 sM', 'hallO strom', 'th2 liA', 'liR dach',
   ],
   ['lzN lzNo lzSo lzS', 'bF bO bD', 'fireB fireT roofW', 'kTop kbT kbB', 'muB muT muI', 'th0 stO', 'glB glT gl'],
-  [['ex ausgang', 'ausgang']],
+  [['ex ausgang', 'ausgang'], ['gtN gtS', 'gittertor']],
 );
+
+const SCHULE_NAV: NavGraph = {
+  nodes: SCHULE_BASE.nodes,
+  edges: [
+    ...SCHULE_BASE.edges,
+    { a: 'liA', b: 'liB', kind: 'board' },
+    { a: 'liB', b: 'liT', kind: 'lift', oneWay: true },
+    { a: 'liT', b: 'liR', kind: 'climb', oneWay: true },
+  ],
+};
 
 const GRAPHS: Record<string, NavGraph> = { burg: BURG_NAV, schule: SCHULE_NAV, testkarte: TEST_NAV };
 export const navOf = (map: FzMap): NavGraph => GRAPHS[map.id] ?? BURG_NAV;
@@ -165,17 +185,23 @@ function linksOf(nav: NavGraph): Map<string, Link[]> {
       // Klettern dauert länger; das Zeittor kann gerade zu sein.
       const cost = distance(nav.nodes[edge.a]!, nav.nodes[edge.b]!) * (edge.kind === 'climb' ? 1.8 : 1) + (edge.door && edge.door !== 'ausgang' ? 6 : 0);
       links.get(edge.a)!.push({ to: edge.b, cost, edge });
-      links.get(edge.b)!.push({ to: edge.a, cost, edge });
+      if (!edge.oneWay) links.get(edge.b)!.push({ to: edge.a, cost, edge });
     }
     linkCache.set(nav, links);
   }
   return links;
 }
 
+/** Alle Kanten, die von `id` weggehen. */
+export const neighbours = (nav: NavGraph, id: string): readonly { to: string; edge: NavEdge }[] => linksOf(nav).get(id) ?? [];
+
 export const edgeBetween = (nav: NavGraph, a: string, b: string): NavEdge | undefined => linksOf(nav).get(a)?.find((l) => l.to === b)?.edge;
 
+/** Gewicht eines Schritts als Faktor auf seine Länge; null: gerade nicht benutzbar. */
+export type NavWeight = (from: string, to: string, edge: NavEdge) => number | null;
+
 /** Kürzester Weg von `from` nach `to` als Knotenfolge ohne den Start; null ohne Verbindung. Das Netz ist klein. */
-export function route(nav: NavGraph, from: string, to: string): string[] | null {
+export function route(nav: NavGraph, from: string, to: string, weight: NavWeight = () => 1): string[] | null {
   const links = linksOf(nav);
   const dist = new Map<string, number>([[from, 0]]);
   const prev = new Map<string, string>();
@@ -186,7 +212,9 @@ export function route(nav: NavGraph, from: string, to: string): string[] | null 
     open.delete(at);
     if (at === to) break;
     for (const link of links.get(at) ?? []) {
-      const d = dist.get(at)! + link.cost;
+      const factor = weight(at, link.to, link.edge);
+      if (factor === null) continue;
+      const d = dist.get(at)! + link.cost * factor;
       if (d >= (dist.get(link.to) ?? Infinity)) continue;
       dist.set(link.to, d);
       prev.set(link.to, at);

@@ -116,7 +116,7 @@ describe('Figurenzauber mit Computerspielern', () => {
     expect(g.state().ending!.revealed).toBe(true);
   });
 
-  const rounds = ['burg', 'schule', 'testkarte'].flatMap((map) => [4, 5, 6, 7, 8].flatMap((seats) => ['eins', 'zwei', 'drei'].map((seed) => ({ map, seats, seed }))));
+  const rounds = ['burg', 'schule', 'testkarte'].flatMap((map) => [4, 5, 6, 7, 8, ...(map === 'schule' ? [10, 12] : [])].flatMap((seats) => ['eins', 'zwei', 'drei'].map((seed) => ({ map, seats, seed }))));
   const tally: Record<string, number> = {};
 
   it.each(rounds)('$map mit $seats Plätzen ($seed): Runde bis zum Ende, ohne Wände und ohne Verrat', ({ map, seats, seed }) => {
@@ -159,6 +159,57 @@ describe('Figurenzauber mit Computerspielern', () => {
     });
     expect(Math.max(...outcomes.map((o) => o.most))).toBe(SCHULE.seals.length);
     expect(outcomes.some((o) => o.reason === 'escaped'), JSON.stringify(outcomes)).toBe(true);
+  });
+
+  it('in der Schule nutzen Bots Stromschalter, Aufzug und Gittertor und bleiben nirgends stecken (4–12 Plätze)', () => {
+    const used = { dark: { verwandler: 0, gast: 0, waechter: 0 }, lift: 0, gate: 0, dach: 0 };
+    let longest = { ms: 0, where: '' };
+    const { pos: power, radius } = SCHULE.power!;
+    for (const seats of [4, 6, 8, 10, 12]) {
+      for (const seed of ['a', 'b', 'c', 'd']) {
+        const g = setup(seats - 1, `${seed}-${seats}`, 'schule', (['easy', 'medium', 'hard'] as const)[(seats + seed.charCodeAt(0)) % 3]);
+        g.fz('m1', { act: 'start' });
+        let wasDark = false;
+        const still = new Map<string, { pos: string; since: number }>();
+        const rode = new Set<string>();
+        const passed = new Set<string>();
+        g.run(() => {
+          const state = g.state();
+          if (state.phase !== 'play') return;
+          const bots = g.room().snapshot().figur!.bots!;
+          if (state.dark && !wasDark) {
+            for (const p of Object.values(state.players)) {
+              if (p.state === 'alive' && Math.hypot(p.pos[0] - power[0], p.pos[2] - power[2]) <= radius && p.pos[1] < 1) used.dark[p.role] += 1;
+            }
+          }
+          wasDark = !!state.dark;
+          for (const { id, mind } of bots) {
+            const p = state.players[id]!;
+            if (p.state !== 'alive') continue;
+            const [x, y, z] = p.pos;
+            // Mitten im Aufzugschacht zwischen den Stockwerken bzw. im offenen Gittertor.
+            if (x > 5.3 && x < 7.5 && z < -19.3 && y > 1 && y < 7) rode.add(id);
+            if (Math.abs(x) < 1.5 && z > 10.5 && z < 11.7 && y < 1) passed.add(id);
+            const at = p.pos.join();
+            const last = still.get(id);
+            // Stehen ist nur ohne Ziel in Ordnung (Winde, Tor, Umschauen).
+            if (last?.pos !== at || !mind.path.length) still.set(id, { pos: at, since: g.now() });
+            else if (g.now() - last.since > longest.ms) longest = { ms: g.now() - last.since, where: `${seed}-${seats} ${id} ${mind.at} → ${mind.path[0]}` };
+          }
+        });
+        expect(g.state().ending?.revealed).toBe(true);
+        used.lift += rode.size;
+        used.gate += passed.size;
+        if (g.state().seals.includes('dach')) used.dach += 1;
+      }
+    }
+    // Länger als eine Fahrt des Aufzugs abzuwarten, muss niemand.
+    expect(longest.ms, longest.where).toBeLessThanOrEqual(SCHULE.lifts![0]!.periodMs);
+    expect(used.dark.verwandler, JSON.stringify(used)).toBeGreaterThan(0);
+    expect(used.dark.gast, JSON.stringify(used)).toBeGreaterThan(0);
+    expect(used.lift, JSON.stringify(used)).toBeGreaterThan(0);
+    expect(used.gate, JSON.stringify(used)).toBeGreaterThan(0);
+    expect(used.dach, JSON.stringify(used)).toBeGreaterThan(0);
   });
 
   it('beide Seiten kommen voran', () => {

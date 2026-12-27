@@ -37,11 +37,20 @@ Runde läuft). Sie stehen als „Computer n 🤖“ in der Sicht (`view.bots`), 
   hat (ohne Beweis nie). **Verwandler:** sucht einzelne Lebende, zaubert nicht vor Zeugen (außer in der letzten Minute),
   zuerst auf den Laternenträger, wenn er ihn kennt. **Verwandelte Bots** raten am Ende.
 - **Wege:** Wegpunktnetz je Karte (`src/nav.ts`), jede Kante frei von Wänden (`test/nav.test.ts`); Leitern, Kanten und
-  Zeittor ja, Parkour-Abkürzungen nein. Der Felssporn außerhalb (Stollen, Felsband im Norden) ist nicht im Netz: Dort
+  Zeittor, Gittertor und Aufzug ja, Parkour-Abkürzungen nein. Der Felssporn außerhalb (Stollen, Felsband im Norden) ist nicht im Netz: Dort
   finden Bots niemanden, der sich versteckt, erreichen ihn aber mit der Karte, wenn sie ihn sehen.
+- **Mechaniken der Schule** (nur aus der eigenen Sicht, gleiche Reichweiten, mit Reaktionszeit):
+  - *Stromschalter:* Ein Gast oder Wächter, dem das Dachsiegel zufällt, legt ihn um und fährt mit dem Aufzug hoch (meist,
+    nicht jeder). Wer vor einem bekannten Verwandler flieht und in der Nähe ist, macht das Licht aus oder nimmt den Aufzug.
+    Der Verwandler legt ihn um, kurz bevor er wieder zaubern kann; im Dunkeln zählen nur nahe Zeugen. Manche Wächter legen
+    ihn beim Vorbeigehen zurück (die Laterne leuchtet sonst).
+  - *Aufzug:* Einsteigen nur, wenn die Plattform unten steht und die Dunkelheit für die Fahrt reicht; endet sie vorher,
+    fährt der Bot wieder hinunter und nimmt die Leitern.
+  - *Gittertor:* Die meisten Bots gehen über den Zeitschalter durchs Tor statt über die Leiter. Im Wegpunktnetz führt jeder
+    Weg durchs Tor zuerst über eine Platte.
 - **Server:** Takt 250 ms (beim Raten 1 s) über den Wecker des Raums, nur solange ein Mensch verbunden ist. Ein reiner
   Bot-Schritt speichert nichts (`Room.botStep`); gespeichert wird bei Ereignissen, samt Gedächtnis der Bots.
-- **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, in der Schule auch kein Stromschalter, Aufzug oder Gittertor, keine Absprachen, kein Bluffen (die festen Sätze sind keine Absprachen).
+- **Nicht:** kein Ducken und kein Kriechgang, keine Geheimgänge, keine Trittplatte am Geräteraum, keine Parkour-Abkürzungen (auch nicht das Hoftrampolin), keine Absprachen, kein Bluffen (die festen Sätze sind keine Absprachen).
 
 ## Steuerung
 
@@ -157,7 +166,14 @@ genau in ihren Sicht-Kästen; `SchuleKarte.tsx`). Runde 4 Minuten, bis 32 Startp
 | Hofmauer | Kriechloch oder Leitern | Gittertor mit Zeitschalter (Platte, 6 s offen) |
 | Winde Kletterturm | Wandlauf an der Westseite | Leiter von Osten |
 
-Winde zwei steht im Fahrradschuppen. Der Geräteraum der Halle öffnet nur, solange jemand auf der Trittplatte steht, hinten
+Winde zwei steht im Fahrradschuppen.
+
+**Pausenhof:** Klettergerüst (Sprossenwand mit Leiter, unten durchlaufbar), Trampolin vor der Hofmauer (trägt hinüber, ist zu
+hören), zwei Tischtennisplatten, Bänke, Skaterkasten, Fahrradständer, Bäume mit Stamm und Krone, zwei Container mit Kisten
+als Stufen; aufs Pflaster sind Hüpfkästchen und ein Spielfeld gemalt. Alles Feste ist ein Kasten in `map.ts`; Bänke, Kisten, Container und Zaunstücke füllt `decor.ts` mit
+Kenney-Modellen (`k:<paket>/<modell>`), Bäume und Geräte sind Klötzchen-Kästen.
+
+Der Geräteraum der Halle öffnet nur, solange jemand auf der Trittplatte steht, hinten
 hat er eine Klappe zum Durchkriechen.
 
 - **Stromschalter** (Eingangshalle, jede lebende Figur): Licht aus, dafür fährt der Aufzug bis aufs Dach; 25 s, dann 35 s
@@ -173,7 +189,8 @@ hat er eine Klappe zum Durchkriechen.
 
 ## Offen
 
-- Schule mit Menschen ausprobieren: Dauer der Dunkelheit, ob der Aufzug genutzt wird, Größe der Karte bei wenigen.
+- Schule mit Menschen ausprobieren: Dauer der Dunkelheit, ob der Aufzug genutzt wird, Größe der Karte bei wenigen, neuer
+  Pausenhof (Deckung, Sichtlinien, Kletterwege).
 
 - Bots mit Menschen ausprobieren (Stärke, Tempo, Pausen).
 - Mit vier und mehr echten Menschen ausprobieren: Rundendauer, Wege, Zahl der Siegel und Winden (nicht nach Gruppengröße
