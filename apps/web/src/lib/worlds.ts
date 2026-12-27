@@ -37,6 +37,8 @@ export interface WorldRoomConnectionLike {
 }
 
 export interface WorldUiComponentProps extends WorldRunHooks {
+  /** Mutschelbach, für den Ladebildschirm: `bauen`, sobald die Bühne steht; `fertig`, sobald die Stadt gezeichnet ist. */
+  onLadeschritt?: (schritt: 'bauen' | 'fertig') => void;
   playerFigure: FigureSpec;
   /** Die Welt meldet den Ort für die Ambiente-Musik (`null`: hier keine). */
   onPlaceMusic?: (place: string | null) => void;

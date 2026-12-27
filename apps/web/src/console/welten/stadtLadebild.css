@@ -1,0 +1,208 @@
+/* Ladebildschirm von Mutschelbach (StadtLadebild.tsx): Sticker-Album, das weggeblättert wird. */
+.kns-lade {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  perspective: 1600px;
+  overflow: hidden;
+  color: #3a2616;
+}
+.kns-lade[data-phase='blaettern'] {
+  pointer-events: none;
+}
+.kns-lade-seite {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2.5vh, 24px);
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: #fbf4e2;
+  border-right: 8px solid #fff;
+  transform-origin: left center;
+  backface-visibility: hidden;
+}
+.kns-lade[data-phase='blaettern'] .kns-lade-seite {
+  animation: kns-lade-blaettern 800ms cubic-bezier(0.55, 0.05, 0.6, 0.95) forwards;
+}
+.kns-lade-titel {
+  margin: 0;
+  font-size: clamp(20px, 4.5vmin, 34px);
+  font-weight: 800;
+  text-align: center;
+}
+.kns-lade-reihe {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(8px, 2vw, 28px);
+  width: min(100%, 860px, 150vh);
+  padding-bottom: 10px;
+  border-bottom: 12px solid #6fae4c;
+  border-radius: 8px;
+}
+.kns-lade-platz {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 18px;
+}
+.kns-lade-platz:not([data-da]) {
+  border: 3px dashed #b9a277;
+  animation: kns-lade-warten 1.4s ease-in-out infinite;
+}
+.kns-lade-platz img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  /* Weißer Rand wie bei einem ausgestanzten Sticker. */
+  filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 6px 6px rgba(40, 25, 10, 0.3));
+  animation: kns-lade-kleben 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.kns-lade-tor img {
+  rotate: -3deg;
+}
+.kns-lade-stube img {
+  rotate: 2deg;
+}
+.kns-lade-akademie img {
+  rotate: -2deg;
+}
+.kns-lade-turm img {
+  rotate: 3deg;
+}
+.kns-lade-stand {
+  margin: 0;
+  padding: 6px 18px;
+  background: #fff;
+  border: 2px solid #3a2616;
+  border-radius: 99px;
+  box-shadow: 0 3px 0 #3a2616;
+  font-weight: 700;
+  text-align: center;
+}
+.kns-lade-tipp {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  opacity: 0.8;
+}
+/* Fassung A: die Mutschel mit acht Zacken, danach die Blende in Mutschelform. */
+.kns-lade-mutschel {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2.5vh, 24px);
+  padding: 16px;
+  background: #f6ecd6;
+}
+.kns-lade[data-phase='blaettern'] .kns-lade-mutschel {
+  animation: kns-lade-blenden 180ms forwards;
+}
+.kns-lade-kranz {
+  --kranz: min(62vmin, 300px);
+  position: relative;
+  width: var(--kranz);
+  height: var(--kranz);
+  margin: 8px 0;
+}
+.kns-lade-kranz img {
+  position: absolute;
+  inset: 17%;
+  width: 66%;
+  height: 66%;
+  object-fit: contain;
+  filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 6px 6px rgba(40, 25, 10, 0.3));
+  animation: kns-lade-atmen 2.4s ease-in-out infinite;
+}
+.kns-lade-kranz span {
+  position: absolute;
+  top: calc(50% - 11px);
+  left: calc(50% - 11px);
+  width: 16px;
+  height: 16px;
+  border: 3px solid #3a2616;
+  border-radius: 50%;
+  background: #fff;
+  transition: background-color 250ms;
+}
+.kns-lade-kranz span[data-an] {
+  background: #f2a20c;
+}
+.kns-lade-blende {
+  position: absolute;
+  inset: 0;
+}
+.kns-lade-stern {
+  animation: kns-lade-oeffnen 800ms cubic-bezier(0.6, 0, 0.9, 0.6) both;
+}
+@keyframes kns-lade-oeffnen {
+  from {
+    transform: scale(0) rotate(-45deg);
+  }
+  to {
+    transform: scale(var(--ziel)) rotate(0deg);
+  }
+}
+@keyframes kns-lade-atmen {
+  50% {
+    transform: scale(1.05);
+  }
+}
+@media (orientation: portrait) {
+  .kns-lade-reihe {
+    grid-template-columns: repeat(2, 1fr);
+    width: min(100%, 420px, 50vh);
+  }
+}
+@keyframes kns-lade-kleben {
+  from {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes kns-lade-warten {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes kns-lade-blaettern {
+  to {
+    transform: rotateY(-105deg);
+    box-shadow: 30px 0 40px rgba(0, 0, 0, 0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kns-lade-platz img,
+  .kns-lade-platz:not([data-da]) {
+    animation: none;
+  }
+  .kns-lade[data-phase='blaettern'] .kns-lade-seite,
+  .kns-lade[data-phase='blaettern'] {
+    animation: kns-lade-blenden 800ms forwards;
+  }
+  .kns-lade-kranz img,
+  .kns-lade-blende {
+    animation: none;
+  }
+  .kns-lade-blende {
+    display: none;
+  }
+}
+@keyframes kns-lade-blenden {
+  to {
+    opacity: 0;
+  }
+}

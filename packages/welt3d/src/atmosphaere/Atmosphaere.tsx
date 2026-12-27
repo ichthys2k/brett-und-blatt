@@ -4,7 +4,7 @@
  * Lichter einer Szene. Weltunabhängig; die Regeln stehen in `weltbau/atmosphaere`. Sparsam für Handys: nur Punkte,
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
-import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, dunst, landschaftsAnteil, wetterleuchten, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, dunst, landschaftsAnteil, wetterleuchten, donnerAm, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
 import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -232,6 +232,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
   const [regen, setRegen] = useState({ regen: 0, schnee: 0, sand: 0, grau: 0, nacht: false, treib: '', teufel: false });
   const fern = useRef({ front: [0, 0] as [number, number], leuchten: [1, 0, 0] as [number, number, number], schnuppen: 0 });
   const plan = useMemo(() => new KlangPlan(), []);
+  const gegrollt = useRef(-1);
   const takt = useRef({ pruef: 0, ids: '' });
   const ziel = useMemo(() => new Color(), []);
   const erstes = useRef(true);
@@ -325,6 +326,12 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     bogen.current += (bogenZiel - bogen.current) * k;
 
     if (onKlang) for (const ruf of plan.step(jetzt, x, z, regenDa > 0.5 ? { ...s, wetter: 'regen' } : s, zierde ? [...(wirkungen ?? []), ...zierde] : wirkungen, Math.random)) onKlang(ruf);
+    // Fernes Grollen, einige Sekunden nach dem Wetterleuchten.
+    const donner = onKlang && gewittrig > 0.25 ? donnerAm(jetzt) : null;
+    if (donner && donner.fenster !== gegrollt.current && jetzt >= donner.ab && jetzt < donner.ab + 1500) {
+      gegrollt.current = donner.fenster;
+      onKlang!({ name: donner.name, volume: 0.45 * Math.min(1, gewittrig * 1.5) });
+    }
 
     if (jetzt < takt.current.pruef) return;
     takt.current.pruef = jetzt + 500;
