@@ -126,7 +126,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'minigolf':
       return later(<ConsoleGolf code={route.code} />);
     case 'figurenzauber':
-      return later(<ConsoleFigurenzauber key={route.code ?? ''} code={route.code} />);
+      return later(<ConsoleFigurenzauber key={route.code ?? ''} code={route.code} preview={route.preview} />);
     case 'obstacleRace':
       return later(<ConsoleRumpel code={route.code} forceFallback={route.fallback === true} />);
     case 'playground':

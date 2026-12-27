@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameInfo } from '@brett-und-blatt/engine';
 import { libraryGames, parseFilter, releaseDate, releaseDateText, sortByRelease } from '../src/lib/gameCatalog';
 import releaseDates from '../src/lib/releaseDates.json';
+import { DIRECT_GAMES } from '../src/lib/directGames';
 import { games } from '../src/lib/registry';
 import { publishedWorlds } from '../src/lib/worlds';
 
@@ -12,12 +13,13 @@ describe('Neueste Spiele (Erscheinungsdatum)', () => {
     const missing = [
       ...games.filter((g) => !releaseDate(g.id)).map((g) => g.id),
       ...publishedWorlds.filter((w) => !releaseDate(w.id)).map((w) => w.id),
+      ...DIRECT_GAMES.filter((g) => !releaseDate(g.id)).map((g) => g.id),
     ];
     expect(missing, 'Eintrag in apps/web/src/lib/releaseDates.json fehlt (Zeitpunkt, an dem das Spiel ohne draft auf main kam)').toEqual([]);
   });
 
   it('keine Daten für Spiele oder Welten, die es nicht (mehr) gibt, und nur gültige Zeitpunkte', () => {
-    const ids = new Set([...games.map((g) => g.id), ...publishedWorlds.map((w) => w.id)]);
+    const ids = new Set([...games.map((g) => g.id), ...publishedWorlds.map((w) => w.id), ...DIRECT_GAMES.map((g) => g.id)]);
     for (const [id, iso] of Object.entries(releaseDates)) {
       expect(ids.has(id), id).toBe(true);
       expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
