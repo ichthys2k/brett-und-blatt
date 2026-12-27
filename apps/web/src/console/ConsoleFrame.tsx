@@ -14,7 +14,6 @@ import { BrezelbachBar } from './BrezelbachBar';
 import { SystemMenu } from './SystemMenu';
 import { useKnsLayout } from './useKnsLayout';
 import { headPicture } from './pictures';
-import { useUiSounds } from '../lib/uiSound';
 import './console.css';
 import { logoTap } from '../lib/snesEgg';
 
@@ -166,7 +165,6 @@ export function ConsoleFrame({
   game?: { back: string; center: ReactNode };
   children: ReactNode;
 }) {
-  useUiSounds();
   const layout = useKnsLayout();
   const portrait = layout === 'portrait';
   const sticker = useActiveLook() === 'sticker';
