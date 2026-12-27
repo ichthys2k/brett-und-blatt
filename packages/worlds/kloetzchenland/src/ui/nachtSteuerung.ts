@@ -30,6 +30,8 @@ export class NightMouse {
   private upAt = -Infinity;
   /** Dieser Klick galt einem Wesen: sein Loslassen baut nichts ab. */
   swallow = false;
+  /** Dieses Drücken hat schon abgebaut: sein Klick beim Loslassen zählt nicht noch einmal. */
+  used = false;
 
   attach(el: HTMLElement): () => void {
     const down = (e: PointerEvent) => {
@@ -38,6 +40,7 @@ export class NightMouse {
         this.held = true;
         this.edge = true;
         this.swallow = false;
+        this.used = false;
       } else if (e.button === 2) this.shield = true;
     };
     const up = (e: PointerEvent) => {

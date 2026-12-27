@@ -3,6 +3,7 @@ import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/characte
 import { brueckenColliders } from './bruecke';
 import type { Rechteck } from './ferne';
 import { FERN_GEBIETE, landColliders } from './lande';
+import { seeColliders, unterDemBecken } from './stausee/netz';
 import type { Welt } from './welt';
 import { WELT_ALT, WELT_R, type Blocker } from './spec';
 
@@ -24,7 +25,10 @@ export function bodenHoehenfeld(welt: Pick<Welt, 'relief'>, radius = WELT_ALT): 
   const x0 = -(n * BODEN_SCHRITT) / 2;
   const heights = new Float32Array((n + 1) * (n + 1));
   for (let iz = 0; iz <= n; iz += 1) {
-    for (let ix = 0; ix <= n; ix += 1) heights[ix + iz * (n + 1)] = welt.relief.y(x0 + ix * BODEN_SCHRITT, x0 + iz * BODEN_SCHRITT);
+    for (let ix = 0; ix <= n; ix += 1) {
+      const [x, z] = [x0 + ix * BODEN_SCHRITT, x0 + iz * BODEN_SCHRITT];
+      heights[ix + iz * (n + 1)] = unterDemBecken(x, z, welt.relief.y(x, z));
+    }
   }
   return { kind: 'heightfield', id: 'boden', nx: n, nz: n, step: BODEN_SCHRITT, x0, z0: x0, heights };
 }
@@ -105,7 +109,10 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
       const z0 = iz * ABSCHNITT;
       const heights = new Float32Array((n + 1) * (n + 1));
       for (let j = 0; j <= n; j += 1) {
-        for (let i = 0; i <= n; i += 1) heights[i + j * (n + 1)] = welt.relief.y(x0 + i * BODEN_SCHRITT, z0 + j * BODEN_SCHRITT);
+        for (let i = 0; i <= n; i += 1) {
+          const [x, z] = [x0 + i * BODEN_SCHRITT, z0 + j * BODEN_SCHRITT];
+          heights[i + j * (n + 1)] = unterDemBecken(x, z, welt.relief.y(x, z));
+        }
       }
       return [{ kind: 'heightfield', id: `boden-${ix},${iz}`, nx: n, nz: n, step: BODEN_SCHRITT, x0, z0, heights }, ...fest];
     },
@@ -129,9 +136,9 @@ export function randColliders(): WorldStaticColliderSpec[] {
   return [wand('rand-o', RAND, -m, m, m), wand('rand-w', -m, -m, -RAND, m), wand('rand-n', -m, -m, m, -RAND), wand('rand-s', -m, RAND, m, m)];
 }
 
-/** Immer geladene Körper neben den Abschnitten: Brücke und Rand. */
+/** Immer geladene Körper neben den Abschnitten: Brücke, Stausee und Rand. */
 export function dauerColliders(welt: Pick<Welt, 'relief'>): WorldStaticColliderSpec[] {
-  return [...brueckenColliders(welt.relief.ohneBruecke), ...landColliders(), ...randColliders()];
+  return [...brueckenColliders(welt.relief.ohneBruecke), ...landColliders(), ...seeColliders(welt.relief.y), ...randColliders()];
 }
 
 /** Alle statischen Collider der Welt auf einmal (Tests, Vergleich): erst der Boden, dann die Blöcke, die Brücke und zuletzt der Rand. */

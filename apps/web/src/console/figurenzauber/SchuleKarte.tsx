@@ -27,6 +27,11 @@ const LOOKS: Record<string, Look> = {
   matte: { color: '#4f78c8', muster: 'fels', kanten: true },
   hecke: { color: '#5d9a5a', muster: 'fels', kanten: true },
   stein: { color: '#8d8378', muster: 'fels', kanten: true },
+  stamm: { color: '#8a5a34', muster: 'bretter', kanten: true },
+  laub: { color: '#4f9a4a', muster: 'fels', kanten: true },
+  geruest: { color: '#e8663d', muster: 'bretter', kanten: true },
+  pfosten: { color: '#3f6fc4', muster: 'bretter', kanten: true },
+  platte: { color: '#2f7d5a', muster: 'quader', kanten: true },
 };
 
 const PANELS: readonly (readonly [number, number, number, number, number, string])[] = [
@@ -35,6 +40,16 @@ const PANELS: readonly (readonly [number, number, number, number, number, string
   [-4.8, 1.7, -13.22, 3, 1.3, '#2f5d46'],
   [-7.6, 5.7, -21.57, 3, 1.3, '#2f5d46'],
   [17, 2.2, -2.42, 2.4, 0.5, '#c0453b'],
+];
+
+/** Hüpfkästchen und Spielfeld auf dem Pflaster: x, z, Breite, Tiefe, Farbe. Flach aufgemalt. */
+const PAINT: readonly (readonly [number, number, number, number, string])[] = [
+  ...[0, 1, 2, 3, 4].map((i) => [8.2 + (i % 2) * 0.5, 1 + i * 0.95, 0.85, 0.85, ['#f4f1e6', '#f2c14e', '#e8663d', '#3f9fd0', '#f4f1e6'][i]!] as const),
+  [-9, -0.9, 8, 0.1, '#f4f1e6'],
+  [-9, 6.9, 8, 0.1, '#f4f1e6'],
+  [-13, 3, 0.1, 7.9, '#f4f1e6'],
+  [-5, 3, 0.1, 7.9, '#f4f1e6'],
+  [-9, 3, 8, 0.1, '#f4f1e6'],
 ];
 
 export function SchuleKarte({ map, view }: { map: FzMap; view: FzView }) {
@@ -55,6 +70,27 @@ export function SchuleKarte({ map, view }: { map: FzMap; view: FzView }) {
       {PANELS.map(([x, y, z, w, h, color], i) => (
         <mesh key={i} position={[x, y, z]}>
           <boxGeometry args={[w, h, 0.04]} />
+          <meshToonMaterial color={color} />
+        </mesh>
+      ))}
+      {map.solids
+        .filter((b) => b.look === 'platte')
+        .map((b) => (
+          // Netz und Linie der Tischtennisplatten: niedriger als jeder Blick, ändert nichts an der Sicht.
+          <group key={`${b.x}/${b.z}`} position={[b.x, b.y + b.h, b.z]}>
+            <mesh position={[0, 0.08, 0]}>
+              <boxGeometry args={[0.04, 0.16, b.d]} />
+              <meshToonMaterial color="#e8eef2" />
+            </mesh>
+            <mesh position={[0, 0.006, 0]}>
+              <boxGeometry args={[b.w - 0.1, 0.01, 0.05]} />
+              <meshBasicMaterial color="#f4f6f8" />
+            </mesh>
+          </group>
+        ))}
+      {PAINT.map(([x, z, w, d, color], i) => (
+        <mesh key={i} position={[x, 0.011, z]} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[w, d]} />
           <meshToonMaterial color={color} />
         </mesh>
       ))}

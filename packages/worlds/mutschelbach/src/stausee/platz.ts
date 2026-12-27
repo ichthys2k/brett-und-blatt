@@ -2,8 +2,7 @@
  * Was am Stausee steht: die 32 Turmplätze auf dem Beckengrund, die Infotafel auf der Krone, Einlaufturm mit Brücke und
  * der Sendemast. Rein, ohne three und DOM.
  */
-import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d';
-import { AUSSEN, DAMM_HOEHE, GRUND_Y, INNEN, KRONE_Y, SEE, imStausee, seePunkt } from './form';
+import { AUSSEN, DAMM_HOEHE, INNEN, KRONE_Y, SEE, imStausee, seePunkt } from './form';
 
 export { imStausee };
 
@@ -38,18 +37,3 @@ export const BRUECKE = { von: kronenPunkt(200, INNEN + 0.5), bis: [EINLAUF.x - E
 export const MAST = { x: seePunkt((272 * Math.PI) / 180, 30)[0], z: seePunkt((272 * Math.PI) / 180, 30)[1], h: 55 } as const;
 
 export const anSeeTafel = (x: number, z: number): boolean => Math.hypot(x - SEE_TAFEL.x, z - SEE_TAFEL.z) < 7;
-
-export function seeColliders(y: (x: number, z: number) => number): WorldStaticColliderSpec[] {
-  const out: WorldStaticColliderSpec[] = [
-    { kind: 'cuboid', id: 'see-tafel', position: [SEE_TAFEL.x, y(SEE_TAFEL.x, SEE_TAFEL.z) + 1.2, SEE_TAFEL.z], half: [1.3, 1.2, 0.15] },
-    { kind: 'cuboid', id: 'see-turm', position: [EINLAUF.x, (GRUND_Y + EINLAUF.oben) / 2, EINLAUF.z], half: [EINLAUF.r * 0.8, (EINLAUF.oben - GRUND_Y) / 2, EINLAUF.r * 0.8] },
-  ];
-  // Der Steg als Reihe kleiner Platten (die Brücke läuft schräg).
-  const [ax, az] = BRUECKE.von;
-  const [bx, bz] = BRUECKE.bis;
-  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.8);
-  for (let i = 0; i <= n; i += 1) {
-    out.push({ kind: 'cuboid', id: `see-steg-${i}`, position: [ax + ((bx - ax) * i) / n, KRONE_Y - 0.2, az + ((bz - az) * i) / n], half: [BRUECKE.breite / 2, 0.2, BRUECKE.breite / 2] });
-  }
-  return out;
-}
