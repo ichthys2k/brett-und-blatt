@@ -132,6 +132,8 @@ import { Greifenkarte } from './Greifenkarte';
 import { SICHT_FLUG, SICHT_FUSS, ladeErkundung, merkeErkundung } from '../karte/erkundet';
 import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
+import type { SchlittenNachricht } from '../schlitten/gemeinsam';
+import { useSchlittenFreunde } from './useSchlittenFreunde';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
@@ -715,6 +717,12 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       frei: (x, z) => {
         const y = standHoehe(welt.relief, x, z);
         return y > WASSER_Y + 0.1 && !welt.kollision.blockedAt(x, z, 1.2, y) && dachHoehe(welt, x, z, 1.2) < y + 1.5;
+      },
+      hang: (x, z) => {
+        const y = (px: number, pz: number) => welt.relief.y(px, pz);
+        // Auf Brücken und Stegen zählt das Deck, nicht das Ufer darunter.
+        if (standHoehe(welt.relief, x, z) > y(x, z) + 0.05) return 0;
+        return Math.hypot(y(x + 1.5, z) - y(x - 1.5, z), y(x, z + 1.5) - y(x, z - 1.5)) / 3;
       },
       grenze: WELT_GRENZE,
     }),
@@ -1994,7 +2002,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       <Suspense fallback={null}>
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
         {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
-        {remotes.filter((r) => naehe.fig.has(r.id)).map((r) => {
+        {remotes.filter((r) => naehe.fig.has(r.id) && !schlitten.mitfahrer.includes(r.id)).map((r) => {
           let ref = poseRefs.current.get(r.id);
           if (!ref) {
             ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
@@ -2629,7 +2637,37 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [gemeinsamSpiel, gemeinsamIch]);
   const turmLaeuft = turmRunde !== null || (gemeinsamSpiel && gemeinsamIch !== null);
   // --- Stausee: Wahl, Runde gegen Bots, Wasserstand und Turmhöhen; nichts wird gespeichert. ---
+  const namesRef = useRef(new Map<string, string>());
   const schlitten = useSchlitten(welt.relief.y);
+  // Rennen mit Freunden: nur in privaten Räumen (Code, Klassenstadt) oder mit Leuten aus der eigenen Party.
+  const freundePrivat = roomState?.room ? !roomState.room.dorf && roomState.room.voiceOff !== 'public' : false;
+  const freundeParty = new Set((people?.people ?? []).filter((p) => p.party).map((p) => p.name));
+  const freundeDa = Boolean(
+    roomState?.room?.members.some((m) => m.id !== roomState.you && m.connected && m.world && (freundePrivat || freundeParty.has(m.name))),
+  );
+  const freundeSende = (n: SchlittenNachricht) => {
+    const by = roomState?.you;
+    if (by) transportRef.current?.sendEvent({ type: 'schlitten', by, ...n });
+  };
+  schlitten.funkRef.current = freundeSende;
+  const freunde = useSchlittenFreunde({
+    ich: roomState?.you ?? null,
+    erlaubt: (id) => freundePrivat || freundeParty.has(namesRef.current.get(id) ?? ''),
+    name: (id) => namesRef.current.get(id),
+    sende: freundeSende,
+    melde: (text) => pushRef.current(text, 'info'),
+    unterwegs: () => schlitten.lageRef.current.aktiv,
+    starte: (wer) => {
+      const ich = roomState?.you;
+      if (!ich) return;
+      golfEnde();
+      aufstehen();
+      schlitten.startFreunde(ich, wer);
+    },
+    fahrt: schlitten.empfang,
+  });
+  const freundeApi = useRef(freunde.empfang);
+  freundeApi.current = freunde.empfang;
   const drache = useDrache();
   // Aus einem Link (`?ziel=schlittenbahn` oder `?ziel=schlittenrennen`): gleich losfahren. Andere Parameter gehen beim
   // Umschreiben auf den Raumcode verloren.
@@ -2841,9 +2879,24 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             buttons: [
               { label: 'Rennen gegen 3', run: () => schlitten.start('rennen') },
               { label: 'Zeitfahren', run: () => schlitten.start('zeit') },
+              ...(freundeDa && freunde.ruf.art === 'aus' ? [{ label: 'Freunde einladen', run: freunde.rufen, bleibt: true }] : []),
             ],
           }
         : null;
+  // Rennen mit Freunden: die Einladung geht vor allem anderen.
+  const rufName = (id: string) => namesRef.current.get(id) ?? 'Jemand';
+  const rufPanel: PanelModell | null =
+    freunde.ruf.art === 'eingeladen'
+      ? { titel: 'Schlittenrennen', text: `${rufName(freunde.ruf.von)} lädt dich ein.`, buttons: [{ label: 'Mitfahren', run: freunde.mitfahren, bleibt: true }, { label: 'Nicht jetzt', run: freunde.abbrechen, bleibt: true }] }
+      : freunde.ruf.art === 'zugesagt'
+        ? { titel: 'Schlittenrennen', text: `Gleich geht es los. Warte auf ${rufName(freunde.ruf.von)}.`, buttons: [{ label: 'Doch nicht', run: freunde.abbrechen, bleibt: true }] }
+        : freunde.ruf.art === 'ruft'
+          ? {
+              titel: 'Schlittenrennen',
+              text: freunde.ruf.dabei.length ? `Dabei: ${freunde.ruf.dabei.map(rufName).join(', ')}` : 'Deine Einladung läuft. Noch ist niemand dabei.',
+              buttons: [...(freunde.ruf.dabei.length ? [{ label: 'Jetzt los', run: freunde.los, bleibt: true }] : []), { label: 'Abbrechen', run: freunde.abbrechen, bleibt: true }],
+            }
+          : null;
   const golfPortal = (id: string) => {
     if (id === 'minigolf') golfGehe(1);
     else onUsePortal?.(id);
@@ -2926,7 +2979,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const drachePanel: PanelModell | null = drache.stand ? { titel: 'Drache', buttons: drache.stand.luft ? [] : [{ label: 'Absteigen', bleibt: true, run: () => absteigenVomDrachen() }] } : null;
   const nachbar = nachbarn.find((n) => n.id === beiNachbar);
   const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
-  const panel = drachePanel ?? flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
+  const panel = rufPanel ?? drachePanel ?? flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
   /** Nur der Knopf, ohne Tafel: Flug, Bootsfahrt und Spiel am Ball sollen zu sehen bleiben. */
   const schlank = panel === flugPanel || panel === fahrtPanel || (golfSpielt && panel === golfPanel);
   // Feier am Gasthof: endet von selbst.
@@ -3248,7 +3301,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   namenHoehe.current = namen ? 22 : 0;
   const lastEmoteAt = useRef<number | null>(null);
   const lastPhraseAt = useRef<number | null>(null);
-  const namesRef = useRef(new Map<string, string>());
   // Party und Raum haben verschiedene Kennungen; wie im Leuteband gilt der Name als Brücke.
   const partyRef = useRef<ReadonlySet<string>>(new Set());
   const partyNamen = new Set((people?.people ?? []).filter((p) => p.party).map((p) => p.name));
@@ -3327,7 +3379,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         localMemberId: you,
         serverUrl: iceServerUrl ?? undefined,
         forceFallback: Boolean(forceFallback),
-        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: MUTSCHELBACH_SCENE_MAX_X, minY: -20, maxY: 400, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS }, dragonSpeed: WORLD_DRAGON_MAX_SPEED },
+        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: MUTSCHELBACH_SCENE_MAX_X, minY: -20, maxY: 700, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS }, dragonSpeed: WORLD_DRAGON_MAX_SPEED },
         travelTargets: MUTSCHELBACH_TRAVEL_TARGETS,
         flightPaths: MUTSCHELBACH_FLIGHT_PATHS,
         // Nur Emotes und Schnellsätze mit fester Kennung; der Absender kommt vom Transport und ist nicht fälschbar.
@@ -3348,6 +3400,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         }
         if (ev.type === 'golf') {
           if (namesRef.current.has(from)) golfApi.current.fremd?.(from, ev.s);
+          return;
+        }
+        if (ev.type === 'schlitten') {
+          if (namesRef.current.has(from)) freundeApi.current(from, ev);
           return;
         }
         if (ev.type === 'golfkarte') {
@@ -3608,6 +3664,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         { id: 'stausee', label: 'Stausee Glems', hint: 'Auf die Alb an die Infotafel', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(SEE_START.x, SEE_START.z, SEE_START.yaw); }, attrs: { 'data-schnellreise': 'stausee' } },
         { id: 'schlittenbahn', label: 'Schlittenbahn (Probefahrt)', hint: 'Vom Mutschelhorn ins Tal gegen die Uhr', onSelect: () => { golfEnde(); aufstehen(); schlitten.start('zeit'); }, attrs: { 'data-schnellreise': 'schlitten' } },
         { id: 'schlittenrennen', label: 'Schlittenrennen', hint: 'Gegen drei Computergegner', onSelect: () => { golfEnde(); aufstehen(); schlitten.start('rennen'); }, attrs: { 'data-schnellreise': 'schlittenrennen' } },
+        ...(freundeDa && freunde.ruf.art === 'aus' && !schlitten.stand.aktiv
+          ? [{ id: 'schlittenfreunde', label: 'Schlittenrennen mit Freunden', hint: 'Lädt die anderen im privaten Raum oder in deiner Party ein', onSelect: freunde.rufen, attrs: { 'data-option': 'schlittenfreunde' } }]
+          : []),
         { id: 'gondel', label: 'Gondel (Talstation)', hint: 'Zur Seilbahn aufs Mutschelhorn', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(GONDEL_TAL[0] - 6, GONDEL_TAL[1] - 4); }, attrs: { 'data-schnellreise': 'gondel' } },
         ...(schlitten.stand.aktiv ? [{ id: 'schlitten-ende', label: 'Schlittenfahrt abbrechen', onSelect: schlitten.ende, attrs: { 'data-option': 'schlitten-ende' } }] : []),
         { id: 'glockenlauf', label: 'Glockenlauf (Parcours)', hint: 'An den Start bei der Marienkirche', onSelect: zumStart, attrs: { 'data-schnellreise': 'glockenlauf' } },
@@ -3898,7 +3957,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             <RunTrack
               phase={schlitten.stand.wartet > 0 ? 'ready' : 'running'}
               timeMs={schlitten.stand.wartet > 0 ? null : schlitten.stand.zeitMs}
-              label={schlitten.stand.art === 'rennen' ? `Rennen: Platz ${schlitten.stand.platz} von 4` : 'Zeitfahren'}
+              label={schlitten.stand.art === 'zeit' ? 'Zeitfahren' : `Rennen: Platz ${schlitten.stand.platz} von ${schlitten.stand.teilnehmer}`}
               progress={{ done: schlitten.stand.zwischen, total: 3, noun: 'Zwischenzeiten' }}
               bestMs={schlitten.stand.art === 'zeit' ? schlitten.bestMs : null}
               note={schlitten.stand.wartet > 0 ? `Gleich geht’s los: ${schlitten.stand.wartet} · links/rechts lenken, vor ducken, zurück bremsen` : `${schlitten.stand.kmh} km/h · ${schlitten.stand.sterne} Sterne`}
@@ -3917,14 +3976,19 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             ) : null,
           result: schlitten.ergebnis ? (
             <ResultCard
-              title={schlitten.ergebnis.art === 'rennen' ? `Platz ${schlitten.ergebnis.platz} von ${schlitten.ergebnis.teilnehmer}!` : 'Im Ziel!'}
+              title={schlitten.ergebnis.art !== 'zeit' ? `Platz ${schlitten.ergebnis.platz} von ${schlitten.ergebnis.teilnehmer}!` : 'Im Ziel!'}
               timeMs={schlitten.ergebnis.ms}
               bestMs={schlitten.ergebnis.art === 'zeit' ? (schlitten.bestMs ?? schlitten.ergebnis.ms) : null}
               newBest={schlitten.ergebnis.newBest}
-              note={`${schlitten.ergebnis.punkte.summe} Punkte: Sterne ${schlitten.ergebnis.punkte.sterne}, Sprünge ${schlitten.ergebnis.punkte.sprung}, Tempo ${schlitten.ergebnis.punkte.tempo}${schlitten.ergebnis.punkte.sauber ? `, ohne Rempler ${schlitten.ergebnis.punkte.sauber}` : ''}${schlitten.ergebnis.punkte.platz ? `, Platz ${schlitten.ergebnis.punkte.platz}` : ''}`}
+              note={`${schlitten.ergebnis.punkte.summe} Punkte: Sterne ${schlitten.ergebnis.punkte.sterne}, Sprünge ${schlitten.ergebnis.punkte.sprung}, Tempo ${schlitten.ergebnis.punkte.tempo}${schlitten.ergebnis.punkte.sauber ? `, ohne Rempler ${schlitten.ergebnis.punkte.sauber}` : ''}${schlitten.ergebnis.punkte.platz ? `, Platz ${schlitten.ergebnis.punkte.platz}` : ''}${schlitten.ergebnis.liste.length > 1 ? `. Im Ziel: ${schlitten.ergebnis.liste.map((z, i) => `${i + 1}. ${z.name} ${formatRunClock(z.ms)}`).join(' · ')}` : ''}`}
               againLabel="Nochmal"
               backLabel="Absteigen"
-              onAgain={() => schlitten.start(schlitten.ergebnis?.art)}
+              onAgain={() => {
+                const art = schlitten.ergebnis?.art;
+                if (art !== 'freunde') return schlitten.start(art);
+                schlitten.ende();
+                if (freundeDa) freunde.rufen();
+              }}
               onBack={schlitten.ende}
             />
           ) : ergebnis ? (

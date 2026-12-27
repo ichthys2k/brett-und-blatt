@@ -1,5 +1,5 @@
 /* Rennen und Punkte auf der Schlittenbahn: Sterne zum Einsammeln, Computergegner und Rempler. Rein und deterministisch. */
-import { punktBei, type Bahn } from './bahn';
+import { flaeche, punktBei, type Bahn } from './bahn';
 import { schritt, startSchlitten, zielS, type Lenkung, type Schlitten } from './fahrt';
 
 export interface Stern {
@@ -23,7 +23,26 @@ export interface Gegner {
   /** Unter dieser Krümmung duckt er sich (0 = nie). */
   mut: number;
   f: Schlitten;
+  /** Ein Freund auf einem anderen Gerät: folgt seinen gemeldeten Ständen statt selbst zu rechnen. */
+  fern?: Fern;
 }
+
+export interface Fern {
+  id: string;
+  s: number;
+  d: number;
+  y: number;
+  v: number;
+  /** Schritte seit der letzten Meldung. */
+  alter: number;
+  /** Ist wieder abgestiegen: zählt in der Wertung, wird aber nicht mehr gezeichnet. */
+  weg?: boolean;
+}
+
+const FARBEN = ['#2f8f4e', '#8a4fbf', '#c23b3b', '#2f6fd6', '#d98a1f', '#168a8a', '#b0447a', '#5b6b2f'] as const;
+const SPUREN = [-3.6, -1.2, 1.2, 3.6, -2.4, 0, 2.4, 0] as const;
+/** So lange ohne Meldung, dann fährt jemand nicht mehr mit (10 Sekunden). */
+const STILL_TAKTE = 600;
 
 const FAHRER = [
   { name: 'Karle', farbe: '#2f8f4e', mut: 0, d: -3.6 },
@@ -51,6 +70,37 @@ export function startRennen(bahn: Bahn, mitGegnern: boolean): Rennen {
   };
 }
 
+/** Rennen mit Freunden: Alle Geräte bekommen dieselbe Reihenfolge und damit dieselben Startspuren und Farben. */
+export function startFreundeRennen(bahn: Bahn, ich: string, wer: readonly { id: string; name: string }[]): Rennen {
+  const spur = (id: string) => Math.max(0, wer.findIndex((w) => w.id === id)) % SPUREN.length;
+  return {
+    f: startSchlitten(bahn, SPUREN[spur(ich)]),
+    gegner: wer
+      .filter((w) => w.id !== ich)
+      .map((w) => {
+        const f = startSchlitten(bahn, SPUREN[spur(w.id)]);
+        return { name: w.name, farbe: FARBEN[spur(w.id)]!, mut: 0, f, fern: { id: w.id, s: f.s, d: f.d, y: f.y, v: f.v, alter: 0 } };
+      }),
+    sterne: sterne(bahn),
+    geholt: new Set(),
+    luftzeit: 0,
+  };
+}
+
+/** Ein Schritt für einen fernen Schlitten: mit dem gemeldeten Tempo weiter und sanft auf den gemeldeten Stand zu. */
+function folge(bahn: Bahn, f: Schlitten, fern: Fern): void {
+  fern.alter += 1;
+  if (f.ziel !== null) return;
+  // Höchstens eine halbe Sekunde vorausschätzen: Bleibt die Meldung aus, wartet der Schlitten.
+  if (fern.alter <= 30) fern.s = Math.min(fern.s + fern.v / 60, zielS(bahn));
+  f.s += (fern.s - f.s) * 0.15;
+  f.quer = (fern.d - f.d) * 2;
+  f.d += (fern.d - f.d) * 0.15;
+  f.y += (fern.y - f.y) * 0.25;
+  f.v = fern.v;
+  f.luft = f.y > flaeche(bahn, f.s, f.d).y + 0.4;
+}
+
 /** Lenkt einen Computergegner: auf seiner Linie bleiben und die Kurve vorausnehmen. */
 export function autopilot(bahn: Bahn, f: Schlitten, mut: number): Lenkung {
   const vorn = punktBei(bahn, f.s + f.v * 0.5).k;
@@ -74,8 +124,13 @@ export function rennSchritt(bahn: Bahn, r: Rennen, l: Lenkung): void {
   const vorher = r.f.s;
   schritt(bahn, r.f, l);
   if (r.f.luft && r.f.ziel === null) r.luftzeit += 1 / 60;
-  for (const g of r.gegner) schritt(bahn, g.f, autopilot(bahn, g.f, g.mut));
-  const alle = [r.f, ...r.gegner.map((g) => g.f)];
+  for (const g of r.gegner) {
+    if (g.fern) folge(bahn, g.f, g.fern);
+    else schritt(bahn, g.f, autopilot(bahn, g.f, g.mut));
+  }
+  if (r.gegner.some((g) => g.fern && g.f.ziel === null && g.fern.alter > STILL_TAKTE)) r.gegner = r.gegner.filter((g) => !(g.fern && g.f.ziel === null && g.fern.alter > STILL_TAKTE));
+  // Mit Freunden gibt es keine Rempler: Ihr Stand kommt verzögert an, ein Stoß träfe ins Leere.
+  const alle = [r.f, ...r.gegner.filter((g) => !g.fern).map((g) => g.f)];
   for (let i = 0; i < alle.length; i += 1) for (let j = i + 1; j < alle.length; j += 1) rempeln(alle[i]!, alle[j]!);
   r.sterne.forEach((t, i) => {
     if (t.s >= vorher - 0.5 && t.s <= r.f.s + 0.5 && Math.abs(t.d - r.f.d) < 1.6 && !r.f.luft) r.geholt.add(i);

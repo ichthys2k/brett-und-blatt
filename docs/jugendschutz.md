@@ -243,3 +243,11 @@ Verdeckte Rollen in privaten Räumen (`#/figurenzauber`): 19 feste Sätze und 7 
 Das Spiel bekommt Kacheln in Bibliothek, Start-Regal und „3D-Welten“; an den Funktionen ändert sich nichts.
 - [x] Führt die Kachel in Räume mit Fremden? **Nein.** Tische sind immer privat (Code oder Einladungs-Link), stehen nicht in der Liste offener Tische; Sätze und Gesten wie oben geprüft.
 - [x] Sperren für Kinder und Klassen? Wie bei den anderen eigenständigen 3D-Spielen und Welten (Minigolf, Rumpelpfad, Sammelfieber): Der Elternschalter „erst Aufgabe, dann spielen“ greift nur auf Spielseiten (`#/neu/<id>`), hier also nicht.
+
+## Geprüft: Schlittenrennen mit Freunden (Mutschelbach, 28.12.2026)
+Einladung zu einem Rennen im privaten Welt-Raum (Code, Klassenstadt) oder unter Leuten der eigenen Party; mitgenommen wird nur, wer zusagt.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Die Ereignisse tragen nur feste Arten, Kennungen und Zahlen; angezeigt werden die selbst gewählten Namen. Fremde in der öffentlichen Stadt bekommen keine Einladung zu sehen (die Oberfläche verwirft sie außerhalb der Party).
+- [x] Abschaltbar? **Ja:** Einladungen kann man ablehnen oder liegen lassen; ausgeblendete Personen werden nicht angenommen.
+- [x] Melden, Ausblenden, Hilfe? **Wie in der Welt** (Menschenband, Weltmenü).
+- [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 10 Welt-Ereignisse je Sekunde und Person am Server; gesendet werden 5.
+- [x] Wird etwas Personenbezogenes gespeichert? **Nein.** Zeiten und Plätze stehen nur auf der Ergebniskarte.
