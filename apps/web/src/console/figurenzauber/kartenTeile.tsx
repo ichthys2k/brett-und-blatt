@@ -4,7 +4,8 @@
  */
 import type { FzBox, FzMap, FzView } from '@brett-und-blatt/world-figurenzauber';
 import { useEffect, useMemo } from 'react';
-import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, EdgesGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, EdgesGeometry, MeshToonMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
+import { mitKalkmauer } from '@brett-und-blatt/kenney3d';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { center } from './logic';
 
@@ -13,6 +14,8 @@ export interface Look {
   color: string;
   muster: Muster;
   kanten?: boolean;
+  /** Verwittertes Kalksteinmauerwerk statt Muster und Farbe. */
+  kalk?: boolean;
 }
 
 function musterTexture(muster: Muster): CanvasTexture {
@@ -128,6 +131,8 @@ export function Gatter({ box }: { box: FzBox }) {
 /**
  * Alle Kästen mit bekanntem Aussehen (je Aussehen ein Netz, `lookOf` darf umfärben), Kanten, Leitern und Winden.
  */
+const mauerStoff = mitKalkmauer(new MeshToonMaterial());
+
 export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { map: FzMap; view: FzView; boxes: readonly FzBox[]; looks: Record<string, Look>; lookOf?: (b: FzBox) => string | undefined }) {
   const meshes = useMemo(() => {
     const groups = new Map<string, FzBox[]>();
@@ -145,7 +150,7 @@ export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { m
       if (style.kanten) for (const g of parts) edges.push(new EdgesGeometry(g));
       const geometry = mergeGeometries(parts)!;
       for (const g of parts) g.dispose();
-      return { look, geometry, color: style.color, texture: textures.get(style.muster)! };
+      return { look, geometry, color: style.color, texture: textures.get(style.muster)!, kalk: style.kalk };
     });
     const lines = mergeGeometries(edges)!;
     for (const g of edges) g.dispose();
@@ -165,7 +170,7 @@ export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { m
     <>
       {meshes.list.map((m) => (
         <mesh key={m.look} geometry={m.geometry}>
-          <meshToonMaterial color={m.color} map={m.texture} />
+          {m.kalk ? <primitive object={mauerStoff} attach="material" /> : <meshToonMaterial color={m.color} map={m.texture} />}
         </mesh>
       ))}
       <lineSegments geometry={meshes.lines}>

@@ -4,12 +4,12 @@ import { leuchtenGewuenscht } from '../src/leuchten/Leuchten';
 import { anzuenden } from '../src/leuchten/LeuchtenBild';
 
 describe('welt3d/leuchten', () => {
-  it('nur mit Schalter in der Adresse', () => {
+  it('ist an, bis die Adresse es abschaltet', () => {
+    expect(leuchtenGewuenscht('#/welt/mutschelbach')).toBe(true);
     expect(leuchtenGewuenscht('#/welt/mutschelbach?bloom=1')).toBe(true);
-    expect(leuchtenGewuenscht('?bloom=1#/welt/mutschelbach')).toBe(true);
-    expect(leuchtenGewuenscht('#/welt/mutschelbach?grafik=voll&bloom=1')).toBe(true);
-    expect(leuchtenGewuenscht('#/welt/mutschelbach')).toBe(false);
     expect(leuchtenGewuenscht('#/welt/mutschelbach?bloom=0')).toBe(false);
+    expect(leuchtenGewuenscht('?bloom=0#/welt/mutschelbach')).toBe(false);
+    expect(leuchtenGewuenscht('#/welt/mutschelbach?grafik=voll&bloom=0')).toBe(false);
   });
 });
 

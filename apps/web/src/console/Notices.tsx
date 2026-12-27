@@ -1,3 +1,4 @@
+import { sound } from '../lib/sound';
 import { KnsBanner, KnsButton, useInputContext } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { t } from '../i18n';
@@ -142,6 +143,7 @@ function useQuestNotices(): { titles: string[]; close: (title: string) => void }
       if (ids.length === 0 || loadQuests().hidden === true) return;
       const defs = questDefsNow();
       const found = ids.flatMap((id) => defs.find((def) => def.id === id)?.title ?? []);
+      if (found.length > 0) sound.play('ui-holz-belohnung');
       if (found.length > 0) setTitles((prev) => [...prev, ...found.filter((title) => !prev.includes(title))]);
     };
     collect();

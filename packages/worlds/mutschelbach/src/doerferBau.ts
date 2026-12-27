@@ -255,6 +255,7 @@ const WAHRZEICHEN: Readonly<Record<DorfId | WeilerId, Wahrzeichen>> = {
     // Felsbrocken am Fuß der Wand; die Wand selbst ist das steile Gelände.
     for (const [fx, m, hoch] of [[266, 'rock_largeA', 3], [283, 'rock_tallB', 4], [297, 'rock_largeB', 3.4], [316, 'rock_tallA', 3.6], [334, 'rock_largeA', 4]] as const) b.put(NATUR, m, [fx, 0, felsKante(fx) - 7], 0, hoch, true);
     // Gemauerter Sockel auf der Felsnase.
+    b.stoff = 'kalk';
     b.put(TOWN, 'wall-block', [x + 0.5, y - 4, z - 2.5], 0, [10, 9, 7], true);
     for (const [dx, dz] of [[-7.4, 1], [7.4, 0], [-9, 8]] as const) b.put(NATUR, 'rock_tallA', [x + dx, y, z + dz], 0, 4, true);
     b.put(TOWN, 'wall-block', [x + 0.6, y + 5, z - 2], 0, [6.4, 3.4, 5]);
@@ -262,6 +263,7 @@ const WAHRZEICHEN: Readonly<Record<DorfId | WeilerId, Wahrzeichen>> = {
     const top = turm(b, x - 3.6, z - 2, CELL, 2, false, y + 5);
     b.put(CASTLE, 'flag', [x - 3.6, top, z - 2], 0, CELL);
     for (const dx of [-0.8, 2.2]) platte(b, 'wall-window-glass', 'n', z - 4.5, x + dx, 2, y + 5.6, 2);
+    delete b.stoff;
     for (const [dx, dz] of [[14, 8], [22, 14], [-2, 26], [34, 10], [46, 18], [18, 34]] as const) b.put(TOWN, 'tree-high', [x + dx, y, z + dz], 0, 3, true);
     // Pfosten der Tafel am Fuß des Aufstiegs.
     for (const s of [-1, 1]) b.put(TOWN, 'pillar-wood', [LICHTENSTEIN_TAFEL.x + s * 2, 0, LICHTENSTEIN_TAFEL.z + 0.1], 0, [CELL * 0.4, 3.2, CELL * 0.4]);

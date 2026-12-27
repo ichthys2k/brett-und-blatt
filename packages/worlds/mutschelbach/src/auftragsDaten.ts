@@ -117,6 +117,61 @@ export interface Gatter {
   platz: Ortspunkt;
 }
 
+/** Ein Blumentopf, dem etwas fehlt; `mittel` ist die Nummer des passenden Handgriffs (`PFLEGE`). */
+export interface Blumentopf {
+  teil: string;
+  name: string;
+  zustand: 'trocken' | 'dunkel' | 'gelb' | 'nass';
+  platz: Ortspunkt;
+  text: string;
+  mittel: number;
+  hinweis: string;
+  lob: string;
+}
+
+/** Eine Runde am Glockenspiel: vier Satzglieder, je Glocke eines; `anfang` sind die Glocken, die zuerst klingen müssen. */
+export interface Satzrunde {
+  teil: string;
+  aufgabe: string;
+  woerter: readonly [string, string, string, string];
+  anfang: readonly number[];
+  hinweis: string;
+}
+
+export type Wegschritt = 'straight' | 'left' | 'right';
+
+export interface Wegstrecke {
+  teil: string;
+  /** Englisches Ziel, steht auf dem Schild. */
+  ziel: string;
+  schritte: readonly Wegschritt[];
+}
+
+export interface Schatz {
+  teil: string;
+  /** Planquadrat: Spalte (A = 0, nach Osten) und Zeile (1 = 0, nach Süden). */
+  feld: Zelle;
+  karte: string;
+  lob: string;
+}
+
+export interface Trennschritt {
+  teil: string;
+  label: string;
+  /** Teile, die vorher erledigt sein müssen. */
+  braucht: readonly string[];
+  hinweis: string;
+  lob: string;
+}
+
+export interface Uhrzeit {
+  teil: string;
+  englisch: string;
+  stunde: number;
+  minute: number;
+  hinweis: string;
+}
+
 export interface AuftragsZiel {
   id: string;
   name: string;
@@ -142,6 +197,8 @@ export type AuftragsMechanik =
       ziel: AuftragsZiel;
       dinge: readonly AuftragsSack[];
       fuhren: readonly Fuhre[];
+      /** Wie ein Stück heißt, das fertig wird (Standard beim Holz: „Dammstück“). */
+      teilName?: string;
     }
   | { art: 'bestimmen'; funde: readonly AuftragsBestimmung[]; /** Teile, die ein anderes System meldet. */ extern?: readonly { teil: string; ausloeser: 'bahn' }[] }
   | { art: 'reihenfolge'; stationen: readonly (AuftragsZiel & { teil: string; text: string })[] }
@@ -159,7 +216,14 @@ export type AuftragsMechanik =
   | { art: 'wiegen'; waage: AuftragsZiel; runden: readonly Waagerunde[] }
   | { art: 'trittsteine'; steine: readonly Trittstein[] }
   | { art: 'spiegel'; ursprung: Ortspunkt; zelle: number; quelle: Zelle; spiegel: readonly Lichtspiegel[]; fenster: readonly { teil: string; name: string; zelle: Zelle }[] }
-  | { art: 'huetten'; tiere: readonly Herdentier[]; gatter: readonly Gatter[] };
+  | { art: 'huetten'; tiere: readonly Herdentier[]; gatter: readonly Gatter[] }
+  /* Die Handgriffe der dritten Welle (`handgriffe2.ts`). */
+  | { art: 'pflegen'; toepfe: readonly Blumentopf[] }
+  | { art: 'satz'; glocken: readonly [Ortspunkt, Ortspunkt, Ortspunkt, Ortspunkt]; runden: readonly Satzrunde[] }
+  | { art: 'weg'; ursprung: Ortspunkt; weite: number; spalten: number; zeilen: number; start: Zelle; blick: 0 | 1 | 2 | 3; strecken: readonly Wegstrecke[] }
+  | { art: 'graben'; ursprung: Ortspunkt; weite: number; groesse: number; schaetze: readonly Schatz[] }
+  | { art: 'trennen'; tisch: AuftragsZiel; schritte: readonly Trennschritt[] }
+  | { art: 'uhr'; turm: AuftragsZiel; zeiten: readonly Uhrzeit[] };
 
 export interface AuftragsDaten {
   /** Kennung des Kapitels und zugleich Ankunfts-Kennung (`?ziel=…`). */
@@ -553,6 +617,210 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
       ],
     },
   },
+  {
+    id: 'blumentoepfe',
+    titel: 'Durstige Blumen',
+    hinweis: 'Zu Gärtnerin Biene auf die Wiese im Südwesten',
+    ankunft: [-68, 44, 0],
+    geber: { name: 'Gärtnerin Biene', figur: 'biene', platz: [-70, 40] },
+    mechanik: {
+      art: 'pflegen',
+      toepfe: [
+        { teil: 'topf-wasser', name: 'Topf 1', zustand: 'trocken', platz: [-75, 36], mittel: 0, text: 'Die Blätter hängen schlapp herunter, die Erde ist staubtrocken.', hinweis: 'Trockene Erde und schlappe Blätter: Was fehlt?', lob: 'Die Blätter richten sich wieder auf: Ihr hat Wasser gefehlt.' },
+        { teil: 'topf-licht', name: 'Topf 2', zustand: 'dunkel', platz: [-71.5, 36], mittel: 1, text: 'Unter dem Eimer wächst ein langer, dünner, blasser Stängel.', hinweis: 'Blass und lang wird eine Pflanze, wenn sie im Dunkeln steht.', lob: 'Endlich Licht: Jetzt kann die Pflanze wieder grün werden.' },
+        { teil: 'topf-salze', name: 'Topf 3', zustand: 'gelb', platz: [-68, 36], mittel: 2, text: 'Sie hat Licht und Wasser. Trotzdem sind die unteren Blätter gelb. Seit Jahren steht sie in derselben Erde.', hinweis: 'Licht und Wasser sind da. In alter Erde können die Mineralstoffe ausgehen.', lob: 'Kompost bringt Mineralstoffe. Die neuen Blätter wachsen kräftig grün.' },
+        { teil: 'topf-luft', name: 'Topf 4', zustand: 'nass', platz: [-64.5, 36], mittel: 3, text: 'Der Untersetzer läuft über, die Erde ist ganz matschig. Die Pflanze lässt die Blätter hängen.', hinweis: 'Noch mehr Wasser hilft nicht: Im Matsch bekommen die Wurzeln keine Luft.', lob: 'Jetzt kommt wieder Luft an die Wurzeln.' },
+      ],
+    },
+  },
+  {
+    id: 'satzglocken',
+    titel: 'Die Satzglocken',
+    hinweis: 'Zu Küsterin Minka auf die Wiese im Nordwesten',
+    ankunft: [-69, -27, 0],
+    geber: { name: 'Küsterin Minka', figur: 'katze', platz: [-69, -31] },
+    mechanik: {
+      art: 'satz',
+      glocken: [
+        [-75, -37],
+        [-71, -37],
+        [-67, -37],
+        [-63, -37],
+      ],
+      runden: [
+        { teil: 'satz1', aufgabe: 'Läute einen Aussagesatz, der mit der Zeitangabe beginnt.', woerter: ['den Ball', 'am Abend', 'der Hund', 'bringt'], anfang: [1, 3], hinweis: 'Erst die Zeitangabe („Wann?“), dann gleich das Verb: Es steht an zweiter Stelle.' },
+        { teil: 'satz2', aufgabe: 'Läute einen Aussagesatz, der mit „Den Kuchen“ beginnt.', woerter: ['backt', 'am Sonntag', 'den Kuchen', 'Oma'], anfang: [2, 0], hinweis: 'Nach „Den Kuchen“ kommt sofort das Verb. Erst dann, wer backt und wann.' },
+        { teil: 'satz3', aufgabe: 'Läute eine Frage, auf die man mit Ja oder Nein antwortet.', woerter: ['die Katze', 'im Garten', 'mit dem Knäuel', 'spielt'], anfang: [3], hinweis: 'Bei einer Ja-Nein-Frage steht das Verb ganz vorn.' },
+      ],
+    },
+  },
+  {
+    id: 'wegweisung',
+    titel: 'Turn left, please!',
+    hinweis: 'Zu Postman Pepper auf das Pflaster im Norden',
+    ankunft: [13, -68, 0],
+    geber: { name: 'Postman Pepper', figur: 'hund', platz: [13, -73] },
+    mechanik: {
+      art: 'weg',
+      ursprung: [17, -79],
+      weite: 4,
+      spalten: 4,
+      zeilen: 4,
+      start: [1, 3],
+      blick: 0,
+      strecken: [
+        { teil: 'bakery', ziel: 'bakery', schritte: ['straight', 'straight', 'left'] },
+        { teil: 'school', ziel: 'school', schritte: ['right', 'right', 'straight'] },
+        { teil: 'station', ziel: 'station', schritte: ['straight', 'right', 'straight', 'right'] },
+      ],
+    },
+  },
+  {
+    id: 'schatzkarte',
+    titel: 'Die Schatzkarte',
+    hinweis: 'Zu Kapitänin Schildkröte auf die Wiese im Nordosten',
+    ankunft: [66, -5, 0],
+    geber: { name: 'Kapitänin Schildkröte', figur: 'schildkroete', platz: [66, -9] },
+    mechanik: {
+      art: 'graben',
+      ursprung: [60.6, -26],
+      weite: 3.2,
+      groesse: 5,
+      schaetze: [
+        { teil: 'schatz1', feld: [1, 1], karte: 'Grabe im Planquadrat B2.', lob: 'Eine Muschel! Und darunter der nächste Hinweis.' },
+        { teil: 'schatz2', feld: [3, 2], karte: 'Geh vom ersten Fund zwei Felder nach Osten und eins nach Süden.', lob: 'Ein alter Kompass! Darauf steht der letzte Hinweis.' },
+        { teil: 'schatz3', feld: [0, 0], karte: 'Geh vom zweiten Fund drei Felder nach Westen und zwei nach Norden.', lob: 'Die Schatzkiste! Voller glänzender Knöpfe.' },
+      ],
+    },
+  },
+  {
+    id: 'trennstation',
+    titel: 'Die Trennstation',
+    hinweis: 'Zu Professor Quak auf die Wiese im Nordwesten',
+    ankunft: [-62, -11, 0],
+    geber: { name: 'Professor Quak', figur: 'frosch', platz: [-63, -15] },
+    mechanik: {
+      art: 'trennen',
+      tisch: { id: 'labor', name: 'Labortisch', platz: [-65, -19] },
+      schritte: [
+        { teil: 'sieben', label: 'Sieben', braucht: [], hinweis: '', lob: 'Die Steinchen bleiben im Sieb: Sie sind größer als die Löcher.' },
+        { teil: 'magnet', label: 'Magnet', braucht: [], hinweis: '', lob: 'Die Eisenspäne hängen am Magneten. Sand und Salz bleiben liegen.' },
+        { teil: 'wasser', label: 'Wasser dazu', braucht: [], hinweis: '', lob: 'Das Salz löst sich im Wasser, der Sand nicht.' },
+        { teil: 'filtern', label: 'Filtern', braucht: ['sieben', 'magnet', 'wasser'], hinweis: 'Zum Filtern muss das Salz gelöst sein, und Steinchen und Eisen sollen schon heraus sein.', lob: 'Der Sand bleibt im Filter. Das Salzwasser läuft durch.' },
+        { teil: 'eindampfen', label: 'Eindampfen', braucht: ['filtern'], hinweis: 'Erst muss der Sand aus dem Wasser, sonst bleibt er beim Salz zurück.', lob: 'Das Wasser verdampft, das Salz bleibt zurück.' },
+      ],
+    },
+  },
+  {
+    id: 'turmuhr',
+    titel: 'What time is it?',
+    hinweis: 'Zu Mr. Raven an die Uhr weit östlich vom Brunnen',
+    ankunft: [76, 1, 0],
+    geber: { name: 'Mr. Raven', figur: 'rabe', platz: [76, -4] },
+    mechanik: {
+      art: 'uhr',
+      turm: { id: 'uhr', name: 'Turmuhr', platz: [73, -7] },
+      zeiten: [
+        { teil: 'zeit1', englisch: 'It’s half past seven.', stunde: 7, minute: 30, hinweis: '„Half past seven“: eine halbe Stunde nach sieben.' },
+        { teil: 'zeit2', englisch: 'It’s quarter past three.', stunde: 3, minute: 15, hinweis: '„Quarter past three“: eine Viertelstunde nach drei.' },
+        { teil: 'zeit3', englisch: 'It’s quarter to nine.', stunde: 8, minute: 45, hinweis: '„Quarter to nine“: eine Viertelstunde vor neun. Es ist also noch acht Uhr irgendwas.' },
+        { teil: 'zeit4', englisch: 'It’s ten to six.', stunde: 5, minute: 50, hinweis: '„Ten to six“: zehn Minuten vor sechs. Die Stunde ist noch die fünf.' },
+      ],
+    },
+  },
 ];
 
-export const auftragMitId = (id: string): AuftragsDaten | undefined => AUFTRAEGE.find((a) => a.id === id);
+export const auftragMitId = (id: string): AuftragsDaten | undefined => [...AUFTRAEGE, ...FEST_AUFTRAEGE].find((a) => a.id === id);
+
+/*
+ * Die vier Vorbereitungen für „Das Fest“ (#2452) auf der Festwiese westlich vom Brunnen: dieselben Handgriffe wie bei den
+ * Aufträgen, aber alle vier gehören zu **einem** Kapitel (`fest`, je ein Tat-Schritt in `chapters/fest.ts`), deshalb stehen
+ * sie nicht in `AUFTRAEGE`. Die Kennung `fest` ist zugleich die Ankunft aus dem Quest-Buch.
+ */
+const balken = (id: string, achtel: number, schild: string, i: number): AuftragsSack => ({ id, name: `Stamm ${schild}`, schild, wert: achtel, platz: [-27 + i * 2.3, 12] });
+const festkiste = (id: string, wort: string, ziel: string, falsch: string, i: number): AuftragsKiste => kiste(id, wort, ziel, falsch, [-49 + i * 2.6, 40]);
+
+export const FEST_AUFTRAEGE: readonly AuftragsDaten[] = [
+  {
+    id: 'fest',
+    titel: 'Das Fest: Säckchenwerfen',
+    hinweis: 'Zu Bäckerin Gans auf die Festwiese westlich vom Brunnen',
+    ankunft: [-14, 26, 0],
+    geber: { name: 'Bäckerin Gans', figur: 'gans', platz: [-14, 23] },
+    mechanik: {
+      art: 'werfen',
+      linie: { id: 'linie', name: 'Wurflinie', platz: [-17.5, 22] },
+      runden: [
+        wurf(1, '0,4 + 0,35', [0.39, 0.75, 0.79], 0.75, 'Häng eine Null an: 0,40 + 0,35. Rechne Hundertstel zu Hundertsteln.'),
+        wurf(2, '1,5 − 0,65', [0.85, 0.9, 1.15], 0.85, 'Schreib 1,50 − 0,65 und rechne wie mit Geld.'),
+        wurf(3, '3 · 0,7', [0.21, 2.1, 3.7], 2.1, '7 Zehntel dreimal sind 21 Zehntel.'),
+        wurf(4, '4,8 : 6', [8, 0.8, 0.08], 0.8, '4,8 sind 48 Zehntel. Teile die Zehntel durch 6.'),
+      ].map((r, i) => ({ ...r, teil: `sack${i + 1}` })),
+    },
+  },
+  {
+    id: 'fest-biber',
+    titel: 'Das Fest: Tanzbühne',
+    hinweis: 'Zu Baumeister Biber auf die Festwiese westlich vom Brunnen',
+    ankunft: [-21, 15, 0],
+    geber: { name: 'Baumeister Biber', figur: 'biber', platz: [-25, 9] },
+    mechanik: {
+      art: 'laden',
+      look: 'stamm',
+      einheit: 'm8',
+      teilName: 'Bühnenteil',
+      ziel: { id: 'rahmen', name: 'Bühnenrahmen', platz: [-18, 9] },
+      dinge: [balken('achtel', 1, '1/8 m', 0), balken('viertel', 2, '1/4 m', 1), balken('dreiachtel', 3, '3/8 m', 2), balken('halb', 4, '1/2 m', 3), balken('fuenfachtel', 5, '5/8 m', 4), balken('dreiviertel', 6, '3/4 m', 5)],
+      fuhren: [
+        { teil: 'buehne1', wert: 9 },
+        { teil: 'buehne2', wert: 13, anzahl: 3 },
+      ],
+    },
+  },
+  {
+    id: 'fest-eule',
+    titel: 'Das Fest: Festglocken',
+    hinweis: 'Zu Küsterin Eule auf die Festwiese westlich vom Brunnen',
+    ankunft: [-34, 29, 0],
+    geber: { name: 'Küsterin Eule', figur: 'eule', platz: [-34, 25] },
+    mechanik: {
+      art: 'satz',
+      glocken: [
+        [-30, 25],
+        [-27, 25],
+        [-24, 25],
+        [-21, 25],
+      ],
+      runden: [
+        { teil: 'ruf1', aufgabe: 'Läute einen Aussagesatz, der mit der Zeitangabe beginnt.', woerter: ['die Gäste', 'heute Abend', 'tanzen', 'auf dem Platz'], anfang: [1, 2], hinweis: 'Erst die Zeitangabe („Wann?“), dann gleich das Verb: Es steht an zweiter Stelle.' },
+        { teil: 'ruf2', aufgabe: 'Läute eine Frage, auf die man mit Ja oder Nein antwortet.', woerter: ['zum Fest', 'die Glocke', 'läutet', 'laut'], anfang: [2], hinweis: 'Bei einer Ja-Nein-Frage steht das Verb ganz vorn.' },
+        { teil: 'ruf3', aufgabe: 'Läute einen Aussagesatz, der mit „Die Laternen“ beginnt.', woerter: ['trägt', 'zum Brunnen', 'die Laternen', 'Emmi'], anfang: [2, 0], hinweis: 'Nach „Die Laternen“ kommt sofort das Verb. Erst dann, wer trägt und wohin.' },
+      ],
+    },
+  },
+  {
+    id: 'fest-igel',
+    titel: 'Das Fest: Froschstand',
+    hinweis: 'Zu Herrn Igel ans südliche Ende der Festwiese',
+    ankunft: [-43, 43.5, 0],
+    geber: { name: 'Herr Igel', figur: 'igel', platz: [-48, 33] },
+    mechanik: {
+      art: 'sortieren',
+      look: 'kiste',
+      ziellook: 'stand',
+      ziele: [
+        { id: 'wasser', name: 'Stand „Im Wasser“', schild: 'IM WASSER', platz: [-47, 36] },
+        { id: 'wiese', name: 'Stand „In der Wiese“', schild: 'IN DER WIESE', platz: [-42, 36] },
+        { id: 'jaeger', name: 'Stand „Jagt Frösche“', schild: 'JAGT FRÖSCHE', platz: [-37, 36] },
+      ],
+      dinge: [
+        festkiste('jungfrosch', 'JUNGFROSCH', 'wiese', 'Junge Frösche sind gerade an Land gegangen und brauchen Verstecke.', 0),
+        festkiste('laich', 'FROSCHLAICH', 'wasser', 'Die Eier liegen im flachen, warmen Wasser.', 1),
+        festkiste('reiher', 'GRAUREIHER', 'jaeger', 'Dieser Vogel fängt Frösche.', 2),
+        festkiste('heuschrecke', 'HEUSCHRECKE', 'wiese', 'Sie frisst Gras und wird selbst vom Frosch gefressen.', 3),
+        festkiste('quappe', 'KAULQUAPPE', 'wasser', 'Sie atmet mit Kiemen.', 4),
+        festkiste('natter', 'RINGELNATTER', 'jaeger', 'Diese Schlange frisst Frösche.', 5),
+      ],
+    },
+  },
+];

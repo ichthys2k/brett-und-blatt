@@ -1,0 +1,1 @@
+**27.12.2026 – Leuchten am PC standardmäßig an.** Auf Cornelius' Wort läuft das Leuchten in Mutschelbach (`packages/welt3d/src/leuchten/Leuchten.tsx`) am Rechner ab Grafikstufe 4 von 5 jetzt ohne Adress-Zusatz; `?bloom=0` schaltet es ab. Handy, Tablet, Brille und kleinere Stufen bleiben ohne. Die Bildrate auf echter Grafikhardware ist ungemessen.

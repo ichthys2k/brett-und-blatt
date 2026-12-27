@@ -13,6 +13,8 @@ import { CONSOLE_TABS, neighborTab, placeForRoute, type ConsoleTab } from './con
 import { BrezelbachBar } from './BrezelbachBar';
 import { SystemMenu } from './SystemMenu';
 import { useKnsLayout } from './useKnsLayout';
+import { headPicture } from './pictures';
+import { useUiSounds } from '../lib/uiSound';
 import './console.css';
 import { logoTap } from '../lib/snesEgg';
 
@@ -164,6 +166,7 @@ export function ConsoleFrame({
   game?: { back: string; center: ReactNode };
   children: ReactNode;
 }) {
+  useUiSounds();
   const layout = useKnsLayout();
   const portrait = layout === 'portrait';
   const sticker = useActiveLook() === 'sticker';
@@ -174,6 +177,7 @@ export function ConsoleFrame({
   const place = placeForRoute(route.name, route.name === 'home' ? route.filter : undefined);
   const entry = CONSOLE_TABS.find((candidate) => candidate.id === tab);
   const subTabs = entry?.sub ?? [];
+  const head = game ? undefined : headPicture(route.name, route.name === 'home' ? route.filter : undefined);
   const sub = place && place.tab === tab ? place.sub : null;
   const [quickOpen, setQuickOpen] = useState(false);
   const subEntry = subTabs.find((candidate) => candidate.id === sub);
@@ -241,6 +245,7 @@ export function ConsoleFrame({
       <WorldReturn />
       <main className="kns-main" data-scroll-container>
         <PlaceHeading label={placeLabel} />
+        {head && <img className="kns-head-picture" src={head} alt="" />}
         {children}
       </main>
       {bar && !game && tabs}

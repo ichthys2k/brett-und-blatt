@@ -176,7 +176,8 @@ try {
       if (m.type() === 'error' && !/Failed to load resource|klaenge|\.mp3|bibelquiz\/fragen|kompendium\/(fragen|star-trek|star-wars)|wortspiele\/|klassenspiele\/|WebSocket connection to '[^']*\/rooms\/open'/i.test(m.text())) errors.push(m.text());
     });
     try {
-      await page.goto(`${base}#/neu/${id}`);
+      // `ansicht=2d`: Turmbau führt sonst gleich an den Stausee.
+      await page.goto(`${base}#/neu/${id}?ansicht=2d`);
       await page.locator('h1').waitFor({ timeout: 10_000 });
       const setupOverflow = await page.evaluate(() => Math.round(document.documentElement.scrollWidth - window.innerWidth));
       if (setupOverflow > 1) problems.push(`${id}: Einrichtung ragt ${setupOverflow} px über den rechten Rand`);
@@ -417,8 +418,8 @@ try {
   }
   // 3D-Modus (Tisch-Baukasten S2, #965): Jedes Spiel mit `src/tisch.ts` startet im Querformat in 3D, zeigt den
   // Tisch, hat eine Zugliste und lässt sich per Tastatur ziehen; im Hochformat bleibt es beim flachen Spielfeld.
-  // Schach hat in der Web-App sein eigenes 3D-Brett (`schach3d`); sein `tisch.ts` dient nur der VR-App (S3b).
-  const OWN_3D = new Set(['chess']);
+  // Schach hat in der Web-App sein eigenes 3D-Brett (`schach3d`), Turmbau den Stausee in Mutschelbach.
+  const OWN_3D = new Set(['chess', 'tower-climb']);
   const tableGames = ids.filter((id) => !OWN_3D.has(id) && existsSync(new URL(`packages/games/${id}/src/tisch.ts`, root)));
   for (const id of tableGames) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });

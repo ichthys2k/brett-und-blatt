@@ -75,6 +75,12 @@ import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
+import { flaeche as bahnFlaeche } from '../schlitten/bahn';
+import { BERG as GONDEL_BERG, TAL as GONDEL_TAL } from '../schlitten/gondel';
+import { Gondelbahn } from './Gondel';
+import { Schlittenbahn } from './Schlitten';
+import { schlittenOrt, useSchlitten, type SchlittenSzene } from './useSchlitten';
+import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_HUD } from '../hud';
 import { Golf } from './Golf';
@@ -109,6 +115,11 @@ import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schne
 import { KartenReise, ReiseListe } from './KartenReise';
 import { LandMinikarte, Landkarte } from './Landkarte';
 import type { KartenLage, Marke } from '../karte/ansicht';
+import { kachelnZu } from '../karte/kacheln';
+import { kartenEintraege } from '../karte/namen';
+import { STIL_GEMALT } from '../karte/stil';
+import { stempelBild } from '../stempelBilder';
+import { karteTafel, stempelTafel, vrSichtNach, vrStartSicht, zieleTafel, type VrSicht } from '../vrKarte';
 import { GREIF_STATIONEN, absteigen, flugLage, flugSchritt, flugTempo, flugStart, greifHorste, greifStation, horstAn, naechsterHalt, type Flug, type Horst } from '../greifen';
 import { Fahrtwind, Greife, REITHOEHE, type GreifLage } from './Greifen';
 import { Greifenkarte } from './Greifenkarte';
@@ -186,7 +197,8 @@ import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn,
 import { FroschZeichnung } from './Froschort';
 import { AuftragZeichnung, auftragAktiv } from './Auftraege';
 import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type AuftragsBau, type Lage } from '../auftraege';
-import { AUFTRAEGE, auftragMitId } from '../auftragsDaten';
+import { AUFTRAEGE, FEST_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
+import { FestSchmuck, type FestBild } from './FestSchmuck';
 import type { Stelle } from '../geschichtsort';
 import { Gelaende } from './Gelaende';
 import { Trauf } from './Trauf';
@@ -295,6 +307,8 @@ export interface AuftragAnbindung {
   onTeil(teil: string): void;
   /** Rundum ist alles verbaut: Der Auftrag braucht einen Weg ohne die Welt. */
   onOhneOrt(): void;
+  /** Nur beim Fest: was auf der Festwiese zu sehen ist. */
+  fest?: FestBild;
 }
 
 /** Ein Ort mit Geschichte, so wie die Bühne ihn braucht: Stellen, Tafel, Karte und Schnellreise. */
@@ -370,6 +384,8 @@ export interface MutschelbachWorldViewProps {
   werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; /** Feste Körper der Zutat; ändern sie sich, lädt die Physik neu. */ blocker?: readonly Blocker[] };
   /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
   arrival?: string | null;
+  /** Am Stausee zurück zu Turmbau in 2D (Spielseite). */
+  onStauseeFlach?: (() => void) | undefined;
   /** Ein Fenster der Web-App liegt über der Welt: die Steuerung ruht. */
   overlayOpen?: boolean;
   /** Leuteband (Party, Raum, Stumm/Ausblenden/Melden) aus der Web-App. */
@@ -496,6 +512,8 @@ interface SceneProps {
   turm: TurmSzene;
   /** Stausee auf der Alb. */
   see: SeeSzene;
+  /** Probefahrt auf der Schlittenbahn. */
+  schlitten: SchlittenSzene;
   /** Ein Tor zu einer Nebenwelt (oder zurück) ist in Reichweite. */
   onTor: (tor: TorNah | null) => void;
   /** Greifenreisen (#2409): die Horste, der laufende Flug und was die Szene davon meldet. */
@@ -578,7 +596,7 @@ interface MitmachSzene {
 const WEIT_WEG: readonly [number, number, number] = [0, -10_000, 0];
 
 /** Was die große VR-Tafel zeigt. */
-type VrTafelAnsicht = VrSagenAnsicht | 'ort' | 'greif' | 'reise' | 'reise-land';
+type VrTafelAnsicht = VrSagenAnsicht | 'ort' | 'greif' | 'reise' | 'reise-land' | 'karte' | 'buch' | 'ziele';
 
 interface VrSzene {
   presenting: boolean;
@@ -646,7 +664,7 @@ const HINWEISLEISTE = 68;
 
 const FARBEN_GL = { antialias: true, ...FARBKURVE };
 
-function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
+function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -940,6 +958,11 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   const gemeldetFuer = useRef<object | null>(null);
   const sprungLatch = useRef(false);
   const aktionLatch = useRef(false);
+  const sprungGehalten = useRef(false);
+  const warSchlitten = useRef(false);
+  const stationNah = useRef<'tal' | 'berg' | null>(null);
+  const warFov = useRef(false);
+  const kameraZiel = useMemo(() => new Vector3(), []);
   const vorigesPhys = useRef<CharacterMotionState | null>(null);
 
   // Szenenwechsel: Der Stand der alten Physik gilt nicht mehr, bis die neue läuft.
@@ -966,6 +989,11 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         physikRef.current = null;
         flieger.current.delete('ich');
         greif.onEnde(null);
+      }
+      // Und Schlittenfahrt oder Gondel (ohne den Sprung an die Talstation).
+      if (schlitten.lageRef.current.aktiv || schlitten.lageRef.current.gondel !== null) {
+        schlitten.ende();
+        warSchlitten.current = false;
       }
       // Auch die Runde am Turm.
       if (turm.lageRef.current.aktiv) {
@@ -1001,7 +1029,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       delete (w as { __mutschelPos?: () => number[] }).__mutschelPos;
       warpRef.current = null;
     };
-  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde, golf.apiRef, golf.onAbbruch, mitmachen.fahrtRef, mitmachen.onFahrtEnde, turm.lageRef, turm.onAbbruch, see.lageRef, see.onAbbruch]);
+  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde, golf.apiRef, golf.onAbbruch, mitmachen.fahrtRef, mitmachen.onFahrtEnde, turm.lageRef, turm.onAbbruch, see.lageRef, see.onAbbruch, schlitten.lageRef, schlitten.ende]);
 
   // In VR gleitet man mit dem linken Stick (kein Teleport: die Stadt hat kein Blockraster zum Zielen).
   useEffect(() => {
@@ -1023,7 +1051,9 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     const fahrt = mitmachen.fahrtRef.current;
     // Auf dem Greifen und im Boot lenkt die Eingabe nicht die Figur: danach steht sie wieder.
     if (flug || fahrt) manager.stopAutoRun();
-    const offen = overlayRef.current || flug !== null || fahrt !== null;
+    const rodelt = schlitten.lageRef.current.aktiv;
+    const gondelt = schlitten.lageRef.current.gondel !== null;
+    const offen = overlayRef.current || flug !== null || fahrt !== null || rodelt || gondelt;
     // Minigolf: Am Ball zielen und schlagen die Eingaben, die Figur geht von selbst mit.
     const golfApi = golf.apiRef.current;
     const amBall = golfApi.aktiv && !flug && !fahrt;
@@ -1188,6 +1218,48 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         vx = vz = 0;
         mitmachen.onFahrtEnde(true);
       }
+    } else if (rodelt) {
+      // Schlittenbahn: Die Fahrt rechnet für sich, die Figur sitzt auf dem Schlitten.
+      manager.stopAutoRun();
+      schlitten.bild(dt, {
+        seite: overlayRef.current ? 0 : smp.input.move[0],
+        ducken: smp.input.crouchHeld === true || smp.input.move[1] > 0.5,
+        bremsen: smp.input.move[1] < -0.5,
+        sprung: smp.input.jumpHeld && !sprungGehalten.current,
+      });
+      sprungGehalten.current = smp.input.jumpHeld;
+      const f = schlitten.lageRef.current.f;
+      const o = schlittenOrt(schlitten.bahn, f.s, f.d, f.y);
+      s.pos = o.pos;
+      pose.current.motion = undefined;
+      pose.current.yaw = Math.atan2(o.vor[0], o.vor[1]);
+      s.yaw = pose.current.yaw - Math.PI;
+      clip = 'sitzen';
+      grounded = !f.luft;
+      physikRef.current = null;
+      teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+      warSchlitten.current = true;
+    } else if (gondelt) {
+      // Seilbahn: Die Figur steht in der Kabine, die Physik ruht.
+      manager.stopAutoRun();
+      const g = schlitten.gondelBild(dt);
+      s.pos = g.oben ? [GONDEL_BERG[0] - 6, welt.relief.y(GONDEL_BERG[0] - 6, GONDEL_BERG[1] - 6), GONDEL_BERG[1] - 6] : g.pos;
+      pose.current.motion = undefined;
+      pose.current.yaw = g.dreh;
+      clip = 'stehen';
+      physikRef.current = null;
+      if (g.oben) teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
+      teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+    } else if (warSchlitten.current) {
+      // Fahrt beendet: neben die Gondel im Tal.
+      warSchlitten.current = false;
+      s.pos = [GONDEL_TAL[0] - 7, welt.relief.y(GONDEL_TAL[0] - 7, GONDEL_TAL[1] - 5), GONDEL_TAL[1] - 5];
+      teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
+      physikRef.current = null;
+      teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
     } else if (see.lageRef.current.reitet) {
       // Stausee: Die Figur steht oben auf ihrem Turm, die Physik ruht.
       const platz = see.lageRef.current.ich ?? 0;
@@ -1326,6 +1398,12 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     if (abschlag === null && !flug && !fahrt && !dort && !amBall && liegt.bahn !== null && liegt.schlaege > 0) {
       const o = golfLage.bahnen[liegt.bahn - 1]!;
       if (Math.hypot(o[0] + liegt.ball[0] / 1024 - s.pos[0], o[2] + liegt.ball[2] / 1024 - s.pos[2]) < 2.3) abschlag = liegt.bahn;
+    }
+    const bei = (o: readonly [number, number]): boolean => Math.hypot(s.pos[0] - o[0], s.pos[2] - o[1]) < 14;
+    const station = flug || fahrt || dort || rodelt || gondelt ? null : bei(GONDEL_TAL) ? 'tal' : bei(GONDEL_BERG) ? 'berg' : null;
+    if (station !== stationNah.current) {
+      stationNah.current = station;
+      schlitten.setStation(station);
     }
     const amSee = !flug && !fahrt && !dort && !see.lageRef.current.aktiv && anSeeTafel(s.pos[0], s.pos[2]);
     if (amSee !== seeNah.current) {
@@ -1533,11 +1611,34 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
           camera.updateProjectionMatrix();
         }
       }
+      if (schlitten.lageRef.current.aktiv) {
+        // Rennkamera: tief hinter dem Schlitten, mit wachsendem Tempo weiter Blickwinkel.
+        const f = schlitten.lageRef.current.f;
+        const hinten = schlittenOrt(schlitten.bahn, Math.max(0, f.s - 7), f.d * 0.55, 0);
+        const bodenHinten = bahnFlaeche(schlitten.bahn, f.s - 7, f.d * 0.55).y;
+        const ziel: [number, number, number] = [hinten.pos[0], Math.max(bodenHinten + 1.6, f.y + 2.6), hinten.pos[2]];
+        const [vx0, vz0] = hinten.vor;
+        if (f.s < 12) ziel[0] -= vx0 * 6, (ziel[2] -= vz0 * 6);
+        const nah = camera.position.distanceToSquared(kameraZiel.set(...ziel)) < 900;
+        camera.position.lerp(kameraZiel, nah ? 1 - Math.exp(-dt * 9) : 1);
+        const vorn = schlittenOrt(schlitten.bahn, f.s + 9, f.d * 0.4, 0);
+        camera.lookAt(vorn.pos[0], f.y + 0.2 + (bahnFlaeche(schlitten.bahn, f.s + 9, f.d * 0.4).y - bahnFlaeche(schlitten.bahn, f.s, f.d).y) * 0.7, vorn.pos[2]);
+        if (camera instanceof PerspectiveCamera) {
+          const fov = KAMERA_FOV + (prefersReducedMotion() ? 0 : Math.min(22, Math.max(0, f.v - 8) * 0.9));
+          camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 4));
+          camera.updateProjectionMatrix();
+        }
+        warFov.current = true;
+      } else if (warFov.current && camera instanceof PerspectiveCamera) {
+        warFov.current = false;
+        camera.fov = KAMERA_FOV;
+        camera.updateProjectionMatrix();
+      }
       // Die eigene Figur steht dann nicht im Bild.
-      const verdeckt = !amBall && (kamera.hideFigure || Boolean(tisch));
+      const verdeckt = !amBall && !schlitten.lageRef.current.aktiv && (kamera.hideFigure || Boolean(tisch));
       if (verdeckt !== ichAnsicht) setIchAnsicht(verdeckt);
       // In der Ich-Ansicht blickt die Figur dorthin, wohin man schaut.
-      if (zoomRef.current === 0 && !flug && !amBall) pose.current.yaw = s.yaw + Math.PI;
+      if (zoomRef.current === 0 && !flug && !amBall && !schlitten.lageRef.current.aktiv) pose.current.yaw = s.yaw + Math.PI;
     }
     warInVr.current = xrSession !== null;
     const unter = !dort && xrSession === null && camera.position.y < WASSER_Y && welt.relief.y(camera.position.x, camera.position.z) < WASSER_Y;
@@ -1639,6 +1740,8 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
       <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
       <FlussWasser schlicht={vr.presenting || sparsam} />
+      <Gondelbahn seil={schlitten.seil} lageRef={schlitten.lageRef} />
+      <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} />
       <Parcours
         physikRef={physikRef}
         pushRef={pushRef}
@@ -1706,6 +1809,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         {auftraege.map((a) => (
           <AuftragZeichnung key={a.bau.daten.id} bau={a.bau} erledigt={a.anbindung.tat} lage={a.lage} zeichen={a.anbindung.zeichen} figur={state} vr={vr.presenting} />
         ))}
+        {auftraege.map((a) => a.anbindung.fest && <FestSchmuck key="fest-schmuck" welt={welt} bild={a.anbindung.fest} />)}
         {froschBau && froschStory && <FroschZeichnung ort={froschBau} hoehe={welt.relief.y} ziele={froschStory.ziele} vr={vr.presenting} />}
         {tore.tore.map((t) => (
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
@@ -1925,7 +2029,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt, onStauseeFlach }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -1955,6 +2059,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const auftrag = arrival ? auftragMitId(arrival) : undefined;
     if (auftrag) return { x: auftrag.ankunft[0], z: auftrag.ankunft[1], yaw: auftrag.ankunft[2] };
     if (arrival === MARKT_ANKUNFT) return { x: MARKT_START[0], z: MARKT_START[1], yaw: MARKT_START[2] };
+    // Von der Spielseite Turmbau: auf die Dammkrone, das Fenster zur Runde geht gleich auf.
+    if (arrival === 'stausee') return { x: SEE_START.x, z: SEE_START.z, yaw: SEE_START.yaw };
     // Aus einem Link („Hin da“ unter „Was ist neu?“): Turmplatz oder ein Ziel der Schnellreise.
     const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
     if (link) return { x: link.x, z: link.z, yaw: link.yaw };
@@ -2094,7 +2200,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const glockenBau = useMemo(() => glockenOrt(welt), [welt]);
   const froschBau = useMemo(() => froschOrt(welt), [welt]);
   // --- Aufträge (#2452): Was man trägt, gilt nur für diesen Besuch; gemeldet werden nur erledigte Teile. ---
-  const auftragsBauten = useMemo(() => new Map(AUFTRAEGE.map((d) => [d.id, auftragsBau(welt, d)])), [welt]);
+  const auftragsBauten = useMemo(() => new Map([...AUFTRAEGE, ...FEST_AUFTRAEGE].map((d) => [d.id, auftragsBau(welt, d)])), [welt]);
   const [lagen, setLagen] = useState<Readonly<Record<string, Lage>>>({});
   const auftraege = useMemo(
     () =>
@@ -2104,6 +2210,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       }),
     [anbindungen, auftragsBauten, lagen],
   );
+  // Kein Platz in der Stadt: Die App erfährt es, und das Quest-Buch bietet einen Weg ohne die Welt.
+  useEffect(() => {
+    for (const anbindung of anbindungen ?? []) if (anbindung.tat && auftragsBauten.get(anbindung.id) === null) anbindung.onOhneOrt();
+  }, [anbindungen, auftragsBauten]);
   // Ein vorhandenes System (Boot, Glockenlauf, Minigolf) meldet etwas: Wer darauf wartet, hakt den Teil ab.
   const externRef = useRef<(ereignis: ExternEreignis) => void>(() => {});
   externRef.current = (ereignis) => {
@@ -2132,7 +2242,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const erledigt = anbindung.tat;
     const aktiv = auftragAktiv(bau, erledigt, lage);
     const zurueck = { label: daten.mechanik.art === 'huetten' ? 'Schaf stehen lassen' : 'Zurücklegen', bleibt: true, run: () => auftragTu(daten.id, { art: 'zuruecklegen' }) };
-    const traegt = lageHinweis(daten, lage);
+    const traegt = lageHinweis(daten, lage, erledigt ? new Set(erledigt) : undefined);
     // Auf der Karte stehen die Person oder, während der Tat, ihre Stellen; Gesuchtes nicht.
     const ziele = anbindung.zeichen ? [GEBER] : erledigt && daten.mechanik.art !== 'suchen' && daten.mechanik.art !== 'bestimmen' ? aktiv : [];
     return {
@@ -2266,7 +2376,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       return {
         titel: `Stempelstelle ${stempel.name}`,
         text: hat ? `Schon gestempelt (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length}).` : 'Hol dir den Stempel für dein Stempelbuch.',
-        buttons: [hat ? { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: !vrPresenting } : { label: 'Stempel holen', run: () => stempelHolen(stempel), bleibt: true }],
+        buttons: [hat ? { label: 'Stempelbuch', run: () => buchOeffnen(), bleibt: true } : { label: 'Stempel holen', run: () => stempelHolen(stempel), bleibt: true }],
       };
     }
     if (gast === 'tafel') {
@@ -2284,7 +2394,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                   pushRef.current('Ein Hoch auf den Stempelrundgang!', 'info');
                 },
               }
-            : { label: 'Stempelbuch', run: () => setBuchOffen(true), bleibt: !vrPresenting },
+            : { label: 'Stempelbuch', run: () => buchOeffnen(), bleibt: true },
         ],
       };
     }
@@ -2398,11 +2508,21 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [gemeinsamSpiel, gemeinsamIch]);
   const turmLaeuft = turmRunde !== null || (gemeinsamSpiel && gemeinsamIch !== null);
   // --- Stausee: Wahl, Runde gegen Bots, Wasserstand und Turmhöhen; nichts wird gespeichert. ---
+  const schlitten = useSchlitten(welt.relief.y);
+  // Sofortstart für die Probefahrt: `?schlitten=1`.
+  const schlittenStart = schlitten.start;
+  useEffect(() => {
+    const art = /[?&]schlitten=(1|rennen)\b/.exec(window.location.href)?.[1];
+    if (art) schlittenStart(art === 'rennen' ? 'rennen' : 'zeit');
+  }, [schlittenStart]);
   const seeLage = useRef<SeeLage>(neueSeeLage());
   const [seeNahDran, setSeeNah] = useState(false);
   const [seeWahlOffen, setSeeWahlOffen] = useState(false);
   const [seeWahl, setSeeWahl] = useState<SeeWahl>(SEE_STANDARD);
   const [seeRunde, setSeeRunde] = useState<number | null>(null);
+  useEffect(() => {
+    if (arrival === 'stausee') setSeeWahlOffen(true);
+  }, [arrival]);
   // Steht die eigene Figur auf ihrem Turm im Becken? Dann gibt es nichts zu steuern, und die Daumenknöpfe bleiben weg.
   const [seeReitet, setSeeReitet] = useState(false);
   const seeAbbruch = useCallback(() => {
@@ -2588,6 +2708,19 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           buttons: [{ label: 'Ins Becken', run: () => setSeeWahlOffen(true), bleibt: true }],
         }
       : null;
+  const gondelPanel: PanelModell | null =
+    schlitten.station === 'tal' && !schlitten.stand.aktiv && !schlitten.inGondel
+      ? { titel: 'Gondel aufs Mutschelhorn', text: 'Oben beginnt die Schlittenbahn.', buttons: [{ label: 'Hochfahren', run: schlitten.einsteigen }] }
+      : schlitten.station === 'berg' && !schlitten.stand.aktiv
+        ? {
+            titel: 'Schlittenbahn',
+            text: '2,4 Kilometer bis ins Tal. Sammle Sterne und spring über die Schanzen.',
+            buttons: [
+              { label: 'Rennen gegen 3', run: () => schlitten.start('rennen') },
+              { label: 'Zeitfahren', run: () => schlitten.start('zeit') },
+            ],
+          }
+        : null;
   const golfPortal = (id: string) => {
     if (id === 'minigolf') golfGehe(1);
     else onUsePortal?.(id);
@@ -2598,7 +2731,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const betretenRef = useRef<(stelle: OrtStelle) => void>(() => {});
   betretenRef.current = ({ ort, station }) => {
     const art = auftraege.find((a) => a.anbindung.id === ort)?.bau.daten.mechanik.art;
-    if (art === 'trittsteine' || art === 'huetten') auftragTu(ort, { art: 'betreten', station });
+    if (art === 'trittsteine' || art === 'huetten' || art === 'weg') auftragTu(ort, { art: 'betreten', station });
   };
   useEffect(() => {
     if (ortStelle) betretenRef.current(ortStelle);
@@ -2652,7 +2785,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   })();
   const pfosten = pfostenBei(welt, figuren.eigen[0], figuren.eigen[1]);
   const wegPanel: PanelModell | null = pfosten
-    ? { titel: 'Wegweiser', text: 'Wohin möchtest du? Eine Fahne zeigt dir den Weg.', buttons: wegZiele(welt).filter((z) => pfosten.ziele.includes(z.id) && z.name !== marke?.name).map((z) => ({ label: z.name, run: () => zeigeWeg(z) })) }
+    ? { titel: 'Wegweiser', text: 'Wohin möchtest du? Eine Fahne zeigt dir den Weg.', buttons: wegZiele(welt).filter((z) => pfosten.ziele.includes(z.id) && z.name !== marke?.name).map((z) => ({ label: z.name, run: () => zeigeWeg(z), bleibt: true })) }
     : null;
   const feldPanel = ((): PanelModell | null => {
     if (!feld || !feldAn) return null;
@@ -2668,7 +2801,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   })();
   const nachbar = nachbarn.find((n) => n.id === beiNachbar);
   const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
-  const panel = flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
+  const panel = flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
   /** Nur der Knopf, ohne Tafel: Flug, Bootsfahrt und Spiel am Ball sollen zu sehen bleiben. */
   const schlank = panel === flugPanel || panel === fahrtPanel || (golfSpielt && panel === golfPanel);
   // Feier am Gasthof: endet von selbst.
@@ -2708,6 +2841,49 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const t = window.setTimeout(() => setRuhigeKennung(rundenKennung), 400);
     return () => window.clearTimeout(t);
   }, [rundenKennung]);
+  // Große Karte, Stempelbuch und „Wohin?“ in der Brille (`vrKarte.ts`).
+  const [vrSicht, setVrSicht] = useState<VrSicht>(() => vrStartSicht([SPAWN[0], SPAWN[1]]));
+  const [vrStempel, setVrStempel] = useState<string | null>(null);
+  const [vrSeite, setVrSeite] = useState(0);
+  const [vrKachelStand, setVrKachelStand] = useState(0);
+  const vrStempelBilder = useRef(new Map<string, HTMLImageElement>());
+  useEffect(() => {
+    if (vrTafel !== 'karte') return;
+    const ab = kachelnZu(welt, STIL_GEMALT).abonniere(() => setVrKachelStand((n) => n + 1));
+    // Erst mit Zuhörer rechnet die Karte Kacheln: einmal neu malen.
+    setVrKachelStand((n) => n + 1);
+    return ab;
+  }, [vrTafel, welt]);
+  useEffect(() => {
+    if (vrTafel !== 'buch') return;
+    for (const l of STEMPEL_LAENDER) {
+      const src = stempelBild(l.id, l.farbe);
+      if (!src || vrStempelBilder.current.has(l.id)) continue;
+      const bild = new Image();
+      bild.onload = () => {
+        vrStempelBilder.current.set(l.id, bild);
+        setVrKachelStand((n) => n + 1);
+      };
+      bild.src = src;
+    }
+  }, [vrTafel]);
+  const karteOeffnen = () => {
+    if (nebenHier) {
+      pushRef.current('In dieser Nebenwelt gibt es in der Brille keine Karte.', 'info');
+      return;
+    }
+    setVrSicht(vrStartSicht(figuren.eigen));
+    setVrTafel('karte');
+  };
+  /** In der Brille als Tafel, sonst als Fenster. */
+  const buchOeffnen = () => {
+    if (vrPresenting) {
+      setVrStempel(null);
+      setVrTafel('buch');
+    } else setBuchOffen(true);
+  };
+  const vrKarteUmschalten = useRef<(() => void) | null>(null);
+  vrKarteUmschalten.current = vrPresenting ? () => (vrTafel === 'karte' ? setVrTafel(null) : karteOeffnen()) : null;
   /** Fenster: erst die Sitzung sauber beenden, dann dieselbe Aktion wie am Bildschirm. */
   const nachVr = useCallback((tu: () => void) => suspendWorldVr(vrStore, tu), [vrStore]);
   const act = () => {
@@ -2787,7 +2963,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     [],
   );
   const nearIdRef = useRef<string | null>(null);
-  nearIdRef.current = golfSpielt || golfFertig || golfNah !== null ? 'golf' : acker.panel ? 'ruebenacker' : turmNah ? 'turm' : seeNahDran ? 'stausee' : near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : faehrt ? 'boot' : stempel ? `stempel-${stempel.id}` : gast ? `gast-${gast}` : beimBoot ? 'boot' : ortStelle ? `${ortStelle.ort}-${ortStelle.station}` : feldAn ? `feld-${feldAn.art === 'beet' ? feldAn.index : 'schild'}` : null);
+  nearIdRef.current = golfSpielt || golfFertig || golfNah !== null ? 'golf' : acker.panel ? 'ruebenacker' : turmNah ? 'turm' : gondelPanel ? 'gondel' : seeNahDran ? 'stausee' : near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : faehrt ? 'boot' : stempel ? `stempel-${stempel.id}` : gast ? `gast-${gast}` : beimBoot ? 'boot' : ortStelle ? `${ortStelle.ort}-${ortStelle.station}` : feldAn ? `feld-${feldAn.art === 'beet' ? feldAn.index : 'schild'}` : null);
   useEffect(() => {
     // In der Brille halten nur offene Tafeln an; in der Runde selbst bleibt das Drehen frei.
     const vrWartet = vrTafel !== null || golfKarteOffen || turmWahlOffen || seeWahlOffen || (gemeinsam !== null && !gemeinsamSpiel && !seeSpielt);
@@ -3135,7 +3311,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       else if (id === 'wahl') zweiterKnopf.current?.();
       else if (id === 'mode') zoomRef.current = cycleOrbit(zoomRef.current);
       else if (id === 'radial') setAnsicht((a) => (a === null ? 'main' : null));
-      else if (id === 'map') setKarteOffen((o) => !o);
+      else if (id === 'map') {
+        if (vrKarteUmschalten.current) vrKarteUmschalten.current();
+        else setKarteOffen((o) => !o);
+      }
     },
     [],
   );
@@ -3265,6 +3444,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         { id: 'turmplatz', label: 'Turmplatz (Turmbau)', hint: 'Vor dem Gartentor, an die Tafel', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(TURM_START.x, TURM_START.z, TURM_START.yaw); }, attrs: { 'data-schnellreise': 'turmplatz' } },
         { id: 'ruebenacker', label: 'Königsgarten (Rübenacker)', hint: 'Bei der Streuobstwiese, an den Spieltisch', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(ACKER_ANKUNFT.x, ACKER_ANKUNFT.z, ACKER_ANKUNFT.yaw); }, attrs: { 'data-schnellreise': 'ruebenacker' } },
         { id: 'stausee', label: 'Stausee Glems', hint: 'Auf die Alb an die Infotafel', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(SEE_START.x, SEE_START.z, SEE_START.yaw); }, attrs: { 'data-schnellreise': 'stausee' } },
+        { id: 'schlittenbahn', label: 'Schlittenbahn (Probefahrt)', hint: 'Vom Mutschelhorn ins Tal gegen die Uhr', onSelect: () => { golfEnde(); aufstehen(); schlitten.start('zeit'); }, attrs: { 'data-schnellreise': 'schlitten' } },
+        { id: 'schlittenrennen', label: 'Schlittenrennen', hint: 'Gegen drei Computergegner', onSelect: () => { golfEnde(); aufstehen(); schlitten.start('rennen'); }, attrs: { 'data-schnellreise': 'schlittenrennen' } },
+        { id: 'gondel', label: 'Gondel (Talstation)', hint: 'Zur Seilbahn aufs Mutschelhorn', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(GONDEL_TAL[0] - 6, GONDEL_TAL[1] - 4); }, attrs: { 'data-schnellreise': 'gondel' } },
+        ...(schlitten.stand.aktiv ? [{ id: 'schlitten-ende', label: 'Schlittenfahrt abbrechen', onSelect: schlitten.ende, attrs: { 'data-option': 'schlitten-ende' } }] : []),
         { id: 'glockenlauf', label: 'Glockenlauf (Parcours)', hint: 'An den Start bei der Marienkirche', onSelect: zumStart, attrs: { 'data-schnellreise': 'glockenlauf' } },
         // Während des Laufs: aufhören, ohne wegzureisen; dann setzt ein Sturz nicht mehr zurück.
         ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
@@ -3310,6 +3493,36 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       else setGolfKarteOffen(false);
     }
     else if (id === 'gesten' || id === 'mehr' || id === 'reise' || id === 'reise-land') setVrTafel(id);
+    else if (id === 'karte') karteOeffnen();
+    else if (id === 'buch') buchOeffnen();
+    else if (id === 'ziele') {
+      setVrSeite(0);
+      setVrTafel('ziele');
+    } else if (id === 'marke-weg') {
+      triggerSperre.current = true;
+      setMarke(null);
+    } else if (id.startsWith('k:')) {
+      triggerSperre.current = true;
+      setVrSicht((s) => vrSichtNach(id, s, figuren.eigen));
+    } else if (id.startsWith('ziel:')) {
+      triggerSperre.current = true;
+      const e = kartenEintraege(welt).find((x) => x.id === id.slice(5));
+      if (e) zeigeWeg({ ...e, zeichen: e.zeichen ?? 'flagge', farbe: e.farbe ?? '#c62f1c' });
+    } else if (id.startsWith('z:')) {
+      const z = wegZiele(welt).find((x) => x.id === id.slice(2));
+      setVrTafel(null);
+      if (z) zeigeWeg(z);
+    } else if (id.startsWith('seite:')) {
+      triggerSperre.current = true;
+      setVrSeite(Number(id.slice(6)));
+    } else if (id.startsWith('stempel:')) {
+      triggerSperre.current = true;
+      setVrStempel(id.slice(8));
+    } else if (id === 'stempel-weg') {
+      const stelle = stellen.find((s) => s.id === vrStempel);
+      setVrTafel(null);
+      if (stelle) zeigeWeg({ id: `stempel-${stelle.id}`, name: `Stempel ${stelle.name}`, x: stelle.x, z: stelle.z, zeichen: 'flagge', farbe: '#2f6c3d' });
+    }
     else if (id.startsWith('reise:')) {
       setVrTafel(null);
       const ziel = id.slice(6);
@@ -3394,6 +3607,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                 ? { model: reiseTafel('stadt', [...SCHNELLREISE, ...(story && muehlenBau ? [{ id: 'muehle', name: 'Mühle an der Echaz' }] : [])]), onPress: vrWahl }
                 : vrTafel === 'reise-land'
                   ? { model: reiseTafel('land', LANDZIELE), onPress: vrWahl }
+                  : vrTafel === 'karte'
+                    ? { model: karteTafel(kachelnZu(welt, STIL_GEMALT), kartenEintraege(welt), vrSicht, kartenLage, vrKachelStand), onPress: vrWahl }
+                    : vrTafel === 'buch'
+                      ? { model: stempelTafel(gesammelt, vrStempel, vrStempelBilder.current, (id) => stellen.some((s) => s.id === id)), onPress: vrWahl }
+                      : vrTafel === 'ziele'
+                        ? { model: zieleTafel(wegZiele(welt), vrSeite, marke?.name), onPress: vrWahl }
             : { model: sagenTafel(vrTafel, { blase: blasePref, ruhe }), onPress: vrWahl },
     };
   };
@@ -3454,6 +3673,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             onAusgang: golfAusgang,
           }}
           turm={{ lageRef: turmLage, aktiv: turmLaeuft, onNah: setTurmNah, onAbbruch: turmAbbruch }}
+          schlitten={schlitten}
           see={{ lageRef: seeLage, aktiv: seeLaeuft, onNah: setSeeNah, onAbbruch: seeAbbruch }}
           greif={{ horste, flugRef, fliegt: flug !== null, onHorst: setHorst, onEnde: flugEnde }}
           feld={{ parzellen, eigene: eigeneParzelle, beete: feld?.beete ?? [], nachbarn, onNah: setFeldAn, onNachbar: setBeiNachbar }}
@@ -3511,7 +3731,16 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
           modeButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
           keyLegend: <KeyLegend entries={legende} />,
-          run: golfSpielt ? (
+          run: schlitten.stand.aktiv ? (
+            <RunTrack
+              phase={schlitten.stand.wartet > 0 ? 'ready' : 'running'}
+              timeMs={schlitten.stand.wartet > 0 ? null : schlitten.stand.zeitMs}
+              label={schlitten.stand.art === 'rennen' ? `Rennen: Platz ${schlitten.stand.platz} von 4` : 'Zeitfahren'}
+              progress={{ done: schlitten.stand.zwischen, total: 3, noun: 'Zwischenzeiten' }}
+              bestMs={schlitten.stand.art === 'zeit' ? schlitten.bestMs : null}
+              note={schlitten.stand.wartet > 0 ? `Gleich geht’s los: ${schlitten.stand.wartet} · links/rechts lenken, vor ducken, zurück bremsen` : `${schlitten.stand.kmh} km/h · ${schlitten.stand.sterne} Sterne`}
+            />
+          ) : golfSpielt ? (
             <GolfLeiste runde={golfRunde} stand={golfStand} />
           ) : laufStand.lauf.phase === 'running' || laufStand.imGebiet ? (
               <RunTrack
@@ -3523,7 +3752,19 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                 note={`Mutscheln ${gefunden.size} von ${MUTSCHELN.length}`}
               />
             ) : null,
-          result: ergebnis ? (
+          result: schlitten.ergebnis ? (
+            <ResultCard
+              title={schlitten.ergebnis.art === 'rennen' ? `Platz ${schlitten.ergebnis.platz} von ${schlitten.ergebnis.teilnehmer}!` : 'Im Ziel!'}
+              timeMs={schlitten.ergebnis.ms}
+              bestMs={schlitten.ergebnis.art === 'zeit' ? (schlitten.bestMs ?? schlitten.ergebnis.ms) : null}
+              newBest={schlitten.ergebnis.newBest}
+              note={`${schlitten.ergebnis.punkte.summe} Punkte: Sterne ${schlitten.ergebnis.punkte.sterne}, Sprünge ${schlitten.ergebnis.punkte.sprung}, Tempo ${schlitten.ergebnis.punkte.tempo}${schlitten.ergebnis.punkte.sauber ? `, ohne Rempler ${schlitten.ergebnis.punkte.sauber}` : ''}${schlitten.ergebnis.punkte.platz ? `, Platz ${schlitten.ergebnis.punkte.platz}` : ''}`}
+              againLabel="Nochmal"
+              backLabel="Absteigen"
+              onAgain={() => schlitten.start(schlitten.ergebnis?.art)}
+              onBack={schlitten.ende}
+            />
+          ) : ergebnis ? (
             <ResultCard
               title="Die Glocke läutet!"
               timeMs={ergebnis.ms}
@@ -3585,7 +3826,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           />
         )}
         {turmWahlOffen && <TurmWahlFenster wahl={turmWahl} onWahl={setTurmWahl} onStart={turmStart} onClose={() => setTurmWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
-        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
+        {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} onFlach={onStauseeFlach} />}
         {seeRunde !== null && <SeeSpiel key={seeRunde} wahl={seeWahl} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={seeBeginn} onEnde={seeEnde} vr={vrFenster} />}
         {turmRunde !== null && <TurmSpiel key={turmRunde} wahl={turmWahl} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={turmNochmal} onEnde={turmEnde} vr={vrFenster} />}
         {gemeinsam && !gemeinsamSpiel && !seeSpielt && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} vr={vrFenster} />}

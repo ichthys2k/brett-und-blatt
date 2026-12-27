@@ -1,5 +1,6 @@
 import { aufAlbtrauf, aufstiegAbstand } from '../src/albtrauf';
 import { describe, expect, it } from 'vitest';
+import { massiv } from '../src/gebirge';
 import { gratHoehe } from '../src/kranz';
 import { seedNumber } from '../src/rng';
 import { ACHALM, echazDistance, traufZ } from '../src/geografie';
@@ -47,6 +48,8 @@ describe('Relief (Gelände, glatt)', () => {
       for (let z = -1200; z <= 1200; z += 24) {
         // Die Grate zwischen den Ländern sind mit Absicht steil (nur die Pässe führen hindurch).
         if (gratHoehe(seedNumber(WELT_SEED), x, z, Infinity) > 0) continue;
+        // Und die Hochalb: ein Gebirge, durch das Wege führen (`gebirge.test.ts`).
+        if (massiv(seedNumber(WELT_SEED), x, z) > 0) continue;
         // Ebenso die Felswand unter dem Schlösschen Lichtenstein.
         if (aufAlbtrauf(x, z) || aufstiegAbstand(x, z) < 12) continue;
         n += 1;

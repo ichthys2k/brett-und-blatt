@@ -263,6 +263,11 @@
   "wetter-donner-fern": { "file": "thunder_distant.mp3", "gain": 0.3 },
   "wetter-donner-weit": { "file": "donner_weit.mp3", "gain": 0.9 },
   "wetter-donner-rollend": { "file": "donner_rollend.mp3", "gain": 0.9 },
+  "fz-fallgatter": { "file": "fz_fallgatter.mp3", "gain": 0.85 },
+  "fz-gleitschirm": { "file": "fz_gleitschirm.mp3", "gain": 0.85 },
+  "fz-laterne": { "file": "fz_laterne.mp3", "gain": 0.85 },
+  "fz-winde": { "file": "fz_winde.mp3", "gain": 0.85 },
+  "fz-schritt": { "file": "fz_schritt.mp3", "gain": 0.7 },
   "wetter-donner-kurz": { "file": "donner_kurz.mp3", "gain": 0.9 },
   "wetter-donner-tief": { "file": "donner_tief.mp3", "gain": 1 },
   "tier-hahn": { "file": "rooster_crow.mp3", "end": 1.04, "gain": 0.6 },
@@ -301,5 +306,13 @@
   "sg-schlitten-stopp": { "file": "sg_schlitten_stopp.mp3", "end": 2.14, "gain": 0.9 },
   "sg-schlitten-fahrt": { "file": "sg_schlitten_fahrt.mp3" },
   "sg-sturm": { "file": "sg_sturm.mp3" },
-  "sg-lagerfeuer": { "file": "sg_lagerfeuer.mp3" }
+  "sg-lagerfeuer": { "file": "sg_lagerfeuer.mp3" },
+  "ui-holz-tippen": { "file": "ui_holz_tippen.mp3", "gain": 0.45 },
+  "ui-holz-bestaetigen": { "file": "ui_holz_bestaetigen.mp3", "gain": 0.5 },
+  "ui-holz-abbrechen": { "file": "ui_holz_abbrechen.mp3", "gain": 0.5 },
+  "ui-holz-belohnung": { "file": "ui_holz_belohnung.mp3", "gain": 0.7 },
+  "kulisse-bach": { "file": "kulisse_bach.mp3" },
+  "kulisse-wind": { "file": "kulisse_wind.mp3" },
+  "kulisse-lagerfeuer": { "file": "kulisse_lagerfeuer.mp3" },
+  "kulisse-glocke": { "file": "kulisse_glocke.mp3" }
 }
