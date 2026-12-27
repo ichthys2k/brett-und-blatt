@@ -808,7 +808,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     titel: 'Gipfelblick',
     hinweis: 'Zu Bergführer Kolk auf den Gipfel des Mutschelhorns',
     ankunft: [-1555, 1357, 0],
-    geber: { name: 'Bergführer Kolk', figur: 'rabe', platz: [-1553, 1354] },
+    geber: { name: 'Bergführer Kolk', figur: 'rabe', platz: [-1551, 1354] },
     mechanik: {
       art: 'peilen',
       fernrohr: { id: 'fernrohr', name: 'Fernrohr', platz: [-1553, 1347] },
