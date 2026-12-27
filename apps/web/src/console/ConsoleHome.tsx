@@ -15,6 +15,7 @@ import { navigate, paths } from '../lib/router';
 import { storage } from '../lib/storage';
 import { navStickerUrl } from '../lib/tileSticker';
 import { WorldTile } from './dreiD/ConsoleThreeD';
+import { DIRECT_GAMES } from '../lib/directGames';
 import { featuredWorlds, LOBBY_WORLD_ID, worldGenreLabel, worldSymbol } from '../lib/worlds';
 import { ConsoleFrame } from './ConsoleFrame';
 import { GameTile, useTileArt } from './GameTile';
@@ -171,6 +172,11 @@ export function ConsoleHome() {
                 </li>
               );
             })}
+            {DIRECT_GAMES.map((game) => (
+              <li key={`worlds:${game.id}`}>
+                <WorldTile game={game} autoFocus={false} idPrefix="worlds" />
+              </li>
+            ))}
           </KnsShelf>
         )}
         {groups.slice(0, START_GROUPS).map((group) => (
