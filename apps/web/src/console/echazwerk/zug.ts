@@ -10,7 +10,7 @@ import type { Bau } from './protokoll';
 export const bretterZahl = (n: number): string => (n === 1 ? '1 Brett' : `${n} Bretter`);
 
 /** Die freie Fabrik und die erste Stufe bauen ohne Material. */
-export const SPEC: BauSpec = { ...WORK_SITES[0]!, charged: false };
+export const SPEC: BauSpec = { ...WORK_SITES[0]!, charged: false, gesperrt: [BUILDING['hill-pasture']] };
 
 /** Werkort mit dem, was in den Spielstufen dazukommt. */
 export interface BauSpec extends SiteSpec {
@@ -18,16 +18,35 @@ export interface BauSpec extends SiteSpec {
   kanal?: number;
   /** Feld oben links des Sägebocks (2 × 2), dort wird nicht gebaut. */
   bock?: number;
+  /** Häuser, die es an diesem Ort nicht gibt, auch nicht aus einem Bauplan. */
+  gesperrt?: readonly number[];
 }
 
 /** Der Mühlkanal und der Sägebock der Spielstufen, in Feldern. */
 export const KANAL = 10;
 export const BOCK = 40 * WORK_SITES[0]!.width + 60;
 
-/** Ab Stufe 2 kosten Werkstätten Bretter, und die Zahl der Häuser ist begrenzt (Gesamtplan, Spielphasen). */
-export function stufenSpec(epoche: number): BauSpec {
+/** Die Kennungen der beiden Werkorte, wie im Kern. */
+export const PFULLINGEN = WORK_SITES[0]!.id;
+export const ENINGEN = WORK_SITES[1]!.id;
+export const ortName = (ort: number): string => WORK_SITES.find((s) => s.id === ort)!.name;
+
+/** Ab dieser Stufe gibt es Eningen und die Güterbahn. */
+export const BAHNSTUFE = 7;
+
+/** In Eningen gibt es keinen Fluss: kein Brunnen, kein Wasserrad, keine Wellen. Statt der Schafweide steht dort die Albweide. */
+export const OHNE_FLUSS: readonly number[] = [BUILDING.well, BUILDING['water-wheel'], BUILDING.shaft, BUILDING.pasture];
+const OHNE_ALB: readonly number[] = [BUILDING['hill-pasture']];
+
+/**
+ * Ab Stufe 2 kosten Werkstätten Bretter, und die Zahl der Häuser ist begrenzt (Gesamtplan, Spielphasen). In Stufe 7 passen
+ * an beide Werkorte zusammen 400.
+ */
+export function stufenSpec(epoche: number, ort = PFULLINGEN): BauSpec {
   if (epoche < 2) return SPEC;
-  return { ...SPEC, charged: true, maxMachines: epoche === 2 ? 25 : epoche === 3 ? 45 : epoche === 4 ? 80 : epoche === 5 ? 140 : 200, bock: BOCK, ...(epoche >= 3 ? { kanal: KANAL } : {}) };
+  if (ort === ENINGEN) return { ...WORK_SITES[1]!, charged: true, maxMachines: 120, bock: BOCK, gesperrt: OHNE_FLUSS };
+  const maxMachines = [25, 45, 80, 140, 200, 280][epoche - 2]!;
+  return { ...SPEC, charged: true, maxMachines, bock: BOCK, ...(epoche >= 3 ? { kanal: KANAL } : {}), gesperrt: OHNE_ALB };
 }
 
 /** Liegt das Feld auf dem Sägebock? */
@@ -113,7 +132,8 @@ export function aenderungFuer(plot: Plot, zug: Zug): { edit: Edit; grund: null }
     }
     case 'haus': {
       if (BUILDINGS[zug.type]?.kind === 'sorter' && zug.ware < 0) return nein('Wähle zuerst, welche Ware geradeaus fährt.');
-      const { kanal } = plot.spec as BauSpec;
+      const { kanal, gesperrt } = plot.spec as BauSpec;
+      if (gesperrt?.includes(zug.type)) return nein(gesperrtGrund(zug.type));
       if (zug.type === BUILDING['water-wheel'] && kanal !== undefined) {
         // Das Rad rastet in den Kanal ein, wenn man nah genug zielt.
         const y = Math.floor(zug.feld / plot.width);
@@ -129,6 +149,7 @@ export function aenderungFuer(plot: Plot, zug: Zug): { edit: Edit; grund: null }
     case 'wellen': {
       const felder = [...new Set(zug.felder)].filter((f) => !plot.owner[f] && !plot.lanes[f * 2] && !plot.lanes[f * 2 + 1] && !amBock(plot.spec, f));
       if (felder.length === 0) return nein('Hier ist kein Platz für eine Welle.');
+      if ((plot.spec as BauSpec).gesperrt?.includes(BUILDING.shaft)) return nein(gesperrtGrund(BUILDING.shaft));
       return pruefe(plot, { addBuildings: felder.map((at, i) => ({ id: plot.nextBuilding + i, type: BUILDING.shaft, at, recipe: -1, filter: -1 })) });
     }
     case 'abreissen': {
@@ -146,9 +167,14 @@ export function aenderungFuer(plot: Plot, zug: Zug): { edit: Edit; grund: null }
   }
 }
 
+/** Was es an diesem Ort nicht gibt, und warum. */
+export const gesperrtGrund = (type: number): string =>
+  `${BUILDINGS[type]!.name}: ${type === BUILDING['hill-pasture'] ? 'Die Albweide gibt es nur in Eningen.' : 'Das gibt es in Eningen nicht, dort fließt kein Fluss.'}`;
+
 /** Kanal und Sägebock gehören nicht zur Baufläche. Wellen dürfen in den Kanal. */
 function verboten(plot: Plot, type: number, at: number): string | null {
-  const { kanal } = plot.spec as BauSpec;
+  const { kanal, gesperrt } = plot.spec as BauSpec;
+  if (gesperrt?.includes(type)) return gesperrtGrund(type);
   const { width, height, kind } = BUILDINGS[type]!;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) if (amBock(plot.spec, at + y * plot.width + x)) return 'Da steht der Sägebock.';

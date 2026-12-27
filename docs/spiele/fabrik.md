@@ -24,6 +24,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A6 | Echazwerk: Stufen 2 und 3 (Lager, Weiche, Esel, Sägebock, Wasserrad und Wellen) | gebaut 27.12.2026, unverlinkt; mit Kindern nicht erprobt |
 | A7 | Echazwerk: Stufe 4 „Zunftstadt“ (Färberei, Sortierweiche, fünf Zunftaufträge) und Stufe 5 „Reformationsstadt“ (Druck, Baupläne, Bauhelfer) | gebaut 27.12.2026; 500-Teile-Plan am Handy nicht gemessen, mit Kindern nicht erprobt |
 | A8 | Kern und Echazwerk: Falten, Auseinanderfalten, schnelle Bahn, Stufe 6 „Neuaufbau“ | gebaut 27.12.2026; Prüffabriken höchstens 0,5 Prozent daneben; Rechenzeit am Handy nicht gemessen, mit Kindern nicht erprobt |
+| A9 | Echazwerk: Stufe 7 „Fabrikstadt“ mit Güterbahn und Eningen als zweitem Werkort | kleiner Zuschnitt gebaut 27.12.2026, nicht veröffentlicht; ohne Windräder, Fuhrleute und Verkehr in der Welt, mit Kindern nicht erprobt |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 
 Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -202,6 +203,17 @@ Derselbe Stand: „Weiter zu Stufe 6“ führt ihn fort (`test/fixtures/echazwer
 - **Anleitung:** Ein gefaltetes Haus zählt als die Werkstätten, die darin stecken (`verknuepfungen`, `auftrag`).
 - **Abweichungen vom Plan:** Gemessen wird bis zu zwei Spielstunden statt 20 Minuten, sonst wären Ketten mit Lagern ungenau. Das Innenleben steht in der Zeile des Gebäudes, nicht unter einem eigenen Schlüssel `plan:`. Auseinanderfalten geht nicht, wenn dort inzwischen ein anderes Gebäude steht, die Häusergrenze erreicht ist oder das Innere über den Rand ragt; dann bleibt das Haus stehen, und die Zeile sagt, warum.
 - **Offen:** Probe mit Kindern (auch: 3 Sitzungen; die Lösung im Test braucht höchstens 20 Spielminuten), Rechenzeit am Handy, Controller nur im Test nachgebildet.
+
+## Echazwerk, Stufe 7 „Fabrikstadt“ (A9, kleiner Zuschnitt)
+
+Derselbe Stand: „Weiter zu Stufe 7“ führt ihn fort (`apps/web/test/fixtures/echazwerk-stufe6.json`). Kern und `KERNEL_VERSION` 3 bleiben, die Züge sind die vorhandenen Verbindungen zwischen Werkorten; neu im Katalog ist nur die Albweide (30 Wolle je Minute), deshalb `CATALOG_VERSION` 4. Ältere App-Fassungen melden neue Stände als „neuer“ und lassen sie liegen.
+
+- **Ziel:** 24 Tuch in einer Minute am Ziel und 300 Waren (Wolle, Garn, Tuch), die die Güterbahn in den anderen Ort gebracht hat.
+- **Eningen:** zweiter Werkort mit eigenem Vorrat, Sägebock, „Zurück“ und Bauhelfer; Werkstätten kosten dort nur Bretter, höchstens 120. Kein Fluss: Brunnen, Wasserrad, Wellen und die Talweide gibt es nicht. Die Albweide gibt es nur dort. Der Knopf „Nach Eningen“ bzw. „Nach Pfullingen“ wechselt den Ort; beide rechnen immer mit. Was man in der Hand trägt, bleibt am alten Ort im Vorrat.
+- **Güterbahn:** je Richtung ein Zug mit einer Ware, 100 Stück aus dem Vorrat, 54 Sekunden Fahrt, leer zurück. Ist am Ziel der Vorrat voll, wartet er. Gezeichnet ist sie mit Gleis und Bahnsteig nördlich der Baufläche; die Ansicht lässt sich dafür bis dorthin schieben.
+- **Abwesenheit:** Beide Orte holen nach. Fracht zählt nur beim Zuschauen (der Zug, der gerade fährt, noch mit).
+- **Abweichungen vom Plan:** Eningen hat keine Windräder und keine Fuhrleute, Wasser muss für das Ziel nicht geholt werden, die Güterbahn folgt nicht der historischen Lokalbahn, man fährt nicht mit, der Esel bleibt in Pfullingen. Verkehr in der offenen Welt (W1) ist nicht gebaut.
+- **Offen:** Probe mit Kindern und auf echten Geräten; Abnahme A9 (getrennt und gemeinsam gerechnet gleich) deckt der Kern ab, die Anzeigezeiten eines wartenden Zugs verschieben sich beim Nachholen; der Zug ist am Handy nur zu sehen, wenn man nach Norden schiebt, zu Fuß noch nicht.
 
 ## Bedienung am Handy (27.12.2026)
 

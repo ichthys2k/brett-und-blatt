@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 3;
+export const CATALOG_VERSION = 4;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -54,6 +54,8 @@ const BUILDING_LIST = [
   ['water-wheel', 'Wasserrad', 'wheel'], ['shaft', 'Welle', 'shaft'],
   // Falten (A8): Rezept, Preis und Innenleben trägt jedes Haus selbst (`fold.ts`).
   ['folded', 'Gefaltetes Haus', 'machine'],
+  // Eningen (Stufe 7): Die Weide an der Alb gibt dreimal so viel Wolle wie die Schafweide im Tal.
+  ['hill-pasture', 'Albweide', 'machine'],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];
@@ -96,6 +98,7 @@ const RECIPE_LIST: readonly (readonly [BuildingKey, Goods, Goods, seconds: numbe
   ['lathe', { board: 1 }, { figure: 2 }, 3],
   ['sewing-room', { cloth: 1 }, { pouch: 2 }, 4],
   ['game-packer', { 'game-board': 1, figure: 4, pouch: 1 }, { 'game-box': 1 }, 12],
+  ['hill-pasture', {}, { wool: 1 }, 2],
 ];
 export const RECIPES: readonly Recipe[] = RECIPE_LIST.map(([building, inputs, outputs, seconds], id) => ({
   id, building: BUILDING[building], inputs: amounts(inputs), outputs: amounts(outputs), ticks: seconds * 20,
