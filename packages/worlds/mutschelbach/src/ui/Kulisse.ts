@@ -1,3 +1,4 @@
+import { GLSL_HIMMEL, GLSL_WASSER, HIMMEL_SPIEGEL } from '@brett-und-blatt/welt3d/stoffe';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useState } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, LinearFilter, Mesh, MeshLambertMaterial, RedFormat, Vector3 } from 'three';
@@ -5,6 +6,7 @@ import { KULISSE, kulissenPunkt } from '../gelaende';
 import { ECHAZ, NECKAR, NECKAR_BREITER } from '../geografie';
 import { WASSER_Y, type Relief } from '../relief';
 import { mitFernDunst } from './fernDunst';
+import { FLUSS_FARBE } from './FlussWasser';
 
 /*
  * Die grobe Kulisse hinter den Gelände-Kacheln: ein einziges Netz (ein Zeichenaufruf) über die ganze Welt, das innerhalb
@@ -49,15 +51,18 @@ function flussMaske(): DataTexture {
   return textur;
 }
 
-function stoff(ort: Vector3): MeshLambertMaterial {
+/** `fein`: Die Flüsse spiegeln den Himmel wie das nahe Wasser (ohne Wellen, die man so fern nicht sähe). */
+function stoff(ort: Vector3, fein: boolean): MeshLambertMaterial {
   const fluesse = flussMaske();
   const material = new MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 1 });
   material.addEventListener('dispose', () => fluesse.dispose());
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uOrt = { value: ort };
     shader.uniforms.uFluss = { value: fluesse };
-    shader.uniforms.uWasser = { value: new Color('#4688ad') };
+    shader.uniforms.uWasser = { value: new Color(fein ? FLUSS_FARBE : '#4688ad') };
+    if (fein) Object.assign(shader.uniforms, HIMMEL_SPIEGEL);
     shader.vertexShader = `varying vec2 vKulisse;\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKulisse = position.xz;')}`;
+    const nass = `texture2D(uFluss, (vKulisse + ${KULISSE.halb.toFixed(1)}) / ${(2 * KULISSE.halb).toFixed(1)}).r > 0.5`;
     shader.fragmentShader = `uniform vec3 uOrt;
 uniform sampler2D uFluss;
 uniform vec3 uWasser;
@@ -66,24 +71,33 @@ ${shader.fragmentShader.replace(
   '#include <color_fragment>',
   `#include <color_fragment>
 if (distance(vKulisse, uOrt.xy) < uOrt.z) discard;
-if (texture2D(uFluss, (vKulisse + ${KULISSE.halb.toFixed(1)}) / ${(2 * KULISSE.halb).toFixed(1)}).r > 0.5) diffuseColor.rgb = uWasser;`,
+if (${nass}) diffuseColor.rgb = uWasser;`,
 )}`;
+    if (!fein) return;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${GLSL_HIMMEL}${GLSL_WASSER}`)
+      .replace('#include <opaque_fragment>', `if (${nass}) outgoingLight = stFernWasser(uWasser, inverseTransformDirection(normalize(vViewPosition), viewMatrix));\n#include <opaque_fragment>`);
   };
+  material.customProgramCacheKey = () => (fein ? 'kulisse-fein' : 'kulisse');
   return mitFernDunst(material);
 }
 
 /** `zeige(x, z, r)`: Im Umkreis `r` um `(x, z)` liegen Kacheln, dort bleibt die Kulisse weg. */
-export function useKulisse(relief: Relief, seed: number, an: boolean): { mesh: Mesh | null; zeige: (x: number, z: number, r: number) => void } {
+export function useKulisse(relief: Relief, seed: number, an: boolean, fein: boolean): { mesh: Mesh | null; zeige: (x: number, z: number, r: number) => void } {
   const [mesh, setMesh] = useState<Mesh | null>(null);
   const bau = useMemo(() => {
     const n = (2 * KULISSE.halb) / KULISSE.schritt;
     return { n, zeile: 0, ort: new Vector3(), positions: new Float32Array((n + 1) ** 2 * 3), colors: new Float32Array((n + 1) ** 2 * 3) };
   }, [relief, seed]);
+  const material = useMemo(() => stoff(bau.ort, fein), [bau, fein]);
+  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => {
+    if (mesh) mesh.material = material;
+  }, [mesh, material]);
 
   useEffect(
     () => () => {
       mesh?.geometry.dispose();
-      (mesh?.material as MeshLambertMaterial | undefined)?.dispose();
     },
     [mesh],
   );
@@ -122,7 +136,7 @@ export function useKulisse(relief: Relief, seed: number, an: boolean): { mesh: M
     geo.setIndex(indices);
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
-    setMesh(new Mesh(geo, stoff(bau.ort)));
+    setMesh(new Mesh(geo, material));
   });
 
   return { mesh: an ? mesh : null, zeige: (x, z, r) => bau.ort.set(x, z, r) };

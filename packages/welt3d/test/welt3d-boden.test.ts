@@ -1,6 +1,6 @@
 import { MeshLambertMaterial, ShaderLib, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { landStoff, mitBodenKachel, wasserStoff } from '../src/boden';
+import { landStoff, mitBodenKachel } from '../src/boden';
 
 vi.mock('../src/boden/kachel', () => ({ KACHEL_M: 5, bodenKachel: () => null, fingerGeraet: () => false, useSchlichterBoden: () => false }));
 
@@ -15,7 +15,7 @@ describe('welt3d/boden', () => {
   const land = { basis: 0, wiese: '#8cc765', hoch: '#5f9f52', hochAb: 9 };
   let alle: MeshLambertMaterial[];
   beforeAll(() => {
-    alle = [mitBodenKachel(new MeshLambertMaterial()), landStoff({ ...land, ufer: { grund: '#5d9fae', sand: '#ecdcae', bis: 1 }, berg: { fels: '#9aa0a6', schnee: '#fff', felsAb: 16, schneeAb: 23 } }), landStoff(land), wasserStoff('#4fb3d9', 0.8, { value: 0 })];
+    alle = [mitBodenKachel(new MeshLambertMaterial()), landStoff({ ...land, ufer: { grund: '#5d9fae', sand: '#ecdcae', bis: 1 }, berg: { fels: '#9aa0a6', schnee: '#fff', felsAb: 16, schneeAb: 23 } }), landStoff(land)];
   });
 
   it('setzt Lage und Kachel in jeden Shader ein und deklariert jede gesetzte Größe', () => {

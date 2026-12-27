@@ -95,6 +95,7 @@ import { ortschaftAn } from '../ortschaften';
 import { GRUND_Y, imStausee } from '../stausee/form';
 import { EINLAUF, SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, STOCK_H, anSeeTafel } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
+import { FlussWasser } from './FlussWasser';
 import { Stausee, neueSeeLage, type SeeLage } from './Stausee';
 import { SeeGemeinsamSpiel, SeeSpiel, SeeWahlFenster, type SeeStand } from './StauseeFenster';
 import { OBEN, Turm, mitteOben, neueTurmLage, type TurmLage } from './Turm';
@@ -165,7 +166,6 @@ import { Silhouetten } from './Silhouetten';
 import { FERNSICHT } from './fernDunst';
 import { WASSER_Y } from '../relief';
 import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../bruecke';
-import { DoubleSide } from 'three';
 import { blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
@@ -1612,12 +1612,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       )}
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
       <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
-        <planeGeometry args={[7000, 7000]} />
-        {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
-        {/* In der Tiefe nach hinten gerückt: Sonst flimmert es in der Ferne blau über flaches Land (Tiefenpuffer). */}
-        <meshStandardMaterial color="#4fa8d6" roughness={0.35} transparent opacity={0.72} side={DoubleSide} depthWrite={false} forceSinglePass polygonOffset polygonOffsetFactor={0} polygonOffsetUnits={1} />
-      </mesh>
+      <FlussWasser schlicht={vr.presenting || sparsam} />
       <Parcours
         physikRef={physikRef}
         pushRef={pushRef}

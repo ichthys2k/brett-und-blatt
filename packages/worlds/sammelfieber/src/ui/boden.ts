@@ -5,6 +5,7 @@
  * (`welt3d/boden`, für alle Welten dieselbe) liefert Halme, Kiesel und Sandkörner. Beides rechnet das Gerät einmal selbst: keine Bilddatei, kein weiterer Zeichenaufruf.
  */
 import { KACHEL_M, KANTE_GLSL, bodenKachel } from '@brett-und-blatt/welt3d/boden';
+import { GLSL_HIMMEL, GLSL_SCHAUM, GLSL_WASSER, GLSL_WELLEN, eigenerHimmel } from '@brett-und-blatt/welt3d/stoffe';
 import {
   Color,
   DataTexture,
@@ -171,6 +172,23 @@ const WATER = /* glsl */ `#include <color_fragment>
   diffuseColor.a = max(diffuseColor.a, max(schaum, zweite) * 0.92) * kante(tiefe);
 }`;
 
+/* Das feine Wasser der gemeinsamen Bausteine; die Tiefe aus der Bodenkarte ersetzt den Uferabstand. */
+const WATER_FEIN = /* glsl */ `#include <color_fragment>
+{
+  float drin = step(max(abs(vOrt.x), abs(vOrt.y)), ${(MAP_HALF - 0.5).toFixed(1)});
+  float tiefe = mix(0.6, -karte(vOrt).g, drin);
+  vec3 blick = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
+  float fern = 1.0 - smoothstep(25.0, 80.0, vViewPosition.z);
+  vec4 welle = stWellen(uKachel, vOrt, uZeit, 1.5 * (0.35 + 0.65 * fern));
+  float gross = texture2D(uKachel, vOrt / 41.0 - vec2(uZeit * 0.008, uZeit * 0.005)).a - 0.5;
+  vec3 grund = mix(uFarbe, uFarbe * vec3(0.3, 0.55, 0.72), smoothstep(0.12, 0.55, tiefe + gross * 0.4));
+  vec4 w = stWasser(uKachel, grund, blick, welle, vOrt, uZeit, fern);
+  // Flacher Strand: Der Saum folgt der Tiefe, 1 cm zählt wie 14 cm Abstand.
+  vec2 schaum = stSchaum(tiefe * 14.0, texture2D(uKachel, vOrt / 5.5 + vec2(uZeit * 0.02, 0.0)).a - 0.5, uZeit);
+  diffuseColor.rgb = stSchaumAuf(w.rgb, schaum);
+  diffuseColor.a = max(mix(0.55, 0.9, smoothstep(0.0, 0.4, tiefe)), max(schaum.x, w.a)) * kante(tiefe);
+}`;
+
 export interface GroundMaterials {
   ground: MeshLambertMaterial;
   water: MeshLambertMaterial;
@@ -179,7 +197,8 @@ export interface GroundMaterials {
   dispose(): void;
 }
 
-export function groundMaterials(field: Field, tones: Tones): GroundMaterials {
+/** `horizont`: Himmelsfarbe der Insel, die sich im Wasser spiegelt; ohne sie (Brille) das Wasser ohne Spiegelung. */
+export function groundMaterials(field: Field, tones: Tones, horizont?: string): GroundMaterials {
   const map = groundMap(field);
  
   const time = { value: 0 };
@@ -205,15 +224,19 @@ export function groundMaterials(field: Field, tones: Tones): GroundMaterials {
       .replace('#include <color_fragment>', GROUND);
   };
   ground.customProgramCacheKey = () => 'sfv-boden';
-  const water = new MeshLambertMaterial({ color: tones.water, transparent: true, depthWrite: false, toneMapped: false });
+  const fein = horizont !== undefined;
+  const water = new MeshLambertMaterial({ color: fein ? '#000000' : tones.water, transparent: true, depthWrite: false, toneMapped: false });
   water.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, shared);
+    Object.assign(shader.uniforms, shared, fein ? { uFarbe: { value: new Color(tones.water) }, ...eigenerHimmel(horizont) } : {});
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vOrt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOrt = vec2(position.x, -position.y);');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', HEAD).replace('#include <color_fragment>', WATER);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', fein ? `${HEAD}uniform vec3 uFarbe;\n${GLSL_HIMMEL}${GLSL_WELLEN}${GLSL_SCHAUM}${GLSL_WASSER}` : HEAD)
+      .replace('#include <color_fragment>', fein ? WATER_FEIN : WATER);
+    if (fein) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>');
   };
-  water.customProgramCacheKey = () => 'sfv-wasser';
+  water.customProgramCacheKey = () => (fein ? 'sfv-wasser-fein' : 'sfv-wasser');
   return {
     ground,
     water,

@@ -1,5 +1,6 @@
 import { MutschelbachWorldView } from './WorldStage';
 
+export { FlussWasser } from './FlussWasser';
 export { Gelaende, type GelaendeProps } from './Gelaende';
 export { MutschelbachWorldView, type FroschGeschichte, type GlockeGeschichte, type MarktGeschichte, type MuehleGeschichte, type OrtGeschichte, type MutschelbachWorldViewProps } from './WorldStage';
 

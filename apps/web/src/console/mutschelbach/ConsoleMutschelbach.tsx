@@ -3,8 +3,9 @@ import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { WorldInputManager, WorldTouchControls } from '@brett-und-blatt/welt3d';
 import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
-import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen, auenOrte, baueBiome, BIOME } from '@brett-und-blatt/world-mutschelbach';
-import { Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
+import { SPAWN, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen, auenOrte, baueBiome, BIOME } from '@brett-und-blatt/world-mutschelbach';
+import { FlussWasser, Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
+import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Group } from 'three';
@@ -54,6 +55,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   const abstand = useRef(zoomRef.current ?? ORBIT_DEFAULT);
   const figur = useRef<Group>(null);
   const { camera, gl } = useThree();
+  const sparsam = useGrafik().sparsam;
   const weite = Number(params.weite ?? 800);
   // Kacheln (Kulisse) in großen Zellen weit, alles andere in kleinen Zellen nah: weniger Zeichenaufrufe.
   const [ferne, nah] = useMemo(() => [welt.teile.filter(istFerne), welt.teile.filter((p) => !istFerne(p))], [welt]);
@@ -118,10 +120,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
       {welt.auftraege && <Auftraege auftraege={welt.auftraege} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />}
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />
       <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} zierde={zierWirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={[weite * 0.55, weite * 1.3]} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
-        <planeGeometry args={[6000, 6000]} />
-        <meshStandardMaterial color="#4fa8d6" roughness={0.35} />
-      </mesh>
+      <FlussWasser schlicht={sparsam} />
       <Gelaende relief={welt.relief} focusRef={state} weite={weite} />
       <Suspense fallback={null}>
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={weite} onReady={(i) => onStats({ cells: i.cells, triangles: i.triangles, teile })} />
