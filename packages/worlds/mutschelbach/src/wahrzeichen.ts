@@ -51,7 +51,9 @@ function torhaus(b: Bau, tor: Tor, turmBreite: number, mitte: number, dach: bool
 export function baueTore(b: Bau): void {
   for (const tor of TORE) {
     const tuebinger = tor.id === 'tuebinger-tor';
+    b.stoff = 'kalk';
     torhaus(b, tor, CELL * (tuebinger ? 2.2 : 1.9), tuebinger ? 3 : 2, tuebinger);
+    delete b.stoff;
   }
 }
 
@@ -104,6 +106,7 @@ export const BURG = { x: ACHALM.x, z: ACHALM.z, sockelY: ACHALM_TOP * 0.8, socke
 /** Burg Achalm: Ringmauer mit Tor nach Norden, viereckiger Bergfried, Palas mit Satteldach, Fahne. */
 export function baueBurg(b: Bau): void {
   b.from = 'achalm';
+  b.stoff = 'kalk';
   const { x, z, sockelY, sockelR } = BURG;
   b.put(CASTLE, 'wall', [x, sockelY - 6, z], 0, [sockelR * 2, 6 / 1.31, sockelR * 2]);
   const y = sockelY;
@@ -120,6 +123,7 @@ export function baueBurg(b: Bau): void {
   b.put(CASTLE, 'flag', [x - 7, top, z - 7], 0, CELL * 1.5);
   b.put(TOWN, 'wall-block', [x + 4, y, z + 2], 0, [10, 4.5, 6]);
   satteldach(b, TOWN, 'roof-high', x - 1, z - 1, x + 9, z + 5, y + 4.5, 3);
+  delete b.stoff;
 }
 
 /** Maximilianbrunnen auf dem Markt: die runde Schale bekommt eine Säule mit goldener Kugel (Münze) und Fahnen. */

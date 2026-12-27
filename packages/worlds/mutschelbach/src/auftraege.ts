@@ -145,6 +145,14 @@ export interface Lage {
   zug?: number;
   /** Gewichte in Gramm auf der rechten Waagschale. */
   gewichte?: readonly number[];
+  /** Glocken, die in dieser Runde schon geklungen haben (Stationen, in Reihenfolge). */
+  gelaeutet?: readonly string[];
+  /** Schritte auf der laufenden Wegstrecke (gesetzt, sobald man am Stein steht). */
+  schritt?: number;
+  /** Planquadrate, in denen schon gegraben wurde. */
+  gegraben?: readonly string[];
+  /** Stellung der Turmuhr. */
+  uhr?: { stunde: number; minute: number };
   /** Spiegel, die man gegenüber dem Anfang gedreht hat. */
   gedreht?: readonly string[];
 }
@@ -172,7 +180,12 @@ export type AuftragsAktion =
   | { art: 'auflegen' }
   | { art: 'antworten' }
   | { art: 'drehen'; spiegel: string }
-  | { art: 'betreten'; station: string };
+  | { art: 'betreten'; station: string }
+  | { art: 'pflegen'; topf: string }
+  | { art: 'laeuten'; glocke: string }
+  | { art: 'graben'; feld: string }
+  | { art: 'trennen' }
+  | { art: 'stellen' };
 
 /** Ein Schritt ist 50 cm lang, der Plan hat den Maßstab 1:200 (1 cm sind 2 m). */
 export const SCHRITT_M = 0.5;
@@ -245,9 +258,9 @@ export function externerTeil(daten: AuftragsDaten, erledigt: ReadonlySet<string>
 }
 
 /** Zeile unter dem Ortsnamen, solange man mittendrin ist. */
-export function lageHinweis(daten: AuftragsDaten, lage: Lage): string | null {
+export function lageHinweis(daten: AuftragsDaten, lage: Lage, erledigt?: ReadonlySet<string>): string | null {
   const m = daten.mechanik;
-  if (istHandgriff(m)) return handgriffHinweis(m, lage);
+  if (istHandgriff(m)) return handgriffHinweis(m, lage, erledigt);
   if (lage.traegt) return `Du trägst: ${dingName(daten, lage.traegt)}`;
   if (m.art === 'messen' && lage.strecke) return `Du zählst Schritte: ${m.strecken.find((s) => s.teil === lage.strecke)!.name}`;
   return null;
@@ -401,7 +414,7 @@ export function auftragsTafel(daten: AuftragsDaten, erledigt: ReadonlySet<string
     const f = fuhre(daten, erledigt);
     if (!f) return null;
     const holz = m.look === 'stamm';
-    const nr = holz ? `Dammstück ${f.nr}` : `Fuhre ${f.nr}`;
+    const nr = holz ? `${m.teilName ?? 'Dammstück'} ${f.nr}` : `Fuhre ${f.nr}`;
     // Das zweite Mehlziel steht in Tonnen, so wie der Müller es sagt.
     const wunsch = m.einheit === 'kg' && f.wert === 100 ? '0,1 t' : mengeText(m.einheit, f.wert);
     const anzahl = f.anzahl ? ` mit ${f.anzahl} ${holz ? 'Stämmen' : 'Säcken'}` : '';
@@ -495,6 +508,11 @@ export function auftragsTun(daten: AuftragsDaten, erledigt: ReadonlySet<string>,
     case 'antworten':
     case 'drehen':
     case 'betreten':
+    case 'pflegen':
+    case 'laeuten':
+    case 'graben':
+    case 'trennen':
+    case 'stellen':
       return { lage };
     case 'ablegen': {
       const id = lage.traegt;
@@ -507,7 +525,7 @@ export function auftragsTun(daten: AuftragsDaten, erledigt: ReadonlySet<string>,
         const summe = ladung(daten, neu);
         const [ist, soll] = [mengeText(m.einheit, summe), mengeText(m.einheit, f.wert)];
         const stimmt = summe === f.wert && (!f.anzahl || neu.karren.length === f.anzahl);
-        if (stimmt) return { lage: LEERE_LAGE, teil: f.teil, meldung: holz ? `Genau ${soll}: Das Dammstück ${f.nr} passt!` : `Genau ${soll}: Die Fuhre ${f.nr} rollt los!` };
+        if (stimmt) return { lage: LEERE_LAGE, teil: f.teil, meldung: holz ? `Genau ${soll}: Das ${m.teilName ?? 'Dammstück'} ${f.nr} passt!` : `Genau ${soll}: Die Fuhre ${f.nr} rollt los!` };
         if (summe > f.wert) return { lage: neu, meldung: `${ist} sind mehr als ${soll}. Nimm ${holz ? 'einen Stamm' : 'einen Sack'} wieder herunter.` };
         if (summe === f.wert) return { lage: neu, meldung: `${holz ? 'Die Länge' : 'Das Gewicht'} stimmt, aber es sollen ${f.anzahl} ${holz ? 'Stämme' : 'Säcke'} sein. Probier eine andere Mischung.` };
         return { lage: neu, meldung: `${ist} ${holz ? 'liegen hier' : 'auf dem Karren'}.` };

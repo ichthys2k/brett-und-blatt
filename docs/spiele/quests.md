@@ -170,7 +170,29 @@ Etappe 1: Kapitel als Text im Quest-Buch, Seite „Geschichten“ (`?seite=gesch
 
 Bedienung überall: erster Knopf (E, LT, Finger) tut, zweiter (R, Steuerkreuz rechts) wählt etwas anderes; so reichen zwei Tasten. Das Spiegelgitter rückt bei Verbautem nur als Ganzes. Ein weiterer Auftrag derselben Art braucht nur Daten.
 
+**Sechs Lern-Aufträge (27.12.2026, `chapters/auftraege4.ts`, Logik `mutschelbach/src/handgriffe2.ts`, Zeichnung `ui/Handgriffe2.tsx`):**
+
+| Art | Auftrag | Handgriff | Fach |
+|---|---|---|---|
+| `pflegen` | Durstige Blumen | je Topf das passende Mittel wählen | Naturkunde |
+| `satz` | Die Satzglocken | vier Glocken der Reihe nach läuten (Satzglieder) | Deutsch |
+| `weg` | Turn left, please! | englischen Anweisungen von Stein zu Stein folgen | Englisch |
+| `graben` | Die Schatzkarte | im Planquadrat graben | Erdkunde |
+| `trennen` | Die Trennstation | Trennverfahren in sinnvoller Folge | Naturkunde |
+| `uhr` | What time is it? | Zeiger nach englischen Zeitangaben stellen | Englisch |
+
+Plätze: Die Wünsche liegen außerhalb der Stadtviertel, Portale und Orte (`orte.ts`) und außerhalb des Glockenlaufs; `tests/quest-lernhandgriffe.test.ts` prüft das auch. Ein Raster (Wege, Planquadrate) rückt bei Verbautem nur als Ganzes. Sachquellen (gelesen 27.12.2026): [Fotosynthese](https://www.gesundheit.gv.at/lexikon/P/lexikon-photosynthese.html), [Mineralsalze und Stickstoffmangel](https://www.lernhelfer.de/index.php/schuelerlexikon/biologie/artikel/mineralsalze), [Vergeilung](https://utopia.de/ratgeber/vergeilen-vorbeugen-was-deine-pflanzen-dafuer-brauchen_908401/), [Staunässe](https://utopia.de/ratgeber/wurzelfaeule-erkennen-und-behandeln-so-gehts/), [Stofftrennung](https://www.uni-koeln.de/math-nat-fak/didaktiken/chemie/material/fachdid_praktikum/04_trennung_salz_sand_eisen.pdf), [Umstellprobe](https://www.lernhelfer.de/schuelerlexikon/deutsch/artikel/umstellprobe), [Satzarten](https://www.lernhelfer.de/index.php/schuelerlexikon/deutsch/artikel/satzarten), [Uhrzeiten](https://learnenglishkids.britishcouncil.org/how-tell-time?page=1), [Wegbeschreibungen](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/giving-directions).
+
 **Einen Auftrag ergänzen (nur Daten):** 1. Kapitel in `chapters/auftraege.ts` (`kind: 'errand'`, Gespräch, genau ein `deed`-Schritt, Finale) in `ERRAND_CHAPTERS`. 2. Eintrag mit derselben Kennung in `auftragsDaten.ts` (Geber, Dinge, Ziele; `deed.parts` = Fuhren, Kisten bzw. Funde). 3. Kennung in `ZIELE` (`apps/web/test/news.test.ts`) und in `content/neuigkeiten/README.md`. `tests/quest-auftraege.test.ts` prüft Teile, freie Stellen und Durchspielbarkeit (seine Durchspiel-Schleife kennt alle Mechaniken; eigene Zahlen wie Gewichte dort mit nachrechnen). Eine neue Figur kommt in `ui/figurenKloetze.ts`.
+
+### Abschlusskapitel: „Das Fest“ (27.12.2026)
+
+- **Stoff:** Klasse 5/6, Wiederholung der Kapitel 1 bis 4 mit neuen Zahlen und Beispielen: Brüche und gemeinsame Vielfache, Dezimalzahlen und 25 %, Beobachtung und Relativsatz-Komma, Nahrungskette und fairer Vergleich. Chapter-id `fest`, Stempel „Feststempel“ (`packages/quests/src/chapters/fest.ts`), ohne Stufen.
+- **Voraussetzung:** keine. Jede Zeile und jeder Hinweis erklärt sich selbst; das steht auf der Karte im Quest-Buch.
+- **Ablauf:** Bäckerin Gans; dann in beliebiger Reihenfolge vier Taten mit je zwei Fragen (Biber: Bühne aus Stämmen mit Brüchen; Gans: Säckchenwerfen mit Dezimalzahlen; Eule: drei Sätze an den Glocken; Igel: sechs Kisten an drei Ständen); Wahl Laternen oder Blumenkränze; Finale mit zwei Aufgaben. 18 Teile der Taten, 10 Aufgaben.
+- **In der Welt:** vier Orte auf der Festwiese westlich vom Brunnen (`FEST_AUFTRAEGE` in `auftragsDaten.ts`, getrennt von `AUFTRAEGE`, weil alle zu einem Kapitel gehören), dieselben Handgriffe wie bei den Aufträgen; `apps/web/src/lib/festWelt.ts` verbindet Schritte und Orte. Sichtbare Folgen (`ui/FestSchmuck.tsx`, ein Netz): nach dem Bauen die Bühne, nach der Wahl der Schmuck, nach dem Finale Tisch und Gäste.
+- **Verbaut:** Die Bühne meldet Orte ohne Platz über `onOhneOrt` (gilt jetzt auch für die Aufträge); beim Fest zählt „Ohne die Stadt abschließen“ je Tat-Schritt.
+- **Offen:** VR weder im Nachbau gemessen noch auf der Brille.
 
 ## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)
 
