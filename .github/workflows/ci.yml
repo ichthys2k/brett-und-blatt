@@ -190,6 +190,7 @@ jobs:
           persist-credentials: false
 
       # Der Abruf ist flach (nur der jüngste Stand) und dauert sonst gut eine Minute; hängt er, folgt ein zweiter Versuch.
+      # Ohne vorleser/: Die Aufnahmen braucht nur der Server-Job (Hochladen zu R2), und sie füllen sonst die Platte.
       - name: Klänge aus dem privaten Repo holen
         id: klaenge
         if: env.HAS_KLAENGE == 'true'
@@ -200,6 +201,10 @@ jobs:
           repository: ichthys2k/brett-und-blatt-klaenge
           ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
           path: klaenge-repo
+          sparse-checkout: |
+            /*
+            !/vorleser/
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - name: Klänge holen (zweiter Versuch)
@@ -210,6 +215,10 @@ jobs:
           repository: ichthys2k/brett-und-blatt-klaenge
           ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
           path: klaenge-repo
+          sparse-checkout: |
+            /*
+            !/vorleser/
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -655,6 +664,10 @@ jobs:
           repository: ichthys2k/brett-und-blatt-klaenge
           ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
           path: klaenge-repo
+          sparse-checkout: |
+            /*
+            !/vorleser/
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - name: Klänge holen (zweiter Versuch)
@@ -665,6 +678,10 @@ jobs:
           repository: ichthys2k/brett-und-blatt-klaenge
           ssh-key: ${{ secrets.KLAENGE_DEPLOY_KEY }}
           path: klaenge-repo
+          sparse-checkout: |
+            /*
+            !/vorleser/
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
