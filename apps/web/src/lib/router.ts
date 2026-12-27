@@ -81,7 +81,7 @@ export type Route =
   | { name: 'gallery' }
   /** Messseite der Fabrik (#2577, K4), unverlinkt über #/fabrik-messung. */
   | { name: 'fabrikMessung' }
-  /** Echazwerk (#2577, A1), unverlinkte Probe: Bauansicht über #/echazwerk. */
+  /** Echazwerk (#2577): freie Fabrik unter #/echazwerk, die gelisteten Spielstufen unter `?stufe=1`. */
   | { name: 'echazwerk'; /** Erste Spielstufe (`?stufe=1`) statt der Vorführfabrik. */ stufe?: true }
   /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
   | { name: 'backdrops' }

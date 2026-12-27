@@ -11,6 +11,12 @@ describe('Eigenständige 3D-Spiele in der Bibliothek', () => {
     expect(kachel?.href).toBe(paths.figurenzauber);
   });
 
+  it('das Echazwerk steht dort auch und führt in die erste Spielstufe', () => {
+    const kachel = threeDMain(threeDGames()).find((g) => g.id === 'echazwerk');
+    expect(kachel?.href).toBe(paths.echazwerkStufe);
+    expect(kachel?.online).toBe(false);
+  });
+
   it('die Höchstzahl auf der Kachel ist die des Spiels', () => {
     expect(DIRECT_GAMES[0]!.players.max).toBe(FZ_MAX_PLAYERS);
   });
@@ -19,7 +25,7 @@ describe('Eigenständige 3D-Spiele in der Bibliothek', () => {
     const ids = (players: number | null, query: string) => filterWorlds(DIRECT_GAMES, players, query).map((g) => g.id);
     expect(ids(null, 'figuren')).toEqual(['figurenzauber']);
     expect(ids(null, 'Laterne')).toEqual(['figurenzauber']);
-    expect(ids(1, '')).toEqual(['figurenzauber']);
+    expect(ids(1, '')).toEqual(['figurenzauber', 'echazwerk']);
     expect(ids(33, '')).toEqual([]);
     expect(ids(null, 'schach')).toEqual([]);
   });

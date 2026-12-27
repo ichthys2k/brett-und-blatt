@@ -27,6 +27,8 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 
 Falten fehlt im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
+Seit 27.12.2026 steht das Echazwerk auf Cornelius’ Wunsch als Spiel in der Bibliothek, im Start-Regal „Welten & Abenteuer“ und unter „3D-Welten“ (führt nach `#/echazwerk?stufe=1`). „Unverlinkt“ in der Tabelle beschreibt den Stand beim Bau.
+
 ## Paket `packages/fabrik`
 
 Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
