@@ -9,6 +9,8 @@ import type { AuftragsBau, Lage } from '../auftraege';
 import type { Stelle } from '../geschichtsort';
 import { gewaehlterKorb, gramm, HAND_HOEHE, KORB_HOEHE, KORB_ORTE, SPIEGEL_VERSATZ, stellung, strahl, waagestand, wurfBahn, waagerunde, wurfrunde, zellenOrt, type Handgriff } from '../handgriffe';
 import { netz, type Teil } from './netz';
+import { istLernhandgriff } from '../handgriffe2';
+import { LernBewegt, lernBild } from './Handgriffe2';
 
 export type Schrift = { text: string; x: number; y: number; z: number; breite: number };
 
@@ -43,6 +45,7 @@ export function handgriffBild(bau: AuftragsBau, m: Handgriff, erledigt: Readonly
   const teile: Teil[] = [];
   const schriften: Schrift[] = [];
   const schreib = (text: string, p: Stelle, hoehe: number, breite: number) => schriften.push({ text, x: p.x, y: p.y + hoehe, z: p.z, breite });
+  if (istLernhandgriff(m)) return lernBild(bau, m, erledigt, lage);
   switch (m.art) {
     case 'werfen': {
       const p = stationen[m.linie.id]!;
@@ -170,6 +173,7 @@ export function handgriffBild(bau: AuftragsBau, m: Handgriff, erledigt: Readonly
 
 /** Das Bewegte: fliegendes Säckchen, mitlaufendes Schaf, Lichtstrahl. */
 export function HandgriffBewegt({ bau, m, erledigt, lage, figur, stoff }: { bau: AuftragsBau; m: Handgriff; erledigt: ReadonlySet<string>; lage: Lage; figur: RefObject<{ pos: readonly [number, number, number] }>; stoff: MeshStandardMaterial }) {
+  if (istLernhandgriff(m)) return <LernBewegt bau={bau} m={m} erledigt={erledigt} lage={lage} stoff={stoff} />;
   if (m.art === 'werfen') return <Wurf key={lage.wurf?.lauf ?? 0} bau={bau} m={m} lage={lage} stoff={stoff} />;
   if (m.art === 'spiegel') return <Licht bau={bau} m={m} gedreht={lage.gedreht} />;
   if (m.art === 'huetten' && lage.traegt && !erledigt.has(lage.traegt)) return <Folgt key={lage.traegt} start={bau.stationen[lage.traegt]!} figur={figur} stoff={stoff} />;

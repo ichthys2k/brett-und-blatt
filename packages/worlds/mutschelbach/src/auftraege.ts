@@ -145,6 +145,14 @@ export interface Lage {
   zug?: number;
   /** Gewichte in Gramm auf der rechten Waagschale. */
   gewichte?: readonly number[];
+  /** Glocken, die in dieser Runde schon geklungen haben (Stationen, in Reihenfolge). */
+  gelaeutet?: readonly string[];
+  /** Schritte auf der laufenden Wegstrecke (gesetzt, sobald man am Stein steht). */
+  schritt?: number;
+  /** Planquadrate, in denen schon gegraben wurde. */
+  gegraben?: readonly string[];
+  /** Stellung der Turmuhr. */
+  uhr?: { stunde: number; minute: number };
   /** Spiegel, die man gegenüber dem Anfang gedreht hat. */
   gedreht?: readonly string[];
 }
@@ -172,7 +180,12 @@ export type AuftragsAktion =
   | { art: 'auflegen' }
   | { art: 'antworten' }
   | { art: 'drehen'; spiegel: string }
-  | { art: 'betreten'; station: string };
+  | { art: 'betreten'; station: string }
+  | { art: 'pflegen'; topf: string }
+  | { art: 'laeuten'; glocke: string }
+  | { art: 'graben'; feld: string }
+  | { art: 'trennen' }
+  | { art: 'stellen' };
 
 /** Ein Schritt ist 50 cm lang, der Plan hat den Maßstab 1:200 (1 cm sind 2 m). */
 export const SCHRITT_M = 0.5;
@@ -245,9 +258,9 @@ export function externerTeil(daten: AuftragsDaten, erledigt: ReadonlySet<string>
 }
 
 /** Zeile unter dem Ortsnamen, solange man mittendrin ist. */
-export function lageHinweis(daten: AuftragsDaten, lage: Lage): string | null {
+export function lageHinweis(daten: AuftragsDaten, lage: Lage, erledigt?: ReadonlySet<string>): string | null {
   const m = daten.mechanik;
-  if (istHandgriff(m)) return handgriffHinweis(m, lage);
+  if (istHandgriff(m)) return handgriffHinweis(m, lage, erledigt);
   if (lage.traegt) return `Du trägst: ${dingName(daten, lage.traegt)}`;
   if (m.art === 'messen' && lage.strecke) return `Du zählst Schritte: ${m.strecken.find((s) => s.teil === lage.strecke)!.name}`;
   return null;
@@ -495,6 +508,11 @@ export function auftragsTun(daten: AuftragsDaten, erledigt: ReadonlySet<string>,
     case 'antworten':
     case 'drehen':
     case 'betreten':
+    case 'pflegen':
+    case 'laeuten':
+    case 'graben':
+    case 'trennen':
+    case 'stellen':
       return { lage };
     case 'ablegen': {
       const id = lage.traegt;
