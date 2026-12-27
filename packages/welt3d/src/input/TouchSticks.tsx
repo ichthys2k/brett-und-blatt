@@ -5,7 +5,8 @@
  * durch ihre Daumengruppe (`cluster`, Baustein `TouchCluster` aus `@brett-und-blatt/hud`), spiegelt für Linkshänder
  * (`mirrored`) und setzt die Stick-Größe (`stickSize`). Ohne Blick-Stick kann auf der freien Fläche gewischt werden
  * (`swipeLook`, die Kamera folgt dem Finger). Dann erscheint der Bewegen-Stick dort, wo der Daumen aufsetzt (linke
- * Bildseite, untere zwei Drittel), und gezoomt wird nur mit zwei Fingern auf der anderen Seite. Ohne Zonen liegt der Blick-Stick über den Knöpfen statt daneben (überdeckte sie früher).
+ * Bildseite, untere zwei Drittel), und gezoomt wird nur mit zwei Fingern auf der anderen Seite. Gibt es einen Blick-Stick
+ * (Tablet, Handy quer), dreht Wischen auf der Spielfläche die Kamera zusätzlich; Tippen kommt weiter in der Welt an. Ohne Zonen liegt der Blick-Stick über den Knöpfen statt daneben (überdeckte sie früher).
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { clampStickVector } from '../light/inputMath';
@@ -49,8 +50,10 @@ export interface WorldTouchControlsProps {
   mirrored?: boolean;
   /** Durchmesser der Sticks in px (Standard 112, bis 540 px Breite 98). */
   stickSize?: number;
-  /** Umsehen durch Ziehen auf der freien Fläche, wenn kein Blick-Stick da ist. */
+  /** Umsehen durch Ziehen auf der freien Fläche, mit oder ohne Blick-Stick. */
   swipeLook?: boolean;
+  /** Ein ruhig liegender Finger handelt in der Welt (Halten zum Abbauen) und dreht danach die Kamera nicht mehr. */
+  swipeHold?: boolean;
   /** Stick erscheint am Daumen (Standard: wenn gewischt oder mit Blick-Stick umgesehen wird). */
   floating?: boolean;
 }
@@ -185,9 +188,76 @@ function useAllFingersUp(release: () => void): void {
   }, []);
 }
 
+/** Wie `FINGER_HOLD_MS` und `FINGER_HOLD_PX` in Klötzchenland: so lange ruhig ist Halten, nicht Wischen. */
+const HOLD_MS = 250;
+const HOLD_PX = 12;
+
+interface LookFinger {
+  id: number;
+  x: number;
+  y: number;
+  x0: number;
+  y0: number;
+  at: number;
+  /** `true`: gewischt, `false`: gehalten (dreht nicht mehr), `null`: noch offen. */
+  swiped: boolean | null;
+}
+
+// Zeit des Ereignisses, nicht der Verarbeitung: Auf langsamen Geräten kommt das Wischen sonst zu spät an und gälte als Halten.
+const lookFinger = (e: { pointerId: number; clientX: number; clientY: number; timeStamp: number }): LookFinger => ({ id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: e.timeStamp, swiped: null });
+
+/** Führt den Finger nach und dreht die Kamera, außer er hat vorher ruhig gehalten. */
+function lookStep(manager: WorldInputManager, f: LookFinger, { clientX: x, clientY: y, timeStamp }: { clientX: number; clientY: number; timeStamp: number }, hold: boolean): void {
+  if (hold && f.swiped === null) {
+    const moved = Math.hypot(x - f.x0, y - f.y0) > HOLD_PX;
+    if (timeStamp - f.at >= HOLD_MS) f.swiped = false;
+    else if (moved) f.swiped = true;
+  }
+  if (f.swiped !== false) manager.dragLook(x - f.x, y - f.y);
+  f.x = x;
+  f.y = y;
+}
+
+/**
+ * Wischen neben einem Blick-Stick: Es lauscht auf Finger direkt auf der Spielfläche, statt eine Ebene darüberzulegen, damit
+ * Antippen und Zoomen weiter bei der Welt ankommen.
+ */
+function CanvasLook({ manager, hold }: { manager: WorldInputManager; hold: boolean }) {
+  const marker = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const down = new Set<number>();
+    let finger: LookFinger | null = null;
+    const start = (e: PointerEvent) => {
+      const stage = marker.current?.parentElement;
+      if (e.pointerType === 'mouse' || !(e.target instanceof HTMLCanvasElement) || !stage?.contains(e.target)) return;
+      down.add(e.pointerId);
+      // Zwei Finger zoomen: dann dreht keiner.
+      finger = down.size === 1 ? lookFinger(e) : null;
+    };
+    const move = (e: PointerEvent) => {
+      if (finger?.id === e.pointerId) lookStep(manager, finger, e, hold);
+    };
+    const end = (e: PointerEvent) => {
+      down.delete(e.pointerId);
+      if (finger?.id === e.pointerId) finger = null;
+    };
+    window.addEventListener('pointerdown', start, true);
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', end, true);
+    window.addEventListener('pointercancel', end, true);
+    return () => {
+      window.removeEventListener('pointerdown', start, true);
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', end, true);
+      window.removeEventListener('pointercancel', end, true);
+    };
+  }, [manager, hold]);
+  return <span ref={marker} className="w3d-canvas-look" hidden />;
+}
+
 /** Ziehen = Umsehen (wie in Roblox): Die Kamera dreht so weit, wie der Finger wandert, im Stehen wie im Laufen. Zwei Finger zoomen. */
-function SwipeLook({ manager, moveSide }: { manager: WorldInputManager; moveSide: 'left' | 'right' }) {
-  const finger = useRef<{ id: number; x: number; y: number; aside: boolean } | null>(null);
+function SwipeLook({ manager, moveSide, hold }: { manager: WorldInputManager; moveSide: 'left' | 'right'; hold: boolean }) {
+  const finger = useRef<(LookFinger & { aside: boolean }) | null>(null);
   const pinch = useRef(new PinchTracker());
   const end = (e: ReactPointerEvent<HTMLDivElement>) => {
     pinch.current.up(e.pointerId);
@@ -204,16 +274,19 @@ function SwipeLook({ manager, moveSide }: { manager: WorldInputManager; moveSide
         const box = e.currentTarget.getBoundingClientRect();
         const aside = (e.clientX < box.left + box.width / 2) === (moveSide === 'left');
         if (!aside) pinch.current.down(e.pointerId, e.clientX, e.clientY);
-        if (!pinch.current.active && (!finger.current || (finger.current.aside && !aside))) finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY, aside };
+        if (!pinch.current.active && (!finger.current || (finger.current.aside && !aside))) finger.current = { ...lookFinger(e), aside };
       }}
       onPointerMove={(e) => {
         const steps = pinch.current.move(e.pointerId, e.clientX, e.clientY);
         const f = finger.current;
         const own = f !== null && f.id === e.pointerId;
         if (pinch.current.active) manager.zoom(steps);
-        else if (own) manager.dragLook(e.clientX - f.x, e.clientY - f.y);
+        else if (own) lookStep(manager, f, e, hold);
         // Auch beim Zoomen mitführen, sonst springt die Kamera danach.
-        if (own) finger.current = { ...f, x: e.clientX, y: e.clientY };
+        if (own) {
+          f.x = e.clientX;
+          f.y = e.clientY;
+        }
       }}
       onPointerUp={end}
       onPointerCancel={end}
@@ -231,6 +304,7 @@ export function WorldTouchControls({
   mirrored = false,
   stickSize,
   swipeLook = false,
+  swipeHold = false,
   floating,
 }: WorldTouchControlsProps) {
   const [coarse, setCoarse] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
@@ -276,7 +350,8 @@ export function WorldTouchControls({
 
   return (
     <>
-      {swipeLook && !lookStick && <SwipeLook manager={manager} moveSide={moveSide} />}
+      {swipeLook && !lookStick && <SwipeLook manager={manager} moveSide={moveSide} hold={swipeHold} />}
+      {swipeLook && lookStick && <CanvasLook manager={manager} hold={swipeHold} />}
       {float && <TouchStick which="move" label="Bewegen" manager={manager} style={zoneStyle(zones?.move, stickSize)} area={moveSide} zoned={Boolean(zones)} />}
       <div className="w3d-touch-layer" aria-label="Touch-Steuerung" data-mirrored={mirrored && !zones ? '1' : undefined} data-zoned={zones ? '1' : undefined}>
         {!float && <TouchStick which="move" label="Bewegen" manager={manager} style={zoneStyle(zones?.move, stickSize)} />}
