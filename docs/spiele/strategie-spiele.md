@@ -134,6 +134,25 @@ Beide Karten haben die Wege, Schneemänner, Lager und Häuser des Marktplatzes (
 | Glocken, 8 min, mittel | 150 | 70 / 80 | 2,8 |
 | Glocken, 5 / 12 min, schwer | je 80 | 42 / 38, 39 / 41 | 2,1 / 3,5 |
 
+### Schneeriese (27.12.2026, #2706)
+
+`karte=riese`, `src/snowgiant.ts`: Wege, Schneemänner und Häuser des Marktplatzes, eigener Innenhof (`buildGiantYard` in `src/yards.ts`). Zahlen stehen in `TUNE.snowGiant`, Zeiten in `maps.ts`.
+
+- **Feuerschalen:** Als Ereignis flammen zwei Schalen oben und unten im Hof auf (bei 8 Minuten angekündigt nach 1:35, dann 85 s nach jedem Riesen wieder). Eine Figur allein im Umkreis zündet eine Schale für ihr Team (2,5 s). Eine verlassene Schale brennt weiter und erlischt erst nach einigen Sekunden.
+- **Mantel:** Brennen beide für dasselbe Team, kann eine Figur ihn in der Mitte nehmen (1,5 s, niemand vom anderen Team daneben; mit Rückstand schneller). Allein schafft man beide Schalen und den Mantel nicht rechtzeitig.
+- **Riese:** 40 s groß, für alle sichtbar, eigene Trockenheit (nach Rundenlänge, mit Rückstand mehr). Statt der Heldenfähigkeiten: **Riesenball** (rollt geradeaus, schiebt zur Seite) und **Riesenstampfer** (Kreis mit kurzer Vorwarnung, macht langsamer). Er lässt sich nicht festhalten, verschrecken oder wegschieben, Bremsen und Trocknen wirken nur zum Teil; an Schneemännern und Fahne wirken seine Würfe zu 40 %. Heimlaufen und Brunos Platztausch gehen mit ihm nicht.
+- **Gegenwehr:** Wird er nass, fällt nur der Mantel: Die Figur bleibt an Ort und Stelle, wieder normal und mindestens zu 60 % trocken. Die anderen bekommen Kekse und Erfahrung. Nach der Zeit schmilzt er von selbst.
+- **Bots:** teilen sich auf die Schalen auf, holen den Mantel, führen den Riesen (Ziel, Fähigkeiten), begleiten ihn und gehen gemeinsam gegen den anderen vor.
+
+| Bot-Runden | Anzahl | Brett / Blatt | Riesen je Runde | vom anderen Team aufgehalten | ein Ziel erreicht |
+|---|---|---|---|---|---|
+| 8 min, schwer | 300 | 146 / 154 | 2,1 | 52 % | 91 % |
+| 8 min, leicht | 300 | 140 / 160 | 1,7 | 22 % | 87 % |
+| 5 min, schwer | 300 | 144 / 156 | 1,6 | 51 % | 93 % |
+| 12 min, schwer | 300 | 143 / 156 | 2,8 | 45 % | 91 % |
+
+„Ein Ziel erreicht“: Der Riese kam bis zu einem Schneemann oder zur Fahne der anderen. Er zählt viel: Das Team mit dem ersten Riesen gewinnt je nach Stufe in 73 bis 87 % der Runden. Ein Teil davon ist Auswahl (wer beide Schalen hält, liegt meist schon vorn); auch mit fast wirkungslosen Würfen auf Schneemänner waren es 70 %.
+
 ## Stand (22.12.2026)
 
 Beide Spiele sind fertig spielbar unter `#/welt/farbenland` und `#/welt/schneeball-arena`, allein gegen Bots und online (bis drei Menschen je Team, privat oder als offene Runde), mit Maus und Tastatur, Finger (hoch und quer) und Controller.

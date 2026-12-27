@@ -1,14 +1,14 @@
 import { ALLEY_BOONS, ALLEY_CAMPS, ALLEY_LANES, ALLEY_SNOWMEN, buildAlley } from './alley';
 import { ARENA, BOONS, CAMPS, LANES, LANE_NAMES, SNOWMEN, flagOf, type ArenaLayout, type BoonKind, type Point, type SnowmanSpot } from './arena';
 import type { EventSpec } from './events';
-import { buildBakeryYard, buildBellYard } from './yards';
+import { buildBakeryYard, buildBellYard, buildGiantYard } from './yards';
 
 /*
  * Karten als Daten. Alle haben 72 × 72 Felder und dieselben Häuser (Öfen und Buden, siehe `arena.ts`); der Marktplatz ist die
  * Karte, wenn in den Optionen keine steht.
  */
 
-export const MAP_IDS = ['marktplatz', 'kugel', 'baeckerei', 'glocken'] as const;
+export const MAP_IDS = ['marktplatz', 'kugel', 'baeckerei', 'glocken', 'riese'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 export const isMapId = (v: unknown): v is MapId => (MAP_IDS as readonly unknown[]).includes(v);
 
@@ -98,6 +98,26 @@ export const GLOCKEN: MapSpec = {
   },
 };
 
-export const MAPS: Readonly<Record<MapId, MapSpec>> = { marktplatz: MARKTPLATZ, kugel: KUGEL, baeckerei: BAECKEREI, glocken: GLOCKEN };
+export const RIESE: MapSpec = {
+  ...MARKTPLATZ,
+  id: 'riese',
+  name: 'Schneeriese',
+  hint: 'Haltet beide Feuerschalen. Dann darf jemand von euch Schneeriese werden!',
+  intro: 'Drei gegen drei. Haltet beide Feuerschalen zugleich, nehmt den Mantel und stapft als Schneeriese los!',
+  layout: buildGiantYard(),
+  // In der Mitte liegt der Mantel: Die beiden Waldlager dort fehlen, die Boni stehen auf den Wegen.
+  camps: CAMPS.slice(0, 4),
+  boons: [
+    { kind: 'punsch', x: 0, z: -19 },
+    { kind: 'kakao', x: 0, z: 19 },
+  ],
+  event: {
+    kind: 'riese',
+    // Die Pause läuft ab dem Mantel; 40 s davon ist jemand Riese.
+    timing: { 5: { first: 60, announce: 10, gap: 60 }, 8: { first: 95, announce: 12, gap: 85 }, 12: { first: 130, announce: 12, gap: 110 } },
+  },
+};
+
+export const MAPS: Readonly<Record<MapId, MapSpec>> = { marktplatz: MARKTPLATZ, kugel: KUGEL, baeckerei: BAECKEREI, glocken: GLOCKEN, riese: RIESE };
 
 export const mapOf = (s: { options: { map?: MapId } }): MapSpec => MAPS[s.options.map ?? 'marktplatz'];

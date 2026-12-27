@@ -4,13 +4,13 @@ import type { GroundLayer, GroundMark, StageApi, StageLive } from '@brett-und-bl
 import type { SoundName } from '@brett-und-blatt/ui';
 
 import { ARENA_SIZE, spawnOf, stoveOf } from '../arena';
-import { BELL_SPOTS } from '../yards';
+import { BELL_SPOTS, MANTLE_SPOT, FIRE_SPOTS } from '../yards';
 import { MAPS, type MapSpec } from '../maps';
 import { NEWS } from '../core';
 import type { ArenaFrame, ArenaOwn } from '../game';
 import { HEROES, HERO_IDS, SLOTS, type AbilityDef } from '../heroes';
-import { BUFF_KINDS, type ArenaCommand } from '../types';
-import { abilitiesOf, aimShapes, freshRows, newsText, readArea, readFx, type ArenaAreaView } from '../view';
+import { BUFF_KINDS, kindIndex, type ArenaCommand } from '../types';
+import { abilitiesFor, aimShapes, freshRows, newsText, readArea, readFx, type ArenaAreaView } from '../view';
 import { ICON } from './icons';
 import { ArenaBook, OwnMotion } from './predict';
 import type { ArenaSettings } from './settings';
@@ -62,7 +62,12 @@ const AREA_COLOR: Readonly<Record<ArenaAreaView['kind'], string>> = {
 
 /** Warum eine Fähigkeit gerade nicht geht, in Worten; leer, wenn sie geht. */
 export function whyNot(own: ArenaOwn, slot: number): string {
-  const def = abilitiesOf(own.hero)[slot]!;
+  const def = abilitiesFor(own)[slot];
+  if (own.giant) {
+    if (!def) return 'Als Schneeriese hast du nur Riesenball und Riesenstampfer';
+    return own.giant[1 + slot]! > 0 ? `Bereit in ${Math.ceil(own.giant[1 + slot]!)} s` : '';
+  }
+  if (!def) return 'Gerade nicht möglich';
   if (own.ranks[slot]! <= 0) return slot === 3 ? 'Ab Stufe 4' : 'Noch nicht gelernt';
   if (own.wet > 0) return 'Erst wieder trocken werden';
   if (own.cd[slot]! > 0) return `Bereit in ${Math.ceil(own.cd[slot]!)} s`;
@@ -286,13 +291,14 @@ export class ArenaSession {
     else if (kind === 'tauwetter') announce('tauwetter');
     else if (kind === 'teamfahneOffen') announce('fahneOffen');
     const ball = kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'kugelTrifft';
-    const mechanic = kind === 'riese' || kind === 'glockenKommen' || kind === 'glockenLos' || kind === 'glocke' || kind === 'lawine';
-    const good = kind === 'kugelTrifft' || kind === 'riese' || kind === 'glocke' || kind === 'lawine' ? team === f.team : kind === 'lager' || kind === 'teamfahneOffen' || kind === 'schneemann' ? team !== f.team : false;
-    const at: readonly [number, number] | undefined = kind === 'schneemann' ? [map.snowmen[row[3] ?? 0]?.x ?? 0, map.snowmen[row[3] ?? 0]?.z ?? 0] : kind === 'teamfahneOffen' && (team === 1 || team === 2) ? map.flags[team - 1] : kind === 'kugelKommt' || kind === 'kugelLos' ? [0, 0] : kind === 'riese' && (team === 1 || team === 2) ? spawnOf(team) : kind === 'glocke' ? BELL_SPOTS[row[3] ?? 0] : undefined;
+    const fire = kind === 'feuer' || kind === 'feuerLos' || kind === 'feuerschale' || kind === 'mantel' || kind === 'riesenEnde';
+    const mechanic = fire || kind === 'riese' || kind === 'glockenKommen' || kind === 'glockenLos' || kind === 'glocke' || kind === 'lawine';
+    const good = kind === 'riesenEnde' ? team !== f.team : kind === 'feuerschale' || kind === 'mantel' ? team === f.team : kind === 'kugelTrifft' || kind === 'riese' || kind === 'glocke' || kind === 'lawine' ? team === f.team : kind === 'lager' || kind === 'teamfahneOffen' || kind === 'schneemann' ? team !== f.team : false;
+    const at: readonly [number, number] | undefined = kind === 'schneemann' ? [map.snowmen[row[3] ?? 0]?.x ?? 0, map.snowmen[row[3] ?? 0]?.z ?? 0] : kind === 'teamfahneOffen' && (team === 1 || team === 2) ? map.flags[team - 1] : kind === 'kugelKommt' || kind === 'kugelLos' ? [0, 0] : kind === 'riese' && (team === 1 || team === 2) ? spawnOf(team) : kind === 'glocke' ? BELL_SPOTS[row[3] ?? 0] : kind === 'feuer' || kind === 'feuerLos' ? MANTLE_SPOT : kind === 'feuerschale' ? FIRE_SPOTS[row[3] ?? 0] : undefined;
     const icon = kind === 'riese' ? ICON.keks : mechanic ? ICON.ruf : ball ? ICON.ball : kind === 'schneemann' ? ICON.schneemann : kind === 'teamfahneOffen' ? ICON.fahne : kind === 'lager' ? ICON.keks : ICON.nass;
-    this.hooks.note({ id: `n${row[0]}`, text, tone: kind === 'tauwetter' || kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'glockenKommen' || kind === 'glockenLos' ? 'info' : good || kind === 'lager' ? 'good' : 'warn', icon, ...(at ? { at } : {}) });
+    this.hooks.note({ id: `n${row[0]}`, text, tone: kind === 'tauwetter' || kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'glockenKommen' || kind === 'glockenLos' || kind === 'feuer' || kind === 'feuerLos' ? 'info' : good || kind === 'lager' ? 'good' : 'warn', icon, ...(at ? { at } : {}) });
     if (kind === 'schneemann') this.sound(good ? 'runde-gewonnen' : 'stein-fallen', 0.35, 800);
-    else if (kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'riese' || kind === 'glockenKommen' || kind === 'glockenLos') this.sound('ansage-glocke', 0.45, 800);
+    else if (kind === 'kugelKommt' || kind === 'kugelLos' || kind === 'riese' || kind === 'glockenKommen' || kind === 'glockenLos' || kind === 'feuer' || kind === 'feuerLos' || kind === 'mantel' || kind === 'riesenEnde') this.sound('ansage-glocke', 0.45, 800);
     else if (kind === 'lawine') this.sound('wasser', 0.6, 800);
   }
 
@@ -467,7 +473,7 @@ export class ArenaSession {
 
   ability(slot: number): AbilityDef | null {
     const o = this.own;
-    return o ? abilitiesOf(o.hero)[slot]! : null;
+    return o ? (abilitiesFor(o)[slot] ?? null) : null;
   }
 
   /** Beginnt zu zielen; `false`, wenn die Fähigkeit gerade nicht geht (mit Hinweis). */
@@ -524,6 +530,7 @@ export class ArenaSession {
   cast(slot: number, point: readonly [number, number] | null): void {
     const o = this.own;
     const def = this.ability(slot);
+    if (o?.giant && !def) return this.say(whyNot(o, slot));
     if (!o || !def || !this.able) return;
     const why = whyNot(o, slot);
     if (why) return this.say(why);
@@ -661,7 +668,7 @@ export class ArenaSession {
     const { width, height } = api.size();
     for (const [id, el] of this.plates) {
       const v = this.book.byId.get(id);
-      const at = v ? api.toScreen(v.x, 2.35, v.z) : null;
+      const at = v ? api.toScreen(v.x, v.kind === kindIndex('schneeriese') ? 4.3 : 2.35, v.z) : null;
       const seen = at && at.x > -40 && at.x < width + 40 && at.y > 0 && at.y < height + 20;
       el.style.visibility = seen ? 'visible' : 'hidden';
       if (seen) el.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px)`;

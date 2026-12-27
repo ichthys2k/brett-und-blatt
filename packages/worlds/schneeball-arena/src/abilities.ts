@@ -1,5 +1,6 @@
 import { nextRandom, yawOf } from '@brett-und-blatt/strategie/light';
 import { FX, addArea, addBuff, addShot, buff, buildWall, dropBuff, dryUp, emit, fxDice, fxHearts, fxRing, fxSparkle, fxSplash, gap, hasBuff, heroDef, isUp, landing, moduleOf, reach, runtimeOf, sees, skillHit, t10 } from './core';
+import { castSnowGiant, isSnowGiant, snowGiantProblem } from './snowgiant';
 import { LOOK, type CastAim, type LineOptions, type SlotIndex } from './helden/types';
 import { SLOTS, abilityValue, knightSpots, type AbilityDef } from './heroes';
 import { BOT_TUNE } from './tuning';
@@ -13,6 +14,7 @@ export const LEAP_SECONDS = 0.38;
 
 /** Warum eine Fähigkeit gerade nicht geht (`null` = geht). */
 export function castProblem(h: Hero, slot: number, s?: ArenaState): 'rang' | 'nass' | 'wirr' | 'zeit' | 'puste' | 'ort' | null {
+  if (isSnowGiant(h)) return snowGiantProblem(s, slot);
   const def = heroDef(h).abilities[SLOTS[slot]!];
   const rank = h.ranks[slot]!;
   if (rank <= 0) return 'rang';
@@ -113,7 +115,9 @@ export function land(s: ArenaState, h: Hero, leap: Leap): void {
 }
 
 export function castAbility(s: ArenaState, h: Hero, slot: number, aim: CastAim): boolean {
-  if (s.over || castProblem(h, slot, s)) return false;
+  if (s.over) return false;
+  if (isSnowGiant(h)) return castSnowGiant(s, h, slot, aim);
+  if (castProblem(h, slot, s)) return false;
   const def = heroDef(h).abilities[SLOTS[slot]!];
   const rank = h.ranks[slot]!;
   const P = (key: string): number => power(h, slot, key, rank);
@@ -216,7 +220,9 @@ export function castAbility(s: ArenaState, h: Hero, slot: number, aim: CastAim):
       fxSplash(s, x, z, 2, h.team, 0);
       break;
     case 'bruno-e': {
-      const f = pickFriend(s, h, def.range, aim.id);
+      // Einen Schneeriesen kann man nicht wegtauschen.
+      const friend = pickFriend(s, h, def.range, aim.id);
+      const f = friend && !isSnowGiant(friend) ? friend : null;
       const shield = P('schild');
       if (f) {
         const [ax, az] = [h.x, h.z];

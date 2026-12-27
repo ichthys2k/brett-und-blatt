@@ -5,12 +5,13 @@ import { DoubleSide, type Group, type Mesh, type MeshBasicMaterial } from 'three
 
 import { spawnOf, stoveOf } from '../arena';
 import { TUNE } from '../tuning';
-import { BELL_SPOTS } from '../yards';
+import { BELL_SPOTS, FIRE_SPOTS, MANTLE_SPOT } from '../yards';
 import type { ArenaSession } from './session';
 
 /*
  * Was die Karten mit eigener Mechanik zusätzlich in die Bühne stellen: Zutaten, getragene Stapel und der Ring am eigenen
- * Ofen (Winterbäckerei); Glocken mit Übernahme-Ring und rollende Schneelawinen (Lawinenglocken).
+ * Ofen (Winterbäckerei); Glocken mit Übernahme-Ring und rollende Schneelawinen (Lawinenglocken); Feuerschalen und
+ * Riesenmantel (Schneeriese).
  */
 
 const ITEM_SLOTS = Array.from({ length: TUNE.bakery.max }, (_, i) => i);
@@ -228,6 +229,119 @@ export function BellProps({ session }: { session: ArenaSession }) {
           </mesh>
         </group>
       ))}
+    </group>
+  );
+}
+
+/** Feuerschalen mit Übernahme-Ring und der Mantel dazwischen; unter dem Schneeriesen ein Ring in Teamfarbe. */
+export function GiantProps({ session }: { session: ArenaSession }) {
+  const bowls = useRef<(Group | null)[]>([]);
+  const cloak = useRef<Group>(null);
+  const foot = useRef<Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const f = session.frame;
+    const t = clock.elapsedTime;
+    const phase = f?.event?.[0] ?? 0;
+    bowls.current.forEach((g, i) => {
+      if (!g || !f?.giant) return;
+      const owner = f.giant[i] as 0 | 1 | 2;
+      const pull = f.giant[2 + i]! / 100;
+      const [ring, fill, flames] = g.children as [Mesh, Mesh, Group];
+      (ring.material as MeshBasicMaterial).color.set(owner ? TEAM_INFO[owner].color : phase ? '#ff8a2a' : NEUTRAL);
+      (ring.material as MeshBasicMaterial).opacity = phase === 2 ? 0.95 : 0.3;
+      (fill.material as MeshBasicMaterial).color.set(TEAM_INFO[pull >= 0 ? 1 : 2].color);
+      fill.visible = phase === 2 && Math.abs(pull) > 0.02;
+      fill.scale.setScalar(Math.max(0.01, Math.abs(pull)));
+      flames.visible = phase > 0;
+      flames.children.forEach((flame, j) => flame.scale.set(1, (phase === 2 ? 1 : 0.5) + Math.sin(t * 9 + j * 2 + i) * 0.18, 1));
+    });
+    const c = cloak.current;
+    if (c && f?.giant) {
+      const [ring, take, coat] = c.children as [Mesh, Mesh, Group];
+      const taking = f.giant[5] as 0 | 1 | 2;
+      (ring.material as MeshBasicMaterial).opacity = phase === 2 ? 0.9 : 0.25;
+      take.visible = Boolean(taking) && f.giant[4]! > 0;
+      take.scale.setScalar(Math.max(0.01, f.giant[4]! / 100));
+      if (taking) (take.material as MeshBasicMaterial).color.set(TEAM_INFO[taking].color);
+      coat.visible = phase > 0 && !f.giant[6];
+      coat.position.y = Math.sin(t * 2.5) * 0.12;
+      coat.rotation.y = Math.sin(t * 0.8) * 0.5;
+    }
+    const ground = foot.current;
+    if (ground) {
+      const v = f?.giant?.[6] ? session.book.byId.get(f.giant[6]) : undefined;
+      ground.visible = Boolean(v);
+      if (v?.team) {
+        ground.position.set(v.x, 0.09, v.z);
+        (ground.material as MeshBasicMaterial).color.set(TEAM_INFO[v.team].color);
+      }
+    }
+  });
+
+  return (
+    <group name="schneeriese">
+      {FIRE_SPOTS.map(([x, z], i) => (
+        <group key={i} position={[x, 0, z]} ref={(g) => void (bowls.current[i] = g)}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.07, 0]}>
+            <ringGeometry args={[TUNE.snowGiant.reach - 0.3, TUNE.snowGiant.reach, 48]} />
+            <meshBasicMaterial transparent depthWrite={false} side={DoubleSide} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} visible={false}>
+            <circleGeometry args={[TUNE.snowGiant.reach - 0.4, 32]} />
+            <meshBasicMaterial transparent opacity={0.28} depthWrite={false} />
+          </mesh>
+          <group position={[0, 1.15, -0.9]}>
+            {[-0.24, 0.02, 0.26].map((dx, j) => (
+              <mesh key={dx} position={[dx, 0.3 + (j === 1 ? 0.14 : 0), (j - 1) * 0.1]}>
+                <coneGeometry args={[0.24, j === 1 ? 0.95 : 0.7, 7]} />
+                <meshBasicMaterial color={j === 1 ? '#ffd23f' : '#ff7a1a'} />
+              </mesh>
+            ))}
+          </group>
+          {/* Die Schale auf drei Beinen, etwas nach hinten, damit die Figur davor steht. */}
+          <group position={[0, 0, -0.9]}>
+            <mesh position={[0, 0.95, 0]}>
+              <cylinderGeometry args={[0.72, 0.4, 0.45, 14]} />
+              <meshStandardMaterial color="#4a4f5c" metalness={0.4} roughness={0.5} />
+            </mesh>
+            {[0, 1, 2].map((j) => (
+              <mesh key={j} position={[Math.sin((j * Math.PI * 2) / 3) * 0.42, 0.36, Math.cos((j * Math.PI * 2) / 3) * 0.42]}>
+                <cylinderGeometry args={[0.07, 0.09, 0.78, 6]} />
+                <meshStandardMaterial color="#3a3f4a" roughness={0.7} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+      ))}
+      <group position={[MANTLE_SPOT[0], 0, MANTLE_SPOT[1]]} ref={cloak}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.07, 0]}>
+          <ringGeometry args={[TUNE.snowGiant.mantle - 0.25, TUNE.snowGiant.mantle, 48]} />
+          <meshBasicMaterial color="#ffffff" transparent depthWrite={false} side={DoubleSide} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} visible={false}>
+          <circleGeometry args={[TUNE.snowGiant.mantle - 0.3, 32]} />
+          <meshBasicMaterial transparent opacity={0.35} depthWrite={false} />
+        </mesh>
+        <group>
+          <mesh position={[0, 1.45, 0]}>
+            <coneGeometry args={[0.85, 1.7, 12, 1, true]} />
+            <meshStandardMaterial color="#e9f4ff" emissive="#27506e" flatShading side={DoubleSide} />
+          </mesh>
+          <mesh position={[0, 2.35, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.28, 0.14, 8, 16]} />
+            <meshStandardMaterial color="#ffffff" roughness={1} />
+          </mesh>
+          <mesh position={[0, 2.85, 0]}>
+            <octahedronGeometry args={[0.3]} />
+            <meshStandardMaterial color="#9fe0ff" emissive="#2b6f9c" />
+          </mesh>
+        </group>
+      </group>
+      <mesh ref={foot} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[1.25, 1.6, 40]} />
+        <meshBasicMaterial transparent opacity={0.85} depthWrite={false} />
+      </mesh>
     </group>
   );
 }
