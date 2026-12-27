@@ -151,6 +151,10 @@ export interface Lage {
   schritt?: number;
   /** Planquadrate, in denen schon gegraben wurde. */
   gegraben?: readonly string[];
+  /** Steine, die auf dem Männchen liegen (Nummern in der Runde, unten zuerst). */
+  gestapelt?: readonly number[];
+  /** Eingestellte Temperatur in °C. */
+  grad?: number;
   /** Stellung der Turmuhr. */
   uhr?: { stunde: number; minute: number };
   /** Spiegel, die man gegenüber dem Anfang gedreht hat. */
@@ -185,7 +189,11 @@ export type AuftragsAktion =
   | { art: 'laeuten'; glocke: string }
   | { art: 'graben'; feld: string }
   | { art: 'trennen' }
-  | { art: 'stellen' };
+  | { art: 'stellen' }
+  /* Die Berg-Handgriffe der Hochalb (`handgriffe3.ts`). */
+  | { art: 'stapeln'; stein: number }
+  | { art: 'peilen' }
+  | { art: 'temperieren'; posten: string };
 
 /** Ein Schritt ist 50 cm lang, der Plan hat den Maßstab 1:200 (1 cm sind 2 m). */
 export const SCHRITT_M = 0.5;
@@ -513,6 +521,9 @@ export function auftragsTun(daten: AuftragsDaten, erledigt: ReadonlySet<string>,
     case 'graben':
     case 'trennen':
     case 'stellen':
+    case 'stapeln':
+    case 'peilen':
+    case 'temperieren':
       return { lage };
     case 'ablegen': {
       const id = lage.traegt;
