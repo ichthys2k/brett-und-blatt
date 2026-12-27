@@ -86,6 +86,8 @@ export function gameEventName(kind: KloetzchenGameEvent, detail?: string | null)
 export const SWING_INTERVAL = 0.32;
 /** Kraft eines Schlags; ein Block braucht `hardness / SWING_INTERVAL` Schläge. */
 export const SWING_POWER = SWING_INTERVAL;
+/** Kurze Pause nach jedem gebrochenen Block, damit man sich beim Halten nicht versehentlich durchgräbt (Sekunden). */
+export const BREAK_PAUSE = 0.15;
 /** Nach so langer Pause „heilt“ der Riss wieder (Sekunden). */
 export const CRACK_HEAL_AFTER = 1.2;
 /** Anzahl sichtbarer Rissstufen (0 = kein Riss). */
@@ -344,6 +346,8 @@ export interface MiningState {
   progress: number;
   cooldown: number;
   idle: number;
+  /** Restzeit der Pause nach einem Bruch; so lange wird nicht zugeschlagen. */
+  pause?: number;
 }
 
 export interface KreislaufState {
@@ -405,6 +409,10 @@ export function stepMining(prev: MiningState, input: MiningInput, dt: number): M
   const { target } = input;
   const wants = input.held || input.tap;
 
+  const pause = (prev.pause ?? 0) - safeDt;
+  if (pause > 1e-9) return { mining: { ...prev, pause }, swung: false, broken: false, crackStage: 0 };
+  if (prev.pause) prev = idleMining();
+
   if (!target || !isMineable(target.blockId)) {
     const idle = prev.idle + safeDt;
     const healed = idle > CRACK_HEAL_AFTER;
@@ -434,7 +442,7 @@ export function stepMining(prev: MiningState, input: MiningInput, dt: number): M
   const tool = input.tool && toolFitsBlock(input.tool, target.blockId) ? input.tool : null;
   const progress = Math.min(1, m.progress + miningPower(tool, target.blockId) / hardness);
   if (progress >= 1 - 1e-9) {
-    return { mining: idleMining(), swung: true, broken: true, crackStage: 0, toolUsed: tool };
+    return { mining: { ...idleMining(), pause: BREAK_PAUSE }, swung: true, broken: true, crackStage: 0, toolUsed: tool };
   }
   m = { ...m, progress, cooldown: SWING_INTERVAL };
   return { mining: m, swung: true, broken: false, crackStage: crackStageOf(progress), toolUsed: tool };
