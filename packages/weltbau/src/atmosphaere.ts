@@ -3,6 +3,7 @@
  * Radius: Regen oder Schnee an einem Ort, Nebel, Schmetterlinge, Rauch, Licht, Klänge). Gespeichert wird nur die Absicht;
  * gezeichnet wird in `welt3d/atmosphaere`. Rein, ohne three und DOM. Kein Gewitter, kein Blitz, die Nacht bleibt lesbar.
  */
+import type { DonnerKlang } from './landwetter';
 import type { WeltBau } from './types';
 
 export const TAGESZEITEN = { tag: 'Tag', morgen: 'Morgen', abend: 'Abend', nacht: 'Nacht', lauf: 'Laufend (Tag und Nacht wechseln)' } as const;
@@ -263,7 +264,7 @@ export function mitWetter(h: Himmel, wetter: WetterStaerke): Himmel {
 // ---------- Klänge ----------
 
 export interface KlangRuf {
-  name: WirkKlangName;
+  name: WirkKlangName | DonnerKlang;
   volume: number;
 }
 

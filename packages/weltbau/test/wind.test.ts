@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dunst, wetterleuchten, windAm } from '../src';
+import { DONNER_KLAENGE, donnerAm, dunst, wetterleuchten, windAm } from '../src';
 
 const klar = { wolken: 0, regen: 0, schnee: 0, nebel: 0, sand: 0 };
 
@@ -43,5 +43,23 @@ describe('Dunst', () => {
     expect(dunst({ ...basis, nebel: 1 })).toBe(1);
     expect(dunst({ ...basis, daemmer: 1 })).toBeGreaterThan(0.7);
     expect(dunst({ ...basis, daemmer: 1, sand: 1 })).toBe(0);
+  });
+});
+
+describe('Donnergrollen', () => {
+  it('kommt nur nach einem Leuchten, einige Sekunden später, mit allen fünf Klängen', () => {
+    const gehoert = new Set<string>();
+    for (let fenster = 0; fenster < 400; fenster += 1) {
+      const d = donnerAm(fenster * 24_000);
+      const leuchtet = Array.from({ length: 240 }, (_, i) => wetterleuchten(fenster * 24_000 + i * 100).staerke > 0).indexOf(true);
+      expect(d === null).toBe(leuchtet < 0);
+      if (!d) continue;
+      const abstand = d.ab - (fenster * 24_000 + leuchtet * 100);
+      expect(abstand).toBeGreaterThan(2800);
+      expect(abstand).toBeLessThan(6200);
+      expect(d.ab).toBeLessThan((fenster + 1) * 24_000);
+      gehoert.add(d.name);
+    }
+    expect([...gehoert].sort()).toEqual([...DONNER_KLAENGE].sort());
   });
 });

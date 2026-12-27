@@ -90,6 +90,21 @@ export function wetterleuchten(ms: number): { staerke: number; richtung: number 
   return { staerke: Math.max(puls(0, 0.9), 0.6 * puls(1.3, 1.1)), richtung };
 }
 
+/** Die fünf leisen Donnerklänge (Cornelius, 27.12.: alle fünf), abwechselnd. */
+export const DONNER_KLAENGE = ['wetter-donner-fern', 'wetter-donner-weit', 'wetter-donner-rollend', 'wetter-donner-kurz', 'wetter-donner-tief'] as const;
+export type DonnerKlang = (typeof DONNER_KLAENGE)[number];
+
+/**
+ * Das Grollen zum Wetterleuchten: wann es in diesem Zeitfenster kommt (drei bis sechs Sekunden nach dem Leuchten) und
+ * welches. Ohne Leuchten `null`. Aus der Uhr gewürfelt wie das Leuchten selbst. Rein.
+ */
+export function donnerAm(ms: number): { fenster: number; ab: number; name: DonnerKlang } | null {
+  const fenster = Math.floor(ms / LEUCHT_MS);
+  if (wurf('leuchten', fenster) > 0.55) return null;
+  const ab = fenster * LEUCHT_MS + 1000 * (3 + wurf('leuchten-wann', fenster) * 14 + 3 + wurf('donner-wann', fenster) * 3);
+  return { fenster, ab, name: DONNER_KLAENGE[Math.floor(wurf('donner-welcher', fenster) * DONNER_KLAENGE.length) % DONNER_KLAENGE.length]! };
+}
+
 /**
  * Wie dunstig es ist (0…1): am stärksten bei Nebelwetter und in der Dämmerung, etwas nachts und nach Regen, nie bei
  * Sandsturm oder Schneefall. `daemmer` und `nacht` sind Anteile der Tageszeit, `nass` die Bodenfeuchte. Rein.
