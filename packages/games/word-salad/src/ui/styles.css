@@ -447,3 +447,16 @@
     font-size: clamp(1.25rem, 1.8vw, 1.65rem);
   }
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): alles eine Nummer kleiner, damit die Knöpfe zu sehen sind. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .bb-ws-root { gap: 0.25rem; }
+  .bb-ws-header { gap: 0.25rem 0.75rem; padding-block: 0.1rem; }
+  .bb-ws-title-group { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; }
+  .bb-ws-bowl { gap: 0.3rem; padding: 0.3rem; }
+  .bb-ws-tiles { gap: 0.25rem; }
+  .bb-ws-tile { width: 2.4rem; height: 2.5rem; font-size: 1.1rem; }
+  .bb-ws-draft-row { min-height: 2.4rem; padding: 0.15rem 0.5rem; }
+  .bb-ws-controls { gap: 0.3rem; }
+  .bb-ws-controls .bub-game-button.bb-ws-btn { min-height: 2.5rem; padding: 0.2rem 0.55rem; font-size: 0.82rem; }
+}

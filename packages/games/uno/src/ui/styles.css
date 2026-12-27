@@ -1047,3 +1047,40 @@
     padding-bottom: 10px;
   }
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): Sortieren neben die Hand, Tischmitte kleiner. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .uno-table:not([data-around]) .uno-center-area {
+    zoom: 0.8;
+    padding-block: 0.25rem;
+  }
+
+  .uno-table:not([data-around]) .uno-center-area:has(> .absolute) + .uno-last-action {
+    margin-top: 0.25rem;
+  }
+
+  .uno-table:not([data-around]) .uno-own-grid {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'actions hand sort';
+    align-items: center;
+    column-gap: 0.5rem;
+  }
+
+  .uno-table:not([data-around]) .uno-own-grid > .uno-actions {
+    grid-area: actions;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .uno-table:not([data-around]) .uno-own-grid > .uno-sort {
+    grid-area: sort;
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+
+  .uno-table:not([data-around]) .uno-own-grid > .uno-hand-container {
+    grid-area: hand;
+    min-width: 0;
+  }
+}

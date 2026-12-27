@@ -379,3 +379,10 @@
     font-size: clamp(1.3rem, 1.8vw, 1.7rem);
   }
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): knappe Kästen, damit die Knöpfe unten sichtbar sind. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .tn-layout { gap: 0.3rem; padding-block: 0.1rem; }
+  .tn-header { padding-block: 0.15rem; }
+  .tn-term-panel { gap: 0; padding-block: 0.15rem; }
+}

@@ -567,3 +567,12 @@
   outline: 3px dashed var(--color-warning);
   outline-offset: 2px;
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): keine Mindesthöhe, sonst liegen die Knöpfe unter dem Rand. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .prs-table:not([data-around]) {
+    min-height: 0;
+    gap: 0.25rem;
+    padding-block: 0.25rem;
+  }
+}

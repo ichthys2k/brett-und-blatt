@@ -121,3 +121,11 @@
   outline: 2px solid rgb(255 255 255 / 0.85);
   outline-offset: -4px;
 }
+
+/* Handy hoch: etwas Rand, damit der Rahmen „Du bist dran“ die äußersten Felder nicht anschneidet. */
+@media (orientation: portrait) and (max-width: 500px) {
+  .fgw-wrap {
+    box-sizing: border-box;
+    padding-inline: 6px;
+  }
+}

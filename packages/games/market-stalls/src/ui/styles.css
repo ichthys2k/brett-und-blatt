@@ -372,3 +372,16 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
+/* Sehr flaches Querformat (Handy quer mit Adresszeile): Sortieren neben die Hand, Kammern niedriger. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .mst-board:not([data-around]) .mst-pantries { max-height: 3rem; }
+  .mst-board:not([data-around]) .mst-hand {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .mst-board:not([data-around]) .mst-hand > .mst-sort { flex: none; }
+  .mst-board:not([data-around]) .mst-hand > .bub-fan { flex: 1 1 0; min-width: 0; }
+  .mst-board:not([data-around])[data-phase='place'] .mst-hand { display: none; }
+}
