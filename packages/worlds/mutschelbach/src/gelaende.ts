@@ -123,7 +123,7 @@ function albFarbe(boden: Boden, h: number, steil: number, grund: readonly [numbe
   if (boden === 'fels') return [0xdc, 0xd6, 0xc0];
   if (boden !== 'wiese') return grund;
   const wald = Math.min(1, Math.max(0, (h - 8) / 20)) * Math.min(1, Math.max(0, (steil - 0.18) / 0.25));
-  return [grund[0] + (0x3f - grund[0]) * wald, grund[1] + (0x60 - grund[1]) * wald, grund[2] + (0x33 - grund[2]) * wald];
+  return [grund[0] + (0x4a - grund[0]) * wald, grund[1] + (0x72 - grund[1]) * wald, grund[2] + (0x3a - grund[2]) * wald];
 }
 
 /** Felder für vom Welt-Editor bemalten Boden: genau diese Art, alle anderen nicht. */

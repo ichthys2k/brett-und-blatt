@@ -1,13 +1,13 @@
 import { mitAlbtrauf } from './albtrauf';
 import { ALT_ACHALM, altEchazDistance } from './altGeografie';
 import { BRUECKEN } from './brueckenOrte';
-import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance } from './geografie';
+import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance, traufZ } from './geografie';
 import { fernHoehe } from './ferne';
 import { ebneOrtschaften, mitMuehlkanal } from './ortschaften';
 import { seedNumber, valueNoise } from './rng';
 import { mitKueste } from './kranz';
 import { STADT_R, WELT_ALT, WELT_SEED } from './spec';
-import { traufKante, traufProfil } from './trauf';
+import { traufAnteil, traufKante, traufProfil } from './trauf';
 import { stauseeHoehe } from './stausee/form';
 
 /*
@@ -65,9 +65,9 @@ function grundHuegel(seed: number, x: number, z: number): number {
   // Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Flüsse).
   let h = 18 * smooth(0.45, 0.85, valueNoise(seed + 21, x, z, 260)) + (valueNoise(seed + 22, x, z, 70) - 0.5) * 2 + 0.9;
   // Albtrauf: Anstieg nach Süden mit rauer Kante.
-  const d = z - traufKante(x);
-  // Die sanften Hügel laufen zur Stufe hin aus, oben ist die Alb fast eben.
-  h = h * (1 - smooth(-150, -10, d)) + traufProfil(d) + smooth(-10, 40, d) * (valueNoise(seed + 23, x, z, 60) - 0.5) * 7;
+  const t = traufZ(x);
+  const s = smooth(t - 120, t + 100, z);
+  h += s * (90 + (valueNoise(seed + 23, x, z, 60) - 0.5) * 24);
   return h;
 }
 
@@ -77,9 +77,20 @@ function kegel(h: number, d: number, kuppe: number, radius: number, hoehe: numbe
   return h * (1 - w) + hoehe * w;
 }
 
+/** Legt die Schichtstufe des Albtraufs in die weiche Welle `h`, soweit `traufAnteil` das zulässt. */
+function mitStufe(seed: number, x: number, z: number, h: number): number {
+  const a = traufAnteil(x, z);
+  if (a <= 0) return h;
+  const d = z - traufKante(x);
+  // Die sanften Hügel davor laufen zur Stufe hin aus, oben ist die Alb fast eben.
+  const vorland = h - smooth(traufZ(x) - 120, traufZ(x) + 100, z) * (90 + (valueNoise(seed + 23, x, z, 60) - 0.5) * 24);
+  const stufe = vorland * (1 - smooth(-150, -10, d)) + traufProfil(x, d) + smooth(-10, 40, d) * (valueNoise(seed + 23, x, z, 60) - 0.5) * 7;
+  return h + (stufe - h) * a;
+}
+
 /** Hügel, Albtrauf und Berge, noch ohne Flüsse, Stadt und Rand. */
 function huegel(seed: number, x: number, z: number): number {
-  let h = grundHuegel(seed, x, z);
+  let h = mitStufe(seed, x, z, grundHuegel(seed, x, z));
   // Georgenberg und Roßberg heben nur an (am Albtrauf kann der Boden schon höher sein).
   for (const b of BERGE) h = Math.max(h, kegel(h, Math.hypot(x - b.x, z - b.z), b.kuppe, b.r, b.hoehe));
   return kegel(h, Math.hypot(x - ACHALM.x, z - ACHALM.z), KUPPE_R, KEGEL_R, ACHALM_KUPPE);
