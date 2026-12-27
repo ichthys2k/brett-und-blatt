@@ -12,10 +12,10 @@ import { Kaesten, type Look } from './kartenTeile';
 
 /** Farben in der Art der Kenney-Palette. Was hier fehlt (`kiste`, `fass`, `dachkern`), zeichnet die Zierde oder niemand. */
 const LOOKS: Record<string, Look> = {
-  mauer: { color: '#b9bfcc', muster: 'quader', kanten: true },
-  turm: { color: '#cdd2dd', muster: 'quader' },
-  palas: { color: '#eadfc6', muster: 'quader', kanten: true },
-  kapelle: { color: '#f0d9b8', muster: 'quader', kanten: true },
+  mauer: { color: '#b9bfcc', muster: 'quader', kalk: true, kanten: true },
+  turm: { color: '#cdd2dd', muster: 'quader', kalk: true },
+  palas: { color: '#eadfc6', muster: 'quader', kalk: true, kanten: true },
+  kapelle: { color: '#f0d9b8', muster: 'quader', kalk: true, kanten: true },
   altar: { color: '#f4f1e8', muster: 'quader', kanten: true },
   dach: { color: '#d9745a', muster: 'ziegel' },
   holz: { color: '#c98f56', muster: 'bretter', kanten: true },

@@ -7,10 +7,12 @@ export class Bau {
   readonly teile: WeltTeil[] = [];
   readonly blocker: Blocker[] = [];
   from = '';
+  /** Steinfarbenes der nächsten Teile wird als Kalksteinmauerwerk gezeichnet. */
+  stoff?: 'kalk';
 
   put(kit: string, model: string, pos: KenneyVec3, rotY: KenneyRotY = 0, scale: number | KenneyVec3 = 1, solid = false): WeltTeil {
     const round = (v: number) => Math.round(v * 1000) / 1000;
-    const teil: WeltTeil = { kit, model, pos: [round(pos[0]), round(pos[1]), round(pos[2])], rotY, scale, from: this.from, solid };
+    const teil: WeltTeil = { kit, model, pos: [round(pos[0]), round(pos[1]), round(pos[2])], rotY, scale, from: this.from, solid, ...(this.stoff ? { stoff: this.stoff } : {}) };
     this.teile.push(teil);
     if (solid) {
       const b = placementBox(teil);

@@ -231,6 +231,14 @@ function bakeModel(key: string, data: KenneyModelData): BakedPart[] {
   return parts;
 }
 
+/** Mauerwerk statt Dach, Fahne oder Glas? Die Farbe kommt linear an und wird grob nach sRGB zurückgerechnet. */
+export function istMauerFarbe(lr: number, lg: number, lb: number): boolean {
+  const [r, g, b] = [lr ** (1 / 2.2), lg ** (1 / 2.2), lb ** (1 / 2.2)];
+  const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+  // Braune und beige Wände, dazu mattes Blaugrau; rote und blaue Dächer und grüne Fahnen nicht.
+  return (r > 0.3 && g > r * 0.55 && g < r * 1.15 && b < r * 1.2) || (max > 0.3 && (max - min) / max < 0.33);
+}
+
 /** Fasst die Platzierungen einer Zelle zu einem Netz zusammen (gespiegelte Platzierungen bekommen gewendete Dreiecke). */
 function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, BakedPart[]>): BufferGeometry | null {
   let vertexCount = 0;
@@ -247,7 +255,7 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
   const colors = new Float32Array(vertexCount * 3);
   const indices = new Uint32Array(indexCount);
   const wiegen = list.some((p) => wiegenVon(p.model)) ? new Float32Array(vertexCount) : null;
-  const fels = list.some((p) => baked.get(kenneyKey(p))?.some((t) => t.fels)) ? new Float32Array(vertexCount) : null;
+  const fels = list.some((p) => p.stoff || baked.get(kenneyKey(p))?.some((t) => t.fels)) ? new Float32Array(vertexCount) : null;
   const world = new Matrix4();
   const nrm = new Matrix3();
   const v = new Vector3();
@@ -280,6 +288,12 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
         indices[io + k + 2] = flip ? b : c;
       }
       if (part.fels) fels!.fill(1, vo, vo + n);
+      // Kalkstein: alles Mauerfarbene, auch die braunen Wände der Burgteile; Dächer, Fahnen und Fenster behalten ihre Farbe.
+      if (p.stoff === 'kalk' && !part.fels) {
+        for (let i = 0; i < n; i += 1) {
+          if (istMauerFarbe(part.colors[i * 3]!, part.colors[i * 3 + 1]!, part.colors[i * 3 + 2]!)) fels![vo + i] = 2;
+        }
+      }
       vo += n;
       io += part.indices.length;
     }

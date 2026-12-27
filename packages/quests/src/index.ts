@@ -10,6 +10,7 @@ export * from './custom';
 export * from './home';
 export * from './story';
 export * from './chapters/auen';
+export * from './chapters/fest';
 export * from './chapters/auftraege';
 export * from './chapters/glocke';
 export * from './chapters/muehle';

@@ -29,6 +29,8 @@ export interface KenneyPlacement extends KenneyPartRef {
   scale?: number | KenneyVec3;
   /** Einfarbig in diesem Ton (RGB 0..255) statt in den Farben des Modells, etwa trockenes Gras; nur `KenneyMerged`. */
   farbe?: readonly [number, number, number];
+  /** Alles Steinfarbene (Grau und Weiß) als verwittertes Kalksteinmauerwerk zeichnen; nur `KenneyMerged`. */
+  stoff?: 'kalk';
 }
 
 /** Achsparallele Box (min/max). */

@@ -55,7 +55,7 @@ export function handgriffBild(bau: AuftragsBau, m: Handgriff, erledigt: Readonly
         const k = { x: p.x + dx, y: p.y, z: p.z + dz };
         teile.push([new CylinderGeometry(0.42, 0.32, KORB_HOEHE, 10, 1, true), '#b9853f', [k.x, k.y + KORB_HOEHE / 2, k.z]], [new TorusGeometry(0.42, 0.05, 5, 14), '#7a4a24', [k.x, k.y + KORB_HOEHE, k.z], [Math.PI / 2, 0, 0]]);
         if (r && gewaehlterKorb(lage) === i) teile.push([new TorusGeometry(0.66, 0.08, 5, 20), '#ffcf33', [k.x, k.y + 0.08, k.z], [Math.PI / 2, 0, 0]]);
-        if (r) schreib(String(r.koerbe[i]), k, 1.35, 1.6);
+        if (r) schreib(String(r.koerbe[i]).replace('.', ','), k, 1.35, 1.6);
       });
       if (r) {
         teile.push(...saeckchen(p.x + 0.55, p.y + 0.85, p.z - 0.6), pfosten(p.x + 0.55, p.y, p.z - 0.6, 0.72));
