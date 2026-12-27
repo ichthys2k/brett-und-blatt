@@ -4,6 +4,7 @@ import { CELL, FLOOR, KenneyBau, deck, house, wall } from '../bau/kenney';
 import { erect, type Building } from '../bau/orte';
 import { setBuildings, type MapSpec, type Tree } from '../map';
 import { sampleField, setRelief, type HeightField } from '../relief';
+import { VB_HALF_W, VB_OUT_TO } from '../modi';
 
 /*
  * Der Schneekessel: kleine, von Hand gebaute Karte der Spielart „Arena“. Ein Talkessel von gut 85 m, ringsum ein Steilhang, darin eine
@@ -12,6 +13,11 @@ import { sampleField, setRelief, type HeightField } from '../relief';
  */
 
 export const ARENA_ID = 'schneekessel';
+/** Derselbe Kessel für „Völkerball“: in der Mitte eine ebene, freie Wiese für das Feld. */
+export const VOELKER_ID = 'schneekessel-wiese';
+/** So weit (halbe Breite und Tiefe) ist die Wiese eben und ohne Hindernisse. */
+const MEADOW = { x: VB_HALF_W + 1.5, z: VB_OUT_TO + 1.3 };
+const onMeadow = (x: number, z: number, r = 0): boolean => Math.abs(x) < MEADOW.x + r && Math.abs(z) < MEADOW.z + r;
 /** Kantenlänge des Spielfelds; begehbar ist nur der Kessel darin. */
 const SIZE = 100;
 /** Höhenfeld: 2,5 m wie das feinste Gelände-Netz, damit Boden und Bild übereinstimmen. */
@@ -44,7 +50,7 @@ const PADS: readonly Pad[] = [CASTLE, LODGE, TIMBER, BARN, CABIN, FORT];
 /** Abstand der Kesselwand von der Mitte: kein Kreis, sondern ein ausgebuchtetes Tal. */
 const rimAt = (a: number): number => 43 + 1.6 * Math.sin(3 * a + 0.7) + 1.1 * Math.sin(5 * a + 2);
 
-function shapeAt(x: number, z: number): number {
+function shapeAt(x: number, z: number, meadow: boolean): number {
   const d = Math.hypot(x, z);
   // Sanfte Wellen, die Senke des Markts und zwei Rodelhügel.
   let y = 0.35 * Math.sin(x * 0.16 + 1) * Math.cos(z * 0.13) + 0.25 * Math.sin((x - z) * 0.09);
@@ -57,6 +63,7 @@ function shapeAt(x: number, z: number): number {
     const out = Math.hypot(Math.max(0, Math.abs(x - p.x) - p.hw), Math.max(0, Math.abs(z - p.z) - p.hd));
     if (out < p.soft) y += (p.y - y) * (1 - step01(0, p.soft, out));
   }
+  if (meadow) y *= step01(0, 3, Math.hypot(Math.max(0, Math.abs(x) - MEADOW.x), Math.max(0, Math.abs(z) - MEADOW.z)));
   const a = Math.atan2(z, x);
   const over = d - rimAt(a);
   if (over > 0) {
@@ -68,13 +75,13 @@ function shapeAt(x: number, z: number): number {
   return y;
 }
 
-function field(): HeightField {
+function field(meadow: boolean): HeightField {
   const n = (REACH / STEP) * 2 + 1;
   const data = new Float32Array(n * n);
   let max = 0;
   for (let j = 0; j < n; j += 1) {
     for (let i = 0; i < n; i += 1) {
-      const y = BASE + shapeAt(-REACH + i * STEP, -REACH + j * STEP);
+      const y = BASE + shapeAt(-REACH + i * STEP, -REACH + j * STEP, meadow);
       data[j * n + i] = y;
       max = Math.max(max, y);
     }
@@ -294,12 +301,21 @@ const TURNS = new Map<Pad, number>([[LODGE, 3], [TIMBER, 1]]);
 const COURSES = [['geruest', 29, -10, 0], ['sprungturm', -31, 10, 1]] as const;
 
 let built: ArenaBuilt | null = null;
+let meadowBuilt: ArenaBuilt | null = null;
 
 /** Baut den Kessel beim ersten Gebrauch und meldet Höhenfeld und Bauten an. */
 export function arena(): ArenaBuilt {
-  if (built) return built;
-  const relief = field();
-  setRelief(ARENA_ID, relief);
+  return (built ??= build(false));
+}
+/** Die Wiese für „Völkerball“: Markt, großer Baum und alles auf dem Feld fehlen. */
+export function voelkerwiese(): ArenaBuilt {
+  return (meadowBuilt ??= build(true));
+}
+
+function build(meadow: boolean): ArenaBuilt {
+  const id = meadow ? VOELKER_ID : ARENA_ID;
+  const relief = field(meadow);
+  setRelief(id, relief);
   const ground = (x: number, z: number): number => sampleField(relief, x, z);
   const buildings: Building[] = [];
   const placements: KenneyPlacement[] = [];
@@ -318,20 +334,24 @@ export function arena(): ArenaBuilt {
   raise('scheune', BARN, barn);
   raise('huette', CABIN, cabin);
   raise('festung', FORT, fort);
-  const square = new KenneyBau(0, 0, ground(0, 0));
-  market(square, ground);
-  add('markt', square);
+  if (!meadow) {
+    const square = new KenneyBau(0, 0, ground(0, 0));
+    market(square, ground);
+    add('markt', square);
+  }
   const place = (kit: string, model: string, x: number, z: number, turn: number, scale: number | readonly [number, number, number], lift = 0): void => {
     // Am Hang zählt die tiefste Stelle unter dem Teil, sonst schwebt eine Ecke.
     const low = Math.min(ground(x, z), ...[[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].map(([dx, dz]) => ground(x + dx!, z + dz!) + 0.05));
     add('kessel', new KenneyBau(x, z, low + lift).put(kit, model, [0, 0, 0], turn, scale));
   };
-  for (const [kit, model, x, z, turn, scale, lift] of PROPS) place(kit, model, x, z, turn, scale, lift);
-  for (const [x, z, scale, turn] of HEAPS) place(HOLIDAY, 'snow-pile', x, z, turn, [scale, scale * 0.8, scale], -0.12);
+  // Auf der Wiese steht nichts im Weg.
+  const fits = (x: number, z: number, r: number): boolean => !meadow || !onMeadow(x, z, r);
+  for (const [kit, model, x, z, turn, scale, lift] of PROPS) if (fits(x, z, 2)) place(kit, model, x, z, turn, scale, lift);
+  for (const [x, z, scale, turn] of HEAPS) if (fits(x, z, 2)) place(HOLIDAY, 'snow-pile', x, z, turn, [scale, scale * 0.8, scale], -0.12);
   for (const [model, x, z, dir, count] of RUNS) {
     for (let i = 0; i < count; i += 1) {
       const [px, pz] = dir === 0 ? [x + i * 2.4, z] : [x, z + i * 2.4];
-      place(TOWN, model, px, pz, dir === 0 ? 1 : 0, model === 'hedge' ? [2.4, 3.6, 2.4] : [2.4, 3, 2.4]);
+      if (fits(px, pz, 1.5)) place(TOWN, model, px, pz, dir === 0 ? 1 : 0, model === 'hedge' ? [2.4, 3.6, 2.4] : [2.4, 3, 2.4]);
     }
   }
 
@@ -342,12 +362,14 @@ export function arena(): ArenaBuilt {
   const trees: Tree[] = [];
   const treePlacements: KenneyPlacement[] = [];
   const plant = (x: number, z: number, scale: number, model: string): void => void treePlacements.push({ kit: HOLIDAY, model, pos: [x, ground(x, z) - 0.15, z], rotY: rng.int(360), scale });
-  for (const [x, z, scale] of TREES) {
+  for (const [x, z, scale] of TREES.filter(([x, z]) => fits(x, z, 2))) {
     plant(x, z, scale, TREE_MODELS[rng.int(3)]!);
     trees.push({ x, z, r: Math.round(scale * TREE_R * 10) / 10, h: Math.round(scale * TREE_H * 10) / 10 });
   }
-  plant(0, 0, 3.6, 'tree-decorated-snow');
-  trees.push({ x: 0, z: 0, r: 1.5, h: 7 });
+  if (!meadow) {
+    plant(0, 0, 3.6, 'tree-decorated-snow');
+    trees.push({ x: 0, z: 0, r: 1.5, h: 7 });
+  }
   // Der Wald auf der Hochfläche ringsum ist nur Kulisse: Dorthin kommt niemand.
   for (let i = 0; i < 150; i += 1) {
     const a = ((i + rng.next() * 0.8) / 150) * Math.PI * 2;
@@ -356,11 +378,11 @@ export function arena(): ArenaBuilt {
   }
 
   const map: MapSpec = {
-    id: ARENA_ID,
+    id,
     name: 'Schneekessel',
     size: SIZE,
-    relief: ARENA_ID,
-    paths: [
+    relief: id,
+    paths: meadow ? [] : [
       [0, 34, 0, 22, 1, 12, 5, 6, 6, 0, 4, -6, 0, -12, 0, -19],
       [-26, -2, -18, -2, -11, -1, -6, -4, 0, -6, 4, -6],
       [4, -6, 7, -3, 13, 0, 20, 5, 25, 5],
@@ -375,13 +397,12 @@ export function arena(): ArenaBuilt {
     rules: { slots: [8, 16] },
     arena: {
       spawns: SPAWNS.map(([x, z]) => ({ x, z })),
-      loot: [...courses.flatMap((c) => c.loot.map((l) => ({ ...l, fine: true }))), ...LOOT.map(({ at, x, z, y, fine }) => {
+      loot: meadow ? [] : [...courses.flatMap((c) => c.loot.map((l) => ({ ...l, fine: true }))), ...LOOT.map(({ at, x, z, y, fine }) => {
         const p = at ? new KenneyBau(at.x, at.z, 0, TURNS.get(at) ?? 0).at(x, z) : { x, z };
         return { ...p, y: at ? BASE + at.y + y : ground(x, z), ...(fine ? { fine } : {}) };
       })],
     },
   };
   setBuildings(map, buildings, SIZE / 2);
-  built = { map, buildings, placements, trees: treePlacements };
-  return built;
+  return { map, buildings, placements, trees: treePlacements };
 }

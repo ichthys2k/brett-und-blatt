@@ -6,10 +6,10 @@ import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingH
 import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, sectionOf, slopeAt, slopeFactor, stormTimeOf, treeAt, treesNear, type Area, type Box, type MapSpec, type Place } from './map';
 import { inPart } from './bau/teile';
 import { dismount, driveStep, driverOf, isDriver, mount, placeSleds, seatRider, sledInReach, sledOf, tumble } from './schlitten';
-import { arena } from './karten/arena';
+import { arena, voelkerwiese } from './karten/arena';
 import { arenaStep, guarded, startArena } from './arena';
 import { frostPause, frostStep, startFrost } from './frost';
-import { VORRAT_BALLS, VORRAT_FILL_SECONDS, atPile, frostSquadSize, isKessel, mayThaw } from './modi';
+import { VB_GUARD_SECONDS, VB_OUT_FROM, VB_OUT_TO, VORRAT_BALLS, VORRAT_FILL_SECONDS, VB_BALLS, atPile, frostSquadSize, homeSide, isKessel, isOuter, isSeries, mayThaw, zoneOfPlayer } from './modi';
 import * as T from './tuning';
 import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2, type Kletter } from './types';
 
@@ -227,13 +227,14 @@ function shipHeight(map: MapSpec, area: Area): number {
 
 export function createRound(options: RoundOptions): RoundState {
   // Die Arena gehört fest zu ihrer Spielart und umgekehrt: Nur ihre Karte hat Start- und Fundplätze.
-  const map = options.mode && isKessel(options.mode) && !options.map?.arena ? arena().map : (options.map ?? GRAUKARTE_1KM);
+  // Völkerball braucht das freie Feld, das nur die Wiese im Schneekessel hat.
+  const map = options.mode === 'voelkerball' ? voelkerwiese().map : options.mode && isKessel(options.mode) && !options.map?.arena ? arena().map : (options.map ?? GRAUKARTE_1KM);
   const players = options.players ?? [];
   const slots = clamp(Math.floor(options.slots ?? T.MAX_SLOTS), 1, T.MAX_SLOTS);
   const count = options.fillWithBots === false ? Math.min(players.length, slots) : slots;
   const mode = options.mode ?? 'klassisch';
-  // „Einfrieren und Auftauen“ sind immer zwei Teams.
-  const squadSize = mode === 'frost' ? frostSquadSize(slots) : options.squadSize;
+  // „Einfrieren und Auftauen“ und „Völkerball“ sind immer zwei Teams.
+  const squadSize = isSeries(mode) ? frostSquadSize(slots) : options.squadSize;
   const tune = T.modeTune(mode);
   const outskirts = outskirtsArea(options.seed, map, slots, mode);
   const area = outskirts?.area ?? randomArea(options.seed, map, slots, mode);
@@ -249,7 +250,7 @@ export function createRound(options: RoundOptions): RoundState {
   };
   if (isKessel(mode)) {
     startArena(s, (x, z) => heightAt(map, x, z));
-    if (mode === 'frost') startFrost(s);
+    if (isSeries(mode)) startFrost(s);
     return s;
   }
   withRng(s, (rng) => {
@@ -438,11 +439,39 @@ export function hitFigure(s: RoundState, f: Figure): void {
   f.packT = 0;
   f.redeemT = 0;
   // Schneeballvorrat: Ein Treffer genügt.
-  if (s.mode === 'vorrat') {
+  if (s.mode === 'voelkerball') sendOut(s, f, true);
+  else if (s.mode === 'vorrat') {
     f.warmth = 0;
     snowIn(s, f);
   } else if (f.clothing > 0) f.clothing -= 1;
   else chill(s, f);
+}
+
+/**
+ * Völkerball: Die Figur wechselt zwischen eigenem Feld und Außenstreifen, an die freieste von ein paar Stellen, und ist kurz
+ * geschützt. Wer hinausgeht, behält mindestens einen Ball, damit er sich zurückholen kann.
+ */
+function sendOut(s: RoundState, f: Figure, out: boolean): void {
+  if (f.state !== 'up' || isOuter(f.squad, f.z) === out) return;
+  const side = homeSide(f.squad) * (out ? -1 : 1);
+  const z = side * (out ? (VB_OUT_FROM + VB_OUT_TO) / 2 : 8);
+  const room = (x: number): number => Math.min(99, ...s.figures.filter((o) => o !== f && o.state === 'up').map((o) => Math.hypot(o.x - x, o.z - z)));
+  const x = [-6, -3, 0, 3, 6].reduce((a, b) => (room(b) > room(a) ? b : a));
+  delete f.motion;
+  delete f.duck;
+  delete f.pose;
+  Object.assign(f, { x, z, y: heightAt(s.map, x, z), yaw: Math.atan2(-x, z), guardT: VB_GUARD_SECONDS, catchT: 0 });
+  if (out) f.balls = Math.max(1, f.balls);
+}
+
+/** Völkerball: Niemand kommt über den Bach oder die Linien. */
+function keepInZone(s: MoveWorld, f: Figure): void {
+  if (s.mode !== 'voelkerball' || f.state !== 'up') return;
+  const box = zoneOfPlayer(f.squad, f.z);
+  const x = clamp(f.x, box.x0, box.x1);
+  const z = clamp(f.z, box.z0, box.z1);
+  if (f.motion && (x !== f.x || z !== f.z)) f.motion = { ...f.motion, vx: x === f.x ? f.motion.vx : 0, vz: z === f.z ? f.motion.vz : 0 };
+  [f.x, f.z] = [x, z];
 }
 
 /**
@@ -562,6 +591,7 @@ function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; 
   s.balls.push({
     id: s.nextId++, squad: f.squad, thrower: f.id, kind, splash: def.splash ? T.BALLOON_SPLASH : 0,
     x: flight.x, y: flight.y - LIFT, z: flight.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, steps: 0,
+    ...(s.mode === 'voelkerball' && isOuter(f.squad, f.z) ? { outer: true as const } : {}),
   });
 }
 
@@ -575,7 +605,7 @@ function touch(s: RoundState, ball: Ball, f: Figure): void {
   const off = angleDiff(Math.atan2(-ball.vx, ball.vz), f.yaw);
   if (f.catchT > 0 && off <= T.CATCH_CONE) {
     // Schneeballvorrat: Wer fängt, hat den Beutel wieder voll.
-    f.balls = s.mode === 'vorrat' ? VORRAT_BALLS : Math.min(T.BAG_MAX, f.balls + 1);
+    f.balls = s.mode === 'vorrat' ? VORRAT_BALLS : Math.min(s.mode === 'voelkerball' ? VB_BALLS : T.BAG_MAX, f.balls + 1);
     f.catchT = 0;
     return;
   }
@@ -590,10 +620,13 @@ function touch(s: RoundState, ball: Ball, f: Figure): void {
   if (ball.kind === 'slush') f.slowT = T.SLUSH_SECONDS;
   const was = f.state;
   hitFigure(s, f);
+  // Völkerball: Wer von außen jemanden trifft, darf zurück ins eigene Feld.
+  if (ball.outer && thrower) sendOut(s, thrower, false);
   if (thrower?.score !== undefined && was === 'up' && f.state === 'snowed') thrower.score += 1;
 }
 
-const targetable = (s: RoundState, f: Figure, ball: Ball): boolean => f.state === 'up' && !allied(s, f.squad, ball.squad);
+// Völkerball: Im Außenstreifen trifft einen niemand.
+const targetable = (s: RoundState, f: Figure, ball: Ball): boolean => f.state === 'up' && !allied(s, f.squad, ball.squad) && !(s.mode === 'voelkerball' && isOuter(f.squad, f.z));
 
 /** Trifft der Punkt die Kapsel der Figur (mit Zuschlag `extra`)? */
 export function inCapsule(f: { x: number; y: number; z: number; duck?: boolean }, x: number, y: number, z: number, extra: number): boolean {
@@ -1115,6 +1148,7 @@ export function moveStep(s: MoveWorld, f: Figure, input: FigureInput): void {
  */
 function settle(s: MoveWorld, f: Figure, hopping: boolean, base: number, rise: Rise = { dy: 0, jumped: false }): void {
   if (rise.held) return;
+  keepInZone(s, f);
   slide(s, f);
   const hop = hopHeight(f.springT);
   if (hopping || hop > 0) {
@@ -1309,7 +1343,7 @@ function act(s: RoundState, f: Figure, input: FigureInput): Rise | undefined {
 
   // Schneeballvorrat: Am Haufen füllt sich der Beutel von selbst, anderswo gibt es nichts zu formen.
   const pile = s.mode === 'vorrat';
-  if (pile ? f.balls < VORRAT_BALLS && !input.throw && atPile(f) && Math.abs(f.y - heightAt(s.map, f.x, f.z)) < 1 : input.pack && !moved && !input.throw && f.balls < T.BAG_MAX && !f.using) {
+  if (pile ? f.balls < VORRAT_BALLS && !input.throw && atPile(f) && Math.abs(f.y - heightAt(s.map, f.x, f.z)) < 1 : input.pack && s.mode !== 'voelkerball' && !moved && !input.throw && f.balls < T.BAG_MAX && !f.using) {
     f.packT += T.DT;
     if (f.packT >= (pile ? VORRAT_FILL_SECONDS : T.packSeconds(s.mode)) - 1e-9) {
       f.packT = 0;
@@ -1535,7 +1569,7 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   for (const b of s.bells) b.t -= T.DT;
   if (s.bells.some((b) => b.t <= 0)) s.bells = s.bells.filter((b) => b.t > 0);
 
-  if (s.mode === 'frost') frostStep(s);
+  if (isSeries(s.mode)) frostStep(s);
   else if (isKessel(s.mode)) arenaStep(s, (x, z) => heightAt(s.map, x, z));
   else settleSquads(s, s.phase === 'play');
 }

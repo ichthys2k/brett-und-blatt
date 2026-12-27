@@ -17,4 +17,5 @@ export * from './events';
 export * from './bakery';
 export * from './bells';
 export * from './yards';
+export * from './snowgiant';
 export { BALL_RULES, ballAt, ballLightness, ballRadius, ballTarget, type Ball } from './ball';

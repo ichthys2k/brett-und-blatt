@@ -238,3 +238,8 @@ Verdeckte Rollen in privaten Räumen (`#/figurenzauber`): 19 feste Sätze und 7 
 - [x] Melden, Ausblenden, Hilfe? Leuteband wie in den Welten, auch für Verwandelte und Zuschauer: Wer meldet, bekommt von der Person nichts mehr; zwei Meldende halten sie zehn Minuten für alle zurück. Die Sperre wird niemandem angezeigt, damit Verwandelte darüber keine Zeichen geben können. „Hilfe“ im Leuteband und Weltmenü.
 - [x] Ratenbegrenzung und Umkreis? **Ja:** 1,5 s Abstand, 8 je 30 s je Figur; 16 m und freie Sicht, gerechnet vom Server.
 - [x] Personenbezogenes gespeichert? **Nein.** Nur im Arbeitsspeicher des Raums (Zeitpunkte, Lagen im Warteraum, Meldepaare); im Schnappschuss nur „Sätze aus“.
+
+## Geprüft: Figurenzauber in der Bibliothek (27.12.2026)
+Das Spiel bekommt Kacheln in Bibliothek, Start-Regal und „3D-Welten“; an den Funktionen ändert sich nichts.
+- [x] Führt die Kachel in Räume mit Fremden? **Nein.** Tische sind immer privat (Code oder Einladungs-Link), stehen nicht in der Liste offener Tische; Sätze und Gesten wie oben geprüft.
+- [x] Sperren für Kinder und Klassen? Wie bei den anderen eigenständigen 3D-Spielen und Welten (Minigolf, Rumpelpfad, Sammelfieber): Der Elternschalter „erst Aufgabe, dann spielen“ greift nur auf Spielseiten (`#/neu/<id>`), hier also nicht.

@@ -4,11 +4,11 @@ import { TEAM_INFO, type ActorView, type RosterEntry } from '@brett-und-blatt/st
 import { spawnOf } from '../arena';
 import { MAPS } from '../maps';
 import { kindIndex } from '../types';
-import { BELL_SPOTS } from '../yards';
+import { BELL_SPOTS, FIRE_SPOTS, MANTLE_SPOT } from '../yards';
 import type { ArenaFrame, ArenaOwn } from '../game';
 import { HEROES, HERO_IDS, SLOTS, maxRank } from '../heroes';
 import { ITEMS, priceFor } from '../items';
-import { abilitiesOf } from '../view';
+import { abilitiesFor, abilitiesOf } from '../view';
 import type { Portraits } from './HeroPicker';
 import { ABILITY_ICONS, ICON, ITEM_ICONS } from './icons';
 import { whyNot } from './session';
@@ -19,6 +19,26 @@ import { KIND, isFlipped, isHeroKind } from './targets';
 export function abilityViews(own: ArenaOwn, aiming: number | null, keys: boolean): AbilityView[] {
   const id = HERO_IDS[own.hero]!;
   const echo = own.echo ? abilitiesOf(own.echo[0]!)[own.echo[1]!] : undefined;
+  if (own.giant) {
+    return abilitiesFor(own).map((def, i) => {
+      const why = whyNot(own, i);
+      return {
+        id: SLOTS[i]!,
+        name: def.name,
+        icon: i === 0 ? ICON.ball : ICON.schneemann,
+        ...(keys ? { key: SLOTS[i]!.toUpperCase() } : {}),
+        hint: def.describe(1),
+        cooldown: own.giant![1 + i]!,
+        cooldownMax: def.cooldown[0]!,
+        ready: why === '',
+        active: aiming === i,
+        rank: 1,
+        maxRank: 1,
+        canLevel: false,
+        ...(why ? { reason: why } : {}),
+      };
+    });
+  }
   return abilitiesOf(own.hero).map((def, i) => {
     const rank = own.ranks[i]!;
     const why = whyNot(own, i);
@@ -126,6 +146,13 @@ export function mapPoints(list: readonly ActorView[], f: ArenaFrame): StrategyMa
     });
     f.slides?.forEach(([team, x, z], i) => later.push({ id: `lawine${i}`, x: x! / 10, z: z! / 10, shape: 'square', color: TEAM_INFO[team as 1 | 2].color, size: 7 }));
   }
+  if (f.giant) {
+    FIRE_SPOTS.forEach(([x, z], i) => {
+      const owner = f.giant![i] as 0 | 1 | 2;
+      later.push({ id: `schale${i}`, x, z, shape: 'dot', color: owner ? TEAM_INFO[owner].color : '#ff8a2a', size: 8 }, { id: `schale${i}-rand`, x, z, shape: 'ring', color: '#ff8a2a', size: 12 });
+    });
+    if (!f.giant[6] && f.event?.[0]) later.push({ id: 'mantel', x: MANTLE_SPOT[0], z: MANTLE_SPOT[1], shape: 'diamond', color: '#e9f4ff', size: 8 });
+  }
   for (const v of list) {
     const color = v.team ? TEAM_INFO[v.team].color : '#b98a3c';
     const base = { id: String(v.id), x: v.x, z: v.z, color };
@@ -136,6 +163,7 @@ export function mapPoints(list: readonly ActorView[], f: ArenaFrame): StrategyMa
     } else if (v.kind === KIND.fake) out.push({ ...base, shape: 'square', size: 4.5 });
     else if (v.kind === KIND.camp) out.push({ ...base, shape: 'diamond', size: 2.8 });
     else if (isHeroKind(v.kind)) later.push({ ...base, shape: 'dot', size: 6, ...(isFlipped(f.own) && v.id !== f.own?.id ? { color: CARD_BACK } : {}) });
+    else if (v.kind === kindIndex('schneeriese')) later.push({ ...base, shape: 'diamond', size: 11 });
     else if (v.kind === kindIndex('mutschelmann')) later.push({ ...base, shape: 'diamond', size: 9 });
     else out.push({ ...base, shape: 'dot', size: 2.4 });
     if (v.id === f.own?.id) later.push({ ...base, id: 'ich', shape: 'ring', color: '#ffd84a', size: 9 });

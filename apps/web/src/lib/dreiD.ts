@@ -1,5 +1,6 @@
 import { askConfirm } from '@brett-und-blatt/ui';
 import type { OpenRoomListing } from '@brett-und-blatt/online';
+import { DIRECT_GAMES } from './directGames';
 import { paths } from './router';
 import { LOBBY_WORLD_ID, publishedWorlds, worldGenreLabel, worldSymbol } from './worlds';
 
@@ -52,6 +53,7 @@ export function threeDGames(): ThreeDGame[] {
     { id: RUMPELPFAD_ID, name: 'Rumpelpfad', symbol: '🏁', meta: '3D-Hindernisrennen · 1–64 Spieler', href: paths.obstacleRace, online: true },
     { id: 'minigolf', name: 'Minigolf', symbol: '⛳', meta: '3D-Minigolf · 1–8 Spieler', href: paths.minigolf, online: false },
     { id: 'schneeball', name: 'Schneeball Royale: Arena', symbol: '❄', meta: 'Schneeballschlacht · 1–16 Spieler', href: paths.snowArena, online: true },
+    ...DIRECT_GAMES.map((g) => ({ id: g.id, name: g.name, symbol: g.symbol, meta: g.meta, href: g.href, online: true })),
     ...labor,
     { id: 'bewegungslabor', name: 'Bewegungslabor', symbol: '🎮', meta: 'Experiment · 3D-Parcours · 1 Spieler', href: paths.movementLab, online: false, experiment: true },
   ];

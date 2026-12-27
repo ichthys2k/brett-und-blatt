@@ -34,6 +34,17 @@ export interface Kasten {
   sy: number;
   sz: number;
   farbe: string;
+  /** Ein einzelnes Buch: in der Brille erst aus der Nähe gezeichnet. */
+  buch?: boolean;
+}
+
+/** Bis zu diesem Abstand vom Rathaus (m) stehen in der Brille die Bücher in den Regalen. */
+export const BUECHER_WEITE_VR = 8;
+
+/** Sind die Bücher von `x`, `z` aus nah genug, um sie in der Brille zu zeichnen? */
+export function buecherNah(x: number, z: number): boolean {
+  const f = RATHAUS_FLAECHE;
+  return Math.hypot(Math.max(f.x0 - x, 0, x - f.x1), Math.max(f.z0 - z, 0, z - f.z1)) < BUECHER_WEITE_VR;
 }
 
 interface Regal {
@@ -81,9 +92,10 @@ export function rathausMoebel(): Kasten[] {
   const zufall = () => (n = (n * 48271) % 2147483647) / 2147483647;
   for (const r of REGALE) {
     // Lokale Maße: u entlang der Wand, t von der Wand weg.
-    const kasten = (u: number, y: number, t: number, su: number, sy: number, st: number, farbe: string) => {
-      if (r.nach === 'o') out.push({ x: r.x + t, y, z: r.z + u, sx: st, sy, sz: su, farbe });
-      else out.push({ x: r.x + u, y, z: r.z + (r.nach === 's' ? t : -t), sx: su, sy, sz: st, farbe });
+    const kasten = (u: number, y: number, t: number, su: number, sy: number, st: number, farbe: string, buch = false) => {
+      const rest = { farbe, ...(buch ? { buch } : {}) };
+      if (r.nach === 'o') out.push({ x: r.x + t, y, z: r.z + u, sx: st, sy, sz: su, ...rest });
+      else out.push({ x: r.x + u, y, z: r.z + (r.nach === 's' ? t : -t), sx: su, sy, sz: st, ...rest });
     };
     kasten(0, REGAL_HOEHE / 2, 0.04, r.breite, REGAL_HOEHE, 0.08, HOLZ_DUNKEL);
     for (const s of [-1, 1]) kasten(s * (r.breite / 2 - 0.05), REGAL_HOEHE / 2, REGAL_TIEFE / 2, 0.1, REGAL_HOEHE, REGAL_TIEFE, HOLZ);
@@ -98,7 +110,7 @@ export function rathausMoebel(): Kasten[] {
         const hoch = 0.4 + zufall() * 0.22;
         const farbe = BUCHFARBEN[Math.floor(zufall() * BUCHFARBEN.length)]!;
         // Ab und zu eine Lücke.
-        if (zufall() > 0.08) kasten(u + dick / 2, y + 0.04 + hoch / 2, 0.3, dick - 0.012, hoch, 0.34, farbe);
+        if (zufall() > 0.08) kasten(u + dick / 2, y + 0.04 + hoch / 2, 0.3, dick - 0.012, hoch, 0.34, farbe, true);
         u += dick;
       }
     }

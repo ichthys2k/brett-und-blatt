@@ -178,3 +178,13 @@
   font-weight: 400;
   opacity: 0.8;
 }
+
+/* Kurzanleitung auf der Einstiegsseite. */
+.fzb-howto {
+  list-style: disc;
+  margin: 0;
+  padding: 0.75rem 1rem 0.75rem 2.25rem;
+}
+.fzb-howto li + li {
+  margin-top: 0.35rem;
+}

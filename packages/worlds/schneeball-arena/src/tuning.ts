@@ -102,6 +102,40 @@ export const TUNE = {
     snowman: 0.4,
     banner: 0.15,
   },
+  /** Schneeriese (`snowgiant.ts`). */
+  snowGiant: {
+    /** Feuerschalen: Umkreis (m), Sekunden bis eine Figur sie hat, Sekunden bis eine verlassene ganz erlischt (halb reicht zum Verlieren). */
+    reach: 2.8,
+    capture: 2.5,
+    cool: 14,
+    /** Mantel: Umkreis (m), Sekunden zum Nehmen, so viel Anteil schneller je Fahne Rückstand. */
+    mantle: 2.4,
+    take: 1.5,
+    takeHelp: 0.25,
+    /** So lange bleibt man Riese (s). */
+    seconds: 40,
+    /** Trockenheit je Rundenlänge (kurze Runden: weniger ausgebaute Figuren; lange: mehr), dazu je Fahne Rückstand dieser Anteil mehr. */
+    dry: { 5: 4300, 8: 4900, 12: 5800 },
+    help: 0.12,
+    guard: 15,
+    speed: 3.1,
+    /** An Schneemännern und Fahne wirken seine Würfe nur zu diesem Anteil. */
+    solid: 0.4,
+    /** Schneeball aus der Hand: Nässe, Abstand (s), Weite (m); Körper (m). */
+    arm: 220,
+    every: 1.4,
+    range: 4.2,
+    body: 0.75,
+    /** Trocknen durch andere wirkt nur zu diesem Anteil; Bremsen auch. */
+    heal: 0.35,
+    slowed: 0.5,
+    /** So trocken ist die Figur mindestens, wenn der Mantel fällt. */
+    after: 0.6,
+    ball: { cooldown: 6, range: 11, r: 1.1, speed: 11, amt: 190, push: 1.5, slow: 0.35 },
+    stomp: { cooldown: 9, r: 4, warn: 0.7, amt: 160, slow: 0.45 },
+    /** Für jede Figur des anderen Teams, wenn sie den Riesen nass bekommen. */
+    reward: { cookies: 80, xp: 70 },
+  },
 } as const;
 
 /** Handicap und Verhalten der Bots je Stufe. */
