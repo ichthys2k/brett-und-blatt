@@ -12,3 +12,16 @@
   .binokel-root:has(> .binokel-melds) > .binokel-trick { grid-area: 2 / 2; }
   .binokel-root:has(> .binokel-melds) > .binokel-hand { grid-row: 3; }
 }
+
+/*
+ * Handy quer beim Ansagen: Es liegt noch kein Stich, also macht die leere Tischmitte Platz,
+ * und die Frage rückt zusammen, damit die eigene Hand ganz zu sehen ist.
+ */
+@media (max-height: 520px) and (orientation: landscape) {
+  .binokel-root:has(> .binokel-ask) > .binokel-trick { display: none; }
+  .binokel-root > .binokel-ask { padding: 0.35rem 0.75rem; }
+  .binokel-root > .binokel-ask h3 { display: none; }
+  .binokel-root > .binokel-ask p { margin-bottom: 0.35rem; }
+  .binokel-root > .binokel-hand { padding-bottom: 8px; }
+  .binokel-root:has(> .binokel-ask) > .binokel-dabb { zoom: 0.6; }
+}
