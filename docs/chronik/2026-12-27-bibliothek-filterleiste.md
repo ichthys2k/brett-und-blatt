@@ -1,0 +1,1 @@
+**27.12.2026 – Filterleiste der Bibliothek am Handy quer.** Im Querformat bis 500 px Höhe klebt die Leiste aus Suche, Rubriken und Spielerzahl nicht mehr oben, sondern scrollt mit, weil sie höher war als der sichtbare Bereich und die Spieleliste verdeckte (`apps/web/src/console/console.css`).
