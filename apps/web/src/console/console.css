@@ -85,9 +85,15 @@
 :root[data-shell='console'] .kns-status-avatar {
   display: inline-grid;
   place-items: center;
-  width: calc(6.5 * var(--kns-u));
-  height: calc(6.5 * var(--kns-u));
-  font-size: var(--kns-title);
+  flex: none;
+  width: var(--kns-target);
+  height: var(--kns-target);
+  overflow: hidden;
+  /* Derselbe Kreis wie der Menüknopf daneben. */
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-bg);
+  font-size: var(--kns-text-l);
 }
 
 :root[data-shell='console'] .kns-status-pass {
@@ -104,9 +110,8 @@
   cursor: pointer;
 }
 
-/* Nur das Tier, ohne Kreis und Fläche dahinter; beim Überfahren wächst es ein wenig. */
 :root[data-shell='console'] .kns-status-pass:hover .kns-status-avatar {
-  transform: scale(1.08);
+  border-color: var(--color-muted);
 }
 
 :root[data-shell='console'] .kns-status-pass:focus-visible,
@@ -118,7 +123,7 @@
 :root[data-shell='console'] .kns-status-avatar .bub-av-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   border-radius: 0;
   box-shadow: none;
 }
@@ -350,7 +355,7 @@
 /* ---------- Hochformat (#637, U2) ---------- */
 
 :root[data-shell='console'][data-kns-layout='portrait'] .kns-bar {
-  gap: calc(1 * var(--kns-u));
+  gap: calc(1.5 * var(--kns-u));
 }
 
 /* Bei langem Mutschel-Vorrat bricht der Name um, statt den Menüknopf aus dem Bild zu schieben. */
@@ -359,15 +364,6 @@
   min-width: 0;
   line-height: 1.1;
   white-space: normal;
-}
-
-:root[data-shell='console'][data-kns-layout='portrait'] .kns-status {
-  gap: calc(1 * var(--kns-u));
-}
-
-:root[data-shell='console'][data-kns-layout='portrait'] .kns-status-avatar {
-  width: calc(5.75 * var(--kns-u));
-  height: calc(5.75 * var(--kns-u));
 }
 
 /* Leiste am unteren Rand: je Reiter Symbol über dem Namen. */
