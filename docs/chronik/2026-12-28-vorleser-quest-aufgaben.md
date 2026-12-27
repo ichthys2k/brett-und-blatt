@@ -1,0 +1,1 @@
+- Vorlesen in den Geschichten: Aufgaben, Antworten und Hinweise über den Vorleser, mit den Figurenzeilen in einer Warteschlange (`apps/web/src/lib/questVoice.ts`, `console/quests/StoryPage.tsx`); Sammeln der Texte in `scripts/vorleser/sammeln.mjs`.
