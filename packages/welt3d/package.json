@@ -21,6 +21,7 @@
     "./grafik/stufen": "./src/grafik/stufen.ts",
     "./boden": "./src/boden/index.ts",
     "./stoffe": "./src/stoffe/index.ts",
+    "./standschatten": "./src/stoffe/standschatten.ts",
     "./leuchten": "./src/leuchten/Leuchten.tsx",
     "./atmosphaere": "./src/atmosphaere/Atmosphaere.tsx",
     "./sonne": "./src/atmosphaere/Sonne.tsx",

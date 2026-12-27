@@ -148,6 +148,21 @@ const GROUND = /* glsl */ `#include <color_fragment>
   float s = k.b + franse * 0.1;
   c *= mix(vec3(1.0), vec3(0.6, 0.68, 0.8), smoothstep(-0.05, 0.05, s) * step(-0.98, k.b));
   c *= 1.0 - 0.32 * smoothstep(-0.55, 0.1, k.a);
+  #ifdef ST_SCHICK
+    // Ziehende Wolkenschatten über der Insel, dazwischen warmes Licht.
+    float wolke = texture2D(uKachel, vOrt / 47.0 + uZeit * vec2(0.007, 0.004)).a;
+    c *= mix(vec3(1.06, 1.04, 0.99), vec3(0.8, 0.85, 0.93), smoothstep(0.47, 0.6, wolke));
+    // Schneeglitzer: einzelne Kristalle blitzen auf; in der Ferne blenden sie aus, bevor sie flimmern.
+    if (uSchnee > 0.5) {
+      vec2 zelle = floor(vOrt * 11.0);
+      float wahl = fract(sin(dot(zelle, vec2(127.1, 311.7))) * 43758.5453);
+      float punkt = 1.0 - smoothstep(0.12, 0.42, length(fract(vOrt * 11.0) - 0.5));
+      float blitz = pow(max(0.0, sin(uZeit * 1.7 + wahl * 120.0)), 6.0);
+      float nah = 1.0 - smoothstep(0.03, 0.08, length(fwidth(vOrt)));
+      c = mix(c * vec3(0.93, 0.96, 1.02), c, smoothstep(0.4, 0.6, fein.a));
+      c += step(0.93, wahl) * punkt * blitz * nah * step(0.0, k.g) * vec3(0.55, 0.75, 1.0);
+    }
+  #endif
   diffuseColor.rgb = mix(c, uTief, clamp((weit - 25.0) / 2.2, 0.0, 1.0));
 }`;
 
@@ -198,7 +213,7 @@ export interface GroundMaterials {
 }
 
 /** `horizont`: Himmelsfarbe der Insel, die sich im Wasser spiegelt; ohne sie (Brille) das Wasser ohne Spiegelung. */
-export function groundMaterials(field: Field, tones: Tones, horizont?: string): GroundMaterials {
+export function groundMaterials(field: Field, tones: Tones, horizont?: string, schick = false): GroundMaterials {
   const map = groundMap(field);
  
   const time = { value: 0 };
@@ -220,10 +235,10 @@ export function groundMaterials(field: Field, tones: Tones, horizont?: string): 
       .replace('#include <common>', '#include <common>\nvarying vec2 vOrt;\nvarying float vHoehe;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOrt = position.xz;\nvHoehe = position.y;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `${HEAD}varying float vHoehe;\nuniform vec3 uSand;\nuniform vec3 uWiese;\nuniform vec3 uHoch;\nuniform vec3 uWeg;\nuniform vec3 uBett;\nuniform float uSchnee;`)
+      .replace('#include <common>', `${schick ? '#define ST_SCHICK\n' : ''}${HEAD}varying float vHoehe;\nuniform vec3 uSand;\nuniform vec3 uWiese;\nuniform vec3 uHoch;\nuniform vec3 uWeg;\nuniform vec3 uBett;\nuniform float uSchnee;`)
       .replace('#include <color_fragment>', GROUND);
   };
-  ground.customProgramCacheKey = () => 'sfv-boden';
+  ground.customProgramCacheKey = () => (schick ? 'sfv-boden-schick' : 'sfv-boden');
   const fein = horizont !== undefined;
   const water = new MeshLambertMaterial({ color: fein ? '#000000' : tones.water, transparent: true, depthWrite: false, toneMapped: false });
   water.onBeforeCompile = (shader) => {

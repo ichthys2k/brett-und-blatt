@@ -64,6 +64,10 @@ if (uWetterAn > 0.0 && uNass + uSchneeDecke > 0.001) {
   if (uSchneeDecke > 0.0) {
     // Auch schräge Dächer bekommen Schnee, Wände nicht; er wächst fleckig zusammen und taut ebenso.
     decke = (1.0 - wasser) * smoothstep(0.45, 0.75, n.y) * smoothstep(1.0 - uSchneeDecke * 1.15, 1.5 - uSchneeDecke, wetterRauschen(ort * 0.3) * 0.6 + wetterRauschen(ort * 1.7) * 0.4);
+#ifdef ST_FELS
+    // Die Golfbahnen (\`fels.ts\`, \`aFels\` = 3) sind freigefegt.
+    decke *= 1.0 - step(2.5, vFels);
+#endif
     // Fugen und Bretter scheinen noch ein wenig durch.
     vec3 schnee = vec3(0.84, 0.87, 0.93) * (0.94 + 0.12 * wetterRauschen(ort * 7.0)) * (0.84 + 0.55 * min(dot(grund, vec3(0.3, 0.6, 0.1)), 0.35));
     diffuseColor.rgb = mix(diffuseColor.rgb, schnee, decke * 0.84);

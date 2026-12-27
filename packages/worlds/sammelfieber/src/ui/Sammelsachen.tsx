@@ -9,6 +9,7 @@ import { EffektVorrat, ruettle } from '@brett-und-blatt/welt3d/effekte';
 import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { feuerNetz, hofNetz, mitGoldsaum, useSfvSchick } from './schick';
 import { BufferAttribute, Color, ExtrudeGeometry, Group, InstancedMesh, MeshLambertMaterial, Object3D, Quaternion, Shape, SphereGeometry, Vector3, type Mesh } from 'three';
 import { ballHere } from '../ball';
 import { BALL_RADIUS, CARRY_CAP, ITEM_TOTAL, ROUND_DURATION_MS, WATER_Y, groundHeightAt, inWater, type Field } from '../field';
@@ -20,6 +21,9 @@ export const TEAM_COLORS = ['#d6304a', '#2f62c9'] as const;
 
 const BROWN = new Color('#cf8a3e');
 const GOLD = new Color('#ffc928');
+const HOF = new Color('#ffdc6a');
+const HOF_GOLD = new Color('#fff2a0');
+const FEUER = new Color('#ffd86b');
 const FALL_MS = 900;
 const PILE_MAX = 42;
 const FLY_MAX = 40;
@@ -227,6 +231,7 @@ const CART = [{ kit: 'fantasy-town-kit', model: 'cart', pos: [0, 0, 0] as [numbe
 const flagAt = (color: string) => [{ kit: 'minigolf-kit', model: `flag-large-${color}`, pos: [1.7, 0, -1.7] as [number, number, number], scale: 3 }, ...CART];
 const CART_COOP = flagAt('green');
 const CART_TEAM = [flagAt('red'), flagAt('blue')] as const;
+const FEUER_TEAM = TEAM_COLORS.map((c) => new Color(c)) as unknown as readonly [Color, Color];
 
 export function Sammelsachen({
   field,
@@ -246,19 +251,34 @@ export function Sammelsachen({
   selfRef: RefObject<AvatarPoseRefState>;
   vr: boolean;
 }) {
+  const schick = useSfvSchick(vr);
   const parts = useMemo(() => {
-    const mutscheln = new InstancedMesh(mutschelGeometry(), new MeshLambertMaterial({ emissive: '#7a4a12', emissiveIntensity: 0.35 }), SLOTS);
+    const teig = new MeshLambertMaterial({ emissive: '#7a4a12', emissiveIntensity: 0.35 });
+    const mutscheln = new InstancedMesh(mutschelGeometry(), schick ? mitGoldsaum(teig) : teig, SLOTS);
     mutscheln.frustumCulled = false;
     mutscheln.name = 'sfv-mutscheln';
     mutscheln.setColorAt(0, BROWN);
     const balls = new InstancedMesh(doughGeometry(), new MeshLambertMaterial({ vertexColors: true }), 2);
     balls.frustumCulled = false;
     balls.name = 'sfv-kugeln';
-    return { mutscheln, balls, spin: [new Quaternion(), new Quaternion()], seen: [new Vector3(), new Vector3()] };
-  }, []);
+    // Lichthöfe unter den Stücken und Leuchtfeuer um die Körbe.
+    const extra = schick ? { hoefe: hofNetz(), feuer: feuerNetz() } : null;
+    const hoefe = extra ? new InstancedMesh(extra.hoefe.geo, extra.hoefe.mat, ITEM_TOTAL) : null;
+    const feuer = extra ? new InstancedMesh(extra.feuer.geo, extra.feuer.mat, 2) : null;
+    for (const m of [hoefe, feuer]) {
+      if (!m) continue;
+      m.frustumCulled = false;
+      m.setColorAt(0, GOLD);
+      m.count = 0;
+    }
+    if (hoefe) hoefe.name = 'sfv-hoefe';
+    if (feuer) feuer.name = 'sfv-korbfeuer';
+    return { mutscheln, balls, hoefe, feuer, spin: [new Quaternion(), new Quaternion()], seen: [new Vector3(), new Vector3()] };
+  }, [schick]);
   useEffect(
     () => () => {
-      for (const m of [parts.mutscheln, parts.balls]) {
+      for (const m of [parts.mutscheln, parts.balls, parts.hoefe, parts.feuer]) {
+        if (!m) continue;
         m.geometry.dispose();
         (m.material as MeshLambertMaterial).dispose();
         m.dispose();
@@ -290,6 +310,7 @@ export function Sammelsachen({
     };
     const rush = state.phase === 'play' && inRush(state.elapsedMs);
     // Auf dem Feld: schräg gestellt, sanft kreisend; Regen fällt kurz vor seiner Zeit vom Himmel.
+    let hof = 0;
     state.items.forEach((st, i) => {
       const it = field.items[i];
       if (!it) return;
@@ -300,7 +321,22 @@ export function Sammelsachen({
       const drop = falls ? ((it.fallsAtMs! - state.elapsedMs) / FALL_MS) * 13 : 0;
       const y = Math.max(spot.y, WATER_Y) + 0.62 + Math.sin(t * 2.6 + spot.x) * 0.09 + drop;
       put(spot.x, y, spot.z, it.kind === 'gold' || rush, 1, 0.95, t * 1.6 + spot.z);
+      if (parts.hoefe && st.alive && hof < ITEM_TOTAL && spot.y >= WATER_Y) {
+        const gold = it.kind === 'gold' || rush;
+        o.position.set(spot.x, spot.y + 0.1, spot.z);
+        o.rotation.set(0, 0, 0);
+        o.scale.setScalar((gold ? 0.85 : 0.62) * (1 + Math.sin(t * 3 + i) * 0.08));
+        o.updateMatrix();
+        parts.hoefe.setMatrixAt(hof, o.matrix);
+        parts.hoefe.setColorAt(hof, gold ? HOF_GOLD : HOF);
+        hof += 1;
+      }
     });
+    if (parts.hoefe) {
+      parts.hoefe.count = hof;
+      parts.hoefe.instanceMatrix.needsUpdate = true;
+      if (parts.hoefe.instanceColor) parts.hoefe.instanceColor.needsUpdate = true;
+    }
     const all = figures();
     for (const f of all) {
       const count = typeof f.carry === 'number' ? f.carry : f.carry.length;
@@ -326,6 +362,18 @@ export function Sammelsachen({
         const dz = bz - cart.position.z;
         if (Math.hypot(dx, dz) > 0.004 && Math.hypot(dx, dz) < 1) cart.rotation.y = Math.atan2(dx, dz);
         cart.position.set(bx, 0.04, bz);
+      }
+      if (parts.feuer) {
+        const puls = 1 + Math.sin(t * 2.4 + team * Math.PI) * 0.05;
+        o.position.set(bx, 0.06, bz);
+        o.rotation.set(0, 0, 0);
+        o.scale.set(2.1 * puls, 1, 2.1 * puls);
+        o.updateMatrix();
+        parts.feuer.setMatrixAt(team, o.matrix);
+        parts.feuer.setColorAt(team, mode === 'teams' ? FEUER_TEAM[team] : FEUER);
+        parts.feuer.count = mode === 'teams' ? 2 : 1;
+        parts.feuer.instanceMatrix.needsUpdate = true;
+        if (parts.feuer.instanceColor) parts.feuer.instanceColor.needsUpdate = true;
       }
       const score = mode === 'teams' ? state.scores[team] : state.teamScore;
       const fill = Math.min(PILE_MAX, Math.ceil(score / 4));
@@ -402,6 +450,8 @@ export function Sammelsachen({
 
   return (
     <group name="sfv-sammelsachen">
+      {parts.hoefe && <primitive object={parts.hoefe} />}
+      {parts.feuer && <primitive object={parts.feuer} />}
       <primitive object={parts.mutscheln} />
       <primitive object={parts.balls} />
       {(mode === 'teams' ? CART_TEAM : [CART_COOP]).map((cart, i) => (

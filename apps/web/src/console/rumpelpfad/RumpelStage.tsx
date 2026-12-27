@@ -123,7 +123,7 @@ import type { RumpelHit } from './kugelbahn';
 import { RumpelEffekte, RumpelErlebnis } from './RumpelErlebnis';
 import { RumpelHindernisse, type RumpelUhr } from './RumpelHindernisse';
 import { RumpelMenge } from './RumpelMenge';
-import { RUMPEL_HORIZON, RumpelHimmel, RumpelLandschaft, RumpelStrecke, Zielbogen } from './RumpelWelt';
+import { RUMPEL_HORIZON, SONNE, RumpelHimmel, RumpelLandschaft, RumpelStrecke, Zielbogen } from './RumpelWelt';
 import { announce } from '@brett-und-blatt/ui/announcer';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 
@@ -1015,7 +1015,7 @@ export function RumpelStage({
 
         <ambientLight intensity={0.65} />
         <hemisphereLight args={['#fff7e4', '#8f9a6a', 0.9]} />
-        <Sonne richtung={[-14, 20, 13]} intensity={1.6} />
+        <Sonne richtung={SONNE} intensity={1.6} />
 
         <RumpelController
           manager={manager}

@@ -1,29 +1,17 @@
 /*
  * Schnee der Schlittenbahn: Körnung aus Rauschen, Kufenrillen als verbogene Normale, glatte Eisspur, bläuliche Mulden und
  * spärliches Glitzern. Alles aus der Lage auf der Bahn (Attribut `bahn` = s, d in Metern) gerechnet, ohne Bilddateien.
- * Feines blendet aus, sobald es kleiner als ein Bildpunkt wird (kein Flimmern). Dazu der weiche Fleck unter den Schlitten.
+ * Feines blendet aus, sobald es kleiner als ein Bildpunkt wird (kein Flimmern). Rauschen und Glitzern kommen aus dem geteilten Schnee-Baustein (`welt3d/stoffe`).
  * Drei Stufen: `voll` am Rechner; `handy` mit weniger Rauschen, zwei Spuren und einer Lage Glitzern; `schlicht` (Brille und
  * „Sparsam“) ohne Feinkorn, Glitzern und verbogene Normale. Farben bleiben neutral (kein Tone Mapping).
  */
-import { CanvasTexture, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { GLSL_SCHNEE } from '@brett-und-blatt/welt3d/stoffe';
+import { DoubleSide, MeshStandardMaterial } from 'three';
 
 const KOPF = /* glsl */ `
 varying vec2 vBahn;
 varying vec3 vOrtW;
-float sHash(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * 0.1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-float sRausch(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(sHash(i), sHash(i + vec2(1.0, 0.0)), f.x), mix(sHash(i + vec2(0.0, 1.0)), sHash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-/* 1 = Muster gut sichtbar, 0 = feiner als ein Bildpunkt. */
-float sDa(float fuss, float frequenz) {
-  return 1.0 - smoothstep(0.3, 0.8, fuss * frequenz);
-}
+${GLSL_SCHNEE}
 /* Eine Kufenrille samt kleinem Wulst daneben. */
 float sRille(float d, float mitte, float fuss) {
   float breit = max(0.085, fuss * 1.2);
@@ -96,15 +84,7 @@ const FARBE = /* glsl */ `
 }
 `;
 
-const NORMALE = /* glsl */ `
-{
-  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-  float det = dot(sx, r1);
-  vec3 grad = sign(det) * (dFdx(sHoehe) * r1 + dFdy(sHoehe) * r2);
-  normal = normalize(abs(det) * normal - grad);
-}
-`;
+const NORMALE = 'normal = sBuckel(normal, -vViewPosition, sHoehe);';
 
 const GLANZ = /* glsl */ `
 {
@@ -117,18 +97,10 @@ const GLANZ = /* glsl */ `
   // Glitzern: einzelne Kristalle, die je nach Blickwinkel aufblitzen.
   #if SCHNEE_FUNKEN > 0
   vec3 auge = normalize(cameraPosition - vOrtW);
-  float funkeln = 0.0;
-  for (int k = 0; k < SCHNEE_FUNKEN; k++) {
-    float dichte = k == 0 ? 17.0 : 8.0;
-    vec2 p = vBahn * dichte;
-    vec2 zelle = floor(p);
-    float h = sHash(zelle + float(k) * 37.0);
-    vec2 ort = vec2(sHash(zelle + 11.0), sHash(zelle + 23.0)) * 0.5 + 0.25;
-    vec2 weg = fract(p) - ort;
-    float punkt = 1.0 - smoothstep(0.08, 0.24, length(weg));
-    float blitz = smoothstep(0.55, 0.95, fract(h * 31.0 + dot(auge, vec3(5.0, 9.0, 7.0))));
-    funkeln += step(0.9, h) * punkt * blitz * (1.0 - smoothstep(0.45, 1.1, sFuss * dichte * 0.6));
-  }
+  float funkeln = sFunkeln(vBahn, 17.0, 0.0, auge, sFuss);
+  #if SCHNEE_FUNKEN > 1
+  funkeln += sFunkeln(vBahn, 8.0, 37.0, auge, sFuss);
+  #endif
   totalEmissiveRadiance += vec3(2.4, 2.6, 3.0) * funkeln * sSchnee * (1.0 - 0.6 * sEis);
   #endif
 }
@@ -155,21 +127,3 @@ export function schneeStoff(stufe: SchneeStufe): MeshStandardMaterial {
 export const schneeAus = (): boolean => typeof window !== 'undefined' && /[?&]schnee=0\b/.test(window.location.href);
 
 export const schlichterStoff = (): MeshStandardMaterial => new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05, side: DoubleSide });
-
-/** Weicher Schattenfleck (liegt in der Ebene, Länge entlang z). */
-export function fleckTeile(): { form: PlaneGeometry; stoff: MeshBasicMaterial; bild: CanvasTexture } {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  const v = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  v.addColorStop(0, 'rgba(255,255,255,1)');
-  v.addColorStop(0.45, 'rgba(255,255,255,0.75)');
-  v.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = v;
-  g.fillRect(0, 0, 64, 64);
-  const bild = new CanvasTexture(c);
-  const form = new PlaneGeometry(1.7, 2.5);
-  form.rotateX(-Math.PI / 2);
-  const stoff = new MeshBasicMaterial({ color: '#0c1c3a', alphaMap: bild, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-  return { form, stoff, bild };
-}

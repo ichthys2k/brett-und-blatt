@@ -239,6 +239,11 @@ export function istMauerFarbe(lr: number, lg: number, lb: number): boolean {
   return (r > 0.3 && g > r * 0.55 && g < r * 1.15 && b < r * 1.2) || (max > 0.3 && (max - min) / max < 0.33);
 }
 
+/** Rollfläche der Minigolf-Teile (linear): deutlich grün, keine braune Bande, kein graues Holz. */
+export function istFilzFarbe(r: number, g: number, b: number): boolean {
+  return g > r * 1.25 && g > b * 1.05;
+}
+
 /** Fasst die Platzierungen einer Zelle zu einem Netz zusammen (gespiegelte Platzierungen bekommen gewendete Dreiecke). */
 function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, BakedPart[]>): BufferGeometry | null {
   let vertexCount = 0;
@@ -292,6 +297,12 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
       if (p.stoff === 'kalk' && !part.fels) {
         for (let i = 0; i < n; i += 1) {
           if (istMauerFarbe(part.colors[i * 3]!, part.colors[i * 3 + 1]!, part.colors[i * 3 + 2]!)) fels![vo + i] = 2;
+        }
+      }
+      // Golffilz: alles Grüne bekommt Schnittstreifen und Korn und bleibt von Schnee freigefegt.
+      if (p.stoff === 'filz' && !part.fels) {
+        for (let i = 0; i < n; i += 1) {
+          if (istFilzFarbe(colors[(vo + i) * 3]!, colors[(vo + i) * 3 + 1]!, colors[(vo + i) * 3 + 2]!)) fels![vo + i] = 3;
         }
       }
       vo += n;
