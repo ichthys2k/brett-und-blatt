@@ -1,15 +1,27 @@
-/* Erste Spielstufe: der nächste Schritt, der Fortschritt zum Ziel und der Erfolgsmoment. */
+/* Spielstufen: der nächste Schritt, der Fortschritt zum Ziel, der Bretterstapel und der Erfolgsmoment. */
+import { WARE } from '@brett-und-blatt/fabrik';
 import { KnsButton, KnsDialog, askConfirm } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { StufenStand } from './protokoll';
-import { ZIEL_RATE, type Auftrag } from './stufe';
+import { mehrzahl, zielText, type Auftrag } from './auftrag';
+import { EPOCHEN, SAEGE_BRETTER, ZUENFTE, epoche } from './stufe';
+import { WARENFARBE } from './haeuser';
 import type { Werk } from './werk';
 
+const ERFOLG = [
+  '6 Mutscheln in einer Minute: Deine erste Kette läuft ganz von allein. Pfullingen riecht nach frischem Gebäck!',
+  'Mutscheln und Krüge für den Markt: Pfullingen darf jetzt Markt halten. Gut gebaut!',
+  'Tuch vom eigenen Webstuhl, das Wasserrad rauscht: Dein Städtchen blüht!',
+  'Rotes Tuch und drei Siegel der Zünfte: Aus dem Städtchen ist eine Zunftstadt geworden!',
+];
 const BUNT = ['#ffd36b', '#c9502f', '#35d07f', '#4aa3e8', '#e58fb0'];
 
 export function StufenAnzeige({ werk, stufe, auftrag }: { werk: Werk; stufe: StufenStand; auftrag: Auftrag }) {
   const [erfolg, setErfolg] = useState(false);
+  const [zuenfte, setZuenfte] = useState(false);
+  /** Eingeklappt bleiben nur Schrittzahl, Sägebock und Balken, damit man mehr von der Stadt sieht. */
+  const [offen, setOffen] = useState(true);
   // Gefeiert wird nur der Moment selbst, nicht jedes spätere Öffnen.
   const vorher = useRef(stufe.geschafft);
   useEffect(() => {
@@ -18,32 +30,96 @@ export function StufenAnzeige({ werk, stufe, auftrag }: { werk: Werk; stufe: Stu
   }, [stufe.geschafft]);
 
   const neu = async (): Promise<void> => {
-    if (!(await askConfirm({ title: 'Neu anfangen?', text: 'Deine Häuser und Bahnen in dieser Stufe werden abgeräumt.', action: 'Neu anfangen', danger: true }))) return;
+    if (!(await askConfirm({ title: 'Neu anfangen?', text: 'Alle Häuser und Bahnen werden abgeräumt. Deine Stufe bleibt.', action: 'Neu anfangen', danger: true }))) return;
     setErfolg(false);
     werk.neu();
   };
-  const rate = Math.min(stufe.rate, ZIEL_RATE);
+  const { ziele, name, zuenfte: noetig = 0 } = epoche(stufe.epoche);
+  const naechste = stufe.epoche < EPOCHEN.length ? stufe.epoche + 1 : null;
+  const stand = ziele.map(([, soll], i) => (stufe.geschafft ? soll : Math.min(stufe.raten[i] ?? 0, soll)));
+  const { zunft } = stufe;
+  const siegel = zunft?.siegel.length ?? 0;
+  const wahl = ZUENFTE.findIndex((z) => z.key === zunft?.wahl);
+  // Mit Zünften zählt jedes Siegel so viel wie das Tuch: je ein Viertel.
+  const soll = zunft ? 1 + noetig : ziele.reduce((n, [, m]) => n + m, 0);
+  const jetzt = zunft
+    ? (zunft.rot ? 1 : stand[0]! / ziele[0]![1]) + Math.min(siegel, noetig)
+    : stand.reduce((a, b) => a + b, 0);
+  const satz = stufe.geschafft
+    ? 'Ziel erreicht!'
+    : zunft?.rot
+      ? 'Rotes Tuch: geschafft ✓'
+      : `In einer Minute: ${ziele.map(([key, n], i) => `${stand[i]} von ${n} ${mehrzahl(key)}`).join(', ')}`;
+  const weiter = (): void => {
+    setErfolg(false);
+    werk.weiter();
+  };
 
   return (
-    <div className="ezw-auftrag">
-      <p data-testid="echazwerk-auftrag">
+    <div className="ezw-auftrag" data-zu={offen ? undefined : ''}>
+      <div className="ezw-kopf">
         <small>Schritt {auftrag.nummer} von {auftrag.von}</small>
-        <br />
-        {auftrag.text}
-      </p>
+        {offen && <button type="button" className="ezw-knopf ezw-neu" onClick={() => void neu()}>Neu anfangen</button>}
+        <button type="button" className="ezw-knopf" aria-expanded={offen} onClick={() => setOffen(!offen)}>
+          {offen ? 'Einklappen ▴' : 'Auftrag zeigen ▾'}
+        </button>
+      </div>
+      {offen && <p data-testid="echazwerk-auftrag">{auftrag.text}</p>}
       <div className="ezw-ziel">
-        <span data-testid="echazwerk-ziel">{stufe.geschafft ? 'Ziel erreicht!' : `Ziel: ${rate} von ${ZIEL_RATE} Mutscheln in einer Minute`}</span>
-        <button type="button" className="ezw-knopf" onClick={() => void neu()}>Neu anfangen</button>
+        {offen && <span data-testid="echazwerk-ziel">{satz}</span>}
+        {offen && wahl >= 0 && (
+          <span className="ezw-wahlsatz">{ZUENFTE[wahl]!.name}: {Math.min(zunft!.raten[wahl]!, ZUENFTE[wahl]!.soll)} von {ZUENFTE[wahl]!.soll} {mehrzahl(ZUENFTE[wahl]!.ware)}</span>
+        )}
+        {stufe.geschafft && naechste && <button type="button" className="ezw-knopf" data-haupt="" onClick={weiter}>Weiter zu Stufe {naechste}</button>}
+        {zunft && (
+          <button type="button" className="ezw-knopf" data-testid="echazwerk-zuenfte" data-haupt={wahl < 0 && !stufe.geschafft ? '' : undefined} aria-haspopup="dialog" onClick={() => setZuenfte(true)}>
+            Zunftaufträge {Math.min(siegel, noetig)}/{noetig}
+          </button>
+        )}
+        {stufe.epoche >= 2 && (
+          <button type="button" className="ezw-knopf" data-testid="echazwerk-saege" onClick={() => werk.saege()}>Bretter sägen (+{SAEGE_BRETTER})</button>
+        )}
+        {stufe.epoche >= 2 && <span data-testid="echazwerk-bretter">{stufe.bretter} Bretter</span>}
       </div>
-      <div className="ezw-balken" role="progressbar" aria-label="Mutscheln in der letzten Minute" aria-valuemin={0} aria-valuemax={ZIEL_RATE} aria-valuenow={stufe.geschafft ? ZIEL_RATE : rate}>
-        <i style={{ width: `${stufe.geschafft ? 100 : (rate / ZIEL_RATE) * 100}%` }} />
+      <div className="ezw-balken" role="progressbar" aria-label={`Ziel der Stufe: ${zielText(stufe.epoche)} je Minute${noetig ? ` und ${noetig} Zunftaufträge` : ''}`} aria-valuemin={0} aria-valuemax={soll} aria-valuenow={Math.round(jetzt * 10) / 10}>
+        <i style={{ width: `${(jetzt / soll) * 100}%` }} />
       </div>
+      {zuenfte && zunft && createPortal(
+        <KnsDialog title="Die Zunftaufträge" onClose={() => setZuenfte(false)} size="l">
+          <p className="ezw-platz-satz">
+            Such dir {noetig} aus. Liefere so viel in einer Minute ans Ziel, dann gibt es das Siegel, und es bleibt dir. Die Zünfte hier sind eine Sage:
+            So erzählt man es, nachgewiesen ist es nicht.
+          </p>
+          <div className="ezw-wahl">
+            {ZUENFTE.map((z, i) => {
+              const hat = zunft.siegel.includes(z.key);
+              return (
+                <button
+                  key={z.key} type="button" className="ezw-haus" data-zunft={z.key} data-naechstes={zunft.wahl === z.key || undefined} disabled={hat}
+                  aria-pressed={zunft.wahl === z.key}
+                  onClick={() => {
+                    werk.zunft(z.key);
+                    setZuenfte(false);
+                  }}
+                >
+                  <i style={{ background: WARENFARBE[WARE[z.ware]] }} aria-hidden="true" />
+                  <b>{z.name}{hat ? ' ✓ Siegel' : ''}</b>
+                  <small>{z.satz} {z.soll} {mehrzahl(z.ware)} je Minute{hat ? '.' : `, gerade ${zunft.raten[i]}.`}</small>
+                </button>
+              );
+            })}
+          </div>
+        </KnsDialog>,
+        document.body,
+      )}
       {erfolg && createPortal(
         <>
-          <KnsDialog title="Geschafft!" onClose={() => setErfolg(false)}>
+          <KnsDialog title={`${name} geschafft!`} onClose={() => setErfolg(false)}>
             <div className="ezw-erfolg">
-              <p>{ZIEL_RATE} Mutscheln in einer Minute: Deine erste Kette läuft ganz von allein. Pfullingen riecht nach frischem Gebäck!</p>
-              <KnsButton variant="primary" data-bub-autofocus="" onClick={() => setErfolg(false)}>Weiter bauen</KnsButton>
+              <p>{ERFOLG[stufe.epoche - 1]}</p>
+              {naechste && <p>Als Nächstes: Stufe {naechste}, {epoche(naechste).name}. Deine Fabrik bleibt stehen.</p>}
+              {naechste && <KnsButton variant="primary" data-bub-autofocus="" onClick={weiter}>Weiter zu Stufe {naechste}</KnsButton>}
+              <KnsButton variant={naechste ? undefined : 'primary'} data-bub-autofocus={naechste ? undefined : ''} onClick={() => setErfolg(false)}>Hier weiterbauen</KnsButton>
               <KnsButton onClick={() => void neu()}>Neu anfangen</KnsButton>
             </div>
           </KnsDialog>

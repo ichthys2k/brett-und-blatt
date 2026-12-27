@@ -25,6 +25,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { ohneOrt } from '../../lib/auftragOrt';
 import { ankunftMerken } from '../../lib/mutschelbachPortale';
+import { QUEST_FIGURES } from '../../lib/questFigures';
+import { questVoiceFile, useQuestVoice } from '../../lib/questVoice';
 import { navigate, paths } from '../../lib/router';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { passBook } from '../../lib/passes';
@@ -93,6 +95,7 @@ function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: S
   const open = openSteps(chapter, state, Date.now()).length > 0;
   return (
     <KnsSection className="kns-story-card" title={`${chapter.kind === 'errand' ? '🧺' : '📖'} ${chapter.title}`} hint={chapter.text}>
+      {QUEST_FIGURES[chapter.giver] && <img className="kns-story-giver" src={QUEST_FIGURES[chapter.giver]!.full} alt="" />}
       <p>{chapter.learning}</p>
       <p>
         {progressLabel(chapter, state)}
@@ -107,13 +110,25 @@ function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: S
 }
 
 function Lines({ lines }: { lines: readonly StoryLine[] }) {
+  const voice = useQuestVoice(lines);
   return (
     <div className="kns-story-lines">
-      {lines.map((line, i) => (
-        <p key={i} className="kns-story-line" data-speaker={line.speaker === 'Du' ? 'self' : 'other'}>
-          <strong>{line.speaker}:</strong> <MathText text={line.text} />
-        </p>
-      ))}
+      {lines.map((line, i) => {
+        const figure = QUEST_FIGURES[line.speaker];
+        return (
+          <div key={i} className="kns-story-row">
+            {figure && (lines[i - 1]?.speaker === line.speaker ? <span className="kns-story-face" /> : <img className="kns-story-face" src={figure.portrait} alt="" />)}
+            <p className="kns-story-line" data-speaker={line.speaker === 'Du' ? 'self' : 'other'}>
+              <strong>{line.speaker}:</strong> <MathText text={line.text} />
+            </p>
+            {voice.speaks && questVoiceFile(line.speaker, line.text) && (
+              <KnsButton className="kns-story-say" aria-label={t('story.say', { name: line.speaker })} onClick={() => voice.say(line.speaker, line.text)}>
+                🔊
+              </KnsButton>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -14,7 +14,10 @@ interface House {
   id: number; type: BuildingType; at: number; recipe: Recipe | null; filter: number;
   goods: Map<number, number>; made: Map<number, number>; left: number; turnIn: number; turnOut: number;
   total: number; time: { worked: number; starved: number; blocked: number };
+  powered: boolean;
 }
+
+const drives = (house: House): boolean => house.type.kind === 'wheel' || house.type.kind === 'shaft';
 
 const STEP = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 const add = (map: Map<number, number>, key: number, n: number): void => void map.set(key, (map.get(key) ?? 0) + n);
@@ -47,7 +50,7 @@ export class Oracle {
       const read = (list: number[]): Map<number, number> => new Map(list.flatMap((w, i) => (i % 2 ? [] : [[w, list[i + 1]!] as const])));
       const house: House = {
         id, type: BUILDINGS[type]!, at, recipe: RECIPES[recipe] ?? null, filter, goods: read(input), made: read(output),
-        left, turnIn, turnOut, total, time: { worked, starved, blocked },
+        left, turnIn, turnOut, total, time: { worked, starved, blocked }, powered: false,
       };
       const spot: Spot = { order: id, ins: [], outs: [], house };
       this.spots.push(spot);
@@ -60,6 +63,26 @@ export class Oracle {
       const y = Math.floor(cell / width) + STEP[dir]![1];
       return x < 0 || x >= width || y < 0 || y >= height ? -1 : x + y * width;
     };
+    // Wasserkraft: so lange weiterreichen, bis sich nichts mehr ändert.
+    const live = new Set(this.spots.filter((s) => s.house!.type.kind === 'wheel'));
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const [cell, spot] of houseAt) {
+        if (!live.has(spot)) continue;
+        for (let dir = 0; dir < 4; dir++) {
+          let near = beside(cell, dir);
+          if (near >= 0 && !houseAt.has(near) && (value.has(near * 2) || value.has(near * 2 + 1))) near = beside(near, dir);
+          const other = near < 0 ? undefined : houseAt.get(near);
+          if (!other || other === spot) continue;
+          const house = other.house!;
+          if (house.recipe && house.recipe.inputs.length > 0) house.powered = true;
+          if (drives(house) && !live.has(other)) {
+            live.add(other);
+            grew = true;
+          }
+        }
+      }
+    }
     // Auf welche Spur zeigt eine Bahn?
     const aim = (lane: number): number => {
       const dir = dirOf(lane);
@@ -85,7 +108,7 @@ export class Oracle {
       if (best === undefined) {
         for (const side of lane % 2 ? [dir] : [dir, 0, 1, 2, 3]) {
           const spot = houseAt.get(beside(Math.floor(lane / 2), (side + 2) % 4));
-          if (!spot || spot.house!.type.kind === 'target' || source.has(lane) || (side + 2) % 4 === dir) continue;
+          if (!spot || spot.house!.type.kind === 'target' || drives(spot.house!) || source.has(lane) || (side + 2) % 4 === dir) continue;
           source.set(lane, { spot, side });
         }
         continue;
@@ -128,7 +151,7 @@ export class Oracle {
       } else if (previous.has(first)) belt.from = joint(first);
       const ahead = beside(Math.floor(last / 2), belt.dir);
       if (next.has(last)) belt.to = joint(next.get(last)!);
-      else if (houseAt.has(ahead)) {
+      else if (houseAt.has(ahead) && !drives(houseAt.get(ahead)!.house!)) {
         belt.to = houseAt.get(ahead)!;
         belt.inPort = port(belt.to.house!, ahead, (belt.dir + 2) % 4);
       }
@@ -269,7 +292,7 @@ export class Oracle {
         add(house.goods, ware, -n);
         this.image.consumed[ware]! += n;
       }
-      house.left = recipe.ticks;
+      house.left = house.powered ? recipe.ticks / 2 : recipe.ticks;
       moved = true;
     }
     for (const belt of Oracle.turned(spot.outs, 'outPort', house.turnOut)) {

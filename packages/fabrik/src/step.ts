@@ -11,7 +11,7 @@ import type { Tick } from './types';
 import { visitTraffic } from './traffic';
 
 /** Bei jeder Änderung der Rechenregeln erhöhen. */
-export const KERNEL_VERSION = 1;
+export const KERNEL_VERSION = 2;
 
 /** Rechnet den Ort allein bis einschließlich `to`. Ankünfte bis dahin müssen schon im `inbox` liegen. */
 export function advanceSite(site: Site, to: Tick): void {
@@ -55,6 +55,9 @@ function visitBuilding(site: Site, b: BuildingNode): void {
     case 'store': return visitStore(site, b);
     case 'yard': return visitYard(site, b);
     case 'target': return visitTarget(site, b);
+    // Rad und Welle tun nichts im Takt.
+    case 'wheel':
+    case 'shaft': return;
   }
 }
 
@@ -230,7 +233,7 @@ function visitMachine(site: Site, b: BuildingNode): void {
         b.input[i]! -= n;
         site.consumed[ware]! += n;
       });
-      b.busyUntil = site.tick + recipe.ticks;
+      b.busyUntil = site.tick + (b.powered ? recipe.ticks / 2 : recipe.ticks);
       schedule(site, b, b.busyUntil);
       moved = true;
     }

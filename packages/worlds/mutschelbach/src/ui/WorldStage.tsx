@@ -76,6 +76,8 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
 import { flaeche as bahnFlaeche } from '../schlitten/bahn';
+import { BERG as GONDEL_BERG, TAL as GONDEL_TAL } from '../schlitten/gondel';
+import { Gondelbahn } from './Gondel';
 import { Schlittenbahn } from './Schlitten';
 import { schlittenOrt, useSchlitten, type SchlittenSzene } from './useSchlitten';
 import { PLAETZE as BERG_PLAETZE } from '../gebirge';
@@ -958,6 +960,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   const aktionLatch = useRef(false);
   const sprungGehalten = useRef(false);
   const warSchlitten = useRef(false);
+  const stationNah = useRef<'tal' | 'berg' | null>(null);
   const warFov = useRef(false);
   const kameraZiel = useMemo(() => new Vector3(), []);
   const vorigesPhys = useRef<CharacterMotionState | null>(null);
@@ -987,8 +990,8 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         flieger.current.delete('ich');
         greif.onEnde(null);
       }
-      // Und die Schlittenfahrt (ohne den Sprung an die Talstation).
-      if (schlitten.lageRef.current.aktiv) {
+      // Und Schlittenfahrt oder Gondel (ohne den Sprung an die Talstation).
+      if (schlitten.lageRef.current.aktiv || schlitten.lageRef.current.gondel !== null) {
         schlitten.ende();
         warSchlitten.current = false;
       }
@@ -1049,7 +1052,8 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     // Auf dem Greifen und im Boot lenkt die Eingabe nicht die Figur: danach steht sie wieder.
     if (flug || fahrt) manager.stopAutoRun();
     const rodelt = schlitten.lageRef.current.aktiv;
-    const offen = overlayRef.current || flug !== null || fahrt !== null || rodelt;
+    const gondelt = schlitten.lageRef.current.gondel !== null;
+    const offen = overlayRef.current || flug !== null || fahrt !== null || rodelt || gondelt;
     // Minigolf: Am Ball zielen und schlagen die Eingaben, die Figur geht von selbst mit.
     const golfApi = golf.apiRef.current;
     const amBall = golfApi.aktiv && !flug && !fahrt;
@@ -1236,11 +1240,22 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       teleportBis.current = performance.now() + 250;
       meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
       warSchlitten.current = true;
+    } else if (gondelt) {
+      // Seilbahn: Die Figur steht in der Kabine, die Physik ruht.
+      manager.stopAutoRun();
+      const g = schlitten.gondelBild(dt);
+      s.pos = g.oben ? [GONDEL_BERG[0] - 6, welt.relief.y(GONDEL_BERG[0] - 6, GONDEL_BERG[1] - 6), GONDEL_BERG[1] - 6] : g.pos;
+      pose.current.motion = undefined;
+      pose.current.yaw = g.dreh;
+      clip = 'stehen';
+      physikRef.current = null;
+      if (g.oben) teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
+      teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
     } else if (warSchlitten.current) {
-      // Fahrt beendet: an die Talstation.
+      // Fahrt beendet: neben die Gondel im Tal.
       warSchlitten.current = false;
-      const tal = BERG_PLAETZE[0]!;
-      s.pos = [tal.x + 6, welt.relief.y(tal.x + 6, tal.z + 6), tal.z + 6];
+      s.pos = [GONDEL_TAL[0] - 7, welt.relief.y(GONDEL_TAL[0] - 7, GONDEL_TAL[1] - 5), GONDEL_TAL[1] - 5];
       teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
       physikRef.current = null;
       teleportBis.current = performance.now() + 250;
@@ -1383,6 +1398,12 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     if (abschlag === null && !flug && !fahrt && !dort && !amBall && liegt.bahn !== null && liegt.schlaege > 0) {
       const o = golfLage.bahnen[liegt.bahn - 1]!;
       if (Math.hypot(o[0] + liegt.ball[0] / 1024 - s.pos[0], o[2] + liegt.ball[2] / 1024 - s.pos[2]) < 2.3) abschlag = liegt.bahn;
+    }
+    const bei = (o: readonly [number, number]): boolean => Math.hypot(s.pos[0] - o[0], s.pos[2] - o[1]) < 14;
+    const station = flug || fahrt || dort || rodelt || gondelt ? null : bei(GONDEL_TAL) ? 'tal' : bei(GONDEL_BERG) ? 'berg' : null;
+    if (station !== stationNah.current) {
+      stationNah.current = station;
+      schlitten.setStation(station);
     }
     const amSee = !flug && !fahrt && !dort && !see.lageRef.current.aktiv && anSeeTafel(s.pos[0], s.pos[2]);
     if (amSee !== seeNah.current) {
@@ -1719,6 +1740,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
       <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
       <FlussWasser schlicht={vr.presenting || sparsam} />
+      <Gondelbahn seil={schlitten.seil} lageRef={schlitten.lageRef} />
       <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} />
       <Parcours
         physikRef={physikRef}
@@ -2486,11 +2508,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [gemeinsamSpiel, gemeinsamIch]);
   const turmLaeuft = turmRunde !== null || (gemeinsamSpiel && gemeinsamIch !== null);
   // --- Stausee: Wahl, Runde gegen Bots, Wasserstand und Turmhöhen; nichts wird gespeichert. ---
-  const schlitten = useSchlitten();
+  const schlitten = useSchlitten(welt.relief.y);
   // Sofortstart für die Probefahrt: `?schlitten=1`.
   const schlittenStart = schlitten.start;
   useEffect(() => {
-    if (/[?&]schlitten=1\b/.test(window.location.href)) schlittenStart();
+    const art = /[?&]schlitten=(1|rennen)\b/.exec(window.location.href)?.[1];
+    if (art) schlittenStart(art === 'rennen' ? 'rennen' : 'zeit');
   }, [schlittenStart]);
   const seeLage = useRef<SeeLage>(neueSeeLage());
   const [seeNahDran, setSeeNah] = useState(false);
@@ -2685,6 +2708,19 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           buttons: [{ label: 'Ins Becken', run: () => setSeeWahlOffen(true), bleibt: true }],
         }
       : null;
+  const gondelPanel: PanelModell | null =
+    schlitten.station === 'tal' && !schlitten.stand.aktiv && !schlitten.inGondel
+      ? { titel: 'Gondel aufs Mutschelhorn', text: 'Oben beginnt die Schlittenbahn.', buttons: [{ label: 'Hochfahren', run: schlitten.einsteigen }] }
+      : schlitten.station === 'berg' && !schlitten.stand.aktiv
+        ? {
+            titel: 'Schlittenbahn',
+            text: '2,4 Kilometer bis ins Tal. Sammle Sterne und spring über die Schanzen.',
+            buttons: [
+              { label: 'Rennen gegen 3', run: () => schlitten.start('rennen') },
+              { label: 'Zeitfahren', run: () => schlitten.start('zeit') },
+            ],
+          }
+        : null;
   const golfPortal = (id: string) => {
     if (id === 'minigolf') golfGehe(1);
     else onUsePortal?.(id);
@@ -2765,7 +2801,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   })();
   const nachbar = nachbarn.find((n) => n.id === beiNachbar);
   const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
-  const panel = flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
+  const panel = flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
   /** Nur der Knopf, ohne Tafel: Flug, Bootsfahrt und Spiel am Ball sollen zu sehen bleiben. */
   const schlank = panel === flugPanel || panel === fahrtPanel || (golfSpielt && panel === golfPanel);
   // Feier am Gasthof: endet von selbst.
@@ -2927,7 +2963,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     [],
   );
   const nearIdRef = useRef<string | null>(null);
-  nearIdRef.current = golfSpielt || golfFertig || golfNah !== null ? 'golf' : acker.panel ? 'ruebenacker' : turmNah ? 'turm' : seeNahDran ? 'stausee' : near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : faehrt ? 'boot' : stempel ? `stempel-${stempel.id}` : gast ? `gast-${gast}` : beimBoot ? 'boot' : ortStelle ? `${ortStelle.ort}-${ortStelle.station}` : feldAn ? `feld-${feldAn.art === 'beet' ? feldAn.index : 'schild'}` : null);
+  nearIdRef.current = golfSpielt || golfFertig || golfNah !== null ? 'golf' : acker.panel ? 'ruebenacker' : turmNah ? 'turm' : gondelPanel ? 'gondel' : seeNahDran ? 'stausee' : near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : faehrt ? 'boot' : stempel ? `stempel-${stempel.id}` : gast ? `gast-${gast}` : beimBoot ? 'boot' : ortStelle ? `${ortStelle.ort}-${ortStelle.station}` : feldAn ? `feld-${feldAn.art === 'beet' ? feldAn.index : 'schild'}` : null);
   useEffect(() => {
     // In der Brille halten nur offene Tafeln an; in der Runde selbst bleibt das Drehen frei.
     const vrWartet = vrTafel !== null || golfKarteOffen || turmWahlOffen || seeWahlOffen || (gemeinsam !== null && !gemeinsamSpiel && !seeSpielt);
@@ -3408,7 +3444,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         { id: 'turmplatz', label: 'Turmplatz (Turmbau)', hint: 'Vor dem Gartentor, an die Tafel', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(TURM_START.x, TURM_START.z, TURM_START.yaw); }, attrs: { 'data-schnellreise': 'turmplatz' } },
         { id: 'ruebenacker', label: 'Königsgarten (Rübenacker)', hint: 'Bei der Streuobstwiese, an den Spieltisch', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(ACKER_ANKUNFT.x, ACKER_ANKUNFT.z, ACKER_ANKUNFT.yaw); }, attrs: { 'data-schnellreise': 'ruebenacker' } },
         { id: 'stausee', label: 'Stausee Glems', hint: 'Auf die Alb an die Infotafel', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(SEE_START.x, SEE_START.z, SEE_START.yaw); }, attrs: { 'data-schnellreise': 'stausee' } },
-        { id: 'schlittenbahn', label: 'Schlittenbahn (Probefahrt)', hint: 'Vom Mutschelhorn ins Tal gegen die Uhr', onSelect: () => { golfEnde(); aufstehen(); schlitten.start(); }, attrs: { 'data-schnellreise': 'schlitten' } },
+        { id: 'schlittenbahn', label: 'Schlittenbahn (Probefahrt)', hint: 'Vom Mutschelhorn ins Tal gegen die Uhr', onSelect: () => { golfEnde(); aufstehen(); schlitten.start('zeit'); }, attrs: { 'data-schnellreise': 'schlitten' } },
+        { id: 'schlittenrennen', label: 'Schlittenrennen', hint: 'Gegen drei Computergegner', onSelect: () => { golfEnde(); aufstehen(); schlitten.start('rennen'); }, attrs: { 'data-schnellreise': 'schlittenrennen' } },
+        { id: 'gondel', label: 'Gondel (Talstation)', hint: 'Zur Seilbahn aufs Mutschelhorn', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(GONDEL_TAL[0] - 6, GONDEL_TAL[1] - 4); }, attrs: { 'data-schnellreise': 'gondel' } },
         ...(schlitten.stand.aktiv ? [{ id: 'schlitten-ende', label: 'Schlittenfahrt abbrechen', onSelect: schlitten.ende, attrs: { 'data-option': 'schlitten-ende' } }] : []),
         { id: 'glockenlauf', label: 'Glockenlauf (Parcours)', hint: 'An den Start bei der Marienkirche', onSelect: zumStart, attrs: { 'data-schnellreise': 'glockenlauf' } },
         // Während des Laufs: aufhören, ohne wegzureisen; dann setzt ein Sturz nicht mehr zurück.
@@ -3697,10 +3735,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             <RunTrack
               phase={schlitten.stand.wartet > 0 ? 'ready' : 'running'}
               timeMs={schlitten.stand.wartet > 0 ? null : schlitten.stand.zeitMs}
-              label="Schlittenbahn"
+              label={schlitten.stand.art === 'rennen' ? `Rennen: Platz ${schlitten.stand.platz} von 4` : 'Zeitfahren'}
               progress={{ done: schlitten.stand.zwischen, total: 3, noun: 'Zwischenzeiten' }}
-              bestMs={schlitten.bestMs}
-              note={schlitten.stand.wartet > 0 ? `Gleich geht’s los: ${schlitten.stand.wartet} · links/rechts lenken, vor ducken, zurück bremsen` : `${schlitten.stand.kmh} km/h`}
+              bestMs={schlitten.stand.art === 'zeit' ? schlitten.bestMs : null}
+              note={schlitten.stand.wartet > 0 ? `Gleich geht’s los: ${schlitten.stand.wartet} · links/rechts lenken, vor ducken, zurück bremsen` : `${schlitten.stand.kmh} km/h · ${schlitten.stand.sterne} Sterne`}
             />
           ) : golfSpielt ? (
             <GolfLeiste runde={golfRunde} stand={golfStand} />
@@ -3716,14 +3754,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             ) : null,
           result: schlitten.ergebnis ? (
             <ResultCard
-              title="Im Ziel!"
+              title={schlitten.ergebnis.art === 'rennen' ? `Platz ${schlitten.ergebnis.platz} von ${schlitten.ergebnis.teilnehmer}!` : 'Im Ziel!'}
               timeMs={schlitten.ergebnis.ms}
-              bestMs={schlitten.bestMs ?? schlitten.ergebnis.ms}
+              bestMs={schlitten.ergebnis.art === 'zeit' ? (schlitten.bestMs ?? schlitten.ergebnis.ms) : null}
               newBest={schlitten.ergebnis.newBest}
-              note={`Weitester Sprung: ${schlitten.ergebnis.flug.toFixed(1).replace('.', ',')} s in der Luft`}
+              note={`${schlitten.ergebnis.punkte.summe} Punkte: Sterne ${schlitten.ergebnis.punkte.sterne}, Sprünge ${schlitten.ergebnis.punkte.sprung}, Tempo ${schlitten.ergebnis.punkte.tempo}${schlitten.ergebnis.punkte.sauber ? `, ohne Rempler ${schlitten.ergebnis.punkte.sauber}` : ''}${schlitten.ergebnis.punkte.platz ? `, Platz ${schlitten.ergebnis.punkte.platz}` : ''}`}
               againLabel="Nochmal"
               backLabel="Absteigen"
-              onAgain={schlitten.start}
+              onAgain={() => schlitten.start(schlitten.ergebnis?.art)}
               onBack={schlitten.ende}
             />
           ) : ergebnis ? (

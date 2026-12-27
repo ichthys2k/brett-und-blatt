@@ -1603,6 +1603,7 @@ const de = {
   'story.level.normal': 'normal',
   'story.level.knifflig': 'kniffliger',
   'story.back': 'Alle Geschichten',
+  'story.say': '{name} vorlesen lassen',
   'story.next': 'Weiter',
   'story.right': 'Richtig!',
   'story.world': 'Zur Welt',

@@ -20,8 +20,10 @@ import { FabrikInWelt } from './FabrikInWelt';
 import { FLAECHE } from './flaeche';
 import { Lupe } from './Lupe';
 import { StufenAnzeige } from './StufenAnzeige';
+import { StufenBuehne } from './StufenBuehne';
 import { Traeger } from './Traeger';
-import { BAUTEN, auftrag } from './stufe';
+import { auftrag } from './auftrag';
+import { bauten, epoche } from './stufe';
 import { gemerkterPlatz, merkePlatz } from './platzMerker';
 import { PLAETZE, platzName, type Hinweis, type Platz, type Speicherplatz } from './protokoll';
 import { Platzwahl } from './Platzwahl';
@@ -30,7 +32,7 @@ import type { FabrikSzene } from './szene';
 import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
 import type { KameraGriff } from './steuerung';
 import { holeWerk, type Werk } from './werk';
-import { SPEC, bauplatz } from './zug';
+import { SPEC, bauplatz, stufenSpec, type BauSpec } from './zug';
 import './echazwerk.css';
 
 const FOV = 45;
@@ -198,6 +200,9 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
   const griff = useRef<KameraGriff | null>(null);
   /** Wohin die Figur in der Stufe läuft, in Feldern. */
   const ziel = useRef<{ x: number; z: number }>({ x: 64, z: 34 });
+  const nummer = stand.stufe?.epoche ?? 1;
+  const spec: BauSpec = useMemo(() => (stufe ? stufenSpec(nummer) : SPEC), [stufe, nummer]);
+  const bretter = stand.stufe?.bretter ?? 0;
   const bauer = useMemo(() => {
     /** Vor das Haus, damit die Figur und was sie trägt nicht darin verschwinden. */
     const laufeZu = (feld: number, breit = 1, tief = 1): void => void (ziel.current = { x: (feld % SPEC.width) + breit / 2, z: Math.floor(feld / SPEC.width) + tief + 1.4 });
@@ -219,15 +224,18 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
         werk.trage(feld);
       },
       !stufe,
+      (von, nach) => werk.esel(von, nach),
     );
     return neu;
   }, [werk, stufe]);
   useEffect(() => bauer.setzeHand(stand.stufe?.hand ?? null), [bauer, stand.stufe]);
-  const anleitung = useMemo(() => (stufe && stand.stufe && stand.bau ? auftrag(stand.stufe, new Set(stand.bau.gebaeude.map((b) => b.type))) : null), [stufe, stand.stufe, stand.bau]);
+  const anleitung = useMemo(() => (stufe && stand.stufe && stand.bau ? auftrag(stand.stufe, stand.bau.gebaeude) : null), [stufe, stand.stufe, stand.bau]);
+  useEffect(() => bauer.setzeAngetrieben(stand.stufe?.angetrieben ?? []), [bauer, stand.stufe]);
   useSyncExternalStore(bauer.abonniere, () => bauer.stand);
   useEffect(() => {
-    if (stand.bau) bauer.setzePlot(bauplatz(stand.bau, SPEC));
-  }, [bauer, stand.bau]);
+    if (stufe) bauer.weichen = nummer >= 2;
+    if (stand.bau) bauer.setzePlot(bauplatz(stand.bau, spec, bretter));
+  }, [bauer, stand.bau, spec, bretter, stufe, nummer]);
   useEffect(() => {
     if (stand.abgelehnt) bauer.melde(stand.abgelehnt.grund);
   }, [bauer, stand.abgelehnt]);
@@ -257,6 +265,7 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
           <directionalLight position={[-60, 90, 40]} intensity={2.1} color="#fff1d6" />
           <BauKamera bauen={!SCHIEBT.has(bauer.werkzeug.art)} stufe={stufe} griff={griff} />
           {stufe && <Traeger ziel={ziel} werk={werk} />}
+          {stufe && <StufenBuehne werk={werk} />}
           {umgebung && <primitive object={umgebung.root} />}
           <FabrikInWelt key={platz} werk={werk} onSzene={merkeSzene} />
           <BauZeiger bauer={bauer} werk={werk} onLupe={setLupe} />
@@ -266,14 +275,14 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
           <button type="button" className="ezw-knopf" onClick={() => navigate(paths.menu)}>← Menü</button>
           {freierPlatz && <button type="button" className="ezw-knopf" aria-haspopup="dialog" onClick={() => setPlatzwahl(true)}>{platzName(freierPlatz)}</button>}
           <span className="ezw-schild" role="status">
-            {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : stufe ? 'Echazwerk, Stufe 1' : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
+            {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : stufe ? `Stufe ${nummer}: ${epoche(nummer).name}` : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
           </span>
           {anleitung && <StufenAnzeige werk={werk} stufe={stand.stufe!} auftrag={anleitung} />}
           {stand.rueckkehr && <Rueckkehrer rueckkehr={stand.rueckkehr} onZu={begruesst} />}
         </div>
         {technik && <pre ref={feld} className="ezw-technik" data-testid="echazwerk-technik" />}
         {lupe && stand.bau && <Lupe ort={lupe} bau={stand.bau} vorschau={bauer.vorschau} breite={window.innerWidth} />}
-        <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: BAUTEN, naechstes: anleitung?.bau ?? null } : undefined}>
+        <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: bauten(nummer), naechstes: anleitung?.bau ?? null, esel: nummer >= 2 } : undefined}>
           {freierPlatz && <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>}
         </Bauleiste>
         {platzwahl && freierPlatz && createPortal(
